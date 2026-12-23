@@ -2,6 +2,8 @@ import FormalConjectures.ErdosProblems.«390»
 
 -- Credit: @marcusbuffett
 -- The Chebyshev asymptotic is taken from the checked Erdős 30 prime-interval proof.
+-- Note: the proof of chebyshev_asymptotic has been rewritten (proof only, statement unchanged);
+-- see the note at the Consequences.lean section below.
 /-
 The proof of θ(x) ~ x (and of the weak prime number theorem it rests on, via the Wiener-Ikehara
 tauberian theorem) is ported from the PrimeNumberTheoremAnd project,
@@ -25,21 +27,38 @@ second_fourier and limiting_cor_aux were rewritten so that they compile without 
 backward.isDefEq.respectTransparency option; four unproved and unused lemmas of Wiener.lean
 (prelim_decay_2, prelim_decay_3, decay_alt and the definition AbsolutelyContinuous) were deleted.
 -/
+-- Note (shorter proof): further changes to the ported code. Removed as unused or no longer needed:
+-- support_id, support_id', Filter.Eventually.natCast, Asymptotics.IsBigO.natCast and
+-- Real.tendsto_pow_log_div_pow_atTop (the three Mathlib/ files); e, e_apply and deriv_ofReal
+-- (Fourier.lean); SmoothExistence (SmoothExistence.lean); nabla, nnabla, shift, cumsum_zero,
+-- nabla_cumsum, neg_cumsum, neg_nabla, nabla_mul, nnabla_mul, Finset.sum_shift_front,
+-- Finset.sum_shift_back, summation_by_parts, summation_by_parts', summation_by_parts'',
+-- summable_iff_bounded, Filter.EventuallyEq.summable, summable_congr_ae,
+-- BoundedAtFilter.add_const, BoundedAtFilter.comp_add, summable_iff_bounded', bounded_of_shift,
+-- dirichlet_test', exists_antitone_of_eventually, summable_inv_mul_log_sq, tendsto_mul_add_atTop,
+-- isLittleO_const_of_tendsto_atTop, isLittleO_mul_add_sq, log_mul_add_isBigO_log,
+-- isBigO_log_mul_add, log_isbigo_log_div, Asymptotics.IsBigO.add_isLittleO_right,
+-- Asymptotics.IsBigO.sq, log_sq_isbigo_mul, log_add_div_isBigO_log, log_add_one_sub_log_le,
+-- nabla_log_main, nabla_log, nnabla_mul_log_sq, nnabla_bound_aux1, nnabla_bound_aux2,
+-- Real.log_eventually_gt_atTop, norm_lt_norm_of_nonneg, nnabla_bound_aux, nnabla_bound, cheby.bigO
+-- (Wiener.lean); add_isLittleO'', WeakPNT', WeakPNT'' and isLittleO_sqrt_mul_log
+-- (Consequences.lean), so of the Consequences.lean lemmas listed above only chebyshev_asymptotic
+-- is still used. Rewritten: limiting_fourier_lim1_aux (proof only: now via the new lemma
+-- abel_summable, an Abel summation bound by induction, together with Mathlib's
+-- summable_condensed_iff_of_nonneg and Real.summable_nat_pow_inv, instead of summation by parts,
+-- the Dirichlet test and the log asymptotics); chebyshev_asymptotic (proof only: now directly from
+-- WeakPNT with Mathlib's tendsto_nat_floor_div_atTop, isEquivalent_of_tendsto_one and
+-- Chebyshev.isBigO_psi_sub_theta_sqrt). Added: abel_summable (Wiener.lean section).
 -- Ported from PrimeNumberTheoremAnd: Mathlib/Algebra/Notation/Support.lean, Mathlib/Analysis/Asymptotics/Asymptotics.lean, Mathlib/Analysis/SpecialFunctions/Log/Basic.lean
+-- Note: support_id, support_id', Filter.Eventually.natCast, Asymptotics.IsBigO.natCast and
+-- Real.tendsto_pow_log_div_pow_atTop have been removed (no longer used).
 section PNTX_Base
 
 namespace Function
 
 variable {α : Type*} [Zero α]
 
-theorem support_id : support (id : α → α) = {0}ᶜ := by
-  ext; simp
-
-theorem support_id' {α : Type*} [Zero α] : support (fun x : α ↦ x) = {0}ᶜ :=
-  support_id
-
 end Function
-
 
 open Filter Topology
 
@@ -55,29 +74,9 @@ variable [SeminormedAddCommGroup E'] [SeminormedAddCommGroup F'] [SeminormedAddC
   [NormedAddCommGroup E''] [NormedAddCommGroup F''] [NormedAddCommGroup G''] [SeminormedRing R]
   [SeminormedRing R']
 
-
-theorem _root_.Filter.Eventually.natCast {f : ℝ → Prop} (hf : ∀ᶠ x in atTop, f x) :
-    ∀ᶠ n : ℕ in atTop, f n :=
-  tendsto_natCast_atTop_atTop.eventually hf
-
-theorem IsBigO.natCast {f g : ℝ → E} (h : f =O[atTop] g) :
-    (fun n : ℕ => f n) =O[atTop] fun n : ℕ => g n :=
-  h.comp_tendsto tendsto_natCast_atTop_atTop
-
 end Asymptotics
 
-
 open Filter Real
-
-/-- log^b x / x^a goes to zero at infinity if a is positive. -/
-theorem Real.tendsto_pow_log_div_pow_atTop (a : ℝ) (b : ℝ) (ha : 0 < a) :
-    Filter.Tendsto (fun x ↦ log x ^ b / x^a) Filter.atTop (nhds 0) := by
-  apply Asymptotics.isLittleO_iff_tendsto' _|>.mp <| isLittleO_log_rpow_rpow_atTop _ ha
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  intro h
-  rw [rpow_eq_zero hx.le ha.ne.symm] at h
-  exfalso
-  linarith
 
 end PNTX_Base
 
@@ -445,6 +444,7 @@ theorem W21_approximation (f : W21) (g : trunc) :
 end PNTX_Sobolev
 
 -- Ported from PrimeNumberTheoremAnd: Fourier.lean
+-- Note: e, e_apply and deriv_ofReal have been removed (unused).
 section PNTX_Fourier
 
 open FourierTransform Real Complex MeasureTheory Filter Topology BoundedContinuousFunction
@@ -461,13 +461,6 @@ theorem nnnorm_eq_of_mem_circle (z : Circle) : ‖z.val‖₊ = 1 :=
 @[simp]
 theorem nnnorm_circle_smul (z : Circle) (s : ℂ) : ‖z • s‖₊ = ‖s‖₊ := by
   simp [show z • s = z.val * s from rfl]
-
-noncomputable def e (u : ℝ) : ℝ →ᵇ ℂ where
-  toFun v := 𝐞 (-v * u)
-  map_bounded' :=
-    ⟨2, fun x y => (dist_le_norm_add_norm _ _).trans (by simp [Circle.norm_coe, one_add_one_eq_two])⟩
-
-@[simp] lemma e_apply (u : ℝ) (v : ℝ) : e u v = 𝐞 (-v * u) := rfl
 
 @[simp] lemma F_neg {f : ℝ → ℂ} {u : ℝ} : 𝓕 (fun x => -f x) u = - 𝓕 f u := by
   simp [fourier_eq, integral_neg]
@@ -498,12 +491,10 @@ theorem fourierIntegral_self_add_deriv_deriv (f : W21) (u : ℝ) :
   simp [f.hf, l1, add_mul, Real.fourier_deriv f.hf' l5 f.hf'', Real.fourier_deriv f.hf l4 f.hf']
   field_simp [pi_ne_zero] ; ring_nf ; simp
 
-@[simp] lemma deriv_ofReal : deriv ofReal = fun _ => 1 := by
-  ext x ; exact ((hasDerivAt_id x).ofReal_comp).deriv
-
 end PNTX_Fourier
 
 -- Ported from PrimeNumberTheoremAnd: SmoothExistence.lean
+-- Note: SmoothExistence has been removed (unused).
 section PNTX_Smooth
 
 open MeasureTheory Set Real
@@ -543,59 +534,24 @@ lemma smooth_urysohn_support_Ioo {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
   · ext x
     simp only [Function.mem_support, ne_eq, mem_Ioo, ← hΨ0, not_or, not_le]
 
-
-
-lemma SmoothExistence :
-    ∃ (ν : ℝ → ℝ), (ContDiff ℝ ∞ ν) ∧ (∀ x, 0 ≤ ν x) ∧
-    ν.support ⊆ Icc (1 / 2) 2 ∧ ∫ x in Ici 0, ν x / x = 1 := by
-  suffices h : ∃ (ν : ℝ → ℝ), (ContDiff ℝ ∞ ν) ∧ (∀ x, 0 ≤ ν x) ∧
-      ν.support ⊆ Set.Icc (1 / 2) 2 ∧ 0 < ∫ x in Set.Ici 0, ν x / x by
-    obtain ⟨ν, hν, hνnonneg, hνsupp, hνpos⟩ := h
-    let c := (∫ x in Ici 0, ν x / x)
-    use fun y ↦ ν y / c
-    refine ⟨hν.div_const c, fun y ↦ div_nonneg (hνnonneg y) (le_of_lt hνpos), ?_, ?_⟩
-    · rw [Function.support_div, Function.support_const (ne_of_lt hνpos).symm, inter_univ]
-      convert hνsupp
-    · simp only [div_right_comm _ c _, integral_div c, div_self <| ne_of_gt hνpos, c]
-  have := smooth_urysohn_support_Ioo (a := 1 / 2) (b := 1) (c := 3 / 2) (d := 2)
-    (by linarith) (by linarith)
-  obtain ⟨ν, hνContDiff, _, hν0, hν1, hνSupport⟩ := this
-  use ν, hνContDiff
-  unfold indicator at hν0 hν1
-  simp only [mem_Icc, Pi.one_apply, Pi.le_def, mem_Ioo] at hν0 hν1
-  simp only [hνSupport, subset_def, mem_Ioo, mem_Icc, and_imp]
-  split_ands
-  · exact fun x ↦ le_trans (by simp [apply_ite]) (hν0 x)
-  · exact fun y hy hy' ↦ ⟨by linarith, by linarith⟩
-  · rw [integral_pos_iff_support_of_nonneg]
-    · simp only [Function.support_div, measurableSet_Ici, Measure.restrict_apply',
-        hνSupport, Function.support_id']
-      have : (Ioo (1 / 2 : ℝ) 2 ∩ {0}ᶜ ∩ Ici 0) = Ioo (1 / 2) 2 := by
-        ext x
-        simp only [one_div, mem_inter_iff, mem_Ioo, mem_compl_iff, mem_singleton_iff, mem_Ici]
-        bound
-      simp only [this, volume_Ioo, ENNReal.ofReal_pos, sub_pos, gt_iff_lt]
-      linarith
-    · simp_rw [Pi.le_def, Pi.zero_apply]
-      intro y
-      by_cases h : y ∈ Function.support ν
-      · apply div_nonneg <| le_trans (by simp [apply_ite]) (hν0 y)
-        rw [hνSupport, mem_Ioo] at h
-        linarith [h.left]
-      · simp only [Function.mem_support, ne_eq, not_not] at h
-        simp [h]
-    · have : (fun x ↦ ν x / x).support ⊆ Icc (1 / 2) 2 := by
-        rw [Function.support_div, hνSupport]
-        exact (inter_subset_left).trans Ioo_subset_Icc_self
-      apply (integrableOn_iff_integrable_of_support_subset this).mp
-      apply ContinuousOn.integrableOn_compact isCompact_Icc
-      apply hνContDiff.continuous.continuousOn.div continuousOn_id ?_
-      simp only [mem_Icc, ne_eq, and_imp, id_eq]
-      intros; linarith
-
 end PNTX_Smooth
 
 -- Ported from PrimeNumberTheoremAnd: Wiener.lean (up to and including theorem WeakPNT)
+-- Note: removed (no longer used): nabla, nnabla, shift, cumsum_zero, nabla_cumsum, neg_cumsum,
+-- neg_nabla, nabla_mul, nnabla_mul, Finset.sum_shift_front, Finset.sum_shift_back,
+-- summation_by_parts, summation_by_parts', summation_by_parts'', summable_iff_bounded,
+-- Filter.EventuallyEq.summable, summable_congr_ae, BoundedAtFilter.add_const,
+-- BoundedAtFilter.comp_add, summable_iff_bounded', bounded_of_shift, dirichlet_test',
+-- exists_antitone_of_eventually, summable_inv_mul_log_sq, tendsto_mul_add_atTop,
+-- isLittleO_const_of_tendsto_atTop, isLittleO_mul_add_sq, log_mul_add_isBigO_log,
+-- isBigO_log_mul_add, log_isbigo_log_div, Asymptotics.IsBigO.add_isLittleO_right,
+-- Asymptotics.IsBigO.sq, log_sq_isbigo_mul, log_add_div_isBigO_log, log_add_one_sub_log_le,
+-- nabla_log_main, nabla_log, nnabla_mul_log_sq, nnabla_bound_aux1, nnabla_bound_aux2,
+-- Real.log_eventually_gt_atTop, norm_lt_norm_of_nonneg, nnabla_bound_aux, nnabla_bound,
+-- cheby.bigO. Rewritten: limiting_fourier_lim1_aux (proof only: now via the new lemma
+-- abel_summable, an Abel summation bound by induction, together with Mathlib's
+-- summable_condensed_iff_of_nonneg and Real.summable_nat_pow_inv, instead of summation by parts,
+-- the Dirichlet test and the log asymptotics). Added: abel_summable.
 section PNTX_Wiener
 
 -- note: the opening of ArithmeticFunction introduces a notation σ that seems
@@ -611,8 +567,6 @@ open scoped ComplexConjugate
 
 variable {n : ℕ} {A a b c d u x y t σ' : ℝ} {ψ Ψ : ℝ → ℂ} {F G : ℂ → ℂ} {f : ℕ → ℂ} {𝕜 : Type}
   [RCLike 𝕜]
-
-
 
 noncomputable
 def nterm (f : ℕ → ℂ) (σ' : ℝ) (n : ℕ) : ℝ := if n = 0 then 0 else ‖f n‖ / n ^ σ'
@@ -640,7 +594,6 @@ instance instMeasurableSpace : MeasurableSpace Circle :=
   inferInstanceAs <| MeasurableSpace <| Subtype _
 instance instBorelSpace : BorelSpace Circle :=
   inferInstanceAs <| BorelSpace <| Subtype (· ∈ Metric.sphere (0 : ℂ) 1)
-
 
 lemma first_fourier_aux1 (hψ : AEMeasurable ψ) {x : ℝ} (n : ℕ) : AEMeasurable fun (u : ℝ) ↦
     (‖fourierChar (-(u * ((1 : ℝ) / ((2 : ℝ) * π) * (n / x).log))) • ψ u‖ₑ : ENNReal) := by
@@ -715,8 +668,6 @@ lemma first_fourier (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
         convert hf σ' hσ with n
         rw [norm_term_eq_nterm_re]
         simp
-
-
 
 lemma second_fourier_integrable_aux1a (hσ : 1 < σ') :
     IntegrableOn (fun (x : ℝ) ↦ cexp (-((x : ℂ) * ((σ' : ℂ) - 1)))) (Ici (-Real.log x)) := by
@@ -809,8 +760,6 @@ lemma second_fourier (hcont : Measurable ψ) (hsupp : Integrable ψ)
     integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (second_fourier_integrable_aux2 hσ) hf]
   simpa [f, f'] using second_fourier_aux hx
 
-
-
 lemma one_add_sq_pos (u : ℝ) : 0 < 1 + u ^ 2 := zero_lt_one.trans_le (by simpa using sq_nonneg u)
 
 lemma decay_bounds_key (f : W21) (u : ℝ) : ‖𝓕 (f : ℝ → ℂ) u‖ ≤ ‖f‖ * (1 + u ^ 2)⁻¹ := by
@@ -845,10 +794,6 @@ lemma W21.integrable_fourier (ψ : W21) (hc : c ≠ 0) :
   obtain ⟨C, h⟩ := decay_bounds_cor ψ
   apply @Integrable.mono' ℝ ℂ _ volume _ _ (fun u => C / (1 + (u / c) ^ 2)) (l1 C) l2 ?_
   apply Eventually.of_forall (fun x => h _)
-
-
-
-
 
 lemma continuous_LSeries_aux (hf : Summable (nterm f σ')) :
     Continuous fun x : ℝ => LSeries f (σ' + x * I) := by
@@ -913,422 +858,83 @@ variable {α E : Type*} [OfNat α 1] [Add α] [Sub α] {u : α → ℂ}
 
 def cumsum [AddCommMonoid E] (u : ℕ → E) (n : ℕ) : E := ∑ i ∈ Finset.range n, u i
 
-def nabla [Sub E] (u : α → E) (n : α) : E := u (n + 1) - u n
-
-/- `nnabla` is the backward difference `u n - u (n+1)`; kept alongside `nabla`
-   for summation-by-parts identities that prefer that orientation. -/
-def nnabla [Sub E] (u : α → E) (n : α) : E := u n - u (n + 1)
-
-def shift (u : α → E) (n : α) : E := u (n + 1)
-
-@[simp] lemma cumsum_zero [AddCommMonoid E] {u : ℕ → E} : cumsum u 0 = 0 := by simp [cumsum]
-
 lemma cumsum_succ [AddCommMonoid E] {u : ℕ → E} (n : ℕ) :
     cumsum u (n + 1) = cumsum u n + u n := by
   simp [cumsum, Finset.sum_range_succ]
 
-@[simp] lemma nabla_cumsum [AddCommGroup E] {u : ℕ → E} : nabla (cumsum u) = u := by
-  ext n ; simp [nabla, cumsum, Finset.range_add_one]
-
-lemma neg_cumsum [AddCommGroup E] {u : ℕ → E} : -(cumsum u) = cumsum (-u) :=
-  funext (fun n => by simp [cumsum])
-
 lemma cumsum_nonneg {u : ℕ → ℝ} (hu : 0 ≤ u) : 0 ≤ cumsum u :=
   fun _ => Finset.sum_nonneg (fun i _ => hu i)
 
-omit [Sub α] in
-lemma neg_nabla [Ring E] {u : α → E} : -(nabla u) = nnabla u := by ext n ; simp [nabla, nnabla]
-
-omit [Sub α] in
-@[simp] lemma nabla_mul [Ring E] {u : α → E} {c : E} : nabla (fun n => c * u n) = c • nabla u := by
-  ext n ; simp [nabla, mul_sub]
-
-omit [Sub α] in
-@[simp] lemma nnabla_mul [Ring E] {u : α → E} {c : E} :
-    nnabla (fun n => c * u n) = c • nnabla u := by
-  ext n ; simp [nnabla, mul_sub]
-
 end nabla
-
-lemma Finset.sum_shift_front {E : Type*} [Ring E] {u : ℕ → E} {n : ℕ} :
-    cumsum u (n + 1) = u 0 + cumsum (shift u) n := by
-  simp_rw [add_comm n, cumsum, sum_range_add, sum_range_one, add_comm 1] ; rfl
-
-lemma Finset.sum_shift_back {E : Type*} [Ring E] {u : ℕ → E} {n : ℕ} :
-    cumsum u (n + 1) = cumsum u n + u n := by
-  simp [cumsum, Finset.range_add_one, add_comm]
-
-lemma summation_by_parts {E : Type*} [Ring E] {a A b : ℕ → E} (ha : a = nabla A) {n : ℕ} :
-    cumsum (a * b) (n + 1) = A (n + 1) * b n - A 0 * b 0 -
-    cumsum (shift A * fun i => (b (i + 1) - b i)) n := by
-  have l1 : ∑ x ∈ Finset.range (n + 1), A (x + 1) * b x = ∑ x ∈ Finset.range n,
-      A (x + 1) * b x + A (n + 1) * b n :=
-    Finset.sum_shift_back
-  have l2 : ∑ x ∈ Finset.range (n + 1), A x * b x = A 0 * b 0 + ∑ x ∈ Finset.range n,
-      A (x + 1) * b (x + 1) :=
-    Finset.sum_shift_front
-  simp only [cumsum, ha, Pi.mul_apply, nabla, sub_mul, Finset.sum_sub_distrib, l1, l2, shift,
-    mul_sub]
-  abel
-
-lemma summation_by_parts' {E : Type*} [Ring E] {a b : ℕ → E} {n : ℕ} :
-    cumsum (a * b) (n + 1) = cumsum a (n + 1) * b n - cumsum (shift (cumsum a) * nabla b) n := by
-  simpa using! summation_by_parts (a := a) (b := b) (A := cumsum a) (by simp)
-
-lemma summation_by_parts'' {E : Type*} [Ring E] {a b : ℕ → E} :
-    shift (cumsum (a * b)) = shift (cumsum a) * b - cumsum (shift (cumsum a) * nabla b) := by
-  ext n ; apply summation_by_parts'
-
-lemma summable_iff_bounded {u : ℕ → ℝ} (hu : 0 ≤ u) :
-    Summable u ↔ BoundedAtFilter atTop (cumsum u) := by
-  have l1 : (cumsum u =O[atTop] 1) ↔ _ := isBigO_one_nat_atTop_iff
-  have l2 n : ‖cumsum u n‖ = cumsum u n := by simpa using cumsum_nonneg hu n
-  simp only [BoundedAtFilter, l1, l2]
-  constructor <;> intro ⟨C, h1⟩
-  · exact ⟨C, fun n => sum_le_hasSum _ (fun i _ => hu i) h1⟩
-  · exact summable_of_sum_range_le hu h1
-
-lemma Filter.EventuallyEq.summable {u v : ℕ → ℝ} (h : u =ᶠ[atTop] v) (hu : Summable v) :
-    Summable u :=
-  summable_of_isBigO_nat hu h.isBigO
-
-lemma summable_congr_ae {u v : ℕ → ℝ} (huv : u =ᶠ[atTop] v) : Summable u ↔ Summable v := by
-  constructor <;> intro h <;> simp [huv.summable, huv.symm.summable, h]
-
-lemma BoundedAtFilter.add_const {u : ℕ → ℝ} {c : ℝ} :
-    BoundedAtFilter atTop (fun n => u n + c) ↔ BoundedAtFilter atTop u := by
-  have : u = fun n => (u n + c) + (-c) := by ext n ; ring
-  simp only [BoundedAtFilter]
-  constructor <;> intro h
-  on_goal 1 => rw [this]
-  all_goals { exact h.add (const_boundedAtFilter _ _) }
-
-lemma BoundedAtFilter.comp_add {u : ℕ → ℝ} {N : ℕ} :
-    BoundedAtFilter atTop (fun n => u (n + N)) ↔ BoundedAtFilter atTop u := by
-  simp only [BoundedAtFilter, isBigO_iff, norm_eq_abs, Pi.one_apply,
-    eventually_atTop]
-  constructor <;> intro ⟨C, n₀, h⟩ <;> use C
-  · refine ⟨n₀ + N, fun n hn => ?_⟩
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (m := N) (n := n) (by grind)
-    exact h _ <| Nat.add_le_add_iff_right.mp hn
-  · exact ⟨n₀, fun n hn => h _ (by grind)⟩
-
-lemma summable_iff_bounded' {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, 0 ≤ u n) :
-    Summable u ↔ BoundedAtFilter atTop (cumsum u) := by
-  obtain ⟨N, hu⟩ := eventually_atTop.mp hu
-  have e2 : cumsum (fun i ↦ u (i + N)) = fun n => cumsum u (n + N) - cumsum u N := by
-    ext n ; simp_rw [cumsum, add_comm _ N, Finset.sum_range_add] ; ring
-  rw [← summable_nat_add_iff N, summable_iff_bounded (fun n => hu _ <| Nat.le_add_left N n), e2]
-  simp_rw [sub_eq_add_neg, BoundedAtFilter.add_const, BoundedAtFilter.comp_add]
-
-lemma bounded_of_shift {u : ℕ → ℝ} (h : BoundedAtFilter atTop (shift u)) :
-    BoundedAtFilter atTop u := by
-  simp only [BoundedAtFilter, isBigO_iff, eventually_atTop] at h ⊢
-  obtain ⟨C, N, hC⟩ := h
-  refine ⟨C, N + 1, fun n hn => ?_⟩
-  simp only [shift] at hC
-  have r1 : n - 1 ≥ N := Nat.le_sub_one_of_lt hn
-  have r2 : n - 1 + 1 = n := Nat.sub_add_cancel (by omega)
-  simpa [r2] using hC (n - 1) r1
-
-lemma dirichlet_test' {a b : ℕ → ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hAb : BoundedAtFilter atTop (shift (cumsum a) * b)) (hbb : ∀ᶠ n in atTop, b (n + 1) ≤ b n)
-    (h : Summable (shift (cumsum a) * nnabla b)) : Summable (a * b) := by
-  have l1 : ∀ᶠ n in atTop, 0 ≤ (shift (cumsum a) * nnabla b) n := by
-    filter_upwards [hbb] with n hb
-    exact mul_nonneg (by simpa [shift] using! Finset.sum_nonneg' ha) (sub_nonneg.mpr hb)
-  rw [summable_iff_bounded (mul_nonneg ha hb)]
-  rw [summable_iff_bounded' l1] at h
-  apply bounded_of_shift
-  simpa only [summation_by_parts'', sub_eq_add_neg, neg_cumsum, ← mul_neg, neg_nabla]
-    using hAb.add h
-
-lemma exists_antitone_of_eventually {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, u (n + 1) ≤ u n) :
-    ∃ v : ℕ → ℝ, range v ⊆ range u ∧ Antitone v ∧ v =ᶠ[atTop] u := by
-  obtain ⟨N, hN⟩ := eventually_atTop.mp hu
-  let v (n : ℕ) := u (if n < N then N else n)
-  refine ⟨v, ?_, ?_, ?_⟩
-  · exact fun x ⟨n, hn⟩ => ⟨if n < N then N else n, hn⟩
-  · refine antitone_nat_of_succ_le (fun n => ?_)
-    by_cases h : n < N
-    · by_cases h' : n + 1 < N <;> simp [v, h, h']
-      have : n + 1 = N := by linarith
-      simp [this]
-    · have : ¬(n + 1 < N) := by linarith
-      simp only [this, ↓reduceIte, h, ge_iff_le, v] ; apply hN ; linarith
-  · have : ∀ᶠ n in atTop, ¬(n < N) := by simpa using ⟨N, fun b hb => by linarith⟩
-    filter_upwards [this] with n hn ; simp [v, hn]
-
-lemma summable_inv_mul_log_sq : Summable (fun n : ℕ => (n * (Real.log n) ^ 2)⁻¹) := by
-  let u (n : ℕ) := (n * (Real.log n) ^ 2)⁻¹
-  have l7 : ∀ᶠ n : ℕ in atTop, 1 ≤ Real.log n :=
-    tendsto_atTop.mp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop) 1
-  have l8 : ∀ᶠ n : ℕ in atTop, 1 ≤ n := eventually_ge_atTop 1
-  have l9 : ∀ᶠ n in atTop, u (n + 1) ≤ u n := by
-    filter_upwards [l7, l8] with n l2 l8; dsimp [u]; gcongr <;> simp
-  obtain ⟨v, l1, l2, l3⟩ := exists_antitone_of_eventually l9
-  rw [summable_congr_ae l3.symm]
-  have l4 (n : ℕ) : 0 ≤ v n := by obtain ⟨k, hk⟩ := l1 ⟨n, rfl⟩ ; rw [← hk] ; positivity
-  apply (summable_condensed_iff_of_nonneg l4 (fun _ _ _ a ↦ l2 a)).mp
-  suffices this : ∀ᶠ k : ℕ in atTop, 2 ^ k * v (2 ^ k) = ((k : ℝ) ^ 2)⁻¹ * ((Real.log 2) ^ 2)⁻¹ by
-    exact (summable_congr_ae this).mpr <| (Real.summable_nat_pow_inv.mpr one_lt_two).mul_right _
-  have l5 : ∀ᶠ k in atTop, v (2 ^ k) = u (2 ^ k) :=
-    l3.comp_tendsto <| tendsto_pow_atTop_atTop_of_one_lt Nat.le.refl
-  filter_upwards [l5, l8] with k l5 l8
-  simp only [l5, mul_inv_rev, Nat.cast_pow, Nat.cast_ofNat, log_pow, u]
-  field_simp
-
-lemma tendsto_mul_add_atTop {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    Tendsto (fun x => a * x + b) atTop atTop :=
-  tendsto_atTop_add_const_right _ b (tendsto_id.const_mul_atTop ha)
-
-lemma isLittleO_const_of_tendsto_atTop {α : Type*} [Preorder α] (a : ℝ) {f : α → ℝ}
-    (hf : Tendsto f atTop atTop) : (fun _ => a) =o[atTop] f := by
-  simp [tendsto_norm_atTop_atTop.comp hf]
-
-lemma isLittleO_mul_add_sq (a b : ℝ) : (fun x => a * x + b) =o[atTop] (fun x => x ^ 2) := by
-  apply IsLittleO.add
-  · apply IsLittleO.const_mul_left ; simpa using isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) one_lt_two
-  · apply isLittleO_const_of_tendsto_atTop _ <| tendsto_pow_atTop (by linarith)
-
-lemma log_mul_add_isBigO_log {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    (fun x => Real.log (a * x + b)) =O[atTop] Real.log := by
-  apply IsBigO.of_bound (2 : ℕ)
-  have l2 : ∀ᶠ x : ℝ in atTop, 0 ≤ log x := tendsto_atTop.mp tendsto_log_atTop 0
-  have l3 : ∀ᶠ x : ℝ in atTop, 0 ≤ log (a * x + b) :=
-    tendsto_atTop.mp (tendsto_log_atTop.comp (tendsto_mul_add_atTop ha b)) 0
-  have l5 : ∀ᶠ x : ℝ in atTop, 1 ≤ a * x + b := tendsto_atTop.mp (tendsto_mul_add_atTop ha b) 1
-  have l1 : ∀ᶠ x : ℝ in atTop, a * x + b ≤ x ^ 2 := by
-    filter_upwards [(isLittleO_mul_add_sq a b).eventuallyLE, l5] with x r2 l5
-    simpa [abs_eq_self.mpr (zero_le_one.trans l5)] using r2
-  filter_upwards [l1, l2, l3, l5] with x l1 l2 l3 l5
-  simpa [abs_eq_self.mpr l2, abs_eq_self.mpr l3, Real.log_pow] using
-    Real.log_le_log (by linarith) l1
-
-lemma isBigO_log_mul_add {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    Real.log =O[atTop] (fun x => Real.log (a * x + b)) := by
-  convert! (log_mul_add_isBigO_log (b := -b / a) (inv_pos.mpr ha)).comp_tendsto
-    (tendsto_mul_add_atTop (b := b) ha) using 1
-  ext x
-  simp only [Function.comp_apply]
-  congr
-  field_simp
-  simp
-
-lemma log_isbigo_log_div {d : ℝ} (hb : 0 < d) :
-    (fun n ↦ Real.log n) =O[atTop] (fun n ↦ Real.log (n / d)) := by
-  convert isBigO_log_mul_add (inv_pos.mpr hb) 0 using 1; simp only [add_zero]; field_simp
-
-lemma Asymptotics.IsBigO.add_isLittleO_right {f g : ℝ → ℝ} (h : g =o[atTop] f) :
-    f =O[atTop] (f + g) := by
-  rw [isLittleO_iff] at h ; specialize h (c := 2⁻¹) (by norm_num)
-  rw [isBigO_iff'']
-  refine ⟨2⁻¹, by norm_num, ?_⟩
-  filter_upwards [h] with x h
-  simp only [norm_eq_abs, Pi.add_apply] at h ⊢
-  calc _ = |f x| - 2⁻¹ * |f x| := by ring
-       _ ≤ |f x| - |g x| := by linarith
-       _ ≤ |(|f x| - |g x|)| := le_abs_self _
-       _ ≤ _ := by rw [← sub_neg_eq_add, ← abs_neg (g x)] ; exact abs_abs_sub_abs_le (f x) (-g x)
-
-lemma Asymptotics.IsBigO.sq {α : Type*} [Preorder α] {f g : α → ℝ} (h : f =O[atTop] g) :
-    (fun n ↦ f n ^ 2) =O[atTop] (fun n => g n ^ 2) := by
-  simpa [pow_two] using h.mul h
-
-lemma log_sq_isbigo_mul {a b : ℝ} (hb : 0 < b) :
-    (fun x ↦ Real.log x ^ 2) =O[atTop] (fun x ↦ a + Real.log (x / b) ^ 2) := by
-  apply (log_isbigo_log_div hb).sq.trans ; simp_rw [add_comm a]
-  refine IsBigO.add_isLittleO_right <| isLittleO_const_of_tendsto_atTop _ ?_
-  exact (tendsto_pow_atTop two_ne_zero).comp <|
-    tendsto_log_atTop.comp <| tendsto_id.atTop_div_const hb
-
-theorem log_add_div_isBigO_log (a : ℝ) {b : ℝ} (hb : 0 < b) :
-    (fun x ↦ Real.log ((x + a) / b)) =O[atTop] fun x ↦ Real.log x := by
-  convert log_mul_add_isBigO_log (inv_pos.mpr hb) (a / b) using 3 ; ring
-
-lemma log_add_one_sub_log_le {x : ℝ} (hx : 0 < x) : nabla Real.log x ≤ x⁻¹ := by
-  have l1 : ContinuousOn Real.log (Icc x (x + 1)) := by
-    apply continuousOn_log.mono ; intro t ⟨h1, _⟩ ; simp ; linarith
-  have l2 t (ht : t ∈ Ioo x (x + 1)) : HasDerivAt Real.log t⁻¹ t :=
-    Real.hasDerivAt_log (by linarith [ht.1])
-  obtain ⟨t, ⟨ht1, _⟩, htx⟩ := exists_hasDerivAt_eq_slope Real.log (·⁻¹) (by linarith) l1 l2
-  simp only [add_sub_cancel_left, div_one] at htx
-  rw [nabla, ← htx, inv_le_inv₀ (by linarith) hx]
-  exact ht1.le
-
-lemma nabla_log_main : nabla Real.log =O[atTop] fun x ↦ 1 / x := by
-  apply IsBigO.of_bound 1
-  filter_upwards [eventually_gt_atTop 0] with x l1
-  have l2 : log x ≤ log (x + 1) := log_le_log l1 (by linarith)
-  simpa [nabla, abs_eq_self.mpr l1.le, abs_eq_self.mpr (sub_nonneg.mpr l2)] using
-    log_add_one_sub_log_le l1
-
-lemma nabla_log {b : ℝ} (hb : 0 < b) :
-    nabla (fun x => Real.log (x / b)) =O[atTop] (fun x => 1 / x) := by
-  refine EventuallyEq.trans_isBigO ?_ nabla_log_main
-  filter_upwards [eventually_gt_atTop 0] with x l2
-  rw [nabla, log_div (by linarith) (by linarith), log_div l2.ne.symm (by linarith), nabla] ; ring
-
-lemma nnabla_mul_log_sq (a : ℝ) {b : ℝ} (hb : 0 < b) :
-    nabla (fun x => x * (a + Real.log (x / b) ^ 2)) =O[atTop] (fun x => Real.log x ^ 2) := by
-
-  have l1 : nabla (fun n => n * (a + Real.log (n / b) ^ 2)) = fun n =>
-      a + Real.log ((n + 1) / b) ^ 2 +
-        (n * (Real.log ((n + 1) / b) ^ 2 - Real.log (n / b) ^ 2)) := by
-    ext n ; simp [nabla] ; ring
-  have l2 := (isLittleO_const_of_tendsto_atTop a
-    ((tendsto_pow_atTop two_ne_zero).comp tendsto_log_atTop)).isBigO
-  have l3 := (log_add_div_isBigO_log 1 hb).sq
-  have l4 : (fun x => Real.log ((x + 1) / b) + Real.log (x / b)) =O[atTop] Real.log := by
-    simpa using (log_add_div_isBigO_log _ hb).add (log_add_div_isBigO_log 0 hb)
-  have e2 : (fun x : ℝ => x * (Real.log x * (1 / x))) =ᶠ[atTop] Real.log := by
-    filter_upwards [eventually_ge_atTop 1] with x hx using by field_simp
-  have l5 : (fun n ↦ n * (Real.log n * (1 / n))) =O[atTop] (fun n ↦ (Real.log n) ^ 2) :=
-    e2.trans_isBigO
-      (by simpa using! (isLittleO_mul_add_sq 1 0).isBigO.comp_tendsto Real.tendsto_log_atTop)
-
-  simp_rw [l1, _root_.sq_sub_sq]
-  exact ((l2.add l3).add (isBigO_refl (·) atTop |>.mul (l4.mul (nabla_log hb)) |>.trans l5))
-
-lemma nnabla_bound_aux1 (a : ℝ) {b : ℝ} (hb : 0 < b) :
-    Tendsto (fun x => x * (a + Real.log (x / b) ^ 2)) atTop atTop :=
-  tendsto_id.atTop_mul_atTop₀ <| tendsto_atTop_add_const_left _ _ <|
-    (tendsto_pow_atTop two_ne_zero).comp <| tendsto_log_atTop.comp <| tendsto_id.atTop_div_const hb
-
-lemma nnabla_bound_aux2 (a : ℝ) {b : ℝ} (hb : 0 < b) :
-    ∀ᶠ x in atTop, 0 < x * (a + Real.log (x / b) ^ 2) :=
-  (nnabla_bound_aux1 a hb).eventually (eventually_gt_atTop 0)
-
-lemma Real.log_eventually_gt_atTop (a : ℝ) :
-    ∀ᶠ x in atTop, a < Real.log x :=
-  Real.tendsto_log_atTop.eventually (eventually_gt_atTop a)
-
-/-- Should this be a gcongr lemma? -/
-theorem norm_lt_norm_of_nonneg (x y : ℝ) (hx : 0 ≤ x) (hxy : x ≤ y) :
-    ‖x‖ ≤ ‖y‖ := by
-  simp_rw [Real.norm_eq_abs]
-  apply abs_le_abs hxy
-  linarith
-
-lemma nnabla_bound_aux {x : ℝ} (hx : 0 < x) :
-    nnabla (fun n ↦ 1 / (n * ((2 * π) ^ 2 + Real.log (n / x) ^ 2))) =O[atTop]
-    (fun n ↦ 1 / (Real.log n ^ 2 * n ^ 2)) := by
-
-  let d n : ℝ := n * ((2 * π) ^ 2 + Real.log (n / x) ^ 2)
-  change (fun x_1 ↦ nnabla (fun n ↦ 1 / d n) x_1) =O[atTop] _
-
-  have l2 : ∀ᶠ n in atTop, 0 < d n := (nnabla_bound_aux2 ((2 * π) ^ 2) hx)
-  have l3 : ∀ᶠ n in atTop, 0 < d (n + 1) :=
-    (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_id).eventually l2
-  have l1 : ∀ᶠ n : ℝ in atTop,
-      nnabla (fun n ↦ 1 / d n) n = (d (n + 1) - d n) * (d n)⁻¹ * (d (n + 1))⁻¹ := by
-    filter_upwards [l2, l3] with n l2 l3
-    rw [nnabla, one_div, one_div, inv_sub_inv l2.ne.symm l3.ne.symm, div_eq_mul_inv, mul_inv,
-      mul_assoc]
-
-  have l4 : (fun n => (d n)⁻¹) =O[atTop] (fun n => (n * (Real.log n) ^ 2)⁻¹) := by
-    apply IsBigO.inv_rev
-    · refine (isBigO_refl _ _).mul <| (log_sq_isbigo_mul hx)
-    · filter_upwards [Real.log_eventually_gt_atTop 0, eventually_gt_atTop 0] with x hx hx'
-      rw [← not_imp_not]
-      intro _
-      positivity
-  have l5 : (fun n => (d (n + 1))⁻¹) =O[atTop] (fun n => (n * (Real.log n) ^ 2)⁻¹) := by
-    refine IsBigO.trans ?_ l4
-    rw [isBigO_iff]; use 1
-    have e3 : ∀ᶠ n in atTop, d n ≤ d (n + 1) := by
-      filter_upwards [eventually_ge_atTop x] with n hn
-      have e2 : 1 ≤ n / x := (one_le_div hx).mpr hn
-      have : 0 ≤ n := hx.le.trans hn
-      simp only [d]
-      gcongr <;> simp [Real.log_nonneg, *]
-    filter_upwards [l2, l3, e3] with n e1 e2 e3
-    simp_rw [one_mul]
-    exact norm_lt_norm_of_nonneg _ _ (inv_nonneg.mpr e2.le) (inv_anti₀ e1 e3)
-
-  have l6 : (fun n => d (n + 1) - d n) =O[atTop] (fun n => (Real.log n) ^ 2) := by
-    simpa [d, nabla] using! (nnabla_mul_log_sq ((2 * π) ^ 2) hx)
-
-  apply EventuallyEq.trans_isBigO l1
-
-  apply ((l6.mul l4).mul l5).trans_eventuallyEq
-  filter_upwards [eventually_ge_atTop 2, Real.log_eventually_gt_atTop 0] with n hn hn'
-  field_simp
-
-lemma nnabla_bound (C : ℝ) {x : ℝ} (hx : 0 < x) :
-    nnabla (fun n => C / (1 + (Real.log (n / x) / (2 * π)) ^ 2) / n) =O[atTop]
-    (fun n => (n ^ 2 * (Real.log n) ^ 2)⁻¹) := by
-  field_simp
-  simp only [div_eq_mul_inv, mul_inv, nnabla_mul, one_mul]
-  apply IsBigO.const_mul_left
-  simpa [div_eq_mul_inv, mul_pow, mul_comm] using nnabla_bound_aux hx
 
 def chebyWith (C : ℝ) (f : ℕ → ℂ) : Prop := ∀ n, cumsum (‖f ·‖) n ≤ C * n
 
 def cheby (f : ℕ → ℂ) : Prop := ∃ C, chebyWith C f
 
-lemma cheby.bigO (h : cheby f) : cumsum (‖f ·‖) =O[atTop] ((↑) : ℕ → ℝ) := by
-  have l1 : 0 ≤ cumsum (‖f ·‖) := cumsum_nonneg (fun _ => norm_nonneg _)
-  obtain ⟨C, hC⟩ := h
-  apply isBigO_of_le' (c := C) atTop
-  intro n
-  rw [Real.norm_eq_abs, abs_eq_self.mpr (l1 n)]
-  simpa using hC n
+lemma abel_summable {a v : ℕ → ℝ} {K D : ℝ} (ha : ∀ n, 0 ≤ a n) (hv : ∀ n, 0 ≤ v n)
+    (hva : Antitone v) (hsv : Summable v) (hK : 0 ≤ K)
+    (hA : ∀ M, ∑ i ∈ Finset.range M, a i ≤ K * M + D) : Summable fun n => a n * v n := by
+  have key (M : ℕ) : ∑ i ∈ Finset.range M, a i * v i + (K * M + D - ∑ i ∈ Finset.range M, a i) * v M ≤
+      K * ∑ i ∈ Finset.range M, v i + D * v 0 := by
+    induction M with
+    | zero => simp
+    | succ M ih =>
+      have h1 := hA (M + 1)
+      simp only [Finset.sum_range_succ, Nat.cast_succ] at h1 ⊢
+      linarith [mul_le_mul_of_nonneg_left (hva M.le_succ) (sub_nonneg.2 h1)]
+  refine summable_of_sum_range_le (c := K * ∑' n, v n + D * v 0) (fun n => mul_nonneg (ha n) (hv n)) (fun M => ?_)
+  linarith [key M, mul_le_mul_of_nonneg_left (hsv.sum_le_tsum (Finset.range M) (fun i _ => hv i)) hK,
+    mul_nonneg (sub_nonneg.2 (hA M)) (hv M)]
 
 lemma limiting_fourier_lim1_aux (hcheby : cheby f) (hx : 0 < x) (C : ℝ) (hC : 0 ≤ C) :
     Summable fun n ↦ ‖f n‖ / ↑n * (C / (1 + (1 / (2 * π) * Real.log (↑n / x)) ^ 2)) := by
-
-  let a (n : ℕ) := (C / (1 + (Real.log (↑n / x) / (2 * π)) ^ 2) / ↑n)
-  replace hcheby := hcheby.bigO
-
-  have l1 : shift (cumsum (‖f ·‖)) =O[atTop] (fun n : ℕ => (↑(n + 1) : ℝ)) :=
-    hcheby.comp_tendsto <| tendsto_add_atTop_nat 1
-  have l2 : shift (cumsum (‖f ·‖)) =O[atTop] (fun n => (n : ℝ)) :=
-    l1.trans
-      (by simpa using (isBigO_refl _ _).add <| isBigO_iff.mpr ⟨1, by simpa using ⟨1, by tauto⟩⟩)
-  have l5 : BoundedAtFilter atTop (fun n : ℕ => C / (1 + (Real.log (↑n / x) / (2 * π)) ^ 2)) := by
-    simp only [BoundedAtFilter]
-    field_simp
-    apply isBigO_of_le' (c := C) ; intro n
-    have : 0 ≤ 2 ^ 2 * π ^ 2 + Real.log (n / x) ^ 2 := by positivity
-    simp only [norm_div, norm_mul, norm_eq_abs, abs_eq_self.mpr hC, norm_pow,
-      abs_eq_self.mpr pi_nonneg, abs_eq_self.mpr this, Pi.one_apply, one_mem,
-      CStarRing.norm_of_mem_unitary, mul_one, ge_iff_le, Nat.abs_ofNat]
-    apply div_le_of_le_mul₀ this hC
-    rw [mul_add, ← mul_assoc]
-    apply le_add_of_le_of_nonneg le_rfl
-    positivity
-  have l3 : a =O[atTop] (fun n => 1 / (n : ℝ)) := by
-    simpa [a] using! IsBigO.mul l5 (isBigO_refl (fun n : ℕ => 1 / (n : ℝ)) _)
-  have l4 : nnabla a =O[atTop] (fun n : ℕ => (n ^ 2 * (Real.log n) ^ 2)⁻¹) := by
-    convert (nnabla_bound C hx).natCast ; simp [nnabla, a]
-
-  simp_rw [div_mul_eq_mul_div, mul_div_assoc, one_mul]
-  apply dirichlet_test'
-  · intro n ; exact norm_nonneg _
-  · intro n ; positivity
-  · apply (l2.mul l3).trans_eventuallyEq
-    apply eventually_of_mem (Ici_mem_atTop 1)
-    intro x (hx : 1 ≤ x)
-    have : x ≠ 0 := Nat.one_le_iff_ne_zero.mp hx
-    simp [this]
-  · have : ∀ᶠ n : ℕ in atTop, x ≤ n := by simpa using eventually_ge_atTop ⌈x⌉₊
-    filter_upwards [this] with n hn
-    have e1 : 0 < (n : ℝ) := by linarith
-    have e2 : 1 ≤ n / x := (one_le_div hx).mpr hn
-    have e3 := Nat.le_succ n
+  obtain ⟨K, hK⟩ := hcheby
+  let N := ⌈x⌉₊ + 1
+  have hN : x ≤ N := by have := Nat.le_ceil x; push_cast [N]; linarith
+  let v (n : ℕ) : ℝ := C / (1 + (1 / (2 * π) * Real.log (↑(n + N) / x)) ^ 2) / ↑(n + N)
+  have hv (n) : 0 ≤ v n := by positivity
+  have hva : Antitone v := by
+    intro m n h
+    have h1 : (N : ℝ) ≤ ↑(m + N) := by push_cast; linarith [(m.cast_nonneg : (0:ℝ) ≤ m)]
+    have h2 : (↑(m + N) : ℝ) ≤ ↑(n + N) := by exact_mod_cast (by omega : m + N ≤ n + N)
+    have h3 := Real.log_nonneg ((one_le_div hx).2 (hN.trans h1))
+    have h4 := Real.log_le_log (div_pos (hx.trans_le (hN.trans h1)) hx)
+      (div_le_div_of_nonneg_right h2 hx.le)
+    dsimp only [v]
     gcongr
-    refine div_nonneg (Real.log_nonneg e2) (by norm_num [pi_nonneg])
-  · apply summable_of_isBigO_nat summable_inv_mul_log_sq
-    apply (l2.mul l4).trans_eventuallyEq
-    apply eventually_of_mem (Ici_mem_atTop 2)
-    intro x (hx : 2 ≤ x)
-    have : (x : ℝ) ≠ 0 := by simp ; linarith
-    have : Real.log x ≠ 0 := by
-      have ll : 2 ≤ (x : ℝ) := by simp [hx]
-      simp
-      grind
-    field_simp
+  have hsv : Summable v := by
+    refine (summable_condensed_iff_of_nonneg hv (fun m n _ h => hva h)).1
+      (.of_norm_bounded_eventually_nat ((Real.summable_nat_pow_inv.2 one_lt_two).mul_left (1024 * C)) ?_)
+    filter_upwards [eventually_ge_atTop ⌈3 * x⌉₊, eventually_ge_atTop 1] with k hk hk1
+    have hk1' : (1:ℝ) ≤ k := by exact_mod_cast hk1
+    set L := Real.log (↑(2 ^ k + N) / x)
+    have hM : (2:ℝ) ^ k ≤ ↑(2 ^ k + N) := by push_cast; linarith [(N.cast_nonneg : (0:ℝ) ≤ N)]
+    have hL : k * Real.log 2 - Real.log x ≤ L := by
+      rw [← Real.log_pow, ← Real.log_div (by positivity) hx.ne']
+      exact Real.log_le_log (by positivity) (div_le_div_of_nonneg_right hM hx.le)
+    have h8 : 1 / 8 ≤ 1 / (2 * π) := one_div_le_one_div_of_le (by positivity) (by linarith [pi_le_four])
+    have h1 : (k:ℝ) / 32 ≤ 1 / (2 * π) * L := by
+      linarith [Real.log_le_sub_one_of_pos hx, Nat.ceil_le.mp hk, mul_le_mul_of_nonneg_right h8
+        (by linarith [Real.log_le_sub_one_of_pos hx, Nat.ceil_le.mp hk,
+          mul_le_mul_of_nonneg_left Real.log_two_gt_d9.le (by linarith : (0:ℝ) ≤ k)] : 0 ≤ L),
+        mul_le_mul_of_nonneg_left Real.log_two_gt_d9.le (by linarith : (0:ℝ) ≤ k)]
+    rw [Real.norm_of_nonneg (by positivity), show (2:ℝ) ^ k * v (2 ^ k) =
+      2 ^ k / ↑(2 ^ k + N) * (C / (1 + (1 / (2 * π) * L) ^ 2)) by dsimp only [v, L]; ring]
+    calc _ ≤ C / (1 + (1 / (2 * π) * L) ^ 2) :=
+          mul_le_of_le_one_left (by positivity) (div_le_one_of_le₀ hM (by positivity))
+      _ ≤ C / ((k:ℝ) / 32) ^ 2 := div_le_div_of_nonneg_left hC (pow_pos (by linarith) 2)
+          (by linarith [pow_le_pow_left₀ (by linarith) h1 2])
+      _ = _ := by ring
+  have hK0 : 0 ≤ K := by have := hK 1; simp [cumsum] at this; exact (norm_nonneg _).trans this
+  rw [← summable_nat_add_iff N]
+  refine (abel_summable (D := K * N) (fun n => norm_nonneg (f (n + N))) hv hva hsv hK0
+    fun M => ?_).congr fun n => by ring
+  have := hK (N + M)
+  rw [cumsum, Finset.sum_range_add] at this
+  simp only [add_comm N] at this
+  push_cast at this
+  linarith [Finset.sum_nonneg (fun i (_ : i ∈ Finset.range N) => norm_nonneg (f i))]
+
 
 theorem limiting_fourier_lim1 (hcheby : cheby f) (ψ : W21) (hx : 0 < x) :
     Tendsto (fun σ' : ℝ ↦
@@ -1479,9 +1085,6 @@ lemma limiting_fourier (hcheby : cheby f)
   apply tendsto_nhds_unique_of_eventuallyEq (l1.sub l2) l3
   simpa [eventuallyEq_nhdsWithin_iff] using! Eventually.of_forall (limiting_fourier_aux hG' hf ψ hx)
 
-
-
-
 lemma limiting_cor_aux {f : ℝ → ℂ} : Tendsto (fun x : ℝ ↦ ∫ t, f t * x ^ (t * I)) atTop (𝓝 0) := by
 
   have l1 : ∀ᶠ x : ℝ in atTop, ∀ t : ℝ, x ^ (t * I) = exp (log x * t * I) := by
@@ -1514,18 +1117,12 @@ lemma limiting_cor (ψ : CS 2 ℂ) (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (
   filter_upwards [eventually_ge_atTop 1] with x hx using
     limiting_fourier hcheby hG hG' hf ψ hx |>.symm
 
-
-
-
-
 lemma smooth_urysohn (a b c d : ℝ) (h1 : a < b) (h3 : c < d) : ∃ Ψ : ℝ → ℝ,
     (ContDiff ℝ ∞ Ψ) ∧ (HasCompactSupport Ψ) ∧
       Set.indicator (Set.Icc b c) 1 ≤ Ψ ∧ Ψ ≤ Set.indicator (Set.Ioo a d) 1 := by
 
   obtain ⟨ψ, l1, l2, l3, l4, -⟩ := smooth_urysohn_support_Ioo h1 h3
   refine ⟨ψ, l1, l2, l3, l4⟩
-
-
 
 noncomputable def exists_trunc : trunc := by
   choose ψ h1 h2 h3 h4 using smooth_urysohn (-2) (-1) (1) (2) (by linarith) (by linarith)
@@ -1970,7 +1567,6 @@ lemma bound_main {C : ℝ} (A : ℂ) (x : ℝ) (hx : 1 ≤ x) (ψ : W21)
   apply norm_sub_le _ _ |>.trans ; rw [norm_mul]
   convert _root_.add_le_add l1 l2 using 1 ; ring
 
-
 lemma limiting_cor_W21 (ψ : W21) (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
     (hcheby : cheby f) (hG : ContinuousOn G {s | 1 ≤ s.re})
     (hG' : Set.EqOn G (fun s ↦ LSeries f s - A / (s - 1)) {s | 1 < s.re}) :
@@ -2047,19 +1643,12 @@ lemma limiting_cor_schwartz (ψ : 𝓢(ℝ, ℂ)) (hf : ∀ (σ' : ℝ), 1 < σ'
       A * ∫ u in Set.Ici (-log x), 𝓕 (ψ : ℝ → ℂ) (u / (2 * π))) atTop (𝓝 0) :=
   limiting_cor_W21 ψ hf hcheby hG hG'
 
-
-
-
-
 -- just the surjectivity is stated here, as this is all that is needed for the current
 -- application, but perhaps one should state and prove bijectivity instead
 
 lemma fourier_surjection_on_schwartz (f : 𝓢(ℝ, ℂ)) : ∃ g : 𝓢(ℝ, ℂ), 𝓕 g = f := by
   refine ⟨𝓕⁻ f, ?_⟩
   exact FourierTransform.fourier_fourierInv_eq f
-
-
-
 
 noncomputable def toSchwartz (f : ℝ → ℂ) (h1 : ContDiff ℝ ∞ f)
     (h2 : HasCompactSupport f) : 𝓢(ℝ, ℂ) where
@@ -2155,8 +1744,6 @@ theorem wiener_ikehara_smooth_sub (h1 : Integrable Ψ)
     rw [abs_le] ; constructor <;> linarith
   simp [ht]
 
-
-
 lemma wiener_ikehara_smooth (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ')) (hcheby : cheby f)
     (hG : ContinuousOn G {s | 1 ≤ s.re})
     (hG' : Set.EqOn G (fun s ↦ LSeries f s - A / (s - 1)) {s | 1 < s.re})
@@ -2210,8 +1797,6 @@ lemma wiener_ikehara_smooth (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f
     exact wiener_ikehara_smooth_sub (hsmooth.continuous.integrable_of_hasCompactSupport hsupp) hplus
 
   simpa [tsum_div_const] using (key.congr' <| EventuallyEq.sub l2 l3) |>.add l4
-
-
 
 lemma wiener_ikehara_smooth' (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ')) (hcheby : cheby f)
     (hG : ContinuousOn G {s | 1 ≤ s.re})
@@ -2412,8 +1997,6 @@ theorem residue_nonneg {f : ℕ → ℝ} (hpos : 0 ≤ f)
     simpa [setIntegral_pos_iff_support_of_nonneg_ae r1 r2] using! zero_lt_one.trans_le r5
   have := div_nonneg l3 l4.le ; field_simp at this ; exact this
 
-
-
 lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
     (hcheby : cheby f) (hG : ContinuousOn G {s | 1 ≤ s.re})
     (hG' : Set.EqOn G (fun s ↦ LSeries f s - A / (s - 1)) {s | 1 < s.re}) (ha : 0 < a) (hb : a ≤ b) :
@@ -2481,8 +2064,6 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
   have : liminf (S Iab) atTop ≤ limsup (S Iab) atTop := liminf_le_limsup Iab2 Iab3
   refine tendsto_of_liminf_eq_limsup ?_ ?_ Iab2 Iab3 <;> linarith
 
-
-
 lemma lt_ceil_mul_iff (hx : 0 < x) : n < ⌈b * x⌉₊ ↔ n / x < b := by
   rw [div_lt_iff₀ hx, Nat.lt_ceil]
 
@@ -2513,8 +2094,6 @@ lemma WienerIkeharaInterval_discrete' {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : �
   WienerIkeharaInterval_discrete hpos hf hcheby hG hG' ha hb |>.comp tendsto_natCast_atTop_atTop
 
 -- TODO with `Ico`
-
-
 
 /-- A version of the *Wiener-Ikehara Tauberian Theorem*: If `f` is a nonnegative arithmetic
 function whose L-series has a simple pole at `s = 1` with residue `A` and otherwise extends
@@ -2594,8 +2173,6 @@ theorem vonMangoldt_cheby : cheby Λ := by
   gcongr
   linarith
 
-
-
 -- Proof extracted from the `EulerProducts` project so we can adapt it to the
 -- version of the Wiener-Ikehara theorem proved above (with the `cheby`
 -- hypothesis)
@@ -2620,6 +2197,10 @@ theorem WeakPNT : Tendsto (fun N ↦ cumsum Λ N / N) atTop (𝓝 1) := by
 end PNTX_Wiener
 
 -- Ported from PrimeNumberTheoremAnd: Consequences.lean (selected lemmas up to chebyshev_asymptotic), followed by the new proof of H1
+-- Note: add_isLittleO'', WeakPNT', WeakPNT'' and isLittleO_sqrt_mul_log have been removed (no
+-- longer used). Rewritten: chebyshev_asymptotic (proof only: now directly from WeakPNT with
+-- Mathlib's tendsto_nat_floor_div_atTop, isEquivalent_of_tendsto_one and
+-- Chebyshev.isBigO_psi_sub_theta_sqrt).
 section PNTX_Conseq
 
 section PNTConseq
@@ -2629,84 +2210,26 @@ open Finset
 open BigOperators Filter Real Classical Asymptotics MeasureTheory intervalIntegral
 open scoped ArithmeticFunction.Moebius ArithmeticFunction.Omega Chebyshev
 
-/-- If u ~ v and u-w = o(v) then w ~ v. -/
-theorem Asymptotics.IsEquivalent.add_isLittleO'' {α : Type*} {β : Type*} [NormedAddCommGroup β]
-    {u : α → β} {v : α → β} {w : α → β} {l : Filter α}
-    (huv : Asymptotics.IsEquivalent l u v) (hwu : (u - w) =o[l] v) :
-    Asymptotics.IsEquivalent l w v := by
-  rw [← sub_sub_self u w]
-  exact sub_isLittleO huv hwu
-
-theorem WeakPNT' : Tendsto (fun N ↦ (∑ n ∈ Iic N, Λ n) / N) atTop (nhds 1) := by
-  have : (fun N ↦ (∑ n ∈ Iic N, Λ n) / N) =
-      (fun N ↦ (∑ n ∈ range N, Λ n)/N + Λ N / N) := by
-    ext N
-    have : N ∈ Iic N := mem_Iic.mpr (le_refl _)
-    rw [← Finset.sum_erase_add _ _ this, ← Nat.Iio_eq_range, Iic_erase]
-    exact add_div _ _ _
-
-  rw [this, ← add_zero 1]
-  apply Tendsto.add WeakPNT
-  convert squeeze_zero (f := fun N ↦ Λ N / N) (g := fun N ↦ log N / N) (t₀ := atTop) ?_ ?_ ?_
-  · intro N
-    exact div_nonneg vonMangoldt_nonneg (cast_nonneg N)
-  · intro N
-    exact div_le_div_of_nonneg_right vonMangoldt_le_log (cast_nonneg N)
-  have := Real.tendsto_pow_log_div_pow_atTop 1 1 Real.zero_lt_one
-  simp only [rpow_one] at this
-  exact Tendsto.comp this tendsto_natCast_atTop_atTop
-
-/-- An alternate form of the Weak PNT. -/
-theorem WeakPNT'' : ψ ~[atTop] (fun x ↦ x) := by
-    rw [(by rfl : ψ = (fun x ↦ ψ x))]
-    simp_rw [Chebyshev.psi_eq_sum_Icc]
-    apply IsEquivalent.trans (v := fun x ↦ (⌊x⌋₊:ℝ))
-    · rw [isEquivalent_iff_tendsto_one]
-      · convert! Tendsto.comp WeakPNT' tendsto_nat_floor_atTop
-        infer_instance
-      rw [eventually_iff]
-      simp only [ne_eq, cast_eq_zero, floor_eq_zero, not_lt, mem_atTop_sets,
-        Set.mem_setOf_eq]
-      use 1
-      simp only [imp_self, implies_true]
-    apply IsLittleO.isEquivalent
-    rw [← isLittleO_neg_left]
-    apply IsLittleO.of_bound
-    intro ε hε
-    simp only [Pi.sub_apply, neg_sub, norm_eq_abs, eventually_atTop]
-    use ε⁻¹
-    intro b hb
-    have hb' : 0 ≤ b := le_of_lt (lt_of_lt_of_le (inv_pos_of_pos hε) hb)
-    rw [abs_of_nonneg, abs_of_nonneg hb']
-    · apply LE.le.trans _ ((inv_le_iff_one_le_mul₀' hε).mp hb)
-      linarith [Nat.lt_floor_add_one b]
-    rw [sub_nonneg]
-    exact floor_le hb'
-
-/-- `√x · log x = o(x)` as `x → ∞`. -/
-lemma isLittleO_sqrt_mul_log : (fun x : ℝ ↦ x.sqrt * x.log) =o[atTop] _root_.id := by
-  have : (fun x : ℝ ↦ x.sqrt * x.log) =o[atTop] fun x ↦ x := by
-    refine (isLittleO_mul_iff_isLittleO_div ?_).mpr ?_
-    · filter_upwards [eventually_gt_atTop 0] with x hx; exact (sqrt_ne_zero hx.le).mpr hx.ne'
-    · convert! isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2) using 2 with x
-      rw [div_sqrt, sqrt_eq_rpow]
-  exact this
-
 theorem chebyshev_asymptotic : θ ~[atTop] id := by
-  refine WeakPNT''.add_isLittleO'' (IsBigO.trans_isLittleO (g := fun x ↦ 2 * x.sqrt * x.log) ?_ ?_)
-  · rw [isBigO_iff']; refine ⟨1, one_pos, ?_⟩
-    simp only [one_mul, eventually_atTop]
-    exact ⟨2, fun x hx ↦ by
-      rw [Pi.sub_apply, norm_eq_abs, norm_eq_abs, abs_of_nonneg (by bound : 0 ≤ 2 * √x * log x)]
-      exact (abs_of_nonneg (sub_nonneg.mpr (Chebyshev.theta_le_psi x))).symm ▸
-        Chebyshev.abs_psi_sub_theta_le_sqrt_mul_log (by linarith : 1 ≤ x)⟩
-  · simpa only [mul_assoc] using! isLittleO_sqrt_mul_log.const_mul_left 2
+  have h := (WeakPNT.comp ((tendsto_add_atTop_nat 1).comp tendsto_nat_floor_atTop)).mul
+    (tendsto_nat_floor_div_atTop.add tendsto_inv_atTop_zero)
+  rw [add_zero, mul_one] at h
+  have h2 : Real.sqrt =o[atTop] id := (isLittleO_iff_tendsto' (.of_forall fun x (h : x = 0) => by simp [h])).2
+    ((tendsto_inv_atTop_zero.comp tendsto_sqrt_atTop).congr fun x => by simp [sqrt_div_self'])
+  refine (sub_sub_cancel ψ θ ▸ (isEquivalent_of_tendsto_one (h.congr' ?_)).sub_isLittleO
+    (Chebyshev.isBigO_psi_sub_theta_sqrt.trans_isLittleO h2))
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  simp [Chebyshev.psi_eq_sum_Icc, cumsum, Nat.range_succ_eq_Icc_zero]
+  field_simp
 
 end PNTConseq
 
 end PNTX_Conseq
 
 /-! Factorial products in short intervals. -/
+-- Note: proofs only (statements unchanged) of factorial_prod, lift_bound, factor_construction,
+-- logBound, budget_le and done were changed: each nlinarith call was replaced by linarith with the
+-- same hints.
 open Finset Filter Asymptotics Erdos390
 namespace FactorWindow
 
@@ -2756,7 +2279,7 @@ lemma factorial_prod (n : ℕ) : ∏ x ∈ Ioc n (2*n),x = (2*n).choose n * n.fa
   rw [hfac,hfac] at h
   have h' := Nat.choose_mul_factorial_mul_factorial (by omega : n ≤ 2*n)
   rw [show 2*n-n=n by omega,← h] at h'
-  exact Nat.eq_of_mul_eq_mul_left n.factorial_pos (by nlinarith only [h'])
+  exact Nat.eq_of_mul_eq_mul_left n.factorial_pos (by linarith only [h'])
 
 def raisePow (n v : ℕ) := Nat.log 2 ((2*n)/v)
 def lifted (n v : ℕ) := 2^(raisePow n v)*v
@@ -2768,7 +2291,7 @@ lemma lift_bound {n v : ℕ} (hv : 0 < v) (hle : v ≤ 2*n) : n < lifted n v ∧
   rw [pow_succ] at h2
   have hu := (Nat.le_div_iff_mul_le hv).mp h1
   have hl := (Nat.div_lt_iff_lt_mul hv).mp h2
-  dsimp only [lifted,raisePow]; constructor <;> nlinarith only [hu,hl]
+  dsimp only [lifted,raisePow]; constructor <;> linarith only [hu,hl]
 
 def binom (n : ℕ) := (2*n).choose n
 def primePower (n p : ℕ) := p^((binom n).factorization p)
@@ -2826,7 +2349,7 @@ lemma factor_construction {n : ℕ} (hn : 0<n) (hnf : 1 < n.factorial) (hb : bud
   rw [show (∏ i ∈ R,i) = _ from prod_removed n, show (∏ i ∈ S,i) = _ from factorial_prod n] at hprod
   have hprod' : (∏ i ∈ T,i)*2^(mass n) = n.factorial := by
     apply Nat.eq_of_mul_eq_mul_right (binom_pos n)
-    dsimp [binom] at *; nlinarith only [hprod]
+    dsimp [binom] at *; linarith only [hprod]
   let U := (Ioc n (n+budget n)) \ R
   have hU : U ⊆ T := by
     intro i hi
@@ -2961,7 +2484,7 @@ lemma logBound {n m : ℕ} (hn : 4 ≤ n) (hm : m ≤ 4*n) :
   rw [h4] at hN
   have hmul := (le_div_iff₀ (Real.log_pos (by norm_num : (1:ℝ)<2))).mp H
   have hmono : (Nat.log 2 m:ℝ) ≤ Nat.log 2 (4*n) := by exact_mod_cast (Nat.log_mono_right hm (b := 2))
-  nlinarith only [hmul,h2,h2',hN,hmono,mul_nonneg (sub_nonneg.mpr h2.le) (Nat.cast_nonneg (Nat.log 2 (4*n)))]
+  linarith only [hmul,h2,h2',hN,hmono,mul_nonneg (sub_nonneg.mpr h2.le) (Nat.cast_nonneg (Nat.log 2 (4*n)))]
 
 def level (n p : ℕ) := raisePow n (primePower n p)
 
@@ -3029,13 +2552,13 @@ lemma budget_le : ∀ᶠ n : ℕ in atTop, (budget n : ℝ)*Real.log n ≤ 40*n 
     by_cases h : p ≤ n.sqrt
     · rw [if_pos h]
       have hpos := mul_nonneg (show 0 ≤ t p by dsimp [t]; positivity) (Real.log_natCast_nonneg p)
-      nlinarith only [mul_le_mul_of_nonneg_right (ht p) hL,hpos]
+      linarith only [mul_le_mul_of_nonneg_right (ht p) hL,hpos]
     · rw [if_neg h,zero_add]
       have hh := lt_of_not_ge (mt Nat.le_sqrt.mpr h)
       have hlogn := Real.log_le_log (by positivity : (0:ℝ)<n) (by exact_mod_cast hh.le : (n:ℝ) ≤ (p:ℝ)*p)
       rw [← sq,Real.log_pow] at hlogn
       norm_num only [Nat.cast_ofNat] at hlogn
-      nlinarith only [mul_le_mul_of_nonneg_left hlogn (show 0 ≤ t p by dsimp [t]; positivity)]
+      linarith only [mul_le_mul_of_nonneg_left hlogn (show 0 ≤ t p by dsimp [t]; positivity)]
   rw [he]
   apply hsum.trans
   rw [sum_add_distrib, ← sum_filter,sum_const,← mul_sum,nsmul_eq_mul]
@@ -3047,7 +2570,7 @@ lemma budget_le : ∀ᶠ n : ℕ in atTop, (budget n : ℝ)*Real.log n ≤ 40*n 
   change (S.card:ℝ)*(8*L^2)+2*(∑ p ∈ P n,t p*Real.log p) ≤ _
   change ∑ p ∈ P n,t p*Real.log p ≤ _ at hθ
   dsimp only [L]
-  nlinarith only [hθ,hs',Real.sq_sqrt (Nat.cast_nonneg n),mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg n),(show (0:ℝ) ≤ n by positivity)]
+  linarith only [hθ,hs',Real.sq_sqrt (Nat.cast_nonneg n),mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg n),(show (0:ℝ) ≤ n by positivity)]
 
 lemma many_mid (hθ : Chebyshev.theta ~[atTop] id) :
     ∀ᶠ n : ℕ in atTop, (n:ℝ) ≤ 30*(mid n).card*Real.log n := by
@@ -3096,7 +2619,7 @@ lemma done (hθ : Chebyshev.theta ~[atTop] id) : type_of% @Erdos390.erdos_390.va
       tendsto_natCast_atTop_atTop.eventually err] with n hb hmid hlog hn he
     have hfac : n < n.factorial := Nat.lt_factorial_self (by omega)
     have hB : budget n ≤ n := by
-      exact_mod_cast (show (budget n:ℝ) ≤ n by nlinarith only [hb,mul_le_mul_of_nonneg_left hlog (show (0:ℝ) ≤ budget n by positivity),show (0:ℝ) ≤ n by positivity])
+      exact_mod_cast (show (budget n:ℝ) ≤ n by linarith only [hb,mul_le_mul_of_nonneg_left hlog (show (0:ℝ) ≤ budget n by positivity),show (0:ℝ) ≤ n by positivity])
     have hu := factor_construction (by omega : 0<n) (by omega) hB
     let M := max (2*n) (f n)
     obtain ⟨s,hs,hp⟩ := actual hfac
@@ -3114,7 +2637,7 @@ lemma done (hθ : Chebyshev.theta ~[atTop] id) : type_of% @Erdos390.erdos_390.va
     have hL : 0 ≤ Real.log n := Real.log_natCast_nonneg n
     have hcnt : ((mid n).card:ℝ) ≤ 32*Real.log n+2*((M:ℝ)-2*n) := by linarith
     have hN : (n:ℝ) ≤ 120*((M:ℝ)-2*n)*Real.log n := by
-      nlinarith only [hE,hmid,mul_le_mul_of_nonneg_right hcnt hL,hpos]
+      linarith only [hE,hmid,mul_le_mul_of_nonneg_right hcnt hL,hpos]
     have hlt : 2*n ≤ f n := by
       by_contra! hh
       have h0 : M = 2*n := max_eq_left hh.le
@@ -3123,7 +2646,7 @@ lemma done (hθ : Chebyshev.theta ~[atTop] id) : type_of% @Erdos390.erdos_390.va
     rw [show M = f n from max_eq_right hlt] at hN
     refine ⟨by exact sub_nonneg.mpr (by exact_mod_cast hlt),?_,hN⟩
     have hu' : (f n:ℝ) ≤ 2*n+2*(budget n) := by exact_mod_cast hu
-    nlinarith only [mul_le_mul_of_nonneg_right hu' hL,hb]
+    linarith only [mul_le_mul_of_nonneg_right hu' hL,hb]
   constructor
   · apply isBigO_iff.mpr
     refine ⟨80,?_⟩

@@ -1,36 +1,35 @@
 import OMAStatements.S_oeis_a332602
 import Mathlib
 
+/- Gary W. Adamson conjectured these matrix identities. The bounded-path
+recurrence is adapted from @caa1982. OpenAI Codex and @follperson give
+a single transfer formula for strips of arbitrary width. -/
 open OMA.S_oeis_a332602
 
 
+def InStrip (H : ℤ) {L : ℕ} (s : Fin L → Bool) : Prop :=
+  ∀ j ≤ L, 0 ≤ ht s j ∧ ht s j ≤ H
+
+instance (H : ℤ) {L : ℕ} (s : Fin L → Bool) : Decidable (InStrip H s) := by
+  unfold InStrip
+  infer_instance
+
 def cnt (H : ℤ) (L : ℕ) (h : ℤ) : ℕ := (Finset.univ.filter fun s : Fin L → Bool =>
-  (∀ j ≤ L, 0 ≤ ht s j ∧ ht s j ≤ H) ∧ ht s L = h).card
+  InStrip H s ∧ ht s L = h).card
 
 def dl (b : Bool) : ℤ := if b then 1 else -1
 
 theorem ht_snoc_le {L : ℕ} (s : Fin L → Bool) (b : Bool) (j : ℕ) (hj : j ≤ L) :
     ht (Fin.snoc s b : Fin (L + 1) → Bool) j = ht s j := by
-  unfold ht
-  rw [Fin.sum_univ_castSucc]
-  simp only [Fin.snoc_castSucc, Fin.val_castSucc, Fin.snoc_last, Fin.val_last]
-  rw [if_neg (by omega), add_zero]
+  simp [ht, Fin.sum_univ_castSucc, not_lt_of_ge hj]
 
 theorem ht_snoc_last {L : ℕ} (s : Fin L → Bool) (b : Bool) :
     ht (Fin.snoc s b : Fin (L + 1) → Bool) (L + 1) = ht s L + dl b := by
-  unfold ht dl
-  rw [Fin.sum_univ_castSucc]
-  simp only [Fin.snoc_castSucc, Fin.val_castSucc, Fin.snoc_last, Fin.val_last]
-  rw [if_pos (by omega)]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [if_pos (by omega), if_pos i.isLt]
+  simp [ht, dl, Fin.sum_univ_castSucc, Fin.is_lt]
 
 theorem valid_snoc (H : ℤ) {L : ℕ} (s : Fin L → Bool) (b : Bool) :
-    (∀ j ≤ L + 1, 0 ≤ ht (Fin.snoc s b : Fin (L + 1) → Bool) j ∧
-        ht (Fin.snoc s b : Fin (L + 1) → Bool) j ≤ H) ↔
-      (∀ j ≤ L, 0 ≤ ht s j ∧ ht s j ≤ H) ∧ 0 ≤ ht s L + dl b ∧ ht s L + dl b ≤ H := by
+    InStrip H (Fin.snoc s b : Fin (L + 1) → Bool) ↔
+      InStrip H s ∧ 0 ≤ ht s L + dl b ∧ ht s L + dl b ≤ H := by
   constructor
   · intro h
     refine ⟨fun j hj => ?_, ?_⟩
@@ -46,7 +45,7 @@ theorem cnt_zero (H : ℤ) (hH : 0 ≤ H) (h : ℤ) : cnt H 0 h = if h = 0 then 
   unfold cnt
   have e : ∀ s : Fin 0 → Bool, ∀ j : ℕ, ht s j = 0 := by
     intro s j; simp [ht]
-  simp only [e]
+  simp only [InStrip,e]
   by_cases h0 : h = 0
   · subst h0; simp [hH]
   · simp [h0, Ne.symm h0]
@@ -56,21 +55,16 @@ theorem cnt_succ (H : ℤ) (L : ℕ) (h : ℤ) :
   unfold cnt
   simp only [Finset.card_filter]
   rw [← (Fin.snocEquiv (fun _ => Bool)).sum_comp, Fintype.sum_prod_type, Fintype.sum_bool]
-  have e : ∀ (b : Bool) (s : Fin L → Bool),
-      (if (∀ j ≤ L + 1, 0 ≤ ht ((Fin.snocEquiv (fun _ => Bool)) (b, s)) j ∧
-          ht ((Fin.snocEquiv (fun _ => Bool)) (b, s)) j ≤ H) ∧
-          ht ((Fin.snocEquiv (fun _ => Bool)) (b, s)) (L + 1) = h then 1 else 0) =
-      (if ((∀ j ≤ L, 0 ≤ ht s j ∧ ht s j ≤ H) ∧ ht s L = h - dl b) ∧ (0 ≤ h ∧ h ≤ H) then 1 else 0) := by
-    intro b s
-    apply if_congr _ rfl rfl
-    show ((∀ j ≤ L + 1, 0 ≤ ht (Fin.snoc s b : Fin (L + 1) → Bool) j ∧
-        ht (Fin.snoc s b : Fin (L + 1) → Bool) j ≤ H) ∧
-        ht (Fin.snoc s b : Fin (L + 1) → Bool) (L + 1) = h) ↔ _
+  have step (b : Bool) (s : Fin L → Bool) :
+      (InStrip H (Fin.snoc s b : Fin (L+1) → Bool) ∧ ht (Fin.snoc s b) (L+1) = h) ↔
+        (InStrip H s ∧ ht s L = h - dl b) ∧ (0 ≤ h ∧ h ≤ H) := by
     rw [valid_snoc, ht_snoc_last]
     constructor
-    · rintro ⟨⟨h1, h2, h3⟩, h4⟩; exact ⟨⟨h1, by omega⟩, by omega, by omega⟩
-    · rintro ⟨⟨h1, h2⟩, h3, h4⟩; exact ⟨⟨h1, by omega, by omega⟩, by omega⟩
-  rw [Finset.sum_congr rfl (fun s _ => e true s), Finset.sum_congr rfl (fun s _ => e false s)]
+    · rintro ⟨⟨hv, lo, hi⟩, he⟩; exact ⟨⟨hv, by omega⟩, by omega, by omega⟩
+    · rintro ⟨⟨hv, he⟩, lo, hi⟩; exact ⟨⟨hv, by omega, by omega⟩, by omega⟩
+  change (∑ s, if InStrip H (Fin.snoc s true) ∧ ht (Fin.snoc s true) (L+1) = h then 1 else 0) +
+    (∑ s, if InStrip H (Fin.snoc s false) ∧ ht (Fin.snoc s false) (L+1) = h then 1 else 0) = _
+  simp only [step]
   by_cases hh : 0 ≤ h ∧ h ≤ H
   · rw [if_pos hh]
     simp only [hh, and_true, dl]
@@ -78,81 +72,94 @@ theorem cnt_succ (H : ℤ) (L : ℕ) (h : ℤ) :
   · rw [if_neg hh]
     simp only [hh, and_false, if_false, Finset.sum_const_zero, add_zero]
 
-theorem cnt_neg (H : ℤ) (hH : 0 ≤ H) (L : ℕ) (h : ℤ) (hh : h < 0 ∨ H < h) : cnt H L h = 0 := by
-  cases L with
-  | zero => rw [cnt_zero H hH]; rw [if_neg (by omega)]
-  | succ L => rw [cnt_succ]; rw [if_neg (by omega)]
+theorem cnt_outside (H : ℤ) (L : ℕ) (h : ℤ) (hh : h < 0 ∨ H < h) : cnt H L h = 0 := by
+  simp only [cnt, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rintro s _ ⟨hv, hs⟩
+  have := hv L le_rfl
+  omega
 
-theorem A080937_eq (n : ℕ) : (A080937 n : ℤ) = cnt 5 (2 * n) 0 := rfl
-theorem A080938_eq (n : ℕ) : (A080938 n : ℤ) = cnt 7 (2 * n) 0 := rfl
+private lemma sample {N : ℕ} (f : ℤ → ℤ) (r : ℤ)
+    (outside : ∀ k, k < 0 ∨ (N : ℤ) ≤ k → f k = 0) :
+    (∑ j : Fin N, if (j.val : ℤ) = r then f j.val else 0) = f r := by
+  by_cases h : 0 ≤ r ∧ r < N
+  · let i : Fin N := ⟨r.toNat, by omega⟩
+    have hi : (i.val : ℤ) = r := by dsimp [i]; omega
+    rw [← hi]
+    simp [Fin.val_inj]
+  · have hne (j : Fin N) : (j.val:ℤ) ≠ r := by have := j.isLt; omega
+    simp [hne, outside r (by omega)]
 
-theorem two_case : ∀ n : ℕ, (Msub 2 ^ n) 0 0 = A001519 n ∧ (Msub 2 ^ (n + 1)) 0 0 = A001519 (n + 1) ∧
-    (Msub 2 ^ n) 1 0 = (Msub 2 ^ (n + 1)) 0 0 - (Msub 2 ^ n) 0 0 := by
-  intro n
-  induction n with
+private lemma transferRow {N : ℕ} (f : ℤ → ℤ)
+    (outside : ∀ k, k < 0 ∨ (N : ℤ) ≤ k → f k = 0) (i : Fin N) :
+    ∑ j : Fin N, Msub N i j * f j.val =
+      (if i.val = 0 then 1 else 2) * f i.val + f (i.val - 1) + f (i.val + 1) := by
+  let a : ℤ := if i.val = 0 then 1 else 2
+  have row (j : Fin N) : Msub N i j * f j.val =
+      a * (if (j.val:ℤ) = i.val then f j.val else 0) +
+      (if (j.val:ℤ) = i.val-1 then f j.val else 0) +
+      (if (j.val:ℤ) = i.val+1 then f j.val else 0) := by
+    unfold Msub
+    by_cases he : i=j
+    · subst j
+      simp [a, show (i.val:ℤ) ≠ i.val-1 by omega]
+    · have h := Fin.val_inj.not.mpr he
+      by_cases hl : j.val+1=i.val <;> by_cases hr : i.val+1=j.val <;>
+        simp [he,hl,hr, show (j.val:ℤ) ≠ i.val by omega] <;>
+        split_ifs <;> omega
+  simp only [row, Finset.sum_add_distrib, ← Finset.mul_sum, sample f _ outside]
+  rfl
+
+/-- Two path steps on the even heights of a strip give exactly the
+tridiagonal matrix, including its one-way return at the bottom. -/
+theorem all_widths (N n : ℕ) [NeZero N] (i : Fin N) :
+    (Msub N ^ n) i 0 = cnt (2*(N:ℤ)-1) (2*n) (2*i.val) := by
+  have hN := NeZero.pos N
+  induction n generalizing i with
   | zero =>
-    simp [A001519, pow_one]; decide
+    rw [pow_zero, Nat.mul_zero, cnt_zero _ (by omega), Matrix.one_apply]
+    have hz : i = 0 ↔ 2*(i.val:ℤ)=0 := by
+      rw [← Fin.val_inj]; simp only [Fin.val_zero]; omega
+    by_cases he : i = 0
+    · simp [he]
+    · simp [he, hz.not.mp he]
   | succ n ih =>
-    obtain ⟨h1, h2, h3⟩ := ih
-    have r0 : ∀ k, (Msub 2 ^ (k + 1)) 0 0 = (Msub 2 ^ k) 0 0 + (Msub 2 ^ k) 1 0 := by
-      intro k; rw [pow_succ', Matrix.mul_apply, Fin.sum_univ_two]; simp [Msub]
-    have r1 : ∀ k, (Msub 2 ^ (k + 1)) 1 0 = (Msub 2 ^ k) 0 0 + 2 * (Msub 2 ^ k) 1 0 := by
-      intro k; rw [pow_succ', Matrix.mul_apply, Fin.sum_univ_two]; simp [Msub]
-    refine ⟨h2, ?_, ?_⟩
-    · rw [show n + 1 + 1 = n + 2 by ring, A001519, ← h1, ← h2, r0 (n + 1), r1 n]
-      rw [r0 n] at h3 ⊢
-      linarith
-    · rw [r0 (n + 1)]; ring
+    have hi := i.isLt
+    let H : ℤ := 2*(N:ℤ)-1
+    let f : ℤ → ℤ := fun k => cnt H (2*n) (2*k)
+    have outside (k : ℤ) (hk : k < 0 ∨ (N:ℤ) ≤ k) : f k = 0 := by
+      dsimp [f]
+      rw [cnt_outside H _ _ (by dsimp [H]; omega)]
+      simp
+    rw [pow_succ', Matrix.mul_apply]
+    simp only [ih]
+    change (∑ j : Fin N, Msub N i j * f j.val) = _
+    rw [transferRow f outside, show 2*(n+1) = 2*n+1+1 by omega, cnt_succ, cnt_succ, cnt_succ]
+    dsimp [f, H]
+    push_cast
+    have hb : 0 ≤ 2*(i.val:ℤ) ∧ 2*(i.val:ℤ) ≤ 2*(N:ℤ)-1 := by omega
+    have hu : 0 ≤ 2*(i.val:ℤ)+1 ∧ 2*(i.val:ℤ)+1 ≤ 2*(N:ℤ)-1 := by omega
+    simp only [if_pos hb, if_pos hu]
+    by_cases iz : i.val=0
+    · have hm := outside (-1) (by norm_num)
+      dsimp [f,H] at hm
+      simp [iz] at *
+      omega
+    · have hd : 0 ≤ 2*(i.val:ℤ)-1 ∧ 2*(i.val:ℤ)-1 ≤ 2*(N:ℤ)-1 := by omega
+      simp [iz,hd, mul_sub, mul_add]
+      ring_nf
+      omega
 
-theorem three_case : ∀ n : ℕ, (Msub 3 ^ n) 0 0 = cnt 5 (2 * n) 0 ∧ (Msub 3 ^ n) 1 0 = cnt 5 (2 * n) 2 ∧
-    (Msub 3 ^ n) 2 0 = cnt 5 (2 * n) 4 ∧ cnt 5 (2 * n) 1 = 0 ∧ cnt 5 (2 * n) 3 = 0 ∧
-    cnt 5 (2 * n) 5 = 0 := by
-  intro n
-  induction n with
-  | zero =>
-    simp only [Nat.mul_zero, pow_zero, cnt_zero 5 (by norm_num)]
-    decide
-  | succ n ih =>
-    obtain ⟨h0, h2, h4, h1, h3, h5⟩ := ih
-    have hm : ∀ i : Fin 3, (Msub 3 ^ (n + 1)) i 0 = ∑ k : Fin 3, Msub 3 i k * (Msub 3 ^ n) k 0 := by
-      intro i; rw [pow_succ', Matrix.mul_apply]
-    have e2 : 2 * (n + 1) = 2 * n + 1 + 1 := by ring
-    rw [e2]
-    simp only [cnt_succ]
-    norm_num
-    have n1 : cnt 5 (2 * n) (-1) = 0 := cnt_neg 5 (by norm_num) _ _ (by norm_num)
-    have n6 : cnt 5 (2 * n) 6 = 0 := cnt_neg 5 (by norm_num) _ _ (by norm_num)
-    refine ⟨?_, ?_, ?_, ⟨⟨n1, h1⟩, h1, h3⟩, ⟨h1, h3⟩, h3, h5⟩
-    · rw [hm 0]; simp [Fin.sum_univ_three, Msub]; rw [h0, h2]
-    · rw [hm 1]; simp [Fin.sum_univ_three, Msub]; rw [h0, h2, h4]; ring
-    · rw [hm 2]; simp [Fin.sum_univ_three, Msub]; rw [h2, h4, n6]; push_cast; ring
-
-theorem four_case : ∀ n : ℕ, (Msub 4 ^ n) 0 0 = cnt 7 (2 * n) 0 ∧ (Msub 4 ^ n) 1 0 = cnt 7 (2 * n) 2 ∧
-    (Msub 4 ^ n) 2 0 = cnt 7 (2 * n) 4 ∧ (Msub 4 ^ n) 3 0 = cnt 7 (2 * n) 6 ∧
-    cnt 7 (2 * n) 1 = 0 ∧ cnt 7 (2 * n) 3 = 0 ∧ cnt 7 (2 * n) 5 = 0 ∧ cnt 7 (2 * n) 7 = 0 := by
-  intro n
-  induction n with
-  | zero =>
-    simp only [Nat.mul_zero, pow_zero, cnt_zero 7 (by norm_num)]
-    decide
-  | succ n ih =>
-    obtain ⟨h0, h2, h4, h6, h1, h3, h5, h7⟩ := ih
-    have hm : ∀ i : Fin 4, (Msub 4 ^ (n + 1)) i 0 = ∑ k : Fin 4, Msub 4 i k * (Msub 4 ^ n) k 0 := by
-      intro i; rw [pow_succ', Matrix.mul_apply]
-    have e2 : 2 * (n + 1) = 2 * n + 1 + 1 := by ring
-    rw [e2]
-    simp only [cnt_succ]
-    norm_num
-    have n1 : cnt 7 (2 * n) (-1) = 0 := cnt_neg 7 (by norm_num) _ _ (by norm_num)
-    have n8 : cnt 7 (2 * n) 8 = 0 := cnt_neg 7 (by norm_num) _ _ (by norm_num)
-    simp only [n1, n8, h1, h3, h5, h7, and_self, and_true, Nat.cast_zero, add_zero]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [hm 0]; simp [Fin.sum_univ_four, Msub]; rw [h0, h2]
-    · rw [hm 1]; simp [Fin.sum_univ_four, Msub]; rw [h0, h2, h4]; ring
-    · rw [hm 2]; simp [Fin.sum_univ_four, Msub]; rw [h2, h4, h6]; ring
-    · rw [hm 3]; simp [Fin.sum_univ_four, Msub]; rw [h4, h6]; ring
+private lemma two_case (n : ℕ) : (Msub 2 ^ n) 0 0 = A001519 n := by
+  have sq : Msub 2 ^ 2 = Msub 2 + Msub 2 + Msub 2 - 1 := by decide
+  induction n using Nat.twoStepInduction with
+  | zero => decide
+  | one => decide
+  | more n h0 h1 =>
+    rw [pow_add, sq, mul_sub, mul_add, mul_add, mul_one, ← pow_succ]
+    simp [A001519, h0, h1]
+    ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a332602.main := by
   intro n
-  exact ⟨(two_case n).1, by rw [A080937_eq]; exact (three_case n).1,
-    by rw [A080938_eq]; exact (four_case n).1⟩
+  exact ⟨two_case n, by simpa [A080937,cnt,InStrip] using all_widths 3 n 0,
+    by simpa [A080938,cnt,InStrip] using all_widths 4 n 0⟩

@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_229702
-import Mathlib
+import Mathlib.Analysis.PSeries
+import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+import Mathlib.RingTheory.Radical.NatInt
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 
 open UniqueFactorizationMonoid
 
@@ -76,33 +81,29 @@ theorem F_prime_pow_succ {p : ℕ} (hp : p.Prime) (e : ℕ) :
   congr 1
   ring
 
+private theorem inv_norm_lt_one {p : ℕ} (hp : p.Prime) : ‖(p : ℂ)⁻¹‖ < 1 := by
+  rw [norm_inv, Complex.norm_natCast]
+  exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
+
 theorem F_euler_factor {p : ℕ} (hp : p.Prime) :
     ∑' e, F (p ^ e) = 1 + ((p : ℂ)⁻¹) ^ 2 * (1 - (p : ℂ)⁻¹)⁻¹ := by
-  have hlt : ‖(p : ℂ)⁻¹‖ < 1 := by
-    rw [norm_inv, Complex.norm_natCast]
-    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
-  have hgeo := (hasSum_geometric_of_norm_lt_one hlt).mul_left (((p : ℂ)⁻¹) ^ 2)
-  have h : HasSum (fun e => F (p ^ e)) (1 + ((p : ℂ)⁻¹) ^ 2 * (1 - (p : ℂ)⁻¹)⁻¹) := by
-    rw [← hasSum_nat_add_iff' 1]
-    simp only [Finset.range_one, Finset.sum_singleton, pow_zero, F_one, add_sub_cancel_left]
-    simpa only [F_prime_pow_succ hp] using hgeo
-  exact h.tsum_eq
+  refine HasSum.tsum_eq ?_
+  rw [← hasSum_nat_add_iff' 1]
+  simpa only [Finset.range_one, Finset.sum_singleton, pow_zero, F_one, add_sub_cancel_left,
+    F_prime_pow_succ hp] using
+    (hasSum_geometric_of_norm_lt_one (inv_norm_lt_one hp)).mul_left (((p : ℂ)⁻¹) ^ 2)
 
-theorem factor_identity (x : ℂ) (hx : x ≠ 0) (h1 : x - 1 ≠ 0) (h2 : x ^ 2 - 1 ≠ 0)
-    (h3 : x ^ 3 - 1 ≠ 0) (h6 : x ^ 6 - 1 ≠ 0) :
-    (1 + x⁻¹ ^ 2 * (1 - x⁻¹)⁻¹) * (1 - (x ^ 6)⁻¹)⁻¹ = (1 - (x ^ 2)⁻¹)⁻¹ * (1 - (x ^ 3)⁻¹)⁻¹ := by
-  have e1 : 1 - x⁻¹ = (x - 1) / x := by field_simp
-  have e2 : 1 - (x ^ 2)⁻¹ = (x ^ 2 - 1) / x ^ 2 := by field_simp
-  have e3 : 1 - (x ^ 3)⁻¹ = (x ^ 3 - 1) / x ^ 3 := by field_simp
-  have e6 : 1 - (x ^ 6)⁻¹ = (x ^ 6 - 1) / x ^ 6 := by field_simp
-  rw [e1, e2, e3, e6, inv_div, inv_div, inv_div, inv_div]
-  field_simp
+-- The bound for the geometric series also rules out all four zero denominators.
+theorem factor_identity (z : ℂ) (hz : ‖z‖ < 1) :
+    (1 + z ^ 2 * (1 - z)⁻¹) * (1 - z ^ 6)⁻¹ = (1 - z ^ 2)⁻¹ * (1 - z ^ 3)⁻¹ := by
+  have hn (k : ℕ) (hk : k ≠ 0) : 1 - z ^ k ≠ 0 := by
+    intro h
+    have hn := pow_lt_one₀ (norm_nonneg _) hz hk
+    rw [← norm_pow, ← sub_eq_zero.mp h, norm_one] at hn
+    exact (lt_irrefl _ hn)
+  have h1 : 1 - z ≠ 0 := by simpa using hn 1 one_ne_zero
+  field_simp [h1, hn 2 (by decide), hn 3 (by decide), hn 6 (by decide)]
   ring
-
-theorem pow_sub_one_ne {p : ℕ} (hp : p.Prime) (k : ℕ) (hk : k ≠ 0) : (p : ℂ) ^ k - 1 ≠ 0 := by
-  rw [sub_ne_zero]
-  have : 1 < p ^ k := Nat.one_lt_pow hk hp.one_lt
-  exact_mod_cast this.ne'
 
 theorem cpow_neg_nat (x : ℂ) (k : ℕ) : x ^ (-(k : ℂ)) = (x ^ k)⁻¹ := by
   rw [Complex.cpow_neg, Complex.cpow_natCast]
@@ -117,32 +118,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_229702.main := by
     intro k hk
     have := riemannZeta_eulerProduct_hasProd (s := (k : ℂ)) (by simpa using (by exact_mod_cast hk : (1 : ℝ) < k))
     simpa only [cpow_neg_nat] using this
-  have h2 := hz 2 (by norm_num)
-  have h3 := hz 3 (by norm_num)
-  have h6 := hz 6 (by norm_num)
-  have hL := hρ.mul h6
-  have hR := h2.mul h3
-  have hfun : (fun p : Nat.Primes => (∑' e, F (p ^ e)) * (1 - ((p : ℂ) ^ 6)⁻¹)⁻¹) =
-      (fun p : Nat.Primes => (1 - ((p : ℂ) ^ 2)⁻¹)⁻¹ * (1 - ((p : ℂ) ^ 3)⁻¹)⁻¹) := by
-    funext p
+  have eq : (∑' n, F n) * riemannZeta 6 = riemannZeta 2 * riemannZeta 3 := by
+    refine (hρ.mul (hz 6 (by norm_num))).unique
+      (((hz 2 (by norm_num)).mul (hz 3 (by norm_num))).congr_fun fun p => ?_)
     rw [F_euler_factor p.prop]
-    exact factor_identity _ (by exact_mod_cast p.prop.ne_zero)
-      (by simpa using pow_sub_one_ne p.prop 1 one_ne_zero) (pow_sub_one_ne p.prop 2 two_ne_zero)
-      (pow_sub_one_ne p.prop 3 (by norm_num)) (pow_sub_one_ne p.prop 6 (by norm_num))
-  rw [hfun] at hL
-  have heq : (∑' n, F n) * riemannZeta 6 = riemannZeta 2 * riemannZeta 3 := by
-    have := hL.unique hR
-    simpa using this
-  have h6ne : riemannZeta 6 ≠ 0 := riemannZeta_ne_zero_of_one_lt_re (by norm_num)
-  have hval : ∑' n, F n = riemannZeta 2 * riemannZeta 3 / riemannZeta 6 := by
-    rw [eq_div_iff h6ne, heq]
-  have hsum : HasSum F (riemannZeta 2 * riemannZeta 3 / riemannZeta 6) := by
-    rw [← hval]; exact (F_summable.of_norm).hasSum
-  have hinj : Function.Injective (fun n : ℕ+ => (n : ℕ)) := PNat.coe_injective
-  rw [← hinj.hasSum_iff] at hsum
-  · exact hsum
-  · intro x hx
-    have : x = 0 := by
-      by_contra h
-      exact hx ⟨⟨x, Nat.pos_of_ne_zero h⟩, rfl⟩
-    rw [this, F_zero]
+    simpa only [inv_pow] using factor_identity _ (inv_norm_lt_one p.prop)
+  have hval := (eq_div_iff (riemannZeta_ne_zero_of_one_lt_re (s := 6) (by norm_num))).2 eq
+  change HasSum (F ∘ fun n : ℕ+ => (n : ℕ)) _
+  rw [PNat.coe_injective.hasSum_iff, ← hval]
+  · exact F_summable.of_norm.hasSum
+  · intro n hn
+    cases n with
+    | zero => exact F_zero
+    | succ n => exact (hn ⟨⟨n + 1, n.succ_pos⟩, rfl⟩).elim

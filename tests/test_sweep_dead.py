@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -179,6 +180,39 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(self.gh.writes, [])
         self.assertIn("1\tsha1\tproofs/A.lean\twould close: not_shorter", self.report)
 
+    def test_repeated_candidates_share_local_history(self):
+        for n in (101, 102):
+            self.gh.add(n, "proofs/E.lean", SAME)
+        for n in (103, 104):
+            self.gh.add(n, "proofs/G.lean", SAME)
+        with mock.patch.object(sd, "git_out", wraps=sd.git_out) as read:
+            counts = self.sweep()
+        self.assertEqual(counts.get("would close"), 2)
+        self.assertEqual(self.report.count("statements/G.lean changed after"), 2)
+        history = [call.args for call in read.call_args_list if call.args[1] == "log"]
+        self.assertEqual(len(history), 5)
+        self.assertEqual(len(set(history)), len(history))
+
+    def test_failed_history_read_is_retried_for_next_candidate(self):
+        for n in (101, 102):
+            self.gh.add(n, "proofs/E.lean", SAME)
+        real_git_out = sd.git_out
+        failed = False
+
+        def read(base, *args):
+            nonlocal failed
+            if not failed and args[0] == "log" and "--diff-filter=A" in args:
+                failed = True
+                return None
+            return real_git_out(base, *args)
+
+        with mock.patch.object(sd, "git_out", side_effect=read):
+            counts = self.sweep()
+        self.assertTrue(failed)
+        self.assertEqual(counts.get("would close"), 1)
+        self.assertIn("101\tsha101\tproofs/E.lean\tkeep: no pull request number", self.report)
+        self.assertIn("102\tsha102\tproofs/E.lean\twould close:", self.report)
+
     def test_shorter_replacement_kept(self):
         self.gh.add(1, "proofs/A.lean", SHORT)
         self.gh.add(2, "proofs/B.lean", SHORT)
@@ -219,9 +253,10 @@ class SweepTest(unittest.TestCase):
             with mock.patch.dict(MAIN, {"proofs/example.lean": SOL}):
                 out, err = io.StringIO(), io.StringIO()
                 with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                    sd.main(["--base", shallow, "--thorough"])
+                    # the clone's origin answers ls-remote (no pull request refs): the stubbed API is the source here
+                    sd.main(["--base", shallow, "--thorough", "--source", "api"])
                     with self.assertRaises(SystemExit):
-                        sd.main(["--base", shallow, "--apply"])
+                        sd.main(["--base", shallow, "--apply", "--source", "api"])
             self.assertIn("needs full history", out.getvalue())
             self.assertEqual(self.closes(), [])
 
@@ -562,6 +597,7 @@ class SweepTest(unittest.TestCase):
         self.gh.add(2, "proofs/A.lean", SAME, draft=True)
         self.gh.add(3, "proofs/A.lean", SAME, labels=[{"name": "needs-human-review"}])
         self.gh.add(4, "proofs/A.lean", SAME, title="[infra] A")
+        self.gh.add(5, "proofs/A.lean", SAME, labels=[{"name": "filed-early-reopened"}])   # reopened by the owner
         self.sweep("--apply", "--thorough")
         self.assertEqual(self.gh.writes, [])
 
@@ -613,6 +649,737 @@ class SweepTest(unittest.TestCase):
         with mock.patch.object(sd, "_run", lose):
             counts = self.sweep("--apply")
         self.assertEqual(counts.get("closed"), 1)
+
+
+class LoadSheddingTest(unittest.TestCase):
+    """GitHub's 429 "heavy server load" on a read is retried; on a write, or a real rate limit, the run stops."""
+    HEAVY = "gh: The request could not be processed due to heavy server load. Please try again. (HTTP 429)"
+
+    def run_gh(self, answers, method="GET"):
+        calls = []
+        def fake(cmd, inp):
+            calls.append(cmd)
+            return answers.pop(0)
+        with mock.patch.object(sd, "_run", fake), mock.patch.object(sd.time, "sleep", lambda s: None):
+            try:
+                return sd.gh("repos/o/r/pulls/1", method=method, expect=dict), len(calls)
+            except sd.RateLimited:
+                return "stopped", len(calls)
+
+    def test_read_retried_after_heavy_load(self):
+        self.assertEqual(self.run_gh([(1, "", self.HEAVY), (1, "", self.HEAVY), (0, '{"n": 1}', "")]), ({"n": 1}, 3))
+
+    def test_read_stops_when_heavy_load_persists(self):
+        self.assertEqual(self.run_gh([(1, "", self.HEAVY)] * sd.RETRIES), ("stopped", sd.RETRIES))
+
+    def test_heavy_load_near_deadline_is_still_a_failure(self):
+        with mock.patch.dict(sd.GIT, deadline=61), mock.patch.object(sd.time, "monotonic", return_value=60):
+            self.assertEqual(self.run_gh([(1, "", self.HEAVY)]), ("stopped", 1))
+
+    def test_write_stops_at_once(self):
+        self.assertEqual(self.run_gh([(1, "", self.HEAVY), (0, "{}", "")], method="PATCH"), ("stopped", 1))
+
+    def test_real_rate_limit_stops_at_once(self):
+        limited = "gh: API rate limit exceeded for installation (HTTP 429)"
+        self.assertEqual(self.run_gh([(1, "", limited), (0, "{}", "")]), ("stopped", 1))
+
+
+class GitCompareTest(unittest.TestCase):
+    """compare_git answers main_still_agrees() from git, in the API's shape, and defers to the API on doubt."""
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = self.tmp.name
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@t"); self.git("config", "user.name", "t")
+        Path(self.repo, "proofs").mkdir()
+        Path(self.repo, "proofs/a.lean").write_text("a\n")
+        self.git("add", "-A"); self.git("commit", "-qm", "base")
+        self.ref = self.git("rev-parse", "HEAD")
+        Path(self.repo, "proofs/b.lean").write_text("b\n")
+        self.git("add", "-A"); self.git("commit", "-qm", "b (#7)\n\nbody")
+        self.git("mv", "proofs/a.lean", "proofs/c.lean")
+        self.git("commit", "-qm", "rename")
+        self.live = self.git("rev-parse", "HEAD")
+        sd.COMPARE_BASE["path"] = self.repo
+
+    def tearDown(self):
+        sd.COMPARE_BASE.clear()
+        self.tmp.cleanup()
+
+    def test_ahead(self):
+        d = sd.compare_git(self.ref, self.live)
+        self.assertEqual((d["status"], d["ahead_by"], d["behind_by"], d["merge_base_commit"]["sha"]), ("ahead", 2, 0, self.ref))
+        self.assertEqual([c["commit"]["message"].splitlines()[0] for c in d["commits"]], ["b (#7)", "rename"])
+        self.assertIn({"filename": "proofs/b.lean", "status": "A"}, d["files"])
+        self.assertIn({"filename": "proofs/a.lean", "status": "D"}, d["files"])
+        self.assertIn({"filename": "proofs/c.lean", "status": "A"}, d["files"])
+        self.assertEqual(sd.landing_pr(d["commits"][0]["commit"]["message"].splitlines()[0]), 7)
+
+    def test_identical_and_behind(self):
+        self.assertEqual(sd.compare_git(self.live, self.live)["status"], "identical")
+        self.assertEqual(sd.compare_git(self.live, self.ref)["status"], "behind")
+
+    def test_unknown_commit_defers_to_the_api(self):
+        self.assertIsNone(sd.compare_git(self.ref, "f" * 40))   # no origin to fetch from: None, the API answers
+        sd.COMPARE_BASE.clear()
+        self.assertIsNone(sd.compare_git(self.ref, self.live))
+
+
+
+class GitSourceTest(unittest.TestCase):
+    """--source git: the open pull requests from ls-remote, files and texts from git, metadata from one GraphQL read
+    per batch of pull requests the rules would close; the REST API only for the close itself."""
+
+    def git(self, repo, *args):
+        return subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = self.tmp.name
+        self.origin, self.work, self.base = (os.path.join(d, x) for x in ("origin.git", "work", "base"))
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", self.origin], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", self.work], check=True)
+        self.git(self.work, "remote", "add", "origin", self.origin)
+        self.commit({"tools/prooflen.py": (ROOT / "tools" / "prooflen.py").read_text(),
+                     sd.HOLD_FILE: "# held\n9007\n", "content/open_review.json": "{}",
+                     "content/community_review.json": "{}"}, "seed (#0)")
+        self.fork = self.git(self.work, "rev-parse", "HEAD")   # pull requests fork here, before their file landed
+        self.commit({"proofs/A.lean": LONG}, "proof: A (#20)")
+        self.commit({"statements/S.lean": "theorem S : True := sorry\n"}, "statement: S (#21)")
+        self.commit({"proofs/E.lean": SOL}, "proof: E (#50)")
+        self.git(self.work, "push", "-q", "origin", "main")
+        subprocess.run(["git", "clone", "-q", "file://" + self.origin, self.base], check=True, capture_output=True)
+        self.meta, self.calls, self.writes, self.comments = {}, [], [], []
+        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd.time, "sleep"),
+                  mock.patch.object(sd, "WRITE_GAP", 0), mock.patch.object(sd, "REPO", "o/r")):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def commit(self, files, msg):
+        for path, text in files.items():
+            Path(self.work, path).parent.mkdir(parents=True, exist_ok=True)
+            Path(self.work, path).write_text(text)
+        self.git(self.work, "add", "-A")
+        self.git(self.work, "commit", "-qm", msg)
+        return self.git(self.work, "rev-parse", "HEAD")
+
+    def add(self, n, path, text, subject=None, extra=None, **meta):
+        """A pull request: one commit on main with path (and extra files), pushed as refs/pull/<n>/head."""
+        self.git(self.work, "checkout", "-q", "--detach", self.fork)
+        sha = self.commit({path: text, **(extra or {})}, subject or f"proof: {Path(path).stem}")
+        self.git(self.work, "push", "-q", "-f", "origin", f"HEAD:refs/pull/{n}/head")
+        self.git(self.work, "checkout", "-q", "main")
+        self.meta[n] = {"number": n, "state": "OPEN", "isDraft": False, "baseRefName": "main", "headRefOid": sha,
+                        "title": Path(path).stem, "authorAssociation": "CONTRIBUTOR", "changedFiles": 1,
+                        "author": {"login": "agent"}, "labels": {"nodes": [], "pageInfo": {"hasNextPage": False}},
+                        **meta}
+        return sha
+
+    def rest(self, n):
+        m = self.meta[n]
+        return {"number": n, "state": "open" if m["state"] == "OPEN" else "closed", "merged": m["state"] == "MERGED",
+                "draft": m["isDraft"], "base": {"ref": m["baseRefName"]}, "head": {"sha": m["headRefOid"]},
+                "title": m["title"], "author_association": m["authorAssociation"], "changed_files": m["changedFiles"],
+                "labels": m["labels"]["nodes"]}
+
+    def api(self, cmd, inp):
+        method, path = cmd[3], cmd[4]
+        self.calls.append((method, path))
+        if path == "graphql":
+            query = json.loads(inp)["query"]
+            nodes = {f"p{n}": self.meta.get(int(n)) for n in re.findall(r"p(\d+): pullRequest", query)}
+            return 0, json.dumps({"data": {"repository": nodes}}), ""
+        q = path.split("/")
+        if q[3] == "pulls" and len(q) == 5:
+            n = int(q[4])
+            if n not in self.meta:
+                return 1, "", "gh: Not Found (HTTP 404)"
+            if method == "PATCH":
+                self.writes.append(n)
+                self.meta[n]["state"] = "OPEN" if json.loads(inp)["state"] == "open" else "CLOSED"
+            return 0, json.dumps(self.rest(n)), ""
+        if q[3] == "issues" and method == "POST":
+            self.comments.append(int(q[4]))
+            return 0, json.dumps({"id": 1}), ""
+        return 1, "", f"gh: unexpected call {method} {path} (HTTP 404)"
+
+    def sweep(self, *args, base=None):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            counts = sd.main(["--base", base or self.base, "--source", "git", *args])
+        self.report, self.errors = out.getvalue(), err.getvalue()
+        return counts
+
+    def partial_base(self):
+        """A --filter=blob:none clone, as the workflow makes (the origin serves filters)."""
+        self.git(self.origin, "config", "uploadpack.allowFilter", "true")
+        base = os.path.join(self.tmp.name, "partial")
+        subprocess.run(["git", "clone", "-q", "--filter=blob:none", "file://" + self.origin, base], check=True,
+                       capture_output=True)
+        self.assertEqual(self.git(base, "config", "remote.origin.promisor"), "true")
+        return base
+
+    def local_objects(self, repo):
+        """The object ids repo holds, read without any on-demand fetch."""
+        return set(self.git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").split())
+
+    def dropping(self, drop, into_base):
+        """sd.fetch_oids, but drop never arrives: in --base (into_base) or in the subject scratch repository."""
+        real = sd.fetch_oids
+
+        def fetch(repo, opts, remote, oids, prefix=None):
+            if (prefix is not None) == into_base:
+                oids = [o for o in oids if o != drop]
+            return real(repo, opts, remote, oids, prefix)
+        return mock.patch.object(sd, "fetch_oids", fetch)
+
+    def reads(self):
+        """API calls other than GraphQL metadata reads and the close protocol's own."""
+        return [c for c in self.calls if c[1] != "graphql" and not re.fullmatch(r"repos/o/r/(pulls|issues)/\d+(/comments)?", c[1])]
+
+    def test_dry_run_reads_git_only(self):
+        dead = self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", SHORT)
+        stmt = self.add(103, "statements/S.lean", "theorem S : True := by trivial\n", subject="statement: S")
+        self.add(104, "proofs/Z.lean", SOL)                                      # not on main: not even fetched
+        self.add(105, "proofs/A.lean", SAME, extra={"proofs/B.lean": SOL})       # two files
+        counts = self.sweep()
+        self.assertIn(f"101\t{dead}\tproofs/A.lean\twould close: not_shorter", self.report)
+        self.assertIn(f"103\t{stmt}\tstatements/S.lean\twould close: already on main", self.report)
+        self.assertIn("102\t", self.report)
+        self.assertIn("shorter replacement", self.report)
+        self.assertIn("105\t", self.report)
+        self.assertIn("2 changed files", self.report)
+        self.assertNotIn("\n104\t", self.report)
+        self.assertEqual((counts.get("would close"), counts.get("none"), counts.get("excluded: landed on main")),
+                         (2, 1, None))
+        self.assertEqual(self.reads(), [])
+        self.assertEqual(self.calls, [("POST", "graphql")])          # one metadata read for both candidates
+
+    def test_apply_closes_and_remembers_closed(self):
+        self.add(101, "proofs/A.lean", SAME)
+        gone = self.add(106, "proofs/A.lean", "-- other\n" + LONG, state="CLOSED")
+        cache = os.path.join(self.tmp.name, "closed.tsv")
+        counts = self.sweep("--apply", "--closed-cache", cache)
+        self.assertEqual(counts.get("closed"), 1)
+        self.assertEqual(self.writes, [101])
+        self.assertEqual(self.comments, [101])
+        self.assertEqual(self.reads(), [])
+        self.assertNotIn("\n106\t", self.report)
+        known = sd.read_cache(cache)
+        self.assertEqual(known, {101: self.meta[101]["headRefOid"], 106: gone})
+        self.calls.clear()
+        counts = self.sweep("--apply", "--closed-cache", cache)
+        self.assertEqual(counts.get("excluded: known closed"), 2)
+        self.assertEqual(self.calls, [])
+
+    def test_metadata_rules_after_git(self):
+        self.add(101, "proofs/A.lean", SAME, isDraft=True)
+        self.add(102, "proofs/A.lean", SAME, labels={"nodes": [{"name": "needs-human-review"}],
+                                                    "pageInfo": {"hasNextPage": False}})
+        self.add(103, "proofs/A.lean", SAME, authorAssociation="MEMBER")
+        self.add(104, "proofs/A.lean", SAME, headRefOid="f" * 40)              # pushed after ls-remote
+        self.add(105, "proofs/A.lean", SAME, title="[infra] A")
+        self.add(106, "proofs/A.lean", SAME, labels={"nodes": [], "pageInfo": {"hasNextPage": True}})
+        self.add(9007, "proofs/A.lean", SAME)                                 # on hold: never fetched
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+        for text in ("draft", "label needs-human-review", "maintainer's pull request", "head changed",
+                     "infrastructure proposal", "labels unreadable", "on hold"):
+            self.assertIn(text, self.report)
+
+    def test_landed_and_older_pull_requests(self):
+        self.add(50, "proofs/E.lean", "-- mine\n" + SOL)     # #50 is on main: the merger's
+        self.add(10, "proofs/E.lean", "-- older\n" + SOL)
+        counts = self.sweep("--apply")
+        self.assertEqual(counts.get("excluded: landed on main"), 1)
+        self.assertIn("filed before #50", self.report)
+        self.assertEqual(self.writes, [])
+
+    def test_subject_preselects_unless_thorough(self):
+        sha = self.add(107, "proofs/A.lean", SAME, subject="proof: something else")
+        self.assertEqual(self.sweep().get("none"), 1)
+        self.assertEqual(self.calls, [])
+        self.assertIn(f"107\t{sha}\tproofs/A.lean\twould close", (self.sweep("--thorough"), self.report)[1])
+
+    def test_live_main_change_guarded(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.commit({"proofs/A.lean": LONG + "-- edited\n"}, "edit A (#77)")   # live main moves after --base
+        self.git(self.work, "push", "-q", "origin", "main")
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+        self.assertIn("main changed", self.report)
+
+    def test_long_git_comparison_still_closes(self):
+        """GitHub's 300-file cap is not git's: main moved on by more files, none of them this one."""
+        self.add(101, "proofs/A.lean", SAME)
+        self.commit({f"proofs/N{i}.lean": SOL for i in range(301)}, "[site] 301 files (claim c1)")
+        self.git(self.work, "push", "-q", "origin", "main")
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [101])
+
+    def hold(self, *numbers):
+        self.commit({"tools/merger_hold.txt": "".join(f"{n}\n" for n in (9007, *numbers))}, "hold (#78)")
+        self.git(self.work, "push", "-q", "origin", "main")
+
+    def test_shared_file_change_starts_again_at_the_new_main(self):
+        """The hold list changes on main mid-run: the one it names stays open, the others are still closed."""
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        real = sd.close
+
+        def close(n, *args):
+            if n == 102 and not self.held:
+                self.held = True
+                self.hold(102)
+            return real(n, *args)
+        self.held = False
+        with mock.patch.object(sd, "close", close):
+            counts = self.sweep("--apply", "--cursor", cursor)
+        self.assertEqual(self.writes, [101, 103])
+        self.assertIn("on hold", self.report)
+        self.assertFalse(sd.failed(counts))
+
+    def test_shared_file_change_restarts_are_bounded(self):
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        with mock.patch.object(sd, "run_sweep", return_value={sd.SHARED_MOVED: 1}) as run, \
+                mock.patch.object(sd, "live_main", return_value="a" * 40), \
+                mock.patch.object(sd, "fetch_live", return_value=True) as fetch:
+            self.sweep("--apply", "--cursor", os.path.join(self.tmp.name, "c.tsv"))
+        self.assertEqual(run.call_count, sd.RESTARTS + 1)
+        self.assertEqual(fetch.call_count, sd.RESTARTS)
+
+    def test_rate_limited_restart_keeps_deadline_and_fails(self):
+        def moved(*_):
+            sd.GIT.pop("deadline", None)   # local cleanup in run_sweep
+            return {sd.SHARED_MOVED: 1}
+
+        def refresh():
+            self.remaining = sd.time_left()
+            raise sd.RateLimited("HTTP 429")
+        with mock.patch.object(sd, "run_sweep", moved), mock.patch.object(sd, "live_main", refresh):
+            counts = self.sweep("--apply", "--run-seconds", "60")
+        self.assertTrue(sd.failed(counts))
+        self.assertLessEqual(self.remaining, 60)
+
+    def test_closed_pull_requests_are_cached_before_any_fetch(self):
+        gone = self.add(101, "proofs/A.lean", SAME, state="MERGED")
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cache = os.path.join(self.tmp.name, "closed.tsv")
+        real, fetched = sd.fetch_heads, []
+        with mock.patch.object(sd, "fetch_heads", lambda b, h: fetched.extend(h) or real(b, h)):
+            counts = self.sweep("--apply", "--closed-cache", cache)
+        self.assertNotIn(gone, fetched)
+        self.assertEqual(sd.read_cache(cache)[101], gone)
+        self.assertEqual(self.writes, [102])
+        self.assertEqual(counts.get("excluded: not open"), 1)
+
+    def test_unreadable_states_judge_everything_as_before(self):
+        self.add(101, "proofs/A.lean", SAME)
+        real = self.api
+
+        def api(cmd, inp):
+            return (1, "", "HTTP 401: no") if cmd[4] == "graphql" and "isDraft" not in inp else real(cmd, inp)
+        with mock.patch.object(sd, "_run", api):
+            self.sweep("--apply", "--closed-cache", os.path.join(self.tmp.name, "closed.tsv"))
+        self.assertEqual(self.writes, [101])
+
+    def test_rate_limited_states_stop_before_fetch(self):
+        self.add(101, "proofs/A.lean", SAME)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+
+        def api(cmd, inp):
+            return (1, "", "HTTP 429") if cmd[4] == "graphql" and "isDraft" not in inp else self.api(cmd, inp)
+        with mock.patch.object(sd, "_run", api), mock.patch.object(sd, "head_subjects", wraps=sd.head_subjects) as subjects:
+            counts = self.sweep("--apply", "--cursor", cursor, "--closed-cache", os.path.join(self.tmp.name, "closed.tsv"))
+        self.assertEqual(counts.get("stopped: rate limited"), 1)
+        subjects.assert_not_called()
+        self.assertEqual(self.writes, [])
+        self.assertEqual(sd.read_cursor(cursor), (0, 0))
+
+    def test_rate_limited_incremental_compare_stops_before_fallback(self):
+        with mock.patch.object(sd, "gh", side_effect=sd.RateLimited("HTTP 429")), self.assertRaises(sd.RateLimited):
+            sd.extend_delta("a" * 40, "b" * 40)
+
+    def test_unreadable_metadata_past_the_cap_stops_the_run(self):
+        """GraphQL out of points and the REST reads used up: the cursor must not pass what nobody judged."""
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        real = self.api
+
+        def api(cmd, inp):
+            return (1, "", "gh: Something went wrong") if cmd[4] == "graphql" else real(cmd, inp)
+        with mock.patch.object(sd, "_run", api), mock.patch.object(sd, "META_REST_MAX", 1):
+            counts = self.sweep("--apply", "--cursor", cursor)
+        self.assertEqual(self.writes, [101])
+        self.assertLess(sd.read_cursor(cursor)[0], 103)
+        self.assertTrue(sd.failed(counts))
+
+    def test_partial_graphql_answer_is_used(self):
+        answer = json.dumps({"data": {"repository": {"p1": None, "p2": {"state": "OPEN"}}}, "errors": [{"type": "NOT_FOUND"}]})
+        with mock.patch.object(sd, "_run", return_value=(1, answer, "gh: Could not resolve to a PullRequest")) as run:
+            self.assertEqual(sd.gh("graphql", "POST", {}, expect=dict)["data"]["repository"]["p2"], {"state": "OPEN"})
+        self.assertEqual(run.call_count, 1)
+        for error in ("gh: API rate limit exceeded for installation", "gh: HTTP 429"):
+            with mock.patch.object(sd, "_run", return_value=(1, answer, error)), self.assertRaises(sd.RateLimited):
+                sd.gh("graphql", "POST", {}, expect=dict)
+
+    def test_failed_fetch_of_main_stops_without_passing_anything(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        with mock.patch.object(sd, "git_files", side_effect=sd.FetchFailed("failed", "live main could not be fetched")):
+            counts = self.sweep("--apply", "--cursor", cursor)
+        self.assertEqual(self.writes, [])
+        self.assertEqual(sd.read_cursor(cursor), (0, 0))
+        self.assertTrue(sd.failed(counts))
+
+    def test_progress_saved_inside_a_chunk(self):
+        """A job killed inside a chunk keeps the cursor and the closed cache of what it decided."""
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cursor, cache = (os.path.join(self.tmp.name, x) for x in ("cursor.tsv", "closed.tsv"))
+        real, seen = sd.close, []
+
+        def killed(n, *args):
+            if n == 102:
+                seen.append((sd.read_cursor(cursor), sd.read_cache(cache)))
+            return real(n, *args)
+        with mock.patch.object(sd, "SAVE_SECONDS", 0), mock.patch.object(sd, "close", killed):
+            self.sweep("--apply", "--cursor", cursor, "--closed-cache", cache)
+        self.assertEqual(seen[0][0][0], 101)
+        self.assertIn(101, seen[0][1])
+
+    def test_closes_start_at_a_full_metadata_batch(self):
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        batches, real = [], sd.settle_pending
+        with mock.patch.object(sd, "META_BATCH", 2), \
+                mock.patch.object(sd, "settle_pending", lambda r, p, e: batches.append(len(p)) or real(r, p, e)):
+            self.sweep("--apply")
+        self.assertEqual(batches, [2, 1])
+        self.assertEqual(self.writes, [101, 102, 103])
+
+    def test_slow_fetches_of_main_are_spaced(self):
+        with mock.patch.dict(sd.GIT, {"fetch_seconds": 90.0}):
+            self.assertEqual(sd.live_ttl(), 360.0)
+        with mock.patch.dict(sd.GIT, {"fetch_seconds": 1.0}):
+            self.assertEqual(sd.live_ttl(), sd.LIVE_TTL)
+        with mock.patch.dict(sd.GIT, {"fetch_seconds": 900.0}):
+            self.assertEqual(sd.live_ttl(), sd.LIVE_TTL_MAX)
+
+    def test_check_after_a_close_always_reads_main_afresh(self):
+        self.add(101, "proofs/A.lean", SAME)
+        ages, real = [], sd.live_main
+        writes = self.writes
+
+        def live(max_age=0.0, **kw):
+            ages.append((len(writes), max_age))
+            return real(max_age, **kw)
+        with mock.patch.object(sd, "live_main", live):
+            self.sweep("--apply")
+        self.assertEqual([age for done, age in ages if done], [0.0])
+
+    def test_unknown_metadata_kept(self):
+        self.add(101, "proofs/A.lean", SAME)
+        del self.meta[101]                                     # GraphQL answers null, REST fails
+        self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+        self.assertIn("metadata unreadable", self.report)
+
+    def test_unreadable_fresh_labels_block_close_and_trigger_reopen(self):
+        self.add(101, "proofs/A.lean", SAME)
+        rest = self.rest
+        with mock.patch.object(self, "rest", lambda n: {**rest(n), "labels": [{}]}):
+            self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+
+        def changed(n):
+            pr = rest(n)
+            if pr["state"] == "closed":
+                pr["labels"] = [{"name": None}]
+            return pr
+
+        with mock.patch.object(self, "rest", changed):
+            self.sweep("--apply")
+        self.assertEqual(self.writes, [101, 101])
+        self.assertEqual(self.meta[101]["state"], "OPEN")
+        self.assertIn("reopened", self.report)
+
+    def test_partial_clone_never_fetches_a_missing_head(self):
+        base = self.partial_base()
+        dead = self.add(101, "proofs/A.lean", SAME)
+        lost = self.add(102, "proofs/A.lean", "-- lost\n" + LONG)
+        with self.dropping(lost, into_base=True):
+            counts = self.sweep("--apply", base=base)
+        self.assertIn(f"101\t{dead}\tproofs/A.lean\tclosed", self.report)
+        self.assertIn(f"102\t{lost}\t\tkeep: doubt: head {lost[:12]} not fetched", self.report)
+        self.assertEqual(self.writes, [101])
+        self.assertNotIn(lost, self.local_objects(base))      # not fetched on demand by any read
+        self.assertFalse(sd.failed(counts))
+
+    def test_subject_scratch_never_fetches_a_missing_head(self):
+        self.partial_base()                                   # the origin serves filters: the scratch is a promisor
+        got = self.add(101, "proofs/A.lean", SAME)
+        lost = self.add(102, "proofs/A.lean", SAME, subject="proof: A again")
+        with tempfile.TemporaryDirectory() as parent, self.dropping(lost, into_base=False):
+            sd.GIT.clear()
+            sd.GIT.update(scratch=parent)
+            self.assertEqual(sd.head_subjects(self.base, [got, lost]), {got: "proof: A"})
+            self.assertEqual(os.listdir(parent), [])           # each call's scratch repository is removed
+        with self.dropping(lost, into_base=False):
+            counts = self.sweep()                             # a missing subject: its head fetch decides, no stop
+        self.assertEqual(counts.get("would close"), 2)
+        self.assertFalse(sd.failed(counts))
+
+    def degraded_main(self, answer):
+        """ls-remote of main answers once (the --ref check), then fails; the API's main ref answers answer."""
+        real, calls = sd.live_main_git, []
+
+        def live(base):
+            calls.append(base)
+            return real(base) if len(calls) == 1 else None
+        api = self.api
+
+        def stub(cmd, inp):
+            if cmd[4] == "repos/o/r/git/ref/heads/main":
+                self.calls.append((cmd[3], cmd[4]))
+                return 1, "", answer
+            return api(cmd, inp)
+        return [mock.patch.object(sd, "live_main_git", live), mock.patch.object(sd, "_run", stub),
+                mock.patch.object(sd, "LIVE_TTL", 0)]
+
+    def test_main_unreadable_mid_run_stops_cleanly(self):
+        for answer, key in (("gh: API rate limit exceeded (HTTP 403)", "stopped: rate limited"),
+                            ("gh: Not Found (HTTP 404)", "stopped: main could not be read")):
+            with self.subTest(key=key):
+                self.add(101, "proofs/A.lean", SAME)
+                cache = os.path.join(self.tmp.name, "closed.tsv")
+                patches = self.degraded_main(answer)
+                for p in patches:
+                    p.start()
+                try:
+                    counts = self.sweep("--apply", "--closed-cache", cache)   # no traceback
+                finally:
+                    for p in patches:
+                        p.stop()
+                self.assertEqual(counts.get(key), 1)
+                self.assertTrue(sd.failed(counts))
+                self.assertEqual(self.writes, [])
+                self.assertTrue(os.path.exists(cache))                  # the cache is still written
+                self.assertIn("stopped:", self.errors)
+
+    def test_fetch_oids_does_not_bisect_on_throttle(self):
+        """HTTP 429 / gitmon throttling must stop immediately without bisecting into 50s and 1s."""
+        calls = []
+
+        def fake_git(base, *args, inp=None, timeout=300, lazy=True):
+            calls.append(inp.decode().splitlines())
+            return None, "fatal: unable to access '...': The requested URL returned error: 429 gitmon refuses to schedule us"
+
+        oids = [f"{i:040x}" for i in range(1, 61)]
+        sd.GIT.clear()
+        with mock.patch.object(sd, "git_run_result", fake_git), mock.patch.object(sd.time, "sleep"):
+            with self.assertRaisesRegex(sd.FetchFailed, "429"):
+                sd.fetch_oids(self.base, [], "origin", oids)
+        self.assertEqual(len(calls), 3)                                 # 3 batch attempts, zero 50- or 1-OID bisects
+        self.assertTrue(all(len(batch) == 60 for batch in calls))
+
+    def test_throttled_blob_prefetch_stops_before_lazy_fetches(self):
+        with mock.patch.dict(sd.GIT, blobs={("head", "a"): "ab"}), \
+                mock.patch.object(sd, "live_main", return_value="main"), \
+                mock.patch.object(sd, "tree_blobs", return_value={}), \
+                mock.patch.object(sd, "git_run_result", return_value=(None, "HTTP 429")):
+            with self.assertRaisesRegex(sd.FetchFailed, "429"):
+                sd.prefetch_blobs(self.base, "main", [("head", "a")])
+
+    def test_fetch_oids_bisects_on_missing_ref(self):
+        """A single missing/force-pushed ref skips redundant batch retries and bisects to fetch the rest."""
+        bad = "f" * 40
+        good = [f"{i:040x}" for i in range(1, 5)]
+        fetched, calls = set(), []
+
+        def fake_git(base, *args, inp=None, timeout=300, lazy=True):
+            part = inp.decode().splitlines()
+            calls.append(part)
+            if bad in part:
+                return None, f"fatal: remote error: upload-pack: not our ref {bad}"
+            fetched.update(part)
+            return b"", ""
+
+        sd.GIT.clear()
+        with mock.patch.object(sd, "git_run_result", fake_git), mock.patch.object(sd.time, "sleep"):
+            sd.fetch_oids(self.base, [], "origin", good + [bad])
+        self.assertEqual(fetched, set(good))
+        # First call fails with "not our ref" and immediately bisects (no 3x batch retry).
+        self.assertEqual(len(calls[0]), 5)
+        self.assertNotEqual(len(calls[1]), 5)
+
+    def test_cursor_resumes_and_does_not_advance_on_throttle(self):
+        """--cursor resumes past the last decided PR, wraps around, and never skips a throttled chunk."""
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        self.add(103, "proofs/A.lean", "-- third\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        with mock.patch.object(sd, "CHUNK", 1):
+            counts1 = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
+            self.assertEqual(counts1.get("closed"), 1)
+            self.assertEqual(self.writes, [101])
+            self.assertEqual(sd.read_cursor(cursor), (101, 103))
+            # Simulate a throttled git fetch on PR #102: cursor must stay at 101 so #102 is retried next run.
+            def throttle(base, *args, inp=None, timeout=300, lazy=True):
+                if "fetch" in args:
+                    return None, "fatal: HTTP 429 gitmon"
+                return real_git(base, *args, inp=inp, timeout=timeout, lazy=lazy)
+            real_git = sd.git_run_result
+            with mock.patch.object(sd, "git_run_result", throttle), mock.patch.object(sd.time, "sleep"):
+                counts_throttled = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
+            self.assertEqual(counts_throttled.get("stopped: git fetch throttled"), 1)
+            self.assertTrue(sd.failed(counts_throttled))
+            self.assertEqual(sd.read_cursor(cursor), (101, 103))
+            # Next healthy run resumes at #102 (not #101) and closes #102.
+            self.writes.clear()
+            counts2 = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
+            self.assertEqual(counts2.get("closed"), 1)
+            self.assertEqual(self.writes, [102])
+            self.assertEqual(sd.read_cursor(cursor), (102, 103))
+
+    def test_limit_stops_before_fetching_another_chunk(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        with mock.patch.object(sd, "CHUNK", 1), mock.patch.object(sd, "head_subjects", wraps=sd.head_subjects) as read:
+            counts = self.sweep("--apply", "--limit", "1")
+        self.assertEqual(read.call_count, 1)
+        self.assertEqual(counts["stopped at limit"], 1)
+        self.assertEqual(self.writes, [101])
+
+    def test_partial_chunk_never_skips_pending_candidate(self):
+        self.add(101, "proofs/A.lean", SHORT)
+        self.add(102, "proofs/A.lean", SAME)
+        self.add(103, "proofs/A.lean", LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        args = ["--cursor", cursor, "--apply", "--limit", "1"]
+        # The keeper at 103 finishes before 102's metadata arrives.
+        with mock.patch.object(sd, "pr_meta", side_effect=sd.RateLimited("HTTP 429")):
+            counts = self.sweep(*args)
+        self.assertTrue(sd.failed(counts))
+        self.assertEqual(sd.read_cursor(cursor), (101, 103))
+        self.assertEqual(self.writes, [])
+        self.sweep("--cursor", cursor)
+        self.assertEqual(sd.read_cursor(cursor), (101, 103))  # dry run leaves scheduled progress alone
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102])
+
+    def test_new_arrivals_cannot_starve_deferred_candidate(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        args = ["--cursor", cursor, "--closed-cache", cursor + ".closed", "--apply", "--limit", "1"]
+        meta = self.meta.pop(101)
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102])
+        self.meta[101] = meta
+        self.add(103, "proofs/A.lean", "-- new\n" + LONG)
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102, 101])
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102, 101, 103])
+
+    def test_time_stop_after_keeper_and_rate_limit_at_deadline(self):
+        self.add(101, "proofs/A.lean", SHORT)
+        self.add(102, "proofs/A.lean", SAME)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        args = ["--cursor", cursor, "--apply", "--run-seconds", "60"]
+        now = [0]
+        judge = sd.judge
+
+        def delayed(*args):
+            result = judge(*args)
+            now[0] += 61
+            return result
+
+        def limited(*args):
+            now[0] += 61
+            raise sd.RateLimited("HTTP 429")
+
+        with mock.patch.object(sd.time, "monotonic", lambda: now[0]):
+            with mock.patch.object(sd, "judge", delayed):
+                counts = self.sweep(*args)
+            self.assertEqual(counts.get("stopped: time bound reached"), 1)
+            self.assertFalse(sd.failed(counts))
+            self.assertEqual(sd.read_cursor(cursor), (101, 102))
+            with mock.patch.object(sd, "judge", limited):
+                counts = self.sweep(*args)
+            self.assertEqual(counts.get("stopped: rate limited"), 1)
+            self.assertTrue(sd.failed(counts))
+            self.assertEqual(sd.read_cursor(cursor), (101, 102))
+        self.assertEqual(self.writes, [])
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102])
+
+    def test_slow_initial_chunk_makes_progress_or_reports_a_stall(self):
+        for n in range(101, 105):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        args = ["--cursor", cursor, "--apply", "--run-seconds", "60"]
+        now = [0]
+        judge = sd.judge
+
+        def slow(*args):
+            result = judge(*args)
+            now[0] += 21
+            return result
+
+        with mock.patch.object(sd.time, "monotonic", lambda: now[0]), mock.patch.object(sd, "judge", slow):
+            for n in (101, 102):
+                counts = self.sweep(*args)
+                self.assertFalse(sd.failed(counts))
+                self.assertEqual(sd.read_cursor(cursor), (n, 104))
+            with mock.patch.object(sd, "fetch_heads", side_effect=sd.BudgetExpired):
+                counts = self.sweep(*args)
+            self.assertTrue(sd.failed(counts))
+            self.assertEqual(sd.read_cursor(cursor), (102, 104))
+        self.assertEqual(self.writes, [101, 102])
+
+    def test_write_verification_finishes_after_deadline(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- next\n" + LONG)
+        now = [0]
+
+        def delayed(cmd, inp):
+            result = self.api(cmd, inp)
+            if cmd[3] == "PATCH":
+                now[0] = 61
+            return result
+
+        with mock.patch.object(sd.time, "monotonic", lambda: now[0]), mock.patch.object(sd, "_run", delayed):
+            counts = self.sweep("--apply", "--no-comment", "--run-seconds", "60")
+        self.assertEqual(self.writes, [101])
+        self.assertEqual(self.calls[-1], ("GET", "repos/o/r/pulls/101"))
+        self.assertEqual(counts.get("closed"), 1)
+        self.assertEqual(counts.get("stopped: time bound reached"), 1)
+
+    def test_batch_errors_do_not_amplify_and_retries_fit_budget(self):
+        oids = [f"{i:040x}" for i in range(400)]
+        with mock.patch.object(sd, "git_run_result", return_value=(None, "fatal: Authentication failed")) as fetch:
+            with self.assertRaisesRegex(sd.FetchFailed, "failed"):
+                sd.fetch_oids(self.base, [], "origin", oids)
+            self.assertEqual(fetch.call_count, 3)
+        with mock.patch.dict(sd.GIT, deadline=61), mock.patch.object(sd.time, "monotonic", return_value=60), \
+                mock.patch.object(sd.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, b"", b"429")) as git:
+            with self.assertRaisesRegex(sd.FetchFailed, "429"):
+                sd.fetch_oids(self.base, [], "origin", oids)
+            self.assertEqual(git.call_count, 1)
+            self.assertEqual(git.call_args.kwargs["timeout"], 1)
 
 
 if __name__ == "__main__":

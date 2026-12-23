@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a267459
-import Mathlib
+
+-- Previous proof credited @scsa007316 (#191702); shortened by @cgaray using Claude Code.
+
+open PowerSeries OMA.S_oeis_a267459
 
 namespace A267459Aux
 
@@ -38,12 +41,12 @@ lemma state (t : ℕ) (ht : 2 ≤ t) : ∀ i : ℤ, cell 133 t i = true ↔
     push_cast
     omega
 
-lemma on_even (t : ℕ) (ht : 2 ≤ t) (he : t % 2 = 0) : onCount 133 t = t - 1 := by
+lemma on_all (t : ℕ) (ht : 2 ≤ t) : onCount 133 t = t - 1 - t % 2 := by
   have h := state t ht
   unfold onCount
   rw [← Finset.card_filter]
   have hset : (Finset.range (2 * t + 1)).filter (fun j : ℕ => cell 133 t ((j : ℤ) - t) = true) =
-      (Finset.range (t - 1)).image (fun s => 2 * s + 2) := by
+      (Finset.range (t - 1 - t % 2)).image (fun s => 2 * s + 2 + t % 2) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image, h]
     constructor
@@ -57,35 +60,14 @@ lemma on_even (t : ℕ) (ht : 2 ≤ t) (he : t % 2 = 0) : onCount 133 t = t - 1 
   rw [hset, Finset.card_image_of_injective _ (by intro x y hxy; simp only at hxy; omega),
     Finset.card_range]
 
-lemma on_odd (t : ℕ) (ht : 3 ≤ t) (ho : t % 2 = 1) : onCount 133 t = t - 2 := by
-  have h := state t (by omega)
-  unfold onCount
-  rw [← Finset.card_filter]
-  have hset : (Finset.range (2 * t + 1)).filter (fun j : ℕ => cell 133 t ((j : ℤ) - t) = true) =
-      (Finset.range (t - 2)).image (fun s => 2 * s + 3) := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image, h]
-    constructor
-    · rintro ⟨hj, hc⟩
-      exact ⟨(j - 3) / 2, by omega, by omega⟩
-    · rintro ⟨s, hs, rfl⟩
-      constructor
-      · omega
-      · push_cast
-        omega
-  rw [hset, Finset.card_image_of_injective _ (by intro x y hxy; simp only at hxy; omega),
-    Finset.card_range]
-
 lemma on_big (t : ℕ) (ht : 2 ≤ t) : ((onCount 133 t : ℕ) : ℚ) =
     (2 * (t : ℚ) - 3) / 2 + (-1 : ℚ) ^ t / 2 := by
-  rcases Nat.even_or_odd t with he | ho
-  · rw [on_even t ht (Nat.even_iff.mp he), he.neg_one_pow, Nat.cast_sub (by omega)]
+  rw [on_all t ht]
+  rcases Nat.even_or_odd t with h | h
+  · rw [Nat.even_iff.mp h, h.neg_one_pow, Nat.sub_zero, Nat.cast_sub (by omega)]
     push_cast
     ring
-  · have h3 : 3 ≤ t := by
-      rcases ho with ⟨k, rfl⟩
-      omega
-    rw [on_odd t h3 (Nat.odd_iff.mp ho), ho.neg_one_pow, Nat.cast_sub (by omega)]
+  · rw [Nat.odd_iff.mp h, h.neg_one_pow, Nat.sub_sub, Nat.cast_sub ht]
     push_cast
     ring
 
@@ -121,16 +103,15 @@ lemma a_3 : (a 3 : ℚ) = 4 := by
 lemma a_4 : (a 4 : ℚ) = 7 := by
   rw [a_cl 4 (by norm_num)]; norm_num
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
 end A267459Aux
+open A267459Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a267459 A267459Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267459.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
@@ -142,15 +123,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267459.main := by
     rw [a_cl (m + 5) (by omega), a_cl (m + 4) (by omega), a_cl (m + 2) (by omega), a_cl (m + 1) (by omega)]
     push_cast
     ring
-  · have hD : ((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-2) * PowerSeries.X ^ 1 + PowerSeries.C 2 * PowerSeries.X ^ 3 + PowerSeries.C (-1) * PowerSeries.X ^ 4 := by
+  · have hD : ((1 - X) ^ 3 * (1 + X) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-2) * X ^ 1 + C 2 * X ^ 3 + C (-1) * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 - PowerSeries.X ^ 2 + 2 * PowerSeries.X ^ 4 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-1) * PowerSeries.X ^ 2 + PowerSeries.C 2 * PowerSeries.X ^ 4 := by
+    have hN : (1 - X ^ 2 + 2 * X ^ 4 : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-1) * X ^ 2 + C 2 * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | _ | n
     · simp [a_0] <;> norm_num
     · simp [a_0, a_one] <;> norm_num

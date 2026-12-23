@@ -31,16 +31,11 @@ lemma Z4 (n t : ℕ) :
   simp_rw [← Finset.sum_mul, Z3]
 lemma Z5 (n t : ℕ) :
     Z2 (n + 2) t = Z2 (n + 1) (t + 1) + Z1 t (n + 2) * R (n + 2) (n + 2) := by
-  unfold Z2
-  rw [sum_Icc_succ_top (by omega : 1 ≤ (n + 1) + 1)]
+  rw [Z2, sum_Icc_succ_top (by omega : 1 ≤ (n + 1) + 1), ← Z4]
   congr 1
-  calc
-    _ = ∑ k ∈ Icc 1 (n + 1), Z1 t k * (k * ∑ j ∈ Icc k (n + 1), R (n + 1) j) := by
-      apply sum_congr rfl
-      intro k hk
-      obtain ⟨hl,hu⟩ := mem_Icc.mp hk
-      rw [R, if_pos ⟨hl, by omega⟩]
-    _ = _ := Z4 (n + 1) t
+  refine sum_congr rfl fun k hk => ?_
+  obtain ⟨hl, hu⟩ := mem_Icc.mp hk
+  rw [R, if_pos ⟨hl, by omega⟩]
 lemma Z6 (n : ℕ) : R (n + 2) (n + 2) = Z2 (n + 1) 1 := by
   rw [R]
   simp only [lt_self_iff_false, and_false, if_false, if_true]
@@ -68,17 +63,9 @@ lemma Z8 (n : ℕ) :
   simp [Z1, show 1 + (n + 1 - k) + k = n + 2 by omega]
 lemma Z9 (n : ℕ) :
     a (n + 2) = ∑ k ∈ Icc 1 (n + 1), Nat.stirlingSecond (n + 2) k * a k := by
-  rw [a, Fin.sum_univ_eq_sum_range (fun k : ℕ => if k = 0 then 0 else Nat.stirlingSecond (n + 2) k * a k)]
-  classical
-  have hr : (range (n + 2)).filter (fun k => k ≠ 0) = Icc 1 (n + 1) := by
-    ext k
-    simp only [mem_filter, mem_range, mem_Icc]
-    omega
-  rw [← hr, sum_filter]
-  apply sum_congr rfl
-  intro k _
-  by_cases hk : k = 0 <;> simp [hk]
-open Finset OMA.S_oeis_a005121 
+  rw [a, Fin.sum_univ_eq_sum_range (fun k : ℕ => if k = 0 then 0 else Nat.stirlingSecond (n + 2) k * a k),
+    sum_range_succ', ← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+  simp [Nat.add_comm]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a005121.main := by
   intro n

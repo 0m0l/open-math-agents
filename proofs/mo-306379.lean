@@ -7,13 +7,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_306379.main := by
   classical
   have pos (A : Finset E) : 0 < components u v A := by
     letI : Nonempty (Quot (EdgeRel u v A)) := Nonempty.map (Quot.mk _) inferInstance
-    letI : Finite (Quot (EdgeRel u v A)) := Finite.of_surjective (Quot.mk _) Quot.mk_surjective
     exact Nat.card_pos
   have mono (A : Finset E) : k ≤ components u v A := by
-    let f : Quot (EdgeRel u v A) → Quot (EdgeRel u v Finset.univ) :=
-      Quot.lift (Quot.mk _) (fun _ _ ⟨e, _, hx, hy⟩ =>
-        Quot.sound ⟨e, Finset.mem_univ _, hx, hy⟩)
-    apply Nat.card_le_card_of_surjective f
+    apply Nat.card_le_card_of_surjective (Quot.lift (Quot.mk _) (fun _ _ ⟨e, _, hx, hy⟩ =>
+      Quot.sound ⟨e, Finset.mem_univ _, hx, hy⟩))
     intro x
     induction x using Quot.ind with
     | _ a => exact ⟨Quot.mk _ a, rfl⟩
@@ -47,3 +44,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_306379.main := by
       change 0 < k at h2
       omega
     simp [hcount, no]
+

@@ -1,0 +1,23 @@
+{
+  "id": "rank-four-ppt-white-noise",
+  "title": "White-noise robustness of rank-four three-qubit PPT states",
+  "statement": "Let $H=(\\mathbb C^2)^{\\otimes 3}$ with the computational product basis indexed by $i\\in\\{0,1\\}^3$. For a matrix $\\rho$ on $H$ and $r\\in\\{1,2,3\\}$, define its partial transpose on qubit $r$ by $\\rho^{\\Gamma_r}_{i,j}=\\rho_{i[r\\leftarrow j_r],\\,j[r\\leftarrow i_r]}$, where brackets denote replacement of that coordinate. A density matrix is PPT across all three cuts if $\\rho$ and each $\\rho^{\\Gamma_r}$ are Hermitian positive semidefinite and $\\operatorname{Tr}\\rho=1$.\n\nA matrix is fully separable if it is a finite convex combination of projectors $\\lvert a\\otimes b\\otimes c\\rangle\\langle a\\otimes b\\otimes c\\rvert$ with $a,b,c\\in\\mathbb C^2$ unit vectors. For $0\\le\\lambda\\le1$, mix in white noise by forming $(1-\\lambda)\\rho+\\lambda I_8/8$. The least such $\\lambda$ that gives a fully separable state is the white-noise threshold.\n\nFor every PPT density matrix $\\rho$ on $H$ of rank exactly four, is $(1-\\lambda_0)\\rho+\\lambda_0 I_8/8$ fully separable at $\\lambda_0=1-1/\\sqrt{2}$?",
+  "why_open": "Qian and Zhang (arXiv:2611.24473, 2026, Section 6, question 1) ask, “Which three-qubit PPT entangled state of rank four tolerates the most white noise?” Table 3 and Proposition 40 give a rank-four GHZ-diagonal PPT state with exact threshold $1-1/\\sqrt{2}$. Their exact thresholds for the unextendible product basis family are at most $3-2\\sqrt{2}$. A universal bound at the GHZ-diagonal value would settle the maximum, and a state with a larger threshold would establish that the maximum is larger.",
+  "references": [
+    "https://arxiv.org/html/2611.24473v1#S6",
+    "https://arxiv.org/html/2611.24473v1#S4.T3",
+    "https://arxiv.org/html/2611.24473v1#Thmtheorem40"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Quantum Mechanics"
+  ],
+  "verify": "lean",
+  "verify_note": "A Lean 4 proof should establish the universal matrix statement or its negation using finite complex matrices, the three coordinate partial transposes, and finite convex combinations of pure three-qubit product projectors. For a negative answer, certify a rank-four PPT density matrix whose mixture at $\\lambda_0$ is outside the set of fully separable states.",
+  "authors": [
+    "Lilong Qian",
+    "Teng Zhang"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

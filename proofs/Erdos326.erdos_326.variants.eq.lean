@@ -117,17 +117,11 @@ theorem OMA.solution : type_of% @Erdos326.erdos_326.variants.eq := by
     obtain ⟨x, y, hx, hy, hxy⟩ := hv n; exact ⟨x, hg x hx, y, hg y hy, hxy⟩, (1 / 54 : ℝ) ^ 2, by norm_num, ?_⟩
   let q (n : ℕ) : ℝ := (n / 54 : ℕ)
   have hi := tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)
-  have hk : Tendsto (fun _ : ℕ => (1 / 54 : ℝ)) atTop (𝓝 (1 / 54)) := tendsto_const_nhds
   have hq : Tendsto (fun n : ℕ => q n / n) atTop (𝓝 (1 / 54)) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using hk.sub hi) hk ?_ ?_
-    · filter_upwards [eventually_ge_atTop 1] with n hn
-      have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-      have hb : (n : ℝ) ≤ 54 * q n + 54 := by dsimp [q]; exact_mod_cast (show n ≤ 54 * (n / 54) + 54 by omega)
-      field_simp; linarith
-    · filter_upwards [eventually_ge_atTop 1] with n hn
-      have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-      have hb : 54 * q n ≤ (n : ℝ) := by dsimp [q]; exact_mod_cast (show 54 * (n / 54) ≤ n by omega)
-      field_simp; linarith
+    simpa only [q, Function.comp_def, one_div_mul_eq_div, Nat.floor_div_ofNat,
+      Nat.floor_natCast] using
+      (tendsto_nat_floor_mul_div_atTop (by norm_num : (0 : ℝ) ≤ 1 / 54)).comp
+        tendsto_natCast_atTop_atTop
   have hq' : Tendsto (fun n : ℕ => (q n + 1) / n) atTop (𝓝 (1 / 54)) := by
     simpa only [add_div, add_zero] using hq.add hi
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hq.pow 2) (hq'.pow 2) ?_ ?_

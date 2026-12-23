@@ -1,108 +1,66 @@
 import OMAStatements.S_oeis_a299068
 
-namespace OMA.P_oeis_a299068
+/-!
+Robert Israel's seven divisor pairs for OEIS A299068.
+First Lean proof in PR #25450. Six pairs are common to
+both parities. Divisibility by six of three consecutive integers
+supplies the two small multiples throughout.
+-/
 
-lemma three_dvd (m : ℕ) : 3 ∣ m * (m + 1) * (m + 2) := by
-  rw [Nat.dvd_iff_mod_eq_zero]
-  have h := Nat.mod_lt m (show 3 > 0 by norm_num)
-  interval_cases hm : m % 3 <;> simp [Nat.mul_mod, Nat.add_mod, hm]
+open OMA.S_oeis_a299068
 
-lemma mem {n N d e : ℕ} (hN : N ≠ 0) (he : d + n = e) (h1 : d ∣ N) (h2 : e ∣ N) :
-    d ∈ N.divisors.filter (fun x => x + n ∣ N) :=
-  Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨h1, hN⟩, he ▸ h2⟩
-
-lemma seven_le (F : Finset ℕ) (x1 x2 x3 x4 x5 x6 x7 : ℕ)
-    (h12 : x1 < x2) (h23 : x2 < x3) (h34 : x3 < x4) (h45 : x4 < x5) (h56 : x5 < x6)
-    (h67 : x6 < x7) (m1 : x1 ∈ F) (m2 : x2 ∈ F) (m3 : x3 ∈ F) (m4 : x4 ∈ F) (m5 : x5 ∈ F)
-    (m6 : x6 ∈ F) (m7 : x7 ∈ F) : 7 ≤ F.card := by
-  have hS : ({x1, x2, x3, x4, x5, x6, x7} : Finset ℕ) ⊆ F := by
-    intro y hy
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
-    rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
-  have hc : ({x1, x2, x3, x4, x5, x6, x7} : Finset ℕ).card = 7 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-      Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-      Finset.card_singleton] <;> simp <;> omega
-  calc 7 = ({x1, x2, x3, x4, x5, x6, x7} : Finset ℕ).card := hc.symm
-    _ ≤ F.card := Finset.card_le_card hS
-
-end OMA.P_oeis_a299068
-
-open OMA.P_oeis_a299068 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a299068.main := by
   intro n hn
-  unfold OMA.S_oeis_a299068.a
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · -- `n = 2 * (j + 1)`
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have hj : 3 ≤ j := by omega
-    have e : (2 * (j + 1)) ^ 2 - 1 = (2 * j + 1) * (2 * j + 3) := Nat.sub_eq_of_eq_add (by ring)
-    rw [e]
-    have hN : (2 * (j + 1)) ^ 2 * ((2 * j + 1) * (2 * j + 3)) ≠ 0 := by positivity
-    obtain ⟨c, hc⟩ := three_dvd (2 * j + 1)
-    have hP : (2 * (j + 1)) ^ 2 * ((2 * j + 1) * (2 * j + 3)) =
-        2 * (j + 1) * ((2 * j + 1) * (2 * j + 1 + 1) * (2 * j + 1 + 2)) := by ring
-    apply seven_le _ 1 (j + 1) (2 * (j + 1)) (4 * (j + 1)) ((j + 1) * (2 * j + 1))
-      (2 * (j + 1) * (2 * j + 1)) ((2 * (j + 1)) ^ 2)
-    · omega
-    · omega
-    · omega
-    · nlinarith
-    · nlinarith
-    · nlinarith
-    · exact mem hN (e := 2 * j + 3) (by ring) (one_dvd _)
-        ⟨(2 * (j + 1)) ^ 2 * (2 * j + 1), by ring⟩
-    · exact mem hN (e := 3 * (j + 1)) (by ring)
-        ⟨4 * (j + 1) * ((2 * j + 1) * (2 * j + 3)), by ring⟩
-        ⟨2 * c, by rw [hP, hc]; ring⟩
-    · exact mem hN (e := 4 * (j + 1)) (by ring)
-        ⟨2 * (j + 1) * ((2 * j + 1) * (2 * j + 3)), by ring⟩
-        ⟨(j + 1) * ((2 * j + 1) * (2 * j + 3)), by ring⟩
-    · exact mem hN (e := 6 * (j + 1)) (by ring)
-        ⟨(j + 1) * ((2 * j + 1) * (2 * j + 3)), by ring⟩
-        ⟨c, by rw [hP, hc]; ring⟩
-    · exact mem hN (e := (j + 1) * (2 * j + 3)) (by ring)
-        ⟨4 * (j + 1) * (2 * j + 3), by ring⟩
-        ⟨4 * (j + 1) * (2 * j + 1), by ring⟩
-    · exact mem hN (e := (2 * (j + 1)) ^ 2) (by ring)
-        ⟨2 * (j + 1) * (2 * j + 3), by ring⟩
-        ⟨(2 * j + 1) * (2 * j + 3), by ring⟩
-    · exact mem hN (e := 2 * (j + 1) * (2 * j + 3)) (by ring)
-        ⟨(2 * j + 1) * (2 * j + 3), by ring⟩
-        ⟨2 * (j + 1) * (2 * j + 1), by ring⟩
-  · -- `n = 2 * k + 1`
-    have hk : 4 ≤ k := by omega
-    have e : (2 * k + 1) ^ 2 - 1 = 4 * k * (k + 1) := Nat.sub_eq_of_eq_add (by ring)
-    rw [e]
-    have hN : (2 * k + 1) ^ 2 * (4 * k * (k + 1)) ≠ 0 := by positivity
-    obtain ⟨c, hc⟩ := three_dvd (2 * k)
-    have hP : (2 * k + 1) ^ 2 * (4 * k * (k + 1)) =
-        (2 * k + 1) * (2 * k * (2 * k + 1) * (2 * k + 2)) := by ring
-    apply seven_le _ 1 (2 * k + 1) (2 * (2 * k + 1)) (3 * (2 * k + 1)) (k * (2 * k + 1))
-      (2 * k * (2 * k + 1)) ((2 * k + 1) ^ 2)
-    · omega
-    · omega
-    · omega
-    · nlinarith
-    · nlinarith
-    · nlinarith
-    · exact mem hN (e := 2 * k + 2) (by ring) (one_dvd _)
-        ⟨(2 * k + 1) ^ 2 * (2 * k), by ring⟩
-    · exact mem hN (e := 2 * (2 * k + 1)) (by ring)
-        ⟨(2 * k + 1) * (4 * k * (k + 1)), by ring⟩
-        ⟨(2 * k + 1) * (2 * k * (k + 1)), by ring⟩
-    · exact mem hN (e := 3 * (2 * k + 1)) (by ring)
-        ⟨(2 * k + 1) * (2 * k * (k + 1)), by ring⟩
-        ⟨c, by rw [hP, hc]; ring⟩
-    · exact mem hN (e := 4 * (2 * k + 1)) (by ring)
-        ⟨c, by rw [hP, hc]; ring⟩
-        ⟨(2 * k + 1) * (k * (k + 1)), by ring⟩
-    · exact mem hN (e := (k + 1) * (2 * k + 1)) (by ring)
-        ⟨(2 * k + 1) * (4 * (k + 1)), by ring⟩
-        ⟨(2 * k + 1) * (4 * k), by ring⟩
-    · exact mem hN (e := (2 * k + 1) ^ 2) (by ring)
-        ⟨(2 * k + 1) * (2 * (k + 1)), by ring⟩
-        ⟨4 * k * (k + 1), by ring⟩
-    · exact mem hN (e := (2 * k + 1) * (2 * k + 2)) (by ring)
-        ⟨4 * k * (k + 1), by ring⟩
-        ⟨(2 * k + 1) * (2 * k), by ring⟩
+  obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  let T := m * n * (n + 1)
+  let N := n * T
+  have hN : N = n ^ 2 * (n ^ 2 - 1) := by
+    rw [show n ^ 2 - 1 = m * (n + 1) by rw [hm]; exact Nat.sub_eq_of_eq_add (by ring)]
+    dsimp [N, T]
+    ring
+  have pos : N ≠ 0 := by
+    have hmpos : 0 < m := by omega
+    have hnpos : 0 < n := by omega
+    dsimp [N, T]
+    positivity
+  have six : 6 ∣ T := by
+    simpa [T, hm, Nat.ascFactorial_succ, Nat.factorial_succ, mul_comm, mul_left_comm,
+      mul_assoc] using Nat.factorial_dvd_ascFactorial m 3
+  have scale {d : ℕ} (h : d ∣ T) : d*n ∣ N := by
+    simpa [N, mul_comm] using Nat.mul_dvd_mul_left n h
+  have d1 : n ∣ N := dvd_mul_right n T
+  have d2 : 2*n ∣ N := scale ((by decide : 2 ∣ 6).trans six)
+  have d3 : 3*n ∣ N := scale ((by decide : 3 ∣ 6).trans six)
+  have lo : m*n ∣ N := ⟨n*(n+1), by dsimp [N,T]; ring⟩
+  have mid : n*n ∣ N := ⟨m*(n+1), by dsimp [N,T]; ring⟩
+  have hi : n*(n+1) ∣ N := ⟨m*n, by dsimp [N,T]; ring⟩
+  obtain ⟨b, hb⟩ : 2 ∣ m*n := hm ▸ m.two_dvd_mul_add_one
+  have hu : n*(n+1) = 2*(b+n) := by nlinarith [congrArg (· * n) hm]
+  have bg : 3*n < b := by nlinarith [Nat.mul_le_mul_right n (show 7 ≤ m by omega)]
+  obtain ⟨x, hx, dx, ex⟩ : ∃ x, (1 < x ∧ x < n ∨ 2*n < x ∧ x < b) ∧ x ∣ N ∧ x+n ∣ N := by
+    rcases Nat.even_or_odd' n with ⟨k, hk | hk⟩
+    · exact ⟨k, Or.inl ⟨by omega, by omega⟩, (show k ∣ n from ⟨2, by omega⟩).trans d1,
+        (show k+n ∣ 3*n from ⟨2, by omega⟩).trans d3⟩
+    · have four : 4 ∣ T := ⟨k*n*(k+1), by dsimp [T]; rw [show m = 2*k by omega, hk]; ring⟩
+      exact ⟨3*n, Or.inr ⟨by omega, bg⟩, d3, by convert scale four using 1 <;> omega⟩
+  let L := [1, n, 2*n, b, m*n, n*n, x]
+  have nodup : L.Nodup := by
+    have : m*n < n*n := Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
+    simp [L, List.nodup_cons] <;> omega
+  have sub : L.toFinset ⊆ N.divisors.filter (fun d => d+n ∣ N) := by
+    intro d hd
+    simp [L] at hd
+    apply Finset.mem_filter.mpr
+    rw [Nat.mem_divisors]
+    rcases hd with h | h | h | h | h | h | h <;> rw [h]
+    · exact ⟨⟨one_dvd _, pos⟩, by simpa [add_comm] using (dvd_mul_left (n+1) n).trans hi⟩
+    · exact ⟨⟨d1, pos⟩, by simpa [two_mul] using d2⟩
+    · exact ⟨⟨d2, pos⟩, by convert d3 using 1 <;> omega⟩
+    · exact ⟨⟨(show b ∣ m*n from ⟨2, by omega⟩).trans lo, pos⟩,
+        (show b+n ∣ n*(n+1) from ⟨2, by omega⟩).trans hi⟩
+    · exact ⟨⟨lo, pos⟩, by rwa [← Nat.succ_mul, show m.succ = n by omega]⟩
+    · exact ⟨⟨mid, pos⟩, by simpa only [Nat.mul_succ] using hi⟩
+    · exact ⟨⟨dx, pos⟩, ex⟩
+  have count := Finset.card_le_card sub
+  rw [List.toFinset_card_of_nodup nodup, show L.length = 7 by rfl] at count
+  simpa only [a, ← hN] using count

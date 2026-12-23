@@ -11,10 +11,8 @@ def A : Fin 2 → Mat 3 :=
 
 lemma cube_zero (X : Fin 2 → Mat 1) : tensorSum A X ^ 3 = 0 := by
   ext ⟨i, a⟩ ⟨j, b⟩
-  have ha : a = 0 := Subsingleton.elim _ _
-  have hb : b = 0 := Subsingleton.elim _ _
-  subst a
-  subst b
+  fin_cases a
+  fin_cases b
   fin_cases i <;> fin_cases j <;>
     simp [tensorSum, A, Matrix.mul_apply, pow_succ,
       Fintype.sum_prod_type, Fin.sum_univ_succ] <;> ring_nf <;> simp
@@ -27,10 +25,7 @@ lemma phi_nonnilpotent : ¬ IsNilpotent (phi A) := by
     change ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ) = 2
     rw [pow_two] at hsreal
     exact_mod_cast hsreal
-  have hs : s ≠ 0 := by
-    intro h
-    rw [h] at hsq
-    norm_num at hsq
+  have hs : s ≠ 0 := by simp [s]
   have hV : V ≠ 0 := by
     intro h
     have h₀ := congrArg (fun M : Mat 3 => M 0 0) h
@@ -39,7 +34,7 @@ lemma phi_nonnilpotent : ¬ IsNilpotent (phi A) := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       norm_num [phi, A, V, LinearMap.sum_apply, Matrix.mul_apply, Fin.sum_univ_succ,
-        Matrix.conjTranspose_apply, Matrix.diagonal_apply, Matrix.vecMul, Matrix.mulVec, dotProduct, smul_eq_mul, hsq]
+        Matrix.diagonal_apply, Matrix.vecMul, Matrix.mulVec, dotProduct, smul_eq_mul, hsq]
   have hev : (phi A).HasEigenvector s V := ⟨Module.End.mem_eigenspace_iff.mpr hstep, hV⟩
   rintro ⟨k, hk⟩
   have h := hev.pow_apply k

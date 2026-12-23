@@ -6,8 +6,6 @@ import Mathlib
 hence at least the harmonic number `H_x ≥ log (x + 1)`. Taking logarithms and using
 `-log (1 - 1/p) ≤ 1/p + 1/(p (p - 1))` with `∑ 1/(n (n - 1)) ≤ 1` gives the bound. -/
 
-namespace OMA.Step_Erdos950_erdos_950_variants_weaker_pi_R1_H2
-
 open Finset
 
 /-- `m ↦ 1 / m` as a multiplicative map. -/
@@ -71,8 +69,7 @@ theorem tele (x : ℕ) (hx : 1 ≤ x) :
     field_simp
     ring
 
-theorem mertens_lower : ∃ C : ℝ, ∀ x : ℕ, 2 ≤ x →
-    Real.log (Real.log x) - C ≤ ∑ p ∈ (range (x + 1)).filter Nat.Prime, (1 : ℝ) / p := by
+theorem OMA.solution : OMA.R_Erdos950_erdos_950_variants_weaker_pi_R1.H2 := by
   refine ⟨1, fun x hx => ?_⟩
   set S := (range (x + 1)).filter Nat.Prime with hS
   have hx2 : (2 : ℝ) ≤ x := by exact_mod_cast hx
@@ -127,8 +124,3 @@ theorem mertens_lower : ∃ C : ℝ, ∀ x : ℕ, 2 ≤ x →
     have hlx : 0 < Real.log (x : ℝ) := Real.log_pos (by linarith)
     exact Real.log_le_log hlx (Real.log_le_log (by linarith) (by linarith))
   linarith
-
-end OMA.Step_Erdos950_erdos_950_variants_weaker_pi_R1_H2
-
-theorem OMA.solution : OMA.R_Erdos950_erdos_950_variants_weaker_pi_R1.H2 :=
-  OMA.Step_Erdos950_erdos_950_variants_weaker_pi_R1_H2.mertens_lower

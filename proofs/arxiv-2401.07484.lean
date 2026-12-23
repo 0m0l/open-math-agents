@@ -451,6 +451,89 @@ private lemma attachOneLeaf_adj_last (T : FinTree) (r : Fin T.n) :
 private def fin11ToG2 (x : Fin 11) : Fin G2.n := x
 
 /-- For any subtree `T` of `G2`, any strict `1`-growth `T'` of `A0` in `T` also embeds into `G2`. -/
+private lemma emb_one_leaf {T T' : FinTree} {ι : Fin T.n ↪ Fin G2.n} {j : Fin T.n ↪ Fin T'.n}
+    {u : Fin T.n} {w : Fin T'.n} {g : Fin 11}
+    (hι : IsSubgraphEmb T.G G2graph ι) (hj : IsSubgraphEmb T.G T'.G j)
+    (hwu : ∀ v : Fin T.n, w ≠ j v) (hgu : ∀ v : Fin T.n, g ≠ ι v)
+    (hcard : T'.n = T.n + 1) (hadj : T'.G.Adj (j u) w) (hG : G2graph.Adj (ι u) g) :
+    ∃ ι' : Fin T'.n ↪ Fin G2.n, IsSubgraphEmb T'.G G2graph ι' := by
+  classical
+  have hcover : ∀ x : Fin T'.n, x = w ∨ ∃ v : Fin T.n, j v = x := by
+    let S : Finset (Fin T'.n) := insert w (Finset.univ.image j)
+    have hScard : S.card = T'.n := by
+      rw [Finset.card_insert_of_notMem, Finset.card_image_of_injective _ j.injective,
+        Finset.card_univ, Fintype.card_fin, hcard]
+      simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
+      intro v hv; exact hwu v hv.symm
+    have hSuniv : S = Finset.univ := Finset.eq_univ_of_card S (by simpa [Fintype.card_fin] using hScard)
+    intro x
+    have hx : x ∈ S := hSuniv.symm ▸ Finset.mem_univ x
+    simpa [S] using hx
+  haveI : DecidableRel T.G.Adj := Classical.decRel _
+  haveI : DecidableRel T'.G.Adj := Classical.decRel _
+  have hedge : T'.G.edgeFinset = insert s(j u, w) (T.G.edgeFinset.map (sym2MapEmb j)) := by
+    let E0 : Finset (Sym2 (Fin T'.n)) :=
+      insert s(j u, w) (T.G.edgeFinset.map (sym2MapEmb j))
+    have hsub : E0 ⊆ T'.G.edgeFinset := by
+      intro e he
+      simp only [E0, Finset.mem_insert, Finset.mem_map] at he
+      rcases he with rfl | ⟨e0, he0, rfl⟩
+      · exact SimpleGraph.mem_edgeFinset.mpr hadj
+      · induction e0 using Sym2.ind with
+        | _ a b => exact SimpleGraph.mem_edgeFinset.mpr (hj a b (SimpleGraph.mem_edgeFinset.mp he0))
+    have hnotmem : s(j u, w) ∉ T.G.edgeFinset.map (sym2MapEmb j) := by
+      simp only [Finset.mem_map, not_exists, not_and]
+      intro e0 _ heq
+      induction e0 using Sym2.ind with
+      | _ a b =>
+        change Sym2.map j s(a, b) = s(j u, w) at heq
+        rw [Sym2.map_pair_eq, Sym2.eq_iff] at heq
+        rcases heq with ⟨_, h⟩ | ⟨h, _⟩
+        · exact hwu b h.symm
+        · exact hwu a h.symm
+    have hEcard : E0.card = T'.G.edgeFinset.card := by
+      have hT := finTree_card_edgeFinset T
+      have hT' := finTree_card_edgeFinset T'
+      simp only [E0, Finset.card_insert_of_notMem hnotmem, Finset.card_map]
+      omega
+    exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
+  let φ : Fin T'.n → Fin G2.n := fun x =>
+    if h : ∃ v : Fin T.n, j v = x then ι (Classical.choose h) else fin11ToG2 g
+  have hφ_j : ∀ v : Fin T.n, φ (j v) = ι v := by
+    intro v
+    have hex : ∃ u : Fin T.n, j u = j v := ⟨v, rfl⟩
+    dsimp only [φ]
+    rw [dif_pos hex]
+    exact congrArg ι (j.injective (Classical.choose_spec hex))
+  have hφ_w : φ w = fin11ToG2 g := by
+    have hno : ¬ ∃ v : Fin T.n, j v = w := by rintro ⟨v, hv⟩; exact hwu v hv.symm
+    dsimp only [φ]
+    rw [dif_neg hno]
+  have hφ_inj : Function.Injective φ := by
+    intro x y hxy
+    rcases hcover x with rfl | ⟨vx, rfl⟩ <;> rcases hcover y with rfl | ⟨vy, rfl⟩
+    · rfl
+    · exfalso; rw [hφ_w, hφ_j] at hxy; exact hgu vy hxy
+    · exfalso; rw [hφ_j, hφ_w] at hxy; exact hgu vx hxy.symm
+    · rw [hφ_j, hφ_j] at hxy; exact congrArg j (ι.injective hxy)
+  refine ⟨⟨φ, hφ_inj⟩, ?_⟩
+  intro x y hxy
+  change G2graph.Adj (φ x) (φ y)
+  have hmem : s(x, y) ∈ T'.G.edgeFinset := SimpleGraph.mem_edgeFinset.mpr hxy
+  rw [hedge, Finset.mem_insert, Finset.mem_map] at hmem
+  rcases hmem with h | ⟨e0, he0, heq⟩
+  · rw [Sym2.eq_iff] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · rw [hφ_j, hφ_w]; exact hG
+    · rw [hφ_j, hφ_w]; exact hG.symm
+  · induction e0 using Sym2.ind with
+    | _ a b =>
+      change Sym2.map j s(a, b) = s(x, y) at heq
+      rw [Sym2.map_pair_eq, Sym2.eq_iff] at heq
+      rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · rw [hφ_j, hφ_j]; exact hι a b (SimpleGraph.mem_edgeFinset.mp he0)
+      · rw [hφ_j, hφ_j]; exact (hι a b (SimpleGraph.mem_edgeFinset.mp he0)).symm
+
 private lemma growth_stays_in_G2 {T T' : FinTree}
     (hT : ∃ ι : Fin T.n ↪ Fin G2.n, IsSubgraphEmb T.G G2.G ι)
     (hstep : IsStrictGrowth 1 A0 T T') :
@@ -539,85 +622,7 @@ private lemma growth_stays_in_G2 {T T' : FinTree}
     have hneq : T'.n = T.n + 1 := by omega
     have hw5_out : ∀ v : Fin T.n, w5 ≠ j v := hnot_in_j5 h5
     have hg5_out : ∀ v : Fin T.n, g5 ≠ ι v := hnot_in_ι5 h5
-    -- Every vertex of `T'` is either `j v` or `w5`!
-    have hcover : ∀ x : Fin T'.n, x = w5 ∨ ∃ v : Fin T.n, j v = x := by
-      let S : Finset (Fin T'.n) := insert w5 (Finset.univ.image j)
-      have hScard : S.card = T'.n := by
-        rw [Finset.card_insert_of_notMem, Finset.card_image_of_injective _ j.injective,
-          Finset.card_univ, Fintype.card_fin, hneq]
-        simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-        intro v hv; exact hw5_out v hv.symm
-      have hSuniv : S = Finset.univ := Finset.eq_univ_of_card S (by simpa [Fintype.card_fin] using hScard)
-      intro x
-      have hx : x ∈ S := hSuniv.symm ▸ Finset.mem_univ x
-      simpa [S] using hx
-    -- Every edge of `T'` is either in `j(T)` or `s(j (f 5), w5)`!
-    haveI : DecidableRel T.G.Adj := Classical.decRel _
-    haveI : DecidableRel T'.G.Adj := Classical.decRel _
-    have hedge : T'.G.edgeFinset =
-        insert s(j (f 5), w5) (T.G.edgeFinset.map (sym2MapEmb j)) := by
-      let E0 : Finset (Sym2 (Fin T'.n)) :=
-        insert s(j (f 5), w5) (T.G.edgeFinset.map (sym2MapEmb j))
-      have hsub : E0 ⊆ T'.G.edgeFinset := by
-        intro e he
-        simp only [E0, Finset.mem_insert, Finset.mem_map] at he
-        rcases he with rfl | ⟨e0, he0, rfl⟩
-        · exact SimpleGraph.mem_edgeFinset.mpr hw5
-        · induction e0 using Sym2.ind with
-          | _ a b => exact SimpleGraph.mem_edgeFinset.mpr (hj a b (SimpleGraph.mem_edgeFinset.mp he0))
-      have hnotmem : s(j (f 5), w5) ∉ T.G.edgeFinset.map (sym2MapEmb j) := by
-        simp only [Finset.mem_map, not_exists, not_and]
-        intro e0 _ heq
-        induction e0 using Sym2.ind with
-        | _ a b =>
-          change Sym2.map j s(a, b) = s(j (f 5), w5) at heq
-          rw [Sym2.map_pair_eq, Sym2.eq_iff] at heq
-          rcases heq with ⟨_, h⟩ | ⟨h, _⟩
-          · exact hw5_out b h.symm
-          · exact hw5_out a h.symm
-      have hEcard : E0.card = T'.G.edgeFinset.card := by
-        have hT := finTree_card_edgeFinset T
-        have hT' := finTree_card_edgeFinset T'
-        simp only [E0, Finset.card_insert_of_notMem hnotmem, Finset.card_map]
-        omega
-      exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
-    -- Define embedding `ι' : Fin T'.n ↪ Fin G2.n` sending `j v ↦ ι v` and `w5 ↦ g5`!
-    let φ : Fin T'.n → Fin G2.n := fun x =>
-      if h : ∃ v : Fin T.n, j v = x then ι (Classical.choose h) else fin11ToG2 g5
-    have hφ_j : ∀ v : Fin T.n, φ (j v) = ι v := by
-      intro v
-      have hex : ∃ u : Fin T.n, j u = j v := ⟨v, rfl⟩
-      dsimp only [φ]
-      rw [dif_pos hex]
-      exact congrArg ι (j.injective (Classical.choose_spec hex))
-    have hφ_w5 : φ w5 = g5 := by
-      have hno : ¬ ∃ v : Fin T.n, j v = w5 := by rintro ⟨v, hv⟩; exact hw5_out v hv.symm
-      dsimp only [φ]
-      rw [dif_neg hno]; rfl
-    have hφ_inj : Function.Injective φ := by
-      intro x y hxy
-      rcases hcover x with rfl | ⟨vx, rfl⟩ <;> rcases hcover y with rfl | ⟨vy, rfl⟩
-      · rfl
-      · exfalso; rw [hφ_w5, hφ_j] at hxy; exact hg5_out vy hxy
-      · exfalso; rw [hφ_j, hφ_w5] at hxy; exact hg5_out vx hxy.symm
-      · rw [hφ_j, hφ_j] at hxy; exact congrArg j (ι.injective hxy)
-    refine ⟨⟨φ, hφ_inj⟩, ?_⟩
-    intro x y hxy
-    change G2graph.Adj (φ x) (φ y)
-    have hmem : s(x, y) ∈ T'.G.edgeFinset := SimpleGraph.mem_edgeFinset.mpr hxy
-    rw [hedge, Finset.mem_insert, Finset.mem_map] at hmem
-    rcases hmem with h | ⟨e0, he0, heq⟩
-    · rw [Sym2.eq_iff] at h
-      rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rw [hφ_j, hφ_w5]; exact hg5
-      · rw [hφ_j, hφ_w5]; exact hg5.symm
-    · induction e0 using Sym2.ind with
-      | _ a b =>
-        change Sym2.map j s(a, b) = s(x, y) at heq
-        rw [Sym2.map_pair_eq, Sym2.eq_iff] at heq
-        rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · rw [hφ_j, hφ_j]; exact hι a b (SimpleGraph.mem_edgeFinset.mp he0)
-        · rw [hφ_j, hφ_j]; exact (hι a b (SimpleGraph.mem_edgeFinset.mp he0)).symm
+    exact emb_one_leaf hι hj hw5_out hg5_out hneq hw5 hg5
   · -- `¬ has4`, `has5` holds: symmetric to previous case, `T'.n = T.n + 1`!
     rcases h5 with ⟨v5, hv5a, hv5d⟩
     let T1 := attachOneLeaf T (f 4)
@@ -633,82 +638,7 @@ private lemma growth_stays_in_G2 {T T' : FinTree}
     have hneq : T'.n = T.n + 1 := by omega
     have hw4_out : ∀ v : Fin T.n, w4 ≠ j v := hnot_in_j4 h4
     have hg4_out : ∀ v : Fin T.n, g4 ≠ ι v := hnot_in_ι4 h4
-    have hcover : ∀ x : Fin T'.n, x = w4 ∨ ∃ v : Fin T.n, j v = x := by
-      let S : Finset (Fin T'.n) := insert w4 (Finset.univ.image j)
-      have hScard : S.card = T'.n := by
-        rw [Finset.card_insert_of_notMem, Finset.card_image_of_injective _ j.injective,
-          Finset.card_univ, Fintype.card_fin, hneq]
-        simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-        intro v hv; exact hw4_out v hv.symm
-      have hSuniv : S = Finset.univ := Finset.eq_univ_of_card S (by simpa [Fintype.card_fin] using hScard)
-      intro x
-      have hx : x ∈ S := hSuniv.symm ▸ Finset.mem_univ x
-      simpa [S] using hx
-    haveI : DecidableRel T.G.Adj := Classical.decRel _
-    haveI : DecidableRel T'.G.Adj := Classical.decRel _
-    have hedge : T'.G.edgeFinset =
-        insert s(j (f 4), w4) (T.G.edgeFinset.map (sym2MapEmb j)) := by
-      let E0 : Finset (Sym2 (Fin T'.n)) :=
-        insert s(j (f 4), w4) (T.G.edgeFinset.map (sym2MapEmb j))
-      have hsub : E0 ⊆ T'.G.edgeFinset := by
-        intro e he
-        simp only [E0, Finset.mem_insert, Finset.mem_map] at he
-        rcases he with rfl | ⟨e0, he0, rfl⟩
-        · exact SimpleGraph.mem_edgeFinset.mpr hw4
-        · induction e0 using Sym2.ind with
-          | _ a b => exact SimpleGraph.mem_edgeFinset.mpr (hj a b (SimpleGraph.mem_edgeFinset.mp he0))
-      have hnotmem : s(j (f 4), w4) ∉ T.G.edgeFinset.map (sym2MapEmb j) := by
-        simp only [Finset.mem_map, not_exists, not_and]
-        intro e0 _ heq
-        induction e0 using Sym2.ind with
-        | _ a b =>
-          change Sym2.map j s(a, b) = s(j (f 4), w4) at heq
-          rw [Sym2.map_pair_eq, Sym2.eq_iff] at heq
-          rcases heq with ⟨_, h⟩ | ⟨h, _⟩
-          · exact hw4_out b h.symm
-          · exact hw4_out a h.symm
-      have hEcard : E0.card = T'.G.edgeFinset.card := by
-        have hT := finTree_card_edgeFinset T
-        have hT' := finTree_card_edgeFinset T'
-        simp only [E0, Finset.card_insert_of_notMem hnotmem, Finset.card_map]
-        omega
-      exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
-    let φ : Fin T'.n → Fin G2.n := fun x =>
-      if h : ∃ v : Fin T.n, j v = x then ι (Classical.choose h) else fin11ToG2 g4
-    have hφ_j : ∀ v : Fin T.n, φ (j v) = ι v := by
-      intro v
-      have hex : ∃ u : Fin T.n, j u = j v := ⟨v, rfl⟩
-      dsimp only [φ]
-      rw [dif_pos hex]
-      exact congrArg ι (j.injective (Classical.choose_spec hex))
-    have hφ_w4 : φ w4 = g4 := by
-      have hno : ¬ ∃ v : Fin T.n, j v = w4 := by rintro ⟨v, hv⟩; exact hw4_out v hv.symm
-      dsimp only [φ]
-      rw [dif_neg hno]; rfl
-    have hφ_inj : Function.Injective φ := by
-      intro x y hxy
-      rcases hcover x with rfl | ⟨vx, rfl⟩ <;> rcases hcover y with rfl | ⟨vy, rfl⟩
-      · rfl
-      · exfalso; rw [hφ_w4, hφ_j] at hxy; exact hg4_out vy hxy
-      · exfalso; rw [hφ_j, hφ_w4] at hxy; exact hg4_out vx hxy.symm
-      · rw [hφ_j, hφ_j] at hxy; exact congrArg j (ι.injective hxy)
-    refine ⟨⟨φ, hφ_inj⟩, ?_⟩
-    intro x y hxy
-    change G2graph.Adj (φ x) (φ y)
-    have hmem : s(x, y) ∈ T'.G.edgeFinset := SimpleGraph.mem_edgeFinset.mpr hxy
-    rw [hedge, Finset.mem_insert, Finset.mem_map] at hmem
-    rcases hmem with h | ⟨e0, he0, heq⟩
-    · rw [Sym2.eq_iff] at h
-      rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rw [hφ_j, hφ_w4]; exact hg4
-      · rw [hφ_j, hφ_w4]; exact hg4.symm
-    · induction e0 using Sym2.ind with
-      | _ a b =>
-        change Sym2.map j s(a, b) = s(x, y) at heq
-        rw [Sym2.map_pair_eq, Sym2.eq_iff] at heq
-        rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · rw [hφ_j, hφ_j]; exact hι a b (SimpleGraph.mem_edgeFinset.mp he0)
-        · rw [hφ_j, hφ_j]; exact (hι a b (SimpleGraph.mem_edgeFinset.mp he0)).symm
+    exact emb_one_leaf hι hj hw4_out hg4_out hneq hw4 hg4
   · -- Neither `has4` nor `has5`: minimal growth attaches 2 leaves, so `T'.n = T.n + 2`!
     let T1 := attachOneLeaf T (f 4)
     let T2 := attachOneLeaf T1 (f 5).castSucc

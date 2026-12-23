@@ -1,76 +1,92 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R6_H3_R4
 
-open Finset OMA.R_Erdos1052_erdos_1052_R6_H3_R4 in
-private lemma tele : ∀ (k j : ℕ) (T : Finset ℕ), T.card = k →
-    (∀ x ∈ T, 6 * j + 7 ≤ x ∧ x % 6 = 1) →
-    (6 * j + 1) * (∏ x ∈ T, (1 + x)) ^ 6 ≤ (6 * (j + k) + 1) * (∏ x ∈ T, x) ^ 6
-  | 0, _, T, hc, _ => by simp [card_eq_zero.1 hc]
-  | k + 1, j, T, hc, hT => by
-    have hne := card_pos.1 (by omega : 0 < T.card)
-    let m := T.min' hne
-    have hm := min'_mem T hne
-    obtain ⟨hm_ge, _⟩ := hT m hm
-    let T' := T.erase m
-    have ih := tele k (j + 1) T' (by dsimp [T']; rw [card_erase_of_mem hm, hc]; rfl) fun x hx => by
-      obtain ⟨hne', hxT⟩ := mem_erase.1 hx
-      have := lt_of_le_of_ne (min'_le T x hxT) hne'.symm
-      obtain ⟨_, h1⟩ := hT x hxT; obtain ⟨_, h2⟩ := hT m hm
-      exact ⟨by omega, h1⟩
-    rw [show 6 * (j + 1) + 1 = 6 * j + 7 by ring, show j + 1 + k = j + (k + 1) by omega] at ih
-    rw [← insert_erase hm, prod_insert (notMem_erase m T), prod_insert (notMem_erase m T), mul_pow, mul_pow]
-    refine Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < (6 * j + 7) ^ 7)
-    have hstep : (6 * j + 1) * (6 * j + 8) ^ 6 ≤ (6 * j + 7) ^ 7 := by
-      have : (6 * j + 7) ^ 7 = (6 * j + 1) * (6 * j + 8) ^ 6 +
-        (21 * (6 * j) ^ 5 + 805 * (6 * j) ^ 4 + 12355 * (6 * j) ^ 3 +
-         94899 * (6 * j) ^ 2 + 364791 * (6 * j) + 561399) := by ring
-      omega
-    have hpow := Nat.pow_le_pow_left (by nlinarith : (1 + m) * (6 * j + 7) ≤ m * (6 * j + 8)) 6
-    calc (6 * j + 7) ^ 7 * ((6 * j + 1) * ((1 + m) ^ 6 * (∏ x ∈ T', (1 + x)) ^ 6))
-        = (6 * j + 1) * ((1 + m) * (6 * j + 7)) ^ 6 * ((6 * j + 7) * (∏ x ∈ T', (1 + x)) ^ 6) := by ring
-      _ ≤ (6 * j + 1) * (m * (6 * j + 8)) ^ 6 * ((6 * (j + (k + 1)) + 1) * (∏ x ∈ T', x) ^ 6) :=
-          Nat.mul_le_mul (Nat.mul_le_mul_left _ hpow) ih
-      _ = (6 * j + 1) * (6 * j + 8) ^ 6 * ((6 * (j + (k + 1)) + 1) * (m ^ 6 * (∏ x ∈ T', x) ^ 6)) := by ring
-      _ ≤ _ := Nat.mul_le_mul_right _ hstep
+/-! A shorter proof that the specified unitary perfect numbers have at least eleven
+odd prime factors. Among components congruent to one modulo six, only the bases
+7 and 13 need corrections to the uniform factor bound 20/19. -/
 
-open Finset OMA.R_Erdos1052_erdos_1052_R6_H3_R4 in
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R4.H1 := fun n hn ha50 hmod6 => by
-  by_contra! hlt
-  have hbal := upc_formula hn
-  let a := padicValNat 2 n
-  have hf2 : n.factorization 2 = a := Nat.factorization_def n Nat.prime_two
-  have h2 : 2 ∈ n.primeFactors := by rw [← Nat.support_factorization, Finsupp.mem_support_iff, hf2]; omega
-  let P := n.primeFactors.erase 2
-  have hnp := (Nat.prod_primeFactors_pow_factorization hn.2.ne').symm
-  rw [← mul_prod_erase n.primeFactors _ h2, hf2] at hbal hnp
-  let f p := p ^ n.factorization p
-  have hinj : Set.InjOn f P := fun p hp q hq heq => by
-    by_contra hpq
-    have hc := Nat.coprime_pow_primes (n.factorization p) (n.factorization q)
-      (Nat.mem_primeFactors.1 (mem_erase.1 hp).2).1 (Nat.mem_primeFactors.1 (mem_erase.1 hq).2).1 hpq
-    dsimp only [f] at heq; rw [heq, Nat.coprime_self] at hc
-    have := (hmod6 q hq).1; omega
-  let S := P.image f
-  have hS : ∀ x ∈ S, 6 * 0 + 7 ≤ x ∧ x % 6 = 1 := fun x hx => by
-    obtain ⟨p, hp, rfl⟩ := mem_image.1 hx; simpa using hmod6 p hp
-  have ht := (tele S.card 0 S rfl hS).trans
-    (Nat.mul_le_mul_right _ (by rw [zero_add, card_image_of_injOn hinj]; dsimp [P]; omega : 6 * (0 + S.card) + 1 ≤ 61))
-  simp only [S, prod_image hinj, mul_zero, zero_add, one_mul] at ht
-  let X := ∏ p ∈ P, f p
-  have hX : 0 < X := prod_pos fun p hp => by have := (hmod6 p hp).1; dsimp [f]; omega
-  have heq : (1 + 2 ^ a) * ∏ p ∈ P, (1 + f p) = 2 * 2 ^ a * X := by dsimp [X, f]; linarith
-  have hi2 : 64 * (2 ^ a) ^ 6 ≤ 61 * (1 + 2 ^ a) ^ 6 := by
-    refine Nat.le_of_mul_le_mul_right (c := X ^ 6) ?_ (by positivity)
-    calc 64 * (2 ^ a) ^ 6 * X ^ 6 = ((1 + 2 ^ a) * ∏ p ∈ P, (1 + f p)) ^ 6 := by rw [heq]; ring
-      _ = (1 + 2 ^ a) ^ 6 * (∏ p ∈ P, (1 + f p)) ^ 6 := by ring
-      _ ≤ (1 + 2 ^ a) ^ 6 * (61 * X ^ 6) := Nat.mul_le_mul_left _ ht
-      _ = 61 * (1 + 2 ^ a) ^ 6 * X ^ 6 := by ring
-  have h2a : 1000 ≤ 2 ^ a := (by decide : 1000 ≤ 2 ^ 10).trans (Nat.pow_le_pow_right (by decide) (by dsimp [a]; omega : 10 ≤ a))
-  have hp6 := Nat.pow_le_pow_left (by omega : 1000 * (1 + 2 ^ a) ≤ 1001 * 2 ^ a) 6
-  have hc : 64 * 1000 ^ 6 ≤ 61 * 1001 ^ 6 := by
-    refine Nat.le_of_mul_le_mul_right (c := (2 ^ a) ^ 6) ?_ (by positivity)
-    calc 64 * 1000 ^ 6 * (2 ^ a) ^ 6 = 1000 ^ 6 * (64 * (2 ^ a) ^ 6) := by ring
-      _ ≤ 1000 ^ 6 * (61 * (1 + 2 ^ a) ^ 6) := Nat.mul_le_mul_left _ hi2
-      _ = 61 * (1000 * (1 + 2 ^ a)) ^ 6 := by ring
-      _ ≤ 61 * (1001 * 2 ^ a) ^ 6 := Nat.mul_le_mul_left _ hp6
-      _ = 61 * 1001 ^ 6 * (2 ^ a) ^ 6 := by ring
-  norm_num at hc
+namespace UnitaryEleven
+
+lemma component_weight_bound {n p : ℕ}
+    (hp : p ∈ n.primeFactors.erase 2)
+    (hQ : 7 ≤ p ^ n.factorization p)
+    (hmod : p ^ n.factorization p % 6 = 1) :
+    1 + ((p : ℚ) ^ n.factorization p)⁻¹ ≤
+      (20 / 19 : ℚ) * (if p = 7 then 38 / 35 else 1) *
+        (if p = 13 then 133 / 130 else 1) := by
+  have hpp := Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)
+  have hd : p ∣ p ^ n.factorization p := dvd_pow_self p (by intro h; simp [h] at hQ)
+  have hpQ : p ≤ p ^ n.factorization p := Nat.le_of_dvd (by omega) hd
+  have ratio {k : ℕ} (hk : 0 < k) (hle : k ≤ p ^ n.factorization p) :
+      1 + ((p : ℚ) ^ n.factorization p)⁻¹ ≤ 1 + (k : ℚ)⁻¹ := by
+    gcongr; exact_mod_cast (by assumption)
+  by_cases h7 : p = 7
+  · have h := ratio (by decide : 0 < 7) hQ
+    norm_num [h7] at h ⊢
+    exact h
+  by_cases h13 : p = 13
+  · have h := ratio (by decide : 0 < 13) (by simpa [h13] using hpQ)
+    norm_num [h13] at h ⊢
+    exact h
+  have h19 : 19 ≤ p ^ n.factorization p := by
+    by_contra! h
+    have hs : p ^ n.factorization p = 7 ∨ p ^ n.factorization p = 13 := by omega
+    rcases hs with hs | hs
+    · exact h7 ((Nat.prime_dvd_prime_iff_eq hpp (by decide : Nat.Prime 7)).mp (hs ▸ hd))
+    · exact h13 ((Nat.prime_dvd_prime_iff_eq hpp (by decide : Nat.Prime 13)).mp (hs ▸ hd))
+  have h := ratio (by decide : 0 < 19) h19
+  norm_num [h7, h13] at h ⊢
+  exact h
+
+end UnitaryEleven
+
+open Finset OMA.R_Erdos1052_erdos_1052_R6_H3_R4
+
+namespace OMA.Short1052
+
+theorem main : OMA.R_Erdos1052_erdos_1052_R6_H3_R4.H1 := by
+  intro n hn ha hx
+  by_contra! hc
+  let S := n.primeFactors.erase 2
+  have h2 : 2 ∈ n.primeFactors := by
+    rw [← Nat.support_factorization, Finsupp.mem_support_iff,
+      Nat.factorization_def n Nat.prime_two]
+    omega
+  have hnum : (∏ p ∈ n.primeFactors, (1 + (p : ℚ) ^ n.factorization p)) = 2 * n := by
+    exact_mod_cast upc_formula hn
+  have hden : (∏ p ∈ n.primeFactors, (p : ℚ) ^ n.factorization p) = n := by
+    exact_mod_cast (Nat.prod_primeFactors_pow_factorization hn.2.ne').symm
+  have hr : (1 + ((2 : ℚ) ^ padicValNat 2 n)⁻¹) *
+      (∏ p ∈ S, (1 + ((p : ℚ) ^ n.factorization p)⁻¹)) = 2 := by
+    have he : ∀ p ∈ n.primeFactors, 1 + ((p : ℚ) ^ n.factorization p)⁻¹ =
+        (1 + (p : ℚ) ^ n.factorization p) / (p : ℚ) ^ n.factorization p := by
+      intro p hp
+      have hp0 : (p : ℚ) ≠ 0 := by
+        exact_mod_cast (Nat.prime_of_mem_primeFactors hp).ne_zero
+      field_simp; ring
+    have ht : (∏ p ∈ n.primeFactors, (1 + ((p : ℚ) ^ n.factorization p)⁻¹)) = 2 := by
+      rw [prod_congr rfl he, prod_div_distrib, hnum, hden]
+      have : (n : ℚ) ≠ 0 := by exact_mod_cast hn.2.ne'
+      field_simp
+    rw [← mul_prod_erase _ _ h2, Nat.factorization_def n Nat.prime_two] at ht
+    exact ht
+  have hb := prod_le_prod (s := S)
+    (f := fun p : ℕ => 1 + ((p : ℚ) ^ n.factorization p)⁻¹)
+    (fun _ _ => by positivity)
+    (fun p hp => UnitaryEleven.component_weight_bound hp (hx p hp).1 (hx p hp).2)
+  have ht : (20/19 : ℚ) ^ S.card ≤ (20/19 : ℚ) ^ 10 :=
+    pow_le_pow_right₀ (by norm_num) (by dsimp [S]; omega)
+  have hl : (∏ p ∈ S, (1 + ((p : ℚ) ^ n.factorization p)⁻¹)) < 15/8 := by
+    simp only [prod_mul_distrib, prod_const, prod_ite_eq'] at hb
+    split_ifs at hb <;> norm_num at hb ht ⊢ <;> linarith
+  have hi : ((2 : ℚ)^padicValNat 2 n)⁻¹ ≤ 1/16 := by
+    have hp : (16 : ℚ) ≤ 2^padicValNat 2 n :=
+      (by norm_num : (16 : ℚ) = 2^4) ▸ pow_le_pow_right₀ (by norm_num) (by omega : 4 ≤ padicValNat 2 n)
+    simpa only [one_div] using inv_anti₀ (by norm_num) hp
+  have hz : 0 ≤ ∏ p ∈ S, (1 + ((p : ℚ) ^ n.factorization p)⁻¹) :=
+    prod_nonneg fun _ _ => by positivity
+  nlinarith [mul_nonneg (sub_nonneg.mpr hi) hz]
+
+end OMA.Short1052
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R4.H1 :=
+  OMA.Short1052.main

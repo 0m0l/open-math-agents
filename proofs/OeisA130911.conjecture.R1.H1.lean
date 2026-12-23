@@ -175,23 +175,6 @@ theorem sieve_spec (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (i : �
     exact sound i (by simpa using hc) hpr
 
 
-/-- Count of `f` on `[lo, lo + 2 ^ d)` by binary splitting (recursion depth `d`, no thunk chain). -/
-def cntR (f : ℕ → Bool) : ℕ → ℕ → ℕ
-  | 0, lo => cond (f lo) 1 0
-  | d + 1, lo => cntR f d lo + cntR f d (lo + 2 ^ d)
-
-theorem cntR_spec (f : ℕ → Bool) (d lo : ℕ) :
-    Nat.count (fun i => f i = true) (lo + 2 ^ d) =
-      Nat.count (fun i => f i = true) lo + cntR f d lo := by
-  induction d generalizing lo with
-  | zero =>
-    rw [pow_zero, Nat.count_succ, cntR]
-    cases f lo <;> simp
-  | succ d ih =>
-    have : lo + 2 ^ (d + 1) = lo + 2 ^ d + 2 ^ d := by rw [pow_succ]; ring
-    rw [this, ih, ih, cntR]
-    ring
-
 theorem count_congr (p q : ℕ → Prop) [DecidablePred p] [DecidablePred q] (n : ℕ)
     (h : ∀ i < n, p i ↔ q i) : Nat.count p n = Nat.count q n := by
   induction n with
@@ -199,23 +182,6 @@ theorem count_congr (p q : ℕ → Prop) [DecidablePred p] [DecidablePred q] (n 
   | succ n ih =>
     rw [Nat.count_succ, Nat.count_succ, ih (fun i hi => h i (by omega))]
     simp only [h n (by omega)]
-
-/-- Prime counting from the sieve: the number of primes below `2 ^ d`. -/
-theorem primeCounting'_two_pow (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (d : ℕ)
-    (hd : 2 ^ d ≤ N) :
-    Nat.primeCounting' (2 ^ d) =
-      withVal (cm N L) fun m => cntR (fun i => decide (2 ≤ i) && !m.testBit i) d 0 := by
-  rw [withVal_eq]
-  have := cntR_spec (fun i => decide (2 ≤ i) && !(cm N L).testBit i) d 0
-  rw [Nat.count_zero, zero_add, zero_add] at this
-  rw [← this, Nat.primeCounting']
-  apply count_congr
-  intro i hi
-  by_cases h2 : 2 ≤ i
-  · rw [← sieve_spec N B L h i h2 (by omega)]
-    simp [h2]
-  · have : ¬ i.Prime := fun hp => h2 hp.two_le
-    simp [h2, this]
 
 /- ## Fast verified popcount: about `3 * w` big-`Nat` operations for any size.
 For each residue `r < w`, `(x >>> r) &&& R` keeps one bit per `w`-bit field (`R` has a 1 at the
@@ -368,69 +334,6 @@ theorem fp_spec (w n : ℕ) (hw : 0 < w) (hn : n < 2 ^ w - 1) (x : ℕ) :
     fp w ((2 ^ (w * n) - 1) / (2 ^ w - 1)) w x =
       Nat.count (fun i => x.testBit i = true) (w * n) := by
   rw [← rep_eq w hw, fp_eq w hw n hn, sum_cntS, pcS_eq_count]
-
-/-- Primes plus marked composites fill `[2, X)`. -/
-theorem count_prime_add_marked (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (X : ℕ)
-    (hX : X ≤ N) :
-    Nat.count Nat.Prime X + Nat.count (fun i => (cm N L).testBit i = true) X + min X 2 = X := by
-  have h' := h
-  simp only [sieveOK, withVal_eq, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h'
-  have hL := h'.1.2
-  have hpos : ∀ p ∈ L, 0 < p := fun p hp => by have := (hL p hp).1; omega
-  induction X with
-  | zero => simp
-  | succ X ih =>
-    have ih' := ih (by omega)
-    rw [Nat.count_succ, Nat.count_succ]
-    by_cases h2 : 2 ≤ X
-    · have hs := sieve_spec N B L h X h2 (by omega)
-      by_cases hb : (cm N L).testBit X = true
-      · have hnp : ¬ X.Prime := fun hp => by rw [hs.2 hp] at hb; cases hb
-        simp only [hb, hnp, if_true, if_false]
-        omega
-      · have hb' : (cm N L).testBit X = false := by simpa using hb
-        have hp : X.Prime := hs.1 hb'
-        simp only [hb', hp, if_true, Bool.false_eq_true, if_false]
-        omega
-    · have hnp : ¬ X.Prime := fun hp => h2 hp.two_le
-      have hb : ¬ (cm N L).testBit X = true := by
-        intro hb
-        obtain ⟨p, hp, h1, -, -⟩ := (cm_testBit N L hpos X).1 hb
-        have := (hL p hp).1
-        omega
-      have hb' : (cm N L).testBit X = false := by simpa using hb
-      simp only [hb', hnp, Bool.false_eq_true, if_false]
-      omega
-
-/-- **Prime counting in about `3 * w` big operations after the sieve.** -/
-theorem primeCounting'_fast (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (w n : ℕ)
-    (hw : 0 < w) (hn : n < 2 ^ w - 1) (hX : w * n ≤ N) (h2 : 2 ≤ w * n) :
-    Nat.primeCounting' (w * n) + 2 +
-      (withVal (cm N L) fun m => fp w ((2 ^ (w * n) - 1) / (2 ^ w - 1)) w m) = w * n := by
-  rw [withVal_eq, fp_spec w n hw hn]
-  have := count_prime_add_marked N B L h (w * n) hX
-  rw [Nat.primeCounting']
-  omega
-
-/-- The same with the kernel-computed popcount `v` passed in, so that no tactic has to
-traverse the big mask term: use `(by decide +kernel)` for `hv`. -/
-theorem primeCounting'_fast' (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (w n : ℕ)
-    (hw : 0 < w) (hn : n < 2 ^ w - 1) (hX : w * n ≤ N) (h2 : 2 ≤ w * n) (v : ℕ)
-    (hv : (withVal (cm N L) fun m => fp w ((2 ^ (w * n) - 1) / (2 ^ w - 1)) w m) = v) :
-    Nat.primeCounting' (w * n) + 2 + v = w * n :=
-  hv ▸ primeCounting'_fast N B L h w n hw hn hX h2
-
-/-- Ready-to-use form: all numerals are explicit arguments, so neither the elaborator nor the
-kernel has to compare `primeCounting' (w * n)` with `primeCounting' X` by unfolding.
-Use `(by norm_num)` for the side goals and `(by decide +kernel)` for `hv`. -/
-theorem primeCounting'_val (N B : ℕ) (L : List ℕ) (h : sieveOK N B L = true) (w n : ℕ)
-    (hw : 0 < w) (hn : n < 2 ^ w - 1) (v r X : ℕ) (hXe : w * n = X) (hX : X ≤ N) (h2 : 2 ≤ X)
-    (hv : (withVal (cm N L) fun m => fp w ((2 ^ (w * n) - 1) / (2 ^ w - 1)) w m) = v)
-    (hr : r + 2 + v = X) : Nat.primeCounting' X = r := by
-  subst hXe
-  have := primeCounting'_fast' N B L h w n hw hn hX h2 v hv
-  omega
-
 
 /- ## Odious/evil prime walk (OeisA130911): Thue-Morse mask and an interval chain check -/
 

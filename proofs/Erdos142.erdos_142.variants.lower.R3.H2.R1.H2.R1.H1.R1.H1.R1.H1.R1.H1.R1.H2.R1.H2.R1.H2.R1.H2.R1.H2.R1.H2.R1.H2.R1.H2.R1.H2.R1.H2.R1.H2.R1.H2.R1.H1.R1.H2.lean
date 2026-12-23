@@ -21,17 +21,17 @@ noncomputable section
 
 abbrev Circle := UnitAddCircle
 
-def integerDistance (x : Circle) : ℝ := ‖x‖
+def q30 (x : Circle) : ℝ := ‖x‖
 
 @[simp]
-theorem integerDistance_coe (x : ℝ) :
-    integerDistance (x : Circle) = |x - round x| := by
-  simp [integerDistance, UnitAddCircle.norm_eq]
+theorem q52 (x : ℝ) :
+    q30 (x : Circle) = |x - round x| := by
+  simp [q30, UnitAddCircle.norm_eq]
 
 def character (x : Circle) : ℂ := AddCircle.toCircle x
 
 @[simp]
-theorem character_add (x y : Circle) : character (x + y) = character x * character y := by
+theorem q65 (x y : Circle) : character (x + y) = character x * character y := by
   unfold character
   rw [AddCircle.toCircle_add]
   rfl
@@ -57,9 +57,9 @@ namespace Erdos3.CircleFourier
 
 open scoped Real NNReal
 
-noncomputable def characterLipConstant : ℝ≥0 := ⟨2 * Real.pi, by positivity⟩
+noncomputable def q13 : ℝ≥0 := ⟨2 * Real.pi, by positivity⟩
 
-theorem character_coe_exp (r : ℝ) :
+theorem q58 (r : ℝ) :
     character (r : Circle) = Complex.exp (Complex.I * (2 * Real.pi * r : ℝ)) := by
   unfold character
   rw [AddCircle.toCircle, Function.Periodic.lift_coe, _root_.Circle.coe_exp]
@@ -67,32 +67,32 @@ theorem character_coe_exp (r : ℝ) :
   push_cast
   ring
 
-theorem norm_character_sub_one_le (x : Circle) :
+theorem q36 (x : Circle) :
     ‖character x - 1‖ ≤ 2 * Real.pi * ‖x‖ := by
   obtain ⟨r, rfl⟩ := QuotientAddGroup.mk_surjective x
   let y : ℝ := r - round r
   have hry : (r : Circle) = (y : Circle) := by simp [y, sub_eq_add_neg]
-  change ‖character (r : Circle) - 1‖ ≤ 2 * Real.pi * integerDistance (r : Circle)
-  rw [integerDistance_coe]
+  change ‖character (r : Circle) - 1‖ ≤ 2 * Real.pi * q30 (r : Circle)
+  rw [q52]
   change ‖character (r : Circle) - 1‖ ≤ 2 * Real.pi * |y|
-  rw [hry, character_coe_exp, Complex.norm_exp_I_mul_ofReal_sub_one]
+  rw [hry, q58, Complex.norm_exp_I_mul_ofReal_sub_one]
   have heq : (2 * Real.pi * y) / 2 = Real.pi * y := by ring
   rw [heq, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
   calc
     _ ≤ 2 * |Real.pi * y| := mul_le_mul_of_nonneg_left Real.abs_sin_le_abs (by norm_num)
     _ = _ := by rw [abs_mul, abs_of_pos Real.pi_pos]; ring
 
-theorem character_lipschitz : LipschitzWith characterLipConstant character := by
+theorem character_lipschitz : LipschitzWith q13 character := by
   apply LipschitzWith.of_dist_le_mul
   intro x y
   have hxy : character (x - y) * character y = character x := by
-    rw [← character_add, sub_add_cancel]
+    rw [← q65, sub_add_cancel]
   have heq : (character (x - y) - 1) * character y = character x - character y := by
     rw [sub_mul, one_mul, hxy]
   have hnorm : ‖character x - character y‖ = ‖character (x - y) - 1‖ := by
     rw [← heq, norm_mul, norm_character, mul_one]
   rw [dist_eq_norm, hnorm, dist_eq_norm]
-  exact norm_character_sub_one_le (x - y)
+  exact q36 (x - y)
 
 end Erdos3.CircleFourier
 
@@ -110,18 +110,18 @@ namespace Erdos3
 
 open scoped NNReal
 
-structure TriangularSlots (d : ℕ) where
+structure q7 (d : ℕ) where
   center : (Fin d → ℝ) → Fin d → ℝ
   lower : ∀ i x y, (∀ j, j < i → x j = y j) → center x i = center y i
 
-namespace TriangularSlots
+namespace q7
 
 variable {d : ℕ}
 
-def residual (A : TriangularSlots d) (b : Fin d → ℤ) : Fin d → ℝ :=
+def residual (A : q7 d) (b : Fin d → ℤ) : Fin d → ℝ :=
   fun i => (b i : ℝ) - A.center (fun j => (b j : ℝ)) i
 
-theorem integer_unique (A : TriangularSlots d) {b c : Fin d → ℤ} {r t : ℝ}
+theorem integer_unique (A : q7 d) {b c : Fin d → ℤ} {r t : ℝ}
     (hgap : r + t < 1)
     (hb : ∀ i, |A.residual b i| ≤ r) (hc : ∀ i, |A.residual c i| ≤ t) : b = c := by
   have hall : ∀ n : ℕ, ∀ i : Fin d, i.val = n → b i = c i := by
@@ -145,7 +145,7 @@ theorem integer_unique (A : TriangularSlots d) {b c : Fin d → ℤ} {r t : ℝ}
       omega
   exact funext (fun i => hall i.val i rfl)
 
-end TriangularSlots
+end q7
 
 structure PatchKernel (d : ℕ) where
   value : (Fin d → ℝ) → ℝ
@@ -155,9 +155,9 @@ structure PatchKernel (d : ℕ) where
   lip : ℝ≥0
   lipschitz : LipschitzWith lip value
 
-namespace TriangularSlots
+namespace q7
 
-variable {d : ℕ} (A : TriangularSlots d) (Φ : PatchKernel d)
+variable {d : ℕ} (A : q7 d) (Φ : PatchKernel d)
 
 theorem contributing_unique {b c : Fin d → ℤ}
     (hb : Φ.value (A.residual b) ≠ 0) (hc : Φ.value (A.residual c) ≠ 0) : b = c :=
@@ -185,7 +185,7 @@ theorem patchValue_mem_Icc : A.patchValue Φ ∈ Set.Icc (0 : ℝ) 1 := by
     rw [A.patchValue_eq_zero Φ hz]
     exact ⟨le_rfl, zero_le_one⟩
 
-end TriangularSlots
+end q7
 
 end Erdos3
 
@@ -203,7 +203,7 @@ open scoped BigOperators
 
 namespace Erdos3
 
-theorem expect_fin_cons {G M : Type*} [Fintype G] [AddCommMonoid M] [Module ℚ≥0 M]
+theorem q60 {G M : Type*} [Fintype G] [AddCommMonoid M] [Module ℚ≥0 M]
     {n : ℕ} (F : (Fin (n + 1) → G) → M) :
     (𝔼 x, F x) = 𝔼 a : G, 𝔼 y : Fin n → G, F (Fin.cons a y) := by
   calc
@@ -216,7 +216,7 @@ theorem expect_fin_cons {G M : Type*} [Fintype G] [AddCommMonoid M] [Module ℚ�
       simpa using (Finset.expect_product' (Finset.univ : Finset G)
         (Finset.univ : Finset (Fin n → G)) (fun a y ↦ F (Fin.cons a y)))
 
-theorem prod_bool_tuple_succ {M : Type*} [CommMonoid M] {n : ℕ}
+theorem q48 {M : Type*} [CommMonoid M] {n : ℕ}
     (F : (Fin (n + 1) → Bool) → M) :
     (∏ ω, F ω) =
       (∏ ω : Fin n → Bool, F (Fin.cons false ω)) *
@@ -242,7 +242,7 @@ section
 
 namespace Erdos3
 
-noncomputable def fractionalPartBin (Q : ℕ) (hQ : 0 < Q) (x : ℝ) : Fin Q :=
+noncomputable def q9 (Q : ℕ) (hQ : 0 < Q) (x : ℝ) : Fin Q :=
   ⟨⌊(Q : ℝ) * Int.fract x⌋₊, by
     apply (Nat.floor_lt' hQ.ne').mpr
     have hQR : (0 : ℝ) < Q := by exact_mod_cast hQ
@@ -264,7 +264,7 @@ namespace Erdos3
 
 open scoped NNReal BigOperators
 
-def constantSlots {d : ℕ} (x : Fin d → ℝ) : TriangularSlots d where
+def q19 {d : ℕ} (x : Fin d → ℝ) : q7 d where
   center _ := x
   lower _ _ _ _ := rfl
 
@@ -272,23 +272,23 @@ namespace PatchKernel
 
 variable {d : ℕ} (Φ : PatchKernel d)
 
-noncomputable def periodicValue (x : Fin d → ℝ) : ℝ := (constantSlots x).patchValue Φ
+noncomputable def periodicValue (x : Fin d → ℝ) : ℝ := (q19 x).patchValue Φ
 
 theorem periodicValue_mem_Icc (x : Fin d → ℝ) : Φ.periodicValue x ∈ Set.Icc (0 : ℝ) 1 :=
-  (constantSlots x).patchValue_mem_Icc Φ
+  (q19 x).patchValue_mem_Icc Φ
 
 theorem kernel_le_periodicValue (x : Fin d → ℝ) (b : Fin d → ℤ) :
     Φ.value (fun i => (b i : ℝ) - x i) ≤ Φ.periodicValue x := by
   by_cases hb : Φ.value (fun i => (b i : ℝ) - x i) = 0
   · rw [hb]
     exact (Φ.periodicValue_mem_Icc x).1
-  · exact le_of_eq ((constantSlots x).patchValue_eq_of_nonzero Φ hb).symm
+  · exact le_of_eq ((q19 x).patchValue_eq_of_nonzero Φ hb).symm
 
 theorem periodicValue_sub_le (x y : Fin d → ℝ) :
     Φ.periodicValue x - Φ.periodicValue y ≤ Φ.lip * dist x y := by
   by_cases hx : ∃ b : Fin d → ℤ, Φ.value (fun i => (b i : ℝ) - x i) ≠ 0
   · obtain ⟨b, hb⟩ := hx
-    have heq := (constantSlots x).patchValue_eq_of_nonzero Φ hb
+    have heq := (q19 x).patchValue_eq_of_nonzero Φ hb
     have hle := Φ.kernel_le_periodicValue y b
     have hdist := Φ.lipschitz.dist_le_mul
       ((fun i => (b i : ℝ)) - x) ((fun i => (b i : ℝ)) - y)
@@ -298,7 +298,7 @@ theorem periodicValue_sub_le (x y : Fin d → ℝ) :
     change Φ.periodicValue x = Φ.value (fun i => (b i : ℝ) - x i) at heq
     linarith
   · have hz : Φ.periodicValue x = 0 := by
-      apply (constantSlots x).patchValue_eq_zero Φ
+      apply (q19 x).patchValue_eq_zero Φ
       intro b
       exact not_ne_iff.mp (fun hb => hx ⟨b, hb⟩)
     have hy := (Φ.periodicValue_mem_Icc y).1
@@ -342,7 +342,7 @@ section
 
 namespace Erdos3
 
-theorem abs_div_sub_div_bound {a b u v r D M E : ℝ} (hr : 0 < r)
+theorem q43 {a b u v r D M E : ℝ} (hr : 0 < r)
     (hu : r ≤ u) (hv : r ≤ v) (hD : 0 ≤ D) (hM : 0 ≤ M) (hE : 0 ≤ E)
     (hab : |a - b| ≤ D) (hb : |b| ≤ M) (huv : |u - v| ≤ E) :
     |a / u - b / v| ≤ D / r + M * E / (r * r) := by
@@ -440,7 +440,7 @@ noncomputable def normalizedTranslate (Φ : PatchKernel d) (c : ι → Fin d →
     have hnum := Φ.lipschitz.dist_le_mul x y
     have hden := Φ.abs_translateSum_sub_le c (c i - x) (c i - y)
     rw [dist_sub_left] at hden
-    have h := abs_div_sub_div_bound (show (0 : ℝ) < δ from hδ) (hcover _) (hcover _)
+    have h := q43 (show (0 : ℝ) < δ from hδ) (hcover _) (hcover _)
       (mul_nonneg Φ.lip.coe_nonneg dist_nonneg) zero_le_one
       (by positivity : 0 ≤ (Fintype.card ι : ℝ) * Φ.lip * dist x y)
       hnum (by rw [abs_of_nonneg (Φ.nonneg _)]; exact Φ.le_one _) hden
@@ -448,7 +448,7 @@ noncomputable def normalizedTranslate (Φ : PatchKernel d) (c : ι → Fin d →
     push_cast
     ring
 
-theorem normalizedTranslate_periodicValue (Φ : PatchKernel d) (c : ι → Fin d → ℝ)
+theorem q20 (Φ : PatchKernel d) (c : ι → Fin d → ℝ)
     (δ : ℝ≥0) (hδ : 0 < δ) (hcover : ∀ x, (δ : ℝ) ≤ Φ.translateSum c x)
     (i : ι) (x : Fin d → ℝ) :
     (Φ.normalizedTranslate c δ hδ hcover i).periodicValue (x - c i) =
@@ -469,7 +469,7 @@ theorem sum_normalizedTranslate_periodicValue (Φ : PatchKernel d) (c : ι → F
     (δ : ℝ≥0) (hδ : 0 < δ) (hcover : ∀ x, (δ : ℝ) ≤ Φ.translateSum c x)
     (x : Fin d → ℝ) :
     (∑ i, (Φ.normalizedTranslate c δ hδ hcover i).periodicValue (x - c i)) = 1 := by
-  simp only [normalizedTranslate_periodicValue, ← Finset.sum_div]
+  simp only [q20, ← Finset.sum_div]
   exact div_self (ne_of_gt (lt_of_lt_of_le hδ (hcover x)))
 
 end Erdos3.PatchKernel
@@ -491,11 +491,11 @@ open scoped Pointwise
 
 variable {σ R : Type*} [CommRing R]
 
-noncomputable def weightedSupportLE (w : σ → ℕ) (d : ℕ) : Submodule R (MvPolynomial σ R) :=
+noncomputable def q14 (w : σ → ℕ) (d : ℕ) : Submodule R (MvPolynomial σ R) :=
   MvPolynomial.restrictSupport R {α | Finsupp.weight w α ≤ d}
 
-theorem weightedSupportLE_monomial (w : σ → ℕ) (α : σ →₀ ℕ) (r : R) :
-    monomial α r ∈ weightedSupportLE w (Finsupp.weight w α) := by
+theorem q32 (w : σ → ℕ) (α : σ →₀ ℕ) (r : R) :
+    monomial α r ∈ q14 w (Finsupp.weight w α) := by
   apply (monomial_mem_restrictSupport R).mpr
   left
   change Finsupp.weight w α ≤ Finsupp.weight w α
@@ -514,14 +514,14 @@ open scoped BigOperators
 
 variable {σ τ R : Type*} [CommRing R]
 
-theorem weightedSupportLE_C (w : σ → ℕ) (d : ℕ) (r : R) :
-    C r ∈ weightedSupportLE w d := by
+theorem q53 (w : σ → ℕ) (d : ℕ) (r : R) :
+    C r ∈ q14 w d := by
   exact (monomial_mem_restrictSupport R).mpr (Or.inl (by simp))
 
-theorem weightedSupportLE_X (w : σ → ℕ) (i : σ) :
-    (X i : MvPolynomial σ R) ∈ weightedSupportLE w (w i) := by
+theorem q54 (w : σ → ℕ) (i : σ) :
+    (X i : MvPolynomial σ R) ∈ q14 w (w i) := by
   simpa only [X, Finsupp.weight_single, one_smul] using
-    weightedSupportLE_monomial w (Finsupp.single i 1) (1 : R)
+    q32 w (Finsupp.single i 1) (1 : R)
 
 end Erdos3
 
@@ -539,7 +539,7 @@ namespace Erdos3
 
 open scoped NNReal
 
-noncomputable def localTentKernel (d q : ℕ) (hq : 8 ≤ q) : PatchKernel d where
+noncomputable def q11 (d q : ℕ) (hq : 8 ≤ q) : PatchKernel d where
   value x := max 0 (1 - (q : ℝ) / 2 * dist x 0)
   nonneg x := le_max_left _ _
   le_one x := max_le zero_le_one (by
@@ -570,8 +570,8 @@ noncomputable def localTentKernel (d q : ℕ) (hq : 8 ≤ q) : PatchKernel d whe
           abs_mul, abs_neg, abs_of_nonneg (by positivity : 0 ≤ (q : ℝ) / 2)]
       _ ≤ _ := mul_le_mul_of_nonneg_left (abs_dist_sub_le x y 0) (by positivity)
 
-theorem localTentKernel_ge_half {d q : ℕ} (hq : 8 ≤ q) (x : Fin d → ℝ)
-    (hx : dist x 0 ≤ 1 / (q : ℝ)) : 1 / 2 ≤ (localTentKernel d q hq).value x := by
+theorem q38 {d q : ℕ} (hq : 8 ≤ q) (x : Fin d → ℝ)
+    (hx : dist x 0 ≤ 1 / (q : ℝ)) : 1 / 2 ≤ (q11 d q hq).value x := by
   have hqR : (0 : ℝ) < q := by exact_mod_cast (show 0 < q by omega)
   have hmul : (q : ℝ) * dist x 0 ≤ 1 := by
     simpa only [mul_comm] using (le_div_iff₀ hqR).mp hx
@@ -591,41 +591,41 @@ section
 
 namespace Erdos3
 
-noncomputable def torusGridCenter {d : ℕ} (q : ℕ) (a : Fin d → Fin q) : Fin d → ℝ :=
+noncomputable def q4 {d : ℕ} (q : ℕ) (a : Fin d → Fin q) : Fin d → ℝ :=
   fun i => (a i).val / (q : ℝ)
 
-theorem fractionalPartBin_center_error {q : ℕ} (hq : 0 < q) (x : ℝ) :
-    |((fractionalPartBin q hq x).val : ℝ) / q - Int.fract x| ≤ 1 / (q : ℝ) := by
+theorem q27 {q : ℕ} (hq : 0 < q) (x : ℝ) :
+    |((q9 q hq x).val : ℝ) / q - Int.fract x| ≤ 1 / (q : ℝ) := by
   have hqR : (0 : ℝ) < q := by exact_mod_cast hq
-  have hlo : ((fractionalPartBin q hq x).val : ℝ) ≤ (q : ℝ) * Int.fract x :=
+  have hlo : ((q9 q hq x).val : ℝ) ≤ (q : ℝ) * Int.fract x :=
     Nat.floor_le (mul_nonneg (Nat.cast_nonneg q) (Int.fract_nonneg x))
-  have hhi : (q : ℝ) * Int.fract x < ((fractionalPartBin q hq x).val : ℝ) + 1 :=
+  have hhi : (q : ℝ) * Int.fract x < ((q9 q hq x).val : ℝ) + 1 :=
     Nat.lt_floor_add_one _
-  have hle : ((fractionalPartBin q hq x).val : ℝ) / q ≤ Int.fract x :=
+  have hle : ((q9 q hq x).val : ℝ) / q ≤ Int.fract x :=
     (div_le_iff₀ hqR).mpr (by simpa only [mul_comm] using hlo)
   rw [abs_of_nonpos (sub_nonpos.mpr hle), neg_sub]
   apply (le_div_iff₀ hqR).mpr
   rw [sub_mul, div_mul_cancel₀ _ hqR.ne']
   nlinarith
 
-theorem torusGrid_coordinate_cover {d q : ℕ} (hq : 0 < q) (x : Fin d → ℝ) :
+theorem q33 {d q : ℕ} (hq : 0 < q) (x : Fin d → ℝ) :
     ∃ (a : Fin d → Fin q) (b : Fin d → ℤ),
-      ∀ i, |(b i : ℝ) - (x - torusGridCenter q a) i| ≤ 1 / (q : ℝ) := by
-  let a := fun i => fractionalPartBin q hq (x i)
+      ∀ i, |(b i : ℝ) - (x - q4 q a) i| ≤ 1 / (q : ℝ) := by
+  let a := fun i => q9 q hq (x i)
   let b := fun i => Int.floor (x i)
   refine ⟨a, b, ?_⟩
   intro i
-  have heq : (b i : ℝ) - (x - torusGridCenter q a) i =
-      ((fractionalPartBin q hq (x i)).val : ℝ) / q - Int.fract (x i) := by
-    simp only [b, a, Pi.sub_apply, torusGridCenter, Int.fract]
+  have heq : (b i : ℝ) - (x - q4 q a) i =
+      ((q9 q hq (x i)).val : ℝ) / q - Int.fract (x i) := by
+    simp only [b, a, Pi.sub_apply, q4, Int.fract]
     ring
   rw [heq]
-  exact fractionalPartBin_center_error hq (x i)
+  exact q27 hq (x i)
 
-theorem torusGrid_cover {d q : ℕ} (hq : 0 < q) (x : Fin d → ℝ) :
+theorem q61 {d q : ℕ} (hq : 0 < q) (x : Fin d → ℝ) :
     ∃ (a : Fin d → Fin q) (b : Fin d → ℤ),
-      dist (fun i => (b i : ℝ) - (x - torusGridCenter q a) i) 0 ≤ 1 / (q : ℝ) := by
-  obtain ⟨a, b, hab⟩ := torusGrid_coordinate_cover hq x
+      dist (fun i => (b i : ℝ) - (x - q4 q a) i) 0 ≤ 1 / (q : ℝ) := by
+  obtain ⟨a, b, hab⟩ := q33 hq x
   refine ⟨a, b, (dist_pi_le_iff (by positivity)).mpr ?_⟩
   intro i
   simpa only [Pi.zero_apply, Real.dist_eq, sub_zero] using hab i
@@ -640,26 +640,26 @@ namespace Erdos3
 
 open scoped NNReal
 
-theorem localTent_translateSum_ge_half (d q : ℕ) (hq : 8 ≤ q) (x : Fin d → ℝ) :
-    1 / 2 ≤ (localTentKernel d q hq).translateSum (torusGridCenter q) x := by
-  obtain ⟨a, b, hab⟩ := torusGrid_cover (show 0 < q by omega) x
-  exact (localTentKernel_ge_half hq _ hab).trans
-    (((localTentKernel d q hq).kernel_le_periodicValue (x - torusGridCenter q a) b).trans
-      ((localTentKernel d q hq).periodicValue_le_translateSum (torusGridCenter q) a x))
+theorem q15 (d q : ℕ) (hq : 8 ≤ q) (x : Fin d → ℝ) :
+    1 / 2 ≤ (q11 d q hq).translateSum (q4 q) x := by
+  obtain ⟨a, b, hab⟩ := q61 (show 0 < q by omega) x
+  exact (q38 hq _ hab).trans
+    (((q11 d q hq).kernel_le_periodicValue (x - q4 q a) b).trans
+      ((q11 d q hq).periodicValue_le_translateSum (q4 q) a x))
 
-noncomputable def torusGridKernel (d q : ℕ) (hq : 8 ≤ q) (a : Fin d → Fin q) : PatchKernel d :=
-  (localTentKernel d q hq).normalizedTranslate (torusGridCenter q) (1 / 2) (by norm_num)
-    (fun x => by simpa using localTent_translateSum_ge_half d q hq x) a
+noncomputable def q16 (d q : ℕ) (hq : 8 ≤ q) (a : Fin d → Fin q) : PatchKernel d :=
+  (q11 d q hq).normalizedTranslate (q4 q) (1 / 2) (by norm_num)
+    (fun x => by simpa using q15 d q hq x) a
 
-theorem torusGridKernel_lip (d q : ℕ) (hq : 8 ≤ q) (a : Fin d → Fin q) :
-    (torusGridKernel d q hq a).lip = (q : ℝ≥0) * (2 * (q : ℝ≥0) ^ d + 1) := by
-  norm_num [torusGridKernel, PatchKernel.normalizedTranslate, localTentKernel]
+theorem q55 (d q : ℕ) (hq : 8 ≤ q) (a : Fin d → Fin q) :
+    (q16 d q hq a).lip = (q : ℝ≥0) * (2 * (q : ℝ≥0) ^ d + 1) := by
+  norm_num [q16, PatchKernel.normalizedTranslate, q11]
   ring
 
-theorem sum_torusGridKernel_periodicValue (d q : ℕ) (hq : 8 ≤ q) (x : Fin d → ℝ) :
-    (∑ a : Fin d → Fin q, (torusGridKernel d q hq a).periodicValue (x - torusGridCenter q a)) = 1 :=
-  (localTentKernel d q hq).sum_normalizedTranslate_periodicValue (torusGridCenter q)
-    (1 / 2) (by norm_num) (fun x => by simpa using localTent_translateSum_ge_half d q hq x) x
+theorem q21 (d q : ℕ) (hq : 8 ≤ q) (x : Fin d → ℝ) :
+    (∑ a : Fin d → Fin q, (q16 d q hq a).periodicValue (x - q4 q a)) = 1 :=
+  (q11 d q hq).sum_normalizedTranslate_periodicValue (q4 q)
+    (1 / 2) (by norm_num) (fun x => by simpa using q15 d q hq x) x
 
 end Erdos3
 
@@ -748,59 +748,59 @@ namespace Erdos3
 
 open scoped BigOperators NNReal
 
-def complexMaskComponent (b : Bool) (z : ℂ) : ℝ := if b then z.re else z.im
+def q3 (b : Bool) (z : ℂ) : ℝ := if b then z.re else z.im
 
-def complexMaskSign (b : Bool) : ℝ := if b then 1 else -1
+def q6 (b : Bool) : ℝ := if b then 1 else -1
 
-noncomputable def complexPositiveMask (t : Bool × Bool) (z : ℂ) : ℝ :=
-  (1 + complexMaskSign t.2 * complexMaskComponent t.1 z) / 2
+noncomputable def q0 (t : Bool × Bool) (z : ℂ) : ℝ :=
+  (1 + q6 t.2 * q3 t.1 z) / 2
 
-def complexMaskCoefficient (t : Bool × Bool) : ℂ :=
-  (complexMaskSign t.2 : ℂ) * (if t.1 then 1 else Complex.I)
+def q5 (t : Bool × Bool) : ℂ :=
+  (q6 t.2 : ℂ) * (if t.1 then 1 else Complex.I)
 
-theorem complexMaskComponent_abs_le (b : Bool) (z : ℂ) :
-    |complexMaskComponent b z| ≤ ‖z‖ := by
+theorem q17 (b : Bool) (z : ℂ) :
+    |q3 b z| ≤ ‖z‖ := by
   cases b
   · exact Complex.abs_im_le_norm z
   · exact Complex.abs_re_le_norm z
 
-theorem complexPositiveMask_bounds (t : Bool × Bool) {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    0 ≤ complexPositiveMask t z ∧ complexPositiveMask t z ≤ 1 := by
-  have hs : |complexMaskSign t.2| = 1 := by cases t.2 <;> norm_num [complexMaskSign]
-  have h : |complexMaskSign t.2 * complexMaskComponent t.1 z| ≤ 1 := by
+theorem q34 (t : Bool × Bool) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    0 ≤ q0 t z ∧ q0 t z ≤ 1 := by
+  have hs : |q6 t.2| = 1 := by cases t.2 <;> norm_num [q6]
+  have h : |q6 t.2 * q3 t.1 z| ≤ 1 := by
     rw [abs_mul, hs, one_mul]
-    exact (complexMaskComponent_abs_le t.1 z).trans hz
+    exact (q17 t.1 z).trans hz
   obtain ⟨hl, hu⟩ := abs_le.mp h
-  dsimp [complexPositiveMask]
+  dsimp [q0]
   constructor <;> linarith
 
-theorem complexPositiveMask_lipschitz (t : Bool × Bool) :
-    LipschitzWith 1 (complexPositiveMask t) := by
+theorem q28 (t : Bool × Bool) :
+    LipschitzWith 1 (q0 t) := by
   apply LipschitzWith.of_dist_le_mul
   intro z w
-  have hs : |complexMaskSign t.2| = 1 := by cases t.2 <;> norm_num [complexMaskSign]
-  have hc : complexMaskComponent t.1 (z - w) =
-      complexMaskComponent t.1 z - complexMaskComponent t.1 w := by
+  have hs : |q6 t.2| = 1 := by cases t.2 <;> norm_num [q6]
+  have hc : q3 t.1 (z - w) =
+      q3 t.1 z - q3 t.1 w := by
     cases t.1 <;> rfl
-  have he : complexPositiveMask t z - complexPositiveMask t w =
-      complexMaskSign t.2 * complexMaskComponent t.1 (z - w) / 2 := by
+  have he : q0 t z - q0 t w =
+      q6 t.2 * q3 t.1 (z - w) / 2 := by
     rw [hc]
-    dsimp [complexPositiveMask]
+    dsimp [q0]
     ring
   rw [NNReal.coe_one, one_mul, Real.dist_eq, he, abs_div, abs_mul, hs, one_mul]
   norm_num only [show |(2 : ℝ)| = 2 by norm_num]
   rw [dist_eq_norm]
-  linarith [complexMaskComponent_abs_le t.1 (z - w), norm_nonneg (z - w)]
+  linarith [q17 t.1 (z - w), norm_nonneg (z - w)]
 
-theorem complexMaskCoefficient_norm (t : Bool × Bool) : ‖complexMaskCoefficient t‖ = 1 := by
+theorem q31 (t : Bool × Bool) : ‖q5 t‖ = 1 := by
   rcases t with ⟨b, c⟩
-  cases b <;> cases c <;> norm_num [complexMaskCoefficient, complexMaskSign]
+  cases b <;> cases c <;> norm_num [q5, q6]
 
-theorem complexPositiveMask_expansion (z : ℂ) :
-    z = ∑ t : Bool × Bool, complexMaskCoefficient t * (complexPositiveMask t z : ℂ) := by
+theorem q29 (z : ℂ) :
+    z = ∑ t : Bool × Bool, q5 t * (q0 t z : ℂ) := by
   apply Complex.ext <;>
-    simp [Fintype.sum_prod_type, complexMaskCoefficient,
-      complexPositiveMask, complexMaskSign, complexMaskComponent] <;> ring
+    simp [Fintype.sum_prod_type, q5,
+      q0, q6, q3] <;> ring
 
 end Erdos3
 
@@ -810,79 +810,79 @@ end OAI
 end
 
 section
-/- The published torus-grid partition, localized against the four positive character masks for the degree-one R1 inverse. OpenAI mathematics; extraction and registry integration by Thomas Fredrickson with Codex. -/
+/- The published torus-grid q63, q44 against the four positive character masks for the degree-one R1 inverse. OpenAI mathematics; extraction and registry integration by Thomas Fredrickson with Codex. -/
 namespace Erdos142Circle
 open Real Set OAI.Erdos3
 open scoped BigOperators NNReal
-open CircleFourier (character characterLipConstant)
-abbrev Index := Fin 1 → Fin 8
-abbrev Space := Fin 1 → ℝ
-noncomputable def center (a : Index) : Space := torusGridCenter 8 a
-noncomputable def cell (a : Index) : PatchKernel 1 := torusGridKernel 1 8 (by decide) a
-noncomputable def weight (t : Bool × Bool) (a : Index) (z : Space) : ℝ :=
-  complexPositiveMask t (character (((center a 0-z 0 : ℝ) : CircleFourier.Circle)))
-theorem weight_bounds (t : Bool × Bool) (a : Index) (z : Space) :
-    weight t a z ∈ Icc 0 1 := complexPositiveMask_bounds t (CircleFourier.norm_character _).le
-theorem weight_lip (t : Bool × Bool) (a : Index) :
-    LipschitzWith characterLipConstant (weight t a) := by
+open CircleFourier (character q13)
+abbrev q57 := Fin 1 → Fin 8
+abbrev q74 := Fin 1 → ℝ
+noncomputable def center (a : q57) : q74 := q4 8 a
+noncomputable def q73 (a : q57) : PatchKernel 1 := q16 1 8 (by decide) a
+noncomputable def weight (t : Bool × Bool) (a : q57) (z : q74) : ℝ :=
+  q0 t (character (((center a 0-z 0 : ℝ) : CircleFourier.Circle)))
+theorem q22 (t : Bool × Bool) (a : q57) (z : q74) :
+    weight t a z ∈ Icc 0 1 := q34 t (CircleFourier.norm_character _).le
+theorem q70 (t : Bool × Bool) (a : q57) :
+    LipschitzWith q13 (weight t a) := by
   have quot : LipschitzWith 1 (fun x : ℝ => (x : CircleFourier.Circle)) := by
     apply LipschitzWith.of_dist_le_mul
     intro x y
     rw [dist_eq_norm,← AddCircle.coe_sub,NNReal.coe_one,one_mul,dist_eq_norm]
     exact QuotientAddGroup.norm_mk_le_norm
-  have lin : LipschitzWith 1 (fun z : Space => center a 0 - z 0) := by
+  have lin : LipschitzWith 1 (fun z : q74 => center a 0 - z 0) := by
     apply LipschitzWith.of_dist_le_mul
     intro x y
     simpa only [dist_sub_left,NNReal.coe_one,one_mul] using dist_le_pi_dist x y 0
   unfold Erdos142Circle.weight
   simpa only [Function.comp_def,one_mul,mul_one,weight] using
-    (complexPositiveMask_lipschitz t).comp (CircleFourier.character_lipschitz.comp (quot.comp lin))
+    (q28 t).comp (CircleFourier.character_lipschitz.comp (quot.comp lin))
 
-noncomputable def localized (t : Bool × Bool) (a : Index) : PatchKernel 1 where
-  value z := (cell a).value z * weight t a z
-  nonneg z := mul_nonneg ((cell a).nonneg z) (weight_bounds t a z).1
-  le_one z := by simpa using mul_le_mul ((cell a).le_one z) (weight_bounds t a z).2 (weight_bounds t a z).1 zero_le_one
-  support z h := (cell a).support z (left_ne_zero_of_mul h)
-  lip := (cell a).lip + characterLipConstant
+noncomputable def q44 (t : Bool × Bool) (a : q57) : PatchKernel 1 where
+  value z := (q73 a).value z * weight t a z
+  nonneg z := mul_nonneg ((q73 a).nonneg z) (q22 t a z).1
+  le_one z := by simpa using mul_le_mul ((q73 a).le_one z) (q22 t a z).2 (q22 t a z).1 zero_le_one
+  support z h := (q73 a).support z (left_ne_zero_of_mul h)
+  lip := (q73 a).lip + q13
   lipschitz := by
     apply LipschitzWith.of_dist_le_mul
     intro x y
-    let b := (cell a).value
+    let b := (q73 a).value
     let v := weight t a
     change |b x*v x-b y*v y| ≤ _ 
     calc
       _ = |(b x-b y)*v x+b y*(v x-v y)| := by congr 1;ring
       _ ≤ |(b x-b y)*v x|+|b y*(v x-v y)| := abs_add_le _ _
       _ ≤ |b x-b y|+|v x-v y| := by
-        simp only [abs_mul,abs_of_nonneg (weight_bounds t a x).1,abs_of_nonneg ((cell a).nonneg y),b,v]
-        exact add_le_add (mul_le_of_le_one_right (abs_nonneg _) (weight_bounds t a x).2)
-          (mul_le_of_le_one_left (abs_nonneg _) ((cell a).le_one y))
+        simp only [abs_mul,abs_of_nonneg (q22 t a x).1,abs_of_nonneg ((q73 a).nonneg y),b,v]
+        exact add_le_add (mul_le_of_le_one_right (abs_nonneg _) (q22 t a x).2)
+          (mul_le_of_le_one_left (abs_nonneg _) ((q73 a).le_one y))
       _ ≤ _ := by
         rw [NNReal.coe_add,add_mul]
-        exact add_le_add ((cell a).lipschitz.dist_le_mul x y) ((weight_lip t a).dist_le_mul x y)
+        exact add_le_add ((q73 a).lipschitz.dist_le_mul x y) ((q70 t a).dist_le_mul x y)
 
-theorem int_zero (z : ℤ) : (((z:ℝ):CircleFourier.Circle))=0 := by
+theorem q75 (z : ℤ) : (((z:ℝ):CircleFourier.Circle))=0 := by
   have h := AddCircle.coe_zsmul (p := (1:ℝ)) (n := z) (x := (1:ℝ))
   simpa only [zsmul_eq_mul,mul_one,AddCircle.coe_period,smul_zero] using h
 
-theorem localized_value (t : Bool × Bool) (a : Index) (v : ℝ) :
-    (localized t a).periodicValue ((fun _ => v) - center a) =
-    (cell a).periodicValue ((fun _ => v) - center a) * complexPositiveMask t (character (v : CircleFourier.Circle)) := by
-  change (∑' z : Fin 1 → ℤ, (cell a).value (fun i => (z i:ℝ)-(v-center a i)) *
-    weight t a (fun i => (z i:ℝ)-(v-center a i))) = (∑' z : Fin 1 → ℤ, (cell a).value (fun i => (z i:ℝ)-(v-center a i))) * _
+theorem q62 (t : Bool × Bool) (a : q57) (v : ℝ) :
+    (q44 t a).periodicValue ((fun _ => v) - center a) =
+    (q73 a).periodicValue ((fun _ => v) - center a) * q0 t (character (v : CircleFourier.Circle)) := by
+  change (∑' z : Fin 1 → ℤ, (q73 a).value (fun i => (z i:ℝ)-(v-center a i)) *
+    weight t a (fun i => (z i:ℝ)-(v-center a i))) = (∑' z : Fin 1 → ℤ, (q73 a).value (fun i => (z i:ℝ)-(v-center a i))) * _
   rw [← tsum_mul_right]
   apply tsum_congr
   intro z
   have eq : center a 0 - ((z 0:ℝ)-(v-center a 0)) = v-(z 0:ℝ) := by ring
-  simp only [weight,eq,AddCircle.coe_sub,int_zero,sub_zero]
+  simp only [weight,eq,AddCircle.coe_sub,q75,sub_zero]
 
-theorem partition (t : Bool × Bool) (v : ℝ) :
-    ∑ a : Index, (localized t a).periodicValue ((fun _ => v) - center a) =
-    complexPositiveMask t (character (v : CircleFourier.Circle)) := by
-  simp_rw [localized_value]
+theorem q63 (t : Bool × Bool) (v : ℝ) :
+    ∑ a : q57, (q44 t a).periodicValue ((fun _ => v) - center a) =
+    q0 t (character (v : CircleFourier.Circle)) := by
+  simp_rw [q62]
   rw [← Finset.sum_mul]
-  exact congrArg (· * complexPositiveMask t (character (v:CircleFourier.Circle)))
-    (sum_torusGridKernel_periodicValue 1 8 (by decide) (fun _ => v)) |>.trans (one_mul _)
+  exact congrArg (· * q0 t (character (v:CircleFourier.Circle)))
+    (q21 1 8 (by decide) (fun _ => v)) |>.trans (one_mul _)
 end Erdos142Circle
 end
 
@@ -917,23 +917,23 @@ variable {H : Type*} [AddCommGroup H] [Fintype H]
 def multiplicativeDerivative (f : H → ℂ) (h : H) : H → ℂ :=
   fun x ↦ f x * star (f (x + h))
 
-noncomputable def gowersMoment : ℕ → (H → ℂ) → ℂ
+noncomputable def q12 : ℕ → (H → ℂ) → ℂ
   | 0, f => 𝔼 x, f x
-  | j + 1, f => 𝔼 h, gowersMoment j (multiplicativeDerivative f h)
+  | j + 1, f => 𝔼 h, q12 j (multiplicativeDerivative f h)
 
 omit [AddCommGroup H] in
-theorem expect_star (f : H → ℂ) : (𝔼 x, star (f x)) = star (𝔼 x, f x) := by
+theorem q69 (f : H → ℂ) : (𝔼 x, star (f x)) = star (𝔼 x, f x) := by
   simp [Fintype.expect_eq_sum_div_card]
 
 omit [AddCommGroup H] in
-theorem expect_re (f : H → ℂ) : (𝔼 x, f x).re = 𝔼 x, (f x).re := by
+theorem q67 (f : H → ℂ) : (𝔼 x, f x).re = 𝔼 x, (f x).re := by
   simp [Fintype.expect_eq_sum_div_card]
 
-theorem expect_translate (f : H → ℂ) (x : H) : (𝔼 h, f (x + h)) = 𝔼 h, f h := by
+theorem q59 (f : H → ℂ) (x : H) : (𝔼 h, f (x + h)) = 𝔼 h, f h := by
   exact Fintype.expect_equiv (Equiv.addLeft x) _ f (fun _ ↦ rfl)
 
-theorem gowersMoment_one (f : H → ℂ) :
-    gowersMoment 1 f = (𝔼 x, f x) * star (𝔼 x, f x) := by
+theorem q41 (f : H → ℂ) :
+    q12 1 f = (𝔼 x, f x) * star (𝔼 x, f x) := by
   change (𝔼 h, 𝔼 x, f x * star (f (x + h))) = _
   rw [Finset.expect_comm]
   calc
@@ -941,45 +941,45 @@ theorem gowersMoment_one (f : H → ℂ) :
         𝔼 x, f x * star (𝔼 h, f h) := by
       apply Finset.expect_congr rfl
       intro x hx
-      rw [← Finset.mul_expect, expect_translate (fun h ↦ star (f h)), expect_star]
+      rw [← Finset.mul_expect, q59 (fun h ↦ star (f h)), q69]
     _ = _ := (Finset.expect_mul _ _ _).symm
 
-theorem gowersMoment_re_nonneg (j : ℕ) (f : H → ℂ) :
-    0 ≤ (gowersMoment (j + 1) f).re := by
+theorem q42 (j : ℕ) (f : H → ℂ) :
+    0 ≤ (q12 (j + 1) f).re := by
   induction j generalizing f with
   | zero =>
-    rw [gowersMoment_one]
+    rw [q41]
     change 0 ≤ ((𝔼 x, f x) * starRingEnd ℂ (𝔼 x, f x)).re
     rw [Complex.mul_conj, Complex.ofReal_re]
     exact Complex.normSq_nonneg _
   | succ j ih =>
-    rw [gowersMoment, expect_re]
+    rw [q12, q67]
     exact Finset.expect_nonneg (fun h _ ↦ ih (multiplicativeDerivative f h))
 
-noncomputable def gowersNorm (j : ℕ) (f : H → ℂ) : ℝ :=
-  (gowersMoment j f).re ^ (((2 ^ j : ℕ) : ℝ)⁻¹)
+noncomputable def q18 (j : ℕ) (f : H → ℂ) : ℝ :=
+  (q12 j f).re ^ (((2 ^ j : ℕ) : ℝ)⁻¹)
 
-theorem gowersNorm_pow (j : ℕ) (f : H → ℂ) :
-    gowersNorm (j + 1) f ^ (2 ^ (j + 1)) = (gowersMoment (j + 1) f).re := by
-  exact Real.rpow_inv_natCast_pow (n := 2 ^ (j + 1)) (gowersMoment_re_nonneg j f)
+theorem q51 (j : ℕ) (f : H → ℂ) :
+    q18 (j + 1) f ^ (2 ^ (j + 1)) = (q12 (j + 1) f).re := by
+  exact Real.rpow_inv_natCast_pow (n := 2 ^ (j + 1)) (q42 j f)
     (pow_ne_zero _ (by norm_num))
 
-theorem gowersNorm_one (f : H → ℂ) : gowersNorm 1 f = ‖𝔼 x, f x‖ := by
-  have hmoment : (gowersMoment 1 f).re = ‖𝔼 x, f x‖ ^ 2 := by
-    rw [gowersMoment_one]
+theorem q64 (f : H → ℂ) : q18 1 f = ‖𝔼 x, f x‖ := by
+  have hmoment : (q12 1 f).re = ‖𝔼 x, f x‖ ^ 2 := by
+    rw [q41]
     change ((𝔼 x, f x) * starRingEnd ℂ (𝔼 x, f x)).re = _
     rw [Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-  unfold gowersNorm
+  unfold q18
   rw [hmoment]
   norm_num only [pow_one, Nat.cast_ofNat]
   simpa using Real.pow_rpow_inv_natCast (norm_nonneg (𝔼 x : H, f x))
     (by norm_num : (2 : ℕ) ≠ 0)
 
-theorem gowersNorm_derivative (j : ℕ) (f : H → ℂ) :
-    gowersNorm (j + 2) f ^ (2 ^ (j + 2)) =
-      𝔼 h, gowersNorm (j + 1) (multiplicativeDerivative f h) ^ (2 ^ (j + 1)) := by
-  simp only [gowersNorm_pow]
-  exact expect_re _
+theorem q45 (j : ℕ) (f : H → ℂ) :
+    q18 (j + 2) f ^ (2 ^ (j + 2)) =
+      𝔼 h, q18 (j + 1) (multiplicativeDerivative f h) ^ (2 ^ (j + 1)) := by
+  simp only [q51]
+  exact q67 _
 
 end Erdos3
 
@@ -991,16 +991,16 @@ open scoped BigOperators
 
 namespace Erdos3
 
-def conjugationPower : ℕ → (ℂ →+* ℂ)
+def q2 : ℕ → (ℂ →+* ℂ)
   | 0 => RingHom.id ℂ
-  | n + 1 => (starRingEnd ℂ).comp (conjugationPower n)
+  | n + 1 => (starRingEnd ℂ).comp (q2 n)
 
-theorem conjugationPower_star (n : ℕ) (z : ℂ) :
-    conjugationPower n (star z) = star (conjugationPower n z) := by
+theorem q46 (n : ℕ) (z : ℂ) :
+    q2 n (star z) = star (q2 n z) := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    change star (conjugationPower n (star z)) = star (star (conjugationPower n z))
+    change star (q2 n (star z)) = star (star (q2 n z))
     exact congrArg star ih
 
 variable {H : Type*} [AddCommGroup H]
@@ -1019,12 +1019,12 @@ namespace Erdos3
 
 variable {H : Type*} [AddCommGroup H] [Fintype H]
 
-def crossDerivative (f g : H → ℂ) (h : H) : H → ℂ :=
+def q23 (f g : H → ℂ) (h : H) : H → ℂ :=
   fun x ↦ f x * star (g (x + h))
 
 omit [Fintype H] in
-@[simp] theorem crossDerivative_self (f : H → ℂ) (h : H) :
-    crossDerivative f f h = multiplicativeDerivative f h := rfl
+@[simp] theorem q49 (f : H → ℂ) (h : H) :
+    q23 f f h = multiplicativeDerivative f h := rfl
 
 end Erdos3
 
@@ -1044,16 +1044,16 @@ namespace Erdos3
 
 variable {H : Type*} [AddCommGroup H] [Fintype H]
 
-noncomputable def mixedGowersMoment : (j : ℕ) → ((Fin j → Bool) → H → ℂ) → ℂ
+noncomputable def q10 : (j : ℕ) → ((Fin j → Bool) → H → ℂ) → ℂ
   | 0, F => 𝔼 x, F default x
-  | j + 1, F => 𝔼 h, mixedGowersMoment j
-      (fun ω ↦ crossDerivative (F (Fin.cons false ω)) (F (Fin.cons true ω)) h)
+  | j + 1, F => 𝔼 h, q10 j
+      (fun ω ↦ q23 (F (Fin.cons false ω)) (F (Fin.cons true ω)) h)
 
-theorem mixedGowersMoment_const (j : ℕ) (f : H → ℂ) :
-    mixedGowersMoment j (fun _ ↦ f) = gowersMoment j f := by
+theorem q39 (j : ℕ) (f : H → ℂ) :
+    q10 j (fun _ ↦ f) = q12 j f := by
   induction j generalizing f with
   | zero => rfl
-  | succ j ih => simp only [mixedGowersMoment, crossDerivative_self, ih, gowersMoment]
+  | succ j ih => simp only [q10, q49, ih, q12]
 
 end Erdos3
 
@@ -1065,62 +1065,62 @@ open scoped BigOperators
 
 namespace Erdos3
 
-def booleanWeight {j : ℕ} (ω : Fin j → Bool) : ℕ :=
+def q8 {j : ℕ} (ω : Fin j → Bool) : ℕ :=
   ∑ i, if ω i then 1 else 0
 
-@[simp] theorem booleanWeight_cons_false {j : ℕ} (ω : Fin j → Bool) :
-    booleanWeight (Fin.cons false ω) = booleanWeight ω := by
-  unfold booleanWeight
+@[simp] theorem q37 {j : ℕ} (ω : Fin j → Bool) :
+    q8 (Fin.cons false ω) = q8 ω := by
+  unfold q8
   rw [Fin.sum_univ_succ]
   simp
 
-@[simp] theorem booleanWeight_cons_true {j : ℕ} (ω : Fin j → Bool) :
-    booleanWeight (Fin.cons true ω) = booleanWeight ω + 1 := by
-  unfold booleanWeight
+@[simp] theorem q40 {j : ℕ} (ω : Fin j → Bool) :
+    q8 (Fin.cons true ω) = q8 ω + 1 := by
+  unfold q8
   rw [Fin.sum_univ_succ]
   simp [Nat.add_comm]
 
 variable {H : Type*} [AddCommGroup H]
 
-def cubeShift {j : ℕ} (hs : Fin j → H) (ω : Fin j → Bool) : H :=
+def q24 {j : ℕ} (hs : Fin j → H) (ω : Fin j → Bool) : H :=
   ∑ i, if ω i then hs i else 0
 
-@[simp] theorem cubeShift_cons_false {j : ℕ} (h : H) (hs : Fin j → H)
-    (ω : Fin j → Bool) : cubeShift (Fin.cons h hs) (Fin.cons false ω) = cubeShift hs ω := by
-  simp [cubeShift, Fin.sum_univ_succ]
+@[simp] theorem q50 {j : ℕ} (h : H) (hs : Fin j → H)
+    (ω : Fin j → Bool) : q24 (Fin.cons h hs) (Fin.cons false ω) = q24 hs ω := by
+  simp [q24, Fin.sum_univ_succ]
 
-@[simp] theorem cubeShift_cons_true {j : ℕ} (h : H) (hs : Fin j → H)
-    (ω : Fin j → Bool) : cubeShift (Fin.cons h hs) (Fin.cons true ω) = h + cubeShift hs ω := by
-  simp [cubeShift, Fin.sum_univ_succ]
+@[simp] theorem q56 {j : ℕ} (h : H) (hs : Fin j → H)
+    (ω : Fin j → Bool) : q24 (Fin.cons h hs) (Fin.cons true ω) = h + q24 hs ω := by
+  simp [q24, Fin.sum_univ_succ]
 
-def mixedCubeProduct {j : ℕ} (F : (Fin j → Bool) → H → ℂ) (hs : Fin j → H) (x : H) : ℂ :=
-  ∏ ω, conjugationPower (booleanWeight ω) (F ω (x + cubeShift hs ω))
+def q1 {j : ℕ} (F : (Fin j → Bool) → H → ℂ) (hs : Fin j → H) (x : H) : ℂ :=
+  ∏ ω, q2 (q8 ω) (F ω (x + q24 hs ω))
 
 @[simp] theorem mixedCubeProduct_zero (F : (Fin 0 → Bool) → H → ℂ)
-    (hs : Fin 0 → H) (x : H) : mixedCubeProduct F hs x = F default x := by
-  unfold mixedCubeProduct
+    (hs : Fin 0 → H) (x : H) : q1 F hs x = F default x := by
+  unfold q1
   rw [Fintype.prod_subsingleton _ (default : Fin 0 → Bool)]
-  simp [booleanWeight, cubeShift, conjugationPower]
+  simp [q8, q24, q2]
 
-theorem mixedCubeProduct_cons {j : ℕ} (F : (Fin (j + 1) → Bool) → H → ℂ)
+theorem q47 {j : ℕ} (F : (Fin (j + 1) → Bool) → H → ℂ)
     (h : H) (hs : Fin j → H) (x : H) :
-    mixedCubeProduct F (Fin.cons h hs) x =
-      mixedCubeProduct (fun ω ↦ F (Fin.cons false ω)) hs x *
-        star (mixedCubeProduct (fun ω ↦ F (Fin.cons true ω)) hs (x + h)) := by
-  simp only [mixedCubeProduct]
-  rw [prod_bool_tuple_succ]
-  simp only [booleanWeight_cons_false, booleanWeight_cons_true,
-    cubeShift_cons_false, cubeShift_cons_true, conjugationPower, RingHom.comp_apply,
+    q1 F (Fin.cons h hs) x =
+      q1 (fun ω ↦ F (Fin.cons false ω)) hs x *
+        star (q1 (fun ω ↦ F (Fin.cons true ω)) hs (x + h)) := by
+  simp only [q1]
+  rw [q48]
+  simp only [q37, q40,
+    q50, q56, q2, RingHom.comp_apply,
     starRingEnd_apply, ← add_assoc]
   change _ = _ * (starRingEnd ℂ) _
   rw [map_prod]
   simp only [starRingEnd_apply]
 
-theorem mixedCubeProduct_crossDerivative {j : ℕ} (F G : (Fin j → Bool) → H → ℂ)
+theorem q25 {j : ℕ} (F G : (Fin j → Bool) → H → ℂ)
     (h : H) (hs : Fin j → H) (x : H) :
-    mixedCubeProduct (fun ω ↦ crossDerivative (F ω) (G ω) h) hs x =
-      mixedCubeProduct F hs x * star (mixedCubeProduct G hs (x + h)) := by
-  simp only [mixedCubeProduct, crossDerivative, map_mul, conjugationPower_star,
+    q1 (fun ω ↦ q23 (F ω) (G ω) h) hs x =
+      q1 F hs x * star (q1 G hs (x + h)) := by
+  simp only [q1, q23, map_mul, q46,
     Finset.prod_mul_distrib]
   change _ = _ * (starRingEnd ℂ) _
   rw [map_prod]
@@ -1132,13 +1132,13 @@ theorem mixedCubeProduct_crossDerivative {j : ℕ} (F G : (Fin j → Bool) → H
 
 variable [Fintype H]
 
-theorem mixedGowersMoment_eq_expect_cube {j : ℕ} (F : (Fin j → Bool) → H → ℂ) :
-    mixedGowersMoment j F = 𝔼 hs : Fin j → H, 𝔼 x, mixedCubeProduct F hs x := by
+theorem q26 {j : ℕ} (F : (Fin j → Bool) → H → ℂ) :
+    q10 j F = 𝔼 hs : Fin j → H, 𝔼 x, q1 F hs x := by
   induction j with
-  | zero => simp [mixedGowersMoment]
+  | zero => simp [q10]
   | succ j ih =>
-    rw [mixedGowersMoment, expect_fin_cons]
-    simp_rw [ih, mixedCubeProduct_crossDerivative, mixedCubeProduct_cons]
+    rw [q10, q60]
+    simp_rw [ih, q25, q47]
 
 end Erdos3
 
@@ -1156,14 +1156,14 @@ namespace Erdos3
 
 open scoped BigOperators
 
-theorem conjugationPower_eq_if_mod (n : ℕ) (z : ℂ) :
-    conjugationPower n z = if n % 2 = 0 then z else star z := by
+theorem q35 (n : ℕ) (z : ℂ) :
+    q2 n z = if n % 2 = 0 then z else star z := by
   induction n with
-  | zero => simp [conjugationPower]
+  | zero => simp [q2]
   | succ n ih =>
     have hn : n % 2 = 0 ∨ n % 2 = 1 := by omega
     rcases hn with hn | hn <;>
-      simp [conjugationPower, ih, Nat.add_mod, hn]
+      simp [q2, ih, Nat.add_mod, hn]
 
 end Erdos3
 
@@ -1192,15 +1192,15 @@ open Real OAI.Erdos3
 open scoped BigOperators
 
 theorem norm_pow_eq {n : ℕ} [NeZero n] (s : ℕ) (f : ZMod n → ℂ) :
-    gowersNorm (s+1) f ^ (2^(s+1) : ℕ) = moment (s+1) f := by
-  rw [gowersNorm_pow, ← mixedGowersMoment_const, mixedGowersMoment_eq_expect_cube]
-  simp only [moment,mixedCubeProduct,conjugationPower_eq_if_mod,booleanWeight,cubeShift]
+    q18 (s+1) f ^ (2^(s+1) : ℕ) = moment (s+1) f := by
+  rw [q51, ← q39, q26]
+  simp only [moment,q1,q35,q8,q24]
 
 end Erdos142Cube
 end
 
 section
-/- OpenAI’s four positive masks and finite polynomial chart partition, applied to a complex inverse witness. Registry extraction by Thomas Fredrickson with Codex. -/
+/- OpenAI’s four positive masks and finite polynomial chart q63, applied to a complex inverse witness. Registry extraction by Thomas Fredrickson with Codex. -/
 namespace Erdos142Scalar
 open Real Set OAI.Erdos3
 open scoped TensorProduct BigOperators NNReal
@@ -1213,17 +1213,17 @@ theorem max_norm {ι : Type*} [Fintype ι] [Nonempty ι] (z : ι → ℂ) :
   simpa using Finset.sum_le_sum (fun j (hj : j ∈ Finset.univ) => h j hj)
 
 theorem chooseMask {n : ℕ} [NeZero n] (f g : ZMod n → ℂ) :
-    ∃ t, ‖𝔼 x, f x * star (g x)‖ ≤ 4 * ‖𝔼 x, f x*(complexPositiveMask t (g x) : ℂ)‖ := by
+    ∃ t, ‖𝔼 x, f x * star (g x)‖ ≤ 4 * ‖𝔼 x, f x*(q0 t (g x) : ℂ)‖ := by
   classical
-  let z := fun t : Bool × Bool => star (complexMaskCoefficient t) * (𝔼 x, f x*(complexPositiveMask t (g x) : ℂ))
+  let z := fun t : Bool × Bool => star (q5 t) * (𝔼 x, f x*(q0 t (g x) : ℂ))
   have eq : (𝔼 x, f x * star (g x)) = ∑ t, z t := by
     simp only [z,Finset.mul_expect]
     rw [← Finset.expect_sum_comm]
     apply Finset.expect_congr rfl
     intro x hx
     calc
-      f x * star (g x) = f x * star (∑ t, complexMaskCoefficient t * (complexPositiveMask t (g x) : ℂ)) :=
-        congrArg (fun w => f x * star w) (complexPositiveMask_expansion _)
+      f x * star (g x) = f x * star (∑ t, q5 t * (q0 t (g x) : ℂ)) :=
+        congrArg (fun w => f x * star w) (q29 _)
       _ = _ := by
         rw [star_sum,Finset.mul_sum]
         apply Finset.sum_congr rfl
@@ -1233,7 +1233,7 @@ theorem chooseMask {n : ℕ} [NeZero n] (f g : ZMod n → ℂ) :
   obtain ⟨t,h⟩ := max_norm z
   refine ⟨t,?_⟩
   rw [eq]
-  simpa [z,norm_mul,complexMaskCoefficient_norm] using h
+  simpa [z,norm_mul,q31] using h
 end Erdos142Scalar
 end
 
@@ -1244,8 +1244,8 @@ open Real Set OAI.Erdos3 Erdos142Scalar
 open scoped BigOperators TensorProduct
 
 theorem mean_identity {G : Type} [Fintype G] [AddCommGroup G] (f : G → ℂ) :
-    gowersNorm 2 f ^ 4 = 𝔼 h, ‖𝔼 x, f x*star (f (x+h))‖^2 := by
-  simpa only [gowersNorm_one,Nat.zero_add,show 2^2=4 by norm_num,show 2^1=2 by norm_num,OAI.Erdos3.multiplicativeDerivative] using gowersNorm_derivative 0 f
+    q18 2 f ^ 4 = 𝔼 h, ‖𝔼 x, f x*star (f (x+h))‖^2 := by
+  simpa only [q64,Nat.zero_add,show 2^2=4 by norm_num,show 2^1=2 by norm_num,OAI.Erdos3.multiplicativeDerivative] using q45 0 f
 
 end Erdos142Degrees
 end
@@ -1256,28 +1256,28 @@ namespace Erdos142Circle
 open Real Set OAI.Erdos3 MvPolynomial
 open scoped BigOperators NNReal
 
-theorem char_phase {n : ℕ} [NeZero n] (χ : AddChar (ZMod n) ℂ) :
+theorem q71 {n : ℕ} [NeZero n] (χ : AddChar (ZMod n) ℂ) :
     ∃ a : ℝ, ∀ x : ZMod n, CircleFourier.character (((x.val:ℝ)*a : ℝ) : CircleFourier.Circle) = χ x := by
   obtain ⟨r,hr⟩ := AddChar.zmodAddEquiv.surjective χ
   obtain ⟨a,ha⟩ := CyclicBohr.exists_real_frequency_phase r
   exact ⟨a,fun x => (ha x).trans (congrArg (fun ψ : AddChar (ZMod n) ℂ => ψ x) hr)⟩
 
-noncomputable def chartFn {n : ℕ} [NeZero n] (θ : ℝ) (t : Bool × Bool) (a : Index) (x : ZMod n) : ℝ :=
-  (localized t a).periodicValue ((fun _ => (x.val:ℝ)*θ) - center a)
+noncomputable def q66 {n : ℕ} [NeZero n] (θ : ℝ) (t : Bool × Bool) (a : q57) (x : ZMod n) : ℝ :=
+  (q44 t a).periodicValue ((fun _ => (x.val:ℝ)*θ) - center a)
 
-theorem chart_member {n : ℕ} [NeZero n] (θ : ℝ) (t : Bool × Bool) (a : Index) {p : ℝ} (hp : 150 ≤ p) :
-    (fun x : ZMod n => (chartFn θ t a x : ℂ)) ∈ Erdos142Scalar.family n 1 p := by
-  let B := localized t a
+theorem q68 {n : ℕ} [NeZero n] (θ : ℝ) (t : Bool × Bool) (a : q57) {p : ℝ} (hp : 150 ≤ p) :
+    (fun x : ZMod n => (q66 θ t a x : ℂ)) ∈ Erdos142Scalar.family n 1 p := by
+  let B := q44 t a
   let P := fun i : Fin 1 => (θ • (X (Sum.inl ()) : MvPolynomial (Unit ⊕ Fin i) ℝ)) - C (center a i)
   refine ⟨1,fun _ => 1,P,B.value,B.lip,monotone_const,fun _ => ⟨le_rfl,le_rfl⟩,?_,
     fun x => ⟨B.nonneg x,B.le_one x⟩,B.support,B.lipschitz,?_,?_⟩
   · intro i
-    apply (weightedSupportLE _ _).sub_mem
-    · exact (weightedSupportLE _ _).smul_mem θ (weightedSupportLE_X _ (Sum.inl ()))
-    · exact weightedSupportLE_C _ _ _
+    apply (q14 _ _).sub_mem
+    · exact (q14 _ _).smul_mem θ (q54 _ (Sum.inl ()))
+    · exact q53 _ _ _
   · have leLip : (B.lip:ℝ) ≤ 144 := by
-      change ((torusGridKernel 1 8 (by decide) a).lip:ℝ) + 2*π ≤ 144
-      rw [torusGridKernel_lip]
+      change ((q16 1 8 (by decide) a).lip:ℝ) + 2*π ≤ 144
+      rw [q55]
       norm_num
       linarith [pi_lt_four]
     have hlog := log_le_sub_one_of_pos (by positivity : 0 < 2+(B.lip:ℝ))
@@ -1292,21 +1292,21 @@ theorem chart_member {n : ℕ} [NeZero n] (θ : ℝ) (t : Bool × Bool) (a : Ind
     funext i
     simp [P,Algebra.smul_def,mul_comm]
 
-theorem char_chart {n : ℕ} [NeZero n] (f : ZMod n → ℂ) (χ : AddChar (ZMod n) ℂ) :
-    ∃ (θ : ℝ) (t : Bool × Bool) (a : Index),
-    ‖𝔼 x, f x * star (χ x)‖ ≤ 32*‖𝔼 x, f x*(chartFn θ t a x:ℂ)‖ := by
-  obtain ⟨θ,phase⟩ := char_phase χ
+theorem q72 {n : ℕ} [NeZero n] (f : ZMod n → ℂ) (χ : AddChar (ZMod n) ℂ) :
+    ∃ (θ : ℝ) (t : Bool × Bool) (a : q57),
+    ‖𝔼 x, f x * star (χ x)‖ ≤ 32*‖𝔼 x, f x*(q66 θ t a x:ℂ)‖ := by
+  obtain ⟨θ,phase⟩ := q71 χ
   obtain ⟨t,ht⟩ := Erdos142Scalar.chooseMask f χ
-  let z (a : Index) := 𝔼 x, f x*(chartFn θ t a x:ℂ)
-  have eq : (𝔼 x, f x*(complexPositiveMask t (χ x):ℂ)) = ∑ a, z a := by
+  let z (a : q57) := 𝔼 x, f x*(q66 θ t a x:ℂ)
+  have eq : (𝔼 x, f x*(q0 t (χ x):ℂ)) = ∑ a, z a := by
     rw [← Finset.expect_sum_comm]
     apply Finset.expect_congr rfl
     intro x _
     rw [← Finset.mul_sum,← Complex.ofReal_sum,← phase]
-    exact congrArg (fun v : ℝ => f x*(v:ℂ)) (partition t ((x.val:ℝ)*θ)).symm
+    exact congrArg (fun v : ℝ => f x*(v:ℂ)) (q63 t ((x.val:ℝ)*θ)).symm
   obtain ⟨a,ha⟩ := Erdos142Scalar.max_norm z
   rw [← eq] at ha
-  have hc : Fintype.card Index = 8 := by simp [Index]
+  have hc : Fintype.card q57 = 8 := by simp [q57]
   rw [hc] at ha
   refine ⟨θ,t,a,?_⟩
   change _ ≤ 32*‖z a‖
@@ -1327,8 +1327,8 @@ theorem linear_inverse : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R1_H2_R1_
   refine ⟨4,by decide,?_⟩
   intro n p hp f hf d m y cube
   obtain ⟨χ,hχ⟩ := fourier n f hf
-  obtain ⟨θ,t,a,ha⟩ := char_chart f χ
-  have moment : exp (-p)^4 ≤ gowersNorm 2 f^4 := by
+  obtain ⟨θ,t,a,ha⟩ := q72 f χ
+  have moment : exp (-p)^4 ≤ q18 2 f^4 := by
     have h := Erdos142Cube.norm_pow_eq 1 f
     change exp (-p)^4 ≤ Erdos142Cube.moment 2 f at cube
     exact cube.trans_eq h.symm
@@ -1344,7 +1344,7 @@ theorem linear_inverse : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R1_H2_R1_
     have lower : (6:ℝ)^2 ≤ (p+4)^2 := pow_le_pow_left₀ (by norm_num) (by linarith) 2
     have high := mul_le_mul_of_nonneg_right (show 6 ≤ (p+4)^2 by nlinarith only [lower]) (sq_nonneg (p+4))
     nlinarith only [hp,high,sq_nonneg (p-2)]
-  refine ⟨fun x => (chartFn θ t a x:ℂ),chart_member θ t a (by linarith only [hp,big]),?_⟩
+  refine ⟨fun x => (q66 θ t a x:ℂ),q68 θ t a (by linarith only [hp,big]),?_⟩
   have h32 : (32:ℝ) ≤ exp 150 := by linarith [add_one_le_exp (150:ℝ)]
   have low : exp (-y) ≤ exp (-(2*p))/exp 150 := by
     rw [← exp_sub]

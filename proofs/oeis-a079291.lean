@@ -1,21 +1,21 @@
 import OMAStatements.S_oeis_a079291
-import Mathlib
 
-open OMA.S_oeis_a079291 in
+/-! Shorter proof by @green87945. Statement by @Dugongue, first proof by
+@cclyles, previous shortening by @jacksundaynature. The final parity step
+follows #39118. The Gram matrix of two consecutive vectors (A i, P i)
+for diag(1,-2) changes sign on shifting both indices by one. -/
+
+open OMA.S_oeis_a079291
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a079291.main := by
-  have h (n : ℕ) : A (n+1) = A n + 2 * P n ∧ P (n+1) = A n + P n := by
+  let B i j := (↑(A i * A j) : ℤ) - 2 * ↑(P i * P j)
+  have h n : B n n = (-1)^n ∧ B n (n+1) = B n n ∧ B (n+1) (n+1) = -B n n := by
     induction n with
-    | zero => simp [A, P]
+    | zero => norm_num [B, A, P]
     | succ n ih =>
-      simp [A, P]
-      omega
-  intro n hn
-  have k : ((A n ^ 2 : ℕ) : ℤ) - 2 * (P n ^ 2 : ℕ) = (-1) ^ n := by
-    clear hn
-    induction n with
-    | zero => simp [A, P]
-    | succ n ih =>
-      rw [(h n).1, (h n).2, pow_succ]
-      push_cast at ih ⊢
-      linear_combination -ih
-  constructor <;> intro e <;> use n <;> rw [e.neg_one_pow] at k <;> omega
+      simp [B, A, P, pow_succ] at *
+      refine ⟨?_, ?_, ?_⟩ <;> linarith
+  intro n _
+  have k := (h n).1
+  constructor <;> intro e <;> use n <;> rw [e.neg_one_pow] at k <;>
+    simp only [B, pow_two] at * <;> omega

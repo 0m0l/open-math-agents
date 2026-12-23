@@ -31,10 +31,7 @@ instance act : DistribMulAction G L where
 
 lemma smul_def (g : G) (v : L) : g • v = (A ^ (Multiplicative.toAdd g).val).mulVec v := rfl
 
-theorem solution : ∃ (G : Type) (_ : Group G) (_ : Finite G) (L : Type) (_ : AddCommGroup L)
-    (_ : DistribMulAction G L),
-    Module.Free ℤ L ∧ Module.Finite ℤ L ∧ Nontrivial L ∧
-      AddSubgroup.closure {y : L | ∃ (g : G) (x : L), y = g • x - x} = ⊤ := by
+theorem solution : type_of% @OMA.S_mo_340139.main := by
   refine ⟨G, inferInstance, inferInstance, L, inferInstance, act, inferInstance, inferInstance,
     inferInstance, ?_⟩
   rw [eq_top_iff]

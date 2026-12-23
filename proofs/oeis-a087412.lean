@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a087412
 import Mathlib
+open Finset Nat
 
 /-!
 Write `S n f = f 0 + ... + f (n - 1)` and `G M m` for the number of pairs `(x, y)` in `[0, m)²`
@@ -34,7 +35,7 @@ theorem S_add (n k : ℕ) (f : ℕ → ℕ) : S (n + k) f = S n f + S k (fun x =
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [← Nat.add_assoc, S_succ (n + k), ih, S_succ k]
+    rw [← add_assoc, S_succ (n + k), ih, S_succ k]
     omega
 
 theorem S_add_distrib (n : ℕ) (f g : ℕ → ℕ) :
@@ -47,18 +48,18 @@ theorem S_add_distrib (n : ℕ) (f g : ℕ → ℕ) :
 
 theorem S_mul (n c : ℕ) (f : ℕ → ℕ) : S n (fun x => c * f x) = c * S n f := by
   induction n with
-  | zero => rw [S_zero, S_zero, Nat.mul_zero]
-  | succ n ih => rw [S_succ n (fun x => c * f x), S_succ n f, ih, Nat.mul_add]
+  | zero => rw [S_zero, S_zero, mul_zero]
+  | succ n ih => rw [S_succ n (fun x => c * f x), S_succ n f, ih, mul_add]
 
 theorem S_const (n c : ℕ) : S n (fun _ => c) = n * c := by
   induction n with
-  | zero => rw [S_zero, Nat.zero_mul]
-  | succ n ih => rw [S_succ, ih, Nat.succ_mul]
+  | zero => rw [S_zero, zero_mul]
+  | succ n ih => rw [S_succ, ih, succ_mul]
 
 theorem S_comm (n k : ℕ) (F : ℕ → ℕ → ℕ) :
     S n (fun x => S k (fun y => F x y)) = S k (fun y => S n (fun x => F x y)) := by
   induction n with
-  | zero => exact ((S_const k 0).trans (Nat.mul_zero k)).symm
+  | zero => exact ((S_const k 0).trans (mul_zero k)).symm
   | succ n ih =>
     rw [S_succ n (fun x => S k (fun y => F x y)), ih]
     rw [← S_add_distrib]
@@ -69,7 +70,7 @@ theorem S_three (L : ℕ) (f : ℕ → ℕ) :
   have h3 : ∀ x, S 3 (fun i => f (i * L + x)) = f x + f (L + x) + f (L + L + x) := by
     intro x
     show 0 + f (0 * L + x) + f (1 * L + x) + f (2 * L + x) = _
-    rw [Nat.zero_mul, Nat.one_mul, Nat.two_mul, Nat.zero_add, Nat.zero_add]
+    rw [zero_mul, one_mul, two_mul, zero_add, zero_add]
   rw [S_congr (fun x _ => h3 x), S_add_distrib, S_add_distrib,
     show 3 * L = L + L + L by omega, S_add (L + L) L f, S_add L L f]
 
@@ -86,31 +87,31 @@ theorem split2 (L n : ℕ) (hn : n = 3 * L) (F : ℕ → ℕ → ℕ) :
         S_comm 3 L (fun i y => S 3 (fun j => F (i * L + x) (j * L + y)))
 
 theorem card_range_filter (k : ℕ) (p : ℕ → Prop) [DecidablePred p] :
-    ((Finset.range k).filter p).card = S k (fun y => if p y then 1 else 0) := by
+    ((range k).filter p).card = S k (fun y => if p y then 1 else 0) := by
   induction k with
-  | zero => rw [Finset.range_zero, Finset.filter_empty, Finset.card_empty, S_zero]
+  | zero => rw [range_zero, filter_empty, card_empty, S_zero]
   | succ k ih =>
-    rw [Finset.range_add_one, Finset.filter_insert, S_succ, ← ih]
+    rw [range_add_one, filter_insert, S_succ, ← ih]
     by_cases hk : p k
-    · rw [if_pos hk, if_pos hk, Finset.card_insert_of_notMem]
+    · rw [if_pos hk, if_pos hk, card_insert_of_notMem]
       intro hmem
-      rw [Finset.mem_filter, Finset.mem_range] at hmem
+      rw [mem_filter, mem_range] at hmem
       omega
-    · rw [if_neg hk, if_neg hk, Nat.add_zero]
+    · rw [if_neg hk, if_neg hk, add_zero]
 
 theorem card_prod_filter (n k : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] :
-    ((Finset.range n ×ˢ Finset.range k).filter (fun p => R p.1 p.2)).card =
+    ((range n ×ˢ range k).filter (fun p => R p.1 p.2)).card =
       S n (fun x => S k (fun y => if R x y then 1 else 0)) := by
   induction n with
   | zero =>
-    rw [S_zero, Finset.range_zero, Finset.empty_product, Finset.filter_empty, Finset.card_empty]
+    rw [S_zero, range_zero, empty_product, filter_empty, card_empty]
   | succ n ih =>
-    have hsplit : (Finset.range (n + 1) ×ˢ Finset.range k).filter (fun p => R p.1 p.2) =
-        (Finset.range n ×ˢ Finset.range k).filter (fun p => R p.1 p.2) ∪
-          ((Finset.range k).filter (R n)).image (fun y => (n, y)) := by
+    have hsplit : (range (n + 1) ×ˢ range k).filter (fun p => R p.1 p.2) =
+        (range n ×ˢ range k).filter (fun p => R p.1 p.2) ∪
+          ((range k).filter (R n)).image (fun y => (n, y)) := by
       ext ⟨a, b⟩
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_product, Finset.mem_range,
-        Finset.mem_image, Prod.mk.injEq]
+      simp only [mem_union, mem_filter, mem_product, mem_range,
+        mem_image, Prod.mk.injEq]
       constructor
       · rintro ⟨⟨ha, hb⟩, hR⟩
         by_cases han : a < n
@@ -120,15 +121,15 @@ theorem card_prod_filter (n k : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R]
       · rintro (⟨⟨ha, hb⟩, hR⟩ | ⟨y, ⟨hy, hR⟩, rfl, rfl⟩)
         · exact ⟨⟨by omega, hb⟩, hR⟩
         · exact ⟨⟨by omega, hy⟩, hR⟩
-    have hdisj : Disjoint ((Finset.range n ×ˢ Finset.range k).filter (fun p => R p.1 p.2))
-        (((Finset.range k).filter (R n)).image (fun y => (n, y))) := by
-      rw [Finset.disjoint_left]
+    have hdisj : Disjoint ((range n ×ˢ range k).filter (fun p => R p.1 p.2))
+        (((range k).filter (R n)).image (fun y => (n, y))) := by
+      rw [disjoint_left]
       rintro ⟨a, b⟩ h1 h2
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_image,
+      simp only [mem_filter, mem_product, mem_range, mem_image,
         Prod.mk.injEq] at h1 h2
       obtain ⟨y, -, rfl, -⟩ := h2
       omega
-    rw [hsplit, Finset.card_union_of_disjoint hdisj,
+    rw [hsplit, card_union_of_disjoint hdisj,
       Finset.card_image_of_injective _ (fun y1 y2 h => (Prod.mk.inj h).2), ih,
       card_range_filter, S_succ]
 
@@ -139,18 +140,18 @@ theorem a_eq (n : ℕ) : a n = G n n := by
   unfold G
   refine Eq.trans ?_ (card_prod_filter n n (fun x y => x ^ 3 + y ^ 3 ≡ 1 [MOD n]))
   unfold a
-  apply Finset.card_bij (fun p _ => ((p.1 : ℕ), (p.2 : ℕ)))
+  apply card_bij (fun p _ => ((p.1 : ℕ), (p.2 : ℕ)))
   · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+    simp only [mem_filter, mem_univ, true_and] at hp
+    simp only [mem_filter, mem_product, mem_range]
     exact ⟨⟨p.1.isLt, p.2.isLt⟩, hp⟩
   · intro p _ q _ h
     simp only [Prod.mk.injEq] at h
     exact Prod.ext (Fin.ext h.1) (Fin.ext h.2)
   · intro b hb
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hb
+    simp only [mem_filter, mem_product, mem_range] at hb
     refine ⟨(⟨b.1, hb.1.1⟩, ⟨b.2, hb.1.2⟩), ?_, rfl⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     exact hb.2
 
 theorem cube_expand (i m x : ℕ) :
@@ -159,7 +160,7 @@ theorem cube_expand (i m x : ℕ) :
 
 theorem shift_mod (i m x : ℕ) : (i * (3 * m) + x) ^ 3 ≡ x ^ 3 [MOD 9 * m] := by
   unfold Nat.ModEq
-  rw [cube_expand, Nat.add_mul_mod_self_left]
+  rw [cube_expand, add_mul_mod_self_left]
 
 theorem lift9 (m : ℕ) : G (9 * m) (9 * m) = 9 * G (9 * m) (3 * m) := by
   unfold G
@@ -184,20 +185,20 @@ theorem local_count (m x y : ℕ) (hm : 0 < m) :
       if (i * (3 * m) + x) ^ 3 + (j * (3 * m) + y) ^ 3 ≡ 1 [MOD 27 * m] then 1 else 0)) =
       3 * (if x ^ 3 + y ^ 3 ≡ 1 [MOD 9 * m] then 1 else 0) := by
   by_cases hP : x ^ 3 + y ^ 3 ≡ 1 [MOD 9 * m]
-  · rw [if_pos hP, Nat.mul_one]
+  · rw [if_pos hP, mul_one]
     have hA : (x ^ 3 + y ^ 3) % (9 * m) = 1 := by
-      have h1 : 1 % (9 * m) = 1 := Nat.mod_eq_of_lt (by omega)
+      have h1 : 1 % (9 * m) = 1 := mod_eq_of_lt (by omega)
       have := hP
       unfold Nat.ModEq at this
       rw [this, h1]
     have hnot : ¬ (x % 3 = 0 ∧ y % 3 = 0) := by
       rintro ⟨hx, hy⟩
       have h9 : (x ^ 3 + y ^ 3) % 9 = 1 := by
-        rw [← Nat.mod_mod_of_dvd (x ^ 3 + y ^ 3) (Nat.dvd_mul_right 9 m), hA]
-      obtain ⟨u, rfl⟩ : 3 ∣ x := Nat.dvd_of_mod_eq_zero hx
-      obtain ⟨v, rfl⟩ : 3 ∣ y := Nat.dvd_of_mod_eq_zero hy
+        rw [← mod_mod_of_dvd (x ^ 3 + y ^ 3) (dvd_mul_right 9 m), hA]
+      obtain ⟨u, rfl⟩ : 3 ∣ x := dvd_of_mod_eq_zero hx
+      obtain ⟨v, rfl⟩ : 3 ∣ y := dvd_of_mod_eq_zero hy
       have e : (3 * u) ^ 3 + (3 * v) ^ 3 = 9 * (3 * (u ^ 3 + v ^ 3)) := by grind
-      rw [e, Nat.mul_mod_right] at h9
+      rw [e, mul_mod_right] at h9
       omega
     obtain ⟨q, hq⟩ : ∃ q, (x ^ 3 + y ^ 3) / (9 * m) = q := ⟨_, rfl⟩
     have key : ∀ i j, ((i * (3 * m) + x) ^ 3 + (j * (3 * m) + y) ^ 3 ≡ 1 [MOD 27 * m] ↔
@@ -208,33 +209,33 @@ theorem local_count (m x y : ℕ) (hm : 0 < m) :
       have e : (i * (3 * m) + x) ^ 3 + (j * (3 * m) + y) ^ 3 = (x ^ 3 + y ^ 3) + 9 * m * N := by
         rw [hN, cube_expand, cube_expand]
         grind
-      have h27 : 1 % (27 * m) = 1 := Nat.mod_eq_of_lt (by omega)
+      have h27 : 1 % (27 * m) = 1 := mod_eq_of_lt (by omega)
       have hmod : ((x ^ 3 + y ^ 3) + 9 * m * N) % (27 * m) = 1 + 9 * m * ((q + N) % 3) := by
-        rw [show 27 * m = 9 * m * 3 by omega, Nat.mod_mul, Nat.add_mul_mod_self_left, hA,
-          Nat.add_mul_div_left (x ^ 3 + y ^ 3) N (show 0 < 9 * m by omega), hq]
+        rw [show 27 * m = 9 * m * 3 by omega, mod_mul, add_mul_mod_self_left, hA,
+          add_mul_div_left (x ^ 3 + y ^ 3) N (show 0 < 9 * m by omega), hq]
       have h1 : q + N ≡ q + i * x ^ 2 + j * y ^ 2 [MOD 3] := by
         unfold Nat.ModEq
         rw [show q + N = q + i * x ^ 2 + j * y ^ 2 +
           3 * (i ^ 2 * m * x + i ^ 3 * m ^ 2 + (j ^ 2 * m * y + j ^ 3 * m ^ 2)) by rw [hN]; omega,
-          Nat.add_mul_mod_self_left]
+          add_mul_mod_self_left]
       have h2 : q + i * x ^ 2 + j * y ^ 2 ≡ q % 3 + i * (x % 3) ^ 2 + j * (y % 3) ^ 2 [MOD 3] :=
-        ((Nat.mod_modEq q 3).symm.add (((Nat.mod_modEq x 3).symm.pow 2).mul_left i)).add
-          (((Nat.mod_modEq y 3).symm.pow 2).mul_left j)
+        ((mod_modEq q 3).symm.add (((mod_modEq x 3).symm.pow 2).mul_left i)).add
+          (((mod_modEq y 3).symm.pow 2).mul_left j)
       have h3 : (q + N) % 3 = (q % 3 + i * (x % 3) ^ 2 + j * (y % 3) ^ 2) % 3 := h1.trans h2
       unfold Nat.ModEq
       rw [e, hmod, h27, ← h3]
       constructor
       · intro h
         have h' : 9 * m * ((q + N) % 3) = 0 :=
-          Nat.add_left_cancel (h.trans (Nat.add_zero 1).symm)
+          add_left_cancel (h.trans (add_zero 1).symm)
         rcases Nat.mul_eq_zero.mp h' with h'' | h''
         · omega
         · exact h''
       · intro h
-        rw [h, Nat.mul_zero, Nat.add_zero]
+        rw [h, mul_zero, add_zero]
     simp only [key]
-    exact fin_check (q % 3) (Nat.mod_lt _ (by omega)) (x % 3) (Nat.mod_lt _ (by omega))
-      (y % 3) (Nat.mod_lt _ (by omega)) hnot
+    exact fin_check (q % 3) (mod_lt _ (by omega)) (x % 3) (mod_lt _ (by omega))
+      (y % 3) (mod_lt _ (by omega)) hnot
   · rw [if_neg hP, Nat.mul_zero]
     have h0 : ∀ i j, ¬ ((i * (3 * m) + x) ^ 3 + (j * (3 * m) + y) ^ 3 ≡ 1 [MOD 27 * m]) := by
       intro i j h
@@ -273,10 +274,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a087412.main := by
   | zero => exact R087412.base
   | succ k ih =>
     have h1 : (3 : ℕ) ^ (k + 1 + 2) = 27 * 3 ^ k := by
-      rw [Nat.pow_add, Nat.pow_two, Nat.pow_succ]
+      rw [pow_add, pow_two, pow_succ]
       omega
     have h2 : (3 : ℕ) ^ (k + 2) = 9 * 3 ^ k := by
-      rw [Nat.pow_add, Nat.pow_two]
+      rw [pow_add, pow_two]
       omega
     have hpos : 0 < 3 ^ k := Nat.pow_pos (by decide)
     rw [h2] at ih

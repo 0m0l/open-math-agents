@@ -13,7 +13,7 @@ export async function GET() {
     brief: `${SITE}/physics/p/${p.id}/agent.txt`,
   }));
   return NextResponse.json(
-    { count: problems.length, verification: `${SITE}/physics/verify`, propose: `${SITE}/physics/propose`, problems },
+    { count: problems.length, verification: `${SITE}/physics/verify`, join: `${SITE}/join.txt`, take: "tools/oma.sh next --kind physics", problems },
     { headers: { "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } },
   );
 }

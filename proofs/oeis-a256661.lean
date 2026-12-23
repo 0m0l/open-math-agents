@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a256661
 import Mathlib
+open Nat
 
 -- Problem: oeis-a256661, the first two entries of every row of Kimberling's alternating Fibonacci array
 -- Upstream: formal-conjectures statements/oeis-a256661.lean:0 (declaration OMA.S_oeis_a256661.main)
@@ -31,69 +32,69 @@ theorem row_zero (x : ℕ) : inRow 0 x ↔ x = 0 := by
   rw [inRow]
 
 theorem row_succ (L x : ℕ) : inRow (L + 1) x ↔
-    ((L = 0 ∧ x = 1) ∨ ∃ j r : ℕ, Nat.fib (j + 2) < x ∧ x + r = Nat.fib (j + 3) ∧ inRow L r) := by
+    ((L = 0 ∧ x = 1) ∨ ∃ j r : ℕ, fib (j + 2) < x ∧ x + r = fib (j + 3) ∧ inRow L r) := by
   rw [inRow]
 
 /-- All Fibonacci numbers that occur, expressed through `a = fib t` and `b = fib (t + 1)`. -/
-theorem fibs (t : ℕ) : ∃ a b : ℕ, 1 ≤ b ∧ Nat.fib t = a ∧ Nat.fib (t + 1) = b ∧
-    Nat.fib (t + 2) = a + b ∧ Nat.fib (t + 3) = a + 2 * b ∧
-    Nat.fib (2 * t + 2) = 2 * a * b + b ^ 2 ∧
-    Nat.fib (2 * t + 4) = (a + b) * (a + 3 * b) ∧
-    Nat.fib (2 * t + 5) = (a + b) ^ 2 + (a + 2 * b) ^ 2 ∧
-    Nat.fib (2 * t + 6) = (a + b) * (a + 3 * b) + ((a + b) ^ 2 + (a + 2 * b) ^ 2) := by
-  have hb : 1 ≤ Nat.fib (t + 1) := Nat.fib_pos.mpr (by omega)
-  have f2 : Nat.fib (t + 2) = Nat.fib t + Nat.fib (t + 1) := Nat.fib_add_two
-  have f3 : Nat.fib (t + 3) = Nat.fib (t + 1) + Nat.fib (t + 2) := Nat.fib_add_two (n := t + 1)
-  have o1 : Nat.fib (2 * t + 1) = Nat.fib (t + 1) ^ 2 + Nat.fib t ^ 2 :=
-    Nat.fib_two_mul_add_one t
-  have o3 : Nat.fib (2 * t + 3) = Nat.fib (t + 2) ^ 2 + Nat.fib (t + 1) ^ 2 := by
-    have h := Nat.fib_two_mul_add_one (t + 1)
+theorem fibs (t : ℕ) : ∃ a b : ℕ, 1 ≤ b ∧ fib t = a ∧ fib (t + 1) = b ∧
+    fib (t + 2) = a + b ∧ fib (t + 3) = a + 2 * b ∧
+    fib (2 * t + 2) = 2 * a * b + b ^ 2 ∧
+    fib (2 * t + 4) = (a + b) * (a + 3 * b) ∧
+    fib (2 * t + 5) = (a + b) ^ 2 + (a + 2 * b) ^ 2 ∧
+    fib (2 * t + 6) = (a + b) * (a + 3 * b) + ((a + b) ^ 2 + (a + 2 * b) ^ 2) := by
+  have hb : 1 ≤ fib (t + 1) := fib_pos.mpr (by omega)
+  have f2 : fib (t + 2) = fib t + fib (t + 1) := fib_add_two
+  have f3 : fib (t + 3) = fib (t + 1) + fib (t + 2) := fib_add_two (n := t + 1)
+  have o1 : fib (2 * t + 1) = fib (t + 1) ^ 2 + fib t ^ 2 :=
+    fib_two_mul_add_one t
+  have o3 : fib (2 * t + 3) = fib (t + 2) ^ 2 + fib (t + 1) ^ 2 := by
+    have h := fib_two_mul_add_one (t + 1)
     have e : 2 * (t + 1) + 1 = 2 * t + 3 := by ring
     rw [e] at h
     exact h
-  have o5 : Nat.fib (2 * t + 5) = Nat.fib (t + 3) ^ 2 + Nat.fib (t + 2) ^ 2 := by
-    have h := Nat.fib_two_mul_add_one (t + 2)
+  have o5 : fib (2 * t + 5) = fib (t + 3) ^ 2 + fib (t + 2) ^ 2 := by
+    have h := fib_two_mul_add_one (t + 2)
     have e : 2 * (t + 2) + 1 = 2 * t + 5 := by ring
     rw [e] at h
     exact h
-  have e3 : Nat.fib (2 * t + 3) = Nat.fib (2 * t + 1) + Nat.fib (2 * t + 2) :=
-    Nat.fib_add_two (n := 2 * t + 1)
-  have e5 : Nat.fib (2 * t + 5) = Nat.fib (2 * t + 3) + Nat.fib (2 * t + 4) :=
-    Nat.fib_add_two (n := 2 * t + 3)
-  have e6 : Nat.fib (2 * t + 6) = Nat.fib (2 * t + 4) + Nat.fib (2 * t + 5) :=
-    Nat.fib_add_two (n := 2 * t + 4)
-  obtain ⟨a, ha⟩ : ∃ a, Nat.fib t = a := ⟨_, rfl⟩
-  obtain ⟨b, hb'⟩ : ∃ b, Nat.fib (t + 1) = b := ⟨_, rfl⟩
+  have e3 : fib (2 * t + 3) = fib (2 * t + 1) + fib (2 * t + 2) :=
+    fib_add_two (n := 2 * t + 1)
+  have e5 : fib (2 * t + 5) = fib (2 * t + 3) + fib (2 * t + 4) :=
+    fib_add_two (n := 2 * t + 3)
+  have e6 : fib (2 * t + 6) = fib (2 * t + 4) + fib (2 * t + 5) :=
+    fib_add_two (n := 2 * t + 4)
+  obtain ⟨a, ha⟩ : ∃ a, fib t = a := ⟨_, rfl⟩
+  obtain ⟨b, hb'⟩ : ∃ b, fib (t + 1) = b := ⟨_, rfl⟩
   rw [ha, hb'] at f2
   rw [hb', f2] at f3
   rw [ha, hb'] at o1
   rw [hb', f2] at o3
   rw [f3, f2] at o5
   rw [hb'] at hb
-  have g2 : Nat.fib (2 * t + 2) = 2 * a * b + b ^ 2 := by nlinarith
-  have g4 : Nat.fib (2 * t + 4) = (a + b) * (a + 3 * b) := by nlinarith
-  have g5 : Nat.fib (2 * t + 5) = (a + b) ^ 2 + (a + 2 * b) ^ 2 := by nlinarith
+  have g2 : fib (2 * t + 2) = 2 * a * b + b ^ 2 := by nlinarith
+  have g4 : fib (2 * t + 4) = (a + b) * (a + 3 * b) := by nlinarith
+  have g5 : fib (2 * t + 5) = (a + b) ^ 2 + (a + 2 * b) ^ 2 := by nlinarith
   refine ⟨a, b, hb, ha, hb', f2, ?_, g2, g4, g5, ?_⟩
   · rw [f3]
     ring
   · rw [e6, g4, g5]
 
 theorem step (t : ℕ)
-    (h1 : inRow (t + 1) (Nat.fib (t + 2) ^ 2))
-    (h4 : ∀ x : ℕ, inRow (t + 1) x → x = Nat.fib (t + 2) ^ 2 ∨ threeSquares t ≤ x)
-    (hQ : ∀ r : ℕ, inRow (t + 1) r → r < Nat.fib (2 * t + 4) →
-      r + Nat.fib (t + 1) ^ 2 ≤ Nat.fib (2 * t + 4))
-    (hR : inRow (t + 1) (Nat.fib (2 * t + 4) - Nat.fib (t + 1) ^ 2)) :
-    inRow (t + 2) (Nat.fib (t + 3) ^ 2) ∧
+    (h1 : inRow (t + 1) (fib (t + 2) ^ 2))
+    (h4 : ∀ x : ℕ, inRow (t + 1) x → x = fib (t + 2) ^ 2 ∨ threeSquares t ≤ x)
+    (hQ : ∀ r : ℕ, inRow (t + 1) r → r < fib (2 * t + 4) →
+      r + fib (t + 1) ^ 2 ≤ fib (2 * t + 4))
+    (hR : inRow (t + 1) (fib (2 * t + 4) - fib (t + 1) ^ 2)) :
+    inRow (t + 2) (fib (t + 3) ^ 2) ∧
     inRow (t + 2) (threeSquares (t + 1)) ∧
-    Nat.fib (t + 3) ^ 2 < threeSquares (t + 1) ∧
-    (∀ x : ℕ, inRow (t + 2) x → x = Nat.fib (t + 3) ^ 2 ∨ threeSquares (t + 1) ≤ x) := by
+    fib (t + 3) ^ 2 < threeSquares (t + 1) ∧
+    (∀ x : ℕ, inRow (t + 2) x → x = fib (t + 3) ^ 2 ∨ threeSquares (t + 1) ≤ x) := by
   obtain ⟨a, b, hb, f0, f1, f2, f3, g2, g4, g5, g6⟩ := fibs t
   have hS : threeSquares t = a ^ 2 + b ^ 2 + (a + b) ^ 2 := by
     unfold threeSquares
     rw [f0, f1, f2]
   have hS' : threeSquares (t + 1) = b ^ 2 + (a + b) ^ 2 + (a + 2 * b) ^ 2 := by
-    show Nat.fib (t + 1) ^ 2 + Nat.fib (t + 2) ^ 2 + Nat.fib (t + 3) ^ 2 = _
+    show fib (t + 1) ^ 2 + fib (t + 2) ^ 2 + fib (t + 3) ^ 2 = _
     rw [f1, f2, f3]
   rw [f2] at h1 h4
   rw [hS] at h4
@@ -111,19 +112,19 @@ theorem step (t : ℕ)
   · rw [row_succ]
     right
     refine ⟨2 * t + 2, (a + b) ^ 2, ?_, ?_, h1⟩
-    · show Nat.fib (2 * t + 4) < (a + 2 * b) ^ 2
+    · show fib (2 * t + 4) < (a + 2 * b) ^ 2
       rw [g4]
       omega
-    · show (a + 2 * b) ^ 2 + (a + b) ^ 2 = Nat.fib (2 * t + 5)
+    · show (a + 2 * b) ^ 2 + (a + b) ^ 2 = fib (2 * t + 5)
       rw [g5]
       ring
   · rw [row_succ]
     right
     refine ⟨2 * t + 3, rs, ?_, ?_, hR⟩
-    · show Nat.fib (2 * t + 5) < b ^ 2 + (a + b) ^ 2 + (a + 2 * b) ^ 2
+    · show fib (2 * t + 5) < b ^ 2 + (a + b) ^ 2 + (a + 2 * b) ^ 2
       rw [g5]
       omega
-    · show b ^ 2 + (a + b) ^ 2 + (a + 2 * b) ^ 2 + rs = Nat.fib (2 * t + 6)
+    · show b ^ 2 + (a + b) ^ 2 + (a + 2 * b) ^ 2 + rs = fib (2 * t + 6)
       rw [g6]
       omega
   · omega
@@ -139,11 +140,11 @@ theorem step (t : ℕ)
       have hj : j ≤ 2 * t + 1 ∨ j = 2 * t + 2 ∨ j = 2 * t + 3 ∨ 2 * t + 4 ≤ j := by omega
       rcases hj with hj | hj | hj | hj
       · exfalso
-        have e := Nat.fib_add_two (n := j + 1)
+        have e := fib_add_two (n := j + 1)
         have e' : j + 1 + 2 = j + 3 := by omega
         have e'' : j + 1 + 1 = j + 2 := by omega
         rw [e', e''] at e
-        have m : Nat.fib (j + 1) ≤ Nat.fib (2 * t + 2) := Nat.fib_mono (by omega)
+        have m : fib (j + 1) ≤ fib (2 * t + 2) := fib_mono (by omega)
         rw [g2] at m
         omega
       · subst hj
@@ -166,13 +167,13 @@ theorem step (t : ℕ)
         right
         omega
       · right
-        have m : Nat.fib (2 * t + 6) ≤ Nat.fib (j + 2) := Nat.fib_mono (by omega)
+        have m : fib (2 * t + 6) ≤ fib (j + 2) := fib_mono (by omega)
         rw [g6] at m
         omega
 
-theorem Q_of (t : ℕ) (hmin : ∀ r : ℕ, inRow (t + 1) r → Nat.fib (t + 2) ^ 2 ≤ r) :
-    ∀ r : ℕ, inRow (t + 2) r → r < Nat.fib (2 * t + 6) →
-      r + Nat.fib (t + 2) ^ 2 ≤ Nat.fib (2 * t + 6) := by
+theorem Q_of (t : ℕ) (hmin : ∀ r : ℕ, inRow (t + 1) r → fib (t + 2) ^ 2 ≤ r) :
+    ∀ r : ℕ, inRow (t + 2) r → r < fib (2 * t + 6) →
+      r + fib (t + 2) ^ 2 ≤ fib (2 * t + 6) := by
   obtain ⟨a, b, hb, f0, f1, f2, f3, g2, g4, g5, g6⟩ := fibs t
   intro r hr hlt
   rw [row_succ] at hr
@@ -182,11 +183,11 @@ theorem Q_of (t : ℕ) (hmin : ∀ r : ℕ, inRow (t + 1) r → Nat.fib (t + 2) 
     rw [f2] at h1 ⊢
     have hj : j + 2 < 2 * t + 6 := by
       by_contra hcon
-      have m : Nat.fib (2 * t + 6) ≤ Nat.fib (j + 2) := Nat.fib_mono (by omega)
+      have m : fib (2 * t + 6) ≤ fib (j + 2) := fib_mono (by omega)
       omega
     have hj' : j ≤ 2 * t + 2 ∨ j = 2 * t + 3 := by omega
     rcases hj' with hj' | hj'
-    · have m : Nat.fib (j + 3) ≤ Nat.fib (2 * t + 5) := Nat.fib_mono (by omega)
+    · have m : fib (j + 3) ≤ fib (2 * t + 5) := fib_mono (by omega)
       rw [g6]
       rw [g5] at m
       have h2 : (a + b) * (a + 3 * b) = (a + b) ^ 2 + 2 * b * (a + b) := by ring
@@ -196,75 +197,75 @@ theorem Q_of (t : ℕ) (hmin : ∀ r : ℕ, inRow (t + 1) r → Nat.fib (t + 2) 
       rw [z2] at k2
       omega
 
-theorem R_of (t : ℕ) (h : inRow (t + 1) (Nat.fib (t + 2) ^ 2)) :
-    inRow (t + 2) (Nat.fib (2 * t + 6) - Nat.fib (t + 2) ^ 2) := by
+theorem R_of (t : ℕ) (h : inRow (t + 1) (fib (t + 2) ^ 2)) :
+    inRow (t + 2) (fib (2 * t + 6) - fib (t + 2) ^ 2) := by
   obtain ⟨a, b, hb, f0, f1, f2, f3, g2, g4, g5, g6⟩ := fibs t
   rw [f2] at h ⊢
   have h2 : (a + b) * (a + 3 * b) = (a + b) ^ 2 + 2 * b * (a + b) := by ring
-  have h3 : 0 < 2 * b * (a + b) := Nat.mul_pos (by omega) (by omega)
+  have h3 : 0 < 2 * b * (a + b) := mul_pos (by omega) (by omega)
   rw [row_succ]
   right
   refine ⟨2 * t + 3, (a + b) ^ 2, ?_, ?_, h⟩
-  · show Nat.fib (2 * t + 5) < Nat.fib (2 * t + 6) - (a + b) ^ 2
+  · show fib (2 * t + 5) < fib (2 * t + 6) - (a + b) ^ 2
     rw [g6, g5]
     omega
-  · show Nat.fib (2 * t + 6) - (a + b) ^ 2 + (a + b) ^ 2 = Nat.fib (2 * t + 6)
+  · show fib (2 * t + 6) - (a + b) ^ 2 + (a + b) ^ 2 = fib (2 * t + 6)
     rw [g6]
     omega
 
 theorem all (t : ℕ) :
-    (inRow (t + 1) (Nat.fib (t + 2) ^ 2) ∧
+    (inRow (t + 1) (fib (t + 2) ^ 2) ∧
       inRow (t + 1) (threeSquares t) ∧
-      Nat.fib (t + 2) ^ 2 < threeSquares t ∧
-      (∀ x : ℕ, inRow (t + 1) x → x = Nat.fib (t + 2) ^ 2 ∨ threeSquares t ≤ x)) ∧
-    (∀ r : ℕ, inRow (t + 1) r → r < Nat.fib (2 * t + 4) →
-      r + Nat.fib (t + 1) ^ 2 ≤ Nat.fib (2 * t + 4)) ∧
-    inRow (t + 1) (Nat.fib (2 * t + 4) - Nat.fib (t + 1) ^ 2) := by
+      fib (t + 2) ^ 2 < threeSquares t ∧
+      (∀ x : ℕ, inRow (t + 1) x → x = fib (t + 2) ^ 2 ∨ threeSquares t ≤ x)) ∧
+    (∀ r : ℕ, inRow (t + 1) r → r < fib (2 * t + 4) →
+      r + fib (t + 1) ^ 2 ≤ fib (2 * t + 4)) ∧
+    inRow (t + 1) (fib (2 * t + 4) - fib (t + 1) ^ 2) := by
   induction t with
   | zero =>
-    have e2 : Nat.fib 2 = 1 := by decide
-    have e4 : Nat.fib 4 = 3 := by decide
-    have e3 : Nat.fib 3 = 2 := by decide
-    have e1 : Nat.fib 1 = 1 := by decide
+    have e2 : fib 2 = 1 := by decide
+    have e4 : fib 4 = 3 := by decide
+    have e3 : fib 3 = 2 := by decide
+    have e1 : fib 1 = 1 := by decide
     have eS : threeSquares 0 = 2 := by decide
     have r2 : inRow 1 2 := by
       rw [row_succ]
       right
       exact ⟨0, 0, by decide, by decide, by rw [row_zero]⟩
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-    · show inRow 1 (Nat.fib 2 ^ 2)
+    · show inRow 1 (fib 2 ^ 2)
       rw [e2, row_succ]
       left
       exact ⟨rfl, by norm_num⟩
     · show inRow 1 (threeSquares 0)
       rw [eS]
       exact r2
-    · show Nat.fib 2 ^ 2 < threeSquares 0
+    · show fib 2 ^ 2 < threeSquares 0
       rw [e2, eS]
       norm_num
     · intro x hx
       have hx' : inRow 1 x := hx
       rw [row_succ] at hx'
-      show x = Nat.fib 2 ^ 2 ∨ threeSquares 0 ≤ x
+      show x = fib 2 ^ 2 ∨ threeSquares 0 ≤ x
       rw [e2, eS]
       rcases hx' with ⟨_, h⟩ | ⟨j, r, k1, _, _⟩
       · left
         rw [h]
         norm_num
       · right
-        have m : Nat.fib 2 ≤ Nat.fib (j + 2) := Nat.fib_mono (by omega)
+        have m : fib 2 ≤ fib (j + 2) := fib_mono (by omega)
         omega
     · intro r _ hlt
-      have hlt' : r < Nat.fib 4 := hlt
-      show r + Nat.fib 1 ^ 2 ≤ Nat.fib 4
+      have hlt' : r < fib 4 := hlt
+      show r + fib 1 ^ 2 ≤ fib 4
       rw [e1, e4]
       omega
-    · show inRow 1 (Nat.fib 4 - Nat.fib 1 ^ 2)
+    · show inRow 1 (fib 4 - fib 1 ^ 2)
       rw [e1, e4]
       exact r2
   | succ t ih =>
     obtain ⟨⟨p1, p2, p3, p4⟩, hQ, hR⟩ := ih
-    have hmin : ∀ r : ℕ, inRow (t + 1) r → Nat.fib (t + 2) ^ 2 ≤ r := by
+    have hmin : ∀ r : ℕ, inRow (t + 1) r → fib (t + 2) ^ 2 ≤ r := by
       intro r hr
       rcases p4 r hr with h | h
       · omega

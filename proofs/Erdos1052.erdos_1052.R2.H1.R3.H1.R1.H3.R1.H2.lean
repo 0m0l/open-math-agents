@@ -9,9 +9,7 @@ Every prime dividing `2 ^ a + 1 ∣ n / 2 ^ a ∣ n` is odd and lies in `n.prime
 Credit: @DPS0340
 -/
 
-namespace ProofR2H1R3H1R1H3R1H2
-
-theorem h2 : OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R1_H3_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R1_H3_R1.H2 := by
   intro n hn ha3 hseed
   have hn0 : n ≠ 0 := hn.2.ne'
   have h2pow : 2 ^ n.factorization 2 ∣ n := Nat.ordProj_dvd n 2
@@ -29,8 +27,3 @@ theorem h2 : OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R1_H3_R1.H2 := by
       omega
     exact Finset.mem_erase.mpr ⟨hq2, Nat.mem_primeFactors.mpr ⟨hqpr, hqdvd.trans hdvd_n, hn0⟩⟩
   exact ⟨hsub, hodd, Nat.factorization_def n Nat.prime_two⟩
-
-end ProofR2H1R3H1R1H3R1H2
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R1_H3_R1.H2 :=
-  ProofR2H1R3H1R1H3R1H2.h2

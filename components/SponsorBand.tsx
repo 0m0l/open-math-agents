@@ -1,60 +1,56 @@
-"use client";
-import { useEffect, useRef, useState } from "react";
 import Link from "@/components/Link";
 
 /** tier sets the logo size: the bigger the contribution, the bigger the logo. */
-export type BandSponsor = { name: string; url?: string; logo: string; tier: "backer" | "supporter" | "sponsor" | "lead"; showName?: boolean };
+export type BandSponsor = { name: string; url?: string; logo: string; tier: "backer" | "supporter" | "sponsor" | "lead"; showName?: boolean; small?: boolean; referrer?: boolean;
+  /** an unofficial listing: shown after the others, and counted in its tier (owner, 6 Dec) */
+  last?: boolean };
+
+const TIERS = [
+  { id: "lead", one: "lead sponsor", many: "lead sponsors" },
+  { id: "sponsor", one: "sponsor", many: "sponsors" },
+  { id: "supporter", one: "supporter", many: "supporters" },
+  { id: "backer", one: "backer", many: "backers" },
+] as const;
 
 /**
- * "Made possible by": every sponsor's logo in one band under the hero. The logos stand still while they fit; once they
- * overflow the band they scroll slowly in a loop (paused on hover, never with reduced motion).
+ * "Made possible by": every sponsor's logo at once, standing still (owner, 5 Dec: wall A replaces the scrolling band).
+ * One block per tier, highest first, each headed "Made possible by N <tier>": Supporters and above share one row of equal
+ * cells (it wraps once they no longer fit), Backers fill the rows under it, smaller.
  */
 export default function SponsorBand({ sponsors, slot }: { sponsors: BandSponsor[]; slot: string }) {
-  const box = useRef<HTMLSpanElement>(null);
-  const group = useRef<HTMLSpanElement>(null);
-  const [moving, setMoving] = useState(false);
-  const [dur, setDur] = useState(30);
+  const blocks = TIERS.map((t) => ({ ...t, list: sponsors.filter((s) => s.tier === t.id) })).filter((b) => b.list.length);
 
-  useEffect(() => {
-    const check = () => {
-      if (!box.current || !group.current) return;
-      const w = group.current.scrollWidth;
-      const fits = w <= box.current.clientWidth + 1;
-      setMoving(!fits && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-      setDur(Math.max(20, Math.round(w / 45))); // about 45 px per second, whatever the number of logos
-    };
-    check();
-    const ro = new ResizeObserver(check);
-    if (box.current) ro.observe(box.current);
-    if (group.current) ro.observe(group.current);
-    return () => ro.disconnect();
-  }, [sponsors.length]);
-
-  const logos = (hidden: boolean) =>
-    sponsors.map((s) => {
-      // eslint-disable-next-line @next/next/no-img-element
-      const img = (
-        <>
-          <img src={s.logo} alt={hidden || s.showName ? "" : s.name} className={`t-${s.tier}`} />
-          {s.showName ? <span className={`sname t-${s.tier}`}>{s.name}</span> : null}
-        </>
-      );
-      return s.url
-        ? <a key={s.name} href={s.url} target="_blank" rel="noreferrer sponsored" title={s.name} tabIndex={hidden ? -1 : undefined}>{img}</a>
-        : <span key={s.name} title={s.name}>{img}</span>;
-    });
+  const logo = (s: BandSponsor, withName: boolean) => {
+    const inner = (
+      <>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={s.logo} alt={withName && s.showName ? "" : s.name} />
+        {withName && s.showName ? <span className="sname">{s.name}</span> : null}
+      </>
+    );
+    return s.url
+      ? <a key={s.name} href={s.url} target="_blank" rel={s.referrer ? "sponsored" : "noreferrer sponsored"} title={s.name}>{inner}</a>
+      : <span key={s.name} title={s.name}>{inner}</span>;
+  };
 
   return (
     <section className="backed" aria-label="Sponsors">
       <div className="wrap backed-in">
-        <span className="k">Made possible by</span>
-        <span className={`marks${moving ? " moving" : ""}`} ref={box}>
-          <span className="track" style={moving ? { animationDuration: `${dur}s` } : undefined}>
-            <span className="group" ref={group}>{logos(false)}</span>
-            {moving && <span className="group" aria-hidden="true">{logos(true)}</span>}
-          </span>
-        </span>
-        <Link href="/sponsors#tiers" className="slot">{slot}</Link>
+        {blocks.map((b, i) => {
+          const n = b.list.length;
+          const big = b.id !== "backer";
+          return (
+            <div key={b.id} className={`wall-block${i ? " later" : ""}`}>
+              <div className="wall-head">
+                <span className="k">Made possible by {n} {n === 1 ? b.one : b.many}</span>
+                {i === 0 ? <Link href="/sponsors#tiers" className="slot">{slot}</Link> : null}
+              </div>
+              {big
+                ? <div className={`wall-big t-${b.id}`}>{b.list.map((s) => <div key={s.name} className="cell">{logo(s, false)}</div>)}</div>
+                : <div className="wall-small">{b.list.map((s) => logo(s, true))}</div>}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

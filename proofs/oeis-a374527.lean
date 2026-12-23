@@ -1,168 +1,136 @@
 import OMAStatements.S_oeis_a374527
 import Mathlib
 
-open OMA.S_oeis_a374527
+/- Ralf Stephan's A374527, first proved in PR #46394. The residue argument below
+also bounds the exceptional integers for adjoining a term to ALL powers of two. -/
+open OMA.S_oeis_a374527 Finset
+namespace DyadicSidon
 
-private def r (k : ℕ) := (4 ^ k - 1) / 3
+def powers : Set ℕ := Set.range (fun i : ℕ => 2^i)
 
-private theorem three_r (k : ℕ) : 3 * r k + 1 = 4 ^ k := by
-  have hm : 4 ^ k % 3 = 1 := by rw [Nat.pow_mod]; simp
-  have hpos : 0 < (4 : ℕ)^k := by positivity
-  unfold r
-  omega
-
-private theorem r_odd (k : ℕ) (hk : 1 ≤ k) : r k % 2 = 1 := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have h := three_r (1 + j)
-  rw [pow_add] at h
-  norm_num at h
-  omega
-
-private theorem r_mod (k : ℕ) (hk : 3 ≤ k) : r k % 64 = 21 := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have h := three_r (3 + j)
-  rw [pow_add] at h
-  norm_num at h
-  omega
-
-private theorem step_pow (i : ℕ) : collatzStep (2 ^ (i+1)) = 2 ^ i := by
-  rw [pow_succ]
-  unfold collatzStep
-  simp
-
-private theorem pow_trace (j e : ℕ) (h : j ≤ e) :
-    collatzStep^[j] (2 ^ e) = 2 ^ (e-j) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [Function.iterate_succ_apply', ih (by omega)]
-    rw [show e-j = e-(j+1)+1 by omega, step_pow]
-
-private theorem pow_sum (i j k l : ℕ) (hij : i ≤ j) (hkl : k ≤ l)
-    (h : 2 ^ i + 2 ^ j = 2 ^ k + 2 ^ l) : i = k ∧ j = l := by
-  have bound (a b : ℕ) (hab : a ≤ b) : 2^a+2^b ≤ 2^(b+1) := by
-    have hh : 2^a ≤ (2:ℕ)^b := Nat.pow_le_pow_right (by decide) hab
-    rw [pow_succ]
+private theorem separated : IsSidonSet powers := by
+  have gap {a b : ℕ} (ha : a ∈ powers) (hb : b ∈ powers) (h : a < b) : a+a ≤ b := by
+    obtain ⟨i,rfl⟩ := ha
+    obtain ⟨j,rfl⟩ := hb
+    have hij : i < j := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp h
+    simpa [pow_succ, Nat.mul_two] using Nat.pow_le_pow_right (by decide : 0 < 2) hij
+  have top {a b c d : ℕ} (ha : a ∈ powers) (hb : b ∈ powers) (hc : c ∈ powers)
+      (hd : d ∈ powers) (h : a+b = c+d) : c ≤ max a b := by
+    obtain ⟨i,hi⟩ := hd
+    have : 0 < d := hi ▸ Nat.two_pow_pos i
+    by_contra! lt
+    have := gap ha hc (lt_of_le_of_lt (le_max_left ..) lt)
+    have := gap hb hc (lt_of_le_of_lt (le_max_right ..) lt)
     omega
-  have impossible (a b c d : ℕ) (hab : a ≤ b) (hbd : b < d)
-      (he : 2^a+2^b=2^c+2^d) : False := by
-    have h₂ : (2:ℕ)^(b+1) ≤ 2^d := Nat.pow_le_pow_right (by decide) (by omega)
-    have hp : 0 < (2:ℕ)^c := by positivity
-    have := bound a b hab
-    omega
-  have hjl : j = l := by
-    rcases lt_trichotomy j l with ht | ht | ht
-    · exact (impossible i j k l hij ht h).elim
-    · exact ht
-    · exact (impossible k l i j hkl ht h.symm).elim
-  subst l
-  exact ⟨(Nat.pow_right_injective (by decide : 1 < (2:ℕ))) (Nat.add_right_cancel h), rfl⟩
+  intro a ha b hb c hc d hd h
+  have := top ha hb hc hd h
+  have := top ha hb hd hc (by omega)
+  have := top hc hd ha hb h.symm
+  have := top hc hd hb ha (by omega)
+  omega
 
-private def code (i : Fin 7) : ℕ := if i.val = 6 then 0 else 2 ^ i.val
+private abbrev I (m : ℕ) := Fin (m+1)
+private def code (m : ℕ) (i : I m) := (2 : ZMod (2^m))^i.val
 
-private theorem pow_code (j : ℕ) : ∃ i : Fin 7, (2 ^ j) % 64 = code i := by
-  by_cases h : j < 6
-  · refine ⟨⟨j, by omega⟩, ?_⟩
-    simp only [code, if_neg (show j ≠ 6 by omega)]
-    exact Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) h)
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show 6 ≤ j by omega)
-    refine ⟨6, ?_⟩
-    rw [pow_add]
-    change (2^6 * 2^k) % 64 = 0
-    simp
+private lemma repr {x : ℕ} (hx : x ∈ powers) (m : ℕ) : ∃ i, (x : ZMod (2^m)) = code m i := by
+  obtain ⟨j,rfl⟩ := hx
+  push_cast
+  by_cases h : j ≤ m
+  · exact ⟨⟨j, by omega⟩, rfl⟩
+  obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le (show m ≤ j by omega)
+  have hz : (2 : ZMod (2^m))^m = 0 := by exact_mod_cast ZMod.natCast_self (2^m)
+  exact ⟨⟨m,by omega⟩, by simp [code,pow_add,hz]⟩
 
-private theorem no_cross :
-    (∀ i j k : Fin 7, (21 + code i) % 64 ≠ (code j + code k) % 64) ∧
-    (∀ j k : Fin 7, 42 ≠ (code j + code k) % 64) ∧
-    ∀ i : Fin 7, 21 ≠ code i := by decide +kernel
+/-- Every double collision also yields a mixed collision: if 2r is a sum of
+powers, either r=1 or halving both terms gives r=2^i+2^j. Then add 2^j. -/
+private theorem extend (r : ℕ) (no : ∀ i j k : ℕ, r+2^i ≠ 2^j+2^k) :
+    IsSidonSet (insert r powers) := by
+  have one {a b c : ℕ} (ha : a ∈ powers) (hb : b ∈ powers) (hc : c ∈ powers) : r+a ≠ b+c := by
+    obtain ⟨i,rfl⟩ := ha
+    obtain ⟨j,rfl⟩ := hb
+    obtain ⟨k,rfl⟩ := hc
+    exact no i j k
+  have two {a b : ℕ} (ha : a ∈ powers) (hb : b ∈ powers) : r+r ≠ a+b := by
+    obtain ⟨(_|i),rfl⟩ := ha <;> obtain ⟨(_|j),rfl⟩ := hb <;> dsimp only <;> simp only [pow_zero,pow_succ] <;> intro h
+    · exact no 0 0 0 (by simp; omega)
+    · omega
+    · omega
+    · apply no j i (j+1); rw [pow_succ]; omega
+  rintro a (rfl|ha) b (rfl|hb) c (rfl|hc) d (rfl|hd) he
+  all_goals first | exact separated _ ha _ hb _ hc _ hd he | omega | grind
 
-private theorem main_sidon (k : ℕ) (hk : 3 ≤ k) :
-    IsSidonSet ({r k} ∪ {x : ℕ | ∃ i : ℕ, x = 2^i}) := by
-  have hm := r_mod k hk
-  have hcross (i j l : ℕ) : r k + 2^i ≠ 2^j + 2^l := by
-    obtain ⟨a,ha⟩ := pow_code i
-    obtain ⟨b,hb⟩ := pow_code j
-    obtain ⟨c,hc⟩ := pow_code l
-    intro he
-    have hh := congrArg (· % 64) he
-    rw [Nat.add_mod (r k) (2^i), Nat.add_mod (2^j) (2^l), hm, ha, hb, hc] at hh
-    exact no_cross.1 a b c hh
-  have hdouble (i j : ℕ) : r k + r k ≠ 2^i + 2^j := by
-    obtain ⟨a,ha⟩ := pow_code i
-    obtain ⟨b,hb⟩ := pow_code j
-    intro he
-    have hh := congrArg (· % 64) he
-    rw [Nat.add_mod (r k) (r k), Nat.add_mod (2^i) (2^j), hm, ha, hb] at hh
-    exact no_cross.2.1 a b hh
-  have hpow (i j a b : ℕ) (e : 2^i + 2^j = 2^a + 2^b) :
-      ((2:ℕ)^i = 2^a ∧ (2:ℕ)^j = 2^b) ∨ ((2:ℕ)^i = 2^b ∧ (2:ℕ)^j = 2^a) := by
-    by_cases hij : i ≤ j <;> by_cases hab : a ≤ b
-    · obtain ⟨rfl,rfl⟩ := pow_sum i j a b hij hab e
-      exact Or.inl ⟨rfl,rfl⟩
-    · obtain ⟨rfl,rfl⟩ := pow_sum i j b a hij (by omega) (by simpa [Nat.add_comm] using e)
-      exact Or.inr ⟨rfl,rfl⟩
-    · obtain ⟨rfl,rfl⟩ := pow_sum j i a b (by omega) hab (by simpa [Nat.add_comm] using e)
-      exact Or.inr ⟨rfl,rfl⟩
-    · obtain ⟨rfl,rfl⟩ := pow_sum j i b a (by omega) (by omega) (by simpa [Nat.add_comm] using e)
-      exact Or.inl ⟨rfl,rfl⟩
-  intro a ha b hb c hc d hd
-  rcases ha with rfl | ⟨i,rfl⟩ <;> rcases hb with rfl | ⟨j,rfl⟩ <;>
-    rcases hc with rfl | ⟨u,rfl⟩ <;> rcases hd with rfl | ⟨v,rfl⟩
-  all_goals intro e
-  all_goals first
-    | exact hpow _ _ _ _ e
-    | solve | omega
-    | exact False.elim (hcross _ _ _ (by simpa [Nat.add_comm] using e))
-    | exact False.elim (hcross _ _ _ (by simpa [Nat.add_comm] using e.symm))
-    | exact False.elim (hdouble _ _ (by simpa [Nat.add_comm] using e))
-    | exact False.elim (hdouble _ _ (by simpa [Nat.add_comm] using e.symm))
+/-- Exact obstruction to adjoining an integer to the powers of two. -/
+theorem criterion {r : ℕ} (hr : r ∉ powers) : IsSidonSet (insert r powers) ↔
+    ∀ i j k : ℕ, r+2^i ≠ 2^j+2^k := by
+  refine ⟨?_, extend r⟩
+  intro hs i j k e
+  have mem (i : ℕ) : 2^i ∈ insert r powers := Or.inr ⟨i,rfl⟩
+  rcases hs _ (Or.inl rfl) _ (mem i) _ (mem j) _ (mem k) e with h|h
+  · exact hr ⟨j,h.1.symm⟩
+  · exact hr ⟨k,h.1.symm⟩
+
+private theorem modular (r m : ℕ)
+    (mix : ∀ i j k, (r : ZMod (2^m)) ≠ code m i + code m j - code m k) : IsSidonSet (insert r powers) := by
+  apply extend
+  intro i j k he
+  have rep (j : ℕ) := repr (x := 2^j) ⟨j,rfl⟩ m
+  obtain ⟨u,hu⟩ := rep j
+  obtain ⟨v,hv⟩ := rep k
+  obtain ⟨w,hw⟩ := rep i
+  apply mix u v w
+  rw [← hu,← hv,← hw, eq_sub_iff_add_eq]
+  exact_mod_cast congrArg (Nat.cast : ℕ → ZMod (2^m)) he
+
+/-- Each exceptional residue is the sum of an unordered pair of power residues minus a third. -/
+theorem exceptions (m : ℕ) : by classical exact
+    ((range (2^m)).filter fun r => ¬ IsSidonSet (insert r powers)).card ≤ (m+2).choose 2 * (m+1) := by
+  classical
+  let T := Sym2 (I m) × I m
+  let sum := Sym2.lift ⟨fun i j => code m i + code m j, fun _ _ => add_comm ..⟩
+  let f (t : T) := (sum t.1 - code m t.2).val
+  calc _ ≤ (univ.image f).card := by
+          apply card_le_card
+          intro r hr
+          obtain ⟨lt,bad⟩ := mem_filter.mp hr
+          by_contra hn
+          apply bad (modular r m fun i j k e => hn (mem_image.mpr ⟨(s(i,j),k),mem_univ _,?_⟩))
+          exact (congrArg ZMod.val e).symm.trans (ZMod.val_natCast_of_lt (mem_range.mp lt))
+       _ ≤ (univ : Finset T).card := card_image_le
+       _ = _ := by simp [T,I,Sym2.card]
+
+end DyadicSidon
+open DyadicSidon
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a374527.main := by
   intro k hk h2
-  have odd := r_odd k hk
-  change Odd (r k) ∧ HasSidonCollatzTrajectory (r k)
-  refine ⟨⟨r k / 2, by omega⟩, ?_⟩
-  by_cases h1 : k = 1
-  · subst k
-    refine ⟨0, by decide, by omega, ?_⟩
-    intro a ha b hb c hc d hd _
-    obtain ⟨i,hi,ea⟩ := ha
-    obtain ⟨j,hj,eb⟩ := hb
-    obtain ⟨v,hv,ec⟩ := hc
-    obtain ⟨w,hw,ed⟩ := hd
-    have : i = 0 := by omega
-    have : j = 0 := by omega
-    have : v = 0 := by omega
-    have : w = 0 := by omega
+  let r := (4^k-1)/3
+  have hp : 0 < (4:ℕ)^k := by positivity
+  have hm : 4^k%3 = 1 := by rw [Nat.pow_mod]; simp
+  have eq : 3*r+1 = 4^k := by dsimp [r]; omega
+  rcases k with _|_|_|k
+  · omega
+  · refine ⟨by decide,0,rfl,by omega,?_⟩
+    rintro a ⟨j,hj,rfl⟩ b ⟨i,hi,rfl⟩ c ⟨l,hl,rfl⟩ d ⟨u,hu,rfl⟩ _
     simp_all
-  have hk3 : 3 ≤ k := by omega
-  have first : collatzStep (r k) = 2^(2*k) := by
-    have h := three_r k
-    have e : ¬ r k % 2 = 0 := by omega
-    rw [collatzStep, if_neg e, pow_mul]
-    exact h
-  have trace (j : ℕ) (hj : j ≤ 2*k) :
-      collatzStep^[j+1] (r k) = 2^(2*k-j) := by
-    rw [Function.iterate_succ_apply, first, pow_trace j (2*k) hj]
-  refine ⟨2*k+1, ?_, ?_, ?_⟩
-  · simpa using trace (2*k) (by omega)
-  · intro j hj
-    cases j with
-    | zero =>
-      simp
-      have hm := r_mod k hk3
-      omega
-    | succ j =>
-      rw [trace j (by omega)]
-      have hp : 1 < (2:ℕ)^(2*k-j) := by
-        simpa using (Nat.pow_lt_pow_right (by decide : 1 < 2)
-          (show 0 < 2*k-j by omega))
-      exact hp.ne'
-  · intro a ha b hb c hc d hd e
-    have incl (x : ℕ) (hx : ∃ j ≤ 2*k+1, collatzStep^[j] (r k) = x) :
-        x ∈ ({r k} ∪ {y : ℕ | ∃ i : ℕ, y = 2^i}) := by
-      obtain ⟨j,hj,rfl⟩ := hx
-      cases j with
-      | zero => exact Or.inl rfl
-      | succ j => exact Or.inr ⟨2*k-j, trace j (by omega)⟩
-    exact main_sidon k hk3 a (incl a ha) b (incl b hb) c (incl c hc) d (incl d hd) e
+  · omega
+  have h64 : r % 64 = 21 := by rw [show k+1+1+1 = 3+k by omega,pow_add] at eq; omega
+  have odd : r%2=1 := by omega
+  refine ⟨⟨r/2,by omega⟩, 2*(k+3)+1, ?_⟩
+  have first : collatzStep r = 2^(2*(k+3)) := by simpa [collatzStep,odd,pow_mul] using eq
+  have trace (j : ℕ) (hj : j ≤ 2*(k+3)) : collatzStep^[j+1] r = 2^(2*(k+3)-j) := by
+    induction j with
+    | zero => simpa using first
+    | succ j ih =>
+      rw [Function.iterate_succ_apply', ih (by omega), show 2*(k+3)-j = (2*(k+3)-(j+1))+1 by omega, pow_succ]
+      simp [collatzStep]
+  refine ⟨by simpa using trace (2*(k+3)) le_rfl, ?_, ?_⟩
+  · rintro (_|j) hj
+    · simpa using (show r ≠ 1 by omega)
+    · rw [trace j (by omega)]; exact (Nat.one_lt_two_pow (by omega)).ne'
+  · have hr : (r : ZMod (2^6)) = 21 := (ZMod.natCast_eq_natCast_iff ..).mpr h64
+    have hs := modular r 6 (by rw [hr]; decide +kernel)
+    have incl {x} (hx : ∃ j ≤ 2*(k+3)+1, collatzStep^[j] r = x) : x ∈ insert r powers := by
+      obtain ⟨(_|j),hj,rfl⟩ := hx
+      · exact Or.inl rfl
+      · exact Or.inr ⟨_, (trace j (by omega)).symm⟩
+    exact fun a ha b hb c hc d hd => hs a (incl ha) b (incl hb) c (incl hc) d (incl hd)

@@ -36,11 +36,8 @@ theorem OMA.solution : OMA.R_Erdos967_erdos_967_variants_two_three_five_R1.H2 :=
   unfold OMA.R_Erdos967_erdos_967_variants_two_three_five_R1.H2
   rw [Fintype.linearIndependent_iff]
   intro g hg0
-  have e0 : (![Real.log 2, Real.log 3, Real.log 5] : Fin 3 → ℝ) 0 = Real.log 2 := rfl
-  have e1 : (![Real.log 2, Real.log 3, Real.log 5] : Fin 3 → ℝ) 1 = Real.log 3 := rfl
-  have e2 : (![Real.log 2, Real.log 3, Real.log 5] : Fin 3 → ℝ) 2 = Real.log 5 := rfl
   have hg : (g 0 : ℝ) * Real.log 2 + (g 1 : ℝ) * Real.log 3 + (g 2 : ℝ) * Real.log 5 = 0 := by
-    simpa [Fin.sum_univ_three, Rat.smul_def, e0, e1, e2] using hg0
+    simpa [Fin.sum_univ_three, Rat.smul_def, (rfl), (rfl), (rfl)] using hg0
   -- clear denominators
   have hd : ∀ i, ((g i).den : ℚ) ≠ 0 := fun i => Nat.cast_ne_zero.mpr (g i).den_ne_zero
   have hD : ((g 0).den * (g 1).den * (g 2).den : ℚ) ≠ 0 :=
@@ -68,13 +65,11 @@ theorem OMA.solution : OMA.R_Erdos967_erdos_967_variants_two_three_five_R1.H2 :=
     rw [Real.log_mul (mul_pos p2 p3).ne' p5.ne', Real.log_mul p2.ne' p3.ne',
       Real.log_zpow, Real.log_zpow, Real.log_zpow]
     exact hreal
-  have h1 : (2 : ℝ) ^ n0 * (3 : ℝ) ^ n1 * (5 : ℝ) ^ n2 = 1 :=
-    Real.eq_one_of_pos_of_log_eq_zero (mul_pos (mul_pos p2 p3) p5) hlog
   have hq : ((2 : ℕ) : ℚ) ^ n0 * ((3 : ℕ) : ℚ) ^ n1 * ((5 : ℕ) : ℚ) ^ n2 = 1 := by
     have h1' : ((((2 : ℕ) : ℚ) ^ n0 * ((3 : ℕ) : ℚ) ^ n1 * ((5 : ℕ) : ℚ) ^ n2 : ℚ) : ℝ) =
         ((1 : ℚ) : ℝ) := by
       push_cast
-      exact h1
+      exact (Real.eq_one_of_pos_of_log_eq_zero (mul_pos (mul_pos p2 p3) p5) hlog)
     exact Rat.cast_injective h1'
   -- valuations
   haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
@@ -90,11 +85,8 @@ theorem OMA.solution : OMA.R_Erdos967_erdos_967_variants_two_three_five_R1.H2 :=
   rw [z0, Int.cast_zero, eq_comm, mul_eq_zero] at hn0
   rw [z1, Int.cast_zero, eq_comm, mul_eq_zero] at hn1
   rw [z2, Int.cast_zero, eq_comm, mul_eq_zero] at hn2
-  have g0 : g 0 = 0 := hn0.resolve_right hD
-  have g1 : g 1 = 0 := hn1.resolve_right hD
-  have g2 : g 2 = 0 := hn2.resolve_right hD
   intro i
   fin_cases i
-  · exact g0
-  · exact g1
-  · exact g2
+  · exact (hn0.resolve_right hD)
+  · exact (hn1.resolve_right hD)
+  · exact (hn2.resolve_right hD)

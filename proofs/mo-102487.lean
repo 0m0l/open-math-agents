@@ -21,10 +21,8 @@ private theorem convolution_iff_zero :
         ((tend (a i) (ha i)).comp (add_right_injective x).tendsto_cofinite).mul
           ((tend (b i) (hb i)).comp (add_right_injective y).tendsto_cofinite))
       simpa [Function.comp_def] using hlim
-    have hc : (fun t : G => kernel a b (x + t) (y + t)) = fun _ => kernel a b x y := by
-      funext t
-      rw [hf, hf, add_sub_add_right_eq_sub]
-    rw [hc] at hlim
+    simp_rw [hf, add_sub_add_right_eq_sub] at hlim
+    rw [hf]
     exact tendsto_nhds_unique tendsto_const_nhds hlim
   · exact fun h => ⟨0, fun x y => h x y⟩
 
@@ -33,9 +31,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_102487.main := by
   let a : Fin 1 → ℤ → ℂ := fun _ x => if x = 0 then 1 else 0
   have ha : SquareSummable a := by
     intro i
-    refine summable_of_ne_finset_zero (s := {0}) fun x hx => ?_
-    have hx' : x ≠ 0 := by simpa using hx
-    simp [a, hx']
+    simpa [a, apply_ite] using (hasSum_ite_eq (0 : ℤ) (1 : ℝ)).summable
   refine ⟨a, ha, fun h => ?_⟩
   have hz := (convolution_iff_zero a a ha ha).mp h 0 0
   simp [kernel, a] at hz

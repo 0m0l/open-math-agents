@@ -86,11 +86,7 @@ private theorem input_norm : mixedNorm 1 2 input = (2 : ℝ≥0∞) ^ (2 : ℝ)�
   · intro i h0 h1
     simp [h0, h1]
 
-private theorem main : ¬ ∀ (p q : ℝ), 1 ≤ p → 1 ≤ q →
-    ∀ (A : Kernel) (C : ℝ≥0∞), sumBounds A C →
-      (∀ f, mixedNorm p q f < ⊤ → mixedNorm p q (matrixApply A f) < ⊤) →
-      ∀ f, mixedNorm p q f < ⊤ →
-        mixedNorm p q (matrixApply A f) ≤ C * mixedNorm p q f := by
+private theorem main : type_of% @OMA.S_mo_71298.main := by
   intro h
   have hlt : mixedNorm 1 2 input < 2 := by
     rw [input_norm]

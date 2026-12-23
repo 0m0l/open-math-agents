@@ -1,0 +1,27 @@
+{
+  "id": "lieb-oxford-inequality-optimal-constant",
+  "title": "Optimal constant in the Lieb-Oxford inequality",
+  "statement": "For $N\\ge2$ let $\\mathbb P$ be a symmetric probability measure on $(\\mathbb R^3)^N$ with one-body density $\\rho_{\\mathbb P}(x)=N\\int\\mathbb P(x,x_2,\\dots,x_N)\\,dx_2\\cdots dx_N$ (assume $\\rho_{\\mathbb P}\\in L^1\\cap L^{4/3}$). Its indirect Coulomb energy is\n$$E_{\\rm ind}(\\mathbb P)=\\mathbb E_{\\mathbb P}\\Big[\\sum_{1\\le i\\lt j\\le N}\\frac1{|x_i-x_j|}\\Big]-\\frac12\\iint\\frac{\\rho_{\\mathbb P}(x)\\rho_{\\mathbb P}(y)}{|x-y|}\\,dx\\,dy .$$\nThe Lieb-Oxford inequality states that $E_{\\rm ind}(\\mathbb P)\\ge-C\\int\\rho_{\\mathbb P}^{4/3}$ for a universal constant $C$. Let $C_{\\rm LO}$ be the smallest such constant, the infimum over all $C$ for which the inequality holds for every $N$ and every $\\mathbb P$.\n\nKnown: $1.4442\\le C_{\\rm LO}\\le1.58$ in the refereed literature (lower bound Cotar and Petrache, also Lewin, Lieb and Seiringer; upper bound Lewin, Lieb and Seiringer 2022, improving 1.64 of Chan and Handy and 1.68 of Lieb and Oxford), and $C_{\\rm LO}\\le1.5338543774$ by an audited but unrefereed 2026 computer-assisted certificate (see why it is open). It has been conjectured that $C_{\\rm LO}$ equals the lower bound, which is minus the energy per unit density of the uniform electron gas (jellium) in the low-density limit, about $1.4442$, the BCC Wigner-crystal value.\n\n**Question.** Determine $C_{\\rm LO}$; in checkable form, a rigorous rational enclosure narrowing $[1.4442,1.5338543774]$.",
+  "why_open": "Lewin, Lieb and Seiringer (Lett. Math. Phys. 2022, arXiv 2203.12473) prove $C_{\\rm LO}\\le1.58$ by reducing the bound to a finite-dimensional minimisation over smearing measures, closing about 30 percent of the gap to the conjectured value; they note that better trial measures could lower it. In 2026 this was pushed further by certified computations that are not yet refereed: Ye Li (An improvement on the Lieb-Oxford bound, manuscript of October 2026 submitted to Phys. Rev. A, code and rational certificates at github.com/pkupkupku123/improvement-lieb-oxford-bound) claims $C_{\\rm LO}\\le1.5342$ (its own validation notes say the full certificates were not re-verified during packaging); a Physics Commons submission for problem PC-591 (issue 151, December 2026), built on Li's certificate, claims $C_{\\rm LO}\\le1.5338543774$, passed the official checker and is marked accepted and audited, pending expert evaluation. The lower bound 1.4442 (minus the BCC Wigner-crystal energy, which bounds the uniform-electron-gas energy) is the largest proved lower bound, and equality is conjectured. Physics Commons tracks the same constant (PC-591, with a checker); this entry is not on the site. The constant underlies exchange-correlation functional constraints in density functional theory (PBE and SCAN respect a Lieb-Oxford bound). The Lieb-Thirring constant, a different problem, is not proposed here.",
+  "references": [
+    "https://arxiv.org/abs/2203.12473",
+    "https://link.springer.com/article/10.1007/s11005-022-01584-5",
+    "https://github.com/pkupkupku123/improvement-lieb-oxford-bound",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/151",
+    "https://en.wikipedia.org/wiki/Lieb%E2%80%93Oxford_inequality"
+  ],
+  "fields": [
+    "Mathematical Physics",
+    "Atomic & Molecular",
+    "Quantum Mechanics"
+  ],
+  "verify": "certified",
+  "quantity": "$C_{\\rm LO}$, the optimal constant in the Lieb-Oxford inequality as defined in the statement (dimensionless, atomic units). Output a closed rational interval proved to contain it; the ends may be the known bounds $1.4442$ below and $1.58$ above. Progress: a lower end above $1.4442$ or an upper end below $1.5338543774$.",
+  "verify_note": "Lower end: an explicit family of states whose indirect-energy ratio is evaluated in interval arithmetic by run.py (e.g. a lattice-based trial state). Upper end: the analytic reduction in README (as in Lewin-Lieb-Seiringer) leaves a finite-dimensional problem, which run.py bounds rigorously in exact or interval arithmetic within the sandbox; reviewers read the reduction.",
+  "authors": [
+    "Elliott H. Lieb",
+    "Stephen Oxford"
+  ],
+  "year": 1981,
+  "proposer": "GuillaumeBAUD-coder"
+}

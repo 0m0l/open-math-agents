@@ -11,58 +11,59 @@ doi:10.1017/S0004972709000033. The finite order and divisor checks below
 are performed in the kernel.
 -/
 
+open Real Finset
 namespace OMA.R_oeis_a334133_R1
 open OMA.S_oeis_a334133
 
-private def orders : Finset ℕ := {2,4,6,12}
+private def q3 : Finset ℕ := {2,4,6,12}
 
-private def listed : Finset ℕ :=
+private def q4 : Finset ℕ :=
   {3,5,9,13,15,21,35,39,45,63,65,91,105,117,195,273,315,455,585,819,1365,4095}
 
-private def firstExponent (k t : ℕ) : Prop :=
+private def q5 (k t : ℕ) : Prop :=
   k ∣ 2^t-1 ∧ ∀ i ∈ Finset.Ico 1 t, ¬ k ∣ 2^i-1
 
-private instance (k t : ℕ) : Decidable (firstExponent k t) := by
-  unfold firstExponent
+private instance (k t : ℕ) : Decidable (q5 k t) := by
+  unfold q5
   infer_instance
 
-private theorem powers (k t : ℕ) : (2 : ZMod k)^t=1 ↔ k ∣ 2^t-1 := by
+private theorem q6 (k t : ℕ) : (2 : ZMod k)^t=1 ↔ k ∣ 2^t-1 := by
   rw [←Nat.modEq_iff_dvd' (Nat.one_le_pow t 2 (by decide)),
     ←ZMod.natCast_eq_natCast_iff]
   push_cast
   exact eq_comm
 
-private theorem exact_order (k t : ℕ) (ht : 0 < t) : m k=t ↔ firstExponent k t := by
-  unfold m firstExponent
+private theorem q7 (k t : ℕ) (ht : 0 < t) : m k=t ↔ q5 k t := by
+  unfold m q5
   rw [orderOf_eq_iff ht]
-  simp only [powers, Finset.mem_Ico]
+  simp only [q6, Finset.mem_Ico]
   constructor
   · rintro ⟨hit,earlier⟩
-    exact ⟨hit,fun i hi => fun hd => earlier i hi.2 hi.1 ((powers k i).mpr hd)⟩
+    exact ⟨hit,fun i hi => fun hd => earlier i hi.2 hi.1 ((q6 k i).mpr hd)⟩
   · rintro ⟨hit,earlier⟩
-    exact ⟨hit,fun i hi hp => fun hpow => earlier i ⟨hp,hi⟩ ((powers k i).mp hpow)⟩
+    exact ⟨hit,fun i hi hp => fun hpow => earlier i ⟨hp,hi⟩ ((q6 k i).mp hpow)⟩
 
-private theorem positive_order (k : ℕ) (hk : Odd k) (hbig : 2 < k) : 0 < m k := by
+private theorem q8 (k : ℕ) (hk : Odd k) (hbig : 2 < k) : 0 < m k := by
   apply orderOf_pos_iff.mpr
   apply isOfFinOrder_iff_pow_eq_one.mpr
   refine ⟨k.totient, Nat.totient_pos.mpr (by omega), ?_⟩
-  apply (powers _ _).mpr
+  apply (q6 _ _).mpr
   exact (Nat.modEq_iff_dvd' (Nat.one_le_pow k.totient 2 (by decide))).mp (Nat.ModEq.pow_totient hk.coprime_two_left).symm
 
-private theorem gpf_le (n : ℕ) : gpf n ≤ n := by
+private theorem q9 (n : ℕ) : gpf n ≤ n := by
   apply Finset.sup_le
   intro p hp
   obtain ⟨_,hd,hn⟩ := Nat.mem_primeFactors.mp hp
   exact Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hd
 
-private theorem finite_orders (t : ℕ) (hp : 0 < t) (ht : t < 13) :
-    gpf (2^t-1)=gpf (t+1) ↔ t∈orders := by
-  have table : ∀ i : Fin 13, 0 < i.val → (gpf (2^i.val-1)=gpf (i.val+1) ↔ i.val∈orders) := by decide +kernel
-  exact table ⟨t,ht⟩ hp
+private theorem q10 (t : ℕ) (hp : 0 < t) (ht : t < 13) :
+    gpf (2^t-1)=gpf (t+1) ↔ t∈q3 := by
+  have q11 : ∀ i : Fin 13, 0 < i.val → (gpf (2^i.val-1)=gpf (i.val+1) ↔ i.val∈q3) := by decide +kernel
+  exact q11 ⟨t,ht⟩ hp
 
-private theorem table :
-    ((4095:ℕ).divisors.filter fun k => Odd k ∧ 2 < k ∧ ∃ t∈orders, firstExponent k t) =
-      listed := by decide +kernel
+private theorem q11 :
+    ((4095:ℕ).divisors.filter fun k => Odd k ∧ 2 < k ∧ ∃ t∈q3, q5 k t) =
+      q4 := by decide +kernel
 
 def H1 : Prop := ∀ t : ℕ, 13 ≤ t → 2*t+1 ≤ gpf (2^t-1)
 
@@ -70,19 +71,19 @@ def H2 : Prop := ∀ k : ℕ,
   (Odd k ∧ 2 < k ∧ m k ∈ ({2,4,6,12} : Finset ℕ)) ↔
     k ∈ ({3,5,9,13,15,21,35,39,45,63,65,91,105,117,195,273,315,455,585,819,1365,4095} : Finset ℕ)
 
-theorem finite_classification : H2 := by
+theorem q12 : H2 := by
   intro k
-  change (Odd k ∧ 2 < k ∧ m k ∈ orders) ↔ k∈listed
-  rw [←table, Finset.mem_filter]
-  have interval : ∀ i∈orders, 0 < i := by decide +kernel
+  change (Odd k ∧ 2 < k ∧ m k ∈ q3) ↔ k∈q4
+  rw [←q11, Finset.mem_filter]
+  have interval : ∀ i∈q3, 0 < i := by decide +kernel
   constructor
   · rintro ⟨odd,big,member⟩
-    have first := (exact_order k _ (interval _ member)).mp rfl
-    have factors : ∀ t∈orders, (2^t-1) ∣ (4095:ℕ) := by decide +kernel
+    have first := (q7 k _ (interval _ member)).mp rfl
+    have factors : ∀ t∈q3, (2^t-1) ∣ (4095:ℕ) := by decide +kernel
     exact ⟨Nat.mem_divisors.mpr ⟨first.1.trans (factors _ member),by decide⟩,
       odd,big,_,member,first⟩
   · rintro ⟨_,odd,big,t,mem,cert⟩
-    rw [(exact_order k t (interval t mem)).mpr cert]
+    rw [(q7 k t (interval t mem)).mpr cert]
     exact ⟨odd,big,mem⟩
 
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a334133.main := by
@@ -96,15 +97,15 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a334133.main := by
       by_contra! h
       have hl := bound _ h
       rw [eq] at hl
-      have hu := gpf_le (m k+1)
+      have hu := q9 (m k+1)
       omega
-    exact (finite_orders _ (positive_order k odd big) small).mp eq
+    exact (q10 _ (q8 k odd big) small).mp eq
   · rintro ⟨odd,big,member⟩
-    have interval : ∀ i∈orders, 0 < i ∧ i < 13 := by decide +kernel
+    have interval : ∀ i∈q3, 0 < i ∧ i < 13 := by decide +kernel
     obtain ⟨pos,small⟩ := interval _ member
-    exact ⟨odd,big,(finite_orders _ pos small).mpr member⟩
+    exact ⟨odd,big,(q10 _ pos small).mpr member⟩
 theorem of_schinzel (h : H1) : type_of% @OMA.S_oeis_a334133.main :=
-  main h finite_classification
+  main h q12
 
 
 end OMA.R_oeis_a334133_R1
@@ -130,27 +131,27 @@ open Polynomial
 namespace OMA977
 open OMA.S_oeis_a334133
 
-private theorem gpf_mem {n : ℕ} (h : 1 < n) : gpf n ∈ n.primeFactors := by
+private theorem q13 {n : ℕ} (h : 1 < n) : gpf n ∈ n.primeFactors := by
   obtain ⟨p,hp,he⟩ := Finset.exists_mem_eq_sup _ (Nat.nonempty_primeFactors.mpr h) id
   simpa [gpf,he] using hp
 
-private theorem gpf_prime (n : ℕ) (h : 1 < n) : (gpf n).Prime :=
-  (Nat.mem_primeFactors.mp (gpf_mem h)).1
+private theorem q14 (n : ℕ) (h : 1 < n) : (gpf n).Prime :=
+  (Nat.mem_primeFactors.mp (q13 h)).1
 
-private theorem gpf_dvd {n : ℕ} (h : 1 < n) : gpf n ∣ n :=
-  (Nat.mem_primeFactors.mp (gpf_mem h)).2.1
+private theorem q15 {n : ℕ} (h : 1 < n) : gpf n ∣ n :=
+  (Nat.mem_primeFactors.mp (q13 h)).2.1
 
-private theorem le_gpf {p n : ℕ} (hn : n ≠ 0) (hp : p.Prime) (hd : p ∣ n) : p ≤ gpf n :=
-  Finset.le_sup (f := id) (Nat.mem_primeFactors.mpr ⟨hp,hd,hn⟩)
+private theorem q16 {p n : ℕ} (hn : n ≠ 0) (hp : p.Prime) (hd : p ∣ n) : p ≤ gpf n :=
+  le_sup (f := id) (Nat.mem_primeFactors.mpr ⟨hp,hd,hn⟩)
 
 
-lemma two_pow_dvd_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d) :
+lemma q17 {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d) :
     q ∣ 2 ^ d - 1 := by
   have h1 : (2 : ZMod q) ^ d = 1 := by rw [← h]; exact pow_orderOf_eq_one 2
   rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub Nat.one_le_two_pow, Nat.cast_pow]
   simp [h1]
 
-lemma dvd_sub_one_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d)
+lemma q18 {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d)
     (hd : 0 < d) : d ∣ q - 1 := by
   have h1 : (2 : ZMod q) ^ d = 1 := by rw [← h]; exact pow_orderOf_eq_one 2
   rw [← h]
@@ -159,7 +160,7 @@ lemma dvd_sub_one_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q
   rw [h0, zero_pow hd.ne'] at h1
   exact zero_ne_one h1
 
-lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime) (hq2 : q ≠ 2)
+lemma q19 (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime) (hq2 : q ≠ 2)
     (hqm : q ∣ m) (hqd : (q : ℤ) ∣ eval a (cyclotomic m ℤ)) :
     (∀ t, t.Prime → t ∣ m → t ≤ q) ∧ ¬ ((q : ℤ) ^ 2 ∣ eval a (cyclotomic m ℤ)) := by
   have := Fact.mk hq
@@ -211,9 +212,9 @@ lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime)
       have := eval_dvd (x := a) (X_pow_sub_one_mul_cyclotomic_dvd_X_pow_sub_one_of_dvd ℤ hmem)
       rw [← pow_mul, ← hmd]
       simpa [eval_mul, eval_sub, eval_pow, eval_X, eval_one] using this
-    have hS : eval a (cyclotomic m ℤ) ∣ ∑ i ∈ Finset.range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
+    have hS : eval a (cyclotomic m ℤ) ∣ ∑ i ∈ range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
       have hgeom : (a ^ (q ^ (s - 1) * m')) ^ q - 1 = (a ^ (q ^ (s - 1) * m') - 1) *
-          ∑ i ∈ Finset.range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
+          ∑ i ∈ range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
         rw [← geom_sum_mul]; ring
       rw [hgeom] at hdiv
       exact (mul_dvd_mul_iff_left hbne).1 hdiv
@@ -229,7 +230,7 @@ lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime)
     have := hq.two_le
     nlinarith
 
-lemma le_of_prime_factors (N n e : ℕ) (hN : 1 < N) (hn : 0 < n)
+lemma q20 (N n e : ℕ) (hN : 1 < N) (hn : 0 < n)
     (h : ∀ q, q.Prime → q ∣ N → q ∣ n ∧ (∀ t, t.Prime → t ∣ n → t ≤ q) ∧ N.factorization q ≤ e) :
     N ≤ (gpf n) ^ e := by
   obtain ⟨q, hq, hqN⟩ := Nat.exists_prime_and_dvd hN.ne'
@@ -244,42 +245,42 @@ lemma le_of_prime_factors (N n e : ℕ) (hN : 1 < N) (hn : 0 < n)
     simp [hq.factorization_pow]
   rw [hNe, ← hf]
   calc q ^ N.factorization q ≤ q ^ e := Nat.pow_le_pow_right hq.pos hqe
-    _ ≤ _ := Nat.pow_le_pow_left (le_gpf hn.ne' hq hqn) e
+    _ ≤ _ := Nat.pow_le_pow_left (q16 hn.ne' hq hqn) e
 
-lemma norm_cyclotomic_le (m : ℕ) (hm : 0 < m) (Y : ℂ) :
+lemma q21 (m : ℕ) (hm : 0 < m) (Y : ℂ) :
     ‖eval Y (cyclotomic m ℂ)‖ ≤ (‖Y‖ + 1) ^ Nat.totient m := by
   have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
   rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => norm_nonneg _)
+    ← Complex.card_primitiveRoots m, ← prod_const]
+  apply prod_le_prod (fun _ _ => norm_nonneg _)
   intro μ hμ
   rw [mem_primitiveRoots hm] at hμ
   simp only [eval_sub, eval_X, eval_C]
   calc ‖Y - μ‖ ≤ ‖Y‖ + ‖μ‖ := norm_sub_le _ _
     _ = ‖Y‖ + 1 := by rw [hμ.norm'_eq_one hm.ne']
 
-lemma norm_cyclotomic_ge (m : ℕ) (hm : 0 < m) (Y : ℂ) (hY : 1 ≤ ‖Y‖) :
+lemma q22 (m : ℕ) (hm : 0 < m) (Y : ℂ) (hY : 1 ≤ ‖Y‖) :
     (‖Y‖ - 1) ^ Nat.totient m ≤ ‖eval Y (cyclotomic m ℂ)‖ := by
   have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
   rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => sub_nonneg.2 hY)
+    ← Complex.card_primitiveRoots m, ← prod_const]
+  apply prod_le_prod (fun _ _ => sub_nonneg.2 hY)
   intro μ hμ
   rw [mem_primitiveRoots hm] at hμ
   simp only [eval_sub, eval_X, eval_C]
   calc ‖Y‖ - 1 = ‖Y‖ - ‖μ‖ := by rw [hμ.norm'_eq_one hm.ne']
     _ ≤ ‖Y - μ‖ := norm_sub_norm_le _ _
 
-lemma eval_cyclotomic_mul_pow (R : Type*) [CommRing R] (r : ℕ) (hr : r.Prime) (a : ℕ)
+lemma q23 (R : Type*) [CommRing R] (r : ℕ) (hr : r.Prime) (a : ℕ)
     (har : r ∣ a) : ∀ (t : ℕ) (z : R),
     eval z (cyclotomic (a * r ^ t) R) = eval (z ^ (r ^ t)) (cyclotomic a R)
   | 0, z => by simp
   | t + 1, z => by
     rw [pow_succ, ← mul_assoc, ← cyclotomic_expand_eq_cyclotomic hr (dvd_mul_of_dvd_left har _),
-      expand_eval, eval_cyclotomic_mul_pow R r hr a har t, ← pow_mul]
+      expand_eval, q23 R r hr a har t, ← pow_mul]
     congr 2; ring
 
-lemma lower_bound (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm : ¬ r ∣ m)
+lemma q24 (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm : ¬ r ∣ m)
     (z : ℂ) (hz : 1 ≤ ‖z‖) :
     ((‖z‖ ^ (r ^ (s - 1))) ^ r - 1) ^ Nat.totient m ≤
       ‖eval z (cyclotomic (r ^ s * m) ℂ)‖ * (‖z‖ ^ (r ^ (s - 1)) + 1) ^ Nat.totient m := by
@@ -288,16 +289,16 @@ lemma lower_bound (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm 
     simp [pow_succ]; ring
   have h1 : eval z (cyclotomic (r ^ s * m) ℂ) =
       eval (z ^ (r ^ (s - 1))) (cyclotomic (m * r) ℂ) := by
-    rw [hk, eval_cyclotomic_mul_pow ℂ r hr (m * r) (dvd_mul_left r m)]
+    rw [hk, q23 ℂ r hr (m * r) (dvd_mul_left r m)]
   have h2 : eval (z ^ (r ^ (s - 1))) (cyclotomic (m * r) ℂ) *
       eval (z ^ (r ^ (s - 1))) (cyclotomic m ℂ) =
       eval ((z ^ (r ^ (s - 1))) ^ r) (cyclotomic m ℂ) := by
     rw [← eval_mul, ← cyclotomic_expand_eq_cyclotomic_mul hr hrm, expand_eval]
   have hy : ‖z ^ (r ^ (s - 1))‖ = ‖z‖ ^ (r ^ (s - 1)) := norm_pow _ _
   have hy1 : 1 ≤ ‖z ^ (r ^ (s - 1))‖ := hy ▸ one_le_pow₀ hz
-  have h3 := norm_cyclotomic_ge m hm ((z ^ (r ^ (s - 1))) ^ r)
+  have h3 := q22 m hm ((z ^ (r ^ (s - 1))) ^ r)
     (by rw [norm_pow]; exact one_le_pow₀ hy1)
-  have h4 := norm_cyclotomic_le m hm (z ^ (r ^ (s - 1)))
+  have h4 := q21 m hm (z ^ (r ^ (s - 1)))
   rw [norm_pow, hy] at h3
   rw [hy] at h4
   rw [h1]
@@ -306,7 +307,7 @@ lemma lower_bound (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm 
         ‖eval (z ^ (r ^ (s - 1))) (cyclotomic m ℂ)‖ := by rw [← h2, norm_mul]
     _ ≤ _ := mul_le_mul_of_nonneg_left h4 (norm_nonneg _)
 
-lemma pow_ineq (u A c r : ℝ) (φ : ℕ) (hφ : φ ≠ 0) (hu : 0 < u + 1) (hc : 0 ≤ c)
+lemma q25 (u A c r : ℝ) (φ : ℕ) (hφ : φ ≠ 0) (hu : 0 < u + 1) (hc : 0 ≤ c)
     (hA : c * (u + 1) < A) (hr : r ≤ c ^ φ) : r * (u + 1) ^ φ < A ^ φ := by
   calc r * (u + 1) ^ φ ≤ c ^ φ * (u + 1) ^ φ := mul_le_mul_of_nonneg_right hr (pow_pos hu _).le
     _ = (c * (u + 1)) ^ φ := (mul_pow _ _ _).symm
@@ -329,49 +330,49 @@ lemma grow (u : ℝ) (hu : 14 / 5 ≤ u) : ∀ r : ℕ, 3 ≤ r → (r : ℝ) * 
     have h2 : (0:ℝ) ≤ (u + 1) * (u * r - r - 1) := mul_nonneg (by linarith) (by nlinarith)
     nlinarith
 
-lemma grow2 : ∀ r : ℕ, 11 ≤ r → (r : ℝ) * (Real.sqrt 2 + 1) < Real.sqrt 2 ^ r - 1 := by
-  have ht2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have ht : (1.4 : ℝ) < Real.sqrt 2 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have ht' : Real.sqrt 2 < 1.5 := by
+lemma q26 : ∀ r : ℕ, 11 ≤ r → (r : ℝ) * (sqrt 2 + 1) < sqrt 2 ^ r - 1 := by
+  have ht2 : sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
+  have ht : (1.4 : ℝ) < sqrt 2 := by
+    rw [lt_sqrt (by norm_num)]; norm_num
+  have ht' : sqrt 2 < 1.5 := by
     rw [Real.sqrt_lt' (by norm_num)]; norm_num
   intro r hr
   induction r, hr using Nat.le_induction with
   | base =>
-    have : Real.sqrt 2 ^ 11 = 32 * Real.sqrt 2 := by
+    have : sqrt 2 ^ 11 = 32 * sqrt 2 := by
       rw [show 11 = 2 * 5 + 1 by rfl, pow_succ, pow_mul, ht2]; norm_num
     rw [this]; push_cast; nlinarith
   | succ r hr ih =>
-    have h1 := mul_lt_mul_of_pos_left ih (by linarith : (0:ℝ) < Real.sqrt 2)
+    have h1 := mul_lt_mul_of_pos_left ih (by linarith : (0:ℝ) < sqrt 2)
     push_cast
     rw [pow_succ]
     have : (11:ℝ) ≤ r := by exact_mod_cast hr
     nlinarith
 
-lemma grow3 : ∀ r : ℕ, 4 ≤ r → 3 * r + 1 < 2 ^ r := by
+lemma q27 : ∀ r : ℕ, 4 ≤ r → 3 * r + 1 < 2 ^ r := by
   intro r hr
   induction r, hr using Nat.le_induction with
   | base => norm_num
   | succ r hr ih => rw [pow_succ]; omega
 
-lemma totient_ge_two (m : ℕ) (hm : 3 ≤ m) : 2 ≤ Nat.totient m := by
+lemma q28 (m : ℕ) (hm : 3 ≤ m) : 2 ≤ Nat.totient m := by
   have h1 := Nat.totient_even (by omega : 2 < m)
   have h2 : 0 < Nat.totient m := Nat.totient_pos.2 (by omega)
   obtain ⟨t, ht⟩ := h1
   omega
 
 
-lemma conclude (X u A r : ℝ) (φ : ℕ) (hu : 0 < u + 1) (LB : A ^ φ ≤ X * (u + 1) ^ φ)
+lemma q29 (X u A r : ℝ) (φ : ℕ) (hu : 0 < u + 1) (LB : A ^ φ ≤ X * (u + 1) ^ φ)
     (key : r * (u + 1) ^ φ < A ^ φ) : r < X :=
   lt_of_mul_lt_mul_right (lt_of_lt_of_le key LB) (pow_pos hu _).le
 
-lemma cyc_two_complex (n : ℕ) :
+lemma q30 (n : ℕ) :
     ‖eval (2:ℂ) (cyclotomic n ℂ)‖ = ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) := by
   have := cyclotomic.eval_apply (2:ℤ) n (Int.castRingHom ℂ)
   simp only [eq_intCast, Int.cast_ofNat] at this
   rw [this, Complex.norm_intCast, Nat.cast_natAbs, Int.cast_abs]
 
-lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod q) = n := by
+lemma q31 (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod q) = n := by
   have hN1 : 1 < (eval (2:ℤ) (cyclotomic n ℤ)).natAbs := by
     have := sub_one_lt_natAbs_cyclotomic_eval (n := n) (q := 2) (by omega) (by norm_num)
     simpa using this
@@ -403,7 +404,7 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
     have hqn := hall q hq hqN
     have hqΦ : (q:ℤ) ∣ eval (2:ℤ) (cyclotomic n ℤ) := Int.natCast_dvd.2 hqN
     have hq2 : q ≠ 2 := by rintro rfl; exact hodd (by exact_mod_cast hqΦ)
-    obtain ⟨h1, h2⟩ := P_lemma 2 (by norm_num) n q (by omega) hq hq2 hqn hqΦ
+    obtain ⟨h1, h2⟩ := q19 2 (by norm_num) n q (by omega) hq hq2 hqn hqΦ
     refine ⟨hqn, h1, ?_⟩
     by_contra hf
     push Not at hf
@@ -411,15 +412,15 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
     have : q ^ 2 ∣ (eval (2:ℤ) (cyclotomic n ℤ)).natAbs :=
       (hq.pow_dvd_iff_le_factorization (by omega)).2 hf
     exact Int.natCast_dvd.2 (by exact_mod_cast this)
-  have hle := le_of_prime_factors _ n 1 hN1 (by omega) hP
+  have hle := q20 _ n 1 hN1 (by omega) hP
   rw [pow_one] at hle
   obtain ⟨q0, hq0, hq0N⟩ := Nat.exists_prime_and_dvd hN1.ne'
   obtain ⟨hq0n, -, -⟩ := hP q0 hq0 hq0N
   have hq02 : q0 ≠ 2 := by
     rintro rfl; exact hodd (by exact_mod_cast (Int.natCast_dvd.2 hq0N))
-  have hrp : (gpf n).Prime := gpf_prime n (by omega)
+  have hrp : (gpf n).Prime := q14 n (by omega)
   have hr3 : 3 ≤ gpf n := by
-    have := le_gpf (by omega) hq0 hq0n
+    have := q16 (by omega) hq0 hq0n
     have := hq0.two_le
     omega
   set r := gpf n with hr
@@ -431,30 +432,30 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
   have hs : 1 ≤ s := by
     rcases Nat.eq_zero_or_pos s with h | h
     · exfalso
-      have hrn : r ∣ n := hr ▸ (gpf_dvd (by omega))
+      have hrn : r ∣ n := hr ▸ (q15 (by omega))
       rw [h, pow_zero, one_mul] at hnm; rw [hnm] at hrn; exact hrm hrn
     · exact h
-  have LB := lower_bound r s m hrp hs hm hrm (2:ℂ) (by norm_num)
-  rw [← hnm, cyc_two_complex] at LB
+  have LB := q24 r s m hrp hs hm hrm (2:ℂ) (by norm_num)
+  rw [← hnm, q30] at LB
   have h2n : ‖(2:ℂ)‖ = 2 := by norm_num
   rw [h2n] at LB
   have hφ : Nat.totient m ≠ 0 := (Nat.totient_pos.2 hm).ne'
   have hrR : (3:ℝ) ≤ r := by exact_mod_cast hr3
   have key : (r:ℝ) < ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) := by
-    apply conclude _ _ _ _ _ (by positivity) LB
+    apply q29 _ _ _ _ _ (by positivity) LB
     rcases (by omega : s = 1 ∨ 2 ≤ s) with hs1 | hs2
     · subst hs1
       simp only [Nat.sub_self, pow_zero, pow_one]
       rcases (by omega : r = 3 ∨ 4 ≤ r) with hr3' | hr4
       · have hm3 : 3 ≤ m := by rw [hr3', pow_one] at hnm; omega
-        have hφ2 := totient_ge_two m hm3
-        apply pow_ineq _ _ (23 / 10) _ _ hφ (by norm_num) (by norm_num)
+        have hφ2 := q28 m hm3
+        apply q25 _ _ (23 / 10) _ _ hφ (by norm_num) (by norm_num)
         · rw [hr3']; norm_num
         · rw [hr3']
           calc ((3:ℕ):ℝ) ≤ (23/10) ^ 2 := by norm_num
             _ ≤ _ := pow_le_pow_right₀ (by norm_num) hφ2
-      · apply pow_ineq _ _ r _ _ hφ (by norm_num) (by positivity)
-        · have := grow3 r hr4
+      · apply q25 _ _ r _ _ hφ (by norm_num) (by positivity)
+        · have := q27 r hr4
           have : ((3 * r + 1 : ℕ) : ℝ) < ((2 ^ r : ℕ) : ℝ) := by exact_mod_cast this
           push_cast at this
           linarith
@@ -464,7 +465,7 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
           le_trans hr3 (Nat.le_self_pow (by omega) r)
         calc (14 / 5 : ℝ) ≤ 2 ^ 3 := by norm_num
           _ ≤ _ := pow_le_pow_right₀ (by norm_num) h1
-      apply pow_ineq _ _ r _ _ hφ (by positivity) (by positivity)
+      apply q25 _ _ r _ _ hφ (by positivity) (by positivity)
       · exact grow _ hu r hr3
       · exact le_self_pow₀ (by linarith) hφ
   have : ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) ≤ r := by exact_mod_cast hle
@@ -474,50 +475,50 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
 lemma w_sq : (⟨1, 1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by
   ext <;> simp [pow_two]
 
-lemma w'_sq : (⟨-1, -1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by
+lemma q32 : (⟨-1, -1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by
   ext <;> simp [pow_two]
 
-lemma i2_sq : (⟨0, 2⟩ : GaussianInt) ^ 2 = ((-4 : ℤ) : GaussianInt) := by
+lemma q33 : (⟨0, 2⟩ : GaussianInt) ^ 2 = ((-4 : ℤ) : GaussianInt) := by
   ext <;> simp [pow_two]
 
-lemma i2_pow_even (t : ℕ) :
+lemma q34 (t : ℕ) :
     (⟨0, 2⟩ : GaussianInt) ^ (2 * t) = (((-4 : ℤ) ^ t : ℤ) : GaussianInt) := by
-  rw [pow_mul, i2_sq, Int.cast_pow]
+  rw [pow_mul, q33, Int.cast_pow]
 
-lemma norm_c_i2_sub_one (c : ℤ) :
+lemma q35 (c : ℤ) :
     ((c : GaussianInt) * ⟨0, 2⟩ - 1).norm = 1 + 4 * c ^ 2 := by
   simp [Zsqrtd.norm_def]; ring
 
-lemma re_c_w (c : ℤ) : ((c : GaussianInt) * ⟨1, 1⟩).re = c := by
+lemma q36 (c : ℤ) : ((c : GaussianInt) * ⟨1, 1⟩).re = c := by
   simp
 
-lemma re_c_i2_w (c : ℤ) : ((c : GaussianInt) * ⟨0, 2⟩ * ⟨1, 1⟩).re = -2 * c := by
+lemma q37 (c : ℤ) : ((c : GaussianInt) * ⟨0, 2⟩ * ⟨1, 1⟩).re = -2 * c := by
   simp; ring
 
-lemma norm_i2_pow_sub_one (j : ℕ) :
+lemma q38 (j : ℕ) :
     ((⟨0, 2⟩ : GaussianInt) ^ (2 * j + 1) - 1).norm = 4 ^ (2 * j + 1) + 1 := by
-  rw [pow_succ, i2_pow_even, norm_c_i2_sub_one]
+  rw [pow_succ, q34, q35]
   have h1 : ((-4 : ℤ) ^ j) ^ 2 = 16 ^ j := by
     rw [← pow_mul, mul_comm, pow_mul]; norm_num
   have h2 : (4 : ℤ) ^ (2 * j + 1) = 16 ^ j * 4 := by
     rw [pow_succ, pow_mul]; norm_num
   rw [h2, h1]; ring
 
-lemma re_w_pow (j : ℕ) : ∃ e, (((⟨1, 1⟩ : GaussianInt)) ^ (2 * j + 1)).re.natAbs = 2 ^ e := by
+lemma q39 (j : ℕ) : ∃ e, (((⟨1, 1⟩ : GaussianInt)) ^ (2 * j + 1)).re.natAbs = 2 ^ e := by
   rw [pow_succ, pow_mul, w_sq]
   rcases Nat.even_or_odd' j with ⟨t, rfl | rfl⟩
-  · rw [i2_pow_even, re_c_w]
+  · rw [q34, q36]
     refine ⟨2 * t, ?_⟩
     rw [Int.natAbs_pow, pow_mul]; norm_num
-  · rw [pow_succ, i2_pow_even, re_c_i2_w]
+  · rw [pow_succ, q34, q37]
     refine ⟨2 * t + 1, ?_⟩
     rw [Int.natAbs_mul, Int.natAbs_pow, pow_succ, pow_mul]; norm_num; ring
 
-lemma coprime_norms (k : ℕ) (hk : Odd k) (q : ℕ) (hq : q.Prime) (hq2 : q ≠ 2)
+lemma q40 (k : ℕ) (hk : Odd k) (q : ℕ) (hq : q.Prime) (hq2 : q ≠ 2)
     (h1 : (q:ℤ) ∣ ((⟨1, 1⟩ : GaussianInt) ^ k - 1).norm)
     (h2 : (q:ℤ) ∣ ((⟨1, 1⟩ : GaussianInt) ^ k + 1).norm) : False := by
   obtain ⟨j, rfl⟩ := hk
-  obtain ⟨e, he⟩ := re_w_pow j
+  obtain ⟨e, he⟩ := q39 j
   have hd : (((⟨1, 1⟩ : GaussianInt) ^ (2 * j + 1)) + 1).norm -
       (((⟨1, 1⟩ : GaussianInt) ^ (2 * j + 1)) - 1).norm =
       4 * ((⟨1, 1⟩ : GaussianInt) ^ (2 * j + 1)).re := by
@@ -533,12 +534,12 @@ lemma coprime_norms (k : ℕ) (hk : Odd k) (q : ℕ) (hq : q.Prime) (hq2 : q ≠
   · have : q ∣ 2 ^ e := he ▸ Int.natCast_dvd.1 h4
     exact hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).1 (hq.dvd_of_dvd_pow this))
 
-lemma norm_dvd_of_dvd {x y : GaussianInt} (h : x ∣ y) : x.norm ∣ y.norm := by
+lemma q41 {x y : GaussianInt} (h : x ∣ y) : x.norm ∣ y.norm := by
   obtain ⟨c, rfl⟩ := h
   rw [Zsqrtd.norm_mul]
   exact dvd_mul_right _ _
 
-lemma ord_of_root (k q : ℕ) (hk : Odd k) (hq : q.Prime) (hq2 : q ≠ 2) (hqk : ¬ q ∣ k)
+lemma q42 (k q : ℕ) (hk : Odd k) (hq : q.Prime) (hq2 : q ≠ 2) (hqk : ¬ q ∣ k)
     (φ : GaussianInt →+* ZMod q) (hφi : φ ⟨0, 1⟩ * φ ⟨0, 1⟩ = -1) (v : GaussianInt)
     (hv : v ^ 2 = ⟨0, 2⟩) (h0 : φ (eval v (cyclotomic k GaussianInt)) = 0) :
     orderOf (2 : ZMod q) = 4 * k := by
@@ -571,7 +572,7 @@ lemma ord_of_root (k q : ℕ) (hk : Odd k) (hq : q.Prime) (hq2 : q ≠ 2) (hqk :
   rw [h2eq, (Commute.all _ _).orderOf_mul_eq_mul_orderOf_of_coprime hco, ← hprim2.eq_orderOf,
     hord4, mul_comm]
 
-lemma exists_hom (q : ℕ) (hq : q.Prime) (ι : ZMod q) (hι : ι * ι = -1) (z : GaussianInt)
+lemma q43 (q : ℕ) (hq : q.Prime) (ι : ZMod q) (hι : ι * ι = -1) (z : GaussianInt)
     (hz : (q:ℤ) ∣ z.norm) : ∃ φ : GaussianInt →+* ZMod q, φ ⟨0, 1⟩ * φ ⟨0, 1⟩ = -1 ∧ φ z = 0 := by
   have := Fact.mk hq
   have hι1 : ι * ι = (((-1 : ℤ)) : ZMod q) := by simpa using hι
@@ -587,7 +588,7 @@ lemma exists_hom (q : ℕ) (hq : q.Prime) (ι : ZMod q) (hι : ι * ι = -1) (z 
   · refine ⟨Zsqrtd.lift ⟨-ι, hι2⟩, ?_, h⟩
     rw [Zsqrtd.lift_apply_apply]; simpa using hι
 
-lemma cyc_dvd_four (k : ℕ) (hk : Odd k) (v : GaussianInt) (hv : v ^ 2 = ⟨0, 2⟩) :
+lemma q44 (k : ℕ) (hk : Odd k) (v : GaussianInt) (hv : v ^ 2 = ⟨0, 2⟩) :
     eval v (cyclotomic k GaussianInt) ∣ ((eval (-4 : ℤ) (cyclotomic k ℤ) : ℤ) : GaussianInt) := by
   have h2 : ¬ 2 ∣ k := by rwa [← even_iff_two_dvd, Nat.not_even_iff_odd]
   have hd1 : cyclotomic k GaussianInt ∣ expand GaussianInt 2 (cyclotomic k GaussianInt) := by
@@ -598,23 +599,23 @@ lemma cyc_dvd_four (k : ℕ) (hk : Odd k) (v : GaussianInt) (hv : v ^ 2 = ⟨0, 
     obtain ⟨c, hc⟩ := hd1
     exact ⟨expand GaussianInt 2 c, by rw [hc, map_mul, hc]⟩
   have := eval_dvd (x := v) hd2
-  rw [expand_eval, expand_eval, hv, i2_sq] at this
+  rw [expand_eval, expand_eval, hv, q33] at this
   have h4 : eval (((-4 : ℤ)) : GaussianInt) (cyclotomic k GaussianInt) =
       ((eval (-4 : ℤ) (cyclotomic k ℤ) : ℤ) : GaussianInt) :=
     cyclotomic.eval_apply (-4 : ℤ) k (Int.castRingHom GaussianInt)
   rw [← h4]
   exact this
 
-lemma norm_toComplex_sq (z : GaussianInt) : ‖GaussianInt.toComplex z‖ ^ 2 = (z.norm : ℝ) := by
+lemma q45 (z : GaussianInt) : ‖GaussianInt.toComplex z‖ ^ 2 = (z.norm : ℝ) := by
   rw [GaussianInt.intCast_real_norm, Complex.normSq_eq_norm_sq]
 
 
-lemma gauss_lower (k r : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k ≠ 7) (h15 : k ≠ 15)
+lemma q46 (k r : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k ≠ 7) (h15 : k ≠ 15)
     (hrp : r.Prime) (hrk : r ∣ k) (hmax : ∀ t, t.Prime → t ∣ k → t ≤ r)
-    (z : ℂ) (hz : ‖z‖ = Real.sqrt 2) :
+    (z : ℂ) (hz : ‖z‖ = sqrt 2) :
     (r : ℝ) < ‖eval z (cyclotomic k ℂ)‖ := by
-  have ht2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have ht : (1.4 : ℝ) < Real.sqrt 2 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
+  have ht2 : sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
+  have ht : (1.4 : ℝ) < sqrt 2 := by rw [lt_sqrt (by norm_num)]; norm_num
   have hr2 : r ≠ 2 := by
     rintro h2; rw [h2] at hrk; exact (Nat.not_even_iff_odd.2 hk) (even_iff_two_dvd.2 hrk)
   have hr3 : 3 ≤ r := by have := hrp.two_le; omega
@@ -630,11 +631,11 @@ lemma gauss_lower (k r : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : 
     · exact h
   have hmk : m ∣ k := ⟨r ^ s, by rw [hkm]; ring⟩
   have hmodd : ¬ 2 ∣ m := fun h => (Nat.not_even_iff_odd.2 hk) (even_iff_two_dvd.2 (h.trans hmk))
-  have LB := lower_bound r s m hrp hs hm hrm z (by rw [hz]; linarith)
+  have LB := q24 r s m hrp hs hm hrm z (by rw [hz]; linarith)
   rw [← hkm, hz] at LB
   have hφ : Nat.totient m ≠ 0 := (Nat.totient_pos.2 hm).ne'
   have hrR : (3:ℝ) ≤ r := by exact_mod_cast hr3
-  apply conclude _ _ _ _ _ (by positivity) LB
+  apply q29 _ _ _ _ _ (by positivity) LB
   rcases (by omega : s = 1 ∨ 2 ≤ s) with hs1 | hs2
   · subst hs1
     simp only [Nat.sub_self, pow_zero, pow_one]
@@ -645,8 +646,8 @@ lemma gauss_lower (k r : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : 
       · rintro rfl; exact hrm htm
       · rintro rfl; exact hmodd htm
     by_cases h11 : 11 ≤ r
-    · apply pow_ineq _ _ r _ _ hφ (by positivity) (by positivity)
-      · exact grow2 r h11
+    · apply q25 _ _ r _ _ hφ (by positivity) (by positivity)
+      · exact q26 r h11
       · exact le_self_pow₀ (by linarith) hφ
     · interval_cases r
       · exfalso
@@ -677,37 +678,37 @@ lemma gauss_lower (k r : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : 
           have h96 : Nat.totient 9 = 6 := by decide
           rw [h96] at this
           exact Nat.le_of_dvd (Nat.totient_pos.2 hm) this
-        apply pow_ineq _ _ (7 / 4) _ _ hφ (by positivity) (by norm_num)
-        · rw [show Real.sqrt 2 ^ 5 = (Real.sqrt 2 ^ 2) ^ 2 * Real.sqrt 2 by ring, ht2]
+        apply q25 _ _ (7 / 4) _ _ hφ (by positivity) (by norm_num)
+        · rw [show sqrt 2 ^ 5 = (sqrt 2 ^ 2) ^ 2 * sqrt 2 by ring, ht2]
           linarith
         · calc ((5:ℕ):ℝ) ≤ (7 / 4) ^ 6 := by norm_num
             _ ≤ _ := pow_le_pow_right₀ (by norm_num) hφ6
       · norm_num at hrp
       · have hm3 : 3 ≤ m := by omega
-        have hφ2 := totient_ge_two m hm3
-        apply pow_ineq _ _ 3 _ _ hφ (by positivity) (by norm_num)
-        · rw [show Real.sqrt 2 ^ 7 = (Real.sqrt 2 ^ 2) ^ 3 * Real.sqrt 2 by ring, ht2]
+        have hφ2 := q28 m hm3
+        apply q25 _ _ 3 _ _ hφ (by positivity) (by norm_num)
+        · rw [show sqrt 2 ^ 7 = (sqrt 2 ^ 2) ^ 3 * sqrt 2 by ring, ht2]
           linarith
         · calc ((7:ℕ):ℝ) ≤ 3 ^ 2 := by norm_num
             _ ≤ _ := pow_le_pow_right₀ (by norm_num) hφ2
       · norm_num at hrp
       · norm_num at hrp
       · norm_num at hrp
-  · have hu : (14 / 5 : ℝ) ≤ Real.sqrt 2 ^ (r ^ (s - 1)) := by
+  · have hu : (14 / 5 : ℝ) ≤ sqrt 2 ^ (r ^ (s - 1)) := by
       have h1 : 3 ≤ r ^ (s - 1) :=
         le_trans hr3 (Nat.le_self_pow (by omega) r)
-      calc (14 / 5 : ℝ) ≤ Real.sqrt 2 ^ 3 := by
-            rw [show Real.sqrt 2 ^ 3 = Real.sqrt 2 ^ 2 * Real.sqrt 2 by ring, ht2]; linarith
+      calc (14 / 5 : ℝ) ≤ sqrt 2 ^ 3 := by
+            rw [show sqrt 2 ^ 3 = sqrt 2 ^ 2 * sqrt 2 by ring, ht2]; linarith
         _ ≤ _ := pow_le_pow_right₀ (by linarith) h1
-    apply pow_ineq _ _ r _ _ hφ (by positivity) (by positivity)
+    apply q25 _ _ r _ _ hφ (by positivity) (by positivity)
     · exact grow _ hu r hr3
     · exact le_self_pow₀ (by linarith) hφ
 
-lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k ≠ 7) (h15 : k ≠ 15)
+lemma q47 (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k ≠ 7) (h15 : k ≠ 15)
     (v : GaussianInt) (hv2 : v ^ 2 = ⟨0, 2⟩) (hvn : v.norm = 2) :
     ∃ q, q.Prime ∧ orderOf (2 : ZMod q) = 4 * k ∧ (q : ℤ) ∣ (v ^ k - 1).norm := by
-  have hvc : ‖GaussianInt.toComplex v‖ = Real.sqrt 2 := by
-    have h := norm_toComplex_sq v
+  have hvc : ‖GaussianInt.toComplex v‖ = sqrt 2 := by
+    have h := q45 v
     rw [hvn] at h; push_cast at h
     rw [← h, Real.sqrt_sq (norm_nonneg _)]
   obtain ⟨j, hj⟩ := hk
@@ -715,7 +716,7 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
     rw [← Zsqrtd.norm_mul]
     have : (v ^ k - 1) * (v ^ k + 1) = (⟨0, 2⟩ : GaussianInt) ^ k - 1 := by
       rw [← hv2, ← pow_mul, mul_comm 2 k, pow_mul]; ring
-    rw [this, hj, norm_i2_pow_sub_one]
+    rw [this, hj, q38]
   have hEodd : ¬ (2:ℤ) ∣ (v ^ k - 1).norm := by
     intro h
     have h1 : (2:ℤ) ∣ 4 ^ k + 1 := hE ▸ dvd_mul_of_dvd_left h _
@@ -723,26 +724,26 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
     have := dvd_sub h1 h4
     norm_num at this
   have hΦE : (eval v (cyclotomic k GaussianInt)).norm ∣ (v ^ k - 1).norm := by
-    apply norm_dvd_of_dvd
+    apply q41
     simpa using eval_dvd (x := v) (cyclotomic.dvd_X_pow_sub_one k GaussianInt)
   have hΦF : (eval v (cyclotomic k GaussianInt)).norm ∣
       eval (-4 : ℤ) (cyclotomic k ℤ) * eval (-4 : ℤ) (cyclotomic k ℤ) := by
-    have := norm_dvd_of_dvd (cyc_dvd_four k ⟨j, hj⟩ v hv2)
+    have := q41 (q44 k ⟨j, hj⟩ v hv2)
     rwa [Zsqrtd.norm_intCast] at this
-  have hrp : (gpf k).Prime := gpf_prime k (by omega)
-  have LBc := gauss_lower k (gpf k) ⟨j, hj⟩ hk5 h5 h7 h15 hrp (gpf_dvd (by omega))
-    (fun t ht htk => le_gpf (by omega) ht htk) _ hvc
+  have hrp : (gpf k).Prime := q14 k (by omega)
+  have LBc := q46 k (gpf k) ⟨j, hj⟩ hk5 h5 h7 h15 hrp (q15 (by omega))
+    (fun t ht htk => q16 (by omega) ht htk) _ hvc
   rw [cyclotomic.eval_apply v k GaussianInt.toComplex] at LBc
   have hLr : ((gpf k : ℕ) : ℝ) ^ 2 <
       ((eval v (cyclotomic k GaussianInt)).norm.natAbs : ℝ) := by
     rw [Nat.cast_natAbs, Int.cast_abs, abs_of_nonneg (by exact_mod_cast GaussianInt.norm_nonneg _),
-      ← norm_toComplex_sq]
+      ← q45]
     exact pow_lt_pow_left₀ LBc (by positivity) (by norm_num)
   have hr3 : 3 ≤ gpf k := by
     have := hrp.two_le
     have : gpf k ≠ 2 := by
       intro h2
-      have hd : 2 ∣ k := h2 ▸ (gpf_dvd (by omega))
+      have hd : 2 ∣ k := h2 ▸ (q15 (by omega))
       exact (Nat.not_even_iff_odd.2 ⟨j, hj⟩) (even_iff_two_dvd.2 hd)
     omega
   have hL1 : 1 < (eval v (cyclotomic k GaussianInt)).norm.natAbs := by
@@ -764,8 +765,8 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
       push_cast at h4
       rw [← mul_pow]; norm_num
       linear_combination h4
-    obtain ⟨φ, hφi, hφ0⟩ := exists_hom q hq _ hι _ hqZ
-    exact ⟨q, hq, ord_of_root k q ⟨j, hj⟩ hq hq2 hqk φ hφi v hv2 hφ0, hqE⟩
+    obtain ⟨φ, hφi, hφ0⟩ := q43 q hq _ hι _ hqZ
+    exact ⟨q, hq, q42 k q ⟨j, hj⟩ hq hq2 hqk φ hφi v hv2 hφ0, hqE⟩
   · exfalso
     push Not at hex
     have hP : ∀ q, q.Prime → q ∣ (eval v (cyclotomic k GaussianInt)).norm.natAbs →
@@ -778,7 +779,7 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
       have hqF : (q:ℤ) ∣ eval (-4 : ℤ) (cyclotomic k ℤ) :=
         hqp.dvd_of_dvd_pow (n := 2) (by rw [sq]; exact hqZ.trans hΦF)
       have hq2 : q ≠ 2 := by rintro rfl; exact hEodd (by exact_mod_cast hqZ.trans hΦE)
-      obtain ⟨h1, h2⟩ := P_lemma (-4) (by norm_num) k q (by omega) hq hq2 hqk hqF
+      obtain ⟨h1, h2⟩ := q19 (-4) (by norm_num) k q (by omega) hq hq2 hqk hqF
       refine ⟨hqk, h1, ?_⟩
       have hF0 : eval (-4 : ℤ) (cyclotomic k ℤ) ≠ 0 := by
         intro h0; apply h2; rw [h0]; exact dvd_zero _
@@ -796,19 +797,19 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
       have := (Nat.factorization_le_iff_dvd (by omega) (mul_ne_zero hFa hFa)).2 hdvd q
       rw [Nat.factorization_mul hFa hFa, Finsupp.add_apply] at this
       omega
-    have hle := le_of_prime_factors _ k 2 hL1 (by omega) hP
+    have hle := q20 _ k 2 hL1 (by omega) hP
     have : ((eval v (cyclotomic k GaussianInt)).norm.natAbs : ℝ) ≤
         ((gpf k : ℕ) : ℝ) ^ 2 := by exact_mod_cast hle
     linarith
 
-lemma two_pow_dvd_of_orderOf_dvd {q d n : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d)
+lemma q48 {q d n : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d)
     (hd : d ∣ n) : q ∣ 2 ^ n - 1 := by
   obtain ⟨c, rfl⟩ := hd
-  refine (two_pow_dvd_of_orderOf h).trans ?_
+  refine (q17 h).trans ?_
   rw [pow_mul]
   simpa using Nat.sub_dvd_pow_sub_pow (2 ^ d) 1 c
 
-lemma two_primes (n q1 q2 : ℕ) (_hn : 0 < n) (h1 : 2 ≤ q1) (h2 : 2 ≤ q2) (hne : q1 ≠ q2)
+lemma q49 (n q1 q2 : ℕ) (_hn : 0 < n) (h1 : 2 ≤ q1) (h2 : 2 ≤ q2) (hne : q1 ≠ q2)
     (hd1 : n ∣ q1 - 1) (hd2 : n ∣ q2 - 1) : 2 * n < q1 ∨ 2 * n < q2 := by
   obtain ⟨t1, ht1⟩ := hd1
   obtain ⟨t2, ht2⟩ := hd2
@@ -822,10 +823,10 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
   rcases Nat.even_or_odd' n with ⟨d, rfl | rfl⟩
   · rcases Nat.even_or_odd' d with ⟨e, rfl | rfl⟩
     · rcases Nat.even_or_odd' e with ⟨f, rfl | rfl⟩
-      · obtain ⟨q, hq, hord⟩ := zsigmondy (2 * (2 * (2 * f))) (by omega)
+      · obtain ⟨q, hq, hord⟩ := q31 (2 * (2 * (2 * f))) (by omega)
         have := Fact.mk hq
-        have hdvd := dvd_sub_one_of_orderOf hord (by omega)
-        refine ⟨q, hq, two_pow_dvd_of_orderOf hord, ?_⟩
+        have hdvd := q18 hord (by omega)
+        refine ⟨q, hq, q17 hord, ?_⟩
         obtain ⟨t, ht⟩ := hdvd
         have hq2 := hq.two_le
         rcases (by omega : t = 0 ∨ t = 1 ∨ 2 ≤ t) with h | h | h
@@ -853,32 +854,32 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
         · exact ⟨113, by norm_num, by norm_num, by norm_num⟩
         · exact ⟨1321, by norm_num, by norm_num, by norm_num⟩
         · have hk : Odd (2 * f + 1) := ⟨f, rfl⟩
-          obtain ⟨q1, hq1, hord1, hd1⟩ := gauss_main (2 * f + 1) hk (by omega) (by omega)
+          obtain ⟨q1, hq1, hord1, hd1⟩ := q47 (2 * f + 1) hk (by omega) (by omega)
             (by omega) (by omega) ⟨1, 1⟩ w_sq (by rfl)
-          obtain ⟨q2, hq2, hord2, hd2⟩ := gauss_main (2 * f + 1) hk (by omega) (by omega)
-            (by omega) (by omega) ⟨-1, -1⟩ w'_sq (by rfl)
+          obtain ⟨q2, hq2, hord2, hd2⟩ := q47 (2 * f + 1) hk (by omega) (by omega)
+            (by omega) (by omega) ⟨-1, -1⟩ q32 (by rfl)
           have hneg : (⟨-1, -1⟩ : GaussianInt) ^ (2 * f + 1) - 1 =
               -((⟨1, 1⟩ : GaussianInt) ^ (2 * f + 1) + 1) := by
             rw [show (⟨-1, -1⟩ : GaussianInt) = -⟨1, 1⟩ by ext <;> simp, Odd.neg_pow hk]; ring
           rw [hneg, Zsqrtd.norm_neg] at hd2
           have := Fact.mk hq1
           have := Fact.mk hq2
-          have hdv1 := dvd_sub_one_of_orderOf hord1 (by omega)
-          have hdv2 := dvd_sub_one_of_orderOf hord2 (by omega)
+          have hdv1 := q18 hord1 (by omega)
+          have hdv2 := q18 hord2 (by omega)
           have hq1_2 : q1 ≠ 2 := by
             rintro rfl; have := Nat.le_of_dvd (by norm_num) hdv1; omega
           have hne : q1 ≠ q2 := by
-            rintro rfl; exact coprime_norms _ hk q1 hq1 hq1_2 hd1 hd2
-          rcases two_primes (4 * (2 * f + 1)) q1 q2 (by omega) hq1.two_le hq2.two_le hne hdv1
+            rintro rfl; exact q40 _ hk q1 hq1 hq1_2 hd1 hd2
+          rcases q49 (4 * (2 * f + 1)) q1 q2 (by omega) hq1.two_le hq2.two_le hne hdv1
             hdv2 with h | h
-          · exact ⟨q1, hq1, two_pow_dvd_of_orderOf hord1, h⟩
-          · exact ⟨q2, hq2, two_pow_dvd_of_orderOf hord2, h⟩
-    · obtain ⟨q1, hq1, hord1⟩ := zsigmondy (2 * (2 * e + 1)) (by omega)
-      obtain ⟨q2, hq2, hord2⟩ := zsigmondy (2 * e + 1) (by omega)
+          · exact ⟨q1, hq1, q17 hord1, h⟩
+          · exact ⟨q2, hq2, q17 hord2, h⟩
+    · obtain ⟨q1, hq1, hord1⟩ := q31 (2 * (2 * e + 1)) (by omega)
+      obtain ⟨q2, hq2, hord2⟩ := q31 (2 * e + 1) (by omega)
       have := Fact.mk hq1
       have := Fact.mk hq2
-      have hdv1 := dvd_sub_one_of_orderOf hord1 (by omega)
-      have hdv2 := dvd_sub_one_of_orderOf hord2 (by omega)
+      have hdv1 := q18 hord1 (by omega)
+      have hdv2 := q18 hord2 (by omega)
       have hq2odd : q2 % 2 = 1 := by
         rcases hq2.eq_two_or_odd with h | h
         · subst h; have := Nat.le_of_dvd (by norm_num) hdv2; omega
@@ -888,13 +889,13 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
           (Nat.dvd_of_mod_eq_zero (by omega)) hdv2
       have hne : q1 ≠ q2 := by
         rintro rfl; rw [hord1] at hord2; omega
-      rcases two_primes (2 * (2 * e + 1)) q1 q2 (by omega) hq1.two_le hq2.two_le hne hdv1
+      rcases q49 (2 * (2 * e + 1)) q1 q2 (by omega) hq1.two_le hq2.two_le hne hdv1
         hdv2' with h | h
-      · exact ⟨q1, hq1, two_pow_dvd_of_orderOf hord1, h⟩
-      · exact ⟨q2, hq2, two_pow_dvd_of_orderOf_dvd hord2 (Dvd.intro_left 2 rfl), h⟩
-  · obtain ⟨q, hq, hord⟩ := zsigmondy (2 * d + 1) (by omega)
+      · exact ⟨q1, hq1, q17 hord1, h⟩
+      · exact ⟨q2, hq2, q48 hord2 (Dvd.intro_left 2 rfl), h⟩
+  · obtain ⟨q, hq, hord⟩ := q31 (2 * d + 1) (by omega)
     have := Fact.mk hq
-    have hdv := dvd_sub_one_of_orderOf hord (by omega)
+    have hdv := q18 hord (by omega)
     have hqodd : q % 2 = 1 := by
       rcases hq.eq_two_or_odd with h | h
       · subst h; have := Nat.le_of_dvd (by norm_num) hdv; omega
@@ -903,7 +904,7 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
       Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.coprime_two_left.2 ⟨d, rfl⟩)
         (Nat.dvd_of_mod_eq_zero (by omega)) hdv
     have := Nat.le_of_dvd (by have := hq.two_le; omega) hdv'
-    exact ⟨q, hq, two_pow_dvd_of_orderOf hord, by omega⟩
+    exact ⟨q, hq, q17 hord, by omega⟩
 
 end OMA977
 
@@ -914,7 +915,7 @@ theorem schinzel_bound : OMA.R_oeis_a334133_R1.H1 := by
   intro n hn
   obtain ⟨q,hq,hd,lower⟩ := OMA977.main n (by omega)
   have hpos : 1 < (2:ℕ)^n := Nat.one_lt_two_pow (by omega)
-  exact Nat.le_trans lower (Finset.le_sup (f := id) (Nat.mem_primeFactors.mpr ⟨hq,hd,by omega⟩))
+  exact Nat.le_trans lower (le_sup (f := id) (Nat.mem_primeFactors.mpr ⟨hq,hd,by omega⟩))
 
 end EldarComplete
 

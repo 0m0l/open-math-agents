@@ -757,59 +757,19 @@ theorem a_rec (m : ℕ) : (a (m + 5) : ℤ) = (6 : ℤ) * (a (m + 4) : ℤ) + (-
 
 theorem v1 : a 1 = 0 := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, a_code]
-  have e : ∀ cc ∈ range 4, (if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 0 else 0) =
-      (if rgsC 0 cc = true then tab0 (enc 0 cc (limC 0 cc) 0) else 0) := by
-    intro cc hcc
-    split_ifs with hg
-    · exact tab_eq0 _ (init_ok cc (mem_range.mp hcc) hg).1
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  have h := tabs_split.2.2.2.2.2.2.2.2.2.1
-  unfold cval0 at h
-  exact beq_iff_eq.mp h
+  decide +kernel
 
 theorem v2 : a 2 = 2 := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, a_code]
-  have e : ∀ cc ∈ range 4, (if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 1 else 0) =
-      (if rgsC 0 cc = true then tab1 (enc 0 cc (limC 0 cc) 0) else 0) := by
-    intro cc hcc
-    split_ifs with hg
-    · exact tab_eq1 _ (init_ok cc (mem_range.mp hcc) hg).1
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  have h := tabs_split.2.2.2.2.2.2.2.2.2.2.1
-  unfold cval1 at h
-  exact beq_iff_eq.mp h
+  decide +kernel
 
 theorem v3 : a 3 = 8 := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, a_code]
-  have e : ∀ cc ∈ range 4, (if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 2 else 0) =
-      (if rgsC 0 cc = true then tab2 (enc 0 cc (limC 0 cc) 0) else 0) := by
-    intro cc hcc
-    split_ifs with hg
-    · exact tab_eq2 _ (init_ok cc (mem_range.mp hcc) hg).1
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  have h := tabs_split.2.2.2.2.2.2.2.2.2.2.2.1
-  unfold cval2 at h
-  exact beq_iff_eq.mp h
+  decide +kernel
 
 theorem v4 : a 4 = 26 := by
   rw [show (4 : ℕ) = 3 + 1 from rfl, a_code]
-  have e : ∀ cc ∈ range 4, (if rgsC 0 cc = true then Ncode (enc 0 cc (limC 0 cc) 0) 3 else 0) =
-      (if rgsC 0 cc = true then tab3 (enc 0 cc (limC 0 cc) 0) else 0) := by
-    intro cc hcc
-    split_ifs with hg
-    · exact tab_eq3 _ (init_ok cc (mem_range.mp hcc) hg).1
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-  have h := tabs_split.2.2.2.2.2.2.2.2.2.2.2.2
-  unfold cval3 at h
-  exact beq_iff_eq.mp h
+  decide +kernel
 
 /-- Barker's g.f., as A(x) ((1 - 3 * X + X ^ 2) ^ 2) = 2 * X ^ 2 * (1 - 2 * X) in Z[[x]], with A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - 3 * X + X ^ 2) ^ 2) = 2 * X ^ 2 * (1 - 2 * X) := by

@@ -23,12 +23,7 @@ theorem shiftSum (r : ℕ) (hr : 0 < r) (s : ℕ) :
       by_cases h0 : ρ = 0
       · simp [h0]
       · rw [if_neg h0]
-        have hpos : (0 : ℤ) < ((n + 1 : ℕ) : ℤ) := by positivity
-        refine ((Int.ediv_emod_unique hpos).mpr
-          (⟨?_, ?_, ?_⟩ : ((n + 1 : ℕ) : ℤ) - (ρ : ℤ) + ((n + 1 : ℕ) : ℤ) * (-1) = _ ∧ _ ∧ _)).1
-        · push_cast; ring
-        · push_cast; omega
-        · push_cast; omega
+        exact Int.ediv_eq_neg_one_of_neg_of_le (by omega) (by omega)
     rw [sum_congr rfl h2, sum_ite, sum_const_zero, sum_const]
     have hc : ((range (n + 1)).filter (fun ρ => ¬ ρ = 0)).card = n := by
       have : (range (n + 1)).filter (fun ρ => ¬ ρ = 0) = (range (n + 1)).erase 0 := by
@@ -95,13 +90,8 @@ theorem main_proof : type_of% @OMA.S_arxiv_2604_17080.main := by
     intro s k
     have h1 : ((s : ℚ) - (e k : ℚ)) = (((s : ℤ) - (e k : ℤ) : ℤ) : ℚ) := by push_cast; ring
     rw [h1, Rat.floor_intCast_div_natCast]
-    have h2 : (s : ℤ) - (e k : ℤ)
-        = ((s : ℤ) - ((e k % r : ℕ) : ℤ)) + (r : ℤ) * (-((e k / r : ℕ) : ℤ)) := by
-      have := Nat.div_add_mod (e k) r
-      have h3 : (e k : ℤ) = (r : ℤ) * ((e k / r : ℕ) : ℤ) + ((e k % r : ℕ) : ℤ) := by
-        exact_mod_cast this.symm
-      linarith
-    rw [h2, Int.add_mul_ediv_left _ _ hrz]
+    rw [Int.natCast_emod, Int.natCast_ediv, Int.emod_def, ← sub_add,
+      Int.add_mul_ediv_left _ _ hrz]
     ring
   have part1 : ∀ s : ℕ, 2 * ∑ k, (⌊((s : ℚ) - (e k : ℚ)) / (r : ℚ)⌋ + 1) =
       2 * (r : ℤ) * ((s : ℤ) + 1) - (r : ℤ) * ((r : ℤ) - 1) * ((d : ℤ) - 1) := by

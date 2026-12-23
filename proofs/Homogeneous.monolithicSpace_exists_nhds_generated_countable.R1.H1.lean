@@ -1,12 +1,13 @@
 import OMAReductions.R_Homogeneous_monolithicSpace_exists_nhds_generated_countable_R1
--- Credit: @LordMike
+-- Original proof and first-solve credit: @LordMike, PR #95205.
+-- Shorter compactness argument: @ANaka.
 
 /-!
 The separable case. Monolithicity bounds the network weight of the whole space by its density,
 so a countable network exists. In a compact Hausdorff space with a countable network N, for a
 point x take, for each member n of N whose closure misses x, a closed neighbourhood of x missing
 that closure; these countably many neighbourhoods meet in the point x alone, and compactness makes
-their finite intersections a neighbourhood basis.
+the generated filter converge by uniqueness of its cluster point.
 -/
 
 open scoped Cardinal Topology
@@ -37,22 +38,12 @@ lemma countablyGenerated_of_network {X : Type} [TopologicalSpace X] [T2Space X] 
     exact this (subset_closure hyn)
   have heq : 𝓝 x = ⨅ n, Filter.principal (K n) := by
     refine le_antisymm (le_iInf fun n => Filter.le_principal_iff.2 (hKx n)) ?_
-    intro W hW
-    obtain ⟨V, hVW, hV, hxV⟩ := mem_nhds_iff.1 hW
-    obtain ⟨u, hu⟩ := (hV.isClosed_compl.isCompact).elim_finite_subfamily_closed K hKc (by
-      ext y
-      simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_empty_iff_false, iff_false]
-      rintro ⟨hyV, hy⟩
-      exact hyV (by rw [Set.mem_singleton_iff.1 (hsub hy)]; exact hxV))
-    have hsubV : (⋂ i ∈ u, K i) ⊆ V := by
-      intro y hy
-      by_contra hyV
-      have : y ∈ Vᶜ ∩ ⋂ i ∈ u, K i := ⟨hyV, hy⟩
-      rw [hu] at this
-      exact this
-    refine Filter.mem_of_superset ?_ (hsubV.trans hVW)
-    exact (Filter.biInter_finset_mem u).2 fun i _ =>
-      Filter.mem_iInf_of_mem i (Filter.mem_principal_self _)
+    apply le_nhds_of_unique_clusterPt
+    intro y hy
+    apply Set.mem_singleton_iff.mp
+    apply hsub
+    exact Set.mem_iInter.mpr fun n =>
+      isClosed_iff_clusterPt.mp (hKc n) y (hy.mono (iInf_le _ n))
   rw [heq]
   infer_instance
 
@@ -60,18 +51,14 @@ lemma countablyGenerated_of_network {X : Type} [TopologicalSpace X] [T2Space X] 
 lemma exists_countable_network (X : Type) [TopologicalSpace X] [Homogeneous.MonolithicSpace X]
     [TopologicalSpace.SeparableSpace X] :
     ∃ N : Set (Set X), TopologicalSpace.IsNetwork N ∧ N.Countable := by
-  obtain ⟨s, hsc, hsd⟩ := TopologicalSpace.exists_countable_dense X
-  have hnw := (Homogeneous.monolithicSpace_iff_networkWeight_closure_le X).1 inferInstance s
-  obtain ⟨M, hM, hMc⟩ :=
-    TopologicalSpace.exists_isNetwork_mk_add_aleph0_eq_networkWeight (X := closure s)
-  let e : X ≃ₜ closure s :=
-    (Homeomorph.Set.univ X).symm.trans (Homeomorph.setCongr hsd.closure_eq.symm)
-  refine ⟨(e ⁻¹' ·) '' M, hM.preimage e.isInducing, Set.Countable.image ?_ _⟩
-  rw [← Cardinal.le_aleph0_iff_set_countable]
-  calc #M ≤ #M + ℵ₀ := le_self_add
-    _ = _ := hMc
-    _ ≤ #s + ℵ₀ := hnw
-    _ = ℵ₀ := Cardinal.add_eq_right le_rfl hsc.le_aleph0 |>.trans rfl
+  have hnw : TopologicalSpace.networkWeight X ≤ ℵ₀ :=
+    (Homeomorph.Set.univ X).symm.isInducing.networkWeight_le.trans
+      ((Homogeneous.MonolithicSpace.networkWeight_le_density (Set.univ : Set X)).trans
+        (TopologicalSpace.density_le_aleph0_iff.mpr inferInstance))
+  obtain ⟨N, hN, hcard⟩ :=
+    TopologicalSpace.exists_isNetwork_mk_add_aleph0_eq_networkWeight (X := X)
+  exact ⟨N, hN, Cardinal.le_aleph0_iff_set_countable.mp
+    ((le_self_add : #N ≤ #N + ℵ₀).trans (hcard.trans_le hnw))⟩
 
 end OMA.R1FCMono
 

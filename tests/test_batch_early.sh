@@ -54,9 +54,26 @@ prepare() {
 }
 sandbox() {
   printf '%s\n' '{"ok":true,"verdict":"accepted","file":"proofs/shared.lean","reason":"kernel accepted"}' > "$1/verdict.json"
+  echo 'wall=1.00 cpu=0.90 maxrss_mb=12 lint=0.10 lintread=0.00 total=0.80' > "$1/times"
 }
-early_check "$seed" "$BATCH_EARLY_RESULTS"
+# A previous census can save speculative work, but only for the exact revision.
+printf '11\t%s\t%s\n' "$(head 11)" "$(date +%s)" > "$seed/census/batch-defer.tsv"
+early_check "$seed" "$BATCH_EARLY_RESULTS" > "$T/batch.log"
+[[ ! -e "$BATCH_EARLY_RESULTS/11.json" ]]
+# Deferring the first known filing must not send a later filing of the same proof to Lean.
+cp "$seed/shard/routes.tsv" "$T/initial-routes.tsv"
+printf '%s\t%s\t%s\n' "$base" "$(head 10)" proofs/shared.lean >> "$seed/shard/routes.tsv"
+printf '10\t%s\t%s\n' "$(head 10)" "$(date +%s)" > "$seed/census/batch-defer.tsv"
+early_check "$seed" "$BATCH_EARLY_RESULTS" > "$T/first-deferred.log"
+[[ ! -e "$BATCH_EARLY_RESULTS/10.json" && ! -e "$BATCH_EARLY_RESULTS/11.json" ]]
+mv "$T/initial-routes.tsv" "$seed/shard/routes.tsv"
+rm "$seed/census/batch-defer.tsv"
+early_check "$seed" "$BATCH_EARLY_RESULTS" > "$T/early.log"; cat "$T/early.log"
 [[ $(ls "$BATCH_EARLY_RESULTS") == 11.json && ! -s "$BC/verdicts.jsonl" && ! -s "$BC/done.tsv" ]]
+# each check it compiles logs its times line (tools/batch_check.sh check_times) after its start
+[[ $(grep -E ' early shard 0: (starting #|#[0-9]+ [0-9a-f]{10} check times: )' "$T/early.log" | sed -E 's/^[0-9:]+ //') == \
+   "early shard 0: starting #11 $(head 11 | cut -c1-10)
+early shard 0: #11 $(head 11 | cut -c1-10) check times: wall=1.00 cpu=0.90 maxrss_mb=12 lint=0.10 lintread=0.00 total=0.80" ]]
 
 # The ordinary shard uses its own complete discovery and selects the older PR.
 declare -a LANE_ITEM=()

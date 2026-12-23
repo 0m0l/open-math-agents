@@ -7,80 +7,54 @@ namespace OMA.S_mo_455774
 
 variable {G : Type*} [Group G] (S : Finset G)
 
-private theorem ball_mono : Monotone (wordBall S) := by
-  classical
-  intro m n h
-  exact Finset.pow_subset_pow_right (Finset.mem_insert_self _ _) h
+private theorem ball_mono : Monotone (wordBall S) := fun _ _ ↦
+  Finset.pow_subset_pow_right (Finset.mem_insert_self _ _)
 
 private theorem ball_succ (n : ℕ) :
-    wordBall S (n + 1) = wordBall S n * insert 1 (directions S) := by
-  classical
-  exact pow_succ _ _
+    wordBall S (n + 1) = wordBall S n * insert 1 (directions S) := pow_succ _ _
 
 private theorem inv_mem_directions {a : G} (ha : a ∈ directions S) :
     a⁻¹ ∈ directions S := by
-  classical
-  simp only [directions, Finset.mem_erase, Finset.mem_union, Finset.mem_inv',
-    inv_inv, inv_ne_one] at ha ⊢
-  exact ⟨ha.1, ha.2.symm⟩
+  simp_all [directions, or_comm]
 
-/-- The shell at distance exactly `n + 1`. -/
-private noncomputable def shell (n : ℕ) : Finset G := by
-  classical
-  exact wordBall S (n + 1) \ wordBall S n
+private noncomputable def shell (n : ℕ) := wordBall S (n + 1) \ wordBall S n
 
 private theorem shell_zero : shell S 0 = directions S := by
-  classical
-  ext x
-  simp [shell, wordBall, directions, Finset.mem_sdiff]
+  ext
+  simp [shell, wordBall, directions]
   tauto
 
-/-- Every point of a positive-radius shell has a step leading back to the
-preceding ball, so it contributes at most `d - 1` points to the next shell. -/
 private theorem shell_step (n : ℕ) :
     (shell S (n + 1)).card ≤ (shell S n).card * ((directions S).card - 1) := by
-  classical
   let forward (x : G) := ((directions S).image (x * ·)) \ wordBall S (n + 1)
   have cover : shell S (n + 1) ⊆ (shell S n).biUnion forward := by
     intro w hw
     obtain ⟨hwBall, hwOut⟩ := Finset.mem_sdiff.mp hw
     rw [ball_succ] at hwBall
     obtain ⟨x, hx, a, ha, rfl⟩ := Finset.mem_mul.mp hwBall
-    have hxOut : x ∉ wordBall S n := by
-      intro h
-      exact hwOut ((ball_succ S n).symm ▸ Finset.mul_mem_mul h ha)
-    have haDir : a ∈ directions S := by
-      rcases Finset.mem_insert.mp ha with rfl | h
-      · exact False.elim (hwOut (by simpa using hx))
-      · exact h
-    exact Finset.mem_biUnion.mpr ⟨x, Finset.mem_sdiff.mpr ⟨hx, hxOut⟩,
-      Finset.mem_sdiff.mpr ⟨Finset.mem_image.mpr ⟨a, haDir, rfl⟩, hwOut⟩⟩
+    have := (Finset.mem_insert.mp ha).resolve_left (by rintro rfl; simp_all)
+    exact Finset.mem_biUnion.mpr ⟨x, Finset.mem_sdiff.mpr ⟨hx, fun h ↦ hwOut
+      (ball_succ S n ▸ Finset.mul_mem_mul h ha)⟩, by simp_all [forward]⟩
   apply (Finset.card_le_card cover).trans
   apply Finset.card_biUnion_le_card_mul
   intro x hx
   obtain ⟨hxBall, hxOut⟩ := Finset.mem_sdiff.mp hx
   rw [ball_succ] at hxBall
   obtain ⟨y, hy, a, ha, rfl⟩ := Finset.mem_mul.mp hxBall
-  have haDir : a ∈ directions S := by
-    rcases Finset.mem_insert.mp ha with rfl | h
-    · exact False.elim (hxOut (by simpa using hy))
-    · exact h
-  let neighbors := (directions S).image (y * a * ·)
-  have hyNeighbors : y ∈ neighbors :=
+  have haDir := (Finset.mem_insert.mp ha).resolve_left (by rintro rfl; simp_all)
+  have hyNeighbors : y ∈ (directions S).image (y * a * ·) :=
     Finset.mem_image.mpr ⟨a⁻¹, inv_mem_directions S haDir, by simp⟩
-  have hyBall : y ∈ wordBall S (n + 1) := ball_mono S (Nat.le_succ n) hy
-  have hsub : forward (y * a) ⊆ neighbors.erase y := by
-    intro w hw
-    obtain ⟨hmem, hout⟩ := Finset.mem_sdiff.mp hw
-    exact Finset.mem_erase.mpr ⟨fun heq ↦ hout (heq ▸ hyBall), hmem⟩
+  have hsub : forward (y * a) ⊆ ((directions S).image (y * a * ·)).erase y := fun w hw ↦ by
+    simp_all [forward]
+    exact fun h ↦ hw.2 (h ▸ ball_mono S n.le_succ hy)
   refine (Finset.card_le_card hsub).trans ?_
   rw [Finset.card_erase_of_mem hyNeighbors]
   exact Nat.sub_le_sub_right Finset.card_image_le 1
 
+
 private theorem ball_count_bound (n : ℕ) :
     (wordBall S n).card ≤
       (1 + n * (directions S).card) * (max 1 ((directions S).card - 1)) ^ n := by
-  classical
   let d := (directions S).card
   let b := max 1 (d - 1)
   have hb : 1 ≤ b := le_max_left _ _
@@ -142,7 +116,6 @@ private theorem branching_rate :
 private theorem block_rate (k : ℕ) (hk : 0 < k) :
     logRate (fun n ↦ (wordBall S n).card) ≤
       ENNReal.log ((wordBall S k).card : ℝ≥0∞) / (k : EReal) := by
-  classical
   let u := fun n : ℕ ↦ ((wordBall S n).card : ℝ≥0∞)
   have hu : Monotone u := fun _ _ h ↦ by
     dsimp only [u]
@@ -161,7 +134,6 @@ end OMA.S_mo_455774
 
 open OMA.S_mo_455774 in
 theorem OMA.solution : type_of% @OMA.S_mo_455774.main := by
-  classical
   intro G _ S
   refine ⟨expGrowthSup_monotone (fun n ↦ ?_), branching_rate S, block_rate S⟩
   exact_mod_cast (Finset.card_image_le (s := wordBall S n) (f := ConjClasses.mk))

@@ -1,0 +1,28 @@
+{
+  "id": "flagged-hesse-ququart-projective-simulability",
+  "title": "Is the flagged Hesse POVM the most nonprojective ququart measurement?",
+  "statement": "A positive operator-valued measure (POVM) with $N\\ge1$ outcomes on $\\mathbb C^4$ is a family $(E_a)_{a=1}^N$ of positive semidefinite $4\\times4$ matrices with $\\sum_a E_a=I_4$. At visibility $v\\in[0,1]$ its depolarized effects are\n$$D_v(E)_a=v E_a+(1-v)\\frac{\\operatorname{Tr}(E_a)}{4}I_4.$$\n\nA POVM $(M_a)$ is projective-simulable on $\\mathbb C^4$ if there are a positive integer $L$, weights $p_j\\ge0$ with $\\sum_{j=1}^L p_j=1$, and matrices $P_{j,a}$ with $P_{j,a}=P_{j,a}^{\\dagger}=P_{j,a}^2$, $P_{j,a}P_{j,b}=0$ for $a\\ne b$, and $\\sum_a P_{j,a}=I_4$ for each $j$, such that $M_a=\\sum_{j=1}^L p_jP_{j,a}$ for every $a$. Zero projectors are allowed. Deterministic relabeling can be absorbed into the $P_{j,a}$, and random relabeling can be included in the mixture.\n\nDefine the ten-outcome flagged Hesse POVM $F$ using the standard basis $e_0,e_1,e_2,e_3$ of $\\mathbb C^4$. Put $\\omega=(-1+i\\sqrt{3})/2$ and $z_{r,k}=e_{(r+1)\\bmod 3}-\\omega^k e_{(r+2)\\bmod 3}$ for $r,k\\in\\{0,1,2\\}$. Its nine Hesse effects are $z_{r,k}z_{r,k}^{\\dagger}/6$ and its tenth effect is $e_3e_3^{\\dagger}$.\n\nIf $D_v(F)$ is projective-simulable for some $v\\in[0,1]$, must $D_v(E)$ be projective-simulable for every finite-outcome ququart POVM $E$ at that same visibility? Prove the implication for all $v$ and $E$, or give a $v$ and a POVM $E$ for which it fails. Equivalently, the question is whether the flagged Hesse POVM has the smallest projective-simulability visibility threshold among ququart POVMs.",
+  "why_open": "Cobucci et al., Physical Review Letters 136, 060201 (2026), give the Hesse vectors in Eq. (8) and the flagged ququart POVM in Eq. (11). Their Discussion says “it is still left to prove this conjecture.” Their numerical search found the flagged Hesse POVM with a reported threshold of about 78.2%. The Supplemental Material studies simulations of that particular POVM. The proposed implication compares it with every finite-outcome ququart POVM.",
+  "references": [
+    "https://doi.org/10.1103/slt1-gfv6",
+    "https://arxiv.org/html/2508.03652v2",
+    "https://openquantumproblems.com/p/N22"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Quantum Mechanics"
+  ],
+  "verify": "lean",
+  "verify_note": "A reviewed Lean 4 statement can define the effects and the projective mixtures using Mathlib's complex matrices, trace and positive semidefiniteness. A kernel-checked proof of the implication or of its negation settles the question.",
+  "authors": [
+    "Gabriele Cobucci",
+    "Raphael Brinster",
+    "Shishir Khandelwal",
+    "Hermann Kampermann",
+    "Dagmar Bruß",
+    "Nikolai Wyderka",
+    "Armin Tavakoli"
+  ],
+  "year": 2025,
+  "proposer": "rpinho"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "spatial-central-configurations-seven-equal-masses",
+  "title": "The complete list of spatial central configurations of seven equal masses",
+  "statement": "Place $n$ point masses $m_1=\\dots=m_n=1$ at distinct points $q_1,\\dots,q_n\\in\\mathbb R^3$ with centre of mass $c=\\frac1n\\sum_i q_i$. The configuration is a *central configuration* (CC) of the Newtonian $n$-body problem if there is $\\lambda\\in\\mathbb R$ with\n$$\\sum_{j\\ne i}\\frac{q_j-q_i}{|q_j-q_i|^3}=-\\lambda\\,(q_i-c),\\qquad i=1,\\dots,n.$$\nCall it *non-planar* if the $q_i$ do not lie in a common plane. Two CCs are *equivalent* if one is obtained from the other by translation, rotation, reflection, scaling and relabelling of the bodies. Let $M_n$ be the number of equivalence classes of non-planar CCs of $n$ equal masses (a priori possibly infinite).\n\nKnown: $M_4=1$ (the regular tetrahedron). Moczurad and Zgliczyński (Celest. Mech. Dyn. Astr. 2020; arXiv:2006.06768) gave a computer-assisted proof that $M_5=4$ and $M_6=9$, each class having a reflection symmetry; the planar lists for $n\\le 7$ are also certified (arXiv:1812.07279). For $n=7$ no complete list is known. Hampton and Santoprete (2007) constructed families of spatial seven-body CCs with partly equal masses. Besevic (arXiv:2611.33570, November 2026) certified the existence of 20 pairwise inequivalent non-planar classes for $n = 7$, without a completeness proof. The regular octahedron with a seventh body at its centre is a CC by symmetry (Oliveira, arXiv:1506.04666).\n\n**Problem.** Determine $M_7$: prove that the non-planar central configurations of seven equal masses form finitely many classes and give the complete list (a certified exact value of $M_7$), or show that $M_7=\\infty$.",
+  "why_open": "Moczurad and Zgliczyński stopped at six bodies in space; their planar method already needed almost 100 hours for seven bodies, with about $4\\times10^4$ times more boxes per extra body, and the spatial problem has one more coordinate per body. Foundation0's physics survey (AREAS.md, 18 October 2026) states that the equal-mass lists are proved only up to $n=7$ in the plane and up to $n=6$ in space, and its relative-equilibria project targets the planar eight-body and vortex counts, not this case. Besevic (November 2026) certified 20 classes and presents the work as a step towards a complete list. Searches up to December 2026 found no complete spatial list for seven equal masses, and Physics Commons lists only the planar eight-body count (Problem 34). The Left to Solve mathematics catalogue lists the general finiteness question (Smale's 6th problem); this specific count neither settles it nor is settled by it, and it is a different problem from the planar eight-mass count.",
+  "references": [
+    "https://arxiv.org/abs/2006.06768",
+    "https://arxiv.org/abs/1812.07279",
+    "https://github.com/Foundation-0/physics0/blob/main/AREAS.md",
+    "https://arxiv.org/abs/2611.33570",
+    "https://arxiv.org/abs/0909.4887",
+    "https://arxiv.org/abs/1506.04666",
+    "https://github.com/Foundation-0/relative-equilibria"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Mathematical Physics",
+    "Computational Physics"
+  ],
+  "verify": "certified",
+  "quantity": "M_7: the number of equivalence classes (modulo translation, rotation, reflection, scaling and relabelling) of non-planar central configurations of the Newtonian 7-body problem in R^3 with equal masses, as defined in the statement. A claim is an integer interval [a, b] with finite endpoints containing M_7; 20 classes are certified to exist (Besevic, arXiv:2611.33570; existence only) and no finite upper bound is known.",
+  "verify_note": "A finite upper end b is certified by a search-free checker reading a certificate: a cover of the normalised configuration space (with proved a priori distance bounds) by boxes, each tagged with the interval inequality that excludes it or with Krawczyk data proving it holds exactly one CC. The checker verifies every box in outward-rounded arithmetic, checks the cover and prints [a, b] for non-planar classes; reviewers read it. Brute-force subdivision (100 hours for seven bodies in the plane) cannot fit the sandbox limit. New classes alone and M_7 = infinity cannot be recorded.",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -957,23 +957,15 @@ def BL : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 6, 8, 9, 6, 8, 10, 11, 6, 8, 10, 1
     13, 6, 6, 7, 6, 6, 8, 9, 6, 6, 8, 10, 11, 6, 6, 6, 6, 6, 7, 6, 6, 6, 8, 9, 6, 6, 6, 6, 6, 6, 6,
     7, 6, 6, 6, 6, 6, 6, 6, 6, 6]
 
-def BS : List (List ℕ) := [[0, 1, 2, 3, 4, 5], [6, 7, 2, 3, 4, 5], [6, 8, 9, 3, 4, 5], [6, 8, 10,
-    11, 4, 5], [6, 8, 10, 12, 4, 5], [6, 8, 10, 12, 13, 5], [6], [6, 7, 9], [6, 8], [6, 8, 9, 11],
-    [6, 8, 10], [6, 8, 10, 11, 4], [6, 8, 10, 12], [6, 8, 10, 12, 13]]
+-- Each block uses the outgoing edges of its first representative.
+def BS : List (List ℕ) := (List.range 14).map fun b =>
+  (SI.getD (BL.idxOf b) []).map (gL BL)
 
-def VT : List (List ℕ) := [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [6, 6, 6, 6, 6, 6, 1, 3, 2,
-    4, 3, 5, 4, 5], [36, 28, 25, 23, 22, 21, 1, 8, 3, 12, 6, 17, 10, 15], [155, 100, 82, 70, 63,
-    56, 1, 21, 4, 33, 10, 49, 20, 35], [526, 293, 227, 183, 154, 126, 1, 55, 5, 87, 15, 127, 35,
-    70], [1509, 746, 556, 428, 336, 252, 1, 143, 6, 220, 21, 302, 56, 126], [3827, 1716, 1243, 918,
-    672, 462, 1, 364, 7, 529, 28, 666, 84, 210], [8838, 3660, 2589, 1836, 1254, 792, 1, 894, 8,
-    1203, 36, 1374, 120, 330], [18969, 7366, 5094, 3465, 2211, 1287, 1, 2098, 9, 2586, 45, 2673,
-    165, 495], [38392, 14156, 9559, 6226, 3718, 2002, 1, 4685, 10, 5269, 55, 4939, 220, 715],
-    [74053, 26191, 17226, 10725, 6006, 3003, 1, 9955, 11, 10219, 66, 8723, 286, 1001], [137204,
-    46916, 29965, 17810, 9373, 4368, 1, 20175, 12, 18954, 78, 14807, 364, 1365], [245636, 81692,
-    50518, 28639, 14196, 6188, 1, 39130, 13, 33774, 91, 24271, 455, 1820], [426869, 138672, 82811,
-    44760, 20944, 8568, 1, 72905, 14, 58059, 105, 38572, 560, 2380]]
+def VT : List (List ℕ) := List.scanl
+  (fun prev (_ : Unit) => BS.map (fun next => (next.map (gL prev)).sum))
+  (List.replicate 14 1) (List.replicate 13 ())
 
-def IL : List ℕ := [0, 1, 2, 3, 4, 5]
+def IL : List ℕ := List.range 6
 
 def AV : List ℕ := [0, 6, 36, 155, 526, 1509, 3827, 8838, 18969, 38392, 74053, 137204, 245636,
     426869, 722624]
@@ -1025,32 +1017,13 @@ theorem hval (N : ℕ) (hN : N ≤ 13) : a (N + 1) = gL AV (N + 1) := by
 
 /-! The rest is about any sequence with these properties (kept abstract for the kernel). -/
 
-theorem recN (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 13, f (N + 1) = gL AV (N + 1)) (M : ℕ) : 1 * f (M + 12) + 55 * f (M + 12 - 2) + 330 * f (M + 12 - 4) + 462 * f (M + 12 - 6) + 165 * f (M + 12 - 8) + 11 * f (M + 12 - 10) = 11 * f (M + 12 - 1) + 165 * f (M + 12 - 3) + 462 * f (M + 12 - 5) + 330 * f (M + 12 - 7) + 55 * f (M + 12 - 9) + 1 * f (M + 12 - 11) := by
-  have h := hid M
-  simp only [LC, RC, Lin, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at h
-  rw [show M + 12 - 1 = 0 + M + 10 + 1 by omega, ha (0 + M + 10), show M + 12 - 2 = 0 + M + 9 + 1 by omega, ha (0 + M + 9), show M + 12 - 3 = 0 + M + 8 + 1 by omega, ha (0 + M + 8), show M + 12 - 4 = 0 + M + 7 + 1 by omega, ha (0 + M + 7), show M + 12 - 5 = 0 + M + 6 + 1 by omega, ha (0 + M + 6), show M + 12 - 6 = 0 + M + 5 + 1 by omega, ha (0 + M + 5), show M + 12 - 7 = 0 + M + 4 + 1 by omega, ha (0 + M + 4), show M + 12 - 8 = 0 + M + 3 + 1 by omega, ha (0 + M + 3), show M + 12 - 9 = 0 + M + 2 + 1 by omega, ha (0 + M + 2), show M + 12 - 10 = 0 + M + 1 + 1 by omega, ha (0 + M + 1), show M + 12 - 11 = 0 + M + 1 by omega, ha (0 + M), show M + 12 = 0 + M + 11 + 1 by omega, ha (0 + M + 11)]
-  omega
-
 theorem recZ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 13, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 11 < n) : (f n : ℤ) = 11 * f (n - 1) - 55 * f (n - 2) + 165 * f (n - 3) - 330 * f (n - 4) + 462 * f (n - 5) - 462 * f (n - 6) + 330 * f (n - 7) - 165 * f (n - 8) + 55 * f (n - 9) - 11 * f (n - 10) + f (n - 11) := by
-  have v1 : f 1 = 6 := hval 0 (by norm_num)
-  have v2 : f 2 = 36 := hval 1 (by norm_num)
-  have v3 : f 3 = 155 := hval 2 (by norm_num)
-  have v4 : f 4 = 526 := hval 3 (by norm_num)
-  have v5 : f 5 = 1509 := hval 4 (by norm_num)
-  have v6 : f 6 = 3827 := hval 5 (by norm_num)
-  have v7 : f 7 = 8838 := hval 6 (by norm_num)
-  have v8 : f 8 = 18969 := hval 7 (by norm_num)
-  have v9 : f 9 = 38392 := hval 8 (by norm_num)
-  have v10 : f 10 = 74053 := hval 9 (by norm_num)
-  have v11 : f 11 = 137204 := hval 10 (by norm_num)
-  have v12 : f 12 = 245636 := hval 11 (by norm_num)
-  have v13 : f 13 = 426869 := hval 12 (by norm_num)
-  have v14 : f 14 = 722624 := hval 13 (by norm_num)
-  by_cases hb : 12 ≤ n
-  · obtain ⟨M, rfl⟩ : ∃ M, n = M + 12 := ⟨n - 12, by omega⟩
-    have := recN f A ha hid hval M
-    omega
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14]
+  have h := hid (n - 12)
+  have lag (j : ℕ) (hj : j ≤ 11) : A (0 + (n - 12) + j) = f (n - (11 - j)) := by
+    rw [← ha, show 0 + (n - 12) + j + 1 = n - (11 - j) by omega]
+  simp (disch := omega) only [LC, RC, Lin, List.map_cons, List.map_nil, List.sum_cons,
+    List.sum_nil, lag, Nat.reduceSub, Nat.sub_zero] at h
+  omega
 
 theorem recQ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (0 + M) = Lin RC A (0 + M)) (hval : ∀ N ≤ 13, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 11 < n) : (f n : ℚ) = 11 * (f (n - 1) : ℚ) - 55 * (f (n - 2) : ℚ) + 165 * (f (n - 3) : ℚ) - 330 * (f (n - 4) : ℚ) + 462 * (f (n - 5) : ℚ) - 462 * (f (n - 6) : ℚ) + 330 * (f (n - 7) : ℚ) - 165 * (f (n - 8) : ℚ) + 55 * (f (n - 9) : ℚ) - 11 * (f (n - 10) : ℚ) + (f (n - 11) : ℚ) := by
   have := recZ f A ha hid hval n hn

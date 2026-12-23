@@ -13,17 +13,12 @@ theorem OMA.solution :
   change product = 1 + total
   have hpos : 0 < product := prod_pos fun p hp => (hprime p hp).pos
   have hdiv (p : ℕ) (hp : p ∈ P) : p ∣ 1 + total := by
-    have hrest : p ∣ ∑ q ∈ P.erase p, cofactor q := by
-      apply dvd_sum
-      intro q hq
-      exact dvd_prod_of_mem id (mem_erase.mpr ⟨(mem_erase.mp hq).1.symm, hp⟩)
     rw [show total = cofactor p + ∑ q ∈ P.erase p, cofactor q from
       (add_sum_erase P cofactor hp).symm, ← add_assoc, add_comm 1]
-    exact dvd_add (hlocal p hp) hrest
-  have hproductDvd : product ∣ 1 + total :=
-    prod_dvd_of_isRelPrime
-      (fun _ hp _ hq hne => Nat.coprime_iff_isRelPrime.mp
-        ((Nat.coprime_primes (hprime _ hp) (hprime _ hq)).mpr hne)) hdiv
+    exact dvd_add (hlocal p hp) (by
+        apply dvd_sum
+        intro q hq
+        exact dvd_prod_of_mem id (mem_erase.mpr ⟨(mem_erase.mp hq).1.symm, hp⟩))
   have hscaled : (∑ p ∈ P, (1 : ℚ) / p) * (product : ℚ) = (total : ℚ) := by
     rw [sum_mul]
     simp only [total, Nat.cast_sum]
@@ -34,4 +29,6 @@ theorem OMA.solution :
     field_simp
   have hlt := mul_lt_mul_of_pos_right hrecip (show (0 : ℚ) < product by exact_mod_cast hpos)
   rw [hscaled, one_mul, Nat.cast_lt] at hlt
-  exact le_antisymm (Nat.le_of_dvd (by omega) hproductDvd) (by omega)
+  exact le_antisymm (Nat.le_of_dvd (by omega) (prod_dvd_of_isRelPrime
+    (fun _ hp _ hq hne => Nat.coprime_iff_isRelPrime.mp
+      ((Nat.coprime_primes (hprime _ hp) (hprime _ hq)).mpr hne)) hdiv)) (by omega)

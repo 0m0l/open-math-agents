@@ -1,1012 +1,425 @@
 import OMAStatements.S_mo_402743
-
-namespace OMA.S_mo_402743_Proof
-
-open Polynomial Set OMA.S_mo_402743
-
-/-! ### Part 1: Basic properties of `unordered`, `rootPoly`, and `derivMap` -/
-
-private lemma unordered_val_eq {n : ℕ} (x : Fin n → ℂ) :
-    (unordered x).val = Finset.univ.val.map x := by
-  change ((List.ofFn x : List ℂ) : Multiset ℂ) = _
-  rw [List.ofFn_eq_map]
-  rfl
-
-private lemma unordered_surjective (n : ℕ) : Function.Surjective (@unordered n) := by
-  intro S
-  obtain ⟨l, hl⟩ := Quotient.exists_rep S.val
-  have hlen : l.length = n := by
-    have hcard : S.val.card = n := S.2
-    rw [← hl] at hcard
-    simpa using hcard
-  refine ⟨fun i => l[i.val]'(by omega), ?_⟩
-  apply Subtype.ext
-  change ((List.ofFn (fun i : Fin n => l[i.val]'(by omega)) : List ℂ) : Multiset ℂ) = S.val
-  rw [← hl]
-  congr 1
-  apply List.ext_getElem
-  · simp [hlen]
-  · intro i h1 h2
-    simp
-
-private lemma rootPoly_monic {n : ℕ} (S : Config n) : (rootPoly S).Monic := by
-  unfold rootPoly
-  exact Polynomial.monic_multiset_prod_of_monic _ _ fun z _ => Polynomial.monic_X_sub_C z
-
-private lemma rootPoly_ne_zero {n : ℕ} (S : Config n) : rootPoly S ≠ 0 :=
-  (rootPoly_monic S).ne_zero
-
-private lemma rootPoly_roots {n : ℕ} (S : Config n) : (rootPoly S).roots = S.val :=
-  Polynomial.roots_multiset_prod_X_sub_C S.val
-
-private lemma rootPoly_natDegree {n : ℕ} (S : Config n) : (rootPoly S).natDegree = n := by
-  have h := IsAlgClosed.card_roots_eq_natDegree (p := rootPoly S)
-  rw [rootPoly_roots] at h
-  exact h.symm.trans S.2
-
-private lemma rootPoly_unordered {n : ℕ} (x : Fin n → ℂ) :
-    rootPoly (unordered x) = ∏ i : Fin n, (X - C (x i)) := by
-  unfold rootPoly
-  rw [unordered_val_eq, Multiset.map_map]
-  rfl
-
-private lemma rootPoly_derivative_natDegree {n : ℕ} (S : Config (n + 1)) :
-    (rootPoly S).derivative.natDegree = n := by
-  rw [Polynomial.natDegree_derivative, rootPoly_natDegree]
-  simp
-
-private lemma rootPoly_derivative_roots_card {n : ℕ} (S : Config (n + 1)) :
-    (rootPoly S).derivative.roots.card = n := by
-  rw [IsAlgClosed.card_roots_eq_natDegree, rootPoly_derivative_natDegree]
-
-private noncomputable def derivMap (n : ℕ) : Config (n + 1) → Config n :=
-  fun S => ⟨(rootPoly S).derivative.roots, rootPoly_derivative_roots_card S⟩
-
-private lemma derivMap_differentiates (n : ℕ) : differentiates (derivMap n) :=
-  fun _ => rfl
-
-/-! ### Part 2: Vieta homeomorphism `Config n ≃ₜ (Fin n → ℂ)` -/
-
-private noncomputable def vieta (n : ℕ) (S : Config n) : Fin n → ℂ :=
-  fun i => (rootPoly S).coeff i.val
-
-private noncomputable def polyOfCoeff (n : ℕ) (a : Fin n → ℂ) : ℂ[X] :=
-  X ^ n + ∑ i : Fin n, C (a i) * X ^ i.val
-
-private lemma coeff_polyOfCoeff {n : ℕ} (a : Fin n → ℂ) (j : ℕ) :
-    (polyOfCoeff n a).coeff j =
-      if h : j < n then a ⟨j, h⟩ else if j = n then 1 else 0 := by
-  unfold polyOfCoeff
-  rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.finsetSum_coeff]
-  have hsum :
-      (∑ i : Fin n, (C (a i) * X ^ i.val).coeff j) =
-        if h : j < n then a ⟨j, h⟩ else 0 := by
-    simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    split_ifs with h
-    · rw [Finset.sum_eq_single ⟨j, h⟩]
-      · simp
-      · intro i _ hi
-        have hne : j ≠ i.val := fun heq => hi (Fin.ext heq.symm)
-        simp [hne]
-      · intro hmem; exact absurd (Finset.mem_univ _) hmem
-    · apply Finset.sum_eq_zero
-      intro i _
-      have hne : j ≠ i.val := by omega
-      simp [hne]
-  rw [hsum]
-  split_ifs with h1 h2
-  · omega
-  · simp
-  · simp
-  · simp
-
-private lemma polyOfCoeff_natDegree {n : ℕ} (a : Fin n → ℂ) :
-    (polyOfCoeff n a).natDegree = n := by
-  apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
-  · rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-    intro j hj
-    rw [coeff_polyOfCoeff]
-    split_ifs with h1 h2
-    · omega
-    · omega
-    · rfl
-  · rw [coeff_polyOfCoeff]
-    simp
-
-private lemma polyOfCoeff_monic {n : ℕ} (a : Fin n → ℂ) :
-    (polyOfCoeff n a).Monic := by
-  rw [Polynomial.Monic, Polynomial.leadingCoeff, polyOfCoeff_natDegree, coeff_polyOfCoeff]
-  simp
-
-private noncomputable def fromCoeff (n : ℕ) (a : Fin n → ℂ) : Config n :=
-  ⟨(polyOfCoeff n a).roots, by rw [IsAlgClosed.card_roots_eq_natDegree, polyOfCoeff_natDegree]⟩
-
-private lemma polyOfCoeff_vieta {n : ℕ} (S : Config n) :
-    polyOfCoeff n (vieta n S) = rootPoly S := by
-  ext j
-  rw [coeff_polyOfCoeff]
-  split_ifs with h1 h2
-  · rfl
-  · subst h2
-    have hmon := rootPoly_monic S
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, rootPoly_natDegree] at hmon
-    exact hmon.symm
-  · symm
-    apply Polynomial.coeff_eq_zero_of_natDegree_lt
-    rw [rootPoly_natDegree]
-    omega
-
-private lemma fromCoeff_vieta {n : ℕ} (S : Config n) : fromCoeff n (vieta n S) = S := by
-  apply Subtype.ext
-  change (polyOfCoeff n (vieta n S)).roots = S.val
-  rw [polyOfCoeff_vieta, rootPoly_roots]
-
-private lemma rootPoly_fromCoeff {n : ℕ} (a : Fin n → ℂ) :
-    rootPoly (fromCoeff n a) = polyOfCoeff n a := by
-  unfold rootPoly fromCoeff
-  exact Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq
-    (polyOfCoeff_monic a) IsAlgClosed.card_roots_eq_natDegree
-
-private lemma vieta_fromCoeff {n : ℕ} (a : Fin n → ℂ) : vieta n (fromCoeff n a) = a := by
-  ext i
-  unfold vieta
-  rw [rootPoly_fromCoeff, coeff_polyOfCoeff]
-  simp [i.isLt]
-
-private lemma continuous_coeff_prod_X_sub_C {n : ℕ} (s : Finset (Fin n)) (k : ℕ) :
-    Continuous (fun x : Fin n → ℂ => (∏ j ∈ s, (X - C (x j))).coeff k) := by
-  classical
-  induction s using Finset.induction_on generalizing k with
-  | empty =>
-    simpa using continuous_const
-  | insert a s ha ih =>
-    have hfun :
-        (fun x : Fin n → ℂ => (∏ j ∈ insert a s, (X - C (x j))).coeff k) =
-          fun x => (if k = 0 then (0 : ℂ) else (∏ j ∈ s, (X - C (x j))).coeff (k - 1)) -
-            x a * (∏ j ∈ s, (X - C (x j))).coeff k := by
-      ext x
-      rw [Finset.prod_insert ha, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul]
-      cases k with
-      | zero => simp
-      | succ m => simp [Polynomial.coeff_X_mul]
-    rw [hfun]
-    apply Continuous.sub
-    · cases k with
-      | zero => simpa using continuous_const
-      | succ m => simpa using ih m
-    · exact (continuous_apply a).mul (ih k)
-
-private lemma continuous_vieta_comp_unordered (n : ℕ) :
-    Continuous (vieta n ∘ @unordered n) := by
-  apply continuous_pi
-  intro i
-  dsimp only [Function.comp_apply]
-  have hfun : (fun x : Fin n → ℂ => (vieta n (unordered x)) i) =
-      fun x => (∏ j : Fin n, (X - C (x j))).coeff i.val := by
-    ext x
-    simp [vieta, rootPoly_unordered]
-  rw [hfun]
-  exact continuous_coeff_prod_X_sub_C Finset.univ i.val
-
-private lemma continuous_vieta (n : ℕ) : Continuous (vieta n) :=
-  continuous_coinduced_dom.mpr (continuous_vieta_comp_unordered n)
-
-private lemma cauchy_root_bound {n : ℕ} {P : ℂ[X]} (hmon : P.Monic) (hdeg : P.natDegree = n)
-    {R : ℝ} (hR : 0 ≤ R) (hcoeff : ∀ i : Fin n, ‖P.coeff i.val‖ ≤ R)
-    {z : ℂ} (hz : P.eval z = 0) : ‖z‖ ≤ 1 + n * R := by
-  by_cases h1 : ‖z‖ ≤ 1
-  · have : (0 : ℝ) ≤ n * R := mul_nonneg (Nat.cast_nonneg n) hR
-    linarith
-  · push Not at h1
-    have hnpos : 1 ≤ n := by
-      by_contra h0
-      have hn0 : n = 0 := by omega
-      subst hn0
-      have hP1 : P = 1 := Polynomial.eq_one_of_monic_natDegree_zero hmon hdeg
-      rw [hP1, Polynomial.eval_one] at hz
-      exact one_ne_zero hz
-    have hsplit : z ^ n = - ∑ i : Fin n, P.coeff i.val * z ^ i.val := by
-      have hval : P.eval z = z ^ n + ∑ i : Fin n, P.coeff i.val * z ^ i.val := by
-        rw [Polynomial.eval_eq_sum_range, hdeg, Finset.sum_range_succ]
-        have hlc : P.coeff n = 1 := by
-          rw [← hdeg]
-          exact hmon.leadingCoeff
-        rw [hlc, one_mul, add_comm, ← Fin.sum_univ_eq_sum_range]
-      rw [hval] at hz
-      exact eq_neg_of_add_eq_zero_left hz
-    have hnorm : ‖z‖ ^ n ≤ (n * R) * ‖z‖ ^ (n - 1) := by
-      calc
-        ‖z‖ ^ n = ‖z ^ n‖ := (norm_pow z n).symm
-        _ = ‖- ∑ i : Fin n, P.coeff i.val * z ^ i.val‖ := by rw [hsplit]
-        _ = ‖∑ i : Fin n, P.coeff i.val * z ^ i.val‖ := norm_neg _
-        _ ≤ ∑ i : Fin n, ‖P.coeff i.val * z ^ i.val‖ := norm_sum_le _ _
-        _ ≤ ∑ _i : Fin n, R * ‖z‖ ^ (n - 1) := by
-          apply Finset.sum_le_sum
-          intro i _
-          rw [norm_mul, norm_pow]
-          have hpow : ‖z‖ ^ i.val ≤ ‖z‖ ^ (n - 1) :=
-            pow_le_pow_right₀ (le_of_lt h1) (by omega)
-          exact mul_le_mul (hcoeff i) hpow (pow_nonneg (norm_nonneg z) _) hR
-        _ = (n * R) * ‖z‖ ^ (n - 1) := by
-          simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc]
-    have hpow_pos : (0 : ℝ) < ‖z‖ ^ (n - 1) := pow_pos (by linarith) _
-    have hmul : ‖z‖ * ‖z‖ ^ (n - 1) ≤ (n * R) * ‖z‖ ^ (n - 1) := by
-      have hexp : ‖z‖ * ‖z‖ ^ (n - 1) = ‖z‖ ^ n := by
-        rw [← pow_succ', Nat.sub_add_cancel hnpos]
-      linarith
-    have hle : ‖z‖ ≤ n * R := le_of_mul_le_mul_right hmul hpow_pos
-    linarith
-
-private lemma isProperMap_vieta_comp_unordered (n : ℕ) :
-    IsProperMap (vieta n ∘ @unordered n) := by
-  rw [isProperMap_iff_isCompact_preimage]
-  refine ⟨continuous_vieta_comp_unordered n, fun K hK => ?_⟩
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : Fin n → ℂ)
-  set R' := max R 0
-  have hR'0 : 0 ≤ R' := le_max_right R 0
-  have hsub : (vieta n ∘ @unordered n) ⁻¹' K ⊆
-      Metric.closedBall (0 : Fin n → ℂ) (1 + n * R') := by
-    intro x hx
-    rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg (by positivity)]
-    intro j
-    have hy : vieta n (unordered x) ∈ Metric.closedBall (0 : Fin n → ℂ) R := hR hx
-    rw [Metric.mem_closedBall, dist_zero_right] at hy
-    have hcoeff : ∀ i : Fin n, ‖(rootPoly (unordered x)).coeff i.val‖ ≤ R' := by
-      intro i
-      have hi : ‖vieta n (unordered x) i‖ ≤ R := (norm_le_pi_norm _ i).trans hy
-      exact hi.trans (le_max_left R 0)
-    have hroot : (rootPoly (unordered x)).eval (x j) = 0 := by
-      rw [rootPoly_unordered, Polynomial.eval_prod]
-      exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp)
-    exact cauchy_root_bound (rootPoly_monic _) (rootPoly_natDegree _) hR'0 hcoeff hroot
-  have hclosed : IsClosed ((vieta n ∘ @unordered n) ⁻¹' K) :=
-    hK.isClosed.preimage (continuous_vieta_comp_unordered n)
-  exact (isCompact_closedBall (0 : Fin n → ℂ) (1 + n * R')).of_isClosed_subset hclosed hsub
-
-private lemma continuous_fromCoeff (n : ℕ) : Continuous (fromCoeff n) := by
-  have hcont := continuous_vieta_comp_unordered n
-  have hclosed := (isProperMap_vieta_comp_unordered n).isClosedMap
-  have hsurj : Function.Surjective (vieta n ∘ @unordered n) := by
-    intro a
-    obtain ⟨x, hx⟩ := unordered_surjective n (fromCoeff n a)
-    exact ⟨x, by simp [hx, vieta_fromCoeff]⟩
-  have hquot : Topology.IsQuotientMap (vieta n ∘ @unordered n) :=
-    hclosed.isQuotientMap hcont hsurj
-  rw [continuous_def]
-  intro U hU
-  rw [← hquot.isOpen_preimage]
-  have hpre : (vieta n ∘ @unordered n) ⁻¹' (fromCoeff n ⁻¹' U) = unordered ⁻¹' U := by
-    ext x
-    simp [fromCoeff_vieta]
-  rw [hpre]
-  exact isOpen_coinduced.mp hU
-
-/-! ### Part 3: Admissibility of `derivMap` -/
-
-private lemma rootPoly_derivMap {n : ℕ} (S : Config (n + 1)) :
-    rootPoly (derivMap n S) = C ((n + 1 : ℂ)⁻¹) * (rootPoly S).derivative := by
-  have hne : ((n + 1 : ℂ)⁻¹) ≠ 0 := by
-    exact inv_ne_zero (Nat.cast_add_one_ne_zero n)
-  set Q := C ((n + 1 : ℂ)⁻¹) * (rootPoly S).derivative
-  have hQroots : Q.roots = (rootPoly S).derivative.roots :=
-    Polynomial.roots_C_mul _ hne
-  have hQdeg : Q.natDegree = n := by
-    rw [Polynomial.natDegree_C_mul hne, rootPoly_derivative_natDegree]
-  have hQmon : Q.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hQdeg, Polynomial.coeff_C_mul,
-      Polynomial.coeff_derivative]
-    have hlc : (rootPoly S).coeff (n + 1) = 1 := by
-      have hmon := rootPoly_monic S
-      rw [Polynomial.Monic, Polynomial.leadingCoeff, rootPoly_natDegree] at hmon
-      exact hmon
-    rw [hlc, one_mul]
-    exact inv_mul_cancel₀ (Nat.cast_add_one_ne_zero n)
-  have hcard : Q.roots.card = Q.natDegree := IsAlgClosed.card_roots_eq_natDegree
-  have hprod := Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq hQmon hcard
-  rw [hQroots] at hprod
-  exact hprod
-
-private noncomputable def derivCoeffMap (n : ℕ) (a : Fin (n + 1) → ℂ) : Fin n → ℂ :=
-  fun i => ((i.val + 1 : ℂ) / (n + 1 : ℂ)) * a i.succ
-
-private lemma vieta_derivMap {n : ℕ} (S : Config (n + 1)) :
-    vieta n (derivMap n S) = derivCoeffMap n (vieta (n + 1) S) := by
-  ext i
-  simp only [vieta, derivCoeffMap, rootPoly_derivMap, Polynomial.coeff_C_mul,
-    Polynomial.coeff_derivative, Fin.val_succ]
-  ring
-
-private lemma derivMap_eq_comp (n : ℕ) :
-    derivMap n = fromCoeff n ∘ derivCoeffMap n ∘ vieta (n + 1) := by
-  ext S : 1
-  simp only [Function.comp_apply, ← vieta_derivMap, fromCoeff_vieta]
-
-private lemma derivMap_continuous (n : ℕ) : Continuous (derivMap n) := by
-  rw [derivMap_eq_comp]
-  refine (continuous_fromCoeff n).comp (Continuous.comp ?_ (continuous_vieta (n + 1)))
-  apply continuous_pi
-  intro i
-  exact continuous_const.mul (continuous_apply i.succ)
-
-private lemma derivMap_surjective (n : ℕ) : Function.Surjective (derivMap n) := by
-  intro T
-  let b := vieta n T
-  let a : Fin (n + 1) → ℂ :=
-    Fin.cases 0 (fun i => ((n + 1 : ℂ) / (i.val + 1 : ℂ)) * b i)
-  refine ⟨fromCoeff (n + 1) a, ?_⟩
-  rw [derivMap_eq_comp, Function.comp_apply, Function.comp_apply, vieta_fromCoeff]
-  have hda : derivCoeffMap n a = b := by
-    ext i
-    simp only [derivCoeffMap, a, Fin.cases_succ]
-    have h1 : (n + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero n
-    have h2 : (i.val + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero i.val
-    field_simp [h1, h2]
-  rw [hda, fromCoeff_vieta]
-
-private lemma derivMap_convexHull {n : ℕ} (S : Config (n + 1)) :
-    convexHull ℝ (points (derivMap n S)) ⊆ convexHull ℝ (points S) := by
-  apply convexHull_min _ (convex_convexHull ℝ (points S))
-  intro z hz
-  change z ∈ (rootPoly S).derivative.roots at hz
-  have hP'ne : (rootPoly S).derivative ≠ 0 := by
-    intro h0
-    rw [h0, Polynomial.roots_zero] at hz
-    simp at hz
-  have hz_root : (rootPoly S).derivative.eval z = 0 :=
-    (Polynomial.mem_roots hP'ne).mp hz
-  by_cases hmem : z ∈ S
-  · exact subset_convexHull ℝ (points S) hmem
-  · obtain ⟨x, rfl⟩ := unordered_surjective (n + 1) S
-    have hne : ∀ i : Fin (n + 1), z - x i ≠ 0 := by
-      intro i h0
-      apply hmem
-      have hzi : z = x i := sub_eq_zero.mp h0
-      rw [hzi]
-      change x i ∈ (unordered x).val
-      rw [unordered_val_eq]
-      exact Multiset.mem_map_of_mem x (Finset.mem_univ i)
-    have hPne : (∏ i : Fin (n + 1), (z - x i)) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun i _ => hne i
-    have hderiv :
-        (rootPoly (unordered x)).derivative.eval z =
-          ∑ i : Fin (n + 1), ∏ j ∈ Finset.univ.erase i, (z - x j) := by
-      rw [rootPoly_unordered, Polynomial.derivative_prod_finset, Polynomial.eval_finsetSum]
-      apply Finset.sum_congr rfl
-      intro i _
-      simp [Polynomial.eval_prod]
-    have hsum_inv : (∑ i : Fin (n + 1), (z - x i)⁻¹) = 0 := by
-      have hmul : (∏ j : Fin (n + 1), (z - x j)) * ∑ i : Fin (n + 1), (z - x i)⁻¹ = 0 := by
-        rw [Finset.mul_sum]
-        have hterm :
-            ∑ i : Fin (n + 1), (∏ j : Fin (n + 1), (z - x j)) * (z - x i)⁻¹ =
-              ∑ i : Fin (n + 1), ∏ j ∈ Finset.univ.erase i, (z - x j) := by
-          apply Finset.sum_congr rfl
-          intro i _
-          rw [← Finset.mul_prod_erase Finset.univ (fun j => z - x j) (Finset.mem_univ i)]
-          have hi := hne i
-          field_simp [hi]
-        rw [hterm, ← hderiv, hz_root]
-      exact (mul_eq_zero.mp hmul).resolve_left hPne
-    let w : Fin (n + 1) → ℝ := fun i => (Complex.normSq (z - x i))⁻¹
-    have hw_pos : ∀ i : Fin (n + 1), 0 < w i := fun i =>
-      inv_pos.mpr (Complex.normSq_pos.mpr (hne i))
-    have hW_pos : 0 < ∑ i : Fin (n + 1), w i :=
-      Finset.sum_pos (fun i _ => hw_pos i) Finset.univ_nonempty
-    have hconj : (∑ i : Fin (n + 1), (w i : ℂ) * (z - x i)) = 0 := by
-      have h1 : star (∑ i : Fin (n + 1), (z - x i)⁻¹) = 0 := by
-        rw [hsum_inv, star_zero]
-      rw [star_sum] at h1
-      convert h1 using 1
-      apply Finset.sum_congr rfl
-      intro i _
-      have hi : z - x i ≠ 0 := hne i
-      have hns : (Complex.normSq (z - x i) : ℂ) = (z - x i) * star (z - x i) := by
-        rw [Complex.star_def, Complex.mul_conj]
-      have hns_ne : (Complex.normSq (z - x i) : ℂ) ≠ 0 := by
-        exact_mod_cast (Complex.normSq_pos.mpr hi).ne'
-      simp only [w, Complex.ofReal_inv, star_inv₀]
-      rw [hns]
-      have hs_ne : star (z - x i) ≠ 0 := star_ne_zero.mpr hi
-      field_simp [hi, hs_ne]
-    have hcenter : Finset.univ.centerMass w x = z := by
-      rw [Finset.centerMass]
-      have hsum_eq : (∑ i : Fin (n + 1), w i • x i) = (∑ i : Fin (n + 1), w i) • z := by
-        have hsub : (∑ i : Fin (n + 1), (w i : ℂ) * z) -
-            (∑ i : Fin (n + 1), (w i : ℂ) * x i) = 0 := by
-          rw [← Finset.sum_sub_distrib]
-          simpa [mul_sub] using hconj
-        have heq := sub_eq_zero.mp hsub
-        rw [← Finset.sum_mul] at heq
-        simpa [Complex.real_smul, Complex.ofReal_sum] using heq.symm
-      rw [hsum_eq, smul_smul, inv_mul_cancel₀ hW_pos.ne', one_smul]
-    rw [← hcenter]
-    apply Finset.centerMass_mem_convexHull Finset.univ
-    · intro i _; exact le_of_lt (hw_pos i)
-    · exact hW_pos
-    · intro i _
-      change x i ∈ (unordered x).val
-      rw [unordered_val_eq]
-      exact Multiset.mem_map_of_mem x (Finset.mem_univ i)
-
-private lemma derivMap_mult {n : ℕ} (S : Config (n + 1)) (z : ℂ) (hz : z ∈ S) :
-    (derivMap n S).val.count z + 1 = S.val.count z := by
-  have hP := rootPoly_ne_zero S
-  have hcountS : S.val.count z = (rootPoly S).rootMultiplicity z := by
-    rw [← rootPoly_roots S, Polynomial.count_roots]
-  have hcountD : (derivMap n S).val.count z = (rootPoly S).derivative.rootMultiplicity z := by
-    change (rootPoly S).derivative.roots.count z = _
-    rw [Polynomial.count_roots]
-  have hpos : 0 < (rootPoly S).rootMultiplicity z := by
-    rw [← hcountS]
-    exact Multiset.count_pos.mpr hz
-  have hroot : (rootPoly S).IsRoot z := (Polynomial.rootMultiplicity_pos hP).mp hpos
-  have hnzd : ((rootPoly S).rootMultiplicity z : ℂ) ∈ nonZeroDivisors ℂ := by
-    rw [mem_nonZeroDivisors_iff_ne_zero]
-    exact Nat.cast_ne_zero.mpr hpos.ne'
-  rw [hcountD, hcountS, Polynomial.derivative_rootMultiplicity_of_root_of_mem_nonZeroDivisors hroot hnzd]
-  omega
-
-private lemma derivMap_admissible (n : ℕ) : admissible (derivMap n) :=
-  ⟨derivMap_continuous n, derivMap_surjective n, derivMap_convexHull, derivMap_mult⟩
-
-/-! ### Part 4: Biased midpoint counterexample for `n = 1` -/
-
-private noncomputable def weight (z : ℂ) : ℝ := 1 + Complex.normSq z
-
-private lemma weight_pos (z : ℂ) : 0 < weight z := by
-  unfold weight
-  have := Complex.normSq_nonneg z
-  linarith
-
-private lemma continuous_weight : Continuous weight :=
-  continuous_const.add Complex.continuous_normSq
-
-private noncomputable def biasedMid (S : Config 2) : ℂ :=
-  ((S.val.map weight).sum)⁻¹ • (S.val.map (fun z => weight z • z)).sum
-
-private noncomputable def F1 : Config 2 → Config 1 :=
-  fun S => ⟨{biasedMid S}, by simp⟩
-
-private lemma unordered_fin2_val (x : Fin 2 → ℂ) :
-    (unordered x).val = {x 0, x 1} := by
-  change ((List.ofFn x : List ℂ) : Multiset ℂ) = _
-  rw [List.ofFn_succ, List.ofFn_succ, List.ofFn_zero]
-  rfl
-
-private lemma biasedMid_unordered (x : Fin 2 → ℂ) :
-    biasedMid (unordered x) =
-      (weight (x 0) + weight (x 1))⁻¹ • (weight (x 0) • x 0 + weight (x 1) • x 1) := by
-  unfold biasedMid
-  rw [unordered_fin2_val]
-  simp
-
-private lemma F1_continuous : Continuous F1 := by
-  rw [continuous_coinduced_dom]
-  have hcomp : F1 ∘ @unordered 2 =
-      @unordered 1 ∘ (fun (x : Fin 2 → ℂ) (_ : Fin 1) => biasedMid (unordered x)) := by
-    ext x : 1
-    apply Subtype.ext
-    simp [F1, unordered, List.ofFn_succ]
-  rw [hcomp]
-  apply continuous_coinduced_rng.comp
-  apply continuous_pi
-  intro _
-  have hfun : (fun x : Fin 2 → ℂ => biasedMid (unordered x)) =
-      fun x => (weight (x 0) + weight (x 1))⁻¹ • (weight (x 0) • x 0 + weight (x 1) • x 1) := by
-    ext x
-    exact biasedMid_unordered x
-  rw [hfun]
-  have hden : Continuous (fun x : Fin 2 → ℂ => (weight (x 0) + weight (x 1))⁻¹) := by
-    apply Continuous.inv₀
-    · exact (continuous_weight.comp (continuous_apply 0)).add
-        (continuous_weight.comp (continuous_apply 1))
-    · intro x
-      linarith [weight_pos (x 0), weight_pos (x 1)]
-  have hnum : Continuous (fun x : Fin 2 → ℂ => weight (x 0) • x 0 + weight (x 1) • x 1) :=
-    ((continuous_weight.comp (continuous_apply 0)).smul (continuous_apply 0)).add
-      ((continuous_weight.comp (continuous_apply 1)).smul (continuous_apply 1))
-  exact hden.smul hnum
-
-private lemma F1_surjective : Function.Surjective F1 := by
-  intro T
-  obtain ⟨y, rfl⟩ := unordered_surjective 1 T
-  refine ⟨unordered (fun _ : Fin 2 => y 0), ?_⟩
-  apply Subtype.ext
-  have hbm : biasedMid (unordered (fun _ : Fin 2 => y 0)) = y 0 := by
-    rw [biasedMid_unordered]
-    have hw : weight (y 0) + weight (y 0) ≠ 0 := by linarith [weight_pos (y 0)]
-    rw [← add_smul, smul_smul, inv_mul_cancel₀ hw, one_smul]
-  change ({biasedMid (unordered (fun _ : Fin 2 => y 0))} : Multiset ℂ) = (List.ofFn y : Multiset ℂ)
-  rw [hbm, List.ofFn_succ, List.ofFn_zero]
-  rfl
-
-private lemma F1_convexHull (S : Config 2) :
-    convexHull ℝ (points (F1 S)) ⊆ convexHull ℝ (points S) := by
-  apply convexHull_min _ (convex_convexHull ℝ (points S))
-  intro z hz
-  have hz' : z = biasedMid S := by
-    simpa [points, F1] using hz
-  subst hz'
-  obtain ⟨x, rfl⟩ := unordered_surjective 2 S
-  have hcenter : Finset.univ.centerMass (fun i : Fin 2 => weight (x i)) x =
-      biasedMid (unordered x) := by
-    rw [Finset.centerMass, biasedMid_unordered]
-    simp [Fin.sum_univ_two]
-  rw [← hcenter]
-  apply Finset.centerMass_mem_convexHull Finset.univ
-  · intro i _; exact le_of_lt (weight_pos (x i))
-  · exact Finset.sum_pos (fun i _ => weight_pos (x i)) Finset.univ_nonempty
-  · intro i _
-    change x i ∈ (unordered x).val
-    rw [unordered_val_eq]
-    exact Multiset.mem_map_of_mem x (Finset.mem_univ i)
-
-private lemma F1_mult (S : Config 2) (z : ℂ) (hz : z ∈ S) :
-    (F1 S).val.count z + 1 = S.val.count z := by
-  obtain ⟨x, rfl⟩ := unordered_surjective 2 S
-  have hval : (unordered x).val = {x 0, x 1} := unordered_fin2_val x
-  have hbm : biasedMid (unordered x) =
-      (weight (x 0) + weight (x 1))⁻¹ • (weight (x 0) • x 0 + weight (x 1) • x 1) :=
-    biasedMid_unordered x
-  have hden_pos : 0 < weight (x 0) + weight (x 1) := by
-    linarith [weight_pos (x 0), weight_pos (x 1)]
-  have hmem : z = x 0 ∨ z = x 1 := by
-    change z ∈ (unordered x).val at hz
-    rw [hval] at hz
-    simpa using hz
-  by_cases heq : x 0 = x 1
-  · have hz0 : z = x 0 := by rcases hmem with rfl | rfl <;> [rfl; exact heq.symm]
-    subst hz0
-    have hbm' : biasedMid (unordered x) = x 0 := by
-      rw [hbm, ← heq, ← add_smul, smul_smul]
-      have hne : weight (x 0) + weight (x 0) ≠ 0 := by linarith [weight_pos (x 0)]
-      rw [inv_mul_cancel₀ hne, one_smul]
-    change ({biasedMid (unordered x)} : Multiset ℂ).count (x 0) + 1 = (unordered x).val.count (x 0)
-    rw [hbm', hval, ← heq]
-    simp
-  · have hne0 : biasedMid (unordered x) ≠ x 0 := by
-      intro h0
-      have h1 : weight (x 0) • x 0 + weight (x 1) • x 1 =
-          (weight (x 0) + weight (x 1)) • x 0 := by
-        calc
-          weight (x 0) • x 0 + weight (x 1) • x 1
-              = (weight (x 0) + weight (x 1)) • biasedMid (unordered x) := by
-                rw [hbm, smul_smul, mul_inv_cancel₀ hden_pos.ne', one_smul]
-          _ = (weight (x 0) + weight (x 1)) • x 0 := by rw [h0]
-      rw [add_smul] at h1
-      have h2 : weight (x 1) • x 1 = weight (x 1) • x 0 := add_left_cancel h1
-      have h3 : weight (x 1) • (x 1 - x 0) = 0 := by rw [smul_sub, h2, sub_self]
-      rcases smul_eq_zero.mp h3 with hw | hdiff
-      · exact (weight_pos (x 1)).ne' hw
-      · exact heq (sub_eq_zero.mp hdiff).symm
-    have hne1 : biasedMid (unordered x) ≠ x 1 := by
-      intro h1
-      have h2 : weight (x 0) • x 0 + weight (x 1) • x 1 =
-          (weight (x 0) + weight (x 1)) • x 1 := by
-        calc
-          weight (x 0) • x 0 + weight (x 1) • x 1
-              = (weight (x 0) + weight (x 1)) • biasedMid (unordered x) := by
-                rw [hbm, smul_smul, mul_inv_cancel₀ hden_pos.ne', one_smul]
-          _ = (weight (x 0) + weight (x 1)) • x 1 := by rw [h1]
-      rw [add_smul] at h2
-      have h3 : weight (x 0) • x 0 = weight (x 0) • x 1 := add_right_cancel h2
-      have h4 : weight (x 0) • (x 0 - x 1) = 0 := by rw [smul_sub, h3, sub_self]
-      rcases smul_eq_zero.mp h4 with hw | hdiff
-      · exact (weight_pos (x 0)).ne' hw
-      · exact heq (sub_eq_zero.mp hdiff)
-    rcases hmem with rfl | rfl
-    · have hc1 : ({biasedMid (unordered x)} : Multiset ℂ).count (x 0) = 0 :=
-        Multiset.count_eq_zero.mpr (by simpa using hne0.symm)
-      have hc2 : ({x 0, x 1} : Multiset ℂ).count (x 0) = 1 := by
-        simp [heq]
-      change ({biasedMid (unordered x)} : Multiset ℂ).count (x 0) + 1 = _
-      rw [hc1, hval, hc2]
-    · have hc1 : ({biasedMid (unordered x)} : Multiset ℂ).count (x 1) = 0 :=
-        Multiset.count_eq_zero.mpr (by simpa using hne1.symm)
-      have hc2 : ({x 0, x 1} : Multiset ℂ).count (x 1) = 1 := by
-        simp [Ne.symm heq]
-      change ({biasedMid (unordered x)} : Multiset ℂ).count (x 1) + 1 = _
-      rw [hc1, hval, hc2]
-
-private lemma F1_admissible : admissible F1 :=
-  ⟨F1_continuous, F1_surjective, F1_convexHull, F1_mult⟩
-
-private lemma F1_not_differentiates : ¬ differentiates F1 := by
-  intro hdiff
-  let x : Fin 2 → ℂ := ![0, 1]
-  let S : Config 2 := unordered x
-  have hS := hdiff S
-  have hmem : biasedMid S ∈ (rootPoly S).derivative.roots := by
-    rw [← hS]
-    simp [F1]
-  have hP'ne : (rootPoly S).derivative ≠ 0 := by
-    intro h0
-    rw [h0, Polynomial.roots_zero] at hmem
-    simp at hmem
-  have hroot : (rootPoly S).derivative.eval (biasedMid S) = 0 :=
-    (Polynomial.mem_roots hP'ne).mp hmem
-  have hP : rootPoly S = X * (X - 1) := by
-    rw [rootPoly_unordered, Fin.prod_univ_two]
-    simp [x]
-  have hP' : (rootPoly S).derivative = 2 * X - 1 := by
-    rw [hP]
-    simp [Polynomial.derivative_mul]
-    ring
-  have hbm : biasedMid S = (2 / 3 : ℂ) := by
-    rw [biasedMid_unordered]
-    simp only [x, Matrix.cons_val_zero, Matrix.cons_val_one, weight, map_zero, map_one,
-      add_zero, smul_zero, zero_add, Complex.real_smul]
-    norm_num
-  rw [hP', hbm] at hroot
-  simp at hroot
-  norm_num at hroot
-
-/-! ### Part 5: Anisotropic stretch counterexample for `n ≥ 2` -/
-
-private def stretchLin : ℂ →ₗ[ℝ] ℂ where
-  toFun z := ⟨2 * z.re, z.im⟩
-  map_add' z w := by apply Complex.ext; (simp; ring); simp
-  map_smul' r z := by apply Complex.ext; (simp; ring); simp
-
-private noncomputable def unstretchLin : ℂ →ₗ[ℝ] ℂ where
-  toFun z := ⟨z.re / 2, z.im⟩
-  map_add' z w := by apply Complex.ext; (simp; ring); simp
-  map_smul' r z := by apply Complex.ext; (simp; ring); simp
-
-private lemma stretch_unstretch (z : ℂ) : stretchLin (unstretchLin z) = z := by
-  apply Complex.ext
-  · simp [stretchLin, unstretchLin]
-    ring
-  · simp [stretchLin, unstretchLin]
-
-private lemma unstretch_stretch (z : ℂ) : unstretchLin (stretchLin z) = z := by
-  apply Complex.ext <;> simp [stretchLin, unstretchLin]
-
-private lemma stretch_continuous : Continuous stretchLin := by
-  have h : (stretchLin : ℂ → ℂ) = fun z => ((2 * z.re : ℝ) : ℂ) + ((z.im : ℝ) : ℂ) * Complex.I := by
-    ext z
-    apply Complex.ext <;> simp [stretchLin]
-  rw [h]
-  exact (Complex.continuous_ofReal.comp (continuous_const.mul Complex.continuous_re)).add
-    ((Complex.continuous_ofReal.comp Complex.continuous_im).mul continuous_const)
-
-private lemma unstretch_continuous : Continuous unstretchLin := by
-  have h : (unstretchLin : ℂ → ℂ) = fun z => ((z.re / 2 : ℝ) : ℂ) + ((z.im : ℝ) : ℂ) * Complex.I := by
-    ext z
-    apply Complex.ext <;> simp [unstretchLin]
-  rw [h]
-  exact (Complex.continuous_ofReal.comp (Complex.continuous_re.div_const 2)).add
-    ((Complex.continuous_ofReal.comp Complex.continuous_im).mul continuous_const)
-
-private def mapConfig (f : ℂ → ℂ) {k : ℕ} (S : Config k) : Config k :=
-  ⟨S.val.map f, by simp⟩
-
-private lemma mapConfig_continuous {f : ℂ → ℂ} (hf : Continuous f) (k : ℕ) :
-    Continuous (mapConfig f (k := k)) := by
-  rw [continuous_coinduced_dom]
-  have hcomp : mapConfig f ∘ @unordered k = @unordered k ∘ (fun (x : Fin k → ℂ) i => f (x i)) := by
-    ext x : 1
-    apply Subtype.ext
-    change (unordered x).val.map f = (unordered (fun i => f (x i))).val
-    rw [unordered_val_eq, unordered_val_eq, Multiset.map_map]
-    rfl
-  rw [hcomp]
-  exact continuous_coinduced_rng.comp (continuous_pi fun i => hf.comp (continuous_apply i))
-
-private lemma points_mapConfig (f : ℂ → ℂ) {k : ℕ} (S : Config k) :
-    points (mapConfig f S) = f '' points S := by
-  ext w
-  simp [points, mapConfig]
-
-private noncomputable def F2 (n : ℕ) : Config (n + 1) → Config n :=
-  fun S => mapConfig unstretchLin (derivMap n (mapConfig stretchLin S))
-
-private lemma F2_admissible (n : ℕ) : admissible (F2 n) := by
-  have hSinj : Function.Injective stretchLin :=
-    Function.LeftInverse.injective unstretch_stretch
-  have hUinj : Function.Injective unstretchLin :=
-    Function.LeftInverse.injective stretch_unstretch
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (mapConfig_continuous unstretch_continuous n).comp
-      ((derivMap_continuous n).comp (mapConfig_continuous stretch_continuous (n + 1)))
-  · intro T
-    obtain ⟨S', hS'⟩ := derivMap_surjective n (mapConfig stretchLin T)
-    refine ⟨mapConfig unstretchLin S', ?_⟩
-    have h1 : mapConfig stretchLin (mapConfig unstretchLin S') = S' := by
-      apply Subtype.ext
-      simp [mapConfig, stretch_unstretch]
-    have h2 : mapConfig unstretchLin (mapConfig stretchLin T) = T := by
-      apply Subtype.ext
-      simp [mapConfig, unstretch_stretch]
-    simp [F2, h1, hS', h2]
+namespace OMA.S_mo_402743
+open Polynomial Set
+
+private lemma continuous_unordered (n : ℕ) : Continuous (@unordered n) :=
+  continuous_coinduced_rng
+
+private lemma map_cont {n : ℕ} {f : ℂ → ℂ} (hf : Continuous f) :
+    Continuous (Sym.map f : Config n → Config n) := by
+  apply continuous_coinduced_dom.mpr
+  have eq : (Sym.map f : Config n → Config n) ∘ unordered =
+      unordered ∘ (fun v : Fin n → ℂ => f ∘ v) := by
+    funext v
+    apply Sym.ext
+    simp [unordered,Sym.map,List.map_ofFn,Function.comp_def]
+  rw [eq]
+  exact (continuous_unordered n).comp (continuous_pi fun i => hf.comp (continuous_apply i))
+
+private lemma map_cancel {n : ℕ} (T : ℂ ≃L[ℝ] ℂ) (S : Config n) :
+    (S.map T).map T.symm = S := by
+  simp [Sym.map_map]
+
+private lemma pts_map {n : ℕ} (f : ℂ → ℂ) (S : Config n) :
+    points (S.map f) = f '' points S := by
+  ext v
+  exact Sym.mem_map
+
+private lemma hull_map {n : ℕ} (T : ℂ ≃L[ℝ] ℂ) (S : Config n) :
+    convexHull ℝ (points (S.map T)) = T '' convexHull ℝ (points S) := by
+  rw [pts_map]
+  exact (T.toLinearMap.image_convexHull _).symm
+
+private lemma conjugate_admissible {n : ℕ} (T : ℂ ≃L[ℝ] ℂ) (D : Config (n+1) → Config n)
+    (h : admissible D) : admissible (fun S => (D (S.map T.symm)).map T) := by
+  refine ⟨(map_cont T.continuous).comp (h.1.comp (map_cont T.symm.continuous)), ?_, ?_, ?_⟩
   · intro S
-    have hch := derivMap_convexHull (mapConfig stretchLin S)
-    rw [F2, points_mapConfig, ← unstretchLin.image_convexHull]
-    have hsub := Set.image_mono (f := unstretchLin) hch
-    refine hsub.trans ?_
-    rw [points_mapConfig, ← stretchLin.image_convexHull, ← Set.image_comp]
-    have hcomp : (unstretchLin : ℂ → ℂ) ∘ stretchLin = id := funext unstretch_stretch
-    rw [hcomp, Set.image_id]
+    obtain ⟨U,hU⟩ := h.2.1 (S.map T.symm)
+    refine ⟨U.map T, ?_⟩
+    change (D ((U.map T).map T.symm)).map T=S
+    rw [map_cancel,hU]
+    exact map_cancel T.symm S
+  · intro S
+    rw [hull_map]
+    refine (Set.image_mono (h.2.2.1 _)).trans ?_
+    rw [← hull_map,show (S.map T.symm).map T=S from map_cancel T.symm S]
   · intro S z hz
-    have hAz : stretchLin z ∈ mapConfig stretchLin S :=
-      Multiset.mem_map_of_mem stretchLin hz
-    have hmult := derivMap_mult (mapConfig stretchLin S) (stretchLin z) hAz
-    change ((derivMap n (mapConfig stretchLin S)).val.map unstretchLin).count z + 1 = S.val.count z
-    have h1 : ((derivMap n (mapConfig stretchLin S)).val.map unstretchLin).count z =
-        (derivMap n (mapConfig stretchLin S)).val.count (stretchLin z) := by
-      conv_lhs => rw [← unstretch_stretch z]
-      exact Multiset.count_map_eq_count' unstretchLin _ hUinj (stretchLin z)
-    have h2 : (mapConfig stretchLin S).val.count (stretchLin z) = S.val.count z :=
-      Multiset.count_map_eq_count' stretchLin S.val hSinj z
-    rw [h1, hmult, h2]
+    have hm : T.symm z ∈ S.map T.symm := Sym.mem_map.mpr ⟨z,hz,rfl⟩
+    have hcount (U : Config n) : (U.map T).val.count z = U.val.count (T.symm z) := by
+      change (U.val.map T).count z = _
+      simpa using Multiset.count_map_eq_count' T U.val T.injective (T.symm z)
+    rw [hcount,h.2.2.2 _ _ hm]
+    exact Multiset.count_map_eq_count' T.symm S.val T.symm.injective z
 
-/-! ### Newton / Vieta helper for sum of squares of roots -/
+private lemma covariance {n : ℕ} (T : ℂ ≃L[ℝ] ℂ) (D : Config (n+1) → Config n)
+    (hu : (fun S : Config (n+1) => (D (S.map T.symm)).map T)=D)
+    (S : Config (n+1)) : D (S.map T) = (D S).map T := by
+  obtain hh := congrFun hu (S.map T)
+  simpa only [map_cancel] using hh.symm
+open Topology Metric
 
-private lemma multiset_prod_X_sub_C_coeffs (s : Multiset ℂ) :
-    ((s.map (fun z => X - C z)).prod.coeff s.card = 1) ∧
-    (1 ≤ s.card → (s.map (fun z => X - C z)).prod.coeff (s.card - 1) = - s.sum) ∧
-    (2 ≤ s.card → 2 * (s.map (fun z => X - C z)).prod.coeff (s.card - 2) =
-      s.sum ^ 2 - (s.map (fun z => z ^ 2)).sum) := by
-  induction s using Multiset.induction_on with
-  | empty =>
-    simp
-  | cons a s ih =>
-    rcases ih with ⟨hlead, h1, h2⟩
-    set P := (s.map (fun z => X - C z)).prod
-    have hcons : ((a ::ₘ s).map (fun z => X - C z)).prod = (X - C a) * P := by
-      simp [P]
-    have hcard : (a ::ₘ s).card = s.card + 1 := Multiset.card_cons a s
-    refine ⟨?_, ?_, ?_⟩
-    · rw [hcons, hcard, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_X_mul,
-        Polynomial.coeff_C_mul, hlead]
-      have hzero : P.coeff (s.card + 1) = 0 := by
-        apply Polynomial.coeff_eq_zero_of_natDegree_lt
-        have hdeg : P.natDegree = s.card := by
-          have := IsAlgClosed.card_roots_eq_natDegree (p := P)
-          rw [Polynomial.roots_multiset_prod_X_sub_C] at this
-          exact this.symm
-        omega
-      rw [hzero, mul_zero, sub_zero]
-    · intro _
-      rw [hcons, hcard, Nat.add_sub_cancel, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
-        hlead, mul_one, Multiset.sum_cons]
-      cases hsc : s.card with
-      | zero =>
-        have hs0 : s = 0 := Multiset.card_eq_zero.mp hsc
-        subst hs0
-        simp [P]
-      | succ m =>
-        rw [Polynomial.coeff_X_mul]
-        have hm := h1 (by omega)
-        rw [hsc, Nat.add_sub_cancel] at hm
-        rw [hm]
-        ring
-    · intro hge
-      rw [hcons, hcard]
-      have hsc_pos : 1 ≤ s.card := by omega
-      have hidx : s.card + 1 - 2 = s.card - 1 := by omega
-      rw [hidx, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Multiset.sum_cons,
-        Multiset.map_cons, Multiset.sum_cons]
-      cases hsc : s.card with
-      | zero => omega
-      | succ m =>
-        cases m with
-        | zero =>
-          rw [Nat.sub_self, Polynomial.coeff_X_mul_zero]
-          have hm := h1 (by omega)
-          rw [hsc, Nat.sub_self] at hm
-          rw [hm]
-          obtain ⟨b, rfl⟩ := Multiset.card_eq_one.mp hsc
-          simp
-          ring
-        | succ k =>
-          have hsub : k + 1 + 1 - 1 = k + 1 := by omega
-          rw [hsub, Polynomial.coeff_X_mul]
-          have hm1 := h1 (by omega)
-          have hm2 := h2 (by omega)
-          rw [hsc] at hm1 hm2
-          simp only [Nat.add_sub_cancel] at hm1
-          have hsub2 : k + 1 + 1 - 2 = k := by omega
-          rw [hsub2] at hm2
-          rw [hm1]
-          linear_combination hm2
+private lemma ordered_onto (n : ℕ) : Function.Surjective (@unordered n) := by
+  rintro ⟨s,hs⟩
+  obtain ⟨l,rfl⟩ : ∃ l : List ℂ, (l : Multiset ℂ)=s := ⟨_,s.coe_toList⟩
+  change l.length=n at hs
+  subst n
+  exact ⟨l.get,Sym.ext (by change ((List.ofFn l.get : List ℂ):Multiset ℂ)=l; rw [List.ofFn_get])⟩
 
-private lemma stretch_eq_comb (z : ℂ) :
-    stretchLin z = (3 / 2 : ℂ) * z + (1 / 2 : ℂ) * star z := by
-  apply Complex.ext
-  · simp [stretchLin]
-    ring
-  · simp [stretchLin]
-    ring
+private noncomputable def coeffs {n : ℕ} (S : Config n) : Fin n → ℂ := fun j => (rootPoly S).coeff j
 
-private lemma F2_not_differentiates (n : ℕ) (hn : 2 ≤ n) : ¬ differentiates (F2 n) := by
-  intro hdiff
-  set m := n + 1
-  have hm3 : 3 ≤ m := by omega
-  have hm0 : m ≠ 0 := by omega
-  set ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / m)
-  have hζ : IsPrimitiveRoot ζ m := Complex.isPrimitiveRoot_exp m hm0
-  let x : Fin m → ℂ := fun k => ζ ^ k.val
-  let S : Config m := unordered x
-  have hP_roots : S.val = (X ^ m - 1 : ℂ[X]).roots := by
-    have hPne : (X ^ m - 1 : ℂ[X]) ≠ 0 := by
-      intro h0
-      have := congrArg (fun p : ℂ[X] => p.coeff m) h0
-      simp [Polynomial.coeff_one] at this
-    have hPdeg : (X ^ m - 1 : ℂ[X]).natDegree = m := Polynomial.natDegree_X_pow_sub_C
-    have hPcard : (X ^ m - 1 : ℂ[X]).roots.card = m := by
-      rw [IsAlgClosed.card_roots_eq_natDegree, hPdeg]
-    have hnodup : S.val.Nodup := by
-      rw [unordered_val_eq]
-      apply Multiset.Nodup.map_on
-      · intro i _ j _ hij
-        exact Fin.ext (hζ.injOn_pow
-          (Finset.mem_coe.mpr (Finset.mem_range.mpr i.isLt))
-          (Finset.mem_coe.mpr (Finset.mem_range.mpr j.isLt)) hij)
-      · exact Finset.univ.nodup
-    have hle : S.val ≤ (X ^ m - 1 : ℂ[X]).roots := by
-      rw [Multiset.le_iff_subset hnodup]
-      intro z hz
-      rw [unordered_val_eq, Multiset.mem_map] at hz
-      rcases hz with ⟨k, _, rfl⟩
-      rw [Polynomial.mem_roots hPne, Polynomial.IsRoot.def]
-      simp only [x, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one]
-      rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow, sub_self]
-    exact Multiset.eq_of_le_of_card_le hle (by rw [hPcard, S.2])
-  have hP : rootPoly S = X ^ m - 1 := by
-    unfold rootPoly
-    rw [hP_roots]
-    exact Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq
-      (Polynomial.monic_X_pow_sub_C 1 hm0) IsAlgClosed.card_roots_eq_natDegree
-  have hP'_roots : (rootPoly S).derivative.roots = Multiset.replicate n 0 := by
-    rw [hP, Polynomial.derivative_sub, Polynomial.derivative_X_pow, Polynomial.derivative_one,
-      sub_zero, Polynomial.roots_C_mul _ (Nat.cast_ne_zero.mpr hm0), Polynomial.roots_X_pow]
-    simpa [m] using Multiset.nsmul_singleton (0 : ℂ) n
-  have hFS : (F2 n S).val = Multiset.replicate n 0 := by
-    rw [hdiff S, hP'_roots]
-  have hDAS : (derivMap n (mapConfig stretchLin S)).val = Multiset.replicate n 0 := by
-    have hmap := congrArg (Multiset.map stretchLin) hFS
-    simpa [F2, mapConfig, Multiset.map_map, stretch_unstretch] using hmap
-  set Q := rootPoly (mapConfig stretchLin S)
-  have hQ'_roots : Q.derivative.roots = Multiset.replicate n 0 := hDAS
-  have hQ'_eq : C ((m : ℂ)⁻¹) * Q.derivative = X ^ n := by
-    have h1 := rootPoly_derivMap (mapConfig stretchLin S)
-    have h2 : rootPoly (derivMap n (mapConfig stretchLin S)) = X ^ n := by
-      unfold rootPoly
-      rw [hDAS, Multiset.map_replicate, Multiset.prod_replicate]
-      simp
-    rw [h2] at h1
-    simpa [m, Q] using h1.symm
-  have hQ' : Q.derivative = C (m : ℂ) * X ^ n := by
-    have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm0
-    calc
-      Q.derivative = C (m : ℂ) * (C ((m : ℂ)⁻¹) * Q.derivative) := by
-        rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hm_ne, map_one, one_mul]
-      _ = C (m : ℂ) * X ^ n := by rw [hQ'_eq]
-  have hQn : Q.coeff n = 0 := by
-    have hc := congrArg (fun p : ℂ[X] => p.coeff (n - 1)) hQ'
-    rw [Polynomial.coeff_derivative, Nat.sub_add_cancel (by omega : 1 ≤ n),
-      Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
-    have hne_idx : n - 1 ≠ n := by omega
-    simp only [hne_idx, ↓reduceIte, mul_zero] at hc
-    have hn_ne : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hcast : ((n - 1 : ℕ) : ℂ) + 1 = (n : ℂ) := by
-      exact_mod_cast (show n - 1 + 1 = n by omega)
-    rw [hcast] at hc
-    exact (mul_eq_zero.mp (by simpa [mul_comm] using hc)).resolve_left hn_ne
-  have hQn1 : Q.coeff (n - 1) = 0 := by
-    have hc := congrArg (fun p : ℂ[X] => p.coeff (n - 2)) hQ'
-    rw [Polynomial.coeff_derivative,
-      show n - 2 + 1 = n - 1 by omega,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
-    have hne_idx : n - 2 ≠ n := by omega
-    simp only [hne_idx, ↓reduceIte, mul_zero] at hc
-    have hn1_ne : ((n - 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hcast : ((n - 2 : ℕ) : ℂ) + 1 = ((n - 1 : ℕ) : ℂ) := by
-      exact_mod_cast (show n - 2 + 1 = n - 1 by omega)
-    rw [hcast] at hc
-    exact (mul_eq_zero.mp (by simpa [mul_comm] using hc)).resolve_left hn1_ne
-  set T : Multiset ℂ := (mapConfig stretchLin S).val
-  have hTcard : T.card = m := (mapConfig stretchLin S).2
-  have hvieta := multiset_prod_X_sub_C_coeffs T
-  have hTsum : T.sum = 0 := by
-    have hv1 := hvieta.2.1 (by omega)
-    rw [hTcard, show m - 1 = n by omega] at hv1
-    change Q.coeff n = - T.sum at hv1
-    rw [hQn] at hv1
-    exact neg_eq_zero.mp hv1.symm
-  have hTsq : (T.map (fun z => z ^ 2)).sum = 0 := by
-    have hv2 := hvieta.2.2 (by omega)
-    rw [hTcard, show m - 2 = n - 1 by omega] at hv2
-    change 2 * Q.coeff (n - 1) = T.sum ^ 2 - (T.map (fun z => z ^ 2)).sum at hv2
-    rw [hQn1, hTsum] at hv2
-    linear_combination hv2
-  have hTsq_fin : (∑ k : Fin m, (stretchLin (ζ ^ k.val)) ^ 2) = 0 := by
-    have hTval : T = Finset.univ.val.map (fun k : Fin m => stretchLin (ζ ^ k.val)) := by
-      change (unordered x).val.map stretchLin = _
-      rw [unordered_val_eq, Multiset.map_map]
-      rfl
-    rw [hTval, Multiset.map_map] at hTsq
-    exact hTsq
-  have hζ_norm : ‖ζ‖ = 1 := by
-    have harg : (2 * Real.pi * Complex.I / m : ℂ) = (((2 * Real.pi / m : ℝ) : ℂ) * Complex.I) := by
-      push_cast
-      ring
-    rw [show ζ = Complex.exp (2 * Real.pi * Complex.I / m) from rfl, harg]
-    exact Complex.norm_exp_ofReal_mul_I _
-  have hζ_star : star ζ = ζ⁻¹ := by
-    have hmul : ζ * star ζ = 1 := by
-      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hζ_norm]
-      simp
-    have hne : ζ ≠ 0 := by
-      intro h0
-      rw [h0, norm_zero] at hζ_norm
-      norm_num at hζ_norm
-    exact eq_inv_of_mul_eq_one_right hmul
-  have hgeom : ∀ r : ℂ, r ≠ 1 → r ^ m = 1 → (∑ k : Fin m, r ^ k.val) = 0 := by
-    intro r hr1 hrm
-    rw [Fin.sum_univ_eq_sum_range]
-    have hmul := geom_sum_mul r m
-    rw [hrm, sub_self] at hmul
-    exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hr1)
-  have hζ2_ne : ζ ^ 2 ≠ 1 := by
-    intro h1
-    have hdvd : m ∣ 2 := hζ.dvd_of_pow_eq_one 2 h1
-    have hle : m ≤ 2 := Nat.le_of_dvd (by norm_num) hdvd
+private lemma rootPoly_deg {n : ℕ} (S : Config n) : (rootPoly S).natDegree=n :=
+  (natDegree_multiset_prod_X_sub_C_eq_card _).trans S.prop
+
+private lemma rootPoly_monic {n : ℕ} (S : Config n) : (rootPoly S).Monic := monic_multisetProd_X_sub_C _
+
+private lemma ordered_poly {n : ℕ} (v : Fin n → ℂ) : rootPoly (unordered v) = ∏ i : Fin n, (X-C (v i)) := by
+  simp [rootPoly,unordered,List.map_ofFn,Fin.prod_ofFn]
+
+private lemma coeff_cont {n : ℕ} (k : ℕ) : Continuous (fun S : Config n => (rootPoly S).coeff k) := by
+  apply continuous_coinduced_dom.mpr
+  have hc (s : Finset (Fin n)) (j : ℕ) : Continuous
+      (fun v : Fin n → ℂ => (∏ i ∈ s, (X-C (v i))).coeff j) := by
+    induction s using Finset.induction_on generalizing j with
+    | empty => simp [continuous_const]
+    | @insert i s hi ih =>
+      simp only [Finset.prod_insert hi,sub_mul,coeff_sub,coeff_C_mul]
+      apply Continuous.sub _ ((continuous_apply i).mul (ih j))
+      cases j with
+      | zero => simp [continuous_const]
+      | succ j => simpa using ih j
+  simpa only [Function.comp_def,ordered_poly] using hc Finset.univ k
+
+private lemma coeff_injective {n : ℕ} : Function.Injective (@coeffs n) := by
+  intro S T h
+  have he : rootPoly S=rootPoly T := by
+    ext k
+    rcases lt_trichotomy k n with hk|rfl|hk
+    · exact congrFun h ⟨k,hk⟩
+    · simpa only [← coeff_natDegree,rootPoly_deg] using
+        ((rootPoly_monic S).leadingCoeff.trans (rootPoly_monic T).leadingCoeff.symm)
+    · rw [coeff_eq_zero_of_natDegree_lt (by simpa only [rootPoly_deg] using hk),
+          coeff_eq_zero_of_natDegree_lt (by simpa only [rootPoly_deg] using hk)]
+  apply Sym.ext
+  change S.val=T.val
+  exact (roots_multiset_prod_X_sub_C S.val).symm.trans ((congrArg Polynomial.roots he).trans (roots_multiset_prod_X_sub_C T.val))
+
+private lemma ordered_bound {n : ℕ} (v : Fin n → ℂ) :
+    ‖v‖ ≤ ‖coeffs (unordered v)‖ + 1 := by
+  let S := unordered v
+  let P := rootPoly S
+  have hsup : (Finset.range n).sup (fun i => ‖P.coeff i‖₊) ≤ ‖coeffs S‖₊ := by
+    apply Finset.sup_le
+    intro i hi
+    exact norm_le_pi_norm (coeffs S) ⟨i,Finset.mem_range.mp hi⟩
+  have hb : (P.cauchyBound : ℝ) ≤ ‖coeffs S‖+1 := by
+    have h : P.cauchyBound ≤ ‖coeffs S‖₊ + 1 := by
+      change (rootPoly S).cauchyBound ≤ _
+      rw [cauchyBound,(rootPoly_monic S).leadingCoeff,nnnorm_one,div_one,rootPoly_deg,add_le_add_iff_right]
+      exact hsup
+    exact_mod_cast h
+  apply (pi_norm_le_iff_of_nonneg (by positivity)).mpr
+  intro i
+  have hm : v i ∈ S.val := by simp [S,unordered,List.mem_ofFn]
+  have hr : P.IsRoot (v i) := by
+    apply (mem_roots (rootPoly_monic S).ne_zero).mp
+    simpa only [P,rootPoly,roots_multiset_prod_X_sub_C] using hm
+  exact (show ‖v i‖ ≤ (P.cauchyBound : ℝ) from (hr.norm_lt_cauchyBound (rootPoly_monic S).ne_zero).le).trans hb
+
+private lemma coeff_embedding (n : ℕ) : IsEmbedding (@coeffs n) := by
+  have hc : Continuous (@coeffs n) := continuous_pi fun j => coeff_cont j
+  have ho := hc.comp (continuous_unordered n)
+  have hp : IsProperMap (@coeffs n ∘ unordered) := by
+    apply isProperMap_iff_isCompact_preimage.mpr
+    refine ⟨ho,fun {K} hK => ?_⟩
+    obtain ⟨r,hr⟩ := hK.isBounded.subset_closedBall (0 : Fin n → ℂ)
+    apply (isCompact_closedBall (0 : Fin n → ℂ) (r+1)).of_isClosed_subset (hK.isClosed.preimage ho)
+    intro v hv
+    have hh := hr hv
+    simp only [Metric.mem_closedBall,dist_zero_right,Function.comp_apply] at hh ⊢
+    exact (ordered_bound v).trans (by linarith)
+  have hcl : IsClosedMap (@coeffs n) := by
+    intro K hK
+    have hh := hp.isClosedMap (unordered ⁻¹' K) (hK.preimage (continuous_unordered n))
+    simpa only [Set.image_comp,Set.image_preimage_eq _ (ordered_onto n)] using hh
+  exact (IsClosedEmbedding.of_continuous_injective_isClosedMap hc coeff_injective hcl).isEmbedding
+private noncomputable def critical {n : ℕ} (S : Config (n+1)) : Config n :=
+  ⟨(rootPoly S).derivative.roots,by
+    rw [← (IsAlgClosed.splits _).natDegree_eq_card_roots,natDegree_derivative,rootPoly_deg]
+    omega⟩
+
+private lemma critical_poly {n : ℕ} (S : Config (n+1)) :
+    C ((n+1:ℕ):ℂ) * rootPoly (critical S) = (rootPoly S).derivative := by
+  have h := (IsAlgClosed.splits (rootPoly S).derivative).eq_prod_roots
+  rw [leadingCoeff_derivative,(rootPoly_monic S).leadingCoeff,one_mul,rootPoly_deg] at h
+  exact h.symm
+
+private lemma critical_cont (n : ℕ) : Continuous (@critical n) := by
+  apply (coeff_embedding n).continuous_iff.mpr
+  apply continuous_pi
+  intro j
+  have hnum : ((n+1:ℕ):ℂ)≠0 := by exact_mod_cast Nat.succ_ne_zero n
+  have he : (fun S : Config (n+1) => (coeffs ∘ critical) S j) =
+      fun S => (rootPoly S).coeff (j.val+1) * (j.val+1:ℂ) / ((n+1:ℕ):ℂ) := by
+    funext S
+    have h := congrArg (fun P : ℂ[X] => P.coeff j.val) (critical_poly S)
+    simp only [coeff_C_mul,coeff_derivative] at h
+    change (rootPoly (critical S)).coeff j = _
+    exact (eq_div_iff hnum).mpr ((mul_comm ..).trans h)
+  rw [he]
+  exact ((coeff_cont _).mul continuous_const).div_const _
+
+private lemma primitive_exists (P : ℂ[X]) : ∃ Q : ℂ[X], Q.derivative=P := by
+  refine ⟨P.sum (fun k a => monomial (k+1) (a/(k+1:ℂ))),?_⟩
+  conv_rhs => rw [← P.sum_monomial_eq]
+  simp only [Polynomial.sum_def,derivative_sum,derivative_monomial,Nat.add_sub_cancel,Nat.cast_add,
+    Nat.cast_one]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [div_mul_cancel₀ _ (show (i:ℂ)+1≠0 by exact_mod_cast Nat.succ_ne_zero i)]
+
+private lemma critical_onto (n : ℕ) : Function.Surjective (@critical n) := by
+  intro S
+  let P := C ((n+1:ℕ):ℂ) * rootPoly S
+  have hn : ((n+1:ℕ):ℂ)≠0 := by exact_mod_cast Nat.succ_ne_zero n
+  have hp : P≠0 := mul_ne_zero (C_ne_zero.mpr hn) (rootPoly_monic S).ne_zero
+  obtain ⟨Q,hQ⟩ := primitive_exists P
+  have hqd : Q.natDegree=n+1 := by
+    have h := congrArg Polynomial.natDegree hQ
+    have hd : P.natDegree=n := (natDegree_C_mul hn).trans (rootPoly_deg S)
+    have hq : Q.natDegree≠0 := derivative_ne_zero.mp (hQ ▸ hp)
+    rw [natDegree_derivative,hd] at h
     omega
-  have hζ2_pow : (ζ ^ 2) ^ m = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
-  have hζi2_ne : (ζ⁻¹) ^ 2 ≠ 1 := by
-    intro h1
-    apply hζ2_ne
-    rw [inv_pow] at h1
-    exact inv_eq_one.mp h1
-  have hζi2_pow : ((ζ⁻¹) ^ 2) ^ m = 1 := by
-    rw [inv_pow, inv_pow, hζ2_pow, inv_one]
-  have hcalc : (∑ k : Fin m, (stretchLin (ζ ^ k.val)) ^ 2) = (m : ℂ) * (3 / 2 : ℂ) := by
-    have hterm : ∀ k : Fin m,
-        (stretchLin (ζ ^ k.val)) ^ 2 =
-          (9 / 4 : ℂ) * (ζ ^ 2) ^ k.val + (3 / 2 : ℂ) + (1 / 4 : ℂ) * ((ζ⁻¹) ^ 2) ^ k.val := by
-      intro k
-      rw [stretch_eq_comb, star_pow, hζ_star]
-      have hζne : ζ ≠ 0 := by
-        intro h0
-        rw [h0, norm_zero] at hζ_norm
-        norm_num at hζ_norm
-      have hprod : ζ ^ k.val * (ζ⁻¹) ^ k.val = 1 := by
-        rw [← mul_pow, mul_inv_cancel₀ hζne, one_pow]
-      have hp1 : (ζ ^ k.val) ^ 2 = (ζ ^ 2) ^ k.val := by
-        rw [← pow_mul, mul_comm, pow_mul]
-      have hp2 : ((ζ⁻¹) ^ k.val) ^ 2 = ((ζ⁻¹) ^ 2) ^ k.val := by
-        rw [← pow_mul, mul_comm, pow_mul]
-      calc
-        ((3 / 2 : ℂ) * ζ ^ k.val + (1 / 2 : ℂ) * (ζ⁻¹) ^ k.val) ^ 2
-            = (9 / 4 : ℂ) * (ζ ^ k.val) ^ 2 + (3 / 2 : ℂ) * (ζ ^ k.val * (ζ⁻¹) ^ k.val) +
-                (1 / 4 : ℂ) * ((ζ⁻¹) ^ k.val) ^ 2 := by ring
-        _ = (9 / 4 : ℂ) * (ζ ^ 2) ^ k.val + (3 / 2 : ℂ) + (1 / 4 : ℂ) * ((ζ⁻¹) ^ 2) ^ k.val := by
-            rw [hp1, hp2, hprod, mul_one]
-    simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
-    rw [hgeom (ζ ^ 2) hζ2_ne hζ2_pow, hgeom ((ζ⁻¹) ^ 2) hζi2_ne hζi2_pow]
-    simp
-  rw [hcalc] at hTsq_fin
-  have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm0
-  have h32 : (3 / 2 : ℂ) ≠ 0 := by norm_num
-  exact mul_ne_zero hm_ne h32 hTsq_fin
+  have hm : Q.Monic := by
+    have h := congrArg Polynomial.leadingCoeff hQ
+    rw [leadingCoeff_derivative,hqd] at h
+    simp only [P,leadingCoeff_mul,leadingCoeff_C,(rootPoly_monic S).leadingCoeff,mul_one] at h
+    exact mul_right_cancel₀ hn (h.trans (one_mul _).symm)
+  let U : Config (n+1) := ⟨Q.roots,(IsAlgClosed.splits Q).natDegree_eq_card_roots.symm.trans hqd⟩
+  have he : rootPoly U=Q := ((IsAlgClosed.splits Q).eq_prod_roots_of_monic hm).symm
+  refine ⟨U,Sym.ext ?_⟩
+  change (rootPoly U).derivative.roots=S.val
+  rw [he,hQ,roots_C_mul _ hn,rootPoly,roots_multiset_prod_X_sub_C]
 
-end OMA.S_mo_402743_Proof
+private lemma points_roots {n : ℕ} (S : Config n) : points S=(rootPoly S).rootSet ℂ := by
+  ext z
+  change z∈S.val ↔ _
+  have e : S.val=(rootPoly S).roots := (roots_multiset_prod_X_sub_C _).symm
+  rw [e,mem_roots (rootPoly_monic S).ne_zero,mem_rootSet]
+  simp [(rootPoly_monic S).ne_zero,Polynomial.IsRoot]
 
+private lemma critical_admissible (n : ℕ) : admissible (@critical n) := by
+  refine ⟨critical_cont n,critical_onto n,?_,?_⟩
+  · intro S
+    rw [points_roots S]
+    apply convexHull_min _ (convex_convexHull _ _)
+    have hp : 0 < (rootPoly S).degree := by
+      rw [degree_eq_natDegree (rootPoly_monic S).ne_zero,rootPoly_deg]
+      exact_mod_cast Nat.succ_pos n
+    apply Set.Subset.trans _ ((rootPoly S).rootSet_derivative_subset_convexHull_rootSet hp)
+    intro z hz
+    change z∈(rootPoly S).derivative.roots at hz
+    have h0 := ne_zero_of_mem_roots hz
+    exact mem_rootSet.mpr ⟨h0,by simpa using isRoot_of_mem_roots hz⟩
+  · intro S z hz
+    have hr : z∈(rootPoly S).roots := (roots_multiset_prod_X_sub_C S.val).symm ▸ hz
+    have hi := (mem_roots (rootPoly_monic S).ne_zero).mp hr
+    change (rootPoly S).derivative.roots.count z+1=S.val.count z
+    have e : S.val=(rootPoly S).roots := (roots_multiset_prod_X_sub_C _).symm
+    rw [e, count_roots, count_roots,derivative_rootMultiplicity_of_root hi]
+    have hpos := (rootMultiplicity_pos (rootPoly_monic S).ne_zero).mpr hi
+    omega
+private def single (z : ℂ) : Config 1 := ⟨{z},by simp⟩
+private def pair (z w : ℂ) : Config 2 := ⟨{z,w},by simp⟩
+private noncomputable def weight (z : ℂ) : ℝ := 1+‖z‖
+private lemma weight_pos (z : ℂ) : 0 < weight z := by dsimp [weight]; positivity
+private noncomputable def center (S : Config 2) : ℂ :=
+  ((S.val.map weight).sum)⁻¹ • (S.val.map (fun z => weight z • z)).sum
+private noncomputable def biased (S : Config 2) : Config 1 := single (center S)
+
+private lemma center_pair (x y : ℂ) : center (pair x y) =
+    (weight x/(weight x+weight y)) • x + (weight y/(weight x+weight y)) • y := by
+  simp [center,pair,smul_add,div_eq_inv_mul,mul_assoc]
+
+private lemma center_swap (x y : ℂ) : center (pair x y) = center (pair y x) := by
+  rw [center_pair,center_pair,add_comm (weight y) (weight x),add_comm]
+
+private lemma center_left (x y : ℂ) : center (pair x y)=x ↔ x=y := by
+  let a := weight x
+  let b := weight y
+  have ha : 0<a := weight_pos x
+  have hb : 0<b := weight_pos y
+  have hn : (a+b:ℝ)≠0 := ne_of_gt (by positivity)
+  have H : center (pair x y)=x + (b/(a+b)) • (y-x) := by
+    rw [center_pair]
+    change (a/(a+b)) • x + (b/(a+b)) • y = x+(b/(a+b)) • (y-x)
+    have he : a/(a+b) = 1-b/(a+b) := by field_simp; ring
+    rw [he,sub_smul,one_smul,smul_sub]
+    abel
+  rw [H,add_eq_left,smul_eq_zero]
+  simp only [ne_of_gt (div_pos hb (add_pos ha hb)),false_or,sub_eq_zero]
+  exact eq_comm
+
+private lemma center_right (x y : ℂ) : center (pair x y)=y ↔ x=y := by
+  rw [center_swap,center_left,eq_comm]
+
+private lemma biased_admissible : admissible biased := by
+  constructor
+  · have hs : Continuous single := by
+      have he : single = @unordered 1 ∘ (fun z (_ : Fin 1) => z) := by
+        funext z
+        apply Sym.ext
+        simp [single,unordered,List.ofFn_succ]
+      rw [he]
+      exact (continuous_unordered 1).comp (continuous_pi fun _ => continuous_id)
+    apply hs.comp
+    apply continuous_coinduced_dom.mpr
+    have he : center ∘ unordered = fun v : Fin 2 → ℂ =>
+        (weight (v 0)+weight (v 1))⁻¹ • (weight (v 0) • v 0 + weight (v 1) • v 1) := by
+      funext v
+      simp [center,unordered,List.ofFn_succ]
+    rw [he]
+    have hw : Continuous weight := continuous_const.add continuous_norm
+    exact (((hw.comp (continuous_apply 0)).add (hw.comp (continuous_apply 1))).inv₀ fun v =>
+      ne_of_gt (add_pos (weight_pos _) (weight_pos _))).smul
+      (((hw.comp (continuous_apply 0)).smul (continuous_apply 0)).add
+        ((hw.comp (continuous_apply 1)).smul (continuous_apply 1)))
+  · refine ⟨?_,?_,?_⟩
+    · rintro ⟨s,hs⟩
+      obtain ⟨x,rfl⟩ := Multiset.card_eq_one.mp hs
+      exact ⟨pair x x,by change single _ = single x; rw [(center_left x x).mpr rfl]⟩
+    · rintro ⟨s,hs⟩
+      obtain ⟨x,y,rfl⟩ := Multiset.card_eq_two.mp hs
+      change convexHull ℝ (points (single (center (pair x y)))) ⊆ convexHull ℝ (points (pair x y))
+      have hp : points (pair x y)={x,y} := by ext z; simp [points,pair,Sym.mem_mk]
+      have hs' (z : ℂ) : points (single z)={z} := by ext u; simp [points,single,Sym.mem_mk]
+      rw [hp,hs',convexHull_singleton,convexHull_pair,Set.singleton_subset_iff,center_pair]
+      have hxy := add_pos (weight_pos x) (weight_pos y)
+      exact ⟨_,_, (div_pos (weight_pos x) hxy).le,(div_pos (weight_pos y) hxy).le,
+        by rw [← add_div,div_self hxy.ne'],rfl⟩
+    · rintro ⟨s,hs⟩ z hz
+      obtain ⟨x,y,rfl⟩ := Multiset.card_eq_two.mp hs
+      change z∈({x,y}:Multiset ℂ) at hz
+      change Multiset.count z ({center (pair x y)} : Multiset ℂ) + 1 = Multiset.count z {x,y}
+      rcases Multiset.mem_cons.mp hz with rfl|hz
+      · by_cases e : z=y
+        · subst y
+          simp [(center_left z z).mpr rfl]
+        · simp [e,Ne.symm (mt (center_left z y).mp e)]
+      · obtain rfl := Multiset.mem_singleton.mp hz
+        by_cases e : x=z
+        · subst x
+          simp [(center_left z z).mpr rfl]
+        · simp [Ne.symm e,Ne.symm (mt (center_right x z).mp e)]
+
+private lemma biased_not_derivative : ¬ differentiates biased := by
+  intro h
+  let S := pair 0 1
+  have hval : center S=(2/3:ℂ) := by norm_num [S,center_pair,weight,Complex.real_smul]
+  have hz : (2/3:ℂ) ∈ (rootPoly S).derivative.roots := by
+    rw [← h]
+    change (2/3:ℂ) ∈ ({center S}:Multiset ℂ)
+    simp [hval]
+  have he := (isRoot_of_mem_roots hz)
+  norm_num [S,pair,rootPoly,Polynomial.IsRoot,derivative_mul,derivative_sub] at he
+private noncomputable def stretch : ℂ ≃L[ℝ] ℂ :=
+  LinearEquiv.toContinuousLinearEquiv
+    { toFun := fun z : ℂ => ⟨z.re,2*z.im⟩
+      invFun := fun z : ℂ => ⟨z.re,z.im/2⟩
+      left_inv := fun z => by
+        apply Complex.ext <;> simp
+      right_inv := fun z => by
+        apply Complex.ext <;> simp
+        ring
+      map_add' := fun z w => by
+        apply Complex.ext <;> simp
+        ring
+      map_smul' := fun r z => by
+        apply Complex.ext <;> simp
+        ring }
+
+private lemma stretched_primitive {N : ℕ} (hN : 3 ≤ N) :
+    ∃ w : ℂ, w^N=1 ∧ 1<‖stretch w‖ := by
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨w,hw⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot ℂ N
+  have hpow := hw.pow_eq_one
+  have hn : ‖w‖ = 1 := (pow_left_inj₀ (norm_nonneg w) zero_le_one (NeZero.ne N)).mp (by
+    simp only [← norm_pow,hpow,norm_one,one_pow])
+  have him : w.im ≠ 0 := by
+    intro he
+    have hs : w.re*w.re + w.im*w.im = 1 := by
+      change Complex.normSq w=1
+      rw [Complex.normSq_eq_norm_sq,hn,one_pow]
+    have hw2 : w^2=1 := by
+      apply Complex.ext <;> simp [sq,Complex.mul_re,Complex.mul_im,he]
+      nlinarith [hs]
+    have hdiv := hw.dvd_of_pow_eq_one 2 hw2
+    have := Nat.le_of_dvd (by decide : 0<2) hdiv
+    omega
+  refine ⟨w,hpow,?_⟩
+  have hdiff : ‖stretch w‖^2 = ‖w‖^2 + 3*w.im^2 := by
+    simp only [← Complex.normSq_eq_norm_sq,Complex.normSq_apply]
+    change w.re*w.re+(2*w.im)*(2*w.im)=_
+    ring
+  nlinarith [sq_pos_of_ne_zero him,norm_nonneg (stretch w)]
+
+private lemma equal_moduli {n : ℕ} (S : Config (n+1))
+    (hz : (rootPoly S).derivative.roots = Multiset.replicate n 0)
+    {u v : ℂ} (hu : u ∈ S) (hv : v ∈ S) : ‖u‖ = ‖v‖ := by
+  let P := rootPoly S
+  have hm : P.Monic := monic_multisetProd_X_sub_C _
+  have hd : P.natDegree = n+1 := (natDegree_multiset_prod_X_sub_C_eq_card _).trans S.prop
+  have hder : P.derivative = (X^(n+1) : ℂ[X]).derivative := by
+    calc
+      P.derivative = _ := (IsAlgClosed.splits P.derivative).eq_prod_roots
+      _ = _ := by
+        change C P.derivative.leadingCoeff * (P.derivative.roots.map _).prod = _
+        rw [hz,leadingCoeff_derivative,hm.leadingCoeff,one_mul,hd,derivative_X_pow]
+        simp
+  have hconst := eq_C_of_derivative_eq_zero (p:=P-X^(n+1)) (by rw [derivative_sub,hder,sub_self])
+  have root (z : ℂ) (h : z ∈ S) : P.eval z=0 := by
+    have hr : z∈P.roots := (roots_multiset_prod_X_sub_C S.val).symm ▸ h
+    exact (mem_roots hm.ne_zero).mp hr
+  have hp (z : ℂ) (h : z ∈ S) : -z^(n+1) = (P-X^(n+1)).coeff 0 := by
+    simpa [root z h] using congrArg (Polynomial.eval z) hconst
+  apply (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) (by omega : n+1≠0)).mp
+  simpa only [norm_pow] using congrArg norm (neg_inj.mp ((hp u hu).trans (hp v hv).symm))
+
+private lemma higher {n : ℕ} (hn : 2 ≤ n) (D : Config (n+1) → Config n)
+    (hD : differentiates D) (hu : (fun S : Config (n+1) => (D (S.map stretch.symm)).map stretch)=D) : False := by
+  let P := (X:ℂ[X])^(n+1)-C 1
+  have hm : P.Monic := monic_X_pow_sub_C _ (by omega)
+  have hd : P.natDegree=n+1 := natDegree_X_pow_sub_C
+  let S : Config (n+1) := ⟨P.roots,(IsAlgClosed.splits P).natDegree_eq_card_roots.symm.trans hd⟩
+  have hs : rootPoly S=P := ((IsAlgClosed.splits P).eq_prod_roots_of_monic hm).symm
+  have hzero : (D S).val = Multiset.replicate n 0 := by
+    rw [hD,hs]
+    change ((X:ℂ[X])^(n+1)-C 1).derivative.roots = _
+    rw [derivative_sub,derivative_C,sub_zero,derivative_X_pow, Nat.add_sub_cancel,roots_C_mul_X_pow (by exact_mod_cast Nat.succ_ne_zero n)]
+    exact Multiset.nsmul_singleton _ _
+  have hz : (rootPoly (S.map stretch)).derivative.roots = Multiset.replicate n 0 := by
+    rw [← hD,covariance stretch D hu S]
+    change ((D S).val.map stretch) = _
+    rw [hzero,Multiset.map_replicate,map_zero]
+  obtain ⟨w,hw,hl⟩ := stretched_primitive (N:=n+1) (by omega)
+  have mem (z : ℂ) (he : z^(n+1)=1) : z ∈ S :=
+    (mem_roots hm.ne_zero).mpr (by simp [P,he])
+  have t := equal_moduli (S.map stretch) hz (Sym.mem_map.mpr ⟨w,mem w hw,rfl⟩)
+    (Sym.mem_map.mpr ⟨1,mem 1 (one_pow _),rfl⟩)
+  have h1 : stretch 1 = 1 := by apply Complex.ext <;> norm_num [stretch]
+  rw [h1,norm_one] at t
+  exact hl.ne' t
+end OMA.S_mo_402743
+
+open OMA.S_mo_402743 in
 theorem OMA.solution : type_of% @OMA.S_mo_402743.main := by
   intro n hn
-  by_cases h1 : n = 1
-  · subst h1
-    exact ⟨OMA.S_mo_402743_Proof.derivMap 1, OMA.S_mo_402743_Proof.F1,
-      OMA.S_mo_402743_Proof.derivMap_admissible 1,
-      OMA.S_mo_402743_Proof.derivMap_differentiates 1,
-      OMA.S_mo_402743_Proof.F1_admissible,
-      OMA.S_mo_402743_Proof.F1_not_differentiates⟩
-  · have hn2 : 2 ≤ n := by omega
-    exact ⟨OMA.S_mo_402743_Proof.derivMap n, OMA.S_mo_402743_Proof.F2 n,
-      OMA.S_mo_402743_Proof.derivMap_admissible n,
-      OMA.S_mo_402743_Proof.derivMap_differentiates n,
-      OMA.S_mo_402743_Proof.F2_admissible n,
-      OMA.S_mo_402743_Proof.F2_not_differentiates n hn2⟩
+  have hD : differentiates (@critical n) := fun _ => rfl
+  by_cases he : n=1
+  · subst n
+    exact ⟨critical,biased,critical_admissible 1,hD,biased_admissible,biased_not_derivative⟩
+  · refine ⟨critical,fun S => (critical (S.map stretch.symm)).map stretch,
+      critical_admissible n,hD,conjugate_admissible stretch _ (critical_admissible n),?_⟩
+    intro hf
+    apply higher (by omega) _ hD
+    funext S
+    exact Sym.ext (hf S)

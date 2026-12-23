@@ -9,20 +9,7 @@ import OMAStatements.S_mo_331354
 
 open MvPolynomial
 
-theorem OMA.solution : type_of% @OMA.S_mo_331354.main := by
-  constructor
-  · intro h n A B C F _ _ ε hε
-    exact (h ε hε).subset (fun u hu => hu.1)
-  · intro h ε hε
-    have hinf : {x : Fin 2 → ℤ | eval x (0 : MvPolynomial (Fin 2) ℤ) = 0}.Infinite := by
-      have hu : {x : Fin 2 → ℤ | eval x (0 : MvPolynomial (Fin 2) ℤ) = 0} = Set.univ := by
-        ext x
-        simp
-      rw [hu]
-      exact Set.infinite_univ
-    have key := h 2 (X 0) (X 1) (X 0 + X 1) 0 (by simp) hinf ε hε
-    refine key.subset ?_
-    intro u hu
-    have h3 : u 0 + u 1 = u 2 := hu.2.2.1
-    refine ⟨hu, ![(u 0 : ℤ), (u 1 : ℤ)], 1, one_pos, by simp, by simp, by simp, ?_⟩
-    simp [← h3]
+theorem OMA.solution : type_of% @OMA.S_mo_331354.main :=
+  ⟨fun h _ _ _ _ _ _ _ ε hε => (h ε hε).subset fun _ hu => hu.1,
+   fun h ε hε => (h 2 (X 0) (X 1) (X 0 + X 1) 0 (by simp) (by simp [Set.infinite_univ]) ε hε).subset
+     fun u hu => ⟨hu, ![u 0, u 1], 1, by simp [← hu.2.2.1]⟩⟩

@@ -7,24 +7,21 @@ open OMA.S_mse_3371305 Real Set
 
 private theorem irrational_log : Irrational (logb 10 2) := by
   rintro ⟨q, hq⟩
-  have hd : (0 : ℝ) < q.den := by exact_mod_cast q.pos
+  have hd : (0 : ℝ) < q.den := mod_cast q.pos
   have hc : 0 < logb (10 : ℝ) 2 := logb_pos (by norm_num) (by norm_num)
   have hcast : (q.num : ℝ) / (q.den : ℝ) = logb 10 2 := by
     have h := congrArg (fun x : ℚ => (x : ℝ)) (Rat.num_div_den q)
     simpa [hq] using h
   have he : (q.num : ℝ) = logb 10 2 * q.den := (div_eq_iff hd.ne').mp hcast
   have ha : 0 < q.num := by exact_mod_cast (he ▸ mul_pos hc hd)
-  have hn : (q.num.toNat : ℝ) = q.num := by exact_mod_cast Int.toNat_of_nonneg ha.le
+  have hn : (q.num.toNat : ℝ) = q.num := mod_cast Int.toNat_of_nonneg ha.le
   have hp : (10 : ℝ) ^ q.num.toNat = (2 : ℝ) ^ q.den := by
     rw [← rpow_natCast, hn, he, rpow_mul_natCast (by norm_num : 0 ≤ (10 : ℝ)),
       rpow_logb (by norm_num) (by norm_num) (by norm_num)]
-  have hp' : (10 : ℕ) ^ q.num.toNat = 2 ^ q.den := by exact_mod_cast hp
+  have hp' : (10 : ℕ) ^ q.num.toNat = 2 ^ q.den := mod_cast hp
   have h5 : 5 ∣ (2 : ℕ) ^ q.den := by
     rw [← hp']
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, q.num.toNat = k + 1 := by
-      exact Nat.exists_eq_succ_of_ne_zero (by omega)
-    rw [hk, pow_succ]
-    exact (show 5 ∣ (10 : ℕ) by decide).trans (dvd_mul_left _ _)
+    exact (show 5 ∣ (10 : ℕ) by decide).trans (dvd_pow_self 10 (by omega))
   exact (by decide : ¬ 5 ∣ (2 : ℕ)) ((by decide : Nat.Prime 5).dvd_of_dvd_pow h5)
 
 private theorem digits_div (m j : ℕ) :
@@ -43,14 +40,14 @@ private theorem leading (n : ℕ) (hn : 0 < n) :
   let c := logb 10 2
   let Q : ℝ → AddCircle (1 : ℝ) := (↑)
   have hc : 0 < c := logb_pos (by norm_num) (by norm_num)
-  have hdZ : DenseRange (fun k : ℤ => k • Q c) := by
-    exact AddCircle.denseRange_zsmul_coe_iff.mpr (by simpa [c] using irrational_log)
+  have hdZ : DenseRange (fun k : ℤ => k • Q c) :=
+    AddCircle.denseRange_zsmul_coe_iff.mpr (by simpa [c] using irrational_log)
   have hdN : DenseRange (fun k : ℕ => Q ((k : ℝ) * c)) := by
     simpa only [Q, ← nsmul_eq_mul, AddCircle.coe_nsmul] using
       denseRange_zsmul_iff_nsmul.mp hdZ
   let a := logb 10 n
   let b := logb 10 (n + 1 : ℕ)
-  have hnh : (0 : ℝ) < n := by exact_mod_cast hn
+  have hnh : (0 : ℝ) < n := mod_cast hn
   have hab : a < b := logb_lt_logb (by norm_num) hnh (by exact_mod_cast Nat.lt_succ_self n)
   obtain ⟨m, hm⟩ := exists_nat_gt (b / c)
   have hb : b < (m : ℝ) * c := (div_lt_iff₀ hc).mp hm
@@ -58,12 +55,8 @@ private theorem leading (n : ℕ) (hn : 0 < n) :
   have hopen : IsOpen (Q '' I) := QuotientAddGroup.isOpenMap_coe _ isOpen_Ioo
   have hin : (Q '' I).Nonempty := (nonempty_Ioo.mpr (sub_lt_sub_right hab _)).image _
   obtain ⟨_, ⟨x, hx, hqx⟩, ⟨k, hqk⟩⟩ := hdN.inter_open_nonempty _ hopen hin
-  have heq : Q ((k : ℝ) * c - x) = 0 := by
-    change ((↑((k : ℝ) * c - x)) : AddCircle (1 : ℝ)) = 0
-    rw [AddCircle.coe_sub]
-    change Q ((k : ℝ) * c) - Q x = 0
-    change Q ((k : ℝ) * c) = _ at hqk
-    rw [hqk, hqx, sub_self]
+  have heq : Q ((k : ℝ) * c - x) = 0 :=
+    (AddCircle.coe_sub ..).trans (sub_eq_zero.2 (hqk.trans hqx.symm))
   obtain ⟨z, hz⟩ := (AddCircle.coe_eq_zero_iff (1 : ℝ)).mp heq
   have hzR : (z : ℝ) = (k : ℝ) * c - x := by
     simpa only [zsmul_eq_mul, mul_one] using hz
@@ -71,7 +64,7 @@ private theorem leading (n : ℕ) (hn : 0 < n) :
   have hhi : x + (m : ℝ) * c < b := by linarith [hx.2]
   have hzpos : 0 < (z : ℝ) := by
     linarith [mul_nonneg (Nat.cast_nonneg k) hc.le]
-  have hzN : (z.toNat : ℝ) = z := by exact_mod_cast Int.toNat_of_nonneg (by exact_mod_cast hzpos.le)
+  have hzN : (z.toNat : ℝ) = z := mod_cast Int.toNat_of_nonneg (by exact_mod_cast hzpos.le)
   let N := m + k
   have hs : (N : ℝ) * c = (x + (m : ℝ) * c) + (z.toNat : ℝ) := by
     dsimp [N]

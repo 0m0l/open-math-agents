@@ -121,7 +121,7 @@ theorem a160848 : type_of% @OMA.S_oeis_a160848.main := by
   rcases Nat.lt_or_ge n 22 with h | h
   · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21]
   · have := hrec n (by omega)
-    simp only [show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, show 9 ≤ n by omega, show 10 ≤ n by omega, show 11 ≤ n by omega, show 12 ≤ n by omega, show 13 ≤ n by omega, show 14 ≤ n by omega, show 15 ≤ n by omega, show 16 ≤ n by omega, show 17 ≤ n by omega, show 18 ≤ n by omega, show 19 ≤ n by omega, show 20 ≤ n by omega, if_true, show n ≠ 1 by omega, if_false, Nat.sub_eq_zero_iff_le, show ¬ n ≤ 2 by omega, show ¬ n ≤ 3 by omega, show ¬ n ≤ 4 by omega, show ¬ n ≤ 5 by omega, show ¬ n ≤ 6 by omega, show ¬ n ≤ 7 by omega, show ¬ n ≤ 8 by omega, show ¬ n ≤ 9 by omega, show ¬ n ≤ 10 by omega, show ¬ n ≤ 11 by omega, show ¬ n ≤ 12 by omega, show ¬ n ≤ 13 by omega, show ¬ n ≤ 14 by omega, show ¬ n ≤ 15 by omega, show ¬ n ≤ 16 by omega, show ¬ n ≤ 17 by omega, show ¬ n ≤ 18 by omega, show ¬ n ≤ 19 by omega, show ¬ n ≤ 20 by omega, show ¬ n ≤ 21 by omega, ite_self]
+    simp (disch := omega) only [Nat.sub_eq_zero_iff_le, ite_self, if_pos, if_neg]
     linarith
 
 end OMA.A160848proof

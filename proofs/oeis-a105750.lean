@@ -18,9 +18,7 @@ theorem re_succ (n : ℕ) : (P (n + 1)).re = (P n).re - ((n : ℤ) + 1) * (P n).
 theorem im_succ (n : ℕ) : (P (n + 1)).im = (P n).im + ((n : ℤ) + 1) * (P n).re := by
   rw [P_succ]; simp [Zsqrtd.im_mul]; ring
 
-theorem solution_main : ∀ n : ℕ,
-    a (n + 3) - 3 * a (n + 2) + (((n : ℤ) + 3) ^ 2 - ((n : ℤ) + 3) + 3) * a (n + 1) +
-      (-((n : ℤ) + 3) ^ 2 + 4 * ((n : ℤ) + 3) - 5) * a n = 0 := by
+theorem solution_main : type_of% @OMA.S_oeis_a105750.main := by
   intro n
   have ha : ∀ m, a m = (P m).re := fun m => rfl
   simp only [ha]

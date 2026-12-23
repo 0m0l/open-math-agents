@@ -30,72 +30,38 @@ def root (i j : Fin 17) : F :=
     ![864, 394, 922, 548, 495, 583, 365, 119, 183, 237, 793, 47, 668, 742, 298, 0, 960],
     ![151, 611, 85, 455, 526, 428, 644, 894, 834, 764, 204, 946, 327, 277, 701, 61, 0]] i j
   ⟨(k % 31 : ℕ), (k / 31 : ℕ)⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_0 : ∀ j, vertex 0 - vertex j = root 0 j * root 0 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_1 : ∀ j, vertex 1 - vertex j = root 1 j * root 1 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_2 : ∀ j, vertex 2 - vertex j = root 2 j * root 2 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_3 : ∀ j, vertex 3 - vertex j = root 3 j * root 3 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_4 : ∀ j, vertex 4 - vertex j = root 4 j * root 4 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_5 : ∀ j, vertex 5 - vertex j = root 5 j * root 5 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_6 : ∀ j, vertex 6 - vertex j = root 6 j * root 6 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_7 : ∀ j, vertex 7 - vertex j = root 7 j * root 7 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_8 : ∀ j, vertex 8 - vertex j = root 8 j * root 8 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_9 : ∀ j, vertex 9 - vertex j = root 9 j * root 9 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_10 : ∀ j, vertex 10 - vertex j = root 10 j * root 10 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_11 : ∀ j, vertex 11 - vertex j = root 11 j * root 11 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_12 : ∀ j, vertex 12 - vertex j = root 12 j * root 12 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_13 : ∀ j, vertex 13 - vertex j = root 13 j * root 13 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_14 : ∀ j, vertex 14 - vertex j = root 14 j * root 14 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_15 : ∀ j, vertex 15 - vertex j = root 15 j * root 15 j := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 400000 in
 lemma root_row_16 : ∀ j, vertex 16 - vertex j = root 16 j * root 16 j := by
   decide +kernel
 lemma root_spec (i j : Fin 17) : vertex i - vertex j = root i j * root i j := by
@@ -170,188 +136,126 @@ lemma not_square_of_not_mem {a : ZMod 31} (ha : a ∉ baseSquares) : ¬ IsSquare
   apply ha
   rw [hr]
   exact base_square_mem r
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_0 : ∀ b : ZMod 31,
     (⟨0,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨0,b⟩ : F) - vertex (blocker 0 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_1 : ∀ b : ZMod 31,
     (⟨1,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨1,b⟩ : F) - vertex (blocker 1 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_2 : ∀ b : ZMod 31,
     (⟨2,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨2,b⟩ : F) - vertex (blocker 2 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_3 : ∀ b : ZMod 31,
     (⟨3,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨3,b⟩ : F) - vertex (blocker 3 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_4 : ∀ b : ZMod 31,
     (⟨4,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨4,b⟩ : F) - vertex (blocker 4 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_5 : ∀ b : ZMod 31,
     (⟨5,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨5,b⟩ : F) - vertex (blocker 5 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_6 : ∀ b : ZMod 31,
     (⟨6,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨6,b⟩ : F) - vertex (blocker 6 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_7 : ∀ b : ZMod 31,
     (⟨7,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨7,b⟩ : F) - vertex (blocker 7 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_8 : ∀ b : ZMod 31,
     (⟨8,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨8,b⟩ : F) - vertex (blocker 8 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_9 : ∀ b : ZMod 31,
     (⟨9,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨9,b⟩ : F) - vertex (blocker 9 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_10 : ∀ b : ZMod 31,
     (⟨10,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨10,b⟩ : F) - vertex (blocker 10 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_11 : ∀ b : ZMod 31,
     (⟨11,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨11,b⟩ : F) - vertex (blocker 11 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_12 : ∀ b : ZMod 31,
     (⟨12,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨12,b⟩ : F) - vertex (blocker 12 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_13 : ∀ b : ZMod 31,
     (⟨13,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨13,b⟩ : F) - vertex (blocker 13 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_14 : ∀ b : ZMod 31,
     (⟨14,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨14,b⟩ : F) - vertex (blocker 14 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_15 : ∀ b : ZMod 31,
     (⟨15,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨15,b⟩ : F) - vertex (blocker 15 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_16 : ∀ b : ZMod 31,
     (⟨16,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨16,b⟩ : F) - vertex (blocker 16 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_17 : ∀ b : ZMod 31,
     (⟨17,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨17,b⟩ : F) - vertex (blocker 17 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_18 : ∀ b : ZMod 31,
     (⟨18,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨18,b⟩ : F) - vertex (blocker 18 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_19 : ∀ b : ZMod 31,
     (⟨19,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨19,b⟩ : F) - vertex (blocker 19 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_20 : ∀ b : ZMod 31,
     (⟨20,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨20,b⟩ : F) - vertex (blocker 20 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_21 : ∀ b : ZMod 31,
     (⟨21,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨21,b⟩ : F) - vertex (blocker 21 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_22 : ∀ b : ZMod 31,
     (⟨22,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨22,b⟩ : F) - vertex (blocker 22 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_23 : ∀ b : ZMod 31,
     (⟨23,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨23,b⟩ : F) - vertex (blocker 23 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_24 : ∀ b : ZMod 31,
     (⟨24,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨24,b⟩ : F) - vertex (blocker 24 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_25 : ∀ b : ZMod 31,
     (⟨25,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨25,b⟩ : F) - vertex (blocker 25 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_26 : ∀ b : ZMod 31,
     (⟨26,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨26,b⟩ : F) - vertex (blocker 26 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_27 : ∀ b : ZMod 31,
     (⟨27,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨27,b⟩ : F) - vertex (blocker 27 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_28 : ∀ b : ZMod 31,
     (⟨28,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨28,b⟩ : F) - vertex (blocker 28 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_29 : ∀ b : ZMod 31,
     (⟨29,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨29,b⟩ : F) - vertex (blocker 29 b)) ∉ baseSquares := by
   decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 500000 in
 lemma exclusion_row_30 : ∀ b : ZMod 31,
     (⟨30,b⟩ : F) ∈ C ∨
       QuadraticAlgebra.norm ((⟨30,b⟩ : F) - vertex (blocker 30 b)) ∉ baseSquares := by

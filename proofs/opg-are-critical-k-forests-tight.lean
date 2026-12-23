@@ -72,8 +72,8 @@ private lemma rainbow_perm {c : Fin 6 → Fin 3} {e0 : Finset (Fin 6)}
 
 private lemma not_rainbow_mem {e e0 : Finset (Fin 6)} {c : Fin 6 → Fin 3}
     (hc : ∀ f ∈ insert e H6, Rainbow c f ↔ f = e0)
-    {a b d : Fin 6} (hm : ({a, b, d} : Finset (Fin 6)) ∈ H6)
-    (hne : ({a, b, d} : Finset (Fin 6)) ≠ e0) :
+    {a b d : Fin 6} (hm : ({a, b, d} : Finset (Fin 6)) ∈ H6 := by decide +kernel)
+    (hne : ({a, b, d} : Finset (Fin 6)) ≠ e0 := by decide +kernel) :
     ({c a, c b, c d} : Finset (Fin 3)) ≠ Finset.univ := by
   intro hu
   have hr : Rainbow c {a, b, d} := by
@@ -103,21 +103,21 @@ private lemma rig_r1 {e : Finset (Fin 6)} {c : Fin 6 → Fin 3}
   have h3 : c 3 = c 0 :=
     forced_color_aux (c 0) (c 1) (c 2) (c 3)
       (rainbow_perm hr0 rfl)
-      (not_rainbow_mem hc (a := 0) (b := 1) (d := 3) (by decide +kernel) (by decide +kernel))
-      (not_rainbow_mem hc (a := 0) (b := 2) (d := 3) (by decide +kernel) (by decide +kernel))
-  have h235 := not_rainbow_mem hc (a := 2) (b := 3) (d := 5) (by decide +kernel) (by decide +kernel)
+      (not_rainbow_mem hc (a := 0) (b := 1) (d := 3))
+      (not_rainbow_mem hc (a := 0) (b := 2) (d := 3))
+  have h235 := not_rainbow_mem hc (a := 2) (b := 3) (d := 5)
   rw [h3] at h235
   have h5 : c 5 = c 2 :=
     forced_color_aux (c 2) (c 1) (c 0) (c 5)
       (rainbow_perm hr0 (by decide +kernel))
-      (not_rainbow_mem hc (a := 2) (b := 1) (d := 5) (by decide +kernel) (by decide +kernel))
+      (not_rainbow_mem hc (a := 2) (b := 1) (d := 5))
       h235
-  have h154 := not_rainbow_mem hc (a := 1) (b := 5) (d := 4) (by decide +kernel) (by decide +kernel)
+  have h154 := not_rainbow_mem hc (a := 1) (b := 5) (d := 4)
   rw [h5] at h154
   have h4 : c 4 = c 1 :=
     forced_color_aux (c 1) (c 0) (c 2) (c 4)
       (rainbow_perm hr0 (by decide +kernel))
-      (not_rainbow_mem hc (a := 1) (b := 0) (d := 4) (by decide +kernel) (by decide +kernel))
+      (not_rainbow_mem hc (a := 1) (b := 0) (d := 4))
       h154
   funext i
   match i with
@@ -133,21 +133,21 @@ private lemma rig_r2 {e : Finset (Fin 6)} {c : Fin 6 → Fin 3}
   have h4 : c 4 = c 5 :=
     forced_color_aux (c 5) (c 1) (c 2) (c 4)
       (rainbow_perm hr0 (by decide +kernel))
-      (not_rainbow_mem hc (a := 5) (b := 1) (d := 4) (by decide +kernel) (by decide +kernel))
-      (not_rainbow_mem hc (a := 5) (b := 2) (d := 4) (by decide +kernel) (by decide +kernel))
-  have h140 := not_rainbow_mem hc (a := 1) (b := 4) (d := 0) (by decide +kernel) (by decide +kernel)
+      (not_rainbow_mem hc (a := 5) (b := 1) (d := 4))
+      (not_rainbow_mem hc (a := 5) (b := 2) (d := 4))
+  have h140 := not_rainbow_mem hc (a := 1) (b := 4) (d := 0)
   rw [h4] at h140
   have h0 : c 0 = c 1 :=
     forced_color_aux (c 1) (c 2) (c 5) (c 0)
       (rainbow_perm hr0 rfl)
-      (not_rainbow_mem hc (a := 1) (b := 2) (d := 0) (by decide +kernel) (by decide +kernel))
+      (not_rainbow_mem hc (a := 1) (b := 2) (d := 0))
       h140
-  have h203 := not_rainbow_mem hc (a := 2) (b := 0) (d := 3) (by decide +kernel) (by decide +kernel)
+  have h203 := not_rainbow_mem hc (a := 2) (b := 0) (d := 3)
   rw [h0] at h203
   have h3 : c 3 = c 2 :=
     forced_color_aux (c 2) (c 5) (c 1) (c 3)
       (rainbow_perm hr0 (by decide +kernel))
-      (not_rainbow_mem hc (a := 2) (b := 5) (d := 3) (by decide +kernel) (by decide +kernel))
+      (not_rainbow_mem hc (a := 2) (b := 5) (d := 3))
       h203
   funext i
   match i with

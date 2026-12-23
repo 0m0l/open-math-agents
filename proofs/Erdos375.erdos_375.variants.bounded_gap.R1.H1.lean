@@ -287,72 +287,6 @@ theorem centered_quotient (t d : ℕ) :
   rw [Int.cast_natCast]
   ring
 
-/-- 频率从 1 开始编号。上界的常数项和每个非零频率分别求和。 -/
-theorem sum_le_of_majorant {ι : Type*} (s : Finset ι) {H : ℕ}
-    (v : ι → ℝ) (z : Fin H → ι → ℂ) (c : Fin H → ℂ) (η B : ℝ)
-    (hc : ∀ h, ‖c h‖ ≤ 1) (hz : ∀ h, ‖∑ i ∈ s, z h i‖ ≤ B)
-    (hv : ∀ i ∈ s, v i ≤ η + ∑ h, (c h * z h i).re) :
-    ∑ i ∈ s, v i ≤ s.card * η + H * B := by
-  have hfreq (h : Fin H) : ∑ i ∈ s, (c h * z h i).re ≤ B := by
-    rw [← Complex.re_sum, ← Finset.mul_sum]
-    calc
-      _ ≤ ‖c h * ∑ i ∈ s, z h i‖ := Complex.re_le_norm _
-      _ = _ := norm_mul _ _
-      _ ≤ 1 * ‖∑ i ∈ s, z h i‖ := mul_le_mul_of_nonneg_right (hc h) (norm_nonneg _)
-      _ ≤ B := by simpa using hz h
-  calc
-    _ ≤ ∑ i ∈ s, (η + ∑ h, (c h * z h i).re) := sum_le_sum hv
-    _ = s.card * η + ∑ h, ∑ i ∈ s, (c h * z h i).re := by
-      rw [sum_add_distrib, sum_comm (s := s) (t := univ)]
-      simp
-    _ ≤ _ := by
-      gcongr
-      simpa using (sum_le_sum (fun h (_ : h ∈ (univ : Finset (Fin H))) => hfreq h))
-
-/-- 取截断阶数 N^12。即使舍去傅里叶系数的衰减，仍留有两个幂次余量。 -/
-theorem truncation_budget {N K : ℕ} (hN : 2 ≤ N) (hK : K ≤ N^504) :
-    (K : ℝ) * (1/(N:ℝ)^12) + (N:ℝ)^12 * (10*(N:ℝ)^484)
-      ≤ 1000*(N:ℝ)^498 := by
-  have hone : (1 : ℝ) ≤ N := by exact_mod_cast (by omega : 1 ≤ N)
-  have hpos : (0 : ℝ) < N := by linarith
-  have h₁ : (K : ℝ) * (1/(N:ℝ)^12) ≤ (N:ℝ)^492 := by
-    rw [mul_one_div, div_le_iff₀ (by positivity)]
-    rw [← pow_add]
-    exact_mod_cast hK
-  have h₂ : (N:ℝ)^12 * (10*(N:ℝ)^484) = 10*(N:ℝ)^496 := by
-    rw [mul_left_comm, ← pow_add]
-  have h₃ := pow_le_pow_right₀ hone (show 492 ≤ 498 by decide)
-  have h₄ := pow_le_pow_right₀ hone (show 496 ≤ 498 by decide)
-  linarith [show 0 ≤ (N:ℝ)^498 by positivity]
-
-/-- 原始 H3 的有限样本形式。剩余条件是一个与素数无关的三角多项式逼近。 -/
-theorem centered_sum_of_polynomials {ι : Type*} (S : Finset ι) (t : ℕ) (d : ι → ℕ)
-    {N : ℕ} (hN : 2 ≤ N) (hS : S.card ≤ N^504)
-    (wave : ℕ → ℝ → ℂ)
-    (hmoment : ∀ h, 1 ≤ h → h ≤ N^20 →
-      ‖∑ i ∈ S, wave h ((t : ℝ) / d i)‖ ≤ 10*(N:ℝ)^484)
-    (hpoly : ∀ σ : ℝ, (σ = 1 ∨ σ = -1) →
-      ∃ c : Fin (N^12) → ℂ, (∀ h, ‖c h‖ ≤ 1) ∧ ∀ x : ℝ,
-        σ * (1/2 - Int.fract x) ≤ 1/(N:ℝ)^12 +
-          ∑ h, (c h * wave (h.val+1) x).re) :
-    |∑ i ∈ S, (((t / d i : ℕ) : ℝ) - (t:ℝ) / d i + 1/2)| ≤ 1000*(N:ℝ)^498 := by
-  let v := fun i => ((t / d i : ℕ) : ℝ) - (t:ℝ) / d i + 1/2
-  have hsign (σ : ℝ) (hσ : σ = 1 ∨ σ = -1) : σ * ∑ i ∈ S, v i ≤ 1000*(N:ℝ)^498 := by
-    obtain ⟨c, hc, hpoint⟩ := hpoly σ hσ
-    have hcut : N^12 ≤ N^20 := Nat.pow_le_pow_right (by omega) (by decide)
-    rw [Finset.mul_sum]
-    apply le_trans (sum_le_of_majorant S (fun i => σ * v i)
-      (fun h i => wave (h.val+1) ((t:ℝ) / d i)) c _ _ hc
-      (fun h => hmoment _ (by omega) (le_trans h.isLt hcut)) ?_)
-    · simpa using truncation_budget hN hS
-    · intro i _
-      dsimp only [v]
-      rw [centered_quotient]
-      simpa only [one_div] using hpoint ((t:ℝ) / d i)
-  change |∑ i ∈ S, v i| ≤ _
-  exact abs_le.mpr ⟨by linarith [hsign (-1) (Or.inr rfl)], by simpa using hsign 1 (Or.inl rfl)⟩
-
-/-- 对所有样本作同一平移，只会给指数和乘上一个模长为一的复数。 -/
 private theorem shifted_cos_le {ι : Type*} (S : Finset ι) (x : ι → ℝ) (s ω : ℝ) :
     |∑ i ∈ S, Real.cos (ω*(x i+s))| ≤
     ‖∑ i ∈ S, Complex.exp ((ω*x i : ℝ) * Complex.I)‖ := by
@@ -756,27 +690,6 @@ section
 
 open Filter
 
-theorem Erdos375Upstream.PrimeDensity : OMA.R_Erdos375_erdos_375_variants_bounded_gap_R1.H2 := by
-  intro c hc
-  have h1 := Chebyshev.eventually_primeCounting_le (ε := 1) one_pos
-  have h1' : ∀ᶠ k : ℕ in atTop, Nat.primeCounting ⌊(k : ℝ)⌋₊ ≤ (Real.log 4 + 1) * (k : ℝ) / Real.log k :=
-    tendsto_natCast_atTop_atTop.eventually h1
-  have hlog : Tendsto (fun k : ℕ => Real.log k) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have h2 := hlog.eventually_gt_atTop (2 * (Real.log 4 + 1) / c)
-  filter_upwards [h1', h2, eventually_ge_atTop 2] with k hk hl hk2
-  have hkpos : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-  have hc4 : 0 < Real.log 4 + 1 := by have := Real.log_pos (by norm_num : (1:ℝ) < 4); linarith
-  have hl0 : 0 < Real.log k := lt_trans (by positivity) hl
-  have hcard : ((k + 1).primesBelow.card : ℝ) = (Nat.primeCounting k : ℝ) := by
-    rw [Nat.primesBelow_card_eq_primeCounting']; rfl
-  rw [hcard]
-  simp only [Nat.floor_natCast] at hk
-  have : (Real.log 4 + 1) * k / Real.log k < c * k := by
-    rw [div_lt_iff₀ hl0]
-    rw [div_lt_iff₀ hc] at hl
-    nlinarith [mul_pos hc hkpos, mul_pos hc4 hkpos]
-  exact lt_of_le_of_lt hk this
 end
 
 section
@@ -2204,17 +2117,6 @@ theorem certified_off_diagonal :
 theorem certified_bilinear :
     OMA.R_Erdos375_erdos_375_variants_bounded_gap_R1_H1_R1_H2_R1.H2 :=
   bilinear_prime_bound
-
-/-- 剩下的傅里叶截断估计一旦成立，三层公开归约就给出原题所要求的结论。 -/
-theorem bounded_gap_of_fourier_truncation
-    (hf : OMA.R_Erdos375_erdos_375_variants_bounded_gap_R1_H1_R1_H2_R1.H3) :
-    type_of% @Erdos375.erdos_375.variants.bounded_gap :=
-  OMA.R_Erdos375_erdos_375_variants_bounded_gap_R1.main
-    (OMA.R_Erdos375_erdos_375_variants_bounded_gap_R1_H1_R1.main
-      Erdos375Upstream.Reciprocal
-      (OMA.R_Erdos375_erdos_375_variants_bounded_gap_R1_H1_R1_H2_R1.main
-        certified_off_diagonal certified_bilinear hf))
-    Erdos375Upstream.PrimeDensity
 
 end Erdos375Attempt
 end

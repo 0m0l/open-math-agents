@@ -12,44 +12,44 @@ trace is full, which happens for `(2^n - 1)^m` of the `(2^n)^m` deletion pattern
 `(1 - 2^{-n})^m ≤ exp(-10) ≤ 1/10`.
 -/
 
-open Finset Green92
+open Finset Green92 List
 
-namespace OMA.Green92Lower
+namespace G
 
-theorem trace_univ (n : ℕ) (x : Fin n → Bool) :
-    trace x univ = (List.finRange n).map x := by
+theorem tu (n : ℕ) (x : Fin n → Bool) :
+    trace x univ = (finRange n).map x := by
   unfold trace
   congr 1
-  rw [List.filter_eq_self]
+  rw [filter_eq_self]
   intro a _
   simp
 
-theorem trace_univ_len (n : ℕ) (x : Fin n → Bool) : (trace x univ).length = n := by
-  rw [trace_univ, List.length_map, List.length_finRange]
+theorem tul (n : ℕ) (x : Fin n → Bool) : (trace x univ).length = n := by
+  rw [tu, length_map, length_finRange]
 
-theorem trace_len_lt (n : ℕ) (x : Fin n → Bool) (s : Finset (Fin n)) (hs : s ≠ univ) :
+theorem tlt (n : ℕ) (x : Fin n → Bool) (s : Finset (Fin n)) (hs : s ≠ univ) :
     (trace x s).length < n := by
   unfold trace
-  rw [List.length_map]
+  rw [length_map]
   obtain ⟨i, hi⟩ : ∃ i, i ∉ s := by
     by_contra h
     push Not at h
     exact hs (eq_univ_iff_forall.mpr h)
-  have h1 : (List.filter (fun i => decide (i ∈ s)) (List.finRange n)).length <
-      (List.finRange n).length := by
-    rw [List.length_filter_lt_length_iff_exists]
-    exact ⟨i, List.mem_finRange i, by simpa using hi⟩
-  rwa [List.length_finRange] at h1
+  have h1 : (List.filter (fun i => decide (i ∈ s)) (finRange n)).length <
+      (finRange n).length := by
+    rw [length_filter_lt_length_iff_exists]
+    exact ⟨i, mem_finRange i, by simpa using hi⟩
+  rwa [length_finRange] at h1
 
-theorem trace_univ_get (n : ℕ) (x : Fin n → Bool) (i : Fin n) :
+theorem tug (n : ℕ) (x : Fin n → Bool) (i : Fin n) :
     (trace x univ).getD i.val false = x i := by
-  have hl : i.val < (trace x univ).length := by rw [trace_univ_len]; exact i.2
-  rw [List.getD_eq_getElem _ _ hl]
-  simp [trace_univ]
+  have hl : i.val < (trace x univ).length := by rw [tul]; exact i.2
+  rw [getD_eq_getElem _ _ hl]
+  simp [tu]
 
-end OMA.Green92Lower
+end G
 
-open OMA.Green92Lower in
+open G in
 theorem OMA.solution : OMA.R_Green92_green_92_variants_chase_lower_R1.H2 := by
   unfold OMA.R_Green92_green_92_variants_chase_lower_R1.H2
   intro n
@@ -66,15 +66,15 @@ theorem OMA.solution : OMA.R_Green92_green_92_variants_chase_lower_R1.H2 := by
     intro S hS
     obtain ⟨j0, hj0⟩ := (Finset.mem_filter.mp hS).2
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-    have h : ∃ j, (trace x (S j)).length = n := ⟨j0, by rw [hj0]; exact trace_univ_len n x⟩
+    have h : ∃ j, (trace x (S j)).length = n := ⟨j0, by rw [hj0]; exact tul n x⟩
     funext i
     simp only [dif_pos h]
     have hj1 := Classical.choose_spec h
     have hfull : S (Classical.choose h) = univ := by
       by_contra hne
-      exact absurd hj1 (ne_of_lt (trace_len_lt n x _ hne))
+      exact absurd hj1 (ne_of_lt (tlt n x _ hne))
     rw [hfull]
-    exact trace_univ_get n x i
+    exact tug n x i
   have hbadset : (univ : Finset (Fin m → Finset (Fin n))).filter (fun S => ¬ ∃ j, S j = univ) =
       Fintype.piFinset (fun _ : Fin m => (univ : Finset (Finset (Fin n))).erase univ) := by
     ext S
@@ -125,3 +125,4 @@ theorem OMA.solution : OMA.R_Green92_green_92_variants_chase_lower_R1.H2 := by
     exact_mod_cast hsplit
   push_cast at hsplitR ⊢
   linarith
+

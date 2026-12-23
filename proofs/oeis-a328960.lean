@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a328960
+open Finset Multiset
 
 /-!
 Both conditions are determined by three part-multiplicity patterns: four distinct
@@ -25,19 +26,19 @@ theorem repeated_iff (m : Multiset ℕ) :
   classical
   have hcount : ∀ a ∈ m.toFinset, 1 ≤ m.count a := by
     intro a ha
-    exact Multiset.count_pos.2 (Multiset.mem_toFinset.1 ha)
+    exact count_pos.2 (mem_toFinset.1 ha)
   constructor
   · rintro ⟨a, ha⟩
-    have ham : a ∈ m.toFinset := Multiset.mem_toFinset.2
-      (Multiset.count_pos.1 (by omega))
+    have ham : a ∈ m.toFinset := mem_toFinset.2
+      (count_pos.1 (by omega))
     have hs : (∑ b ∈ m.toFinset, (1 : ℕ)) < ∑ b ∈ m.toFinset, m.count b :=
       Finset.sum_lt_sum hcount ⟨a, ham, by omega⟩
-    simpa [Multiset.toFinset_sum_count_eq] using hs
+    simpa [toFinset_sum_count_eq] using hs
   · intro h
     by_contra! hn
     have hs : (∑ b ∈ m.toFinset, m.count b) = ∑ b ∈ m.toFinset, (1 : ℕ) :=
-      Finset.sum_congr rfl fun a ha => by have := hcount a ha; have := hn a; omega
-    rw [Multiset.toFinset_sum_count_eq] at hs
+      sum_congr rfl fun a ha => by have := hcount a ha; have := hn a; omega
+    rw [toFinset_sum_count_eq] at hs
     simp at hs
     omega
 
@@ -46,7 +47,7 @@ private theorem distinct_submultisets (m : Multiset ℕ) :
   have h : m.powerset.toFinset = Finset.Iic m := by
     ext s
     simp [Multiset.mem_powerset]
-  rw [h, Multiset.card_Iic]
+  rw [h, card_Iic]
 
 private theorem prod_ge {α : Type*} (s : Finset α) (e : α → ℤ)
     (h : ∀ a ∈ s, 0 ≤ e a) :
@@ -57,10 +58,10 @@ private theorem prod_ge {α : Type*} (s : Finset α) (e : α → ℤ)
   | insert a s ha ih =>
     have he : 0 ≤ e a := h a (by simp)
     have hs : ∀ b ∈ s, 0 ≤ e b := fun b hb => h b (by simp [hb])
-    have hsum := Finset.sum_nonneg hs
+    have hsum := sum_nonneg hs
     have hcross := mul_nonneg (pow_nonneg (by norm_num : (0 : ℤ) ≤ 2) s.card)
       (mul_nonneg he hsum)
-    rw [Finset.card_insert_of_notMem ha, Finset.prod_insert ha, Finset.sum_insert ha, pow_succ]
+    rw [card_insert_of_notMem ha, prod_insert ha, sum_insert ha, pow_succ]
     calc
       2 ^ s.card * 2 * (2 + (e a + ∑ b ∈ s, e b)) ≤
           (2 + e a) * (2 ^ s.card * (2 + ∑ b ∈ s, e b)) := by nlinarith
@@ -89,12 +90,12 @@ private theorem count_bound (m : Multiset ℕ) :
       2 * (m.powerset.toFinset.card : ℤ) := by
   have hsum : (∑ i ∈ m.toFinset, ((m.count i : ℤ)-1)) =
       (m.card : ℤ) - m.toFinset.card := by
-    rw [Finset.sum_sub_distrib]
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+    rw [sum_sub_distrib]
+    simp only [sum_const, nsmul_eq_mul, mul_one]
     norm_cast
-    rw [Multiset.toFinset_sum_count_eq]
+    rw [toFinset_sum_count_eq]
   have h := prod_ge m.toFinset (fun i => (m.count i : ℤ)-1) (fun a ha => by
-    have hc := Multiset.count_pos.2 (Multiset.mem_toFinset.1 ha)
+    have hc := count_pos.2 (mem_toFinset.1 ha)
     omega)
   rw [hsum] at h
   rw [distinct_submultisets]
@@ -104,8 +105,8 @@ private theorem count_bound (m : Multiset ℕ) :
 
 theorem many_iff_good {m : Multiset ℕ} (hm : m ≠ 0) : ManySub m ↔ Good m := by
   classical
-  have hdpos : 0 < m.toFinset.card := Finset.card_pos.2 (by simpa using hm)
-  have hcard : m.toFinset.card ≤ m.card := Multiset.toFinset_card_le m
+  have hdpos : 0 < m.toFinset.card := card_pos.2 (by simpa using hm)
+  have hcard : m.toFinset.card ≤ m.card := toFinset_card_le m
   by_cases h4 : 4 ≤ m.toFinset.card
   · have hh := count_bound m
     obtain ⟨hp, hp'⟩ := power_bounds _ h4
@@ -134,8 +135,8 @@ theorem many_iff_good {m : Multiset ℕ} (hm : m ≠ 0) : ManySub m ↔ Good m :
         have hnone : ¬∃ a, 2 ≤ m.count a := by rw [repeated_iff, h3, hN]; decide
         have hs : (∏ i ∈ m.toFinset, (m.count i + 1)) = 2^3 := by
           calc
-            _ = ∏ _ ∈ m.toFinset, 2 := Finset.prod_congr rfl fun a ha => by
-              have hp := Multiset.count_pos.2 (Multiset.mem_toFinset.1 ha)
+            _ = ∏ _ ∈ m.toFinset, 2 := prod_congr rfl fun a ha => by
+              have hp := count_pos.2 (mem_toFinset.1 ha)
               have hsmall : m.count a < 2 := by by_contra! hn; exact hnone ⟨a, hn⟩
               omega
             _ = _ := by simp [h3]
@@ -144,23 +145,23 @@ theorem many_iff_good {m : Multiset ℕ} (hm : m ≠ 0) : ManySub m ↔ Good m :
         norm_num
     · by_cases h2 : m.toFinset.card = 2
       · obtain ⟨a,b,hab,hs⟩ := Finset.card_eq_two.1 h2
-        have hNa : 1 ≤ m.count a := Multiset.count_pos.2 (Multiset.mem_toFinset.1 (by simp [hs]))
-        have hNb : 1 ≤ m.count b := Multiset.count_pos.2 (Multiset.mem_toFinset.1 (by simp [hs]))
+        have hNa : 1 ≤ m.count a := count_pos.2 (mem_toFinset.1 (by simp [hs]))
+        have hNb : 1 ≤ m.count b := count_pos.2 (mem_toFinset.1 (by simp [hs]))
         have hN : m.card = m.count a + m.count b := by
-          rw [← Multiset.toFinset_sum_count_eq m, hs, Finset.sum_insert (by simpa using hab),
+          rw [← toFinset_sum_count_eq m, hs, sum_insert (by simpa using hab),
             Finset.sum_singleton]
         have hpow : m.powerset.toFinset.card = (m.count a + 1) * (m.count b + 1) := by
-          rw [distinct_submultisets, hs, Finset.prod_insert (by simpa using hab),
+          rw [distinct_submultisets, hs, prod_insert (by simpa using hab),
             Finset.prod_singleton]
         have hG : Good m ↔ 2 ≤ m.count a ∧ 2 ≤ m.count b := by
           constructor
           · rintro (h | ⟨h,_⟩ | ⟨u,v,huv,hu,hv⟩)
             · omega
             · omega
-            · have hum : u ∈ m.toFinset := Multiset.mem_toFinset.2
-                (Multiset.count_pos.1 (by omega))
-              have hvm : v ∈ m.toFinset := Multiset.mem_toFinset.2
-                (Multiset.count_pos.1 (by omega))
+            · have hum : u ∈ m.toFinset := mem_toFinset.2
+                (count_pos.1 (by omega))
+              have hvm : v ∈ m.toFinset := mem_toFinset.2
+                (count_pos.1 (by omega))
               simp only [hs, Finset.mem_insert, Finset.mem_singleton] at hum hvm
               rcases hum with rfl|rfl <;> rcases hvm with rfl|rfl <;> simp_all
           · intro h
@@ -198,10 +199,10 @@ theorem many_iff_good {m : Multiset ℕ} (hm : m ≠ 0) : ManySub m ↔ Good m :
         rintro (h | ⟨h,_⟩ | ⟨u,v,huv,hu,hv⟩)
         · omega
         · omega
-        · have hum : u ∈ m.toFinset := Multiset.mem_toFinset.2
-            (Multiset.count_pos.1 (by omega))
-          have hvm : v ∈ m.toFinset := Multiset.mem_toFinset.2
-            (Multiset.count_pos.1 (by omega))
+        · have hum : u ∈ m.toFinset := mem_toFinset.2
+            (count_pos.1 (by omega))
+          have hvm : v ∈ m.toFinset := mem_toFinset.2
+            (count_pos.1 (by omega))
           simp only [ha, Finset.mem_singleton] at hum hvm
           exact huv (hum.trans hvm.symm)
 
@@ -213,11 +214,11 @@ open OMA.S_oeis_a328960
 
 private theorem opposite_le {A B C D m : Multiset ℕ}
     (hs : A+B = m) (ht : C+D=m) (hl : C ≤ A) : B ≤ D := by
-  rw [Multiset.le_iff_count] at hl ⊢
+  rw [le_iff_count] at hl ⊢
   intro x
-  have h₁ := congrArg (Multiset.count x) hs
-  have h₂ := congrArg (Multiset.count x) ht
-  simp only [Multiset.count_add] at h₁ h₂
+  have h₁ := congrArg (count x) hs
+  have h₂ := congrArg (count x) ht
+  simp only [count_add] at h₁ h₂
   have h₃ := hl x
   omega
 
@@ -234,28 +235,28 @@ private theorem two_splits {m A C : Multiset ℕ} (hA : A ≤ m) (hC : C ≤ m)
   have hAC : ¬A ≤ C := by
     rintro h
     obtain ⟨i, hi⟩ := h₁
-    exact hi.not_ge (Multiset.count_le_of_le i h)
+    exact hi.not_ge (count_le_of_le i h)
   have hAD : ¬A ≤ D := by
     intro h
     obtain ⟨i, hi⟩ := h₂
-    have hp := Multiset.count_le_of_le i h
-    have ht' := congrArg (Multiset.count i) ht
-    simp only [Multiset.count_add] at ht'
+    have hp := count_le_of_le i h
+    have ht' := congrArg (count i) ht
+    simp only [count_add] at ht'
     omega
   have hBC : ¬B ≤ C := by
     intro h
     obtain ⟨i, hi⟩ := h₃
-    have hp := Multiset.count_le_of_le i h
-    have hs' := congrArg (Multiset.count i) hs
-    simp only [Multiset.count_add] at hs'
+    have hp := count_le_of_le i h
+    have hs' := congrArg (count i) hs
+    simp only [count_add] at hs'
     omega
   have hBD : ¬B ≤ D := by
     intro h
     obtain ⟨i, hi⟩ := h₄
-    have hp := Multiset.count_le_of_le i h
-    have hs' := congrArg (Multiset.count i) hs
-    have ht' := congrArg (Multiset.count i) ht
-    simp only [Multiset.count_add] at hs' ht'
+    have hp := count_le_of_le i h
+    have hs' := congrArg (count i) hs
+    have ht' := congrArg (count i) ht
+    simp only [count_add] at hs' ht'
     omega
   have hCA : ¬C ≤ A := fun h => hBD (opposite_le hs ht h)
   have hDA : ¬D ≤ A := fun h => hBC (opposite_le hs (by simpa [add_comm] using ht) h)
@@ -282,54 +283,54 @@ theorem good_incomparable {m : Multiset ℕ} (h : Good m) : HasIncomparablePair 
   classical
   rcases h with h | ⟨h, a, ha⟩ | ⟨a,b,hab,ha,hb⟩
   · obtain ⟨a, ha, b, hb, c, hc, d, hd, hab, hac, had, hbc, hbd, hcd⟩ :=
-      Finset.three_lt_card.1 h
+      three_lt_card.1 h
     let A := m.filter (fun i => i=a ∨ i=b)
     let C := m.filter (fun i => i=a ∨ i=c)
-    refine two_splits (A := A) (C := C) (Multiset.filter_le _ _) (Multiset.filter_le _ _)
+    refine two_splits (A := A) (C := C) (filter_le _ _) (filter_le _ _)
       ⟨b, ?_⟩ ⟨a, ?_⟩ ⟨d, ?_⟩ ⟨c, ?_⟩
-    · simpa [A, C, Multiset.count_filter, hab.symm, hbc] using
-        Multiset.count_pos.2 (Multiset.mem_toFinset.1 hb)
-    · have hp := Multiset.count_pos.2 (Multiset.mem_toFinset.1 ha)
+    · simpa [A, C, count_filter, hab.symm, hbc] using
+        count_pos.2 (mem_toFinset.1 hb)
+    · have hp := count_pos.2 (mem_toFinset.1 ha)
       simp [A, C]
       omega
-    · simpa [A, C, Multiset.count_filter, had.symm, hbd.symm, hcd.symm] using
-        Multiset.count_pos.2 (Multiset.mem_toFinset.1 hd)
-    · simpa [A, C, Multiset.count_filter, hac.symm, hbc.symm] using
-        Multiset.count_pos.2 (Multiset.mem_toFinset.1 hc)
-  · have ham : a ∈ m.toFinset := Multiset.mem_toFinset.2
-        (Multiset.count_pos.1 (by omega))
+    · simpa [A, C, count_filter, had.symm, hbd.symm, hcd.symm] using
+        count_pos.2 (mem_toFinset.1 hd)
+    · simpa [A, C, count_filter, hac.symm, hbc.symm] using
+        count_pos.2 (mem_toFinset.1 hc)
+  · have ham : a ∈ m.toFinset := mem_toFinset.2
+        (count_pos.1 (by omega))
     have hcard : 1 < (m.toFinset.erase a).card := by
       have hp := Finset.card_erase_of_mem ham
       omega
-    obtain ⟨b,c,hbm,hcm,hbc⟩ := Finset.one_lt_card_iff.1 hcard
-    simp only [Finset.mem_erase, Multiset.mem_toFinset] at hbm hcm
+    obtain ⟨b,c,hbm,hcm,hbc⟩ := one_lt_card_iff.1 hcard
+    simp only [mem_erase, mem_toFinset] at hbm hcm
     obtain ⟨hba,hb⟩ := hbm
     obtain ⟨hca,hc⟩ := hcm
     let A := ({a} : Multiset ℕ) + m.filter (· = b)
     let C := m.filter (· = a)
     have hAm : A ≤ m := by
-      rw [Multiset.le_iff_count]
+      rw [le_iff_count]
       intro i
       by_cases hi : i = a
       · subst i
-        simpa [A, Multiset.count_filter, hba.symm] using (show 1 ≤ m.count a by omega)
+        simpa [A, count_filter, hba.symm] using (show 1 ≤ m.count a by omega)
       · have h0 : ({a} : Multiset ℕ).count i = 0 :=
-          Multiset.count_eq_zero.2 (by simpa using hi)
-        change (Multiset.count i ({a} + m.filter (· = b))) ≤ m.count i
-        rw [Multiset.count_add, h0, zero_add]
-        exact Multiset.count_le_of_le _ (Multiset.filter_le _ _)
-    refine two_splits (A := A) (C := C) hAm (Multiset.filter_le _ _)
+          count_eq_zero.2 (by simpa using hi)
+        change (count i ({a} + m.filter (· = b))) ≤ m.count i
+        rw [count_add, h0, zero_add]
+        exact count_le_of_le _ (filter_le _ _)
+    refine two_splits (A := A) (C := C) hAm (filter_le _ _)
       ⟨b, ?_⟩ ⟨a, ?_⟩ ⟨c, ?_⟩ ⟨a, ?_⟩
-    · simpa [A, C, Multiset.count_filter, hba, hba.symm] using Multiset.count_pos.2 hb
+    · simpa [A, C, count_filter, hba, hba.symm] using count_pos.2 hb
     · simp [A, C, hba.symm]
-    · simpa [A, C, Multiset.count_filter, hca, hca.symm, hbc.symm] using
-        Multiset.count_pos.2 hc
+    · simpa [A, C, count_filter, hca, hca.symm, hbc.symm] using
+        count_pos.2 hc
     · simp [A, C, hba.symm]
       omega
   · let A := m.filter (· = a)
     let C : Multiset ℕ := {a,b}
     have hCm : C ≤ m := by
-      rw [Multiset.le_iff_count]
+      rw [le_iff_count]
       intro i
       by_cases hi : i = a
       · subst i
@@ -338,7 +339,7 @@ theorem good_incomparable {m : Multiset ℕ} (h : Good m) : HasIncomparablePair 
         · subst i
           simpa [C, hab, hab.symm] using (show 1 ≤ m.count b by omega)
         · simp [C, hi, hj]
-    refine two_splits (A := A) (C := C) (Multiset.filter_le _ _) hCm
+    refine two_splits (A := A) (C := C) (filter_le _ _) hCm
       ⟨a, ?_⟩ ⟨a, ?_⟩ ⟨b, ?_⟩ ⟨b, ?_⟩
     · simp [A, C, hab]
       omega
@@ -355,19 +356,19 @@ open OMA.S_oeis_a328960
 
 private theorem part_le_sum {x : Multiset ℕ} {P : Multiset (Multiset ℕ)} (hx : x ∈ P) :
     x ≤ P.sum := by
-  obtain ⟨R, rfl⟩ := Multiset.exists_cons_of_mem hx
+  obtain ⟨R, rfl⟩ := exists_cons_of_mem hx
   rw [Multiset.sum_cons]
   exact le_self_add
 
 private theorem two_parts {P : Multiset (Multiset ℕ)} (h : 2 ≤ P.card) :
     ∃ x y R, P = x ::ₘ y ::ₘ R := by
-  obtain ⟨x, hx⟩ := Multiset.card_pos_iff_exists_mem.1 (by omega : 0 < P.card)
-  obtain ⟨T, rfl⟩ := Multiset.exists_cons_of_mem hx
+  obtain ⟨x, hx⟩ := card_pos_iff_exists_mem.1 (by omega : 0 < P.card)
+  obtain ⟨T, rfl⟩ := exists_cons_of_mem hx
   have hT : 0 < T.card := by
     simp only [Multiset.card_cons] at h
     omega
-  obtain ⟨y, hy⟩ := Multiset.card_pos_iff_exists_mem.1 hT
-  obtain ⟨R, rfl⟩ := Multiset.exists_cons_of_mem hy
+  obtain ⟨y, hy⟩ := card_pos_iff_exists_mem.1 hT
+  obtain ⟨R, rfl⟩ := exists_cons_of_mem hy
   exact ⟨x, y, R, rfl⟩
 
 private theorem large_parts {m : Multiset ℕ} (hm : m ≠ 0)
@@ -382,21 +383,21 @@ private theorem large_parts {m : Multiset ℕ} (hm : m ≠ 0)
     exact hm (by simpa [hh] using hQ.2.symm)
   constructor
   · by_contra! hh
-    have hp := Multiset.card_pos.2 hp0
-    obtain ⟨x, hx⟩ := Multiset.card_eq_one.1 (by omega : P.card = 1)
+    have hp := card_pos.2 hp0
+    obtain ⟨x, hx⟩ := card_eq_one.1 (by omega : P.card = 1)
     have hx' : x = m := by simpa [hx] using hP.2
-    obtain ⟨y, hy⟩ := Multiset.exists_mem_of_ne_zero hq0
+    obtain ⟨y, hy⟩ := exists_mem_of_ne_zero hq0
     have hyx : y ≤ x := by simpa [hQ.2, hx'] using part_le_sum hy
     exact (h x (by simp [hx]) y hy).2 hyx
   · intro x hx
     by_contra! hh
-    have hxpos := Multiset.card_pos.2 (hP.1 x hx)
-    obtain ⟨a, ha⟩ := Multiset.card_eq_one.1 (by omega : x.card = 1)
+    have hxpos := card_pos.2 (hP.1 x hx)
+    obtain ⟨a, ha⟩ := card_eq_one.1 (by omega : x.card = 1)
     have hin : a ∈ Q.sum := by
       rw [hQ.2, ← hP.2]
-      exact Multiset.mem_of_le (part_le_sum hx) (by simp [ha])
-    obtain ⟨y, hy, hay⟩ := Multiset.mem_join.1 hin
-    exact (h x hx y hy).1 (ha ▸ Multiset.singleton_le.2 hay)
+      exact mem_of_le (part_le_sum hx) (by simp [ha])
+    obtain ⟨y, hy, hay⟩ := mem_join.1 hin
+    exact (h x hx y hy).1 (ha ▸ singleton_le.2 hay)
 
 private theorem card_sum_ge_four {m : Multiset ℕ} {P : Multiset (Multiset ℕ)}
     (hs : P.sum = m) (hc : 2 ≤ P.card) (h : ∀ x ∈ P, 2 ≤ x.card) : 4 ≤ m.card := by
@@ -412,19 +413,19 @@ private theorem find_part_without {m : Multiset ℕ} {P : Multiset (Multiset ℕ
     ∃ x ∈ P, b ∉ x := by
   by_contra! h
   obtain ⟨x, y, R, rfl⟩ := two_parts hc
-  have hx := Multiset.count_pos.2 (h x (by simp))
-  have hy := Multiset.count_pos.2 (h y (by simp))
-  have hc := congrArg (Multiset.count b) hs
+  have hx := count_pos.2 (h x (by simp))
+  have hy := count_pos.2 (h y (by simp))
+  have hc := congrArg (count b) hs
   simp only [Multiset.sum_cons, Multiset.count_add] at hc
   omega
 
 private theorem comparable_one_type {x y : Multiset ℕ} {a : ℕ}
     (hx : ∀ i ∈ x, i = a) (hy : ∀ i ∈ y, i = a) : x ≤ y ∨ y ≤ x := by
-  rw [Multiset.le_iff_count, Multiset.le_iff_count]
+  rw [le_iff_count, le_iff_count]
   have zx {i : ℕ} (hi : i ≠ a) : x.count i = 0 :=
-    Multiset.count_eq_zero.2 (fun hm => hi (hx i hm))
+    count_eq_zero.2 (fun hm => hi (hx i hm))
   have zy {i : ℕ} (hi : i ≠ a) : y.count i = 0 :=
-    Multiset.count_eq_zero.2 (fun hm => hi (hy i hm))
+    count_eq_zero.2 (fun hm => hi (hy i hm))
   rcases le_total (x.count a) (y.count a) with h | h
   · left
     intro i
@@ -447,9 +448,9 @@ private theorem impossible_rare {m : Multiset ℕ} {P Q : Multiset (Multiset ℕ
   have hx' : x ≤ m := hs ▸ part_le_sum hx
   have hy' : y ≤ m := ht ▸ part_le_sum hy
   have hX : ∀ i ∈ x, i = a := fun i hi =>
-    (hab i (Multiset.mem_of_le hx' hi)).resolve_right (fun hh => hnx (hh ▸ hi))
+    (hab i (mem_of_le hx' hi)).resolve_right (fun hh => hnx (hh ▸ hi))
   have hY : ∀ i ∈ y, i = a := fun i hi =>
-    (hab i (Multiset.mem_of_le hy' hi)).resolve_right (fun hh => hny (hh ▸ hi))
+    (hab i (mem_of_le hy' hi)).resolve_right (fun hh => hny (hh ▸ hi))
   exact (comparable_one_type hX hY).elim (h x hx y hy).1 (h x hx y hy).2
 
 theorem incomparable_good {m : Multiset ℕ} (hm : m ≠ 0) (h : HasIncomparablePair m) : Good m := by
@@ -458,7 +459,7 @@ theorem incomparable_good {m : Multiset ℕ} (hm : m ≠ 0) (h : HasIncomparable
   obtain ⟨hp, hpsize⟩ := large_parts hm hP hQ hcross
   have hq := (large_parts hm hQ hP (fun y hy x hx => (hcross x hx y hy).symm)).1
   have hsize := card_sum_ge_four hP.2 hp hpsize
-  have hdpos : 0 < m.toFinset.card := Finset.card_pos.2 (by simpa using hm)
+  have hdpos : 0 < m.toFinset.card := card_pos.2 (by simpa using hm)
   by_contra hGood
   have hd : m.toFinset.card ≤ 2 := by
     by_contra! h'
@@ -470,7 +471,7 @@ theorem incomparable_good {m : Multiset ℕ} (hm : m ≠ 0) (h : HasIncomparable
   by_cases hd2 : m.toFinset.card = 2
   · obtain ⟨a,b,hab,hsupp⟩ := Finset.card_eq_two.1 hd2
     have htypes : ∀ i ∈ m, i = a ∨ i = b := fun i hi => by
-      simpa [hsupp] using Multiset.mem_toFinset.2 hi
+      simpa [hsupp] using mem_toFinset.2 hi
     have hrare : m.count a ≤ 1 ∨ m.count b ≤ 1 := by
       by_contra! hr
       exact hGood (Or.inr (Or.inr ⟨a,b,hab,hr.1,hr.2⟩))
@@ -480,14 +481,14 @@ theorem incomparable_good {m : Multiset ℕ} (hm : m ≠ 0) (h : HasIncomparable
   · have hd1 : m.toFinset.card = 1 := by omega
     obtain ⟨a, ha⟩ := Finset.card_eq_one.1 hd1
     have htypes : ∀ i ∈ m, i = a := fun i hi => by
-      simpa [ha] using Multiset.mem_toFinset.2 hi
-    obtain ⟨x, hx⟩ := Multiset.card_pos_iff_exists_mem.1 (by omega : 0 < P.card)
-    obtain ⟨y, hy⟩ := Multiset.card_pos_iff_exists_mem.1 (by omega : 0 < Q.card)
+      simpa [ha] using mem_toFinset.2 hi
+    obtain ⟨x, hx⟩ := card_pos_iff_exists_mem.1 (by omega : 0 < P.card)
+    obtain ⟨y, hy⟩ := card_pos_iff_exists_mem.1 (by omega : 0 < Q.card)
     have hx' : x ≤ m := hP.2 ▸ part_le_sum hx
     have hy' : y ≤ m := hQ.2 ▸ part_le_sum hy
     have hc := comparable_one_type
-      (fun i hi => htypes i (Multiset.mem_of_le hx' hi))
-      (fun i hi => htypes i (Multiset.mem_of_le hy' hi))
+      (fun i hi => htypes i (mem_of_le hx' hi))
+      (fun i hi => htypes i (mem_of_le hy' hi))
     exact hc.elim (hcross x hx y hy).1 (hcross x hx y hy).2
 
 end OMA.A328960

@@ -41,11 +41,7 @@ theorem phi_coe : (⇑φ₀ : Fin 10 → Fin 10) = fun v => v + 5 := rfl
 
 theorem add_five_five (k : Fin 10) : k + 5 + 5 = k := by revert k; decide
 
-theorem disproof : ¬ (∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (X Y : Finset V) (r : ℕ), 3 ≤ r → G.IsRegularOfDegree r →
-    Disjoint X Y → X ∪ Y = Finset.univ → (∀ u v, G.Adj u v → (u ∈ X ↔ v ∈ Y)) →
-    X.card = Y.card → ∀ φ : G ≃g G, X.image φ = Y → (∀ v, φ (φ v) = v) →
-      ∃ M : G.Subgraph, M.IsPerfectMatching ∧ ∀ e ∈ M.edgeSet, Sym2.map φ e ∉ M.edgeSet) := by
+theorem disproof : ¬ (type_of% @OMA.S_mo_97618.main) := by
   intro h
   obtain ⟨M, hM, hψ⟩ := h (Fin 10) G₀ {0, 1, 2, 3, 4} {5, 6, 7, 8, 9} 3 le_rfl
     (by intro v; fin_cases v <;> decide) (by decide) (by decide) (by decide) (by decide) φ₀

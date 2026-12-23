@@ -44,27 +44,6 @@ variable {N : ℕ}
 end Dissection
 noncomputable def cornerAngle (p q r : Plane) : ℝ :=
   EuclideanGeometry.angle (V := Plane) p q r
-theorem cornerAngle_sum (T : Tri) :
-    cornerAngle (T.pts 1) (T.pts 0) (T.pts 2)
-      + cornerAngle (T.pts 2) (T.pts 1) (T.pts 0)
-      + cornerAngle (T.pts 0) (T.pts 2) (T.pts 1) = Real.pi := by
-  have h10 : T.pts 1 ≠ T.pts 0 := by
-    intro h
-    have : (1 : Fin 3) = 0 := T.indep.injective h
-    exact absurd this (by decide)
-  have key := EuclideanGeometry.angle_add_angle_add_angle_eq_pi
-    (V := Plane) (p₁ := T.pts 0) (p₂ := T.pts 1) (T.pts 2) h10
-  unfold cornerAngle
-  rw [EuclideanGeometry.angle_comm (V := Plane) (T.pts 1) (T.pts 0) (T.pts 2),
-      EuclideanGeometry.angle_comm (V := Plane) (T.pts 2) (T.pts 1) (T.pts 0),
-      EuclideanGeometry.angle_comm (V := Plane) (T.pts 0) (T.pts 2) (T.pts 1)]
-  linarith [key]
-def HasAngleSums {N : ℕ} (D : Dissection N) (angleAt : Plane → Fin N → ℝ) : Prop :=
-  (∀ v ∈ interior D.target.carrier, ∑ i, angleAt v i = 2 * Real.pi) ∧
-  (∀ v ∈ frontier D.target.carrier, v ∉ Set.range D.target.pts →
-    ∑ i, angleAt v i = Real.pi) ∧
-  (∀ k : Fin 3, ∑ i, angleAt (D.target.pts k) i
-    = cornerAngle (D.target.pts (k + 1)) (D.target.pts k) (D.target.pts (k + 2)))
 noncomputable def Tri.basis (T : Tri) : AffineBasis (Fin 3) ℝ Plane :=
   AffineBasis.mk T.pts T.indep (by
     have := T.affineSpan_eq_top
@@ -1339,11 +1318,6 @@ end
 section
 open scoped Classical
 namespace Erdos634.Geometry
-def Tri.TwoPiThreeData (T : Tri) (α a b c : ℝ) : Prop :=
-  ∃ σ : Equiv.Perm (Fin 3),
-    T.angleAt (σ 0) = α ∧ T.oppLen (σ 0) = a ∧
-    T.angleAt (σ 1) = Real.pi / 3 - α ∧ T.oppLen (σ 1) = b ∧
-    T.angleAt (σ 2) = 2 * Real.pi / 3 ∧ T.oppLen (σ 2) = c
 end Erdos634.Geometry
 end
 
@@ -1398,7 +1372,6 @@ theorem strict_triangle (T : Tri) (j : Fin 3) :
     have hcol : Collinear ℝ (Set.range T.pts) := by
       rw [range_pts_eq T j]; exact hw.collinear
     exact (affineIndependent_iff_not_collinear.mp T.indep) hcol
-noncomputable def sideOpp (T : Tri) (j : Fin 3) : ℝ := dist (T.pts (j + 1)) (T.pts (j + 2))
 noncomputable def angleAt (T : Tri) (j : Fin 3) : ℝ :=
   cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))
 theorem strict_triangle_pts (T : Tri) (j : Fin 3) :
@@ -2399,12 +2372,6 @@ theorem secOK_ext {a : V2} (ha : a ≠ 0) : SecOK (-a.1, -a.2) a := by
   have h2 := dt_straight_neg hp
   simp only [neg_neg] at h1 h2
   exact ⟨h1, h2⟩
-def extP (pT : V2) (p : AtV D V → V2) : Option (AtV D V) → V2
-  | none => (-pT.1, -pT.2)
-  | some s => p s
-def extQ (pT : V2) (q : AtV D V → V2) : Option (AtV D V) → V2
-  | none => pT
-  | some s => q s
 end Erdos634.Draft.LaczFormal.Graph
 end
 
@@ -2430,15 +2397,6 @@ section
 open Erdos634.Geometry
 namespace Erdos634.Draft.LaczFormal.Graph
 variable {N : ℕ}
-theorem cyc_mod {ι : Type*} (e : ℕ → ι) (k : ℕ) (hper : ∀ n, e (n + k) = e n) (x : ℕ) : e x = e (x % k) := by
-  have hmul : ∀ q' x, e (x + q' * k) = e x := by
-    intro q'
-    induction q' with
-    | zero => intro x; simp
-    | succ q ih => intro x; rw [Nat.succ_mul, ← add_assoc, hper (x + q * k), ih]
-  have := hmul (x / k) (x % k)
-  rw [show x % k + x / k * k = x by rw [mul_comm]; exact Nat.mod_add_div x k] at this
-  exact this
 def armP (kk : Fin 3) (fl : Bool) : Fin 3 := if fl then kk + 2 else kk + 1
 def armQ (kk : Fin 3) (fl : Bool) : Fin 3 := if fl then kk + 1 else kk + 2
 theorem spec_corner_data {T : Tri} {V : Plane} {p q : V2} (hspec : SectorSpec T V p q) (hv : ∃ k, T.pts k = V) :
@@ -2479,9 +2437,6 @@ theorem arm_unique (T : Tri) (V : Plane) (kk : Fin 3) (hk : T.pts kk = V) (a b :
   · rw [cross_swap, neg_eq_zero] at hcrs; exact hdet (hD ▸ hcrs)
   · exact hab rfl
 
-theorem perm3_cnt (a b c : Fin 3) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (j : Fin 3) :
-    (if (a : ℕ) = j then 1 else 0) + (if (b : ℕ) = j then 1 else 0) + (if (c : ℕ) = j then 1 else 0) = 1 := by
-  revert a b c j; decide
 end Erdos634.Draft.LaczFormal.Graph
 end
 
@@ -3074,7 +3029,6 @@ variable {M : ℕ} [NeZero M] (P : ConvPoly M)
 def carrier : Set Plane := {x | ∀ i : Fin M, 0 ≤ cross2 (P.v (i + 1) - P.v i) (x - P.v i)}
 noncomputable def angle (i : Fin M) : ℝ := cornerAngle (P.v (i - 1)) (P.v i) (P.v (i + 1))
 end ConvPoly
-def Comm (x y : ℝ) : Prop := ∃ p q : ℕ, 0 < p ∧ 0 < q ∧ (p : ℝ) * x = q * y
 section Concl
 variable {N M : ℕ} [NeZero M]
 end Concl
@@ -4322,37 +4276,11 @@ section
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph
 namespace Erdos634.Draft.LaczFormal.RG
 variable {N : ℕ}
-theorem arm_lens (D : CongruentRegionDissection N) (idx : Fin N → Equiv.Perm (Fin 3))
-    (hidx : ∀ i k k', dist ((D.tile i).pts k) ((D.tile i).pts k') = dist (D.model.pts (idx i k)) (D.model.pts (idx i k')))
-    (i : Fin N) (kk : Fin 3) (fl : Bool) :
-    nsq (toV2 ((D.tile i).pts (armP kk fl) - (D.tile i).pts kk)) = slen D (idx i (armQ kk fl)) ^ 2 ∧
-    nsq (toV2 ((D.tile i).pts (armQ kk fl) - (D.tile i).pts kk)) = slen D (idx i (armP kk fl)) ^ 2 := by
-  rw [nsq_toV2_sub, nsq_toV2_sub]
-  have h1 := side_len_01 D idx hidx i kk
-  have h2 := side_len_02 D idx hidx i kk
-  cases fl
-  · simp only [armP, armQ, Bool.false_eq_true, if_false]
-    rw [dist_comm, h1, dist_comm, h2]; exact ⟨rfl, rfl⟩
-  · simp only [armP, armQ, if_true]
-    rw [dist_comm, h2, dist_comm, h1]; exact ⟨rfl, rfl⟩
 theorem slen_pos (D : CongruentRegionDissection N) (t : Fin 3) : 0 < slen D t := by
   unfold slen
   apply dist_pos.mpr
   intro h
   exact fin3_add_ne t (D.model.indep.injective h)
-theorem slen_sq_eq_iff (D : CongruentRegionDissection N) (hab : slen D 0 ≠ slen D 1) (hac : slen D 0 ≠ slen D 2) (t : Fin 3) :
-    slen D t ^ 2 = slen D 0 ^ 2 ↔ t = 0 := by
-  constructor
-  · intro h
-    have h' : slen D t = slen D 0 := by
-      have := slen_pos D t
-      have := slen_pos D 0
-      nlinarith [sq_nonneg (slen D t - slen D 0), sq_nonneg (slen D t + slen D 0)]
-    fin_cases t
-    · rfl
-    · exact absurd h'.symm hab
-    · exact absurd h'.symm hac
-  · rintro rfl; rfl
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -5384,32 +5312,11 @@ theorem TriStep.of_par {T : Tri} {d d' : V2} {A B : Plane} (hd : Par d' d) (h : 
   unfold crs at hleft ⊢
   try simp only at hleft ⊢
   nlinarith [mul_pos hc hleft]
-theorem par_eq_of_nsq {u v : V2} (h : Par u v) (hn : nsq u = nsq v) : u = v := by
-  obtain ⟨c, hc, hcu⟩ := h.smul
-  have hv := nsq_pos h.ne_right
-  have hc1 : c = 1 := by
-    have : nsq u = c ^ 2 * nsq v := by rw [hcu]; unfold nsq; simp only; ring
-    rw [hn] at this
-    have h2 : c ^ 2 = 1 := by nlinarith [this]
-    nlinarith [sq_nonneg (c - 1), sq_nonneg (c + 1)]
-  rw [hcu, hc1]; ext <;> simp
 theorem pt_eq_of_toV2 {P Q H : Plane} (h : toV2 (P - H) = toV2 (Q - H)) : P = Q := by
   have h1 := congrArg Prod.fst h
   have h2 := congrArg Prod.snd h
   simp only [toV2, PiLp.sub_apply] at h1 h2
   apply pt_ext <;> linarith
-theorem perm_third (σ : Equiv.Perm (Fin 3)) (a b c : Fin 3) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (ha : σ a = 2) (hb : σ b = 1) : σ c = 0 := by
-  have h1 : σ c ≠ σ a := fun h => hac (σ.injective h).symm
-  have h2 : σ c ≠ σ b := fun h => hbc (σ.injective h).symm
-  rw [ha] at h1; rw [hb] at h2
-  revert h1 h2; generalize σ c = t; revert t; decide
-theorem beq_zero_iff (n : ℕ) (x : Fin 3) (h : n = (x : ℕ)) : (n == 0) = true ↔ x = 0 := by
-  subst h
-  simp only [beq_iff_eq]
-  constructor
-  · intro h0; exact Fin.ext (by simpa using h0)
-  · intro h0; rw [h0]; rfl
 end Erdos634.Draft.LaczFormal.Graph
 end
 
@@ -6474,11 +6381,6 @@ section
 open scoped Classical
 open Erdos634.Geometry Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal
-theorem angleAt_sum (T : Tri) : T.angleAt 0 + T.angleAt 1 + T.angleAt 2 = Real.pi := by
-  show cornerAngle (T.pts 1) (T.pts 0) (T.pts 2) +
-       cornerAngle (T.pts 2) (T.pts 1) (T.pts 0) +
-       cornerAngle (T.pts 0) (T.pts 2) (T.pts 1) = Real.pi
-  exact Erdos634.Geometry.cornerAngle_sum T
 end Erdos634.Draft.LaczFormal
 end
 
@@ -6548,14 +6450,6 @@ open scoped Classical
 open Erdos634.Geometry Erdos634.KConj
 namespace Erdos634.Draft.LaczFormal.Graph
 variable {N : ℕ}
-theorem list_filter_len {α : Type*} (f : ℕ → α) (p : α → Bool) (m : ℕ) :
-    (((List.range m).map f).filter p).length = ∑ s ∈ Finset.range m, if p (f s) = true then 1 else 0 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [List.range_succ, List.map_append, List.filter_append, List.length_append, ih, Finset.sum_range_succ]
-    congr 1
-    by_cases h : p (f m) = true <;> simp [h]
 section CD
 variable (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) {X : Plane} {κ : Type} [Fintype κ]
   (F : ExtFan D.toDissection X κ) (hcor : ∀ x : AtV D.toDissection X, 0 < crs (F.p x) (F.q x))
@@ -6729,27 +6623,6 @@ open scoped Classical Fin.NatCast Fin.CommRing
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph Erdos634.Draft.LaczFormal.Thm21 Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal.RG
 variable {N M : ℕ} [NeZero M]
-theorem comm_of_two_combs {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) {r p q : ℕ} (hr : 0 < r) (e1 : (r : ℝ) * a = p * b + q * c)
-    {r' p' q' : ℕ} (hr' : 0 < r') (e2 : (r' : ℝ) * b = p' * a + q' * c) : Comm a b := by
-  rcases Nat.eq_zero_or_pos q with hq | hq
-  · subst hq
-    rcases Nat.eq_zero_or_pos p with hp | hp
-    · subst hp
-      have : (0 : ℝ) < r * a := mul_pos (by exact_mod_cast hr) ha
-      have e0 : (r : ℝ) * a = 0 := by rw [e1]; simp
-      linarith
-    · exact ⟨r, p, hr, hp, by simpa using e1⟩
-  rcases Nat.eq_zero_or_pos q' with hq' | hq'
-  · subst hq'
-    rcases Nat.eq_zero_or_pos p' with hp' | hp'
-    · subst hp'
-      have : (0 : ℝ) < r' * b := mul_pos (by exact_mod_cast hr') hb
-      have e0 : (r' : ℝ) * b = 0 := by rw [e2]; simp
-      linarith
-    · exact ⟨p', r', hp', hr', by simpa using e2.symm⟩
-  refine ⟨q * p' + q' * r, q * r' + q' * p, Nat.add_pos_right _ (Nat.mul_pos hq' hr), Nat.add_pos_left (Nat.mul_pos hq hr') _, ?_⟩
-  push_cast
-  linear_combination (q' : ℝ) * e1 - (q : ℝ) * e2
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -6878,35 +6751,6 @@ open scoped Classical
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph Erdos634.Draft.LaczFormal.Thm21 Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal.RG
 variable {N M : ℕ} [NeZero M]
-theorem type_arith {α β γ : ℝ} (hαβ : α + β = Real.pi / 3) (hγ : γ = 2 * Real.pi / 3)
-    (hα : ¬ ∃ r : ℚ, α = (r : ℝ) * Real.pi) (c0 c1 c2 m : ℕ)
-    (h : (c0 : ℝ) * α + c1 * β + c2 * γ = m * (Real.pi / 3)) : c0 = c1 ∧ c0 + 2 * c2 = m := by
-  have hpi := Real.pi_pos
-  have hβ : β = Real.pi / 3 - α := by linarith
-  subst hγ
-  subst hβ
-  have e : ((c0 : ℝ) - c1) * α = ((m : ℝ) - c1 - 2 * c2) * (Real.pi / 3) := by linear_combination h
-  by_cases hne : c0 = c1
-  · subst hne
-    refine ⟨rfl, ?_⟩
-    have e2 : ((m : ℝ) - c0 - 2 * c2) * (Real.pi / 3) = 0 := by rw [← e]; ring
-    have e3 : (m : ℝ) - c0 - 2 * c2 = 0 := by
-      rcases mul_eq_zero.mp e2 with h1 | h1
-      · exact h1
-      · exfalso; linarith
-    have e4 : ((c0 + 2 * c2 : ℕ) : ℝ) = m := by push_cast; linarith
-    exact_mod_cast e4
-  · exfalso
-    apply hα
-    have hd : ((c0 : ℝ) - c1) ≠ 0 := by
-      intro h0
-      apply hne
-      have : (c0 : ℝ) = c1 := by linarith
-      exact_mod_cast this
-    refine ⟨((m : ℚ) - c1 - 2 * c2) / (3 * ((c0 : ℚ) - c1)), ?_⟩
-    push_cast
-    field_simp
-    linarith
 theorem sum_cnt_vtx (D : CongruentRegionDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) (l : Fin 3) :
     ∑ v ∈ vtxSet D.toRegionDissection, cnt D idx v l = N := by
   classical
@@ -6939,12 +6783,6 @@ end
 section
 open scoped Classical
 namespace Erdos634.Geometry
-theorem Tri.oppLen_pos' (T : Tri) (k : Fin 3) : 0 < T.oppLen k := by
-  unfold Tri.oppLen
-  have hne : k + 1 ≠ k + 2 := by fin_cases k <;> decide
-  exact dist_pos.mpr fun h => hne (T.indep.injective h)
-theorem Tri.angleAt_pos'' (T : Tri) (j : Fin 3) : 0 < T.angleAt j :=
-  Erdos634.MarchFlank.cornerAngle_pos T j
 end Erdos634.Geometry
 end
 
@@ -6980,20 +6818,6 @@ theorem convPoly3_angle (a b c : Plane) (h : 0 < cross2 (b - a) (c - a)) (i : Fi
   have e : i - 1 = i + 2 := by fin_cases i <;> decide
   rw [e, EuclideanGeometry.angle_comm]
   rfl
-theorem tpt_swap {T : Tri} {α a b c : ℝ} (h : T.TwoPiThreeData α a b c) :
-    T.TwoPiThreeData (Real.pi / 3 - α) b a c := by
-  obtain ⟨σ, h0, ha, h1, hb, h2, hc⟩ := h
-  refine ⟨σ * Equiv.swap 0 1, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_left]; exact h1
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_left]; exact hb
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_right]; rw [h0]; ring
-  · simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_right]; exact ha
-  · simp only [Equiv.Perm.mul_apply]
-    have : Equiv.swap (0 : Fin 3) 1 2 = 2 := by decide
-    rw [this]; exact h2
-  · simp only [Equiv.Perm.mul_apply]
-    have : Equiv.swap (0 : Fin 3) 1 2 = 2 := by decide
-    rw [this]; exact hc
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -7080,101 +6904,6 @@ section
 open scoped Classical
 open Erdos634.Geometry Erdos634.RegionDissection Erdos634.Draft.LaczFormal.Graph Erdos634.Draft.LaczFormal.Thm21 Erdos634.TilePlacement
 namespace Erdos634.Draft.LaczFormal.RG
-theorem corner_split_core {α : ℝ} (hα : ¬ ∃ r : ℚ, α = (r : ℝ) * Real.pi) (θ : Fin 3 → ℝ) (c : Fin 3 → Fin 3 → ℕ)
-    (ang : Fin 3 → ℝ) (h0 : ang 0 = α) (h1 : ang 1 = Real.pi / 3 - α) (h2 : ang 2 = 2 * Real.pi / 3)
-    (hθ : ∀ k, θ k = ∑ l, (c k l : ℝ) * ang l) (hsum : θ 0 + θ 1 + θ 2 = Real.pi) (hpos : ∀ k, 0 < θ k)
-    (k0 : Fin 3) (hk0 : 1 ≤ c k0 2) : ∃ ρ : Equiv.Perm (Fin 3), ∀ k, θ k = ang (ρ k) := by
-  have hpi := Real.pi_pos
-  simp only [Fin.sum_univ_three] at hθ
-  have hs' : ∀ t0 t1 t2 : ℕ, (t0 : ℝ) * α + (t1 : ℝ) * (Real.pi / 3 - α) + (t2 : ℝ) * (2 * Real.pi / 3) = Real.pi → t0 = t1 ∧ t1 + 2 * t2 = 3 := by
-    intro t0 t1 t2 h
-    have := irr_coeff hα ((t0 : ℤ) - t1) (3 - (t1 : ℤ) - 2 * t2) (by push_cast; linear_combination h)
-    omega
-  have key := hs' (c 0 0 + c 1 0 + c 2 0) (c 0 1 + c 1 1 + c 2 1) (c 0 2 + c 1 2 + c 2 2)
-    (by
-      have hh := hsum
-      rw [hθ 0, hθ 1, hθ 2, h0, h1, h2] at hh
-      push_cast
-      linear_combination hh)
-  have fin3 : ∀ k : Fin 3, k = 0 ∨ k = 1 ∨ k = 2 := by decide
-  have hT2 : 1 ≤ c 0 2 + c 1 2 + c 2 2 := by
-    rcases fin3 k0 with rfl | rfl | rfl <;> omega
-  have hT0 : c 0 0 + c 1 0 + c 2 0 = 1 := by omega
-  have hT1 : c 0 1 + c 1 1 + c 2 1 = 1 := by omega
-  have hT2' : c 0 2 + c 1 2 + c 2 2 = 1 := by omega
-  have hone : ∀ k, c k 0 + c k 1 + c k 2 ≥ 1 := by
-    intro k
-    by_contra hlt
-    have e0 : c k 0 = 0 := by omega
-    have e1 : c k 1 = 0 := by omega
-    have e2 : c k 2 = 0 := by omega
-    have hk := hθ k
-    rw [e0, e1, e2] at hk
-    simp at hk
-    linarith [hpos k]
-  have hone0 := hone 0
-  have hone1 := hone 1
-  have hone2 := hone 2
-  have hs0 : c 0 0 + c 0 1 + c 0 2 = 1 := by omega
-  have hs1 : c 1 0 + c 1 1 + c 1 2 = 1 := by omega
-  have hs2 : c 2 0 + c 2 1 + c 2 2 = 1 := by omega
-  let f : Fin 3 → Fin 3 := fun k => if c k 0 = 1 then 0 else if c k 1 = 1 then 1 else 2
-  have hrow : ∀ k, c k 0 + c k 1 + c k 2 = 1 := by
-    intro k
-    match k with
-    | 0 => exact hs0
-    | 1 => exact hs1
-    | 2 => exact hs2
-  have hθf : ∀ k, θ k = ang (f k) := by
-    intro k
-    have hr := hrow k
-    rw [hθ k]
-    simp only [f]
-    by_cases a0 : c k 0 = 1
-    · have : c k 1 = 0 := by omega
-      have : c k 2 = 0 := by omega
-      simp [a0, *]
-    · by_cases a1 : c k 1 = 1
-      · have : c k 0 = 0 := by omega
-        have : c k 2 = 0 := by omega
-        simp [a1, *]
-      · have : c k 2 = 1 := by omega
-        have : c k 0 = 0 := by omega
-        have : c k 1 = 0 := by omega
-        simp [*]
-  have inj : Function.Injective f := by
-    intro k k' h
-    by_contra hne
-    have r0 := hrow 0
-    have r1 := hrow 1
-    have r2 := hrow 2
-    rcases fin3 k with rfl | rfl | rfl <;> rcases fin3 k' with rfl | rfl | rfl <;>
-      first | exact hne rfl | (simp only [f] at h; split_ifs at h <;> omega)
-  refine ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.mp inj), fun k => ?_⟩
-  simpa using hθf k
-def NotSim {N : ℕ} (D : CongruentDissection N) : Prop :=
-  ¬ ∃ ρ : Equiv.Perm (Fin 3), ∀ j, D.target.angleAt j = D.model.angleAt (ρ j)
-theorem corner_gamma_zero {N : ℕ} (Dr : CongruentRegionDissection N) [HasFansC Dr.toRegionDissection] (P : ConvPoly 3) (hreg : Dr.region = P.carrier)
-    (idx : Fin N → Equiv.Perm (Fin 3)) (hidxA : ∀ i v, Dr.model.angleAt (idx i v) = (Dr.tile i).angleAt v) {α : ℝ}
-    (hα : ¬ ∃ r : ℚ, α = (r : ℝ) * Real.pi) (h0 : Dr.model.angleAt 0 = α) (h1 : Dr.model.angleAt 1 = Real.pi / 3 - α)
-    (h2 : Dr.model.angleAt 2 = 2 * Real.pi / 3) (hsum : P.angle 0 + P.angle 1 + P.angle 2 = Real.pi) (hpos : ∀ i, 0 < P.angle i)
-    (hNS : ¬ ∃ ρ : Equiv.Perm (Fin 3), ∀ k : Fin 3, P.angle (k + 1) = Dr.model.angleAt (ρ k)) :
-    ∀ k : Fin 3, cnt Dr idx (P.v (k + 1)) 2 = 0 := by
-  by_contra hne
-  push Not at hne
-  obtain ⟨k0, hk0⟩ := hne
-  have hcA : ∀ k : Fin 3, P.angle (k + 1) = ∑ l, (cnt Dr idx (P.v (k + 1)) l : ℝ) * Dr.model.angleAt l := by
-    intro k
-    have hv : ∃ j k', (Dr.tile j).pts k' = P.v (k + 1) := poly_vertex_is_tile_vertex Dr.toRegionDissection P hreg (k + 1)
-    exact (corner_A Dr P hreg idx hidxA k hv).symm.trans rfl
-  have hsum' : P.angle (0 + 1) + P.angle (1 + 1) + P.angle (2 + 1) = Real.pi := by
-    have e1 : (0 : Fin 3) + 1 = 1 := by decide
-    have e2 : (1 : Fin 3) + 1 = 2 := by decide
-    have e3 : (2 : Fin 3) + 1 = 0 := by decide
-    rw [e1, e2, e3]; linarith
-  obtain ⟨ρ, hρ⟩ := corner_split_core hα (fun k => P.angle (k + 1)) (fun k l => cnt Dr idx (P.v (k + 1)) l) Dr.model.angleAt h0 h1 h2
-    hcA hsum' (fun k => hpos _) k0 (Nat.one_le_iff_ne_zero.mpr hk0)
-  exact hNS ⟨ρ, hρ⟩
 end Erdos634.Draft.LaczFormal.RG
 end
 
@@ -7257,17 +6986,9 @@ end OMA.E634S
 
 namespace OMA.E634H
 
-theorem comp_vec {f : Fin 3 → ℝ} {σ : Equiv.Perm (Fin 3)} {x y z : ℝ} (h0 : f (σ 0) = x)
-    (h1 : f (σ 1) = y) (h2 : f (σ 2) = z) : f ∘ σ = ![x, y, z] := by
-  funext k; fin_cases k <;> simp [h0, h1, h2]
-
 theorem vec_comp {f : Fin 3 → ℝ} {σ : Equiv.Perm (Fin 3)} {x y z : ℝ} (h : f ∘ σ = ![x, y, z]) :
     f (σ 0) = x ∧ f (σ 1) = y ∧ f (σ 2) = z :=
   ⟨by simpa using congrFun h 0, by simpa using congrFun h 1, by simpa using congrFun h 2⟩
-
-theorem eq_vec {f : Fin 3 → ℝ} {x y z : ℝ} (h0 : f 0 = x) (h1 : f 1 = y) (h2 : f 2 = z) :
-    f = ![x, y, z] := by
-  funext k; fin_cases k <;> simp [h0, h1, h2]
 
 end OMA.E634H
 
@@ -7275,36 +6996,6 @@ end OMA.E634H
 namespace OMA.E634S
 
 open Erdos634.Geometry
-
-/-- The Mathlib triangle with the vertices of a Bonfioli triangle. -/
-def toS (t : Tri) : Tr := ⟨t.pts, t.indep⟩
-
-theorem toS_ci (t : Tri) : (toS t).closedInterior = t.carrier := (carrier_ofS (toS t)).symm
-
-/-- The congruent dissection built from cut data with an arbitrary model triangle M. -/
-noncomputable def mkM {p : ℕ} (T M : Tr) (Ts : Fin p → Tr)
-    (hc : ∀ i, ∃ (f : EuclideanSpace ℝ (Fin 2) ≃ᵢ EuclideanSpace ℝ (Fin 2)) (σ : Equiv.Perm (Fin 3)),
-      ∀ k, f ((Ts i).points k) = M.points (σ k))
-    (hd : Pairwise (fun i j => Disjoint (interior (Ts i).closedInterior) (interior (Ts j).closedInterior)))
-    (hu : ⋃ i, (Ts i).closedInterior = T.closedInterior) : CongruentDissection p :=
-  { target := ofS T
-    tile := fun i => ofS (Ts i)
-    covers := by simp only [carrier_ofS]; exact hu
-    interiors_disjoint := fun i j hij => by simpa only [carrier_ofS] using hd hij
-    model := ofS M
-    tiles_congruent := hc }
-
-theorem toS_hc {N : ℕ} (D : CongruentDissection N) : ∀ i, ∃ (f : EuclideanSpace ℝ (Fin 2) ≃ᵢ
-    EuclideanSpace ℝ (Fin 2)) (σ : Equiv.Perm (Fin 3)),
-      ∀ k, f ((toS (D.tile i)).points k) = (toS D.model).points (σ k) := D.tiles_congruent
-
-theorem toS_hd {N : ℕ} (D : CongruentDissection N) : Pairwise (fun i j =>
-    Disjoint (interior (toS (D.tile i)).closedInterior) (interior (toS (D.tile j)).closedInterior)) :=
-  fun i j hij => by simpa only [toS_ci] using D.interiors_disjoint hij
-
-theorem toS_hu {N : ℕ} (D : CongruentDissection N) :
-    ⋃ i, (toS (D.tile i)).closedInterior = (toS D.target).closedInterior := by
-  simp only [toS_ci]; exact D.covers
 
 end OMA.E634S
 /-! ## Universal Half-Fan Parity & Side-Walk Engine
@@ -7732,641 +7423,6 @@ theorem head_out_of_even {N : ℕ} (D : CongruentRegionDissection N) [HasFansC D
   rcases hc with ⟨P, W, hP, a, b, s, h1, h2, h3, h4, h5, h6, h7, h8⟩ | ⟨P, W, hP, a, b, s, h1, h2, h3, h4, h5, h6, h7, h8⟩
   · exact key (HeadCfg.of_left D F a b s h1 h2 h3 h4 h5 h6 h7 h8)
   · exact key (HeadCfg.of_right D F a b s h1 h2 h3 h4 h5 h6 h7 h8)
-
-theorem no_boundary_ga_edge {N : ℕ} (D : CongruentRegionDissection N) [HasFansC D.toRegionDissection]
-    (idx : Fin N → Equiv.Perm (Fin 3))
-    (hidx : ∀ i k k', dist ((D.tile i).pts k) ((D.tile i).pts k') =
-      dist (D.model.pts (idx i k)) (D.model.pts (idx i k')))
-    (hidxA : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v)
-    (hnc : NotComb (slen D 0) (slen D 1) (slen D 2))
-    (hab : slen D 0 ≠ slen D 1) (hac : slen D 0 ≠ slen D 2)
-    (heven_pi : ∀ H, H ∈ interior D.region → Asum D idx H = Real.pi →
-      (cnt D idx H 1 + cnt D idx H 2) % 2 = 0)
-    {X H' : Plane} (hbdy : X ∉ interior D.region)
-    (hE : GaEdge D.toRegionDissection (slen D 0) X H') : False := by
-  set V := vtxSet D.toRegionDissection
-  set E : Finset (Plane × Plane) :=
-    (V ×ˢ V).filter (fun e => GaEdge D.toRegionDissection (slen D 0) e.1 e.2)
-  let out : Plane → ℕ := fun v => (E.filter (fun e => e.1 = v)).card
-  let inn : Plane → ℕ := fun v => (E.filter (fun e => e.2 = v)).card
-  have hEmem : ∀ e : Plane × Plane, e ∈ E ↔ GaEdge D.toRegionDissection (slen D 0) e.1 e.2 := by
-    intro e; simp only [E, Finset.mem_filter, Finset.mem_product]
-    exact ⟨fun h => h.2, fun h => by
-      have := ga_edge_endpoints D.toRegionDissection (slen D 0) h
-      exact ⟨⟨mem_vtxSet.mpr this.1, mem_vtxSet.mpr this.2⟩, h⟩⟩
-  have hin1 : ∀ v, inn v ≤ 1 := by
-    intro v; simp only [inn]; rw [Finset.card_le_one]
-    intro a ha b hb; simp only [Finset.mem_filter] at ha hb
-    have h1 := (hEmem a).mp ha.1; rw [ha.2] at h1
-    have h2 := (hEmem b).mp hb.1; rw [hb.2] at h2
-    exact Prod.ext (ga_indegree D idx hidx hnc h1 h2) (ha.2.trans hb.2.symm)
-  have hbal : ∑ v ∈ V, (out v : ℤ) = ∑ v ∈ V, (inn v : ℤ) := by
-    have h1 := Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (s := E) (t := V)
-      (fun e he => (Finset.mem_product.mp (Finset.mem_filter.mp he).1).1)
-    have h2 := Finset.card_eq_sum_card_fiberwise (f := Prod.snd) (s := E) (t := V)
-      (fun e he => (Finset.mem_product.mp (Finset.mem_filter.mp he).1).2)
-    have : ∑ v ∈ V, out v = ∑ v ∈ V, inn v := by simp only [out, inn]; rw [← h1, ← h2]
-    exact_mod_cast this
-  have hnonneg : ∀ v ∈ V, 0 ≤ (out v : ℤ) - (inn v : ℤ) := by
-    intro v _; have hi1 := hin1 v
-    rcases Nat.eq_zero_or_pos (inn v) with h0 | hpos
-    · omega
-    · obtain ⟨e, he⟩ := Finset.card_pos.mp hpos; simp only [Finset.mem_filter] at he
-      have hge := (hEmem e).mp he.1; rw [he.2] at hge
-      obtain ⟨hint, hsum, hout⟩ := head_out_of_even D idx hidx hidxA hnc hab hac hge
-      obtain ⟨H2, hH2⟩ := hout (heven_pi v hint hsum)
-      have hout1 : 1 ≤ out v :=
-        Finset.card_pos.mpr ⟨(v, H2), Finset.mem_filter.mpr ⟨(hEmem _).mpr hH2, rfl⟩⟩
-      omega
-  have hXV : X ∈ V := mem_vtxSet.mpr (ga_edge_endpoints D.toRegionDissection (slen D 0) hE).1
-  have hinX : inn X = 0 := by
-    by_contra hne
-    obtain ⟨e, he⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero hne); simp only [Finset.mem_filter] at he
-    have hge := (hEmem e).mp he.1; rw [he.2] at hge
-    exact hbdy (head_out_of_even D idx hidx hidxA hnc hab hac hge).1
-  have houtX : 1 ≤ out X :=
-    Finset.card_pos.mpr ⟨(X, H'), Finset.mem_filter.mpr ⟨(hEmem _).mpr hE, rfl⟩⟩
-  have hsum0 : ∑ v ∈ V, ((out v : ℤ) - (inn v : ℤ)) = 0 := by rw [Finset.sum_sub_distrib, hbal, sub_self]
-  have hle := Finset.single_le_sum (f := fun v => (out v : ℤ) - (inn v : ℤ)) hnonneg hXV
-  rw [hsum0] at hle; omega
-
-theorem open_edge_not_interior_and_Asum {N M : ℕ} [NeZero M] (D : CongruentRegionDissection N)
-    [HasFansC D.toRegionDissection] (P : ConvPoly M) (hreg : D.region = P.carrier)
-    (idx : Fin N → Equiv.Perm (Fin 3)) (hidxA : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v)
-    (i : Fin M) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1)
-    (hvert : ∃ j k, (D.tile j).pts k = (1 - t) • P.v i + t • P.v (i + 1)) :
-    ((1 - t) • P.v i + t • P.v (i + 1)) ∉ interior D.region ∧
-      Asum D idx ((1 - t) • P.v i + t • P.v (i + 1)) = Real.pi := by
-  set X := (1 - t) • P.v i + t • P.v (i + 1)
-  have hnotint : X ∉ interior D.region := by
-    rw [hreg]; intro hint
-    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hint)
-    set e := P.e i; have he0 : e ≠ 0 := P.e_ne_zero P.three_le i
-    let n : Plane := !₂[e 1, -e 0]
-    have hn_pos : 0 < ‖n‖ := norm_pos_iff.mpr fun h => he0 (by
-      ext k; fin_cases k
-      · have := congrArg (fun v : Plane => v 1) h; simp [n] at this; exact this
-      · have := congrArg (fun v : Plane => v 0) h; simp [n] at this; exact this)
-    let y := X + (ε / (2 * ‖n‖)) • n
-    have hyball : y ∈ Metric.ball X ε := by
-      rw [Metric.mem_ball, dist_eq_norm]
-      simp only [y, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (by positivity : 0 ≤ ε / (2 * ‖n‖))]
-      have hmul : ε / (2 * ‖n‖) * ‖n‖ = ε / 2 := by field_simp
-      linarith
-    have hyP : 0 ≤ P.c i y := hball hyball i
-    have hcy : P.c i y = (ε / (2 * ‖n‖)) * cross2 e n := by
-      unfold ConvPoly.c
-      have : y - P.v i = t • e + (ε / (2 * ‖n‖)) • n := by simp only [y, X, e, ConvPoly.e]; module
-      rw [this, cross2_add_right, cross2_smul_right, cross2_self, mul_zero, zero_add, cross2_smul_right]
-    have hcross : cross2 e n < 0 := by
-      unfold cross2; simp only [n, Matrix.cons_val_zero, Matrix.cons_val_one]
-      have : e 0 ^ 2 + e 1 ^ 2 > 0 := by
-        by_contra hle; push Not at hle
-        exact he0 (by ext k; fin_cases k <;> simp <;> nlinarith [sq_nonneg (e 0), sq_nonneg (e 1)])
-      nlinarith
-    rw [hcy] at hyP
-    linarith [mul_neg_of_pos_of_neg (by positivity : 0 < ε / (2 * ‖n‖)) hcross]
-  refine ⟨hnotint, ?_⟩
-  rcases vertex_A D P hreg idx hidxA hvert with ⟨hi, -⟩ | ⟨-, hπ | ⟨k, hXk, -⟩⟩
-  · exact absurd hi hnotint
-  · exact hπ
-  · exfalso
-    by_cases hki : k + 1 = i
-    · rw [hki] at hXk
-      have : t • P.e i = 0 := by
-        have : X - P.v i = t • P.e i := by simp only [X, ConvPoly.e]; module
-        rw [← this, hXk, sub_self]
-      exact absurd ((smul_eq_zero.mp this).resolve_left ht0.ne') (P.e_ne_zero P.three_le i)
-    · by_cases hki2 : k + 1 = i + 1
-      · rw [hki2] at hXk
-        have : (1 - t) • P.e i = 0 := by
-          have : P.v (i + 1) - X = (1 - t) • P.e i := by simp only [X, ConvPoly.e]; module
-          rw [← this, hXk, sub_self]
-        exact absurd ((smul_eq_zero.mp this).resolve_left (by linarith)) (P.e_ne_zero P.three_le i)
-      · have := P.c_vertex_pos (j := i) (m := k + 1) hki hki2
-        rw [← hXk] at this
-        have h0 : P.c i X = 0 := by
-          unfold ConvPoly.c
-          have : X - P.v i = t • P.e i := by simp only [X, ConvPoly.e]; module
-          rw [this, cross2_smul_right, cross2_self, mul_zero]
-        linarith
-
-theorem open_edge_out_of_even {N M : ℕ} [NeZero M] (D : CongruentRegionDissection N)
-    [HasFansC D.toRegionDissection] (P : ConvPoly M) (hreg : D.region = P.carrier)
-    (idx : Fin N → Equiv.Perm (Fin 3))
-    (hidx : ∀ i k k', dist ((D.tile i).pts k) ((D.tile i).pts k') =
-      dist (D.model.pts (idx i k)) (D.model.pts (idx i k')))
-    (hidxA : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v)
-    (hnc : NotComb (slen D 0) (slen D 1) (slen D 2))
-    (hab : slen D 0 ≠ slen D 1) (hac : slen D 0 ≠ slen D 2)
-    (i : Fin M) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1)
-    {j1 j2 : Fin N} {U0 U2 : Plane}
-    (hS1 : TriStep (D.tile j1) (toV2 (P.e i)) U0 ((1 - t) • P.v i + t • P.v (i + 1)))
-    (hS2 : TriStep (D.tile j2) (toV2 (P.e i)) ((1 - t) • P.v i + t • P.v (i + 1)) U2)
-    (heven : (cnt D idx ((1 - t) • P.v i + t • P.v (i + 1)) 1 +
-              cnt D idx ((1 - t) • P.v i + t • P.v (i + 1)) 2) % 2 = 0)
-    (hdisagree : (dist U0 ((1 - t) • P.v i + t • P.v (i + 1)) = slen D 0 ∧
-                  dist ((1 - t) • P.v i + t • P.v (i + 1)) U2 ≠ slen D 0) ∨
-                 (dist U0 ((1 - t) • P.v i + t • P.v (i + 1)) ≠ slen D 0 ∧
-                  dist ((1 - t) • P.v i + t • P.v (i + 1)) U2 = slen D 0)) :
-    ∃ H', GaEdge D.toRegionDissection (slen D 0) ((1 - t) • P.v i + t • P.v (i + 1)) H' := by
-  set X := (1 - t) • P.v i + t • P.v (i + 1)
-  have hvert : ∃ j k, (D.tile j).pts k = X := by obtain ⟨kk, -, -, hk, -⟩ := id hS2; exact ⟨j2, kk, hk⟩
-  obtain ⟨pT, F, hpTd, hpe, hqe, -⟩ := fan_open_edge D.toRegionDissection P hreg i ht0 ht1 hvert
-  change ExtFan D.toRegionDissection X Unit at F
-  have hpT0 : pT ≠ 0 := hpTd.ne_left
-  have hwdU : wd (F.pe ()) (F.qe ()) = Real.pi := by rw [hpe, hqe, wd_ext hpT0]
-  have hang := head_angle_sum_gen D idx hidxA F
-  have hvirt : ∑ u : Unit, wd (F.pe u) (F.qe u) = Real.pi := by rw [Fintype.sum_unique]; exact hwdU
-  rw [hvirt] at hang
-  have hAspos := Asum_pos D idx hvert
-  have hStr0 : (Strn D.toRegionDissection X).card = 0 := by
-    rcases Nat.eq_zero_or_pos (Strn D.toRegionDissection X).card with h0 | hpos
-    · exact h0
-    · exfalso
-      have : (1 : ℝ) ≤ (Strn D.toRegionDissection X).card := by exact_mod_cast hpos
-      have : Asum D idx X + Real.pi * ((Strn D.toRegionDissection X).card : ℝ) = Real.pi := by unfold Asum; linarith
-      nlinarith [Real.pi_pos]
-  have hcor : ∀ x : AtV D.toRegionDissection X, 0 < crs (F.p x) (F.q x) := by
-    intro x
-    rcases F.hspec x with ⟨k, hk, -⟩ | ⟨hnv, -⟩
-    · exact crs_pos_of_corner (F.hok x) (F.hspec x) ⟨k, hk⟩
-    · exfalso
-      have : x.1 ∈ Strn D.toRegionDissection X := by
-        simp only [Strn, Finset.mem_filter, Finset.mem_univ, true_and]; exact ⟨x.2, hnv⟩
-      have := Finset.card_pos.mpr ⟨x.1, this⟩; omega
-  set m := Fintype.card (AtV D.toRegionDissection X)
-  have hKeq : Fintype.card (AtV D.toRegionDissection X ⊕ Unit) = m + 1 := by
-    rw [Fintype.card_sum, Fintype.card_unique (α := Unit)]
-  obtain ⟨j0, hj0, hej0⟩ := F.hsurj (Sum.inr ())
-  have hj0_lt : j0 < m + 1 := by omega
-  have hper_mul : ∀ a q : ℕ, F.e (a + (m + 1) * q) = F.e a := by
-    intro a q; induction q with
-    | zero => simp
-    | succ q ih =>
-      have : a + (m + 1) * (q + 1) = a + (m + 1) * q + Fintype.card (AtV D.toRegionDissection X ⊕ Unit) := by
-        rw [hKeq]; ring
-      rw [this, F.hper, ih]
-  have hmod : ∀ n : ℕ, F.e n = F.e (n % (m + 1)) := by
-    intro n; conv_lhs => rw [← Nat.mod_add_div n (m + 1)]; exact hper_mul _ _
-  have he_ne_inr : ∀ r < m, F.e (j0 + 1 + r) ≠ Sum.inr () := by
-    intro r hr hEq
-    have h1 := hmod (j0 + 1 + r)
-    have hlt_mod : (j0 + 1 + r) % (m + 1) ∈ Set.Iio (Fintype.card (AtV D.toRegionDissection X ⊕ Unit)) := by
-      show (j0 + 1 + r) % (m + 1) < _; rw [hKeq]; exact Nat.mod_lt _ (by omega)
-    have hj0_mem : j0 ∈ Set.Iio (Fintype.card (AtV D.toRegionDissection X ⊕ Unit)) := hj0
-    have h3 : (j0 + 1 + r) % (m + 1) = j0 := F.hinj hlt_mod hj0_mem (by rw [← h1, hEq, hej0])
-    have h4 : j0 + (1 + r) ≡ j0 + 0 [MOD (m + 1)] := by
-      change (j0 + (1 + r)) % (m + 1) = (j0 + 0) % (m + 1)
-      have h0 : (j0 + 0) % (m + 1) = j0 := by rw [add_zero]; exact Nat.mod_eq_of_lt hj0_lt
-      rw [h0, ← Nat.add_assoc]; exact h3
-    have h5 : (1 + r) % (m + 1) = 0 % (m + 1) := Nat.ModEq.add_left_cancel' j0 h4
-    rw [Nat.mod_eq_of_lt (by omega : 1 + r < m + 1), Nat.zero_mod] at h5; omega
-  have htile_ex : ∀ r < m, ∃ x : AtV D.toRegionDissection X, F.e (j0 + 1 + r) = Sum.inl x := by
-    intro r hr; rcases h : F.e (j0 + 1 + r) with x | u
-    · exact ⟨x, rfl⟩
-    · cases u; exact absurd h (he_ne_inr r hr)
-  have hmem2 : X ∈ (D.tile j2).carrier := by obtain ⟨kk, -, -, hk, -⟩ := id hS2; exact vertex_mem hk
-  have hmem1 : X ∈ (D.tile j1).carrier := by obtain ⟨-, f, -, -, hf, -⟩ := id hS1; exact vertex_mem hf
-  have hmpos : 0 < m := Fintype.card_pos_iff.mpr ⟨⟨j2, hmem2⟩⟩
-  let x0 : AtV D.toRegionDissection X := ⟨j2, hmem2⟩
-  let tile : ℕ → AtV D.toRegionDissection X := fun r =>
-    if hr : r < m then Classical.choose (htile_ex r hr) else x0
-  have htile_e : ∀ r < m, F.e (j0 + 1 + r) = Sum.inl (tile r) := by
-    intro r hr
-    dsimp only [tile]; rw [dif_pos hr]; exact Classical.choose_spec (htile_ex r hr)
-  have hdis := tiles_disjoint D.toRegionDissection X F.p F.q F.hloc
-  have htile0 : tile 0 = ⟨j2, hmem2⟩ := by
-    have hP0 := F.hP j0; rw [hej0, htile_e 0 hmpos] at hP0; simp only [Sum.elim_inl, Sum.elim_inr, hqe] at hP0
-    have h1 : Par (F.p (tile 0)) (toV2 (P.e i)) := hP0.trans hpTd
-    obtain ⟨kk, -, -, hk, -⟩ := id hS2
-    obtain ⟨kk2, fl2, hk2, hp2, hq2⟩ := spec_corner_data (F.hspec ⟨j2, hmem2⟩) ⟨kk, hk⟩
-    have h2 : Par (F.p ⟨j2, hmem2⟩) (toV2 (P.e i)) := triStep_start hS2 kk2 fl2 hk2 hp2 hq2 (F.hok _)
-    by_contra hne; exact start_inj F.p F.q F.hok hdis hne (h2.trans h1.symm)
-  have htile_last : tile (m - 1) = ⟨j1, hmem1⟩ := by
-    have hPm := F.hP (j0 + 1 + (m - 1))
-    rw [show j0 + 1 + (m - 1) + 1 = j0 + Fintype.card (AtV D.toRegionDissection X ⊕ Unit) by omega,
-        F.hper, hej0, htile_e (m - 1) (by omega)] at hPm
-    simp only [Sum.elim_inl, Sum.elim_inr, hpe] at hPm
-    have h1 : Par (F.q (tile (m - 1))) (neg2 (toV2 (P.e i))) := hPm.symm.trans (par_neg hpTd)
-    obtain ⟨-, f, -, -, hf, -⟩ := id hS1
-    obtain ⟨kk1, fl1, hk1, hp1, hq1⟩ := spec_corner_data (F.hspec ⟨j1, hmem1⟩) ⟨f, hf⟩
-    have h2 : Par (F.q ⟨j1, hmem1⟩) (neg2 (toV2 (P.e i))) := triStep_end hS1 kk1 fl1 hk1 hp1 hq1 (F.hok _)
-    by_contra hne; exact end_inj' F.p F.q F.hok hdis hne (h2.trans h1.symm)
-  have hnsq0 : nsq (F.p (tile 0)) = dist X U2 ^ 2 := by
-    rw [htile0]; obtain ⟨kk, f, -, hk, hf, hfk, -, -, hpar, -⟩ := id hS2
-    obtain ⟨kk2, fl2, hk2, hp2, hq2⟩ := spec_corner_data (F.hspec ⟨j2, hmem2⟩) ⟨kk, hk⟩
-    have h2 := triStep_start hS2 kk2 fl2 hk2 hp2 hq2 (F.hok _)
-    have hkk : kk2 = kk := (D.tile j2).indep.injective (hk2.trans hk.symm)
-    rw [hp2, nsq_toV2_sub, parm_eq (T := D.tile j2) fl2 hk2 (W := U2) (w := f) hf (by rw [hkk]; exact hfk) (hp2 ▸ h2) hpar, dist_comm]
-  have hnsqL : nsq (F.q (tile (m - 1))) = dist U0 X ^ 2 := by
-    rw [htile_last]; obtain ⟨kk, f, -, hk, hf, hfk, -, -, hpar, -⟩ := id hS1
-    obtain ⟨kk1, fl1, hk1, hp1, hq1⟩ := spec_corner_data (F.hspec ⟨j1, hmem1⟩) ⟨f, hf⟩
-    have h1 := triStep_end hS1 kk1 fl1 hk1 hp1 hq1 (F.hok _)
-    have hkk : kk1 = f := (D.tile j1).indep.injective (hk1.trans hf.symm)
-    rw [hq1, nsq_toV2_sub, qarm_eq (T := D.tile j1) fl1 hk1 (W := U0) (w := kk) hk (by rw [hkk]; exact hfk.symm) (hq1 ▸ h1) (par_neg_arm hpar)]
-  let P' : ℕ → Bool := fun r => decide (nsq (F.p (tile r)) = slen D 0 ^ 2)
-  let Q' : ℕ → Bool := fun r => decide (nsq (F.q (tile r)) = slen D 0 ^ 2)
-  have houter : xor (P' 0) (Q' (m - 1)) = true := by
-    simp only [P', Q', hnsq0, hnsqL]
-    have hsq : ∀ d' : ℝ, 0 ≤ d' → (d' ^ 2 = slen D 0 ^ 2 ↔ d' = slen D 0) :=
-      fun d' hd' => pow_left_inj₀ hd' (slen_pos D 0).le two_ne_zero
-    simp only [hsq _ dist_nonneg]
-    rcases hdisagree with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp [h1, h2]
-  have hcnt_xor : ((Finset.range m).filter (fun r => xor (P' r) (Q' r) = true)).card =
-      cnt D idx X 1 + cnt D idx X 2 := by
-    have hcnt12 : cnt D idx X 1 + cnt D idx X 2 =
-        (Finset.univ.filter (fun p : Fin N × Fin 3 => (D.tile p.1).pts p.2 = X ∧ idx p.1 p.2 ≠ 0)).card := by
-      unfold cnt; rw [← Finset.card_union_of_disjoint]
-      · congr 1; ext ⟨a, k⟩
-        simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-        constructor
-        · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exact ⟨h1, by rw [h2]; decide⟩
-        · rintro ⟨h1, h2⟩; generalize idx a k = w at h2 ⊢
-          fin_cases w; exact absurd rfl h2; exact Or.inl ⟨h1, rfl⟩; exact Or.inr ⟨h1, rfl⟩
-      · rw [Finset.disjoint_left]; intro p hp1 hp2
-        simp only [Finset.mem_filter] at hp1 hp2
-        exact absurd (hp1.2.2.symm.trans hp2.2.2) (by decide)
-    rw [hcnt12]
-    refine Finset.card_bij (fun r _ => ((tile r).1, (cd D F hcor (tile r)).1)) ?_ ?_ ?_
-    · intro r hr
-      have hxor : xor (P' r) (Q' r) = true := (Finset.mem_filter.mp hr).2
-      obtain ⟨hk, hp, hq⟩ := cd_spec D F hcor (tile r)
-      have hax := arm_nsq_xor_single D idx hidx hab hac hk hp hq
-      simp only [P', Q'] at hxor; rw [hax] at hxor
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk, of_decide_eq_true hxor⟩
-    · intro r1 hr1 r2 hr2 heq
-      have h1m : r1 < m := Finset.mem_range.mp (Finset.mem_filter.mp hr1).1
-      have h2m : r2 < m := Finset.mem_range.mp (Finset.mem_filter.mp hr2).1
-      have hteq : tile r1 = tile r2 := Subtype.ext (congrArg Prod.fst heq)
-      have hm1 := hmod (j0 + 1 + r1); have hm2 := hmod (j0 + 1 + r2)
-      have hlt1 : (j0 + 1 + r1) % (m + 1) ∈ Set.Iio (Fintype.card (AtV D.toRegionDissection X ⊕ Unit)) := by
-        show (j0 + 1 + r1) % (m + 1) < _; rw [hKeq]; exact Nat.mod_lt _ (by omega)
-      have hlt2 : (j0 + 1 + r2) % (m + 1) ∈ Set.Iio (Fintype.card (AtV D.toRegionDissection X ⊕ Unit)) := by
-        show (j0 + 1 + r2) % (m + 1) < _; rw [hKeq]; exact Nat.mod_lt _ (by omega)
-      have hinj : (j0 + 1 + r1) % (m + 1) = (j0 + 1 + r2) % (m + 1) :=
-        F.hinj hlt1 hlt2 (by rw [← hm1, ← hm2, htile_e r1 h1m, htile_e r2 h2m, hteq])
-      have h4 : j0 + (1 + r1) ≡ j0 + (1 + r2) [MOD (m + 1)] := by
-        change (j0 + (1 + r1)) % (m + 1) = (j0 + (1 + r2)) % (m + 1)
-        simpa [Nat.add_assoc] using hinj
-      have h5 : (1 + r1) % (m + 1) = (1 + r2) % (m + 1) := Nat.ModEq.add_left_cancel' j0 h4
-      rw [Nat.mod_eq_of_lt (by omega : 1 + r1 < m + 1),
-          Nat.mod_eq_of_lt (by omega : 1 + r2 < m + 1)] at h5; omega
-    · rintro ⟨a, k⟩ hp
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      set x : AtV D.toRegionDissection X := ⟨a, vertex_mem hp.1⟩
-      obtain ⟨j, hj, hej⟩ := F.hsurj (Sum.inl x)
-      have hj_lt : j < m + 1 := by omega
-      let r := (j + (m + 1) - (j0 + 1) % (m + 1)) % (m + 1)
-      have hFe : F.e (j0 + 1 + r) = Sum.inl x := by
-        rw [hmod (j0 + 1 + r)]
-        have h1 : (j0 + 1 + r) % (m + 1) =
-            ((j0 + 1) % (m + 1) + (j + (m + 1) - (j0 + 1) % (m + 1))) % (m + 1) := by
-          simp only [r, Nat.add_mod, Nat.mod_mod]
-        have h2 : (j0 + 1) % (m + 1) ≤ j + (m + 1) := by have := Nat.mod_lt (j0 + 1) (by omega : 0 < m + 1); omega
-        rw [h1, Nat.add_sub_cancel' h2, Nat.add_mod_right, Nat.mod_eq_of_lt hj_lt, hej]
-      have hrm : r < m := by
-        have hrm1 : r < m + 1 := Nat.mod_lt _ (by omega)
-        by_contra hge; have hrm' : r = m := by omega
-        rw [hrm'] at hFe
-        rw [show j0 + 1 + m = j0 + Fintype.card (AtV D.toRegionDissection X ⊕ Unit) by omega,
-            F.hper, hej0] at hFe
-        cases hFe
-      have htile_r : tile r = x := Sum.inl.inj ((htile_e r hrm).symm.trans hFe)
-      obtain ⟨hkr, hpr, hqr⟩ := cd_spec D F hcor (tile r)
-      have hkeq : (cd D F hcor (tile r)).1 = k := by
-        have hi : (tile r).1 = a := congrArg Subtype.val htile_r
-        exact (D.tile a).indep.injective ((by rw [← hi]; exact hkr : (D.tile a).pts _ = X).trans hp.1.symm)
-      have hax := arm_nsq_xor_single D idx hidx hab hac hkr hpr hqr
-      have hxor : xor (P' r) (Q' r) = true := by
-        simp only [P', Q']; rw [hax]
-        have hi : (tile r).1 = a := congrArg Subtype.val htile_r
-        rw [hi, hkeq]; exact decide_eq_true hp.2
-      exact ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hrm, hxor⟩, Prod.ext (congrArg Subtype.val htile_r) hkeq⟩
-  obtain ⟨r, hr, hrxor⟩ := bfold_chain_exists P' Q' hmpos (by rw [hcnt_xor]; exact heven) houter
-  set x := tile r; set y := tile (r + 1)
-  have hxy : Par (F.p y) (F.q x) := by
-    have hP := F.hP (j0 + 1 + r)
-    rw [htile_e r (by omega), show j0 + 1 + r + 1 = j0 + 1 + (r + 1) by omega, htile_e (r + 1) (by omega)] at hP
-    simpa using hP
-  have hnb : NoBack D.toRegionDissection (F.q x) X :=
-    half_fan_noBack D.toRegionDissection F j0 (Sum.inr ()) hej0 (by simpa using hwdU)
-      hKeq (by omega) x y (htile_e r (by omega))
-      (by rw [show j0 + 1 + r + 1 = j0 + 1 + (r + 1) by omega]; exact htile_e (r + 1) (by omega))
-  have hxor' : (nsq (F.q x) = slen D 0 ^ 2 ∧ nsq (F.p y) ≠ slen D 0 ^ 2) ∨
-      (nsq (F.q x) ≠ slen D 0 ^ 2 ∧ nsq (F.p y) = slen D 0 ^ 2) := by
-    dsimp only [P', Q'] at hrxor
-    by_cases hq' : nsq (F.q x) = slen D 0 ^ 2 <;> by_cases hp' : nsq (F.p y) = slen D 0 ^ 2
-    · simp [x, y, hq', hp'] at hrxor
-    · exact Or.inl ⟨hq', hp'⟩
-    · exact Or.inr ⟨hq', hp'⟩
-    · simp [x, y, hq', hp'] at hrxor
-  exact ga_edge_of_ray D idx hidx hnc F x y (hcor x) (hcor y) hxy hnb hxor'
-
-theorem side_walkT {N M : ℕ} [NeZero M] (D : RegionDissection N) [HasFansC D]
-    (P : ConvPoly M) (hreg : D.region = P.carrier) (i : Fin M) :
-    ∃ L, WalkT D (toV2 (P.e i)) (P.v i) (P.v (i + 1)) L ∧ L ≠ [] := by
-  have hVi : ∃ j k, (D.tile j).pts k = P.v i := poly_vertex_is_tile_vertex D P hreg i
-  set d := toV2 (P.e i)
-  have hd : d ≠ 0 := toV2_ne_zero (P.e_ne_zero P.three_le i)
-  obtain ⟨Y, L, W, hno⟩ := exists_maxwalkT D hd hVi
-  obtain ⟨T, -, hTY, -⟩ := walkT_progress W
-  have hYvert : ∃ j k, (D.tile j).pts k = Y := by
-    cases W with
-    | nil _ => exact hVi
-    | cons hS W' =>
-      obtain ⟨j, U, -, hSl⟩ := walkT_last (WalkT.cons hS W') (by simp)
-      obtain ⟨-, f, -, -, hf, -⟩ := id hSl; exact ⟨j, f, hf⟩
-  obtain ⟨t, ht, hYt⟩ := vertex_on_edge D P hreg i hYvert (by rw [hTY]; unfold crs; ring)
-  have hneq0 : t ≠ 0 := by
-    rintro rfl; have hYeq : Y = P.v i := by simpa using hYt
-    subst hYeq
-    have hi1 : (i - 1) + 1 = i := (ConvPoly.fin_facts P.three_le i).2.2.2.2.1
-    obtain ⟨pT, qT, F, hpTd, -, hcr, h1, h2, h3, h4, -⟩ := fan_vertex_poly D P hreg (i - 1) (by rw [hi1]; exact hVi)
-    have hVeq : P.v ((i - 1) + 1) = P.v i := by rw [hi1]
-    have hpTd' : Par pT d := by rw [hi1] at hpTd; exact hpTd
-    obtain ⟨j0, -, hej0⟩ := F.hsurj (Sum.inr true)
-    have hP0 := F.hP j0; rw [hej0] at hP0; simp only [Sum.elim_inr, h2] at hP0
-    rcases hn : F.e (j0 + 1) with x | b
-    · rw [hn] at hP0; simp only [Sum.elim_inl] at hP0
-      have hcorx : 0 < crs (F.p x) (F.q x) := by
-        rcases F.hspec x with ⟨k, hk, -⟩ | ⟨-, -, -, -, hq, -⟩
-        · exact crs_pos_of_corner (F.hok x) (F.hspec x) ⟨k, hk⟩
-        · exfalso
-          have hsumT := corner_tile_sum D F hcr h1 h2 h3 h4
-          have hwx : wd (F.p x) (F.q x) = Real.pi := by rw [hq]; exact wd_straight (F.hok x).ne_p
-          have hle : wd (F.p x) (F.q x) ≤ ∑ y : AtV D (P.v ((i - 1) + 1)), wd (F.p y) (F.q y) :=
-            Finset.single_le_sum (fun y _ => (wd_pos (F.hok y)).le) (Finset.mem_univ x)
-          linarith [wd_lt_pi_of_crs_pos hcr]
-      obtain ⟨k0, hk0⟩ := F.corner_of_crs x hcorx
-      obtain ⟨kx, flx, hkx, hpx', hqx'⟩ := spec_corner_data (F.hspec x) ⟨k0, hk0⟩
-      have hSt := triStep_of_start kx flx hkx hpx' hqx' hcorx (hP0.trans hpTd')
-      generalize x.1 = jx at hSt
-      rw [hVeq] at hSt
-      exact hno jx _ hSt
-    · rw [hn] at hP0; simp only [Sum.elim_inr] at hP0
-      cases b
-      · rw [h3] at hP0; have := hP0.1; unfold crs at this hcr; linarith
-      · rw [h1] at hP0; have := hP0.1; unfold crs at this hcr; linarith
-  have hneq_open : ¬ (0 < t ∧ t < 1) := by
-    rintro ⟨ht0, ht1⟩
-    have hYvert' : ∃ j k, (D.tile j).pts k = (1 - t) • P.v i + t • P.v (i + 1) := by rw [← hYt]; exact hYvert
-    obtain ⟨pT, F, hpTd, hpe, hqe, -⟩ := fan_open_edge D P hreg i ht0 ht1 hYvert'
-    obtain ⟨j0, -, hej0⟩ := F.hsurj (Sum.inr ())
-    have hP0 := F.hP j0; rw [hej0] at hP0; simp only [Sum.elim_inr, hqe] at hP0
-    rcases hn : F.e (j0 + 1) with x | u
-    · rw [hn] at hP0; simp only [Sum.elim_inl] at hP0
-      have hcorx : 0 < crs (F.p x) (F.q x) := by
-        rcases F.hspec x with ⟨k, hk, -⟩ | ⟨-, -, -, -, hq, -⟩
-        · exact crs_pos_of_corner (F.hok x) (F.hspec x) ⟨k, hk⟩
-        · exfalso
-          have hwx : wd (F.p x) (F.q x) = Real.pi := by rw [hq]; exact wd_straight (F.hok x).ne_p
-          have hsum := F.hsum
-          have hv : ∑ u : Unit, wd (F.pe u) (F.qe u) = Real.pi := by
-            rw [Fintype.sum_unique, hpe, hqe, wd_ext hpTd.ne_left]
-          rw [hv] at hsum
-          obtain ⟨j', k', hjk'⟩ := hYvert'
-          set y : AtV D ((1 - t) • P.v i + t • P.v (i + 1)) := ⟨j', vertex_mem hjk'⟩
-          have hxy : x ≠ y := by
-            intro heq
-            have hxk' : (D.tile x.1).pts k' = (1 - t) • P.v i + t • P.v (i + 1) := by
-              rw [congrArg Subtype.val heq]; exact hjk'
-            have := crs_pos_of_corner (F.hok x) (F.hspec x) ⟨k', hxk'⟩
-            rw [hq, crs_straight] at this; linarith
-          have hle := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ ({x, y}))
-            (fun z _ _ => (wd_pos (F.hok z)).le)
-          rw [Finset.sum_pair hxy, hwx] at hle; linarith [wd_pos (F.hok y)]
-      obtain ⟨k0, hk0⟩ := F.corner_of_crs x hcorx
-      obtain ⟨kx, flx, hkx, hpx', hqx'⟩ := spec_corner_data (F.hspec x) ⟨k0, hk0⟩
-      have hSt := triStep_of_start kx flx hkx hpx' hqx' hcorx (hP0.trans hpTd)
-      generalize x.1 = jx at hSt
-      rw [← hYt] at hSt
-      exact hno jx _ hSt
-    · cases u; rw [hn] at hP0; simp only [Sum.elim_inr, hpe] at hP0
-      exact par_not_neg (par_refl hpTd.ne_left) (by simpa [neg2] using hP0.symm)
-  have ht1 : t = 1 := by
-    by_contra hne
-    exact hneq_open ⟨lt_of_le_of_ne ht.1 (Ne.symm hneq0), lt_of_le_of_ne ht.2 hne⟩
-  have hY1 : Y = P.v (i + 1) := by rw [hYt, ht1]; simp
-  subst hY1
-  refine ⟨L, W, ?_⟩
-  rintro rfl
-  have hnil_eq : ∀ {A B : Plane}, WalkT D d A B [] → A = B := fun h => by cases h; rfl
-  exact P.e_ne_zero P.three_le i (sub_eq_zero.mpr (hnil_eq W).symm)
-
-theorem walkT_mid_param {N M : ℕ} [NeZero M] {D : RegionDissection N} (P : ConvPoly M) (i : Fin M)
-    {j1 j2 : Fin N} {A B B2 : Plane} {L3 : List (Fin N × Plane × Plane)} {s : ℝ}
-    (hs0 : 0 ≤ s) (hAs : A = (1 - s) • P.v i + s • P.v (i + 1))
-    (hS1 : TriStep (D.tile j1) (toV2 (P.e i)) A B)
-    (hS2 : TriStep (D.tile j2) (toV2 (P.e i)) B B2)
-    (W3 : WalkT D (toV2 (P.e i)) B2 (P.v (i + 1)) L3) :
-    ∃ t : ℝ, 0 < t ∧ t < 1 ∧ B = (1 - t) • P.v i + t • P.v (i + 1) := by
-  obtain ⟨-, -, -, -, -, -, -, -, hpar1, -⟩ := id hS1
-  obtain ⟨c1, hc1, hcw1⟩ := hpar1.smul
-  obtain ⟨-, -, -, -, -, -, -, -, hpar2, -⟩ := id hS2
-  obtain ⟨c2, hc2, hcw2⟩ := hpar2.smul
-  obtain ⟨T3, hT30, hT3e, -⟩ := walkT_progress W3
-  have hBA : B - A = c1 • P.e i := by
-    ext k; fin_cases k
-    · have := congrArg Prod.fst hcw1; simpa [toV2] using this
-    · have := congrArg Prod.snd hcw1; simpa [toV2] using this
-  have hB2B : B2 - B = c2 • P.e i := by
-    ext k; fin_cases k
-    · have := congrArg Prod.fst hcw2; simpa [toV2] using this
-    · have := congrArg Prod.snd hcw2; simpa [toV2] using this
-  have hCB2 : P.v (i + 1) - B2 = T3 • P.e i := by
-    ext k; fin_cases k
-    · have := congrArg Prod.fst hT3e; simpa [toV2] using this
-    · have := congrArg Prod.snd hT3e; simpa [toV2] using this
-  have hB : B = (1 - (s + c1)) • P.v i + (s + c1) • P.v (i + 1) := by
-    have : B = A + c1 • P.e i := by rw [← hBA]; abel
-    rw [this, hAs]; unfold ConvPoly.e; module
-  have hsum1 : s + c1 + c2 + T3 = 1 := by
-    have h1 : P.v (i + 1) - B = (1 - (s + c1)) • P.e i := by rw [hB]; unfold ConvPoly.e; module
-    have h2 : P.v (i + 1) - B = (c2 + T3) • P.e i := by rw [add_smul, ← hB2B, ← hCB2]; abel
-    have h3 : (1 - (s + c1) - (c2 + T3)) • P.e i = 0 := by rw [sub_smul, ← h1, ← h2, sub_self]
-    have := (smul_eq_zero.mp h3).resolve_right (P.e_ne_zero P.three_le i)
-    linarith
-  exact ⟨s + c1, by linarith, by linarith, hB⟩
-
-theorem side_all_or_none {N M : ℕ} [NeZero M] (D : CongruentRegionDissection N)
-    [HasFansC D.toRegionDissection] (P : ConvPoly M) (hreg : D.region = P.carrier)
-    (idx : Fin N → Equiv.Perm (Fin 3))
-    (hidx : ∀ i k k', dist ((D.tile i).pts k) ((D.tile i).pts k') =
-      dist (D.model.pts (idx i k)) (D.model.pts (idx i k')))
-    (hidxA : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v)
-    (hnc : NotComb (slen D 0) (slen D 1) (slen D 2))
-    (hab : slen D 0 ≠ slen D 1) (hac : slen D 0 ≠ slen D 2)
-    (heven_pi : ∀ H, Asum D idx H = Real.pi → (cnt D idx H 1 + cnt D idx H 2) % 2 = 0)
-    (i : Fin M) {L : List (Fin N × Plane × Plane)}
-    (W : WalkT D.toRegionDissection (toV2 (P.e i)) (P.v i) (P.v (i + 1)) L) :
-    (∀ e ∈ L, dist e.2.1 e.2.2 = slen D 0) ∨ (∀ e ∈ L, dist e.2.1 e.2.2 ≠ slen D 0) := by
-  have hno_bdy : ∀ X H', X ∉ interior D.region → ¬ GaEdge D.toRegionDissection (slen D 0) X H' :=
-    fun X H' hb hE => no_boundary_ga_edge D idx hidx hidxA hnc hab hac
-      (fun H _ hsum => heven_pi H hsum) hb hE
-  have key : ∀ {X Z : Plane} {L' : List (Fin N × Plane × Plane)} (s : ℝ),
-      0 ≤ s → X = (1 - s) • P.v i + s • P.v (i + 1) → Z = P.v (i + 1) →
-      WalkT D.toRegionDissection (toV2 (P.e i)) X Z L' →
-      (∀ e ∈ L', dist e.2.1 e.2.2 = slen D 0) ∨ (∀ e ∈ L', dist e.2.1 e.2.2 ≠ slen D 0) := by
-    intro X Z L' s hs0 hXs hZ W'
-    induction W' generalizing s with
-    | nil _ => exact Or.inl (fun _ h => by cases h)
-    | @cons j1 A B C L'' hS1 W'' ih =>
-      subst hZ
-      cases W'' with
-      | nil _ =>
-        by_cases h1 : dist A (P.v (i + 1)) = slen D 0
-        · exact Or.inl (fun e he => by simp only [List.mem_singleton] at he; rw [he]; exact h1)
-        · exact Or.inr (fun e he => by simp only [List.mem_singleton] at he; rw [he]; exact h1)
-      | @cons j2 _ B2 _ L3 hS2 W3 =>
-        obtain ⟨t, ht0, ht1, hB⟩ := walkT_mid_param P i hs0 hXs hS1 hS2 W3
-        have hBv : ∃ j k, (D.tile j).pts k = (1 - t) • P.v i + t • P.v (i + 1) := by
-          obtain ⟨kk, -, -, hk, -⟩ := id hS2; rw [hB] at hk; exact ⟨j2, kk, hk⟩
-        obtain ⟨hnotint, hAs⟩ := open_edge_not_interior_and_Asum D P hreg idx hidxA i ht0 ht1 hBv
-        have heq12 : dist A B = slen D 0 ↔ dist B B2 = slen D 0 := by
-          rw [hB] at hS1 hS2 ⊢
-          constructor
-          · intro h1; by_contra h2
-            obtain ⟨H', hH'⟩ := open_edge_out_of_even D P hreg idx hidx hidxA hnc hab hac i ht0 ht1
-              hS1 hS2 (heven_pi _ hAs) (Or.inl ⟨h1, h2⟩)
-            exact hno_bdy _ H' hnotint hH'
-          · intro h2; by_contra h1
-            obtain ⟨H', hH'⟩ := open_edge_out_of_even D P hreg idx hidx hidxA hnc hab hac i ht0 ht1
-              hS1 hS2 (heven_pi _ hAs) (Or.inr ⟨h1, h2⟩)
-            exact hno_bdy _ H' hnotint hH'
-        rcases ih t ht0.le hB rfl with hall | hnone
-        · exact Or.inl (fun e he => by
-            rcases List.mem_cons.mp he with rfl | he'
-            · exact heq12.mpr (hall (j2, B, B2) (List.mem_cons_self ..))
-            · exact hall e he')
-        · exact Or.inr (fun e he => by
-            rcases List.mem_cons.mp he with rfl | he'
-            · exact fun h => hnone (j2, B, B2) (List.mem_cons_self ..) (heq12.mp h)
-            · exact hnone e he')
-  exact key 0 le_rfl (by simp) rfl W
-
-theorem side_pigeonhole_obtuse {N M : ℕ} [NeZero M] (D : CongruentRegionDissection N)
-    [HasFansC D.toRegionDissection] (P : ConvPoly M) (hreg : D.region = P.carrier)
-    (idx : Fin N → Equiv.Perm (Fin 3))
-    (hidxA : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v)
-    {l0 : Fin 3} (hobt : Real.pi / 2 < D.model.angleAt l0)
-    (i : Fin M) (hc_start : cnt D idx (P.v i) l0 = 0) (hc_end : cnt D idx (P.v (i + 1)) l0 = 0)
-    {L : List (Fin N × Plane × Plane)}
-    (W : WalkT D.toRegionDissection (toV2 (P.e i)) (P.v i) (P.v (i + 1)) L)
-    (hLne : L ≠ [])
-    (hhas0 : ∀ e ∈ L, (∃ k, (D.tile e.1).pts k = e.2.1 ∧ idx e.1 k = l0) ∨
-                      (∃ k, (D.tile e.1).pts k = e.2.2 ∧ idx e.1 k = l0)) : False := by
-  have hstep_ne : ∀ {j1 j2 : Fin N} {A B C : Plane},
-      TriStep (D.tile j1) (toV2 (P.e i)) A B →
-      TriStep (D.tile j2) (toV2 (P.e i)) B C → j1 ≠ j2 := by
-    intro j1 j2 A B C hS1 hS2 heq; subst heq
-    obtain ⟨k1, f1, g1, hk1, hf1, hfk1, hgk1, hgf1, hpar1, hleft1⟩ := id hS1
-    obtain ⟨k2, f2, -, hk2, hf2, hfk2, -, -, hpar2, -⟩ := id hS2
-    have hf1k2 : f1 = k2 := (D.tile j1).indep.injective (hf1.trans hk2.symm)
-    subst hf1k2
-    obtain ⟨c1, hc1, h1⟩ := hpar1.smul; obtain ⟨c2, hc2, h2⟩ := hpar2.smul
-    have hfk : f2 = k1 ∨ f2 = g1 := by
-      have aux : ∀ a b c d : Fin 3, a ≠ b → c ≠ b → c ≠ a → d ≠ a → d = b ∨ d = c := by decide
-      exact aux f1 k1 g1 f2 hfk1 hgk1 hgf1 hfk2
-    rcases hfk with hf2k1 | hf2g1
-    · have hAC : C = A := by rw [← hf2, hf2k1, hk1]
-      rw [hAC] at h2
-      have h1x := congrArg Prod.fst h1; have h1y := congrArg Prod.snd h1
-      have h2x := congrArg Prod.fst h2; have h2y := congrArg Prod.snd h2
-      simp only [toV2, PiLp.sub_apply] at h1x h1y h2x h2y
-      have hx0 : (c1 + c2) * (P.e i 0) = 0 := by linarith
-      have hy0 : (c1 + c2) * (P.e i 1) = 0 := by linarith
-      have hd0 := toV2_ne_zero (P.e_ne_zero P.three_le i)
-      exact hd0 (Prod.ext ((mul_eq_zero.mp hx0).resolve_left (by linarith))
-                          ((mul_eq_zero.mp hy0).resolve_left (by linarith)))
-    · have hCg : C = (D.tile j1).pts g1 := by rw [← hf2, hf2g1]
-      rw [hCg] at h2
-      have h1x := congrArg Prod.fst h1; have h1y := congrArg Prod.snd h1
-      have h2x := congrArg Prod.fst h2; have h2y := congrArg Prod.snd h2
-      simp only [toV2, PiLp.sub_apply] at h1x h1y h2x h2y
-      unfold crs toV2 at hleft1; simp only [PiLp.sub_apply] at hleft1
-      have hg0 : (D.tile j1).pts g1 0 - A 0 = (c1 + c2) * (P.e i 0) := by linarith
-      have hg1' : (D.tile j1).pts g1 1 - A 1 = (c1 + c2) * (P.e i 1) := by linarith
-      rw [hg0, hg1'] at hleft1; nlinarith
-  have hpush : ∀ {X Z : Plane} {L' : List (Fin N × Plane × Plane)} (s : ℝ),
-      0 ≤ s → X = (1 - s) • P.v i + s • P.v (i + 1) → Z = P.v (i + 1) →
-      WalkT D.toRegionDissection (toV2 (P.e i)) X Z L' → L' ≠ [] →
-      (∀ e ∈ L', (∃ k, (D.tile e.1).pts k = e.2.1 ∧ idx e.1 k = l0) ∨
-                 (∃ k, (D.tile e.1).pts k = e.2.2 ∧ idx e.1 k = l0)) →
-      (∀ j k, (∃ e ∈ L', e.1 = j ∧ e.2.1 = X) → (D.tile j).pts k = X → idx j k ≠ l0) →
-      False := by
-    intro X Z L' s hs0 hXs hZ W' hne h0 hnoleft
-    induction W' generalizing s with
-    | nil _ => exact hne rfl
-    | @cons j1 A B C L'' hS1 W'' ih =>
-      subst hZ
-      have hA_no : ¬ (∃ k, (D.tile j1).pts k = A ∧ idx j1 k = l0) := by
-        rintro ⟨k, hk, hidx0⟩
-        exact hnoleft j1 k ⟨(j1, A, B), List.mem_cons_self .., rfl, rfl⟩ hk hidx0
-      obtain ⟨k1, hk1, hidx1⟩ := (h0 (j1, A, B) (List.mem_cons_self ..)).resolve_left hA_no
-      cases W'' with
-      | nil _ =>
-        have hge : 1 ≤ cnt D idx (P.v (i + 1)) l0 := by
-          unfold cnt; exact Finset.card_pos.mpr ⟨(j1, k1), by simp [hk1, hidx1]⟩
-        omega
-      | @cons j2 _ B2 _ L3 hS2 W3 =>
-        obtain ⟨t, ht0, ht1, hB⟩ := walkT_mid_param P i hs0 hXs hS1 hS2 W3
-        have hBv : ∃ j k, (D.tile j).pts k = (1 - t) • P.v i + t • P.v (i + 1) := by rw [← hB]; exact ⟨j1, k1, hk1⟩
-        have hAsB : Asum D idx B = Real.pi := by rw [hB]; exact (open_edge_not_interior_and_Asum D P hreg idx hidxA i ht0 ht1 hBv).2
-        have hcntB : cnt D idx B l0 ≤ 1 := by
-          by_contra hgt; push Not at hgt
-          have hge2 : (2 : ℝ) ≤ cnt D idx B l0 := by exact_mod_cast hgt
-          have hle : (cnt D idx B l0 : ℝ) * D.model.angleAt l0 ≤ Asum D idx B := by
-            unfold Asum
-            exact Finset.single_le_sum (fun l _ => mul_nonneg (Nat.cast_nonneg _) (model_angle_pos' D l).le) (Finset.mem_univ l0)
-          rw [hAsB] at hle; nlinarith [Real.pi_pos]
-        refine ih t ht0.le hB rfl (by simp) (fun e he => h0 e (List.mem_cons_of_mem _ he)) ?_
-        intro j k ⟨e, he, hje, heB⟩ hjk hidx0
-        have hjne : j ≠ j1 := by
-          have hSe := walkT_mem_step (WalkT.cons hS2 W3) e he
-          rw [hje, heB] at hSe; exact (hstep_ne hS1 hSe).symm
-        have hpair : ({(j1, k1), (j, k)} : Finset (Fin N × Fin 3)) ⊆
-            Finset.univ.filter (fun p : Fin N × Fin 3 => (D.tile p.1).pts p.2 = B ∧ idx p.1 p.2 = l0) := by
-          intro p hp; simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-          rcases hp with rfl | rfl <;> simp [hk1, hidx1, hjk, hidx0]
-        have h2 := Finset.card_le_card hpair
-        rw [Finset.card_pair (fun h => hjne (congrArg Prod.fst h).symm)] at h2
-        change 2 ≤ cnt D idx B l0 at h2; omega
-  refine hpush 0 le_rfl (by simp) rfl W hLne hhas0 ?_
-  intro j k _ hjk hidx0
-  have hge : 1 ≤ cnt D idx (P.v i) l0 := by unfold cnt; exact Finset.card_pos.mpr ⟨(j, k), by simp [hjk, hidx0]⟩
-  omega
-
-theorem exists_convpoly_of_tri_pts (T : Tri) :
-    ∃ P : ConvPoly 3, P.carrier = T.carrier ∧ ∃ τ : Equiv.Perm (Fin 3),
-      (∀ i, P.angle i = T.angleAt (τ i)) ∧ (∀ i, P.v i = T.pts (τ i)) := by
-  have hdet : T.det = cross2 (T.pts 1 - T.pts 0) (T.pts 2 - T.pts 0) := rfl
-  rcases T.det_pos_or_neg with hpos | hneg
-  · have h : 0 < cross2 (T.pts 1 - T.pts 0) (T.pts 2 - T.pts 0) := by rw [← hdet]; exact hpos
-    refine ⟨convPoly3 (T.pts 0) (T.pts 1) (T.pts 2) h, ?_, 1, fun i => ?_, fun i => ?_⟩
-    · rw [convPoly3_carrier]
-      show convexHull ℝ (Set.range ![T.pts 0, T.pts 1, T.pts 2]) = convexHull ℝ (Set.range T.pts)
-      have : (![T.pts 0, T.pts 1, T.pts 2] : Fin 3 → Plane) = T.pts := by funext k; fin_cases k <;> rfl
-      rw [this]
-    · rw [convPoly3_angle]; fin_cases i <;> rfl
-    · fin_cases i <;> rfl
-  · have h : 0 < cross2 (T.pts 2 - T.pts 0) (T.pts 1 - T.pts 0) := by
-      have : cross2 (T.pts 2 - T.pts 0) (T.pts 1 - T.pts 0) = - T.det := by rw [hdet]; unfold cross2; ring
-      rw [this]; linarith
-    refine ⟨convPoly3 (T.pts 0) (T.pts 2) (T.pts 1) h, ?_, Equiv.swap 1 2, fun i => ?_, fun i => ?_⟩
-    · rw [convPoly3_carrier]
-      show convexHull ℝ (Set.range ![T.pts 0, T.pts 2, T.pts 1]) = convexHull ℝ (Set.range T.pts)
-      congr 1; ext x; simp only [Set.mem_range]
-      constructor
-      · rintro ⟨k, rfl⟩; fin_cases k; exact ⟨0, rfl⟩; exact ⟨2, rfl⟩; exact ⟨1, rfl⟩
-      · rintro ⟨k, rfl⟩; fin_cases k; exact ⟨0, rfl⟩; exact ⟨2, rfl⟩; exact ⟨1, rfl⟩
-    · rw [convPoly3_angle]
-      fin_cases i
-      · show cornerAngle _ _ _ = cornerAngle _ _ _
-        simp [triOf, cornerAngle]; rw [EuclideanGeometry.angle_comm]; rfl
-      · show cornerAngle _ _ _ = cornerAngle _ _ _; simp [triOf, cornerAngle]; rw [EuclideanGeometry.angle_comm]
-      · show cornerAngle _ _ _ = cornerAngle _ _ _; simp [triOf, cornerAngle]; rw [EuclideanGeometry.angle_comm]
-    · fin_cases i <;> rfl
 
 end OMA.HalfFan
 

@@ -7,20 +7,20 @@ open OMA.S_mo_375164 Matrix
 
 private lemma det_ne_zero_of_isUnit {α : Type*} [Fintype α] [DecidableEq α]
     {M : Matrix α α ℂ} (h : IsUnit M) : M.det ≠ 0 :=
-  (h.map Matrix.detMonoidHom).ne_zero
+  (h.map detMonoidHom).ne_zero
 
 private lemma isUnit_of_det_ne_zero {α : Type*} [Fintype α] [DecidableEq α]
     {M : Matrix α α ℂ} (h : M.det ≠ 0) : IsUnit M := by
   have hd : IsUnit M.det := isUnit_iff_ne_zero.mpr h
-  exact isUnit_iff_exists_inv.mpr ⟨M⁻¹, Matrix.mul_nonsing_inv M hd⟩
+  exact isUnit_iff_exists_inv.mpr ⟨M⁻¹, mul_nonsing_inv M hd⟩
 
 private lemma mul_inv_of_isUnit {α : Type*} [Fintype α] [DecidableEq α]
     {M : Matrix α α ℂ} (h : IsUnit M) : M * M⁻¹ = 1 :=
-  Matrix.mul_nonsing_inv M (h.map Matrix.detMonoidHom)
+  mul_nonsing_inv M (h.map detMonoidHom)
 
 private lemma inv_mul_of_isUnit {α : Type*} [Fintype α] [DecidableEq α]
     {M : Matrix α α ℂ} (h : IsUnit M) : M⁻¹ * M = 1 :=
-  Matrix.nonsing_inv_mul M (h.map Matrix.detMonoidHom)
+  nonsing_inv_mul M (h.map detMonoidHom)
 
 private lemma isUnit_inv_of_isUnit {α : Type*} [Fintype α] [DecidableEq α]
     {M : Matrix α α ℂ} (h : IsUnit M) : IsUnit M⁻¹ :=
@@ -29,46 +29,46 @@ private lemma isUnit_inv_of_isUnit {α : Type*} [Fintype α] [DecidableEq α]
 private lemma isUnit_smul {α : Type*} [Fintype α] [DecidableEq α]
     {c : ℂ} (hc : c ≠ 0) {M : Matrix α α ℂ} (hM : IsUnit M) : IsUnit (c • M) :=
   isUnit_iff_exists_inv.mpr ⟨c⁻¹ • M⁻¹, by
-    rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc, one_smul,
+    rw [smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc, one_smul,
       mul_inv_of_isUnit hM]⟩
 
 private lemma smul_fromBlocks {m n : ℕ} (c : ℂ)
     (A B C D : Matrix (Fin m) (Fin n) ℂ) :
-    c • Matrix.fromBlocks A B C D = Matrix.fromBlocks (c • A) (c • B) (c • C) (c • D) := by
+    c • fromBlocks A B C D = fromBlocks (c • A) (c • B) (c • C) (c • D) := by
   ext (i | i) (j | j) <;> simp
 
 /-- The `2n × 2n` block matrix associated with `(A, B, C, D)`. -/
 private noncomputable def M0 {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-  Matrix.fromBlocks B⁻¹ (-(B⁻¹ * A)) (D * B⁻¹) (C - D * B⁻¹ * A)
+  fromBlocks B⁻¹ (-(B⁻¹ * A)) (D * B⁻¹) (C - D * B⁻¹ * A)
 
 /-- Explicit two-sided inverse of `M0 A B C D` when `B, C` are invertible. -/
 private noncomputable def M0Inv {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-  Matrix.fromBlocks (B - A * C⁻¹ * D) (A * C⁻¹) (-(C⁻¹ * D)) C⁻¹
+  fromBlocks (B - A * C⁻¹ * D) (A * C⁻¹) (-(C⁻¹ * D)) C⁻¹
 
 private lemma M0_mul_M0Inv {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℂ)
     (hB : IsUnit B) (hC : IsUnit C) :
     M0 A B C D * M0Inv A B C D = 1 := by
   have hBB : B⁻¹ * B = 1 := inv_mul_of_isUnit hB
   have hCC : C * C⁻¹ = 1 := mul_inv_of_isUnit hC
-  simp only [M0, M0Inv, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one]
+  simp only [M0, M0Inv, fromBlocks_multiply, ← fromBlocks_one]
   congr 1
-  · simp only [Matrix.mul_sub, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc, hBB]
+  · simp only [mul_sub, mul_neg, neg_mul, mul_assoc, hBB]
     abel
-  · simp only [Matrix.neg_mul, Matrix.mul_assoc]
+  · simp only [neg_mul, mul_assoc]
     abel
   · have h1 : D * B⁻¹ * (B - A * C⁻¹ * D) = D - D * B⁻¹ * A * C⁻¹ * D := by
-      rw [Matrix.mul_sub, Matrix.mul_assoc D B⁻¹ B, hBB, Matrix.mul_one]
-      simp only [Matrix.mul_assoc]
+      rw [mul_sub, mul_assoc D B⁻¹ B, hBB, mul_one]
+      simp only [mul_assoc]
     have h2 : (C - D * B⁻¹ * A) * -(C⁻¹ * D) = -(D - D * B⁻¹ * A * C⁻¹ * D) := by
-      rw [Matrix.mul_neg, Matrix.sub_mul, ← Matrix.mul_assoc C, hCC, Matrix.one_mul]
-      simp only [Matrix.mul_assoc]
+      rw [mul_neg, sub_mul, ← mul_assoc C, hCC, one_mul]
+      simp only [mul_assoc]
     rw [h1, h2, add_neg_cancel]
   · have h1 : (C - D * B⁻¹ * A) * C⁻¹ = 1 - D * B⁻¹ * A * C⁻¹ := by
-      rw [Matrix.sub_mul, hCC]
+      rw [sub_mul, hCC]
     rw [h1]
-    simp only [Matrix.mul_assoc]
+    simp only [mul_assoc]
     abel
 
 private lemma M0Inv_mul_M0 {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℂ)
@@ -76,27 +76,27 @@ private lemma M0Inv_mul_M0 {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℂ)
     M0Inv A B C D * M0 A B C D = 1 := by
   have hBB : B * B⁻¹ = 1 := mul_inv_of_isUnit hB
   have hCC : C⁻¹ * C = 1 := inv_mul_of_isUnit hC
-  simp only [M0, M0Inv, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one]
+  simp only [M0, M0Inv, fromBlocks_multiply, ← fromBlocks_one]
   congr 1
   · have h1 : (B - A * C⁻¹ * D) * B⁻¹ = 1 - A * C⁻¹ * D * B⁻¹ := by
-      rw [Matrix.sub_mul, hBB]
+      rw [sub_mul, hBB]
     rw [h1]
-    simp only [Matrix.mul_assoc]
+    simp only [mul_assoc]
     abel
   · have h1 : (B - A * C⁻¹ * D) * -(B⁻¹ * A) = -(A - A * C⁻¹ * D * B⁻¹ * A) := by
-      rw [Matrix.mul_neg, Matrix.sub_mul, ← Matrix.mul_assoc B, hBB, Matrix.one_mul]
-      simp only [Matrix.mul_assoc]
+      rw [mul_neg, sub_mul, ← mul_assoc B, hBB, one_mul]
+      simp only [mul_assoc]
     have h2 : A * C⁻¹ * (C - D * B⁻¹ * A) = A - A * C⁻¹ * D * B⁻¹ * A := by
-      rw [Matrix.mul_sub, Matrix.mul_assoc A C⁻¹ C, hCC, Matrix.mul_one]
-      simp only [Matrix.mul_assoc]
+      rw [mul_sub, mul_assoc A C⁻¹ C, hCC, mul_one]
+      simp only [mul_assoc]
     rw [h1, h2, neg_add_cancel]
-  · simp only [Matrix.neg_mul, Matrix.mul_assoc]
+  · simp only [neg_mul, mul_assoc]
     abel
   · have h1 : C⁻¹ * (C - D * B⁻¹ * A) = 1 - C⁻¹ * D * B⁻¹ * A := by
-      rw [Matrix.mul_sub, hCC]
-      simp only [Matrix.mul_assoc]
+      rw [mul_sub, hCC]
+      simp only [mul_assoc]
     rw [h1]
-    simp only [Matrix.mul_neg, Matrix.neg_mul, neg_neg, Matrix.mul_assoc]
+    simp only [mul_neg, neg_mul, neg_neg, mul_assoc]
     abel
 
 /-- Key algebraic equivalence: for `N = M0 * T` with `T = fromBlocks U1 U2 U3 U4` and `X` in the
@@ -106,7 +106,7 @@ private lemma linear_eq_iff_block_preserve {n : ℕ}
     (A B C D : Matrix (Fin n) (Fin n) ℂ) (hB : IsUnit B) (hC : IsUnit C)
     (X : Matrix (Fin n) (Fin n) ℂ) (hX : InDomain A B C D X)
     (U1 U2 U3 U4 : Matrix (Fin n) (Fin n) ℂ) :
-    let N := M0 A B C D * Matrix.fromBlocks U1 U2 U3 U4
+    let N := M0 A B C D * fromBlocks U1 U2 U3 U4
     let P := N.toBlocks₁₁
     let Q := N.toBlocks₁₂
     let R := N.toBlocks₂₁
@@ -119,74 +119,74 @@ private lemma linear_eq_iff_block_preserve {n : ℕ}
   have hUx : IsUnit Ux := hX
   have hZ_Ux : Z * Ux = B⁻¹ * (X - A) := by
     change B⁻¹ * (X - A) * Ux⁻¹ * Ux = B⁻¹ * (X - A)
-    rw [Matrix.mul_assoc, inv_mul_of_isUnit hUx, Matrix.mul_one]
+    rw [mul_assoc, inv_mul_of_isUnit hUx, mul_one]
   have hP : P = B⁻¹ * U1 + -(B⁻¹ * A) * U3 := by
-    simp only [P, N, M0, Matrix.fromBlocks_multiply, Matrix.toBlocks_fromBlocks₁₁]
+    simp only [P, N, M0, fromBlocks_multiply, toBlocks_fromBlocks₁₁]
   have hQ : Q = B⁻¹ * U2 + -(B⁻¹ * A) * U4 := by
-    simp only [Q, N, M0, Matrix.fromBlocks_multiply, Matrix.toBlocks_fromBlocks₁₂]
+    simp only [Q, N, M0, fromBlocks_multiply, toBlocks_fromBlocks₁₂]
   have hR : R = D * B⁻¹ * U1 + (C - D * B⁻¹ * A) * U3 := by
-    simp only [R, N, M0, Matrix.fromBlocks_multiply, Matrix.toBlocks_fromBlocks₂₁]
+    simp only [R, N, M0, fromBlocks_multiply, toBlocks_fromBlocks₂₁]
   have hS : S = D * B⁻¹ * U2 + (C - D * B⁻¹ * A) * U4 := by
-    simp only [S, N, M0, Matrix.fromBlocks_multiply, Matrix.toBlocks_fromBlocks₂₂]
+    simp only [S, N, M0, fromBlocks_multiply, toBlocks_fromBlocks₂₂]
   let V1 := U1 * X + U2
   let V2 := U3 * X + U4
   let Δ := V1 - X * V2
   have hPXQ : P * X + Q = B⁻¹ * Δ + Z * Ux * V2 := by
     rw [hP, hQ, hZ_Ux]
-    simp only [Δ, V1, V2, Matrix.add_mul, Matrix.mul_add, Matrix.mul_sub, Matrix.sub_mul,
-      Matrix.neg_mul, Matrix.mul_assoc]
+    simp only [Δ, V1, V2, add_mul, mul_add, mul_sub, sub_mul,
+      neg_mul, mul_assoc]
     abel
   have hRXS : R * X + S = D * B⁻¹ * Δ + Ux * V2 := by
     rw [hR, hS]
-    simp only [Δ, V1, V2, Ux, Matrix.add_mul, Matrix.mul_add, Matrix.mul_sub, Matrix.sub_mul,
-      Matrix.mul_assoc]
+    simp only [Δ, V1, V2, Ux, add_mul, mul_add, mul_sub, sub_mul,
+      mul_assoc]
     abel
   have hdiff : Z * (R * X + S) - (P * X + Q) = (Z * D - 1) * B⁻¹ * Δ := by
     rw [hRXS, hPXQ]
-    simp only [Matrix.mul_add, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc]
+    simp only [mul_add, sub_mul, one_mul, mul_assoc]
     abel
   have h1DZ : 1 - D * Z = C * Ux⁻¹ := by
     have h1 : D * Z * Ux = D * B⁻¹ * (X - A) := by
-      rw [Matrix.mul_assoc, hZ_Ux, Matrix.mul_assoc]
+      rw [mul_assoc, hZ_Ux, mul_assoc]
     calc 1 - D * Z = (Ux - D * B⁻¹ * (X - A)) * Ux⁻¹ := by
-            rw [Matrix.sub_mul, mul_inv_of_isUnit hUx, ← h1, Matrix.mul_assoc,
-              mul_inv_of_isUnit hUx, Matrix.mul_one]
+            rw [sub_mul, mul_inv_of_isUnit hUx, ← h1, mul_assoc,
+              mul_inv_of_isUnit hUx, mul_one]
       _ = C * Ux⁻¹ := by simp [Ux]
   have hinv_ZD : (1 + Z * Ux * C⁻¹ * D) * (1 - Z * D) = 1 := by
     have hmid : D * (1 - Z * D) = C * Ux⁻¹ * D := by
       calc D * (1 - Z * D) = D - D * Z * D := by
-              rw [Matrix.mul_sub, Matrix.mul_one, Matrix.mul_assoc]
-        _ = (1 - D * Z) * D := by rw [Matrix.sub_mul, Matrix.one_mul]
+              rw [mul_sub, mul_one, mul_assoc]
+        _ = (1 - D * Z) * D := by rw [sub_mul, one_mul]
         _ = C * Ux⁻¹ * D := by rw [h1DZ]
     calc (1 + Z * Ux * C⁻¹ * D) * (1 - Z * D)
         = (1 - Z * D) + Z * Ux * C⁻¹ * (D * (1 - Z * D)) := by
-            simp only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc]
+            simp only [add_mul, one_mul, mul_assoc]
       _ = (1 - Z * D) + Z * Ux * C⁻¹ * (C * Ux⁻¹ * D) := by rw [hmid]
       _ = (1 - Z * D) + Z * D := by
             congr 1
             calc Z * Ux * C⁻¹ * (C * Ux⁻¹ * D)
-                = Z * (Ux * ((C⁻¹ * C) * Ux⁻¹)) * D := by simp only [Matrix.mul_assoc]
-              _ = Z * (Ux * Ux⁻¹) * D := by rw [inv_mul_of_isUnit hC, Matrix.one_mul]
-              _ = Z * D := by rw [mul_inv_of_isUnit hUx, Matrix.mul_one]
+                = Z * (Ux * ((C⁻¹ * C) * Ux⁻¹)) * D := by simp only [mul_assoc]
+              _ = Z * (Ux * Ux⁻¹) * D := by rw [inv_mul_of_isUnit hC, one_mul]
+              _ = Z * D := by rw [mul_inv_of_isUnit hUx, mul_one]
       _ = 1 := by abel
   constructor
   · intro heq
     have h0 : (Z * D - 1) * B⁻¹ * Δ = 0 := by rw [← hdiff, heq, sub_self]
     have h1 : (1 - Z * D) * (B⁻¹ * Δ) = 0 := by
       have : -((Z * D - 1) * B⁻¹ * Δ) = 0 := by rw [h0, neg_zero]
-      simpa only [← Matrix.neg_mul, neg_sub, Matrix.mul_assoc] using this
+      simpa only [← neg_mul, neg_sub, mul_assoc] using this
     have h2 : B⁻¹ * Δ = 0 := by
       have := congrArg ((1 + Z * Ux * C⁻¹ * D) * ·) h1
-      rw [← Matrix.mul_assoc, hinv_ZD, Matrix.one_mul, Matrix.mul_zero] at this
+      rw [← mul_assoc, hinv_ZD, one_mul, mul_zero] at this
       exact this
     have h3 : Δ = 0 := by
       have := congrArg (B * ·) h2
-      rw [← Matrix.mul_assoc, mul_inv_of_isUnit hB, Matrix.one_mul, Matrix.mul_zero] at this
+      rw [← mul_assoc, mul_inv_of_isUnit hB, one_mul, mul_zero] at this
       exact this
     exact sub_eq_zero.mp h3
   · intro hΔ
     have hΔ0 : Δ = 0 := sub_eq_zero.mpr hΔ
-    have h0 : Z * (R * X + S) - (P * X + Q) = 0 := by rw [hdiff, hΔ0, Matrix.mul_zero]
+    have h0 : Z * (R * X + S) - (P * X + Q) = 0 := by rw [hdiff, hΔ0, mul_zero]
     exact sub_eq_zero.mp h0
 
 /-- Polynomial evaluation of `det (A + t • B)` as a univariate polynomial in `t`. -/
@@ -194,7 +194,7 @@ private lemma det_add_smul_eq_eval {α : Type*} [Fintype α] [DecidableEq α]
     (A B : Matrix α α ℂ) :
     ∃ p : Polynomial ℂ, ∀ t : ℂ, (A + t • B).det = p.eval t := by
   let M : Matrix α α (Polynomial ℂ) :=
-    Matrix.of fun i j => Polynomial.C (A i j) + Polynomial.X * Polynomial.C (B i j)
+    of fun i j => Polynomial.C (A i j) + Polynomial.X * Polynomial.C (B i j)
   refine ⟨M.det, fun t => ?_⟩
   have hmap : M.map (Polynomial.evalRingHom t) = A + t • B := by
     ext i j
@@ -240,24 +240,24 @@ private def refMat {n : ℕ} (k : Fin (minPoints n)) : Matrix (Fin n) (Fin n) �
   | 0 => 0
   | 1 => 1
   | 2 => -1
-  | 3 => Matrix.diagonal (fun i : Fin n => (i.val : ℂ))
-  | _ => Matrix.of fun _ _ => (1 : ℂ)
+  | 3 => diagonal (fun i : Fin n => (i.val : ℂ))
+  | _ => of fun _ _ => (1 : ℂ)
 
 /-- Any `2n × 2n` block matrix `T = fromBlocks U1 U2 U3 U4` preserving all `minPoints n`
 reference matrices `refMat k` is a scalar multiple of the identity `c • 1`. -/
 private lemma block_preserve_refMat_imp_scalar {n : ℕ} (hn : 1 ≤ n)
     (U1 U2 U3 U4 : Matrix (Fin n) (Fin n) ℂ)
     (hpres : ∀ k : Fin (minPoints n), U1 * refMat k + U2 = refMat k * (U3 * refMat k + U4)) :
-    ∃ c : ℂ, Matrix.fromBlocks U1 U2 U3 U4 = c • 1 := by
+    ∃ c : ℂ, fromBlocks U1 U2 U3 U4 = c • 1 := by
   have hk0 : 0 < minPoints n := by unfold minPoints; split_ifs <;> omega
   have hk1 : 1 < minPoints n := by unfold minPoints; split_ifs <;> omega
   have hk2 : 2 < minPoints n := by unfold minPoints; split_ifs <;> omega
   have h0 := hpres ⟨0, hk0⟩
   have h1 := hpres ⟨1, hk1⟩
   have h2 := hpres ⟨2, hk2⟩
-  simp only [refMat, Matrix.mul_zero, zero_add, Matrix.zero_mul] at h0
-  simp only [refMat, Matrix.mul_one, Matrix.one_mul, h0, add_zero] at h1
-  simp only [refMat, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_one, Matrix.one_mul, h0, add_zero,
+  simp only [refMat, mul_zero, zero_add, zero_mul] at h0
+  simp only [refMat, mul_one, one_mul, h0, add_zero] at h1
+  simp only [refMat, mul_neg, neg_mul, mul_one, one_mul, h0, add_zero,
     neg_add_rev, neg_neg] at h2
   have hU3 : U3 = 0 := by
     have hsum : U1 + (-U1) = (U3 + U4) + (-U4 + U3) := congrArg₂ (· + ·) h1 h2
@@ -277,11 +277,11 @@ private lemma block_preserve_refMat_imp_scalar {n : ℕ} (hn : 1 ≤ n)
       have hk4 : 4 < minPoints n := by unfold minPoints; simp [hn1]
       have h3 := hpres ⟨3, hk3⟩
       have h4 := hpres ⟨4, hk4⟩
-      simp only [refMat, h0, hU3, Matrix.zero_mul, zero_add, add_zero, ← hU14] at h3 h4
+      simp only [refMat, h0, hU3, zero_mul, zero_add, add_zero, ← hU14] at h3 h4
       have hdiag : ∀ i j : Fin n, i ≠ j → U1 i j = 0 := by
         intro i j hij
         have hij_entry := congrFun (congrFun h3 i) j
-        simp only [Matrix.mul_diagonal, Matrix.diagonal_mul] at hij_entry
+        simp only [mul_diagonal, diagonal_mul] at hij_entry
         have hne : (j.val : ℂ) - (i.val : ℂ) ≠ 0 := by
           intro hsub
           have hval : (j.val : ℂ) = (i.val : ℂ) := sub_eq_zero.mp hsub
@@ -311,7 +311,7 @@ private lemma block_preserve_refMat_imp_scalar {n : ℕ} (hn : 1 ≤ n)
       · simp [hij, hdiag i j hij]
   obtain ⟨c, hc⟩ := hU1_scalar
   refine ⟨c, ?_⟩
-  rw [h0, hU3, ← hU14, hc, ← Matrix.fromBlocks_one, smul_fromBlocks]
+  rw [h0, hU3, ← hU14, hc, ← fromBlocks_one, smul_fromBlocks]
   simp
 
 /-- Helper: conjugation of preservation under affine transform `X = A + ε • (B * M)`. -/
@@ -319,49 +319,49 @@ private lemma block_preserve_affine_iff {n : ℕ}
     (A B : Matrix (Fin n) (Fin n) ℂ) (hB : IsUnit B)
     (ε : ℂ) (hε : ε ≠ 0) (M : Matrix (Fin n) (Fin n) ℂ)
     (T : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) :
-    let G : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := Matrix.fromBlocks (ε • B) A 0 1
+    let G : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := fromBlocks (ε • B) A 0 1
     let Ginv : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-      Matrix.fromBlocks (ε⁻¹ • B⁻¹) (-(ε⁻¹ • (B⁻¹ * A))) 0 1
+      fromBlocks (ε⁻¹ • B⁻¹) (-(ε⁻¹ • (B⁻¹ * A))) 0 1
     let T' := Ginv * T * G
     let X := A + ε • (B * M)
     T.toBlocks₁₁ * X + T.toBlocks₁₂ = X * (T.toBlocks₂₁ * X + T.toBlocks₂₂) ↔
       T'.toBlocks₁₁ * M + T'.toBlocks₁₂ = M * (T'.toBlocks₂₁ * M + T'.toBlocks₂₂) := by
   intro G Ginv T' X
   have hGGinv : G * Ginv = 1 := by
-    simp only [G, Ginv, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, Matrix.mul_zero,
-      Matrix.zero_mul, add_zero, zero_add, Matrix.mul_one]
+    simp only [G, Ginv, fromBlocks_multiply, ← fromBlocks_one, mul_zero,
+      zero_mul, add_zero, zero_add, mul_one]
     congr 1
-    · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε, one_smul,
+    · rw [smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε, one_smul,
         mul_inv_of_isUnit hB]
-    · rw [Matrix.mul_neg, Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε,
-        one_smul, ← Matrix.mul_assoc, mul_inv_of_isUnit hB, Matrix.one_mul, neg_add_cancel]
+    · rw [mul_neg, smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε,
+        one_smul, ← mul_assoc, mul_inv_of_isUnit hB, one_mul, neg_add_cancel]
   let P1 := T.toBlocks₁₁ * X + T.toBlocks₁₂
   let P2 := T.toBlocks₂₁ * X + T.toBlocks₂₂
   let Q1 := T'.toBlocks₁₁ * M + T'.toBlocks₁₂
   let Q2 := T'.toBlocks₂₁ * M + T'.toBlocks₂₂
-  let bX : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := Matrix.fromBlocks X 0 1 0
-  let bM : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := Matrix.fromBlocks M 0 1 0
-  have hT_eq : T = Matrix.fromBlocks T.toBlocks₁₁ T.toBlocks₁₂ T.toBlocks₂₁ T.toBlocks₂₂ :=
-    (Matrix.fromBlocks_toBlocks T).symm
-  have hT'_eq : T' = Matrix.fromBlocks T'.toBlocks₁₁ T'.toBlocks₁₂ T'.toBlocks₂₁ T'.toBlocks₂₂ :=
-    (Matrix.fromBlocks_toBlocks T').symm
+  let bX : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := fromBlocks X 0 1 0
+  let bM : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := fromBlocks M 0 1 0
+  have hT_eq : T = fromBlocks T.toBlocks₁₁ T.toBlocks₁₂ T.toBlocks₂₁ T.toBlocks₂₂ :=
+    (fromBlocks_toBlocks T).symm
+  have hT'_eq : T' = fromBlocks T'.toBlocks₁₁ T'.toBlocks₁₂ T'.toBlocks₂₁ T'.toBlocks₂₂ :=
+    (fromBlocks_toBlocks T').symm
   have hprod : T * bX = G * (T' * bM) := by
     have hGM : G * bM = bX := by
-      simp only [G, bM, bX, X, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
-        add_zero, zero_add, Matrix.mul_one, Matrix.smul_mul]
+      simp only [G, bM, bX, X, fromBlocks_multiply, mul_zero, zero_mul,
+        add_zero, zero_add, mul_one, smul_mul]
       congr 1; abel
-    rw [← hGM, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+    rw [← hGM, ← mul_assoc, ← mul_assoc]
     congr 1
-    simp only [T', ← Matrix.mul_assoc, hGGinv, Matrix.one_mul]
-  have hLHS : T * bX = Matrix.fromBlocks P1 0 P2 0 := by
+    simp only [T', ← mul_assoc, hGGinv, one_mul]
+  have hLHS : T * bX = fromBlocks P1 0 P2 0 := by
     conv_lhs => rw [hT_eq]
-    simp [bX, Matrix.fromBlocks_multiply, P1, P2]
-  have hRHS : G * (T' * bM) = Matrix.fromBlocks ((ε • B) * Q1 + A * Q2) 0 Q2 0 := by
-    have h1 : T' * bM = Matrix.fromBlocks Q1 0 Q2 0 := by
+    simp [bX, fromBlocks_multiply, P1, P2]
+  have hRHS : G * (T' * bM) = fromBlocks ((ε • B) * Q1 + A * Q2) 0 Q2 0 := by
+    have h1 : T' * bM = fromBlocks Q1 0 Q2 0 := by
       conv_lhs => rw [hT'_eq]
-      simp [bM, Matrix.fromBlocks_multiply, Q1, Q2]
+      simp [bM, fromBlocks_multiply, Q1, Q2]
     rw [h1]
-    simp [G, Matrix.fromBlocks_multiply]
+    simp [G, fromBlocks_multiply]
   rw [hLHS, hRHS] at hprod
   have hP1 : P1 = (ε • B) * Q1 + A * Q2 := by
     have := congrArg Matrix.toBlocks₁₁ hprod; simpa using this
@@ -369,17 +369,17 @@ private lemma block_preserve_affine_iff {n : ℕ}
     have := congrArg Matrix.toBlocks₂₁ hprod; simpa using this
   have hsub : P1 - X * P2 = (ε • B) * (Q1 - M * Q2) := by
     rw [hP1, hP2]
-    simp only [X, Matrix.add_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_assoc]
+    simp only [X, add_mul, mul_sub, smul_mul, mul_assoc]
     abel
   constructor
   · intro h
     have h0 : (ε • B) * (Q1 - M * Q2) = 0 := by rw [← hsub]; exact sub_eq_zero.mpr h
     have h1 := congrArg ((ε⁻¹ • B⁻¹) * ·) h0
-    rw [← Matrix.mul_assoc, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      inv_mul_cancel₀ hε, one_smul, inv_mul_of_isUnit hB, Matrix.one_mul, Matrix.mul_zero] at h1
+    rw [← mul_assoc, smul_mul, Matrix.mul_smul, smul_smul,
+      inv_mul_cancel₀ hε, one_smul, inv_mul_of_isUnit hB, one_mul, mul_zero] at h1
     exact sub_eq_zero.mp h1
   · intro h
-    have h0 : P1 - X * P2 = 0 := by rw [hsub, sub_eq_zero.mpr h, Matrix.mul_zero]
+    have h0 : P1 - X * P2 = 0 := by rw [hsub, sub_eq_zero.mpr h, mul_zero]
     exact sub_eq_zero.mp h0
 
 /-- For any `n ≥ 2` and any 4 matrices `X 0, X 1, X 2, X 3 ∈ ℂ^{n × n}`, there exists a non-scalar
@@ -393,13 +393,13 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
   let J := {p : (Fin n ⊕ Fin n) × (Fin n ⊕ Fin n) // p ≠ idx0}
   let I := Fin 4 × Fin n × Fin n
   let Ebasis (j : J) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-    Matrix.single j.val.1 j.val.2 1
+    single j.val.1 j.val.2 1
   let matL (Y : Fin 4 → Matrix (Fin n) (Fin n) ℂ) : Matrix I J ℂ :=
-    Matrix.of fun ⟨k, r, s⟩ j =>
+    of fun ⟨k, r, s⟩ j =>
       ((Ebasis j).toBlocks₁₁ * Y k + (Ebasis j).toBlocks₁₂ -
         Y k * ((Ebasis j).toBlocks₂₁ * Y k + (Ebasis j).toBlocks₂₂)) r s
   let buildT (v : J → ℂ) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-    Matrix.of fun a b => if h : (a, b) = idx0 then 0 else v ⟨(a, b), h⟩
+    of fun a b => if h : (a, b) = idx0 then 0 else v ⟨(a, b), h⟩
   have hmulVec_eq : ∀ (Y : Fin 4 → Matrix (Fin n) (Fin n) ℂ) (v : J → ℂ),
       (matL Y).mulVec v = 0 ↔
         ∀ k : Fin 4, (buildT v).toBlocks₁₁ * Y k + (buildT v).toBlocks₁₂ =
@@ -447,11 +447,11 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
           ∑ j : J, v j • ((Ebasis j).toBlocks₁₁ * Y k + (Ebasis j).toBlocks₁₂ -
             Y k * ((Ebasis j).toBlocks₂₁ * Y k + (Ebasis j).toBlocks₂₂)) := by
         rw [h11_sum, h12_sum, h21_sum, h22_sum]
-        simp only [Finset.sum_mul, Finset.mul_sum, Matrix.smul_mul,
+        simp only [Finset.sum_mul, Finset.mul_sum, smul_mul,
           ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, smul_add, smul_sub,
-          Matrix.mul_add, Matrix.mul_smul]
+          mul_add, Matrix.mul_smul]
       rw [hmat]
-      simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
+      simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, mulVec, dotProduct,
         matL, Matrix.of_apply]
       apply Finset.sum_congr rfl; intro j _; ring
     constructor
@@ -477,45 +477,45 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
     have hC1 : IsUnit C1 := (isUnit_inv_of_isUnit h01).mul h02
     have hC01_add : C0 + C1 = 1 := by
       dsimp [C0, C1]
-      rw [← Matrix.mul_add]
+      rw [← mul_add]
       have h1 : (Y 2 - Y 1) + (Y 0 - Y 2) = D01 := by dsimp [D01]; abel
       rw [h1, inv_mul_of_isUnit h01]
     have hXC_add : Y 0 * C0 + Y 1 * C1 = Y 2 := by
       have hC1_eq : C1 = 1 - C0 := by rw [← hC01_add]; abel
-      rw [hC1_eq, Matrix.mul_sub, Matrix.mul_one]
+      rw [hC1_eq, mul_sub, mul_one]
       have h1 : Y 0 * C0 + (Y 1 - Y 1 * C0) = D01 * C0 + Y 1 := by
-        dsimp [D01]; rw [Matrix.sub_mul]; abel
+        dsimp [D01]; rw [sub_mul]; abel
       rw [h1]
       dsimp [C0]
-      rw [← Matrix.mul_assoc, mul_inv_of_isUnit h01, Matrix.one_mul]
+      rw [← mul_assoc, mul_inv_of_isUnit h01, one_mul]
       abel
     let G : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-      Matrix.fromBlocks (Y 0 * C0) (Y 1 * C1) C0 C1
+      fromBlocks (Y 0 * C0) (Y 1 * C1) C0 C1
     let Ginv : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-      Matrix.fromBlocks (C0⁻¹ * D01⁻¹) (-(C0⁻¹ * D01⁻¹ * Y 1))
+      fromBlocks (C0⁻¹ * D01⁻¹) (-(C0⁻¹ * D01⁻¹ * Y 1))
         (-(C1⁻¹ * D01⁻¹)) (C1⁻¹ * D01⁻¹ * Y 0)
     have hGinvG : Ginv * G = 1 := by
-      simp only [G, Ginv, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, Matrix.neg_mul,
-        Matrix.mul_assoc]
+      simp only [G, Ginv, fromBlocks_multiply, ← fromBlocks_one, neg_mul,
+        mul_assoc]
       congr 1
       · have : C0⁻¹ * (D01⁻¹ * (Y 0 * C0)) + -(C0⁻¹ * (D01⁻¹ * (Y 1 * C0))) =
             C0⁻¹ * (D01⁻¹ * (D01 * C0)) := by
-          simp only [D01, Matrix.sub_mul, Matrix.mul_sub]; abel
-        rw [this, ← Matrix.mul_assoc D01⁻¹, inv_mul_of_isUnit h01, Matrix.one_mul,
+          simp only [D01, sub_mul, mul_sub]; abel
+        rw [this, ← mul_assoc D01⁻¹, inv_mul_of_isUnit h01, one_mul,
           inv_mul_of_isUnit hC0]
       · abel
       · abel
       · have : -(C1⁻¹ * (D01⁻¹ * (Y 1 * C1))) + C1⁻¹ * (D01⁻¹ * (Y 0 * C1)) =
             C1⁻¹ * (D01⁻¹ * (D01 * C1)) := by
-          simp only [D01, Matrix.sub_mul, Matrix.mul_sub]; abel
-        rw [this, ← Matrix.mul_assoc D01⁻¹, inv_mul_of_isUnit h01, Matrix.one_mul,
+          simp only [D01, sub_mul, mul_sub]; abel
+        rw [this, ← mul_assoc D01⁻¹, inv_mul_of_isUnit h01, one_mul,
           inv_mul_of_isUnit hC1]
     have hGGinv : G * Ginv = 1 := by
       have hunit : IsUnit G := isUnit_iff_exists_inv'.mpr ⟨Ginv, hGinvG⟩
       have hGinv_eq : Ginv = G⁻¹ := by
-        calc Ginv = Ginv * (G * G⁻¹) := by rw [mul_inv_of_isUnit hunit, Matrix.mul_one]
-          _ = (Ginv * G) * G⁻¹ := (Matrix.mul_assoc _ _ _).symm
-          _ = G⁻¹ := by rw [hGinvG, Matrix.one_mul]
+        calc Ginv = Ginv * (G * G⁻¹) := by rw [mul_inv_of_isUnit hunit, mul_one]
+          _ = (Ginv * G) * G⁻¹ := (mul_assoc _ _ _).symm
+          _ = G⁻¹ := by rw [hGinvG, one_mul]
       rw [hGinv_eq, mul_inv_of_isUnit hunit]
     let A3 := C0⁻¹ * D01⁻¹ * (Y 3 - Y 1)
     let B3 := C1⁻¹ * D01⁻¹ * (Y 0 - Y 3)
@@ -529,7 +529,7 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
       · rcases hsc with ⟨c, hc⟩
         let i0 : Fin n := ⟨0, by omega⟩
         let i1 : Fin n := ⟨1, by omega⟩
-        refine ⟨Matrix.single i0 i0 1, ?_, by rw [hc]; simp⟩
+        refine ⟨single i0 i0 1, ?_, by rw [hc]; simp⟩
         intro d hd
         have h0 := congrFun (congrFun hd i0) i0
         have h1 := congrFun (congrFun hd i1) i1
@@ -539,119 +539,119 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
         exact ⟨W4, hsc, rfl⟩
     obtain ⟨U0, hU0_ns, hU0_comm⟩ := hex_U0
     let T0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-      G * Matrix.fromBlocks U0 0 0 U0 * Ginv
+      G * fromBlocks U0 0 0 U0 * Ginv
     have hT0_pres : ∀ k : Fin 4,
         T0.toBlocks₁₁ * Y k + T0.toBlocks₁₂ = Y k * (T0.toBlocks₂₁ * Y k + T0.toBlocks₂₂) := by
       have hcheck : ∀ (Z K : Matrix (Fin n) (Fin n) ℂ),
-          T0 * (Matrix.fromBlocks Z 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
-            Matrix.fromBlocks (Z * K) 0 K 0 →
+          T0 * (fromBlocks Z 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
+            fromBlocks (Z * K) 0 K 0 →
           T0.toBlocks₁₁ * Z + T0.toBlocks₁₂ = Z * (T0.toBlocks₂₁ * Z + T0.toBlocks₂₂) := by
         intro Z K h
-        have h1 : T0 * (Matrix.fromBlocks Z 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
-            Matrix.fromBlocks (T0.toBlocks₁₁ * Z + T0.toBlocks₁₂) 0
+        have h1 : T0 * (fromBlocks Z 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
+            fromBlocks (T0.toBlocks₁₁ * Z + T0.toBlocks₁₂) 0
               (T0.toBlocks₂₁ * Z + T0.toBlocks₂₂) 0 := by
-          conv_lhs => rw [← Matrix.fromBlocks_toBlocks T0]
-          simp [Matrix.fromBlocks_multiply]
+          conv_lhs => rw [← fromBlocks_toBlocks T0]
+          simp [fromBlocks_multiply]
         rw [h1] at h
         have htop := congrArg Matrix.toBlocks₁₁ h
         have hbot := congrArg Matrix.toBlocks₂₁ h
-        simp only [Matrix.toBlocks_fromBlocks₁₁, Matrix.toBlocks_fromBlocks₂₁] at htop hbot
+        simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₁] at htop hbot
         rw [htop, hbot]
       intro k
       fin_cases k
       · apply hcheck (Y 0) (C0 * U0 * C0⁻¹)
-        have hGY0 : G * (Matrix.fromBlocks C0⁻¹ 0 0 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
-            Matrix.fromBlocks (Y 0) 0 1 0 := by
-          simp [G, Matrix.fromBlocks_multiply, Matrix.mul_assoc, mul_inv_of_isUnit hC0]
-        calc T0 * (Matrix.fromBlocks (Y 0) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
-            = G * Matrix.fromBlocks U0 0 0 U0 *
-                (Ginv * (G * (Matrix.fromBlocks C0⁻¹ 0 0 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
-                rw [hGY0]; simp only [T0, Matrix.mul_assoc]
-          _ = G * (Matrix.fromBlocks U0 0 0 U0 *
-                (Matrix.fromBlocks C0⁻¹ 0 0 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
-                rw [← Matrix.mul_assoc Ginv, hGinvG, Matrix.one_mul, Matrix.mul_assoc]
-          _ = Matrix.fromBlocks (Y 0 * (C0 * U0 * C0⁻¹)) 0 (C0 * U0 * C0⁻¹) 0 := by
-                simp [G, Matrix.fromBlocks_multiply, Matrix.mul_assoc]
+        have hGY0 : G * (fromBlocks C0⁻¹ 0 0 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
+            fromBlocks (Y 0) 0 1 0 := by
+          simp [G, fromBlocks_multiply, mul_assoc, mul_inv_of_isUnit hC0]
+        calc T0 * (fromBlocks (Y 0) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
+            = G * fromBlocks U0 0 0 U0 *
+                (Ginv * (G * (fromBlocks C0⁻¹ 0 0 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
+                rw [hGY0]; simp only [T0, mul_assoc]
+          _ = G * (fromBlocks U0 0 0 U0 *
+                (fromBlocks C0⁻¹ 0 0 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
+                rw [← mul_assoc Ginv, hGinvG, one_mul, mul_assoc]
+          _ = fromBlocks (Y 0 * (C0 * U0 * C0⁻¹)) 0 (C0 * U0 * C0⁻¹) 0 := by
+                simp [G, fromBlocks_multiply, mul_assoc]
       · apply hcheck (Y 1) (C1 * U0 * C1⁻¹)
-        have hGY1 : G * (Matrix.fromBlocks 0 0 C1⁻¹ 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
-            Matrix.fromBlocks (Y 1) 0 1 0 := by
-          simp [G, Matrix.fromBlocks_multiply, Matrix.mul_assoc, mul_inv_of_isUnit hC1]
-        calc T0 * (Matrix.fromBlocks (Y 1) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
-            = G * Matrix.fromBlocks U0 0 0 U0 *
-                (Ginv * (G * (Matrix.fromBlocks 0 0 C1⁻¹ 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
-                rw [hGY1]; simp only [T0, Matrix.mul_assoc]
-          _ = G * (Matrix.fromBlocks U0 0 0 U0 *
-                (Matrix.fromBlocks 0 0 C1⁻¹ 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
-                rw [← Matrix.mul_assoc Ginv, hGinvG, Matrix.one_mul, Matrix.mul_assoc]
-          _ = Matrix.fromBlocks (Y 1 * (C1 * U0 * C1⁻¹)) 0 (C1 * U0 * C1⁻¹) 0 := by
-                simp [G, Matrix.fromBlocks_multiply, Matrix.mul_assoc]
+        have hGY1 : G * (fromBlocks 0 0 C1⁻¹ 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
+            fromBlocks (Y 1) 0 1 0 := by
+          simp [G, fromBlocks_multiply, mul_assoc, mul_inv_of_isUnit hC1]
+        calc T0 * (fromBlocks (Y 1) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
+            = G * fromBlocks U0 0 0 U0 *
+                (Ginv * (G * (fromBlocks 0 0 C1⁻¹ 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
+                rw [hGY1]; simp only [T0, mul_assoc]
+          _ = G * (fromBlocks U0 0 0 U0 *
+                (fromBlocks 0 0 C1⁻¹ 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
+                rw [← mul_assoc Ginv, hGinvG, one_mul, mul_assoc]
+          _ = fromBlocks (Y 1 * (C1 * U0 * C1⁻¹)) 0 (C1 * U0 * C1⁻¹) 0 := by
+                simp [G, fromBlocks_multiply, mul_assoc]
       · apply hcheck (Y 2) U0
-        have hGY2 : G * (Matrix.fromBlocks 1 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
-            Matrix.fromBlocks (Y 2) 0 1 0 := by
-          simp [G, Matrix.fromBlocks_multiply, hXC_add, hC01_add]
-        calc T0 * (Matrix.fromBlocks (Y 2) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
-            = G * Matrix.fromBlocks U0 0 0 U0 *
-                (Ginv * (G * (Matrix.fromBlocks 1 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
-                rw [hGY2]; simp only [T0, Matrix.mul_assoc]
-          _ = G * (Matrix.fromBlocks U0 0 0 U0 *
-                (Matrix.fromBlocks 1 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
-                rw [← Matrix.mul_assoc Ginv, hGinvG, Matrix.one_mul, Matrix.mul_assoc]
-          _ = Matrix.fromBlocks (Y 2 * U0) 0 U0 0 := by
-                simp only [G, Matrix.fromBlocks_multiply, Matrix.mul_zero,
-                  add_zero, zero_add, Matrix.mul_one]
+        have hGY2 : G * (fromBlocks 1 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
+            fromBlocks (Y 2) 0 1 0 := by
+          simp [G, fromBlocks_multiply, hXC_add, hC01_add]
+        calc T0 * (fromBlocks (Y 2) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
+            = G * fromBlocks U0 0 0 U0 *
+                (Ginv * (G * (fromBlocks 1 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
+                rw [hGY2]; simp only [T0, mul_assoc]
+          _ = G * (fromBlocks U0 0 0 U0 *
+                (fromBlocks 1 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
+                rw [← mul_assoc Ginv, hGinvG, one_mul, mul_assoc]
+          _ = fromBlocks (Y 2 * U0) 0 U0 0 := by
+                simp only [G, fromBlocks_multiply, mul_zero,
+                  add_zero, zero_add, mul_one]
                 congr 1
-                · rw [← Matrix.add_mul, hXC_add]
-                · rw [← Matrix.add_mul, hC01_add, Matrix.one_mul]
+                · rw [← add_mul, hXC_add]
+                · rw [← add_mul, hC01_add, one_mul]
       · apply hcheck (Y 3) (B3⁻¹ * U0 * B3)
-        have hGinvY3 : Ginv * (Matrix.fromBlocks (Y 3) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
-            Matrix.fromBlocks A3 0 B3 0 := by
-          simp only [Ginv, A3, B3, Matrix.fromBlocks_multiply, Matrix.mul_zero,
-            add_zero, Matrix.mul_one, Matrix.neg_mul, Matrix.mul_sub, Matrix.mul_assoc]
+        have hGinvY3 : Ginv * (fromBlocks (Y 3) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
+            fromBlocks A3 0 B3 0 := by
+          simp only [Ginv, A3, B3, fromBlocks_multiply, mul_zero,
+            add_zero, mul_one, neg_mul, mul_sub, mul_assoc]
           congr 1; abel
-        have hGY3 : G * (Matrix.fromBlocks A3 0 B3 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
-            Matrix.fromBlocks (Y 3) 0 1 0 := by
-          rw [← hGinvY3, ← Matrix.mul_assoc, hGGinv, Matrix.one_mul]
+        have hGY3 : G * (fromBlocks A3 0 B3 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) =
+            fromBlocks (Y 3) 0 1 0 := by
+          rw [← hGinvY3, ← mul_assoc, hGGinv, one_mul]
         have hA3 : A3 = W4 * B3 := by
-          dsimp [W4]; rw [Matrix.mul_assoc, inv_mul_of_isUnit hB3, Matrix.mul_one]
+          dsimp [W4]; rw [mul_assoc, inv_mul_of_isUnit hB3, mul_one]
         have hcomm : U0 * A3 = A3 * (B3⁻¹ * U0 * B3) := by
           calc U0 * A3 = U0 * (W4 * B3) := by rw [hA3]
-            _ = (U0 * W4) * B3 := (Matrix.mul_assoc _ _ _).symm
+            _ = (U0 * W4) * B3 := (mul_assoc _ _ _).symm
             _ = (W4 * U0) * B3 := by rw [hU0_comm]
             _ = (A3 * B3⁻¹) * U0 * B3 := rfl
-            _ = A3 * (B3⁻¹ * U0 * B3) := by simp only [Matrix.mul_assoc]
+            _ = A3 * (B3⁻¹ * U0 * B3) := by simp only [mul_assoc]
         have hB3_comm : U0 * B3 = B3 * (B3⁻¹ * U0 * B3) := by
-          simp only [← Matrix.mul_assoc, mul_inv_of_isUnit hB3, Matrix.one_mul]
-        calc T0 * (Matrix.fromBlocks (Y 3) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
-            = G * (Matrix.fromBlocks U0 0 0 U0 *
-                (Ginv * (Matrix.fromBlocks (Y 3) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
-                simp only [T0, Matrix.mul_assoc]
-          _ = G * (Matrix.fromBlocks U0 0 0 U0 *
-                (Matrix.fromBlocks A3 0 B3 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
+          simp only [← mul_assoc, mul_inv_of_isUnit hB3, one_mul]
+        calc T0 * (fromBlocks (Y 3) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)
+            = G * (fromBlocks U0 0 0 U0 *
+                (Ginv * (fromBlocks (Y 3) 0 1 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ))) := by
+                simp only [T0, mul_assoc]
+          _ = G * (fromBlocks U0 0 0 U0 *
+                (fromBlocks A3 0 B3 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) := by
                 rw [hGinvY3]
-          _ = G * (Matrix.fromBlocks (A3 * (B3⁻¹ * U0 * B3)) 0 (B3 * (B3⁻¹ * U0 * B3)) 0 :
+          _ = G * (fromBlocks (A3 * (B3⁻¹ * U0 * B3)) 0 (B3 * (B3⁻¹ * U0 * B3)) 0 :
                 Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ) := by
-                simp only [Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, add_zero,
+                simp only [fromBlocks_multiply, mul_zero, zero_mul, add_zero,
                   zero_add, hcomm, hB3_comm]
-          _ = (G * (Matrix.fromBlocks A3 0 B3 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) *
-                Matrix.fromBlocks (B3⁻¹ * U0 * B3) 0 0 0 := by
-                simp [Matrix.fromBlocks_multiply, Matrix.mul_assoc]
-          _ = Matrix.fromBlocks (Y 3 * (B3⁻¹ * U0 * B3)) 0 (B3⁻¹ * U0 * B3) 0 := by
-                rw [hGY3]; simp [Matrix.fromBlocks_multiply]
+          _ = (G * (fromBlocks A3 0 B3 0 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ)) *
+                fromBlocks (B3⁻¹ * U0 * B3) 0 0 0 := by
+                simp [fromBlocks_multiply, mul_assoc]
+          _ = fromBlocks (Y 3 * (B3⁻¹ * U0 * B3)) 0 (B3⁻¹ * U0 * B3) 0 := by
+                rw [hGY3]; simp [fromBlocks_multiply]
     let c0 : ℂ := T0 idx0.1 idx0.2
     let T1 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := T0 - c0 • 1
     have hT1_ne0 : T1 ≠ 0 := by
       intro h0
       have hT0_sc : T0 = c0 • 1 := sub_eq_zero.mp h0
-      have hS_sc : Matrix.fromBlocks U0 0 0 U0 = c0 • 1 := by
-        calc Matrix.fromBlocks U0 0 0 U0
+      have hS_sc : fromBlocks U0 0 0 U0 = c0 • 1 := by
+        calc fromBlocks U0 0 0 U0
             = Ginv * T0 * G := by
-                simp only [T0, Matrix.mul_assoc, hGinvG, Matrix.mul_one]
-                rw [← Matrix.mul_assoc Ginv, hGinvG, Matrix.one_mul]
+                simp only [T0, mul_assoc, hGinvG, mul_one]
+                rw [← mul_assoc Ginv, hGinvG, one_mul]
           _ = Ginv * (c0 • 1) * G := by rw [hT0_sc]
           _ = c0 • 1 := by simp [hGinvG]
       have hU0_eq : U0 = c0 • 1 := by
         have := congrArg Matrix.toBlocks₁₁ hS_sc
-        rw [← Matrix.fromBlocks_one, smul_fromBlocks] at this
+        rw [← fromBlocks_one, smul_fromBlocks] at this
         simpa using this
       exact hU0_ns c0 hU0_eq
     have hT1_idx0 : T1 idx0.1 idx0.2 = 0 := by simp [T1, c0, idx0]
@@ -680,13 +680,13 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
       have h22 : T1.toBlocks₂₂ = T0.toBlocks₂₂ - c0 • 1 := by
         ext a b; simp [T1, Matrix.toBlocks₂₂, Matrix.one_apply]
       rw [h11, h12, h21, h22]
-      simp only [Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul]
+      simp only [sub_mul, smul_mul, one_mul]
       have hk := hT0_pres k
       calc T0.toBlocks₁₁ * Y k - c0 • Y k + T0.toBlocks₁₂
           = (T0.toBlocks₁₁ * Y k + T0.toBlocks₁₂) - c0 • Y k := by abel
         _ = Y k * (T0.toBlocks₂₁ * Y k + T0.toBlocks₂₂) - c0 • Y k := by rw [hk]
         _ = Y k * (T0.toBlocks₂₁ * Y k + (T0.toBlocks₂₂ - c0 • 1)) := by
-            simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one]; abel
+            simp only [mul_add, mul_sub, Matrix.mul_smul, mul_one]; abel
   -- Step 2: 1-parameter deformation shows every J × J submatrix of matL X has det = 0
   have hsub_det0 : ∀ f : J → I, ((matL X).submatrix f id).det = 0 := by
     intro f
@@ -721,15 +721,15 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
     let Yp (k : Fin 4) : Matrix (Fin n) (Fin n) (Polynomial ℂ) :=
       (X k).map Polynomial.C + (Polynomial.C (k.val : ℂ) * Polynomial.X) • 1
     let matLp : Matrix J J (Polynomial ℂ) :=
-      Matrix.of fun j1 j2 =>
+      of fun j1 j2 =>
         let ⟨k, r, s⟩ := f j1
         let E : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (Polynomial ℂ) :=
-          Matrix.single j2.val.1 j2.val.2 1
+          single j2.val.1 j2.val.2 1
         (E.toBlocks₁₁ * Yp k + E.toBlocks₁₂ - Yp k * (E.toBlocks₂₁ * Yp k + E.toBlocks₂₂)) r s
     have hmap_matLp : ∀ t : ℂ, matLp.map (Polynomial.evalRingHom t) = (matL (Yt t)).submatrix f id := by
       intro t
       ext j1 j2
-      simp only [Matrix.map_apply, matLp, Matrix.submatrix_apply, matL, Ebasis, Matrix.of_apply, id_eq]
+      simp only [Matrix.map_apply, matLp, submatrix_apply, matL, Ebasis, Matrix.of_apply, id_eq]
       let φ := Polynomial.evalRingHom t
       have hYp_map : ∀ k, (Yp k).map φ = Yt t k := by
         intro k; ext a b
@@ -738,9 +738,9 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
         rw [Polynomial.eval_add, Polynomial.eval_C]
         congr 1; split_ifs <;> simp
       let Ep : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (Polynomial ℂ) :=
-        Matrix.single j2.val.1 j2.val.2 1
+        single j2.val.1 j2.val.2 1
       let Ec : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-        Matrix.single j2.val.1 j2.val.2 1
+        single j2.val.1 j2.val.2 1
       have hEp_eq : Ep.map φ = Ec := by
         ext x y; simp only [Ep, Ec, φ, Matrix.map_apply, Matrix.single_apply, Polynomial.coe_evalRingHom]
         split_ifs <;> simp
@@ -814,9 +814,9 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
       have hsub_ker : ((matL (Yt t)).submatrix f id).mulVec v = 0 := by
         ext j
         have := congrFun hv_ker (f j)
-        simpa [Matrix.mulVec, dotProduct] using this
+        simpa [mulVec, dotProduct] using this
       have hdet0 : ((matL (Yt t)).submatrix f id).det = 0 :=
-        Matrix.exists_mulVec_eq_zero_iff.mp ⟨v, hv_ne, hsub_ker⟩
+        exists_mulVec_eq_zero_iff.mp ⟨v, hv_ne, hsub_ker⟩
       rw [← hq_eval t] at hdet0
       exact hqt_ne hdet0
     have h0 := hq_eval 0
@@ -828,7 +828,7 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
   have hker0 : ∃ v : J → ℂ, v ≠ 0 ∧ (matL X).mulVec v = 0 := by
     by_contra hno
     push Not at hno
-    have hinj : Function.Injective (Matrix.mulVecLin (matL X)) := by
+    have hinj : Function.Injective (mulVecLin (matL X)) := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
       intro v hv
       by_contra hv0
@@ -842,12 +842,12 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
         simp [Fintype.card_prod, Fintype.card_sum]; ring
       have hpos : 1 ≤ n * n := by nlinarith
       rw [h1, h2, hcardI]; omega
-    have hrange_ne : LinearMap.range (Matrix.mulVecLin (matL X)) ≠ ⊤ := by
+    have hrange_ne : LinearMap.range (mulVecLin (matL X)) ≠ ⊤ := by
       intro htop
       have hfin := LinearMap.finrank_range_of_inj hinj
       rw [htop, finrank_top, Module.finrank_pi, Module.finrank_pi] at hfin
       omega
-    have hex_r : ∃ r : I, Pi.single r (1 : ℂ) ∉ LinearMap.range (Matrix.mulVecLin (matL X)) := by
+    have hex_r : ∃ r : I, Pi.single r (1 : ℂ) ∉ LinearMap.range (mulVecLin (matL X)) := by
       by_contra hall
       push Not at hall
       apply hrange_ne
@@ -874,18 +874,18 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
           · simp [h]
           · simp [h] }
     let Maug : Matrix (Option J) (Option J) ℂ :=
-      Matrix.of fun o1 o2 =>
+      of fun o1 o2 =>
         match o2 with
         | none => if o1 = none then 1 else 0
         | some j => matL X (eOpt o1) j
     have hMaug_ker : ∀ w : Option J → ℂ, Maug.mulVec w = 0 → w = 0 := by
       intro w hw
-      have hcomb : Matrix.mulVecLin (matL X) (fun j => w (some j)) = -(w none) • Pi.single r (1 : ℂ) := by
+      have hcomb : mulVecLin (matL X) (fun j => w (some j)) = -(w none) • Pi.single r (1 : ℂ) := by
         ext i
         have hi := congrFun hw (eOpt.symm i)
-        simp only [Matrix.mulVec, dotProduct, Maug, Matrix.of_apply, Pi.zero_apply,
+        simp only [mulVec, dotProduct, Maug, Matrix.of_apply, Pi.zero_apply,
           Fintype.sum_option, eOpt.apply_symm_apply] at hi
-        simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Pi.smul_apply,
+        simp only [mulVecLin_apply, mulVec, dotProduct, Pi.smul_apply,
           Pi.single_apply, smul_eq_mul]
         by_cases hir : i = r
         · rcases hir with rfl
@@ -915,34 +915,34 @@ private lemma exists_nonscalar_preserve_four {n : ℕ} (hn : 2 ≤ n)
       | some j => exact congrFun hwsome j
     have hMaug_det_ne : Maug.det ≠ 0 := by
       intro h0
-      obtain ⟨w, hw_ne, hw_ker⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
+      obtain ⟨w, hw_ne, hw_ker⟩ := exists_mulVec_eq_zero_iff.mpr h0
       exact hw_ne (hMaug_ker w hw_ker)
     let eJF := Fintype.equivFin J
     let eFin : Fin (Fintype.card J + 1) ≃ Option J :=
       (finSuccEquiv (Fintype.card J)).trans (Equiv.optionCongr eJF.symm)
     have hdet_eq : Maug.det = (Maug.submatrix eFin eFin).det :=
-      (Matrix.det_reindex_self eFin.symm Maug).symm
-    rw [hdet_eq, Matrix.det_succ_column _ 0, Finset.sum_eq_single 0] at hMaug_det_ne
-    · simp only [Fin.val_zero, add_zero, pow_zero, one_mul, Matrix.submatrix_apply] at hMaug_det_ne
+      (det_reindex_self eFin.symm Maug).symm
+    rw [hdet_eq, det_succ_column _ 0, Finset.sum_eq_single 0] at hMaug_det_ne
+    · simp only [Fin.val_zero, add_zero, pow_zero, one_mul, submatrix_apply] at hMaug_det_ne
       have heFin0 : eFin 0 = none := by simp [eFin, finSuccEquiv]
       have hdiag1 : Maug (eFin 0) (eFin 0) = 1 := by simp [Maug, heFin0]
       rw [hdiag1, one_mul] at hMaug_det_ne
       let f : J → I := fun j => (eJ j).val
       have hminor_eq : ((Maug.submatrix eFin eFin).submatrix (0 : Fin (Fintype.card J + 1)).succAbove
           (0 : Fin (Fintype.card J + 1)).succAbove) =
-          Matrix.reindex eJF eJF ((matL X).submatrix f id) := by
+          reindex eJF eJF ((matL X).submatrix f id) := by
         ext a b
-        simp only [Matrix.submatrix_apply, Fin.succAbove_zero, Matrix.reindex_apply, id_eq]
+        simp only [submatrix_apply, Fin.succAbove_zero, Matrix.reindex_apply, id_eq]
         have ha : eFin a.succ = some (eJF.symm a) := by
           dsimp [eFin]; rw [finSuccEquiv_succ]; rfl
         have hb : eFin b.succ = some (eJF.symm b) := by
           dsimp [eFin]; rw [finSuccEquiv_succ]; rfl
         rw [ha, hb]
         simp [Maug, eOpt, f]
-      rw [hminor_eq, Matrix.det_reindex_self, hsub_det0 f] at hMaug_det_ne
+      rw [hminor_eq, det_reindex_self, hsub_det0 f] at hMaug_det_ne
       exact hMaug_det_ne rfl
     · intro a _ ha0
-      simp only [Matrix.submatrix_apply]
+      simp only [submatrix_apply]
       have heFin0 : eFin 0 = none := by simp [eFin, finSuccEquiv]
       have ha_ne : eFin a ≠ none := fun h => ha0 (eFin.injective (h.trans heFin0.symm))
       simp [Maug, heFin0, ha_ne]
@@ -977,7 +977,7 @@ private lemma exists_nonscalar_preserve {n : ℕ} (hn : 1 ≤ n)
     let x0 : ℂ := X i0 0 0
     let x1 : ℂ := X i1 0 0
     let T : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ :=
-      Matrix.fromBlocks ((x0 + x1) • 1) ((-(x0 * x1)) • 1) 1 0
+      fromBlocks ((x0 + x1) • 1) ((-(x0 * x1)) • 1) 1 0
     refine ⟨T, ?_, ?_⟩
     · intro c hc
       have h := congrFun (congrFun hc (Sum.inr 0)) (Sum.inl 0)
@@ -990,8 +990,8 @@ private lemma exists_nonscalar_preserve {n : ℕ} (hn : 1 ≤ n)
         · exact Or.inr (Fin.ext h1)
       ext a b
       fin_cases a; fin_cases b
-      simp only [T, Matrix.toBlocks_fromBlocks₁₁, Matrix.toBlocks_fromBlocks₁₂,
-        Matrix.toBlocks_fromBlocks₂₁, Matrix.toBlocks_fromBlocks₂₂, Matrix.add_apply,
+      simp only [T, toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂,
+        toBlocks_fromBlocks₂₁, toBlocks_fromBlocks₂₂, Matrix.add_apply,
         Matrix.mul_apply, Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton,
         Matrix.smul_apply, Matrix.one_apply, ↓reduceIte, smul_eq_mul, mul_one,
         add_zero, one_mul, Fin.zero_eta]
@@ -1047,28 +1047,28 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
       intro i
       dsimp only [InDomain, X]
       have heq : D * B⁻¹ * (A + ε • (B * refMat i) - A) + C = C + ε • (D * refMat i) := by
-        rw [add_sub_cancel_left, Matrix.mul_smul, ← Matrix.mul_assoc (D * B⁻¹),
-          Matrix.mul_assoc D B⁻¹ B, inv_mul_of_isUnit hB, Matrix.mul_one, add_comm]
+        rw [add_sub_cancel_left, Matrix.mul_smul, ← mul_assoc (D * B⁻¹),
+          mul_assoc D B⁻¹ B, inv_mul_of_isUnit hB, mul_one, add_comm]
       rw [heq]; exact hεU i
     have huniq : ∀ P Q R S : Matrix (Fin n) (Fin n) ℂ,
         (∀ i, mobius A B C D (X i) * (R * X i + S) = P * X i + Q) →
         ∃ c : ℂ, P = c • B⁻¹ ∧ Q = c • (-(B⁻¹ * A)) ∧
           R = c • (D * B⁻¹) ∧ S = c • (C - D * B⁻¹ * A) := by
       intro P Q R S hlin
-      let N : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := Matrix.fromBlocks P Q R S
+      let N : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := fromBlocks P Q R S
       let T := M0Inv A B C D * N
       have hM0T : M0 A B C D * T = N := by
-        rw [← Matrix.mul_assoc, hM0_mul, Matrix.one_mul]
+        rw [← mul_assoc, hM0_mul, one_mul]
       have hT_pres : ∀ i : Fin (minPoints n),
           T.toBlocks₁₁ * X i + T.toBlocks₁₂ = X i * (T.toBlocks₂₁ * X i + T.toBlocks₂₂) := by
         intro i
         have heq := (linear_eq_iff_block_preserve A B C D hB hC (X i) (hXdom i)
           T.toBlocks₁₁ T.toBlocks₁₂ T.toBlocks₂₁ T.toBlocks₂₂)
-        rw [Matrix.fromBlocks_toBlocks, hM0T] at heq
+        rw [fromBlocks_toBlocks, hM0T] at heq
         exact heq.mp (hlin i)
-      let G : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := Matrix.fromBlocks (ε • B) A 0 1
+      let G : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := fromBlocks (ε • B) A 0 1
       let Ginv : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-        Matrix.fromBlocks (ε⁻¹ • B⁻¹) (-(ε⁻¹ • (B⁻¹ * A))) 0 1
+        fromBlocks (ε⁻¹ • B⁻¹) (-(ε⁻¹ • (B⁻¹ * A))) 0 1
       let T' := Ginv * T * G
       have hT'_pres : ∀ i : Fin (minPoints n),
           T'.toBlocks₁₁ * refMat i + T'.toBlocks₁₂ =
@@ -1076,23 +1076,23 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
         (block_preserve_affine_iff A B hB ε hε0 (refMat i) T).mp (hT_pres i)
       obtain ⟨c, hc⟩ := block_preserve_refMat_imp_scalar hn
         T'.toBlocks₁₁ T'.toBlocks₁₂ T'.toBlocks₂₁ T'.toBlocks₂₂ hT'_pres
-      rw [Matrix.fromBlocks_toBlocks] at hc
+      rw [fromBlocks_toBlocks] at hc
       have hGGinv : G * Ginv = 1 := by
-        simp only [G, Ginv, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, Matrix.mul_zero,
-          Matrix.zero_mul, add_zero, zero_add, Matrix.mul_one]
+        simp only [G, Ginv, fromBlocks_multiply, ← fromBlocks_one, mul_zero,
+          zero_mul, add_zero, zero_add, mul_one]
         congr 1
-        · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε0, one_smul,
+        · rw [smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε0, one_smul,
             mul_inv_of_isUnit hB]
-        · rw [Matrix.mul_neg, Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε0,
-            one_smul, ← Matrix.mul_assoc, mul_inv_of_isUnit hB, Matrix.one_mul, neg_add_cancel]
+        · rw [mul_neg, smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hε0,
+            one_smul, ← mul_assoc, mul_inv_of_isUnit hB, one_mul, neg_add_cancel]
       have hT_sc : T = c • 1 := by
         calc T = G * T' * Ginv := by
-                simp only [T', Matrix.mul_assoc, hGGinv, Matrix.mul_one]
-                rw [← Matrix.mul_assoc G, hGGinv, Matrix.one_mul]
+                simp only [T', mul_assoc, hGGinv, mul_one]
+                rw [← mul_assoc G, hGGinv, one_mul]
           _ = G * (c • 1) * Ginv := by rw [hc]
           _ = c • 1 := by simp [hGGinv]
       have hN_sc : N = c • M0 A B C D := by
-        rw [← hM0T, hT_sc, Matrix.mul_smul, Matrix.mul_one]
+        rw [← hM0T, hT_sc, Matrix.mul_smul, mul_one]
       refine ⟨c, ?_, ?_, ?_, ?_⟩
       · have := congrArg Matrix.toBlocks₁₁ hN_sc; rw [M0, smul_fromBlocks] at this; simpa [N] using this
       · have := congrArg Matrix.toBlocks₁₂ hN_sc; rw [M0, smul_fromBlocks] at this; simpa [N] using this
@@ -1105,19 +1105,19 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
       intro h0; subst h0
       rcases hne with h | h | h | h <;> exact h (by simp)
     have hRZ : c • (D * B⁻¹) * Z + c • (C - D * B⁻¹ * A) = c • (D * B⁻¹ * (Z - A) + C) := by
-      simp only [Matrix.smul_mul, ← smul_add, Matrix.mul_sub]
+      simp only [smul_mul, ← smul_add, mul_sub]
       congr 1; abel
     have hPZ : c • B⁻¹ * Z + c • (-(B⁻¹ * A)) = c • (B⁻¹ * (Z - A)) := by
-      simp only [Matrix.smul_mul, ← smul_add, Matrix.mul_sub]
+      simp only [smul_mul, ← smul_add, mul_sub]
       congr 1
     rw [hRZ, hPZ]
     have hU : IsUnit (c • (D * B⁻¹ * (Z - A) + C)) := isUnit_smul hc0 hZdom
     refine ⟨hU, ?_⟩
     have hinv_smul : (c • (D * B⁻¹ * (Z - A) + C))⁻¹ = c⁻¹ • (D * B⁻¹ * (Z - A) + C)⁻¹ := by
-      apply Matrix.inv_eq_right_inv
-      rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc0, one_smul,
+      apply inv_eq_right_inv
+      rw [smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc0, one_smul,
         mul_inv_of_isUnit hZdom]
-    rw [hinv_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc0, one_smul]
+    rw [hinv_smul, smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hc0, one_smul]
     rfl
   refine ⟨hpart1, ?_⟩
   -- Part 2: Strict minimality (minPoints n - 1 points NEVER suffice)
@@ -1133,25 +1133,25 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
   let idx := Option (Option (Fin (minPoints n - 1)))
   let Cfam : idx → Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ
     | none => 1
-    | some none => Matrix.fromBlocks P0 0 0 1
-    | some (some i) => Matrix.fromBlocks (D * B⁻¹ * (X i - A) + C) 0 0 1
+    | some none => fromBlocks P0 0 0 1
+    | some (some i) => fromBlocks (D * B⁻¹ * (X i - A) + C) 0 0 1
   let Dfam : idx → Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ
     | none => T
-    | some none => Matrix.fromBlocks P1 0 0 0
-    | some (some i) => Matrix.fromBlocks (R1 * X i + S1) 0 0 0
+    | some none => fromBlocks P1 0 0 0
+    | some (some i) => fromBlocks (R1 * X i + S1) 0 0 0
   have hCfam : ∀ j : idx, IsUnit (Cfam j) := by
     rintro (_ | _ | i)
     · exact isUnit_one
-    · exact isUnit_iff_exists_inv.mpr ⟨Matrix.fromBlocks B 0 0 1, by
-        simp [Cfam, P0, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, inv_mul_of_isUnit hB]⟩
-    · exact isUnit_iff_exists_inv.mpr ⟨Matrix.fromBlocks (D * B⁻¹ * (X i - A) + C)⁻¹ 0 0 1, by
-        simp [Cfam, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, mul_inv_of_isUnit (hXdom i)]⟩
+    · exact isUnit_iff_exists_inv.mpr ⟨fromBlocks B 0 0 1, by
+        simp [Cfam, P0, fromBlocks_multiply, ← fromBlocks_one, inv_mul_of_isUnit hB]⟩
+    · exact isUnit_iff_exists_inv.mpr ⟨fromBlocks (D * B⁻¹ * (X i - A) + C)⁻¹ 0 0 1, by
+        simp [Cfam, fromBlocks_multiply, ← fromBlocks_one, mul_inv_of_isUnit (hXdom i)]⟩
   obtain ⟨ε, hε0, hεU⟩ := exists_ne_zero_forall_isUnit Cfam Dfam hCfam
   let Tε : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := 1 + ε • T
   have hTε_unit : IsUnit Tε := hεU none
   let Nε : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := M0 A B C D * Tε
   have hNε_eq : Nε = M0 A B C D + ε • N1 := by
-    simp only [Nε, Tε, N1, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
+    simp only [Nε, Tε, N1, mul_add, mul_one, Matrix.mul_smul]
   let Pε := Nε.toBlocks₁₁
   let Qε := Nε.toBlocks₁₂
   let Rε := Nε.toBlocks₂₁
@@ -1164,71 +1164,71 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
     ext a b; simp [Sε, hNε_eq, M0, S0, S1, Matrix.toBlocks₂₂]
   have hPε_unit : IsUnit Pε := by
     have hU := hεU (some none)
-    have heq : Cfam (some none) + ε • Dfam (some none) = Matrix.fromBlocks Pε 0 0 1 := by
-      simp only [Cfam, Dfam, smul_fromBlocks, Matrix.fromBlocks_add, smul_zero, add_zero, hPε_eq]
+    have heq : Cfam (some none) + ε • Dfam (some none) = fromBlocks Pε 0 0 1 := by
+      simp only [Cfam, Dfam, smul_fromBlocks, fromBlocks_add, smul_zero, add_zero, hPε_eq]
     rw [heq] at hU
     apply isUnit_of_det_ne_zero
     have hdet := det_ne_zero_of_isUnit hU
-    simpa [Matrix.det_fromBlocks_zero₂₁] using hdet
+    simpa [det_fromBlocks_zero₂₁] using hdet
   let B' := Pε⁻¹
   let A' := -(Pε⁻¹ * Qε)
   let D' := Rε * Pε⁻¹
   let C' := Sε - Rε * Pε⁻¹ * Qε
   have hB'_unit : IsUnit B' := isUnit_inv_of_isUnit hPε_unit
-  have hB'_inv : B'⁻¹ = Pε := Matrix.nonsing_inv_nonsing_inv Pε (hPε_unit.map Matrix.detMonoidHom)
+  have hB'_inv : B'⁻¹ = Pε := nonsing_inv_nonsing_inv Pε (hPε_unit.map detMonoidHom)
   have hM0'_eq : M0 A' B' C' D' = Nε := by
-    have hNε_blk : Nε = Matrix.fromBlocks Pε Qε Rε Sε := (Matrix.fromBlocks_toBlocks Nε).symm
+    have hNε_blk : Nε = fromBlocks Pε Qε Rε Sε := (fromBlocks_toBlocks Nε).symm
     rw [hNε_blk]
     simp only [M0, hB'_inv]
     congr 1
-    · dsimp [A']; rw [Matrix.mul_neg, neg_neg, ← Matrix.mul_assoc, mul_inv_of_isUnit hPε_unit, Matrix.one_mul]
-    · dsimp [D']; rw [Matrix.mul_assoc, inv_mul_of_isUnit hPε_unit, Matrix.mul_one]
+    · dsimp [A']; rw [mul_neg, neg_neg, ← mul_assoc, mul_inv_of_isUnit hPε_unit, one_mul]
+    · dsimp [D']; rw [mul_assoc, inv_mul_of_isUnit hPε_unit, mul_one]
     · dsimp [C', D', A']
-      rw [Matrix.mul_assoc Rε Pε⁻¹ Pε, inv_mul_of_isUnit hPε_unit, Matrix.mul_one, Matrix.mul_neg,
-        sub_neg_eq_add, ← Matrix.mul_assoc Rε, sub_add_cancel]
+      rw [mul_assoc Rε Pε⁻¹ Pε, inv_mul_of_isUnit hPε_unit, mul_one, mul_neg,
+        sub_neg_eq_add, ← mul_assoc Rε, sub_add_cancel]
   have hM0_unit : IsUnit (M0 A B C D) := isUnit_iff_exists_inv.mpr ⟨M0Inv A B C D, hM0_mul⟩
   have hNε_unit : IsUnit Nε := hM0_unit.mul hTε_unit
   have hC'_unit : IsUnit C' := by
-    have hfac : Nε = Matrix.fromBlocks 1 0 D' 1 * Matrix.fromBlocks Pε 0 0 C' *
-        Matrix.fromBlocks 1 (-A') 0 1 := by
+    have hfac : Nε = fromBlocks 1 0 D' 1 * fromBlocks Pε 0 0 C' *
+        fromBlocks 1 (-A') 0 1 := by
       rw [← hM0'_eq]
-      simp only [M0, hB'_inv, Matrix.fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
-        add_zero, zero_add, Matrix.mul_one, Matrix.one_mul, Matrix.mul_neg]
+      simp only [M0, hB'_inv, fromBlocks_multiply, mul_zero, zero_mul,
+        add_zero, zero_add, mul_one, one_mul, mul_neg]
       congr 1
       abel
     have hdet := det_ne_zero_of_isUnit hNε_unit
-    rw [hfac, Matrix.det_mul, Matrix.det_mul, Matrix.det_fromBlocks_zero₁₂,
-      Matrix.det_fromBlocks_zero₂₁, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, one_mul,
+    rw [hfac, det_mul, det_mul, det_fromBlocks_zero₁₂,
+      det_fromBlocks_zero₂₁, det_fromBlocks_zero₂₁, det_one, one_mul,
       one_mul, mul_one] at hdet
     exact isUnit_of_det_ne_zero (right_ne_zero_of_mul hdet)
   have hdom_gen : ∀ Z : Matrix (Fin n) (Fin n) ℂ, D' * B'⁻¹ * (Z - A') + C' = Rε * Z + Sε := by
     intro Z
     rw [hB'_inv]
     dsimp [D', A', C']
-    rw [Matrix.mul_assoc Rε, inv_mul_of_isUnit hPε_unit, Matrix.mul_one, Matrix.mul_sub,
-      Matrix.mul_neg, sub_neg_eq_add, ← Matrix.mul_assoc Rε]
+    rw [mul_assoc Rε, inv_mul_of_isUnit hPε_unit, mul_one, mul_sub,
+      mul_neg, sub_neg_eq_add, ← mul_assoc Rε]
     abel
   have hnum_gen : ∀ Z : Matrix (Fin n) (Fin n) ℂ, B'⁻¹ * (Z - A') = Pε * Z + Qε := by
     intro Z
     rw [hB'_inv]
     dsimp [A']
-    rw [Matrix.mul_sub, Matrix.mul_neg, sub_neg_eq_add, ← Matrix.mul_assoc,
-      mul_inv_of_isUnit hPε_unit, Matrix.one_mul]
+    rw [mul_sub, mul_neg, sub_neg_eq_add, ← mul_assoc,
+      mul_inv_of_isUnit hPε_unit, one_mul]
   have hagree : ∀ i, InDomain A' B' C' D' (X i) ∧ mobius A' B' C' D' (X i) = mobius A B C D (X i) := by
     intro i
     have hRXS_eq : Rε * X i + Sε = (D * B⁻¹ * (X i - A) + C) + ε • (R1 * X i + S1) := by
       rw [hRε_eq, hSε_eq]
-      simp only [R0, S0, Matrix.add_mul, Matrix.smul_mul, Matrix.mul_sub, smul_add]
+      simp only [R0, S0, add_mul, smul_mul, mul_sub, smul_add]
       abel
     have hUi : IsUnit (Rε * X i + Sε) := by
       have hU := hεU (some (some i))
       have heq : Cfam (some (some i)) + ε • Dfam (some (some i)) =
-          Matrix.fromBlocks (Rε * X i + Sε) 0 0 1 := by
-        simp only [Cfam, Dfam, smul_fromBlocks, Matrix.fromBlocks_add, smul_zero, add_zero, hRXS_eq]
+          fromBlocks (Rε * X i + Sε) 0 0 1 := by
+        simp only [Cfam, Dfam, smul_fromBlocks, fromBlocks_add, smul_zero, add_zero, hRXS_eq]
       rw [heq] at hU
       apply isUnit_of_det_ne_zero
       have hdet := det_ne_zero_of_isUnit hU
-      simpa [Matrix.det_fromBlocks_zero₂₁] using hdet
+      simpa [det_fromBlocks_zero₂₁] using hdet
     have hdom_i : InDomain A' B' C' D' (X i) := by dsimp [InDomain]; rw [hdom_gen (X i)]; exact hUi
     refine ⟨hdom_i, ?_⟩
     have hTε_pres : Tε.toBlocks₁₁ * X i + Tε.toBlocks₁₂ =
@@ -1245,17 +1245,17 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
       have h1 := hT_pres i
       calc (1 + ε • T.toBlocks₁₁) * X i + ε • T.toBlocks₁₂
           = X i + ε • (T.toBlocks₁₁ * X i + T.toBlocks₁₂) := by
-              rw [Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, smul_add]; abel
+              rw [add_mul, one_mul, smul_mul, smul_add]; abel
         _ = X i + ε • (X i * (T.toBlocks₂₁ * X i + T.toBlocks₂₂)) := by rw [h1]
         _ = X i * (ε • T.toBlocks₂₁ * X i + (1 + ε • T.toBlocks₂₂)) := by
-              simp only [Matrix.smul_mul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, smul_add]
+              simp only [smul_mul, mul_add, mul_one, Matrix.mul_smul, smul_add]
               abel
     have hlin := (linear_eq_iff_block_preserve A B C D hB hC (X i) (hXdom i)
       Tε.toBlocks₁₁ Tε.toBlocks₁₂ Tε.toBlocks₂₁ Tε.toBlocks₂₂).mpr hTε_pres
-    rw [Matrix.fromBlocks_toBlocks] at hlin
+    rw [fromBlocks_toBlocks] at hlin
     change mobius A B C D (X i) * (Rε * X i + Sε) = Pε * X i + Qε at hlin
     dsimp [mobius]
-    rw [hnum_gen (X i), hdom_gen (X i), ← hlin, Matrix.mul_assoc, mul_inv_of_isUnit hUi, Matrix.mul_one]
+    rw [hnum_gen (X i), hdom_gen (X i), ← hlin, mul_assoc, mul_inv_of_isUnit hUi, mul_one]
     rfl
   refine ⟨A', B', C', D', hB'_unit, hC'_unit, hagree, ?_⟩
   have h0lt : 0 < minPoints n - 1 := by unfold minPoints; split_ifs <;> omega
@@ -1283,8 +1283,8 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
     have heq : D * B⁻¹ * (Z0 + δ • (B * refMat j) - A) + C = U0 + δ • (D * refMat j) := by
       dsimp [U0]
       have h1 : Z0 + δ • (B * refMat j) - A = (Z0 - A) + δ • (B * refMat j) := by abel
-      rw [h1, Matrix.mul_add, Matrix.mul_smul, ← Matrix.mul_assoc (D * B⁻¹),
-        Matrix.mul_assoc D B⁻¹ B, inv_mul_of_isUnit hB, Matrix.mul_one]
+      rw [h1, mul_add, Matrix.mul_smul, ← mul_assoc (D * B⁻¹),
+        mul_assoc D B⁻¹ B, inv_mul_of_isUnit hB, mul_one]
       abel
     rw [heq]; exact hδU (j, false)
   have hY_dom' : ∀ j, InDomain A' B' C' D' (Y j) := by
@@ -1294,7 +1294,7 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
         U0' + δ • (D' * B'⁻¹ * (B * refMat j)) := by
       dsimp [U0']
       have h1 : Z0 + δ • (B * refMat j) - A' = (Z0 - A') + δ • (B * refMat j) := by abel
-      rw [h1, Matrix.mul_add, Matrix.mul_smul]
+      rw [h1, mul_add, Matrix.mul_smul]
       abel
     rw [heq]; exact hδU (j, true)
   by_contra hall_eq
@@ -1307,14 +1307,14 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
       rw [← heq]
       have hUj : IsUnit (Rε * Y j + Sε) := by rw [← hdom_gen (Y j)]; exact hY_dom' j
       dsimp [mobius]
-      rw [hnum_gen (Y j), hdom_gen (Y j), Matrix.mul_assoc, inv_mul_of_isUnit hUj, Matrix.mul_one]
+      rw [hnum_gen (Y j), hdom_gen (Y j), mul_assoc, inv_mul_of_isUnit hUj, mul_one]
     have hiff := linear_eq_iff_block_preserve A B C D hB hC (Y j) (hY_dom j)
       Tε.toBlocks₁₁ Tε.toBlocks₁₂ Tε.toBlocks₂₁ Tε.toBlocks₂₂
-    rw [Matrix.fromBlocks_toBlocks] at hiff
+    rw [fromBlocks_toBlocks] at hiff
     exact hiff.mp hlin
-  let G2 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := Matrix.fromBlocks (δ • B) Z0 0 1
+  let G2 : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ := fromBlocks (δ • B) Z0 0 1
   let G2inv : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
-    Matrix.fromBlocks (δ⁻¹ • B⁻¹) (-(δ⁻¹ • (B⁻¹ * Z0))) 0 1
+    fromBlocks (δ⁻¹ • B⁻¹) (-(δ⁻¹ • (B⁻¹ * Z0))) 0 1
   let Tε' := G2inv * Tε * G2
   have hTε'_pres : ∀ j : Fin (minPoints n),
       Tε'.toBlocks₁₁ * refMat j + Tε'.toBlocks₁₂ =
@@ -1322,19 +1322,19 @@ theorem main_proof {n : ℕ} (hn : 1 ≤ n)
     (block_preserve_affine_iff Z0 B hB δ hδ0 (refMat j) Tε).mp (hTε_Y j)
   obtain ⟨c, hc⟩ := block_preserve_refMat_imp_scalar hn
     Tε'.toBlocks₁₁ Tε'.toBlocks₁₂ Tε'.toBlocks₂₁ Tε'.toBlocks₂₂ hTε'_pres
-  rw [Matrix.fromBlocks_toBlocks] at hc
+  rw [fromBlocks_toBlocks] at hc
   have hG2G2inv : G2 * G2inv = 1 := by
-    simp only [G2, G2inv, Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one, Matrix.mul_zero,
-      Matrix.zero_mul, add_zero, zero_add, Matrix.mul_one]
+    simp only [G2, G2inv, fromBlocks_multiply, ← fromBlocks_one, mul_zero,
+      zero_mul, add_zero, zero_add, mul_one]
     congr 1
-    · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hδ0, one_smul,
+    · rw [smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hδ0, one_smul,
         mul_inv_of_isUnit hB]
     · rw [Matrix.mul_neg, Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hδ0,
-        one_smul, ← Matrix.mul_assoc, mul_inv_of_isUnit hB, Matrix.one_mul, neg_add_cancel]
+        one_smul, ← mul_assoc, mul_inv_of_isUnit hB, one_mul, neg_add_cancel]
   have hTε_sc : Tε = c • 1 := by
     calc Tε = G2 * Tε' * G2inv := by
-            simp only [Tε', Matrix.mul_assoc, hG2G2inv, Matrix.mul_one]
-            rw [← Matrix.mul_assoc G2, hG2G2inv, Matrix.one_mul]
+            simp only [Tε', mul_assoc, hG2G2inv, mul_one]
+            rw [← mul_assoc G2, hG2G2inv, one_mul]
       _ = G2 * (c • 1) * G2inv := by rw [hc]
       _ = c • 1 := by simp [hG2G2inv]
   have hT_sc : T = (ε⁻¹ * (c - 1)) • 1 := by

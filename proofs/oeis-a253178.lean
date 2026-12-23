@@ -14,12 +14,11 @@ open OMA.S_oeis_a253178 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a253178.main) := by
   intro h
   obtain ⟨k, hk, hprime⟩ := h 8384011612810423431 (by decide)
-  change Nat.Prime (2 * base ^ k + 1) at hprime
-  obtain ⟨p, _, hp, hlt, hperiod, hdiv⟩ := cover ⟨k % 64, Nat.mod_lt _ (by decide)⟩
+  obtain ⟨p, _, hp, hlt, hperiod, hdiv⟩ := cover ⟨k % 64, by omega⟩
   have hpow : base ^ k ≡ base ^ (k % 64) [MOD p] := by
     conv_lhs => rw [← Nat.mod_add_div k 64, pow_add, pow_mul]
-    simpa using (hperiod.pow (k / 64)).mul_left (base ^ (k % 64))
+    simpa using (hperiod.pow (k / 64)).mul_left _
   have hd := Nat.modEq_zero_iff_dvd.mp (((hpow.mul_left 2).add_right 1).trans hdiv)
   have hb : base ≤ base ^ k := by
-    simpa only [pow_one] using pow_le_pow_right₀ (show 1 ≤ base by decide) hk
+    simpa using pow_le_pow_right₀ (by decide) hk
   exact Nat.not_prime_of_dvd_of_lt hd hp (by omega) hprime

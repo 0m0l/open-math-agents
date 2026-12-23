@@ -10,10 +10,10 @@ each number being the sum mod 5 of three others).
   this is membership of a threshold vector in the table `tab` (`Qg_iff`), so
   `Good f ↔ Monotone f ∧ P' (cnt f)` (`good_iff`).
 * A nondecreasing arrangement is determined by its counts, so the good arrangements of length `N`
-  are in bijection with the count vectors `c : Fin 5 → ℕ` of sum `N` that satisfy `P'`
+  are in bijection with the count vectors `c : D` of sum `N` that satisfy `P'`
   (`card_good`). There are `C(N + 4, 4)` count vectors in all (`card_anti`).
 * `P'` only sees each count capped at 4. The bad vectors are sorted by their capped pattern
-  (`bad_card`); a bad pattern has at most two entries equal to 4 (`bad_facts`, a finite check), and
+  (`bad_card`); a bad pattern has at most two entries equal to 4 (`bf`, a finite check), and
   then the number of vectors of sum `N` with that pattern is explicit (`fibK`). Summing up, there
   are exactly `10 N + 86` bad vectors for `N ≥ 7` (`bd_eq`), hence
   `24 a(n) = n^4 + 22 n^3 + 179 n^2 + 398 n - 1944` for `n ≥ 4`; directly, `a(1) = 1`, `a(2) = 5`,
@@ -27,6 +27,9 @@ Controls proved from the definition: `a(1) = 1`, `a(2) = 5`, `a(3) = 66`, `a(4) 
 namespace OMA.Helpers
 
 open OMA.S_oeis_a183899 Finset
+
+abbrev V := ℕ × ℕ × ℕ × ℕ × ℕ
+abbrev D := Fin 5 → ℕ
 
 /-- Indicator of `v = w`. -/
 def ind (v w : Fin 5) : ℕ := if v = w then 1 else 0
@@ -103,7 +106,7 @@ theorem pick {N : ℕ} (f : Fin N → Fin 5) (i : Fin N) (x y z : Fin 5)
 
 /-- The condition at a position holding `v`, in terms of the count function: three values with the
 right sum that fit into the counts together with `v`. -/
-def Qg (v : Fin 5) (c : Fin 5 → ℕ) : Prop :=
+def Qg (v : Fin 5) (c : D) : Prop :=
   ∃ x y z : Fin 5, ((x : ℕ) + (y : ℕ) + (z : ℕ)) % 5 = (v : ℕ) ∧
     ∀ w : Fin 5, ind v w + ind x w + ind y w + ind z w ≤ c w
 
@@ -141,7 +144,7 @@ theorem all_iff {N : ℕ} (f : Fin N → Fin 5) :
 
 /-- For the value `v`: the count vectors of the multisets `{v, x, y, z}` with `x + y + z ≡ v`
 modulo 5. -/
-def tab : ℕ → List (ℕ × ℕ × ℕ × ℕ × ℕ)
+def tab : ℕ → List (V)
   | 0 => [(4, 0, 0, 0, 0), (2, 1, 0, 0, 1), (2, 0, 1, 1, 0), (1, 2, 0, 1, 0), (1, 1, 2, 0, 0),
       (1, 0, 1, 0, 2), (1, 0, 0, 2, 1)]
   | 1 => [(2, 2, 0, 0, 0), (1, 1, 1, 0, 1), (1, 1, 0, 2, 0), (0, 3, 0, 0, 1), (0, 2, 1, 1, 0),
@@ -169,7 +172,7 @@ def P (a b c d e : ℕ) : Prop :=
 instance (a b c d e : ℕ) : Decidable (P a b c d e) := inferInstanceAs (Decidable (_ ∧ _))
 
 /-- The count vector of the multiset `{v, x, y, z}`. -/
-def needT (v x y z : Fin 5) : ℕ × ℕ × ℕ × ℕ × ℕ :=
+def needT (v x y z : Fin 5) : V :=
   (ind v 0 + ind x 0 + ind y 0 + ind z 0, ind v 1 + ind x 1 + ind y 1 + ind z 1,
     ind v 2 + ind x 2 + ind y 2 + ind z 2, ind v 3 + ind x 3 + ind y 3 + ind z 3,
     ind v 4 + ind x 4 + ind y 4 + ind z 4)
@@ -182,7 +185,7 @@ theorem tab_sound : ∀ v : Fin 5, ∀ t ∈ tab (v : ℕ), ∃ x y z : Fin 5,
     ((x : ℕ) + (y : ℕ) + (z : ℕ)) % 5 = (v : ℕ) ∧ needT v x y z = t := by
   decide +kernel
 
-theorem Qg_iff (v : Fin 5) (c : Fin 5 → ℕ) :
+theorem Qg_iff (v : Fin 5) (c : D) :
     Qg v c ↔ Qe (v : ℕ) (c 0) (c 1) (c 2) (c 3) (c 4) := by
   constructor
   · rintro ⟨x, y, z, hs, hw⟩
@@ -194,11 +197,11 @@ theorem Qg_iff (v : Fin 5) (c : Fin 5 → ℕ) :
     exacts [h0, h1, h2, h3, h4]
 
 /-- `P` for a count function. -/
-def P' (c : Fin 5 → ℕ) : Prop := P (c 0) (c 1) (c 2) (c 3) (c 4)
+def P' (c : D) : Prop := P (c 0) (c 1) (c 2) (c 3) (c 4)
 
-instance (c : Fin 5 → ℕ) : Decidable (P' c) := inferInstanceAs (Decidable (P _ _ _ _ _))
+instance (c : D) : Decidable (P' c) := inferInstanceAs (Decidable (P _ _ _ _ _))
 
-theorem P'_iff (c : Fin 5 → ℕ) : (∀ v : Fin 5, 1 ≤ c v → Qg v c) ↔ P' c := by
+theorem P'_iff (c : D) : (∀ v : Fin 5, 1 ≤ c v → Qg v c) ↔ P' c := by
   unfold P' P
   constructor
   · intro h
@@ -251,11 +254,11 @@ theorem cum {N : ℕ} (f : Fin N → Fin 5) :
   omega
 
 /-- The arrangement with `c 0` zeros, then `c 1` ones, `c 2` twos, `c 3` threes, then fours. -/
-def g (N : ℕ) (c : Fin 5 → ℕ) : Fin N → Fin 5 := fun k =>
+def g (N : ℕ) (c : D) : Fin N → Fin 5 := fun k =>
   if (k : ℕ) < c 0 then 0 else if (k : ℕ) < c 0 + c 1 then 1
   else if (k : ℕ) < c 0 + c 1 + c 2 then 2 else if (k : ℕ) < c 0 + c 1 + c 2 + c 3 then 3 else 4
 
-theorem g_le (N : ℕ) (c : Fin 5 → ℕ) (k : Fin N) :
+theorem g_le (N : ℕ) (c : D) (k : Fin N) :
     (g N c k ≤ 0 ↔ (k : ℕ) < c 0) ∧ (g N c k ≤ 1 ↔ (k : ℕ) < c 0 + c 1) ∧
       (g N c k ≤ 2 ↔ (k : ℕ) < c 0 + c 1 + c 2) ∧
       (g N c k ≤ 3 ↔ (k : ℕ) < c 0 + c 1 + c 2 + c 3) := by
@@ -266,13 +269,13 @@ theorem g_le (N : ℕ) (c : Fin 5 → ℕ) (k : Fin N) :
       ⟨fun h => ?_, fun h => ?_⟩⟩
     all_goals omega
 
-theorem g_mono (N : ℕ) (c : Fin 5 → ℕ) : Monotone (g N c) := by
+theorem g_mono (N : ℕ) (c : D) : Monotone (g N c) := by
   intro k l hkl
   have hkl' : (k : ℕ) ≤ l := hkl
   unfold g
   split_ifs <;> first | decide | (exfalso; omega)
 
-theorem card_g {N : ℕ} (c : Fin 5 → ℕ) (hc : c 0 + c 1 + c 2 + c 3 + c 4 = N) :
+theorem card_g {N : ℕ} (c : D) (hc : c 0 + c 1 + c 2 + c 3 + c 4 = N) :
     #{k | g N c k ≤ 0} = c 0 ∧ #{k | g N c k ≤ 1} = c 0 + c 1 ∧
       #{k | g N c k ≤ 2} = c 0 + c 1 + c 2 ∧ #{k | g N c k ≤ 3} = c 0 + c 1 + c 2 + c 3 := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -285,7 +288,7 @@ theorem card_g {N : ℕ} (c : Fin 5 → ℕ) (hc : c 0 + c 1 + c 2 + c 3 + c 4 =
   · rw [filter_congr (fun k _ => (g_le N c k).2.2.2), Fin.card_filter_val_lt]
     omega
 
-theorem cnt_g {N : ℕ} (c : Fin 5 → ℕ) (hc : c 0 + c 1 + c 2 + c 3 + c 4 = N) :
+theorem cnt_g {N : ℕ} (c : D) (hc : c 0 + c 1 + c 2 + c 3 + c 4 = N) :
     cnt (g N c) = c := by
   obtain ⟨a0, a1, a2, a3⟩ := card_g c hc
   obtain ⟨b0, b1, b2, b3, b4⟩ := cum (g N c)
@@ -305,13 +308,13 @@ theorem g_inv {N : ℕ} (f : Fin N → Fin 5) (hf : Monotone f) : g N (cnt f) = 
   exact fin5_ite (f k)
 
 /-- The count vectors of the good arrangements of length `N`. -/
-def T (N : ℕ) : Finset (Fin 5 → ℕ) := (Finset.Nat.antidiagonalTuple 5 N).filter (fun c => P' c)
+def T (N : ℕ) : Finset (D) := (Finset.Nat.antidiagonalTuple 5 N).filter (fun c => P' c)
 
 /-- The count vectors of sum `N` that fail the condition. -/
-def Bd (N : ℕ) : Finset (Fin 5 → ℕ) :=
+def Bd (N : ℕ) : Finset (D) :=
   (Finset.Nat.antidiagonalTuple 5 N).filter (fun c => ¬ P' c)
 
-theorem mem_T (N : ℕ) (c : Fin 5 → ℕ) :
+theorem mem_T (N : ℕ) (c : D) :
     c ∈ T N ↔ c 0 + c 1 + c 2 + c 3 + c 4 = N ∧ P' c := by
   rw [T, mem_filter, Finset.Nat.mem_antidiagonalTuple, Fin.sum_univ_five]
 
@@ -351,7 +354,7 @@ theorem card_anti (N : ℕ) : #(Finset.Nat.antidiagonalTuple 5 N) = (N + 4).choo
 
 theorem T_add_Bd (N : ℕ) : #(T N) + #(Bd N) = (N + 4).choose 4 := by
   have h := card_filter_add_card_filter_not (s := Finset.Nat.antidiagonalTuple 5 N)
-    (fun c : Fin 5 → ℕ => P' c)
+    (fun c : D => P' c)
   rw [card_anti] at h
   exact h
 
@@ -389,32 +392,32 @@ theorem choose4 (N : ℕ) : 24 * (N + 4).choose 4 = (N + 1) * (N + 2) * (N + 3) 
     linarith
 
 /-- The count vectors of sum `N` whose counts capped at 4 are `t`. -/
-def Fib (t : Fin 5 → ℕ) (N : ℕ) : Finset (Fin 5 → ℕ) :=
+def Fib (t : D) (N : ℕ) : Finset (D) :=
   (Finset.Nat.antidiagonalTuple 5 N).filter (fun c => ∀ w, min (c w) 4 = t w)
 
-theorem mem_Fib (t : Fin 5 → ℕ) (N : ℕ) (c : Fin 5 → ℕ) :
+theorem mem_Fib (t : D) (N : ℕ) (c : D) :
     c ∈ Fib t N ↔ ∑ w, c w = N ∧ ∀ w, min (c w) 4 = t w := by
   rw [Fib, mem_filter, Finset.Nat.mem_antidiagonalTuple]
 
-theorem sum1 (c : Fin 5 → ℕ) (i : Fin 5) : ∑ w, c w = c i + ∑ w ∈ univ.erase i, c w :=
+theorem sum1 (c : D) (i : Fin 5) : ∑ w, c w = c i + ∑ w ∈ univ.erase i, c w :=
   (add_sum_erase univ c (mem_univ i)).symm
 
-theorem sum2 (c : Fin 5 → ℕ) (i j : Fin 5) (hij : i ≠ j) :
+theorem sum2 (c : D) (i j : Fin 5) (hij : i ≠ j) :
     ∑ w, c w = c i + c j + ∑ w ∈ (univ.erase i).erase j, c w := by
   have h1 := add_sum_erase univ c (mem_univ i)
   have h2 := add_sum_erase (univ.erase i) c (mem_erase.2 ⟨hij.symm, mem_univ j⟩)
   omega
 
-theorem rest1_congr (c t : Fin 5 → ℕ) (i : Fin 5) (h : ∀ w, w ≠ i → c w = t w) :
+theorem rest1_congr (c t : D) (i : Fin 5) (h : ∀ w, w ≠ i → c w = t w) :
     ∑ w ∈ univ.erase i, c w = ∑ w ∈ univ.erase i, t w :=
   sum_congr rfl (fun w hw => h w (mem_erase.1 hw).1)
 
-theorem rest2_congr (c t : Fin 5 → ℕ) (i j : Fin 5) (h : ∀ w, w ≠ i → w ≠ j → c w = t w) :
+theorem rest2_congr (c t : D) (i j : Fin 5) (h : ∀ w, w ≠ i → w ≠ j → c w = t w) :
     ∑ w ∈ (univ.erase i).erase j, c w = ∑ w ∈ (univ.erase i).erase j, t w :=
   sum_congr rfl (fun w hw => h w (mem_erase.1 (mem_erase.1 hw).2).1 (mem_erase.1 hw).1)
 
 /-- No count reaches 4: the pattern is the vector itself. -/
-theorem fib0 (t : Fin 5 → ℕ) (N : ℕ) (h : ∀ w, t w < 4) :
+theorem fib0 (t : D) (N : ℕ) (h : ∀ w, t w < 4) :
     #(Fib t N) = if ∑ w, t w = N then 1 else 0 := by
   split_ifs with hN
   · rw [card_eq_one]
@@ -439,11 +442,11 @@ theorem fib0 (t : Fin 5 → ℕ) (N : ℕ) (h : ∀ w, t w < 4) :
     exact sum_congr rfl (fun w _ => by have := hcap w; have := h w; omega)
 
 /-- The vector with pattern `t` and sum `N` when only the count at `i` is capped. -/
-def cand1 (t : Fin 5 → ℕ) (i : Fin 5) (N : ℕ) : Fin 5 → ℕ :=
+def cand1 (t : D) (i : Fin 5) (N : ℕ) : D :=
   fun w => if w = i then N + 4 - (∑ w, t w) else t w
 
 /-- Exactly one count is capped: it is determined by the sum. -/
-theorem fib1 (t : Fin 5 → ℕ) (N : ℕ) (i : Fin 5) (hi : t i = 4) (h : ∀ w, w ≠ i → t w < 4) :
+theorem fib1 (t : D) (N : ℕ) (i : Fin 5) (hi : t i = 4) (h : ∀ w, w ≠ i → t w < 4) :
     #(Fib t N) = if ∑ w, t w ≤ N then 1 else 0 := by
   have hst := sum1 t i
   have ci : cand1 t i N i = N + 4 - (∑ w, t w) := by simp [cand1]
@@ -488,11 +491,11 @@ theorem fib1 (t : Fin 5 → ℕ) (N : ℕ) (i : Fin 5) (hi : t i = 4) (h : ∀ w
     omega
 
 /-- The vectors with pattern `t` and sum `N` when the counts at `i` and `j` are capped. -/
-def cand2 (t : Fin 5 → ℕ) (i j : Fin 5) (N u : ℕ) : Fin 5 → ℕ :=
+def cand2 (t : D) (i j : Fin 5) (N u : ℕ) : D :=
   fun w => if w = i then 4 + u else if w = j then N + 4 - (∑ w, t w) - u else t w
 
 /-- Exactly two counts are capped: one of them is free. -/
-theorem fib2 (t : Fin 5 → ℕ) (N : ℕ) (i j : Fin 5) (hij : i ≠ j) (hi : t i = 4) (hj : t j = 4)
+theorem fib2 (t : D) (N : ℕ) (i j : Fin 5) (hij : i ≠ j) (hi : t i = 4) (hj : t j = 4)
     (h : ∀ w, w ≠ i → w ≠ j → t w < 4) : #(Fib t N) = N + 1 - ∑ w, t w := by
   have hst := sum2 t i j hij
   have ci : ∀ u, cand2 t i j N u i = 4 + u := fun u => by simp [cand2]
@@ -555,14 +558,14 @@ theorem fib2 (t : Fin 5 → ℕ) (N : ℕ) (i j : Fin 5) (hij : i ≠ j) (hi : t
     omega
 
 /-- The number of capped counts of a pattern. -/
-def kf (t : Fin 5 → ℕ) : ℕ := #(univ.filter (fun w : Fin 5 => t w = 4))
+def kf (t : D) : ℕ := #(univ.filter (fun w : Fin 5 => t w = 4))
 
 /-- The number of vectors of sum `N` with pattern `t`, when at most two counts are capped. -/
-def Fv (t : Fin 5 → ℕ) (N : ℕ) : ℕ :=
+def Fv (t : D) (N : ℕ) : ℕ :=
   if kf t = 0 then (if ∑ w, t w = N then 1 else 0)
   else if kf t = 1 then (if ∑ w, t w ≤ N then 1 else 0) else N + 1 - ∑ w, t w
 
-theorem fibK (t : Fin 5 → ℕ) (N : ℕ) (h4 : ∀ w, t w ≤ 4) (hk : kf t ≤ 2) :
+theorem fibK (t : D) (N : ℕ) (h4 : ∀ w, t w ≤ 4) (hk : kf t ≤ 2) :
     #(Fib t N) = Fv t N := by
   have ne4 : ∀ w, t w ≠ 4 → t w < 4 := fun w hw => by have := h4 w; omega
   unfold Fv
@@ -599,49 +602,49 @@ theorem fibK (t : Fin 5 → ℕ) (N : ℕ) (h4 : ∀ w, t w ≤ 4) (hk : kf t �
     · exact h2 hm
 
 /-- The pattern of a count vector: every count capped at 4. -/
-def capT (c : Fin 5 → ℕ) : ℕ × ℕ × ℕ × ℕ × ℕ :=
+def capT (c : D) : V :=
   (min (c 0) 4, min (c 1) 4, min (c 2) 4, min (c 3) 4, min (c 4) 4)
 
 /-- All patterns. -/
-def R5 : Finset (ℕ × ℕ × ℕ × ℕ × ℕ) := range 5 ×ˢ range 5 ×ˢ range 5 ×ˢ range 5 ×ˢ range 5
+def R5 : Finset (V) := range 5 ×ˢ range 5 ×ˢ range 5 ×ˢ range 5 ×ˢ range 5
 
 /-- A pattern as a function. -/
-def vec (x : ℕ × ℕ × ℕ × ℕ × ℕ) : Fin 5 → ℕ := fun w =>
+def vec (x : V) : D := fun w =>
   if w = 0 then x.1 else if w = 1 then x.2.1 else if w = 2 then x.2.2.1
   else if w = 3 then x.2.2.2.1 else x.2.2.2.2
 
 /-- `P` for a pattern. -/
-def Pt (x : ℕ × ℕ × ℕ × ℕ × ℕ) : Prop := P x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2
+def Pt (x : V) : Prop := P x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2
 
-instance (x : ℕ × ℕ × ℕ × ℕ × ℕ) : Decidable (Pt x) := inferInstanceAs (Decidable (P _ _ _ _ _))
+instance (x : V) : Decidable (Pt x) := inferInstanceAs (Decidable (P _ _ _ _ _))
 
 /-- The number of capped counts of a pattern. -/
-def kT (x : ℕ × ℕ × ℕ × ℕ × ℕ) : ℕ :=
+def kT (x : V) : ℕ :=
   (if x.1 = 4 then 1 else 0) + (if x.2.1 = 4 then 1 else 0) + (if x.2.2.1 = 4 then 1 else 0) +
     (if x.2.2.2.1 = 4 then 1 else 0) + (if x.2.2.2.2 = 4 then 1 else 0)
 
 /-- The sum of a pattern. -/
-def sT (x : ℕ × ℕ × ℕ × ℕ × ℕ) : ℕ := x.1 + x.2.1 + x.2.2.1 + x.2.2.2.1 + x.2.2.2.2
+def sT (x : V) : ℕ := x.1 + x.2.1 + x.2.2.1 + x.2.2.2.1 + x.2.2.2.2
 
 /-- The number of vectors of sum `N` with the pattern `x`. -/
-def FT (x : ℕ × ℕ × ℕ × ℕ × ℕ) (N : ℕ) : ℕ :=
+def FT (x : V) (N : ℕ) : ℕ :=
   if kT x = 0 then (if sT x = N then 1 else 0)
   else if kT x = 1 then (if sT x ≤ N then 1 else 0) else N + 1 - sT x
 
-theorem kf_vec (x : ℕ × ℕ × ℕ × ℕ × ℕ) : kf (vec x) = kT x := by
+theorem kf_vec (x : V) : kf (vec x) = kT x := by
   unfold kf kT
   rw [card_filter, Fin.sum_univ_five]
   rfl
 
-theorem sum_vec (x : ℕ × ℕ × ℕ × ℕ × ℕ) : ∑ w, vec x w = sT x := by
+theorem sum_vec (x : V) : ∑ w, vec x w = sT x := by
   rw [Fin.sum_univ_five]
   rfl
 
-theorem Fv_vec (x : ℕ × ℕ × ℕ × ℕ × ℕ) (N : ℕ) : Fv (vec x) N = FT x N := by
+theorem Fv_vec (x : V) (N : ℕ) : Fv (vec x) N = FT x N := by
   unfold Fv FT
   rw [kf_vec, sum_vec]
 
-theorem vec_le (x : ℕ × ℕ × ℕ × ℕ × ℕ) (hx : x ∈ R5) (w : Fin 5) : vec x w ≤ 4 := by
+theorem vec_le (x : V) (hx : x ∈ R5) (w : Fin 5) : vec x w ≤ 4 := by
   obtain ⟨x0, x1, x2, x3, x4⟩ := x
   simp only [R5, mem_product, mem_range] at hx
   obtain ⟨h0, h1, h2, h3, h4⟩ := hx
@@ -657,7 +660,7 @@ theorem vec_le (x : ℕ × ℕ × ℕ × ℕ × ℕ) (hx : x ∈ R5) (w : Fin 5)
   · show x4 ≤ 4
     omega
 
-theorem capT_eq_iff (c : Fin 5 → ℕ) (x : ℕ × ℕ × ℕ × ℕ × ℕ) :
+theorem cte (c : D) (x : V) :
     capT c = x ↔ ∀ w, min (c w) 4 = vec x w := by
   obtain ⟨x0, x1, x2, x3, x4⟩ := x
   constructor
@@ -692,19 +695,9 @@ theorem P_cap (a b c d e : ℕ) :
   rw [Qe_cap 0 (by norm_num), Qe_cap 1 (by norm_num), Qe_cap 2 (by norm_num),
     Qe_cap 3 (by norm_num), Qe_cap 4 (by norm_num), e1 a, e1 b, e1 c, e1 d, e1 e]
 
-/-- What a bad pattern satisfies: at most two capped counts, and a small sum. -/
-def BF (x : ℕ × ℕ × ℕ × ℕ × ℕ) : Prop := ¬ Pt x → kT x ≤ 2 ∧ sT x ≤ 7 + kT x
-
-instance (x : ℕ × ℕ × ℕ × ℕ × ℕ) : Decidable (BF x) :=
-  inferInstanceAs (Decidable (¬ Pt x → kT x ≤ 2 ∧ sT x ≤ 7 + kT x))
-
 /-- A finite check over all patterns. -/
-theorem bad_facts : ∀ x ∈ R5, BF x := by
+theorem bf : ∀ x ∈ R5, ¬ Pt x → kT x ≤ 2 ∧ sT x ≤ 7 + kT x := by
   decide +kernel
-
-theorem bad_facts' (x : ℕ × ℕ × ℕ × ℕ × ℕ) (hx : x ∈ R5) (hP : ¬ Pt x) :
-    kT x ≤ 2 ∧ sT x ≤ 7 + kT x :=
-  bad_facts x hx hP
 
 /-- The bad count vectors of sum `N`, sorted by pattern. -/
 theorem bad_card (N : ℕ) : #(Bd N) = ∑ x ∈ R5, if Pt x then 0 else FT x N := by
@@ -723,32 +716,32 @@ theorem bad_card (N : ℕ) : #(Bd N) = ∑ x ∈ R5, if Pt x then 0 else FT x N 
     subst hcap
     have hP2 : P (min (c 0) 4) (min (c 1) 4) (min (c 2) 4) (min (c 3) 4) (min (c 4) 4) := hP
     exact (P_cap _ _ _ _ _).1 hP2
-  · have hb := bad_facts' x hx hP
+  · have hb := bf x hx hP
     rw [← Fv_vec, ← fibK (vec x) N (vec_le x hx) (by rw [kf_vec]; exact hb.1)]
     congr 1
     ext c
-    rw [mem_filter, Bd, mem_filter, mem_Fib, Finset.Nat.mem_antidiagonalTuple, capT_eq_iff]
+    rw [mem_filter, Bd, mem_filter, mem_Fib, Finset.Nat.mem_antidiagonalTuple, cte]
     constructor
     · rintro ⟨⟨hs, -⟩, hcap⟩
       exact ⟨hs, hcap⟩
     · rintro ⟨hs, hcap⟩
       refine ⟨⟨hs, fun hP' => hP ?_⟩, hcap⟩
-      have hx' := (capT_eq_iff c x).2 hcap
+      have hx' := (cte c x).2 hcap
       rw [← hx']
       exact (P_cap (c 0) (c 1) (c 2) (c 3) (c 4)).2 hP'
 
 /-- Coefficient of `N` in the number of vectors with a bad pattern, for `N ≥ 8`. -/
-def al (x : ℕ × ℕ × ℕ × ℕ × ℕ) : ℕ := if kT x = 2 then 1 else 0
+def al (x : V) : ℕ := if kT x = 2 then 1 else 0
 
 /-- Constant term of that number. -/
-def be (x : ℕ × ℕ × ℕ × ℕ × ℕ) : ℕ := if kT x = 0 then 0 else 1
+def be (x : V) : ℕ := if kT x = 0 then 0 else 1
 
 /-- What is subtracted from it. -/
-def ga (x : ℕ × ℕ × ℕ × ℕ × ℕ) : ℕ := if kT x = 2 then sT x else 0
+def ga (x : V) : ℕ := if kT x = 2 then sT x else 0
 
-theorem lin (x : ℕ × ℕ × ℕ × ℕ × ℕ) (hx : x ∈ R5) (hP : ¬ Pt x) (N : ℕ) (hN : 8 ≤ N) :
+theorem lin (x : V) (hx : x ∈ R5) (hP : ¬ Pt x) (N : ℕ) (hN : 8 ≤ N) :
     FT x N + ga x = al x * N + be x := by
-  have hb := bad_facts' x hx hP
+  have hb := bf x hx hP
   unfold FT al be ga
   split_ifs <;> omega
 
@@ -778,37 +771,19 @@ theorem bd_eq (N : ℕ) (hN : 7 ≤ N) : #(Bd N) = 10 * N + 86 := by
     omega
 
 theorem a_one : (a 1 : ℤ) = 1 := by
-  have h1 : a 1 = #(T 4) := a_eq 1
-  have h2 := T_add_Bd 4
-  have h3 := bad_card 4
-  have h4 : (4 + 4).choose 4 = 70 := by decide
-  rw [S4] at h3
-  rw [h4] at h2
-  have h5 : a 1 = 1 := by omega
-  exact_mod_cast h5
+  rw [a_eq]
+  decide +kernel
 
 theorem a_two : (a 2 : ℤ) = 5 := by
-  have h1 : a 2 = #(T 5) := a_eq 2
-  have h2 := T_add_Bd 5
-  have h3 := bad_card 5
-  have h4 : (5 + 4).choose 4 = 126 := by decide
-  rw [S5] at h3
-  rw [h4] at h2
-  have h5 : a 2 = 5 := by omega
-  exact_mod_cast h5
+  rw [a_eq]
+  decide +kernel
 
 theorem a_three : (a 3 : ℤ) = 66 := by
-  have h1 : a 3 = #(T 6) := a_eq 3
-  have h2 := T_add_Bd 6
-  have h3 := bad_card 6
-  have h4 : (6 + 4).choose 4 = 210 := by decide
-  rw [S6] at h3
-  rw [h4] at h2
-  have h5 : a 3 = 66 := by omega
-  exact_mod_cast h5
+  rw [a_eq]
+  decide +kernel
 
 /-- The closed form `a(n) = (n^4 + 22 n^3 + 179 n^2 + 398 n - 1944)/24` for `n ≥ 4`. -/
-theorem a_closedZ (n : ℕ) (hn : 4 ≤ n) :
+theorem ac (n : ℕ) (hn : 4 ≤ n) :
     24 * (a n : ℤ) =
       (n : ℤ) ^ 4 + 22 * (n : ℤ) ^ 3 + 179 * (n : ℤ) ^ 2 + 398 * (n : ℤ) - 1944 := by
   have h1 := a_eq n
@@ -824,39 +799,34 @@ theorem a_closedZ (n : ℕ) (hn : 4 ≤ n) :
   linear_combination h6
 
 theorem a_four : (a 4 : ℤ) = 174 := by
-  have := a_closedZ 4 le_rfl
-  push_cast at this
-  linarith
+  rw [a_eq]
+  decide +kernel
 
 theorem a_five : (a 5 : ℤ) = 329 := by
-  have := a_closedZ 5 (by norm_num)
-  push_cast at this
-  linarith
+  rw [a_eq]
+  decide +kernel
 
 theorem a_six : (a 6 : ℤ) = 539 := by
-  have := a_closedZ 6 (by norm_num)
-  push_cast at this
-  linarith
+  rw [a_eq]
+  decide +kernel
 
 theorem a_seven : (a 7 : ℤ) = 815 := by
-  have := a_closedZ 7 (by norm_num)
-  push_cast at this
-  linarith
+  rw [a_eq]
+  decide +kernel
 
 theorem a_eight : (a 8 : ℤ) = 1169 := by
-  have := a_closedZ 8 (by norm_num)
-  push_cast at this
-  linarith
+  rw [a_eq]
+  decide +kernel
 
 theorem recurrence (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 5 * (a (n - 1) : ℤ) - 10 * (a (n - 2) : ℤ) + 10 * (a (n - 3) : ℤ) -
       5 * (a (n - 4) : ℤ) + (a (n - 5) : ℤ) := by
-  have h0 := a_closedZ n (by omega)
-  have h1 := a_closedZ (n - 1) (by omega)
-  have h2 := a_closedZ (n - 2) (by omega)
-  have h3 := a_closedZ (n - 3) (by omega)
-  have h4 := a_closedZ (n - 4) (by omega)
-  have h5 := a_closedZ (n - 5) (by omega)
+  have h0 := ac n (by omega)
+  have h1 := ac (n - 1) (by omega)
+  have h2 := ac (n - 2) (by omega)
+  have h3 := ac (n - 3) (by omega)
+  have h4 := ac (n - 4) (by omega)
+  have h5 := ac (n - 5) (by omega)
   push_cast [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
     show 4 ≤ n by omega, show 5 ≤ n by omega] at h1 h2 h3 h4 h5
   linarith
@@ -902,12 +872,12 @@ theorem gen_fun :
       show ¬ (j + 9 = 1) by omega, show ¬ (j + 9 = 3) by omega, show ¬ (j + 9 = 4) by omega,
       show ¬ (j + 9 = 5) by omega, show ¬ (j + 9 = 6) by omega, show ¬ (j + 9 = 7) by omega,
       show ¬ (j + 9 = 8) by omega, if_true, if_false]
-    have h0 := a_closedZ (j + 9) (by omega)
-    have h1 := a_closedZ (j + 8) (by omega)
-    have h2 := a_closedZ (j + 7) (by omega)
-    have h3 := a_closedZ (j + 6) (by omega)
-    have h4 := a_closedZ (j + 5) (by omega)
-    have h5 := a_closedZ (j + 4) (by omega)
+    have h0 := ac (j + 9) (by omega)
+    have h1 := ac (j + 8) (by omega)
+    have h2 := ac (j + 7) (by omega)
+    have h3 := ac (j + 6) (by omega)
+    have h4 := ac (j + 5) (by omega)
+    have h5 := ac (j + 4) (by omega)
     push_cast at h0 h1 h2 h3 h4 h5
     linarith
 

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a386648
 import Mathlib
+open Finset PowerSeries
 
 namespace OMA.S_oeis_a386648
 
@@ -7,16 +8,16 @@ private noncomputable def egf (f : ℕ → ℤ) : PowerSeries ℚ :=
   PowerSeries.mk (fun n => (f n : ℚ) / (Nat.factorial n : ℚ))
 
 private def hmul (f g : ℕ → ℤ) (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1), (Nat.choose n k : ℤ) * f k * g (n - k)
+  ∑ k ∈ range (n + 1), (Nat.choose n k : ℤ) * f k * g (n - k)
 
 private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
   ext n
-  simp only [egf, PowerSeries.coeff_mul, PowerSeries.coeff_mk,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (f := fun i j =>
+  simp only [egf, coeff_mul, coeff_mk,
+    Nat.sum_antidiagonal_eq_sum_range_succ (f := fun i j =>
       ((f i : ℚ) / (Nat.factorial i : ℚ)) * ((g j : ℚ) / (Nat.factorial j : ℚ))) n]
-  simp only [hmul, Int.cast_sum, Int.cast_mul, Int.cast_natCast, Finset.sum_div]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  simp only [hmul, Int.cast_sum, Int.cast_mul, Int.cast_natCast, sum_div]
+  refine sum_congr rfl fun k hk => ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
   have hch : (Nat.choose n k : ℚ) * (Nat.factorial k : ℚ) * (Nat.factorial (n - k) : ℚ) =
       (Nat.factorial n : ℚ) := by
     exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkn
@@ -28,19 +29,19 @@ private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
 
 private lemma egf_add (f g : ℕ → ℤ) : egf f + egf g = egf (fun n => f n + g n) := by
   ext n
-  simp only [egf, map_add, PowerSeries.coeff_mk, Int.cast_add, add_div]
+  simp only [egf, map_add, coeff_mk, Int.cast_add, add_div]
 
 private lemma egf_sub (f g : ℕ → ℤ) : egf f - egf g = egf (fun n => f n - g n) := by
   ext n
-  simp only [egf, map_sub, PowerSeries.coeff_mk, Int.cast_sub, sub_div]
+  simp only [egf, map_sub, coeff_mk, Int.cast_sub, sub_div]
 
 private lemma egf_X_mul (f : ℕ → ℤ) :
-    PowerSeries.X * egf f = egf (fun n => if n = 0 then 0 else (n : ℤ) * f (n - 1)) := by
+    X * egf f = egf (fun n => if n = 0 then 0 else (n : ℤ) * f (n - 1)) := by
   ext n
   cases n with
-  | zero => simp [egf, PowerSeries.coeff_zero_eq_constantCoeff]
+  | zero => simp [egf, coeff_zero_eq_constantCoeff]
   | succ n =>
-    simp only [egf, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_mk, Nat.succ_ne_zero,
+    simp only [egf, coeff_succ_X_mul, coeff_mk, Nat.succ_ne_zero,
       ↓reduceIte, Nat.add_sub_cancel, Int.cast_mul, Int.cast_natCast, Nat.factorial_succ,
       Nat.cast_mul]
     have h1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
@@ -48,9 +49,9 @@ private lemma egf_X_mul (f : ℕ → ℤ) :
     field_simp [h1, h2]
 
 private lemma egf_deriv (f : ℕ → ℤ) :
-    PowerSeries.derivative ℚ (egf f) = egf (fun n => f (n + 1)) := by
+    derivative ℚ (egf f) = egf (fun n => f (n + 1)) := by
   ext n
-  simp only [egf, PowerSeries.coeff_derivative, PowerSeries.coeff_mk, Nat.factorial_succ,
+  simp only [egf, coeff_derivative, coeff_mk, Nat.factorial_succ,
     Nat.cast_mul]
   have h1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
   have h2 : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
@@ -59,8 +60,8 @@ private lemma egf_deriv (f : ℕ → ℤ) :
 
 private lemma egf_inj {f g : ℕ → ℤ} (h : egf f = egf g) : f = g := by
   funext n
-  have hc := congr_arg (PowerSeries.coeff n) h
-  simp only [egf, PowerSeries.coeff_mk] at hc
+  have hc := congr_arg (coeff n) h
+  simp only [egf, coeff_mk] at hc
   have hfn : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   have hq : (f n : ℚ) = (g n : ℚ) := (div_left_inj' hfn).mp hc
   exact_mod_cast hq
@@ -68,17 +69,17 @@ private lemma egf_inj {f g : ℕ → ℤ} (h : egf f = egf g) : f = g := by
 private lemma egf_smul (c : ℤ) (f : ℕ → ℤ) :
     (c : ℚ) • egf f = egf (fun n => c * f n) := by
   ext n
-  simp only [PowerSeries.coeff_smul, smul_eq_mul, egf, PowerSeries.coeff_mk, Int.cast_mul]
+  simp only [coeff_smul, smul_eq_mul, egf, coeff_mk, Int.cast_mul]
   ring
 
 private lemma egf_one : (1 : PowerSeries ℚ) = egf (fun n => if n = 0 then 1 else 0) := by
-  ext n; simp only [egf, PowerSeries.coeff_one, PowerSeries.coeff_mk]; split_ifs with h <;> simp [h]
+  ext n; simp only [egf, coeff_one, coeff_mk]; split_ifs with h <;> simp [h]
 
 private def hdivpow (f : ℕ → ℤ) : ℕ → ℕ → ℤ
   | 0, n => if n = 0 then 1 else 0
   | _ + 1, 0 => 0
   | m + 1, n + 1 =>
-      ∑ k ∈ Finset.range (n + 1), (Nat.choose n k : ℤ) * f (k + 1) * hdivpow f m (n - k)
+      ∑ k ∈ range (n + 1), (Nat.choose n k : ℤ) * f (k + 1) * hdivpow f m (n - k)
 
 private lemma egf_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) :
     ∀ m : ℕ, (1 / (Nat.factorial m : ℚ)) • (egf f) ^ m = egf (hdivpow f m) := by
@@ -87,27 +88,27 @@ private lemma egf_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) :
   | zero =>
     ext n
     simp only [Nat.factorial_zero, Nat.cast_one, div_one, pow_zero, one_smul, egf,
-      PowerSeries.coeff_one, PowerSeries.coeff_mk, hdivpow]
+      coeff_one, coeff_mk, hdivpow]
     split_ifs with h <;> simp [h]
   | succ m ih =>
     ext n
     cases n with
     | zero =>
-      simp only [PowerSeries.coeff_smul, smul_eq_mul, PowerSeries.coeff_zero_eq_constantCoeff,
-        map_pow, egf, PowerSeries.constantCoeff_mk, hf0, Int.cast_zero, Nat.factorial_zero,
+      simp only [coeff_smul, smul_eq_mul, coeff_zero_eq_constantCoeff,
+        map_pow, egf, constantCoeff_mk, hf0, Int.cast_zero, Nat.factorial_zero,
         Nat.cast_one, div_one, zero_pow (Nat.succ_ne_zero m), mul_zero, hdivpow]
     | succ n =>
-      have hderiv : PowerSeries.derivative ℚ ((1 / (Nat.factorial (m + 1) : ℚ)) • (egf f) ^ (m + 1)) =
+      have hderiv : derivative ℚ ((1 / (Nat.factorial (m + 1) : ℚ)) • (egf f) ^ (m + 1)) =
           egf (hmul (fun k => f (k + 1)) (hdivpow f m)) := by
         have hsmul : ∀ (c : ℚ) (F : PowerSeries ℚ),
-            PowerSeries.derivative ℚ (c • F) = c • PowerSeries.derivative ℚ F := by
+            derivative ℚ (c • F) = c • derivative ℚ F := by
           intro c F; ext k
-          simp only [PowerSeries.coeff_derivative, PowerSeries.coeff_smul, smul_eq_mul]; ring
-        rw [hsmul, PowerSeries.derivative_pow, Nat.add_sub_cancel, ← smul_mul_assoc]
+          simp only [coeff_derivative, coeff_smul, smul_eq_mul]; ring
+        rw [hsmul, derivative_pow, Nat.add_sub_cancel, ← smul_mul_assoc]
         have hsc : (1 / (Nat.factorial (m + 1) : ℚ)) • (((m + 1 : ℕ) : PowerSeries ℚ) * (egf f) ^ m) =
             (1 / (Nat.factorial m : ℚ)) • (egf f) ^ m := by
           ext k
-          rw [PowerSeries.coeff_smul, PowerSeries.coeff_smul, ← nsmul_eq_mul, map_nsmul]
+          rw [coeff_smul, coeff_smul, ← nsmul_eq_mul, map_nsmul]
           simp only [smul_eq_mul, nsmul_eq_mul, Nat.factorial_succ, Nat.cast_mul]
           have h1 : ((m + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
           have h2 : (Nat.factorial m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
@@ -115,25 +116,25 @@ private lemma egf_hdivpow (f : ℕ → ℤ) (hf0 : f 0 = 0) :
         rw [hsc, ih, egf_deriv, egf_mul,
           show hmul (hdivpow f m) (fun k => f (k + 1)) = hmul (fun k => f (k + 1)) (hdivpow f m) from by
             funext r
-            have := congr_arg (PowerSeries.coeff r) (mul_comm (egf (hdivpow f m)) (egf (fun k => f (k + 1))))
+            have := congr_arg (coeff r) (mul_comm (egf (hdivpow f m)) (egf (fun k => f (k + 1))))
             rw [egf_mul, egf_mul] at this
-            simp only [egf, PowerSeries.coeff_mk] at this
+            simp only [egf, coeff_mk] at this
             have hfr : (Nat.factorial r : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r)
             have hq : (hmul (hdivpow f m) (fun k => f (k + 1)) r : ℚ) =
                 (hmul (fun k => f (k + 1)) (hdivpow f m) r : ℚ) := (div_left_inj' hfr).mp this
             exact_mod_cast hq]
-      have hc := congr_arg (PowerSeries.coeff n) hderiv
-      rw [PowerSeries.coeff_derivative] at hc
-      simp only [egf, PowerSeries.coeff_mk, hmul] at hc
-      simp only [egf, PowerSeries.coeff_mk, hdivpow]
+      have hc := congr_arg (coeff n) hderiv
+      rw [coeff_derivative] at hc
+      simp only [egf, coeff_mk, hmul] at hc
+      simp only [egf, coeff_mk, hdivpow]
       rw [Nat.factorial_succ n, Nat.cast_mul]
       have h1 : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
       have h2 : (Nat.factorial n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
       have hcast : ((n : ℚ) + 1) = ((n + 1 : ℕ) : ℚ) := by push_cast; ring
       rw [hcast] at hc
-      have hc' : PowerSeries.coeff (n + 1) ((1 / (Nat.factorial (m + 1) : ℚ)) •
+      have hc' : coeff (n + 1) ((1 / (Nat.factorial (m + 1) : ℚ)) •
             (PowerSeries.mk fun n => (f n : ℚ) / (Nat.factorial n : ℚ)) ^ (m + 1)) =
-          ((∑ x ∈ Finset.range (n + 1), (Nat.choose n x : ℤ) * f (x + 1) * hdivpow f m (n - x) : ℤ) : ℚ) /
+          ((∑ x ∈ range (n + 1), (Nat.choose n x : ℤ) * f (x + 1) * hdivpow f m (n - x) : ℤ) : ℚ) /
             (((n + 1 : ℕ) : ℚ) * (Nat.factorial n : ℚ)) := by
         rw [eq_div_iff (mul_ne_zero h1 h2), ← mul_assoc, hc, div_mul_cancel₀ _ h2]
       exact hc'
@@ -155,8 +156,8 @@ private lemma hdivpow_eq_zero_of_lt (f : ℕ → ℤ) : ∀ m n : ℕ, n < m →
     | zero => rfl
     | succ n =>
       simp only [hdivpow]
-      refine Finset.sum_eq_zero fun k hk => ?_
-      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+      refine sum_eq_zero fun k hk => ?_
+      have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
       rw [ih (n - k) (by omega), mul_zero]
 
 private lemma hdivpow_one (f : ℕ → ℤ) (m : ℕ) (hm : 1 ≤ m) : hdivpow f 1 m = f m := by
@@ -164,12 +165,12 @@ private lemma hdivpow_one (f : ℕ → ℤ) (m : ℕ) (hm : 1 ≤ m) : hdivpow f
   | zero => omega
   | succ m =>
     simp only [hdivpow]
-    rw [Finset.sum_eq_single m]
+    rw [sum_eq_single m]
     · simp
     · intro j hj hjne
-      have : m - j ≠ 0 := by have := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj); omega
+      have : m - j ≠ 0 := by have := Nat.lt_succ_iff.mp (mem_range.mp hj); omega
       simp [this]
-    · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self m)) h
+    · intro h; exact absurd (mem_range.mpr (Nat.lt_succ_self m)) h
 
 private lemma hdivpow_congr_mod {p : ℤ} {f1 f2 : ℕ → ℤ} (h : ∀ k, f1 k % p = f2 k % p) :
     ∀ m n : ℕ, hdivpow f1 m n % p = hdivpow f2 m n % p := by
@@ -182,9 +183,9 @@ private lemma hdivpow_congr_mod {p : ℤ} {f1 f2 : ℕ → ℤ} (h : ∀ k, f1 k
     | zero => simp [hdivpow]
     | succ n =>
       simp only [hdivpow]
-      rw [Finset.sum_int_mod]; conv_rhs => rw [Finset.sum_int_mod]
+      rw [sum_int_mod]; conv_rhs => rw [sum_int_mod]
       congr 1
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine sum_congr rfl fun k _ => ?_
       conv_lhs => rw [Int.mul_emod, Int.mul_emod (Nat.choose n k : ℤ), h (k + 1), ih (n - k)]
       conv_rhs => rw [Int.mul_emod, Int.mul_emod (Nat.choose n k : ℤ)]
 
@@ -192,31 +193,31 @@ private lemma hmul_congr_mod_le {p : ℤ} {f1 f2 g1 g2 : ℕ → ℤ} (n : ℕ)
     (hf : ∀ k ≤ n, f1 k % p = f2 k % p) (hg : ∀ k ≤ n, g1 k % p = g2 k % p) :
     hmul f1 g1 n % p = hmul f2 g2 n % p := by
   simp only [hmul]
-  rw [Finset.sum_int_mod]; conv_rhs => rw [Finset.sum_int_mod]
+  rw [sum_int_mod]; conv_rhs => rw [sum_int_mod]
   congr 1
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  refine sum_congr rfl fun k hk => ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
   conv_lhs => rw [Int.mul_emod, Int.mul_emod (Nat.choose n k : ℤ), hf k hkn, hg (n - k) (by omega)]
   conv_rhs => rw [Int.mul_emod, Int.mul_emod (Nat.choose n k : ℤ)]
 
 private def hexp (f : ℕ → ℤ) (n : ℕ) : ℤ :=
-  ∑ m ∈ Finset.range (n + 1), hdivpow f m n
+  ∑ m ∈ range (n + 1), hdivpow f m n
 
 private lemma hexp_zero (f : ℕ → ℤ) : hexp f 0 = 1 := by simp [hexp, hdivpow]
 
 private lemma hexp_succ (f : ℕ → ℤ) (n : ℕ) :
     hexp f (n + 1) = hmul (fun k => f (k + 1)) (hexp f) n := by
   simp only [hexp, hmul]
-  rw [Finset.sum_range_succ']
+  rw [sum_range_succ']
   simp only [hdivpow, Nat.succ_ne_zero, ↓reduceIte, add_zero]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  rw [← Finset.mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun k hk => ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  rw [← mul_sum]
   congr 1
   symm
-  refine Finset.sum_subset (Finset.range_mono (by omega)) fun m _ hm => ?_
-  simp only [Finset.mem_range, not_lt] at hm
+  refine sum_subset (range_mono (by omega)) fun m _ hm => ?_
+  simp only [mem_range, not_lt] at hm
   exact hdivpow_eq_zero_of_lt f m (n - k) (by omega)
 
 -- LambertW(-x) Hurwitz sequence w(n) = -n^(n-1) for n >= 1, 0 for n = 0
@@ -255,7 +256,7 @@ private lemma hmul_exp_exp (c1 c2 : ℤ) (m : ℕ) :
     hmul (fun k => c1 ^ k) (fun k => c2 ^ k) m = (c1 + c2) ^ m := by
   simp only [hmul]
   rw [add_pow]
-  refine Finset.sum_congr rfl fun k _ => by ring
+  refine sum_congr rfl fun k _ => by ring
 
 private lemma hexp_wSeq_mod2 : ∀ n : ℕ, hexp wSeq n % 2 = ew2 n % 2 := by
   intro n
@@ -287,8 +288,8 @@ private lemma hexp_wSeq_mod2 : ∀ n : ℕ, hexp wSeq n % 2 = ew2 n % 2 := by
             (fun k => (if k = 1 then (1 : ℤ) else 0) + if Even k then 1 else 0) n =
           hmul (fun k => if Even k then (1 : ℤ) else 0) (fun k => if k = 1 then 1 else 0) n +
           hmul (fun k => if Even k then (1 : ℤ) else 0) (fun k => if Even k then 1 else 0) n := by
-        simp only [hmul, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun k _ => by ring
+        simp only [hmul, ← sum_add_distrib]
+        refine sum_congr rfl fun k _ => by ring
       rw [hadd]
       have ht1 : hmul (fun k => if Even k then (1 : ℤ) else 0) (fun k => if k = 1 then 1 else 0) n % 2 =
           if Odd n then 1 else 0 := by
@@ -296,7 +297,7 @@ private lemma hexp_wSeq_mod2 : ∀ n : ℕ, hexp wSeq n % 2 = ew2 n % 2 := by
         | zero => simp [hmul]
         | succ m =>
           simp only [hmul]
-          rw [Finset.sum_eq_single m]
+          rw [sum_eq_single m]
           · simp only [Nat.add_sub_cancel_left, ↓reduceIte, mul_one, Nat.choose_succ_self_right]
             have : Odd (m + 1) ↔ Even m := by rw [Nat.odd_add_one, Nat.not_odd_iff_even]
             by_cases he : Even m
@@ -304,9 +305,9 @@ private lemma hexp_wSeq_mod2 : ∀ n : ℕ, hexp wSeq n % 2 = ew2 n % 2 := by
               obtain ⟨r, rfl⟩ := he; omega
             · simp [he, mt this.mp he]
           · intro k hk hkm
-            have : m + 1 - k ≠ 1 := by have := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk); omega
+            have : m + 1 - k ≠ 1 := by have := Nat.lt_succ_iff.mp (mem_range.mp hk); omega
             simp [this]
-          · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
+          · intro h; exact absurd (mem_range.mpr (by omega)) h
       have ht2 : hmul (fun k => if Even k then (1 : ℤ) else 0) (fun k => if Even k then 1 else 0) n % 2 =
           if n = 0 then 1 else 0 := by
         cases n with
@@ -317,21 +318,21 @@ private lemma hexp_wSeq_mod2 : ∀ n : ℕ, hexp wSeq n % 2 = ew2 n % 2 := by
           by_cases hev : Even (m + 1)
           · have heq : hmul (fun k => if Even k then (1 : ℤ) else 0)
                 (fun k => if Even k then 1 else 0) (m + 1) =
-                ∑ k ∈ Finset.range (m + 2), if Even k then (Nat.choose (m + 1) k : ℤ) else 0 := by
+                ∑ k ∈ range (m + 2), if Even k then (Nat.choose (m + 1) k : ℤ) else 0 := by
               simp only [hmul]
-              refine Finset.sum_congr rfl fun k hk => ?_
-              have hkm : k ≤ m + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+              refine sum_congr rfl fun k hk => ?_
+              have hkm : k ≤ m + 1 := Nat.lt_succ_iff.mp (mem_range.mp hk)
               by_cases hke : Even k
               · have hmke : Even (m + 1 - k) := by
                   obtain ⟨a, ha⟩ := hev; obtain ⟨b, hb⟩ := hke; exact ⟨a - b, by omega⟩
                 simp [hke, hmke]
               · simp [hke]
             rw [heq]
-            have h2sum : 2 * ∑ k ∈ Finset.range (m + 2),
+            have h2sum : 2 * ∑ k ∈ range (m + 2),
                 (if Even k then (Nat.choose (m + 1) k : ℤ) else 0) =
                 (1 + 1 : ℤ) ^ (m + 1) + ((-1 : ℤ) + 1) ^ (m + 1) := by
-              rw [add_pow, add_pow, ← Finset.sum_add_distrib, Finset.mul_sum]
-              refine Finset.sum_congr rfl fun k _ => ?_
+              rw [add_pow, add_pow, ← sum_add_distrib, mul_sum]
+              refine sum_congr rfl fun k _ => ?_
               by_cases hke : Even k
               · simp only [hke, ↓reduceIte, one_pow, mul_one, one_mul, hke.neg_one_pow]; ring
               · have hko : Odd k := Nat.not_even_iff_odd.mp hke
@@ -342,14 +343,14 @@ private lemma hexp_wSeq_mod2 : ∀ n : ℕ, hexp wSeq n % 2 = ew2 n % 2 := by
               rw [show (1 + 1 : ℤ) = 2 by norm_num, show m + 1 = (m - 1) + 2 by omega, pow_add]
               ring
             rw [h2m] at h2sum
-            have : (∑ k ∈ Finset.range (m + 2), if Even k then (Nat.choose (m + 1) k : ℤ) else 0) =
+            have : (∑ k ∈ range (m + 2), if Even k then (Nat.choose (m + 1) k : ℤ) else 0) =
                 2 * (2 : ℤ) ^ (m - 1) := by linarith
             rw [this]; omega
           · have hzero : hmul (fun k => if Even k then (1 : ℤ) else 0)
                 (fun k => if Even k then 1 else 0) (m + 1) = 0 := by
               simp only [hmul]
-              refine Finset.sum_eq_zero fun k hk => ?_
-              have hkm : k ≤ m + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+              refine sum_eq_zero fun k hk => ?_
+              have hkm : k ≤ m + 1 := Nat.lt_succ_iff.mp (mem_range.mp hk)
               by_cases hke : Even k
               · have hmko : ¬Even (m + 1 - k) := by
                   intro h2
@@ -502,15 +503,15 @@ private lemma isZeroMod3_mul_egf {F : PowerSeries ℚ} (hF : IsZeroMod3 F) (g : 
   obtain ⟨f, rfl, hf⟩ := hF
   refine ⟨hmul f g, egf_mul f g, fun n => ?_⟩
   simp only [hmul]
-  rw [Finset.sum_int_mod]
-  have h0 : ∀ k ∈ Finset.range (n + 1),
+  rw [sum_int_mod]
+  have h0 : ∀ k ∈ range (n + 1),
       ((Nat.choose n k : ℤ) * f k * g (n - k)) % 3 = 0 := by
     intro k _
     rw [Int.mul_emod, Int.mul_emod (Nat.choose n k : ℤ), hf k]; norm_num
-  rw [Finset.sum_eq_zero h0]; norm_num
+  rw [sum_eq_zero h0]; norm_num
 
 private lemma isZeroMod3_X_mul {F : PowerSeries ℚ} (hF : IsZeroMod3 F) :
-    IsZeroMod3 (PowerSeries.X * F) := by
+    IsZeroMod3 (X * F) := by
   obtain ⟨f, rfl, hf⟩ := hF
   refine ⟨fun n => if n = 0 then 0 else (n : ℤ) * f (n - 1), egf_X_mul f, fun n => ?_⟩
   dsimp only
@@ -519,7 +520,7 @@ private lemma isZeroMod3_X_mul {F : PowerSeries ℚ} (hF : IsZeroMod3 F) :
   · rw [Int.mul_emod, hf (n - 1)]; norm_num
 
 private lemma isZeroMod3_X3_mul_egf (g : ℕ → ℤ) :
-    IsZeroMod3 (PowerSeries.X * (PowerSeries.X * (PowerSeries.X * egf g))) := by
+    IsZeroMod3 (X * (X * (X * egf g))) := by
   rw [egf_X_mul, egf_X_mul, egf_X_mul]
   refine isZeroMod3_of_egf fun n => ?_
   by_cases hn : n < 3
@@ -560,8 +561,8 @@ private lemma E_zero : E 0 = 1 := by
   rw [egf_one]; simp only [E]; congr 1; funext k; cases k <;> simp
 
 private lemma egf_w3 :
-    egf w3 = (2 : ℚ) • (PowerSeries.X * E 1) + PowerSeries.X * (PowerSeries.X * E 1) +
-      (2 : ℚ) • (PowerSeries.X * (PowerSeries.X * E (-1))) := by
+    egf w3 = (2 : ℚ) • (X * E 1) + X * (X * E 1) +
+      (2 : ℚ) • (X * (X * E (-1))) := by
   rw [show (2 : ℚ) = ((2 : ℤ) : ℚ) from rfl]
   simp only [E, egf_X_mul, egf_smul, egf_add]
   congr 1; funext k
@@ -576,9 +577,9 @@ private lemma egf_w3 :
       rw [← h1]; push_cast; ring
 
 private lemma egf_ew3 :
-    egf ew3 = E (-1) + (2 : ℚ) • (PowerSeries.X * 1) + PowerSeries.X * E (-1) +
-      PowerSeries.X * (PowerSeries.X * E 1) +
-      (2 : ℚ) • (PowerSeries.X * (PowerSeries.X * E (-1))) := by
+    egf ew3 = E (-1) + (2 : ℚ) • (X * 1) + X * E (-1) +
+      X * (X * E 1) +
+      (2 : ℚ) • (X * (X * E (-1))) := by
   rw [egf_one, show (2 : ℚ) = ((2 : ℤ) : ℚ) from rfl]
   simp only [E, egf_X_mul, egf_smul, egf_add]
   congr 1; funext k
@@ -595,8 +596,8 @@ private lemma egf_ew3 :
       rw [h1, h2]; push_cast; ring
 
 private lemma egf_a3 :
-    egf a3 = 1 + (2 : ℚ) • (PowerSeries.X * 1) + (2 : ℚ) • (PowerSeries.X * (PowerSeries.X * 1)) +
-      (2 : ℚ) • E (-1) + PowerSeries.X * E 1 + PowerSeries.X * (PowerSeries.X * E 1) := by
+    egf a3 = 1 + (2 : ℚ) • (X * 1) + (2 : ℚ) • (X * (X * 1)) +
+      (2 : ℚ) • E (-1) + X * E 1 + X * (X * E 1) := by
   rw [egf_one, show (2 : ℚ) = ((2 : ℤ) : ℚ) from rfl]
   simp only [E, egf_X_mul, egf_smul, egf_add]
   congr 1; funext k
@@ -619,27 +620,27 @@ private lemma ew3_ode_mod3 :
   have hzero : IsZeroMod3 (egf (fun k => ew3 (k + 1) - hmul (fun j => w3 (j + 1)) ew3 k)) := by
     rw [← egf_sub, ← egf_mul, ← egf_deriv, ← egf_deriv]
     -- Compute derivatives of egf ew3 and egf w3 directly!
-    have hd_E : ∀ c : ℤ, PowerSeries.derivative ℚ (E c) = (c : ℚ) • E c := by
+    have hd_E : ∀ c : ℤ, derivative ℚ (E c) = (c : ℚ) • E c := by
       intro c; simp only [E, egf_deriv, egf_smul]
       congr 1; funext k; rw [pow_succ]; ring
-    have hd_X : PowerSeries.derivative ℚ (PowerSeries.X : PowerSeries ℚ) = 1 :=
-      PowerSeries.derivative_X
+    have hd_X : derivative ℚ (X : PowerSeries ℚ) = 1 :=
+      derivative_X
     have hd_smul : ∀ (c : ℚ) (F : PowerSeries ℚ),
-        PowerSeries.derivative ℚ (c • F) = c • PowerSeries.derivative ℚ F := by
-      intro c F; ext k; simp only [PowerSeries.coeff_derivative, PowerSeries.coeff_smul, smul_eq_mul]; ring
-    have hd_1 : PowerSeries.derivative ℚ (1 : PowerSeries ℚ) = 0 := Derivation.map_one_eq_zero _
-    have hsmul_C : ∀ (c : ℚ) (F : PowerSeries ℚ), c • F = PowerSeries.C c * F := by
-      intro c F; ext r; simp [PowerSeries.coeff_C_mul]
-    have hdw3 : PowerSeries.derivative ℚ (egf w3) =
-        (2 : ℚ) • E 1 + (4 : ℚ) • (PowerSeries.X * E 1) + (4 : ℚ) • (PowerSeries.X * E (-1)) +
-        PowerSeries.X * (PowerSeries.X * E 1) - (2 : ℚ) • (PowerSeries.X * (PowerSeries.X * E (-1))) := by
+        derivative ℚ (c • F) = c • derivative ℚ F := by
+      intro c F; ext k; simp only [coeff_derivative, coeff_smul, smul_eq_mul]; ring
+    have hd_1 : derivative ℚ (1 : PowerSeries ℚ) = 0 := Derivation.map_one_eq_zero _
+    have hsmul_C : ∀ (c : ℚ) (F : PowerSeries ℚ), c • F = C c * F := by
+      intro c F; ext r; simp [coeff_C_mul]
+    have hdw3 : derivative ℚ (egf w3) =
+        (2 : ℚ) • E 1 + (4 : ℚ) • (X * E 1) + (4 : ℚ) • (X * E (-1)) +
+        X * (X * E 1) - (2 : ℚ) • (X * (X * E (-1))) := by
       rw [egf_w3]
       simp only [map_add, hd_smul, Derivation.leibniz, hd_X, hd_E]
       simp only [smul_eq_mul, hsmul_C, Int.cast_one, Int.cast_neg, map_one, map_neg, map_ofNat]
       ring
-    have hdew3 : PowerSeries.derivative ℚ (egf ew3) =
-        (2 : ℚ) • 1 + (2 : ℚ) • (PowerSeries.X * E 1) + (3 : ℚ) • (PowerSeries.X * E (-1)) +
-        PowerSeries.X * (PowerSeries.X * E 1) - (2 : ℚ) • (PowerSeries.X * (PowerSeries.X * E (-1))) := by
+    have hdew3 : derivative ℚ (egf ew3) =
+        (2 : ℚ) • 1 + (2 : ℚ) • (X * E 1) + (3 : ℚ) • (X * E (-1)) +
+        X * (X * E 1) - (2 : ℚ) • (X * (X * E (-1))) := by
       rw [egf_ew3]
       simp only [map_add, hd_smul, Derivation.leibniz, hd_X, hd_E, mul_one]
       simp only [smul_eq_mul, hsmul_C, Int.cast_one, Int.cast_neg, map_one, map_neg, map_ofNat]
@@ -647,9 +648,9 @@ private lemma ew3_ode_mod3 :
     rw [hdew3, hdw3, egf_ew3]
     -- Exact algebraic decomposition into X^1 * (mod 3 zero) + X^2 * (mod 3 zero) + X^3 * egf!
     have hE_id : ∀ F G : PowerSeries ℚ,
-        PowerSeries.X * (PowerSeries.X * (PowerSeries.X * F)) + G =
-        G + PowerSeries.X * (PowerSeries.X * (PowerSeries.X * F)) := fun F G => add_comm _ _
-    set X := (PowerSeries.X : PowerSeries ℚ)
+        X * (X * (X * F)) + G =
+        G + X * (X * (X * F)) := fun F G => add_comm _ _
+    set X := (X : PowerSeries ℚ)
     have hdecomp :
         ((2 : ℚ) • 1 + (2 : ℚ) • (X * E 1) + (3 : ℚ) • (X * E (-1)) +
           X * (X * E 1) - (2 : ℚ) • (X * (X * E (-1)))) -
@@ -665,11 +666,11 @@ private lemma ew3_ode_mod3 :
       have h11 : E 1 * E 1 = E 2 := E_mul 1 1
       have hm1m1 : E (-1) * E (-1) = E (-2) := E_mul (-1) (-1)
       simp only [hsmul_C]
-      have hCs : PowerSeries.C (2 : ℚ) = 2 ∧ PowerSeries.C (3 : ℚ) = 3 ∧
-          PowerSeries.C (4 : ℚ) = 4 ∧ PowerSeries.C (-2 : ℚ) = -2 ∧
-          PowerSeries.C (-4 : ℚ) = -4 ∧ PowerSeries.C (-6 : ℚ) = -6 ∧
-          PowerSeries.C (-9 : ℚ) = -9 ∧ PowerSeries.C (-12 : ℚ) = -12 ∧
-          PowerSeries.C (-13 : ℚ) = -13 := by
+      have hCs : C (2 : ℚ) = 2 ∧ C (3 : ℚ) = 3 ∧
+          C (4 : ℚ) = 4 ∧ C (-2 : ℚ) = -2 ∧
+          C (-4 : ℚ) = -4 ∧ C (-6 : ℚ) = -6 ∧
+          C (-9 : ℚ) = -9 ∧ C (-12 : ℚ) = -12 ∧
+          C (-13 : ℚ) = -13 := by
         refine ⟨map_ofNat _ 2, map_ofNat _ 3, map_ofNat _ 4, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         · rw [map_neg]; simp only [map_ofNat]
       rw [hCs.1, hCs.2.1, hCs.2.2.1, hCs.2.2.2.1, hCs.2.2.2.2.1, hCs.2.2.2.2.2.1,
@@ -737,9 +738,9 @@ private lemma a3_eq_mod3 :
     ∀ k : ℕ, (a3 k + hmul w3 (hmul a3 a3) k + ew3 k - if k = 0 then 1 else 0) % 3 = 0 := by
   have hzero : IsZeroMod3 (egf (fun k => a3 k + hmul w3 (hmul a3 a3) k + ew3 k - if k = 0 then 1 else 0)) := by
     rw [← egf_sub, ← egf_add, ← egf_add, ← egf_mul, ← egf_mul, ← egf_one, egf_a3, egf_w3, egf_ew3]
-    set X := (PowerSeries.X : PowerSeries ℚ)
-    have hsmul_C : ∀ (c : ℚ) (F : PowerSeries ℚ), c • F = PowerSeries.C c * F := by
-      intro c F; ext r; simp [PowerSeries.coeff_C_mul]
+    set X := (X : PowerSeries ℚ)
+    have hsmul_C : ∀ (c : ℚ) (F : PowerSeries ℚ), c • F = C c * F := by
+      intro c F; ext r; simp [coeff_C_mul]
     have h1m1 : E 1 * E (-1) = 1 := by rw [E_mul]; simpa using E_zero
     have h11 : E 1 * E 1 = E 2 := E_mul 1 1
     have hm1m1 : E (-1) * E (-1) = E (-2) := E_mul (-1) (-1)
@@ -761,7 +762,7 @@ private lemma a3_eq_mod3 :
           X * (X * ((16 : ℚ) • E (-1) + (16 : ℚ) • 1 + (20 : ℚ) • E 1 + (16 : ℚ) • E 2 + (4 : ℚ) • E 3)) +
           X * (X * (X * ((8 : ℚ) • E (-1) + (8 : ℚ) • 1 + (6 : ℚ) • E 1 + (4 : ℚ) • E 2 + E 3)))))) := by
       simp only [hsmul_C]
-      have hCs : ∀ n : ℕ, PowerSeries.C (n : ℚ) = (n : PowerSeries ℚ) := fun n => map_natCast _ n
+      have hCs : ∀ n : ℕ, C (n : ℚ) = (n : PowerSeries ℚ) := fun n => map_natCast _ n
       simp only [show (2 : ℚ) = ((2 : ℕ) : ℚ) from rfl, show (3 : ℚ) = ((3 : ℕ) : ℚ) from rfl,
         show (4 : ℚ) = ((4 : ℕ) : ℚ) from rfl, show (5 : ℚ) = ((5 : ℕ) : ℚ) from rfl,
         show (6 : ℚ) = ((6 : ℕ) : ℚ) from rfl, show (8 : ℚ) = ((8 : ℕ) : ℚ) from rfl,
@@ -830,9 +831,9 @@ private theorem main_proved :
         let A : PowerSeries ℚ := PowerSeries.mk (fun n => (a n : ℚ) / (Nat.factorial n : ℚ))
         let W : PowerSeries ℚ :=
           PowerSeries.mk (fun n => if n = 0 then 0 else -(((n : ℤ) ^ (n - 1) : ℤ) : ℚ) / (Nat.factorial n : ℚ))
-        ∑ n ∈ Finset.range (k + 1),
+        ∑ n ∈ range (k + 1),
           (1 / (Nat.factorial n : ℚ)) *
-            PowerSeries.coeff k ((A ^ n + W) ^ n) =
+            coeff k ((A ^ n + W) ^ n) =
         if k = 0 then 1 else 0) →
       ∀ n : ℕ, 6 < n →
         a n % 6 =
@@ -845,38 +846,38 @@ private theorem main_proved :
   intro a ha0 heq
   have hW_eq : PowerSeries.mk (fun n =>
       if n = 0 then (0 : ℚ) else -(((n : ℤ) ^ (n - 1) : ℤ) : ℚ) / (Nat.factorial n : ℚ)) = egf wSeq := by
-    ext n; simp only [egf, wSeq, PowerSeries.coeff_mk]
+    ext n; simp only [egf, wSeq, coeff_mk]
     split_ifs with h <;> simp [h]
   let b : ℕ → ℕ → ℤ := fun n k => (Nat.factorial n : ℤ) * hdivpow a n k + wSeq k
   have hsum_int : ∀ k : ℕ,
-      (∑ n ∈ Finset.range (k + 1), hdivpow (b n) n k) = if k = 0 then 1 else 0 := by
+      (∑ n ∈ range (k + 1), hdivpow (b n) n k) = if k = 0 then 1 else 0 := by
     intro k
     have hk := heq k
     have hterm : ∀ n : ℕ,
         (1 / (Nat.factorial n : ℚ)) *
-          PowerSeries.coeff k ((egf a ^ n + egf wSeq) ^ n) =
+          coeff k ((egf a ^ n + egf wSeq) ^ n) =
         (hdivpow (b n) n k : ℚ) / (Nat.factorial k : ℚ) := by
       intro n
       cases n with
       | zero =>
         simp only [Nat.factorial_zero, Nat.cast_one, div_one, pow_zero, one_mul,
-          PowerSeries.coeff_one, hdivpow]
+          coeff_one, hdivpow]
         split_ifs with h <;> simp [h]
       | succ n =>
         have hadd : egf a ^ (n + 1) + egf wSeq = egf (b (n + 1)) := by
           rw [egf_pow_eq a ha0 (n + 1), egf_add]
         have hb0 : b (n + 1) 0 = 0 := by simp [b, hdivpow, wSeq]
-        have hdp := congr_arg (PowerSeries.coeff k) (egf_hdivpow (b (n + 1)) hb0 (n + 1))
-        simp only [PowerSeries.coeff_smul, smul_eq_mul, egf, PowerSeries.coeff_mk] at hdp
+        have hdp := congr_arg (coeff k) (egf_hdivpow (b (n + 1)) hb0 (n + 1))
+        simp only [coeff_smul, smul_eq_mul, egf, coeff_mk] at hdp
         rw [hadd]; exact hdp
-    have hk' : (∑ n ∈ Finset.range (k + 1), (hdivpow (b n) n k : ℚ)) / (Nat.factorial k : ℚ) =
+    have hk' : (∑ n ∈ range (k + 1), (hdivpow (b n) n k : ℚ)) / (Nat.factorial k : ℚ) =
         if k = 0 then 1 else 0 := by
-      rw [Finset.sum_div]
+      rw [sum_div]
       rw [hW_eq] at hk
       dsimp only [egf] at hterm hk
       simpa only [hterm] using hk
     have hfk : (Nat.factorial k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have hq : ((∑ n ∈ Finset.range (k + 1), hdivpow (b n) n k : ℤ) : ℚ) =
+    have hq : ((∑ n ∈ range (k + 1), hdivpow (b n) n k : ℤ) : ℚ) =
         ((if k = 0 then (1 : ℤ) else 0 : ℤ) : ℚ) := by
       rw [Int.cast_sum]
       split_ifs at hk' ⊢ with hkz
@@ -890,8 +891,8 @@ private theorem main_proved :
     intro k hk1
     have hsum := congr_arg (· % 2) (hsum_int k)
     simp only [show k ≠ 0 by omega, ↓reduceIte, Int.zero_emod] at hsum
-    rw [Finset.sum_int_mod] at hsum
-    have hterm2 : ∀ n ∈ Finset.range (k + 1),
+    rw [sum_int_mod] at hsum
+    have hterm2 : ∀ n ∈ range (k + 1),
         hdivpow (b n) n k % 2 =
         (if n = 1 then a k + wSeq k else hdivpow wSeq n k) % 2 := by
       intro n _
@@ -906,25 +907,25 @@ private theorem main_proved :
         have : (Nat.factorial (n + 2) : ℤ) * hdivpow a (n + 2) j =
             2 * ((q : ℤ) * hdivpow a (n + 2) j) := by push_cast [hq]; ring
         rw [this]; omega
-    rw [Finset.sum_congr rfl hterm2] at hsum
-    have h1_mem : 1 ∈ Finset.range (k + 1) := Finset.mem_range.mpr (by omega)
-    have hsplit : (∑ n ∈ Finset.range (k + 1),
+    rw [sum_congr rfl hterm2] at hsum
+    have h1_mem : 1 ∈ range (k + 1) := mem_range.mpr (by omega)
+    have hsplit : (∑ n ∈ range (k + 1),
           (if n = 1 then a k + wSeq k else hdivpow wSeq n k) % 2) % 2 =
         (a k + hexp wSeq k) % 2 := by
-      rw [← Finset.sum_int_mod, ← Finset.add_sum_erase _ _ h1_mem]
+      rw [← sum_int_mod, ← add_sum_erase _ _ h1_mem]
       simp only [↓reduceIte]
-      have herase : ∑ x ∈ (Finset.range (k + 1)).erase 1,
+      have herase : ∑ x ∈ (range (k + 1)).erase 1,
             (if x = 1 then a k + wSeq k else hdivpow wSeq x k) =
           hexp wSeq k - wSeq k := by
         have hhexp : hexp wSeq k = hdivpow wSeq 1 k +
-            ∑ x ∈ (Finset.range (k + 1)).erase 1, hdivpow wSeq x k :=
-          (Finset.add_sum_erase _ _ h1_mem).symm
+            ∑ x ∈ (range (k + 1)).erase 1, hdivpow wSeq x k :=
+          (add_sum_erase _ _ h1_mem).symm
         rw [hdivpow_one wSeq k hk1] at hhexp
-        have hcongr : ∑ x ∈ (Finset.range (k + 1)).erase 1,
+        have hcongr : ∑ x ∈ (range (k + 1)).erase 1,
               (if x = 1 then a k + wSeq k else hdivpow wSeq x k) =
-            ∑ x ∈ (Finset.range (k + 1)).erase 1, hdivpow wSeq x k := by
-          refine Finset.sum_congr rfl fun x hx => ?_
-          simp [(Finset.mem_erase.mp hx).1]
+            ∑ x ∈ (range (k + 1)).erase 1, hdivpow wSeq x k := by
+          refine sum_congr rfl fun x hx => ?_
+          simp [(mem_erase.mp hx).1]
         rw [hcongr]; linarith
       rw [herase]; ring_nf
     rw [hsplit, Int.add_emod, hexp_wSeq_mod2 k] at hsum
@@ -940,14 +941,14 @@ private theorem main_proved :
           egf wSeq * (egf a * egf a) +
           (1 / (Nat.factorial 2 : ℚ)) • egf wSeq ^ 2 := by
         ext j
-        simp only [PowerSeries.coeff_smul, smul_eq_mul, map_add]
+        simp only [coeff_smul, smul_eq_mul, map_add]
         have hring : (egf a ^ 2 + egf wSeq) ^ 2 =
             egf a ^ 4 + (2 : ℚ) • (egf wSeq * (egf a * egf a)) + egf wSeq ^ 2 := by
           have : (2 : ℚ) • (egf wSeq * (egf a * egf a)) =
               2 * (egf wSeq * (egf a * egf a)) := by ext r; simp [two_mul]
           rw [this]; ring
         rw [hring]
-        simp only [map_add, PowerSeries.coeff_smul, smul_eq_mul]
+        simp only [map_add, coeff_smul, smul_eq_mul]
         norm_num [Nat.factorial]
         ring
       rw [hexp', egf_hdivpow a ha0 4, egf_mul, egf_mul, egf_hdivpow wSeq (by simp [wSeq]) 2,
@@ -971,8 +972,8 @@ private theorem main_proved :
       | succ k =>
         have hsum := congr_arg (· % 3) (hsum_int (k + 1))
         simp only [Nat.succ_ne_zero, ↓reduceIte, Int.zero_emod] at hsum
-        rw [Finset.sum_int_mod] at hsum
-        have hterm3 : ∀ n ∈ Finset.range (k + 2),
+        rw [sum_int_mod] at hsum
+        have hterm3 : ∀ n ∈ range (k + 2),
             hdivpow (b n) n (k + 1) % 3 =
             (if n = 1 then a (k + 1) + wSeq (k + 1)
              else if n = 2 then hmul wSeq (hmul a a) (k + 1) + hdivpow wSeq 2 (k + 1)
@@ -991,20 +992,20 @@ private theorem main_proved :
             have : (Nat.factorial (n + 3) : ℤ) * hdivpow a (n + 3) j =
                 3 * ((q : ℤ) * hdivpow a (n + 3) j) := by push_cast [hq]; ring
             rw [this]; omega
-        rw [Finset.sum_congr rfl hterm3] at hsum
-        have hred : (∑ n ∈ Finset.range (k + 2),
+        rw [sum_congr rfl hterm3] at hsum
+        have hred : (∑ n ∈ range (k + 2),
               (if n = 1 then a (k + 1) + wSeq (k + 1)
                else if n = 2 then hmul wSeq (hmul a a) (k + 1) + hdivpow wSeq 2 (k + 1)
                else hdivpow wSeq n (k + 1)) % 3) % 3 =
             (a (k + 1) + hmul wSeq (hmul a a) (k + 1) + hexp wSeq (k + 1)) % 3 := by
-          rw [← Finset.sum_int_mod]
-          have h1_mem : 1 ∈ Finset.range (k + 2) := Finset.mem_range.mpr (by omega)
-          have hrew : (∑ n ∈ Finset.range (k + 2),
+          rw [← sum_int_mod]
+          have h1_mem : 1 ∈ range (k + 2) := mem_range.mpr (by omega)
+          have hrew : (∑ n ∈ range (k + 2),
                 if n = 1 then a (k + 1) + wSeq (k + 1)
                 else if n = 2 then hmul wSeq (hmul a a) (k + 1) + hdivpow wSeq 2 (k + 1)
                 else hdivpow wSeq n (k + 1)) =
               a (k + 1) + (if k = 0 then 0 else hmul wSeq (hmul a a) (k + 1)) + hexp wSeq (k + 1) := by
-            have hdiff : ∀ n ∈ Finset.range (k + 2),
+            have hdiff : ∀ n ∈ range (k + 2),
                 (if n = 1 then a (k + 1) + wSeq (k + 1)
                  else if n = 2 then hmul wSeq (hmul a a) (k + 1) + hdivpow wSeq 2 (k + 1)
                  else hdivpow wSeq n (k + 1)) =
@@ -1016,36 +1017,36 @@ private theorem main_proved :
               · by_cases hn2 : n = 2
                 · subst hn2; simp; ring
                 · simp [hn1, hn2]
-            rw [Finset.sum_congr rfl hdiff, Finset.sum_add_distrib]
+            rw [sum_congr rfl hdiff, sum_add_distrib]
             change hexp wSeq (k + 1) + _ = _
             by_cases hk0 : k = 0
-            · subst hk0; simp [Finset.sum_range_succ]; ring
-            · have h2_mem : 2 ∈ (Finset.range (k + 2)).erase 1 :=
-                Finset.mem_erase.mpr ⟨by omega, Finset.mem_range.mpr (by omega)⟩
-              rw [← Finset.add_sum_erase _ _ h1_mem, ← Finset.add_sum_erase _ _ h2_mem]
+            · subst hk0; simp [sum_range_succ]; ring
+            · have h2_mem : 2 ∈ (range (k + 2)).erase 1 :=
+                mem_erase.mpr ⟨by omega, mem_range.mpr (by omega)⟩
+              rw [← add_sum_erase _ _ h1_mem, ← add_sum_erase _ _ h2_mem]
               simp only [↓reduceIte, show (2 : ℕ) ≠ 1 by omega, hk0]
-              have hrest : ∑ x ∈ ((Finset.range (k + 2)).erase 1).erase 2,
+              have hrest : ∑ x ∈ ((range (k + 2)).erase 1).erase 2,
                     (if x = 1 then a (k + 1) else if x = 2 then hmul wSeq (hmul a a) (k + 1) else 0) = 0 := by
-                refine Finset.sum_eq_zero fun x hx => ?_
-                have hx2 := (Finset.mem_erase.mp hx).1
-                have hx1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hx).2).1
+                refine sum_eq_zero fun x hx => ?_
+                have hx2 := (mem_erase.mp hx).1
+                have hx1 := (mem_erase.mp (mem_erase.mp hx).2).1
                 simp [hx1, hx2]
               rw [hrest]; ring
           rw [hrew]
           by_cases hk0 : k = 0
           · subst hk0
             have h0 : hmul wSeq (hmul a a) 1 = 0 := by
-              simp [hmul, Finset.sum_range_succ, wSeq, ha0]
+              simp [hmul, sum_range_succ, wSeq, ha0]
             simp [h0]
           · simp [hk0]
         rw [hred] at hsum
         -- Notice hmul wSeq (hmul a a) (k + 1) only depends on a j for j <= k since wSeq 0 = 0!
         have hwa2 : hmul wSeq (hmul a a) (k + 1) % 3 = hmul w3 (hmul a3 a3) (k + 1) % 3 := by
           rw [hmul, hmul]
-          rw [Finset.sum_int_mod]; conv_rhs => rw [Finset.sum_int_mod]
+          rw [sum_int_mod]; conv_rhs => rw [sum_int_mod]
           congr 1
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hjk : j ≤ k + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+          refine sum_congr rfl fun j hj => ?_
+          have hjk : j ≤ k + 1 := Nat.lt_succ_iff.mp (mem_range.mp hj)
           by_cases hj0 : j = 0
           · subst hj0; simp [wSeq, w3]
           · have hlt : k + 1 - j < k + 1 := by omega

@@ -41,7 +41,7 @@ open scoped Asymptotics Topology Nat
 
 namespace Hall394
 
-theorem least_start_spec {n : ℕ} (hn : 0 < n) :
+theorem q26 {n : ℕ} (hn : 0 < n) :
     0 < Erdos394.t 2 n ∧ n ∣ Erdos394.t 2 n * (Erdos394.t 2 n + 1) := by
   have hne : {m : ℕ | 0 < m ∧ n ∣ ∏ i ∈ range 2, (m + i)}.Nonempty :=
     ⟨n, hn, by simp [Finset.prod_range_succ]⟩
@@ -49,16 +49,7 @@ theorem least_start_spec {n : ℕ} (hn : 0 < n) :
   change 0 < Erdos394.t 2 n ∧ n ∣ ∏ i ∈ range 2, (Erdos394.t 2 n + i) at h
   simpa [Finset.prod_range_succ] using h
 
-theorem prime_factor_lower_bound {p n : ℕ} (hp : p.Prime) (hd : p ∣ n)
-    (hn : 0 < n) : p - 1 ≤ Erdos394.t 2 n := by
-  obtain ⟨hpos, ht⟩ := least_start_spec hn
-  rcases hp.dvd_mul.mp (hd.trans ht) with h | h
-  · have := Nat.le_of_dvd hpos h
-    omega
-  · have := Nat.le_of_dvd (by omega) h
-    omega
-
-theorem dvd_consecutive_iff_split (n m : ℕ) :
+theorem q39 (n m : ℕ) :
     n ∣ m * (m + 1) ↔ ∃ a b : ℕ, a * b = n ∧ a.Coprime b ∧ a ∣ m ∧ b ∣ m + 1 := by
   have hcop : m.Coprime (m + 1) := Nat.coprime_self_add_right.mpr (by simp)
   constructor
@@ -70,7 +61,7 @@ theorem dvd_consecutive_iff_split (n m : ℕ) :
     rw [← hab]
     exact Nat.mul_dvd_mul ha hb
 
-theorem large_prime_factorization_unique {a b p q cutoff : ℕ}
+theorem q21 {a b p q cutoff : ℕ}
     (ha : a.Prime) (hp : p.Prime) (hq : 0 < q)
     (ha' : cutoff < a) (hq' : q ≤ cutoff)
     (h : a * b = p * q) : a = p ∧ b = q := by
@@ -81,11 +72,11 @@ theorem large_prime_factorization_unique {a b p q cutoff : ℕ}
   subst p
   exact ⟨rfl, Nat.mul_left_cancel ha.pos h⟩
 
-theorem large_prime_on_one_side {p b m : ℕ} (hp : p.Prime)
+theorem q45 {p b m : ℕ} (hp : p.Prime)
     (h : p * b ∣ m * (m + 1)) :
     ∃ d k : ℕ, k * d = b ∧
       ((p * k ∣ m ∧ d ∣ m + 1) ∨ (p * k ∣ m + 1 ∧ d ∣ m)) := by
-  obtain ⟨a, c, hac, _, ha, hc⟩ := (dvd_consecutive_iff_split (p * b) m).mp h
+  obtain ⟨a, c, hac, _, ha, hc⟩ := (q39 (p * b) m).mp h
   have hd : p ∣ a * c := hac.symm ▸ Nat.dvd_mul_right p b
   rcases hp.dvd_mul.mp hd with hpa | hpc
   · obtain ⟨k, rfl⟩ := hpa
@@ -102,7 +93,7 @@ noncomputable def total (x : ℝ) : ℝ :=
 noncomputable def scale (x : ℝ) : ℝ :=
   x ^ 2 / (Real.log x) ^ (2 / 3 : ℝ)
 
-theorem refute_of_frequent_lower_bound
+theorem q9
     (h : ∃ d : ℝ, 0 < d ∧ ∃ᶠ x in atTop, d * scale x ≤ total x) :
     ¬ (type_of% @Erdos394.erdos_394.variants.hall_conjecture) := by
   intro hc
@@ -122,7 +113,7 @@ theorem refute_of_frequent_lower_bound
   rw [Real.norm_eq_abs, Real.norm_eq_abs, htotal, abs_of_pos hscale] at hbound
   exact (not_lt_of_ge (hlarge.trans hbound)) (mul_lt_mul_of_pos_right (by linarith) hscale)
 
-theorem card_mul_le_total {x a : ℝ} {S : Finset ℕ}
+theorem q71 {x a : ℝ} {S : Finset ℕ}
     (hsub : S ⊆ Icc 1 ⌊x⌋₊)
     (hlower : ∀ n ∈ S, a ≤ (Erdos394.t 2 n : ℝ)) :
     (S.card : ℝ) * a ≤ total x := by
@@ -132,23 +123,12 @@ theorem card_mul_le_total {x a : ℝ} {S : Finset ℕ}
     _ ≤ total x := Finset.sum_le_sum_of_subset_of_nonneg hsub
       (fun n _ _ => Nat.cast_nonneg _)
 
-theorem refute_of_frequently_many_large_starts
-    (h : ∃ d : ℝ, 0 < d ∧ ∃ᶠ x in atTop,
-      ∃ (S : Finset ℕ) (a : ℝ), S ⊆ Icc 1 ⌊x⌋₊ ∧
-        (∀ n ∈ S, a ≤ (Erdos394.t 2 n : ℝ)) ∧
-        d * scale x ≤ (S.card : ℝ) * a) :
-    ¬ (type_of% @Erdos394.erdos_394.variants.hall_conjecture) := by
-  obtain ⟨d, hd, hf⟩ := h
-  refine refute_of_frequent_lower_bound ⟨d, hd, hf.mono ?_⟩
-  rintro x ⟨S, a, hsub, hlower, hcard⟩
-  exact hcard.trans (card_mul_le_total hsub hlower)
-
-theorem refute_of_half_exponent
+theorem q46
     (h : ∃ d : ℝ, 0 < d ∧ ∃ᶠ x in atTop,
       d * (x ^ 2 / (Real.log x) ^ (1 / 2 : ℝ)) ≤ total x) :
     ¬ (type_of% @Erdos394.erdos_394.variants.hall_conjecture) := by
   obtain ⟨d, hd, h⟩ := h
-  refine refute_of_frequent_lower_bound ⟨d, hd, ?_⟩
+  refine q9 ⟨d, hd, ?_⟩
   have hx : ∀ᶠ x : ℝ in atTop, 1 ≤ Real.log x :=
     Real.tendsto_log_atTop.eventually (eventually_ge_atTop 1)
   refine ((h.and_eventually hx).mono ?_)
@@ -177,7 +157,7 @@ open scoped Asymptotics Topology Nat
 
 namespace Hall394Counting
 
-theorem card_sdiff_ge_of_cover {α β : Type*} [DecidableEq α]
+theorem q51 {α β : Type*} [DecidableEq α]
     (P : Finset α) (classes : Finset β) (bad : β → Finset α)
     {mass density cap : ℝ}
     (hP : mass ≤ (P.card : ℝ))
@@ -205,7 +185,7 @@ theorem card_sdiff_ge_of_cover {α β : Type*} [DecidableEq α]
     exact_mod_cast Finset.card_sdiff_add_card_inter P (classes.biUnion bad)
   linarith
 
-theorem weighted_sum_le_of_disjoint {α β : Type*} [DecidableEq α]
+theorem q31 {α β : Type*} [DecidableEq α]
     (U : Finset α) (B : Finset β) (S : β → Finset α) (f : α → ℝ)
     (weight : β → ℝ) (hdisj : (B : Set β).PairwiseDisjoint S)
     (hsub : ∀ b ∈ B, S b ⊆ U)
@@ -227,16 +207,7 @@ theorem weighted_sum_le_of_disjoint {α β : Type*} [DecidableEq α]
       obtain ⟨b, hb, hab⟩ := Finset.mem_biUnion.mp ha
       exact hsub b hb hab
 
-theorem eventually_loglog_le_log_rpow :
-    ∀ᶠ x : ℝ in atTop, Real.log (Real.log x) ≤ (Real.log x) ^ (1 / 6 : ℝ) := by
-  have h := Asymptotics.IsLittleO.comp_tendsto (isLittleO_log_rpow_atTop (show (0 : ℝ) < 1 / 6 by norm_num)) Real.tendsto_log_atTop
-  have hbound := Asymptotics.isLittleO_iff.mp h (show (0 : ℝ) < 1 by norm_num)
-  filter_upwards [hbound, eventually_gt_atTop (1 : ℝ)] with x hx h1
-  change ‖Real.log (Real.log x)‖ ≤ 1 * ‖(Real.log x) ^ (1 / 6 : ℝ)‖ at hx
-  rw [one_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos (Real.log_pos h1) _)] at hx
-  exact (le_abs_self _).trans hx
-
-theorem eventually_chebyshev_lower :
+theorem q35 :
     ∀ᶠ x : ℝ in atTop, x / (2 * Real.log x) ≤ (Nat.primeCounting ⌊x⌋₊ : ℝ) := by
   have hlog := Asymptotics.isLittleO_iff.mp Real.isLittleO_log_id_atTop
     (show (0 : ℝ) < 1 / 24 by norm_num)
@@ -257,7 +228,7 @@ theorem eventually_chebyshev_lower :
     _ ≤ _ := (div_le_div_of_nonneg_right hnum (Real.log_pos hx1).le).trans
       (Chebyshev.pi_ge' hx1)
 
-theorem eventually_chebyshev_interval :
+theorem q27 :
     ∀ᶠ x : ℝ in atTop, x / (4 * Real.log x) ≤
       (Nat.primeCounting ⌊x⌋₊ : ℝ) - Nat.primeCounting ⌊x / 16⌋₊ := by
   have ht : Tendsto (fun x : ℝ => x / 16) atTop atTop := by
@@ -265,7 +236,7 @@ theorem eventually_chebyshev_interval :
       (tendsto_const_mul_atTop_of_pos (show (0 : ℝ) < 16⁻¹ by norm_num)).2 tendsto_id
   have hup := ht.eventually (Chebyshev.eventually_primeCounting_le
     (show (0 : ℝ) < 1 / 2 by norm_num))
-  filter_upwards [eventually_chebyshev_lower, hup, eventually_ge_atTop (256 : ℝ)] with x hl hu hx
+  filter_upwards [q35, hup, eventually_ge_atTop (256 : ℝ)] with x hl hu hx
   have hy : 16 ≤ x / 16 := by linarith
   have hlogy : 0 < Real.log (x / 16) := Real.log_pos (by linarith)
   have hlogx : 0 < Real.log x := Real.log_pos (by linarith)
@@ -294,22 +265,22 @@ theorem eventually_chebyshev_interval :
   have heq : x / (2 * Real.log x) = 2 * (x / (4 * Real.log x)) := by ring
   linarith
 
-noncomputable def primeWindow (N : ℕ) : Finset ℕ :=
+noncomputable def q8 (N : ℕ) : Finset ℕ :=
   Nat.primesLE (N-1) \ Nat.primesLE ⌊(N : ℝ)/16⌋₊
 
-theorem eventually_primeWindow_card :
+theorem q32 :
     ∀ᶠ N : ℕ in atTop,
-      (N : ℝ) / (8 * Real.log N) ≤ ((primeWindow N).card : ℝ) := by
+      (N : ℝ) / (8 * Real.log N) ≤ ((q8 N).card : ℝ) := by
   have ht : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hinterval := ht.eventually eventually_chebyshev_interval
+  have hinterval := ht.eventually q27
   have hlog := ht.eventually ((Asymptotics.isLittleO_iff.mp Real.isLittleO_log_id_atTop
     (show (0 : ℝ) < 1/8 by norm_num)))
   filter_upwards [hinterval, hlog, eventually_ge_atTop (16 : ℕ)] with N hi hl hN
   have hsub : Nat.primesLE ⌊(N : ℝ)/16⌋₊ ⊆ Nat.primesLE (N-1) :=
     Nat.primesLE_mono (Nat.floor_le_of_le (by push_cast [Nat.cast_sub (by omega : 1 ≤ N)]; linarith [show (16 : ℝ) ≤ N by exact_mod_cast hN]))
-  have hdiff : ((primeWindow N).card : ℝ) =
+  have hdiff : ((q8 N).card : ℝ) =
       (Nat.primeCounting (N-1) : ℝ) - Nat.primeCounting ⌊(N : ℝ)/16⌋₊ := by
-    unfold primeWindow
+    unfold q8
     rw [Finset.card_sdiff_of_subset hsub, Nat.cast_sub (Finset.card_le_card hsub)]
     simp
   have hstep : (Nat.primeCounting N : ℝ) ≤ Nat.primeCounting (N-1) + 1 := by
@@ -355,7 +326,7 @@ namespace Hall394Progression
 def residue (N d r : ℕ) : Finset ℕ :=
   (range N).filter fun n => n % d = r
 
-theorem residue_card_bounds {N d r : ℕ} (hr : r < d) :
+theorem q63 {N d r : ℕ} (hr : r < d) :
     N / d ≤ (residue N d r).card ∧ (residue N d r).card ≤ N / d + 1 := by
   have hd : 0 < d := by omega
   constructor
@@ -393,7 +364,7 @@ theorem residue_card_bounds {N d r : ℕ} (hr : r < d) :
         _ = m % d + d * (m / d) := by rw [hnR, hmR, h]
         _ = m := Nat.mod_add_div m d
 
-theorem progression_divisibility_residue (q d a : ℕ) (hq : 0 < q) (hd : 0 < d)
+theorem q22 (q d a : ℕ) (hq : 0 < q) (hd : 0 < d)
     (hcop : q.Coprime d) :
     ∃ r < q * d, ∀ n : ℕ, n % q = a % q ∧ d ∣ n ↔ n % (q * d) = r := by
   let u := Nat.chineseRemainder hcop a 0
@@ -415,18 +386,18 @@ theorem progression_divisibility_residue (q d a : ℕ) (hq : 0 < q) (hd : 0 < d)
     exact ⟨(h'.of_dvd (Nat.dvd_mul_right q d)).trans u.2.1,
       (h'.of_dvd (Nat.dvd_mul_left d q)).trans u.2.2⟩
 
-theorem progression_mult_count {N q d a : ℕ} (hq : 0 < q) (hd : 0 < d)
+theorem q52 {N q d a : ℕ} (hq : 0 < q) (hd : 0 < d)
     (hcop : q.Coprime d) :
     N / (q * d) ≤ ((residue N q (a % q)).filter (fun n => d ∣ n)).card ∧
       ((residue N q (a % q)).filter (fun n => d ∣ n)).card ≤ N / (q * d) + 1 := by
-  obtain ⟨r, hr, hCRT⟩ := progression_divisibility_residue q d a hq hd hcop
+  obtain ⟨r, hr, hCRT⟩ := q22 q d a hq hd hcop
   have heq : (residue N q (a % q)).filter (fun n => d ∣ n) = residue N (q * d) r := by
     ext n
     simp only [residue, Finset.mem_filter, and_assoc, hCRT n]
   rw [heq]
-  exact residue_card_bounds hr
+  exact q63 hr
 
-theorem abs_progression_error {N q d a : ℕ} (hq : 0 < q) (hd : 0 < d)
+theorem q56 {N q d a : ℕ} (hq : 0 < q) (hd : 0 < d)
     (hcop : q.Coprime d) :
     |(((residue N q (a % q)).filter (fun n => d ∣ n)).card : ℝ) -
       (N : ℝ) / (q * d)| ≤ 1 := by
@@ -437,7 +408,7 @@ theorem abs_progression_error {N q d a : ℕ} (hq : 0 < q) (hd : 0 < d)
     exact_mod_cast (Nat.mod_add_div N M).symm
   have hmod : (N % M : ℕ) < M := Nat.mod_lt _ hM
   have hmod' : ((N % M : ℕ) : ℝ) < M := by exact_mod_cast hmod
-  obtain ⟨hlo, hhi⟩ := progression_mult_count (N := N) (a := a) hq hd hcop
+  obtain ⟨hlo, hhi⟩ := q52 (N := N) (a := a) hq hd hcop
   let C := ((residue N q (a % q)).filter (fun n => d ∣ n)).card
   have hlo' : ((N / M : ℕ) : ℝ) ≤ C := by exact_mod_cast hlo
   have hhi' : (C : ℝ) ≤ ((N / M : ℕ) : ℝ) + 1 := by exact_mod_cast hhi
@@ -463,13 +434,13 @@ open Finset
 
 namespace Hall394Sieve
 
-noncomputable def countMultiples (A : Finset ℕ) (d : ℕ) : ℝ :=
+noncomputable def q11 (A : Finset ℕ) (d : ℕ) : ℝ :=
   (A.filter fun n => d ∣ n).card
 
-theorem prime_count_le_weighted (A : Finset ℕ) (z : ℕ) (hz : 1 ≤ z)
+theorem q47 (A : Finset ℕ) (z : ℕ) (hz : 1 ≤ z)
     (w : ℕ → ℝ) (hw : w 1 = 1) :
     ((A.filter fun n => n.Prime ∧ z < n).card : ℝ) ≤
-      ∑ d ∈ Icc 1 z, ∑ e ∈ Icc 1 z, w d * w e * countMultiples A (d.lcm e) := by
+      ∑ d ∈ Icc 1 z, ∑ e ∈ Icc 1 z, w d * w e * q11 A (d.lcm e) := by
   let D := Icc 1 z
   let f := fun n : ℕ => ∑ d ∈ D, if d ∣ n then w d else 0
   have hmajor : ((A.filter fun n => n.Prime ∧ z < n).card : ℝ) ≤ ∑ n ∈ A, (f n)^2 := by
@@ -520,7 +491,7 @@ theorem prime_count_le_weighted (A : Finset ℕ) (z : ℕ) (hz : 1 ≤ z)
       apply Finset.sum_congr rfl
       intro e _
       rw [← Finset.sum_filter]
-      simp [countMultiples, mul_comm]
+      simp [q11, mul_comm]
 
 end Hall394Sieve
 
@@ -531,7 +502,7 @@ open Finset
 
 namespace Hall394SieveError
 
-theorem quadratic_le_model {ι : Type*} (D : Finset ι)
+theorem q65 {ι : Type*} (D : Finset ι)
     (w : ι → ℝ) (count model : ι → ι → ℝ) (E : ℝ)
     (_hE : 0 ≤ E)
     (herr : ∀ d ∈ D, ∀ e ∈ D, w d ≠ 0 → w e ≠ 0 →
@@ -570,7 +541,7 @@ open Finset
 
 namespace Hall394Weights
 
-theorem sum_totient_gcd {d e z : ℕ} (hd : d ∈ Icc 1 z) :
+theorem q78 {d e z : ℕ} (hd : d ∈ Icc 1 z) :
     ∑ k ∈ Icc 1 z, (if k ∣ d ∧ k ∣ e then (k.totient : ℝ) else 0) =
       (d.gcd e : ℝ) := by
   have hdpos : 0 < d := (mem_Icc.mp hd).1
@@ -587,7 +558,7 @@ theorem sum_totient_gcd {d e z : ℕ} (hd : d ∈ Icc 1 z) :
   rw [← Finset.sum_filter, hset]
   exact_mod_cast Nat.sum_totient (d.gcd e)
 
-theorem div_lcm_eq_div_mul_gcd {d e : ℕ} (hd : 0 < d) (he : 0 < e)
+theorem q53 {d e : ℕ} (hd : 0 < d) (he : 0 < e)
     (a b : ℝ) :
     a * b / (d.lcm e : ℝ) = (a / d) * (b / e) * (d.gcd e : ℝ) := by
   have hl : (d.lcm e : ℝ) ≠ 0 := by
@@ -602,7 +573,7 @@ theorem div_lcm_eq_div_mul_gcd {d e : ℕ} (hd : 0 < d) (he : 0 < e)
     _ = (a * b) * ((d.gcd e : ℝ) * (d.lcm e : ℝ)) := by rw [h]
     _ = _ := by ring
 
-theorem diagonal_main_term (z : ℕ) (w : ℕ → ℝ) :
+theorem q66 (z : ℕ) (w : ℕ → ℝ) :
     ∑ d ∈ Icc 1 z, ∑ e ∈ Icc 1 z, w d * w e / (d.lcm e : ℝ) =
       ∑ k ∈ Icc 1 z, (k.totient : ℝ) *
         (∑ d ∈ Icc 1 z, if k ∣ d then w d / d else 0)^2 := by
@@ -615,8 +586,8 @@ theorem diagonal_main_term (z : ℕ) (w : ℕ → ℝ) :
       intro d hd
       apply Finset.sum_congr rfl
       intro e he
-      rw [div_lcm_eq_div_mul_gcd (mem_Icc.mp hd).1 (mem_Icc.mp he).1]
-      rw [← sum_totient_gcd hd, Finset.mul_sum]
+      rw [q53 (mem_Icc.mp hd).1 (mem_Icc.mp he).1]
+      rw [← q78 hd, Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro k _
       split_ifs <;> simp
@@ -638,7 +609,7 @@ theorem diagonal_main_term (z : ℕ) (w : ℕ → ℝ) :
       by_cases hd : k ∣ d <;> by_cases he : k ∣ e <;>
         simp [hd, he, mul_comm]
 
-theorem moebius_sum_divisors (n : ℕ) :
+theorem q58 (n : ℕ) :
     ∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ) =
       if n = 1 then 1 else 0 := by
   have h := congrArg (fun f : ArithmeticFunction ℝ => f n)
@@ -646,7 +617,7 @@ theorem moebius_sum_divisors (n : ℕ) :
   simpa only [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.intCoe_apply,
     ArithmeticFunction.one_apply] using h
 
-theorem moebius_sum_divisors_interval {z k l : ℕ} (hk : k ∈ Icc 1 z)
+theorem q28 {z k l : ℕ} (hk : k ∈ Icc 1 z)
     (hl : 0 < l) :
     ∑ d ∈ Icc 1 z, (if l ∣ d ∧ d ∣ k then
         (ArithmeticFunction.moebius (k / d) : ℝ) else 0) =
@@ -680,7 +651,7 @@ theorem moebius_sum_divisors_interval {z k l : ℕ} (hk : k ∈ Icc 1 z)
         simp [hn, h]
     rw [← Finset.sum_filter, hfilter, Finset.sum_image (fun a _ b _ h => Nat.mul_left_cancel hl h)]
     simp_rw [hn, Nat.mul_div_mul_left _ _ hl]
-    rw [Nat.sum_div_divisors n (fun d => (ArithmeticFunction.moebius d : ℝ)), moebius_sum_divisors]
+    rw [Nat.sum_div_divisors n (fun d => (ArithmeticFunction.moebius d : ℝ)), q58]
     have heq' : l = l * n ↔ n = 1 := by simpa only [hn] using heq
     simp only [heq']
   · have hne : l ≠ k := fun h => hd (h ▸ dvd_rfl)
@@ -689,11 +660,11 @@ theorem moebius_sum_divisors_interval {z k l : ℕ} (hk : k ∈ Icc 1 z)
     intro d _
     exact if_neg fun h => hd (h.1.trans h.2)
 
-noncomputable def invertMultiples (z : ℕ) (y : ℕ → ℝ) (d : ℕ) : ℝ :=
+noncomputable def q4 (z : ℕ) (y : ℕ → ℝ) (d : ℕ) : ℝ :=
   ∑ k ∈ Icc 1 z, if d ∣ k then (ArithmeticFunction.moebius (k / d) : ℝ) * y k else 0
 
-theorem sum_invertMultiples {z l : ℕ} (hl : l ∈ Icc 1 z) (y : ℕ → ℝ) :
-    ∑ d ∈ Icc 1 z, (if l ∣ d then invertMultiples z y d else 0) = y l := by
+theorem q64 {z l : ℕ} (hl : l ∈ Icc 1 z) (y : ℕ → ℝ) :
+    ∑ d ∈ Icc 1 z, (if l ∣ d then q4 z y d else 0) = y l := by
   classical
   let D := Icc 1 z
   let mu := fun n : ℕ => (ArithmeticFunction.moebius n : ℝ)
@@ -709,7 +680,7 @@ theorem sum_invertMultiples {z l : ℕ} (hl : l ∈ Icc 1 z) (y : ℕ → ℝ) :
     _ = ∑ k ∈ D, (if l = k then 1 else (0 : ℝ)) * y k := by
       apply Finset.sum_congr rfl
       intro k hk
-      rw [← moebius_sum_divisors_interval hk (mem_Icc.mp hl).1, Finset.sum_mul]
+      rw [← q28 hk (mem_Icc.mp hl).1, Finset.sum_mul]
       apply Finset.sum_congr rfl
       intro d _
       split_ifs <;> simp [mu]
@@ -720,10 +691,10 @@ theorem sum_invertMultiples {z l : ℕ} (hl : l ∈ Icc 1 z) (y : ℕ → ℝ) :
         simp [Ne.symm hb]
       · exact fun h => (h hl).elim
 
-noncomputable def sieveMass (z q : ℕ) : ℝ :=
+noncomputable def q2 (z q : ℕ) : ℝ :=
   ∑ k ∈ Icc 1 z, if Squarefree k ∧ k.Coprime q then (k.totient : ℝ)⁻¹ else 0
 
-theorem sieveMass_pos {z : ℕ} (hz : 1 ≤ z) (q : ℕ) : 0 < sieveMass z q := by
+theorem q19 {z : ℕ} (hz : 1 ≤ z) (q : ℕ) : 0 < q2 z q := by
   classical
   have hmem : 1 ∈ Icc 1 z := by simp [hz]
   have hnonneg : ∀ k ∈ Icc 1 z,
@@ -734,34 +705,34 @@ theorem sieveMass_pos {z : ℕ} (hz : 1 ≤ z) (q : ℕ) : 0 < sieveMass z q := 
   simp at h
   exact lt_of_lt_of_le (by norm_num) h
 
-noncomputable def targetWeights (z q k : ℕ) : ℝ :=
+noncomputable def q0 (z q k : ℕ) : ℝ :=
   if Squarefree k ∧ k.Coprime q then
-    (ArithmeticFunction.moebius k : ℝ) * (k.totient : ℝ)⁻¹ / sieveMass z q else 0
+    (ArithmeticFunction.moebius k : ℝ) * (k.totient : ℝ)⁻¹ / q2 z q else 0
 
-noncomputable def selbergWeights (z q d : ℕ) : ℝ :=
-  d * invertMultiples z (targetWeights z q) d
+noncomputable def q1 (z q d : ℕ) : ℝ :=
+  d * q4 z (q0 z q) d
 
-theorem selberg_diagonal {z : ℕ} (hz : 1 ≤ z) (q : ℕ) :
+theorem q74 {z : ℕ} (hz : 1 ≤ z) (q : ℕ) :
     (∑ d ∈ Icc 1 z, ∑ e ∈ Icc 1 z,
-      selbergWeights z q d * selbergWeights z q e / (d.lcm e : ℝ)) = (sieveMass z q)⁻¹ := by
+      q1 z q d * q1 z q e / (d.lcm e : ℝ)) = (q2 z q)⁻¹ := by
   classical
-  have hmass := sieveMass_pos hz q
+  have hmass := q19 hz q
   have hrow : ∀ k ∈ Icc 1 z,
-      (∑ d ∈ Icc 1 z, if k ∣ d then selbergWeights z q d / d else 0) =
-        targetWeights z q k := by
+      (∑ d ∈ Icc 1 z, if k ∣ d then q1 z q d / d else 0) =
+        q0 z q k := by
     intro k hk
-    rw [← sum_invertMultiples hk (targetWeights z q)]
+    rw [← q64 hk (q0 z q)]
     apply Finset.sum_congr rfl
     intro d hd
     have hd' : (d : ℝ) ≠ 0 := by exact_mod_cast (show 0 < d from (mem_Icc.mp hd).1).ne'
-    split_ifs <;> simp [selbergWeights, hd']
-  rw [diagonal_main_term]
+    split_ifs <;> simp [q1, hd']
+  rw [q66]
   calc
-    _ = ∑ k ∈ Icc 1 z, (k.totient : ℝ) * (targetWeights z q k)^2 :=
+    _ = ∑ k ∈ Icc 1 z, (k.totient : ℝ) * (q0 z q k)^2 :=
       Finset.sum_congr rfl fun k hk => by rw [hrow k hk]
     _ = ∑ k ∈ Icc 1 z,
         (if Squarefree k ∧ k.Coprime q then (k.totient : ℝ)⁻¹ else 0) /
-          (sieveMass z q)^2 := by
+          (q2 z q)^2 := by
       apply Finset.sum_congr rfl
       intro k hk
       by_cases hg : Squarefree k ∧ k.Coprime q
@@ -769,82 +740,82 @@ theorem selberg_diagonal {z : ℕ} (hz : 1 ≤ z) (q : ℕ) :
           exact_mod_cast (Nat.totient_pos.mpr (mem_Icc.mp hk).1).ne'
         have hmu : (ArithmeticFunction.moebius k : ℝ)^2 = 1 := by
           exact_mod_cast ArithmeticFunction.moebius_sq_eq_one_of_squarefree hg.1
-        simp only [targetWeights, if_pos hg, div_pow, mul_pow, hmu, one_mul]
+        simp only [q0, if_pos hg, div_pow, mul_pow, hmu, one_mul]
         field_simp
-      · simp [targetWeights, hg]
+      · simp [q0, hg]
     _ = _ := by
       simp_rw [div_eq_mul_inv, ← Finset.sum_mul]
-      change sieveMass z q / sieveMass z q ^ 2 = _
+      change q2 z q / q2 z q ^ 2 = _
       field_simp
 
-theorem selbergWeights_one {z : ℕ} (hz : 1 ≤ z) (q : ℕ) :
-    selbergWeights z q 1 = 1 := by
+theorem q67 {z : ℕ} (hz : 1 ≤ z) (q : ℕ) :
+    q1 z q 1 = 1 := by
   classical
-  have hp := sieveMass_pos hz q
-  simp only [selbergWeights, Nat.cast_one, one_mul, invertMultiples, one_dvd,
+  have hp := q19 hz q
+  simp only [q1, Nat.cast_one, one_mul, q4, one_dvd,
     if_true, Nat.div_one]
   calc
     _ = ∑ k ∈ Icc 1 z,
         (if Squarefree k ∧ k.Coprime q then (k.totient : ℝ)⁻¹ else 0) /
-          sieveMass z q := by
+          q2 z q := by
       apply Finset.sum_congr rfl
       intro k _
       by_cases hg : Squarefree k ∧ k.Coprime q
       · have hmu : (ArithmeticFunction.moebius k : ℝ)^2 = 1 := by
           exact_mod_cast ArithmeticFunction.moebius_sq_eq_one_of_squarefree hg.1
-        simp only [targetWeights, if_pos hg, ← mul_div_assoc, ← mul_assoc,
+        simp only [q0, if_pos hg, ← mul_div_assoc, ← mul_assoc,
           ← pow_two, hmu, one_mul]
-      · simp [targetWeights, hg]
+      · simp [q0, hg]
     _ = 1 := by
       simp_rw [div_eq_mul_inv, ← Finset.sum_mul]
       exact div_self hp.ne'
 
-theorem selbergWeights_eq_zero_of_not_coprime {z q d : ℕ} (h : ¬ d.Coprime q) :
-    selbergWeights z q d = 0 := by
+theorem q6 {z q d : ℕ} (h : ¬ d.Coprime q) :
+    q1 z q d = 0 := by
   classical
-  unfold selbergWeights invertMultiples
+  unfold q1 q4
   suffices heq : (∑ k ∈ Icc 1 z, if d ∣ k then
-      (ArithmeticFunction.moebius (k / d) : ℝ) * targetWeights z q k else 0) = 0 by simp [heq]
+      (ArithmeticFunction.moebius (k / d) : ℝ) * q0 z q k else 0) = 0 by simp [heq]
   apply Finset.sum_eq_zero
   intro k _
   by_cases hd : d ∣ k
   · have hk : ¬ k.Coprime q := fun hc => h (hc.of_dvd_left hd)
-    simp [hd, targetWeights, hk]
+    simp [hd, q0, hk]
   · simp [hd]
 
-theorem abs_selbergWeights_le {z : ℕ} (hz : 1 ≤ z) (q d : ℕ) :
-    |selbergWeights z q d| ≤ d := by
+theorem q57 {z : ℕ} (hz : 1 ≤ z) (q d : ℕ) :
+    |q1 z q d| ≤ d := by
   classical
-  have hp := sieveMass_pos hz q
-  have hsum : |invertMultiples z (targetWeights z q) d| ≤ 1 := by
-    unfold invertMultiples
+  have hp := q19 hz q
+  have hsum : |q4 z (q0 z q) d| ≤ 1 := by
+    unfold q4
     calc
       _ ≤ ∑ k ∈ Icc 1 z, |if d ∣ k then
-          (ArithmeticFunction.moebius (k / d) : ℝ) * targetWeights z q k else 0| :=
+          (ArithmeticFunction.moebius (k / d) : ℝ) * q0 z q k else 0| :=
         Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ k ∈ Icc 1 z,
           (if Squarefree k ∧ k.Coprime q then (k.totient : ℝ)⁻¹ else 0) /
-            sieveMass z q := by
+            q2 z q := by
         apply Finset.sum_le_sum
         intro k hk
         by_cases hg : Squarefree k ∧ k.Coprime q
-        · have hg' : 0 ≤ (k.totient : ℝ)⁻¹ / sieveMass z q := by positivity
+        · have hg' : 0 ≤ (k.totient : ℝ)⁻¹ / q2 z q := by positivity
           by_cases hd : d ∣ k
           · have hmu : |(ArithmeticFunction.moebius k : ℝ)| = 1 := by
               exact_mod_cast ArithmeticFunction.abs_moebius_eq_one_of_squarefree hg.1
             have hmu' : |(ArithmeticFunction.moebius (k / d) : ℝ)| ≤ 1 := by
               exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := k / d)
-            simp only [if_pos hd, if_pos hg, targetWeights, abs_mul, abs_div, hmu, one_mul,
+            simp only [if_pos hd, if_pos hg, q0, abs_mul, abs_div, hmu, one_mul,
               abs_of_nonneg (show 0 ≤ (k.totient : ℝ)⁻¹ by positivity), abs_of_pos hp]
             simpa using mul_le_mul_of_nonneg_right hmu' hg'
           · simp only [if_neg hd, if_pos hg, abs_zero]
             exact hg'
-        · simp [targetWeights, hg]
+        · simp [q0, hg]
       _ = 1 := by
         simp_rw [div_eq_mul_inv, ← Finset.sum_mul]
-        change sieveMass z q * (sieveMass z q)⁻¹ = 1
+        change q2 z q * (q2 z q)⁻¹ = 1
         exact mul_inv_cancel₀ hp.ne'
-  rw [selbergWeights, abs_mul, abs_of_nonneg (Nat.cast_nonneg d)]
+  rw [q1, abs_mul, abs_of_nonneg (Nat.cast_nonneg d)]
   simpa only [mul_one] using mul_le_mul_of_nonneg_left hsum (Nat.cast_nonneg (α := ℝ) d)
 
 end Hall394Weights
@@ -863,14 +834,14 @@ open Finset Hall394Progression Hall394Sieve Hall394SieveError Hall394Weights
 
 namespace Hall394PrimeProgression
 
-theorem count_prime_progression {N q a z : ℕ} (hq : 0 < q) (hz : 1 ≤ z) :
+theorem q48 {N q a z : ℕ} (hq : 0 < q) (hz : 1 ≤ z) :
     (((residue N q (a % q)).filter (fun n => n.Prime ∧ z < n)).card : ℝ) ≤
-      (N : ℝ) / q / sieveMass z q + (z : ℝ)^4 := by
-  let w := selbergWeights z q
+      (N : ℝ) / q / q2 z q + (z : ℝ)^4 := by
+  let w := q1 z q
   let A := residue N q (a % q)
   have hmodel :
       (∑ d ∈ Icc 1 z, ∑ e ∈ Icc 1 z, w d * w e *
-        ((N : ℝ) / q / (d.lcm e : ℝ))) = (N : ℝ) / q / sieveMass z q := by
+        ((N : ℝ) / q / (d.lcm e : ℝ))) = (N : ℝ) / q / q2 z q := by
     calc
       _ = (N : ℝ) / q *
           (∑ d ∈ Icc 1 z, ∑ e ∈ Icc 1 z, w d * w e / (d.lcm e : ℝ)) := by
@@ -880,26 +851,26 @@ theorem count_prime_progression {N q a z : ℕ} (hq : 0 < q) (hz : 1 ≤ z) :
         apply Finset.sum_congr rfl
         intro e _
         ring
-      _ = _ := by rw [show w = selbergWeights z q from rfl, selberg_diagonal hz q]; rfl
+      _ = _ := by rw [show w = q1 z q from rfl, q74 hz q]; rfl
   have hg : (∑ d ∈ Icc 1 z, |w d|) ≤ (z : ℝ)^2 := by
     calc
       _ ≤ ∑ _d ∈ Icc 1 z, (z : ℝ) := by
         apply Finset.sum_le_sum
         intro d hd
-        exact (abs_selbergWeights_le hz q d).trans (by exact_mod_cast (mem_Icc.mp hd).2)
+        exact (q57 hz q d).trans (by exact_mod_cast (mem_Icc.mp hd).2)
       _ = _ := by simp [Nat.card_Icc, pow_two]
   have hg0 : 0 ≤ ∑ d ∈ Icc 1 z, |w d| :=
     Finset.sum_nonneg fun _ _ => abs_nonneg _
   have herr :
       ∀ d ∈ Icc 1 z, ∀ e ∈ Icc 1 z, w d ≠ 0 → w e ≠ 0 →
-        |countMultiples A (d.lcm e) - (N : ℝ) / q / (d.lcm e : ℝ)| ≤ 1 := by
+        |q11 A (d.lcm e) - (N : ℝ) / q / (d.lcm e : ℝ)| ≤ 1 := by
     intro d hd e he hwd hwe
     have hdq : d.Coprime q := by
       by_contra h
-      exact hwd (selbergWeights_eq_zero_of_not_coprime h)
+      exact hwd (q6 h)
     have heq : e.Coprime q := by
       by_contra h
-      exact hwe (selbergWeights_eq_zero_of_not_coprime h)
+      exact hwe (q6 h)
     have hcop : q.Coprime (d.lcm e) :=
       ((Nat.coprime_mul_iff_left.mpr ⟨hdq, heq⟩).of_dvd_left (Nat.lcm_dvd_mul d e)).symm
     have hpos : 0 < d.lcm e :=
@@ -907,9 +878,9 @@ theorem count_prime_progression {N q a z : ℕ} (hq : 0 < q) (hz : 1 ≤ z) :
         (show 0 < d from (mem_Icc.mp hd).1).ne'
         (show 0 < e from (mem_Icc.mp he).1).ne')
     rw [div_div]
-    exact abs_progression_error (N := N) (a := a) hq hpos hcop
-  have h := (prime_count_le_weighted A z hz w (selbergWeights_one hz q)).trans
-    (quadratic_le_model (Icc 1 z) w (fun d e => countMultiples A (d.lcm e))
+    exact q56 (N := N) (a := a) hq hpos hcop
+  have h := (q47 A z hz w (q67 hz q)).trans
+    (q65 (Icc 1 z) w (fun d e => q11 A (d.lcm e))
       (fun d e => (N : ℝ) / q / (d.lcm e : ℝ)) 1 (by norm_num) herr)
   rw [hmodel, one_mul] at h
   have hg' : (∑ d ∈ Icc 1 z, |w d|)^2 ≤ (z : ℝ)^4 := by
@@ -930,7 +901,7 @@ namespace Hall394Harmonic
 
 noncomputable def weight (n : ℕ) : ℝ := (n : ℝ)⁻¹
 
-theorem sum_multiples_weight_le (z d : ℕ) (hd : 0 < d) :
+theorem q14 (z d : ℕ) (hd : 0 < d) :
     (∑ n ∈ (Icc 1 z).filter (fun n => d ∣ n), weight n) ≤
       weight d * ∑ n ∈ Icc 1 z, weight n := by
   have hset : (Icc 1 z).filter (fun n => d ∣ n) =
@@ -955,7 +926,7 @@ theorem sum_multiples_weight_le (z d : ℕ) (hd : 0 < d) :
   intro n hn
   exact mem_Icc.mpr ⟨(mem_Icc.mp hn).1, (mem_Icc.mp hn).2.trans (Nat.div_le_self _ _)⟩
 
-theorem sum_reciprocal_squares_le (z : ℕ) :
+theorem q40 (z : ℕ) :
     ∑ n ∈ Icc 2 z, ((n : ℝ)^2)⁻¹ ≤ 3 / 4 := by
   induction z with
   | zero => norm_num
@@ -989,7 +960,7 @@ theorem sum_reciprocal_squares_le (z : ℕ) :
         linarith)
     · interval_cases z <;> norm_num
 
-theorem weighted_cover_le {ι α : Type*} (U : Finset α) (J : Finset ι)
+theorem q23 {ι α : Type*} (U : Finset α) (J : Finset ι)
     (f : α → ℝ) (hf : ∀ n ∈ U, 0 ≤ f n)
     (bad : α → Prop) [DecidablePred bad]
     (covers : ι → α → Prop) [∀ j, DecidablePred (covers j)]
@@ -1007,7 +978,7 @@ theorem weighted_cover_le {ι α : Type*} (U : Finset α) (J : Finset ι)
   · rw [if_neg h]
     exact Finset.sum_nonneg fun _ _ => by split_ifs <;> simp [hf n hn]
 
-theorem nonsquarefree_weight_le (z : ℕ) :
+theorem q49 (z : ℕ) :
     (∑ n ∈ (Icc 1 z).filter (fun n => ¬ Squarefree n), weight n) ≤
       (3 / 4 : ℝ) * ∑ n ∈ Icc 1 z, weight n := by
   classical
@@ -1015,7 +986,7 @@ theorem nonsquarefree_weight_le (z : ℕ) :
   have hH : 0 ≤ H := Finset.sum_nonneg fun n _ => by unfold weight; positivity
   calc
     _ ≤ ∑ j ∈ Icc 2 z, ∑ n ∈ (Icc 1 z).filter (fun n => j * j ∣ n), weight n := by
-      apply weighted_cover_le (hf := fun n _ => by unfold weight; positivity)
+      apply q23 (hf := fun n _ => by unfold weight; positivity)
       intro n hn hbad
       rw [Nat.squarefree_iff_prime_squarefree] at hbad
       push Not at hbad
@@ -1027,19 +998,19 @@ theorem nonsquarefree_weight_le (z : ℕ) :
       apply Finset.sum_le_sum
       intro j hj
       have hj' : 0 < j := lt_of_lt_of_le (by decide : 0 < 2) (mem_Icc.mp hj).1
-      exact sum_multiples_weight_le z _ (Nat.mul_pos hj' hj')
+      exact q14 z _ (Nat.mul_pos hj' hj')
     _ ≤ _ := by
       rw [← Finset.sum_mul]
       apply mul_le_mul_of_nonneg_right _ hH
-      simpa only [weight, Nat.cast_mul, pow_two] using sum_reciprocal_squares_le z
+      simpa only [weight, Nat.cast_mul, pow_two] using q40 z
 
-theorem noncoprime_weight_le (z q : ℕ) (hq : q ≠ 0) :
+theorem q59 (z q : ℕ) (hq : q ≠ 0) :
     (∑ n ∈ (Icc 1 z).filter (fun n => ¬ n.Coprime q), weight n) ≤
       (∑ p ∈ q.primeFactors, weight p) * ∑ n ∈ Icc 1 z, weight n := by
   classical
   calc
     _ ≤ ∑ p ∈ q.primeFactors, ∑ n ∈ (Icc 1 z).filter (fun n => p ∣ n), weight n := by
-      apply weighted_cover_le (hf := fun n _ => by unfold weight; positivity)
+      apply q23 (hf := fun n _ => by unfold weight; positivity)
       intro n _ hbad
       by_contra h
       apply hbad
@@ -1050,17 +1021,17 @@ theorem noncoprime_weight_le (z q : ℕ) (hq : q ≠ 0) :
       rw [Finset.sum_mul]
       apply Finset.sum_le_sum
       intro p hp
-      exact sum_multiples_weight_le z p (Nat.prime_of_mem_primeFactors hp).pos
+      exact q14 z p (Nat.prime_of_mem_primeFactors hp).pos
 
-theorem good_weight_ge (z q : ℕ) (hq : q ≠ 0)
+theorem q41 (z q : ℕ) (hq : q ≠ 0)
     (hsmall : ∑ p ∈ q.primeFactors, weight p ≤ 1 / 8) :
     (1 / 8 : ℝ) * (∑ n ∈ Icc 1 z, weight n) ≤
       ∑ n ∈ Icc 1 z, if Squarefree n ∧ n.Coprime q then weight n else 0 := by
   classical
   let H := ∑ n ∈ Icc 1 z, weight n
   have hH : 0 ≤ H := sum_nonneg fun n _ => inv_nonneg.mpr (Nat.cast_nonneg n)
-  have hs := nonsquarefree_weight_le z
-  have hc := (noncoprime_weight_le z q hq).trans
+  have hs := q49 z
+  have hc := (q59 z q hq).trans
     (mul_le_mul_of_nonneg_right hsmall hH)
   have hsplit : H ≤
       (∑ n ∈ Icc 1 z, if Squarefree n ∧ n.Coprime q then weight n else 0) +
@@ -1074,7 +1045,7 @@ theorem good_weight_ge (z q : ℕ) (hq : q ≠ 0)
   dsimp only [H] at hsplit
   linarith
 
-theorem log_le_sum_weights (z : ℕ) :
+theorem q20 (z : ℕ) :
     Real.log (z : ℝ) ≤ ∑ n ∈ Icc 1 z, weight n := by
   simpa [weight, harmonic_eq_sum_Icc] using
     log_le_harmonic_floor (z : ℝ) (Nat.cast_nonneg z)
@@ -1090,18 +1061,18 @@ open Finset
 
 namespace Hall394UniformProgression
 
-theorem sieveMass_ge_log_div_eight (z q : ℕ) (hq : q ≠ 0)
+theorem q36 (z q : ℕ) (hq : q ≠ 0)
     (hsmall : ∑ p ∈ q.primeFactors, Hall394Harmonic.weight p ≤ 1 / 8) :
-    Real.log (z : ℝ) / 8 ≤ Hall394Weights.sieveMass z q := by
+    Real.log (z : ℝ) / 8 ≤ Hall394Weights.q2 z q := by
   classical
   calc
     _ = (1 / 8 : ℝ) * Real.log (z : ℝ) := by ring
     _ ≤ (1 / 8 : ℝ) * ∑ n ∈ Icc 1 z, Hall394Harmonic.weight n :=
-      mul_le_mul_of_nonneg_left (Hall394Harmonic.log_le_sum_weights z) (by norm_num)
+      mul_le_mul_of_nonneg_left (Hall394Harmonic.q20 z) (by norm_num)
     _ ≤ ∑ n ∈ Icc 1 z, if Squarefree n ∧ n.Coprime q then Hall394Harmonic.weight n else 0 :=
-      Hall394Harmonic.good_weight_ge z q hq hsmall
+      Hall394Harmonic.q41 z q hq hsmall
     _ ≤ _ := by
-      unfold Hall394Weights.sieveMass
+      unfold Hall394Weights.q2
       apply Finset.sum_le_sum
       intro n hn
       by_cases hg : Squarefree n ∧ n.Coprime q
@@ -1111,22 +1082,22 @@ theorem sieveMass_ge_log_div_eight (z q : ℕ) (hq : q ≠ 0)
         exact inv_anti₀ hp (by exact_mod_cast Nat.totient_le n)
       · simp only [if_neg hg, le_refl]
 
-theorem count_prime_progression_log {N q a z : ℕ} (hq : 0 < q) (hz : 1 < z)
+theorem q33 {N q a z : ℕ} (hq : 0 < q) (hz : 1 < z)
     (hsmall : ∑ p ∈ q.primeFactors, Hall394Harmonic.weight p ≤ 1 / 8) :
     (((Hall394Progression.residue N q (a % q)).filter
       (fun n => n.Prime ∧ z < n)).card : ℝ) ≤
         8 * N / q / Real.log (z : ℝ) + (z : ℝ)^4 := by
-  have h := Hall394PrimeProgression.count_prime_progression
+  have h := Hall394PrimeProgression.q48
     (N := N) (a := a) hq (by omega : 1 ≤ z)
   refine h.trans (add_le_add_left ?_ _)
   have hzlog : 0 < Real.log (z : ℝ) := Real.log_pos (by exact_mod_cast hz)
   calc
     _ ≤ (N : ℝ) / q / (Real.log (z : ℝ) / 8) :=
       div_le_div_of_nonneg_left (by positivity) (by positivity)
-        (sieveMass_ge_log_div_eight z q hq.ne' hsmall)
+        (q36 z q hq.ne' hsmall)
     _ = _ := by ring
 
-theorem count_le_257 {N q a z : ℕ} (hq : 0 < q) (hz : 1 < z)
+theorem q84 {N q a z : ℕ} (hq : 0 < q) (hz : 1 < z)
     (hsmall : ∑ p ∈ q.primeFactors, Hall394Harmonic.weight p ≤ 1 / 8)
     (hlog : Real.log (N : ℝ) / 32 ≤ Real.log (z : ℝ)) (hN : 1 < N)
     (herr : (q : ℝ) * Real.log (N : ℝ) * (z : ℝ)^4 ≤ N) :
@@ -1144,7 +1115,7 @@ theorem count_le_257 {N q a z : ℕ} (hq : 0 < q) (hz : 1 < z)
   have he : (z : ℝ)^4 ≤ (N : ℝ) / q / Real.log (N : ℝ) := by
     rw [div_div, le_div_iff₀ (mul_pos hq' hLN)]
     simpa [mul_comm] using herr
-  have h := count_prime_progression_log (N := N) (a := a) hq hz hsmall
+  have h := q33 (N := N) (a := a) hq hz hsmall
   linarith only [h, hmain, he,
     show (257 : ℝ) * N / q / Real.log (N : ℝ) =
       256 * N / q / Real.log (N : ℝ) + N / q / Real.log (N : ℝ) by ring]
@@ -1159,7 +1130,7 @@ open Finset
 
 namespace Hall394BadClasses
 
-theorem unique_residue {d c x y : ℕ} (hx : x < d) (hy : y < d)
+theorem q81 {d c x y : ℕ} (hx : x < d) (hy : y < d)
     (sign : ZMod d) (hs : IsUnit sign)
     (h₁ : (x : ZMod d) * (c : ZMod d) = sign)
     (h₂ : (y : ZMod d) * (c : ZMod d) = sign) : x = y := by
@@ -1171,24 +1142,24 @@ theorem unique_residue {d c x y : ℕ} (hx : x < d) (hy : y < d)
   have hxy := (ZMod.natCast_eq_natCast_iff' x y d).mp (hs.mul_right_cancel h)
   simpa [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] using hxy
 
-noncomputable def smallResidues (d k Q : ℕ) (sign : ZMod d) : Finset ℕ := by
+noncomputable def q3 (d k Q : ℕ) (sign : ZMod d) : Finset ℕ := by
   classical
   exact (range d).filter fun a : ℕ => ∃ u ∈ Icc 1 Q,
     ((a : ℕ) : ZMod d) * ((k * u : ℕ) : ZMod d) = sign
 
-theorem mem_smallResidues (d k Q a : ℕ) (sign : ZMod d) :
-    a ∈ smallResidues d k Q sign ↔ a < d ∧ ∃ u ∈ Icc 1 Q,
+theorem q5 (d k Q a : ℕ) (sign : ZMod d) :
+    a ∈ q3 d k Q sign ↔ a < d ∧ ∃ u ∈ Icc 1 Q,
       (a : ZMod d) * ((k * u : ℕ) : ZMod d) = sign := by
   classical
-  simp only [smallResidues, mem_filter, mem_range]
+  simp only [q3, mem_filter, mem_range]
 
-theorem residues_with_small_quotient {d k Q : ℕ} (sign : ZMod d) (hs : IsUnit sign) :
-    (smallResidues d k Q sign).card ≤ Q := by
+theorem q10 {d k Q : ℕ} (sign : ZMod d) (hs : IsUnit sign) :
+    (q3 d k Q sign).card ≤ Q := by
   classical
-  let S := smallResidues d k Q sign
+  let S := q3 d k Q sign
   have pick : ∀ a ∈ S, ∃ u ∈ Icc 1 Q,
       (a : ZMod d) * ((k * u : ℕ) : ZMod d) = sign :=
-    fun a ha => ((mem_smallResidues d k Q a sign).mp ha).2
+    fun a ha => ((q5 d k Q a sign).mp ha).2
   choose u hu hsign using pick
   let f := fun a => if h : a ∈ S then u a h else 0
   have hcard : S.card ≤ (Icc 1 Q).card := by
@@ -1202,13 +1173,13 @@ theorem residues_with_small_quotient {d k Q : ℕ} (sign : ZMod d) (hs : IsUnit 
       change b ∈ S at hb
       change f a = f b at hab
       simp only [f, dif_pos ha, dif_pos hb] at hab
-      have ha' : a < d := ((mem_smallResidues d k Q a sign).mp ha).1
-      have hb' : b < d := ((mem_smallResidues d k Q b sign).mp hb).1
-      apply unique_residue ha' hb' sign hs (hsign a ha)
+      have ha' : a < d := ((q5 d k Q a sign).mp ha).1
+      have hb' : b < d := ((q5 d k Q b sign).mp hb).1
+      apply q81 ha' hb' sign hs (hsign a ha)
       simpa only [hab] using hsign b hb
   simpa [Nat.card_Icc] using hcard
 
-theorem lift_residue_card_le (d k : ℕ) (hd : 0 < d) (S : Finset ℕ) :
+theorem q60 (d k : ℕ) (hd : 0 < d) (S : Finset ℕ) :
     ((range (d * k)).filter fun n => n % d ∈ S).card ≤ S.card * k := by
   have hcard : ((range (d * k)).filter fun n => n % d ∈ S).card ≤
       (S.product (range k)).card := by
@@ -1225,26 +1196,26 @@ theorem lift_residue_card_le (d k : ℕ) (hd : 0 < d) (S : Finset ℕ) :
   simpa using hcard
 
 noncomputable def excluded (d k Q : ℕ) : Finset ℕ :=
-  smallResidues d k Q 1 ∪ smallResidues d k Q (-1)
+  q3 d k Q 1 ∪ q3 d k Q (-1)
 
-theorem excluded_card_le (d k Q : ℕ) : (excluded d k Q).card ≤ 2 * Q := by
+theorem q75 (d k Q : ℕ) : (excluded d k Q).card ≤ 2 * Q := by
   unfold excluded
   calc
-    _ ≤ (smallResidues d k Q 1).card + (smallResidues d k Q (-1)).card :=
+    _ ≤ (q3 d k Q 1).card + (q3 d k Q (-1)).card :=
       Finset.card_union_le _ _
     _ ≤ Q + Q := Nat.add_le_add
-      (residues_with_small_quotient _ isUnit_one)
-      (residues_with_small_quotient _ isUnit_one.neg)
+      (q10 _ isUnit_one)
+      (q10 _ isUnit_one.neg)
     _ = _ := by omega
 
-noncomputable def badClasses (b : ℕ) (rate : ℝ) : Finset ℕ :=
+noncomputable def q13 (b : ℕ) (rate : ℝ) : Finset ℕ :=
   b.divisors.biUnion fun d =>
     (range b).filter fun r => r % d ∈ excluded d (b / d) ⌊rate * d⌋₊
 
-theorem badClasses_card_le {b : ℕ} (hb : 0 < b) {rate : ℝ} (hrate : 0 ≤ rate) :
-    ((badClasses b rate).card : ℝ) ≤ 2 * rate * b * (b.divisors.card : ℝ) := by
+theorem q68 {b : ℕ} (hb : 0 < b) {rate : ℝ} (hrate : 0 ≤ rate) :
+    ((q13 b rate).card : ℝ) ≤ 2 * rate * b * (b.divisors.card : ℝ) := by
   classical
-  unfold badClasses
+  unfold q13
   calc
     _ ≤ ∑ d ∈ b.divisors,
         (((range b).filter fun r => r % d ∈ excluded d (b / d) ⌊rate * d⌋₊).card : ℝ) := by
@@ -1255,12 +1226,12 @@ theorem badClasses_card_le {b : ℕ} (hb : 0 < b) {rate : ℝ} (hrate : 0 ≤ ra
       have hdvd := Nat.dvd_of_mem_divisors hd
       have hdpos := Nat.pos_of_dvd_of_pos hdvd hb
       have heq : d * (b / d) = b := Nat.mul_div_cancel' hdvd
-      have hcount := lift_residue_card_le d (b / d) hdpos (excluded d (b / d) ⌊rate * d⌋₊)
+      have hcount := q60 d (b / d) hdpos (excluded d (b / d) ⌊rate * d⌋₊)
       rw [heq] at hcount
       have hreal :
           (((range b).filter fun r => r % d ∈ excluded d (b / d) ⌊rate * d⌋₊).card : ℝ) ≤
             (2 : ℝ) * (⌊rate * d⌋₊ : ℕ) * (b / d : ℕ) := by
-        exact_mod_cast hcount.trans (Nat.mul_le_mul_right _ (excluded_card_le _ _ _))
+        exact_mod_cast hcount.trans (Nat.mul_le_mul_right _ (q75 _ _ _))
       calc
         _ ≤ _ := hreal
         _ ≤ 2 * (rate * d) * (b / d : ℕ) := by
@@ -1272,9 +1243,9 @@ theorem badClasses_card_le {b : ℕ} (hb : 0 < b) {rate : ℝ} (hrate : 0 ≤ ra
                _ = _ := by rw [heq']
     _ = _ := by simp [mul_comm]
 
-theorem mem_badClasses_of_excluded {p b d : ℕ} (hb : 0 < b) (hd : d ∈ b.divisors)
+theorem q37 {p b d : ℕ} (hb : 0 < b) (hd : d ∈ b.divisors)
     {rate : ℝ} (h : p % d ∈ excluded d (b / d) ⌊rate * d⌋₊) :
-    p % b ∈ badClasses b rate := by
+    p % b ∈ q13 b rate := by
   apply Finset.mem_biUnion.mpr
   refine ⟨d, hd, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hb), ?_⟩⟩
   simpa only [Nat.mod_mod_of_dvd _ (Nat.dvd_of_mem_divisors hd)] using h
@@ -1291,12 +1262,12 @@ open Finset
 
 namespace Hall394ExcludedStarts
 
-theorem enters_excluded {p b m : ℕ} {rate : ℝ} (hp : p.Prime) (hb : 0 < b)
+theorem q79 {p b m : ℕ} {rate : ℝ} (hp : p.Prime) (hb : 0 < b)
     (hm : 0 < m) (hdiv : p * b ∣ m * (m + 1))
     (hsmall : ((m + 1 : ℕ) : ℝ) ≤ rate * (p * b : ℕ)) :
     ∃ d ∈ b.divisors,
       p % d ∈ Hall394BadClasses.excluded d (b / d) ⌊rate * d⌋₊ := by
-  obtain ⟨d, k, hkd, hs⟩ := Hall394.large_prime_on_one_side hp hdiv
+  obtain ⟨d, k, hkd, hs⟩ := Hall394.q45 hp hdiv
   have hd : 0 < d := by
     by_contra! h
     have : d = 0 := by omega
@@ -1341,7 +1312,7 @@ theorem enters_excluded {p b m : ℕ} {rate : ℝ} (hp : p.Prime) (hb : 0 < b)
       have he : (m : ZMod d) = (p : ZMod d) * k * u := by simpa only [Nat.cast_mul] using congrArg (fun n : ℕ => (n : ZMod d)) hmu
       rw [he] at hz
       linear_combination hz
-    exact mem_union.mpr (Or.inr ((Hall394BadClasses.mem_smallResidues _ _ _ _ _).mpr
+    exact mem_union.mpr (Or.inr ((Hall394BadClasses.q5 _ _ _ _ _).mpr
       ⟨Nat.mod_lt _ hd, u, hu u m hmu (by omega) hm, hpmod ▸ hz'⟩))
   · obtain ⟨u, hmu⟩ := hmul
     have hz : (m : ZMod d) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
@@ -1350,7 +1321,7 @@ theorem enters_excluded {p b m : ℕ} {rate : ℝ} (hp : p.Prime) (hb : 0 < b)
       push_cast at he ⊢
       rw [hz, zero_add] at he
       linear_combination -he
-    exact mem_union.mpr (Or.inl ((Hall394BadClasses.mem_smallResidues _ _ _ _ _).mpr
+    exact mem_union.mpr (Or.inl ((Hall394BadClasses.q5 _ _ _ _ _).mpr
       ⟨Nat.mod_lt _ hd, u, hu u (m + 1) hmu le_rfl (by omega), hpmod ▸ hz'⟩))
 
 end Hall394ExcludedStarts
@@ -1363,9 +1334,9 @@ namespace Hall394GoodPrimes
 
 noncomputable def good (P : Finset ℕ) (b : ℕ) (rate : ℝ) : Finset ℕ := by
   classical
-  exact P.filter fun p => p % b ∉ Hall394BadClasses.badClasses b rate
+  exact P.filter fun p => p % b ∉ Hall394BadClasses.q13 b rate
 
-theorem good_card {P : Finset ℕ} {N b z : ℕ}
+theorem q88 {P : Finset ℕ} {N b z : ℕ}
     (hb : 0 < b) (hz : 1 < z)
     (hsmall : ∑ p ∈ b.primeFactors, Hall394Harmonic.weight p ≤ 1 / 8)
     (hlog : Real.log (N : ℝ) / 32 ≤ Real.log (z : ℝ)) (hN : 1 < N)
@@ -1376,7 +1347,7 @@ theorem good_card {P : Finset ℕ} {N b z : ℕ}
     (N : ℝ) / (16 * Real.log N) ≤ ((good P b rate).card : ℝ) := by
   classical
   let rate : ℝ := (16384 * (b.divisors.card : ℝ))⁻¹
-  let bad := Hall394BadClasses.badClasses b rate
+  let bad := Hall394BadClasses.q13 b rate
   let S := fun a => Hall394Progression.residue N b (a % b)
   have hbad : ∀ a ∈ bad, a < b := by
     intro a ha
@@ -1386,7 +1357,7 @@ theorem good_card {P : Finset ℕ} {N b z : ℕ}
     have hd : 0 < b.divisors.card :=
       Finset.card_pos.mpr ⟨1, Nat.mem_divisors.mpr ⟨one_dvd _, hb.ne'⟩⟩
     have hd' : 0 < (b.divisors.card : ℝ) := by exact_mod_cast hd
-    have hc := Hall394BadClasses.badClasses_card_le (b := b) (rate := rate) hb (by positivity)
+    have hc := Hall394BadClasses.q68 (b := b) (rate := rate) hb (by positivity)
     apply hc.trans_eq
     dsimp only [rate]
     field_simp
@@ -1394,11 +1365,11 @@ theorem good_card {P : Finset ℕ} {N b z : ℕ}
   have hcap : ∀ a ∈ bad,
       ((P ∩ S a).card : ℝ) ≤ 257 * (N : ℝ) / b / Real.log N := by
     intro a _
-    refine le_trans ?_ (Hall394UniformProgression.count_le_257 (a := a) hb hz hsmall hlog hN herr)
+    refine le_trans ?_ (Hall394UniformProgression.q84 (a := a) hb hz hsmall hlog hN herr)
     exact_mod_cast Finset.card_le_card (fun p hp => by
       obtain ⟨hpP, hpS⟩ := Finset.mem_inter.mp hp
       exact Finset.mem_filter.mpr ⟨hpS, (hP p hpP).2⟩)
-  have hcover := Hall394Counting.card_sdiff_ge_of_cover P bad S hmass hcard hcap
+  have hcover := Hall394Counting.q51 P bad S hmass hcard hcap
     (by have : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast hN); positivity)
   have heq : P \ bad.biUnion S = good P b rate := by
     ext p
@@ -1419,18 +1390,18 @@ theorem good_card {P : Finset ℕ} {N b z : ℕ}
   field_simp
   <;> nlinarith
 
-theorem t_lower_of_good {P : Finset ℕ} {p b : ℕ} {rate : ℝ}
+theorem q80 {P : Finset ℕ} {p b : ℕ} {rate : ℝ}
     (hp : p.Prime) (hb : 0 < b) (hg : p ∈ good P b rate) :
     rate * ((p * b : ℕ) : ℝ) - 1 < (Erdos394.t 2 (p * b) : ℝ) := by
   classical
-  have hgood : p % b ∉ Hall394BadClasses.badClasses b rate := (mem_filter.mp hg).2
-  obtain ⟨hpos, hdiv⟩ := Hall394.least_start_spec (Nat.mul_pos hp.pos hb)
+  have hgood : p % b ∉ Hall394BadClasses.q13 b rate := (mem_filter.mp hg).2
+  obtain ⟨hpos, hdiv⟩ := Hall394.q26 (Nat.mul_pos hp.pos hb)
   by_contra! h
   have hsmall : ((Erdos394.t 2 (p * b) + 1 : ℕ) : ℝ) ≤ rate * (p * b : ℕ) := by
     rw [Nat.cast_add, Nat.cast_one]
     linarith only [h]
-  obtain ⟨d, hd, hx⟩ := Hall394ExcludedStarts.enters_excluded hp hb hpos hdiv hsmall
-  exact hgood (Hall394BadClasses.mem_badClasses_of_excluded hb hd hx)
+  obtain ⟨d, hd, hx⟩ := Hall394ExcludedStarts.q79 hp hb hpos hdiv hsmall
+  exact hgood (Hall394BadClasses.q37 hb hd hx)
 
 end Hall394GoodPrimes
 
@@ -1444,7 +1415,7 @@ open Finset
 
 namespace Hall394Cofactors
 
-theorem subset_first_moment {α : Type*} [DecidableEq α] (P : Finset α)
+theorem q17 {α : Type*} [DecidableEq α] (P : Finset α)
     (w f : α → ℝ) (hw : ∀ p ∈ P, 0 ≤ w p) (hf : ∀ p ∈ P, 0 ≤ f p) :
     (∑ S ∈ P.powerset, (∏ p ∈ S, w p) * ∑ p ∈ S, f p) ≤
       (∏ p ∈ P, (1 + w p)) * ∑ p ∈ P, w p * f p := by
@@ -1494,7 +1465,7 @@ theorem subset_first_moment {α : Type*} [DecidableEq α] (P : Finset α)
     nlinarith only [mul_le_mul_of_nonneg_left hm (show 0 ≤ 1 + w a by linarith),
       mul_nonneg (mul_nonneg hweight hweight) (mul_nonneg hfa hprod0)]
 
-theorem weight_of_large_cost {α : Type*} (U : Finset α) (w c : α → ℝ)
+theorem q16 {α : Type*} (U : Finset α) (w c : α → ℝ)
     {t cap : ℝ} (ht : 0 < t) (hw : ∀ s ∈ U, 0 ≤ w s)
     (hc : ∀ s ∈ U, 0 ≤ c s)
     (hcap : (∑ s ∈ U, w s * c s) ≤ cap) :
@@ -1510,7 +1481,7 @@ theorem weight_of_large_cost {α : Type*} (U : Finset α) (w c : α → ℝ)
         (fun s hs _ => mul_nonneg (hw s hs) (hc s hs))
     _ ≤ _ := hcap
 
-theorem product_square_ge {α : Type*} (P : Finset α) (w : α → ℝ)
+theorem q72 {α : Type*} (P : Finset α) (w : α → ℝ)
     (hw : ∀ p ∈ P, 0 ≤ w p) :
     (∏ p ∈ P, (1 + w p)) ≤ (∏ p ∈ P, (1 + w p / 2))^2 := by
   rw [← Finset.prod_pow]
@@ -1520,7 +1491,7 @@ theorem product_square_ge {α : Type*} (P : Finset α) (w : α → ℝ)
   · intro p _
     nlinarith [sq_nonneg (w p)]
 
-theorem squarefree_harmonic_le_product (z : ℕ) :
+theorem q25 (z : ℕ) :
     ∑ n ∈ (Icc 1 z).filter Squarefree, (n : ℝ)⁻¹ ≤
       ∏ p ∈ Nat.primesLE z, (1 + (p : ℝ)⁻¹) := by
   classical
@@ -1553,7 +1524,7 @@ theorem squarefree_harmonic_le_product (z : ℕ) :
       (fun S _ _ => Finset.prod_nonneg fun p _ => by positivity)
     _ = _ := (Finset.prod_one_add P).symm
 
-theorem sum_log_primeFactors_le (n : ℕ) (hn : 0 < n) :
+theorem q50 (n : ℕ) (hn : 0 < n) :
     ∑ p ∈ n.primeFactors, Real.log (p : ℝ) ≤ Real.log n := by
   have hp : ∀ p ∈ n.primeFactors, (0 : ℝ) < p :=
     fun p hp => by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).pos
@@ -1562,7 +1533,7 @@ theorem sum_log_primeFactors_le (n : ℕ) (hn : 0 < n) :
     rw [← Nat.cast_prod]
     exact_mod_cast Nat.le_of_dvd hn (Nat.prod_primeFactors_dvd n))
 
-theorem count_positive_multiples (z p : ℕ) (hp : 0 < p) :
+theorem q42 (z p : ℕ) (hp : 0 < p) :
     ((Icc 1 z).filter fun n => p ∣ n).card = z / p := by
   have h : (Icc 1 z).filter (fun n => p ∣ n) =
       (Icc 1 (z / p)).image (fun k => p * k) := by
@@ -1580,7 +1551,7 @@ theorem count_positive_multiples (z p : ℕ) (hp : 0 < p) :
   rw [h, Finset.card_image_of_injOn (fun a _ b _ h => Nat.mul_left_cancel hp h)]
   simp [Nat.card_Icc]
 
-theorem sum_floor_log_prime_le (z : ℕ) :
+theorem q54 (z : ℕ) :
     ∑ p ∈ Nat.primesLE z, ((z / p : ℕ) : ℝ) * Real.log (p : ℝ) ≤
       (z : ℝ) * Real.log z := by
   classical
@@ -1590,7 +1561,7 @@ theorem sum_floor_log_prime_le (z : ℕ) :
       apply Finset.sum_congr rfl
       intro p hp
       rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
-        count_positive_multiples z p (Nat.prime_of_mem_primesLE hp).pos]
+        q42 z p (Nat.prime_of_mem_primesLE hp).pos]
     _ = ∑ n ∈ Icc 1 z, ∑ p ∈ Nat.primesLE z,
           if p ∣ n then Real.log (p : ℝ) else 0 := Finset.sum_comm
     _ ≤ ∑ _n ∈ Icc 1 z, Real.log (z : ℝ) := by
@@ -1603,11 +1574,11 @@ theorem sum_floor_log_prime_le (z : ℕ) :
         exact ⟨fun h => ⟨h.1.2, h.2, (show 0 < n from hn0).ne'⟩,
           fun h => ⟨⟨(Nat.le_of_dvd hn0 h.2.1).trans hnz, h.1⟩, h.2.1⟩⟩
       rw [← Finset.sum_filter, hset]
-      exact (sum_log_primeFactors_le n hn0).trans (Real.log_le_log (by exact_mod_cast hn0)
+      exact (q50 n hn0).trans (Real.log_le_log (by exact_mod_cast hn0)
         (by exact_mod_cast hnz))
     _ = _ := by simp [Nat.card_Icc]
 
-theorem divisor_card_of_squarefree {b : ℕ} (hb : Squarefree b) :
+theorem q38 {b : ℕ} (hb : Squarefree b) :
     b.divisors.card = 2 ^ b.primeFactors.card := by
   rw [Nat.card_divisors hb.ne_zero]
   calc
@@ -1618,7 +1589,7 @@ theorem divisor_card_of_squarefree {b : ℕ} (hb : Squarefree b) :
         (Nat.dvd_of_mem_primeFactors hp)]
     _ = _ := by simp
 
-theorem prime_subset_product_data (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
+theorem q12 (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     let b := ∏ p ∈ S, p
     Squarefree b ∧ b.primeFactors = S ∧ b.divisors.card = 2 ^ S.card ∧
       (∏ p ∈ S, (2 * (p : ℝ))⁻¹) = (2 ^ S.card * (b : ℝ))⁻¹ := by
@@ -1630,11 +1601,11 @@ theorem prime_subset_product_data (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
         ((Nat.coprime_primes (hS p hp) (hS q hq)).mpr hne)
     · exact fun p hp => (hS p hp).squarefree
   have hf : b.primeFactors = S := Nat.primeFactors_prod hS
-  refine ⟨hsq, hf, by rw [divisor_card_of_squarefree hsq, hf], ?_⟩
+  refine ⟨hsq, hf, by rw [q38 hsq, hf], ?_⟩
   rw [Finset.prod_inv_distrib, Finset.prod_mul_distrib, Finset.prod_const]
   simp [b]
 
-theorem sum_log_div_prime_le (z : ℕ) (hz : 0 < z) :
+theorem q61 (z : ℕ) (hz : 0 < z) :
     ∑ p ∈ Nat.primesLE z, Real.log (p : ℝ) / (2 * p) ≤ Real.log z := by
   have hzR : 0 < (z : ℝ) := by exact_mod_cast hz
   have hpoint : ∀ p ∈ Nat.primesLE z,
@@ -1656,11 +1627,11 @@ theorem sum_log_div_prime_le (z : ℕ) (hz : 0 < z) :
       _ = ((z : ℝ) / (2 * p)) * Real.log p := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right hR (Real.log_nonneg (by exact_mod_cast hp0))
 
-  have hsum := (Finset.sum_le_sum hpoint).trans (sum_floor_log_prime_le z)
+  have hsum := (Finset.sum_le_sum hpoint).trans (q54 z)
   rw [← Finset.mul_sum] at hsum
   exact le_of_mul_le_mul_left hsum hzR
 
-theorem retain_two_costs {α : Type*} [DecidableEq α] (P : Finset α)
+theorem q76 {α : Type*} [DecidableEq α] (P : Finset α)
     (w f g : α → ℝ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
     (hw : ∀ p ∈ P, 0 ≤ w p) (hf : ∀ p ∈ P, 0 ≤ f p) (hg : ∀ p ∈ P, 0 ≤ g p)
     (hfs : ∑ p ∈ P, w p * f p ≤ s / 4)
@@ -1677,16 +1648,16 @@ theorem retain_two_costs {α : Type*} [DecidableEq α] (P : Finset α)
     Finset.prod_nonneg fun p hp => hw p (mem_powerset.mp hS hp)
   have hsum : ∑ S ∈ P.powerset, W S = M := (Finset.prod_one_add P).symm
   have hF : ∑ S ∈ P.powerset.filter (fun S => s < F S), W S ≤ M / 4 := by
-    have h := weight_of_large_cost P.powerset W F hs hW
+    have h := q16 P.powerset W F hs hW
       (fun S hS => Finset.sum_nonneg fun p hp => hf p (mem_powerset.mp hS hp))
-      ((subset_first_moment P w f hw hf).trans (mul_le_mul_of_nonneg_left hfs hM))
+      ((q17 P w f hw hf).trans (mul_le_mul_of_nonneg_left hfs hM))
     refine h.trans_eq ?_
     change M * (_ / 4) / _ = M / 4
     field_simp
   have hG : ∑ S ∈ P.powerset.filter (fun S => t < G S), W S ≤ M / 4 := by
-    have h := weight_of_large_cost P.powerset W G ht hW
+    have h := q16 P.powerset W G ht hW
       (fun S hS => Finset.sum_nonneg fun p hp => hg p (mem_powerset.mp hS hp))
-      ((subset_first_moment P w g hw hg).trans (mul_le_mul_of_nonneg_left hgt hM))
+      ((q17 P w g hw hg).trans (mul_le_mul_of_nonneg_left hgt hM))
     refine h.trans_eq ?_
     change M * (_ / 4) / _ = M / 4
     field_simp
@@ -1730,7 +1701,7 @@ open scoped Asymptotics Topology Nat
 
 namespace Hall394Assembly
 
-theorem sum_over_prime_cofactors {x : ℝ} (cutoff : ℕ) (B : Finset ℕ)
+theorem q43 {x : ℝ} (cutoff : ℕ) (B : Finset ℕ)
     (P : ℕ → Finset ℕ) (W : ℕ → ℝ)
     (hB : ∀ b ∈ B, 0 < b ∧ b ≤ cutoff)
     (hP : ∀ b ∈ B, ∀ p ∈ P b, p.Prime ∧ cutoff < p ∧ p * b ≤ ⌊x⌋₊)
@@ -1750,7 +1721,7 @@ theorem sum_over_prime_cofactors {x : ℝ} (cutoff : ℕ) (B : Finset ℕ)
     intro n hn hm
     obtain ⟨p, hp, rfl⟩ := mem_image.mp (show n ∈ S a from hn)
     obtain ⟨q, hq, he⟩ := mem_image.mp (show p * a ∈ S b from hm)
-    exact hab ((Hall394.large_prime_factorization_unique (hP a ha p hp).1
+    exact hab ((Hall394.q21 (hP a ha p hp).1
       (hP b hb q hq).1 (hB b hb).1 (hP a ha p hp).2.1 (hB b hb).2 he.symm).2)
   have hsub : ∀ b ∈ B, S b ⊆ Icc 1 ⌊x⌋₊ := by
     intro b hb n hn
@@ -1761,7 +1732,7 @@ theorem sum_over_prime_cofactors {x : ℝ} (cutoff : ℕ) (B : Finset ℕ)
     intro b hb n hn
     obtain ⟨p, hp, rfl⟩ := mem_image.mp (show n ∈ S b from hn)
     exact hW b hb p hp
-  have h := Hall394Counting.weighted_sum_le_of_disjoint (Icc 1 ⌊x⌋₊) B S
+  have h := Hall394Counting.q31 (Icc 1 ⌊x⌋₊) B S
     (fun n => (Erdos394.t 2 n : ℝ)) W hd hsub (fun n _ => Nat.cast_nonneg _) hlower
   unfold Hall394.total
   convert h using 1
@@ -1777,7 +1748,7 @@ open scoped Asymptotics Topology Nat
 
 namespace Hall394SieveLevel
 
-theorem eventually_level :
+theorem q29 :
     ∀ᶠ x : ℝ in atTop, ∃ z : ℕ, 1 < z ∧
       Real.log x / 32 ≤ Real.log (z : ℝ) ∧
       (∀ q : ℝ, 0 ≤ q → q ≤ x ^ (1 / 2 : ℝ) →
@@ -1833,7 +1804,7 @@ open scoped Asymptotics Topology Nat
 
 namespace Hall394FinalAssembly
 
-theorem weighted_lower_bound {x : ℝ} (hx : 1 < x) (cutoff : ℕ) (B : Finset ℕ)
+theorem q62 {x : ℝ} (hx : 1 < x) (cutoff : ℕ) (B : Finset ℕ)
     (P : ℕ → Finset ℕ) {a c : ℝ} (ha : 0 < a) (hc : 0 < c)
     (hB : ∀ b ∈ B, 0 < b ∧ b ≤ cutoff)
     (hP : ∀ b ∈ B, ∀ p ∈ P b, p.Prime ∧ cutoff < p ∧ p * b ≤ ⌊x⌋₊)
@@ -1844,7 +1815,7 @@ theorem weighted_lower_bound {x : ℝ} (hx : 1 < x) (cutoff : ℕ) (B : Finset �
       (∑ b ∈ B, ((b : ℝ) * b.divisors.card)⁻¹) ≤ Hall394.total x := by
   have hL := Real.log_pos hx
   have hx0 : 0 < x := by linarith
-  have hsum := Hall394Assembly.sum_over_prime_cofactors cutoff B P
+  have hsum := Hall394Assembly.q43 cutoff B P
     (fun b => c * (x / (b.divisors.card : ℝ))) hB hP hstart
   refine le_trans ?_ hsum
   rw [Finset.mul_sum]
@@ -1860,7 +1831,7 @@ theorem weighted_lower_bound {x : ℝ} (hx : 1 < x) (cutoff : ℕ) (B : Finset �
       <;> ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (hcount b hb) (by positivity)
 
-theorem half_exponent_of_assembled_data
+theorem q24
     {a c d : ℝ} (ha : 0 < a) (hc : 0 < c) (hd : 0 < d)
     (h : ∀ᶠ x : ℝ in atTop, ∃ (cutoff : ℕ) (B : Finset ℕ) (P : ℕ → Finset ℕ),
       (∀ b ∈ B, 0 < b ∧ b ≤ cutoff) ∧
@@ -1871,13 +1842,13 @@ theorem half_exponent_of_assembled_data
       d * (Real.log x) ^ (1 / 2 : ℝ) ≤
         ∑ b ∈ B, ((b : ℝ) * b.divisors.card)⁻¹) :
     ¬ (type_of% @Erdos394.erdos_394.variants.hall_conjecture) := by
-  apply Hall394.refute_of_half_exponent
+  apply Hall394.q46
   refine ⟨a * c * d, by positivity, ?_⟩
   apply Filter.Eventually.frequently
   filter_upwards [h, eventually_gt_atTop (1 : ℝ)] with x hx hx1
   obtain ⟨cutoff, B, P, hB, hP, hcount, hstart, hmass⟩ := hx
   have hL := Real.log_pos hx1
-  refine (le_trans ?_ (weighted_lower_bound hx1 cutoff B P ha hc hB hP hcount hstart))
+  refine (le_trans ?_ (q62 hx1 cutoff B P ha hc hB hP hcount hstart))
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hmass (show 0 ≤ (a*c) * (x^2 / Real.log x) by positivity))
   have heq : (Real.log x) ^ (1 / 2 : ℝ) * (Real.log x) ^ (1 / 2 : ℝ) = Real.log x := by
     rw [← Real.rpow_add hL]
@@ -1895,38 +1866,38 @@ open scoped Asymptotics Topology Nat
 
 namespace Hall394CofactorMass
 
-noncomputable def primeMass (P : Finset ℕ) : ℝ :=
+noncomputable def q7 (P : Finset ℕ) : ℝ :=
   ∏ p ∈ P, (1 + (p : ℝ)⁻¹)
 
-noncomputable def halfMass (P : Finset ℕ) : ℝ :=
+noncomputable def q30 (P : Finset ℕ) : ℝ :=
   ∏ p ∈ P, (1 + (p : ℝ)⁻¹ / 2)
 
-theorem primeMass_ge {z : ℕ} : Real.log (z : ℝ) / 8 ≤ primeMass (Nat.primesLE z) := by
+theorem q85 {z : ℕ} : Real.log (z : ℝ) / 8 ≤ q7 (Nat.primesLE z) := by
   classical
   have hn : ∑ p ∈ (1 : ℕ).primeFactors, Hall394Harmonic.weight p ≤ 1 / 8 := by norm_num
-  have h := Hall394Harmonic.good_weight_ge z 1 (by decide) hn
-  have hlog := Hall394Harmonic.log_le_sum_weights z
+  have h := Hall394Harmonic.q41 z 1 (by decide) hn
+  have hlog := Hall394Harmonic.q20 z
   have h1 : Real.log (z : ℝ) / 8 ≤
       (1 / 8 : ℝ) * ∑ n ∈ Icc 1 z, Hall394Harmonic.weight n := by linarith
-  refine (h1.trans ?_).trans (Hall394Cofactors.squarefree_harmonic_le_product z)
+  refine (h1.trans ?_).trans (Hall394Cofactors.q25 z)
   simpa only [Nat.coprime_one_right_iff, and_true, ← Finset.sum_filter, Hall394Harmonic.weight] using h
 
-theorem mass_above_fixed_lower {z : ℕ} (hz : 64 ≤ z) :
-    Real.log (z : ℝ) / (8 * primeMass (Nat.primesLE 64)) ≤
-      (halfMass (Nat.primesLE z \ Nat.primesLE 64))^2 := by
+theorem q55 {z : ℕ} (hz : 64 ≤ z) :
+    Real.log (z : ℝ) / (8 * q7 (Nat.primesLE 64)) ≤
+      (q30 (Nat.primesLE z \ Nat.primesLE 64))^2 := by
   let P := Nat.primesLE z \ Nat.primesLE 64
-  let C := primeMass (Nat.primesLE 64)
+  let C := q7 (Nat.primesLE 64)
   have hC : 0 < C := Finset.prod_pos fun _ _ => by positivity
-  have hfac : primeMass P * C = primeMass (Nat.primesLE z) := by
-    unfold C P primeMass
+  have hfac : q7 P * C = q7 (Nat.primesLE z) := by
+    unfold C P q7
     exact Finset.prod_sdiff (Nat.primesLE_mono hz)
   calc
     _ = (Real.log (z : ℝ) / 8) / C := by ring
-    _ ≤ primeMass (Nat.primesLE z) / C := div_le_div_of_nonneg_right primeMass_ge hC.le
-    _ = primeMass P := by rw [← hfac, mul_div_cancel_right₀ _ hC.ne']
-    _ ≤ _ := Hall394Cofactors.product_square_ge P _ (fun _ _ => by positivity)
+    _ ≤ q7 (Nat.primesLE z) / C := div_le_div_of_nonneg_right q85 hC.le
+    _ = q7 P := by rw [← hfac, mul_div_cancel_right₀ _ hC.ne']
+    _ ≤ _ := Hall394Cofactors.q72 P _ (fun _ _ => by positivity)
 
-theorem tail_squares (z : ℕ) :
+theorem q86 (z : ℕ) :
     ∑ n ∈ Ioc 64 z, ((n : ℝ)^2)⁻¹ ≤ 1 / 64 := by
   suffices h : ∀ z : ℕ, 64 ≤ z →
       ∑ n ∈ Ioc 64 z, ((n : ℝ)^2)⁻¹ ≤ 1 / 64 - (z : ℝ)⁻¹ by
@@ -1960,7 +1931,7 @@ theorem tail_squares (z : ℕ) :
       rw [he]
       norm_num
 
-theorem reciprocal_cost_le (z : ℕ) :
+theorem q69 (z : ℕ) :
     ∑ p ∈ Nat.primesLE z \ Nat.primesLE 64,
       ((p : ℝ)⁻¹ / 2) * (p : ℝ)⁻¹ ≤ (1 / 8 : ℝ) / 4 := by
   have hsub : Nat.primesLE z \ Nat.primesLE 64 ⊆ Ioc 64 z := by
@@ -1977,9 +1948,9 @@ theorem reciprocal_cost_le (z : ℕ) :
     ring
   simp_rw [heq, div_eq_mul_inv, ← Finset.sum_mul]
   norm_num
-  linarith [h.trans (tail_squares z)]
+  linarith [h.trans (q86 z)]
 
-theorem log_cost_le (z : ℕ) (hz : 0 < z) :
+theorem q87 (z : ℕ) (hz : 0 < z) :
     ∑ p ∈ Nat.primesLE z \ Nat.primesLE 64,
       ((p : ℝ)⁻¹ / 2) * Real.log (p : ℝ) ≤ Real.log z := by
   calc
@@ -1989,20 +1960,20 @@ theorem log_cost_le (z : ℕ) (hz : 0 < z) :
         exact mul_nonneg (by positivity) (Real.log_nonneg hp'))
     _ = ∑ p ∈ Nat.primesLE z, Real.log (p : ℝ) / (2 * p) := by
       exact Finset.sum_congr rfl fun p _ => by ring
-    _ ≤ _ := Hall394Cofactors.sum_log_div_prime_le z hz
+    _ ≤ _ := Hall394Cofactors.q61 z hz
 
-noncomputable def goodSubsets (x : ℝ) (z : ℕ) : Finset (Finset ℕ) :=
+noncomputable def q18 (x : ℝ) (z : ℕ) : Finset (Finset ℕ) :=
   ((Nat.primesLE z \ Nat.primesLE 64).powerset).filter fun S =>
     (∑ p ∈ S, Real.log (p : ℝ)) ≤ Real.log x / 3 ∧
       (∑ p ∈ S, (p : ℝ)⁻¹) ≤ 1 / 8
 
-theorem goodSubsets_weight {x : ℝ} {z : ℕ} (hx : 1 < x) (hz : 64 ≤ z)
+theorem q70 {x : ℝ} {z : ℕ} (hx : 1 < x) (hz : 64 ≤ z)
     (hlog : Real.log (z : ℝ) ≤ Real.log x / 12) :
-    (1 / 2 : ℝ) * halfMass (Nat.primesLE z \ Nat.primesLE 64) ≤
-      ∑ S ∈ goodSubsets x z, ∏ p ∈ S, ((p : ℝ)⁻¹ / 2) := by
+    (1 / 2 : ℝ) * q30 (Nat.primesLE z \ Nat.primesLE 64) ≤
+      ∑ S ∈ q18 x z, ∏ p ∈ S, ((p : ℝ)⁻¹ / 2) := by
   classical
   have hL := Real.log_pos hx
-  apply Hall394Cofactors.retain_two_costs _ _ _ _ (by positivity) (by norm_num)
+  apply Hall394Cofactors.q76 _ _ _ _ (by positivity) (by norm_num)
   · intro p _
     positivity
   · intro p hp
@@ -2010,29 +1981,29 @@ theorem goodSubsets_weight {x : ℝ} {z : ℕ} (hx : 1 < x) (hz : 64 ≤ z)
     exact Real.log_nonneg (by exact_mod_cast hp1)
   · intro p _
     positivity
-  · linarith [log_cost_le z (by omega)]
-  · exact reciprocal_cost_le z
+  · linarith [q87 z (by omega)]
+  · exact q69 z
 
 def cofactor (S : Finset ℕ) : ℕ := ∏ p ∈ S, p
 
-noncomputable def cofactors (x : ℝ) (z : ℕ) : Finset ℕ :=
-  (goodSubsets x z).image cofactor
+noncomputable def q34 (x : ℝ) (z : ℕ) : Finset ℕ :=
+  (q18 x z).image cofactor
 
-theorem subset_primes {x : ℝ} {z : ℕ} {S : Finset ℕ} (hS : S ∈ goodSubsets x z) :
+theorem q15 {x : ℝ} {z : ℕ} {S : Finset ℕ} (hS : S ∈ q18 x z) :
     ∀ p ∈ S, p.Prime := by
   classical
   intro p hp
   have hsub := Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1
   exact Nat.prime_of_mem_primesLE (Finset.mem_sdiff.mp (hsub hp)).1
 
-theorem cofactors_spec {x : ℝ} {z : ℕ} {b : ℕ} (hx : 0 < x)
-    (hb : b ∈ cofactors x z) :
+theorem q82 {x : ℝ} {z : ℕ} {b : ℕ} (hx : 0 < x)
+    (hb : b ∈ q34 x z) :
     0 < b ∧ (b : ℝ) ≤ x ^ (1 / 3 : ℝ) ∧
       ∑ p ∈ b.primeFactors, Hall394Harmonic.weight p ≤ 1 / 8 := by
   classical
   obtain ⟨S, hS, rfl⟩ := Finset.mem_image.mp hb
-  have hprime := subset_primes hS
-  obtain ⟨hsq, hf, _, _⟩ := Hall394Cofactors.prime_subset_product_data S hprime
+  have hprime := q15 hS
+  obtain ⟨hsq, hf, _, _⟩ := Hall394Cofactors.q12 S hprime
   have hpos : 0 < cofactor S := Nat.pos_of_ne_zero hsq.ne_zero
   have hbpos : (0 : ℝ) < cofactor S := by exact_mod_cast hpos
   have hcost := (Finset.mem_filter.mp hS).2
@@ -2043,40 +2014,40 @@ theorem cofactors_spec {x : ℝ} {z : ℕ} {b : ℕ} (hx : 0 < x)
     linarith [hcost.1]
   · simpa only [cofactor, hf, Hall394Harmonic.weight] using hcost.2
 
-theorem cofactors_weight {x : ℝ} {z : ℕ} (hx : 1 < x) (hz : 64 ≤ z)
+theorem q77 {x : ℝ} {z : ℕ} (hx : 1 < x) (hz : 64 ≤ z)
     (hlog : Real.log (z : ℝ) ≤ Real.log x / 12) :
-    (1 / 2 : ℝ) * halfMass (Nat.primesLE z \ Nat.primesLE 64) ≤
-      ∑ b ∈ cofactors x z, ((b : ℝ) * b.divisors.card)⁻¹ := by
+    (1 / 2 : ℝ) * q30 (Nat.primesLE z \ Nat.primesLE 64) ≤
+      ∑ b ∈ q34 x z, ((b : ℝ) * b.divisors.card)⁻¹ := by
   classical
-  have hinj : Set.InjOn cofactor (goodSubsets x z : Set (Finset ℕ)) := by
+  have hinj : Set.InjOn cofactor (q18 x z : Set (Finset ℕ)) := by
     intro S hS T hT h
-    exact (Nat.primeFactors_prod (subset_primes hS)).symm.trans
-      ((congrArg Nat.primeFactors h).trans (Nat.primeFactors_prod (subset_primes hT)))
-  refine (goodSubsets_weight hx hz hlog).trans_eq ?_
-  unfold cofactors
+    exact (Nat.primeFactors_prod (q15 hS)).symm.trans
+      ((congrArg Nat.primeFactors h).trans (Nat.primeFactors_prod (q15 hT)))
+  refine (q70 hx hz hlog).trans_eq ?_
+  unfold q34
   rw [Finset.sum_image hinj]
   apply Finset.sum_congr rfl
   intro S hS
-  obtain ⟨_,_, hd,hprod⟩ := Hall394Cofactors.prime_subset_product_data S (subset_primes hS)
+  obtain ⟨_,_, hd,hprod⟩ := Hall394Cofactors.q12 S (q15 hS)
   simp_rw [show ∀ p : ℕ, (p : ℝ)⁻¹ / 2 = (2 * (p : ℝ))⁻¹ by intro p; rw [mul_inv]; ring]
   rw [hprod]
   dsimp only [cofactor]
   simp only [hd, Nat.cast_pow, Nat.cast_ofNat, mul_comm]
 
-theorem eventually_cofactor_data :
+theorem q44 :
     ∃ D : ℝ, 0 < D ∧ ∀ᶠ x : ℝ in atTop, ∃ B : Finset ℕ,
       (∀ b ∈ B, 0 < b ∧ (b : ℝ) ≤ x ^ (1 / 3 : ℝ) ∧
         ∑ p ∈ b.primeFactors, Hall394Harmonic.weight p ≤ 1/8) ∧
       D * (Real.log x) ^ (1 / 2 : ℝ) ≤
         ∑ b ∈ B, ((b : ℝ) * b.divisors.card)⁻¹ := by
-  let C := 2048 * primeMass (Nat.primesLE 64)
+  let C := 2048 * q7 (Nat.primesLE 64)
   have hC : 0 < C := mul_pos (by norm_num) (Finset.prod_pos fun _ _ => by positivity)
   refine ⟨(C⁻¹) ^ (1 / 2 : ℝ) / 2, by positivity, ?_⟩
   let y := fun x : ℝ => x ^ (1 / 8 : ℝ)
   have hy : Tendsto y atTop atTop := tendsto_rpow_atTop (by norm_num)
   have hy' : ∀ᶠ x : ℝ in atTop, Real.log (y x) ≥ 32 * Real.log 64 :=
     (Real.tendsto_log_atTop.comp hy).eventually (eventually_ge_atTop _)
-  filter_upwards [hy.eventually Hall394SieveLevel.eventually_level, hy',
+  filter_upwards [hy.eventually Hall394SieveLevel.q29, hy',
     eventually_gt_atTop (1 : ℝ)] with x hz hy' hx
   obtain ⟨z, hz, hzlog, _, hzupper⟩ := hz
   have hx0 : 0 < x := by linarith
@@ -2089,15 +2060,15 @@ theorem eventually_cofactor_data :
     have h := Real.log_le_log (by exact_mod_cast (show 0 < z by omega)) hzupper
     rw [Real.log_rpow (Real.rpow_pos_of_pos hx0 _), Real.log_rpow hx0] at h
     linarith [(Real.log_pos hx).le]
-  refine ⟨cofactors x z, fun b hb => cofactors_spec hx0 hb, ?_⟩
-  refine le_trans ?_ (cofactors_weight hx hz64 hzsmall)
-  have hp := mass_above_fixed_lower hz64
-  have hM : 0 ≤ halfMass (Nat.primesLE z \ Nat.primesLE 64) :=
+  refine ⟨q34 x z, fun b hb => q82 hx0 hb, ?_⟩
+  refine le_trans ?_ (q77 hx hz64 hzsmall)
+  have hp := q55 hz64
+  have hM : 0 ≤ q30 (Nat.primesLE z \ Nat.primesLE 64) :=
     Finset.prod_nonneg fun _ _ => by positivity
-  have ht : Real.log x * C⁻¹ ≤ (halfMass (Nat.primesLE z \ Nat.primesLE 64))^2 := by
+  have ht : Real.log x * C⁻¹ ≤ (q30 (Nat.primesLE z \ Nat.primesLE 64))^2 := by
     refine le_trans ?_ hp
     calc
-      _ = (Real.log x / 256) / (8 * primeMass (Nat.primesLE 64)) := by
+      _ = (Real.log x / 256) / (8 * q7 (Nat.primesLE 64)) := by
         unfold C
         ring
       _ ≤ _ := div_le_div_of_nonneg_right hzbig (mul_nonneg (by norm_num) (Finset.prod_nonneg fun _ _ => by positivity))
@@ -2126,17 +2097,17 @@ namespace Hall394Sample
 noncomputable def endPoint (x : ℝ) (b : ℕ) : ℕ := ⌊x / b⌋₊ + 1
 
 noncomputable def primes (x : ℝ) (b : ℕ) : Finset ℕ :=
-  Hall394GoodPrimes.good (Hall394Counting.primeWindow (endPoint x b)) b
+  Hall394GoodPrimes.good (Hall394Counting.q8 (endPoint x b)) b
     (16384 * (b.divisors.card : ℝ))⁻¹
 
-theorem sample_bounds {x : ℝ} {b z cutoff : ℕ} (hx : 2 ≤ x) (hb : 0 < b)
+theorem q83 {x : ℝ} {b z cutoff : ℕ} (hx : 2 ≤ x) (hb : 0 < b)
     (hbsmall : ∑ p ∈ b.primeFactors, Hall394Harmonic.weight p ≤ 1/8)
     (hz : 1 < z)
     (hlog : Real.log (endPoint x b : ℝ) / 32 ≤ Real.log (z : ℝ))
     (hN : 1 < endPoint x b)
     (herr : (b : ℝ) * Real.log (endPoint x b : ℝ) * (z : ℝ)^4 ≤ endPoint x b)
     (hwindow : (endPoint x b : ℝ) / (8 * Real.log (endPoint x b)) ≤
-      ((Hall394Counting.primeWindow (endPoint x b)).card : ℝ))
+      ((Hall394Counting.q8 (endPoint x b)).card : ℝ))
     (hcut : (16 : ℝ) * max (cutoff : ℝ) z ≤ endPoint x b)
     (hbig : (524288 : ℝ) * (b.divisors.card : ℝ) ≤ x) :
     (∀ p ∈ primes x b, p.Prime ∧ cutoff < p ∧ p * b ≤ ⌊x⌋₊) ∧
@@ -2156,7 +2127,7 @@ theorem sample_bounds {x : ℝ} {b z cutoff : ℕ} (hx : 2 ≤ x) (hb : 0 < b)
     have hdiv : x / (b : ℝ) ≤ x := (div_le_iff₀ hbR).mpr (by nlinarith)
     simp only [N, endPoint, Nat.cast_add, Nat.cast_one]
     linarith
-  have hP : ∀ p ∈ Hall394Counting.primeWindow N,
+  have hP : ∀ p ∈ Hall394Counting.q8 N,
       p < N ∧ p.Prime ∧ z < p ∧ cutoff < p ∧ (N : ℝ) / 16 < p := by
     intro p hp
     have hh := Finset.mem_sdiff.mp hp
@@ -2167,7 +2138,7 @@ theorem sample_bounds {x : ℝ} {b z cutoff : ℕ} (hx : 2 ≤ x) (hb : 0 < b)
     have hcu : (cutoff : ℝ) < p := by linarith [le_max_left (cutoff : ℝ) (z : ℝ)]
     have hzu : (z : ℝ) < p := by linarith [le_max_right (cutoff : ℝ) (z : ℝ)]
     exact ⟨by omega,hpr,by exact_mod_cast hzu,by exact_mod_cast hcu,hgt⟩
-  have hmem : ∀ p ∈ primes x b, p ∈ Hall394Counting.primeWindow N :=
+  have hmem : ∀ p ∈ primes x b, p ∈ Hall394Counting.q8 N :=
     fun p hp => (Finset.mem_filter.mp hp).1
   refine ⟨?_, ?_, ?_⟩
   · intro p hp
@@ -2178,7 +2149,7 @@ theorem sample_bounds {x : ℝ} {b z cutoff : ℕ} (hx : 2 ≤ x) (hb : 0 < b)
       omega
     have hh : (p : ℝ) ≤ x / b := (Nat.cast_le.mpr hpf).trans (Nat.floor_le (by positivity))
     simpa only [Nat.cast_mul] using (le_div_iff₀ hbR).mp hh
-  · have hcount := Hall394GoodPrimes.good_card hb hz hbsmall hlog hN herr
+  · have hcount := Hall394GoodPrimes.q88 hb hz hbsmall hlog hN herr
       (fun p hp => let h := hP p hp; ⟨h.1,h.2.1,h.2.2.1⟩) hwindow
     refine le_trans ?_ hcount
     have hL := Real.log_pos (show 1 < x by linarith)
@@ -2192,7 +2163,7 @@ theorem sample_bounds {x : ℝ} {b z cutoff : ℕ} (hx : 2 ≤ x) (hb : 0 < b)
     nlinarith only [mul_le_mul_of_nonneg_left hlogN hx0.le,
       mul_le_mul_of_nonneg_right hxb.le hL.le]
   · intro p hp
-    have ht := Hall394GoodPrimes.t_lower_of_good (hP p (hmem p hp)).2.1 hb hp
+    have ht := Hall394GoodPrimes.q80 (hP p (hmem p hp)).2.1 hb hp
     have hpr := (hP p (hmem p hp)).2.2.2.2
     have hpx : x / 16 < (p : ℝ) * b := by
       have h1 := mul_lt_mul_of_pos_right hpr hbR
@@ -2214,15 +2185,15 @@ theorem sample_bounds {x : ℝ} {b z cutoff : ℕ} (hx : 2 ≤ x) (hb : 0 < b)
       show (16384 * (b.divisors.card : ℝ))⁻¹ * (x / 16) =
         2 * (x / (524288 * (b.divisors.card : ℝ))) by ring]
 
-theorem eventually_sample :
+theorem q73 :
     ∀ᶠ x : ℝ in atTop, ∀ b : ℕ, 0 < b → (b : ℝ) ≤ x ^ (1/3 : ℝ) →
       (∑ p ∈ b.primeFactors, Hall394Harmonic.weight p ≤ 1/8) →
       (∀ p ∈ primes x b, p.Prime ∧ ⌊x ^ (1/3 : ℝ)⌋₊ < p ∧ p * b ≤ ⌊x⌋₊) ∧
       (1 / 32 : ℝ) * (x / (b * Real.log x)) ≤ ((primes x b).card : ℝ) ∧
       (∀ p ∈ primes x b, (1 / 524288 : ℝ) * (x / (b.divisors.card : ℝ)) ≤
         (Erdos394.t 2 (p*b) : ℝ)) := by
-  obtain ⟨K, hK⟩ := eventually_atTop.mp Hall394Counting.eventually_primeWindow_card
-  obtain ⟨L, hL⟩ := eventually_atTop.mp Hall394SieveLevel.eventually_level
+  obtain ⟨K, hK⟩ := eventually_atTop.mp Hall394Counting.q32
+  obtain ⟨L, hL⟩ := eventually_atTop.mp Hall394SieveLevel.q29
   let C : ℝ := max (max K L) 1024
   have hroot := (tendsto_rpow_atTop (show (0 : ℝ) < 1/3 by norm_num)).eventually
     (eventually_ge_atTop C)
@@ -2280,7 +2251,7 @@ theorem eventually_sample :
     have hx := mul_nonneg (show 0 ≤ u by linarith)
       (show 0 ≤ u^2 - 524288 by nlinarith [sq_nonneg (u - 1024)])
     linarith [mul_le_mul_of_nonneg_left hd (show (0 : ℝ) ≤ 524288 by norm_num)]
-  exact sample_bounds hx2 hb hbs hz hlog hN1 (herror b hbR.le (hbup.trans huhalf))
+  exact q83 hx2 hb hbs hz hlog hN1 (herror b hbR.le (hbup.trans huhalf))
     (hK N hKN) hcut hbig
 
 end Hall394Sample
@@ -2291,10 +2262,10 @@ open Filter Finset
 open scoped Asymptotics Topology Nat
 
 theorem OMA.disproof : ¬ (type_of% @Erdos394.erdos_394.variants.hall_conjecture) := by
-  obtain ⟨d, hd, hcofactors⟩ := Hall394CofactorMass.eventually_cofactor_data
-  apply Hall394FinalAssembly.half_exponent_of_assembled_data
+  obtain ⟨d, hd, hcofactors⟩ := Hall394CofactorMass.q44
+  apply Hall394FinalAssembly.q24
     (a := 1/32) (c := 1/524288) (d := d) (by norm_num) (by norm_num) hd
-  filter_upwards [hcofactors, Hall394Sample.eventually_sample] with x hx hs
+  filter_upwards [hcofactors, Hall394Sample.q73] with x hx hs
   obtain ⟨B, hB, hm⟩ := hx
   refine ⟨⌊x ^ (1/3 : ℝ)⌋₊, B, Hall394Sample.primes x, ?_, ?_, ?_, ?_, hm⟩
   · exact fun b hb => ⟨(hB b hb).1, Nat.le_floor (hB b hb).2.1⟩

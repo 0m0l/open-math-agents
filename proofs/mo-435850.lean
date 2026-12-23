@@ -1,13 +1,9 @@
 import OMAStatements.S_mo_435850
 
--- Same recurrence; simplify both equal-value indices at their point of use.
+-- Shorter proof by @MMexicann using the constant zero recurrence.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/mo-435850.lean#L3-L11 (via LTS Wiki)
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_435850.main) := by
   intro h
-  let a (i : ℕ) : ℤ := (i / 2 : ℕ)
-  obtain ⟨M, r, _, ⟨i, hi⟩, hs⟩ := h 3 ![-1, 1, 1] a (by decide) (Or.inr rfl)
-    (by intro i; simp [Fin.sum_univ_succ, a]; omega) 2 (by decide)
-  have := hs (2 * (i / 2)) (2 * (i / 2) + 1)
-    (by convert hi using 1; dsimp [a]; omega)
-    (by convert hi using 1; dsimp [a]; omega)
-  unfold Nat.ModEq at this
-  omega
+  obtain ⟨_, _, _, ⟨_, t⟩, e⟩ :=
+    h 1 (fun _ => 1) (fun _ => 0) (by decide) (.inl rfl) (by simp) 2 (by decide)
+  exact (by decide : ¬ Nat.ModEq 2 0 1) (e 0 1 t t)

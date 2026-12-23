@@ -20,13 +20,8 @@ lemma h_le_one (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : h n x ≤ 1 :=
                          linarith)
 
 lemma one_sub_h_bound (n : ℕ) (y : ℝ) : |1 - h n y| ≤ n * |y| := by
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  unfold h
-  rcases le_total 0 (1 - n * y) with h1 | h1
-  · rw [max_eq_right h1, abs_le]
-    constructor <;> nlinarith [le_abs_self y, neg_abs_le y]
-  · rw [max_eq_left h1, abs_le]
-    constructor <;> nlinarith [le_abs_self y, neg_abs_le y]
+  simpa [h, max_comm, abs_mul] using
+    abs_max_sub_max_le_abs (1 : ℝ) (1 - n * y) 0
 
 lemma m_cont (n : ℕ) : Continuous (m n) := by
   rw [continuous_iff_continuousAt]
@@ -75,17 +70,12 @@ lemma S_compact (n : ℕ) : IsCompact (S n) := by
 
 lemma S_mono (n : ℕ) : S (n + 1) ⊆ S n := by
   rintro ⟨x, y⟩ ⟨h0, h1, h2, h3⟩
+  have hle : h (n + 1) x ≤ h n x := by
+    unfold h; push_cast
+    exact max_le_max le_rfl (by nlinarith)
   refine ⟨h0, h1, ?_, ?_⟩ <;> simp only [m] at h2 h3 ⊢
-  · have hle : h (n + 1) x ≤ h n x := by
-      unfold h; push_cast
-      exact max_le_max le_rfl (by nlinarith)
-    have := neg_one_le_sin x⁻¹
-    nlinarith
-  · have hle : h (n + 1) x ≤ h n x := by
-      unfold h; push_cast
-      exact max_le_max le_rfl (by nlinarith)
-    have := sin_le_one x⁻¹
-    nlinarith
+  · nlinarith [neg_one_le_sin x⁻¹]
+  · nlinarith [sin_le_one x⁻¹]
 
 /-- points of the sine curve lie in every `S n` -/
 lemma curve_mem (n : ℕ) {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) : (x, sin x⁻¹) ∈ S n := by
@@ -109,13 +99,9 @@ noncomputable def contr (n : ℕ) : ContinuousMap.Homotopy (ContinuousMap.id (S 
       have := h_nonneg n ((1 - t) * x)
       linarith⟩
   continuous_toFun := by
-    have c1 : Continuous fun q : unitInterval × S n => (1 - (q.1 : ℝ)) * (q.2 : ℝ × ℝ).1 := by
-      fun_prop
-    have c2 : Continuous fun q : unitInterval × S n => (1 - (q.1 : ℝ)) * (q.2 : ℝ × ℝ).2 := by
-      fun_prop
-    have cm := (m_cont n).comp c1
-    have ch := (h_cont n).comp c1
-    exact Continuous.subtype_mk (c1.prodMk ((cm.sub ch).max (c2.min (cm.add ch)))) _
+    have hm := m_cont n
+    have hh := h_cont n
+    fun_prop
   map_zero_left p := by
     obtain ⟨⟨x, y⟩, _, _, h2, h3⟩ := p
     apply Subtype.ext

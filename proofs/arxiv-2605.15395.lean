@@ -47,39 +47,6 @@ private lemma hurwitz_neg_det_ne_zero {m : ℕ} {T : Matrix (Fin m) (Fin m) ℝ}
   rw [Matrix.det_neg]
   exact mul_ne_zero (pow_ne_zero _ (by norm_num)) (hurwitz_det_ne_zero hH)
 
-private lemma det_ne_zero_of_strictDiagDom {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (hdom : ∀ i : ι, ∑ j ∈ Finset.univ.erase i, |A i j| < A i i) :
-    A.det ≠ 0 := by
-  intro hdet0
-  obtain ⟨v, hv_ne, hv0⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet0
-  have hne_univ : (Finset.univ : Finset ι).Nonempty := by
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    exact hv_ne (funext fun i => absurd (Finset.mem_univ i) (hemp ▸ Finset.notMem_empty i))
-  obtain ⟨i, _, hi_max⟩ := Finset.exists_max_image Finset.univ (fun j => |v j|) hne_univ
-  have hvi_pos : 0 < |v i| := by
-    by_contra hle
-    have h0 : |v i| = 0 := le_antisymm (not_lt.mp hle) (abs_nonneg _)
-    exact hv_ne (funext fun j => abs_eq_zero.mp (le_antisymm (h0 ▸ hi_max j (Finset.mem_univ j)) (abs_nonneg _)))
-  have hrow : A i i * v i + ∑ j ∈ Finset.univ.erase i, A i j * v j = 0 := by
-    have := congrFun hv0 i
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at this
-    rwa [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at this
-  have hAi_pos : 0 < A i i := lt_of_le_of_lt (Finset.sum_nonneg fun j _ => abs_nonneg _) (hdom i)
-  have h1 : A i i * |v i| = |∑ j ∈ Finset.univ.erase i, A i j * v j| := by
-    have heq : A i i * v i = -(∑ j ∈ Finset.univ.erase i, A i j * v j) := eq_neg_of_add_eq_zero_left hrow
-    rw [← abs_of_pos hAi_pos, ← abs_mul, heq, abs_neg]
-  have h2 : |∑ j ∈ Finset.univ.erase i, A i j * v j| ≤ (∑ j ∈ Finset.univ.erase i, |A i j|) * |v i| := by
-    calc |∑ j ∈ Finset.univ.erase i, A i j * v j|
-        ≤ ∑ j ∈ Finset.univ.erase i, |A i j * v j| := Finset.abs_sum_le_sum_abs _ _
-      _ = ∑ j ∈ Finset.univ.erase i, |A i j| * |v j| := by simp_rw [abs_mul]
-      _ ≤ ∑ j ∈ Finset.univ.erase i, |A i j| * |v i| :=
-          Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (hi_max j (Finset.mem_univ j)) (abs_nonneg _)
-      _ = (∑ j ∈ Finset.univ.erase i, |A i j|) * |v i| := (Finset.sum_mul _ _ _).symm
-  have h3 : (∑ j ∈ Finset.univ.erase i, |A i j|) * |v i| < A i i * |v i| :=
-    mul_lt_mul_of_pos_right (hdom i) hvi_pos
-  linarith
-
 private lemma transient_principal_det_ne_zero {m : ℕ} {T : Matrix (Fin m) (Fin m) ℝ}
     (hT : IsTransientSubgenerator T) (S : Finset (Fin m)) :
     ((-T).submatrix (Subtype.val : { i : Fin m // i ∈ S } → Fin m) Subtype.val).det ≠ 0 := by
@@ -232,12 +199,12 @@ private lemma transient_principal_det_pos {m : ℕ} {T : Matrix (Fin m) (Fin m) 
     simp only [f, I_S, eval_charpoly_eq_det, sub_neg_eq_add]
   have hf_ne : ∀ t : ℝ, 0 < t → f t ≠ 0 := fun t ht => by
     rw [hf_eq]
-    apply det_ne_zero_of_strictDiagDom
-    intro i
+    refine det_ne_zero_of_sum_row_lt_diag fun i => ?_
+    simp only [Real.norm_eq_abs]
     have hdiag_t : (t • I_S + A) i i = t + (-T i.val i.val) := by
       simp only [I_S, A, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_eq,
         Matrix.submatrix_apply, Matrix.neg_apply, smul_eq_mul, mul_one]
-    rw [hdiag_t]
+    rw [hdiag_t, abs_of_pos (by linarith [hT.2.1 i.val])]
     have hsum_le : ∑ j ∈ Finset.univ.erase i, |(t • I_S + A) i j| ≤
         ∑ j ∈ Finset.univ.erase i.val, T i.val j := by
       have h1 : ∑ j ∈ Finset.univ.erase i, |(t • I_S + A) i j| =
@@ -677,184 +644,27 @@ private lemma hurwitz_aug_props {q : ℕ} (Umat : Matrix (Fin q) (Fin q) ℝ) :
       (Matrix.fromBlocks (-Umat - 2) 1 (-((Umat + 1) ^ 2)) Umat).submatrix e2.symm e2.symm
     Bmat * Tmat = 1 ∧ Tmat * Bmat = 1 ∧ IsHurwitzStable Tmat := by
   intro e2 Bmat Tmat
-  have h2_eq : (2 : Matrix (Fin q) (Fin q) ℝ) = 1 + 1 := one_add_one_eq_two.symm
-  have hBT : Bmat * Tmat = 1 := by
-    rw [show Bmat * Tmat = _ from submatrix_mul_submatrix e2 _ _, Matrix.fromBlocks_multiply]
-    have h11 : Umat * (-Umat - 2) + (-1 : Matrix (Fin q) (Fin q) ℝ) * -((Umat + 1) ^ 2) = 1 := by
-      simp only [sq]; noncomm_ring
-    have h12 : Umat * 1 + (-1 : Matrix (Fin q) (Fin q) ℝ) * Umat = 0 := by noncomm_ring
-    have h21 : (Umat + 1) ^ 2 * (-Umat - 2) + (-Umat - 2) * -((Umat + 1) ^ 2) = 0 := by
-      simp only [sq]; noncomm_ring; rw [h2_eq]; simp only [neg_smul, two_smul]; abel
-    have h22 : (Umat + 1) ^ 2 * 1 + (-Umat - 2) * Umat = 1 := by
-      simp only [sq]; noncomm_ring
-    rw [h11, h12, h21, h22]
-    ext p r; obtain ⟨p', rfl⟩ := e2.surjective p; obtain ⟨r', rfl⟩ := e2.surjective r
-    cases p' <;> cases r' <;> simp [Matrix.one_apply, e2.symm_apply_apply]
   have hTB : Tmat * Bmat = 1 := by
-    rw [show Tmat * Bmat = _ from submatrix_mul_submatrix e2 _ _, Matrix.fromBlocks_multiply]
-    have h11 : (-Umat - 2) * Umat + 1 * (Umat + 1) ^ 2 = 1 := by simp only [sq]; noncomm_ring
-    have h12 : (-Umat - 2) * (-1) + 1 * (-Umat - 2) = 0 := by
-      noncomm_ring; rw [h2_eq]; simp only [neg_smul, two_smul]; abel
-    have h21 : -((Umat + 1) ^ 2) * Umat + Umat * (Umat + 1) ^ 2 = 0 := by simp only [sq]; noncomm_ring
-    have h22 : -((Umat + 1) ^ 2) * (-1) + Umat * (-Umat - 2) = 1 := by simp only [sq]; noncomm_ring
-    rw [h11, h12, h21, h22]
+    rw [show Tmat * Bmat = _ from submatrix_mul_submatrix e2 _ _, Matrix.fromBlocks_multiply,
+      ← submatrix_one_equiv e2.symm, ← fromBlocks_one, ← one_add_one_eq_two]
+    congr 2 <;> noncomm_ring
+  have hB : Bmat = -Tmat - 2 := by
     ext p r; obtain ⟨p', rfl⟩ := e2.surjective p; obtain ⟨r', rfl⟩ := e2.surjective r
-    cases p' <;> cases r' <;> simp [Matrix.one_apply, e2.symm_apply_apply]
-  have hT_hurwitz : IsHurwitzStable Tmat := by
-    intro μ hμ
-    rw [Polynomial.IsRoot, eval_charpoly_eq_det] at hμ
-    let Uc : Matrix (Fin q) (Fin q) ℂ := Umat.map Complex.ofReal
-    have hsub : μ • (1 : Matrix (Fin (q + q)) (Fin (q + q)) ℂ) - Tmat.map Complex.ofReal =
-        (Matrix.fromBlocks ((μ + 2) • 1 + Uc) (-1) ((Uc + 1) ^ 2) (μ • 1 - Uc)).submatrix e2.symm e2.symm := by
-      have hsq : ((Umat + 1) ^ 2).map Complex.ofReal = (Uc + 1) ^ 2 := by
-        change Complex.ofRealHom.mapMatrix ((Umat + 1) ^ 2) = (Complex.ofRealHom.mapMatrix Umat + 1) ^ 2
-        simp only [map_pow, map_add, map_one]
-      ext p r; obtain ⟨p', rfl⟩ := e2.surjective p; obtain ⟨r', rfl⟩ := e2.surjective r
-      cases p' with
-      | inl i =>
-        cases r' with
-        | inl j =>
-          simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.map_apply,
-            Matrix.submatrix_apply, Tmat, Matrix.fromBlocks_apply₁₁, Matrix.neg_apply,
-            Matrix.add_apply, Uc, e2.symm_apply_apply, e2.injective.eq_iff, Sum.inl.injEq,
-            smul_eq_mul, h2_eq]
-          split_ifs <;> push_cast <;> ring
-        | inr j =>
-          simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.map_apply,
-            Matrix.submatrix_apply, Tmat, Matrix.fromBlocks_apply₁₂, Matrix.neg_apply,
-            e2.symm_apply_apply, e2.injective.eq_iff, reduceCtorEq, ↓reduceIte, smul_zero,
-            zero_sub, neg_inj]
-          split_ifs <;> simp
-      | inr i =>
-        cases r' with
-        | inl j =>
-          simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.map_apply,
-            Matrix.submatrix_apply, Tmat, Matrix.fromBlocks_apply₂₁, Matrix.neg_apply,
-            e2.symm_apply_apply, e2.injective.eq_iff, reduceCtorEq, ↓reduceIte, smul_zero,
-            zero_sub, neg_neg, Complex.ofReal_neg]
-          exact congrArg (fun M : Matrix (Fin q) (Fin q) ℂ => M i j) hsq
-        | inr j =>
-          simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.map_apply,
-            Matrix.submatrix_apply, Tmat, Matrix.fromBlocks_apply₂₂, Uc, e2.symm_apply_apply,
-            e2.injective.eq_iff, Sum.inr.injEq, smul_eq_mul]
-    rw [hsub, Matrix.det_submatrix_equiv_self] at hμ
-    have hblock_det : (Matrix.fromBlocks ((μ + 2) • 1 + Uc) (-1) ((Uc + 1) ^ 2) (μ • 1 - Uc)).det =
-        ((μ + 1) ^ 2 • (1 : Matrix (Fin q) (Fin q) ℂ)).det := by
-      have hprod : Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) ℂ) 0 (μ • 1 - Uc) 1 *
-          Matrix.fromBlocks ((μ + 2) • 1 + Uc) (-1) ((Uc + 1) ^ 2) (μ • 1 - Uc) =
-          Matrix.fromBlocks ((μ + 2) • 1 + Uc) (-1) ((μ + 1) ^ 2 • 1) 0 := by
-        rw [Matrix.fromBlocks_multiply]
-        congr 1
-        · simp
-        · simp
-        · simp only [Matrix.one_mul, sq]
-          ext i j; simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.sub_apply, Matrix.smul_apply,
-            Matrix.one_apply, smul_eq_mul]
-          have h1 : ∑ x, ((if i = x then μ else 0) - Uc i x) * ((if x = j then μ + 2 else 0) + Uc x j) =
-              (if i = j then μ * (μ + 2) else 0) + μ * Uc i j - (μ + 2) * Uc i j - ∑ x, Uc i x * Uc x j := by
-            have hexp : ∀ x, ((if i = x then μ else 0) - Uc i x) * ((if x = j then μ + 2 else 0) + Uc x j) =
-                (if i = x then μ else 0) * (if x = j then μ + 2 else 0) +
-                (if i = x then μ else 0) * Uc x j -
-                Uc i x * (if x = j then μ + 2 else 0) - Uc i x * Uc x j := fun x => by ring
-            simp_rw [hexp, Finset.sum_sub_distrib, Finset.sum_add_distrib]
-            simp only [ite_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
-              Finset.mem_univ, ↓reduceIte]
-            split_ifs <;> ring
-          have h2 : ∑ x, (Uc i x + if i = x then 1 else 0) * (Uc x j + if x = j then 1 else 0) =
-              (∑ x, Uc i x * Uc x j) + 2 * Uc i j + if i = j then 1 else 0 := by
-            have hexp : ∀ x, (Uc i x + if i = x then 1 else 0) * (Uc x j + if x = j then 1 else 0) =
-                Uc i x * Uc x j + Uc i x * (if x = j then 1 else 0) +
-                (if i = x then 1 else 0) * Uc x j + (if i = x then 1 else 0) * (if x = j then 1 else 0) := fun x => by ring
-            simp_rw [hexp, Finset.sum_add_distrib]
-            simp only [ite_mul, zero_mul, one_mul, mul_ite, mul_zero, mul_one, Finset.sum_ite_eq,
-              Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-            split_ifs <;> ring
-          simp only [mul_ite, mul_one, mul_zero]
-          rw [h1, h2]; split_ifs <;> ring
-        · simp
-      have hd := congrArg Matrix.det hprod
-      rw [Matrix.det_mul, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one, one_mul] at hd
-      let sw : Fin q ⊕ Fin q ≃ Fin q ⊕ Fin q := Equiv.sumComm (Fin q) (Fin q)
-      have hsw : (Matrix.fromBlocks ((μ + 2) • (1 : Matrix (Fin q) (Fin q) ℂ) + Uc)
-            (-1 : Matrix (Fin q) (Fin q) ℂ) ((μ + 1) ^ 2 • (1 : Matrix (Fin q) (Fin q) ℂ))
-            (0 : Matrix (Fin q) (Fin q) ℂ)).det =
-          ((μ + 1) ^ 2 • (1 : Matrix (Fin q) (Fin q) ℂ)).det := by
-        let J : Matrix (Fin q ⊕ Fin q) (Fin q ⊕ Fin q) ℂ :=
-          Matrix.fromBlocks (0 : Matrix (Fin q) (Fin q) ℂ) (1 : Matrix (Fin q) (Fin q) ℂ)
-            (1 : Matrix (Fin q) (Fin q) ℂ) (0 : Matrix (Fin q) (Fin q) ℂ)
-        have hJM : J * Matrix.fromBlocks ((μ + 2) • (1 : Matrix (Fin q) (Fin q) ℂ) + Uc) (-1 : Matrix (Fin q) (Fin q) ℂ) ((μ + 1) ^ 2 • (1 : Matrix (Fin q) (Fin q) ℂ)) (0 : Matrix (Fin q) (Fin q) ℂ) =
-            Matrix.fromBlocks ((μ + 1) ^ 2 • (1 : Matrix (Fin q) (Fin q) ℂ)) (0 : Matrix (Fin q) (Fin q) ℂ) ((μ + 2) • (1 : Matrix (Fin q) (Fin q) ℂ) + Uc) (-1 : Matrix (Fin q) (Fin q) ℂ) := by
-          rw [Matrix.fromBlocks_multiply]; congr 1 <;> simp
-        have hdJM := congrArg Matrix.det hJM
-        rw [Matrix.det_mul, Matrix.det_fromBlocks_zero₁₂, Matrix.det_neg, Matrix.det_one, mul_one] at hdJM
-        have hJdet : J.det = (-1 : ℂ) ^ q := by
-          have hperm : J = Matrix.of fun a b => if sw a = b then (1 : ℂ) else 0 := by
-            ext a b; cases a <;> cases b <;> simp [J, sw, Matrix.one_apply, eq_comm]
-          have hdet_p : J.det = (Equiv.Perm.sign sw : ℂ) := by
-            rw [hperm, Matrix.det_apply]
-            rw [Finset.sum_eq_single sw]
-            · simp [sw, Units.smul_def]
-            · intro σ _ hσ
-              have hex : ∃ a, sw a ≠ σ a := by
-                by_contra hall; push Not at hall; exact hσ (Equiv.ext fun a => (hall a).symm)
-              obtain ⟨a, ha⟩ := hex
-              have ha' : sw (σ a) ≠ a := fun heq => ha (by
-                have hinv : sw (sw (σ a)) = σ a := by cases σ a <;> rfl
-                rw [← hinv, heq])
-              rw [Finset.prod_eq_zero (Finset.mem_univ a) (by simp [ha']), smul_zero]
-            · intro h; exact absurd (Finset.mem_univ _) h
-          have hsign : (Equiv.Perm.sign sw : ℂ) = (-1 : ℂ) ^ q := by
-            have hsw_prod : sw = (List.finRange q).foldr
-                (fun i τ => Equiv.swap (Sum.inl i) (Sum.inr i) * τ) 1 := by
-              have hgen : ∀ (L : List (Fin q)) (hnd : L.Nodup) (x : Fin q ⊕ Fin q),
-                  (L.foldr (fun i τ => Equiv.swap (Sum.inl i) (Sum.inr i) * τ) 1) x =
-                  match x with
-                  | Sum.inl i => if i ∈ L then Sum.inr i else Sum.inl i
-                  | Sum.inr i => if i ∈ L then Sum.inl i else Sum.inr i := by
-                intro L
-                induction L with
-                | nil => intro _ x; cases x <;> simp
-                | cons a L ih =>
-                  intro hnd x
-                  obtain ⟨haL, hndL⟩ := List.nodup_cons.mp hnd
-                  simp only [List.foldr_cons, Equiv.Perm.coe_mul, Function.comp_apply, ih hndL]
-                  cases x with
-                  | inl i =>
-                    by_cases hia : i = a
-                    · subst hia; simp [haL]
-                    · by_cases hiL : i ∈ L
-                      · simp [hiL, hia, Equiv.swap_apply_of_ne_of_ne]
-                      · simp [hiL, hia, Equiv.swap_apply_of_ne_of_ne]
-                  | inr i =>
-                    by_cases hia : i = a
-                    · subst hia; simp [haL]
-                    · by_cases hiL : i ∈ L
-                      · simp [hiL, hia, Equiv.swap_apply_of_ne_of_ne]
-                      · simp [hiL, hia, Equiv.swap_apply_of_ne_of_ne]
-              ext x
-              rw [hgen (List.finRange q) (List.nodup_finRange q) x]
-              cases x <;> simp [sw]
-            rw [hsw_prod]
-            have hfold_sign : ∀ (L : List (Fin q)),
-                ((Equiv.Perm.sign (L.foldr (fun i τ => Equiv.swap (Sum.inl i) (Sum.inr i) * τ) 1) : ℤ) : ℂ) =
-                (-1 : ℂ) ^ L.length := by
-              intro L; induction L with
-              | nil => simp
-              | cons a L ih =>
-                simp only [List.foldr_cons, map_mul, List.length_cons, pow_succ, Units.val_mul, Int.cast_mul, ih]
-                have hne : (Sum.inl a : Fin q ⊕ Fin q) ≠ Sum.inr a := Sum.inl_ne_inr
-                rw [Equiv.Perm.sign_swap hne]
-                simp [mul_comm]
-            simpa [List.length_finRange] using hfold_sign (List.finRange q)
-          rw [hdet_p, hsign]
-        rw [hJdet, Fintype.card_fin] at hdJM
-        exact mul_left_cancel₀ (pow_ne_zero q (by norm_num : (-1 : ℂ) ≠ 0)) (by rw [hdJM, mul_comm])
-      rw [hd, hsw]
-    rw [hblock_det, Matrix.det_smul, Fintype.card_fin, Matrix.det_one, mul_one] at hμ
-    have hμ1 : μ + 1 = 0 := eq_zero_of_pow_eq_zero (eq_zero_of_pow_eq_zero hμ)
-    have hμeq : μ = -1 := eq_neg_of_add_eq_zero_left hμ1
-    rw [hμeq]; simp
-  exact ⟨hBT, hTB, hT_hurwitz⟩
+    cases p' <;> cases r' <;> simp [Bmat, Tmat, Matrix.one_apply, Matrix.ofNat_apply]
+  refine ⟨mul_eq_one_comm.mp hTB, hTB, fun μ hμ => ?_⟩
+  rw [Polynomial.IsRoot, eval_charpoly_eq_det] at hμ
+  obtain ⟨v, hv, h0⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hμ
+  have h1 : (Tmat.map Complex.ofReal + 1) *ᵥ v = (μ + 1) • v := by
+    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at h0
+    rw [Matrix.add_mulVec, ← h0, Matrix.one_mulVec, add_smul, one_smul]
+  have h2 := congrArg (fun M => Complex.ofRealHom.mapMatrix M *ᵥ v)
+    (show (Tmat + 1) * (Tmat + 1) = 0 by rw [← sub_eq_zero.mpr hTB.symm, hB]; noncomm_ring)
+  simp only [map_mul, map_add, map_one, map_zero, RingHom.mapMatrix_apply, ← Matrix.mulVec_mulVec] at h2
+  change (Tmat.map Complex.ofReal + 1) *ᵥ (Tmat.map Complex.ofReal + 1) *ᵥ v = 0 *ᵥ v at h2
+  rw [h1, Matrix.mulVec_smul, h1, smul_smul, Matrix.zero_mulVec, smul_eq_zero] at h2
+  rcases h2 with h | h
+  · rw [eq_neg_of_add_eq_zero_left (mul_self_eq_zero.mp h)]; simp
+  · exact absurd h hv
 
 /-- Step 1 of Theorem 3.4: constant-input realization `P(s)/Q(s) - p₀ = η (I_N - ∑ s_j A_j)⁻¹ 1_N`. -/
 private lemma mvme_step1_const_input (n : ℕ) (P Q : MvPolynomial (Fin n) ℝ) (p₀ : ℝ)
@@ -1376,19 +1186,6 @@ private lemma det_add_diagonal_expansion {m : ℕ} {R : Type*} [CommRing R]
   simp only [Finset.mem_univ, ↓reduceIte, Finset.powerset_univ] at h
   exact h
 
-private lemma leadingHomog_ne_zero {n : ℕ} {F : MvPolynomial (Fin n) ℝ} (hF : F ≠ 0) :
-    leadingHomog F ≠ 0 := by
-  have hex : ∃ d ∈ F.support, Finsupp.degree d = F.totalDegree := by
-    have hne : F.support.Nonempty := MvPolynomial.support_nonempty.mpr hF
-    obtain ⟨d, hd, hmax⟩ := Finset.exists_max_image F.support (fun d => d.sum fun _ k => k) hne
-    refine ⟨d, hd, le_antisymm (MvPolynomial.le_totalDegree hd) ?_⟩
-    exact Finset.sup_le fun d' hd' => hmax d' hd'
-  obtain ⟨d, hd, hdeg⟩ := hex
-  intro h0
-  have hcoeff := congrArg (MvPolynomial.coeff d) h0
-  rw [leadingHomog, MvPolynomial.coeff_homogeneousComponent, if_pos hdeg, MvPolynomial.coeff_zero] at hcoeff
-  exact (MvPolynomial.mem_support_iff.mp hd) hcoeff
-
 private lemma homogeneousComponent_mul_top {n : ℕ} (F G : MvPolynomial (Fin n) ℝ) :
     (F * G).homogeneousComponent (F.totalDegree + G.totalDegree) = leadingHomog F * leadingHomog G := by
   ext d
@@ -1423,147 +1220,15 @@ private lemma homogeneousComponent_mul_top {n : ℕ} (F G : MvPolynomial (Fin n)
 
 private lemma leadingHomog_mul {n : ℕ} {F G : MvPolynomial (Fin n) ℝ} (hF : F ≠ 0) (hG : G ≠ 0) :
     leadingHomog (F * G) = leadingHomog F * leadingHomog G := by
-  have hdeg_le : (F * G).totalDegree ≤ F.totalDegree + G.totalDegree := MvPolynomial.totalDegree_mul F G
-  have hprod_ne : leadingHomog F * leadingHomog G ≠ 0 := mul_ne_zero (leadingHomog_ne_zero hF) (leadingHomog_ne_zero hG)
-  have hcomp_eq : (F * G).homogeneousComponent (F.totalDegree + G.totalDegree) = leadingHomog F * leadingHomog G :=
-    homogeneousComponent_mul_top F G
-  have hdeg_ge : F.totalDegree + G.totalDegree ≤ (F * G).totalDegree := by
-    by_contra hlt
-    have h0 := MvPolynomial.homogeneousComponent_eq_zero (F.totalDegree + G.totalDegree) (F * G) (not_le.mp hlt)
-    rw [hcomp_eq] at h0; exact hprod_ne h0
-  have hdeg : (F * G).totalDegree = F.totalDegree + G.totalDegree := le_antisymm hdeg_le hdeg_ge
-  rw [leadingHomog, hdeg, hcomp_eq]
-
-private lemma totalDegree_mul_eq {n : ℕ} {F G : MvPolynomial (Fin n) ℝ} (hF : F ≠ 0) (hG : G ≠ 0) :
-    (F * G).totalDegree = F.totalDegree + G.totalDegree := by
-  have hle := MvPolynomial.totalDegree_mul F G
-  have hprod_ne : leadingHomog F * leadingHomog G ≠ 0 := mul_ne_zero (leadingHomog_ne_zero hF) (leadingHomog_ne_zero hG)
-  have hcomp_eq := homogeneousComponent_mul_top F G
-  have hge : F.totalDegree + G.totalDegree ≤ (F * G).totalDegree := by
-    by_contra hlt
-    exact hprod_ne (hcomp_eq ▸ MvPolynomial.homogeneousComponent_eq_zero _ _ (not_le.mp hlt))
-  exact le_antisymm hle hge
-
-private lemma isUnit_mvPoly_iff {n : ℕ} (P : MvPolynomial (Fin n) ℝ) :
-    IsUnit P ↔ ∃ c : ℝ, c ≠ 0 ∧ P = MvPolynomial.C c := by
-  constructor
-  · intro hu
-    obtain ⟨Q, hQ⟩ := hu.exists_right_inv
-    have hPne : P ≠ 0 := hu.ne_zero
-    have hQne : Q ≠ 0 := fun h => by rw [h, mul_zero] at hQ; exact one_ne_zero hQ.symm
-    have hdeg := congrArg MvPolynomial.totalDegree hQ
-    rw [totalDegree_mul_eq hPne hQne, MvPolynomial.totalDegree_one] at hdeg
-    have hP0 : P.totalDegree = 0 := by omega
-    refine ⟨MvPolynomial.coeff 0 P, ?_, ?_⟩
-    · intro hc0
-      apply hPne
-      ext d
-      by_cases hd : d = 0
-      · subst hd; simp [hc0]
-      · by_contra hne
-        have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
-        have hpos : 0 < d.sum (fun _ k => k) := by
-          obtain ⟨j, hj⟩ : ∃ j, d j ≠ 0 := by by_contra hall; push Not at hall; exact hd (Finsupp.ext hall)
-          exact lt_of_lt_of_le (Nat.pos_of_ne_zero hj)
-            (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hj))
-        omega
-    · ext d
-      by_cases hd : d = 0
-      · subst hd; simp
-      · simp only [MvPolynomial.coeff_C, if_neg (Ne.symm hd)]
-        by_contra hne
-        have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
-        have hpos : 0 < d.sum (fun _ k => k) := by
-          obtain ⟨j, hj⟩ : ∃ j, d j ≠ 0 := by by_contra hall; push Not at hall; exact hd (Finsupp.ext hall)
-          exact lt_of_lt_of_le (Nat.pos_of_ne_zero hj)
-            (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hj))
-        omega
-  · rintro ⟨c, hc, rfl⟩
-    exact ⟨⟨MvPolynomial.C c, MvPolynomial.C c⁻¹,
-      by rw [← map_mul, mul_inv_cancel₀ hc, map_one],
-      by rw [← map_mul, inv_mul_cancel₀ hc, map_one]⟩, rfl⟩
+  rw [leadingHomog, totalDegree_mul_of_isDomain hF hG, homogeneousComponent_mul_top]
 
 private lemma prime_of_totalDegree_one {n : ℕ} {L : MvPolynomial (Fin n) ℝ} (hdeg : L.totalDegree = 1) :
-    Prime L := by
-  have hirr : Irreducible L := by
-    refine ⟨fun hu => ?_, fun a b hab => ?_⟩
-    · obtain ⟨c, _, rfl⟩ := (isUnit_mvPoly_iff L).mp hu
-      rw [MvPolynomial.totalDegree_C] at hdeg; omega
-    · have hLne : L ≠ 0 := fun h => by rw [h, MvPolynomial.totalDegree_zero] at hdeg; omega
-      have ha : a ≠ 0 := fun h => hLne (by rw [hab, h, zero_mul])
-      have hb : b ≠ 0 := fun h => hLne (by rw [hab, h, mul_zero])
-      have hd := congrArg MvPolynomial.totalDegree hab
-      rw [hdeg, totalDegree_mul_eq ha hb] at hd
-      have h0 : a.totalDegree = 0 ∨ b.totalDegree = 0 := by omega
-      rcases h0 with ha0 | hb0
-      · left
-        have ha_eq : a = MvPolynomial.C (MvPolynomial.coeff 0 a) := by
-          ext d; by_cases hd0 : d = 0
-          · subst hd0; simp
-          · simp only [MvPolynomial.coeff_C, if_neg (Ne.symm hd0)]
-            by_contra hne
-            have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
-            have hpos : 0 < d.sum (fun _ k => k) := by
-              obtain ⟨j, hj⟩ : ∃ j, d j ≠ 0 := by by_contra hall; push Not at hall; exact hd0 (Finsupp.ext hall)
-              exact lt_of_lt_of_le (Nat.pos_of_ne_zero hj)
-                (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hj))
-            omega
-        exact (isUnit_mvPoly_iff a).mpr ⟨MvPolynomial.coeff 0 a, fun h => ha (by rw [ha_eq, h, map_zero]), ha_eq⟩
-      · right
-        have hb_eq : b = MvPolynomial.C (MvPolynomial.coeff 0 b) := by
-          ext d; by_cases hd0 : d = 0
-          · subst hd0; simp
-          · simp only [MvPolynomial.coeff_C, if_neg (Ne.symm hd0)]
-            by_contra hne
-            have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
-            have hpos : 0 < d.sum (fun _ k => k) := by
-              obtain ⟨j, hj⟩ : ∃ j, d j ≠ 0 := by by_contra hall; push Not at hall; exact hd0 (Finsupp.ext hall)
-              exact lt_of_lt_of_le (Nat.pos_of_ne_zero hj)
-                (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finsupp.mem_support_iff.mpr hj))
-            omega
-        exact (isUnit_mvPoly_iff b).mpr ⟨MvPolynomial.coeff 0 b, fun h => hb (by rw [hb_eq, h, map_zero]), hb_eq⟩
-  exact UniqueFactorizationMonoid.irreducible_iff_prime.mp hirr
-
-/-- If a multivariate polynomial over `ℝ` vanishes on the non-negative orthant `[0, ∞)^n`, it is zero. -/
-private lemma mvPoly_eq_zero_of_eval_nonneg {n : ℕ} (P : MvPolynomial (Fin n) ℝ)
-    (hP : ∀ s : Fin n → ℝ, (∀ j, 0 ≤ s j) → MvPolynomial.eval s P = 0) : P = 0 := by
-  induction n with
-  | zero =>
-    have h0 := hP Fin.elim0 (fun j => j.elim0)
-    have hPeq : P = MvPolynomial.C (MvPolynomial.coeff 0 P) := by
-      ext d
-      have hd : d = 0 := Finsupp.ext fun j => j.elim0
-      subst hd; simp
-    rw [hPeq, MvPolynomial.eval_C] at h0
-    rw [hPeq, h0, map_zero]
-  | succ n ih =>
-    -- View `P` as a univariate polynomial in `X 0` over `MvPolynomial (Fin n) ℝ` via `finSuccEquiv`.
-    let Q := MvPolynomial.finSuccEquiv ℝ n P
-    have hQ0 : Q = 0 := by
-      apply Polynomial.ext
-      intro k
-      simp only [Polynomial.coeff_zero]
-      apply ih
-      intro s hs
-      -- For fixed `s ≥ 0`, `t ↦ eval t (Q.map (eval s))` vanishes for all `t ≥ 0`, so every coeff is 0!
-      let q : ℝ[X] := Q.map (MvPolynomial.eval s)
-      have hq_roots : ∀ t : ℝ, 0 ≤ t → q.eval t = 0 := fun t ht => by
-        have hev := MvPolynomial.eval_eq_eval_mv_eval' s t P
-        have hcons : ∀ j : Fin (n + 1), 0 ≤ (Fin.cons t s : Fin (n + 1) → ℝ) j :=
-          fun j => Fin.cases ht hs j
-        have h0 := hP (Fin.cons t s) hcons
-        rw [hev] at h0
-        simpa [q, Q, MvPolynomial.eval_map] using h0
-      have hq0 : q = 0 := by
-        by_contra hne
-        have hfin : (q.roots.toFinset : Set ℝ).Finite := Set.toFinite _
-        have hsub : Set.Ici (0 : ℝ) ⊆ (q.roots.toFinset : Set ℝ) := fun t ht => by
-          simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hne, Polynomial.IsRoot]
-          exact hq_roots t ht
-        exact (Set.Ici_infinite (0 : ℝ)) (hfin.subset hsub)
-      have := congrArg (fun f : ℝ[X] => f.coeff k) hq0
-      simpa [q, Polynomial.coeff_map] using this
-    exact (MvPolynomial.finSuccEquiv ℝ n).injective (by simpa [Q] using hQ0)
+    Prime L :=
+  UniqueFactorizationMonoid.irreducible_iff_prime.mp <| irreducible_of_totalDegree_eq_one hdeg fun x hx =>
+    isUnit_iff_ne_zero.2 fun h => by
+      subst h
+      rw [show L = 0 from MvPolynomial.ext _ _ fun i => zero_dvd_iff.1 (hx i)] at hdeg
+      simp at hdeg
 
 /-- Theorem 4.2 (`thm-invariant`): Leading homogeneous part of minimal denominator of an `MPH*_n`
 transform factors into real linear forms with non-negative coefficients. -/
@@ -1595,9 +1260,8 @@ private lemma mph_factorization {n : ℕ} (P Q : MvPolynomial (Fin n) ℝ)
     ∑ i : Fin m, ∑ k : Fin m, MvPolynomial.C (α i) * Mpoly.adjugate i k * MvPolynomial.C (-(T.mulVec 1) k)
   -- Show `P * F = Q * N` by evaluating on `[0, ∞)^n`.
   have hPF_eq_QN : P * F = Q * N := by
-    apply sub_eq_zero.mp
-    apply mvPoly_eq_zero_of_eval_nonneg
-    intro s hs
+    refine MvPolynomial.funext_set (fun _ => Set.Ici 0) (fun _ => Set.Ici_infinite 0) fun s hs => ?_
+    replace hs : ∀ j, 0 ≤ s j := fun j => hs j trivial
     obtain ⟨hQs, hu, hrat⟩ := hEq s hs
     have hM_eval : Mpoly.map (MvPolynomial.eval s) = -T + Matrix.diagonal (K.mulVec s) := by
       ext i k
@@ -1623,9 +1287,8 @@ private lemma mph_factorization {n : ℕ} (P Q : MvPolynomial (Fin n) ℝ)
       rw [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
       have hdne : (-T + Matrix.diagonal (K.mulVec s)).det ≠ 0 := hu.ne_zero
       field_simp [hdne]
-    simp only [map_sub, map_mul]
-    have := (div_eq_div_iff hQs hFs).mp hrat2
-    linarith
+    simp only [map_mul]
+    linarith [(div_eq_div_iff hQs hFs).mp hrat2]
   -- Since `P` and `Q` are coprime in the UFD `MvPolynomial (Fin n) ℝ`, `Q ∣ F`!
   have hQ_dvd_F : Q ∣ F := by
     have hrel : IsRelPrime Q P := fun D hDQ hDP => hcop D hDP hDQ
@@ -1749,9 +1412,9 @@ private lemma mph_factorization {n : ℕ} (P Q : MvPolynomial (Fin n) ℝ)
     | empty =>
       intro _ D hD
       simp only [Finset.prod_empty, mul_one] at hD
-      have hu : IsUnit D := isUnit_of_dvd_unit hD ((isUnit_mvPoly_iff _).mpr ⟨cI, ne_of_gt hcI_pos, rfl⟩)
-      obtain ⟨u, hu0, rfl⟩ := (isUnit_mvPoly_iff D).mp hu
-      exact ⟨∅, u, Finset.empty_subset _, hu0, by simp⟩
+      obtain ⟨u, hu0, rfl⟩ := isUnit_iff_eq_C_of_isReduced.mp
+        (isUnit_of_dvd_unit hD (isUnit_iff_eq_C_of_isReduced.mpr ⟨cI, hcI_pos.ne'.isUnit, rfl⟩))
+      exact ⟨∅, u, Finset.empty_subset _, hu0.ne_zero, by simp⟩
     | @insert a S' ha ih =>
       intro hsub D hD
       have haI : a ∈ I := hsub (Finset.mem_insert_self a S')
@@ -2128,15 +1791,15 @@ private lemma wishart_Q2_not_linear_factor
       rw [← h2]; exact MvPolynomial.le_totalDegree hd
   have hdeg_eq := congrArg MvPolynomial.totalDegree hfac'
   have hdeg_L : (MvPolynomial.C c * Q2).totalDegree = 2 := by
-    rw [totalDegree_mul_eq (by simp [hc0]) hQ2_ne, MvPolynomial.totalDegree_C, zero_add, hQ2_deg]
+    rw [totalDegree_mul_of_isDomain (by simp [hc0]) hQ2_ne, MvPolynomial.totalDegree_C, zero_add, hQ2_deg]
   have hdeg_R : (MvPolynomial.C c₀ * ∏ i : Fin ν, ℓ i).totalDegree = ν := by
     have hprod_ne' : ∏ i : Fin ν, ℓ i ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ => hℓ_ne i
-    rw [totalDegree_mul_eq (by simp [ne_of_gt hc₀_pos]) hprod_ne', MvPolynomial.totalDegree_C, zero_add]
+    rw [totalDegree_mul_of_isDomain (by simp [ne_of_gt hc₀_pos]) hprod_ne', MvPolynomial.totalDegree_C, zero_add]
     have hdeg_prod : ∀ S : Finset (Fin ν), (∏ i ∈ S, ℓ i).totalDegree = S.card := by
       intro S; induction S using Finset.induction_on with
       | empty => simp
       | @insert a S' ha ih =>
-        rw [Finset.prod_insert ha, totalDegree_mul_eq (hℓ_ne a) (Finset.prod_ne_zero_iff.mpr fun i _ => hℓ_ne i),
+        rw [Finset.prod_insert ha, totalDegree_mul_of_isDomain (hℓ_ne a) (Finset.prod_ne_zero_iff.mpr fun i _ => hℓ_ne i),
             hℓ_deg a, ih, Finset.card_insert_of_notMem ha]; omega
     simpa using hdeg_prod Finset.univ
   have hν2 : ν = 2 := by rw [hdeg_L, hdeg_R] at hdeg_eq; exact hdeg_eq.symm
@@ -2709,63 +2372,8 @@ private lemma mvph_strict_separation (n : ℕ) (hn : 3 ≤ n) :
     rw [hQp_top] at hfac
     exact wishart_Q2_not_linear_factor c c₀ hc0 hc₀_pos ν lam hfac
 
-/-! ### Section 5: Assemble Main Theorem -/
-
-private theorem main_proof :
-    (∀ (n : ℕ), 2 ≤ n →
-      ∀ (P Q : MvPolynomial (Fin n) ℝ) (p₀ : ℝ),
-        MvPolynomial.eval 0 Q ≠ 0 →
-        MvPolynomial.eval 0 P = MvPolynomial.eval 0 Q →
-        0 ≤ p₀ → p₀ ≤ 1 →
-        ∃ (m : ℕ) (_ : 1 ≤ m) (α : Fin m → ℝ) (T : Matrix (Fin m) (Fin m) ℝ)
-          (K : Matrix (Fin m) (Fin n) ℝ),
-          IsHurwitzStable T ∧
-          (∀ i j, 0 ≤ K i j) ∧
-          p₀ = 1 - ∑ i, α i ∧
-          0 ≤ ∑ i, α i ∧ ∑ i, α i ≤ 1 ∧
-          ∃ U : Set (Fin n → ℝ), IsOpen U ∧ (0 : Fin n → ℝ) ∈ U ∧
-            ∀ s ∈ U,
-              MvPolynomial.eval s Q ≠ 0 ∧
-              IsUnit (-T + Matrix.diagonal (K.mulVec s)).det ∧
-              MvPolynomial.eval s P / MvPolynomial.eval s Q =
-                kulkarniEval p₀ α T K (-(T.mulVec 1)) s) ∧
-    (∀ (n m : ℕ) (p₀ : ℝ) (α : Fin m → ℝ) (T : Matrix (Fin m) (Fin m) ℝ)
-      (K : Matrix (Fin m) (Fin n) ℝ) (t : Fin m → ℝ),
-      IsHurwitzStable T →
-      ∃ P Q : MvPolynomial (Fin n) ℝ,
-        MvPolynomial.eval 0 Q ≠ 0 ∧
-        ∀ s : Fin n → ℝ, IsUnit (-T + Matrix.diagonal (K.mulVec s)).det →
-          MvPolynomial.eval s Q ≠ 0 ∧
-          kulkarniEval p₀ α T K t s = MvPolynomial.eval s P / MvPolynomial.eval s Q) ∧
-    (∀ (n : ℕ) (P Q : MvPolynomial (Fin n) ℝ),
-      Q ≠ 0 →
-      (∀ D : MvPolynomial (Fin n) ℝ, D ∣ P → D ∣ Q → IsUnit D) →
-      (∃ (m : ℕ) (_ : 1 ≤ m) (α : Fin m → ℝ) (T : Matrix (Fin m) (Fin m) ℝ)
-        (K : Matrix (Fin m) (Fin n) ℝ),
-        IsTransientSubgenerator T ∧
-        (∀ i, 0 ≤ α i) ∧
-        (∑ i, α i ≤ 1) ∧
-        (∀ i j, 0 ≤ K i j) ∧
-        ∀ s : Fin n → ℝ, (∀ j, 0 ≤ s j) →
-          MvPolynomial.eval s Q ≠ 0 ∧
-          IsUnit (-T + Matrix.diagonal (K.mulVec s)).det ∧
-          MvPolynomial.eval s P / MvPolynomial.eval s Q =
-            kulkarniEval (1 - ∑ i, α i) α T K (-(T.mulVec 1)) s) →
-      ∃ (c : ℝ) (_ : c ≠ 0) (c₀ : ℝ) (_ : 0 < c₀) (ν : ℕ) (lam : Fin ν → Fin n → ℝ),
-        (∀ i j, 0 ≤ lam i j) ∧
-        MvPolynomial.C c * leadingHomog Q =
-          MvPolynomial.C c₀ * ∏ i : Fin ν, ∑ j : Fin n, MvPolynomial.C (lam i j) * MvPolynomial.X j) ∧
-    (∀ (n : ℕ), 3 ≤ n →
-      ∃ μ : Measure (Fin n → ℝ),
-        IsProbabilityMeasure μ ∧
-        (∀ᵐ x ∂μ, ∀ j : Fin n, 0 ≤ x j) ∧
-        (∀ a : Fin n → ℝ, (∀ j, 0 ≤ a j) → a ≠ 0 →
-          IsUnivariatePHTransform (fun u => laplaceTransform μ (u • a))) ∧
-        ¬ HasMPHRep (laplaceTransform μ)) :=
-  ⟨mvme_subset_mme, mme_subset_mvme, fun _ P Q hQ hcop hrep => mph_factorization P Q hQ hcop hrep,
-    mvph_strict_separation⟩
-
 end OMA.P_arxiv_2605_15395
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2605_15395.main :=
-  OMA.P_arxiv_2605_15395.main_proof
+  ⟨P_arxiv_2605_15395.mvme_subset_mme, P_arxiv_2605_15395.mme_subset_mvme,
+    fun _ => P_arxiv_2605_15395.mph_factorization, P_arxiv_2605_15395.mvph_strict_separation⟩

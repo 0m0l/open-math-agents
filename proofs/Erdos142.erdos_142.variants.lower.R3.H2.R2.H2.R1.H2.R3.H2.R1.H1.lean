@@ -22,42 +22,27 @@ namespace OMABehrendR3
 
 open Erdos142
 
-lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
-    A.IsAPOfLengthFree k ↔ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
+lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k)
+    (hno : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A) : A.IsAPOfLengthFree k := by
   have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
-  constructor
-  · rintro hA ⟨a, d, hd, hterms⟩
-    let f (i : ℕ) := a + i * d
-    let T := (Finset.range k).image f
-    have hf : Function.Injective f := fun i j hij =>
-      Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
-    have hT : ((T : Finset ℕ) : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (k : ℕ∞))} := by
-      ext x
-      simp [T, f]
-    have hcard : T.card = k := by simp [T, Finset.card_image_of_injective _ hf]
-    have hsub : (T : Set ℕ) ⊆ A := by
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-      exact hterms i (Finset.mem_range.mp hi)
-    exact hk'.not_ge (hA _ hsub ⟨a, d, by simp [hcard], hT⟩)
-  · intro hno T hsub hT
-    obtain ⟨a, d, hcard, hterms⟩ := hT
-    have hmem (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
-      rw [hterms]
-      exact ⟨i, by exact_mod_cast hi, by simp⟩
-    have hd : 0 < d := by
-      by_contra! h
-      have he : d = 0 := Nat.eq_zero_of_le_zero h
-      have hs : T = {a} := by
-        apply Set.Subset.antisymm
-        · rw [hterms, he]
-          rintro _ ⟨i, -, rfl⟩
-          simp
-        · apply Set.singleton_subset_iff.mpr
-          simpa using hmem 0 (by omega)
-      rw [hs] at hcard
-      exact hk'.ne (by simpa using hcard)
-    exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
+  intro T hsub hT
+  obtain ⟨a, d, hcard, hterms⟩ := hT
+  have hmem (i : ℕ) (hi : i < k) : a + i * d ∈ T := by
+    rw [hterms]
+    exact ⟨i, by exact_mod_cast hi, by simp⟩
+  have hd : 0 < d := by
+    by_contra! h
+    have he : d = 0 := Nat.eq_zero_of_le_zero h
+    have hs : T = {a} := by
+      apply Set.Subset.antisymm
+      · rw [hterms, he]
+        rintro _ ⟨i, -, rfl⟩
+        simp
+      · apply Set.singleton_subset_iff.mpr
+        simpa using hmem 0 (by omega)
+    rw [hs] at hcard
+    exact hk'.ne (by simpa using hcard)
+  exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
 
 lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
     (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ r k N := by
@@ -79,7 +64,7 @@ theorem roth_le_r (N : ℕ) : rothNumberNat N ≤ r 3 N := by
     rw [Finset.mem_Icc]
     omega
   have hf : ((t.image (fun x => x + 1) : Finset ℕ) : Set ℕ).IsAPOfLengthFree (3 : ℕ) := by
-    rw [apFree_iff (by norm_num)]
+    refine apFree_iff (by norm_num) ?_
     rintro ⟨a, d, hd, hterms⟩
     have hmem : ∀ i < 3, ∃ x ∈ t, x + 1 = a + i * d := by
       intro i hi

@@ -1,0 +1,25 @@
+{
+  "id": "monostable-homogeneous-simplex-dimension-nine",
+  "title": "Is there a monostable homogeneous simplex in dimension nine?",
+  "statement": "Let $\\Delta\\subset\\mathbb R^d$ be a nondegenerate $d$-simplex of uniform density with centroid $G$ (the mean of its vertices). A facet $F$ of $\\Delta$ is *stable* if the orthogonal projection of $G$ onto the affine hull of $F$ lies in the relative interior of $F$ (the simplex can rest on $F$ on a horizontal floor under gravity). $\\Delta$ is *monostable* if exactly one of its $d+1$ facets is stable.\n\nKnown: there is no monostable simplex for $d\\le8$ (Conway and Guy for $d=3$; Dawson, Finbow and Mak, Monostatic simplexes II, 1998, for $d=7$; Dawson and Finbow, Monostatic simplexes III, 2001, for every $d\\le8$), and monostable simplices exist in dimension 10 (Dawson, Monostatic simplexes, 1985, from a perturbed exponential Conway double spiral; an explicit numerical example is given by Domokos and Kovács) and in higher dimensions.\n\n**Question.** Is there a monostable homogeneous simplex in $\\mathbb R^9$?",
+  "why_open": "Dawson and Finbow (Monostatic simplexes III, Geom. Dedicata 84, 2001, 101-113) prove that no monostatic simplex exists in eight or fewer dimensions; Dawson, Finbow and Mak (Monostatic simplexes II, Geom. Dedicata 70, 1998) had excluded $d=7$ and exhibited an 11-simplex that falls onto each facet in turn. Dawson (Amer. Math. Monthly 92, 1985) obtained a homogeneous monostable 10-simplex by perturbing an exponential Conway double spiral; Domokos and Kovács (arXiv 2103.13727, Conway's spiral and a discrete Gömböc with 21 point masses) recall that monostable simplices do not exist for $d\\lt9$ and give an explicit 10-dimensional example as an alternative proof. The Wikipedia article Monostatic polytope summarises: none up to dimension eight, existence in dimension 10 and up, leaving dimension nine. Later work (Bozóki, Domokos, Kovács and Regős, arXiv 2103.12769; Almádi, Dawson and Domokos on weighted tetrahedra, arXiv 2506.19244; Building monostable Platonic solids, arXiv 2612.06550, Dec 2026, three dimensions only) does not address $d=9$. A search of arXiv, MathOverflow and general web sources up to December 2026 found no source settling $d=9$.",
+  "references": [
+    "https://arxiv.org/abs/2103.13727",
+    "https://en.wikipedia.org/wiki/Monostatic_polytope",
+    "https://doi.org/10.1023/A:1010339220243",
+    "https://doi.org/10.1023/A:1004941706441",
+    "https://arxiv.org/abs/2103.12769",
+    "https://arxiv.org/abs/2008.02090"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "Formal statement: existence of 10 affinely independent points in Fin 9 to R such that exactly one facet contains the projection of the centroid in its relative interior. A positive answer is a rational simplex, checked by exact linear algebra (decidable). A negative answer needs a nonexistence proof, likely with certificates (as Dawson-Finbow-Mak needed for d = 7, 8).",
+  "authors": [
+    "Robert J. MacG. Dawson"
+  ],
+  "year": 1985,
+  "proposer": "GuillaumeBAUD-coder"
+}

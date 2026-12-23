@@ -1,10 +1,5 @@
 import OMAStatements.S_mo_124716
-import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.Order.Lattice
-import Mathlib.Topology.Algebra.GroupWithZero
-import Mathlib.Tactic.Linarith
+import Mathlib
 
 /-! Source: https://mathoverflow.net/questions/124716.
 The minimum coordinate of the Cramer solution cannot pass through zero. -/

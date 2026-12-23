@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_442730
-import Mathlib
 
 -- Proof of mo-442730: X A Xᵀ = B has exactly one positive semidefinite solution,
 -- X = A^(-1/2) (A^(1/2) B A^(1/2))^(1/2) A^(-1/2).
@@ -10,28 +9,24 @@ import Mathlib
 -- semidefinite and squares to S (X A X) S = S B S, so S X S = R by uniqueness of the positive
 -- semidefinite square root, and X = S⁻¹ R S⁻¹.
 
-namespace OMA.P_mo_442730
-
 open scoped MatrixOrder
 open Matrix
 
 variable {n : ℕ}
 
-theorem transpose_of_psd {X : Matrix (Fin n) (Fin n) ℝ} (hX : X.PosSemidef) : Xᵀ = X := by
+private theorem transpose_of_psd {X : Matrix (Fin n) (Fin n) ℝ} (hX : X.PosSemidef) : Xᵀ = X := by
   rw [← conjTranspose_eq_transpose_of_trivial]
   exact hX.isHermitian
 
-theorem psd_sqrt (A : Matrix (Fin n) (Fin n) ℝ) : (CFC.sqrt A).PosSemidef :=
+private theorem psd_sqrt (A : Matrix (Fin n) (Fin n) ℝ) : (CFC.sqrt A).PosSemidef :=
   Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg A)
 
-theorem congr_psd {Y : Matrix (Fin n) (Fin n) ℝ} (hY : Y.PosSemidef) (S : Matrix (Fin n) (Fin n) ℝ)
+private theorem congr_psd {Y : Matrix (Fin n) (Fin n) ℝ} (hY : Y.PosSemidef) (S : Matrix (Fin n) (Fin n) ℝ)
     (hS : Sᵀ = S) : (S * Y * S).PosSemidef := by
   have := hY.mul_mul_conjTranspose_same S
   rwa [conjTranspose_eq_transpose_of_trivial, hS] at this
 
-theorem main : ∀ (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ), A.PosSemidef → A.det ≠ 0 →
-    B.PosSemidef → B.det ≠ 0 →
-    ∃! X : Matrix (Fin n) (Fin n) ℝ, X.PosSemidef ∧ X * A * Xᵀ = B := by
+theorem OMA.solution : type_of% @OMA.S_mo_442730.main := by
   intro n A B hA hAd hB _
   set S := CFC.sqrt A with hSdef
   have hSp : S.PosSemidef := psd_sqrt A
@@ -68,7 +63,3 @@ theorem main : ∀ (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ), A.PosSemidef �
           simp only [Matrix.mul_assoc]
           rw [nonsing_inv_mul_cancel_left (A := S) (h := hSu), mul_nonsing_inv (A := S) (h := hSu), Matrix.mul_one]
       _ = S⁻¹ * R * S⁻¹ := by rw [hY]
-
-end OMA.P_mo_442730
-
-theorem OMA.solution : type_of% @OMA.S_mo_442730.main := OMA.P_mo_442730.main

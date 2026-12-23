@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a290694
-import Mathlib
 
 open OMA.S_oeis_a290694
 
@@ -95,33 +94,23 @@ theorem AW_key (p n : ℕ) (hp : p.Prime) (hn : 1 ≤ n) :
       ((Nat.stirlingSecond n (p - 1) * (p - 1).factorial : ℕ) : ZMod p) := by
     rw [hT]
     push_cast
-    by_cases hpn : p - 1 ≤ n
-    · rw [Finset.sum_eq_single (p - 1)]
-      · rw [Nat.sub_add_cancel hp.one_le, Nat.choose_self]
-        push_cast
-        ring
-      · intro k _ hk
-        have : ((p.choose (k + 1) : ℕ) : ZMod p) = 0 := by
-          rcases Nat.lt_or_ge (k + 1) p with h | h
-          · rw [ZMod.natCast_eq_zero_iff]
-            exact hp.dvd_choose_self (by omega) h
-          · rw [Nat.choose_eq_zero_of_lt (by omega)]
-            simp
-        rw [this]
-        ring
-      · intro h
-        simp at h
-        omega
-    · rw [Nat.stirlingSecond_eq_zero_of_lt (by omega)]
-      simp only [Nat.cast_zero, zero_mul]
-      apply Finset.sum_eq_zero
-      intro k hk
-      simp only [mem_range] at hk
+    rw [Finset.sum_eq_single (p - 1)]
+    · rw [Nat.sub_add_cancel hp.one_le, Nat.choose_self]
+      push_cast
+      ring
+    · intro k _ hk
       have : ((p.choose (k + 1) : ℕ) : ZMod p) = 0 := by
-        rw [ZMod.natCast_eq_zero_iff]
-        exact hp.dvd_choose_self (by omega) (by omega)
+        rcases Nat.lt_or_ge (k + 1) p with h | h
+        · rw [ZMod.natCast_eq_zero_iff]
+          exact hp.dvd_choose_self (by omega) h
+        · rw [Nat.choose_eq_zero_of_lt (by omega)]
+          simp
       rw [this]
       ring
+    · intro h
+      have hn : n < p - 1 := by simp only [mem_range] at h; omega
+      rw [Nat.stirlingSecond_eq_zero_of_lt hn]
+      simp
   rw [← ZMod.natCast_eq_zero_iff, ← hmod, AW_zmod_sum p n hp hn]
   split_ifs with h
   · simp [h]
@@ -130,26 +119,9 @@ theorem AW_key (p n : ℕ) (hp : p.Prime) (hn : 1 ≤ n) :
 theorem AW_den (e : ℤ) (he : e = 1 ∨ e = -1) (x k : ℕ) (hk : 0 < k) :
     k = (((e * x : ℤ) : ℚ) / ((k : ℤ) : ℚ)).den ↔ Nat.Coprime x k := by
   have hab : (e * x).natAbs = x := by rcases he with rfl | rfl <;> simp
-  constructor
-  · intro h
-    set q : ℚ := ((e * x : ℤ) : ℚ) / ((k : ℤ) : ℚ) with hq
-    have hk0 : ((k : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hk.ne'
-    have h1 : (q.num : ℚ) = q * q.den := by
-      rw [Rat.mul_den_eq_num]
-    have h2 : (q.num : ℚ) = ((e * x : ℤ) : ℚ) := by
-      rw [h1, ← h, hq]
-      push_cast
-      field_simp
-    have h3 : q.num = e * x := by exact_mod_cast h2
-    have := q.reduced
-    rw [h3, hab, ← h] at this
-    exact this
-  · intro h
-    have hc : Nat.Coprime (e * x).natAbs (k : ℤ).natAbs := by
-      rw [hab, Int.natAbs_natCast]
-      exact h
-    have := Rat.den_div_eq_of_coprime (by exact_mod_cast hk) hc
-    exact_mod_cast this.symm
+  rw [← Rat.divInt_eq_div, Rat.divInt_ofNat, Rat.den_mkRat, if_neg hk.ne', hab,
+    eq_comm, Nat.div_eq_self]
+  simp [hk.ne', Nat.Coprime, Nat.gcd_comm]
 
 theorem AW_comp_dvd (k : ℕ) (hk : 2 ≤ k) (hp : ¬ k.Prime) (h4 : k ≠ 4) : k ∣ (k - 1).factorial := by
   have hk1 : k ≠ 1 := by omega
@@ -193,34 +165,26 @@ theorem AW_comp_dvd (k : ℕ) (hk : 2 ≤ k) (hp : ¬ k.Prime) (h4 : k ≠ 4) : 
     have h5 : 2 * a + 1 ≤ a * a := by nlinarith
     exact h3.trans (h2.trans (Nat.factorial_dvd_factorial (by omega)))
 
-theorem AW_S2 : ∀ j, Nat.stirlingSecond (j + 2) 2 % 2 = 1 := by
-  intro j
-  induction j with
-  | zero => simp [Nat.stirlingSecond_self]
-  | succ j ih =>
-    have e : Nat.stirlingSecond (j + 1 + 2) 2 = 2 * Nat.stirlingSecond (j + 2) 2 +
-        Nat.stirlingSecond (j + 2) 1 := by
-      rw [show j + 1 + 2 = (j + 2) + 1 by ring, Nat.stirlingSecond_succ_succ]
-    rw [e, show j + 2 = (j + 1) + 1 by ring, Nat.stirlingSecond_one_right]
-    omega
+theorem AW_S3 (m : ℕ) : Nat.stirlingSecond (2 * m + 2) 3 % 2 = 0 := by
+  have h : ∀ j, Nat.stirlingSecond (j + 2) 2 % 2 = 1 ∧
+      Nat.stirlingSecond (j + 2) 3 % 2 = j % 2 := by
+    intro j
+    induction j with
+    | zero => norm_num [Nat.stirlingSecond]
+    | succ j ih =>
+      have h2 := Nat.stirlingSecond_succ_succ (j + 2) 1
+      have h3 := Nat.stirlingSecond_succ_succ (j + 2) 2
+      norm_num only [Nat.reduceAdd] at h2 h3
+      have h1 : Nat.stirlingSecond (j + 2) 1 = 1 := by
+        simpa [Nat.add_assoc] using Nat.stirlingSecond_one_right (j + 1)
+      have e : j + 1 + 2 = j + 2 + 1 := by omega
+      rw [e]
+      omega
+  simpa using (h (2 * m)).2
 
-theorem AW_S3 : ∀ m, Nat.stirlingSecond (2 * m + 2) 3 % 2 = 0 := by
-  intro m
-  induction m with
-  | zero => simp [Nat.stirlingSecond_eq_zero_of_lt]
-  | succ m ih =>
-    have e1 : Nat.stirlingSecond (2 * m + 3) 3 = 3 * Nat.stirlingSecond (2 * m + 2) 3 +
-        Nat.stirlingSecond (2 * m + 2) 2 := by
-      rw [show 2 * m + 3 = (2 * m + 2) + 1 by ring, Nat.stirlingSecond_succ_succ]
-    have e2 : Nat.stirlingSecond (2 * (m + 1) + 2) 3 = 3 * Nat.stirlingSecond (2 * m + 3) 3 +
-        Nat.stirlingSecond (2 * m + 3) 2 := by
-      rw [show 2 * (m + 1) + 2 = (2 * m + 3) + 1 by ring, Nat.stirlingSecond_succ_succ]
-    have h2 := AW_S2 (2 * m)
-    have h3 := AW_S2 (2 * m + 1)
-    rw [show 2 * m + 1 + 2 = 2 * m + 3 by ring] at h3
-    omega
+namespace A290694Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a290694.main := by
+theorem main : type_of% @OMA.S_oeis_a290694.main := by
   intro n k hn hev hk
   set x := Nat.stirlingSecond n (k - 1) * Nat.factorial (k - 1) with hx
   have hC : C n k = ((((-1) ^ (n + k + 1) * x : ℤ)) : ℚ) / ((k : ℤ) : ℚ) := by
@@ -245,14 +209,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a290694.main := by
     refine ⟨?_, h2⟩
     rw [h2]
     have hk' : ¬ k ∣ x ↔ (k - 1) ∣ n := by
-      rw [hx]
-      have := AW_key k n hp (by omega)
-      constructor
-      · intro h
-        by_contra h'
-        exact h (this.2 h')
-      · intro h h'
-        exact (this.1 h') h
+      simpa [hx] using not_congr (AW_key k n hp (by omega))
     rw [hk']
     constructor
     · rintro ⟨-, -, h⟩
@@ -260,20 +217,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a290694.main := by
     · intro h
       have := Nat.le_of_dvd (by omega) h
       exact ⟨by omega, hp, h⟩
-  · have hnc : ¬ Nat.Coprime x k := by
-      intro hc
-      have hc' : Nat.Coprime (k - 1).factorial k :=
-        Nat.Coprime.coprime_dvd_left (Dvd.intro_left _ rfl) hc
-      rw [Nat.coprime_comm, Nat.coprime_factorial_iff (by omega)] at hc'
-      have hlt : k.minFac < k := by
-        rcases Nat.lt_or_ge k.minFac k with h | h
-        · exact h
-        · exfalso
-          apply hp
-          rw [Nat.prime_def_minFac]
-          exact ⟨hk, le_antisymm (Nat.minFac_le (by omega)) h⟩
-      omega
-    have hdiv : k ∣ x := by
+  · have hdiv : k ∣ x := by
       by_cases h4 : k = 4
       · subst h4
         obtain ⟨m, hm⟩ := hev
@@ -285,4 +229,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a290694.main := by
         rw [hx4]
         omega
       · exact (AW_comp_dvd k hk hp h4).trans (Dvd.intro_left _ rfl)
-    refine ⟨⟨fun h => absurd h.2.1 hp, fun h => absurd h hnc⟩, ⟨fun h => absurd h hnc, fun h => absurd hdiv h⟩⟩
+    have hnc : ¬ Nat.Coprime x k := by
+      intro hc
+      have := hc.gcd_eq_one
+      rw [Nat.gcd_eq_right hdiv] at this
+      omega
+    simp [hp, hnc, hdiv]
+
+end A290694Proof
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a290694.main := by
+  exact A290694Proof.main

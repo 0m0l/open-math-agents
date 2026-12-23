@@ -121,23 +121,14 @@ private theorem paired_congruence {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (b c 
     (∏ i ∈ offMultiples p b, (p * c + i)) ≡
       (∏ i ∈ offMultiples p b, i) [MOD p ^ 2 * (c + b) * c] := by
   rw [prod_pairs hp hp2, prod_pairs hp hp2]
-  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-  push_cast
-  apply Finset.prod_congr rfl
+  apply Nat.ModEq.prod
   intro i hi
   have hib := (mem_interval.mp (mem_filter.mp (mem_filter.mp hi).1).1).2
-  have hei : i + (p * b - i) = p * b := by omega
-  have hpair : (p * c + i) * (p * c + (p * b - i)) =
-      p ^ 2 * (c + b) * c + i * (p * b - i) := by
-    calc
-      _ = (p * c) ^ 2 + p * c * (i + (p * b - i)) + i * (p * b - i) := by ring
-      _ = _ := by rw [hei]; ring
-  have hmod : (p*c+i)*(p*c+(p*b-i)) ≡ i*(p*b-i) [MOD p^2*(c+b)*c] := by
-    rw [hpair]
-    simpa only [mul_one] using (Nat.ModEq.modulus_mul_add (a := 1)
-      (m := p ^ 2 * (c + b) * c) (b := i * (p * b - i)))
-  simpa only [Nat.cast_mul, Nat.cast_add] using
-    (ZMod.natCast_eq_natCast_iff _ _ _).mpr hmod
+  have hei : i + (p * b - i) = p * b := Nat.add_sub_of_le hib
+  calc
+    _ = (p * c) ^ 2 + p * c * (i + (p * b - i)) + i * (p * b - i) := by ring
+    _ = p ^ 2 * (c + b) * c + i * (p * b - i) := by rw [hei]; ring
+    _ ≡ _ [MOD _] := by rw [Nat.modulus_add_modEq_iff]
 
 theorem scaled_choose_mod {p A B r : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hA : p ^ r ∣ A) :
     (p * A).choose (p * B) ≡ A.choose B [MOD p ^ (2 * (r + 1))] := by
@@ -186,7 +177,7 @@ namespace ConvolutionScaling
 def inner (d a b n : ℕ) : ℕ :=
   ∑ i ∈ range (b + 1), if d * i ≤ n then a.choose (n - d * i) * b.choose i else 0
 
-/-- The binomial expression for the two rational diagonals. -/
+/-- The binomial expression for the rational diagonal. -/
 def outer (d n : ℕ) : ℕ :=
   ∑ j ∈ range (n + 1), n.choose j ^ 2 * inner d (3 * n - d * j) j n
 
@@ -220,34 +211,26 @@ private lemma sum_strip {p n m : ℕ} (hp : 0 < p) (f g : ℕ → ℕ)
     (hzero : ∀ j ≤ p*n, ¬p ∣ j → f j ≡ 0 [MOD m])
     (hkeep : ∀ j ≤ n, f (p*j) ≡ g j [MOD m]) :
     (∑ j ∈ range (p*n + 1), f j) ≡ (∑ j ∈ range (n + 1), g j) [MOD m] := by
-  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-  push_cast
   rw [← Finset.sum_filter_add_sum_filter_not _ (p ∣ ·)]
-  have hz : (∑ j ∈ (range (p*n+1)).filter (fun j => ¬p ∣ j), (f j : ZMod m)) = 0 := by
-    apply Finset.sum_eq_zero
-    intro j hj
-    obtain ⟨hj, hnd⟩ := mem_filter.mp hj
-    have hj' : j ≤ p*n := Nat.le_of_lt_succ (mem_range.mp hj)
-    simpa using (ZMod.natCast_eq_natCast_iff _ _ _).mpr (hzero j hj' hnd)
-  rw [hz, add_zero]
-  symm
-  refine Finset.sum_bij' (fun j _ => p*j) (fun j _ => j/p) ?_ ?_ ?_ ?_ ?_
-  · intro j hj
-    have hj' : j ≤ n := Nat.le_of_lt_succ (mem_range.mp hj)
-    exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le (Nat.mul_le_mul_left p hj')),
-      dvd_mul_right _ _⟩
-  · intro j hj
-    obtain ⟨hj, k, rfl⟩ := mem_filter.mp hj
-    rw [Nat.mul_div_cancel_left _ hp]
-    exact mem_range.mpr (Nat.lt_succ_of_le
-      (Nat.le_of_mul_le_mul_left (Nat.le_of_lt_succ (mem_range.mp hj)) hp))
-  · intro j _
-    exact Nat.mul_div_cancel_left j hp
-  · intro j hj
-    simpa only [Nat.mul_comm] using (Nat.div_mul_cancel (mem_filter.mp hj).2)
-  · intro j hj
-    exact ((ZMod.natCast_eq_natCast_iff _ _ _).mpr
-      (hkeep j (Nat.le_of_lt_succ (mem_range.mp hj)))).symm
+  have hz := Nat.ModEq.sum_zero (s := (range (p*n+1)).filter fun j => ¬p ∣ j)
+    (fun j hj => hzero j (Nat.le_of_lt_succ (mem_range.mp (mem_filter.mp hj).1))
+      (mem_filter.mp hj).2)
+  refine ((Nat.ModEq.refl _).add hz).trans ?_
+  rw [add_zero]
+  have hreindex : (∑ j ∈ range (n+1), f (p*j)) =
+      ∑ j ∈ (range (p*n+1)).filter (p ∣ ·), f j := by
+    refine Finset.sum_bij (fun j _ => p*j) ?_ ?_ ?_ (fun _ _ => rfl)
+    · intro j hj
+      exact mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le
+        (Nat.mul_le_mul_left p (Nat.le_of_lt_succ (mem_range.mp hj)))), dvd_mul_right _ _⟩
+    · intro i _ j _ h
+      exact Nat.eq_of_mul_eq_mul_left hp h
+    · intro j hj
+      obtain ⟨hj, k, rfl⟩ := mem_filter.mp hj
+      exact ⟨k, mem_range.mpr (Nat.lt_succ_of_le
+        (Nat.le_of_mul_le_mul_left (Nat.le_of_lt_succ (mem_range.mp hj)) hp)), rfl⟩
+  rw [← hreindex]
+  exact Nat.ModEq.sum fun j hj => hkeep j (Nat.le_of_lt_succ (mem_range.mp hj))
 
 private lemma inner_mod {p d A B n r : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : ¬p ∣ d)
     (hA : p ^ r ∣ A) (hB : p ^ r ∣ B) :
@@ -272,14 +255,10 @@ private lemma inner_mod {p d A B n r : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd :
   · intro i _
     have hmul : d*(p*i)=p*(d*i) := by ac_rfl
     have hsub : p*n-d*(p*i)=p*(n-d*i) := by rw [hmul, Nat.mul_sub]
-    by_cases h : d*i ≤ n
-    · have h' : d*(p*i) ≤ p*n := by rw [hmul]; exact Nat.mul_le_mul_left _ h
-      simp only [if_pos h, if_pos h', hsub]
-      exact (scaled_choose_mod hp hp2 hA).mul (scaled_choose_mod hp hp2 hB)
-    · have h' : ¬ d*(p*i) ≤ p*n := by
-        rw [hmul]
-        exact fun hi => h (Nat.le_of_mul_le_mul_left hi hp.pos)
-      simp [h, h', Nat.ModEq]
+    simp only [show d*(p*i) ≤ p*n ↔ d*i ≤ n by rw [hmul, Nat.mul_le_mul_left_iff hp.pos], hsub]
+    split_ifs
+    · exact (scaled_choose_mod hp hp2 hA).mul (scaled_choose_mod hp hp2 hB)
+    · rfl
 
 private lemma index_exponent {p j r : ℕ} (hp : p.Prime) :
     ∃ e ≤ r, p ^ e ∣ j ∧
@@ -289,15 +268,11 @@ private lemma index_exponent {p j r : ℕ} (hp : p.Prime) :
   · exact ⟨r, le_rfl, h, Or.inl rfl⟩
   · have hj : j ≠ 0 := fun hj => h (hj ▸ dvd_zero _)
     let e := padicValNat p j
-    have hel : e < r := lt_of_not_ge (fun hle => h ((padicValNat_dvd_iff_le hj).2 hle))
-    have he : p^e ∣ j := pow_padicValNat_dvd
-    obtain ⟨t, ht⟩ := he
-    refine ⟨e, hel.le, ⟨t, ht⟩, Or.inr ⟨t, ht, ?_⟩⟩
-    intro hpt
+    have her : e < r := lt_of_not_ge (fun hle => h ((padicValNat_dvd_iff_le hj).2 hle))
+    obtain ⟨t, ht⟩ := (pow_padicValNat_dvd : p^e ∣ j)
+    refine ⟨e, her.le, ⟨t, ht⟩, Or.inr ⟨t, ht, fun hpt => ?_⟩⟩
     have hnext : p^(e+1) ∣ j := by rw [ht, pow_succ]; exact Nat.mul_dvd_mul_left _ hpt
-    have := (padicValNat_dvd_iff_le hj).1 hnext
-    change e + 1 ≤ e at this
-    omega
+    exact pow_succ_padicValNat_not_dvd hj hnext
 
 theorem outer_mod {p d n r : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hd : ¬p ∣ d)
     (hn : p ^ r ∣ n) :
@@ -495,18 +470,6 @@ theorem diagonal_two (n : ℕ) : diagonal 2 n = (outer 2 n : ℤ) := by
     norm_num [Polynomial.C_neg, Polynomial.C_ofNat]
     ring
   rw [hB, inner_coeff]
-
-theorem diagonal_three (n : ℕ) : diagonal 3 n = (outer 3 n : ℤ) := by
-  rw [diagonal_coeff]
-  unfold outer
-  push_cast
-  apply Finset.sum_congr rfl
-  intro j hj
-  have hjn : j ≤ n := Nat.le_of_lt_succ (mem_range.mp hj)
-  have hB : (1+Xz) * ((1+Xz)^2 + C (-(3:ℤ))*Xz) = 1 + Xz^3 := by
-    norm_num [Polynomial.C_neg, Polynomial.C_ofNat]
-    ring
-  rw [show 3*n-2*j = (3*n-3*j)+j by omega, pow_add, mul_assoc, ← mul_pow, hB, inner_coeff]
 
 end DiagonalFormula
 

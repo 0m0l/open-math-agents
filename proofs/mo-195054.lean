@@ -25,31 +25,31 @@ private def DRect.flipY (r : DRect) : DRect := ⟨r.a, r.b, -r.d, -r.c⟩
 
 private def DRect.trans (r : DRect) : DRect := ⟨r.c, r.d, r.a, r.b⟩
 
-private def grid {n : ℕ} (D : Fin n → DRect) (p q : ℤ) : Prop :=
+private def q34 {n : ℕ} (D : Fin n → DRect) (p q : ℤ) : Prop :=
   ∃ i : Fin n, (D i).mem p q
 
-private def TwoFold {n : ℕ} (D : Fin n → DRect) : Prop :=
-  ∀ p q : ℤ, grid D p q → (Finset.univ.filter (fun i => (D i).mem p q)).card = 2
+private def q29 {n : ℕ} (D : Fin n → DRect) : Prop :=
+  ∀ p q : ℤ, q34 D p q → (Finset.univ.filter (fun i => (D i).mem p q)).card = 2
 
-private def isHRun (G : ℤ → ℤ → Prop) (q u v : ℤ) : Prop :=
+private def q33 (G : ℤ → ℤ → Prop) (q u v : ℤ) : Prop :=
   u < v ∧ (∀ p, u ≤ p → p < v → G p q) ∧ ¬ G (u - 1) q ∧ ¬ G v q
 
-private def isHRect (G : ℤ → ℤ → Prop) (r : DRect) : Prop :=
-  r.c < r.d ∧ (∀ q, r.c ≤ q → q < r.d → isHRun G q r.a r.b) ∧
-    ¬ isHRun G (r.c - 1) r.a r.b ∧ ¬ isHRun G r.d r.a r.b
+private def q31 (G : ℤ → ℤ → Prop) (r : DRect) : Prop :=
+  r.c < r.d ∧ (∀ q, r.c ≤ q → q < r.d → q33 G q r.a r.b) ∧
+    ¬ q33 G (r.c - 1) r.a r.b ∧ ¬ q33 G r.d r.a r.b
 
-private noncomputable def hStarts (G : ℤ → ℤ → Prop) (M : ℤ) : Finset (ℤ × ℤ × ℤ) :=
+private noncomputable def q30 (G : ℤ → ℤ → Prop) (M : ℤ) : Finset (ℤ × ℤ × ℤ) :=
   ((Finset.Icc (-M) M) ×ˢ ((Finset.Icc (-M) M) ×ˢ (Finset.Icc (-M) M))).filter
-    (fun x => isHRun G x.1 x.2.1 x.2.2 ∧ ¬ isHRun G (x.1 - 1) x.2.1 x.2.2)
+    (fun x => q33 G x.1 x.2.1 x.2.2 ∧ ¬ q33 G (x.1 - 1) x.2.1 x.2.2)
 
-private noncomputable def hRects (G : ℤ → ℤ → Prop) (M : ℤ) : Finset DRect :=
+private noncomputable def q32 (G : ℤ → ℤ → Prop) (M : ℤ) : Finset DRect :=
   ((((Finset.Icc (-M) M) ×ˢ (Finset.Icc (-M) M)) ×ˢ
     ((Finset.Icc (-M) M) ×ˢ (Finset.Icc (-M) M))).image
-      (fun x => DRect.mk x.1.1 x.1.2 x.2.1 x.2.2)).filter (isHRect G)
+      (fun x => DRect.mk x.1.1 x.1.2 x.2.1 x.2.2)).filter (q31 G)
 
 /-! ### 1D maximal interval helpers -/
 
-private lemma exists_left_end (P : ℤ → Prop) (M x : ℤ)
+private lemma q11 (P : ℤ → Prop) (M x : ℤ)
     (hb : ∀ k, P k → -M ≤ k) :
     ∀ d : ℕ, ∀ u : ℤ, u ≤ x → u - (-M) = d → (∀ k, u ≤ k → k ≤ x → P k) →
       ∃ u₀ : ℤ, -M ≤ u₀ ∧ u₀ ≤ x ∧ (∀ k, u₀ ≤ k → k ≤ x → P k) ∧ ¬ P (u₀ - 1) := by
@@ -71,7 +71,7 @@ private lemma exists_left_end (P : ℤ → Prop) (M x : ℤ)
       · exact hP k (by omega) hk2
     · exact ⟨u, by omega, hux, hP, hprev⟩
 
-private lemma exists_right_end (P : ℤ → Prop) (M x : ℤ)
+private lemma q9 (P : ℤ → Prop) (M x : ℤ)
     (hb : ∀ k, P k → k < M) :
     ∀ d : ℕ, ∀ v : ℤ, x < v → M - v = d → (∀ k, x ≤ k → k < v → P k) →
       ∃ v₀ : ℤ, x < v₀ ∧ v₀ ≤ M ∧ (∀ k, x ≤ k → k < v₀ → P k) ∧ ¬ P v₀ := by
@@ -93,16 +93,16 @@ private lemma exists_right_end (P : ℤ → Prop) (M x : ℤ)
       · exact hP k hk1 (by omega)
     · exact ⟨v, hxv, by omega, hP, hnext⟩
 
-private lemma exists_maximal_interval (P : ℤ → Prop) (M : ℤ)
+private lemma q3 (P : ℤ → Prop) (M : ℤ)
     (hb : ∀ k, P k → -M ≤ k ∧ k < M) (x : ℤ) (hx : P x) :
     ∃ u v : ℤ, -M ≤ u ∧ u ≤ x ∧ x < v ∧ v ≤ M ∧
       (∀ k, u ≤ k → k < v → P k) ∧ ¬ P (u - 1) ∧ ¬ P v := by
   have hxB := hb x hx
-  rcases exists_left_end P M x (fun k hk => (hb k hk).1) (x - (-M)).toNat x le_rfl
+  rcases q11 P M x (fun k hk => (hb k hk).1) (x - (-M)).toNat x le_rfl
       (by omega) (fun k hk1 hk2 => by have heq : k = x := by omega
                                       rw [heq]; exact hx) with
     ⟨u, hu1, hu2, huP, huN⟩
-  rcases exists_right_end P M x (fun k hk => (hb k hk).2) (M - (x + 1)).toNat (x + 1)
+  rcases q9 P M x (fun k hk => (hb k hk).2) (M - (x + 1)).toNat (x + 1)
       (by omega) (by omega) (fun k hk1 hk2 => by have heq : k = x := by omega
                                                  rw [heq]; exact hx) with
     ⟨v, hv1, hv2, hvP, hvN⟩
@@ -112,7 +112,7 @@ private lemma exists_maximal_interval (P : ℤ → Prop) (M : ℤ)
   · exact huP k hk1 hkx
   · exact hvP k (by omega) hk2
 
-private lemma maximal_interval_unique (P : ℤ → Prop) {u₁ v₁ u₂ v₂ x : ℤ}
+private lemma q4 (P : ℤ → Prop) {u₁ v₁ u₂ v₂ x : ℤ}
     (h₁ : (∀ k, u₁ ≤ k → k < v₁ → P k) ∧ ¬ P (u₁ - 1) ∧ ¬ P v₁)
     (h₂ : (∀ k, u₂ ≤ k → k < v₂ → P k) ∧ ¬ P (u₂ - 1) ∧ ¬ P v₂)
     (hx₁ : u₁ ≤ x ∧ x < v₁) (hx₂ : u₂ ≤ x ∧ x < v₂) :
@@ -127,19 +127,19 @@ private lemma maximal_interval_unique (P : ℤ → Prop) {u₁ v₁ u₂ v₂ x 
     · exact h₁.2.2 (h₂.1 v₁ (by omega) (by omega))
     · exact h₂.2.2 (h₁.1 v₂ (by omega) (by omega))
 
-private lemma isHRun_unique {G : ℤ → ℤ → Prop} {q u₁ v₁ u₂ v₂ p : ℤ}
-    (h₁ : isHRun G q u₁ v₁) (h₂ : isHRun G q u₂ v₂)
+private lemma q17 {G : ℤ → ℤ → Prop} {q u₁ v₁ u₂ v₂ p : ℤ}
+    (h₁ : q33 G q u₁ v₁) (h₂ : q33 G q u₂ v₂)
     (hp₁ : u₁ ≤ p ∧ p < v₁) (hp₂ : u₂ ≤ p ∧ p < v₂) :
     u₁ = u₂ ∧ v₁ = v₂ :=
-  maximal_interval_unique (fun k => G k q) ⟨h₁.2.1, h₁.2.2.1, h₁.2.2.2⟩
+  q4 (fun k => G k q) ⟨h₁.2.1, h₁.2.2.1, h₁.2.2.2⟩
     ⟨h₂.2.1, h₂.2.2.1, h₂.2.2.2⟩ hp₁ hp₂
 
-/-! ### Properties of `hRects` and `hStarts` -/
+/-! ### Properties of `q32` and `q30` -/
 
-private lemma mem_hRects_iff (G : ℤ → ℤ → Prop) (M : ℤ)
+private lemma q14 (G : ℤ → ℤ → Prop) (M : ℤ)
     (hG : ∀ p q, G p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M) (r : DRect) :
-    r ∈ hRects G M ↔ isHRect G r := by
-  unfold hRects
+    r ∈ q32 G M ↔ q31 G r := by
+  unfold q32
   rw [Finset.mem_filter]
   constructor
   · exact fun h => h.2
@@ -156,10 +156,10 @@ private lemma mem_hRects_iff (G : ℤ → ℤ → Prop) (M : ℤ)
     simp only [Finset.mem_product, Finset.mem_Icc]
     omega
 
-private lemma mem_hStarts_iff (G : ℤ → ℤ → Prop) (M : ℤ)
+private lemma q13 (G : ℤ → ℤ → Prop) (M : ℤ)
     (hG : ∀ p q, G p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M) (x : ℤ × ℤ × ℤ) :
-    x ∈ hStarts G M ↔ isHRun G x.1 x.2.1 x.2.2 ∧ ¬ isHRun G (x.1 - 1) x.2.1 x.2.2 := by
-  unfold hStarts
+    x ∈ q30 G M ↔ q33 G x.1 x.2.1 x.2.2 ∧ ¬ q33 G (x.1 - 1) x.2.1 x.2.2 := by
+  unfold q30
   rw [Finset.mem_filter]
   constructor
   · exact fun h => h.2
@@ -171,102 +171,102 @@ private lemma mem_hStarts_iff (G : ℤ → ℤ → Prop) (M : ℤ)
     simp only [Finset.mem_product, Finset.mem_Icc]
     omega
 
-private lemma hRects_nondeg (G : ℤ → ℤ → Prop) (M : ℤ) {r : DRect}
-    (hr : r ∈ hRects G M) : r.Nondeg := by
-  unfold hRects at hr
+private lemma q16 (G : ℤ → ℤ → Prop) (M : ℤ) {r : DRect}
+    (hr : r ∈ q32 G M) : r.Nondeg := by
+  unfold q32 at hr
   rw [Finset.mem_filter] at hr
   exact ⟨(hr.2.2.1 r.c le_rfl hr.2.1).1, hr.2.1⟩
 
-private lemma hRects_disjoint (G : ℤ → ℤ → Prop) (M : ℤ) {r₁ r₂ : DRect}
-    (h₁ : r₁ ∈ hRects G M) (h₂ : r₂ ∈ hRects G M) {p q : ℤ}
+private lemma q12 (G : ℤ → ℤ → Prop) (M : ℤ) {r₁ r₂ : DRect}
+    (h₁ : r₁ ∈ q32 G M) (h₂ : r₂ ∈ q32 G M) {p q : ℤ}
     (hp₁ : r₁.mem p q) (hp₂ : r₂.mem p q) : r₁ = r₂ := by
-  unfold hRects at h₁ h₂
+  unfold q32 at h₁ h₂
   rw [Finset.mem_filter] at h₁ h₂
-  have hab := isHRun_unique (h₁.2.2.1 q hp₁.2.2.1 hp₁.2.2.2) (h₂.2.2.1 q hp₂.2.2.1 hp₂.2.2.2)
+  have hab := q17 (h₁.2.2.1 q hp₁.2.2.1 hp₁.2.2.2) (h₂.2.2.1 q hp₂.2.2.1 hp₂.2.2.2)
     ⟨hp₁.1, hp₁.2.1⟩ ⟨hp₂.1, hp₂.2.1⟩
   rcases r₁ with ⟨a₁, b₁, c₁, d₁⟩
   rcases r₂ with ⟨a₂, b₂, c₂, d₂⟩
   simp only at hab hp₁ hp₂
   rcases hab with ⟨rfl, rfl⟩
-  have hcd := maximal_interval_unique (fun k => isHRun G k a₁ b₁)
+  have hcd := q4 (fun k => q33 G k a₁ b₁)
     ⟨h₁.2.2.1, h₁.2.2.2.1, h₁.2.2.2.2⟩ ⟨h₂.2.2.1, h₂.2.2.2.1, h₂.2.2.2.2⟩
     ⟨hp₁.2.2.1, hp₁.2.2.2⟩ ⟨hp₂.2.2.1, hp₂.2.2.2⟩
   dsimp only at hcd
   rcases hcd with ⟨rfl, rfl⟩
   rfl
 
-private lemma hRects_cover (G : ℤ → ℤ → Prop) (M : ℤ)
+private lemma q21 (G : ℤ → ℤ → Prop) (M : ℤ)
     (hG : ∀ p q, G p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M) (p q : ℤ) :
-    (∃ r ∈ hRects G M, r.mem p q) ↔ G p q := by
+    (∃ r ∈ q32 G M, r.mem p q) ↔ G p q := by
   constructor
   · rintro ⟨r, hr, hmem⟩
-    rw [mem_hRects_iff G M hG] at hr
+    rw [q14 G M hG] at hr
     exact (hr.2.1 q hmem.2.2.1 hmem.2.2.2).2.1 p hmem.1 hmem.2.1
   · intro hpq
-    rcases exists_maximal_interval (fun k => G k q) M
+    rcases q3 (fun k => G k q) M
         (fun k hk => ⟨(hG k q hk).1, (hG k q hk).2.1⟩) p hpq with
       ⟨u, v, _, hup, hpv, _, huvP, huN, hvN⟩
-    have hrun : isHRun G q u v := ⟨by omega, huvP, huN, hvN⟩
-    have hrunB : ∀ k, isHRun G k u v → -M ≤ k ∧ k < M := by
+    have hrun : q33 G q u v := ⟨by omega, huvP, huN, hvN⟩
+    have hrunB : ∀ k, q33 G k u v → -M ≤ k ∧ k < M := by
       intro k hk
       have := hG u k (hk.2.1 u le_rfl hk.1)
       exact ⟨this.2.2.1, this.2.2.2⟩
-    rcases exists_maximal_interval (fun k => isHRun G k u v) M hrunB q hrun with
+    rcases q3 (fun k => q33 G k u v) M hrunB q hrun with
       ⟨c, d, _, hcq, hqd, _, hcdP, hcN, hdN⟩
     refine ⟨⟨u, v, c, d⟩, ?_, hup, hpv, hcq, hqd⟩
-    rw [mem_hRects_iff G M hG]
+    rw [q14 G M hG]
     exact ⟨by dsimp only; omega, hcdP, hcN, hdN⟩
 
-private lemma card_hRects_eq_card_hStarts (G : ℤ → ℤ → Prop) (M : ℤ)
+private lemma q1 (G : ℤ → ℤ → Prop) (M : ℤ)
     (hG : ∀ p q, G p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M) :
-    (hRects G M).card = (hStarts G M).card := by
+    (q32 G M).card = (q30 G M).card := by
   apply Finset.card_bij (fun r _ => (r.c, r.a, r.b))
   · intro r hr
-    rw [mem_hRects_iff G M hG] at hr
-    rw [mem_hStarts_iff G M hG]
+    rw [q14 G M hG] at hr
+    rw [q13 G M hG]
     exact ⟨hr.2.1 r.c le_rfl hr.1, hr.2.2.1⟩
   · intro r₁ h₁ r₂ h₂ heq
-    rw [mem_hRects_iff G M hG] at h₁ h₂
+    rw [q14 G M hG] at h₁ h₂
     simp only [Prod.mk.injEq] at heq
     rcases r₁ with ⟨a₁, b₁, c₁, d₁⟩
     rcases r₂ with ⟨a₂, b₂, c₂, d₂⟩
     simp only at heq
     rcases heq with ⟨rfl, rfl, rfl⟩
-    have hcd := maximal_interval_unique (fun k => isHRun G k a₁ b₁)
+    have hcd := q4 (fun k => q33 G k a₁ b₁)
       ⟨h₁.2.1, h₁.2.2.1, h₁.2.2.2⟩ ⟨h₂.2.1, h₂.2.2.1, h₂.2.2.2⟩
       ⟨le_rfl, h₁.1⟩ ⟨le_rfl, h₂.1⟩
     dsimp only at hcd
     rw [hcd.2]
   · intro x hx
-    rw [mem_hStarts_iff G M hG] at hx
+    rw [q13 G M hG] at hx
     rcases x with ⟨q, u, v⟩
     dsimp only at hx
-    have hrunB : ∀ k, isHRun G k u v → -M ≤ k ∧ k < M := by
+    have hrunB : ∀ k, q33 G k u v → -M ≤ k ∧ k < M := by
       intro k hk
       have := hG u k (hk.2.1 u le_rfl hk.1)
       exact ⟨this.2.2.1, this.2.2.2⟩
-    rcases exists_maximal_interval (fun k => isHRun G k u v) M hrunB q hx.1 with
+    rcases q3 (fun k => q33 G k u v) M hrunB q hx.1 with
       ⟨c, d, _, hcq, hqd, _, hcdP, hcN, hdN⟩
     have hc_eq : c = q := by
       by_contra hne
       exact hx.2 (hcdP (q - 1) (by omega) (by omega))
     subst hc_eq
     refine ⟨⟨u, v, c, d⟩, ?_, rfl⟩
-    rw [mem_hRects_iff G M hG]
+    rw [q14 G M hG]
     exact ⟨hqd, hcdP, hcN, hdN⟩
 
-private lemma card_hRects_flipY (G : ℤ → ℤ → Prop) (M : ℤ)
+private lemma q7 (G : ℤ → ℤ → Prop) (M : ℤ)
     (hG : ∀ p q, G p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M) :
-    (hRects (fun p q => G p (-q - 1)) M).card = (hRects G M).card := by
+    (q32 (fun p q => G p (-q - 1)) M).card = (q32 G M).card := by
   have hG' : ∀ p q, G p (-q - 1) → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M := by
     intro p q h
     have := hG p (-q - 1) h
     omega
-  have hrun_iff : ∀ q u v, isHRun (fun p q => G p (-q - 1)) q u v ↔ isHRun G (-q - 1) u v := by
+  have hrun_iff : ∀ q u v, q33 (fun p q => G p (-q - 1)) q u v ↔ q33 G (-q - 1) u v := by
     intro q u v; rfl
-  have hrect_iff : ∀ r : DRect, isHRect (fun p q => G p (-q - 1)) r ↔ isHRect G r.flipY := by
+  have hrect_iff : ∀ r : DRect, q31 (fun p q => G p (-q - 1)) r ↔ q31 G r.flipY := by
     intro r
-    unfold isHRect DRect.flipY
+    unfold q31 DRect.flipY
     simp only [hrun_iff]
     constructor
     · rintro ⟨hcd, hmid, hbot, htop⟩
@@ -287,8 +287,8 @@ private lemma card_hRects_flipY (G : ℤ → ℤ → Prop) (M : ℤ)
       · simpa using hbot
   apply Finset.card_bij (fun r _ => r.flipY)
   · intro r hr
-    rw [mem_hRects_iff _ M hG'] at hr
-    rw [mem_hRects_iff _ M hG]
+    rw [q14 _ M hG'] at hr
+    rw [q14 _ M hG]
     exact (hrect_iff r).1 hr
   · intro r₁ _ r₂ _ h
     rcases r₁ with ⟨a₁, b₁, c₁, d₁⟩
@@ -299,9 +299,9 @@ private lemma card_hRects_flipY (G : ℤ → ℤ → Prop) (M : ℤ)
     have : d₁ = d₂ := by omega
     subst_vars; rfl
   · intro r hr
-    rw [mem_hRects_iff _ M hG] at hr
+    rw [q14 _ M hG] at hr
     refine ⟨r.flipY, ?_, ?_⟩
-    · rw [mem_hRects_iff _ M hG']
+    · rw [q14 _ M hG']
       rw [hrect_iff]
       have hff : r.flipY.flipY = r := by
         rcases r with ⟨a, b, c, d⟩
@@ -312,7 +312,7 @@ private lemma card_hRects_flipY (G : ℤ → ℤ → Prop) (M : ℤ)
 
 /-! ### Double counting and core charging inequality -/
 
-private lemma double_count_le {α β : Type*} [DecidableEq α] [DecidableEq β]
+private lemma q10 {α β : Type*} [DecidableEq α] [DecidableEq β]
     (A : Finset α) (B : Finset β) (R : α → β → Prop) (Q : β → Prop)
     (hQ : ∀ a ∈ A, ∀ b ∈ B, R a b → Q b)
     (huniq : ∀ b ∈ B, ∀ a₁ ∈ A, ∀ a₂ ∈ A, R a₁ b → R a₂ b → a₁ = a₂) :
@@ -338,35 +338,35 @@ private lemma double_count_le {α β : Type*} [DecidableEq α] [DecidableEq β]
     rw [this]
     exact Nat.zero_le _
 
-private def trReflex {n : ℕ} (D : Fin n → DRect) (i : Fin n) : Prop :=
-  ¬ grid D ((D i).b - 1) (D i).d ∧ grid D (D i).b (D i).d ∧ grid D (D i).b ((D i).d - 1)
+private def q28 {n : ℕ} (D : Fin n → DRect) (i : Fin n) : Prop :=
+  ¬ q34 D ((D i).b - 1) (D i).d ∧ q34 D (D i).b (D i).d ∧ q34 D (D i).b ((D i).d - 1)
 
-private def tlReflex {n : ℕ} (D : Fin n → DRect) (i : Fin n) : Prop :=
-  grid D ((D i).a - 1) (D i).d ∧ ¬ grid D (D i).a (D i).d ∧ grid D ((D i).a - 1) ((D i).d - 1)
+private def q26 {n : ℕ} (D : Fin n → DRect) (i : Fin n) : Prop :=
+  q34 D ((D i).a - 1) (D i).d ∧ ¬ q34 D (D i).a (D i).d ∧ q34 D ((D i).a - 1) ((D i).d - 1)
 
-private def botCharge {n : ℕ} (D : Fin n → DRect) (x : ℤ × ℤ × ℤ) (i : Fin n) : Prop :=
+private def q24 {n : ℕ} (D : Fin n → DRect) (x : ℤ × ℤ × ℤ) (i : Fin n) : Prop :=
   (D i).c = x.1 ∧ x.2.1 ≤ (D i).a ∧ (D i).b ≤ x.2.2
 
-private def trCharge {n : ℕ} (D : Fin n → DRect) (x : ℤ × ℤ × ℤ) (i : Fin n) : Prop :=
-  (D i).d = x.1 ∧ (D i).b = x.2.1 ∧ trReflex D i
+private def q27 {n : ℕ} (D : Fin n → DRect) (x : ℤ × ℤ × ℤ) (i : Fin n) : Prop :=
+  (D i).d = x.1 ∧ (D i).b = x.2.1 ∧ q28 D i
 
-private def tlCharge {n : ℕ} (D : Fin n → DRect) (x : ℤ × ℤ × ℤ) (i : Fin n) : Prop :=
-  (D i).d = x.1 ∧ (D i).a = x.2.2 ∧ tlReflex D i
+private def q25 {n : ℕ} (D : Fin n → DRect) (x : ℤ × ℤ × ℤ) (i : Fin n) : Prop :=
+  (D i).d = x.1 ∧ (D i).a = x.2.2 ∧ q26 D i
 
-private lemma card_sdiff_eq_of_card_eq {α : Type*} [DecidableEq α] {s t : Finset α}
+private lemma q2 {α : Type*} [DecidableEq α] {s t : Finset α}
     (h : s.card = t.card) : (s \ t).card = (t \ s).card := by
   have h1 := Finset.card_sdiff_add_card_inter s t
   have h2 := Finset.card_sdiff_add_card_inter t s
   rw [Finset.inter_comm] at h2
   omega
 
-private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
-    (hG : ∀ p q, grid D p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M)
-    (h2 : TwoFold D) {x : ℤ × ℤ × ℤ} (hx : x ∈ hStarts (grid D) M) :
-    2 ≤ (Finset.univ.filter (botCharge D x)).card +
-        (Finset.univ.filter (trCharge D x)).card +
-        (Finset.univ.filter (tlCharge D x)).card := by
-  rw [mem_hStarts_iff (grid D) M hG] at hx
+private lemma q6 {n : ℕ} (D : Fin n → DRect) (M : ℤ)
+    (hG : ∀ p q, q34 D p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M)
+    (h2 : q29 D) {x : ℤ × ℤ × ℤ} (hx : x ∈ q30 (q34 D) M) :
+    2 ≤ (Finset.univ.filter (q24 D x)).card +
+        (Finset.univ.filter (q27 D x)).card +
+        (Finset.univ.filter (q25 D x)).card := by
+  rw [q13 (q34 D) M hG] at hx
   rcases x with ⟨q, u, v⟩
   dsimp only at hx
   rcases hx with ⟨⟨huv, hrow, hleft0, hright0⟩, hnotprev⟩
@@ -378,11 +378,11 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
       exact hleft0 ⟨i, by omega, by omega, hc, hd⟩
     · by_contra hgt
       exact hright0 ⟨i, by omega, by omega, hc, hd⟩
-  by_cases hcaseA : ∃ p, u ≤ p ∧ p < v ∧ ¬ grid D p (q - 1)
+  by_cases hcaseA : ∃ p, u ≤ p ∧ p < v ∧ ¬ q34 D p (q - 1)
   · rcases hcaseA with ⟨p, hp1, hp2, hno⟩
     let S := Finset.univ.filter (fun i => (D i).mem p q)
     have hScard : S.card = 2 := h2 p q (hrow p hp1 hp2)
-    have hsub : S ⊆ Finset.univ.filter (botCharge D (q, u, v)) := by
+    have hsub : S ⊆ Finset.univ.filter (q24 D (q, u, v)) := by
       intro i hi
       rw [Finset.mem_filter] at hi ⊢
       rcases hi.2 with ⟨ha, hb, hc, hd⟩
@@ -392,14 +392,14 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
     have hle := Finset.card_le_card hsub
     omega
   · push Not at hcaseA
-    have hprev_or : grid D (u - 1) (q - 1) ∨ grid D v (q - 1) := by
+    have hprev_or : q34 D (u - 1) (q - 1) ∨ q34 D v (q - 1) := by
       by_contra hneither
       push Not at hneither
       exact hnotprev ⟨huv, hcaseA, hneither.1, hneither.2⟩
     rcases hprev_or with hSW | hSE
     · -- Case B: corner (u, q)
-      have hSE' : grid D u (q - 1) := hcaseA u le_rfl huv
-      have hNE' : grid D u q := hrow u le_rfl huv
+      have hSE' : q34 D u (q - 1) := hcaseA u le_rfl huv
+      have hNE' : q34 D u q := hrow u le_rfl huv
       let S_SW := Finset.univ.filter (fun i => (D i).mem (u - 1) (q - 1))
       let S_SE := Finset.univ.filter (fun i => (D i).mem u (q - 1))
       let S_NE := Finset.univ.filter (fun i => (D i).mem u q)
@@ -412,7 +412,7 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
         rcases hi.2 with ⟨ha, hb, hc, hd⟩
         by_contra hne
         exact hleft0 ⟨i, ha, hb, by omega, by omega⟩
-      have hsub1 : S_SW \ S_SE ⊆ Finset.univ.filter (trCharge D (q, u, v)) := by
+      have hsub1 : S_SW \ S_SE ⊆ Finset.univ.filter (q27 D (q, u, v)) := by
         intro i hi
         rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter] at hi
         have hd := hd_eq i (by rw [Finset.mem_filter]; exact hi.1)
@@ -423,7 +423,7 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
           exact hnotSE ⟨by omega, by omega, hc, hdi⟩
         rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ _, hd, hbeq, ?_⟩
-        unfold trReflex
+        unfold q28
         rw [hbeq, hd]
         exact ⟨hleft0, hNE', hSE'⟩
       have hsub2 : S_SW ∩ S_SE ⊆ S_SE \ S_NE := by
@@ -436,7 +436,7 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
         have hd := hd_eq i hi.1
         rcases hmemNE.2 with ⟨_, _, _, hdi⟩
         omega
-      have hsub3 : S_NE \ S_SE ⊆ Finset.univ.filter (botCharge D (q, u, v)) := by
+      have hsub3 : S_NE \ S_SE ⊆ Finset.univ.filter (q24 D (q, u, v)) := by
         intro i hi
         rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter] at hi
         rcases hi.1.2 with ⟨ha, hb, hc, hd⟩
@@ -449,12 +449,12 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
       have h1 := Finset.card_le_card hsub1
       have h2' := Finset.card_le_card hsub2
       have h3 := Finset.card_le_card hsub3
-      have hdiff := card_sdiff_eq_of_card_eq (hcSE.trans hcNE.symm)
+      have hdiff := q2 (hcSE.trans hcNE.symm)
       have hpart := Finset.card_sdiff_add_card_inter S_SW S_SE
       omega
     · -- Case C: corner (v, q)
-      have hSW' : grid D (v - 1) (q - 1) := hcaseA (v - 1) (by omega) (by omega)
-      have hNW' : grid D (v - 1) q := hrow (v - 1) (by omega) (by omega)
+      have hSW' : q34 D (v - 1) (q - 1) := hcaseA (v - 1) (by omega) (by omega)
+      have hNW' : q34 D (v - 1) q := hrow (v - 1) (by omega) (by omega)
       let S_SE := Finset.univ.filter (fun i => (D i).mem v (q - 1))
       let S_SW := Finset.univ.filter (fun i => (D i).mem (v - 1) (q - 1))
       let S_NW := Finset.univ.filter (fun i => (D i).mem (v - 1) q)
@@ -467,7 +467,7 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
         rcases hi.2 with ⟨ha, hb, hc, hd⟩
         by_contra hne
         exact hright0 ⟨i, ha, hb, by omega, by omega⟩
-      have hsub1 : S_SE \ S_SW ⊆ Finset.univ.filter (tlCharge D (q, u, v)) := by
+      have hsub1 : S_SE \ S_SW ⊆ Finset.univ.filter (q25 D (q, u, v)) := by
         intro i hi
         rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter] at hi
         have hd := hd_eq i (by rw [Finset.mem_filter]; exact hi.1)
@@ -478,7 +478,7 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
           exact hnotSW ⟨by omega, by omega, hc, hdi⟩
         rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ _, hd, haeq, ?_⟩
-        unfold tlReflex
+        unfold q26
         rw [haeq, hd]
         exact ⟨hNW', hright0, hSW'⟩
       have hsub2 : S_SE ∩ S_SW ⊆ S_SW \ S_NW := by
@@ -491,7 +491,7 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
         have hd := hd_eq i hi.1
         rcases hmemNW.2 with ⟨_, _, _, hdi⟩
         omega
-      have hsub3 : S_NW \ S_SW ⊆ Finset.univ.filter (botCharge D (q, u, v)) := by
+      have hsub3 : S_NW \ S_SW ⊆ Finset.univ.filter (q24 D (q, u, v)) := by
         intro i hi
         rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter] at hi
         rcases hi.1.2 with ⟨ha, hb, hc, hd⟩
@@ -504,77 +504,77 @@ private lemma start_charge_ge_two {n : ℕ} (D : Fin n → DRect) (M : ℤ)
       have h1 := Finset.card_le_card hsub1
       have h2' := Finset.card_le_card hsub2
       have h3 := Finset.card_le_card hsub3
-      have hdiff := card_sdiff_eq_of_card_eq (hcSW.trans hcNW.symm)
+      have hdiff := q2 (hcSW.trans hcNW.symm)
       have hpart := Finset.card_sdiff_add_card_inter S_SE S_SW
       omega
 
-private lemma grid_bounded {n : ℕ} (D : Fin n → DRect) (M : ℤ)
+private lemma q20 {n : ℕ} (D : Fin n → DRect) (M : ℤ)
     (hb : ∀ i, (D i).Bounded M) :
-    ∀ p q, grid D p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M := by
+    ∀ p q, q34 D p q → -M ≤ p ∧ p < M ∧ -M ≤ q ∧ q < M := by
   rintro p q ⟨i, h1, h2, h3, h4⟩
   rcases hb i with ⟨hb1, hb2, hb3, hb4⟩
   omega
 
-private lemma two_mul_hRects_le {n : ℕ} (D : Fin n → DRect) (M : ℤ)
-    (hnd : ∀ i, (D i).Nondeg) (hb : ∀ i, (D i).Bounded M) (h2 : TwoFold D) :
-    2 * (hRects (grid D) M).card ≤
-      n + (Finset.univ.filter (trReflex D)).card + (Finset.univ.filter (tlReflex D)).card := by
-  have hG := grid_bounded D M hb
-  rw [card_hRects_eq_card_hStarts (grid D) M hG]
-  have hdem : 2 * (hStarts (grid D) M).card ≤
-      (∑ x ∈ hStarts (grid D) M, (Finset.univ.filter (botCharge D x)).card) +
-      (∑ x ∈ hStarts (grid D) M, (Finset.univ.filter (trCharge D x)).card) +
-      (∑ x ∈ hStarts (grid D) M, (Finset.univ.filter (tlCharge D x)).card) := by
-    calc 2 * (hStarts (grid D) M).card
-        = ∑ _x ∈ hStarts (grid D) M, 2 := by simp [mul_comm]
-      _ ≤ ∑ x ∈ hStarts (grid D) M,
-            ((Finset.univ.filter (botCharge D x)).card +
-             (Finset.univ.filter (trCharge D x)).card +
-             (Finset.univ.filter (tlCharge D x)).card) :=
-          Finset.sum_le_sum fun x hx => start_charge_ge_two D M hG h2 hx
+private lemma q8 {n : ℕ} (D : Fin n → DRect) (M : ℤ)
+    (hnd : ∀ i, (D i).Nondeg) (hb : ∀ i, (D i).Bounded M) (h2 : q29 D) :
+    2 * (q32 (q34 D) M).card ≤
+      n + (Finset.univ.filter (q28 D)).card + (Finset.univ.filter (q26 D)).card := by
+  have hG := q20 D M hb
+  rw [q1 (q34 D) M hG]
+  have hdem : 2 * (q30 (q34 D) M).card ≤
+      (∑ x ∈ q30 (q34 D) M, (Finset.univ.filter (q24 D x)).card) +
+      (∑ x ∈ q30 (q34 D) M, (Finset.univ.filter (q27 D x)).card) +
+      (∑ x ∈ q30 (q34 D) M, (Finset.univ.filter (q25 D x)).card) := by
+    calc 2 * (q30 (q34 D) M).card
+        = ∑ _x ∈ q30 (q34 D) M, 2 := by simp [mul_comm]
+      _ ≤ ∑ x ∈ q30 (q34 D) M,
+            ((Finset.univ.filter (q24 D x)).card +
+             (Finset.univ.filter (q27 D x)).card +
+             (Finset.univ.filter (q25 D x)).card) :=
+          Finset.sum_le_sum fun x hx => q6 D M hG h2 hx
       _ = _ := by simp [Finset.sum_add_distrib]
-  have hbot : ∑ x ∈ hStarts (grid D) M, (Finset.univ.filter (botCharge D x)).card ≤ n := by
-    have hle := double_count_le (hStarts (grid D) M) (Finset.univ : Finset (Fin n))
-      (botCharge D) (fun _ => True) (fun _ _ _ _ _ => trivial) ?_
+  have hbot : ∑ x ∈ q30 (q34 D) M, (Finset.univ.filter (q24 D x)).card ≤ n := by
+    have hle := q10 (q30 (q34 D) M) (Finset.univ : Finset (Fin n))
+      (q24 D) (fun _ => True) (fun _ _ _ _ _ => trivial) ?_
     · simpa using hle
     · intro i _ x₁ hx₁ x₂ hx₂ h₁ h₂
-      rw [mem_hStarts_iff (grid D) M hG] at hx₁ hx₂
+      rw [q13 (q34 D) M hG] at hx₁ hx₂
       rcases x₁ with ⟨q₁, u₁, v₁⟩
       rcases x₂ with ⟨q₂, u₂, v₂⟩
-      dsimp only [botCharge] at hx₁ hx₂ h₁ h₂
+      dsimp only [q24] at hx₁ hx₂ h₁ h₂
       rcases h₁ with ⟨hq₁, hu₁, hv₁⟩
       rcases h₂ with ⟨hq₂, hu₂, hv₂⟩
       have hq : q₁ = q₂ := by omega
       subst hq
       have hndi := (hnd i).1
-      have huv := isHRun_unique hx₁.1 hx₂.1 ⟨hu₁, by omega⟩ ⟨hu₂, by omega⟩
+      have huv := q17 hx₁.1 hx₂.1 ⟨hu₁, by omega⟩ ⟨hu₂, by omega⟩
       rcases huv with ⟨rfl, rfl⟩
       rfl
-  have htr : ∑ x ∈ hStarts (grid D) M, (Finset.univ.filter (trCharge D x)).card ≤
-      (Finset.univ.filter (trReflex D)).card := by
-    apply double_count_le (hStarts (grid D) M) Finset.univ (trCharge D) (trReflex D)
+  have htr : ∑ x ∈ q30 (q34 D) M, (Finset.univ.filter (q27 D x)).card ≤
+      (Finset.univ.filter (q28 D)).card := by
+    apply q10 (q30 (q34 D) M) Finset.univ (q27 D) (q28 D)
     · intro _ _ _ _ h; exact h.2.2
     · intro i _ x₁ hx₁ x₂ hx₂ h₁ h₂
-      rw [mem_hStarts_iff (grid D) M hG] at hx₁ hx₂
+      rw [q13 (q34 D) M hG] at hx₁ hx₂
       rcases x₁ with ⟨q₁, u₁, v₁⟩
       rcases x₂ with ⟨q₂, u₂, v₂⟩
-      dsimp only [trCharge] at hx₁ hx₂ h₁ h₂
+      dsimp only [q27] at hx₁ hx₂ h₁ h₂
       rcases h₁ with ⟨hq₁, hu₁, _⟩
       rcases h₂ with ⟨hq₂, hu₂, _⟩
       have hq : q₁ = q₂ := by omega
       have hu : u₁ = u₂ := by omega
       subst hq; subst hu
-      have huv := isHRun_unique hx₁.1 hx₂.1 ⟨le_rfl, hx₁.1.1⟩ ⟨le_rfl, hx₂.1.1⟩
+      have huv := q17 hx₁.1 hx₂.1 ⟨le_rfl, hx₁.1.1⟩ ⟨le_rfl, hx₂.1.1⟩
       rw [huv.2]
-  have htl : ∑ x ∈ hStarts (grid D) M, (Finset.univ.filter (tlCharge D x)).card ≤
-      (Finset.univ.filter (tlReflex D)).card := by
-    apply double_count_le (hStarts (grid D) M) Finset.univ (tlCharge D) (tlReflex D)
+  have htl : ∑ x ∈ q30 (q34 D) M, (Finset.univ.filter (q25 D x)).card ≤
+      (Finset.univ.filter (q26 D)).card := by
+    apply q10 (q30 (q34 D) M) Finset.univ (q25 D) (q26 D)
     · intro _ _ _ _ h; exact h.2.2
     · intro i _ x₁ hx₁ x₂ hx₂ h₁ h₂
-      rw [mem_hStarts_iff (grid D) M hG] at hx₁ hx₂
+      rw [q13 (q34 D) M hG] at hx₁ hx₂
       rcases x₁ with ⟨q₁, u₁, v₁⟩
       rcases x₂ with ⟨q₂, u₂, v₂⟩
-      dsimp only [tlCharge] at hx₁ hx₂ h₁ h₂
+      dsimp only [q25] at hx₁ hx₂ h₁ h₂
       rcases h₁ with ⟨hq₁, hv₁, _⟩
       rcases h₂ with ⟨hq₂, hv₂, _⟩
       have hq : q₁ = q₂ := by omega
@@ -582,13 +582,13 @@ private lemma two_mul_hRects_le {n : ℕ} (D : Fin n → DRect) (M : ℤ)
       subst hq; subst hv
       have hu1v : u₁ < v₁ := hx₁.1.1
       have hu2v : u₂ < v₁ := hx₂.1.1
-      have huv := isHRun_unique hx₁.1 hx₂.1 (p := v₁ - 1) ⟨by omega, by omega⟩ ⟨by omega, by omega⟩
+      have huv := q17 hx₁.1 hx₂.1 (p := v₁ - 1) ⟨by omega, by omega⟩ ⟨by omega, by omega⟩
       rw [huv.1]
   omega
 
 /-! ### Combining the 4 symmetries -/
 
-private lemma card_filter_add_le_of_disjoint {n : ℕ} (P Q : Fin n → Prop)
+private lemma q0 {n : ℕ} (P Q : Fin n → Prop)
     (h : ∀ i, ¬ (P i ∧ Q i)) :
     (Finset.univ.filter P).card + (Finset.univ.filter Q).card ≤ n := by
   have hdisj : Disjoint (Finset.univ.filter P) (Finset.univ.filter Q) := by
@@ -599,8 +599,8 @@ private lemma card_filter_add_le_of_disjoint {n : ℕ} (P Q : Fin n → Prop)
   rw [← Finset.card_union_of_disjoint hdisj]
   exact le_trans (Finset.card_le_univ _) (by simp)
 
-private lemma grid_flipY {n : ℕ} (D : Fin n → DRect) (p q : ℤ) :
-    grid (fun i => (D i).flipY) p q ↔ grid D p (-q - 1) := by
+private lemma q22 {n : ℕ} (D : Fin n → DRect) (p q : ℤ) :
+    q34 (fun i => (D i).flipY) p q ↔ q34 D p (-q - 1) := by
   constructor
   · rintro ⟨i, h1, h2, h3, h4⟩
     dsimp only [DRect.flipY] at h1 h2 h3 h4
@@ -610,16 +610,16 @@ private lemma grid_flipY {n : ℕ} (D : Fin n → DRect) (p q : ℤ) :
     dsimp only [DRect.mem, DRect.flipY]
     omega
 
-private lemma grid_trans {n : ℕ} (D : Fin n → DRect) (p q : ℤ) :
-    grid (fun i => (D i).trans) p q ↔ grid D q p := by
+private lemma q23 {n : ℕ} (D : Fin n → DRect) (p q : ℤ) :
+    q34 (fun i => (D i).trans) p q ↔ q34 D q p := by
   constructor
   · rintro ⟨i, h1, h2, h3, h4⟩
     exact ⟨i, h3, h4, h1, h2⟩
   · rintro ⟨i, h1, h2, h3, h4⟩
     exact ⟨i, h3, h4, h1, h2⟩
 
-private lemma twoFold_flipY {n : ℕ} {D : Fin n → DRect} (h2 : TwoFold D) :
-    TwoFold (fun i => (D i).flipY) := by
+private lemma q18 {n : ℕ} {D : Fin n → DRect} (h2 : q29 D) :
+    q29 (fun i => (D i).flipY) := by
   intro p q hpq
   have hfilt : Finset.univ.filter (fun i => (D i).flipY.mem p q) =
       Finset.univ.filter (fun i => (D i).mem p (-q - 1)) := by
@@ -628,10 +628,10 @@ private lemma twoFold_flipY {n : ℕ} {D : Fin n → DRect} (h2 : TwoFold D) :
     dsimp only [DRect.mem, DRect.flipY]
     omega
   rw [hfilt]
-  exact h2 p (-q - 1) ((grid_flipY D p q).1 hpq)
+  exact h2 p (-q - 1) ((q22 D p q).1 hpq)
 
-private lemma twoFold_trans {n : ℕ} {D : Fin n → DRect} (h2 : TwoFold D) :
-    TwoFold (fun i => (D i).trans) := by
+private lemma q19 {n : ℕ} {D : Fin n → DRect} (h2 : q29 D) :
+    q29 (fun i => (D i).trans) := by
   intro p q hpq
   have hfilt : Finset.univ.filter (fun i => (D i).trans.mem p q) =
       Finset.univ.filter (fun i => (D i).mem q p) := by
@@ -640,14 +640,14 @@ private lemma twoFold_trans {n : ℕ} {D : Fin n → DRect} (h2 : TwoFold D) :
     dsimp only [DRect.mem, DRect.trans]
     tauto
   rw [hfilt]
-  exact h2 q p ((grid_trans D p q).1 hpq)
+  exact h2 q p ((q23 D p q).1 hpq)
 
-private lemma discrete_main {n : ℕ} (D : Fin n → DRect) (M : ℤ)
-    (hnd : ∀ i, (D i).Nondeg) (hb : ∀ i, (D i).Bounded M) (h2 : TwoFold D) :
+private lemma q15 {n : ℕ} (D : Fin n → DRect) (M : ℤ)
+    (hnd : ∀ i, (D i).Nondeg) (hb : ∀ i, (D i).Bounded M) (h2 : q29 D) :
     ∃ S : Finset DRect, S.card ≤ n ∧
       (∀ r ∈ S, r.Nondeg) ∧
       (∀ r₁ ∈ S, ∀ r₂ ∈ S, ∀ p q, r₁.mem p q → r₂.mem p q → r₁ = r₂) ∧
-      (∀ p q, (∃ r ∈ S, r.mem p q) ↔ grid D p q) := by
+      (∀ p q, (∃ r ∈ S, r.mem p q) ↔ q34 D p q) := by
   let D_fy := fun i => (D i).flipY
   let D_t := fun i => (D i).trans
   let D_tfy := fun i => (D_t i).flipY
@@ -669,101 +669,101 @@ private lemma discrete_main {n : ℕ} (D : Fin n → DRect) (M : ℤ)
   have hb_tfy : ∀ i, (D_tfy i).Bounded M := fun i => by
     rcases hb_t i with ⟨h1, h2, h3, h4⟩
     dsimp only [D_tfy, DRect.Bounded, DRect.flipY]; omega
-  have h2_fy : TwoFold D_fy := twoFold_flipY h2
-  have h2_t : TwoFold D_t := twoFold_trans h2
-  have h2_tfy : TwoFold D_tfy := twoFold_flipY h2_t
-  have ineq1 := two_mul_hRects_le D M hnd hb h2
-  have ineq2 := two_mul_hRects_le D_fy M hnd_fy hb_fy h2_fy
-  have ineq3 := two_mul_hRects_le D_t M hnd_t hb_t h2_t
-  have ineq4 := two_mul_hRects_le D_tfy M hnd_tfy hb_tfy h2_tfy
-  have heq_fy : (hRects (grid D_fy) M).card = (hRects (grid D) M).card := by
-    have hfun : grid D_fy = fun p q => grid D p (-q - 1) := by
-      funext p q; exact propext (grid_flipY D p q)
+  have h2_fy : q29 D_fy := q18 h2
+  have h2_t : q29 D_t := q19 h2
+  have h2_tfy : q29 D_tfy := q18 h2_t
+  have ineq1 := q8 D M hnd hb h2
+  have ineq2 := q8 D_fy M hnd_fy hb_fy h2_fy
+  have ineq3 := q8 D_t M hnd_t hb_t h2_t
+  have ineq4 := q8 D_tfy M hnd_tfy hb_tfy h2_tfy
+  have heq_fy : (q32 (q34 D_fy) M).card = (q32 (q34 D) M).card := by
+    have hfun : q34 D_fy = fun p q => q34 D p (-q - 1) := by
+      funext p q; exact propext (q22 D p q)
     rw [hfun]
-    exact card_hRects_flipY (grid D) M (grid_bounded D M hb)
-  have heq_tfy : (hRects (grid D_tfy) M).card = (hRects (grid D_t) M).card := by
-    have hfun : grid D_tfy = fun p q => grid D_t p (-q - 1) := by
-      funext p q; exact propext (grid_flipY D_t p q)
+    exact q7 (q34 D) M (q20 D M hb)
+  have heq_tfy : (q32 (q34 D_tfy) M).card = (q32 (q34 D_t) M).card := by
+    have hfun : q34 D_tfy = fun p q => q34 D_t p (-q - 1) := by
+      funext p q; exact propext (q22 D_t p q)
     rw [hfun]
-    exact card_hRects_flipY (grid D_t) M (grid_bounded D_t M hb_t)
+    exact q7 (q34 D_t) M (q20 D_t M hb_t)
   rw [heq_fy] at ineq2
   rw [heq_tfy] at ineq4
-  have hpair1 : (Finset.univ.filter (trReflex D)).card +
-      (Finset.univ.filter (trReflex D_t)).card ≤ n := by
-    apply card_filter_add_le_of_disjoint
+  have hpair1 : (Finset.univ.filter (q28 D)).card +
+      (Finset.univ.filter (q28 D_t)).card ≤ n := by
+    apply q0
     intro i ⟨hA, hB⟩
-    have h1 : grid D (D i).b ((D i).d - 1) := hA.2.2
-    have h2' : ¬ grid D_t ((D_t i).b - 1) (D_t i).d := hB.1
+    have h1 : q34 D (D i).b ((D i).d - 1) := hA.2.2
+    have h2' : ¬ q34 D_t ((D_t i).b - 1) (D_t i).d := hB.1
     dsimp only [D_t] at h2'
-    rw [grid_trans] at h2'
+    rw [q23] at h2'
     dsimp only [DRect.trans] at h2'
     exact h2' h1
-  have hpair2 : (Finset.univ.filter (trReflex D_fy)).card +
-      (Finset.univ.filter (tlReflex D_t)).card ≤ n := by
-    apply card_filter_add_le_of_disjoint
+  have hpair2 : (Finset.univ.filter (q28 D_fy)).card +
+      (Finset.univ.filter (q26 D_t)).card ≤ n := by
+    apply q0
     intro i ⟨hA, hB⟩
-    have h1 : grid D_fy (D_fy i).b ((D_fy i).d - 1) := hA.2.2
-    have h2' : ¬ grid D_t (D_t i).a (D_t i).d := hB.2.1
+    have h1 : q34 D_fy (D_fy i).b ((D_fy i).d - 1) := hA.2.2
+    have h2' : ¬ q34 D_t (D_t i).a (D_t i).d := hB.2.1
     dsimp only [D_fy] at h1
-    rw [grid_flipY] at h1
+    rw [q22] at h1
     dsimp only [DRect.flipY] at h1
     dsimp only [D_t] at h2'
-    rw [grid_trans] at h2'
+    rw [q23] at h2'
     dsimp only [DRect.trans] at h2'
     have heq : -(-(D i).c - 1) - 1 = (D i).c := by omega
     rw [heq] at h1
     exact h2' h1
-  have hpair3 : (Finset.univ.filter (tlReflex D)).card +
-      (Finset.univ.filter (trReflex D_tfy)).card ≤ n := by
-    apply card_filter_add_le_of_disjoint
+  have hpair3 : (Finset.univ.filter (q26 D)).card +
+      (Finset.univ.filter (q28 D_tfy)).card ≤ n := by
+    apply q0
     intro i ⟨hA, hB⟩
-    have h1 : ¬ grid D (D i).a (D i).d := hA.2.1
-    have h2' : grid D_tfy (D_tfy i).b ((D_tfy i).d - 1) := hB.2.2
+    have h1 : ¬ q34 D (D i).a (D i).d := hA.2.1
+    have h2' : q34 D_tfy (D_tfy i).b ((D_tfy i).d - 1) := hB.2.2
     dsimp only [D_tfy] at h2'
-    rw [grid_flipY] at h2'
+    rw [q22] at h2'
     dsimp only [D_t] at h2'
-    rw [grid_trans] at h2'
+    rw [q23] at h2'
     dsimp only [DRect.flipY, DRect.trans] at h2'
     have heq : -(-(D i).a - 1) - 1 = (D i).a := by omega
     rw [heq] at h2'
     exact h1 h2'
-  have hpair4 : (Finset.univ.filter (tlReflex D_fy)).card +
-      (Finset.univ.filter (tlReflex D_tfy)).card ≤ n := by
-    apply card_filter_add_le_of_disjoint
+  have hpair4 : (Finset.univ.filter (q26 D_fy)).card +
+      (Finset.univ.filter (q26 D_tfy)).card ≤ n := by
+    apply q0
     intro i ⟨hA, hB⟩
-    have h1 : grid D_fy ((D_fy i).a - 1) ((D_fy i).d - 1) := hA.2.2
-    have h2' : ¬ grid D_tfy (D_tfy i).a (D_tfy i).d := hB.2.1
+    have h1 : q34 D_fy ((D_fy i).a - 1) ((D_fy i).d - 1) := hA.2.2
+    have h2' : ¬ q34 D_tfy (D_tfy i).a (D_tfy i).d := hB.2.1
     dsimp only [D_fy] at h1
-    rw [grid_flipY] at h1
+    rw [q22] at h1
     dsimp only [DRect.flipY] at h1
     dsimp only [D_tfy] at h2'
-    rw [grid_flipY] at h2'
+    rw [q22] at h2'
     dsimp only [D_t] at h2'
-    rw [grid_trans] at h2'
+    rw [q23] at h2'
     dsimp only [DRect.flipY, DRect.trans] at h2'
     have heq1 : -(-(D i).c - 1) - 1 = (D i).c := by omega
     have heq2 : -(-(D i).a) - 1 = (D i).a - 1 := by omega
     rw [heq1] at h1
     rw [heq2] at h2'
     exact h2' h1
-  have hsum : (hRects (grid D) M).card ≤ n ∨ (hRects (grid D_t) M).card ≤ n := by omega
+  have hsum : (q32 (q34 D) M).card ≤ n ∨ (q32 (q34 D_t) M).card ≤ n := by omega
   rcases hsum with hH | hV
-  · refine ⟨hRects (grid D) M, hH, ?_, ?_, ?_⟩
-    · intro r hr; exact hRects_nondeg (grid D) M hr
-    · intro r₁ h₁ r₂ h₂ p q hp₁ hp₂; exact hRects_disjoint (grid D) M h₁ h₂ hp₁ hp₂
-    · intro p q; exact hRects_cover (grid D) M (grid_bounded D M hb) p q
-  · refine ⟨(hRects (grid D_t) M).image DRect.trans, ?_, ?_, ?_, ?_⟩
+  · refine ⟨q32 (q34 D) M, hH, ?_, ?_, ?_⟩
+    · intro r hr; exact q16 (q34 D) M hr
+    · intro r₁ h₁ r₂ h₂ p q hp₁ hp₂; exact q12 (q34 D) M h₁ h₂ hp₁ hp₂
+    · intro p q; exact q21 (q34 D) M (q20 D M hb) p q
+  · refine ⟨(q32 (q34 D_t) M).image DRect.trans, ?_, ?_, ?_, ?_⟩
     · exact le_trans Finset.card_image_le hV
     · intro r hr
       rw [Finset.mem_image] at hr
       rcases hr with ⟨r', hr', rfl⟩
-      have := hRects_nondeg (grid D_t) M hr'
+      have := q16 (q34 D_t) M hr'
       unfold DRect.Nondeg DRect.trans at *; exact ⟨this.2, this.1⟩
     · intro r₁ h₁ r₂ h₂ p q hp₁ hp₂
       rw [Finset.mem_image] at h₁ h₂
       rcases h₁ with ⟨r₁', hr₁', rfl⟩
       rcases h₂ with ⟨r₂', hr₂', rfl⟩
-      have heq := hRects_disjoint (grid D_t) M hr₁' hr₂'
+      have heq := q12 (q34 D_t) M hr₁' hr₂'
         (p := q) (q := p) ⟨hp₁.2.2.1, hp₁.2.2.2, hp₁.1, hp₁.2.1⟩
         ⟨hp₂.2.2.1, hp₂.2.2.2, hp₂.1, hp₂.2.1⟩
       rw [heq]
@@ -772,20 +772,20 @@ private lemma discrete_main {n : ℕ} (D : Fin n → DRect) (M : ℤ)
       · rintro ⟨r, hr, hmem⟩
         rw [Finset.mem_image] at hr
         rcases hr with ⟨r', hr', rfl⟩
-        have hgt : grid D_t q p :=
-          (hRects_cover (grid D_t) M (grid_bounded D_t M hb_t) q p).1
+        have hgt : q34 D_t q p :=
+          (q21 (q34 D_t) M (q20 D_t M hb_t) q p).1
             ⟨r', hr', hmem.2.2.1, hmem.2.2.2, hmem.1, hmem.2.1⟩
-        exact (grid_trans D q p).1 hgt
+        exact (q23 D q p).1 hgt
       · intro hpq
-        have hgt : grid D_t q p := (grid_trans D q p).2 hpq
-        rcases (hRects_cover (grid D_t) M (grid_bounded D_t M hb_t) q p).2 hgt with
+        have hgt : q34 D_t q p := (q23 D q p).2 hpq
+        rcases (q21 (q34 D_t) M (q20 D_t M hb_t) q p).2 hgt with
           ⟨r', hr', hmem'⟩
         refine ⟨r'.trans, Finset.mem_image_of_mem _ hr', ?_⟩
         exact ⟨hmem'.2.2.1, hmem'.2.2.2, hmem'.1, hmem'.2.1⟩
 
 /-! ### Real-to-discrete bridge -/
 
-private lemma exists_step_interval {K : ℕ} (f : Fin K ↪o ℝ) {a b : ℕ}
+private lemma q5 {K : ℕ} (f : Fin K ↪o ℝ) {a b : ℕ}
     (hab : a < b) (hb : b < K) {t : ℝ}
     (ht1 : f ⟨a, by omega⟩ ≤ t) (ht2 : t ≤ f ⟨b, hb⟩) :
     ∃ (p : ℕ) (hp : p + 1 < K), a ≤ p ∧ p < b ∧
@@ -866,7 +866,7 @@ private lemma real_main : ∀ (n : ℕ) (R : Fin n → Rect), (∀ i, (R i).Nond
     have h4 := (id' i).isLt
     dsimp only [D]
     omega
-  have hD_2fold : TwoFold D := by
+  have hD_2fold : q29 D := by
     intro p q ⟨i₀, hi₀⟩
     rcases hi₀ with ⟨hi₀1, hi₀2, hi₀3, hi₀4⟩
     have hr₀ := hD_range i₀
@@ -946,12 +946,12 @@ private lemma real_main : ∀ (n : ℕ) (R : Fin n → Rect), (∀ i, (R i).Nond
       exact (hmem_iff i).symm
     rw [hseteq, Set.ncard_coe_finset] at hncard
     exact hncard
-  rcases discrete_main D M hD_nd hD_bd hD_2fold with ⟨SD, hSD_card, hSD_nd, hSD_disj, hSD_cov⟩
+  rcases q15 D M hD_nd hD_bd hD_2fold with ⟨SD, hSD_card, hSD_nd, hSD_disj, hSD_cov⟩
   have hSD_range : ∀ r ∈ SD, 0 ≤ r.a ∧ r.b < (K : ℤ) ∧ 0 ≤ r.c ∧ r.d < (L : ℤ) := by
     intro r hr
     rcases hSD_nd r hr with ⟨hnd1, hnd2⟩
-    have h1 : grid D r.a r.c := (hSD_cov r.a r.c).1 ⟨r, hr, le_rfl, hnd1, le_rfl, hnd2⟩
-    have h2 : grid D (r.b - 1) (r.d - 1) :=
+    have h1 : q34 D r.a r.c := (hSD_cov r.a r.c).1 ⟨r, hr, le_rfl, hnd1, le_rfl, hnd2⟩
+    have h2 : q34 D (r.b - 1) (r.d - 1) :=
       (hSD_cov (r.b - 1) (r.d - 1)).1 ⟨r, hr, by omega, by omega, by omega, by omega⟩
     rcases h1 with ⟨i₁, hi₁1, hi₁2, hi₁3, hi₁4⟩
     rcases h2 with ⟨i₂, hi₂1, hi₂2, hi₂3, hi₂4⟩
@@ -1020,9 +1020,9 @@ private lemma real_main : ∀ (n : ℕ) (R : Fin n → Rect), (∀ i, (R i).Nond
       intro r ⟨hnd1, hnd2⟩ hrr pt
       constructor
       · rintro ⟨hx1, hx2, hy1, hy2⟩
-        rcases exists_step_interval xs (a := r.a.toNat) (b := r.b.toNat)
+        rcases q5 xs (a := r.a.toNat) (b := r.b.toNat)
             (by omega) (by omega) hx1 hx2 with ⟨p, hp, hp1, hp2, hpx1, hpx2⟩
-        rcases exists_step_interval ys (a := r.c.toNat) (b := r.d.toNat)
+        rcases q5 ys (a := r.c.toNat) (b := r.d.toNat)
             (by omega) (by omega) hy1 hy2 with ⟨q, hq, hq1, hq2, hqy1, hqy2⟩
         refine ⟨p, q, hp, hq, ⟨by omega, by omega, by omega, by omega⟩,
           hpx1, hpx2, hqy1, hqy2⟩

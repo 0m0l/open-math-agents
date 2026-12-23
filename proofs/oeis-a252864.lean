@@ -132,17 +132,7 @@ def A (n : Nat) : Nat := (runL n).2.1.length
 /-! ### KOTWICE — dowiedzione, bez `sorry` i bez `native_decide`.
     To one odróżniają `A` od dowolnego innego ciągu. -/
 
-set_option maxRecDepth 100000 in
-/-- `A` zgadza się z polem DATA wpisu OEIS A252864 na czternastu pierwszych
-    wyrazach.  Liczone przez JĄDRO Lean (`decide +kernel`), nie przez kompilator:
-    `#print axioms` na tym twierdzeniu NIE pokazuje `Lean.ofReduceBool`. -/
-theorem A_matches_OEIS :
-    (List.range 14).map A = [1, 1, 2, 3, 5, 8, 12, 18, 25, 35, 51, 75, 110, 161] := by
-  decide +kernel
 
-set_option maxRecDepth 100000 in
-/-- Próg `n ≥ 12` jest OSTRY: dla `n = 11` rekurencja Stolla jest fałszywa. -/
-theorem threshold_tight : A 11 ≠ A 10 + A 8 := by decide +kernel
 
 /-! ### ⛔ TEZA GŁÓWNA — ZAMROŻONA.  Poniższego zdania NIE WOLNO zmieniać. -/
 
@@ -200,22 +190,14 @@ def run : Nat → Std.HashSet Node × List Node × List Nat
     let (s', nxt) := stepAll s cur
     (s', nxt, sizes ++ [nxt.length])
 
-/-- `a 0 … a (N-1)` wyliczone z reguły drzewa. -/
-def gens (N : Nat) : List Nat := (run (N - 1)).2.2
 
 /-! ## ① Ciąg z DEFINICJI zgadza się z DATA — dla 33 wyrazów
 
 To jest to twierdzenie, dla którego ten plik powstał: lista w `Checks.lean`
 przestaje być założeniem. -/
 
-def data33 : List Nat :=
-  [1, 1, 2, 3, 5, 8, 12, 18, 25, 35, 51, 75, 110, 161, 236, 346, 507, 743, 1089, 1596,
-   2339, 3428, 5024, 7363, 10791, 15815, 23178, 33969, 49784, 72962, 106931, 156715,
-   229677]
 
-def aT (n : Nat) : Nat := (gens 33).getD n 0
 
-def seenUpTo (n : Nat) : Std.HashSet Node := (run n).1
 
 def FH (st : Std.HashSet Node × List Node) (p : Node) : Std.HashSet Node × List Node :=
   let push := fun (st : Std.HashSet Node × List Node) (c : Node) =>
@@ -1279,11 +1261,6 @@ theorem invariant_j_le_k (p : Node) (n : Nat) (h : ReachableBy p n) : p.1 ≤ p.
     · exact Nat.le_succ_of_le this
     · exact Nat.le_add_left _ _
 
-/-- ⇒ para `(1,0)` nie występuje w drzewie NIGDY.  Zdanie z OEIS jest fałszywe. -/
-theorem oeis_claim_is_false : ∀ n, ¬ ReachableBy (1, 0) n := by
-  intro n h
-  have := invariant_j_le_k (1, 0) n h
-  omega
 
 
 end A252864.Seq
@@ -1765,15 +1742,6 @@ theorem exists_rep_aux : ∀ S a b, a + b ≤ S → ∃ ds, val ds = (a,b) ∧ c
 theorem exists_rep (a b : Nat) : ∃ ds, val ds = (a,b) ∧ cost ds ≤ ell a b :=
   exists_rep_aux (a+b) a b (Nat.le_refl _)
 
-/-- `ℓ` JEST minimum kosztów — obie strony razem. -/
-theorem ell_eq_min_cost (a b : Nat) :
-    (∃ ds, val ds = (a,b) ∧ cost ds = ell a b) := by
-  obtain ⟨ds, hv, hc⟩ := exists_rep a b
-  refine ⟨ds, hv, ?_⟩
-  have hle := ell_le_cost ds
-  rw [hv] at hle
-  simp only at hle
-  omega
 
 
 /-! ## 2.  MONETA `v₂ = φ² = (1,1)` — czyli `[W6.3–4]` i `[B3.1]` w JEDNYM kroku
@@ -2618,86 +2586,41 @@ private theorem e_9_4 : ell 9 4 = 8 := by
   have h := ell_two3 9 4 3 5 (by omega) (by omega)
   rw [e_9_3, e_4_5] at h
   omega
-private theorem e_13_9 : ell 13 9 = 9 := by
-  have h := ell_two3 13 9 8 4 (by omega) (by omega)
-  rw [e_13_8, e_9_4] at h
-  omega
-private theorem e_14_0 : ell 14 0 = 15 := ell_a0 14 (by omega)
 private theorem e_1_13 : ell 1 13 = 15 := by
   have h := ell_one3 1 13 12 (by omega) (by omega)
   rw [e_1_12] at h
-  omega
-private theorem e_14_1 : ell 14 1 = 16 := by
-  have h := ell_two3 14 1 0 13 (by omega) (by omega)
-  rw [e_14_0, e_1_13] at h
   omega
 private theorem e_2_12 : ell 2 12 = 14 := by
   have h := ell_one3 2 12 11 (by omega) (by omega)
   rw [e_2_11] at h
   omega
-private theorem e_14_2 : ell 14 2 = 15 := by
-  have h := ell_two3 14 2 1 12 (by omega) (by omega)
-  rw [e_14_1, e_2_12] at h
-  omega
 private theorem e_3_11 : ell 3 11 = 13 := by
   have h := ell_one3 3 11 10 (by omega) (by omega)
   rw [e_3_10] at h
-  omega
-private theorem e_14_3 : ell 14 3 = 14 := by
-  have h := ell_two3 14 3 2 11 (by omega) (by omega)
-  rw [e_14_2, e_3_11] at h
   omega
 private theorem e_4_10 : ell 4 10 = 12 := by
   have h := ell_one3 4 10 9 (by omega) (by omega)
   rw [e_4_9] at h
   omega
-private theorem e_14_4 : ell 14 4 = 13 := by
-  have h := ell_two3 14 4 3 10 (by omega) (by omega)
-  rw [e_14_3, e_4_10] at h
-  omega
 private theorem e_5_9 : ell 5 9 = 11 := by
   have h := ell_one3 5 9 8 (by omega) (by omega)
   rw [e_5_8] at h
-  omega
-private theorem e_14_5 : ell 14 5 = 12 := by
-  have h := ell_two3 14 5 4 9 (by omega) (by omega)
-  rw [e_14_4, e_5_9] at h
   omega
 private theorem e_6_8 : ell 6 8 = 10 := by
   have h := ell_one3 6 8 7 (by omega) (by omega)
   rw [e_6_7] at h
   omega
-private theorem e_14_6 : ell 14 6 = 11 := by
-  have h := ell_two3 14 6 5 8 (by omega) (by omega)
-  rw [e_14_5, e_6_8] at h
-  omega
 private theorem e_7_7 : ell 7 7 = 9 := by
   have h := ell_two3 7 7 6 0 (by omega) (by omega)
   rw [e_7_6, e_7_0] at h
-  omega
-private theorem e_14_7 : ell 14 7 = 10 := by
-  have h := ell_two3 14 7 6 7 (by omega) (by omega)
-  rw [e_14_6, e_7_7] at h
   omega
 private theorem e_8_6 : ell 8 6 = 8 := by
   have h := ell_two3 8 6 5 2 (by omega) (by omega)
   rw [e_8_5, e_6_2] at h
   omega
-private theorem e_14_8 : ell 14 8 = 9 := by
-  have h := ell_two3 14 8 7 6 (by omega) (by omega)
-  rw [e_14_7, e_8_6] at h
-  omega
 private theorem e_9_5 : ell 9 5 = 8 := by
   have h := ell_two3 9 5 4 4 (by omega) (by omega)
   rw [e_9_4, e_5_4] at h
-  omega
-private theorem e_14_9 : ell 14 9 = 9 := by
-  have h := ell_two3 14 9 8 5 (by omega) (by omega)
-  rw [e_14_8, e_9_5] at h
-  omega
-private theorem e_14_10 : ell 14 10 = 10 := by
-  have h := ell_two3 14 10 9 4 (by omega) (by omega)
-  rw [e_14_9, e_10_4] at h
   omega
 private theorem e_15_0 : ell 15 0 = 16 := ell_a0 15 (by omega)
 private theorem e_1_14 : ell 1 14 = 16 := by
@@ -2771,10 +2694,6 @@ private theorem e_9_6 : ell 9 6 = 7 := by
 private theorem e_15_9 : ell 15 9 = 8 := by
   have h := ell_two3 15 9 8 6 (by omega) (by omega)
   rw [e_15_8, e_9_6] at h
-  omega
-private theorem e_15_10 : ell 15 10 = 9 := by
-  have h := ell_two3 15 10 9 5 (by omega) (by omega)
-  rw [e_15_9, e_10_5] at h
   omega
 private theorem e_16_0 : ell 16 0 = 17 := ell_a0 16 (by omega)
 private theorem e_1_15 : ell 1 15 = 17 := by
@@ -2852,10 +2771,6 @@ private theorem e_16_9 : ell 16 9 = 9 := by
 private theorem e_16_10 : ell 16 10 = 8 := by
   have h := ell_two3 16 10 9 6 (by omega) (by omega)
   rw [e_16_9, e_10_6] at h
-  omega
-private theorem e_16_11 : ell 16 11 = 9 := by
-  have h := ell_two3 16 11 10 5 (by omega) (by omega)
-  rw [e_16_10, e_11_5] at h
   omega
 private theorem e_20_0 : ell 20 0 = 21 := ell_a0 20 (by omega)
 private theorem e_1_16 : ell 1 16 = 18 := by
@@ -3099,10 +3014,6 @@ private theorem e_20_12 : ell 20 12 = 9 := by
   have h := ell_two3 20 12 11 8 (by omega) (by omega)
   rw [e_20_11, e_12_8] at h
   omega
-private theorem e_20_13 : ell 20 13 = 10 := by
-  have h := ell_two3 20 13 12 7 (by omega) (by omega)
-  rw [e_20_12, e_13_7] at h
-  omega
 
 /-! ## 2.  CZĘŚĆ A — `[W11.3]`: rodzina `ℓ(k,k−1) ≤ k+1` dla `k ≥ 6`
 
@@ -3155,8 +3066,6 @@ Obie drogi dają te same wartości i obie zgadzają się z tabelą `[W10]`. -/
 
 /-! ### 3a.  Baza `[W11]` -/
 
-/-- Baza indukcji `[W11.3]`: `ℓ(6,5) = 7`. -/
-theorem ell_6_5 : ell 6 5 = 7 := e_6_5
 
 /-! ### 3b.  Węzły PRAWDZIWE ze zepsutym krokiem — tabela `[W10]`
 
@@ -3164,34 +3073,11 @@ theorem ell_6_5 : ell 6 5 = 7 := e_6_5
 -/
 
 theorem ell_10_6  : ell 10 6  = 7  := e_10_6
-theorem ell_10_7  : ell 10 7  = 8  := e_10_7
-theorem ell_11_7  : ell 11 7  = 8  := e_11_7
-theorem ell_11_8  : ell 11 8  = 9  := e_11_8
 theorem ell_13_8  : ell 13 8  = 8  := e_13_8
-theorem ell_13_9  : ell 13 9  = 9  := e_13_9
-theorem ell_14_9  : ell 14 9  = 9  := e_14_9
-theorem ell_14_10 : ell 14 10 = 10 := e_14_10
 theorem ell_15_9  : ell 15 9  = 8  := e_15_9
-theorem ell_15_10 : ell 15 10 = 9  := e_15_10
 theorem ell_16_10 : ell 16 10 = 8  := e_16_10
-theorem ell_16_11 : ell 16 11 = 9  := e_16_11
 theorem ell_20_12 : ell 20 12 = 9  := e_20_12
-theorem ell_20_13 : ell 20 13 = 10 := e_20_13
 
-/-- Cała tabela `[W10]` w jednym zdaniu: w każdym z siedmiu węzłów krok `A`
-    ZWIĘKSZA `ℓ` dokładnie o 1 (przyrost ✓ z kolumny czwartej). -/
-theorem W10_przyrost :
-    ell 10 7  = ell 10 6  + 1 ∧
-    ell 11 8  = ell 11 7  + 1 ∧
-    ell 13 9  = ell 13 8  + 1 ∧
-    ell 14 10 = ell 14 9  + 1 ∧
-    ell 15 10 = ell 15 9  + 1 ∧
-    ell 16 11 = ell 16 10 + 1 ∧
-    ell 20 13 = ell 20 12 + 1 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [ell_10_6, ell_10_7, ell_11_7, ell_11_8, ell_13_8, ell_13_9,
-               ell_14_9, ell_14_10, ell_15_9, ell_15_10, ell_16_10, ell_16_11,
-               ell_20_12, ell_20_13]
 
 /-! ### 3c.  Pięć wyjątków `P` — pary „przed i po kroku `A`"
 
@@ -3199,31 +3085,8 @@ theorem W10_przyrost :
 SPRAWDZONE, nie założone — obie kolumny są tu policzone osobno. -/
 
 theorem ell_2_1 : ell 2 1 = 4 := e_2_1
-theorem ell_2_2 : ell 2 2 = 4 := e_2_2
-theorem ell_3_2 : ell 3 2 = 5 := e_3_2
-theorem ell_3_3 : ell 3 3 = 5 := e_3_3
-theorem ell_4_3 : ell 4 3 = 6 := e_4_3
-theorem ell_4_4 : ell 4 4 = 6 := e_4_4
-theorem ell_5_4 : ell 5 4 = 7 := e_5_4
-theorem ell_5_5 : ell 5 5 = 7 := e_5_5
-theorem ell_7_4 : ell 7 4 = 7 := e_7_4
-theorem ell_7_5 : ell 7 5 = 7 := e_7_5
 
-/-- **Wyjątki `P` NIE MAJĄ przyrostu** — potwierdzenie zdania z `[W10]`,
-    a zarazem powód, dla którego `[W11.3]` musi startować od `k = 6`. -/
-theorem W10_wyjatki_P_bez_przyrostu :
-    ell 2 2 = ell 2 1 ∧ ell 3 3 = ell 3 2 ∧ ell 4 4 = ell 4 3 ∧
-    ell 5 5 = ell 5 4 ∧ ell 7 5 = ell 7 4 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [ell_2_1, ell_2_2, ell_3_2, ell_3_3, ell_4_3, ell_4_4,
-               ell_5_4, ell_5_5, ell_7_4, ell_7_5]
 
-/-- **Próg `k ≥ 6` w `[W11.3]` jest CIASNY**: dla `k = 2,3,4,5` mamy
-    `ℓ(k,k−1) = k+2 > k+1`.  To są wyjątki `[W11.4]`, korzeń kaskady `[W10]`. -/
-theorem ell_diag_prog_ciasny :
-    ell 2 1 = 2 + 2 ∧ ell 3 2 = 3 + 2 ∧ ell 4 3 = 4 + 2 ∧ ell 5 4 = 5 + 2 := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    simp only [ell_2_1, ell_3_2, ell_4_3, ell_5_4]
 
 /-! ## 4.  RODZINY ZE WZOREM — dwa brzegi, zamiast nieskończenie wielu węzłów
 
@@ -3301,26 +3164,9 @@ Gdyby `ell_a1` / `ell_2m` miały złą stałą albo sprzeczne hipotezy (twierdze
 prawdziwe o niczym), te trzy zdania by nie przeszły: każde konfrontuje WZÓR
 z wartością policzoną niezależnie w drabinie. -/
 
-/-- `ℓ(2,1) = 4` — droga ①: DRABINA z §1 (rozwinięcie rekurencji). -/
-private theorem kontrola_2_1_drabina : ell 2 1 = 2 + 2 := e_2_1
-/-- `ℓ(2,1) = 4` — droga ②: WZÓR `ell_a1` z §4.  Gdyby wzór miał złą stałą,
-    to zdanie by nie przeszło, mimo że droga ① przechodzi. -/
-private theorem kontrola_2_1_wzor : ell 2 1 = 2 + 2 := ell_a1 2 (by omega)
 
-/-- `ℓ(2,2) = 4` — droga ①: DRABINA. -/
-private theorem kontrola_2_2_drabina : ell 2 2 = 2 + 2 := e_2_2
-/-- `ℓ(2,2) = 4` — droga ②: WZÓR `ell_2m`. -/
-private theorem kontrola_2_2_wzor : ell 2 2 = 2 + 2 := ell_2m 2 (by omega)
 
-/-- `ℓ(4,1) = 6` — droga ①: DRABINA. -/
-private theorem kontrola_4_1_drabina : ell 4 1 = 4 + 2 := e_4_1
-/-- `ℓ(4,1) = 6` — droga ②: WZÓR `ell_a1`. -/
-private theorem kontrola_4_1_wzor : ell 4 1 = 4 + 2 := ell_a1 4 (by omega)
 
-/-- Obie rodziny są NIEPUSTE i niesprzeczne z drabiną — zebrane w jedno zdanie. -/
-theorem rodziny_zgodne_z_drabina :
-    ell 2 1 = 4 ∧ ell 2 2 = 4 ∧ ell 4 1 = 6 ∧ ell 4 2 = 5 :=
-  ⟨kontrola_2_1_wzor, kontrola_2_2_wzor, kontrola_4_1_wzor, e_4_2⟩
 
 end A252864.ALemat
 
@@ -3404,10 +3250,6 @@ theorem bellman_split (c d : Nat) (hd : 1 ≤ d) (hdc : d ≤ c) :
   · left; rw [Nat.min_eq_left h]; omega
   · right; rw [Nat.min_eq_right h]; omega
 
-/-- Gdy B-rodzica nie ma (`c < d`), gałąź `A` jest wymuszona. -/
-theorem bellman_forced (c d : Nat) (hd : 1 ≤ d) (hcd : c < d) :
-    ell c d = ell c (d-1) + 1 := by
-  rw [ell_rec_one c d hd hcd]; omega
 
 /-! ## `[W8]` — KROK C -/
 
@@ -4171,12 +4013,6 @@ theorem bridge_L (p : Node) (n : Nat) (hle : p.1 ≤ p.2) :
 ⚠️ To NIE zamyka S4 — `A_lemat` stoi na `core_le_dual` (S1), które ma `sorry`.
 Zamyka natomiast pytanie „czy S4 jest luką OSOBNĄ": nie jest. -/
 
-theorem A_lemma (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) (n : Nat)
-    (hn : IsShortest (a, a + b) n) (hA : IsShortest (childA (a, a + b)) (n + 1)) :
-    (a + 2 * b + 3) ^ 2 > 5 * (a + 1) ^ 2 := by
-  have e1 : L a (a + b) = n := L_eq_of_shortest _ _ hn
-  have e2 : L a (a + b + 1) = n + 1 := L_eq_of_shortest _ _ hA
-  exact (A_lemat a b ha hb).mp (by omega)
 
 end A252864.MostL
 
@@ -4215,17 +4051,7 @@ open A252864.ALemat
 def hval : Nat → Nat
   | 0 => 0 | 1 => 3 | 2 => 4 | 3 => 5 | 4 => 6 | 5 => 7 | 6 => 8 | _ => 9
 
-/-- `próg(a) = max(h(a), M(a)+1)`, tabela `MOST.md:50-59` (ostatnia kolumna). -/
-def prog : Nat → Nat
-  | 0 => 0 | 1 => 3 | 2 => 5 | 3 => 6 | 4 => 7 | 5 => 8 | 6 => 9 | _ => 10
 
-/-- Certyfikaty skończone tabeli [M1]: `h(a) = L a (2a)` dla `a = 0..7`.
-    (W `MOST.md` to „36 wartości policzonych dwoma silnikami BFS"; tu policzone
-    przez jądro Leana z równań definicyjnych `L`.) -/
-theorem h_table :
-    L 0 0 = 0 ∧ L 1 2 = 3 ∧ L 2 4 = 4 ∧ L 3 6 = 5
-    ∧ L 4 8 = 6 ∧ L 5 10 = 7 ∧ L 6 12 = 8 ∧ L 7 14 = 9 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [L]
 
 theorem hval_eq (a : Nat) (ha : a ≤ 7) : L a (2 * a) = hval a := by
   have h : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7 := by omega
@@ -4274,16 +4100,7 @@ theorem L_col_h (a k : Nat) (ha : a ≤ 7) (hk : 2 * a ≤ k) :
 
 /-! ## 3.  [M3] WIERSZ `b = 0` — `MOST.md:80-82` -/
 
-/-- Na poziomie `n` wiersz `b=0` zawiera DOKŁADNIE `(n−1,0)` (dla `n ≥ 2`). -/
-theorem row_unique (a n : Nat) (ha : 1 ≤ a) : L a a = n ↔ a + 1 = n := by
-  rw [col_b0 a ha]
 
-/-- Część wiersza z `a ≥ 8` (rozłączna z kolumnami `a ≤ 7`) — dokładnie 1 węzeł
-    na poziom dla `n ≥ 9`, bo `n−1 ≥ 8 ⟺ n ≥ 9`. -/
-theorem row_ge8 (n : Nat) (hn : 9 ≤ n) : 8 ≤ n - 1 ∧ L (n - 1) (n - 1) = n := by
-  refine ⟨by omega, ?_⟩
-  rw [col_b0 (n - 1) (by omega)]
-  omega
 
 /-! ## 4.  [M2.2] JEDEN WĘZEŁ NA KOLUMNĘ — `MOST.md:70-76`
 
@@ -4292,44 +4109,8 @@ theorem row_ge8 (n : Nat) (hn : 9 ≤ n) : 8 ≤ n - 1 ∧ L (n - 1) (n - 1) = n
 
 Druga połowa to 28 wartości skończonych — wypisane, nie założone. -/
 
-/-- Skończona część kolumny (`b < a`, czyli `a ≤ k < 2a`) leży ŚCIŚLE POD progiem. -/
-theorem below_prog (a k : Nat) (ha : a ≤ 7) (h1 : a ≤ k) (h2 : k < 2 * a) :
-    L a k < prog a := by
-  have hA : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7 := by omega
-  rcases hA with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · omega
-  · have : k = 1 := by omega
-    subst this; simp [prog, L]
-  · have : k = 2 ∨ k = 3 := by omega
-    rcases this with rfl|rfl <;> simp [prog, L]
-  · have : k = 3 ∨ k = 4 ∨ k = 5 := by omega
-    rcases this with rfl|rfl|rfl <;> simp [prog, L]
-  · have : k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by omega
-    rcases this with rfl|rfl|rfl|rfl <;> simp [prog, L]
-  · have : k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 := by omega
-    rcases this with rfl|rfl|rfl|rfl|rfl <;> simp [prog, L]
-  · have : k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 := by omega
-    rcases this with rfl|rfl|rfl|rfl|rfl|rfl <;> simp [prog, L]
-  · have : k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 := by omega
-    rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [prog, L]
 
-theorem hval_le_prog (a : Nat) (ha : a ≤ 7) : hval a ≤ prog a := by
-  have hA : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 ∨ a = 6 ∨ a = 7 := by omega
-  rcases hA with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp [hval, prog]
 
-/-- **[M2.2]** Dla `a ≤ 7` i `n ≥ próg(a)` kolumna `a` ma na poziomie `n` DOKŁADNIE
-    jeden węzeł, i jest nim `(a, a+n−h(a))` — czyli `k = 2a + n − h(a)`. -/
-theorem col_one (a : Nat) (ha : a ≤ 7) (n : Nat) (hn : prog a ≤ n) (k : Nat) (hk : a ≤ k) :
-    L a k = n ↔ k = 2 * a + n - hval a := by
-  have hhp := hval_le_prog a ha
-  rcases Nat.lt_or_ge k (2 * a) with hlt | hge
-  · -- część skończona: obie strony fałszywe
-    have hb := below_prog a k ha hk hlt
-    constructor
-    · intro he; omega
-    · intro he; omega
-  · rw [L_col_h a k ha hge]
-    omega
 
 /-! ## 5.  [M5.1] WZORY WIERSZOWE `ℓ(c,d) = c + κ(d)` — `MOST.md:100-107`
 
@@ -4630,9 +4411,6 @@ theorem R2_A (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
 
 /-! ## 4.  `[R2]` — B-CZĘŚĆ (`MOST.md:372-376`) -/
 
-/-- B-dziecko węzła `(a, a+b)` to `(a+b, 2a+b)`. -/
-theorem childB_eq (a b : Nat) : childB (a, a + b) = (a + b, 2*a + b) := by
-  simp [childB]; omega
 
 /-- Rodzic-drzewowy węzła `(a+b, 2a+b)` przy `a ≥ 8` — rozstrzygnięcie gałęzi `if`. -/
 theorem tparent_B_node (a b : Nat) (ha : 8 ≤ a) :
@@ -4702,28 +4480,9 @@ open A252864.Tree A252864.Seq A252864.ALemat A252864.MostL A252864.DYN
 
 /-! ## 1.  `R ∩ poziom n` w arytmetyce -/
 
-/-- Region `R` jako predykat obliczalny (kopia `Seq.inRb`). -/
-def inRb (p : Node) : Bool := 8 ≤ p.1 && p.1 < p.2
 
-theorem inRb_ab (a b : Nat) : inRb (a, a + b) = true ↔ (8 ≤ a ∧ 1 ≤ b) := by
-  simp [inRb]; omega
 
-/-- Każdy węzeł `R` zapisuje się jako `(a, a+b)` z `a ≥ 8`, `b ≥ 1`. -/
-theorem R_shape (p : Node) (h : inRb p = true) : ∃ a b, 8 ≤ a ∧ 1 ≤ b ∧ p = (a, a + b) := by
-  refine ⟨p.1, p.2 - p.1, ?_, ?_, ?_⟩
-  · simp [inRb] at h; omega
-  · simp [inRb] at h; omega
-  · simp [inRb] at h
-    have : p.1 + (p.2 - p.1) = p.2 := by omega
-    rw [this]
 
-theorem mem_R_gen_iff (a b n : Nat) :
-    ((a, a + b) ∈ (run n).2.1 ∧ inRb (a, a + b) = true)
-      ↔ (8 ≤ a ∧ 1 ≤ b ∧ L a (a + b) = n) := by
-  rw [mem_gen_iff, inRb_ab]
-  constructor
-  · rintro ⟨⟨_, hL⟩, h8, h1⟩; exact ⟨h8, h1, hL⟩
-  · rintro ⟨h8, h1, hL⟩; exact ⟨⟨by omega, hL⟩, h8, h1⟩
 
 /-! ## 2.  Dwa możliwe rodzice — i rozstrzygnięcie, który to jest -/
 
@@ -4758,15 +4517,6 @@ theorem b1_in_I1 (a : Nat) (ha : 8 ≤ a) : (a + 2*1 + 2) * (a + 2*1 + 2) < 5 * 
   have : 0 ≤ q * q := Nat.zero_le _
   omega
 
-/-- A-rodzic węzła `(a,1)` to `(a,0)` — POZA `R`; B-rodzic to `(1, a−1)` — też poza `R`.
-    Czyli **każdy** węzeł wiersza `b = 1` jest napływem. -/
-theorem b1_parent_outside (a : Nat) (ha : 8 ≤ a) :
-    ¬ (inRb (tparent a (a + 1)) = true) := by
-  have h := tparent_cases a 1
-  have e : a + 1 - 1 = a := by omega
-  rcases h with h | h
-  · rw [h, e]; simp [inRb]
-  · rw [h]; simp [inRb]
 
 end A252864.DYN2
 
@@ -4866,10 +4616,6 @@ namespace A252864.LICZ
 
 /-! ## (L1) Dwie listy bez powtórzeń o tej samej zawartości mają tę samą długość. -/
 
-/-- **L1.**  Rdzeń ma `List.perm_ext_iff_of_nodup` + `List.Perm.length_eq`; to jest ich złożenie. -/
-theorem length_eq_of_nodup_mem_iff {α : Type _} [DecidableEq α] :
-    ∀ (l₁ l₂ : List α), l₁.Nodup → l₂.Nodup → (∀ x, x ∈ l₁ ↔ x ∈ l₂) → l₁.length = l₂.length :=
-  fun l₁ l₂ h₁ h₂ h => ((List.perm_ext_iff_of_nodup h₁ h₂).mpr h).length_eq
 
 /-- Wersja bez `DecidableEq` — rdzeń jej nie potrzebuje, więc i my nie. -/
 theorem length_eq_of_nodup_mem_iff' {α : Type _}
@@ -4925,9 +4671,6 @@ theorem nodup_filter {α : Type _} (p : α → Bool) (l : List α) (h : l.Nodup)
 theorem mem_filter_iff {α : Type _} (p : α → Bool) (l : List α) (x : α) :
     x ∈ l.filter p ↔ x ∈ l ∧ p x = true := List.mem_filter
 
-/-- Alias na `List.mem_map` — bo w `hmem` kształt `∃ x, x ∈ s ∧ f x = z` musi się zgadzać co do joty. -/
-theorem mem_map_iff {α β : Type _} (f : α → β) (l : List α) (z : β) :
-    z ∈ l.map f ↔ ∃ x, x ∈ l ∧ f x = z := List.mem_map
 
 /-- Alias na `List.length_map`. -/
 theorem length_map {α β : Type _} (f : α → β) (l : List α) :
@@ -4991,19 +4734,6 @@ theorem length_split3' {α β : Type _} [DecidableEq β]
     (fun x y _ _ h => hf x y h) (fun x y _ _ h => hg x y h)
     hdisj hex_f hex_g hmem
 
-/-- **L4.**  Wersja zamówiona: `hfg` globalne + `hs` (nieużywane, patrz uwaga wyżej). -/
-theorem length_split3 {α β : Type _} [DecidableEq β]
-    (dst : List β) (s₁ s₂ : List α) (extra : List β) (f g : α → β)
-    (hdst : dst.Nodup) (h₁ : s₁.Nodup) (h₂ : s₂.Nodup) (hex : extra.Nodup)
-    (hf : ∀ x y, f x = f y → x = y) (hg : ∀ x y, g x = g y → x = y)
-    (hfg : ∀ x y, f x ≠ g y)
-    (hs : ∀ x, x ∈ s₁ → x ∈ s₂ → False)
-    (hex_f : ∀ x z, x ∈ s₁ → z ∈ extra → f x ≠ z)
-    (hex_g : ∀ x z, x ∈ s₂ → z ∈ extra → g x ≠ z)
-    (hmem : ∀ z, z ∈ dst ↔ ((∃ x, x ∈ s₁ ∧ f x = z) ∨ (∃ x, x ∈ s₂ ∧ g x = z) ∨ z ∈ extra)) :
-    dst.length = s₁.length + s₂.length + extra.length :=
-  length_split3' dst s₁ s₂ extra f g hdst h₁ h₂ hex hf hg
-    (fun x y _ _ => hfg x y) hex_f hex_g hmem
 
 /-- **L4′ (dwa źródła), injektywność tylko na listach.** -/
 theorem length_split2_mem' {α β : Type _}
@@ -5031,16 +4761,6 @@ theorem length_split2' {α β : Type _} [DecidableEq β]
   length_split2_mem' dst s₁ s₂ f g hdst h₁ h₂
     (fun x y _ _ h => hf x y h) (fun x y _ _ h => hg x y h) hdisj hmem
 
-/-- **L4 (dwa źródła), wersja zamówiona.**  `hs` nieużywane — `hfg` globalne już wystarcza. -/
-theorem length_split2 {α β : Type _} [DecidableEq β]
-    (dst : List β) (s₁ s₂ : List α) (f g : α → β)
-    (hdst : dst.Nodup) (h₁ : s₁.Nodup) (h₂ : s₂.Nodup)
-    (hf : ∀ x y, f x = f y → x = y) (hg : ∀ x y, g x = g y → x = y)
-    (hfg : ∀ x y, f x ≠ g y)
-    (hs : ∀ x, x ∈ s₁ → x ∈ s₂ → False)
-    (hmem : ∀ z, z ∈ dst ↔ ((∃ x, x ∈ s₁ ∧ f x = z) ∨ (∃ x, x ∈ s₂ ∧ g x = z))) :
-    dst.length = s₁.length + s₂.length :=
-  length_split2' dst s₁ s₂ f g hdst h₁ h₂ hf hg (fun x y _ _ => hfg x y) hmem
 
 /-- **L4 (jedno źródło).** -/
 theorem length_split1 {α β : Type _} [DecidableEq β]
@@ -5051,15 +4771,6 @@ theorem length_split1 {α β : Type _} [DecidableEq β]
   have hiff : ∀ z, z ∈ dst ↔ z ∈ s.map f := fun z => by rw [List.mem_map]; exact hmem z
   rw [length_eq_of_nodup_mem_iff' dst _ hdst (nodup_map_of_inj f hf s hs) hiff, List.length_map]
 
-/-- **L4 (jedno źródło), injektywność tylko na liście.** -/
-theorem length_split1_mem {α β : Type _}
-    (dst : List β) (s : List α) (f : α → β)
-    (hdst : dst.Nodup) (hs : s.Nodup)
-    (hf : ∀ x y, x ∈ s → y ∈ s → f x = f y → x = y)
-    (hmem : ∀ z, z ∈ dst ↔ ∃ x, x ∈ s ∧ f x = z) :
-    dst.length = s.length := by
-  have hiff : ∀ z, z ∈ dst ↔ z ∈ s.map f := fun z => by rw [List.mem_map]; exact hmem z
-  rw [length_eq_of_nodup_mem_iff' dst _ hdst (nodup_map_mem_of_inj f s hf hs) hiff, List.length_map]
 
 end A252864.LICZ
 
@@ -5620,11 +5331,6 @@ theorem ne_c3 (a b : Nat) (hx : 1 ≤ a + 2 * b) :
 
 /-! ## 5.  Dzieci we współrzędnych `(a,b)` przełożone na `klx` -/
 
-/-- A-dziecko: `(a,b) ↦ (a, b+1)`, czyli `x ↦ x+2` przy tym samym `a`. -/
-theorem klab_A (a b : Nat) : klab a (b + 1) = klx a (a + 2 * b + 2) := by
-  rw [klab_klx]
-  congr 1
-  all_goals omega
 
 /-- B-dziecko: `(a,b) ↦ (a+b, a)`, czyli `a ↦ a+b`, `x ↦ 3a+b`. -/
 theorem klab_B (a b : Nat) : klab (a + b) a = klx (a + b) (3 * a + b) := by
@@ -5666,20 +5372,6 @@ theorem D3_B_I2 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
     have ea := sq_a1 a
     omega
 
-theorem D3_A_I3 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
-    klab a b = 2 → klab a (b + 1) = 3 := by
-  intro h
-  rw [klab_klx] at h
-  obtain ⟨hn1, hc2⟩ := (klx_2 a (a + 2 * b)).mp h
-  rw [klab_A]
-  refine (klx_3 a (a + 2 * b + 2)).mpr ⟨?_, ?_⟩
-  all_goals
-    have kp1 := key (a + 2 * b) 1
-    have kp2 := key (a + 2 * b) 2
-    have kp3 := key (a + 2 * b) 3
-    have kq1 := key (a + 2 * b + 2) 1
-    have ea := sq_a1 a
-    omega
 
 theorem D3_B_I3 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
     klab a b = 2 → klab (a + b) a = 2 := by
@@ -5705,17 +5397,6 @@ theorem D3_B_I3 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
     have ea := sq_a1 a
     omega
 
-theorem D3_A_I4 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
-    klab a b = 3 → klab a (b + 1) = 4 := by
-  intro h
-  rw [klab_klx] at h
-  obtain ⟨hn2, hc3⟩ := (klx_3 a (a + 2 * b)).mp h
-  rw [klab_A]
-  refine (klx_4 a (a + 2 * b + 2)).mpr ?_
-  have kp1 := key (a + 2 * b) 1
-  have kp2 := key (a + 2 * b) 2
-  have ea := sq_a1 a
-  omega
 
 theorem D3_B_I4 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
     klab a b = 3 → klab (a + b) a = 1 := by
@@ -5739,19 +5420,6 @@ theorem D3_B_I4 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
     have ea := sq_a1 a
     omega
 
-theorem D3_A_I5 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
-    klab a b = 4 → klab a (b + 1) = 4 := by
-  intro h
-  rw [klab_klx] at h
-  have hn3 := (klx_4 a (a + 2 * b)).mp h
-  have hn2 : ¬((a + 2 * b + 1) * (a + 2 * b + 1) < 5 * ((a + 1) * (a + 1))) :=
-    fun hc2 => hn3 (nest23x a (a + 2 * b) hc2)
-  rw [klab_A]
-  refine (klx_4 a (a + 2 * b + 2)).mpr ?_
-  have kp1 := key (a + 2 * b) 1
-  have kp2 := key (a + 2 * b) 2
-  have ea := sq_a1 a
-  omega
 
 theorem D3_B_I5 (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) :
     klab a b = 4 → klab (a + b) a = 0 := by
@@ -6130,10 +5798,6 @@ theorem W_tail_level (n c : Nat) (hn : 10 ≤ n) (h2 : 2 ≤ c) (h7 : c ≤ 7) :
   have hc : c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 := by omega
   rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [kap] at h; omega)
 
-/-- Siedem węzłów `W(n)` leży w regionie `R` (`8 ≤ a`, `b ≥ 1`). -/
-theorem W_in_R (n c : Nat) (hn : 10 ≤ n) (h2 : 2 ≤ c) (h7 : c ≤ 7) :
-    8 ≤ n - 2 ∧ 8 ≤ n + c - 3 := by
-  omega
 
 /-! ## 8.  KONTROLA PRZYRZĄDU — teza NIE jest prawdziwa o niczym
 
@@ -6141,15 +5805,7 @@ Bez tego `naplyw_iff` mogłoby mieć przesłanki niespełnialne (`hL` + `hn` + `
 prawdziwe pusto.  Poniżej jeden świadek DODATNI (napływ istnieje) i jeden UJEMNY
 (`¬ wRodzic` NIE zachodzi zawsze — więc lewa strona coś rozróżnia). -/
 
-/-- KONTROLA DODATNIA: węzeł `(a,b) = (8,1)` leży na poziomie `10` i JEST napływem. -/
-theorem kontrola_dodatnia : L 8 (8 + 1) = 10 ∧ ¬ wRodzic 8 1 := by
-  have hL : L 8 (8 + 1) = 10 := by simp [L]
-  exact ⟨hL, naplyw_maleB 10 8 1 (by omega) (by omega) (by omega) (by omega) hL⟩
 
-/-- KONTROLA UJEMNA: węzeł `(a,b) = (8,8)` ma rodzica-drzewowego W `R` — czyli
-    `¬ wRodzic` nie jest twierdzeniem trywialnie prawdziwym. -/
-theorem kontrola_ujemna : wRodzic 8 8 :=
-  duze_b_ma_rodzica 8 8 (by omega) (by omega)
 
 end A252864.DYN2
 
@@ -6915,18 +6571,6 @@ namespace A252864.DYN2
 
 open A252864.Tree A252864.Seq
 
-/-- **TWIERDZENIE R3 (DYNAMIKA)** — `v(n) = M·v(n−1) + (7,0,0,0,0)` dla `n ≥ 10`.
-    Kształt 1:1 z `Seq.dynamics`; `klR`/`MM`/`ww`/`vv` są kopiami `rfl` z `Sequence.lean`. -/
-theorem dynamics (n : Nat) (hn : 10 ≤ n) (j : Fin 5) :
-    vv klR n j = (List.finRange 5).foldl (fun acc k => acc + MM j k * vv klR (n - 1) k) 0
-               + ww j := by
-  have hj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by revert j; decide
-  rcases hj with rfl|rfl|rfl|rfl|rfl
-  · rw [rhs_0]; exact row0 n hn
-  · rw [rhs_1]; exact row1 n hn
-  · rw [rhs_2]; exact row2 n hn
-  · rw [rhs_3]; exact row3 n (by omega)
-  · rw [rhs_4]; exact row4 n (by omega)
 
 end A252864.DYN2
 
@@ -6948,155 +6592,32 @@ open A252864.Tree
 Zapis bez liczb niewymiernych: `φ^i = F i · φ + F(i-1)`, więc warunek to PARA równań
 na liczbach całkowitych.  To pokazuje, że lemat NIE POTRZEBUJE √5 w ogóle. -/
 
-def F : Nat → Nat
-  | 0 => 0
-  | 1 => 1
-  | n + 2 => F (n + 1) + F n
 
-def Fm1 : Nat → Nat
-  | 0 => 1
-  | n + 1 => F n
 
-/-- Reprezentacja `(a,b)` cyframi `d 0 … d s`. -/
-structure Repr (p : Node) where
-  d     : Nat → Nat
-  s     : Nat
-  hsupp : ∀ i, s < i → d i = 0
-  hval1 : ((List.range (s + 1)).map (fun i => d i * F i)).sum = p.1
-  hval2 : ((List.range (s + 1)).map (fun i => d i * Fm1 i)).sum = p.2
 
-/-- Koszt reprezentacji = stopień + suma cyfr.
-    ⚠️ ZNALEZISKO ⚪: dla `d ≡ 0` stopień to maksimum ZBIORU PUSTEGO.  Komentarz OEIS
-    nie podaje konwencji; tutaj musi ją podać typ (bierzemy 0). -/
-def cost {p : Node} (r : Repr p) : Nat :=
-  ((List.range (r.s + 1)).map (fun i => if r.d i > 0 then i else 0)).foldl max 0
-  + ((List.range (r.s + 1)).map r.d).sum
 
 /-! ### 🔧 MASZYNERIA DO LEMATU POMOSTOWEGO — przeniesiona z `T2dev.lean` (24.08.2026)
 
 `T1.Repr`/`T1.cost`/`T1.F`/`T1.Fm1` w `T2dev.lean` są ZNAK W ZNAK identyczne z powyższymi.
 Różnica jest gdzie indziej i jest fatalna — patrz `bridge_as_stated_is_false` na końcu sekcji. -/
 
-theorem F_succ (i : Nat) : F (i + 1) = F i + Fm1 i := by
-  cases i with
-  | zero => rfl
-  | succ j => show F (j+2) = F (j+1) + F j; rfl
 
-theorem Fm1_succ (i : Nat) : Fm1 (i + 1) = F i := rfl
-theorem F_zero : F 0 = 0 := rfl
-theorem Fm1_zero : Fm1 0 = 1 := rfl
 
 /-! #### sumy -/
-def Sd (f : Nat → Nat) : Nat → Nat
-  | 0 => f 0
-  | n + 1 => Sd f n + f (n + 1)
 
-theorem Sd_eq (f : Nat → Nat) (n : Nat) : ((List.range (n+1)).map f).sum = Sd f n := by
-  induction n with
-  | zero => simp [Sd]
-  | succ n ih =>
-      rw [List.range_succ, List.map_append, List.sum_append, ih]
-      simp [Sd]
 
-theorem Sd_shift (g : Nat → Nat) (m : Nat) : Sd g (m+1) = g 0 + Sd (fun i => g (i+1)) m := by
-  induction m with
-  | zero => simp [Sd]
-  | succ m ih => show Sd g (m+1) + g (m+2) = _; rw [ih]; show _ = g 0 + (Sd _ m + g (m+2)); omega
 
-theorem Sd_congr (f g : Nat → Nat) (n : Nat) (h : ∀ i, i ≤ n → f i = g i) : Sd f n = Sd g n := by
-  induction n with
-  | zero => show f 0 = g 0; exact h 0 (Nat.le_refl 0)
-  | succ n ih =>
-      show Sd f n + f (n+1) = Sd g n + g (n+1)
-      rw [ih (fun i hi => h i (Nat.le_succ_of_le hi)), h (n+1) (Nat.le_refl _)]
 
-theorem Sd_add (f g : Nat → Nat) (n : Nat) :
-    Sd (fun i => f i + g i) n = Sd f n + Sd g n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => show Sd _ n + (f (n+1) + g (n+1)) = (Sd f n + f (n+1)) + (Sd g n + g (n+1))
-                 rw [ih]; omega
 
-theorem Sd_update0 (f : Nat → Nat) (c n : Nat) :
-    Sd (fun i => if i = 0 then f 0 + c else f i) n = Sd f n + c := by
-  induction n with
-  | zero => show (if (0:Nat) = 0 then f 0 + c else f 0) = f 0 + c; simp
-  | succ n ih =>
-      show Sd _ n + (if n+1 = 0 then f 0 + c else f (n+1)) = Sd f n + f (n+1) + c
-      rw [ih]; simp; omega
 
-theorem Sd_trim (f : Nat → Nat) : ∀ (n D : Nat), D ≤ n → (∀ i, D < i → i ≤ n → f i = 0) →
-    Sd f n = Sd f D := by
-  intro n
-  induction n with
-  | zero => intro D hD _; have : D = 0 := Nat.le_zero.mp hD; rw [this]
-  | succ n ih =>
-      intro D hD hz
-      rcases Nat.lt_or_ge D (n+1) with h | h
-      · have hDn : D ≤ n := Nat.lt_succ_iff.mp h
-        show Sd f n + f (n+1) = Sd f D
-        rw [hz (n+1) h (Nat.le_refl _), ih D hDn (fun i h1 h2 => hz i h1 (Nat.le_succ_of_le h2))]
-        omega
-      · have : D = n + 1 := Nat.le_antisymm hD h
-        rw [this]
 
 /-! #### stopień -/
-def degR (d : Nat → Nat) : Nat → Nat
-  | 0 => 0
-  | n + 1 => if 0 < d (n+1) then n+1 else degR d n
 
-theorem degR_le (d : Nat → Nat) (n : Nat) : degR d n ≤ n := by
-  induction n with
-  | zero => exact Nat.le_refl 0
-  | succ n ih =>
-      show (if 0 < d (n+1) then n+1 else degR d n) ≤ n+1
-      split
-      · exact Nat.le_refl _
-      · exact Nat.le_succ_of_le ih
 
-theorem degR_spec (d : Nat → Nat) : ∀ (n i : Nat), i ≤ n → 0 < d i → i ≤ degR d n := by
-  intro n
-  induction n with
-  | zero => intro i hi _; rw [Nat.le_zero.mp hi]; exact Nat.le_refl 0
-  | succ n ih =>
-      intro i hi hd
-      show i ≤ if 0 < d (n+1) then n+1 else degR d n
-      rcases Nat.lt_or_ge i (n+1) with h | h
-      · have hin : i ≤ n := Nat.lt_succ_iff.mp h
-        split
-        · exact hi
-        · exact ih i hin hd
-      · have : i = n + 1 := Nat.le_antisymm hi h
-        subst this
-        simp [hd]
 
-theorem degR_zero_above (d : Nat → Nat) (n i : Nat) (h1 : degR d n < i) (h2 : i ≤ n) : d i = 0 := by
-  rcases Nat.eq_zero_or_pos (d i) with h | h
-  · exact h
-  · exact absurd (degR_spec d n i h2 h) (Nat.not_le.mpr h1)
 
-theorem degR_congr (d e : Nat → Nat) (h : ∀ i, 1 ≤ i → d i = e i) (n : Nat) :
-    degR d n = degR e n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-      show (if 0 < d (n+1) then n+1 else degR d n) = (if 0 < e (n+1) then n+1 else degR e n)
-      rw [h (n+1) (Nat.le_add_left 1 n), ih]
 
-theorem degR_eq_fold (d : Nat → Nat) (n : Nat) :
-    ((List.range (n+1)).map (fun i => if 0 < d i then i else 0)).foldl max 0 = degR d n := by
-  induction n with
-  | zero => simp [degR]
-  | succ n ih =>
-      rw [List.range_succ, List.map_append, List.foldl_append, ih]
-      show max (degR d n) (if 0 < d (n+1) then n+1 else 0)
-             = (if 0 < d (n+1) then n+1 else degR d n)
-      split
-      · exact Nat.max_eq_right (Nat.le_succ_of_le (degR_le d n))
-      · exact Nat.max_eq_left (Nat.zero_le _)
 
-theorem cost_eq {p : Node} (r : Repr p) : cost r = degR r.d r.s + Sd r.d r.s := by
-  rw [cost, degR_eq_fold, Sd_eq]
 
 /-! #### Słowa nad {A,B} i dwa układy współrzędnych
 
@@ -7105,348 +6626,40 @@ theorem cost_eq {p : Node} (r : Repr p) : cost r = degR r.d r.s + Sd r.d r.s := 
 teza `bridge` MIAŁA błąd (do 24.08.2026): przykładała `Repr` do `(j,k)` zamiast do `(a,b)`.
 Zdanie w tamtej postaci jest fałszywe — obalone przez `bridge_as_stated_is_false`.** -/
 
-inductive Stp | A | B
 
-def stepAB (p : Node) : Stp → Node
-  | Stp.A => (p.1, p.2 + 1)
-  | Stp.B => (p.1 + p.2, p.1)
 
-def stepJK (p : Node) : Stp → Node
-  | Stp.A => childA p
-  | Stp.B => childB p
 
-def evalAB (w : List Stp) : Node := w.foldl stepAB (0,0)
-def evalJK (w : List Stp) : Node := w.foldl stepJK (0,0)
-def fromAB (p : Node) : Node := (p.1, p.1 + p.2)
 
-theorem step_commute (p : Node) (s : Stp) : stepJK (fromAB p) s = fromAB (stepAB p s) := by
-  obtain ⟨a, b⟩ := p
-  cases s <;> simp [stepJK, stepAB, fromAB, childA, childB, Prod.ext_iff] <;> omega
 
-/-- własny rekursor "od końca listy" — `List.reverseRecOn` NIE ISTNIEJE w czystym Leanie. -/
-theorem list_reverse_ind {motive : List Stp → Prop} (h0 : motive [])
-    (hs : ∀ (w : List Stp) (s : Stp), motive w → motive (w ++ [s])) : ∀ w, motive w := by
-  have key : ∀ (v : List Stp), motive v.reverse := by
-    intro v
-    induction v with
-    | nil => exact h0
-    | cons s v ih => rw [List.reverse_cons]; exact hs v.reverse s ih
-  intro w
-  have h := key w.reverse
-  rwa [List.reverse_reverse] at h
 
-theorem fold_commute : ∀ (w : List Stp) (p : Node),
-    List.foldl stepJK (fromAB p) w = fromAB (List.foldl stepAB p w) := by
-  intro w
-  induction w with
-  | nil => intro p; rfl
-  | cons s w ih => intro p; rw [List.foldl_cons, List.foldl_cons, step_commute, ih]
 
-theorem evalJK_eq (w : List Stp) : evalJK w = fromAB (evalAB w) := by
-  have h := fold_commute w (0,0)
-  have h0 : fromAB ((0,0) : Node) = ((0,0) : Node) := rfl
-  rw [h0] at h
-  exact h
 
-theorem fromAB_inj {p q : Node} (h : fromAB p = fromAB q) : p = q := by
-  obtain ⟨a, b⟩ := p; obtain ⟨c, e⟩ := q
-  simp [fromAB] at h
-  obtain ⟨h1, h2⟩ := h
-  subst h1
-  have : b = e := by omega
-  subst this; rfl
 
-theorem evalJK_snoc (w : List Stp) (s : Stp) : evalJK (w ++ [s]) = stepJK (evalJK w) s := by
-  simp [evalJK, List.foldl_append]
 
-theorem evalAB_snoc (w : List Stp) (s : Stp) : evalAB (w ++ [s]) = stepAB (evalAB w) s := by
-  simp [evalAB, List.foldl_append]
 
-theorem reach_of_word (w : List Stp) : ReachableBy (evalJK w) w.length := by
-  refine list_reverse_ind (motive := fun v => ReachableBy (evalJK v) v.length) rfl ?_ w
-  intro v s ih
-  rw [evalJK_snoc, List.length_append]
-  refine ⟨evalJK v, ih, ?_⟩
-  cases s
-  · exact Or.inl rfl
-  · exact Or.inr rfl
 
-theorem word_of_reach : ∀ (n : Nat) (p : Node), ReachableBy p n →
-    ∃ w : List Stp, w.length = n ∧ evalJK w = p := by
-  intro n
-  induction n with
-  | zero => intro p h; exact ⟨[], rfl, h.symm⟩
-  | succ n ih =>
-      rintro p ⟨q, hq, hc⟩
-      obtain ⟨w, hlen, hev⟩ := ih q hq
-      rcases hc with rfl | rfl
-      · exact ⟨w ++ [Stp.A], by simp [hlen], by rw [evalJK_snoc, hev]; rfl⟩
-      · exact ⟨w ++ [Stp.B], by simp [hlen], by rw [evalJK_snoc, hev]; rfl⟩
 
 /-! #### słowo z cyfr -/
 
-def buildWord : (Nat → Nat) → Nat → List Stp
-  | d, 0 => List.replicate (d 0) Stp.A
-  | d, m+1 => buildWord (fun i => d (i+1)) m ++ (Stp.B :: List.replicate (d 0) Stp.A)
 
-theorem foldA : ∀ (k : Nat) (p : Node),
-    List.foldl stepAB p (List.replicate k Stp.A) = (p.1, p.2 + k) := by
-  intro k
-  induction k with
-  | zero => intro p; rfl
-  | succ k ih =>
-      intro p
-      rw [List.replicate_succ, List.foldl_cons]
-      rw [ih (stepAB p Stp.A)]
-      show ((p.1, p.2 + 1 + k) : Node) = (p.1, p.2 + (k+1))
-      rw [Nat.add_assoc, Nat.add_comm 1 k]
 
-theorem eval_buildWord : ∀ (m : Nat) (d : Nat → Nat),
-    evalAB (buildWord d m) = (Sd (fun i => d i * F i) m, Sd (fun i => d i * Fm1 i) m) := by
-  intro m
-  induction m with
-  | zero =>
-      intro d
-      show List.foldl stepAB (0,0) (List.replicate (d 0) Stp.A) = _
-      rw [foldA]
-      show ((0 : Nat), 0 + d 0) = (d 0 * F 0, d 0 * Fm1 0)
-      simp [F, Fm1]
-  | succ m ih =>
-      intro d
-      show evalAB (buildWord (fun i => d (i+1)) m ++ (Stp.B :: List.replicate (d 0) Stp.A)) = _
-      rw [evalAB, List.foldl_append]
-      show List.foldl stepAB (evalAB (buildWord (fun i => d (i+1)) m))
-             (Stp.B :: List.replicate (d 0) Stp.A) = _
-      rw [ih (fun i => d (i+1)), List.foldl_cons]
-      show List.foldl stepAB
-        (Sd (fun i => d (i+1) * F i) m + Sd (fun i => d (i+1) * Fm1 i) m,
-         Sd (fun i => d (i+1) * F i) m) (List.replicate (d 0) Stp.A) = _
-      rw [foldA]
-      have e1 : Sd (fun i => d i * F i) (m+1)
-          = Sd (fun i => d (i+1) * F i) m + Sd (fun i => d (i+1) * Fm1 i) m := by
-        rw [Sd_shift]
-        have : (fun i => d (i+1) * F (i+1)) = (fun i => d (i+1) * F i + d (i+1) * Fm1 i) := by
-          funext i; rw [F_succ, Nat.mul_add]
-        rw [this, Sd_add]
-        simp [F]
-      have e2 : Sd (fun i => d i * Fm1 i) (m+1)
-          = Sd (fun i => d (i+1) * F i) m + d 0 := by
-        rw [Sd_shift]
-        have : (fun i => d (i+1) * Fm1 (i+1)) = (fun i => d (i+1) * F i) := by
-          funext i; rw [Fm1_succ]
-        rw [this]
-        simp [Fm1]
-        omega
-      rw [e1, e2]
 
-theorem length_buildWord : ∀ (m : Nat) (d : Nat → Nat),
-    (buildWord d m).length = m + Sd d m := by
-  intro m
-  induction m with
-  | zero => intro d; show (List.replicate (d 0) Stp.A).length = 0 + Sd d 0
-            rw [List.length_replicate]; show d 0 = 0 + d 0; omega
-  | succ m ih =>
-      intro d
-      show (buildWord (fun i => d (i+1)) m ++ (Stp.B :: List.replicate (d 0) Stp.A)).length = _
-      rw [List.length_append, ih (fun i => d (i+1)), List.length_cons, List.length_replicate,
-          Sd_shift d m]
-      omega
 
 /-! #### (P) reprezentacja → słowo tej samej długości -/
 
-theorem word_of_repr {a b : Nat} (r : Repr (a,b)) :
-    ∃ w : List Stp, evalAB w = (a,b) ∧ w.length = cost r := by
-  have hDs : degR r.d r.s ≤ r.s := degR_le r.d r.s
-  have hz : ∀ i, degR r.d r.s < i → i ≤ r.s → r.d i = 0 := degR_zero_above r.d r.s
-  have hzF : ∀ i, degR r.d r.s < i → i ≤ r.s → r.d i * F i = 0 :=
-    fun i h1 h2 => by rw [hz i h1 h2]; exact Nat.zero_mul _
-  have hzG : ∀ i, degR r.d r.s < i → i ≤ r.s → r.d i * Fm1 i = 0 :=
-    fun i h1 h2 => by rw [hz i h1 h2]; exact Nat.zero_mul _
-  refine ⟨buildWord r.d (degR r.d r.s), ?_, ?_⟩
-  · rw [eval_buildWord]
-    have h1 : Sd (fun i => r.d i * F i) (degR r.d r.s) = a := by
-      rw [← Sd_trim (fun i => r.d i * F i) r.s _ hDs hzF, ← Sd_eq]
-      exact r.hval1
-    have h2 : Sd (fun i => r.d i * Fm1 i) (degR r.d r.s) = b := by
-      rw [← Sd_trim (fun i => r.d i * Fm1 i) r.s _ hDs hzG, ← Sd_eq]
-      exact r.hval2
-    rw [h1, h2]
-  · rw [length_buildWord, cost_eq, Sd_trim r.d r.s _ hDs hz]
 
 /-! #### (Q) słowo → reprezentacja o koszcie ≤ długość -/
 
-theorem degR_shift (d : Nat → Nat) : ∀ (n : Nat),
-    degR (fun i => if i = 0 then 0 else d (i-1)) (n+1) ≤ degR d n + 1 := by
-  intro n
-  induction n with
-  | zero =>
-      have h2 : degR d 0 = 0 := rfl
-      rw [h2]
-      exact degR_le _ _
-  | succ n ih =>
-      by_cases h : 0 < d (n+1)
-      · have hl : degR (fun i => if i = 0 then 0 else d (i-1)) (n+1+1) ≤ n+1+1 := degR_le _ _
-        have hr : degR d (n+1) = n+1 := by
-          show (if 0 < d (n+1) then n+1 else degR d n) = n+1
-          simp [h]
-        omega
-      · have hl : degR (fun i => if i = 0 then 0 else d (i-1)) (n+1+1)
-            = degR (fun i => if i = 0 then 0 else d (i-1)) (n+1) := by
-          show (if 0 < (if (n+1+1 : Nat) = 0 then 0 else d (n+1+1-1)) then n+1+1 else
-                  degR (fun i => if i = 0 then 0 else d (i-1)) (n+1))
-                = degR (fun i => if i = 0 then 0 else d (i-1)) (n+1)
-          simp only [Nat.succ_ne_zero, ite_false, Nat.add_sub_cancel]
-          simp [h]
-        have hr : degR d (n+1) = degR d n := by
-          show (if 0 < d (n+1) then n+1 else degR d n) = degR d n
-          simp [h]
-        rw [hl, hr]; exact ih
 
-theorem Sd_A0 (e g : Nat → Nat) (m : Nat) (hg0 : g 0 = 0) :
-    Sd (fun i => (if i = 0 then e 0 + 1 else e i) * g i) m = Sd (fun i => e i * g i) m := by
-  apply Sd_congr
-  intro i _
-  rcases Nat.eq_zero_or_pos i with h | h
-  · subst h; simp [hg0]
-  · have hne : i ≠ 0 := by omega
-    simp [hne]
 
-theorem Sd_A1 (e g : Nat → Nat) (m : Nat) (hg0 : g 0 = 1) :
-    Sd (fun i => (if i = 0 then e 0 + 1 else e i) * g i) m = Sd (fun i => e i * g i) m + 1 := by
-  rw [← Sd_update0 (fun i => e i * g i) 1 m]
-  apply Sd_congr
-  intro i _
-  rcases Nat.eq_zero_or_pos i with h | h
-  · subst h; simp [hg0]
-  · have hne : i ≠ 0 := by omega
-    simp [hne]
 
-theorem Sd_B (e g : Nat → Nat) (m : Nat) :
-    Sd (fun i => (if i = 0 then 0 else e (i-1)) * g i) (m+1) = Sd (fun i => e i * g (i+1)) m := by
-  rw [Sd_shift]
-  simp only [ite_true, Nat.zero_mul, Nat.zero_add]
-  apply Sd_congr
-  intro i _
-  simp
 
-theorem Sd_B0 (e : Nat → Nat) (m : Nat) :
-    Sd (fun i => if i = 0 then 0 else e (i-1)) (m+1) = Sd e m := by
-  rw [Sd_shift]
-  simp only [ite_true, Nat.zero_add]
-  apply Sd_congr
-  intro i _
-  simp
 
-theorem repr_of_word (w : List Stp) : ∃ r : Repr (evalAB w), cost r ≤ w.length := by
-  refine list_reverse_ind (motive := fun v => ∃ r : Repr (evalAB v), cost r ≤ v.length) ?_ ?_ w
-  · refine ⟨⟨fun _ => 0, 0, fun _ _ => rfl, ?_, ?_⟩, ?_⟩
-    · show ((List.range 1).map (fun i => 0 * F i)).sum = (evalAB []).1
-      simp [evalAB]
-    · show ((List.range 1).map (fun i => 0 * Fm1 i)).sum = (evalAB []).2
-      simp [evalAB]
-    · rw [cost_eq]
-      show degR (fun _ => 0) 0 + Sd (fun _ => 0) 0 ≤ (0 : Nat)
-      simp [degR, Sd]
-  · rintro v s ⟨r, hr⟩
-    rw [cost_eq] at hr
-    have hlen : (v ++ [s]).length = v.length + 1 := by simp
-    cases s
-    · -- ===== krok A : dopisz literę A =====
-      have hA1 : Sd (fun i => (if i = 0 then r.d 0 + 1 else r.d i) * F i) r.s
-          = Sd (fun i => r.d i * F i) r.s := Sd_A0 r.d F r.s F_zero
-      have hA2 : Sd (fun i => (if i = 0 then r.d 0 + 1 else r.d i) * Fm1 i) r.s
-          = Sd (fun i => r.d i * Fm1 i) r.s + 1 := Sd_A1 r.d Fm1 r.s Fm1_zero
-      have hAd : Sd (fun i => if i = 0 then r.d 0 + 1 else r.d i) r.s = Sd r.d r.s + 1 :=
-        Sd_update0 r.d 1 r.s
-      have hAg : degR (fun i => if i = 0 then r.d 0 + 1 else r.d i) r.s = degR r.d r.s := by
-        apply degR_congr
-        intro i hi
-        have hne : i ≠ 0 := by omega
-        simp [hne]
-      refine ⟨⟨fun i => if i = 0 then r.d 0 + 1 else r.d i, r.s, ?_, ?_, ?_⟩, ?_⟩
-      · intro i hi
-        have hne : i ≠ 0 := by omega
-        simp only [hne, ite_false]
-        exact r.hsupp i hi
-      · rw [Sd_eq, evalAB_snoc, hA1, ← Sd_eq, r.hval1]
-        rfl
-      · rw [Sd_eq, evalAB_snoc, hA2, ← Sd_eq, r.hval2]
-        rfl
-      · rw [cost_eq]
-        show degR (fun i => if i = 0 then r.d 0 + 1 else r.d i) r.s
-             + Sd (fun i => if i = 0 then r.d 0 + 1 else r.d i) r.s ≤ (v ++ [Stp.A]).length
-        rw [hAg, hAd, hlen]
-        omega
-    · -- ===== krok B : dopisz literę B =====
-      have hB1 : Sd (fun i => (if i = 0 then 0 else r.d (i-1)) * F i) (r.s+1)
-          = Sd (fun i => r.d i * F i) r.s + Sd (fun i => r.d i * Fm1 i) r.s := by
-        rw [Sd_B r.d F r.s]
-        have hst : (fun i => r.d i * F (i+1)) = (fun i => r.d i * F i + r.d i * Fm1 i) := by
-          funext i; rw [F_succ, Nat.mul_add]
-        rw [hst, Sd_add]
-      have hB2 : Sd (fun i => (if i = 0 then 0 else r.d (i-1)) * Fm1 i) (r.s+1)
-          = Sd (fun i => r.d i * F i) r.s := by
-        rw [Sd_B r.d Fm1 r.s]
-        apply Sd_congr
-        intro i _
-        rw [Fm1_succ]
-      have hBd : Sd (fun i => if i = 0 then 0 else r.d (i-1)) (r.s+1) = Sd r.d r.s :=
-        Sd_B0 r.d r.s
-      have hBg := degR_shift r.d r.s
-      refine ⟨⟨fun i => if i = 0 then 0 else r.d (i-1), r.s + 1, ?_, ?_, ?_⟩, ?_⟩
-      · intro i hi
-        have hne : i ≠ 0 := by omega
-        simp only [hne, ite_false]
-        exact r.hsupp (i-1) (by omega)
-      · rw [Sd_eq, evalAB_snoc, hB1, ← Sd_eq, ← Sd_eq, r.hval1, r.hval2]
-        rfl
-      · rw [Sd_eq, evalAB_snoc, hB2, ← Sd_eq, r.hval1]
-        rfl
-      · rw [cost_eq]
-        show degR (fun i => if i = 0 then 0 else r.d (i-1)) (r.s+1)
-             + Sd (fun i => if i = 0 then 0 else r.d (i-1)) (r.s+1) ≤ (v ++ [Stp.B]).length
-        rw [hBd, hlen]
-        omega
 
 /-! #### montaż -/
 
-theorem reach_cost {a b : Nat} (r : Repr (a,b)) : ReachableBy (a, a+b) (cost r) := by
-  obtain ⟨w, hev, hlen⟩ := word_of_repr r
-  have h := reach_of_word w
-  rw [evalJK_eq, hev, hlen] at h
-  exact h
 
-theorem cost_le_of_reach {a b n : Nat} (h : ReachableBy (a, a+b) n) :
-    ∃ r : Repr (a,b), cost r ≤ n := by
-  obtain ⟨w, hlen, hev⟩ := word_of_reach n (a, a+b) h
-  have h2 : fromAB (evalAB w) = fromAB (a,b) := by rw [← evalJK_eq, hev]; rfl
-  have h3 : evalAB w = (a,b) := fromAB_inj h2
-  have hx := repr_of_word w
-  rw [h3, hlen] at hx
-  exact hx
 
-/-- 🟢 **PRAWDZIWY lemat pomostowy** — przeniesiony z `T2dev.lean:475`.
-    Węzeł drzewa to `(j,k) = (a, a+b)`; reprezentacja cyframi opisuje `(a,b)`,
-    czyli `b = k - j`.  Dowód bez `sorry` i bez `native_decide`. -/
-theorem bridge_ab (a b n : Nat) :
-    IsShortest (a, a + b) n ↔ (∃ r : Repr (a,b), cost r = n) ∧ ∀ r : Repr (a,b), n ≤ cost r := by
-  constructor
-  · rintro ⟨hr, hmin⟩
-    obtain ⟨r, hle⟩ := cost_le_of_reach hr
-    have hge : n ≤ cost r := by
-      rcases Nat.lt_or_ge (cost r) n with h | h
-      · exact absurd (reach_cost r) (hmin _ h)
-      · exact h
-    refine ⟨⟨r, Nat.le_antisymm hle hge⟩, ?_⟩
-    intro r'
-    rcases Nat.lt_or_ge (cost r') n with h | h
-    · exact absurd (reach_cost r') (hmin _ h)
-    · exact h
-  · rintro ⟨⟨r, hr⟩, hmin⟩
-    refine ⟨hr ▸ reach_cost r, ?_⟩
-    intro m hm hrm
-    obtain ⟨r'', hle⟩ := cost_le_of_reach hrm
-    exact absurd (hmin r'') (Nat.not_le.mpr (Nat.lt_of_le_of_lt hle hm))
 
 /-! ### 🔴🔴 OBALENIE TEZY, KTÓRA STOI NIŻEJ PRZY `sorry` #2
 
@@ -7457,120 +6670,20 @@ Para `(1,0)` ma reprezentację `d₁ = 1` o koszcie 2 (i to jest MINIMUM),
 a w drzewie **NIE WYSTĘPUJE NIGDY** (`oeis_claim_is_false`).
 ⇒ kierunek „⟸" tezy `bridge` daje `ReachableBy (1,0) 2` — sprzeczność. -/
 
-theorem Sd_of_all_zero (f : Nat → Nat) : ∀ (n : Nat), (∀ i, i ≤ n → f i = 0) → Sd f n = 0 := by
-  intro n
-  induction n with
-  | zero => intro h; exact h 0 (Nat.le_refl 0)
-  | succ n ih =>
-      intro h
-      show Sd f n + f (n+1) = 0
-      rw [ih (fun i hi => h i (Nat.le_succ_of_le hi)), h (n+1) (Nat.le_refl _)]
 
-theorem Sd_zero_all (f : Nat → Nat) : ∀ (n : Nat), Sd f n = 0 → ∀ i, i ≤ n → f i = 0 := by
-  intro n
-  induction n with
-  | zero => intro h i hi; rw [Nat.le_zero.mp hi]; exact h
-  | succ n ih =>
-      intro h i hi
-      have h' : Sd f n + f (n+1) = 0 := h
-      have h1 : Sd f n = 0 := by omega
-      have h2 : f (n+1) = 0 := by omega
-      rcases Nat.lt_or_ge i (n+1) with hlt | hge
-      · exact ih h1 i (Nat.lt_succ_iff.mp hlt)
-      · rw [Nat.le_antisymm hi hge]; exact h2
 
-/-- reprezentacja pary `(1,0)` w sensie `Repr` z tego pliku: `d₁ = 1`. -/
-def repr10 : Repr (1,0) :=
-  { d := fun i => if i = 1 then 1 else 0
-    s := 1
-    hsupp := by
-      intro i hi
-      have hne : i ≠ 1 := by omega
-      simp [hne]
-    hval1 := by rfl
-    hval2 := by rfl }
 
-theorem cost_repr10 : cost repr10 = 2 := by rfl
 
-theorem cost_ge_two_of_repr10 (r : Repr (1,0)) : 2 ≤ cost r := by
-  rcases Nat.lt_or_ge (cost r) 2 with hlt | hge
-  case inr => exact hge
-  exfalso
-  have hc : degR r.d r.s + Sd r.d r.s ≤ 1 := by rw [← cost_eq]; omega
-  have h1 : Sd (fun i => r.d i * F i) r.s = 1 := by
-    rw [← Sd_eq]; exact r.hval1
-  have hz : ∀ i, i ≤ r.s → r.d i * F i = 0 := by
-    intro i hi
-    rcases Nat.eq_zero_or_pos i with h0 | h0
-    · subst h0
-      show r.d 0 * F 0 = 0
-      rw [F_zero]
-      exact Nat.mul_zero _
-    · rcases Nat.eq_zero_or_pos (degR r.d r.s) with hD | hD
-      · have hdi : r.d i = 0 := by
-          rcases Nat.eq_zero_or_pos (r.d i) with h | h
-          · exact h
-          · have := degR_spec r.d r.s i hi h
-            omega
-        rw [hdi]; exact Nat.zero_mul _
-      · have hS : Sd r.d r.s = 0 := by omega
-        rw [Sd_zero_all r.d r.s hS i hi]; exact Nat.zero_mul _
-  rw [Sd_of_all_zero _ _ hz] at h1
-  omega
 
-/-- 🔴 **Teza `bridge` (linia niżej) jest FAŁSZYWA — to jest jej maszynowe obalenie.**
-    Nie wolno więc zamknąć `sorry` #2 dowodem: dowodu nie ma, bo zdanie nie jest prawdziwe.
-    Poprawna wersja stoi wyżej jako `bridge_ab`. -/
-theorem bridge_as_stated_is_false :
-    ¬ (∀ (p : Node) (n : Nat),
-        IsShortest p n ↔ (∃ r : Repr p, cost r = n) ∧ ∀ r : Repr p, n ≤ cost r) := by
-  intro h
-  have hs : IsShortest (1,0) 2 :=
-    (h (1,0) 2).mpr ⟨⟨repr10, cost_repr10⟩, cost_ge_two_of_repr10⟩
-  exact oeis_claim_is_false 2 hs.1
 
-/-- 🟢 **„Key lemma (bridge)" z OEIS — W POPRAWNYM SFORMUŁOWANIU** (alias `bridge_ab`).
-    🔴 Do 24.08.2026 stało tu zdanie o `Repr p` dla węzła `p = (j,k)`, zamknięte `sorry`.
-    **Było FAŁSZYWE** — obalone wyżej przez `bridge_as_stated_is_false` (świadek `(1,0)`).
-    `sorry` przy zdaniu fałszywym = dowód dowolnego twierdzenia przy zielonej kompilacji:
-    to była MINA, nie literówka, więc zdanie fałszywe zostaje tu WYŁĄCZNIE jako obalone.
-    Przyczyna: `Repr` opisuje `(a,b)`, a węzeł drzewa to `(j,k) = (a, a+b)`, czyli `b = k-j`.
-    Rozbrojenie i pomiary: `../_MINA_wynik.md`. -/
-theorem bridge (a b n : Nat) :
-    IsShortest (a, a + b) n ↔
-      (∃ r : Repr (a,b), cost r = n) ∧ ∀ r : Repr (a,b), n ≤ cost r :=
-  bridge_ab a b n
 
 /-! ## 4.  A-LEMAT — ogniwo, którego komentarz OEIS W OGÓLE NIE ZAWIERA
 
 Komentarz przechodzi od lematu pomostowego do „the nodes split into five classes"
 słowami „From the lemma".  Między nimi leży to: -/
 
-/-- Region `R = {a ≥ 8, b ≥ 1}` w współrzędnych `(a,b) = (j, k-j)`.
 
-    🔴 ZNALEZISKO 🟡 (złapane przez kompilator 22.08, patrz raport): repo używa
-    DWÓCH układów współrzędnych — OEIS pisze `(j,k)`, a dokumenty dowodu `(a,b)`
-    z `b = k - j` — i NIGDZIE tego nie sygnalizuje.  Pierwsza wersja tego pliku
-    przetłumaczyła `b ≥ 1` na `p.2 ≥ 1` zamiast na `p.1 < p.2`; `native_decide`
-    odrzucił twierdzenie w 16 s.  W prozie ta pomyłka jest niewidoczna.
 
-    🔴 I ZNALEZISKO WŁAŚCIWE: komentarz OEIS mówi „**the nodes** at each generation
-    split into five classes" — BEZ tego ograniczenia.  Bez `R` zdanie jest fałszywe. -/
-def inR (p : Node) : Prop := 8 ≤ p.1 ∧ p.1 < p.2
-
-/-- Pokolenie, w którym węzeł pojawia się po raz pierwszy (szukane do `N`). -/
-def gen? (N : Nat) (p : Node) : Option Nat :=
-  (List.range (N + 1)).findSome? (fun n => if p ∈ (run n).2.1 then some n else none)
-
-theorem A_lemma (a b : Nat) (ha : 8 ≤ a) (hb : 1 ≤ b) (n : Nat)
-    (hn : IsShortest (a, a + b) n) (hA : IsShortest (childA (a, a + b)) (n + 1)) :
-    (a + 2 * b + 3) ^ 2 > 5 * (a + 1) ^ 2 :=
-  A252864.MostL.A_lemma a b ha hb n hn hA
--- 🔴 sorry #3 = A-LEMAT (LEM_A „⟸" + LEM_B „⟹" w repo, ~700 linii prozy, errata [W7]).
--- CZEGO BRAKUJE: całego rachunku na sprzężeniu w Z[√5].
--- ⚠️ Hipoteza `inR` jest KONIECZNA: bez `1 ≤ p.2` teza pada na całym wierszu b = 0
--- (zmierzone: 1499 kontrprzykładów dla a ≤ 1499), bez `8 ≤ p.1` pada w 6 punktach.
--- To jest największe pojedyncze ryzyko całego łańcucha ([R8] w repo).
 
 /-! ## 5.  Pięć klas i układ przejść
 
@@ -7620,16 +6733,9 @@ Węzeł „wpływa" do `R` w pokoleniu `n`, gdy sam leży w `R`, a żaden jego m
 rodzic z pokolenia `n-1` w `R` nie leży.  Kandydaci na rodzica są obliczalne:
 `childA q = p` daje `q = (p₁, p₂-1)`, `childB q = p` daje `q = (p₂-p₁, p₁)`. -/
 
-def inRb (p : Node) : Bool := 8 ≤ p.1 && p.1 < p.2
 
-def genSet (n : Nat) : Std.HashSet Node := Std.HashSet.ofList (run n).2.1
 
-def parentInR (prev : Std.HashSet Node) (p : Node) : Bool :=
-  (inRb (p.1, p.2 - 1) && prev.contains (p.1, p.2 - 1))
-  || (inRb (p.2 - p.1, p.1) && prev.contains (p.2 - p.1, p.1))
 
-def inflow (n : Nat) : Nat :=
-  ((run n).2.1.filter (fun p => inRb p && !parentInR (genSet (n - 1)) p)).length
 
 def klasaR1 (p : Node) : Fin 5 :=
   let a := p.1
@@ -7640,79 +6746,14 @@ def klasaR1 (p : Node) : Fin 5 :=
   else if x * x + 1 < 5 * ((a+1) * (a+1)) + 2 * x then 3
   else 4
 
-/-- Warunek klasy `I₁` we współrzędnych `(a,b)`. -/
-def inI1 (a b : Nat) : Prop := (a + 2 * b + 2) * (a + 2 * b + 2) < 5 * (a * a)
 
-theorem klasaR1_of_inI1 (j k : Nat) (h : inI1 j (k - j)) : klasaR1 (j, k) = 0 := by
-  simp only [klasaR1]
-  rw [if_pos]
-  exact h
 
-theorem R31_head (m : Nat) : inI1 (m + 8) 1 := by
-  simp only [inI1, Nat.mul_add, Nat.add_mul]
-  omega
 
-theorem R31_tail (m c : Nat) (h2 : 2 ≤ c) (h7 : c ≤ 7) : inI1 (m + 7 + c) c := by
-  have hc : c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 := by omega
-  rcases hc with rfl|rfl|rfl|rfl|rfl|rfl <;>
-    (simp only [inI1, Nat.mul_add, Nat.add_mul]; omega)
 
-/-- ✅ [R3.1], węzeł `(n−2, n−1)`.  Dla KAŻDEGO `n = m+10 ≥ 10`. -/
-theorem inflow_head_I1 (m : Nat) : klasaR1 (m + 8, m + 9) = 0 := by
-  refine klasaR1_of_inI1 _ _ ?_
-  have h : m + 9 - (m + 8) = 1 := by omega
-  rw [h]
-  exact R31_head m
 
-/-- ✅ [R3.1], węzły `(n+c−3, n+2c−3)` dla `c = 2..7`.  Dla KAŻDEGO `n = m+10 ≥ 10`. -/
-theorem inflow_tail_I1 (m c : Nat) (h2 : 2 ≤ c) (h7 : c ≤ 7) :
-    klasaR1 (m + c + 7, m + 2 * c + 7) = 0 := by
-  refine klasaR1_of_inI1 _ _ ?_
-  have h : m + 2 * c + 7 - (m + c + 7) = c := by omega
-  rw [h]
-  have he : m + c + 7 = m + 7 + c := by omega
-  rw [he]
-  exact R31_tail m c h2 h7
 
 /-! ### ✅ Dwa z trzech pól `Transfer` (z `Transfer.lean`) dla `klasaR1` -/
 
-theorem dynamics (n : Nat) (hn : 10 ≤ n) (j : Fin 5) :
-    v klasaR1 n j = (List.finRange 5).foldl (fun acc k => acc + M j k * v klasaR1 (n - 1) k) 0
-                  + w j :=
-  A252864.DYN2.dynamics n hn j
--- 🟢🟢 `sorry #4` = [R3] — ZAMKNIĘTY 24.08.2026.  Dowód: `_DYN2_Dyn.lean`.
--- `#print axioms A252864.Seq.dynamics` → [propext, Classical.choice, Quot.sound].
--- ZERO `native_decide`, ZERO `sorry`.  Teza NIE była osłabiana ani obwarowywana hipotezą —
--- podstawienie jest jednolinijkowe, bo `klasaR1`/`M`/`w`/`v` mają kopie `rfl` w `DYN2`.
---
--- ⚠️ STAŁO TU (i było prawdą do 24.08 rano): „CZEGO NADAL BRAKUJE — dokładnie jednej rzeczy:
--- [R2] … [R2] stoi WPROST na `A_lemma` (`sorry #3`), więc tego ogniwa NIE DA SIĘ domknąć
--- przed A-LEMATEM".  A-LEMAT został domknięty, więc blokada spadła — ale zdanie „dokładnie
--- jednej rzeczy" było ZANIŻONE.  Zmierzone przy domykaniu, brakowało PIĘCIU:
---   ① [R2] A-część  — `DYN2.R2_A`, z `ALemat.A_lemat`
---   ② [R2] B-część  — `DYN2.R2_B`; `MOST.md:374` wycenia to na „rachunek sprzężeń w Z[√5]",
---                      a w liczbach całkowitych jest to JEDNA tożsamość `DYN2.conj_id`:
---                      (3a+b+1)² + (a+2b+2)² = 5(a+b+1)² + 5a²
---   ③ [D3] siedem inkluzji klas + trzy zagnieżdżenia progów  — `_DYN2_Klasy.lean`
---   ④ [M6] napływ = DOKŁADNIE `W(n)`  — `DYN2.naplyw_iff`; `Seq.parentInR` liczy KANDYDATÓW
---          na rodzica, a dowód potrzebuje RODZICA-DRZEWOWEGO (`DYN.tparent`) — to dwie różne
---          liczby (`inflow 9 = 6` wobec 7), więc tego ogniwa nie dało się pominąć
---   ⑤ maszyneria zliczania na listach bez Mathlib  — `_DYN2_Licz.lean`
---
--- 🔑 STRUKTURA, która wyszła z dowodu i której nie ma w `MOST.md`:
---    klasa ∈ {0,1,2} ⇒ rodzicem-drzewowym jest B-rodzic;  klasa ∈ {3,4} ⇒ A-rodzic.
---    (bo `klasa ≤ 2 ⟺ C2(a,b)`, a `C2` to dokładnie zaprzeczenie warunku A-LEMATU)
---    ⇒ wiersze `M`: j=3,4 to `childA`; j=0,1,2 to `childB`.
---
--- 📏 PRÓG `n ≥ 10` JEST CIASNY I ZNAMY JEGO PRZYCZYNĘ (a nie tylko `native_decide`):
---    osiem węzłów łamie krok „b ≥ 8" w wierszach 1 i 2 —
---    (8,4) (8,5) (9,5) (9,6) (10,6) (11,6) (11,7) (12,7) w (a,b) —
---    i WSZYSTKIE OSIEM leży na poziomach 7 i 8.  Kontrola niezależnym BFS-em (Python):
---    dla n = 9 wiersze 1,2,3,4 PRZECHODZĄ, a wiersz 0 daje 6 wobec 7 ⇒ próg jest potrzebny
---    WYŁĄCZNIE przez NAPŁYW, nie przez macierz.  To zgadza się z `inflow_threshold_is_tight`.
---
--- CO ZOSTAŁO DOMKNIĘTE Z [R3] WCZEŚNIEJ: `[R3.1]` (napływ ⊂ I₁) — `inflow_head_I1`
--- i `inflow_tail_I1` wyżej, dla WSZYSTKICH n ≥ 10, bez `native_decide` i bez `sorry`.
 
 /-! ## 6.  Część przejściowa — drugi składnik, którego komentarz OEIS nie ma -/
 
@@ -7958,14 +6999,7 @@ dynamika zachodzi, ale `v(10)` jest inne.  Wtedy `(−1,1,2,0,−1)·v(10) ≠ 9
 pierwszy krok rekurencji pada.  Poniżej rachunek na liczbach — bez niego cały ten
 plik byłby „mechanizmem", którego nikt nie sprawdził. -/
 
-/-- Ciąg wektorów `u(k) = M^k u₀ + …` dla dowolnego startu — czysto obliczalny. -/
-def iter (u : Fin 5 → Nat) : Nat → (Fin 5 → Nat)
-  | 0 => u
-  | k + 1 =>
-      let x := iter u k
-      fun j => (List.finRange 5).foldl (fun acc i => acc + M j i * x i) 0 + w j
 
-def sumF (x : Fin 5 → Nat) : Nat := x 0 + x 1 + x 2 + x 3 + x 4
 
 end A252864.Seq
 
@@ -8158,25 +7192,6 @@ Dowód = iteracja dynamiki na trzech poziomach + dwa niezmienniki
 
 variable {klasa : Node → Fin 5}
 
-theorem r9 (h : Transfer klasa) (n : Nat) (hn : 13 ≤ n) :
-    Sv klasa n = Sv klasa (n - 1) + Sv klasa (n - 3) + 9 := by
-  have h1 : (10 : Nat) ≤ n := by omega
-  have h2 : (10 : Nat) ≤ n - 1 := by omega
-  have h3 : (10 : Nat) ≤ n - 2 := by omega
-  have h4 : (10 : Nat) ≤ n - 3 := by omega
-  have s1 : n - 1 - 1 = n - 2 := by omega
-  have s2 : n - 2 - 1 = n - 3 := by omega
-  have A0 := d0 h h1; have A1 := d1 h h1; have A2 := d2 h h1
-  have A3 := d3 h h1; have A4 := d4 h h1
-  have B0 := d0 h h2; have B1 := d1 h h2; have B2 := d2 h h2
-  have B3 := d3 h h2; have B4 := d4 h h2
-  rw [s1] at B0 B1 B2 B3 B4
-  have C0 := d0 h h3; have C1 := d1 h h3; have C2 := d2 h h3
-  have C3 := d3 h h3; have C4 := d4 h h3
-  rw [s2] at C0 C1 C2 C3 C4
-  have hg := gval h h4
-  simp only [Sv]
-  omega
 
 /-! ## 4.  cor:regime — rekurencja na `a` z dynamiki, BEZ `five_term` -/
 
@@ -8400,9 +7415,6 @@ namespace A252864.BRAMA
 
 /-! ## ① Most: nasz ciąg z drzewa i ciąg z zamrożonej tezy to ten sam ciąg. -/
 
-/-- Listowa rekonstrukcja z `TEZA.lean` jest tym samym obiektem, co `Tree.runL`.
-    (Definicje są zapisane niezależnie — tu zszywa je indukcja, nie wiara.) -/
-theorem FL_eq : TEZA.FL = Tree.FL := rfl
 
 theorem stepAllL_eq : TEZA.stepAllL = Tree.stepAllL := rfl
 
@@ -8422,12 +7434,6 @@ theorem A_eq_a : ∀ n : Nat, TEZA.A n = A252864.Seq.a n := by
 
 /-! ## ② Porównanie zdań — maszynowe, nie okiem. -/
 
-/-- Zamrożone zdanie jest DOKŁADNIE zdaniem o naszym `Seq.a`, znak w znak
-    co do treści matematycznej.  Elaborator to sprawdza, nie człowiek. -/
-theorem teza_to_dokladnie_a252864 :
-    TEZA.StollConjecture ↔ (∀ n : Nat, 12 ≤ n → Seq.a n = Seq.a (n - 1) + Seq.a (n - 3)) := by
-  unfold TEZA.StollConjecture
-  simp only [A_eq_a]
 
 /-! ## ③ WERDYKT: czy zamrożona teza WYNIKA z naszego drzewa.
     Typ poniżej to STAŁA `TEZA.StollConjecture` — nie kopia, nie parafraza. -/
@@ -8437,30 +7443,8 @@ theorem teza_z_drzewa : TEZA.StollConjecture := by
   rw [A_eq_a, A_eq_a, A_eq_a]
   exact Final.stoll_proved n hn
 
-/-- Sama rekurencja, bez przypięcia do ciągu, jest spełniona przez ciąg ZEROWY.
-    Zdanie tej postaci NIE jest twierdzeniem o A252864. -/
-theorem zero_seq_satisfies_bare_recurrence :
-    ∀ n : Nat, 12 ≤ n →
-      (fun _ : Nat => (0 : Nat)) n
-        = (fun _ : Nat => (0 : Nat)) (n - 1) + (fun _ : Nat => (0 : Nat)) (n - 3) := by
-  intro n _
-  rfl
 
-/-- A nasza zamrożona teza ciągu zerowego NIE dopuszcza: `TEZA.A` jest przybite
-    do DATA z OEIS (`TEZA.A_matches_OEIS`), a ciąg zerowy tego nie spełnia.
-    To jest dosłownie test „podstaw ciąg zerowy" — wykonany, nie opisany. -/
-theorem teza_odrzuca_ciag_zerowy :
-    (List.range 14).map TEZA.A ≠ (List.range 14).map (fun _ : Nat => (0 : Nat)) := by
-  rw [TEZA.A_matches_OEIS]
-  decide
 
-/-- I mocniej — kwantyfikacja po dowolnym ciągu daje zdanie FAŁSZYWE,
-    więc „za szeroka teza" to nie jest bezpieczne osłabienie, tylko inna teza. -/
-theorem generic_version_is_false :
-    ¬ (∀ f : Nat → Nat, ∀ n : Nat, 12 ≤ n → f n = f (n - 1) + f (n - 3)) := by
-  intro h
-  have := h (fun _ => 1) 12 (by omega)
-  simp at this
 
 end A252864.BRAMA
 

@@ -40,16 +40,7 @@ private theorem shift_factorization {k R n : ℕ} (r : Fin k → ℕ) (w : Fin k
     omega
   let residues (t : Fin (r i + 1)) : Fin (r i) :=
     ⟨value r (l.take t.val) % r i, Nat.mod_lt _ (h i).1⟩
-  have not_inj : ¬ Function.Injective residues := by
-    intro hi
-    have hh := Fintype.card_le_of_injective residues hi
-    simp at hh
-  have collides : ∃ a b : Fin (r i + 1), a ≠ b ∧ residues a = residues b := by
-    by_contra hh
-    apply not_inj
-    intro a b he
-    by_contra hne
-    exact hh ⟨a, b, hne, he⟩
+  have collides := Fintype.exists_ne_map_eq_of_card_lt residues (by simp)
   have ordered : ∃ a b : Fin (r i + 1), a < b ∧ residues a = residues b := by
     obtain ⟨a, b, hab, he⟩ := collides
     rcases lt_or_gt_of_ne hab with hh | hh
@@ -125,24 +116,11 @@ private theorem shift_factorization {k R n : ℕ} (r : Fin k → ℕ) (w : Fin k
 private theorem exists_largest_weight {k R n : ℕ} (r : Fin k → ℕ) (w : Fin k → ℚ)
     (h : ∀ i, 0 < r i ∧ r i ≤ R) (hn : (weights r w n).Nonempty) :
     ∃ a, IsGreatest (weights r w n) a := by
-  classical
-  let allLists := (Finset.range (n + 1)).biUnion (fun j =>
-    (Finset.univ : Finset (Fin j → Fin k)).image List.ofFn)
-  let fact := allLists.filter (fun l => value r l = n)
-  have memfact (l : List (Fin k)) : l ∈ fact ↔ value r l = n := by
-    constructor
-    · exact fun hl => (Finset.mem_filter.mp hl).2
-    · intro hl
-      refine Finset.mem_filter.mpr ⟨Finset.mem_biUnion.mpr ⟨l.length, ?_, ?_⟩, hl⟩
-      · have len := (value_bounds r h l).1
-        rw [Finset.mem_range]
-        omega
-      · exact Finset.mem_image.mpr ⟨l.get, Finset.mem_univ _, List.ofFn_get _⟩
-  obtain ⟨a, l, hl, _⟩ := hn
-  obtain ⟨p, hp, hmax⟩ := Finset.exists_max_image fact (weightedLength w) ⟨l, (memfact l).mpr hl⟩
-  refine ⟨weightedLength w p, ⟨p, (memfact p).mp hp, rfl⟩, ?_⟩
-  rintro z ⟨q, hq, rfl⟩
-  exact hmax q ((memfact q).mpr hq)
+  have hf : (weights r w n).Finite :=
+    ((List.finite_length_le (Fin k) n).image (weightedLength w)).subset (by
+      rintro a ⟨l, hl, rfl⟩
+      exact ⟨l, by simpa [hl] using (value_bounds r h l).1, rfl⟩)
+  exact Set.exists_max_image _ id hf hn
 
 private theorem recurrence_max {k R n : ℕ} (r : Fin k → ℕ) (w : Fin k → ℚ)
     (h : ∀ i, 0 < r i ∧ r i ≤ R) (hn : R ^ 2 < n) (mem : (weights r w n).Nonempty)
@@ -166,11 +144,7 @@ private theorem recurrence_max {k R n : ℕ} (r : Fin k → ℕ) (w : Fin k → 
 
 private theorem neg_weight {k : ℕ} (w : Fin k → ℚ) (l : List (Fin k)) :
     weightedLength (fun j => -w j) l = -weightedLength w l := by
-  induction l with
-  | nil => simp [weightedLength]
-  | cons a l ih =>
-    change -w a + weightedLength (fun j => -w j) l = -(w a + weightedLength w l)
-    rw [ih, neg_add]
+  simpa [weightedLength, List.map_map, Function.comp_def] using (List.sum_neg (l.map w)).symm
 
 private theorem least_of_neg {k n : ℕ} (r : Fin k → ℕ) (w : Fin k → ℚ)
     {m : ℚ} (hm : IsGreatest (weights r (fun j => -w j) n) m) :

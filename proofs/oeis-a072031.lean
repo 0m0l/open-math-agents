@@ -57,17 +57,11 @@ lemma fwd_core (n k x y g : ℕ) (hk : 1 ≤ k) (hkn : k < n) (hx : x ∣ k) (hy
   have e3 : g * q / g = q := Nat.mul_div_cancel_left _ hgpos
   have e4 : x * p + q * y' - x * p = q * y' := by omega
   rw [e1, e2, e3, e4]
-  have hp0 : 0 < p := by
-    rcases Nat.eq_zero_or_pos p with h | h
-    · subst h
-      simp at hk
-    · exact h
-  have hqy : 0 < q * y' := by
-    rcases Nat.eq_zero_or_pos (q * y') with h | h
-    · rw [h] at hkn
-      have h2 : g * (x * p + 0) = x * (g * p) := by ring
-      omega
-    · exact h
+  have hp0 : 0 < p := Nat.pos_of_ne_zero (by rintro rfl; simp at hk)
+  have hqy : 0 < q * y' := Nat.pos_of_ne_zero fun h => by
+    rw [h] at hkn
+    have h2 : g * (x * p + 0) = x * (g * p) := by ring
+    omega
   refine ⟨Dvd.intro _ rfl, Nat.mul_pos hx0 hp0, Nat.le_add_right _ _, ⟨p * y', by ring⟩, ?_⟩
   exact Nat.mul_ne_zero (Nat.mul_pos hx0 hp0).ne' hqy.ne'
 
@@ -139,19 +133,10 @@ lemma psi_mem (n : ℕ) : ∀ t ∈ T n, psi n t ∈ S n := by
   rintro ⟨d, k, z⟩ ht
   rw [mem_T] at ht
   obtain ⟨⟨hdn, hn0⟩, ⟨hk1, hkd⟩, ⟨hz, hne⟩⟩ := ht
-  have hkd' : k < d := by
-    rcases Nat.lt_or_ge k d with h | h
-    · exact h
-    · have h0 : d - k = 0 := by omega
-      rw [h0] at hne
-      simp at hne
+  have hkd' : k < d := by by_contra; simp [show d - k = 0 by omega] at hne
   obtain ⟨G, rfl⟩ := hdn
   have hd0 : 0 < d := by omega
-  have hGpos : 0 < G := by
-    rcases Nat.eq_zero_or_pos G with h | h
-    · subst h
-      simp at hn0
-    · exact h
+  have hGpos : 0 < G := Nat.pos_of_ne_zero (by rintro rfl; simp at hn0)
   have hG : d * G / d = G := Nat.mul_div_cancel_left G hd0
   show (⟨d * G / d * k, (Nat.gcd z k, d * G / d * (z / Nat.gcd z k))⟩ : Σ _ : ℕ, ℕ × ℕ) ∈
     S (d * G)
@@ -179,29 +164,6 @@ end A072031
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a072031.main := by
   intro n _
-  have hL : ∑ k ∈ Finset.Icc 1 n, OMA.S_oeis_a072031.tau k * OMA.S_oeis_a072031.tau (n - k)
-      = (A072031.S n).card := by
-    unfold A072031.S
-    rw [Finset.card_sigma]
-    apply Finset.sum_congr rfl
-    intro k _
-    show OMA.S_oeis_a072031.tau k * OMA.S_oeis_a072031.tau (n - k)
-      = (k.divisors ×ˢ (n - k).divisors).card
-    rw [Finset.card_product]
-    rfl
-  have hR : ∑ d ∈ n.divisors, ∑ k ∈ Finset.Icc 1 d, OMA.S_oeis_a072031.tau (k * (d - k))
-      = (A072031.T n).card := by
-    unfold A072031.T
-    rw [Finset.card_sigma]
-    apply Finset.sum_congr rfl
-    intro d _
-    show ∑ k ∈ Finset.Icc 1 d, OMA.S_oeis_a072031.tau (k * (d - k))
-      = ((Finset.Icc 1 d).sigma (fun k => (k * (d - k)).divisors)).card
-    rw [Finset.card_sigma]
-    rfl
-  rw [hL, hR]
-  exact Finset.card_nbij' (A072031.phi n) (A072031.psi n)
-    (fun a ha => Finset.mem_coe.2 (A072031.phi_mem n a (Finset.mem_coe.1 ha)))
-    (fun a ha => Finset.mem_coe.2 (A072031.psi_mem n a (Finset.mem_coe.1 ha)))
-    (fun a ha => A072031.left_inv n a (Finset.mem_coe.1 ha))
-    (fun a ha => A072031.right_inv n a (Finset.mem_coe.1 ha))
+  convert Finset.card_nbij' (A072031.phi n) (A072031.psi n) (fun a => A072031.phi_mem n a)
+    (fun a => A072031.psi_mem n a) (A072031.left_inv n) (A072031.right_inv n) using 1 <;>
+  simp [A072031.S, A072031.T, OMA.S_oeis_a072031.tau, Finset.card_sigma]

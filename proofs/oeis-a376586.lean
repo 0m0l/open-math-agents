@@ -4,116 +4,110 @@ namespace OMA.P_oeis_a376586
 
 open OMA.S_oeis_a376586
 
-/-! ## Step 1: Arithmetic helpers for `f376586`, `S376586`, and `sigma376586` -/
+/-! ## Step 1: Arithmetic helpers for `f376586`, `q0`, and `q1` -/
 
-private lemma f376586_two_mul_add_one (q : ℕ) : f376586 (2 * q + 1) = q := by
+private lemma q14 (q : ℕ) : f376586 (2 * q + 1) = q := by
   unfold f376586
   have h : (2 * q + 1) % 2 = 1 := by omega
   rw [if_pos h]
   omega
 
-private lemma f376586_two_mul (q : ℕ) : f376586 (2 * q) = 2 * q := by
+private lemma q44 (q : ℕ) : f376586 (2 * q) = 2 * q := by
   unfold f376586
   have h : (2 * q) % 2 ≠ 1 := by omega
   rw [if_neg h]
 
-private def S376586 (m : ℕ) : ℕ :=
+private def q0 (m : ℕ) : ℕ :=
   ∑ i ∈ Finset.range m, f376586 (i + 1)
 
-private def sigma376586 (m : ℕ) : ℤ :=
+private def q1 (m : ℕ) : ℤ :=
   (-1 : ℤ) ^ (m / 2)
 
-private lemma S376586_zero : S376586 0 = 0 := by
-  simp [S376586]
+private lemma q4 : q0 0 = 0 := by
+  simp [q0]
 
-private lemma S376586_succ (m : ℕ) : S376586 (m + 1) = S376586 m + f376586 (m + 1) := by
-  simp [S376586, Finset.sum_range_succ]
+private lemma q12 (m : ℕ) : q0 (m + 1) = q0 m + f376586 (m + 1) := by
+  simp [q0, Finset.sum_range_succ]
 
-private lemma S376586_one : S376586 1 = 0 := by
-  simp [S376586, f376586]
+private lemma q17 : q0 1 = 0 := by
+  simp [q0, f376586]
 
-private lemma S376586_two : S376586 2 = 2 := by
-  simp [S376586, Finset.sum_range_succ, f376586]
+private lemma q53 : q0 2 = 2 := by
+  simp [q0, Finset.sum_range_succ, f376586]
 
-private lemma S376586_mono : Monotone S376586 := by
+private lemma S376586_mono : Monotone q0 := by
   intro a b hab
   induction hab with
   | refl => exact le_rfl
   | @step c _ ih =>
-    rw [S376586_succ]
+    rw [q12]
     omega
 
-private lemma f376586_pos {m : ℕ} (hm : 2 ≤ m) : 1 ≤ f376586 m := by
+private lemma q54 {m : ℕ} (hm : 2 ≤ m) : 1 ≤ f376586 m := by
   unfold f376586
   split_ifs <;> omega
 
-private lemma S376586_ge_self {m : ℕ} (hm : 2 ≤ m) : m ≤ S376586 m := by
+private lemma q22 {m : ℕ} (hm : 2 ≤ m) : m ≤ q0 m := by
   induction m, hm using Nat.le_induction with
-  | base => simp [S376586_two]
+  | base => simp [q53]
   | succ k hk ih =>
-    rw [S376586_succ]
-    have hf : 1 ≤ f376586 (k + 1) := f376586_pos (by omega)
+    rw [q12]
+    have hf : 1 ≤ f376586 (k + 1) := q54 (by omega)
     omega
 
-private lemma S376586_ge_two {m : ℕ} (hm : 2 ≤ m) : 2 ≤ S376586 m :=
-  le_trans hm (S376586_ge_self hm)
+private lemma q18 {m : ℕ} (hm : 2 ≤ m) : 2 ≤ q0 m :=
+  le_trans hm (q22 hm)
 
-private lemma S376586_even_pent (q : ℕ) :
-    2 * (S376586 (2 * q) + 2 * q + 1) = (q + 1) * (3 * q + 2) := by
+private lemma q13 (q : ℕ) :
+    2 * (q0 (2 * q) + 2 * q + 1) = (q + 1) * (3 * q + 2) := by
   induction q with
-  | zero => simp [S376586_zero]
+  | zero => simp [q4]
   | succ q ih =>
     have h1 : 2 * (q + 1) = 2 * q + 2 := by omega
-    rw [h1, S376586_succ, S376586_succ, f376586_two_mul_add_one]
+    rw [h1, q12, q12, q14]
     have h2 : 2 * q + 1 + 1 = 2 * (q + 1) := by omega
-    rw [h2, f376586_two_mul]
+    rw [h2, q44]
     ring_nf at ih ⊢
     omega
 
-private lemma S376586_odd_pent (q : ℕ) :
-    2 * (S376586 (2 * q + 1) + 2 * q + 2) = (q + 1) * (3 * q + 4) := by
-  have he := S376586_even_pent q
-  rw [S376586_succ, f376586_two_mul_add_one]
+private lemma q20 (q : ℕ) :
+    2 * (q0 (2 * q + 1) + 2 * q + 2) = (q + 1) * (3 * q + 4) := by
+  have he := q13 q
+  rw [q12, q14]
   ring_nf at he ⊢
   omega
 
-private lemma pentIndex_strictMono : StrictMono (fun m => S376586 m + m + 1) := by
-  intro a b hab
-  dsimp only
-  have hmono : S376586 a ≤ S376586 b := S376586_mono (le_of_lt hab)
-  omega
-
-private lemma pentIndex_even (q : ℕ) :
-    S376586 (2 * q) + 2 * q + 1 = (q + 1) * (3 * (q + 1) - 1) / 2 := by
-  have h := S376586_even_pent q
+private lemma q46 (q : ℕ) :
+    q0 (2 * q) + 2 * q + 1 = (q + 1) * (3 * (q + 1) - 1) / 2 := by
+  have h := q13 q
   have hsub : 3 * (q + 1) - 1 = 3 * q + 2 := by omega
   rw [hsub]
   omega
 
-private lemma pentIndex_odd (q : ℕ) :
-    S376586 (2 * q + 1) + (2 * q + 1) + 1 = (q + 1) * (3 * (q + 1) + 1) / 2 := by
-  have h := S376586_odd_pent q
+private lemma q49 (q : ℕ) :
+    q0 (2 * q + 1) + (2 * q + 1) + 1 = (q + 1) * (3 * (q + 1) + 1) / 2 := by
+  have h := q20 q
   have hadd : 3 * (q + 1) + 1 = 3 * q + 4 := by omega
   rw [hadd]
   omega
 
 /-! ## Step 2: Unfolding `P376586` to the master recurrence for `rowPoly376586` -/
 
-private def alpha376586 (r m : ℕ) : ℤ :=
+private def q5 (r m : ℕ) : ℤ :=
   ∏ t ∈ Finset.range m, (-1 : ℤ) ^ (r + t)
 
-private def beta376586 (r m : ℕ) : ℕ :=
+private def q9 (r m : ℕ) : ℕ :=
   ∑ t ∈ Finset.range m, f376586 (r + t + 1)
 
-private lemma alpha376586_zero (r : ℕ) : alpha376586 r 0 = 1 := by
-  simp [alpha376586]
+private lemma q21 (r : ℕ) : q5 r 0 = 1 := by
+  simp [q5]
 
-private lemma beta376586_zero (r : ℕ) : beta376586 r 0 = 0 := by
-  simp [beta376586]
+private lemma q23 (r : ℕ) : q9 r 0 = 0 := by
+  simp [q9]
 
-private lemma alpha376586_succ_shift (r m : ℕ) :
-    (-1 : ℤ) ^ r * alpha376586 (r + 1) m = alpha376586 r (m + 1) := by
-  unfold alpha376586
+private lemma q26 (r m : ℕ) :
+    (-1 : ℤ) ^ r * q5 (r + 1) m = q5 r (m + 1) := by
+  unfold q5
   rw [Finset.prod_range_succ']
   simp only [add_zero, mul_comm]
   congr 1
@@ -122,9 +116,9 @@ private lemma alpha376586_succ_shift (r m : ℕ) :
   have h : r + 1 + t = r + (t + 1) := by omega
   rw [h]
 
-private lemma beta376586_succ_shift (r m : ℕ) :
-    f376586 (r + 1) + beta376586 (r + 1) m = beta376586 r (m + 1) := by
-  unfold beta376586
+private lemma q28 (r m : ℕ) :
+    f376586 (r + 1) + q9 (r + 1) m = q9 r (m + 1) := by
+  unfold q9
   rw [Finset.sum_range_succ', add_zero, add_comm]
   congr 1
   apply Finset.sum_congr rfl
@@ -132,9 +126,9 @@ private lemma beta376586_succ_shift (r m : ℕ) :
   have h : r + 1 + t + 1 = r + (t + 1) + 1 := by omega
   rw [h]
 
-private lemma alpha376586_zero_eq_sigma (m : ℕ) :
-    alpha376586 0 m = sigma376586 m := by
-  unfold alpha376586 sigma376586
+private lemma q24 (m : ℕ) :
+    q5 0 m = q1 m := by
+  unfold q5 q1
   induction m with
   | zero => simp
   | succ m ih =>
@@ -155,61 +149,61 @@ private lemma alpha376586_zero_eq_sigma (m : ℕ) :
         rw [Nat.odd_iff]; omega
       rw [Odd.neg_one_pow ⟨a, ha⟩, Odd.neg_one_pow hb]
 
-private lemma beta376586_zero_eq_S (m : ℕ) :
-    beta376586 0 m = S376586 m := by
-  unfold beta376586 S376586
+private lemma q33 (m : ℕ) :
+    q9 0 m = q0 m := by
+  unfold q9 q0
   apply Finset.sum_congr rfl
   intro t _
   simp
 
-private lemma P376586_zero (n : ℕ) : P376586 n 0 = 1 := by
+private lemma q51 (n : ℕ) : P376586 n 0 = 1 := by
   rw [P376586]
 
-private lemma P376586_succ {n k : ℕ} (hk : k + 1 ≤ n) :
+private lemma q52 {n k : ℕ} (hk : k + 1 ≤ n) :
     P376586 n (k + 1) =
       ((-1 : ℤ) ^ (n - (k + 1))) • (Polynomial.X ^ f376586 (n - k) * P376586 n k) +
         rowPoly376586 (k + 1) := by
   rw [P376586]
   simp [hk, rowPoly376586]
 
-private lemma P376586_unfold (n k : ℕ) (hk : k ≤ n) :
+private lemma q47 (n k : ℕ) (hk : k ≤ n) :
     P376586 n k =
       ∑ m ∈ Finset.range (k + 1),
-        (alpha376586 (n - k) m) • (Polynomial.X ^ beta376586 (n - k) m * rowPoly376586 (k - m)) := by
+        (q5 (n - k) m) • (Polynomial.X ^ q9 (n - k) m * rowPoly376586 (k - m)) := by
   induction k with
   | zero =>
-    simp [P376586_zero, alpha376586_zero, beta376586_zero, rowPoly376586]
+    simp [q51, q21, q23, rowPoly376586]
   | succ k ih =>
     have hk' : k ≤ n := by omega
-    rw [P376586_succ hk, ih hk']
+    rw [q52 hk, ih hk']
     rw [Finset.mul_sum, Finset.smul_sum]
     conv_rhs => rw [Finset.sum_range_succ']
-    simp only [Nat.sub_zero, alpha376586_zero, beta376586_zero, pow_zero, one_mul, one_smul]
+    simp only [Nat.sub_zero, q21, q23, pow_zero, one_mul, one_smul]
     refine congrArg (· + rowPoly376586 (k + 1)) (Finset.sum_congr rfl fun m _ => ?_)
     have hnk : n - k = n - (k + 1) + 1 := by omega
     have hkm : k + 1 - (m + 1) = k - m := by omega
-    rw [hkm, mul_smul_comm, smul_smul, hnk, alpha376586_succ_shift, ← mul_assoc, ← pow_add,
-      beta376586_succ_shift]
+    rw [hkm, mul_smul_comm, smul_smul, hnk, q26, ← mul_assoc, ← pow_add,
+      q28]
 
-private lemma rowPoly376586_succ (n : ℕ) :
+private lemma q36 (n : ℕ) :
     rowPoly376586 (n + 1) =
       ∑ m ∈ Finset.range (n + 1),
-        (sigma376586 m) • (Polynomial.X ^ S376586 m * rowPoly376586 (n - m)) := by
+        (q1 m) • (Polynomial.X ^ q0 m * rowPoly376586 (n - m)) := by
   change P376586 n n = _
-  rw [P376586_unfold n n le_rfl]
+  rw [q47 n n le_rfl]
   apply Finset.sum_congr rfl
   intro m _
-  rw [Nat.sub_self, alpha376586_zero_eq_sigma, beta376586_zero_eq_S]
+  rw [Nat.sub_self, q24, q33]
 
-private lemma T376586_zero (k : ℕ) : T376586 0 k = if k = 0 then 1 else 0 := by
+private lemma q7 (k : ℕ) : T376586 0 k = if k = 0 then 1 else 0 := by
   simp [T376586, rowPoly376586, Polynomial.coeff_one, eq_comm]
 
-private lemma T376586_succ (n k : ℕ) :
+private lemma q8 (n k : ℕ) :
     T376586 (n + 1) k =
       ∑ m ∈ Finset.range (n + 1),
-        if S376586 m ≤ k then sigma376586 m * T376586 (n - m) (k - S376586 m) else 0 := by
+        if q0 m ≤ k then q1 m * T376586 (n - m) (k - q0 m) else 0 := by
   unfold T376586
-  rw [rowPoly376586_succ, Polynomial.finsetSum_coeff]
+  rw [q36, Polynomial.finsetSum_coeff]
   apply Finset.sum_congr rfl
   intro m _
   rw [Polynomial.coeff_smul, smul_eq_mul, Polynomial.coeff_X_pow_mul']
@@ -217,38 +211,38 @@ private lemma T376586_succ (n k : ℕ) :
 
 /-! ## Step 3: Conjectures 2 & 3 (`T(n, 0) = F(n+1)` and `T(n, 1) = 0`) -/
 
-private lemma T376586_col_zero (n : ℕ) : T376586 n 0 = (Nat.fib (n + 1) : ℤ) := by
+private lemma q40 (n : ℕ) : T376586 n 0 = (Nat.fib (n + 1) : ℤ) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     match n with
-    | 0 => simp [T376586_zero]
+    | 0 => simp [q7]
     | 1 =>
-      rw [T376586_succ]
-      simp [S376586_zero, sigma376586, T376586_zero]
+      rw [q8]
+      simp [q4, q1, q7]
     | n + 2 =>
-      rw [T376586_succ]
-      have h0 : S376586 0 ≤ 0 := by simp [S376586_zero]
-      have h1 : S376586 1 ≤ 0 := by simp [S376586_one]
+      rw [q8]
+      have h0 : q0 0 ≤ 0 := by simp [q4]
+      have h1 : q0 1 ≤ 0 := by simp [q17]
       have hsum :
           ∑ m ∈ Finset.range (n + 2),
-            (if S376586 m ≤ 0 then sigma376586 m * T376586 (n + 1 - m) (0 - S376586 m) else 0) =
-          sigma376586 0 * T376586 (n + 1) 0 + sigma376586 1 * T376586 n 0 := by
+            (if q0 m ≤ 0 then q1 m * T376586 (n + 1 - m) (0 - q0 m) else 0) =
+          q1 0 * T376586 (n + 1) 0 + q1 1 * T376586 n 0 := by
         rw [Finset.sum_range_succ', Finset.sum_range_succ']
         have hrest :
             ∑ x ∈ Finset.range n,
-              (if S376586 (x + 1 + 1) ≤ 0 then
-                sigma376586 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (0 - S376586 (x + 1 + 1))
+              (if q0 (x + 1 + 1) ≤ 0 then
+                q1 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (0 - q0 (x + 1 + 1))
               else 0) = 0 := by
           apply Finset.sum_eq_zero
           intro x _
-          have hge : 2 ≤ S376586 (x + 1 + 1) := S376586_ge_two (by omega)
+          have hge : 2 ≤ q0 (x + 1 + 1) := q18 (by omega)
           split_ifs with hle
           · omega
           · rfl
         rw [hrest, zero_add, if_pos h1, if_pos h0]
-        simp [S376586_zero, S376586_one, add_comm]
+        simp [q4, q17, add_comm]
       rw [hsum]
-      simp only [sigma376586, Nat.zero_div, pow_zero, one_mul, show (1 : ℕ) / 2 = 0 by omega]
+      simp only [q1, Nat.zero_div, pow_zero, one_mul, show (1 : ℕ) / 2 = 0 by omega]
       rw [ih (n + 1) (by omega), ih n (by omega)]
       have hfib : Nat.fib (n + 2 + 1) = Nat.fib (n + 1) + Nat.fib (n + 1 + 1) := by
         rw [show n + 2 + 1 = (n + 1) + 2 by omega, Nat.fib_add_two]
@@ -256,42 +250,42 @@ private lemma T376586_col_zero (n : ℕ) : T376586 n 0 = (Nat.fib (n + 1) : ℤ)
       push_cast
       ring
 
-private lemma T376586_col_one (n : ℕ) : T376586 n 1 = 0 := by
+private lemma q45 (n : ℕ) : T376586 n 1 = 0 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     match n with
-    | 0 => simp [T376586_zero]
+    | 0 => simp [q7]
     | 1 =>
-      rw [T376586_succ]
-      simp [S376586_zero, sigma376586, T376586_zero]
+      rw [q8]
+      simp [q4, q1, q7]
     | n + 2 =>
-      rw [T376586_succ]
+      rw [q8]
       rw [Finset.sum_range_succ', Finset.sum_range_succ']
       have hrest :
           ∑ x ∈ Finset.range n,
-            (if S376586 (x + 1 + 1) ≤ 1 then
-              sigma376586 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (1 - S376586 (x + 1 + 1))
+            (if q0 (x + 1 + 1) ≤ 1 then
+              q1 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (1 - q0 (x + 1 + 1))
             else 0) = 0 := by
         apply Finset.sum_eq_zero
         intro x _
-        have hge : 2 ≤ S376586 (x + 1 + 1) := S376586_ge_two (by omega)
+        have hge : 2 ≤ q0 (x + 1 + 1) := q18 (by omega)
         split_ifs with hle
         · omega
         · rfl
       rw [hrest, zero_add]
-      simp only [zero_add, S376586_zero, S376586_one, show (0 : ℕ) ≤ 1 by omega, ↓reduceIte,
+      simp only [zero_add, q4, q17, show (0 : ℕ) ≤ 1 by omega, ↓reduceIte,
         Nat.sub_zero, show n + 1 - 1 = n by omega]
       rw [ih (n + 1) (by omega), ih n (by omega)]
       ring
 
 /-! ## Step 4: Conjectures 4 & 5 (Column generating functions and `A084610` recurrences) -/
 
-private lemma fibPoly_mul_colGF (k : ℕ) :
+private lemma q38 (k : ℕ) :
     (((1 - Polynomial.X - Polynomial.X ^ 2 : Polynomial ℤ) : PowerSeries ℤ) * colGF376586 k) =
       (if k = 0 then (1 : PowerSeries ℤ) else 0) +
       ∑ m ∈ Finset.Ico 2 (k + 2),
-        if S376586 m ≤ k then
-          (sigma376586 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - S376586 m))
+        if q0 m ≤ k then
+          (q1 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - q0 m))
         else 0 := by
   ext n
   have hcast :
@@ -314,12 +308,12 @@ private lemma fibPoly_mul_colGF (k : ℕ) :
   have hsum :
       ∑ m ∈ Finset.Ico 2 (k + 2),
         PowerSeries.coeff n
-          (if S376586 m ≤ k then
-            (sigma376586 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - S376586 m))
+          (if q0 m ≤ k then
+            (q1 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - q0 m))
           else 0) =
       ∑ m ∈ Finset.Ico 2 (k + 2),
-        if m + 1 ≤ n ∧ S376586 m ≤ k then
-          sigma376586 m * T376586 (n - (m + 1)) (k - S376586 m)
+        if m + 1 ≤ n ∧ q0 m ≤ k then
+          q1 m * T376586 (n - (m + 1)) (k - q0 m)
         else 0 := by
     apply Finset.sum_congr rfl
     intro m _
@@ -334,12 +328,12 @@ private lemma fibPoly_mul_colGF (k : ℕ) :
   rw [hsum]
   match n with
   | 0 =>
-    simp only [T376586_zero, show ¬ (1 ≤ 0) by omega, show ¬ (2 ≤ 0) by omega, ↓reduceIte,
+    simp only [q7, show ¬ (1 ≤ 0) by omega, show ¬ (2 ≤ 0) by omega, ↓reduceIte,
       sub_zero]
     have hrz :
         ∑ m ∈ Finset.Ico 2 (k + 2),
-          (if m + 1 ≤ 0 ∧ S376586 m ≤ k then
-            sigma376586 m * T376586 (0 - (m + 1)) (k - S376586 m)
+          (if m + 1 ≤ 0 ∧ q0 m ≤ k then
+            q1 m * T376586 (0 - (m + 1)) (k - q0 m)
           else 0) = 0 := by
       apply Finset.sum_eq_zero
       intro m _
@@ -348,57 +342,57 @@ private lemma fibPoly_mul_colGF (k : ℕ) :
     split_ifs <;> simp
   | 1 =>
     have hT1 : T376586 1 k = T376586 0 k := by
-      rw [T376586_succ]
-      simp [S376586_zero, sigma376586]
+      rw [q8]
+      simp [q4, q1]
     rw [hT1]
     simp only [show (1 : ℕ) ≤ 1 by omega, show ¬ (2 ≤ 1) by omega, ↓reduceIte,
       Nat.sub_self, sub_zero, sub_self]
     have hrz :
         ∑ m ∈ Finset.Ico 2 (k + 2),
-          (if m + 1 ≤ 1 ∧ S376586 m ≤ k then
-            sigma376586 m * T376586 (1 - (m + 1)) (k - S376586 m)
+          (if m + 1 ≤ 1 ∧ q0 m ≤ k then
+            q1 m * T376586 (1 - (m + 1)) (k - q0 m)
           else 0) = 0 := by
       apply Finset.sum_eq_zero
       intro m hm
       have hm2 : 2 ≤ m := (Finset.mem_Ico.mp hm).1
-      have hnot : ¬ (m + 1 ≤ 1 ∧ S376586 m ≤ k) := by omega
+      have hnot : ¬ (m + 1 ≤ 1 ∧ q0 m ≤ k) := by omega
       rw [if_neg hnot]
     rw [hrz, add_zero]
     split_ifs <;> simp
   | n + 2 =>
-    rw [T376586_succ]
+    rw [q8]
     simp only [show 1 ≤ n + 2 by omega, show 2 ≤ n + 2 by omega, ↓reduceIte,
       show n + 2 - 1 = n + 1 by omega, show n + 2 - 2 = n by omega]
     have hconst : PowerSeries.coeff (n + 2) (if k = 0 then (1 : PowerSeries ℤ) else 0) = 0 := by
       split_ifs <;> simp
     rw [hconst, zero_add]
     rw [Finset.sum_range_succ', Finset.sum_range_succ']
-    have hs0 : sigma376586 0 = 1 := by simp [sigma376586]
-    have hs1 : sigma376586 1 = 1 := by simp [sigma376586]
-    simp only [zero_add, S376586_zero, S376586_one, Nat.zero_le, ↓reduceIte, Nat.sub_zero,
+    have hs0 : q1 0 = 1 := by simp [q1]
+    have hs1 : q1 1 = 1 := by simp [q1]
+    simp only [zero_add, q4, q17, Nat.zero_le, ↓reduceIte, Nat.sub_zero,
       show n + 1 - 1 = n by omega, hs0, hs1, one_mul]
     have hcancel :
         (∑ x ∈ Finset.range n,
-          if S376586 (x + 1 + 1) ≤ k then
-            sigma376586 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (k - S376586 (x + 1 + 1))
+          if q0 (x + 1 + 1) ≤ k then
+            q1 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (k - q0 (x + 1 + 1))
           else 0) + T376586 n k + T376586 (n + 1) k - T376586 (n + 1) k - T376586 n k =
         ∑ x ∈ Finset.range n,
-          if S376586 (x + 1 + 1) ≤ k then
-            sigma376586 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (k - S376586 (x + 1 + 1))
+          if q0 (x + 1 + 1) ≤ k then
+            q1 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (k - q0 (x + 1 + 1))
           else 0 := by
       ring
     rw [hcancel]
     have hshift :
         (∑ x ∈ Finset.range n,
-          if S376586 (x + 1 + 1) ≤ k then
-            sigma376586 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (k - S376586 (x + 1 + 1))
+          if q0 (x + 1 + 1) ≤ k then
+            q1 (x + 1 + 1) * T376586 (n + 1 - (x + 1 + 1)) (k - q0 (x + 1 + 1))
           else 0) =
         ∑ m ∈ Finset.Ico 2 (n + 2),
-          if S376586 m ≤ k then
-            sigma376586 m * T376586 (n + 2 - (m + 1)) (k - S376586 m)
+          if q0 m ≤ k then
+            q1 m * T376586 (n + 2 - (m + 1)) (k - q0 m)
           else 0 := by
       have hico := Finset.sum_Ico_add'
-        (fun m => if S376586 m ≤ k then sigma376586 m * T376586 (n + 2 - (m + 1)) (k - S376586 m) else 0)
+        (fun m => if q0 m ≤ k then q1 m * T376586 (n + 2 - (m + 1)) (k - q0 m) else 0)
         0 n 2
       rw [zero_add, Nat.Ico_zero_eq_range] at hico
       rw [← hico]
@@ -409,20 +403,20 @@ private lemma fibPoly_mul_colGF (k : ℕ) :
       rw [h1, h2]
     rw [hshift]
     let g : ℕ → ℤ := fun m =>
-      if m + 1 ≤ n + 2 ∧ S376586 m ≤ k then
-        sigma376586 m * T376586 (n + 2 - (m + 1)) (k - S376586 m)
+      if m + 1 ≤ n + 2 ∧ q0 m ≤ k then
+        q1 m * T376586 (n + 2 - (m + 1)) (k - q0 m)
       else 0
     have hlhs :
         (∑ m ∈ Finset.Ico 2 (n + 2),
-          if S376586 m ≤ k then
-            sigma376586 m * T376586 (n + 2 - (m + 1)) (k - S376586 m)
+          if q0 m ≤ k then
+            q1 m * T376586 (n + 2 - (m + 1)) (k - q0 m)
           else 0) = ∑ m ∈ Finset.Ico 2 (n + 2), g m := by
       apply Finset.sum_congr rfl
       intro m hm
       have hmn : m + 1 ≤ n + 2 := by
         have := (Finset.mem_Ico.mp hm).2; omega
       dsimp only [g]
-      by_cases hS : S376586 m ≤ k
+      by_cases hS : q0 m ≤ k
       · rw [if_pos hS, if_pos ⟨hmn, hS⟩]
       · rw [if_neg hS, if_neg (fun h => hS h.2)]
     rw [hlhs]
@@ -442,13 +436,13 @@ private lemma fibPoly_mul_colGF (k : ℕ) :
       have hmk : k + 2 ≤ m := by
         simp only [Finset.mem_Ico, not_and, not_lt] at hnot
         exact hnot hm2
-      have hS : k < S376586 m := lt_of_lt_of_le (by omega) (S376586_ge_self hm2)
-      have hnotS : ¬ S376586 m ≤ k := by omega
+      have hS : k < q0 m := lt_of_lt_of_le (by omega) (q22 hm2)
+      have hnotS : ¬ q0 m ≤ k := by omega
       dsimp only [g]
       rw [if_neg (fun h => hnotS h.2)]
     rw [hbig1, ← hbig2]
 
-private lemma colGF376586_rational (k : ℕ) :
+private lemma q19 (k : ℕ) :
     ∃ Q : Polynomial ℤ,
       (((1 - Polynomial.X - Polynomial.X ^ 2 : Polynomial ℤ) ^ (k / 2 + 1) : Polynomial ℤ) :
         PowerSeries ℤ) * colGF376586 k = (Q : PowerSeries ℤ) := by
@@ -460,41 +454,41 @@ private lemma colGF376586_rational (k : ℕ) :
           (F : PowerSeries ℤ) ^ (k / 2) *
             ((if k = 0 then (1 : PowerSeries ℤ) else 0) +
               ∑ m ∈ Finset.Ico 2 (k + 2),
-                if S376586 m ≤ k then
-                  (sigma376586 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - S376586 m))
+                if q0 m ≤ k then
+                  (q1 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - q0 m))
                 else 0) := by
-      rw [pow_succ, mul_assoc, fibPoly_mul_colGF]
+      rw [pow_succ, mul_assoc, q38]
     have hterm :
         ∀ m ∈ Finset.Ico 2 (k + 2),
           ∃ Qm : Polynomial ℤ,
             (F : PowerSeries ℤ) ^ (k / 2) *
-              (if S376586 m ≤ k then
-                (sigma376586 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - S376586 m))
+              (if q0 m ≤ k then
+                (q1 m) • (PowerSeries.X ^ (m + 1) * colGF376586 (k - q0 m))
               else 0) = (Qm : PowerSeries ℤ) := by
       intro m hm
-      by_cases hle : S376586 m ≤ k
+      by_cases hle : q0 m ≤ k
       · have hm2 : 2 ≤ m := (Finset.mem_Ico.mp hm).1
-        have hS2 : 2 ≤ S376586 m := S376586_ge_two hm2
-        have hlt : k - S376586 m < k := by omega
-        obtain ⟨Q', hQ'⟩ := ih (k - S376586 m) hlt
-        have hexp : (k - S376586 m) / 2 + 1 ≤ k / 2 := by omega
-        let d := k / 2 - ((k - S376586 m) / 2 + 1)
-        refine ⟨(sigma376586 m) • (Polynomial.X ^ (m + 1) * F ^ d * Q'), ?_⟩
+        have hS2 : 2 ≤ q0 m := q18 hm2
+        have hlt : k - q0 m < k := by omega
+        obtain ⟨Q', hQ'⟩ := ih (k - q0 m) hlt
+        have hexp : (k - q0 m) / 2 + 1 ≤ k / 2 := by omega
+        let d := k / 2 - ((k - q0 m) / 2 + 1)
+        refine ⟨(q1 m) • (Polynomial.X ^ (m + 1) * F ^ d * Q'), ?_⟩
         rw [if_pos hle]
         have hpow : (F : PowerSeries ℤ) ^ (k / 2) =
-            (F : PowerSeries ℤ) ^ d * (F : PowerSeries ℤ) ^ ((k - S376586 m) / 2 + 1) := by
-          rw [← pow_add, show d + ((k - S376586 m) / 2 + 1) = k / 2 by omega]
+            (F : PowerSeries ℤ) ^ d * (F : PowerSeries ℤ) ^ ((k - q0 m) / 2 + 1) := by
+          rw [← pow_add, show d + ((k - q0 m) / 2 + 1) = k / 2 by omega]
         rw [Polynomial.coe_pow] at hQ'
         rw [hpow]
         push_cast
         rw [mul_smul_comm]
         congr 1
         calc
-          (F : PowerSeries ℤ) ^ d * (F : PowerSeries ℤ) ^ ((k - S376586 m) / 2 + 1) *
-              (PowerSeries.X ^ (m + 1) * colGF376586 (k - S376586 m))
+          (F : PowerSeries ℤ) ^ d * (F : PowerSeries ℤ) ^ ((k - q0 m) / 2 + 1) *
+              (PowerSeries.X ^ (m + 1) * colGF376586 (k - q0 m))
               = PowerSeries.X ^ (m + 1) * (F : PowerSeries ℤ) ^ d *
-                  ((F : PowerSeries ℤ) ^ ((k - S376586 m) / 2 + 1) *
-                    colGF376586 (k - S376586 m)) := by ring
+                  ((F : PowerSeries ℤ) ^ ((k - q0 m) / 2 + 1) *
+                    colGF376586 (k - q0 m)) := by ring
           _ = PowerSeries.X ^ (m + 1) * (F : PowerSeries ℤ) ^ d * (Q' : PowerSeries ℤ) := by
                 rw [hQ']
       · refine ⟨0, ?_⟩
@@ -508,8 +502,8 @@ private lemma colGF376586_rational (k : ℕ) :
     · split_ifs <;> simp
     · rw [← Finset.sum_attach (Finset.Ico 2 (k + 2)) (fun m =>
           (F : PowerSeries ℤ) ^ (k / 2) *
-            if S376586 m ≤ k then
-              sigma376586 m • (PowerSeries.X ^ (m + 1) * colGF376586 (k - S376586 m))
+            if q0 m ≤ k then
+              q1 m • (PowerSeries.X ^ (m + 1) * colGF376586 (k - q0 m))
             else 0)]
       have hcoe_sum :
           ((∑ m ∈ (Finset.Ico 2 (k + 2)).attach, Qm m.1 m.2 : Polynomial ℤ) : PowerSeries ℤ) =
@@ -523,7 +517,7 @@ private lemma colGF376586_rational (k : ℕ) :
       intro m _
       exact hQm m.1 m.2
 
-private lemma fibPoly_pow_coeff_rev (m j : ℕ) (hj : j ≤ 2 * m) :
+private lemma q29 (m j : ℕ) (hj : j ≤ 2 * m) :
     ((1 - Polynomial.X - Polynomial.X ^ 2 : Polynomial ℤ) ^ m).coeff (2 * m - j) =
       (-1 : ℤ) ^ m * A084610 m j := by
   unfold A084610
@@ -615,11 +609,11 @@ private lemma fibPoly_pow_coeff_rev (m j : ℕ) (hj : j ≤ 2 * m) :
     rw [hp0, hp1, hp2]
     split_ifs <;> ring
 
-private lemma A084610_recurrence :
+private lemma q37 :
     ∃ b : ℕ → ℕ, ∀ k n : ℕ, b k ≤ n →
       ∑ j ∈ Finset.range (2 * (k / 2 + 1) + 1),
         A084610 (k / 2 + 1) j * T376586 (n + j) k = 0 := by
-  choose Q hQ using colGF376586_rational
+  choose Q hQ using q19
   refine ⟨fun k => (Q k).natDegree + 1, ?_⟩
   intro k n hn
   set m := k / 2 + 1
@@ -705,32 +699,32 @@ private lemma A084610_recurrence :
     intro j hj
     have hjle : j ≤ 2 * m := by
       simp only [Finset.mem_range] at hj; omega
-    rw [fibPoly_pow_coeff_rev m j hjle, mul_assoc]
+    rw [q29 m j hjle, mul_assoc]
   rw [hfactor] at hcoeff
   have hne : (-1 : ℤ) ^ m ≠ 0 := by positivity
   exact (mul_eq_zero.mp hcoeff).resolve_left hne
 
 /-! ## Step 5: Conjecture 1 (Antidiagonal sums equal `A000041(n)`) via Euler's Pentagonal Number Theorem -/
 
-private noncomputable def pentSeries : PowerSeries ℤ :=
+private noncomputable def q2 : PowerSeries ℤ :=
   PowerSeries.mk fun n =>
     if n = 0 then 1
-    else -(∑ m ∈ Finset.range n, if S376586 m + m + 1 = n then sigma376586 m else 0)
+    else -(∑ m ∈ Finset.range n, if q0 m + m + 1 = n then q1 m else 0)
 
-private noncomputable def antiGF : PowerSeries ℤ :=
+private noncomputable def q6 : PowerSeries ℤ :=
   PowerSeries.mk fun n => ∑ k ∈ Finset.range (n + 1), T376586 (n - k) k
 
-private lemma antiGF_recurrence (n : ℕ) (hn : 1 ≤ n) :
-    PowerSeries.coeff n antiGF =
+private lemma q39 (n : ℕ) (hn : 1 ≤ n) :
+    PowerSeries.coeff n q6 =
       ∑ m ∈ Finset.range n,
-        if S376586 m + m + 1 ≤ n then
-          sigma376586 m * PowerSeries.coeff (n - (S376586 m + m + 1)) antiGF
+        if q0 m + m + 1 ≤ n then
+          q1 m * PowerSeries.coeff (n - (q0 m + m + 1)) q6
         else 0 := by
-  simp only [antiGF, PowerSeries.coeff_mk]
+  simp only [q6, PowerSeries.coeff_mk]
   obtain ⟨r, rfl⟩ : ∃ r, n = r + 1 := ⟨n - 1, by omega⟩
   rw [Finset.sum_range_succ]
   have hzero : T376586 (r + 1 - (r + 1)) (r + 1) = 0 := by
-    rw [Nat.sub_self, T376586_zero]
+    rw [Nat.sub_self, q7]
     simp
   rw [hzero, add_zero]
   have hrewrite :
@@ -747,21 +741,21 @@ private lemma antiGF_recurrence (n : ℕ) (hn : 1 ≤ n) :
   have hexp :
       (∑ j ∈ Finset.range (r + 1), T376586 (j + 1) (r - j)) =
       ∑ j ∈ Finset.range (r + 1), ∑ m ∈ Finset.range (r + 1),
-        if m ≤ j ∧ S376586 m ≤ r - j then
-          sigma376586 m * T376586 (j - m) (r - j - S376586 m)
+        if m ≤ j ∧ q0 m ≤ r - j then
+          q1 m * T376586 (j - m) (r - j - q0 m)
         else 0 := by
     apply Finset.sum_congr rfl
     intro j hj
     have hjle : j ≤ r := by simp only [Finset.mem_range] at hj; omega
-    rw [T376586_succ]
+    rw [q8]
     have hsub :
         (∑ m ∈ Finset.range (j + 1),
-          if S376586 m ≤ r - j then
-            sigma376586 m * T376586 (j - m) (r - j - S376586 m)
+          if q0 m ≤ r - j then
+            q1 m * T376586 (j - m) (r - j - q0 m)
           else 0) =
         ∑ m ∈ Finset.range (j + 1),
-          if m ≤ j ∧ S376586 m ≤ r - j then
-            sigma376586 m * T376586 (j - m) (r - j - S376586 m)
+          if m ≤ j ∧ q0 m ≤ r - j then
+            q1 m * T376586 (j - m) (r - j - q0 m)
           else 0 := by
       apply Finset.sum_congr rfl
       intro m hm
@@ -775,18 +769,18 @@ private lemma antiGF_recurrence (n : ℕ) (hn : 1 ≤ n) :
   rw [hexp, Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro m hm
-  by_cases hle : S376586 m + m + 1 ≤ r + 1
+  by_cases hle : q0 m + m + 1 ≤ r + 1
   · rw [if_pos hle, Finset.mul_sum]
-    set N := r + 1 - (S376586 m + m + 1)
-    have hN : N = r - m - S376586 m := by omega
+    set N := r + 1 - (q0 m + m + 1)
+    have hN : N = r - m - q0 m := by omega
     -- Bijection between j ∈ [m, r - S(m)] and k = r - j - S(m) ∈ [0, N]
     have hfilter :
         (∑ j ∈ Finset.range (r + 1),
-          if m ≤ j ∧ S376586 m ≤ r - j then
-            sigma376586 m * T376586 (j - m) (r - j - S376586 m)
+          if m ≤ j ∧ q0 m ≤ r - j then
+            q1 m * T376586 (j - m) (r - j - q0 m)
           else 0) =
-        ∑ j ∈ Finset.Ico m (r - S376586 m + 1),
-          sigma376586 m * T376586 (j - m) (r - j - S376586 m) := by
+        ∑ j ∈ Finset.Ico m (r - q0 m + 1),
+          q1 m * T376586 (j - m) (r - j - q0 m) := by
       rw [← Finset.sum_filter]
       apply Finset.sum_congr
       · ext j
@@ -794,7 +788,7 @@ private lemma antiGF_recurrence (n : ℕ) (hn : 1 ≤ n) :
         omega
       · intro j _; rfl
     rw [hfilter]
-    have hico_eq : Finset.Ico m (r - S376586 m + 1) = Finset.Ico (0 + m) ((N + 1) + m) := by
+    have hico_eq : Finset.Ico m (r - q0 m + 1) = Finset.Ico (0 + m) ((N + 1) + m) := by
       congr 1 <;> omega
     rw [hico_eq, ← Finset.sum_Ico_add']
     rw [Nat.Ico_zero_eq_range, ← Finset.sum_range_reflect]
@@ -803,57 +797,57 @@ private lemma antiGF_recurrence (n : ℕ) (hn : 1 ≤ n) :
     have hkle : k ≤ N := by simp only [Finset.mem_range] at hk; omega
     have h1 : N + 1 - 1 - k = N - k := by omega
     have h2 : (N - k) + m - m = N - k := by omega
-    have h3 : r - ((N - k) + m) - S376586 m = k := by omega
+    have h3 : r - ((N - k) + m) - q0 m = k := by omega
     rw [h1, h2, h3]
   · rw [if_neg hle]
     apply Finset.sum_eq_zero
     intro j hj
     have hjr : j ≤ r := by simp only [Finset.mem_range] at hj; omega
-    have hnot : ¬ (m ≤ j ∧ S376586 m ≤ r - j) := by omega
+    have hnot : ¬ (m ≤ j ∧ q0 m ≤ r - j) := by omega
     rw [if_neg hnot]
 
-private lemma pentSeries_mul_antiGF : pentSeries * antiGF = 1 := by
+private lemma q30 : q2 * q6 = 1 := by
   ext n
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i pentSeries * PowerSeries.coeff j antiGF)]
+    (fun i j => PowerSeries.coeff i q2 * PowerSeries.coeff j q6)]
   match n with
   | 0 =>
-    simp [pentSeries, antiGF, T376586_zero]
+    simp [q2, q6, q7]
   | n + 1 =>
     rw [Finset.sum_range_succ']
     simp only [PowerSeries.coeff_one, show n + 1 ≠ 0 by omega, ↓reduceIte, Nat.sub_zero]
-    have hp0 : PowerSeries.coeff 0 pentSeries = 1 := by simp [pentSeries]
+    have hp0 : PowerSeries.coeff 0 q2 = 1 := by simp [q2]
     rw [hp0, one_mul]
     have hneg :
         (∑ i ∈ Finset.range (n + 1),
-          PowerSeries.coeff (i + 1) pentSeries * PowerSeries.coeff (n + 1 - (i + 1)) antiGF) =
+          PowerSeries.coeff (i + 1) q2 * PowerSeries.coeff (n + 1 - (i + 1)) q6) =
         -(∑ m ∈ Finset.range (n + 1),
-          if S376586 m + m + 1 ≤ n + 1 then
-            sigma376586 m * PowerSeries.coeff (n + 1 - (S376586 m + m + 1)) antiGF
+          if q0 m + m + 1 ≤ n + 1 then
+            q1 m * PowerSeries.coeff (n + 1 - (q0 m + m + 1)) q6
           else 0) := by
       have hterm :
           ∀ i ∈ Finset.range (n + 1),
-            PowerSeries.coeff (i + 1) pentSeries * PowerSeries.coeff (n + 1 - (i + 1)) antiGF =
+            PowerSeries.coeff (i + 1) q2 * PowerSeries.coeff (n + 1 - (i + 1)) q6 =
             -(∑ m ∈ Finset.range (n + 1),
-              if S376586 m + m + 1 = i + 1 then
-                sigma376586 m * PowerSeries.coeff (n + 1 - (i + 1)) antiGF
+              if q0 m + m + 1 = i + 1 then
+                q1 m * PowerSeries.coeff (n + 1 - (i + 1)) q6
               else 0) := by
         intro i hi
         have hile : i + 1 ≤ n + 1 := by simp only [Finset.mem_range] at hi; omega
-        simp only [pentSeries, PowerSeries.coeff_mk, show i + 1 ≠ 0 by omega, ↓reduceIte,
+        simp only [q2, PowerSeries.coeff_mk, show i + 1 ≠ 0 by omega, ↓reduceIte,
           neg_mul, Finset.sum_mul]
         congr 1
         have hsub :
             (∑ m ∈ Finset.range (i + 1),
-              (if S376586 m + m + 1 = i + 1 then sigma376586 m else 0) *
-                PowerSeries.coeff (n + 1 - (i + 1)) antiGF) =
+              (if q0 m + m + 1 = i + 1 then q1 m else 0) *
+                PowerSeries.coeff (n + 1 - (i + 1)) q6) =
             ∑ m ∈ Finset.range (n + 1),
-              (if S376586 m + m + 1 = i + 1 then sigma376586 m else 0) *
-                PowerSeries.coeff (n + 1 - (i + 1)) antiGF := by
+              (if q0 m + m + 1 = i + 1 then q1 m else 0) *
+                PowerSeries.coeff (n + 1 - (i + 1)) q6 := by
           apply Finset.sum_subset (Finset.range_mono hile)
           intro m _ hnot
           have hmge : i + 1 ≤ m := by simp only [Finset.mem_range, not_lt] at hnot; omega
-          have hne : S376586 m + m + 1 ≠ i + 1 := by omega
+          have hne : q0 m + m + 1 ≠ i + 1 := by omega
           rw [if_neg hne, zero_mul]
         rw [hsub]
         apply Finset.sum_congr rfl
@@ -863,58 +857,58 @@ private lemma pentSeries_mul_antiGF : pentSeries * antiGF = 1 := by
       congr 1
       apply Finset.sum_congr rfl
       intro m _
-      by_cases hle : S376586 m + m + 1 ≤ n + 1
+      by_cases hle : q0 m + m + 1 ≤ n + 1
       · rw [if_pos hle]
-        have hmem : S376586 m + m ∈ Finset.range (n + 1) := by
+        have hmem : q0 m + m ∈ Finset.range (n + 1) := by
           simp only [Finset.mem_range]; omega
-        rw [Finset.sum_eq_single (S376586 m + m)]
+        rw [Finset.sum_eq_single (q0 m + m)]
         · simp
         · intro i _ hne
-          have hne' : S376586 m + m + 1 ≠ i + 1 := by omega
+          have hne' : q0 m + m + 1 ≠ i + 1 := by omega
           rw [if_neg hne']
         · intro hnot; exact absurd hmem hnot
       · rw [if_neg hle]
         apply Finset.sum_eq_zero
         intro i hi
         have hile : i + 1 ≤ n + 1 := by simp only [Finset.mem_range] at hi; omega
-        have hne : S376586 m + m + 1 ≠ i + 1 := by omega
+        have hne : q0 m + m + 1 ≠ i + 1 := by omega
         rw [if_neg hne]
-    rw [hneg, antiGF_recurrence (n + 1) (by omega)]
+    rw [hneg, q39 (n + 1) (by omega)]
     ring
 
 /-! ### Euler's Pentagonal Number Theorem via 5-line `H_m` telescoping -/
 
-private noncomputable def eulerProd (N : ℕ) : PowerSeries ℤ :=
+private noncomputable def q3 (N : ℕ) : PowerSeries ℤ :=
   ∏ j ∈ Finset.range N, (1 - PowerSeries.X ^ (j + 1))
 
-private noncomputable def Hseries (m N : ℕ) : PowerSeries ℤ :=
+private noncomputable def q11 (m N : ℕ) : PowerSeries ℤ :=
   ∑ k ∈ Finset.range N,
     PowerSeries.X ^ (m * (k + 1)) * ∏ j ∈ Finset.range k, (1 - PowerSeries.X ^ (m + j))
 
-private lemma one_sub_Hseries_one (N : ℕ) :
-    1 - Hseries 1 N = eulerProd N := by
+private lemma q35 (N : ℕ) :
+    1 - q11 1 N = q3 N := by
   induction N with
-  | zero => simp [Hseries, eulerProd]
+  | zero => simp [q11, q3]
   | succ N ih =>
-    unfold Hseries at ih ⊢
+    unfold q11 at ih ⊢
     rw [Finset.sum_range_succ]
     have hprod :
-        ∏ j ∈ Finset.range N, (1 - PowerSeries.X ^ (1 + j)) = eulerProd N := by
-      unfold eulerProd
+        ∏ j ∈ Finset.range N, (1 - PowerSeries.X ^ (1 + j)) = q3 N := by
+      unfold q3
       apply Finset.prod_congr rfl
       intro j _
       rw [add_comm]
     rw [one_mul, hprod, sub_add_eq_sub_sub, ih]
-    unfold eulerProd
+    unfold q3
     rw [Finset.prod_range_succ]
     ring
 
-private lemma Hseries_step' (m N : ℕ) :
-    Hseries m (N + 2) =
+private lemma q50 (m N : ℕ) :
+    q11 m (N + 2) =
       PowerSeries.X ^ m + PowerSeries.X ^ (2 * m) -
-      PowerSeries.X ^ (3 * m) * Hseries (m + 1) N -
+      PowerSeries.X ^ (3 * m) * q11 (m + 1) N -
       PowerSeries.X ^ (m * (N + 3)) * ∏ j ∈ Finset.range N, (1 - PowerSeries.X ^ (m + 1 + j)) := by
-  unfold Hseries
+  unfold q11
   rw [Finset.sum_range_succ']
   simp only [zero_add, mul_one, Finset.range_zero, Finset.prod_empty, mul_one]
   have hsplit :
@@ -990,9 +984,9 @@ private lemma Hseries_step' (m N : ℕ) :
             rw [← pow_add, h2, pow_add, mul_assoc]
   linear_combination hcombine
 
-private lemma Hseries_coeff_unroll :
+private lemma q34 :
     ∀ k n m N : ℕ, 1 ≤ m → n < m * (N + 3) →
-      PowerSeries.coeff n (Hseries m (N + 2 * k)) =
+      PowerSeries.coeff n (q11 m (N + 2 * k)) =
         (∑ j ∈ Finset.range k,
           (-1 : ℤ) ^ j *
             PowerSeries.coeff n
@@ -1000,7 +994,7 @@ private lemma Hseries_coeff_unroll :
                PowerSeries.X ^ ((m + j) * (3 * (m + j) + 1) / 2 - m * (3 * m - 1) / 2 + m))) +
         (-1 : ℤ) ^ k *
           PowerSeries.coeff n
-            (PowerSeries.X ^ (3 * (k * m + k * (k - 1) / 2)) * Hseries (m + k) N) := by
+            (PowerSeries.X ^ (3 * (k * m + k * (k - 1) / 2)) * q11 (m + k) N) := by
   intro k
   induction k with
   | zero =>
@@ -1008,7 +1002,7 @@ private lemma Hseries_coeff_unroll :
     simp
   | succ k ih =>
     intro n m N hm hlt
-    have hstep := Hseries_step' m (N + 2 * k)
+    have hstep := q50 m (N + 2 * k)
     have hN2 : N + 2 * (k + 1) = (N + 2 * k) + 2 := by ring
     rw [hN2, hstep, map_sub, map_sub, map_add]
     have htail_zero :
@@ -1109,10 +1103,10 @@ private lemma Hseries_coeff_unroll :
         ring
       have hrem_eq :
           PowerSeries.coeff (n - 3 * m)
-            (PowerSeries.X ^ (3 * (k * (m + 1) + k * (k - 1) / 2)) * Hseries (m + 1 + k) N) =
+            (PowerSeries.X ^ (3 * (k * (m + 1) + k * (k - 1) / 2)) * q11 (m + 1 + k) N) =
           PowerSeries.coeff n
             (PowerSeries.X ^ (3 * ((k + 1) * m + (k + 1) * (k + 1 - 1) / 2)) *
-              Hseries (m + (k + 1)) N) := by
+              q11 (m + (k + 1)) N) := by
         have h3 : 3 * m + 3 * (k * (m + 1) + k * (k - 1) / 2) =
             3 * ((k + 1) * m + (k + 1) * (k + 1 - 1) / 2) := by
           have htri : k + k * (k - 1) / 2 = (k + 1) * k / 2 := by
@@ -1195,7 +1189,7 @@ private lemma Hseries_coeff_unroll :
       have hrem0 :
           PowerSeries.coeff n
             (PowerSeries.X ^ (3 * ((k + 1) * m + (k + 1) * (k + 1 - 1) / 2)) *
-              Hseries (m + (k + 1)) N) = 0 := by
+              q11 (m + (k + 1)) N) = 0 := by
         rw [PowerSeries.coeff_X_pow_mul']
         have hge : 3 * m ≤ 3 * ((k + 1) * m + (k + 1) * (k + 1 - 1) / 2) := by
           have : m ≤ (k + 1) * m := Nat.le_mul_of_pos_left m (by omega)
@@ -1204,35 +1198,35 @@ private lemma Hseries_coeff_unroll :
       rw [hzeros, hrem0]
       ring
 
-private lemma eulerProd_coeff_eq_pent (n N : ℕ) (hN : n ≤ N) :
-    PowerSeries.coeff n (eulerProd N) = PowerSeries.coeff n pentSeries := by
-  -- Extend `eulerProd N` to `eulerProd (3 * n + 2)` since factors `(1 - X^(j+1))` with `j+1 > n` don't change `coeff n`
-  have hext : ∀ M, N ≤ M → PowerSeries.coeff n (eulerProd M) = PowerSeries.coeff n (eulerProd N) := by
+private lemma q25 (n N : ℕ) (hN : n ≤ N) :
+    PowerSeries.coeff n (q3 N) = PowerSeries.coeff n q2 := by
+  -- Extend `q3 N` to `q3 (3 * n + 2)` since factors `(1 - X^(j+1))` with `j+1 > n` don't change `coeff n`
+  have hext : ∀ M, N ≤ M → PowerSeries.coeff n (q3 M) = PowerSeries.coeff n (q3 N) := by
     intro M hNM
     induction M, hNM using Nat.le_induction with
     | base => rfl
     | succ K hNK ih =>
-      unfold eulerProd
+      unfold q3
       rw [Finset.prod_range_succ, mul_sub, mul_one, map_sub]
-      have hz : PowerSeries.coeff n (eulerProd K * PowerSeries.X ^ (K + 1)) = 0 := by
+      have hz : PowerSeries.coeff n (q3 K * PowerSeries.X ^ (K + 1)) = 0 := by
         rw [mul_comm, PowerSeries.coeff_X_pow_mul']
         rw [if_neg (by omega)]
-      unfold eulerProd at hz ih
+      unfold q3 at hz ih
       rw [hz, sub_zero, ih]
-  rw [← hext (N + 2 * (n + 1)) (by omega), ← one_sub_Hseries_one, map_sub]
-  have hunroll := Hseries_coeff_unroll (n + 1) n 1 N (le_rfl) (by omega)
+  rw [← hext (N + 2 * (n + 1)) (by omega), ← q35, map_sub]
+  have hunroll := q34 (n + 1) n 1 N (le_rfl) (by omega)
   rw [hunroll]
   have hrem :
       PowerSeries.coeff n
         (PowerSeries.X ^ (3 * ((n + 1) * 1 + (n + 1) * (n + 1 - 1) / 2)) *
-          Hseries (1 + (n + 1)) N) = 0 := by
+          q11 (1 + (n + 1)) N) = 0 := by
     rw [PowerSeries.coeff_X_pow_mul']
     have hgt : n < 3 * ((n + 1) * 1 + (n + 1) * (n + 1 - 1) / 2) := by omega
     rw [if_neg (by omega)]
   rw [hrem, mul_zero, add_zero]
   match n with
   | 0 =>
-    simp only [PowerSeries.coeff_one, ↓reduceIte, pentSeries, PowerSeries.coeff_mk]
+    simp only [PowerSeries.coeff_one, ↓reduceIte, q2, PowerSeries.coeff_mk]
     have hsum0 :
         ∑ j ∈ Finset.range 1,
           (-1 : ℤ) ^ j *
@@ -1243,7 +1237,7 @@ private lemma eulerProd_coeff_eq_pent (n N : ℕ) (hN : n ≤ N) :
     rw [hsum0, sub_zero]
   | n + 1 =>
     simp only [PowerSeries.coeff_one, show n + 1 ≠ 0 by omega, ↓reduceIte, zero_sub,
-      pentSeries, PowerSeries.coeff_mk]
+      q2, PowerSeries.coeff_mk]
     congr 1
     -- Match the sum over `j ∈ range (n + 2)` of even/odd pentagonal terms with `m ∈ range (n + 1)`
     have hpair :
@@ -1253,14 +1247,14 @@ private lemma eulerProd_coeff_eq_pent (n N : ℕ) (hN : n ≤ N) :
               (PowerSeries.X ^ ((1 + j) * (3 * (1 + j) - 1) / 2 - 1 * (3 * 1 - 1) / 2 + 1) +
                PowerSeries.X ^ ((1 + j) * (3 * (1 + j) + 1) / 2 - 1 * (3 * 1 - 1) / 2 + 1))) =
         ∑ m ∈ Finset.range (2 * (n + 2)),
-          if S376586 m + m + 1 = n + 1 then sigma376586 m else 0 := by
+          if q0 m + m + 1 = n + 1 then q1 m else 0 := by
       -- Group `m = 2*j` and `m = 2*j + 1`
       have h2sum :
           (∑ m ∈ Finset.range (2 * (n + 2)),
-            if S376586 m + m + 1 = n + 1 then sigma376586 m else 0) =
+            if q0 m + m + 1 = n + 1 then q1 m else 0) =
           ∑ j ∈ Finset.range (n + 2),
-            ((if S376586 (2 * j) + 2 * j + 1 = n + 1 then sigma376586 (2 * j) else 0) +
-             (if S376586 (2 * j + 1) + (2 * j + 1) + 1 = n + 1 then sigma376586 (2 * j + 1) else 0)) := by
+            ((if q0 (2 * j) + 2 * j + 1 = n + 1 then q1 (2 * j) else 0) +
+             (if q0 (2 * j + 1) + (2 * j + 1) + 1 = n + 1 then q1 (2 * j + 1) else 0)) := by
         clear hunroll hrem hext
         induction (n + 2) with
         | zero => simp
@@ -1271,32 +1265,32 @@ private lemma eulerProd_coeff_eq_pent (n N : ℕ) (hN : n ≤ N) :
       apply Finset.sum_congr rfl
       intro j _
       have he1 : (1 + j) * (3 * (1 + j) - 1) / 2 - 1 * (3 * 1 - 1) / 2 + 1 =
-          S376586 (2 * j) + 2 * j + 1 := by
-        rw [pentIndex_even j, show 1 * (3 * 1 - 1) / 2 = 1 by decide, show 1 + j = j + 1 by omega]
+          q0 (2 * j) + 2 * j + 1 := by
+        rw [q46 j, show 1 * (3 * 1 - 1) / 2 = 1 by decide, show 1 + j = j + 1 by omega]
         have hpos : 1 ≤ (j + 1) * (3 * (j + 1) - 1) / 2 := by
           rw [show 3 * (j + 1) - 1 = 3 * j + 2 by omega]
-          have := S376586_even_pent j
+          have := q13 j
           omega
         omega
       have he2 : (1 + j) * (3 * (1 + j) + 1) / 2 - 1 * (3 * 1 - 1) / 2 + 1 =
-          S376586 (2 * j + 1) + (2 * j + 1) + 1 := by
-        rw [pentIndex_odd j, show 1 * (3 * 1 - 1) / 2 = 1 by decide, show 1 + j = j + 1 by omega]
+          q0 (2 * j + 1) + (2 * j + 1) + 1 := by
+        rw [q49 j, show 1 * (3 * 1 - 1) / 2 = 1 by decide, show 1 + j = j + 1 by omega]
         have hpos : 1 ≤ (j + 1) * (3 * (j + 1) + 1) / 2 := by
           rw [show 3 * (j + 1) + 1 = 3 * j + 4 by omega]
-          have := S376586_odd_pent j
+          have := q20 j
           omega
         omega
       rw [he1, he2, map_add, PowerSeries.coeff_X_pow, PowerSeries.coeff_X_pow]
-      have hs1 : sigma376586 (2 * j) = (-1 : ℤ) ^ j := by
-        simp [sigma376586]
-      have hs2 : sigma376586 (2 * j + 1) = (-1 : ℤ) ^ j := by
-        simp [sigma376586, show (2 * j + 1) / 2 = j by omega]
+      have hs1 : q1 (2 * j) = (-1 : ℤ) ^ j := by
+        simp [q1]
+      have hs2 : q1 (2 * j + 1) = (-1 : ℤ) ^ j := by
+        simp [q1, show (2 * j + 1) / 2 = j by omega]
       rw [hs1, hs2, mul_add]
       congr 1
-      · by_cases h : S376586 (2 * j) + 2 * j + 1 = n + 1
+      · by_cases h : q0 (2 * j) + 2 * j + 1 = n + 1
         · rw [if_pos h.symm, if_pos h, mul_one]
         · rw [if_neg (Ne.symm h), if_neg h, mul_zero]
-      · by_cases h : S376586 (2 * j + 1) + (2 * j + 1) + 1 = n + 1
+      · by_cases h : q0 (2 * j + 1) + (2 * j + 1) + 1 = n + 1
         · rw [if_pos h.symm, if_pos h, mul_one]
         · rw [if_neg (Ne.symm h), if_neg h, mul_zero]
     rw [hpair]
@@ -1304,30 +1298,30 @@ private lemma eulerProd_coeff_eq_pent (n N : ℕ) (hN : n ≤ N) :
     apply Finset.sum_subset (Finset.range_mono (by omega))
     intro m _ hnot
     have hmge : n + 1 ≤ m := by simp only [Finset.mem_range, not_lt] at hnot; omega
-    have hne : S376586 m + m + 1 ≠ n + 1 := by omega
+    have hne : q0 m + m + 1 ≠ n + 1 := by omega
     rw [if_neg hne]
 
-/-! ### Partition generating function `eulerProd N * partLeGF N = 1` -/
+/-! ### Partition generating function `q3 N * q15 N = 1` -/
 
-private def partLe (N n : ℕ) : Finset (Nat.Partition n) :=
+private def q10 (N n : ℕ) : Finset (Nat.Partition n) :=
   Nat.Partition.restricted n (· ≤ N)
 
-private noncomputable def partLeGF (N : ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => ((partLe N n).card : ℤ)
+private noncomputable def q15 (N : ℕ) : PowerSeries ℤ :=
+  PowerSeries.mk fun n => ((q10 N n).card : ℤ)
 
-private lemma partLe_zero_card (n : ℕ) :
-    (partLe 0 n).card = if n = 0 then 1 else 0 := by
+private lemma q41 (n : ℕ) :
+    (q10 0 n).card = if n = 0 then 1 else 0 := by
   cases n with
   | zero =>
-    have huniv : partLe 0 0 = Finset.univ := by
+    have huniv : q10 0 0 = Finset.univ := by
       ext p
-      simp [partLe, Nat.Partition.restricted]
+      simp [q10, Nat.Partition.restricted]
     rw [huniv]
     simp
   | succ n =>
-    have hempty : partLe 0 (n + 1) = ∅ := by
+    have hempty : q10 0 (n + 1) = ∅ := by
       ext p
-      simp only [partLe, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and,
+      simp only [q10, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.notMem_empty, iff_false, not_forall]
       have hne : p.parts ≠ 0 := by
         intro h
@@ -1339,16 +1333,16 @@ private lemma partLe_zero_card (n : ℕ) :
     rw [hempty]
     simp
 
-private lemma partLe_step_card (N n : ℕ) :
-    (partLe (N + 1) n).card =
-      (partLe N n).card +
-        (if N + 1 ≤ n then (partLe (N + 1) (n - (N + 1))).card else 0) := by
-  rw [← Finset.card_filter_add_card_filter_not (s := partLe (N + 1) n) (p := fun p => N + 1 ∈ p.parts)]
+private lemma q42 (N n : ℕ) :
+    (q10 (N + 1) n).card =
+      (q10 N n).card +
+        (if N + 1 ≤ n then (q10 (N + 1) (n - (N + 1))).card else 0) := by
+  rw [← Finset.card_filter_add_card_filter_not (s := q10 (N + 1) n) (p := fun p => N + 1 ∈ p.parts)]
   rw [add_comm]
   congr 1
   · congr 1
     ext p
-    simp only [partLe, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [q10, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
     · intro ⟨hle, hnot⟩ i hi
       have hle' := hle i hi
@@ -1364,7 +1358,7 @@ private lemma partLe_step_card (N n : ℕ) :
         (Nat.Partition.partitionWithPartEquiv (n := n) (a := N + 1) (by omega) hle)
           ⟨p, (Finset.mem_filter.mp hp).2⟩)
       · intro p hp
-        simp only [partLe, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ,
+        simp only [q10, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ,
           true_and] at hp ⊢
         intro i hi
         have hmem : i ∈ p.parts := by
@@ -1379,7 +1373,7 @@ private lemma partLe_step_card (N n : ℕ) :
       · intro q hq
         let e := Nat.Partition.partitionWithPartEquiv (n := n) (a := N + 1) (by omega) hle
         refine ⟨(e.symm q).1, ?_, ?_⟩
-        · simp only [partLe, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ,
+        · simp only [q10, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ,
             true_and] at hq ⊢
           refine ⟨?_, (e.symm q).2⟩
           intro i hi
@@ -1394,20 +1388,20 @@ private lemma partLe_step_card (N n : ℕ) :
       intro p _ hmem
       exact hle (Nat.Partition.le_of_mem_parts hmem)
 
-private lemma eulerProd_mul_partLeGF (N : ℕ) :
-    eulerProd N * partLeGF N = 1 := by
+private lemma q27 (N : ℕ) :
+    q3 N * q15 N = 1 := by
   induction N with
   | zero =>
     ext n
-    simp [eulerProd, partLeGF, partLe_zero_card, PowerSeries.coeff_one]
+    simp [q3, q15, q41, PowerSeries.coeff_one]
   | succ N ih =>
-    unfold eulerProd at ih ⊢
+    unfold q3 at ih ⊢
     rw [Finset.prod_range_succ, mul_assoc]
-    have hstep : (1 - PowerSeries.X ^ (N + 1)) * partLeGF (N + 1) = partLeGF N := by
+    have hstep : (1 - PowerSeries.X ^ (N + 1)) * q15 (N + 1) = q15 N := by
       ext n
       rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X_pow_mul']
-      simp only [partLeGF, PowerSeries.coeff_mk]
-      have hcard := partLe_step_card N n
+      simp only [q15, PowerSeries.coeff_mk]
+      have hcard := q42 N n
       split_ifs with hle
       · rw [if_pos hle] at hcard
         omega
@@ -1415,51 +1409,51 @@ private lemma eulerProd_mul_partLeGF (N : ℕ) :
         omega
     rw [hstep, ih]
 
-private lemma partLe_eq_univ {N n : ℕ} (h : n ≤ N) :
-    (partLe N n).card = Fintype.card (Nat.Partition n) := by
-  have huniv : partLe N n = Finset.univ := by
+private lemma q48 {N n : ℕ} (h : n ≤ N) :
+    (q10 N n).card = Fintype.card (Nat.Partition n) := by
+  have huniv : q10 N n = Finset.univ := by
     ext p
-    simp only [partLe, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and,
+    simp only [q10, Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and,
       iff_true]
     intro i hi
     exact le_trans (Nat.Partition.le_of_mem_parts hi) h
   rw [huniv, Finset.card_univ]
 
-private noncomputable def partGF : PowerSeries ℤ :=
+private noncomputable def q16 : PowerSeries ℤ :=
   PowerSeries.mk fun n => (Fintype.card (Nat.Partition n) : ℤ)
 
-private lemma pentSeries_mul_partGF : pentSeries * partGF = 1 := by
+private lemma q31 : q2 * q16 = 1 := by
   ext n
-  have hN := congrArg (PowerSeries.coeff n) (eulerProd_mul_partLeGF n)
+  have hN := congrArg (PowerSeries.coeff n) (q27 n)
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i (eulerProd n) * PowerSeries.coeff j (partLeGF n))] at hN
+    (fun i j => PowerSeries.coeff i (q3 n) * PowerSeries.coeff j (q15 n))] at hN
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i pentSeries * PowerSeries.coeff j partGF)]
+    (fun i j => PowerSeries.coeff i q2 * PowerSeries.coeff j q16)]
   rw [← hN]
   apply Finset.sum_congr rfl
   intro i hi
   have hi1 : i ≤ n := by simp only [Finset.mem_range] at hi; omega
   have hi2 : n - i ≤ n := by omega
-  rw [eulerProd_coeff_eq_pent i n hi1]
-  simp only [partGF, partLeGF, PowerSeries.coeff_mk, partLe_eq_univ hi2]
+  rw [q25 i n hi1]
+  simp only [q16, q15, PowerSeries.coeff_mk, q48 hi2]
 
-private lemma antiGF_eq_partGF : antiGF = partGF := by
+private lemma q43 : q6 = q16 := by
   calc
-    antiGF = 1 * antiGF := (one_mul _).symm
-    _ = (partGF * pentSeries) * antiGF := by rw [mul_comm partGF, pentSeries_mul_partGF]
-    _ = partGF * (pentSeries * antiGF) := mul_assoc _ _ _
-    _ = partGF * 1 := by rw [pentSeries_mul_antiGF]
-    _ = partGF := mul_one _
+    q6 = 1 * q6 := (one_mul _).symm
+    _ = (q16 * q2) * q6 := by rw [mul_comm q16, q31]
+    _ = q16 * (q2 * q6) := mul_assoc _ _ _
+    _ = q16 * 1 := by rw [q30]
+    _ = q16 := mul_one _
 
-private lemma antidiag_eq_partition (n : ℕ) :
+private lemma q32 (n : ℕ) :
     ∑ k ∈ Finset.range (n + 1), T376586 (n - k) k =
       (Fintype.card (Nat.Partition n) : ℤ) := by
-  have h := congrArg (PowerSeries.coeff n) antiGF_eq_partGF
-  simpa [antiGF, partGF] using h
+  have h := congrArg (PowerSeries.coeff n) q43
+  simpa [q6, q16] using h
 
 end OMA.P_oeis_a376586
 
 open OMA.S_oeis_a376586 OMA.P_oeis_a376586 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a376586.main := by
-  refine ⟨antidiag_eq_partition, T376586_col_zero, T376586_col_one,
-    A084610_recurrence, colGF376586_rational⟩
+  refine ⟨q32, q40, q45,
+    q37, q19⟩

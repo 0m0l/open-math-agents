@@ -22,7 +22,7 @@ open Finset
 
 namespace UnitaryComponentBounds
 
-theorem forced_support {D N a : ℕ} {U : Finset ℕ} {e : ℕ → ℕ}
+lemma forced_support {D N a : ℕ} {U : Finset ℕ} {e : ℕ → ℕ}
     (reduced : D.Coprime N) (primes : ∀ q ∈ U, q.Prime)
     (balance : D ∣ N * (2^a * ∏ q ∈ U, q^(e q))) :
     D.primeFactors.erase 2 ⊆ U := by
@@ -37,16 +37,7 @@ theorem forced_support {D N a : ℕ} {U : Finset ℕ} {e : ℕ → ℕ}
     have heq := (Nat.prime_dvd_prime_iff_eq hp (primes q hq)).mp (hp.dvd_of_dvd_pow hpow)
     exact heq ▸ hq
 
-theorem forced_all {D N a : ℕ} {U : Finset ℕ} {e : ℕ → ℕ}
-    (reduced : D.Coprime N) (primes : ∀ q ∈ U, q.Prime)
-    (balance : D ∣ N * (2^a * ∏ q ∈ U, q^(e q)))
-    (full : U.card ≤ (D.primeFactors.erase 2).card) :
-    D.primeFactors.erase 2 = U :=
-  Finset.eq_of_subset_of_card_le (forced_support reduced primes balance) full
-
-/-- If the other remaining odd bases are known, every prime power in the
-new shift whose base is outside that set must already divide the numerator. -/
-theorem new_shift {x N a p k : ℕ} {U : Finset ℕ} {e : ℕ → ℕ}
+lemma new_shift {x N a p k : ℕ} {U : Finset ℕ} {e : ℕ → ℕ}
     (hp : p.Prime) (odd : p ≠ 2) (missing : p ∉ U)
     (primes : ∀ q ∈ U, q.Prime) (power : p^k ∣ x+1)
     (balance : x+1 ∣ N * (x * (2^a * ∏ q ∈ U, q^(e q)))) : p^k ∣ N := by
@@ -73,7 +64,7 @@ namespace UnitaryComponentBounds
 def powersIn (bases : Finset ℕ) (lo hi : ℕ) : Finset ℕ :=
   bases.biUnion (fun p => ((Finset.Icc 1 (Nat.log p hi)).image (p^·)).filter (fun x => lo ≤ x))
 
-theorem mem_powersIn {bases : Finset ℕ} {p e lo hi : ℕ} (base : p ∈ bases)
+lemma mem_powersIn {bases : Finset ℕ} {p e lo hi : ℕ} (base : p ∈ bases)
     (prime : p.Prime) (pos : 0 < e) (minVal : lo ≤ p^e) (maxVal : p^e ≤ hi) :
     p^e ∈ powersIn bases lo hi := by
   apply Finset.mem_biUnion.mpr
@@ -90,7 +81,7 @@ def smooth : List (ℕ × ℕ) → ℕ → Finset ℕ
     (Finset.range (min b (Nat.log p cap)+1)).biUnion (fun j =>
       (smooth rows (cap/p^j)).image (fun t => p^j*t))
 
-theorem smooth_complete {rows : List (ℕ × ℕ)} {cap w : ℕ}
+lemma smooth_complete {rows : List (ℕ × ℕ)} {cap w : ℕ}
     (bases : ∀ z ∈ rows, 1 < z.1) (within : w ≤ cap) (fit : admissible rows w) :
     w ∈ smooth rows cap := by
   induction rows generalizing w cap with
@@ -107,10 +98,8 @@ theorem smooth_complete {rows : List (ℕ × ℕ)} {cap w : ℕ}
     have h := ih (fun z hz => bases z (List.mem_cons_of_mem _ hz)) rest tfit
     exact Finset.mem_biUnion.mpr ⟨j,Finset.mem_range.mpr (by omega),Finset.mem_image.mpr ⟨t,h,rfl⟩⟩
 
-end UnitaryComponentBounds
-namespace UnitaryComponentBounds
 
-private theorem fits_product (bases : List ℕ) (limit exp : ℕ → ℕ)
+private lemma fits_product (bases : List ℕ) (limit exp : ℕ → ℕ)
     (positive : ∀ p ∈ bases, 0 < p) (bounded : ∀ p ∈ bases, exp p ≤ limit p) :
     admissible (bases.map (fun p => (p,limit p))) ((bases.map (fun p => p^(exp p))).prod) := by
   induction bases with
@@ -124,7 +113,7 @@ private theorem fits_product (bases : List ℕ) (limit exp : ℕ → ℕ)
     rcases List.mem_map.mp hx with ⟨q,hq,rfl⟩
     exact pow_pos (pos q hq) _
 
-private theorem list_product (bases : List ℕ) (f : ℕ → ℕ) (unique : bases.Nodup) :
+private lemma list_product (bases : List ℕ) (f : ℕ → ℕ) (unique : bases.Nodup) :
     (bases.map f).prod = ∏ p ∈ bases.toFinset, f p := by
   induction bases with
   | nil => simp
@@ -135,7 +124,7 @@ private theorem list_product (bases : List ℕ) (f : ℕ → ℕ) (unique : base
 
 /-- A prime-factor support and exponent bound certify coverage by the executable
 bounded product enumeration. The list of bases is explicit and computable. -/
-theorem member_of_factorization {s cap : ℕ} (nz : s ≠ 0) (small : s ≤ cap)
+lemma member_of_factorization {s cap : ℕ} (nz : s ≠ 0) (small : s ≤ cap)
     (bases : List ℕ) (limit : ℕ → ℕ) (unique : bases.Nodup)
     (primes : ∀ p ∈ bases, p.Prime) (support : s.primeFactors ⊆ bases.toFinset)
     (bounded : ∀ p ∈ bases, s.factorization p ≤ limit p) :
@@ -155,16 +144,13 @@ theorem member_of_factorization {s cap : ℕ} (nz : s ≠ 0) (small : s ≤ cap)
   · obtain ⟨p,hp,rfl⟩ := List.mem_map.mp mem
     exact (primes p hp).one_lt
 
-end UnitaryComponentBounds
-
-namespace UnitaryComponentBounds
 
 def shiftLimit (N cap : ℕ) (forced : Finset ℕ) (p : ℕ) : ℕ :=
   if p=2 ∨ p ∈ forced then Nat.log p cap else N.factorization p
 
 /-- If every odd base after x is forced, this list enumerates every possible
 value of x+1 up to the supplied cap. It retains full prime multiplicities. -/
-theorem actual_shift_member {x N cap a : ℕ} {forced : Finset ℕ} {e : ℕ → ℕ}
+lemma actual_shift_member {x N cap a : ℕ} {forced : Finset ℕ} {e : ℕ → ℕ}
     (posN : N ≠ 0) (small : x+1 ≤ cap) (primes : ∀ q ∈ forced, q.Prime)
     (balance : x+1 ∣ N * (x * (2^a * ∏ q ∈ forced, q^(e q))))
     (bases : List ℕ) (unique : bases.Nodup)
@@ -199,12 +185,8 @@ theorem actual_shift_member {x N cap a : ℕ} {forced : Finset ℕ} {e : ℕ →
       rcases not_or.mp inside with ⟨odd,missing⟩
       exact (hp.pow_dvd_iff_le_factorization posN).mp (new_shift hp odd missing primes power balance)
 
-end UnitaryComponentBounds
 
-/- Exact bounds and divisibility for the final two remaining unitary components. -/
-namespace UnitaryComponentBounds
-
-theorem last_two_equation {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
+lemma last_two_equation {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
     (bal : D * (x+1) * (y+1) = N * x * y) :
     D < (N-D)*x ∧ ((N-D)*x - D)*y = D*(x+1) := by
   have expanded : (N-D)*x*y = D*(x+y+1) := by
@@ -219,7 +201,7 @@ theorem last_two_equation {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
   refine ⟨strict,?_⟩
   rw [Nat.sub_mul,expanded,show D*(x+y+1) = D*(x+1) + D*y by ring,Nat.add_sub_cancel]
   
-private theorem sorted_last_two {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
+private lemma sorted_last_two {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
     (hy : 0 < y) (hxy : x ≤ y) (bal : D*(x+1)*(y+1)=N*x*y) :
     y ≤ D*(1+3*D/(N-D)) := by
   obtain ⟨pos, product⟩ := last_two_equation hD hND bal
@@ -238,7 +220,7 @@ private theorem sorted_last_two {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
     _ = D*(x+1) := product
     _ ≤ _ := Nat.mul_le_mul_left _ (by omega)
 
-theorem last_two_bound {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
+lemma last_two_bound {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
     (hx : 0 < x) (hy : 0 < y) (bal : D*(x+1)*(y+1)=N*x*y) :
     max x y ≤ D*(1+3*D/(N-D)) := by
   rcases le_total x y with le | le
@@ -247,9 +229,6 @@ theorem last_two_bound {N D x y : ℕ} (hD : 0 < D) (hND : D < N)
   · rw [max_eq_left le]
     exact sorted_last_two hD hND hx le (by simpa only [Nat.mul_right_comm] using bal)
 
-end UnitaryComponentBounds
-
-namespace UnitaryComponentBounds
 
 open Finset
 
@@ -263,7 +242,7 @@ def terminalPairs (N D aMin : ℕ) : Finset (ℕ × ℕ) :=
 /-- Any actual final odd component is present in this finite list alongside
 the exponent of the even one. Divisibility, the denominator and the bound on
 the exponent are all checked using natural numbers. -/
-theorem terminal_complete {N D a aMin y : ℕ}
+lemma terminal_complete {N D a aMin y : ℕ}
     (hD : 0<D) (hND : D<N) (hy : 0<y) (lo : aMin≤a)
     (balance : D*(2^a+1)*(y+1)=N*2^a*y) : (a,y) ∈ terminalPairs N D aMin := by
   have eqn := last_two_equation hD hND balance
@@ -282,12 +261,12 @@ end UnitaryComponentBounds
 open Finset
 namespace UnitaryComponentBounds
 
-theorem slope {x y : ℕ} (h : x ≤ y) : (y+1)*x ≤ (x+1)*y := by
+lemma slope {x y : ℕ} (h : x ≤ y) : (y+1)*x ≤ (x+1)*y := by
   nlinarith only [h]
 
 /-- Replacing individual denominators by lower bounds increases the product
 of the abundancy factors (x+1)/x. Cross-multiplication also covers zero. -/
-theorem family_ratio {ι : Type*} (U : Finset ι) (small big : ι → ℕ)
+lemma family_ratio {ι : Type*} (U : Finset ι) (small big : ι → ℕ)
     (h : ∀ i ∈ U, small i ≤ big i) :
     (∏ i ∈ U, (big i+1)) * (∏ i ∈ U, small i) ≤
     (∏ i ∈ U, (small i+1)) * (∏ i ∈ U, big i) := by
@@ -297,7 +276,7 @@ theorem family_ratio {ι : Type*} (U : Finset ι) (small big : ι → ℕ)
 
 /-- In an exact reduced-ratio state, simultaneous lower bounds for all
 remaining odd components and the dyadic component pass this integer test. -/
-theorem necessary {ι : Type*} (U : Finset ι) (small big : ι → ℕ)
+lemma necessary {ι : Type*} (U : Finset ι) (small big : ι → ℕ)
     {N D E L : ℕ} (hE : 0 < E) (positive : ∀ i ∈ U, 0 < big i)
     (lowerE : L ≤ E) (lower : ∀ i ∈ U, small i ≤ big i)
     (balance : D*((E+1)*(∏ i ∈ U, (big i+1))) = N*(E*(∏ i ∈ U, big i))) :
@@ -316,13 +295,8 @@ theorem necessary {ι : Type*} (U : Finset ι) (small big : ι → ℕ)
       Nat.mul_le_mul_left D joined
     _ = D*((L+1)*(∏ i ∈ U,(small i+1))) * (E*(∏ i ∈ U,big i)) := by ring
 
-end UnitaryComponentBounds
 
-/- Transition of a reduced unitary component ratio after removing one odd component. -/
-
-namespace UnitaryComponentBounds
-
-theorem next_balance {N D x E P Q : ℕ} (pos : 0<D)
+lemma next_balance {N D x E P Q : ℕ} (pos : 0<D)
     (bal : D*((E+1)*((x+1)*P)) = N*(E*(x*Q))) :
     let g := (D*(x+1)).gcd (N*x)
     (D*(x+1)/g).Coprime (N*x/g) ∧
@@ -386,22 +360,22 @@ structure Witness (s : State) (a : ℕ) (U : Finset ℕ) (e : ℕ → ℕ) : Pro
 def Feasible (k : ℕ) (s : State) : Prop :=
   ∃ a U e, U.card=k ∧ Witness s a U e
 
-theorem Witness.dvd {s a U e} (w : Witness s a U e) :
+lemma Witness.dvd {s a U e} (w : Witness s a U e) :
     s.den ∣ s.num*(2^a*(∏ p ∈ U, p^(e p))) := ⟨_,w.balance.symm⟩
 
-theorem Witness.used_coprime {s a U e} (w : Witness s a U e) : s.used.Coprime s.den := by
+lemma Witness.used_coprime {s a U e} (w : Witness s a U e) : s.used.Coprime s.den := by
   have even : s.used.Coprime (2^a) := (Nat.coprime_two_right.mpr w.used_odd).pow_right a
   have odd : s.used.Coprime (∏ p ∈ U,p^(e p)) :=
     Nat.Coprime.prod_right (fun p hp => (w.free p hp).symm.pow_right _)
   exact Nat.Coprime.of_dvd_right (w.reduced.dvd_of_dvd_mul_left w.dvd) (even.mul_right odd)
 
-theorem Witness.forced {s a U e} (w : Witness s a U e) : s.den.primeFactors.erase 2 ⊆ U :=
+lemma Witness.forced {s a U e} (w : Witness s a U e) : s.den.primeFactors.erase 2 ⊆ U :=
   forced_support w.reduced w.prime w.dvd
 
-theorem Witness.positive {s a U e} (w : Witness s a U e) {p} (hp : p ∈ U) :
+lemma Witness.positive {s a U e} (w : Witness s a U e) {p} (hp : p ∈ U) :
     0 < p^(e p) := pow_pos (w.prime p hp).pos _
 
-theorem Witness.strict_ratio {s a U e} (w : Witness s a U e) : s.den < s.num := by
+lemma Witness.strict_ratio {s a U e} (w : Witness s a U e) : s.den < s.num := by
   have pos : 0 < ∏ p ∈ U,p^(e p) := Finset.prod_pos (fun _ hp => w.positive hp)
   have ratio : (∏ p ∈ U,p^(e p)) ≤ ∏ p ∈ U,(p^(e p)+1) :=
     Finset.prod_le_prod' (fun _ _ => Nat.le_succ _)
@@ -412,7 +386,7 @@ theorem Witness.strict_ratio {s a U e} (w : Witness s a U e) : s.den < s.num := 
   rw [w.balance] at h
   exact Nat.lt_of_mul_lt_mul_right h
 
-theorem Witness.even_strict {s a U e} (w : Witness s a U e) (some : U.Nonempty) :
+lemma Witness.even_strict {s a U e} (w : Witness s a U e) (some : U.Nonempty) :
     s.den*(2^a+1) < s.num*2^a := by
   have inc : (∏ p ∈ U,p^(e p)) < ∏ p ∈ U,(p^(e p)+1) :=
     Finset.prod_lt_prod_of_nonempty (fun _ hp => w.positive hp) (fun _ _ => Nat.lt_succ_self _) some
@@ -422,7 +396,7 @@ theorem Witness.even_strict {s a U e} (w : Witness s a U e) (some : U.Nonempty) 
   rw [← Nat.mul_assoc s.num] at h
   exact Nat.lt_of_mul_lt_mul_right h
 
-theorem Witness.weight_floor {s a U e} (w : Witness s a U e) : s.weight+U.card-1 ≤ a := by
+lemma Witness.weight_floor {s a U e} (w : Witness s a U e) : s.weight+U.card-1 ≤ a := by
   have count : U.card ≤ ∑ p ∈ U,(p^(e p)+1).factorization 2 := by
     calc
       _ = ∑ _p ∈ U, (1:ℕ) := by simp
@@ -432,7 +406,7 @@ theorem Witness.weight_floor {s a U e} (w : Witness s a U e) : s.weight+U.card-1
   have := w.weight
   omega
 
-theorem Witness.next_of_min {s a U e} (w : Witness s a U e) {p} (hp : p ∈ U)
+lemma Witness.next_of_min {s a U e} (w : Witness s a U e) {p} (hp : p ∈ U)
     (least : ∀ q ∈ U, p^(e p) ≤ q^(e q)) : Witness (s.next (p^(e p))) a (U.erase p) e := by
   let x := p^(e p)
   have xo : Odd x := ((w.prime p hp).odd_of_ne_two (w.odd p hp)).pow
@@ -494,7 +468,7 @@ instance (s : State) (k m : ℕ) : Decidable (enough s k m) := by
   unfold enough
   infer_instance
 
-theorem Witness.expFloor_le {s a U e} (w : Witness s a U e) (h : U.Nonempty) :
+lemma Witness.expFloor_le {s a U e} (w : Witness s a U e) (h : U.Nonempty) :
     expFloor s U.card ≤ a := by
   have wlt := w.even_strict h
   have sub := Nat.sub_add_cancel w.strict_ratio.le
@@ -511,7 +485,7 @@ theorem Witness.expFloor_le {s a U e} (w : Witness s a U e) (h : U.Nonempty) :
   · rename_i nz
     exact Nat.succ_le_of_lt (Nat.log_lt_of_lt_pow nz div)
 
-theorem Witness.enough {s a U e m} (w : Witness s a U e) (h : U.Nonempty)
+lemma Witness.enough {s a U e m} (w : Witness s a U e) (h : U.Nonempty)
     (low : ∀ p ∈ U, m ≤ p^(e p)) : enough s U.card m := by
   have raised : 2^(expFloor s U.card) ≤ 2^a := Nat.pow_le_pow_right (by decide) (w.expFloor_le h)
   simpa only [UnitaryComponentSearch.enough,Finset.prod_const] using
@@ -521,7 +495,7 @@ theorem Witness.enough {s a U e m} (w : Witness s a U e) (h : U.Nonempty)
 def smallTest (ps : List ℕ) (x : ℕ) : Bool :=
   ps.all fun p => decide (x%p ≠ 0 ∨ p^(Nat.log p x)=x)
 
-theorem smallTest_pow (ps : List ℕ) (primes : ∀ q ∈ ps, q.Prime) {p : ℕ} (hp : p.Prime) (j : ℕ) :
+lemma smallTest_pow (ps : List ℕ) (primes : ∀ q ∈ ps, q.Prime) {p : ℕ} (hp : p.Prime) (j : ℕ) :
     smallTest ps (p^j) = true := by
   apply List.all_eq_true.mpr
   intro q mem
@@ -534,7 +508,7 @@ theorem smallTest_pow (ps : List ℕ) (primes : ∀ q ∈ ps, q.Prime) {p : ℕ}
 
 /-- Every genuine next component survives the arithmetic tests, and its
 successor satisfies the same witness equations with one fewer component. -/
-theorem next_mem_interval {s k cut} (h : Feasible (k+1) s) (hi : ¬ enough s (k+1) (cut+1))
+lemma next_mem_interval {s k cut} (h : Feasible (k+1) s) (hi : ¬ enough s (k+1) (cut+1))
     (ps : List ℕ) (primes : ∀ q ∈ ps, q.Prime) :
     ∃ x ∈ Finset.Icc s.low cut, Odd x ∧ x.Coprime s.used ∧ smallTest ps x=true ∧
       (s.next x).used.Coprime (s.next x).den ∧ Feasible k (s.next x) := by
@@ -551,7 +525,7 @@ theorem next_mem_interval {s k cut} (h : Feasible (k+1) s) (hi : ¬ enough s (k+
   rw [Finset.card_erase_of_mem hp,cu]
   omega
 
-theorem terminal_mem {s} (h : Feasible 1 s) :
+lemma terminal_mem {s} (h : Feasible 1 s) :
     ∃ a x, (a,x) ∈ terminalPairs s.num s.den (max 1 s.weight) ∧
       s.low≤x ∧ Odd x ∧ x.Coprime s.used ∧ a+1=s.weight+(x+1).factorization 2 := by
   obtain ⟨a,U,e,hc,w⟩ := h
@@ -581,7 +555,7 @@ def closedTerminal (s : State) : Bool :=
     ¬ (s.low ≤ z.2 ∧ z.2%2=1 ∧ z.2.Coprime s.used ∧
        z.1+1=s.weight+(z.2+1).factorization 2))
 
-theorem closedTerminal_sound {s} (closed : closedTerminal s=true) : ¬ Feasible 1 s := by
+lemma closedTerminal_sound {s} (closed : closedTerminal s=true) : ¬ Feasible 1 s := by
   intro possible
   obtain ⟨a,x,mem,lo,odd,free,weight⟩ := terminal_mem possible
   exact (of_decide_eq_true closed) (a,x) mem ⟨lo,Nat.odd_iff.mp odd,free,weight⟩
@@ -592,7 +566,7 @@ def closedWindow (s : State) (k cut : ℕ) (ps : List ℕ) (child : ℕ → Bool
   decide (¬ enough s (k+1) (cut+1) ∧
     ∀ x ∈ Finset.Icc s.low cut, admissibleNext ps s x = true → child x = true)
 
-theorem closedWindow_sound {s k cut ps child}
+lemma closedWindow_sound {s k cut ps child}
     (primes : ∀ q ∈ ps, q.Prime) (closed : closedWindow s k cut ps child=true)
     (sound : ∀ x, child x=true → ¬ Feasible k (s.next x)) : ¬ Feasible (k+1) s := by
   intro h
@@ -603,7 +577,7 @@ theorem closedWindow_sound {s k cut ps child}
 
 def smallPrimes : List ℕ := [3,5,7,11,13,17,19,23,29,31,37,41,43,47]
 
-theorem smallPrimes_prime : ∀ q ∈ smallPrimes, q.Prime := by decide
+lemma smallPrimes_prime : ∀ q ∈ smallPrimes, q.Prime := by decide
 
 end UnitaryComponentSearch
 
@@ -619,7 +593,7 @@ open Finset
 
 namespace OddUnitaryComponents
 
-private theorem two_mem {n : ℕ} (hn : n ≠ 0) (hcard : 2 ≤ n.primeFactors.card)
+private lemma two_mem {n : ℕ} (hn : n ≠ 0) (hcard : 2 ≤ n.primeFactors.card)
     (balance : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n) :
     2 ∈ n.primeFactors := by
   by_contra h
@@ -645,7 +619,7 @@ structure BaseData (n k : ℕ) (U : Finset ℕ) (e : ℕ → ℕ) (a : ℕ) : Pr
   balance : (2 ^ a + 1) * ∏ p ∈ U, (p ^ e p + 1) =
     2 * (2 ^ a * ∏ p ∈ U, p ^ e p)
 
-theorem bases_of_balance {n k : ℕ} (hn : n ≠ 0) (hk : 0 < k)
+lemma bases_of_balance {n k : ℕ} (hn : n ≠ 0) (hk : 0 < k)
     (hc : n.primeFactors.card = k + 1)
     (balance : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n) :
     BaseData n k (n.primeFactors.erase 2) n.factorization (n.factorization 2) := by
@@ -691,7 +665,7 @@ open OddUnitaryComponents
 
 def initial : State := ⟨2,1,3,1,0⟩
 
-theorem witness_of_baseData {n k : ℕ}
+lemma witness_of_baseData {n k : ℕ}
     (b : BaseData n k (n.primeFactors.erase 2) n.factorization (n.factorization 2)) :
     Witness initial (n.factorization 2) (n.primeFactors.erase 2) n.factorization := by
   let U := n.primeFactors.erase 2
@@ -710,15 +684,6 @@ theorem witness_of_baseData {n k : ℕ}
       _ ≤ p^(e p) := Nat.pow_le_pow_right pr.pos (data p hp).2.2
   · simpa only [initial,one_mul] using b.balance
   · simpa only [initial,zero_add] using b.valuation
-
-theorem feasible_of_unitaryPerfect {n k : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hk : 0<k) (card : n.primeFactors.card=k+1) : Feasible k initial := by
-  have b := bases_of_balance hn.2.ne' hk card (upy_formula n hn)
-  exact ⟨_,_,_,b.card,witness_of_baseData b⟩
-
-end UnitaryComponentSearch
-
-namespace UnitaryComponentSearch
 
 def growCut (s : State) (k : ℕ) : ℕ → ℕ → ℕ
   | 0, r => r
@@ -739,7 +704,7 @@ def guessCut (s : State) (k : ℕ) : ℕ :=
 def closedAtEntry (s : State) (k : ℕ) : Bool :=
   decide (s.num ≤ s.den ∨ ¬ s.used.Coprime s.den ∨ ¬ enough s k s.low)
 
-theorem closedAtEntry_sound {s k} (hk : 0<k) (closed : closedAtEntry s k=true) :
+lemma closedAtEntry_sound {s k} (hk : 0<k) (closed : closedAtEntry s k=true) :
     ¬ Feasible k s := by
   rintro ⟨a,U,e,hc,w⟩
   have nonempty : U.Nonempty := Finset.card_pos.mp (hc ▸ hk)
@@ -748,9 +713,6 @@ theorem closedAtEntry_sound {s k} (hk : 0<k) (closed : closedAtEntry s k=true) :
   · exact used w.used_coprime
   · exact floor (hc ▸ w.enough nonempty w.lower)
 
-end UnitaryComponentSearch
-
-namespace UnitaryComponentSearch
 
 /-- Direct interval search for small subtrees. The width limit conservatively
 leaves wider intervals open for the forced-prime verifier. -/
@@ -762,7 +724,7 @@ def closeSmall (width : ℕ) : ℕ → State → Bool
       decide (cut ≤ s.low+width) && closedWindow s (k+1) cut smallPrimes
         (fun x => closeSmall width (k+1) (s.next x))
 
-theorem closeSmall_sound (width : ℕ) : ∀ k s, closeSmall width k s=true → ¬ Feasible k s
+lemma closeSmall_sound (width : ℕ) : ∀ k s, closeSmall width k s=true → ¬ Feasible k s
   | 0, _, h => by contradiction
   | 1, s, h => by
       rcases Bool.or_eq_true_iff.mp h with early | terminal
@@ -774,11 +736,6 @@ theorem closeSmall_sound (width : ℕ) : ∀ k s, closeSmall width k s=true → 
       · exact closedWindow_sound smallPrimes_prime (Bool.and_eq_true_iff.mp recursive).2
           (fun x => closeSmall_sound width (k+1) (s.next x))
 
-end UnitaryComponentSearch
-
-/- A kernel-checked cutoff for the smallest odd prime-power component. -/
-
-namespace UnitaryComponentSearch
 
 def onlyNext (s : State) (k width t : ℕ) : Bool :=
   let cut := guessCut s (k+1)
@@ -786,7 +743,7 @@ def onlyNext (s : State) (k width t : ℕ) : Bool :=
     ∀ x ∈ Finset.Icc s.low cut, admissibleNext smallPrimes s x=true → x≠t →
        closeSmall width k (s.next x)=true)
 
-theorem Witness.onlyNext_eq {s a U e k width t} (w : Witness s a U e) (card : U.card=k+1)
+lemma Witness.onlyNext_eq {s a U e k width t} (w : Witness s a U e) (card : U.card=k+1)
     (checked : onlyNext s k width t=true) {p} (hp : p ∈ U)
     (least : ∀ q ∈ U, p^(e p) ≤ q^(e q)) : p^(e p)=t := by
   by_contra ne
@@ -804,30 +761,9 @@ theorem Witness.onlyNext_eq {s a U e k width t} (w : Witness s a U e) (card : U.
   apply closeSmall_sound width k _ (window.2 _ (Finset.mem_Icc.mpr ⟨w.lower p hp,upper⟩) gate ne)
   exact ⟨a,U.erase p,e,by rw [Finset.card_erase_of_mem hp,card]; omega,next⟩
 
-theorem onlyThree : onlyNext initial 8 256 3=true := by decide +kernel
+lemma onlyThree : onlyNext initial 8 256 3=true := by decide +kernel
 
-theorem valuation_three_of_ten {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (card : n.primeFactors.card=10) : n.factorization 3=1 := by
-  have b := OddUnitaryComponents.bases_of_balance (k:=9) hn.2.ne' (by decide) card
-    (OddUnitaryComponents.upy_formula n hn)
-  have w := witness_of_baseData b
-  have pos : (n.primeFactors.erase 2).Nonempty := Finset.card_pos.mp (by rw [b.card]; decide)
-  obtain ⟨p,mem,least⟩ := Finset.exists_min_image (n.primeFactors.erase 2) (fun p => p^(n.factorization p)) pos
-  have eq := w.onlyNext_eq b.card onlyThree mem least
-  have divisor : p ∣ 3 := eq ▸ dvd_pow_self p (w.exponent p mem).ne'
-  have peq : p=3 := (Nat.prime_dvd_prime_iff_eq (w.prime p mem) Nat.prime_three).mp divisor
-  subst p
-  have exponent := congrArg (Nat.log 3) eq
-  rw [Nat.log_pow (by decide)] at exponent
-  exact exponent
-
-end UnitaryComponentSearch
-
-/- Necessary odd prime-power components of a ten-prime unitary-perfect integer. -/
-
-namespace UnitaryComponentSearch
-
-theorem Witness.peel_known {s a U e k width t} (w : Witness s a U e) (card : U.card=k+1)
+lemma Witness.peel_known {s a U e k width t} (w : Witness s a U e) (card : U.card=k+1)
     (checked : onlyNext s k width t=true) (tp : t.Prime) :
     t ∈ U ∧ e t=1 ∧ Witness (s.next t) a (U.erase t) e := by
   have pos : U.Nonempty := Finset.card_pos.mp (by omega)
@@ -843,13 +779,13 @@ theorem Witness.peel_known {s a U e k width t} (w : Witness s a U e) (card : U.c
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem onlyFive : onlyNext (initial.next 3) 7 4096 5=true := by decide +kernel
+lemma onlyFive : onlyNext (initial.next 3) 7 4096 5=true := by decide +kernel
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem onlySeven : onlyNext ((initial.next 3).next 5) 6 4096 7=true := by decide +kernel
+lemma onlySeven : onlyNext ((initial.next 3).next 5) 6 4096 7=true := by decide +kernel
 
-theorem valuations_three_five_seven_of_ten {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+lemma valuations_three_five_seven_of_ten {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (card : n.primeFactors.card=10) :
     n.factorization 3=1 ∧ n.factorization 5=1 ∧ n.factorization 7=1 := by
   have b := OddUnitaryComponents.bases_of_balance (k:=9) hn.2.ne' (by decide) card
@@ -876,14 +812,14 @@ instance (s : State) (F : Finset ℕ) : Decidable (Certified s F) := by
   unfold Certified
   infer_instance
 
-theorem Witness.certified_subset {s a U e} (w : Witness s a U e) {F}
+lemma Witness.certified_subset {s a U e} (w : Witness s a U e) {F}
     (cert : Certified s F) : F ⊆ U := by
   intro r hr
   obtain ⟨pr, odd, dv⟩ := cert r hr
   exact w.forced (Finset.mem_erase.mpr ⟨odd, Nat.mem_primeFactors.mpr ⟨pr, dv, w.den_pos.ne'⟩⟩)
 
 /-- No other remaining component, including the dyadic component, supplies a factor of `r`. -/
-theorem Witness.den_exponent_le {s a U e} (w : Witness s a U e) {r} (hr : r ∈ U) :
+lemma Witness.den_exponent_le {s a U e} (w : Witness s a U e) {r} (hr : r ∈ U) :
     s.den.factorization r ≤ e r := by
   have pr := w.prime r hr
   have dyad : r.Coprime (2^a) :=
@@ -899,17 +835,13 @@ theorem Witness.den_exponent_le {s a U e} (w : Witness s a U e) {r} (hr : r ∈ 
   exact (Nat.pow_dvd_pow_iff_le_right pr.one_lt).mp
     (((dyad.mul_right other).pow_left _).dvd_of_dvd_mul_right dvd)
 
-theorem Witness.certified_exponent {s a U e} (w : Witness s a U e) {F}
-    (cert : Certified s F) : ∀ r ∈ F, s.den.factorization r ≤ e r :=
-  fun _ hr => w.den_exponent_le (w.certified_subset cert hr)
-
-theorem Witness.all_forced_candidate {s a U e} (w : Witness s a U e) {F p cut}
+lemma Witness.all_forced_candidate {s a U e} (w : Witness s a U e) {F p cut}
     (cert : Certified s F) (full : F.card = U.card) (hp : p ∈ U) (hi : p^(e p) ≤ cut) :
     p^(e p) ∈ powersIn F s.low cut := by
   have eq : F = U := Finset.eq_of_subset_of_card_le (w.certified_subset cert) full.ge
   exact mem_powersIn (eq ▸ hp) (w.prime p hp) (w.exponent p hp) (w.lower p hp) hi
 
-theorem Witness.one_free_candidate {s a U e} (w : Witness s a U e) {F p cut}
+lemma Witness.one_free_candidate {s a U e} (w : Witness s a U e) {F p cut}
     (cert : Certified s F) (one : F.card + 1 = U.card) (hp : p ∈ U) (hi : p^(e p) ≤ cut)
     (bases : List ℕ) (unique : bases.Nodup)
     (values : bases.toFinset = insert 2 (F ∪ s.num.primeFactors)) :
@@ -943,7 +875,7 @@ def pivotCandidates (s : State) (k cut : ℕ) (F : Finset ℕ) (bases : List ℕ
   else Finset.Icc s.low cut
 
 /-- Coverage holds for any genuine component below the cutoff, in particular for its least one. -/
-theorem Witness.mem_pivotCandidates {s a U e} (w : Witness s a U e) {F p cut}
+lemma Witness.mem_pivotCandidates {s a U e} (w : Witness s a U e) {F p cut}
     (cert : Certified s F) (hp : p ∈ U) (hi : p^(e p) ≤ cut) (bases : List ℕ)
     (checked : F.card+1 = U.card → bases.Nodup ∧ bases.toFinset = insert 2 (F ∪ s.num.primeFactors)) :
     p^(e p) ∈ pivotCandidates s U.card cut F bases := by
@@ -974,7 +906,7 @@ instance (F : Finset ℕ) (v : ℕ → ℕ) (x : ℕ) : Decidable (multiplicityT
   unfold multiplicityTest
   infer_instance
 
-theorem Witness.satisfiesMultiplicity {s a U e} (w : Witness s a U e) {F v p}
+lemma Witness.satisfiesMultiplicity {s a U e} (w : Witness s a U e) {F v p}
     (cert : Certified s F) (powers : ∀ r ∈ F, r^(v r) ∣ s.den) (hp : p ∈ U) :
     multiplicityTest F v (p^(e p)) := by
   intro r hr dvd
@@ -984,7 +916,7 @@ theorem Witness.satisfiesMultiplicity {s a U e} (w : Witness s a U e) {F v p}
   have lower := (pr.pow_dvd_iff_le_factorization w.den_pos.ne').mp (powers p hr)
   exact pow_dvd_pow _ (lower.trans (w.den_exponent_le hp))
 
-theorem Witness.mem_pivotWithMultiplicity {s a U e} (w : Witness s a U e) {F v p cut}
+lemma Witness.mem_pivotWithMultiplicity {s a U e} (w : Witness s a U e) {F v p cut}
     (cert : Certified s F) (powers : ∀ r ∈ F, r^(v r) ∣ s.den) (hp : p ∈ U)
     (hi : p^(e p) ≤ cut) (bases : List ℕ)
     (checked : F.card+1 = U.card → bases.Nodup ∧ bases.toFinset = insert 2 (F ∪ s.num.primeFactors)) :
@@ -1007,7 +939,7 @@ def pivotVisits (C : Finset ℕ) (good child : ℕ → Bool) : Bool :=
   @decide (∀ x ∈ C, good x = true → child x = true)
     (Finset.decidableDforallFinset (s := C) (p := fun x _ => good x = true → child x = true))
 
-theorem pivotVisits_true {C good child} (h : pivotVisits C good child = true) :
+lemma pivotVisits_true {C good child} (h : pivotVisits C good child = true) :
     ∀ x ∈ C, good x = true → child x = true :=
   @of_decide_eq_true _ (Finset.decidableDforallFinset (s := C)
     (p := fun x _ => good x = true → child x = true)) h
@@ -1018,7 +950,7 @@ def closedPivot (s : State) (k cut : ℕ) (ps : List ℕ) (F : Finset ℕ) (v : 
     pivotVisits ((pivotCandidates s (k+1) cut F bases).filter (multiplicityTest F v))
       (admissibleNext ps s) child
 
-theorem closedPivot_sound {s k cut ps F v bases child}
+lemma closedPivot_sound {s k cut ps F v bases child}
     (primes : ∀ q ∈ ps, q.Prime) (valid : pivotDataOK s (k+1) F v bases = true)
     (closed : closedPivot s k cut ps F v bases child = true)
     (sound : ∀ x, child x = true → ¬ Feasible k (s.next x)) : ¬ Feasible (k+1) s := by
@@ -1056,7 +988,7 @@ def denominatorBases (s : State) : Finset ℕ := s.den.primeFactors.erase 2
 def shiftedBases (s : State) : List ℕ :=
   ((2 :: (s.den.primeFactorsList ++ s.num.primeFactorsList)).dedup).insertionSort (· ≤ ·)
 
-theorem shiftedBases_data (s : State) : (shiftedBases s).Nodup ∧
+lemma shiftedBases_data (s : State) : (shiftedBases s).Nodup ∧
     (shiftedBases s).toFinset = insert 2 (denominatorBases s ∪ s.num.primeFactors) := by
   refine ⟨(List.perm_insertionSort (· ≤ ·) _).nodup_iff.mpr (List.nodup_dedup _), ?_⟩
   ext r
@@ -1065,15 +997,8 @@ theorem shiftedBases_data (s : State) : (shiftedBases s).Nodup ∧
     Nat.primeFactors]
   tauto
 
-/-- The executable list is exactly the canonical sorted union from the support theorem. -/
-theorem shiftedBases_eq_sort (s : State) :
-    shiftedBases s = (insert 2 (denominatorBases s ∪ s.num.primeFactors)).sort (· ≤ ·) := by
-  obtain ⟨nodup, support⟩ := shiftedBases_data s
-  rw [← support]
-  exact ((List.toFinset_sort (· ≤ ·) nodup).mpr (List.pairwise_insertionSort _ _)).symm
-
-/-- These choices satisfy the finite-factor certificates at every state. -/
-theorem pivotData_auto (s : State) (slots : ℕ) :
+/-- The executable list is exactly the canonical sorted union from the support lemma. -/
+lemma pivotData_auto (s : State) (slots : ℕ) :
     pivotDataOK s slots (denominatorBases s) s.den.factorization (shiftedBases s) = true := by
   apply decide_eq_true
   refine ⟨?_, fun r _ => Nat.ordProj_dvd s.den r, fun _ => shiftedBases_data s⟩
@@ -1085,21 +1010,16 @@ theorem pivotData_auto (s : State) (slots : ℕ) :
 def closedAutoPivot (s : State) (k cut : ℕ) (ps : List ℕ) (child : ℕ → Bool) : Bool :=
   closedPivot s k cut ps (denominatorBases s) s.den.factorization (shiftedBases s) child
 
-theorem closedAutoPivot_sound {s k cut ps child}
+lemma closedAutoPivot_sound {s k cut ps child}
     (primes : ∀ q ∈ ps, q.Prime) (closed : closedAutoPivot s k cut ps child = true)
     (sound : ∀ x, child x = true → ¬ Feasible k (s.next x)) : ¬ Feasible (k+1) s :=
   closedPivot_sound primes (pivotData_auto s (k+1)) closed sound
 
 
-end UnitaryComponentSearch
-
-/- A sound bounded search over the exact denominator primes and shifted components. -/
-
-namespace UnitaryComponentSearch
 
 def forcedOverflow (s : State) (k : ℕ) : Bool := decide (k < (denominatorBases s).card)
 
-theorem forcedOverflow_sound {s k} (gone : forcedOverflow s k = true) : ¬ Feasible k s := by
+lemma forcedOverflow_sound {s k} (gone : forcedOverflow s k = true) : ¬ Feasible k s := by
   rintro ⟨a,U,e,cu,w⟩
   have sub := Finset.card_le_card w.forced
   have excess : k < (s.den.primeFactors.erase 2).card := of_decide_eq_true gone
@@ -1112,7 +1032,7 @@ def closeTree : ℕ → State → Bool
       closedAutoPivot s (k+1) (guessCut s (k+2)) smallPrimes
         (fun x => closeTree (k+1) (s.next x)))
 
-theorem closeTree_sound : ∀ k s, closeTree k s=true → ¬ Feasible k s
+lemma closeTree_sound : ∀ k s, closeTree k s=true → ¬ Feasible k s
   | 0, _, h => by contradiction
   | 1, s, h => by
       rcases Bool.or_eq_true_iff.mp h with early | terminal
@@ -1125,28 +1045,25 @@ theorem closeTree_sound : ∀ k s, closeTree k s=true → ¬ Feasible k s
       · exact forcedOverflow_sound overflow
       · exact closedAutoPivot_sound smallPrimes_prime checked (fun x => closeTree_sound (k+1) (s.next x))
 
-end UnitaryComponentSearch
-
-namespace UnitaryComponentSearch
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem no_fourth_31 : ¬ Feasible 5 ⟨1085,1024,33,3255,11⟩ :=
+lemma no_fourth_31 : ¬ Feasible 5 ⟨1085,1024,33,3255,11⟩ :=
   closeTree_sound _ _ (by decide +kernel)
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem no_fourth_37 : ¬ Feasible 5 ⟨1295,1216,39,3885,7⟩ :=
+lemma no_fourth_37 : ¬ Feasible 5 ⟨1295,1216,39,3885,7⟩ :=
   closeTree_sound _ _ (by decide +kernel)
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem no_fourth_43 : ¬ Feasible 5 ⟨1505,1408,45,4515,8⟩ :=
+lemma no_fourth_43 : ¬ Feasible 5 ⟨1505,1408,45,4515,8⟩ :=
   closeTree_sound _ _ (by decide +kernel)
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
-theorem no_fourth_61 : ¬ Feasible 5 ⟨2135,1984,63,6405,7⟩ :=
+lemma no_fourth_61 : ¬ Feasible 5 ⟨2135,1984,63,6405,7⟩ :=
   closeTree_sound _ _ (by decide +kernel)
 
 end UnitaryComponentSearch
@@ -1158,10 +1075,10 @@ namespace UnitaryComponentSearch
 
 abbrev firstThreeState : State := ((initial.next 3).next 5).next 7
 
-theorem fourthWindow : closedWindow firstThreeState 5 66 smallPrimes
+lemma fourthWindow : closedWindow firstThreeState 5 66 smallPrimes
     (fun x => decide (x ∈ ([13,19,31,37,43,61] : List ℕ)))=true := by decide +kernel
 
-theorem simple_of_prime_component {p t : ℕ} {e : ℕ → ℕ}
+lemma simple_of_prime_component {p t : ℕ} {e : ℕ → ℕ}
     (pp : p.Prime) (tp : t.Prime) (ep : 0<e p) (eq : p^(e p)=t) : e t=1 := by
   have dv : p ∣ t := eq ▸ dvd_pow_self p ep.ne'
   have := (Nat.prime_dvd_prime_iff_eq pp tp).mp dv
@@ -1169,7 +1086,7 @@ theorem simple_of_prime_component {p t : ℕ} {e : ℕ → ℕ}
   have L := congrArg (Nat.log t) (eq.trans (pow_one t).symm)
   simpa only [Nat.log_pow tp.one_lt] using L
 
-theorem fourth_simple {a U e} (w : Witness firstThreeState a U e) (card : U.card=6) :
+lemma fourth_simple {a U e} (w : Witness firstThreeState a U e) (card : U.card=6) :
     e 13=1 ∨ e 19=1 := by
   have pos : U.Nonempty := Finset.card_pos.mp (by omega)
   obtain ⟨p,hp,least⟩ := Finset.exists_min_image U (fun p => p^(e p)) pos
@@ -1199,7 +1116,7 @@ theorem fourth_simple {a U e} (w : Witness firstThreeState a U e) (card : U.card
   · rw [v,show firstThreeState.next 61 = ⟨2135,1984,63,6405,7⟩ from by decide +kernel] at child
     exact (no_fourth_61 child).elim
 
-theorem simple_thirteen_or_nineteen_of_ten {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+lemma simple_thirteen_or_nineteen_of_ten {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (card : n.primeFactors.card=10) : n.factorization 13=1 ∨ n.factorization 19=1 := by
   have b := OddUnitaryComponents.bases_of_balance (k:=9) hn.2.ne' (by decide) card
     (OddUnitaryComponents.upy_formula n hn)

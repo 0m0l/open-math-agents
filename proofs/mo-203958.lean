@@ -1,239 +1,190 @@
 import OMAStatements.S_mo_203958
 
-namespace OMA.Proof_mo_203958
+-- Credit: @faddat
 
-open MeasureTheory Set Filter
-open scoped ENNReal InnerProductSpace
-
-private lemma int_dist_ge_half (k : ℤ) : (1 / 2 : ℝ) ≤ |1 / 2 - (k : ℝ)| := by
-  have hk : k ≤ 0 ∨ 1 ≤ k := by omega
-  rcases hk with hk | hk
-  · have : (k : ℝ) ≤ 0 := by exact_mod_cast hk
-    linarith [le_abs_self (1 / 2 - (k : ℝ))]
-  · have : (1 : ℝ) ≤ k := by exact_mod_cast hk
-    linarith [neg_le_abs (1 / 2 - (k : ℝ))]
-
-private lemma dense_of_small_pos {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B]
-    {H : AddSubgroup B} {σ : B →L[ℝ] ℝ} (hsmall : ∀ ε > 0, ∃ h ∈ H, 0 < σ h ∧ σ h < ε) :
-    Dense (σ '' (H : Set B)) := by
-  rw [Metric.dense_iff]
-  intro y ε hε
-  obtain ⟨h, hhH, ha_pos, ha_lt⟩ := hsmall ε hε
-  let k : ℤ := ⌊y / σ h⌋
-  refine ⟨σ (k • h), ?_, ⟨k • h, H.zsmul_mem hhH k, rfl⟩⟩
-  have hmul : σ (k • h) = (k : ℝ) * σ h := by simp [map_zsmul]
-  rw [Metric.mem_ball, dist_comm, Real.dist_eq, hmul]
-  have hfl : (k : ℝ) ≤ y / σ h := Int.floor_le (y / σ h)
-  have hlt : y / σ h < (k : ℝ) + 1 := Int.lt_floor_add_one (y / σ h)
-  have h1 : (k : ℝ) * σ h ≤ y := (le_div_iff₀ ha_pos).mp hfl
-  have h2 : y < ((k : ℝ) + 1) * σ h := (div_lt_iff₀ ha_pos).mp hlt
-  rw [abs_of_nonneg (by linarith)]
+open MeasureTheory in
+theorem OMA.aux_norm {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
+    (u : Lp ℝ 2 μ) (hu : ∀ᵐ x ∂μ, (1 / 2 : ℝ) ≤ |u x|) :
+    (1 / 4 : ℝ) * μ.real Set.univ ≤ ‖u‖ ^ 2 := by
+  have h1 : ‖u‖ ^ 2 = inner ℝ u u := (real_inner_self_eq_norm_sq u).symm
+  rw [h1, MeasureTheory.L2.inner_def]
+  have h2 : ∫ _a, (1 / 4 : ℝ) ∂μ ≤ ∫ a, inner ℝ (u a) (u a) ∂μ := by
+    refine integral_mono_ae (integrable_const _) (L2.integrable_inner (𝕜 := ℝ) u u) ?_
+    filter_upwards [hu] with x hx
+    rw [real_inner_self_eq_norm_sq, Real.norm_eq_abs]
+    nlinarith [abs_nonneg (u x)]
+  have h3 : ∫ _a, (1 / 4 : ℝ) ∂μ = (1 / 4 : ℝ) * μ.real Set.univ := by
+    rw [integral_const, smul_eq_mul, mul_comm]
   linarith
 
-private lemma exists_subset_Ioc_setIntegral_pos {f : ℝ → ℝ}
-    (hf_meas : Measurable f)
-    (hf_int : Integrable f (volume.restrict (Ioc (0 : ℝ) 1)))
-    {E : Set ℝ} (hE_meas : MeasurableSet E)
-    (hE_pos : volume.restrict (Ioc (0 : ℝ) 1) E ≠ 0)
-    (hf_pos : ∀ x ∈ E, 0 < f x)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ t ∈ Ioc (0 : ℝ) 1, 0 < ∫ x in E ∩ Ioc 0 t, f x ∂volume ∧
-      ∫ x in E ∩ Ioc 0 t, f x ∂volume < ε := by
-  let F : ℝ → ℝ := fun t => ∫ x in Ioc 0 t, E.indicator f x ∂volume
-  have h_icc : IntegrableOn (E.indicator f) (Icc (0 : ℝ) 1) volume := by
-    have hf_icc : IntegrableOn f (Icc (0 : ℝ) 1) volume :=
-      (integrableOn_Icc_iff_integrableOn_Ioc).mpr hf_int
-    exact hf_icc.indicator hE_meas
-  have hF_cont : ContinuousOn F (Icc (0 : ℝ) 1) := intervalIntegral.continuousOn_primitive h_icc
-  have hF0 : F 0 = 0 := by simp [F]
-  have hF_eq : ∀ t, F t = ∫ x in E ∩ Ioc 0 t, f x ∂volume := by
-    intro t
-    dsimp [F]
-    rw [setIntegral_indicator hE_meas, inter_comm]
-  have hF1 : 0 < F 1 := by
-    rw [hF_eq 1, inter_comm]
-    have hrest : volume.restrict (Ioc (0 : ℝ) 1 ∩ E) =
-        (volume.restrict (Ioc (0 : ℝ) 1)).restrict E := by
-      rw [inter_comm, Measure.restrict_restrict hE_meas]
-    rw [hrest]
-    have h_int_E : Integrable f ((volume.restrict (Ioc (0 : ℝ) 1)).restrict E) :=
-      hf_int.restrict
-    rw [integral_pos_iff_support_of_nonneg_ae _ h_int_E]
-    · have hsupp : E ⊆ Function.support f := fun x hx => (hf_pos x hx).ne'
-      have hne : (volume.restrict (Ioc (0 : ℝ) 1)).restrict E (Function.support f) ≠ 0 := by
-        rw [Measure.restrict_apply (measurableSet_support hf_meas)]
-        intro hzero
-        apply hE_pos
-        exact measure_mono_null (subset_inter hsupp Subset.rfl) hzero
-      exact pos_iff_ne_zero.mpr hne
-    · exact ae_restrict_of_forall_mem hE_meas fun x hx => (hf_pos x hx).le
-  let target : ℝ := min (F 1 / 2) (ε / 2)
-  have htarget_pos : 0 < target := lt_min (by linarith) (by linarith)
-  have htarget_lt : target < F 1 := (min_le_left _ _).trans_lt (by linarith)
-  have hmem : target ∈ Icc (F 0) (F 1) := by
-    rw [hF0]
-    exact ⟨htarget_pos.le, htarget_lt.le⟩
-  obtain ⟨t, ht_icc, ht_eq⟩ := intermediate_value_Icc (zero_le_one : (0 : ℝ) ≤ 1) hF_cont hmem
-  have ht_ne0 : t ≠ 0 := by
-    intro h0
-    rw [h0, hF0] at ht_eq
-    linarith
-  have ht_ioc : t ∈ Ioc (0 : ℝ) 1 := ⟨lt_of_le_of_ne ht_icc.1 ht_ne0.symm, ht_icc.2⟩
-  refine ⟨t, ht_ioc, ?_, ?_⟩
-  · rw [← hF_eq t, ht_eq]
-    exact htarget_pos
-  · rw [← hF_eq t, ht_eq]
-    exact (min_le_right _ _).trans_lt (by linarith)
+open MeasureTheory in
+theorem OMA.aux_small (μ : Measure ℝ) [IsFiniteMeasure μ]
+    (hμ : μ = volume.restrict (Set.Ioc (0 : ℝ) 1)) (g : Lp ℝ 2 μ) (hg : g ≠ 0)
+    (ε : ℝ) (hε : 0 < ε) :
+    ∃ E : Set ℝ, MeasurableSet E ∧
+      0 < |∫ x in E, g x ∂μ| ∧ |∫ x in E, g x ∂μ| < ε := by
+  have hex : ∃ E : Set ℝ, MeasurableSet E ∧ ∫ x in E, g x ∂μ ≠ 0 := by
+    by_contra h
+    push Not at h
+    apply hg
+    rw [Lp.eq_zero_iff_ae_eq_zero]
+    refine Lp.ae_eq_zero_of_forall_setIntegral_eq_zero g (by norm_num) (by norm_num) ?_ ?_
+    · intro s _ hs
+      exact integrableOn_Lp_of_measure_ne_top g (by norm_num) hs.ne
+    · intro s hs _
+      exact h s hs
+  obtain ⟨E, hE, hc⟩ := hex
+  set c : ℝ := ∫ x in E, g x ∂μ with hcdef
+  set k : ℝ → ℝ := E.indicator g with hk
+  have hkint : Integrable k μ :=
+    (integrable_indicator_iff hE).2
+      (integrableOn_Lp_of_measure_ne_top g (by norm_num) (measure_ne_top μ E))
+  have hkIoc : IntegrableOn k (Set.Ioc (0 : ℝ) 1) volume := by
+    rw [hμ] at hkint; exact hkint
+  have hkIcc : IntegrableOn k (Set.uIcc (0 : ℝ) 1) volume := by
+    rw [Set.uIcc_of_le zero_le_one]
+    exact (integrableOn_Icc_iff_integrableOn_Ioc (by simp)).2 hkIoc
+  set G : ℝ → ℝ := fun t => ∫ x in (0 : ℝ)..t, k x with hG
+  have hGcont : ContinuousOn G (Set.Icc (0 : ℝ) 1) := by
+    have := intervalIntegral.continuousOn_primitive_interval hkIcc
+    rwa [Set.uIcc_of_le zero_le_one] at this
+  have hG0 : G 0 = 0 := by simp [hG]
+  have hGt : ∀ t ∈ Set.Icc (0 : ℝ) 1, G t = ∫ x in Set.Ioc 0 t ∩ E, g x ∂μ := by
+    intro t ht
+    simp only [hG]
+    rw [intervalIntegral.integral_of_le ht.1, ← setIntegral_indicator hE]
+    have : μ.restrict (Set.Ioc 0 t) = volume.restrict (Set.Ioc 0 t) := by
+      rw [hμ, Measure.restrict_restrict measurableSet_Ioc]
+      congr 1
+      ext x
+      simp only [Set.mem_inter_iff, Set.mem_Ioc]
+      constructor
+      · rintro ⟨h1, _⟩; exact h1
+      · intro h1; exact ⟨h1, h1.1, h1.2.trans ht.2⟩
+    rw [this]
+  have hG1 : G 1 = c := by
+    rw [hGt 1 ⟨zero_le_one, le_rfl⟩, hcdef]
+    have : μ.restrict (Set.Ioc 0 1 ∩ E) = μ.restrict E := by
+      rw [hμ, Measure.restrict_restrict (measurableSet_Ioc.inter hE),
+        Measure.restrict_restrict hE]
+      congr 1
+      ext x
+      simp only [Set.mem_inter_iff]
+      tauto
+    rw [this]
+  set δ : ℝ := min ε |c| / 2 with hδ
+  have hcpos : 0 < |c| := abs_pos.2 hc
+  have hδpos : 0 < δ := by rw [hδ]; positivity
+  have hδε : δ < ε := by
+    rw [hδ]; have := min_le_left ε |c|; linarith
+  have hδc : δ ≤ |c| := by
+    rw [hδ]; have := min_le_right ε |c|; linarith
+  rcases lt_or_gt_of_ne hc with hneg | hpos
+  · have hmem : -δ ∈ Set.Icc (G 1) (G 0) := by
+      rw [hG0, hG1]
+      rw [abs_of_neg hneg] at hδc
+      exact ⟨by linarith, by linarith⟩
+    obtain ⟨t, ht, hGt'⟩ := intermediate_value_Icc' zero_le_one hGcont hmem
+    refine ⟨Set.Ioc 0 t ∩ E, measurableSet_Ioc.inter hE, ?_, ?_⟩
+    · rw [← hGt t ht, hGt', abs_neg, abs_of_pos hδpos]; exact hδpos
+    · rw [← hGt t ht, hGt', abs_neg, abs_of_pos hδpos]; exact hδε
+  · have hmem : δ ∈ Set.Icc (G 0) (G 1) := by
+      rw [hG0, hG1]
+      rw [abs_of_pos hpos] at hδc
+      exact ⟨hδpos.le, hδc⟩
+    obtain ⟨t, ht, hGt'⟩ := intermediate_value_Icc zero_le_one hGcont hmem
+    refine ⟨Set.Ioc 0 t ∩ E, measurableSet_Ioc.inter hE, ?_, ?_⟩
+    · rw [← hGt t ht, hGt', abs_of_pos hδpos]; exact hδpos
+    · rw [← hGt t ht, hGt', abs_of_pos hδpos]; exact hδε
 
-private lemma main_disproof : ¬ (type_of% @OMA.S_mo_203958.main) := by
-  intro hmain
-  let μ : Measure ℝ := volume.restrict (Ioc (0 : ℝ) 1)
-  have : IsFiniteMeasure μ := ⟨by simp [μ]⟩
-  let B := Lp ℝ 2 μ
-  let H : AddSubgroup B :=
-    { carrier := {f : B | ∀ᵐ x ∂μ, ∃ k : ℤ, f x = (k : ℝ)}
+open MeasureTheory in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_203958.main) := by
+  intro Hmain
+  set μ : Measure ℝ := volume.restrict (Set.Ioc (0 : ℝ) 1) with hμ
+  let H : AddSubgroup (Lp ℝ 2 μ) :=
+    { carrier := {f | ∀ᵐ x ∂μ, ∃ k : ℤ, f x = k}
       zero_mem' := by
-        show ∀ᵐ x ∂μ, ∃ k : ℤ, (0 : B) x = (k : ℝ)
+        show ∀ᵐ x ∂μ, ∃ k : ℤ, (0 : Lp ℝ 2 μ) x = k
         filter_upwards [Lp.coeFn_zero ℝ 2 μ] with x hx
         exact ⟨0, by rw [hx, Pi.zero_apply, Int.cast_zero]⟩
-      add_mem' := fun {f g} hf hg => by
-        change ∀ᵐ x ∂μ, ∃ k : ℤ, f x = (k : ℝ) at hf
-        change ∀ᵐ x ∂μ, ∃ k : ℤ, g x = (k : ℝ) at hg
-        show ∀ᵐ x ∂μ, ∃ k : ℤ, (f + g) x = (k : ℝ)
-        filter_upwards [Lp.coeFn_add f g, hf, hg] with x hadd ⟨kf, hkf⟩ ⟨kg, hkg⟩
-        exact ⟨kf + kg, by rw [hadd, Pi.add_apply, hkf, hkg, Int.cast_add]⟩
-      neg_mem' := fun {f} hf => by
-        change ∀ᵐ x ∂μ, ∃ k : ℤ, f x = (k : ℝ) at hf
-        show ∀ᵐ x ∂μ, ∃ k : ℤ, (-f) x = (k : ℝ)
-        filter_upwards [Lp.coeFn_neg f, hf] with x hneg ⟨k, hk⟩
-        exact ⟨-k, by rw [hneg, Pi.neg_apply, hk, Int.cast_neg]⟩ }
-  have h_all : ∀ σ : B →L[ℝ] ℝ, (∀ h ∈ H, σ h = 0) ∨ Dense (σ '' (H : Set B)) := by
+      add_mem' := by
+        intro f g hf hg
+        show ∀ᵐ x ∂μ, ∃ k : ℤ, (f + g) x = k
+        filter_upwards [Lp.coeFn_add f g, hf, hg] with x hx ha hb
+        obtain ⟨a, ha⟩ := ha
+        obtain ⟨b, hb⟩ := hb
+        exact ⟨a + b, by rw [hx, Pi.add_apply, ha, hb, Int.cast_add]⟩
+      neg_mem' := by
+        intro f hf
+        show ∀ᵐ x ∂μ, ∃ k : ℤ, (-f) x = k
+        filter_upwards [Lp.coeFn_neg f, hf] with x hx ha
+        obtain ⟨a, ha⟩ := ha
+        exact ⟨-a, by rw [hx, Pi.neg_apply, ha, Int.cast_neg]⟩ }
+  have hHmem : ∀ f : Lp ℝ 2 μ, f ∈ H ↔ ∀ᵐ x ∂μ, ∃ k : ℤ, f x = k := fun f => Iff.rfl
+  have hind : ∀ (E : Set ℝ) (hE : MeasurableSet E),
+      indicatorConstLp 2 hE (measure_ne_top μ E) (1 : ℝ) ∈ H := by
+    intro E hE
+    rw [hHmem]
+    filter_upwards [indicatorConstLp_coeFn (p := 2) (hs := hE) (hμs := measure_ne_top μ E)
+      (c := (1 : ℝ))] with x hx
+    rw [hx]
+    by_cases hxE : x ∈ E
+    · exact ⟨1, by simp [hxE]⟩
+    · exact ⟨0, by simp [hxE]⟩
+  have hyp : ∀ σ : Lp ℝ 2 μ →L[ℝ] ℝ,
+      (∀ h ∈ H, σ h = 0) ∨ Dense (σ '' (H : Set (Lp ℝ 2 μ))) := by
     intro σ
-    let g : B := (InnerProductSpace.toDual ℝ B).symm σ
-    by_cases hg0 : g = 0
+    set g : Lp ℝ 2 μ := (InnerProductSpace.toDual ℝ (Lp ℝ 2 μ)).symm σ with hgdef
+    have hσ : ∀ f, σ f = inner ℝ g f := fun f => InnerProductSpace.toDual_symm_apply.symm
+    by_cases hg : g = 0
     · left
       intro h _
-      have hinner : σ h = ⟪g, h⟫_ℝ := (InnerProductSpace.toDual_symm_apply).symm
-      rw [hinner, hg0, inner_zero_left]
+      rw [hσ, hg, inner_zero_left]
     · right
-      let g0 : ℝ → ℝ := (Lp.aestronglyMeasurable g).mk g
-      have hg0_meas : Measurable g0 := (Lp.aestronglyMeasurable g).stronglyMeasurable_mk.measurable
-      have hg0_ae : (g : ℝ → ℝ) =ᵐ[μ] g0 := (Lp.aestronglyMeasurable g).ae_eq_mk
-      have hg_int : Integrable g0 μ := ((Lp.memLp g).integrable one_le_two).congr hg0_ae
-      have hg0_nz : ¬ (∀ᵐ x ∂μ, g0 x = 0) := by
-        intro h0
-        apply hg0
-        exact Lp.ext ((hg0_ae.trans h0).trans (Lp.coeFn_zero ℝ 2 μ).symm)
-      let Ep : Set ℝ := {x | 0 < g0 x}
-      let En : Set ℝ := {x | g0 x < 0}
-      have hEp_meas : MeasurableSet Ep := measurableSet_lt measurable_const hg0_meas
-      have hEn_meas : MeasurableSet En := measurableSet_lt hg0_meas measurable_const
-      have hsplit : μ Ep ≠ 0 ∨ μ En ≠ 0 := by
-        by_contra hboth
-        push Not at hboth
-        have hp0 : ∀ᵐ x ∂μ, ¬ (0 < g0 x) := ae_iff.mpr (by simpa [Ep] using hboth.1)
-        have hn0 : ∀ᵐ x ∂μ, ¬ (g0 x < 0) := ae_iff.mpr (by simpa [En] using hboth.2)
-        exact hg0_nz ((hp0.and hn0).mono fun x ⟨h1, h2⟩ => le_antisymm (not_lt.mp h1) (not_lt.mp h2))
-      apply dense_of_small_pos
-      intro ε hε
-      rcases hsplit with hEp | hEn
-      · obtain ⟨t, ht_ioc, hpos, hlt⟩ :=
-          exists_subset_Ioc_setIntegral_pos hg0_meas hg_int hEp_meas hEp (fun x hx => hx) hε
-        let s : Set ℝ := Ep ∩ Ioc 0 t
-        have hs_meas : MeasurableSet s := hEp_meas.inter measurableSet_Ioc
-        have hμs : μ s ≠ ∞ := measure_ne_top μ s
-        let f : B := indicatorConstLp 2 hs_meas hμs (1 : ℝ)
-        have hfH : f ∈ H :=
-          (indicatorConstLp_coeFn (p := 2) (hs := hs_meas) (hμs := hμs) (c := (1 : ℝ))).mono
-            fun x hx => by
-              dsimp [f]
-              rw [hx]
-              by_cases hxs : x ∈ s
-              · exact ⟨1, by simp [hxs]⟩
-              · exact ⟨0, by simp [hxs]⟩
-        have hs_sub : s ⊆ Ioc 0 1 := inter_subset_right.trans (Ioc_subset_Ioc_right ht_ioc.2)
-        have hσf : σ f = ∫ x in s, g0 x ∂volume := by
-          have h1 : σ f = ⟪g, f⟫_ℝ := (InnerProductSpace.toDual_symm_apply).symm
-          rw [h1, real_inner_comm, L2.inner_indicatorConstLp_one hs_meas hμs g]
-          have hcongr : ∫ x in s, g x ∂μ = ∫ x in s, g0 x ∂μ :=
-            setIntegral_congr_ae hs_meas (hg0_ae.mono fun x hx _ => hx)
-          rw [hcongr]
-          dsimp [μ]
-          rw [Measure.restrict_restrict hs_meas, inter_eq_left.mpr hs_sub]
-        refine ⟨f, hfH, ?_, ?_⟩ <;> rwa [hσf]
-      · have hg_neg_int : Integrable (-g0) μ := hg_int.neg
-        obtain ⟨t, ht_ioc, hpos, hlt⟩ :=
-          exists_subset_Ioc_setIntegral_pos hg0_meas.neg hg_neg_int hEn_meas hEn
-            (fun x hx => neg_pos.mpr hx) hε
-        let s : Set ℝ := En ∩ Ioc 0 t
-        have hs_meas : MeasurableSet s := hEn_meas.inter measurableSet_Ioc
-        have hμs : μ s ≠ ∞ := measure_ne_top μ s
-        let f : B := -indicatorConstLp 2 hs_meas hμs (1 : ℝ)
-        have hfH : f ∈ H := H.neg_mem
-          ((indicatorConstLp_coeFn (p := 2) (hs := hs_meas) (hμs := hμs) (c := (1 : ℝ))).mono
-            fun x hx => by
-              rw [hx]
-              by_cases hxs : x ∈ s
-              · exact ⟨1, by simp [hxs]⟩
-              · exact ⟨0, by simp [hxs]⟩)
-        have hs_sub : s ⊆ Ioc 0 1 := inter_subset_right.trans (Ioc_subset_Ioc_right ht_ioc.2)
-        have hσf : σ f = ∫ x in s, (-g0) x ∂volume := by
-          have h1 : σ f = -σ (indicatorConstLp 2 hs_meas hμs (1 : ℝ)) := map_neg σ _
-          have h2 : σ (indicatorConstLp 2 hs_meas hμs (1 : ℝ)) = ⟪g, indicatorConstLp 2 hs_meas hμs (1 : ℝ)⟫_ℝ :=
-            (InnerProductSpace.toDual_symm_apply).symm
-          rw [h1, h2, real_inner_comm, L2.inner_indicatorConstLp_one hs_meas hμs g]
-          have hcongr : ∫ x in s, g x ∂μ = ∫ x in s, g0 x ∂μ :=
-            setIntegral_congr_ae hs_meas (hg0_ae.mono fun x hx _ => hx)
-          rw [hcongr]
-          dsimp [μ]
-          rw [Measure.restrict_restrict hs_meas, inter_eq_left.mpr hs_sub, integral_neg]
-        refine ⟨f, hfH, ?_, ?_⟩ <;> rwa [hσf]
-  obtain ⟨V, hV⟩ := hmain B H h_all
-  have hμ_univ : μ univ ≠ ∞ := measure_ne_top μ univ
-  let f1 : B := indicatorConstLp 2 MeasurableSet.univ hμ_univ (1 : ℝ)
-  have hf1H : f1 ∈ H :=
-    (indicatorConstLp_coeFn (p := 2) (hs := MeasurableSet.univ) (hμs := hμ_univ) (c := (1 : ℝ))).mono
-      fun x hx => by
-        dsimp [f1]
-        rw [hx]
-        exact ⟨1, by simp⟩
+      have hdense := AddSubgroup.dense_of_not_isolated_zero (H.map σ.toLinearMap.toAddMonoidHom) ?_
+      · have hcoe : ((H.map σ.toLinearMap.toAddMonoidHom : AddSubgroup ℝ) : Set ℝ)
+            = σ '' (H : Set (Lp ℝ 2 μ)) := by
+          ext y; simp
+        rwa [hcoe] at hdense
+      · intro ε hε
+        obtain ⟨E, hE, h1, h2⟩ := OMA.aux_small μ hμ g hg ε hε
+        have hval : σ (indicatorConstLp 2 hE (measure_ne_top μ E) (1 : ℝ))
+            = ∫ x in E, g x ∂μ := by
+          rw [hσ, real_inner_comm, L2.inner_indicatorConstLp_one]
+        rcases le_or_gt 0 (∫ x in E, g x ∂μ) with hs | hs
+        · rw [abs_of_nonneg hs] at h1 h2
+          refine ⟨_, ⟨_, hind E hE, rfl⟩, ?_⟩
+          show σ _ ∈ Set.Ioo 0 ε
+          rw [hval]; exact ⟨h1, h2⟩
+        · rw [abs_of_neg hs] at h1 h2
+          refine ⟨_, ⟨_, H.neg_mem (hind E hE), rfl⟩, ?_⟩
+          show σ _ ∈ Set.Ioo 0 ε
+          rw [map_neg, hval]; exact ⟨h1, h2⟩
+  obtain ⟨V, hV⟩ := Hmain (Lp ℝ 2 μ) H hyp
+  set f1 : Lp ℝ 2 μ := indicatorConstLp 2 MeasurableSet.univ (measure_ne_top μ Set.univ) (1 : ℝ)
+    with hf1
   have hf1V : f1 ∈ V := by
-    rw [← SetLike.mem_coe, hV]
-    exact subset_closure hf1H
-  have hhalfV : (1 / 2 : ℝ) • f1 ∈ V := V.smul_mem (1 / 2 : ℝ) hf1V
-  have hhalf_cl : (1 / 2 : ℝ) • f1 ∈ closure (H : Set B) := by
-    rwa [← hV]
-  rw [Metric.mem_closure_iff] at hhalf_cl
-  obtain ⟨h, hhH, hdist⟩ := hhalf_cl (1 / 2) (by norm_num)
-  let c_half : B := indicatorConstLp 2 MeasurableSet.univ hμ_univ (1 / 2 : ℝ)
-  have hnorm_half : ‖c_half‖ = 1 / 2 := by
-    rw [norm_indicatorConstLp (by norm_num) ENNReal.ofNat_ne_top]
-    have hμ_real : μ.real univ = 1 := by simp [μ, measureReal_def]
-    rw [hμ_real]
-    norm_num
-  have h_ae : ∀ᵐ x ∂μ, ‖c_half x‖ ≤ ‖((1 / 2 : ℝ) • f1 - h) x‖ := by
-    have h1 := indicatorConstLp_coeFn (p := 2) (hs := MeasurableSet.univ) (hμs := hμ_univ) (c := (1 : ℝ))
-    have h2 := indicatorConstLp_coeFn (p := 2) (hs := MeasurableSet.univ) (hμs := hμ_univ) (c := (1 / 2 : ℝ))
-    have h3 := Lp.coeFn_sub ((1 / 2 : ℝ) • f1) h
-    have h4 := Lp.coeFn_smul (1 / 2 : ℝ) f1
-    filter_upwards [h1, h2, h3, h4, hhH] with x hx1 hx2 hx3 hx4 ⟨k, hk⟩
-    have hfx1 : f1 x = 1 := by
-      dsimp [f1]
-      rw [hx1]
-      simp
-    have hcx2 : c_half x = 1 / 2 := by
-      dsimp [c_half]
-      rw [hx2]
-      simp
-    rw [hcx2, hx3, Pi.sub_apply, hx4, Pi.smul_apply, smul_eq_mul, hfx1, hk, mul_one,
-      Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-    exact int_dist_ge_half k
-  have hle : ‖c_half‖ ≤ ‖(1 / 2 : ℝ) • f1 - h‖ := by
-    rw [Lp.norm_def, Lp.norm_def]
-    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) (eLpNorm_mono_ae h_ae)
+    have : f1 ∈ (V : Set (Lp ℝ 2 μ)) := by
+      rw [hV]; exact subset_closure (hind Set.univ MeasurableSet.univ)
+    exact this
+  have hhalf : (1 / 2 : ℝ) • f1 ∈ closure (H : Set (Lp ℝ 2 μ)) := by
+    rw [← hV]; exact V.smul_mem _ hf1V
+  obtain ⟨h, hh, hdist⟩ := Metric.mem_closure_iff.1 hhalf (1 / 2) (by norm_num)
   rw [dist_eq_norm] at hdist
-  linarith
-
-end OMA.Proof_mo_203958
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_203958.main) := OMA.Proof_mo_203958.main_disproof
+  have hae : ∀ᵐ x ∂μ, (1 / 2 : ℝ) ≤ |((1 / 2 : ℝ) • f1 - h) x| := by
+    filter_upwards [Lp.coeFn_sub ((1 / 2 : ℝ) • f1) h, Lp.coeFn_smul (1 / 2 : ℝ) f1,
+      indicatorConstLp_coeFn (p := 2) (hs := MeasurableSet.univ)
+        (hμs := measure_ne_top μ Set.univ) (c := (1 : ℝ)), (hHmem h).1 hh] with x h1 h2 h3 h4
+    obtain ⟨k, hk⟩ := h4
+    rw [h1, Pi.sub_apply, h2, Pi.smul_apply, hf1, h3, hk]
+    simp only [Set.indicator_univ, smul_eq_mul, mul_one]
+    rcases le_or_gt k 0 with hk0 | hk0
+    · have : (k : ℝ) ≤ 0 := by exact_mod_cast hk0
+      rw [abs_of_nonneg (by linarith)]; linarith
+    · have : (1 : ℝ) ≤ k := by exact_mod_cast hk0
+      rw [abs_of_nonpos (by linarith)]; linarith
+  have hnorm := OMA.aux_norm μ _ hae
+  have hμuniv : μ.real Set.univ = 1 := by
+    simp [hμ, Measure.real]
+  rw [hμuniv] at hnorm
+  nlinarith [norm_nonneg ((1 / 2 : ℝ) • f1 - h)]

@@ -186,13 +186,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a186864.main := by
   refine ⟨fun n hn => OMA.S_oeis_a186864.a_poly n hn, ?_, ?_⟩
   · intro n hn
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-    have h0 := OMA.S_oeis_a186864.a_poly (k + 7) (by omega)
-    have h1 := OMA.S_oeis_a186864.a_poly (k + 6) (by omega)
-    have h2 := OMA.S_oeis_a186864.a_poly (k + 5) (by omega)
-    have h3 := OMA.S_oeis_a186864.a_poly (k + 4) (by omega)
-    simp only [show k + 7 - 1 = k + 6 from rfl, show k + 7 - 2 = k + 5 from rfl, show k + 7 - 3 = k + 4 from rfl]
-    push_cast at *
-    linarith
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg, OMA.S_oeis_a186864.a_poly]
+    push_cast
+    ring
   · ext n
     show coeff n (mk (fun n => ((OMA.S_oeis_a186864.a n : ℕ) : ℤ)) * (1 - PowerSeries.X) ^ 3) = coeff n (8 * PowerSeries.X ^ 3 * (151 + 386 * PowerSeries.X + 96 * PowerSeries.X ^ 2 - 49 * PowerSeries.X ^ 3))
     rw [OMA.S_oeis_a186864.gf3, OMA.S_oeis_a186864.rhs_coeff]
@@ -203,12 +199,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a186864.main := by
       have a3' : ((OMA.S_oeis_a186864.a 3 : ℕ) : ℤ) = 1208 := by rw [a3]; rfl
       interval_cases n <;> simp only [z0, z1, z2, a3', p4, p5, p6] <;> norm_num
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-      have h0 := OMA.S_oeis_a186864.a_poly (k + 7) (by omega)
-      have h1 := OMA.S_oeis_a186864.a_poly (k + 6) (by omega)
-      have h2 := OMA.S_oeis_a186864.a_poly (k + 5) (by omega)
-      have h3 := OMA.S_oeis_a186864.a_poly (k + 4) (by omega)
-      simp only [show 1 ≤ k + 7 by omega, show 2 ≤ k + 7 by omega, show 3 ≤ k + 7 by omega, if_true,
-        show k + 7 - 1 = k + 6 from rfl, show k + 7 - 2 = k + 5 from rfl, show k + 7 - 3 = k + 4 from rfl]
-      simp only [show k + 7 ≠ 3 by omega, show k + 7 ≠ 4 by omega, show k + 7 ≠ 5 by omega, show k + 7 ≠ 6 by omega, if_false]
-      push_cast at *
-      linarith
+      simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg, OMA.S_oeis_a186864.a_poly]
+      push_cast
+      ring

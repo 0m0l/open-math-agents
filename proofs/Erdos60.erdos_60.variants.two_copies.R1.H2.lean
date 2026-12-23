@@ -28,23 +28,20 @@ structure Distinct {n : ℕ} (u v : Fin n) (p : Fin n × Fin n) : Prop where
 
 theorem cyc_injective {n : ℕ} {u v : Fin n} {p : Fin n × Fin n} (h : Distinct u v p) :
     Function.Injective (cyc u v p) := by
-  have := h.u1; have := h.u2; have := h.uv; have := h.p12; have := h.p1v; have := h.p2v
+  rcases h with ⟨hu₁, hu₂, huv, hp, h₁v, h₂v⟩
   intro i j hij
   fin_cases i <;> fin_cases j <;> simp [cyc] at hij ⊢ <;> simp_all
 
-theorem cyc_adj {n : ℕ} (G : SimpleGraph (Fin n)) {u v : Fin n} {p : Fin n × Fin n}
+/-- The four-cycle copy given by a path and the closing edge. -/
+def cycCopy {n : ℕ} (G : SimpleGraph (Fin n)) {u v : Fin n} {p : Fin n × Fin n}
     (h1 : G.Adj u p.1) (h2 : G.Adj p.1 p.2) (h3 : G.Adj p.2 v) (h4 : G.Adj u v) :
-    ∀ {i j : Fin 4}, (cycleGraph 4).Adj i j → G.Adj (cyc u v p i) (cyc u v p j) := by
+    Distinct u v p → Copy (cycleGraph 4) G := by
+  intro hd
+  refine ⟨⟨cyc u v p, ?_⟩, cyc_injective hd⟩
   intro i j hij
   fin_cases i <;> fin_cases j <;> first
     | exact absurd hij (by decide)
     | simp only [cyc]; simp [h1, h2, h3, h4, h1.symm, h2.symm, h3.symm, h4.symm]
-
-/-- The four-cycle copy given by a path. -/
-def cycCopy {n : ℕ} (G : SimpleGraph (Fin n)) {u v : Fin n} {p : Fin n × Fin n}
-    (h1 : G.Adj u p.1) (h2 : G.Adj p.1 p.2) (h3 : G.Adj p.2 v) (h4 : G.Adj u v)
-    (hd : Distinct u v p) : Copy (cycleGraph 4) G :=
-  ⟨⟨cyc u v p, cyc_adj G h1 h2 h3 h4⟩, cyc_injective hd⟩
 
 theorem toSubgraph_adj_iff {n : ℕ} {G : SimpleGraph (Fin n)} (c : Copy (cycleGraph 4) G)
     (x y : Fin n) :
@@ -79,21 +76,25 @@ theorem OMA.solution : OMA.R_Erdos60_erdos_60_variants_two_copies_R1.H2 := by
     simp only [φ, dif_pos hp', dif_pos hq'] at hpq
     have dp := dist p hp'
     have dq := dist q hq'
-    have a1 : (cycCopy G (hFG hp'.1) (hFG hp'.2.1) (hFG hp'.2.2) huv dp).toSubgraph.Adj u p.1 :=
-      (toSubgraph_adj_iff _ _ _).mpr ⟨0, 1, by decide, rfl, rfl⟩
-    have a2 : (cycCopy G (hFG hp'.1) (hFG hp'.2.1) (hFG hp'.2.2) huv dp).toSubgraph.Adj p.2 v :=
-      (toSubgraph_adj_iff _ _ _).mpr ⟨2, 3, by decide, rfl, rfl⟩
+    let cp := cycCopy G (hFG hp'.1) (hFG hp'.2.1) (hFG hp'.2.2) huv dp
+    have a1 := (toSubgraph_adj_iff cp u p.1).mpr ⟨0, 1, by decide, rfl, rfl⟩
+    have a2 := (toSubgraph_adj_iff cp p.2 v).mpr ⟨2, 3, by decide, rfl, rfl⟩
+    dsimp only [cp] at a1 a2
     rw [hpq, toSubgraph_adj_iff] at a1 a2
-    have := dp.u1; have := dp.u2; have := dp.uv; have := dp.p12; have := dp.p1v; have := dp.p2v
-    have := dq.u1; have := dq.u2; have := dq.p12; have := dq.p1v; have := dq.p2v
     obtain ⟨a, b, hab, ha, hb⟩ := a1
     obtain ⟨c, d, hcd, hc, hd⟩ := a2
+    have ha₀ : a = 0 := cyc_injective dq (show cyc u v q a = cyc u v q 0 from ha)
+    have hd₃ : d = 3 := cyc_injective dq (show cyc u v q d = cyc u v q 3 from hd)
+    subst a
+    subst d
     have e1 : q.1 = p.1 := by
-      fin_cases a <;> fin_cases b <;> first
+      fin_cases b <;> first
         | exact absurd hab (by decide)
-        | (simp [cycCopy, cyc] at ha hb; simp_all)
+        | simpa [cycCopy, cyc] using hb
+        | exfalso; exact dp.p1v (by simpa [cycCopy, cyc] using hb.symm)
     have e2 : q.2 = p.2 := by
-      fin_cases c <;> fin_cases d <;> first
+      fin_cases c <;> first
         | exact absurd hcd (by decide)
-        | (simp [cycCopy, cyc] at hc hd; simp_all)
+        | simpa [cycCopy, cyc] using hc
+        | exfalso; exact dp.u2 (by simpa [cycCopy, cyc] using hc)
     exact Prod.ext e1.symm e2.symm

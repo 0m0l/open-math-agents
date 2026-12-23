@@ -46,9 +46,8 @@ lemma comb_mass (K : ℕ) {d : ℝ} (hd : d ≤ 1) :
     volume (comb K d) = ENNReal.ofReal d := by
   have hm : 1 < 2*K.factorial := by have := K.factorial_pos; omega
   rw [comb, (ergodic_nsmul hm).toMeasurePreserving.measure_preimage
-    Metric.isClosed_closedBall.measurableSet.nullMeasurableSet, volume_closedBall]
-  congr 1
-  rw [show 2*(d/2) = d by ring, min_eq_right hd]
+    Metric.isClosed_closedBall.measurableSet.nullMeasurableSet, volume_closedBall,
+    mul_div_cancel₀ d two_ne_zero, min_eq_right hd]
 
 set_option maxHeartbeats 800000 in
 lemma comb_low (K : ℕ) (d : ℝ) {n : ℤ} (hn : n ≠ 0) (hk : n.natAbs ≤ K) :
@@ -61,23 +60,17 @@ lemma comb_low (K : ℕ) (d : ℝ) {n : ℤ} (hn : n ≠ 0) (hk : n.natAbs ≤ K
   obtain ⟨j,hj⟩ := hdiv
   have hreal : (K.factorial : ℝ) = (n : ℝ)*j := by exact_mod_cast hj
   have hshift : (2*K.factorial) • t = 0 := by
-    change (2*K.factorial) • ((1 / 2 / (n : ℝ) : ℝ) : UnitAddCircle) = 0
-    rw [← QuotientAddGroup.mk_nsmul, nsmul_eq_mul]
-    push_cast
-    rw [hreal]
-    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
-    rw [show (2*((n : ℝ)*j))*(1/2/n) = j by field_simp]
-    exact (AddCircle.coe_eq_zero_iff _).mpr ⟨j, by simp⟩
+    rw [← QuotientAddGroup.mk_nsmul, AddCircle.coe_eq_zero_iff]
+    exact ⟨j, by simp [hreal]; field_simp⟩
   have hmem (x : UnitAddCircle) : x + t ∈ comb K d ↔ x ∈ comb K d := by
     unfold comb
     simp only [Set.mem_preimage, smul_add, hshift, add_zero]
   rw [moment, ← integral_indicator (comb_meas K d)]
   apply integral_eq_zero_of_add_right_eq_neg (g := t)
   intro x
-  by_cases hx : x ∈ comb K d
-  · simp only [Set.indicator_of_mem hx, Set.indicator_of_mem ((hmem _).mpr hx)]
-    exact fourier_add_half_inv_index hn zero_lt_one x
-  · simp only [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt (hmem x).mp hx), neg_zero]
+  simp only [indicator_apply, hmem]
+  split_ifs
+  exacts [fourier_add_half_inv_index hn zero_lt_one x, neg_zero.symm]
 
 lemma lower_bound (α : ℕ → ℝ) (hα : ∀ n, 1 ≤ α n) (hm : Monotone α)
     (E : Set UnitAddCircle) (hE : MeasurableSet E) (he : volume.real E ≤ 1/4)
@@ -97,11 +90,9 @@ lemma lower_bound (α : ℕ → ℝ) (hα : ∀ n, 1 ≤ α n) (hm : Monotone α
     have h := (energy_sum hE).sub (energy_sum hF)
     rwa [hdif, sub_sub_cancel] at h
   have hlow {n : ℤ} (hn : n ≠ 0) (hk : n.natAbs ≤ K) : D n = 0 := by
-    have hint : Integrable (fourier n : C(UnitAddCircle,ℂ)) volume :=
-      (fourier n).continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have heq : moment F n = moment E n := by
       change (∫ t in E \ S, fourier n t) = _
-      rw [setIntegral_sdiff hS hint.integrableOn hsub, ← moment, ← moment, comb_low K d hn hk,
+      rw [setIntegral_sdiff hS ((map_continuous _).integrable_of_hasCompactSupport (.of_compactSpace _)).integrableOn hsub, ← moment, ← moment, comb_low K d hn hk,
         sub_zero]
     simp [D, energy, heq]
   let c := D 0
@@ -110,16 +101,13 @@ lemma lower_bound (α : ℕ → ℝ) (hα : ∀ n, 1 ≤ α n) (hm : Monotone α
   have hsum' := (hds.sub (hasSum_ite_eq (0 : ℤ) c)).mul_left (α K)
   have hnon i : 0 ≤ α i := le_trans zero_le_one (hα i)
   have hg (n : ℤ) : α K * (D n - (if n = 0 then c else 0)) ≤ energy E n * α n.natAbs := by
+    have h1 := mul_nonneg (sq_nonneg ‖moment E n‖) (hnon n.natAbs)
     rcases eq_or_ne n 0 with rfl | hn
-    · simp only [ite_true, c, sub_self, mul_zero]
-      exact mul_nonneg (sq_nonneg _) (hnon _)
-    · simp only [if_neg hn, sub_zero]
-      rcases le_total K n.natAbs with hk | hk
-      · calc
-          _ ≤ α K * energy E n := mul_le_mul_of_nonneg_left (sub_le_self _ (sq_nonneg _)) (hnon _)
-          _ ≤ _ := by rw [mul_comm]; exact mul_le_mul_of_nonneg_left (hm hk) (sq_nonneg _)
-      · rw [hlow hn hk, mul_zero]
-        exact mul_nonneg (sq_nonneg _) (hnon _)
+    · simpa [c, energy] using h1
+    rcases le_total K n.natAbs with hk | hk
+    · simp only [hn, D, energy, if_false, sub_zero]
+      nlinarith [mul_nonneg (hnon K) (sq_nonneg ‖moment F n‖), mul_le_mul_of_nonneg_left (hm hk) (sq_nonneg ‖moment E n‖)]
+    · simpa [hn, hlow hn hk, energy] using h1
   refine le_trans (mul_le_mul_of_nonneg_left ?_ (hnon _)) (hasSum_le hg hsum' hsum.hasSum)
   rw [hc]
   nlinarith [mul_nonneg hd (sub_nonneg.mpr he), sq_nonneg d]
@@ -134,8 +122,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_66206.main := by
   let d (k : ℕ) : ℝ := (1/4) / 2 / 2^k
   have hd (k : ℕ) : 0 < d k := by dsimp [d]; positivity
   have hsum : HasSum d (1/4) := hasSum_geometric_two' _
-  have hsmall (k : ℕ) : d k ≤ 1 := le_trans
-    (hsum.summable.le_tsum k (fun i _ => (hd i).le)) (by rw [hsum.tsum_eq]; norm_num)
+  have hsmall (k : ℕ) : d k ≤ 1 := (div_le_self (by norm_num) (one_le_pow₀ one_le_two)).trans (by norm_num)
   have hchoose (k : ℕ) : ∃ K, 2*(k+1 : ℝ) / d k ≤ α K :=
     (tendsto_atTop.mp hlim _).exists
   choose K hK using hchoose
@@ -147,9 +134,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_66206.main := by
       _ = ∑' k, ENNReal.ofReal (d k) := tsum_congr (fun k => comb_mass _ (hsmall k))
       _ = _ := by rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => (hd k).le) hsum.summable,
                   hsum.tsum_eq]
-  have he : volume.real E ≤ 1/4 := by
-    have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hmass
-    rwa [ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1/4)] at h
+  have he : volume.real E ≤ 1/4 := ENNReal.toReal_le_of_le_ofReal (by norm_num) hmass
   refine ⟨E,hE,?_⟩
   intro hf
   change Summable (fun n : ℤ => energy E n * α n.natAbs) at hf

@@ -10,9 +10,9 @@ private def ppList77 : List ℕ :=
   [1, 2, 3, 4, 5, 7, 8, 9, 11, 13, 16, 17, 19, 23, 25, 27, 29, 31, 32,
    37, 41, 43, 47, 49, 53, 59, 61, 64, 67, 71, 73]
 
-private lemma prime_pow_of_prime {p e : ℕ} (hp : p.Prime) (he : 1 ≤ e) :
+private lemma prime_pow_of_prime (p e : ℕ) (hp : p.Prime := by norm_num) (he : 0 < e := by norm_num) :
     isPrimePowerOrOne (p ^ e) :=
-  Or.inr ⟨p, e, hp.prime, by omega, rfl⟩
+  Or.inr ⟨p, e, hp.prime, he, rfl⟩
 
 private lemma isPPOrOne_of_mem_ppList77 {x : ℕ} (hx : x ∈ ppList77) :
     isPrimePowerOrOne x := by
@@ -20,83 +20,26 @@ private lemma isPPOrOne_of_mem_ppList77 {x : ℕ} (hx : x ∈ ppList77) :
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Or.inl rfl
-  · exact prime_pow_of_prime (p := 2) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 3) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 2) (e := 2) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 5) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 7) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 2) (e := 3) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 3) (e := 2) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 11) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 13) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 2) (e := 4) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 17) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 19) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 23) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 5) (e := 2) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 3) (e := 3) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 29) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 31) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 2) (e := 5) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 37) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 41) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 43) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 47) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 7) (e := 2) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 53) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 59) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 61) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 2) (e := 6) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 67) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 71) (e := 1) (by norm_num) (by omega)
-  · exact prime_pow_of_prime (p := 73) (e := 1) (by norm_num) (by omega)
+  exacts [Or.inl rfl, prime_pow_of_prime 2 1, prime_pow_of_prime 3 1, prime_pow_of_prime 2 2,
+    prime_pow_of_prime 5 1, prime_pow_of_prime 7 1, prime_pow_of_prime 2 3, prime_pow_of_prime 3 2,
+    prime_pow_of_prime 11 1, prime_pow_of_prime 13 1, prime_pow_of_prime 2 4,
+    prime_pow_of_prime 17 1, prime_pow_of_prime 19 1, prime_pow_of_prime 23 1,
+    prime_pow_of_prime 5 2, prime_pow_of_prime 3 3, prime_pow_of_prime 29 1,
+    prime_pow_of_prime 31 1, prime_pow_of_prime 2 5, prime_pow_of_prime 37 1,
+    prime_pow_of_prime 41 1, prime_pow_of_prime 43 1, prime_pow_of_prime 47 1,
+    prime_pow_of_prime 7 2, prime_pow_of_prime 53 1, prime_pow_of_prime 59 1,
+    prime_pow_of_prime 61 1, prime_pow_of_prime 2 6, prime_pow_of_prime 67 1,
+    prime_pow_of_prime 71 1, prime_pow_of_prime 73 1]
 
-/-- `gcd (a * b) k = gcd a k * gcd b k` whenever `Nat.Coprime a b`. -/
 private lemma gcd_mul_of_coprime {a b k : ℕ} (hcop : Nat.Coprime a b) :
     Nat.gcd (a * b) k = Nat.gcd a k * Nat.gcd b k := by
-  by_cases hk0 : k = 0
-  · subst hk0; simp
-  by_cases ha0 : a = 0
-  · subst ha0
-    have hb1 : b = 1 := (Nat.coprime_zero_left b).mp hcop
-    subst hb1; simp
-  apply Nat.dvd_antisymm
-  · set g := Nat.gcd (a * b) k
-    set g1 := Nat.gcd g a
-    have hg1_pos : 0 < g1 := Nat.gcd_pos_of_pos_right g (Nat.pos_of_ne_zero ha0)
-    have hg1_ne : g1 ≠ 0 := ne_of_gt hg1_pos
-    obtain ⟨r, hr⟩ := Nat.gcd_dvd_left g a
-    have hr' : g = g1 * r := hr
-    have hg1_dvd_a : g1 ∣ a := Nat.gcd_dvd_right g a
-    have hg1_dvd_k : g1 ∣ k := (Nat.gcd_dvd_left g a).trans (Nat.gcd_dvd_right (a * b) k)
-    have hg1_dvd_gak : g1 ∣ Nat.gcd a k := Nat.dvd_gcd hg1_dvd_a hg1_dvd_k
-    have hr_dvd_k : r ∣ k := (dvd_mul_left r g1).trans (hr' ▸ Nat.gcd_dvd_right (a * b) k)
-    have hr_dvd_b : r ∣ b := by
-      have hg_dvd_ab : g ∣ a * b := Nat.gcd_dvd_left (a * b) k
-      obtain ⟨q, hq⟩ := hg1_dvd_a
-      have hcop_rq : Nat.Coprime r q := by
-        have hgcd : Nat.gcd (g1 * r) (g1 * q) = g1 := by rw [← hr', ← hq]
-        rw [Nat.gcd_mul_left] at hgcd
-        exact Nat.eq_of_mul_eq_mul_left hg1_pos (hgcd.trans (mul_one g1).symm)
-      have hr_dvd_qb : r ∣ q * b := by
-        rcases hg_dvd_ab with ⟨t, ht⟩
-        rw [hr', hq] at ht
-        have hmul : g1 * (q * b) = g1 * (r * t) := by linarith
-        exact ⟨t, mul_left_cancel₀ hg1_ne hmul⟩
-      exact hcop_rq.dvd_of_dvd_mul_left hr_dvd_qb
-    have hr_dvd_gbk : r ∣ Nat.gcd b k := Nat.dvd_gcd hr_dvd_b hr_dvd_k
-    rw [hr']
-    exact mul_dvd_mul hg1_dvd_gak hr_dvd_gbk
-  · have hcop_g : Nat.Coprime (Nat.gcd a k) (Nat.gcd b k) :=
-      (hcop.coprime_dvd_left (Nat.gcd_dvd_left a k)).coprime_dvd_right (Nat.gcd_dvd_left b k)
-    exact Nat.dvd_gcd (mul_dvd_mul (Nat.gcd_dvd_left a k) (Nat.gcd_dvd_left b k))
-      (hcop_g.mul_dvd_of_dvd_of_dvd (Nat.gcd_dvd_right a k) (Nat.gcd_dvd_right b k))
+  rw [Nat.gcd_comm, hcop.gcd_mul, Nat.gcd_comm k a, Nat.gcd_comm k b]
 
 /-- Necessary condition for `validA307616 n k`: if `a * b ≤ n` with `2 ≤ a, b` and `Nat.Coprime a b`,
 then `a ∣ k ∨ b ∣ k`. -/
 private lemma dvd_or_dvd_of_valid {n k a b : ℕ} (hv : validA307616 n k)
-    (ha : 2 ≤ a) (hb : 2 ≤ b) (hcop : Nat.Coprime a b) (hle : a * b ≤ n) :
+    (ha : 2 ≤ a := by norm_num) (hb : 2 ≤ b := by norm_num) (hcop : Nat.Coprime a b := by norm_num)
+    (hle : a * b ≤ n := by norm_num) :
     a ∣ k ∨ b ∣ k := by
   by_contra hneither
   push Not at hneither
@@ -162,14 +105,14 @@ private lemma le_of_dvd_pos {a k : ℕ} (hk : 1 ≤ k) (h : a ∣ k) : a ≤ k :
   Nat.le_of_dvd (by omega) h
 
 private lemma dvd_mul3 {a b c k : ℕ} (ha : a ∣ k) (hb : b ∣ k) (hc : c ∣ k)
-    (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
-    a * b * c ∣ k :=
-  (hab.mul_dvd_of_dvd_of_dvd ha hb).trans (dvd_refl _) |> fun _ =>
-    (hac.mul_left hbc).mul_dvd_of_dvd_of_dvd (hab.mul_dvd_of_dvd_of_dvd ha hb) hc
+    (hab : Nat.Coprime a b := by norm_num) (hac : Nat.Coprime a c := by norm_num)
+    (hbc : Nat.Coprime b c := by norm_num) : a * b * c ∣ k :=
+  (hac.mul_left hbc).mul_dvd_of_dvd_of_dvd (hab.mul_dvd_of_dvd_of_dvd ha hb) hc
 
 private lemma dvd_mul4 {a b c d k : ℕ} (ha : a ∣ k) (hb : b ∣ k) (hc : c ∣ k) (hd : d ∣ k)
-    (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
-    (had : Nat.Coprime a d) (hbd : Nat.Coprime b d) (hcd : Nat.Coprime c d) :
+    (hab : Nat.Coprime a b := by norm_num) (hac : Nat.Coprime a c := by norm_num)
+    (hbc : Nat.Coprime b c := by norm_num) (had : Nat.Coprime a d := by norm_num)
+    (hbd : Nat.Coprime b d := by norm_num) (hcd : Nat.Coprime c d := by norm_num) :
     a * b * c * d ∣ k :=
   ((had.mul_left hbd).mul_left hcd).mul_dvd_of_dvd_of_dvd (dvd_mul3 ha hb hc hab hac hbc) hd
 
@@ -182,55 +125,55 @@ private lemma valid76_structure {k : ℕ} (hv : validA307616 76 k) :
     · by_cases h5 : 5 ∣ k
       · by_cases h8 : 8 ∣ k
         · left
-          refine ⟨h8, h3, h5, dvd_or_dvd_of_valid hv (by omega) (by omega) (by norm_num) (by omega)⟩
+          refine ⟨h8, h3, h5, dvd_or_dvd_of_valid hv⟩
         · right
-          have h7 : 7 ∣ k := (dvd_or_dvd_of_valid hv (a := 8) (b := 7) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h8
-          have h9 : 9 ∣ k := (dvd_or_dvd_of_valid hv (a := 8) (b := 9) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h8
+          have h7 : 7 ∣ k := (dvd_or_dvd_of_valid hv (a := 8) (b := 7)).resolve_left h8
+          have h9 : 9 ∣ k := (dvd_or_dvd_of_valid hv (a := 8) (b := 9)).resolve_left h8
           have hdvd : 4 * 9 * 5 * 7 ∣ k :=
-            dvd_mul4 h4 h9 h5 h7 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+            dvd_mul4 h4 h9 h5 h7
           exact le_trans (by norm_num) (le_of_dvd_pos hk1 hdvd)
       · right
-        have h8 : 8 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 8) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h5
-        have h9 : 9 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 9) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h5
-        have h7 : 7 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 7) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h5
-        have h11 : 11 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 11) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h5
+        have h8 : 8 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 8)).resolve_left h5
+        have h9 : 9 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 9)).resolve_left h5
+        have h7 : 7 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 7)).resolve_left h5
+        have h11 : 11 ∣ k := (dvd_or_dvd_of_valid hv (a := 5) (b := 11)).resolve_left h5
         have hdvd : 8 * 9 * 7 * 11 ∣ k :=
-          dvd_mul4 h8 h9 h7 h11 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+          dvd_mul4 h8 h9 h7 h11
         exact le_trans (by norm_num) (le_of_dvd_pos hk1 hdvd)
     · right
-      have h11 : 11 ∣ k := (dvd_or_dvd_of_valid hv (a := 3) (b := 11) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h3
-      have h13 : 13 ∣ k := (dvd_or_dvd_of_valid hv (a := 3) (b := 13) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h3
-      have h17 : 17 ∣ k := (dvd_or_dvd_of_valid hv (a := 3) (b := 17) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h3
+      have h11 : 11 ∣ k := (dvd_or_dvd_of_valid hv (a := 3) (b := 11)).resolve_left h3
+      have h13 : 13 ∣ k := (dvd_or_dvd_of_valid hv (a := 3) (b := 13)).resolve_left h3
+      have h17 : 17 ∣ k := (dvd_or_dvd_of_valid hv (a := 3) (b := 17)).resolve_left h3
       have hdvd : 11 * 13 * 17 ∣ k :=
-        dvd_mul3 h11 h13 h17 (by norm_num) (by norm_num) (by norm_num)
+        dvd_mul3 h11 h13 h17
       exact le_trans (by norm_num) (le_of_dvd_pos hk1 hdvd)
   · right
-    have h11 : 11 ∣ k := (dvd_or_dvd_of_valid hv (a := 4) (b := 11) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h4
-    have h13 : 13 ∣ k := (dvd_or_dvd_of_valid hv (a := 4) (b := 13) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h4
-    have h17 : 17 ∣ k := (dvd_or_dvd_of_valid hv (a := 4) (b := 17) (by omega) (by omega) (by norm_num) (by omega)).resolve_left h4
+    have h11 : 11 ∣ k := (dvd_or_dvd_of_valid hv (a := 4) (b := 11)).resolve_left h4
+    have h13 : 13 ∣ k := (dvd_or_dvd_of_valid hv (a := 4) (b := 13)).resolve_left h4
+    have h17 : 17 ∣ k := (dvd_or_dvd_of_valid hv (a := 4) (b := 17)).resolve_left h4
     have hdvd : 11 * 13 * 17 ∣ k :=
-      dvd_mul3 h11 h13 h17 (by norm_num) (by norm_num) (by norm_num)
+      dvd_mul3 h11 h13 h17
     exact le_trans (by norm_num) (le_of_dvd_pos hk1 hdvd)
 
 private lemma valid76_ge_360 {k : ℕ} (hv : validA307616 76 k) : 360 ≤ k := by
   rcases valid76_structure hv with ⟨h8, h3, h5, h9 | h7⟩ | hge
   · have hdvd : 8 * 9 * 5 ∣ k :=
-      dvd_mul3 h8 h9 h5 (by norm_num) (by norm_num) (by norm_num)
+      dvd_mul3 h8 h9 h5
     exact le_trans (by norm_num) (le_of_dvd_pos hv.1 hdvd)
   · have hdvd : 8 * 3 * 5 * 7 ∣ k :=
-      dvd_mul4 h8 h3 h5 h7 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      dvd_mul4 h8 h3 h5 h7
     exact le_trans (by norm_num) (le_of_dvd_pos hv.1 hdvd)
   · omega
 
 private lemma valid77_ge_840 {k : ℕ} (hv : validA307616 77 k) : 840 ≤ k := by
   have hv76 : validA307616 76 k := ⟨hv.1, fun i hi1 hi76 => hv.2 i hi1 (by omega)⟩
   rcases valid76_structure hv76 with ⟨h8, h3, h5, _⟩ | hge
-  · rcases dvd_or_dvd_of_valid hv (a := 7) (b := 11) (by omega) (by omega) (by norm_num) (by omega) with h7 | h11
+  · rcases dvd_or_dvd_of_valid hv (a := 7) (b := 11) with h7 | h11
     · have hdvd : 8 * 3 * 5 * 7 ∣ k :=
-        dvd_mul4 h8 h3 h5 h7 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+        dvd_mul4 h8 h3 h5 h7
       exact le_trans (by norm_num) (le_of_dvd_pos hv.1 hdvd)
     · have hdvd : 8 * 3 * 5 * 11 ∣ k :=
-        dvd_mul4 h8 h3 h5 h11 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+        dvd_mul4 h8 h3 h5 h11
       exact le_trans (by norm_num) (le_of_dvd_pos hv.1 hdvd)
   · omega
 

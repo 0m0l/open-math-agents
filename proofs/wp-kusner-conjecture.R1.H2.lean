@@ -283,209 +283,209 @@ lemma rg18 : rngOK F18 6 1 7 4 = true := by decide +kernel
 lemma rg19 : rngOK F19 4 1 0 4 = true := by decide +kernel
 
 /-- All 20 codes are chosen: they lie in one of the boxes of `AN20`. -/
-def C20 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18 q19 : ℕ) : Prop :=
-  AN20.any (fun a => inbox a.1 [q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19]) = true
+def C20 (A B C D E F G H I J K L M N O P Q R S T : ℕ) : Prop :=
+  AN20.any (fun a => inbox a.1 [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T]) = true
 
-instance C20Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18 q19 : ℕ) : Decidable (C20 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18 q19) := by
+instance C20Dec (A B C D E F G H I J K L M N O P Q R S T : ℕ) : Decidable (C20 A B C D E F G H I J K L M N O P Q R S T) := by
   unfold C20
   infer_instance
 
-def C19 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18 : ℕ) : Prop :=
-  ∀ q19 : ℕ, q19 < 2 * 4 + 1 → 2 * 1 ≤ q19 ∧ relok q6 q11 q19 0 1 ∧ relok q7 q10 q19 0 1 ∧ relok q8 q9 q19 0 1 →
-    C20 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18 q19
+def C19 (A B C D E F G H I J K L M N O P Q R S : ℕ) : Prop :=
+  ∀ T : ℕ, T < 2 * 4 + 1 → 2 * 1 ≤ T ∧ relok G L T 0 1 ∧ relok H K T 0 1 ∧ relok I J T 0 1 →
+    C20 A B C D E F G H I J K L M N O P Q R S T
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C19Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18 : ℕ) : Decidable (C19 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18) := by
+instance C19Dec (A B C D E F G H I J K L M N O P Q R S : ℕ) : Decidable (C19 A B C D E F G H I J K L M N O P Q R S) := by
   unfold C19
   infer_instance
 
-def C18 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 : ℕ) : Prop :=
-  ∀ q18 : ℕ, q18 < 2 * 4 + 1 → 2 * 1 ≤ q18 ∧ relok q0 q11 q18 0 1 ∧ relok q2 q10 q18 0 1 ∧ relok q5 q8 q18 0 1 →
-    C19 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 q18
+def C18 (A B C D E F G H I J K L M N O P Q R : ℕ) : Prop :=
+  ∀ S : ℕ, S < 2 * 4 + 1 → 2 * 1 ≤ S ∧ relok A L S 0 1 ∧ relok C K S 0 1 ∧ relok F I S 0 1 →
+    C19 A B C D E F G H I J K L M N O P Q R S
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C18Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17 : ℕ) : Decidable (C18 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17) := by
+instance C18Dec (A B C D E F G H I J K L M N O P Q R : ℕ) : Decidable (C18 A B C D E F G H I J K L M N O P Q R) := by
   unfold C18
   infer_instance
 
-def C17 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 : ℕ) : Prop :=
-  ∀ q17 : ℕ, q17 < 2 * 5 + 1 → 2 * 2 ≤ q17 ∧ relok q0 q17 q11 0 3 ∧ relok q1 q9 q17 0 1 ∧ relok q4 q7 q17 0 1 →
-    C18 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 q17
+def C17 (A B C D E F G H I J K L M N O P Q : ℕ) : Prop :=
+  ∀ R : ℕ, R < 2 * 5 + 1 → 2 * 2 ≤ R ∧ relok A R L 0 3 ∧ relok B J R 0 1 ∧ relok E H R 0 1 →
+    C18 A B C D E F G H I J K L M N O P Q R
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C17Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16 : ℕ) : Decidable (C17 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16) := by
+instance C17Dec (A B C D E F G H I J K L M N O P Q : ℕ) : Decidable (C17 A B C D E F G H I J K L M N O P Q) := by
   unfold C17
   infer_instance
 
-def C16 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 : ℕ) : Prop :=
-  AN16.any (fun a => inbox a.1 [q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15]) = true ∨
-    ∀ q16 : ℕ, q16 < 2 * 5 + 1 → 2 * 2 ≤ q16 ∧ relok q1 q16 q9 0 3 ∧ relok q2 q16 q10 0 3 ∧ relok q3 q6 q16 0 1 →
-    C17 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 q16
+def C16 (A B C D E F G H I J K L M N O P : ℕ) : Prop :=
+  AN16.any (fun a => inbox a.1 [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P]) = true ∨
+    ∀ Q : ℕ, Q < 2 * 5 + 1 → 2 * 2 ≤ Q ∧ relok B Q J 0 3 ∧ relok C Q K 0 3 ∧ relok D G Q 0 1 →
+    C17 A B C D E F G H I J K L M N O P Q
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C16Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15 : ℕ) : Decidable (C16 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15) := by
+instance C16Dec (A B C D E F G H I J K L M N O P : ℕ) : Decidable (C16 A B C D E F G H I J K L M N O P) := by
   unfold C16
   infer_instance
 
-def C15 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 : ℕ) : Prop :=
-  ∀ q15 : ℕ, q15 < 2 * 5 + 1 → 2 * 2 ≤ q15 ∧ relok q3 q15 q6 0 3 ∧ relok q4 q15 q7 0 3 ∧ relok q5 q15 q8 0 3 →
-    C16 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 q15
+def C15 (A B C D E F G H I J K L M N O : ℕ) : Prop :=
+  ∀ P : ℕ, P < 2 * 5 + 1 → 2 * 2 ≤ P ∧ relok D P G 0 3 ∧ relok E P H 0 3 ∧ relok F P I 0 3 →
+    C16 A B C D E F G H I J K L M N O P
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C15Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14 : ℕ) : Decidable (C15 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14) := by
+instance C15Dec (A B C D E F G H I J K L M N O : ℕ) : Decidable (C15 A B C D E F G H I J K L M N O) := by
   unfold C15
   infer_instance
 
-def C14 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 : ℕ) : Prop :=
-  ∀ q14 : ℕ, q14 < 2 * 5 + 1 → 2 * 2 ≤ q14 ∧ relok q1 q5 q14 0 1 ∧ relok q2 q4 q14 0 1 ∧ relok q14 q6 q11 0 3 →
-    C15 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 q14
+def C14 (A B C D E F G H I J K L M N : ℕ) : Prop :=
+  ∀ O : ℕ, O < 2 * 5 + 1 → 2 * 2 ≤ O ∧ relok B F O 0 1 ∧ relok C E O 0 1 ∧ relok O G L 0 3 →
+    C15 A B C D E F G H I J K L M N O
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C14Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13 : ℕ) : Decidable (C14 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13) := by
+instance C14Dec (A B C D E F G H I J K L M N : ℕ) : Decidable (C14 A B C D E F G H I J K L M N) := by
   unfold C14
   infer_instance
 
-def C13 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 : ℕ) : Prop :=
-  AN13.any (fun a => inbox a.1 [q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12]) = true ∨
-    ∀ q13 : ℕ, q13 < 2 * 5 + 1 → 2 * 2 ≤ q13 ∧ relok q0 q3 q13 0 1 ∧ relok q1 q13 q5 0 3 ∧ relok q13 q7 q10 0 3 →
-    C14 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 q13
+def C13 (A B C D E F G H I J K L M : ℕ) : Prop :=
+  AN13.any (fun a => inbox a.1 [A, B, C, D, E, F, G, H, I, J, K, L, M]) = true ∨
+    ∀ N : ℕ, N < 2 * 5 + 1 → 2 * 2 ≤ N ∧ relok A D N 0 1 ∧ relok B N F 0 3 ∧ relok N H K 0 3 →
+    C14 A B C D E F G H I J K L M N
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C13Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12 : ℕ) : Decidable (C13 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12) := by
+instance C13Dec (A B C D E F G H I J K L M : ℕ) : Decidable (C13 A B C D E F G H I J K L M) := by
   unfold C13
   infer_instance
 
-def C12 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 : ℕ) : Prop :=
-  ∀ q12 : ℕ, q12 < 2 * 4 + 1 → 2 * 1 ≤ q12 ∧ relok q0 q12 q3 0 3 ∧ relok q2 q12 q4 0 3 ∧ relok q12 q8 q9 0 3 →
-    C13 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 q12
+def C12 (A B C D E F G H I J K L : ℕ) : Prop :=
+  ∀ M : ℕ, M < 2 * 4 + 1 → 2 * 1 ≤ M ∧ relok A M D 0 3 ∧ relok C M E 0 3 ∧ relok M I J 0 3 →
+    C13 A B C D E F G H I J K L M
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C12Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11 : ℕ) : Decidable (C12 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11) := by
+instance C12Dec (A B C D E F G H I J K L : ℕ) : Decidable (C12 A B C D E F G H I J K L) := by
   unfold C12
   infer_instance
 
-def C11 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 : ℕ) : Prop :=
-  ∀ q11 : ℕ, q11 < 2 * 3 + 1 → 2 * 1 ≤ q11 ∧ relok q1 q10 q11 0 2 ∧ relok q2 q9 q11 0 2 ∧ relok q4 q8 q11 0 2 ∧ relok q5 q7 q11 0 2 →
-    C12 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 q11
+def C11 (A B C D E F G H I J K : ℕ) : Prop :=
+  ∀ L : ℕ, L < 2 * 3 + 1 → 2 * 1 ≤ L ∧ relok B K L 0 2 ∧ relok C J L 0 2 ∧ relok E I L 0 2 ∧ relok F H L 0 2 →
+    C12 A B C D E F G H I J K L
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C11Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10 : ℕ) : Decidable (C11 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10) := by
+instance C11Dec (A B C D E F G H I J K : ℕ) : Decidable (C11 A B C D E F G H I J K) := by
   unfold C11
   infer_instance
 
-def C10 (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 : ℕ) : Prop :=
-  ∀ q10 : ℕ, q10 < 2 * 3 + 1 → 2 * 1 ≤ q10 ∧ relok q0 q9 q10 0 2 ∧ relok q3 q8 q10 0 2 ∧ relok q5 q6 q10 0 2 →
-    C11 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 q10
+def C10 (A B C D E F G H I J : ℕ) : Prop :=
+  ∀ K : ℕ, K < 2 * 3 + 1 → 2 * 1 ≤ K ∧ relok A J K 0 2 ∧ relok D I K 0 2 ∧ relok F G K 0 2 →
+    C11 A B C D E F G H I J K
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C10Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 q9 : ℕ) : Decidable (C10 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9) := by
+instance C10Dec (A B C D E F G H I J : ℕ) : Decidable (C10 A B C D E F G H I J) := by
   unfold C10
   infer_instance
 
-def C9 (q0 q1 q2 q3 q4 q5 q6 q7 q8 : ℕ) : Prop :=
-  AN9.any (fun a => inbox a.1 [q0, q1, q2, q3, q4, q5, q6, q7, q8]) = true ∨
-    ∀ q9 : ℕ, q9 < 2 * 3 + 1 → 2 * 1 ≤ q9 ∧ relok q3 q7 q9 0 2 ∧ relok q4 q6 q9 0 2 →
-    C10 q0 q1 q2 q3 q4 q5 q6 q7 q8 q9
+def C9 (A B C D E F G H I : ℕ) : Prop :=
+  AN9.any (fun a => inbox a.1 [A, B, C, D, E, F, G, H, I]) = true ∨
+    ∀ J : ℕ, J < 2 * 3 + 1 → 2 * 1 ≤ J ∧ relok D H J 0 2 ∧ relok E G J 0 2 →
+    C10 A B C D E F G H I J
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C9Dec (q0 q1 q2 q3 q4 q5 q6 q7 q8 : ℕ) : Decidable (C9 q0 q1 q2 q3 q4 q5 q6 q7 q8) := by
+instance C9Dec (A B C D E F G H I : ℕ) : Decidable (C9 A B C D E F G H I) := by
   unfold C9
   infer_instance
 
-def C8 (q0 q1 q2 q3 q4 q5 q6 q7 : ℕ) : Prop :=
-  ∀ q8 : ℕ, q8 < 2 * 3 + 1 → 2 * 1 ≤ q8 ∧ relok q0 q7 q8 0 2 ∧ relok q2 q6 q8 0 2 →
-    C9 q0 q1 q2 q3 q4 q5 q6 q7 q8
+def C8 (A B C D E F G H : ℕ) : Prop :=
+  ∀ I : ℕ, I < 2 * 3 + 1 → 2 * 1 ≤ I ∧ relok A H I 0 2 ∧ relok C G I 0 2 →
+    C9 A B C D E F G H I
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C8Dec (q0 q1 q2 q3 q4 q5 q6 q7 : ℕ) : Decidable (C8 q0 q1 q2 q3 q4 q5 q6 q7) := by
+instance C8Dec (A B C D E F G H : ℕ) : Decidable (C8 A B C D E F G H) := by
   unfold C8
   infer_instance
 
-def C7 (q0 q1 q2 q3 q4 q5 q6 : ℕ) : Prop :=
-  ∀ q7 : ℕ, q7 < 2 * 3 + 1 → 2 * 1 ≤ q7 ∧ relok q1 q6 q7 0 2 →
-    C8 q0 q1 q2 q3 q4 q5 q6 q7
+def C7 (A B C D E F G : ℕ) : Prop :=
+  ∀ H : ℕ, H < 2 * 3 + 1 → 2 * 1 ≤ H ∧ relok B G H 0 2 →
+    C8 A B C D E F G H
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C7Dec (q0 q1 q2 q3 q4 q5 q6 : ℕ) : Decidable (C7 q0 q1 q2 q3 q4 q5 q6) := by
+instance C7Dec (A B C D E F G : ℕ) : Decidable (C7 A B C D E F G) := by
   unfold C7
   infer_instance
 
-def C6 (q0 q1 q2 q3 q4 q5 : ℕ) : Prop :=
-  ∀ q6 : ℕ, q6 < 2 * 3 + 1 → 2 * 1 ≤ q6 →
-    C7 q0 q1 q2 q3 q4 q5 q6
+def C6 (A B C D E F : ℕ) : Prop :=
+  ∀ G : ℕ, G < 2 * 3 + 1 → 2 * 1 ≤ G →
+    C7 A B C D E F G
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C6Dec (q0 q1 q2 q3 q4 q5 : ℕ) : Decidable (C6 q0 q1 q2 q3 q4 q5) := by
+instance C6Dec (A B C D E F : ℕ) : Decidable (C6 A B C D E F) := by
   unfold C6
   infer_instance
 
-def C5 (q0 q1 q2 q3 q4 : ℕ) : Prop :=
-  ∀ q5 : ℕ, q5 < 2 * 3 + 1 → 2 * 1 ≤ q5 ∧ relok q0 q4 q5 0 2 ∧ relok q2 q3 q5 0 2 →
-    C6 q0 q1 q2 q3 q4 q5
+def C5 (A B C D E : ℕ) : Prop :=
+  ∀ F : ℕ, F < 2 * 3 + 1 → 2 * 1 ≤ F ∧ relok A E F 0 2 ∧ relok C D F 0 2 →
+    C6 A B C D E F
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C5Dec (q0 q1 q2 q3 q4 : ℕ) : Decidable (C5 q0 q1 q2 q3 q4) := by
+instance C5Dec (A B C D E : ℕ) : Decidable (C5 A B C D E) := by
   unfold C5
   infer_instance
 
-def C4 (q0 q1 q2 q3 : ℕ) : Prop :=
-  ∀ q4 : ℕ, q4 < 2 * 3 + 1 → 2 * 1 ≤ q4 ∧ relok q1 q3 q4 0 2 →
-    C5 q0 q1 q2 q3 q4
+def C4 (A B C D : ℕ) : Prop :=
+  ∀ E : ℕ, E < 2 * 3 + 1 → 2 * 1 ≤ E ∧ relok B D E 0 2 →
+    C5 A B C D E
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C4Dec (q0 q1 q2 q3 : ℕ) : Decidable (C4 q0 q1 q2 q3) := by
+instance C4Dec (A B C D : ℕ) : Decidable (C4 A B C D) := by
   unfold C4
   infer_instance
 
-def C3 (q0 q1 q2 : ℕ) : Prop :=
-  ∀ q3 : ℕ, q3 < 2 * 3 + 1 → 2 * 1 ≤ q3 →
-    C4 q0 q1 q2 q3
+def C3 (A B C : ℕ) : Prop :=
+  ∀ D : ℕ, D < 2 * 3 + 1 → 2 * 1 ≤ D →
+    C4 A B C D
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C3Dec (q0 q1 q2 : ℕ) : Decidable (C3 q0 q1 q2) := by
+instance C3Dec (A B C : ℕ) : Decidable (C3 A B C) := by
   unfold C3
   infer_instance
 
-def C2 (q0 q1 : ℕ) : Prop :=
-  ∀ q2 : ℕ, q2 < 2 * 3 + 1 → 2 * 1 ≤ q2 ∧ relok q0 q1 q2 0 2 →
-    C3 q0 q1 q2
+def C2 (A B : ℕ) : Prop :=
+  ∀ C : ℕ, C < 2 * 3 + 1 → 2 * 1 ≤ C ∧ relok A B C 0 2 →
+    C3 A B C
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C2Dec (q0 q1 : ℕ) : Decidable (C2 q0 q1) := by
+instance C2Dec (A B : ℕ) : Decidable (C2 A B) := by
   unfold C2
   infer_instance
 
-def C1 (q0 : ℕ) : Prop :=
-  ∀ q1 : ℕ, q1 < 2 * 3 + 1 → 2 * 1 ≤ q1 →
-    C2 q0 q1
+def C1 (A : ℕ) : Prop :=
+  ∀ B : ℕ, B < 2 * 3 + 1 → 2 * 1 ≤ B →
+    C2 A B
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
-instance C1Dec (q0 : ℕ) : Decidable (C1 q0) := by
+instance C1Dec (A : ℕ) : Decidable (C1 A) := by
   unfold C1
   infer_instance
 
 def C0 : Prop :=
-  ∀ q0 : ℕ, q0 < 2 * 3 + 1 → 2 * 1 ≤ q0 →
-    C1 q0
+  ∀ A : ℕ, A < 2 * 3 + 1 → 2 * 1 ≤ A →
+    C1 A
 
 set_option synthInstance.maxSize 100000 in
 set_option synthInstance.maxHeartbeats 2000000 in
@@ -1127,10 +1127,13 @@ lemma rel_of_real {x y z : ℝ} {qa qb qc : ℕ} (k1 k2 : ℕ) (hx : Reg x qa) (
 
 /-- At most 8 points of `[0,1]^8` on which the twenty functionals are constant, with every
 coordinate vanishing somewhere, can be pairwise opposite in some coordinate. -/
+private def cw {α : Type*} (w : ℕ → α → ℝ) (cd : ℝ → ℕ) (f : List (ℕ × ℕ × ℕ)) (p : α) : ℕ :=
+  cd (rv f (w · p))
+
 lemma core {α : Type*} (S : Finset α) (w : ℕ → α → ℝ)
     (hb : ∀ k < 8, ∀ x ∈ S, 0 ≤ w k x ∧ w k x ≤ 1)
     (hz : ∀ k < 8, ∃ p ∈ S, w k p = 0)
-    (hc : ∀ f ∈ FNO, ∀ x ∈ S, ∀ y ∈ S, rv f (fun k => w k x) = rv f (fun k => w k y))
+    (hc : ∀ f ∈ FNO, ∀ x ∈ S, ∀ y ∈ S, rv f (w · x) = rv f (w · y))
     (hopp : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → ∃ k < 8, Opp (w k x) (w k y)) : S.card ≤ 8 := by
   rcases S.eq_empty_or_nonempty with rfl | ⟨p0, hp0⟩
   · simp
@@ -1149,18 +1152,18 @@ lemma core {α : Type*} (S : Finset α) (w : ℕ → α → ℝ)
     rw [hsx]
     exact dg_idx8 _ (hlt x hx) k hk
   have hbnd : ∀ x ∈ S, ∀ f : List (ℕ × ℕ × ℕ), (∀ e ∈ f, e.1 < 8 ∧ e.2.1 < 2) →
-      (loT f (sx x) : ℝ) ≤ rv f (fun k => w k x) ∧ rv f (fun k => w k x) ≤ (hiT f (sx x) : ℝ) ∧
+      (loT f (sx x) : ℝ) ≤ rv f (w · x) ∧ rv f (w · x) ≤ (hiT f (sx x) : ℝ) ∧
         loT f (sx x) ≤ hiT f (sx x) ∧
         (loT f (sx x) < hiT f (sx x) →
-          (loT f (sx x) : ℝ) < rv f (fun k => w k x) ∧ rv f (fun k => w k x) < (hiT f (sx x) : ℝ)) :=
-    fun x hx => rv_bounds (fun k => w k x) (sx x) (fun k hk => by
+          (loT f (sx x) : ℝ) < rv f (w · x) ∧ rv f (w · x) < (hiT f (sx x) : ℝ)) :=
+    fun x hx => rv_bounds (w · x) (sx x) (fun k hk => by
       rw [hdg k hk x hx]
       exact hT k hk x hx)
   have key : ∀ f : List (ℕ × ℕ × ℕ), (∀ e ∈ f, e.1 < 8 ∧ e.2.1 < 2) → f ∈ FNO →
-      Reg (rv f (fun k => w k p0)) (cd (rv f (fun k => w k p0))) ∧
-        ∀ x ∈ S, adm (cd (rv f (fun k => w k p0))) (loT f (sx x)) (hiT f (sx x)) := by
+      Reg (rv f (w · p0)) (cw w cd f p0) ∧
+        ∀ x ∈ S, adm (cw w cd f p0) (loT f (sx x)) (hiT f (sx x)) := by
     intro f hf hmem
-    have h0 : (0 : ℝ) ≤ rv f (fun k => w k p0) :=
+    have h0 : (0 : ℝ) ≤ rv f (w · p0) :=
       le_trans (Nat.cast_nonneg _) (hbnd p0 hp0 f hf).1
     refine ⟨hcd _ h0, fun x hx => ?_⟩
     obtain ⟨b1, b2, b3, b4⟩ := hbnd x hx f hf
@@ -1228,106 +1231,106 @@ lemma core {α : Type*} (S : Finset α) (w : ℕ → α → ℝ)
   have r17 := rng F17 4 2 6 5 _ rg17 (fv_ok F17 (by decide +kernel)) (by norm_num) (by norm_num) (by norm_num) G17
   have r18 := rng F18 6 1 7 4 _ rg18 (fv_ok F18 (by decide +kernel)) (by norm_num) (by norm_num) (by norm_num) G18
   have r19 := rng F19 4 1 0 4 _ rg19 (fv_ok F19 (by decide +kernel)) (by norm_num) (by norm_num) (by norm_num) G19
-  have e2_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F1 (fun k => w k p0))) (cd (rv F2 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R0 R1 R2 (by simp only [rv, F0, F1, F2]; push_cast; ring)
-  have e4_0 : relok (cd (rv F1 (fun k => w k p0))) (cd (rv F3 (fun k => w k p0))) (cd (rv F4 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R1 R3 R4 (by simp only [rv, F1, F3, F4]; push_cast; ring)
-  have e5_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F4 (fun k => w k p0))) (cd (rv F5 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R0 R4 R5 (by simp only [rv, F0, F4, F5]; push_cast; ring)
-  have e5_1 : relok (cd (rv F2 (fun k => w k p0))) (cd (rv F3 (fun k => w k p0))) (cd (rv F5 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R2 R3 R5 (by simp only [rv, F2, F3, F5]; push_cast; ring)
-  have e7_0 : relok (cd (rv F1 (fun k => w k p0))) (cd (rv F6 (fun k => w k p0))) (cd (rv F7 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R1 R6 R7 (by simp only [rv, F1, F6, F7]; push_cast; ring)
-  have e8_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F7 (fun k => w k p0))) (cd (rv F8 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R0 R7 R8 (by simp only [rv, F0, F7, F8]; push_cast; ring)
-  have e8_1 : relok (cd (rv F2 (fun k => w k p0))) (cd (rv F6 (fun k => w k p0))) (cd (rv F8 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R2 R6 R8 (by simp only [rv, F2, F6, F8]; push_cast; ring)
-  have e9_0 : relok (cd (rv F3 (fun k => w k p0))) (cd (rv F7 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R3 R7 R9 (by simp only [rv, F3, F7, F9]; push_cast; ring)
-  have e9_1 : relok (cd (rv F4 (fun k => w k p0))) (cd (rv F6 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R4 R6 R9 (by simp only [rv, F4, F6, F9]; push_cast; ring)
-  have e10_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R0 R9 R10 (by simp only [rv, F0, F9, F10]; push_cast; ring)
-  have e10_1 : relok (cd (rv F3 (fun k => w k p0))) (cd (rv F8 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R3 R8 R10 (by simp only [rv, F3, F8, F10]; push_cast; ring)
-  have e10_2 : relok (cd (rv F5 (fun k => w k p0))) (cd (rv F6 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R5 R6 R10 (by simp only [rv, F5, F6, F10]; push_cast; ring)
-  have e11_0 : relok (cd (rv F1 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R1 R10 R11 (by simp only [rv, F1, F10, F11]; push_cast; ring)
-  have e11_1 : relok (cd (rv F2 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R2 R9 R11 (by simp only [rv, F2, F9, F11]; push_cast; ring)
-  have e11_2 : relok (cd (rv F4 (fun k => w k p0))) (cd (rv F8 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R4 R8 R11 (by simp only [rv, F4, F8, F11]; push_cast; ring)
-  have e11_3 : relok (cd (rv F5 (fun k => w k p0))) (cd (rv F7 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) 0 2 :=
-    rel_of_real 0 2 R5 R7 R11 (by simp only [rv, F5, F7, F11]; push_cast; ring)
-  have e12_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F12 (fun k => w k p0))) (cd (rv F3 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R0 R12 R3 (by simp only [rv, F0, F3, F12]; push_cast; ring)
-  have e12_1 : relok (cd (rv F2 (fun k => w k p0))) (cd (rv F12 (fun k => w k p0))) (cd (rv F4 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R2 R12 R4 (by simp only [rv, F2, F4, F12]; push_cast; ring)
-  have e12_2 : relok (cd (rv F12 (fun k => w k p0))) (cd (rv F8 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R12 R8 R9 (by simp only [rv, F8, F9, F12]; push_cast; ring)
-  have e13_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F3 (fun k => w k p0))) (cd (rv F13 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R0 R3 R13 (by simp only [rv, F0, F3, F13]; push_cast; ring)
-  have e13_1 : relok (cd (rv F1 (fun k => w k p0))) (cd (rv F13 (fun k => w k p0))) (cd (rv F5 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R1 R13 R5 (by simp only [rv, F1, F5, F13]; push_cast; ring)
-  have e13_2 : relok (cd (rv F13 (fun k => w k p0))) (cd (rv F7 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R13 R7 R10 (by simp only [rv, F7, F10, F13]; push_cast; ring)
-  have e14_0 : relok (cd (rv F1 (fun k => w k p0))) (cd (rv F5 (fun k => w k p0))) (cd (rv F14 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R1 R5 R14 (by simp only [rv, F1, F5, F14]; push_cast; ring)
-  have e14_1 : relok (cd (rv F2 (fun k => w k p0))) (cd (rv F4 (fun k => w k p0))) (cd (rv F14 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R2 R4 R14 (by simp only [rv, F2, F4, F14]; push_cast; ring)
-  have e14_2 : relok (cd (rv F14 (fun k => w k p0))) (cd (rv F6 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R14 R6 R11 (by simp only [rv, F6, F11, F14]; push_cast; ring)
-  have e15_0 : relok (cd (rv F3 (fun k => w k p0))) (cd (rv F15 (fun k => w k p0))) (cd (rv F6 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R3 R15 R6 (by simp only [rv, F3, F6, F15]; push_cast; ring)
-  have e15_1 : relok (cd (rv F4 (fun k => w k p0))) (cd (rv F15 (fun k => w k p0))) (cd (rv F7 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R4 R15 R7 (by simp only [rv, F4, F7, F15]; push_cast; ring)
-  have e15_2 : relok (cd (rv F5 (fun k => w k p0))) (cd (rv F15 (fun k => w k p0))) (cd (rv F8 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R5 R15 R8 (by simp only [rv, F5, F8, F15]; push_cast; ring)
-  have e16_0 : relok (cd (rv F1 (fun k => w k p0))) (cd (rv F16 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R1 R16 R9 (by simp only [rv, F1, F9, F16]; push_cast; ring)
-  have e16_1 : relok (cd (rv F2 (fun k => w k p0))) (cd (rv F16 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R2 R16 R10 (by simp only [rv, F2, F10, F16]; push_cast; ring)
-  have e16_2 : relok (cd (rv F3 (fun k => w k p0))) (cd (rv F6 (fun k => w k p0))) (cd (rv F16 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R3 R6 R16 (by simp only [rv, F3, F6, F16]; push_cast; ring)
-  have e17_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F17 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) 0 3 :=
-    rel_of_real 0 3 R0 R17 R11 (by simp only [rv, F0, F11, F17]; push_cast; ring)
-  have e17_1 : relok (cd (rv F1 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) (cd (rv F17 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R1 R9 R17 (by simp only [rv, F1, F9, F17]; push_cast; ring)
-  have e17_2 : relok (cd (rv F4 (fun k => w k p0))) (cd (rv F7 (fun k => w k p0))) (cd (rv F17 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R4 R7 R17 (by simp only [rv, F4, F7, F17]; push_cast; ring)
-  have e18_0 : relok (cd (rv F0 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) (cd (rv F18 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R0 R11 R18 (by simp only [rv, F0, F11, F18]; push_cast; ring)
-  have e18_1 : relok (cd (rv F2 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) (cd (rv F18 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R2 R10 R18 (by simp only [rv, F2, F10, F18]; push_cast; ring)
-  have e18_2 : relok (cd (rv F5 (fun k => w k p0))) (cd (rv F8 (fun k => w k p0))) (cd (rv F18 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R5 R8 R18 (by simp only [rv, F5, F8, F18]; push_cast; ring)
-  have e19_0 : relok (cd (rv F6 (fun k => w k p0))) (cd (rv F11 (fun k => w k p0))) (cd (rv F19 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R6 R11 R19 (by simp only [rv, F6, F11, F19]; push_cast; ring)
-  have e19_1 : relok (cd (rv F7 (fun k => w k p0))) (cd (rv F10 (fun k => w k p0))) (cd (rv F19 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R7 R10 R19 (by simp only [rv, F7, F10, F19]; push_cast; ring)
-  have e19_2 : relok (cd (rv F8 (fun k => w k p0))) (cd (rv F9 (fun k => w k p0))) (cd (rv F19 (fun k => w k p0))) 0 1 :=
-    rel_of_real 0 1 R8 R9 R19 (by simp only [rv, F8, F9, F19]; push_cast; ring)
-  have hfull : ∀ x ∈ S, admq FNO [(cd (rv F0 (fun k => w k p0))),
-      (cd (rv F1 (fun k => w k p0))),
-      (cd (rv F2 (fun k => w k p0))),
-      (cd (rv F3 (fun k => w k p0))),
-      (cd (rv F4 (fun k => w k p0))),
-      (cd (rv F5 (fun k => w k p0))),
-      (cd (rv F6 (fun k => w k p0))),
-      (cd (rv F7 (fun k => w k p0))),
-      (cd (rv F8 (fun k => w k p0))),
-      (cd (rv F9 (fun k => w k p0))),
-      (cd (rv F10 (fun k => w k p0))),
-      (cd (rv F11 (fun k => w k p0))),
-      (cd (rv F12 (fun k => w k p0))),
-      (cd (rv F13 (fun k => w k p0))),
-      (cd (rv F14 (fun k => w k p0))),
-      (cd (rv F15 (fun k => w k p0))),
-      (cd (rv F16 (fun k => w k p0))),
-      (cd (rv F17 (fun k => w k p0))),
-      (cd (rv F18 (fun k => w k p0))),
-      (cd (rv F19 (fun k => w k p0)))] (sx x) := fun x hx =>
+  have e2_0 : relok (cw w cd F0 p0) (cw w cd F1 p0) (cw w cd F2 p0) 0 2 :=
+    rel_of_real 0 2 R0 R1 R2 (by simp only [cw, rv, F0, F1, F2]; push_cast; ring)
+  have e4_0 : relok (cw w cd F1 p0) (cw w cd F3 p0) (cw w cd F4 p0) 0 2 :=
+    rel_of_real 0 2 R1 R3 R4 (by simp only [cw, rv, F1, F3, F4]; push_cast; ring)
+  have e5_0 : relok (cw w cd F0 p0) (cw w cd F4 p0) (cw w cd F5 p0) 0 2 :=
+    rel_of_real 0 2 R0 R4 R5 (by simp only [cw, rv, F0, F4, F5]; push_cast; ring)
+  have e5_1 : relok (cw w cd F2 p0) (cw w cd F3 p0) (cw w cd F5 p0) 0 2 :=
+    rel_of_real 0 2 R2 R3 R5 (by simp only [cw, rv, F2, F3, F5]; push_cast; ring)
+  have e7_0 : relok (cw w cd F1 p0) (cw w cd F6 p0) (cw w cd F7 p0) 0 2 :=
+    rel_of_real 0 2 R1 R6 R7 (by simp only [cw, rv, F1, F6, F7]; push_cast; ring)
+  have e8_0 : relok (cw w cd F0 p0) (cw w cd F7 p0) (cw w cd F8 p0) 0 2 :=
+    rel_of_real 0 2 R0 R7 R8 (by simp only [cw, rv, F0, F7, F8]; push_cast; ring)
+  have e8_1 : relok (cw w cd F2 p0) (cw w cd F6 p0) (cw w cd F8 p0) 0 2 :=
+    rel_of_real 0 2 R2 R6 R8 (by simp only [cw, rv, F2, F6, F8]; push_cast; ring)
+  have e9_0 : relok (cw w cd F3 p0) (cw w cd F7 p0) (cw w cd F9 p0) 0 2 :=
+    rel_of_real 0 2 R3 R7 R9 (by simp only [cw, rv, F3, F7, F9]; push_cast; ring)
+  have e9_1 : relok (cw w cd F4 p0) (cw w cd F6 p0) (cw w cd F9 p0) 0 2 :=
+    rel_of_real 0 2 R4 R6 R9 (by simp only [cw, rv, F4, F6, F9]; push_cast; ring)
+  have e10_0 : relok (cw w cd F0 p0) (cw w cd F9 p0) (cw w cd F10 p0) 0 2 :=
+    rel_of_real 0 2 R0 R9 R10 (by simp only [cw, rv, F0, F9, F10]; push_cast; ring)
+  have e10_1 : relok (cw w cd F3 p0) (cw w cd F8 p0) (cw w cd F10 p0) 0 2 :=
+    rel_of_real 0 2 R3 R8 R10 (by simp only [cw, rv, F3, F8, F10]; push_cast; ring)
+  have e10_2 : relok (cw w cd F5 p0) (cw w cd F6 p0) (cw w cd F10 p0) 0 2 :=
+    rel_of_real 0 2 R5 R6 R10 (by simp only [cw, rv, F5, F6, F10]; push_cast; ring)
+  have e11_0 : relok (cw w cd F1 p0) (cw w cd F10 p0) (cw w cd F11 p0) 0 2 :=
+    rel_of_real 0 2 R1 R10 R11 (by simp only [cw, rv, F1, F10, F11]; push_cast; ring)
+  have e11_1 : relok (cw w cd F2 p0) (cw w cd F9 p0) (cw w cd F11 p0) 0 2 :=
+    rel_of_real 0 2 R2 R9 R11 (by simp only [cw, rv, F2, F9, F11]; push_cast; ring)
+  have e11_2 : relok (cw w cd F4 p0) (cw w cd F8 p0) (cw w cd F11 p0) 0 2 :=
+    rel_of_real 0 2 R4 R8 R11 (by simp only [cw, rv, F4, F8, F11]; push_cast; ring)
+  have e11_3 : relok (cw w cd F5 p0) (cw w cd F7 p0) (cw w cd F11 p0) 0 2 :=
+    rel_of_real 0 2 R5 R7 R11 (by simp only [cw, rv, F5, F7, F11]; push_cast; ring)
+  have e12_0 : relok (cw w cd F0 p0) (cw w cd F12 p0) (cw w cd F3 p0) 0 3 :=
+    rel_of_real 0 3 R0 R12 R3 (by simp only [cw, rv, F0, F3, F12]; push_cast; ring)
+  have e12_1 : relok (cw w cd F2 p0) (cw w cd F12 p0) (cw w cd F4 p0) 0 3 :=
+    rel_of_real 0 3 R2 R12 R4 (by simp only [cw, rv, F2, F4, F12]; push_cast; ring)
+  have e12_2 : relok (cw w cd F12 p0) (cw w cd F8 p0) (cw w cd F9 p0) 0 3 :=
+    rel_of_real 0 3 R12 R8 R9 (by simp only [cw, rv, F8, F9, F12]; push_cast; ring)
+  have e13_0 : relok (cw w cd F0 p0) (cw w cd F3 p0) (cw w cd F13 p0) 0 1 :=
+    rel_of_real 0 1 R0 R3 R13 (by simp only [cw, rv, F0, F3, F13]; push_cast; ring)
+  have e13_1 : relok (cw w cd F1 p0) (cw w cd F13 p0) (cw w cd F5 p0) 0 3 :=
+    rel_of_real 0 3 R1 R13 R5 (by simp only [cw, rv, F1, F5, F13]; push_cast; ring)
+  have e13_2 : relok (cw w cd F13 p0) (cw w cd F7 p0) (cw w cd F10 p0) 0 3 :=
+    rel_of_real 0 3 R13 R7 R10 (by simp only [cw, rv, F7, F10, F13]; push_cast; ring)
+  have e14_0 : relok (cw w cd F1 p0) (cw w cd F5 p0) (cw w cd F14 p0) 0 1 :=
+    rel_of_real 0 1 R1 R5 R14 (by simp only [cw, rv, F1, F5, F14]; push_cast; ring)
+  have e14_1 : relok (cw w cd F2 p0) (cw w cd F4 p0) (cw w cd F14 p0) 0 1 :=
+    rel_of_real 0 1 R2 R4 R14 (by simp only [cw, rv, F2, F4, F14]; push_cast; ring)
+  have e14_2 : relok (cw w cd F14 p0) (cw w cd F6 p0) (cw w cd F11 p0) 0 3 :=
+    rel_of_real 0 3 R14 R6 R11 (by simp only [cw, rv, F6, F11, F14]; push_cast; ring)
+  have e15_0 : relok (cw w cd F3 p0) (cw w cd F15 p0) (cw w cd F6 p0) 0 3 :=
+    rel_of_real 0 3 R3 R15 R6 (by simp only [cw, rv, F3, F6, F15]; push_cast; ring)
+  have e15_1 : relok (cw w cd F4 p0) (cw w cd F15 p0) (cw w cd F7 p0) 0 3 :=
+    rel_of_real 0 3 R4 R15 R7 (by simp only [cw, rv, F4, F7, F15]; push_cast; ring)
+  have e15_2 : relok (cw w cd F5 p0) (cw w cd F15 p0) (cw w cd F8 p0) 0 3 :=
+    rel_of_real 0 3 R5 R15 R8 (by simp only [cw, rv, F5, F8, F15]; push_cast; ring)
+  have e16_0 : relok (cw w cd F1 p0) (cw w cd F16 p0) (cw w cd F9 p0) 0 3 :=
+    rel_of_real 0 3 R1 R16 R9 (by simp only [cw, rv, F1, F9, F16]; push_cast; ring)
+  have e16_1 : relok (cw w cd F2 p0) (cw w cd F16 p0) (cw w cd F10 p0) 0 3 :=
+    rel_of_real 0 3 R2 R16 R10 (by simp only [cw, rv, F2, F10, F16]; push_cast; ring)
+  have e16_2 : relok (cw w cd F3 p0) (cw w cd F6 p0) (cw w cd F16 p0) 0 1 :=
+    rel_of_real 0 1 R3 R6 R16 (by simp only [cw, rv, F3, F6, F16]; push_cast; ring)
+  have e17_0 : relok (cw w cd F0 p0) (cw w cd F17 p0) (cw w cd F11 p0) 0 3 :=
+    rel_of_real 0 3 R0 R17 R11 (by simp only [cw, rv, F0, F11, F17]; push_cast; ring)
+  have e17_1 : relok (cw w cd F1 p0) (cw w cd F9 p0) (cw w cd F17 p0) 0 1 :=
+    rel_of_real 0 1 R1 R9 R17 (by simp only [cw, rv, F1, F9, F17]; push_cast; ring)
+  have e17_2 : relok (cw w cd F4 p0) (cw w cd F7 p0) (cw w cd F17 p0) 0 1 :=
+    rel_of_real 0 1 R4 R7 R17 (by simp only [cw, rv, F4, F7, F17]; push_cast; ring)
+  have e18_0 : relok (cw w cd F0 p0) (cw w cd F11 p0) (cw w cd F18 p0) 0 1 :=
+    rel_of_real 0 1 R0 R11 R18 (by simp only [cw, rv, F0, F11, F18]; push_cast; ring)
+  have e18_1 : relok (cw w cd F2 p0) (cw w cd F10 p0) (cw w cd F18 p0) 0 1 :=
+    rel_of_real 0 1 R2 R10 R18 (by simp only [cw, rv, F2, F10, F18]; push_cast; ring)
+  have e18_2 : relok (cw w cd F5 p0) (cw w cd F8 p0) (cw w cd F18 p0) 0 1 :=
+    rel_of_real 0 1 R5 R8 R18 (by simp only [cw, rv, F5, F8, F18]; push_cast; ring)
+  have e19_0 : relok (cw w cd F6 p0) (cw w cd F11 p0) (cw w cd F19 p0) 0 1 :=
+    rel_of_real 0 1 R6 R11 R19 (by simp only [cw, rv, F6, F11, F19]; push_cast; ring)
+  have e19_1 : relok (cw w cd F7 p0) (cw w cd F10 p0) (cw w cd F19 p0) 0 1 :=
+    rel_of_real 0 1 R7 R10 R19 (by simp only [cw, rv, F7, F10, F19]; push_cast; ring)
+  have e19_2 : relok (cw w cd F8 p0) (cw w cd F9 p0) (cw w cd F19 p0) 0 1 :=
+    rel_of_real 0 1 R8 R9 R19 (by simp only [cw, rv, F8, F9, F19]; push_cast; ring)
+  have hfull : ∀ x ∈ S, admq FNO [(cw w cd F0 p0),
+      (cw w cd F1 p0),
+      (cw w cd F2 p0),
+      (cw w cd F3 p0),
+      (cw w cd F4 p0),
+      (cw w cd F5 p0),
+      (cw w cd F6 p0),
+      (cw w cd F7 p0),
+      (cw w cd F8 p0),
+      (cw w cd F9 p0),
+      (cw w cd F10 p0),
+      (cw w cd F11 p0),
+      (cw w cd F12 p0),
+      (cw w cd F13 p0),
+      (cw w cd F14 p0),
+      (cw w cd F15 p0),
+      (cw w cd F16 p0),
+      (cw w cd F17 p0),
+      (cw w cd F18 p0),
+      (cw w cd F19 p0)] (sx x) := fun x hx =>
     (admq_cons (G0 x hx) (admq_cons (G1 x hx) (admq_cons (G2 x hx) (admq_cons (G3 x hx) (admq_cons (G4 x hx) (admq_cons (G5 x hx) (admq_cons (G6 x hx) (admq_cons (G7 x hx) (admq_cons (G8 x hx) (admq_cons (G9 x hx) (admq_cons (G10 x hx) (admq_cons (G11 x hx) (admq_cons (G12 x hx) (admq_cons (G13 x hx) (admq_cons (G14 x hx) (admq_cons (G15 x hx) (admq_cons (G16 x hx) (admq_cons (G17 x hx) (admq_cons (G18 x hx) (admq_cons (G19 x hx) admq_nil))))))))))))))))))))
   have c9 := cover _ r0.2 r0.1 _ r1.2 r1.1 _ r2.2 ⟨r2.1, e2_0⟩ _ r3.2 r3.1 _ r4.2 ⟨r4.1, e4_0⟩ _ r5.2 ⟨r5.1, e5_0, e5_1⟩ _ r6.2 r6.1 _ r7.2 ⟨r7.1, e7_0⟩ _ r8.2 ⟨r8.1, e8_0, e8_1⟩
   rcases c9 with hd | c9
@@ -1526,83 +1529,83 @@ lemma kusner_four (S : Finset (Fin 4 → ℝ)) (r : ℝ)
       norm_num [ff, sg]
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F0, e4, e5, e6, e7]
+    · simp only [cw, rv, F0, e4, e5, e6, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F1, e2, e3, e4, e5]
+    · simp only [cw, rv, F1, e2, e3, e4, e5]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F2, e2, e3, e6, e7]
+    · simp only [cw, rv, F2, e2, e3, e6, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F3, e1, e2, e5, e6]
+    · simp only [cw, rv, F3, e1, e2, e5, e6]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F4, e1, e3, e4, e6]
+    · simp only [cw, rv, F4, e1, e3, e4, e6]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F5, e1, e3, e5, e7]
+    · simp only [cw, rv, F5, e1, e3, e5, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F6, e0, e1, e2, e3]
+    · simp only [cw, rv, F6, e0, e1, e2, e3]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F7, e0, e1, e4, e5]
+    · simp only [cw, rv, F7, e0, e1, e4, e5]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F8, e0, e1, e6, e7]
+    · simp only [cw, rv, F8, e0, e1, e6, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F9, e0, e2, e4, e6]
+    · simp only [cw, rv, F9, e0, e2, e4, e6]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F10, e0, e2, e5, e7]
+    · simp only [cw, rv, F10, e0, e2, e5, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F11, e0, e3, e4, e7]
+    · simp only [cw, rv, F11, e0, e3, e4, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F12, e1, e2, e4, e6, e7]
+    · simp only [cw, rv, F12, e1, e2, e4, e6, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F13, e1, e2, e4, e5, e7]
+    · simp only [cw, rv, F13, e1, e2, e4, e5, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F14, e1, e2, e3, e4, e7]
+    · simp only [cw, rv, F14, e1, e2, e3, e4, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F15, e0, e1, e3, e5, e6]
+    · simp only [cw, rv, F15, e0, e1, e3, e5, e6]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F16, e0, e2, e3, e5, e6]
+    · simp only [cw, rv, F16, e0, e2, e3, e5, e6]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F17, e0, e3, e4, e5, e6]
+    · simp only [cw, rv, F17, e0, e3, e4, e5, e6]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F18, e0, e3, e5, e6, e7]
+    · simp only [cw, rv, F18, e0, e3, e5, e6, e7]
       push_cast
       ring
     rcases List.mem_cons.mp hf with rfl | hf
-    · simp only [rv, F19, e0, e1, e2, e4, e7]
+    · simp only [cw, rv, F19, e0, e1, e2, e4, e7]
       push_cast
       ring
     cases hf

@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# A slot whose request already has its result must not wait for the main lock to read it (tools/git_merge.sh
+# wait_main_lock): another leader may hold the lock through a whole push gap.
+set -euo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+fixture=$(mktemp -d)
+Q=/tmp/oma-merge-spool
+cleanup() { rm -rf "$fixture" "$Q"; }
+trap cleanup EXIT
+rm -rf "$Q"
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+unset GITHUB_WORKSPACE OMA_WRITER_SPACING OMA_MERGE_ALONE || :
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+git init -q --bare -b main "$fixture/origin.git"
+git init -q -b main "$fixture/seed"
+mkdir -p "$fixture/seed/tools" "$fixture/seed/.github" "$fixture/seed/proofs"
+cp "$here/tools/merger_spacing.sh" "$here/tools/prooflen.py" "$fixture/seed/tools/"
+printf '0\n' > "$fixture/seed/.github/merger-push-gap"
+echo base > "$fixture/seed/proofs/base.lean"
+git -C "$fixture/seed" add -A && git -C "$fixture/seed" commit -qm base
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" main
+git -C "$fixture/seed" checkout -q -b pr11 main
+echo "theorem t11 : True := trivial" > "$fixture/seed/proofs/p11.lean"
+git -C "$fixture/seed" add -A && git -C "$fixture/seed" commit -qm p11
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" "HEAD:refs/pull/11/head"
+head11=$(git -C "$fixture/seed" rev-parse HEAD)
+mkdir -p "$fixture/work_1"
+git clone -q "file://$fixture/origin.git" "$fixture/work_1/base"
+
+run_worker() {  # in the background; output in $fixture/out, exit code in $fixture/rc
+  ( set +e; cd "$fixture/work_1" && REPO=o/r PR=11 HEAD_SHA=$head11 FPATH=proofs/p11.lean MODE="${1:-new}" TITLE=p11 \
+      OMA_CREDIT_INTENT="$fixture/intent/11" timeout -k 5 60 bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/err"; echo $? > "$fixture/rc" ) 8>&- &
+}
+wait_for_request() {
+  local path
+  for _ in $(seq 1 100); do
+    for path in "$Q"/req/*; do
+      if [[ -f $path ]]; then req=${path##*/}; return 0; fi
+    done
+    [[ ! -s $fixture/rc ]] || fail "worker exited before queuing: $(tail -3 "$fixture/err")"
+    command sleep 0.1
+  done
+  fail "no request published"
+}
+
+# Hold the lock in the test process. Workers open it independently and must read both results while it stays held.
+exec 8> /tmp/oma-git-merge-main.lock
+flock -w 10 8
+# 1. Another leader publishes this slot's result.
+rm -f "$fixture/rc"; start=$(date +%s); run_worker
+wait_for_request
+blob=$(git -C "$fixture/seed" rev-parse "$head11:proofs/p11.lean")
+printf '11\t%s\tproofs/p11.lean\t%s\n' "$head11" "$blob" | cmp - "$fixture/intent/11"
+printf 'OK\t%s\n' 1111111111111111111111111111111111111111 > "$Q/res/.$req" && mv "$Q/res/.$req" "$Q/res/$req" && rm -f "$Q/req/$req"
+for _ in $(seq 1 200); do [[ -s $fixture/rc ]] && break; command sleep 0.1; done
+[[ -s $fixture/rc ]] || fail "the slot still waits for the lock with its result published"
+elapsed=$(( $(date +%s) - start ))
+(( elapsed < 20 )) || fail "took ${elapsed}s"
+[[ $(cat "$fixture/rc") == 0 && $(cat "$fixture/out") == 1111111111111111111111111111111111111111 ]] || fail "rc $(cat "$fixture/rc"), out $(cat "$fixture/out")"
+
+# 2. A rule outcome published the same way exits 2 with its reason, still without the lock.
+rm -f "$fixture/rc" "$fixture/out"; run_worker
+wait_for_request
+printf 'RULE\talready on main\n' > "$Q/res/.$req" && mv "$Q/res/.$req" "$Q/res/$req" && rm -f "$Q/req/$req"
+for _ in $(seq 1 200); do [[ -s $fixture/rc ]] && break; command sleep 0.1; done
+[[ $(cat "$fixture/rc" 2>/dev/null) == 2 ]] && grep -q 'already on main' "$fixture/err" || fail "rule outcome: rc $(cat "$fixture/rc" 2>/dev/null), err: $(tail -3 "$fixture/err" 2>/dev/null | tr '\n' ' ')"
+flock -u 8
+
+# 3. With the lock free, the slot leads as before: one merge commit with the head as second parent lands on main.
+rm -f "$fixture/rc" "$fixture/out"; run_worker
+for _ in $(seq 1 600); do [[ -s $fixture/rc ]] && break; command sleep 0.1; done
+[[ $(cat "$fixture/rc" 2>/dev/null) == 0 ]] || fail "leading: rc $(cat "$fixture/rc" 2>/dev/null), $(tail -3 "$fixture/err")"
+tip=$(git --git-dir="$fixture/origin.git" rev-parse main)
+[[ $(git --git-dir="$fixture/origin.git" rev-parse "$tip^2") == "$head11" ]] || fail "main is not the merge of #11"
+
+wait_for_worker() {
+  for _ in $(seq 1 600); do
+    if [[ ${1:-} == no_request ]] && compgen -G "$Q/req/*" >/dev/null; then fail "published addition entered the writer queue"; fi
+    [[ -s $fixture/rc ]] && return 0
+    command sleep 0.1
+  done
+  fail "worker did not finish: $(tail -3 "$fixture/err")"
+}
+
+# A replay of the published addition returns the usual rule result even while
+# another leader owns the publication lock. The caller can reconcile its credit.
+git -C "$fixture/work_1/base" fetch -q origin main
+flock -w 10 8
+rm -f "$fixture/rc"; run_worker
+wait_for_worker no_request
+[[ $(cat "$fixture/rc") == 2 ]] && grep -qx 'already on main' "$fixture/err" || fail "published addition"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$tip" ]] || fail "duplicate changed main"
+flock -u 8
+
+# The checkout still contains the path after its deletion on live main. A new
+# addition must go through the writer and put it back.
+git -C "$fixture/seed" fetch -q "file://$fixture/origin.git" main
+git -C "$fixture/seed" checkout -q -B main FETCH_HEAD
+git -C "$fixture/seed" rm -q proofs/p11.lean && git -C "$fixture/seed" commit -qm remove
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" main
+rm -f "$fixture/rc"; run_worker
+wait_for_worker
+[[ $(cat "$fixture/rc") == 0 ]] || fail "stale checkout rejected the addition"
+git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean
+
+# A shorter replacement still lands through the existing length check.
+git -C "$fixture/seed" fetch -q "file://$fixture/origin.git" main
+git -C "$fixture/seed" checkout -q -B main FETCH_HEAD
+printf '%s\n' 'theorem t11 : True := by' '  have longer_intermediate_proof : True := trivial' \
+  '  exact longer_intermediate_proof' > "$fixture/seed/proofs/p11.lean"
+git -C "$fixture/seed" commit -qam longer
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" main
+git -C "$fixture/work_1/base" fetch -q origin main
+rm -f "$fixture/rc"; run_worker replace
+wait_for_worker
+[[ $(cat "$fixture/rc") == 0 ]] || fail "valid replacement did not land"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main:proofs/p11.lean) == \
+  $(git --git-dir="$fixture/origin.git" rev-parse "$head11:proofs/p11.lean") ]] || fail "wrong replacement bytes"
+
+# PB3: under .github/merger-publisher use the sole publisher is the only writer. git_merge.sh pushes nothing.
+publisher_control() { mkdir -p "$fixture/work_1/base/.github" && touch "$fixture/work_1/base/tools/merge_by_git" &&
+  printf '%s\n' "$1" > "$fixture/work_1/base/.github/merger-publisher"; }
+rm -f "$fixture/work_1/base/.github/merger-publisher"
+git -C "$fixture/seed" fetch -q "file://$fixture/origin.git" main
+git -C "$fixture/seed" checkout -q -B main FETCH_HEAD
+git -C "$fixture/seed" rm -q proofs/p11.lean && git -C "$fixture/seed" commit -qm "remove again"
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" main
+git -C "$fixture/work_1/base" fetch -q origin main
+before=$(git --git-dir="$fixture/origin.git" rev-parse main)
+# 1. A new request: refused before it reaches the spool (exit 3, the caller offers instead).
+publisher_control "use $(( $(date +%s) + 600 ))"
+rm -f "$fixture/rc"; run_worker
+wait_for_worker no_request
+[[ $(cat "$fixture/rc") == 3 ]] && grep -q 'publisher owns main' "$fixture/err" || fail "publisher use: rc $(cat "$fixture/rc"), $(tail -2 "$fixture/err")"
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$before" ]] || fail "git_merge.sh pushed while the publisher owns main"
+# 2. Missing, shadow, off and expired controls allow a worker to queue. Switch to use with the request waiting:
+# the worker must hand it back (DEFER, exit 3) without pushing or leaving a request behind.
+for ctl in absent "shadow $(( $(date +%s) + 600 ))" "off $(( $(date +%s) + 600 ))" "use 1000000000"; do
+  if [[ $ctl == absent ]]; then
+    rm -f "$fixture/work_1/base/.github/merger-publisher"
+  else
+    publisher_control "$ctl"
+  fi
+  rc=0
+  ( cd "$fixture/work_1" && source base/tools/merger_spacing.sh || exit 2
+    merger_publisher_use ) || rc=$?
+  [[ $rc == 1 ]] || fail "control '$ctl': expected inactive (1), got $rc"
+  flock -w 10 8
+  rm -f "$fixture/rc"; run_worker
+  wait_for_request
+  publisher_control "use $(( $(date +%s) + 600 ))"
+  flock -u 8
+  wait_for_worker
+  [[ $(cat "$fixture/rc") == 3 ]] && grep -q 'durable group publication not confirmed' "$fixture/err" ||
+    fail "cutover from '$ctl': rc $(cat "$fixture/rc"), $(tail -2 "$fixture/err")"
+  [[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$before" ]] || fail "the inert leader pushed"
+  if compgen -G "$Q/req/*" >/dev/null; then fail "the inert leader left a request in the spool"; fi
+done
+rm -f "$fixture/work_1/base/.github/merger-publisher"
+echo "git_merge result wait: all checks passed"

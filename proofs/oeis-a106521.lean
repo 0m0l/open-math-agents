@@ -11,28 +11,22 @@ def XZ : ℕ → ℤ × ℤ
 
 lemma XZ_succ2 (n : ℕ) : XZ (n + 2) = (10 * (XZ n).1 + 33 * (XZ n).2, 3 * (XZ n).1 + 10 * (XZ n).2) := rfl
 
-lemma pell (n : ℕ) : (XZ n).1 ^ 2 - 11 * (XZ n).2 ^ 2 = -10 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    match n with
-    | 0 => norm_num [XZ]
-    | 1 => norm_num [XZ]
-    | n + 2 =>
-      rw [XZ_succ2]; simp only
-      linear_combination ih n (by omega)
+lemma pell : ∀ n, (XZ n).1 ^ 2 - 11 * (XZ n).2 ^ 2 = -10
+  | 0 => by norm_num [XZ]
+  | 1 => by norm_num [XZ]
+  | n + 2 => by
+    rw [XZ_succ2]; simp only
+    linear_combination pell n
 
-lemma mono (n : ℕ) : 0 < (XZ n).1 ∧ 0 < (XZ n).2 ∧ (XZ n).1 < (XZ (n + 1)).1 ∧
-    (XZ n).2 < (XZ (n + 1)).2 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    match n with
-    | 0 => norm_num [XZ]
-    | 1 => norm_num [XZ]
-    | n + 2 =>
-      have := ih n (by omega)
-      have h1 := ih (n + 1) (by omega)
-      rw [XZ_succ2, show n + 2 + 1 = (n + 1) + 2 by ring, XZ_succ2]; simp only
-      refine ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
+lemma mono : ∀ n, 0 < (XZ n).1 ∧ 0 < (XZ n).2 ∧ (XZ n).1 < (XZ (n + 1)).1 ∧
+    (XZ n).2 < (XZ (n + 1)).2
+  | 0 => by norm_num [XZ]
+  | 1 => by norm_num [XZ]
+  | n + 2 => by
+    have h0 := mono n
+    have h1 := mono (n + 1)
+    rw [XZ_succ2, show n + 2 + 1 = (n + 1) + 2 by ring, XZ_succ2]; simp only
+    exact ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
 
 /-- descent classification -/
 lemma classify (z : ℕ) : ∀ x : ℤ, 0 < x → x ^ 2 - 11 * (z : ℤ) ^ 2 = -10 →
@@ -99,7 +93,7 @@ lemma mem_iff (m : ℕ) : IsSquare (∑ k ∈ Finset.range 11, (m + k) ^ 2) ↔
   constructor
   · rintro ⟨r, hr⟩
     have h11 : 11 ∣ r * r := ⟨_, hr.symm⟩
-    obtain ⟨q, rfl⟩ := (Nat.Prime.dvd_mul (by norm_num)).mp h11 |>.elim id id
+    obtain ⟨q, rfl⟩ := (Nat.Prime.dvd_mul (by decide : Nat.Prime 11)).mp h11 |>.elim id id
     have hq : (m + 5) ^ 2 + 10 = 11 * (q * q) := by nlinarith
     have hz : ((m : ℤ) + 5) ^ 2 - 11 * (q : ℤ) ^ 2 = -10 := by
       have := congrArg (fun t : ℕ => (t : ℤ)) hq; push_cast at this; linear_combination this
@@ -147,23 +141,26 @@ lemma nth_eq (n : ℕ) :
 
 end OMA.Helpers_a106521
 
-open OMA.S_oeis_a106521 OMA.Helpers_a106521 in
+open PowerSeries OMA.S_oeis_a106521 OMA.Helpers_a106521 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a106521.main := by
   have hA : ∀ n, (a (n + 1) : ℤ) = (XZ n).1 - 5 := fun n => by
     unfold a; rw [if_neg (by omega), show n + 1 - 1 = n by omega, nth_eq, Y_cast]
+  have shifted (k : ℕ) : (a (k + 5) : ℤ) - 20 * a (k + 3) + a (k + 1) = 90 := by
+    rw [hA (k + 4), hA (k + 2), hA k, X_rec]
+    ring
   have hA0 : a 0 = 0 := by simp [a]
-  set F : PowerSeries ℤ := PowerSeries.mk (fun n => (a n : ℤ)) with hF
-  have hL : (1 - PowerSeries.X) * (1 - 20 * PowerSeries.X ^ 2 + PowerSeries.X ^ 4) * F =
-      F - F * PowerSeries.X ^ 1 - 20 * (F * PowerSeries.X ^ 2) + 20 * (F * PowerSeries.X ^ 3) +
-        F * PowerSeries.X ^ 4 - F * PowerSeries.X ^ 5 := by ring
-  have hR : (2 * PowerSeries.X * (9 + 10 * PowerSeries.X + 29 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3 -
-      2 * PowerSeries.X ^ 4) : PowerSeries ℤ) =
-      18 * PowerSeries.X ^ 1 + 20 * PowerSeries.X ^ 2 + 58 * PowerSeries.X ^ 3 -
-        2 * PowerSeries.X ^ 4 - 4 * PowerSeries.X ^ 5 := by ring
+  set F : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hF
+  have hL : (1 - X) * (1 - 20 * X ^ 2 + X ^ 4) * F =
+      F - F * X ^ 1 - 20 * (F * X ^ 2) + 20 * (F * X ^ 3) +
+        F * X ^ 4 - F * X ^ 5 := by ring
+  have hR : (2 * X * (9 + 10 * X + 29 * X ^ 2 - X ^ 3 -
+      2 * X ^ 4) : PowerSeries ℤ) =
+      18 * X ^ 1 + 20 * X ^ 2 + 58 * X ^ 3 -
+        2 * X ^ 4 - 4 * X ^ 5 := by ring
   rw [hL, hR]
   ext d
-  simp only [map_add, map_sub, ← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_C_mul_X_pow, hF, PowerSeries.coeff_mk]
+  simp only [map_add, map_sub, ← map_ofNat C, coeff_C_mul,
+    coeff_mul_X_pow', hF, coeff_mk]
   rcases (show d ≤ 5 ∨ 6 ≤ d by omega) with hd | hd
   · have a1 := hA 0
     have a2 := hA 1
@@ -172,26 +169,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a106521.main := by
     have a5 := hA 4
     simp only [XZ] at a1 a2 a3 a4 a5
     norm_num at a1 a2 a3 a4 a5
-    interval_cases d <;> simp only [PowerSeries.coeff_C, hA0, a1, a2, a3, a4, a5, Nat.cast_zero] <;>
+    interval_cases d <;> simp only [coeff_C, hA0, a1, a2, a3, a4, a5, Nat.cast_zero] <;>
       norm_num [hA0, a1, a2, a3, a4, a5]
   · obtain ⟨k, rfl⟩ : ∃ k, d = k + 6 := ⟨d - 6, by omega⟩
-    have c1 : 1 ≤ k + 6 := by omega
-    have c2 : 2 ≤ k + 6 := by omega
-    have c3 : 3 ≤ k + 6 := by omega
-    have c4 : 4 ≤ k + 6 := by omega
-    have c5 : 5 ≤ k + 6 := by omega
-    have n1 : k + 6 ≠ 1 := by omega
-    have n2 : k + 6 ≠ 2 := by omega
-    have n3 : k + 6 ≠ 3 := by omega
-    have n4 : k + 6 ≠ 4 := by omega
-    have n5 : k + 6 ≠ 5 := by omega
-    simp only [c1, c2, c3, c4, c5, n1, n2, n3, n4, n5, if_true, if_false, ↓reduceIte]
-    rw [show k + 6 - 1 = (k + 4) + 1 by omega, show k + 6 - 2 = (k + 3) + 1 by omega,
-      show k + 6 - 3 = (k + 2) + 1 by omega, show k + 6 - 4 = (k + 1) + 1 by omega,
-      show k + 6 - 5 = k + 1 by omega, show k + 6 = (k + 5) + 1 by omega]
-    rw [hA, hA, hA, hA, hA, hA]
-    have r1 := X_rec (k + 1)
-    have r2 := X_rec k
-    rw [show k + 1 + 4 = k + 5 by ring, show k + 1 + 2 = k + 3 by ring] at r1
-    simp only [PowerSeries.coeff_C, Nat.add_one_ne_zero, if_false, ↓reduceIte]
-    linear_combination r1 - r2
+    simp (disch := omega) only [if_pos, if_neg, coeff_C]
+    change (a (k + 6) : ℤ) - a (k + 5) - 20 * a (k + 4) +
+      20 * a (k + 3) + a (k + 2) - a (k + 1) = 0
+    linear_combination shifted (k + 1) - shifted k

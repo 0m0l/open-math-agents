@@ -1,128 +1,96 @@
 import OMAStatements.S_mo_218860
 
-open OMA.S_mo_218860
+/-!
+The generic two-variable calculation in loup blanc's MathOverflow answer
+(https://mathoverflow.net/a/219043) gives a cubic relation. Here it is shown
+necessary and sufficient for an arbitrary kernel vector with nonzero linear
+part, including the exceptional coordinate charts. For general Veronese
+coordinates, a nonzero linear entry of the difference of two vectors
+determines the sum of the corresponding coordinates, and the mixed quadratic
+entries then determine the sums in every coordinate. These data recover both
+points and give a kernel criterion for arbitrary numbers of variables,
+degrees, and rows.
+-/
 
-private theorem quad_relation (x y : ℝ × ℝ) :
-    let v := quadratic x - quadratic y
-    (v 1)^2*v 2 - 2*v 0*v 1*v 3 + (v 0)^2*v 4 = 0 := by
-  simp [quadratic, Pi.sub_apply, Matrix.cons_val_zero]
-  ring
+namespace OMA.S_mo_218860
 
-private theorem quad_realize (v : Fin 5 → ℝ) (s t : ℝ)
-    (hs : v 0 * s = v 2) (ht : v 1 * t = v 4)
-    (hm : (v 0 * t + v 1 * s) / 2 = v 3) :
-    ∃ x y : ℝ × ℝ, quadratic x - quadratic y = v := by
-  refine ⟨((s + v 0)/2, (t + v 1)/2), ((s - v 0)/2, (t - v 1)/2), ?_⟩
-  funext i
-  fin_cases i <;> simp [quadratic, Pi.sub_apply, Matrix.cons_val_zero] <;>
-    linarith only [hs, ht, hm]
+private lemma kernel_difference {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℝ) (x y : ι → ℝ) :
+    A.mulVec (x-y) = 0 ↔ A.mulVec x = A.mulVec y := by rw [Matrix.mulVec_sub,sub_eq_zero]
 
-private theorem quad_realize_of_relation (v : Fin 5 → ℝ)
-    (hr : (v 1)^2*v 2 - 2*v 0*v 1*v 3 + (v 0)^2*v 4 = 0)
-    (hne : v 0 ≠ 0 ∨ v 1 ≠ 0) :
-    ∃ x y : ℝ × ℝ, quadratic x - quadratic y = v := by
-  by_cases hu : v 0 = 0
-  · have hw : v 1 ≠ 0 := hne.resolve_left (fun hn => hn hu)
-    refine quad_realize v (2 * v 3 / v 1) (v 4 / v 1) ?_ ?_ ?_
-    · rw [hu, zero_mul]
-      have hq : (v 1)^2 * v 2 = 0 := by simpa [hu] using hr
-      exact ((mul_eq_zero.mp hq).resolve_left (pow_ne_zero _ hw)).symm
-    · field_simp
-    · rw [hu, zero_mul, zero_add]
-      field_simp
-  · refine quad_realize v (v 2 / v 0) ((2*v 3 - v 1 * (v 2 / v 0)) / v 0) ?_ ?_ ?_
-    · field_simp
-    · field_simp
-      linear_combination -hr
-    · field_simp
-      ring
+private lemma midpoint_of_cubic (a b c d e : ℝ) (h : b^2*c-2*a*b*d+a^2*e=0)
+    (hn : ¬(a=0 ∧ b=0)) : ∃ u w : ℝ, a*u=c ∧ a*w+b*u=2*d ∧ b*w=e := by
+  by_cases ha : a=0
+  · subst a
+    have hb : b≠0 := fun h => hn ⟨rfl,h⟩
+    have hc : c=0 := by
+      have eq : b^2*c=0 := by linear_combination h
+      exact (mul_eq_zero.mp eq).resolve_left (pow_ne_zero _ hb)
+    refine ⟨2*d/b,e/b,by simp [hc],?_,?_⟩ <;> field_simp
+    ring
+  · refine ⟨c/a,(2*a*d-b*c)/a^2,?_,?_,?_⟩ <;> field_simp
+    · ring
+    · linear_combination -h
 
-private theorem quad_test (m : ℕ) (A : Matrix (Fin m) (Fin 5) ℝ) :
+private theorem quadratic_test (m : ℕ) (A : Matrix (Fin m) (Fin 5) ℝ) :
     Function.Injective (fun x : ℝ × ℝ => A.mulVec (quadratic x)) ↔
       ∀ v, A.mulVec v = 0 → (v 1)^2*v 2 - 2*v 0*v 1*v 3 + (v 0)^2*v 4 = 0 → v 0 = 0 ∧ v 1 = 0 := by
   constructor
-  · intro hinj v hv hr
-    by_contra h
-    have hn : v 0 ≠ 0 ∨ v 1 ≠ 0 := by
-      by_cases h₁ : v 0 = 0
-      · exact Or.inr fun h₂ => h ⟨h₁,h₂⟩
-      · exact Or.inl h₁
-    obtain ⟨x,y,hxy⟩ := quad_realize_of_relation v hr hn
-    rw [← hxy, Matrix.mulVec_sub, sub_eq_zero] at hv
-    have he : x = y := hinj hv
-    subst y
-    rw [sub_self] at hxy
-    apply h
-    rw [← hxy]
-    exact ⟨rfl,rfl⟩
-  · intro h x y hxy
-    change A.mulVec (quadratic x) = A.mulVec (quadratic y) at hxy
-    have hk : A.mulVec (quadratic x - quadratic y) = 0 := by
-      rw [Matrix.mulVec_sub, hxy, sub_self]
-    obtain ⟨h₁,h₂⟩ := h _ hk (quad_relation x y)
-    apply Prod.ext
-    · exact sub_eq_zero.mp (by simpa [quadratic, Pi.sub_apply] using h₁)
-    · exact sub_eq_zero.mp (by simpa [quadratic, Pi.sub_apply] using h₂)
+  · intro inj v hv hc
+    by_contra hn
+    obtain ⟨u,w,hu,hm,hw⟩ := midpoint_of_cubic _ _ _ _ _ hc hn
+    let x : ℝ × ℝ := ((u+v 0)/2,(w+v 1)/2)
+    let y : ℝ × ℝ := ((u-v 0)/2,(w-v 1)/2)
+    have hd : quadratic x - quadratic y = v := by
+      funext i; fin_cases i <;> simp [quadratic,x,y] <;> nlinarith
+    have eq := inj ((kernel_difference A _ _).mp (hd ▸ hv))
+    have h₁ : (u+v 0)/2=(u-v 0)/2 := congrArg Prod.fst eq
+    have h₂ : (w+v 1)/2=(w-v 1)/2 := congrArg Prod.snd eq
+    exact hn ⟨by linarith,by linarith⟩
+  · intro h x y eq
+    let v := quadratic x - quadratic y
+    have hc : (v 1)^2*v 2-2*v 0*v 1*v 3+(v 0)^2*v 4=0 := by simp [v,quadratic];ring
+    obtain ⟨h₁,h₂⟩ := h v ((kernel_difference A _ _).mpr eq) hc
+    exact Prod.ext (sub_eq_zero.mp h₁) (sub_eq_zero.mp h₂)
 
-private theorem lin_coordinate {d p : ℕ} (hp : 2 ≤ p) (x : Fin d → ℝ) (i : Fin d) :
-    veronese x (linIdx hp i) = x i := by simp [veronese, linIdx]
+private lemma recovered_difference {d p : ℕ} (hp : 2 ≤ p) (x y : Fin d → ℝ)
+    (j : Fin d) (hj : x j-y j ≠ 0) :
+    reconstructed hp (veronese x - veronese y) j 1 = x ∧
+    reconstructed hp (veronese x - veronese y) j (-1) = y := by
+  have hm (i : Fin d) : midpointSum hp (veronese x - veronese y) j i = x i+y i := by
+    simp [midpointSum,linIdx,quadIdx,veronese]; field_simp; ring
+  constructor <;> funext i <;> rw [reconstructed,hm] <;> simp [linIdx,veronese]; ring
 
-private theorem quad_coordinate {d p : ℕ} (hp : 2 ≤ p) (x : Fin d → ℝ) (i j : Fin d) :
-    veronese x (quadIdx hp i j) = x i * x j := by simp [veronese, quadIdx]
-
-private theorem reconstruct_difference {d p : ℕ} (hp : 2 ≤ p) (x y : Fin d → ℝ)
-    (j : Fin d) (hj : x j - y j ≠ 0) (i : Fin d) :
-    midpointSum hp (veronese x - veronese y) j i = x i + y i := by
-  simp only [midpointSum, Pi.sub_apply, lin_coordinate, quad_coordinate]
-  field_simp
-  ring
-
-private theorem veronese_test (d m p : ℕ) (hp : 2 ≤ p) (A : Matrix (Fin m) (Mono d p) ℝ) :
+private theorem general_test (d m p : ℕ) (hp : 2 ≤ p) (A : Matrix (Fin m) (Mono d p) ℝ) :
     Function.Injective (fun x : Fin d → ℝ => A.mulVec (veronese x)) ↔
       ∀ v, A.mulVec v = 0 → ∀ j, v (linIdx hp j) ≠ 0 →
         ∃ s, v s ≠ veronese (reconstructed hp v j 1) s - veronese (reconstructed hp v j (-1)) s := by
+  classical
   constructor
   · intro hinj v hv j hj
-    by_contra! h
-    have he : v = veronese (reconstructed hp v j 1) - veronese (reconstructed hp v j (-1)) :=
-      funext h
-    rw [he, Matrix.mulVec_sub, sub_eq_zero] at hv
-    have eqp : reconstructed hp v j 1 = reconstructed hp v j (-1) := hinj hv
-    apply hj
-    rw [he, Pi.sub_apply, eqp, sub_self]
-  · intro h x y hxy
-    funext j
-    by_contra hj
-    let v : Mono d p → ℝ := veronese x - veronese y
-    change A.mulVec (veronese x) = A.mulVec (veronese y) at hxy
-    have hk : A.mulVec v = 0 := by
-      dsimp only [v]
-      rw [Matrix.mulVec_sub, hxy, sub_self]
-    have hjv : v (linIdx hp j) ≠ 0 := by simpa [v, Pi.sub_apply, lin_coordinate, sub_ne_zero] using hj
-    obtain ⟨s,hs⟩ := h v hk j hjv
-    have hx : reconstructed hp v j 1 = x := by
-      funext i
-      simp only [reconstructed, v, reconstruct_difference hp x y j (sub_ne_zero.mpr hj) i,
-        Pi.sub_apply, lin_coordinate]
-      ring
-    have hy : reconstructed hp v j (-1) = y := by
-      funext i
-      simp only [reconstructed, v, reconstruct_difference hp x y j (sub_ne_zero.mpr hj) i,
-        Pi.sub_apply, lin_coordinate]
-      ring
-    apply hs
-    rw [hx, hy]
-    rfl
+    by_contra! hall
+    have he : veronese (reconstructed hp v j 1) - veronese (reconstructed hp v j (-1)) = v :=
+      funext fun s => (hall s).symm
+    have eq := hinj ((kernel_difference A _ _).mp (he ▸ hv))
+    have h := congrFun eq j
+    unfold reconstructed at h
+    exact hj (by linarith)
+  · intro h x y heq
+    by_contra hxy
+    obtain ⟨j,hj⟩ : ∃ j, x j ≠ y j := Function.ne_iff.mp hxy
+    have hv := (kernel_difference A _ _).mpr heq
+    have hdiff : (veronese x-veronese y : Mono d p → ℝ) (linIdx hp j) ≠ 0 := by
+      simpa [veronese,linIdx] using sub_ne_zero.mpr hj
+    obtain ⟨s,hs⟩ := h _ hv j hdiff
+    obtain ⟨e₁,e₂⟩ := recovered_difference hp x y j (sub_ne_zero.mpr hj)
+    simp [e₁,e₂] at hs
 
-private theorem linear_test (d m : ℕ) (A : Matrix (Fin m) (Fin d) ℝ) :
-    Function.Injective A.mulVec ↔ ∀ v, A.mulVec v = 0 → v = 0 := by
+end OMA.S_mo_218860
+
+theorem OMA.solution : type_of% @OMA.S_mo_218860.main := by
+  refine ⟨OMA.S_mo_218860.quadratic_test,OMA.S_mo_218860.general_test,?_⟩
+  intro d m A
   constructor
   · intro h v hv
-    apply h
-    rwa [Matrix.mulVec_zero]
-  · intro h x y hxy
-    apply sub_eq_zero.mp
-    apply h
-    rw [Matrix.mulVec_sub, hxy, sub_self]
-
-theorem OMA.solution : type_of% @OMA.S_mo_218860.main := ⟨quad_test, veronese_test, linear_test⟩
+    exact h (by simpa using hv)
+  · intro h v w he
+    exact sub_eq_zero.mp (h (v-w) ((OMA.S_mo_218860.kernel_difference A _ _).mpr he))

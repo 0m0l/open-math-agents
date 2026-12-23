@@ -1,0 +1,1030 @@
+import OMAReductions.R_Erdos287_erdos_287_R1_H2_R1_H1_R1_H1_R1
+
+/-!
+For each prime `p > 11` with every denominator below `4p`, the only possible
+multiples of `p` are `p`, `2p`, and `3p`. The nonempty subsums of their
+reciprocals have numerator at most `11` over `6p`, so none can occur.
+When `2r+1 = 3p` for a second prime `r`, this removes consecutive entries
+`2r` and `3p` in the denominator interval. The kernel certificates use
+this obstruction through the stated exponent cutoff.
+
+For larger exponents the obstruction still excludes every such prime pair
+in the window. The highest remaining dyadic layer in `R` is empty or has
+at least two denominators. Clearing denominators makes its cardinality even.
+-/
+
+open Finset
+
+namespace OMA.R_Erdos287_erdos_287_R1_H2_R1_H1_R1_H1_R1_H1_R1
+
+private theorem prime_not_dvd_lcm {p : ℕ} (hp : p.Prime) (S : Finset ℕ)
+    (h : ∀ d ∈ S, ¬ p ∣ d) : ¬ p ∣ S.lcm id := by
+  induction S using Finset.induction_on with
+  | empty => simpa using hp.not_dvd_one
+  | @insert d S hd ih =>
+    rw [Finset.lcm_insert, id_eq]
+    change ¬ p ∣ Nat.lcm d (S.lcm id)
+    rw [hp.dvd_lcm]
+    exact not_or.mpr ⟨h d (mem_insert_self _ _), ih (fun x hx => h x (mem_insert_of_mem hx))⟩
+
+/-- When the only possible multiples of `p` are `p`, `2p`, and `3p`,
+their nonempty subsums have numerators between 1 and 11 over `6p`. -/
+private theorem no_large_prime_multiple (S : Finset ℕ) {p : ℕ} (hp : p.Prime)
+    (hp11 : 11 < p) (hB : ∀ d ∈ S, 0 < d ∧ d < 4*p)
+    (hs : ∑ d ∈ S, 1/(d:ℝ) = 1) : ∀ d ∈ S, ¬ p ∣ d := by
+  intro d hd hpd
+  let C := S.filter (fun t => p ∣ t)
+  let A := S.filter (fun t => ¬ p ∣ t)
+  let L := A.lcm id
+  let Q := 6*p
+  let K := ∑ t ∈ C, Q/t
+  have hC (t : ℕ) (ht : t ∈ C) : t = p ∨ t = 2*p ∨ t = 3*p := by
+    obtain ⟨htS, k, rfl⟩ := mem_filter.mp ht
+    have ⟨hpos,hlt⟩ := hB _ htS
+    have hk0 : 0 < k := Nat.pos_of_mul_pos_left hpos
+    have hlt' : p*k < p*4 := by simpa [Nat.mul_comm] using hlt
+    have hk4 : k < 4 := Nat.lt_of_mul_lt_mul_left hlt'
+    interval_cases k <;> simp [Nat.mul_comm]
+  have hp0 := hp.pos
+  have hdiv (t : ℕ) (ht : t ∈ C) : t ∣ Q := by
+    rcases hC t ht with rfl | rfl | rfl
+    · exact ⟨6, Nat.mul_comm _ _⟩
+    · exact ⟨3, by dsimp [Q]; ring⟩
+    · exact ⟨2, by dsimp [Q]; ring⟩
+  have hlo : 0 < K := by
+    refine sum_pos' (fun _ _ => Nat.zero_le _) ⟨d, mem_filter.mpr ⟨hd,hpd⟩, ?_⟩
+    exact Nat.div_pos (Nat.le_of_dvd (by dsimp [Q]; omega) (hdiv d (mem_filter.mpr ⟨hd,hpd⟩)))
+      (hB d hd).1
+  have hhi : K ≤ 11 := by
+    have hsub : C ⊆ ({p, 2*p, 3*p} : Finset ℕ) := by
+      intro t ht
+      simpa only [mem_insert, mem_singleton] using hC t ht
+    refine (sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)).trans ?_
+    rw [sum_insert (by simp; omega), sum_insert (by simp; omega), sum_singleton]
+    have e1 : Q/p = 6 := Nat.mul_div_cancel _ hp0
+    have e2 : Q/(2*p) = 3 := by
+      rw [show Q = 3*(2*p) by dsimp [Q]; ring, Nat.mul_div_cancel _ (by omega)]
+    have e3 : Q/(3*p) = 2 := by
+      rw [show Q = 2*(3*p) by dsimp [Q]; ring, Nat.mul_div_cancel _ (by omega)]
+    rw [e1,e2,e3]
+    decide
+  have hL : ¬ p ∣ L := prime_not_dvd_lcm hp A (fun t ht => (mem_filter.mp ht).2)
+  have heq : K*L + Q * (∑ t ∈ A, L/t) = Q*L := by
+    apply Nat.cast_injective (R := ℝ)
+    push_cast
+    have hsum : (∑ t ∈ C, 1/(t:ℝ)) + (∑ t ∈ A, 1/(t:ℝ)) = 1 :=
+      (sum_filter_add_sum_filter_not S (fun t => p ∣ t) _).trans hs
+    have scaled := congrArg (fun r : ℝ => (Q:ℝ)*(L:ℝ)*r) hsum
+    rw [mul_add, mul_one] at scaled
+    have hfirst : (K:ℝ)*(L:ℝ) = (Q:ℝ)*(L:ℝ)*(∑ t ∈ C, 1/(t:ℝ)) := by
+      dsimp only [K]
+      rw [Nat.cast_sum, sum_mul, mul_sum]
+      apply sum_congr rfl
+      intro t ht
+      rw [Nat.cast_div (hdiv t ht) (by exact_mod_cast (hB t (mem_filter.mp ht).1).1.ne')]
+      ring
+    have hsecond : (Q:ℝ)*(∑ t ∈ A, ((L/t:ℕ):ℝ)) = (Q:ℝ)*(L:ℝ)*(∑ t ∈ A, 1/(t:ℝ)) := by
+      rw [mul_sum, mul_sum]
+      apply sum_congr rfl
+      intro t ht
+      have hl : t ∣ L := dvd_lcm ht
+      rw [Nat.cast_div hl (by exact_mod_cast (hB t (mem_filter.mp ht).1).1.ne')]
+      ring
+    rw [hfirst,hsecond]
+    exact scaled
+  have hQ : p ∣ Q := dvd_mul_left _ _
+  have hK := (Nat.dvd_add_left (dvd_mul_of_dvd_left hQ (∑ t ∈ A, L/t))).mp
+    (heq ▸ dvd_mul_of_dvd_left hQ L)
+  have hk := (hp.dvd_mul.mp hK).resolve_right hL
+  have := Nat.le_of_dvd hlo hk
+  omega
+
+private theorem gap_pair_obstruction (S : Finset ℕ) {p r a B : ℕ}
+    (hp : p.Prime) (hr : r.Prime) (hp11 : 11 < p) (hrel : 2*r+1 = 3*p)
+    (ha : a ∈ S) (hB : B ∈ S) (hab : a ≤ 2*r) (hlow : 3*p ≤ B) (hhigh : B < 4*p)
+    (hpos : ∀ d ∈ S, 0 < d) (hmax : ∀ d ∈ S, d ≤ B)
+    (hgap : ∀ a ∈ S, ∀ b ∈ S, ∀ x, a ≤ x → x < b → x ∈ S ∨ x+1 ∈ S)
+    (hs : ∑ d ∈ S, 1/(d:ℝ) = 1) : False := by
+  have missingp := no_large_prime_multiple S hp hp11 (fun d hd =>
+    ⟨hpos d hd,(hmax d hd).trans_lt hhigh⟩) hs
+  have missingr := no_large_prime_multiple S hr (by omega : 11 < r) (fun d hd =>
+    ⟨hpos d hd, by have := hmax d hd; omega⟩) hs
+  rcases hgap a ha B hB (2*r) hab (by omega) with h | h
+  · exact missingr _ h (dvd_mul_left _ _)
+  · rw [hrel] at h
+    exact missingp _ h (dvd_mul_left _ _)
+
+private theorem minimum_bound (R : Finset ℕ) {A B : ℕ}
+    (hA : ∀ d ∈ R, A ≤ d) (hB : ∀ d ∈ R, d ≤ B) (hpos : ∀ d ∈ R, 0 < d)
+    (hs : ∑ d ∈ R, 1/(d:ℝ) = 1) : 2*A ≤ B+1 := by
+  have hR : (A:ℝ) ≤ R.card := calc
+    (A:ℝ) = (A:ℝ) * ∑ d ∈ R, 1/(d:ℝ) := by rw [hs, mul_one]
+    _ ≤ ∑ _ ∈ R, (1:ℝ) := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro d hd
+      have hd0 : (0:ℝ) < d := by exact_mod_cast hpos d hd
+      rw [mul_one_div, div_le_one hd0]
+      exact_mod_cast hA d hd
+    _ = R.card := by simp
+  have ha : A ≤ R.card := by exact_mod_cast hR
+  have hc : R.card ≤ (Icc A B).card := card_le_card
+    (fun d hd => mem_Icc.mpr ⟨hA d hd,hB d hd⟩)
+  rw [Nat.card_Icc] at hc
+  omega
+
+private theorem cleared_sum (R : Finset ℕ) (hpos : ∀ d ∈ R, 0 < d) :
+    (∑ d ∈ R, ((R.lcm id / d : ℕ):ℝ)) = ((R.lcm id : ℕ) : ℝ) * ∑ d ∈ R, 1/(d:ℝ) := by
+  rw [mul_sum]
+  apply sum_congr rfl
+  intro d hd
+  have hdiv : d ∣ R.lcm id := dvd_lcm hd
+  rw [Nat.cast_div hdiv (by exact_mod_cast (hpos d hd).ne')]
+  ring
+
+private theorem unit_sum (R : Finset ℕ) (hpos : ∀ d ∈ R, 0 < d)
+    (h : (∑ d ∈ R, R.lcm id / d) = R.lcm id) : ∑ d ∈ R, 1/(d:ℝ) = 1 := by
+  have hc := congrArg (fun n : ℕ => (n:ℝ)) h
+  rw [Nat.cast_sum, cleared_sum R hpos] at hc
+  have hn : R.lcm id ≠ 0 := lcm_ne_zero_iff.mpr (fun d hd => (hpos d hd).ne')
+  apply mul_left_cancel₀ (by exact_mod_cast hn : ((R.lcm id : ℕ) : ℝ) ≠ 0)
+  simpa only [mul_one] using hc
+
+private theorem highLayer_even (R : Finset ℕ) (s : ℕ)
+    (hpos : ∀ d ∈ R, 0 < d) (hcap : ∀ d ∈ R, ¬ 2^(s+1) ∣ d)
+    (hsum : Even (∑ d ∈ R, R.lcm id / d)) :
+    Even ((R.filter (fun d => 2^s ∣ d)).card) := by
+  let L := R.lcm id
+  let S := R.filter (fun d => 2^s ∣ d)
+  rcases S.eq_empty_or_nonempty with hempty | ⟨d, hd⟩
+  · change Even S.card
+    rw [hempty, card_empty]
+    exact ⟨0,rfl⟩
+  have hL0 : L ≠ 0 := lcm_ne_zero_iff.mpr (fun d hd => (hpos d hd).ne')
+  have hLd : 2^s ∣ L := (mem_filter.mp hd).2.trans (dvd_lcm (mem_filter.mp hd).1)
+  have hfL : L.factorization 2 = s := by
+    have hlo := (Nat.prime_two.pow_dvd_iff_le_factorization hL0).mp hLd
+    have hhi : L.factorization 2 ≤ s := by
+      change (R.lcm id).factorization 2 ≤ s
+      rw [Finset.factorization_lcm (f := id) (fun d hd => (hpos d hd).ne') 2]
+      apply Finset.sup_le
+      intro x hx
+      exact Nat.lt_succ_iff.mp (Nat.lt_of_not_ge (fun h =>
+        hcap x hx ((Nat.prime_two.pow_dvd_iff_le_factorization (hpos x hx).ne').mpr h)))
+    exact le_antisymm hhi hlo
+  have hpar : (∑ x ∈ R, L/x) ≡ (∑ x ∈ R, if 2^s ∣ x then 1 else 0) [MOD 2] := by
+    apply Nat.ModEq.sum
+    intro x hx
+    have hdiv : x ∣ L := dvd_lcm hx
+    have hd0 : L/x ≠ 0 := (Nat.div_pos
+      (Nat.le_of_dvd (Nat.pos_of_ne_zero hL0) hdiv) (hpos x hx)).ne'
+    have hfactor : (L/x).factorization 2 = s-x.factorization 2 := by
+      rw [Nat.factorization_div hdiv, Finsupp.tsub_apply, hfL]
+    have iff₁ := Nat.prime_two.pow_dvd_iff_le_factorization (k := s) (hpos x hx).ne'
+    have iff₂ := Nat.prime_two.dvd_iff_one_le_factorization hd0
+    change (L/x)%2 = (if (2:ℕ)^s ∣ x then 1 else 0)%2
+    split_ifs with h
+    · have hxv := iff₁.mp h
+      have hn : ¬ 2 ∣ L/x := by rw [iff₂, hfactor]; omega
+      rw [Nat.dvd_iff_mod_eq_zero] at hn
+      omega
+    · have hxv := mt iff₁.mpr h
+      have hy : 2 ∣ L/x := by rw [iff₂,hfactor]; omega
+      rw [Nat.dvd_iff_mod_eq_zero] at hy
+      omega
+  rw [← sum_filter] at hpar
+  simp only [sum_const, nsmul_eq_mul, mul_one, Nat.ModEq] at hpar
+  rw [Nat.even_iff] at hsum ⊢
+  exact hpar.symm.trans hsum
+
+private theorem highLayer_empty_or_two (R : Finset ℕ) (s : ℕ)
+    (hpos : ∀ d ∈ R, 0 < d) (hcap : ∀ d ∈ R, ¬ 2^(s+1) ∣ d)
+    (hsum : Even (∑ d ∈ R, R.lcm id / d)) :
+    (∀ d ∈ R, ¬ 2^s ∣ d) ∨
+      ∃ a ∈ R, ∃ b ∈ R, a ≠ b ∧ 2^s ∣ a ∧ 2^s ∣ b := by
+  classical
+  let S := R.filter (fun d => 2^s ∣ d)
+  have hpar : Even S.card := highLayer_even R s hpos hcap hsum
+  by_cases h : S.Nonempty
+  · have hcard : 0 < S.card := card_pos.mpr h
+    rw [Nat.even_iff] at hpar
+    obtain ⟨a,ha,b,hb,hab⟩ := one_lt_card.mp (show 1 < S.card by omega)
+    exact Or.inr ⟨a,(mem_filter.mp ha).1,b,(mem_filter.mp hb).1,hab,
+      (mem_filter.mp ha).2,(mem_filter.mp hb).2⟩
+  · left
+    intro d hd hdvd
+    exact h ⟨d,mem_filter.mpr ⟨hd,hdvd⟩⟩
+
+private theorem iterated_squaring_mod (p a s : ℕ) :
+    Nat.rec (a % p) (fun _ x => x ^ 2 % p) s = a ^ (2 ^ s) % p := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    change (Nat.rec (a % p) (fun _ x => x ^ 2 % p) s) ^ 2 % p = a ^ (2 ^ (s+1)) % p
+    rw [ih, pow_succ 2, pow_mul, ← Nat.pow_mod]
+
+private theorem prime_from_squares {n k s a : ℕ} (hk : 0 < k) (hlarge : k < (1 <<< (s+1)))
+    (hn : n = k * (1 <<< (s+1)) + 1)
+    (hres : Nat.rec (a % n) (fun _ x => x ^ 2 % n) s = n - 1) : n.Prime := by
+  simp only [Nat.shiftLeft_eq, one_mul] at hlarge hn
+  let Q : ℕ := 2 ^ (s+1)
+  have hQ : 0 < Q := Nat.two_pow_pos _
+  have hQ2 : 2 ≤ Q := by dsimp [Q]; rw [pow_succ]; have := Nat.two_pow_pos s; omega
+  have hn3 : 3 ≤ n := by
+    have hmul := Nat.mul_le_mul_right Q (show 1 ≤ k by omega)
+    change n = k*Q+1 at hn
+    simp only [one_mul] at hmul
+    omega
+  have n_odd : ¬ 2 ∣ n := by
+    have two_dvd : 2 ∣ k * Q := dvd_mul_of_dvd_right (dvd_pow_self 2 (by omega)) k
+    change n = k*Q+1 at hn
+    omega
+  have hmod : a ^ (2 ^ s) ≡ n-1 [MOD n] := by
+    unfold Nat.ModEq
+    rw [← iterated_squaring_mod n a s, hres, Nat.mod_eq_of_lt (by omega : n - 1 < n)]
+  by_contra hcomp
+  let r := n.minFac
+  have hr : r.Prime := Nat.minFac_prime (by omega)
+  have hrn : r ∣ n := Nat.minFac_dvd n
+  have hr2 : r ≠ 2 := fun h => n_odd (h ▸ hrn)
+  have : Fact r.Prime := ⟨hr⟩
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have hnz : (n : ZMod r) = 0 := (ZMod.natCast_eq_zero_iff n r).mpr hrn
+  have hrpow : (a : ZMod r) ^ (2 ^ s) = -1 := by
+    have he := (ZMod.natCast_eq_natCast_iff _ _ _).mpr (hmod.of_dvd hrn)
+    simpa [Nat.cast_sub (show 1 ≤ n by omega), hnz] using he
+  have hnot : (-1 : ZMod r) ≠ 1 := by
+    intro h
+    have he : (2 : ZMod r) = 0 := by linear_combination -h
+    exact hr2 ((Nat.prime_dvd_prime_iff_eq hr Nat.prime_two).mp
+      ((ZMod.natCast_eq_zero_iff 2 r).mp (by exact_mod_cast he)))
+  have ha : (a : ZMod r) ≠ 0 := by
+    intro h
+    rw [h, zero_pow (Nat.two_pow_pos s).ne'] at hrpow
+    exact neg_ne_zero.mpr one_ne_zero hrpow.symm
+  have hfull : (a : ZMod r) ^ (2 ^ (s+1)) = 1 := by
+    rw [pow_succ 2, pow_mul, hrpow]
+    norm_num
+  have hord : orderOf (a : ZMod r) = Q :=
+    orderOf_eq_prime_pow (by simpa [hrpow] using hnot) hfull
+  have hdiv : Q ∣ r - 1 := hord ▸ orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one ha)
+  have hqr : Q < r := by
+    have := hr.two_le
+    have := Nat.le_of_dvd (by omega : 0 < r - 1) hdiv
+    omega
+  have hr_sq : r ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hcomp
+  change k < Q at hlarge
+  change n = k * Q + 1 at hn
+  nlinarith [Nat.mul_lt_mul_of_pos_right hlarge hQ, Nat.pow_lt_pow_left hqr (by decide : 2 ≠ 0)]
+
+
+
+private def smallPowMod (a m k : ℕ) : ℕ :=
+  Nat.binaryRec (motive := fun _ => ℕ) (1 % m)
+    (fun b _ v => (v*v*(if b then a else 1)) % m) k
+
+private theorem smallPowMod_eq (a m k : ℕ) : smallPowMod a m k = a^k % m := by
+  induction k using Nat.binaryRec with
+  | zero => simp [smallPowMod]
+  | bit b k ih =>
+    have step : smallPowMod a m (Nat.bit b k) =
+        (smallPowMod a m k * smallPowMod a m k * (if b then a else 1)) % m := by
+      unfold smallPowMod
+      rw [Nat.binaryRec_eq]
+      left
+      simp only [Bool.false_eq_true, if_false, mul_one]
+      rw [← Nat.mul_mod, one_mul]
+    rw [step, ih]
+    cases b
+    · simp only [Bool.false_eq_true, if_false, mul_one, Nat.bit_false, two_mul, pow_add]
+      exact (Nat.mul_mod _ _ _).symm
+    · simp only [if_true, Nat.bit_true, two_mul, pow_succ, pow_add]
+      rw [Nat.mul_mod _ a, ← Nat.mul_mod]
+      rw [Nat.mul_mod (a^k * a^k) a, Nat.mul_mod (a^k) (a^k)]
+      exact Nat.mul_mod _ _ _
+
+private abbrev Certificate := ℕ × ℕ × ℕ × ℕ
+
+private def candidate (c : Certificate) : ℕ := c.1 * (1 <<< (c.2.1+2)) + 1
+
+private def verifyPair (c : Certificate) : Bool :=
+  let ⟨k,s,a,b⟩ := c
+  let p := candidate c
+  let r := (3*k)*(1 <<< (s+1))+1
+  decide (0 < k ∧ k < (1 <<< (s+2)) ∧ 3*k < (1 <<< (s+1)) ∧ 11 < p) &&
+    (Nat.rec (smallPowMod a p k) (fun _ x => x^2 % p) (s+1) == p-1) &&
+    (Nat.rec (smallPowMod b r (3*k)) (fun _ x => x^2 % r) s == r-1)
+
+private theorem verifyPair_sound (c : Certificate) (h : verifyPair c = true) :
+    ∃ r : ℕ, (candidate c).Prime ∧ r.Prime ∧ 11 < candidate c ∧ 2*r+1 = 3*candidate c := by
+  rcases c with ⟨k,s,a,b⟩
+  let p := k*(1 <<< (s+2))+1
+  let r := (3*k)*(1 <<< (s+1))+1
+  change (decide (0 < k ∧ k < (1 <<< (s+2)) ∧ 3*k < (1 <<< (s+1)) ∧ 11 < p) &&
+    (Nat.rec (smallPowMod a p k) (fun _ x => x^2 % p) (s+1) == p-1) &&
+    (Nat.rec (smallPowMod b r (3*k)) (fun _ x => x^2 % r) s == r-1)) = true at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  obtain ⟨⟨⟨hk,hkp,hkr,h11⟩,ha⟩,hb⟩ := h
+  rw [smallPowMod_eq] at ha hb
+  change ∃ r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p
+  refine ⟨r, prime_from_squares hk hkp rfl ha,
+    prime_from_squares (by omega : 0 < 3*k) hkr rfl hb, h11, ?_⟩
+  dsimp only [p,r]
+  simp only [Nat.shiftLeft_eq, one_mul, show s+2 = (s+1)+1 by omega, pow_succ]
+  ring
+
+private def verifyRow (i : ℕ) (row : Certificate × Certificate) : Bool :=
+  let q := 1 <<< (2*i)
+  let A := candidate row.1
+  let B := candidate row.2
+  decide (3*A ≤ 2*q ∧ 3*B ≤ 4*A ∧ 3*q < 4*B) &&
+    verifyPair row.1 && verifyPair row.2
+
+
+private theorem verifyBlock_sound (first : ℕ) (rows : List (Certificate × Certificate))
+    (verified : (rows.zipIdx first).all (fun (row, i) => verifyRow i row) = true)
+    (i : ℕ) (hlo : first ≤ i) (hhi : i < first+rows.length)
+    (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+    ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+  have hn : i-first < rows.length := by omega
+  let row := rows[i-first]
+  have hm : (row, first+(i-first)) ∈ rows.zipIdx first := by
+    rw [List.mk_add_mem_zipIdx_iff_getElem?]
+    exact List.getElem?_eq_getElem hn
+  rw [Nat.add_sub_of_le hlo] at hm
+  have h := List.all_eq_true.mp verified _ hm
+  change verifyRow i row = true at h
+  simp only [verifyRow, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨ha,hb,hc⟩,hA⟩,hC⟩ := h
+  by_cases hB' : B < 4*candidate row.1
+  · obtain ⟨r,hp,hr,h11,hrp⟩ := verifyPair_sound _ hA
+    exact ⟨candidate row.1,r,hp,hr,h11,hrp,ha.trans hB0.le,hB'⟩
+  obtain ⟨r,hp,hr,h11,hrp⟩ := verifyPair_sound _ hC
+  exact ⟨candidate row.2,r,hp,hr,h11,hrp,hb.trans (Nat.le_of_not_gt hB'),
+    hB1.trans_lt hc⟩
+
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 40000000 in
+private theorem certified_window (i : ℕ) (lo : 257 ≤ i) (hi : i ≤ 512)
+    (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+    ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+  have certify_257_264 (i : ℕ) (lo : 257 ≤ i) (hi : i ≤ 264)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((657367, 492, 3, 5), (3380953, 490, 3, 5)),
+      ((2623473, 492, 5, 11), (3367602, 492, 19, 5)),
+      ((2697433, 494, 3, 5), (211722, 498, 5, 17)),
+      ((684910, 498, 3, 7), (850110, 498, 17, 7)),
+      ((167518, 502, 3, 5), (3368833, 498, 3, 5)),
+      ((665058, 502, 7, 5), (215313, 504, 5, 19)),
+      ((669630, 504, 7, 7), (871318, 504, 3, 11)),
+      ((2642497, 504, 3, 5), (3360378, 504, 5, 17))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 257 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_265_272 (i : ℕ) (lo : 265 ≤ i) (hi : i ≤ 272)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((675250, 508, 3, 11), (3390637, 506, 3, 13)),
+      ((694462, 510, 3, 11), (3357438, 508, 5, 11)),
+      ((174742, 514, 3, 7), (844305, 512, 13, 13)),
+      ((166053, 516, 5, 19), (216955, 516, 3, 11)),
+      ((166698, 518, 13, 5), (212478, 518, 13, 5)),
+      ((664587, 518, 5, 17), (3371302, 516, 3, 5)),
+      ((689230, 520, 3, 11), (13492, 526, 3, 11)),
+      ((661485, 522, 17, 29), (860313, 522, 13, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 265 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_273_280 (i : ℕ) (lo : 273 ≤ i) (hi : i ≤ 280)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((166875, 526, 7, 11), (3367903, 522, 3, 5)),
+      ((697257, 526, 5, 7), (845845, 526, 3, 29)),
+      ((662853, 528, 5, 7), (213525, 530, 11, 7)),
+      ((2627725, 528, 3, 7), (854683, 530, 3, 5)),
+      ((2710875, 530, 7, 7), (854733, 532, 5, 7)),
+      ((683475, 534, 11, 7), (852357, 534, 5, 7)),
+      ((671257, 536, 3, 5), (3370653, 534, 19, 5)),
+      ((672882, 538, 5, 11), (857715, 538, 7, 7))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 273 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_281_288 (i : ℕ) (lo : 281 ≤ i) (hi : i ≤ 288)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((164877, 542, 5, 7), (210670, 542, 3, 11)),
+      ((164277, 544, 11, 5), (212292, 544, 11, 5)),
+      ((170865, 546, 11, 7), (849753, 544, 5, 13)),
+      ((669073, 546, 3, 5), (3419242, 544, 3, 5)),
+      ((10393, 554, 3, 5), (13507233, 544, 5, 7)),
+      ((687307, 550, 3, 7), (209902, 552, 3, 5)),
+      ((171822, 554, 5, 11), (3467653, 550, 3, 5)),
+      ((2771610, 552, 13, 7), (866458, 554, 3, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 281 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_289_296 (i : ℕ) (lo : 289 ≤ i) (hi : i ≤ 296)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((174348, 558, 11, 5), (871078, 556, 3, 7)),
+      ((665097, 558, 5, 11), (215425, 560, 3, 11)),
+      ((2641398, 558, 7, 5), (217707, 562, 5, 11)),
+      ((2638510, 560, 3, 19), (3361503, 560, 5, 11)),
+      ((2648037, 562, 5, 19), (865137, 564, 17, 5)),
+      ((658810, 566, 3, 17), (3450730, 564, 3, 7)),
+      ((683497, 568, 3, 5), (3361327, 566, 3, 7)),
+      ((174130, 572, 3, 17), (843387, 570, 5, 13))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 289 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_297_304 (i : ℕ) (lo : 297 ≤ i) (hi : i ≤ 304)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2650045, 570, 3, 11), (13429207, 568, 3, 5)),
+      ((2650962, 572, 7, 5), (862858, 574, 3, 5)),
+      ((674310, 576, 23, 11), (839547, 576, 19, 5)),
+      ((2632338, 576, 5, 7), (3392763, 576, 5, 7)),
+      ((2644137, 578, 5, 7), (848895, 580, 7, 7)),
+      ((2657475, 580, 7, 11), (3356563, 580, 3, 11)),
+      ((684870, 584, 13, 7), (854047, 584, 3, 5)),
+      ((164502, 588, 17, 5), (3392025, 584, 17, 17))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 297 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_305_312 (i : ℕ) (lo : 305 ≤ i) (hi : i ≤ 312)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((168538, 590, 3, 5), (855925, 588, 3, 11)),
+      ((166500, 592, 7, 7), (843207, 590, 5, 11)),
+      ((2791857, 590, 5, 11), (3425043, 590, 7, 5)),
+      ((686907, 594, 5, 41), (846045, 594, 7, 11)),
+      ((668442, 596, 17, 5), (865227, 596, 7, 5)),
+      ((665425, 598, 3, 7), (846778, 598, 3, 5)),
+      ((173353, 602, 3, 5), (214290, 602, 7, 7)),
+      ((655983, 602, 7, 5), (213495, 604, 7, 11))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 305 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_313_320 (i : ℕ) (lo : 313 ≤ i) (hi : i ≤ 320)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((173113, 606, 3, 5), (218182, 606, 3, 17)),
+      ((167598, 608, 5, 7), (13449918, 602, 7, 5)),
+      ((168798, 610, 11, 5), (3394537, 606, 3, 19)),
+      ((657883, 610, 3, 5), (841353, 610, 7, 5)),
+      ((2655438, 610, 7, 5), (862245, 612, 11, 11)),
+      ((675277, 614, 3, 11), (868770, 614, 11, 13)),
+      ((2622457, 614, 3, 11), (3399967, 614, 3, 7)),
+      ((670903, 618, 3, 5), (840178, 618, 3, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 313 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_321_328 (i : ℕ) (lo : 321 ≤ i) (hi : i ≤ 328)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2623365, 618, 7, 7), (853327, 620, 3, 5)),
+      ((2626587, 620, 11, 5), (842710, 622, 3, 7)),
+      ((696397, 624, 3, 5), (841390, 624, 3, 29)),
+      ((677142, 626, 5, 7), (861435, 626, 7, 13)),
+      ((2687305, 626, 3, 11), (3427582, 626, 3, 7)),
+      ((664183, 630, 3, 5), (847983, 630, 7, 5)),
+      ((672097, 632, 3, 5), (846537, 632, 7, 5)),
+      ((665617, 634, 3, 7), (13423350, 630, 7, 7))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 321 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_329_336 (i : ℕ) (lo : 329 ≤ i) (hi : i ≤ 336)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((658767, 636, 7, 5), (13432525, 632, 3, 13)),
+      ((171370, 640, 3, 11), (3451137, 636, 7, 5)),
+      ((2675062, 638, 3, 23), (212817, 642, 5, 7)),
+      ((10528413, 638, 11, 5), (3369450, 640, 11, 11)),
+      ((172870, 646, 3, 7), (3406858, 642, 3, 5)),
+      ((685702, 646, 3, 11), (3364275, 644, 11, 11)),
+      ((693387, 648, 29, 5), (209748, 650, 13, 5)),
+      ((697513, 650, 3, 5), (13173, 656, 5, 7))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 329 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_337_344 (i : ℕ) (lo : 337 ≤ i) (hi : i ≤ 344)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((666895, 652, 3, 7), (862030, 652, 3, 7)),
+      ((166908, 656, 5, 11), (3402163, 652, 3, 11)),
+      ((698167, 656, 3, 5), (3371227, 654, 3, 11)),
+      ((678067, 658, 3, 7), (862305, 658, 29, 11)),
+      ((662683, 660, 3, 11), (13435713, 656, 5, 7)),
+      ((656730, 662, 11, 7), (210427, 664, 3, 5)),
+      ((684790, 664, 3, 7), (857955, 664, 13, 17)),
+      ((167347, 668, 3, 5), (846145, 666, 3, 13))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 337 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_345_352 (i : ℕ) (lo : 345 ≤ i) (hi : i ≤ 352)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((666730, 668, 3, 17), (3468390, 666, 11, 7)),
+      ((693763, 670, 3, 5), (845085, 670, 11, 11)),
+      ((165775, 674, 3, 11), (850647, 672, 13, 5)),
+      ((2680453, 672, 3, 11), (3355935, 672, 13, 7)),
+      ((656875, 676, 3, 11), (3435573, 674, 7, 5)),
+      ((677422, 678, 3, 17), (3357193, 676, 3, 11)),
+      ((2631675, 678, 7, 13), (217012, 682, 3, 7)),
+      ((172498, 684, 3, 11), (859218, 682, 11, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 345 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_353_360 (i : ℕ) (lo : 353 ≤ i) (hi : i ≤ 360)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((171003, 686, 23, 5), (210055, 686, 3, 7)),
+      ((174132, 688, 17, 5), (13342, 692, 3, 5)),
+      ((2690862, 686, 5, 7), (843225, 688, 7, 7)),
+      ((2710342, 688, 3, 5), (862467, 690, 5, 11)),
+      ((171918, 694, 7, 5), (3424138, 690, 3, 5)),
+      ((2674747, 692, 3, 5), (3386563, 692, 3, 23)),
+      ((10517170, 692, 3, 7), (852450, 696, 7, 11)),
+      ((680413, 698, 3, 5), (862015, 698, 3, 13))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 353 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_361_368 (i : ℕ) (lo : 361 ≤ i) (hi : i ≤ 368)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((675682, 700, 3, 5), (3367623, 698, 11, 5)),
+      ((670282, 702, 3, 11), (217788, 704, 5, 7)),
+      ((2717638, 702, 3, 5), (863542, 704, 3, 5)),
+      ((660402, 706, 5, 7), (13275, 712, 11, 11)),
+      ((10492483, 704, 3, 17), (3373533, 706, 7, 5)),
+      ((677167, 710, 3, 11), (843462, 710, 5, 7)),
+      ((2624013, 710, 11, 5), (869485, 712, 3, 7)),
+      ((2630430, 712, 7, 7), (855873, 714, 7, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 361 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_369_376 (i : ℕ) (lo : 369 ≤ i) (hi : i ≤ 376)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((172723, 718, 3, 5), (3416290, 714, 3, 7)),
+      ((676867, 718, 3, 11), (867898, 718, 3, 5)),
+      ((2683315, 718, 3, 7), (858970, 720, 3, 11)),
+      ((10528, 728, 3, 11), (213852, 724, 7, 5)),
+      ((10795, 730, 3, 7), (3447315, 722, 17, 7)),
+      ((10695333, 722, 13, 5), (3460690, 724, 3, 11)),
+      ((680917, 728, 3, 5), (844390, 728, 3, 11)),
+      ((174087, 732, 7, 5), (13455885, 726, 11, 7))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 369 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_377_384 (i : ℕ) (lo : 377 ≤ i) (hi : i ≤ 384)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2666205, 730, 11, 11), (841243, 732, 3, 31)),
+      ((664797, 734, 5, 13), (844638, 734, 11, 5)),
+      ((2703807, 734, 5, 11), (839245, 736, 3, 7)),
+      ((2709310, 736, 3, 11), (871405, 738, 3, 7)),
+      ((2725897, 738, 3, 19), (871647, 740, 11, 5)),
+      ((169908, 744, 5, 11), (854950, 742, 3, 7)),
+      ((2678877, 742, 5, 7), (13468323, 740, 5, 17)),
+      ((2692743, 744, 5, 11), (3375787, 744, 3, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 377 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_385_392 (i : ℕ) (lo : 385 ≤ i) (hi : i ≤ 392)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2678218, 746, 3, 5), (3421482, 746, 5, 17)),
+      ((171577, 752, 3, 5), (13465843, 746, 3, 5)),
+      ((673518, 752, 5, 7), (857745, 752, 11, 11)),
+      ((2654278, 752, 3, 7), (3468927, 752, 13, 5)),
+      ((661878, 756, 5, 19), (859665, 756, 11, 7)),
+      ((164593, 760, 3, 17), (214837, 760, 3, 5)),
+      ((10525438, 756, 3, 13), (846345, 760, 11, 13)),
+      ((2642347, 760, 3, 5), (215643, 764, 5, 19))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 385 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_393_400 (i : ℕ) (lo : 393 ≤ i) (hi : i ≤ 400)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((695995, 764, 3, 7), (840138, 764, 5, 11)),
+      ((2687490, 764, 7, 17), (3441285, 764, 7, 13)),
+      ((2782822, 766, 3, 17), (3462942, 766, 5, 11)),
+      ((173517, 772, 13, 5), (13444695, 766, 7, 7)),
+      ((2666943, 770, 7, 5), (843418, 772, 3, 13)),
+      ((2746390, 772, 3, 11), (854590, 774, 3, 7)),
+      ((2763190, 774, 3, 7), (3366223, 774, 3, 5)),
+      ((2629267, 776, 3, 5), (3377637, 776, 13, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 393 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_401_408 (i : ℕ) (lo : 401 ≤ i) (hi : i ≤ 408)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2697598, 778, 3, 5), (865377, 780, 11, 5)),
+      ((662850, 782, 7, 7), (842535, 782, 7, 29)),
+      ((666310, 784, 3, 7), (3371922, 782, 5, 13)),
+      ((2680450, 784, 3, 13), (212007, 788, 13, 5)),
+      ((10549782, 784, 7, 5), (213622, 790, 3, 11)),
+      ((694723, 790, 3, 5), (3368350, 788, 3, 7)),
+      ((2664133, 790, 3, 5), (852610, 792, 3, 7)),
+      ((2782297, 792, 3, 5), (13450323, 790, 7, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 401 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_409_416 (i : ℕ) (lo : 409 ≤ i) (hi : i ≤ 416)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2701783, 794, 3, 5), (3413617, 794, 3, 7)),
+      ((2637885, 796, 7, 7), (3469195, 796, 3, 11)),
+      ((2643477, 798, 5, 11), (3363835, 798, 3, 13)),
+      ((674970, 802, 7, 11), (212145, 804, 7, 7)),
+      ((2630287, 802, 3, 17), (3479413, 802, 3, 5)),
+      ((2638030, 804, 3, 7), (211932, 808, 11, 5)),
+      ((675673, 808, 3, 7), (841533, 808, 5, 13)),
+      ((2637918, 808, 5, 11), (13535205, 806, 11, 11))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 409 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_417_424 (i : ℕ) (lo : 417 ≤ i) (hi : i ≤ 424)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2780343, 810, 11, 5), (3367275, 810, 11, 7)),
+      ((2652418, 812, 3, 7), (844662, 814, 5, 11)),
+      ((697923, 816, 5, 7), (3387387, 814, 5, 17)),
+      ((672802, 818, 3, 7), (3386173, 816, 3, 11)),
+      ((674073, 820, 5, 7), (3355735, 818, 3, 13)),
+      ((662935, 822, 3, 11), (3416023, 820, 3, 23)),
+      ((10525090, 820, 3, 13), (3416997, 822, 5, 7)),
+      ((2696398, 824, 3, 13), (3368313, 824, 5, 7))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 417 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_425_432 (i : ℕ) (lo : 425 ≤ i) (hi : i ≤ 432)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((687655, 828, 3, 7), (3360462, 826, 5, 11)),
+      ((666973, 830, 3, 5), (861795, 830, 13, 7)),
+      ((10648462, 828, 3, 5), (3394033, 830, 3, 5)),
+      ((166615, 836, 3, 13), (3392205, 832, 7, 7)),
+      ((666982, 836, 3, 5), (3370125, 834, 7, 7)),
+      ((167023, 840, 3, 7), (3440227, 836, 3, 5)),
+      ((2645673, 838, 7, 5), (13443507, 836, 29, 5)),
+      ((2710473, 840, 5, 7), (13447, 848, 3, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 425 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_433_440 (i : ℕ) (lo : 433 ≤ i) (hi : i ≤ 440)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((10652407, 840, 3, 5), (3452155, 842, 3, 11)),
+      ((166108, 848, 3, 11), (868405, 846, 3, 11)),
+      ((10543, 854, 3, 5), (841783, 848, 3, 11)),
+      ((10489978, 846, 3, 5), (866062, 850, 3, 7)),
+      ((172047, 854, 5, 11), (217833, 854, 29, 5)),
+      ((684213, 854, 11, 5), (214585, 856, 3, 19)),
+      ((2622667, 854, 3, 13), (217087, 858, 3, 7)),
+      ((2778217, 856, 3, 5), (3370482, 856, 17, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 433 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_441_448 (i : ℕ) (lo : 441 ≤ i) (hi : i ≤ 448)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((10544493, 856, 5, 7), (3466585, 858, 3, 7)),
+      ((2660055, 860, 7, 7), (852133, 862, 3, 5)),
+      ((694327, 864, 3, 5), (3356922, 862, 5, 11)),
+      ((663765, 866, 11, 7), (3466255, 864, 3, 7)),
+      ((173172, 870, 5, 11), (3368650, 866, 3, 11)),
+      ((2771022, 868, 7, 5), (845683, 870, 3, 5)),
+      ((2666185, 870, 3, 13), (843730, 872, 3, 7)),
+      ((2679937, 872, 3, 5), (3384477, 872, 11, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 441 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_449_456 (i : ℕ) (lo : 449 ≤ i) (hi : i ≤ 456)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((698995, 876, 3, 7), (216742, 878, 3, 13)),
+      ((670675, 878, 3, 19), (3414883, 876, 3, 7)),
+      ((10619133, 876, 5, 13), (3403285, 878, 3, 7)),
+      ((2728918, 880, 3, 17), (839653, 882, 3, 5)),
+      ((2631225, 882, 13, 7), (3383853, 882, 7, 5)),
+      ((688185, 886, 11, 7), (848793, 886, 13, 5)),
+      ((657930, 888, 11, 17), (216333, 890, 11, 5)),
+      ((2755647, 888, 13, 5), (3365023, 888, 3, 13))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 449 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_457_464 (i : ℕ) (lo : 457 ≤ i) (hi : i ≤ 464)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((10522458, 888, 5, 7), (211980, 894, 13, 13)),
+      ((2688045, 892, 11, 11), (3374947, 892, 3, 5)),
+      ((2780050, 894, 3, 11), (13542123, 892, 5, 29)),
+      ((166282, 900, 3, 5), (3395490, 896, 13, 11)),
+      ((169993, 902, 3, 5), (3364875, 898, 13, 11)),
+      ((172408, 904, 3, 7), (3374305, 900, 3, 13)),
+      ((164562, 906, 5, 11), (212247, 906, 5, 11)),
+      ((691642, 906, 3, 11), (3417135, 904, 13, 7))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 457 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_465_472 (i : ℕ) (lo : 465 ≤ i) (hi : i ≤ 472)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((169270, 910, 3, 11), (3365667, 906, 5, 19)),
+      ((167262, 912, 7, 5), (853182, 910, 5, 7)),
+      ((169233, 914, 7, 5), (3422265, 910, 23, 19)),
+      ((2739117, 912, 7, 5), (3414030, 912, 7, 17)),
+      ((2662315, 914, 3, 11), (3386263, 914, 3, 5)),
+      ((2657275, 916, 3, 7), (3389433, 916, 5, 7)),
+      ((2752953, 918, 11, 5), (842085, 920, 7, 7)),
+      ((170202, 924, 7, 5), (13454118, 918, 11, 5))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 465 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_473_480 (i : ℕ) (lo : 473 ≤ i) (hi : i ≤ 480)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2700783, 922, 11, 5), (3377433, 922, 11, 5)),
+      ((2691087, 924, 11, 5), (213505, 928, 3, 7)),
+      ((2639665, 926, 3, 11), (3412690, 926, 3, 11)),
+      ((2778697, 928, 3, 5), (849673, 930, 3, 5)),
+      ((2780518, 930, 3, 5), (215883, 934, 11, 5)),
+      ((2739583, 932, 3, 13), (3396082, 932, 3, 5)),
+      ((657538, 936, 3, 11), (3423145, 934, 3, 7)),
+      ((2685813, 936, 5, 19), (3374343, 936, 5, 11))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 473 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_481_488 (i : ℕ) (lo : 481 ≤ i) (hi : i ≤ 488)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2654547, 938, 5, 17), (13512673, 936, 3, 13)),
+      ((10503702, 938, 5, 7), (13522317, 938, 5, 7)),
+      ((666807, 944, 7, 5), (3355470, 942, 11, 11)),
+      ((670762, 946, 3, 7), (3443115, 944, 11, 7)),
+      ((10710567, 944, 19, 5), (3357462, 946, 5, 13)),
+      ((174618, 952, 5, 13), (3433377, 948, 7, 5)),
+      ((10988610, 948, 7, 7), (13438110, 948, 13, 11)),
+      ((2644885, 952, 3, 7), (3439698, 952, 5, 11))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 481 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_489_496 (i : ℕ) (lo : 489 ≤ i) (hi : i ≤ 496)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((10512343, 952, 3, 11), (3376587, 954, 5, 11)),
+      ((2766883, 956, 3, 13), (3429615, 956, 11, 11)),
+      ((2654830, 958, 3, 13), (3422170, 958, 3, 11)),
+      ((10526418, 958, 11, 5), (3378685, 960, 3, 7)),
+      ((2681557, 962, 3, 7), (13817127, 960, 11, 5)),
+      ((2713063, 964, 3, 13), (857962, 966, 3, 11)),
+      ((663102, 968, 7, 5), (218310, 970, 11, 7)),
+      ((681717, 970, 5, 7), (3393093, 968, 5, 7))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 489 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_497_504 (i : ℕ) (lo : 497 ≤ i) (hi : i ≤ 504)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((10515055, 968, 3, 11), (13440678, 968, 5, 7)),
+      ((10885, 980, 3, 17), (3368935, 972, 3, 7)),
+      ((2769207, 974, 5, 17), (13527147, 972, 7, 5)),
+      ((10530517, 974, 3, 7), (13644127, 974, 3, 11)),
+      ((2649075, 978, 37, 7), (842343, 980, 5, 11)),
+      ((2621907, 980, 7, 5), (3404842, 980, 3, 5)),
+      ((2625913, 982, 3, 5), (13635825, 980, 11, 31)),
+      ((685035, 986, 7, 11), (3408943, 984, 3, 13))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 497 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+
+  have certify_505_512 (i : ℕ) (lo : 505 ≤ i) (hi : i ≤ 512)
+      (B : ℕ) (hB0 : 2*(1 <<< (2*i)) < B) (hB1 : B ≤ 3*(1 <<< (2*i))) :
+      ∃ p r : ℕ, p.Prime ∧ r.Prime ∧ 11 < p ∧ 2*r+1 = 3*p ∧ 3*p ≤ B ∧ B < 4*p := by
+    let rows : List (Certificate × Certificate) := [
+      ((2724678, 986, 23, 5), (3486538, 986, 3, 5)),
+      ((659823, 990, 7, 5), (13673658, 986, 11, 5)),
+      ((663270, 992, 7, 7), (13525183, 988, 3, 11)),
+      ((2628183, 992, 5, 11), (13485037, 990, 3, 13)),
+      ((2645893, 994, 3, 5), (3407293, 994, 3, 5)),
+      ((2625133, 996, 3, 11), (13603570, 994, 3, 7)),
+      ((2708367, 998, 5, 7), (215257, 1002, 3, 11)),
+      ((668818, 1002, 3, 5), (3461955, 1000, 13, 11))]
+    have hlen : rows.length = 8 := rfl
+    exact verifyBlock_sound 505 rows (by decide +kernel) i lo (by rw [hlen]; omega) B hB0 hB1
+
+  by_cases h : i ≤ 264
+  · exact certify_257_264 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 272
+  · exact certify_265_272 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 280
+  · exact certify_273_280 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 288
+  · exact certify_281_288 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 296
+  · exact certify_289_296 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 304
+  · exact certify_297_304 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 312
+  · exact certify_305_312 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 320
+  · exact certify_313_320 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 328
+  · exact certify_321_328 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 336
+  · exact certify_329_336 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 344
+  · exact certify_337_344 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 352
+  · exact certify_345_352 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 360
+  · exact certify_353_360 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 368
+  · exact certify_361_368 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 376
+  · exact certify_369_376 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 384
+  · exact certify_377_384 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 392
+  · exact certify_385_392 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 400
+  · exact certify_393_400 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 408
+  · exact certify_401_408 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 416
+  · exact certify_409_416 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 424
+  · exact certify_417_424 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 432
+  · exact certify_425_432 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 440
+  · exact certify_433_440 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 448
+  · exact certify_441_448 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 456
+  · exact certify_449_456 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 464
+  · exact certify_457_464 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 472
+  · exact certify_465_472 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 480
+  · exact certify_473_480 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 488
+  · exact certify_481_488 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 496
+  · exact certify_489_496 i (by omega) h B hB0 hB1
+  by_cases h : i ≤ 504
+  · exact certify_497_504 i (by omega) h B hB0 hB1
+  exact certify_505_512 i (by omega) hi B hB0 hB1
+
+/-- The highest remaining dyadic layer is empty. -/
+def H1 : Prop :=
+  ∀ e B : ℕ, 1024 < e → Even e → B ≤ 3*2^e →
+  let q := 2^e
+  2*q+1 ≤ B → B < 4*q →
+  ¬ (2*q-1).Prime → ¬ (2*q+1).Prime →
+  (∀ p, 3 < p → 2*p < B → B < 3*p → p.Prime →
+    ¬ (2*p-1).Prime ∧ ¬ (2*p+1).Prime) →
+  (∀ p r : ℕ, 11 < p → p.Prime → 2*r+1 = 3*p →
+    3*p ≤ B → B < 4*p → ¬ r.Prime) →
+  ∀ R : Finset ℕ, (∀ d ∈ R, 2 ≤ d ∧ d ≤ B ∧ ¬ q ∣ d) →
+  2*q-1 ∈ R → 2*q+1 ∈ R → B ∈ R →
+  (∀ a ∈ R, ∀ b ∈ R, ∀ x, a ≤ x → x < b → x ∈ R ∨ x+1 ∈ R) →
+  (∀ d ∈ R, ¬ 2^(e-1) ∣ d) →
+  let L := R.lcm id
+  (∑ d ∈ R, L/d) ≠ L
+
+/-- The highest remaining dyadic layer has at least two denominators. -/
+def H2 : Prop :=
+  ∀ e B : ℕ, 1024 < e → Even e → B ≤ 3*2^e →
+  let q := 2^e
+  2*q+1 ≤ B → B < 4*q →
+  ¬ (2*q-1).Prime → ¬ (2*q+1).Prime →
+  (∀ p, 3 < p → 2*p < B → B < 3*p → p.Prime →
+    ¬ (2*p-1).Prime ∧ ¬ (2*p+1).Prime) →
+  (∀ p r : ℕ, 11 < p → p.Prime → 2*r+1 = 3*p →
+    3*p ≤ B → B < 4*p → ¬ r.Prime) →
+  ∀ R : Finset ℕ, (∀ d ∈ R, 2 ≤ d ∧ d ≤ B ∧ ¬ q ∣ d) →
+  2*q-1 ∈ R → 2*q+1 ∈ R → B ∈ R →
+  (∀ a ∈ R, ∀ b ∈ R, ∀ x, a ≤ x → x < b → x ∈ R ∨ x+1 ∈ R) →
+  (∃ a ∈ R, ∃ b ∈ R, a ≠ b ∧ 2^(e-1) ∣ a ∧ 2^(e-1) ∣ b) →
+  let L := R.lcm id
+  (∑ d ∈ R, L/d) ≠ L
+
+theorem main : H1 → H2 → OMA.R_Erdos287_erdos_287_R1_H2_R1_H1_R1_H1_R1.H1 := by
+  intro noLayer twoLayer e B he hpar hcutB
+  dsimp only
+  intro hBlo hBhi hminus hplus hnopairs R hR hlo hhi hBR hgap hsum
+  let q : ℕ := 2^e
+  have hpos : ∀ d ∈ R, 0 < d := fun d hd => by have := (hR d hd).1; omega
+  have hcap : ∀ d ∈ R, ¬ q ∣ d := fun d hd => (hR d hd).2.2
+  have hmax : ∀ d ∈ R, d ≤ B := fun d hd => (hR d hd).2.1
+  let T := R
+  have hTpos : ∀ d ∈ T, 0 < d := hpos
+  have hTmax : ∀ d ∈ T, d ≤ B := hmax
+  have hTmem : B ∈ T := hBR
+  have hTsum : ∑ d ∈ T, 1/(d:ℝ) = 1 := unit_sum R hpos hsum
+  obtain ⟨A,hAT,hmin⟩ := Finset.exists_min_image T id ⟨B,hTmem⟩
+  have hAB : 2*A ≤ B+1 := minimum_bound T hmin hTmax hTpos hTsum
+  have newPrimeGap (p r : ℕ) (hp11 : 11 < p) (hp : p.Prime)
+      (hrel : 2*r+1 = 3*p) (hlow : 3*p ≤ B) (hhigh : B < 4*p) : ¬ r.Prime := by
+    intro hr
+    exact gap_pair_obstruction T hp hr hp11 hrel hAT hTmem (by omega)
+      hlow hhigh hTpos hTmax hgap hTsum
+  obtain ⟨i,hi⟩ := hpar
+  have hidx : e = 2*i := by omega
+  have hpar₀ : Even e := ⟨i,hi⟩
+  by_cases hcert : e ≤ 1024
+  · obtain ⟨p,r,hp,hr,hp11,hrel,hlo,hhi⟩ := certified_window i
+      (by omega : 257 ≤ i) (by omega : i ≤ 512) B
+        (by simpa only [Nat.shiftLeft_eq, one_mul, ← hidx] using (show 2*q < B by omega))
+        (by simpa only [Nat.shiftLeft_eq, one_mul, ← hidx] using hcutB)
+    exact newPrimeGap p r hp11 hp hrel hlo hhi hr
+  let v : ℕ := 2^(e-1)
+  by_cases hempty : ∀ d ∈ R, ¬ v ∣ d
+  · exact noLayer e B (by omega) hpar₀ hcutB hBlo hBhi hminus hplus hnopairs newPrimeGap R hR hlo hhi hBR hgap hempty hsum
+  have hsome : ∃ d ∈ R, v ∣ d := by
+    by_contra! h
+    exact hempty h
+  obtain ⟨d,hd,hvd⟩ := hsome
+  have hvL : v ∣ R.lcm id := hvd.trans (dvd_lcm hd)
+  have hvEven : Even v := even_iff_two_dvd.mpr (dvd_pow_self 2 (by omega))
+  have hsucc : e-1+1 = e := by omega
+  have hsumEven : Even (∑ d ∈ R, R.lcm id/d) := by
+    rw [hsum]
+    exact even_iff_two_dvd.mpr (hvEven.two_dvd.trans hvL)
+  have hcap' : ∀ d ∈ R, ¬ 2^(e-1+1) ∣ d := by
+    rw [hsucc]
+    exact hcap
+  have htwo := (highLayer_empty_or_two R (e-1) hpos hcap' hsumEven).resolve_left hempty
+  exact twoLayer e B (by omega) hpar₀ hcutB hBlo hBhi hminus hplus hnopairs newPrimeGap R hR hlo hhi hBR hgap htwo hsum
+
+
+end OMA.R_Erdos287_erdos_287_R1_H2_R1_H1_R1_H1_R1_H1_R1

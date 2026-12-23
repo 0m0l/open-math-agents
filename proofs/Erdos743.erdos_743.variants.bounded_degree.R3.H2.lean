@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos743_erdos_743_variants_bounded_degree_R3
 
 -- Step Erdos743.erdos_743.variants.bounded_degree.R3.H2: hypothesis H2 of reduction Erdos743.erdos_743.variants.bounded_degree.R3
--- Credit: @muhuuh
+-- Original Hall proof by @muhuuh. Fiber counts and induced-graph edge bound by @scsa007316.
 
 /-!
 # The absorbing assignment (step H2 of reduction R3)
@@ -37,12 +37,8 @@ private lemma r3h2_hall {n : ℕ} {ι : Type} (J : Finset ι) (A : Finset (Fin n
     obtain ⟨j, hj, rfl⟩ := hv
     exact hxA j (hS hj)
   have hS_le : #S ≤ ∑ v ∈ U, #{j ∈ J | x j = v} := by
-    calc #S ≤ #(U.biUnion (fun v => J.filter (fun j => x j = v))) := by
-          apply card_le_card
-          intro j hj
-          rw [mem_biUnion]
-          exact ⟨x j, mem_image_of_mem x hj, mem_filter.2 ⟨hS hj, rfl⟩⟩
-      _ ≤ ∑ v ∈ U, #{j ∈ J | x j = v} := card_biUnion_le
+    rw [sum_card_fiberwise_eq_card_filter]
+    exact card_le_card (fun j hj => mem_filter.2 ⟨hS hj, mem_image_of_mem x hj⟩)
   by_cases hcase : 16 * (#U - 1) ≤ 5 * (#A - 1)
   · -- a small vertex set: count the edges leaving `U`, vertex by vertex
     have hsub : U.biUnion (fun v => (L.neighborFinset v \ U).image (fun w => s(v, w))) ⊆ E := by
@@ -101,22 +97,10 @@ private lemma r3h2_hall {n : ℕ} {ι : Type} (J : Finset ι) (A : Finset (Fin n
       card_filter_add_card_filter_not _
     have hS_le2 : #S ≤ #(J.filter (fun j => x j ∈ U)) :=
       card_le_card (fun j hj => mem_filter.2 ⟨hS hj, mem_image_of_mem x hj⟩)
-    have hfib : (W : Set (Fin n)).PairwiseDisjoint (fun v => J.filter (fun j => x j = v)) := by
-      intro v _ v' _ hvv'
-      rw [Function.onFun, Finset.disjoint_left]
-      intro j hj hj'
-      rw [mem_filter] at hj hj'
-      exact hvv' (hj.2.symm.trans hj'.2)
     have hWload : ∑ v ∈ W, #{j ∈ J | x j = v} ≤ #(J.filter (fun j => ¬ x j ∈ U)) := by
-      rw [← card_biUnion hfib]
-      apply card_le_card
-      intro j hj
-      rw [mem_biUnion] at hj
-      obtain ⟨v, hv, hj⟩ := hj
-      rw [mem_filter] at hj ⊢
-      refine ⟨hj.1, ?_⟩
-      rw [hj.2]
-      exact (mem_sdiff.1 hv).2
+      rw [sum_card_fiberwise_eq_card_filter]
+      exact card_le_card (fun j hj => mem_filter.2 ⟨(mem_filter.1 hj).1,
+        (mem_sdiff.1 (mem_filter.1 hj).2).2⟩)
     have hWlo : #W * (7 * (#A - 1)) ≤ 16 * ∑ v ∈ W, #{j ∈ J | x j = v} := by
       rw [mul_sum]
       have := card_nsmul_le_sum W (fun v => 16 * #{j ∈ J | x j = v}) (7 * (#A - 1))
@@ -126,38 +110,27 @@ private lemma r3h2_hall {n : ℕ} {ι : Type} (J : Finset ι) (A : Finset (Fin n
     -- edges missing `U` lie inside `W`
     set E' := L.edgeFinset.filter (fun e => ¬ ∃ v ∈ U, v ∈ e) with hE'
     have hEsplit : #E + #E' = #L.edgeFinset := card_filter_add_card_filter_not _
-    have hE'sub : E' ∪ W.image Sym2.diag ⊆ W.sym2 := by
-      intro e he
-      rw [mem_union] at he
-      rw [mem_sym2_iff]
-      rcases he with he | he
-      · rw [hE', mem_filter, mem_edgeFinset] at he
-        obtain ⟨he, hnot⟩ := he
-        intro v hv
-        refine mem_sdiff.2 ⟨?_, fun hvU => hnot ⟨v, hvU, hv⟩⟩
+    have hE'bound : #E' + #W ≤ (#W + 1).choose 2 := by
+      have hsub : E' ⊆ L.edgeFinset.filter (fun e => e.toFinset ⊆ W) := by
+        intro e he
+        obtain ⟨hedge, hmiss⟩ := mem_filter.1 he
+        refine mem_filter.2 ⟨hedge, fun v hv => ?_⟩
+        have hve := Sym2.mem_toFinset.mp hv
+        refine mem_sdiff.2 ⟨?_, fun h => hmiss ⟨v, h, hve⟩⟩
         induction e using Sym2.ind with
         | _ a b =>
-        rw [mem_edgeSet] at he
-        rcases Sym2.mem_iff.1 hv with rfl | rfl
-        · exact hLA _ _ he
-        · exact hLA _ _ he.symm
-      · rw [mem_image] at he
-        obtain ⟨v, hv, rfl⟩ := he
-        intro w hw
-        rw [Sym2.diag, Sym2.mem_iff] at hw
-        rcases hw with rfl | rfl <;> exact hv
-    have hE'disj : Disjoint E' (W.image Sym2.diag) := by
-      rw [Finset.disjoint_left]
-      intro e he he'
-      rw [hE', mem_filter, mem_edgeFinset] at he
-      rw [mem_image] at he'
-      obtain ⟨v, _, rfl⟩ := he'
-      exact L.not_isDiag_of_mem_edgeSet he.1 (Sym2.mk_isDiag_iff.2 rfl)
-    have hE'bound : #E' + #W ≤ (#W + 1).choose 2 := by
-      have h1 := card_le_card hE'sub
-      rw [card_union_of_disjoint hE'disj, card_image_of_injective _ Sym2.diag_injective,
-        card_sym2] at h1
-      exact h1
+          have hab : L.Adj a b := mem_edgeFinset.mp hedge
+          rcases Sym2.mem_iff.mp hve with rfl | rfl
+          · exact hLA _ _ hab
+          · exact hLA _ _ hab.symm
+      have hbound := card_le_card hsub
+      rw [L.card_filter_edgeFinset_toFinset_subset W] at hbound
+      have hcount := (L.induce (W : Set (Fin n))).card_edgeFinset_le_card_choose_two
+      have hcards : Fintype.card (W : Set (Fin n)) = #W := by simp
+      rw [hcards] at hcount
+      calc
+        #E' + #W ≤ (#W).choose 2 + #W := Nat.add_le_add_right (hbound.trans hcount) _
+        _ = (#W + 1).choose 2 := by rw [Nat.choose_succ_succ, Nat.choose_one_right, Nat.add_comm]
     have hchoose : (#W + 1).choose 2 * 2 ≤ #W * #W + #W := by
       rw [Nat.choose_two_right, Nat.add_sub_cancel]
       calc (#W + 1) * #W / 2 * 2 ≤ (#W + 1) * #W := Nat.div_mul_le_self _ _

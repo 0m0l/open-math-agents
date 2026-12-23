@@ -58,76 +58,40 @@ def isExcluded (n : ℕ) : Bool :=
 def checkRow (n : ℕ) : Bool :=
   isExcluded n || checkList (halfRowRev n)
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c01 : (List.range' 0 120).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c02 : (List.range' 120 40).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c03 : (List.range' 160 30).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c04 : (List.range' 190 25).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c05 : (List.range' 215 20).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c06 : (List.range' 235 20).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c07 : (List.range' 255 18).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c08 : (List.range' 273 16).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c09 : (List.range' 289 14).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c10 : (List.range' 303 13).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c11 : (List.range' 316 12).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c12 : (List.range' 328 12).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c13 : (List.range' 340 11).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c14 : (List.range' 351 10).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c15 : (List.range' 361 10).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c16 : (List.range' 371 10).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c17 : (List.range' 381 10).all checkRow = true := by decide +kernel
 
-set_option maxRecDepth 2000000 in
-set_option maxHeartbeats 20000000 in
 private theorem check_c18 : (List.range' 391 10).all checkRow = true := by decide +kernel
 
 private lemma halfRowAux_eq (n : ℕ) : ∀ steps k acc, k + steps ≤ n →

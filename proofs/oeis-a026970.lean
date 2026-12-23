@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a026970
 import Mathlib
+open PowerSeries
 
 -- Proof of Colin Barker's conjectures in OEIS A026970 (statement by @ivillar).
 -- Idea: the triangle is symmetric, so Sum k*T(n,k) = (n/2)*S(n) with S(n) the row sum, and
@@ -177,22 +178,22 @@ theorem a_rec (j : ℕ) : (a (j + 7) : ℚ) = 4 * a (j + 6) - 2 * a (j + 5) - 8 
 
 theorem a0 : (a 0 : ℚ) = 1 := by simp [a, T]
 
-theorem key : PowerSeries.mk (fun n => (a n : ℚ)) *
-    ((1 - PowerSeries.X) ^ 2 * (1 + PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2) =
-    1 - PowerSeries.X - 2 * PowerSeries.X ^ 2 + 7 * PowerSeries.X ^ 3 - 7 * PowerSeries.X ^ 4 -
-      4 * PowerSeries.X ^ 5 + 4 * PowerSeries.X ^ 6 := by
-  set F := PowerSeries.mk (fun n => (a n : ℚ))
-  have e1 : F * ((1 - PowerSeries.X) ^ 2 * (1 + PowerSeries.X) ^ 2 * (1 - 2 * PowerSeries.X) ^ 2) =
-      F - PowerSeries.C (4 : ℚ) * (PowerSeries.X ^ 1 * F) + PowerSeries.C (2 : ℚ) * (PowerSeries.X ^ 2 * F) +
-        PowerSeries.C (8 : ℚ) * (PowerSeries.X ^ 3 * F) - PowerSeries.C (7 : ℚ) * (PowerSeries.X ^ 4 * F) -
-        PowerSeries.C (4 : ℚ) * (PowerSeries.X ^ 5 * F) + PowerSeries.C (4 : ℚ) * (PowerSeries.X ^ 6 * F) := by
+theorem key : mk (fun n => (a n : ℚ)) *
+    ((1 - X) ^ 2 * (1 + X) ^ 2 * (1 - 2 * X) ^ 2) =
+    1 - X - 2 * X ^ 2 + 7 * X ^ 3 - 7 * X ^ 4 -
+      4 * X ^ 5 + 4 * X ^ 6 := by
+  set F := mk (fun n => (a n : ℚ))
+  have e1 : F * ((1 - X) ^ 2 * (1 + X) ^ 2 * (1 - 2 * X) ^ 2) =
+      F - C (4 : ℚ) * (X ^ 1 * F) + C (2 : ℚ) * (X ^ 2 * F) +
+        C (8 : ℚ) * (X ^ 3 * F) - C (7 : ℚ) * (X ^ 4 * F) -
+        C (4 : ℚ) * (X ^ 5 * F) + C (4 : ℚ) * (X ^ 6 * F) := by
     simp only [map_ofNat]
     ring
-  have e2 : (1 - PowerSeries.X - 2 * PowerSeries.X ^ 2 + 7 * PowerSeries.X ^ 3 - 7 * PowerSeries.X ^ 4 -
-      4 * PowerSeries.X ^ 5 + 4 * PowerSeries.X ^ 6 : PowerSeries ℚ) =
-      PowerSeries.X ^ 0 - PowerSeries.X ^ 1 - PowerSeries.C (2 : ℚ) * PowerSeries.X ^ 2 +
-        PowerSeries.C (7 : ℚ) * PowerSeries.X ^ 3 - PowerSeries.C (7 : ℚ) * PowerSeries.X ^ 4 -
-        PowerSeries.C (4 : ℚ) * PowerSeries.X ^ 5 + PowerSeries.C (4 : ℚ) * PowerSeries.X ^ 6 := by
+  have e2 : (1 - X - 2 * X ^ 2 + 7 * X ^ 3 - 7 * X ^ 4 -
+      4 * X ^ 5 + 4 * X ^ 6 : PowerSeries ℚ) =
+      X ^ 0 - X ^ 1 - C (2 : ℚ) * X ^ 2 +
+        C (7 : ℚ) * X ^ 3 - C (7 : ℚ) * X ^ 4 -
+        C (4 : ℚ) * X ^ 5 + C (4 : ℚ) * X ^ 6 := by
     simp only [map_ofNat]
     ring
   rw [e1, e2]
@@ -203,8 +204,8 @@ theorem key : PowerSeries.mk (fun n => (a n : ℚ)) *
   have v5 : (a 5 : ℚ) = 147 := by rw [a_closed 5 (by norm_num)]; norm_num
   have v6 : (a 6 : ℚ) = 336 := by rw [a_closed 6 (by norm_num)]; norm_num
   ext n
-  simp only [F, map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
-    PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
+  simp only [F, map_add, map_sub, coeff_C_mul, coeff_mk,
+    coeff_X_pow_mul', coeff_X_pow]
   by_cases hn : n ≤ 6
   · interval_cases n <;> simp [a0, v1, v2, v3, v4, v5, v6] <;> norm_num
   · obtain ⟨j, rfl⟩ : ∃ j, n = j + 7 := ⟨n - 7, by omega⟩
@@ -222,4 +223,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026970.main := by
     rw [show j + 7 - 1 = j + 6 by omega, show j + 7 - 2 = j + 5 by omega, show j + 7 - 3 = j + 4 by omega,
       show j + 7 - 4 = j + 3 by omega, show j + 7 - 5 = j + 2 by omega, show j + 7 - 6 = j + 1 by omega]
     exact_mod_cast a_rec j
-  · rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp), key]
+  · rw [G, eq_mul_inv_iff_mul_eq (by simp), key]

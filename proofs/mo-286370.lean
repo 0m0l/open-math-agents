@@ -1,34 +1,23 @@
 import OMAStatements.S_mo_286370
 import Mathlib
 
+/-!
+Every difference below has the form `(p - 1/2) * c` with `c > 0`, so one lemma `k` covers all five comparisons.
+The polynomial identities are those of the earlier proof in this file.
+-/
+
 open OMA.S_mo_286370
 
 theorem OMA.solution : type_of% @OMA.S_mo_286370.main := by
-  intro p h1 h2
-  have hq : 0 < p * (1 - p) := mul_pos (by linarith) (by linarith)
-  have ht : 0 < p - 1 / 2 := by linarith
-  have h4 : 0 < 1 - 4 * (p * (1 - p)) := by nlinarith
-  have e1 : P p 2 2 - P p 4 1 = (p - 1 / 2) * (16 * (p * (1 - p)) ^ 4) := by
-    simp only [P, W]; ring
-  have e2 : P p 3 2 - P p 6 1 = (p - 1 / 2) * ((p * (1 - p)) ^ 6 * (384 + 192 * (p * (1 - p)))) := by
-    simp only [P, W]; ring
-  have e3 : P p 2 3 - P p 6 1 = (p - 1 / 2) * ((p * (1 - p)) ^ 6 * (324 + 432 * (p * (1 - p)))) := by
-    simp only [P, W]; ring
-  have e4 : P p 3 2 - P p 2 3 = (p - 1 / 2) * (60 * (p * (1 - p)) ^ 6 * (1 - 4 * (p * (1 - p)))) := by
-    simp only [P, W]; ring
-  have e5 : P p 4 2 - P p 2 4 = (p - 1 / 2) *
-      (1680 * (p * (1 - p)) ^ 8 * (1 - 4 * (p * (1 - p))) * (1 + 2 * (p * (1 - p)))) := by
-    simp only [P, W]; ring
-  have e6 : P p 4 1 = P p 1 4 := by simp only [P, W]; ring
-  have e7 : P p 6 1 = P p 1 6 := by simp only [P, W]; ring
-  refine ⟨⟨?_, ?_, ?_⟩, ⟨e6, e7⟩, ?_, ?_⟩
-  · have : 0 < P p 2 2 - P p 4 1 := by rw [e1]; positivity
-    linarith
-  · have : 0 < P p 3 2 - P p 6 1 := by rw [e2]; positivity
-    linarith
-  · have : 0 < P p 2 3 - P p 6 1 := by rw [e3]; positivity
-    linarith
-  · have : 0 < P p 3 2 - P p 2 3 := by rw [e4]; positivity
-    linarith
-  · have : 0 < P p 4 2 - P p 2 4 := by rw [e5]; positivity
-    linarith
+  intro p _ _
+  let q := p * (1-p)
+  have hq : 0 < q := by unfold q; nlinarith
+  have h4 : 0 < 1 - 4 * q := by unfold q; nlinarith
+  have k {a b : ℝ} (c : ℝ) (hc : 0 < c) (e : a - b = (p - 1 / 2) * c) : b < a := by
+    nlinarith
+  refine ⟨⟨k (16 * q ^ 4) ?_ ?_,
+    k (q ^ 6 * (384 + 192 * q)) ?_ ?_,
+    k (q ^ 6 * (324 + 432 * q)) ?_ ?_⟩, ⟨?_, ?_⟩,
+    k (60 * q ^ 6 * (1 - 4 * q)) ?_ ?_,
+    k (1680 * q ^ 8 * (1 - 4 * q) * (1 + 2 * q)) ?_ ?_⟩ <;>
+  first | positivity | (simp only [P, W, q]; ring)

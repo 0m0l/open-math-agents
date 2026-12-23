@@ -7,8 +7,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453430.main) := by
   let Q : Matrix (Fin 2) (Fin 2) ℚ := !![1, 1 / 2; 0, 1]
   let R : Matrix (Fin 2) (Fin 2) ℚ := !![1, -1 / 2; 0, 1]
   let S : Matrix (Fin 2) (Fin 2) ℤ := !![1, -1; 0, 1]
-  have hQR : Q * R = 1 := by ext i j; fin_cases i <;> fin_cases j <;> norm_num [Q, R, mul_apply, Fin.sum_univ_two]
-  have hRS : R * R = intMatrix S := by ext i j; fin_cases i <;> fin_cases j <;> norm_num [R, S, intMatrix, mul_apply, Fin.sum_univ_two]
+  have hQR : Q * R = 1 := by decide +kernel
+  have hRS : R * R = intMatrix S := by decide +kernel
   have hQd : Q.det = 1 := by norm_num [Q, det_fin_two]
   obtain ⟨M, N, hM, hN, hfac, hlat⟩ := h 2 Q (by simp [hQd])
   let U := intMatrix M; let V := intMatrix N; let C := U⁻¹ * V⁻¹

@@ -201,36 +201,13 @@ theorem gvn (c₀ c₁ c₂ c₃ : ZMod p) (hu0 : c₃ - c₀ ≠ 0) (hu1 : c₃
     _ ≤ (p : ℝ) ^ 8 * (p * p * p * (p * T)) := mul_le_mul_of_nonneg_left e3 (by positivity)
     _ = (p : ℝ) ^ 12 * T := by ring
 
-end W
-
-namespace W
-
 lemma pk (T₁ T₂ T₃ T₄ Q B : ℝ) (hQ : 0 ≤ Q) (hs : T₁ + T₂ + T₃ + T₄ ≤ -(Q / 2))
     (b₁ : T₁ ^ 8 ≤ B) (b₂ : T₂ ^ 8 ≤ B) (b₃ : T₃ ^ 8 ≤ B) (b₄ : T₄ ^ 8 ≤ B) :
     (Q / 8) ^ 8 ≤ B := by
-  have key : ∀ T : ℝ, T ≤ -(Q / 8) → T ^ 8 ≤ B → (Q / 8) ^ 8 ≤ B := by
-    intro T hT hb
-    have h1 : (Q / 8) ^ 8 ≤ (-T) ^ 8 := pow_le_pow_left₀ (by positivity) (by linarith) 8
-    have h2 : (-T) ^ 8 = T ^ 8 := by ring
-    linarith
-  by_cases c₁ : T₁ ≤ -(Q / 8)
-  · exact key T₁ c₁ b₁
-  by_cases c₂ : T₂ ≤ -(Q / 8)
-  · exact key T₂ c₂ b₂
-  by_cases c₃ : T₃ ≤ -(Q / 8)
-  · exact key T₃ c₃ b₃
-  by_cases c₄ : T₄ ≤ -(Q / 8)
-  · exact key T₄ c₄ b₄
-  exfalso
-  push Not at c₁ c₂ c₃ c₄
-  linarith
-
-lemma cn {q : ℕ} (a b : ℕ) (ha : a < q) (hb : b < q) (hab : a ≠ b) :
-    (a : ZMod q) ≠ (b : ZMod q) := by
-  intro h
-  rw [ZMod.natCast_eq_natCast_iff'] at h
-  rw [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h
-  exact hab h
+  by_contra hc
+  have k (T : ℝ) (hb : T ^ 8 ≤ B) : -(Q / 8) < T := not_le.1 fun hT => hc <|
+    (pow_le_pow_left₀ (by positivity) (le_neg.1 hT) 8).trans (by rwa [Even.neg_pow (by decide)])
+  linarith [k _ b₁, k _ b₂, k _ b₃, k _ b₄]
 
 lemma ct {q : ℕ} [Fact q.Prime] (E : Finset (ZMod q))
     (hE : ¬ ∃ a d : ZMod q, d ≠ 0 ∧ ∀ i : ℕ, i < 4 → a + (i : ZMod q) * d ∈ E) :
@@ -238,30 +215,10 @@ lemma ct {q : ℕ} [Fact q.Prime] (E : Finset (ZMod q))
       (if x + 0 * d ∈ E then (1 : ℝ) else 0) * (if x + 1 * d ∈ E then (1 : ℝ) else 0) *
       (if x + 2 * d ∈ E then (1 : ℝ) else 0) * (if x + 3 * d ∈ E then (1 : ℝ) else 0)
       = (E.card : ℝ) := by
-  rw [sum_comm]
-  rw [sum_eq_single (0 : ZMod q)]
+  rw [sum_comm, sum_eq_single (0 : ZMod q) (fun d _ hd => sum_eq_zero fun x _ => ?_) (by simp)]
   · simp
-  · intro d _ hd
-    apply sum_eq_zero
-    intro x _
-    by_cases h0 : x + 0 * d ∈ E
-    · by_cases h1 : x + 1 * d ∈ E
-      · by_cases h2 : x + 2 * d ∈ E
-        · by_cases h3 : x + 3 * d ∈ E
-          · exfalso
-            apply hE
-            refine ⟨x, d, hd, fun i hi => ?_⟩
-            interval_cases i
-            · simpa using h0
-            · simpa using h1
-            · simpa using h2
-            · simpa using h3
-          · rw [if_neg h3]; ring
-        · rw [if_neg h2]; ring
-      · rw [if_neg h1]; ring
-    · rw [if_neg h0]; ring
-  · intro h
-    exact absurd (mem_univ _) h
+  split_ifs with h0 h1 h2 h3 <;> try simp
+  exact hE ⟨x, d, hd, fun i hi => by interval_cases i <;> simp_all⟩
 
 theorem key {q : ℕ} [Fact q.Prime] (E : Finset (ZMod q))
     (hE : ¬ ∃ a d : ZMod q, d ≠ 0 ∧ ∀ i : ℕ, i < 4 → a + (i : ZMod q) * d ∈ E)
@@ -269,119 +226,51 @@ theorem key {q : ℕ} [Fact q.Prime] (E : Finset (ZMod q))
     (f : ZMod q → ℝ) (hf : f = fun x => (if x ∈ E then (1 : ℝ) else 0) - α)
     (h2 : 2 ≤ α ^ 3 * (q : ℝ)) :
     (q : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8 ≤ ∑ x, ∑ h₁, ∑ h₂, ∑ h₃, Cb f x h₁ h₂ h₃ := by
-  have hqp : q.Prime := Fact.out
-  have hq2 : 2 ≤ q := hqp.two_le
-  have hqpos : (0 : ℝ) < q := by exact_mod_cast hqp.pos
-  have hcard : E.card ≤ q := by
-    have := card_le_univ E
-    rwa [ZMod.card] at this
-  have hcardlt : E.card < q := by
-    rcases lt_or_eq_of_le hcard with h | h
-    · exact h
-    · exfalso
-      have hu : E = univ := eq_univ_of_card E (by rw [ZMod.card]; exact h)
-      apply hE
-      refine ⟨0, 1, one_ne_zero, fun i _ => ?_⟩
-      rw [hu]
-      exact mem_univ _
-  have hα0 : 0 ≤ α := by rw [hαd]; positivity
-  have hα1 : α ≤ 1 := by
-    rw [hαd, div_le_one hqpos]
-    exact_mod_cast hcard
-  have hq5 : 5 ≤ q := by
-    by_contra hlt
-    push Not at hlt
-    have hq4 : q ≠ 4 := by
-      rintro rfl
-      exact absurd hqp (by norm_num)
-    have hc : (E.card : ℝ) ≤ (q : ℝ) - 1 := by
-      have : E.card + 1 ≤ q := hcardlt
-      have : ((E.card + 1 : ℕ) : ℝ) ≤ (q : ℝ) := by exact_mod_cast this
-      push_cast at this
-      linarith
-    have hαle : α ≤ ((q : ℝ) - 1) / q := by
-      rw [hαd]
-      exact div_le_div_of_nonneg_right hc hqpos.le
-    have hq23 : q = 2 ∨ q = 3 := by omega
-    rcases hq23 with rfl | rfl
-    · norm_num at hαle
-      have : α ^ 3 ≤ (1 / 2) ^ 3 := pow_le_pow_left₀ hα0 hαle 3
-      norm_num at h2 this
-      linarith
-    · norm_num at hαle
-      have : α ^ 3 ≤ (2 / 3) ^ 3 := pow_le_pow_left₀ hα0 hαle 3
-      norm_num at h2 this
-      linarith
-  have n01 : (0 : ZMod q) ≠ 1 := by
-    have := cn (q := q) 0 1 (by omega) (by omega) (by omega)
-    simpa only [Nat.cast_zero, Nat.cast_one] using this
-  have n02 : (0 : ZMod q) ≠ 2 := by
-    have := cn (q := q) 0 2 (by omega) (by omega) (by omega)
-    exact_mod_cast this
-  have n03 : (0 : ZMod q) ≠ 3 := by
-    have := cn (q := q) 0 3 (by omega) (by omega) (by omega)
-    exact_mod_cast this
-  have n12 : (1 : ZMod q) ≠ 2 := by
-    have := cn (q := q) 1 2 (by omega) (by omega) (by omega)
-    exact_mod_cast this
-  have n13 : (1 : ZMod q) ≠ 3 := by
-    have := cn (q := q) 1 3 (by omega) (by omega) (by omega)
-    exact_mod_cast this
-  have n23 : (2 : ZMod q) ≠ 3 := by
-    have := cn (q := q) 2 3 (by omega) (by omega) (by omega)
-    exact_mod_cast this
+  have hqpos : (0 : ℝ) < q := by exact_mod_cast (Fact.out : q.Prime).pos
+  have hc := (card_lt_iff_ne_univ E).2 fun hu => hE ⟨0, 1, one_ne_zero, fun i _ => by simp [hu]⟩
+  rw [ZMod.card] at hc
+  replace hc : (E.card : ℝ) + 1 ≤ q := by exact_mod_cast hc
+  have hcq : (E.card : ℝ) = α * q := by rw [hαd, div_mul_cancel₀ _ hqpos.ne']
+  have hα0 : 0 ≤ α := by rw [hαd]; exact div_nonneg (Nat.cast_nonneg _) hqpos.le
+  have hα1 : α ≤ 1 := by nlinarith
+  have hq4 : 4 ≤ q := by
+    by_contra h
+    have : (q : ℝ) ≤ 3 := by exact_mod_cast (by omega : q ≤ 3)
+    have : α * 3 ≤ 2 := by nlinarith
+    nlinarith [mul_nonneg hα0 hα0]
+  have n (a b : ℕ) (h : a < 4 ∧ b < 4 ∧ a ≠ b) : (b : ZMod q) - a ≠ 0 := by
+    rw [sub_ne_zero, Ne, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega),
+      Nat.mod_eq_of_lt (by omega)]
+    omega
   obtain ⟨I, hI⟩ : ∃ I : ZMod q → ℝ, I = fun x => if x ∈ E then (1 : ℝ) else 0 := ⟨_, rfl⟩
   obtain ⟨A, hA⟩ : ∃ A : ZMod q → ℝ, A = fun _ => α := ⟨_, rfl⟩
-  have hI1 : ∀ x, |I x| ≤ 1 := by
-    intro x
-    rw [hI]
-    dsimp only
-    split_ifs <;> norm_num
-  have hA1 : ∀ x, |A x| ≤ 1 := by
-    intro x
-    rw [hA, abs_le]
-    constructor <;> linarith
-  set U := ∑ x, ∑ h₁, ∑ h₂, ∑ h₃, Cb f x h₁ h₂ h₃ with hU
-  have b₁ := gvn (1 : ZMod q) 2 3 0 (sub_ne_zero.2 n01) (sub_ne_zero.2 n02)
-    (sub_ne_zero.2 n03) I I I f hI1 hI1 hI1
-  have b₂ := gvn (0 : ZMod q) 2 3 1 (sub_ne_zero.2 n01.symm) (sub_ne_zero.2 n12)
-    (sub_ne_zero.2 n13) A I I f hA1 hI1 hI1
-  have b₃ := gvn (0 : ZMod q) 1 3 2 (sub_ne_zero.2 n02.symm) (sub_ne_zero.2 n12.symm)
-    (sub_ne_zero.2 n23) A A I f hA1 hA1 hI1
-  have b₄ := gvn (0 : ZMod q) 1 2 3 (sub_ne_zero.2 n03.symm) (sub_ne_zero.2 n13.symm)
-    (sub_ne_zero.2 n23.symm) A A A f hA1 hA1 hA1
-  have hc := ct E hE
+  have hI1 (x) : |I x| ≤ 1 := by rw [hI]; dsimp; split_ifs <;> simp
+  have hA1 (x) : |A x| ≤ 1 := by rw [hA, abs_le]; constructor <;> linarith
+  have b₁ := gvn (1 : ZMod q) 2 3 0 (by simp)
+    (by simpa using n 2 0 (by omega)) (by simpa using n 3 0 (by omega)) I I I f hI1 hI1 hI1
+  have b₂ := gvn (0 : ZMod q) 2 3 1 (by simp)
+    (by simpa using n 2 1 (by omega)) (by simpa using n 3 1 (by omega)) A I I f hA1 hI1 hI1
+  have b₃ := gvn (0 : ZMod q) 1 3 2 (by simpa using n 0 2 (by omega))
+    (by simpa using n 1 2 (by omega)) (by simpa using n 3 2 (by omega)) A A I f hA1 hA1 hI1
+  have b₄ := gvn (0 : ZMod q) 1 2 3 (by simpa using n 0 3 (by omega))
+    (by simpa using n 1 3 (by omega)) (by simpa using n 2 3 (by omega)) A A A f hA1 hA1 hA1
   have tele : (E.card : ℝ) =
       (∑ x, ∑ d, I (x + 1 * d) * I (x + 2 * d) * I (x + 3 * d) * f (x + 0 * d)) +
       (∑ x, ∑ d, A (x + 0 * d) * I (x + 2 * d) * I (x + 3 * d) * f (x + 1 * d)) +
       (∑ x, ∑ d, A (x + 0 * d) * A (x + 1 * d) * I (x + 3 * d) * f (x + 2 * d)) +
       (∑ x, ∑ d, A (x + 0 * d) * A (x + 1 * d) * A (x + 2 * d) * f (x + 3 * d)) +
       α ^ 4 * (q : ℝ) ^ 2 := by
-    rw [← hc]
-    have e : ∀ x d : ZMod q,
-        (if x + 0 * d ∈ E then (1 : ℝ) else 0) * (if x + 1 * d ∈ E then (1 : ℝ) else 0) *
-        (if x + 2 * d ∈ E then (1 : ℝ) else 0) * (if x + 3 * d ∈ E then (1 : ℝ) else 0) =
-        I (x + 1 * d) * I (x + 2 * d) * I (x + 3 * d) * f (x + 0 * d) +
-        A (x + 0 * d) * I (x + 2 * d) * I (x + 3 * d) * f (x + 1 * d) +
-        A (x + 0 * d) * A (x + 1 * d) * I (x + 3 * d) * f (x + 2 * d) +
-        A (x + 0 * d) * A (x + 1 * d) * A (x + 2 * d) * f (x + 3 * d) + α ^ 4 := by
-      intro x d
-      subst hI hA hf
-      ring
-    simp only [e, sum_add_distrib, sum_const, card_univ, ZMod.card,
-      nsmul_eq_mul]
-    ring
+    rw [← ct E hE, show α ^ 4 * (q : ℝ) ^ 2 = ∑ x : ZMod q, ∑ d : ZMod q, α ^ 4 by
+      simp [ZMod.card]; ring]
+    simp only [← sum_add_distrib]
+    subst hI hA hf
+    exact sum_congr rfl fun x _ => sum_congr rfl fun d _ => by ring
   have hsum : α * q ≤ α ^ 4 * (q : ℝ) ^ 2 / 2 := by
     have : 2 * α ≤ α ^ 4 * q := by nlinarith
     nlinarith
-  have hcq : (E.card : ℝ) = α * q := by
-    rw [hαd, div_mul_cancel₀ _ hqpos.ne']
-  have fin := pk _ _ _ _ (α ^ 4 * (q : ℝ) ^ 2) ((q : ℝ) ^ 12 * U) (by positivity)
-    (by linarith) b₁ b₂ b₃ b₄
-  have e2 : (q : ℝ) ^ 12 * ((q : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8) = (α ^ 4 * (q : ℝ) ^ 2 / 8) ^ 8 := by
-    ring
-  have hq12 : (0 : ℝ) < (q : ℝ) ^ 12 := by positivity
-  exact le_of_mul_le_mul_left (by rw [e2]; exact fin) hq12
+  have fin := pk _ _ _ _ (α ^ 4 * (q : ℝ) ^ 2) _ (by positivity) (by linarith) b₁ b₂ b₃ b₄
+  refine le_of_mul_le_mul_left ?_ (by positivity : (0 : ℝ) < q ^ 12)
+  linarith [show (q : ℝ) ^ 12 * ((q : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8) = (α ^ 4 * (q : ℝ) ^ 2 / 8) ^ 8 by ring]
 
 end W
 

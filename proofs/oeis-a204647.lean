@@ -268,7 +268,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
     have h' : (a (m + 10) : ℚ) + 9 * a (m + 8) + 9 * a (m + 5) + a (m + 3) =
         5 * a (m + 9) + 5 * a (m + 7) + 5 * a (m + 6) + 5 * a (m + 4) := by exact_mod_cast a_rec m
-    simp only [show m + 10 - 1 = m + 9 by omega, show 1 ≤ m + 10 by omega, show m + 10 - 2 = m + 8 by omega, show 2 ≤ m + 10 by omega, show m + 10 - 3 = m + 7 by omega, show 3 ≤ m + 10 by omega, show m + 10 - 4 = m + 6 by omega, show 4 ≤ m + 10 by omega, show m + 10 - 5 = m + 5 by omega, show 5 ≤ m + 10 by omega, show m + 10 - 6 = m + 4 by omega, show 6 ≤ m + 10 by omega, show m + 10 - 7 = m + 3 by omega, show 7 ≤ m + 10 by omega, show m + 10 - 8 = m + 2 by omega, show 8 ≤ m + 10 by omega, show m + 10 - 9 = m + 1 by omega, show 9 ≤ m + 10 by omega, show ¬ m + 10 = 0 by omega, show ¬ m + 10 = 1 by omega, show ¬ m + 10 = 2 by omega, show ¬ m + 10 = 3 by omega, show ¬ m + 10 = 4 by omega, show ¬ m + 10 = 5 by omega, show ¬ m + 10 = 6 by omega, show ¬ m + 10 = 7 by omega, show ¬ m + 10 = 8 by omega, show ¬ m + 10 = 9 by omega, show ¬ m + 9 = 0 by omega, show ¬ m + 8 = 0 by omega, show ¬ m + 7 = 0 by omega, show ¬ m + 6 = 0 by omega, show ¬ m + 5 = 0 by omega, show ¬ m + 4 = 0 by omega, show ¬ m + 3 = 0 by omega, show ¬ m + 2 = 0 by omega, show ¬ m + 1 = 0 by omega, if_true, if_false]
+    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
     linear_combination h'
 
 /-- Barker's closed forms, for n > 2. -/

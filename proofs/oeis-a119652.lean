@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a119652
 import Mathlib
 
+open PowerSeries Finset
+
 /-!
 Proof of the three conjectures of Colin Barker (Oct 25 2019) for OEIS A119652, the number of
 different values of at most n coins taken from 1, 5, 10 and 25 cents.
@@ -44,12 +46,12 @@ theorem a119652_mem_iff (n v : ℕ) : v ∈ coinValues n ↔ 1 ≤ v ∧ a119652
 
 /-- The values of at most `n` coins, as a filter of an initial segment of ℕ. -/
 def a119652_T (n : ℕ) : Finset ℕ :=
-  (Finset.range (25 * n + 25)).filter (fun v => 1 ≤ v ∧ a119652_g v ≤ n)
+  (range (25 * n + 25)).filter (fun v => 1 ≤ v ∧ a119652_g v ≤ n)
 
 theorem a119652_a_eq (n : ℕ) : a n = (a119652_T n).card := by
   have h : coinValues n = ↑(a119652_T n) := by
     ext v
-    rw [a119652_mem_iff, Finset.mem_coe, a119652_T, Finset.mem_filter, Finset.mem_range]
+    rw [a119652_mem_iff, mem_coe, a119652_T, mem_filter, mem_range]
     constructor
     · rintro ⟨h1, h2⟩
       refine ⟨?_, h1, h2⟩
@@ -70,10 +72,10 @@ theorem a119652_g_new (n r : ℕ) (hn : 5 ≤ n) (hr : r < 25) :
 numbers `25 (n + 1 - g r) + r` with `r < 25`. -/
 theorem a119652_T_succ (n : ℕ) (hn : 5 ≤ n) :
     a119652_T (n + 1) =
-      a119652_T n ∪ (Finset.range 25).image (fun r => 25 * (n + 1 - a119652_g r) + r) := by
+      a119652_T n ∪ (range 25).image (fun r => 25 * (n + 1 - a119652_g r) + r) := by
   ext v
-  simp only [a119652_T, Finset.mem_union, Finset.mem_filter, Finset.mem_range,
-    Finset.mem_image]
+  simp only [a119652_T, mem_union, mem_filter, mem_range,
+    mem_image]
   constructor
   · rintro ⟨h0, h1, h2⟩
     by_cases h : a119652_g v ≤ n
@@ -95,18 +97,18 @@ theorem a119652_T_succ (n : ℕ) (hn : 5 ≤ n) :
 /-- For `n >= 5`, one more coin gives exactly 25 more values. -/
 theorem a119652_card_succ (n : ℕ) (hn : 5 ≤ n) :
     (a119652_T (n + 1)).card = (a119652_T n).card + 25 := by
-  rw [a119652_T_succ n hn, Finset.card_union_of_disjoint, Finset.card_image_of_injOn,
-    Finset.card_range]
+  rw [a119652_T_succ n hn, card_union_of_disjoint, card_image_of_injOn,
+    card_range]
   · intro x hx y hy hxy
-    rw [Finset.mem_coe, Finset.mem_range] at hx hy
+    rw [mem_coe, mem_range] at hx hy
     simp only at hxy
     omega
-  · rw [Finset.disjoint_left]
+  · rw [disjoint_left]
     intro v hv hv'
-    rw [a119652_T, Finset.mem_filter] at hv
-    rw [Finset.mem_image] at hv'
+    rw [a119652_T, mem_filter] at hv
+    rw [mem_image] at hv'
     obtain ⟨r, hr, rfl⟩ := hv'
-    have := a119652_g_new n r hn (Finset.mem_range.mp hr)
+    have := a119652_g_new n r hn (mem_range.mp hr)
     omega
 
 theorem a119652_T_five : (a119652_T 5).card = 69 := by decide
@@ -147,33 +149,33 @@ theorem a119652_rec (n : ℕ) (hn : 6 < n) : (a n : ℤ) = 2 * a (n - 1) - a (n 
 coefficient: coefficients 0..6 from a(0..6) = 0, 4, 13, 27, 46, 69, 94, and coefficient
 k >= 7 from the closed form. -/
 theorem a119652_gf :
-    PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) * (1 - PowerSeries.X) ^ 2 =
-      PowerSeries.X * (4 + 5 * PowerSeries.X + 5 * PowerSeries.X ^ 2 + 5 * PowerSeries.X ^ 3
-        + 4 * PowerSeries.X ^ 4 + 2 * PowerSeries.X ^ 5) := by
+    mk (fun n => if n = 0 then 0 else (a n : ℤ)) * (1 - X) ^ 2 =
+      X * (4 + 5 * X + 5 * X ^ 2 + 5 * X ^ 3
+        + 4 * X ^ 4 + 2 * X ^ 5) := by
   have hb : (fun n => if n = 0 then 0 else (a n : ℤ)) = fun n => (a n : ℤ) := by
     funext n
     split_ifs with h
     · rw [h, a119652_zero, Nat.cast_zero]
     · rfl
   rw [hb]
-  set p : PowerSeries ℤ := PowerSeries.mk (fun n => (a n : ℤ)) with hp
-  have e1 : p * (1 - PowerSeries.X) ^ 2 =
-      p - PowerSeries.C (2 : ℤ) * (p * PowerSeries.X ^ 1) + p * PowerSeries.X ^ 2 := by
+  set p : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hp
+  have e1 : p * (1 - X) ^ 2 =
+      p - PowerSeries.C (2 : ℤ) * (p * X ^ 1) + p * X ^ 2 := by
     rw [map_ofNat]
     ring
-  have e2 : (PowerSeries.X * (4 + 5 * PowerSeries.X + 5 * PowerSeries.X ^ 2
-        + 5 * PowerSeries.X ^ 3 + 4 * PowerSeries.X ^ 4 + 2 * PowerSeries.X ^ 5) :
+  have e2 : (X * (4 + 5 * X + 5 * X ^ 2
+        + 5 * X ^ 3 + 4 * X ^ 4 + 2 * X ^ 5) :
         PowerSeries ℤ) =
-      PowerSeries.C (4 : ℤ) * PowerSeries.X ^ 1 + PowerSeries.C (5 : ℤ) * PowerSeries.X ^ 2
-        + PowerSeries.C (5 : ℤ) * PowerSeries.X ^ 3 + PowerSeries.C (5 : ℤ) * PowerSeries.X ^ 4
-        + PowerSeries.C (4 : ℤ) * PowerSeries.X ^ 5
-        + PowerSeries.C (2 : ℤ) * PowerSeries.X ^ 6 := by
+      PowerSeries.C (4 : ℤ) * X ^ 1 + PowerSeries.C (5 : ℤ) * X ^ 2
+        + PowerSeries.C (5 : ℤ) * X ^ 3 + PowerSeries.C (5 : ℤ) * X ^ 4
+        + PowerSeries.C (4 : ℤ) * X ^ 5
+        + PowerSeries.C (2 : ℤ) * X ^ 6 := by
     simp only [map_ofNat]
     ring
   rw [e1, e2]
   ext k
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul_X_pow]
-  simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', hp, PowerSeries.coeff_mk]
+  simp only [map_add, map_sub, coeff_C_mul_X_pow]
+  simp only [coeff_C_mul, coeff_mul_X_pow', hp, coeff_mk]
   by_cases hk : k < 7
   · interval_cases k <;>
       simp [a119652_zero, a119652_one, a119652_two, a119652_three, a119652_four,

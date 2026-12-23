@@ -2,14 +2,22 @@ import OMAStatements.S_oeis_a209805
 import Mathlib
 
 /-! Proof of the diagonal T(2n-1, n) = catalan(n-1)^2 of A209805: noncrossing partitions are coded by
-  their block-minimum functions, counted through a recurrence on the number of outer blocks (Narayana-type
+  their block-minimum functions, counted through a recurrence on the number of outer bk (Narayana-type
   closed form), and the rotation action on n-block noncrossing partitions of 2n-1 points is free. -/
 
 open Finset
 
+private abbrev FP (m : ℕ) : Type := Finpartition (univ : Finset (Fin m))
+
+private lemma um {α : Type} [Fintype α] (x : α) : x ∈ (Finset.univ : Finset α) := Finset.mem_univ x
+
+private lemma fune {r : ℕ → ℕ} {m t i : ℕ} (h : i ≠ m) : Function.update r m t i = r i := by
+  simp [Function.update, h]
+
+
 namespace A209805H
 
-def Canon (m : ℕ) (r : ℕ → ℕ) : Prop :=
+def Cn (m : ℕ) (r : ℕ → ℕ) : Prop :=
   (∀ i, m ≤ i → r i = i) ∧ ∀ i, i < m → r i ≤ i ∧ r (r i) = r i
 
 def NCr (m : ℕ) (r : ℕ → ℕ) : Prop :=
@@ -19,35 +27,35 @@ def IsOuter (m : ℕ) (r : ℕ → ℕ) (t : ℕ) : Prop :=
   r t = t ∧ ∀ a b c, a < b → b < c → c < m → r b = t → r a = r c → r a = t
 
 open Classical in
-noncomputable def outerSet (m : ℕ) (r : ℕ → ℕ) : Finset ℕ := (range m).filter (IsOuter m r)
+noncomputable def ot (m : ℕ) (r : ℕ → ℕ) : Finset ℕ := (range m).filter (IsOuter m r)
 
 open Classical in
-noncomputable def blocks (m : ℕ) (r : ℕ → ℕ) : ℕ := ((range m).filter (fun i => r i = i)).card
+noncomputable def bk (m : ℕ) (r : ℕ → ℕ) : ℕ := ((range m).filter (fun i => r i = i)).card
 
 open Classical in
 noncomputable def ext (m : ℕ) (r : ℕ → ℕ) : Finset (ℕ → ℕ) :=
-  insert r ((outerSet m r).image (fun t => Function.update r m t))
+  insert r ((ot m r).image (fun t => Function.update r m t))
 
 open Classical in
 noncomputable def A : ℕ → Finset (ℕ → ℕ)
   | 0 => {id}
   | m + 1 => (A m).biUnion (ext m)
 
-lemma mem_outerSet {m : ℕ} {r : ℕ → ℕ} {t : ℕ} : t ∈ outerSet m r ↔ t < m ∧ IsOuter m r t := by
+lemma mos {m : ℕ} {r : ℕ → ℕ} {t : ℕ} : t ∈ ot m r ↔ t < m ∧ IsOuter m r t := by
   classical
-  simp [outerSet]
+  simp [ot]
 
-lemma update_self_of_canon {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) : Function.update r m m = r := by
+lemma update_self_of_canon {m : ℕ} {r : ℕ → ℕ} (h : Cn m r) : Function.update r m m = r := by
   have : r m = m := h.1 m le_rfl
   rw [← this]; simp [this]
 
-lemma canon_succ_of_canon {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) : Canon (m + 1) r := by
+lemma canon_succ_of_canon {m : ℕ} {r : ℕ → ℕ} (h : Cn m r) : Cn (m + 1) r := by
   refine ⟨fun i hi => h.1 i (by omega), fun i hi => ?_⟩
   rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | hi
   · exact h.2 i hi
   · subst hi; rw [h.1 i le_rfl]; exact ⟨le_rfl, h.1 i le_rfl⟩
 
-lemma ncr_succ_of_new {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) (hn : NCr m r) : NCr (m + 1) r := by
+lemma ncr_succ_of_new {m : ℕ} {r : ℕ → ℕ} (h : Cn m r) (hn : NCr m r) : NCr (m + 1) r := by
   intro a b c d hab hbc hcd hd hac hbd
   rcases Nat.lt_succ_iff_lt_or_eq.1 hd with hd | hd
   · exact hn a b c d hab hbc hcd hd hac hbd
@@ -56,38 +64,38 @@ lemma ncr_succ_of_new {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) (hn : NCr m r)
     have h2 := (h.2 b (by omega)).1
     omega
 
-lemma canon_update {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (h : Canon m r) (ht : t ∈ outerSet m r) :
-    Canon (m + 1) (Function.update r m t) := by
-  rw [mem_outerSet] at ht
+lemma canon_update {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (h : Cn m r) (ht : t ∈ ot m r) :
+    Cn (m + 1) (Function.update r m t) := by
+  rw [mos] at ht
   obtain ⟨htm, hrt, -⟩ := ht
   refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-  · rw [Function.update_of_ne (by omega)]; exact h.1 i (by omega)
+  · rw [fune (by omega)]; exact h.1 i (by omega)
   · rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | hi
-    · rw [Function.update_of_ne (by omega)]
+    · rw [fune (by omega)]
       obtain ⟨h1, h2⟩ := h.2 i hi
       refine ⟨h1, ?_⟩
-      rw [Function.update_of_ne (by omega)]; exact h2
+      rw [fune (by omega)]; exact h2
     · subst hi
       simp only [Function.update_self]
       refine ⟨by omega, ?_⟩
-      rw [Function.update_of_ne (by omega)]; exact hrt
+      rw [fune (by omega)]; exact hrt
 
-lemma ncr_update {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (hn : NCr m r) (ht : t ∈ outerSet m r) :
+lemma ncr_update {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (hn : NCr m r) (ht : t ∈ ot m r) :
     NCr (m + 1) (Function.update r m t) := by
-  rw [mem_outerSet] at ht
+  rw [mos] at ht
   obtain ⟨htm, hrt, hout⟩ := ht
   intro a b c d hab hbc hcd hd hac hbd
-  rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)] at hac
-  rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)]
-  rw [Function.update_of_ne (by omega)] at hbd
+  rw [fune (by omega), fune (by omega)] at hac
+  rw [fune (by omega), fune (by omega)]
+  rw [fune (by omega)] at hbd
   rcases Nat.lt_succ_iff_lt_or_eq.1 hd with hd | hd
-  · rw [Function.update_of_ne (by omega)] at hbd
+  · rw [fune (by omega)] at hbd
     exact hn a b c d hab hbc hcd hd hac hbd
   · subst hd
     simp only [Function.update_self] at hbd
     rw [hbd]; exact hout a b c hab hbc hcd hbd hac
 
-theorem mem_A (m : ℕ) (r : ℕ → ℕ) : r ∈ A m ↔ Canon m r ∧ NCr m r := by
+theorem mem_A (m : ℕ) (r : ℕ → ℕ) : r ∈ A m ↔ Cn m r ∧ NCr m r := by
   classical
   induction m generalizing r with
   | zero =>
@@ -110,54 +118,54 @@ theorem mem_A (m : ℕ) (r : ℕ → ℕ) : r ∈ A m ↔ Canon m r ∧ NCr m r 
         refine ⟨⟨fun i hi => ?_, fun i hi => ?_⟩, ?_⟩
         · rcases eq_or_ne i m with rfl | hne
           · simp
-          · rw [Function.update_of_ne hne]; exact hc.1 i (by omega)
-        · rw [Function.update_of_ne (by omega)]
+          · rw [fune hne]; exact hc.1 i (by omega)
+        · rw [fune (by omega)]
           obtain ⟨h1, h2⟩ := hc.2 i (by omega)
           refine ⟨h1, ?_⟩
-          rw [Function.update_of_ne (by omega)]; exact h2
+          rw [fune (by omega)]; exact h2
         · intro a b c d hab hbc hcd hd hac hbd
-          simp only [Function.update_of_ne (show a ≠ m by omega), Function.update_of_ne (show b ≠ m by omega),
-            Function.update_of_ne (show c ≠ m by omega), Function.update_of_ne (show d ≠ m by omega)] at hac hbd ⊢
+          simp only [fune (show a ≠ m by omega), fune (show b ≠ m by omega),
+            fune (show c ≠ m by omega), fune (show d ≠ m by omega)] at hac hbd ⊢
           exact hn a b c d hab hbc hcd (by omega) hac hbd
       · have hrm := (hc.2 m (by omega))
         by_cases hm : r m = m
         · left; funext i
           rcases eq_or_ne i m with rfl | hne
           · simp [hm]
-          · rw [Function.update_of_ne hne]
+          · rw [fune hne]
         · right
           refine ⟨r m, ?_, ?_⟩
-          · rw [mem_outerSet]
+          · rw [mos]
             refine ⟨by omega, ?_, ?_⟩
-            · rw [Function.update_of_ne (by omega)]; exact hrm.2
+            · rw [fune (by omega)]; exact hrm.2
             · intro a b c hab hbc hcm hb hac
-              simp only [Function.update_of_ne (show a ≠ m by omega), Function.update_of_ne (show b ≠ m by omega),
-                Function.update_of_ne (show c ≠ m by omega)] at hb hac ⊢
+              simp only [fune (show a ≠ m by omega), fune (show b ≠ m by omega),
+                fune (show c ≠ m by omega)] at hb hac ⊢
               rw [← hb]; exact hn a b c m hab hbc hcm (by omega) hac hb
           · funext i
             rcases eq_or_ne i m with rfl | hne
             · simp
-            · rw [Function.update_of_ne hne, Function.update_of_ne hne]
+            · rw [fune hne, fune hne]
 
-lemma blocks_new {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) : blocks (m + 1) r = blocks m r + 1 := by
+lemma blocks_new {m : ℕ} {r : ℕ → ℕ} (h : Cn m r) : bk (m + 1) r = bk m r + 1 := by
   classical
-  unfold blocks
+  unfold bk
   rw [range_add_one, filter_insert, if_pos (h.1 m le_rfl), card_insert_of_notMem (by simp)]
 
 lemma blocks_upd {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (ht : t < m) :
-    blocks (m + 1) (Function.update r m t) = blocks m r := by
+    bk (m + 1) (Function.update r m t) = bk m r := by
   classical
-  unfold blocks
+  unfold bk
   rw [range_add_one, filter_insert, if_neg (by simp; omega)]
   congr 1
   apply filter_congr
   intro i hi
   rw [mem_range] at hi
-  rw [Function.update_of_ne (by omega)]
+  rw [fune (by omega)]
 
-lemma outer_new {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) : outerSet (m + 1) r = insert m (outerSet m r) := by
+lemma outer_new {m : ℕ} {r : ℕ → ℕ} (h : Cn m r) : ot (m + 1) r = insert m (ot m r) := by
   ext u
-  simp only [mem_outerSet, mem_insert]
+  simp only [mos, mem_insert]
   constructor
   · rintro ⟨hu, hr, ho⟩
     rcases Nat.lt_succ_iff_lt_or_eq.1 hu with hu | hu
@@ -174,39 +182,39 @@ lemma outer_new {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) : outerSet (m + 1) r
         have h2 := (h.2 a (by omega)).1
         omega
 
-lemma outer_upd {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (h : Canon m r) (ht : t ∈ outerSet m r) :
-    outerSet (m + 1) (Function.update r m t) = (outerSet m r).filter (· ≤ t) := by
+lemma outer_upd {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (h : Cn m r) (ht : t ∈ ot m r) :
+    ot (m + 1) (Function.update r m t) = (ot m r).filter (· ≤ t) := by
   have ht' := ht
-  rw [mem_outerSet] at ht
+  rw [mos] at ht
   obtain ⟨htm, hrt, hto⟩ := ht
   ext u
-  simp only [mem_filter, mem_outerSet]
+  simp only [mem_filter, mos]
   constructor
   · rintro ⟨hu, hr, ho⟩
     have hum : u ≠ m := by
       rintro rfl; simp at hr; omega
-    rw [Function.update_of_ne hum] at hr
+    rw [fune hum] at hr
     have hu' : u < m := by omega
     have ho' : ∀ a b c, a < b → b < c → c < m → r b = u → r a = r c → r a = u := by
       intro a b c hab hbc hc hb hac
       have := ho a b c hab hbc (by omega)
-      simp only [Function.update_of_ne (show a ≠ m by omega), Function.update_of_ne (show b ≠ m by omega),
-        Function.update_of_ne (show c ≠ m by omega)] at this
+      simp only [fune (show a ≠ m by omega), fune (show b ≠ m by omega),
+        fune (show c ≠ m by omega)] at this
       exact this hb hac
     refine ⟨⟨hu', hr, ho'⟩, ?_⟩
     by_contra hlt
     push Not at hlt
     have key := ho t u m (by omega) (by omega) (by omega)
-    simp only [Function.update_of_ne (show t ≠ m by omega), Function.update_of_ne (show u ≠ m by omega),
+    simp only [fune (show t ≠ m by omega), fune (show u ≠ m by omega),
       Function.update_self] at key
     have := key hr (by rw [hrt])
     omega
   · rintro ⟨⟨hu, hr, ho⟩, hut⟩
-    refine ⟨by omega, by rw [Function.update_of_ne (by omega)]; exact hr, fun a b c hab hbc hc hb hac => ?_⟩
-    rw [Function.update_of_ne (show b ≠ m by omega)] at hb
-    rw [Function.update_of_ne (show a ≠ m by omega)] at hac ⊢
+    refine ⟨by omega, by rw [fune (by omega)]; exact hr, fun a b c hab hbc hc hb hac => ?_⟩
+    rw [fune (show b ≠ m by omega)] at hb
+    rw [fune (show a ≠ m by omega)] at hac ⊢
     rcases Nat.lt_succ_iff_lt_or_eq.1 hc with hc | hc
-    · rw [Function.update_of_ne (show c ≠ m by omega)] at hac
+    · rw [fune (show c ≠ m by omega)] at hac
       exact ho a b c hab hbc hc hb hac
     · subst hc
       simp only [Function.update_self] at hac
@@ -217,7 +225,7 @@ lemma outer_upd {m : ℕ} {r : ℕ → ℕ} {t : ℕ} (h : Canon m r) (ht : t �
         have k := hto u a b (by omega) hab hbc hac (by rw [hr, hb])
         omega
 
-lemma ext_back {m : ℕ} {r r' : ℕ → ℕ} (h : Canon m r) (hr : r' ∈ ext m r) :
+lemma ext_back {m : ℕ} {r r' : ℕ → ℕ} (h : Cn m r) (hr : r' ∈ ext m r) :
     Function.update r' m m = r := by
   classical
   simp only [ext, mem_insert, mem_image] at hr
@@ -237,24 +245,24 @@ lemma card_filter_A_succ (m : ℕ) (p : (ℕ → ℕ) → Prop) [DecidablePred p
   apply hne
   rw [← ext_back ((mem_A m r1).1 h1).1 hx1, ← ext_back ((mem_A m r2).1 h2).1 hx2]
 
-lemma card_filter_ext {m : ℕ} {r : ℕ → ℕ} (h : Canon m r) (p : (ℕ → ℕ) → Prop) [DecidablePred p] :
+lemma card_filter_ext {m : ℕ} {r : ℕ → ℕ} (h : Cn m r) (p : (ℕ → ℕ) → Prop) [DecidablePred p] :
     ((ext m r).filter p).card =
-      (if p r then 1 else 0) + ((outerSet m r).filter (fun t => p (Function.update r m t))).card := by
+      (if p r then 1 else 0) + ((ot m r).filter (fun t => p (Function.update r m t))).card := by
   classical
   unfold ext
-  have hnot : r ∉ (outerSet m r).image (fun t => Function.update r m t) := by
+  have hnot : r ∉ (ot m r).image (fun t => Function.update r m t) := by
     simp only [mem_image, not_exists, not_and]
     intro t ht he
     have := congrFun he m
     simp only [Function.update_self] at this
-    rw [mem_outerSet] at ht
+    rw [mos] at ht
     have := h.1 m le_rfl
     omega
   rw [filter_insert]
-  have himg : ((outerSet m r).image (fun t => Function.update r m t)).filter p =
-      ((outerSet m r).filter (fun t => p (Function.update r m t))).image (fun t => Function.update r m t) := by
+  have himg : ((ot m r).image (fun t => Function.update r m t)).filter p =
+      ((ot m r).filter (fun t => p (Function.update r m t))).image (fun t => Function.update r m t) := by
     rw [filter_image]
-  have hinj : Set.InjOn (fun t => Function.update r m t) ↑((outerSet m r).filter (fun t => p (Function.update r m t))) := by
+  have hinj : Set.InjOn (fun t => Function.update r m t) ↑((ot m r).filter (fun t => p (Function.update r m t))) := by
     intro a _ b _ hab
     have := congrFun hab m
     simpa using this
@@ -293,11 +301,11 @@ lemma rank_count (O : Finset ℕ) (c : ℕ) :
 
 open Classical in
 noncomputable def F (m k c : ℕ) : ℕ :=
-  ((A m).filter (fun r => blocks m r = k ∧ (outerSet m r).card = c)).card
+  ((A m).filter (fun r => bk m r = k ∧ (ot m r).card = c)).card
 
 lemma F_succ (m k c : ℕ) : F (m + 1) k c =
-    ((A m).filter (fun r => blocks m r + 1 = k ∧ (outerSet m r).card + 1 = c)).card +
-    ((A m).filter (fun r => blocks m r = k ∧ 1 ≤ c ∧ c ≤ (outerSet m r).card)).card := by
+    ((A m).filter (fun r => bk m r + 1 = k ∧ (ot m r).card + 1 = c)).card +
+    ((A m).filter (fun r => bk m r = k ∧ 1 ≤ c ∧ c ≤ (ot m r).card)).card := by
   classical
   unfold F
   rw [card_filter_A_succ, card_filter, card_filter, ← sum_add_distrib]
@@ -305,17 +313,17 @@ lemma F_succ (m k c : ℕ) : F (m + 1) k c =
   intro r hr
   have hc := ((mem_A m r).1 hr).1
   rw [card_filter_ext hc]
-  have hm : m ∉ outerSet m r := by rw [mem_outerSet]; omega
+  have hm : m ∉ ot m r := by rw [mos]; omega
   congr 1
   · rw [blocks_new hc, outer_new hc, card_insert_of_notMem hm]
-  · have : (outerSet m r).filter (fun t => blocks (m + 1) (Function.update r m t) = k ∧
-        (outerSet (m + 1) (Function.update r m t)).card = c) =
-        (outerSet m r).filter (fun t => blocks m r = k ∧ ((outerSet m r).filter (· ≤ t)).card = c) := by
+  · have : (ot m r).filter (fun t => bk (m + 1) (Function.update r m t) = k ∧
+        (ot (m + 1) (Function.update r m t)).card = c) =
+        (ot m r).filter (fun t => bk m r = k ∧ ((ot m r).filter (· ≤ t)).card = c) := by
       apply filter_congr
       intro t ht
-      rw [outer_upd hc ht, blocks_upd (mem_outerSet.1 ht).1]
+      rw [outer_upd hc ht, blocks_upd (mos.1 ht).1]
     rw [this]
-    by_cases hb : blocks m r = k
+    by_cases hb : bk m r = k
     · simp only [hb, true_and]
       rw [rank_count]
     · simp [hb]
@@ -497,8 +505,8 @@ open A209805N
 lemma F_base (k c : ℕ) : F 1 k c = if k = 1 ∧ c = 1 then 1 else 0 := by
   classical
   rw [F_succ]
-  have hb : ∀ r, blocks 0 r = 0 := fun r => by simp [blocks]
-  have ho : ∀ r, outerSet 0 r = ∅ := fun r => by simp [outerSet]
+  have hb : ∀ r, bk 0 r = 0 := fun r => by simp [bk]
+  have ho : ∀ r, ot 0 r = ∅ := fun r => by simp [ot]
   simp only [A, hb, ho, card_empty, zero_add]
   split_ifs with h
   · obtain ⟨rfl, rfl⟩ := h; simp
@@ -507,16 +515,16 @@ lemma F_base (k c : ℕ) : F 1 k c = if k = 1 ∧ c = 1 then 1 else 0 := by
     rw [filter_false_of_mem (fun x _ => by omega)]
     rfl
 
-lemma outer_le {m : ℕ} (r : ℕ → ℕ) : (outerSet m r).card ≤ m := by
+lemma outer_le {m : ℕ} (r : ℕ → ℕ) : (ot m r).card ≤ m := by
   classical
-  calc (outerSet m r).card ≤ (range m).card := card_le_card (filter_subset _ _)
+  calc (ot m r).card ≤ (range m).card := card_le_card (filter_subset _ _)
     _ = m := card_range m
 
 lemma second_term (m k c : ℕ) (hc : 1 ≤ c) :
-    ((A m).filter (fun r => blocks m r = k ∧ 1 ≤ c ∧ c ≤ (outerSet m r).card)).card =
+    ((A m).filter (fun r => bk m r = k ∧ 1 ≤ c ∧ c ≤ (ot m r).card)).card =
       ∑ c' ∈ Ico c (m + 1), F m k c' := by
   classical
-  rw [card_eq_sum_card_fiberwise (f := fun r => (outerSet m r).card) (t := Ico c (m + 1))]
+  rw [card_eq_sum_card_fiberwise (f := fun r => (ot m r).card) (t := Ico c (m + 1))]
   · apply sum_congr rfl
     intro c' hc'
     rw [mem_Ico] at hc'
@@ -534,7 +542,7 @@ lemma second_term (m k c : ℕ) (hc : 1 ≤ c) :
     exact ⟨hr.2.2.2, Nat.lt_succ_of_le (outer_le r)⟩
 
 lemma first_term (m k c : ℕ) (hk : 1 ≤ k) (hc : 1 ≤ c) :
-    ((A m).filter (fun r => blocks m r + 1 = k ∧ (outerSet m r).card + 1 = c)).card = F m (k - 1) (c - 1) := by
+    ((A m).filter (fun r => bk m r + 1 = k ∧ (ot m r).card + 1 = c)).card = F m (k - 1) (c - 1) := by
   classical
   unfold F
   congr 1
@@ -579,20 +587,20 @@ theorem F_eq (m : ℕ) (hm : 1 ≤ m) : ∀ k c, (F m k c : ℚ) = fq m k c := b
       rw [filter_false_of_mem (fun x _ => by omega), fq_out (by omega)]
       simp
 
-lemma outer_pos {m : ℕ} {r : ℕ → ℕ} (hr : r ∈ A (m + 1)) : 1 ≤ (outerSet (m + 1) r).card := by
+lemma outer_pos {m : ℕ} {r : ℕ → ℕ} (hr : r ∈ A (m + 1)) : 1 ≤ (ot (m + 1) r).card := by
   classical
   by_contra h
-  have h0 := F_zero_c m (blocks (m + 1) r)
+  have h0 := F_zero_c m (bk (m + 1) r)
   unfold F at h0
   rw [card_eq_zero, filter_eq_empty_iff] at h0
   exact h0 hr ⟨rfl, by omega⟩
 
 theorem count_eq (m k : ℕ) (hm : 1 ≤ m) :
-    (((A m).filter (fun r => blocks m r = k)).card : ℚ) = hq m k 1 := by
+    (((A m).filter (fun r => bk m r = k)).card : ℚ) = hq m k 1 := by
   classical
   obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-  have : (A (m + 1)).filter (fun r => blocks (m + 1) r = k) =
-      (A (m + 1)).filter (fun r => blocks (m + 1) r = k ∧ 1 ≤ 1 ∧ 1 ≤ (outerSet (m + 1) r).card) := by
+  have : (A (m + 1)).filter (fun r => bk (m + 1) r = k) =
+      (A (m + 1)).filter (fun r => bk (m + 1) r = k ∧ 1 ≤ 1 ∧ 1 ≤ (ot (m + 1) r).card) := by
     apply filter_congr
     intro r hr
     exact ⟨fun h => ⟨h, le_rfl, outer_pos hr⟩, fun h => h.1⟩
@@ -602,51 +610,48 @@ theorem count_eq (m k : ℕ) (hm : 1 ≤ m) :
   exact sum_fq _ _ _ le_rfl (by omega)
 
 theorem count_diag (q : ℕ) :
-    ((A (2 * q + 1)).filter (fun r => blocks (2 * q + 1) r = q + 1)).card = (2 * q + 1) * (catalan q) ^ 2 := by
+    ((A (2 * q + 1)).filter (fun r => bk (2 * q + 1) r = q + 1)).card = (2 * q + 1) * (catalan q) ^ 2 := by
   have := count_eq (2 * q + 1) (q + 1) (by omega)
   rw [hq_diag] at this
   exact_mod_cast this
 
-end A209805H
-
-namespace A209805H
 open OMA.S_oeis_a209805
 
 variable {m : ℕ}
 
-noncomputable def rOf (P : Finpartition (univ : Finset (Fin m))) : ℕ → ℕ := fun i =>
-  if h : i < m then ((P.part (⟨i, h⟩ : Fin m)).min' (P.part_nonempty.2 (mem_univ _))).val else i
+noncomputable def rOf (P : FP m) : ℕ → ℕ := fun i =>
+  if h : i < m then ((P.part (⟨i, h⟩ : Fin m)).min' (P.part_nonempty.2 (um _))).val else i
 
-lemma rOf_lt (P : Finpartition (univ : Finset (Fin m))) (x : Fin m) :
-    rOf P x.val = ((P.part x).min' (P.part_nonempty.2 (mem_univ _))).val := by
+lemma rOf_lt (P : FP m) (x : Fin m) :
+    rOf P x.val = ((P.part x).min' (P.part_nonempty.2 (um _))).val := by
   unfold rOf; rw [dif_pos x.isLt]
 
-lemma rOf_eq_iff (P : Finpartition (univ : Finset (Fin m))) (x y : Fin m) :
+lemma rOf_eq_iff (P : FP m) (x y : Fin m) :
     rOf P x.val = rOf P y.val ↔ P.part x = P.part y := by
   rw [rOf_lt, rOf_lt, Fin.val_inj]
   constructor
   · intro h
-    have hx := min'_mem (P.part x) (P.part_nonempty.2 (mem_univ _))
-    have hy := min'_mem (P.part y) (P.part_nonempty.2 (mem_univ _))
+    have hx := min'_mem (P.part x) (P.part_nonempty.2 (um _))
+    have hy := min'_mem (P.part y) (P.part_nonempty.2 (um _))
     rw [h] at hx
-    exact P.eq_of_mem_parts (P.part_mem.2 (mem_univ _)) (P.part_mem.2 (mem_univ _)) hx hy
+    exact P.eq_of_mem_parts (P.part_mem.2 (um _)) (P.part_mem.2 (um _)) hx hy
   · intro h; simp only [h]
 
-lemma part_min_part (P : Finpartition (univ : Finset (Fin m))) (x : Fin m) :
-    P.part ((P.part x).min' (P.part_nonempty.2 (mem_univ _))) = P.part x :=
-  P.part_eq_of_mem (P.part_mem.2 (mem_univ _)) (min'_mem _ _)
+lemma part_min_part (P : FP m) (x : Fin m) :
+    P.part ((P.part x).min' (P.part_nonempty.2 (um _))) = P.part x :=
+  P.part_eq_of_mem (P.part_mem.2 (um _)) (min'_mem _ _)
 
-lemma canon_rOf (P : Finpartition (univ : Finset (Fin m))) : Canon m (rOf P) := by
+lemma canon_rOf (P : FP m) : Cn m (rOf P) := by
   refine ⟨fun i hi => by unfold rOf; rw [dif_neg (by omega)], fun i hi => ?_⟩
   have e := rOf_lt P ⟨i, hi⟩
   simp only at e
   refine ⟨?_, ?_⟩
   · rw [e]
-    have := min'_le (P.part (⟨i, hi⟩ : Fin m)) ⟨i, hi⟩ (P.mem_part (mem_univ _))
+    have := min'_le (P.part (⟨i, hi⟩ : Fin m)) ⟨i, hi⟩ (P.mem_part (um _))
     exact this
   · rw [e, rOf_lt]; simp only [part_min_part]
 
-lemma ncr_rOf (P : Finpartition (univ : Finset (Fin m))) (h : Noncrossing P) : NCr m (rOf P) := by
+lemma ncr_rOf (P : FP m) (h : Noncrossing P) : NCr m (rOf P) := by
   intro a b c d hab hbc hcd hd hac hbd
   have ha : a < m := by omega
   have hb : b < m := by omega
@@ -655,16 +660,16 @@ lemma ncr_rOf (P : Finpartition (univ : Finset (Fin m))) (h : Noncrossing P) : N
   have e2 := (rOf_eq_iff P ⟨b, hb⟩ ⟨d, hd⟩).1 hbd
   rw [show a = (⟨a, ha⟩ : Fin m).val from rfl, show b = (⟨b, hb⟩ : Fin m).val from rfl, rOf_eq_iff]
   by_contra hne
-  apply h (P.part ⟨a, ha⟩) (P.part_mem.2 (mem_univ _)) (P.part ⟨b, hb⟩) (P.part_mem.2 (mem_univ _)) hne
+  apply h (P.part ⟨a, ha⟩) (P.part_mem.2 (um _)) (P.part ⟨b, hb⟩) (P.part_mem.2 (um _)) hne
     ⟨a, ha⟩ ⟨b, hb⟩ ⟨c, hc⟩ ⟨d, hd⟩ (Fin.mk_lt_mk.2 hab) (Fin.mk_lt_mk.2 hbc) (Fin.mk_lt_mk.2 hcd)
-    (P.mem_part (mem_univ _))
-  · rw [e1]; exact P.mem_part (mem_univ _)
-  · exact P.mem_part (mem_univ _)
-  · rw [e2]; exact P.mem_part (mem_univ _)
+    (P.mem_part (um _))
+  · rw [e1]; exact P.mem_part (um _)
+  · exact P.mem_part (um _)
+  · rw [e2]; exact P.mem_part (um _)
 
-lemma blocks_rOf (P : Finpartition (univ : Finset (Fin m))) : blocks m (rOf P) = P.parts.card := by
+lemma blocks_rOf (P : FP m) : bk m (rOf P) = P.parts.card := by
   classical
-  unfold blocks
+  unfold bk
   symm
   apply card_bij (fun B hB => (B.min' (P.nonempty_of_mem_parts hB)).val)
   · intro B hB
@@ -681,37 +686,37 @@ lemma blocks_rOf (P : Finpartition (univ : Finset (Fin m))) : blocks m (rOf P) =
   · intro i hi
     rw [mem_filter, mem_range] at hi
     obtain ⟨hi1, hi2⟩ := hi
-    refine ⟨P.part ⟨i, hi1⟩, P.part_mem.2 (mem_univ _), ?_⟩
+    refine ⟨P.part ⟨i, hi1⟩, P.part_mem.2 (um _), ?_⟩
     have := rOf_lt P ⟨i, hi1⟩
     simp only at this
     rw [← this, hi2]
 
-lemma rOf_inj (P Q : Finpartition (univ : Finset (Fin m))) (h : rOf P = rOf Q) : P = Q := by
+lemma rOf_inj (P Q : FP m) (h : rOf P = rOf Q) : P = Q := by
   have hp : ∀ x : Fin m, P.part x = Q.part x := by
     intro x
     ext y
     constructor
     · intro hy
-      have e1 := P.part_eq_of_mem (P.part_mem.2 (mem_univ _)) hy
+      have e1 := P.part_eq_of_mem (P.part_mem.2 (um _)) hy
       have := (rOf_eq_iff P y x).2 e1
       rw [h, rOf_eq_iff] at this
-      rw [← this]; exact Q.mem_part (mem_univ _)
+      rw [← this]; exact Q.mem_part (um _)
     · intro hy
-      have e1 := Q.part_eq_of_mem (Q.part_mem.2 (mem_univ _)) hy
+      have e1 := Q.part_eq_of_mem (Q.part_mem.2 (um _)) hy
       have := (rOf_eq_iff Q y x).2 e1
       rw [← h, rOf_eq_iff] at this
-      rw [← this]; exact P.mem_part (mem_univ _)
+      rw [← this]; exact P.mem_part (um _)
   apply Finpartition.ext
   ext B
   constructor
   · intro hB
     obtain ⟨x, hx⟩ := P.nonempty_of_mem_parts hB
-    rw [← P.part_eq_of_mem hB hx, hp]; exact Q.part_mem.2 (mem_univ _)
+    rw [← P.part_eq_of_mem hB hx, hp]; exact Q.part_mem.2 (um _)
   · intro hB
     obtain ⟨x, hx⟩ := Q.nonempty_of_mem_parts hB
-    rw [← Q.part_eq_of_mem hB hx, ← hp]; exact P.part_mem.2 (mem_univ _)
+    rw [← Q.part_eq_of_mem hB hx, ← hp]; exact P.part_mem.2 (um _)
 
-lemma nc_of_ncr (P : Finpartition (univ : Finset (Fin m))) (h : NCr m (rOf P)) : Noncrossing P := by
+lemma nc_of_ncr (P : FP m) (h : NCr m (rOf P)) : Noncrossing P := by
   intro B hB C hC hne a b c d hab hbc hcd ha hc hb hd
   apply hne
   have e1 : rOf P a.val = rOf P c.val := by
@@ -726,8 +731,8 @@ def rSetoid (r : ℕ → ℕ) : Setoid (Fin m) where
   r x y := r x.val = r y.val
   iseqv := ⟨fun _ => rfl, fun h => h.symm, fun h1 h2 => h1.trans h2⟩
 
-lemma exists_of_r {r : ℕ → ℕ} (hr : Canon m r) :
-    ∃ P : Finpartition (univ : Finset (Fin m)), rOf P = r := by
+lemma exists_of_r {r : ℕ → ℕ} (hr : Cn m r) :
+    ∃ P : FP m, rOf P = r := by
   classical
   refine ⟨Finpartition.ofSetoid (rSetoid r), ?_⟩
   funext i
@@ -742,16 +747,16 @@ lemma exists_of_r {r : ℕ → ℕ} (hr : Canon m r) :
         ((hmem _).2 (hr.2 i hi).2.symm)
       exact this
     · have hm := min'_mem ((Finpartition.ofSetoid (rSetoid r)).part ⟨i, hi⟩)
-        ((Finpartition.ofSetoid (rSetoid r)).part_nonempty.2 (mem_univ _))
+        ((Finpartition.ofSetoid (rSetoid r)).part_nonempty.2 (um _))
       have h1 := (hmem _).1 hm
       set y := ((Finpartition.ofSetoid (rSetoid r)).part ⟨i, hi⟩).min'
-        ((Finpartition.ofSetoid (rSetoid r)).part_nonempty.2 (mem_univ _))
+        ((Finpartition.ofSetoid (rSetoid r)).part_nonempty.2 (um _))
       have h2 := (hr.2 y.val y.isLt).1
       show r i ≤ y.val
       omega
   · unfold rOf; rw [dif_neg hi, hr.1 i (by omega)]
 
-lemma nat_card_NCP (k : ℕ) : Nat.card (NCP m k) = ((A m).filter (fun r => blocks m r = k)).card := by
+lemma nat_card_NCP (k : ℕ) : Nat.card (NCP m k) = ((A m).filter (fun r => bk m r = k)).card := by
   classical
   unfold NCP
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -765,12 +770,9 @@ lemma nat_card_NCP (k : ℕ) : Nat.card (NCP m k) = ((A m).filter (fun r => bloc
     obtain ⟨P, hP⟩ := exists_of_r hr.1.1
     refine ⟨P, ?_, hP⟩
     rw [mem_filter]
-    refine ⟨mem_univ _, nc_of_ncr P (hP ▸ hr.1.2), ?_⟩
+    refine ⟨um _, nc_of_ncr P (hP ▸ hr.1.2), ?_⟩
     rw [← blocks_rOf, hP]; exact hr.2
 
-end A209805H
-
-namespace A209805H
 open OMA.S_oeis_a209805
 
 lemma rot_val {m r : ℕ} (i : Fin m) : (rot m r i).val = (i.val + r) % m := rfl
@@ -798,8 +800,8 @@ lemma rot_zero (m : ℕ) (i : Fin m) : rot m 0 i = i := by
 lemma rot_m (m : ℕ) (i : Fin m) : rot m m i = i := by
   rw [rot_mod, Nat.mod_self, rot_zero]
 
-noncomputable def rotP {m : ℕ} (r : ℕ) (P : Finpartition (univ : Finset (Fin m))) :
-    Finpartition (univ : Finset (Fin m)) := by
+noncomputable def rotP {m : ℕ} (r : ℕ) (P : FP m) :
+    FP m := by
   classical
   exact
   { parts := P.parts.image (fun B => B.image (rot m r))
@@ -818,8 +820,8 @@ noncomputable def rotP {m : ℕ} (r : ℕ) (P : Finpartition (univ : Finset (Fin
       intro x
       obtain ⟨y, rfl⟩ := rot_surj m r x
       rw [mem_sup]
-      refine ⟨(P.part y).image (rot m r), mem_image_of_mem _ (P.part_mem.2 (mem_univ _)), ?_⟩
-      exact mem_image_of_mem _ (P.mem_part (mem_univ _))
+      refine ⟨(P.part y).image (rot m r), mem_image_of_mem _ (P.part_mem.2 (um _)), ?_⟩
+      exact mem_image_of_mem _ (P.mem_part (um _))
     bot_notMem := by
       simp only [mem_image, not_exists, not_and]
       intro C hC h
@@ -827,23 +829,20 @@ noncomputable def rotP {m : ℕ} (r : ℕ) (P : Finpartition (univ : Finset (Fin
       rw [← Finset.image_nonempty (f := rot m r), h] at this
       exact Finset.not_nonempty_empty this }
 
-lemma rotP_parts {m : ℕ} (r : ℕ) (P : Finpartition (univ : Finset (Fin m))) :
+lemma rpp {m : ℕ} (r : ℕ) (P : FP m) :
     (rotP r P).parts = P.parts.image (fun B => B.image (rot m r)) := by
   classical
   unfold rotP; rfl
 
-end A209805H
-
-namespace A209805H
 open OMA.S_oeis_a209805
 
 variable {m : ℕ}
 
-lemma rotP_rotP (r s : ℕ) (P : Finpartition (univ : Finset (Fin m))) :
+lemma rotP_rotP (r s : ℕ) (P : FP m) :
     rotP r (rotP s P) = rotP (s + r) P := by
   classical
   apply Finpartition.ext
-  rw [rotP_parts, rotP_parts, rotP_parts, image_image]
+  rw [rpp, rpp, rpp, image_image]
   apply image_congr
   intro B _
   simp only [Function.comp, image_image]
@@ -851,27 +850,27 @@ lemma rotP_rotP (r s : ℕ) (P : Finpartition (univ : Finset (Fin m))) :
   intro x _
   exact rot_rot m r s x
 
-lemma rotP_mod (r : ℕ) (P : Finpartition (univ : Finset (Fin m))) : rotP r P = rotP (r % m) P := by
+lemma rotP_mod (r : ℕ) (P : FP m) : rotP r P = rotP (r % m) P := by
   classical
   apply Finpartition.ext
-  rw [rotP_parts, rotP_parts]
+  rw [rpp, rpp]
   apply image_congr
   intro B _
   apply image_congr
   intro x _
   exact rot_mod m r x
 
-lemma rotP_zero (P : Finpartition (univ : Finset (Fin m))) : rotP 0 P = P := by
+lemma rotP_zero (P : FP m) : rotP 0 P = P := by
   classical
   apply Finpartition.ext
-  rw [rotP_parts]
+  rw [rpp]
   have : ∀ B : Finset (Fin m), B.image (rot m 0) = B := by
     intro B
     have : rot m 0 = id := funext (rot_zero m)
     rw [this, image_id]
   simp only [this, image_id']
 
-lemma rotP_mul (r j : ℕ) (P : Finpartition (univ : Finset (Fin m))) (h : rotP r P = P) :
+lemma rotP_mul (r j : ℕ) (P : FP m) (h : rotP r P = P) :
     rotP (r * j) P = P := by
   induction j with
   | zero => rw [mul_zero, rotP_zero]
@@ -901,7 +900,7 @@ lemma min_lt_of_fixed {s : ℕ} (hs0 : 0 < s) (hs : s < m) {B : Finset (Fin m)} 
   · rw [Nat.mod_eq_of_lt h1] at hv; omega
   · rw [Nat.mod_eq_sub_mod h1, Nat.mod_eq_of_lt (by omega)] at hv; omega
 
-lemma fixed_unique {s : ℕ} (hs0 : 0 < s) (hs : 2 * s ≤ m) (P : Finpartition (univ : Finset (Fin m)))
+lemma fixed_unique {s : ℕ} (hs0 : 0 < s) (hs : 2 * s ≤ m) (P : FP m)
     (hP : Noncrossing P) {B1 B2 : Finset (Fin m)} (h1 : B1 ∈ P.parts) (h2 : B2 ∈ P.parts)
     (f1 : B1.image (rot m s) = B1) (f2 : B2.image (rot m s) = B2) : B1 = B2 := by
   classical
@@ -929,15 +928,15 @@ lemma fixed_unique {s : ℕ} (hs0 : 0 < s) (hs : 2 * s ≤ m) (P : Finpartition 
   · exact hP B2 h2 B1 h1 (Ne.symm hne) _ _ _ _ (Fin.lt_def.2 h) (by rw [Fin.lt_def, v2]; omega)
       (by rw [Fin.lt_def, v1, v2]; omega) m2 r2 m1 r1
 
-lemma image_rot_mem {s : ℕ} {P : Finpartition (univ : Finset (Fin m))} (hfix : rotP s P = P)
+lemma image_rot_mem {s : ℕ} {P : FP m} (hfix : rotP s P = P)
     {B : Finset (Fin m)} (hB : B ∈ P.parts) : B.image (rot m s) ∈ P.parts := by
   classical
   have : B.image (rot m s) ∈ (rotP s P).parts := by
-    rw [rotP_parts]; exact mem_image_of_mem _ hB
+    rw [rpp]; exact mem_image_of_mem _ hB
   rwa [hfix] at this
 
 lemma card_modEq_fixed (p : ℕ) [hp : Fact p.Prime] {s : ℕ} (hsp : s * p = m) (hs0 : 0 < s)
-    (P : Finpartition (univ : Finset (Fin m))) (hP : Noncrossing P) (hfix : rotP s P = P) :
+    (P : FP m) (hP : Noncrossing P) (hfix : rotP s P = P) :
     ∃ c, c ≤ 1 ∧ P.parts.card ≡ c [MOD p] := by
   classical
   let f : Function.End {B // B ∈ P.parts} := fun B => ⟨B.1.image (rot m s), image_rot_mem hfix B.2⟩
@@ -980,7 +979,7 @@ lemma card_modEq_fixed (p : ℕ) [hp : Fact p.Prime] {s : ℕ} (hsp : s * p = m)
     exact fixed_unique hs0 h2 P hP x.1.2 y.1.2 hx hy
   · rw [Fintype.card_coe] at hmod; exact hmod
 
-theorem free_diag (n : ℕ) (hn : 1 ≤ n) (hmn : m + 1 = 2 * n) (P : Finpartition (univ : Finset (Fin m)))
+theorem free_diag (n : ℕ) (hn : 1 ≤ n) (hmn : m + 1 = 2 * n) (P : FP m)
     (hP : Noncrossing P) (hk : P.parts.card = n) (r : ℕ) (hfix : rotP r P = P) : r % m = 0 := by
   by_contra h0
   have hm0 : 0 < m := by omega
@@ -1028,9 +1027,6 @@ theorem free_diag (n : ℕ) (hn : 1 ≤ n) (hmn : m + 1 = 2 * n) (P : Finpartiti
     have := Nat.le_of_dvd one_pos h2
     omega
 
-end A209805H
-
-namespace A209805H
 open OMA.S_oeis_a209805
 
 variable {m : ℕ}
@@ -1041,10 +1037,10 @@ lemma rot1_val (x : Fin m) : (rot m 1 x).val = if x.val + 1 < m then x.val + 1 e
   · exact Nat.mod_eq_of_lt h
   · rw [show x.val + 1 = m by have := x.isLt; omega, Nat.mod_self]
 
-lemma nc_rotP1 (P : Finpartition (univ : Finset (Fin m))) (h : Noncrossing P) : Noncrossing (rotP 1 P) := by
+lemma nc_rotP1 (P : FP m) (h : Noncrossing P) : Noncrossing (rotP 1 P) := by
   classical
   intro B' hB' C' hC' hne a b c d hab hbc hcd ha hc hb hd
-  rw [rotP_parts, mem_image] at hB' hC'
+  rw [rpp, mem_image] at hB' hC'
   obtain ⟨B, hB, rfl⟩ := hB'
   obtain ⟨C, hC, rfl⟩ := hC'
   have hBC : B ≠ C := fun e => hne (by rw [e])
@@ -1066,29 +1062,29 @@ lemma nc_rotP1 (P : Finpartition (univ : Finset (Fin m))) (h : Noncrossing P) : 
   | exact h C hC B hB hBC.symm b0 c0 d0 a0 (Fin.lt_def.2 (by omega)) (Fin.lt_def.2 (by omega))
       (Fin.lt_def.2 (by omega)) hb0 hd0 hc0 ha0
 
-lemma nc_rotP (r : ℕ) (P : Finpartition (univ : Finset (Fin m))) (h : Noncrossing P) :
+lemma nc_rotP (r : ℕ) (P : FP m) (h : Noncrossing P) :
     Noncrossing (rotP r P) := by
   induction r with
   | zero => rw [rotP_zero]; exact h
   | succ r ih => rw [← rotP_rotP]; exact nc_rotP1 _ ih
 
-lemma card_rotP (r : ℕ) (P : Finpartition (univ : Finset (Fin m))) :
+lemma card_rotP (r : ℕ) (P : FP m) :
     (rotP r P).parts.card = P.parts.card := by
   classical
-  rw [rotP_parts, card_image_of_injective _ (Finset.image_injective (rot_inj m r))]
+  rw [rpp, card_image_of_injective _ (Finset.image_injective (rot_inj m r))]
 
 variable {k : ℕ}
 
 noncomputable def rotX (r : ℕ) (P : NCP m k) : NCP m k :=
   ⟨rotP r P.1, nc_rotP r P.1 P.2.1, by rw [card_rotP]; exact P.2.2⟩
 
-lemma rotRel_iff (P Q : NCP m k) : RotRel m k P Q ↔ ∃ r, Q = rotX r P := by
+lemma rri (P Q : NCP m k) : RotRel m k P Q ↔ ∃ r, Q = rotX r P := by
   unfold RotRel
   constructor
   · rintro ⟨r, hr⟩
-    exact ⟨r, Subtype.ext (Finpartition.ext (by rw [hr]; exact (rotP_parts r P.1).symm))⟩
+    exact ⟨r, Subtype.ext (Finpartition.ext (by rw [hr]; exact (rpp r P.1).symm))⟩
   · rintro ⟨r, rfl⟩
-    exact ⟨r, rotP_parts r P.1⟩
+    exact ⟨r, rpp r P.1⟩
 
 lemma rotX_rotX (r s : ℕ) (P : NCP m k) : rotX r (rotX s P) = rotX (s + r) P :=
   Subtype.ext (rotP_rotP r s P.1)
@@ -1106,14 +1102,14 @@ lemma inv_add (hm : 0 < m) (r : ℕ) : r + (m - 1) * r = m * r := by
   simp only [Nat.add_sub_cancel]; ring
 
 lemma rotRel_equiv (hm : 0 < m) : Equivalence (RotRel m k) where
-  refl P := (rotRel_iff P P).2 ⟨0, (rotX_zero P).symm⟩
+  refl P := (rri P P).2 ⟨0, (rotX_zero P).symm⟩
   symm {P Q} h := by
-    obtain ⟨r, rfl⟩ := (rotRel_iff P Q).1 h
-    exact (rotRel_iff _ _).2 ⟨(m - 1) * r, by rw [rotX_rotX, inv_add hm, rotX_mul]⟩
+    obtain ⟨r, rfl⟩ := (rri P Q).1 h
+    exact (rri _ _).2 ⟨(m - 1) * r, by rw [rotX_rotX, inv_add hm, rotX_mul]⟩
   trans {P Q R} h1 h2 := by
-    obtain ⟨r, rfl⟩ := (rotRel_iff _ _).1 h1
-    obtain ⟨s, rfl⟩ := (rotRel_iff _ _).1 h2
-    exact (rotRel_iff _ _).2 ⟨r + s, by rw [rotX_rotX]⟩
+    obtain ⟨r, rfl⟩ := (rri _ _).1 h1
+    obtain ⟨s, rfl⟩ := (rri _ _).1 h2
+    exact (rri _ _).2 ⟨r + s, by rw [rotX_rotX]⟩
 
 theorem card_quot_mul (hm : 0 < m) (hfree : ∀ (P : NCP m k) (r : ℕ), rotX r P = P → r % m = 0) :
     Nat.card (Quot (RotRel m k)) * m = Nat.card (NCP m k) := by
@@ -1122,7 +1118,7 @@ theorem card_quot_mul (hm : 0 < m) (hfree : ∀ (P : NCP m k) (r : ℕ), rotX r 
   have : Fintype (Quot (RotRel m k)) := Fintype.ofFinite _
   have heq := rotRel_equiv (k := k) hm
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← Finset.card_univ (α := NCP m k)]
-  rw [card_eq_sum_card_fiberwise (f := Quot.mk (RotRel m k)) (t := univ) (fun _ _ => mem_univ _)]
+  rw [card_eq_sum_card_fiberwise (f := Quot.mk (RotRel m k)) (t := univ) (fun _ _ => um _)]
   rw [Finset.sum_const_nat (m := m), Finset.card_univ]
   intro q _
   obtain ⟨P, rfl⟩ := Quot.exists_rep q
@@ -1132,10 +1128,10 @@ theorem card_quot_mul (hm : 0 < m) (hfree : ∀ (P : NCP m k) (r : ℕ), rotX r 
     constructor
     · intro h
       have h' := (heq.eqvGen_iff).1 (Quot.eqvGen_exact h)
-      obtain ⟨r, hr⟩ := (rotRel_iff _ _).1 (heq.symm h')
+      obtain ⟨r, hr⟩ := (rri _ _).1 (heq.symm h')
       exact ⟨r % m, Nat.mod_lt _ hm, by rw [hr, ← rotX_mod]⟩
     · rintro ⟨r, _, rfl⟩
-      exact Quot.sound (heq.symm ((rotRel_iff _ _).2 ⟨r, rfl⟩))
+      exact Quot.sound (heq.symm ((rri _ _).2 ⟨r, rfl⟩))
   rw [hset, card_image_of_injOn, card_range]
   intro r hr s hs hrs
   simp only [coe_range, Set.mem_Iio] at hr hs

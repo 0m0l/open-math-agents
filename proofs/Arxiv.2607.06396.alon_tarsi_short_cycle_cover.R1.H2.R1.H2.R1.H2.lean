@@ -115,11 +115,6 @@ open Finset SimpleGraph
 
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-lemma deg_eq_filter (H : SimpleGraph V) [DecidableRel H.Adj] (x : V) :
-    H.degree x = #(H.edgeFinset.filter (x ∈ ·)) := by
-  rw [← card_incidenceFinset_eq_degree, incidenceFinset_eq_filter]
-
-
 lemma image_edgeFinset (G : SimpleGraph V) [DecidableRel G.Adj] (v u w : V) (hu : G.Adj v u) (hw : G.Adj v w)
     (huw : u ≠ w) [DecidableRel (split G v u w).Adj]
     :
@@ -139,32 +134,6 @@ lemma card_edgeFinset (G : SimpleGraph V) [DecidableRel G.Adj] (v u w : V) (hu :
   intro a ha b hb h
   exact map_injOn G v u w hu hw huw a (mem_edgeFinset.mp ha) b (mem_edgeFinset.mp hb) h
 
-lemma filter_card (G : SimpleGraph V) [DecidableRel G.Adj] (v u w : V) (hu : G.Adj v u) (hw : G.Adj v w)
-    (huw : u ≠ w) [DecidableRel (split G v u w).Adj]
-    (x : V) :
-    #(G.edgeFinset.filter (x ∈ ·)) =
-      #((split G v u w).edgeFinset.filter (fun e => x ∈ e.map (proj G v u w hu hw))) := by
-  rw [← image_edgeFinset G v u w hu hw huw, filter_image, card_image_of_injOn]
-  intro a ha b hb h
-  exact map_injOn G v u w hu hw huw a (mem_edgeFinset.mp (mem_filter.mp ha).1) b
-    (mem_edgeFinset.mp (mem_filter.mp hb).1) h
-
-lemma degree_some (G : SimpleGraph V) [DecidableRel G.Adj] (v u w : V) (hu : G.Adj v u) (hw : G.Adj v w)
-    (huw : u ≠ w) [DecidableRel (split G v u w).Adj]
-    (x : V) (hx : x ≠ v) : (split G v u w).degree (some x) = G.degree x := by
-  rw [deg_eq_filter, deg_eq_filter, filter_card G v u w hu hw huw]
-  congr 1
-  apply filter_congr
-  intro e _
-  rw [Sym2.mem_map]
-  constructor
-  · intro h; exact ⟨some x, h, rfl⟩
-  · rintro ⟨y, hy, hyx⟩
-    rcases y with _ | z
-    · exact absurd hyx.symm hx
-    · have : z = x := hyx
-      subst this; exact hy
-
 lemma degree_none (G : SimpleGraph V) [DecidableRel G.Adj] (v u w : V) (hu : G.Adj v u) (hw : G.Adj v w)
     (huw : u ≠ w) [DecidableRel (split G v u w).Adj]
     : (split G v u w).degree none = 2 := by
@@ -176,33 +145,6 @@ lemma degree_none (G : SimpleGraph V) [DecidableRel G.Adj] (v u w : V) (hu : G.A
     · simp [not_adj_nn]
     · rw [adj_ns]; simp
   rw [this, card_pair (by simpa using huw)]
-
-lemma degree_v (G : SimpleGraph V) [DecidableRel G.Adj] (v u w : V) (hu : G.Adj v u) (hw : G.Adj v w)
-    (huw : u ≠ w) [DecidableRel (split G v u w).Adj]
-    : G.degree v = (split G v u w).degree (some v) + 2 := by
-  rw [← degree_none G v u w hu hw huw, deg_eq_filter, deg_eq_filter, deg_eq_filter,
-    filter_card G v u w hu hw huw, ← card_union_of_disjoint]
-  · congr 1
-    ext e
-    simp only [mem_filter, mem_union, Sym2.mem_map]
-    constructor
-    · rintro ⟨he, y, hy, hyv⟩
-      rcases y with _ | z
-      · exact Or.inr ⟨he, hy⟩
-      · have : z = v := hyv
-        subst this; exact Or.inl ⟨he, hy⟩
-    · rintro (⟨he, hy⟩ | ⟨he, hy⟩)
-      · exact ⟨he, some v, hy, rfl⟩
-      · exact ⟨he, none, hy, rfl⟩
-  · rw [Finset.disjoint_left]
-    intro e h1 h2
-    simp only [mem_filter, mem_edgeFinset] at h1 h2
-    have hne : (some v : Option V) ≠ none := by simp
-    have : e = s(some v, none) := (Sym2.mem_and_mem_iff hne).mp ⟨h1.2, h2.2⟩
-    rw [this, mem_edgeSet, adj_sn] at h1
-    rcases h1.1 with h | h
-    · exact hu.ne h
-    · exact hw.ne h
 
 end SplitAux
 

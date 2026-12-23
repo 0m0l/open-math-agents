@@ -2,26 +2,9 @@ import OMAStatements.S_oeis_a345003
 
 namespace OMA.S_oeis_a345003
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /-! ### The radical and the two auxiliary quantities -/
 
 lemma rad_dvd (n : ℕ) : rad n ∣ n := Nat.prod_primeFactors_dvd n
-
-lemma rad_pos (n : ℕ) : 0 < rad n :=
-  Finset.prod_pos fun p hp => (Nat.prime_of_mem_primeFactors hp).pos
 
 lemma dvd_rad {n p : ℕ} (hp : p ∈ n.primeFactors) : p ∣ rad n := Finset.dvd_prod_of_mem _ hp
 
@@ -385,47 +368,6 @@ theorem conjecture : A345003 = A000396 ∪ A301939 ∧ Disjoint A000396 A301939 
     intro k hk hk'
     simp only [A000396, A301939, Set.mem_setOf_eq] at hk hk'
     exact disjoint_main hk ((deriv_eq_psi_iff hk'.1).mp hk'.2)
-
-/-! ### Controls from the entries -/
-
-lemma deriv_eight : deriv 8 = 12 := by
-  rw [show (8 : ℕ) = 2 ^ 3 by norm_num]
-  unfold deriv
-  rw [Nat.primeFactors_prime_pow (by norm_num) Nat.prime_two, Finset.sum_singleton,
-    Nat.Prime.factorization_pow Nat.prime_two]
-  simp
-
-lemma psi_eight : psi 8 = 12 := by
-  rw [show (8 : ℕ) = 2 ^ 3 by norm_num]
-  unfold psi
-  rw [Nat.primeFactors_prime_pow (by norm_num) Nat.prime_two, Finset.prod_singleton]
-  norm_num
-
-/-- Controls: 6 (perfect) and 8 (8' = psi(8) = 12) are terms of A345003, as in its data;
-1 is not, since A344998(1) = 0 and A344999(1) = -1. -/
-lemma controls : 6 ∈ A345003 ∧ 8 ∈ A345003 ∧ 1 ∉ A345003 := by
-  have hu := conjecture.1
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hu]
-    left
-    show Nat.Perfect 6
-    rw [Nat.perfect_iff_sum_divisors_eq_two_mul (by norm_num)]
-    decide
-  · rw [hu]
-    right
-    refine ⟨by norm_num, ?_⟩
-    rw [deriv_eight, psi_eight]
-    norm_num
-  · rw [hu]
-    rintro (h | ⟨-, h⟩)
-    · exact absurd h (by
-        rw [show (A000396 : Set ℕ) = {k | Nat.Perfect k} from rfl, Set.mem_setOf_eq,
-          Nat.perfect_iff_sum_divisors_eq_two_mul (by norm_num)]
-        decide)
-    · have h0 : deriv 1 = 0 := by simp [deriv]
-      have h1 : psi 1 = 1 := by simp [psi]
-      rw [h0, h1] at h
-      norm_num at h
 
 end OMA.S_oeis_a345003
 

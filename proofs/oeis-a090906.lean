@@ -1,10 +1,4 @@
 import OMAStatements.S_oeis_a090906
-import Mathlib.NumberTheory.Chebyshev
-import Mathlib.NumberTheory.Bertrand
-import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.Tactic
 
 /-!
 # Proof of OEIS A090906 Conjecture
@@ -13,12 +7,12 @@ We prove that for every `n > 4`, the last term of the `n`-th row of A090905 is `
 is the largest prime in the `(n - 1)`-th row.
 
 ## Proof outline
-1. **Effective Nagura's theorem (`exists_prime_nagura`)**: For every `n ≥ 25`, there exists a prime
+1. **Effective Nagura's theorem (`q8`)**: For every `n ≥ 25`, there exists a prime
    `p` with `n < p` and `5 * p ≤ 6 * n`. This is proved via Chebyshev's 30-periodic linear
    combination `U(x) = T(x) - T(x/2) - T(x/3) - T(x/5) + T(x/30)`, giving `ψ(x) ≥ U(x)` and
    `ψ(x) ≤ 1.08 * x + 20 * √x` by strong induction, then `θ(6x/5) > θ(x)` for `x ≥ 1200000`,
    combined with a 64-prime ladder covering `[25, 1200000]`.
-2. **Legendre's formula divisibility (`prod_Icc_dvd_prod_Icc_of_nagura`)**: When `b ≥ 81`,
+2. **Legendre's formula divisibility (`q4`)**: When `b ≥ 81`,
    `b ≤ 2 * a`, `a < p ≤ b`, `5 * b ≤ 6 * p`, and `p` is the largest prime `≤ b`, we have
    `(∏ i ∈ Icc (a + 1) b, i) ∣ (∏ i ∈ Icc (b + 1) (2 * p), i)` by comparing `q`-adic valuations
    of `(2*p)! * a!` and `(b!)^2` term by term.
@@ -39,7 +33,7 @@ open scoped Chebyshev
 private noncomputable def T (x : ℝ) : ℝ :=
   ∑ n ∈ Icc 1 ⌊x⌋₊, Real.log (n : ℝ)
 
-private lemma floor_div_nat_eq {x : ℝ} (hx : 0 ≤ x) {m : ℕ} (hm : 0 < m) :
+private lemma q24 {x : ℝ} (hx : 0 ≤ x) {m : ℕ} (hm : 0 < m) :
     ⌊x / (m : ℝ)⌋₊ = ⌊x⌋₊ / m := by
   apply le_antisymm
   · rw [Nat.le_div_iff_mul_le hm]
@@ -53,7 +47,7 @@ private lemma floor_div_nat_eq {x : ℝ} (hx : 0 ≤ x) {m : ℕ} (hm : 0 < m) :
     have h2 : ((⌊x⌋₊ / m : ℕ) : ℝ) * (m : ℝ) ≤ (⌊x⌋₊ : ℝ) := by exact_mod_cast h1
     exact h2.trans (Nat.floor_le hx)
 
-private lemma T_eq_sum_psi {x : ℝ} (hx : 0 ≤ x) :
+private lemma q33 {x : ℝ} (hx : 0 ≤ x) :
     T x = ∑ m ∈ Icc 1 ⌊x⌋₊, ψ (x / (m : ℝ)) := by
   unfold T
   have hlog : ∀ n ∈ Icc 1 ⌊x⌋₊, Real.log (n : ℝ) = ∑ d ∈ n.divisors, Λ d := fun n _ =>
@@ -93,11 +87,11 @@ private lemma T_eq_sum_psi {x : ℝ} (hx : 0 ≤ x) :
   rw [h1]
   refine Finset.sum_congr rfl fun m hm => ?_
   have hmpos : 0 < m := (mem_Icc.mp hm).1
-  rw [Chebyshev.psi, ← Icc_add_one_left_eq_Ioc, zero_add, floor_div_nat_eq hx hmpos]
+  rw [Chebyshev.psi, ← Icc_add_one_left_eq_Ioc, zero_add, q24 hx hmpos]
 
-private lemma T_eq_sum_psi_of_le {x : ℝ} (hx : 0 ≤ x) {N : ℕ} (hN : ⌊x⌋₊ ≤ N) :
+private lemma q3 {x : ℝ} (hx : 0 ≤ x) {N : ℕ} (hN : ⌊x⌋₊ ≤ N) :
     T x = ∑ m ∈ Icc 1 N, ψ (x / (m : ℝ)) := by
-  rw [T_eq_sum_psi hx]
+  rw [q33 hx]
   refine Finset.sum_subset (Icc_subset_Icc_right hN) fun m hm hnot => ?_
   simp only [mem_Icc] at hm hnot
   have hgt : ⌊x⌋₊ < m := by omega
@@ -106,7 +100,7 @@ private lemma T_eq_sum_psi_of_le {x : ℝ} (hx : 0 ≤ x) {N : ℕ} (hN : ⌊x�
   have hdiv : x / (m : ℝ) < 1 := (div_lt_one (by exact_mod_cast (by omega : 0 < m))).mpr hxm
   linarith
 
-private lemma sum_log_bounds (n : ℕ) (hn : 1 ≤ n) :
+private lemma q26 (n : ℕ) (hn : 1 ≤ n) :
     (n : ℝ) * Real.log n - n + 1 ≤ ∑ k ∈ Icc 1 n, Real.log (k : ℝ) ∧
     ∑ k ∈ Icc 1 n, Real.log (k : ℝ) ≤ (n : ℝ) * Real.log n - n + 1 + Real.log n := by
   induction n, hn using Nat.le_induction with
@@ -135,7 +129,7 @@ private lemma sum_log_bounds (n : ℕ) (hn : 1 ≤ n) :
       push_cast
       linarith [ih.2]
 
-private lemma T_bounds {x : ℝ} (hx : 1 ≤ x) :
+private lemma q23 {x : ℝ} (hx : 1 ≤ x) :
     x * Real.log x - x + 1 - Real.log x ≤ T x ∧
     T x ≤ x * Real.log x - x + 1 + Real.log x := by
   set n := ⌊x⌋₊
@@ -147,7 +141,7 @@ private lemma T_bounds {x : ℝ} (hx : 1 ≤ x) :
   have hlogx : 0 ≤ Real.log x := Real.log_nonneg hx
   have hlogn : 0 ≤ Real.log n := Real.log_nonneg (by exact_mod_cast hn1)
   have hlogle : Real.log n ≤ Real.log x := Real.log_le_log hnpos hnx
-  have ⟨hlo, hhi⟩ := sum_log_bounds n hn1
+  have ⟨hlo, hhi⟩ := q26 n hn1
   unfold T
   constructor
   · have h1 : Real.log (x / n) ≤ x / n - 1 := Real.log_le_sub_one_of_pos (by positivity)
@@ -169,16 +163,16 @@ private lemma T_bounds {x : ℝ} (hx : 1 ≤ x) :
 private noncomputable def U (x : ℝ) : ℝ :=
   T x - T (x / 2) - T (x / 3) - T (x / 5) + T (x / 30)
 
-private noncomputable def A_const : ℝ :=
+private noncomputable def q11 : ℝ :=
   Real.log 2 / 2 + Real.log 3 / 3 + Real.log 5 / 5 - Real.log 30 / 30
 
-private lemma log_thirty : Real.log 30 = Real.log 2 + Real.log 3 + Real.log 5 := by
+private lemma q28 : Real.log 30 = Real.log 2 + Real.log 3 + Real.log 5 := by
   have h30 : (30 : ℝ) = 2 * 3 * 5 := by norm_num
   rw [h30, Real.log_mul (by norm_num) (by norm_num), Real.log_mul (by norm_num) (by norm_num)]
 
-private lemma A_const_bounds : (921 : ℝ) / 1000 < A_const ∧ A_const < (922 : ℝ) / 1000 := by
-  unfold A_const
-  rw [log_thirty]
+private lemma q20 : (921 : ℝ) / 1000 < q11 ∧ q11 < (922 : ℝ) / 1000 := by
+  unfold q11
+  rw [q28]
   have h2lo := Real.log_two_gt_d9
   have h2hi := Real.log_two_lt_d9
   have h3lo := Real.log_three_gt_d9
@@ -187,23 +181,23 @@ private lemma A_const_bounds : (921 : ℝ) / 1000 < A_const ∧ A_const < (922 :
   have h5hi := Real.log_five_lt_d9
   constructor <;> linarith
 
-private lemma U_bounds {x : ℝ} (hx : 30 ≤ x) :
-    A_const * x - 5 * Real.log x ≤ U x ∧ U x ≤ A_const * x + 5 * Real.log x := by
+private lemma q30 {x : ℝ} (hx : 30 ≤ x) :
+    q11 * x - 5 * Real.log x ≤ U x ∧ U x ≤ q11 * x + 5 * Real.log x := by
   have hxpos : (0 : ℝ) < x := by linarith
-  have h1 := T_bounds (x := x) (by linarith)
-  have h2 := T_bounds (x := x / 2) (by linarith)
-  have h3 := T_bounds (x := x / 3) (by linarith)
-  have h5 := T_bounds (x := x / 5) (by linarith)
-  have h30 := T_bounds (x := x / 30) (by linarith)
+  have h1 := q23 (x := x) (by linarith)
+  have h2 := q23 (x := x / 2) (by linarith)
+  have h3 := q23 (x := x / 3) (by linarith)
+  have h5 := q23 (x := x / 5) (by linarith)
+  have h30 := q23 (x := x / 30) (by linarith)
   rw [Real.log_div hxpos.ne' (by norm_num)] at h2 h3 h5 h30
   have h2lo := Real.log_two_gt_d9
   have h3lo := Real.log_three_gt_d9
   have h5lo := Real.log_five_gt_d9
-  have hl30 := log_thirty
-  unfold U A_const
+  have hl30 := q28
+  unfold U q11
   constructor <;> linarith
 
-private noncomputable def uBlock (x : ℝ) (k : ℕ) : ℝ :=
+private noncomputable def q16 (x : ℝ) (k : ℕ) : ℝ :=
   let b := 30 * k
   (ψ (x / (b + 1 : ℕ)) - ψ (x / (b + 6 : ℕ))) +
   (ψ (x / (b + 7 : ℕ)) - ψ (x / (b + 10 : ℕ))) +
@@ -214,48 +208,48 @@ private noncomputable def uBlock (x : ℝ) (k : ℕ) : ℝ :=
   (ψ (x / (b + 23 : ℕ)) - ψ (x / (b + 24 : ℕ))) +
   (ψ (x / (b + 29 : ℕ)) - ψ (x / (b + 30 : ℕ)))
 
-private lemma psi_div_anti {x : ℝ} (hx : 0 ≤ x) {a b : ℕ} (ha : 0 < a) (hab : a ≤ b) :
+private lemma q1 {x : ℝ} (hx : 0 ≤ x) {a b : ℕ} (ha : 0 < a) (hab : a ≤ b) :
     ψ (x / (b : ℝ)) ≤ ψ (x / (a : ℝ)) := by
   apply Chebyshev.psi_mono
   exact div_le_div_of_nonneg_left hx (by exact_mod_cast ha) (by exact_mod_cast hab)
 
-private lemma uBlock_nonneg {x : ℝ} (hx : 0 ≤ x) (k : ℕ) : 0 ≤ uBlock x k := by
-  unfold uBlock
-  have h1 := psi_div_anti hx (a := 30 * k + 1) (b := 30 * k + 6) (by omega) (by omega)
-  have h2 := psi_div_anti hx (a := 30 * k + 7) (b := 30 * k + 10) (by omega) (by omega)
-  have h3 := psi_div_anti hx (a := 30 * k + 11) (b := 30 * k + 12) (by omega) (by omega)
-  have h4 := psi_div_anti hx (a := 30 * k + 13) (b := 30 * k + 15) (by omega) (by omega)
-  have h5 := psi_div_anti hx (a := 30 * k + 17) (b := 30 * k + 18) (by omega) (by omega)
-  have h6 := psi_div_anti hx (a := 30 * k + 19) (b := 30 * k + 20) (by omega) (by omega)
-  have h7 := psi_div_anti hx (a := 30 * k + 23) (b := 30 * k + 24) (by omega) (by omega)
-  have h8 := psi_div_anti hx (a := 30 * k + 29) (b := 30 * k + 30) (by omega) (by omega)
+private lemma q31 {x : ℝ} (hx : 0 ≤ x) (k : ℕ) : 0 ≤ q16 x k := by
+  unfold q16
+  have h1 := q1 hx (a := 30 * k + 1) (b := 30 * k + 6) (by omega) (by omega)
+  have h2 := q1 hx (a := 30 * k + 7) (b := 30 * k + 10) (by omega) (by omega)
+  have h3 := q1 hx (a := 30 * k + 11) (b := 30 * k + 12) (by omega) (by omega)
+  have h4 := q1 hx (a := 30 * k + 13) (b := 30 * k + 15) (by omega) (by omega)
+  have h5 := q1 hx (a := 30 * k + 17) (b := 30 * k + 18) (by omega) (by omega)
+  have h6 := q1 hx (a := 30 * k + 19) (b := 30 * k + 20) (by omega) (by omega)
+  have h7 := q1 hx (a := 30 * k + 23) (b := 30 * k + 24) (by omega) (by omega)
+  have h8 := q1 hx (a := 30 * k + 29) (b := 30 * k + 30) (by omega) (by omega)
   linarith
 
-private lemma uBlock_zero_ge {x : ℝ} (hx : 0 ≤ x) :
-    ψ x - ψ (x / 6) + ψ (x / 7) - ψ (x / 10) ≤ uBlock x 0 := by
-  unfold uBlock
-  have h3 := psi_div_anti hx (a := 11) (b := 12) (by omega) (by omega)
-  have h4 := psi_div_anti hx (a := 13) (b := 15) (by omega) (by omega)
-  have h5 := psi_div_anti hx (a := 17) (b := 18) (by omega) (by omega)
-  have h6 := psi_div_anti hx (a := 19) (b := 20) (by omega) (by omega)
-  have h7 := psi_div_anti hx (a := 23) (b := 24) (by omega) (by omega)
-  have h8 := psi_div_anti hx (a := 29) (b := 30) (by omega) (by omega)
+private lemma q27 {x : ℝ} (hx : 0 ≤ x) :
+    ψ x - ψ (x / 6) + ψ (x / 7) - ψ (x / 10) ≤ q16 x 0 := by
+  unfold q16
+  have h3 := q1 hx (a := 11) (b := 12) (by omega) (by omega)
+  have h4 := q1 hx (a := 13) (b := 15) (by omega) (by omega)
+  have h5 := q1 hx (a := 17) (b := 18) (by omega) (by omega)
+  have h6 := q1 hx (a := 19) (b := 20) (by omega) (by omega)
+  have h7 := q1 hx (a := 23) (b := 24) (by omega) (by omega)
+  have h8 := q1 hx (a := 29) (b := 30) (by omega) (by omega)
   simp only [mul_zero, zero_add, Nat.cast_one, div_one, Nat.cast_ofNat] at h3 h4 h5 h6 h7 h8 ⊢
   linarith
 
-private lemma uBlock_le_diff {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
-    uBlock x k ≤ ψ (x / (30 * k + 1 : ℕ)) - ψ (x / (30 * k + 30 : ℕ)) := by
-  unfold uBlock
-  have h1 := psi_div_anti hx (a := 30 * k + 6) (b := 30 * k + 7) (by omega) (by omega)
-  have h2 := psi_div_anti hx (a := 30 * k + 10) (b := 30 * k + 11) (by omega) (by omega)
-  have h3 := psi_div_anti hx (a := 30 * k + 12) (b := 30 * k + 13) (by omega) (by omega)
-  have h4 := psi_div_anti hx (a := 30 * k + 15) (b := 30 * k + 17) (by omega) (by omega)
-  have h5 := psi_div_anti hx (a := 30 * k + 18) (b := 30 * k + 19) (by omega) (by omega)
-  have h6 := psi_div_anti hx (a := 30 * k + 20) (b := 30 * k + 23) (by omega) (by omega)
-  have h7 := psi_div_anti hx (a := 30 * k + 24) (b := 30 * k + 29) (by omega) (by omega)
+private lemma q21 {x : ℝ} (hx : 0 ≤ x) (k : ℕ) :
+    q16 x k ≤ ψ (x / (30 * k + 1 : ℕ)) - ψ (x / (30 * k + 30 : ℕ)) := by
+  unfold q16
+  have h1 := q1 hx (a := 30 * k + 6) (b := 30 * k + 7) (by omega) (by omega)
+  have h2 := q1 hx (a := 30 * k + 10) (b := 30 * k + 11) (by omega) (by omega)
+  have h3 := q1 hx (a := 30 * k + 12) (b := 30 * k + 13) (by omega) (by omega)
+  have h4 := q1 hx (a := 30 * k + 15) (b := 30 * k + 17) (by omega) (by omega)
+  have h5 := q1 hx (a := 30 * k + 18) (b := 30 * k + 19) (by omega) (by omega)
+  have h6 := q1 hx (a := 30 * k + 20) (b := 30 * k + 23) (by omega) (by omega)
+  have h7 := q1 hx (a := 30 * k + 24) (b := 30 * k + 29) (by omega) (by omega)
   linarith
 
-private lemma sum_Icc_mul_succ (c M : ℕ) (f : ℕ → ℝ) :
+private lemma q6 (c M : ℕ) (f : ℕ → ℝ) :
     ∑ m ∈ Icc 1 (c * (M + 1)), f m =
     (∑ m ∈ Icc 1 (c * M), f m) + ∑ j ∈ range c, f (c * M + j + 1) := by
   have hcm : c * (M + 1) = c * M + c := by ring
@@ -274,13 +268,13 @@ private lemma sum_Icc_mul_succ (c M : ℕ) (f : ℕ → ℝ) :
   · intro m hm; simp only [mem_Icc] at hm
     congr 1; omega
 
-private lemma sum_uBlock_eq (x : ℝ) (M : ℕ) :
+private lemma q32 (x : ℝ) (M : ℕ) :
     (∑ m ∈ Icc 1 (30 * M), ψ (x / (m : ℝ))) -
     (∑ m ∈ Icc 1 (15 * M), ψ (x / 2 / (m : ℝ))) -
     (∑ m ∈ Icc 1 (10 * M), ψ (x / 3 / (m : ℝ))) -
     (∑ m ∈ Icc 1 (6 * M), ψ (x / 5 / (m : ℝ))) +
     (∑ m ∈ Icc 1 M, ψ (x / 30 / (m : ℝ))) =
-    ∑ k ∈ range M, uBlock x k := by
+    ∑ k ∈ range M, q16 x k := by
   let f : ℕ → ℝ := fun n => ψ (x / (n : ℝ))
   have hdiv : ∀ (a b : ℕ), ψ (x / (a : ℝ) / (b : ℝ)) = f (a * b) := by
     intro a b; simp only [f, div_div, Nat.cast_mul]
@@ -288,7 +282,7 @@ private lemma sum_uBlock_eq (x : ℝ) (M : ℕ) :
   | zero => simp
   | succ M ih =>
     rw [Finset.sum_range_succ, ← ih]
-    rw [sum_Icc_mul_succ 30 M, sum_Icc_mul_succ 15 M, sum_Icc_mul_succ 10 M, sum_Icc_mul_succ 6 M]
+    rw [q6 30 M, q6 15 M, q6 10 M, q6 6 M]
     rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ M + 1)]
     have hf30 : ∑ j ∈ range 30, ψ (x / ((30 * M + j + 1 : ℕ) : ℝ)) =
         ∑ j ∈ range 30, f (30 * M + j + 1) := rfl
@@ -303,12 +297,12 @@ private lemma sum_uBlock_eq (x : ℝ) (M : ℕ) :
     rw [hf30, hf30']
     simp only [hf2, hf3, hf5]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-    simp only [uBlock, show ∀ n : ℕ, ψ (x / (n : ℝ)) = f n from fun _ => rfl]
+    simp only [q16, show ∀ n : ℕ, ψ (x / (n : ℝ)) = f n from fun _ => rfl]
     simp only [Nat.add_assoc]
     ring
 
-private lemma U_eq_sum_uBlock {x : ℝ} (hx : 0 ≤ x) :
-    U x = ∑ k ∈ range (⌊x⌋₊ + 1), uBlock x k := by
+private lemma q18 {x : ℝ} (hx : 0 ≤ x) :
+    U x = ∑ k ∈ range (⌊x⌋₊ + 1), q16 x k := by
   set M := ⌊x⌋₊ + 1
   have hM30 : ⌊x⌋₊ ≤ 30 * M := by omega
   have hM15 : ⌊x / 2⌋₊ ≤ 15 * M := by
@@ -324,40 +318,40 @@ private lemma U_eq_sum_uBlock {x : ℝ} (hx : 0 ≤ x) :
     have : ⌊x / 30⌋₊ ≤ ⌊x⌋₊ := Nat.floor_mono (by linarith)
     omega
   unfold U
-  rw [T_eq_sum_psi_of_le hx hM30,
-      T_eq_sum_psi_of_le (by linarith) hM15,
-      T_eq_sum_psi_of_le (by linarith) hM10,
-      T_eq_sum_psi_of_le (by linarith) hM6,
-      T_eq_sum_psi_of_le (by linarith) hM1]
-  exact sum_uBlock_eq x M
+  rw [q3 hx hM30,
+      q3 (by linarith) hM15,
+      q3 (by linarith) hM10,
+      q3 (by linarith) hM6,
+      q3 (by linarith) hM1]
+  exact q32 x M
 
-private lemma U_le_psi_aux {x : ℝ} (hx : 0 ≤ x) (M : ℕ) :
-    ∑ k ∈ range (M + 1), uBlock x k ≤ ψ x - ψ (x / (30 * M + 30 : ℕ)) := by
+private lemma q34 {x : ℝ} (hx : 0 ≤ x) (M : ℕ) :
+    ∑ k ∈ range (M + 1), q16 x k ≤ ψ x - ψ (x / (30 * M + 30 : ℕ)) := by
   induction M with
   | zero =>
     simp only [Finset.sum_range_one, mul_zero, zero_add]
-    have := uBlock_le_diff hx 0
+    have := q21 hx 0
     simpa using this
   | succ M ih =>
     rw [Finset.sum_range_succ]
-    have h1 := uBlock_le_diff hx (M + 1)
-    have h2 := psi_div_anti hx (a := 30 * M + 30) (b := 30 * (M + 1) + 1) (by omega) (by omega)
+    have h1 := q21 hx (M + 1)
+    have h2 := q1 hx (a := 30 * M + 30) (b := 30 * (M + 1) + 1) (by omega) (by omega)
     linarith
 
-private lemma U_le_psi' {x : ℝ} (hx : 0 ≤ x) : U x ≤ ψ x := by
-  rw [U_eq_sum_uBlock hx]
-  have h1 := U_le_psi_aux hx ⌊x⌋₊
+private lemma q35 {x : ℝ} (hx : 0 ≤ x) : U x ≤ ψ x := by
+  rw [q18 hx]
+  have h1 := q34 hx ⌊x⌋₊
   have h2 := Chebyshev.psi_nonneg (x / (30 * ⌊x⌋₊ + 30 : ℕ))
   linarith
 
-private lemma psi_sub_le_U {x : ℝ} (hx : 0 ≤ x) :
+private lemma q36 {x : ℝ} (hx : 0 ≤ x) :
     ψ x - ψ (x / 6) + ψ (x / 7) - ψ (x / 10) ≤ U x := by
-  rw [U_eq_sum_uBlock hx]
-  have h0 : uBlock x 0 ≤ ∑ k ∈ range (⌊x⌋₊ + 1), uBlock x k := by
-    refine Finset.single_le_sum (fun k _ => uBlock_nonneg hx k) (by simp)
-  linarith [uBlock_zero_ge hx]
+  rw [q18 hx]
+  have h0 : q16 x 0 ≤ ∑ k ∈ range (⌊x⌋₊ + 1), q16 x k := by
+    refine Finset.single_le_sum (fun k _ => q31 hx k) (by simp)
+  linarith [q27 hx]
 
-private lemma psi_le_linear_sqrt :
+private lemma q10 :
     ∀ x : ℝ, 0 ≤ x → ψ x ≤ (108 : ℝ) / 100 * x + 20 * Real.sqrt x := by
   intro x hx
   induction hN : ⌊x⌋₊ using Nat.strong_induction_on generalizing x with
@@ -399,13 +393,13 @@ private lemma psi_le_linear_sqrt :
         omega
       have ih6 := ih ⌊x / 6⌋₊ h6lt (x / 6) (by positivity) rfl
       have ih10 := ih ⌊x / 10⌋₊ h10lt (x / 10) (by positivity) rfl
-      have hU := U_bounds (x := x) (by linarith)
-      have hU7 := U_bounds (x := x / 7) (by linarith)
-      have hpsi7 := U_le_psi' (x := x / 7) (by positivity)
-      have hmain := psi_sub_le_U hx
-      have hA := A_const_bounds
-      have hAx : A_const * x ≤ (922 : ℝ) / 1000 * x := by nlinarith
-      have hAx7 : (921 : ℝ) / 1000 * (x / 7) ≤ A_const * (x / 7) := by nlinarith
+      have hU := q30 (x := x) (by linarith)
+      have hU7 := q30 (x := x / 7) (by linarith)
+      have hpsi7 := q35 (x := x / 7) (by positivity)
+      have hmain := q36 hx
+      have hA := q20
+      have hAx : q11 * x ≤ (922 : ℝ) / 1000 * x := by nlinarith
+      have hAx7 : (921 : ℝ) / 1000 * (x / 7) ≤ q11 * (x / 7) := by nlinarith
       have hlog7 : Real.log (x / 7) ≤ Real.log x :=
         Real.log_le_log (by positivity) (by linarith)
       have hsq6 : Real.sqrt (x / 6) ≤ (41 : ℝ) / 100 * Real.sqrt x := by
@@ -449,7 +443,7 @@ private lemma psi_le_linear_sqrt :
         linarith
       linarith
 
-private lemma theta_lt_theta_six_fifths {x : ℝ} (hx : 1200000 ≤ x) :
+private lemma q12 {x : ℝ} (hx : 1200000 ≤ x) :
     θ x < θ (6 * x / 5) := by
   let y : ℝ := 6 * x / 5
   have hy_def : y = 6 * x / 5 := rfl
@@ -457,9 +451,9 @@ private lemma theta_lt_theta_six_fifths {x : ℝ} (hx : 1200000 ≤ x) :
   have hxpos : (0 : ℝ) < x := by linarith
   have hypos : (0 : ℝ) < y := by linarith
   have h1 : θ x ≤ (108 : ℝ) / 100 * x + 20 * Real.sqrt x :=
-    (Chebyshev.theta_le_psi x).trans (psi_le_linear_sqrt x hxpos.le)
-  have h2 : A_const * y - 5 * Real.log y ≤ ψ y :=
-    (U_bounds (x := y) (by linarith)).1.trans (U_le_psi' hypos.le)
+    (Chebyshev.theta_le_psi x).trans (q10 x hxpos.le)
+  have h2 : q11 * y - 5 * Real.log y ≤ ψ y :=
+    (q30 (x := y) (by linarith)).1.trans (q35 hypos.le)
   have h3 : ψ y - θ y ≤ ψ (y ^ (2 : ℝ)⁻¹) + ψ (y ^ (3 : ℝ)⁻¹) + ψ (y ^ (5 : ℝ)⁻¹) :=
     Chebyshev.psi_sub_theta_le_psi_add_psi_add_psi y
   have hy1 : 1 ≤ y := by linarith
@@ -472,7 +466,7 @@ private lemma theta_lt_theta_six_fifths {x : ℝ} (hx : 1200000 ≤ x) :
   have hysq : y ^ (2 : ℝ)⁻¹ = Real.sqrt y := by
     rw [← one_div, Real.sqrt_eq_rpow]
   have hpsi_sq : ψ (Real.sqrt y) ≤ (108 : ℝ) / 100 * Real.sqrt y + 20 * Real.sqrt (Real.sqrt y) :=
-    psi_le_linear_sqrt (Real.sqrt y) (Real.sqrt_nonneg y)
+    q10 (Real.sqrt y) (Real.sqrt_nonneg y)
   have hsqy_le : Real.sqrt y ≤ (11 : ℝ) / 10 * Real.sqrt x := by
     have : Real.sqrt y = Real.sqrt (6 / 5) * Real.sqrt x := by
       rw [← Real.sqrt_mul (by norm_num)]; congr 1; linarith
@@ -501,8 +495,8 @@ private lemma theta_lt_theta_six_fifths {x : ℝ} (hx : 1200000 ≤ x) :
     have h2 : Real.log (Real.sqrt (Real.sqrt y)) ≤ Real.sqrt (Real.sqrt y) - 1 :=
       Real.log_le_sub_one_of_pos (Real.sqrt_pos.mpr (Real.sqrt_pos.mpr hypos))
     linarith
-  have hA := A_const_bounds
-  have hAy : (921 : ℝ) / 1000 * y ≤ A_const * y := by nlinarith
+  have hA := q20
+  have hAy : (921 : ℝ) / 1000 * y ≤ q11 * y := by nlinarith
   have hsqx_le : 27 * Real.sqrt x < (252 : ℝ) / 10000 * x := by
     have hsq : (27 * Real.sqrt x) ^ 2 < ((252 : ℝ) / 10000 * x) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt hxpos.le]
@@ -511,7 +505,7 @@ private lemma theta_lt_theta_six_fifths {x : ℝ} (hx : 1200000 ≤ x) :
   rw [hysq] at h3 hpsi3 hpsi5
   linarith
 
-private lemma exists_prime_of_theta_lt {x y : ℝ} (hxy : θ x < θ y) :
+private lemma q14 {x y : ℝ} (hxy : θ x < θ y) :
     ∃ p : ℕ, p.Prime ∧ ⌊x⌋₊ < p ∧ p ≤ ⌊y⌋₊ := by
   by_contra h
   push Not at h
@@ -528,52 +522,52 @@ private lemma exists_prime_of_theta_lt {x y : ℝ} (hxy : θ x < θ y) :
       exact Real.log_natCast_nonneg p
   linarith
 
-private lemma exists_prime_nagura_large {n : ℕ} (hn : 1200000 ≤ n) :
+private lemma q13 {n : ℕ} (hn : 1200000 ≤ n) :
     ∃ p : ℕ, p.Prime ∧ n < p ∧ 5 * p ≤ 6 * n := by
   have hx : (1200000 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hlt := theta_lt_theta_six_fifths hx
-  obtain ⟨p, hp, hnp, hpn⟩ := exists_prime_of_theta_lt hlt
+  have hlt := q12 hx
+  obtain ⟨p, hp, hnp, hpn⟩ := q14 hlt
   rw [Nat.floor_natCast] at hnp
   refine ⟨p, hp, hnp, ?_⟩
   have hp_le : (p : ℝ) ≤ 6 * (n : ℝ) / 5 := (Nat.le_floor_iff (by positivity)).mp hpn
   have h5p : (5 * p : ℝ) ≤ 6 * (n : ℝ) := by linarith
   exact_mod_cast h5p
 
-private def checkLadder (lo : ℕ) : List ℕ → Bool
+private def q22 (lo : ℕ) : List ℕ → Bool
   | [] => true
-  | p :: t => decide (lo < p ∧ 5 * p ≤ 6 * lo) && checkLadder p t
+  | p :: t => decide (lo < p ∧ 5 * p ≤ 6 * lo) && q22 p t
 
-private def lastOr (lo : ℕ) : List ℕ → ℕ
+private def q37 (lo : ℕ) : List ℕ → ℕ
   | [] => lo
-  | p :: t => lastOr p t
+  | p :: t => q37 p t
 
-private lemma exists_prime_of_ladder {n : ℕ} :
+private lemma q17 {n : ℕ} :
     ∀ (L : List ℕ) (lo : ℕ),
       lo ≤ n →
       (∀ p ∈ L, p.Prime) →
-      checkLadder lo L = true →
-      n < lastOr lo L →
+      q22 lo L = true →
+      n < q37 lo L →
       ∃ p : ℕ, p.Prime ∧ n < p ∧ 5 * p ≤ 6 * n := by
   intro L
   induction L with
   | nil =>
     intro lo hlon _ _ hlt
-    simp only [lastOr] at hlt
+    simp only [q37] at hlt
     omega
   | cons a t ih =>
     intro lo hlon hpr hchk hlt
-    simp only [checkLadder, Bool.and_eq_true, decide_eq_true_eq] at hchk
+    simp only [q22, Bool.and_eq_true, decide_eq_true_eq] at hchk
     have ha_pr : a.Prime := hpr a (by simp)
     by_cases hna : n < a
     · exact ⟨a, ha_pr, hna, by omega⟩
     · push Not at hna
-      simp only [lastOr] at hlt
+      simp only [q37] at hlt
       exact ih a hna (fun p hp => hpr p (by simp [hp])) hchk.2 hlt
 
-private lemma exists_prime_nagura (n : ℕ) (hn : 25 ≤ n) :
+private lemma q8 (n : ℕ) (hn : 25 ≤ n) :
     ∃ p : ℕ, p.Prime ∧ n < p ∧ 5 * p ≤ 6 * n := by
   by_cases hbig : 1200000 ≤ n
-  · exact exists_prime_nagura_large hbig
+  · exact q13 hbig
   · push Not at hbig
     let L1 : List ℕ :=
       [29, 31, 37, 43, 47, 53, 61, 73, 83, 97, 113, 131, 157, 181, 211, 251]
@@ -586,7 +580,7 @@ private lemma exists_prime_nagura (n : ℕ) (hn : 25 ≤ n) :
       [91639, 109961, 131947, 158329, 189989, 227977, 273569, 328277, 393931, 472711,
        567209, 680633, 816743, 980081, 1176089, 1411297]
     let L : List ℕ := L1 ++ L2 ++ L3 ++ L4
-    refine exists_prime_of_ladder L 25 hn ?_ rfl ?_
+    refine q17 L 25 hn ?_ rfl ?_
     · intro p hp
       simp only [L, List.mem_append] at hp
       rcases hp with ((h1 | h2) | h3) | h4
@@ -602,19 +596,19 @@ private lemma exists_prime_nagura (n : ℕ) (hn : 25 ≤ n) :
       · simp only [L4, List.mem_cons, List.not_mem_nil, or_false] at h4
         rcases h4 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
-    · have hlast : lastOr 25 L = 1411297 := rfl
+    · have hlast : q37 25 L = 1411297 := rfl
       omega
 
 /-! ### Part 2: Legendre's formula divisibility -/
 
-private lemma prod_Icc_mul_factorial {a b : ℕ} (hab : a ≤ b) :
+private lemma q7 {a b : ℕ} (hab : a ≤ b) :
     (∏ i ∈ Icc (a + 1) b, i) * a.factorial = b.factorial := by
   induction b, hab using Nat.le_induction with
   | base => simp
   | succ k hk ih =>
     rw [Finset.prod_Icc_succ_top (by omega), mul_right_comm, ih, Nat.factorial_succ, mul_comm]
 
-private lemma term_ge_zero_of_div_ge_two {a b p d : ℕ}
+private lemma q5 {a b p d : ℕ}
     (hd : 0 < d) (hab : b ≤ 2 * a) (h6p : 5 * b ≤ 6 * p) (hm : 2 ≤ b / d) :
     2 * (b / d) ≤ (2 * p) / d + a / d := by
   set m := b / d
@@ -634,7 +628,7 @@ private lemma term_ge_zero_of_div_ge_two {a b p d : ℕ}
       nlinarith
     omega
 
-private lemma term_ge_one_of_div_ge_nine {a b p d : ℕ}
+private lemma q9 {a b p d : ℕ}
     (hd : 0 < d) (hab : b ≤ 2 * a) (h6p : 5 * b ≤ 6 * p) (hm : 9 ≤ b / d) :
     2 * (b / d) + 1 ≤ (2 * p) / d + a / d := by
   set m := b / d
@@ -655,14 +649,14 @@ private lemma term_ge_one_of_div_ge_nine {a b p d : ℕ}
       nlinarith
     omega
 
-private lemma prod_Icc_dvd_prod_Icc_of_nagura {a b p : ℕ}
+private lemma q4 {a b p : ℕ}
     (hb : 81 ≤ b) (hab : b ≤ 2 * a) (hpa : a < p) (hpb : p ≤ b) (h6p : 5 * b ≤ 6 * p)
     (hmax : ∀ q : ℕ, q.Prime → q ≤ b → q ≤ p) :
     (∏ i ∈ Icc (a + 1) b, i) ∣ (∏ i ∈ Icc (b + 1) (2 * p), i) := by
   have hab_le : a ≤ b := by omega
   have hb2p : b ≤ 2 * p := by omega
-  have h1 := prod_Icc_mul_factorial hab_le
-  have h2 := prod_Icc_mul_factorial hb2p
+  have h1 := q7 hab_le
+  have h2 := q7 hb2p
   have hfac_ne : a.factorial * b.factorial ≠ 0 := by positivity
   suffices hfac : b.factorial * b.factorial ∣ (2 * p).factorial * a.factorial by
     have hmul : (∏ i ∈ Icc (a + 1) b, i) * (a.factorial * b.factorial) ∣
@@ -734,7 +728,7 @@ private lemma prod_Icc_dvd_prod_Icc_of_nagura {a b p : ℕ}
         nlinarith
       have hterm1 : 2 * (b / q ^ 1) + 1 ≤ (2 * p) / q ^ 1 + a / q ^ 1 := by
         rw [pow_one]
-        exact term_ge_one_of_div_ge_nine hq.pos hab h6p hbq9
+        exact q9 hq.pos hab h6p hbq9
       have htermj : 1 ≤ (2 * p) / q ^ j := by
         rw [Nat.le_div_iff_mul_le (pow_pos hq.pos j), one_mul]
         have hqj : q ^ j ≤ b := by
@@ -753,7 +747,7 @@ private lemma prod_Icc_dvd_prod_Icc_of_nagura {a b p : ℕ}
         rcases Nat.eq_zero_or_pos (b / q ^ k) with h0 | hpos
         · simp [h0]
         · have hge2 : 2 ≤ b / q ^ k := by omega
-          have := term_ge_zero_of_div_ge_two (pow_pos hq.pos k) hab h6p hge2
+          have := q5 (pow_pos hq.pos k) hab h6p hge2
           omega
       · rw [Finset.sum_pair hj1.symm, Finset.sum_pair hj1.symm]
         linarith [Nat.zero_le (a / q ^ j)]
@@ -777,7 +771,7 @@ private lemma prod_Icc_dvd_prod_Icc_of_nagura {a b p : ℕ}
             rw [Nat.le_div_iff_mul_le hq.pos]; omega
           linarith [Nat.zero_le (a / q)]
         · have hge2 : 2 ≤ b / q ^ k := by omega
-          have := term_ge_zero_of_div_ge_two (pow_pos hq.pos k) hab h6p hge2
+          have := q5 (pow_pos hq.pos k) hab h6p hge2
           omega
   · simp [Nat.factorization_eq_zero_of_not_prime _ hq]
 
@@ -785,7 +779,7 @@ private lemma prod_Icc_dvd_prod_Icc_of_nagura {a b p : ℕ}
 
 open OMA.S_oeis_a090906
 
-private lemma rows_succ_eq {k s e m : ℕ}
+private lemma q19 {k s e m : ℕ}
     (hk : rows k = (s, e))
     (hm : e + 1 ≤ m)
     (hdvd : (∏ i ∈ Icc s e, i) ∣ (∏ i ∈ Icc (e + 1) m, i))
@@ -801,12 +795,12 @@ private lemma rows_succ_eq {k s e m : ℕ}
     push Not at hlt
     exact hmin x hx1 hlt hx2
 
-private lemma rows_succ_eq_of_prime {k s e : ℕ} (p : ℕ)
+private lemma q2 {k s e : ℕ} (p : ℕ)
     (hk : rows k = (s, e))
     (hp : p.Prime) (hps : s ≤ p) (hpe : p ≤ e) (he2p : e < 2 * p)
     (hdvd : (∏ i ∈ Icc s e, i) ∣ (∏ i ∈ Icc (e + 1) (2 * p), i)) :
     rows (k + 1) = (e + 1, 2 * p) := by
-  refine rows_succ_eq hk (by omega) hdvd ?_
+  refine q19 hk (by omega) hdvd ?_
   intro x hx1 hx2 hxdvd
   have hp_dvd_prev : p ∣ ∏ i ∈ Icc s e, i :=
     Finset.dvd_prod_of_mem _ (mem_Icc.mpr ⟨hps, hpe⟩)
@@ -821,45 +815,45 @@ private lemma rows_succ_eq_of_prime {k s e : ℕ} (p : ℕ)
   have : 2 * p ≤ p * c := by nlinarith
   omega
 
-private lemma rows_0 : rows 0 = (1, 1) := rfl
-private lemma rows_1 : rows 1 = (2, 2) := rows_succ_eq rows_0 (by omega) (by decide) (by omega)
-private lemma rows_2 : rows 2 = (3, 4) :=
-  rows_succ_eq_of_prime 2 rows_1 (by norm_num) (by omega) (by omega) (by omega) (by decide)
-private lemma rows_3 : rows 3 = (5, 8) := by
-  refine rows_succ_eq rows_2 (by omega) (by decide) ?_
+private lemma q45 : rows 0 = (1, 1) := rfl
+private lemma q46 : rows 1 = (2, 2) := q19 q45 (by omega) (by decide) (by omega)
+private lemma q47 : rows 2 = (3, 4) :=
+  q2 2 q46 (by norm_num) (by omega) (by omega) (by omega) (by decide)
+private lemma q42 : rows 3 = (5, 8) := by
+  refine q19 q47 (by omega) (by decide) ?_
   intro x hx1 hx2
   interval_cases x <;> decide
-private lemma rows_4 : rows 4 = (9, 14) :=
-  rows_succ_eq_of_prime 7 rows_3 (by norm_num) (by omega) (by omega) (by omega) (by decide)
-private lemma rows_5 : rows 5 = (15, 26) :=
-  rows_succ_eq_of_prime 13 rows_4 (by norm_num) (by omega) (by omega) (by omega) (by decide)
-private lemma rows_6 : rows 6 = (27, 46) :=
-  rows_succ_eq_of_prime 23 rows_5 (by norm_num) (by omega) (by omega) (by omega) (by decide)
-private lemma rows_7 : rows 7 = (47, 86) :=
-  rows_succ_eq_of_prime 43 rows_6 (by norm_num) (by omega) (by omega) (by omega) (by decide)
+private lemma q38 : rows 4 = (9, 14) :=
+  q2 7 q42 (by norm_num) (by omega) (by omega) (by omega) (by decide)
+private lemma q39 : rows 5 = (15, 26) :=
+  q2 13 q38 (by norm_num) (by omega) (by omega) (by omega) (by decide)
+private lemma q29 : rows 6 = (27, 46) :=
+  q2 23 q39 (by norm_num) (by omega) (by omega) (by omega) (by decide)
+private lemma q44 : rows 7 = (47, 86) :=
+  q2 43 q29 (by norm_num) (by omega) (by omega) (by omega) (by decide)
 
 /-! ### Part 4: Main induction for `k ≥ 7` and assembly -/
 
-private def RowInv (k : ℕ) : Prop :=
+private def q43 (k : ℕ) : Prop :=
   81 ≤ (rows k).2 ∧
   ∃ p : ℕ, p.Prime ∧ (rows (k - 1)).1 ≤ p ∧ p ≤ (rows (k - 1)).2 ∧
     (∀ q : ℕ, q.Prime → q ≤ (rows (k - 1)).2 → q ≤ p) ∧
     (rows k).2 = 2 * p ∧ (rows k).1 = (rows (k - 1)).2 + 1
 
-private lemma rowInv_seven : RowInv 7 := by
-  refine ⟨by rw [rows_7]; omega, 43, by norm_num, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [rows_6]
-  · simp [rows_6]
+private lemma q40 : q43 7 := by
+  refine ⟨by rw [q44]; omega, 43, by norm_num, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [q29]
+  · simp [q29]
   · intro q hq hq46
     change q ≤ (rows 6).2 at hq46
-    rw [rows_6] at hq46
+    rw [q29] at hq46
     by_contra hlt; push Not at hlt
     have : q = 44 ∨ q = 45 ∨ q = 46 := by omega
     rcases this with rfl | rfl | rfl <;> norm_num at hq
-  · rw [rows_7]
-  · change (rows 7).1 = (rows 6).2 + 1; rw [rows_6, rows_7]
+  · rw [q44]
+  · change (rows 7).1 = (rows 6).2 + 1; rw [q29, q44]
 
-private lemma rowInv_step {k : ℕ} (ih : RowInv k) : RowInv (k + 1) := by
+private lemma q41 {k : ℕ} (ih : q43 k) : q43 (k + 1) := by
   obtain ⟨hb81, p_prev, hp_prev_pr, hp_prev_lo, hp_prev_hi, hp_prev_max, hb_eq, ha_eq⟩ := ih
   set a := (rows (k - 1)).2
   set b := (rows k).2
@@ -873,7 +867,7 @@ private lemma rowInv_step {k : ℕ} (ih : RowInv k) : RowInv (k + 1) := by
   have hrb : r ≤ b := by omega
   set m := (5 * b - 1) / 6
   have hm25 : 25 ≤ m := by omega
-  obtain ⟨p0, hp0_pr, hp0_gt, hp0_le⟩ := exists_prime_nagura m hm25
+  obtain ⟨p0, hp0_pr, hp0_gt, hp0_le⟩ := q8 m hm25
   have h6p0 : 5 * b ≤ 6 * p0 := by omega
   have hp0b : p0 ≤ b := by omega
   set S := (Icc 1 b).filter Nat.Prime
@@ -889,9 +883,9 @@ private lemma rowInv_step {k : ℕ} (ih : RowInv k) : RowInv (k + 1) := by
   have h6p : 5 * b ≤ 6 * p := le_trans h6p0 (Nat.mul_le_mul_left 6 (hp_max p0 hp0_pr hp0b))
   have hb2p : b < 2 * p := by omega
   have hdvd : (∏ i ∈ Icc (a + 1) b, i) ∣ (∏ i ∈ Icc (b + 1) (2 * p), i) :=
-    prod_Icc_dvd_prod_Icc_of_nagura hb81 hab hpa hpb h6p hp_max
+    q4 hb81 hab hpa hpb h6p hp_max
   have hrow_next : rows (k + 1) = (b + 1, 2 * p) :=
-    rows_succ_eq_of_prime p hrowk hp_pr (by omega) hpb hb2p hdvd
+    q2 p hrowk hp_pr (by omega) hpb hb2p hdvd
   refine ⟨by rw [hrow_next]; omega, p, hp_pr, ?_, ?_, ?_, ?_, ?_⟩
   · simp [hrowk]; omega
   · simp [hrowk]; exact hpb
@@ -899,13 +893,13 @@ private lemma rowInv_step {k : ℕ} (ih : RowInv k) : RowInv (k + 1) := by
   · simp [hrow_next]
   · rw [hrow_next]; rfl
 
-private lemma rowInv_ge_seven : ∀ k : ℕ, 7 ≤ k → RowInv k := by
+private lemma q25 : ∀ k : ℕ, 7 ≤ k → q43 k := by
   intro k hk
   induction k, hk using Nat.le_induction with
-  | base => exact rowInv_seven
-  | succ k _ ih => exact rowInv_step ih
+  | base => exact q40
+  | succ k _ ih => exact q41 ih
 
-private lemma maxPrime_eq {k p : ℕ} (hp : p.Prime)
+private lemma q15 {k p : ℕ} (hp : p.Prime)
     (hlo : (rows k).1 ≤ p) (hhi : p ≤ (rows k).2)
     (hmax : ∀ q : ℕ, q.Prime → q ≤ (rows k).2 → q ≤ p) :
     maxPrime k = p := by
@@ -921,36 +915,36 @@ private lemma main_proof : ∀ n : ℕ, 5 ≤ n → (rows (n - 1)).2 = 2 * maxPr
   intro n hn
   rcases eq_or_ne n 5 with rfl | hne5
   · have hmp : maxPrime 3 = 7 := by
-      refine maxPrime_eq (by norm_num) (by simp [rows_3]) (by simp [rows_3]) ?_
+      refine q15 (by norm_num) (by simp [q42]) (by simp [q42]) ?_
       intro q hqp hq
-      rw [rows_3] at hq
+      rw [q42] at hq
       by_contra hlt; push Not at hlt
       have : q = 8 := by omega
       subst this; norm_num at hqp
-    simp [rows_4, hmp]
+    simp [q38, hmp]
   rcases eq_or_ne n 6 with rfl | hne6
   · have hmp : maxPrime 4 = 13 := by
-      refine maxPrime_eq (by norm_num) (by simp [rows_4]) (by simp [rows_4]) ?_
+      refine q15 (by norm_num) (by simp [q38]) (by simp [q38]) ?_
       intro q hqp hq
-      rw [rows_4] at hq
+      rw [q38] at hq
       by_contra hlt; push Not at hlt
       have : q = 14 := by omega
       subst this; norm_num at hqp
-    simp [rows_5, hmp]
+    simp [q39, hmp]
   rcases eq_or_ne n 7 with rfl | hne7
   · have hmp : maxPrime 5 = 23 := by
-      refine maxPrime_eq (by norm_num) (by simp [rows_5]) (by simp [rows_5]) ?_
+      refine q15 (by norm_num) (by simp [q39]) (by simp [q39]) ?_
       intro q hqp hq
-      rw [rows_5] at hq
+      rw [q39] at hq
       by_contra hlt; push Not at hlt
       have : q = 24 ∨ q = 25 ∨ q = 26 := by omega
       rcases this with rfl | rfl | rfl <;> norm_num at hqp
-    simp [rows_6, hmp]
+    simp [q29, hmp]
   have hk7 : 7 ≤ n - 1 := by omega
-  obtain ⟨_, p, hp, hlo, hhi, hmax, h2p, _⟩ := rowInv_ge_seven (n - 1) hk7
+  obtain ⟨_, p, hp, hlo, hhi, hmax, h2p, _⟩ := q25 (n - 1) hk7
   have hsub : n - 1 - 1 = n - 2 := by omega
   rw [hsub] at hlo hhi hmax
-  rw [h2p, maxPrime_eq hp hlo hhi hmax]
+  rw [h2p, q15 hp hlo hhi hmax]
 
 end OeisA090906Proof
 

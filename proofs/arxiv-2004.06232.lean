@@ -6,26 +6,45 @@ open MeasureTheory Filter Set Real
 namespace OMA.Arxiv200406232Proof
 
 /-! ### Part 1: Basic definitions, zeta(3), Li2, Li3, continuity, duplication, derivatives -/
+-- Change note (shortening): The separate defs Li2 and Li3 named in this header were removed: they
+-- are now the single clamped series Li p (used as Li 1, Li 2 and Li 3; continuous on R for p ≥ 2). Removed:
+-- Li2, Li3, summable_one_div_add_one_sq, summable_one_div_add_one_cube, summable_Li2_term,
+-- summable_Li3_term, continuousOn_Li2, continuousOn_Li3, continuousAt_Li2, continuousAt_Li3,
+-- tendsto_one_sub_nhdsGT_zero, Li2_zero, Li3_zero, Li2_one, Li3_one, Li2_duplication,
+-- Li3_duplication, Li2_neg_one, tendsto_Li2_nhdsLT_one, tendsto_Li3_nhdsLT_one,
+-- tendsto_Li3_nhdsGT_neg_one, eq_of_continuousOn_of_hasDerivAt_zero,
+-- tendsto_mul_log_pow_nhdsGT_zero, tendsto_log_one_sub_mul_log_nhdsGT_zero,
+-- tendsto_log_one_sub_sq_mul_log_nhdsGT_zero. Rewritten: Z2, Z3, riemannZeta_three_re, Li3_neg_one,
+-- hasDerivAt_Li2, hasDerivAt_Li3. Added: Li, summable_inv_pow, norm_term_le, Li_eq, continuous_Li,
+-- Li_zero, Li_duplication, hasDerivAt_Li, Li_one_eq, cL2, cL3, tendsto_of_cont, tendsto_of_eq,
+-- hasDerivAt_log_one_sub, eq_of_hasDerivAt_zero, tendsto_log_mul_log_one_sub,
+-- tendsto_log_mul_log_one_sub_sq.
 
-noncomputable def Z2 : ℝ := ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 2
+noncomputable def Li (p : ℕ) (x : ℝ) : ℝ :=
+  ∑' n : ℕ, max (-1) (min x 1) ^ (n + 1) / ((n : ℝ) + 1) ^ p
 
-noncomputable def Z3 : ℝ := ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 3
+noncomputable def Z2 : ℝ := Li 2 1
 
-noncomputable def Li2 (x : ℝ) : ℝ := ∑' n : ℕ, x ^ (n + 1) / ((n : ℝ) + 1) ^ 2
+noncomputable def Z3 : ℝ := Li 3 1
 
-noncomputable def Li3 (x : ℝ) : ℝ := ∑' n : ℕ, x ^ (n + 1) / ((n : ℝ) + 1) ^ 3
+private lemma summable_inv_pow {p : ℕ} (hp : 2 ≤ p) :
+    Summable (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ p) := by
+  simpa using (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr hp)
 
-private lemma summable_one_div_add_one_sq :
-    Summable (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ 2) := by
-  have h := Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)
-  have hshift := (summable_nat_add_iff (f := fun n : ℕ => (1 : ℝ) / (n : ℝ) ^ 2) 1).mpr h
-  simpa [Nat.cast_add, Nat.cast_one] using hshift
+private lemma norm_term_le {p n m : ℕ} {x : ℝ} (hx : |x| ≤ 1) :
+    ‖x ^ m / ((n : ℝ) + 1) ^ p‖ ≤ 1 / ((n : ℝ) + 1) ^ p := by
+  rw [norm_div, norm_pow, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
+  gcongr
+  exact pow_le_one₀ (abs_nonneg x) hx
 
-private lemma summable_one_div_add_one_cube :
-    Summable (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ 3) := by
-  have h := Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 3)
-  have hshift := (summable_nat_add_iff (f := fun n : ℕ => (1 : ℝ) / (n : ℝ) ^ 3) 1).mpr h
-  simpa [Nat.cast_add, Nat.cast_one] using hshift
+private lemma Li_eq {p : ℕ} {x : ℝ} (hx : |x| ≤ 1) :
+    Li p x = ∑' n : ℕ, x ^ (n + 1) / ((n : ℝ) + 1) ^ p := by
+  rw [Li, min_eq_left (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
+
+private lemma continuous_Li {p : ℕ} (hp : 2 ≤ p) : Continuous (Li p) :=
+  continuous_tsum (fun n => by fun_prop) (summable_inv_pow hp) fun n x =>
+    norm_term_le (abs_le.mpr ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩)
 
 private lemma riemannZeta_three_re : (riemannZeta 3).re = Z3 := by
   have h : riemannZeta (3 : ℕ) = ∑' n : ℕ, (1 : ℂ) / (n : ℂ) ^ 3 :=
@@ -38,367 +57,172 @@ private lemma riemannZeta_three_re : (riemannZeta 3).re = Z3 := by
       fun n : ℕ => (((1 : ℝ) / (n : ℝ) ^ 3 : ℝ) : ℂ) := by
     ext n; simp
   rw [hcast, ← Complex.ofReal_tsum, Complex.ofReal_re]
-  rw [Z3, hs_real.tsum_eq_zero_add]
+  rw [Z3, Li_eq (by norm_num), hs_real.tsum_eq_zero_add]
   simp [Nat.cast_add, Nat.cast_one]
 
-private lemma summable_Li2_term {x : ℝ} (hx : |x| ≤ 1) :
-    Summable (fun n : ℕ => x ^ (n + 1) / ((n : ℝ) + 1) ^ 2) := by
-  refine Summable.of_norm_bounded summable_one_div_add_one_sq (fun n => ?_)
-  rw [Real.norm_eq_abs, abs_div, abs_pow, abs_pow]
-  have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [abs_of_pos hpos]
-  gcongr
-  exact pow_le_one₀ (abs_nonneg x) hx
+private lemma Li_zero (p : ℕ) : Li p 0 = 0 := by simp [Li_eq]
 
-private lemma summable_Li3_term {x : ℝ} (hx : |x| ≤ 1) :
-    Summable (fun n : ℕ => x ^ (n + 1) / ((n : ℝ) + 1) ^ 3) := by
-  refine Summable.of_norm_bounded summable_one_div_add_one_cube (fun n => ?_)
-  rw [Real.norm_eq_abs, abs_div, abs_pow, abs_pow]
-  have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [abs_of_pos hpos]
-  gcongr
-  exact pow_le_one₀ (abs_nonneg x) hx
-
-private lemma continuousOn_Li2 : ContinuousOn Li2 (Icc (-1) 1) := by
-  refine continuousOn_tsum (u := fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ 2)
-    (fun n => (continuous_pow (n + 1)).div_const _ |>.continuousOn)
-    summable_one_div_add_one_sq (fun n x hx => ?_)
-  rw [Real.norm_eq_abs, abs_div, abs_pow, abs_pow]
-  have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [abs_of_pos hpos]
-  have habs : |x| ≤ 1 := abs_le.mpr hx
-  gcongr
-  exact pow_le_one₀ (abs_nonneg x) habs
-
-private lemma continuousOn_Li3 : ContinuousOn Li3 (Icc (-1) 1) := by
-  refine continuousOn_tsum (u := fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ 3)
-    (fun n => (continuous_pow (n + 1)).div_const _ |>.continuousOn)
-    summable_one_div_add_one_cube (fun n x hx => ?_)
-  rw [Real.norm_eq_abs, abs_div, abs_pow, abs_pow]
-  have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [abs_of_pos hpos]
-  have habs : |x| ≤ 1 := abs_le.mpr hx
-  gcongr
-  exact pow_le_one₀ (abs_nonneg x) habs
-
-private lemma continuousAt_Li2 {x : ℝ} (hx : |x| < 1) : ContinuousAt Li2 x :=
-  continuousOn_Li2.continuousAt (Icc_mem_nhds (abs_lt.mp hx).1 (abs_lt.mp hx).2)
-
-private lemma continuousAt_Li3 {x : ℝ} (hx : |x| < 1) : ContinuousAt Li3 x :=
-  continuousOn_Li3.continuousAt (Icc_mem_nhds (abs_lt.mp hx).1 (abs_lt.mp hx).2)
-
-private lemma tendsto_one_sub_nhdsGT_zero :
-    Tendsto (fun t : ℝ => (1 : ℝ) - t) (𝓝[>] 0) (𝓝[<] 1) := by
-  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-  · have h : Tendsto (fun t : ℝ => (1 : ℝ) - t) (𝓝 0) (𝓝 ((1 : ℝ) - 0)) :=
-      tendsto_const_nhds.sub tendsto_id
-    simpa using h.mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with t ht
-    show 1 - t < 1
-    linarith [show (0 : ℝ) < t from ht]
-
-private lemma Li2_zero : Li2 0 = 0 := by simp [Li2]
-private lemma Li3_zero : Li3 0 = 0 := by simp [Li3]
-private lemma Li2_one : Li2 1 = Z2 := by simp [Li2, Z2]
-private lemma Li3_one : Li3 1 = Z3 := by simp [Li3, Z3]
-
-private lemma Li2_duplication {x : ℝ} (hx : |x| ≤ 1) :
-    Li2 x + Li2 (-x) = (1 / 2) * Li2 (x ^ 2) := by
-  have hx' : |-x| ≤ 1 := by simpa using hx
-  have hs1 := summable_Li2_term hx
-  have hs2 := summable_Li2_term hx'
-  rw [Li2, Li2, ← hs1.tsum_add hs2]
-  set f : ℕ → ℝ := fun n => x ^ (n + 1) / ((n : ℝ) + 1) ^ 2 + (-x) ^ (n + 1) / ((n : ℝ) + 1) ^ 2
-  have heven_eq : (fun k : ℕ => f (2 * k)) = fun _ => 0 := by
+private lemma Li_duplication {p : ℕ} (hp : 2 ≤ p) {x : ℝ} (hx : |x| ≤ 1) :
+    2 ^ p * (Li p x + Li p (-x)) = 2 * Li p (x ^ 2) := by
+  have hx2 : |x ^ 2| ≤ 1 := by rw [abs_pow]; exact pow_le_one₀ (abs_nonneg x) hx
+  have hs := fun y (hy : |y| ≤ 1) => (summable_inv_pow hp).of_norm_bounded fun n => norm_term_le (m := n + 1) hy
+  rw [Li_eq hx, Li_eq (by simpa using hx), Li_eq hx2, ← (hs x hx).tsum_add (hs _ (by simpa using hx)),
+    ← tsum_mul_left, ← tsum_mul_left]
+  set f : ℕ → ℝ := fun n => x ^ (n + 1) / ((n : ℝ) + 1) ^ p + (-x) ^ (n + 1) / ((n : ℝ) + 1) ^ p
+  have heven_eq : (fun k : ℕ => 2 ^ p * f (2 * k)) = fun _ => 0 := by
     ext k
-    dsimp [f]
+    simp only [f]
     rw [neg_pow, show (-1 : ℝ) ^ (2 * k + 1) = -1 by simp [pow_add, pow_mul]]
     ring
-  have hodd_eq : (fun k : ℕ => f (2 * k + 1)) =
-      fun k : ℕ => (1 / 2 : ℝ) * ((x ^ 2) ^ (k + 1) / ((k : ℝ) + 1) ^ 2) := by
+  have hodd_eq : (fun k : ℕ => 2 ^ p * f (2 * k + 1)) =
+      fun k : ℕ => 2 * ((x ^ 2) ^ (k + 1) / ((k : ℝ) + 1) ^ p) := by
     ext k
-    dsimp [f]
     have h2 : 2 * k + 1 + 1 = 2 * (k + 1) := by omega
-    rw [h2, neg_pow, pow_mul (-1 : ℝ), show (-1 : ℝ) ^ 2 = 1 by norm_num, one_pow, one_mul]
-    rw [pow_mul]
+    simp only [f]
+    rw [h2, neg_pow, pow_mul (-1 : ℝ), neg_one_sq, one_pow, one_mul, pow_mul]
     push_cast
-    have hpos : ((k : ℝ) + 1) ≠ 0 := by positivity
-    field_simp [hpos]
+    rw [show 2 * (k : ℝ) + 1 + 1 = 2 * (k + 1) by ring, mul_pow]
+    field_simp
     ring
-  have hx2 : |x ^ 2| ≤ 1 := by rw [abs_pow]; exact pow_le_one₀ (abs_nonneg x) hx
-  have heven : Summable (fun k : ℕ => f (2 * k)) := by rw [heven_eq]; exact summable_zero
-  have hodd : Summable (fun k : ℕ => f (2 * k + 1)) := by
-    rw [hodd_eq]; exact (summable_Li2_term hx2).mul_left (1 / 2 : ℝ)
-  rw [← tsum_even_add_odd heven hodd, heven_eq, hodd_eq, tsum_zero, zero_add, tsum_mul_left, Li2]
+  rw [← tsum_even_add_odd (by rw [heven_eq]; exact summable_zero)
+    (by rw [hodd_eq]; exact ((hs _ hx2).mul_left 2)), heven_eq, hodd_eq, tsum_zero, zero_add]
 
-private lemma Li3_duplication {x : ℝ} (hx : |x| ≤ 1) :
-    Li3 x + Li3 (-x) = (1 / 4) * Li3 (x ^ 2) := by
-  have hx' : |-x| ≤ 1 := by simpa using hx
-  have hs1 := summable_Li3_term hx
-  have hs2 := summable_Li3_term hx'
-  rw [Li3, Li3, ← hs1.tsum_add hs2]
-  set f : ℕ → ℝ := fun n => x ^ (n + 1) / ((n : ℝ) + 1) ^ 3 + (-x) ^ (n + 1) / ((n : ℝ) + 1) ^ 3
-  have heven_eq : (fun k : ℕ => f (2 * k)) = fun _ => 0 := by
-    ext k
-    dsimp [f]
-    rw [neg_pow, show (-1 : ℝ) ^ (2 * k + 1) = -1 by simp [pow_add, pow_mul]]
-    ring
-  have hodd_eq : (fun k : ℕ => f (2 * k + 1)) =
-      fun k : ℕ => (1 / 4 : ℝ) * ((x ^ 2) ^ (k + 1) / ((k : ℝ) + 1) ^ 3) := by
-    ext k
-    dsimp [f]
-    have h2 : 2 * k + 1 + 1 = 2 * (k + 1) := by omega
-    rw [h2, neg_pow, pow_mul (-1 : ℝ), show (-1 : ℝ) ^ 2 = 1 by norm_num, one_pow, one_mul]
-    rw [pow_mul]
-    push_cast
-    have hpos : ((k : ℝ) + 1) ≠ 0 := by positivity
-    field_simp [hpos]
-    ring
-  have hx2 : |x ^ 2| ≤ 1 := by rw [abs_pow]; exact pow_le_one₀ (abs_nonneg x) hx
-  have heven : Summable (fun k : ℕ => f (2 * k)) := by rw [heven_eq]; exact summable_zero
-  have hodd : Summable (fun k : ℕ => f (2 * k + 1)) := by
-    rw [hodd_eq]; exact (summable_Li3_term hx2).mul_left (1 / 4 : ℝ)
-  rw [← tsum_even_add_odd heven hodd, heven_eq, hodd_eq, tsum_zero, zero_add, tsum_mul_left, Li3]
+private lemma Li3_neg_one : Li 3 (-1) = -(3 / 4) * Z3 := by
+  have h := Li_duplication (by norm_num : 2 ≤ 3) (x := 1) (by norm_num)
+  rw [one_pow] at h
+  rw [Z3]; linarith
 
-private lemma Li2_neg_one : Li2 (-1) = -(1 / 2) * Z2 := by
-  have h := Li2_duplication (x := 1) (by norm_num)
-  rw [one_pow, Li2_one] at h
-  linarith
-
-private lemma Li3_neg_one : Li3 (-1) = -(3 / 4) * Z3 := by
-  have h := Li3_duplication (x := 1) (by norm_num)
-  rw [one_pow, Li3_one] at h
-  linarith
-
-private lemma tendsto_Li2_nhdsLT_one : Tendsto Li2 (𝓝[<] 1) (𝓝 Z2) := by
-  have hc : ContinuousWithinAt Li2 (Icc (-1) 1) 1 := continuousOn_Li2 1 (by norm_num)
-  rw [ContinuousWithinAt, Li2_one] at hc
-  refine hc.mono_left (nhdsWithin_le_iff.mpr ?_)
-  filter_upwards [Ioo_mem_nhdsLT (by norm_num : (-1 : ℝ) < 1)] with t ht
-  exact ⟨ht.1.le, ht.2.le⟩
-
-private lemma tendsto_Li3_nhdsLT_one : Tendsto Li3 (𝓝[<] 1) (𝓝 Z3) := by
-  have hc : ContinuousWithinAt Li3 (Icc (-1) 1) 1 := continuousOn_Li3 1 (by norm_num)
-  rw [ContinuousWithinAt, Li3_one] at hc
-  refine hc.mono_left (nhdsWithin_le_iff.mpr ?_)
-  filter_upwards [Ioo_mem_nhdsLT (by norm_num : (-1 : ℝ) < 1)] with t ht
-  exact ⟨ht.1.le, ht.2.le⟩
-
-private lemma tendsto_Li3_nhdsGT_neg_one : Tendsto Li3 (𝓝[>] (-1)) (𝓝 (-(3 / 4) * Z3)) := by
-  have hc : ContinuousWithinAt Li3 (Icc (-1) 1) (-1) := continuousOn_Li3 (-1) (by norm_num)
-  rw [ContinuousWithinAt, Li3_neg_one] at hc
-  refine hc.mono_left (nhdsWithin_le_iff.mpr ?_)
-  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (-1 : ℝ) < 1)] with t ht
-  exact ⟨ht.1.le, ht.2.le⟩
-
-private lemma hasDerivAt_Li2 {x : ℝ} (hx : |x| < 1) (hx0 : x ≠ 0) :
-    HasDerivAt Li2 (-Real.log (1 - x) / x) x := by
+private lemma hasDerivAt_Li {p : ℕ} {x : ℝ} (hx : |x| < 1) (hx0 : x ≠ 0) :
+    HasDerivAt (Li (p + 1)) (Li p x / x) x := by
   obtain ⟨r, hxr, hr1⟩ : ∃ r : ℝ, |x| < r ∧ r < 1 := exists_between hx
   have hr0 : 0 ≤ r := le_trans (abs_nonneg x) hxr.le
-  have hsum_u : Summable (fun n : ℕ => r ^ n) := summable_geometric_of_lt_one hr0 hr1
-  have hderiv : HasDerivAt (fun z : ℝ => ∑' n : ℕ, z ^ (n + 1) / ((n : ℝ) + 1) ^ 2)
-      (∑' n : ℕ, x ^ n / ((n : ℝ) + 1)) x := by
-    refine hasDerivAt_tsum_of_isPreconnected
-      (g := fun n z => z ^ (n + 1) / ((n : ℝ) + 1) ^ 2)
-      (g' := fun n z => z ^ n / ((n : ℝ) + 1))
-      (u := fun n : ℕ => r ^ n)
-      (t := Ioo (-r) r) (y₀ := 0) hsum_u isOpen_Ioo isPreconnected_Ioo
+  have hderiv := hasDerivAt_tsum_of_isPreconnected
+      (g := fun n z => z ^ (n + 1) / ((n : ℝ) + 1) ^ (p + 1))
+      (g' := fun n z => z ^ n / ((n : ℝ) + 1) ^ p)
+      (u := fun n : ℕ => r ^ n) (t := Ioo (-r) r) (y₀ := 0) (summable_geometric_of_lt_one hr0 hr1) isOpen_Ioo isPreconnected_Ioo
       (fun n y _ => ?_) (fun n y hy => ?_)
       ⟨by linarith [abs_nonneg x], by linarith [abs_nonneg x]⟩
       (by simp) (abs_lt.mp hxr)
-    · have hd := (hasDerivAt_pow (n + 1) y).div_const (((n : ℝ) + 1) ^ 2)
-      have heq : (↑(n + 1) : ℝ) * y ^ (n + 1 - 1) / ((n : ℝ) + 1) ^ 2 = y ^ n / ((n : ℝ) + 1) := by
-        have hpos : ((n : ℝ) + 1) ≠ 0 := by positivity
-        simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-        field_simp [hpos]
-      rwa [heq] at hd
-    · rw [Real.norm_eq_abs, abs_div, abs_pow]
-      have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      rw [abs_of_pos hpos]
-      have hyr : |y| ≤ r := (abs_lt.mpr hy).le
-      calc |y| ^ n / ((n : ℝ) + 1) ≤ |y| ^ n / 1 := by
-            gcongr; linarith
-        _ = |y| ^ n := div_one _
-        _ ≤ r ^ n := by gcongr
-  have hlog : HasSum (fun n : ℕ => x ^ (n + 1) / ((n : ℝ) + 1)) (-Real.log (1 - x)) :=
-    Real.hasSum_pow_div_log_of_abs_lt_one hx
-  have hdiv : HasSum (fun n : ℕ => x ^ n / ((n : ℝ) + 1)) (-Real.log (1 - x) / x) := by
-    have h1 := hlog.div_const x
-    have heq : (fun n : ℕ => x ^ (n + 1) / ((n : ℝ) + 1) / x) =
-        fun n : ℕ => x ^ n / ((n : ℝ) + 1) := by
-      ext n
-      rw [pow_succ]
-      field_simp [hx0]
-    rwa [heq] at h1
-  rw [hdiv.tsum_eq] at hderiv
-  exact hderiv
+  · refine hderiv.congr_of_eventuallyEq ?_ |>.congr_deriv ?_
+    · filter_upwards [Ioo_mem_nhds (abs_lt.mp hx).1 (abs_lt.mp hx).2] with z hz
+      exact Li_eq (abs_le.mpr ⟨hz.1.le, hz.2.le⟩)
+    · rw [Li_eq hx.le, ← tsum_div_const]
+      congr 1; ext n
+      field_simp
+      ring
+  · refine ((hasDerivAt_pow (n + 1) y).div_const (((n : ℝ) + 1) ^ (p + 1))).congr_deriv ?_
+    rw [Nat.add_sub_cancel]
+    push_cast
+    field_simp
+    ring
+  · simp only [norm_div, norm_pow, Real.norm_eq_abs]
+    rw [abs_of_pos (by positivity : (0 : ℝ) < n + 1)]
+    calc |y| ^ n / ((n : ℝ) + 1) ^ p ≤ |y| ^ n :=
+          div_le_self (by positivity) (one_le_pow₀ (by linarith [n.cast_nonneg (α := ℝ)]))
+      _ ≤ r ^ n := by gcongr; exact (abs_lt.mpr hy).le
+
+private lemma Li_one_eq {x : ℝ} (hx : |x| < 1) : Li 1 x = -Real.log (1 - x) := by
+  rw [Li_eq hx.le, ← (Real.hasSum_pow_div_log_of_abs_lt_one hx).tsum_eq]
+  simp
+
+private lemma hasDerivAt_Li2 {x : ℝ} (hx : |x| < 1) (hx0 : x ≠ 0) :
+    HasDerivAt (Li 2) (-Real.log (1 - x) / x) x := by
+  rw [← Li_one_eq hx]; exact hasDerivAt_Li hx hx0
+
 
 private lemma hasDerivAt_Li3 {x : ℝ} (hx : |x| < 1) (hx0 : x ≠ 0) :
-    HasDerivAt Li3 (Li2 x / x) x := by
-  have hderiv : HasDerivAt (fun z : ℝ => ∑' n : ℕ, z ^ (n + 1) / ((n : ℝ) + 1) ^ 3)
-      (∑' n : ℕ, x ^ n / ((n : ℝ) + 1) ^ 2) x := by
-    refine hasDerivAt_tsum_of_isPreconnected
-      (g := fun n z => z ^ (n + 1) / ((n : ℝ) + 1) ^ 3)
-      (g' := fun n z => z ^ n / ((n : ℝ) + 1) ^ 2)
-      (u := fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ 2)
-      (t := Ioo (-1) 1) (y₀ := 0) summable_one_div_add_one_sq isOpen_Ioo isPreconnected_Ioo
-      (fun n y _ => ?_) (fun n y hy => ?_)
-      (by norm_num) (by simp)
-      (abs_lt.mp hx)
-    · have hd := (hasDerivAt_pow (n + 1) y).div_const (((n : ℝ) + 1) ^ 3)
-      have heq : (↑(n + 1) : ℝ) * y ^ (n + 1 - 1) / ((n : ℝ) + 1) ^ 3 = y ^ n / ((n : ℝ) + 1) ^ 2 := by
-        have hpos : ((n : ℝ) + 1) ≠ 0 := by positivity
-        simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-        field_simp [hpos]
-      rwa [heq] at hd
-    · rw [Real.norm_eq_abs, abs_div, abs_pow, abs_pow]
-      have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      rw [abs_of_pos hpos]
-      have hy1 : |y| ≤ 1 := (abs_lt.mpr hy).le
-      gcongr
-      exact pow_le_one₀ (abs_nonneg y) hy1
-  have htsum : (∑' n : ℕ, x ^ n / ((n : ℝ) + 1) ^ 2) = Li2 x / x := by
-    rw [Li2, ← tsum_div_const]
-    congr 1; ext n
-    field_simp [hx0]
-    ring
-  rw [htsum] at hderiv
-  exact hderiv
+    HasDerivAt (Li 3) (Li 2 x / x) x :=
+  hasDerivAt_Li hx hx0
+
+private lemma cL2 : Continuous (Li 2) := continuous_Li le_rfl
+
+private lemma cL3 : Continuous (Li 3) := continuous_Li (by norm_num)
+
+private lemma tendsto_of_cont {f : ℝ → ℝ} {s : Set ℝ} {a c : ℝ} (hf : ContinuousAt f a)
+    (h : f a = c) : Tendsto f (𝓝[s] a) (𝓝 c) :=
+  h ▸ hf.tendsto.mono_left nhdsWithin_le_nhds
+
+private lemma tendsto_of_eq {f g : ℝ → ℝ} {l : Filter ℝ} {c d : ℝ} (h : Tendsto g l (𝓝 d))
+    (hfg : ∀ x, g x = f x) (hd : d = c) : Tendsto f l (𝓝 c) :=
+  hd ▸ h.congr hfg
+
+private lemma hasDerivAt_log_one_sub {t : ℝ} (ht : t < 1) :
+    HasDerivAt (fun s => Real.log (1 - s)) (-1 / (1 - t)) t :=
+  ((hasDerivAt_id' t).const_sub 1).log (by linarith)
 
 /-- Mean-value constancy helper: continuous on [a, b] with zero derivative on (a, b) implies f a = f b. -/
-private lemma eq_of_continuousOn_of_hasDerivAt_zero {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
-    (hc : ContinuousOn f (Icc a b)) (hd : ∀ x ∈ Ioo a b, HasDerivAt f 0 x) :
+private lemma eq_of_hasDerivAt_zero {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hc : ∀ x ∈ Icc a b, ContinuousAt f x) (hd : ∀ x ∈ Ioo a b, HasDerivAt f 0 x) :
     f a = f b := by
-  rcases eq_or_lt_of_le hab with rfl | hlt
+  rcases hab.eq_or_lt with rfl | hlt
   · rfl
-  · obtain ⟨c, hcI, hslope⟩ := exists_hasDerivAt_eq_slope f (fun _ => 0) hlt hc hd
-    have hne : b - a ≠ 0 := sub_ne_zero.mpr hlt.ne'
-    have : f b - f a = 0 := by
-      have h0 : (f b - f a) / (b - a) = 0 := hslope.symm
-      exact (div_eq_zero_iff.mp h0).resolve_right hne
-    linarith
+  obtain ⟨c, -, h⟩ := exists_hasDerivAt_eq_slope f (fun _ => 0) hlt
+    (continuousOn_of_forall_continuousAt hc) hd
+  rw [eq_comm, div_eq_zero_iff, sub_eq_zero] at h
+  exact (h.resolve_right (sub_ne_zero.2 hlt.ne')).symm
 
-/-- Limit x * (log x)^n -> 0 as x -> 0+. -/
-private lemma tendsto_mul_log_pow_nhdsGT_zero (n : ℕ) :
-    Tendsto (fun x : ℝ => x * (Real.log x) ^ n) (𝓝[>] 0) (𝓝 0) := by
-  have h1 := Real.tendsto_pow_log_div_mul_add_atTop (1 : ℝ) 0 n one_ne_zero
-  simp only [one_mul, add_zero] at h1
-  have hcomp := h1.comp tendsto_inv_nhdsGT_zero
-  have hneg : Tendsto (fun x : ℝ => (-1 : ℝ) ^ n * (Real.log x⁻¹ ^ n / x⁻¹)) (𝓝[>] 0) (𝓝 0) := by
-    simpa using hcomp.const_mul ((-1 : ℝ) ^ n)
-  refine hneg.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x _
-  rw [Real.log_inv, neg_pow (Real.log x), div_inv_eq_mul]
-  have hsq : (-1 : ℝ) ^ n * (-1 : ℝ) ^ n = 1 := by
-    rw [← mul_pow]; norm_num
-  calc (-1 : ℝ) ^ n * ((-1 : ℝ) ^ n * Real.log x ^ n * x)
-      = ((-1 : ℝ) ^ n * (-1 : ℝ) ^ n) * (x * Real.log x ^ n) := by ring
-    _ = x * Real.log x ^ n := by rw [hsq, one_mul]
+/-- Limit log x * log(1 - x) -> 0 as x -> 0+. -/
+private lemma tendsto_log_mul_log_one_sub :
+    Tendsto (fun x : ℝ => Real.log x * Real.log (1 - x)) (𝓝[>] 0) (𝓝 0) := by
+  have h := ((hasDerivAt_log_one_sub one_pos).tendsto_slope_zero.mono_left
+    (nhdsWithin_mono 0 fun x (hx : 0 < x) => hx.ne')).mul
+    ((Real.continuous_mul_log.tendsto 0).mono_left nhdsWithin_le_nhds)
+  refine tendsto_of_eq h (fun x => ?_) (by simp)
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · simp
+    field_simp
 
-/-- Limit log(1 - x) * log x -> 0 as x -> 0+. -/
-private lemma tendsto_log_one_sub_mul_log_nhdsGT_zero :
-    Tendsto (fun x : ℝ => Real.log (1 - x) * Real.log x) (𝓝[>] 0) (𝓝 0) := by
-  have hder : HasDerivAt (fun x : ℝ => Real.log (1 - x)) (-1) 0 := by
-    have h1 : HasDerivAt (fun x : ℝ => (1 : ℝ) - x) (-1) 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_sub (1 : ℝ)
-    have h2 := h1.log (by norm_num : (1 : ℝ) - 0 ≠ 0)
-    simpa using h2
-  have hslope : Tendsto (fun x : ℝ => Real.log (1 - x) / x) (𝓝[>] 0) (𝓝 (-1)) := by
-    have hs := hder.tendsto_slope_zero
-    have hs' := hs.mono_left (nhdsWithin_mono 0 (fun x (hx : 0 < x) => ne_of_gt hx))
-    refine hs'.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with x _
-    simp [Real.log_one, div_eq_inv_mul]
-  have hmul := hslope.mul (tendsto_mul_log_pow_nhdsGT_zero 1)
-  simp only [pow_one, mul_zero] at hmul
-  refine hmul.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  have hx0 : x ≠ 0 := ne_of_gt hx
-  field_simp [hx0]
-
-/-- Limit (log(1 - x))^2 * log x -> 0 as x -> 0+. -/
-private lemma tendsto_log_one_sub_sq_mul_log_nhdsGT_zero :
-    Tendsto (fun x : ℝ => (Real.log (1 - x)) ^ 2 * Real.log x) (𝓝[>] 0) (𝓝 0) := by
-  have h1 : Tendsto (fun x : ℝ => Real.log (1 - x)) (𝓝[>] 0) (𝓝 0) := by
-    have hc : ContinuousAt (fun x : ℝ => Real.log (1 - x)) 0 :=
-      (continuousAt_const.sub continuousAt_id).log (by norm_num)
-    simpa [Real.log_one] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have h2 := h1.mul tendsto_log_one_sub_mul_log_nhdsGT_zero
-  simp only [mul_zero] at h2
-  refine h2.congr' ?_
-  filter_upwards with x
-  ring
+/-- Limit log x * (log(1 - x))^2 -> 0 as x -> 0+. -/
+private lemma tendsto_log_mul_log_one_sub_sq :
+    Tendsto (fun x : ℝ => Real.log x * (Real.log (1 - x)) ^ 2) (𝓝[>] 0) (𝓝 0) :=
+  tendsto_of_eq (tendsto_log_mul_log_one_sub.mul
+    (tendsto_of_cont (hasDerivAt_log_one_sub one_pos).continuousAt rfl)) (fun x => by ring)
+    (by simp)
 
 /-! ### Part 2: Polylogarithm functional equations (Euler, Landen, Spence-Kummer) -/
+-- Change note (shortening): Removed: none. Rewritten: hasDerivAt_Li2_comp, hasDerivAt_Li3_comp,
+-- eq_of_tendsto_nhdsGT_of_hasDerivAt_zero, Li2_euler_reflection, Li2_half, Li2_landen, Li3_landen,
+-- Li3_half. Added: none.
 
 private lemma hasDerivAt_Li2_comp {g : ℝ → ℝ} {g' x : ℝ} (hg : HasDerivAt g g' x)
     (habs : |g x| < 1) (hne : g x ≠ 0) :
-    HasDerivAt (fun t => Li2 (g t)) (-Real.log (1 - g x) * (g' / g x)) x :=
+    HasDerivAt (fun t => Li 2 (g t)) (-Real.log (1 - g x) * (g' / g x)) x :=
   ((hasDerivAt_Li2 habs hne).comp x hg).congr_deriv (by ring)
 
 private lemma hasDerivAt_Li3_comp {g : ℝ → ℝ} {g' x : ℝ} (hg : HasDerivAt g g' x)
     (habs : |g x| < 1) (hne : g x ≠ 0) :
-    HasDerivAt (fun t => Li3 (g t)) (Li2 (g x) * (g' / g x)) x :=
+    HasDerivAt (fun t => Li 3 (g t)) (Li 2 (g x) * (g' / g x)) x :=
   ((hasDerivAt_Li3 habs hne).comp x hg).congr_deriv (by ring)
 
 /-- Constancy on (a, b] given right-hand limit fa at a and zero derivative on (a, b). -/
 private lemma eq_of_tendsto_nhdsGT_of_hasDerivAt_zero {f : ℝ → ℝ} {a b fa : ℝ} (hab : a < b)
-    (hlim : Tendsto f (𝓝[>] a) (𝓝 fa))
-    (hc : ContinuousOn f (Ioc a b))
-    (hd : ∀ x ∈ Ioo a b, HasDerivAt f 0 x) :
-    f b = fa := by
-  have heq : f =ᶠ[𝓝[>] a] fun _ => f b := by
-    filter_upwards [Ioo_mem_nhdsGT hab] with x hx
-    exact eq_of_continuousOn_of_hasDerivAt_zero hx.2.le
-      (hc.mono (fun t ht => ⟨lt_of_lt_of_le hx.1 ht.1, ht.2⟩))
-      (fun t ht => hd t ⟨lt_trans hx.1 ht.1, ht.2⟩)
-  exact tendsto_nhds_unique (tendsto_const_nhds.congr' heq.symm) hlim
+    (hlim : Tendsto f (𝓝[>] a) (𝓝 fa)) (hc : ∀ x ∈ Ioc a b, ContinuousAt f x)
+    (hd : ∀ x ∈ Ioo a b, HasDerivAt f 0 x) : f b = fa := by
+  refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) hlim
+  filter_upwards [Ioo_mem_nhdsGT hab] with x hx
+  exact (eq_of_hasDerivAt_zero hx.2.le (fun t ht => hc t ⟨hx.1.trans_le ht.1, ht.2⟩)
+    fun t ht => hd t ⟨hx.1.trans ht.1, ht.2⟩).symm
 
 /-- Euler reflection identity for Li2 on (0, 1). -/
 private lemma Li2_euler_reflection {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    Li2 x + Li2 (1 - x) + Real.log x * Real.log (1 - x) = Z2 := by
-  set f : ℝ → ℝ := fun t => Li2 t + Li2 (1 - t) + Real.log t * Real.log (1 - t)
-  have hc : ContinuousOn f (Ioc 0 x) := by
-    refine ((continuousOn_Li2.mono (fun t ht => ⟨by linarith [ht.1], by linarith [ht.2, hx.2]⟩)).add
-      (continuousOn_Li2.comp (continuousOn_const.sub continuousOn_id)
-        (fun t ht => by dsimp; exact ⟨by linarith [ht.2, hx.2], by linarith [ht.1]⟩))).add ?_
-    refine (ContinuousOn.log continuousOn_id (fun t ht => ne_of_gt ht.1)).mul
-      (ContinuousOn.log (continuousOn_const.sub continuousOn_id)
-        (fun t ht => by dsimp; linarith [ht.2, hx.2]))
-  have hlim : Tendsto f (𝓝[>] 0) (𝓝 Z2) := by
-    have h1 : Tendsto Li2 (𝓝[>] 0) (𝓝 0) := by
-      simpa [Li2_zero] using (continuousAt_Li2 (by norm_num : |(0 : ℝ)| < 1)).tendsto.mono_left
-        nhdsWithin_le_nhds
-    have h2 : Tendsto (fun t => Li2 (1 - t)) (𝓝[>] 0) (𝓝 Z2) :=
-      tendsto_Li2_nhdsLT_one.comp tendsto_one_sub_nhdsGT_zero
-    have h3 : Tendsto (fun t => Real.log t * Real.log (1 - t)) (𝓝[>] 0) (𝓝 0) := by
-      simpa [mul_comm] using tendsto_log_one_sub_mul_log_nhdsGT_zero
-    simpa [f] using (h1.add h2).add h3
-  have hd : ∀ t ∈ Ioo 0 x, HasDerivAt f 0 t := by
-    intro t ht
-    have ht0 : 0 < t := ht.1
-    have ht1 : t < 1 := lt_trans ht.2 hx.2
-    have h1 : HasDerivAt Li2 (-Real.log (1 - t) / t) t :=
-      hasDerivAt_Li2 (abs_lt.mpr ⟨by linarith, ht1⟩) (ne_of_gt ht0)
-    have h2 : HasDerivAt (fun s => Li2 (1 - s)) (-Real.log (1 - (1 - t)) * (-1 / (1 - t))) t :=
-      hasDerivAt_Li2_comp (by simpa using (hasDerivAt_id t).const_sub (1 : ℝ))
-        (abs_lt.mpr ⟨by linarith, by linarith⟩) (by linarith)
-    have h3 : HasDerivAt (fun s => Real.log s * Real.log (1 - s))
-        (t⁻¹ * Real.log (1 - t) + Real.log t * ((-1) / (1 - t))) t := by
-      have hl1 := Real.hasDerivAt_log (ne_of_gt ht0)
-      have hl2 : HasDerivAt (fun s => Real.log (1 - s)) ((-1) / (1 - t)) t := by
-        simpa using ((hasDerivAt_id t).const_sub (1 : ℝ)).log (by linarith : 1 - t ≠ 0)
-      exact hl1.mul hl2
-    refine ((h1.add h2).add h3).congr_deriv ?_
-    have hne1 : t ≠ 0 := ne_of_gt ht0
-    have hne2 : 1 - t ≠ 0 := by linarith
-    have hsub : 1 - (1 - t) = t := by ring
-    rw [hsub]
-    field_simp [hne1, hne2]
-    ring
-  exact eq_of_tendsto_nhdsGT_of_hasDerivAt_zero (f := f) hx.1 hlim hc hd
+    Li 2 x + Li 2 (1 - x) + Real.log x * Real.log (1 - x) = Z2 := by
+  have := cL2
+  refine eq_of_tendsto_nhdsGT_of_hasDerivAt_zero (b := x) hx.1
+    (tendsto_of_eq ((tendsto_of_cont (f := fun t => Li 2 t + Li 2 (1 - t)) (by fun_prop) rfl).add
+      tendsto_log_mul_log_one_sub) (fun _ => rfl) (by simp [Li_zero, Z2]))
+    (fun t ht => by fun_prop (disch := exact ne_of_gt (by linarith [ht.1, ht.2, hx.2])))
+    fun t ht => ?_
+  have ht1 : t < 1 := ht.2.trans hx.2
+  refine (((hasDerivAt_Li2 (abs_lt.mpr ⟨by linarith [ht.1], ht1⟩) ht.1.ne').add
+    (hasDerivAt_Li2_comp ((hasDerivAt_id' t).const_sub 1)
+      (abs_lt.mpr ⟨by linarith, by linarith [ht.1]⟩) (by linarith))).add
+    ((Real.hasDerivAt_log ht.1.ne').mul (hasDerivAt_log_one_sub ht1))).congr_deriv ?_
+  rw [sub_sub_cancel]
+  field_simp [ht.1.ne', (by linarith : 1 - t ≠ 0)]
+  ring
 
-private lemma Li2_half : Li2 (1 / 2) = (1 / 2) * Z2 - (1 / 2) * (Real.log 2) ^ 2 := by
+private lemma Li2_half : Li 2 (1 / 2) = (1 / 2) * Z2 - (1 / 2) * (Real.log 2) ^ 2 := by
   have h := Li2_euler_reflection (x := 1 / 2) (by norm_num)
   have h12 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
   have hlog : Real.log (1 / 2 : ℝ) = -Real.log 2 := by rw [one_div, Real.log_inv]
@@ -407,172 +231,71 @@ private lemma Li2_half : Li2 (1 / 2) = (1 / 2) * Z2 - (1 / 2) * (Real.log 2) ^ 2
 
 /-- Landen identity for Li2 on (-1, 1/2]. -/
 private lemma Li2_landen {x : ℝ} (hx1 : -1 < x) (hx2 : x ≤ 1 / 2) :
-    Li2 x + Li2 (-x / (1 - x)) + (1 / 2) * (Real.log (1 - x)) ^ 2 = 0 := by
-  set f : ℝ → ℝ := fun t => Li2 t + Li2 (-t / (1 - t)) + (1 / 2) * (Real.log (1 - t)) ^ 2
-  have hf0 : f 0 = 0 := by simp [f, Li2_zero, Real.log_one]
-  have hd_pt : ∀ t : ℝ, -1 < t → t < 1 / 2 → t ≠ 0 → HasDerivAt f 0 t := by
+    Li 2 x + Li 2 (-x / (1 - x)) + (1 / 2) * (Real.log (1 - x)) ^ 2 = 0 := by
+  have := cL2
+  have hd : ∀ t, -1 < t → t < 1 / 2 → t ≠ 0 → HasDerivAt
+      (fun t => Li 2 t + Li 2 (-t / (1 - t)) + (1 / 2) * (Real.log (1 - t)) ^ 2) 0 t := by
     intro t ht1 ht2 ht0
     have h1mt : 0 < 1 - t := by linarith
-    have h1mt_ne : 1 - t ≠ 0 := ne_of_gt h1mt
-    have hu_abs : |-t / (1 - t)| < 1 := by
-      rw [abs_div, abs_neg, abs_of_pos h1mt, div_lt_one h1mt]
-      rcases lt_or_gt_of_ne ht0 with hneg | hpos
-      · rw [abs_of_neg hneg]; linarith
-      · rw [abs_of_pos hpos]; linarith
-    have hu_ne : -t / (1 - t) ≠ 0 := div_ne_zero (neg_ne_zero.mpr ht0) h1mt_ne
-    have h1 : HasDerivAt Li2 (-Real.log (1 - t) / t) t :=
-      hasDerivAt_Li2 (abs_lt.mpr ⟨ht1, by linarith⟩) ht0
-    have hu_deriv : HasDerivAt (fun s => -s / (1 - s)) (-1 / (1 - t) ^ 2) t := by
-      have hn : HasDerivAt (fun s => -s) (-1) t := (hasDerivAt_id t).neg
-      have hd : HasDerivAt (fun s => 1 - s) (-1) t := by
-        simpa using (hasDerivAt_id t).const_sub (1 : ℝ)
-      exact (hn.div hd h1mt_ne).congr_deriv (by ring)
-    have h2 : HasDerivAt (fun s => Li2 (-s / (1 - s)))
-        (-Real.log (1 - (-t / (1 - t))) * ((-1 / (1 - t) ^ 2) / (-t / (1 - t)))) t :=
-      hasDerivAt_Li2_comp hu_deriv hu_abs hu_ne
-    have h3 : HasDerivAt (fun s => (1 / 2 : ℝ) * (Real.log (1 - s)) ^ 2)
-        ((1 / 2 : ℝ) * (2 * Real.log (1 - t) * ((-1) / (1 - t)))) t := by
-      have hl : HasDerivAt (fun s => Real.log (1 - s)) ((-1) / (1 - t)) t := by
-        simpa using ((hasDerivAt_id t).const_sub (1 : ℝ)).log h1mt_ne
-      exact ((hl.pow 2).const_mul (1 / 2 : ℝ)).congr_deriv (by ring)
-    refine ((h1.add h2).add h3).congr_deriv ?_
-    have h1mu : 1 - (-t / (1 - t)) = (1 - t)⁻¹ := by field_simp [h1mt_ne]; ring
+    refine (((hasDerivAt_Li2 (abs_lt.mpr ⟨ht1, by linarith⟩) ht0).add
+      (hasDerivAt_Li2_comp ((hasDerivAt_id' t).fun_neg.fun_div ((hasDerivAt_id' t).const_sub 1) h1mt.ne')
+        (abs_lt.mpr ⟨by rw [lt_div_iff₀ h1mt]; linarith, by rw [div_lt_one h1mt]; linarith⟩)
+        (div_ne_zero (neg_ne_zero.mpr ht0) h1mt.ne'))).add
+      (((hasDerivAt_log_one_sub (by linarith)).fun_pow 2).const_mul (1 / 2))).congr_deriv ?_
+    have h1mu : 1 - (-t / (1 - t)) = (1 - t)⁻¹ := by field_simp; ring
     rw [h1mu, Real.log_inv]
-    field_simp [ht0, h1mt_ne]
+    norm_num
+    field_simp
     ring
-  have hc_on : ∀ a b : ℝ, -1 < a → b ≤ 1 / 2 → ContinuousOn f (Icc a b) := by
-    intro a b ha hb
-    have hu_cont : ContinuousOn (fun t : ℝ => -t / (1 - t)) (Icc a b) :=
-      continuousOn_id.neg.div (continuousOn_const.sub continuousOn_id)
-        (fun t ht => by dsimp; linarith [ht.2, hb])
-    have hu_maps : MapsTo (fun t : ℝ => -t / (1 - t)) (Icc a b) (Icc (-1) 1) := by
-      intro t ht
-      have h1mt : 0 < 1 - t := by linarith [ht.2, hb]
-      constructor
-      · rw [le_div_iff₀ h1mt]; linarith [ht.2, hb]
-      · rw [div_le_iff₀ h1mt]; linarith [ht.1, ha]
-    refine ((continuousOn_Li2.mono (fun t ht => ⟨by linarith [ht.1, ha], by linarith [ht.2, hb]⟩)).add
-      (continuousOn_Li2.comp hu_cont hu_maps)).add ?_
-    refine continuousOn_const.mul ((ContinuousOn.log (continuousOn_const.sub continuousOn_id)
-      (fun t ht => by dsimp; linarith [ht.2, hb])).pow 2)
-  rcases lt_trichotomy x 0 with hneg | rfl | hpos
-  · have h := eq_of_continuousOn_of_hasDerivAt_zero hneg.le (hc_on x 0 hx1 (by norm_num))
-      (fun t ht => hd_pt t (lt_trans hx1 ht.1) (by linarith [ht.2]) (ne_of_lt ht.2))
-    dsimp [f] at h hf0; linarith
-  · exact hf0
-  · have h := eq_of_continuousOn_of_hasDerivAt_zero hpos.le (hc_on 0 x (by norm_num) hx2)
-      (fun t ht => hd_pt t (by linarith [ht.1]) (lt_of_lt_of_le ht.2 hx2) (ne_of_gt ht.1))
-    dsimp [f] at h hf0; linarith
+  rcases lt_trichotomy x 0 with h | rfl | h
+  · have h := eq_of_hasDerivAt_zero h.le
+      (fun t ht => by fun_prop (disch := exact ne_of_gt (by linarith [ht.2])))
+      fun t ht => hd t (by linarith [ht.1]) (by linarith [ht.2]) ht.2.ne
+    norm_num [Li_zero] at h ⊢
+    linarith
+  · simp [Li_zero]
+  · have h := eq_of_hasDerivAt_zero h.le
+      (fun t ht => by fun_prop (disch := exact ne_of_gt (by linarith [ht.2])))
+      fun t ht => hd t (by linarith [ht.1]) (by linarith [ht.2]) ht.1.ne'
+    norm_num [Li_zero] at h ⊢
+    linarith
 
 /-- Landen identity for Li3 on (0, 1/2]. -/
 private lemma Li3_landen {x : ℝ} (hx1 : 0 < x) (hx2 : x ≤ 1 / 2) :
-    Li3 x + Li3 (1 - x) + Li3 (-x / (1 - x))
+    Li 3 x + Li 3 (1 - x) + Li 3 (-x / (1 - x))
       - (1 / 6) * (Real.log (1 - x)) ^ 3
       + (1 / 2) * Real.log x * (Real.log (1 - x)) ^ 2
       - Z2 * Real.log (1 - x) = Z3 := by
-  set f : ℝ → ℝ := fun t =>
-    Li3 t + Li3 (1 - t) + Li3 (-t / (1 - t))
-      - (1 / 6) * (Real.log (1 - t)) ^ 3
-      + (1 / 2) * Real.log t * (Real.log (1 - t)) ^ 2
-      - Z2 * Real.log (1 - t)
-  have hc : ContinuousOn f (Ioc 0 x) := by
-    have hu_cont : ContinuousOn (fun t : ℝ => -t / (1 - t)) (Ioc 0 x) :=
-      continuousOn_id.neg.div (continuousOn_const.sub continuousOn_id)
-        (fun t ht => by dsimp; linarith [ht.2, hx2])
-    have hu_maps : MapsTo (fun t : ℝ => -t / (1 - t)) (Ioc 0 x) (Icc (-1) 1) := by
-      intro t ht
-      have h1mt : 0 < 1 - t := by linarith [ht.2, hx2]
-      exact ⟨by rw [le_div_iff₀ h1mt]; linarith [ht.2, hx2],
-             by rw [div_le_iff₀ h1mt]; linarith [ht.1]⟩
-    have hlog1 : ContinuousOn (fun t => Real.log (1 - t)) (Ioc 0 x) :=
-      ContinuousOn.log (continuousOn_const.sub continuousOn_id)
-        (fun t ht => by dsimp; linarith [ht.2, hx2])
-    have hlog0 : ContinuousOn (fun t => Real.log t) (Ioc 0 x) :=
-      ContinuousOn.log continuousOn_id (fun t ht => ne_of_gt ht.1)
-    exact (((((continuousOn_Li3.mono (fun t ht => ⟨by linarith [ht.1], by linarith [ht.2, hx2]⟩)).add
-      (continuousOn_Li3.comp (continuousOn_const.sub continuousOn_id)
-        (fun t ht => by dsimp; exact ⟨by linarith [ht.2, hx2], by linarith [ht.1]⟩))).add
-      (continuousOn_Li3.comp hu_cont hu_maps)).sub
-      (continuousOn_const.mul (hlog1.pow 3))).add
-      ((continuousOn_const.mul hlog0).mul (hlog1.pow 2))).sub
-      (continuousOn_const.mul hlog1)
-  have hlim : Tendsto f (𝓝[>] 0) (𝓝 Z3) := by
-    have h1 : Tendsto Li3 (𝓝[>] 0) (𝓝 0) := by
-      simpa [Li3_zero] using (continuousAt_Li3 (by norm_num : |(0 : ℝ)| < 1)).tendsto.mono_left
-        nhdsWithin_le_nhds
-    have h2 : Tendsto (fun t => Li3 (1 - t)) (𝓝[>] 0) (𝓝 Z3) :=
-      tendsto_Li3_nhdsLT_one.comp tendsto_one_sub_nhdsGT_zero
-    have hu0 : Tendsto (fun t : ℝ => -t / (1 - t)) (𝓝[>] 0) (𝓝 0) := by
-      have hc0 : ContinuousAt (fun t : ℝ => -t / (1 - t)) 0 :=
-        continuousAt_id.neg.div (continuousAt_const.sub continuousAt_id) (by norm_num)
-      simpa using hc0.tendsto.mono_left nhdsWithin_le_nhds
-    have h3 : Tendsto (fun t => Li3 (-t / (1 - t))) (𝓝[>] 0) (𝓝 0) := by
-      have hc0 := (continuousAt_Li3 (by norm_num : |(0 : ℝ)| < 1)).tendsto
-      rw [Li3_zero] at hc0
-      exact hc0.comp hu0
-    have hlog1 : Tendsto (fun t : ℝ => Real.log (1 - t)) (𝓝[>] 0) (𝓝 0) := by
-      have hc0 : ContinuousAt (fun t : ℝ => Real.log (1 - t)) 0 :=
-        (continuousAt_const.sub continuousAt_id).log (by norm_num)
-      simpa [Real.log_one] using hc0.tendsto.mono_left nhdsWithin_le_nhds
-    have h4 : Tendsto (fun t => (1 / 6 : ℝ) * (Real.log (1 - t)) ^ 3) (𝓝[>] 0) (𝓝 0) := by
-      simpa using (hlog1.pow 3).const_mul (1 / 6 : ℝ)
-    have h5 : Tendsto (fun t => (1 / 2 : ℝ) * Real.log t * (Real.log (1 - t)) ^ 2) (𝓝[>] 0) (𝓝 0) := by
-      have h5' := tendsto_log_one_sub_sq_mul_log_nhdsGT_zero.const_mul (1 / 2 : ℝ)
-      simp only [mul_zero] at h5'
-      refine h5'.congr' ?_
-      filter_upwards with t
-      ring
-    have h6 : Tendsto (fun t => Z2 * Real.log (1 - t)) (𝓝[>] 0) (𝓝 0) := by
-      simpa using hlog1.const_mul Z2
-    simpa [f] using ((((h1.add h2).add h3).sub h4).add h5).sub h6
-  have hd : ∀ t ∈ Ioo 0 x, HasDerivAt f 0 t := by
-    intro t ht
-    have ht0 : 0 < t := ht.1
-    have ht12 : t < 1 / 2 := lt_of_lt_of_le ht.2 hx2
-    have h1mt : 0 < 1 - t := by linarith
-    have h1mt_ne : 1 - t ≠ 0 := ne_of_gt h1mt
-    have ht_ne : t ≠ 0 := ne_of_gt ht0
-    have hu_abs : |-t / (1 - t)| < 1 := by
-      rw [abs_div, abs_neg, abs_of_pos ht0, abs_of_pos h1mt, div_lt_one h1mt]; linarith
-    have hu_ne : -t / (1 - t) ≠ 0 := div_ne_zero (neg_ne_zero.mpr ht_ne) h1mt_ne
-    have h1 : HasDerivAt Li3 (Li2 t / t) t :=
-      hasDerivAt_Li3 (abs_lt.mpr ⟨by linarith, by linarith⟩) ht_ne
-    have h2 : HasDerivAt (fun s => Li3 (1 - s)) (Li2 (1 - t) * (-1 / (1 - t))) t :=
-      hasDerivAt_Li3_comp (by simpa using (hasDerivAt_id t).const_sub (1 : ℝ))
-        (abs_lt.mpr ⟨by linarith, by linarith⟩) h1mt_ne
-    have hu_deriv : HasDerivAt (fun s => -s / (1 - s)) (-1 / (1 - t) ^ 2) t := by
-      have hn : HasDerivAt (fun s => -s) (-1) t := (hasDerivAt_id t).neg
-      have hd : HasDerivAt (fun s => 1 - s) (-1) t := by
-        simpa using (hasDerivAt_id t).const_sub (1 : ℝ)
-      exact (hn.div hd h1mt_ne).congr_deriv (by ring)
-    have h3 : HasDerivAt (fun s => Li3 (-s / (1 - s)))
-        (Li2 (-t / (1 - t)) * ((-1 / (1 - t) ^ 2) / (-t / (1 - t)))) t :=
-      hasDerivAt_Li3_comp hu_deriv hu_abs hu_ne
-    have hl1 : HasDerivAt (fun s => Real.log (1 - s)) (-1 / (1 - t)) t := by
-      simpa using ((hasDerivAt_id t).const_sub (1 : ℝ)).log h1mt_ne
-    have hl0 : HasDerivAt (fun s => Real.log s) t⁻¹ t := Real.hasDerivAt_log ht_ne
-    have h4 : HasDerivAt (fun s => (1 / 6 : ℝ) * (Real.log (1 - s)) ^ 3)
-        ((1 / 6 : ℝ) * (3 * (Real.log (1 - t)) ^ 2 * (-1 / (1 - t)))) t :=
-      ((hl1.pow 3).const_mul (1 / 6 : ℝ)).congr_deriv (by ring)
-    have h5 : HasDerivAt (fun s => (1 / 2 : ℝ) * Real.log s * (Real.log (1 - s)) ^ 2)
-        (((1 / 2 : ℝ) * t⁻¹) * (Real.log (1 - t)) ^ 2
-          + ((1 / 2 : ℝ) * Real.log t) * (2 * Real.log (1 - t) * (-1 / (1 - t)))) t :=
-      ((hl0.const_mul (1 / 2 : ℝ)).mul (hl1.pow 2)).congr_deriv
-        (by dsimp only [Pi.pow_apply]; ring)
-    have h6 : HasDerivAt (fun s => Z2 * Real.log (1 - s)) (Z2 * (-1 / (1 - t))) t :=
-      hl1.const_mul Z2
-    refine (((((h1.add h2).add h3).sub h4).add h5).sub h6).congr_deriv ?_
-    have hEuler := Li2_euler_reflection (x := t) ⟨ht0, by linarith⟩
-    have hLanden := Li2_landen (x := t) (by linarith) ht12.le
-    have hLi2_1mt : Li2 (1 - t) = Z2 - Li2 t - Real.log t * Real.log (1 - t) := by linarith
-    have hLi2_u : Li2 (-t / (1 - t)) = -Li2 t - (1 / 2) * (Real.log (1 - t)) ^ 2 := by linarith
-    rw [hLi2_1mt, hLi2_u]
-    field_simp [ht_ne, h1mt_ne]
-    ring
-  exact eq_of_tendsto_nhdsGT_of_hasDerivAt_zero (f := f) hx1 hlim hc hd
+  have := cL3
+  apply eq_of_tendsto_nhdsGT_of_hasDerivAt_zero (b := x) hx1
+  · exact tendsto_of_eq ((tendsto_of_cont (f := fun t => Li 3 t + Li 3 (1 - t) + Li 3 (-t / (1 - t))
+      - (1 / 6) * (Real.log (1 - t)) ^ 3 - Z2 * Real.log (1 - t)) (by fun_prop (disch := norm_num))
+      rfl).add (tendsto_log_mul_log_one_sub_sq.const_mul (1 / 2))) (fun _ => by ring)
+      (by simp [Li_zero, Z3])
+  · exact fun t ht => by fun_prop (disch := exact ne_of_gt (by linarith [ht.1, ht.2]))
+  intro t ht
+  have ht12 : t < 1 / 2 := ht.2.trans_le hx2
+  have h1mt : 0 < 1 - t := by linarith
+  have hl1 := hasDerivAt_log_one_sub (by linarith : t < 1)
+  refine ((((((hasDerivAt_Li3 (abs_lt.mpr ⟨by linarith [ht.1], by linarith⟩) ht.1.ne').add
+    (hasDerivAt_Li3_comp ((hasDerivAt_id' t).const_sub 1)
+      (abs_lt.mpr ⟨by linarith, by linarith [ht.1]⟩) h1mt.ne')).add
+    (hasDerivAt_Li3_comp ((hasDerivAt_id' t).fun_neg.fun_div ((hasDerivAt_id' t).const_sub 1) h1mt.ne')
+      (abs_lt.mpr ⟨by rw [lt_div_iff₀ h1mt]; linarith, by rw [div_lt_one h1mt]; linarith [ht.1]⟩)
+      (div_ne_zero (neg_ne_zero.mpr ht.1.ne') h1mt.ne'))).sub
+    ((hl1.fun_pow 3).const_mul (1 / 6))).add
+    (((Real.hasDerivAt_log ht.1.ne').const_mul (1 / 2)).mul (hl1.fun_pow 2))).sub
+    (hl1.const_mul Z2)).congr_deriv ?_
+  have hE := Li2_euler_reflection ⟨ht.1, by linarith⟩
+  have hL := Li2_landen (x := t) (by linarith [ht.1]) ht12.le
+  rw [show Li 2 (1 - t) = Z2 - Li 2 t - Real.log t * Real.log (1 - t) by linarith,
+    show Li 2 (-t / (1 - t)) = -Li 2 t - (1 / 2) * (Real.log (1 - t)) ^ 2 by linarith]
+  field_simp [ht.1.ne']
+  ring
+
 
 private lemma Li3_half :
-    Li3 (1 / 2) = (7 / 8) * Z3 - (1 / 2) * Z2 * Real.log 2 + (1 / 6) * (Real.log 2) ^ 3 := by
+    Li 3 (1 / 2) = (7 / 8) * Z3 - (1 / 2) * Z2 * Real.log 2 + (1 / 6) * (Real.log 2) ^ 3 := by
   have h := Li3_landen (x := 1 / 2) (by norm_num) (by norm_num)
   have h1 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
   have h2 : -(1 / 2 : ℝ) / (1 - 1 / 2) = -1 := by norm_num
@@ -581,27 +304,40 @@ private lemma Li3_half :
   linarith
 
 /-! #### Spence-Kummer 1-variable specialization at x = 1/2 on [1/2, 2/3] -/
+-- Change note (shortening): Removed: sk_arg_Icc. Rewritten: skA, skB, skS, skA_eq_zero,
+-- skB_eq_zero, skS_eq_skR, Li3_third_relation. Added: sk_cont, hasDerivAt_log_two_mul.
 
 private noncomputable def skA (y : ℝ) : ℝ :=
-  -Li2 (2 * (1 - y) ^ 2 / y) + Li2 (y / 2) - Li2 (1 / (2 * y))
-    + 2 * Li2 ((1 - y) / y) - 2 * Li2 (-y / (2 * (1 - y))) - 2 * Li2 y
+  -Li 2 (2 * (1 - y) ^ 2 / y) + Li 2 (y / 2) - Li 2 (1 / (2 * y))
+    + 2 * Li 2 ((1 - y) / y) - 2 * Li 2 (-y / (2 * (1 - y))) - 2 * Li 2 y
     - (Real.log (2 * (1 - y))) ^ 2
 
 private noncomputable def skB (y : ℝ) : ℝ :=
-  -2 * Li2 (2 * (1 - y) ^ 2 / y) + 2 * Li2 (2 * (1 - y)) + 2 * Li2 ((1 - y) / y)
-    + 2 * Li2 (-(1 - y)) - 2 * Li2 (-y / (2 * (1 - y)))
+  -2 * Li 2 (2 * (1 - y) ^ 2 / y) + 2 * Li 2 (2 * (1 - y)) + 2 * Li 2 ((1 - y) / y)
+    + 2 * Li 2 (-(1 - y)) - 2 * Li 2 (-y / (2 * (1 - y)))
     - (2 * Z2 - 2 * Real.log y * Real.log (2 * (1 - y)) + (Real.log (2 * (1 - y))) ^ 2)
 
 private noncomputable def skS (y : ℝ) : ℝ :=
-  Li3 (2 * (1 - y) ^ 2 / y) + Li3 (y / 2) + Li3 (1 / (2 * y))
-    - 2 * Li3 (2 * (1 - y)) - 2 * Li3 ((1 - y) / y)
-    - 2 * Li3 (-(1 - y)) - 2 * Li3 (-y / (2 * (1 - y)))
-    - 2 * Li3 (1 / 2) - 2 * Li3 y
+  Li 3 (2 * (1 - y) ^ 2 / y) + Li 3 (y / 2) + Li 3 (1 / (2 * y))
+    - 2 * Li 3 (2 * (1 - y)) - 2 * Li 3 ((1 - y) / y)
+    - 2 * Li 3 (-(1 - y)) - 2 * Li 3 (-y / (2 * (1 - y)))
+    - 2 * Li 3 (1 / 2) - 2 * Li 3 y
 
 private noncomputable def skR (y : ℝ) : ℝ :=
   -2 * Z3 - 2 * Z2 * Real.log (2 * (1 - y))
     + Real.log y * (Real.log (2 * (1 - y))) ^ 2
     - (1 / 3) * (Real.log (2 * (1 - y))) ^ 3
+
+private lemma sk_cont {g : ℝ → ℝ} (hg : Continuous g) {t : ℝ} (ht : t ∈ Icc (1 / 2 : ℝ) (2 / 3)) :
+    ContinuousAt (fun s => g (2 * (1 - s) ^ 2 / s)) t ∧ ContinuousAt (fun s => g (s / 2)) t ∧
+    ContinuousAt (fun s => g (1 / (2 * s))) t ∧ ContinuousAt (fun s => g (2 * (1 - s))) t ∧
+    ContinuousAt (fun s => g ((1 - s) / s)) t ∧ ContinuousAt (fun s => g (-(1 - s))) t ∧
+    ContinuousAt (fun s => g (-s / (2 * (1 - s)))) t ∧
+    ContinuousAt (fun s => g (Real.log (2 * (1 - s)))) t ∧ ContinuousAt (fun s => g (Real.log s)) t := by
+  have h0 : t ≠ 0 := ne_of_gt (by linarith [ht.1])
+  have h1 : 2 * t ≠ 0 := ne_of_gt (by linarith [ht.1])
+  have h2 : 2 * (1 - t) ≠ 0 := ne_of_gt (by linarith [ht.2])
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> fun_prop (disch := assumption)
 
 private lemma sk_arg_bounds {y : ℝ} (hy : y ∈ Ioo (1 / 2 : ℝ) (2 / 3)) :
     0 < y ∧ 0 < 1 - y ∧ 0 < 2 * y - 1 ∧ 0 < 2 - y ∧
@@ -626,32 +362,10 @@ private lemma sk_arg_bounds {y : ℝ} (hy : y ∈ Ioo (1 / 2 : ℝ) (2 / 3)) :
         div_lt_one (by positivity)]; linarith
   · rw [abs_of_pos h1]; linarith
 
-private lemma sk_arg_Icc {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) :
-    2 * (1 - y) ^ 2 / y ∈ Icc (-1 : ℝ) 1 ∧
-    y / 2 ∈ Icc (-1 : ℝ) 1 ∧
-    1 / (2 * y) ∈ Icc (-1 : ℝ) 1 ∧
-    2 * (1 - y) ∈ Icc (-1 : ℝ) 1 ∧
-    (1 - y) / y ∈ Icc (-1 : ℝ) 1 ∧
-    -(1 - y) ∈ Icc (-1 : ℝ) 1 ∧
-    -y / (2 * (1 - y)) ∈ Icc (-1 : ℝ) 1 ∧
-    y ∈ Icc (-1 : ℝ) 1 := by
-  have hy1 : 1 / 2 ≤ y := hy.1
-  have hy2 : y ≤ 2 / 3 := hy.2
-  have h1 : 0 < y := by linarith
-  have h2 : 0 < 1 - y := by linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨by linarith [show (0 : ℝ) ≤ 2 * (1 - y) ^ 2 / y by positivity],
-           (div_le_one h1).mpr (by nlinarith)⟩
-  · exact ⟨by linarith, by linarith⟩
-  · exact ⟨by linarith [show (0 : ℝ) ≤ 1 / (2 * y) by positivity],
-           (div_le_one (by positivity)).mpr (by linarith)⟩
-  · exact ⟨by linarith, by linarith⟩
-  · exact ⟨by linarith [show (0 : ℝ) ≤ (1 - y) / y by positivity],
-           (div_le_one h1).mpr (by linarith)⟩
-  · exact ⟨by linarith, by linarith⟩
-  · exact ⟨(le_div_iff₀ (by positivity : 0 < 2 * (1 - y))).mpr (by linarith),
-           (div_le_iff₀ (by positivity : 0 < 2 * (1 - y))).mpr (by linarith)⟩
-  · exact ⟨by linarith, by linarith⟩
+private lemma hasDerivAt_log_two_mul {t : ℝ} (ht : 0 < 1 - t) :
+    HasDerivAt (fun s => Real.log (2 * (1 - s))) (-1 / (1 - t)) t :=
+  ((((hasDerivAt_id' t).const_sub 1).const_mul 2).log (mul_pos two_pos ht).ne').congr_deriv
+    (mul_div_mul_left _ _ two_ne_zero)
 
 private lemma hasDerivAt_sk_args {y : ℝ} (hy : y ∈ Ioo (1 / 2 : ℝ) (2 / 3)) :
     HasDerivAt (fun t : ℝ => 2 * (1 - t) ^ 2 / t)
@@ -687,43 +401,7 @@ private lemma hasDerivAt_sk_args {y : ℝ} (hy : y ∈ Ioo (1 / 2 : ℝ) (2 / 3)
       (by simp only [Pi.neg_apply, id_eq]; field_simp [hy0, h1y]; ring)
 
 private lemma skA_eq_zero {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skA y = 0 := by
-  have h0 : skA (1 / 2) = 0 := by
-    dsimp [skA]
-    have hdup := Li2_duplication (x := 1 / 2) (by norm_num)
-    norm_num [Real.log_one] at hdup ⊢
-    linarith
-  have hc : ContinuousOn skA (Icc (1 / 2) (2 / 3)) := by
-    have hm := fun t (ht : t ∈ Icc (1 / 2 : ℝ) (2 / 3)) => sk_arg_Icc ht
-    have h1 : ContinuousOn (fun t : ℝ => Li2 (2 * (1 - t) ^ 2 / t)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        ((continuousOn_const.mul ((continuousOn_const.sub continuousOn_id).pow 2)).div
-          continuousOn_id (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).1)
-    have h2 : ContinuousOn (fun t : ℝ => Li2 (t / 2)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp (continuousOn_id.div_const 2)
-        (fun t ht => (hm t ht).2.1)
-    have h3 : ContinuousOn (fun t : ℝ => Li2 (1 / (2 * t))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        (continuousOn_const.div (continuousOn_const.mul continuousOn_id)
-          (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).2.2.1)
-    have h5 : ContinuousOn (fun t : ℝ => Li2 ((1 - t) / t)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        ((continuousOn_const.sub continuousOn_id).div continuousOn_id
-          (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).2.2.2.2.1)
-    have h7 : ContinuousOn (fun t : ℝ => Li2 (-t / (2 * (1 - t)))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        (continuousOn_id.neg.div (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-          (fun t ht => by dsimp; linarith [ht.2]))
-        (fun t ht => (hm t ht).2.2.2.2.2.2.1)
-    have h9 : ContinuousOn (fun t : ℝ => Li2 t) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.mono (fun t ht => (hm t ht).2.2.2.2.2.2.2)
-    have hlog : ContinuousOn (fun t : ℝ => (Real.log (2 * (1 - t))) ^ 2) (Icc (1 / 2) (2 / 3)) :=
-      (ContinuousOn.log (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-        (fun t ht => by dsimp; linarith [ht.2])).pow 2
-    exact (((((h1.neg.add h2).sub h3).add (continuousOn_const.mul h5)).sub
-      (continuousOn_const.mul h7)).sub (continuousOn_const.mul h9)).sub hlog
+  have := cL2
   have hd : ∀ t ∈ Ioo (1 / 2 : ℝ) (2 / 3), HasDerivAt skA 0 t := by
     intro t ht
     obtain ⟨ht0, h1t, h2t1, h2mt, hb1, hb2, hb3, _, hb5, _, hb7, hb9⟩ := sk_arg_bounds ht
@@ -739,10 +417,7 @@ private lemma skA_eq_zero {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skA
     have hd7 := (hasDerivAt_Li2_comp ha7 hb7
       (div_ne_zero (neg_ne_zero.mpr ht_ne) (by positivity))).const_mul (2 : ℝ)
     have hd9 := (hasDerivAt_Li2 hb9 ht_ne).const_mul (2 : ℝ)
-    have hdv : HasDerivAt (fun s : ℝ => Real.log (2 * (1 - s))) (-1 / (1 - t)) t := by
-      have hlin : HasDerivAt (fun s : ℝ => 2 * (1 - s)) (-2) t := by
-        simpa using ((hasDerivAt_id t).const_sub (1 : ℝ)).const_mul (2 : ℝ)
-      exact (hlin.log (by positivity : 2 * (1 - t) ≠ 0)).congr_deriv (by field_simp [h1t_ne])
+    have hdv := hasDerivAt_log_two_mul h1t
     have hdlog : HasDerivAt (fun s : ℝ => (Real.log (2 * (1 - s))) ^ 2)
         (2 * Real.log (2 * (1 - t)) * (-1 / (1 - t))) t :=
       (hdv.pow 2).congr_deriv (by ring)
@@ -761,48 +436,18 @@ private lemma skA_eq_zero {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skA
         Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) h1t_ne]
     field_simp [ht_ne, h1t_ne]
     ring
-  have h := eq_of_continuousOn_of_hasDerivAt_zero hy.1
-    (hc.mono (fun t ht => ⟨ht.1, le_trans ht.2 hy.2⟩))
-    (fun t ht => hd t ⟨ht.1, lt_of_lt_of_le ht.2 hy.2⟩)
-  linarith [h0]
+  rw [← eq_of_hasDerivAt_zero hy.1 (fun t ht => by
+    obtain ⟨c1, c2, c3, -, c5, -, c7, -, -⟩ := sk_cont cL2 ⟨ht.1, ht.2.trans hy.2⟩
+    obtain ⟨-, -, -, -, -, -, -, l1, -⟩ := sk_cont continuous_id ⟨ht.1, ht.2.trans hy.2⟩
+    exact (((((c1.neg.add c2).sub c3).add (c5.const_mul 2)).sub (c7.const_mul 2)).sub
+      (cL2.continuousAt.const_mul 2)).sub (l1.pow 2))
+    fun t ht => hd t ⟨ht.1, ht.2.trans_le hy.2⟩]
+  have hdup := Li_duplication le_rfl (x := 1 / 2) (by norm_num)
+  norm_num [skA] at hdup ⊢
+  linarith
 
 private lemma skB_eq_zero {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skB y = 0 := by
-  have h0 : skB (1 / 2) = 0 := by
-    dsimp [skB]
-    norm_num [Li2_one, Real.log_one]
-  have hc : ContinuousOn skB (Icc (1 / 2) (2 / 3)) := by
-    have hm := fun t (ht : t ∈ Icc (1 / 2 : ℝ) (2 / 3)) => sk_arg_Icc ht
-    have h1 : ContinuousOn (fun t : ℝ => Li2 (2 * (1 - t) ^ 2 / t)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        ((continuousOn_const.mul ((continuousOn_const.sub continuousOn_id).pow 2)).div
-          continuousOn_id (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).1)
-    have h4 : ContinuousOn (fun t : ℝ => Li2 (2 * (1 - t))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-        (fun t ht => (hm t ht).2.2.2.1)
-    have h5 : ContinuousOn (fun t : ℝ => Li2 ((1 - t) / t)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        ((continuousOn_const.sub continuousOn_id).div continuousOn_id
-          (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).2.2.2.2.1)
-    have h6 : ContinuousOn (fun t : ℝ => Li2 (-(1 - t))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp (continuousOn_const.sub continuousOn_id).neg
-        (fun t ht => (hm t ht).2.2.2.2.2.1)
-    have h7 : ContinuousOn (fun t : ℝ => Li2 (-t / (2 * (1 - t)))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li2.comp
-        (continuousOn_id.neg.div (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-          (fun t ht => by dsimp; linarith [ht.2]))
-        (fun t ht => (hm t ht).2.2.2.2.2.2.1)
-    have hlv : ContinuousOn (fun t : ℝ => Real.log (2 * (1 - t))) (Icc (1 / 2) (2 / 3)) :=
-      ContinuousOn.log (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-        (fun t ht => by dsimp; linarith [ht.2])
-    have hly : ContinuousOn (fun t : ℝ => Real.log t) (Icc (1 / 2) (2 / 3)) :=
-      ContinuousOn.log continuousOn_id (fun t ht => by linarith [ht.1])
-    exact (((((continuousOn_const.mul h1).add (continuousOn_const.mul h4)).add
-      (continuousOn_const.mul h5)).add (continuousOn_const.mul h6)).sub
-      (continuousOn_const.mul h7)).sub
-      ((continuousOn_const.sub ((continuousOn_const.mul hly).mul hlv)).add (hlv.pow 2))
+  have := cL2
   have hd : ∀ t ∈ Ioo (1 / 2 : ℝ) (2 / 3), HasDerivAt skB 0 t := by
     intro t ht
     obtain ⟨ht0, h1t, h2t1, h2mt, hb1, _, _, hb4, hb5, hb6, hb7, _⟩ := sk_arg_bounds ht
@@ -817,10 +462,7 @@ private lemma skB_eq_zero {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skB
     have hd6 := (hasDerivAt_Li2_comp ha6 hb6 (by linarith)).const_mul (2 : ℝ)
     have hd7 := (hasDerivAt_Li2_comp ha7 hb7
       (div_ne_zero (neg_ne_zero.mpr ht_ne) (by positivity))).const_mul (2 : ℝ)
-    have hdv : HasDerivAt (fun s : ℝ => Real.log (2 * (1 - s))) (-1 / (1 - t)) t := by
-      have hlin : HasDerivAt (fun s : ℝ => 2 * (1 - s)) (-2) t := by
-        simpa using ((hasDerivAt_id t).const_sub (1 : ℝ)).const_mul (2 : ℝ)
-      exact (hlin.log (by positivity : 2 * (1 - t) ≠ 0)).congr_deriv (by field_simp [h1t_ne])
+    have hdv := hasDerivAt_log_two_mul h1t
     have hdy : HasDerivAt (fun s : ℝ => Real.log s) t⁻¹ t := Real.hasDerivAt_log ht_ne
     have hdtail : HasDerivAt (fun s : ℝ => 2 * Z2 - 2 * Real.log s * Real.log (2 * (1 - s))
         + (Real.log (2 * (1 - s))) ^ 2)
@@ -843,64 +485,17 @@ private lemma skB_eq_zero {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skB
         Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) h1t_ne]
     field_simp [ht_ne, h1t_ne]
     ring
-  have h := eq_of_continuousOn_of_hasDerivAt_zero hy.1
-    (hc.mono (fun t ht => ⟨ht.1, le_trans ht.2 hy.2⟩))
-    (fun t ht => hd t ⟨ht.1, lt_of_lt_of_le ht.2 hy.2⟩)
-  linarith [h0]
+  rw [← eq_of_hasDerivAt_zero hy.1 (fun t ht => by
+    obtain ⟨c1, -, -, c4, c5, c6, c7, -, -⟩ := sk_cont cL2 ⟨ht.1, ht.2.trans hy.2⟩
+    obtain ⟨-, -, -, -, -, -, -, l1, l2⟩ := sk_cont continuous_id ⟨ht.1, ht.2.trans hy.2⟩
+    exact (((((c1.const_mul (-2)).add (c4.const_mul 2)).add (c5.const_mul 2)).add
+      (c6.const_mul 2)).sub (c7.const_mul 2)).sub ((continuousAt_const.sub ((l2.const_mul 2).mul
+      l1)).add (l1.pow 2)))
+    fun t ht => hd t ⟨ht.1, ht.2.trans_le hy.2⟩]
+  norm_num [skB, Z2]
 
-private lemma skS_eq_skR {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skS y = skR y := by
-  have h0 : skS (1 / 2) - skR (1 / 2) = 0 := by
-    dsimp [skS, skR]
-    have hdup := Li3_duplication (x := 1 / 2) (by norm_num)
-    norm_num [Li3_one, Real.log_one] at hdup ⊢
-    linarith
-  have hc : ContinuousOn (fun t => skS t - skR t) (Icc (1 / 2) (2 / 3)) := by
-    have hm := fun t (ht : t ∈ Icc (1 / 2 : ℝ) (2 / 3)) => sk_arg_Icc ht
-    have h1 : ContinuousOn (fun t : ℝ => Li3 (2 * (1 - t) ^ 2 / t)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.comp
-        ((continuousOn_const.mul ((continuousOn_const.sub continuousOn_id).pow 2)).div
-          continuousOn_id (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).1)
-    have h2 : ContinuousOn (fun t : ℝ => Li3 (t / 2)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.comp (continuousOn_id.div_const 2)
-        (fun t ht => (hm t ht).2.1)
-    have h3 : ContinuousOn (fun t : ℝ => Li3 (1 / (2 * t))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.comp
-        (continuousOn_const.div (continuousOn_const.mul continuousOn_id)
-          (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).2.2.1)
-    have h4 : ContinuousOn (fun t : ℝ => Li3 (2 * (1 - t))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.comp
-        (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-        (fun t ht => (hm t ht).2.2.2.1)
-    have h5 : ContinuousOn (fun t : ℝ => Li3 ((1 - t) / t)) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.comp
-        ((continuousOn_const.sub continuousOn_id).div continuousOn_id
-          (fun t ht => by dsimp; linarith [ht.1]))
-        (fun t ht => (hm t ht).2.2.2.2.1)
-    have h6 : ContinuousOn (fun t : ℝ => Li3 (-(1 - t))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.comp (continuousOn_const.sub continuousOn_id).neg
-        (fun t ht => (hm t ht).2.2.2.2.2.1)
-    have h7 : ContinuousOn (fun t : ℝ => Li3 (-t / (2 * (1 - t)))) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.comp
-        (continuousOn_id.neg.div (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-          (fun t ht => by dsimp; linarith [ht.2]))
-        (fun t ht => (hm t ht).2.2.2.2.2.2.1)
-    have h9 : ContinuousOn (fun t : ℝ => Li3 t) (Icc (1 / 2) (2 / 3)) :=
-      continuousOn_Li3.mono (fun t ht => (hm t ht).2.2.2.2.2.2.2)
-    have hlv : ContinuousOn (fun t : ℝ => Real.log (2 * (1 - t))) (Icc (1 / 2) (2 / 3)) :=
-      ContinuousOn.log (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-        (fun t ht => by dsimp; linarith [ht.2])
-    have hly : ContinuousOn (fun t : ℝ => Real.log t) (Icc (1 / 2) (2 / 3)) :=
-      ContinuousOn.log continuousOn_id (fun t ht => by linarith [ht.1])
-    have hcS : ContinuousOn skS (Icc (1 / 2) (2 / 3)) :=
-      (((((((h1.add h2).add h3).sub (continuousOn_const.mul h4)).sub
-        (continuousOn_const.mul h5)).sub (continuousOn_const.mul h6)).sub
-        (continuousOn_const.mul h7)).sub continuousOn_const).sub (continuousOn_const.mul h9)
-    have hcR : ContinuousOn skR (Icc (1 / 2) (2 / 3)) :=
-      (((continuousOn_const.sub (continuousOn_const.mul hlv)).add
-        (hly.mul (hlv.pow 2))).sub (continuousOn_const.mul (hlv.pow 3)))
-    exact hcS.sub hcR
+private lemma skS_eq_skR : skS (2 / 3) = skR (2 / 3) := by
+  have := cL3
   have hd : ∀ t ∈ Ioo (1 / 2 : ℝ) (2 / 3), HasDerivAt (fun s => skS s - skR s) 0 t := by
     intro t ht
     obtain ⟨ht0, h1t, _, _, hb1, hb2, hb3, hb4, hb5, hb6, hb7, hb9⟩ := sk_arg_bounds ht
@@ -915,13 +510,10 @@ private lemma skS_eq_skR {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skS 
     have hd6 := (hasDerivAt_Li3_comp ha6 hb6 (by linarith)).const_mul (2 : ℝ)
     have hd7 := (hasDerivAt_Li3_comp ha7 hb7
       (div_ne_zero (neg_ne_zero.mpr ht_ne) (by positivity))).const_mul (2 : ℝ)
-    have hd8 := hasDerivAt_const t (2 * Li3 (1 / 2))
+    have hd8 := hasDerivAt_const t (2 * Li 3 (1 / 2))
     have hd9 := (hasDerivAt_Li3 hb9 ht_ne).const_mul (2 : ℝ)
     have hdS := (((((((hd1.add hd2).add hd3).sub hd4).sub hd5).sub hd6).sub hd7).sub hd8).sub hd9
-    have hdv : HasDerivAt (fun s : ℝ => Real.log (2 * (1 - s))) (-1 / (1 - t)) t := by
-      have hlin : HasDerivAt (fun s : ℝ => 2 * (1 - s)) (-2) t := by
-        simpa using ((hasDerivAt_id t).const_sub (1 : ℝ)).const_mul (2 : ℝ)
-      exact (hlin.log (by positivity : 2 * (1 - t) ≠ 0)).congr_deriv (by field_simp [h1t_ne])
+    have hdv := hasDerivAt_log_two_mul h1t
     have hdy : HasDerivAt (fun s : ℝ => Real.log s) t⁻¹ t := Real.hasDerivAt_log ht_ne
     have hdR1 := (hasDerivAt_const t (-2 * Z3)).sub (hdv.const_mul (2 * Z2))
     have hdR2 : HasDerivAt (fun s : ℝ => Real.log s * (Real.log (2 * (1 - s))) ^ 2)
@@ -948,36 +540,41 @@ private lemma skS_eq_skR {y : ℝ} (hy : y ∈ Icc (1 / 2 : ℝ) (2 / 3)) : skS 
         1 / t + 1 / (1 - t) := by field_simp [ht_ne, h1t_ne]
     rw [r1, r2, r3, r4, r5, r6, r7]
     have hdiff :
-      (Li2 (2 * (1 - t) ^ 2 / t) * (-2 / (1 - t) - 1 / t) + Li2 (t / 2) * (1 / t) +
-        Li2 (1 / (2 * t)) * (-1 / t) - 2 * (Li2 (2 * (1 - t)) * (-1 / (1 - t))) -
-        2 * (Li2 ((1 - t) / t) * (-1 / (1 - t) - 1 / t)) -
-        2 * (Li2 (-(1 - t)) * (-1 / (1 - t))) -
-        2 * (Li2 (-t / (2 * (1 - t))) * (1 / t + 1 / (1 - t))) - 0 - 2 * (Li2 t / t) -
+      (Li 2 (2 * (1 - t) ^ 2 / t) * (-2 / (1 - t) - 1 / t) + Li 2 (t / 2) * (1 / t) +
+        Li 2 (1 / (2 * t)) * (-1 / t) - 2 * (Li 2 (2 * (1 - t)) * (-1 / (1 - t))) -
+        2 * (Li 2 ((1 - t) / t) * (-1 / (1 - t) - 1 / t)) -
+        2 * (Li 2 (-(1 - t)) * (-1 / (1 - t))) -
+        2 * (Li 2 (-t / (2 * (1 - t))) * (1 / t + 1 / (1 - t))) - 0 - 2 * (Li 2 t / t) -
       (0 - 2 * Z2 * (-1 / (1 - t)) +
         (t⁻¹ * Real.log (2 * (1 - t)) ^ 2 + Real.log t * (2 * Real.log (2 * (1 - t)) * (-1 / (1 - t)))) -
         1 / 3 * (3 * Real.log (2 * (1 - t)) ^ 2 * (-1 / (1 - t)))))
-      = ((-Li2 (2 * (1 - t) ^ 2 / t) + Li2 (t / 2) - Li2 (1 / (2 * t))
-          + 2 * Li2 ((1 - t) / t) - 2 * Li2 (-t / (2 * (1 - t))) - 2 * Li2 t
+      = ((-Li 2 (2 * (1 - t) ^ 2 / t) + Li 2 (t / 2) - Li 2 (1 / (2 * t))
+          + 2 * Li 2 ((1 - t) / t) - 2 * Li 2 (-t / (2 * (1 - t))) - 2 * Li 2 t
           - (Real.log (2 * (1 - t))) ^ 2) / t
-        + (-2 * Li2 (2 * (1 - t) ^ 2 / t) + 2 * Li2 (2 * (1 - t)) + 2 * Li2 ((1 - t) / t)
-          + 2 * Li2 (-(1 - t)) - 2 * Li2 (-t / (2 * (1 - t)))
+        + (-2 * Li 2 (2 * (1 - t) ^ 2 / t) + 2 * Li 2 (2 * (1 - t)) + 2 * Li 2 ((1 - t) / t)
+          + 2 * Li 2 (-(1 - t)) - 2 * Li 2 (-t / (2 * (1 - t)))
           - (2 * Z2 - 2 * Real.log t * Real.log (2 * (1 - t)) + (Real.log (2 * (1 - t))) ^ 2)) / (1 - t)) := by
       field_simp [ht_ne, h1t_ne]
       ring
     linarith [hcomb, hdiff]
-  have h := eq_of_continuousOn_of_hasDerivAt_zero hy.1
-    (hc.mono (fun t ht => ⟨ht.1, le_trans ht.2 hy.2⟩))
-    (fun t ht => hd t ⟨ht.1, lt_of_lt_of_le ht.2 hy.2⟩)
-  linarith [h0]
+  have h := eq_of_hasDerivAt_zero (by norm_num : (1 / 2 : ℝ) ≤ 2 / 3) (fun t ht => by
+    obtain ⟨c1, c2, c3, c4, c5, c6, c7, -, -⟩ := sk_cont cL3 ht
+    obtain ⟨-, -, -, -, -, -, -, l1, l2⟩ := sk_cont continuous_id ht
+    exact ((((((((c1.add c2).add c3).sub (c4.const_mul 2)).sub (c5.const_mul 2)).sub (c6.const_mul 2)).sub (c7.const_mul 2)).sub continuousAt_const).sub (cL3.continuousAt.const_mul 2)).sub (((continuousAt_const.sub (l1.const_mul _)).add (l2.mul (l1.pow 2))).sub ((l1.pow 3).const_mul _))) hd
+  have hdup := Li_duplication (by norm_num : 2 ≤ 3) (x := 1 / 2) (by norm_num)
+  have h0 : skS (1 / 2) - skR (1 / 2) = 0 := by
+    norm_num [skS, skR, Z3] at hdup ⊢
+    linarith
+  linarith
 
-/-- Key trilogarithm relation: 2 * Li3(1/3) - Li3(-1/3) = (13/6)*Z3 - Z2*log 3 + (1/6)*(log 3)^3. -/
+/-- Key trilogarithm relation: 2 * Li 3(1/3) - Li 3(-1/3) = (13/6)*Z3 - Z2*log 3 + (1/6)*(log 3)^3. -/
 private lemma Li3_third_relation :
-    2 * Li3 (1 / 3) - Li3 (-1 / 3) = (13 / 6) * Z3 - Z2 * Real.log 3 + (1 / 6) * (Real.log 3) ^ 3 := by
-  have hSK := skS_eq_skR (y := 2 / 3) (by norm_num)
+    2 * Li 3 (1 / 3) - Li 3 (-1 / 3) = (13 / 6) * Z3 - Z2 * Real.log 3 + (1 / 6) * (Real.log 3) ^ 3 := by
+  have hSK := skS_eq_skR
   dsimp [skS, skR] at hSK
   have hL3 := Li3_landen (x := 1 / 3) (by norm_num) (by norm_num)
   have hL4 := Li3_landen (x := 1 / 4) (by norm_num) (by norm_num)
-  have hdup := Li3_duplication (x := 1 / 2) (by norm_num)
+  have hdup := Li_duplication (by norm_num : 2 ≤ 3) (x := 1 / 2) (by norm_num)
   have hhalf := Li3_half
   have hlog23 : Real.log (2 / 3 : ℝ) = Real.log 2 - Real.log 3 :=
     Real.log_div (by norm_num) (by norm_num)
@@ -994,100 +591,72 @@ private lemma Li3_third_relation :
   linarith [hSK, hL3, hL4, hdup, hhalf]
 
 /-! ### Part 3: Explicit antiderivatives G, H and evaluation of doubleSum -/
+-- Change note (shortening): Removed: continuousAt_antiderivG, continuousAt_antiderivH. Rewritten:
+-- F1, F2, F3, antiderivH, antiderivH_half_sub, hasDerivAt_F1, hasDerivAt_F2, hasDerivAt_F3,
+-- hasDerivAt_antiderivG, hasDerivAt_antiderivH, tendsto_F1_nhdsGT_zero, tendsto_F2_nhdsLT_one,
+-- tendsto_F3_nhdsLT_one, tendsto_antiderivG_nhdsGT_zero, tendsto_antiderivH_nhdsGT_zero,
+-- dsIntegrand, dsIntegrand_eq, continuousOn_dsIntegrand, integral_dsIntegrand,
+-- doubleSum_eq_integral. Added: none.
 
 private noncomputable def F1 (u : ℝ) : ℝ :=
-  Real.log u * (Real.log (1 - u)) ^ 2 + 2 * Li2 (1 - u) * Real.log (1 - u) - 2 * Li3 (1 - u)
+  Real.log u * (Real.log (1 - u)) ^ 2 + 2 * Li 2 (1 - u) * Real.log (1 - u) - 2 * Li 3 (1 - u)
 
 private noncomputable def F2 (v : ℝ) : ℝ :=
-  -(Real.log v) ^ 2 * Real.log (1 - v) - 2 * Real.log v * Li2 v + 2 * Li3 v
+  -(Real.log v) ^ 2 * Real.log (1 - v) - 2 * Real.log v * Li 2 v + 2 * Li 3 v
 
 private noncomputable def F3 (v : ℝ) : ℝ :=
-  (Real.log v) ^ 2 * Real.log (1 + v) + 2 * Real.log v * Li2 (-v) - 2 * Li3 (-v)
+  (Real.log v) ^ 2 * Real.log (1 + v) + 2 * Real.log v * Li 2 (-v) - 2 * Li 3 (-v)
 
 private noncomputable def antiderivG (t : ℝ) : ℝ :=
   (1 / 4) * (-F2 ((1 - t) / (1 + t)) - F3 ((1 - t) / (1 + t)) - (1 / 2) * F1 (t ^ 2))
 
 private noncomputable def antiderivH (t : ℝ) : ℝ :=
-  -Li3 (-t) + Li2 (-t) * Real.log (1 - t) - antiderivG t
+  -Li 3 (-t) + Li 2 (-t) * Real.log (1 - t) - antiderivG t
 
 private lemma antiderivH_half_sub :
     antiderivH (1 / 2) - (5 / 8) * Z3 = (13 / 24) * Z3 := by
-  dsimp [antiderivH, antiderivG, F1, F2, F3]
-  -- Evaluate all rational arguments
-  have hL2_half := Li2_half
-  have hL2_dup := Li2_duplication (x := 1 / 2) (by norm_num)
-  have hL2_refl4 := Li2_euler_reflection (x := 1 / 4) (by norm_num)
-  have hL2_lan_mhalf := Li2_landen (x := -1 / 2) (by norm_num) (by norm_num)
-  have hL2_lan_4 := Li2_landen (x := 1 / 4) (by norm_num) (by norm_num)
-  have hL3_half := Li3_half
-  have hL3_dup := Li3_duplication (x := 1 / 2) (by norm_num)
-  have hL3_lan_4 := Li3_landen (x := 1 / 4) (by norm_num) (by norm_num)
-  have hL3_third := Li3_third_relation
-  norm_num at hL2_dup hL2_refl4 hL2_lan_mhalf hL2_lan_4 hL3_dup hL3_lan_4 ⊢
-  -- Express all logs in terms of log 2 and log 3
-  have hl12 : Real.log (1 / 2 : ℝ) = -Real.log 2 := by rw [one_div, Real.log_inv]
-  have hl13 : Real.log (1 / 3 : ℝ) = -Real.log 3 := by rw [one_div, Real.log_inv]
-  have hl23 : Real.log (2 / 3 : ℝ) = Real.log 2 - Real.log 3 :=
-    Real.log_div (by norm_num) (by norm_num)
-  have hl43 : Real.log (4 / 3 : ℝ) = 2 * Real.log 2 - Real.log 3 := by
-    rw [Real.log_div (by norm_num) (by norm_num),
-        show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; ring
-  have hl32 : Real.log (3 / 2 : ℝ) = Real.log 3 - Real.log 2 :=
-    Real.log_div (by norm_num) (by norm_num)
-  have hl14 : Real.log (1 / 4 : ℝ) = -2 * Real.log 2 := by
+  have l12 : Real.log (1 / 2 : ℝ) = -Real.log 2 := by rw [one_div, Real.log_inv]
+  have l13 : Real.log (1 / 3 : ℝ) = -Real.log 3 := by rw [one_div, Real.log_inv]
+  have l14 : Real.log (1 / 4 : ℝ) = -2 * Real.log 2 := by
     rw [one_div, Real.log_inv, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; ring
-  have hl34 : Real.log (3 / 4 : ℝ) = Real.log 3 - 2 * Real.log 2 := by
-    rw [Real.log_div (by norm_num) (by norm_num),
-        show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; ring
-  -- Normalize -(1 / 3) vs -1 / 3, 2⁻¹ vs 1/2, etc.
-  have hinv2 : (2 : ℝ)⁻¹ = 1 / 2 := by norm_num
-  have hinv3 : (3 : ℝ)⁻¹ = 1 / 3 := by norm_num
-  have hinv4 : (4 : ℝ)⁻¹ = 1 / 4 := by norm_num
-  simp only [hinv2, hinv3, hinv4, show -(1 / 2 : ℝ) = -1 / 2 by ring,
-    show -(1 / 3 : ℝ) = -1 / 3 by ring] at *
-  rw [hl12, hl13, hl23, hl43, hl14, hl34]
-  rw [hl14, hl34] at hL2_refl4 hL3_lan_4
-  rw [hl32] at hL2_lan_mhalf
-  rw [hl34] at hL2_lan_4
-  -- Eliminate Li2(1/3), Li2(-1/3), Li2(3/4), Li2(1/4), Li2(1/2)
-  have eLi2_14 : Li2 (1 / 4) = Z2 - (Real.log 2) ^ 2 + 2 * Li2 (-1 / 2) := by linarith
-  have eLi2_13 : Li2 (1 / 3) = -Li2 (-1 / 2) - (1 / 2) * (Real.log 3 - Real.log 2) ^ 2 := by linarith
-  have eLi2_m13 : Li2 (-1 / 3) = -Z2 + (Real.log 2) ^ 2 - 2 * Li2 (-1 / 2)
-      - (1 / 2) * (Real.log 3 - 2 * Real.log 2) ^ 2 := by linarith
-  have eLi2_34 : Li2 (3 / 4) = (Real.log 2) ^ 2 - 2 * Li2 (-1 / 2)
-      + 2 * Real.log 2 * (Real.log 3 - 2 * Real.log 2) := by linarith
-  rw [eLi2_13, eLi2_m13, eLi2_34]
-  -- Eliminate Li3(3/4) via hL3_lan_4 and hL3_dup and hL3_half
-  have eLi3_14 : Li3 (1 / 4) = 4 * Li3 (1 / 2) + 4 * Li3 (-1 / 2) := by linarith
-  have eLi3_34 : Li3 (3 / 4) = Z3 - 4 * Li3 (1 / 2) - 4 * Li3 (-1 / 2) - Li3 (-1 / 3)
-      + (1 / 6) * (Real.log 3 - 2 * Real.log 2) ^ 3
-      + Real.log 2 * (Real.log 3 - 2 * Real.log 2) ^ 2
-      + Z2 * (Real.log 3 - 2 * Real.log 2) := by linarith
-  rw [eLi3_34, hL3_half]
-  -- Now only Li3(1/3) and Li3(-1/3) remain, in the exact combination 2*Li3(1/3) - Li3(-1/3)!
-  have hgoal_eq :
-      -Li3 (-1 / 2) + Li2 (-1 / 2) * -Real.log 2 -
-        1 / 4 *
-          (-(-( -Real.log 3) ^ 2 * (Real.log 2 - Real.log 3) -
-              2 * -Real.log 3 * (-Li2 (-1 / 2) - 1 / 2 * (Real.log 3 - Real.log 2) ^ 2) +
-              2 * Li3 (1 / 3)) -
-            ((-Real.log 3) ^ 2 * (2 * Real.log 2 - Real.log 3) +
-              2 * -Real.log 3 * (-Z2 + Real.log 2 ^ 2 - 2 * Li2 (-1 / 2) -
-                1 / 2 * (Real.log 3 - 2 * Real.log 2) ^ 2) -
-              2 * Li3 (-1 / 3)) -
-            1 / 2 *
-              (-2 * Real.log 2 * (Real.log 3 - 2 * Real.log 2) ^ 2 +
-                2 * (Real.log 2 ^ 2 - 2 * Li2 (-1 / 2) +
-                  2 * Real.log 2 * (Real.log 3 - 2 * Real.log 2)) * (Real.log 3 - 2 * Real.log 2) -
-                2 * (Z3 - 4 * (7 / 8 * Z3 - 1 / 2 * Z2 * Real.log 2 + 1 / 6 * Real.log 2 ^ 3) -
-                  4 * Li3 (-1 / 2) - Li3 (-1 / 3) +
-                  1 / 6 * (Real.log 3 - 2 * Real.log 2) ^ 3 +
-                  Real.log 2 * (Real.log 3 - 2 * Real.log 2) ^ 2 +
-                  Z2 * (Real.log 3 - 2 * Real.log 2)))) -
-        5 / 8 * Z3
-      = (1 / 4) * (2 * Li3 (1 / 3) - Li3 (-1 / 3)) + (1 / 4) * Z2 * Real.log 3
-        - (1 / 24) * (Real.log 3) ^ 3 := by ring
-  linarith [hgoal_eq, hL3_third]
+  have l23 : Real.log (2 / 3 : ℝ) = Real.log 2 - Real.log 3 :=
+    Real.log_div (by norm_num) (by norm_num)
+  have l32 : Real.log (3 / 2 : ℝ) = Real.log 3 - Real.log 2 :=
+    Real.log_div (by norm_num) (by norm_num)
+  have l34 : Real.log (3 / 4 : ℝ) = Real.log 3 - 2 * Real.log 2 := by
+    rw [Real.log_div (by norm_num) (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+    push_cast; ring
+  have l43 : Real.log (4 / 3 : ℝ) = 2 * Real.log 2 - Real.log 3 := by
+    rw [Real.log_div (by norm_num) (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+    push_cast; ring
+  have d2 := Li_duplication le_rfl (x := 1 / 2) (by norm_num)
+  have d3 := Li_duplication (by norm_num : 2 ≤ 3) (x := 1 / 2) (by norm_num)
+  have e4 := Li2_euler_reflection (x := 1 / 4) (by norm_num)
+  have m2 := Li2_landen (x := -1 / 2) (by norm_num) (by norm_num)
+  have q4 := Li2_landen (x := 1 / 4) (by norm_num) (by norm_num)
+  have t4 := Li3_landen (x := 1 / 4) (by norm_num) (by norm_num)
+  have h3 := Li3_third_relation
+  have h2h := Li2_half
+  norm_num at d2 d3 e4 m2 q4 t4 h3
+  rw [l14, l34] at e4 t4
+  rw [l34] at q4
+  rw [l32] at m2
+  rw [show antiderivH (1 / 2) = -Li 3 (-(1 / 2)) - Real.log 2 * Li 2 (-(1 / 2)) + 1 / 4 * F2 (1 / 3)
+      + 1 / 4 * F3 (1 / 3) + 1 / 8 * F1 (1 / 4) by
+    rw [antiderivH, antiderivG, show (1 - 1 / 2 : ℝ) / (1 + 1 / 2) = 1 / 3 by norm_num,
+      show (1 / 2 : ℝ) ^ 2 = 1 / 4 by norm_num, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, l12]
+    ring,
+    F1, F2, F3, show (1 : ℝ) - 1 / 4 = 3 / 4 by norm_num, show (1 : ℝ) - 1 / 3 = 2 / 3 by norm_num,
+    show (1 : ℝ) + 1 / 3 = 4 / 3 by norm_num, l13, l14, l23, l34, l43,
+    show Li 2 (1 / 3) = -Li 2 (-(1 / 2)) - 1 / 2 * (Real.log 3 - Real.log 2) ^ 2 by linarith,
+    show Li 2 (-(1 / 3)) = -Z2 + Real.log 2 ^ 2 - 2 * Li 2 (-(1 / 2))
+      - 1 / 2 * (Real.log 3 - 2 * Real.log 2) ^ 2 by linarith,
+    show Li 2 (3 / 4) = Real.log 2 ^ 2 - 2 * Li 2 (-(1 / 2))
+      + 2 * Real.log 2 * (Real.log 3 - 2 * Real.log 2) by linarith,
+    show Li 3 (3 / 4) = Z3 - 4 * Li 3 (1 / 2) - 4 * Li 3 (-(1 / 2)) - Li 3 (-(1 / 3))
+      + 1 / 6 * (Real.log 3 - 2 * Real.log 2) ^ 3 + Real.log 2 * (Real.log 3 - 2 * Real.log 2) ^ 2
+      + Z2 * (Real.log 3 - 2 * Real.log 2) by linarith, Li3_half]
+  linear_combination (1 / 4 : ℝ) * h3
 
 private lemma hasDerivAt_F1 {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1) :
     HasDerivAt F1 ((Real.log (1 - u)) ^ 2 / u) u := by
@@ -1095,12 +664,9 @@ private lemma hasDerivAt_F1 {u : ℝ} (hu : u ∈ Ioo (0 : ℝ) 1) :
   have h1u : 1 - u ≠ 0 := by linarith [hu.2]
   have h1u_abs : |1 - u| < 1 := abs_lt.mpr ⟨by linarith [hu.2], by linarith [hu.1]⟩
   have hlu : HasDerivAt (fun s => Real.log s) u⁻¹ u := Real.hasDerivAt_log hu0
-  have hl1u : HasDerivAt (fun s => Real.log (1 - s)) (-1 / (1 - u)) u := by
-    simpa using ((hasDerivAt_id u).const_sub (1 : ℝ)).log h1u
-  have hLi2 : HasDerivAt (fun s => Li2 (1 - s)) (-Real.log (1 - (1 - u)) * (-1 / (1 - u))) u :=
-    hasDerivAt_Li2_comp (by simpa using (hasDerivAt_id u).const_sub (1 : ℝ)) h1u_abs h1u
-  have hLi3 : HasDerivAt (fun s => Li3 (1 - s)) (Li2 (1 - u) * (-1 / (1 - u))) u :=
-    hasDerivAt_Li3_comp (by simpa using (hasDerivAt_id u).const_sub (1 : ℝ)) h1u_abs h1u
+  have hl1u := hasDerivAt_log_one_sub hu.2
+  have hLi2 := hasDerivAt_Li2_comp ((hasDerivAt_id' u).const_sub 1) h1u_abs h1u
+  have hLi3 := hasDerivAt_Li3_comp ((hasDerivAt_id' u).const_sub 1) h1u_abs h1u
   have hd1 := hlu.mul (hl1u.pow 2)
   have hd2 := (hLi2.const_mul (2 : ℝ)).mul hl1u
   have hd3 := hLi3.const_mul (2 : ℝ)
@@ -1117,10 +683,9 @@ private lemma hasDerivAt_F2 {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) :
   have h1v : 1 - v ≠ 0 := by linarith [hv.2]
   have hv_abs : |v| < 1 := abs_lt.mpr ⟨by linarith [hv.1], hv.2⟩
   have hlv : HasDerivAt (fun s => Real.log s) v⁻¹ v := Real.hasDerivAt_log hv0
-  have hl1v : HasDerivAt (fun s => Real.log (1 - s)) (-1 / (1 - v)) v := by
-    simpa using ((hasDerivAt_id v).const_sub (1 : ℝ)).log h1v
-  have hLi2 : HasDerivAt Li2 (-Real.log (1 - v) / v) v := hasDerivAt_Li2 hv_abs hv0
-  have hLi3 : HasDerivAt Li3 (Li2 v / v) v := hasDerivAt_Li3 hv_abs hv0
+  have hl1v := hasDerivAt_log_one_sub hv.2
+  have hLi2 : HasDerivAt (Li 2) (-Real.log (1 - v) / v) v := hasDerivAt_Li2 hv_abs hv0
+  have hLi3 : HasDerivAt (Li 3) (Li 2 v / v) v := hasDerivAt_Li3 hv_abs hv0
   have hd1 := (hlv.pow 2).neg.mul hl1v
   have hd2 := (hlv.const_mul (2 : ℝ)).mul hLi2
   have hd3 := hLi3.const_mul (2 : ℝ)
@@ -1135,12 +700,9 @@ private lemma hasDerivAt_F3 {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) :
   have h1v : 1 + v ≠ 0 := by linarith [hv.1]
   have hmv_abs : |-v| < 1 := by rw [abs_neg]; exact abs_lt.mpr ⟨by linarith [hv.1], hv.2⟩
   have hlv : HasDerivAt (fun s => Real.log s) v⁻¹ v := Real.hasDerivAt_log hv0
-  have hl1v : HasDerivAt (fun s => Real.log (1 + s)) (1 / (1 + v)) v := by
-    simpa using ((hasDerivAt_id v).const_add (1 : ℝ)).log h1v
-  have hLi2 : HasDerivAt (fun s => Li2 (-s)) (-Real.log (1 - -v) * (-1 / -v)) v :=
-    hasDerivAt_Li2_comp (hasDerivAt_id v).neg hmv_abs (neg_ne_zero.mpr hv0)
-  have hLi3 : HasDerivAt (fun s => Li3 (-s)) (Li2 (-v) * (-1 / -v)) v :=
-    hasDerivAt_Li3_comp (hasDerivAt_id v).neg hmv_abs (neg_ne_zero.mpr hv0)
+  have hl1v := ((hasDerivAt_id' v).const_add 1).log h1v
+  have hLi2 := hasDerivAt_Li2_comp (hasDerivAt_id' v).fun_neg hmv_abs (neg_ne_zero.mpr hv0)
+  have hLi3 := hasDerivAt_Li3_comp (hasDerivAt_id' v).fun_neg hmv_abs (neg_ne_zero.mpr hv0)
   have hd1 := (hlv.pow 2).mul hl1v
   have hd2 := (hlv.const_mul (2 : ℝ)).mul hLi2
   have hd3 := hLi3.const_mul (2 : ℝ)
@@ -1163,17 +725,10 @@ private lemma hasDerivAt_antiderivG {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
   set w : ℝ := (1 - t) / (1 + t)
   have hwI : w ∈ Ioo (0 : ℝ) 1 := ⟨div_pos h1mt h1pt, (div_lt_one h1pt).mpr (by linarith)⟩
   have ht2I : t ^ 2 ∈ Ioo (0 : ℝ) 1 := ⟨sq_pos_of_pos ht0, by nlinarith⟩
-  have hdw : HasDerivAt (fun s : ℝ => (1 - s) / (1 + s)) (-2 / (1 + t) ^ 2) t := by
-    have hn : HasDerivAt (fun s : ℝ => 1 - s) (-1) t := by
-      simpa using (hasDerivAt_id t).const_sub (1 : ℝ)
-    have hd : HasDerivAt (fun s : ℝ => 1 + s) 1 t := by
-      simpa using (hasDerivAt_id t).const_add (1 : ℝ)
-    exact (hn.div hd h1pt_ne).congr_deriv (by field_simp [h1pt_ne]; ring)
-  have hdt2 : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
-    simpa using hasDerivAt_pow 2 t
-  have hF2 := ((hasDerivAt_F2 hwI).comp (h := fun s : ℝ => (1 - s) / (1 + s)) t hdw).neg
-  have hF3 := (hasDerivAt_F3 hwI).comp (h := fun s : ℝ => (1 - s) / (1 + s)) t hdw
-  have hF1 := ((hasDerivAt_F1 ht2I).comp (h := fun s : ℝ => s ^ 2) t hdt2).const_mul (1 / 2 : ℝ)
+  have hdw := ((hasDerivAt_id' t).const_sub 1).fun_div ((hasDerivAt_id' t).const_add 1) h1pt_ne
+  have hF2 := ((hasDerivAt_F2 hwI).comp t hdw).neg
+  have hF3 := (hasDerivAt_F3 hwI).comp t hdw
+  have hF1 := ((hasDerivAt_F1 ht2I).comp (h := fun s : ℝ => s ^ 2) t (hasDerivAt_pow 2 t)).const_mul (1 / 2 : ℝ)
   refine (((hF2.sub hF3).sub hF1).const_mul (1 / 4 : ℝ)).congr_deriv ?_
   have h1mw : 1 - w = 2 * t / (1 + t) := by dsimp [w]; field_simp [h1pt_ne]; ring
   have h1pw : 1 + w = 2 / (1 + t) := by dsimp [w]; field_simp [h1pt_ne]; ring
@@ -1187,43 +742,27 @@ private lemma hasDerivAt_antiderivG {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
   ring
 
 private lemma hasDerivAt_antiderivH {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    HasDerivAt antiderivH (-Li2 (-t) / (t * (1 - t))) t := by
+    HasDerivAt antiderivH (-Li 2 (-t) / (t * (1 - t))) t := by
   have ht0 : 0 < t := ht.1
   have ht1 : t < 1 := ht.2
   have ht_ne : t ≠ 0 := ne_of_gt ht0
   have h1mt_ne : 1 - t ≠ 0 := by linarith
   have hmt_abs : |-t| < 1 := by rw [abs_neg, abs_of_pos ht0]; exact ht1
-  have h1 := (hasDerivAt_Li3_comp (hasDerivAt_id t).neg hmt_abs (neg_ne_zero.mpr ht_ne)).neg
-  have hLi2 := hasDerivAt_Li2_comp (hasDerivAt_id t).neg hmt_abs (neg_ne_zero.mpr ht_ne)
-  have hl1mt : HasDerivAt (fun s : ℝ => Real.log (1 - s)) (-1 / (1 - t)) t := by
-    simpa using ((hasDerivAt_id t).const_sub (1 : ℝ)).log h1mt_ne
-  have h2 := hLi2.mul hl1mt
-  have h3 := hasDerivAt_antiderivG ht
-  refine ((h1.add h2).sub h3).congr_deriv ?_
-  simp only [Pi.neg_apply, id_eq]
+  have h1 := (hasDerivAt_Li3_comp (hasDerivAt_id' t).fun_neg hmt_abs (neg_ne_zero.mpr ht_ne)).fun_neg
+  have h2 := (hasDerivAt_Li2_comp (hasDerivAt_id' t).fun_neg hmt_abs (neg_ne_zero.mpr ht_ne)).mul
+    (hasDerivAt_log_one_sub ht1)
+  refine ((h1.add h2).sub (hasDerivAt_antiderivG ht)).congr_deriv ?_
   have hadd : 1 - -t = 1 + t := by ring
   rw [hadd]
   field_simp [ht_ne, h1mt_ne]
   ring
 
 private lemma tendsto_F1_nhdsGT_zero : Tendsto F1 (𝓝[>] 0) (𝓝 (-2 * Z3)) := by
-  have h1 : Tendsto (fun u : ℝ => Real.log u * (Real.log (1 - u)) ^ 2) (𝓝[>] 0) (𝓝 0) := by
-    simpa [mul_comm] using tendsto_log_one_sub_sq_mul_log_nhdsGT_zero
-  have hlog1 : Tendsto (fun u : ℝ => Real.log (1 - u)) (𝓝[>] 0) (𝓝 0) := by
-    have hc : ContinuousAt (fun u : ℝ => Real.log (1 - u)) 0 :=
-      (continuousAt_const.sub continuousAt_id).log (by norm_num)
-    simpa [Real.log_one] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have hLi2 : Tendsto (fun u : ℝ => Li2 (1 - u)) (𝓝[>] 0) (𝓝 Z2) :=
-    tendsto_Li2_nhdsLT_one.comp tendsto_one_sub_nhdsGT_zero
-  have h2 : Tendsto (fun u : ℝ => 2 * Li2 (1 - u) * Real.log (1 - u)) (𝓝[>] 0) (𝓝 0) := by
-    simpa using (hLi2.const_mul (2 : ℝ)).mul hlog1
-  have hLi3 : Tendsto (fun u : ℝ => Li3 (1 - u)) (𝓝[>] 0) (𝓝 Z3) :=
-    tendsto_Li3_nhdsLT_one.comp tendsto_one_sub_nhdsGT_zero
-  have h3 : Tendsto (fun u : ℝ => 2 * Li3 (1 - u)) (𝓝[>] 0) (𝓝 (2 * Z3)) :=
-    hLi3.const_mul (2 : ℝ)
-  have htot := (h1.add h2).sub h3
-  rw [show (0 + 0 - 2 * Z3 : ℝ) = -2 * Z3 by ring] at htot
-  exact htot
+  have := cL2
+  have := cL3
+  exact tendsto_of_eq (tendsto_log_mul_log_one_sub_sq.add (tendsto_of_cont (f := fun u =>
+    2 * Li 2 (1 - u) * Real.log (1 - u) - 2 * Li 3 (1 - u)) (by fun_prop (disch := norm_num)) rfl))
+    (fun u => by simp only [F1]; ring) (by simp [Z3])
 
 private lemma tendsto_one_sub_nhdsLT_one :
     Tendsto (fun v : ℝ => (1 : ℝ) - v) (𝓝[<] 1) (𝓝[>] 0) := by
@@ -1236,139 +775,57 @@ private lemma tendsto_one_sub_nhdsLT_one :
     linarith [show v < 1 from hv]
 
 private lemma tendsto_F2_nhdsLT_one : Tendsto F2 (𝓝[<] 1) (𝓝 (2 * Z3)) := by
-  have h1 : Tendsto (fun v : ℝ => -(Real.log v) ^ 2 * Real.log (1 - v)) (𝓝[<] 1) (𝓝 0) := by
-    have hcomp := (tendsto_log_one_sub_sq_mul_log_nhdsGT_zero.comp tendsto_one_sub_nhdsLT_one).neg
-    simp only [neg_zero] at hcomp
-    refine hcomp.congr' ?_
-    filter_upwards with v
-    simp only [Function.comp_apply, sub_sub_cancel]
-    ring
-  have hlogv : Tendsto (fun v : ℝ => Real.log v) (𝓝[<] 1) (𝓝 0) := by
-    have hc : ContinuousAt Real.log 1 := Real.continuousAt_log one_ne_zero
-    simpa [Real.log_one] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have h2 : Tendsto (fun v : ℝ => 2 * Real.log v * Li2 v) (𝓝[<] 1) (𝓝 0) := by
-    simpa using (hlogv.const_mul (2 : ℝ)).mul tendsto_Li2_nhdsLT_one
-  have h3 : Tendsto (fun v : ℝ => 2 * Li3 v) (𝓝[<] 1) (𝓝 (2 * Z3)) :=
-    tendsto_Li3_nhdsLT_one.const_mul (2 : ℝ)
-  have htot := (h1.sub h2).add h3
-  rw [show (0 - 0 + 2 * Z3 : ℝ) = 2 * Z3 by ring] at htot
-  exact htot
+  have := cL2
+  have := cL3
+  exact tendsto_of_eq ((tendsto_log_mul_log_one_sub_sq.comp tendsto_one_sub_nhdsLT_one).neg.add
+    (tendsto_of_cont (f := fun v => -2 * Real.log v * Li 2 v + 2 * Li 3 v)
+      (by fun_prop (disch := norm_num)) rfl))
+    (fun v => by simp only [F2, Function.comp, sub_sub_cancel]; ring) (by simp [Z3])
 
 private lemma tendsto_F3_nhdsLT_one : Tendsto F3 (𝓝[<] 1) (𝓝 ((3 / 2) * Z3)) := by
-  have hlogv : Tendsto (fun v : ℝ => Real.log v) (𝓝[<] 1) (𝓝 0) := by
-    have hc : ContinuousAt Real.log 1 := Real.continuousAt_log one_ne_zero
-    simpa [Real.log_one] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have hlog1v : Tendsto (fun v : ℝ => Real.log (1 + v)) (𝓝[<] 1) (𝓝 (Real.log 2)) := by
-    have hc : ContinuousAt (fun v : ℝ => Real.log (1 + v)) 1 :=
-      (continuousAt_const.add continuousAt_id).log (by norm_num)
-    simpa [show (1 : ℝ) + 1 = 2 by norm_num] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have h1 : Tendsto (fun v : ℝ => (Real.log v) ^ 2 * Real.log (1 + v)) (𝓝[<] 1) (𝓝 0) := by
-    simpa using (hlogv.pow 2).mul hlog1v
-  have hneg : Tendsto (fun v : ℝ => -v) (𝓝[<] 1) (𝓝[>] (-1)) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · exact tendsto_id.neg.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with v hv
-      show -1 < -v
-      linarith [show v < 1 from hv]
-  have hLi2m : Tendsto (fun v : ℝ => Li2 (-v)) (𝓝[<] 1) (𝓝 (Li2 (-1))) := by
-    have hc : ContinuousWithinAt Li2 (Icc (-1) 1) (-1) := continuousOn_Li2 (-1) (by norm_num)
-    have hlim : Tendsto Li2 (𝓝[>] (-1)) (𝓝 (Li2 (-1))) := by
-      refine hc.tendsto.mono_left (nhdsWithin_le_iff.mpr ?_)
-      filter_upwards [Ioo_mem_nhdsGT (by norm_num : (-1 : ℝ) < 1)] with t ht
-      exact ⟨ht.1.le, ht.2.le⟩
-    exact hlim.comp hneg
-  have h2 : Tendsto (fun v : ℝ => 2 * Real.log v * Li2 (-v)) (𝓝[<] 1) (𝓝 0) := by
-    simpa using (hlogv.const_mul (2 : ℝ)).mul hLi2m
-  have hLi3m : Tendsto (fun v : ℝ => Li3 (-v)) (𝓝[<] 1) (𝓝 (-(3 / 4) * Z3)) :=
-    tendsto_Li3_nhdsGT_neg_one.comp hneg
-  have h3 : Tendsto (fun v : ℝ => 2 * Li3 (-v)) (𝓝[<] 1) (𝓝 (-(3 / 2) * Z3)) := by
-    have h := hLi3m.const_mul (2 : ℝ)
-    rw [show (2 * (-(3 / 4) * Z3) : ℝ) = -(3 / 2) * Z3 by ring] at h
-    exact h
-  have htot := (h1.add h2).sub h3
-  rw [show (0 + 0 - -(3 / 2) * Z3 : ℝ) = (3 / 2) * Z3 by ring] at htot
-  exact htot
+  have := cL2
+  have := cL3
+  exact tendsto_of_cont (by unfold F3; fun_prop (disch := norm_num))
+    (by simp [F3, Li3_neg_one]; ring)
 
 private lemma tendsto_antiderivG_nhdsGT_zero :
     Tendsto antiderivG (𝓝[>] 0) (𝓝 (-(5 / 8) * Z3)) := by
   have hw : Tendsto (fun t : ℝ => (1 - t) / (1 + t)) (𝓝[>] 0) (𝓝[<] 1) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have hc : ContinuousAt (fun t : ℝ => (1 - t) / (1 + t)) 0 :=
-        (continuousAt_const.sub continuousAt_id).div (continuousAt_const.add continuousAt_id)
-          (by norm_num)
-      simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      show (1 - t) / (1 + t) < 1
-      have hpos : 0 < 1 + t := by linarith [show (0 : ℝ) < t from ht]
-      rw [div_lt_one hpos]; linarith [show (0 : ℝ) < t from ht]
-  have ht2 : Tendsto (fun t : ℝ => t ^ 2) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · simpa using ((continuous_pow 2).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      exact sq_pos_of_pos (show (0 : ℝ) < t from ht)
-  have h1 : Tendsto (fun t : ℝ => -F2 ((1 - t) / (1 + t))) (𝓝[>] 0) (𝓝 (-(2 * Z3))) :=
-    (tendsto_F2_nhdsLT_one.comp hw).neg
-  have h2 : Tendsto (fun t : ℝ => F3 ((1 - t) / (1 + t))) (𝓝[>] 0) (𝓝 ((3 / 2) * Z3)) :=
-    tendsto_F3_nhdsLT_one.comp hw
-  have h3 : Tendsto (fun t : ℝ => (1 / 2 : ℝ) * F1 (t ^ 2)) (𝓝[>] 0) (𝓝 ((1 / 2) * (-2 * Z3))) :=
-    (tendsto_F1_nhdsGT_zero.comp ht2).const_mul (1 / 2 : ℝ)
-  have htot := ((h1.sub h2).sub h3).const_mul (1 / 4 : ℝ)
-  rw [show ((1 / 4 : ℝ) * (-(2 * Z3) - (3 / 2) * Z3 - (1 / 2) * (-2 * Z3))) = -(5 / 8) * Z3 by
-    ring] at htot
-  exact htot
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (tendsto_of_cont (by fun_prop (disch := norm_num)) (by norm_num)) ?_
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    show (1 - t) / (1 + t) < 1
+    rw [div_lt_one (by linarith)]; linarith
+  have ht2 : Tendsto (fun t : ℝ => t ^ 2) (𝓝[>] 0) (𝓝[>] 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (tendsto_of_cont (by fun_prop) (by norm_num))
+      (by filter_upwards [self_mem_nhdsWithin] with t ht; exact pow_pos (show (0 : ℝ) < t from ht) 2)
+  exact tendsto_of_eq ((((tendsto_F2_nhdsLT_one.comp hw).neg.sub (tendsto_F3_nhdsLT_one.comp hw)).sub
+    ((tendsto_F1_nhdsGT_zero.comp ht2).const_mul (1 / 2))).const_mul (1 / 4)) (fun _ => rfl) (by ring)
 
 private lemma tendsto_antiderivH_nhdsGT_zero :
     Tendsto antiderivH (𝓝[>] 0) (𝓝 ((5 / 8) * Z3)) := by
-  have h1 : Tendsto (fun t : ℝ => -Li3 (-t)) (𝓝[>] 0) (𝓝 0) := by
-    have hc : ContinuousAt (fun t : ℝ => -Li3 (-t)) 0 :=
-      ((continuousAt_Li3 (by norm_num : |-(0 : ℝ)| < 1)).comp continuousAt_id.neg).neg
-    simpa [Li3_zero] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have h2 : Tendsto (fun t : ℝ => Li2 (-t) * Real.log (1 - t)) (𝓝[>] 0) (𝓝 0) := by
-    have hc : ContinuousAt (fun t : ℝ => Li2 (-t) * Real.log (1 - t)) 0 :=
-      ((continuousAt_Li2 (by norm_num : |-(0 : ℝ)| < 1)).comp continuousAt_id.neg).mul
-        ((continuousAt_const.sub continuousAt_id).log (by norm_num))
-    simpa [Li2_zero, Real.log_one] using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have htot := (h1.add h2).sub tendsto_antiderivG_nhdsGT_zero
-  rw [show (0 + 0 - -(5 / 8) * Z3 : ℝ) = (5 / 8) * Z3 by ring] at htot
-  exact htot
+  have := cL2
+  have := cL3
+  exact tendsto_of_eq ((tendsto_of_cont (f := fun t => -Li 3 (-t) + Li 2 (-t) * Real.log (1 - t))
+    (by fun_prop (disch := norm_num)) rfl).sub tendsto_antiderivG_nhdsGT_zero) (fun _ => rfl)
+    (by simp [Li_zero])
 
-private lemma continuousAt_antiderivG {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    ContinuousAt antiderivG t := (hasDerivAt_antiderivG ht).continuousAt
-
-private lemma continuousAt_antiderivH {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    ContinuousAt antiderivH t := (hasDerivAt_antiderivH ht).continuousAt
-
-/-- Smooth integrand on [0, 1/2] agreeing with -Li2(-t) / (t * (1 - t)) on (0, 1/2]. -/
+/-- Smooth integrand on [0, 1/2] agreeing with -Li 2(-t) / (t * (1 - t)) on (0, 1/2]. -/
 private noncomputable def dsIntegrand (t : ℝ) : ℝ :=
-  (∑' k : ℕ, (-1 : ℝ) ^ k * t ^ k / ((k : ℝ) + 1) ^ 2) / (1 - t)
+  (∑' k : ℕ, (-t) ^ k / ((k : ℝ) + 1) ^ 2) / (1 - t)
 
 private lemma dsIntegrand_eq {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    dsIntegrand t = -Li2 (-t) / (t * (1 - t)) := by
-  have ht0 : t ≠ 0 := ne_of_gt ht.1
-  have h1mt : 1 - t ≠ 0 := by linarith [ht.2]
-  dsimp [dsIntegrand, Li2]
-  have hLi2 : (∑' k : ℕ, (-t) ^ (k + 1) / ((k : ℝ) + 1) ^ 2) =
-      (-t) * ∑' k : ℕ, (-1 : ℝ) ^ k * t ^ k / ((k : ℝ) + 1) ^ 2 := by
-    rw [← tsum_mul_left]
-    congr 1; ext k
-    rw [neg_pow, pow_succ]
-    ring
-  rw [hLi2]
-  field_simp [ht0, h1mt]
+    dsIntegrand t = -Li 2 (-t) / (t * (1 - t)) := by
+  rw [dsIntegrand, Li_eq (by rw [abs_neg, abs_of_pos ht.1]; exact ht.2.le),
+    show (∑' k : ℕ, (-t) ^ (k + 1) / ((k : ℝ) + 1) ^ 2) = -t * ∑' k : ℕ, (-t) ^ k / ((k : ℝ) + 1) ^ 2 by
+      rw [← tsum_mul_left]; congr 1; ext k; rw [pow_succ]; ring]
+  field_simp [ht.1.ne', (by linarith [ht.2] : 1 - t ≠ 0)]
 
-private lemma continuousOn_dsIntegrand : ContinuousOn dsIntegrand (Icc (0 : ℝ) (1 / 2)) := by
-  have hc_num : ContinuousOn (fun t : ℝ => ∑' k : ℕ, (-1 : ℝ) ^ k * t ^ k / ((k : ℝ) + 1) ^ 2)
-      (Icc (0 : ℝ) (1 / 2)) := by
-    refine continuousOn_tsum (u := fun k : ℕ => (1 : ℝ) / ((k : ℝ) + 1) ^ 2)
-      (fun k => ((continuous_const.mul (continuous_pow k)).div_const _).continuousOn)
-      summable_one_div_add_one_sq (fun k t ht => ?_)
-    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-        abs_pow, abs_pow]
-    have hpos : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-    rw [abs_of_pos hpos, abs_of_nonneg ht.1]
-    gcongr
-    exact pow_le_one₀ ht.1 (by linarith [ht.2])
-  exact hc_num.div (continuousOn_const.sub continuousOn_id) (fun t ht => by dsimp; linarith [ht.2])
+private lemma continuousOn_dsIntegrand : ContinuousOn dsIntegrand (Icc (0 : ℝ) (1 / 2)) :=
+  (continuousOn_tsum (fun k => by fun_prop) (summable_inv_pow le_rfl) fun k t ht =>
+    norm_term_le (by rw [abs_neg, abs_of_nonneg ht.1]; linarith [ht.2])).div (by fun_prop)
+    fun t ht => ne_of_gt (by linarith [ht.2])
 
 private lemma integral_dsIntegrand :
     ∫ t in (0 : ℝ)..(1 / 2), dsIntegrand t = (13 / 24) * Z3 := by
@@ -1379,7 +836,7 @@ private lemma integral_dsIntegrand :
       (fun t ht => ?_) hint tendsto_antiderivH_nhdsGT_zero ?_
     · rw [dsIntegrand_eq ⟨ht.1, by linarith [ht.2]⟩]
       exact hasDerivAt_antiderivH ⟨ht.1, by linarith [ht.2]⟩
-    · exact (continuousAt_antiderivH (by norm_num)).tendsto.mono_left nhdsWithin_le_nhds
+    · exact (hasDerivAt_antiderivH (by norm_num)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
   rw [hFTC, antiderivH_half_sub]
 
 private lemma doubleSum_eq_integral :
@@ -1446,19 +903,14 @@ private lemma doubleSum_eq_integral :
       have heq : (fun k : ℕ => (2 : ℝ) / ((k : ℝ) + 1) ^ 2) =
           fun k : ℕ => (2 : ℝ) * (1 / ((k : ℝ) + 1) ^ 2) := by ext k; ring
       rw [heq]
-      exact summable_one_div_add_one_sq.mul_left (2 : ℝ)
+      exact (summable_inv_pow le_rfl).mul_left (2 : ℝ)
     · exact integrable_const _
     · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-      have hs : Summable (fun k : ℕ => (-1 : ℝ) ^ k * t ^ k / ((k : ℝ) + 1) ^ 2) := by
-        refine Summable.of_norm_bounded summable_one_div_add_one_sq (fun k => ?_)
-        rw [Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-            abs_pow, abs_pow, abs_of_pos (by positivity : (0 : ℝ) < (k : ℝ) + 1), abs_of_pos ht.1]
-        gcongr
-        exact pow_le_one₀ ht.1.le (by linarith [ht.2])
       have heq : (fun k : ℕ => (-1 : ℝ) ^ k / ((k : ℝ) + 1) ^ 2 * (t ^ k / (1 - t))) =
-          fun k : ℕ => (-1 : ℝ) ^ k * t ^ k / ((k : ℝ) + 1) ^ 2 / (1 - t) := by ext k; ring
+          fun k : ℕ => (-t) ^ k / ((k : ℝ) + 1) ^ 2 / (1 - t) := by ext k; rw [neg_pow]; ring
       rw [heq]
-      exact hs.hasSum.div_const (1 - t)
+      exact ((summable_inv_pow le_rfl).of_norm_bounded fun k => norm_term_le
+        (by rw [abs_neg, abs_of_pos ht.1]; linarith [ht.2])).hasSum.div_const (1 - t)
   rw [OMA.S_arxiv_2004_06232.doubleSum, ← houter.tsum_eq]
   congr 1; ext k
   rw [tsum_mul_left, hinner k, integral_const_mul]
@@ -1468,9 +920,12 @@ private lemma doubleSum_eval :
   rw [doubleSum_eq_integral, integral_dsIntegrand]
 
 /-! ### Part 4: Evaluation of tripleIntegral via Tonelli/Fubini and FTC -/
+-- Change note (shortening): Removed: tendsto_K1_nhdsGT_one. Rewritten: K1, hasDerivAt_K1,
+-- integral_part1, triple_inner_z, integrableOn_swappedH, integral_swappedH, tripleIntegral_eval.
+-- Added: continuousOn_part1.
 
 private noncomputable def K1 (u : ℝ) : ℝ :=
-  Real.log u * Li2 (-1 / u) + Li3 (-1 / u)
+  Real.log u * Li 2 (-1 / u) + Li 3 (-1 / u)
 
 private lemma hasDerivAt_K1 {u : ℝ} (hu : 1 < u) :
     HasDerivAt K1 (Real.log u * (Real.log (u + 1) - Real.log u) / u) u := by
@@ -1481,66 +936,30 @@ private lemma hasDerivAt_K1 {u : ℝ} (hu : 1 < u) :
   have harg_abs : |-1 / u| < 1 := by
     rw [abs_div, abs_neg, abs_one, abs_of_pos hu0, div_lt_one hu0]; exact hu
   have harg_ne : -1 / u ≠ 0 := div_ne_zero (by norm_num) hu_ne
-  have harg_deriv : HasDerivAt (fun s : ℝ => -1 / s) (1 / u ^ 2) u := by
-    have h := (hasDerivAt_const u (-1 : ℝ)).div (hasDerivAt_id u) hu_ne
-    exact h.congr_deriv (by simp only [id_eq]; ring)
-  have hlu : HasDerivAt Real.log u⁻¹ u := Real.hasDerivAt_log hu_ne
-  have hLi2 : HasDerivAt (fun s : ℝ => Li2 (-1 / s))
-      (-Real.log (1 - -1 / u) * ((1 / u ^ 2) / (-1 / u))) u :=
-    hasDerivAt_Li2_comp harg_deriv harg_abs harg_ne
-  have hLi3 : HasDerivAt (fun s : ℝ => Li3 (-1 / s))
-      (Li2 (-1 / u) * ((1 / u ^ 2) / (-1 / u))) u :=
-    hasDerivAt_Li3_comp harg_deriv harg_abs harg_ne
-  refine ((hlu.mul hLi2).add hLi3).congr_deriv ?_
+  have harg := (hasDerivAt_const u (-1 : ℝ)).fun_div (hasDerivAt_id' u) hu_ne
+  refine (((Real.hasDerivAt_log hu_ne).mul (hasDerivAt_Li2_comp harg harg_abs harg_ne)).add
+    (hasDerivAt_Li3_comp harg harg_abs harg_ne)).congr_deriv ?_
   have h1m : 1 - -1 / u = (u + 1) / u := by field_simp [hu_ne]; ring
   rw [h1m, Real.log_div h1u_ne hu_ne]
   field_simp [hu_ne]
   ring
 
-private lemma tendsto_K1_nhdsGT_one : Tendsto K1 (𝓝[>] 1) (𝓝 (Li3 (-1))) := by
-  have harg : Tendsto (fun u : ℝ => -1 / u) (𝓝[>] 1) (𝓝[>] (-1)) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have hc : ContinuousAt (fun u : ℝ => -1 / u) 1 :=
-        continuousAt_const.div continuousAt_id one_ne_zero
-      simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with u hu
-      show -1 < -1 / u
-      have hu1 : 1 < u := hu
-      rw [lt_div_iff₀ (by linarith : 0 < u)]
-      linarith
-  have hLi2 : Tendsto (fun u : ℝ => Li2 (-1 / u)) (𝓝[>] 1) (𝓝 (Li2 (-1))) := by
-    have hc : ContinuousWithinAt Li2 (Icc (-1) 1) (-1) := continuousOn_Li2 (-1) (by norm_num)
-    have hlim : Tendsto Li2 (𝓝[>] (-1)) (𝓝 (Li2 (-1))) := by
-      refine hc.tendsto.mono_left (nhdsWithin_le_iff.mpr ?_)
-      filter_upwards [Ioo_mem_nhdsGT (by norm_num : (-1 : ℝ) < 1)] with t ht
-      exact ⟨ht.1.le, ht.2.le⟩
-    exact hlim.comp harg
-  have hlu : Tendsto Real.log (𝓝[>] 1) (𝓝 0) := by
-    simpa [Real.log_one] using (Real.continuousAt_log one_ne_zero).tendsto.mono_left
-      nhdsWithin_le_nhds
-  have hLi3 : Tendsto (fun u : ℝ => Li3 (-1 / u)) (𝓝[>] 1) (𝓝 (-(3 / 4) * Z3)) :=
-    tendsto_Li3_nhdsGT_neg_one.comp harg
-  have htot := (hlu.mul hLi2).add hLi3
-  rw [zero_mul, zero_add, ← Li3_neg_one] at htot
-  exact htot
+private lemma continuousOn_part1 :
+    ContinuousOn (fun u : ℝ => Real.log u * (Real.log (u + 1) - Real.log u) / u) (Icc 1 2) :=
+  continuousOn_of_forall_continuousAt fun u hu => by
+    fun_prop (disch := exact ne_of_gt (by linarith [hu.1]))
 
 private lemma integral_part1 :
     ∫ u in Ioc (1 : ℝ) 2, Real.log u * (Real.log (u + 1) - Real.log u) / u =
-      Real.log 2 * Li2 (-1 / 2) + Li3 (-1 / 2) - Li3 (-1) := by
-  rw [← intervalIntegral.integral_of_le (by norm_num : (1 : ℝ) ≤ 2)]
-  have hint : IntervalIntegrable
-      (fun u : ℝ => Real.log u * (Real.log (u + 1) - Real.log u) / u) volume 1 2 := by
-    refine ContinuousOn.intervalIntegrable_of_Icc (by norm_num) ?_
-    have hl1 : ContinuousOn (fun u : ℝ => Real.log u) (Icc 1 2) :=
-      ContinuousOn.log continuousOn_id (fun u hu => by linarith [hu.1])
-    have hl2 : ContinuousOn (fun u : ℝ => Real.log (u + 1)) (Icc 1 2) :=
-      ContinuousOn.log (continuousOn_id.add continuousOn_const) (fun u hu => by dsimp; linarith [hu.1])
-    exact (hl1.mul (hl2.sub hl1)).div continuousOn_id (fun u hu => by linarith [hu.1])
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto (by norm_num : (1 : ℝ) < 2)
-    (fun u hu => hasDerivAt_K1 hu.1) hint tendsto_K1_nhdsGT_one
-    ((hasDerivAt_K1 (by norm_num : (1 : ℝ) < 2)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-  rw [hFTC]
-  dsimp [K1]
+      Real.log 2 * Li 2 (-1 / 2) + Li 3 (-1 / 2) - Li 3 (-1) := by
+  have := cL2
+  have := cL3
+  rw [← intervalIntegral.integral_of_le one_le_two,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le one_le_two
+      (continuousOn_of_forall_continuousAt fun u hu => by
+        unfold K1; fun_prop (disch := exact ne_of_gt (by linarith [hu.1])))
+      (fun u hu => hasDerivAt_K1 hu.1) (continuousOn_part1.intervalIntegrable_of_Icc one_le_two)]
+  norm_num [K1]
 
 private lemma hasDerivAt_neg_antiderivG_inv {u : ℝ} (hu : 1 < u) :
     HasDerivAt (fun s : ℝ => -antiderivG (1 / s))
@@ -1617,12 +1036,9 @@ private lemma triple_inner_z {x y : ℝ} (hx : 1 < x) (hy : 0 ≤ y) :
       (Real.log (x + y + 1) - Real.log (x + y)) / (x * (x + y)) := by
   have hx0 : 0 < x := by linarith
   have hxy : 0 < x + y := by linarith
-  have hc : ContinuousOn (fun z : ℝ => 1 / (x * (x + y) * (x + y + z))) (Icc 0 1) := by
-    refine continuousOn_const.div (continuousOn_const.mul (continuousOn_const.add continuousOn_id))
-      (fun z hz => ?_)
-    dsimp
-    have hxyz : 0 < x + y + z := by linarith [hz.1]
-    positivity
+  have hc : ContinuousOn (fun z : ℝ => 1 / (x * (x + y) * (x + y + z))) (Icc 0 1) :=
+    continuousOn_const.div (by fun_prop) fun z hz =>
+      (mul_pos (mul_pos hx0 hxy) (by linarith [hz.1])).ne'
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (f := fun z : ℝ => Real.log (x + y + z) / (x * (x + y)))
     (a := 0) (b := 1) (fun z hz => ?_) (hc.intervalIntegrable_of_Icc (by norm_num))
@@ -1701,55 +1117,24 @@ private lemma integral_kernelK_x {u : ℝ} (hu : 1 < u) :
     simp only [swappedH, not_le.mpr hu2', ite_false]
     ring
 
-private lemma integrableOn_swappedH : IntegrableOn swappedH (Ioi (1 : ℝ)) volume := by
-  have hunion : Ioi (1 : ℝ) = Ioc 1 2 ∪ Ioi 2 := by
-    ext u; simp only [mem_Ioi, mem_union, mem_Ioc]
-    constructor
-    · intro h; rcases le_or_gt u 2 with h2 | h2
-      · exact Or.inl ⟨h, h2⟩
-      · exact Or.inr h2
-    · rintro (⟨h, _⟩ | h); exact h; linarith
-  rw [hunion]
-  refine IntegrableOn.union ?_ ?_
-  · have hc : ContinuousOn (fun u : ℝ => Real.log u * (Real.log (u + 1) - Real.log u) / u)
-        (Icc 1 2) := by
-      have hl1 : ContinuousOn (fun u : ℝ => Real.log u) (Icc 1 2) :=
-        ContinuousOn.log continuousOn_id (fun u hu => by linarith [hu.1])
-      have hl2 : ContinuousOn (fun u : ℝ => Real.log (u + 1)) (Icc 1 2) :=
-        ContinuousOn.log (continuousOn_id.add continuousOn_const) (fun u hu => by dsimp; linarith [hu.1])
-      exact (hl1.mul (hl2.sub hl1)).div continuousOn_id (fun u hu => by linarith [hu.1])
-    refine (hc.integrableOn_Icc.mono_set Ioc_subset_Icc_self).congr_fun (fun u hu => ?_)
-      measurableSet_Ioc
-    simp [swappedH, hu.2]
-  · refine integrableOn_part2.congr_fun (fun u hu => ?_) measurableSet_Ioi
-    simp [swappedH, not_le.mpr (show (2 : ℝ) < u from hu)]
+private lemma integrableOn_swappedH :
+    IntegrableOn swappedH (Ioc (1 : ℝ) 2) ∧ IntegrableOn swappedH (Ioi 2) :=
+  ⟨(continuousOn_part1.integrableOn_Icc.mono_set Ioc_subset_Icc_self).congr_fun
+      (fun u hu => by simp [swappedH, hu.2]) measurableSet_Ioc,
+    integrableOn_part2.congr_fun (fun u (hu : 2 < u) => by simp [swappedH, not_le.mpr hu])
+      measurableSet_Ioi⟩
 
 private lemma integral_swappedH :
     ∫ u in Ioi (1 : ℝ), swappedH u =
-      (Real.log 2 * Li2 (-1 / 2) + Li3 (-1 / 2) - Li3 (-1))
+      (Real.log 2 * Li 2 (-1 / 2) + Li 3 (-1 / 2) - Li 3 (-1))
         + ((5 / 8) * Z3 + antiderivG (1 / 2)) := by
-  have hunion : Ioi (1 : ℝ) = Ioc 1 2 ∪ Ioi 2 := by
-    ext u; simp only [mem_Ioi, mem_union, mem_Ioc]
-    constructor
-    · intro h; rcases le_or_gt u 2 with h2 | h2
-      · exact Or.inl ⟨h, h2⟩
-      · exact Or.inr h2
-    · rintro (⟨h, _⟩ | h); exact h; linarith
-  have hdisj : Disjoint (Ioc (1 : ℝ) 2) (Ioi 2) :=
-    Set.disjoint_left.mpr (fun u h1 h2 => not_lt.mpr h1.2 h2)
-  have hint1 : IntegrableOn swappedH (Ioc (1 : ℝ) 2) volume :=
-    integrableOn_swappedH.mono_set (fun u hu => hu.1)
-  have hint2 : IntegrableOn swappedH (Ioi (2 : ℝ)) volume :=
-    integrableOn_swappedH.mono_set (fun u hu => lt_trans (by norm_num : (1 : ℝ) < 2) hu)
-  rw [hunion, MeasureTheory.setIntegral_union hdisj measurableSet_Ioi hint1 hint2]
-  have heq1 : ∫ u in Ioc (1 : ℝ) 2, swappedH u =
-      ∫ u in Ioc (1 : ℝ) 2, Real.log u * (Real.log (u + 1) - Real.log u) / u :=
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ioc (fun u hu => by simp [swappedH, hu.2])
-  have heq2 : ∫ u in Ioi (2 : ℝ), swappedH u =
-      ∫ u in Ioi (2 : ℝ), (Real.log u - Real.log (u - 1)) * (Real.log (u + 1) - Real.log u) / u :=
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ioi
-      (fun u hu => by simp [swappedH, not_le.mpr (show (2 : ℝ) < u from hu)])
-  rw [heq1, heq2, integral_part1, integral_part2]
+  rw [← Ioc_union_Ioi_eq_Ioi one_le_two, setIntegral_union
+    Ioc_disjoint_Ioi_same measurableSet_Ioi
+    integrableOn_swappedH.1 integrableOn_swappedH.2, ← integral_part1, ← integral_part2]
+  congr 1
+  · exact setIntegral_congr_fun measurableSet_Ioc fun u hu => by simp [swappedH, hu.2]
+  · exact setIntegral_congr_fun measurableSet_Ioi fun u (hu : 2 < u) => by
+      simp [swappedH, not_le.mpr hu]
 
 private lemma tripleIntegral_eval :
     OMA.S_arxiv_2004_06232.tripleIntegral = (5 / 24) * Z3 := by
@@ -1792,7 +1177,8 @@ private lemma tripleIntegral_eval :
             sub_nonneg.mpr (Real.log_le_log (by linarith) (by linarith))
           positivity
         · exact le_rfl
-    · refine integrableOn_swappedH.congr ?_
+    · refine (Ioc_union_Ioi_eq_Ioi (one_le_two : (1 : ℝ) ≤ 2) ▸
+        integrableOn_swappedH.1.union integrableOn_swappedH.2).congr ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
       dsimp only [Function.uncurry]
       have hnorm : (∫ x, ‖kernelK x u‖ ∂μ) = ∫ x, kernelK x u ∂μ := by
@@ -1821,3 +1207,4 @@ end OMA.Arxiv200406232Proof
 theorem OMA.solution : type_of% @OMA.S_arxiv_2004_06232.main := by
   rw [OMA.Arxiv200406232Proof.riemannZeta_three_re]
   exact ⟨OMA.Arxiv200406232Proof.tripleIntegral_eval, OMA.Arxiv200406232Proof.doubleSum_eval⟩
+

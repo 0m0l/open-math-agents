@@ -46,15 +46,6 @@ def stAt : Nat → PSt
   | 0 => ⟨0, 0, 0, 0⟩
   | n + 1 => stepSt (n + 1) (stAt n)
 
-def advance : Nat → Nat → PSt → PSt
-  | 0, _, s => s
-  | k + 1, n, s => advance k (n + 1) (stepSt (n + 1) s)
-
-def evalPts : List Nat → Nat → PSt → List (Nat × PSt)
-  | [], _, _ => []
-  | x :: xs, n, s =>
-    (n + (x - n), advance (x - n) n s) :: evalPts xs (n + (x - n)) (advance (x - n) n s)
-
 def lookD (tab : List (Nat × PSt)) (x : Nat) : PSt :=
   match tab.find? (fun e => e.1 == x) with
   | some e => e.2
@@ -134,9 +125,6 @@ def chainOK : Nat → PSt → List (Nat × PSt) → Bool
   | _, _, [] => true
   | x, v, (y, w) :: rest =>
     Nat.ble x y && Nat.blt y 20007729 && eqSt w (addSt v (segB 64 x (y - x))) && chainOK y w rest
-
-inductive PTree where
-  | leaf : PTree
 
 end ErdosComp
 
@@ -237,14 +225,6 @@ def Wc (L : Nat) : Nat := ((List.range 45).filter (fun k => primeProdC (k + 1) �
 def rhoMaxC (N : Nat) : Nat := max (2 ^ Wc N) (max (2 * 2 ^ Wc (N / 4)) (4 * 2 ^ Wc (N / 8)))
 def rhoOddC (N : Nat) : Nat := 2 ^ Wc N
 
-def OPNo5c : List Nat := [3, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73,
-  79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179,
-  181, 191, 193, 197, 199]
-
-def primeProdNo5C (k : Nat) : Nat := (OPNo5c.take k).prod
-def WcNo5 (L : Nat) : Nat := ((List.range 44).filter (fun k => primeProdNo5C (k + 1) ≤ L)).length
-def rhoNo5C (N : Nat) : Nat := max (2 ^ WcNo5 N) (max (2 * 2 ^ WcNo5 (N / 4)) (4 * 2 ^ WcNo5 (N / 8)))
-
 def log3Go (n : Nat) : Nat → Nat → Nat
   | 0, k => k
   | f + 1, k => if 3 ^ (k + 1) ≤ n then log3Go n f (k + 1) else k
@@ -267,9 +247,6 @@ def resCE (tab : List (Nat × PSt)) (q T : Nat) (excl : List Nat) (pc : Nat) : C
 def shCEWith (tab : List (Nat × PSt)) (Nhi pc Y rval : Nat) : CE :=
   (s2P tab pc Y,
    cP tab pc Y + (rval : Rat) * (2 * ((Nhi : Rat) + 1) / Y + ((Nhi : Rat) * Nhi + 1) / ((Y : Rat) * Y)))
-
-def shCE (tab : List (Nat × PSt)) (Nhi pc Y : Nat) : CE :=
-  shCEWith tab Nhi pc Y (rhoMaxC Nhi)
 
 def lemBCE (tab : List (Nat × PSt)) (Nhi q T pB YB : Nat) : CE :=
   ((T : Rat) / q * (1 - prodU) + 2 * (T : Rat) / q * s2U tab 41 pB + 2 * s2U tab pB YB,
@@ -313,20 +290,6 @@ def caseIII16 (tab : List (Nat × PSt)) (r : Row6) : CE :=
     (addCE (resCE tab 100 2 [2, 5] r.pc) (shCEWith tab r.Nhi r.pc r.Y (rhoOddC r.Nhi))))
     (lemBCE tab r.Nhi 50 23 r.pB r.YB)
 
-def caseIII2a6 (tab : List (Nat × PSt)) (r : Row6) : CE :=
-  addCE (addCE (2 / 100, 2) (addCE (resCE tab 100 2 [2, 5] r.pc) (shCEWith tab r.Nhi r.pc r.Y (rhoOddC r.Nhi))))
-    (lemBCE tab r.Nhi 100 23 r.pB r.YB)
-
-def caseIII2b6 (tab : List (Nat × PSt)) (r : Row6) : CE :=
-  addCE (addCE (addCE (1 / 100, 1) (addCE (resCE tab 100 3 [2, 5] r.pc) (shCEWith tab r.Nhi r.pc r.Y (rhoOddC r.Nhi))))
-    (addCE (resCE tab 25 1 [2, 5] r.pc) (shCEWith tab r.Nhi r.pc r.Y (rhoNo5C r.Nhi))))
-    (lemBCE tab r.Nhi 100 23 r.pB r.YB)
-
-def checkRowH4 (tab : List (Nat × PSt)) (r : Row6) : Bool :=
-  decide (1 ≤ r.Y) && decide (7 ≤ r.Nlo) && decide (r.Nlo ≤ r.Nhi) &&
-  decide (r.Nhi < primeProdC 45) && decide (r.Nhi < primeProdNo5C 44) &&
-  okCE r.Nlo (caseIII2a6 tab r) && okCE r.Nlo (caseIII2b6 tab r)
-
 def checkRowH3 (tab : List (Nat × PSt)) (r : Row6) : Bool :=
   decide (1 ≤ r.Y) && decide (7 ≤ r.Nlo) && decide (r.Nlo ≤ r.Nhi) &&
   decide (r.Nhi < primeProdC 45) &&
@@ -360,17 +323,7 @@ def caseIII1T (tab : List (Nat × PSt)) : CE :=
   addCE (addCE (addCE (resCE tab 100 6 [2, 5] 2000) (shT tab))
     (addCE (resCE tab 100 2 [2, 5] 2000) (shT tab))) (lemBT tab 50 23)
 
-def caseIII2aT (tab : List (Nat × PSt)) : CE :=
-  addCE (addCE (2 / 100, 2) (addCE (resCE tab 100 2 [2, 5] 2000) (shT tab))) (lemBT tab 100 23)
-
-def caseIII2bT (tab : List (Nat × PSt)) : CE :=
-  addCE (addCE (addCE (1 / 100, 1) (addCE (resCE tab 100 3 [2, 5] 2000) (shT tab)))
-    (addCE (resCE tab 25 1 [2, 5] 2000) (shT tab))) (lemBT tab 100 23)
-
 def okT (c : CE) : Bool := decide (c.1 ≤ 1 / 25 - 1 / 1000) && decide (c.2 ≤ 10 ^ 30)
-
-def checkTailH4 (tab : List (Nat × PSt)) : Bool :=
-  okT (caseIII2aT tab) && okT (caseIII2bT tab)
 
 def checkTailH3 (tab : List (Nat × PSt)) (Nt : Nat) : Bool :=
   okT (caseIIT tab Nt) && okT (caseIII1T tab)
@@ -380,22 +333,9 @@ end ErdosComp
 
 namespace Erdos848
 
-def Admissible (A : Finset ℕ) : Prop :=
-  ∀ a ∈ A, ∀ b ∈ A, ¬ Squarefree (a * b + 1)
-
 def c7 (N : ℕ) : ℕ := (N + 18) / 25
 
 def C7set (N : ℕ) : Finset ℕ := (Finset.Icc 1 N).filter (fun n => n % 25 = 7)
-
-def Statement (N : ℕ) : Prop :=
-  ∀ A : Finset ℕ, A ⊆ Finset.Icc 1 N → Admissible A → A.card ≤ c7 N
-
-lemma not_squarefree_of_mul_self_dvd {n p : ℕ} (hp : 2 ≤ p) (h : p * p ∣ n) :
-    ¬ Squarefree n := by
-  intro hs
-  have hu := hs p h
-  rw [Nat.isUnit_iff] at hu
-  omega
 
 lemma C7set_card (N : ℕ) : (C7set N).card = c7 N := by
   induction N with
@@ -411,67 +351,8 @@ lemma C7set_card (N : ℕ) : (C7set N).card = c7 N := by
     · rw [Finset.card_insert_of_notMem (by simp), ih]; omega
     · rw [ih]; omega
 
-theorem C7set_admissible (N : ℕ) : Admissible (C7set N) := by
-  intro a ha b hb
-  simp only [C7set, Finset.mem_filter] at ha hb
-  apply not_squarefree_of_mul_self_dvd (p := 5) (by norm_num)
-  apply Nat.dvd_of_mod_eq_zero
-  rw [Nat.add_mod, Nat.mul_mod, ha.2, hb.2]
-
-theorem lower_bound (N : ℕ) :
-    ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧ Admissible A ∧ A.card = c7 N :=
-  ⟨C7set N, Finset.filter_subset _ _, C7set_admissible N, C7set_card N⟩
-
-theorem card_le_of_coloring {A : Finset ℕ} {k : ℕ} (f : ℕ → ℕ) (hA : Admissible A)
-    (hf : ∀ a ∈ A, f a < k)
-    (hcol : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → f a = f b → Squarefree (a * b + 1)) :
-    A.card ≤ k := by
-  have hinj : Set.InjOn f A := by
-    intro a ha b hb hab
-    by_contra hne
-    exact hA a ha b hb (hcol a ha b hb hne hab)
-  calc A.card = (A.image f).card := (Finset.card_image_of_injOn hinj).symm
-    _ ≤ (Finset.range k).card := by
-        apply Finset.card_le_card
-        intro x hx
-        simp only [Finset.mem_image] at hx
-        obtain ⟨a, ha, rfl⟩ := hx
-        simpa using hf a ha
-    _ = k := Finset.card_range k
-
 lemma mod_mul_add_one (a b m : ℕ) : (a * b + 1) % m = ((a % m) * (b % m) + 1) % m := by
   rw [Nat.add_mod, Nat.mul_mod]; conv_rhs => rw [Nat.add_mod]
-
-lemma F1 (x : ℕ) : 25 ∣ x * x + 1 ↔ x % 25 = 7 ∨ x % 25 = 18 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one]
-  have h := Nat.mod_lt x (by norm_num : 25 > 0)
-  interval_cases (x % 25) <;> simp
-
-lemma F2_seven (a b : ℕ) (ha : a % 25 = 7) : 25 ∣ a * b + 1 ↔ b % 25 = 7 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one, ha]
-  have h := Nat.mod_lt b (by norm_num : 25 > 0)
-  interval_cases (b % 25) <;> simp
-
-lemma F2_eighteen (a b : ℕ) (ha : a % 25 = 18) : 25 ∣ a * b + 1 ↔ b % 25 = 18 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one, ha]
-  have h := Nat.mod_lt b (by norm_num : 25 > 0)
-  interval_cases (b % 25) <;> simp
-
-lemma F3 (a b : ℕ) (ha : a % 25 = 7) (hb : b % 25 = 18) : ¬ 25 ∣ a * b + 1 := by
-  rw [F2_seven a b ha, hb]; norm_num
-
-lemma F4 (a b : ℕ) (ha : a % 2 = 1) (hb : b % 2 = 1) : 4 ∣ a * b + 1 ↔ a % 4 ≠ b % 4 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one]
-  have ha4 : a % 4 = 1 ∨ a % 4 = 3 := by omega
-  have hb4 : b % 4 = 1 ∨ b % 4 = 3 := by omega
-  rcases ha4 with h1 | h1 <;> rcases hb4 with h2 | h2 <;> simp [h1, h2]
-
-lemma F4_even (a b : ℕ) (h : a % 2 = 0 ∨ b % 2 = 0) : ¬ 2 ∣ a * b + 1 := by
-  rw [Nat.dvd_iff_mod_eq_zero, mod_mul_add_one]
-  rcases h with h | h <;> simp [h]
-
-lemma mem_V_of_admissible {A : Finset ℕ} (hA : Admissible A) {a : ℕ} (ha : a ∈ A) :
-    ¬ Squarefree (a * a + 1) := hA a ha a ha
 
 end Erdos848
 
@@ -487,8 +368,6 @@ instance : DecidablePred IsStar := fun _ => inferInstanceAs (Decidable (_ ∧ _)
 def badCount (N : ℕ) (P : ℕ → Prop) [DecidablePred P] (b : ℕ) : ℕ :=
   ((Icc 1 N).filter (fun a => P a ∧ ¬ Squarefree (a * b + 1))).card
 
-def classCount (N : ℕ) (P : ℕ → Prop) [DecidablePred P] : ℕ := ((Icc 1 N).filter P).card
-
 def vCount (N : ℕ) (P : ℕ → Prop) [DecidablePred P] : ℕ :=
   ((Icc 1 N).filter (fun x => P x ∧ ¬ Squarefree (x * x + 1))).card
 
@@ -496,38 +375,6 @@ def lemCCount (N b : ℕ) : ℕ :=
   ((Icc 1 N).filter (fun x => IsStar x ∧ ¬ Squarefree (x * x + 1) ∧ ¬ Squarefree (x * b + 1))).card
 
 def Witness (N b : ℕ) : Prop := 1 ≤ b ∧ b ≤ N ∧ ¬ Squarefree (b * b + 1)
-
-structure CountBounds (N : ℕ) : Prop where
-
-  caseIb : ∀ b b', Witness N b → b % 25 = 7 → Witness N b' → b' % 25 = 18 →
-    badCount N (fun a => a % 25 = 18) b + badCount N (fun a => a % 25 = 7) b' ≤ c7 N
-
-  caseII : ∀ b, Witness N b → IsStar b → b % 2 = 0 →
-    badCount N (fun a => a % 25 = 7 ∨ a % 25 = 18) b + lemCCount N b ≤ c7 N
-
-  caseIII1 : ∀ b₁ b₃, Witness N b₁ → IsStar b₁ → b₁ % 4 = 1 → Witness N b₃ → IsStar b₃ → b₃ % 4 = 3 →
-    badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ (a % 4 = 1 ∨ a % 2 = 0)) b₁ +
-    badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 3) b₃ +
-    vCount N (fun x => IsStar x ∧ x % 2 = 1) ≤ c7 N
-
-  caseIII2a : ∀ b r, Witness N b → IsStar b → b % 4 = r → (r = 1 ∨ r = 3) →
-    classCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 4 - r) +
-    badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = r) b +
-    vCount N (fun x => IsStar x ∧ x % 4 = r) ≤ c7 N
-
-  caseIII2b7 : ∀ b b' r, Witness N b → IsStar b → b % 4 = r → (r = 1 ∨ r = 3) →
-    Witness N b' → b' % 25 = 7 → b' % 2 = 0 →
-    classCount N (fun a => a % 25 = 7 ∧ a % 4 = 4 - r) +
-    badCount N (fun a => a % 25 = 7 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
-    badCount N (fun a => a % 25 = 18) b' +
-    vCount N (fun x => IsStar x ∧ x % 4 = r) ≤ c7 N
-
-  caseIII2b18 : ∀ b b' r, Witness N b → IsStar b → b % 4 = r → (r = 1 ∨ r = 3) →
-    Witness N b' → b' % 25 = 18 → b' % 2 = 0 →
-    classCount N (fun a => a % 25 = 18 ∧ a % 4 = 4 - r) +
-    badCount N (fun a => a % 25 = 18 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
-    badCount N (fun a => a % 25 = 7) b' +
-    vCount N (fun x => IsStar x ∧ x % 4 = r) ≤ c7 N
 
 end Erdos848
 
@@ -593,36 +440,6 @@ lemma prime_sq_dvd_mul_add_one_iff {p b : ℕ} (hp : p.Prime) (hpb : ¬ p ∣ b)
       rw [← ZMod.natCast_mod a (p * p), h, hc, ZMod.natCast_zmod_val]
     push_cast
     rw [this, neg_mul, mul_comm (u : ZMod (p * p)) (b : ZMod (p * p)), hb, neg_add_cancel]
-
-lemma badCount_le_sum (N b : ℕ) (P : ℕ → Prop) [DecidablePred P] (S : Finset ℕ)
-    (hS : ∀ p, p.Prime → ¬ p ∣ b → p * p ≤ N * b + 1 → p ∈ S) :
-    badCount N P b ≤ ∑ p ∈ S, ((Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1)).card := by
-  unfold badCount
-  calc ((Icc 1 N).filter (fun a => P a ∧ ¬ Squarefree (a * b + 1))).card
-      ≤ (S.biUnion (fun p => (Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1))).card := by
-        apply card_le_card
-        intro a ha
-        simp only [mem_filter, mem_Icc] at ha
-        obtain ⟨p, hp, hd⟩ := exists_prime_sq_dvd ha.2.2
-        have hpb : ¬ p ∣ b := fun h => not_sq_dvd_of_dvd hp h hd
-        have hle : p * p ≤ N * b + 1 := by
-          have := Nat.le_of_dvd (Nat.succ_pos _) hd
-          have : a * b ≤ N * b := Nat.mul_le_mul_right b ha.1.2
-          omega
-        simp only [mem_biUnion, mem_filter, mem_Icc]
-        exact ⟨p, hS p hp hpb hle, ⟨ha.1, ha.2.1, hd⟩⟩
-    _ ≤ _ := card_biUnion_le
-
-lemma card_sq_dvd_le (N b : ℕ) (P : ℕ → Prop) [DecidablePred P] {p : ℕ} (hp : p.Prime)
-    (hpb : ¬ p ∣ b) :
-    ((Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1)).card ≤ N / (p * p) + 1 := by
-  obtain ⟨c, -, hc⟩ := prime_sq_dvd_mul_add_one_iff hp hpb
-  calc ((Icc 1 N).filter (fun a => P a ∧ p * p ∣ a * b + 1)).card
-      ≤ ((Icc 1 N).filter (fun a => a % (p * p) = c)).card := by
-        apply card_le_card; intro a ha
-        simp only [mem_filter] at ha ⊢
-        exact ⟨ha.1, (hc a).mp ha.2.2⟩
-    _ ≤ N / (p * p) + 1 := card_mod_eq_le N (p * p) c
 
 end Erdos848
 
@@ -1399,117 +1216,6 @@ namespace Erdos848
 
 open Finset ErdosComp
 
-def OPNo5 : List ℕ := [3, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73,
-  79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179,
-  181, 191, 193, 197, 199]
-
-lemma OPNo5_length : OPNo5.length = 44 := rfl
-
-def primeProdNo5 (k : ℕ) : ℕ := (OPNo5.take k).prod
-
-lemma OPNo5_sub : ∀ p ∈ OP, p ≠ 5 → p ∈ OPNo5 := by decide
-
-lemma OPNo5_complete : ∀ p < 200, p.Prime → p ≠ 2 → p ≠ 5 → p ∈ OPNo5 :=
-  fun p hp hpr h2 h5 => OPNo5_sub p (OP_complete p hp hpr h2) h5
-
-set_option maxRecDepth 20000 in
-lemma OPNo5_count : ∀ a < 200, ∀ k < 44, a < OPNo5[k]! → (OPNo5.filter (· ≤ a)).length ≤ k := by decide
-
-lemma OPNo5_le_199 : ∀ k < 44, OPNo5[k]! ≤ 199 := by decide
-
-lemma primeProdNo5_succ {k : ℕ} (hk : k < 44) : primeProdNo5 (k + 1) = primeProdNo5 k * OPNo5[k]! := by
-  unfold primeProdNo5
-  rw [List.prod_take_succ OPNo5 k (by rw [OPNo5_length]; exact hk)]
-  congr 1
-  simp [List.getElem!_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [OPNo5_length]; exact hk)]
-
-theorem primeProdNo5_le_prod : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ p ≠ 2 ∧ p ≠ 5) → S.card ≤ 44 →
-    primeProdNo5 S.card ≤ ∏ p ∈ S, p := by
-  intro S
-  induction S using Finset.induction_on_max with
-  | empty => intro _ _; simp [primeProdNo5]
-  | insert a s hlt ih =>
-    intro hS hcard
-    have has : a ∉ s := fun h => lt_irrefl a (hlt a h)
-    rw [card_insert_of_notMem has, prod_insert has] at *
-    have hk : s.card < 44 := by omega
-    have ih' := ih (fun p hp => hS p (mem_insert_of_mem hp)) (by omega)
-    rw [primeProdNo5_succ hk]
-    have hOa : OPNo5[s.card]! ≤ a := by
-      by_contra hcon
-      push Not at hcon
-      have ha200 : a < 200 := lt_of_lt_of_le hcon (by have := OPNo5_le_199 s.card hk; omega)
-      have hsub : insert a s ⊆ (OPNo5.filter (· ≤ a)).toFinset := by
-        intro x hx
-        have hxp := hS x hx
-        have hxa : x ≤ a := by
-          rcases mem_insert.mp hx with rfl | hx'
-          · exact le_refl _
-          · exact (hlt x hx').le
-        rw [List.mem_toFinset, List.mem_filter]
-        exact ⟨OPNo5_complete x (by omega) hxp.1 hxp.2.1 hxp.2.2, by simpa using hxa⟩
-      have h1 := card_le_card hsub
-      rw [card_insert_of_notMem has] at h1
-      have h2 := List.toFinset_card_le (OPNo5.filter (· ≤ a))
-      have h3 := OPNo5_count a ha200 s.card hk hcon
-      omega
-    calc primeProdNo5 s.card * OPNo5[s.card]! ≤ (∏ p ∈ s, p) * a := Nat.mul_le_mul ih' hOa
-      _ = a * ∏ p ∈ s, p := mul_comm _ _
-
-def WNo5 (L : ℕ) : ℕ := Nat.findGreatest (fun k => primeProdNo5 k ≤ L) 44
-
-lemma le_WNo5 {k L : ℕ} (hk : k ≤ 44) (h : primeProdNo5 k ≤ L) : k ≤ WNo5 L :=
-  Nat.le_findGreatest hk h
-
-def rhoMaxNo5 (N : ℕ) : ℕ := max (2 ^ WNo5 N) (max (2 * 2 ^ WNo5 (N / 4)) (4 * 2 ^ WNo5 (N / 8)))
-
-lemma oddPF_no5 {b : ℕ} (h5 : ¬ 5 ∣ b) : ∀ p ∈ oddPF b, p.Prime ∧ p ≠ 2 ∧ p ≠ 5 := by
-  intro p hp
-  have hp' := oddPF_prime hp
-  refine ⟨hp'.1, hp'.2, ?_⟩
-  rintro rfl
-  unfold oddPF at hp
-  rw [mem_filter, Nat.mem_primeFactors] at hp
-  exact h5 hp.1.2.1
-
-lemma card_oddPF_no5_le {b L : ℕ} (h5 : ¬ 5 ∣ b) (hprod : (∏ p ∈ oddPF b, p) ≤ L)
-    (hL : L < primeProdNo5 44) : (oddPF b).card ≤ WNo5 L := by
-  by_cases h44 : (oddPF b).card ≤ 44
-  · exact le_WNo5 h44 ((primeProdNo5_le_prod _ (oddPF_no5 h5) h44).trans hprod)
-  · exfalso
-    obtain ⟨T, hT, hTc⟩ := exists_subset_card_eq (show 44 ≤ (oddPF b).card by omega)
-    have h1 := primeProdNo5_le_prod T (fun p hp => oddPF_no5 h5 p (hT hp)) (by omega)
-    rw [hTc] at h1
-    have h2 : (∏ p ∈ T, p) ≤ ∏ p ∈ oddPF b, p :=
-      prod_le_prod_of_subset_of_one_le' hT (fun p hp _ => (oddPF_prime hp).1.one_lt.le)
-    omega
-
-theorem rhoBound_le_rhoMaxNo5 {b N : ℕ} (hb : 1 ≤ b) (hbN : b ≤ N) (h5 : ¬ 5 ∣ b)
-    (hN : N < primeProdNo5 44) : rhoBound b ≤ rhoMaxNo5 N := by
-  unfold rhoBound twoFactor rhoMaxNo5
-  rw [oddOmega_eq]
-  set P := ∏ p ∈ oddPF b, p
-  have hPb : P ∣ b := prod_oddPF_dvd b
-  split_ifs with h8 h4
-  · have : 2 ^ 3 * P ∣ b := Nat.Coprime.mul_dvd_of_dvd_of_dvd (coprime_two_prod_oddPF b 3) (by simpa using h8) hPb
-    have hP : P ≤ N / 8 := by
-      have := Nat.le_of_dvd (by omega) this
-      rw [Nat.le_div_iff_mul_le (by norm_num)]; norm_num at this; linarith
-    have := card_oddPF_no5_le h5 hP (by have := Nat.div_le_self N 8; omega)
-    calc 4 * 2 ^ (oddPF b).card ≤ 4 * 2 ^ WNo5 (N / 8) := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by norm_num) this)
-      _ ≤ _ := le_trans (le_max_right _ _) (le_max_right _ _)
-  · have : 2 ^ 2 * P ∣ b := Nat.Coprime.mul_dvd_of_dvd_of_dvd (coprime_two_prod_oddPF b 2) (by simpa using h4) hPb
-    have hP : P ≤ N / 4 := by
-      have := Nat.le_of_dvd (by omega) this
-      rw [Nat.le_div_iff_mul_le (by norm_num)]; norm_num at this; linarith
-    have := card_oddPF_no5_le h5 hP (by have := Nat.div_le_self N 4; omega)
-    calc 2 * 2 ^ (oddPF b).card ≤ 2 * 2 ^ WNo5 (N / 4) := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by norm_num) this)
-      _ ≤ _ := le_trans (le_max_left _ _) (le_max_right _ _)
-  · have hP : P ≤ N := (Nat.le_of_dvd (by omega) hPb).trans hbN
-    have := card_oddPF_no5_le h5 hP hN
-    calc 1 * 2 ^ (oddPF b).card ≤ 2 ^ WNo5 N := by rw [one_mul]; exact Nat.pow_le_pow_right (by norm_num) this
-      _ ≤ _ := le_max_left _ _
-
 end Erdos848
 
 
@@ -1817,162 +1523,12 @@ lemma card_pellSet_le (m : ℕ) : ∀ N, (pellSet m N).card ≤ Nat.log 3 N + 1 
         _ ≤ Nat.log 3 (N / 3) + 1 + 1 := by omega
         _ = Nat.log 3 N + 1 := by omega
 
-theorem pellTail_le (N Y : ℕ) :
-    ((Icc 1 N).filter (fun n => ∃ p ∈ Icc (Y + 1) (N + 1), p * p ∣ n ^ 2 + 1)).card ≤
-      ((N ^ 2 + 1) / (Y + 1) ^ 2) * (Nat.log 3 N + 1) := by
-  set M := (N ^ 2 + 1) / (Y + 1) ^ 2
-  calc ((Icc 1 N).filter (fun n => ∃ p ∈ Icc (Y + 1) (N + 1), p * p ∣ n ^ 2 + 1)).card
-      ≤ ((Icc 1 M).biUnion (fun m => pellSet m N)).card := by
-        apply card_le_card
-        intro n hn
-        simp only [mem_filter, mem_Icc] at hn
-        obtain ⟨⟨hn1, hnN⟩, p, ⟨hp1, -⟩, hd⟩ := hn
-        obtain ⟨m, hm⟩ := hd
-        have hp0 : 0 < p := by omega
-        have hm1 : 1 ≤ m := by
-          rcases Nat.eq_zero_or_pos m with h0 | h
-          · subst h0; simp at hm
-          · exact h
-        have hmM : m ≤ M := by
-          apply (Nat.le_div_iff_mul_le (by positivity)).mpr
-          have h1 : (Y + 1) ^ 2 ≤ p * p := by nlinarith
-          have h2 : n ^ 2 + 1 ≤ N ^ 2 + 1 := by nlinarith
-          calc m * (Y + 1) ^ 2 ≤ m * (p * p) := Nat.mul_le_mul_left _ h1
-            _ = n ^ 2 + 1 := by rw [hm]; ring
-            _ ≤ N ^ 2 + 1 := h2
-        simp only [mem_biUnion, mem_Icc]
-        refine ⟨m, ⟨hm1, hmM⟩, mem_pellSet.mpr ⟨hn1, hnN, p, ?_⟩⟩
-        rw [hm]; ring
-    _ ≤ ∑ m ∈ Icc 1 M, (pellSet m N).card := card_biUnion_le
-    _ ≤ ∑ _m ∈ Icc 1 M, (Nat.log 3 N + 1) := sum_le_sum (fun m _ => card_pellSet_le m N)
-    _ = M * (Nat.log 3 N + 1) := by simp
-
 end Erdos848
 
 
 namespace Erdos848
 
 open Finset
-
-theorem pell_growth2 {m x₁ y₁ x₂ y₂ : ℕ} (h₁ : x₁ ^ 2 + 1 = m * y₁ ^ 2)
-    (h₂ : x₂ ^ 2 + 1 = m * y₂ ^ 2) (hlt : x₁ < x₂) : 4 * m * x₁ ^ 2 ≤ x₂ ^ 2 := by
-  have H₁ : (x₁ : ℤ) ^ 2 + 1 = m * (y₁ : ℤ) ^ 2 := by exact_mod_cast h₁
-  have H₂ : (x₂ : ℤ) ^ 2 + 1 = m * (y₂ : ℤ) ^ 2 := by exact_mod_cast h₂
-  have hlt' : (x₁ : ℤ) < x₂ := by exact_mod_cast hlt
-  have hx₁ : (0 : ℤ) ≤ x₁ := by positivity
-  have hy₁ : (0 : ℤ) ≤ y₁ := by positivity
-  have hy₂ : (0 : ℤ) ≤ y₂ := by positivity
-  have hm : (0 : ℤ) ≤ m := by positivity
-  set a : ℤ := m * y₁ * y₂ - x₁ * x₂ with ha
-  set c : ℤ := x₂ * y₁ - x₁ * y₂ with hc
-  have hnorm : a ^ 2 - m * c ^ 2 = 1 := by
-    rw [ha, hc]; linear_combination ((x₂ : ℤ) ^ 2 - m * (y₂ : ℤ) ^ 2) * H₁ - H₂
-  have hx₂eq : (x₂ : ℤ) = a * x₁ + m * c * y₁ := by
-    rw [ha, hc]; linear_combination (x₂ : ℤ) * H₁
-
-  have hm0 : (0 : ℤ) < m := by
-    rcases Nat.eq_zero_or_pos m with h0 | h0
-    · subst h0; simp at h₁
-    · exact_mod_cast h0
-  have hyy : (y₁ : ℤ) ^ 2 < (y₂ : ℤ) ^ 2 := by
-    have : (m : ℤ) * y₁ ^ 2 < m * y₂ ^ 2 := by nlinarith
-    exact lt_of_mul_lt_mul_left this hm0.le
-  have hsq : ((x₁ : ℤ) * y₂) ^ 2 < ((x₂ : ℤ) * y₁) ^ 2 := by
-    have : ((x₂ : ℤ) * y₁) ^ 2 - ((x₁ : ℤ) * y₂) ^ 2 = (y₂ : ℤ) ^ 2 - (y₁ : ℤ) ^ 2 := by
-      linear_combination (y₁ : ℤ) ^ 2 * H₂ - (y₂ : ℤ) ^ 2 * H₁
-    linarith
-  have hc1 : 1 ≤ c := by
-    have hpos : (x₁ : ℤ) * y₂ < x₂ * y₁ :=
-      lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq
-    rw [hc]; linarith
-
-  have ha2 : a ^ 2 = 1 + m * c ^ 2 := by linarith
-
-  have hay : (x₁ : ℤ) ^ 2 < (a * y₁) ^ 2 := by
-    have : (a * y₁) ^ 2 = (1 + m * c ^ 2) * y₁ ^ 2 := by rw [mul_pow, ha2]
-    rw [this]
-    have hc2 : (1 : ℤ) ≤ c ^ 2 := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hc2 hm) (sq_nonneg (y₁ : ℤ))]
-  have ha1 : 0 < a := by
-    have hsq2 : ((m : ℤ) * y₁ * y₂) ^ 2 = ((x₁ : ℤ) ^ 2 + 1) * ((x₂ : ℤ) ^ 2 + 1) := by
-      linear_combination (-(m : ℤ) * y₂ ^ 2) * H₁ - ((x₁ : ℤ) ^ 2 + 1) * H₂
-    have hlt2 : ((x₁ : ℤ) * x₂) ^ 2 < ((m : ℤ) * y₁ * y₂) ^ 2 := by rw [hsq2]; nlinarith
-    have h0 : (0 : ℤ) ≤ (m : ℤ) * y₁ * y₂ := by positivity
-    have := lt_of_pow_lt_pow_left₀ 2 h0 hlt2
-    rw [ha]; linarith
-  have hx2 : (x₂ : ℤ) ^ 2 ≥ 4 * m * x₁ ^ 2 := by
-    have hA : (0 : ℤ) ≤ a * x₁ := by positivity
-    have hB : (0 : ℤ) ≤ m * c * y₁ := by positivity
-    have hamgm : 4 * (a * x₁) * (m * c * y₁) ≤ (x₂ : ℤ) ^ 2 := by
-      have hid : (a * x₁ + m * c * y₁) ^ 2 - 4 * (a * x₁) * (m * c * y₁) = (a * x₁ - m * c * y₁) ^ 2 := by
-        ring
-      rw [hx₂eq]; linarith [sq_nonneg (a * x₁ - m * c * y₁)]
-    have hay0 : (0 : ℤ) ≤ a * y₁ := by positivity
-    have hayx : (x₁ : ℤ) ≤ a * y₁ := (lt_of_pow_lt_pow_left₀ 2 hay0 hay).le
-    have e1 : (x₁ : ℤ) * x₁ ≤ x₁ * (a * y₁) := mul_le_mul_of_nonneg_left hayx hx₁
-    have e2 : (x₁ : ℤ) * (a * y₁) ≤ x₁ * (a * y₁) * c :=
-      le_mul_of_one_le_right (mul_nonneg hx₁ hay0) hc1
-    have e3 : 4 * (a * x₁) * (m * c * y₁) = 4 * m * (x₁ * (a * y₁) * c) := by ring
-    have : 4 * (m : ℤ) * x₁ ^ 2 ≤ 4 * m * (x₁ * (a * y₁) * c) := by
-      have h4m : (0 : ℤ) ≤ 4 * m := by positivity
-      rw [sq]; exact mul_le_mul_of_nonneg_left (e1.trans e2) h4m
-    linarith
-  exact_mod_cast hx2
-
-def chainCnt (G X₂ : ℕ) : ℕ → ℕ → ℕ
-  | 0, _ => 0
-  | f + 1, T => if T < X₂ then 0 else 1 + chainCnt G X₂ f (T / G)
-
-theorem card_chain_le (G X₂ : ℕ) (hG : 2 ≤ G) (hX : 1 ≤ X₂) :
-    ∀ f T (S : Finset ℕ), T < f → (∀ x ∈ S, X₂ ≤ x ^ 2 ∧ x ^ 2 ≤ T) →
-      (∀ x ∈ S, ∀ x' ∈ S, x < x' → G * x ^ 2 ≤ x' ^ 2) → S.card ≤ chainCnt G X₂ f T := by
-  intro f
-  induction f with
-  | zero => intro T S hT; omega
-  | succ f ih =>
-    intro T S hT hS hgr
-    unfold chainCnt
-    split_ifs with hTX
-    ·
-      apply Nat.le_of_eq
-      rw [card_eq_zero, eq_empty_iff_forall_notMem]
-      intro x hx; have := hS x hx; omega
-    ·
-      set S' := S.filter (fun x => x ^ 2 ≤ T / G)
-      have hone : (S.filter (fun x => T / G < x ^ 2)).card ≤ 1 := by
-        rw [card_le_one]
-        intro x hx x' hx'
-        rw [mem_filter] at hx hx'
-        by_contra hne
-        rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-        · have h1 := hgr x hx.1 x' hx'.1 hlt
-          have h2 := (hS x' hx'.1).2
-          have : T < G * x ^ 2 := by
-            have := Nat.lt_mul_of_div_lt hx.2 (by omega : 0 < G); linarith
-          omega
-        · have h1 := hgr x' hx'.1 x hx.1 hlt
-          have h2 := (hS x hx.1).2
-          have : T < G * x' ^ 2 := by
-            have := Nat.lt_mul_of_div_lt hx'.2 (by omega : 0 < G); linarith
-          omega
-      have hS'b : S'.card ≤ chainCnt G X₂ f (T / G) := by
-        apply ih (T / G) S'
-        · have : T / G < T ∨ T = 0 := by
-            rcases Nat.eq_zero_or_pos T with h | h
-            · right; exact h
-            · left; exact Nat.div_lt_self h (by omega)
-          omega
-        · intro x hx; rw [mem_filter] at hx; exact ⟨(hS x hx.1).1, hx.2⟩
-        · intro x hx x' hx' hlt
-          exact hgr x (mem_filter.mp hx).1 x' (mem_filter.mp hx').1 hlt
-      have hsplit := card_filter_add_card_filter_not (s := S) (fun x => x ^ 2 ≤ T / G)
-      have hneg : (S.filter (fun x => ¬ x ^ 2 ≤ T / G)).card ≤ 1 := by
-        have : S.filter (fun x => ¬ x ^ 2 ≤ T / G) = S.filter (fun x => T / G < x ^ 2) := by
-          apply filter_congr; intro x _; omega
-        rw [this]; exact hone
-      calc S.card = S'.card + (S.filter (fun x => ¬ x ^ 2 ≤ T / G)).card := hsplit.symm
-        _ ≤ chainCnt G X₂ f (T / G) + 1 := Nat.add_le_add hS'b hneg
-        _ = 1 + chainCnt G X₂ f (T / G) := by ring
 
 def admB (m : ℕ) : Bool :=
   (m % 8 == 1 || m % 8 == 2 || m % 8 == 5) && m % 3 != 0 && m % 7 != 0 && m % 11 != 0 &&
@@ -3200,27 +2756,6 @@ theorem stAt_spec (n : ℕ) :
       simp only [Bool.false_eq_true, ite_false, hP, hp, hU, hu]
       exact ⟨h1, h2, h3, h4⟩
 
-lemma advance_stAt : ∀ k n, advance k n (stAt n) = stAt (n + k) := by
-  intro k
-  induction k with
-  | zero => intro n; rfl
-  | succ k ih =>
-    intro n
-    show advance k (n + 1) (stepSt (n + 1) (stAt n)) = stAt (n + (k + 1))
-    rw [show stepSt (n + 1) (stAt n) = stAt (n + 1) from rfl, ih, Nat.add_right_comm, add_assoc]
-
-lemma evalPts_sound : ∀ xs n, ∀ e ∈ evalPts xs n (stAt n), e.2 = stAt e.1 := by
-  intro xs
-  induction xs with
-  | nil => intro n e he; simp [evalPts] at he
-  | cons x xs ih =>
-    intro n e he
-    simp only [evalPts, List.mem_cons] at he
-    rw [advance_stAt] at he
-    rcases he with rfl | he
-    · rfl
-    · exact ih _ e he
-
 lemma lookD_eq {tab : List (ℕ × PSt)} (htab : ∀ e ∈ tab, e.2 = stAt e.1) (x : ℕ) :
     lookD tab x = stAt x := by
   unfold lookD
@@ -3237,8 +2772,6 @@ noncomputable def S2 (P : Finset ℕ) : ℝ := ∑ p ∈ P, 1 / ((p : ℝ) * p)
 def primesIn (lo hi : ℕ) : Finset ℕ := (Ioc lo hi).filter Nat.Prime
 
 def u1In (lo hi : ℕ) : Finset ℕ := (Ioc lo hi).filter IsU1
-
-lemma S2_nonneg (P : Finset ℕ) : 0 ≤ S2 P := sum_nonneg (fun p _ => by positivity)
 
 lemma S2_mono {P Q : Finset ℕ} (h : P ⊆ Q) : S2 P ≤ S2 Q :=
   sum_le_sum_of_subset_of_nonneg h (fun p _ _ => by positivity)
@@ -3963,13 +3496,6 @@ lemma not25_star {a b : ℕ} (ha : a % 25 = 7 ∨ a % 25 = 18) (hb : IsStar b) :
   unfold IsStar at hb
   rcases ha with ha | ha <;> rw [ha] at h0 <;> interval_cases hr : b % 25 <;> omega
 
-lemma not25_7_18 {a b : ℕ} (h : (a % 25 = 7 ∧ b % 25 = 18) ∨ (a % 25 = 18 ∧ b % 25 = 7)) :
-    ¬ 5 * 5 ∣ a * b + 1 := by
-  intro hd
-  have h0 : (a * b + 1) % 25 = 0 := Nat.mod_eq_zero_of_dvd (by simpa using hd)
-  rw [mod_mul_add_one] at h0
-  rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> rw [ha, hb] at h0 <;> norm_num at h0
-
 lemma not4_even {a b : ℕ} (h : a % 2 = 0 ∨ b % 2 = 0) : ¬ 2 * 2 ∣ a * b + 1 := by
   intro hd
   have h2 : 2 ∣ a * b + 1 := dvd_trans ⟨2, rfl⟩ hd
@@ -4017,33 +3543,6 @@ lemma vCount_lemBB (N q T zB pB Y' : ℕ) (Tset : Finset ℕ) (Px : ℕ → Prop
     (vCount N Px : ℝ) ≤ lemBB N q T zB pB Y' := by
   have := vCount_le N q zB pB Y' Tset Px hq hTq hcop hT hstar
   unfold lemBB; rw [← hTc]; linarith
-
-lemma classCount_le (N : ℕ) (D : Finset ℕ) (hD : ∀ t ∈ D, t < 100) (P : ℕ → Prop)
-    [DecidablePred P] (hP : ∀ a, P a → a % 100 ∈ D) :
-    (classCount N P : ℝ) ≤ D.card * ((N : ℝ) / 100) + D.card := by
-  have h := card_mod_mem_real N 100 (by norm_num) D hD
-  rw [abs_le] at h
-  have hsub : classCount N P ≤ ((Icc 1 N).filter (fun a => a % 100 ∈ D)).card := by
-    unfold classCount; apply card_le_card; intro a ha
-    rw [mem_filter] at ha ⊢; exact ⟨ha.1, hP a ha.2⟩
-  have : (classCount N P : ℝ) ≤ ((Icc 1 N).filter (fun a => a % 100 ∈ D)).card := by
-    exact_mod_cast hsub
-  push_cast at h
-  linarith
-
-theorem caseIb_real (N b b' z pc Y : ℕ) (hY : 1 ≤ Y) (hw : Witness N b) (h7 : b % 25 = 7)
-    (hw' : Witness N b') (h18 : b' % 25 = 18) :
-    (badCount N (fun a => a % 25 = 18) b : ℝ) + badCount N (fun a => a % 25 = 7) b' ≤
-      (resB N 25 1 z pc {5} + shB N b pc Y) + (resB N 25 1 z pc {5} + shB N b' pc Y) := by
-  have e1 := badCount_resB N b 25 1 z pc Y {18} {5} (fun a => a % 25 = 18) hw.1 hY (by norm_num)
-    (by simp) (by simp) (fun p hp hne => coprime25 hp (by simpa using hne)) (by simp)
-    (fun a ha p hp => by
-      rw [mem_singleton] at hp; subst hp; exact not25_7_18 (Or.inr ⟨ha, h7⟩))
-  have e2 := badCount_resB N b' 25 1 z pc Y {7} {5} (fun a => a % 25 = 7) hw'.1 hY (by norm_num)
-    (by simp) (by simp) (fun p hp hne => coprime25 hp (by simpa using hne)) (by simp)
-    (fun a ha p hp => by
-      rw [mem_singleton] at hp; subst hp; exact not25_7_18 (Or.inl ⟨ha, h18⟩))
-  linarith
 
 theorem caseII_real (N b z pc Y z₁ z₂ pB Y' : ℕ) (G : ℝ) (hY : 1 ≤ Y) (hw : Witness N b)
     (hbs : IsStar b) (hbe : b % 2 = 0) (h5 : 5 ≤ z₂)
@@ -4107,21 +3606,6 @@ theorem caseII_real (N b z pc Y z₁ z₂ pB Y' : ℕ) (G : ℝ) (hY : 1 ≤ Y) 
 
 def T50 : Finset ℕ := (range 50).filter (fun t => t % 2 = 1 ∧ t % 25 ≠ 7 ∧ t % 25 ≠ 18)
 
-def T100 (r : ℕ) : Finset ℕ := (range 100).filter (fun t => t % 25 ≠ 7 ∧ t % 25 ≠ 18 ∧ t % 4 = r)
-
-lemma T100_card {r : ℕ} (hr : r = 1 ∨ r = 3) : (T100 r).card = 23 := by
-  rcases hr with rfl | rfl <;> decide
-
-lemma vCount_III2 (N zB pB Y' r : ℕ) (hr : r = 1 ∨ r = 3) :
-    (vCount N (fun x => IsStar x ∧ x % 4 = r) : ℝ) ≤ lemBB N 100 23 zB pB Y' :=
-  vCount_lemBB N 100 23 zB pB Y' (T100 r) _ (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) (T100_card hr)
-    (fun p _ hU => coprime_U1 hU)
-    (fun x hx => by
-      unfold IsStar at hx
-      simp only [T100, mem_filter, mem_range]; omega)
-    (fun x hx => hx.1)
-
 theorem caseIII1_real (N b₁ b₃ z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y)
     (hw₁ : Witness N b₁) (hs₁ : IsStar b₁) (hr₁ : b₁ % 4 = 1)
     (hw₃ : Witness N b₃) (hs₃ : IsStar b₃) (hr₃ : b₃ % 4 = 3) :
@@ -4159,126 +3643,6 @@ theorem caseIII1_real (N b₁ b₃ z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y)
       have := hx.1; unfold IsStar at this
       simp only [T50, mem_filter, mem_range]; omega)
     (fun x hx => hx.1)
-  linarith
-
-theorem caseIII2a_real (N b r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : Witness N b)
-    (hs : IsStar b) (hbr : b % 4 = r) (hr : r = 1 ∨ r = 3) :
-    (classCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 4 - r) : ℝ) +
-      badCount N (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = r) b +
-      vCount N (fun x => IsStar x ∧ x % 4 = r) ≤
-      (2 * ((N : ℝ) / 100) + 2) + (resB N 100 2 z pc {2, 5} + shB N b pc Y) +
-        lemBB N 100 23 zB pB Y' := by
-  have hcop : ∀ p, p.Prime → p ∉ ({2, 5} : Finset ℕ) → Nat.Coprime 100 p := fun p hp hne => by
-    simp at hne; exact coprime100 hp hne.1 hne.2
-  set D := (range 100).filter (fun t => (t % 25 = 7 ∨ t % 25 = 18) ∧ t % 4 = 4 - r)
-  have hD : D.card = 2 := by rcases hr with rfl | rfl <;> decide
-  have ec := classCount_le N D (fun t ht => mem_range.mp (mem_filter.mp ht).1)
-    (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = 4 - r)
-    (fun a ha => by simp only [D, mem_filter, mem_range]; omega)
-  rw [hD] at ec
-  set Ts := (range 100).filter (fun t => (t % 25 = 7 ∨ t % 25 = 18) ∧ t % 4 = r)
-  have hTs : Ts.card = 2 := by rcases hr with rfl | rfl <;> decide
-  have eb := badCount_resB N b 100 2 z pc Y Ts {2, 5}
-    (fun a => (a % 25 = 7 ∨ a % 25 = 18) ∧ a % 4 = r) hw.1 hY (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) hTs hcop
-    (fun a ha => by simp only [Ts, mem_filter, mem_range]; omega)
-    (fun a ha p hp => by
-      simp only [mem_insert, mem_singleton] at hp
-      rcases hp with rfl | rfl
-      · rcases hr with rfl | rfl
-        · exact not4_same (Or.inl ⟨ha.2, hbr⟩)
-        · exact not4_same (Or.inr ⟨ha.2, hbr⟩)
-      · exact not25_star ha.1 hs)
-  have ev := vCount_III2 N zB pB Y' r hr
-  push_cast at ec
-  linarith
-
-theorem caseIII2b7_real (N b b' r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : Witness N b)
-    (hs : IsStar b) (hbr : b % 4 = r) (hr : r = 1 ∨ r = 3)
-    (hw' : Witness N b') (h7 : b' % 25 = 7) (he : b' % 2 = 0) :
-    (classCount N (fun a => a % 25 = 7 ∧ a % 4 = 4 - r) : ℝ) +
-      badCount N (fun a => a % 25 = 7 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
-      badCount N (fun a => a % 25 = 18) b' +
-      vCount N (fun x => IsStar x ∧ x % 4 = r) ≤
-      ((N : ℝ) / 100 + 1) + (resB N 100 3 z pc {2, 5} + shB N b pc Y) +
-        (resB N 25 1 z pc {2, 5} + shB N b' pc Y) + lemBB N 100 23 zB pB Y' := by
-  have hcop : ∀ p, p.Prime → p ∉ ({2, 5} : Finset ℕ) → Nat.Coprime 100 p := fun p hp hne => by
-    simp at hne; exact coprime100 hp hne.1 hne.2
-  set D := (range 100).filter (fun t => t % 25 = 7 ∧ t % 4 = 4 - r)
-  have hD : D.card = 1 := by rcases hr with rfl | rfl <;> decide
-  have ec := classCount_le N D (fun t ht => mem_range.mp (mem_filter.mp ht).1)
-    (fun a => a % 25 = 7 ∧ a % 4 = 4 - r)
-    (fun a ha => by simp only [D, mem_filter, mem_range]; omega)
-  rw [hD] at ec
-  set Ts := (range 100).filter (fun t => t % 25 = 7 ∧ (t % 4 = r ∨ t % 2 = 0))
-  have hTs : Ts.card = 3 := by rcases hr with rfl | rfl <;> decide
-  have eb := badCount_resB N b 100 3 z pc Y Ts {2, 5}
-    (fun a => a % 25 = 7 ∧ (a % 4 = r ∨ a % 2 = 0)) hw.1 hY (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) hTs hcop
-    (fun a ha => by simp only [Ts, mem_filter, mem_range]; omega)
-    (fun a ha p hp => by
-      simp only [mem_insert, mem_singleton] at hp
-      rcases hp with rfl | rfl
-      · rcases ha.2 with h | h
-        · rcases hr with rfl | rfl
-          · exact not4_same (Or.inl ⟨h, hbr⟩)
-          · exact not4_same (Or.inr ⟨h, hbr⟩)
-        · exact not4_even (Or.inl h)
-      · exact not25_star (Or.inl ha.1) hs)
-  have eb' := badCount_resB N b' 25 1 z pc Y {18} {2, 5} (fun a => a % 25 = 18) hw'.1 hY
-    (by norm_num) (by simp) (by simp)
-    (fun p hp hne => coprime25 hp (by simp at hne; exact hne.2)) (by simp)
-    (fun a ha p hp => by
-      simp only [mem_insert, mem_singleton] at hp
-      rcases hp with rfl | rfl
-      · exact not4_even (Or.inr he)
-      · exact not25_7_18 (Or.inr ⟨ha, h7⟩))
-  have ev := vCount_III2 N zB pB Y' r hr
-  push_cast at ec
-  linarith
-
-theorem caseIII2b18_real (N b b' r z pc Y zB pB Y' : ℕ) (hY : 1 ≤ Y) (hw : Witness N b)
-    (hs : IsStar b) (hbr : b % 4 = r) (hr : r = 1 ∨ r = 3)
-    (hw' : Witness N b') (h18 : b' % 25 = 18) (he : b' % 2 = 0) :
-    (classCount N (fun a => a % 25 = 18 ∧ a % 4 = 4 - r) : ℝ) +
-      badCount N (fun a => a % 25 = 18 ∧ (a % 4 = r ∨ a % 2 = 0)) b +
-      badCount N (fun a => a % 25 = 7) b' +
-      vCount N (fun x => IsStar x ∧ x % 4 = r) ≤
-      ((N : ℝ) / 100 + 1) + (resB N 100 3 z pc {2, 5} + shB N b pc Y) +
-        (resB N 25 1 z pc {2, 5} + shB N b' pc Y) + lemBB N 100 23 zB pB Y' := by
-  have hcop : ∀ p, p.Prime → p ∉ ({2, 5} : Finset ℕ) → Nat.Coprime 100 p := fun p hp hne => by
-    simp at hne; exact coprime100 hp hne.1 hne.2
-  set D := (range 100).filter (fun t => t % 25 = 18 ∧ t % 4 = 4 - r)
-  have hD : D.card = 1 := by rcases hr with rfl | rfl <;> decide
-  have ec := classCount_le N D (fun t ht => mem_range.mp (mem_filter.mp ht).1)
-    (fun a => a % 25 = 18 ∧ a % 4 = 4 - r)
-    (fun a ha => by simp only [D, mem_filter, mem_range]; omega)
-  rw [hD] at ec
-  set Ts := (range 100).filter (fun t => t % 25 = 18 ∧ (t % 4 = r ∨ t % 2 = 0))
-  have hTs : Ts.card = 3 := by rcases hr with rfl | rfl <;> decide
-  have eb := badCount_resB N b 100 3 z pc Y Ts {2, 5}
-    (fun a => a % 25 = 18 ∧ (a % 4 = r ∨ a % 2 = 0)) hw.1 hY (by norm_num)
-    (fun t ht => mem_range.mp (mem_filter.mp ht).1) hTs hcop
-    (fun a ha => by simp only [Ts, mem_filter, mem_range]; omega)
-    (fun a ha p hp => by
-      simp only [mem_insert, mem_singleton] at hp
-      rcases hp with rfl | rfl
-      · rcases ha.2 with h | h
-        · rcases hr with rfl | rfl
-          · exact not4_same (Or.inl ⟨h, hbr⟩)
-          · exact not4_same (Or.inr ⟨h, hbr⟩)
-        · exact not4_even (Or.inl h)
-      · exact not25_star (Or.inr ha.1) hs)
-  have eb' := badCount_resB N b' 25 1 z pc Y {7} {2, 5} (fun a => a % 25 = 7) hw'.1 hY
-    (by norm_num) (by simp) (by simp)
-    (fun p hp hne => coprime25 hp (by simp at hne; exact hne.2)) (by simp)
-    (fun a ha p hp => by
-      simp only [mem_insert, mem_singleton] at hp
-      rcases hp with rfl | rfl
-      · exact not4_even (Or.inr he)
-      · exact not25_7_18 (Or.inl ⟨ha, h18⟩))
-  have ev := vCount_III2 N zB pB Y' r hr
-  push_cast at ec
   linarith
 
 end Erdos848
@@ -4368,10 +3732,6 @@ lemma cntF_eq (cond : ℕ → Bool) (n : ℕ) :
     split_ifs with h
     · rw [card_insert_of_notMem (by simp)]
     · rw [add_zero]
-
-lemma smallP_excl5 : smallP 31 (· ∉ ({5} : Finset ℕ)) =
-    (range 32).filter (fun p => condP [5] p = true) := by
-  ext p; simp [smallP, condP, isPrimeB_iff]
 
 lemma smallP_excl25 : smallP 31 (· ∉ ({2, 5} : Finset ℕ)) =
     (range 32).filter (fun p => condP [2, 5] p = true) := by
@@ -4501,53 +3861,6 @@ lemma pell_le_pellC {N Nhi : ℕ} (h : N ≤ Nhi) (Y : ℕ) :
   · apply pellAdmM_mono
     rw [sq, sq]; apply Nat.div_le_div_right; exact Nat.add_le_add_right (Nat.mul_le_mul h h) 1
   · exact Nat.add_le_add_right (log_le_log3C h) 1
-
-lemma OPNo5c_eq : OPNo5c = OPNo5 := by decide
-
-lemma primeProdNo5C_eq (k : ℕ) : primeProdNo5C k = primeProdNo5 k := by
-  unfold primeProdNo5C primeProdNo5; rw [OPNo5c_eq]
-
-lemma primeProdNo5_mono {j k : ℕ} (hjk : j ≤ k) (hk : k ≤ 44) :
-    primeProdNo5 j ≤ primeProdNo5 k := by
-  induction k with
-  | zero => exact Nat.eq_zero_of_le_zero hjk ▸ le_rfl
-  | succ k ih =>
-    rcases Nat.eq_or_lt_of_le hjk with h | h
-    · rw [h]
-    · rw [primeProdNo5_succ (by omega)]
-      have h1 : 1 ≤ OPNo5[k]! := by
-        have : ∀ k < 44, 1 ≤ OPNo5[k]! := by decide
-        exact this k (by omega)
-      calc primeProdNo5 j ≤ primeProdNo5 k := ih (by omega) (by omega)
-        _ ≤ primeProdNo5 k * OPNo5[k]! := Nat.le_mul_of_pos_right _ h1
-
-lemma le_WcNo5 {k L : ℕ} (hk : k ≤ 44) (h : primeProdNo5 k ≤ L) : k ≤ WcNo5 L := by
-  unfold WcNo5
-  rw [← List.countP_eq_length_filter]
-  apply countP_range_ge _ 44 k hk
-  intro j hj
-  simp only [decide_eq_true_eq, primeProdNo5C_eq]
-  exact (primeProdNo5_mono (by omega) hk).trans h
-
-lemma WNo5_le_WcNo5 (L : ℕ) : WNo5 L ≤ WcNo5 L := by
-  rcases Nat.eq_zero_or_pos (WNo5 L) with h0 | hpos
-  · rw [h0]; exact Nat.zero_le _
-  · have hP : primeProdNo5 (WNo5 L) ≤ L :=
-      Nat.findGreatest_of_ne_zero (P := fun k => primeProdNo5 k ≤ L) (n := 44) rfl
-        (Nat.pos_iff_ne_zero.mp hpos)
-    exact le_WcNo5 (Nat.findGreatest_le 44) hP
-
-lemma rhoMaxNo5_le_rhoNo5C (N : ℕ) : rhoMaxNo5 N ≤ rhoNo5C N := by
-  unfold rhoMaxNo5 rhoNo5C
-  have h1 := Nat.pow_le_pow_right (show 0 < 2 by norm_num) (WNo5_le_WcNo5 N)
-  have h2 := Nat.pow_le_pow_right (show 0 < 2 by norm_num) (WNo5_le_WcNo5 (N / 4))
-  have h3 := Nat.pow_le_pow_right (show 0 < 2 by norm_num) (WNo5_le_WcNo5 (N / 8))
-  omega
-
-lemma rhoBound_le_no5C {b Nhi : ℕ} (hb : 1 ≤ b) (hbN : b ≤ Nhi) (h5 : ¬ 5 ∣ b)
-    (hN : Nhi < primeProdNo5C 44) : rhoBound b ≤ rhoNo5C Nhi :=
-  (rhoBound_le_rhoMaxNo5 hb hbN h5 (by rw [← primeProdNo5C_eq]; exact hN)).trans
-    (rhoMaxNo5_le_rhoNo5C Nhi)
 
 lemma rhoBound_le_oddC {b Nhi : ℕ} (hb : 1 ≤ b) (hbN : b ≤ Nhi) (hodd : b % 2 = 1)
     (hN : Nhi < primeProdC 45) : rhoBound b ≤ rhoOddC Nhi := by
@@ -4701,30 +4014,6 @@ lemma res_sound (N q T pc : ℕ) (excl : Finset ℕ) (exclL : List ℕ)
   rw [prod1_cast, k1_eq, ← hS]
   linear_combination this
 
-lemma sh_sound (N Nhi b pc Y : ℕ) (hb : 1 ≤ b) (hbN : b ≤ N) (hN : N ≤ Nhi)
-    (hNhi : Nhi < primeProdC 45) (hY : 1 ≤ Y) :
-    shB N b pc Y ≤ ((shCE tab Nhi pc Y).1 : ℝ) * N + ((shCE tab Nhi pc Y).2 : ℝ) := by
-  unfold shB shCE shCEWith
-  have hm := primeSum_le htab pc Y (fun p => pc < p) (N : ℝ) (by positivity)
-  have hρ : (rhoBound b : ℝ) ≤ rhoMaxC Nhi := by exact_mod_cast rhoBound_le_C hb (hbN.trans hN) hNhi
-  have hYR : (1 : ℝ) ≤ Y := by exact_mod_cast hY
-  have hNR : (N : ℝ) ≤ Nhi := by exact_mod_cast hN
-  have hbR : (b : ℝ) ≤ N := by exact_mod_cast hbN
-  have hNb : (N : ℝ) * b ≤ (Nhi : ℝ) * Nhi := by
-    have : (0 : ℝ) ≤ b := by positivity
-    nlinarith
-  have hG : 2 * ((N : ℝ) + 1) / Y + ((N : ℝ) * b + 1) / (Y : ℝ) ^ 2 ≤
-      2 * ((Nhi : ℝ) + 1) / Y + ((Nhi : ℝ) * Nhi + 1) / ((Y : ℝ) * Y) := by
-    rw [sq]
-    have hY0 : (0 : ℝ) < Y := by linarith
-    gcongr
-  have hG0 : 0 ≤ 2 * ((N : ℝ) + 1) / Y + ((N : ℝ) * b + 1) / (Y : ℝ) ^ 2 := by positivity
-  have hρ0 : (0 : ℝ) ≤ rhoBound b := by positivity
-  have := mul_le_mul hρ hG hG0 (by positivity)
-  dsimp only
-  push_cast
-  linarith
-
 lemma lemB_sound (N Nhi q T pB YB : ℕ) (hN : N ≤ Nhi) :
     lemBB N q T 41 pB YB ≤
       ((lemBCE tab Nhi q T pB YB).1 : ℝ) * N + ((lemBCE tab Nhi q T pB YB).2 : ℝ) := by
@@ -4770,9 +4059,6 @@ lemma addCE_le {a b : CE} {N : ℕ} {X Y : ℝ} (hX : X ≤ (a.1 : ℝ) * N + a.
     (hY : Y ≤ (b.1 : ℝ) * N + b.2) :
     X + Y ≤ ((addCE a b).1 : ℝ) * N + (addCE a b).2 := by
   simp only [addCE]; push_cast; linarith
-
-lemma const_le (a e : ℚ) (N : ℕ) : (a : ℝ) * N + e ≤ (((a, e) : CE).1 : ℝ) * N + ((a, e) : CE).2 :=
-  le_rfl
 
 lemma lemmaD {c : CE} {Nlo N X : ℕ} (hok : okCE Nlo c = true) (hN : Nlo ≤ N)
     (hX : (X : ℝ) ≤ (c.1 : ℝ) * N + c.2) : X ≤ c7 N := by

@@ -63,11 +63,6 @@ theorem P0_prime : Nat.Prime 316234143227 := by
   exact hi hdvd
 
 theorem v12 : apProdPlus 12 1 2 = 316234143227 := by decide +kernel
-theorem w1 : apProdPlus 12 1 1 = 479001601 := by decide +kernel
-theorem w2 : apProdPlus 12 2 1 = 6227020801 := by decide +kernel
-theorem w3 : apProdPlus 12 3 1 = 43589145601 := by decide +kernel
-theorem w4 : apProdPlus 12 4 1 = 217945728001 := by decide +kernel
-theorem w5 : apProdPlus 12 5 1 = 871782912001 := by decide +kernel
 theorem w6 : apProdPlus 12 6 1 = 2964061900801 := by decide +kernel
 
 theorem mono (a : ℕ) (ha : 6 ≤ a) : apProdPlus 12 6 1 ≤ apProdPlus 12 a 1 := by
@@ -90,19 +85,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a088120.main) := by
   have hpr : (minPrime 12).Prime := (Nat.sInf_mem ⟨_, hin⟩).1
   rw [← hEq] at hpr hle
   by_cases ha6 : a ≤ 5
-  · interval_cases a
-    · rw [w1] at hpr
-      exact Nat.not_prime_of_dvd_of_lt (by norm_num : 13 ∣ 479001601) (by norm_num) (by norm_num) hpr
-    · rw [w2] at hpr
-      exact Nat.not_prime_of_dvd_of_lt (by norm_num : 83 ∣ 6227020801) (by norm_num) (by norm_num) hpr
-    · rw [w3] at hpr
-      exact Nat.not_prime_of_dvd_of_lt (by norm_num : 31 ∣ 43589145601) (by norm_num) (by norm_num) hpr
-    · rw [w4] at hpr
-      exact Nat.not_prime_of_dvd_of_lt (by norm_num : 32009 ∣ 217945728001) (by norm_num)
-        (by norm_num) hpr
-    · rw [w5] at hpr
-      exact Nat.not_prime_of_dvd_of_lt (by norm_num : 103 ∣ 871782912001) (by norm_num)
-        (by norm_num) hpr
+  · interval_cases a <;> norm_num [apProdPlus, Finset.prod_range_succ] at hpr
   · have h6 := mono a (by omega)
     rw [w6] at h6
     omega

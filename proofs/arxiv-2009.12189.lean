@@ -10,6 +10,7 @@ private def cycles : List (List ℕ) := [[7, 2, 13], [4, 3, 8], [6, 5, 12], [10,
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1600000 in
+section
 private theorem plane : drawing points edges = true := by decide +kernel
 
 private def good (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool) : Bool :=
@@ -18,50 +19,34 @@ private def good (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool) : Bool :
 private def bound (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool) : Prop :=
   b0.toNat + b1.toNat + b2.toNat + b3.toNat + b4.toNat + b5.toNat + b6.toNat + b7.toNat + b8.toNat + b9.toNat + b10.toNat + b11.toNat + b12.toNat + b13.toNat ≤ 6 + (b0 || b1).toNat
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound000 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good false false false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound false false false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound001 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good false false true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound false false true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound010 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good false true false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound false true false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound011 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good false true true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound false true true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound100 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good true false false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound true false false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound101 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good true false true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound true false true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound110 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good true true false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound true true false b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem bound111 : ∀ b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 : Bool, good true true true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 = true → bound true true true b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 := by
   unfold bound
   decide +kernel
@@ -88,17 +73,12 @@ private theorem restriction (s : ℕ → Bool) (hf : forest edges s) (g : ℕ)
   have h := hf (c.map (localVertex g)) (List.all_eq_true.mp cert c hc)
   simpa [List.all_map] using h
 
-set_option maxRecDepth 8192 in
 private theorem checks0 : (cycles.all fun c => cycle edges (c.map (localVertex 0))) = true := by decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem checks1 : (cycles.all fun c => cycle edges (c.map (localVertex 1))) = true := by decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem checks2 : (cycles.all fun c => cycle edges (c.map (localVertex 2))) = true := by decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1600000 in
 private theorem localBound (s : ℕ → Bool) (hf : forest edges s) (g : ℕ)
     (cert : (cycles.all fun c => cycle edges (c.map (localVertex g))) = true) :
     bound (s (localVertex g 0)) (s (localVertex g 1)) (s (localVertex g 2)) (s (localVertex g 3)) (s (localVertex g 4)) (s (localVertex g 5)) (s (localVertex g 6)) (s (localVertex g 7)) (s (localVertex g 8)) (s (localVertex g 9)) (s (localVertex g 10)) (s (localVertex g 11)) (s (localVertex g 12)) (s (localVertex g 13)) := by
@@ -107,6 +87,7 @@ private theorem localBound (s : ℕ → Bool) (hf : forest edges s) (g : ℕ)
   simpa only [cycles, good, List.all_cons, List.all_nil, Bool.and_true, Function.comp_apply,
     Bool.and_assoc] using h
 
+end
 private def vertices : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2009_12189.main) := by

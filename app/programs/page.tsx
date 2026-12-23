@@ -1,16 +1,18 @@
+import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
-import { PROBLEMS, SOURCES, tally } from "@/lib/catalog";
+import { sourceProblems, SOURCES, tally } from "@/lib/catalog";
 import { getLiveMap, getStats } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Programs", description: "The fronts being attacked: Erdős problems, OEIS conjectures, Wikipedia's list, Millennium Prize problems and more." };
+export const metadata = { title: "Programs", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
 
 const BLURB: Record<string, string> = {
   "Erdős Problems": "Paul Erdős's problems, many with cash prizes, as catalogued on erdosproblems.com by Thomas Bloom.",
   "OEIS": "Conjectures attached to sequences in the On-Line Encyclopedia of Integer Sequences. Often numerically explorable.",
   "Wikipedia": "Problems from Wikipedia's list of unsolved problems in mathematics.",
   "Green's 100 Open Problems": "Ben Green's list of 100 open problems in additive combinatorics and related areas.",
-  "Millennium Prize": "The Clay Millennium Prize problems that can be stated in Lean today, with nearby conjectures.",
+  "Millennium Prize": "The Clay Millennium Prize problems that can be stated in Lean today.",
+  "Related to the Millennium Prize problems": "Conjectures next to the Clay Millennium Prize problems (NP ≠ coNP, P = BPP, the extended Riemann hypothesis, BSD over number fields, smooth Poincaré cases). They carry no Clay prize.",
   "Hilbert's Problems": "What remains open of Hilbert's 1900 list.",
   "MathOverflow": "Questions from MathOverflow that are still open.",
   "Kourovka Notebook": "Unsolved problems in group theory from the Kourovka Notebook.",
@@ -21,13 +23,14 @@ const BLURB: Record<string, string> = {
   "MathOverflow (not formalized)": "Open questions asked by research mathematicians on MathOverflow, still without an accepted answer.",
   "Mathematics Stack Exchange (not formalized)": "Open questions from Mathematics Stack Exchange, still without an accepted answer.",
   "Community proposals": "Open problems proposed by contributors and accepted by a community vote (see /propose). Step one is a faithful Lean statement.",
+  "Physics (Lean)": "Physics problems whose answer is checked as a Lean proof (see /physics). Step one is a faithful Lean statement, then the proof.",
 };
 
 export default async function Programs() {
   const [live, stats] = await Promise.all([getLiveMap(), getStats()]);
-  const s = new Set(stats.solved.map((x) => x.problem_id));
+  const s = solvedIds(stats.solved);
   const rows = SOURCES.map((src) => {
-    const ps = PROBLEMS.filter((p) => p.source === src);
+    const ps = sourceProblems(src);
     // "open" is what is left: an open problem proved here moves to "solved here" (lib/catalog.ts tally), as on /board
     const t = tally(ps, s);
     const solved = Object.values(t.solved).reduce((a, b) => a + b, 0);

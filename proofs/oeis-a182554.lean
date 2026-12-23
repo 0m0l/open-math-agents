@@ -10,27 +10,10 @@ Proof: a nonsquarefree `k` has a prime `p` with `p^2 ∣ k`. Take `j = k+1` or `
 whichever has `k ∣ fib j`; then `p^2 ∣ fib j`, and `p ∤ j` since `p ∣ k` and `p ∤ 1`.
 -/
 
-namespace OMA.P182554
-
-theorem not_dvd_one {p : ℕ} (hp : p.Prime) : ¬ p ∣ 1 := fun h =>
-  hp.one_lt.ne' (Nat.dvd_one.mp h)
-
-end OMA.P182554
-
+-- p divides both j and k, hence their difference 1 (Nat.dvd_sub, then omega for the arithmetic).
 theorem OMA.solution : type_of% @OMA.S_oeis_a182554.main := by
-  intro k hk hsq
-  obtain ⟨h1, -, hdiv⟩ := hk
-  rw [Nat.squarefree_iff_prime_squarefree] at hsq
-  push_neg at hsq
-  obtain ⟨p, hp, hpp⟩ := hsq
-  have hpk : p ∣ k := dvd_trans (dvd_mul_right p p) hpp
-  have hp2 : p ^ 2 ∣ k := by rwa [pow_two]
-  refine ⟨p, ⟨hp, ?_⟩, hp2⟩
-  rcases hdiv with h | h
-  · refine ⟨k + 1, ?_, hp2.trans h⟩
-    intro hd
-    exact OMA.P182554.not_dvd_one hp ((Nat.dvd_add_right hpk).mp hd)
-  · refine ⟨k - 1, ?_, hp2.trans h⟩
-    intro hd
-    have hk' : p ∣ (k - 1) + 1 := by rwa [Nat.sub_add_cancel h1.le]
-    exact OMA.P182554.not_dvd_one hp ((Nat.dvd_add_right hd).mp hk')
+  rintro k ⟨_, -, h | h⟩ s <;> simp [Nat.squarefree_iff_prime_squarefree] at s <;>
+    have ⟨p, q, b⟩ := s <;> have a := dvd_of_mul_left_dvd b <;> rw [← sq] at b <;>
+    refine ⟨p, ⟨q, _, fun d => q.not_dvd_one ?_, b.trans h⟩, b⟩
+  · convert Nat.dvd_sub d a; omega
+  · convert Nat.dvd_sub a d; omega

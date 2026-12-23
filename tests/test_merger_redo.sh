@@ -7,7 +7,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/tools/merger_order.sh"
 source "$root/tools/merger_pick.sh"
-eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
 eval "$(grep -m1 '^JQ_RUN=' "$root/tools/merger_loop.sh")"
 scratch=$(mktemp -d); trap 'rm -rf "$scratch"' EXIT
 ROOT="$scratch/merger"; ORDER_ROWS="$ROOT/review-rows"; ORDER_DIR="$ROOT/tickets"; ORDER_SEQ=0; SPOOL="$ROOT/spool"
@@ -78,17 +78,28 @@ touch "$ROOT/done/46260000001.2"; : > "$scratch/calls"
 control="$ROOT/base/.github/merger-redo.tsv"
 release_redo_heads "$NOW" > /dev/null
 { echo "# PRs dropped on 29 Nov"
+  echo "88015 $head_a $NOW"; echo "88015 $head_a $(( NOW + 600 )) r0"; echo "88015 $head_a $(( NOW + 600 )) r100"
   echo "88015 $head_a $(( NOW - 1 ))"; echo "88015 $head_a $(( NOW + 3 * 86400 ))"; echo "88015 ${head_a:0:39} $(( NOW + 600 ))"
-  echo "88015 $head_a $(( NOW + 600 )) extra"; echo "x88015 $head_a $(( NOW + 600 ))"; } > "$control"
+  echo "88015 $head_a $(( NOW + 600 )) extra"; echo "x88015 $head_a $(( NOW + 600 ))"
+  printf "88015 %s %s" "$head_a" "$(( NOW + 600 ))"; } > "$control"
 release_redo_heads "$NOW" > /dev/null
 [[ ! -s "$scratch/calls" && -e "$ROOT/done/pr.88015.$head_a" ]]; none "$ROOT/done/redo.*"
 
 # 3. A failed listing or a head a worker holds a row for: nothing changes, the entry waits for the next pass.
-exp=$(( NOW + 6 * 3600 ))
+exp=$(( NOW + 2 * 86400 ))
 printf '88015\t%s\t%s\t# 29 Nov, accepted, dropped\n88016 %s %s\n' "$head_a" "$exp" "$head_b" "$exp" > "$control"
 printf '9\t%s\t1\tx\ty\tsuccess\tcheck-proof #88016\n' "$head_b" > "$ORDER_ROWS/9.1"
+mkdir "$ROOT/noart"
+touch "$ROOT/noart/"{,c.}46260000001.{1,2}
+touch "$ROOT/budget_low"
+release_redo_heads "$NOW" > /dev/null
+[[ ! -s "$scratch/calls" ]]
+rm "$ROOT/budget_low"
 FAIL_RUNS=1 release_redo_heads "$NOW" > /dev/null
-[[ $(grep -c 'head_sha=' "$scratch/calls") == 1 && -e "$ROOT/done/pr.88015.$head_a" && -e "$ROOT/done/pr.88016.$head_b" ]]
+listing() { echo "repos/fixture/repo/actions/workflows/check-proof.yml/runs?head_sha=$1&status=completed&per_page=100"; }
+listing "$head_a" | cmp - "$scratch/calls"
+[[ -e "$ROOT/noart/46260000001.2" && -e "$ROOT/noart/c.46260000001.2" ]]
+[[ -e "$ROOT/done/pr.88015.$head_a" && -e "$ROOT/done/pr.88016.$head_b" ]]
 none "$ROOT/done/redo.*"; [[ -z $(ls "$SPOOL") ]]
 
 # 4. Released: the head marker and the run marker go, the run is queued again and the worker gives the verdict once.
@@ -96,6 +107,8 @@ release_redo_heads "$NOW" > "$scratch/out"
 grep -q 'redo released 1 head' "$scratch/out"
 [[ -e "$ROOT/done/redo.88015.$head_a" && ! -e "$ROOT/done/pr.88015.$head_a" && ! -e "$ROOT/done/46260000001.2" ]]
 [[ -e "$ROOT/done/46260000001.1" && -e "$ROOT/done/pr.88016.$head_b" ]]   # an older attempt and the held head stay
+[[ -e "$ROOT/noart/46260000001.1" && -e "$ROOT/noart/c.46260000001.1" ]]
+[[ ! -e "$ROOT/noart/46260000001.2" && ! -e "$ROOT/noart/c.46260000001.2" ]]
 [[ $(cat "$SPOOL"/c.*) == "$row_a" ]]
 grep -q "#88015 head ${head_a:0:12}: redo (marked given), 1 check-proof run(s) queued again" "$ROOT/vlog.txt"
 dispatch
@@ -131,6 +144,22 @@ REDO_PER_PASS=2 release_redo_heads "$NOW" > /dev/null
 [[ $(cat "$SPOOL"/c.* | cut -f1) == 46260000004 ]]
 release_redo_heads "$NOW" > /dev/null; [[ ! -e "$ROOT/done/pr.88019.$head_e" ]]
 [[ -e "$ROOT/done/pr.88020.$other" ]]   # an unlisted head is never touched
+
+# Failed listings use the same read budget. A later head gets a turn even if the first two keep failing.
+(
+  REDO_PER_PASS=2
+  printf '88017 %s %s r2\n88018 %s %s r2\n88019 %s %s r2\n' "$head_c" "$exp" "$head_d" "$exp" "$head_e" "$exp" > "$control"
+  gh() { echo "$2" >> "$scratch/calls"; [[ $2 == "$(listing "$head_e")" ]]; }
+  : > "$scratch/calls"
+  release_redo_heads "$NOW" > "$scratch/out"
+  { listing "$head_c"; listing "$head_d"; } | cmp - "$scratch/calls"
+  [[ ! -s $scratch/out ]]
+  : > "$scratch/calls"
+  release_redo_heads "$NOW" > "$scratch/out"
+  { listing "$head_e"; listing "$head_c"; } | cmp - "$scratch/calls"
+  grep -q 'redo released 1 head' "$scratch/out"
+  [[ -e "$ROOT/done/redo.88019.$head_e.r2" && ! -e "$ROOT/done/redo.88017.$head_c.r2" && ! -e "$ROOT/done/redo.88018.$head_d.r2" ]]
+)
 
 # 6. The census (tools/batch_census.sh) on the checkpoint before and after: the batch-answered head is listed for a
 # new check (recheck.tsv) only once its marker is gone; the head given again by the merger is not.

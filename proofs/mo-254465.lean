@@ -20,16 +20,11 @@ theorem bij254465 {C : Type u} [SmallCategory C] (J : GrothendieckTopology C) (X
       Function.Bijective ((toSheafify J (yoneda.obj Y)).app (Opposite.op X)) := by
   let e := (sheafificationAdjunction J (Type u)).homEquiv (yoneda.obj X)
     ((presheafToSheaf J (Type u)).obj (yoneda.obj Y)) |>.trans yonedaEquiv
-  have h : (⇑(ConcreteCategory.hom ((toSheafify J (yoneda.obj Y)).app (Opposite.op X))) :
+  rw [show (⇑(ConcreteCategory.hom ((toSheafify J (yoneda.obj Y)).app (Opposite.op X))) :
       (X ⟶ Y) → ((sheafToPresheaf J (Type u)).obj
         ((presheafToSheaf J (Type u)).obj (yoneda.obj Y))).obj (Opposite.op X)) =
-      ⇑e ∘ (yoneda ⋙ presheafToSheaf J (Type u)).map :=
-    funext fun f => (key254465 J f).symm
-  change _ ↔ Function.Bijective (⇑(ConcreteCategory.hom
-    ((toSheafify J (yoneda.obj Y)).app (Opposite.op X))) :
-      (X ⟶ Y) → ((sheafToPresheaf J (Type u)).obj
-        ((presheafToSheaf J (Type u)).obj (yoneda.obj Y))).obj (Opposite.op X))
-  rw [h, Equiv.comp_bijective]
+      ⇑e ∘ (yoneda ⋙ presheafToSheaf J (Type u)).map from
+    funext fun f => (key254465 J f).symm, Equiv.comp_bijective]
 
 theorem sheaf_iff254465 {C : Type u} [SmallCategory C] (J : GrothendieckTopology C)
     (P : Cᵒᵖ ⥤ Type u) : Presieve.IsSheaf J P ↔ IsIso (toSheafify J P) := by
@@ -44,19 +39,15 @@ theorem sheaf_iff_bij254465 {C : Type u} [SmallCategory C] (J : GrothendieckTopo
     Presieve.IsSheaf J (yoneda.obj Y) ↔
       ∀ X : C, Function.Bijective ((toSheafify J (yoneda.obj Y)).app (Opposite.op X)) := by
   rw [sheaf_iff254465, NatTrans.isIso_iff_isIso_app]
-  constructor
-  · intro h X
-    exact (isIso_iff_bijective _).1 (h (Opposite.op X))
-  · intro h X
-    exact (isIso_iff_bijective _).2 (h X.unop)
+  constructor <;> intro h X
+  · exact (isIso_iff_bijective _).1 (h (Opposite.op X))
+  · exact (isIso_iff_bijective _).2 (h X.unop)
 
 theorem OMA.solution : type_of% @OMA.S_mo_254465.main := by
-  intro C _ J
+  rintro C _ J
   constructor
   · intro h
     have hb := fun X Y => (bij254465 J X Y).2 ((sheaf_iff_bij254465 J Y).1 (h Y) X)
     exact ⟨⟨fun {X Y} => (hb X Y).2⟩, ⟨fun {X Y} => (hb X Y).1⟩⟩
   · rintro ⟨hF, hf⟩ Y
-    refine (sheaf_iff_bij254465 J Y).2 fun X => (bij254465 J X Y).1 ⟨?_, ?_⟩
-    · exact hf.map_injective
-    · exact hF.map_surjective
+    exact (sheaf_iff_bij254465 J Y).2 fun X => (bij254465 J X Y).1 ⟨hf.map_injective, hF.map_surjective⟩

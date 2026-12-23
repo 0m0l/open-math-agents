@@ -1,0 +1,4 @@
+import OMAReductions.R_BealConjecture_beal_conjecture_R2_H3_R1_H2_R1_H3_R1_H1_R1
+
+-- The reduction file itself proves this hypothesis as fifth_power_factorization.
+theorem OMA.solution : OMA.R_BealConjecture_beal_conjecture_R2_H3_R1_H2_R1_H3_R1_H1_R1.H1 := OMA.R_BealConjecture_beal_conjecture_R2_H3_R1_H2_R1_H3_R1_H1_R1.fifth_power_factorization

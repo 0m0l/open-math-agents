@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_453935
-import Mathlib
-
 open Filter Topology
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453935.main) := by
@@ -8,7 +6,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453935.main) := by
   let f : ℝ × ℝ → ℝ := fun z ↦ z.1 * z.1
   have hfst := (ContinuousLinearMap.fst ℝ ℝ ℝ).hasStrictFDerivAt (x := ((0,0) : ℝ × ℝ))
   have hd : HasStrictFDerivAt f ((0 : ℝ →L[ℝ] ℝ).coprod 0) (0,0) := by
-    have he : ((0 : ℝ →L[ℝ] ℝ).coprod (0 : ℝ →L[ℝ] ℝ)) = 0 := by apply ContinuousLinearMap.ext; intro z; change (0:ℝ) + 0 = 0; simp
+    have he : ((0 : ℝ →L[ℝ] ℝ).coprod (0 : ℝ →L[ℝ] ℝ)) = 0 := by ext <;> simp
     rw [he]
     simpa [f, Pi.mul_def] using hfst.mul hfst
   obtain ⟨s, P, _, _, _, _, _, hs, _⟩ :=

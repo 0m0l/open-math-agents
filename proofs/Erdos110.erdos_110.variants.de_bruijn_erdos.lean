@@ -36,23 +36,13 @@ theorem OMA.solution : type_of% @Erdos110.erdos_110.variants.de_bruijn_erdos := 
       if h : (w : V) = v then Fin.last m else Fin.castSucc (c ⟨w, hverts w h⟩)
     have hcol : (I s).coe.Colorable (m + 1) := by
       refine ⟨Coloring.mk f fun {a b} hab => ?_⟩
-      have hab' : (I s).Adj a b := hab
-      simp only [I, Subgraph.induce_adj, Subgraph.top_adj] at hab'
-      simp only [f]
-      by_cases ha : (a : V) = v
-      · by_cases hb : (b : V) = v
-        · exact absurd (ha.trans hb.symm) (G.ne_of_adj hab'.2.2)
-        · rw [dif_pos ha, dif_neg hb]
-          exact (Fin.castSucc_lt_last _).ne'
-      · by_cases hb : (b : V) = v
-        · rw [dif_neg ha, dif_pos hb]
-          exact (Fin.castSucc_lt_last _).ne
-        · rw [dif_neg ha, dif_neg hb]
-          intro he
-          exact c.valid (v := ⟨a, hverts a ha⟩) (w := ⟨b, hverts b hb⟩) (by
-            show (I (s.erase v)).Adj a b
-            simp only [I, Subgraph.induce_adj, Subgraph.top_adj, Finset.coe_erase,
-              Set.mem_diff, Set.mem_singleton_iff, Finset.mem_coe]
-            exact ⟨⟨hab'.1, ha⟩, ⟨hab'.2.1, hb⟩, hab'.2.2⟩) (Fin.castSucc_injective _ he)
+      have hab' : G.Adj a b := hab.2.2
+      dsimp [f]
+      split_ifs with ha hb hb
+      · exact ((G.ne_of_adj hab') (ha.trans hb.symm)).elim
+      · exact (Fin.castSucc_lt_last _).ne'
+      · exact (Fin.castSucc_lt_last _).ne
+      · exact fun h => c.valid (v := ⟨a, hverts a ha⟩) (w := ⟨b, hverts b hb⟩)
+          ⟨hverts a ha, hverts b hb, hab'⟩ (Fin.castSucc_injective _ h)
     exact_mod_cast hcol.chromaticNumber_le
   · exact_mod_cast Order.add_one_le_of_lt (lt_chromaticNumber_iff_not_colorable.mpr hs)

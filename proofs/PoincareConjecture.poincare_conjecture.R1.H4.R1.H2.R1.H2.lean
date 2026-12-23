@@ -44,23 +44,18 @@ private theorem local_inverse {A B : Type} [TopologicalSpace A] [TopologicalSpac
     simp [e, e₀, hax, hpx, hpx', hbx, b.map_source hbx]
   have heq : EqOn f e e.source := by
     intro y hy
-    have hys : y ∈ a.source := hy.1.1
-    have hby : f y ∈ b.source := hy.2
     change f y = b.symm (g (a y))
-    rw [show g (a y) = b (f y) by simp [g, a.left_inv hys], b.left_inv hby]
-  have hba : ContMDiffAt (𝓡 3) (𝓡 3) ∞ b (f x) :=
-    (contMDiffOn_chart (I := 𝓡 3) (n := ∞) (x := f x)).contMDiffAt (b.open_source.mem_nhds hbx)
+    rw [show g (a y) = b (f y) by simp [g, a.left_inv (hy.1.1)], b.left_inv (hy.2)]
   have hpa : ContMDiffAt (𝓡 3) (𝓡 3) ∞ p.symm (b (f x)) := by
     rw [← hgx]
     exact (hgd.to_localInverse hL (by simp)).contMDiffAt
   have hpa' : p.symm (b (f x)) = a x := by rw [← hpx']; exact p.left_inv hpx
-  have hat : a x ∈ a.target := a.map_source hax
   have haa : ContMDiffAt (𝓡 3) (𝓡 3) ∞ a.symm (p.symm (b (f x))) := by
     rw [hpa']
-    exact (contMDiffOn_chart_symm (I := 𝓡 3) (n := ∞) (x := x)).contMDiffAt (a.open_target.mem_nhds hat)
+    exact (contMDiffOn_chart_symm (I := 𝓡 3) (n := ∞) (x := x)).contMDiffAt (a.open_target.mem_nhds (a.map_source hax))
   refine ⟨e, hex, heq, ?_⟩
   change ContMDiffAt (𝓡 3) (𝓡 3) ∞ (a.symm ∘ p.symm ∘ b) (f x)
-  exact haa.comp (f x) (hpa.comp (f x) hba)
+  exact haa.comp (f x) (hpa.comp (f x) ((contMDiffOn_chart (I := 𝓡 3) (n := ∞) (x := f x)).contMDiffAt (b.open_source.mem_nhds hbx)))
 
 theorem local_diffeomorph (A B : Type) [TopologicalSpace A] [TopologicalSpace B]
     [ChartedSpace (EuclideanSpace ℝ (Fin 3)) A] [ChartedSpace (EuclideanSpace ℝ (Fin 3)) B]
@@ -70,25 +65,22 @@ theorem local_diffeomorph (A B : Type) [TopologicalSpace A] [TopologicalSpace B]
     IsLocalDiffeomorph (𝓡 3) (𝓡 3) ∞ f := by
   intro x
   obtain ⟨e, hex, heq, _⟩ := local_inverse hf x (hd x)
-  have hforward : ContMDiffOn (𝓡 3) (𝓡 3) ∞ e e.source := hf.contMDiffOn.congr heq.symm
   have hinverse : ContMDiffOn (𝓡 3) (𝓡 3) ∞ e.symm e.target := by
     intro y hy
     have hyx : e.symm y ∈ e.source := e.map_target hy
-    have heval : f (e.symm y) = y := (heq hyx).trans (e.right_inv hy)
     obtain ⟨e', hx', heq', hsmooth⟩ := local_inverse hf (e.symm y) (hd (e.symm y))
-    rw [heval] at hsmooth
+    rw [((heq hyx).trans (e.right_inv hy))] at hsmooth
     have hev : ∀ᶠ w in 𝓝 y, w ∈ e.target ∧ e.symm w ∈ e'.source :=
       (show ∀ᶠ w in 𝓝 y, w ∈ e.target from e.open_target.mem_nhds hy).and
         ((e.continuousAt_symm hy) (e'.open_source.mem_nhds hx'))
-    have hequiv : (e.symm : B → A) =ᶠ[𝓝 y] e'.symm := hev.mono fun w hw => by
+    exact (hsmooth.congr_of_eventuallyEq (hev.mono fun w hw => by
       have h₁ : e' (e.symm w) = w :=
         (heq' hw.2).symm.trans ((heq (e.map_target hw.1)).trans (e.right_inv hw.1))
       change e.symm w = e'.symm w
       calc
         _ = e'.symm (e' (e.symm w)) := (e'.left_inv hw.2).symm
-        _ = _ := congrArg e'.symm h₁
-    exact (hsmooth.congr_of_eventuallyEq hequiv).contMDiffWithinAt
-  exact ⟨⟨e.toPartialEquiv, e.open_source, e.open_target, hforward, hinverse⟩, hex, heq⟩
+        _ = _ := congrArg e'.symm h₁)).contMDiffWithinAt
+  exact ⟨⟨e.toPartialEquiv, e.open_source, e.open_target, (hf.contMDiffOn.congr heq.symm), hinverse⟩, hex, heq⟩
 
 end ManifoldInverse
 

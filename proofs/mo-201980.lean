@@ -1,22 +1,26 @@
 import OMAStatements.S_mo_201980
-import Mathlib
+
+/-!
+For the three coefficients in user70097's question we reuse @lounis1313's
+two-square estimate and use only the lower bound on 2^n in the final count.
+Source: https://mathoverflow.net/questions/201980
+Earlier proofs by @ivillar and @nerotulip90. Upstream coordinate bound: https://github.com/lefttosolve2/open-math-agents/blob/f67138ef7268ac5633711cbd154aff0cf51d5670/proofs/mo-201980.lean
+-/
+
+private theorem small (a b c : ℕ) (h : a^4+b^4+c^4 ≤ 8*a*b*c) : c ≤ 2 := by
+  by_contra! h3
+  nlinarith [two_mul_le_add_sq (a^2) (b^2), two_mul_le_add_sq (a*b) (2*c),
+    Nat.mul_le_mul_right (c^2) (Nat.pow_le_pow_left h3 2)]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_201980.main) := by
-  rintro ⟨k, hk, n, hn, x, y, z, hx, hy, hz, h⟩
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
-  have : k ≤ 8 := by simp at hk; omega
-  obtain ⟨m, hm, a, b, c⟩ : ∃ m ∈ [x, y, z], x ≤ m ∧ y ≤ m ∧ z ≤ m :=
-    ⟨max x (max y z), by simp; omega, by omega, by omega, by omega⟩
-  have : m * m ^ d * (m * m * m) ≤ 8 * (m * m * m) := by
-    calc _ = m ^ (4 + d) := by ring
-      _ ≤ x ^ (4 + d) + y ^ (4 + d) + z ^ (4 + d) := by simp at hm; rcases hm with rfl | rfl | rfl <;> omega
-      _ ≤ 8 * m * m * m := by rw [h]; gcongr
-      _ = _ := by ring
-  have := Nat.le_of_mul_le_mul_right this (by have := hx.trans_le a; positivity)
-  have := Nat.one_le_pow d m (by omega)
-  rcases (by omega : m = 1 ∨ 2 ≤ m) with rfl | h2
-  · obtain ⟨rfl, rfl, rfl⟩ : x = 1 ∧ y = 1 ∧ z = 1 := by omega
-    simp at h hk; omega
-  have := Nat.pow_le_pow_left h2 d
-  have := d.lt_two_pow_self
-  exact (by decide +kernel : ∀ d ∈ Finset.range 4, ∀ x ∈ Finset.range 9, ∀ y ∈ Finset.range 9, ∀ z ∈ Finset.range 9, ∀ k ∈ ({4, 7, 8} : Finset ℕ), 0 < x → x ^ (4 + d) + y ^ (4 + d) + z ^ (4 + d) ≠ k * x * y * z) d (by simp; nlinarith) x (by simp; nlinarith) y (by simp; nlinarith) z (by simp; nlinarith) k hk hx h
+  rintro ⟨k, hk, n, hn, x, y, z, hx, hy, hz, eq⟩
+  simp at hk
+  have h : x^4+y^4+z^4 ≤ 8*x*y*z := calc
+    _ ≤ x^n+y^n+z^n := by gcongr
+    _ ≤ _ := by rw [eq]; gcongr; omega
+  have := small x y z h
+  have := small y z x (by linarith only [h])
+  have := small z x y (by linarith only [h])
+  have := Nat.pow_le_pow_right (by decide : 0 < 2) hn
+  interval_cases x <;> interval_cases y <;> interval_cases z <;>
+    (try simp only [one_pow] at eq) <;> omega

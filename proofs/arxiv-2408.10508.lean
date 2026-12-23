@@ -1,748 +1,287 @@
 import OMAStatements.S_arxiv_2408_10508
+import Mathlib
 
-open scoped BigOperators
+/-!
+A quantitative form of Ji, Li and Wang's middle-stair conjecture. Theorem
+`ParallelFiring.transient` gives a polynomial bound on the time to period two.
+The argument uses a centered integer potential on the entire orbit.
+The earlier proof of the qualitative result is by @DanielZagaynov
+(commit 7512fe06e0ed2e82aa0aa274d9c8d62ed634e182). The firing indicator,
+odometer, and their update equations below adapt that proof.
+See also Wang and Lannan, arXiv:2608.04153, for the qualitative result.
+-/
 
-namespace ChipProof
+namespace ParallelFiring
+open Finset Matrix OMA.S_arxiv_2408_10508
 
-def bit (b : Bool) : ℤ := if b then 1 else 0
+variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-def sign (b : Bool) : ℤ := 2 * bit b - 1
+private theorem symmetry (u v : V → ℤ) :
+    u ⬝ᵥ (G.lapMatrix ℤ *ᵥ v) = v ⬝ᵥ (G.lapMatrix ℤ *ᵥ u) := by
+  simpa only [(G.isSymm_lapMatrix ℤ).eq] using dotProduct_transpose_mulVec (G.lapMatrix ℤ) u v
 
-def switch (a b : Bool) : ℤ := if a = b then 0 else 1
+private theorem mass_zero (u : V → ℤ) : ∑ v, (G.lapMatrix ℤ *ᵥ u) v = 0 := by
+  rw [← one_dotProduct, symmetry,
+    show G.lapMatrix ℤ *ᵥ 1 = 0 from G.lapMatrix_mulVec_const_eq_zero, dotProduct_zero]
 
-private noncomputable def firstDouble (word : ℕ → Bool) : Bool := by
-  classical
-  exact if h : ∃ k, word k = word (k + 1) then word (Nat.find h + 1) else false
+variable (σ : V → ℕ)
 
-private theorem firstDouble_eq_of_repeat (word : ℕ → Bool) (h : word 0 = word 1) :
-    firstDouble word = word 1 := by
-  classical
-  let he : ∃ k, word k = word (k + 1) := ⟨0, h⟩
-  have hzero : Nat.find he = 0 := Nat.eq_zero_of_le_zero (Nat.find_min' he h)
-  simp only [firstDouble, dif_pos he, hzero, Nat.zero_add]
+def chips (t : ℕ) (v : V) : ℤ := (step G)^[t] σ v
 
-private theorem firstDouble_shift (word : ℕ → Bool) (h : word 0 ≠ word 1) :
-    firstDouble word = firstDouble (fun k => word (k + 1)) := by
-  classical
-  by_cases he : ∃ k, word k = word (k + 1)
-  · have hn : 0 < Nat.find he := by
-      by_contra hn
-      have hz : Nat.find he = 0 := by omega
-      exact h (by simpa only [hz, Nat.zero_add] using Nat.find_spec he)
-    let tail := fun k : ℕ => word (k + 1)
-    have hTail : ∃ k, tail k = tail (k + 1) := by
-      refine ⟨Nat.find he - 1, ?_⟩
-      simpa only [tail, Nat.sub_add_cancel (by omega : 1 ≤ Nat.find he)] using Nat.find_spec he
-    have hfind : Nat.find he = Nat.find hTail + 1 := by
-      apply Nat.le_antisymm
-      · exact Nat.find_min' he (Nat.find_spec hTail)
-      · have hmin : Nat.find hTail ≤ Nat.find he - 1 := by
-          apply Nat.find_min'
-          simpa only [tail, Nat.sub_add_cancel (by omega : 1 ≤ Nat.find he)] using Nat.find_spec he
-        omega
-    change firstDouble word = firstDouble tail
-    simp only [firstDouble, dif_pos he, dif_pos hTail, hfind, tail]
-  · have ht : ¬ ∃ k, word (k + 1) = word ((k + 1) + 1) :=
-      fun ⟨k, hk⟩ => he ⟨k + 1, hk⟩
-    simp only [firstDouble, dif_neg he, dif_neg ht]
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L5-L6 (via LTS Wiki)
+def fire (t : ℕ) (v : V) : ℤ := if G.degree v ≤ (step G)^[t] σ v then 1 else 0
 
-/-- Use the symbol in the first double at or after this round. -/
-noncomputable def region (word : ℕ → Bool) (t : ℕ) : Bool :=
-  firstDouble fun k => word (k + t)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L13-L15 (via LTS Wiki)
+def odom : ℕ → V → ℤ
+  | 0 => 0
+  | t+1 => odom t + fire G σ t
 
-theorem region_eq_of_repeat (word : ℕ → Bool) {t : ℕ} (h : word t = word (t + 1)) :
-    region word t = word (t + 1) := by
-  have h' : word (0 + t) = word (1 + t) := by simpa [Nat.add_comm] using h
-  simpa [region, Nat.add_comm] using firstDouble_eq_of_repeat (fun k => word (k + t)) h'
-
-theorem region_eq_next_of_ne (word : ℕ → Bool) {t : ℕ} (h : word t ≠ word (t + 1)) :
-    region word t = region word (t + 1) := by
-  have h' : word (0 + t) ≠ word (1 + t) := by simpa [Nat.add_comm] using h
-  have he : (fun k => word (k + 1 + t)) = (fun k => word (k + (t + 1))) := by
-    funext k
-    congr 1
-    omega
-  unfold region
-  rw [← he]
-  exact firstDouble_shift (fun k => word (k + t)) h'
-
-theorem region_periodic {word : ℕ → Bool} {T : ℕ} (hp : ∀ t, word (t + T) = word t)
-    (t : ℕ) : region word (t + T) = region word t := by
-  unfold region
-  congr 1
-  funext k
-  rw [← Nat.add_assoc, hp]
-
-/-- A potential on two triples: current bit, next bit, and sector bit at each vertex. -/
-def potential (a b r d e s : Bool) : ℤ :=
-  let values : Array ℤ := #[0, 0, 0, -1, -1, -2, 0, -2, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, -1, -1, -2, 0, -2, -1, 0, -1, -2, -2, -1, 0, -1,
-    -1, 0, -1, -2, -2, -1, 0, -1, -2, 0, -2, -1, -1, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, -2, 0, -2, -1, -1, 0, 0, 0]
-  values[((if a then 32 else 0) + (if b then 16 else 0) + (if r then 8 else 0) +
-    (if d then 4 else 0) + (if e then 2 else 0) + (if s then 1 else 0))]!
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem potential_step :
-    ∀ (a b c r r' d e f s s' : Bool),
-      (a = b → r = b) → (b = c → r' = c) → (a ≠ b → r = r') →
-      (d = e → s = e) → (e = f → s' = f) → (d ≠ e → s = s') →
-      potential b c r' e f s' - potential a b r d e s ≤
-        sign r * (bit b - bit d) - switch r r' +
-          (sign s * (bit e - bit a) - switch s s') := by
-  intro a b c r r' d e f s s'
-  cases a <;> cases b <;> cases c <;> cases r <;> cases r' <;>
-    cases d <;> cases e <;> cases f <;> cases s <;> cases s' <;> decide +kernel
-
-theorem sum_rotate (f : ℕ → ℤ) {T : ℕ} (h : f T = f 0) :
-    (∑ t ∈ Finset.range T, f (t + 1)) = ∑ t ∈ Finset.range T, f t := by
-  have h1 := Finset.sum_range_succ f T
-  have h2 := Finset.sum_range_succ' f T
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L49-L64 (via LTS Wiki)
+private theorem advance (t : ℕ) :
+    chips G σ (t+1) = chips G σ t - G.lapMatrix ℤ *ᵥ fire G σ t := by
+  funext v
+  rw [Pi.sub_apply, G.lapMatrix_mulVec_apply]
+  simp only [chips, Function.iterate_succ_apply', step, fire, sum_boole]
+  split <;> simp [*]
   omega
 
-end ChipProof
-
-namespace ChipProof
-
-open OMA.S_arxiv_2408_10508 (step)
-
-variable {V : Type} [Fintype V]
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-
-def state (σ : V → ℕ) (t : ℕ) : V → ℕ := (step G)^[t] σ
-
-def fire (σ : V → ℕ) (t : ℕ) (v : V) : Bool := decide (G.degree v ≤ state G σ t v)
-
-def count (σ : V → ℕ) (t : ℕ) (v : V) : ℤ :=
-  ∑ k ∈ Finset.range t, bit (fire G σ k v)
-
-def lap (u : V → ℤ) (v : V) : ℤ := ∑ w ∈ G.neighborFinset v, (u v - u w)
-
-theorem state_zero (σ : V → ℕ) : state G σ 0 = σ := rfl
-
-theorem state_succ (σ : V → ℕ) (t : ℕ) : state G σ (t + 1) = step G (state G σ t) :=
-  Function.iterate_succ_apply' _ _ _
-
-theorem state_shift (σ : V → ℕ) (a t : ℕ) :
-    state G σ (a + t) = state G (state G σ a) t := by
-  rw [Nat.add_comm a t]
-  exact Function.iterate_add_apply (step G) t a σ
-
-theorem fire_true {σ : V → ℕ} {t : ℕ} {v : V} :
-    fire G σ t v = true ↔ G.degree v ≤ state G σ t v := by simp [fire]
-
-theorem fire_false {σ : V → ℕ} {t : ℕ} {v : V} :
-    fire G σ t v = false ↔ state G σ t v < G.degree v := by simp [fire, not_le]
-
-theorem bit_bounds (b : Bool) : 0 ≤ bit b ∧ bit b ≤ 1 := by cases b <;> decide
-
-theorem count_bounds (σ : V → ℕ) (t : ℕ) (v : V) :
-    0 ≤ count G σ t v ∧ count G σ t v ≤ (t : ℤ) := by
-  constructor
-  · exact Finset.sum_nonneg fun k _ => (bit_bounds (fire G σ k v)).1
-  · calc
-      _ ≤ ∑ _k ∈ Finset.range t, (1 : ℤ) :=
-        Finset.sum_le_sum fun k _ => (bit_bounds (fire G σ k v)).2
-      _ = _ := by simp
-
-theorem count_zero (σ : V → ℕ) (v : V) : count G σ 0 v = 0 := by simp [count]
-
-theorem count_succ (σ : V → ℕ) (t : ℕ) (v : V) :
-    count G σ (t + 1) v = count G σ t v + bit (fire G σ t v) :=
-  Finset.sum_range_succ _ _
-
-theorem neighbor_sum_const (v : V) (c : ℤ) :
-    (∑ _w ∈ G.neighborFinset v, c) = (G.degree v : ℤ) * c := by
-  simp [G.card_neighborFinset_eq_degree]
-
-theorem fire_sum_bounds (σ : V → ℕ) (t : ℕ) (v : V) :
-    0 ≤ (∑ w ∈ G.neighborFinset v, bit (fire G σ t w)) ∧
-      (∑ w ∈ G.neighborFinset v, bit (fire G σ t w)) ≤ (G.degree v : ℤ) := by
-  constructor
-  · exact Finset.sum_nonneg fun w _ => (bit_bounds (fire G σ t w)).1
-  · calc
-      _ ≤ ∑ _w ∈ G.neighborFinset v, (1 : ℤ) :=
-        Finset.sum_le_sum fun w _ => (bit_bounds (fire G σ t w)).2
-      _ = _ := by rw [neighbor_sum_const G, mul_one]
-
-theorem state_succ_formula (σ : V → ℕ) (t : ℕ) (v : V) :
-    (state G σ (t + 1) v : ℤ) =
-      (state G σ t v : ℤ) - (G.degree v : ℤ) * bit (fire G σ t v) +
-        ∑ w ∈ G.neighborFinset v, bit (fire G σ t w) := by
-  have hin :
-      (((G.neighborFinset v).filter fun w => G.degree w ≤ state G σ t w).card : ℤ) =
-        ∑ w ∈ G.neighborFinset v, bit (fire G σ t w) := by
-    calc
-      _ = ∑ _w ∈ (G.neighborFinset v).filter (fun w => G.degree w ≤ state G σ t w),
-          (1 : ℤ) := by simp
-      _ = _ := by simp [bit, fire]
-  rw [state_succ]
-  unfold step
-  rw [Nat.cast_add, hin]
-  by_cases hf : G.degree v ≤ state G σ t v
-  · rw [if_pos hf, Nat.cast_sub hf]
-    simp [bit, fire, hf]
-  · simp [bit, fire, hf]
-
-theorem lap_formula (u : V → ℤ) (v : V) :
-    lap G u v = (G.degree v : ℤ) * u v - ∑ w ∈ G.neighborFinset v, u w := by
-  rw [lap, Finset.sum_sub_distrib, neighbor_sum_const]
-
-theorem state_lap_count (σ : V → ℕ) (t : ℕ) (v : V) :
-    (state G σ t v : ℤ) = (σ v : ℤ) - lap G (count G σ t) v := by
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L105-L114 (via LTS Wiki)
+private theorem balance (t : ℕ) :
+    G.lapMatrix ℤ *ᵥ odom G σ t = chips G σ 0 - chips G σ t := by
   induction t with
-  | zero => simp [state_zero, lap, count_zero]
-  | succ t ih =>
-    rw [state_succ_formula, ih]
-    simp only [lap_formula, count_succ, Finset.sum_add_distrib]
-    ring
+  | zero => simp [odom]
+  | succ t ih => rw [odom, mulVec_add, ih, advance]; abel
 
-theorem adj_sum_swap (f : V → V → ℤ) :
-    (∑ v, ∑ w ∈ G.neighborFinset v, f v w) =
-      ∑ v, ∑ w ∈ G.neighborFinset v, f w v := by
-  simp only [SimpleGraph.neighborFinset_eq_filter, Finset.sum_filter]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun v _ =>
-    Finset.sum_congr rfl fun w _ => by simp only [G.adj_comm v w]
+private theorem total (t : ℕ) :
+    ∑ v, chips G σ t v = (∑ v, σ v : ℕ) := by
+  have h := mass_zero G (odom G σ t)
+  rw [balance] at h
+  simp only [Pi.sub_apply, sum_sub_distrib, sub_eq_zero, chips, Function.iterate_zero,
+    id_eq, ← Nat.cast_sum] at h
+  simpa only [chips, Nat.cast_sum] using h.symm
 
-theorem adj_pair_sum (f : V → V → ℤ) :
-    (∑ v, ∑ w ∈ G.neighborFinset v, (f v w + f w v)) =
-      2 * (∑ v, ∑ w ∈ G.neighborFinset v, f v w) := by
-  simp_rw [Finset.sum_add_distrib]
-  rw [← adj_sum_swap G f]
-  ring
+/-- Truncate the odometer at its height at y. Its new Laplacian is still
+bounded above by the initial chips. At y the edge to x absorbs the drop. -/
+private theorem edge_bound (t : ℕ) {x y : V} (h : G.Adj x y) :
+    odom G σ t x - odom G σ t y ≤ (∑ v, σ v : ℕ) := by
+  let u := odom G σ t
+  let f (v : V) := max (u v - u y) 0
+  have hf (v : V) : 0 ≤ f v := le_max_right _ _
+  have cap (v : V) (_ : v ∈ univ) : 0 ≤ (σ v : ℤ) - (G.lapMatrix ℤ *ᵥ f) v := by
+    rw [G.lapMatrix_mulVec_apply]
+    by_cases hv : u v ≤ u y
+    · rw [show f v = 0 from max_eq_right (by omega), mul_zero]
+      have := sum_nonneg (s := G.neighborFinset v) (fun w _ => hf w)
+      omega
+    have hh : (G.lapMatrix ℤ *ᵥ u) v = (σ v : ℤ) - chips G σ t v :=
+      congrFun (balance G σ t) v
+    rw [G.lapMatrix_mulVec_apply] at hh
+    have hle := sum_le_sum (s := G.neighborFinset v)
+      (fun w _ => (le_max_left (u w - u y) 0 : u w - u y ≤ f w))
+    rw [sum_sub_distrib, sum_const, G.card_neighborFinset_eq_degree, nsmul_eq_mul] at hle
+    rw [show f v = u v - u y from max_eq_left (by omega), mul_sub]
+    have hc : 0 ≤ chips G σ t v := Int.natCast_nonneg _
+    linarith
+  have hi := single_le_sum cap (mem_univ y)
+  rw [sum_sub_distrib, mass_zero, G.lapMatrix_mulVec_apply, show f y = 0 by simp [f]] at hi
+  have hj := single_le_sum (s := G.neighborFinset y) (fun v _ => hf v)
+    ((G.mem_neighborFinset y x).mpr h.symm)
+  rw [Nat.cast_sum]
+  change u x - u y ≤ _
+  linarith [show u x - u y ≤ f x from le_max_left _ _, Int.natCast_nonneg (σ y)]
 
-theorem sum_lap (u : V → ℤ) : (∑ v, lap G u v) = 0 := by
-  simp only [lap, Finset.sum_sub_distrib]
-  rw [adj_sum_swap G (fun v _ => u v), sub_self]
-
-theorem conserved (σ : V → ℕ) (t : ℕ) : (∑ v, state G σ t v) = ∑ v, σ v := by
-  have h : (∑ v, (state G σ t v : ℤ)) = ∑ v, (σ v : ℤ) := by
-    simp_rw [state_lap_count, Finset.sum_sub_distrib, sum_lap, sub_zero]
-  exact_mod_cast h
-
-theorem eventual_orbit (σ : V → ℕ) :
-    ∃ a T : ℕ, 0 < T ∧ state G (state G σ a) T = state G σ a := by
-  let m : ℕ := ∑ v, σ v
-  have hb (t : ℕ) (v : V) : state G σ t v < m + 1 := by
-    have hl : state G σ t v ≤ ∑ w, state G σ t w :=
-      Finset.single_le_sum (f := state G σ t) (fun _ _ => Nat.zero_le _) (Finset.mem_univ v)
-    rw [conserved] at hl
-    exact Nat.lt_succ_of_le hl
-  let code (t : ℕ) (v : V) : Fin (m + 1) := ⟨state G σ t v, hb t v⟩
-  obtain ⟨i, j, hij, he⟩ := Finite.exists_ne_map_eq_of_infinite code
-  have hst : state G σ i = state G σ j := funext fun v =>
-    congrArg (fun f : V → Fin (m + 1) => (f v).val) he
-  obtain h | h := lt_or_gt_of_ne hij
-  · refine ⟨i, j - i, by omega, ?_⟩
-    rw [← state_shift, show i + (j - i) = j by omega, hst]
-  · refine ⟨j, i - j, by omega, ?_⟩
-    rw [← state_shift, show j + (i - j) = i by omega, hst]
-
-theorem orbit_periodic (σ : V → ℕ) {T : ℕ} (hT : state G σ T = σ) (t : ℕ) :
-    state G σ (t + T) = state G σ t := by
-  rw [Nat.add_comm t T, state_shift, hT]
-
-theorem orbit_fire_periodic (σ : V → ℕ) {T : ℕ} (hT : state G σ T = σ) (t : ℕ) (v : V) :
-    fire G σ (t + T) v = fire G σ t v := by simp only [fire, orbit_periodic G σ hT]
-
-theorem lap_zero_constant (hG : G.Connected) (u : V → ℤ)
-    (hz : ∀ v, lap G u v = 0) : ∃ q : ℤ, ∀ v, u v = q := by
-  let : Nonempty V := hG.nonempty
-  obtain ⟨m, -, hm⟩ :=
-    Finset.exists_max_image (Finset.univ : Finset V) u Finset.univ_nonempty
-  have hmax (v : V) : u v ≤ u m := hm v (Finset.mem_univ v)
-  have prop (v w : V) (hv : u v = u m) (ha : G.Adj v w) : u w = u m := by
-    have hs : (∑ x ∈ G.neighborFinset v, (u v - u x)) = 0 := hz v
-    have hw : u v - u w = 0 :=
-      (Finset.sum_eq_zero_iff_of_nonneg fun x _ => sub_nonneg.mpr (by rw [hv]; exact hmax x)).mp
-        hs w ((G.mem_neighborFinset _ _).mpr ha)
-    omega
-  have along {v w : V} (p : G.Walk v w) : u v = u m → u w = u m := by
+private theorem spread (hc : G.Connected) (t : ℕ) (x y : V) :
+    odom G σ t x - odom G σ t y ≤ (G.diam : ℤ) * (∑ v, σ v : ℕ) := by
+  have := hc.nonempty
+  have walk {a b : V} (p : G.Walk a b) :
+      odom G σ t a - odom G σ t b ≤ (p.length : ℤ) * (∑ v, σ v : ℕ) := by
     induction p with
-    | nil => exact id
-    | cons ha tail ih => intro hv; exact ih (prop _ _ hv ha)
-  exact ⟨u m, fun v => (hG.preconnected m v).elim fun p => along p rfl⟩
+    | nil => simp
+    | cons h p ih =>
+      rw [SimpleGraph.Walk.length_cons, Nat.cast_add, Nat.cast_one]
+      linarith [edge_bound G σ t h]
+  obtain ⟨p,hp⟩ := hc.exists_walk_length_eq_dist x y
+  have h := (hp.le.trans (G.dist_le_diam (SimpleGraph.connected_iff_ediam_ne_top.mp hc)))
+  exact (walk p).trans (mul_le_mul_of_nonneg_right (by exact_mod_cast h) (by positivity))
 
-theorem orbit_count (hG : G.Connected) (σ : V → ℕ) {T : ℕ} (hT : state G σ T = σ) :
-    ∃ q : ℤ, ∀ v, count G σ T v = q := by
-  apply lap_zero_constant G hG
-  intro v
-  have h := state_lap_count G σ T v
-  rw [hT] at h
-  omega
+/-- Distance in chips from the upper end of the open band. -/
+def gap : ℤ := 2 * (G.edgeFinset.card : ℤ) - (∑ v, σ v : ℕ)
 
-end ChipProof
+def margin : ℤ := min (gap G σ) (Fintype.card V - gap G σ)
 
-namespace ChipProof
+/-- Center the firing thresholds without changing the sign decision. -/
+def score (t : ℕ) (v : V) : ℤ :=
+  Fintype.card V * (chips G σ t v - G.degree v) + gap G σ
 
-variable {V : Type} [Fintype V]
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-variable (σ : V → ℕ) (T : ℕ) (q : ℤ)
-
-def height (t : ℕ) (v : V) : ℤ := (T : ℤ) * count G σ t v - q * (t : ℤ)
-
-theorem height_succ (t : ℕ) (v : V) :
-    height G σ T q (t + 1) v =
-      height G σ T q t v + (T : ℤ) * bit (fire G σ t v) - q := by
-  unfold height
-  rw [count_succ]
+private theorem centered (t : ℕ) : ∑ v, score G σ t v = 0 := by
+  unfold score gap
+  rw [sum_add_distrib, ← mul_sum, sum_sub_distrib, total, ← Nat.cast_sum,
+    G.sum_degrees_eq_twice_card_edges, sum_const, card_univ, nsmul_eq_mul]
   push_cast
   ring
 
-theorem height_period_end (hc : ∀ v, count G σ T v = q) (v : V) :
-    height G σ T q T v = height G σ T q 0 v := by
-  simp [height, hc, count_zero, mul_comm]
-
-/-- The round before a minimum can be chosen before the periodic endpoint. -/
-theorem before_min {T : ℕ} (hT : 0 < T) (f : ℕ → ℤ) (h : f T = f 0) :
-    ∃ τ < T, ∀ t ≤ T, f (τ + 1) ≤ f t := by
-  have hn : (Finset.Icc 1 T).Nonempty := ⟨T, Finset.mem_Icc.mpr ⟨hT, le_rfl⟩⟩
-  obtain ⟨i, hi, hm⟩ := Finset.exists_min_image (Finset.Icc 1 T) f hn
-  have hi' := Finset.mem_Icc.mp hi
-  refine ⟨i - 1, by omega, ?_⟩
-  intro t ht
-  rw [show i - 1 + 1 = i by omega]
-  by_cases hz : t = 0
-  · rw [hz, ← h]
-    exact hm T (Finset.mem_Icc.mpr ⟨hT, le_rfl⟩)
-  · exact hm t (Finset.mem_Icc.mpr ⟨by omega, ht⟩)
-
-def debit (τ : V → ℕ) (v w : V) : ℤ := count G σ (τ v) v - count G σ (τ v) w
-
-theorem debit_pair (τ : V → ℕ) (v w : V) :
-    (T : ℤ) * (debit G σ τ v w + debit G σ τ w v) =
-      (height G σ T q (τ v) v - height G σ T q (τ w) v) +
-        (height G σ T q (τ w) w - height G σ T q (τ v) w) := by
-  unfold debit height
+private theorem score_balance (t : ℕ) : score G σ t =
+    score G σ 0 - (Fintype.card V : ℤ) • (G.lapMatrix ℤ *ᵥ odom G σ t) := by
+  rw [balance]
+  funext v
+  simp only [score, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
-theorem debit_sum_nonpos (τ : V → ℕ)
-    (h : ∀ v w, debit G σ τ v w + debit G σ τ w v ≤ 0) :
-    (∑ v, ∑ w ∈ G.neighborFinset v, debit G σ τ v w) ≤ 0 := by
-  have hs : (∑ v, ∑ w ∈ G.neighborFinset v,
-      (debit G σ τ v w + debit G σ τ w v)) ≤ 0 :=
-    Finset.sum_nonpos fun v _ => Finset.sum_nonpos fun w _ => h v w
-  rw [adj_pair_sum] at hs
-  omega
+private theorem score_bound (hc : G.Connected) (hk : gap G σ < Fintype.card V)
+    (hk' : 0 < gap G σ) (t j : ℕ) :
+    odom G σ t ⬝ᵥ score G σ j ≤
+      (G.diam : ℤ) * (∑ v, σ v : ℕ) * Fintype.card V * (∑ v, σ v : ℕ) := by
+  have := hc.nonempty
+  have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  obtain ⟨a,_,hl⟩ := exists_min_image univ (odom G σ t) univ_nonempty
+  rw [← total G σ j]
+  let D := (G.diam : ℤ) * (∑ v, chips G σ j v)
+  calc
+    _ = ∑ v, (odom G σ t v - odom G σ t a) * score G σ j v := by
+      simp only [sub_mul, sum_sub_distrib, ← mul_sum, centered, mul_zero, sub_zero, dotProduct]
+    _ ≤ ∑ v, D * Fintype.card V * chips G σ j v := by
+      refine sum_le_sum fun v hv => ?_
+      have hdeg : (1 : ℤ) ≤ G.degree v := by
+        exact_mod_cast hc.preconnected.degree_pos_of_nontrivial v
+      have hle : score G σ j v ≤ Fintype.card V * chips G σ j v := by
+        unfold score
+        nlinarith
+      have hD : odom G σ t v - odom G σ t a ≤ D := by
+        unfold D
+        rw [total]
+        exact spread G σ hc t v a
+      rw [mul_assoc]
+      exact (mul_le_mul_of_nonneg_left hle (sub_nonneg.mpr (hl v hv))).trans
+        (mul_le_mul_of_nonneg_right hD (mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)))
+    _ = _ := by rw [← mul_sum]
 
-theorem debit_sum_nonneg (τ : V → ℕ)
-    (h : ∀ v w, 0 ≤ debit G σ τ v w + debit G σ τ w v) :
-    0 ≤ ∑ v, ∑ w ∈ G.neighborFinset v, debit G σ τ v w := by
-  have hs : 0 ≤ ∑ v, ∑ w ∈ G.neighborFinset v,
-      (debit G σ τ v w + debit G σ τ w v) :=
-    Finset.sum_nonneg fun v _ => Finset.sum_nonneg fun w _ => h v w
-  rw [adj_pair_sum] at hs
-  omega
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L116-L134 (via LTS Wiki)
+/-- The cross term uses successive odometers, so a two-step change in
+the odometer appears after taking a single difference in the potential. -/
+def potential (t : ℕ) : ℤ :=
+  odom G σ t ⬝ᵥ score G σ 0 + odom G σ (t+1) ⬝ᵥ score G σ t
 
-theorem activity_low (hT : 0 < T) (hc : ∀ v, count G σ T v = q)
-    (hl : 2 * q < (T : ℤ)) :
-    (∑ v, (σ v : ℤ)) ≤ (∑ v, (G.degree v : ℤ)) - (Fintype.card V : ℤ) := by
-  classical
-  choose τ hτ hm using fun v => before_min hT (fun t => height G σ T q t v)
-    (height_period_end G σ T q hc v)
-  have hwait (v : V) : fire G σ (τ v) v = false := by
-    cases hf : fire G σ (τ v) v
-    · rfl
-    · have h := height_succ G σ T q (τ v) v
-      rw [hf, show bit true = 1 by rfl, mul_one] at h
-      have hp := hm v (τ v) (hτ v).le
-      omega
-  have hnear (v : V) (t : ℕ) (ht : t ≤ T) :
-      height G σ T q (τ v) v - height G σ T q t v ≤ q := by
-    have h := height_succ G σ T q (τ v) v
-    rw [hwait v, show bit false = 0 by rfl, mul_zero, add_zero] at h
-    have hp := hm v t ht
-    omega
-  have hp (v w : V) : debit G σ τ v w + debit G σ τ w v ≤ 0 := by
-    by_contra! hn
-    have hmul := mul_le_mul_of_nonneg_left (show 1 ≤ _ by omega : 1 ≤
-      debit G σ τ v w + debit G σ τ w v) (Nat.cast_nonneg T : 0 ≤ (T : ℤ))
-    rw [mul_one, debit_pair G σ T q] at hmul
-    have hv := hnear v (τ w) (hτ w).le
-    have hw := hnear w (τ v) (hτ v).le
-    omega
-  have hsum := debit_sum_nonpos G σ τ hp
-  have hx (v : V) : (σ v : ℤ) ≤ (G.degree v : ℤ) - 1 +
-        ∑ w ∈ G.neighborFinset v, debit G σ τ v w := by
-    have hs := state_lap_count G σ (τ v) v
-    have hw : (state G σ (τ v) v : ℤ) < (G.degree v : ℤ) := by
-      exact_mod_cast (fire_false G).mp (hwait v)
-    change (state G σ (τ v) v : ℤ) =
-      (σ v : ℤ) - ∑ w ∈ G.neighborFinset v, debit G σ τ v w at hs
-    omega
-  have hf := Finset.sum_le_sum (s := Finset.univ) fun v _ => hx v
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
-    nsmul_eq_mul, mul_one, Finset.card_univ] at hf
-  omega
+private theorem increment (t : ℕ) :
+    potential G σ (t+1) - potential G σ t =
+      (fire G σ t + fire G σ (t+1) - 1) ⬝ᵥ score G σ (t+1) := by
+  have swap : potential G σ t =
+      odom G σ (t+1) ⬝ᵥ score G σ 0 + odom G σ t ⬝ᵥ score G σ (t+1) := by
+    unfold potential
+    rw [score_balance G σ t, score_balance G σ (t+1), dotProduct_sub, dotProduct_sub,
+      dotProduct_smul, dotProduct_smul, symmetry]
+    ring
+  rw [swap, potential, add_sub_add_left_eq_sub, ← sub_dotProduct,
+    sub_dotProduct (fire G σ t + _), one_dotProduct, centered, sub_zero]
+  congr 1
+  rw [odom, odom]
+  abel
 
-theorem activity_high (hT : 0 < T) (hc : ∀ v, count G σ T v = q)
-    (hh : (T : ℤ) < 2 * q) :
-    (∑ v, (G.degree v : ℤ)) ≤ ∑ v, (σ v : ℤ) := by
-  classical
-  choose τ hτ hm using fun v => before_min hT (fun t => -height G σ T q t v)
-    (congrArg Neg.neg (height_period_end G σ T q hc v))
-  have hfire (v : V) : fire G σ (τ v) v = true := by
-    cases hf : fire G σ (τ v) v
-    · have h := height_succ G σ T q (τ v) v
-      rw [hf, show bit false = 0 by rfl, mul_zero, add_zero] at h
-      have hp := hm v (τ v) (hτ v).le
-      omega
-    · rfl
-  have hnear (v : V) (t : ℕ) (ht : t ≤ T) :
-      height G σ T q t v - height G σ T q (τ v) v ≤ (T : ℤ) - q := by
-    have h := height_succ G σ T q (τ v) v
-    rw [hfire v, show bit true = 1 by rfl, mul_one] at h
-    have hp := hm v t ht
-    omega
-  have hp (v w : V) : 0 ≤ debit G σ τ v w + debit G σ τ w v := by
-    by_contra! hn
-    have hmul := mul_le_mul_of_nonneg_left (show
-      debit G σ τ v w + debit G σ τ w v ≤ -1 by omega)
-      (Nat.cast_nonneg T : 0 ≤ (T : ℤ))
-    rw [debit_pair G σ T q, mul_neg_one] at hmul
-    have hv := hnear v (τ w) (hτ w).le
-    have hw := hnear w (τ v) (hτ v).le
-    omega
-  have hsum := debit_sum_nonneg G σ τ hp
-  have hx (v : V) : (G.degree v : ℤ) + (∑ w ∈ G.neighborFinset v, debit G σ τ v w) ≤
-      (σ v : ℤ) := by
-    have hs := state_lap_count G σ (τ v) v
-    have hw : (G.degree v : ℤ) ≤ (state G σ (τ v) v : ℤ) := by
-      exact_mod_cast (fire_true G).mp (hfire v)
-    change (state G σ (τ v) v : ℤ) =
-      (σ v : ℤ) - ∑ w ∈ G.neighborFinset v, debit G σ τ v w at hs
-    omega
-  have hf := Finset.sum_le_sum (s := Finset.univ) fun v _ => hx v
-  rw [Finset.sum_add_distrib] at hf
-  omega
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L200-L219 (via LTS Wiki)
+omit [DecidableEq V] in
+/-- Each vertex that repeats its firing decision contributes at least
+the distance to the closer endpoint of the chip band. -/
+private theorem contribution (t : ℕ) (v : V) :
+    (if fire G σ t v = fire G σ (t+1) v then margin G σ else 0) ≤
+      (fire G σ t v + fire G σ (t+1) v - 1) * score G σ (t+1) v := by
+  unfold score chips margin fire
+  have hp := Int.natCast_nonneg (Fintype.card V)
+  by_cases h : G.degree v ≤ (step G)^[t+1] σ v
+  · have hz : 0 ≤ ((step G)^[t+1] σ v : ℤ) - G.degree v := by omega
+    have := mul_nonneg hp hz
+    split_ifs <;> norm_num only [zero_mul, one_mul] <;> omega
+  · have hz : ((step G)^[t+1] σ v : ℤ) - G.degree v ≤ -1 := by omega
+    have := mul_le_mul_of_nonneg_left hz hp
+    rw [mul_neg_one] at this
+    split_ifs <;> norm_num only [zero_mul, neg_one_mul] <;> omega
 
-theorem activity_half (hT : 0 < T) (hc : ∀ v, count G σ T v = q)
-    (hl : 2 * G.edgeFinset.card - Fintype.card V < ∑ v, σ v)
-    (hu : ∑ v, σ v < 2 * G.edgeFinset.card) : 2 * q = (T : ℤ) := by
-  have hd : (∑ v, (G.degree v : ℤ)) = 2 * (G.edgeFinset.card : ℤ) := by
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  by_contra hn
-  obtain h | h := lt_or_gt_of_ne hn
-  · have hlow := activity_low G σ T q hT hc h
-    rw [hd] at hlow
-    have hn : ((∑ v, σ v : ℕ) : ℤ) ≤
-        2 * (G.edgeFinset.card : ℤ) - (Fintype.card V : ℤ) := by
-      simpa only [Nat.cast_sum] using hlow
-    omega
-  · have hhigh := activity_high G σ T q hT hc h
-    rw [hd, ← Nat.cast_sum] at hhigh
-    omega
 
-end ChipProof
+def repeats (t : ℕ) : ℕ :=
+  (univ.filter fun v => fire G σ t v = fire G σ (t+1) v).card
 
-namespace ChipProof
+/-- A bound on the weighted number of repeats. -/
+noncomputable def budget : ℤ :=
+  2 * G.diam * (∑ v, σ v : ℕ) * Fintype.card V * (∑ v, σ v : ℕ)
 
-variable {V : Type} [Fintype V]
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-variable (F : ℕ → V → Bool)
-
-noncomputable def sector (t : ℕ) (v : V) : Bool := region (fun k => F k v) t
-
-noncomputable def direction (t : ℕ) (v : V) : ℤ := sign (sector F t v)
-
-noncomputable def changes (t : ℕ) (v : V) : ℤ := switch (sector F t v) (sector F (t + 1) v)
-
-noncomputable def edgeCost (t : ℕ) (v w : V) : ℤ :=
-  direction F t v * (bit (F (t + 1) v) - bit (F t w)) - changes F t v
-
-noncomputable def edgePotential (t : ℕ) (v w : V) : ℤ :=
-  potential (F t v) (F (t + 1) v) (sector F t v)
-    (F t w) (F (t + 1) w) (sector F t w)
-
-omit [Fintype V] in
-theorem sector_periodic {T : ℕ} (hp : ∀ t v, F (t + T) v = F t v) (t : ℕ) (v : V) :
-    sector F (t + T) v = sector F t v := region_periodic (fun k => hp k v) t
-
-omit [Fintype V] in
-theorem edge_potential_diff (t : ℕ) (v w : V) :
-    edgePotential F (t + 1) v w - edgePotential F t v w ≤ edgeCost F t v w + edgeCost F t w v :=
-  potential_step (F t v) (F (t + 1) v) (F (t + 1 + 1) v)
-    (sector F t v) (sector F (t + 1) v)
-    (F t w) (F (t + 1) w) (F (t + 1 + 1) w)
-    (sector F t w) (sector F (t + 1) w)
-    (region_eq_of_repeat (fun k => F k v) (t := t))
-    (region_eq_of_repeat (fun k => F k v) (t := t + 1))
-    (region_eq_next_of_ne (fun k => F k v) (t := t))
-    (region_eq_of_repeat (fun k => F k w) (t := t))
-    (region_eq_of_repeat (fun k => F k w) (t := t + 1))
-    (region_eq_next_of_ne (fun k => F k w) (t := t))
-
-theorem total_cost_nonneg {T : ℕ} (hp : ∀ t v, F (t + T) v = F t v) :
-    0 ≤ ∑ v, ∑ w ∈ G.neighborFinset v, ∑ t ∈ Finset.range T, edgeCost F t v w := by
-  have he (v w : V) :
-      0 ≤ (∑ t ∈ Finset.range T, edgeCost F t v w) + ∑ t ∈ Finset.range T, edgeCost F t w v := by
-    have hP : edgePotential F T v w = edgePotential F 0 v w := by
-      simpa only [Nat.zero_add] using (show edgePotential F (0 + T) v w =
-        edgePotential F 0 v w by
-          unfold edgePotential
-          simp only [show 0 + T + 1 = 1 + T by omega, hp, sector_periodic F hp])
-    have hz := sum_rotate (fun t => edgePotential F t v w) hP
-    have hlen := Finset.sum_le_sum (s := Finset.range T) <|
-      fun t _ => edge_potential_diff F t v w
-    rw [Finset.sum_sub_distrib, Finset.sum_add_distrib] at hlen
-    omega
-  have hsum : 0 ≤ ∑ v, ∑ w ∈ G.neighborFinset v,
-      ((∑ t ∈ Finset.range T, edgeCost F t v w) + ∑ t ∈ Finset.range T, edgeCost F t w v) :=
-    Finset.sum_nonneg fun v _ => Finset.sum_nonneg fun w _ => he v w
-  rw [adj_pair_sum] at hsum
-  omega
-
-theorem vertex_cost {T : ℕ} (R : ℕ → V → ℤ)
-    (hr : ∀ t v, R t v - R (t + 1) v =
-      (G.degree v : ℤ) * bit (F (t + 1) v) - ∑ w ∈ G.neighborFinset v, bit (F t w))
-    (v : V) :
-    (∑ w ∈ G.neighborFinset v, ∑ t ∈ Finset.range T, edgeCost F t v w) =
-      ∑ t ∈ Finset.range T,
-        (direction F t v * (R t v - R (t + 1) v) - (G.degree v : ℤ) * changes F t v) := by
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro t _
-  rw [hr]
-  simp only [edgeCost, Finset.sum_sub_distrib, ← Finset.mul_sum, neighbor_sum_const]
-
-theorem direction_change_bound (a b : Bool) (D R : ℤ) (h0 : 0 ≤ R) (hD : R < D) :
-    (sign b - sign a) * R ≤ (D - 1) * (switch a b + bit b - bit a) := by
-  cases a <;> cases b <;> simp [sign, switch, bit] <;> omega
-
-/-- The sector charge at a vertex is at most minus its number of sector changes. -/
-theorem vertex_cost_bound {T : ℕ} (hp : ∀ t v, F (t + T) v = F t v)
-    (R : ℕ → V → ℤ) (hRp : ∀ t v, R (t + T) v = R t v)
-    (hR : ∀ t v, 0 ≤ R t v ∧ R t v < (G.degree v : ℤ))
-    (hr : ∀ t v, R t v - R (t + 1) v =
-      (G.degree v : ℤ) * bit (F (t + 1) v) - ∑ w ∈ G.neighborFinset v, bit (F t w))
-    (v : V) :
-    (∑ w ∈ G.neighborFinset v, ∑ t ∈ Finset.range T, edgeCost F t v w) ≤
-      -(∑ t ∈ Finset.range T, changes F t v) := by
-  have hs : sector F T v = sector F 0 v := by
-    simpa only [Nat.zero_add] using sector_periodic F hp 0 v
-  have hR0 : R T v = R 0 v := by simpa only [Nat.zero_add] using hRp 0 v
-  have hprod := sum_rotate (fun t => direction F t v * R t v)
-    (T := T) (by simp only [direction, hs, hR0])
-  have hb := sum_rotate (fun t => bit (sector F t v)) (congrArg bit hs)
-  have hibp :
-      (∑ t ∈ Finset.range T, direction F t v * (R t v - R (t + 1) v)) =
-        ∑ t ∈ Finset.range T, (direction F (t + 1) v - direction F t v) * R (t + 1) v := by
-    simp only [mul_sub, sub_mul, Finset.sum_sub_distrib]
-    omega
-  have hpt := Finset.sum_le_sum (s := Finset.range T) fun t _ =>
-    direction_change_bound (sector F t v) (sector F (t + 1) v) (G.degree v) (R (t + 1) v)
-      (hR (t + 1) v).1 (hR (t + 1) v).2
-  change (∑ t ∈ Finset.range T, (direction F (t + 1) v - direction F t v) * R (t + 1) v) ≤
-    ∑ t ∈ Finset.range T, ((G.degree v : ℤ) - 1) *
-      (changes F t v + bit (sector F (t + 1) v) - bit (sector F t v)) at hpt
-  rw [← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, hb,
-    add_sub_cancel_right, ← hibp] at hpt
-  rw [vertex_cost G F R hr v, Finset.sum_sub_distrib, ← Finset.mul_sum]
+/-- Count all vertex-time pairs that break alternation, over any time horizon. -/
+theorem repeat_bound (hc : G.Connected) (hm : 0 < margin G σ) (T : ℕ) :
+    (∑ t ∈ range T, repeats G σ t : ℕ) * margin G σ ≤ budget G σ := by
+  obtain ⟨hg,hk⟩ := lt_min_iff.mp hm
+  have start : 0 ≤ potential G σ 0 := by
+    simp only [potential, odom, zero_dotProduct, zero_add]
+    apply sum_nonneg
+    intro v _
+    unfold fire score chips
+    split
+    next h =>
+      rw [one_mul]
+      exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (by omega)) hg.le
+    next => simp
+  have step (t : ℕ) : (repeats G σ t : ℤ) * margin G σ ≤
+      potential G σ (t+1) - potential G σ t := by
+    rw [increment]
+    have h := sum_le_sum (s := univ) (fun v _ => contribution G σ t v)
+    rw [← sum_filter, sum_const, nsmul_eq_mul] at h
+    exact h
+  rw [Nat.cast_sum, sum_mul]
+  refine (sum_le_sum (fun t _ => step t)).trans ?_
+  rw [sum_range_sub]
+  have bound := score_bound G σ hc (sub_pos.mp hk) hg
+  have h := add_le_add (bound T 0) (bound (T+1) T)
+  unfold budget
+  unfold potential at start ⊢
   linarith
 
-theorem no_sector_changes {T : ℕ} (hp : ∀ t v, F (t + T) v = F t v)
-    (R : ℕ → V → ℤ) (hRp : ∀ t v, R (t + T) v = R t v)
-    (hR : ∀ t v, 0 ≤ R t v ∧ R t v < (G.degree v : ℤ))
-    (hr : ∀ t v, R t v - R (t + 1) v =
-      (G.degree v : ℤ) * bit (F (t + 1) v) - ∑ w ∈ G.neighborFinset v, bit (F t w))
-    (t : ℕ) (ht : t < T) (v : V) : sector F t v = sector F (t + 1) v := by
-  have hb := Finset.sum_le_sum (s := Finset.univ) fun v _ => vertex_cost_bound G F hp R hRp hR hr v
-  rw [Finset.sum_neg_distrib] at hb
-  have h0 := total_cost_nonneg G F hp
-  have hle (t : ℕ) (v : V) : 0 ≤ changes F t v := by
-    unfold changes switch
-    split <;> decide
-  have hN (v : V) : 0 ≤ ∑ t ∈ Finset.range T, changes F t v :=
-    Finset.sum_nonneg fun t _ => hle t v
-  have hg : 0 ≤ ∑ v, ∑ t ∈ Finset.range T, changes F t v :=
-    Finset.sum_nonneg fun v _ => hN v
-  have hz : (∑ v, ∑ t ∈ Finset.range T, changes F t v) = 0 := by omega
-  have hzv := (Finset.sum_eq_zero_iff_of_nonneg (fun v _ => hN v)).mp hz v (Finset.mem_univ v)
-  have hzt := (Finset.sum_eq_zero_iff_of_nonneg (fun t _ => hle t v)).mp hzv t
-    (Finset.mem_range.mpr ht)
-  by_contra hn
-  simp [changes, switch, hn] at hzt
-
-omit [Fintype V] in
-theorem alternates_at_zero {T : ℕ} (hT : 0 < T) (hp : ∀ t v, F (t + T) v = F t v)
-    (hhalf : ∀ v, 2 * (∑ t ∈ Finset.range T, bit (F t v)) = (T : ℤ))
-    (hc : ∀ t < T, ∀ v, sector F t v = sector F (t + 1) v) (v : V) :
-    F 0 v ≠ F 1 v := by
-  have hs (t : ℕ) (ht : t ≤ T) : sector F t v = sector F 0 v := by
-    induction t with
-    | zero => rfl
-    | succ t ih =>
-      exact (hc t (by omega) v).symm.trans (ih (by omega))
-  have hrot := sum_rotate (fun t => bit (F t v))
-    (T := T) (by simpa only [Nat.zero_add] using congrArg bit (hp 0 v))
-  let p (t : ℕ) := bit (F t v) + bit (F (t + 1) v)
-  have hsum : (∑ t ∈ Finset.range T, p t) = (T : ℤ) := by
-    dsimp only [p]
-    rw [Finset.sum_add_distrib, hrot]
-    have he := hhalf v
-    omega
-  have hp0 : p 0 = 1 := by
-    cases hcur : sector F 0 v
-    · have hpoint (t : ℕ) (ht : t ∈ Finset.range T) : 0 ≤ 1 - p t := by
-        have hsec := (hs t (Finset.mem_range.mp ht).le).trans hcur
-        have hn : ¬ (F t v = true ∧ F (t + 1) v = true) := by
-          intro ⟨h1, h2⟩
-          have hnext := region_eq_of_repeat (fun k => F k v) (h1.trans h2.symm)
-          change sector F t v = F (t + 1) v at hnext
-          rw [hsec, h2] at hnext
-          contradiction
-        cases h1 : F t v <;> cases h2 : F (t + 1) v <;> simp_all [p, bit]
-      have hz : (∑ t ∈ Finset.range T, (1 - p t)) = 0 := by
-        simp [Finset.sum_sub_distrib, hsum]
-      have he := (Finset.sum_eq_zero_iff_of_nonneg hpoint).mp hz 0 (Finset.mem_range.mpr hT)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db00a0d20f97bd3e1ab8f5e0fefcdbd1bfad8c23/proofs/arxiv-2408.10508.lean#L265-L373 (via LTS Wiki)
+private theorem two_cycle (t : ℕ) (hc : G.Connected) (ht : repeats G σ t = 0) :
+    (step G)^[t+2] σ = (step G)^[t] σ ∧ (step G)^[t+1] σ ≠ (step G)^[t] σ := by
+  have halt : fire G σ t + fire G σ (t+1) = 1 := by
+    funext v
+    have ne : fire G σ t v ≠ fire G σ (t+1) v := by
+      intro he
+      have pos : 0 < repeats G σ t := card_pos.mpr ⟨v, mem_filter.mpr ⟨mem_univ _,he⟩⟩
       omega
-    · have hpoint (t : ℕ) (ht : t ∈ Finset.range T) : 0 ≤ p t - 1 := by
-        have hsec := (hs t (Finset.mem_range.mp ht).le).trans hcur
-        have hn : ¬ (F t v = false ∧ F (t + 1) v = false) := by
-          intro ⟨h1, h2⟩
-          have hnext := region_eq_of_repeat (fun k => F k v) (h1.trans h2.symm)
-          change sector F t v = F (t + 1) v at hnext
-          rw [hsec, h2] at hnext
-          contradiction
-        cases h1 : F t v <;> cases h2 : F (t + 1) v <;> simp_all [p, bit]
-      have hz : (∑ t ∈ Finset.range T, (p t - 1)) = 0 := by
-        simp [Finset.sum_sub_distrib, hsum]
-      have he := (Finset.sum_eq_zero_iff_of_nonneg hpoint).mp hz 0 (Finset.mem_range.mpr hT)
-      omega
-  intro he
-  change bit (F 0 v) + bit (F 1 v) = 1 at hp0
-  rw [← he] at hp0
-  omega
-
-end ChipProof
-
-namespace ChipProof
-
-variable {V : Type} [Fintype V]
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-variable (σ : V → ℕ)
-
-def residue (t : ℕ) (v : V) : ℤ :=
-  (state G σ t v : ℤ) - (G.degree v : ℤ) * bit (fire G σ t v)
-
-theorem residue_periodic {T : ℕ} (hT : state G σ T = σ) (t : ℕ) (v : V) :
-    residue G σ (t + T) v = residue G σ t v := by
-  simp only [residue, orbit_periodic G σ hT, orbit_fire_periodic G σ hT]
-
-theorem residue_step (t : ℕ) (v : V) :
-    residue G σ t v - residue G σ (t + 1) v =
-      (G.degree v : ℤ) * bit (fire G σ (t + 1) v) -
-        ∑ w ∈ G.neighborFinset v, bit (fire G σ t w) := by
-  unfold residue
-  rw [state_succ_formula]
-  ring
-
-theorem exists_wait {T : ℕ} (v : V) (hq : count G σ T v < (T : ℤ)) :
-    ∃ t < T, fire G σ t v = false := by
-  by_contra! h
-  have hf (t : ℕ) (ht : t ∈ Finset.range T) : fire G σ t v = true := by
-    cases he : fire G σ t v
-    · exact (h t (Finset.mem_range.mp ht) he).elim
-    · rfl
-  have hs : count G σ T v = (T : ℤ) := by
-    unfold count
-    calc
-      _ = ∑ _t ∈ Finset.range T, (1 : ℤ) :=
-        Finset.sum_congr rfl fun t ht => by rw [hf t ht]; rfl
-      _ = _ := by simp
-  omega
-
-theorem state_below_double {T : ℕ} (hT : state G σ T = σ)
-    (hq : ∀ v, count G σ T v < (T : ℤ)) (t : ℕ) (v : V) :
-    (state G σ t v : ℤ) < 2 * (G.degree v : ℤ) := by
-  have below_after_wait (t : ℕ) (hf : fire G σ t v = false) :
-      (state G σ (t + 1) v : ℤ) < 2 * (G.degree v : ℤ) := by
-    have hu : (state G σ t v : ℤ) < (G.degree v : ℤ) := by exact_mod_cast (fire_false G).mp hf
-    have hsum := (fire_sum_bounds G σ t v).2
-    have h := state_succ_formula G σ t v
-    rw [hf, show bit false = 0 by rfl, mul_zero, sub_zero] at h
-    omega
-  have below_step (t : ℕ) (ht : (state G σ t v : ℤ) < 2 * (G.degree v : ℤ)) :
-      (state G σ (t + 1) v : ℤ) < 2 * (G.degree v : ℤ) := by
-    cases hf : fire G σ t v
-    · exact below_after_wait t hf
-    · have hsum := (fire_sum_bounds G σ t v).2
-      have h := state_succ_formula G σ t v
-      rw [hf, show bit true = 1 by rfl, mul_one] at h
-      omega
-  obtain ⟨a, ha, haw⟩ := exists_wait G σ v (hq v)
-  have hchain (s : ℕ) : (state G σ (a + 1 + s) v : ℤ) < 2 * (G.degree v : ℤ) := by
-    induction s with
-    | zero => simpa only [Nat.add_zero] using below_after_wait a haw
-    | succ s ih => exact below_step (a + 1 + s) ih
-  have h := hchain (t + T - (a + 1))
-  rw [show a + 1 + (t + T - (a + 1)) = t + T by omega, orbit_periodic G σ hT] at h
-  exact h
-
-theorem residue_bounds {T : ℕ} (hT : state G σ T = σ)
-    (hq : ∀ v, count G σ T v < (T : ℤ)) (t : ℕ) (v : V) :
-    0 ≤ residue G σ t v ∧ residue G σ t v < (G.degree v : ℤ) := by
-  unfold residue
-  have h0 : 0 ≤ (state G σ t v : ℤ) := Nat.cast_nonneg _
-  have h2 := state_below_double G σ hT hq t v
-  cases hf : fire G σ t v
-  · have hu : (state G σ t v : ℤ) < (G.degree v : ℤ) := by exact_mod_cast (fire_false G).mp hf
-    simp only [bit, Bool.false_eq_true, if_false, mul_zero, sub_zero]
-    exact ⟨h0, hu⟩
-  · have hu : (G.degree v : ℤ) ≤ (state G σ t v : ℤ) := by exact_mod_cast (fire_true G).mp hf
-    simp only [bit, if_true, mul_one]
-    omega
-
-theorem period_two_from_half (hG : G.Connected) {T : ℕ} (hT : 0 < T)
-    (hp : state G σ T = σ) (hhalf : ∀ v, 2 * count G σ T v = (T : ℤ)) :
-    state G σ 2 = σ ∧ state G σ 1 ≠ σ := by
-  have hq (v : V) : count G σ T v < (T : ℤ) := by
-    have h := hhalf v
-    omega
-  have hf : ∀ t v, fire G σ (t + T) v = fire G σ t v := orbit_fire_periodic G σ hp
-  have hn := no_sector_changes G (fire G σ) hf (residue G σ)
-    (residue_periodic G σ hp) (residue_bounds G σ hp hq) (residue_step G σ)
-  have hdiff (v : V) : fire G σ 0 v ≠ fire G σ 1 v :=
-    alternates_at_zero (fire G σ) hT hf hhalf hn v
-  have hc (v : V) : count G σ 2 v = 1 := by
-    rw [show (2 : ℕ) = 1 + 1 by decide, count_succ, show (1 : ℕ) = 0 + 1 by decide,
-      count_succ, count_zero, zero_add]
-    have h := hdiff v
-    cases h0 : fire G σ 0 v <;> cases h1 : fire G σ 1 v <;> simp_all [bit]
+    simp only [Pi.add_apply, Pi.one_apply, fire] at ne ⊢
+    split_ifs <;> omega
   constructor
-  · funext v
-    have h := state_lap_count G σ 2 v
-    simp only [lap, hc, sub_self, Finset.sum_const_zero, sub_zero] at h
-    exact_mod_cast h
+  · have h : chips G σ (t+2) = chips G σ t := by
+      rw [advance, advance, sub_sub, ← mulVec_add, halt,
+        show G.lapMatrix ℤ *ᵥ 1 = 0 from G.lapMatrix_mulVec_const_eq_zero, sub_zero]
+    exact funext fun v => Nat.cast_injective (R := ℤ) (congrFun h v)
   · intro he
-    obtain ⟨v⟩ := hG.nonempty
-    apply hdiff v
-    simp only [fire, state_zero, he]
-    rfl
+    obtain ⟨v⟩ := hc.nonempty
+    have h := congrFun halt v
+    simp only [Pi.add_apply, Pi.one_apply, fire, he] at h
+    omega
 
-end ChipProof
+/-- If the total M is inside the open middle band, period two starts
+by time 2 diam(G) |V| M² divided by the distance to the nearer endpoint. -/
+theorem transient (hc : G.Connected)
+    (h1 : 2 * G.edgeFinset.card - Fintype.card V < ∑ v, σ v)
+    (h2 : ∑ v, σ v < 2 * G.edgeFinset.card) :
+    ∃ t : ℕ, (t : ℤ) * margin G σ ≤ budget G σ ∧
+      (step G)^[t+2] σ = (step G)^[t] σ ∧ (step G)^[t+1] σ ≠ (step G)^[t] σ := by
+  have hm : 0 < margin G σ := by unfold margin gap; omega
+  have bound := repeat_bound G σ hc hm
+  by_contra h
+  have all (T : ℕ) : T ≤ ∑ t ∈ range T, repeats G σ t := by
+    induction T with
+    | zero => omega
+    | succ T ih =>
+      rw [sum_range_succ]
+      by_cases hr : repeats G σ T = 0
+      · have ht := (mul_le_mul_of_nonneg_right (Int.ofNat_le.mpr ih) hm.le).trans (bound T)
+        exact (h ⟨T, ht, two_cycle G σ T hc hr⟩).elim
+      · omega
+  let T := (budget G σ).toNat + 1
+  have hle := (mul_le_mul_of_nonneg_right (Int.ofNat_le.mpr (all T)) hm.le).trans (bound T)
+  have hlow : (T : ℤ) ≤ T * margin G σ :=
+    le_mul_of_one_le_right (Int.natCast_nonneg _) (by omega)
+  dsimp [T] at hle hlow
+  omega
 
-open ChipProof
+end ParallelFiring
 
-/-- Wang and Lannan, Theorem 1.2, using a finite local potential for the
-non-clumpiness argument of Jiang, Scully and Zhang. -/
 theorem OMA.solution : type_of% @OMA.S_arxiv_2408_10508.main := by
-  intro V instF instEq G instAdj hG σ hl hu
-  obtain ⟨a, T, hT, hp⟩ := eventual_orbit G σ
-  let τ := state G σ a
-  change state G τ T = τ at hp
-  obtain ⟨q, hc⟩ := orbit_count G hG τ hp
-  have hhal := activity_half G τ T q hT hc
-    (by simpa only [τ, conserved G σ a] using hl)
-    (by simpa only [τ, conserved G σ a] using hu)
-  have hhalf (v : V) : 2 * count G τ T v = (T : ℤ) := by rw [hc v, hhal]
-  obtain ⟨he, hn⟩ := period_two_from_half G τ hG hT hp hhalf
-  refine ⟨a, ?_, ?_⟩
-  · change state G σ (a + 2) = state G σ a
-    rw [state_shift]
-    exact he
-  · change state G σ (a + 1) ≠ state G σ a
-    rw [state_shift]
-    exact hn
+  intro V _ _ G _ hc σ h1 h2
+  obtain ⟨t, _, h⟩ := ParallelFiring.transient G σ hc h1 h2
+  exact ⟨t, h⟩

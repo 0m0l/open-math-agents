@@ -27,8 +27,7 @@ lemma esymm_three (x : Fin 3 → ℝ) : esymm 3 x = x 0 * x 1 * x 2 := by
   ring
 
 lemma psum_three (k : ℕ) (x : Fin 3 → ℝ) : psum k x = x 0 ^ k + x 1 ^ k + x 2 ^ k := by
-  unfold psum
-  rw [Fin.sum_univ_three]
+  simp [psum, Fin.sum_univ_three]
 
 end OMA.S_mo_302956
 
@@ -45,12 +44,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_302956.main := by
   · norm_num [Antitone, Fin.forall_fin_succ]
   · intro k hk2 hk3
     interval_cases k
-    · rw [esymm_two, esymm_two, psum_three, psum_three]
+    · simp only [esymm_two, psum_three]
       norm_num [x2, y2]
-    · rw [esymm_three, esymm_three, psum_three, psum_three]
+    · simp only [esymm_three, psum_three]
       norm_num [x2, y2]
   · rintro ⟨-, -, -, h⟩
     have h1 := h 1 le_rfl (by norm_num)
-    rw [show (Finset.univ.filter (fun i : Fin 3 => i.val < 1)) = {0} from by decide,
-      Finset.sum_singleton, Finset.sum_singleton] at h1
+    rw [show (Finset.univ.filter (fun i : Fin 3 => i.val < 1)) = {0} from by decide] at h1
     norm_num at h1
+

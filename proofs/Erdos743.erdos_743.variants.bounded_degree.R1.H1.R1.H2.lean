@@ -13,7 +13,7 @@ namespace OMA.Erdos743BarePaths
 open Finset SimpleGraph
 open scoped Classical
 
-variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+variable {V : Type} (G : SimpleGraph V)
 
 lemma exists_parent (hc : G.Connected) (ρ v : V) (hv : v ≠ ρ) :
     ∃ q, G.Adj v q ∧ G.dist q ρ + 1 = G.dist v ρ := by
@@ -28,17 +28,15 @@ lemma exists_parent (hc : G.Connected) (ρ v : V) (hv : v ≠ ρ) :
     simp only [Walk.length_cons] at hp h2
     omega
 
+variable [Fintype V] [DecidableEq V]
+
 lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ X)
     (hX : ∀ v, v ∉ X → G.degree v = 2)
     (hsmall : 11 * ∑ x ∈ X, G.degree x < (univ \ X).card) :
     ∃ f : Fin 12 → V, Function.Injective f ∧
       (∀ j : Fin 11, G.Adj (f j.castSucc) (f j.succ)) ∧ ∀ j, f j ∉ X := by
-  have hpar : ∃ par : V → V, ∀ v, v ≠ ρ → G.Adj v (par v) ∧
-      G.dist (par v) ρ + 1 = G.dist v ρ := by
-    choose par hp using exists_parent G hc ρ
-    exact ⟨fun v => if h : v = ρ then ρ else par v h, fun v hv => by
-      simp only [hv, dite_false]; exact hp v hv⟩
-  obtain ⟨par, hp⟩ := hpar
+  let : Nonempty V := ⟨ρ⟩
+  choose! par hp using exists_parent G hc ρ
   have neρ : ∀ v, v ∉ X → v ≠ ρ := fun v hv h => hv (h ▸ hρ)
   -- depth along the chain
   have depth : ∀ (w : V) (i : ℕ), (∀ t < i, par^[t] w ∉ X) →
@@ -57,7 +55,7 @@ lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ 
   have C : ∀ w, w ∉ X → ∃ j, j ≤ 10 ∧ par^[j+1] w ∈ X := by
     intro w hw
     by_contra hall
-    push_neg at hall
+    push Not at hall
     have hn : ∀ t ≤ 11, par^[t] w ∉ X := by
       intro t ht
       rcases t with _ | t
@@ -72,7 +70,7 @@ lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ 
       rw [hab] at ha
       exact Fin.ext (by omega)
     · intro j
-      simp only [Fin.coe_castSucc, Fin.val_succ]
+      simp only [Fin.val_castSucc, Fin.val_succ]
       rw [Function.iterate_succ_apply']
       exact (hp _ (neρ _ (hn j.val (by omega)))).1
     · intro t
@@ -80,31 +78,19 @@ lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ 
   -- children of a degree-two vertex are unique
   have child : ∀ y, y ∉ X → ∀ w w', w ≠ ρ → w' ≠ ρ → par w = y → par w' = y → w = w' := by
     intro y hy w w' hw hw' h1 h2
-    by_contra hne
-    have hyρ := neρ y hy
-    have a1 := hp w hw
-    have a2 := hp w' hw'
-    have a3 := hp y hyρ
-    rw [h1] at a1
-    rw [h2] at a2
-    have n1 : par y ≠ w := by intro h; rw [h] at a3; omega
-    have n2 : par y ≠ w' := by intro h; rw [h] at a3; omega
-    have hsub : ({w, w', par y} : Finset V) ⊆ G.neighborFinset y := by
-      intro z hz
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-      rw [mem_neighborFinset]
-      rcases hz with rfl | rfl | rfl
-      · exact a1.1.symm
-      · exact a2.1.symm
-      · exact a3.1
-    have hc3 : ({w, w', par y} : Finset V).card = 3 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-      · simpa using n2.symm
-      · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-        exact ⟨hne, n1.symm⟩
-    have := Finset.card_le_card hsub
-    rw [hc3, card_neighborFinset_eq_degree, hX y hy] at this
-    omega
+    have hw₁ := hp w hw
+    have hw₂ := hp w' hw'
+    have hparent := hp y (neρ _ hy)
+    rw [h1] at hw₁
+    rw [h2] at hw₂
+    obtain ⟨a, b, _, hset⟩ := Finset.card_eq_two.mp
+      ((card_neighborFinset_eq_degree G y).trans (hX y hy))
+    have two (v : V) (h : G.Adj y v) : v = a ∨ v = b := by
+      simpa [hset] using (mem_neighborFinset G y v).2 h
+    have := two w hw₁.1.symm
+    have := two w' hw₂.1.symm
+    have := two (par y) hparent.1
+    grind
   have chain : ∀ j (w w' : V), (∀ i ≤ j, par^[i] w ∉ X) → (∀ i ≤ j, par^[i] w' ∉ X) →
       par^[j] w = par^[j] w' → w = w' := by
     intro j
@@ -112,13 +98,11 @@ lemma exists_bare_path (hc : G.Connected) (ρ : V) (X : Finset V) (hρ : ρ ∈ 
     | zero => intro w w' _ _ h; simpa using h
     | succ j ih =>
       intro w w' h1 h2 h
-      rw [Function.iterate_succ_apply, Function.iterate_succ_apply] at h
-      have e : par w = par w' := ih (par w) (par w')
-        (fun i hi => by rw [← Function.iterate_succ_apply]; exact h1 (i+1) (by omega))
-        (fun i hi => by rw [← Function.iterate_succ_apply]; exact h2 (i+1) (by omega)) h
-      have hy : par w ∉ X := by simpa using h1 1 (by omega)
-      exact child (par w) hy w w' (neρ _ (by simpa using h1 0 (by omega)))
-        (neρ _ (by simpa using h2 0 (by omega))) rfl e.symm
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at h
+      have hy := h1 (j + 1) le_rfl
+      rw [Function.iterate_succ_apply'] at hy
+      apply ih w w' (fun i hi => h1 i (by omega)) (fun i hi => h2 i (by omega))
+      exact child _ hy _ _ (neρ _ (h1 j (by omega))) (neρ _ (h2 j (by omega))) rfl h.symm
   -- the counting map
   let S := (univ \ X).filter (fun c => par c ∈ X)
   let φ : V → ℕ × V := fun w =>
@@ -203,16 +187,13 @@ theorem OMA.solution : OMA.R_Erdos743_erdos_743_variants_bounded_degree_R1_H1_R1
         (Finset.card_union_le _ _).trans (by omega)
       have hcompl : (univ \ X).card = k - X.card := by
         rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin]
-      have hρX : ρ ∈ X := by
-        by_cases hd : G.degree ρ = 2
-        · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_insert_self _ _, hd⟩)
-        · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd⟩)
+      have hρX : ρ ∈ X := by simp [X, B, T, em']
       have hdegX : ∀ v, v ∉ X → G.degree v = 2 := by
         intro v hv
-        by_contra hd
-        exact hv (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd⟩))
-      have hUX : ∀ v ∈ U, G.degree v = 2 → v ∈ X := fun v hv hd =>
-        Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_insert_of_mem hv, hd⟩)
+        simpa [X, B, T] using (fun h => hv (Finset.mem_union_left T h) : v ∉ B)
+      have hUX : ∀ v ∈ U, G.degree v = 2 → v ∈ X := by
+        intro v hv hd
+        simp [X, T, hv, hd]
       obtain ⟨p, hpi, hpa, hpX⟩ := OMA.Erdos743BarePaths.exists_bare_path G hc ρ X hρX hdegX
         (by rw [hcompl]; omega)
       refine ⟨fun i => if i = j then p else g i, ?_, ?_⟩

@@ -72,41 +72,42 @@ private lemma aChunk_lt (a k : ℕ) : aChunk a k < 2 ^ (k + 1) :=
 private lemma aChunk_eq_zero_of_lt {a k : ℕ} (ha : a < 2 ^ tri k) : aChunk a k = 0 := by
   simp only [aChunk, Nat.div_eq_of_lt ha, Nat.zero_mod]
 
-private lemma sum_aChunk_eq_mod (a N : ℕ) :
-    ∑ k ∈ Finset.range N, aChunk a k * 2 ^ tri k = a % 2 ^ tri N := by
+private lemma sum_chunk_mod (p s : ℕ → ℕ) (p0 : p 0 = 0)
+    (step : ∀ k, p (k + 1) = p k + s k) (a N : ℕ) :
+    ∑ k ∈ Finset.range N, ((a / 2 ^ p k) % 2 ^ s k) * 2 ^ p k = a % 2 ^ p N := by
   induction N with
   | zero =>
-    simp [tri, Nat.mod_one]
+    simp [p0, Nat.mod_one]
   | succ N ih =>
-    rw [Finset.sum_range_succ, ih]
-    have htri : tri (N + 1) = tri N + (N + 1) := rfl
-    rw [htri, pow_add]
-    have hpow_pos : 0 < 2 ^ tri N * 2 ^ (N + 1) :=
-      mul_pos (pow_pos (by decide) _) (pow_pos (by decide) _)
-    let q := a / 2 ^ tri N
-    let r := a % 2 ^ tri N
-    have ha_decomp : a = r + (q % 2 ^ (N + 1)) * 2 ^ tri N +
-        (2 ^ tri N * 2 ^ (N + 1)) * (q / 2 ^ (N + 1)) := by
-      have h1 : 2 ^ tri N * q + r = a := Nat.div_add_mod a (2 ^ tri N)
-      have h2 : 2 ^ (N + 1) * (q / 2 ^ (N + 1)) + q % 2 ^ (N + 1) = q :=
-        Nat.div_add_mod q (2 ^ (N + 1))
+    rw [Finset.sum_range_succ, ih, step N, pow_add]
+    let q := a / 2 ^ p N
+    let r := a % 2 ^ p N
+    have ha_decomp : a = r + (q % 2 ^ s N) * 2 ^ p N +
+        (2 ^ p N * 2 ^ s N) * (q / 2 ^ s N) := by
+      have h1 : 2 ^ p N * q + r = a := Nat.div_add_mod a (2 ^ p N)
+      have h2 : 2 ^ s N * (q / 2 ^ s N) + q % 2 ^ s N = q :=
+        Nat.div_add_mod q (2 ^ s N)
       calc
-        a = 2 ^ tri N * q + r := h1.symm
-        _ = 2 ^ tri N * (2 ^ (N + 1) * (q / 2 ^ (N + 1)) + q % 2 ^ (N + 1)) + r := by rw [h2]
-        _ = r + (q % 2 ^ (N + 1)) * 2 ^ tri N +
-              (2 ^ tri N * 2 ^ (N + 1)) * (q / 2 ^ (N + 1)) := by ring
-    have hr_lt : r < 2 ^ tri N := Nat.mod_lt _ (pow_pos (by decide) _)
-    have hq_le : q % 2 ^ (N + 1) + 1 ≤ 2 ^ (N + 1) :=
+        a = 2 ^ p N * q + r := h1.symm
+        _ = 2 ^ p N * (2 ^ s N * (q / 2 ^ s N) + q % 2 ^ s N) + r := by rw [h2]
+        _ = r + (q % 2 ^ s N) * 2 ^ p N +
+              (2 ^ p N * 2 ^ s N) * (q / 2 ^ s N) := by ring
+    have hr_lt : r < 2 ^ p N := Nat.mod_lt _ (pow_pos (by decide) _)
+    have hq_le : q % 2 ^ s N + 1 ≤ 2 ^ s N :=
       Nat.lt_iff_add_one_le.mp (Nat.mod_lt _ (pow_pos (by decide) _))
-    have hrem_lt : r + (q % 2 ^ (N + 1)) * 2 ^ tri N < 2 ^ tri N * 2 ^ (N + 1) := by
+    have hrem_lt : r + (q % 2 ^ s N) * 2 ^ p N < 2 ^ p N * 2 ^ s N := by
       calc
-        r + (q % 2 ^ (N + 1)) * 2 ^ tri N
-            < 2 ^ tri N + (q % 2 ^ (N + 1)) * 2 ^ tri N := Nat.add_lt_add_right hr_lt _
-        _ = (q % 2 ^ (N + 1) + 1) * 2 ^ tri N := by ring
-        _ ≤ 2 ^ (N + 1) * 2 ^ tri N := Nat.mul_le_mul_right _ hq_le
-        _ = 2 ^ tri N * 2 ^ (N + 1) := by ring
+        r + (q % 2 ^ s N) * 2 ^ p N
+            < 2 ^ p N + (q % 2 ^ s N) * 2 ^ p N := Nat.add_lt_add_right hr_lt _
+        _ = (q % 2 ^ s N + 1) * 2 ^ p N := by ring
+        _ ≤ 2 ^ s N * 2 ^ p N := Nat.mul_le_mul_right _ hq_le
+        _ = 2 ^ p N * 2 ^ s N := by ring
     conv_rhs => rw [ha_decomp, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hrem_lt]
-    rfl
+
+private lemma sum_aChunk_eq_mod (a N : ℕ) :
+    ∑ k ∈ Finset.range N, aChunk a k * 2 ^ tri k = a % 2 ^ tri N := by
+  simpa [aChunk] using
+    sum_chunk_mod (p := tri) (s := fun k => k + 1) rfl (fun k => by simp [tri]) a N
 
 private lemma sum_aChunk_eq {a N : ℕ} (ha : a < 2 ^ tri N) :
     ∑ k ∈ Finset.range N, aChunk a k * 2 ^ tri k = a := by
@@ -122,30 +123,8 @@ private lemma bitAt_eq_zero_of_lt {x m : ℕ} (hx : x < 2 ^ m) : bitAt x m = 0 :
 
 private lemma sum_bitAt_eq_mod (x M : ℕ) :
     ∑ m ∈ Finset.range M, bitAt x m * 2 ^ m = x % 2 ^ M := by
-  induction M with
-  | zero =>
-    simp [Nat.mod_one]
-  | succ M ih =>
-    rw [Finset.sum_range_succ, ih, pow_succ]
-    let q := x / 2 ^ M
-    let r := x % 2 ^ M
-    have hx_decomp : x = r + (q % 2) * 2 ^ M + (2 ^ M * 2) * (q / 2) := by
-      have h1 : 2 ^ M * q + r = x := Nat.div_add_mod x (2 ^ M)
-      have h2 : 2 * (q / 2) + q % 2 = q := Nat.div_add_mod q 2
-      calc
-        x = 2 ^ M * q + r := h1.symm
-        _ = 2 ^ M * (2 * (q / 2) + q % 2) + r := by rw [h2]
-        _ = r + (q % 2) * 2 ^ M + (2 ^ M * 2) * (q / 2) := by ring
-    have hr_lt : r < 2 ^ M := Nat.mod_lt _ (pow_pos (by decide) _)
-    have hq_le : q % 2 + 1 ≤ 2 := Nat.lt_iff_add_one_le.mp (Nat.mod_lt _ (by decide))
-    have hrem_lt : r + (q % 2) * 2 ^ M < 2 ^ M * 2 := by
-      calc
-        r + (q % 2) * 2 ^ M < 2 ^ M + (q % 2) * 2 ^ M := Nat.add_lt_add_right hr_lt _
-        _ = (q % 2 + 1) * 2 ^ M := by ring
-        _ ≤ 2 * 2 ^ M := Nat.mul_le_mul_right _ hq_le
-        _ = 2 ^ M * 2 := by ring
-    conv_rhs => rw [hx_decomp, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hrem_lt]
-    rfl
+  simpa [bitAt, Nat.pow_one] using
+    sum_chunk_mod (p := fun k => k) (s := fun _ => 1) rfl (fun k => by simp) x M
 
 private lemma sum_bitAt_eq {x M : ℕ} (hx : x < 2 ^ M) :
     ∑ m ∈ Finset.range M, bitAt x m * 2 ^ m = x := by
@@ -173,6 +152,17 @@ private lemma bBit_eq_zero_of_gt {a k : ℕ} (hsq : (Nat.log 2 a) ^ 2 < 2 ^ (k /
   split_ifs
   · exact bitAt_eq_zero_of_lt hj
   · exact bitAt_eq_zero_of_lt hsq
+
+
+private lemma sum_bBit_congr {a b u v M N : ℕ} (f : ℕ → ℕ)
+    (hf : ∀ m < M, f m < N) (h : ∀ k < N, bBit a k + bBit b k = bBit u k + bBit v k) :
+    (∑ m ∈ Finset.range M, bBit a (f m) * 2 ^ m) +
+        ∑ m ∈ Finset.range M, bBit b (f m) * 2 ^ m =
+      (∑ m ∈ Finset.range M, bBit u (f m) * 2 ^ m) +
+        ∑ m ∈ Finset.range M, bBit v (f m) * 2 ^ m := by
+  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun m hm => ?_
+  rw [← add_mul, ← add_mul, h (f m) (hf m (Finset.mem_range.mp hm))]
 
 private lemma sq_lt_two_pow_add_three (j : ℕ) : j ^ 2 < 2 ^ (j + 3) := by
   induction j with
@@ -204,6 +194,20 @@ private lemma digit_sum_lt (a b k : ℕ) : digit a k + digit b k < 2 ^ (k + 4) :
       (aChunk a k + aChunk b k) + (bBit a k + bBit b k) * 2 ^ (k + 2) := by
     simp only [digit]; ring
   omega
+
+
+private lemma chunk_sum_lt (a b k : ℕ) : aChunk a k + aChunk b k < 2 ^ (k + 2) := by
+  have ha := aChunk_lt a k
+  have hb := aChunk_lt b k
+  rw [show k + 2 = (k + 1) + 1 by omega, pow_succ]
+  omega
+
+private lemma digit_split (a b u v k : ℕ)
+    (h : digit a k + digit b k = digit u k + digit v k) :
+    (aChunk a k + aChunk b k) + (bBit a k + bBit b k) * 2 ^ (k + 2) =
+      (aChunk u k + aChunk v k) + (bBit u k + bBit v k) * 2 ^ (k + 2) := by
+  simp only [digit] at h
+  linarith
 
 private lemma digit_zero (k : ℕ) : digit 0 k = 0 := by
   simp [digit, aChunk, bBit, bitAt]
@@ -337,40 +341,12 @@ private lemma E_pair_sum_recovery (a b u v : ℕ) (hE : E a + E b = E u + E v) :
       (fun k _ => digit_sum_lt a b k) (fun k _ => digit_sum_lt u v k) hEab
   have hchunk_eq : ∀ k < N, aChunk a k + aChunk b k = aChunk u k + aChunk v k := by
     intro k hk
-    have h1 : aChunk a k + aChunk b k < 2 ^ (k + 2) := by
-      have ha := aChunk_lt a k
-      have hb := aChunk_lt b k
-      rw [show k + 2 = (k + 1) + 1 by omega, pow_succ]
-      omega
-    have h2 : aChunk u k + aChunk v k < 2 ^ (k + 2) := by
-      have hu := aChunk_lt u k
-      have hv := aChunk_lt v k
-      rw [show k + 2 = (k + 1) + 1 by omega, pow_succ]
-      omega
-    have hsplit : (aChunk a k + aChunk b k) + (bBit a k + bBit b k) * 2 ^ (k + 2) =
-        (aChunk u k + aChunk v k) + (bBit u k + bBit v k) * 2 ^ (k + 2) := by
-      have hk_eq := hdigits k hk
-      simp only [digit] at hk_eq
-      linarith
-    exact (split_mod_eq h1 h2 hsplit).1
+    exact (split_mod_eq (chunk_sum_lt a b k) (chunk_sum_lt u v k)
+      (digit_split a b u v k (hdigits k hk))).1
   have hbbit_eq : ∀ k < N, bBit a k + bBit b k = bBit u k + bBit v k := by
     intro k hk
-    have h1 : aChunk a k + aChunk b k < 2 ^ (k + 2) := by
-      have ha := aChunk_lt a k
-      have hb := aChunk_lt b k
-      rw [show k + 2 = (k + 1) + 1 by omega, pow_succ]
-      omega
-    have h2 : aChunk u k + aChunk v k < 2 ^ (k + 2) := by
-      have hu := aChunk_lt u k
-      have hv := aChunk_lt v k
-      rw [show k + 2 = (k + 1) + 1 by omega, pow_succ]
-      omega
-    have hsplit : (aChunk a k + aChunk b k) + (bBit a k + bBit b k) * 2 ^ (k + 2) =
-        (aChunk u k + aChunk v k) + (bBit u k + bBit v k) * 2 ^ (k + 2) := by
-      have hk_eq := hdigits k hk
-      simp only [digit] at hk_eq
-      linarith
-    exact (split_mod_eq h1 h2 hsplit).2
+    exact (split_mod_eq (chunk_sum_lt a b k) (chunk_sum_lt u v k)
+      (digit_split a b u v k (hdigits k hk))).2
   have hlt_tri : ∀ x, Nat.log 2 x + 3 ≤ M → x < 2 ^ tri N := by
     intro x hx
     rcases eq_or_ne x 0 with rfl | hx0
@@ -417,19 +393,10 @@ private lemma E_pair_sum_recovery (a b u v : ℕ) (hE : E a + E b = E u + E v) :
       ja + jb = (∑ m ∈ Finset.range M, bBit a (2 * m) * 2 ^ m) +
                   ∑ m ∈ Finset.range M, bBit b (2 * m) * 2 ^ m := by
             simp only [bBit_even]; rw [ha, hb]
-      _ = ∑ m ∈ Finset.range M, (bBit a (2 * m) + bBit b (2 * m)) * 2 ^ m := by
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun m _ => ?_
-            ring
-      _ = ∑ m ∈ Finset.range M, (bBit u (2 * m) + bBit v (2 * m)) * 2 ^ m := by
-            refine Finset.sum_congr rfl fun m hm => ?_
-            have hmN : 2 * m < N := by dsimp [N]; rw [Finset.mem_range] at hm; omega
-            rw [hbbit_eq (2 * m) hmN]
       _ = (∑ m ∈ Finset.range M, bBit u (2 * m) * 2 ^ m) +
-            ∑ m ∈ Finset.range M, bBit v (2 * m) * 2 ^ m := by
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun m _ => ?_
-            ring
+                  ∑ m ∈ Finset.range M, bBit v (2 * m) * 2 ^ m := by
+            exact sum_bBit_congr (fun m => 2 * m)
+              (by intro m hm; dsimp [N]; omega) hbbit_eq
       _ = ju + jv := by simp only [bBit_even]; rw [hu, hv]
   have hlog_sq_sum : ja ^ 2 + jb ^ 2 = ju ^ 2 + jv ^ 2 := by
     have ha := sum_bitAt_eq (hsq_lt_M a (by dsimp [M, ja]; omega))
@@ -438,21 +405,12 @@ private lemma E_pair_sum_recovery (a b u v : ℕ) (hE : E a + E b = E u + E v) :
     have hv := sum_bitAt_eq (hsq_lt_M v (by dsimp [M, jv]; omega))
     calc
       ja ^ 2 + jb ^ 2 = (∑ m ∈ Finset.range M, bBit a (2 * m + 1) * 2 ^ m) +
-                          ∑ m ∈ Finset.range M, bBit b (2 * m + 1) * 2 ^ m := by
+                  ∑ m ∈ Finset.range M, bBit b (2 * m + 1) * 2 ^ m := by
             simp only [bBit_odd]; rw [ha, hb]
-      _ = ∑ m ∈ Finset.range M, (bBit a (2 * m + 1) + bBit b (2 * m + 1)) * 2 ^ m := by
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun m _ => ?_
-            ring
-      _ = ∑ m ∈ Finset.range M, (bBit u (2 * m + 1) + bBit v (2 * m + 1)) * 2 ^ m := by
-            refine Finset.sum_congr rfl fun m hm => ?_
-            have hmN : 2 * m + 1 < N := by dsimp [N]; rw [Finset.mem_range] at hm; omega
-            rw [hbbit_eq (2 * m + 1) hmN]
       _ = (∑ m ∈ Finset.range M, bBit u (2 * m + 1) * 2 ^ m) +
-            ∑ m ∈ Finset.range M, bBit v (2 * m + 1) * 2 ^ m := by
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun m _ => ?_
-            ring
+                  ∑ m ∈ Finset.range M, bBit v (2 * m + 1) * 2 ^ m := by
+            exact sum_bBit_congr (fun m => 2 * m + 1)
+              (by intro m hm; dsimp [N]; omega) hbbit_eq
       _ = ju ^ 2 + jv ^ 2 := by simp only [bBit_odd]; rw [hu, hv]
   exact ⟨hsum_ab, unordered_pair_eq_of_sum_and_sq hlog_sum hlog_sq_sum⟩
 

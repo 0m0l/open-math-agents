@@ -243,8 +243,10 @@ theorem form (n K : ℕ) (hK : 1 ≤ K) (h : n - Nat.totient n = 2 ^ K) :
         rw [← hD2] at h4D
         omega
 
-theorem mem_of (a q K : ℕ) (ha : 1 ≤ a) (hq : q.Prime) (hq2 : q ≠ 2) (hK : 1 ≤ K)
-    (h : 2 ^ (a - 1) * (q + 1) = 2 ^ K) (hp : (2 ^ K + 1).Prime) : IsTerm (2 ^ a * q) := by
+theorem mem_of (a q K : ℕ) (ha : 1 ≤ a := by norm_num) (hq : q.Prime := by norm_num)
+    (hq2 : q ≠ 2 := by norm_num) (hK : 1 ≤ K := by norm_num)
+    (h : 2 ^ (a - 1) * (q + 1) = 2 ^ K := by norm_num) (hp : (2 ^ K + 1).Prime := by norm_num) :
+    IsTerm (2 ^ a * q) := by
   refine ⟨Nat.succ_le_of_lt (Nat.mul_pos (by positivity) hq.pos), ?_⟩
   have h2a : 2 ^ a = 2 * 2 ^ (a - 1) := by rw [← pow_succ']; congr 1; omega
   have hq1 := hq.two_le
@@ -256,7 +258,8 @@ theorem mem_of (a q K : ℕ) (ha : 1 ≤ a) (hq : q.Prime) (hq2 : q ≠ 2) (hK :
   rw [e, usigma_prime_pow 2 K Nat.prime_two hK]
   exact hp
 
-theorem mem_of2 (K : ℕ) (hK : 1 ≤ K) (hp : (2 ^ K + 1).Prime) : IsTerm (2 ^ (K + 1)) := by
+theorem mem_of2 (K : ℕ) (hK : 1 ≤ K := by norm_num) (hp : (2 ^ K + 1).Prime := by norm_num) :
+    IsTerm (2 ^ (K + 1)) := by
   refine ⟨Nat.one_le_iff_ne_zero.2 (by positivity), ?_⟩
   have e : 2 ^ (K + 1) - Nat.totient (2 ^ (K + 1)) = 2 ^ K := by
     rw [Nat.totient_prime_pow Nat.prime_two (by omega), pow_succ]
@@ -288,22 +291,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a063719.main := by
         interval_cases j <;> (try norm_num at hpj) <;> norm_num
   · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl)
-    · exact mem_of2 1 (by norm_num) (by norm_num)
-    · exact mem_of 1 3 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of2 2 (by norm_num) (by norm_num)
-    · exact mem_of 3 3 4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 2 7 4 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of2 4 (by norm_num) (by norm_num)
-    · exact mem_of 7 3 8 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 6 7 8 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 4 31 8 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 2 127 8 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of2 8 (by norm_num) (by norm_num)
-    · exact mem_of 15 3 16 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 14 7 16 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 12 31 16 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 10 127 16 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of 4 8191 16 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    · exact mem_of2 16 (by norm_num) (by norm_num)
+    · exact mem_of2 1
+    · exact mem_of 1 3 2
+    · exact mem_of2 2
+    · exact mem_of 3 3 4
+    · exact mem_of 2 7 4
+    · exact mem_of2 4
+    · exact mem_of 7 3 8
+    · exact mem_of 6 7 8
+    · exact mem_of 4 31 8
+    · exact mem_of 2 127 8
+    · exact mem_of2 8
+    · exact mem_of 15 3 16
+    · exact mem_of 14 7 16
+    · exact mem_of 12 31 16
+    · exact mem_of 10 127 16
+    · exact mem_of 4 8191 16
+    · exact mem_of2 16
 
 -- The statement statements/oeis-a063719.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).

@@ -2,10 +2,8 @@ import OMAStatements.S_oeis_a308034
 
 namespace OMA.S_oeis_a308034
 
-open Finset PowerSeries
-
-
-
+open Finset hiding mk
+open PowerSeries
 
 lemma mem_parts {n : ℕ} {t : ℕ × ℕ × ℕ} :
     t ∈ parts n ↔ 1 ≤ t.1 ∧ t.1 ≤ t.2.1 ∧ t.2.1 ≤ t.2.2 ∧ t.1 + t.2.1 + t.2.2 = n := by
@@ -16,51 +14,6 @@ lemma mem_parts {n : ℕ} {t : ℕ × ℕ × ℕ} :
 
 /-- The number of partitions into 3 parts. -/
 def p (n : ℕ) : ℕ := (parts n).card
-
-lemma p_succ3 (n : ℕ) : p (n + 3) = p n + (n + 2) / 2 := by
-  have h1 : ((parts (n + 3)).filter fun t => ¬ t.1 = 1).card = (parts n).card := by
-    apply card_nbij' (fun t => (t.1 - 1, t.2.1 - 1, t.2.2 - 1))
-      (fun t => (t.1 + 1, t.2.1 + 1, t.2.2 + 1))
-    · rintro ⟨x, y, z⟩ h
-      simp only [mem_coe, mem_filter, mem_parts] at h
-      simp only [mem_coe, mem_parts]
-      omega
-    · rintro ⟨x, y, z⟩ h
-      simp only [mem_coe, mem_parts] at h
-      simp only [mem_coe, mem_filter, mem_parts]
-      omega
-    · rintro ⟨x, y, z⟩ h
-      simp only [mem_coe, mem_filter, mem_parts] at h
-      simp only [Prod.mk.injEq]
-      omega
-    · rintro ⟨x, y, z⟩ h
-      simp only [Prod.mk.injEq]
-      omega
-  have h2 : ((parts (n + 3)).filter fun t => t.1 = 1).card = (n + 2) / 2 := by
-    rw [← Nat.add_sub_cancel ((n + 2) / 2) 1, ← Nat.card_Icc 1 ((n + 2) / 2)]
-    apply card_nbij' (fun t => t.2.1) (fun b => (1, b, n + 2 - b))
-    · rintro ⟨x, y, z⟩ h
-      simp only [mem_coe, mem_filter, mem_parts] at h
-      simp only [mem_coe, mem_Icc]
-      omega
-    · intro b hb
-      simp only [mem_coe, mem_Icc] at hb
-      simp only [mem_coe, mem_filter, mem_parts, and_true]
-      omega
-    · rintro ⟨x, y, z⟩ h
-      simp only [mem_coe, mem_filter, mem_parts] at h
-      simp only [Prod.mk.injEq, true_and]
-      omega
-    · intro b _
-      rfl
-  unfold p
-  rw [← card_filter_add_card_filter_not (s := parts (n + 3)) (fun t => t.1 = 1), h1, h2]
-  ring
-
-lemma p_shift12 (n : ℕ) : p (n + 12) = p n + 2 * n + 12 := by
-  rw [show n + 12 = (n + 9) + 3 by ring, p_succ3, show n + 9 = (n + 6) + 3 by ring, p_succ3,
-    show n + 6 = (n + 3) + 3 by ring, p_succ3, p_succ3]
-  omega
 
 /-- The partitions of n into 3 parts that all divide n. -/
 def dparts (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
@@ -144,7 +97,7 @@ lemma dparts_card (n : ℕ) (hn : 1 ≤ n) :
   obtain ⟨hk, hkn⟩ := hk
   obtain ⟨hl, hln⟩ := hl
   rcases hk with rfl | rfl | rfl <;> rcases hl with rfl | rfl | rfl <;>
-    simp only [shape, Prod.mk.injEq] at hkl <;> norm_num at hkl <;> omega
+    simp only [shape] at hkl <;> norm_num at hkl <;> omega
 
 lemma a_add_d (n : ℕ) : a n + (dparts n).card = p n := by
   unfold a dparts p
@@ -155,146 +108,157 @@ lemma a_add_d (n : ℕ) : a n + (dparts n).card = p n := by
   simp only [mem_filter]
   tauto
 
-lemma a_shift12 (n : ℕ) (hn : 1 ≤ n) : a (n + 12) = a n + 2 * n + 12 := by
-  have h1 := a_add_d n
-  have h2 := a_add_d (n + 12)
-  have h3 : (dparts (n + 12)).card = (dparts n).card := by
-    rw [dparts_card n hn, dparts_card (n + 12) (by omega)]
+/-- Indicator of the multiples of r. -/
+def d0 (r u : ℕ) : ℚ := if u % r = 0 then 1 else 0
+
+theorem g0 (r : ℕ) (hr : r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 6 := by norm_num) : mk (d0 r) * (1 - X ^ r) = 1 := by
+  ext u
+  rw [mul_sub, mul_one, map_sub, coeff_mul_X_pow', coeff_mk, coeff_mk, coeff_one]
+  rcases hr with rfl | rfl | rfl | rfl | rfl <;> (unfold d0; split_ifs <;> norm_num <;> omega)
+
+theorem coeff_triple (f g h : ℕ → ℚ) (m : ℕ) :
+    coeff m (mk f * mk g * mk h) = ∑ s ∈ Finset.range (m + 1), ∑ u ∈ Finset.range (s + 1),
+      f u * g (s - u) * h (m - s) := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => coeff i (mk f * mk g) * coeff j (mk h)) m]
+  refine Finset.sum_congr rfl (fun s _ => ?_)
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => coeff i (mk f) * coeff j (mk g)) s, Finset.sum_mul]
+  simp only [coeff_mk]
+
+noncomputable def P : PowerSeries ℚ :=
+  mk (d0 3) * mk (d0 2) * mk (d0 1)
+
+def indices (m : ℕ) : Finset (ℕ × ℕ) :=
+  ((Finset.range (m + 1)) ×ˢ (Finset.range (m + 1))).filter
+    fun x => x.2 ≤ x.1 ∧ x.2 % 3 = 0 ∧ (x.1 - x.2) % 2 = 0
+
+theorem coeff_P (m : ℕ) : coeff m P = ∑ _x ∈ indices m, (1 : ℚ) := by
+  rw [P, coeff_triple, indices, Finset.sum_filter, Finset.sum_product]
+  refine Finset.sum_congr rfl fun s hs => ?_
+  have hsub : Finset.range (s + 1) ⊆ Finset.range (m + 1) := by
+    intro u hu
+    simp only [Finset.mem_range] at hs hu ⊢
+    omega
+  refine Eq.trans ?_ (Finset.sum_subset hsub ?_)
+  · refine Finset.sum_congr rfl fun u hu => ?_
+    have hle : u ≤ s := by simpa using hu
+    simp only [hle, true_and, d0, Nat.mod_one, ↓reduceIte, mul_one]
+    split_ifs <;> simp_all
+  · intro u _ hu
+    simp only [Finset.mem_range] at hu
+    rw [if_neg (by omega)]
+
+noncomputable def allParts : PowerSeries ℚ := mk fun n => (p n : ℚ)
+
+/-- For x ≤ y ≤ z, the nonnegative differences x-1, y-x and z-y have weights 3, 2 and 1. -/
+theorem p_coeff (n : ℕ) : (p n : ℚ) = if 3 ≤ n then coeff (n - 3) P else 0 := by
+  unfold p
+  split_ifs with hn
+  · rw [coeff_P, ← Nat.cast_one, ← Nat.cast_sum]
     congr 1
-    apply filter_congr
-    intro k hk
-    simp only [mem_insert, mem_singleton] at hk
-    rcases hk with rfl | rfl | rfl <;> omega
-  have h4 := p_shift12 n
-  omega
+    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+    apply Finset.card_nbij'
+      (fun x => (3 * (x.1 - 1) + 2 * (x.2.1 - x.1), 3 * (x.1 - 1)))
+      (fun y =>
+        let k := 1 + y.2 / 3
+        let i := k + (y.1 - y.2) / 2
+        (k, i, n - k - i))
+    · rintro ⟨k,i,z⟩ h
+      simp [mem_parts, indices] at h ⊢
+      omega
+    · rintro ⟨s,u⟩ h
+      simp [mem_parts, indices] at h ⊢
+      omega
+    · rintro ⟨k,i,z⟩ h
+      simp [mem_parts] at h
+      simp only [Prod.mk.injEq]
+      omega
+    · rintro ⟨s,u⟩ h
+      simp [indices] at h
+      simp only [Prod.mk.injEq]
+      omega
+  · rw [Nat.cast_eq_zero, Finset.card_eq_zero]
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    rintro ⟨x,y,z⟩ h
+    simp [mem_parts] at h
+    omega
 
-/-- The values from the closed forms, for the finite checks. -/
-def pf : ℕ → ℕ
-  | 0 => 0
-  | 1 => 0
-  | 2 => 0
-  | n + 3 => pf n + (n + 2) / 2
+theorem allParts_eq : allParts = X ^ 3 * P := by
+  ext n
+  rw [allParts, coeff_mk, p_coeff, coeff_X_pow_mul']
 
-lemma p_eq_pf (n : ℕ) : p n = pf n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    match n with
-    | 0 => rfl
-    | 1 => rfl
-    | 2 => rfl
-    | n + 3 => rw [p_succ3, pf, ih n (by omega)]
+noncomputable def divisorParts : PowerSeries ℚ := mk fun n => ((dparts n).card : ℚ)
 
-def af (n : ℕ) : ℕ :=
-  pf n - ((if 3 ∣ n then 1 else 0) + (if 4 ∣ n then 1 else 0) + (if 6 ∣ n then 1 else 0))
+theorem coeff_pos_multiples (r n : ℕ) (hr : 0 < r) :
+    coeff n (X ^ r * mk (d0 r)) = if 0 < n ∧ r ∣ n then 1 else 0 := by
+  rw [coeff_X_pow_mul']
+  by_cases hn : r ≤ n
+  · have hpos : 0 < n := hr.trans_le hn
+    have hd : r ∣ n - r ↔ r ∣ n := by
+      constructor
+      · intro h
+        simpa [Nat.sub_add_cancel hn] using dvd_add h (dvd_refl r)
+      · intro h
+        exact Nat.dvd_sub h (dvd_refl r)
+    simp [hn, hpos, d0, ← Nat.dvd_iff_mod_eq_zero, hd]
+  · have hd : ¬ r ∣ n ∨ ¬ 0 < n := by
+      by_cases h : 0 < n
+      · exact Or.inl fun hdiv => hn (Nat.le_of_dvd h hdiv)
+      · exact Or.inr h
+    simp [hn]
+    tauto
 
-lemma a_eq_af (n : ℕ) (hn : 1 ≤ n) : a n = af n := by
-  have h := a_add_d n
-  rw [dparts_card n hn, p_eq_pf] at h
-  unfold af
-  have : (({3, 4, 6} : Finset ℕ).filter (· ∣ n)).card =
-      (if 3 ∣ n then 1 else 0) + (if 4 ∣ n then 1 else 0) + (if 6 ∣ n then 1 else 0) := by
-    rw [show ({3, 4, 6} : Finset ℕ) = insert 3 (insert 4 {6}) from rfl, filter_insert,
-      filter_insert, filter_singleton]
-    by_cases h3 : 3 ∣ n <;> by_cases h4 : 4 ∣ n <;> by_cases h6 : 6 ∣ n <;> simp [h3, h4, h6]
-  omega
+theorem divisorParts_eq :
+    divisorParts = X ^ 3 * mk (d0 3) + X ^ 4 * mk (d0 4) + X ^ 6 * mk (d0 6) := by
+  ext n
+  simp only [divisorParts, coeff_mk, map_add,
+    coeff_pos_multiples 3 n (by decide), coeff_pos_multiples 4 n (by decide),
+    coeff_pos_multiples 6 n (by decide)]
+  cases n with
+  | zero => decide +kernel
+  | succ n =>
+    rw [dparts_card _ (by omega)]
+    split_ifs <;> simp_all [Finset.filter_insert, Finset.filter_singleton] <;> norm_num
 
-/-- The residual of Barker's recurrence at n. -/
-def res (n : ℕ) : ℤ :=
-  a n - (2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) + a (n - 6) - 2 * a (n - 7) +
-    2 * a (n - 8) - 2 * a (n - 9) + a (n - 10))
-
-lemma res_shift (n : ℕ) (hn : 11 ≤ n) : res (n + 12) = res n := by
-  unfold res
-  have e : ∀ i, i ≤ 10 → (a (n + 12 - i) : ℤ) = a (n - i) + 2 * ((n : ℤ) - i) + 12 := by
-    intro i hi
-    rw [show n + 12 - i = (n - i) + 12 by omega, a_shift12 (n - i) (by omega)]
-    push_cast [Nat.cast_sub (by omega : i ≤ n)]
-    ring
-  have e0 := e 0 (by norm_num)
-  have e1 := e 1 (by norm_num)
-  have e2 := e 2 (by norm_num)
-  have e3 := e 3 (by norm_num)
-  have e4 := e 4 (by norm_num)
-  have e6 := e 6 (by norm_num)
-  have e7 := e 7 (by norm_num)
-  have e8 := e 8 (by norm_num)
-  have e9 := e 9 (by norm_num)
-  have e10 := e 10 (by norm_num)
-  simp only [Nat.sub_zero, Nat.cast_zero, sub_zero] at e0
-  push_cast at e1 e2 e3 e4 e6 e7 e8 e9 e10 ⊢
+theorem partition_difference : gf = allParts - divisorParts := by
+  ext n
+  simp only [gf, allParts, divisorParts, coeff_mk, map_sub]
+  have h : (a n : ℚ) + ((dparts n).card : ℚ) = (p n : ℚ) := by exact_mod_cast a_add_d n
   linarith
 
-lemma res_base : ∀ n, 11 ≤ n → n ≤ 22 → res n = 0 := by
-  intro n h1 h2
-  unfold res
-  have e : ∀ i, i ≤ 10 → (a (n - i) : ℤ) = af (n - i) := fun i hi => by
-    rw [a_eq_af (n - i) (by omega)]
-  rw [e 1 (by norm_num), e 2 (by norm_num), e 3 (by norm_num), e 4 (by norm_num), e 6 (by norm_num),
-    e 7 (by norm_num), e 8 (by norm_num), e 9 (by norm_num), e 10 (by norm_num),
-    a_eq_af n (by omega)]
-  interval_cases n <;> decide
+noncomputable def D : PowerSeries ℚ :=
+  (1 - X) ^ 3 * (1 + X) * (1 - X + X ^ 2) * (1 + X ^ 2) * (1 + X + X ^ 2)
 
-/-- Barker's recurrence for n > 10. -/
-theorem recurrence : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) -
-    a (n - 4) + a (n - 6) - 2 * a (n - 7) + 2 * a (n - 8) - 2 * a (n - 9) + a (n - 10) := by
-  intro n hn
-  have : res n = 0 := by
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      rcases Nat.lt_or_ge n 23 with h | h
-      · exact res_base n (by omega) (by omega)
-      · rw [show n = (n - 12) + 12 by omega, res_shift (n - 12) (by omega)]
-        exact ih (n - 12) (by omega) (by omega)
-  unfold res at this
-  linarith
+noncomputable def N : PowerSeries ℚ :=
+  X ^ 5 * (2 - 3 * X + 6 * X ^ 2 - 6 * X ^ 3 + 6 * X ^ 4 - 3 * X ^ 5)
 
-lemma coeff_gf (n : ℕ) : coeff n gf = (a n : ℚ) := by simp [gf]
+theorem key : gf * D = N := by
+  rw [partition_difference, allParts_eq, divisorParts_eq]
+  have h1 : mk (d0 1) * (1 - X) = 1 := by simpa only [pow_one] using g0 1
+  calc
+    (X ^ 3 * P - (X ^ 3 * mk (d0 3) + X ^ 4 * mk (d0 4) + X ^ 6 * mk (d0 6))) * D =
+      X ^ 3 * ((mk (d0 3) * (1 - X ^ 3)) * (mk (d0 2) * (1 - X ^ 2)) *
+        (mk (d0 1) * (1 - X))) * ((1 + X ^ 2) * (1 - X + X ^ 2)) -
+      X ^ 3 * (mk (d0 3) * (1 - X ^ 3)) * ((1 - X) ^ 2 * (1 + X) * (1 - X + X ^ 2) * (1 + X ^ 2)) -
+      X ^ 4 * (mk (d0 4) * (1 - X ^ 4)) * ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 + X + X ^ 2)) -
+      X ^ 6 * (mk (d0 6) * (1 - X ^ 6)) * ((1 - X) ^ 2 * (1 + X ^ 2)) := by unfold P D; ring
+    _ = N := by rw [g0 2, g0 3, g0 4, g0 6, h1]; unfold N; ring
 
-lemma a_small : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 0 ∧ a 5 = 2 ∧ a 6 = 1 ∧ a 7 = 4 ∧
-    a 8 = 4 ∧ a 9 = 6 ∧ a 10 = 8 := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    rw [a_eq_af _ (by norm_num)] <;> decide
-
-/-- Barker's g.f. as an identity in Q[[x]]. -/
-theorem gf_eq : gf = X ^ 5 * (2 - 3 * X + 6 * X ^ 2 - 6 * X ^ 3 + 6 * X ^ 4 - 3 * X ^ 5) *
-    ((1 - X) ^ 3 * (1 + X) * (1 - X + X ^ 2) * (1 + X ^ 2) * (1 + X + X ^ 2))⁻¹ := by
-  set D : ℚ⟦X⟧ := (1 - X) ^ 3 * (1 + X) * (1 - X + X ^ 2) * (1 + X ^ 2) * (1 + X + X ^ 2) with hD
-  have hden : constantCoeff D ≠ 0 := by rw [hD]; simp
-  have key : gf * D = X ^ 5 * (2 - 3 * X + 6 * X ^ 2 - 6 * X ^ 3 + 6 * X ^ 4 - 3 * X ^ 5) := by
-    have e : gf * D = gf - C 2 * (gf * X ^ 1) + C 2 * (gf * X ^ 2) - C 2 * (gf * X ^ 3) +
-        gf * X ^ 4 - gf * X ^ 6 + C 2 * (gf * X ^ 7) - C 2 * (gf * X ^ 8) + C 2 * (gf * X ^ 9) -
-        gf * X ^ 10 := by
-      rw [hD]; simp only [map_ofNat]; ring
-    have en : (X : ℚ⟦X⟧) ^ 5 * (2 - 3 * X + 6 * X ^ 2 - 6 * X ^ 3 + 6 * X ^ 4 - 3 * X ^ 5) =
-        C 2 * X ^ 5 - C 3 * X ^ 6 + C 6 * X ^ 7 - C 6 * X ^ 8 + C 6 * X ^ 9 - C 3 * X ^ 10 := by
-      simp only [map_ofNat]; ring
-    rw [e, en]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_X_pow', coeff_gf, coeff_C_mul, coeff_C]
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := a_small
-    rcases Nat.lt_or_ge n 11 with hn | hn
-    · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10] <;> norm_num
-    · have hr := recurrence n (by omega)
-      have hq : (a n : ℚ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) +
-          a (n - 6) - 2 * a (n - 7) + 2 * a (n - 8) - 2 * a (n - 9) + a (n - 10) := by
-        exact_mod_cast hr
-      simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
-        show 4 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega,
-        show 9 ≤ n by omega, show 10 ≤ n by omega, show 5 ≤ n by omega, if_true,
-        show n - 5 ≠ 0 by omega, show n - 6 ≠ 0 by omega, show n - 7 ≠ 0 by omega,
-        show n - 8 ≠ 0 by omega, show n - 9 ≠ 0 by omega, show n - 10 ≠ 0 by omega, if_false]
-      linarith
-  calc gf = gf * (D * D⁻¹) := by rw [PowerSeries.mul_inv_cancel _ hden, mul_one]
-    _ = (gf * D) * D⁻¹ := (mul_assoc gf _ _).symm
-    _ = _ := by rw [key]
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    gf = X ^ 5 * (2 - 3 * X + 6 * X ^ 2 - 6 * X ^ 3 + 6 * X ^ 4 - 3 * X ^ 5) *
-      ((1 - X) ^ 3 * (1 + X) * (1 - X + X ^ 2) * (1 + X ^ 2) * (1 + X + X ^ 2))⁻¹ ∧
-    (∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) -
-      a (n - 4) + a (n - 6) - 2 * a (n - 7) + 2 * a (n - 8) - 2 * a (n - 9) + a (n - 10)) :=
-  ⟨gf_eq, recurrence⟩
+theorem recurrence (n : ℕ) (hn : 10 < n) :
+    (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) +
+      a (n - 6) - 2 * a (n - 7) + 2 * a (n - 8) - 2 * a (n - 9) + a (n - 10) := by
+  have hD : gf * D = gf - C 2 * (gf * X ^ 1) + C 2 * (gf * X ^ 2) - C 2 * (gf * X ^ 3) +
+      gf * X ^ 4 - gf * X ^ 6 + C 2 * (gf * X ^ 7) - C 2 * (gf * X ^ 8) + C 2 * (gf * X ^ 9) -
+      gf * X ^ 10 := by unfold D; simp only [map_ofNat]; ring
+  have hN : N = C 2 * X ^ 5 - C 3 * X ^ 6 + C 6 * X ^ 7 - C 6 * X ^ 8 + C 6 * X ^ 9 -
+      C 3 * X ^ 10 := by unfold N; simp only [map_ofNat]; ring
+  have h := congrArg (coeff n) (hD.symm.trans (key.trans hN))
+  simp only [map_sub, map_add, coeff_mul_X_pow', gf, coeff_mk, coeff_C_mul, coeff_C] at h
+  simp (disch := omega) only [if_pos, if_neg] at h
+  apply Rat.intCast_injective
+  push_cast
+  linear_combination h
 
 /-- Controls from the entry, a(1..12) = 0, 0, 0, 0, 2, 1, 4, 4, 6, 8, 10, 9, by kernel computation
 from the definition. -/
@@ -304,5 +268,11 @@ example : a 1 = 0 ∧ a 5 = 2 ∧ a 6 = 1 ∧ a 7 = 4 ∧ a 10 = 8 ∧ a 11 = 10
 
 end OMA.S_oeis_a308034
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a308034.main :=
-  OMA.S_oeis_a308034.conjecture
+open OMA.S_oeis_a308034 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a308034.main := by
+  refine ⟨?_, recurrence⟩
+  change gf = N * D⁻¹
+  have hD : constantCoeff D ≠ 0 := by simp [D]
+  calc
+    gf = (gf * D) * D⁻¹ := by rw [mul_assoc, PowerSeries.mul_inv_cancel _ hD, mul_one]
+    _ = N * D⁻¹ := by rw [key]

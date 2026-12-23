@@ -4,19 +4,16 @@ open OMA.S_oeis_a084344
 
 private abbrev tau (n : ℕ) := n.divisors.card
 
-private theorem prime_cost {p : ℕ} (hp : p.Prime) : tau p = 2 := by
-  simp [tau, hp.divisors, Ne.symm hp.ne_one]
-
 private theorem power_cost {p : ℕ} (hp : p.Prime) (k : ℕ) : tau (p ^ k) = k + 1 := by
   simp [tau, Nat.divisors_prime_pow hp]
 
+private theorem prime_cost {p : ℕ} (hp : p.Prime) : tau p = 2 := by
+  simpa using power_cost hp 1
+
 private theorem product_cost {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
     tau (p * q) ≤ 4 := by
-  rcases eq_or_ne p q with rfl | h
-  · rw [← sq, power_cost hp]; decide
-  · rw [tau, ((Nat.coprime_primes hp hq).2 h).card_divisors_mul]
-    change tau p * tau q ≤ 4
-    rw [prime_cost hp, prime_cost hq]
+  rw [tau, Nat.divisors_mul]
+  simpa [prime_cost hp, prime_cost hq] using Finset.card_mul_le (s := p.divisors) (t := q.divisors)
 
 private theorem part_info {x : ℕ} (hx : 2 ≤ x) (hc : tau x ≤ 4) :
     (x.Prime ∧ tau x = 2) ∨ (∃ p, p.Prime ∧ x = p ^ 2 ∧ tau x = 3) ∨
@@ -35,10 +32,7 @@ private theorem part_info {x : ℕ} (hx : 2 ≤ x) (hc : tau x ≤ 4) :
     obtain ⟨hqd, hqx, _⟩ := Nat.mem_primeFactors.mp hq
     have cop := (Nat.coprime_primes hpd hqd).2 hne
     have sub := Nat.divisors_subset_of_dvd (by omega : x ≠ 0) (cop.mul_dvd_of_dvd_of_dvd hpx hqx)
-    have four : tau (p * q) = 4 := by
-      rw [tau, cop.card_divisors_mul]
-      change tau p * tau q = 4
-      rw [prime_cost hpd, prime_cost hqd]
+    have four : tau (p * q) = 4 := by simpa [prime_cost hpd, prime_cost hqd] using cop.card_divisors_mul
     have eq := Nat.divisors_injective (Finset.eq_of_subset_of_card_le sub (hc.trans four.ge))
     exact Or.inr (Or.inr (Or.inr ⟨p, q, hpd, hqd, eq.symm, eq ▸ four⟩))
 
@@ -85,8 +79,7 @@ private theorem cheap_odd {n : ℕ} (hn : Odd n) (hc : a077982 n ≤ 4) : except
   have modn := Nat.odd_iff.mp hn
   unfold exceptional
   rcases h with h | ⟨k,x,hx,hs,hw⟩ | ⟨p,q,hp,hq,hs,hw⟩
-  · have : n = 1 ∨ n = 3 := by omega
-    rcases this with rfl | rfl
+  · obtain rfl | rfl : n = 1 ∨ n = 3 := by omega
     · exact Or.inl rfl
     · exact Or.inr (Or.inl (by decide))
   · rcases part_info hx (by omega) with ⟨hp,ht⟩ | ⟨p,hp,rfl,ht⟩ | ⟨p,hp,rfl,ht⟩ | ⟨p,q,hp,hq,rfl,ht⟩
@@ -98,25 +91,19 @@ private theorem cheap_odd {n : ℕ} (hn : Odd n) (hc : a077982 n ≤ 4) : except
       · exact Or.inr (Or.inl (by decide))
     · by_cases hk : k = 0
       · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p,p,hp,hp,by simpa [hk, sq] using hs⟩)))
-      · have pmod := hp.eq_two_or_odd
-        have sqmod : p^2 % 2 = (p%2)*(p%2)%2 := by rw [sq, Nat.mul_mod]
-        have pp : p = 2 := by
-          rcases pmod with h | h
-          · exact h
-          · rw [h] at sqmod; omega
-        have hn5 : n = 5 := by subst p; omega
-        exact Or.inr (Or.inl (hn5 ▸ (by decide : Nat.Prime 5)))
+      · have pp : p = 2 := hp.even_iff.1 ((Nat.even_pow' two_ne_zero).1 (Nat.even_iff.2 (by omega)))
+        obtain rfl : n = 5 := by subst p; omega
+        exact Or.inr (Or.inl (by decide))
     · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨p,hp,by omega⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p,q,hp,hq,by omega⟩)))
   · have pm := hp.eq_two_or_odd
     have qm := hq.eq_two_or_odd
-    have : p = 2 ∨ q = 2 := by omega
-    rcases this with h | h
+    obtain h | h : p = 2 ∨ q = 2 := by omega
     · exact Or.inr (Or.inr (Or.inl ⟨q,hq,by omega⟩))
     · exact Or.inr (Or.inr (Or.inl ⟨p,hp,by omega⟩))
 
 private theorem via (s : Multiset ℕ) (hs : ∀ x ∈ s, 0 < x) : a077982 s.sum ≤ cost s :=
-  ciInf_le (OrderBot.bddBelow _) (⟨s, fun h => hs _ h, rfl⟩ : Nat.Partition s.sum)
+  ciInf_le (OrderBot.bddBelow _) (⟨s, hs _, rfl⟩ : Nat.Partition s.sum)
 
 private theorem single {n : ℕ} (hn : 0 < n) : a077982 n ≤ tau n := by
   simpa [cost] using via {n} (by simpa using hn)
@@ -125,14 +112,14 @@ private theorem pair {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
     a077982 (p + q) ≤ 4 ∧ a077982 (1 + (p + q)) ≤ 5 := by
   constructor
   · simpa [cost, prime_cost hp, prime_cost hq] using
-      via (p ::ₘ {q}) (by simpa using And.intro hp.pos hq.pos)
+      via (p ::ₘ {q}) (by simp [hp.pos, hq.pos])
   · simpa [cost, prime_cost hp, prime_cost hq, tau] using
       via (1 ::ₘ p ::ₘ {q}) (by simp [hp.pos, hq.pos])
 
 private theorem exceptional_cheap {n : ℕ} (h : exceptional n) : a077982 n ≤ 4 := by
   rcases h with rfl | hp | ⟨p,hp,rfl⟩ | ⟨p,q,hp,hq,rfl⟩ | ⟨p,hp,rfl⟩
   · exact (single (by decide)).trans (by decide)
-  · exact (single hp.pos).trans (by rw [prime_cost hp]; decide)
+  · exact (single hp.pos).trans (by simp [prime_cost hp])
   · exact (pair hp Nat.prime_two).1
   · exact (single (Nat.mul_pos hp.pos hq.pos)).trans (product_cost hp hq)
   · exact (single (pow_pos hp.pos 3)).trans (by rw [power_cost hp])
@@ -144,20 +131,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a084344.main := by
     · obtain ⟨p,q,hp,hq,rfl⟩ := goldbach m h hm
       exact pair hp hq
     · interval_cases m
-      · exact ⟨by simpa [cost] using (le_trans (via 0 (by simp)) (by decide : cost 0 ≤ 4)),
-          (exceptional_cheap (Or.inl rfl : exceptional 1)).trans (by decide)⟩
-      · exact False.elim (by simpa using hm)
-      · exact ⟨exceptional_cheap (Or.inr (Or.inl Nat.prime_two)),
-          (exceptional_cheap (Or.inr (Or.inl (by decide : Nat.Prime 3)))).trans (by decide)⟩
+      · exact ⟨(via 0 (by simp)).trans (by decide),
+          (single one_pos).trans (by decide)⟩
+      · simp at hm
+      · exact ⟨(single two_pos).trans (by decide), (single (by decide)).trans (by decide)⟩
   intro n
   rcases Nat.even_or_odd n with he | ho
   · have := (evenBound n he).1
-    have hno := Nat.not_odd_iff_even.mpr he
-    exact ⟨by omega, ⟨fun h => False.elim (by omega), fun h => (hno h.1).elim⟩⟩
-  · obtain ⟨k,hk⟩ := ho
-    have hu := (evenBound (k+k) ⟨k,rfl⟩).2
-    have hn : n = 1 + (k+k) := by omega
-    refine ⟨hn ▸ hu, ?_⟩
-    have hodd : Odd n := ⟨k,hk⟩
-    exact ⟨fun h => ⟨hodd, fun ex => (by have := exceptional_cheap ex; omega)⟩,
-      fun h => by_contra fun hlt => h.2 (cheap_odd hodd (by omega))⟩
+    exact ⟨by omega, by omega, fun h => (Nat.not_odd_iff_even.2 he h.1).elim⟩
+  · obtain ⟨k, rfl⟩ := ho
+    have hu := (evenBound (2*k) (even_two_mul k)).2
+    rw [add_comm] at hu
+    exact ⟨hu, fun h => ⟨odd_two_mul_add_one k, fun ex => by have := exceptional_cheap ex; omega⟩,
+      fun h => by_contra fun _ => h.2 (cheap_odd h.1 (by omega))⟩

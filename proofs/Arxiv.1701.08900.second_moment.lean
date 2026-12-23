@@ -36,8 +36,9 @@ namespace OMA
 open StableMarriage.Unbalanced
 open Finset
 open Classical
+open MeasureTheory unitInterval Filter Topology
 
-section Counting
+variable {n m : ℕ}
 
 /-- **Lemma K.** Among the rankings of `Fin N`, exactly `N! / (|T| + 1)` put `a` ahead of every
 element of `T`. -/
@@ -109,10 +110,12 @@ theorem card_first {N : ℕ} (a : Fin N) (T : Finset (Fin N)) (ha : a ∉ T) :
 
 /-- Lemma K with the order reversed: `a` is behind every element of `T`. -/
 theorem card_last {N : ℕ} (a : Fin N) (T : Finset (Fin N)) (ha : a ∉ T) :
-    (T.card + 1) * (univ.filter fun π : Equiv.Perm (Fin N) => ∀ j ∈ T, π j < π a).card =
-      N.factorial := by
-  rw [← card_first a T ha]
-  congr 1
+    ((univ.filter fun π : Equiv.Perm (Fin N) => ∀ j ∈ T, π j < π a).card : ℝ) =
+      N.factorial / ((T.card : ℝ) + 1) := by
+  rw [eq_div_iff (by positivity), ← card_first a T ha]
+  push_cast
+  rw [mul_comm]
+  congr 2
   refine card_equiv (Equiv.mulLeft Fin.revPerm) ?_
   intro π
   simp only [mem_filter, mem_univ, true_and]
@@ -120,83 +123,9 @@ theorem card_last {N : ℕ} (a : Fin N) (T : Finset (Fin N)) (ha : a ∉ T) :
     ∀ j ∈ T, (Fin.revPerm : Equiv.Perm (Fin N)) (π a) < (Fin.revPerm : Equiv.Perm (Fin N)) (π j)
   simp [Fin.rev_lt_rev]
 
-end Counting
-
-section Stability
-
-variable {n m : ℕ}
-
-/-- The workers that firm `i` must rank behind its partner: every worker other than the partner
-who is unmatched or prefers `i` to its own firm. -/
-noncomputable def threat (μ : Matching n m) (w : Fin m → Equiv.Perm (Fin n)) (i : Fin n) :
-    Finset (Fin m) :=
-  univ.filter fun j => μ i ≠ j ∧ ∀ k, μ k = j → w j i < w j k
-
-theorem partner_notMem_threat (μ : Matching n m) (w : Fin m → Equiv.Perm (Fin n)) (i : Fin n) :
-    μ i ∉ threat μ w i := by
-  simp [threat]
-
-/-- A matching is stable iff every firm ranks its partner ahead of its threat set. -/
-theorem isStable_iff (p : Profile n m) (μ : Matching n m) :
-    IsStable p μ ↔ ∀ i, ∀ j ∈ threat μ p.workerRank i, p.firmRank i (μ i) < p.firmRank i j := by
-  constructor
-  · intro h i j hj
-    simp only [threat, mem_filter, mem_univ, true_and] at hj
-    have h1 := h i j
-    have h2 : ¬ p.firmRank i j < p.firmRank i (μ i) := fun hlt => h1 ⟨hj.1, hlt, hj.2⟩
-    rcases lt_or_ge (p.firmRank i (μ i)) (p.firmRank i j) with h3 | h3
-    · exact h3
-    · exfalso
-      rcases h3.lt_or_eq with h4 | h4
-      · exact h2 h4
-      · exact hj.1 ((p.firmRank i).injective h4).symm
-  · intro h i j hb
-    obtain ⟨hne, hlt, hw⟩ := hb
-    have h1 := h i j (by
-      simp only [threat, mem_filter, mem_univ, true_and]
-      exact ⟨hne, hw⟩)
-    exact absurd hlt (not_lt.mpr h1.le)
-
-/-- The number of profiles for which `μ` is stable: sum over the workers' lists of the product
-over firms of the number of admissible lists. -/
-theorem card_stable (μ : Matching n m) :
-    (univ.filter fun p : Profile n m => IsStable p μ).card =
-      ∑ w : Fin m → Equiv.Perm (Fin n), ∏ i : Fin n,
-        (univ.filter fun π : Equiv.Perm (Fin m) => ∀ j ∈ threat μ w i, π (μ i) < π j).card := by
-  let e : Profile n m ≃ (Fin n → Equiv.Perm (Fin m)) × (Fin m → Equiv.Perm (Fin n)) :=
-    { toFun := fun p => (p.firmRank, p.workerRank)
-      invFun := fun q => ⟨q.1, q.2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  have h1 : (univ.filter fun p : Profile n m => IsStable p μ).card =
-      ∑ q : (Fin n → Equiv.Perm (Fin m)) × (Fin m → Equiv.Perm (Fin n)),
-        if IsStable (e.symm q) μ then 1 else 0 := by
-    rw [card_filter]
-    exact (e.symm.sum_comp (fun p => if IsStable p μ then 1 else 0)).symm
-  rw [h1, Fintype.sum_prod_type_right]
-  refine sum_congr rfl fun w _ => ?_
-  rw [← card_filter, ← Fintype.card_piFinset]
-  congr 1
-  ext f
-  simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
-  exact isStable_iff (e.symm (f, w)) μ
-
-end Stability
-
-end OMA
-
 /-
 # Part 2. The workers' side: from counts to one-dimensional integrals
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Integrals
 
 /-- Integrals over the unit interval as interval integrals. -/
 theorem integral_I (f : ℝ → ℝ) : ∫ t : I, f t = ∫ t in (0 : ℝ)..1, f t := by
@@ -218,120 +147,13 @@ theorem integrable_of_continuous {X : Type*} [TopologicalSpace X] [CompactSpace 
     {f : X → ℝ} (hf : Continuous f) : Integrable f ν :=
   integrableOn_univ.mp (hf.continuousOn.integrableOn_compact isCompact_univ)
 
-end Integrals
-
-section Workers
-
-variable {n m : ℕ}
-
-/-- The weight of worker `j`'s list `ρ`: a factor `1 - x i` for every firm `i` threatened by `j`. -/
-noncomputable def Q (μ : Matching n m) (x : Fin n → ℝ) (j : Fin m) (ρ : Equiv.Perm (Fin n)) : ℝ :=
-  ∏ i : Fin n, if (μ i ≠ j ∧ ∀ k, μ k = j → ρ i < ρ k) then 1 - x i else 1
-
-theorem prod_pow_threat (μ : Matching n m) (x : Fin n → ℝ) (w : Fin m → Equiv.Perm (Fin n)) :
-    ∏ i : Fin n, (1 - x i) ^ (threat μ w i).card = ∏ j : Fin m, Q μ x j (w j) := by
-  unfold Q
-  rw [prod_comm]
-  refine prod_congr rfl fun i _ => ?_
-  rw [← prod_const, threat, prod_filter]
-
-theorem sum_Q_unmatched (μ : Matching n m) (x : Fin n → ℝ) (j : Fin m) (hj : ∀ k, μ k ≠ j) :
-    ∑ ρ : Equiv.Perm (Fin n), Q μ x j ρ = (n.factorial : ℝ) * ∏ i, (1 - x i) := by
-  have h : ∀ ρ : Equiv.Perm (Fin n), Q μ x j ρ = ∏ i, (1 - x i) := by
-    intro ρ
-    unfold Q
-    refine prod_congr rfl fun i _ => ?_
-    rw [if_pos]
-    exact ⟨hj i, fun k hk => absurd hk (hj k)⟩
-  simp only [h, sum_const, card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
-
-theorem sum_Q_matched (μ : Matching n m) (x : Fin n → ℝ) (k : Fin n) :
-    ∑ ρ : Equiv.Perm (Fin n), Q μ x (μ k) ρ =
-      (n.factorial : ℝ) * ∫ y : I, ∏ i ∈ univ.erase k, (1 - x i * (y : ℝ)) := by
-  have hQ : ∀ ρ : Equiv.Perm (Fin n), Q μ x (μ k) ρ =
-      ∑ T ∈ (univ.erase k).powerset,
-        (∏ i ∈ T, (-x i)) * (if ∀ i ∈ T, ρ i < ρ k then 1 else 0) := by
-    intro ρ
-    have h1 : Q μ x (μ k) ρ = ∏ i ∈ univ.erase k, (1 + (if ρ i < ρ k then -x i else 0)) := by
-      unfold Q
-      rw [← mul_prod_erase univ _ (mem_univ k), if_neg (by simp), one_mul]
-      refine prod_congr rfl fun i hi => ?_
-      have hik : i ≠ k := ne_of_mem_erase hi
-      have hcond : (μ i ≠ μ k ∧ ∀ k', μ k' = μ k → ρ i < ρ k') ↔ ρ i < ρ k := by
-        constructor
-        · intro h
-          exact h.2 k rfl
-        · intro h
-          exact ⟨fun h' => hik (μ.injective h'), fun k' hk' => by rw [μ.injective hk']; exact h⟩
-      by_cases h : ρ i < ρ k
-      · rw [if_pos (hcond.mpr h), if_pos h]
-        ring
-      · rw [if_neg (fun h' => h (hcond.mp h')), if_neg h]
-        ring
-    rw [h1, prod_one_add]
-    refine sum_congr rfl fun T _ => ?_
-    rw [prod_ite_zero]
-    split_ifs <;> simp
-  have hint : ∫ y : I, ∏ i ∈ univ.erase k, (1 - x i * (y : ℝ)) =
-      ∑ T ∈ (univ.erase k).powerset, (∏ i ∈ T, (-x i)) * (1 / ((T.card : ℝ) + 1)) := by
-    have h2 : ∀ y : I, ∏ i ∈ univ.erase k, (1 - x i * (y : ℝ)) =
-        ∑ T ∈ (univ.erase k).powerset, (∏ i ∈ T, (-x i)) * (y : ℝ) ^ T.card := by
-      intro y
-      have h3 : ∀ i, 1 - x i * (y : ℝ) = 1 + (-x i) * y := fun i => by ring
-      simp only [h3]
-      rw [prod_one_add]
-      refine sum_congr rfl fun T _ => ?_
-      rw [prod_mul_distrib, prod_const]
-    simp only [h2]
-    rw [integral_finsetSum]
-    · refine sum_congr rfl fun T _ => ?_
-      rw [integral_const_mul, integral_I_pow]
-    · intro T _
-      exact integrable_of_continuous (by fun_prop)
-  simp only [hQ]
-  rw [sum_comm, hint, mul_sum]
-  refine sum_congr rfl fun T hT => ?_
-  rw [← mul_sum, sum_boole]
-  have hk : k ∉ T := fun h => (mem_erase.mp (mem_powerset.mp hT h)).1 rfl
-  have hc := card_last k T hk
-  have h4 : ((univ.filter fun ρ : Equiv.Perm (Fin n) => ∀ i ∈ T, ρ i < ρ k).card : ℝ) =
-      (n.factorial : ℝ) / ((T.card : ℝ) + 1) := by
-    rw [eq_div_iff (by positivity)]
-    have h5 : ((univ.filter fun ρ : Equiv.Perm (Fin n) => ∀ i ∈ T, ρ i < ρ k).card : ℝ) *
-        ((T.card : ℝ) + 1) = ((T.card + 1) * (univ.filter fun ρ : Equiv.Perm (Fin n) =>
-          ∀ i ∈ T, ρ i < ρ k).card : ℕ) := by
-      push_cast
-      ring
-    rw [h5, hc]
-  rw [h4]
-  ring
-
-end Workers
-
-end OMA
-
 /-
 # Part 3. The Knuth–Pittel formula for the probability that a matching is stable
 -/
 
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Formula
-
-variable {n m : ℕ}
-
 /-- The inner integral attached to the worker of firm `k`. -/
 noncomputable def A (x : Fin n → I) (k : Fin n) : ℝ :=
   ∫ y : I, ∏ i ∈ univ.erase k, (1 - (x i : ℝ) * (y : ℝ))
-
-/-- The Knuth–Pittel integrand, firms' variables outside. -/
-noncomputable def KP (n m : ℕ) (x : Fin n → I) : ℝ :=
-  (∏ i, (1 - (x i : ℝ))) ^ (m - n) * ∏ k, A x k
 
 theorem card_profile : Fintype.card (Profile n m) = m.factorial ^ n * n.factorial ^ m := by
   let e : Profile n m ≃ (Fin n → Equiv.Perm (Fin m)) × (Fin m → Equiv.Perm (Fin n)) :=
@@ -341,817 +163,19 @@ theorem card_profile : Fintype.card (Profile n m) = m.factorial ^ n * n.factoria
       right_inv := fun _ => rfl }
   rw [Fintype.card_congr e]
   simp [Fintype.card_perm]
-
-/-- The product over workers of the sums of the weights. -/
-theorem prod_sum_Q (μ : Matching n m) (x : Fin n → I) :
-    ∏ j : Fin m, ∑ ρ : Equiv.Perm (Fin n), Q μ (fun i => (x i : ℝ)) j ρ =
-      (n.factorial : ℝ) ^ m * KP n m x := by
-  have hnm : n ≤ m := by
-    simpa using Fintype.card_le_of_embedding μ
-  set s : Finset (Fin m) := univ.map μ with hs
-  have hsplit := prod_mul_prod_compl s
-    (fun j : Fin m => ∑ ρ : Equiv.Perm (Fin n), Q μ (fun i => (x i : ℝ)) j ρ)
-  have h1 : ∏ j ∈ s, ∑ ρ : Equiv.Perm (Fin n), Q μ (fun i => (x i : ℝ)) j ρ =
-      (n.factorial : ℝ) ^ n * ∏ k, A x k := by
-    rw [hs, prod_map]
-    simp only [sum_Q_matched, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
-    rfl
-  have h2 : ∏ j ∈ sᶜ, ∑ ρ : Equiv.Perm (Fin n), Q μ (fun i => (x i : ℝ)) j ρ =
-      ((n.factorial : ℝ) * ∏ i, (1 - (x i : ℝ))) ^ (m - n) := by
-    have hc : sᶜ.card = m - n := by
-      rw [card_compl, hs, card_map, card_univ, Fintype.card_fin, Fintype.card_fin]
-    rw [← hc, ← prod_const]
-    refine prod_congr rfl fun j hj => ?_
-    refine sum_Q_unmatched μ _ j fun k hk => ?_
-    rw [mem_compl, hs, mem_map] at hj
-    exact hj ⟨k, mem_univ k, hk⟩
-  rw [← hsplit, h1, h2, KP, mul_pow]
-  have h3 : (n.factorial : ℝ) ^ m = (n.factorial : ℝ) ^ n * (n.factorial : ℝ) ^ (m - n) := by
-    rw [← pow_add, Nat.add_sub_cancel' hnm]
-  rw [h3]
-  ring
-
-/-- The number of profiles for which `μ` is stable, as an integral. -/
-theorem card_stable_eq_integral (μ : Matching n m) :
-    ((univ.filter fun p : Profile n m => IsStable p μ).card : ℝ) =
-      (m.factorial : ℝ) ^ n * (n.factorial : ℝ) ^ m * ∫ x : Fin n → I, KP n m x := by
-  have hfirm : ∀ (w : Fin m → Equiv.Perm (Fin n)) (i : Fin n),
-      ((univ.filter fun π : Equiv.Perm (Fin m) =>
-        ∀ j ∈ threat μ w i, π (μ i) < π j).card : ℝ) =
-        (m.factorial : ℝ) * ∫ t : I, (1 - (t : ℝ)) ^ (threat μ w i).card := by
-    intro w i
-    have hc := card_first (μ i) (threat μ w i) (partner_notMem_threat μ w i)
-    rw [integral_I_one_sub_pow, mul_one_div, eq_div_iff (by positivity)]
-    have h5 : ((univ.filter fun π : Equiv.Perm (Fin m) =>
-        ∀ j ∈ threat μ w i, π (μ i) < π j).card : ℝ) * (((threat μ w i).card : ℝ) + 1) =
-        (((threat μ w i).card + 1) * (univ.filter fun π : Equiv.Perm (Fin m) =>
-          ∀ j ∈ threat μ w i, π (μ i) < π j).card : ℕ) := by
-      push_cast
-      ring
-    rw [h5, hc]
-  have hprod : ∀ w : Fin m → Equiv.Perm (Fin n),
-      ∏ i : Fin n, ((univ.filter fun π : Equiv.Perm (Fin m) =>
-        ∀ j ∈ threat μ w i, π (μ i) < π j).card : ℝ) =
-        (m.factorial : ℝ) ^ n * ∫ x : Fin n → I,
-          ∏ j : Fin m, Q μ (fun i => (x i : ℝ)) j (w j) := by
-    intro w
-    simp only [hfirm, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
-    congr 1
-    rw [← integral_fintype_prod_volume_eq_prod (fun i (t : I) => (1 - (t : ℝ)) ^ (threat μ w i).card)]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-    exact prod_pow_threat μ (fun i => (x i : ℝ)) w
-  rw [card_stable]
-  push_cast
-  simp only [hprod]
-  rw [← mul_sum, ← integral_finsetSum]
-  · rw [mul_assoc]
-    congr 1
-    rw [← integral_const_mul]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-    show ∑ w : Fin m → Equiv.Perm (Fin n), ∏ j : Fin m, Q μ (fun i => (x i : ℝ)) j (w j) =
-      (n.factorial : ℝ) ^ m * KP n m x
-    rw [← prod_sum_Q μ x, Fintype.prod_sum]
-  · intro w _
-    have h6 : (fun x : Fin n → I => ∏ j : Fin m, Q μ (fun i => (x i : ℝ)) j (w j)) =
-        fun x => ∏ i : Fin n, (1 - (x i : ℝ)) ^ (threat μ w i).card := by
-      funext x
-      exact (prod_pow_threat μ (fun i => (x i : ℝ)) w).symm
-    rw [h6]
-    exact integrable_of_continuous (by fun_prop)
-
-end Formula
-
-end OMA
-
 /-
 # Part 4. The expected number of stable matchings, and the formula with the workers' variables outside
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Expectation
-
-variable {n m : ℕ}
 
 theorem numStableMatchings_eq (p : Profile n m) :
     numStableMatchings p = (univ.filter fun μ : Matching n m => IsStable p μ).card := by
   unfold numStableMatchings
   exact Fintype.card_subtype _
-
-/-- **The Knuth–Pittel formula** for the expected number of stable matchings. -/
-theorem expected_eq (n m : ℕ) :
-    expectedNumStableMatchings n m =
-      (m.descFactorial n : ℝ) * ∫ x : Fin n → I, KP n m x := by
-  have hP : (0 : ℝ) < (Fintype.card (Profile n m) : ℝ) := by
-    rw [card_profile]
-    positivity
-  have h1 : expectedNumStableMatchings n m =
-      (Fintype.card (Profile n m) : ℝ)⁻¹ * ∑ p : Profile n m, (numStableMatchings p : ℝ) := by
-    unfold expectedNumStableMatchings uniformProfile
-    rw [PMF.integral_eq_sum, mul_sum]
-    refine sum_congr rfl fun p _ => ?_
-    simp [PMF.uniformOfFintype_apply]
-  have h2 : ∑ p : Profile n m, (numStableMatchings p : ℝ) =
-      ∑ μ : Matching n m, ((univ.filter fun p : Profile n m => IsStable p μ).card : ℝ) := by
-    simp only [numStableMatchings_eq, card_filter]
-    push_cast
-    rw [sum_comm]
-  rw [h1, h2]
-  simp only [card_stable_eq_integral, sum_const, card_univ, nsmul_eq_mul]
-  rw [Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin, card_profile]
-  push_cast
-  field_simp
-
-end Expectation
-
-section Swap
-
-variable {n : ℕ}
-
-/-- The firm-side integral for fixed workers' variables `y`. -/
-noncomputable def h (d : ℕ) (y : Fin n → I) (i : Fin n) : ℝ :=
-  ∫ t : I, (1 - (t : ℝ)) ^ d * ∏ k ∈ univ.erase i, (1 - (t : ℝ) * (y k : ℝ))
-
-/-- The Knuth–Pittel integral with the workers' variables outside. -/
-theorem integral_KP_eq (n m : ℕ) :
-    ∫ x : Fin n → I, KP n m x = ∫ y : Fin n → I, ∏ i, h (m - n) y i := by
-  set d := m - n with hd
-  let F : (Fin n → I) → (Fin n → I) → ℝ := fun x y =>
-    ∏ i, ((1 - (x i : ℝ)) ^ d * ∏ k ∈ univ.erase i, (1 - (x i : ℝ) * (y k : ℝ)))
-  have hKP : ∀ x : Fin n → I, KP n m x = ∫ y : Fin n → I, F x y := by
-    intro x
-    have h1 : ∀ y : Fin n → I, F x y =
-        (∏ i, (1 - (x i : ℝ))) ^ d * ∏ k, ∏ i ∈ univ.erase k, (1 - (x i : ℝ) * (y k : ℝ)) := by
-      intro y
-      show ∏ i, ((1 - (x i : ℝ)) ^ d * ∏ k ∈ univ.erase i, (1 - (x i : ℝ) * (y k : ℝ))) = _
-      rw [prod_mul_distrib, prod_pow]
-      congr 1
-      refine prod_comm' fun i k => ?_
-      simp only [mem_univ, mem_erase, ne_eq, true_and, and_true]
-      exact ⟨fun h1 h2 => h1 h2.symm, fun h1 h2 => h1 h2.symm⟩
-    simp only [h1]
-    rw [integral_const_mul, KP]
-    congr 1
-    unfold A
-    exact (integral_fintype_prod_volume_eq_prod
-      (fun k (t : I) => ∏ i ∈ univ.erase k, (1 - (x i : ℝ) * (t : ℝ)))).symm
-  have hint : Integrable (Function.uncurry F) (volume.prod volume) := by
-    refine integrable_of_continuous ?_
-    show Continuous fun z : (Fin n → I) × (Fin n → I) =>
-      ∏ i, ((1 - (z.1 i : ℝ)) ^ d * ∏ k ∈ univ.erase i, (1 - (z.1 i : ℝ) * (z.2 k : ℝ)))
-    fun_prop
-  simp only [hKP]
-  rw [integral_integral_swap hint]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-  show ∫ x : Fin n → I, F x y = ∏ i, h d y i
-  exact integral_fintype_prod_volume_eq_prod
-    (fun i (t : I) => (1 - (t : ℝ)) ^ d * ∏ k ∈ univ.erase i, (1 - (t : ℝ) * (y k : ℝ)))
-
-end Swap
-
-end OMA
-
-/-
-# Part 5. Step C1: the pointwise upper bound for one extra worker
--/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Upper
-
-variable {n : ℕ}
-
-/-- One plus the sum of the workers' variables. -/
-noncomputable def aa (y : Fin n → I) : ℝ := 1 + ∑ k, (y k : ℝ)
-
-theorem aa_sub (y : Fin n → I) (i : Fin n) :
-    aa y - (y i : ℝ) = 1 + ∑ k ∈ univ.erase i, (y k : ℝ) := by
-  unfold aa
-  rw [← add_sum_erase univ _ (mem_univ i)]
-  ring
-
-theorem one_le_aa_sub (y : Fin n → I) (i : Fin n) : 1 ≤ aa y - (y i : ℝ) := by
-  rw [aa_sub]
-  have h1 : 0 ≤ ∑ k ∈ univ.erase i, (y k : ℝ) := sum_nonneg fun k _ => (y k).2.1
-  linarith
-
-theorem one_le_aa (y : Fin n → I) : 1 ≤ aa y := by
-  have h1 := one_le_aa_sub y
-  unfold aa
-  have h2 : 0 ≤ ∑ k, (y k : ℝ) := sum_nonneg fun k _ => (y k).2.1
-  linarith
-
-theorem integral_I_exp_neg_le (c : ℝ) (hc : 0 < c) :
-    ∫ t : I, Real.exp (-(t : ℝ) * c) ≤ 1 / c := by
-  rw [integral_I (fun t => Real.exp (-t * c))]
-  have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun t : ℝ => -(Real.exp (-t * c) / c)) (Real.exp (-t * c)) t := by
-    intro t _
-    have h1 : HasDerivAt (fun t : ℝ => -t * c) (-c) t := by
-      simpa using (hasDerivAt_id t).neg.mul_const c
-    have h2 : HasDerivAt (fun t : ℝ => -(Real.exp (-t * c) / c))
-        (-(Real.exp (-t * c) * -c / c)) t := ((h1.exp).div_const c).neg
-    refine h2.congr_deriv ?_
-    rw [mul_neg, neg_div, neg_neg, mul_div_assoc, div_self hc.ne', mul_one]
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  rw [show -(1 : ℝ) * c = -c by ring, show -(0 : ℝ) * c = 0 by ring, Real.exp_zero]
-  have h3 : 0 ≤ Real.exp (-c) / c := by positivity
-  linarith
-
-theorem h_nonneg (d : ℕ) (y : Fin n → I) (i : Fin n) : 0 ≤ h d y i := by
-  unfold h
-  refine integral_nonneg fun t => ?_
-  have ht1 := t.2.2
-  refine mul_nonneg (pow_nonneg (by linarith) _) (prod_nonneg fun k _ => ?_)
-  have h1 := mul_le_one₀ ht1 (y k).2.1 (y k).2.2
-  linarith
-
-theorem h_one_le (y : Fin n → I) (i : Fin n) : h 1 y i ≤ 1 / (aa y - (y i : ℝ)) := by
-  have hcpos : 0 < aa y - (y i : ℝ) := by
-    have h1 := one_le_aa_sub y i
-    linarith
-  refine le_trans ?_ (integral_I_exp_neg_le _ hcpos)
-  unfold h
-  refine integral_mono (integrable_of_continuous (by fun_prop))
-    (integrable_of_continuous (by fun_prop)) fun t => ?_
-  have ht0 := t.2.1
-  have ht1 := t.2.2
-  have hf0 : ∀ k : Fin n, 0 ≤ 1 - (t : ℝ) * (y k : ℝ) := by
-    intro k
-    have h1 := mul_le_one₀ ht1 (y k).2.1 (y k).2.2
-    linarith
-  have h1 : (1 - (t : ℝ)) ^ 1 ≤ Real.exp (-(t : ℝ)) := by
-    rw [pow_one]
-    have h3 := Real.add_one_le_exp (-(t : ℝ))
-    linarith
-  have h2 : ∏ k ∈ univ.erase i, (1 - (t : ℝ) * (y k : ℝ)) ≤
-      ∏ k ∈ univ.erase i, Real.exp (-(t : ℝ) * (y k : ℝ)) := by
-    refine prod_le_prod (fun k _ => hf0 k) (fun k _ => ?_)
-    have h3 := Real.add_one_le_exp (-(t : ℝ) * (y k : ℝ))
-    linarith
-  rw [← Real.exp_sum] at h2
-  calc (1 - (t : ℝ)) ^ 1 * ∏ k ∈ univ.erase i, (1 - (t : ℝ) * (y k : ℝ))
-      ≤ Real.exp (-(t : ℝ)) * Real.exp (∑ k ∈ univ.erase i, -(t : ℝ) * (y k : ℝ)) :=
-        mul_le_mul h1 h2 (prod_nonneg fun k _ => hf0 k) (Real.exp_pos _).le
-    _ = Real.exp (-(t : ℝ) * (aa y - (y i : ℝ))) := by
-        rw [← Real.exp_add, aa_sub, ← mul_sum]
-        congr 1
-        ring
-
-/-- **Step C1.** For every `y`, the product of the firm-side integrals is at most `e / a ^ n`. -/
-theorem prod_h_one_le (y : Fin n → I) : ∏ i, h 1 y i ≤ Real.exp 1 / aa y ^ n := by
-  have ha := one_le_aa y
-  have hapos : 0 < aa y := by linarith
-  have hcpos : ∀ i, 0 < aa y - (y i : ℝ) := fun i => by
-    have h1 := one_le_aa_sub y i
-    linarith
-  have h1 : ∏ i, h 1 y i ≤ ∏ i, (1 / (aa y - (y i : ℝ))) :=
-    prod_le_prod (fun i _ => h_nonneg 1 y i) (fun i _ => h_one_le y i)
-  have h2 : ∀ i, 1 / (aa y - (y i : ℝ)) ≤
-      (1 / aa y) * Real.exp ((y i : ℝ) / (aa y - (y i : ℝ))) := by
-    intro i
-    have h3 := Real.add_one_le_exp ((y i : ℝ) / (aa y - (y i : ℝ)))
-    have hc := hcpos i
-    have h4 : 1 / (aa y - (y i : ℝ)) =
-        (1 / aa y) * ((y i : ℝ) / (aa y - (y i : ℝ)) + 1) := by
-      field_simp
-      ring
-    rw [h4]
-    exact mul_le_mul_of_nonneg_left h3 (by positivity)
-  have h5 : ∑ i, (y i : ℝ) / (aa y - (y i : ℝ)) ≤ 1 := by
-    rcases le_total (∑ k, (y k : ℝ)) 1 with hs | hs
-    · calc ∑ i, (y i : ℝ) / (aa y - (y i : ℝ)) ≤ ∑ i, (y i : ℝ) :=
-            sum_le_sum fun i _ => div_le_self (y i).2.1 (one_le_aa_sub y i)
-        _ ≤ 1 := hs
-    · have hspos : 0 < ∑ k, (y k : ℝ) := by linarith
-      calc ∑ i, (y i : ℝ) / (aa y - (y i : ℝ)) ≤ ∑ i, (y i : ℝ) / (∑ k, (y k : ℝ)) :=
-            sum_le_sum fun i _ => div_le_div_of_nonneg_left (y i).2.1 hspos (by
-              unfold aa
-              have h6 := (y i).2.2
-              linarith)
-        _ = 1 := by rw [← sum_div, div_self hspos.ne']
-  calc ∏ i, h 1 y i ≤ ∏ i, (1 / (aa y - (y i : ℝ))) := h1
-    _ ≤ ∏ i, ((1 / aa y) * Real.exp ((y i : ℝ) / (aa y - (y i : ℝ)))) :=
-        prod_le_prod (fun i _ => by have hc := hcpos i; positivity) (fun i _ => h2 i)
-    _ = (1 / aa y) ^ n * Real.exp (∑ i, (y i : ℝ) / (aa y - (y i : ℝ))) := by
-        rw [prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, Real.exp_sum]
-    _ ≤ (1 / aa y) ^ n * Real.exp 1 :=
-        mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr h5) (by positivity)
-    _ = Real.exp 1 / aa y ^ n := by
-        rw [one_div, inv_pow]
-        ring
-
-end Upper
-
-end OMA
-
-/-
-# Part 6. Step C2: the Laplace identity on the cube
--/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Laplace
-
-variable {n : ℕ}
-
-theorem integral_pow_mul_exp_Ioi (q : ℕ) {r : ℝ} (hr : 0 < r) :
-    ∫ t in Set.Ioi (0 : ℝ), t ^ q * Real.exp (-(r * t)) = (q.factorial : ℝ) / r ^ (q + 1) := by
-  have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := ((q + 1 : ℕ) : ℝ)) (by positivity) hr
-  have h1 : (((q + 1 : ℕ) : ℝ) - 1) = (q : ℝ) := by
-    push_cast
-    ring
-  rw [h1] at h
-  simp only [Real.rpow_natCast] at h
-  rw [h]
-  push_cast
-  rw [Real.Gamma_nat_eq_factorial, one_div, inv_pow]
-  ring
-
-theorem integrableOn_pow_mul_exp (q : ℕ) :
-    IntegrableOn (fun t : ℝ => t ^ q * Real.exp (-t)) (Set.Ioi 0) := by
-  have h := integral_pow_mul_exp_Ioi q one_pos
-  simp only [one_mul] at h
-  refine Integrable.of_integral_ne_zero ?_
-  rw [h]
-  positivity
-
-/-- **Step C2 (Laplace identity).** A negative power of `a = 1 + Σ y` against a product weight on
-the cube is a one-dimensional integral of a product of one-dimensional integrals. -/
-theorem laplace (p : ℕ) (hp : 1 ≤ p) (θ : ℝ) (hθ : 0 ≤ θ) (f : Fin n → I → ℝ)
-    (hf : ∀ j, Continuous (f j)) :
-    ∫ y : Fin n → I, (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) / aa y ^ p =
-      (1 / ((p - 1).factorial : ℝ)) * ∫ l in Set.Ioi (0 : ℝ),
-        l ^ (p - 1) * Real.exp (-(l + θ)) *
-          ∏ j, ∫ t : I, f j t * Real.exp (-((l + θ) * (t : ℝ))) := by
-  have hfact : ((p - 1).factorial : ℝ) ≠ 0 := by positivity
-  let Φ : (Fin n → I) → ℝ → ℝ := fun y l =>
-    (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) * (l ^ (p - 1) * Real.exp (-(aa y * l)))
-  have hcontf : Continuous fun y : Fin n → I => ∏ j, f j (y j) :=
-    continuous_finsetProd _ fun j _ => (hf j).comp (continuous_apply j)
-  have hconta : Continuous fun y : Fin n → I => aa y := by
-    unfold aa
-    fun_prop
-  have hpt : ∀ y : Fin n → I, (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) / aa y ^ p =
-      (1 / ((p - 1).factorial : ℝ)) * ∫ l in Set.Ioi (0 : ℝ), Φ y l := by
-    intro y
-    have ha : 0 < aa y := lt_of_lt_of_le one_pos (one_le_aa y)
-    show _ = _ * ∫ l in Set.Ioi (0 : ℝ),
-      (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) * (l ^ (p - 1) * Real.exp (-(aa y * l)))
-    rw [integral_const_mul, integral_pow_mul_exp_Ioi (p - 1) ha, Nat.sub_add_cancel hp]
-    field_simp
-  have hint : Integrable (Function.uncurry Φ)
-      ((volume : Measure (Fin n → I)).prod (volume.restrict (Set.Ioi (0 : ℝ)))) := by
-    have hg1 : Integrable (fun y : Fin n → I => |∏ j, f j (y j)|) volume :=
-      integrable_of_continuous hcontf.abs
-    have hdom := hg1.mul_prod (integrableOn_pow_mul_exp (p - 1))
-    have hae : ∀ᵐ z ∂((volume : Measure (Fin n → I)).prod (volume.restrict (Set.Ioi (0 : ℝ)))),
-        z.2 ∈ Set.Ioi (0 : ℝ) := by
-      have h1 : (volume : Measure (Fin n → I)).prod (volume.restrict (Set.Ioi (0 : ℝ))) =
-          ((volume : Measure (Fin n → I)).prod volume).restrict
-            (Set.univ ×ˢ Set.Ioi (0 : ℝ)) := by
-        rw [← Measure.prod_restrict, Measure.restrict_univ]
-      rw [h1]
-      exact (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioi)).mono fun z hz => hz.2
-    refine hdom.mono' ?_ ?_
-    · refine Continuous.aestronglyMeasurable ?_
-      show Continuous fun z : (Fin n → I) × ℝ =>
-        (∏ j, f j (z.1 j)) * Real.exp (-(θ * aa z.1)) *
-          (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2)))
-      have h2 : Continuous fun z : (Fin n → I) × ℝ => ∏ j, f j (z.1 j) :=
-        hcontf.comp continuous_fst
-      have h3 : Continuous fun z : (Fin n → I) × ℝ => aa z.1 := hconta.comp continuous_fst
-      fun_prop
-    · filter_upwards [hae] with z hz
-      have hl : 0 < z.2 := hz
-      have ha := one_le_aa z.1
-      have h4 : Function.uncurry Φ z = (∏ j, f j (z.1 j)) *
-          (Real.exp (-(θ * aa z.1)) * (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2)))) := by
-        show (∏ j, f j (z.1 j)) * Real.exp (-(θ * aa z.1)) *
-          (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2))) = _
-        ring
-      rw [h4, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-      rw [abs_of_nonneg (by positivity)]
-      have h5 : Real.exp (-(θ * aa z.1)) ≤ 1 := by
-        rw [Real.exp_le_one_iff]
-        have h6 : 0 ≤ θ * aa z.1 := mul_nonneg hθ (by linarith)
-        linarith
-      have h7 : Real.exp (-(aa z.1 * z.2)) ≤ Real.exp (-z.2) := by
-        rw [Real.exp_le_exp]
-        nlinarith
-      have h8 : 0 ≤ z.2 ^ (p - 1) := pow_nonneg hl.le _
-      calc Real.exp (-(θ * aa z.1)) * (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2)))
-          ≤ 1 * (z.2 ^ (p - 1) * Real.exp (-z.2)) :=
-            mul_le_mul h5 (mul_le_mul_of_nonneg_left h7 h8) (by positivity) zero_le_one
-        _ = z.2 ^ (p - 1) * Real.exp (-z.2) := one_mul _
-  simp only [hpt]
-  rw [integral_const_mul]
-  congr 1
-  rw [integral_integral_swap hint]
-  refine setIntegral_congr_fun measurableSet_Ioi fun l _ => ?_
-  show ∫ y : Fin n → I, Φ y l = l ^ (p - 1) * Real.exp (-(l + θ)) *
-    ∏ j, ∫ t : I, f j t * Real.exp (-((l + θ) * (t : ℝ)))
-  rw [← integral_fintype_prod_volume_eq_prod
-    (fun j (t : I) => f j t * Real.exp (-((l + θ) * (t : ℝ)))), ← integral_const_mul]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-  show (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) * (l ^ (p - 1) * Real.exp (-(aa y * l))) =
-    l ^ (p - 1) * Real.exp (-(l + θ)) * ∏ j, (f j (y j) * Real.exp (-((l + θ) * (y j : ℝ))))
-  have e1 : Real.exp (-(θ * aa y)) * Real.exp (-(aa y * l)) =
-      Real.exp (-(l + θ)) * ∏ j, Real.exp (-((l + θ) * (y j : ℝ))) := by
-    rw [← Real.exp_sum, ← Real.exp_add, ← Real.exp_add, sum_neg_distrib, ← mul_sum]
-    congr 1
-    unfold aa
-    ring
-  rw [prod_mul_distrib]
-  linear_combination ((∏ j, f j (y j)) * l ^ (p - 1)) * e1
-
-end Laplace
-
-end OMA
-
-/-
-# Part 7. Step C3: the one-dimensional integral
--/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-open Filter Topology
-
-section OneDim
-
-theorem integral_I_exp_neg (c : ℝ) (hc : 0 < c) :
-    ∫ t : I, Real.exp (-(c * (t : ℝ))) = (1 - Real.exp (-c)) / c := by
-  rw [integral_I (fun t => Real.exp (-(c * t)))]
-  have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun t : ℝ => -(Real.exp (-(c * t)) / c)) (Real.exp (-(c * t))) t := by
-    intro t _
-    have h0 : HasDerivAt (fun t : ℝ => -t * c) (-c) t := by
-      simpa using (hasDerivAt_id t).neg.mul_const c
-    have hfun : (fun t : ℝ => -(c * t)) = fun t : ℝ => -t * c := by
-      funext s
-      ring
-    have h1 : HasDerivAt (fun t : ℝ => -(c * t)) (-c) t := by
-      rw [hfun]
-      exact h0
-    have h2 : HasDerivAt (fun t : ℝ => -(Real.exp (-(c * t)) / c))
-        (-(Real.exp (-(c * t)) * -c / c)) t := ((h1.exp).div_const c).neg
-    refine h2.congr_deriv ?_
-    rw [mul_neg, neg_div, neg_neg, mul_div_assoc, div_self hc.ne', mul_one]
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  rw [mul_one, mul_zero, neg_zero, Real.exp_zero]
-  ring
-
-theorem integrableOn_exp_neg : IntegrableOn (fun t : ℝ => Real.exp (-t)) (Set.Ioi 0) := by
-  simpa using integrableOn_pow_mul_exp 0
-
-theorem integral_exp_neg_Ioi : ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) = 1 := by
-  simpa using integral_pow_mul_exp_Ioi 0 one_pos
-
-theorem one_sub_exp_neg_mem {l : ℝ} (hl : 0 < l) :
-    0 ≤ 1 - Real.exp (-l) ∧ 1 - Real.exp (-l) ≤ 1 := by
-  have h1 : Real.exp (-l) ≤ 1 := by
-    rw [Real.exp_le_one_iff]
-    linarith
-  have h2 := Real.exp_pos (-l)
-  constructor <;> linarith
-
-theorem integrableOn_exp_mul_pow (N : ℕ) :
-    IntegrableOn (fun l : ℝ => Real.exp (-l) * (1 - Real.exp (-l)) ^ N) (Set.Ioi 0) := by
-  refine Integrable.mono' integrableOn_exp_neg
-    (Continuous.aestronglyMeasurable (by fun_prop)) ?_
-  refine (ae_restrict_mem measurableSet_Ioi).mono fun l hl => ?_
-  have h := one_sub_exp_neg_mem (show (0 : ℝ) < l from hl)
-  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (pow_nonneg h.1 _))]
-  exact mul_le_of_le_one_right (Real.exp_pos _).le (pow_le_one₀ h.1 h.2)
-
-theorem integral_exp_mul_pow_Ioi (N : ℕ) :
-    ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ N = 1 / ((N : ℝ) + 1) := by
-  have hN : ((N : ℝ) + 1) ≠ 0 := by positivity
-  have hderiv : ∀ l ∈ Set.Ioi (0 : ℝ),
-      HasDerivAt (fun l : ℝ => (1 - Real.exp (-l)) ^ (N + 1) / ((N : ℝ) + 1))
-        (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) l := by
-    intro l _
-    have h1 : HasDerivAt (fun l : ℝ => 1 - Real.exp (-l)) (Real.exp (-l)) l := by
-      have h2 := ((hasDerivAt_neg l).exp).const_sub 1
-      simpa using h2
-    have h3 := (h1.pow (N + 1)).div_const ((N : ℝ) + 1)
-    refine h3.congr_deriv ?_
-    push_cast
-    field_simp
-  have htend : Tendsto (fun l : ℝ => (1 - Real.exp (-l)) ^ (N + 1) / ((N : ℝ) + 1)) atTop
-      (𝓝 (1 / ((N : ℝ) + 1))) := by
-    have h1 : Tendsto (fun l : ℝ => Real.exp (-l)) atTop (𝓝 0) :=
-      Real.tendsto_exp_neg_atTop_nhds_zero
-    have h2 := (((tendsto_const_nhds (x := (1 : ℝ))).sub h1).pow (N + 1)).div_const ((N : ℝ) + 1)
-    simpa using h2
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto
-    (Continuous.continuousWithinAt (by fun_prop)) hderiv (integrableOn_exp_mul_pow N) htend
-  rw [h]
-  simp
-
-/-- **Step C3.** The integral that controls the mean. -/
-theorem I0_le (N : ℕ) (hN : 1 ≤ N) (L : ℝ) (hL : 0 < L) :
-    ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l ≤
-      2 / L * (1 / ((N : ℝ) + 1)) + (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
-  have hc0 : 0 ≤ 1 - Real.exp (-(L / 2)) := (one_sub_exp_neg_mem (by positivity)).1
-  have hrhs : ∫ l in Set.Ioi (0 : ℝ), (2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) +
-      Real.exp (-l) * (1 - Real.exp (-(L / 2))) ^ (N - 1)) =
-      2 / L * (1 / ((N : ℝ) + 1)) + (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
-    rw [integral_add ((integrableOn_exp_mul_pow N).const_mul _)
-      (integrableOn_exp_neg.mul_const _), integral_const_mul, integral_mul_const,
-      integral_exp_mul_pow_Ioi, integral_exp_neg_Ioi, one_mul]
-  rw [← hrhs]
-  refine integral_mono_of_nonneg ?_ ?_ ?_
-  · refine (ae_restrict_mem measurableSet_Ioi).mono fun l hl => ?_
-    have h := one_sub_exp_neg_mem (show (0 : ℝ) < l from hl)
-    exact div_nonneg (mul_nonneg (Real.exp_pos _).le (pow_nonneg h.1 _)) (le_of_lt hl)
-  · exact ((integrableOn_exp_mul_pow N).const_mul _).add (integrableOn_exp_neg.mul_const _)
-  · refine (ae_restrict_mem measurableSet_Ioi).mono fun l hl => ?_
-    have hl0 : (0 : ℝ) < l := hl
-    have h := one_sub_exp_neg_mem hl0
-    have he := Real.exp_pos (-l)
-    have hpow : 0 ≤ (1 - Real.exp (-l)) ^ N := pow_nonneg h.1 _
-    show Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l ≤
-      2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) +
-        Real.exp (-l) * (1 - Real.exp (-(L / 2))) ^ (N - 1)
-    rcases le_or_gt (L / 2) l with hcase | hcase
-    · have h1 : Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l ≤
-          2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) := by
-        rw [div_eq_mul_inv, mul_comm (2 / L)]
-        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg he.le hpow)
-        rw [inv_le_comm₀ hl0 (by positivity)]
-        rw [inv_div]
-        exact hcase
-      have h2 : 0 ≤ Real.exp (-l) * (1 - Real.exp (-(L / 2))) ^ (N - 1) :=
-        mul_nonneg he.le (pow_nonneg hc0 _)
-      linarith
-    · have h1 : (1 - Real.exp (-l)) ^ N / l ≤ (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
-        have h3 : 1 - Real.exp (-l) ≤ l := by
-          have h4 := Real.add_one_le_exp (-l)
-          linarith
-        have h5 : (1 - Real.exp (-l)) ^ N = (1 - Real.exp (-l)) ^ (N - 1) * (1 - Real.exp (-l)) := by
-          rw [← pow_succ, Nat.sub_add_cancel hN]
-        have h6 : (1 - Real.exp (-l)) ^ (N - 1) ≤ (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
-          refine pow_le_pow_left₀ h.1 ?_ _
-          have h7 : Real.exp (-(L / 2)) ≤ Real.exp (-l) := by
-            rw [Real.exp_le_exp]
-            linarith
-          linarith
-        rw [h5, mul_div_assoc]
-        calc (1 - Real.exp (-l)) ^ (N - 1) * ((1 - Real.exp (-l)) / l)
-            ≤ (1 - Real.exp (-l)) ^ (N - 1) * 1 :=
-              mul_le_mul_of_nonneg_left ((div_le_one hl0).mpr h3) (pow_nonneg h.1 _)
-          _ = (1 - Real.exp (-l)) ^ (N - 1) := mul_one _
-          _ ≤ _ := h6
-      have h2 : 0 ≤ 2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) := by positivity
-      have h8 : Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l =
-          Real.exp (-l) * ((1 - Real.exp (-l)) ^ N / l) := by ring
-      rw [h8]
-      have h9 := mul_le_mul_of_nonneg_left h1 he.le
-      linarith
-
-end OneDim
-
-end OMA
-
-/-
-# Part 8. Step C: the mean is at most `10 n / log n` with one extra worker
--/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Mean
-
-/-- The integral of `a ^ (-n)` over the cube. -/
-theorem integral_inv_aa_pow (n : ℕ) (hn : 1 ≤ n) :
-    ∫ y : Fin n → I, 1 / aa y ^ n = (1 / ((n - 1).factorial : ℝ)) *
-      ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ n / l := by
-  have h := laplace (n := n) n hn 0 le_rfl (fun _ _ => 1) (fun _ => continuous_const)
-  simp only [prod_const_one, zero_mul, neg_zero, Real.exp_zero, one_mul, add_zero] at h
-  rw [h]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun l hl => ?_
-  have hl0 : (0 : ℝ) < l := hl
-  simp only [integral_I_exp_neg l hl0, prod_const, card_univ, Fintype.card_fin]
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-  rw [Nat.add_sub_cancel_left, div_pow]
-  field_simp
-  ring
-
-/-- The mean as an explicit expression (before the numerical simplification). -/
-theorem expected_le_aux (n : ℕ) (hn : 2 ≤ n) :
-    expectedNumStableMatchings n (n + 1) ≤
-      Real.exp 1 * n * (n + 1) * (2 / Real.log n * (1 / ((n : ℝ) + 1)) +
-        (1 - Real.exp (-(Real.log n / 2))) ^ (n - 1)) := by
-  have hn1 : 1 ≤ n := by omega
-  have hL : 0 < Real.log n := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-  have hconta : Continuous fun y : Fin n → I => aa y := by
-    unfold aa
-    fun_prop
-  have hint : Integrable (fun y : Fin n → I => Real.exp 1 / aa y ^ n) volume := by
-    refine integrable_of_continuous ?_
-    refine Continuous.div continuous_const (hconta.pow n) fun y => ?_
-    have h1 := one_le_aa y
-    positivity
-  have h1 : ∫ y : Fin n → I, ∏ i, h 1 y i ≤ ∫ y : Fin n → I, Real.exp 1 / aa y ^ n :=
-    integral_mono_of_nonneg
-      (Filter.Eventually.of_forall fun y => prod_nonneg fun i _ => h_nonneg 1 y i) hint
-      (Filter.Eventually.of_forall fun y => prod_h_one_le y)
-  have h2 : ∫ y : Fin n → I, Real.exp 1 / aa y ^ n =
-      Real.exp 1 * ∫ y : Fin n → I, 1 / aa y ^ n := by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-    show Real.exp 1 / aa y ^ n = Real.exp 1 * (1 / aa y ^ n)
-    ring
-  have h3 := I0_le n hn1 (Real.log n) hL
-  have hdf : (n + 1).descFactorial n = (n + 1).factorial := by
-    have h4 := Nat.factorial_mul_descFactorial (show n ≤ n + 1 by omega)
-    rw [Nat.add_sub_cancel_left, Nat.factorial_one, one_mul] at h4
-    exact h4
-  have hfact : ((n + 1).factorial : ℝ) = ((n : ℝ) + 1) * n * ((n - 1).factorial : ℝ) := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn1
-    rw [Nat.add_sub_cancel_left, Nat.factorial_succ, show 1 + k = k + 1 by ring,
-      Nat.factorial_succ]
-    push_cast
-    ring
-  have hfpos : (0 : ℝ) < ((n - 1).factorial : ℝ) := by positivity
-  rw [expected_eq, integral_KP_eq, Nat.add_sub_cancel_left, hdf]
-  calc ((n + 1).factorial : ℝ) * ∫ y : Fin n → I, ∏ i, h 1 y i
-      ≤ ((n + 1).factorial : ℝ) * (Real.exp 1 * ((1 / ((n - 1).factorial : ℝ)) *
-          ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ n / l)) := by
-        rw [← integral_inv_aa_pow n hn1, ← h2]
-        exact mul_le_mul_of_nonneg_left h1 (by positivity)
-    _ = Real.exp 1 * n * (n + 1) *
-          ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ n / l := by
-        rw [hfact]
-        field_simp
-    _ ≤ _ := mul_le_mul_of_nonneg_left h3 (by positivity)
-
-/-- The exponentially small term. -/
-theorem tail_small (n : ℕ) (hn : 200000 ≤ n) :
-    Real.exp 1 * n * (n + 1) * (1 - Real.exp (-(Real.log n / 2))) ^ (n - 1) ≤
-      4 * n / Real.log n := by
-  have hn1 : 1 ≤ n := by omega
-  have hnR : (200000 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < n := by linarith
-  have hL : 0 < Real.log n := Real.log_pos (by linarith)
-  have hLn : Real.log n ≤ n := by
-    have h1 := Real.log_le_sub_one_of_pos hn0
-    linarith
-  set x := Real.exp (-(Real.log n / 2)) with hx
-  have hx0 : 0 < x := Real.exp_pos _
-  have hx1 : x ≤ 1 := by
-    rw [hx, Real.exp_le_one_iff]
-    linarith
-  have hxx : x * x = 1 / n := by
-    rw [hx, ← Real.exp_add, show -(Real.log n / 2) + -(Real.log n / 2) = -Real.log n by ring,
-      Real.exp_neg, Real.exp_log hn0, one_div]
-  have hxn : x * n = 1 / x := by
-    field_simp
-    have h1 : x * x * n = 1 := by
-      rw [hxx]
-      field_simp
-    linarith
-  have h1 : (1 - x) ^ (n - 1) ≤ Real.exp (-(x * ((n - 1 : ℕ) : ℝ))) := by
-    have h2 : 1 - x ≤ Real.exp (-x) := by
-      have h3 := Real.add_one_le_exp (-x)
-      linarith
-    have h4 := pow_le_pow_left₀ (by linarith : (0 : ℝ) ≤ 1 - x) h2 (n - 1)
-    rw [← Real.exp_nat_mul] at h4
-    rw [show -(x * ((n - 1 : ℕ) : ℝ)) = ((n - 1 : ℕ) : ℝ) * -x by ring]
-    exact h4
-  have h5 : 1 / x - 1 ≤ x * ((n - 1 : ℕ) : ℝ) := by
-    rw [Nat.cast_sub hn1, Nat.cast_one, mul_sub, hxn]
-    linarith
-  have hs0 : 0 < 1 / x := by positivity
-  have h6 : (1 / x) ^ 6 / 46656 ≤ Real.exp (1 / x) := by
-    have h7 := Real.add_one_le_exp (1 / x / 6)
-    have h8 : (1 / x / 6) ^ 6 ≤ Real.exp (1 / x / 6) ^ 6 :=
-      pow_le_pow_left₀ (by positivity) (by linarith) 6
-    rw [← Real.exp_nat_mul] at h8
-    have h9 : ((6 : ℕ) : ℝ) * (1 / x / 6) = 1 / x := by
-      push_cast
-      ring
-    rw [h9] at h8
-    have h10 : (1 / x / 6) ^ 6 = (1 / x) ^ 6 / 46656 := by
-      rw [div_pow]
-      norm_num
-    linarith
-  have hs6 : (1 / x) ^ 6 = (n : ℝ) ^ 3 := by
-    have h7 : (1 / x) ^ 2 = n := by
-      rw [div_pow, one_pow, pow_two, hxx]
-      field_simp
-    calc (1 / x) ^ 6 = ((1 / x) ^ 2) ^ 3 := by ring
-      _ = (n : ℝ) ^ 3 := by rw [h7]
-  rw [hs6] at h6
-  have hn3 : (0 : ℝ) < (n : ℝ) ^ 3 := by positivity
-  have h11 : (1 - x) ^ (n - 1) ≤ Real.exp 1 * 46656 / (n : ℝ) ^ 3 := by
-    have h12 : Real.exp (-(x * ((n - 1 : ℕ) : ℝ))) ≤ Real.exp (1 - 1 / x) := by
-      rw [Real.exp_le_exp]
-      linarith
-    have h13 : Real.exp (1 - 1 / x) = Real.exp 1 / Real.exp (1 / x) := by
-      rw [Real.exp_sub]
-    have h14 : Real.exp 1 / Real.exp (1 / x) ≤ Real.exp 1 / ((n : ℝ) ^ 3 / 46656) :=
-      div_le_div_of_nonneg_left (Real.exp_pos 1).le (by positivity) h6
-    have h15 : Real.exp 1 / ((n : ℝ) ^ 3 / 46656) = Real.exp 1 * 46656 / (n : ℝ) ^ 3 := by
-      field_simp
-    linarith
-  have he : Real.exp 1 * Real.exp 1 ≤ 8 := by
-    have h16 := Real.exp_one_lt_d9
-    have h17 := Real.exp_pos 1
-    nlinarith
-  have h18 : Real.exp 1 * n * (n + 1) * (1 - x) ^ (n - 1) ≤
-      Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656 / (n : ℝ) ^ 3) :=
-    mul_le_mul_of_nonneg_left h11 (by positivity)
-  have h19 : Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656 / (n : ℝ) ^ 3) ≤
-      4 * n / Real.log n := by
-    rw [← mul_div_assoc, div_le_div_iff₀ hn3 hL]
-    have h20 : Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656) * Real.log n ≤
-        8 * n * (2 * n) * 46656 * n := by
-      have h21 : Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656) * Real.log n =
-          (Real.exp 1 * Real.exp 1) * (n * (n + 1) * 46656 * Real.log n) := by ring
-      rw [h21]
-      have h22 : (n : ℝ) * (n + 1) * 46656 * Real.log n ≤ n * (2 * n) * 46656 * n := by
-        have h23 : (n : ℝ) + 1 ≤ 2 * n := by linarith
-        have h24 : (n : ℝ) * (n + 1) * 46656 ≤ n * (2 * n) * 46656 := by nlinarith
-        calc (n : ℝ) * (n + 1) * 46656 * Real.log n ≤ n * (2 * n) * 46656 * Real.log n :=
-              mul_le_mul_of_nonneg_right h24 hL.le
-          _ ≤ n * (2 * n) * 46656 * n := mul_le_mul_of_nonneg_left hLn (by positivity)
-      calc Real.exp 1 * Real.exp 1 * (n * (n + 1) * 46656 * Real.log n)
-          ≤ 8 * (n * (2 * n) * 46656 * n) :=
-            mul_le_mul he h22 (by positivity) (by norm_num)
-        _ = 8 * n * (2 * n) * 46656 * n := by ring
-    have h25 : 8 * (n : ℝ) * (2 * n) * 46656 * n ≤ 4 * n * (n : ℝ) ^ 3 := by
-      have h26 : (746496 : ℝ) ≤ 4 * n := by linarith
-      nlinarith [hn3]
-    linarith
-  linarith
-
-/-- **Step C.** With `n` firms and `n + 1` workers the expected number of stable matchings is at
-most `10 n / log n`, for `n ≥ 200000`. -/
-theorem expected_le (n : ℕ) (hn : 200000 ≤ n) :
-    expectedNumStableMatchings n (n + 1) ≤ 10 * n / Real.log n := by
-  have hnR : (200000 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < n := by linarith
-  have hL : 0 < Real.log n := Real.log_pos (by linarith)
-  have h1 := expected_le_aux n (by omega)
-  have h2 := tail_small n hn
-  have he := Real.exp_one_lt_d9
-  have h3 : Real.exp 1 * n * (n + 1) * (2 / Real.log n * (1 / ((n : ℝ) + 1))) =
-      2 * Real.exp 1 * n / Real.log n := by
-    field_simp
-  have h4 : 2 * Real.exp 1 * n / Real.log n ≤ 6 * n / Real.log n := by
-    rw [div_le_div_iff_of_pos_right hL]
-    nlinarith
-  have h5 : 6 * (n : ℝ) / Real.log n + 4 * n / Real.log n = 10 * n / Real.log n := by ring
-  rw [mul_add] at h1
-  linarith
-
-end Mean
-
-end OMA
-
 /-
 # Part 9. Counting with two marked elements, and the general worker expansion
 
 Corollary K2 of `Q\sm2_lean_route.md`, and the worker-side sums of Step B.
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Counting2
 
 /-- **Corollary K2.** The rankings with `b` ahead of `a` and `a` ahead of all of `T`. -/
 theorem card_first_two {N : ℕ} (a b : Fin N) (T : Finset (Fin N)) (ha : a ∉ T) (hb : b ∉ T)
@@ -1217,12 +241,6 @@ theorem integral_I_mul_one_sub_pow (N : ℕ) :
   field_simp
   ring
 
-end Counting2
-
-section WorkerSums
-
-variable {n : ℕ}
-
 /-- The worker expansion, one marked firm: the firms of `S` ranked ahead of `a` each contribute a
 factor `1 - c i`. -/
 theorem sum_perm_prod (S : Finset (Fin n)) (a : Fin n) (ha : a ∉ S) (c : Fin n → ℝ) :
@@ -1260,17 +278,7 @@ theorem sum_perm_prod (S : Finset (Fin n)) (a : Fin n) (ha : a ∉ S) (c : Fin n
   refine sum_congr rfl fun T hT => ?_
   rw [← mul_sum, sum_boole]
   have hk : a ∉ T := fun h => ha (mem_powerset.mp hT h)
-  have hc := card_last a T hk
-  have h4 : ((univ.filter fun ρ : Equiv.Perm (Fin n) => ∀ i ∈ T, ρ i < ρ a).card : ℝ) =
-      (n.factorial : ℝ) / ((T.card : ℝ) + 1) := by
-    rw [eq_div_iff (by positivity)]
-    have h5 : ((univ.filter fun ρ : Equiv.Perm (Fin n) => ∀ i ∈ T, ρ i < ρ a).card : ℝ) *
-        ((T.card : ℝ) + 1) = ((T.card + 1) * (univ.filter fun ρ : Equiv.Perm (Fin n) =>
-          ∀ i ∈ T, ρ i < ρ a).card : ℕ) := by
-      push_cast
-      ring
-    rw [h5, hc]
-  rw [h4]
+  rw [card_last a T hk]
   ring
 
 /-- The worker expansion, two marked firms: `b` must be ahead of `a`. -/
@@ -1327,142 +335,93 @@ theorem sum_perm_prod_two (S : Finset (Fin n)) (a b : Fin n) (ha : a ∉ S) (hb 
     rintro (h | h)
     · exact hab h
     · exact ha (hTS h)
-  have hc := card_last a (insert b T) hk
-  rw [card_insert_of_notMem hbT] at hc
-  have h4 : ((univ.filter fun ρ : Equiv.Perm (Fin n) => ∀ i ∈ insert b T, ρ i < ρ a).card : ℝ) =
-      (n.factorial : ℝ) / ((T.card : ℝ) + 2) := by
-    rw [eq_div_iff (by positivity)]
-    have h5 : ((univ.filter fun ρ : Equiv.Perm (Fin n) =>
-        ∀ i ∈ insert b T, ρ i < ρ a).card : ℝ) * ((T.card : ℝ) + 2) =
-        ((T.card + 1 + 1) * (univ.filter fun ρ : Equiv.Perm (Fin n) =>
-          ∀ i ∈ insert b T, ρ i < ρ a).card : ℕ) := by
-      push_cast
-      ring
-    rw [h5, hc]
-  rw [h4]
+  rw [card_last a _ hk, card_insert_of_notMem hbT]
+  push_cast
   ring
-
-end WorkerSums
-
-end OMA
 
 /-
 # Part 10. Step B: typed pairs of matchings and the sufficient event (Lemma B1)
 -/
 
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-
-section Pairs
-
-variable {n m : ℕ}
-
-/-- A permutation with a type split: `σ` deranges `A` (type A) and `B` (type B) and fixes the
+/-- A permutation with a type split: `τ` deranges `A` (type A) and `B` (type B) and fixes the
 rest. -/
-structure Typed (A B : Finset (Fin n)) (σ : Equiv.Perm (Fin n)) : Prop where
+structure Typed (A B : Finset (Fin n)) (τ : Equiv.Perm (Fin n)) : Prop where
   disj : Disjoint A B
-  mapA : ∀ i ∈ A, σ i ∈ A ∧ σ i ≠ i
-  mapB : ∀ i ∈ B, σ i ∈ B ∧ σ i ≠ i
-  fix : ∀ i, i ∉ A → i ∉ B → σ i = i
+  mapA : ∀ i ∈ A, τ i ∈ A ∧ τ i ≠ i
+  mapB : ∀ i ∈ B, τ i ∈ B ∧ τ i ≠ i
+  fix : ∀ i, i ∉ A → i ∉ B → τ i = i
 
-theorem Typed.symm_fix {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed A B σ)
-    {i : Fin n} (hiA : i ∉ A) (hiB : i ∉ B) : σ.symm i = i := by
+theorem Typed.symm_fix {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h : Typed A B τ)
+    {i : Fin n} (hiA : i ∉ A) (hiB : i ∉ B) : τ.symm i = i := by
   rw [Equiv.symm_apply_eq]
   exact (h.fix i hiA hiB).symm
 
-theorem Typed.symm_memA {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed A B σ)
-    {i : Fin n} (hi : i ∈ A) : σ.symm i ∈ A := by
-  by_contra hc
-  by_cases hB : σ.symm i ∈ B
-  · have h1 := (h.mapB _ hB).1
-    rw [Equiv.apply_symm_apply] at h1
-    exact (Finset.disjoint_left.mp h.disj hi) h1
-  · have h1 := h.fix _ hc hB
-    rw [Equiv.apply_symm_apply] at h1
-    rw [← h1] at hc
-    exact hc hi
-
-theorem Typed.symm_memB {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed A B σ)
-    {i : Fin n} (hi : i ∈ B) : σ.symm i ∈ B := by
-  by_contra hc
-  by_cases hA : σ.symm i ∈ A
-  · have h1 := (h.mapA _ hA).1
-    rw [Equiv.apply_symm_apply] at h1
-    exact (Finset.disjoint_left.mp h.disj h1) hi
-  · have h1 := h.fix _ hA hc
-    rw [Equiv.apply_symm_apply] at h1
-    rw [← h1] at hc
-    exact hc hi
-
-theorem Typed.ne_of_mem {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed A B σ)
-    {i : Fin n} (hi : i ∈ A ∪ B) : σ i ≠ i := by
+theorem Typed.ne_of_mem {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h : Typed A B τ)
+    {i : Fin n} (hi : i ∈ A ∪ B) : τ i ≠ i := by
   rcases mem_union.mp hi with h1 | h1
   · exact (h.mapA i h1).2
   · exact (h.mapB i h1).2
 
-theorem Typed.symm_ne_of_mem {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed A B σ)
-    {i : Fin n} (hi : i ∈ A ∪ B) : σ.symm i ≠ i := by
+theorem Typed.symm_ne_of_mem {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h : Typed A B τ)
+    {i : Fin n} (hi : i ∈ A ∪ B) : τ.symm i ≠ i := by
   intro h1
   rw [Equiv.symm_apply_eq] at h1
   exact h.ne_of_mem hi h1.symm
 
-/-- The second matching: firm `i` gets the worker of firm `σ i`. -/
-def secondMatching (μ : Matching n m) (σ : Equiv.Perm (Fin n)) : Matching n m :=
-  σ.toEmbedding.trans μ
+/-- The second matching: firm `i` gets the worker of firm `τ i`. -/
+def secondMatching (μ : Matching n m) (τ : Equiv.Perm (Fin n)) : Matching n m :=
+  τ.toEmbedding.trans μ
 
-theorem secondMatching_apply (μ : Matching n m) (σ : Equiv.Perm (Fin n)) (i : Fin n) :
-    secondMatching μ σ i = μ (σ i) := rfl
+theorem secondMatching_apply (μ : Matching n m) (τ : Equiv.Perm (Fin n)) (i : Fin n) :
+    secondMatching μ τ i = μ (τ i) := rfl
 
 /-- Index of the worse partner of firm `i`. -/
-noncomputable def wk (A : Finset (Fin n)) (σ : Equiv.Perm (Fin n)) (i : Fin n) : Fin n :=
-  if i ∈ A then σ i else i
+noncomputable def wk (A : Finset (Fin n)) (τ : Equiv.Perm (Fin n)) (i : Fin n) : Fin n :=
+  if i ∈ A then τ i else i
 
 /-- Index of the better partner of firm `i`. -/
-noncomputable def bk (A : Finset (Fin n)) (σ : Equiv.Perm (Fin n)) (i : Fin n) : Fin n :=
-  if i ∈ A then i else σ i
+noncomputable def bk (A : Finset (Fin n)) (τ : Equiv.Perm (Fin n)) (i : Fin n) : Fin n :=
+  if i ∈ A then i else τ i
 
 /-- The worse firm of the worker of firm `k`. -/
-noncomputable def phi (B : Finset (Fin n)) (σ : Equiv.Perm (Fin n)) (k : Fin n) : Fin n :=
-  if k ∈ B then σ.symm k else k
+noncomputable def phi (B : Finset (Fin n)) (τ : Equiv.Perm (Fin n)) (k : Fin n) : Fin n :=
+  if k ∈ B then τ.symm k else k
 
 /-- The better firm of the worker of firm `k`. -/
-noncomputable def psi (B : Finset (Fin n)) (σ : Equiv.Perm (Fin n)) (k : Fin n) : Fin n :=
-  if k ∈ B then k else σ.symm k
+noncomputable def psi (B : Finset (Fin n)) (τ : Equiv.Perm (Fin n)) (k : Fin n) : Fin n :=
+  if k ∈ B then k else τ.symm k
 
 /-- The workers that firm `i` must rank behind its worse partner. -/
-noncomputable def threat2 (μ : Matching n m) (B : Finset (Fin n)) (σ : Equiv.Perm (Fin n))
+noncomputable def threat2 (μ : Matching n m) (B : Finset (Fin n)) (τ : Equiv.Perm (Fin n))
     (w : Fin m → Equiv.Perm (Fin n)) (i : Fin n) : Finset (Fin m) :=
   univ.filter fun j => (∀ k, μ k ≠ j) ∨
-    ∃ k, μ k = j ∧ k ≠ i ∧ k ≠ σ i ∧ w j i < w j (phi B σ k)
+    ∃ k, μ k = j ∧ k ≠ i ∧ k ≠ τ i ∧ w j i < w j (phi B τ k)
 
 /-- The firm-side condition of the sufficient event. -/
-def FirmOK (μ : Matching n m) (A B : Finset (Fin n)) (σ : Equiv.Perm (Fin n))
+def FirmOK (μ : Matching n m) (A B : Finset (Fin n)) (τ : Equiv.Perm (Fin n))
     (w : Fin m → Equiv.Perm (Fin n)) (i : Fin n) (π : Equiv.Perm (Fin m)) : Prop :=
-  (∀ j ∈ threat2 μ B σ w i, π (μ (wk A σ i)) < π j) ∧
-    (i ∈ A ∪ B → π (μ (bk A σ i)) < π (μ (wk A σ i)))
+  (∀ j ∈ threat2 μ B τ w i, π (μ (wk A τ i)) < π j) ∧
+    (i ∈ A ∪ B → π (μ (bk A τ i)) < π (μ (wk A τ i)))
 
 /-- The worker-side condition of the sufficient event. -/
-def WorkerOK (μ : Matching n m) (A B : Finset (Fin n)) (σ : Equiv.Perm (Fin n))
+def WorkerOK (μ : Matching n m) (A B : Finset (Fin n)) (τ : Equiv.Perm (Fin n))
     (w : Fin m → Equiv.Perm (Fin n)) : Prop :=
-  ∀ k ∈ A ∪ B, w (μ k) (psi B σ k) < w (μ k) (phi B σ k)
+  ∀ k ∈ A ∪ B, w (μ k) (psi B τ k) < w (μ k) (phi B τ k)
 
 /-- The sufficient event of Lemma B1. -/
 def Suff (p : Profile n m) (μ : Matching n m) (A B : Finset (Fin n))
-    (σ : Equiv.Perm (Fin n)) : Prop :=
-  (∀ i, FirmOK μ A B σ p.workerRank i (p.firmRank i)) ∧ WorkerOK μ A B σ p.workerRank
+    (τ : Equiv.Perm (Fin n)) : Prop :=
+  (∀ i, FirmOK μ A B τ p.workerRank i (p.firmRank i)) ∧ WorkerOK μ A B τ p.workerRank
 
 /-- **Lemma B1.** The sufficient event implies that both matchings are stable. -/
-theorem suff_stable {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed A B σ)
-    (p : Profile n m) (μ : Matching n m) (hs : Suff p μ A B σ) :
-    IsStable p μ ∧ IsStable p (secondMatching μ σ) := by
+theorem suff_stable {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h : Typed A B τ)
+    (p : Profile n m) (μ : Matching n m) (hs : Suff p μ A B τ) :
+    IsStable p μ ∧ IsStable p (secondMatching μ τ) := by
   obtain ⟨hF, hW⟩ := hs
   constructor
   · intro i j hb
     obtain ⟨hne, hlt, hw⟩ := hb
-    have hle : p.firmRank i (μ i) ≤ p.firmRank i (μ (wk A σ i)) := by
+    have hle : p.firmRank i (μ i) ≤ p.firmRank i (μ (wk A τ i)) := by
       by_cases hiA : i ∈ A
       · have h1 := (hF i).2 (mem_union_left B hiA)
         simp only [bk, wk, if_pos hiA] at h1 ⊢
@@ -1470,7 +429,7 @@ theorem suff_stable {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed 
       · simp only [wk, if_neg hiA]
         exact le_rfl
     have hlt2 := lt_of_lt_of_le hlt hle
-    have hmem : j ∈ threat2 μ B σ p.workerRank i := by
+    have hmem : j ∈ threat2 μ B τ p.workerRank i := by
       simp only [threat2, mem_filter, mem_univ, true_and]
       by_cases hj : ∀ k, μ k ≠ j
       · exact Or.inl hj
@@ -1480,19 +439,19 @@ theorem suff_stable {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed 
         have hki : k ≠ i := fun h' => hne (h' ▸ hk)
         have h3 := hw k hk
         refine ⟨k, hk, hki, ?_, ?_⟩
-        · intro hkσ
-          have hσi : σ i ≠ i := fun h' => hki (hkσ.trans h')
+        · intro hkτ
+          have hτi : τ i ≠ i := fun h' => hki (hkτ.trans h')
           by_cases hiA : i ∈ A
           · simp only [wk, if_pos hiA] at hlt2
-            rw [← hk, hkσ] at hlt2
+            rw [← hk, hkτ] at hlt2
             exact lt_irrefl _ hlt2
           · have hiB : i ∈ B := by
               by_contra hiB
-              exact hσi (h.fix i hiA hiB)
-            have hkB : k ∈ B := hkσ ▸ (h.mapB i hiB).1
+              exact hτi (h.fix i hiA hiB)
+            have hkB : k ∈ B := hkτ ▸ (h.mapB i hiB).1
             have h1 := hW k (mem_union_right A hkB)
             simp only [psi, phi, if_pos hkB] at h1
-            have h2 : σ.symm k = i := by rw [hkσ, Equiv.symm_apply_apply]
+            have h2 : τ.symm k = i := by rw [hkτ, Equiv.symm_apply_apply]
             rw [h2, hk] at h1
             exact lt_asymm h1 h3
         · by_cases hkB : k ∈ B
@@ -1506,7 +465,7 @@ theorem suff_stable {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed 
   · intro i j hb
     obtain ⟨hne, hlt, hw⟩ := hb
     rw [secondMatching_apply] at hne hlt
-    have hle : p.firmRank i (μ (σ i)) ≤ p.firmRank i (μ (wk A σ i)) := by
+    have hle : p.firmRank i (μ (τ i)) ≤ p.firmRank i (μ (wk A τ i)) := by
       by_cases hiA : i ∈ A
       · simp only [wk, if_pos hiA]
         exact le_rfl
@@ -1517,20 +476,20 @@ theorem suff_stable {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed 
         · simp only [wk, if_neg hiA]
           rw [h.fix i hiA hiB]
     have hlt2 := lt_of_lt_of_le hlt hle
-    have hmem : j ∈ threat2 μ B σ p.workerRank i := by
+    have hmem : j ∈ threat2 μ B τ p.workerRank i := by
       simp only [threat2, mem_filter, mem_univ, true_and]
       by_cases hj : ∀ k, μ k ≠ j
       · exact Or.inl hj
       · right
         push Not at hj
         obtain ⟨k, hk⟩ := hj
-        have hkσ : k ≠ σ i := fun h' => hne (h' ▸ hk)
-        have h3 := hw (σ.symm k) (by
+        have hkτ : k ≠ τ i := fun h' => hne (h' ▸ hk)
+        have h3 := hw (τ.symm k) (by
           rw [secondMatching_apply, Equiv.apply_symm_apply]
           exact hk)
-        refine ⟨k, hk, ?_, hkσ, ?_⟩
+        refine ⟨k, hk, ?_, hkτ, ?_⟩
         · intro hki
-          have hσi : σ i ≠ i := fun h' => hkσ (hki.trans h'.symm)
+          have hτi : τ i ≠ i := fun h' => hkτ (hki.trans h'.symm)
           by_cases hiA : i ∈ A
           · have hiB : i ∉ B := Finset.disjoint_left.mp h.disj hiA
             have h1 := hW i (mem_union_left B hiA)
@@ -1554,24 +513,9 @@ theorem suff_stable {A B : Finset (Fin n)} {σ : Equiv.Perm (Fin n)} (h : Typed 
               exact h3
     exact absurd hlt2 (not_lt.mpr ((hF i).1 j hmem).le)
 
-end Pairs
-
-end OMA
-
 /-
 # Part 11. Step B: counting the sufficient event (firms)
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section PairCount
-
-variable {n m : ℕ}
 
 /-- The number of profiles in the sufficient event. -/
 theorem card_suff (μ : Matching n m) (A B : Finset (Fin n)) (τ : Equiv.Perm (Fin n)) :
@@ -1685,7 +629,7 @@ theorem prod_pow_threat2 (μ : Matching n m) (B : Finset (Fin n)) (τ : Equiv.Pe
     (x : Fin n → ℝ) (w : Fin m → Equiv.Perm (Fin n)) :
     ∏ i : Fin n, (1 - x i) ^ (threat2 μ B τ w i).card = ∏ j : Fin m, Q2 μ B τ x j (w j) := by
   unfold Q2
-  rw [prod_comm]
+  rw [Finset.prod_comm]
   refine prod_congr rfl fun i _ => ?_
   rw [← prod_const, threat2, prod_filter]
 
@@ -1774,24 +718,9 @@ theorem card_suff_eq {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h : Typed
   · intro w _
     exact integrable_of_continuous (continuous_const.mul (hcont w))
 
-end PairCount
-
-end OMA
-
 /-
 # Part 12. Step B: the workers' sums for a typed pair, and the assembled integral
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section PairWorkers
-
-variable {n m : ℕ}
 
 /-- The sum of the weights of one worker's lists. -/
 noncomputable def RR (μ : Matching n m) (A B : Finset (Fin n)) (τ : Equiv.Perm (Fin n))
@@ -1962,7 +891,7 @@ theorem prod_RR {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h : Typed A B 
     rw [← hc, ← prod_const]
     refine prod_congr rfl fun j hj => ?_
     refine RR_unmatched μ A B τ _ j fun k hk => ?_
-    rw [mem_compl, hs, mem_map] at hj
+    rw [mem_compl, hs, Finset.mem_map] at hj
     exact hj ⟨k, mem_univ k, hk⟩
   rw [← hsplit, h1, h2, mul_pow]
   have h3 : (n.factorial : ℝ) ^ m = (n.factorial : ℝ) ^ n * (n.factorial : ℝ) ^ (m - n) := by
@@ -1990,24 +919,9 @@ theorem card_suff_integral {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h :
   rw [h1]
   ring
 
-end PairWorkers
-
-end OMA
-
 /-
 # Part 13. Step B: the lower bound `J` for a typed pair, workers' variables outside
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section PairSwap
-
-variable {n m : ℕ}
 
 /-- The pair integrand with exponents `e` (1 on moved firms, 0 elsewhere), firms outside. -/
 noncomputable def KPe (n d : ℕ) (e : Fin n → ℕ) (x : Fin n → I) : ℝ :=
@@ -2149,24 +1063,603 @@ theorem card_suff_ge {A B : Finset (Fin n)} {τ : Equiv.Perm (Fin n)} (h : Typed
       simp only [pow_zero, one_mul]
       exact le_rfl
 
-end PairSwap
+/-- Stable matchings satisfy the sufficient event of the trivial typed pair. -/
+theorem stable_suff (p : Profile n m) (μ : Matching n m) (hs : IsStable p μ) :
+    Suff p μ ∅ ∅ 1 := by
+  refine ⟨fun i => ⟨fun j hj => ?_, by simp⟩, by simp [WorkerOK]⟩
+  simp only [wk, threat2, phi, mem_filter, mem_univ, true_and, notMem_empty, if_false,
+    Equiv.Perm.one_apply] at hj ⊢
+  have hne : μ i ≠ j := by
+    rcases hj with h | ⟨k, hk, hki, -⟩
+    · exact h i
+    · exact fun e => hki (μ.injective (hk.trans e.symm))
+  refine lt_of_le_of_ne (not_lt.mp fun hlt => hs i j ⟨hne, hlt, fun k hk => ?_⟩)
+    fun e => hne ((p.firmRank i).injective e)
+  rcases hj with h | ⟨k', hk', -, -, hw⟩
+  · exact absurd hk (h k)
+  · rwa [μ.injective (hk.trans hk'.symm)]
 
-end OMA
+/-- The Knuth–Pittel bound for the expected number of stable matchings, workers' variables
+outside. -/
+theorem expected_le_int (n m : ℕ) :
+    expectedNumStableMatchings n m ≤
+      (m.descFactorial n : ℝ) * ∫ y : Fin n → I, ∏ i, hh (m - n) 0 y i := by
+  have hP : (0 : ℝ) < (Fintype.card (Profile n m) : ℝ) := by
+    rw [card_profile]
+    positivity
+  have h1 : expectedNumStableMatchings n m =
+      (Fintype.card (Profile n m) : ℝ)⁻¹ * ∑ p : Profile n m, (numStableMatchings p : ℝ) := by
+    unfold expectedNumStableMatchings uniformProfile
+    rw [PMF.integral_eq_sum, mul_sum]
+    refine sum_congr rfl fun p _ => ?_
+    simp [PMF.uniformOfFintype_apply]
+  have h2 : ∑ p : Profile n m, (numStableMatchings p : ℝ) =
+      ∑ μ : Matching n m, ((univ.filter fun p : Profile n m => IsStable p μ).card : ℝ) := by
+    simp only [numStableMatchings_eq, card_filter]
+    push_cast
+    rw [sum_comm]
+  have T : Typed (∅ : Finset (Fin n)) ∅ 1 := ⟨disjoint_empty_left _, by simp, by simp, fun _ _ _ => rfl⟩
+  have h3 : ∀ μ : Matching n m, ((univ.filter fun p : Profile n m => IsStable p μ).card : ℝ) ≤
+      (m.factorial : ℝ) ^ n * (n.factorial : ℝ) ^ m * ∫ y : Fin n → I, ∏ i, hh (m - n) 0 y i := by
+    intro μ
+    refine (Nat.cast_le.mpr (card_le_card (t := univ.filter fun p => Suff p μ ∅ ∅ 1)
+      fun p => by simpa using stable_suff p μ)).trans (le_of_eq ?_)
+    rw [card_suff_integral T μ]
+    have := integral_KPe_eq n (m - n) fun _ => 0
+    simp only [pow_zero, one_mul, prod_const_one] at this
+    rw [← this]
+    simp [KPe, OMA.A]
+  rw [h1, h2]
+  refine (mul_le_mul_of_nonneg_left (sum_le_sum fun μ _ => h3 μ) (by positivity)).trans
+    (le_of_eq ?_)
+  rw [sum_const, card_univ, Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin,
+    card_profile, nsmul_eq_mul]
+  push_cast
+  field_simp
+
+theorem hh_nonneg (d e' : ℕ) (y : Fin n → I) (i : Fin n) : 0 ≤ hh d e' y i := by
+  unfold hh
+  refine integral_nonneg fun t => ?_
+  have ht1 := t.2.2
+  refine mul_nonneg (mul_nonneg (pow_nonneg t.2.1 _) (pow_nonneg (by linarith) _))
+    (prod_nonneg fun k _ => ?_)
+  have h1 := mul_le_one₀ ht1 (y k).2.1 (y k).2.2
+  linarith
+
+/-
+# Part 5. Step C1: the pointwise upper bound for one extra worker
+-/
+
+/-- One plus the sum of the workers' variables. -/
+noncomputable def aa (y : Fin n → I) : ℝ := 1 + ∑ k, (y k : ℝ)
+
+theorem aa_sub (y : Fin n → I) (i : Fin n) :
+    aa y - (y i : ℝ) = 1 + ∑ k ∈ univ.erase i, (y k : ℝ) := by
+  unfold aa
+  rw [← add_sum_erase univ _ (mem_univ i)]
+  ring
+
+theorem one_le_aa_sub (y : Fin n → I) (i : Fin n) : 1 ≤ aa y - (y i : ℝ) := by
+  rw [aa_sub]
+  have h1 : 0 ≤ ∑ k ∈ univ.erase i, (y k : ℝ) := sum_nonneg fun k _ => (y k).2.1
+  linarith
+
+theorem one_le_aa (y : Fin n → I) : 1 ≤ aa y := by
+  have h1 := one_le_aa_sub y
+  unfold aa
+  have h2 : 0 ≤ ∑ k, (y k : ℝ) := sum_nonneg fun k _ => (y k).2.1
+  linarith
+
+theorem integral_I_exp_neg (c : ℝ) (hc : 0 < c) :
+    ∫ t : I, Real.exp (-(c * (t : ℝ))) = (1 - Real.exp (-c)) / c := by
+  rw [integral_I (fun t => Real.exp (-(c * t))),
+    intervalIntegral.integral_comp_mul_left (fun t => Real.exp (-t)) hc.ne',
+    intervalIntegral.integral_comp_neg, integral_exp]
+  simp [div_eq_inv_mul]
+
+theorem integral_I_exp_neg_le (c : ℝ) (hc : 0 < c) :
+    ∫ t : I, Real.exp (-(c * (t : ℝ))) ≤ 1 / c := by
+  rw [integral_I_exp_neg c hc]
+  gcongr
+  linarith [Real.exp_pos (-c)]
+
+theorem h_one_le (y : Fin n → I) (i : Fin n) : hh 1 0 y i ≤ 1 / (aa y - (y i : ℝ)) := by
+  have hcpos : 0 < aa y - (y i : ℝ) := by
+    have h1 := one_le_aa_sub y i
+    linarith
+  refine le_trans ?_ (integral_I_exp_neg_le _ hcpos)
+  unfold hh
+  simp only [pow_zero, one_mul]
+  refine integral_mono (integrable_of_continuous (by fun_prop))
+    (integrable_of_continuous (by fun_prop)) fun t => ?_
+  have ht0 := t.2.1
+  have ht1 := t.2.2
+  have hf0 : ∀ k : Fin n, 0 ≤ 1 - (t : ℝ) * (y k : ℝ) := by
+    intro k
+    have h1 := mul_le_one₀ ht1 (y k).2.1 (y k).2.2
+    linarith
+  have h1 : (1 - (t : ℝ)) ^ 1 ≤ Real.exp (-(t : ℝ)) := by
+    rw [pow_one]
+    have h3 := Real.add_one_le_exp (-(t : ℝ))
+    linarith
+  have h2 : ∏ k ∈ univ.erase i, (1 - (t : ℝ) * (y k : ℝ)) ≤
+      ∏ k ∈ univ.erase i, Real.exp (-(t : ℝ) * (y k : ℝ)) := by
+    refine prod_le_prod (fun k _ => hf0 k) (fun k _ => ?_)
+    have h3 := Real.add_one_le_exp (-(t : ℝ) * (y k : ℝ))
+    linarith
+  rw [← Real.exp_sum] at h2
+  calc (1 - (t : ℝ)) ^ 1 * ∏ k ∈ univ.erase i, (1 - (t : ℝ) * (y k : ℝ))
+      ≤ Real.exp (-(t : ℝ)) * Real.exp (∑ k ∈ univ.erase i, -(t : ℝ) * (y k : ℝ)) :=
+        mul_le_mul h1 h2 (prod_nonneg fun k _ => hf0 k) (Real.exp_pos _).le
+    _ = Real.exp (-((aa y - (y i : ℝ)) * t)) := by
+        rw [← Real.exp_add, aa_sub, ← mul_sum]
+        congr 1
+        ring
+
+/-- **Step C1.** For every `y`, the product of the firm-side integrals is at most `e / a ^ n`. -/
+theorem prod_h_one_le (y : Fin n → I) : ∏ i, hh 1 0 y i ≤ Real.exp 1 / aa y ^ n := by
+  have ha := one_le_aa y
+  have hapos : 0 < aa y := by linarith
+  have hcpos : ∀ i, 0 < aa y - (y i : ℝ) := fun i => by
+    have h1 := one_le_aa_sub y i
+    linarith
+  have h1 : ∏ i, hh 1 0 y i ≤ ∏ i, (1 / (aa y - (y i : ℝ))) :=
+    prod_le_prod (fun i _ => hh_nonneg 1 0 y i) (fun i _ => h_one_le y i)
+  have h2 : ∀ i, 1 / (aa y - (y i : ℝ)) ≤
+      (1 / aa y) * Real.exp ((y i : ℝ) / (aa y - (y i : ℝ))) := by
+    intro i
+    have h3 := Real.add_one_le_exp ((y i : ℝ) / (aa y - (y i : ℝ)))
+    have hc := hcpos i
+    have h4 : 1 / (aa y - (y i : ℝ)) =
+        (1 / aa y) * ((y i : ℝ) / (aa y - (y i : ℝ)) + 1) := by
+      field_simp
+      ring
+    rw [h4]
+    exact mul_le_mul_of_nonneg_left h3 (by positivity)
+  have h5 : ∑ i, (y i : ℝ) / (aa y - (y i : ℝ)) ≤ 1 := by
+    rcases le_total (∑ k, (y k : ℝ)) 1 with hs | hs
+    · calc ∑ i, (y i : ℝ) / (aa y - (y i : ℝ)) ≤ ∑ i, (y i : ℝ) :=
+            sum_le_sum fun i _ => div_le_self (y i).2.1 (one_le_aa_sub y i)
+        _ ≤ 1 := hs
+    · have hspos : 0 < ∑ k, (y k : ℝ) := by linarith
+      calc ∑ i, (y i : ℝ) / (aa y - (y i : ℝ)) ≤ ∑ i, (y i : ℝ) / (∑ k, (y k : ℝ)) :=
+            sum_le_sum fun i _ => div_le_div_of_nonneg_left (y i).2.1 hspos (by
+              unfold aa
+              have h6 := (y i).2.2
+              linarith)
+        _ = 1 := by rw [← sum_div, div_self hspos.ne']
+  calc ∏ i, hh 1 0 y i ≤ ∏ i, (1 / (aa y - (y i : ℝ))) := h1
+    _ ≤ ∏ i, ((1 / aa y) * Real.exp ((y i : ℝ) / (aa y - (y i : ℝ)))) :=
+        prod_le_prod (fun i _ => by have hc := hcpos i; positivity) (fun i _ => h2 i)
+    _ = (1 / aa y) ^ n * Real.exp (∑ i, (y i : ℝ) / (aa y - (y i : ℝ))) := by
+        rw [prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, Real.exp_sum]
+    _ ≤ (1 / aa y) ^ n * Real.exp 1 :=
+        mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr h5) (by positivity)
+    _ = Real.exp 1 / aa y ^ n := by
+        rw [one_div, inv_pow]
+        ring
+
+/-
+# Part 6. Step C2: the Laplace identity on the cube
+-/
+
+theorem integral_pow_mul_exp_Ioi (q : ℕ) {r : ℝ} (hr : 0 < r) :
+    ∫ t in Set.Ioi (0 : ℝ), t ^ q * Real.exp (-(r * t)) = (q.factorial : ℝ) / r ^ (q + 1) := by
+  have h := Real.integral_rpow_mul_exp_neg_mul_Ioi (a := ((q + 1 : ℕ) : ℝ)) (by positivity) hr
+  have h1 : (((q + 1 : ℕ) : ℝ) - 1) = (q : ℝ) := by
+    push_cast
+    ring
+  rw [h1] at h
+  simp only [Real.rpow_natCast] at h
+  rw [h]
+  push_cast
+  rw [Real.Gamma_nat_eq_factorial, one_div, inv_pow]
+  ring
+
+theorem integrableOn_pow_mul_exp (q : ℕ) :
+    IntegrableOn (fun t : ℝ => t ^ q * Real.exp (-t)) (Set.Ioi 0) := by
+  have h := integral_pow_mul_exp_Ioi q one_pos
+  simp only [one_mul] at h
+  refine Integrable.of_integral_ne_zero ?_
+  rw [h]
+  positivity
+
+/-- **Step C2 (Laplace identity).** A negative power of `a = 1 + Σ y` against a product weight on
+the cube is a one-dimensional integral of a product of one-dimensional integrals. -/
+theorem laplace (p : ℕ) (hp : 1 ≤ p) (θ : ℝ) (hθ : 0 ≤ θ) (f : Fin n → I → ℝ)
+    (hf : ∀ j, Continuous (f j)) :
+    ∫ y : Fin n → I, (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) / aa y ^ p =
+      (1 / ((p - 1).factorial : ℝ)) * ∫ l in Set.Ioi (0 : ℝ),
+        l ^ (p - 1) * Real.exp (-(l + θ)) *
+          ∏ j, ∫ t : I, f j t * Real.exp (-((l + θ) * (t : ℝ))) := by
+  have hfact : ((p - 1).factorial : ℝ) ≠ 0 := by positivity
+  let Φ : (Fin n → I) → ℝ → ℝ := fun y l =>
+    (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) * (l ^ (p - 1) * Real.exp (-(aa y * l)))
+  have hcontf : Continuous fun y : Fin n → I => ∏ j, f j (y j) :=
+    continuous_finsetProd _ fun j _ => (hf j).comp (continuous_apply j)
+  have hconta : Continuous fun y : Fin n → I => aa y := by
+    unfold aa
+    fun_prop
+  have hpt : ∀ y : Fin n → I, (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) / aa y ^ p =
+      (1 / ((p - 1).factorial : ℝ)) * ∫ l in Set.Ioi (0 : ℝ), Φ y l := by
+    intro y
+    have ha : 0 < aa y := lt_of_lt_of_le one_pos (one_le_aa y)
+    show _ = _ * ∫ l in Set.Ioi (0 : ℝ),
+      (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) * (l ^ (p - 1) * Real.exp (-(aa y * l)))
+    rw [integral_const_mul, integral_pow_mul_exp_Ioi (p - 1) ha, Nat.sub_add_cancel hp]
+    field_simp
+  have hint : Integrable (Function.uncurry Φ)
+      ((volume : Measure (Fin n → I)).prod (volume.restrict (Set.Ioi (0 : ℝ)))) := by
+    have hg1 : Integrable (fun y : Fin n → I => |∏ j, f j (y j)|) volume :=
+      integrable_of_continuous hcontf.abs
+    have hdom := hg1.mul_prod (integrableOn_pow_mul_exp (p - 1))
+    have hae : ∀ᵐ z ∂((volume : Measure (Fin n → I)).prod (volume.restrict (Set.Ioi (0 : ℝ)))),
+        z.2 ∈ Set.Ioi (0 : ℝ) := by
+      have h1 : (volume : Measure (Fin n → I)).prod (volume.restrict (Set.Ioi (0 : ℝ))) =
+          ((volume : Measure (Fin n → I)).prod volume).restrict
+            (Set.univ ×ˢ Set.Ioi (0 : ℝ)) := by
+        rw [← Measure.prod_restrict, Measure.restrict_univ]
+      rw [h1]
+      exact (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioi)).mono fun z hz => hz.2
+    refine hdom.mono' ?_ ?_
+    · refine Continuous.aestronglyMeasurable ?_
+      show Continuous fun z : (Fin n → I) × ℝ =>
+        (∏ j, f j (z.1 j)) * Real.exp (-(θ * aa z.1)) *
+          (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2)))
+      have h2 : Continuous fun z : (Fin n → I) × ℝ => ∏ j, f j (z.1 j) :=
+        hcontf.comp continuous_fst
+      have h3 : Continuous fun z : (Fin n → I) × ℝ => aa z.1 := hconta.comp continuous_fst
+      fun_prop
+    · filter_upwards [hae] with z hz
+      have hl : 0 < z.2 := hz
+      have ha := one_le_aa z.1
+      have h4 : Function.uncurry Φ z = (∏ j, f j (z.1 j)) *
+          (Real.exp (-(θ * aa z.1)) * (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2)))) := by
+        show (∏ j, f j (z.1 j)) * Real.exp (-(θ * aa z.1)) *
+          (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2))) = _
+        ring
+      rw [h4, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+      rw [abs_of_nonneg (by positivity)]
+      have h5 : Real.exp (-(θ * aa z.1)) ≤ 1 := by
+        rw [Real.exp_le_one_iff]
+        have h6 : 0 ≤ θ * aa z.1 := mul_nonneg hθ (by linarith)
+        linarith
+      have h7 : Real.exp (-(aa z.1 * z.2)) ≤ Real.exp (-z.2) := by
+        rw [Real.exp_le_exp]
+        nlinarith
+      have h8 : 0 ≤ z.2 ^ (p - 1) := pow_nonneg hl.le _
+      calc Real.exp (-(θ * aa z.1)) * (z.2 ^ (p - 1) * Real.exp (-(aa z.1 * z.2)))
+          ≤ 1 * (z.2 ^ (p - 1) * Real.exp (-z.2)) :=
+            mul_le_mul h5 (mul_le_mul_of_nonneg_left h7 h8) (by positivity) zero_le_one
+        _ = z.2 ^ (p - 1) * Real.exp (-z.2) := one_mul _
+  simp only [hpt]
+  rw [integral_const_mul]
+  congr 1
+  rw [integral_integral_swap hint]
+  refine setIntegral_congr_fun measurableSet_Ioi fun l _ => ?_
+  show ∫ y : Fin n → I, Φ y l = l ^ (p - 1) * Real.exp (-(l + θ)) *
+    ∏ j, ∫ t : I, f j t * Real.exp (-((l + θ) * (t : ℝ)))
+  rw [← integral_fintype_prod_volume_eq_prod
+    (fun j (t : I) => f j t * Real.exp (-((l + θ) * (t : ℝ)))), ← integral_const_mul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+  show (∏ j, f j (y j)) * Real.exp (-(θ * aa y)) * (l ^ (p - 1) * Real.exp (-(aa y * l))) =
+    l ^ (p - 1) * Real.exp (-(l + θ)) * ∏ j, (f j (y j) * Real.exp (-((l + θ) * (y j : ℝ))))
+  have e1 : Real.exp (-(θ * aa y)) * Real.exp (-(aa y * l)) =
+      Real.exp (-(l + θ)) * ∏ j, Real.exp (-((l + θ) * (y j : ℝ))) := by
+    rw [← Real.exp_sum, ← Real.exp_add, ← Real.exp_add, sum_neg_distrib, ← mul_sum]
+    congr 1
+    unfold aa
+    ring
+  rw [prod_mul_distrib]
+  linear_combination ((∏ j, f j (y j)) * l ^ (p - 1)) * e1
+
+/-
+# Part 7. Step C3: the one-dimensional integral
+-/
+
+theorem integrableOn_exp_neg : IntegrableOn (fun t : ℝ => Real.exp (-t)) (Set.Ioi 0) := by
+  simpa using integrableOn_pow_mul_exp 0
+
+theorem integral_exp_neg_Ioi : ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) = 1 := by
+  simpa using integral_pow_mul_exp_Ioi 0 one_pos
+
+theorem one_sub_exp_neg_mem {l : ℝ} (hl : 0 < l) :
+    0 ≤ 1 - Real.exp (-l) ∧ 1 - Real.exp (-l) ≤ 1 := by
+  have h1 : Real.exp (-l) ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    linarith
+  have h2 := Real.exp_pos (-l)
+  constructor <;> linarith
+
+theorem integrableOn_exp_mul_pow (N : ℕ) :
+    IntegrableOn (fun l : ℝ => Real.exp (-l) * (1 - Real.exp (-l)) ^ N) (Set.Ioi 0) := by
+  refine Integrable.mono' integrableOn_exp_neg
+    (Continuous.aestronglyMeasurable (by fun_prop)) ?_
+  refine (ae_restrict_mem measurableSet_Ioi).mono fun l hl => ?_
+  have h := one_sub_exp_neg_mem (show (0 : ℝ) < l from hl)
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (pow_nonneg h.1 _))]
+  exact mul_le_of_le_one_right (Real.exp_pos _).le (pow_le_one₀ h.1 h.2)
+
+theorem integral_exp_mul_pow_Ioi (N : ℕ) :
+    ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ N = 1 / ((N : ℝ) + 1) := by
+  have hN : ((N : ℝ) + 1) ≠ 0 := by positivity
+  have hderiv : ∀ l ∈ Set.Ioi (0 : ℝ),
+      HasDerivAt (fun l : ℝ => (1 - Real.exp (-l)) ^ (N + 1) / ((N : ℝ) + 1))
+        (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) l := by
+    intro l _
+    have h1 : HasDerivAt (fun l : ℝ => 1 - Real.exp (-l)) (Real.exp (-l)) l := by
+      have h2 := ((hasDerivAt_neg l).exp).const_sub 1
+      simpa using h2
+    have h3 := (h1.pow (N + 1)).div_const ((N : ℝ) + 1)
+    refine h3.congr_deriv ?_
+    push_cast
+    field_simp
+  have htend : Tendsto (fun l : ℝ => (1 - Real.exp (-l)) ^ (N + 1) / ((N : ℝ) + 1)) atTop
+      (𝓝 (1 / ((N : ℝ) + 1))) := by
+    have h1 : Tendsto (fun l : ℝ => Real.exp (-l)) atTop (𝓝 0) :=
+      Real.tendsto_exp_neg_atTop_nhds_zero
+    have h2 := (((tendsto_const_nhds (x := (1 : ℝ))).sub h1).pow (N + 1)).div_const ((N : ℝ) + 1)
+    simpa using h2
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto
+    (Continuous.continuousWithinAt (by fun_prop)) hderiv (integrableOn_exp_mul_pow N) htend
+  rw [h]
+  simp
+
+/-- **Step C3.** The integral that controls the mean. -/
+theorem I0_le (N : ℕ) (hN : 1 ≤ N) (L : ℝ) (hL : 0 < L) :
+    ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l ≤
+      2 / L * (1 / ((N : ℝ) + 1)) + (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
+  have hc0 : 0 ≤ 1 - Real.exp (-(L / 2)) := (one_sub_exp_neg_mem (by positivity)).1
+  have hrhs : ∫ l in Set.Ioi (0 : ℝ), (2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) +
+      Real.exp (-l) * (1 - Real.exp (-(L / 2))) ^ (N - 1)) =
+      2 / L * (1 / ((N : ℝ) + 1)) + (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
+    rw [integral_add ((integrableOn_exp_mul_pow N).const_mul _)
+      (integrableOn_exp_neg.mul_const _), integral_const_mul, integral_mul_const,
+      integral_exp_mul_pow_Ioi, integral_exp_neg_Ioi, one_mul]
+  rw [← hrhs]
+  refine integral_mono_of_nonneg ?_ ?_ ?_
+  · refine (ae_restrict_mem measurableSet_Ioi).mono fun l hl => ?_
+    have h := one_sub_exp_neg_mem (show (0 : ℝ) < l from hl)
+    exact div_nonneg (mul_nonneg (Real.exp_pos _).le (pow_nonneg h.1 _)) (le_of_lt hl)
+  · exact ((integrableOn_exp_mul_pow N).const_mul _).add (integrableOn_exp_neg.mul_const _)
+  · refine (ae_restrict_mem measurableSet_Ioi).mono fun l hl => ?_
+    have hl0 : (0 : ℝ) < l := hl
+    have h := one_sub_exp_neg_mem hl0
+    have he := Real.exp_pos (-l)
+    have hpow : 0 ≤ (1 - Real.exp (-l)) ^ N := pow_nonneg h.1 _
+    show Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l ≤
+      2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) +
+        Real.exp (-l) * (1 - Real.exp (-(L / 2))) ^ (N - 1)
+    rcases le_or_gt (L / 2) l with hcase | hcase
+    · have h1 : Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l ≤
+          2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) := by
+        rw [div_eq_mul_inv, mul_comm (2 / L)]
+        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg he.le hpow)
+        rw [inv_le_comm₀ hl0 (by positivity)]
+        rw [inv_div]
+        exact hcase
+      have h2 : 0 ≤ Real.exp (-l) * (1 - Real.exp (-(L / 2))) ^ (N - 1) :=
+        mul_nonneg he.le (pow_nonneg hc0 _)
+      linarith
+    · have h1 : (1 - Real.exp (-l)) ^ N / l ≤ (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
+        have h3 : 1 - Real.exp (-l) ≤ l := by
+          have h4 := Real.add_one_le_exp (-l)
+          linarith
+        have h5 : (1 - Real.exp (-l)) ^ N = (1 - Real.exp (-l)) ^ (N - 1) * (1 - Real.exp (-l)) := by
+          rw [← pow_succ, Nat.sub_add_cancel hN]
+        have h6 : (1 - Real.exp (-l)) ^ (N - 1) ≤ (1 - Real.exp (-(L / 2))) ^ (N - 1) := by
+          refine pow_le_pow_left₀ h.1 ?_ _
+          have h7 : Real.exp (-(L / 2)) ≤ Real.exp (-l) := by
+            rw [Real.exp_le_exp]
+            linarith
+          linarith
+        rw [h5, mul_div_assoc]
+        calc (1 - Real.exp (-l)) ^ (N - 1) * ((1 - Real.exp (-l)) / l)
+            ≤ (1 - Real.exp (-l)) ^ (N - 1) * 1 :=
+              mul_le_mul_of_nonneg_left ((div_le_one hl0).mpr h3) (pow_nonneg h.1 _)
+          _ = (1 - Real.exp (-l)) ^ (N - 1) := mul_one _
+          _ ≤ _ := h6
+      have h2 : 0 ≤ 2 / L * (Real.exp (-l) * (1 - Real.exp (-l)) ^ N) := by positivity
+      have h8 : Real.exp (-l) * (1 - Real.exp (-l)) ^ N / l =
+          Real.exp (-l) * ((1 - Real.exp (-l)) ^ N / l) := by ring
+      rw [h8]
+      have h9 := mul_le_mul_of_nonneg_left h1 he.le
+      linarith
+
+/-
+# Part 8. Step C: the mean is at most `10 n / log n` with one extra worker
+-/
+
+/-- The integral of `a ^ (-n)` over the cube. -/
+theorem integral_inv_aa_pow (n : ℕ) (hn : 1 ≤ n) :
+    ∫ y : Fin n → I, 1 / aa y ^ n = (1 / ((n - 1).factorial : ℝ)) *
+      ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ n / l := by
+  have h := laplace (n := n) n hn 0 le_rfl (fun _ _ => 1) (fun _ => continuous_const)
+  simp only [prod_const_one, zero_mul, neg_zero, Real.exp_zero, one_mul, add_zero] at h
+  rw [h]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun l hl => ?_
+  have hl0 : (0 : ℝ) < l := hl
+  simp only [integral_I_exp_neg l hl0, prod_const, card_univ, Fintype.card_fin]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [Nat.add_sub_cancel_left, div_pow]
+  field_simp
+  ring
+
+/-- The mean as an explicit expression (before the numerical simplification). -/
+theorem expected_le_aux (n : ℕ) (hn : 2 ≤ n) :
+    expectedNumStableMatchings n (n + 1) ≤
+      Real.exp 1 * n * (n + 1) * (2 / Real.log n * (1 / ((n : ℝ) + 1)) +
+        (1 - Real.exp (-(Real.log n / 2))) ^ (n - 1)) := by
+  have hn1 : 1 ≤ n := by omega
+  have hL : 0 < Real.log n := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
+  have hconta : Continuous fun y : Fin n → I => aa y := by
+    unfold aa
+    fun_prop
+  have hint : Integrable (fun y : Fin n → I => Real.exp 1 / aa y ^ n) volume := by
+    refine integrable_of_continuous ?_
+    refine Continuous.div continuous_const (hconta.pow n) fun y => ?_
+    have h1 := one_le_aa y
+    positivity
+  have h1 : ∫ y : Fin n → I, ∏ i, hh 1 0 y i ≤ ∫ y : Fin n → I, Real.exp 1 / aa y ^ n :=
+    integral_mono_of_nonneg
+      (Filter.Eventually.of_forall fun y => prod_nonneg fun i _ => hh_nonneg 1 0 y i) hint
+      (Filter.Eventually.of_forall fun y => prod_h_one_le y)
+  have h2 : ∫ y : Fin n → I, Real.exp 1 / aa y ^ n =
+      Real.exp 1 * ∫ y : Fin n → I, 1 / aa y ^ n := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+    show Real.exp 1 / aa y ^ n = Real.exp 1 * (1 / aa y ^ n)
+    ring
+  have h3 := I0_le n hn1 (Real.log n) hL
+  have hdf : (n + 1).descFactorial n = (n + 1).factorial := by
+    have h4 := Nat.factorial_mul_descFactorial (show n ≤ n + 1 by omega)
+    rw [Nat.add_sub_cancel_left, Nat.factorial_one, one_mul] at h4
+    exact h4
+  have hfact : ((n + 1).factorial : ℝ) = ((n : ℝ) + 1) * n * ((n - 1).factorial : ℝ) := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn1
+    rw [Nat.add_sub_cancel_left, Nat.factorial_succ, show 1 + k = k + 1 by ring,
+      Nat.factorial_succ]
+    push_cast
+    ring
+  have hfpos : (0 : ℝ) < ((n - 1).factorial : ℝ) := by positivity
+  refine (expected_le_int n (n + 1)).trans ?_
+  rw [Nat.add_sub_cancel_left, hdf]
+  calc ((n + 1).factorial : ℝ) * ∫ y : Fin n → I, ∏ i, hh 1 0 y i
+      ≤ ((n + 1).factorial : ℝ) * (Real.exp 1 * ((1 / ((n - 1).factorial : ℝ)) *
+          ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ n / l)) := by
+        rw [← integral_inv_aa_pow n hn1, ← h2]
+        exact mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ = Real.exp 1 * n * (n + 1) *
+          ∫ l in Set.Ioi (0 : ℝ), Real.exp (-l) * (1 - Real.exp (-l)) ^ n / l := by
+        rw [hfact]
+        field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left h3 (by positivity)
+
+/-- The exponentially small term. -/
+theorem tail_small (n : ℕ) (hn : 200000 ≤ n) :
+    Real.exp 1 * n * (n + 1) * (1 - Real.exp (-(Real.log n / 2))) ^ (n - 1) ≤
+      4 * n / Real.log n := by
+  have hn1 : 1 ≤ n := by omega
+  have hnR : (200000 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hL : 0 < Real.log n := Real.log_pos (by linarith)
+  have hLn : Real.log n ≤ n := by
+    have h1 := Real.log_le_sub_one_of_pos hn0
+    linarith
+  set x := Real.exp (-(Real.log n / 2)) with hx
+  have hx0 : 0 < x := Real.exp_pos _
+  have hx1 : x ≤ 1 := by
+    rw [hx, Real.exp_le_one_iff]
+    linarith
+  have hxx : x * x = 1 / n := by
+    rw [hx, ← Real.exp_add, show -(Real.log n / 2) + -(Real.log n / 2) = -Real.log n by ring,
+      Real.exp_neg, Real.exp_log hn0, one_div]
+  have hxn : x * n = 1 / x := by
+    field_simp
+    have h1 : x * x * n = 1 := by
+      rw [hxx]
+      field_simp
+    linarith
+  have h1 : (1 - x) ^ (n - 1) ≤ Real.exp (-(x * ((n - 1 : ℕ) : ℝ))) := by
+    have h2 : 1 - x ≤ Real.exp (-x) := by
+      have h3 := Real.add_one_le_exp (-x)
+      linarith
+    have h4 := pow_le_pow_left₀ (by linarith : (0 : ℝ) ≤ 1 - x) h2 (n - 1)
+    rw [← Real.exp_nat_mul] at h4
+    rw [show -(x * ((n - 1 : ℕ) : ℝ)) = ((n - 1 : ℕ) : ℝ) * -x by ring]
+    exact h4
+  have h5 : 1 / x - 1 ≤ x * ((n - 1 : ℕ) : ℝ) := by
+    rw [Nat.cast_sub hn1, Nat.cast_one, mul_sub, hxn]
+    linarith
+  have hs0 : 0 < 1 / x := by positivity
+  have h6 : (1 / x) ^ 6 / 46656 ≤ Real.exp (1 / x) := by
+    have h7 := Real.add_one_le_exp (1 / x / 6)
+    have h8 : (1 / x / 6) ^ 6 ≤ Real.exp (1 / x / 6) ^ 6 :=
+      pow_le_pow_left₀ (by positivity) (by linarith) 6
+    rw [← Real.exp_nat_mul] at h8
+    have h9 : ((6 : ℕ) : ℝ) * (1 / x / 6) = 1 / x := by
+      push_cast
+      ring
+    rw [h9] at h8
+    have h10 : (1 / x / 6) ^ 6 = (1 / x) ^ 6 / 46656 := by
+      rw [div_pow]
+      norm_num
+    linarith
+  have hs6 : (1 / x) ^ 6 = (n : ℝ) ^ 3 := by
+    have h7 : (1 / x) ^ 2 = n := by
+      rw [div_pow, one_pow, pow_two, hxx]
+      field_simp
+    calc (1 / x) ^ 6 = ((1 / x) ^ 2) ^ 3 := by ring
+      _ = (n : ℝ) ^ 3 := by rw [h7]
+  rw [hs6] at h6
+  have hn3 : (0 : ℝ) < (n : ℝ) ^ 3 := by positivity
+  have h11 : (1 - x) ^ (n - 1) ≤ Real.exp 1 * 46656 / (n : ℝ) ^ 3 := by
+    have h12 : Real.exp (-(x * ((n - 1 : ℕ) : ℝ))) ≤ Real.exp (1 - 1 / x) := by
+      rw [Real.exp_le_exp]
+      linarith
+    have h13 : Real.exp (1 - 1 / x) = Real.exp 1 / Real.exp (1 / x) := by
+      rw [Real.exp_sub]
+    have h14 : Real.exp 1 / Real.exp (1 / x) ≤ Real.exp 1 / ((n : ℝ) ^ 3 / 46656) :=
+      div_le_div_of_nonneg_left (Real.exp_pos 1).le (by positivity) h6
+    have h15 : Real.exp 1 / ((n : ℝ) ^ 3 / 46656) = Real.exp 1 * 46656 / (n : ℝ) ^ 3 := by
+      field_simp
+    linarith
+  have he : Real.exp 1 * Real.exp 1 ≤ 8 := by
+    have h16 := Real.exp_one_lt_d9
+    have h17 := Real.exp_pos 1
+    nlinarith
+  have h18 : Real.exp 1 * n * (n + 1) * (1 - x) ^ (n - 1) ≤
+      Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656 / (n : ℝ) ^ 3) :=
+    mul_le_mul_of_nonneg_left h11 (by positivity)
+  have h19 : Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656 / (n : ℝ) ^ 3) ≤
+      4 * n / Real.log n := by
+    rw [← mul_div_assoc, div_le_div_iff₀ hn3 hL]
+    have h20 : Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656) * Real.log n ≤
+        8 * n * (2 * n) * 46656 * n := by
+      have h21 : Real.exp 1 * n * (n + 1) * (Real.exp 1 * 46656) * Real.log n =
+          (Real.exp 1 * Real.exp 1) * (n * (n + 1) * 46656 * Real.log n) := by ring
+      rw [h21]
+      have h22 : (n : ℝ) * (n + 1) * 46656 * Real.log n ≤ n * (2 * n) * 46656 * n := by
+        have h23 : (n : ℝ) + 1 ≤ 2 * n := by linarith
+        have h24 : (n : ℝ) * (n + 1) * 46656 ≤ n * (2 * n) * 46656 := by nlinarith
+        calc (n : ℝ) * (n + 1) * 46656 * Real.log n ≤ n * (2 * n) * 46656 * Real.log n :=
+              mul_le_mul_of_nonneg_right h24 hL.le
+          _ ≤ n * (2 * n) * 46656 * n := mul_le_mul_of_nonneg_left hLn (by positivity)
+      calc Real.exp 1 * Real.exp 1 * (n * (n + 1) * 46656 * Real.log n)
+          ≤ 8 * (n * (2 * n) * 46656 * n) :=
+            mul_le_mul he h22 (by positivity) (by norm_num)
+        _ = 8 * n * (2 * n) * 46656 * n := by ring
+    have h25 : 8 * (n : ℝ) * (2 * n) * 46656 * n ≤ 4 * n * (n : ℝ) ^ 3 := by
+      have h26 : (746496 : ℝ) ≤ 4 * n := by linarith
+      nlinarith [hn3]
+    linarith
+  linarith
+
+/-- **Step C.** With `n` firms and `n + 1` workers the expected number of stable matchings is at
+most `10 n / log n`, for `n ≥ 200000`. -/
+theorem expected_le (n : ℕ) (hn : 200000 ≤ n) :
+    expectedNumStableMatchings n (n + 1) ≤ 10 * n / Real.log n := by
+  have hnR : (200000 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hL : 0 < Real.log n := Real.log_pos (by linarith)
+  have h1 := expected_le_aux n (by omega)
+  have h2 := tail_small n hn
+  have he := Real.exp_one_lt_d9
+  have h3 : Real.exp 1 * n * (n + 1) * (2 / Real.log n * (1 / ((n : ℝ) + 1))) =
+      2 * Real.exp 1 * n / Real.log n := by
+    field_simp
+  have h4 : 2 * Real.exp 1 * n / Real.log n ≤ 6 * n / Real.log n := by
+    rw [div_le_div_iff_of_pos_right hL]
+    nlinarith
+  have h5 : 6 * (n : ℝ) / Real.log n + 4 * n / Real.log n = 10 * n / Real.log n := by ring
+  rw [mul_add] at h1
+  linarith
 
 /-
 # Part 14. Step B: the second moment dominates the sum over typed pairs (Lemma B3)
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section SecondMoment
-
-variable {n m : ℕ}
 
 /-- The permutations that derange `C` and fix everything else. -/
 noncomputable def Der (C : Finset (Fin n)) : Finset (Equiv.Perm (Fin n)) :=
@@ -2406,22 +1899,9 @@ theorem second_moment_ge (n m : ℕ) :
   rw [inv_mul_eq_div, le_div_iff₀ hP]
   linarith
 
-end SecondMoment
-
-end OMA
-
 /-
 # Part 15. Step D1: one-dimensional integrals and the pointwise lower bound
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Eints
 
 /-- The integral of `t ^ j * exp (-(l t))` over the unit interval. -/
 noncomputable def Eint (j : ℕ) (l : ℝ) : ℝ :=
@@ -2429,22 +1909,6 @@ noncomputable def Eint (j : ℕ) (l : ℝ) : ℝ :=
 
 theorem Eint_nonneg (j : ℕ) (l : ℝ) : 0 ≤ Eint j l :=
   integral_nonneg fun t => mul_nonneg (pow_nonneg t.2.1 _) (Real.exp_pos _).le
-
-theorem Eint_le_one (j : ℕ) {l : ℝ} (hl : 0 ≤ l) : Eint j l ≤ 1 := by
-  unfold Eint
-  have h : ∫ _t : I, (1 : ℝ) = 1 := by simp
-  rw [← h]
-  refine integral_mono (integrable_of_continuous (by fun_prop))
-    (integrable_of_continuous (by fun_prop)) fun t => ?_
-  show (t : ℝ) ^ j * Real.exp (-(l * (t : ℝ))) ≤ 1
-  have h1 : (t : ℝ) ^ j ≤ 1 := pow_le_one₀ t.2.1 t.2.2
-  have h2 : Real.exp (-(l * (t : ℝ))) ≤ 1 := by
-    rw [Real.exp_le_one_iff]
-    have h3 := mul_nonneg hl t.2.1
-    linarith
-  calc (t : ℝ) ^ j * Real.exp (-(l * (t : ℝ))) ≤ 1 * 1 :=
-        mul_le_mul h1 h2 (Real.exp_pos _).le zero_le_one
-    _ = 1 := one_mul 1
 
 /-- Integration by parts. -/
 theorem Eint_succ (j : ℕ) (l : ℝ) :
@@ -2532,12 +1996,6 @@ theorem Eint_add_two_le (e : ℕ) (he : e ≤ 1) {l : ℝ} (hl : 0 < l) :
     rw [div_le_div_iff_of_pos_right (by positivity)]
     nlinarith
   linarith
-
-end Eints
-
-section Pointwise
-
-variable {n : ℕ}
 
 /-- The sum of the squares of the workers' variables. -/
 noncomputable def qq (y : Fin n → I) : ℝ := ∑ k, (y k : ℝ) ^ 2
@@ -2697,24 +2155,9 @@ theorem hh_ge (y : Fin n → I) (i : Fin n) (e' : ℕ) (he : e' ≤ 1) :
     rw [h6, Eint_one ha]
     linarith
 
-end Pointwise
-
-end OMA
-
 /-
 # Part 16. Step D2: the tangent-line bound and its integrated form
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section D2
-
-variable {n : ℕ}
 
 theorem aa_pos (y : Fin n → I) : 0 < aa y := lt_of_lt_of_le one_pos (one_le_aa y)
 
@@ -2739,14 +2182,6 @@ theorem eps_nonneg (y : Fin n → I) : 0 ≤ eps y := by
   have h2 := qq_nonneg y
   positivity
 
-theorem hh_nonneg (d e' : ℕ) (y : Fin n → I) (i : Fin n) : 0 ≤ hh d e' y i := by
-  unfold hh
-  refine integral_nonneg fun t => ?_
-  have ht1 := t.2.2
-  refine mul_nonneg (mul_nonneg (pow_nonneg t.2.1 _) (pow_nonneg (by linarith) _))
-    (prod_nonneg fun k _ => ?_)
-  have h1 := mul_le_one₀ ht1 (y k).2.1 (y k).2.2
-  linarith
 
 theorem exp_neg_two_mul_le {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1 / 2) :
     Real.exp (-(2 * z)) ≤ 1 - z := by
@@ -2875,24 +2310,9 @@ theorem JJ_ge (D : Finset (Fin n)) (K : ℝ) (hK : 0 ≤ K) :
   · exact mul_le_mul_of_nonneg_left (prod_hh_ge y D K hK)
       (prod_nonneg fun k _ => pow_nonneg (y k).2.1 _)
 
-end D2
-
-end OMA
-
 /-
 # Part 17. The main term as a one-dimensional integral, and the weight `ww`
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Wfun
-
-variable {n : ℕ}
 
 /-- The one-dimensional weight: `TT n D = (1 / (n + k - 1)!) ∫ ww`. -/
 noncomputable def ww (n : ℕ) (D : Finset (Fin n)) (l : ℝ) : ℝ :=
@@ -2940,12 +2360,6 @@ theorem ww_le_inv (hn : 1 ≤ n) (D : Finset (Fin n)) {l : ℝ} (hl : 0 < l) :
   rw [← h2]
   exact mul_le_mul_of_nonneg_left h1 (by positivity)
 
-theorem ww_le_pow (D : Finset (Fin n)) {l : ℝ} (hl : 0 ≤ l) :
-    ww n D l ≤ l ^ (n + D.card - 1) * Real.exp (-l) := by
-  unfold ww
-  refine mul_le_of_le_one_right (by positivity) ?_
-  exact prod_le_one (fun j _ => Eint_nonneg _ _) (fun j _ => Eint_le_one _ hl)
-
 theorem aa_le (y : Fin n → I) : aa y ≤ n + 1 := by
   unfold aa
   have h1 : ∑ k, (y k : ℝ) ≤ ∑ _k : Fin n, (1 : ℝ) := sum_le_sum fun k _ => (y k).2.2
@@ -2980,32 +2394,9 @@ theorem integrableOn_ww (hn : 1 ≤ n) (D : Finset (Fin n)) :
   rw [h0, mul_zero] at h
   linarith
 
-theorem integral_ww_pos (hn : 1 ≤ n) (D : Finset (Fin n)) :
-    0 < ∫ l in Set.Ioi (0 : ℝ), ww n D l := by
-  have h := TT_eq hn D
-  have hp := TT_pos D
-  rw [h] at hp
-  have hf : (0 : ℝ) < 1 / ((n + D.card - 1).factorial : ℝ) := by positivity
-  exact (mul_pos_iff_of_pos_left hf).mp hp
-
-end Wfun
-
-end OMA
-
 /-
 # Part 18. Steps D4 and D5: the correction term
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Correction
-
-variable {n : ℕ}
 
 theorem one_add_mul_exp_neg_le {a : ℝ} (ha : 0 < a) : (1 + a) * Real.exp (-a) ≤ 16 / a ^ 2 := by
   have h1 := Real.add_one_le_exp (a / 4)
@@ -3036,30 +2427,15 @@ theorem eps_le (y : Fin n → I) : eps y ≤ (22 + 6 * qq y) / aa y ^ 2 := by
   rw [h2]
   linarith
 
-theorem integrableOn_id_mul_exp :
-    IntegrableOn (fun l : ℝ => l * Real.exp (-(l / 2))) (Set.Ioi 0) := by
+theorem integral_id_mul_exp : ∫ l in Set.Ioi (0 : ℝ), l * Real.exp (-(l / 2)) = 4 := by
   have h := integral_pow_mul_exp_Ioi 1 (show (0 : ℝ) < 1 / 2 by norm_num)
-  have hfun : (fun l : ℝ => l * Real.exp (-(l / 2))) =
-      fun l : ℝ => l ^ 1 * Real.exp (-(1 / 2 * l)) := by
-    funext l
-    rw [pow_one]
-    congr 2
-    ring
-  rw [hfun]
-  refine Integrable.of_integral_ne_zero ?_
+  simp only [pow_one, one_div, ← div_eq_inv_mul] at h
   rw [h]
   norm_num
 
-theorem integral_id_mul_exp : ∫ l in Set.Ioi (0 : ℝ), l * Real.exp (-(l / 2)) = 4 := by
-  have h := integral_pow_mul_exp_Ioi 1 (show (0 : ℝ) < 1 / 2 by norm_num)
-  have hfun : (fun l : ℝ => l * Real.exp (-(l / 2))) =
-      fun l : ℝ => l ^ 1 * Real.exp (-(1 / 2 * l)) := by
-    funext l
-    rw [pow_one]
-    congr 2
-    ring
-  rw [hfun, h]
-  norm_num
+theorem integrableOn_id_mul_exp :
+    IntegrableOn (fun l : ℝ => l * Real.exp (-(l / 2))) (Set.Ioi 0) :=
+  Integrable.of_integral_ne_zero (by rw [integral_id_mul_exp]; norm_num)
 
 /-- **Step D4a.** The integral of `l ^ 2 * ww`. -/
 theorem integral_sq_ww_le (hn : 1 ≤ n) (D : Finset (Fin n)) (Λ : ℝ) (hΛ : 0 < Λ) :
@@ -3268,24 +2644,9 @@ theorem RRr_le (hn : 1 ≤ n) (D : Finset (Fin n)) (Λ : ℝ) (hΛ : 0 < Λ) :
           88 * Real.exp (-(Λ / 2))) := by ring
   linarith
 
-end Correction
-
-end OMA
-
 /-
 # Part 19. Steps D3, D6 and D7: the window bound and the lower bound for `JJ`
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Window
-
-variable {n : ℕ}
 
 theorem one_add_mul_exp_neg_anti {L l : ℝ} (hL : 0 ≤ L) (hl : L ≤ l) :
     (1 + l) * Real.exp (-l) ≤ (1 + L) * Real.exp (-L) := by
@@ -3581,24 +2942,9 @@ theorem JJ_lower (hn : 76 ≤ n) (D : Finset (Fin n)) (L : ℝ) (hL1 : 1 ≤ L)
   exact mul_le_mul_of_nonneg_left
     (mul_le_mul_of_nonneg_left hWge (by positivity)) (Real.exp_pos _).le
 
-end Window
-
-end OMA
-
 /-
 # Part 20. Step E: counting the typed pairs
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Summation
-
-variable {n : ℕ}
 
 /-- There are at least `numDerangements |C|` permutations deranging `C` and fixing the rest. -/
 theorem card_Der_ge (C : Finset (Fin n)) : numDerangements C.card ≤ (Der C).card := by
@@ -3753,22 +3099,9 @@ theorem sum_pairs_ge (M : ℕ) (hM : 2 * M ≤ n) (β : ℕ → ℝ) (hβ0 : ∀
   rw [mul_sum]
   exact sum_congr rfl fun b _ => by ring
 
-end Summation
-
-end OMA
-
 /-
 # Part 21. Step E: the second moment along `n = 16 P ^ 4`, and the refutation
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Finset
-open Classical
-open MeasureTheory unitInterval
-
-section Final
 
 /-- The arithmetic of one pair of sizes `(a, b)`. -/
 theorem term_ge (M n a b : ℕ) (hn : n = 16 * M ^ 2) (hM : 2 ≤ M) (ha2 : 2 ≤ a) (haM : a ≤ M)
@@ -4085,18 +3418,9 @@ theorem second_moment_lower (P n : ℕ) (hP : 200 ≤ P) (hn : n = 16 * P ^ 4) :
   refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
   nlinarith
 
-end Final
-
-end OMA
-
 /-
 # Part 22. The refutation
 -/
-
-namespace OMA
-
-open StableMarriage.Unbalanced
-open Filter
 
 /-- Pittel's second-moment bound fails with one extra worker: the ratio of the second moment to
 the squared mean is unbounded. -/

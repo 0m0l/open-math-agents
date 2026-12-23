@@ -22,9 +22,6 @@ theorem OMA.solution : OMA.R_SolitaryNumber_is_ten_solitary_R1_H3_R1_H2_R1.H1 :=
       · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h'')
       · exact hp5 ((Nat.prime_dvd_prime_iff_eq hp (by norm_num)).mp h'')
   set k := m / p ^ m.factorization p with hk
-  have hcop : Nat.Coprime (p ^ m.factorization p) k :=
-    (Nat.coprime_ordCompl hp hm.ne').pow_left _
-  have hsplit : p ^ m.factorization p * k = m := Nat.ordProj_mul_ordCompl_eq_self m p
   obtain ⟨X, hX⟩ : ∃ X, σ 1 (p ^ m.factorization p) = 1 + p * X := by
     rw [sigma_one_apply_prime_pow hp, Finset.sum_range_succ']
     refine ⟨∑ i ∈ Finset.range (m.factorization p), p ^ i, ?_⟩
@@ -32,7 +29,7 @@ theorem OMA.solution : OMA.R_SolitaryNumber_is_ten_solitary_R1_H3_R1_H2_R1.H1 :=
     congr 1
     exact Finset.sum_congr rfl (fun i _ => by ring)
   have hG : σ 1 m = σ 1 k + p * (X * σ 1 k) := by
-    rw [← hsplit, isMultiplicative_sigma.map_mul_of_coprime hcop, hX]
+    rw [← (Nat.ordProj_mul_ordCompl_eq_self m p), isMultiplicative_sigma.map_mul_of_coprime ((Nat.coprime_ordCompl hp hm.ne').pow_left _), hX]
     ring
   rw [hG] at hd
   exact hnd ((Nat.dvd_add_left (Dvd.intro _ rfl)).mp hd)

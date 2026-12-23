@@ -1,63 +1,29 @@
 import OMAStatements.S_oeis_a192252
-import Mathlib
 
-namespace A192252Aux
+-- Credit: @dreadloop (previous formal proof)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/293381
 
-open Polynomial in
-noncomputable def q : ℤ[X] := X ^ 2 - X - 1
-
-open Polynomial in
-lemma q_monic : q.Monic := by
-  have h : q = X ^ 2 - (X + 1) := by unfold q; ring
-  rw [h]
-  apply monic_X_pow_sub
-  have h1 : degree ((X : ℤ[X]) + 1) = 1 := by
-    have := degree_X_add_C (1 : ℤ)
-    simpa using this
-  rw [h1]
-  norm_num
-
-open Polynomial in
-noncomputable def c (k : ℕ) : ℤ := ((X : ℤ[X]) ^ k %ₘ q).coeff 0
-
-open Polynomial in
-lemma c_rec (k : ℕ) : c (k + 2) = c (k + 1) + c k := by
-  unfold c
-  have h : (X : ℤ[X]) ^ (k + 2) = X ^ (k + 1) + X ^ k + q * X ^ k := by unfold q; ring
-  rw [h, add_modByMonic, add_modByMonic,
-    (modByMonic_eq_zero_iff_dvd q_monic).mpr (dvd_mul_right _ _)]
-  simp
-
-open Polynomial in
-lemma a_succ (n : ℕ) : OMA.S_oeis_a192252.a (n + 1) =
-    OMA.S_oeis_a192252.a n + ((n + 1).factorial : ℤ) * c (n + 1) := by
-  unfold OMA.S_oeis_a192252.a OMA.S_oeis_a192252.p c q
-  rw [Finset.sum_range_succ, add_modByMonic, ← smul_eq_C_mul, smul_modByMonic, coeff_add,
-    coeff_smul]
-  simp
-
-end A192252Aux
-
+open Polynomial OMA.S_oeis_a192252 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192252.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  have h1 := A192252Aux.a_succ m
-  have h2 := A192252Aux.a_succ (m + 1)
-  have h3 := A192252Aux.a_succ (m + 2)
-  have hc := A192252Aux.c_rec (m + 1)
-  have f2 : ((m + 1 + 1).factorial : ℤ) = ((m : ℤ) + 2) * ((m + 1).factorial : ℤ) := by
-    rw [Nat.factorial_succ]; push_cast; ring
-  have f3 : ((m + 2 + 1).factorial : ℤ) = ((m : ℤ) + 3) * (((m : ℤ) + 2) * ((m + 1).factorial : ℤ)) := by
-    rw [Nat.factorial_succ, Nat.factorial_succ]; push_cast; ring
-  rw [f2] at h2
-  rw [f3] at h3
-  simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
-    show m + 3 - 3 = m by omega]
-  have e3 : OMA.S_oeis_a192252.a (m + 3) = OMA.S_oeis_a192252.a (m + 2) +
-      ((m : ℤ) + 3) * (((m : ℤ) + 2) * ((m + 1).factorial : ℤ)) * A192252Aux.c (m + 3) := h3
-  have e2 : OMA.S_oeis_a192252.a (m + 2) = OMA.S_oeis_a192252.a (m + 1) +
-      ((m : ℤ) + 2) * ((m + 1).factorial : ℤ) * A192252Aux.c (m + 2) := h2
-  have ec : A192252Aux.c (m + 3) = A192252Aux.c (m + 2) + A192252Aux.c (m + 1) := hc
-  rw [e3, ec, e2, h1]
-  push_cast
-  ring
+  let Q : ℤ[X] := X^2-X-1
+  let F : ℤ[X] →+ ℤ :=
+    { toFun := fun z => (z %ₘ Q).coeff 0
+      map_zero' := by simp
+      map_add' := fun x y => by simp [add_modByMonic] }
+  rintro (_ | _ | _ | k) hn <;> try omega
+  -- The weighted difference of partial sums is divisible by the modulus.
+  have E : p (k+3) - (k+4) • p (k+2) - ((k+3)*(k+1)) • p (k+1) +
+      ((k+3)*(k+2)) • p k =
+      Q * (C ((k+3).factorial : ℤ) * X^(k+1)) := by
+    simp only [p, Finset.sum_range_succ, nsmul_eq_mul, Nat.factorial_succ,
+      Nat.cast_add, Nat.cast_mul, Nat.cast_one, map_mul, map_add, map_one, pow_succ, map_natCast, Q]
+    ring
+  have Z x : F (Q * x) = 0 := by
+    change (_ %ₘ Q).coeff 0 = 0
+    simp [self_mul_modByMonic (show Q.Monic by dsimp [Q]; monicity!)]
+  have h := (congrArg F E).trans (Z _)
+  simp only [map_add, map_sub, map_nsmul] at h
+  have f n : F (p n) = a n := rfl
+  simp only [nsmul_eq_mul, f] at h
+  push_cast at h ⊢
+  linear_combination h

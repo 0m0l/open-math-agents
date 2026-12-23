@@ -221,7 +221,11 @@ theorem four_pow (j : ℕ) : (4 : ℚ) ^ j = ((2 : ℚ) ^ j) ^ 2 := by
   rw [← pow_mul, mul_comm, pow_mul]
   norm_num
 
-theorem aG (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = G n := by
+theorem aG (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = G n := by
+  obtain rfl | hn := eq_or_lt_of_le hn
+  · simp only [a]
+    norm_num [G]
+    exact_mod_cast cV1
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
   have hp : 1 ≤ 2 ^ j := Nat.one_le_two_pow
   have hq : 2 ^ 1 ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -240,77 +244,19 @@ theorem aV0 : (a 0 : ℚ) = 1 := by
   norm_num
   exact_mod_cast cV0
 
-theorem aV1 : (a 1 : ℚ) = 5 := by
-  simp only [a]
-  norm_num
-  exact_mod_cast cV1
-
-theorem aV2 : (a 2 : ℚ) = 45 := by
-  rw [aG 2 (by norm_num)]
-  norm_num [G]
-
-theorem aV3 : (a 3 : ℚ) = 221 := by
-  rw [aG 3 (by norm_num)]
-  norm_num [G]
-
-theorem aV4 : (a 4 : ℚ) = 957 := by
-  rw [aG 4 (by norm_num)]
-  norm_num [G]
-
-theorem aV5 : (a 5 : ℚ) = 3965 := by
-  rw [aG 5 (by norm_num)]
-  norm_num [G]
-
-theorem aV6 : (a 6 : ℚ) = 16125 := by
-  rw [aG 6 (by norm_num)]
-  norm_num [G]
-
-theorem aV7 : (a 7 : ℚ) = 65021 := by
-  rw [aG 7 (by norm_num)]
-  norm_num [G]
-
-theorem aV8 : (a 8 : ℚ) = 261117 := by
-  rw [aG 8 (by norm_num)]
-  norm_num [G]
-
-theorem aV9 : (a 9 : ℚ) = 1046525 := by
-  rw [aG 9 (by norm_num)]
-  norm_num [G]
-
-theorem aV10 : (a 10 : ℚ) = 4190205 := by
-  rw [aG 10 (by norm_num)]
-  norm_num [G]
-
-theorem aV11 : (a 11 : ℚ) = 16769021 := by
-  rw [aG 11 (by norm_num)]
-  norm_num [G]
-
 end OMA.CA_a269911
 
 open OMA.CA_a269911 OMA.S_oeis_a269911 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269911.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro n hn0
-    rcases Nat.lt_or_ge n 2 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11]; done)
-        | (exfalso; revert hp; decide)
-    · rw [aG n h]
-      simp only [G]
-      simp only [four_pow]; push_cast
-      ring
-  · intro n hn0
-    rcases Nat.lt_or_ge n 5 with h | h
-    · interval_cases n <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-      rw [show k + 5 - 1 = k + 4 by omega]
-      rw [show k + 5 - 2 = k + 3 by omega]
-      rw [show k + 5 - 3 = k + 2 by omega]
-      rw [aG (k + 5) (by omega), aG (k + 4) (by omega), aG (k + 3) (by omega), aG (k + 2) (by omega)]
-      simp only [G]
-      push_cast
-      ring
+  refine ⟨fun n hn => ?_, fun n hn => ?_, ?_⟩
+  · rw [aG n hn]
+    simp only [G, four_pow]
+    push_cast
+    ring
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
+    simp (disch := omega) only [Nat.reduceSubDiff, aG, G]
+    push_cast
+    ring
   · have hL : mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 - 4 * X) : PowerSeries ℚ) = mk (fun n => (a n : ℚ)) - C 7 * (X ^ 1 * mk (fun n => (a n : ℚ))) + C 14 * (X ^ 2 * mk (fun n => (a n : ℚ))) - C 8 * (X ^ 3 * mk (fun n => (a n : ℚ))) := by
       try simp only [map_ofNat]
       ring
@@ -320,20 +266,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269911.main := by
     rw [hL, hR]
     ext k
     simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow, coeff_one, coeff_C]
-    rcases Nat.lt_or_ge k 10 with h | h
-    · interval_cases k <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11]
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 10 := ⟨k - 10, by omega⟩
-      rw [if_pos (show 1 ≤ j + 10 by omega)]
-      rw [if_pos (show 2 ≤ j + 10 by omega)]
-      rw [if_pos (show 3 ≤ j + 10 by omega)]
-      rw [if_neg (show j + 10 ≠ 0 by omega)]
-      rw [if_neg (show j + 10 ≠ 1 by omega)]
-      rw [if_neg (show j + 10 ≠ 2 by omega)]
-      rw [if_neg (show j + 10 ≠ 3 by omega)]
-      rw [show j + 10 - 1 = j + 9 by omega]
-      rw [show j + 10 - 2 = j + 8 by omega]
-      rw [show j + 10 - 3 = j + 7 by omega]
-      rw [aG (j + 10) (by omega), aG (j + 9) (by omega), aG (j + 8) (by omega), aG (j + 7) (by omega)]
-      simp only [G]
+    rcases Nat.lt_or_ge k 4 with h | h
+    · interval_cases k <;> norm_num [aV0, aG, G]
+    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 4 := ⟨k - 4, by omega⟩
+      simp (disch := omega) only [if_pos, if_neg, Nat.reduceSubDiff, aG, G]
       push_cast
       ring

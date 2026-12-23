@@ -1,174 +1,112 @@
 import OMAReductions.R_Erdos396_erdos_396_R8_H2_R3
 import Mathlib
 
+/-!
+# Erdős 396, step `R8.H2.R3.H1`: base-`p` digit-carry lower bound
+
+Kummer's theorem in the shape Mathlib already carries (`Nat.factorization_choose`,
+Mathlib/Data/Nat/Choose/Factorization.lean) counts the exponent of `p` in the central binomial
+coefficient `Nat.centralBinom n = (2 * n).choose n` as the number of indices `i ∈ Ico 1 b`
+(`b > log p (2 * n)`) at which `p ^ i ≤ 2 * (n % p ^ i)`.
+
+The step's index set is the set of base-`p` digits of `n`,
+`d r = (n / p ^ r) % p`, over `range (Nat.log p n + 1)`, restricted to those digits with
+`p ≤ 2 * d r` (i.e. `d r ≥ p / 2`).  The file proves that `r ↦ r + 1` injects this smaller set into
+Kummer's carry set:
+
+* `d r ≥ p / 2` forces `p ^ (r + 1) ≤ 2 * n`, so `r + 1` lies in the truncated index range;
+* `n % p ^ (r + 1) = p ^ r * d r + (lower digits) ≥ p ^ r * d r`, so `d r ≥ p / 2` gives
+  `p ^ (r + 1) ≤ 2 * (n % p ^ (r + 1))`, i.e. a carry at position `r + 1`.
+
+Hence the cardinality bound, for every prime `p` and every `n` (including `n = 0` and `p = 2`).
+-/
+
 open Finset
 
-private lemma padicValNat_factorial_rec (p : ℕ) [Fact p.Prime] :
-    ∀ n : ℕ, padicValNat p n.factorial = n / p + padicValNat p (n / p).factorial := by
-  have hp : p.Prime := Fact.out
-  intro n
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Nat.factorial_succ, padicValNat.mul (by positivity) (Nat.factorial_ne_zero n), ih]
-    by_cases hdiv : p ∣ n + 1
-    · obtain ⟨q, hq⟩ := hdiv
-      have hq_pos : 0 < q := by
-        rcases eq_or_ne q 0 with rfl | hne
-        · simp at hq
-        · omega
-      have hdiv_succ : (n + 1) / p = q := by
-        rw [hq, Nat.mul_div_cancel_left q hp.pos]
-      have hdiv_n : n / p = q - 1 := by
-        have h1 : n = p * (q - 1) + (p - 1) := by
-          have := hp.pos
-          zify [hq_pos, this]
-          have hq' : (n : ℤ) + 1 = (p : ℤ) * (q : ℤ) := by exact_mod_cast hq
-          linarith
-        rw [h1, Nat.mul_add_div hp.pos, Nat.div_eq_of_lt (by have := hp.pos; omega), add_zero]
-      have hval_succ : padicValNat p (n + 1) = 1 + padicValNat p q := by
-        rw [hq, padicValNat.mul hp.ne_zero hq_pos.ne', padicValNat.self hp.one_lt]
-      have hq_fact : q.factorial = q * (q - 1).factorial := by
-        cases q with
-        | zero => omega
-        | succ m => simpa using Nat.factorial_succ m
-      rw [hdiv_succ, hdiv_n, hval_succ, hq_fact,
-        padicValNat.mul hq_pos.ne' (Nat.factorial_ne_zero (q - 1))]
-      omega
-    · have hval0 : padicValNat p (n + 1) = 0 := padicValNat.eq_zero_of_not_dvd hdiv
-      have hmod_lt : n % p + 1 < p := by
-        have hmod_ne : (n + 1) % p ≠ 0 := fun h => hdiv (Nat.dvd_of_mod_eq_zero h)
-        have hlt2 := Nat.mod_lt n hp.pos
-        rcases lt_or_eq_of_le (Nat.succ_le_of_lt hlt2) with h | h
-        · exact h
-        · exfalso
-          apply hmod_ne
-          have hsum : n + 1 = p * (n / p + 1) := by have := Nat.div_add_mod n p; linarith
-          rw [hsum, Nat.mul_mod_right]
-      have hdiv_eq : (n + 1) / p = n / p := by
-        have hsum : n + 1 = p * (n / p) + (n % p + 1) := by have := Nat.div_add_mod n p; omega
-        rw [hsum, Nat.mul_add_div hp.pos, Nat.div_eq_of_lt hmod_lt, add_zero]
-      rw [hval0, hdiv_eq]
-      omega
+namespace Erdos396DigitCarry
 
-private lemma legendre_sum_factorial (p : ℕ) [Fact p.Prime] :
-    ∀ K m : ℕ, Nat.log p m ≤ K →
-      padicValNat p m.factorial = ∑ j ∈ Finset.Icc 1 K, m / p ^ j := by
-  have hp : p.Prime := Fact.out
-  intro K
-  induction K with
-  | zero =>
-    intro m hm
-    have hlt : m < p := by
-      by_contra h
-      push Not at h
-      have h1 : 1 ≤ Nat.log p m := Nat.le_log_of_pow_le hp.one_lt (by simpa using h)
-      omega
-    rw [padicValNat_factorial_rec p m, Nat.div_eq_of_lt hlt]
-    simp
-  | succ K ih =>
-    intro m hm
-    have hlog_div : Nat.log p (m / p) ≤ K := by
-      by_cases hmp : m < p
-      · rw [Nat.div_eq_of_lt hmp]; simp
-      · push Not at hmp
-        have hpos : 0 < m / p := Nat.div_pos hmp hp.pos
-        have hpow : p ^ (Nat.log p (m / p) + 1) ≤ m := by
-          rw [pow_succ']
-          exact (Nat.mul_le_mul_left p (Nat.pow_log_le_self p hpos.ne')).trans
-            (Nat.mul_div_le m p)
-        have hle : Nat.log p (m / p) + 1 ≤ Nat.log p m :=
-          Nat.le_log_of_pow_le hp.one_lt hpow
-        omega
-    rw [padicValNat_factorial_rec p m, ih (m / p) hlog_div]
-    have hshift :
-        ∑ j ∈ Finset.Icc 1 K, (m / p) / p ^ j = ∑ j ∈ Finset.Icc 2 (K + 1), m / p ^ j := by
-      refine Finset.sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
-      · intro j hj; rw [Finset.mem_Icc] at hj ⊢; omega
-      · intro a _ b _ h; omega
-      · intro b hb; rw [Finset.mem_Icc] at hb; exact ⟨b - 1, Finset.mem_Icc.mpr (by omega), by omega⟩
-      · intro j _; rw [Nat.div_div_eq_div_mul, pow_succ']
-    rw [hshift]
-    have hsplit : Finset.Icc 1 (K + 1) = insert 1 (Finset.Icc 2 (K + 1)) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hsplit, Finset.sum_insert (by simp), pow_one]
+/-- Kummer's carry count for the central binomial coefficient, in the exact normal form used below:
+`(Nat.centralBinom n).factorization p` is the number of carry positions `i ∈ Ico 1 (log p (2n) + 1)`
+with `p ^ i ≤ 2 * (n % p ^ i)`. -/
+theorem kummer_centralBinom (p n : ℕ) (hp : p.Prime) :
+    (Nat.centralBinom n).factorization p =
+      ((Finset.Ico 1 (Nat.log p (2 * n) + 1)).filter (fun i => p ^ i ≤ 2 * (n % p ^ i))).card := by
+  rw [Nat.centralBinom_eq_two_mul_choose,
+    Nat.factorization_choose hp (show n ≤ 2 * n by omega) (Nat.lt_succ_self _)]
+  rw [show 2 * n - n = n by omega]
+  congr 1
+  ext i
+  simp only [Finset.mem_filter]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, by omega⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, by omega⟩
 
-private lemma two_mul_div_eq (n q : ℕ) (hq : 0 < q) :
-    (2 * n) / q = 2 * (n / q) + if q ≤ 2 * (n % q) then 1 else 0 := by
-  have hdm := Nat.div_add_mod n q
-  have hmod := Nat.mod_lt n hq
-  split_ifs with h
-  · have hmul : q * (2 * (n / q) + 1) = 2 * (q * (n / q)) + q := by ring
-    have hsum : 2 * n = q * (2 * (n / q) + 1) + (2 * (n % q) - q) := by omega
-    have hrem : 2 * (n % q) - q < q := by omega
-    rw [hsum, Nat.mul_add_div hq, Nat.div_eq_of_lt hrem, add_zero]
-  · have hmul : q * (2 * (n / q)) = 2 * (q * (n / q)) := by ring
-    have hsum : 2 * n = q * (2 * (n / q)) + 2 * (n % q) := by omega
-    have hrem : 2 * (n % q) < q := by omega
-    rw [hsum, Nat.mul_add_div hq, Nat.div_eq_of_lt hrem, add_zero]
+/-- The `r`-th base-`p` digit of `n` is `(n % p ^ (r + 1)) / p ^ r`. -/
+theorem digit_eq (n p r : ℕ) : (n % p ^ (r + 1)) / p ^ r = (n / p ^ r) % p := by
+  rw [show p ^ (r + 1) = p ^ r * p from pow_succ p r, Nat.mod_mul_right_div_self]
 
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R8_H2_R3.H1 := by
+/-- A base-`p` digit with `d r ≥ p / 2` forces the truncated lower part `n % p ^ (r + 1)` to be at
+least half of `p ^ (r + 1)`, i.e. a carry out of position `r` in `n + n`. -/
+theorem carry_of_half_digit (n p r : ℕ) (h : p ≤ 2 * ((n / p ^ r) % p)) :
+    p ^ (r + 1) ≤ 2 * (n % p ^ (r + 1)) := by
+  have h1 : p ^ r * ((n / p ^ r) % p) ≤ n % p ^ (r + 1) := by
+    calc p ^ r * ((n / p ^ r) % p) = p ^ r * ((n % p ^ (r + 1)) / p ^ r) := by
+          rw [digit_eq]
+      _ = (n % p ^ (r + 1)) / p ^ r * p ^ r := by ring
+      _ ≤ n % p ^ (r + 1) := Nat.div_mul_le_self _ _
+  calc p ^ (r + 1) = p ^ r * p := pow_succ ..
+    _ ≤ p ^ r * (2 * ((n / p ^ r) % p)) := Nat.mul_le_mul_left _ h
+    _ = 2 * (p ^ r * ((n / p ^ r) % p)) := by ring
+    _ ≤ 2 * (n % p ^ (r + 1)) := Nat.mul_le_mul_left _ h1
+
+/-- A digit with `d r ≥ p / 2 > 0` forces `p ^ (r + 1) ≤ 2 * n`, so the carry index `r + 1` is below
+`log p (2 * n) + 1`. -/
+theorem carry_index_le_log (n p r : ℕ) (h : p ≤ 2 * ((n / p ^ r) % p)) :
+    p ^ (r + 1) ≤ 2 * n := by
+  have hle : (n / p ^ r) % p ≤ n / p ^ r := Nat.mod_le _ _
+  have h1 : p ^ r * ((n / p ^ r) % p) ≤ n := by
+    refine (Nat.mul_le_mul_left _ hle).trans ?_
+    calc p ^ r * (n / p ^ r) = n / p ^ r * p ^ r := by ring
+      _ ≤ n := Nat.div_mul_le_self n (p ^ r)
+  calc p ^ (r + 1) = p ^ r * p := pow_succ ..
+    _ ≤ p ^ r * (2 * ((n / p ^ r) % p)) := Nat.mul_le_mul_left _ h
+    _ = 2 * (p ^ r * ((n / p ^ r) % p)) := by ring
+    _ ≤ 2 * n := Nat.mul_le_mul_left _ h1
+
+/-- The step: the digit-carry set injects into Kummer's carry set via `r ↦ r + 1`. -/
+theorem solution : OMA.R_Erdos396_erdos_396_R8_H2_R3.H1 := by
   intro p n hp
-  haveI : Fact p.Prime := ⟨hp⟩
-  rw [Nat.factorization_def _ hp]
-  set K := Nat.log p (2 * n)
-  have hcb : (2 * n).factorial = n.centralBinom * (n.factorial * n.factorial) := by
-    rw [Nat.centralBinom_eq_two_mul_choose]
-    have h := Nat.choose_mul_factorial_mul_factorial (show n ≤ 2 * n by omega)
-    have hsub : 2 * n - n = n := by omega
-    rw [hsub] at h
-    linarith
-  have hval : padicValNat p (2 * n).factorial =
-      padicValNat p n.centralBinom + 2 * padicValNat p n.factorial := by
-    rw [hcb, padicValNat.mul (Nat.centralBinom_pos n).ne'
-        (mul_ne_zero (Nat.factorial_ne_zero n) (Nat.factorial_ne_zero n)),
-      padicValNat.mul (Nat.factorial_ne_zero n) (Nat.factorial_ne_zero n)]
-    ring
-  have hs2n : padicValNat p (2 * n).factorial = ∑ j ∈ Finset.Icc 1 K, (2 * n) / p ^ j :=
-    legendre_sum_factorial p K (2 * n) le_rfl
-  have hsn : padicValNat p n.factorial = ∑ j ∈ Finset.Icc 1 K, n / p ^ j :=
-    legendre_sum_factorial p K n (Nat.log_mono_right (by omega))
-  have hsum_eq :
-      ∑ j ∈ Finset.Icc 1 K, (2 * n) / p ^ j =
-        2 * (∑ j ∈ Finset.Icc 1 K, n / p ^ j) +
-          ((Finset.Icc 1 K).filter (fun j => p ^ j ≤ 2 * (n % p ^ j))).card := by
-    have hterm : ∀ j ∈ Finset.Icc 1 K,
-        (2 * n) / p ^ j = 2 * (n / p ^ j) + if p ^ j ≤ 2 * (n % p ^ j) then 1 else 0 :=
-      fun j _ => two_mul_div_eq n (p ^ j) (pow_pos hp.pos j)
-    rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, ← Finset.mul_sum,
-      Finset.sum_boole, Nat.cast_id]
-  have hcb_card :
-      padicValNat p n.centralBinom =
-        ((Finset.Icc 1 K).filter (fun j => p ^ j ≤ 2 * (n % p ^ j))).card := by
+  rw [kummer_centralBinom p n hp]
+  have hone : 1 < p := hp.one_lt
+  set S := (Finset.range (Nat.log p n + 1)).filter (fun r => p ≤ 2 * ((n / p ^ r) % p)) with hS
+  set T := (Finset.Ico 1 (Nat.log p (2 * n) + 1)).filter
+    (fun i => p ^ i ≤ 2 * (n % p ^ i)) with hT
+  have hmem : ∀ r ∈ S, r + 1 ∈ T := by
+    intro r hr
+    rw [hS] at hr
+    simp only [Finset.mem_filter, Finset.mem_range] at hr
+    obtain ⟨-, hcond⟩ := hr
+    have hcarry := carry_of_half_digit n p r hcond
+    have hlog : r + 1 ≤ Nat.log p (2 * n) :=
+      Nat.le_log_of_pow_le hone (carry_index_le_log n p r hcond)
+    rw [hT]
+    simp only [Finset.mem_filter, Finset.mem_Ico]
+    exact ⟨⟨Nat.succ_pos r, Nat.lt_succ_iff.mpr hlog⟩, hcarry⟩
+  have hinj : Set.InjOn (fun r => r + 1) (S : Set ℕ) := by
+    intro a _ b _ hab
+    simp only at hab
     omega
-  rw [hcb_card]
-  refine Finset.card_le_card_of_injOn (fun r => r + 1) ?_ ?_
-  · intro r hr
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc] at hr ⊢
-    obtain ⟨_, hdig⟩ := hr
-    have hpr_pos : 0 < p ^ r := pow_pos hp.pos r
-    have hq_eq : (n / p ^ r) % p = (n % p ^ (r + 1)) / p ^ r := by
-      have hdm := Nat.div_add_mod n (p ^ (r + 1))
-      have hmod_lt : n % p ^ (r + 1) < p ^ (r + 1) := Nat.mod_lt n (pow_pos hp.pos (r + 1))
-      have hdiv_r : n / p ^ r = p * (n / p ^ (r + 1)) + (n % p ^ (r + 1)) / p ^ r := by
-        have h1 : n = p ^ r * (p * (n / p ^ (r + 1))) + n % p ^ (r + 1) := by
-          calc
-            n = p ^ (r + 1) * (n / p ^ (r + 1)) + n % p ^ (r + 1) := hdm.symm
-            _ = p ^ r * (p * (n / p ^ (r + 1))) + n % p ^ (r + 1) := by rw [pow_succ]; ring
-        conv_lhs => rw [h1]
-        rw [Nat.mul_add_div hpr_pos]
-      rw [hdiv_r, Nat.mul_add_mod, Nat.mod_eq_of_lt]
-      rw [Nat.div_lt_iff_lt_mul hpr_pos]
-      simpa [pow_succ'] using hmod_lt
-    have hcarry : p ^ (r + 1) ≤ 2 * (n % p ^ (r + 1)) := by
-      have h1 : ((n % p ^ (r + 1)) / p ^ r) * p ^ r ≤ n % p ^ (r + 1) :=
-        Nat.div_mul_le_self _ _
-      calc
-        p ^ (r + 1) = p * p ^ r := pow_succ' p r
-        _ ≤ (2 * ((n / p ^ r) % p)) * p ^ r := Nat.mul_le_mul_right (p ^ r) hdig
-        _ = 2 * (((n / p ^ r) % p) * p ^ r) := by ring
-        _ = 2 * (((n % p ^ (r + 1)) / p ^ r) * p ^ r) := by rw [hq_eq]
-        _ ≤ 2 * (n % p ^ (r + 1)) := Nat.mul_le_mul_left 2 h1
-    have hle2n : p ^ (r + 1) ≤ 2 * n := hcarry.trans (Nat.mul_le_mul_left 2 (Nat.mod_le n _))
-    exact ⟨⟨Nat.succ_pos _, Nat.le_log_of_pow_le hp.one_lt hle2n⟩, hcarry⟩
-  · intro a _ b _ h; exact Nat.succ.inj h
+  calc S.card = (S.image (fun r => r + 1)).card := (Finset.card_image_of_injOn hinj).symm
+    _ ≤ T.card := by
+        apply Finset.card_le_card
+        intro i hi
+        simp only [Finset.mem_image] at hi
+        obtain ⟨r, hr, rfl⟩ := hi
+        exact hmem r hr
+
+end Erdos396DigitCarry
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R8_H2_R3.H1 :=
+  Erdos396DigitCarry.solution

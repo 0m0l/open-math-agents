@@ -20,36 +20,16 @@ open scoped ENNReal
 
 section Helpers
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cecfaa30a3a051bed13c56bb1654a58f893f4778/proofs/mo-128072.lean#L15-L22 (via LTS Wiki)
 private lemma eval_smul_homogeneous {n d : ℕ} (F : MvPolynomial (Fin n) ℝ)
     (hF : F.IsHomogeneous d) (r : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     MvPolynomial.eval (fun i => (r • x) i) F =
       r ^ d * MvPolynomial.eval (fun i => x i) F := by
-  rw [MvPolynomial.eval_eq', MvPolynomial.eval_eq', Finset.mul_sum]
-  refine Finset.sum_congr rfl fun m hm => ?_
-  have hm_ne : F.coeff m ≠ 0 := MvPolynomial.mem_support_iff.mp hm
-  have hdeg : Finsupp.weight (1 : Fin n → ℕ) m = d := hF hm_ne
-  have hwt : ∑ i : Fin n, m i = d := by
-    simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hdeg
-  have hprod : ∏ i : Fin n, ((r • x) i) ^ m i =
-      r ^ d * ∏ i : Fin n, (x i) ^ m i := by
-    have hpt : ∏ i : Fin n, ((r • x) i) ^ m i =
-        ∏ i : Fin n, (r ^ m i * (x i) ^ m i) := by
-      refine Finset.prod_congr rfl fun i _ => ?_
-      rw [PiLp.smul_apply, smul_eq_mul, mul_pow]
-    rw [hpt, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hwt]
-  rw [hprod]
+  simp only [MvPolynomial.eval_eq, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a ha => ?_
+  simp only [PiLp.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib,
+    Finset.prod_pow_eq_pow_sum, ← hF.degree_eq_sum_deg_support ha]
   ring
-
-private lemma continuous_eval_euclideanSpace {n : ℕ} (F : MvPolynomial (Fin n) ℝ) :
-    Continuous (fun x : EuclideanSpace ℝ (Fin n) => MvPolynomial.eval (fun i => x i) F) := by
-  have hfun : (fun x : EuclideanSpace ℝ (Fin n) => MvPolynomial.eval (fun i => x i) F) =
-      fun x => ∑ m ∈ F.support, F.coeff m * ∏ i : Fin n, (x i) ^ m i := by
-    ext x
-    exact MvPolynomial.eval_eq' (fun i => x i) F
-  rw [hfun]
-  refine continuous_finsetSum _ fun m _ => Continuous.mul continuous_const ?_
-  refine continuous_finsetProd _ fun i _ => ?_
-  exact (PiLp.continuous_apply 2 (fun _ : Fin n => ℝ) i).pow (m i)
 
 private lemma volumeIoiPow_univ_eq_top {n : ℕ} (hn : 0 < n) :
     Measure.volumeIoiPow (n - 1) Set.univ = ⊤ := by
@@ -149,7 +129,7 @@ theorem main_proof :
   have hdim : Module.finrank ℝ E = n := finrank_euclideanSpace_fin
   let S : Set E := {x | |MvPolynomial.eval (fun i => x i) F| ≤ 1}
   let fEval : E → ℝ := fun x => MvPolynomial.eval (fun i => x i) F
-  have hf_cont : Continuous fEval := continuous_eval_euclideanSpace F
+  have hf_cont : Continuous fEval := F.continuous_eval.comp (continuous_pi fun i => PiLp.continuous_apply 2 _ i)
   have hS_comap : μ S = (μ.comap (Subtype.val : ({(0 : E)}ᶜ : Set E) → E)) (Subtype.val ⁻¹' S) := by
     rw [comap_subtype_coe_apply (measurableSet_singleton (0 : E)).compl,
       Subtype.image_preimage_coe, inter_comm, ← sdiff_eq, measure_sdiff_null (measure_singleton 0)]

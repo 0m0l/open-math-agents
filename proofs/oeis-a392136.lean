@@ -102,130 +102,77 @@ theorem Cr_shift (N d : ℕ) (H : ∀ t < d, v (N + t + 1) = v (t + 1)) :
   push_cast
   ring
 
-theorem Hpow (j m d : ℕ) (hd : d + 1 < 7 ^ m) :
-    ∀ t < d + 1, v (j * 7 ^ m + t + 1) = v (t + 1) := by
+theorem Hpow (j m : ℕ) {d : ℕ} (hd : d < 7 ^ m) :
+    ∀ t < d, v (j * 7 ^ m + t + 1) = v (t + 1) := by
   intro t ht
   unfold v
-  rw [add_assoc, v_add (j * 7 ^ m) (t + 1) m (Dvd.intro_left _ rfl) (by omega) (by omega)]
+  rw [add_assoc, v_add (j * 7 ^ m) (t + 1) m (dvd_mul_left _ _) (by omega) (by omega)]
 
 theorem Br_small (j : ℕ) (hj : j < 7) : Br j = 0 := by
-  induction j with
-  | zero => simp [Br]
-  | succ j ih => simp [Br_succ, ih (by omega), v_small _ (by omega) hj]
+  apply Finset.sum_eq_zero
+  intro k hk
+  have := Finset.mem_range.mp hk
+  exact v_small _ (by omega) (by omega)
 
-theorem Br_mul (m : ℕ) : ∀ j, Br (j * 7 ^ m) = j * Br (7 ^ m) + Br j := by
-  have h1 : 1 ≤ 7 ^ m := Nat.one_le_pow _ _ (by norm_num)
-  intro j
-  induction j with
-  | zero => simp [Br]
-  | succ j ih =>
-    have e : (j + 1) * 7 ^ m = j * 7 ^ m + (7 ^ m - 1) + 1 := by
-      rw [add_mul, one_mul, add_assoc, Nat.sub_add_cancel h1]
-    have e2 : 7 ^ m = (7 ^ m - 1) + 1 := (Nat.sub_add_cancel h1).symm
-    have hsh : Br (j * 7 ^ m + (7 ^ m - 1)) = Br (j * 7 ^ m) + Br (7 ^ m - 1) := by
-      rcases Nat.eq_zero_or_pos (7 ^ m - 1) with h0 | h0
-      · rw [h0]; simp [Br]
-      · obtain ⟨d, hd⟩ : ∃ d, 7 ^ m - 1 = d + 1 := ⟨7 ^ m - 1 - 1, by omega⟩
-        rw [hd]
-        exact Br_shift _ _ (Hpow j m d (by omega))
-    have hlast : v ((j + 1) * 7 ^ m) = v (j + 1) + m := v_mul_pow (j + 1) m (by omega)
-    have hpow : v (7 ^ m) = m := by
-      have := v_mul_pow 1 m (by norm_num)
-      rw [one_mul] at this
-      rw [this]
-      unfold v
-      simp
-    have hBpow : Br (7 ^ m) = Br (7 ^ m - 1) + m := by
-      conv_lhs => rw [e2]
-      rw [Br_succ, ← e2, hpow]
-    rw [e, Br_succ, hsh, ← e, hlast, ih, Br_succ, hBpow]
+theorem Br_fac (n : ℕ) : Br n = v (Nat.factorial n) := by
+  induction n with
+  | zero => simp [Br, v]
+  | succ n ih =>
+    simp [Br_succ, ih, Nat.factorial_succ, v, padicValNat.mul n.succ_ne_zero (Nat.factorial_ne_zero _), add_comm]
+
+theorem Br_seven (n : ℕ) : Br (7 * n) = Br n + n := by
+  simp [Br_fac, v, padicValNat_factorial_mul]
+
+theorem Br_mul (m j : ℕ) : Br (j * 7 ^ m) = j * Br (7 ^ m) + Br j := by
+  induction m with
+  | zero => simp [Br_fac, v]
+  | succ m ih =>
+    rw [pow_succ', ← mul_left_comm, Br_seven, Br_seven, ih]
     push_cast
     ring
 
-theorem Br_pow (m : ℕ) : Br (7 ^ (m + 1)) = 7 * Br (7 ^ m) + 1 := by
-  have h := Br_mul m 7
-  have h7 : Br 7 = 1 := by
-    rw [show (7 : ℕ) = 6 + 1 from rfl, Br_succ, Br_small 6 (by norm_num)]
-    unfold v
-    simp
-  rw [h7, show 7 * 7 ^ m = 7 ^ (m + 1) by ring] at h
-  exact_mod_cast h
-
-theorem fr_mul (m : ℕ) : ∀ j, 1 ≤ j → j ≤ 6 → a (j * 7 ^ m) = j * a (7 ^ m) := by
-  have h1 : 1 ≤ 7 ^ m := Nat.one_le_pow _ _ (by norm_num)
-  intro j hj1 hj6
+theorem fr_mul (m j : ℕ) (hj : j < 7) : a (j * 7 ^ m) = j * a (7 ^ m) := by
   induction j with
-  | zero => omega
+  | zero => simp [a_eq, Br, Cr]
   | succ i ih =>
-    rcases Nat.eq_zero_or_pos i with rfl | hi
-    · simp
-    · have H : ∀ t < 7 ^ m, v (i * 7 ^ m + t + 1) = v (t + 1) := by
-        intro t ht
-        by_cases hlt : t + 1 < 7 ^ m
-        · unfold v
-          rw [add_assoc, v_add (i * 7 ^ m) (t + 1) m (Dvd.intro_left _ rfl) (by omega) hlt]
-        · have ht' : t + 1 = 7 ^ m := by omega
-          have e1 : i * 7 ^ m + t + 1 = (i + 1) * 7 ^ m := by rw [add_assoc, ht']; ring
-          rw [e1, ht', v_mul_pow (i + 1) m (by omega), v_small (i + 1) (by omega) (by omega)]
-          have := v_mul_pow 1 m (by norm_num)
-          rw [one_mul] at this
-          rw [this]
-          unfold v
-          simp
-      have hB := Br_shift _ _ H
-      have hC := Cr_shift _ _ H
-      have e : (i + 1) * 7 ^ m = i * 7 ^ m + 7 ^ m := by ring
-      have hBi := Br_mul m i
-      rw [Br_small i (by omega)] at hBi
-      have ih' := ih hi (by omega)
-      rw [e, a_eq, hB, hC]
-      rw [a_eq, a_eq] at ih'
-      rw [a_eq]
-      rw [hBi] at ih' ⊢
-      push_cast at ih' ⊢
-      linear_combination ih'
-
-theorem solve :
-    (∀ m j k : ℕ, 1 ≤ m → 1 ≤ j → 0 < k → k < 7 →
-      a (j * 7 ^ m + 7 ^ (m - 1) * k) =
-        a (j * 7 ^ m) + (k : ℤ) * (a (7 ^ (m - 1)) -
-          2 * 7 ^ (m - 1) * ∑ i ∈ Finset.Icc 1 j, (A373217 i : ℤ))) ∧
-    (∀ m j : ℕ, 1 ≤ j → j < 7 → a (j * 7 ^ m) = (j : ℤ) * a (7 ^ m)) := by
-  refine ⟨fun m j k hm hj hk0 hk7 => ?_, fun m j hj1 hj7 => fr_mul m j hj1 (by omega)⟩
-  obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-  simp only [Nat.add_sub_cancel]
-  have hX : 1 ≤ 7 ^ m := Nat.one_le_pow _ _ (by norm_num)
-  -- shift by d = k * 7^m < 7^(m+1)
-  have H : ∀ t < 7 ^ m * k, v (j * 7 ^ (m + 1) + t + 1) = v (t + 1) := by
-    intro t ht
-    unfold v
-    have hlt : t + 1 < 7 ^ (m + 1) := by
-      have : 7 ^ m * k ≤ 7 ^ m * 6 := Nat.mul_le_mul_left _ (by omega)
-      rw [pow_succ]
-      omega
-    rw [add_assoc, v_add (j * 7 ^ (m + 1)) (t + 1) (m + 1) (Dvd.intro_left _ rfl) (by omega) hlt]
-  have hB := Br_shift _ _ H
-  have hC := Cr_shift _ _ H
-  have hfd : a (7 ^ m * k) = k * a (7 ^ m) := by
-    rw [mul_comm]; exact_mod_cast fr_mul m k hk0 (by omega)
-  have hBd : Br (7 ^ m * k) = k * Br (7 ^ m) := by
-    rw [mul_comm, Br_mul m k, Br_small k hk7, add_zero]
-  have hBN : Br (j * 7 ^ (m + 1)) = j * Br (7 ^ (m + 1)) + Br j := Br_mul (m + 1) j
-  have hBp := Br_pow m
-  have hsum : ∑ i ∈ Finset.Icc 1 j, (A373217 i : ℤ) = j + Br j := by
-    rw [Icc_range]
-    unfold A373217 Br v
-    push_cast
-    rw [Finset.sum_add_distrib]
-    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    ring
-  rw [hsum]
-  rw [a_eq, a_eq, hBd] at hfd
-  rw [a_eq (j * 7 ^ (m + 1) + 7 ^ m * k), a_eq (j * 7 ^ (m + 1)), a_eq (7 ^ m), hB, hC, hBd,
-    hBN, hBp]
-  push_cast at hfd ⊢
-  linear_combination hfd
+    have H : ∀ t < 7 ^ m, v (i * 7 ^ m + t + 1) = v (t + 1) := by
+      intro t ht
+      by_cases h : t + 1 < 7 ^ m
+      · exact Hpow i m h t (by omega)
+      · have e : t + 1 = 7 ^ m := by omega
+        rw [add_assoc, e, ← Nat.succ_mul, v_mul_pow _ _ (by omega), v_small _ (by omega) hj]
+        simp [v]
+    have hBi := Br_mul m i
+    rw [Br_small i (by omega), add_zero] at hBi
+    have ih' := ih (by omega)
+    rw [a_eq, a_eq] at ih'
+    rw [Nat.succ_mul, a_eq, Br_shift _ _ H, Cr_shift _ _ H, a_eq]
+    rw [hBi] at ih' ⊢
+    push_cast at ih' ⊢
+    linear_combination ih'
 
 end A392136Aux
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a392136.main := A392136Aux.solve
+open A392136Aux OMA.S_oeis_a392136
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a392136.main := by
+  refine ⟨?_, fun m j _ hj => fr_mul m j hj⟩
+  rintro (_ | m) j k hm _ hk hk7
+  · omega
+  simp only [Nat.add_sub_cancel]
+  have H := Hpow j (m+1) (show 7 ^ m * k < 7 ^ (m+1) by
+    rw [pow_succ]
+    exact Nat.mul_lt_mul_of_pos_left hk7 (by positivity))
+  have hfd := fr_mul m k hk7
+  have hBd := Br_mul m k
+  rw [mul_comm k, a_eq, a_eq] at hfd
+  rw [mul_comm k, Br_small k hk7, add_zero] at hBd
+  have hBp : Br (7 ^ (m+1)) = 7 * Br (7 ^ m) + 1 := by
+    rw [pow_succ, mul_comm, Br_mul, show (7 : ℕ) = 6 + 1 from rfl, Br_succ, Br_small 6 (by decide)]
+    simp [v]
+  have hsum : ∑ i ∈ Finset.Icc 1 j, (A373217 i : ℤ) = j + Br j := by
+    simp [Icc_range, A373217, Br, v, Finset.sum_add_distrib, add_comm]
+  rw [hBd] at hfd
+  rw [hsum, a_eq, a_eq, a_eq, Br_shift _ _ H, Cr_shift _ _ H, hBd, Br_mul (m+1) j, hBp]
+  push_cast at hfd ⊢
+  linear_combination hfd

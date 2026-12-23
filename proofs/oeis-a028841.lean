@@ -7,16 +7,9 @@ namespace OMA.S_oeis_a028841
 
 theorem ds_lt (n : ℕ) (h : 10 ≤ n) : ds n < n := by
   unfold ds
-  rw [Nat.digits_def' (by norm_num) (by omega), List.sum_cons]
+  rw [Nat.digits_def' (by decide) (by omega), List.sum_cons]
   have := Nat.digit_sum_le 10 (n / 10)
   omega
-
-
-theorem idr_of_lt (n : ℕ) (h : n < 10) : idr n = n := by
-  rw [idr, dif_pos h]
-
-theorem idr_of_ge (n : ℕ) (h : 10 ≤ n) : idr n = idr (ds n) := by
-  rw [idr, dif_neg (by omega)]
 
 theorem ds_pos (n : ℕ) (h : 0 < n) : 0 < ds n :=
   (Nat.pos_of_ne_zero (Nat.getLast_digit_ne_zero 10 h.ne')).trans_le
@@ -28,9 +21,9 @@ theorem idr_properties (n : ℕ) :
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     by_cases h : n < 10
-    · simp [idr_of_lt n h, h]
+    · rw [idr, dif_pos h]; simp [h]
     · obtain ⟨hlt, hmod, hpos⟩ := ih (ds n) (ds_lt n (by omega))
-      rw [idr_of_ge n (by omega)]
+      rw [idr, dif_neg (by omega)]
       exact ⟨hlt, hmod.trans (Nat.modEq_nine_digits_sum n).symm, fun hn => hpos (ds_pos n hn)⟩
 
 /-- The residue form. -/
@@ -46,7 +39,7 @@ theorem fib_digit (d : ℕ) (hd : 1 ≤ d) (hd9 : d ≤ 9) :
     · interval_cases k <;> simp [Nat.fib_add_two] at hk <;> omega
     · have : 13 ≤ Nat.fib k := Nat.fib_mono (show 7 ≤ k by omega)
       omega
-  · rintro (h | h | h | h | h) <;> subst h
+  · rintro (rfl | rfl | rfl | rfl | rfl)
     exacts [⟨1, rfl⟩, ⟨3, rfl⟩, ⟨4, rfl⟩, ⟨5, rfl⟩, ⟨6, rfl⟩]
 
 theorem P_eq : P = R := by
@@ -96,10 +89,6 @@ example `98 -> 17 -> 8`). -/
 theorem first_terms : a 1 = 1 ∧ a 2 = 2 ∧ a 3 = 3 ∧ a 4 = 5 ∧ a 5 = 8 ∧ a 6 = 10 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact a_eq _ _ (by decide) (by decide +kernel)
 
-theorem idr_98 : idr 98 = 8 := by
-  obtain ⟨hlt, hmod, _⟩ := idr_properties 98
-  omega
-
 open PowerSeries in
 /-- Barker's g.f. as an identity of formal power series: from `x^7` on the coefficients of the
 product are the recurrence, below they are `a(1..6)`. -/
@@ -112,8 +101,7 @@ theorem gf_identity :
     simp only [map_ofNat, map_one]
     ring
   have e : ∀ A : ℚ⟦X⟧, A * ((1 - X) ^ 2 * (1 + X + X ^ 2 + X ^ 3 + X ^ 4)) =
-      A - A * X ^ 1 - A * X ^ 5 + A * X ^ 6 := by
-    intro A; ring
+      A - A * X ^ 1 - A * X ^ 5 + A * X ^ 6 := fun A => by ring
   rw [hN, e]
   ext n
   simp only [map_sub, map_add, coeff_mul_X_pow', coeff_mk, coeff_C]

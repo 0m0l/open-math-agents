@@ -281,36 +281,6 @@ def program (haltTarget : Option (Λ ⊕ Λextra)) (source : Λ → Stmt Γ Λ �
   | .inl l => statement haltTarget (source l)
   | .inr l => extra l
 
-theorem step_running (haltTarget : Option (Λ ⊕ Λextra))
-    (extraState : τ) (extraTapes : ∀ e, List (Δ e))
-    (source : Λ → Stmt Γ Λ σ)
-    (extra : Λextra → Stmt (Alphabet Γ Δ) (Λ ⊕ Λextra) (σ × τ))
-    (l : Λ) (state : σ) (sourceTapes : ∀ k, List (Γ k)) :
-    step (program haltTarget source extra)
-      (configuration haltTarget extraState extraTapes ⟨some l, state, sourceTapes⟩) =
-      some (configuration haltTarget extraState extraTapes
-        (stepAux (source l) state sourceTapes)) := by
-  change some (stepAux (statement haltTarget (source l)) (state, extraState)
-    (tapes sourceTapes extraTapes)) = _
-  rw [stepAux_simulation]
-
-theorem step_simulation (haltTarget : Option (Λ ⊕ Λextra))
-    (extraState : τ) (extraTapes : ∀ e, List (Δ e))
-    (source : Λ → Stmt Γ Λ σ)
-    (extra : Λextra → Stmt (Alphabet Γ Δ) (Λ ⊕ Λextra) (σ × τ))
-    (a b : Cfg Γ Λ σ) (h : step source a = some b) :
-    step (program haltTarget source extra)
-      (configuration haltTarget extraState extraTapes a) =
-      some (configuration haltTarget extraState extraTapes b) := by
-  cases a with
-  | mk l state sourceTapes =>
-    cases l with
-    | none => simp [step] at h
-    | some l =>
-      have hb : stepAux (source l) state sourceTapes = b := Option.some.inj h
-      rw [← hb]
-      exact step_running haltTarget extraState extraTapes source extra l state sourceTapes
-
 end MaxCutGames.Foundations.Complexity.MachineEmbedding
 
 /-!
@@ -326,9 +296,6 @@ def advance {σ : Type} (step : σ → Option σ) (state : Option σ) : Option �
 
 @[simp] theorem advance_none {σ : Type} (step : σ → Option σ) :
     advance step none = none := rfl
-
-@[simp] theorem advance_some {σ : Type} (step : σ → Option σ) (state : σ) :
-    advance step (some state) = step state := rfl
 
 @[simp] theorem advance_iterate_none {σ : Type} (step : σ → Option σ) (n : Nat) :
     (advance step)^[n] none = none := by
@@ -373,13 +340,6 @@ def liftExecutionInTime {σ τ : Type} (source : σ → Option σ)
     change (advance target)^[execution.steps] (some (embed start)) = some (embed finish)
     exact liftSuccessfulTrace source target embed simulation execution.steps start finish sourceTrace
   steps_le_m := execution.steps_le_m
-
-@[simp] theorem liftExecutionInTime_steps {σ τ : Type} (source : σ → Option σ)
-    (target : τ → Option τ) (embed : σ → τ)
-    (simulation : ∀ a b, source a = some b → target (embed a) = some (embed b))
-    {start finish : σ} {budget : Nat}
-    (execution : StateTransition.EvalsToInTime source start (some finish) budget) :
-    (liftExecutionInTime source target embed simulation execution).steps = execution.steps := rfl
 
 theorem natPolynomial_eval_mono (p : Polynomial Nat) {a b : Nat} (h : a ≤ b) :
     p.eval a ≤ p.eval b := by
@@ -449,97 +409,8 @@ def machine (f : α → β) (fallback : β) : FinTM2 where
   Γk₀Fin := inferInstanceAs (Fintype α)
   m _ := loop f fallback
 
-def tapeStacks (input : List α) (output : List β) :
-    (side : Bool) → List (alphabet α β side)
-  | false => input
-  | true => output
-
-def running (f : α → β) (fallback : β) (input : List α) (output : List β)
-    (state : Option β) : (machine f fallback).Cfg :=
-  ⟨some (), state, tapeStacks input output⟩
-
-def halted (f : α → β) (fallback : β) (output : List β) : (machine f fallback).Cfg :=
-  ⟨none, none, tapeStacks (α := α) [] output⟩
-
-omit [Fintype α] [Fintype β] in
-private theorem update_input_inline_MachineTransfer (input replacement : List α) (output : List β) :
-    Function.update (tapeStacks input output) false replacement = tapeStacks replacement output := by
-  funext side
-  cases side <;> rfl
-
-omit [Fintype α] [Fintype β] in
-private theorem update_output_inline_MachineTransfer (input : List α) (output replacement : List β) :
-    Function.update (tapeStacks input output) true replacement = tapeStacks input replacement := by
-  funext side
-  cases side <;> rfl
-
-theorem step_empty (f : α → β) (fallback : β) (output : List β) (state : Option β) :
-    (machine f fallback).step (running f fallback [] output state) =
-      some (halted f fallback output) := by
-  change some (TM2.stepAux (loop f fallback) state (tapeStacks (α := α) [] output)) = _
-  simp [loop, TM2.stepAux, tapeStacks, halted, Function.update]
-  rw [update_input_inline_MachineTransfer]
-  rfl
-
-theorem step_cons (f : α → β) (fallback : β) (head : α) (input : List α)
-    (output : List β) (state : Option β) :
-    (machine f fallback).step (running f fallback (head :: input) output state) =
-      some (running f fallback input (f head :: output) (some (f head))) := by
-  change some (TM2.stepAux (loop f fallback) state (tapeStacks (head :: input) output)) = _
-  simp [loop, TM2.stepAux, tapeStacks, running, Function.update]
-  rw [update_input_inline_MachineTransfer, update_output_inline_MachineTransfer]
-  rfl
-
 def next (f : α → β) (fallback : β) (configuration : Option (machine f fallback).Cfg) :
     Option (machine f fallback).Cfg := configuration.bind (machine f fallback).step
-
-/-- Exact actual-machine trace, for any accumulator and internal register. -/
-theorem transfer_steps (f : α → β) (fallback : β) (input : List α) (output : List β)
-    (state : Option β) :
-    (next f fallback)^[input.length + 1] (some (running f fallback input output state)) =
-      some (halted f fallback (input.reverse.map f ++ output)) := by
-  induction input generalizing output state with
-  | nil =>
-    simpa only [List.length_nil, Nat.zero_add, Function.iterate_one, next,
-      Option.bind_some, List.reverse_nil, List.map_nil, List.nil_append]
-      using step_empty f fallback output state
-  | cons head input ih =>
-    rw [List.length_cons, Function.iterate_succ_apply]
-    change (next f fallback)^[input.length + 1]
-      ((machine f fallback).step (running f fallback (head :: input) output state)) = _
-    rw [step_cons, ih]
-    simp only [List.reverse_cons, List.map_append, List.map_singleton,
-      List.append_assoc, List.singleton_append]
-
-theorem initList_eq (f : α → β) (fallback : β) (input : List α) :
-    initList (machine f fallback) input = running f fallback input [] none := by
-  unfold initList running
-  congr 1
-  funext side
-  cases side <;> rfl
-
-theorem haltList_eq (f : α → β) (fallback : β) (output : List β) :
-    haltList (machine f fallback) output = halted f fallback output := by
-  unfold haltList halted
-  congr 1
-  funext side
-  cases side <;> rfl
-
-theorem transfer_init_steps (f : α → β) (fallback : β) (input : List α) :
-    (next f fallback)^[input.length + 1] (some (initList (machine f fallback) input)) =
-      some (haltList (machine f fallback) (input.reverse.map f)) := by
-  erw [initList_eq, haltList_eq]
-  simpa only [List.append_nil] using! transfer_steps f fallback input [] none
-
-def outputsInTime (f : α → β) (fallback : β) (input : List α) :
-    TM2OutputsInTime (machine f fallback) input (some (input.reverse.map f))
-      (input.length + 1) where
-  steps := input.length + 1
-  evals_in_steps := transfer_init_steps f fallback input
-  steps_le_m := Nat.le_refl _
-
-@[simp] theorem outputsInTime_steps (f : α → β) (fallback : β) (input : List α) :
-    (outputsInTime f fallback input).steps = input.length + 1 := rfl
 
 variable {K Λ σ : Type} {Γ : K → Type} [DecidableEq K]
 
@@ -757,22 +628,6 @@ theorem stepAux_simulation (labels : Λ → Λ') (states : σ ≃ σ')
 def program (labels : Λ ≃ Λ') (states : σ ≃ σ') (source : Λ → Stmt Γ Λ σ) :
     Λ' → Stmt Γ Λ' σ' := fun l => statement labels states (source (labels.symm l))
 
-/-- The renamed program is conjugate to the original transition function,
-including the halted configuration. -/
-theorem step_simulation (labels : Λ ≃ Λ') (states : σ ≃ σ')
-    (source : Λ → Stmt Γ Λ σ) (c : Cfg Γ Λ σ) :
-    step (program labels states source) (configuration labels states c) =
-      (step source c).map (configuration labels states) := by
-  cases c with
-  | mk l state tapes =>
-    cases l with
-    | none => rfl
-    | some l =>
-      change some (stepAux (statement labels states (source (labels.symm (labels l))))
-        (states state) tapes) = _
-      rw [Equiv.symm_apply_apply, stepAux_simulation]
-      rfl
-
 end MaxCutGames.Foundations.Complexity.MachineControl
 
 /-! Static exchange of the first two groups of stacks. Symbol types and stack
@@ -911,18 +766,6 @@ theorem stepAux_simulation (q : Stmt (Alphabet ΓA ΓB ΓC) Λ σ)
 
 def program (source : Λ → Stmt (Alphabet ΓA ΓB ΓC) Λ σ) :
     Λ → Stmt (Alphabet ΓB ΓA ΓC) Λ σ := fun l => statement (source l)
-
-theorem step_simulation (source : Λ → Stmt (Alphabet ΓA ΓB ΓC) Λ σ)
-    (c : Cfg (Alphabet ΓA ΓB ΓC) Λ σ) :
-    step (program source) (configuration c) = (step source c).map configuration := by
-  cases c with
-  | mk l state sourceTapes =>
-    cases l with
-    | none => rfl
-    | some l =>
-      change some (stepAux (statement (source l)) state (tapes sourceTapes)) = _
-      rw [stepAux_simulation]
-      rfl
 
 end MaxCutGames.Foundations.Complexity.MachineStackSwap
 end OAI

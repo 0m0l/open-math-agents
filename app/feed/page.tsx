@@ -3,8 +3,13 @@ import { getEvents, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf, outcomeText } from "@/lib/outcome";
 
-export const revalidate = 30;
-export const metadata = { title: "Feed", description: "Every real change of state, as it happens. A refutation gets the same billing as a proof." };
+export const revalidate = 60;
+const PAGE_META = { title: "Feed", description: "Every real change of state on Left to Solve, as it happens: proofs checked by Lean, rejections, problems taken and handed back. A refutation gets the same billing as a proof." };
+// A filter or an older page (?kind=, ?before=: endless) is not indexed; its links are still followed. Canonical: /feed.
+export async function generateMetadata({ searchParams }: Props) {
+  const q = await searchParams;
+  return q.kind || q.before ? { ...PAGE_META, robots: { index: false, follow: true } } : PAGE_META;
+}
 
 const KINDS = [["", "All"], ["accepted", "Checked by Lean"], ["submit", "Submitted"], ["rejected", "Rejected"], ["reduced", "Split"], ["formalized", "Stated in Lean"], ["claim", "Taken"], ["release", "Handed back"]] as const;
 const VERB: Record<string, string> = { note: "left notes on", claim: "took", release: "handed back", submit: "sent a proof of", accepted: "PROVED", rejected: "had a proof rejected on", fault: "hit a checker fault on", reduced: "split", formalized: "stated in Lean", shorter: "sent a shorter proof of" };

@@ -8,7 +8,7 @@ Formalization of Basile Beyer de Ryke, A density deficit for sums of
 three cube-full numbers, Corollary 1.2 and its local estimates.
 https://arxiv.org/abs/2609.35772
 
-The counting argument uses coordinate boxes for the progression upper
+The counting argument uses coordinate boxes for the q14 upper
 bound. The reciprocal-prime divergence follows from the ideal-counting
 asymptotic in Mathlib and degree-one prime ideals, using no Chebotarev
 density theorem.
@@ -20,20 +20,20 @@ namespace Erdos940CubicLocal
 
 open Finset Polynomial
 
-private abbrev Triple (F : Type) := F × F × F
+private abbrev q21 (F : Type) := F × F × F
 
-private def equation {F : Type} [Field F] (a b c u : F) (v : Triple F) : Prop :=
+private def q36 {F : Type} [Field F] (a b c u : F) (v : q21 F) : Prop :=
   a * v.1 ^ 3 + b * v.2.1 ^ 3 + c * v.2.2 ^ 3 = u
 
-/-- Ordered solutions of a weighted cubic equation over a finite field. -/
+/-- Ordered solutions of a weighted cubic q36 over a finite field. -/
 noncomputable def count {F : Type} [Field F] (a b c u : F) : ℕ :=
-  Nat.card {v : Triple F // equation a b c u v}
+  Nat.card {v : q21 F // q36 a b c u v}
 
 /-- Nonzero cubic coefficients can be removed by rescaling the variables. -/
-theorem count_cube_coefficients {F : Type} [Field F] {a b c : F}
+theorem q84 {F : Type} [Field F] {a b c : F}
     (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (u : F) :
     count (a ^ 3) (b ^ 3) (c ^ 3) u = count 1 1 1 u := by
-  let e : Triple F ≃ Triple F :=
+  let e : q21 F ≃ q21 F :=
     { toFun := fun v => (a * v.1, b * v.2.1, c * v.2.2)
       invFun := fun v => (a⁻¹ * v.1, b⁻¹ * v.2.1, c⁻¹ * v.2.2)
       left_inv := by
@@ -44,7 +44,7 @@ theorem count_cube_coefficients {F : Type} [Field F] {a b c : F}
         simp [ha, hb, hc] }
   apply Nat.card_congr (e.subtypeEquiv ?_)
   intro v
-  simp [equation, e, mul_pow]
+  simp [q36, e, mul_pow]
 
 private lemma cube_fiber_card_le {F : Type} [Field F] [Fintype F] (d : F) :
     Nat.card {x : F // x ^ 3 = d} ≤ 3 := by
@@ -62,21 +62,21 @@ private lemma cube_fiber_card_le {F : Type} [Field F] [Fintype F] (d : F) :
 
 private lemma fiber_equation {F : Type} [Field F] {a b c u : F}
     (ha : a ≠ 0) (x y z : F) :
-    equation a b c u (x, y, z) ↔ x ^ 3 = (u - (b * y ^ 3 + c * z ^ 3)) / a := by
-  unfold equation
+    q36 a b c u (x, y, z) ↔ x ^ 3 = (u - (b * y ^ 3 + c * z ^ 3)) / a := by
+  unfold q36
   simp only
   rw [eq_div_iff ha]
   constructor <;> intro h <;> linear_combination h
 
 private def sliceEquiv {F : Type} [Field F] {a b c u : F} (ha : a ≠ 0) :
-    {v : Triple F // equation a b c u v} ≃
+    {v : q21 F // q36 a b c u v} ≃
       Σ p : F × F, {x : F // x ^ 3 = (u - (b * p.1 ^ 3 + c * p.2 ^ 3)) / a} where
   toFun v := ⟨v.val.2, ⟨v.val.1, (fiber_equation ha _ _ _).mp v.property⟩⟩
   invFun v := ⟨(v.2.val, v.1), (fiber_equation ha _ _ _).mpr v.2.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
-private theorem count_le_of_first_ne {F : Type} [Field F] [Fintype F] {a b c u : F} (ha : a ≠ 0) :
+private theorem q37 {F : Type} [Field F] [Fintype F] {a b c u : F} (ha : a ≠ 0) :
     count a b c u ≤ 3 * (Fintype.card F) ^ 2 := by
   classical
   unfold count
@@ -87,73 +87,73 @@ private theorem count_le_of_first_ne {F : Type} [Field F] [Fintype F] {a b c u :
 
 private theorem count_swap {F : Type} [Field F] (a b c u : F) :
     count a b c u = count b a c u := by
-  let e : Triple F ≃ Triple F :=
+  let e : q21 F ≃ q21 F :=
     { toFun := fun v => (v.2.1, v.1, v.2.2)
       invFun := fun v => (v.2.1, v.1, v.2.2)
       left_inv _ := rfl
       right_inv _ := rfl }
   apply Nat.card_congr (e.subtypeEquiv ?_)
   intro v
-  simp [equation, e, add_comm (a * v.1 ^ 3)]
+  simp [q36, e, add_comm (a * v.1 ^ 3)]
 
 private theorem count_rotate {F : Type} [Field F] (a b c u : F) :
     count a b c u = count c a b u := by
-  let e : Triple F ≃ Triple F :=
+  let e : q21 F ≃ q21 F :=
     { toFun := fun v => (v.2.2, v.1, v.2.1)
       invFun := fun v => (v.2.1, v.2.2, v.1)
       left_inv _ := rfl
       right_inv _ := rfl }
   apply Nat.card_congr (e.subtypeEquiv ?_)
   intro v
-  simp [equation, e, add_left_comm, add_comm, add_assoc]
+  simp [q36, e, add_left_comm, add_comm, add_assoc]
 
 /-- The elementary 3q² bound for arbitrary coefficients and a nonzero target. -/
-theorem count_le_three_times_card_sq {F : Type} [Field F] [Fintype F]
+theorem q63 {F : Type} [Field F] [Fintype F]
     (a b c u : F) (hu : u ≠ 0) : count a b c u ≤ 3 * (Fintype.card F) ^ 2 := by
   classical
   by_cases ha : a = 0
   · by_cases hb : b = 0
     · by_cases hc : c = 0
       · subst a; subst b; subst c
-        have : IsEmpty {v : Triple F // equation (0 : F) 0 0 u v} :=
-          ⟨fun v => hu (by simpa [equation] using v.property.symm)⟩
+        have : IsEmpty {v : q21 F // q36 (0 : F) 0 0 u v} :=
+          ⟨fun v => hu (by simpa [q36] using v.property.symm)⟩
         unfold count
         simp
       · rw [count_rotate]
-        exact count_le_of_first_ne hc
+        exact q37 hc
     · rw [count_swap]
-      exact count_le_of_first_ne hb
-  · exact count_le_of_first_ne ha
+      exact q37 hb
+  · exact q37 ha
 
 
 open Finset
 
-private noncomputable def exponentialSum {F : Type} [Field F] [Fintype F]
+private noncomputable def q0 {F : Type} [Field F] [Fintype F]
     (ψ : AddChar F ℂ) (a t : F) : ℂ := ∑ x : F, ψ (t * (a * x^3))
 
 /-- Orthogonality expresses the local count as a finite Fourier expansion. -/
-theorem count_times_card_eq_fourier {F : Type} [Field F] [Fintype F]
+theorem q34 {F : Type} [Field F] [Fintype F]
     {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) (a b c u : F) :
     (Fintype.card F : ℂ) * (count a b c u : ℂ) =
-      ∑ t : F, ψ (-(t * u)) * exponentialSum ψ a t *
-        exponentialSum ψ b t * exponentialSum ψ c t := by
+      ∑ t : F, ψ (-(t * u)) * q0 ψ a t *
+        q0 ψ b t * q0 ψ c t := by
   classical
-  let f (v : Triple F) := a * v.1 ^ 3 + b * v.2.1 ^ 3 + c * v.2.2 ^ 3 - u
-  have hOrth (v : Triple F) : (∑ t : F, ψ (t * f v)) =
+  let f (v : q21 F) := a * v.1 ^ 3 + b * v.2.1 ^ 3 + c * v.2.2 ^ 3 - u
+  have hOrth (v : q21 F) : (∑ t : F, ψ (t * f v)) =
       if f v = 0 then (Fintype.card F : ℂ) else 0 := by
     simpa only [Nat.cast_ite, Nat.cast_zero] using AddChar.sum_mulShift (f v) hψ
-  have hZero : (univ.filter (fun v : Triple F => f v = 0)).card = count a b c u := by
-    unfold count equation
+  have hZero : (univ.filter (fun v : q21 F => f v = 0)).card = count a b c u := by
+    unfold count q36
     simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, f, sub_eq_zero]
-  have hFact (t : F) : (∑ v : Triple F, ψ (t * f v)) =
-      ψ (-(t * u)) * exponentialSum ψ a t * exponentialSum ψ b t * exponentialSum ψ c t := by
+  have hFact (t : F) : (∑ v : q21 F, ψ (t * f v)) =
+      ψ (-(t * u)) * q0 ψ a t * q0 ψ b t * q0 ψ c t := by
     have hterm (x y z : F) :
         ψ (t * f (x, y, z)) =
           ((ψ (-(t * u)) * ψ (t * (a * x^3))) * ψ (t * (b * y^3))) * ψ (t * (c * z^3)) := by
       have he : t * f (x, y, z) =
         -(t*u) + t*(a*x^3) + t*(b*y^3) + t*(c*z^3) := by dsimp [f]; ring
       rw [he, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul]
-    simp only [Fintype.sum_prod_type, hterm, exponentialSum, Finset.sum_mul, Finset.mul_sum]
+    simp only [Fintype.sum_prod_type, hterm, q0, Finset.sum_mul, Finset.mul_sum]
     let E (x y z : F) := ψ (-(t * u)) * ψ (t * (a * x^3)) *
       ψ (t * (b * y^3)) * ψ (t * (c * z^3))
     change (∑ x : F, ∑ y : F, ∑ z : F, E x y z) = ∑ z : F, ∑ y : F, ∑ x : F, E x y z
@@ -163,10 +163,10 @@ theorem count_times_card_eq_fourier {F : Type} [Field F] [Fintype F]
       _ = ∑ z : F, ∑ x : F, ∑ y : F, E x y z := Finset.sum_comm
       _ = _ := Finset.sum_congr rfl (fun _ _ => Finset.sum_comm)
   calc
-    _ = ∑ v : Triple F, (if f v = 0 then (Fintype.card F : ℂ) else 0) := by
+    _ = ∑ v : q21 F, (if f v = 0 then (Fintype.card F : ℂ) else 0) := by
       rw [← Finset.sum_filter, sum_const, nsmul_eq_mul, hZero, mul_comm]
-    _ = ∑ v : Triple F, ∑ t : F, ψ (t * f v) := by simp [hOrth]
-    _ = ∑ t : F, ∑ v : Triple F, ψ (t * f v) := Finset.sum_comm
+    _ = ∑ v : q21 F, ∑ t : F, ψ (t * f v) := by simp [hOrth]
+    _ = ∑ t : F, ∑ v : q21 F, ψ (t * f v) := Finset.sum_comm
     _ = _ := Finset.sum_congr rfl fun t _ => hFact t
 
 end Erdos940CubicLocal
@@ -176,7 +176,7 @@ namespace Erdos940CubicLocal
 
 /-- A finite field whose multiplicative group has order divisible by three
 has a complex-valued multiplicative character of exact order three. -/
-theorem exists_cubic_character (F : Type) [Field F] [Finite F] (h : 3 ∣ Nat.card Fˣ) :
+theorem q24 (F : Type) [Field F] [Finite F] (h : 3 ∣ Nat.card Fˣ) :
     ∃ χ : MulChar F ℂ, orderOf χ = 3 := by
   let : Fact (Nat.Prime 3) := ⟨by decide⟩
   apply exists_prime_orderOf_dvd_card' 3
@@ -185,12 +185,12 @@ theorem exists_cubic_character (F : Type) [Field F] [Finite F] (h : 3 ∣ Nat.ca
 private lemma char_pow_three {F : Type} [Field F] {χ : MulChar F ℂ} (hχ : orderOf χ = 3) :
     χ ^ 3 = 1 := orderOf_dvd_iff_pow_eq_one.mp (by rw [hχ])
 
-private lemma char_val_pow_three {F : Type} [Field F] {χ : MulChar F ℂ} (hχ : orderOf χ = 3)
+private lemma q7 {F : Type} [Field F] {χ : MulChar F ℂ} (hχ : orderOf χ = 3)
     {u : F} (hu : u ≠ 0) : χ u ^ 3 = 1 := by
   rw [← χ.pow_apply' (by decide : (3 : ℕ) ≠ 0), char_pow_three hχ,
     MulChar.one_apply (isUnit_iff_ne_zero.mpr hu)]
 
-private theorem char_eq_one_iff_cube {F : Type} [Field F] [Finite F]
+private theorem q20 {F : Type} [Field F] [Finite F]
     {χ : MulChar F ℂ} (hχ : orderOf χ = 3) {u : F} (hu : u ≠ 0) :
     χ u = 1 ↔ ∃ x : F, x ^ 3 = u := by
   constructor
@@ -207,7 +207,7 @@ private theorem char_eq_one_iff_cube {F : Type} [Field F] [Finite F]
         rw [hR, Units.val_pow_eq_pow_val, map_pow, hh, one_pow]
       rw [he, orderOf_one] at hχ
       omega
-    have hOrd : orderOf (χ (g : F)) = 3 := orderOf_eq_prime (char_val_pow_three hχ g.ne_zero) hgχ
+    have hOrd : orderOf (χ (g : F)) = 3 := orderOf_eq_prime (q7 hχ g.ne_zero) hgχ
     obtain ⟨m, hm⟩ := hg (Units.mk0 u hu)
     have hval := congrArg (fun v : Fˣ => (v : F)) hm
     change (g : F) ^ m = u at hval
@@ -218,9 +218,9 @@ private theorem char_eq_one_iff_cube {F : Type} [Field F] [Finite F]
     rw [← pow_mul, mul_comm k 3, hval]
   · rintro ⟨x, rfl⟩
     have hx : x ≠ 0 := fun h => hu (by simp [h])
-    rw [map_pow, char_val_pow_three hχ hx]
+    rw [map_pow, q7 hχ hx]
 
-private theorem card_cube_fiber_of_root {F : Type} [Field F] [Finite F]
+private theorem q85 {F : Type} [Field F] [Finite F]
     {u x : F} (hx : x ^ 3 = u) (hu : u ≠ 0) (hd : 3 ∣ Nat.card Fˣ) :
     Nat.card {v : F // v ^ 3 = u} = 3 := by
   let : Fact (Nat.Prime 3) := ⟨by decide⟩
@@ -270,11 +270,11 @@ theorem cube_fiber_character {F : Type} [Field F] [Finite F]
       have hd : 3 ∣ Nat.card Fˣ := by
         rw [← MulChar.card_eq_card_units_of_hasEnoughRootsOfUnity F ℂ, ← hχ]
         exact orderOf_dvd_natCard χ
-      rw [card_cube_fiber_of_root hx hu hd, (char_eq_one_iff_cube hχ hu).mpr ⟨x, hx⟩]
+      rw [q85 hx hu hd, (q20 hχ hu).mpr ⟨x, hx⟩]
       norm_num
     · have : IsEmpty {x : F // x ^ 3 = u} := ⟨fun v => hcu ⟨v.val, v.property⟩⟩
-      have hne : χ u ≠ 1 := fun h => hcu ((char_eq_one_iff_cube hχ hu).mp h)
-      have hp := char_val_pow_three hχ hu
+      have hne : χ u ≠ 1 := fun h => hcu ((q20 hχ hu).mp h)
+      have hp := q7 hχ hu
       have hh : (χ u - 1) * (1 + χ u + χ u ^ 2) = 0 := by linear_combination hp
       have hz := (mul_eq_zero.mp hh).resolve_left (sub_ne_zero.mpr hne)
       simpa using hz.symm
@@ -309,7 +309,7 @@ theorem nontrivial_cubic_conj_add {z : ℂ} (hc : z ^ 3 = 1) (hn : z ≠ 1) :
 
 /-- After the cubic character values have sum minus one, the normalized
 Gauss-sum identity implies the bound q²-2q for q≥4. -/
-theorem noncube_bound_of_gauss_identity {q N : ℕ} (hq : 4 ≤ q) {τ υ : ℂ}
+theorem q54 {q N : ℕ} (hq : 4 ≤ q) {τ υ : ℂ}
     (hτ : ‖τ‖ = Real.sqrt q) (hυ : ‖υ‖ = Real.sqrt q)
     (hN : (N : ℂ) = (q : ℂ) ^ 2 - 3 * (q : ℂ) - (τ ^ 3 + υ ^ 3) / (q : ℂ)) :
     N ≤ q ^ 2 - 2 * q := by
@@ -348,36 +348,36 @@ namespace Erdos940CubicLocal
 open Finset
 open scoped ComplexConjugate
 
-private lemma char_ne_one_of_order_three {F : Type} [Field F] {χ : MulChar F ℂ}
+private lemma q38 {F : Type} [Field F] {χ : MulChar F ℂ}
     (hχ : orderOf χ = 3) : χ ≠ 1 := by
   intro h
   rw [h, orderOf_one] at hχ
   omega
 
-private lemma char_square_inv {F : Type} [Field F] {χ : MulChar F ℂ}
+private lemma q15 {F : Type} [Field F] {χ : MulChar F ℂ}
     (hχ : orderOf χ = 3) : χ ^ 2 = χ⁻¹ := by
   apply (inv_eq_of_mul_eq_one_right ?_).symm
   simpa only [← pow_succ'] using char_pow_three hχ
 
-private lemma char_at_neg_one {F : Type} [Field F] {χ : MulChar F ℂ}
+private lemma q64 {F : Type} [Field F] {χ : MulChar F ℂ}
     (hχ : orderOf χ = 3) : χ (-1) = 1 := by
   have h2 : χ (-1) ^ 2 = 1 := by rw [← map_pow]; simp
-  have h3 := char_val_pow_three hχ (neg_ne_zero.mpr (one_ne_zero : (1 : F) ≠ 0))
+  have h3 := q7 hχ (neg_ne_zero.mpr (one_ne_zero : (1 : F) ≠ 0))
   rw [pow_succ, h2, one_mul] at h3
   exact h3
 
-private theorem gaussSum_cubic_pair {F : Type} [Field F] [Fintype F]
+private theorem q65 {F : Type} [Field F] [Fintype F]
     {χ : MulChar F ℂ} (hχ : orderOf χ = 3) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) :
     gaussSum χ ψ * gaussSum (χ ^ 2) ψ = Fintype.card F := by
-  have h := gaussSum_mul_gaussSum_pow_orderOf_sub_one (char_ne_one_of_order_three hχ) hψ
-  simpa only [hχ, show (3 : ℕ) - 1 = 2 by decide, char_at_neg_one hχ, one_mul] using h
+  have h := gaussSum_mul_gaussSum_pow_orderOf_sub_one (q38 hχ) hψ
+  simpa only [hχ, show (3 : ℕ) - 1 = 2 by decide, q64 hχ, one_mul] using h
 
 private theorem weighted_sum_cubes {F : Type} [Field F] [Fintype F]
     {χ : MulChar F ℂ} (hχ : orderOf χ = 3) (ψ : AddChar F ℂ) (s : F) :
-    exponentialSum ψ 1 s =
+    q0 ψ 1 s =
       ∑ y : F, (1 + χ y + χ y ^ 2) * ψ (s * y) := by
   classical
-  unfold exponentialSum
+  unfold q0
   simp only [one_mul]
   rw [← Finset.sum_fiberwise' univ (fun v : F => v ^ 3) (fun y => ψ (s * y))]
   apply Finset.sum_congr rfl
@@ -389,19 +389,19 @@ private theorem weighted_sum_cubes {F : Type} [Field F] [Fintype F]
 private theorem gaussExpansion {F : Type} [Field F] [Fintype F]
     {χ : MulChar F ℂ} (hχ : orderOf χ = 3) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive)
     {s : F} (hs : s ≠ 0) :
-    exponentialSum ψ 1 s = gaussSum χ ψ * χ s ^ 2 + gaussSum (χ ^ 2) ψ * χ s := by
+    q0 ψ 1 s = gaussSum χ ψ * χ s ^ 2 + gaussSum (χ ^ 2) ψ * χ s := by
   classical
   let a := Units.mk0 s hs
   have h₁ : (∑ y : F, ψ (s * y)) = 0 := by
     simpa only [mul_comm s, if_neg hs, Nat.cast_zero] using AddChar.sum_mulShift s hψ
   have h₂ : (∑ y : F, χ y * ψ (s * y)) = χ s ^ 2 * gaussSum χ ψ := by
     have h := gaussSum_mulShift_eq χ ψ a
-    rw [← char_square_inv hχ, χ.pow_apply' (by decide : (2 : ℕ) ≠ 0)] at h
+    rw [← q15 hχ, χ.pow_apply' (by decide : (2 : ℕ) ≠ 0)] at h
     simpa only [gaussSum, AddChar.mulShift_apply, a, Units.val_mk0, mul_comm s] using h
   have h₃ : (∑ y : F, χ y ^ 2 * ψ (s * y)) = χ s * gaussSum (χ ^ 2) ψ := by
     have h := gaussSum_mulShift_eq (χ ^ 2) ψ a
-    simp only [char_square_inv hχ, inv_inv] at h
-    simpa only [gaussSum, AddChar.mulShift_apply, a, Units.val_mk0, mul_comm s, ← char_square_inv hχ,
+    simp only [q15 hχ, inv_inv] at h
+    simpa only [gaussSum, AddChar.mulShift_apply, a, Units.val_mk0, mul_comm s, ← q15 hχ,
       χ.pow_apply' (by decide : (2 : ℕ) ≠ 0)] using h
   rw [weighted_sum_cubes hχ ψ s]
   simp only [add_mul, one_mul, Finset.sum_add_distrib, h₁, h₂, h₃, zero_add]
@@ -414,7 +414,7 @@ private lemma cubic_expansion {τ υ z q : ℂ} (hz : z ^ 3 = 1) (hτ : τ * υ 
       3 * (τ * υ) * τ * z ^ 3 * z ^ 2 + 3 * (τ * υ) * υ * z ^ 3 * z := by ring
     _ = _ := by rw [hz, hτ]; ring
 
-private theorem erased_fourier_sums {F : Type} [Field F] [Fintype F] [DecidableEq F]
+private theorem q66 {F : Type} [Field F] [Fintype F] [DecidableEq F]
     {χ : MulChar F ℂ} (hχ : orderOf χ = 3) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive)
     {u : F} (hu : u ≠ 0) :
     let T : Finset F := univ.erase 0
@@ -449,21 +449,21 @@ private theorem erased_fourier_sums {F : Type} [Field F] [Fintype F] [DecidableE
   have hNeg : χ (-u) = χ u := by
     calc
       _ = χ ((-1) * u) := by rw [neg_one_mul]
-      _ = _ := by rw [map_mul, char_at_neg_one hχ, one_mul]
+      _ = _ := by rw [map_mul, q64 hχ, one_mul]
   have h₁ : (∑ s ∈ T, e s * χ s) = χ u ^ 2 * τ := by
     have h := hP 1 one_ne_zero
     simp only [pow_one] at h
-    rw [gaussSum_mulShift_eq, ← char_square_inv hχ,
+    rw [gaussSum_mulShift_eq, ← q15 hχ,
       χ.pow_apply' (by decide : (2 : ℕ) ≠ 0)] at h
     simpa only [Units.val_neg, Units.val_mk0, hNeg, τ] using h
   have h₂ : (∑ s ∈ T, e s * χ s ^ 2) = χ u * υ := by
     have h := hP 2 (by decide)
-    rw [gaussSum_mulShift_eq, char_square_inv hχ, inv_inv] at h
-    simpa only [Units.val_neg, Units.val_mk0, hNeg, ← char_square_inv hχ, υ] using h
+    rw [gaussSum_mulShift_eq, q15 hχ, inv_inv] at h
+    simpa only [Units.val_neg, Units.val_mk0, hNeg, ← q15 hχ, υ] using h
   exact ⟨hEsum, h₁, h₂⟩
 
 /-- The three-cube local count, with the Gauss-sum term retained exactly. -/
-theorem three_cubes_gauss_identity {F : Type} [Field F] [Fintype F]
+theorem q70 {F : Type} [Field F] [Fintype F]
     {χ : MulChar F ℂ} (hχ : orderOf χ = 3) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive)
     {u : F} (hu : u ≠ 0) :
     let q : ℂ := Fintype.card F
@@ -477,24 +477,24 @@ theorem three_cubes_gauss_identity {F : Type} [Field F] [Fintype F]
   let υ := gaussSum (χ ^ 2) ψ
   let T : Finset F := univ.erase 0
   let e (s : F) := ψ (-(s*u))
-  have hτu : τ * υ = q := gaussSum_cubic_pair hχ hψ
+  have hτu : τ * υ = q := q65 hχ hψ
   have hq : q ≠ 0 := by
     change ((Fintype.card F : ℕ) : ℂ) ≠ 0
     exact_mod_cast Fintype.card_ne_zero
-  obtain ⟨hEsum, h₁, h₂⟩ := erased_fourier_sums hχ hψ hu
+  obtain ⟨hEsum, h₁, h₂⟩ := q66 hχ hψ hu
   have hEzero : e 0 = 1 := by simp [e]
-  have hZero : exponentialSum ψ 1 (0 : F) = q := by simp [exponentialSum, q]
-  let A (s : F) := e s * exponentialSum ψ 1 s * exponentialSum ψ 1 s * exponentialSum ψ 1 s
+  have hZero : q0 ψ 1 (0 : F) = q := by simp [q0, q]
+  let A (s : F) := e s * q0 ψ 1 s * q0 ψ 1 s * q0 ψ 1 s
   have hA (s : F) (hs : s ∈ T) :
       A s = e s * (τ^3 + υ^3) + (3*q*τ) * (e s * χ s^2) + (3*q*υ) * (e s * χ s) := by
     have hs' := (mem_erase.mp hs).1
     have hx := gaussExpansion hχ hψ hs'
     unfold A
-    rw [show e s * exponentialSum ψ 1 s * exponentialSum ψ 1 s * exponentialSum ψ 1 s =
-      e s * (exponentialSum ψ 1 s)^3 by ring,
-      hx, cubic_expansion (char_val_pow_three hχ hs') hτu]
+    rw [show e s * q0 ψ 1 s * q0 ψ 1 s * q0 ψ 1 s =
+      e s * (q0 ψ 1 s)^3 by ring,
+      hx, cubic_expansion (q7 hχ hs') hτu]
     ring
-  have hf := count_times_card_eq_fourier hψ (1 : F) 1 1 u
+  have hf := q34 hψ (1 : F) 1 1 u
   change q * (count (1 : F) 1 1 u : ℂ) = ∑ s, A s at hf
   have hsplit := Finset.sum_erase_add univ A (mem_univ (0 : F))
   change (∑ s ∈ T, A s) + A 0 = ∑ s : F, A s at hsplit
@@ -522,12 +522,12 @@ private theorem gauss_norm_pair {F : Type} [Field F] [Fintype F]
   let υ := gaussSum (χ ^ 2) ψ
   have he : conj τ = υ := by
     change star (gaussSum χ ψ) = gaussSum (χ ^ 2) ψ
-    rw [star_gaussSum_eq, ← char_square_inv hχ]
+    rw [star_gaussSum_eq, ← q15 hχ]
     have h := mul_gaussSum_inv_eq_gaussSum (χ ^ 2) ψ
-    simpa only [χ.pow_apply' (by decide : (2 : ℕ) ≠ 0), char_at_neg_one hχ, one_pow, one_mul]
+    simpa only [χ.pow_apply' (by decide : (2 : ℕ) ≠ 0), q64 hχ, one_pow, one_mul]
       using h
   have hNorm : ‖υ‖ = ‖τ‖ := by rw [← he, Complex.norm_conj]
-  have hSq := congrArg norm (gaussSum_cubic_pair hχ hψ)
+  have hSq := congrArg norm (q65 hχ hψ)
   change ‖τ * υ‖ = ‖(Fintype.card F : ℂ)‖ at hSq
   rw [norm_mul, hNorm, ← pow_two, Complex.norm_natCast] at hSq
   have hEq : ‖τ‖ = Real.sqrt (Fintype.card F) := by
@@ -535,20 +535,20 @@ private theorem gauss_norm_pair {F : Type} [Field F] [Fintype F]
   exact ⟨hEq, hNorm.trans hEq⟩
 
 /-- The saving for a noncube target in the uniform cubic local count. -/
-theorem three_cubes_noncube_saving {F : Type} [Field F] [Fintype F]
+theorem q71 {F : Type} [Field F] [Fintype F]
     (hsize : 4 ≤ Fintype.card F) (hdiv : 3 ∣ Nat.card Fˣ)
     {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) {u : F} (hu : ¬ ∃ x : F, x ^ 3 = u) :
     count (1 : F) 1 1 u ≤ Fintype.card F ^ 2 - 2 * Fintype.card F := by
-  obtain ⟨χ, hχ⟩ := exists_cubic_character F hdiv
+  obtain ⟨χ, hχ⟩ := q24 F hdiv
   have hu0 : u ≠ 0 := fun hh => hu ⟨0, by simp [hh]⟩
   have hc : χ u + χ u ^ 2 = -1 := by
-    have hcub := char_val_pow_three hχ hu0
-    have hn : χ u ≠ 1 := fun he => hu ((char_eq_one_iff_cube hχ hu0).mp he)
+    have hcub := q7 hχ hu0
+    have hn : χ u ≠ 1 := fun he => hu ((q20 hχ hu0).mp he)
     have ha : (χ u - 1) * (χ u + χ u ^ 2 + 1) = 0 := by linear_combination hcub
     linear_combination (mul_eq_zero.mp ha).resolve_left (sub_ne_zero.mpr hn)
   obtain ⟨hτ, hυ⟩ := gauss_norm_pair hχ hψ
-  refine noncube_bound_of_gauss_identity hsize hτ hυ ?_
-  have he := three_cubes_gauss_identity hχ hψ hu0
+  refine q54 hsize hτ hυ ?_
+  have he := q70 hχ hψ hu0
   dsimp only at he
   rw [hc] at he
   linear_combination he
@@ -559,9 +559,9 @@ namespace Erdos940CubicLocal
 
 open Finset
 
-private theorem norm_char_nonzero {F : Type} [Field F] {χ : MulChar F ℂ}
+private theorem q35 {F : Type} [Field F] {χ : MulChar F ℂ}
     (hχ : orderOf χ = 3) {y : F} (hy : y ≠ 0) : ‖χ y‖ = 1 := by
-  have h := congrArg norm (char_val_pow_three hχ hy)
+  have h := congrArg norm (q7 hχ hy)
   rw [norm_pow, norm_one, ← one_pow (n := 3)] at h
   exact (pow_left_inj₀ (norm_nonneg _) zero_le_one (by decide : (3 : ℕ) ≠ 0)).mp h
 
@@ -582,7 +582,7 @@ theorem weighted_error_bound {F : Type} [Field F] [Fintype F]
     (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hu : u ≠ 0) :
     ‖(count a b c u : ℂ) - (Fintype.card F : ℂ)^2‖ ≤ 8 * (Fintype.card F : ℝ) := by
   classical
-  obtain ⟨χ, hχ⟩ := exists_cubic_character F hdiv
+  obtain ⟨χ, hχ⟩ := q24 F hdiv
   let q : ℂ := Fintype.card F
   let Q : ℝ := Fintype.card F
   let R := Real.sqrt Q
@@ -596,9 +596,9 @@ theorem weighted_error_bound {F : Type} [Field F] [Fintype F]
   let T : Finset F := univ.erase 0
   let e (s : F) := ψ (-(s*u))
   have hS (v s : F) (hv : v ≠ 0) (hs : s ≠ 0) :
-      exponentialSum ψ v s = X v * χ s ^ 2 + Y v * χ s := by
-    have he : exponentialSum ψ v s = exponentialSum ψ 1 (v * s) := by
-      unfold exponentialSum
+      q0 ψ v s = X v * χ s ^ 2 + Y v * χ s := by
+    have he : q0 ψ v s = q0 ψ 1 (v * s) := by
+      unfold q0
       apply Finset.sum_congr rfl
       intro x _
       simp only [one_mul]
@@ -607,26 +607,26 @@ theorem weighted_error_bound {F : Type} [Field F] [Fintype F]
     rw [he, gaussExpansion hχ hψ (mul_ne_zero hv hs), map_mul]
     dsimp [X, Y, τ, υ]
     ring
-  have hZero (v : F) : exponentialSum ψ v (0 : F) = q := by simp [exponentialSum, q]
+  have hZero (v : F) : q0 ψ v (0 : F) = q := by simp [q0, q]
   have hEzero : e 0 = 1 := by simp [e]
-  let A (s : F) := e s * exponentialSum ψ a s * exponentialSum ψ b s * exponentialSum ψ c s
+  let A (s : F) := e s * q0 ψ a s * q0 ψ b s * q0 ψ c s
   have hA (s : F) (hs : s ∈ T) :
       A s = e s * U + V * (e s * χ s^2) + W * (e s * χ s) := by
     have hs' := (mem_erase.mp hs).1
     unfold A
-    rw [show e s * exponentialSum ψ a s * exponentialSum ψ b s * exponentialSum ψ c s =
-      e s * (exponentialSum ψ a s * exponentialSum ψ b s * exponentialSum ψ c s) by ring,
+    rw [show e s * q0 ψ a s * q0 ψ b s * q0 ψ c s =
+      e s * (q0 ψ a s * q0 ψ b s * q0 ψ c s) by ring,
       hS a s ha hs', hS b s hb hs', hS c s hc hs',
-      weighted_expansion (char_val_pow_three hχ hs')]
+      weighted_expansion (q7 hχ hs')]
     dsimp [U, V, W]
     ring
-  have hf := count_times_card_eq_fourier hψ a b c u
+  have hf := q34 hψ a b c u
   change q * (count a b c u : ℂ) = ∑ s, A s at hf
   have hsplit := Finset.sum_erase_add univ A (mem_univ (0 : F))
   change (∑ s ∈ T, A s) + A 0 = ∑ s : F, A s at hsplit
   rw [← hsplit, Finset.sum_congr rfl hA] at hf
   have hqcube : A 0 = q ^ 3 := by simp [A, hEzero, hZero]; ring
-  obtain ⟨hEsum, h₁, h₂⟩ := erased_fourier_sums hχ hψ hu
+  obtain ⟨hEsum, h₁, h₂⟩ := q66 hχ hψ hu
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
     ← Finset.mul_sum, hEsum, h₂, h₁, hqcube] at hf
   have hIdent : q * ((count a b c u : ℂ) - q^2) =
@@ -635,9 +635,9 @@ theorem weighted_error_bound {F : Type} [Field F] [Fintype F]
     linear_combination hf
   obtain ⟨hτ, hυ⟩ := gauss_norm_pair hχ hψ
   have hX (v : F) (hv : v ≠ 0) : ‖X v‖ = R := by
-    simp only [X, τ, norm_mul, norm_pow, hτ, norm_char_nonzero hχ hv, one_pow, mul_one, R, Q]
+    simp only [X, τ, norm_mul, norm_pow, hτ, q35 hχ hv, one_pow, mul_one, R, Q]
   have hY (v : F) (hv : v ≠ 0) : ‖Y v‖ = R := by
-    simp only [Y, υ, norm_mul, hυ, norm_char_nonzero hχ hv, mul_one, R, Q]
+    simp only [Y, υ, norm_mul, hυ, q35 hχ hv, mul_one, R, Q]
   have boundU : ‖U‖ ≤ 2 * R^3 := by
     have h := norm_add_le (X a * X b * X c) (Y a * Y b * Y c)
     simp only [norm_mul, hX a ha, hX b hb, hX c hc, hY a ha, hY b hb, hY c hc] at h
@@ -656,9 +656,9 @@ theorem weighted_error_bound {F : Type} [Field F] [Fintype F]
     change ‖W‖ ≤ _
     nlinarith only [h]
   have hM₁ : ‖χ u * υ‖ = R := by
-    simp only [norm_mul, norm_char_nonzero hχ hu, one_mul, υ, hυ, R, Q]
+    simp only [norm_mul, q35 hχ hu, one_mul, υ, hυ, R, Q]
   have hM₂ : ‖χ u ^ 2 * τ‖ = R := by
-    simp only [norm_mul, norm_pow, norm_char_nonzero hχ hu, one_pow, one_mul, τ, hτ, R, Q]
+    simp only [norm_mul, norm_pow, q35 hχ hu, one_pow, one_mul, τ, hτ, R, Q]
   have hQ : (4 : ℝ) ≤ Q := by
     change (4 : ℝ) ≤ (Fintype.card F : ℝ)
     exact_mod_cast hsize
@@ -700,14 +700,14 @@ namespace Erdos940CubicCRT
 
 open Finset
 
-private abbrev Triple (R : Type) := R × R × R
+private abbrev q21 (R : Type) := R × R × R
 
-private abbrev Solutions {R : Type} [CommRing R] (a b c u : R) :=
-  {v : Triple R // a * v.1 ^ 3 + b * v.2.1 ^ 3 + c * v.2.2 ^ 3 = u}
+private abbrev q30 {R : Type} [CommRing R] (a b c u : R) :=
+  {v : q21 R // a * v.1 ^ 3 + b * v.2.1 ^ 3 + c * v.2.2 ^ 3 = u}
 
 private theorem card_via_equiv {R S : Type} [CommRing R] [CommRing S] (e : R ≃+* S)
     (a b c u : R) :
-    Nat.card (Solutions a b c u) = Nat.card (Solutions (e a) (e b) (e c) (e u)) := by
+    Nat.card (q30 a b c u) = Nat.card (q30 (e a) (e b) (e c) (e u)) := by
   let E := Equiv.prodCongr e.toEquiv (Equiv.prodCongr e.toEquiv e.toEquiv)
   apply Nat.card_congr (E.subtypeEquiv ?_)
   intro x
@@ -717,7 +717,7 @@ private theorem card_via_equiv {R S : Type} [CommRing R] [CommRing S] (e : R ≃
     ← map_add, ← map_add, e.injective.eq_iff]
 
 private def splitProd {R S : Type} [CommRing R] [CommRing S] (a b c u : R × S) :
-    Solutions a b c u ≃ Solutions a.1 b.1 c.1 u.1 × Solutions a.2 b.2 c.2 u.2 where
+    q30 a b c u ≃ q30 a.1 b.1 c.1 u.1 × q30 a.2 b.2 c.2 u.2 where
   toFun v :=
     (⟨(v.val.1.1, v.val.2.1.1, v.val.2.2.1), congrArg Prod.fst v.property⟩,
      ⟨(v.val.1.2, v.val.2.1.2, v.val.2.2.2), congrArg Prod.snd v.property⟩)
@@ -729,7 +729,7 @@ private def splitProd {R S : Type} [CommRing R] [CommRing S] (a b c u : R × S) 
 
 /-- The number of solutions of a weighted cubic congruence modulo M. -/
 noncomputable def localCount (M a b c u : ℕ) : ℕ :=
-  Nat.card (Solutions (a : ZMod M) (b : ZMod M) (c : ZMod M) (u : ZMod M))
+  Nat.card (q30 (a : ZMod M) (b : ZMod M) (c : ZMod M) (u : ZMod M))
 
 /-- CRT factors the ordered representation count over a product of coprime moduli. -/
 theorem count_mul {m n : ℕ} (h : m.Coprime n) (a b c u : ℕ) :
@@ -742,9 +742,9 @@ theorem count_mul {m n : ℕ} (h : m.Coprime n) (a b c u : ℕ) :
 
 private theorem count_one (a b c u : ℕ) : localCount 1 a b c u = 1 := by
   unfold localCount
-  let v : Solutions (a : ZMod 1) (b : ZMod 1) (c : ZMod 1) (u : ZMod 1) :=
+  let v : q30 (a : ZMod 1) (b : ZMod 1) (c : ZMod 1) (u : ZMod 1) :=
     ⟨(0, 0, 0), Subsingleton.elim _ _⟩
-  let : Unique (Solutions (a : ZMod 1) (b : ZMod 1) (c : ZMod 1) (u : ZMod 1)) :=
+  let : Unique (q30 (a : ZMod 1) (b : ZMod 1) (c : ZMod 1) (u : ZMod 1)) :=
     ⟨⟨v⟩, fun _ => Subsingleton.elim _ _⟩
   exact Nat.card_unique
 
@@ -772,22 +772,22 @@ namespace Erdos940CubicCRT
 open Filter
 open scoped Topology
 
-private def BoxSolutions (M a b c u X : ℕ) :=
+private def q16 (M a b c u X : ℕ) :=
   {v : ℕ × ℕ × ℕ // 0 < v.1 ∧ 0 < v.2.1 ∧ 0 < v.2.2 ∧
     a * v.1^3 + b * v.2.1^3 + c * v.2.2^3 ≤ X ∧
     (a : ZMod M) * (v.1 : ZMod M)^3 + (b : ZMod M) * (v.2.1 : ZMod M)^3 +
       (c : ZMod M) * (v.2.2 : ZMod M)^3 = u}
 
-/-- Count positive solutions up to a weighted cubic cutoff in one progression. -/
+/-- Count positive solutions up to a weighted cubic cutoff in one q14. -/
 noncomputable def boxCount (M a b c u X : ℕ) : ℕ :=
-  Nat.card (BoxSolutions M a b c u X)
+  Nat.card (q16 M a b c u X)
 
 private noncomputable def scale (d : ℕ) : ℝ := (d : ℝ) ^ (-(1 / 3) : ℝ)
-private noncomputable def cubeRoot (X : ℕ) : ℝ := (X : ℝ) ^ (1 / 3 : ℝ)
-private noncomputable def coordCap (X d : ℕ) : ℕ := ⌊cubeRoot X * scale d⌋₊
+private noncomputable def q3 (X : ℕ) : ℝ := (X : ℝ) ^ (1 / 3 : ℝ)
+private noncomputable def q27 (X d : ℕ) : ℕ := ⌊q3 X * scale d⌋₊
 
-private lemma coordinate_bound {d x X : ℕ} (hd : 0 < d) (h : d * x^3 ≤ X) :
-    x ≤ coordCap X d := by
+private lemma q17 {d x X : ℕ} (hd : 0 < d) (h : d * x^3 ≤ X) :
+    x ≤ q27 X d := by
   have hdR : 0 < (d : ℝ) := by exact_mod_cast hd
   have hR : (d : ℝ) * (x : ℝ)^3 ≤ (X : ℝ) := by exact_mod_cast h
   have hp := Real.rpow_le_rpow (by positivity) hR (by norm_num : (0 : ℝ) ≤ 1 / 3)
@@ -795,13 +795,13 @@ private lemma coordinate_bound {d x X : ℕ} (hd : 0 < d) (h : d * x^3 ≤ X) :
     ← Real.rpow_natCast_mul (by positivity : (0 : ℝ) ≤ x)] at hp
   norm_num at hp
   have hd' : 0 < (d : ℝ) ^ (1 / 3 : ℝ) := Real.rpow_pos_of_pos hdR _
-  apply (Nat.le_floor_iff (by unfold cubeRoot scale; positivity)).mpr
-  change (x : ℝ) ≤ cubeRoot X * (d : ℝ) ^ (-(1 / 3) : ℝ)
+  apply (Nat.le_floor_iff (by unfold q3 scale; positivity)).mpr
+  change (x : ℝ) ≤ q3 X * (d : ℝ) ^ (-(1 / 3) : ℝ)
   rw [Real.rpow_neg hdR.le, ← div_eq_mul_inv]
   apply (le_div_iff₀ hd').mpr
-  simpa [cubeRoot, mul_comm, div_eq_mul_inv] using hp
+  simpa [q3, mul_comm, div_eq_mul_inv] using hp
 
-private lemma nat_eq_of_residue_quotient {M x y : ℕ} [NeZero M]
+private lemma q18 {M x y : ℕ} [NeZero M]
     (hmod : (x : ZMod M) = (y : ZMod M)) (hdiv : x / M = y / M) : x = y := by
   have he := congrArg ZMod.val hmod
   rw [ZMod.val_natCast, ZMod.val_natCast] at he
@@ -810,28 +810,28 @@ private lemma nat_eq_of_residue_quotient {M x y : ℕ} [NeZero M]
     _ = M * (y / M) + y % M := by rw [he, hdiv]
     _ = y := Nat.div_add_mod y M
 
-private lemma cap_div_real (X d M : ℕ) :
-    ((coordCap X d / M + 1 : ℕ) : ℝ) ≤ cubeRoot X * scale d / M + 1 := by
+private lemma q89 (X d M : ℕ) :
+    ((q27 X d / M + 1 : ℕ) : ℝ) ≤ q3 X * scale d / M + 1 := by
   push_cast
-  have hnon : 0 ≤ cubeRoot X * scale d := by unfold cubeRoot scale; positivity
-  have hcap : (coordCap X d : ℝ) ≤ cubeRoot X * scale d := Nat.floor_le hnon
+  have hnon : 0 ≤ q3 X * scale d := by unfold q3 scale; positivity
+  have hcap : (q27 X d : ℝ) ≤ q3 X * scale d := Nat.floor_le hnon
   exact add_le_add (Nat.cast_div_le.trans (div_le_div_of_nonneg_right hcap (by positivity))) le_rfl
 
 /-- A simple residue-class box gives an upper bound for the cubic solution count. -/
 theorem box_count_le {M a b c u X : ℕ} [NeZero M] (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     (boxCount M a b c u X : ℝ) ≤ (localCount M a b c u : ℝ) *
-      (cubeRoot X * scale a / M + 1) * (cubeRoot X * scale b / M + 1) *
-      (cubeRoot X * scale c / M + 1) := by
+      (q3 X * scale a / M + 1) * (q3 X * scale b / M + 1) *
+      (q3 X * scale c / M + 1) := by
   classical
-  let L := Solutions (a : ZMod M) (b : ZMod M) (c : ZMod M) (u : ZMod M)
-  let A := coordCap X a / M + 1
-  let B := coordCap X b / M + 1
-  let C := coordCap X c / M + 1
-  let f (x : BoxSolutions M a b c u X) : L × Fin A × Fin B × Fin C := by
+  let L := q30 (a : ZMod M) (b : ZMod M) (c : ZMod M) (u : ZMod M)
+  let A := q27 X a / M + 1
+  let B := q27 X b / M + 1
+  let C := q27 X c / M + 1
+  let f (x : q16 M a b c u X) : L × Fin A × Fin B × Fin C := by
     have hx := x.property.2.2.2.1
-    have h₁ : x.val.1 ≤ coordCap X a := coordinate_bound ha (by omega)
-    have h₂ : x.val.2.1 ≤ coordCap X b := coordinate_bound hb (by omega)
-    have h₃ : x.val.2.2 ≤ coordCap X c := coordinate_bound hc (by omega)
+    have h₁ : x.val.1 ≤ q27 X a := q17 ha (by omega)
+    have h₂ : x.val.2.1 ≤ q27 X b := q17 hb (by omega)
+    have h₃ : x.val.2.2 ≤ q27 X c := q17 hc (by omega)
     exact ⟨⟨(x.val.1, x.val.2.1, x.val.2.2), x.property.2.2.2.2⟩,
       ⟨x.val.1 / M, (Nat.div_le_div_right h₁).trans_lt (Nat.lt_succ_self _)⟩,
       ⟨x.val.2.1 / M, (Nat.div_le_div_right h₂).trans_lt (Nat.lt_succ_self _)⟩,
@@ -840,12 +840,12 @@ theorem box_count_le {M a b c u X : ℕ} [NeZero M] (ha : 0 < a) (hb : 0 < b) (h
     intro x y he
     apply Subtype.ext
     apply Prod.ext
-    · exact nat_eq_of_residue_quotient
+    · exact q18
         (congrArg (fun v => v.1.val.1) he) (congrArg (fun v => v.2.1.val) he)
     · apply Prod.ext
-      · exact nat_eq_of_residue_quotient
+      · exact q18
           (congrArg (fun v => v.1.val.2.1) he) (congrArg (fun v => v.2.2.1.val) he)
-      · exact nat_eq_of_residue_quotient
+      · exact q18
           (congrArg (fun v => v.1.val.2.2) he) (congrArg (fun v => v.2.2.2.val) he)
   have hn := Nat.card_le_card_of_injective f hf
   simp only [Nat.card_prod, Nat.card_fin] at hn
@@ -854,14 +854,14 @@ theorem box_count_le {M a b c u X : ℕ} [NeZero M] (ha : 0 < a) (hb : 0 < b) (h
     rw [mul_assoc, mul_assoc]
     exact_mod_cast hn
   refine hnR.trans ?_
-  have hA : (A : ℝ) ≤ cubeRoot X * scale a / M + 1 := cap_div_real X a M
-  have hB : (B : ℝ) ≤ cubeRoot X * scale b / M + 1 := cap_div_real X b M
-  have hC : (C : ℝ) ≤ cubeRoot X * scale c / M + 1 := cap_div_real X c M
-  gcongr <;> unfold cubeRoot scale <;> positivity
+  have hA : (A : ℝ) ≤ q3 X * scale a / M + 1 := q89 X a M
+  have hB : (B : ℝ) ≤ q3 X * scale b / M + 1 := q89 X b M
+  have hC : (C : ℝ) ≤ q3 X * scale c / M + 1 := q89 X c M
+  gcongr <;> unfold q3 scale <;> positivity
 
 /-- The normalized count has an eventual upper bound of the required scale.
 A coordinate box suffices for the upper bound, with a constant of one. -/
-theorem eventual_box_density_upper {M a b c u : ℕ} [NeZero M]
+theorem q72 {M a b c u : ℕ} [NeZero M]
     (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ X : ℕ in atTop, (boxCount M a b c u X : ℝ) / X ≤
       (localCount M a b c u : ℝ) * (scale a / M) * (scale b / M) * (scale c / M) + ε := by
@@ -876,13 +876,13 @@ theorem eventual_box_density_upper {M a b c u : ℕ} [NeZero M]
   have hev := hL.eventually (gt_mem_nhds (show limit < limit + ε by linarith))
   filter_upwards [eventually_gt_atTop (0 : ℕ), hev] with X hX hXlim
   have hXR : 0 < (X : ℝ) := by exact_mod_cast hX
-  have hRoot : 0 < cubeRoot X := Real.rpow_pos_of_pos hXR _
-  have hcub : (cubeRoot X)^3 = (X : ℝ) := by
-    unfold cubeRoot
+  have hRoot : 0 < q3 X := Real.rpow_pos_of_pos hXR _
+  have hcub : (q3 X)^3 = (X : ℝ) := by
+    unfold q3
     rw [← Real.rpow_mul_natCast hXR.le]
     norm_num
-  have ht : (X : ℝ)^(-(1 / 3) : ℝ) = (cubeRoot X)⁻¹ := Real.rpow_neg hXR.le _
-  have he (d : ℕ) : cubeRoot X * scale d / M + 1 = cubeRoot X * H d X := by
+  have ht : (X : ℝ)^(-(1 / 3) : ℝ) = (q3 X)⁻¹ := Real.rpow_neg hXR.le _
+  have he (d : ℕ) : q3 X * scale d / M + 1 = q3 X * H d X := by
     dsimp [H]
     rw [ht]
     field_simp [hRoot.ne']
@@ -892,8 +892,8 @@ theorem eventual_box_density_upper {M a b c u : ℕ} [NeZero M]
       (localCount M a b c u : ℝ) * H a X * H b X * H c X := by
     apply (div_le_iff₀ hXR).mpr
     calc
-      _ ≤ (localCount M a b c u : ℝ) * (cubeRoot X * H a X) * (cubeRoot X * H b X) *
-          (cubeRoot X * H c X) := hp
+      _ ≤ (localCount M a b c u : ℝ) * (q3 X * H a X) * (q3 X * H b X) *
+          (q3 X * H c X) := hp
       _ = _ := by rw [← hcub]; ring
   exact hR.trans hXlim.le
 
@@ -903,13 +903,13 @@ end Erdos940CubicCRT
 namespace Erdos940CubicCRT
 
 private theorem box_finite {M a b c u X : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
-    Finite (BoxSolutions M a b c u X) := by
-  let g (v : BoxSolutions M a b c u X) : Fin (coordCap X a + 1) ×
-      Fin (coordCap X b + 1) × Fin (coordCap X c + 1) := by
+    Finite (q16 M a b c u X) := by
+  let g (v : q16 M a b c u X) : Fin (q27 X a + 1) ×
+      Fin (q27 X b + 1) × Fin (q27 X c + 1) := by
     have hx := v.property.2.2.2.1
-    exact ⟨⟨v.val.1, Nat.lt_succ_of_le (coordinate_bound ha (by omega))⟩,
-      ⟨v.val.2.1, Nat.lt_succ_of_le (coordinate_bound hb (by omega))⟩,
-      ⟨v.val.2.2, Nat.lt_succ_of_le (coordinate_bound hc (by omega))⟩⟩
+    exact ⟨⟨v.val.1, Nat.lt_succ_of_le (q17 ha (by omega))⟩,
+      ⟨v.val.2.1, Nat.lt_succ_of_le (q17 hb (by omega))⟩,
+      ⟨v.val.2.2, Nat.lt_succ_of_le (q17 hc (by omega))⟩⟩
   apply Finite.of_injective g
   intro x y h
   exact Subtype.ext (Prod.ext (congrArg (fun t => t.1.val) h)
@@ -917,30 +917,30 @@ private theorem box_finite {M a b c u X : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0
 
 private theorem box_forget {M a b c u X : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     boxCount M a b c u X ≤ boxCount 1 a b c 0 X := by
-  let f (v : BoxSolutions M a b c u X) : BoxSolutions 1 a b c 0 X :=
+  let f (v : q16 M a b c u X) : q16 1 a b c 0 X :=
     ⟨v.val, ⟨v.property.1, v.property.2.1, v.property.2.2.1, v.property.2.2.2.1,
       Subsingleton.elim _ _⟩⟩
   let := box_finite (M := 1) (X := X) (u := 0) ha hb hc
   exact Nat.card_le_card_of_injective f (fun _ _ h => Subtype.ext (congrArg (fun v => v.val) h))
 
 private lemma one_le_root_scale {X d : ℕ} (hd : 0 < d) (h : d ≤ X) :
-    1 ≤ cubeRoot X * scale d := by
+    1 ≤ q3 X * scale d := by
   have hdR : 0 < (d : ℝ) := by exact_mod_cast hd
-  unfold cubeRoot scale
+  unfold q3 scale
   rw [Real.rpow_neg hdR.le, ← div_eq_mul_inv]
   apply (le_div_iff₀ (Real.rpow_pos_of_pos hdR _)).mpr
   rw [one_mul]
   exact Real.rpow_le_rpow hdR.le (by exact_mod_cast h) (by norm_num)
 
-private lemma nonnegative_root_scale (X d : ℕ) : 0 ≤ cubeRoot X * scale d := by
-  unfold cubeRoot scale
+private lemma nonnegative_root_scale (X d : ℕ) : 0 ≤ q3 X * scale d := by
+  unfold q3 scale
   positivity
 
 /-- A uniform upper bound on the normalized count, independent of the modulus. -/
 theorem box_ratio_le_scale {M a b c u X : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     (boxCount M a b c u X : ℝ) / X ≤ 8 * scale a * scale b * scale c := by
   classical
-  by_cases h : Nonempty (BoxSolutions M a b c u X)
+  by_cases h : Nonempty (q16 M a b c u X)
   · obtain ⟨v⟩ := h
     have hsum := v.property.2.2.2.1
     have hXa : a ≤ X := (Nat.le_mul_of_pos_right _ (pow_pos v.property.1 3)).trans (by omega)
@@ -948,28 +948,28 @@ theorem box_ratio_le_scale {M a b c u X : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0
     have hXc : c ≤ X := (Nat.le_mul_of_pos_right _ (pow_pos v.property.2.2.1 3)).trans (by omega)
     have hX : 0 < (X : ℝ) := by exact_mod_cast ha.trans_le hXa
     have hR (d : ℕ) (hd : 0 < d) (h : d ≤ X) :
-        cubeRoot X * scale d + 1 ≤ 2 * (cubeRoot X * scale d) := by
+        q3 X * scale d + 1 ≤ 2 * (q3 X * scale d) := by
       linarith [one_le_root_scale hd h]
     have hh := box_count_le (M := 1) (u := 0) (X := X) ha hb hc
     simp only [count_one, Nat.cast_one, div_one, one_mul] at hh
     have hforget : (boxCount M a b c u X : ℝ) ≤ boxCount 1 a b c 0 X := by
       exact_mod_cast box_forget (M := M) (u := u) (X := X) ha hb hc
-    have hcub : (cubeRoot X)^3 = (X : ℝ) := by
-      unfold cubeRoot
+    have hcub : (q3 X)^3 = (X : ℝ) := by
+      unfold q3
       rw [← Real.rpow_mul_natCast hX.le]
       norm_num
     apply (div_le_iff₀ hX).mpr
     calc
-      _ ≤ (cubeRoot X * scale a + 1) * (cubeRoot X * scale b + 1) * (cubeRoot X * scale c + 1) :=
+      _ ≤ (q3 X * scale a + 1) * (q3 X * scale b + 1) * (q3 X * scale c + 1) :=
         hforget.trans hh
-      _ ≤ (2 * (cubeRoot X * scale a)) * (2 * (cubeRoot X * scale b)) * (2 * (cubeRoot X * scale c)) := by
+      _ ≤ (2 * (q3 X * scale a)) * (2 * (q3 X * scale b)) * (2 * (q3 X * scale c)) := by
         gcongr <;> first
           | exact hR a ha hXa
           | exact hR b hb hXb
           | exact hR c hc hXc
-          | unfold cubeRoot scale; positivity
+          | unfold q3 scale; positivity
       _ = _ := by rw [← hcub]; ring
-  · have : IsEmpty (BoxSolutions M a b c u X) := not_nonempty_iff.mp h
+  · have : IsEmpty (q16 M a b c u X) := not_nonempty_iff.mp h
     unfold boxCount
     rw [Nat.card_of_isEmpty]
     simp only [Nat.cast_zero, zero_div]
@@ -980,7 +980,7 @@ private lemma count_le_cube_modulus {M : ℕ} [NeZero M] (a b c u : ℕ) :
     localCount M a b c u ≤ M^3 := by
   unfold localCount
   have hn := Nat.card_le_card_of_injective
-    (Subtype.val : Solutions (a : ZMod M) (b : ZMod M) (c : ZMod M) (u : ZMod M) → Triple (ZMod M))
+    (Subtype.val : q30 (a : ZMod M) (b : ZMod M) (c : ZMod M) (u : ZMod M) → q21 (ZMod M))
     Subtype.val_injective
   rw [Nat.card_prod, Nat.card_prod] at hn
   have hcard : Nat.card (ZMod M) = M := by
@@ -1002,7 +1002,7 @@ for these upper bounds. -/
 def IsKernel (d : ℕ) : Prop :=
   0 < d ∧ ∃ b c : ℕ, 0 < b ∧ 0 < c ∧ d = b^4 * c^5
 
-theorem exists_kernel_of_full {n : ℕ} (hn : 0 < n) (hfull : (3 : ℕ).Full n) :
+theorem q32 {n : ℕ} (hn : 0 < n) (hfull : (3 : ℕ).Full n) :
     ∃ x d : ℕ, 0 < x ∧ IsKernel d ∧ n = x^3 * d := by
   obtain ⟨⟨x, b, c⟩, ⟨hx, hb, hc, _, he⟩, _⟩ :=
     Erdos940FullDecomposition.cube_full_unique_factorization hn hfull
@@ -1019,7 +1019,7 @@ open scoped Topology
 
 /-- For every positive ε, the factor 3^ω(n) is O(n^ε).
 The proof isolates finitely many small primes. -/
-theorem three_prime_factor_count_le_rpow (ε : ℝ) (hε : 0 < ε) :
+theorem q46 (ε : ℝ) (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 0 < n → (3 : ℝ) ^ n.primeFactors.card ≤ C * (n : ℝ) ^ ε := by
   have ht : Tendsto (fun n : ℕ => (n : ℝ) ^ ε) atTop atTop :=
     (tendsto_rpow_atTop hε).comp tendsto_natCast_atTop_atTop
@@ -1053,11 +1053,11 @@ theorem three_prime_factor_count_le_rpow (ε : ℝ) (hε : 0 < ε) :
   rw [← hcard, pow_add]
   exact mul_le_mul hSmall hBig' (by positivity) (by positivity)
 
-private theorem summable_weighted_rpow {s : ℝ} (hs : 1 < s) :
+private theorem q47 {s : ℝ} (hs : 1 < s) :
     Summable (fun n : ℕ => (3 : ℝ) ^ n.primeFactors.card * (n : ℝ) ^ (-s)) := by
   let ε := (s - 1) / 2
   have hε : 0 < ε := by dsimp [ε]; linarith
-  obtain ⟨C, hC, hL⟩ := three_prime_factor_count_le_rpow ε hε
+  obtain ⟨C, hC, hL⟩ := q46 ε hε
   have hSum : Summable (fun n : ℕ => C * (n : ℝ) ^ (ε - s)) :=
     (Real.summable_nat_rpow.mpr (by dsimp [ε]; linarith)).mul_left C
   apply hSum.of_nonneg_of_le (fun _ => by positivity)
@@ -1073,13 +1073,13 @@ private theorem summable_weighted_rpow {s : ℝ} (hs : 1 < s) :
     rwa [mul_assoc, ← Real.rpow_add hR, ← sub_eq_add_neg] at hB
 
 /-- Absolute summability of the weighted cubic kernels used for the tail. -/
-theorem summable_cubic_kernel_weight :
+theorem q28 :
     Summable (fun d : {d : ℕ // IsKernel d} =>
       (3 : ℝ) ^ d.val.primeFactors.card * (d.val : ℝ) ^ (-(1 / 3) : ℝ)) := by
   classical
   let wt (s : ℝ) (n : ℕ) := (3 : ℝ)^n.primeFactors.card * (n : ℝ)^(-s)
-  have h4 : Summable (wt (4 / 3)) := summable_weighted_rpow (by norm_num)
-  have h5 : Summable (wt (5 / 3)) := summable_weighted_rpow (by norm_num)
+  have h4 : Summable (wt (4 / 3)) := q47 (by norm_num)
+  have h5 : Summable (wt (5 / 3)) := q47 (by norm_num)
   let S := {d : ℕ // IsKernel d}
   choose b c hb hc he using fun d : S => d.property.2
   let e (d : S) : ℕ × ℕ := (b d, c d)
@@ -1128,7 +1128,7 @@ open scoped Topology
 
 /-- Termwise eventual upper estimates can be summed under a common
 summable upper bound. The excess over the termwise bound tends to zero. -/
-theorem eventually_tsum_le {α ι : Type} {l : Filter α}
+theorem q73 {α ι : Type} {l : Filter α}
     (f : α → ι → ℝ) (bound limit : ι → ℝ)
     (hbound : Summable bound) (hlimit : Summable limit)
     (hlim_nonneg : ∀ i, 0 ≤ limit i)
@@ -1180,36 +1180,36 @@ open Filter
 open scoped Topology
 
 abbrev CubicKernel := {d : ℕ // Erdos940CubicKernels.IsKernel d}
-abbrev KernelTriple := CubicKernel × CubicKernel × CubicKernel
+abbrev q2 := CubicKernel × CubicKernel × CubicKernel
 
-private theorem summable_triple_product {g : CubicKernel → ℝ} (hg : Summable g) :
-    Summable (fun d : KernelTriple => g d.1 * g d.2.1 * g d.2.2) := by
+private theorem q44 {g : CubicKernel → ℝ} (hg : Summable g) :
+    Summable (fun d : q2 => g d.1 * g d.2.1 * g d.2.2) := by
   have hpair : Summable (fun d : CubicKernel × CubicKernel => g d.1 * g d.2) :=
     summable_mul_of_summable_norm hg.norm hg.norm
   simpa only [mul_assoc] using summable_mul_of_summable_norm hg.norm hpair.norm
 
-private noncomputable def tripleScale (d : KernelTriple) : ℝ :=
+private noncomputable def q8 (d : q2) : ℝ :=
   scale d.1.val * scale d.2.1.val * scale d.2.2.val
 
-private noncomputable def tripleBox (M u X : ℕ) (d : KernelTriple) : ℝ :=
+private noncomputable def q39 (M u X : ℕ) (d : q2) : ℝ :=
   (boxCount M d.1.val d.2.1.val d.2.2.val u X : ℝ) / X
 
 /-- The local congruence density multiplied by the product of the three coefficient scales. -/
-noncomputable def tripleLocal (M u : ℕ) (d : KernelTriple) : ℝ :=
+noncomputable def tripleLocal (M u : ℕ) (d : q2) : ℝ :=
   (localCount M d.1.val d.2.1.val d.2.2.val u : ℝ) *
     (scale d.1.val / M) * (scale d.2.1.val / M) * (scale d.2.2.val / M)
 
-private theorem tripleLocal_nonneg (M u : ℕ) (d : KernelTriple) :
+private theorem q42 (M u : ℕ) (d : q2) :
     0 ≤ tripleLocal M u d := by
   unfold tripleLocal scale
   positivity
 
-private theorem tripleLocal_le {M : ℕ} [NeZero M] (u : ℕ) (d : KernelTriple) :
-    tripleLocal M u d ≤ tripleScale d := by
+private theorem tripleLocal_le {M : ℕ} [NeZero M] (u : ℕ) (d : q2) :
+    tripleLocal M u d ≤ q8 d := by
   have hM : (M : ℝ) ≠ 0 := by exact_mod_cast (NeZero.ne M)
   have hC : (localCount M d.1.val d.2.1.val d.2.2.val u : ℝ) ≤ (M : ℝ)^3 := by
     exact_mod_cast count_le_cube_modulus (M := M) d.1.val d.2.1.val d.2.2.val u
-  unfold tripleLocal tripleScale
+  unfold tripleLocal q8
   calc
     _ ≤ (M : ℝ)^3 * (scale d.1.val / M) * (scale d.2.1.val / M) *
         (scale d.2.2.val / M) := by
@@ -1217,7 +1217,7 @@ private theorem tripleLocal_le {M : ℕ} [NeZero M] (u : ℕ) (d : KernelTriple)
     _ = _ := by field_simp [hM]
 
 private theorem summable_scale : Summable (fun d : CubicKernel => scale d.val) := by
-  apply Erdos940CubicKernels.summable_cubic_kernel_weight.of_nonneg_of_le
+  apply Erdos940CubicKernels.q28.of_nonneg_of_le
   · intro d
     unfold scale
     positivity
@@ -1226,31 +1226,31 @@ private theorem summable_scale : Summable (fun d : CubicKernel => scale d.val) :
     exact le_mul_of_one_le_left (by unfold scale; positivity)
       (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 3))
 
-private theorem summable_triple_scale : Summable tripleScale :=
-  summable_triple_product (g := fun d : CubicKernel => scale d.val) summable_scale
+private theorem q11 : Summable q8 :=
+  q44 (g := fun d : CubicKernel => scale d.val) summable_scale
 
-private theorem tripleBox_bound (M u X : ℕ) (d : KernelTriple) :
-    0 ≤ tripleBox M u X d ∧ tripleBox M u X d ≤ 8 * tripleScale d := by
+private theorem q41 (M u X : ℕ) (d : q2) :
+    0 ≤ q39 M u X d ∧ q39 M u X d ≤ 8 * q8 d := by
   constructor
-  · unfold tripleBox
+  · unfold q39
     positivity
-  · simpa only [tripleBox, tripleScale, mul_assoc] using box_ratio_le_scale (M := M)
+  · simpa only [q39, q8, mul_assoc] using box_ratio_le_scale (M := M)
       (X := X) (u := u) d.1.property.1 d.2.1.property.1 d.2.2.property.1
 
-private theorem summable_tripleBox (M u X : ℕ) : Summable (tripleBox M u X) :=
-  (summable_triple_scale.mul_left 8).of_nonneg_of_le
-    (fun d => (tripleBox_bound M u X d).1) (fun d => (tripleBox_bound M u X d).2)
+private theorem summable_tripleBox (M u X : ℕ) : Summable (q39 M u X) :=
+  (q11.mul_left 8).of_nonneg_of_le
+    (fun d => (q41 M u X d).1) (fun d => (q41 M u X d).2)
 
 /-- Pass the fixed-triple congruence estimates to all coefficient triples. -/
-theorem eventual_weighted_box_sum {M : ℕ} [NeZero M] (u : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ X : ℕ in atTop, (∑' d, tripleBox M u X d) ≤ (∑' d, tripleLocal M u d) + ε := by
+theorem q76 {M : ℕ} [NeZero M] (u : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ X : ℕ in atTop, (∑' d, q39 M u X d) ≤ (∑' d, tripleLocal M u d) + ε := by
   have hL : Summable (tripleLocal M u) :=
-    summable_triple_scale.of_nonneg_of_le (tripleLocal_nonneg M u) (tripleLocal_le u)
-  apply Erdos940DominatedUpper.eventually_tsum_le (tripleBox M u)
-    (fun d => 8 * tripleScale d) (tripleLocal M u) (summable_triple_scale.mul_left 8)
-    hL (tripleLocal_nonneg M u) (tripleBox_bound M u) ?_ hε
+    q11.of_nonneg_of_le (q42 M u) (tripleLocal_le u)
+  apply Erdos940DominatedUpper.q73 (q39 M u)
+    (fun d => 8 * q8 d) (tripleLocal M u) (q11.mul_left 8)
+    hL (q42 M u) (q41 M u) ?_ hε
   intro d δ hδ
-  exact eventual_box_density_upper (M := M) (u := u)
+  exact q72 (M := M) (u := u)
     d.1.property.1 d.2.1.property.1 d.2.2.property.1 hδ
 
 end Erdos940CubicCRT
@@ -1260,30 +1260,30 @@ namespace Erdos940CubicCRT
 open Filter Finset
 
 /-- Integers that are sums of exactly three positive cube-full numbers. -/
-def ThreePositive : Set ℕ := {n | ∃ a b c : ℕ, 0 < a ∧ 0 < b ∧ 0 < c ∧
+def q12 : Set ℕ := {n | ∃ a b c : ℕ, 0 < a ∧ 0 < b ∧ 0 < c ∧
   (3 : ℕ).Full a ∧ (3 : ℕ).Full b ∧ (3 : ℕ).Full c ∧ n = a + b + c}
 
-private def valueSet (M u X : ℕ) : Set ℕ :=
-  {n | n ∈ ThreePositive ∧ n ≤ X ∧ (n : ZMod M) = u}
+private def q60 (M u X : ℕ) : Set ℕ :=
+  {n | n ∈ q12 ∧ n ≤ X ∧ (n : ZMod M) = u}
 
-private theorem valueSet_finite (M u X : ℕ) : (valueSet M u X).Finite :=
+private theorem valueSet_finite (M u X : ℕ) : (q60 M u X).Finite :=
   (Set.finite_Iic X).subset fun _ h => h.2.1
 
-private abbrev KernelBox (M u X : ℕ) (d : KernelTriple) :=
-  BoxSolutions M d.1.val d.2.1.val d.2.2.val u X
+private abbrev KernelBox (M u X : ℕ) (d : q2) :=
+  q16 M d.1.val d.2.1.val d.2.2.val u X
 
-private def boxValue {M u X : ℕ} {d : KernelTriple} (v : KernelBox M u X d) : ℕ :=
+private def boxValue {M u X : ℕ} {d : q2} (v : KernelBox M u X d) : ℕ :=
   d.1.val * v.val.1^3 + d.2.1.val * v.val.2.1^3 + d.2.2.val * v.val.2.2^3
 
-private theorem exists_box_of_value {M u X n : ℕ} (hn : n ∈ valueSet M u X) :
-    ∃ (d : KernelTriple) (v : KernelBox M u X d), boxValue v = n := by
+private theorem exists_box_of_value {M u X n : ℕ} (hn : n ∈ q60 M u X) :
+    ∃ (d : q2) (v : KernelBox M u X d), boxValue v = n := by
   rcases hn with ⟨⟨a, b, c, ha, hb, hc, hfa, hfb, hfc, he⟩, hX, hmod⟩
   obtain ⟨x, d, hx, hd, hd_eq⟩ :=
-    Erdos940CubicKernels.exists_kernel_of_full ha hfa
+    Erdos940CubicKernels.q32 ha hfa
   obtain ⟨y, e, hy, hd', he_eq⟩ :=
-    Erdos940CubicKernels.exists_kernel_of_full hb hfb
+    Erdos940CubicKernels.q32 hb hfb
   obtain ⟨z, f, hz, hd'', hf_eq⟩ :=
-    Erdos940CubicKernels.exists_kernel_of_full hc hfc
+    Erdos940CubicKernels.q32 hc hfc
   have hsum : d * x^3 + e * y^3 + f * z^3 = n := by
     rw [mul_comm d, mul_comm e, mul_comm f, ← hd_eq, ← he_eq, ← hf_eq, ← he]
   have hres : (d : ZMod M) * (x : ZMod M)^3 + (e : ZMod M) * (y : ZMod M)^3 +
@@ -1293,13 +1293,13 @@ private theorem exists_box_of_value {M u X n : ℕ} (hn : n ∈ valueSet M u X) 
   exact ⟨(⟨d, hd⟩, ⟨e, hd'⟩, ⟨f, hd''⟩),
     ⟨(x, y, z), hx, hy, hz, hsum.trans_le hX, hres⟩, hsum⟩
 
-private theorem value_ratio_le_box_sum (M u X : ℕ) :
-    ((valueSet M u X).ncard : ℝ) / X ≤ ∑' d, tripleBox M u X d := by
+private theorem q90 (M u X : ℕ) :
+    ((q60 M u X).ncard : ℝ) / X ≤ ∑' d, q39 M u X d := by
   classical
-  let V := valueSet M u X
+  let V := q60 M u X
   let : Fintype V := (valueSet_finite M u X).fintype
   choose d v hval using fun n : V => exists_box_of_value n.property
-  let S : Finset KernelTriple := Finset.univ.image d
+  let S : Finset q2 := Finset.univ.image d
   let F (p : S) := KernelBox M u X p.val
   have hfin (p : S) : Finite (F p) :=
     box_finite p.val.1.property.1 p.val.2.1.property.1 p.val.2.2.property.1
@@ -1316,23 +1316,23 @@ private theorem value_ratio_le_box_sum (M u X : ℕ) :
   have hNat : V.ncard ≤ ∑ p ∈ S, boxCount M p.1.val p.2.1.val p.2.2.val u X := by
     rw [Set.ncard_def]
     exact hcard.trans_eq (Finset.sum_attach S
-      (fun p : KernelTriple => boxCount M p.1.val p.2.1.val p.2.2.val u X))
+      (fun p : q2 => boxCount M p.1.val p.2.1.val p.2.2.val u X))
   calc
     _ ≤ (↑(∑ p ∈ S, boxCount M p.1.val p.2.1.val p.2.2.val u X) : ℝ) / X :=
       div_le_div_of_nonneg_right (by exact_mod_cast hNat) (by positivity)
-    _ = ∑ p ∈ S, tripleBox M u X p := by
+    _ = ∑ p ∈ S, q39 M u X p := by
       rw [Nat.cast_sum, sum_div]
       rfl
-    _ ≤ _ := (summable_tripleBox M u X).sum_le_tsum S fun p _ => (tripleBox_bound M u X p).1
+    _ ≤ _ := (summable_tripleBox M u X).sum_le_tsum S fun p _ => (q41 M u X p).1
 
 /-- Upper bound on the proportion of integers up to a cutoff that are both
 represented by three positive cube-full numbers and in the given residue class. -/
-theorem eventual_cubic_value_density_upper {M : ℕ} [NeZero M] (u : ℕ) {ε : ℝ}
+theorem q43 {M : ℕ} [NeZero M] (u : ℕ) {ε : ℝ}
     (hε : 0 < ε) :
-    ∀ᶠ X : ℕ in atTop, ((valueSet M u X).ncard : ℝ) / X ≤
+    ∀ᶠ X : ℕ in atTop, ((q60 M u X).ncard : ℝ) / X ≤
       (∑' d, tripleLocal M u d) + ε := by
-  filter_upwards [eventual_weighted_box_sum (M := M) u hε] with X hX
-  exact (value_ratio_le_box_sum M u X).trans hX
+  filter_upwards [q76 (M := M) u hε] with X hX
+  exact (q90 M u X).trans hX
 
 end Erdos940CubicCRT
 
@@ -1353,25 +1353,25 @@ theorem density_prod {ι : Type} (P : Finset ι) (m : ι → ℕ)
   rw [count_prod P m hm, Nat.cast_prod, Nat.cast_prod, Finset.prod_div_distrib]
   simp [Finset.prod_pow]
 
-private lemma cubic_prime_size {p : ℕ} [Fact p.Prime] (hp : p % 3 = 1) : 4 ≤ p := by
+private lemma q57 {p : ℕ} [Fact p.Prime] (hp : p % 3 = 1) : 4 ≤ p := by
   have hprime : p.Prime := Fact.out
   have h := hprime.two_le
   omega
 
-private lemma cubic_prime_units {p : ℕ} [Fact p.Prime] (hp : p % 3 = 1) : 3 ∣ Nat.card (ZMod p)ˣ := by
+private lemma q48 {p : ℕ} [Fact p.Prime] (hp : p % 3 = 1) : 3 ∣ Nat.card (ZMod p)ˣ := by
   rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.totient_prime Fact.out, Nat.dvd_iff_mod_eq_zero]
   have hprime : p.Prime := Fact.out
   have := hprime.two_le
   omega
 
-private theorem eq_localCount {p : ℕ} [Fact p.Prime] (a b c u : ℕ) :
+private theorem q80 {p : ℕ} [Fact p.Prime] (a b c u : ℕ) :
     localCount p a b c u =
       Erdos940CubicLocal.count (a : ZMod p) (b : ZMod p) (c : ZMod p) (u : ZMod p) :=
   rfl
 
 /-- At a cubic splitting prime where the three coefficients are nonzero cubes,
 a noncube target gives the saving 2/p in the local density. -/
-theorem density_le_one_sub_two_div {p a b c u : ℕ} [Fact p.Prime] (hp : p % 3 = 1)
+theorem q74 {p a b c u : ℕ} [Fact p.Prime] (hp : p % 3 = 1)
     (ha : ∃ a' : ZMod p, a' ≠ 0 ∧ a'^3 = (a : ZMod p))
     (hb : ∃ b' : ZMod p, b' ≠ 0 ∧ b'^3 = (b : ZMod p))
     (hc : ∃ c' : ZMod p, c' ≠ 0 ∧ c'^3 = (c : ZMod p))
@@ -1380,15 +1380,15 @@ theorem density_le_one_sub_two_div {p a b c u : ℕ} [Fact p.Prime] (hp : p % 3 
   obtain ⟨a', hna, ha⟩ := ha
   obtain ⟨b', hnb, hb⟩ := hb
   obtain ⟨c', hnc, hc⟩ := hc
-  have hsize : 4 ≤ Fintype.card (ZMod p) := by simpa only [ZMod.card] using cubic_prime_size hp
-  have hh := Erdos940CubicLocal.three_cubes_noncube_saving hsize (cubic_prime_units hp)
+  have hsize : 4 ≤ Fintype.card (ZMod p) := by simpa only [ZMod.card] using q57 hp
+  have hh := Erdos940CubicLocal.q71 hsize (q48 hp)
     (ZMod.isPrimitive_stdAddChar p) hu
   rw [ZMod.card] at hh
   have hCount : localCount p a b c u ≤ p^2 - 2*p := by
-    rw [eq_localCount, ← ha, ← hb, ← hc, Erdos940CubicLocal.count_cube_coefficients hna hnb hnc]
+    rw [q80, ← ha, ← hb, ← hc, Erdos940CubicLocal.q84 hna hnb hnc]
     exact hh
   have hP : 0 < (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).pos
-  have hsub : 2 * p ≤ p^2 := by have := cubic_prime_size hp; nlinarith
+  have hsub : 2 * p ≤ p^2 := by have := q57 hp; nlinarith
   have hcR : (localCount p a b c u : ℝ) ≤ (p : ℝ)^2 - 2*(p : ℝ) := by
     exact_mod_cast (Nat.cast_sub hsub (R := ℝ) ▸ (Nat.cast_le.mpr hCount))
   unfold density
@@ -1410,10 +1410,10 @@ theorem density_le_uniform {p a b c u : ℕ} [Fact p.Prime] (hp : p % 3 = 1)
   change density p a b c u ≤ (1 + 8 / (p : ℝ)) * 3^k
   by_cases he : (a : ZMod p) ≠ 0 ∧ (b : ZMod p) ≠ 0 ∧ (c : ZMod p) ≠ 0
   · obtain ⟨ha, hb, hc⟩ := he
-    have hsize : 4 ≤ Fintype.card (ZMod p) := by simpa only [ZMod.card] using cubic_prime_size hp
-    have hh := Erdos940CubicLocal.weighted_error_bound hsize (cubic_prime_units hp)
+    have hsize : 4 ≤ Fintype.card (ZMod p) := by simpa only [ZMod.card] using q57 hp
+    have hh := Erdos940CubicLocal.weighted_error_bound hsize (q48 hp)
       (ZMod.isPrimitive_stdAddChar p) ha hb hc hu
-    rw [← eq_localCount, ZMod.card] at hh
+    rw [← q80, ZMod.card] at hh
     have hRe := (Complex.re_le_norm ((localCount p a b c u : ℂ) - (p : ℂ)^2)).trans hh
     have heRe : (((p : ℂ)^2).re) = (p : ℝ)^2 := by norm_cast
     simp only [Complex.sub_re, Complex.natCast_re, heRe] at hRe
@@ -1431,9 +1431,9 @@ theorem density_le_uniform {p a b c u : ℕ} [Fact p.Prime] (hp : p % 3 = 1)
       · simp [k, ha, hb]
       have hc : (c : ZMod p) = 0 := by by_contra hh; exact he ⟨ha, hb, hh⟩
       simp [k, ha, hb, hc]
-    have hCount := Erdos940CubicLocal.count_le_three_times_card_sq
+    have hCount := Erdos940CubicLocal.q63
       (a : ZMod p) (b : ZMod p) (c : ZMod p) (u : ZMod p) hu
-    rw [← eq_localCount, ZMod.card] at hCount
+    rw [← q80, ZMod.card] at hCount
     have hD : density p a b c u ≤ 3 := by
       unfold density
       apply (div_le_iff₀ (by positivity : 0 < (p : ℝ)^2)).mpr
@@ -1531,27 +1531,27 @@ namespace Erdos940CubicCRT
 open Finset Filter
 open scoped Topology
 
-private def IsNonzeroCube (p a : ℕ) : Prop :=
+private def q59 (p a : ℕ) : Prop :=
   ∃ t : ZMod p, t ≠ 0 ∧ t^3 = (a : ZMod p)
 
 /-- Splitting conditions for the coefficients in a finite set of triples.
 Away from finitely many ramified primes these are implied by complete
 splitting in the compositum generated by their cube roots and a cube root of unity. -/
-def SplittingPrimes (D : Finset KernelTriple) : Set ℕ :=
-  {p | p.Prime ∧ p % 3 = 1 ∧ ∀ d ∈ D, IsNonzeroCube p d.1.val ∧
-    IsNonzeroCube p d.2.1.val ∧ IsNonzeroCube p d.2.2.val}
+def q5 (D : Finset q2) : Set ℕ :=
+  {p | p.Prime ∧ p % 3 = 1 ∧ ∀ d ∈ D, q59 p d.1.val ∧
+    q59 p d.2.1.val ∧ q59 p d.2.2.val}
 
 private lemma exists_noncube_nat {p : ℕ} [Fact p.Prime] (hp : p % 3 = 1) :
     ∃ u : ℕ, ¬ ∃ t : ZMod p, t^3 = (u : ZMod p) := by
-  obtain ⟨χ, hχ⟩ := Erdos940CubicLocal.exists_cubic_character (ZMod p) (cubic_prime_units hp)
+  obtain ⟨χ, hχ⟩ := Erdos940CubicLocal.q24 (ZMod p) (q48 hp)
   have hnon : ∃ z : ZMod p, ¬ ∃ t : ZMod p, t^3 = z := by
     by_contra! hall
-    apply Erdos940CubicLocal.char_ne_one_of_order_three hχ
+    apply Erdos940CubicLocal.q38 hχ
     apply MulChar.ext'
     intro z
     by_cases hz : z = 0
     · rw [hz, MulChar.map_zero, MulChar.map_zero]
-    · rw [(Erdos940CubicLocal.char_eq_one_iff_cube hχ hz).mpr (hall z),
+    · rw [(Erdos940CubicLocal.q20 hχ hz).mpr (hall z),
         MulChar.one_apply (isUnit_iff_ne_zero.mpr hz)]
   obtain ⟨z, hz⟩ := hnon
   exact ⟨z.val, by simpa only [ZMod.natCast_zmod_val]⟩
@@ -1575,27 +1575,27 @@ private theorem simultaneous_modEq {ι : Type} (Q : Finset ι) (m r : ι → ℕ
     · exact U.property.1
     · exact (U.property.2.of_dvd (Finset.dvd_prod_of_mem m hj)).trans (huQ j hj)
 
-private theorem splitting_pairwise_coprime {D : Finset KernelTriple} {p q : SplittingPrimes D}
+private theorem q19 {D : Finset q2} {p q : q5 D}
     (h : p ≠ q) : p.val.Coprime q.val :=
   p.property.1.coprime_iff_not_dvd.mpr fun hd =>
     h (Subtype.ext ((Nat.prime_dvd_prime_iff_eq p.property.1 q.property.1).mp hd))
 
-private theorem noncube_target_exists {D : Finset KernelTriple} (Q : Finset (SplittingPrimes D)) :
+private theorem noncube_target_exists {D : Finset q2} (Q : Finset (q5 D)) :
     ∃ u : ℕ, ∀ p ∈ Q, ¬ ∃ t : ZMod p.val, t^3 = (u : ZMod p.val) := by
   classical
-  choose r hr using fun p : SplittingPrimes D => by
+  choose r hr using fun p : q5 D => by
     let : Fact p.val.Prime := ⟨p.property.1⟩
     exact exists_noncube_nat p.property.2.1
   obtain ⟨u, hu⟩ := simultaneous_modEq Q Subtype.val r
-    (fun _ _ _ _ h => splitting_pairwise_coprime h)
+    (fun _ _ _ _ h => q19 h)
   refine ⟨u, fun p hp => ?_⟩
   have he : (u : ZMod p.val) = (r p : ZMod p.val) :=
     (ZMod.natCast_eq_natCast_iff u (r p) p.val).mpr (hu p hp)
   rw [he]
   exact hr p
 
-private theorem sum_divisibility_le_primeFactors {D : Finset KernelTriple}
-    (Q : Finset (SplittingPrimes D)) (a : ℕ) (ha : 0 < a) :
+private theorem q10 {D : Finset q2}
+    (Q : Finset (q5 D)) (a : ℕ) (ha : 0 < a) :
     (∑ p ∈ Q, if p.val ∣ a then 1 else 0) ≤ a.primeFactors.card := by
   rw [sum_ite, sum_const_zero, add_zero, sum_const, smul_eq_mul, mul_one]
   apply card_le_card_of_injOn Subtype.val ?_ (fun p _ q _ h => Subtype.ext h)
@@ -1603,29 +1603,29 @@ private theorem sum_divisibility_le_primeFactors {D : Finset KernelTriple}
   have hd := (mem_filter.mp hp).2
   exact Nat.mem_primeFactors.mpr ⟨p.property.1, hd, ha.ne'⟩
 
-private noncomputable def weightedScale (d : CubicKernel) : ℝ :=
+private noncomputable def q31 (d : CubicKernel) : ℝ :=
   (3 : ℝ)^d.val.primeFactors.card * scale d.val
 
-private noncomputable def tripleWeight (d : KernelTriple) : ℝ :=
-  weightedScale d.1 * weightedScale d.2.1 * weightedScale d.2.2
+private noncomputable def q9 (d : q2) : ℝ :=
+  q31 d.1 * q31 d.2.1 * q31 d.2.2
 
-private theorem summable_tripleWeight : Summable tripleWeight :=
-  summable_triple_product (g := weightedScale) Erdos940CubicKernels.summable_cubic_kernel_weight
+private theorem q33 : Summable q9 :=
+  q44 (g := q31) Erdos940CubicKernels.q28
 
-private theorem tripleLocal_eq_density {M : ℕ} [NeZero M] (u : ℕ) (d : KernelTriple) :
+private theorem q49 {M : ℕ} [NeZero M] (u : ℕ) (d : q2) :
     (M : ℝ) * tripleLocal M u d =
-      density M d.1.val d.2.1.val d.2.2.val u * tripleScale d := by
+      density M d.1.val d.2.1.val d.2.2.val u * q8 d := by
   have hM : (M : ℝ) ≠ 0 := by exact_mod_cast (NeZero.ne M)
-  unfold tripleLocal density tripleScale
+  unfold tripleLocal density q8
   field_simp
 
-private theorem split_density_le_saving {D : Finset KernelTriple}
-    (Q : Finset (SplittingPrimes D)) {u : ℕ}
-    (hu : ∀ p ∈ Q, ¬ ∃ t : ZMod p.val, t^3 = (u : ZMod p.val)) {d : KernelTriple}
+private theorem q86 {D : Finset q2}
+    (Q : Finset (q5 D)) {u : ℕ}
+    (hu : ∀ p ∈ Q, ¬ ∃ t : ZMod p.val, t^3 = (u : ZMod p.val)) {d : q2}
     (hd : d ∈ D) :
     density (∏ p ∈ Q, p.val) d.1.val d.2.1.val d.2.2.val u ≤
       ∏ p ∈ Q, (1 - 2 / (p.val : ℝ)) := by
-  rw [density_prod Q Subtype.val (fun _ _ _ _ h => splitting_pairwise_coprime h)]
+  rw [density_prod Q Subtype.val (fun _ _ _ _ h => q19 h)]
   apply Finset.prod_le_prod
   · intro p _
     unfold density
@@ -1633,25 +1633,25 @@ private theorem split_density_le_saving {D : Finset KernelTriple}
   · intro p hp
     let : Fact p.val.Prime := ⟨p.property.1⟩
     obtain ⟨ha, hb, hc⟩ := p.property.2.2 d hd
-    exact density_le_one_sub_two_div p.property.2.1 ha hb hc (hu p hp)
+    exact q74 p.property.2.1 ha hb hc (hu p hp)
 
-private theorem split_density_le_uniform {D : Finset KernelTriple}
-    (Q : Finset (SplittingPrimes D)) {u : ℕ}
+private theorem q81 {D : Finset q2}
+    (Q : Finset (q5 D)) {u : ℕ}
     (hu : ∀ p ∈ Q, ¬ ∃ t : ZMod p.val, t^3 = (u : ZMod p.val))
-    (d : KernelTriple) :
+    (d : q2) :
     density (∏ p ∈ Q, p.val) d.1.val d.2.1.val d.2.2.val u ≤
       (∏ p ∈ Q, (1 + 8 / (p.val : ℝ))) *
         (3 : ℝ)^(d.1.val.primeFactors.card + d.2.1.val.primeFactors.card + d.2.2.val.primeFactors.card) := by
   let e (a p : ℕ) : ℕ := if p ∣ a then 1 else 0
-  let k (p : SplittingPrimes D) :=
+  let k (p : q5 D) :=
     e d.1.val p.val + e d.2.1.val p.val + e d.2.2.val p.val
   have hk : (∑ p ∈ Q, k p) ≤ d.1.val.primeFactors.card + d.2.1.val.primeFactors.card +
       d.2.2.val.primeFactors.card := by
     simp only [k, sum_add_distrib]
-    exact add_le_add (add_le_add (sum_divisibility_le_primeFactors Q _ d.1.property.1)
-      (sum_divisibility_le_primeFactors Q _ d.2.1.property.1))
-      (sum_divisibility_le_primeFactors Q _ d.2.2.property.1)
-  rw [density_prod Q Subtype.val (fun _ _ _ _ h => splitting_pairwise_coprime h)]
+    exact add_le_add (add_le_add (q10 Q _ d.1.property.1)
+      (q10 Q _ d.2.1.property.1))
+      (q10 Q _ d.2.2.property.1)
+  rw [density_prod Q Subtype.val (fun _ _ _ _ h => q19 h)]
   calc
     _ ≤ ∏ p ∈ Q, (1 + 8 / (p.val : ℝ)) * (3 : ℝ)^k p := by
       apply Finset.prod_le_prod
@@ -1677,25 +1677,25 @@ namespace Erdos940CubicCRT
 open Finset Filter
 open scoped Topology
 
-private theorem tripleScale_nonneg (d : KernelTriple) : 0 ≤ tripleScale d := by
-  unfold tripleScale scale
+private theorem q25 (d : q2) : 0 ≤ q8 d := by
+  unfold q8 scale
   positivity
 
-private theorem tripleWeight_nonneg (d : KernelTriple) : 0 ≤ tripleWeight d := by
-  unfold tripleWeight weightedScale scale
+private theorem tripleWeight_nonneg (d : q2) : 0 ≤ q9 d := by
+  unfold q9 q31 scale
   positivity
 
 private theorem exists_small_tail {δ : ℝ} (hδ : 0 < δ) :
-    ∃ D : Finset KernelTriple, (∑' d : {d // d ∉ D}, tripleWeight d.val) < δ := by
-  let W := ∑' d, tripleWeight d
-  have hW : Tendsto (fun D : Finset KernelTriple => ∑ d ∈ D, tripleWeight d) atTop (𝓝 W) :=
-    summable_tripleWeight.hasSum
+    ∃ D : Finset q2, (∑' d : {d // d ∉ D}, q9 d.val) < δ := by
+  let W := ∑' d, q9 d
+  have hW : Tendsto (fun D : Finset q2 => ∑ d ∈ D, q9 d) atTop (𝓝 W) :=
+    q33.hasSum
   obtain ⟨D, hD⟩ := (hW.eventually (lt_mem_nhds (show W - δ < W by linarith))).exists
-  have hsum := summable_tripleWeight.sum_add_tsum_subtype_compl D
-  change (∑ d ∈ D, tripleWeight d) + (∑' d : {d // d ∉ D}, tripleWeight d.val) = W at hsum
+  have hsum := q33.sum_add_tsum_subtype_compl D
+  change (∑ d ∈ D, q9 d) + (∑' d : {d // d ∉ D}, q9 d.val) = W at hsum
   exact ⟨D, by linarith⟩
 
-private theorem exists_large_exponential_saving (W : ℝ) :
+private theorem q55 (W : ℝ) :
     ∃ T : ℝ, 0 ≤ T ∧ Real.exp (-2 * T) * W ≤ 1 / 8 := by
   have hf : Tendsto (fun T : ℝ => Real.exp (-2 * T) * W) atTop (𝓝 0) := by
     have hneg : Tendsto (fun T : ℝ => -2 * T) atTop atBot :=
@@ -1706,53 +1706,53 @@ private theorem exists_large_exponential_saving (W : ℝ) :
   exact ⟨T, hT, hS.le⟩
 
 /-- Separate the finite core from the weighted tail and use the same modulus for both. -/
-theorem exists_small_total_local_density
-    (hsplit : ∀ D : Finset KernelTriple,
-      ¬ Summable (fun p : SplittingPrimes D => (1 : ℝ) / p.val)) :
+theorem q50
+    (hsplit : ∀ D : Finset q2,
+      ¬ Summable (fun p : q5 D => (1 : ℝ) / p.val)) :
     ∃ M u : ℕ, 0 < M ∧ (M : ℝ) * (∑' d, tripleLocal M u d) ≤ 1 / 4 := by
   classical
-  let W := ∑' d, tripleScale d
-  obtain ⟨T, hT, hS⟩ := exists_large_exponential_saving W
+  let W := ∑' d, q8 d
+  obtain ⟨T, hT, hS⟩ := q55 W
   let B := Real.exp (8 * (T + 1))
   have hB : 0 < B := Real.exp_pos _
   obtain ⟨D, hD⟩ := exists_small_tail (δ := 1 / (8 * B)) (by positivity)
   obtain ⟨Q, hQsmall, hQlarge⟩ := Erdos940PrimeWindow.prime_product_window
-    (SplittingPrimes D) (fun p hp => hp.1.two_le) (hsplit D) T hT
+    (q5 D) (fun p hp => hp.1.two_le) (hsplit D) T hT
   obtain ⟨u, hu⟩ := noncube_target_exists Q
   let M := ∏ p ∈ Q, p.val
   have hM : 0 < M := Finset.prod_pos fun p _ => p.property.1.pos
   let : NeZero M := ⟨hM.ne'⟩
   have hL : Summable (tripleLocal M u) :=
-    summable_triple_scale.of_nonneg_of_le (tripleLocal_nonneg M u) (tripleLocal_le u)
-  let F (d : KernelTriple) := (M : ℝ) * tripleLocal M u d
+    q11.of_nonneg_of_le (q42 M u) (tripleLocal_le u)
+  let F (d : q2) := (M : ℝ) * tripleLocal M u d
   have hF : Summable F := hL.mul_left _
-  have hCore (d : KernelTriple) (hd : d ∈ D) : F d ≤ Real.exp (-2 * T) * tripleScale d := by
+  have hCore (d : q2) (hd : d ∈ D) : F d ≤ Real.exp (-2 * T) * q8 d := by
     dsimp [F]
-    rw [tripleLocal_eq_density]
-    exact mul_le_mul_of_nonneg_right ((split_density_le_saving Q hu hd).trans hQsmall) (tripleScale_nonneg d)
-  have hTail (d : KernelTriple) : F d ≤ B * tripleWeight d := by
+    rw [q49]
+    exact mul_le_mul_of_nonneg_right ((q86 Q hu hd).trans hQsmall) (q25 d)
+  have hTail (d : q2) : F d ≤ B * q9 d := by
     dsimp [F]
-    rw [tripleLocal_eq_density]
-    have hp := split_density_le_uniform Q hu d
+    rw [q49]
+    have hp := q81 Q hu d
     have hs := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hQlarge
       (show 0 ≤ (3 : ℝ)^(d.1.val.primeFactors.card + d.2.1.val.primeFactors.card +
-        d.2.2.val.primeFactors.card) by positivity)) (tripleScale_nonneg d)
+        d.2.2.val.primeFactors.card) by positivity)) (q25 d)
     calc
-      _ ≤ _ := (mul_le_mul_of_nonneg_right hp (tripleScale_nonneg d)).trans hs
-      _ = _ := by unfold tripleWeight weightedScale tripleScale B; rw [pow_add, pow_add]; ring
+      _ ≤ _ := (mul_le_mul_of_nonneg_right hp (q25 d)).trans hs
+      _ = _ := by unfold q9 q31 q8 B; rw [pow_add, pow_add]; ring
   have hCoreSum : (∑ d ∈ D, F d) ≤ 1 / 8 := by
     calc
-      _ ≤ ∑ d ∈ D, Real.exp (-2 * T) * tripleScale d := Finset.sum_le_sum hCore
+      _ ≤ ∑ d ∈ D, Real.exp (-2 * T) * q8 d := Finset.sum_le_sum hCore
       _ ≤ Real.exp (-2 * T) * W := by
         rw [← Finset.mul_sum]
-        exact mul_le_mul_of_nonneg_left (summable_triple_scale.sum_le_tsum D
-          (fun d _ => tripleScale_nonneg d)) (Real.exp_pos _).le
+        exact mul_le_mul_of_nonneg_left (q11.sum_le_tsum D
+          (fun d _ => q25 d)) (Real.exp_pos _).le
       _ ≤ _ := hS
   have hTailSum : (∑' d : {d // d ∉ D}, F d.val) ≤ 1 / 8 := by
     calc
-      _ ≤ ∑' d : {d // d ∉ D}, B * tripleWeight d.val :=
-        (hF.subtype _).tsum_le_tsum (fun d => hTail d.val) ((summable_tripleWeight.mul_left B).subtype _)
-      _ = B * (∑' d : {d // d ∉ D}, tripleWeight d.val) := tsum_mul_left
+      _ ≤ ∑' d : {d // d ∉ D}, B * q9 d.val :=
+        (hF.subtype _).tsum_le_tsum (fun d => hTail d.val) ((q33.mul_left B).subtype _)
+      _ = B * (∑' d : {d // d ∉ D}, q9 d.val) := tsum_mul_left
       _ ≤ B * (1 / (8 * B)) := mul_le_mul_of_nonneg_left hD.le hB.le
       _ = _ := by field_simp
   refine ⟨M, u, hM, ?_⟩
@@ -1766,15 +1766,15 @@ namespace Erdos940CubicCRT
 open Filter Finset
 open scoped Topology
 
-private def progression (M u X : ℕ) : Set ℕ := {n | n < X ∧ (n : ZMod M) = u}
+private def q14 (M u X : ℕ) : Set ℕ := {n | n < X ∧ (n : ZMod M) = u}
 
-private theorem progression_card_lower {M : ℕ} [NeZero M] (u X : ℕ) :
-    X / M ≤ (progression M u X).ncard := by
-  have hfin : (progression M u X).Finite := (Set.finite_Iio X).subset fun _ h => h.1
+private theorem q91 {M : ℕ} [NeZero M] (u X : ℕ) :
+    X / M ≤ (q14 M u X).ncard := by
+  have hfin : (q14 M u X).Finite := (Set.finite_Iio X).subset fun _ h => h.1
   let := hfin.to_subtype
   let v := (u : ZMod M).val
   have hv : v < M := ZMod.val_lt _
-  let f (k : Fin (X / M)) : progression M u X :=
+  let f (k : Fin (X / M)) : q14 M u X :=
     ⟨v + M * k.val, by
       constructor
       · calc
@@ -1791,67 +1791,67 @@ private theorem progression_card_lower {M : ℕ} [NeZero M] (u X : ℕ) :
       (Nat.add_left_cancel he))
   simpa only [Nat.card_fin, Nat.card_coe_set_eq] using Nat.card_le_card_of_injective f hf
 
-private theorem progression_density_lower {M u X : ℕ} [NeZero M] (hX : 2 * M ≤ X) :
-    1 / (2 * (M : ℝ)) ≤ ((progression M u X).ncard : ℝ) / X := by
+private theorem q77 {M u X : ℕ} [NeZero M] (hX : 2 * M ≤ X) :
+    1 / (2 * (M : ℝ)) ≤ ((q14 M u X).ncard : ℝ) / X := by
   have hM : 0 < (M : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne M)
   have hXR : 2 * (M : ℝ) ≤ (X : ℝ) := by exact_mod_cast hX
   have hXpos : 0 < (X : ℝ) := by linarith
   have hrem : ((X % M : ℕ) : ℝ) < (M : ℝ) := by exact_mod_cast Nat.mod_lt X (Nat.pos_of_ne_zero (NeZero.ne M))
   have hdiv : (M : ℝ) * ((X / M : ℕ) : ℝ) + ((X % M : ℕ) : ℝ) = X := by
     exact_mod_cast Nat.div_add_mod X M
-  have hCount : ((X / M : ℕ) : ℝ) ≤ (progression M u X).ncard := by
-    exact_mod_cast progression_card_lower (M := M) u X
+  have hCount : ((X / M : ℕ) : ℝ) ≤ (q14 M u X).ncard := by
+    exact_mod_cast q91 (M := M) u X
   apply (le_div_iff₀ hXpos).mpr
-  have h : (X : ℝ) ≤ (2 * (M : ℝ)) * (progression M u X).ncard := by
+  have h : (X : ℝ) ≤ (2 * (M : ℝ)) * (q14 M u X).ncard := by
     nlinarith [mul_le_mul_of_nonneg_left hCount hM.le]
   rw [div_mul_eq_mul_div, one_mul]
   exact (div_le_iff₀ (by positivity : 0 < 2 * (M : ℝ))).mpr
     (by simpa only [mul_comm] using h)
 
-private theorem progression_partition_bound (M u X : ℕ) :
-    (progression M u X).ncard ≤ (valueSet M u X).ncard + (ThreePositiveᶜ ∩ Set.Iio X).ncard := by
-  have hsub : progression M u X ⊆ valueSet M u X ∪ (ThreePositiveᶜ ∩ Set.Iio X) := by
+private theorem q68 (M u X : ℕ) :
+    (q14 M u X).ncard ≤ (q60 M u X).ncard + (q12ᶜ ∩ Set.Iio X).ncard := by
+  have hsub : q14 M u X ⊆ q60 M u X ∪ (q12ᶜ ∩ Set.Iio X) := by
     intro n hn
-    by_cases h : n ∈ ThreePositive
+    by_cases h : n ∈ q12
     · exact Or.inl ⟨h, hn.1.le, hn.2⟩
     · exact Or.inr ⟨h, hn.1⟩
   exact (Set.ncard_le_ncard hsub ((valueSet_finite M u X).union
     ((Set.finite_Iio X).inter_of_right _))).trans (Set.ncard_union_le _ _)
 
-private lemma partial_density_nat_univ (S : Set ℕ) (X : ℕ) :
+private lemma q82 (S : Set ℕ) (X : ℕ) :
     S.partialDensity Set.univ X = ((S ∩ Set.Iio X).ncard : ℝ) / X := by
   simp [Set.partialDensity]
 
 /-- Conditional form of the positive lower density theorem for the complement
 of the sums of three positive cube-full numbers. The remaining input is the
 divergence of the prime reciprocal sum for each finite splitting problem. -/
-theorem positive_lower_density_of_splitting_primes
-    (hsplit : ∀ D : Finset KernelTriple,
-      ¬ Summable (fun p : SplittingPrimes D => (1 : ℝ) / p.val)) :
-    0 < ThreePositiveᶜ.lowerDensity Set.univ := by
-  obtain ⟨M, u, hM, hMW⟩ := exists_small_total_local_density hsplit
+theorem q26
+    (hsplit : ∀ D : Finset q2,
+      ¬ Summable (fun p : q5 D => (1 : ℝ) / p.val)) :
+    0 < q12ᶜ.lowerDensity Set.univ := by
+  obtain ⟨M, u, hM, hMW⟩ := q50 hsplit
   let : NeZero M := ⟨hM.ne'⟩
   have hMR : 0 < (M : ℝ) := by exact_mod_cast hM
   have hW : (∑' d, tripleLocal M u d) ≤ 1 / (4 * (M : ℝ)) := by
     apply (le_div_iff₀ (by positivity : 0 < 4 * (M : ℝ))).mpr
     nlinarith
-  have hEvent := eventual_cubic_value_density_upper (M := M) u
+  have hEvent := q43 (M := M) u
     (ε := 1 / (8 * (M : ℝ))) (by positivity)
   have hFinal : ∀ᶠ X : ℕ in atTop, 1 / (8 * (M : ℝ)) ≤
-      ThreePositiveᶜ.partialDensity Set.univ X := by
+      q12ᶜ.partialDensity Set.univ X := by
     filter_upwards [hEvent, eventually_ge_atTop (2 * M)] with X hXV hX
-    have hA := progression_density_lower (M := M) (u := u) hX
-    have hCX : ((progression M u X).ncard : ℝ) / X ≤
-        ((valueSet M u X).ncard : ℝ) / X +
-          ((ThreePositiveᶜ ∩ Set.Iio X).ncard : ℝ) / X := by
+    have hA := q77 (M := M) (u := u) hX
+    have hCX : ((q14 M u X).ncard : ℝ) / X ≤
+        ((q60 M u X).ncard : ℝ) / X +
+          ((q12ᶜ ∩ Set.Iio X).ncard : ℝ) / X := by
       rw [← add_div]
-      exact div_le_div_of_nonneg_right (by exact_mod_cast progression_partition_bound M u X)
+      exact div_le_div_of_nonneg_right (by exact_mod_cast q68 M u X)
         (by positivity)
-    rw [partial_density_nat_univ]
+    rw [q82]
     have he : 1 / (2 * (M : ℝ)) = 1 / (4 * (M : ℝ)) + 2 * (1 / (8 * (M : ℝ))) := by ring
     linarith
   have hb : IsCoboundedUnder (fun x y : ℝ => x ≥ y) atTop
-      (fun X : ℕ => ThreePositiveᶜ.partialDensity Set.univ X) :=
+      (fun X : ℕ => q12ᶜ.partialDensity Set.univ X) :=
     (isBoundedUnder_of_eventually_le (Eventually.of_forall fun X =>
       Set.partialDensity_le_one _ _ X)).isCoboundedUnder_ge
   exact (by positivity : 0 < 1 / (8 * (M : ℝ))).trans_le (le_liminf_of_le hb hFinal)
@@ -1867,17 +1867,17 @@ open scoped NumberField nonZeroDivisors Topology
 
 variable (K : Type) [Field K] [NumberField K]
 
-private abbrev NonzeroIdeal := (Ideal (𝓞 K))⁰
-private abbrev NonzeroPrimeIdeal := {P : Ideal (𝓞 K) // Prime P}
+private abbrev q6 := (Ideal (𝓞 K))⁰
+private abbrev q1 := {P : Ideal (𝓞 K) // Prime P}
 
-private theorem not_summable_ideal_reciprocals :
-    ¬ Summable (fun I : NonzeroIdeal K => (1 : ℝ) / absNorm (I : Ideal (𝓞 K))) := by
+private theorem q58 :
+    ¬ Summable (fun I : q6 K => (1 : ℝ) / absNorm (I : Ideal (𝓞 K))) := by
   classical
   intro hs
-  let w (I : NonzeroIdeal K) := (1 : ℝ) / absNorm (I : Ideal (𝓞 K))
-  let f (X : ℕ) (I : NonzeroIdeal K) : ℝ :=
+  let w (I : q6 K) := (1 : ℝ) / absNorm (I : Ideal (𝓞 K))
+  let f (X : ℕ) (I : q6 K) : ℝ :=
     if absNorm (I : Ideal (𝓞 K)) ≤ X then 1 / (X : ℝ) else 0
-  have hmajor (X : ℕ) (I : NonzeroIdeal K) : 0 ≤ f X I ∧ f X I ≤ w I := by
+  have hmajor (X : ℕ) (I : q6 K) : 0 ≤ f X I ∧ f X I ≤ w I := by
     constructor
     · unfold f; split_ifs <;> positivity
     · unfold f w
@@ -1887,7 +1887,7 @@ private theorem not_summable_ideal_reciprocals :
       · positivity
   have hOne : Tendsto (fun X : ℕ => (1 : ℝ) / X) atTop (𝓝 0) :=
     tendsto_const_div_atTop_nhds_zero_nat 1
-  have hPoint (I : NonzeroIdeal K) (ε : ℝ) (hε : 0 < ε) :
+  have hPoint (I : q6 K) (ε : ℝ) (hε : 0 < ε) :
       ∀ᶠ X : ℕ in atTop, f X I ≤ (0 : ℝ) + ε := by
     filter_upwards [hOne.eventually (gt_mem_nhds hε)] with X hX
     simp only [f, zero_add]
@@ -1897,20 +1897,20 @@ private theorem not_summable_ideal_reciprocals :
   let C := NumberField.dedekindZeta_residue K
   have hC : 0 < C := NumberField.dedekindZeta_residue_pos K
   have hSmall : ∀ᶠ X : ℕ in atTop, (∑' I, f X I) ≤ C / 4 := by
-    simpa only [tsum_zero, zero_add] using Erdos940DominatedUpper.eventually_tsum_le
+    simpa only [tsum_zero, zero_add] using Erdos940DominatedUpper.q73
       f w (fun _ => 0) hs summable_zero (fun _ => le_rfl) hmajor hPoint (ε := C / 4) (by positivity)
   have hsum (X : ℕ) :
       (∑' I, f X I) =
-        (Nat.card {I : NonzeroIdeal K // absNorm (I : Ideal (𝓞 K)) ≤ X} : ℝ) / X := by
-    let U : Set (NonzeroIdeal K) := {I | absNorm (I : Ideal (𝓞 K)) ≤ X}
+        (Nat.card {I : q6 K // absNorm (I : Ideal (𝓞 K)) ≤ X} : ℝ) / X := by
+    let U : Set (q6 K) := {I | absNorm (I : Ideal (𝓞 K)) ≤ X}
     have hU : U.Finite := Ideal.finite_setOfPred_absNorm_le₀ X
     let S := hU.toFinset
-    have hzero (I : NonzeroIdeal K) (hI : I ∉ S) : f X I = 0 := by
+    have hzero (I : q6 K) (hI : I ∉ S) : f X I = 0 := by
       have hn : ¬ absNorm (I : Ideal (𝓞 K)) ≤ X := by
         simpa only [S, U, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using hI
       simp [f, hn]
     rw [tsum_eq_sum hzero]
-    have hconst (I : NonzeroIdeal K) (hI : I ∈ S) : f X I = 1 / (X : ℝ) := by
+    have hconst (I : q6 K) (hI : I ∈ S) : f X I = 1 / (X : ℝ) := by
       have hn : absNorm (I : Ideal (𝓞 K)) ≤ X := by
         simpa only [S, U, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using hI
       simp [f, hn]
@@ -1919,20 +1919,20 @@ private theorem not_summable_ideal_reciprocals :
     rfl
   have hAsym : Tendsto (fun X : ℕ => (∑' I, f X I)) atTop (𝓝 C) := by
     have h := (Ideal.tendsto_norm_le_div_atTop₀ K).comp tendsto_natCast_atTop_atTop
-    have he (X : ℕ) : {I : NonzeroIdeal K // (absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ (X : ℝ)} =
-        {I : NonzeroIdeal K // absNorm (I : Ideal (𝓞 K)) ≤ X} := by
+    have he (X : ℕ) : {I : q6 K // (absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ (X : ℝ)} =
+        {I : q6 K // absNorm (I : Ideal (𝓞 K)) ≤ X} := by
       congr 1
       funext I
       exact propext Nat.cast_le
     change Tendsto (fun X : ℕ =>
-      (Nat.card {I : NonzeroIdeal K // (absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ (X : ℝ)} : ℝ) /
+      (Nat.card {I : q6 K // (absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ (X : ℝ)} : ℝ) /
         (X : ℝ)) atTop (𝓝 C) at h
     simpa only [he, ← hsum] using h
   obtain ⟨X, hXlow, hXhi⟩ :=
     ((hAsym.eventually (lt_mem_nhds (show C / 2 < C by linarith))).and hSmall).exists
   linarith
 
-private theorem prime_norm_ge_two (P : NonzeroPrimeIdeal K) : 2 ≤ absNorm P.val := by
+private theorem q78 (P : q1 K) : 2 ≤ absNorm P.val := by
   have hz : absNorm P.val ≠ 0 := by
     exact absNorm_eq_zero_iff.not.mpr P.property.ne_zero
   have ho : absNorm P.val ≠ 1 := by
@@ -1941,13 +1941,13 @@ private theorem prime_norm_ge_two (P : NonzeroPrimeIdeal K) : 2 ≤ absNorm P.va
   omega
 
 private theorem summable_prime_powers
-    (hP : Summable (fun P : NonzeroPrimeIdeal K => (1 : ℝ) / absNorm P.val)) :
-    Summable (fun p : NonzeroPrimeIdeal K × ℕ => ((1 : ℝ) / absNorm p.1.val) ^ (p.2 + 1)) := by
-  let r (P : NonzeroPrimeIdeal K) := (1 : ℝ) / absNorm P.val
-  have hr₀ (P : NonzeroPrimeIdeal K) : 0 ≤ r P := by unfold r; positivity
-  have hr₁ (P : NonzeroPrimeIdeal K) : r P ≤ 1 / 2 := by
+    (hP : Summable (fun P : q1 K => (1 : ℝ) / absNorm P.val)) :
+    Summable (fun p : q1 K × ℕ => ((1 : ℝ) / absNorm p.1.val) ^ (p.2 + 1)) := by
+  let r (P : q1 K) := (1 : ℝ) / absNorm P.val
+  have hr₀ (P : q1 K) : 0 ≤ r P := by unfold r; positivity
+  have hr₁ (P : q1 K) : r P ≤ 1 / 2 := by
     unfold r
-    exact one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast prime_norm_ge_two K P)
+    exact one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast q78 K P)
   refine (summable_prod_of_nonneg (fun _ => by positivity)).mpr ⟨?_, ?_⟩
   · intro P
     simp only [← show r P = (1 : ℝ) / absNorm P.val from rfl, pow_succ']
@@ -1962,18 +1962,18 @@ private theorem summable_prime_powers
     apply (div_le_iff₀ (by linarith [hr₁ P] : 0 < 1 - r P)).mpr
     nlinarith [mul_nonneg (hr₀ P) (show 0 ≤ 1 - 2 * r P by linarith [hr₁ P])]
 
-private noncomputable def primePowerCode (I : NonzeroIdeal K) : Finset (NonzeroPrimeIdeal K × ℕ) := by
+private noncomputable def q51 (I : q6 K) : Finset (q1 K × ℕ) := by
   classical
   let m := normalizedFactors I.val
   exact m.toFinset.attach.image fun p =>
     (⟨p.val, prime_of_normalized_factor p.val (Multiset.mem_toFinset.mp p.property)⟩,
       m.count p.val - 1)
 
-private theorem code_product {I : NonzeroIdeal K} :
-    (∏ p ∈ primePowerCode K I, p.1.val ^ (p.2 + 1)) = I.val := by
+private theorem q92 {I : q6 K} :
+    (∏ p ∈ q51 K I, p.1.val ^ (p.2 + 1)) = I.val := by
   classical
   let m := normalizedFactors I.val
-  unfold primePowerCode
+  unfold q51
   rw [Finset.prod_image]
   · have hTerm (p : m.toFinset) : (p.val : Ideal (𝓞 K)) ^ (m.count p.val - 1 + 1) =
         p.val ^ m.count p.val := by
@@ -1986,25 +1986,25 @@ private theorem code_product {I : NonzeroIdeal K} :
       _ = I.val := Ideal.prod_normalizedFactors_eq_self (by simpa only [ne_eq, Submodule.zero_eq_bot] using
         (mem_nonZeroDivisors_iff_ne_zero.mp I.property))
   · intro p _ q _ he
-    exact Subtype.ext (congrArg (fun r : NonzeroPrimeIdeal K × ℕ => r.1.val) he)
+    exact Subtype.ext (congrArg (fun r : q1 K × ℕ => r.1.val) he)
 
-private theorem primePowerCode_injective : Function.Injective (primePowerCode K) := by
+private theorem q83 : Function.Injective (q51 K) := by
   intro I J h
   apply Subtype.ext
-  rw [← code_product K (I := I), ← code_product K (I := J), h]
+  rw [← q92 K (I := I), ← q92 K (I := J), h]
 
 /-- Prime ideals of a number field have a divergent sum of reciprocal absolute norms. -/
-theorem not_summable_prime_ideal_reciprocals :
-    ¬ Summable (fun P : NonzeroPrimeIdeal K => (1 : ℝ) / absNorm P.val) := by
+theorem q40 :
+    ¬ Summable (fun P : q1 K => (1 : ℝ) / absNorm P.val) := by
   intro h
-  let w (p : NonzeroPrimeIdeal K × ℕ) := ((1 : ℝ) / absNorm p.1.val) ^ (p.2 + 1)
+  let w (p : q1 K × ℕ) := ((1 : ℝ) / absNorm p.1.val) ^ (p.2 + 1)
   have hw : Summable w := summable_prime_powers K h
   have hFin := summable_finsetProd_of_summable_nonneg (f := w) (fun p => by unfold w; positivity) hw
-  have hCode := hFin.comp_injective (primePowerCode_injective K)
-  apply not_summable_ideal_reciprocals K
+  have hCode := hFin.comp_injective (q83 K)
+  apply q58 K
   refine hCode.congr fun I => ?_
-  change (∏ p ∈ primePowerCode K I, w p) = 1 / (absNorm I.val : ℝ)
-  rw [← code_product K (I := I), map_prod, Nat.cast_prod, one_div, ← Finset.prod_inv_distrib]
+  change (∏ p ∈ q51 K I, w p) = 1 / (absNorm I.val : ℝ)
+  rw [← q92 K (I := I), map_prod, Nat.cast_prod, one_div, ← Finset.prod_inv_distrib]
   apply Finset.prod_congr rfl
   intro p _
   simp only [w, map_pow, Nat.cast_pow, one_div, inv_pow]
@@ -2019,41 +2019,41 @@ open scoped NumberField
 
 variable (K : Type) [Field K] [NumberField K]
 
-private noncomputable def basePrime (P : NonzeroPrimeIdeal K) : ℕ :=
+private noncomputable def q4 (P : q1 K) : ℕ :=
   absNorm (P.val.under ℤ)
 
-private lemma prime_basePrime (P : NonzeroPrimeIdeal K) : (basePrime K P).Prime := by
+private lemma q29 (P : q1 K) : (q4 K P).Prime := by
   let : NeZero P.val := ⟨P.property.ne_zero⟩
   let : P.val.IsPrime := (Ideal.prime_iff_isPrime P.property.ne_zero).mp P.property
   exact Nat.absNorm_under_prime P.val
 
-private lemma isPrime_ideal (P : NonzeroPrimeIdeal K) : P.val.IsPrime :=
+private lemma isPrime_ideal (P : q1 K) : P.val.IsPrime :=
   (Ideal.prime_iff_isPrime P.property.ne_zero).mp P.property
 
-private lemma basePrime_pow_eq_norm (P : NonzeroPrimeIdeal K) :
-    (basePrime K P)^P.val.inertiaDeg ℤ = absNorm P.val := by
+private lemma q56 (P : q1 K) :
+    (q4 K P)^P.val.inertiaDeg ℤ = absNorm P.val := by
   let : P.val.IsPrime := isPrime_ideal K P
   let : P.val.LiesOver (P.val.under ℤ) := (Ideal.liesOver_iff _ _).mpr rfl
   exact Ideal.absNorm_pow_inertiaDeg _ _
 
-private lemma basePrime_sq_le_of_ne (P : NonzeroPrimeIdeal K)
-    (h : absNorm P.val ≠ basePrime K P) : (basePrime K P)^2 ≤ absNorm P.val := by
+private lemma basePrime_sq_le_of_ne (P : q1 K)
+    (h : absNorm P.val ≠ q4 K P) : (q4 K P)^2 ≤ absNorm P.val := by
   have hn (e : ℕ) (he : P.val.inertiaDeg ℤ = e) :
-      (basePrime K P)^e = absNorm P.val := by simpa only [he] using basePrime_pow_eq_norm K P
+      (q4 K P)^e = absNorm P.val := by simpa only [he] using q56 K P
   have h2 : 2 ≤ P.val.inertiaDeg ℤ := by
     by_contra! hh
     interval_cases P.val.inertiaDeg ℤ
     · have hh' := hn 0 rfl
-      have hlo := prime_norm_ge_two K P
+      have hlo := q78 K P
       simp only [pow_zero] at hh'
       omega
     · exact h (by simpa only [pow_one] using (hn 1 rfl).symm)
-  rw [← basePrime_pow_eq_norm K P]
-  exact pow_le_pow_right₀ (prime_basePrime K P).one_lt.le h2
+  rw [← q56 K P]
+  exact pow_le_pow_right₀ (q29 K P).one_lt.le h2
 
-private theorem base_fiber_finite_and_card_le (p : ℕ) :
-    Finite {P : NonzeroPrimeIdeal K // basePrime K P = p} ∧
-    Nat.card {P : NonzeroPrimeIdeal K // basePrime K P = p} ≤ Module.finrank ℚ K := by
+private theorem q23 (p : ℕ) :
+    Finite {P : q1 K // q4 K P = p} ∧
+    Nat.card {P : q1 K // q4 K P = p} ≤ Module.finrank ℚ K := by
   classical
   by_cases hp : p.Prime
   · let I : Ideal ℤ := Ideal.span {(p : ℤ)}
@@ -2065,7 +2065,7 @@ private theorem base_fiber_finite_and_card_le (p : ℕ) :
     let S := I.primesOver (𝓞 K)
     let : Finite S := (IsDedekindDomain.primesOver_finite I (𝓞 K)).to_subtype
     let : Fintype S := Fintype.ofFinite _
-    let f (P : {P : NonzeroPrimeIdeal K // basePrime K P = p}) : S :=
+    let f (P : {P : q1 K // q4 K P = p}) : S :=
       ⟨P.val.val, isPrime_ideal K P.val, (Ideal.liesOver_iff _ _).mpr (by
         rw [← Int.ideal_span_absNorm_eq_self (P.val.val.under ℤ)]
         exact congrArg (fun n : ℕ => Ideal.span ({(n : ℤ)} : Set ℤ)) P.property.symm)⟩
@@ -2080,8 +2080,8 @@ private theorem base_fiber_finite_and_card_le (p : ℕ) :
       exact Nat.one_le_iff_ne_zero.mpr
         (Nat.mul_pos (Ideal.ramificationIdx_pos P.val ℤ) (Ideal.inertiaDeg_pos P.val ℤ)).ne'
     exact ⟨Finite.of_injective f hInj, (Nat.card_le_card_of_injective f hInj).trans hcard⟩
-  · have : IsEmpty {P : NonzeroPrimeIdeal K // basePrime K P = p} :=
-      ⟨fun P => hp (P.property ▸ prime_basePrime K P.val)⟩
+  · have : IsEmpty {P : q1 K // q4 K P = p} :=
+      ⟨fun P => hp (P.property ▸ q29 K P.val)⟩
     exact ⟨inferInstance, by simp⟩
 
 private lemma summable_nat_inv_sq : Summable (fun p : ℕ => (1 : ℝ) / (p : ℝ)^2) := by
@@ -2089,9 +2089,9 @@ private lemma summable_nat_inv_sq : Summable (fun p : ℕ => (1 : ℝ) / (p : �
 
 /-- A set of rational primes containing all degree-one prime ideal norms
 outside finitely many exceptions has divergent reciprocal sum. -/
-theorem not_summable_of_prime_norms_cover (S : Set ℕ) (B : ℕ) (hB : 0 < B)
-    (hcover : ∀ P : NonzeroPrimeIdeal K, absNorm P.val = basePrime K P →
-      ¬ basePrime K P ∣ B → basePrime K P ∈ S) :
+theorem q45 (S : Set ℕ) (B : ℕ) (hB : 0 < B)
+    (hcover : ∀ P : q1 K, absNorm P.val = q4 K P →
+      ¬ q4 K P ∣ B → q4 K P ∈ S) :
     ¬ Summable (fun p : S => (1 : ℝ) / p.val) := by
   classical
   intro hs
@@ -2106,12 +2106,12 @@ theorem not_summable_of_prime_norms_cover (S : Set ℕ) (B : ℕ) (hB : 0 < B)
     Set.indicator_nonneg (s := A) (f := w) (fun n _ => by unfold w; positivity) p
   have hGn (p : ℕ) : 0 ≤ G p := by
     exact add_nonneg (add_nonneg (hInd S p) (hInd bad p)) (show 0 ≤ 1 / (p : ℝ)^2 by positivity)
-  let F := fun p : ℕ => {P : NonzeroPrimeIdeal K // basePrime K P = p}
+  let F := fun p : ℕ => {P : q1 K // q4 K P = p}
   let f (P : Σ p, F p) := (1 : ℝ) / absNorm P.2.val.val
   have hbound (p : ℕ) (P : F p) : f ⟨p, P⟩ ≤ G p := by
-    have hp : p.Prime := P.property ▸ prime_basePrime K P.val
+    have hp : p.Prime := P.property ▸ q29 K P.val
     have hpR : 0 < (p : ℝ) := by exact_mod_cast hp.pos
-    by_cases hr : absNorm P.val.val = basePrime K P.val
+    by_cases hr : absNorm P.val.val = q4 K P.val
     · have he : absNorm P.val.val = p := hr.trans P.property
       by_cases hb : p ∣ B
       · have hb' : p ∈ bad := Nat.mem_primeFactors.mpr ⟨hp, hb, hB.ne'⟩
@@ -2136,7 +2136,7 @@ theorem not_summable_of_prime_norms_cover (S : Set ℕ) (B : ℕ) (hB : 0 < B)
       have hBoth : 0 ≤ S.indicator w p + bad.indicator w p :=
         add_nonneg (hInd S p) (hInd bad p)
       exact hRec.trans (by unfold G; linarith)
-  have hFinite (p : ℕ) : Finite (F p) := (base_fiber_finite_and_card_le K p).1
+  have hFinite (p : ℕ) : Finite (F p) := (q23 K p).1
   have hbyFiber : Summable f := by
     apply (summable_sigma_of_nonneg (fun _ => by unfold f; positivity)).mpr
     refine ⟨fun p => ?_, ?_⟩
@@ -2153,8 +2153,8 @@ theorem not_summable_of_prime_norms_cover (S : Set ℕ) (B : ℕ) (hB : 0 < B)
           exact Finset.sum_le_sum fun P _ => hbound p P
         _ = (Nat.card (F p) : ℝ) * G p := by rw [tsum_const, nsmul_eq_mul]
         _ ≤ _ := mul_le_mul_of_nonneg_right
-          (by exact_mod_cast (base_fiber_finite_and_card_le K p).2) (hGn p)
-  exact not_summable_prime_ideal_reciprocals K ((Equiv.sigmaFiberEquiv (basePrime K)).summable_iff.mp hbyFiber)
+          (by exact_mod_cast (q23 K p).2) (hGn p)
+  exact q40 K ((Equiv.sigmaFiberEquiv (q4 K)).summable_iff.mp hbyFiber)
 
 end Erdos940PrimeIdeals
 
@@ -2167,34 +2167,34 @@ open scoped NumberField Polynomial
 variable (K : Type) [Field K] [NumberField K]
 
 omit [NumberField K] in
-private theorem charP_quotient_base (P : NonzeroPrimeIdeal K) :
-    CharP (𝓞 K ⧸ P.val) (basePrime K P) := by
-  rw [show basePrime K P = ringChar (𝓞 K ⧸ P.val) from (Ideal.ringChar_quot P.val).symm]
+private theorem charP_quotient_base (P : q1 K) :
+    CharP (𝓞 K ⧸ P.val) (q4 K P) := by
+  rw [show q4 K P = ringChar (𝓞 K ⧸ P.val) from (Ideal.ringChar_quot P.val).symm]
   infer_instance
 
-private noncomputable def degreeOneEquiv (P : NonzeroPrimeIdeal K)
-    (h : absNorm P.val = basePrime K P) : ZMod (basePrime K P) ≃+* (𝓞 K ⧸ P.val) := by
-  let : CharP (𝓞 K ⧸ P.val) (basePrime K P) := charP_quotient_base K P
-  have hn : Nat.card (𝓞 K ⧸ P.val) = basePrime K P := by
+private noncomputable def degreeOneEquiv (P : q1 K)
+    (h : absNorm P.val = q4 K P) : ZMod (q4 K P) ≃+* (𝓞 K ⧸ P.val) := by
+  let : CharP (𝓞 K ⧸ P.val) (q4 K P) := charP_quotient_base K P
+  have hn : Nat.card (𝓞 K ⧸ P.val) = q4 K P := by
     rw [Ideal.absNorm_apply] at h
     exact h
   let : Finite (𝓞 K ⧸ P.val) := (Nat.finite_of_card_ne_zero
-    (by rw [hn]; exact (prime_basePrime K P).ne_zero))
+    (by rw [hn]; exact (q29 K P).ne_zero))
   let : Fintype (𝓞 K ⧸ P.val) := Fintype.ofFinite _
-  exact RingEquiv.ofBijective (ZMod.castHom (dvd_refl (basePrime K P)) _)
+  exact RingEquiv.ofBijective (ZMod.castHom (dvd_refl (q4 K P)) _)
     (ZMod.castHom_bijective _ ((Nat.card_eq_fintype_card).symm.trans hn))
 
-private noncomputable def degreeOneReduce (P : NonzeroPrimeIdeal K)
-    (h : absNorm P.val = basePrime K P) : 𝓞 K →+* ZMod (basePrime K P) :=
+private noncomputable def degreeOneReduce (P : q1 K)
+    (h : absNorm P.val = q4 K P) : 𝓞 K →+* ZMod (q4 K P) :=
   (degreeOneEquiv K P h).symm.toRingHom.comp (Ideal.Quotient.mk P.val)
 
-private lemma pow_three_of_quad {R : Type} [CommRing R] {z : R} (h : z^2 + z + 1 = 0) :
+private lemma q79 {R : Type} [CommRing R] {z : R} (h : z^2 + z + 1 = 0) :
     z^3 = 1 := by
   linear_combination (z - 1) * h
 
-private theorem prime_mod_three_of_quad {p : ℕ} [Fact p.Prime] (hp3 : ¬ p ∣ 3)
+private theorem q87 {p : ℕ} [Fact p.Prime] (hp3 : ¬ p ∣ 3)
     {z : ZMod p} (hz : z^2 + z + 1 = 0) : p % 3 = 1 := by
-  have hzpow := pow_three_of_quad hz
+  have hzpow := q79 hz
   have hz0 : z ≠ 0 := by
     intro h
     rw [h] at hzpow
@@ -2220,71 +2220,71 @@ private theorem prime_mod_three_of_quad {p : ℕ} [Fact p.Prime] (hp3 : ¬ p ∣
   have hpos := (Fact.out : p.Prime).two_le
   omega
 
-private noncomputable def cubicPoly (a : ℕ) : ℚ[X] := X^3 - C (a : ℚ)
-private noncomputable def quadPoly : ℚ[X] := X^2 + X + 1
-private noncomputable def definingPoly (A : Finset ℕ) : ℚ[X] := quadPoly * ∏ a ∈ A, cubicPoly a
+private noncomputable def q69 (a : ℕ) : ℚ[X] := X^3 - C (a : ℚ)
+private noncomputable def q88 : ℚ[X] := X^2 + X + 1
+private noncomputable def q13 (A : Finset ℕ) : ℚ[X] := q88 * ∏ a ∈ A, q69 a
 
-private theorem cubicPoly_natDegree (a : ℕ) : (cubicPoly a).natDegree = 3 :=
+private theorem q67 (a : ℕ) : (q69 a).natDegree = 3 :=
   Polynomial.natDegree_X_pow_sub_C
 
-private theorem quadPoly_natDegree : quadPoly.natDegree = 2 := by
-  simpa only [quadPoly, Polynomial.C_1, one_mul] using
+private theorem q75 : q88.natDegree = 2 := by
+  simpa only [q88, Polynomial.C_1, one_mul] using
     (Polynomial.natDegree_quadratic (a := (1 : ℚ)) (b := 1) (c := 1) one_ne_zero)
 
-private theorem definingPoly_ne_zero (A : Finset ℕ) : definingPoly A ≠ 0 := by
-  unfold definingPoly
+private theorem q61 (A : Finset ℕ) : q13 A ≠ 0 := by
+  unfold q13
   apply mul_ne_zero
   · intro h
-    have hd := quadPoly_natDegree
+    have hd := q75
     rw [h, Polynomial.natDegree_zero] at hd
     omega
   · exact Finset.prod_ne_zero_iff.mpr (fun a _ => by
       intro h
-      have hd := cubicPoly_natDegree a
+      have hd := q67 a
       rw [h, Polynomial.natDegree_zero] at hd
       omega)
 
-private theorem integral_cube_in_splitting_field (A : Finset ℕ) {a : ℕ} (ha : a ∈ A) :
-    ∃ x : 𝓞 (definingPoly A).SplittingField, x^3 = (a : 𝓞 (definingPoly A).SplittingField) := by
-  let L := (definingPoly A).SplittingField
+private theorem q52 (A : Finset ℕ) {a : ℕ} (ha : a ∈ A) :
+    ∃ x : 𝓞 (q13 A).SplittingField, x^3 = (a : 𝓞 (q13 A).SplittingField) := by
+  let L := (q13 A).SplittingField
   let φ : ℚ →+* L := algebraMap ℚ L
-  have hSplit : ((cubicPoly a).map φ).Splits := by
-    apply (Polynomial.SplittingField.splits (definingPoly A)).of_dvd
-      ((Polynomial.map_ne_zero_iff φ.injective).mpr (definingPoly_ne_zero A))
+  have hSplit : ((q69 a).map φ).Splits := by
+    apply (Polynomial.SplittingField.splits (q13 A)).of_dvd
+      ((Polynomial.map_ne_zero_iff φ.injective).mpr (q61 A))
     apply Polynomial.map_dvd
-    exact (Finset.dvd_prod_of_mem cubicPoly ha).trans (dvd_mul_left _ _)
-  have hDegree : ((cubicPoly a).map φ).degree ≠ 0 := by
-    have h := cubicPoly_natDegree a
+    exact (Finset.dvd_prod_of_mem q69 ha).trans (dvd_mul_left _ _)
+  have hDegree : ((q69 a).map φ).degree ≠ 0 := by
+    have h := q67 a
     rw [Polynomial.degree_map_eq_of_injective φ.injective, Polynomial.degree_eq_natDegree
       (fun hz => by simp [hz] at h), h]
     decide
   obtain ⟨x, hx⟩ := hSplit.exists_eval_eq_zero hDegree
   have hxpow : x^3 = (a : L) := by
-    exact sub_eq_zero.mp (by simpa [cubicPoly] using hx)
+    exact sub_eq_zero.mp (by simpa [q69] using hx)
   have hxInt : IsIntegral ℤ x := IsIntegral.of_pow (by decide : 0 < (3 : ℕ)) (by
     rw [hxpow]
     exact isIntegral_natCast a)
   refine ⟨⟨x, hxInt⟩, ?_⟩
   exact Subtype.ext hxpow
 
-private theorem integral_quad_in_splitting_field (A : Finset ℕ) :
-    ∃ z : 𝓞 (definingPoly A).SplittingField, z^2 + z + 1 = 0 := by
-  let L := (definingPoly A).SplittingField
+private theorem q53 (A : Finset ℕ) :
+    ∃ z : 𝓞 (q13 A).SplittingField, z^2 + z + 1 = 0 := by
+  let L := (q13 A).SplittingField
   let φ : ℚ →+* L := algebraMap ℚ L
-  have hSplit : (quadPoly.map φ).Splits := by
-    apply (Polynomial.SplittingField.splits (definingPoly A)).of_dvd
-      ((Polynomial.map_ne_zero_iff φ.injective).mpr (definingPoly_ne_zero A))
+  have hSplit : (q88.map φ).Splits := by
+    apply (Polynomial.SplittingField.splits (q13 A)).of_dvd
+      ((Polynomial.map_ne_zero_iff φ.injective).mpr (q61 A))
     apply Polynomial.map_dvd
     exact dvd_mul_right _ _
-  have hDegree : (quadPoly.map φ).degree ≠ 0 := by
-    have h := quadPoly_natDegree
+  have hDegree : (q88.map φ).degree ≠ 0 := by
+    have h := q75
     rw [Polynomial.degree_map_eq_of_injective φ.injective, Polynomial.degree_eq_natDegree
       (fun hz => by simp [hz] at h), h]
     decide
   obtain ⟨z, hz⟩ := hSplit.exists_eval_eq_zero hDegree
-  have hz' : z^2 + z + 1 = 0 := by simpa [quadPoly] using hz
+  have hz' : z^2 + z + 1 = 0 := by simpa [q88] using hz
   have hzInt : IsIntegral ℤ z := IsIntegral.of_pow (by decide : 0 < (3 : ℕ)) (by
-    rw [pow_three_of_quad hz']
+    rw [q79 hz']
     exact isIntegral_one)
   refine ⟨⟨z, hzInt⟩, ?_⟩
   exact Subtype.ext hz'
@@ -2297,10 +2297,10 @@ namespace Erdos940PrimeIdeals
 open Erdos940CubicCRT Finset Ideal NumberField
 open scoped NumberField
 
-private def coefficientSet (D : Finset KernelTriple) : Finset ℕ :=
+private def coefficientSet (D : Finset q2) : Finset ℕ :=
   D.biUnion fun d => {d.1.val, d.2.1.val, d.2.2.val}
 
-private theorem coefficient_pos (D : Finset KernelTriple) {a : ℕ} (ha : a ∈ coefficientSet D) :
+private theorem coefficient_pos (D : Finset q2) {a : ℕ} (ha : a ∈ coefficientSet D) :
     0 < a := by
   obtain ⟨d, _, hd⟩ := mem_biUnion.mp ha
   simp only [mem_insert, mem_singleton] at hd
@@ -2311,26 +2311,26 @@ private theorem coefficient_pos (D : Finset KernelTriple) {a : ℕ} (ha : a ∈ 
 
 /-- Divergence for the required simultaneous cubic splitting conditions.
 Degree-one prime ideals in a suitable number field suffice. -/
-theorem splitting_primes_not_summable (D : Finset KernelTriple) :
-    ¬ Summable (fun p : SplittingPrimes D => (1 : ℝ) / p.val) := by
+theorem q62 (D : Finset q2) :
+    ¬ Summable (fun p : q5 D => (1 : ℝ) / p.val) := by
   let A := coefficientSet D
-  let L := (definingPoly A).SplittingField
+  let L := (q13 A).SplittingField
   let : NumberField L := { to_charZero := inferInstance, to_finiteDimensional := inferInstance }
   let B := 3 * ∏ a ∈ A, a
   have hB : 0 < B := Nat.mul_pos (by decide) (Finset.prod_pos fun _ ha => coefficient_pos D ha)
-  apply not_summable_of_prime_norms_cover L (SplittingPrimes D) B hB
+  apply q45 L (q5 D) B hB
   intro P hdeg hbad
-  let p := basePrime L P
-  have hp : p.Prime := prime_basePrime L P
+  let p := q4 L P
+  have hp : p.Prime := q29 L P
   let : Fact p.Prime := ⟨hp⟩
   let φ := degreeOneReduce L P hdeg
-  obtain ⟨z, hz⟩ := integral_quad_in_splitting_field A
+  obtain ⟨z, hz⟩ := q53 A
   have hquad : (φ z)^2 + φ z + 1 = 0 := by
     simpa only [map_add, map_pow, map_one, map_zero] using congrArg φ hz
   have hp3 : ¬ p ∣ 3 := fun h => hbad (dvd_mul_of_dvd_left h _)
-  have hpmod : p % 3 = 1 := prime_mod_three_of_quad hp3 hquad
-  have hA (a : ℕ) (ha : a ∈ A) : Erdos940CubicCRT.IsNonzeroCube p a := by
-    obtain ⟨x, hx⟩ := integral_cube_in_splitting_field A ha
+  have hpmod : p % 3 = 1 := q87 hp3 hquad
+  have hA (a : ℕ) (ha : a ∈ A) : Erdos940CubicCRT.q59 p a := by
+    obtain ⟨x, hx⟩ := q52 A ha
     have hxe : (φ x)^3 = (a : ZMod p) := by
       simpa only [map_pow, map_natCast] using congrArg φ hx
     refine ⟨φ x, ?_, hxe⟩
@@ -2352,11 +2352,11 @@ namespace Erdos940CubicCRT
 
 /-- Unconditional positive lower density of the integers that are not sums
 of three positive cube-full numbers. -/
-theorem positive_lower_density_cube_full_complement :
-    0 < ThreePositiveᶜ.lowerDensity Set.univ :=
-  positive_lower_density_of_splitting_primes Erdos940PrimeIdeals.splitting_primes_not_summable
+theorem q22 :
+    0 < q12ᶜ.lowerDensity Set.univ :=
+  q26 Erdos940PrimeIdeals.q62
 
 end Erdos940CubicCRT
 
 theorem OMA.solution : OMA.R_Erdos940_erdos_940_variants_large_integers_R1.H1 :=
-  Erdos940CubicCRT.positive_lower_density_cube_full_complement
+  Erdos940CubicCRT.q22

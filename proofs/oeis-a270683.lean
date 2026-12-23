@@ -203,16 +203,6 @@ theorem cO (m : ℕ) (hm : 1 ≤ m) :
   push_cast [Nat.cast_sub (show 1 ≤ 2 * m by omega)] at hq
   rw [hq]
 
-theorem cV0 : (onCount 190 0 : ℚ) = 1 := by tauto
-
-theorem cV1 : (onCount 190 1 : ℚ) = 5 := by tauto
-
-theorem cV2 : (onCount 190 2 : ℚ) = 12 := by tauto
-
-theorem cV3 : (onCount 190 3 : ℚ) = 24 := by tauto
-
-theorem cV4 : (onCount 190 4 : ℚ) = 32 := by tauto
-
 theorem cV5 : (onCount 190 5 : ℚ) = 52 := by
   rw [show (5 : ℕ) = 2 * 2 + 1 by norm_num, cO 2 (by norm_num)]
   grind
@@ -223,54 +213,6 @@ theorem cV6 : (onCount 190 6 : ℚ) = 60 := by
 
 theorem cV7 : (onCount 190 7 : ℚ) = 88 := by
   rw [show (7 : ℕ) = 2 * 3 + 1 by norm_num, cO 3 (by norm_num)]
-  grind
-
-theorem cV8 : (onCount 190 8 : ℚ) = 96 := by
-  rw [show (8 : ℕ) = 2 * 4 by norm_num, cE 4 (by norm_num)]
-  grind
-
-theorem cV9 : (onCount 190 9 : ℚ) = 132 := by
-  rw [show (9 : ℕ) = 2 * 4 + 1 by norm_num, cO 4 (by norm_num)]
-  grind
-
-theorem cV10 : (onCount 190 10 : ℚ) = 140 := by
-  rw [show (10 : ℕ) = 2 * 5 by norm_num, cE 5 (by norm_num)]
-  grind
-
-theorem cV11 : (onCount 190 11 : ℚ) = 184 := by
-  rw [show (11 : ℕ) = 2 * 5 + 1 by norm_num, cO 5 (by norm_num)]
-  grind
-
-theorem cV12 : (onCount 190 12 : ℚ) = 192 := by
-  rw [show (12 : ℕ) = 2 * 6 by norm_num, cE 6 (by norm_num)]
-  grind
-
-theorem cV13 : (onCount 190 13 : ℚ) = 244 := by
-  rw [show (13 : ℕ) = 2 * 6 + 1 by norm_num, cO 6 (by norm_num)]
-  grind
-
-theorem cV14 : (onCount 190 14 : ℚ) = 252 := by
-  rw [show (14 : ℕ) = 2 * 7 by norm_num, cE 7 (by norm_num)]
-  grind
-
-theorem cV15 : (onCount 190 15 : ℚ) = 312 := by
-  rw [show (15 : ℕ) = 2 * 7 + 1 by norm_num, cO 7 (by norm_num)]
-  grind
-
-theorem cV16 : (onCount 190 16 : ℚ) = 320 := by
-  rw [show (16 : ℕ) = 2 * 8 by norm_num, cE 8 (by norm_num)]
-  grind
-
-theorem cV17 : (onCount 190 17 : ℚ) = 388 := by
-  rw [show (17 : ℕ) = 2 * 8 + 1 by norm_num, cO 8 (by norm_num)]
-  grind
-
-theorem cV18 : (onCount 190 18 : ℚ) = 396 := by
-  rw [show (18 : ℕ) = 2 * 9 by norm_num, cE 9 (by norm_num)]
-  grind
-
-theorem cV19 : (onCount 190 19 : ℚ) = 472 := by
-  rw [show (19 : ℕ) = 2 * 9 + 1 by norm_num, cO 9 (by norm_num)]
   grind
 
 def G (n : ℕ) : ℚ := (((3 : ℚ) / 2) * (n : ℚ) ^ 0 + ((7 : ℚ) / 6) * (n : ℚ) ^ 1 + (3 : ℚ) * (n : ℚ) ^ 2 + ((1 : ℚ) / 3) * (n : ℚ) ^ 3) + (-1 : ℚ) ^ n * (((1 : ℚ) / 2) * (n : ℚ) ^ 0 + ((-1 : ℚ) / 2) * (n : ℚ) ^ 1)
@@ -300,46 +242,6 @@ theorem aV6 : (a 6 : ℚ) = 186 := by
 
 theorem aV7 : (a 7 : ℚ) = 274 := by
   rw [a_succ, aV6, cV7]
-  grind
-
-theorem aV8 : (a 8 : ℚ) = 370 := by
-  rw [a_succ, aV7, cV8]
-  grind
-
-theorem aV9 : (a 9 : ℚ) = 502 := by
-  rw [a_succ, aV8, cV9]
-  grind
-
-theorem aV10 : (a 10 : ℚ) = 642 := by
-  rw [a_succ, aV9, cV10]
-  grind
-
-theorem aV11 : (a 11 : ℚ) = 826 := by
-  rw [a_succ, aV10, cV11]
-  grind
-
-theorem aV12 : (a 12 : ℚ) = 1018 := by
-  rw [a_succ, aV11, cV12]
-  grind
-
-theorem aV13 : (a 13 : ℚ) = 1262 := by
-  rw [a_succ, aV12, cV13]
-  grind
-
-theorem aV14 : (a 14 : ℚ) = 1514 := by
-  rw [a_succ, aV13, cV14]
-  grind
-
-theorem aV15 : (a 15 : ℚ) = 1826 := by
-  rw [a_succ, aV14, cV15]
-  grind
-
-theorem aV16 : (a 16 : ℚ) = 2146 := by
-  rw [a_succ, aV15, cV16]
-  grind
-
-theorem aV17 : (a 17 : ℚ) = 2534 := by
-  rw [a_succ, aV16, cV17]
   grind
 
 theorem aG (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = G n := by
@@ -373,7 +275,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270683.main := by
     rcases Nat.lt_or_ge n 2 with h | h
     · interval_cases n
       all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17]; done)
+        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7]; done)
         | (exfalso; revert hp; decide)
     · rw [aG n h]
       simp only [G]
@@ -391,7 +293,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270683.main := by
     rcases Nat.lt_or_ge n 2 with h | h
     · interval_cases n
       all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17]; done)
+        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7]; done)
         | (exfalso; revert hp; decide)
     · rw [aG n h]
       simp only [G]
@@ -400,7 +302,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270683.main := by
       ring
   · intro n hn0
     rcases Nat.lt_or_ge n 8 with h | h
-    · interval_cases n <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17]
+    · interval_cases n <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7]
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
       rw [show k + 8 - 1 = k + 7 by omega]
       rw [show k + 8 - 2 = k + 6 by omega]
@@ -421,28 +323,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270683.main := by
     rw [hL, hR]
     ext k
     simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow, coeff_one, coeff_C]
-    rcases Nat.lt_or_ge k 16 with h | h
-    · interval_cases k <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17]
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 16 := ⟨k - 16, by omega⟩
-      rw [if_pos (show 1 ≤ j + 16 by omega)]
-      rw [if_pos (show 2 ≤ j + 16 by omega)]
-      rw [if_pos (show 3 ≤ j + 16 by omega)]
-      rw [if_pos (show 4 ≤ j + 16 by omega)]
-      rw [if_pos (show 5 ≤ j + 16 by omega)]
-      rw [if_pos (show 6 ≤ j + 16 by omega)]
-      rw [if_neg (show j + 16 ≠ 0 by omega)]
-      rw [if_neg (show j + 16 ≠ 1 by omega)]
-      rw [if_neg (show j + 16 ≠ 2 by omega)]
-      rw [if_neg (show j + 16 ≠ 3 by omega)]
-      rw [if_neg (show j + 16 ≠ 4 by omega)]
-      rw [if_neg (show j + 16 ≠ 6 by omega)]
-      rw [show j + 16 - 1 = j + 15 by omega]
-      rw [show j + 16 - 2 = j + 14 by omega]
-      rw [show j + 16 - 3 = j + 13 by omega]
-      rw [show j + 16 - 4 = j + 12 by omega]
-      rw [show j + 16 - 5 = j + 11 by omega]
-      rw [show j + 16 - 6 = j + 10 by omega]
-      rw [aG (j + 16) (by omega), aG (j + 15) (by omega), aG (j + 14) (by omega), aG (j + 13) (by omega), aG (j + 12) (by omega), aG (j + 11) (by omega), aG (j + 10) (by omega)]
+    rcases Nat.lt_or_ge k 8 with h | h
+    · interval_cases k <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7]
+    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 8 := ⟨k - 8, by omega⟩
+      rw [if_pos (show 1 ≤ j + 8 by omega)]
+      rw [if_pos (show 2 ≤ j + 8 by omega)]
+      rw [if_pos (show 3 ≤ j + 8 by omega)]
+      rw [if_pos (show 4 ≤ j + 8 by omega)]
+      rw [if_pos (show 5 ≤ j + 8 by omega)]
+      rw [if_pos (show 6 ≤ j + 8 by omega)]
+      rw [if_neg (show j + 8 ≠ 0 by omega)]
+      rw [if_neg (show j + 8 ≠ 1 by omega)]
+      rw [if_neg (show j + 8 ≠ 2 by omega)]
+      rw [if_neg (show j + 8 ≠ 3 by omega)]
+      rw [if_neg (show j + 8 ≠ 4 by omega)]
+      rw [if_neg (show j + 8 ≠ 6 by omega)]
+      rw [show j + 8 - 1 = j + 7 by omega]
+      rw [show j + 8 - 2 = j + 6 by omega]
+      rw [show j + 8 - 3 = j + 5 by omega]
+      rw [show j + 8 - 4 = j + 4 by omega]
+      rw [show j + 8 - 5 = j + 3 by omega]
+      rw [show j + 8 - 6 = j + 2 by omega]
+      rw [aG (j + 8) (by omega), aG (j + 7) (by omega), aG (j + 6) (by omega), aG (j + 5) (by omega), aG (j + 4) (by omega), aG (j + 3) (by omega), aG (j + 2) (by omega)]
       simp only [G]
       push_cast
       ring

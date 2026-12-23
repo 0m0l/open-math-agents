@@ -32,32 +32,6 @@ private lemma val_neg_cast_zero {d : ℕ} [NeZero d] {c : ℕ} (hcd : c < d) (hc
     rw [add_zero, Nat.cast_sub (le_of_lt hcd), ZMod.natCast_self, zero_sub]
   rw [h1, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
 
-lemma coversHalf_of_threeGoodGaps {d : ℕ} [NeZero d] {A : Finset (ZMod d)}
-    (h : HasThreeGoodGaps d A) : CoversHalf d A := by
-  rcases h with ⟨a, b, hab, hbd, h2a, h2ba, h2db, h0, ha, hb⟩
-  have hd3 : 3 ≤ d := by omega
-  intro z
-  set c := (-z).val
-  have hc : c < d := ZMod.val_lt (-z)
-  have hz_eq : z = -(c : ZMod d) := by simp [c]
-  rw [hz_eq]
-  rcases eq_or_lt_of_le (Nat.zero_le c) with hc0 | hcpos
-  · rw [← hc0]
-    refine ⟨0, h0, ?_⟩
-    simp only [Nat.cast_zero, neg_zero, add_zero, ZMod.val_zero]
-    omega
-  · by_cases hca : c ≤ a
-    · refine ⟨a, ha, ?_⟩
-      rw [val_neg_cast_add hca (by omega)]
-      omega
-    · by_cases hcb : c ≤ b
-      · refine ⟨b, hb, ?_⟩
-        rw [val_neg_cast_add hcb hbd]
-        omega
-      · refine ⟨0, h0, ?_⟩
-        rw [val_neg_cast_zero hc hcpos]
-        omega
-
 lemma coversHalf_of_fourGoodGaps {d : ℕ} [NeZero d] {A : Finset (ZMod d)}
     (h : HasFourGoodGaps d A) : CoversHalf d A := by
   rcases h with ⟨a, b, c0, hab, hbc, hcd, h2a, h2ba, h2cb, h2dc, h0, ha, hb, hc0⟩
@@ -87,6 +61,11 @@ lemma coversHalf_of_fourGoodGaps {d : ℕ} [NeZero d] {A : Finset (ZMod d)}
         · refine ⟨0, h0, ?_⟩
           rw [val_neg_cast_zero hk hkpos]
           omega
+
+lemma coversHalf_of_threeGoodGaps {d : ℕ} [NeZero d] {A : Finset (ZMod d)}
+    (h : HasThreeGoodGaps d A) : CoversHalf d A := by
+  rcases h with ⟨a, b, hab, hbd, h2a, h2ba, h2db, h0, ha, hb⟩
+  exact coversHalf_of_fourGoodGaps ⟨a, b, b, hab, le_rfl, hbd, h2a, h2ba, by omega, h2db, h0, ha, hb, hb⟩
 
 lemma coversHalf_neg {d : ℕ} [NeZero d] {A : Finset (ZMod d)}
     (h : CoversHalf d A) : ∀ z : ZMod d, ∃ y ∈ A, (z - y).val < (d - 1) / 2 := by
@@ -123,51 +102,6 @@ lemma coversHalf_neg {d : ℕ} [NeZero d] {A : Finset (ZMod d)}
     rw [hsub, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)] at hy
     omega
 
-def zmodDivMulEquiv (c d : ℕ) (hc : 0 < c) (hd : 0 < d) :
-    ZMod (c * d) ≃ Fin c × ZMod d := by
-  have : NeZero c := ⟨Nat.ne_of_gt hc⟩
-  have : NeZero d := ⟨Nat.ne_of_gt hd⟩
-  have : NeZero (c * d) := ⟨Nat.ne_of_gt (Nat.mul_pos hc hd)⟩
-  refine
-    { toFun := fun x =>
-        (⟨x.val / d, Nat.div_lt_of_lt_mul (by linarith [ZMod.val_lt x])⟩, (x.val : ZMod d))
-      invFun := fun qr => ((qr.1.val * d + qr.2.val : ℕ) : ZMod (c * d))
-      left_inv := fun x => by
-        dsimp
-        have h1 : ((x.val : ZMod d)).val = x.val % d := by rw [ZMod.val_natCast]
-        rw [h1, Nat.div_add_mod' x.val d, ZMod.natCast_zmod_val]
-      right_inv := fun qr => by
-        dsimp
-        have hq : qr.1.val < c := qr.1.isLt
-        have hr : qr.2.val < d := ZMod.val_lt qr.2
-        have hlt : qr.1.val * d + qr.2.val < c * d := by
-          calc qr.1.val * d + qr.2.val < qr.1.val * d + d := by omega
-            _ = (qr.1.val + 1) * d := by ring
-            _ ≤ c * d := Nat.mul_le_mul_right d hq
-        have hval : (((qr.1.val * d + qr.2.val : ℕ) : ZMod (c * d))).val = qr.1.val * d + qr.2.val := by
-          rw [ZMod.val_natCast, Nat.mod_eq_of_lt hlt]
-        ext
-        · dsimp
-          rw [hval, Nat.add_div_of_dvd_right (dvd_mul_left d _), Nat.div_eq_of_lt hr,
-            Nat.mul_div_cancel _ hd, add_zero]
-        · dsimp
-          rw [hval]
-          push_cast
-          simp }
-
-def zmodMulUnitEquiv (d u : ℕ) [NeZero d] (hu : Nat.Coprime u d) : ZMod d ≃ ZMod d :=
-  let uUnit : (ZMod d)ˣ := ZMod.unitOfCoprime u hu
-  { toFun := fun r => (u : ZMod d) * r
-    invFun := fun r => (uUnit⁻¹ : (ZMod d)ˣ) * r
-    left_inv := fun r => by
-      dsimp
-      have h : (u : ZMod d) = (uUnit : ZMod d) := (ZMod.coe_unitOfCoprime u hu).symm
-      rw [h, ← mul_assoc, Units.inv_mul, one_mul]
-    right_inv := fun r => by
-      dsimp
-      have h : (u : ZMod d) = (uUnit : ZMod d) := (ZMod.coe_unitOfCoprime u hu).symm
-      rw [h, ← mul_assoc, Units.mul_inv, one_mul] }
-
 lemma stab_of_coversHalf {n c d u : ℕ} (hn : n = c * d) (hc : 0 < c) (hd : 0 < d)
     (hu : Nat.Coprime u d) {S : Finset (ZMod n)}
     (hcov : CoversHalf d (S.image (fun s : ZMod n => ((u * s.val : ℕ) : ZMod d)))) :
@@ -181,51 +115,15 @@ lemma stab_of_coversHalf {n c d u : ℕ} (hn : n = c * d) (hc : 0 < c) (hd : 0 <
   set X : Finset (ZMod (c * d)) :=
     Finset.univ.filter (fun x : ZMod (c * d) => ((u * x.val : ℕ) : ZMod d).val < m)
   refine ⟨X, ?_, ?_⟩
-  · let e := (zmodDivMulEquiv c d hc hd).trans
-      (Equiv.prodCongr (Equiv.refl (Fin c)) (zmodMulUnitEquiv d u hu))
-    let Y : Finset (Fin c × ZMod d) := Finset.univ.filter (fun p => p.2.val < m)
-    have hcard : X.card = Y.card := by
-      refine Finset.card_bij (fun x _ => e x) ?_ ?_ ?_
-      · intro x hx
-        simp only [X, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-        simp only [Y, Finset.mem_filter, Finset.mem_univ, true_and, e, Equiv.trans_apply,
-          Equiv.prodCongr_apply, Equiv.coe_refl, zmodMulUnitEquiv, zmodDivMulEquiv,
-          Equiv.coe_fn_mk]
-        simpa [Nat.cast_mul] using hx
-      · intro x₁ _ x₂ _ h
-        exact e.injective h
-      · intro p hp
-        refine ⟨e.symm p, ?_, e.apply_symm_apply p⟩
-        simp only [Y, Finset.mem_filter, Finset.mem_univ, true_and] at hp
-        simp only [X, Finset.mem_filter, Finset.mem_univ, true_and]
-        have h2 : ((u * (e.symm p).val : ℕ) : ZMod d) = p.2 := by
-          have := congrArg Prod.snd (e.apply_symm_apply p)
-          simpa [e, zmodDivMulEquiv, zmodMulUnitEquiv, Nat.cast_mul] using this
-        rwa [h2]
-    have hY : Y = Finset.univ ×ˢ (Finset.univ.filter (fun z : ZMod d => z.val < m)) := by
-      ext p
-      simp [Y]
-    have hfilt : (Finset.univ.filter (fun z : ZMod d => z.val < m)).card = m := by
-      have hm_le : m ≤ d := by omega
-      have : (Finset.univ.filter (fun z : ZMod d => z.val < m)).card = (Finset.range m).card := by
-        refine Finset.card_bij (fun z _ => z.val) ?_ ?_ ?_
-        · intro z hz
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
-          exact Finset.mem_range.mpr hz
-        · intro z₁ _ z₂ _ h
-          exact ZMod.val_injective d h
-        · intro k hk
-          rw [Finset.mem_range] at hk
-          refine ⟨(k : ZMod d), ?_, ?_⟩
-          · simp only [Finset.mem_filter, Finset.mem_univ, true_and, ZMod.val_natCast,
-              Nat.mod_eq_of_lt (lt_of_lt_of_le hk hm_le)]
-            exact hk
-          · rw [ZMod.val_natCast, Nat.mod_eq_of_lt (lt_of_lt_of_le hk hm_le)]
-      rw [this, Finset.card_range]
-    rw [hcard, hY, Finset.card_product, Finset.card_univ, Fintype.card_fin, hfilt]
-    have h2m : 2 * m < d := by omega
-    calc 2 * (c * m) = c * (2 * m) := by ring
-      _ < c * d := Nat.mul_lt_mul_of_pos_left h2m hc
+  · have := card_le_card_of_injOn (fun x : ZMod (c * d) => (x.val / d, u * x.val % d))
+      (s := X) (t := range c ×ˢ range m) (fun x hx => ?_) (fun x _ y _ h => ?_)
+    · rw [card_product, card_range, card_range] at this
+      nlinarith [Nat.mul_lt_mul_of_pos_left (show 2 * m < d by omega) hc]
+    · simp only [X, coe_filter, mem_univ, true_and, Set.mem_setOf_eq, ZMod.val_natCast] at hx
+      simp [Nat.div_lt_iff_lt_mul hd, hx, ZMod.val_lt x]
+    · simp only [Prod.mk.injEq] at h
+      exact ZMod.val_injective _ (by rw [← Nat.div_add_mod x.val d, ← Nat.div_add_mod y.val d, h.1,
+        Nat.ModEq.cancel_left_of_coprime hu.symm h.2])
   · intro a
     have hproj_add : ∀ s : ZMod (c * d),
         ((u * (a + s).val : ℕ) : ZMod d) = ((u * a.val : ℕ) : ZMod d) + ((u * s.val : ℕ) : ZMod d) := by
@@ -369,47 +267,16 @@ lemma reduce_gcd {n : ℕ} (hn : 0 < n) {S : Finset (ZMod n)} (hS4 : S.card = 4)
   rcases hred n' hn'_pos S' hS'4 h0' hgcd' with ⟨X', hX'card, hX'stab⟩
   set X : Finset (ZMod n) := Finset.univ.filter (fun x : ZMod n => f x ∈ X')
   refine ⟨X, ?_, ?_⟩
-  · let e : ZMod n ≃ ZMod n' × Fin g :=
-      { toFun := fun x =>
-          (f x, ⟨x.val % g, Nat.mod_lt x.val hg_pos⟩)
-        invFun := fun qr => ((qr.1.val * g + qr.2.val : ℕ) : ZMod n)
-        left_inv := fun x => by
-          dsimp [f]
-          have hlt : x.val / g < n' := Nat.div_lt_of_lt_mul (by rw [mul_comm, ← hn'g]; exact ZMod.val_lt x)
-          rw [ZMod.val_natCast, Nat.mod_eq_of_lt hlt, Nat.div_add_mod' x.val g, ZMod.natCast_zmod_val]
-        right_inv := fun qr => by
-          dsimp
-          have hq : qr.1.val < n' := ZMod.val_lt qr.1
-          have hr : qr.2.val < g := qr.2.isLt
-          have hlt : qr.1.val * g + qr.2.val < n := by
-            rw [hn'g]
-            calc qr.1.val * g + qr.2.val < qr.1.val * g + g := by omega
-              _ = (qr.1.val + 1) * g := by ring
-              _ ≤ n' * g := Nat.mul_le_mul_right g hq
-          have hval : (((qr.1.val * g + qr.2.val : ℕ) : ZMod n)).val = qr.1.val * g + qr.2.val := by
-            rw [ZMod.val_natCast, Nat.mod_eq_of_lt hlt]
-          ext
-          · dsimp [f]
-            rw [hval, Nat.add_div_of_dvd_right (dvd_mul_left g _), Nat.div_eq_of_lt hr,
-              Nat.mul_div_cancel _ hg_pos, add_zero, ZMod.natCast_zmod_val]
-          · dsimp
-            rw [hval, Nat.mul_add_mod_of_lt hr] }
-    have hcard : X.card = (X' ×ˢ (Finset.univ : Finset (Fin g))).card := by
-      refine Finset.card_bij (fun x _ => e x) ?_ ?_ ?_
-      · intro x hx
-        simp only [X, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-        simp only [Finset.mem_product, Finset.mem_univ, and_true, e]
-        exact hx
-      · intro x₁ _ x₂ _ h; exact e.injective h
-      · intro p hp
-        simp only [Finset.mem_product, Finset.mem_univ, and_true] at hp
-        refine ⟨e.symm p, ?_, e.apply_symm_apply p⟩
-        simp only [X, Finset.mem_filter, Finset.mem_univ, true_and]
-        have h1 : f (e.symm p) = p.1 := congrArg Prod.fst (e.apply_symm_apply p)
-        rwa [h1]
-    rw [hcard, Finset.card_product, Finset.card_univ, Fintype.card_fin, hn'g]
-    calc 2 * (X'.card * g) = (2 * X'.card) * g := by ring
-      _ < n' * g := Nat.mul_lt_mul_of_pos_right hX'card hg_pos
+  · have := card_le_card_of_injOn (fun x : ZMod n => (x.val / g, x.val % g)) (s := X)
+      (t := X'.image ZMod.val ×ˢ range g) (fun x hx => ?_) (fun x _ y _ h => ?_)
+    · rw [card_product, card_range] at this
+      nlinarith [card_image_le (s := X') (f := ZMod.val)]
+    · have hlt : x.val / g < n' := Nat.div_lt_of_lt_mul (by rw [mul_comm, ← hn'g]; exact ZMod.val_lt x)
+      simp only [X, coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hx
+      simp only [mem_coe, mem_product, mem_range, Nat.mod_lt _ hg_pos, and_true, mem_image]
+      exact ⟨_, hx, by simp [f, ZMod.val_natCast, Nat.mod_eq_of_lt hlt]⟩
+    · simp only [Prod.mk.injEq] at h
+      exact ZMod.val_injective _ (by rw [← Nat.div_add_mod x.val g, ← Nat.div_add_mod y.val g, h.1, h.2])
   · intro a
     have hdiv_mod_helper : ∀ Q r : ℕ, r < g → (Q * g + r) % n / g = Q % n' := by
       intro Q r hr
@@ -2254,129 +2121,50 @@ lemma three_elem_good {m : ℕ} (hm3 : 3 ≤ m)
 
 /-! ### Part 4: Finite verification (n = 7, 8, 12), scaling, Case A, and main theorem -/
 
-private def checkTriple (n a b c : ℕ) (X : List ℕ) : Bool :=
-  (List.range n).all fun r =>
-    (X.any (· == r) || X.any (· == (r + a) % n) || X.any (· == (r + b) % n) || X.any (· == (r + c) % n)) &&
-    (X.any (· == r) || X.any (· == (r + n - a) % n) || X.any (· == (r + n - b) % n) || X.any (· == (r + n - c) % n))
+private def checkAll (n : ℕ) (cands : List ℕ) : Bool :=
+  (List.range n).all fun c => (List.range c).all fun b => (List.range b).all fun a =>
+    a == 0 || cands.any fun D =>
+      (D ||| D >>> a ||| D >>> b ||| D >>> c) % 2 ^ n == 2 ^ n - 1 &&
+      (D >>> n ||| D >>> (n - a) ||| D >>> (n - b) ||| D >>> (n - c)) % 2 ^ n == 2 ^ n - 1
 
-private def checkAllTriples (n : ℕ) (cands : List (List ℕ)) : Bool :=
-  (List.range n).all fun a =>
-    (List.range n).all fun b =>
-      (List.range n).all fun c =>
-        if 0 < a && a < b && b < c then
-          cands.any (fun X => checkTriple n a b c X)
-        else true
-
-private lemma stab_of_checkAllTriples {n : ℕ} (hn : 0 < n) (cands : List (List ℕ))
-    (hcheck : checkAllTriples n cands = true)
-    (hcands : ∀ X ∈ cands, 2 * X.length < n)
+private lemma stab_of_check {n : ℕ} [NeZero n] (cands : List ℕ) (hcheck : checkAll n cands = true)
+    (hcands : ∀ D ∈ cands, 2 * (((range (2 * n)).filter (D.testBit ·)).image (Nat.cast : ℕ → ZMod n)).card < n)
     {S : Finset (ZMod n)} (hS4 : S.card = 4) (h0 : (0 : ZMod n) ∈ S) :
     ∃ X : Finset (ZMod n), 2 * X.card < n ∧
       ∀ z : ZMod n, (∃ s ∈ S, z + s ∈ X) ∧ (∃ s ∈ S, z - s ∈ X) := by
-  have : NeZero n := ⟨Nat.ne_of_gt hn⟩
-  have hS_er : (S.erase 0).card = 3 := by
-    rw [Finset.card_erase_of_mem h0, hS4]
-  have h3_ex : ∃ u1 u2 u3 : ZMod n, u1 ≠ u2 ∧ u1 ≠ u3 ∧ u2 ≠ u3 ∧
-      u1 ≠ 0 ∧ u2 ≠ 0 ∧ u3 ≠ 0 ∧
-      ({0, u1, u2, u3} : Finset (ZMod n)) = S := by
-    rw [Finset.card_eq_three] at hS_er
-    rcases hS_er with ⟨u1, u2, u3, h12, h13, h23, hset⟩
-    have hu1 : u1 ≠ 0 := (Finset.mem_erase.mp (hset ▸ (by simp : u1 ∈ ({u1, u2, u3} : Finset (ZMod n))))).1
-    have hu2 : u2 ≠ 0 := (Finset.mem_erase.mp (hset ▸ (by simp : u2 ∈ ({u1, u2, u3} : Finset (ZMod n))))).1
-    have hu3 : u3 ≠ 0 := (Finset.mem_erase.mp (hset ▸ (by simp : u3 ∈ ({u1, u2, u3} : Finset (ZMod n))))).1
-    refine ⟨u1, u2, u3, h12, h13, h23, hu1, hu2, hu3, ?_⟩
-    rw [← Finset.insert_erase h0, hset]
-  rcases h3_ex with ⟨u1, u2, u3, h12, h13, h23, hu1, hu2, hu3, hS_eq⟩
-  have sort_vals : ∃ a b c : ℕ, 0 < a ∧ a < b ∧ b < c ∧ c < n ∧
-      (a : ZMod n) ∈ S ∧ (b : ZMod n) ∈ S ∧ (c : ZMod n) ∈ S := by
-    have hv : ∀ u : ZMod n, u ≠ 0 → 0 < u.val ∧ u.val < n := fun u hu =>
-      ⟨Nat.pos_of_ne_zero fun h => hu (ZMod.val_injective n (by simpa using h)), ZMod.val_lt u⟩
-    have hv1 := hv u1 hu1
-    have hv2 := hv u2 hu2
-    have hv3 := hv u3 hu3
-    have hne12 : u1.val ≠ u2.val := fun h => h12 (ZMod.val_injective n h)
-    have hne13 : u1.val ≠ u3.val := fun h => h13 (ZMod.val_injective n h)
-    have hne23 : u2.val ≠ u3.val := fun h => h23 (ZMod.val_injective n h)
-    have hm1 : (u1.val : ZMod n) ∈ S := by rw [← hS_eq, ZMod.natCast_zmod_val]; simp
-    have hm2 : (u2.val : ZMod n) ∈ S := by rw [← hS_eq, ZMod.natCast_zmod_val]; simp
-    have hm3 : (u3.val : ZMod n) ∈ S := by rw [← hS_eq, ZMod.natCast_zmod_val]; simp
-    rcases lt_or_gt_of_ne hne12 with h_12 | h_21
-    · rcases lt_or_gt_of_ne hne23 with h_23 | h_32
-      · exact ⟨u1.val, u2.val, u3.val, hv1.1, h_12, h_23, hv3.2, hm1, hm2, hm3⟩
-      · rcases lt_or_gt_of_ne hne13 with h_13 | h_31
-        · exact ⟨u1.val, u3.val, u2.val, hv1.1, h_13, h_32, hv2.2, hm1, hm3, hm2⟩
-        · exact ⟨u3.val, u1.val, u2.val, hv3.1, h_31, h_12, hv2.2, hm3, hm1, hm2⟩
-    · rcases lt_or_gt_of_ne hne13 with h_13 | h_31
-      · exact ⟨u2.val, u1.val, u3.val, hv2.1, h_21, h_13, hv3.2, hm2, hm1, hm3⟩
-      · rcases lt_or_gt_of_ne hne23 with h_23 | h_32
-        · exact ⟨u2.val, u3.val, u1.val, hv2.1, h_23, h_31, hv1.2, hm2, hm3, hm1⟩
-        · exact ⟨u3.val, u2.val, u1.val, hv3.1, h_32, h_21, hv1.2, hm3, hm2, hm1⟩
-  rcases sort_vals with ⟨a, b, c, ha0, hab, hbc, hcn, haS, hbS, hcS⟩
-  have hcands_ex : ∃ XL ∈ cands, checkTriple n a b c XL = true := by
-    simp only [checkAllTriples, List.all_eq_true, List.mem_range, Bool.and_eq_true,
-      decide_eq_true_eq] at hcheck
-    have h1 := hcheck a (by omega) b (by omega) c hcn
-    rw [if_pos ⟨⟨ha0, hab⟩, hbc⟩, List.any_eq_true] at h1
-    exact h1
-  rcases hcands_ex with ⟨XL, hXL_mem, hXL_chk⟩
-  set X : Finset (ZMod n) := (XL.map (fun k : ℕ => (k : ZMod n))).toFinset
-  refine ⟨X, ?_, ?_⟩
-  · have hcard : X.card ≤ XL.length := le_trans (List.toFinset_card_le _) (by simp)
-    have hlen := hcands XL hXL_mem
-    omega
-  · intro z
-    set r := z.val
-    have hrn : r < n := ZMod.val_lt z
-    have hrz : (r : ZMod n) = z := ZMod.natCast_zmod_val z
-    have hmem_X : ∀ k : ℕ, (XL.any (· == k)) = true → (k : ZMod n) ∈ X := by
-      intro k hk
-      rw [List.any_eq_true] at hk
-      rcases hk with ⟨m, hm, hmk⟩
-      have hmeq : m = k := beq_iff_eq.mp hmk
-      subst hmeq
-      exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨m, hm, rfl⟩)
-    simp only [checkTriple, List.all_eq_true, List.mem_range, Bool.and_eq_true,
-      Bool.or_eq_true] at hXL_chk
-    rcases hXL_chk r hrn with ⟨hp, hm⟩
-    have hadd_cast : ∀ s : ℕ, (((r + s) % n : ℕ) : ZMod n) = z + (s : ZMod n) := by
-      intro s
-      rw [ZMod.natCast_mod, Nat.cast_add, hrz]
-    have hsub_cast : ∀ s : ℕ, s < n → (((r + n - s) % n : ℕ) : ZMod n) = z - (s : ZMod n) := by
-      intro s hsn
-      rw [ZMod.natCast_mod, Nat.cast_sub (by omega), Nat.cast_add, ZMod.natCast_self, add_zero, hrz]
-    constructor
-    · rcases hp with ((h | h) | h) | h
-      · exact ⟨0, h0, by simpa [hrz] using hmem_X r h⟩
-      · exact ⟨(a : ZMod n), haS, by rw [← hadd_cast a]; exact hmem_X _ h⟩
-      · exact ⟨(b : ZMod n), hbS, by rw [← hadd_cast b]; exact hmem_X _ h⟩
-      · exact ⟨(c : ZMod n), hcS, by rw [← hadd_cast c]; exact hmem_X _ h⟩
-    · rcases hm with ((h | h) | h) | h
-      · exact ⟨0, h0, by simpa [hrz] using hmem_X r h⟩
-      · exact ⟨(a : ZMod n), haS, by rw [← hsub_cast a (by omega)]; exact hmem_X _ h⟩
-      · exact ⟨(b : ZMod n), hbS, by rw [← hsub_cast b (by omega)]; exact hmem_X _ h⟩
-      · exact ⟨(c : ZMod n), hcS, by rw [← hsub_cast c (by omega)]; exact hmem_X _ h⟩
+  have hT : ((S.erase 0).image ZMod.val).card = 3 := by
+    rw [card_image_of_injective _ (ZMod.val_injective n), card_erase_of_mem h0, hS4]
+  set f := ((S.erase 0).image ZMod.val).orderEmbOfFin hT
+  have hm : ∀ i, (0 < f i ∧ f i < n) ∧ ((f i : ℕ) : ZMod n) ∈ S := fun i => by
+    obtain ⟨u, hu, e⟩ := mem_image.1 (orderEmbOfFin_mem _ hT i)
+    rw [← e]; rw [mem_erase] at hu; simp [ZMod.val_pos, hu, ZMod.val_lt]
+  simp only [checkAll, List.all_eq_true, List.mem_range, Bool.or_eq_true, beq_iff_eq, List.any_eq_true,
+    Bool.and_eq_true] at hcheck
+  obtain h | ⟨D, hD, h1, h2⟩ := hcheck _ (hm 2).1.2 _ (f.strictMono (by decide : (1 : Fin 3) < 2)) _
+    (f.strictMono (by decide : (0 : Fin 3) < 1))
+  · exact absurd h (hm 0).1.1.ne'
+  refine ⟨_, hcands D hD, fun z => ?_⟩
+  have key : ∀ x, x % 2 ^ n = 2 ^ n - 1 → x.testBit z.val := fun x hx => by
+    simpa [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, ZMod.val_lt] using
+      congrArg (Nat.testBit · z.val) hx
+  have mem : ∀ i < 2 * n, D.testBit i → (i : ZMod n) ∈ ((range (2 * n)).filter (D.testBit ·)).image Nat.cast :=
+    fun i hi hb => mem_image_of_mem _ (mem_filter.2 ⟨mem_range.2 hi, hb⟩)
+  have hz := ZMod.val_lt z
+  have h1 := key _ h1
+  have h2 := key _ h2
+  simp only [Nat.testBit_or, Nat.testBit_shiftRight, Bool.or_eq_true] at h1 h2
+  constructor
+  · rcases h1 with ((h | h) | h) | h
+    · exact ⟨0, h0, by simpa using mem _ (by omega) h⟩
+    all_goals exact ⟨_, (hm _).2, by simpa [add_comm] using mem _ (by have := (hm 0).1; have := (hm 1).1; have := (hm 2).1; omega) h⟩
+  · rcases h2 with ((h | h) | h) | h
+    · exact ⟨0, h0, by simpa using mem _ (by omega) h⟩
+    all_goals exact ⟨_, (hm _).2, by simpa [Nat.cast_sub (hm _).1.2.le, add_comm, sub_eq_add_neg] using mem _ (by omega) h⟩
 
-private lemma stab_n7 : ∀ S : Finset (ZMod 7), S.card = 4 → (0 : ZMod 7) ∈ S →
-    ∃ X : Finset (ZMod 7), 2 * X.card < 7 ∧
-      ∀ a : ZMod 7, (∃ s ∈ S, a + s ∈ X) ∧ (∃ s ∈ S, a - s ∈ X) := by
-  intro S hS4 h0
-  exact stab_of_checkAllTriples (by omega) [[0, 1, 2], [0, 1, 3]]
-    (by decide) (by decide) hS4 h0
-
-private lemma stab_n8 : ∀ S : Finset (ZMod 8), S.card = 4 → (0 : ZMod 8) ∈ S →
-    ∃ X : Finset (ZMod 8), 2 * X.card < 8 ∧
-      ∀ a : ZMod 8, (∃ s ∈ S, a + s ∈ X) ∧ (∃ s ∈ S, a - s ∈ X) := by
-  intro S hS4 h0
-  exact stab_of_checkAllTriples (by omega) [[0, 1, 2], [0, 2, 5], [0, 1, 3]]
-    (by decide) (by decide) hS4 h0
-
-private lemma stab_n12 : ∀ S : Finset (ZMod 12), S.card = 4 → (0 : ZMod 12) ∈ S →
-    ∃ X : Finset (ZMod 12), 2 * X.card < 12 ∧
-      ∀ a : ZMod 12, (∃ s ∈ S, a + s ∈ X) ∧ (∃ s ∈ S, a - s ∈ X) := by
-  intro S hS4 h0
-  exact stab_of_checkAllTriples (by omega)
-    [[0, 1, 3, 6, 9], [0, 1, 2, 3, 4], [0, 1, 2, 5, 9], [0, 1, 2, 5, 7]]
-    (by decide) (by decide) hS4 h0
+private lemma dvd_val_sub {n G : ℕ} [NeZero n] {x y : ZMod n} (hG : G ∣ n) (hx : G ∣ x.val)
+    (hy : G ∣ y.val) : G ∣ (y - x).val := by
+  rw [← ZMod.natCast_eq_zero_iff, ZMod.natCast_val, ZMod.cast_sub hG, ← ZMod.natCast_val, ← ZMod.natCast_val,
+    (ZMod.natCast_eq_zero_iff _ _).2 hx, (ZMod.natCast_eq_zero_iff _ _).2 hy, sub_zero]
 
 private lemma three_subset_params {n : ℕ} (hn : 0 < n) (p0 p1 p2 : ZMod n)
     (h01 : p0 ≠ p1) (h02 : p0 ≠ p2) (h12 : p1 ≠ p2)
@@ -2984,175 +2772,10 @@ private lemma gcd_pair_of_subsets {n : ℕ} (hn : 0 < n) {S : Finset (ZMod n)} (
     exact Int.ofNat_dvd.mp ⟨l + k, by linarith⟩
   exact Nat.dvd_one.mp (hgcd ▸ Nat.dvd_gcd hd_n hd_S)
 
-private lemma case_n24 {S : Finset (ZMod 24)} (h0 : (0 : ZMod 24) ∈ S)
-    (hgcd : Nat.gcd 24 (S.gcd ZMod.val) = 1)
-    (a0 a1 u v : ZMod 24) (hS_a : ({a0, a1, u, v} : Finset (ZMod 24)) = S)
-    (ha01 : a0 ≠ a1) (ha0v : a0 ≠ v) (ha1v : a1 ≠ v)
-    (h2va0 : 2 * (v - a0) ≠ 0) (h2va1 : 2 * (v - a1) ≠ 0)
-    (ga gb : ℕ)
-    (hga_def : ga = Nat.gcd 24 (Nat.gcd (u - a1).val (v - a1).val))
-    (hgb_def : gb = Nat.gcd 24 (Nat.gcd (u - a0).val (v - a0).val))
-    (hma_c : 24 / ga = 7 ∨ 24 / ga = 8 ∨ 24 / ga = 12)
-    (hmb_c : 24 / gb = 7 ∨ 24 / gb = 8 ∨ 24 / gb = 12)
-    (hgcd_ab : Nat.gcd ga gb = 1) :
-    ∃ X : Finset (ZMod 24), 2 * X.card < 24 ∧
-      ∀ a : ZMod 24, (∃ s ∈ S, a + s ∈ X) ∧ (∃ s ∈ S, a - s ∈ X) := by
-  have ha0S : a0 ∈ S := by rw [← hS_a]; simp
-  have ha1S : a1 ∈ S := by rw [← hS_a]; simp
-  have hvS : v ∈ S := by rw [← hS_a]; simp
-  have hga_dvd : ga ∣ 24 := hga_def ▸ Nat.gcd_dvd_left _ _
-  have hgb_dvd : gb ∣ 24 := hgb_def ▸ Nat.gcd_dvd_left _ _
-  have hna_eq : 24 = ga * (24 / ga) := (Nat.mul_div_cancel' hga_dvd).symm
-  have hnb_eq : 24 = gb * (24 / gb) := (Nat.mul_div_cancel' hgb_dvd).symm
-  have h3_ab : (ga = 3 ∧ gb = 2) ∨ (ga = 2 ∧ gb = 3) := by
-    rcases hma_c with hma7 | hma8 | hma12 <;> rcases hmb_c with hmb7 | hmb8 | hmb12
-    · rw [hma7] at hna_eq; rw [hmb7] at hnb_eq; omega
-    · rw [hma7] at hna_eq; rw [hmb8] at hnb_eq; omega
-    · rw [hma7] at hna_eq; rw [hmb12] at hnb_eq; omega
-    · rw [hma8] at hna_eq; rw [hmb7] at hnb_eq; omega
-    · rw [hma8] at hna_eq; rw [hmb8] at hnb_eq
-      exfalso; rw [show ga = 3 by omega, show gb = 3 by omega] at hgcd_ab; exact absurd hgcd_ab (by decide)
-    · rw [hma8] at hna_eq; rw [hmb12] at hnb_eq; left; omega
-    · rw [hma12] at hna_eq; rw [hmb7] at hnb_eq; omega
-    · rw [hma12] at hna_eq; rw [hmb8] at hnb_eq; right; omega
-    · rw [hma12] at hna_eq; rw [hmb12] at hnb_eq
-      exfalso; rw [show ga = 2 by omega, show gb = 2 by omega] at hgcd_ab; exact absurd hgcd_ab (by decide)
-  have hpair_cong : ∀ p : ℕ, p ∣ 24 → ∀ x y z : ZMod 24,
-      p ∣ Nat.gcd 24 (Nat.gcd (y - x).val (z - x).val) →
-      ∀ w1 w2 : ZMod 24, w1 ∈ ({x, y, z} : Finset (ZMod 24)) →
-      w2 ∈ ({x, y, z} : Finset (ZMod 24)) → (p : ℤ) ∣ (w1.val : ℤ) - (w2.val : ℤ) := by
-    intro p hp24 x y z hp_g w1 w2 hw1 hw2
-    have hp_yx : (p : ℤ) ∣ ((y - x).val : ℤ) := Int.ofNat_dvd.mpr
-      (dvd_trans hp_g (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _)))
-    have hp_zx : (p : ℤ) ∣ ((z - x).val : ℤ) := Int.ofNat_dvd.mpr
-      (dvd_trans hp_g (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_right _ _)))
-    have hsub : ∀ q : ZMod 24, (p : ℤ) ∣ ((q - x).val : ℤ) →
-        (p : ℤ) ∣ (q.val : ℤ) - (x.val : ℤ) := by
-      intro q hq
-      have hm : ((24 : ℕ) : ℤ) ∣ ((q - x).val : ℤ) - ((q.val : ℤ) - (x.val : ℤ)) := by
-        rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]; push_cast
-        rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]; ring
-      rcases dvd_trans (Int.ofNat_dvd.mpr hp24) hm with ⟨k, hk⟩
-      rcases hq with ⟨l, hl⟩
-      exact ⟨l - k, by linarith⟩
-    have hx_diff : ∀ w : ZMod 24, w ∈ ({x, y, z} : Finset (ZMod 24)) →
-        (p : ℤ) ∣ (w.val : ℤ) - (x.val : ℤ) := by
-      intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-      rcases hw with rfl | hwy | hwz
-      · simp
-      · rw [hwy]; exact hsub y hp_yx
-      · rw [hwz]; exact hsub z hp_zx
-    rcases hx_diff w1 hw1 with ⟨k1, hk1⟩
-    rcases hx_diff w2 hw2 with ⟨k2, hk2⟩
-    exact ⟨k1 - k2, by linarith⟩
-  by_cases hhalf_01 : 2 * (a0 - a1) = 0
-  · exfalso
-    have ha01_2 : (2 : ℤ) ∣ ((a0 - a1).val : ℤ) := by
-      have hpos : 0 < (a0 - a1).val := Nat.pos_of_ne_zero fun h =>
-        ha01 (sub_eq_zero.mp ((ZMod.val_eq_zero _).mp h))
-      have hlt := ZMod.val_lt (a0 - a1)
-      have hd : 24 ∣ 2 * (a0 - a1).val := by
-        rw [← ZMod.natCast_eq_zero_iff]; push_cast; rw [ZMod.natCast_zmod_val, hhalf_01]
-      have hval : (a0 - a1).val = 12 := by omega
-      rw [hval]; decide
-    have h2_01 : (2 : ℤ) ∣ (a0.val : ℤ) - (a1.val : ℤ) := by
-      have hm : ((24 : ℕ) : ℤ) ∣ ((a0 - a1).val : ℤ) - ((a0.val : ℤ) - (a1.val : ℤ)) := by
-        rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]; push_cast
-        rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]; ring
-      rcases dvd_trans (Int.ofNat_dvd.mpr (by decide : 2 ∣ 24)) hm with ⟨k, hk⟩
-      rcases ha01_2 with ⟨l, hl⟩
-      exact ⟨l - k, by omega⟩
-    have h2_all : ∀ s ∈ S, 2 ∣ s.val := by
-      have hd_sub : ∀ s ∈ S, (2 : ℤ) ∣ (s.val : ℤ) - (a0.val : ℤ) := by
-        rcases h3_ab with ⟨_, hgb2⟩ | ⟨hga2, _⟩
-        · have h2gb : 2 ∣ Nat.gcd 24 (Nat.gcd (u - a0).val (v - a0).val) := by
-            rw [← hgb_def, hgb2]
-          have hb_mem := hpair_cong 2 (by decide) a0 u v h2gb
-          intro s hs; rw [← hS_a] at hs
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hs
-          rcases hs with hs0 | hs1 | hsu | hsv
-          · rw [hs0]; simp
-          · rw [hs1]; exact dvd_neg.mp (by simpa [neg_sub] using h2_01)
-          · rw [hsu]; exact hb_mem u a0 (by simp) (by simp)
-          · rw [hsv]; exact hb_mem v a0 (by simp) (by simp)
-        · have h2ga : 2 ∣ Nat.gcd 24 (Nat.gcd (u - a1).val (v - a1).val) := by
-            rw [← hga_def, hga2]
-          have ha_mem := hpair_cong 2 (by decide) a1 u v h2ga
-          intro s hs; rw [← hS_a] at hs
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hs
-          rcases hs with hs0 | hs1 | hsu | hsv
-          · rw [hs0]; simp
-          · rw [hs1]; exact dvd_neg.mp (by simpa [neg_sub] using h2_01)
-          · rw [hsu]
-            rcases ha_mem u a1 (by simp) (by simp) with ⟨k1, hk1⟩
-            rcases h2_01 with ⟨k2, hk2⟩
-            exact ⟨k1 - k2, by omega⟩
-          · rw [hsv]
-            rcases ha_mem v a1 (by simp) (by simp) with ⟨k1, hk1⟩
-            rcases h2_01 with ⟨k2, hk2⟩
-            exact ⟨k1 - k2, by omega⟩
-      have hd_a0 : 2 ∣ a0.val := by
-        have h1 := hd_sub 0 h0
-        rw [ZMod.val_zero, Int.natCast_zero, zero_sub, dvd_neg] at h1
-        exact Int.ofNat_dvd.mp h1
-      intro s hs
-      rcases hd_sub s hs with ⟨l, hl⟩
-      rcases Int.ofNat_dvd.mpr hd_a0 with ⟨k, hk⟩
-      exact Int.ofNat_dvd.mp ⟨l + k, by omega⟩
-    have h2_gcd : 2 ∣ Nat.gcd 24 (S.gcd ZMod.val) := Nat.dvd_gcd (by decide) (Finset.dvd_gcd h2_all)
-    rw [hgcd] at h2_gcd; omega
-  · have h2a01 : 2 * (a1 - a0) ≠ 0 := fun h => hhalf_01 (by linear_combination -h)
-    set gc := Nat.gcd 24 (Nat.gcd (a1 - a0).val (v - a0).val)
-    set mc := 24 / gc
-    have hmc : mc ≠ 7 ∧ mc ≠ 8 ∧ mc ≠ 12 := by
-      have hgc_pos : 0 < gc := Nat.pos_of_ne_zero fun h => by
-        have := Nat.eq_zero_of_gcd_eq_zero_left h; omega
-      have hgc_dvd : gc ∣ 24 := Nat.gcd_dvd_left _ _
-      have hmc_eq : 24 = gc * mc := (Nat.mul_div_cancel' hgc_dvd).symm
-      have hno_common : ∀ p : ℕ, 2 ≤ p → p ∣ 24 → p ∣ gc → ¬ (p ∣ ga ∨ p ∣ gb) := by
-        intro p hp2 hp24 hpgc hpab
-        have hc_mem := hpair_cong p hp24 a0 a1 v hpgc
-        have h_all_v : ∀ s ∈ S, (p : ℤ) ∣ (s.val : ℤ) - (v.val : ℤ) := by
-          rcases hpab with hpga | hpgb
-          · have ha_mem := hpair_cong p hp24 a1 u v (hga_def ▸ hpga)
-            intro s hs; rw [← hS_a] at hs
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hs
-            rcases hs with hs0 | hs1 | hsu | hsv
-            · rw [hs0]; exact hc_mem a0 v (by simp) (by simp)
-            · rw [hs1]; exact hc_mem a1 v (by simp) (by simp)
-            · rw [hsu]; exact ha_mem u v (by simp) (by simp)
-            · rw [hsv]; simp
-          · have hb_mem := hpair_cong p hp24 a0 u v (hgb_def ▸ hpgb)
-            intro s hs; rw [← hS_a] at hs
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hs
-            rcases hs with hs0 | hs1 | hsu | hsv
-            · rw [hs0]; exact hb_mem a0 v (by simp) (by simp)
-            · rw [hs1]; exact hc_mem a1 v (by simp) (by simp)
-            · rw [hsu]; exact hb_mem u v (by simp) (by simp)
-            · rw [hsv]; simp
-        have hpv : p ∣ v.val := by
-          have h1 := h_all_v 0 h0
-          rw [ZMod.val_zero, Int.natCast_zero, zero_sub, dvd_neg] at h1
-          exact Int.ofNat_dvd.mp h1
-        have hpS : p ∣ S.gcd ZMod.val := by
-          refine Finset.dvd_gcd fun s hs => ?_
-          rcases h_all_v s hs with ⟨l, hl⟩
-          rcases Int.ofNat_dvd.mpr hpv with ⟨k, hk⟩
-          exact Int.ofNat_dvd.mp ⟨l + k, by linarith⟩
-        have hp1 : p ∣ 1 := hgcd ▸ Nat.dvd_gcd hp24 hpS
-        have := Nat.le_of_dvd (by omega) hp1
-        omega
-      refine ⟨?_, ?_, ?_⟩ <;> intro hmc_val <;> rw [hmc_val] at hmc_eq
-      · omega
-      · have hgc3 : gc = 3 := by omega
-        apply hno_common 3 (by omega) (by decide) (by rw [hgc3])
-        rcases h3_ab with ⟨hga3, _⟩ | ⟨_, hgb3⟩ <;> [left; right] <;> [rw [hga3]; rw [hgb3]]
-      · have hgc2 : gc = 2 := by omega
-        apply hno_common 2 (by omega) (by decide) (by rw [hgc2])
-        rcases h3_ab with ⟨_, hgb2⟩ | ⟨hga2, _⟩ <;> [right; left] <;> [rw [hgb2]; rw [hga2]]
-    exact stab_of_three_subset (by omega) a0 a1 v ha0S ha1S hvS ha01 ha0v ha1v
-      h2a01 h2va0 h2va1 (by dsimp [mc, gc] at hmc; exact hmc)
+private lemma stab_n24 {S : Finset (ZMod 24)} (hS4 : S.card = 4) (h0 : (0 : ZMod 24) ∈ S) :
+    ∃ X : Finset (ZMod 24), 2 * X.card < 24 ∧ ∀ a : ZMod 24, (∃ s ∈ S, a + s ∈ X) ∧ (∃ s ∈ S, a - s ∈ X) :=
+  stab_of_check [93641650809509, 42426947769931, 34342963199, 154783936464497, 257018391282113,
+    82753706738585] (by decide +kernel) (by decide +kernel) hS4 h0
 
 lemma four_elem_reduced (n : ℕ) (hn : 0 < n) (S : Finset (ZMod n))
     (hS4 : S.card = 4) (h0 : (0 : ZMod n) ∈ S) (hgcd : Nat.gcd n (S.gcd ZMod.val) = 1) :
@@ -3288,75 +2911,27 @@ lemma four_elem_reduced (n : ℕ) (hn : 0 < n) (S : Finset (ZMod n))
         have hga_dvd_mb : ga ∣ mb := hcop_ab.dvd_of_dvd_mul_left (by rw [← hnb_eq, hna_eq]; exact dvd_mul_right ga ma)
         have hgb_dvd_ma : gb ∣ ma := hcop_ab.symm.dvd_of_dvd_mul_left (by rw [← hna_eq, hnb_eq]; exact dvd_mul_right gb mb)
         have hgagb_lt : ga * gb < n := by
-          have hd_a : ga ∣ (v - u).val := by
-            have h1 : (ga : ℤ) ∣ ((u - a1).val : ℤ) :=
-              Int.ofNat_dvd.mpr (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _))
-            have h2 : (ga : ℤ) ∣ ((v - a1).val : ℤ) :=
-              Int.ofNat_dvd.mpr (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_right _ _))
-            have hm : (n : ℤ) ∣ ((v - u).val : ℤ) - (((v - a1).val : ℤ) - ((u - a1).val : ℤ)) := by
-              rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]; push_cast
-              rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]; ring
-            rcases dvd_trans (Int.ofNat_dvd.mpr hpa.2.1) hm with ⟨k, hk⟩
-            rcases h1 with ⟨l1, hl1⟩
-            rcases h2 with ⟨l2, hl2⟩
-            exact Int.ofNat_dvd.mp ⟨k + l2 - l1, by linarith⟩
-          have hd_b : gb ∣ (v - u).val := by
-            have h1 : (gb : ℤ) ∣ ((u - a0).val : ℤ) :=
-              Int.ofNat_dvd.mpr (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _))
-            have h2 : (gb : ℤ) ∣ ((v - a0).val : ℤ) :=
-              Int.ofNat_dvd.mpr (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_right _ _))
-            have hm : (n : ℤ) ∣ ((v - u).val : ℤ) - (((v - a0).val : ℤ) - ((u - a0).val : ℤ)) := by
-              rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]; push_cast
-              rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]; ring
-            rcases dvd_trans (Int.ofNat_dvd.mpr hpb.2.1) hm with ⟨k, hk⟩
-            rcases h1 with ⟨l1, hl1⟩
-            rcases h2 with ⟨l2, hl2⟩
-            exact Int.ofNat_dvd.mp ⟨k + l2 - l1, by linarith⟩
+          have hd : ∀ w : ZMod n, Nat.gcd n (Nat.gcd (u - w).val (v - w).val) ∣ (v - u).val := fun w => by
+            simpa using dvd_val_sub (x := u - w) (y := v - w) (Nat.gcd_dvd_left _ _) ((Nat.gcd_dvd_right _ _).trans (Nat.gcd_dvd_left _ _))
+              ((Nat.gcd_dvd_right _ _).trans (Nat.gcd_dvd_right _ _))
+          have hd_a := hd a1
+          have hd_b := hd a0
           have hmul_dvd : ga * gb ∣ (v - u).val := hcop_ab.mul_dvd_of_dvd_of_dvd hd_a hd_b
           have hvu_pos : 0 < (v - u).val := Nat.pos_of_ne_zero fun h =>
             huv (sub_eq_zero.mp ((ZMod.val_eq_zero _).mp h)).symm
           exact lt_of_le_of_lt (Nat.le_of_dvd hvu_pos hmul_dvd) (ZMod.val_lt (v - u))
         have hn_cases : n = 7 ∨ n = 8 ∨ n = 12 ∨ n = 24 := by
-          rcases hma_c with hma7 | hma8 | hma12 <;> rcases hmb_c with hmb7 | hmb8 | hmb12
-          · rw [hma7] at hna_eq; rw [hmb7] at hnb_eq
-            have : ga = 1 ∨ ga = 7 := Nat.dvd_prime (by decide : Nat.Prime 7) |>.mp (hmb7 ▸ hga_dvd_mb)
-            rcases this with h1 | h7
-            · rw [h1] at hna_eq; left; omega
-            · rw [h7] at hna_eq hgagb_lt; exfalso; omega
-          · rw [hma7] at hna_eq; rw [hmb8] at hnb_eq
-            have hgb_c : gb = 1 ∨ gb = 7 := Nat.dvd_prime (by decide : Nat.Prime 7) |>.mp (hma7 ▸ hgb_dvd_ma)
-            rcases hgb_c with hgb1 | hgb7 <;> [rw [hgb1] at hnb_eq hgagb_lt; rw [hgb7] at hnb_eq hgagb_lt] <;> omega
-          · rw [hma7] at hna_eq; rw [hmb12] at hnb_eq
-            have hgb_c : gb = 1 ∨ gb = 7 := Nat.dvd_prime (by decide : Nat.Prime 7) |>.mp (hma7 ▸ hgb_dvd_ma)
-            rcases hgb_c with hgb1 | hgb7 <;> [rw [hgb1] at hnb_eq hgagb_lt; rw [hgb7] at hnb_eq hgagb_lt] <;> omega
-          · rw [hma8] at hna_eq; rw [hmb7] at hnb_eq
-            have hga_c : ga = 1 ∨ ga = 7 := Nat.dvd_prime (by decide : Nat.Prime 7) |>.mp (hmb7 ▸ hga_dvd_mb)
-            rcases hga_c with hga1 | hga7 <;> [rw [hga1] at hna_eq hgagb_lt; rw [hga7] at hna_eq hgagb_lt] <;> omega
-          · rw [hma8] at hna_eq; rw [hmb8] at hnb_eq
-            have hle : ga ≤ 8 := Nat.le_of_dvd (by omega) (hmb8 ▸ hga_dvd_mb)
-            have hleb : gb ≤ 8 := Nat.le_of_dvd (by omega) (hma8 ▸ hgb_dvd_ma)
-            interval_cases ga <;> interval_cases gb <;> (try exact absurd hgcd_ab (by decide)) <;> omega
-          · rw [hma8] at hna_eq; rw [hmb12] at hnb_eq
-            have hle : ga ≤ 12 := Nat.le_of_dvd (by omega) (hmb12 ▸ hga_dvd_mb)
-            have hleb : gb ≤ 8 := Nat.le_of_dvd (by omega) (hma8 ▸ hgb_dvd_ma)
-            interval_cases ga <;> interval_cases gb <;> (try exact absurd hgcd_ab (by decide)) <;> omega
-          · rw [hma12] at hna_eq; rw [hmb7] at hnb_eq
-            have hga_c : ga = 1 ∨ ga = 7 := Nat.dvd_prime (by decide : Nat.Prime 7) |>.mp (hmb7 ▸ hga_dvd_mb)
-            rcases hga_c with hga1 | hga7 <;> [rw [hga1] at hna_eq hgagb_lt; rw [hga7] at hna_eq hgagb_lt] <;> omega
-          · rw [hma12] at hna_eq; rw [hmb8] at hnb_eq
-            have hle : ga ≤ 8 := Nat.le_of_dvd (by omega) (hmb8 ▸ hga_dvd_mb)
-            have hleb : gb ≤ 12 := Nat.le_of_dvd (by omega) (hma12 ▸ hgb_dvd_ma)
-            interval_cases ga <;> interval_cases gb <;> (try exact absurd hgcd_ab (by decide)) <;> omega
-          · rw [hma12] at hna_eq; rw [hmb12] at hnb_eq
-            have hle : ga ≤ 12 := Nat.le_of_dvd (by omega) (hmb12 ▸ hga_dvd_mb)
-            have hleb : gb ≤ 12 := Nat.le_of_dvd (by omega) (hma12 ▸ hgb_dvd_ma)
-            interval_cases ga <;> interval_cases gb <;> (try exact absurd hgcd_ab (by decide)) <;> omega
+          have hp : ∀ p, 2 ≤ p → ¬ (p ∣ ga ∧ p ∣ gb) := fun p hp h => by
+            have := Nat.le_of_dvd one_pos (hgcd_ab ▸ Nat.dvd_gcd h.1 h.2); omega
+          have := hp 2; have := hp 3; have := hp 7
+          rcases hma_c with h | h | h <;> rcases hmb_c with h' | h' | h' <;> rw [h] at hna_eq hgb_dvd_ma <;>
+            rw [h'] at hnb_eq hga_dvd_mb <;> have := Nat.le_of_dvd (by norm_num) hga_dvd_mb <;>
+            interval_cases ga <;> omega
         rcases hn_cases with rfl | rfl | rfl | rfl
-        · exact stab_n7 S hS4 h0
-        · exact stab_n8 S hS4 h0
-        · exact stab_n12 S hS4 h0
-        · exact case_n24 h0 hgcd a0 a1 u v hS_a ha01 ha0v ha1v h2va0 h2va1 ga gb rfl rfl
-            hma_c hmb_c hgcd_ab
+        · exact stab_of_check [903, 1419] (by decide +kernel) (by decide +kernel) hS4 h0
+        · exact stab_of_check [1799, 9509, 2827] (by decide +kernel) (by decide +kernel) hS4 h0
+        · exact stab_of_check [2404939, 127007, 2257447, 684199] (by decide +kernel) (by decide +kernel) hS4 h0
+        · exact stab_n24 hS4 h0
 
 end Mo337227
 

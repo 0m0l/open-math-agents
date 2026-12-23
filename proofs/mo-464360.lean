@@ -25,11 +25,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_464360.main := by
         have : a = 2 * (2^e * m) := by rw [← hd]; ring
         omega
     · rw [min_eq_right h1.le] at hs
-      have hm0 : m ≠ 0 := by
-        rintro rfl; simp at hd; omega
-      have hm1 : m ≠ 1 := by
-        rintro rfl; simp at hd; omega
-      have he : 1 < 2^e := by omega
       refine ⟨m, 2^e+1, by omega, by omega, ?_, ?_⟩
       · rw [← hs, ← hd]; ring
       have A : ∀ i, m.testBit i = true → i < e := by

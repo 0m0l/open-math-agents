@@ -1,0 +1,23 @@
+{
+  "id": "deep-water-stokes-wave-limiting-steepness",
+  "title": "Steepness of the extreme Stokes wave on deep water",
+  "statement": "Stokes waves are two-dimensional, $2\\pi$-periodic, irrotational gravity waves of permanent form travelling at constant speed on water of infinite depth (Euler equations with free surface, no surface tension). They form a one-parameter family from the flat state to an extreme wave with a $120^\\circ$ corner at the crest (existence of an extreme wave by Toland 1978 and McLeod; the $120^\\circ$ corner, Stokes' conjecture, by Amick, Fraenkel and Toland 1982 and by Plotnikov; global uniqueness of the extreme wave by a computer-assisted proof of Kobayashi 2010). Let $s_{\\rm ext}=H/\\lambda$ be the steepness of the extreme wave, with $H$ the crest-to-trough height and $\\lambda$ the wavelength.\n\n**Question.** Give a rigorous enclosure of $s_{\\rm ext}$ with rational endpoints, of width at most $10^{-8}$ around the numerical value $0.14106348398\\ldots$.",
+  "why_open": "Numerical computations give $s_{\\rm ext}=0.14106348398\\ldots$ (quoted by Deconinck, Dyachenko, Lushnikov and Semenova, arXiv 2211.05473, from earlier high-precision work); Longuet-Higgins and Rainey give a one-term approximation near $0.1414$. These are not proofs. The extreme wave solves the limiting form of Nekrasov's singular integral equation. Fraenkel (Arch. Ration. Mech. Anal. 183, 2007) gave a constructive existence proof with an accurate second approximation, but, as the survey arXiv 2009.01754 (Section 4) recalls, his results rest on numerical evaluation of explicit integrals, so they are not a validated enclosure; Fraenkel and Harwin (Eur. J. Appl. Math. 21, 2010) prove local uniqueness. Kobayashi (IMA J. Appl. Math. 75, 2010) proved global uniqueness of the odd solution of the limiting equation by bounding a supremum (computed value $0.9929\\ldots\\lt1$) with controlled rounding; that proof certifies uniqueness, not the steepness. We found no validated enclosure of $H/\\lambda$. The limiting steepness of deep-water waves is a basic number in ocean engineering (wave-breaking criteria). Computer-assisted proofs now handle related singular profiles (e.g. convexity of Whitham's highest cusped wave, arXiv 1810.10935), so a certified enclosure is a realistic but non-trivial target.",
+  "references": [
+    "https://arxiv.org/abs/2211.05473",
+    "https://arxiv.org/abs/2009.01754",
+    "https://doi.org/10.1007/s00205-006-0003-y",
+    "https://academic.oup.com/imamat/article-abstract/75/5/647/735021",
+    "https://arxiv.org/abs/1810.10935",
+    "https://arxiv.org/abs/2511.09927"
+  ],
+  "fields": [
+    "Fluid Dynamics",
+    "Mathematical Physics",
+    "Nonlinear Dynamics & Chaos"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals: a validated solution of the extreme-wave integral equation (approximate solution with explicit corner singularity plus a contraction-mapping or Newton-Kantorovich argument with interval-bounded constants), from which H/lambda is enclosed. README.md states the functional setting and the uniqueness result used (Kobayashi 2010). Progress: any certified enclosure of width below 1e-4; target 1e-8.",
+  "quantity": "$s_{\\rm ext}=H/\\lambda$ of the extreme ($120^\\circ$-corner) periodic irrotational gravity wave on infinitely deep water, crest-to-trough height over wavelength, as defined in the statement; dimensionless. Output a closed interval with rational endpoints that provably contains it; both ends must be proved (no useful elementary bound is offered).",
+  "proposer": "GuillaumeBAUD-coder"
+}

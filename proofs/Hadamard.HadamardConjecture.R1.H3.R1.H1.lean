@@ -157,82 +157,98 @@ def gs : Matrix (Fin 4 × ZMod k) (Fin 4 × ZMod k) ℝ :=
 @[simp] lemma gs_0_0 (i x : ZMod k) :
     gs a b c d (0, i) (0, x) = a (i - x) := by
   simp only [gs, entry]
+  repeat rw [if_neg (by decide)]
   rw [if_pos (by decide)]
 
 @[simp] lemma gs_0_1 (i x : ZMod k) :
     gs a b c d (0, i) (1, x) = b (i + x) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_0_2 (i x : ZMod k) :
     gs a b c d (0, i) (2, x) = c (i + x) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_0_3 (i x : ZMod k) :
     gs a b c d (0, i) (3, x) = d (i + x) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_1_0 (i x : ZMod k) :
     gs a b c d (1, i) (0, x) = -(b (i + x)) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_1_1 (i x : ZMod k) :
     gs a b c d (1, i) (1, x) = a (i - x) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_1_2 (i x : ZMod k) :
     gs a b c d (1, i) (2, x) = -(d (-(i + x))) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_1_3 (i x : ZMod k) :
     gs a b c d (1, i) (3, x) = c (-(i + x)) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_2_0 (i x : ZMod k) :
     gs a b c d (2, i) (0, x) = -(c (i + x)) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_2_1 (i x : ZMod k) :
     gs a b c d (2, i) (1, x) = d (-(i + x)) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_2_2 (i x : ZMod k) :
     gs a b c d (2, i) (2, x) = a (i - x) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_2_3 (i x : ZMod k) :
     gs a b c d (2, i) (3, x) = -(b (-(i + x))) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_3_0 (i x : ZMod k) :
     gs a b c d (3, i) (0, x) = -(d (i + x)) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_3_1 (i x : ZMod k) :
     gs a b c d (3, i) (1, x) = -(c (-(i + x))) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_3_2 (i x : ZMod k) :
     gs a b c d (3, i) (2, x) = b (-(i + x)) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 @[simp] lemma gs_3_3 (i x : ZMod k) :
     gs a b c d (3, i) (3, x) = a (i - x) := by
   simp only [gs, entry]
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_neg (by decide), if_pos (by decide)]
+  repeat rw [if_neg (by decide)]
+  rw [if_pos (by decide)]
 
 lemma pack (t : ZMod k) :
     ((corr a a t + corr b b t) + corr c c t) + corr d d t =

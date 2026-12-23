@@ -27,10 +27,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R1_H2_R3.H2 := by
     | C a => simp
     | add p q hp hq => simp only [map_add, Polynomial.eval_add, hp, hq]
     | mul_X p i hp => simp only [map_mul, Polynomial.eval_mul, aeval_X, eval_X, hp, hgi]
-  have heval : ∀ t : ℝ, P.eval t = MvPolynomial.eval (fun i => p₀ i + t * v i) F := by
-    intro t
-    rw [hP]
-    exact hgen t F
+  have heval : ∀ t : ℝ, P.eval t = MvPolynomial.eval (fun i => p₀ i + t * v i) F :=
+    fun t => hgen t F
   have hle : ∀ m ∈ F.support, (m.sum fun _ e => e) ≤ d :=
     fun m hm => (MvPolynomial.le_totalDegree hm).trans hF
   have hdeg : P.natDegree ≤ d := by
@@ -46,20 +44,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R1_H2_R3.H2 := by
     apply Finset.sum_le_sum
     intro i _
     refine (Polynomial.natDegree_pow_le).trans ?_
-    have h1 : (g i).natDegree ≤ 1 := Polynomial.natDegree_linear_le
-    calc m i * (g i).natDegree ≤ m i * 1 := Nat.mul_le_mul_left _ h1
-      _ = m i := mul_one _
-  have hP0 : P ≠ 0 := by
-    intro h
-    apply ht₀
-    rw [← heval, h, Polynomial.eval_zero]
+    exact (Nat.mul_le_mul_left _ Polynomial.natDegree_linear_le).trans_eq (mul_one _)
+  have hP0 : P ≠ 0 := fun h => ht₀ (by rw [← heval, h, Polynomial.eval_zero])
   have hsub : R.filter (fun t : ℝ => MvPolynomial.eval (fun i => p₀ i + t * v i) F = 0) ⊆
       P.roots.toFinset := by
     intro t ht
-    rw [Finset.mem_filter] at ht
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hP0, Polynomial.IsRoot.def, heval]
-    exact ht.2
-  calc _ ≤ P.roots.toFinset.card := Finset.card_le_card hsub
-    _ ≤ P.roots.card := Multiset.toFinset_card_le _
-    _ ≤ P.natDegree := Polynomial.card_roots' P
-    _ ≤ d := hdeg
+    exact (Finset.mem_filter.1 ht).2
+  exact (Finset.card_le_card hsub).trans
+    ((Multiset.toFinset_card_le _).trans ((Polynomial.card_roots' P).trans hdeg))

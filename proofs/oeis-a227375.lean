@@ -38,13 +38,11 @@ lemma Q_identity (k : ℕ) :
   ring
 
 lemma Q_constant (k : ℕ) (hk : 1 ≤ k) : constantCoeff (Q k) = 1 := by
-  have hk0 : k ≠ 0 := by omega
-  simp [Q, map_sub, map_mul, map_pow, hk0]
+  simp [Q, show k ≠ 0 by omega]
 
 lemma factor_constant (k : ℕ) (hk : 1 ≤ k) :
     constantCoeff (1 - (X : PowerSeries ℚ) ^ k) = 1 := by
-  have hk0 : k ≠ 0 := by omega
-  simp [map_sub, map_pow, hk0]
+  simp [show k ≠ 0 by omega]
 
 lemma F_constant (k : ℕ) (hk : 1 ≤ k) : constantCoeff (F k) = 1 := by
   simp only [F, map_mul, constantCoeff_inv]
@@ -53,8 +51,7 @@ lemma F_constant (k : ℕ) (hk : 1 ≤ k) : constantCoeff (F k) = 1 := by
 
 lemma denominator_constant (k : ℕ) (hk : 1 ≤ k) (U : PowerSeries ℚ) :
     constantCoeff (1 - X ^ k * (1 - X ^ (k + 5)) * U) = 1 := by
-  have hk0 : k ≠ 0 := by omega
-  simp [map_sub, map_mul, map_pow, hk0]
+  simp [show k ≠ 0 by omega]
 
 lemma F_step (k : ℕ) (hk : 1 ≤ k) :
     F k = (1 - X ^ k * (1 - X ^ (k + 5)) * F (k + 1))⁻¹ := by
@@ -73,10 +70,7 @@ lemma F_step (k : ℕ) (hk : 1 ≤ k) :
   have htail : (1 - X ^ (k + 5)) * F (k + 1) = Q (k + 2) * (Q (k + 1))⁻¹ := by
     simp only [F, show k + 1 + 1 = k + 2 by omega,
       show k + 1 + 4 = k + 5 by omega, PowerSeries.mul_inv_rev]
-    calc
-      _ = (Q (k + 2) * (Q (k + 1))⁻¹) *
-          ((1 - X ^ (k + 5)) * (1 - X ^ (k + 5))⁻¹) := by ring
-      _ = _ := by rw [he, mul_one]
+    linear_combination (Q (k+2) * (Q (k+1))⁻¹) * he
   have hden : 1 - X ^ k * (1 - X ^ (k + 5)) * F (k + 1) =
       ((1 - X ^ (k + 4)) * Q k) * (Q (k + 1))⁻¹ := by
     calc
@@ -90,19 +84,14 @@ lemma F_step (k : ℕ) (hk : 1 ≤ k) :
     rw [denominator_constant _ hk]
     norm_num)).2
   rw [hden, F]
-  calc
-    _ = (Q (k + 1) * (Q (k + 1))⁻¹) *
-        (((1 - X ^ (k + 4)) * Q k) * ((1 - X ^ (k + 4)) * Q k)⁻¹) := by ring
-    _ = 1 := by rw [hq, hd, one_mul]
+  linear_combination (((1-X^(k+4))*Q k) * ((1-X^(k+4))*Q k)⁻¹) * hq + hd
 
 lemma inverse_difference (a b : PowerSeries ℚ)
     (ha : constantCoeff a ≠ 0) (hb : constantCoeff b ≠ 0) :
     a⁻¹ - b⁻¹ = (b - a) * a⁻¹ * b⁻¹ := by
   have ha' := PowerSeries.mul_inv_cancel a ha
   have hb' := PowerSeries.mul_inv_cancel b hb
-  calc
-    _ = a⁻¹ * (b * b⁻¹) - b⁻¹ * (a * a⁻¹) := by rw [ha', hb', mul_one, mul_one]
-    _ = _ := by ring
+  linear_combination b⁻¹ * ha' - a⁻¹ * hb'
 
 lemma step_dvd (k r : ℕ) (hk : 1 ≤ k) (U V : PowerSeries ℚ)
     (h : (X : PowerSeries ℚ) ^ r ∣ U - V) :

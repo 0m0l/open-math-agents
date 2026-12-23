@@ -38,11 +38,8 @@ private theorem split_count (b : Bool) (w : List Bool) :
     cases u with
     | nil => simp [outer, mem_pals]
     | cons c t => cases b <;> cases c <;> simp [outer]
-  rw [h, Finset.card_union_of_disjoint]
-  exact Finset.disjoint_left.mpr (by
-    intro u hu hv
-    have h₁ := (Finset.mem_filter.mp hu).2
-    have h₂ := (Finset.mem_filter.mp hv).2
+  rw [h]
+  exact Finset.card_union_of_disjoint (Finset.disjoint_filter.2 fun u _ h₁ h₂ => by
     cases b <;> simp_all)
 
 private def wrap (b : Bool) (u : List Bool) := b :: (u ++ [b])
@@ -88,13 +85,7 @@ private theorem strip_left (b c : Bool) (w : List Bool) (hne : c ≠ b) :
     outer b (c :: w) = outer b w := by
   ext u
   simp only [outer, Finset.mem_filter, mem_pals, List.sublist_cons_iff]
-  constructor
-  · rintro ⟨⟨hs, hn, hr⟩, hh⟩
-    rcases hs with h | ⟨t, rfl, h⟩
-    · exact ⟨⟨h, hn, hr⟩, hh⟩
-    · simp [hne] at hh
-  · rintro ⟨⟨hs, hn, hr⟩, hh⟩
-    exact ⟨⟨Or.inl hs, hn, hr⟩, hh⟩
+  aesop
 
 private theorem outer_reverse (b : Bool) (w : List Bool) :
     outer b w.reverse = outer b w := by
@@ -144,13 +135,9 @@ private theorem convex (n : ℕ) : 2 * bound (n+1) ≤ bound n + bound (n+2) := 
     match n with
     | 0 | 1 | 2 | 3 => decide
     | n+4 =>
-      have h₀ := ih n (by omega)
-      have h₂ := ih (n+2) (by omega)
-      rw [show bound (n+4+1) = bound (n+3) + bound (n+1) + 4 from bound.eq_5 _,
-          show bound (n+4+2) = bound (n+4) + bound (n+2) + 4 from bound.eq_5 _,
-          bound.eq_5 n]
-      change 2 * bound (n+3) ≤ bound (n+2) + bound (n+4) at h₂
-      rw [bound.eq_5 n] at h₂
+      have := ih n (by omega)
+      have := ih (n+2) (by omega)
+      simp only [bound, add_assoc, Nat.reduceAdd] at *
       omega
 
 private theorem four_ends {n : ℕ} (w : List Bool) (hw : w.length = n+4) :
@@ -188,10 +175,8 @@ private theorem upper (n : ℕ) (w : List Bool) (hw : w.length = n) :
   | h n ih =>
     match n with
     | 0 | 1 | 2 | 3 =>
-      have h := maximum_ge w _ hw
-      have hb : S_oeis_a306473.maximum w.length = (bound w.length : ℤ) := by rw [hw]; decide
-      rw [hw] at hb
-      omega
+      zify
+      exact (maximum_ge w _ hw).trans (by decide)
     | n+4 =>
       obtain ⟨a,b,v,c,d,rfl,hv⟩ := four_ends w hw
       have hi := ih (n+2) (by omega) (b :: (v ++ [c])) (by simp [hv])
@@ -264,9 +249,5 @@ open OMA.PalindromeMaximum in
 theorem OMA.solution : type_of% @OMA.S_oeis_a306473.main := by
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n-5, by omega⟩
-  simp only [maximum_eq]
-  rw [show k+5-1 = k+4 by omega, show k+5-2 = k+3 by omega,
-    show k+5-3 = k+2 by omega, show k+5-4 = k+1 by omega, show k+5-5 = k by omega]
-  rw [show bound (k+5) = bound (k+3) + bound (k+1) + 4 from bound.eq_5 (k+1),
-    bound.eq_5 k]
-  omega
+  simp [maximum_eq, bound]
+  ring

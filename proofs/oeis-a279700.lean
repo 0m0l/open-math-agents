@@ -63,502 +63,81 @@ lemma state_out_all (t : ℕ) :
     · have ht1 : (t + 1) % 2 = 0 := by omega
       simp only [ht, ht1]; decide
 
--- 2. O(1)-per-cell sliding-window grid evaluator
-def lookupL {α : Type} : List α → ℕ → α → α
-  | [], _, d => d
-  | b :: _, 0, _ => b
-  | _ :: bs, i + 1, d => lookupL bs i d
-
-def buildL {α : Type} : ℕ → (ℕ → α) → List α
-  | 0, _ => []
-  | n + 1, f => f 0 :: buildL n (fun i => f (i + 1))
-
-lemma lookupL_buildL {α : Type} (n : ℕ) (f : ℕ → α) (i : ℕ) (d : α) :
-    lookupL (buildL n f) i d = if i < n then f i else d := by
-  induction n generalizing f i with
-  | zero => simp [buildL, lookupL]
-  | succ n ih =>
-    cases i with
-    | zero => simp [buildL, lookupL]
-    | succ i => simp only [buildL, lookupL, ih, Nat.succ_lt_succ_iff]
-
-lemma lookupL_map {α β : Type} (f : α → β) (xs : List α) (i : ℕ) (da : α) (db : β)
-    (hi : i < xs.length) :
-    lookupL (xs.map f) i db = f (lookupL xs i da) := by
-  induction xs generalizing i with
-  | nil => simp at hi
-  | cons _ xs ih =>
-    cases i with
-    | zero => rfl
-    | succ i => exact ih i (by simp at hi; omega)
-
-lemma lookupL_append {α : Type} (xs ys : List α) (i : ℕ) (d : α) :
-    lookupL (xs ++ ys) i d = if i < xs.length then lookupL xs i d else lookupL ys (i - xs.length) d := by
-  induction xs generalizing i with
-  | nil => simp
-  | cons _ xs ih =>
-    cases i with
-    | zero => rfl
-    | succ i => simp only [List.cons_append, lookupL, List.length_cons, Nat.succ_lt_succ_iff, Nat.succ_sub_succ_eq_sub, ih]
-
-lemma lookupL_replicate_same {α : Type} (n i : ℕ) (v : α) :
-    lookupL (List.replicate n v) i v = v := by
-  induction n generalizing i with
-  | zero => rfl
-  | succ n ih =>
-    cases i with
-    | zero => rfl
-    | succ i => exact ih i
-
-lemma lookupL_out {α : Type} (xs : List α) (i : ℕ) (d : α) (h : xs.length ≤ i) :
-    lookupL xs i d = d := by
-  induction xs generalizing i with
-  | nil => rfl
-  | cons _ xs ih =>
-    cases i with
-    | zero => simp at h
-    | succ i => exact ih i (by simp at h; omega)
-
-lemma lookupL_in_mem {α : Type} (xs : List α) (i : ℕ) (d : α) (hi : i < xs.length) :
-    lookupL xs i d ∈ xs := by
-  induction xs generalizing i with
-  | nil => simp at hi
-  | cons x xs ih =>
-    cases i with
-    | zero => simp [lookupL]
-    | succ i => exact List.mem_cons_of_mem x (ih i (by simp at hi; omega))
-
-lemma lookupL_congr_default {α : Type} (xs : List α) (i : ℕ) (d1 d2 : α) (hi : i < xs.length) :
-    lookupL xs i d1 = lookupL xs i d2 := by
-  induction xs generalizing i with
-  | nil => simp at hi
-  | cons _ xs ih =>
-    cases i with
-    | zero => rfl
-    | succ i => exact ih i (by simp at hi; omega)
-
-def pad1 {α : Type} (v : α) (xs : List α) : List α :=
-  v :: v :: (xs ++ [v, v])
-
-lemma length_pad1 {α : Type} (v : α) (xs : List α) : (pad1 v xs).length = xs.length + 4 := by
-  simp [pad1]
-
-lemma lookupL_pad1 {α : Type} (v : α) (xs : List α) (n i : ℕ) (h : xs.length = n) :
-    lookupL (pad1 v xs) i v = if 2 ≤ i ∧ i < n + 2 then lookupL xs (i - 2) v else v := by
-  subst h
-  cases i with
-  | zero => simp [pad1, lookupL]
-  | succ i =>
-    cases i with
-    | zero => simp [pad1, lookupL]
-    | succ j =>
-      simp only [pad1, lookupL, lookupL_append]
-      by_cases hj : j < xs.length
-      · have hcond : 2 ≤ j + 1 + 1 ∧ j + 1 + 1 < xs.length + 2 := by omega
-        simp [hj, hcond]
-      · have hcond : ¬(2 ≤ j + 1 + 1 ∧ j + 1 + 1 < xs.length + 2) := by omega
-        simp only [if_neg hj, if_neg hcond]
-        rcases (show j - xs.length = 0 ∨ j - xs.length = 1 ∨ 2 ≤ j - xs.length by omega) with h0 | h1 | h2
-        · rw [h0]; rfl
-        · rw [h1]; rfl
-        · exact lookupL_out [v, v] (j - xs.length) v (by simp; omega)
-
-def stepRow3 : List Bool → List Bool → List Bool → List Bool
-  | _ :: d :: ds, l :: c :: r :: cs, _ :: u :: us =>
-      Nat.testBit 185 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat)) ::
-        stepRow3 (d :: ds) (c :: r :: cs) (u :: us)
-  | _, _, _ => []
-
-lemma length_stepRow3 (r1 r2 r3 : List Bool) (n : ℕ)
-    (h1 : r1.length = n + 2) (h2 : r2.length = n + 2) (h3 : r3.length = n + 2) :
-    (stepRow3 r1 r2 r3).length = n := by
-  induction n generalizing r1 r2 r3 with
-  | zero =>
-    match r2 with
-    | [_, _] => simp [stepRow3]
-    | [] | [_] | _ :: _ :: _ :: _ => simp at h2
-  | succ n ih =>
-    match r1, r2, r3 with
-    | _ :: b1 :: cs1, _ :: b2 :: c2 :: cs2, _ :: b3 :: cs3 =>
-      simp only [stepRow3, List.length_cons]
-      rw [ih (b1 :: cs1) (b2 :: c2 :: cs2) (b3 :: cs3)
-        (by simp at h1 ⊢; omega) (by simp at h2 ⊢; omega) (by simp at h3 ⊢; omega)]
-    | [], _, _ | [_], _, _ => simp at h1
-    | _, [], _ | _, [_], _ | _, [_, _], _ => simp at h2
-    | _, _, [] | _, _, [_] => simp at h3
-
-lemma lookupL_stepRow3 (r1 r2 r3 : List Bool) (n i : ℕ) (d : Bool)
-    (h1 : r1.length = n + 2) (h2 : r2.length = n + 2) (h3 : r3.length = n + 2) (hi : i < n) :
-    lookupL (stepRow3 r1 r2 r3) i d =
-      Nat.testBit 185 ((lookupL r2 (i + 1) d).toNat + 2 *
-        ((lookupL r2 i d).toNat + (lookupL r2 (i + 2) d).toNat +
-         (lookupL r1 (i + 1) d).toNat + (lookupL r3 (i + 1) d).toNat)) := by
-  induction i generalizing r1 r2 r3 n with
-  | zero =>
-    rcases n with _ | n
-    · omega
-    match r1, r2, r3 with
-    | _ :: _ :: _, _ :: _ :: _ :: _, _ :: _ :: _ => rfl
-    | [], _, _ | [_], _, _ => simp at h1
-    | _, [], _ | _, [_], _ | _, [_, _], _ => simp at h2
-    | _, _, [] | _, _, [_] => simp at h3
-  | succ i ih =>
-    rcases n with _ | n
-    · omega
-    match r1, r2, r3 with
-    | _ :: b1 :: cs1, _ :: b2 :: c2 :: cs2, _ :: b3 :: cs3 =>
-      simp only [stepRow3, lookupL]
-      exact ih (b1 :: cs1) (b2 :: c2 :: cs2) (b3 :: cs3) n
-        (by simp at h1 ⊢; omega) (by simp at h2 ⊢; omega) (by simp at h3 ⊢; omega) (by omega)
-
-def stepGrid : List (List Bool) → List (List Bool)
-  | r1 :: r2 :: r3 :: rs => stepRow3 r1 r2 r3 :: stepGrid (r2 :: r3 :: rs)
-  | _ => []
-
-lemma length_stepGrid (ps : List (List Bool)) (m w : ℕ)
-    (hlen : ps.length = m + 2) (hrow : ∀ r ∈ ps, r.length = w + 2) :
-    (stepGrid ps).length = m ∧ ∀ r ∈ stepGrid ps, r.length = w := by
-  induction m generalizing ps with
-  | zero =>
-    match ps with
-    | [_, _] => simp [stepGrid]
-    | [] | [_] | _ :: _ :: _ :: _ => simp at hlen
-  | succ m ih =>
-    match ps with
-    | r1 :: r2 :: r3 :: rs =>
-      have hr1 : r1.length = w + 2 := hrow r1 (by simp)
-      have hr2 : r2.length = w + 2 := hrow r2 (by simp)
-      have hr3 : r3.length = w + 2 := hrow r3 (by simp)
-      have hsub := ih (r2 :: r3 :: rs) (by simp at hlen ⊢; omega)
-        (fun r hr => hrow r (List.mem_cons_of_mem r1 hr))
-      simp only [stepGrid, List.length_cons, hsub.1, true_and, List.mem_cons]
-      rintro r (rfl | hr)
-      · exact length_stepRow3 r1 r2 r3 w hr1 hr2 hr3
-      · exact hsub.2 r hr
-    | [] | [_] | [_, _] => simp at hlen
-
-lemma lookupL_stepGrid (ps : List (List Bool)) (m w iy ix : ℕ) (bg : Bool)
-    (hlen : ps.length = m + 2) (hrow : ∀ r ∈ ps, r.length = w + 2)
-    (hiy : iy < m) (hix : ix < w) :
-    lookupL (lookupL (stepGrid ps) iy []) ix bg =
-      Nat.testBit 185 ((lookupL (lookupL ps (iy + 1) []) (ix + 1) bg).toNat + 2 *
-        ((lookupL (lookupL ps (iy + 1) []) ix bg).toNat +
-         (lookupL (lookupL ps (iy + 1) []) (ix + 2) bg).toNat +
-         (lookupL (lookupL ps iy []) (ix + 1) bg).toNat +
-         (lookupL (lookupL ps (iy + 2) []) (ix + 1) bg).toNat)) := by
-  induction iy generalizing ps m with
-  | zero =>
-    rcases m with _ | m
-    · omega
-    match ps with
-    | r1 :: r2 :: r3 :: rs =>
-      simp only [stepGrid, lookupL]
-      exact lookupL_stepRow3 r1 r2 r3 w ix bg
-        (hrow r1 (by simp)) (hrow r2 (by simp)) (hrow r3 (by simp)) hix
-    | [] | [_] | [_, _] => simp at hlen
-  | succ iy ih =>
-    rcases m with _ | m
-    · omega
-    match ps with
-    | r1 :: r2 :: r3 :: rs =>
-      simp only [stepGrid, lookupL]
-      exact ih (r2 :: r3 :: rs) m (by simp at hlen ⊢; omega)
-        (fun r hr => hrow r (List.mem_cons_of_mem r1 hr)) (by omega)
-    | [] | [_] | [_, _] => simp at hlen
-
-def evalBox (rows : List (List Bool)) (t : ℕ) (bg : Bool) (x y : ℤ) : Bool :=
-  if -↑t ≤ x ∧ x ≤ ↑t ∧ -↑t ≤ y ∧ y ≤ ↑t then
-    lookupL (lookupL rows (y + ↑t).toNat []) (x + ↑t).toNat bg
-  else bg
-
-lemma evalBox_out (rows : List (List Bool)) (t : ℕ) (bg : Bool) (x y : ℤ)
-    (h : ¬(-↑t ≤ x ∧ x ≤ ↑t ∧ -↑t ≤ y ∧ y ≤ ↑t)) :
-    evalBox rows t bg x y = bg :=
-  if_neg h
-
-def nextCfg (t : ℕ) (c : Bool × List (List Bool)) : Bool × List (List Bool) :=
-  let bg := c.1
-  let bg' := Nat.testBit 185 (bg.toNat + 2 * (bg.toNat + bg.toNat + bg.toNat + bg.toNat))
-  let blank := List.replicate (2 * t + 5) bg
-  let padded := pad1 blank (c.2.map (pad1 bg))
-  (bg', stepGrid padded)
+-- 2. Grid evaluator
+def ev (r : List (List Bool)) (t : ℕ) (b : Bool) (x y : ℤ) : Bool :=
+  if -↑t ≤ x ∧ x ≤ ↑t ∧ -↑t ≤ y ∧ y ≤ ↑t then (r.getD (y + t).toNat []).getD (x + t).toNat b
+  else b
 
 def cfg : ℕ → Bool × List (List Bool)
   | 0 => (false, [[true]])
-  | t + 1 => nextCfg t (cfg t)
+  | t + 1 => (step (fun _ _ => (cfg t).1) 0 0, (List.range (2 * t + 3)).map fun j : ℕ =>
+      (List.range (2 * t + 3)).map fun i : ℕ =>
+        step (ev (cfg t).2 t (cfg t).1) ((i : ℤ) - (t + 1)) ((j : ℤ) - (t + 1)))
 
-def CfgWf (t : ℕ) (c : Bool × List (List Bool)) : Prop :=
-  c.2.length = 2 * t + 1 ∧ ∀ r ∈ c.2, r.length = 2 * t + 1
-
-lemma padded_wf (t : ℕ) (c : Bool × List (List Bool)) (hwf : CfgWf t c) :
-    let blank := List.replicate (2 * t + 5) c.1
-    let padded := pad1 blank (c.2.map (pad1 c.1))
-    padded.length = (2 * (t + 1) + 1) + 2 ∧
-      ∀ r ∈ padded, r.length = (2 * (t + 1) + 1) + 2 := by
-  dsimp only
-  refine ⟨by rw [length_pad1, List.length_map, hwf.1]; omega, ?_⟩
-  intro r hr
-  simp only [pad1, List.mem_cons, List.mem_append, List.mem_map] at hr
-  rcases hr with rfl | rfl | ⟨⟨row, hmem, rfl⟩ | hr2⟩
-  · simp; omega
-  · simp; omega
-  · simp [hwf.2 row hmem]; omega
-  · simp only [List.not_mem_nil, or_false] at hr2
-    rcases hr2 with rfl | rfl <;> (simp; omega)
-
-lemma cfg_wf (t : ℕ) : CfgWf t (cfg t) := by
-  induction t with
-  | zero => simp [CfgWf, cfg]
-  | succ t ih =>
-    unfold CfgWf cfg nextCfg
-    dsimp only
-    have hp := padded_wf t (cfg t) ih
-    exact length_stepGrid _ (2 * (t + 1) + 1) (2 * (t + 1) + 1) hp.1 hp.2
-
-lemma lookupL_padded (t : ℕ) (c : Bool × List (List Bool)) (hwf : CfgWf t c) (ky kx : ℕ) :
-    lookupL (lookupL (pad1 (List.replicate (2 * t + 5) c.1) (c.2.map (pad1 c.1))) ky []) kx c.1 =
-      evalBox c.2 t c.1 ((kx : ℤ) - ↑t - 2) ((ky : ℤ) - ↑t - 2) := by
-  set blank := List.replicate (2 * t + 5) c.1
-  have hmap_len : (c.2.map (pad1 c.1)).length = 2 * t + 1 := by simp [hwf.1]
-  have hp_len : (pad1 blank (c.2.map (pad1 c.1))).length = 2 * t + 5 := by
-    rw [length_pad1, hmap_len]
-  have hswap : lookupL (lookupL (pad1 blank (c.2.map (pad1 c.1))) ky []) kx c.1 =
-      lookupL (lookupL (pad1 blank (c.2.map (pad1 c.1))) ky blank) kx c.1 := by
-    by_cases hky : ky < 2 * t + 5
-    · rw [lookupL_congr_default _ ky [] blank (by omega)]
-    · rw [lookupL_out _ ky [] (by omega), lookupL_out _ ky blank (by omega),
-          lookupL_replicate_same]
-      rfl
-  rw [hswap, lookupL_pad1 blank (c.2.map (pad1 c.1)) (2 * t + 1) ky hmap_len]
-  by_cases hky : 2 ≤ ky ∧ ky < (2 * t + 1) + 2
-  · rw [if_pos hky, lookupL_map (pad1 c.1) c.2 (ky - 2) [] blank (by rw [hwf.1]; omega)]
-    have hrow_len : (lookupL c.2 (ky - 2) []).length = 2 * t + 1 :=
-      hwf.2 _ (lookupL_in_mem c.2 (ky - 2) [] (by rw [hwf.1]; omega))
-    rw [lookupL_pad1 c.1 _ (2 * t + 1) kx hrow_len]
-    unfold evalBox
-    by_cases hkx : 2 ≤ kx ∧ kx < (2 * t + 1) + 2
-    · have hbox : -(t : ℤ) ≤ (kx : ℤ) - ↑t - 2 ∧ (kx : ℤ) - ↑t - 2 ≤ ↑t ∧
-          -(t : ℤ) ≤ (ky : ℤ) - ↑t - 2 ∧ (ky : ℤ) - ↑t - 2 ≤ ↑t := by omega
-      rw [if_pos hkx, if_pos hbox]
-      have ey : ((ky : ℤ) - ↑t - 2 + ↑t).toNat = ky - 2 := by omega
-      have ex : ((kx : ℤ) - ↑t - 2 + ↑t).toNat = kx - 2 := by omega
-      rw [ey, ex]
-    · have hbox : ¬(-(t : ℤ) ≤ (kx : ℤ) - ↑t - 2 ∧ (kx : ℤ) - ↑t - 2 ≤ ↑t ∧
-          -(t : ℤ) ≤ (ky : ℤ) - ↑t - 2 ∧ (ky : ℤ) - ↑t - 2 ≤ ↑t) := by omega
-      rw [if_neg hkx, if_neg hbox]
-  · rw [if_neg hky, lookupL_replicate_same]
-    unfold evalBox
-    have hbox : ¬(-(t : ℤ) ≤ (kx : ℤ) - ↑t - 2 ∧ (kx : ℤ) - ↑t - 2 ≤ ↑t ∧
-        -(t : ℤ) ≤ (ky : ℤ) - ↑t - 2 ∧ (ky : ℤ) - ↑t - 2 ≤ ↑t) := by omega
-    rw [if_neg hbox]
-
-lemma state_eq_cfg (t : ℕ) : state t = evalBox (cfg t).2 t (cfg t).1 := by
+lemma state_eq_cfg (t : ℕ) : state t = ev (cfg t).2 t (cfg t).1 := by
   induction t with
   | zero =>
     funext x y
-    simp only [state, cfg, evalBox, Nat.cast_zero, neg_zero, add_zero]
-    by_cases h : 0 ≤ x ∧ x ≤ 0 ∧ 0 ≤ y ∧ y ≤ 0
-    · obtain ⟨rfl, rfl⟩ : x = 0 ∧ y = 0 := ⟨by omega, by omega⟩
-      simp [lookupL]
-    · have hxy : ¬(x = 0 ∧ y = 0) := by omega
-      simp [h, hxy]
+    simp only [state, ev]
+    split_ifs with h
+    · obtain ⟨rfl, rfl⟩ : x = 0 ∧ y = 0 := by omega
+      rfl
+    · simp [cfg]; omega
   | succ t ih =>
     funext x y
-    change step (state t) x y = evalBox (nextCfg t (cfg t)).2 (t + 1) (nextCfg t (cfg t)).1 x y
-    rw [ih]
-    have hwf := cfg_wf t
-    have hp := padded_wf t (cfg t) hwf
-    have hsg := length_stepGrid _ (2 * (t + 1) + 1) (2 * (t + 1) + 1) hp.1 hp.2
-    by_cases h : -↑(t + 1) ≤ x ∧ x ≤ ↑(t + 1) ∧ -↑(t + 1) ≤ y ∧ y ≤ ↑(t + 1)
-    · unfold evalBox nextCfg
-      rw [if_pos h]
-      dsimp only
-      set iy := (y + ↑(t + 1)).toNat
-      set ix := (x + ↑(t + 1)).toNat
-      have hrow_len : (lookupL (stepGrid (pad1 (List.replicate (2 * t + 5) (cfg t).1)
-          ((cfg t).2.map (pad1 (cfg t).1)))) iy []).length = 2 * (t + 1) + 1 :=
-        hsg.2 _ (lookupL_in_mem _ iy [] (by rw [hsg.1]; omega))
-      rw [lookupL_congr_default _ ix _ (cfg t).1 (by rw [hrow_len]; omega)]
-      rw [lookupL_stepGrid _ (2 * (t + 1) + 1) (2 * (t + 1) + 1) iy ix (cfg t).1
-        hp.1 hp.2 (by omega) (by omega)]
-      rw [lookupL_padded t (cfg t) hwf (iy + 1) (ix + 1),
-          lookupL_padded t (cfg t) hwf (iy + 1) ix,
-          lookupL_padded t (cfg t) hwf (iy + 1) (ix + 2),
-          lookupL_padded t (cfg t) hwf iy (ix + 1),
-          lookupL_padded t (cfg t) hwf (iy + 2) (ix + 1)]
-      unfold step
-      have cx : ((ix + 1 : ℕ) : ℤ) - ↑t - 2 = x := by omega
-      have cy : ((iy + 1 : ℕ) : ℤ) - ↑t - 2 = y := by omega
-      have lx : (ix : ℤ) - ↑t - 2 = x - 1 := by omega
-      have rx : ((ix + 2 : ℕ) : ℤ) - ↑t - 2 = x + 1 := by omega
-      have dy : (iy : ℤ) - ↑t - 2 = y - 1 := by omega
-      have uy : ((iy + 2 : ℕ) : ℤ) - ↑t - 2 = y + 1 := by omega
-      rw [cx, cy, lx, rx, dy, uy]
-      rfl
-    · rw [evalBox_out _ _ _ _ _ h]
-      unfold step nextCfg
-      dsimp only
-      rw [evalBox_out _ _ _ x y (by omega),
-          evalBox_out _ _ _ (x - 1) y (by omega),
-          evalBox_out _ _ _ (x + 1) y (by omega),
-          evalBox_out _ _ _ x (y - 1) (by omega),
-          evalBox_out _ _ _ x (y + 1) (by omega)]
-
-def sumUp (f : ℕ → ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k + 1 => sumUp f k + f k
-
-lemma sum_range_eq_sumUp (f : ℕ → ℕ) (k : ℕ) :
-    (∑ i ∈ Finset.range k, f i) = sumUp f k := by
-  induction k with
-  | zero => simp [sumUp]
-  | succ k ih => rw [Finset.sum_range_succ, ih, sumUp]
-
-def aFromCfg (t : ℕ) (c : Bool × List (List Bool)) : ℕ :=
-  sumUp (fun i => (evalBox c.2 t c.1 ((i : ℤ) - t) 0).toNat * 2 ^ (t - i)) (t + 1)
-
-lemma a_eq_aFromCfg (t : ℕ) : a t = aFromCfg t (cfg t) := by
-  unfold a aFromCfg
-  rw [state_eq_cfg, sum_range_eq_sumUp]
-
-def checkInitAux : ℕ → Bool × List (List Bool) → List ℕ → Bool
-  | _, _, [] => true
-  | t, c, v :: vs => (aFromCfg t c == v) && checkInitAux (t + 1) (nextCfg t c) vs
-
-lemma checkInitAux_ok (t : ℕ) (vals : List ℕ) (h : checkInitAux t (cfg t) vals = true) :
-    ∀ i, i < vals.length → a (t + i) = lookupL vals i 0 := by
-  induction vals generalizing t with
-  | nil => intro i hi; simp at hi
-  | cons v vs ih =>
-    simp only [checkInitAux, Bool.and_eq_true, beq_iff_eq] at h
-    intro i hi
-    cases i with
-    | zero =>
-      simp only [Nat.add_zero, lookupL]
-      rw [a_eq_aFromCfg]; exact h.1
-    | succ j =>
-      simp only [List.length_cons, Nat.succ_lt_succ_iff] at hi
-      simp only [lookupL]
-      have hj := ih (t + 1) h.2 j hi
-      have ht : t + (j + 1) = t + 1 + j := by omega
-      rw [ht]; exact hj
+    simp only [state, ih, ev]
+    split_ifs with h
+    · simp [cfg, List.getD_eq_getElem?_getD, show (y + (t + 1)).toNat < 2 * t + 3 by omega,
+        show (x + (t + 1)).toNat < 2 * t + 3 by omega]
+      congr 1 <;> omega
+    · simp (disch := omega) only [step, ev, if_neg, cfg]
 
 def initList : List ℕ := [1, 0, 5, 0, 23, 4, 85, 20, 321, 92, 1365, 328, 5195, 1346, 21592, 5467, 83294, 21854, 345430, 87382, 1328470, 349526, 5522774, 1398102, 21316950, 5592406, 88425814, 22369622, 340084054, 89478486, 1413825878, 357913942, 5457134934, 1431655766, 22637004118]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 200000 in
-lemma init_ok : checkInitAux 0 (cfg 0) initList = true := by decide
+lemma a_vals : ∀ i < 35, a i = initList.getD i 0 := by
+  simp only [a, state_eq_cfg]
+  decide +kernel
 
-lemma a_val_0 : a 0 = 1 := by
-  have h := checkInitAux_ok 0 initList init_ok 0 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_1 : a 1 = 0 := by
-  have h := checkInitAux_ok 0 initList init_ok 1 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_2 : a 2 = 5 := by
-  have h := checkInitAux_ok 0 initList init_ok 2 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_3 : a 3 = 0 := by
-  have h := checkInitAux_ok 0 initList init_ok 3 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_4 : a 4 = 23 := by
-  have h := checkInitAux_ok 0 initList init_ok 4 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_5 : a 5 = 4 := by
-  have h := checkInitAux_ok 0 initList init_ok 5 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_6 : a 6 = 85 := by
-  have h := checkInitAux_ok 0 initList init_ok 6 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_7 : a 7 = 20 := by
-  have h := checkInitAux_ok 0 initList init_ok 7 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_8 : a 8 = 321 := by
-  have h := checkInitAux_ok 0 initList init_ok 8 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_9 : a 9 = 92 := by
-  have h := checkInitAux_ok 0 initList init_ok 9 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_10 : a 10 = 1365 := by
-  have h := checkInitAux_ok 0 initList init_ok 10 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_11 : a 11 = 328 := by
-  have h := checkInitAux_ok 0 initList init_ok 11 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_12 : a 12 = 5195 := by
-  have h := checkInitAux_ok 0 initList init_ok 12 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_13 : a 13 = 1346 := by
-  have h := checkInitAux_ok 0 initList init_ok 13 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_14 : a 14 = 21592 := by
-  have h := checkInitAux_ok 0 initList init_ok 14 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_15 : a 15 = 5467 := by
-  have h := checkInitAux_ok 0 initList init_ok 15 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_16 : a 16 = 83294 := by
-  have h := checkInitAux_ok 0 initList init_ok 16 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_17 : a 17 = 21854 := by
-  have h := checkInitAux_ok 0 initList init_ok 17 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_18 : a 18 = 345430 := by
-  have h := checkInitAux_ok 0 initList init_ok 18 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_19 : a 19 = 87382 := by
-  have h := checkInitAux_ok 0 initList init_ok 19 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_20 : a 20 = 1328470 := by
-  have h := checkInitAux_ok 0 initList init_ok 20 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_21 : a 21 = 349526 := by
-  have h := checkInitAux_ok 0 initList init_ok 21 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_22 : a 22 = 5522774 := by
-  have h := checkInitAux_ok 0 initList init_ok 22 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_23 : a 23 = 1398102 := by
-  have h := checkInitAux_ok 0 initList init_ok 23 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_24 : a 24 = 21316950 := by
-  have h := checkInitAux_ok 0 initList init_ok 24 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_25 : a 25 = 5592406 := by
-  have h := checkInitAux_ok 0 initList init_ok 25 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_26 : a 26 = 88425814 := by
-  have h := checkInitAux_ok 0 initList init_ok 26 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_27 : a 27 = 22369622 := by
-  have h := checkInitAux_ok 0 initList init_ok 27 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_28 : a 28 = 340084054 := by
-  have h := checkInitAux_ok 0 initList init_ok 28 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_29 : a 29 = 89478486 := by
-  have h := checkInitAux_ok 0 initList init_ok 29 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_30 : a 30 = 1413825878 := by
-  have h := checkInitAux_ok 0 initList init_ok 30 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_31 : a 31 = 357913942 := by
-  have h := checkInitAux_ok 0 initList init_ok 31 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_32 : a 32 = 5457134934 := by
-  have h := checkInitAux_ok 0 initList init_ok 32 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_33 : a 33 = 1431655766 := by
-  have h := checkInitAux_ok 0 initList init_ok 33 (by decide)
-  simpa [initList, lookupL] using h
-lemma a_val_34 : a 34 = 22637004118 := by
-  have h := checkInitAux_ok 0 initList init_ok 34 (by decide)
-  simpa [initList, lookupL] using h
+lemma a_val_0 : a 0 = 1 := a_vals _ (by decide)
+lemma a_val_1 : a 1 = 0 := a_vals _ (by decide)
+lemma a_val_2 : a 2 = 5 := a_vals _ (by decide)
+lemma a_val_3 : a 3 = 0 := a_vals _ (by decide)
+lemma a_val_4 : a 4 = 23 := a_vals _ (by decide)
+lemma a_val_5 : a 5 = 4 := a_vals _ (by decide)
+lemma a_val_6 : a 6 = 85 := a_vals _ (by decide)
+lemma a_val_7 : a 7 = 20 := a_vals _ (by decide)
+lemma a_val_8 : a 8 = 321 := a_vals _ (by decide)
+lemma a_val_9 : a 9 = 92 := a_vals _ (by decide)
+lemma a_val_10 : a 10 = 1365 := a_vals _ (by decide)
+lemma a_val_11 : a 11 = 328 := a_vals _ (by decide)
+lemma a_val_12 : a 12 = 5195 := a_vals _ (by decide)
+lemma a_val_13 : a 13 = 1346 := a_vals _ (by decide)
+lemma a_val_14 : a 14 = 21592 := a_vals _ (by decide)
+lemma a_val_15 : a 15 = 5467 := a_vals _ (by decide)
+lemma a_val_16 : a 16 = 83294 := a_vals _ (by decide)
+lemma a_val_17 : a 17 = 21854 := a_vals _ (by decide)
+lemma a_val_18 : a 18 = 345430 := a_vals _ (by decide)
+lemma a_val_19 : a 19 = 87382 := a_vals _ (by decide)
+lemma a_val_20 : a 20 = 1328470 := a_vals _ (by decide)
+lemma a_val_21 : a 21 = 349526 := a_vals _ (by decide)
+lemma a_val_22 : a 22 = 5522774 := a_vals _ (by decide)
+lemma a_val_23 : a 23 = 1398102 := a_vals _ (by decide)
+lemma a_val_24 : a 24 = 21316950 := a_vals _ (by decide)
+lemma a_val_25 : a 25 = 5592406 := a_vals _ (by decide)
+lemma a_val_26 : a 26 = 88425814 := a_vals _ (by decide)
+lemma a_val_27 : a 27 = 22369622 := a_vals _ (by decide)
+lemma a_val_28 : a 28 = 340084054 := a_vals _ (by decide)
+lemma a_val_29 : a 29 = 89478486 := a_vals _ (by decide)
+lemma a_val_30 : a 30 = 1413825878 := a_vals _ (by decide)
+lemma a_val_31 : a 31 = 357913942 := a_vals _ (by decide)
+lemma a_val_32 : a 32 = 5457134934 := a_vals _ (by decide)
+lemma a_val_33 : a 33 = 1431655766 := a_vals _ (by decide)
+lemma a_val_34 : a 34 = 22637004118 := a_vals _ (by decide)
 
 -- 3. Moving right-front triangle T_8 with alternating background bit
 def evalTri (tr : Bool × List (List Bool)) (dx y : ℤ) : Bool :=
   if 0 ≤ dx ∧ dx ≤ 8 ∧ -dx ≤ y ∧ y ≤ dx then
-    lookupL (lookupL tr.2 dx.toNat []) (y + dx).toNat tr.1
+    (tr.2.getD dx.toNat []).getD (y + dx).toNat tr.1
   else tr.1
 
 def TriMatch (t : ℕ) (tr : Bool × List (List Bool)) : Prop :=
@@ -578,9 +157,9 @@ lemma triMatch_eval (t : ℕ) (ht : 8 ≤ t) (tr : Bool × List (List Bool)) (hm
 
 def nextTri (tr : Bool × List (List Bool)) : Bool × List (List Bool) :=
   (!tr.1,
-   buildL 9 fun idx =>
+   (List.range 9).map fun idx : ℕ =>
      let dx : ℤ := idx
-     buildL (2 * idx + 1) fun iy =>
+     (List.range (2 * idx + 1)).map fun iy : ℕ =>
        let y : ℤ := (iy : ℤ) - dx
        let c := evalTri tr (dx - 1) y
        let l := evalTri tr dx y
@@ -601,11 +180,10 @@ lemma triMatch_step (t : ℕ) (ht : 8 ≤ t) (tr : Bool × List (List Bool)) (hm
       simp [hpar, hp1]
   · intro dx y h
     change step (state t) (((t + 1 : ℕ) : ℤ) - dx) y = evalTri (nextTri tr) dx y
-    unfold evalTri nextTri
-    rw [if_pos h]
-    dsimp only
-    rw [lookupL_buildL, if_pos (by omega : dx.toNat < 9)]
-    rw [lookupL_buildL, if_pos (by omega : (y + dx).toNat < 2 * dx.toNat + 1)]
+    rw [evalTri, if_pos h]
+    simp only [nextTri, List.getD_eq_getElem?_getD, List.getElem?_map,
+      List.getElem?_range (show dx.toNat < 9 by omega), Option.map_some, Option.getD_some,
+      List.getElem?_range (show (y + dx).toNat < 2 * dx.toNat + 1 by omega)]
     have hdx : ((dx.toNat : ℕ) : ℤ) = dx := by omega
     have hy : (((y + dx).toNat : ℕ) : ℤ) - dx = y := by omega
     simp only [hdx, hy]
@@ -657,7 +235,7 @@ def xIdx (x : ℤ) : ℕ :=
 
 def pat185 (par : ℕ) (x y : ℤ) : Bool :=
   let tbl := if par % 2 = 0 then pat185Even else pat185Odd
-  lookupL (lookupL tbl y.natAbs []) (xIdx x) false
+  (tbl.getD y.natAbs []).getD (xIdx x) false
 
 lemma pat185_neg_x (par : ℕ) (x y : ℤ) : pat185 par (-x) y = pat185 par x y := by
   unfold pat185 xIdx; rw [Int.natAbs_neg]
@@ -675,16 +253,14 @@ def checkT0 : Bool :=
   let c := cfg 23
   (List.range 9).all (fun idx =>
     (List.range (2 * idx + 1)).all (fun iy =>
-      evalBox c.2 23 c.1 (23 - idx) ((iy : ℤ) - idx) ==
+      ev c.2 23 c.1 (23 - idx) ((iy : ℤ) - idx) ==
         evalTri tri0 idx ((iy : ℤ) - idx))) &&
   (List.range 5).all (fun iy =>
     (List.range 33).all (fun ix =>
-      evalBox c.2 23 c.1 ((ix : ℤ) - 16) ((iy : ℤ) - 2) ==
+      ev c.2 23 c.1 ((ix : ℤ) - 16) ((iy : ℤ) - 2) ==
         pat185 1 ((ix : ℤ) - 16) ((iy : ℤ) - 2)))
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 200000 in
-lemma checkT0_true : checkT0 = true := by decide
+lemma checkT0_true : checkT0 = true := by decide +kernel
 
 lemma triMatch_t0 : TriMatch 23 tri0 := by
   refine ⟨rfl, ?_⟩

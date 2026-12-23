@@ -29,76 +29,58 @@ theorem parts_step (f r k r' : ℕ) (hf : r ≤ f) (hr : 0 < r) (hk : k ≤ r + 
   simp only [parts, ht, qs, Nat.add_sub_cancel]
   rw [if_neg (by omega), hr']
 
+theorem parts_step' (f r k r' : ℕ)
+    (h : r ≤ f ∧ 0 < r ∧ k ≤ r + 2 ∧ k ^ 2 / 4 ≤ r ∧ r < (k + 1) ^ 2 / 4 ∧ r - k ^ 2 / 4 = r') :
+    parts f r = k ^ 2 / 4 :: parts (f - 1) r' :=
+  parts_step f r k r' h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2
 theorem T1 : T 104080799 := by
   unfold T rep
-  rw [parts_step _ _ 20403 10197 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 201 97 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 19 7 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 5 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 2 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num), parts_zero]
+  rw [parts_step' _ _ 20403 10197 (by norm_num)]
+  rw [parts_step' _ _ 201 97 (by norm_num)]
+  rw [parts_step' _ _ 19 7 (by norm_num)]
+  rw [parts_step' _ _ 5 1 (by norm_num)]
+  rw [parts_step' _ _ 2 0 (by norm_num), parts_zero]
   rfl
 
 theorem T2 : T 104080805 := by
   unfold T rep
-  rw [parts_step _ _ 20404 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 2 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num), parts_zero]
+  rw [parts_step' _ _ 20404 1 (by norm_num)]
+  rw [parts_step' _ _ 2 0 (by norm_num), parts_zero]
   rfl
 
 theorem N0 : ¬ T 104080800 := by
   unfold T rep
-  rw [parts_step _ _ 20403 10198 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 201 98 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 19 8 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 5 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 3 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num), parts_zero]
+  rw [parts_step' _ _ 20403 10198 (by norm_num)]
+  rw [parts_step' _ _ 201 98 (by norm_num)]
+  rw [parts_step' _ _ 19 8 (by norm_num)]
+  rw [parts_step' _ _ 5 2 (by norm_num)]
+  rw [parts_step' _ _ 3 0 (by norm_num), parts_zero]
   decide
 
 theorem N1 : ¬ T 104080801 := by
   unfold T rep
-  rw [parts_step _ _ 20403 10199 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 201 99 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 19 9 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 6 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num), parts_zero]
+  rw [parts_step' _ _ 20403 10199 (by norm_num)]
+  rw [parts_step' _ _ 201 99 (by norm_num)]
+  rw [parts_step' _ _ 19 9 (by norm_num)]
+  rw [parts_step' _ _ 6 0 (by norm_num), parts_zero]
   decide
 
 theorem N2 : ¬ T 104080802 := by
   unfold T rep
-  rw [parts_step _ _ 20403 10200 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 201 100 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 20 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num), parts_zero]
+  rw [parts_step' _ _ 20403 10200 (by norm_num)]
+  rw [parts_step' _ _ 201 100 (by norm_num)]
+  rw [parts_step' _ _ 20 0 (by norm_num), parts_zero]
   decide
 
 theorem N3 : ¬ T 104080803 := by
   unfold T rep
-  rw [parts_step _ _ 20403 10201 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num)]
-  rw [parts_step _ _ 202 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num), parts_zero]
+  rw [parts_step' _ _ 20403 10201 (by norm_num)]
+  rw [parts_step' _ _ 202 0 (by norm_num), parts_zero]
   decide
 
 theorem N4 : ¬ T 104080804 := by
   unfold T rep
-  rw [parts_step _ _ 20404 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num), parts_zero]
+  rw [parts_step' _ _ 20404 0 (by norm_num), parts_zero]
   decide
 
 theorem count_gap {p : ℕ → Prop} [DecidablePred p] (a : ℕ) (h0 : p a) (h1 : ¬ p (a + 1))

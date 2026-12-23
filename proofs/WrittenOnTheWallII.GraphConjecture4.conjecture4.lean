@@ -3,7 +3,7 @@ import FormalConjectures.WrittenOnTheWallII.GraphConjecture4
 -- Problem: Written on the Wall II - Conjecture 4
 -- Upstream: formal-conjectures FormalConjectures/WrittenOnTheWallII/GraphConjecture4.lean:44 (declaration WrittenOnTheWallII.GraphConjecture4.conjecture4)
 -- Credit: @jonas-klesen (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-! Shortening: split the rank condition and discharge its finite cases directly. Original formalization: @jonas-klesen. -/
 
 -- Proof idea. A tree on at least two vertices has `2 + ∑ (deg x - 2)` leaves, the sum taken over
 -- the non-leaves, so any set `S` of vertices gives `∑ x ∈ S, (deg x - 2) + 2 ≤ #leaves`.
@@ -75,26 +75,8 @@ lemma exists_tree {α : Type*} (G : SimpleGraph α) (hconn : G.Connected) (u v w
       (fun x => if G.Adj u x then u else if x = v then w else v)
     intro x y hxy hr
     rw [SimpleGraph.fromRel_adj] at hxy
-    have huu : ¬ G.Adj u u := G.irrefl
-    have hvu : ¬ G.Adj v u := fun h => huv h.symm
-    obtain ⟨hne, (⟨rfl, h1⟩ | ⟨rfl, h1, h2⟩) | (⟨rfl, h1⟩ | ⟨rfl, h1, h2⟩)⟩ := hxy
-    · simp [hne.symm, h1] at hr
-    · by_cases hxu : x = u
-      · subst hxu
-        simp [hne.symm, h1] at hr
-      · by_cases hy : G.Adj u y
-        · rcases h2 with h2 | h2
-          · exact absurd hy h2
-          · simp [huv, h2]
-        · have hyu : y ≠ u := by rintro rfl; exact hvu h1
-          simp [hxu, huv, hy, hyu, hne.symm] at hr
-    · simp [h1]
-    · by_cases hx : G.Adj u x
-      · have hxu : x ≠ u := by rintro rfl; exact huu hx
-        by_cases hyu : y = u
-        · simp [hx, hyu]
-        · simp [hx, hxu, hyu, huv] at hr
-      · simp [hx, hne]
+    split_ifs at hr ⊢ <;> grind [G.adj_comm, G.irrefl]
+
   obtain ⟨T, hHT, hTG, hT⟩ := hconn.exists_isTree_le_of_le_of_isAcyclic hHG hHac
   refine ⟨T, hTG, hT, fun y hy => hHT ?_, fun y hy hy' => hHT ?_⟩
   · rw [SimpleGraph.fromRel_adj]

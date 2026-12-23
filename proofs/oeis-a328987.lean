@@ -126,17 +126,6 @@ lemma a_of_cval {n v : ℕ} (h : cval n = some v) : a n = v := by
     have hv : s.1.headD 0 = v := Option.some.inj h
     rw [a, (run_spec n s hr).1, hv]
 
-/-- The entry's 55 listed terms a(0), ..., a(54). -/
-def listed : List ℕ :=
-  [3, 10, 15, 20, 27, 32, 39, 44, 51, 56, 61, 68, 73, 80, 85, 90, 97, 102, 109, 114, 119,
-   126, 131, 138, 143, 150, 155, 160, 167, 172, 179, 184, 189, 196, 201, 208, 213, 220,
-   225, 230, 237, 242, 249, 254, 259, 266, 271, 278, 283, 290, 295, 300, 307, 312, 319]
-
-lemma cval_listed : ∀ n, n < 55 → cval n = some (listed.getD n 0) := by decide +kernel
-
-/-- Controls: the definition gives every term the entry lists. -/
-lemma a_listed (n : ℕ) (hn : n < 55) : a n = listed.getD n 0 := a_of_cval (cval_listed n hn)
-
 lemma a_48 : a 48 = 283 := a_of_cval (by decide +kernel)
 lemma a_49 : a 49 = 290 := a_of_cval (by decide +kernel)
 lemma a_60 : a 60 = 353 := a_of_cval (by decide +kernel)

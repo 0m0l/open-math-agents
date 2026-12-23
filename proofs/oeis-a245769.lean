@@ -140,23 +140,26 @@ noncomputable def loNum (x : ℝ) : ℝ :=
 noncomputable def hiNum (x : ℝ) : ℝ := loNum x + 400
 def den (x : ℝ) : ℝ := 64 * x ^ 3
 
+
+private lemma sqrt2_bounds :
+(1414213 : ℝ) / 1000000 < Real.sqrt 2 ∧ Real.sqrt 2 < 1414214 / 1000000 := by
+  have sq := Real.sq_sqrt (show 0 ≤ (2 : ℝ) by norm_num)
+  exact ⟨by nlinarith only [sq, Real.sqrt_nonneg 2],
+    by nlinarith only [sq, Real.sqrt_nonneg 2]⟩
 private theorem lo_gt_den (x : ℝ) (hx : 8 ≤ x) : 0 < loNum x - den x := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y + 8 := ⟨x - 8, by linarith, by ring⟩
   have sq := Real.sq_sqrt (show 0 ≤ (2 : ℝ) by norm_num)
-  have lb : 1414213 / 1000000 < Real.sqrt 2 := by nlinarith only [sq, Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214 / 1000000 := by nlinarith only [sq, Real.sqrt_nonneg 2]
+  obtain ⟨lb, ub⟩ := sqrt2_bounds
   have hc0 : 0 < (128 + 128 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc1 : 0 < (2784 + 2880 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc2 : 0 < (20160 + 21606 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc3 : 0 < (47740 + 53809 * Real.sqrt 2) := by linarith only [lb, ub]
-  have H : 0 < ((((128 + 128 * Real.sqrt 2) * y + (2784 + 2880 * Real.sqrt 2)) * y +
-      (20160 + 21606 * Real.sqrt 2)) * y + (47740 + 53809 * Real.sqrt 2)) := by positivity
-  calc
-    0 < ((((128 + 128 * Real.sqrt 2) * y + (2784 + 2880 * Real.sqrt 2)) * y +
-        (20160 + 21606 * Real.sqrt 2)) * y + (47740 + 53809 * Real.sqrt 2)) := H
-    _ = loNum (y + 8) - den (y + 8) := by
-      unfold loNum den
-      ring
+  have key : ((((128 + 128 * Real.sqrt 2) * y + (2784 + 2880 * Real.sqrt 2)) * y +
+      (20160 + 21606 * Real.sqrt 2)) * y + (47740 + 53809 * Real.sqrt 2)) = loNum (y + 8) - den (y + 8) := by
+    unfold loNum den
+    ring
+  rw [← key]
+  positivity
 
 private theorem next_lo_pos (x : ℝ) (hx : 8 ≤ x) :
     0 < (7 * x + 13) * hiNum x * loNum (x + 1) * den (x + 2) -
@@ -165,8 +168,7 @@ private theorem next_lo_pos (x : ℝ) (hx : 8 ≤ x) :
       (x + 3) * hiNum x * loNum (x + 1) * loNum (x + 2) := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y + 8 := ⟨x - 8, by linarith, by ring⟩
   have sq := Real.sq_sqrt (show 0 ≤ (2 : ℝ) by norm_num)
-  have lb : 1414213 / 1000000 < Real.sqrt 2 := by nlinarith only [sq, Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214 / 1000000 := by nlinarith only [sq, Real.sqrt_nonneg 2]
+  obtain ⟨lb, ub⟩ := sqrt2_bounds
   have hc0 : 0 < (20054016 + 15761408 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc1 : 0 < (1108761600 + 876100608 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc2 : 0 < (25844134656 + 20536951296 * Real.sqrt 2) := by linarith only [lb, ub]
@@ -175,36 +177,28 @@ private theorem next_lo_pos (x : ℝ) (hx : 8 ≤ x) :
   have hc5 : 0 < (10627018368192 + 8574537769716 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc6 : 0 < (24695691969720 + 19940062073022 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc7 : 0 < (23339936436360 + 18697159159710 * Real.sqrt 2) := by linarith only [lb, ub]
-  have H : 0 < ((((((((20054016 + 15761408 * Real.sqrt 2) * y +
+  have key : ((((((((20054016 + 15761408 * Real.sqrt 2) * y +
       (1108761600 + 876100608 * Real.sqrt 2)) * y +
       (25844134656 + 20536951296 * Real.sqrt 2)) * y +
       (328362106368 + 262436725328 * Real.sqrt 2)) * y +
       (2446503056928 + 1965901396872 * Real.sqrt 2)) * y +
       (10627018368192 + 8574537769716 * Real.sqrt 2)) * y +
       (24695691969720 + 19940062073022 * Real.sqrt 2)) * y +
-      (23339936436360 + 18697159159710 * Real.sqrt 2)) := by positivity
-  calc
-    0 < ((((((((20054016 + 15761408 * Real.sqrt 2) * y +
-        (1108761600 + 876100608 * Real.sqrt 2)) * y +
-        (25844134656 + 20536951296 * Real.sqrt 2)) * y +
-        (328362106368 + 262436725328 * Real.sqrt 2)) * y +
-        (2446503056928 + 1965901396872 * Real.sqrt 2)) * y +
-        (10627018368192 + 8574537769716 * Real.sqrt 2)) * y +
-        (24695691969720 + 19940062073022 * Real.sqrt 2)) * y +
-        (23339936436360 + 18697159159710 * Real.sqrt 2)) := H
-    _ = (7 * (y + 8) + 13) * hiNum (y + 8) * loNum (y + 8 + 1) * den (y + 8 + 2) -
+      (23339936436360 + 18697159159710 * Real.sqrt 2)) = (7 * (y + 8) + 13) * hiNum (y + 8) * loNum (y + 8 + 1) * den (y + 8 + 2) -
         (7 * (y + 8) + 15) * hiNum (y + 8) * den (y + 8 + 1) * den (y + 8 + 2) +
         ((y + 8) + 1) * den (y + 8) * den (y + 8 + 1) * den (y + 8 + 2) -
         ((y + 8) + 3) * hiNum (y + 8) * loNum (y + 8 + 1) * loNum (y + 8 + 2) := by
-      unfold hiNum loNum den
-      linear_combination -((((((((((((-2097152) * y + (-180879360)) * y + (-7005732864)) * y +
-          (-160433324032)) * y + (-2405180805632)) * y + (-24660678942336)) * y +
-          (-175095254342912)) * y + (-849904689265136)) * y + (-2698499354555040)) * y +
-          (-5059595237936196)) * y + (-4253042390951580)) +
-          (((((((((((-2097152) * y + (-183500800)) * y + (-7213449216)) * y +
-          (-167751991296)) * y + (-2555651200512)) * y + (-26649686098176)) * y +
-          (-192621118601944)) * y + (-952816781323964)) * y + (-3086720238678006)) * y +
-          (-5913059072130249)) * y + (-5085842435024505)) * Real.sqrt 2) * sq
+    unfold hiNum loNum den
+    linear_combination -((((((((((((-2097152) * y + (-180879360)) * y + (-7005732864)) * y +
+        (-160433324032)) * y + (-2405180805632)) * y + (-24660678942336)) * y +
+        (-175095254342912)) * y + (-849904689265136)) * y + (-2698499354555040)) * y +
+        (-5059595237936196)) * y + (-4253042390951580)) +
+        (((((((((((-2097152) * y + (-183500800)) * y + (-7213449216)) * y +
+        (-167751991296)) * y + (-2555651200512)) * y + (-26649686098176)) * y +
+        (-192621118601944)) * y + (-952816781323964)) * y + (-3086720238678006)) * y +
+        (-5913059072130249)) * y + (-5085842435024505)) * Real.sqrt 2) * sq
+  rw [← key]
+  positivity
 
 private theorem next_hi_pos (x : ℝ) (hx : 8 ≤ x) :
     0 < (x + 3) * loNum x * hiNum (x + 1) * hiNum (x + 2) -
@@ -213,8 +207,7 @@ private theorem next_hi_pos (x : ℝ) (hx : 8 ≤ x) :
       (x + 1) * den x * den (x + 1) * den (x + 2) := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y + 8 := ⟨x - 8, by linarith, by ring⟩
   have sq := Real.sq_sqrt (show 0 ≤ (2 : ℝ) by norm_num)
-  have lb : 1414213 / 1000000 < Real.sqrt 2 := by nlinarith only [sq, Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214 / 1000000 := by nlinarith only [sq, Real.sqrt_nonneg 2]
+  obtain ⟨lb, ub⟩ := sqrt2_bounds
   have hc0 : 0 < ((-3670016) + 3899392 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc1 : 0 < ((-215833600) + 293716992 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc2 : 0 < ((-5431309056) + 9279573504 * Real.sqrt 2) := by linarith only [lb, ub]
@@ -223,66 +216,53 @@ private theorem next_hi_pos (x : ℝ) (hx : 8 ≤ x) :
   have hc5 : 0 < ((-3481028409792) + 9752135427084 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc6 : 0 < ((-10604463908120) + 32134567773378 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc7 : 0 < ((-14406190149160) + 44864390750690 * Real.sqrt 2) := by linarith only [lb, ub]
-  have H : 0 < (((((((((-3670016) + 3899392 * Real.sqrt 2) * y +
+  have key : (((((((((-3670016) + 3899392 * Real.sqrt 2) * y +
       ((-215833600) + 293716992 * Real.sqrt 2)) * y +
       ((-5431309056) + 9279573504 * Real.sqrt 2)) * y +
       ((-76487802368) + 159779517872 * Real.sqrt 2)) * y +
       ((-657338381728) + 1623297783928 * Real.sqrt 2)) * y +
       ((-3481028409792) + 9752135427084 * Real.sqrt 2)) * y +
       ((-10604463908120) + 32134567773378 * Real.sqrt 2)) * y +
-      ((-14406190149160) + 44864390750690 * Real.sqrt 2)) := by positivity
-  calc
-    0 < (((((((((-3670016) + 3899392 * Real.sqrt 2) * y +
-        ((-215833600) + 293716992 * Real.sqrt 2)) * y +
-        ((-5431309056) + 9279573504 * Real.sqrt 2)) * y +
-        ((-76487802368) + 159779517872 * Real.sqrt 2)) * y +
-        ((-657338381728) + 1623297783928 * Real.sqrt 2)) * y +
-        ((-3481028409792) + 9752135427084 * Real.sqrt 2)) * y +
-        ((-10604463908120) + 32134567773378 * Real.sqrt 2)) * y +
-        ((-14406190149160) + 44864390750690 * Real.sqrt 2)) := H
-    _ = ((y + 8) + 3) * loNum (y + 8) * hiNum (y + 8 + 1) * hiNum (y + 8 + 2) -
+      ((-14406190149160) + 44864390750690 * Real.sqrt 2)) = ((y + 8) + 3) * loNum (y + 8) * hiNum (y + 8 + 1) * hiNum (y + 8 + 2) -
         (7 * (y + 8) + 13) * loNum (y + 8) * hiNum (y + 8 + 1) * den (y + 8 + 2) +
         (7 * (y + 8) + 15) * loNum (y + 8) * den (y + 8 + 1) * den (y + 8 + 2) -
         ((y + 8) + 1) * den (y + 8) * den (y + 8 + 1) * den (y + 8 + 2) := by
-      unfold hiNum loNum den
-      linear_combination -(((((((((((2097152 * y + 180879360) * y + 7005732864) * y +
-          160439877632) * y + 2405547807232) * y + 24669335223936) * y +
-          175206186515712) * y + 850732552626736) * y + 2702051270545440) * y +
-          5067514034798996) * y + 4259743724258380) +
-          ((((((((((2097152 * y + 183500800) * y + 7213449216) * y +
-          167751991296) * y + 2555651200512) * y + 26649686098176) * y +
-          192621118601944) * y + 952816781323964) * y + 3086720238678006) * y +
-          5913059072130249) * y + 5085842435024505) * Real.sqrt 2) * sq
+    unfold hiNum loNum den
+    linear_combination -(((((((((((2097152 * y + 180879360) * y + 7005732864) * y +
+        160439877632) * y + 2405547807232) * y + 24669335223936) * y +
+        175206186515712) * y + 850732552626736) * y + 2702051270545440) * y +
+        5067514034798996) * y + 4259743724258380) +
+        ((((((((((2097152 * y + 183500800) * y + 7213449216) * y +
+        167751991296) * y + 2555651200512) * y + 26649686098176) * y +
+        192621118601944) * y + 952816781323964) * y + 3086720238678006) * y +
+        5913059072130249) * y + 5085842435024505) * Real.sqrt 2) * sq
+  rw [← key]
+  positivity
 
 private theorem rise_pos (x : ℝ) (hx : 8 ≤ x) :
     0 < loNum (x + 1) * den x - hiNum x * den (x + 1) := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y + 8 := ⟨x - 8, by linarith, by ring⟩
   have sq := Real.sq_sqrt (show 0 ≤ (2 : ℝ) by norm_num)
-  have lb : 1414213 / 1000000 < Real.sqrt 2 := by nlinarith only [sq, Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214 / 1000000 := by nlinarith only [sq, Real.sqrt_nonneg 2]
+  obtain ⟨lb, ub⟩ := sqrt2_bounds
   have hc0 : 0 < (18432 + 12288 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc1 : 0 < (576512 + 404736 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc2 : 0 < (6835968 + 5036736 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc3 : 0 < (36517632 + 28086720 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc4 : 0 < (74347776 + 59252160 * Real.sqrt 2) := by linarith only [lb, ub]
-  have H : 0 < (((((18432 + 12288 * Real.sqrt 2) * y + (576512 + 404736 * Real.sqrt 2)) * y +
+  have key : (((((18432 + 12288 * Real.sqrt 2) * y + (576512 + 404736 * Real.sqrt 2)) * y +
       (6835968 + 5036736 * Real.sqrt 2)) * y + (36517632 + 28086720 * Real.sqrt 2)) * y +
-      (74347776 + 59252160 * Real.sqrt 2)) := by positivity
-  calc
-    0 < (((((18432 + 12288 * Real.sqrt 2) * y + (576512 + 404736 * Real.sqrt 2)) * y +
-        (6835968 + 5036736 * Real.sqrt 2)) * y + (36517632 + 28086720 * Real.sqrt 2)) * y +
-        (74347776 + 59252160 * Real.sqrt 2)) := H
-    _ = loNum (y + 8 + 1) * den (y + 8) - hiNum (y + 8) * den (y + 8 + 1) := by
-      unfold hiNum loNum den
-      ring
+      (74347776 + 59252160 * Real.sqrt 2)) = loNum (y + 8 + 1) * den (y + 8) - hiNum (y + 8) * den (y + 8 + 1) := by
+    unfold hiNum loNum den
+    ring
+  rw [← key]
+  positivity
 
 private theorem concave_pos (x : ℝ) (hx : 8 ≤ x) :
     0 < loNum (x + 1) ^ 2 * den x * den (x + 2) -
       hiNum x * hiNum (x + 2) * den (x + 1) ^ 2 := by
   obtain ⟨y, hy, rfl⟩ : ∃ y : ℝ, 0 ≤ y ∧ x = y + 8 := ⟨x - 8, by linarith, by ring⟩
   have sq := Real.sq_sqrt (show 0 ≤ (2 : ℝ) by norm_num)
-  have lb : 1414213 / 1000000 < Real.sqrt 2 := by nlinarith only [sq, Real.sqrt_nonneg 2]
-  have ub : Real.sqrt 2 < 1414214 / 1000000 := by nlinarith only [sq, Real.sqrt_nonneg 2]
+  obtain ⟨lb, ub⟩ := sqrt2_bounds
   have hc0 : 0 < (226492416 + 184549376 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc1 : 0 < (17100177408 + 14039384064 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc2 : 0 < (579782836224 + 479043256320 * Real.sqrt 2) := by linarith only [lb, ub]
@@ -293,7 +273,7 @@ private theorem concave_pos (x : ℝ) (hx : 8 ≤ x) :
   have hc7 : 0 < (31085089249370112 + 25666053523144704 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc8 : 0 < (71595540959182848 + 58675577839681536 * Real.sqrt 2) := by linarith only [lb, ub]
   have hc9 : 0 < (74176770931384320 + 60228296169062400 * Real.sqrt 2) := by linarith only [lb, ub]
-  have H : 0 < ((((((((((226492416 + 184549376 * Real.sqrt 2) * y +
+  have key : ((((((((((226492416 + 184549376 * Real.sqrt 2) * y +
       (17100177408 + 14039384064 * Real.sqrt 2)) * y +
       (579782836224 + 479043256320 * Real.sqrt 2)) * y +
       (11607015882752 + 9634895757312 * Real.sqrt 2)) * y +
@@ -302,25 +282,15 @@ private theorem concave_pos (x : ℝ) (hx : 8 ≤ x) :
       (7980301753516032 + 6623317642641408 * Real.sqrt 2)) * y +
       (31085089249370112 + 25666053523144704 * Real.sqrt 2)) * y +
       (71595540959182848 + 58675577839681536 * Real.sqrt 2)) * y +
-      (74176770931384320 + 60228296169062400 * Real.sqrt 2)) := by positivity
-  calc
-    0 < ((((((((((226492416 + 184549376 * Real.sqrt 2) * y +
-        (17100177408 + 14039384064 * Real.sqrt 2)) * y +
-        (579782836224 + 479043256320 * Real.sqrt 2)) * y +
-        (11607015882752 + 9634895757312 * Real.sqrt 2)) * y +
-        (151425994555392 + 126009622462464 * Real.sqrt 2)) * y +
-        (1336345806544896 + 1112034978594816 * Real.sqrt 2)) * y +
-        (7980301753516032 + 6623317642641408 * Real.sqrt 2)) * y +
-        (31085089249370112 + 25666053523144704 * Real.sqrt 2)) * y +
-        (71595540959182848 + 58675577839681536 * Real.sqrt 2)) * y +
-        (74176770931384320 + 60228296169062400 * Real.sqrt 2)) := H
-    _ = loNum (y + 8 + 1) ^ 2 * den (y + 8) * den (y + 8 + 2) -
+      (74176770931384320 + 60228296169062400 * Real.sqrt 2)) = loNum (y + 8 + 1) ^ 2 * den (y + 8) * den (y + 8 + 2) -
         hiNum (y + 8) * hiNum (y + 8 + 2) * den (y + 8 + 1) ^ 2 := by
-      unfold hiNum loNum den
-      linear_combination -(((((((((201326592 * y + 15835594752) * y + 554617012224) * y +
-          11353218318336) * y + 149708253609984) * y + 1318855770230784) * y +
-          7762396252864512) * y + 29434799765458944) * y + 65253090227576832) * y +
-          64433755637821440) * sq
+    unfold hiNum loNum den
+    linear_combination -(((((((((201326592 * y + 15835594752) * y + 554617012224) * y +
+        11353218318336) * y + 149708253609984) * y + 1318855770230784) * y +
+        7762396252864512) * y + 29434799765458944) * y + 65253090227576832) * y +
+        64433755637821440) * sq
+  rw [← key]
+  positivity
 
 end OMA.A245769
 

@@ -292,59 +292,6 @@ lemma noContraction (c : OMA.S_mo_292344.Contraction XA) : False :=
 
 -- Sanity checks of the definition (not used in the disproof).
 
-/-- A contraction is an extra degeneracy in the sense of Mathlib. -/
-def toExtraDegeneracy {X : SSet.Augmented.{0}} (c : OMA.S_mo_292344.Contraction X) :
-    SimplicialObject.Augmented.ExtraDegeneracy X where
-  s' := TypeCat.ofHom c.t'
-  s n := TypeCat.ofHom (c.t n)
-  s'_comp_ε := by ext x; exact c.d0_t' x
-  s₀_comp_δ₁ := by ext x; exact c.d1_t x
-  s_comp_δ₀ n := by ext x; exact c.d0_t n x
-  s_comp_δ n i := by ext x; exact c.di_t n i x
-  s_comp_σ n i := by ext x; exact c.si_t n i x
-
-/-- An extra degeneracy in the sense of Mathlib that satisfies the two instances of
-`t t = s^0 t` is a contraction. -/
-def ofExtraDegeneracy {X : SSet.Augmented.{0}} (ed : SimplicialObject.Augmented.ExtraDegeneracy X)
-    (h' : ed.s' ≫ ed.s 0 = ed.s' ≫ X.left.σ 0)
-    (h : ∀ n : ℕ, ed.s n ≫ ed.s (n + 1) = ed.s n ≫ X.left.σ 0) :
-    OMA.S_mo_292344.Contraction X where
-  t' := ed.s'
-  t n := ed.s n
-  d0_t' x := ConcreteCategory.congr_hom ed.s'_comp_ε x
-  d0_t n x := ConcreteCategory.congr_hom (ed.s_comp_δ₀ n) x
-  d1_t x := ConcreteCategory.congr_hom ed.s₀_comp_δ₁ x
-  di_t n i x := ConcreteCategory.congr_hom (ed.s_comp_δ n i) x
-  si_t n i x := ConcreteCategory.congr_hom (ed.s_comp_σ n i) x
-  t_t' x := ConcreteCategory.congr_hom h' x
-  t_t n x := ConcreteCategory.congr_hom (h n) x
-
-/-- The nerve of the monoid does have an extra degeneracy in the sense of Mathlib (the one of the
-nerve of `Y` carried along the retraction: the candidate of the question), so the relation
-`t t = s^0 t` is exactly what fails. -/
-def edX : SimplicialObject.Augmented.ExtraDegeneracy XA where
-  s' := iA.right ≫ (toExtraDegeneracy cY).s' ≫ rA.left.app _
-  s n := iA.left.app _ ≫ (toExtraDegeneracy cY).s n ≫ rA.left.app _
-  s'_comp_ε := rfl
-  s₀_comp_δ₁ := by
-    ext x
-    exact congrArg (fun z => rA.left.app _ z) (cY.d1_t (iA.left.app _ x))
-  s_comp_δ₀ n := rfl
-  s_comp_δ n i := by
-    ext x
-    exact congrArg (fun z => rA.left.app _ z) (cY.di_t n i (iA.left.app _ x))
-  s_comp_σ n i := by
-    ext x
-    exact congrArg (fun z => rA.left.app _ z) (cY.si_t n i (iA.left.app _ x))
-
-/-- No extra degeneracy (in the sense of Mathlib) of the nerve of the monoid satisfies
-`t t = s^0 t` on vertices. -/
-lemma no_extraDegeneracy (ed : SimplicialObject.Augmented.ExtraDegeneracy XA)
-    (h : ed.s 0 ≫ ed.s 1 = ed.s 0 ≫ XA.left.σ 0) : False :=
-  noContraction' (fun n => ed.s n) (fun x => ConcreteCategory.congr_hom (ed.s_comp_δ₀ 1) x)
-    (fun i x => ConcreteCategory.congr_hom (ed.s_comp_δ 0 i) x)
-    (fun x => ConcreteCategory.congr_hom h x)
-
 end OMA.P_mo_292344
 
 /-- Disproof: the nerve of the monoid `{1, e}` is a retract of the contractible nerve of `Y` and

@@ -20,11 +20,8 @@ lemma c_succ (i : ℕ) : c (i + 1) = c i + (2 ^ (i + 1) - 1) / ((i : ℚ) + 1) :
   have h2 : ∀ j ∈ Finset.range (i + 1),
       (i.choose j : ℚ) / ((j : ℚ) + 1) = ((i + 1).choose (j + 1) : ℚ) / ((i : ℚ) + 1) := by
     intro j _
-    have h0 : (i + 1) * i.choose j = (i + 1).choose (j + 1) * (j + 1) := by
-      first
-        | exact Nat.add_one_mul_choose_eq i j
-        | exact Nat.succ_mul_choose_eq i j
-        | (rw [Nat.choose_succ_right_eq, Nat.choose_succ_succ', Nat.succ_sub_succ]; ring_nf; omega)
+    have h0 : (i + 1) * i.choose j = (i + 1).choose (j + 1) * (j + 1) :=
+      Nat.add_one_mul_choose_eq i j
     have hq : ((i : ℚ) + 1) * (i.choose j : ℚ) = ((i + 1).choose (j + 1) : ℚ) * ((j : ℚ) + 1) := by
       exact_mod_cast h0
     rw [div_eq_div_iff (by positivity) (by positivity)]
@@ -71,9 +68,8 @@ lemma closed (n : ℕ) :
   | zero => norm_num [c]
   | succ k ih =>
     rw [Finset.sum_range_succ, ih, c_succ]
-    have hk : (k : ℚ) + 1 ≠ 0 := by positivity
     push_cast
-    field_simp
+    field_simp (disch := positivity)
     ring
 
 lemma a_eq (n : ℕ) :
@@ -82,25 +78,16 @@ lemma a_eq (n : ℕ) :
   unfold a
   rw [outer n, closed n]
 
-theorem recur_thm : ∀ n : ℕ, 1 ≤ n →
-    2 * ((n : ℚ) + 3) * ((n : ℚ) + 2) * (n : ℚ) * ((n : ℚ) - 2) * a n
-      - ((n : ℚ) + 3) * (5 * (n : ℚ) ^ 2 - 6 * (n : ℚ) - 17) * a (n + 1)
-      + (4 * (n : ℚ) ^ 2 - (n : ℚ) - 29) * a (n + 2)
-      - ((n : ℚ) - 3) * a (n + 3) = 0 := by
+end OMA.S_oeis_a307663
+
+open OMA.S_oeis_a307663 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a307663.main := by
   intro n _
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [show m + 1 + 2 = m + 1 + 1 + 1 by omega, show m + 1 + 3 = m + 1 + 1 + 1 + 1 by omega]
   rw [a_eq (m + 1), a_eq (m + 1 + 1), a_eq (m + 1 + 1 + 1), a_eq (m + 1 + 1 + 1 + 1)]
   simp only [Nat.add_sub_cancel, Nat.factorial_succ]
   rw [c_succ (m + 1 + 1 + 1), c_succ (m + 1 + 1), c_succ (m + 1)]
-  have h1 : (m : ℚ) + 1 ≠ 0 := by positivity
-  have h2 : (m : ℚ) + 1 + 1 ≠ 0 := by positivity
-  have h3 : (m : ℚ) + 1 + 1 + 1 ≠ 0 := by positivity
-  have h4 : (m : ℚ) + 1 + 1 + 1 + 1 ≠ 0 := by positivity
   push_cast
-  field_simp
+  field_simp (disch := positivity)
   ring
-
-end OMA.S_oeis_a307663
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a307663.main := OMA.S_oeis_a307663.recur_thm

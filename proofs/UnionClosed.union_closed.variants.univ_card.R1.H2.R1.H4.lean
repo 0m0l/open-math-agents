@@ -16,28 +16,31 @@ no two 4-sets meeting in exactly two points (row 31). The layer certificates wer
 
 namespace FranklFour
 
+private lemma vbnd {v : ℕ → ℤ} (bit : ∀ i, v i=0 ∨ v i=1) (i : ℕ) : 0 ≤ v i ∧ v i ≤ 1 := by
+  rcases bit i with h|h <;> omega
+
 lemma layer4_0 (v : ℕ → ℤ) (_bit : ∀ i, v i=0 ∨ v i=1)
     (_join : ∀ i j, v i + v j - v (i ||| j) ≤ 1)
     (small : ∀ i ∈ ([1,2,3,4,5,6,7,8,9,10,11,12,13,14] : List ℕ), v i=0)
     (_apart : ∀ i j, (i,j) ∈ ([] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([0,15] : List ℕ), v i=1) :
     (-16 : ℤ) ≤ (-18) * v 0 + (-13) * v 1 + (-13) * v 2 + (-8) * v 3 + (-13) * v 4 + (-8) * v 5 + (-8) * v 6 + (-3) * v 7 + (-13) * v 8 + (-8) * v 9 + (-8) * v 10 + (-3) * v 11 + (-8) * v 12 + (-3) * v 13 + (-3) * v 14 + 2 * v 15 := by
-  have o0 : v 0 = 1 := fixed 0 (by decide)
-  have z1 : v 1 = 0 := small 1 (by decide)
-  have z2 : v 2 = 0 := small 2 (by decide)
-  have z3 : v 3 = 0 := small 3 (by decide)
-  have z4 : v 4 = 0 := small 4 (by decide)
-  have z5 : v 5 = 0 := small 5 (by decide)
-  have z6 : v 6 = 0 := small 6 (by decide)
-  have z7 : v 7 = 0 := small 7 (by decide)
-  have z8 : v 8 = 0 := small 8 (by decide)
-  have z9 : v 9 = 0 := small 9 (by decide)
-  have z10 : v 10 = 0 := small 10 (by decide)
-  have z11 : v 11 = 0 := small 11 (by decide)
-  have z12 : v 12 = 0 := small 12 (by decide)
-  have z13 : v 13 = 0 := small 13 (by decide)
-  have z14 : v 14 = 0 := small 14 (by decide)
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  have o0 := fixed 0 (by decide)
+  have z1 := small 1 (by decide)
+  have z2 := small 2 (by decide)
+  have z3 := small 3 (by decide)
+  have z4 := small 4 (by decide)
+  have z5 := small 5 (by decide)
+  have z6 := small 6 (by decide)
+  have z7 := small 7 (by decide)
+  have z8 := small 8 (by decide)
+  have z9 := small 9 (by decide)
+  have z10 := small 10 (by decide)
+  have z11 := small 11 (by decide)
+  have z12 := small 12 (by decide)
+  have z13 := small 13 (by decide)
+  have z14 := small 14 (by decide)
+  have o15 := fixed 15 (by decide)
   omega
 
 lemma layer4_1 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
@@ -46,27 +49,23 @@ lemma layer4_1 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (_apart : ∀ i j, (i,j) ∈ ([(7,15),(11,15),(13,15),(14,15)] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (0 : ℤ) ≤ (-16) * v 0 + (-11) * v 1 + (-11) * v 2 + (-6) * v 3 + (-11) * v 4 + (-6) * v 5 + (-6) * v 6 + (-1) * v 7 + (-11) * v 8 + (-6) * v 9 + (-6) * v 10 + (-1) * v 11 + (-6) * v 12 + (-1) * v 13 + (-1) * v 14 + 4 * v 15 := by
-  have z0 : v 0 = 0 := small 0 (by decide)
-  have z1 : v 1 = 0 := small 1 (by decide)
-  have z2 : v 2 = 0 := small 2 (by decide)
-  have z3 : v 3 = 0 := small 3 (by decide)
-  have z4 : v 4 = 0 := small 4 (by decide)
-  have z5 : v 5 = 0 := small 5 (by decide)
-  have z6 : v 6 = 0 := small 6 (by decide)
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have z8 : v 8 = 0 := small 8 (by decide)
-  have z9 : v 9 = 0 := small 9 (by decide)
-  have z10 : v 10 = 0 := small 10 (by decide)
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have z12 : v 12 = 0 := small 12 (by decide)
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have z15 : v 15 = 0 := small 15 (by decide)
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  have z0 := small 0 (by decide)
+  have z1 := small 1 (by decide)
+  have z2 := small 2 (by decide)
+  have z3 := small 3 (by decide)
+  have z4 := small 4 (by decide)
+  have z5 := small 5 (by decide)
+  have z6 := small 6 (by decide)
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  have z8 := small 8 (by decide)
+  have z9 := small 9 (by decide)
+  have z10 := small 10 (by decide)
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  have z12 := small 12 (by decide)
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have z15 := small 15 (by decide)
+  have o15 := fixed 15 (by decide)
   omega
 
 lemma layer4_2 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
@@ -75,26 +74,22 @@ lemma layer4_2 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (_apart : ∀ i j, (i,j) ∈ ([(3,7),(3,11),(3,12),(5,7),(5,10),(5,13),(6,7),(6,9),(6,14),(9,11),(9,13),(10,11),(10,14),(12,13),(12,14)] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (0 : ℤ) ≤ (-14) * v 0 + (-9) * v 1 + (-9) * v 2 + (-4) * v 3 + (-9) * v 4 + (-4) * v 5 + (-4) * v 6 + 1 * v 7 + (-9) * v 8 + (-4) * v 9 + (-4) * v 10 + 1 * v 11 + (-4) * v 12 + 1 * v 13 + 1 * v 14 + 6 * v 15 := by
-  have z0 : v 0 = 0 := small 0 (by decide)
-  have z1 : v 1 = 0 := small 1 (by decide)
-  have z2 : v 2 = 0 := small 2 (by decide)
-  have z3 : v 3 = 0 := small 3 (by decide)
-  have z4 : v 4 = 0 := small 4 (by decide)
-  have z5 : v 5 = 0 := small 5 (by decide)
-  have z6 : v 6 = 0 := small 6 (by decide)
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have z8 : v 8 = 0 := small 8 (by decide)
-  have z9 : v 9 = 0 := small 9 (by decide)
-  have z10 : v 10 = 0 := small 10 (by decide)
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have z12 : v 12 = 0 := small 12 (by decide)
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  have z0 := small 0 (by decide)
+  have z1 := small 1 (by decide)
+  have z2 := small 2 (by decide)
+  have z3 := small 3 (by decide)
+  have z4 := small 4 (by decide)
+  have z5 := small 5 (by decide)
+  have z6 := small 6 (by decide)
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  have z8 := small 8 (by decide)
+  have z9 := small 9 (by decide)
+  have z10 := small 10 (by decide)
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  have z12 := small 12 (by decide)
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have o15 := fixed 15 (by decide)
   omega
 
 lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
@@ -103,36 +98,22 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (apart : ∀ i j, (i,j) ∈ ([(1,3),(1,5),(1,9),(2,3),(2,6),(2,10),(4,5),(4,6),(4,12),(8,9),(8,10),(8,12)] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (0 : ℤ) ≤ (-12) * v 0 + (-7) * v 1 + (-7) * v 2 + (-2) * v 3 + (-7) * v 4 + (-2) * v 5 + (-2) * v 6 + 3 * v 7 + (-7) * v 8 + (-2) * v 9 + (-2) * v 10 + 3 * v 11 + (-2) * v 12 + 3 * v 13 + 3 * v 14 + 8 * v 15 := by
-  have z0 : v 0 = 0 := small 0 (by decide)
-  have l1 : 0 ≤ v 1 := by rcases bit 1 with h|h <;> omega
-  have u1 : v 1 ≤ 1 := by rcases bit 1 with h|h <;> omega
-  have l2 : 0 ≤ v 2 := by rcases bit 2 with h|h <;> omega
-  have u2 : v 2 ≤ 1 := by rcases bit 2 with h|h <;> omega
-  have l3 : 0 ≤ v 3 := by rcases bit 3 with h|h <;> omega
-  have u3 : v 3 ≤ 1 := by rcases bit 3 with h|h <;> omega
-  have l4 : 0 ≤ v 4 := by rcases bit 4 with h|h <;> omega
-  have u4 : v 4 ≤ 1 := by rcases bit 4 with h|h <;> omega
-  have l5 : 0 ≤ v 5 := by rcases bit 5 with h|h <;> omega
-  have u5 : v 5 ≤ 1 := by rcases bit 5 with h|h <;> omega
-  have l6 : 0 ≤ v 6 := by rcases bit 6 with h|h <;> omega
-  have u6 : v 6 ≤ 1 := by rcases bit 6 with h|h <;> omega
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have l8 : 0 ≤ v 8 := by rcases bit 8 with h|h <;> omega
-  have u8 : v 8 ≤ 1 := by rcases bit 8 with h|h <;> omega
-  have l9 : 0 ≤ v 9 := by rcases bit 9 with h|h <;> omega
-  have u9 : v 9 ≤ 1 := by rcases bit 9 with h|h <;> omega
-  have l10 : 0 ≤ v 10 := by rcases bit 10 with h|h <;> omega
-  have u10 : v 10 ≤ 1 := by rcases bit 10 with h|h <;> omega
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have l12 : 0 ≤ v 12 := by rcases bit 12 with h|h <;> omega
-  have u12 : v 12 ≤ 1 := by rcases bit 12 with h|h <;> omega
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  have z0 := small 0 (by decide)
+  obtain ⟨l1, u1⟩ := vbnd bit 1
+  obtain ⟨l2, u2⟩ := vbnd bit 2
+  obtain ⟨l3, u3⟩ := vbnd bit 3
+  obtain ⟨l4, u4⟩ := vbnd bit 4
+  obtain ⟨l5, u5⟩ := vbnd bit 5
+  obtain ⟨l6, u6⟩ := vbnd bit 6
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  obtain ⟨l8, u8⟩ := vbnd bit 8
+  obtain ⟨l9, u9⟩ := vbnd bit 9
+  obtain ⟨l10, u10⟩ := vbnd bit 10
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  obtain ⟨l12, u12⟩ := vbnd bit 12
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have o15 := fixed 15 (by decide)
   rcases bit 1 with h1 | h1
   · rcases bit 2 with h2 | h2
     · rcases bit 4 with h4 | h4
@@ -164,28 +145,28 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
                 · rcases bit 10 with h10 | h10
                   · rcases bit 12 with h12 | h12
                     · omega
-                    · have ap_8_12 : v 8 + v 12 ≤ 1 := apart 8 12 (by decide)
+                    · have ap_8_12 := apart 8 12 (by decide)
                       omega
-                  · have ap_8_10 : v 8 + v 10 ≤ 1 := apart 8 10 (by decide)
+                  · have ap_8_10 := apart 8 10 (by decide)
                     omega
-                · have ap_8_9 : v 8 + v 9 ≤ 1 := apart 8 9 (by decide)
+                · have ap_8_9 := apart 8 9 (by decide)
                   omega
               · have jn_6_8 : v 6 + v 8 - v 14 ≤ 1 := join 6 8
                 rcases bit 9 with h9 | h9
                 · rcases bit 10 with h10 | h10
                   · omega
-                  · have ap_8_10 : v 8 + v 10 ≤ 1 := apart 8 10 (by decide)
+                  · have ap_8_10 := apart 8 10 (by decide)
                     omega
-                · have ap_8_9 : v 8 + v 9 ≤ 1 := apart 8 9 (by decide)
+                · have ap_8_9 := apart 8 9 (by decide)
                   omega
             · have jn_5_8 : v 5 + v 8 - v 13 ≤ 1 := join 5 8
               rcases bit 6 with h6 | h6
               · rcases bit 9 with h9 | h9
                 · rcases bit 10 with h10 | h10
                   · omega
-                  · have ap_8_10 : v 8 + v 10 ≤ 1 := apart 8 10 (by decide)
+                  · have ap_8_10 := apart 8 10 (by decide)
                     omega
-                · have ap_8_9 : v 8 + v 9 ≤ 1 := apart 8 9 (by decide)
+                · have ap_8_9 := apart 8 9 (by decide)
                   omega
               · have jn_6_5 : v 6 + v 5 - v 7 ≤ 1 := join 6 5
                 have jn_6_8 : v 6 + v 8 - v 14 ≤ 1 := join 6 8
@@ -196,9 +177,9 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
               · rcases bit 9 with h9 | h9
                 · rcases bit 10 with h10 | h10
                   · omega
-                  · have ap_8_10 : v 8 + v 10 ≤ 1 := apart 8 10 (by decide)
+                  · have ap_8_10 := apart 8 10 (by decide)
                     omega
-                · have ap_8_9 : v 8 + v 9 ≤ 1 := apart 8 9 (by decide)
+                · have ap_8_9 := apart 8 9 (by decide)
                   omega
               · have jn_6_3 : v 6 + v 3 - v 7 ≤ 1 := join 6 3
                 have jn_6_8 : v 6 + v 8 - v 14 ≤ 1 := join 6 8
@@ -217,7 +198,7 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
                 · rcases bit 10 with h10 | h10
                   · rcases bit 12 with h12 | h12
                     · omega
-                    · have ap_4_12 : v 4 + v 12 ≤ 1 := apart 4 12 (by decide)
+                    · have ap_4_12 := apart 4 12 (by decide)
                       omega
                   · have jn_10_4 : v 10 + v 4 - v 14 ≤ 1 := join 10 4
                     omega
@@ -227,9 +208,9 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
                   · have jn_10_4 : v 10 + v 4 - v 14 ≤ 1 := join 10 4
                     have jn_10_9 : v 10 + v 9 - v 11 ≤ 1 := join 10 9
                     omega
-              · have ap_4_6 : v 4 + v 6 ≤ 1 := apart 4 6 (by decide)
+              · have ap_4_6 := apart 4 6 (by decide)
                 omega
-            · have ap_4_5 : v 4 + v 5 ≤ 1 := apart 4 5 (by decide)
+            · have ap_4_5 := apart 4 5 (by decide)
               omega
           · have jn_3_4 : v 3 + v 4 - v 7 ≤ 1 := join 3 4
             rcases bit 5 with h5 | h5
@@ -243,12 +224,12 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
                 · have jn_9_3 : v 9 + v 3 - v 11 ≤ 1 := join 9 3
                   have jn_9_4 : v 9 + v 4 - v 13 ≤ 1 := join 9 4
                   omega
-              · have ap_4_6 : v 4 + v 6 ≤ 1 := apart 4 6 (by decide)
+              · have ap_4_6 := apart 4 6 (by decide)
                 omega
-            · have ap_4_5 : v 4 + v 5 ≤ 1 := apart 4 5 (by decide)
+            · have ap_4_5 := apart 4 5 (by decide)
               omega
         · have jn_8_4 : v 8 + v 4 - v 12 ≤ 1 := join 8 4
-          have ap_4_12 : v 4 + v 12 ≤ 1 := apart 4 12 (by decide)
+          have ap_4_12 := apart 4 12 (by decide)
           omega
     · rcases bit 4 with h4 | h4
       · rcases bit 8 with h8 | h8
@@ -261,34 +242,34 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
                     · omega
                     · have jn_12_2 : v 12 + v 2 - v 14 ≤ 1 := join 12 2
                       omega
-                  · have ap_2_10 : v 2 + v 10 ≤ 1 := apart 2 10 (by decide)
+                  · have ap_2_10 := apart 2 10 (by decide)
                     omega
                 · have jn_9_2 : v 9 + v 2 - v 11 ≤ 1 := join 9 2
                   rcases bit 10 with h10 | h10
                   · omega
-                  · have ap_2_10 : v 2 + v 10 ≤ 1 := apart 2 10 (by decide)
+                  · have ap_2_10 := apart 2 10 (by decide)
                     omega
-              · have ap_2_6 : v 2 + v 6 ≤ 1 := apart 2 6 (by decide)
+              · have ap_2_6 := apart 2 6 (by decide)
                 omega
             · have jn_5_2 : v 5 + v 2 - v 7 ≤ 1 := join 5 2
               rcases bit 6 with h6 | h6
               · rcases bit 9 with h9 | h9
                 · rcases bit 10 with h10 | h10
                   · omega
-                  · have ap_2_10 : v 2 + v 10 ≤ 1 := apart 2 10 (by decide)
+                  · have ap_2_10 := apart 2 10 (by decide)
                     omega
                 · have jn_9_2 : v 9 + v 2 - v 11 ≤ 1 := join 9 2
                   have jn_9_5 : v 9 + v 5 - v 13 ≤ 1 := join 9 5
                   omega
-              · have ap_2_6 : v 2 + v 6 ≤ 1 := apart 2 6 (by decide)
+              · have ap_2_6 := apart 2 6 (by decide)
                 omega
-          · have ap_2_3 : v 2 + v 3 ≤ 1 := apart 2 3 (by decide)
+          · have ap_2_3 := apart 2 3 (by decide)
             omega
         · have jn_8_2 : v 8 + v 2 - v 10 ≤ 1 := join 8 2
-          have ap_2_10 : v 2 + v 10 ≤ 1 := apart 2 10 (by decide)
+          have ap_2_10 := apart 2 10 (by decide)
           omega
       · have jn_4_2 : v 4 + v 2 - v 6 ≤ 1 := join 4 2
-        have ap_2_6 : v 2 + v 6 ≤ 1 := apart 2 6 (by decide)
+        have ap_2_6 := apart 2 6 (by decide)
         omega
   · rcases bit 2 with h2 | h2
     · rcases bit 4 with h4 | h4
@@ -304,7 +285,7 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
                       omega
                   · have jn_10_1 : v 10 + v 1 - v 11 ≤ 1 := join 10 1
                     omega
-                · have ap_1_9 : v 1 + v 9 ≤ 1 := apart 1 9 (by decide)
+                · have ap_1_9 := apart 1 9 (by decide)
                   omega
               · have jn_6_1 : v 6 + v 1 - v 7 ≤ 1 := join 6 1
                 rcases bit 9 with h9 | h9
@@ -313,20 +294,20 @@ lemma layer4_3 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
                   · have jn_10_1 : v 10 + v 1 - v 11 ≤ 1 := join 10 1
                     have jn_10_6 : v 10 + v 6 - v 14 ≤ 1 := join 10 6
                     omega
-                · have ap_1_9 : v 1 + v 9 ≤ 1 := apart 1 9 (by decide)
+                · have ap_1_9 := apart 1 9 (by decide)
                   omega
-            · have ap_1_5 : v 1 + v 5 ≤ 1 := apart 1 5 (by decide)
+            · have ap_1_5 := apart 1 5 (by decide)
               omega
-          · have ap_1_3 : v 1 + v 3 ≤ 1 := apart 1 3 (by decide)
+          · have ap_1_3 := apart 1 3 (by decide)
             omega
         · have jn_8_1 : v 8 + v 1 - v 9 ≤ 1 := join 8 1
-          have ap_1_9 : v 1 + v 9 ≤ 1 := apart 1 9 (by decide)
+          have ap_1_9 := apart 1 9 (by decide)
           omega
       · have jn_4_1 : v 4 + v 1 - v 5 ≤ 1 := join 4 1
-        have ap_1_5 : v 1 + v 5 ≤ 1 := apart 1 5 (by decide)
+        have ap_1_5 := apart 1 5 (by decide)
         omega
     · have jn_2_1 : v 2 + v 1 - v 3 ≤ 1 := join 2 1
-      have ap_1_3 : v 1 + v 3 ≤ 1 := apart 1 3 (by decide)
+      have ap_1_3 := apart 1 3 (by decide)
       omega
 
 lemma layer4_4 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
@@ -335,37 +316,22 @@ lemma layer4_4 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (apart : ∀ i j, (i,j) ∈ ([(0,1),(0,2),(0,4),(0,8)] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (0 : ℤ) ≤ (-10) * v 0 + (-5) * v 1 + (-5) * v 2 + 0 * v 3 + (-5) * v 4 + 0 * v 5 + 0 * v 6 + 5 * v 7 + (-5) * v 8 + 0 * v 9 + 0 * v 10 + 5 * v 11 + 0 * v 12 + 5 * v 13 + 5 * v 14 + 10 * v 15 := by
-  have l0 : 0 ≤ v 0 := by rcases bit 0 with h|h <;> omega
-  have u0 : v 0 ≤ 1 := by rcases bit 0 with h|h <;> omega
-  have l1 : 0 ≤ v 1 := by rcases bit 1 with h|h <;> omega
-  have u1 : v 1 ≤ 1 := by rcases bit 1 with h|h <;> omega
-  have l2 : 0 ≤ v 2 := by rcases bit 2 with h|h <;> omega
-  have u2 : v 2 ≤ 1 := by rcases bit 2 with h|h <;> omega
-  have l3 : 0 ≤ v 3 := by rcases bit 3 with h|h <;> omega
-  have u3 : v 3 ≤ 1 := by rcases bit 3 with h|h <;> omega
-  have l4 : 0 ≤ v 4 := by rcases bit 4 with h|h <;> omega
-  have u4 : v 4 ≤ 1 := by rcases bit 4 with h|h <;> omega
-  have l5 : 0 ≤ v 5 := by rcases bit 5 with h|h <;> omega
-  have u5 : v 5 ≤ 1 := by rcases bit 5 with h|h <;> omega
-  have l6 : 0 ≤ v 6 := by rcases bit 6 with h|h <;> omega
-  have u6 : v 6 ≤ 1 := by rcases bit 6 with h|h <;> omega
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have l8 : 0 ≤ v 8 := by rcases bit 8 with h|h <;> omega
-  have u8 : v 8 ≤ 1 := by rcases bit 8 with h|h <;> omega
-  have l9 : 0 ≤ v 9 := by rcases bit 9 with h|h <;> omega
-  have u9 : v 9 ≤ 1 := by rcases bit 9 with h|h <;> omega
-  have l10 : 0 ≤ v 10 := by rcases bit 10 with h|h <;> omega
-  have u10 : v 10 ≤ 1 := by rcases bit 10 with h|h <;> omega
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have l12 : 0 ≤ v 12 := by rcases bit 12 with h|h <;> omega
-  have u12 : v 12 ≤ 1 := by rcases bit 12 with h|h <;> omega
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  obtain ⟨l0, u0⟩ := vbnd bit 0
+  obtain ⟨l1, u1⟩ := vbnd bit 1
+  obtain ⟨l2, u2⟩ := vbnd bit 2
+  obtain ⟨l3, u3⟩ := vbnd bit 3
+  obtain ⟨l4, u4⟩ := vbnd bit 4
+  obtain ⟨l5, u5⟩ := vbnd bit 5
+  obtain ⟨l6, u6⟩ := vbnd bit 6
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  obtain ⟨l8, u8⟩ := vbnd bit 8
+  obtain ⟨l9, u9⟩ := vbnd bit 9
+  obtain ⟨l10, u10⟩ := vbnd bit 10
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  obtain ⟨l12, u12⟩ := vbnd bit 12
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have o15 := fixed 15 (by decide)
   rcases bit 0 with h0 | h0
   · rcases bit 1 with h1 | h1
     · rcases bit 2 with h2 | h2
@@ -414,13 +380,13 @@ lemma layer4_4 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
       · rcases bit 4 with h4 | h4
         · rcases bit 8 with h8 | h8
           · omega
-          · have ap_0_8 : v 0 + v 8 ≤ 1 := apart 0 8 (by decide)
+          · have ap_0_8 := apart 0 8 (by decide)
             omega
-        · have ap_0_4 : v 0 + v 4 ≤ 1 := apart 0 4 (by decide)
+        · have ap_0_4 := apart 0 4 (by decide)
           omega
-      · have ap_0_2 : v 0 + v 2 ≤ 1 := apart 0 2 (by decide)
+      · have ap_0_2 := apart 0 2 (by decide)
         omega
-    · have ap_0_1 : v 0 + v 1 ≤ 1 := apart 0 1 (by decide)
+    · have ap_0_1 := apart 0 1 (by decide)
       omega
 
 lemma layer4_5 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
@@ -429,37 +395,22 @@ lemma layer4_5 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (_apart : ∀ i j, (i,j) ∈ ([] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (0 : ℤ) ≤ (-8) * v 0 + (-3) * v 1 + (-3) * v 2 + 2 * v 3 + (-3) * v 4 + 2 * v 5 + 2 * v 6 + 7 * v 7 + (-3) * v 8 + 2 * v 9 + 2 * v 10 + 7 * v 11 + 2 * v 12 + 7 * v 13 + 7 * v 14 + 12 * v 15 := by
-  have l0 : 0 ≤ v 0 := by rcases bit 0 with h|h <;> omega
-  have u0 : v 0 ≤ 1 := by rcases bit 0 with h|h <;> omega
-  have l1 : 0 ≤ v 1 := by rcases bit 1 with h|h <;> omega
-  have u1 : v 1 ≤ 1 := by rcases bit 1 with h|h <;> omega
-  have l2 : 0 ≤ v 2 := by rcases bit 2 with h|h <;> omega
-  have u2 : v 2 ≤ 1 := by rcases bit 2 with h|h <;> omega
-  have l3 : 0 ≤ v 3 := by rcases bit 3 with h|h <;> omega
-  have u3 : v 3 ≤ 1 := by rcases bit 3 with h|h <;> omega
-  have l4 : 0 ≤ v 4 := by rcases bit 4 with h|h <;> omega
-  have u4 : v 4 ≤ 1 := by rcases bit 4 with h|h <;> omega
-  have l5 : 0 ≤ v 5 := by rcases bit 5 with h|h <;> omega
-  have u5 : v 5 ≤ 1 := by rcases bit 5 with h|h <;> omega
-  have l6 : 0 ≤ v 6 := by rcases bit 6 with h|h <;> omega
-  have u6 : v 6 ≤ 1 := by rcases bit 6 with h|h <;> omega
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have l8 : 0 ≤ v 8 := by rcases bit 8 with h|h <;> omega
-  have u8 : v 8 ≤ 1 := by rcases bit 8 with h|h <;> omega
-  have l9 : 0 ≤ v 9 := by rcases bit 9 with h|h <;> omega
-  have u9 : v 9 ≤ 1 := by rcases bit 9 with h|h <;> omega
-  have l10 : 0 ≤ v 10 := by rcases bit 10 with h|h <;> omega
-  have u10 : v 10 ≤ 1 := by rcases bit 10 with h|h <;> omega
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have l12 : 0 ≤ v 12 := by rcases bit 12 with h|h <;> omega
-  have u12 : v 12 ≤ 1 := by rcases bit 12 with h|h <;> omega
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  obtain ⟨l0, u0⟩ := vbnd bit 0
+  obtain ⟨l1, u1⟩ := vbnd bit 1
+  obtain ⟨l2, u2⟩ := vbnd bit 2
+  obtain ⟨l3, u3⟩ := vbnd bit 3
+  obtain ⟨l4, u4⟩ := vbnd bit 4
+  obtain ⟨l5, u5⟩ := vbnd bit 5
+  obtain ⟨l6, u6⟩ := vbnd bit 6
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  obtain ⟨l8, u8⟩ := vbnd bit 8
+  obtain ⟨l9, u9⟩ := vbnd bit 9
+  obtain ⟨l10, u10⟩ := vbnd bit 10
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  obtain ⟨l12, u12⟩ := vbnd bit 12
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have o15 := fixed 15 (by decide)
   rcases bit 0 with h0 | h0
   · omega
   · rcases bit 1 with h1 | h1
@@ -514,37 +465,22 @@ lemma layer4_6 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (_apart : ∀ i j, (i,j) ∈ ([] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (0 : ℤ) ≤ (-6) * v 0 + (-1) * v 1 + (-1) * v 2 + 4 * v 3 + (-1) * v 4 + 4 * v 5 + 4 * v 6 + 9 * v 7 + (-1) * v 8 + 4 * v 9 + 4 * v 10 + 9 * v 11 + 4 * v 12 + 9 * v 13 + 9 * v 14 + 14 * v 15 := by
-  have l0 : 0 ≤ v 0 := by rcases bit 0 with h|h <;> omega
-  have u0 : v 0 ≤ 1 := by rcases bit 0 with h|h <;> omega
-  have l1 : 0 ≤ v 1 := by rcases bit 1 with h|h <;> omega
-  have u1 : v 1 ≤ 1 := by rcases bit 1 with h|h <;> omega
-  have l2 : 0 ≤ v 2 := by rcases bit 2 with h|h <;> omega
-  have u2 : v 2 ≤ 1 := by rcases bit 2 with h|h <;> omega
-  have l3 : 0 ≤ v 3 := by rcases bit 3 with h|h <;> omega
-  have u3 : v 3 ≤ 1 := by rcases bit 3 with h|h <;> omega
-  have l4 : 0 ≤ v 4 := by rcases bit 4 with h|h <;> omega
-  have u4 : v 4 ≤ 1 := by rcases bit 4 with h|h <;> omega
-  have l5 : 0 ≤ v 5 := by rcases bit 5 with h|h <;> omega
-  have u5 : v 5 ≤ 1 := by rcases bit 5 with h|h <;> omega
-  have l6 : 0 ≤ v 6 := by rcases bit 6 with h|h <;> omega
-  have u6 : v 6 ≤ 1 := by rcases bit 6 with h|h <;> omega
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have l8 : 0 ≤ v 8 := by rcases bit 8 with h|h <;> omega
-  have u8 : v 8 ≤ 1 := by rcases bit 8 with h|h <;> omega
-  have l9 : 0 ≤ v 9 := by rcases bit 9 with h|h <;> omega
-  have u9 : v 9 ≤ 1 := by rcases bit 9 with h|h <;> omega
-  have l10 : 0 ≤ v 10 := by rcases bit 10 with h|h <;> omega
-  have u10 : v 10 ≤ 1 := by rcases bit 10 with h|h <;> omega
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have l12 : 0 ≤ v 12 := by rcases bit 12 with h|h <;> omega
-  have u12 : v 12 ≤ 1 := by rcases bit 12 with h|h <;> omega
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  obtain ⟨l0, u0⟩ := vbnd bit 0
+  obtain ⟨l1, u1⟩ := vbnd bit 1
+  obtain ⟨l2, u2⟩ := vbnd bit 2
+  obtain ⟨l3, u3⟩ := vbnd bit 3
+  obtain ⟨l4, u4⟩ := vbnd bit 4
+  obtain ⟨l5, u5⟩ := vbnd bit 5
+  obtain ⟨l6, u6⟩ := vbnd bit 6
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  obtain ⟨l8, u8⟩ := vbnd bit 8
+  obtain ⟨l9, u9⟩ := vbnd bit 9
+  obtain ⟨l10, u10⟩ := vbnd bit 10
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  obtain ⟨l12, u12⟩ := vbnd bit 12
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have o15 := fixed 15 (by decide)
   omega
 
 lemma layer4_7 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
@@ -553,37 +489,22 @@ lemma layer4_7 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (_apart : ∀ i j, (i,j) ∈ ([] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (0 : ℤ) ≤ (-4) * v 0 + 1 * v 1 + 1 * v 2 + 6 * v 3 + 1 * v 4 + 6 * v 5 + 6 * v 6 + 11 * v 7 + 1 * v 8 + 6 * v 9 + 6 * v 10 + 11 * v 11 + 6 * v 12 + 11 * v 13 + 11 * v 14 + 16 * v 15 := by
-  have l0 : 0 ≤ v 0 := by rcases bit 0 with h|h <;> omega
-  have u0 : v 0 ≤ 1 := by rcases bit 0 with h|h <;> omega
-  have l1 : 0 ≤ v 1 := by rcases bit 1 with h|h <;> omega
-  have u1 : v 1 ≤ 1 := by rcases bit 1 with h|h <;> omega
-  have l2 : 0 ≤ v 2 := by rcases bit 2 with h|h <;> omega
-  have u2 : v 2 ≤ 1 := by rcases bit 2 with h|h <;> omega
-  have l3 : 0 ≤ v 3 := by rcases bit 3 with h|h <;> omega
-  have u3 : v 3 ≤ 1 := by rcases bit 3 with h|h <;> omega
-  have l4 : 0 ≤ v 4 := by rcases bit 4 with h|h <;> omega
-  have u4 : v 4 ≤ 1 := by rcases bit 4 with h|h <;> omega
-  have l5 : 0 ≤ v 5 := by rcases bit 5 with h|h <;> omega
-  have u5 : v 5 ≤ 1 := by rcases bit 5 with h|h <;> omega
-  have l6 : 0 ≤ v 6 := by rcases bit 6 with h|h <;> omega
-  have u6 : v 6 ≤ 1 := by rcases bit 6 with h|h <;> omega
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have l8 : 0 ≤ v 8 := by rcases bit 8 with h|h <;> omega
-  have u8 : v 8 ≤ 1 := by rcases bit 8 with h|h <;> omega
-  have l9 : 0 ≤ v 9 := by rcases bit 9 with h|h <;> omega
-  have u9 : v 9 ≤ 1 := by rcases bit 9 with h|h <;> omega
-  have l10 : 0 ≤ v 10 := by rcases bit 10 with h|h <;> omega
-  have u10 : v 10 ≤ 1 := by rcases bit 10 with h|h <;> omega
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have l12 : 0 ≤ v 12 := by rcases bit 12 with h|h <;> omega
-  have u12 : v 12 ≤ 1 := by rcases bit 12 with h|h <;> omega
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  obtain ⟨l0, u0⟩ := vbnd bit 0
+  obtain ⟨l1, u1⟩ := vbnd bit 1
+  obtain ⟨l2, u2⟩ := vbnd bit 2
+  obtain ⟨l3, u3⟩ := vbnd bit 3
+  obtain ⟨l4, u4⟩ := vbnd bit 4
+  obtain ⟨l5, u5⟩ := vbnd bit 5
+  obtain ⟨l6, u6⟩ := vbnd bit 6
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  obtain ⟨l8, u8⟩ := vbnd bit 8
+  obtain ⟨l9, u9⟩ := vbnd bit 9
+  obtain ⟨l10, u10⟩ := vbnd bit 10
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  obtain ⟨l12, u12⟩ := vbnd bit 12
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have o15 := fixed 15 (by decide)
   omega
 
 lemma layer4_8 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
@@ -592,37 +513,22 @@ lemma layer4_8 (v : ℕ → ℤ) (bit : ∀ i, v i=0 ∨ v i=1)
     (_apart : ∀ i j, (i,j) ∈ ([] : List (ℕ × ℕ)) → v i + v j ≤ 1)
     (fixed : ∀ i ∈ ([15] : List ℕ), v i=1) :
     (16 : ℤ) ≤ (-2) * v 0 + 3 * v 1 + 3 * v 2 + 8 * v 3 + 3 * v 4 + 8 * v 5 + 8 * v 6 + 13 * v 7 + 3 * v 8 + 8 * v 9 + 8 * v 10 + 13 * v 11 + 8 * v 12 + 13 * v 13 + 13 * v 14 + 18 * v 15 := by
-  have l0 : 0 ≤ v 0 := by rcases bit 0 with h|h <;> omega
-  have u0 : v 0 ≤ 1 := by rcases bit 0 with h|h <;> omega
-  have l1 : 0 ≤ v 1 := by rcases bit 1 with h|h <;> omega
-  have u1 : v 1 ≤ 1 := by rcases bit 1 with h|h <;> omega
-  have l2 : 0 ≤ v 2 := by rcases bit 2 with h|h <;> omega
-  have u2 : v 2 ≤ 1 := by rcases bit 2 with h|h <;> omega
-  have l3 : 0 ≤ v 3 := by rcases bit 3 with h|h <;> omega
-  have u3 : v 3 ≤ 1 := by rcases bit 3 with h|h <;> omega
-  have l4 : 0 ≤ v 4 := by rcases bit 4 with h|h <;> omega
-  have u4 : v 4 ≤ 1 := by rcases bit 4 with h|h <;> omega
-  have l5 : 0 ≤ v 5 := by rcases bit 5 with h|h <;> omega
-  have u5 : v 5 ≤ 1 := by rcases bit 5 with h|h <;> omega
-  have l6 : 0 ≤ v 6 := by rcases bit 6 with h|h <;> omega
-  have u6 : v 6 ≤ 1 := by rcases bit 6 with h|h <;> omega
-  have l7 : 0 ≤ v 7 := by rcases bit 7 with h|h <;> omega
-  have u7 : v 7 ≤ 1 := by rcases bit 7 with h|h <;> omega
-  have l8 : 0 ≤ v 8 := by rcases bit 8 with h|h <;> omega
-  have u8 : v 8 ≤ 1 := by rcases bit 8 with h|h <;> omega
-  have l9 : 0 ≤ v 9 := by rcases bit 9 with h|h <;> omega
-  have u9 : v 9 ≤ 1 := by rcases bit 9 with h|h <;> omega
-  have l10 : 0 ≤ v 10 := by rcases bit 10 with h|h <;> omega
-  have u10 : v 10 ≤ 1 := by rcases bit 10 with h|h <;> omega
-  have l11 : 0 ≤ v 11 := by rcases bit 11 with h|h <;> omega
-  have u11 : v 11 ≤ 1 := by rcases bit 11 with h|h <;> omega
-  have l12 : 0 ≤ v 12 := by rcases bit 12 with h|h <;> omega
-  have u12 : v 12 ≤ 1 := by rcases bit 12 with h|h <;> omega
-  have l13 : 0 ≤ v 13 := by rcases bit 13 with h|h <;> omega
-  have u13 : v 13 ≤ 1 := by rcases bit 13 with h|h <;> omega
-  have l14 : 0 ≤ v 14 := by rcases bit 14 with h|h <;> omega
-  have u14 : v 14 ≤ 1 := by rcases bit 14 with h|h <;> omega
-  have o15 : v 15 = 1 := fixed 15 (by decide)
+  obtain ⟨l0, u0⟩ := vbnd bit 0
+  obtain ⟨l1, u1⟩ := vbnd bit 1
+  obtain ⟨l2, u2⟩ := vbnd bit 2
+  obtain ⟨l3, u3⟩ := vbnd bit 3
+  obtain ⟨l4, u4⟩ := vbnd bit 4
+  obtain ⟨l5, u5⟩ := vbnd bit 5
+  obtain ⟨l6, u6⟩ := vbnd bit 6
+  obtain ⟨l7, u7⟩ := vbnd bit 7
+  obtain ⟨l8, u8⟩ := vbnd bit 8
+  obtain ⟨l9, u9⟩ := vbnd bit 9
+  obtain ⟨l10, u10⟩ := vbnd bit 10
+  obtain ⟨l11, u11⟩ := vbnd bit 11
+  obtain ⟨l12, u12⟩ := vbnd bit 12
+  obtain ⟨l13, u13⟩ := vbnd bit 13
+  obtain ⟨l14, u14⟩ := vbnd bit 14
+  have o15 := fixed 15 (by decide)
   omega
 
 open Finset UnionClosed

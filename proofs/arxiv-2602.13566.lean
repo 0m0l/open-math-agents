@@ -2,27 +2,27 @@ import OMAStatements.S_arxiv_2602_13566
 
 namespace OMA.PatternStability
 
-noncomputable def partner {I : Type} (r : I → I → Prop) (i : I) : I := by
+noncomputable def prtn {I : Type} (r : I → I → Prop) (i : I) : I := by
   classical
   exact if h : ∃ j, r i j then Classical.choose h else i
 
 theorem partner_eq {I : Type} {r : I → I → Prop}
     (unique : ∀ i j k, r i j → r i k → j = k) {i j : I} (h : r i j) :
-    partner r i = j := by
+    prtn r i = j := by
   classical
-  unfold partner
+  unfold prtn
   rw [dif_pos (show ∃ k, r i k from ⟨j, h⟩)]
   exact unique _ _ _ (Classical.choose_spec _) h
 
 theorem partner_none {I : Type} {r : I → I → Prop} {i : I}
-    (h : ¬ ∃ j, r i j) : partner r i = i := by
+    (h : ¬ ∃ j, r i j) : prtn r i = i := by
   classical
-  simp [partner, h]
+  simp [prtn, h]
 
 theorem partner_inv {I : Type} {r : I → I → Prop}
     (unique : ∀ i j k, r i j → r i k → j = k)
     (symmetric : ∀ i j, r i j → r j i) :
-    Function.Involutive (partner r) := by
+    Function.Involutive (prtn r) := by
   intro i
   by_cases existsMate : ∃ j, r i j
   · obtain ⟨j, edge⟩ := existsMate
@@ -32,20 +32,20 @@ theorem partner_inv {I : Type} {r : I → I → Prop}
 noncomputable def pairing {I : Type} {r : I → I → Prop}
     (unique : ∀ i j k, r i j → r i k → j = k)
     (symmetric : ∀ i j, r i j → r j i) : Equiv.Perm I :=
-  ⟨partner r, partner r, partner_inv unique symmetric, partner_inv unique symmetric⟩
+  ⟨prtn r, prtn r, partner_inv unique symmetric, partner_inv unique symmetric⟩
 
-def Paired {I : Type} (edges : I → I → Prop) (w : I → ℕ) (a : ℕ) (i j : I) : Prop :=
+def Prd {I : Type} (edges : I → I → Prop) (w : I → ℕ) (a : ℕ) (i j : I) : Prop :=
   (edges i j ∧ w i = a ∧ w j = a+1) ∨ (edges j i ∧ w j = a ∧ w i = a+1)
 
 theorem paired_symm {I : Type} (edges : I → I → Prop) (w : I → ℕ) (a : ℕ) :
-    ∀ i j, Paired edges w a i j → Paired edges w a j i := by
+    ∀ i j, Prd edges w a i j → Prd edges w a j i := by
   intro i j h
   exact h.elim Or.inr Or.inl
 
 theorem paired_unique {I : Type} (edges : I → I → Prop)
     (next : ∀ i j k, edges i j → edges i k → j = k)
     (last : ∀ i j k, edges j i → edges k i → j = k)
-    (w : I → ℕ) (a : ℕ) : ∀ i j k, Paired edges w a i j → Paired edges w a i k → j = k := by
+    (w : I → ℕ) (a : ℕ) : ∀ i j k, Prd edges w a i j → Prd edges w a i k → j = k := by
   intro i j k hj hk
   rcases hj with ⟨outJ, hij, _⟩ | ⟨inJ, _, hij⟩ <;>
     rcases hk with ⟨outK, hik, _⟩ | ⟨inK, _, hik⟩
@@ -55,13 +55,13 @@ theorem paired_unique {I : Type} (edges : I → I → Prop)
   · exact last i j k inJ inK
 
 noncomputable def paint {I : Type} (edges : I → I → Prop) (a : ℕ) (w : I → ℕ) (i : I) : ℕ :=
-  Equiv.swap a (a+1) (w (partner (Paired edges w a) i))
+  Equiv.swap a (a+1) (w (prtn (Prd edges w a) i))
 
 theorem paint_matched {I : Type} {edges : I → I → Prop}
     (next : ∀ i j k, edges i j → edges i k → j = k)
     (last : ∀ i j k, edges j i → edges k i → j = k)
     {w : I → ℕ} {a : ℕ} {i j : I}
-    (h : Paired edges w a i j) :
+    (h : Prd edges w a i j) :
     paint edges a w i = w i := by
   unfold paint
   rw [partner_eq (paired_unique edges next last w a) h]
@@ -72,7 +72,7 @@ theorem paint_choice {I : Type} {edges : I → I → Prop}
     (last : ∀ i j k, edges j i → edges k i → j = k)
     (w : I → ℕ) (a : ℕ) (i : I) :
     paint edges a w i = w i ∨ paint edges a w i = Equiv.swap a (a+1) (w i) := by
-  by_cases mate : ∃ j, Paired edges w a i j
+  by_cases mate : ∃ j, Prd edges w a i j
   · obtain ⟨j, hj⟩ := mate
     exact Or.inl (paint_matched next last hj)
   · exact Or.inr (by simp [paint, partner_none mate])
@@ -91,7 +91,7 @@ theorem paint_valid {I : Type} {edges : I → I → Prop}
     ∀ i j, edges i j → paint edges a w i < paint edges a w j := by
   intro i j edge
   by_cases both : w i = a ∧ w j = a+1
-  · have pair : Paired edges w a i j := Or.inl ⟨edge, both.1, both.2⟩
+  · have pair : Prd edges w a i j := Or.inl ⟨edge, both.1, both.2⟩
     rw [paint_matched next last pair, paint_matched next last (paired_symm edges w a i j pair)]
     exact valid i j edge
   · exact color_mono a (w i) (w j) _ _ (valid i j edge) both
@@ -118,7 +118,7 @@ theorem paint_pairs {I : Type} {edges : I → I → Prop}
     (next : ∀ i j k, edges i j → edges i k → j = k)
     (last : ∀ i j k, edges j i → edges k i → j = k)
     {w : I → ℕ} (a : ℕ) (valid : ∀ i j, edges i j → w i < w j) :
-    Paired edges (paint edges a w) a = Paired edges w a := by
+    Prd edges (paint edges a w) a = Prd edges w a := by
   funext i j
   apply propext
   constructor
@@ -128,7 +128,7 @@ theorem paint_pairs {I : Type} {edges : I → I → Prop}
   · intro h
     have li := paint_matched next last h
     have lj := paint_matched next last (paired_symm edges w a i j h)
-    unfold Paired at h ⊢
+    unfold Prd at h ⊢
     rwa [li, lj]
 
 theorem paint_twice {I : Type} {edges : I → I → Prop}
@@ -137,28 +137,26 @@ theorem paint_twice {I : Type} {edges : I → I → Prop}
     {w : I → ℕ} (a : ℕ) (valid : ∀ i j, edges i j → w i < w j) :
     paint edges a (paint edges a w) = w := by
   funext i
-  change Equiv.swap a (a+1) (paint edges a w (partner (Paired edges (paint edges a w) a) i)) = w i
+  change Equiv.swap a (a+1) (paint edges a w (prtn (Prd edges (paint edges a w) a) i)) = w i
   rw [paint_pairs next last a valid]
   change Equiv.swap a (a+1) (Equiv.swap a (a+1)
-    (w (partner (Paired edges w a) (partner (Paired edges w a) i)))) = w i
+    (w (prtn (Prd edges w a) (prtn (Prd edges w a) i)))) = w i
   rw [partner_inv (paired_unique edges next last w a) (paired_symm edges w a) i]
   simp
 
-end OMA.PatternStability
 
-namespace OMA.PatternStability
 
-def ascending (w : ℕ → ℕ) (j : ℕ) : Prop :=
+def asc (w : ℕ → ℕ) (j : ℕ) : Prop :=
   w j < w (j+1) ∧ w (j+1) < w (j+2) ∧ w (j+2) < w (j+3) ∧ w (j+3) < w (j+4)
 
-def crooked (w : ℕ → ℕ) (j : ℕ) : Prop :=
+def crk (w : ℕ → ℕ) (j : ℕ) : Prop :=
   w j < w (j+1) ∧ w (j+1) < w (j+3) ∧ w (j+3) < w (j+2) ∧ w (j+2) < w (j+4)
 
-def Separated (S : Finset ℕ) : Prop :=
+def Sep (S : Finset ℕ) : Prop :=
   ∀ j ∈ S, ∀ k ∈ S, j < k → j+3 ≤ k
 
 theorem crooked_separated (w : ℕ → ℕ) (S : Finset ℕ)
-    (marked : ∀ j ∈ S, crooked w j) : Separated S := by
+    (marked : ∀ j ∈ S, crk w j) : Sep S := by
   intro j hj k hk hlt
   by_contra! close
   have step : k = j+1 ∨ k = j+2 := by omega
@@ -171,7 +169,7 @@ theorem crooked_separated (w : ℕ → ℕ) (S : Finset ℕ)
   · have a : w (j+2) < w (j+3) := order.1
     omega
 
-private theorem same_near {S : Finset ℕ} (sep : Separated S) {a b : ℕ}
+private theorem same_near {S : Finset ℕ} (sep : Sep S) {a b : ℕ}
     (ha : a ∈ S) (hb : b ∈ S) (left : a < b+3) (right : b < a+3) : a = b := by
   rcases lt_trichotomy a b with h | h | h
   · have lower := sep a ha b hb h
@@ -180,19 +178,19 @@ private theorem same_near {S : Finset ℕ} (sep : Separated S) {a b : ℕ}
   · have lower := sep b hb a ha h
     omega
 
-def Slots {n : ℕ} (S : Finset ℕ) (i k : Fin n) : Prop :=
+def Slt {n : ℕ} (S : Finset ℕ) (i k : Fin n) : Prop :=
   ∃ j ∈ S, (i.val = j+2 ∧ k.val = j+3) ∨ (i.val = j+3 ∧ k.val = j+2)
 
 theorem slots_symm {n : ℕ} (S : Finset ℕ) :
-    ∀ i k : Fin n, Slots S i k → Slots S k i := by
+    ∀ i k : Fin n, Slt S i k → Slt S k i := by
   intro i k h
   obtain ⟨j, hj, orientation⟩ := h
   rcases orientation with ⟨hi, hk⟩ | ⟨hi, hk⟩
   · exact ⟨j, hj, Or.inr ⟨hk, hi⟩⟩
   · exact ⟨j, hj, Or.inl ⟨hk, hi⟩⟩
 
-theorem slots_unique {n : ℕ} {S : Finset ℕ} (sep : Separated S) :
-    ∀ i j k : Fin n, Slots S i j → Slots S i k → j = k := by
+theorem slots_unique {n : ℕ} {S : Finset ℕ} (sep : Sep S) :
+    ∀ i j k : Fin n, Slt S i j → Slt S i k → j = k := by
   intro i j k hj hk
   obtain ⟨a, ha, left⟩ := hj
   obtain ⟨b, hb, right⟩ := hk
@@ -206,44 +204,44 @@ theorem slots_unique {n : ℕ} {S : Finset ℕ} (sep : Separated S) :
     omega
   · omega
 
-def readAt {n : ℕ} (w : Fin n → ℕ) (i : ℕ) : ℕ :=
+def rAt {n : ℕ} (w : Fin n → ℕ) (i : ℕ) : ℕ :=
   if h : i < n then w ⟨i, h⟩ else 0
 
 noncomputable def twist {n : ℕ} (S : Finset ℕ) (w : Fin n → ℕ) (i : Fin n) : ℕ :=
-  w (partner (Slots S) i)
+  w (prtn (Slt S) i)
 
-theorem twist_twice {n : ℕ} {S : Finset ℕ} (sep : Separated S) (w : Fin n → ℕ) :
+theorem twist_twice {n : ℕ} {S : Finset ℕ} (sep : Sep S) (w : Fin n → ℕ) :
     twist S (twist S w) = w := by
   funext i
-  change w (partner (Slots S) (partner (Slots S) i)) = w i
+  change w (prtn (Slt S) (prtn (Slt S) i)) = w i
   rw [partner_inv (slots_unique sep) (slots_symm S) i]
 
 private theorem fixed_slot {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ} {i : ℕ}
-    (hi : i < n) (free : ¬ ∃ k : Fin n, Slots S ⟨i, hi⟩ k) :
-    readAt (twist S w) i = readAt w i := by
-  simp [readAt, hi, twist, partner_none free]
+    (hi : i < n) (free : ¬ ∃ k : Fin n, Slt S ⟨i, hi⟩ k) :
+    rAt (twist S w) i = rAt w i := by
+  simp [rAt, hi, twist, partner_none free]
 
 private theorem moved_slot {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ} {i k : ℕ}
-    (sep : Separated S) (hi : i < n) (hk : k < n) (pair : Slots S ⟨i, hi⟩ ⟨k, hk⟩) :
-    readAt (twist S w) i = readAt w k := by
-  simp [readAt, hi, hk, twist, partner_eq (slots_unique sep) pair]
+    (sep : Sep S) (hi : i < n) (hk : k < n) (pair : Slt S ⟨i, hi⟩ ⟨k, hk⟩) :
+    rAt (twist S w) i = rAt w k := by
+  simp [rAt, hi, hk, twist, partner_eq (slots_unique sep) pair]
 
 private theorem no_offset {n : ℕ} {S : Finset ℕ} {i : ℕ} (hi : i < n)
     (avoid : ∀ s ∈ S, i ≠ s+2 ∧ i ≠ s+3) :
-    ¬ ∃ k : Fin n, Slots S ⟨i, hi⟩ k := by
+    ¬ ∃ k : Fin n, Slt S ⟨i, hi⟩ k := by
   rintro ⟨k, s, hs, h⟩
   rcases h with ⟨he, _⟩ | ⟨he, _⟩
   · exact (avoid s hs).1 he
   · exact (avoid s hs).2 he
 
 theorem twist_slots {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ} {j : ℕ}
-    (sep : Separated S) (mark : j ∈ S) (bound : j+4 < n) :
-    (readAt (twist S w) j = readAt w j ∨
-      ∃ k ∈ S, k+3 = j ∧ readAt (twist S w) j = readAt w (j-1)) ∧
-    readAt (twist S w) (j+1) = readAt w (j+1) ∧
-    readAt (twist S w) (j+2) = readAt w (j+3) ∧
-    readAt (twist S w) (j+3) = readAt w (j+2) ∧
-    readAt (twist S w) (j+4) = readAt w (j+4) := by
+    (sep : Sep S) (mark : j ∈ S) (bound : j+4 < n) :
+    (rAt (twist S w) j = rAt w j ∨
+      ∃ k ∈ S, k+3 = j ∧ rAt (twist S w) j = rAt w (j-1)) ∧
+    rAt (twist S w) (j+1) = rAt w (j+1) ∧
+    rAt (twist S w) (j+2) = rAt w (j+3) ∧
+    rAt (twist S w) (j+3) = rAt w (j+2) ∧
+    rAt (twist S w) (j+4) = rAt w (j+4) := by
   have chk : ∀ k ∈ S, k < j+3 → j < k+3 → k = j := fun k hk l r =>
     same_near sep hk mark l r
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -282,12 +280,12 @@ theorem twist_slots {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ} {j : ℕ}
       omega
 
 theorem twist_crooked {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
-    (sep : Separated S) (within : ∀ j ∈ S, j+4 < n)
-    (marks : ∀ j ∈ S, crooked (readAt w) j) :
-    ∀ j ∈ S, ascending (readAt (twist S w)) j := by
+    (sep : Sep S) (within : ∀ j ∈ S, j+4 < n)
+    (marks : ∀ j ∈ S, crk (rAt w) j) :
+    ∀ j ∈ S, asc (rAt (twist S w)) j := by
   intro j hj
   obtain ⟨first, e1, e2, e3, e4⟩ := twist_slots (w := w) sep hj (within j hj)
-  unfold ascending
+  unfold asc
   rw [e1, e2, e3, e4]
   refine ⟨?_, (marks j hj).2⟩
   rcases first with kept | ⟨k, hk, before, moved⟩
@@ -297,12 +295,12 @@ theorem twist_crooked {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
     exact (marks k hk).2.2.2
 
 theorem twist_ascending {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
-    (sep : Separated S) (within : ∀ j ∈ S, j+4 < n)
-    (marks : ∀ j ∈ S, ascending (readAt w) j) :
-    ∀ j ∈ S, crooked (readAt (twist S w)) j := by
+    (sep : Sep S) (within : ∀ j ∈ S, j+4 < n)
+    (marks : ∀ j ∈ S, asc (rAt w) j) :
+    ∀ j ∈ S, crk (rAt (twist S w)) j := by
   intro j hj
   obtain ⟨first, e1, e2, e3, e4⟩ := twist_slots (w := w) sep hj (within j hj)
-  unfold crooked
+  unfold crk
   rw [e1, e2, e3, e4]
   refine ⟨?_, (marks j hj).2⟩
   rcases first with kept | ⟨k, hk, before, moved⟩
@@ -311,35 +309,33 @@ theorem twist_ascending {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
   · rw [moved, show j-1 = k+2 by omega, show j+1 = k+4 by omega]
     exact lt_trans (marks k hk).2.2.1 (marks k hk).2.2.2
 
-end OMA.PatternStability
 
-namespace OMA.PatternStability
 
-def Covered {n : ℕ} (S : Finset ℕ) (i j : Fin n) : Prop :=
+def Cvd {n : ℕ} (S : Finset ℕ) (i j : Fin n) : Prop :=
   j.val = i.val+1 ∧ ∃ s ∈ S, s ≤ i.val ∧ i.val < s+4
 
 theorem covered_next {n : ℕ} (S : Finset ℕ) :
-    ∀ i j k : Fin n, Covered S i j → Covered S i k → j = k := by
+    ∀ i j k : Fin n, Cvd S i j → Cvd S i k → j = k := by
   intro i j k h₁ h₂
   exact Fin.ext (h₁.1.trans h₂.1.symm)
 
 theorem covered_last {n : ℕ} (S : Finset ℕ) :
-    ∀ i j k : Fin n, Covered S j i → Covered S k i → j = k := by
+    ∀ i j k : Fin n, Cvd S j i → Cvd S k i → j = k := by
   intro i j k h₁ h₂
   apply Fin.ext
   have a := h₁.1
   have b := h₂.1
   omega
 
-theorem ascending_edges {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
+theorem ascE {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
     (within : ∀ s ∈ S, s+4 < n) :
-    (∀ s ∈ S, ascending (readAt w) s) ↔ ∀ i j, Covered S i j → w i < w j := by
+    (∀ s ∈ S, asc (rAt w) s) ↔ ∀ i j, Cvd S i j → w i < w j := by
   constructor
   · intro asc i j edge
     obtain ⟨consecutive, s, hs, lower, upper⟩ := edge
     have index : i.val = s ∨ i.val = s+1 ∨ i.val = s+2 ∨ i.val = s+3 := by omega
     have localOrder := asc s hs
-    have target : readAt w i.val < readAt w (i.val+1) := by
+    have target : rAt w i.val < rAt w (i.val+1) := by
       rcases index with eq | eq | eq | eq
       · rw [eq]
         exact localOrder.1
@@ -350,55 +346,53 @@ theorem ascending_edges {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
       · rw [eq]
         exact localOrder.2.2.2
     rw [← consecutive] at target
-    simpa [readAt, i.isLt, j.isLt] using target
+    simpa [rAt, i.isLt, j.isLt] using target
   · intro order s hs
     have step (k : ℕ) (lower : s ≤ k) (upper : k < s+4) :
-        readAt w k < readAt w (k+1) := by
+        rAt w k < rAt w (k+1) := by
       have bound := within s hs
       have kLt : k < n := by omega
       have nextLt : k+1 < n := by omega
-      simpa [readAt, kLt, nextLt] using
+      simpa [rAt, kLt, nextLt] using
         order ⟨k, kLt⟩ ⟨k+1, nextLt⟩ ⟨rfl, s, hs, lower, upper⟩
     exact ⟨step s le_rfl (by omega), step (s+1) (by omega) (by omega),
       step (s+2) (by omega) (by omega), step (s+3) (by omega) (by omega)⟩
 
 noncomputable def recolor {n : ℕ} (S : Finset ℕ) (a : ℕ) (w : Fin n → ℕ) : Fin n → ℕ :=
-  twist S (paint (Covered S) a (twist S w))
+  twist S (paint (Cvd S) a (twist S w))
 
 theorem recolor_valid {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
-    (sep : Separated S) (within : ∀ j ∈ S, j+4 < n)
-    (a : ℕ) (marks : ∀ j ∈ S, crooked (readAt w) j) :
-    ∀ j ∈ S, crooked (readAt (recolor S a w)) j := by
-  have order := (ascending_edges within).mp (twist_crooked sep within marks)
+    (sep : Sep S) (within : ∀ j ∈ S, j+4 < n)
+    (a : ℕ) (marks : ∀ j ∈ S, crk (rAt w) j) :
+    ∀ j ∈ S, crk (rAt (recolor S a w)) j := by
+  have order := (ascE within).mp (twist_crooked sep within marks)
   have after := paint_valid (covered_next S) (covered_last S) a order
-  exact twist_ascending sep within ((ascending_edges within).mpr after)
+  exact twist_ascending sep within ((ascE within).mpr after)
 
 theorem recolor_twice {n : ℕ} {S : Finset ℕ} {w : Fin n → ℕ}
-    (sep : Separated S) (within : ∀ j ∈ S, j+4 < n)
-    (a : ℕ) (marks : ∀ j ∈ S, crooked (readAt w) j) :
+    (sep : Sep S) (within : ∀ j ∈ S, j+4 < n)
+    (a : ℕ) (marks : ∀ j ∈ S, crk (rAt w) j) :
     recolor S a (recolor S a w) = w := by
-  have order := (ascending_edges within).mp (twist_crooked sep within marks)
+  have order := (ascE within).mp (twist_crooked sep within marks)
   unfold recolor
   rw [twist_twice sep, paint_twice (covered_next S) (covered_last S) a order, twist_twice sep]
 
-theorem twist_perm {n : ℕ} {S : Finset ℕ} (sep : Separated S) (w : Fin n → ℕ) :
+theorem twist_perm {n : ℕ} {S : Finset ℕ} (sep : Sep S) (w : Fin n → ℕ) :
     (List.ofFn (twist S w)).Perm (List.ofFn w) := by
   exact (pairing (slots_unique sep) (slots_symm S)).ofFn_comp_perm w
 
 theorem paint_perm {n : ℕ} (S : Finset ℕ) (a : ℕ) (w : Fin n → ℕ) :
-    (List.ofFn (paint (Covered S) a w)).Perm ((List.ofFn w).map (Equiv.swap a (a+1))) := by
+    (List.ofFn (paint (Cvd S) a w)).Perm ((List.ofFn w).map (Equiv.swap a (a+1))) := by
   rw [List.map_ofFn]
-  exact (pairing (paired_unique (Covered S) (covered_next S) (covered_last S) w a)
-    (paired_symm (Covered S) w a)).ofFn_comp_perm (Equiv.swap a (a+1) ∘ w)
+  exact (pairing (paired_unique (Cvd S) (covered_next S) (covered_last S) w a)
+    (paired_symm (Cvd S) w a)).ofFn_comp_perm (Equiv.swap a (a+1) ∘ w)
 
-theorem recolor_perm {n : ℕ} {S : Finset ℕ} (sep : Separated S) (a : ℕ) (w : Fin n → ℕ) :
+theorem recolor_perm {n : ℕ} {S : Finset ℕ} (sep : Sep S) (a : ℕ) (w : Fin n → ℕ) :
     (List.ofFn (recolor S a w)).Perm ((List.ofFn w).map (Equiv.swap a (a+1))) := by
   exact ((twist_perm sep _).trans (paint_perm S a (twist S w))).trans
     ((twist_perm sep w).map (Equiv.swap a (a+1)))
 
-end OMA.PatternStability
 
-namespace OMA.PatternStability
 
 theorem coarsen {α ι : Type} [DecidableEq ι]
     (A : Finset α) (f : α → Finset ι) (P : Finset ι)
@@ -475,9 +469,7 @@ theorem cardinalityClass {α ι : Type} [DecidableEq ι]
   exact exactCard A B f g P fWithin gWithin marked T
     (Finset.mem_powerset.mp (Finset.mem_filter.mp hT).1)
 
-end OMA.PatternStability
 
-namespace OMA.PatternStability
 
 private def spread (base : ℕ) : List ℕ → List ℕ
   | [] => []
@@ -524,15 +516,15 @@ private theorem spread_recolor (before : List ℕ) (base aCount bCount : ℕ) (a
       show base+(rest.length+1) = base+1+rest.length by omega]
     exact (ih (base+1)).append_left (List.replicate x base)
 
-private def wordsSet (k : List ℕ) : Finset (List ℕ) :=
+private def wSt (k : List ℕ) : Finset (List ℕ) :=
   (OMA.S_arxiv_2602_13566.words k).toFinset
 
 private theorem words_membership (k w : List ℕ) :
-    w ∈ wordsSet k ↔ w.Perm (spread 0 k) := by
+    w ∈ wSt k ↔ w.Perm (spread 0 k) := by
   rw [spread_idx]
-  simp [wordsSet, OMA.S_arxiv_2602_13566.words, List.mem_permutations]
+  simp [wSt, OMA.S_arxiv_2602_13566.words, List.mem_permutations]
 
-private theorem word_length {k w : List ℕ} (member : w ∈ wordsSet k) :
+private theorem word_length {k w : List ℕ} (member : w ∈ wSt k) :
     w.length = (spread 0 k).length :=
   ((words_membership k w).mp member).length_eq
 
@@ -546,44 +538,42 @@ private theorem getD_inside {w : List ℕ} {i : ℕ} (bound : i < w.length) :
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem bound]
   rfl
 
-private def indexed (n : ℕ) (w : List ℕ) (i : Fin n) : ℕ :=
+private def idx (n : ℕ) (w : List ℕ) (i : Fin n) : ℕ :=
   w.getD i.val 0
 
 private theorem indexed_ofFn {n : ℕ} (values : Fin n → ℕ) :
-    indexed n (List.ofFn values) = values := by
+    idx n (List.ofFn values) = values := by
   funext i
-  unfold indexed
+  unfold idx
   rw [getD_inside (by simp [i.isLt]), List.getElem_ofFn]
 
 private theorem collect_indexed {n : ℕ} {w : List ℕ} (hlen : w.length = n) :
-    List.ofFn (indexed n w) = w := by
+    List.ofFn (idx n w) = w := by
   subst n
-  have eq : indexed w.length w = w.get := by
+  have eq : idx w.length w = w.get := by
     funext i
     exact getD_inside i.isLt
   rw [eq, List.ofFn_get]
 
 private theorem indexed_read {n : ℕ} {w : List ℕ} (h : w.length = n)
-    (i : ℕ) : readAt (indexed n w) i = w.getD i 0 := by
-  unfold readAt indexed
+    (i : ℕ) : rAt (idx n w) i = w.getD i 0 := by
+  unfold rAt idx
   split
   · rfl
   · rename_i outside
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]
     rfl
 
-end OMA.PatternStability
 
-namespace OMA.PatternStability
 
-private def testPattern : List ℕ := [0, 1, 3, 2, 4]
+private def tPat : List ℕ := [0, 1, 3, 2, 4]
 
 private theorem window_iff (w : List ℕ) (j : ℕ) :
-    (let f := (w.drop j).take testPattern.length
-     f.length = testPattern.length ∧
-      ∀ a < testPattern.length, ∀ b < testPattern.length,
-        (f.getD a 0 < f.getD b 0 ↔ testPattern.getD a 0 < testPattern.getD b 0)) ↔
-    j+4 < w.length ∧ crooked (fun i => w.getD i 0) j := by
+    (let f := (w.drop j).take tPat.length
+     f.length = tPat.length ∧
+      ∀ a < tPat.length, ∀ b < tPat.length,
+        (f.getD a 0 < f.getD b 0 ↔ tPat.getD a 0 < tPat.getD b 0)) ↔
+    j+4 < w.length ∧ crk (fun i => w.getD i 0) j := by
   let f := (w.drop j).take 5
   have len : f.length = 5 ↔ j+4 < w.length := by
     simp only [f, List.length_take, List.length_drop]
@@ -596,7 +586,7 @@ private theorem window_iff (w : List ℕ) (j : ℕ) :
     simp [f]
   change (f.length = 5 ∧
     ∀ a < 5, ∀ b < 5, (f.getD a 0 < f.getD b 0 ↔
-      testPattern.getD a 0 < testPattern.getD b 0)) ↔ _
+      tPat.getD a 0 < tPat.getD b 0)) ↔ _
   constructor
   · rintro ⟨h, order⟩
     have bound := len.mp h
@@ -615,21 +605,21 @@ private theorem window_iff (w : List ℕ) (j : ℕ) :
     intro a ha b hb
     rw [point bound a ha, point bound b hb]
     interval_cases a <;> interval_cases b <;>
-      simp [testPattern, List.getD] <;> omega
+      simp [tPat, List.getD] <;> omega
 
-private noncomputable def positions (w : List ℕ) : Finset ℕ := by
+private noncomputable def posn (w : List ℕ) : Finset ℕ := by
   classical
   exact (Finset.range w.length).filter fun j =>
-    j+4 < w.length ∧ crooked (fun i => w.getD i 0) j
+    j+4 < w.length ∧ crk (fun i => w.getD i 0) j
 
 private theorem mem_positions (w : List ℕ) (j : ℕ) :
-    j ∈ positions w ↔ j+4 < w.length ∧ crooked (fun i => w.getD i 0) j := by
+    j ∈ posn w ↔ j+4 < w.length ∧ crk (fun i => w.getD i 0) j := by
   classical
-  simp only [positions, Finset.mem_filter, Finset.mem_range]
+  simp only [posn, Finset.mem_filter, Finset.mem_range]
   exact ⟨fun h => h.2, fun h => ⟨by have upper := h.1; omega, h⟩⟩
 
 private theorem occurrences_eq (w : List ℕ) :
-    OMA.S_arxiv_2602_13566.occurrences testPattern w = (positions w).card := by
+    OMA.S_arxiv_2602_13566.occurrences tPat w = (posn w).card := by
   unfold OMA.S_arxiv_2602_13566.occurrences
   rw [← List.toFinset_card_of_nodup (List.Nodup.sublist List.filter_sublist List.nodup_range)]
   congr 1
@@ -639,8 +629,8 @@ private theorem occurrences_eq (w : List ℕ) :
   exact ⟨fun h => h.2, fun h => ⟨by have upper := h.1; omega, h⟩⟩
 
 private theorem count_eq (k : List ℕ) (count : ℕ) :
-    OMA.S_arxiv_2602_13566.count testPattern k count =
-      ((wordsSet k).filter fun w => (positions w).card = count).card := by
+    OMA.S_arxiv_2602_13566.count tPat k count =
+      ((wSt k).filter fun w => (posn w).card = count).card := by
   classical
   have distinct : (OMA.S_arxiv_2602_13566.words k).Nodup := by
     unfold OMA.S_arxiv_2602_13566.words
@@ -649,49 +639,47 @@ private theorem count_eq (k : List ℕ) (count : ℕ) :
   rw [← List.toFinset_card_of_nodup (List.Nodup.sublist List.filter_sublist distinct)]
   congr 1
   ext w
-  simp [wordsSet, occurrences_eq]
+  simp [wSt, occurrences_eq]
 
-end OMA.PatternStability
 
-namespace OMA.PatternStability
 
 private theorem indexed_marks {n : ℕ} {S : Finset ℕ} {w : List ℕ}
-    (length : w.length = n) (marks : S ⊆ positions w) :
-    ∀ j ∈ S, crooked (readAt (indexed n w)) j := by
+    (length : w.length = n) (marks : S ⊆ posn w) :
+    ∀ j ∈ S, crk (rAt (idx n w)) j := by
   intro j hj
-  simpa only [crooked, indexed_read length] using ((mem_positions w j).mp (marks hj)).2
+  simpa only [crk, indexed_read length] using ((mem_positions w j).mp (marks hj)).2
 
 private noncomputable def changeWord (n : ℕ) (S : Finset ℕ) (a : ℕ) (w : List ℕ) : List ℕ :=
-  List.ofFn (recolor S a (indexed n w))
+  List.ofFn (recolor S a (idx n w))
 
 private theorem changed_marks {n : ℕ} {S : Finset ℕ} {w : List ℕ}
-    (length : w.length = n) (marks : S ⊆ positions w)
-    (within : ∀ j ∈ S, j+4 < n) (sep : Separated S) (a : ℕ) :
-    S ⊆ positions (changeWord n S a w) := by
+    (length : w.length = n) (marks : S ⊆ posn w)
+    (within : ∀ j ∈ S, j+4 < n) (sep : Sep S) (a : ℕ) :
+    S ⊆ posn (changeWord n S a w) := by
   intro j hj
   have newLength : (changeWord n S a w).length = n := by simp [changeWord]
   have newRead (i : ℕ) :
-      (changeWord n S a w).getD i 0 = readAt (recolor S a (indexed n w)) i := by
+      (changeWord n S a w).getD i 0 = rAt (recolor S a (idx n w)) i := by
     rw [← indexed_read newLength i, changeWord, indexed_ofFn]
   apply (mem_positions _ j).mpr
   refine ⟨by rw [newLength]; exact within j hj, ?_⟩
-  simpa only [crooked, newRead] using
+  simpa only [crk, newRead] using
     recolor_valid sep within a (indexed_marks length marks) j hj
 
 private theorem change_twice {n : ℕ} {S : Finset ℕ} {w : List ℕ}
-    (length : w.length = n) (marks : S ⊆ positions w)
-    (within : ∀ j ∈ S, j+4 < n) (sep : Separated S) (a : ℕ) :
+    (length : w.length = n) (marks : S ⊆ posn w)
+    (within : ∀ j ∈ S, j+4 < n) (sep : Sep S) (a : ℕ) :
     changeWord n S a (changeWord n S a w) = w := by
   unfold changeWord
   rw [indexed_ofFn, recolor_twice sep within a (indexed_marks length marks)]
   exact collect_indexed length
 
-private theorem changed_letters (before : List ℕ) (x y : ℕ) (after : List ℕ)
+private theorem chgL (before : List ℕ) (x y : ℕ) (after : List ℕ)
     {n : ℕ} {S : Finset ℕ} {w : List ℕ}
-    (length : w.length = n) (sep : Separated S)
-    (member : w ∈ wordsSet (before ++ x :: y :: after)) :
-    changeWord n S before.length w ∈ wordsSet (before ++ y :: x :: after) := by
-  have swapped := recolor_perm sep before.length (indexed n w)
+    (length : w.length = n) (sep : Sep S)
+    (member : w ∈ wSt (before ++ x :: y :: after)) :
+    changeWord n S before.length w ∈ wSt (before ++ y :: x :: after) := by
+  have swapped := recolor_perm sep before.length (idx n w)
   rw [collect_indexed length] at swapped
   have listed := ((words_membership _ _).mp member).map
     (Equiv.swap before.length (before.length+1))
@@ -700,8 +688,8 @@ private theorem changed_letters (before : List ℕ) (x y : ℕ) (after : List �
   exact (words_membership _ _).mpr (swapped.trans (listed.trans arrangement))
 
 private theorem marked_shape {n : ℕ} {S : Finset ℕ} {w : List ℕ}
-    (length : w.length = n) (marks : S ⊆ positions w) :
-    (∀ j ∈ S, j+4 < n) ∧ Separated S := by
+    (length : w.length = n) (marks : S ⊆ posn w) :
+    (∀ j ∈ S, j+4 < n) ∧ Sep S := by
   refine ⟨?_, crooked_separated (fun i => w.getD i 0) S ?_⟩
   · intro j hj
     rw [← length]
@@ -709,60 +697,60 @@ private theorem marked_shape {n : ℕ} {S : Finset ℕ} {w : List ℕ}
   · intro j hj
     exact ((mem_positions w j).mp (marks hj)).2
 
-private noncomputable def markedWords (k : List ℕ) (S : Finset ℕ) : Finset (List ℕ) := by
+private noncomputable def mWs (k : List ℕ) (S : Finset ℕ) : Finset (List ℕ) := by
   classical
-  exact (wordsSet k).filter fun w => S ⊆ positions w
+  exact (wSt k).filter fun w => S ⊆ posn w
 
-private theorem mem_markedWords {k : List ℕ} {S : Finset ℕ} {w : List ℕ} :
-    w ∈ markedWords k S ↔ w ∈ wordsSet k ∧ S ⊆ positions w := by
+private theorem mmW {k : List ℕ} {S : Finset ℕ} {w : List ℕ} :
+    w ∈ mWs k S ↔ w ∈ wSt k ∧ S ⊆ posn w := by
   classical
   exact Finset.mem_filter
 
 private theorem adjacent_marked (before : List ℕ) (x y : ℕ) (after : List ℕ) (S : Finset ℕ) :
-    (markedWords (before ++ x :: y :: after) S).card =
-      (markedWords (before ++ y :: x :: after) S).card := by
+    (mWs (before ++ x :: y :: after) S).card =
+      (mWs (before ++ y :: x :: after) S).card := by
   classical
   let left := before ++ x :: y :: after
   let right := before ++ y :: x :: after
   let n := (spread 0 left).length
-  have leftLen {w : List ℕ} (h : w ∈ wordsSet left) : w.length = n := word_length h
-  have rightLen {w : List ℕ} (h : w ∈ wordsSet right) : w.length = n :=
+  have leftLen {w : List ℕ} (h : w ∈ wSt left) : w.length = n := word_length h
+  have rightLen {w : List ℕ} (h : w ∈ wSt right) : w.length = n :=
     (word_length h).trans (adjacent_length before x y after).symm
-  change (markedWords left S).card = (markedWords right S).card
-  by_cases h : (∀ j ∈ S, j+4 < n) ∧ Separated S
+  change (mWs left S).card = (mWs right S).card
+  by_cases h : (∀ j ∈ S, j+4 < n) ∧ Sep S
   · let move := changeWord n S before.length
     refine Finset.card_bij' (fun w _ => move w) (fun w _ => move w) ?_ ?_ ?_ ?_
     · intro w hw
-      obtain ⟨mem, marks⟩ := mem_markedWords.mp hw
-      exact mem_markedWords.mpr
-        ⟨changed_letters before x y after (leftLen mem) h.2 mem,
+      obtain ⟨mem, marks⟩ := mmW.mp hw
+      exact mmW.mpr
+        ⟨chgL before x y after (leftLen mem) h.2 mem,
          changed_marks (leftLen mem) marks h.1 h.2 before.length⟩
     · intro w hw
-      obtain ⟨mem, marks⟩ := mem_markedWords.mp hw
-      exact mem_markedWords.mpr
-        ⟨changed_letters before y x after (rightLen mem) h.2 mem,
+      obtain ⟨mem, marks⟩ := mmW.mp hw
+      exact mmW.mpr
+        ⟨chgL before y x after (rightLen mem) h.2 mem,
          changed_marks (rightLen mem) marks h.1 h.2 before.length⟩
     · intro w hw
-      obtain ⟨mem, marks⟩ := mem_markedWords.mp hw
+      obtain ⟨mem, marks⟩ := mmW.mp hw
       exact change_twice (leftLen mem) marks h.1 h.2 before.length
     · intro w hw
-      obtain ⟨mem, marks⟩ := mem_markedWords.mp hw
+      obtain ⟨mem, marks⟩ := mmW.mp hw
       exact change_twice (rightLen mem) marks h.1 h.2 before.length
-  · have emptyLeft : markedWords left S = ∅ := by
+  · have emptyLeft : mWs left S = ∅ := by
       ext w
-      simp only [mem_markedWords, Finset.notMem_empty, iff_false]
+      simp only [mmW, Finset.notMem_empty, iff_false]
       rintro ⟨mem, marks⟩
       exact h (marked_shape (leftLen mem) marks)
-    have emptyRight : markedWords right S = ∅ := by
+    have emptyRight : mWs right S = ∅ := by
       ext w
-      simp only [mem_markedWords, Finset.notMem_empty, iff_false]
+      simp only [mmW, Finset.notMem_empty, iff_false]
       rintro ⟨mem, marks⟩
       exact h (marked_shape (rightLen mem) marks)
     rw [emptyLeft, emptyRight]
 
 private theorem perm_marked {k k' : List ℕ} (perm : k.Perm k') :
     ∀ (before : List ℕ) (S : Finset ℕ),
-      (markedWords (before ++ k) S).card = (markedWords (before ++ k') S).card := by
+      (mWs (before ++ k) S).card = (mWs (before ++ k') S).card := by
   induction perm with
   | nil =>
     intro before S
@@ -777,12 +765,12 @@ private theorem perm_marked {k k' : List ℕ} (perm : k.Perm k') :
     intro before S
     exact (ih₁ before S).trans (ih₂ before S)
 
-private theorem stable_test : OMA.S_arxiv_2602_13566.Stable testPattern := by
+private theorem stable_test : OMA.S_arxiv_2602_13566.Stable tPat := by
   classical
   intro k k' perm count
   rw [count_eq, count_eq]
   let length := max (spread 0 k).length (spread 0 k').length
-  apply cardinalityClass (wordsSet k) (wordsSet k') positions positions (Finset.range length)
+  apply cardinalityClass (wSt k) (wSt k') posn posn (Finset.range length)
   · intro w hw i hi
     apply Finset.mem_range.mpr
     have inBounds := ((mem_positions w i).mp hi).1
@@ -794,7 +782,7 @@ private theorem stable_test : OMA.S_arxiv_2602_13566.Stable testPattern := by
     rw [word_length hw] at inBounds
     exact (by omega : i < (spread 0 k').length).trans_le (le_max_right _ _)
   · intro S
-    simpa only [markedWords, List.nil_append] using perm_marked perm [] S
+    simpa only [mWs, List.nil_append] using perm_marked perm [] S
 
 end OMA.PatternStability
 
@@ -802,7 +790,7 @@ open OMA.S_arxiv_2602_13566 OMA.PatternStability
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2602_13566.main) := by
   intro asserted
-  have valid : testPattern.Perm (List.range testPattern.length) := by decide +kernel
-  have contradiction := (asserted testPattern valid).mp stable_test
-  exact (by decide +kernel : ¬ (testPattern = List.range testPattern.length ∨
-    testPattern = (List.range testPattern.length).reverse)) contradiction
+  have valid : tPat.Perm (List.range tPat.length) := by decide +kernel
+  have contradiction := (asserted tPat valid).mp stable_test
+  exact (by decide +kernel : ¬ (tPat = List.range tPat.length ∨
+    tPat = (List.range tPat.length).reverse)) contradiction

@@ -10,8 +10,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_291208.main) := by
   let c : ℝ × ℝ := (3, -4)
   let P : Finset (ℝ × ℝ) := {a, b, c}
   have sites : ∀ q ∈ P, sqd 0 q = 25 ∧ 3 ≤ q.1 := by
-    simp only [P, Finset.mem_insert, Finset.mem_singleton]
-    rintro q (rfl | rfl | rfl) <;> norm_num [a, b, c, sqd]
+    norm_num [P, a, b, c, sqd]
   have vertex : IsVoronoiVertex P 0 := by
     refine ⟨a, by simp [P], b, by simp [P], c, by simp [P], ?_, ?_, ?_, ?_, ?_,
       fun q hq => ((sites a (by simp [P])).1.trans (sites q hq).1.symm).le⟩ <;>

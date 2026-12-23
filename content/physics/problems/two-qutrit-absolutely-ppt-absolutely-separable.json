@@ -1,0 +1,25 @@
+{
+  "id": "two-qutrit-absolutely-ppt-absolutely-separable",
+  "title": "Are absolutely PPT two-qutrit states absolutely separable?",
+  "statement": "A density matrix $\\rho$ on $\\mathbb C^3\\otimes\\mathbb C^3$ is *absolutely separable* if $U\\rho U^\\dagger$ is separable for every unitary $U$ on $\\mathbb C^9$, and *absolutely PPT* if $U\\rho U^\\dagger$ has positive partial transpose for every such $U$. Both properties depend only on the spectrum $\\lambda_1\\ge\\lambda_2\\ge\\dots\\ge\\lambda_9\\ge0$ of $\\rho$. Hildebrand (2007) showed that for $3\\otimes3$, $\\rho$ is absolutely PPT if and only if the two matrices\n$$\\begin{pmatrix}2\\lambda_9&\\lambda_8-\\lambda_1&\\lambda_6-\\lambda_2\\\\ \\lambda_8-\\lambda_1&2\\lambda_7&\\lambda_5-\\lambda_3\\\\ \\lambda_6-\\lambda_2&\\lambda_5-\\lambda_3&2\\lambda_4\\end{pmatrix},\\qquad \\begin{pmatrix}2\\lambda_9&\\lambda_8-\\lambda_1&\\lambda_7-\\lambda_2\\\\ \\lambda_8-\\lambda_1&2\\lambda_6&\\lambda_5-\\lambda_3\\\\ \\lambda_7-\\lambda_2&\\lambda_5-\\lambda_3&2\\lambda_4\\end{pmatrix}$$\nare positive semidefinite. Every absolutely separable state is absolutely PPT.\n\n**Question.** Is every absolutely PPT state on $\\mathbb C^3\\otimes\\mathbb C^3$ absolutely separable? Equivalently: is there a spectrum satisfying the two conditions above and a unitary $U$ such that $U\\,\\mathrm{diag}(\\lambda)\\,U^\\dagger$ is entangled?",
+  "why_open": "The two notions coincide for qubit-qudit systems (Johnston 2013, arXiv 1309.2006), but for two qutrits the question is open. The conditions above are as restated in Lemma 3 of Wang, Chen and Song (arXiv 2603.20717, 2026), who call the question an open problem in entanglement theory for decades and characterise extreme points of full-rank absolutely PPT states with three distinct eigenvalues. Later partial results: Tran (arXiv 2611.01306 and 2611.01492, 2026) settle maximum-purity questions and prove that the inner absolutely PPT polytope consists of absolutely separable spectra; Patra and Hiesmayr (arXiv 2610.12000) prove separability for two-qutrit Weyl-Heisenberg Bell-diagonal states in a polytope containing the absolutely PPT ones and say the general question remains unresolved; Yu (Zenodo technical note, November 2026, v1.1) proves local results near the boundary and states that the full conjecture remains open. Physics Commons Problem 70 lists the question as open. It is the smallest system where spectral conditions for separability are not understood, and it bears on how much entanglement global unitaries (for example quantum gates acting on a thermal state) can create.",
+  "references": [
+    "https://arxiv.org/abs/quant-ph/0502170",
+    "https://arxiv.org/abs/1309.2006",
+    "https://arxiv.org/abs/2603.20717",
+    "https://arxiv.org/abs/2611.01492",
+    "https://arxiv.org/abs/2610.12000",
+    "https://zenodo.org/records/24571395"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "A Lean 4 proof (pinned Mathlib, axioms propext, Classical.choice, Quot.sound only) of either the universal statement (Hildebrand's conditions imply separability of every unitary conjugate) or its negation, given by an explicit rational spectrum, an explicit unitary and an entanglement witness with rational entries, checked by exact computation.",
+  "authors": [
+    "Roland Hildebrand"
+  ],
+  "year": 2007,
+  "proposer": "GuillaumeBAUD-coder"
+}

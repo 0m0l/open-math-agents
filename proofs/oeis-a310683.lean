@@ -503,105 +503,30 @@ theorem farkas_ub (x y : ℤ) (s : Fin 7) (a1 a2 a3 : Fin 10) (t l1 l2 l3 px py 
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, e4, hx', hy', hk]
 
-theorem near_box0 (x y : ℤ) (hF : F (x, y, 0) ≤ 13) : -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 0) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 0 1 9 0 13 3 5 0 1 0 8 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 4 5 0 13 3 3 0 (-1) 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 2 0 0 13 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 7 0 0 13 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box1 (x y : ℤ) (hF : F (x, y, 1) ≤ 13) : -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 1) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 1 1 9 0 13 3 5 0 1 0 8 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 4 5 0 13 3 3 0 (-1) 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 2 0 0 13 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 7 0 0 13 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box2 (x y : ℤ) (hF : F (x, y, 2) ≤ 13) : -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 2) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 2 1 9 0 13 3 5 0 1 0 8 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 4 5 0 13 3 3 0 (-1) 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 2 0 0 13 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 7 0 0 13 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box3 (x y : ℤ) (hF : F (x, y, 3) ≤ 13) : -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 3) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 3 1 9 0 13 3 5 0 1 0 8 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 4 5 0 13 3 3 0 (-1) 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 2 0 0 13 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 3 7 0 0 13 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box4 (x y : ℤ) (hF : F (x, y, 4) ≤ 13) : -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 4) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 4 0 9 0 13 3 3 0 1 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 4 5 0 13 3 3 0 (-1) 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 2 0 0 13 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 7 0 0 13 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box5 (x y : ℤ) (hF : F (x, y, 5) ≤ 13) : -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 5) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 5 1 9 0 13 3 5 0 1 0 8 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 4 5 0 13 3 3 0 (-1) 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 2 0 0 13 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 7 0 0 13 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box6 (x y : ℤ) (hF : F (x, y, 6) ≤ 13) : -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
-  have u := fun k => (le_F (x, y, 6) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 6 1 9 0 13 3 5 0 1 0 8 13 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 4 5 0 13 3 3 0 (-1) 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 2 0 0 13 1 0 0 0 1 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 6 7 0 0 13 1 0 0 0 (-1) 3 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg6 (x y : ℤ) : 0 ≤ F (x, y, 6) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 6) k).trans (show F (x, y, 6) ≤ -1 by omega)
-  exact farkas_ub x y 6 4 9 0 (-1) 2 2 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
 /-- Every vertex with F at most 13 lies in the cells |x| ≤ 7, |y| ≤ 2. -/
 theorem near_box (x y : ℤ) (s : Fin 7) (hF : F (x, y, s) ≤ 13) :
-    -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 :=
-  cls (fun s => F (x, y, s) ≤ 13 → -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2)
-    (near_box0 x y) (near_box1 x y) (near_box2 x y) (near_box3 x y) (near_box4 x y) (near_box5 x y) (near_box6 x y) s hF
+    -7 ≤ x ∧ x ≤ 7 ∧ -2 ≤ y ∧ y ≤ 2 := by
+  have u := fun k => (le_F (x, y, s) k).trans hF
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
+  · by_cases h4 : s = 4
+    · subst h4
+      exact farkas_ub x y 4 0 9 0 13 3 3 0 1 0 8 12 (by decide +kernel) (u _) (u _) (u _) (by omega)
+    · exact farkas_ub x y s 1 9 0 13 3 5 0 1 0 8 13
+        (by fin_cases s <;> first | decide +kernel | exact absurd rfl h4) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 4 5 0 13 3 3 0 (-1) 0 8 12
+      (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 2 0 0 13 1 0 0 0 1 3 6
+      (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 7 0 0 13 1 0 0 0 (-1) 3 6
+      (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
 
-theorem F_nonneg (v : V) : 0 ≤ F v :=
-  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (F_nonneg0 v.1 v.2.1) (F_nonneg1 v.1 v.2.1) (F_nonneg2 v.1 v.2.1) (F_nonneg3 v.1 v.2.1) (F_nonneg4 v.1 v.2.1) (F_nonneg5 v.1 v.2.1) (F_nonneg6 v.1 v.2.1) v.2.2
+theorem F_nonneg (v : V) : 0 ≤ F v := by
+  obtain ⟨x, y, s⟩ := v
+  by_contra hc
+  have u := fun k => (le_F (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
+  exact farkas_ub x y s 4 9 0 (-1) 2 2 0 0 0 0 0
+    (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by norm_num)
+
 
 /-- For the cell (a - 7, b - 2) and class s of the box, the position in E of an edge along which
 F descends (0 where none is needed). -/

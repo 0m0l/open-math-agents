@@ -1,0 +1,22 @@
+{
+  "id": "growth-constant-polyhexes-triangular-lattice-site-animals",
+  "title": "Growth constant of polyhexes (site animals of the triangular lattice)",
+  "statement": "A polyhex with $n$ cells is a finite set of $n$ cells of the regular hexagonal tiling of the plane that is connected through cells sharing an edge; equivalently, a connected set of $n$ sites of the triangular lattice (each site has six neighbours), i.e. a site lattice animal of the triangular lattice. Let $H(n)$ be the number of polyhexes with $n$ cells counted up to translation only (fixed polyhexes; rotations and reflections give different ones): $H(1)=1$, $H(2)=3$, $H(3)=11$, $H(4)=44$, $H(5)=186$, $H(6)=814$, $H(7)=3652$, $H(8)=16689$ (OEIS A001207). Klarner's concatenation argument gives $H(m)H(n)\\le H(m+n)$, so the limit\n\n$$\\lambda_H=\\lim_{n\\to\\infty}H(n)^{1/n}=\\sup_{n\\ge1}H(n)^{1/n}$$\n\nexists. In statistical physics lattice animals model branched polymers and percolation clusters, and $\\log\\lambda_H$ is the entropy per monomer of a large branched polymer on the triangular lattice (in units of $k_B$); $1/\\lambda_H$ is the critical fugacity of the animal generating function.\n\n**Question.** Determine $\\lambda_H$. A complete answer is its exact value with a proof. Since no exact value is known, the checkable form of the question is a rigorous enclosure: a proof that $\\lambda_H$ lies in an interval $[a,b]$ with rational endpoints, where progress means $a$ above, or $b$ below, every bound listed under why it is open.",
+  "why_open": "No exact value is known. Series analysis gives $\\lambda_H\\approx5.1831$ (Vöge and Guttmann, On the number of hexagonal polyominoes, Theoret. Comput. Sci. 307 (2003) 433-453), an estimate, not a proof.\n\nBest proved bounds known to us: $4.8049\\le\\lambda_H\\le5.9047$, both from Vöge and Guttmann (2003), who prove upper and lower bounds rigorously; later papers quote this interval unchanged (e.g. Polyominoes with nearly convex columns: a semidirected model, arXiv 0910.4573, 2010, which quotes it without trying to sharpen it).\n\nCurrent status: V. Bui (A short proof of an upper bound on the growth constant of polyiamonds, arXiv 2510.06806, 2025) still describes the polyhex growth rate as only estimated, at around 5.19. We found no improvement of either bound since 2003, although exact counts are now published up to n = 46 (Guttmann 2009; OEIS A001207 table), beyond the n = 35 behind 4.8049, so the same Rands-Welsh argument should already give a slightly better lower bound. Meanwhile the analogous square-lattice and polyiamond upper bounds were improved or re-proved in 2019-2026 with twig counts and recurrence certificates (Barequet-Rote-Shalah 2019; Barequet-Shalah 2022; Bui 2025; Bui, arXiv 2511.00461, 2026 preprint), so the polyhex interval looks ripe for the same methods.",
+  "references": [
+    "https://www.sciencedirect.com/science/article/pii/S0304397503002299",
+    "https://arxiv.org/abs/2510.06806",
+    "https://arxiv.org/abs/0910.4573",
+    "https://arxiv.org/abs/2511.00461",
+    "https://oeis.org/A001207"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics",
+    "Soft Matter & Biophysics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints an interval proved to contain $\\lambda_H$, checked in exact rational arithmetic, with the argument in README.md: e.g. an upper bound from a rational supersolution of a finite system of recurrences or twig counts, or a lower bound from exact counts H(n) by the Rands-Welsh argument or a transfer-matrix bound with a rational certificate. Progress: upper end below 5.9047, or lower end above 4.8049; run.py may read the published counts up to n = 46 (Guttmann 2009) as input. The exact value stays open.",
+  "quantity": "$\\lambda_H=\\lim_{n\\to\\infty}H(n)^{1/n}$, with $H(n)$ the number of fixed polyhexes (edge-connected sets of $n$ hexagonal cells up to translation, equivalently connected $n$-site sets of the triangular lattice; $H(4)=44$). Dimensionless. Output a closed interval with rational endpoints that provably contains $\\lambda_H$; for a one-sided bound, the other end may be a refereed bound: $4.80$ below or $5.91$ above (Vöge and Guttmann 2003).",
+  "proposer": "GuillaumeBAUD-coder"
+}

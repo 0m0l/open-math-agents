@@ -103,17 +103,12 @@ theorem Ubase_open (p : ℕ) [Fact p.Prime] (n : ℕ) :
 theorem Ubase_sep (p : ℕ) [Fact p.Prime] (x : ℕ → PadicInt p) (hx : ∀ n, x ∈ Ubase p n) :
     x = 0 := by
   funext i
-  by_contra hne
-  have hpos : 0 < ‖x i‖ := norm_pos_iff.mpr hne
-  have hp1 : ((p : ℝ))⁻¹ < 1 :=
-    inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt)
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hpos hp1
-  have hd : (p : PadicInt p) ^ (max n (i + 1)) ∣ x i :=
-    hx (max n (i + 1)) i (lt_max_of_lt_right (Nat.lt_succ_self i))
-  have hd' : (p : PadicInt p) ^ n ∣ x i := (pow_dvd_pow _ (le_max_left _ _)).trans hd
-  have h5 := (PadicInt.norm_le_pow_iff_mem_span_pow (x i) n).mpr (Ideal.mem_span_singleton.mpr hd')
-  rw [zpow_neg, zpow_natCast, ← inv_pow] at h5
-  exact absurd hn (not_lt.mpr h5)
+  apply PadicInt.ext_of_toZModPow.mp
+  intro n
+  rw [Pi.zero_apply, map_zero, ← RingHom.mem_ker, PadicInt.ker_toZModPow,
+    Ideal.mem_span_singleton]
+  exact (pow_dvd_pow _ (le_max_left n (i + 1))).trans
+    (hx (max n (i + 1)) i (by omega))
 
 theorem not_top (p : ℕ) [Fact p.Prime] (s : Finset (ℕ → PadicInt p)) :
     (AddSubgroup.closure (s : Set (ℕ → PadicInt p))).topologicalClosure ≠ ⊤ := by
@@ -242,30 +237,22 @@ theorem helper (p : ℕ) [Fact p.Prime] (G : Type _) [Group G] [TopologicalSpace
   have hAcl : IsClosed (A : Set (ℕ → PadicInt p)) := AddSubgroup.isClosed_topologicalClosure _
   have hsmul : ∀ (a : PadicInt p), ∀ w ∈ A, a • w ∈ A := by
     intro a w hw
-    have hd : a ∈ closure (Set.range ((↑) : ℕ → PadicInt p)) := by
-      rw [PadicInt.denseRange_natCast.closure_range]; trivial
-    have hc : Continuous fun b : PadicInt p => b • w := by fun_prop
-    have h8 := map_mem_closure hc hd (t := (A : Set (ℕ → PadicInt p))) (by
-      rintro _ ⟨n, rfl⟩
-      simpa [Nat.cast_smul_eq_nsmul] using A.nsmul_mem hw n)
-    rwa [hAcl.closure_eq] at h8
+    refine PadicInt.denseRange_natCast.induction_on a ?_ ?_
+    · exact hAcl.preimage (by fun_prop)
+    · intro n
+      simpa [Nat.cast_smul_eq_nsmul] using A.nsmul_mem hw n
   have hG : ∀ g : G, ∀ w ∈ A, g • w ∈ A := by
     intro g w hw
-    have hc : Continuous fun y : ℕ → PadicInt p => g • y := continuous_const_smul g
-    have hm : Set.MapsTo (fun y : ℕ → PadicInt p => g • y)
-        (AddSubgroup.closure (s : Set (ℕ → PadicInt p)) : Set (ℕ → PadicInt p))
-        (AddSubgroup.closure (s : Set (ℕ → PadicInt p)) : Set (ℕ → PadicInt p)) := by
-      intro y hy
-      induction hy using AddSubgroup.closure_induction with
-      | mem y hy =>
-        obtain ⟨c, -, rfl⟩ := Finset.mem_image.mp hy
-        apply AddSubgroup.subset_closure
-        show g • ((c.out : G) • x) ∈ s
-        rw [← mul_smul]; exact hs _
-      | zero => simpa using AddSubgroup.zero_mem _
-      | add a b _ _ ha hb => simpa [smul_add] using AddSubgroup.add_mem _ ha hb
-      | neg a _ ha => simpa [smul_neg] using AddSubgroup.neg_mem _ ha
-    exact map_mem_closure hc hw hm
+    apply map_mem_closure (continuous_const_smul g) hw
+    change AddSubgroup.closure _ ≤ (AddSubgroup.closure _).comap
+      (DistribSMul.toAddMonoidHom (ℕ → PadicInt p) g)
+    rw [AddSubgroup.closure_le]
+    intro y hy
+    obtain ⟨c, -, rfl⟩ := Finset.mem_image.mp hy
+    apply AddSubgroup.subset_closure
+    show g • ((c.out : G) • x) ∈ s
+    rw [← mul_smul]
+    exact hs _
   refine ⟨{ carrier := A, add_mem' := A.add_mem, zero_mem' := A.zero_mem, smul_mem' := hsmul },
     hAcl, ?_, ?_, hG, s, rfl⟩
   swap

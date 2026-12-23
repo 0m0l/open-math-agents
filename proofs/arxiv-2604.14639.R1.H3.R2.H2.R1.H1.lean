@@ -32,13 +32,6 @@ def denominator (l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
 noncomputable def ratio (m l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
   numerator m l a r / denominator l a r
 
-def LogConcaveThrough (f : ℕ → ℝ) (m : ℕ) : Prop :=
-  ∀ r : ℕ, 1 ≤ r → r < m → f (r - 1) * f (r + 1) ≤ f r ^ 2
-
-def ConjectureB : Prop :=
-  ∀ l : ℕ, 1 ≤ l → ∀ a : ℝ, 0 < a →
-    ∃ M : ℕ, ∀ m : ℕ, M ≤ m → 1 ≤ m → LogConcaveThrough (ratio m l a) m
-
 def UnimodalThrough (f : ℕ → ℝ) (m : ℕ) : Prop :=
   ∃ j : ℕ, j ≤ m ∧
     (∀ r : ℕ, r < j → f r ≤ f (r + 1)) ∧
@@ -66,12 +59,6 @@ theorem denominator_pos (l : ℕ) (a : ℝ) (ha : 0 ≤ a) (r : ℕ) :
     0 < denominator l a r :=
   lt_of_lt_of_le (by norm_num) (numerator_ge_one r l a ha r)
 
-theorem ratio_zero (m l : ℕ) (a : ℝ) : ratio m l a 0 = 1 := by
-  simp [ratio, denominator, numerator, term]
-
-theorem ratio_terminal (m l : ℕ) (a : ℝ) (ha : 0 ≤ a) : ratio m l a m = 1 := by
-  exact div_self (denominator_pos l a ha m).ne'
-
 end OpenMath.Glasby
 
 end
@@ -82,234 +69,8 @@ open scoped BigOperators Polynomial
 
 namespace OpenMath.Glasby
 
-private theorem pair_power_strict (A B C : ℝ) (l : ℕ)
-    (hA : 0 ≤ A) (hB : 0 ≤ B) (hC : 0 ≤ C)
-    (hl : 1 ≤ l) (h : 2 * B < A + C) :
-    2 * B ^ l < A ^ l + C ^ l := by
-  have hp : (2 * B) ^ l < (A + C) ^ l :=
-    pow_lt_pow_left₀ h (by positivity) (by omega)
-  have hu := add_pow_le hA hC l
-  have ht : (2 : ℝ) ^ l = 2 ^ (l - 1) * 2 := by
-    calc
-      (2 : ℝ) ^ l = 2 ^ ((l - 1) + 1) := by congr 1; omega
-      _ = _ := by rw [pow_succ]
-  rw [mul_pow, ht] at hp
-  have hh : (2 : ℝ) ^ (l - 1) * (2 * B ^ l) <
-      2 ^ (l - 1) * (A ^ l + C ^ l) := by
-    nlinarith [hp.trans_le hu]
-  exact (mul_lt_mul_iff_right₀ (by positivity : (0 : ℝ) < 2 ^ (l - 1))).mp hh
-
-private theorem pair_balance (r i j b A C : ℝ)
-    (hr : 0 < r) (hi : 0 ≤ i) (hj : 0 ≤ j) (hij : i + j ≤ r)
-    (hb : 0 < b)
-    (hA : r * (r + 1 - i) * A = (r + 1) ^ 2 * (r - j) * b)
-    (hC : r * (r + 1 - j) * C = (r + 1) ^ 2 * (r - i) * b) :
-    2 * (r * b) < A + C := by
-  let E := r * (r + 1 - i) * (r + 1 - j)
-  let N := (r + 1) ^ 2 * ((r - j) * (r + 1 - j) +
-      (r - i) * (r + 1 - i)) - 2 * r ^ 2 * (r + 1 - i) * (r + 1 - j)
-  have hri : 0 < r + 1 - i := by linarith
-  have hrj : 0 < r + 1 - j := by linarith
-  have he : 0 < E := by dsimp [E]; positivity
-  have hnid : 2 * N = r * (r + 2) +
-      2 * (r ^ 2 + 3 * r + 1) * (r - i - j) +
-      (2 * r + 1) * (r - i - j) ^ 2 +
-      (2 * r ^ 2 + 2 * r + 1) * (i - j) ^ 2 := by dsimp [N]; ring
-  have hh : 0 ≤ r - i - j := by linarith
-  have hn : 0 < N := by
-    have hz : 0 < 2 * N := by rw [hnid]; positivity
-    linarith
-  have ha := congrArg (fun z : ℝ => z * (r + 1 - j)) hA
-  have hc := congrArg (fun z : ℝ => z * (r + 1 - i)) hC
-  have hid : E * (A + C - 2 * (r * b)) = b * N := by
-    dsimp [E, N]
-    nlinarith [ha, hc]
-  have hz : 0 < E * (A + C - 2 * (r * b)) := by rw [hid]; positivity
-  have hlast := (mul_pos_iff_of_pos_left he).mp hz
-  linarith
-
-private theorem choose_up (r i : ℕ) (hi : i ≤ r + 1) :
-    (r.choose i : ℝ) * ((r : ℝ) + 1) =
-      ((r + 1).choose i : ℝ) * ((r : ℝ) + 1 - i) := by
-  have h := congrArg (fun z : ℕ => (z : ℝ)) (Nat.choose_mul_succ_eq r i)
-  simpa only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub hi] using h
-
-private theorem choose_down (r j : ℕ) (hr : 1 ≤ r) (hj : j ≤ r) :
-    ((r - 1).choose j : ℝ) * (r : ℝ) =
-      (r.choose j : ℝ) * ((r : ℝ) - j) := by
-  have hnat : (r - 1).choose j * r = r.choose j * (r - j) := by
-    simpa only [Nat.sub_add_cancel hr] using Nat.choose_mul_succ_eq (r - 1) j
-  have h := congrArg (fun z : ℕ => (z : ℝ)) hnat
-  simpa only [Nat.cast_mul, Nat.cast_sub hj] using h
-
-private theorem binomial_pair_strict (r l i j : ℕ)
-    (hr : 1 ≤ r) (hl : 1 ≤ l) (hij : i + j ≤ r) :
-    2 * ((r : ℝ) * (r.choose i : ℝ) * (r.choose j : ℝ)) ^ l <
-      (((r : ℝ) + 1) * ((r + 1).choose i : ℝ) * ((r - 1).choose j : ℝ)) ^ l +
-      (((r : ℝ) + 1) * ((r + 1).choose j : ℝ) * ((r - 1).choose i : ℝ)) ^ l := by
-  have hir : i ≤ r := by omega
-  have hjr : j ≤ r := by omega
-  have hi := choose_up r i (by omega)
-  have hj := choose_up r j (by omega)
-  have hdi := choose_down r i hr hir
-  have hdj := choose_down r j hr hjr
-  have hbase : 2 * ((r : ℝ) * ((r.choose i : ℝ) * (r.choose j : ℝ))) <
-      ((r : ℝ) + 1) * ((r + 1).choose i : ℝ) * ((r - 1).choose j : ℝ) +
-      ((r : ℝ) + 1) * ((r + 1).choose j : ℝ) * ((r - 1).choose i : ℝ) := by
-    apply pair_balance (r : ℝ) i j ((r.choose i : ℝ) * (r.choose j : ℝ))
-    · exact_mod_cast (by omega : 0 < r)
-    · positivity
-    · positivity
-    · exact_mod_cast hij
-    · exact mul_pos (by exact_mod_cast Nat.choose_pos hir)
-        (by exact_mod_cast Nat.choose_pos hjr)
-    · calc
-        _ = (((r + 1).choose i : ℝ) * ((r : ℝ) + 1 - i)) *
-            (((r - 1).choose j : ℝ) * r) * ((r : ℝ) + 1) := by ring
-        _ = _ := by rw [← hi, hdj]; ring
-    · calc
-        _ = (((r + 1).choose j : ℝ) * ((r : ℝ) + 1 - j)) *
-            (((r - 1).choose i : ℝ) * r) * ((r : ℝ) + 1) := by ring
-        _ = _ := by rw [← hj, hdi]; ring
-  have hp := pair_power_strict
-    (((r : ℝ) + 1) * ((r + 1).choose i : ℝ) * ((r - 1).choose j : ℝ))
-    ((r : ℝ) * (r.choose i : ℝ) * (r.choose j : ℝ))
-    (((r : ℝ) + 1) * ((r + 1).choose j : ℝ) * ((r - 1).choose i : ℝ)) l
-    (by positivity) (by positivity) (by positivity) hl (by simpa [mul_assoc] using hbase)
-  exact hp
-
 noncomputable def turanPoly (l n : ℕ) : ℝ[X] :=
   ∑ i ∈ Finset.range (n + 1), Polynomial.monomial i ((n.choose i : ℝ) ^ l)
-
-private theorem turanPoly_coeff (l n k : ℕ) (hl : 1 ≤ l) :
-    (turanPoly l n).coeff k = (n.choose k : ℝ) ^ l := by
-  classical
-  by_cases hk : k < n + 1
-  · simp [turanPoly, Polynomial.coeff_monomial, hk]
-  · have hnk : n < k := by omega
-    simp [turanPoly, Polynomial.coeff_monomial, hk, Nat.choose_eq_zero_of_lt hnk,
-      zero_pow (by omega : l ≠ 0)]
-
-private theorem turanPoly_degree (l n : ℕ) (hl : 1 ≤ l) :
-    (turanPoly l n).natDegree ≤ n := by
-  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
-  intro k hk
-  rw [turanPoly_coeff l n k hl, Nat.choose_eq_zero_of_lt hk]
-  simp [zero_pow (by omega : l ≠ 0)]
-
-private theorem turanPoly_reflect (l n : ℕ) (hl : 1 ≤ l) :
-    Polynomial.reflect n (turanPoly l n) = turanPoly l n := by
-  ext k
-  rw [Polynomial.coeff_reflect, turanPoly_coeff l n _ hl, turanPoly_coeff l n _ hl]
-  by_cases hk : k ≤ n
-  · rw [Polynomial.revAt_le hk, Nat.choose_symm hk]
-  · rw [Polynomial.revAt_eq_self_of_lt (by omega : n < k)]
-
-noncomputable def weakTuranPolynomial (r l : ℕ) : ℝ[X] :=
-  Polynomial.C (((r : ℝ) + 1) ^ l) * (turanPoly l (r + 1) * turanPoly l (r - 1)) -
-  Polynomial.C ((r : ℝ) ^ l) * (turanPoly l r * turanPoly l r)
-
-private theorem weakTuranPolynomial_coeff_low (r l k : ℕ)
-    (hr : 1 ≤ r) (hl : 1 ≤ l) (hk : k ≤ r) :
-    0 < (weakTuranPolynomial r l).coeff k := by
-  classical
-  let f : ℕ × ℕ → ℝ := fun p =>
-    ((r : ℝ) * (r.choose p.1 : ℝ) * (r.choose p.2 : ℝ)) ^ l
-  let g : ℕ × ℕ → ℝ := fun p =>
-    (((r : ℝ) + 1) * ((r + 1).choose p.1 : ℝ) * ((r - 1).choose p.2 : ℝ)) ^ l
-  have hp (p : ℕ × ℕ) (hpk : p ∈ Finset.HasAntidiagonal.antidiagonal k) :
-      2 * f p < g p + g p.swap := by
-    have hsum : p.1 + p.2 = k := Finset.HasAntidiagonal.mem_antidiagonal.mp hpk
-    exact binomial_pair_strict r l p.1 p.2 hr hl (by omega)
-  have hn : (Finset.HasAntidiagonal.antidiagonal k).Nonempty := ⟨(0, k), by simp⟩
-  have hs := Finset.sum_lt_sum_of_nonempty hn hp
-  rw [Finset.sum_add_distrib, Finset.Nat.sum_antidiagonal_swap] at hs
-  have hf : (∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, 2 * f p) =
-      2 * ∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, f p := by rw [Finset.mul_sum]
-  rw [hf] at hs
-  have hfg : (∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, f p) <
-      ∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, g p := by linarith
-  simp only [weakTuranPolynomial, Polynomial.coeff_sub]
-  rw [Polynomial.coeff_C_mul, Polynomial.coeff_C_mul]
-  simp only [Polynomial.coeff_mul, turanPoly_coeff _ _ _ hl]
-  apply sub_pos.mpr
-  simpa only [f, g, mul_pow, mul_assoc, Finset.mul_sum] using hfg
-
-private theorem weakTuranPolynomial_degree (r l : ℕ) (hr : 1 ≤ r) (hl : 1 ≤ l) :
-    (weakTuranPolynomial r l).natDegree ≤ 2 * r := by
-  apply (Polynomial.natDegree_sub_le _ _).trans
-  apply max_le
-  · apply (Polynomial.natDegree_C_mul_le _ _).trans
-    apply Polynomial.natDegree_mul_le.trans
-    have h1 := turanPoly_degree l (r + 1) hl
-    have h2 := turanPoly_degree l (r - 1) hl
-    omega
-  · apply (Polynomial.natDegree_C_mul_le _ _).trans
-    apply Polynomial.natDegree_mul_le.trans
-    have h1 := turanPoly_degree l r hl
-    omega
-
-private theorem weakTuranPolynomial_reflect (r l : ℕ) (hr : 1 ≤ r) (hl : 1 ≤ l) :
-    Polynomial.reflect (2 * r) (weakTuranPolynomial r l) = weakTuranPolynomial r l := by
-  have hA : Polynomial.reflect (2 * r) (turanPoly l (r + 1) * turanPoly l (r - 1)) =
-      turanPoly l (r + 1) * turanPoly l (r - 1) := by
-    have he : (r + 1) + (r - 1) = 2 * r := by omega
-    rw [← he, Polynomial.reflect_mul _ _ (turanPoly_degree l (r + 1) hl)
-      (turanPoly_degree l (r - 1) hl), turanPoly_reflect l (r + 1) hl,
-      turanPoly_reflect l (r - 1) hl]
-  have hB : Polynomial.reflect (2 * r) (turanPoly l r * turanPoly l r) =
-      turanPoly l r * turanPoly l r := by
-    rw [two_mul, Polynomial.reflect_mul _ _ (turanPoly_degree l r hl)
-      (turanPoly_degree l r hl), turanPoly_reflect l r hl]
-  simp only [weakTuranPolynomial, Polynomial.reflect_sub, Polynomial.reflect_C_mul, hA, hB]
-
-theorem weakTuranPolynomial_coeff_pos (r l k : ℕ)
-    (hr : 1 ≤ r) (hl : 1 ≤ l) (hk : k ≤ 2 * r) :
-    0 < (weakTuranPolynomial r l).coeff k := by
-  by_cases hlow : k ≤ r
-  · exact weakTuranPolynomial_coeff_low r l k hr hl hlow
-  · have hlow' : 2 * r - k ≤ r := by omega
-    have he := congrArg (fun p : ℝ[X] => p.coeff k) (weakTuranPolynomial_reflect r l hr hl)
-    simp only [Polynomial.coeff_reflect, Polynomial.revAt_le hk] at he
-    rw [← he]
-    exact weakTuranPolynomial_coeff_low r l (2 * r - k) hr hl hlow'
-
-private theorem weakTuranPolynomial_coeff_nonneg (r l k : ℕ)
-    (hr : 1 ≤ r) (hl : 1 ≤ l) :
-    0 ≤ (weakTuranPolynomial r l).coeff k := by
-  by_cases hk : k ≤ 2 * r
-  · exact (weakTuranPolynomial_coeff_pos r l k hr hl hk).le
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt
-      ((weakTuranPolynomial_degree r l hr hl).trans_lt (by omega : 2 * r < k))]
-
-private theorem weakTuranPolynomial_eval_pos (r l : ℕ) (x : ℝ)
-    (hr : 1 ≤ r) (hl : 1 ≤ l) (hx : 0 ≤ x) :
-    0 < (weakTuranPolynomial r l).eval x := by
-  rw [Polynomial.eval_eq_sum_range]
-  have h0 : 0 < (weakTuranPolynomial r l).coeff 0 * x ^ 0 := by
-    simpa using weakTuranPolynomial_coeff_pos r l 0 hr hl (by omega)
-  apply h0.trans_le
-  apply Finset.single_le_sum
-    (f := fun k : ℕ => (weakTuranPolynomial r l).coeff k * x ^ k)
-  · intro k _
-    exact mul_nonneg (weakTuranPolynomial_coeff_nonneg r l k hr hl) (pow_nonneg hx _)
-  · simp
-
-private theorem turanPoly_eval (l n : ℕ) (a : ℝ) :
-    (turanPoly l n).eval (a ^ l) = denominator l a n := by
-  simp only [turanPoly, Polynomial.eval_finsetSum, Polynomial.eval_monomial,
-    denominator, numerator, term, mul_pow]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [← pow_mul, ← pow_mul, Nat.mul_comm l i]
-
-theorem weak_turan (r l : ℕ) (hr : 1 ≤ r) (hl : 1 ≤ l) (a : ℝ) (ha : 0 < a) :
-    (r : ℝ) ^ l * (denominator l a r) ^ 2 <
-      ((r : ℝ) + 1) ^ l * denominator l a (r - 1) * denominator l a (r + 1) := by
-  have h := weakTuranPolynomial_eval_pos r l (a ^ l) hr hl (by positivity)
-  simp only [weakTuranPolynomial, Polynomial.eval_sub, Polynomial.eval_mul,
-    Polynomial.eval_C, turanPoly_eval] at h
-  nlinarith
 
 end OpenMath.Glasby
 
@@ -325,125 +86,15 @@ theorem term_pos_of_le (m l : ℕ) (a : ℝ) (ha : 0 < a) {i : ℕ} (hi : i ≤ 
   unfold term
   positivity
 
-theorem choose_cross_le (m i r : ℕ) (hir : i ≤ r) (hr : r < m) :
-    (m.choose i : ℝ) * m.choose (r + 1) ≤
-      (m.choose (i + 1) : ℝ) * m.choose r := by
-  have him : i ≤ m := hir.trans hr.le
-  have hrm : r ≤ m := hr.le
-  have hci : 0 < (m.choose i : ℝ) := by exact_mod_cast Nat.choose_pos him
-  have hcr : 0 < (m.choose r : ℝ) := by exact_mod_cast Nat.choose_pos hrm
-  have hi1 : 0 < (i : ℝ) + 1 := by positivity
-  have hr1 : 0 < (r : ℝ) + 1 := by positivity
-  have hi : (m.choose (i + 1) : ℝ) * ((i : ℝ) + 1) =
-      (m.choose i : ℝ) * ((m : ℝ) - i) := by
-    have h := Nat.choose_succ_right_eq m i
-    exact_mod_cast h
-  have hh : (m.choose (r + 1) : ℝ) * ((r : ℝ) + 1) =
-      (m.choose r : ℝ) * ((m : ℝ) - r) := by
-    have h := Nat.choose_succ_right_eq m r
-    exact_mod_cast h
-  have hqi : (m.choose (i + 1) : ℝ) / m.choose i =
-      ((m : ℝ) - i) / ((i : ℝ) + 1) :=
-    (div_eq_div_iff hci.ne' hi1.ne').2 (by nlinarith only [hi])
-  have hqr : (m.choose (r + 1) : ℝ) / m.choose r =
-      ((m : ℝ) - r) / ((r : ℝ) + 1) :=
-    (div_eq_div_iff hcr.ne' hr1.ne').2 (by nlinarith only [hh])
-  have hquot : (m.choose (r + 1) : ℝ) / m.choose r ≤
-      (m.choose (i + 1) : ℝ) / m.choose i := by
-    rw [hqi, hqr, div_le_div_iff₀ hr1 hi1]
-    have hir' : (i : ℝ) ≤ r := by exact_mod_cast hir
-    have hnonneg := mul_nonneg (show 0 ≤ (m : ℝ) + 1 by positivity)
-      (sub_nonneg.mpr hir')
-    nlinarith
-  have h := (div_le_div_iff₀ hcr hci).mp hquot
-  nlinarith
-
-theorem term_cross_le (m l : ℕ) (a : ℝ) (ha : 0 ≤ a)
-    {i r : ℕ} (hir : i ≤ r) (hr : r < m) :
-    term m l a i * term m l a (r + 1) ≤
-      term m l a (i + 1) * term m l a r := by
-  have hc := choose_cross_le m i r hir hr
-  have hbase : ((m.choose i : ℝ) * a ^ i) *
-      ((m.choose (r + 1) : ℝ) * a ^ (r + 1)) ≤
-      ((m.choose (i + 1) : ℝ) * a ^ (i + 1)) *
-      ((m.choose r : ℝ) * a ^ r) := by
-    have h := mul_le_mul_of_nonneg_right hc
-      (show 0 ≤ a ^ i * a ^ r * a by positivity)
-    simp only [pow_succ]
-    nlinarith
-  unfold term
-  rw [← mul_pow, ← mul_pow]
-  exact pow_le_pow_left₀ (by positivity) hbase l
-
 theorem numerator_succ (m l : ℕ) (a : ℝ) (r : ℕ) :
     numerator m l a (r + 1) = numerator m l a r + term m l a (r + 1) := by
   unfold numerator
   exact Finset.sum_range_succ _ _
 
-theorem numerator_strict_logConcave (m l : ℕ) (a : ℝ) (ha : 0 < a)
-    {r : ℕ} (hr1 : 1 ≤ r) (hrm : r < m) :
-    numerator m l a (r - 1) * numerator m l a (r + 1) <
-      numerator m l a r ^ 2 := by
-  have hprev : numerator m l a (r - 1) =
-      ∑ i ∈ Finset.range r, term m l a i := by
-    unfold numerator
-    rw [Nat.sub_add_cancel hr1]
-  have hshift : (∑ i ∈ Finset.range r, term m l a (i + 1)) + 1 =
-      numerator m l a r := by
-    simpa only [numerator, term_zero] using
-      (Finset.sum_range_succ' (fun i => term m l a i) r).symm
-  have hsum : numerator m l a (r - 1) * term m l a (r + 1) ≤
-      (∑ i ∈ Finset.range r, term m l a (i + 1)) * term m l a r := by
-    rw [hprev, Finset.sum_mul, Finset.sum_mul]
-    apply Finset.sum_le_sum
-    intro i hi
-    exact term_cross_le m l a ha.le (Finset.mem_range.mp hi).le hrm
-  have hpos : 0 < term m l a r := term_pos_of_le m l a ha hrm.le
-  have hstrong : numerator m l a (r - 1) * term m l a (r + 1) <
-      numerator m l a r * term m l a r := by
-    nlinarith
-  have hrec : numerator m l a r = numerator m l a (r - 1) + term m l a r := by
-    have h := numerator_succ m l a (r - 1)
-    simpa only [Nat.sub_add_cancel hr1] using h
-  rw [hrec] at hstrong
-  rw [numerator_succ, hrec]
-  nlinarith
-
-theorem numerator_logConcaveThrough (m l : ℕ) (a : ℝ) (ha : 0 < a) :
-    LogConcaveThrough (numerator m l a) m := by
-  intro r hr1 hrm
-  exact (numerator_strict_logConcave m l a ha hr1 hrm).le
-
 theorem denominator_one (a : ℝ) (r : ℕ) :
     denominator 1 a r = (1 + a) ^ r := by
   simpa [denominator, numerator, term, add_comm, mul_comm] using
     (add_pow a 1 r).symm
-
-theorem ratio_one_strict_logConcave (m : ℕ) (a : ℝ) (ha : 0 < a)
-    {r : ℕ} (hr1 : 1 ≤ r) (hrm : r < m) :
-    ratio m 1 a (r - 1) * ratio m 1 a (r + 1) < ratio m 1 a r ^ 2 := by
-  have hb : 0 < 1 + a := by linarith
-  have hpow : (1 + a) ^ (r - 1) * (1 + a) ^ (r + 1) =
-      ((1 + a) ^ r) ^ 2 := by
-    rw [← pow_add, ← pow_mul]
-    congr 1
-    omega
-  have hnum := numerator_strict_logConcave m 1 a ha hr1 hrm
-  unfold ratio
-  simp only [denominator_one]
-  calc
-    numerator m 1 a (r - 1) / (1 + a) ^ (r - 1) *
-          (numerator m 1 a (r + 1) / (1 + a) ^ (r + 1)) =
-        (numerator m 1 a (r - 1) * numerator m 1 a (r + 1)) /
-          ((1 + a) ^ r) ^ 2 := by rw [div_mul_div_comm, hpow]
-    _ < numerator m 1 a r ^ 2 / ((1 + a) ^ r) ^ 2 := by
-      exact (div_lt_div_iff_of_pos_right (by positivity)).2 hnum
-    _ = (numerator m 1 a r / (1 + a) ^ r) ^ 2 := by rw [div_pow]
-
-theorem ratio_one_logConcaveThrough (m : ℕ) (a : ℝ) (ha : 0 < a) :
-    LogConcaveThrough (ratio m 1 a) m := by
-  intro r hr1 hrm
-  exact (ratio_one_strict_logConcave m a ha hr1 hrm).le
 
 end OpenMath.Glasby
 
@@ -469,8 +120,6 @@ def binomialConvolutionAt (u v k i : ℕ) : ℝ :=
 
 def highA (r k i : ℕ) : ℝ := binomialConvolutionAt (r + 1) (r - 1) k i
 def highB (r k i : ℕ) : ℝ := binomialConvolutionAt r r k i
-def highC (r k i : ℕ) : ℝ := binomialConvolutionAt r (r - 1) k i
-
 theorem highPairA_nonneg (r i j : ℕ) : 0 ≤ highPairA r i j := by
   unfold highPairA
   positivity
@@ -614,11 +263,6 @@ theorem highB_power_sum (r k p : ℕ) (hp : 1 ≤ p) :
       ∑ q ∈ Finset.HasAntidiagonal.antidiagonal k, highPairB r q.1 q.2 ^ p :=
   binomialConvolution_power_sum r r k p hp
 
-theorem highC_power_sum (r k p : ℕ) (hp : 1 ≤ p) :
-    (∑ i ∈ Finset.range (r + 1), highC r k i ^ p) =
-      ∑ q ∈ Finset.HasAntidiagonal.antidiagonal k, highPairC r q.1 q.2 ^ p :=
-  binomialConvolution_power_sum r (r - 1) k p hp
-
 end OpenMath.GlasbyA
 
 end
@@ -631,122 +275,10 @@ namespace OpenMath.GlasbyA
 
 open OpenMath.Glasby
 
-private theorem term_reflect_reciprocity (n l : ℕ) (a : ℝ) (ha : a ≠ 0)
-    (i : ℕ) (hi : i ≤ n) :
-    term n l a (n - i) = (a ^ l) ^ n * term n l a⁻¹ i := by
-  have hpow : (a ^ l) ^ n = (a ^ n) ^ l := by
-    rw [← pow_mul, ← pow_mul, Nat.mul_comm l n]
-  unfold term
-  rw [Nat.choose_symm hi, hpow, ← mul_pow]
-  apply congrArg (fun z : ℝ => z ^ l)
-  rw [pow_sub₀ a ha hi, inv_pow]
-  ring
-
-theorem denominator_reciprocity (l n : ℕ) (a : ℝ) (ha : a ≠ 0) :
-    denominator l a n = (a ^ l) ^ n * denominator l a⁻¹ n := by
-  unfold denominator numerator
-  calc
-    (∑ i ∈ Finset.range (n + 1), term n l a i) =
-        ∑ i ∈ Finset.range (n + 1), term n l a (n - i) := by
-      simpa only [Nat.add_sub_cancel] using
-        (Finset.sum_range_reflect (fun i => term n l a i) (n + 1)).symm
-    _ = ∑ i ∈ Finset.range (n + 1), (a ^ l) ^ n * term n l a⁻¹ i := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      exact term_reflect_reciprocity n l a ha i
-        (Nat.le_of_lt_succ (Finset.mem_range.mp hi))
-    _ = (a ^ l) ^ n * ∑ i ∈ Finset.range (n + 1), term n l a⁻¹ i := by
-      rw [Finset.mul_sum]
-
 def strongIncrementP (r l : ℕ) (a : ℝ) : ℝ :=
   ((r : ℝ) + 1) ^ l * (denominator l a (r + 1) - denominator l a r) *
       denominator l a (r - 1) -
     (r : ℝ) ^ l * (denominator l a r - denominator l a (r - 1)) * denominator l a r
-
-theorem strongIncrementP_reciprocity (r l : ℕ) (a : ℝ)
-    (hr : 1 ≤ r) (ha : a ≠ 0) :
-    strongIncrementP r l a - (a ^ l) ^ (2 * r) * strongIncrementP r l a⁻¹ =
-      (((r : ℝ) + 1) ^ l - (r : ℝ) ^ l) * (a ^ l - 1) *
-        denominator l a r * denominator l a (r - 1) := by
-  let x : ℝ := a ^ l
-  have hD (k : ℕ) : denominator l a k = x ^ k * denominator l a⁻¹ k :=
-    denominator_reciprocity l k a ha
-  have hpowOuter : x ^ (r + 1) * x ^ (r - 1) = x ^ (2 * r) := by
-    rw [← pow_add]
-    congr 1
-    omega
-  have hpowSquare : (x ^ r) ^ 2 = x ^ (2 * r) := by
-    rw [← pow_mul]
-    congr 1
-    omega
-  have hpowCross : x * x ^ r * x ^ (r - 1) = x ^ (2 * r) := by
-    rw [← pow_succ', ← pow_add]
-    congr 1
-    omega
-  have houter : x ^ (2 * r) *
-      (denominator l a⁻¹ (r + 1) * denominator l a⁻¹ (r - 1)) =
-      denominator l a (r + 1) * denominator l a (r - 1) := by
-    rw [hD (r + 1), hD (r - 1), ← hpowOuter]
-    ring
-  have hsquare : x ^ (2 * r) * denominator l a⁻¹ r ^ 2 =
-      denominator l a r ^ 2 := by
-    rw [hD r, mul_pow, hpowSquare]
-  have hcross : x ^ (2 * r) *
-      (denominator l a⁻¹ r * denominator l a⁻¹ (r - 1)) =
-      x * (denominator l a r * denominator l a (r - 1)) := by
-    rw [hD r, hD (r - 1), ← hpowCross]
-    ring
-  change strongIncrementP r l a - x ^ (2 * r) * strongIncrementP r l a⁻¹ =
-      (((r : ℝ) + 1) ^ l - (r : ℝ) ^ l) * (x - 1) *
-        denominator l a r * denominator l a (r - 1)
-  calc
-    _ =
-        (((r : ℝ) + 1) ^ l *
-            (denominator l a (r + 1) * denominator l a (r - 1)) -
-          (r : ℝ) ^ l * denominator l a r ^ 2 +
-          ((r : ℝ) ^ l - ((r : ℝ) + 1) ^ l) *
-            (denominator l a r * denominator l a (r - 1))) -
-        (((r : ℝ) + 1) ^ l *
-            (x ^ (2 * r) *
-              (denominator l a⁻¹ (r + 1) * denominator l a⁻¹ (r - 1))) -
-          (r : ℝ) ^ l * (x ^ (2 * r) * denominator l a⁻¹ r ^ 2) +
-          ((r : ℝ) ^ l - ((r : ℝ) + 1) ^ l) *
-            (x ^ (2 * r) *
-              (denominator l a⁻¹ r * denominator l a⁻¹ (r - 1)))) := by
-      unfold strongIncrementP
-      ring
-    _ = _ := by rw [houter, hsquare, hcross]; ring
-
-theorem strongIncrementP_nonneg_of_unit_interval (r l : ℕ) (hr : 1 ≤ r)
-    (hsmall : ∀ a : ℝ, 0 < a → a ≤ 1 → 0 ≤ strongIncrementP r l a)
-    (a : ℝ) (ha : 0 < a) : 0 ≤ strongIncrementP r l a := by
-  by_cases hle : a ≤ 1
-  · exact hsmall a ha hle
-  · have hlarge : 1 ≤ a := (lt_of_not_ge hle).le
-    have hinv : 0 < a⁻¹ := inv_pos.mpr ha
-    have hinv1 : a⁻¹ ≤ 1 := (inv_le_one₀ ha).2 hlarge
-    have hx : 1 ≤ a ^ l := one_le_pow₀ hlarge
-    have hcoeff : 0 ≤ ((r : ℝ) + 1) ^ l - (r : ℝ) ^ l := by
-      apply sub_nonneg.mpr
-      exact pow_le_pow_left₀ (Nat.cast_nonneg r) (by linarith) l
-    have hcorr : 0 ≤ (((r : ℝ) + 1) ^ l - (r : ℝ) ^ l) * (a ^ l - 1) *
-        denominator l a r * denominator l a (r - 1) := by
-      exact mul_nonneg (mul_nonneg
-        (mul_nonneg hcoeff (sub_nonneg.mpr hx))
-        (denominator_pos l a ha.le r).le)
-        (denominator_pos l a ha.le (r - 1)).le
-    have hscaled : 0 ≤ (a ^ l) ^ (2 * r) * strongIncrementP r l a⁻¹ :=
-      mul_nonneg (by positivity) (hsmall a⁻¹ hinv hinv1)
-    have heq := strongIncrementP_reciprocity r l a hr ha.ne'
-    linarith
-
-theorem strongIncrementP_nonneg_all_of_unit_interval
-    (hsmall : ∀ r l : ℕ, 1 ≤ r → 1 ≤ l → ∀ a : ℝ,
-      0 < a → a ≤ 1 → 0 ≤ strongIncrementP r l a) :
-    ∀ r l : ℕ, 1 ≤ r → 1 ≤ l → ∀ a : ℝ,
-      0 < a → 0 ≤ strongIncrementP r l a := by
-  intro r l hr hl a ha
-  exact strongIncrementP_nonneg_of_unit_interval r l hr (hsmall r l hr hl) a ha
 
 end OpenMath.GlasbyA
 
@@ -2206,121 +1738,6 @@ namespace OpenMath.GlasbyA
 
 open OpenMath.Glasby
 
-private theorem interval_mono
-    (g : ℕ → ℝ) (lo hi : ℕ)
-    (hstep : ∀ r : ℕ, lo ≤ r → r < hi → g r ≤ g (r + 1))
-    {i j : ℕ} (hlo : lo ≤ i) (hij : i ≤ j) (hhi : j ≤ hi) :
-    g i ≤ g j := by
-  revert hhi
-  induction j, hij using Nat.le_induction with
-  | base =>
-      intro _
-      exact le_rfl
-  | succ j hij ih =>
-      intro hj
-      exact (ih (by omega)).trans (hstep j (by omega) (by omega))
-
-theorem running_prefix_no_recovery
-    (f B w A : ℕ → ℝ) (m : ℕ)
-    (hB0 : B 0 = 1) (hf0 : f 0 = 1)
-    (hw : ∀ r : ℕ, r < m → 0 < w r)
-    (hB : ∀ r : ℕ, r < m → B (r + 1) = B r + w r)
-    (hf : ∀ r : ℕ, r < m →
-      f (r + 1) = (B r * f r + w r * A r) / (B r + w r))
-    (hA0 : 1 ≤ A 0) (hA : UnimodalThrough A (m - 1)) :
-    ∀ i j : ℕ, i < j → j < m → f (i + 1) < f i →
-      f (j + 1) ≤ f j := by
-  have hBpos : ∀ r : ℕ, r ≤ m → 0 < B r := by
-    intro r
-    induction r with
-    | zero =>
-        intro _
-        rw [hB0]
-        norm_num
-    | succ r ih =>
-        intro hr
-        rw [hB r (by omega)]
-        exact add_pos (ih (by omega)) (hw r (by omega))
-  have hupper (r : ℕ) (hr : r < m) (c : ℝ)
-      (hfc : f r ≤ c) (hAc : A r ≤ c) : f (r + 1) ≤ c := by
-    rw [hf r hr]
-    apply (div_le_iff₀ (add_pos (hBpos r hr.le) (hw r hr))).2
-    have h1 := mul_le_mul_of_nonneg_left hfc (hBpos r hr.le).le
-    have h2 := mul_le_mul_of_nonneg_left hAc (hw r hr).le
-    nlinarith
-  have hlower (r : ℕ) (hr : r < m) (c : ℝ)
-      (hcf : c ≤ f r) (hcA : c ≤ A r) : c ≤ f (r + 1) := by
-    rw [hf r hr]
-    apply (le_div_iff₀ (add_pos (hBpos r hr.le) (hw r hr))).2
-    have h1 := mul_le_mul_of_nonneg_left hcf (hBpos r hr.le).le
-    have h2 := mul_le_mul_of_nonneg_left hcA (hw r hr).le
-    nlinarith
-  have hprefix (c : ℝ) (hc : f 0 ≤ c) :
-      ∀ r : ℕ, r ≤ m → (∀ s : ℕ, s < r → A s ≤ c) → f r ≤ c := by
-    intro r
-    induction r with
-    | zero =>
-        intro _ _
-        exact hc
-    | succ r ih =>
-        intro hr hentries
-        exact hupper r (by omega) c
-          (ih (by omega) (fun s hs => hentries s (by omega)))
-          (hentries r (by omega))
-  obtain ⟨k, hkm, hinc, hdec⟩ := hA
-  have hbefore (i : ℕ) (hi : i ≤ k) : f i ≤ A i := by
-    have hA0i : A 0 ≤ A i :=
-      interval_mono A 0 k (fun r _ hr => hinc r hr) (by omega) (by omega) hi
-    apply hprefix (A i) (by rw [hf0]; exact hA0.trans hA0i) i (by omega)
-    intro s hs
-    exact interval_mono A 0 k (fun r _ hr => hinc r hr)
-      (by omega) hs.le hi
-  have htail (s t : ℕ) (hks : k ≤ s) (hst : s ≤ t) (htm : t < m) :
-      A t ≤ A s := by
-    have hneg : -A s ≤ -A t :=
-      interval_mono (fun r => -A r) k (m - 1)
-        (fun r hkr hrm => neg_le_neg (hdec r hkr hrm)) hks hst (by omega)
-    linarith
-  intro i j hij hjm hfall
-  have him : i < m := hij.trans hjm
-  have hki : k ≤ i := by
-    by_contra hki
-    have hif : f i ≤ A i := hbefore i (by omega)
-    have hno : f i ≤ f (i + 1) := hlower i him (f i) le_rfl hif
-    exact (not_lt_of_ge hno) hfall
-  have hAi : A i ≤ f i := by
-    have hclear : B i * f i + w i * A i < f i * (B i + w i) := by
-      apply (div_lt_iff₀ (add_pos (hBpos i him.le) (hw i him))).mp
-      rwa [← hf i him]
-    have hprod : A i * w i < f i * w i := by nlinarith
-    exact ((mul_lt_mul_iff_right₀ (hw i him)).mp
-      (by simpa only [mul_comm] using hprod)).le
-  have hAji : A j ≤ A i := htail i j hki hij.le hjm
-  have hsegment : ∀ r : ℕ, i ≤ r → r ≤ j → A j ≤ f r := by
-    intro r hir
-    induction r, hir using Nat.le_induction with
-    | base =>
-        intro _
-        exact hAji.trans hAi
-    | succ r hir ih =>
-        intro hrj
-        have hrm : r < m := by omega
-        exact hlower r hrm (A j) (ih (by omega))
-          (htail r j (by omega) (by omega) hjm)
-  exact hupper j hjm (f j) le_rfl (hsegment j hij.le le_rfl)
-
-theorem running_prefix_unimodal
-    (f B w A : ℕ → ℝ) (m : ℕ)
-    (hB0 : B 0 = 1) (hf0 : f 0 = 1)
-    (hw : ∀ r : ℕ, r < m → 0 < w r)
-    (hB : ∀ r : ℕ, r < m → B (r + 1) = B r + w r)
-    (hf : ∀ r : ℕ, r < m →
-      f (r + 1) = (B r * f r + w r * A r) / (B r + w r))
-    (hA0 : 1 ≤ A 0) (hA : UnimodalThrough A (m - 1)) :
-    UnimodalThrough f m := by
-  exact unimodal_of_no_recovery f m
-    (running_prefix_no_recovery f B w A m hB0 hf0 hw hB hf hA0 hA)
-
 end OpenMath.GlasbyA
 
 end
@@ -2335,9 +1752,6 @@ open OpenMath.Glasby
 
 def denominatorIncrement (l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
   denominator l a (r + 1) - denominator l a r
-
-def incrementRatio (m l : ℕ) (a : ℝ) (r : ℕ) : ℝ :=
-  term m l a (r + 1) / denominatorIncrement l a r
 
 theorem term_row_mono (r l : ℕ) (a : ℝ) (ha : 0 ≤ a) (i : ℕ) :
     term r l a i ≤ term (r + 1) l a i := by
@@ -2359,58 +1773,6 @@ theorem denominatorIncrement_pos (l : ℕ) (a : ℝ) (ha : 0 < a) (r : ℕ) :
     _ = denominator l a (r + 1) := by
       symm
       exact Finset.sum_range_succ _ _
-
-theorem denominator_zero (l : ℕ) (a : ℝ) : denominator l a 0 = 1 := by
-  simp [denominator, numerator, term]
-
-theorem denominatorIncrement_zero (l : ℕ) (a : ℝ) :
-    denominatorIncrement l a 0 = a ^ l := by
-  simp [denominatorIncrement, denominator, numerator, term,
-    Finset.sum_range_succ]
-
-theorem incrementRatio_zero (m l : ℕ) (a : ℝ) (ha : 0 < a) :
-    incrementRatio m l a 0 = (m : ℝ) ^ l := by
-  rw [incrementRatio, denominatorIncrement_zero]
-  simp [term, mul_pow, ha.ne']
-
-theorem denominator_succ_increment (l : ℕ) (a : ℝ) (r : ℕ) :
-    denominator l a (r + 1) = denominator l a r + denominatorIncrement l a r := by
-  unfold denominatorIncrement
-  ring
-
-theorem ratio_succ_weighted_increment (m l : ℕ) (a : ℝ) (ha : 0 < a) (r : ℕ) :
-    ratio m l a (r + 1) =
-      (denominator l a r * ratio m l a r +
-        denominatorIncrement l a r * incrementRatio m l a r) /
-      (denominator l a r + denominatorIncrement l a r) := by
-  have hD : denominator l a r * ratio m l a r = numerator m l a r := by
-    unfold ratio
-    field_simp [(denominator_pos l a ha.le r).ne']
-  have hinc : denominatorIncrement l a r * incrementRatio m l a r =
-      term m l a (r + 1) := by
-    unfold incrementRatio
-    field_simp [(denominatorIncrement_pos l a ha r).ne']
-  rw [hD, hinc, ← denominator_succ_increment]
-  exact congrArg (fun t : ℝ => t / denominator l a (r + 1))
-    (numerator_succ m l a r)
-
-theorem ratio_unimodal_of_incrementRatio_unimodal
-    (m l : ℕ) (hm : 1 ≤ m) (a : ℝ) (ha : 0 < a)
-    (hA : UnimodalThrough (incrementRatio m l a) (m - 1)) :
-    UnimodalThrough (ratio m l a) m := by
-  apply running_prefix_unimodal (ratio m l a) (denominator l a)
-    (denominatorIncrement l a) (incrementRatio m l a) m
-  · exact denominator_zero l a
-  · exact ratio_zero m l a
-  · intro r _
-    exact denominatorIncrement_pos l a ha r
-  · intro r _
-    exact denominator_succ_increment l a r
-  · intro r _
-    exact ratio_succ_weighted_increment m l a ha r
-  · rw [incrementRatio_zero m l a ha]
-    exact one_le_pow₀ (by exact_mod_cast hm)
-  · exact hA
 
 end OpenMath.GlasbyA
 
@@ -2614,15 +1976,6 @@ theorem byun_poznanovic_conjecture_a : ConjectureA := by
   apply conjectureA_of_strongIncrementP
   intro l hl a ha r hr
   exact strongIncrementP_nonneg r l hr hl a ha.le
-
-theorem powered_binomial_ratio_unimodal (m l : ℕ) (hm : 1 ≤ m) (hl : 1 ≤ l)
-    (a : ℝ) (ha : 0 < a) :
-    UnimodalThrough
-      (fun r : ℕ =>
-        (∑ i ∈ Finset.range (r+1), ((m.choose i : ℝ) * a^i)^l) /
-          (∑ i ∈ Finset.range (r+1), ((r.choose i : ℝ) * a^i)^l)) m := by
-  change UnimodalThrough (ratio m l a) m
-  exact byun_poznanovic_conjecture_a m l hm hl a ha
 
 end OpenMath.GlasbyA
 

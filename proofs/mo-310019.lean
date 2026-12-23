@@ -28,9 +28,7 @@ lemma posDef_two (a b c : ℝ) (ha : 0 < a) (hdet : b ^ 2 < a * c) :
       fin_cases i
       · simpa using hcon.1
       · simpa using hcon.2
-    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, star_trivial,
-      Pi.star_apply]
+    simp [dotProduct, Matrix.mulVec]
     rcases hx' with h | h
     · have h0 : 0 < x 0 ^ 2 := by positivity
       have hc : 0 < c := by nlinarith [sq_nonneg b]

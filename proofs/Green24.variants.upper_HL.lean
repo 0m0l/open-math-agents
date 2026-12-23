@@ -1,6 +1,7 @@
 import FormalConjectures.GreensOpenProblems.«24»
 
-/-! Encode a progression by two points on the same side of the median. -/
+-- Original proof: @Deldor14 #179. Previous simplifications: @thejdcopeland, @jacklarmer, @intellicoins1.
+/-! Uses the median encoding from jacklarmer’s proof. The direction of a progression and the side of its middle point determine which pair to retain. -/
 
 open Green24 Green24.variants Filter Finset
 
@@ -20,8 +21,7 @@ theorem OMA.solution : type_of% @Green24.variants.upper_HL := by
     let U := (Ici i).map e.toEmbedding
     let P := (A ×ˢ A).filter fun p => p.1 ≠ p.2 ∧ p.1 + 3 * (p.2 - p.1) ∈ A
     let enc (p : ℤ × ℤ) : ℤ × ℤ :=
-      if p.2 < c then (if p.1 < p.2 then p else (p.2, p.1 + 3 * (p.2 - p.1)))
-      else (if p.1 < p.2 then (p.2, p.1 + 3 * (p.2 - p.1)) else p)
+      if (p.2 < c ↔ p.1 < p.2) then p else (p.2, p.1 + 3 * (p.2 - p.1))
     have sides {z} (hz : z ∈ A) : (z < c → z ∈ L) ∧ (c ≤ z → z ∈ U) := by
       obtain ⟨j, rfl⟩ := (A.range_orderEmbOfFin ha ▸ hz : z ∈ Set.range e)
       exact ⟨fun h => mem_map.2 ⟨j, mem_Iio.2 (e.lt_iff_lt.1 h), rfl⟩,
@@ -30,20 +30,16 @@ theorem OMA.solution : type_of% @Green24.variants.upper_HL := by
       rintro ⟨x, y⟩ hp
       obtain ⟨hp, hxy, hz⟩ := mem_filter.mp hp
       obtain ⟨hx, hy⟩ := mem_product.mp hp
-      by_cases h : y < c <;> by_cases h' : x < y <;> simp only [enc, h, h', if_true, if_false]
-      · exact mem_union_left _ (mem_product.2 ⟨(sides hx).1 (by omega), (sides hy).1 h⟩)
-      · exact mem_union_left _ (mem_product.2 ⟨(sides hy).1 h, (sides hz).1 (by omega)⟩)
-      · exact mem_union_right _ (mem_product.2 ⟨(sides hy).2 (by omega), (sides hz).2 (by omega)⟩)
-      · exact mem_union_right _ (mem_product.2 ⟨(sides hx).2 (by omega), (sides hy).2 (by omega)⟩)) (by
+      have x_side := sides hx
+      have y_side := sides hy
+      have z_side := sides hz
+      dsimp [enc]
+      split <;> grind) (by
       rintro ⟨x, y⟩ hx ⟨u, v⟩ hu he
-      have h1 := (mem_filter.mp hx).2.1; have h2 := (mem_filter.mp hu).2.1
-      dsimp only [enc] at he; split_ifs at he <;> simp only [Prod.mk.injEq] at * <;> omega)).trans (card_union_le _ _)
-    simp only [card_product, L, U, card_map, Fin.card_Iio, Fin.card_Ici, i] at bound
+      dsimp [enc] at he; split_ifs at he <;> simp at * <;> omega)).trans (card_union_le _ _)
+    simp [L, U, i] at bound
     have : n = n / 2 + (n - n / 2) ∧ n - n / 2 ≤ n / 2 + 1 ∧ 1 ≤ n / 2 ∧ n / 2 ≤ n - n / 2 := by omega
-    generalize n - n / 2 = b at *
-    generalize n / 2 = a at *
     show #P * 4 ≤ _
-    rw [this.1]
     nlinarith
   have hr : 4 * (max013AffineTranslates n : ℝ) ≤ 3 * (n : ℝ) ^ 2 := by
     exact_mod_cast (show 4 * max013AffineTranslates n ≤ 3 * n ^ 2 by omega)

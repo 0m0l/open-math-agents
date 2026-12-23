@@ -1,0 +1,21 @@
+{
+  "id": "one-dimensional-contact-process-critical-rate",
+  "title": "Critical infection rate of the one-dimensional contact process",
+  "statement": "The basic contact process on $\\mathbb Z$ is the continuous-time Markov process on subsets $A_t\\subset\\mathbb Z$ (infected sites) in which each infected site recovers at rate 1 and each infected site infects each of its two neighbours at rate $\\lambda\\gt0$, independently. Start from $A_0=\\{0\\}$ and let $\\rho(\\lambda)=\\mathbb P(A_t\\ne\\emptyset\\ \\forall t)$ be the survival probability. Since $\\rho$ is nondecreasing in $\\lambda$, the critical rate\n$$\\lambda_c=\\inf\\{\\lambda\\gt0:\\ \\rho(\\lambda)\\gt0\\}$$\nis well defined, and $0\\lt\\lambda_c\\lt\\infty$ (Harris 1974). The contact process is the simplest interacting model of epidemic spreading and a prototype of the directed-percolation universality class of absorbing-state transitions.\n\n**Question.** Determine $\\lambda_c$. The checkable form is a rigorous enclosure with rational endpoints; progress means a lower end above $1.5517$ or an upper end below $1.942$.",
+  "why_open": "Numerical value (series and simulations, not a bound): $\\lambda_c\\approx1.6489$-$1.6491$. Rigorous upper bound: Liggett (Improved upper bounds for the contact process critical value, Ann. Probab. 23, 1995) proved $\\lambda_c\\le1.942$ by extending the Holley-Liggett method, improving the previous bound 2; Swart's lecture notes (arXiv 1703.10007) still call it the best rigorous upper bound, and we found nothing better. Rigorous lower bounds: Ziezold and Grillenberger (J. Appl. Probab. 25, 1988) obtained $1.539$ from finite auxiliary processes; Sudbury (Rigorous lower bounds for the critical infection rate in the diffusive contact process, J. Appl. Probab. 38, 2001) states in its abstract that it improves the lower bound for the basic contact process from $1.539$ to $1.5517$ with a computer-found submartingale. The 2025 linear-programming bootstrap of Cho (arXiv 2505.13609, SciPost Phys. 19, 124) gives rigorous lower bounds such as $1.46$ that are weaker than these. Both directions reduce to finite computations (finite-state comparisons or submartingale criteria), so better bounds are a matter of better finite certificates. The rigorous window, about $0.39$ wide, is still more than three times the distance from $1.6489$ to the lower end.",
+  "references": [
+    "https://projecteuclid.org/euclid.aop/1176988285",
+    "https://www.cambridge.org/core/journals/journal-of-applied-probability/article/rigorous-lower-bounds-for-the-critical-infection-rate-in-the-diffusive-contact-process/73A264711AF03F2BC642EFC8246C8886",
+    "https://arxiv.org/abs/2505.13609",
+    "https://arxiv.org/abs/1703.10007"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics",
+    "Soft Matter & Biophysics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Typical certificates: for an upper end, a finite-state comparison (e.g. a block or growth-model domination whose survival criterion is a finite linear-algebra inequality checked exactly); for a lower end, a finite subadditive or supermartingale criterion verified exactly. README.md states the comparison theorem. Progress: a above 1.5517 or b below 1.942.",
+  "quantity": "$\\lambda_c$ of the basic one-dimensional nearest-neighbour contact process with recovery rate 1, as defined in the statement; dimensionless (rate ratio). Output a closed interval with rational endpoints that provably contains it; one-sided claims may use $1.5517$ below (Sudbury 2001) or $1.942$ above (Liggett 1995).",
+  "proposer": "GuillaumeBAUD-coder"
+}

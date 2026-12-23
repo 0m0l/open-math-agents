@@ -294,13 +294,7 @@ structure NPVerifier where
   computation : Turing.TM2ComputableInPolyTime pairBits (fun bit => [bit]) verify
   finiteAlphabet : (k : computation.tm.K) → Fintype (computation.tm.Γ k)
 
-def NPVerifier.Accepts (verifier : NPVerifier) (input : List Bool) : Prop :=
-  ∃ witness : List Bool,
-    witness.length ≤ verifier.witnessBound.eval input.length ∧
-    verifier.verify (input, witness) = true
 
-def InNP (language : List Bool → Prop) : Prop :=
-  ∃ verifier : NPVerifier, ∀ input, language input ↔ verifier.Accepts input
 
 end BinPackingGames.Foundations.Complexity.CookLevin
 
@@ -357,16 +351,9 @@ def encodeWords : List Nat → List Bool
 
 open Target
 
-def literalWords {n : Nat} (literal : Literal n) : List Nat :=
-  [literal.variableIndex.val, if literal.positive then 1 else 0]
 
-def clauseWords {n : Nat} (clause : Clause n) : List Nat :=
-  literalWords clause[0] ++ literalWords clause[1] ++ literalWords clause[2]
 
-def formulaWords (formula : Formula) : List Nat :=
-  [formula.variables, formula.clauses.length] ++ formula.clauses.flatMap clauseWords
 
-def formulaBits (formula : Formula) : List Bool := encodeWords (formulaWords formula)
 
 end
 end BinPackingGames.Foundations.Complexity
@@ -406,40 +393,8 @@ noncomputable def reverseRun {i o : K} (h : i ≠ o) (s : Store K) (xs ys : List
 
 -- Emit a unary word without consuming the counter that supplied its length.
 def spread (i o w : K) : Cmd K := .loop i Option.isSome (.seq (.pop i) (.seq (.push o true) (.push w true)))
-private def at3 (s : Store K) (i o w : K) (xs ys zs : List Bool) := upd (upd (upd s i xs) o ys) w zs
-noncomputable def spreadRun {i o w : K} (hi : i ≠ o) (hw : i ≠ w) (ho : o ≠ w) (s : Store K) (xs ys zs : List Bool) :
- Run (spread i o w) (at3 s i o w xs ys zs) (at3 s i o w [] (List.replicate xs.length true ++ ys) (List.replicate xs.length true ++ zs)) (4*xs.length+1) := by
- induction xs generalizing ys zs with
- | nil => exact Run.stop (by simp [at3,upd,hi,hw])
- | cons b xs ih =>
-   let t := at3 s i o w (b::xs) ys zs
-   have m := Run.seq (Run.pop (s := t) (k := i)) (Run.seq (Run.push (k := o) (b := true)) (Run.push (k := w) (b := true)))
-   have e : ∀ {n} {u : Store K}, Run (.seq (.pop i) (.seq (.push o true) (.push w true))) t u n → u = at3 s i o w xs (true::ys) (true::zs) := by
-     intro n u r; cases r with | seq a d => cases a; cases d with | seq b c => cases b; cases c; funext j; by_cases H : j = i <;> by_cases J : j = o <;> by_cases T : j = w <;> simp_all [upd,at3,t,Function.update]
-   have m' : Run (.seq (.pop i) (.seq (.push o true) (.push w true))) t (at3 s i o w xs (true::ys) (true::zs)) 3 := e m ▸ m
-   have r := Run.more (k := i) (f := Option.isSome) (by simp [t,at3,upd,hi,hw]) m' (ih (true::ys) (true::zs))
-   simpa [spread,t,Nat.mul_add,Nat.add_assoc,List.replicate_succ',List.append_assoc] using r
 
 def word (i o w : K) : Cmd K := .seq (.push o false) (.seq (spread i o w) (reverseOnto w i))
-noncomputable def wordRun {i o w : K} (hi : i ≠ o) (hw : i ≠ w) (ho : o ≠ w) (s : Store K) (n : Nat) (ys : List Bool) :
- Run (word i o w) (at3 s i o w (List.replicate n true) ys []) (at3 s i o w (List.replicate n true) (encodeWord n ++ ys) []) (8*n+3) := by
-   let xs := List.replicate n true
-   have swap (j : K) (a b c : List Bool) : at3 s i o w a b c j = (upd (upd (upd s o b) i a) w c) j := by
-     by_cases I : j = i <;> by_cases O : j = o <;> by_cases W : j = w <;> simp_all [at3,upd,Function.update]
-   have hpush : upd (at3 s i o w xs ys []) o (false :: at3 s i o w xs ys [] o) = at3 s i o w xs (false::ys) [] := by
-     funext j; by_cases I : j = i <;> by_cases O : j = o <;> by_cases W : j = w <;> simp_all [at3,upd,Function.update]
-   have a := Run.push (s := at3 s i o w xs ys []) (k := o) (b := false)
-   change Run _ _ (upd _ _ _) _ at a; rw [hpush] at a
-   have b := spreadRun hi hw ho s xs (false::ys) []
-   let out := encodeWord n ++ ys
-   have c := reverseRun hw.symm (upd s o out) xs []
-   have ec (a c : List Bool) : upd (upd (upd s o out) i a) w c = at3 s i o w a out c := (funext (fun j => swap j a out c)).symm
-   simp only [ec,List.reverse_replicate,List.append_nil,xs,List.length_replicate] at c
-   simp only [xs,List.length_replicate,List.append_nil] at b
-   have outEq : out = List.replicate n true ++ false :: ys := by simp [out,encodeWord,List.append_assoc]
-   rw [outEq] at c
-   have d := Run.seq a (Run.seq b c)
-   convert d using 1 <;> simp [out,word,xs,encodeWord,List.append_assoc] <;> omega
 end Compact.Emit
 end
 
@@ -557,7 +512,6 @@ noncomputable def cloneRun (f : Bool → Bool) {d i w : J} (di : d ≠ i) (dw : 
  · omega
 
 def len (d i w : J) := clone (fun _ => true) d i w
-abbrev copyLen (d src w : J) := len d src w
 noncomputable def lenRun {d i w : J} (di : d ≠ i) (dw : d ≠ w) (iw : i ≠ w) (s : Store J) (empty : s w = []) :
  Run (len d i w) s (U s d (List.replicate (s i).length true)) (2*(s d).length+9*(s i).length+3) := by
  simpa [len,List.map_const'] using cloneRun (fun _ => true) di dw iw s empty
@@ -638,10 +592,7 @@ noncomputable def readRun {d idx input : J} {w : Fin 3 → J} (inj : Function.In
  · rfl
  · simp [t,u,v,U,hn.symm,(hd 1).symm,hd 1,(hx 0).symm,empty,ys,xs,ns]; omega
 
-noncomputable def copyLenRun {d src w : J} (ds : d ≠ src) (dw : d ≠ w) (sw : src ≠ w) (s : Store J) (empty : s w = []) :
- Run (copyLen d src w) s (U s d (List.replicate (s src).length true)) (2*(s d).length+9*(s src).length+3) := lenRun ds dw sw s empty
 
-theorem readCost_le (d i x : Nat) : 12*i+9*x+2*d+2*(x-i)+11 ≤ 12*(1+d+i+x) := by omega
 
 end Compact.Prim
 end
@@ -756,37 +707,6 @@ section
 namespace Compact.Reg
 open Cmd Phys Polynomial Turing OAI.BinPackingGames.Foundations.Complexity
 variable {K : Type} [DecidableEq K] [Fintype K]
-noncomputable def realize (p : P K) (F : List Bool → A) (enc : A → List Bool) (T : Polynomial Nat)
- (words : ∀ x, encodeWords (p.exec x S.init).words = enc (F x))
- (cost : ∀ x, (p.exec x S.init).work ≤ T.eval x.length) : TM2ComputableInPolyTime id enc F := by
- let N := p.depth
- let B := compile (Phys.base K N) p N le_rfl le_rfl
- let i : J K N := io 0
- let a : J K N := io 1
- let o : J K N := io 2
- let q := Cleanup.finish B.code a o
- let z : Polynomial Nat := 20*T
- let v : Polynomial Nat := X+z
- let u : Polynomial Nat := z+C ((Cleanup.others a).length+1)*(2*v+1)+(4*v+1)
- apply Cmd.realizes q i o id enc F u
- intro x
- obtain ⟨n,r,hn⟩ := B.sound x (fun _ => 0) S.init (by simp)
- have start : Phys.repr x (fun _ : Fin N => 0) (S.init : S K) = singleStack i x := by
-   funext j; rcases j with k|(l|(u|v))
-   · rfl
-   · rfl
-   · fin_cases u <;> rfl
-   · rfl
- change Run _ (Phys.repr x (fun _ : Fin N => 0) S.init) (Phys.repr x (fun _ : Fin N => 0) (p.exec x S.init)) _ at r
- rw [start] at r
- have out : Phys.repr x (fun _ : Fin N => 0) (p.exec x S.init) a = (enc (F x)).reverse := by change (encodeWords _).reverse = _; rw [words]
- obtain ⟨m,r',hm⟩ := Cleanup.finishRun (o:=o) (by simp [a,o] : a ≠ o) r out
- refine ⟨m,r',hm.trans ?_⟩
- have nle : n ≤ z.eval x.length := by
-   change 0*20+n ≤ (p.exec x S.init).work*20 at hn
-   simp [z]; have := cost x; omega
- simp only [u,eval_add,eval_mul,eval_C,eval_ofNat,eval_one,v,eval_X,id_eq]
- gcongr
 end Compact.Reg
 end
 
@@ -1705,8 +1625,6 @@ noncomputable def ofW (w : W Empty) {A B : Type} (ea : A → List Bool) (eb : B 
     have hb := (W.bound w).choose_spec (ea a) Empty.elim 0 S.init (ea a).length 0 (fun j => nomatch j) le_rfl (fun j => nomatch j) (fun j => by simp [S.init])
     change (p.exec (ea a) S.init).work ≤ _
     simpa [S.init] using hb.2)
-theorem ofW_finite (w : W Empty) {A B : Type} (ea : A → List Bool) (eb : B → List Bool) (f : A → B) (h) :
-  ∀ k, Finite ((ofW w ea eb f h).tm.Γ k) := fun _ => inferInstanceAs (Finite Bool)
 end Compact.WS
 end
 
@@ -1722,100 +1640,26 @@ def rename {α β : Type} (f : α → β) : E α → E β
  | .bin op a b => .bin op (rename f a) (rename f b) | .cond c y n => .cond (rename f c) (rename f y) (rename f n)
  | .sum n b => .sum (rename f n) (rename (Option.map f) b)
 
-theorem val_rename {α β : Type} (f : α → β) (e : E α) (x) (v : β → Nat) : (e.rename f).val x v = e.val x (v ∘ f) := by
- induction e generalizing β with
- | var a => rfl
- | const n => rfl
- | len => rfl
- | read i ih => simp only [rename,val,ih]
- | bin op a b ia ib => simp only [rename,val,ia,ib]
- | cond c y n ic iy ineg => simp only [rename,val,ic,iy,ineg]
- | sum n b ihn ihb =>
-   simp only [rename,val,ihn,ihb]
-   apply Finset.sum_congr rfl; intro j _; congr 1; funext o; cases o <;> rfl
 
-def notE (e : E α) : E α := .bin .sub (.const 1) e
 def eqE (a b : E α) : E α := .cond (.bin .add (.bin .sub a b) (.bin .sub b a)) (.const 0) (.const 1)
 @[simp] theorem val_eqE (a b : E α) (x v) : (eqE a b).val x v = if a.val x v = b.val x v then 1 else 0 := by
  show (if (a.val x v - b.val x v) + (b.val x v - a.val x v) ≠ 0 then 0 else 1) = _
  split_ifs <;> omega
-/-- Number of `false` bits strictly before position `j`. -/
-def zerosE (j : E α) : E α := .sum j (notE (.read (.var none)))
-/-- The `k`-th zero-delimited unary word of the input. -/
-def wordE (k : E α) : E α := .sum .len (.bin .mul (.read (.var none)) (eqE (zerosE (.var none)) (k.rename some)))
 end E
 
-def bitv (x : List Bool) (j : Nat) : Nat := if x[j]?.getD false then 1 else 0
-def zb (x : List Bool) (j : Nat) : Nat := ∑ i ∈ Finset.range j, (1 - bitv x i)
-def cntW (x : List Bool) (k : Nat) : Nat := ∑ j ∈ Finset.range x.length, bitv x j * (if zb x j = k then 1 else 0)
 
-theorem val_wordE (k : E α) (x v) : (E.wordE k).val x v = cntW x (k.val x v) := by
- simp only [E.wordE,E.zerosE,E.notE,E.val,E.val_eqE,E.val_rename,Op.eval,cntW,zb,bitv]
- rfl
 
-theorem zb_cons (b : Bool) (x : List Bool) (j : Nat) : zb (b :: x) (j+1) = zb x j + (if b then 0 else 1) := by
- simp only [zb, Finset.sum_range_succ']
- congr 1; cases b <;> rfl
 
-theorem cntW_true (x : List Bool) (k : Nat) : cntW (true :: x) k = (if k = 0 then 1 else 0) + cntW x k := by
- unfold cntW
- rw [List.length_cons, Finset.sum_range_succ']
- have h0 : zb (true :: x) 0 = 0 := rfl
- have b0 : bitv (true :: x) 0 = 1 := rfl
- rw [h0, b0, Nat.add_comm]
- congr 1
- · by_cases hk : k = 0
-   · subst hk; simp
-   · rw [if_neg (Ne.symm hk), if_neg hk]
- · apply Finset.sum_congr rfl; intro j _
-   rw [zb_cons]; rfl
 
-theorem cntW_false (x : List Bool) (k : Nat) : cntW (false :: x) k = if k = 0 then 0 else cntW x (k-1) := by
- simp only [cntW, List.length_cons, Finset.sum_range_succ']
- have : bitv (false :: x) 0 = 0 := rfl
- rw [this, Nat.zero_mul, Nat.add_zero]
- simp only [zb_cons, Bool.false_eq_true, if_false]
- split_ifs with hk
- · apply Finset.sum_eq_zero; intro j _; rw [if_neg (by omega)]; simp
- · apply Finset.sum_congr rfl; intro j _
-   have : bitv (false :: x) (j+1) = bitv x j := rfl
-   rw [this]; congr 1; congr 1; apply propext; omega
 
-theorem cntW_rep (n : Nat) (x : List Bool) (k : Nat) : cntW (List.replicate n true ++ x) k = (if k = 0 then n else 0) + cntW x k := by
- induction n with
- | zero => simp
- | succ n ih => rw [List.replicate_succ, List.cons_append, cntW_true, ih]; split_ifs <;> omega
 
-theorem cntW_words (ws : List Nat) (k : Nat) : cntW (ugWords ws) k = ws.getD k 0 := by
- induction ws generalizing k with
- | nil => simp [ugWords, OAI.UniqueGamesTheorem.Foundations.Complexity.encodeWords, cntW]
- | cons n ns ih =>
-   simp only [ugWords, OAI.UniqueGamesTheorem.Foundations.Complexity.encodeWords, OAI.UniqueGamesTheorem.Foundations.Complexity.encodeWord, List.append_assoc, List.singleton_append] at ih ⊢
-   rw [cntW_rep, cntW_false]
-   cases k with
-   | zero => simp
-   | succ k => simp [ih]
 
 /-- Finite lookup table indexed by an expression. -/
 def tabAux (i : E α) : Nat → List Nat → E α
  | _, [] => .const 0
  | off, a :: r => .cond (E.eqE i (.const off)) (.const a) (tabAux i (off+1) r)
-def tab (l : List Nat) (i : E α) : E α := tabAux i 0 l
 
-theorem val_tabAux (i : E α) (x v) (l : List Nat) (off : Nat) (h : off ≤ i.val x v) :
-  (tabAux i off l).val x v = l.getD (i.val x v - off) 0 := by
- induction l generalizing off with
- | nil => simp [tabAux, E.val]
- | cons a r ih =>
-   simp only [tabAux, E.val, E.val_eqE]
-   by_cases e : i.val x v = off
-   · simp [e]
-   · rw [if_neg (by simp [e]), ih (off+1) (by omega)]
-     obtain ⟨d, hd⟩ : ∃ d, i.val x v - off = d + 1 := ⟨i.val x v - off - 1, by omega⟩
-     rw [hd, show i.val x v - (off+1) = d by omega]; simp
 
-theorem val_tab (l : List Nat) (i : E α) (x v) : (tab l i).val x v = l.getD (i.val x v) 0 := by
- unfold tab; simpa using val_tabAux i x v l 0 (Nat.zero_le _)
 
 end Compact.WS
 end
@@ -2019,8 +1863,6 @@ def prog (k : Nat) (p : Bool) (n : E α) : W α := if p then .word (.bin .add (.
 theorem emit (k p) (n : E α) (x v) : (prog k p n).eval x v = words k p (n.val x v) := by cases p <;> rfl
 theorem wire (k p n) : ugWords (words k p n) = rep k ++ p :: UGBridge.SAT.frame (rep n) := by
  rw [framed]; cases p <;> simp [words,ugWords,OAI.UniqueGamesTheorem.Foundations.Complexity.encodeWords,OAI.UniqueGamesTheorem.Foundations.Complexity.encodeWord,rep,List.replicate_add,List.append_assoc]
-theorem parsed (p n rest) : OAI.UniqueGamesTheorem.BinaryEncoding.parseLiteral (ugWords (words 0 p n) ++ rest) = some (⟨name n,p⟩,rest) := by
- rw [wire]; simp [rep,OAI.UniqueGamesTheorem.BinaryEncoding.parseLiteral,OAI.UniqueGamesTheorem.BinaryEncoding.parseName,unframe, show (bitsValue (rep n)).bits = rep n from canonical n, name]
 end MatrixFramed
 end
 
@@ -2091,7 +1933,6 @@ def SAT3 (x : List Bool) : Prop := ∃ cs, x = enc cs ∧ Sat cs
 
 def toC (v : Clause) : Fin 3 → ℕ × Bool := fun t => (v[t].name, v[t].positive)
 def ofC (c : Fin 3 → ℕ × Bool) : Clause := #v[⟨(c 0).1,(c 0).2⟩,⟨(c 1).1,(c 1).2⟩,⟨(c 2).1,(c 2).2⟩]
-theorem ofC_toC (v : Clause) : ofC (toC v) = v := by ext i hi; interval_cases i <;> rfl
 
 theorem frame_eq (bs : List Bool) : UGBridge.SAT.frame bs = (bs.flatMap fun b => [true, b]) ++ [false] := by
   induction bs with

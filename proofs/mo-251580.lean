@@ -10,9 +10,7 @@ theorem mapDomain_eq_domCongr (R : Type*) [CommRing R] {W₁ W₂ : Type*} [Grou
     MonoidAlgebra.mapDomainLinearMap R R φ x = MonoidAlgebra.domCongr R R φ x := by
   ext g
   rw [MonoidAlgebra.coeff_mapDomainLinearMap, MonoidAlgebra.coeff_domCongr]
-  have h : g = φ (φ.symm g) := (φ.apply_symm_apply g).symm
-  conv_lhs => rw [h]
-  exact Finsupp.mapDomain_apply φ.injective _ _
+  simpa using Finsupp.mapDomain_apply φ.injective x.coeff (φ.symm g)
 
 theorem transport (R : Type*) [CommRing R] {A B : Type*} [Ring A] [Ring B] [Algebra R A]
     [Algebra R B] (e : A ≃ₐ[R] B) {n : ℕ} (c : Fin n → A) (h : IsCellBasis R c) :
@@ -48,9 +46,5 @@ end OMA.P_mo_251580
 
 theorem OMA.solution : type_of% @OMA.S_mo_251580.main := by
   intro R _ _ _ W₁ W₂ _ _ φ n c h
-  have hfun : (fun i => MonoidAlgebra.mapDomainLinearMap R R φ (c i)) =
-      fun i => MonoidAlgebra.domCongr R R φ (c i) := by
-    funext i
-    exact OMA.P_mo_251580.mapDomain_eq_domCongr R φ (c i)
-  rw [hfun]
+  simp_rw [OMA.P_mo_251580.mapDomain_eq_domCongr]
   exact OMA.P_mo_251580.transport R _ c h

@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_299895
+open Finset
 
 open Finset OMA.S_mo_299895
 
@@ -15,51 +16,51 @@ theorem star (d m : ℕ) (hd : 1 ≤ d) (hinj : Function.Injective (starEdge d m
   have hcard : ∀ i, (starEdge d m i).card = m + 1 := by
     intro i; rw [starEdge, card_insert_of_notMem (by simp)]; simp
   have hdn : deg E none = d := by
-    rw [deg, Finset.filter_true_of_mem (fun e he => by
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp he; simp [starEdge]),
-      Finset.card_image_of_injective _ hinj]
+    rw [deg, filter_true_of_mem (fun e he => by
+      obtain ⟨i, -, rfl⟩ := mem_image.mp he; simp [starEdge]),
+      card_image_of_injective _ hinj]
     simp
   have hds : ∀ i j, deg E (some (i, j)) = 1 := by
     intro i j
-    rw [deg, Finset.card_eq_one]
+    rw [deg, card_eq_one]
     refine ⟨starEdge d m i, ?_⟩
     ext e
-    simp only [hE, Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and,
-      Finset.mem_singleton]
+    simp only [hE, mem_filter, mem_image, mem_univ, true_and,
+      mem_singleton]
     constructor
     · rintro ⟨⟨k, rfl⟩, hk⟩
-      rw [starEdge, Finset.mem_insert, Finset.mem_map] at hk
+      rw [starEdge, mem_insert, mem_map] at hk
       rcases hk with hk | ⟨a, -, ha⟩
       · exact absurd hk (by simp)
       · have h2 : (k, a) = (i, j) := Option.some.inj ha
         rw [(Prod.mk.inj h2).1]
     · rintro rfl
-      exact ⟨⟨i, rfl⟩, Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ (Finset.mem_univ j))⟩
+      exact ⟨⟨i, rfl⟩, mem_insert_of_mem (mem_map_of_mem _ (mem_univ j))⟩
   have hdle : ∀ v, deg E v ≤ d := by
     intro v
-    calc deg E v ≤ E.card := Finset.card_filter_le _ _
-      _ = d := by rw [hE, Finset.card_image_of_injective _ hinj]; simp
+    calc deg E v ≤ E.card := card_filter_le _ _
+      _ = d := by rw [hE, card_image_of_injective _ hinj]; simp
   have hsup : ∀ i, (starEdge d m i).sup (deg E) = d := by
     intro i
     apply le_antisymm (Finset.sup_le fun v _ => hdle v)
     calc d = deg E none := hdn.symm
-      _ ≤ _ := Finset.le_sup (f := deg E) (Finset.mem_insert_self _ _)
+      _ ≤ _ := le_sup (f := deg E) (mem_insert_self _ _)
   have hsum : ∀ i, ∑ v ∈ starEdge d m i, (deg E v : ℝ) = d + m := by
     intro i
-    rw [starEdge, Finset.sum_insert (by simp), Finset.sum_map]
+    rw [starEdge, sum_insert (by simp), sum_map]
     simp only [hdn]
     have h1 : ∀ x : Fin m, deg E ((⟨fun j => some (i, j), fun a b h => by simpa using h⟩ : Fin m ↪ Option (Fin d × Fin m)) x) = 1 := fun x => hds i x
     simp only [h1]
     simp
   refine ⟨fun e he => ?_, ?_, ?_⟩
-  · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp he
-    exact ⟨⟨none, Finset.mem_insert_self _ _⟩, (hcard i).le⟩
+  · obtain ⟨i, -, rfl⟩ := mem_image.mp he
+    exact ⟨⟨none, mem_insert_self _ _⟩, (hcard i).le⟩
   · rw [lhs]
     nth_rewrite 1 [hE]
-    rw [Finset.sum_image (fun a _ b _ h => hinj h)]
+    rw [sum_image (fun a _ b _ h => hinj h)]
     simp only [hsup, hsum]
     have : (d : ℝ) ≠ 0 := by positivity
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     field_simp
   · rw [Fintype.sum_option, hdn]
     simp [hds]
@@ -74,21 +75,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_299895.main := by
   · -- each edge term is at least 1, and the degree sum is the sum of edge sizes
     have hterm : ∀ e ∈ E, (1 : ℝ) ≤ (∑ v ∈ e, (deg E v : ℝ)) / ((e.sup (deg E) : ℕ) : ℝ) := by
       intro e he
-      obtain ⟨v₀, hv₀, hsup⟩ := Finset.exists_mem_eq_sup e (hE e he).1 (deg E)
-      have hpos : 0 < deg E v₀ := Finset.card_pos.mpr ⟨e, by simp [he, hv₀]⟩
+      obtain ⟨v₀, hv₀, hsup⟩ := exists_mem_eq_sup e (hE e he).1 (deg E)
+      have hpos : 0 < deg E v₀ := card_pos.mpr ⟨e, by simp [he, hv₀]⟩
       rw [hsup, le_div_iff₀ (by exact_mod_cast hpos), one_mul]
-      exact Finset.single_le_sum (f := fun v => (deg E v : ℝ)) (fun _ _ => by positivity) hv₀
+      exact single_le_sum (f := fun v => (deg E v : ℝ)) (fun _ _ => by positivity) hv₀
     have hdc : ∑ v, (deg E v : ℝ) = ∑ e ∈ E, (e.card : ℝ) := by
-      simp only [deg, Finset.card_filter]
+      simp only [deg, card_filter]
       push_cast
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun e _ => ?_
-      rw [Finset.sum_boole]
+      rw [sum_comm]
+      refine sum_congr rfl fun e _ => ?_
+      rw [sum_boole]
       simp
     have hle : ∑ e ∈ E, (e.card : ℝ) ≤ r * ∑ e ∈ E, (1 : ℝ) := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun e he => by simpa using (by exact_mod_cast (hE e he).2 : (e.card : ℝ) ≤ r)
-    have hge : ∑ e ∈ E, (1 : ℝ) ≤ lhs E := Finset.sum_le_sum hterm
+      rw [mul_sum]
+      exact sum_le_sum fun e he => by simpa using (by exact_mod_cast (hE e he).2 : (e.card : ℝ) ≤ r)
+    have hge : ∑ e ∈ E, (1 : ℝ) ≤ lhs E := sum_le_sum hterm
     have hr' : (0 : ℝ) < r := by exact_mod_cast hr
     rw [hdc, div_mul_eq_mul_div, one_mul, div_le_iff₀ hr']
     nlinarith
@@ -110,8 +111,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_299895.main := by
       · intro a b hab
         have hmem : some (a, (⟨0, hpos⟩ : Fin m)) ∈ starEdge d m b := by
           rw [← hab]
-          exact Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ (Finset.mem_univ _))
-        rw [starEdge, Finset.mem_insert, Finset.mem_map] at hmem
+          exact mem_insert_of_mem (mem_map_of_mem _ (mem_univ _))
+        rw [starEdge, mem_insert, mem_map] at hmem
         rcases hmem with h | ⟨x, -, hx⟩
         · exact absurd h (by simp)
         · have h2 : (b, x) = (a, ⟨0, hpos⟩) := Option.some.inj hx

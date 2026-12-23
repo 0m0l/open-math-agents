@@ -1,190 +1,114 @@
 import OMAStatements.S_oeis_a336759
 import Mathlib
 
-namespace OMA.S_oeis_a336759
+/-!
+OEIS A336759. The original proof in PR #24586 compares counts of subset sums.
+Here an explicit sum of n strings of nines has minimum representation length n.
+Multiplying a repdigit by nine and adding its digit leaves a single decimal place.
+A shorter representation would miss an entire block of places, across which
+the small positive correction cannot carry.
+-/
 
-open Finset
-
-private theorem repunit_lt_power (L : ℕ) : repunit L < 10^L := by
-  induction L with
-  | zero => decide
-  | succ L ih =>
-    rw [repunit, pow_succ]
-    omega
-
-/-- Subset sums of the first L repunits are separated by the next repunit. -/
-private theorem many_sums_below (L : ℕ) :
-    ∃ F : Finset ℕ, 2^L = F.card ∧
-      ∀ m ∈ F, m < repunit (L+1) ∧ ∃ s : Finset ℕ, Decomposition m s := by
-  induction L with
-  | zero =>
-    refine ⟨{0}, by simp, ?_⟩
-    intro m hm
-    obtain rfl : m = 0 := mem_singleton.mp hm
-    exact ⟨by decide, ∅, by simp [Decomposition]⟩
-  | succ L ih =>
-    obtain ⟨F, hcard, hF⟩ := ih
-    let R := repunit (L+1)
-    let shift : ℕ ↪ ℕ := ⟨(R + ·), fun _ _ h => Nat.add_left_cancel h⟩
-    have hd : Disjoint F (F.map shift) := by
-      apply disjoint_left.mpr
-      intro m hm hms
-      obtain ⟨t, _, rfl⟩ := mem_map.mp hms
-      have hs : R + t < R := (hF _ hm).1
-      omega
-    refine ⟨F ∪ F.map shift, ?_, ?_⟩
-    · rw [card_union_of_disjoint hd, card_map, pow_succ, hcard]
-      omega
-    intro m hm
-    have hb : repunit (L+1+1) = 10 * R + 1 := rfl
-    rw [hb]
-    rcases mem_union.mp hm with h | h
-    · obtain ⟨hm, hs⟩ := hF m h
-      change m < R at hm
-      exact ⟨by omega, hs⟩
-    · obtain ⟨t, ht, rfl⟩ := mem_map.mp h
-      obtain ⟨hlt, s, hr, hsum⟩ := hF t ht
-      change t < R at hlt
-      have hfresh : R ∉ s := by
-        intro hR
-        have hle : R ≤ ∑ d ∈ s, d := single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hR
-        omega
-      refine ⟨show R + t < 10 * R + 1 by omega, insert R s, ?_, ?_⟩
-      · intro d hd
-        rcases mem_insert.mp hd with rfl | hds
-        · exact ⟨1, L+1, by decide, by decide, by omega, by simp [R]⟩
-        · exact hr d hds
-      · rw [sum_insert hfresh, hsum]
-        rfl
-
-theorem many_sums (L : ℕ) : ∃ F : Finset ℕ, 2^L ≤ F.card ∧
-    ∀ m ∈ F, m < 10^(L+1) ∧ ∃ s : Finset ℕ, Decomposition m s := by
-  obtain ⟨F, hcard, hF⟩ := many_sums_below L
-  exact ⟨F, hcard.le, fun m hm =>
-    ⟨((hF m hm).1).trans (repunit_lt_power _), (hF m hm).2⟩⟩
-
-end OMA.S_oeis_a336759
-
-namespace RepdigitCounting
-
+namespace RepdigitBlocks
 open Finset OMA.S_oeis_a336759
 
-private def digits (L : ℕ) : Finset ℕ :=
-  insert 0 (((range 9) ×ˢ (range (L+1))).image
-    (fun ij : ℕ × ℕ => (ij.1 + 1) * repunit (ij.2 + 1)))
+private theorem nines (l : ℕ) : 9 * repunit l + 1 = 10 ^ l := by
+  induction l with
+  | zero => rfl
+  | succ l ih => rw [repunit, pow_succ, ← ih]; ring
 
-private theorem digits_card (L : ℕ) : (digits L).card ≤ 9 * (L+1) + 1 := by
-  rw [digits]
-  exact (Finset.card_insert_le _ _).trans (Nat.add_le_add_right
-    (Finset.card_image_le.trans (by simp)) _)
-
-private theorem pow_le_repunit (k : ℕ) : 10^k ≤ repunit (k+1) := by
-  induction k with
-  | zero => decide
-  | succ k ih =>
-    rw [pow_succ, repunit]
-    omega
-
-private theorem digit_mem {L x : ℕ} (hx : IsRepdigit x) (hb : x < 10^(L+1)) :
-    x ∈ digits L := by
-  obtain ⟨d,l,hd,hd',hl,rfl⟩ := hx
-  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : l≠0)
-  have hp : 10^k ≤ d * repunit (k+1) :=
-    (pow_le_repunit k).trans (Nat.le_mul_of_pos_left _ hd)
-  have hk : k < L+1 := by
-    by_contra! h
-    exact (not_le_of_gt (hp.trans_lt hb)) (Nat.pow_le_pow_right (by decide) h)
-  apply Finset.mem_insert_of_mem
-  apply Finset.mem_image.mpr
-  refine ⟨(d-1,k), by simp [hk]; omega, ?_⟩
-  simp [Nat.sub_add_cancel hd]
-
-private def sums (B : Finset ℕ) : ℕ → Finset ℕ
-  | 0 => {0}
-  | n+1 => B.biUnion (fun b => (sums B n).image (fun m => b+m))
-
-private theorem sums_card (B : Finset ℕ) (n : ℕ) : (sums B n).card ≤ B.card^n := by
-  induction n with
-  | zero => simp [sums]
-  | succ n ih =>
+/-- A number just below a multiple of a large decimal power needs many repdigits. -/
+private theorem lower_bound (n b m : ℕ) (hb : 0 < b) (hw : 18*n < 10^b)
+    (hm : 10^(n*b) ∣ m+n) (s : Finset ℕ) (hs : Decomposition m s) : n ≤ s.card := by
+  classical
+  by_contra! h
+  choose! d l _ hd _ he using hs.1
+  obtain ⟨j, hj, gap⟩ := exists_mem_notMem_of_card_lt_card
+    (s := s.image (fun x => l x / b)) (t := range n) (by simpa using card_image_le.trans_lt h)
+  have hjn := mem_range.mp hj
+  let low x := if l x / b < j then d x * 10^(l x) else 0
+  let M := 10^(j*b+b)
+  have hmod : (9*m + ∑ x ∈ s, d x) ≡ (∑ x ∈ s, low x) [MOD M] := by
+    rw [← hs.2, mul_sum, ← sum_add_distrib]
+    apply Nat.ModEq.sum
+    intro x hx
+    have e : 9*x + d x = d x * 10^(l x) := by
+      calc
+        _ = 9*(d x * repunit (l x)) + d x := congrArg (fun y => 9*y+d x) (he x hx)
+        _ = d x * 10^(l x) := by rw [← nines]; ring
+    rw [e]
+    by_cases small : l x / b < j
+    · simp only [low, if_pos small]
+      rfl
+    · have ne : l x / b ≠ j := fun eq => gap (mem_image.mpr ⟨x,hx,eq⟩)
+      have hlen := (Nat.le_div_iff_mul_le hb).mp (show j+1 ≤ l x / b by omega)
+      simp only [low, if_neg small]
+      apply Nat.modEq_zero_iff_dvd.mpr
+      exact dvd_mul_of_dvd_right (pow_dvd_pow 10 (by simpa [Nat.add_mul] using hlen)) _
+  have ds : ∑ x ∈ s, d x ≤ 9*s.card := by
+    simpa [Nat.mul_comm] using sum_le_sum (s := s) hd
+  have ls : ∑ x ∈ s, low x ≤ s.card * (9*10^(j*b)) := by
     calc
-      (sums B (n+1)).card ≤ ∑ b ∈ B, ((sums B n).image (fun m => b+m)).card :=
-        Finset.card_biUnion_le
-      _ ≤ ∑ _b ∈ B, B.card^n := Finset.sum_le_sum fun b _ => card_image_le.trans ih
-      _ = _ := by simp [pow_succ, Nat.mul_comm]
+      _ ≤ ∑ _x ∈ s, 9*10^(j*b) := by
+        apply sum_le_sum
+        intro x hx
+        dsimp [low]
+        split_ifs with small
+        · exact Nat.mul_le_mul (hd x hx)
+            (Nat.pow_le_pow_right (by decide) ((Nat.div_lt_iff_lt_mul hb).mp small).le)
+        · omega
+      _ = _ := by simp
+  let c := 9*n - ∑ x ∈ s, d x
+  have hc : 0 < c := by dsimp [c]; omega
+  have eq : 9*m + (∑ x ∈ s, d x) + c = 9*(m+n) := by dsimp [c]; omega
+  have div : M ∣ 9*(m+n) := dvd_mul_of_dvd_right
+    ((pow_dvd_pow 10 (show j*b+b ≤ n*b by nlinarith)).trans hm) _
+  have hm' := (hmod.add_right c).symm
+  rw [eq] at hm'
+  have dle := Nat.le_of_dvd (show 0 < (∑ x ∈ s, low x)+c by omega)
+    (Nat.modEq_zero_iff_dvd.mp (hm'.trans (Nat.modEq_zero_iff_dvd.mpr div)))
+  have hp : 0 < 10^(j*b) := by positivity
+  have bound := Nat.mul_lt_mul_of_pos_right hw hp
+  dsimp [M] at dle
+  rw [pow_add] at dle
+  have cle : c ≤ 9*n := Nat.sub_le _ _
+  nlinarith [Nat.mul_le_mul_right (9*10^(j*b)) h.le,
+    Nat.mul_le_mul_left (9*n) (show 1 ≤ 10^(j*b) by omega)]
 
-private theorem sum_mem (B : Finset ℕ) (h0 : 0∈B) (n : ℕ) (s : Finset ℕ)
-    (hs : s ⊆ B) (hc : s.card ≤ n) : s.sum id ∈ sums B n := by
-  induction n generalizing s with
-  | zero =>
-    have h : s = ∅ := Finset.card_eq_zero.mp (by omega)
-    simp [h,sums]
-  | succ n ih =>
-    rcases s.eq_empty_or_nonempty with rfl | hn
-    · apply mem_biUnion.mpr
-      exact ⟨0,h0,mem_image.mpr ⟨0,by simpa using ih ∅ (by simp) (by simp),by simp⟩⟩
-    · obtain ⟨a,ha⟩ := hn
-      have hcard : (s.erase a).card ≤ n := by rw [card_erase_of_mem ha]; omega
-      apply mem_biUnion.mpr
-      refine ⟨a,hs ha,mem_image.mpr ⟨(s.erase a).sum id,
-        ih _ ((erase_subset _ _).trans hs) hcard, ?_⟩⟩
-      exact add_sum_erase s id ha
-
-theorem few_sums (L n : ℕ) : ∃ B : Finset ℕ, B.card ≤ (9*(L+1)+1)^n ∧
-    ∀ m < 10^(L+1), ∀ s : Finset ℕ, Decomposition m s → s.card < n → m ∈ B := by
-  refine ⟨sums (digits L) n, (sums_card _ _).trans (Nat.pow_le_pow_left (digits_card L) n), ?_⟩
-  intro m hm s hs hn
-  obtain ⟨hd,hval⟩ := hs
-  rw [← hval]
-  refine sum_mem _ (Finset.mem_insert_self _ _) n s ?_ hn.le
-  intro x hx
-  apply digit_mem (hd x hx)
-  have hle : x ≤ ∑ d ∈ s, d := Finset.single_le_sum (f := id) (fun i _ => Nat.zero_le _) hx
-  omega
-
-end RepdigitCounting
-
-open OMA.S_oeis_a336759
-
-private theorem repdigit_gap (n : ℕ) : ∃ L : ℕ, (9*(L+1)+1)^n < 2^L := by
-  have growth (j : ℕ) : (4*j+13)*(j+1) < 2^(4*j+8) := by
-    induction j with
-    | zero => decide
-    | succ j ih =>
-      rw [show 4*(j+1)+8 = (4*j+8)+4 by omega, pow_add]
-      norm_num
-      nlinarith
-  let k := 4*n+8
-  refine ⟨2^k, ?_⟩
-  have hpos : 0 < (2:ℕ)^k := by positivity
-  have hb : 9*(2^k+1)+1 ≤ (2:ℕ)^(k+5) := by
-    rw [pow_add (2 : ℕ) k 5]
-    change 9*(2^k+1)+1 ≤ 2^k*32
+theorem construct (n : ℕ) (hn : 1 ≤ n) :
+    ∃ m s, 0 < m ∧ Decomposition m s ∧ s.card = n ∧
+      ∀ t, Decomposition m t → n ≤ t.card := by
+  let b := Nat.log 10 (18*n) + 1
+  let v i := 9 * repunit (n*b+i+1)
+  have inj : Function.Injective v := by
+    intro i j hij
+    have e := congrArg (· + 1) hij
+    change 9 * repunit _ + 1 = 9 * repunit _ + 1 at e
+    simp only [nines, Nat.pow_right_inj (by decide : 1 < 10)] at e
     omega
-  have hp : (k+5)*n < 2^k := by
-    dsimp [k]
-    nlinarith [growth n]
-  calc
-    (9*(2^k+1)+1)^n ≤ (2^(k+5))^n := Nat.pow_le_pow_left hb _
-    _ = 2^((k+5)*n) := (pow_mul _ _ _).symm
-    _ < 2^(2^k) := Nat.pow_lt_pow_right (by decide) hp
+  let s := (range n).image v
+  let m := ∑ x ∈ s, x
+  have sumv : m = ∑ i ∈ range n, v i := sum_image (fun _ _ _ _ eq => inj eq)
+  have hpow : m+n = ∑ i ∈ range n, 10^(n*b+i+1) := by
+    rw [sumv]
+    simp [← nines, v, sum_add_distrib]
+  have hm : 10^(n*b) ∣ m+n := by
+    rw [hpow]
+    exact Finset.dvd_sum fun i _ => pow_dvd_pow 10 (by omega)
+  have rep : Decomposition m s := by
+    refine ⟨?_, rfl⟩
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hx
+    exact ⟨9, n*b+i+1, by decide, by decide, by omega, rfl⟩
+  have pos : 0 < m := by
+    have h0 := single_le_sum (f := v) (fun i _ => Nat.zero_le (v i)) (mem_range.mpr hn : 0 ∈ range n)
+    rw [sumv]
+    exact lt_of_lt_of_le (by dsimp [v, repunit]; omega) h0
+  exact ⟨m, s, pos, rep, (card_image_of_injective _ inj).trans (card_range _),
+    lower_bound n b m (Nat.zero_lt_succ _) (Nat.lt_pow_succ_log_self (by decide) _) hm⟩
+end RepdigitBlocks
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a336759.main := by
   intro n hn
-  obtain ⟨L, hL⟩ := repdigit_gap n
-  obtain ⟨F, hF, hrep⟩ := many_sums L
-  obtain ⟨B, hB, hsmall⟩ := RepdigitCounting.few_sums L n
-  have hcard : B.card < F.card := lt_of_le_of_lt hB (lt_of_lt_of_le hL hF)
-  obtain ⟨m, hmF, hmB⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard
-  obtain ⟨hm, hex⟩ := hrep m hmF
-  have hlarge (s : Finset ℕ) (hs : Decomposition m s) : n ≤ s.card := by
-    by_contra! h
-    exact hmB (hsmall m hm s hs h)
-  refine ⟨m, ?_, hex, hlarge⟩
-  by_contra! hz
-  have hmz : m = 0 := by omega
-  subst m
-  have he : Decomposition 0 ∅ := by simp [Decomposition]
-  have := hlarge ∅ he
-  simp at this
-  omega
+  obtain ⟨m,s,hm,hs,_,minimal⟩ := RepdigitBlocks.construct n hn
+  exact ⟨m, hm, ⟨s,hs⟩, minimal⟩

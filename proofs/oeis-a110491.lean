@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a110491
-import Mathlib
+
+-- Credit: @vavo. Apply Mathlib's iterated derivative of a monomial at zero.
 
 namespace OMA.S_oeis_a110491.Proof
 
@@ -323,40 +324,18 @@ private lemma g_ode_eventually :
   rw [(hasDerivAt_g habs).deriv]
   field_simp [h1]
 
-private lemma contDiffAt_deriv_g : ContDiffAt ℝ ⊤ (deriv g) 0 := by
-  have hopen : IsOpen (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)) := isOpen_Ioo
-  have hmem : (0 : ℝ) ∈ Set.Ioo (-(1 / 2 : ℝ)) (1 / 2) := by norm_num
-  have hcd : ContDiffOn ℝ ⊤ g (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)) :=
-    fun x hx => (contDiffAt_g (abs_lt.mpr hx)).contDiffWithinAt
-  have hd : ContDiffOn ℝ ⊤ (deriv g) (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)) := by
-    have h1 : ContDiffOn ℝ ⊤ (derivWithin g (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)))
-        (Set.Ioo (-(1 / 2 : ℝ)) (1 / 2)) :=
-      hcd.derivWithin hopen.uniqueDiffOn (by simp)
-    refine h1.congr fun x hx => ?_
-    exact (derivWithin_of_isOpen hopen hx).symm
-  exact hd.contDiffAt (hopen.mem_nhds hmem)
+private lemma contDiffAt_deriv_g : ContDiffAt ℝ ⊤ (deriv g) 0 :=
+  (contDiffAt_g (by norm_num : |(0 : ℝ)| < 1 / 2)).derivWithin le_top
 
 private lemma iteratedDeriv_quad (k : ℕ) :
     iteratedDeriv k (fun x : ℝ => 1 - 4 * x ^ 2) 0 =
       if k = 0 then 1 else if k = 2 then -8 else 0 := by
-  have hd1 : deriv (fun x : ℝ => (1 : ℝ) - 4 * x ^ 2) = fun x => -8 * x := by
-    ext x
-    have h := (hasDerivAt_const x (1 : ℝ)).fun_sub (((hasDerivAt_pow 2 x).const_mul 4))
-    have h' : HasDerivAt (fun x : ℝ => (1 : ℝ) - 4 * x ^ 2) (-8 * x) x :=
-      h.congr_deriv (by ring)
-    exact h'.deriv
-  have hd2 : deriv (fun x : ℝ => (-8 : ℝ) * x) = fun _ => (-8 : ℝ) := by
-    ext x
-    simpa using ((hasDerivAt_id x).const_mul (-8 : ℝ)).deriv
-  have hd3 : deriv (fun _ : ℝ => (-8 : ℝ)) = fun _ => (0 : ℝ) := by
-    ext x; exact deriv_const x (-8 : ℝ)
-  match k with
-  | 0 => simp [iteratedDeriv_zero]
-  | 1 => rw [iteratedDeriv_one, hd1]; norm_num
-  | 2 => rw [iteratedDeriv_succ', iteratedDeriv_one, hd1, hd2]; norm_num
-  | n + 3 =>
-    rw [iteratedDeriv_succ', iteratedDeriv_succ', iteratedDeriv_succ', hd1, hd2, hd3]
-    simp [iteratedDeriv_const_zero]
+  cases k with
+  | zero => norm_num [iteratedDeriv_zero]
+  | succ k =>
+    rw [iteratedDeriv_const_sub (Nat.succ_pos k) 1, Pi.neg_def, iteratedDeriv_fun_neg,
+      iteratedDeriv_const_mul_field, iteratedDeriv_fun_pow_zero]
+    by_cases hk : k + 1 = 2 <;> norm_num [hk]
 
 private lemma a_rec (k : ℕ) :
     a (k + 2) = 2 * a (k + 1) + 4 * ((k : ℝ) + 1) * (k : ℝ) * a k := by

@@ -1,15 +1,19 @@
 import FormalConjectures.ErdosProblems.«395»
 
-/-! For the two orthogonal unit vectors of Carnielli and Carolino, the squared norm rules out every sign pattern. -/
+-- Original proof: @ldy985. Previous simplifications: PR #99638 and @uchiha-asha.
+-- For the perpendicular unit vectors 1 and i, each of the four signed sums
+-- has squared norm two.
+
+open Complex
+
 theorem OMA.solution : type_of% @Erdos395.erdos_395.variants.one := by
   rintro ⟨c, hc, h⟩
-  let z : Fin 2 → ℂ := ![1, Complex.I]
-  have hz : Erdos395.signedSumCount z 1 = 0 := by
-    refine (congrArg Set.ncard (Set.eq_empty_of_forall_notMem ?_)).trans (by simp)
-    intro e he
-    have hs i : (e i : ℝ) ^ 2 = 1 := by
-      rcases he.1 i with he | he <;> norm_num [he]
-    have hb := pow_le_pow_left₀ (norm_nonneg _) he.2 2
-    norm_num [z, Fin.sum_univ_two, Complex.sq_norm, Complex.normSq_apply, ← sq, hs] at hb
-  apply (half_pos hc).not_ge
-  simpa [hz] using h 2 (by decide) z (by intro i; fin_cases i <;> simp [z])
+  let z : Fin 2 → ℂ := ![1, I]
+  specialize h 2 (by decide) z (by simp [Fin.forall_fin_two, z])
+  obtain ⟨ε, signs, bound⟩ := Set.nonempty_of_ncard_ne_zero
+    (show Erdos395.signedSumCount z 1 ≠ 0 by
+      intro hz
+      norm_num [hz] at h
+      linarith)
+  rcases signs 0 with h₀ | h₀ <;> rcases signs 1 with h₁ | h₁ <;>
+    norm_num [Fin.sum_univ_two, z, h₀, h₁, norm_def, normSq_apply] at bound

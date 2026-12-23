@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a238208
 
 /-! Coefficients after adjoining arbitrarily many parts of a fixed positive weight. -/
 
-namespace OMA.A238208
+namespace OMA.A
 
 open Finset PowerSeries OMA.S_oeis_a238208
 
@@ -26,15 +26,14 @@ theorem coeff_geometric_mul (w d : ℕ) (hw : 0<w) (F : PowerSeries ℤ) :
   · intro j _
     exact Nat.mul_div_cancel_left j hw
   · intro n hn
-    simp only [Nat.mul_div_cancel' (mem_filter.mp hn).2]
+    rw [Nat.mul_div_cancel' (mem_filter.mp hn).2]
 
 /-- Minimum sum of `r` distinct parts, each at least `l`. -/
 def offset (r l : ℕ) := r*l + r.choose 2
 
 private theorem offset_step (r l j : ℕ) :
     l+j + offset r (l+j+1) = offset (r+1) l + (r+1)*j := by
-  have h : (r+1).choose 2 = r.choose 1 + r.choose 2 := Nat.choose_succ_succ r 1
-  simp only [offset, h, Nat.choose_one_right]
+  simp [offset, Nat.choose_succ_succ]
   ring
 
 
@@ -48,9 +47,9 @@ theorem tails_shifted (r l total : ℕ) :
     apply sum_congr rfl
     intro j _
     have h := offset_step r l j
-    have degrees : total - (l+j) - offset r (l+j+1) =
+    have d : total - (l+j) - offset r (l+j+1) =
         total - ((r+1)*j) - offset (r+1) l := by omega
-    simp only [ih, coeff_mul_X_pow', Nat.succ_eq_add_one, degrees]
+    simp only [ih, coeff_mul_X_pow', Nat.succ_eq_add_one, d]
     split_ifs <;> first | rfl | omega
 
 private theorem final_offset (k : ℕ) :
@@ -62,17 +61,18 @@ private theorem final_offset (k : ℕ) :
     ring
 
 
-end OMA.A238208
+end OMA.A
 
-open Finset PowerSeries OMA.S_oeis_a238208 OMA.A238208 in
+open Finset PowerSeries OMA.S_oeis_a238208 OMA.A in
 theorem OMA.solution : type_of% @OMA.S_oeis_a238208.main := by
   intro n
   cases n with
   | zero => simp [a, coeff_mul_X_pow']
   | succ n =>
-    simp only [a, Nat.succ_ne_zero, if_false, Nat.add_one_sub_one]
+    rw [a, if_neg (Nat.succ_ne_zero n), Nat.add_one_sub_one]
     apply sum_congr rfl
     intro k _
     rw [tails_shifted, ← final_offset, pow_succ, ← mul_assoc]
     simp
+
 

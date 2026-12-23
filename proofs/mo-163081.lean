@@ -35,29 +35,18 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_163081.main) := by
   obtain ⟨c, hc⟩ := H ℕ geom f hdiff hmeas hsub 0
   simp only [f, deriv_sin_mul] at hc
   set m := ∫ k, (k : ℝ) ∂geom
-  have hint := hc.integrable_exp_mul 1
+  have hint := hc.integrable_exp_mul (Real.log 2)
   rw [geom, integrable_sum_measure_iff] at hint
   have hs := hint.2
-  simp only [integral_smul_measure, integral_dirac, one_mul, Real.norm_eq_abs,
+  simp only [integral_smul_measure, integral_dirac, Real.norm_eq_abs,
     abs_of_pos (Real.exp_pos _), smul_eq_mul] at hs
-  have ht := hs.tendsto_atTop_zero
-  have hpos : ∀ n : ℕ, Real.exp (-m) / 2 ≤
-      ((2 : ENNReal)⁻¹ ^ (n + 1)).toReal * Real.exp ((n:ℝ) - m) := by
-    intro n
-    rw [ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat, Real.exp_sub]
-    have h2 : (2:ℝ) ^ n ≤ Real.exp n := by
-      rw [← Real.exp_one_pow, ← Real.rpow_natCast, ← Real.rpow_natCast]
-      apply Real.rpow_le_rpow (by norm_num) _ (by positivity)
-      have := Real.add_one_le_exp (1:ℝ)
-      linarith
-    have he := Real.exp_pos (-m)
-    rw [Real.exp_neg] at he ⊢
-    rw [pow_succ, inv_pow]
-    have hp : (0:ℝ) < 2 ^ n := by positivity
-    rw [div_le_iff₀ (by norm_num : (0:ℝ) < 2)]
-    calc (Real.exp m)⁻¹ = (2 ^ n)⁻¹ * 2 ^ n * (Real.exp m)⁻¹ := by field_simp
-      _ ≤ (2 ^ n)⁻¹ * Real.exp n * (Real.exp m)⁻¹ := by gcongr
-      _ = _ := by field_simp
-  have hlim := ge_of_tendsto' ht hpos
-  have := Real.exp_pos (-m)
-  linarith
+  have he (n : ℕ) : ((2 : ENNReal)⁻¹ ^ (n + 1)).toReal *
+      Real.exp (Real.log 2 * ((n : ℝ) - m)) = (2 * Real.exp (Real.log 2 * m))⁻¹ := by
+    rw [ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_ofNat, mul_sub,
+      mul_comm (Real.log 2) (n : ℝ), Real.exp_sub, Real.exp_nat_mul,
+      Real.exp_log (by norm_num), inv_pow, pow_succ]
+    field_simp <;> ring
+  simp only [he] at hs
+  have hzero : (2 * Real.exp (Real.log 2 * m))⁻¹ = 0 :=
+    tendsto_nhds_unique tendsto_const_nhds hs.tendsto_atTop_zero
+  exact (by positivity : (2 * Real.exp (Real.log 2 * m))⁻¹ ≠ 0) hzero

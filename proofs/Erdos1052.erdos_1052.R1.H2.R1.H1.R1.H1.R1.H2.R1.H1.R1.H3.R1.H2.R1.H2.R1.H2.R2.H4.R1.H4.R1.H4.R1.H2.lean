@@ -13,6 +13,14 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
+private lemma pow_ne_one_of_dvd_pow {P : ℕ} (a : ZMod P) {q z k E R : ℕ} (hq : q.Prime)
+    (hz : z.Prime) (hqx : q ∣ z ^ k) (hE : (P - 1) / z = E) (hR : a ^ E = ((R : ℕ) : ZMod P))
+    (hne : ((R : ℕ) : ZMod P) ≠ 1) : a ^ ((P - 1) / q) ≠ 1 := by
+  have h1 := (Nat.prime_dvd_prime_iff_eq hq hz).mp (hq.dvd_of_dvd_pow hqx)
+  subst h1
+  rw [hE, hR]
+  exact hne
+
 theorem prime_1835550529 : Nat.Prime 1835550529 := by
   refine lucas_primality 1835550529 (11 : ZMod 1835550529) ?_ (fun q hq hd => ?_)
   · rw [show 1835550529 - 1 = 1835550528 from by norm_num]
@@ -22,46 +30,21 @@ theorem prime_1835550529 : Nat.Prime 1835550529 := by
     obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (1835550529 - 1) / 2 = 917775264 from by norm_num]
-      have h2 : (11 : ZMod 1835550529) ^ 917775264 = ((1835550528 : ℕ) : ZMod 1835550529) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (1835550529 - 1) / 3 = 611850176 from by norm_num]
-      have h2 : (11 : ZMod 1835550529) ^ 611850176 = ((608687273 : ℕ) : ZMod 1835550529) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (1835550529 - 1) / 7 = 262221504 from by norm_num]
-      have h2 : (11 : ZMod 1835550529) ^ 262221504 = ((339513954 : ℕ) : ZMod 1835550529) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (1835550529 - 1) / 199 = 9223872 from by norm_num]
-      have h2 : (11 : ZMod 1835550529) ^ 9223872 = ((208377109 : ℕ) : ZMod 1835550529) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (1835550529 - 1) / 6863 = 267456 from by norm_num]
-      have h2 : (11 : ZMod 1835550529) ^ 267456 = ((1199524087 : ℕ) : ZMod 1835550529) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+    · exact pow_ne_one_of_dvd_pow 11 (z := 2) (k := 6) hq (by norm_num) hqx
+        (E := 917775264) (R := 1835550528) (by norm_num) (by push_cast; reduce_mod_char)
+        (zmod_ne_one (by norm_num))
+    · exact pow_ne_one_of_dvd_pow 11 (z := 3) (k := 1) hq (by norm_num) hqx
+        (E := 611850176) (R := 608687273) (by norm_num) (by push_cast; reduce_mod_char)
+        (zmod_ne_one (by norm_num))
+    · exact pow_ne_one_of_dvd_pow 11 (z := 7) (k := 1) hq (by norm_num) hqx
+        (E := 262221504) (R := 339513954) (by norm_num) (by push_cast; reduce_mod_char)
+        (zmod_ne_one (by norm_num))
+    · exact pow_ne_one_of_dvd_pow 11 (z := 199) (k := 1) hq (by norm_num) hqx
+        (E := 9223872) (R := 208377109) (by norm_num) (by push_cast; reduce_mod_char)
+        (zmod_ne_one (by norm_num))
+    · exact pow_ne_one_of_dvd_pow 11 (z := 6863) (k := 1) hq (by norm_num) hqx
+        (E := 267456) (R := 1199524087) (by norm_num) (by push_cast; reduce_mod_char)
+        (zmod_ne_one (by norm_num))
 
 /-- `a` is not an odd multiple of `1592` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d1592 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

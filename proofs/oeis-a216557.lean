@@ -25,8 +25,7 @@ private theorem extend_right (w u v : Word) (h : u ++ v = step w) :
           subst z
           obtain ⟨r,t,ht⟩ := ih zs v hzrest
           exact ⟨r, 9 :: t, by change 1 :: 0 :: step t = _; rw [ht]; rfl⟩
-      · simp only [step, List.flatMap_cons, bump, if_neg nine, List.singleton_append,
-          List.cons_append, List.cons.injEq] at h
+      · simp [step, bump, if_neg nine] at h
         obtain ⟨r,t,ht⟩ := ih as v h.2
         exact ⟨r, d :: t, by simpa [step, bump, nine, h.1] using congrArg (List.cons (d+1)) ht⟩
 
@@ -56,8 +55,7 @@ private theorem extend_left (w u v : Word) (h : u ++ v = step w) :
           change 1 :: 0 :: step ds = 1 :: v
           exact congrArg (List.cons 1) h.symm
         | cons z zs => exact ih zs v (List.cons.inj h).2
-      · simp only [step, List.flatMap_cons, bump, if_neg nine, List.singleton_append,
-          List.cons_append, List.cons.injEq] at h
+      · simp [step, bump, if_neg nine] at h
         exact ih as v h.2
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a216557.main := by

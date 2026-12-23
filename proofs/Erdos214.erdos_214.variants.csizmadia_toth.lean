@@ -55,35 +55,35 @@ def amn : ℕ → ℤ
 def bmn : ℕ → ℤ
   | 2 => 1 | _ => 0
 
-def Dz (sg A B U V Z k1 k2 : ℤ) : ℤ :=
+def Dz (d A B U V Z k1 k2 : ℤ) : ℤ :=
   10000 * Z * (64 * A * A + 64 * A * B + 65 * B * B)
-    - 409600 * ((64 * A + 32 * B) * (k1 * U + k2 * V) + 56 * sg * B * (k2 * U - k1 * V))
+    - 409600 * ((64 * A + 32 * B) * (k1 * U + k2 * V) + 56 * d * B * (k2 * U - k1 * V))
     + 268435456 * Z * (k1 * k1 + k2 * k2)
 
-def ok1 (sg A B U V Z k1 k2 : ℤ) : Bool := Dz sg A B U V Z k1 k2 < 671088640000 * Z
+def ok1 (d A B U V Z k1 k2 : ℤ) : Bool := Dz d A B U V Z k1 k2 < 671088640000 * Z
 
-def okc (sg ep : ℤ) (c : ℕ) (S T j0 j1 : ℤ) : Bool :=
-  ok1 sg (amn (c / 8) * 4096 - S) (bmn (c / 8) * 4096 - T) (ep * (4096 - j0 * j0)) (ep * (128 * j0))
-      (4096 + j0 * j0) (kxn (c % 8)) (kyn (c % 8)) &&
-  ok1 sg (amn (c / 8) * 4096 - S) (bmn (c / 8) * 4096 - T) (ep * (4096 - j1 * j1)) (ep * (128 * j1))
-      (4096 + j1 * j1) (kxn (c % 8)) (kyn (c % 8)) &&
-  ok1 sg (amn (c / 8) * 4096 - S) (bmn (c / 8) * 4096 - T) (ep * (4096 - j0 * j1)) (ep * (64 * (j0 + j1)))
-      (4096 + j0 * j1) (kxn (c % 8)) (kyn (c % 8))
+def okc (d o : ℤ) (c : ℕ) (S T I N : ℤ) : Bool :=
+  ok1 d (amn (c / 8) * 4096 - S) (bmn (c / 8) * 4096 - T) (o * (4096 - I * I)) (o * (128 * I))
+      (4096 + I * I) (kxn (c % 8)) (kyn (c % 8)) &&
+  ok1 d (amn (c / 8) * 4096 - S) (bmn (c / 8) * 4096 - T) (o * (4096 - N * N)) (o * (128 * N))
+      (4096 + N * N) (kxn (c % 8)) (kyn (c % 8)) &&
+  ok1 d (amn (c / 8) * 4096 - S) (bmn (c / 8) * 4096 - T) (o * (4096 - I * N)) (o * (64 * (I + N)))
+      (4096 + I * N) (kxn (c % 8)) (kyn (c % 8))
 
-def leafok (sg ep : ℤ) (c : ℕ) (S0 S1 T0 T1 j0 j1 : ℤ) : Bool :=
-  decide (j0 < j1) && decide (-64 ≤ j0) && decide (j1 ≤ 64) && decide (0 < 4096 + j0 * j1) &&
-  okc sg ep c S0 T0 j0 j1 && okc sg ep c S0 T1 j0 j1 && okc sg ep c S1 T0 j0 j1 && okc sg ep c S1 T1 j0 j1
+def leafok (d o : ℤ) (c : ℕ) (D E F H I N : ℤ) : Bool :=
+  decide (I < N) && decide (-64 ≤ I) && decide (N ≤ 64) && decide (0 < 4096 + I * N) &&
+  okc d o c D F I N && okc d o c D H I N && okc d o c E F I N && okc d o c E H I N
 
-def chk (sg ep : ℤ) : Tr → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → Bool
-  | .l c, S0, S1, T0, T1, j0, j1 => leafok sg ep c S0 S1 T0 T1 j0 j1
-  | .q c, S0, _, T0, _, j0, j1 => decide (4096 ≤ S0 + T0) && leafok sg ep c S0 S0 T0 T0 j0 j1
-  | .k, S0, _, T0, _, _, _ => decide (4096 < S0 + T0)
-  | .s a b, S0, S1, T0, T1, j0, j1 =>
-      chk sg ep a S0 ((S0 + S1) / 2) T0 T1 j0 j1 && chk sg ep b ((S0 + S1) / 2) S1 T0 T1 j0 j1
-  | .t a b, S0, S1, T0, T1, j0, j1 =>
-      chk sg ep a S0 S1 T0 ((T0 + T1) / 2) j0 j1 && chk sg ep b S0 S1 ((T0 + T1) / 2) T1 j0 j1
-  | .j a b, S0, S1, T0, T1, j0, j1 =>
-      chk sg ep a S0 S1 T0 T1 j0 ((j0 + j1) / 2) && chk sg ep b S0 S1 T0 T1 ((j0 + j1) / 2) j1
+def chk (d o : ℤ) : Tr → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → Bool
+  | .l c, D, E, F, H, I, N => leafok d o c D E F H I N
+  | .q c, D, _, F, _, I, N => decide (4096 ≤ D + F) && leafok d o c D D F F I N
+  | .k, D, _, F, _, _, _ => decide (4096 < D + F)
+  | .s a b, D, E, F, H, I, N =>
+      chk d o a D ((D + E) / 2) F H I N && chk d o b ((D + E) / 2) E F H I N
+  | .t a b, D, E, F, H, I, N =>
+      chk d o a D E F ((F + H) / 2) I N && chk d o b D E ((F + H) / 2) H I N
+  | .j a b, D, E, F, H, I, N =>
+      chk d o a D E F H I ((I + N) / 2) && chk d o b D E F H ((I + N) / 2) N
 
 
 def trpp0 : Tr := (dec 999 0x2aaa8431410410412431431431490c50c50471c52431431411c71490c50c50471c52431431411c71cb2cb2cb2cb2cb2c6a492492492473cf2cb1c72492492492473cb1c71c52492491c72c71492472c52472471cd1c72cf1492491c91c73c52472491c91c51c73471cd2473473471c90472472472471471451451451444cf2cb1c71c71c71cb1c30c30c30c30c30c30c30c30c30c309a5cf2cb2cb2cb2cb2cb1c71c71c71c71c6698ec8ec6534ec7134ec4ec72cf2392cd2ccecb134d34d94d34ecb2cb1c71c4d34d34d34e373cb2c71c7134ec4dcce3733b1cb2c73c6020820838dcc8cb1c71c7120820820820820820820820820820f3b3cb2cb2cb2cb2cb1c71c71c71c71c7238d38dcf2ccec8e3733b23b2c4ec4e38e38f3b33b3cb2c71c4e3ceccecf23ce3f2cf120fc8fc8fc4fc4fc4fc723b3cb1c923b238e38e3843b3cb2c71c713923b23b2c52484c84c7248ec91c4ec91c73c4e13213138e131c73131cb1492392471471cf2c4e34ecb33b13b1c91c4e38e131c71c8d34d472c7147147134ec8ec4ec4ec4ec51383c72c72cf3491cd1cd1c51c44c91cd1132133c44473132131131131131cb138e10ecf1c4f3b33f2c84c4e3843b3c44c4e383cb1cf1cc41040f3cb2131131131131131c44104100c72c44031cb1c4f103cb1103cb13c3c43cc3c43c73104032c430c0c40c71031c80c71c8e383c83c710f20c40f20f2c440f30c0c80c72c44100cb2032c71cf2c72).1
@@ -144,21 +144,21 @@ noncomputable def G (σ ε α β κ1 κ2 pu pv pw : ℝ) : ℝ :=
     + ε * ((-4 * α * κ1 - 2 * β * (κ1 + 7 / 4 * σ * κ2)) * pu
       + (-4 * α * κ2 - 2 * β * (κ2 - 7 / 4 * σ * κ1)) * pv)
 
-lemma Dz_G (sg ep A B PU PV PW k1 k2 : ℤ) :
-    ((Dz sg A B (ep * PU) (ep * PV) PW k1 k2 : ℤ) : ℝ) - 671088640000 * (PW : ℝ)
-      = 2684354560000 * G sg ep ((A : ℝ) / 4096) ((B : ℝ) / 4096) ((k1 : ℝ) / 100) ((k2 : ℝ) / 100)
+lemma Dz_G (d o A B PU PV PW k1 k2 : ℤ) :
+    ((Dz d A B (o * PU) (o * PV) PW k1 k2 : ℤ) : ℝ) - 671088640000 * (PW : ℝ)
+      = 2684354560000 * G d o ((A : ℝ) / 4096) ((B : ℝ) / 4096) ((k1 : ℝ) / 100) ((k2 : ℝ) / 100)
         PU PV PW := by
   unfold Dz G
   push_cast
   ring
 
-lemma ok1_G (sg ep A B PU PV PW k1 k2 : ℤ) (h : ok1 sg A B (ep * PU) (ep * PV) PW k1 k2 = true) :
-    G sg ep ((A : ℝ) / 4096) ((B : ℝ) / 4096) ((k1 : ℝ) / 100) ((k2 : ℝ) / 100) PU PV PW < 0 := by
+lemma ok1_G (d o A B PU PV PW k1 k2 : ℤ) (h : ok1 d A B (o * PU) (o * PV) PW k1 k2 = true) :
+    G d o ((A : ℝ) / 4096) ((B : ℝ) / 4096) ((k1 : ℝ) / 100) ((k2 : ℝ) / 100) PU PV PW < 0 := by
   unfold ok1 at h
-  have h1 : Dz sg A B (ep * PU) (ep * PV) PW k1 k2 < 671088640000 * PW := of_decide_eq_true h
-  have h2 : ((Dz sg A B (ep * PU) (ep * PV) PW k1 k2 : ℤ) : ℝ) < 671088640000 * (PW : ℝ) := by
+  have h1 : Dz d A B (o * PU) (o * PV) PW k1 k2 < 671088640000 * PW := of_decide_eq_true h
+  have h2 : ((Dz d A B (o * PU) (o * PV) PW k1 k2 : ℤ) : ℝ) < 671088640000 * (PW : ℝ) := by
     exact_mod_cast h1
-  have h3 := Dz_G sg ep A B PU PV PW k1 k2
+  have h3 := Dz_G d o A B PU PV PW k1 k2
   linarith
 
 lemma G_hom (σ ε α β κ1 κ2 pu pv pw c : ℝ) :
@@ -256,11 +256,11 @@ lemma stepB (σ α β0 β1 β u v κ1 κ2 M : ℝ) (h0 : Dr σ α β0 u v κ1 κ
     have := mul_nonneg (sub_pos.2 hlt).le (sub_nonneg.2 hc)
     linarith
 
-lemma corner (sg ep : ℤ) (c : ℕ) (S T j0 j1 : ℤ) (h : okc sg ep c S T j0 j1 = true)
-    (hj : j0 < j1) (hj1 : 0 < 4096 + j0 * j1) (x : ℝ) (hx0 : (j0 : ℝ) / 64 ≤ x)
-    (hx1 : x ≤ (j1 : ℝ) / 64) :
-    Dr sg ((amn (c / 8) : ℝ) - (S : ℝ) / 4096) ((bmn (c / 8) : ℝ) - (T : ℝ) / 4096)
-      (ep * ((1 - x ^ 2) / (1 + x ^ 2))) (ep * (2 * x / (1 + x ^ 2)))
+lemma corner (d o : ℤ) (c : ℕ) (S T I N : ℤ) (h : okc d o c S T I N = true)
+    (hj : I < N) (hj1 : 0 < 4096 + I * N) (x : ℝ) (hx0 : (I : ℝ) / 64 ≤ x)
+    (hx1 : x ≤ (N : ℝ) / 64) :
+    Dr d ((amn (c / 8) : ℝ) - (S : ℝ) / 4096) ((bmn (c / 8) : ℝ) - (T : ℝ) / 4096)
+      (o * ((1 - x ^ 2) / (1 + x ^ 2))) (o * (2 * x / (1 + x ^ 2)))
       ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) < 1 / 4 := by
   unfold okc at h
   simp only [Bool.and_eq_true] at h
@@ -273,31 +273,31 @@ lemma corner (sg ep : ℤ) (c : ℕ) (S T j0 j1 : ℤ) (h : okc sg ep c S T j0 j
   have eA : (((amn (c / 8) * 4096 - S : ℤ) : ℝ) / 4096) = α := by rw [hα]; push_cast; ring
   have eB : (((bmn (c / 8) * 4096 - T : ℤ) : ℝ) / 4096) = β := by rw [hβ]; push_cast; ring
   rw [eA, eB] at g1 g2 g3
-  set a : ℝ := (j0 : ℝ) / 64 with ha
-  set b : ℝ := (j1 : ℝ) / 64 with hb
-  have q1 : (((4096 - j0 * j0 : ℤ) : ℝ)) = 4096 * (1 - a ^ 2) := by rw [ha]; push_cast; ring
-  have q2 : (((128 * j0 : ℤ) : ℝ)) = 4096 * (2 * a) := by rw [ha]; push_cast; ring
-  have q3 : (((4096 + j0 * j0 : ℤ) : ℝ)) = 4096 * (1 + a ^ 2) := by rw [ha]; push_cast; ring
-  have r1 : (((4096 - j1 * j1 : ℤ) : ℝ)) = 4096 * (1 - b ^ 2) := by rw [hb]; push_cast; ring
-  have r2 : (((128 * j1 : ℤ) : ℝ)) = 4096 * (2 * b) := by rw [hb]; push_cast; ring
-  have r3 : (((4096 + j1 * j1 : ℤ) : ℝ)) = 4096 * (1 + b ^ 2) := by rw [hb]; push_cast; ring
-  have t1 : (((4096 - j0 * j1 : ℤ) : ℝ)) = 4096 * (1 - a * b) := by rw [ha, hb]; push_cast; ring
-  have t2 : (((64 * (j0 + j1) : ℤ) : ℝ)) = 4096 * (a + b) := by rw [ha, hb]; push_cast; ring
-  have t3 : (((4096 + j0 * j1 : ℤ) : ℝ)) = 4096 * (1 + a * b) := by rw [ha, hb]; push_cast; ring
+  set a : ℝ := (I : ℝ) / 64 with ha
+  set b : ℝ := (N : ℝ) / 64 with hb
+  have q1 : (((4096 - I * I : ℤ) : ℝ)) = 4096 * (1 - a ^ 2) := by rw [ha]; push_cast; ring
+  have q2 : (((128 * I : ℤ) : ℝ)) = 4096 * (2 * a) := by rw [ha]; push_cast; ring
+  have q3 : (((4096 + I * I : ℤ) : ℝ)) = 4096 * (1 + a ^ 2) := by rw [ha]; push_cast; ring
+  have r1 : (((4096 - N * N : ℤ) : ℝ)) = 4096 * (1 - b ^ 2) := by rw [hb]; push_cast; ring
+  have r2 : (((128 * N : ℤ) : ℝ)) = 4096 * (2 * b) := by rw [hb]; push_cast; ring
+  have r3 : (((4096 + N * N : ℤ) : ℝ)) = 4096 * (1 + b ^ 2) := by rw [hb]; push_cast; ring
+  have t1 : (((4096 - I * N : ℤ) : ℝ)) = 4096 * (1 - a * b) := by rw [ha, hb]; push_cast; ring
+  have t2 : (((64 * (I + N) : ℤ) : ℝ)) = 4096 * (a + b) := by rw [ha, hb]; push_cast; ring
+  have t3 : (((4096 + I * N : ℤ) : ℝ)) = 4096 * (1 + a * b) := by rw [ha, hb]; push_cast; ring
   rw [q1, q2, q3, G_hom] at g1
   rw [r1, r2, r3, G_hom] at g2
   rw [t1, t2, t3, G_hom] at g3
   have hab : a < b := by
     rw [ha, hb]
-    have : (j0 : ℝ) < j1 := by exact_mod_cast hj
+    have : (I : ℝ) < N := by exact_mod_cast hj
     linarith
   have hab1 : 0 < 1 + a * b := by
-    have : (0 : ℝ) < 4096 + (j0 : ℝ) * j1 := by exact_mod_cast hj1
+    have : (0 : ℝ) < 4096 + (I : ℝ) * N := by exact_mod_cast hj1
     rw [ha, hb]
     nlinarith
-  have gx := G_tri (sg : ℝ) (ep : ℝ) α β ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) a b x
+  have gx := G_tri (d : ℝ) (o : ℝ) α β ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) a b x
     hab hab1 hx0 hx1 (by nlinarith) (by nlinarith) (by nlinarith)
-  have e := G_Dr (sg : ℝ) (ep : ℝ) α β ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) x
+  have e := G_Dr (d : ℝ) (o : ℝ) α β ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) x
   rw [← e] at gx
   have hx2 : 0 < 1 + x ^ 2 := by positivity
   by_contra hc
@@ -305,67 +305,67 @@ lemma corner (sg ep : ℤ) (c : ℕ) (S T j0 j1 : ℤ) (h : okc sg ep c S T j0 j
   have := mul_nonneg hx2.le (sub_nonneg.2 hc)
   linarith
 
-lemma leaf_sound (sg ep : ℤ) (c : ℕ) (S0 S1 T0 T1 j0 j1 : ℤ)
-    (h : leafok sg ep c S0 S1 T0 T1 j0 j1 = true) (s t x : ℝ) (hs0 : (S0 : ℝ) / 4096 ≤ s)
-    (hs1 : s ≤ (S1 : ℝ) / 4096) (ht0 : (T0 : ℝ) / 4096 ≤ t) (ht1 : t ≤ (T1 : ℝ) / 4096)
-    (hx0 : (j0 : ℝ) / 64 ≤ x) (hx1 : x ≤ (j1 : ℝ) / 64) :
-    Dr sg ((amn (c / 8) : ℝ) - s) ((bmn (c / 8) : ℝ) - t)
-      (ep * ((1 - x ^ 2) / (1 + x ^ 2))) (ep * (2 * x / (1 + x ^ 2)))
+lemma ls (d o : ℤ) (c : ℕ) (D E F H I N : ℤ)
+    (h : leafok d o c D E F H I N = true) (s t x : ℝ) (hs0 : (D : ℝ) / 4096 ≤ s)
+    (hs1 : s ≤ (E : ℝ) / 4096) (ht0 : (F : ℝ) / 4096 ≤ t) (ht1 : t ≤ (H : ℝ) / 4096)
+    (hx0 : (I : ℝ) / 64 ≤ x) (hx1 : x ≤ (N : ℝ) / 64) :
+    Dr d ((amn (c / 8) : ℝ) - s) ((bmn (c / 8) : ℝ) - t)
+      (o * ((1 - x ^ 2) / (1 + x ^ 2))) (o * (2 * x / (1 + x ^ 2)))
       ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) < 1 / 4 := by
   unfold leafok at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨hj, _⟩, _⟩, hj1⟩, c00⟩, c01⟩, c10⟩, c11⟩ := h
-  have d00 := corner sg ep c S0 T0 j0 j1 c00 hj hj1 x hx0 hx1
-  have d01 := corner sg ep c S0 T1 j0 j1 c01 hj hj1 x hx0 hx1
-  have d10 := corner sg ep c S1 T0 j0 j1 c10 hj hj1 x hx0 hx1
-  have d11 := corner sg ep c S1 T1 j0 j1 c11 hj hj1 x hx0 hx1
-  have b0 := stepB _ _ _ _ _ _ _ _ _ _ d01 d00 (show (bmn (c / 8) : ℝ) - (T1 : ℝ) / 4096
+  have d00 := corner d o c D F I N c00 hj hj1 x hx0 hx1
+  have d01 := corner d o c D H I N c01 hj hj1 x hx0 hx1
+  have d10 := corner d o c E F I N c10 hj hj1 x hx0 hx1
+  have d11 := corner d o c E H I N c11 hj hj1 x hx0 hx1
+  have b0 := stepB _ _ _ _ _ _ _ _ _ _ d01 d00 (show (bmn (c / 8) : ℝ) - (H : ℝ) / 4096
     ≤ (bmn (c / 8) : ℝ) - t by linarith) (show (bmn (c / 8) : ℝ) - t
-    ≤ (bmn (c / 8) : ℝ) - (T0 : ℝ) / 4096 by linarith)
-  have b1 := stepB _ _ _ _ _ _ _ _ _ _ d11 d10 (show (bmn (c / 8) : ℝ) - (T1 : ℝ) / 4096
+    ≤ (bmn (c / 8) : ℝ) - (F : ℝ) / 4096 by linarith)
+  have b1 := stepB _ _ _ _ _ _ _ _ _ _ d11 d10 (show (bmn (c / 8) : ℝ) - (H : ℝ) / 4096
     ≤ (bmn (c / 8) : ℝ) - t by linarith) (show (bmn (c / 8) : ℝ) - t
-    ≤ (bmn (c / 8) : ℝ) - (T0 : ℝ) / 4096 by linarith)
+    ≤ (bmn (c / 8) : ℝ) - (F : ℝ) / 4096 by linarith)
   exact stepA _ _ _ _ _ _ _ _ _ _ b1 b0 (by linarith) (by linarith)
 
-lemma chk_sound (sg ep : ℤ) (tr : Tr) : ∀ (S0 S1 T0 T1 j0 j1 : ℤ),
-    chk sg ep tr S0 S1 T0 T1 j0 j1 = true → ∀ s t x : ℝ, (S0 : ℝ) / 4096 ≤ s →
-    s ≤ (S1 : ℝ) / 4096 → (T0 : ℝ) / 4096 ≤ t → t ≤ (T1 : ℝ) / 4096 → (j0 : ℝ) / 64 ≤ x →
-    x ≤ (j1 : ℝ) / 64 → s + t ≤ 1 → ∃ c : ℕ, Dr sg ((amn (c / 8) : ℝ) - s) ((bmn (c / 8) : ℝ) - t)
-      (ep * ((1 - x ^ 2) / (1 + x ^ 2))) (ep * (2 * x / (1 + x ^ 2)))
+lemma cs (d o : ℤ) (tr : Tr) : ∀ (D E F H I N : ℤ),
+    chk d o tr D E F H I N = true → ∀ s t x : ℝ, (D : ℝ) / 4096 ≤ s →
+    s ≤ (E : ℝ) / 4096 → (F : ℝ) / 4096 ≤ t → t ≤ (H : ℝ) / 4096 → (I : ℝ) / 64 ≤ x →
+    x ≤ (N : ℝ) / 64 → s + t ≤ 1 → ∃ c : ℕ, Dr d ((amn (c / 8) : ℝ) - s) ((bmn (c / 8) : ℝ) - t)
+      (o * ((1 - x ^ 2) / (1 + x ^ 2))) (o * (2 * x / (1 + x ^ 2)))
       ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) < 1 / 4 := by
   induction tr with
   | l c =>
-    intro S0 S1 T0 T1 j0 j1 h s t x hs0 hs1 ht0 ht1 hx0 hx1 _
-    exact ⟨c, leaf_sound sg ep c S0 S1 T0 T1 j0 j1 h s t x hs0 hs1 ht0 ht1 hx0 hx1⟩
+    intro D E F H I N h s t x hs0 hs1 ht0 ht1 hx0 hx1 _
+    exact ⟨c, ls d o c D E F H I N h s t x hs0 hs1 ht0 ht1 hx0 hx1⟩
   | q c =>
-    intro S0 S1 T0 T1 j0 j1 h s t x hs0 _ ht0 _ hx0 hx1 hst
+    intro D E F H I N h s t x hs0 _ ht0 _ hx0 hx1 hst
     simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at h
     obtain ⟨hq, h⟩ := h
-    have hq' : (4096 : ℝ) ≤ (S0 : ℝ) + T0 := by exact_mod_cast hq
-    exact ⟨c, leaf_sound sg ep c S0 S0 T0 T0 j0 j1 h s t x hs0 (by linarith) ht0 (by linarith)
+    have hq' : (4096 : ℝ) ≤ (D : ℝ) + F := by exact_mod_cast hq
+    exact ⟨c, ls d o c D D F F I N h s t x hs0 (by linarith) ht0 (by linarith)
       hx0 hx1⟩
   | k =>
-    intro S0 S1 T0 T1 j0 j1 h s t x hs0 _ ht0 _ _ _ hst
+    intro D E F H I N h s t x hs0 _ ht0 _ _ _ hst
     simp only [chk, decide_eq_true_eq] at h
-    have hq' : (4096 : ℝ) < (S0 : ℝ) + T0 := by exact_mod_cast h
+    have hq' : (4096 : ℝ) < (D : ℝ) + F := by exact_mod_cast h
     exfalso
     linarith
   | s a b iha ihb =>
-    intro S0 S1 T0 T1 j0 j1 h s t x hs0 hs1 ht0 ht1 hx0 hx1 hst
+    intro D E F H I N h s t x hs0 hs1 ht0 ht1 hx0 hx1 hst
     simp only [chk, Bool.and_eq_true] at h
-    rcases le_total s ((((S0 + S1) / 2 : ℤ) : ℝ) / 4096) with hm | hm
+    rcases le_total s ((((D + E) / 2 : ℤ) : ℝ) / 4096) with hm | hm
     · exact iha _ _ _ _ _ _ h.1 s t x hs0 hm ht0 ht1 hx0 hx1 hst
     · exact ihb _ _ _ _ _ _ h.2 s t x hm hs1 ht0 ht1 hx0 hx1 hst
   | t a b iha ihb =>
-    intro S0 S1 T0 T1 j0 j1 h s t x hs0 hs1 ht0 ht1 hx0 hx1 hst
+    intro D E F H I N h s t x hs0 hs1 ht0 ht1 hx0 hx1 hst
     simp only [chk, Bool.and_eq_true] at h
-    rcases le_total t ((((T0 + T1) / 2 : ℤ) : ℝ) / 4096) with hm | hm
+    rcases le_total t ((((F + H) / 2 : ℤ) : ℝ) / 4096) with hm | hm
     · exact iha _ _ _ _ _ _ h.1 s t x hs0 hs1 ht0 hm hx0 hx1 hst
     · exact ihb _ _ _ _ _ _ h.2 s t x hs0 hs1 hm ht1 hx0 hx1 hst
   | j a b iha ihb =>
-    intro S0 S1 T0 T1 j0 j1 h s t x hs0 hs1 ht0 ht1 hx0 hx1 hst
+    intro D E F H I N h s t x hs0 hs1 ht0 ht1 hx0 hx1 hst
     simp only [chk, Bool.and_eq_true] at h
-    rcases le_total x ((((j0 + j1) / 2 : ℤ) : ℝ) / 64) with hm | hm
+    rcases le_total x ((((I + N) / 2 : ℤ) : ℝ) / 64) with hm | hm
     · exact iha _ _ _ _ _ _ h.1 s t x hs0 hs1 ht0 ht1 hx0 hm hst
     · exact ihb _ _ _ _ _ _ h.2 s t x hs0 hs1 ht0 ht1 hm hx1 hst
 
@@ -382,82 +382,50 @@ lemma chart0 (u v : ℝ) (h : u ^ 2 + v ^ 2 = 1) (hu : 0 ≤ u) : ∃ x : ℝ, -
     field_simp
     linear_combination v * h
 
-lemma chart (u v : ℝ) (h : u ^ 2 + v ^ 2 = 1) : ∃ ep : ℤ, (ep = 1 ∨ ep = -1) ∧ ∃ x : ℝ,
-    -1 ≤ x ∧ x ≤ 1 ∧ u = (ep : ℝ) * ((1 - x ^ 2) / (1 + x ^ 2)) ∧
-      v = (ep : ℝ) * (2 * x / (1 + x ^ 2)) := by
+lemma chart (u v : ℝ) (h : u ^ 2 + v ^ 2 = 1) : ∃ o : ℤ, (o = 1 ∨ o = -1) ∧ ∃ x : ℝ,
+    -1 ≤ x ∧ x ≤ 1 ∧ u = (o : ℝ) * ((1 - x ^ 2) / (1 + x ^ 2)) ∧
+      v = (o : ℝ) * (2 * x / (1 + x ^ 2)) := by
   rcases le_total 0 u with hu | hu
   · obtain ⟨x, h1, h2, h3, h4⟩ := chart0 u v h hu
     exact ⟨1, Or.inl rfl, x, h1, h2, by rw [h3]; push_cast; ring, by rw [h4]; push_cast; ring⟩
   · obtain ⟨x, h1, h2, h3, h4⟩ := chart0 (-u) (-v) (by linear_combination h) (by linarith)
     exact ⟨-1, Or.inr rfl, x, h1, h2, by push_cast; linarith, by push_cast; linarith⟩
 
-lemma geo (sg : ℤ) (hsg : sg = 1 ∨ sg = -1) (u v s t : ℝ) (huv : u ^ 2 + v ^ 2 = 1)
+lemma geo (d : ℤ) (hsg : d = 1 ∨ d = -1) (u v s t : ℝ) (huv : u ^ 2 + v ^ 2 = 1)
     (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t ≤ 1) : ∃ c : ℕ,
-      Dr sg ((amn (c / 8) : ℝ) - s) ((bmn (c / 8) : ℝ) - t) u v
+      Dr d ((amn (c / 8) : ℝ) - s) ((bmn (c / 8) : ℝ) - t) u v
         ((kxn (c % 8) : ℝ) / 100) ((kyn (c % 8) : ℝ) / 100) < 1 / 4 := by
-  obtain ⟨ep, hep, x, hx0, hx1, hu, hv⟩ := chart u v huv
+  obtain ⟨o, hep, x, hx0, hx1, hu, hv⟩ := chart u v huv
   rw [hu, hv]
   rcases hsg with rfl | rfl <;> rcases hep with rfl | rfl
   · rcases le_total x (-1 / 2) with h1 | h1
-    · exact chk_sound _ _ trpp0 0 4096 0 4096 (-64) (-32) c_pp0 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trpp0 0 4096 0 4096 (-64) (-32) c_pp0 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x 0 with h2 | h2
-    · exact chk_sound _ _ trpp1 0 4096 0 4096 (-32) (0) c_pp1 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trpp1 0 4096 0 4096 (-32) (0) c_pp1 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x (1 / 2) with h3 | h3
-    · exact chk_sound _ _ trpp2 0 4096 0 4096 (0) (32) c_pp2 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
-    · exact chk_sound _ _ trpp3 0 4096 0 4096 (32) (64) c_pp3 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trpp2 0 4096 0 4096 (0) (32) c_pp2 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
+    · refine cs _ _ trpp3 0 4096 0 4096 (32) (64) c_pp3 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
   · rcases le_total x (-1 / 2) with h1 | h1
-    · exact chk_sound _ _ trpm0 0 4096 0 4096 (-64) (-32) c_pm0 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trpm0 0 4096 0 4096 (-64) (-32) c_pm0 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x 0 with h2 | h2
-    · exact chk_sound _ _ trpm1 0 4096 0 4096 (-32) (0) c_pm1 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trpm1 0 4096 0 4096 (-32) (0) c_pm1 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x (1 / 2) with h3 | h3
-    · exact chk_sound _ _ trpm2 0 4096 0 4096 (0) (32) c_pm2 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
-    · exact chk_sound _ _ trpm3 0 4096 0 4096 (32) (64) c_pm3 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trpm2 0 4096 0 4096 (0) (32) c_pm2 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
+    · refine cs _ _ trpm3 0 4096 0 4096 (32) (64) c_pm3 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
   · rcases le_total x (-1 / 2) with h1 | h1
-    · exact chk_sound _ _ trmp0 0 4096 0 4096 (-64) (-32) c_mp0 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trmp0 0 4096 0 4096 (-64) (-32) c_mp0 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x 0 with h2 | h2
-    · exact chk_sound _ _ trmp1 0 4096 0 4096 (-32) (0) c_mp1 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trmp1 0 4096 0 4096 (-32) (0) c_mp1 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x (1 / 2) with h3 | h3
-    · exact chk_sound _ _ trmp2 0 4096 0 4096 (0) (32) c_mp2 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
-    · exact chk_sound _ _ trmp3 0 4096 0 4096 (32) (64) c_mp3 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trmp2 0 4096 0 4096 (0) (32) c_mp2 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
+    · refine cs _ _ trmp3 0 4096 0 4096 (32) (64) c_mp3 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
   · rcases le_total x (-1 / 2) with h1 | h1
-    · exact chk_sound _ _ trmm0 0 4096 0 4096 (-64) (-32) c_mm0 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trmm0 0 4096 0 4096 (-64) (-32) c_mm0 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x 0 with h2 | h2
-    · exact chk_sound _ _ trmm1 0 4096 0 4096 (-32) (0) c_mm1 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trmm1 0 4096 0 4096 (-32) (0) c_mm1 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
     rcases le_total x (1 / 2) with h3 | h3
-    · exact chk_sound _ _ trmm2 0 4096 0 4096 (0) (32) c_mm2 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
-    · exact chk_sound _ _ trmm3 0 4096 0 4096 (32) (64) c_mm3 s t x (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) (by norm_num <;> linarith)
-        (by norm_num <;> linarith) (by norm_num <;> linarith) hst
+    · refine cs _ _ trmm2 0 4096 0 4096 (0) (32) c_mm2 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
+    · refine cs _ _ trmm3 0 4096 0 4096 (32) (64) c_mm3 s t x ?_ ?_ ?_ ?_ ?_ ?_ hst <;> linarith
 
 lemma sign_lemma {ι : Type*} (C C' : ι → ℝ) (hC : ∀ i j, C i * C j = C' i * C' j) :
     ∃ σ : ℝ, σ ^ 2 = 1 ∧ ∀ i, C i = σ * C' i := by
@@ -552,7 +520,7 @@ lemma transfer2 {ι : Type*} (px py kx ky : ι → ℝ) (i0 i1 : ι)
     σ (kx i0) (ky i0) (kx i) (ky i) (lx) (ly) (px i) (py i) hs hne hσ2 (hA i) (hσ i)
     (by ring) (by ring) (by ring) (by ring)⟩
 
-lemma lattice_sep_int (da db : ℤ) (h : da ≠ 0 ∨ db ≠ 0) :
+lemma lsi (da db : ℤ) (h : da ≠ 0 ∨ db ≠ 0) :
     64 ≤ 16 * (2 * da + db) ^ 2 + 49 * db ^ 2 := by
   have hc : db = 0 ∨ db = 1 ∨ db = -1 ∨ 2 ≤ db ∨ db ≤ -2 := by omega
   rcases hc with hc | hc | hc | hc | hc
@@ -575,7 +543,7 @@ def S : Set ℝ² := {x | ∃ a b : ℤ, dist x (L a b) < 1 / 2}
 
 noncomputable def K (i : Fin 8) : ℝ² := !₂[(kxn i.val : ℝ) / 100, (kyn i.val : ℝ) / 100]
 
-lemma dist_sq (x y : ℝ²) : dist x y ^ 2 = (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := by
+lemma ds (x y : ℝ²) : dist x y ^ 2 = (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := by
   rw [EuclideanSpace.dist_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_two, Real.dist_eq,
     Real.dist_eq, sq_abs, sq_abs]
 
@@ -587,12 +555,12 @@ lemma L_sep (a b a' b' : ℤ) (h : (a, b) ≠ (a', b')) : 2 ≤ dist (L a b) (L 
     have e1 : a = a' := by omega
     have e2 : b = b' := by omega
     rw [e1, e2]
-  have h2 := lattice_sep_int (a - a') (b - b') h1
+  have h2 := lsi (a - a') (b - b') h1
   have h2' : (64 : ℝ) ≤ 16 * (2 * ((a : ℝ) - a') + ((b : ℝ) - b')) ^ 2 + 49 * ((b : ℝ) - b') ^ 2 := by
     exact_mod_cast h2
   have h3 : dist (L a b) (L a' b') ^ 2
       = (2 * (a : ℝ) + b - (2 * a' + b')) ^ 2 + (7 / 4 * (b : ℝ) - 7 / 4 * b') ^ 2 := by
-    rw [dist_sq]
+    rw [ds]
     simp [L]
   have h4 : (4 : ℝ) ≤ dist (L a b) (L a' b') ^ 2 := by
     rw [h3]
@@ -665,7 +633,7 @@ lemma main (p : Fin 8 → ℝ²) (hpS : ∀ i, p i ∈ Sᶜ) (hc : p ≅ K) : Fa
   have hd : ∀ i j, (p i 0 - p j 0) ^ 2 + (p i 1 - p j 1) ^ 2
       = (K i 0 - K j 0) ^ 2 + (K i 1 - K j 1) ^ 2 := by
     intro i j
-    rw [← dist_sq, ← dist_sq, (congruent_iff_dist_eq.mp hc) i j]
+    rw [← ds, ← ds, (congruent_iff_dist_eq.mp hc) i j]
   have hK0 : K 0 0 = 0 ∧ K 0 1 = 0 := by simp [K, kxn, kyn]
   have hK1 : K 1 0 = 4 / 5 ∧ K 1 1 = 0 := by
     simp [K, kxn, kyn]
@@ -707,7 +675,7 @@ lemma main (p : Fin 8 → ℝ²) (hpS : ∀ i, p i ∈ Sᶜ) (hc : p ≅ K) : Fa
     have e0 : (L LA LB) 0 = 2 * (LA : ℝ) + LB := by simp [L]
     have e1 : (L LA LB) 1 = 7 / 4 * (LB : ℝ) := by simp [L]
     have hdl : dist (p i) (L LA LB) ^ 2 < 1 / 4 := by
-      rw [dist_sq, e0, e1]
+      rw [ds, e0, e1]
       have q0 : (p i 0 - (2 * (LA : ℝ) + LB)) ^ 2 = (2 * (LA : ℝ) + LB - p i 0) ^ 2 := by ring
       have q1 : (p i 1 - 7 / 4 * (LB : ℝ)) ^ 2 = (7 / 4 * (LB : ℝ) - p i 1) ^ 2 := by ring
       rw [q0, q1, ← h]
@@ -719,7 +687,7 @@ lemma main (p : Fin 8 → ℝ²) (hpS : ∀ i, p i ∈ Sᶜ) (hc : p ≅ K) : Fa
     rcases mul_eq_zero.mp this with h | h
     · left; linarith
     · right; linarith
-  obtain ⟨sg, hsg, hsgσ⟩ : ∃ sg : ℤ, (sg = 1 ∨ sg = -1) ∧ (sg : ℝ) = σ := by
+  obtain ⟨d, hsg, hsgσ⟩ : ∃ d : ℤ, (d = 1 ∨ d = -1) ∧ (d : ℝ) = σ := by
     rcases hσc with h | h
     · exact ⟨1, Or.inl rfl, by rw [h]; norm_num⟩
     · exact ⟨-1, Or.inr rfl, by rw [h]; norm_num⟩
@@ -741,22 +709,22 @@ lemma main (p : Fin 8 → ℝ²) (hpS : ∀ i, p i ∈ Sᶜ) (hc : p ≅ K) : Fa
   have hβ0 : 0 ≤ β := by rw [← hβ]; linarith
   have hβ1 : β < 1 := by rw [← hβ]; linarith
   rcases le_total (α + β) 1 with hup | hdn
-  · obtain ⟨c, hc⟩ := geo sg hsg u v α β huv hα0 hβ0 hup
-    refine key c (a0 + amn (c / 8)) (b0 + bmn (c / 8)) (amn (c / 8) - α) (bmn (c / 8) - β) sg
+  · obtain ⟨c, hc⟩ := geo d hsg u v α β huv hα0 hβ0 hup
+    refine key c (a0 + amn (c / 8)) (b0 + bmn (c / 8)) (amn (c / 8) - α) (bmn (c / 8) - β) d
       (by rcases hsg with h | h <;> rw [h] <;> norm_num) ?_ ?_ hc
     · rw [hX]; push_cast; ring
     · rw [hY, ← hsgσ]
-      have : ((sg : ℝ)) * sg = 1 := by rcases hsg with h | h <;> rw [h] <;> norm_num
+      have : ((d : ℝ)) * d = 1 := by rcases hsg with h | h <;> rw [h] <;> norm_num
       push_cast
       linear_combination (-(7 / 4) * ((bmn (c / 8) : ℝ) - β)) * this
-  · obtain ⟨c, hc⟩ := geo (-sg) (by rcases hsg with h | h <;> rw [h] <;> norm_num) u v (α + β - 1)
+  · obtain ⟨c, hc⟩ := geo (-d) (by rcases hsg with h | h <;> rw [h] <;> norm_num) u v (α + β - 1)
       (1 - β) huv (by linarith) (by linarith) (by linarith)
     refine key c (a0 + amn (c / 8) + bmn (c / 8)) (b0 + 1 - bmn (c / 8)) (amn (c / 8) - (α + β - 1))
-      (bmn (c / 8) - (1 - β)) ((-sg : ℤ) : ℝ)
+      (bmn (c / 8) - (1 - β)) ((-d : ℤ) : ℝ)
       (by rcases hsg with h | h <;> rw [h] <;> norm_num) ?_ ?_ hc
     · rw [hX]; push_cast; ring
     · rw [hY, ← hsgσ]
-      have : ((sg : ℝ)) * sg = 1 := by rcases hsg with h | h <;> rw [h] <;> norm_num
+      have : ((d : ℝ)) * d = 1 := by rcases hsg with h | h <;> rw [h] <;> norm_num
       push_cast
       linear_combination (7 / 4 * ((bmn (c / 8) : ℝ) - (1 - β))) * this
 

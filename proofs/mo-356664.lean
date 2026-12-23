@@ -7,13 +7,11 @@ def a6 : Fin 6 → Fin 6 := ![0, 0, 0, 1, 2, 4]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_356664.main) := by
   intro h
-  have hC (β : Fin 6 → Fin 6) (h1 : ∀ x y, x ≤ y → β x ≤ β y) (h2 : ∀ x, β x ≤ x) : β ∈ C 6 :=
-    ⟨fun x y => h1 x y, h2⟩
-  obtain ⟨e⟩ := h 6 3 a6 (hC _ (by decide) (by decide)) (by unfold IsRNilpotent IsZero; decide)
+  obtain ⟨e⟩ := h 6 3 a6 (by unfold C; decide) (by unfold IsRNilpotent IsZero; decide)
   have hS : {a6 ∘ (fun _ => 0) ∘ a6, a6 ∘ id ∘ a6, a6 ∘ ![0, 0, 0, 0, 3, 3] ∘ a6} ⊆ sandwich a6 := by
     rintro f (rfl | rfl | rfl)
-    exacts [⟨_, hC _ (by decide) (by decide), rfl⟩, ⟨_, hC _ (by decide) (by decide), rfl⟩,
-      ⟨_, hC _ (by decide) (by decide), rfl⟩]
+    exacts [⟨fun _ => 0, by unfold C; decide, rfl⟩, ⟨id, by unfold C; decide, rfl⟩,
+      ⟨![0, 0, 0, 0, 3, 3], by unfold C; decide, rfl⟩]
   have hN : N 3 ⊆ {![0, 0, 0], ![0, 0, 1]} := by
     rintro α ⟨⟨-, hd⟩, k, hk⟩
     have (x : Fin 3) (hx : α x = x) : x = 0 := Fin.ext (by simpa [Function.iterate_fixed hx] using hk x)
@@ -29,3 +27,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_356664.main) := by
   rw [Set.ncard_pair (by decide)] at h2
   rw [Set.ncard_eq_three.2 ⟨_, _, _, by decide, by decide, by decide, rfl⟩] at h1
   omega
+

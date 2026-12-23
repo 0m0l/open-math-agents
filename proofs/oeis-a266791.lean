@@ -11,71 +11,58 @@ lemma state_succ (t : ℕ) (i : ℤ) :
 def E : List ℤ := [(0 : ℤ), 1, 2, 3, 5]
 def O : List ℤ := [(-1 : ℤ), 1, 2, 3]
 
-lemma s1 (i : ℤ) : state 1 i = decide (i ∉ [(-1 : ℤ)]) := by
-  show rule (decide (i - 1 = 0)) (decide (i = 0)) (decide (i + 1 = 0)) = _
-  rcases (by omega : i ≤ -2 ∨ (-1 ≤ i ∧ i ≤ 1) ∨ 2 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by omega : ¬ i - 1 = 0), decide_eq_false (by omega : ¬ i = 0),
-      decide_eq_false (by omega : ¬ i + 1 = 0), decide_eq_true (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_false (by omega : ¬ i - 1 = 0), decide_eq_false (by omega : ¬ i = 0),
-      decide_eq_false (by omega : ¬ i + 1 = 0), decide_eq_true (by simp <;> omega)]; decide
+-- Outside the radius-n light cone, each cell follows the alternating blank background.
+def blank : ℕ → Bool
+  | 0 => false
+  | n + 1 => !(blank n)
 
-lemma s2 (i : ℤ) : state 2 i = decide (i ∈ [(-1 : ℤ), 0]) := by
-  rw [state_succ, s1, s1, s1]
-  rcases (by omega : i ≤ -3 ∨ (-2 ≤ i ∧ i ≤ 2) ∨ 3 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
-      decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
-      decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
-
-lemma s3 (i : ℤ) : state 3 i = decide (i ∉ [(-2 : ℤ), 0]) := by
-  rw [state_succ, s2, s2, s2]
-  rcases (by omega : i ≤ -4 ∨ (-3 ≤ i ∧ i ≤ 3) ∨ 4 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
-      decide_eq_false (by simp <;> omega), decide_eq_true (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
-      decide_eq_false (by simp <;> omega), decide_eq_true (by simp <;> omega)]; decide
-
-lemma s4 (i : ℤ) : state 4 i = decide (i ∈ [(-2 : ℤ), -1, 0, 1]) := by
-  rw [state_succ, s3, s3, s3]
-  rcases (by omega : i ≤ -5 ∨ (-4 ≤ i ∧ i ≤ 4) ∨ 5 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
-      decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
-      decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
+lemma state_outside (n : ℕ) (i : ℤ) (h : i < -(n : ℤ) ∨ (n : ℤ) < i) :
+    state n i = blank n := by
+  induction n generalizing i with
+  | zero =>
+    change decide (i = 0) = false
+    exact decide_eq_false (by omega)
+  | succ n ih =>
+    rw [state_succ, ih (i - 1) (by omega), ih i (by omega), ih (i + 1) (by omega)]
+    change rule (blank n) (blank n) (blank n) = !(blank n)
+    cases blank n <;> decide
 
 lemma s5 (i : ℤ) : state 5 i = decide (i + 2 ∉ O) := by
-  rw [state_succ, s4, s4, s4]
-  rcases (by omega : i ≤ -6 ∨ (-5 ≤ i ∧ i ≤ 5) ∨ 6 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
-      decide_eq_false (by simp <;> omega), decide_eq_true (by simp [E, O] <;> omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
-      decide_eq_false (by simp <;> omega), decide_eq_true (by simp [E, O] <;> omega)]; decide
+  by_cases hi : -5 ≤ i ∧ i ≤ 5
+  · obtain ⟨hlo, hhi⟩ := hi
+    interval_cases i <;> decide
+  · rw [state_outside 5 i (by omega)]
+    exact (decide_eq_true (by simp [O] <;> omega)).symm
 
 /-- Even stage to the next odd stage, relative position e. -/
 lemma stepEO (e : ℤ) :
     rule (decide (e - 1 ∈ E)) (decide (e ∈ E)) (decide (e + 1 ∈ E)) = decide (e ∉ O) := by
-  rcases (by omega : e ≤ -5 ∨ (-4 ≤ e ∧ e ≤ 8) ∨ 9 ≤ e) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp [E]; omega), decide_eq_false (by simp [E]; omega),
-      decide_eq_false (by simp [E]; omega), decide_eq_true (by simp [O]; omega)]; decide
-  · interval_cases e <;> decide
-  · rw [decide_eq_false (by simp [E]; omega), decide_eq_false (by simp [E]; omega),
-      decide_eq_false (by simp [E]; omega), decide_eq_true (by simp [O]; omega)]; decide
+  by_cases he : -2 ≤ e ∧ e ≤ 6
+  · obtain ⟨hlo, hhi⟩ := he
+    interval_cases e <;> decide
+  · have h (x : ℤ) (hx : x = e - 1 ∨ x = e ∨ x = e + 1) : x ∉ E := by
+      simp [E]
+      omega
+    rw [decide_eq_false (h _ (Or.inl rfl)),
+      decide_eq_false (h _ (Or.inr (Or.inl rfl))),
+      decide_eq_false (h _ (Or.inr (Or.inr rfl))),
+      decide_eq_true (by simp [O] <;> omega)]
+    decide
 
 /-- Odd stage to the next even stage, relative position e (the frame moves by one). -/
 lemma stepOE (e : ℤ) :
     rule (decide (e - 1 ∉ O)) (decide (e ∉ O)) (decide (e + 1 ∉ O)) = decide (e + 1 ∈ E) := by
-  rcases (by omega : e ≤ -5 ∨ (-4 ≤ e ∧ e ≤ 8) ∨ 9 ≤ e) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp [O]; omega), decide_eq_true (by simp [O]; omega),
-      decide_eq_true (by simp [O]; omega), decide_eq_false (by simp [E]; omega)]; decide
-  · interval_cases e <;> decide
-  · rw [decide_eq_true (by simp [O]; omega), decide_eq_true (by simp [O]; omega),
-      decide_eq_true (by simp [O]; omega), decide_eq_false (by simp [E]; omega)]; decide
-
+  by_cases he : -2 ≤ e ∧ e ≤ 4
+  · obtain ⟨hlo, hhi⟩ := he
+    interval_cases e <;> decide
+  · have h (x : ℤ) (hx : x = e - 1 ∨ x = e ∨ x = e + 1) : x ∉ O := by
+      simp [O]
+      omega
+    rw [decide_eq_true (h _ (Or.inl rfl)),
+      decide_eq_true (h _ (Or.inr (Or.inl rfl))),
+      decide_eq_true (h _ (Or.inr (Or.inr rfl))),
+      decide_eq_false (by simp [E] <;> omega)]
+    decide
 lemma odd_of_even (s : ℕ) (h : ∀ i, state (2 * s) i = decide (i + (s : ℤ) ∈ E)) :
     ∀ i, state (2 * s + 1) i = decide (i + (s : ℤ) ∉ O) := by
   intro i
@@ -150,11 +137,7 @@ lemma mid_rec (n : ℕ) (hn : 13 ≤ n) : mid n = mid (n - 2) := by
 
 lemma mid_values : mid 0 = 1 ∧ mid 1 = 1 ∧ mid 2 = 1 ∧ mid 3 = 0 ∧ mid 4 = 1 ∧ mid 5 = 0 ∧
     mid 6 = 1 ∧ mid 7 = 0 ∧ mid 8 = 0 ∧ mid 9 = 1 ∧ mid 10 = 1 ∧ mid 11 = 1 ∧ mid 12 = 0 := by
-  have h1 : mid 1 = 1 := by unfold mid; rw [s1]; decide
-  have h2 : mid 2 = 1 := by unfold mid; rw [s2]; decide
-  have h3 : mid 3 = 0 := by unfold mid; rw [s3]; decide
-  have h4 : mid 4 = 1 := by unfold mid; rw [s4]; decide
-  refine ⟨by decide, h1, h2, h3, h4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨by decide, by decide, by decide, by decide, by decide, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [show 5 = 2 * 2 + 1 from rfl, mid_odd 2 le_rfl]; decide
   · rw [show 6 = 2 * 3 from rfl, mid_even 3 le_rfl]; decide
   · rw [show 7 = 2 * 3 + 1 from rfl, mid_odd 3 (by norm_num)]; decide

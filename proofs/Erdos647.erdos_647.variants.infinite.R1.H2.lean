@@ -126,12 +126,6 @@ end Erdos647Partial
 open ArithmeticFunction ArithmeticFunction.sigma
 namespace Erdos647Partial
 
-lemma sigma_at_shift {k n : ℕ}
-    (h : (⨆ x : Set.Ioo (n-k) n, (x : ℕ) + σ 0 x) ≤ n+2) {m : ℕ}
-    (hm : m ∈ Set.Ioo (n-k) n) : m + σ 0 m ≤ n+2 := by
-  let f := fun x : Set.Ioo (n-k) n => (x : ℕ) + σ 0 x
-  exact (le_ciSup (f := f) (Set.finite_range f).bddAbove (⟨m,hm⟩ : Set.Ioo (n-k) n)).trans h
-
 lemma prime_of_sigma_le_two {m : ℕ} (hm : 2 ≤ m) (h : σ 0 m ≤ 2) : m.Prime := by
   by_contra hnp
   obtain ⟨d,hd,hd2,hdm⟩ := Nat.exists_dvd_of_not_prime2 hm hnp
@@ -352,39 +346,6 @@ lemma k13_sparse_necessary_2520 {n : ℕ} (hn : 100 < n)
   simp only [Finset.mem_insert, Finset.mem_singleton] at hj
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;>
     norm_num only [Nat.reduceDiv] at * <;> convert hp' using 1 <;> omega
-
-lemma divisor_count_at_offset {k n : ℕ} (hn : 100 < n)
-    (h : (⨆ m : Set.Ioo (n-k) n, (m : ℕ) + σ 0 m) ≤ n+2) :
-    ∀ j ∈ ({1,2,3,4,6,12} : Finset ℕ), j < k → (n-j).divisors.card ≤ j+2 := by
-  intro j hj hjk
-  have hjrange : 1 ≤ j ∧ j ≤ 12 := by
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hj
-    omega
-  have hz := sigma_at_shift h (m:=n-j) (by constructor <;> omega)
-  rw [sigma_zero_apply] at hz
-  omega
-
-lemma k4_prime_triple {k n : ℕ} (hk : 4 ≤ k) (hn : 100 < n)
-    (h : (⨆ m : Set.Ioo (n-k) n, (m : ℕ) + σ 0 m) ≤ n+2) :
-    ∃ q r : ℕ, q.Prime ∧ (2*q+1).Prime ∧ r.Prime ∧ n = 2*q+2 ∧ n = 3*r+3 := by
-  exact k4_prime_triple_from_offsets hk hn (divisor_count_at_offset hn h)
-
-lemma k5_prime_quadruple {k n : ℕ} (hk : 5 ≤ k) (hn : 100 < n)
-    (h : (⨆ m : Set.Ioo (n-k) n, (m : ℕ) + σ 0 m) ≤ n+2) :
-    ∃ q r s : ℕ, q.Prime ∧ (2*q+1).Prime ∧ r.Prime ∧ s.Prime ∧
-      n = 2*q+2 ∧ n = 3*r+3 ∧ n = 4*s+4 ∧ q % 4 = 3 ∧ 120 ∣ n := by
-  exact k5_prime_quadruple_from_offsets hk hn (divisor_count_at_offset hn h)
-
-lemma k7_extra_prime {k n : ℕ} (hk : 7 ≤ k) (hn : 100 < n)
-    (h : (⨆ m : Set.Ioo (n-k) n, (m : ℕ) + σ 0 m) ≤ n+2) :
-    ∃ r : ℕ, r.Prime ∧ n=6*r+6 := by
-  exact k7_extra_prime_from_offsets hk hn (divisor_count_at_offset hn h)
-
-lemma k13_search_necessary {k n : ℕ} (hk : 13 ≤ k) (hn : 100 < n)
-    (h : (⨆ m : Set.Ioo (n-k) n, (m : ℕ) + σ 0 m) ≤ n+2) :
-    ∃ u : ℕ, 0 < u ∧ n = 840*u ∧
-      ∀ j ∈ ({1,2,3,4,6,12} : Finset ℕ), ((840/j)*u-1).Prime := by
-  exact k13_search_necessary_from_offsets hk hn (divisor_count_at_offset hn h)
 
 end Erdos647Partial
 

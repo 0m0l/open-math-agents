@@ -1,33 +1,23 @@
 import OMAStatements.S_oeis_a387160
 
-namespace OMAAuxA387160
 
 open OMA.S_oeis_a387160
+
+-- Previous proof credited @gblacher2 (#118473); shortened by @cgaray using Claude Code.
 
 lemma np_of (p q : ℕ) (hq : q.Prime)
     (h : Nat.count Nat.Prime (p + 1) = Nat.count Nat.Prime q) : nextPrime p = q := by
   show Nat.nth Nat.Prime (Nat.count Nat.Prime (p + 1)) = q
   rw [h, Nat.nth_count hq]
 
-lemma cs (n : ℕ) (h : ¬ Nat.Prime n) : Nat.count Nat.Prime (n + 1) = Nat.count Nat.Prime n := by
-  rw [Nat.count_succ, if_neg h, add_zero]
-
 lemma np5 : nextPrime 5 = 7 :=
-  np_of 5 7 (by norm_num) (cs 6 (by norm_num)).symm
+  np_of 5 7 (by norm_num) (by decide)
 
 lemma np29 : nextPrime 29 = 31 :=
-  np_of 29 31 (by norm_num) (cs 30 (by norm_num)).symm
+  np_of 29 31 (by norm_num) (by decide)
 
-lemma np61 : nextPrime 61 = 67 := by
-  apply np_of 61 67 (by norm_num)
-  show Nat.count Nat.Prime 62 = Nat.count Nat.Prime 67
-  have a1 : Nat.count Nat.Prime 63 = Nat.count Nat.Prime 62 := cs 62 (by norm_num)
-  have a2 : Nat.count Nat.Prime 64 = Nat.count Nat.Prime 63 := cs 63 (by norm_num)
-  have a3 : Nat.count Nat.Prime 65 = Nat.count Nat.Prime 64 := cs 64 (by norm_num)
-  have a4 : Nat.count Nat.Prime 66 = Nat.count Nat.Prime 65 := cs 65 (by norm_num)
-  have a5 : Nat.count Nat.Prime 67 = Nat.count Nat.Prime 66 := cs 66 (by norm_num)
-  rw [a5, a4, a3, a2, a1]
-
+lemma np61 : nextPrime 61 = 67 :=
+  np_of 61 67 (by norm_num) (by decide)
 lemma dvdA (n p q : ℕ) (hp : p.Prime) (hd : p ∣ n) (hn : n ≠ 0) (hq : nextPrime p = q) :
     q ∣ A003961 n := by
   have hmem : p ∈ n.factorization.support := by
@@ -75,31 +65,21 @@ lemma inA : InA387160 (3 ^ 2 * 5 ^ 2 * 13 ^ 2 * 29 ^ 2 * 37 ^ 2 * 61) := by
   rw [hsig] at hd hv
   simp only [hp.dvd_mul, or_assoc] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h <;>
-    obtain rfl := (Nat.prime_dvd_prime_iff_eq hp (by norm_num)).mp h
-  · exact hp2 rfl
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hnd (dvdA _ 5 _ (by norm_num) (by norm_num) (by norm_num) np5)
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hnd (dvdA _ 29 _ (by norm_num) (by norm_num) (by norm_num) np29)
-  · exact hnd (dvdA _ 29 _ (by norm_num) (by norm_num) (by norm_num) np29)
-  · exact hv (pv_eq _ _ _ 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hnd (dvdA _ 61 _ (by norm_num) (by norm_num) (by norm_num) np61)
-  · exact hnd (dvdA _ 61 _ (by norm_num) (by norm_num) (by norm_num) np61)
+    obtain rfl := (Nat.prime_dvd_prime_iff_eq hp (by norm_num)).mp h <;>
+    first
+      | exact hp2 rfl
+      | (refine hnd (dvdA _ 5 _ ?_ ?_ ?_ np5) <;> norm_num; done)
+      | (refine hnd (dvdA _ 29 _ ?_ ?_ ?_ np29) <;> norm_num; done)
+      | (refine hnd (dvdA _ 61 _ ?_ ?_ ?_ np61) <;> norm_num; done)
+      | (refine hv (pv_eq _ _ _ 1 ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num; done)
+      | (refine hv (pv_eq _ _ _ 2 ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num; done)
 
 lemma inB : InA228058 (3 ^ 2 * 5 ^ 2 * 13 ^ 2 * 29 ^ 2 * 37 ^ 2 * 61) := by
   unfold InA228058
   refine ⟨Nat.odd_iff.mpr (by norm_num), 61, 0, 209235, by norm_num, by norm_num, by norm_num,
     by norm_num, by norm_num⟩
 
-end OMAAuxA387160
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a387160.main) := by
   intro h
-  exact h _ OMAAuxA387160.inA OMAAuxA387160.inB
+  exact h _ inA inB

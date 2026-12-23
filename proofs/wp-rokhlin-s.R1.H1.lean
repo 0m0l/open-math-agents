@@ -33,18 +33,14 @@ theorem OMA.solution : OMA.R_wp_rokhlin_s_R1.H1 := by
         μ (⋂ i : Fin 2, (T^[d r i]) ⁻¹' A i) =
           μ (A 0 ∩ (T^[d r 1 - d r 0]) ⁻¹' A 1) := by
       intro r
-      have hlt : d r 0 < d r 1 := by
+      have hadd : d r 1 = d r 0 + (d r 1 - d r 0) := by
         have := hd r 0 1 (by decide)
         omega
-      have hadd : d r 1 = d r 0 + (d r 1 - d r 0) := by omega
       have hinter : (⋂ i : Fin 2, (T^[d r i]) ⁻¹' A i) =
           (T^[d r 0]) ⁻¹' (A 0 ∩ (T^[d r 1 - d r 0]) ⁻¹' A 1) := by
         ext x
         simp only [Set.mem_iInter, Fin.forall_fin_two, Set.mem_preimage, Set.mem_inter_iff]
-        have hiter : (T^[d r 1]) x = (T^[d r 1 - d r 0]) ((T^[d r 0]) x) := by
-          conv_lhs => rw [hadd, add_comm]
-          exact Function.iterate_add_apply T (d r 1 - d r 0) (d r 0) x
-        rw [hiter]
+        conv_lhs => rw [hadd, add_comm, Function.iterate_add_apply]
       rw [hinter]
       have hmeas : MeasurableSet (A 0 ∩ (T^[d r 1 - d r 0]) ⁻¹' A 1) :=
         (hA 0).inter ((T.measurable.iterate (d r 1 - d r 0)) (hA 1))
@@ -56,3 +52,4 @@ theorem OMA.solution : OMA.R_wp_rokhlin_s_R1.H1 := by
       have := hd r 0 1 (by decide)
       omega
     exact (hmix (A 0) (A 1) (hA 0) (hA 1)).comp hdiff_top
+

@@ -210,12 +210,6 @@ lemma cpow_exp_hasDerivAt {x : ℝ} (hx : 0 < x) (a s : ℂ) :
   rw [← ofReal_cpow_eq_exp hx (-(s + a))]
   ring
 
-lemma measurable_fract_real : Measurable (Int.fract : ℝ → ℝ) := by
-  have hfl : Measurable (fun x : ℝ => (⌊x⌋ : ℝ)) :=
-    (measurable_of_countable (fun z : ℤ => (z : ℝ))).comp
-      (Monotone.measurable fun _ _ h => Int.floor_mono h)
-  exact measurable_id.sub hfl
-
 lemma intervalIntegral_fract_eq (n : ℕ) (f : ℝ → ℂ) (w : ℂ) :
     ∫ x in (n : ℝ)..((n + 1 : ℕ) : ℝ), f (Int.fract x) * (x : ℂ) ^ w =
     ∫ x in (n : ℝ)..((n + 1 : ℕ) : ℝ), f (x - n) * (x : ℂ) ^ w := by
@@ -359,7 +353,7 @@ lemma integrableOn_I_em {k : ℕ} (hk : 1 ≤ k) {s : ℂ} (hs : 0 < s.re) :
     (integrableOn_Ioi_rpow_of_lt hlt (by norm_num)).const_mul C
   refine hdom.mono' ?_ ?_
   · have hm1 : Measurable (fun x : ℝ => (bernPoly k (Int.fract x) : ℂ)) :=
-      Complex.continuous_ofReal.measurable.comp ((continuous_bernPoly k).measurable.comp measurable_fract_real)
+      Complex.continuous_ofReal.measurable.comp ((continuous_bernPoly k).measurable.comp measurable_fract)
     have hm2 : Measurable (fun x : ℝ => (x : ℂ) ^ (-(s + k))) :=
       Complex.continuous_ofReal.measurable.pow_const _
     exact (hm1.mul hm2).aestronglyMeasurable
@@ -372,50 +366,11 @@ lemma integrableOn_I_em {k : ℕ} (hk : 1 ≤ k) {s : ℂ} (hs : 0 < s.re) :
     exact mul_le_mul_of_nonneg_right (hC _ ⟨Int.fract_nonneg x, (Int.fract_lt_one x).le⟩)
       (Real.rpow_nonneg hxpos.le _)
 
-lemma sum_Ico_sub_succ (f : ℕ → ℂ) {M N : ℕ} (hMN : M ≤ N) :
-    ∑ n ∈ Finset.Ico M N, (f (n + 1) - f n) = f N - f M := by
-  induction N with
-  | zero =>
-    have hM : M = 0 := Nat.le_zero.mp hMN
-    subst hM; simp
-  | succ N ih =>
-    rcases eq_or_lt_of_le hMN with rfl | hlt
-    · simp
-    · have hle : M ≤ N := by omega
-      rw [Finset.sum_Ico_succ_top hle, ih hle]
-      ring
-
-lemma intervalIntegrable_Ico {f : ℝ → ℂ} {M N : ℕ} (hMN : M ≤ N)
-    (hint : ∀ n ∈ Finset.Ico M N, IntervalIntegrable f volume (n : ℝ) ((n + 1 : ℕ) : ℝ)) :
-    IntervalIntegrable f volume (M : ℝ) (N : ℝ) := by
-  induction N with
-  | zero =>
-    have hM : M = 0 := Nat.le_zero.mp hMN
-    subst hM; simp
-  | succ N ih =>
-    rcases eq_or_lt_of_le hMN with rfl | hlt
-    · simp
-    · have hle : M ≤ N := by omega
-      exact (ih hle fun n hn => hint n (Finset.Ico_subset_Ico_right (Nat.le_succ N) hn)).trans
-        (hint N (Finset.mem_Ico.mpr ⟨hle, Nat.lt_succ_self N⟩))
-
-lemma intervalIntegral_sum_Ico {f : ℝ → ℂ} {M N : ℕ} (hMN : M ≤ N)
-    (hint : ∀ n ∈ Finset.Ico M N, IntervalIntegrable f volume (n : ℝ) ((n + 1 : ℕ) : ℝ)) :
-    ∑ n ∈ Finset.Ico M N, ∫ x in (n : ℝ)..((n + 1 : ℕ) : ℝ), f x =
-      ∫ x in (M : ℝ)..(N : ℝ), f x := by
-  induction N with
-  | zero =>
-    have hM : M = 0 := Nat.le_zero.mp hMN
-    subst hM; simp
-  | succ N ih =>
-    rcases eq_or_lt_of_le hMN with rfl | hlt
-    · simp
-    · have hle : M ≤ N := by omega
-      have hint' : ∀ n ∈ Finset.Ico M N, IntervalIntegrable f volume (n : ℝ) ((n + 1 : ℕ) : ℝ) :=
-        fun n hn => hint n (Finset.Ico_subset_Ico_right (Nat.le_succ N) hn)
-      rw [Finset.sum_Ico_succ_top hle, ih hle hint']
-      exact intervalIntegral.integral_add_adjacent_intervals (intervalIntegrable_Ico hle hint')
-        (hint N (Finset.mem_Ico.mpr ⟨hle, Nat.lt_succ_self N⟩))
+lemma sum_int_eq {f : ℝ → ℂ} (hf : IntegrableOn f (Ioi 18)) {N : ℕ} (hN : 18 ≤ N) :
+    ∑ n ∈ Finset.Ico 18 N, ∫ x in (n : ℝ)..((n + 1 : ℕ) : ℝ), f x = ∫ x in (18 : ℝ)..(N : ℝ), f x :=
+  intervalIntegral.sum_integral_adjacent_intervals_Ico (a := Nat.cast) hN fun n hn =>
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le (by exact_mod_cast Nat.le_succ n)).2
+      (hf.mono_set (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi (by exact_mod_cast hn.1))))
 
 lemma tendsto_nat_cpow_zero {w : ℂ} (hw : 0 < w.re) :
     Tendsto (fun N : ℕ => (N : ℂ) ^ (-w)) atTop (𝓝 0) := by
@@ -441,25 +396,9 @@ lemma I_em_step {k : ℕ} (hk : 1 ≤ k) {s : ℂ} (hs : 0 < s.re) :
       ibp_unit_step (n := n) (k := k) (by have := (Finset.mem_Ico.mp hn).1; omega) hk s
     have hsum_eq := Finset.sum_congr rfl hstep
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hsum_eq
-    have htel := sum_Ico_sub_succ (fun n : ℕ => (n : ℂ) ^ (-(s + (k : ℂ)))) hN
+    have htel := Finset.sum_Ico_sub (fun n : ℕ => (n : ℂ) ^ (-(s + (k : ℂ)))) hN
     rw [htel] at hsum_eq
-    have hL : ∑ n ∈ Finset.Ico 18 N,
-        ∫ x in (n : ℝ)..((n + 1 : ℕ) : ℝ), (bernPoly k (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + (k : ℂ))) =
-        ∫ x in (18 : ℝ)..(N : ℝ), (bernPoly k (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + (k : ℂ))) := by
-      refine intervalIntegral_sum_Ico hN fun n hn => ?_
-      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by exact_mod_cast Nat.le_succ n)]
-      have h18n : (18 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Finset.mem_Ico.mp hn).1
-      exact hint_k.mono_set (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi h18n))
-    have hR : ∑ n ∈ Finset.Ico 18 N,
-        ∫ x in (n : ℝ)..((n + 1 : ℕ) : ℝ),
-          (bernPoly (k + 1) (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + ((k + 1 : ℕ) : ℂ))) =
-        ∫ x in (18 : ℝ)..(N : ℝ),
-          (bernPoly (k + 1) (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + ((k + 1 : ℕ) : ℂ))) := by
-      refine intervalIntegral_sum_Ico hN fun n hn => ?_
-      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by exact_mod_cast Nat.le_succ n)]
-      have h18n : (18 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Finset.mem_Ico.mp hn).1
-      exact hint_k1.mono_set (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi h18n))
-    rw [hL, hR] at hsum_eq
+    rw [sum_int_eq hint_k hN, sum_int_eq hint_k1 hN] at hsum_eq
     simpa only [Nat.cast_ofNat] using hsum_eq
   have hLimL : Tendsto (fun N : ℕ => ∫ x in (18 : ℝ)..(N : ℝ),
       (bernPoly k (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + (k : ℂ)))) atTop (𝓝 (I_em k s)) :=
@@ -490,24 +429,15 @@ lemma I_em_base_partial {s : ℂ} (hs0 : 0 < s.re) (hs1 : s ≠ 1) {N : ℕ} (hN
   have heq := Finset.sum_congr rfl hstep
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.sum_div,
     ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum] at heq
-  have htel1 := sum_Ico_sub_succ (fun n : ℕ => (n : ℂ) ^ (1 - s)) hN
-  have htel2 := sum_Ico_sub_succ (fun n : ℕ => (n : ℂ) ^ (-s)) hN
+  have htel1 := Finset.sum_Ico_sub (fun n : ℕ => (n : ℂ) ^ (1 - s)) hN
+  have htel2 := Finset.sum_Ico_sub (fun n : ℕ => (n : ℂ) ^ (-s)) hN
   have hshift : ∑ n ∈ Finset.Ico 18 N, ((n + 1 : ℕ) : ℂ) ^ (-s) =
       (∑ n ∈ Finset.Ico 18 N, (n : ℂ) ^ (-s)) + (N : ℂ) ^ (-s) - (18 : ℂ) ^ (-s) := by
     rw [Finset.sum_sub_distrib] at htel2
     have htel2' : ∑ n ∈ Finset.Ico 18 N, ((n + 1 : ℕ) : ℂ) ^ (-s) - ∑ n ∈ Finset.Ico 18 N, (n : ℂ) ^ (-s) =
         (N : ℂ) ^ (-s) - (18 : ℂ) ^ (-s) := by simpa only [Nat.cast_ofNat] using htel2
     linear_combination htel2'
-  have hI : ∑ n ∈ Finset.Ico 18 N,
-      ∫ x in (n : ℝ)..((n + 1 : ℕ) : ℝ),
-        (bernPoly 1 (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + ((1 : ℕ) : ℂ))) =
-      ∫ x in (18 : ℝ)..(N : ℝ),
-        (bernPoly 1 (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + ((1 : ℕ) : ℂ))) := by
-    refine intervalIntegral_sum_Ico hN fun n hn => ?_
-    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by exact_mod_cast Nat.le_succ n)]
-    have h18n : (18 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (Finset.mem_Ico.mp hn).1
-    exact hint1.mono_set (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi h18n))
-  rw [htel1, hshift, hI] at heq
+  rw [htel1, hshift, sum_int_eq hint1 hN] at heq
   simp only [Nat.cast_ofNat] at heq
   linear_combination heq
 
@@ -654,81 +584,39 @@ lemma integrableOn_log_pow_rpow (k : ℕ) (hk : k ≤ 12) {α : ℝ} (hα : 12 �
       _ = 4 ^ k * x ^ ((k : ℝ) / 4 - α) := by
           rw [← Real.rpow_add hx0]; ring_nf
 
+lemma I12_bound (k : ℕ) {z : ℂ} (hz : 0 < z.re) {x : ℝ} (hx : x ∈ Ioi (18 : ℝ)) :
+    ‖(bernPoly 12 (Int.fract x) : ℂ) * (-(Real.log x : ℂ)) ^ k * (x : ℂ) ^ (-(z + 12))‖ ≤
+      (693 / 2730 : ℝ) / (Nat.factorial 12 : ℝ) * ((Real.log x) ^ k * x ^ (-(12 : ℝ))) := by
+  have hx1 : 1 ≤ x := by linarith [mem_Ioi.mp hx]
+  have hl := Real.log_nonneg hx1
+  simp only [norm_mul, norm_pow, norm_neg, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_cpow_eq_rpow_re_of_pos (by linarith : 0 < x)]
+  rw [abs_of_nonneg hl, show (-(z + 12)).re = -(z.re + 12) by simp, mul_assoc]
+  exact mul_le_mul (abs_bernPoly_12_le (Int.fract_nonneg x) (Int.fract_lt_one x).le)
+    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hx1 (by linarith)) (pow_nonneg hl k))
+    (by positivity) (by positivity)
+
 lemma hasDerivAt_I12_deriv (k : ℕ) (hk : k ≤ 11) {s : ℂ} (hs : 0 < s.re) :
     HasDerivAt (I12_deriv k) (I12_deriv (k + 1) s) s := by
-  let F : ℂ → ℝ → ℂ := fun z x =>
-    (bernPoly 12 (Int.fract x) : ℂ) * (-(Real.log x : ℂ)) ^ k * (x : ℂ) ^ (-(z + 12))
-  let F' : ℂ → ℝ → ℂ := fun z x =>
-    (bernPoly 12 (Int.fract x) : ℂ) * (-(Real.log x : ℂ)) ^ (k + 1) * (x : ℂ) ^ (-(z + 12))
-  let bound : ℝ → ℝ := fun x => ((693 / 2730 : ℝ) / (Nat.factorial 12 : ℝ)) * ((Real.log x) ^ (k + 1) * x ^ (-(12 : ℝ)))
-  have hε : 0 < s.re / 2 := by linarith
-  have hball : Metric.ball s (s.re / 2) ∈ 𝓝 s := Metric.ball_mem_nhds s hε
-  have hmeasF : ∀ z, AEStronglyMeasurable (F z) (volume.restrict (Ioi (18 : ℝ))) := by
-    intro z
-    have h1 : Measurable (fun x : ℝ => (bernPoly 12 (Int.fract x) : ℂ)) :=
-      Complex.continuous_ofReal.measurable.comp ((continuous_bernPoly 12).measurable.comp measurable_fract_real)
-    have h2 : Measurable (fun x : ℝ => (-(Real.log x : ℂ)) ^ k) :=
-      ((Complex.continuous_ofReal.measurable.comp Real.measurable_log).neg).pow_const k
-    have h3 : Measurable (fun x : ℝ => (x : ℂ) ^ (-(z + 12))) :=
-      Complex.continuous_ofReal.measurable.pow_const _
-    exact ((h1.mul h2).mul h3).aestronglyMeasurable
-  have hmeasF' : AEStronglyMeasurable (F' s) (volume.restrict (Ioi (18 : ℝ))) := by
-    have h1 : Measurable (fun x : ℝ => (bernPoly 12 (Int.fract x) : ℂ)) :=
-      Complex.continuous_ofReal.measurable.comp ((continuous_bernPoly 12).measurable.comp measurable_fract_real)
-    have h2 : Measurable (fun x : ℝ => (-(Real.log x : ℂ)) ^ (k + 1)) :=
-      ((Complex.continuous_ofReal.measurable.comp Real.measurable_log).neg).pow_const (k + 1)
-    have h3 : Measurable (fun x : ℝ => (x : ℂ) ^ (-(s + 12))) :=
-      Complex.continuous_ofReal.measurable.pow_const _
-    exact ((h1.mul h2).mul h3).aestronglyMeasurable
-  have hbound_int : Integrable bound (volume.restrict (Ioi (18 : ℝ))) :=
-    (integrableOn_log_pow_rpow (k + 1) (by omega) le_rfl).const_mul _
-  have hF_int : Integrable (F s) (volume.restrict (Ioi (18 : ℝ))) := by
-    have hdom : Integrable (fun x : ℝ => ((693 / 2730 : ℝ) / (Nat.factorial 12 : ℝ)) * ((Real.log x) ^ k * x ^ (-(12 : ℝ))))
-        (volume.restrict (Ioi (18 : ℝ))) :=
-      (integrableOn_log_pow_rpow k (by omega) le_rfl).const_mul _
-    refine hdom.mono' (hmeasF s) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    have hx1 : 1 ≤ x := by linarith [mem_Ioi.mp hx]
-    have hx0 : 0 < x := by linarith
-    simp only [F, norm_mul, norm_pow, norm_neg, Complex.norm_real, Real.norm_eq_abs,
-      Complex.norm_cpow_eq_rpow_re_of_pos hx0]
-    rw [abs_of_nonneg (Real.log_nonneg hx1)]
-    have hre : (-(s + 12)).re = -(s.re + 12) := by simp
-    rw [hre]
-    have hpow : x ^ (-(s.re + 12)) ≤ x ^ (-(12 : ℝ)) :=
-      Real.rpow_le_rpow_of_exponent_le hx1 (by linarith)
-    rw [mul_assoc]
-    exact mul_le_mul (abs_bernPoly_12_le (Int.fract_nonneg x) (Int.fract_lt_one x).le)
-      (mul_le_mul_of_nonneg_left hpow (pow_nonneg (Real.log_nonneg hx1) k))
-      (mul_nonneg (pow_nonneg (Real.log_nonneg hx1) k) (Real.rpow_nonneg hx0.le _)) (by positivity)
-  have h_bound : ∀ᵐ x ∂volume.restrict (Ioi (18 : ℝ)), ∀ z ∈ Metric.ball s (s.re / 2), ‖F' z x‖ ≤ bound x := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
-    have hx1 : 1 ≤ x := by linarith [mem_Ioi.mp hx]
-    have hx0 : 0 < x := by linarith
-    have hzre : 0 < z.re := by
-      have hdist : ‖z - s‖ < s.re / 2 := mem_ball_iff_norm.mp hz
-      have hre : |z.re - s.re| ≤ ‖z - s‖ := by simpa using Complex.abs_re_le_norm (z - s)
-      linarith [(abs_le.mp (hre.trans hdist.le)).1]
-    simp only [F', bound, norm_mul, norm_pow, norm_neg, Complex.norm_real, Real.norm_eq_abs,
-      Complex.norm_cpow_eq_rpow_re_of_pos hx0]
-    rw [abs_of_nonneg (Real.log_nonneg hx1)]
-    have hre : (-(z + 12)).re = -(z.re + 12) := by simp
-    rw [hre]
-    have hpow : x ^ (-(z.re + 12)) ≤ x ^ (-(12 : ℝ)) :=
-      Real.rpow_le_rpow_of_exponent_le hx1 (by linarith)
-    rw [mul_assoc]
-    exact mul_le_mul (abs_bernPoly_12_le (Int.fract_nonneg x) (Int.fract_lt_one x).le)
-      (mul_le_mul_of_nonneg_left hpow (pow_nonneg (Real.log_nonneg hx1) (k + 1)))
-      (mul_nonneg (pow_nonneg (Real.log_nonneg hx1) (k + 1)) (Real.rpow_nonneg hx0.le _)) (by positivity)
-  have h_diff : ∀ᵐ x ∂volume.restrict (Ioi (18 : ℝ)), ∀ z ∈ Metric.ball s (s.re / 2),
-      HasDerivAt (fun w => F w x) (F' z x) z := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z _
-    have hx0 : 0 < x := by linarith [mem_Ioi.mp hx]
-    have hd := (cpow_exp_hasDerivAt hx0 (12 : ℂ) z).const_mul ((bernPoly 12 (Int.fract x) : ℂ) * (-(Real.log x : ℂ)) ^ k)
-    refine hd.congr_deriv ?_
-    simp only [F']; ring
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le hball
-    (Eventually.of_forall hmeasF) hF_int hmeasF' h_bound hbound_int h_diff).2
+  have hm : ∀ j (z : ℂ), AEStronglyMeasurable (fun x : ℝ => (bernPoly 12 (Int.fract x) : ℂ) *
+      (-(Real.log x : ℂ)) ^ j * (x : ℂ) ^ (-(z + 12))) (volume.restrict (Ioi (18 : ℝ))) := fun j z =>
+    (((Complex.continuous_ofReal.measurable.comp ((continuous_bernPoly 12).measurable.comp measurable_fract)).mul
+      ((Complex.continuous_ofReal.measurable.comp Real.measurable_log).neg.pow_const j)).mul
+      (Complex.continuous_ofReal.measurable.pow_const _)).aestronglyMeasurable
+  have hb := fun j (hj : j ≤ 12) => (integrableOn_log_pow_rpow j hj le_rfl).const_mul
+    ((693 / 2730 : ℝ) / (Nat.factorial 12 : ℝ))
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F' := fun z x => (bernPoly 12 (Int.fract x) : ℂ) *
+    (-(Real.log x : ℂ)) ^ (k + 1) * (x : ℂ) ^ (-(z + 12))) (Metric.ball_mem_nhds s (half_pos hs))
+    (Eventually.of_forall (hm k)) ((hb k (by omega)).mono' (hm k s) ?_) (hm (k + 1) s) ?_
+    (hb (k + 1) (by omega)) ?_).2
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx using I12_bound k hs hx
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z hz
+    have := (Complex.abs_re_le_norm (z - s)).trans (mem_ball_iff_norm.mp hz).le
+    rw [sub_re, abs_le] at this
+    exact I12_bound (k + 1) (by linarith) hx
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx z _
+    exact ((cpow_exp_hasDerivAt (by linarith [mem_Ioi.mp hx]) (12 : ℂ) z).const_mul
+      ((bernPoly 12 (Int.fract x) : ℂ) * (-(Real.log x : ℂ)) ^ k)).congr_deriv (by ring)
 
 lemma iteratedDeriv_I12 (k : ℕ) (hk : k ≤ 12) {s : ℂ} (hs : 0 < s.re) :
     iteratedDeriv k (I_em 12) s = I12_deriv k s := by
@@ -864,20 +752,7 @@ lemma norm_I12_deriv_le (k : ℕ) (hk : k ≤ 12) {s : ℂ} (hs : 0 < s.re) :
   unfold I12_deriv I_log
   rw [← integral_const_mul]
   refine norm_integral_le_of_norm_le ((integrableOn_log_pow_rpow k hk le_rfl).const_mul _) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-  have hx1 : 1 ≤ x := by linarith [mem_Ioi.mp hx]
-  have hx0 : 0 < x := by linarith
-  simp only [norm_mul, norm_pow, norm_neg, Complex.norm_real, Real.norm_eq_abs,
-    Complex.norm_cpow_eq_rpow_re_of_pos hx0]
-  rw [abs_of_nonneg (Real.log_nonneg hx1)]
-  have hre : (-(s + 12)).re = -(s.re + 12) := by simp
-  rw [hre]
-  have hpow : x ^ (-(s.re + 12)) ≤ x ^ (-(12 : ℝ)) :=
-    Real.rpow_le_rpow_of_exponent_le hx1 (by linarith)
-  rw [mul_assoc]
-  exact mul_le_mul (abs_bernPoly_12_le (Int.fract_nonneg x) (Int.fract_lt_one x).le)
-    (mul_le_mul_of_nonneg_left hpow (pow_nonneg (Real.log_nonneg hx1) k))
-    (mul_nonneg (pow_nonneg (Real.log_nonneg hx1) k) (Real.rpow_nonneg hx0.le _)) (by positivity)
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx using I12_bound k hs hx
 
 lemma tendsto_log_pow_rpow_neg11 (k : ℕ) (hk : k ≤ 12) :
     Tendsto (fun x : ℝ => -(Real.log x) ^ k * x ^ (-(11 : ℝ)) / 11) atTop (𝓝 0) := by
@@ -978,73 +853,6 @@ lemma I_log_le_num (hlog18 : Real.log 18 ≤ 29 / 10) : ∀ k ≤ 12,
 
 
 
-/-! ### Section 1: Banach Fixed-Point Zero Existence -/
-
-lemma exists_zero_of_newton {f : ℂ → ℂ} {s₀ c : ℂ} {r M₂ : ℝ}
-    (hr : 0 < r) (hc : c ≠ 0) (hM₂ : 0 ≤ M₂)
-    (hf : ∀ z ∈ closedBall s₀ r, DifferentiableAt ℂ f z)
-    (hf' : ∀ z ∈ closedBall s₀ r, DifferentiableAt ℂ (deriv f) z)
-    (h0 : ‖f s₀‖ ≤ r / 2 * ‖c‖)
-    (h1 : ‖deriv f s₀ - c‖ ≤ ‖c‖ / 4)
-    (h2 : ∀ z ∈ closedBall s₀ r, ‖deriv (deriv f) z‖ ≤ M₂)
-    (h3 : M₂ * r ≤ ‖c‖ / 4) :
-    ∃ z ∈ closedBall s₀ r, f z = 0 := by
-  let T : ℂ → ℂ := fun z => z - f z / c
-  have hconv : Convex ℝ (closedBall s₀ r) := convex_closedBall s₀ r
-  have hcpos : 0 < ‖c‖ := norm_pos_iff.mpr hc
-  have hT_deriv : ∀ z ∈ closedBall s₀ r, HasDerivAt T (1 - deriv f z / c) z := by
-    intro z hz
-    exact (hasDerivAt_id z).sub ((hf z hz).hasDerivAt.div_const c)
-  have hT_norm : ∀ z ∈ closedBall s₀ r, ‖deriv T z‖ ≤ 1 / 2 := by
-    intro z hz
-    rw [(hT_deriv z hz).deriv]
-    have hdiff_df : ‖deriv f z - deriv f s₀‖ ≤ M₂ * ‖z - s₀‖ :=
-      hconv.norm_image_sub_le_of_norm_deriv_le (f := deriv f) hf' h2
-        (mem_closedBall_self hr.le) hz
-    have hz_dist : ‖z - s₀‖ ≤ r := by simpa [dist_eq_norm] using mem_closedBall.mp hz
-    have hstep : ‖deriv f z - deriv f s₀‖ ≤ ‖c‖ / 4 :=
-      hdiff_df.trans ((mul_le_mul_of_nonneg_left hz_dist hM₂).trans h3)
-    have hsub : ‖c - deriv f z‖ ≤ ‖c‖ / 2 := by
-      calc ‖c - deriv f z‖ = ‖(c - deriv f s₀) + (deriv f s₀ - deriv f z)‖ := by ring_nf
-        _ ≤ ‖c - deriv f s₀‖ + ‖deriv f s₀ - deriv f z‖ := norm_add_le _ _
-        _ = ‖deriv f s₀ - c‖ + ‖deriv f z - deriv f s₀‖ := by
-            rw [norm_sub_rev c (deriv f s₀), norm_sub_rev (deriv f s₀) (deriv f z)]
-        _ ≤ ‖c‖ / 4 + ‖c‖ / 4 := add_le_add h1 hstep
-        _ = ‖c‖ / 2 := by ring
-    have heq : (1 : ℂ) - deriv f z / c = (c - deriv f z) / c := by
-      field_simp [hc]
-    rw [heq, norm_div]
-    exact (div_le_iff₀ hcpos).mpr (by linarith)
-  have hT_dist : ∀ x ∈ closedBall s₀ r, ∀ y ∈ closedBall s₀ r,
-      dist (T x) (T y) ≤ (1 / 2 : ℝ) * dist x y := by
-    intro x hx y hy
-    simpa [dist_eq_norm] using
-      hconv.norm_image_sub_le_of_norm_deriv_le (f := T)
-        (fun w hw => (hT_deriv w hw).differentiableAt) hT_norm hy hx
-  have hT_maps : MapsTo T (closedBall s₀ r) (closedBall s₀ r) := by
-    intro z hz
-    rw [mem_closedBall]
-    have h1' : dist (T z) (T s₀) ≤ (1 / 2 : ℝ) * dist z s₀ :=
-      hT_dist z hz s₀ (mem_closedBall_self hr.le)
-    have h2' : dist (T s₀) s₀ ≤ r / 2 := by
-      rw [dist_eq_norm]
-      have : T s₀ - s₀ = -(f s₀ / c) := by simp [T]
-      rw [this, norm_neg, norm_div]
-      exact (div_le_iff₀ hcpos).mpr h0
-    have hz' : dist z s₀ ≤ r := mem_closedBall.mp hz
-    calc dist (T z) s₀ ≤ dist (T z) (T s₀) + dist (T s₀) s₀ := dist_triangle _ _ _
-      _ ≤ (1 / 2) * r + r / 2 := add_le_add (h1'.trans (by linarith)) h2'
-      _ = r := by ring
-  have hcontr : ContractingWith (1 / 2 : NNReal) (hT_maps.restrict T _ _) := by
-    refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
-    simpa [Subtype.dist_eq, MapsTo.val_restrict_apply] using hT_dist x.1 x.2 y.1 y.2
-  obtain ⟨z, hz, hfix, _, _⟩ := hcontr.exists_fixedPoint'
-    (isClosed_closedBall.isComplete) hT_maps (mem_closedBall_self hr.le) (edist_ne_top _ _)
-  refine ⟨z, hz, ?_⟩
-  have hTz : z - f z / c = z := hfix
-  have hdiv : f z / c = 0 := by linear_combination -hTz
-  exact (div_eq_zero_iff.mp hdiv).resolve_right hc
-
 /-! ### Section 4: Fixed-Point Complex Ball Arithmetic (S = 2^64) -/
 
 def SCALE : ℕ := 2 ^ 64
@@ -1084,6 +892,86 @@ lemma IBall.norm_le {a : IBall} {z : ℂ} (h : a.Mem z) :
     _ ≤ ‖z - a.center‖ + ‖a.center‖ := norm_add_le _ _
     _ ≤ (a.rad : ℝ) / SCALE + (a.absUb : ℝ) / SCALE := add_le_add h a.norm_center_le
     _ = ((a.absUb + a.rad : ℕ) : ℝ) / SCALE := by push_cast; ring
+
+lemma IBall.lb (a : IBall) : ((max a.re.natAbs a.im.natAbs : ℕ) : ℝ) / SCALE ≤ ‖a.center‖ := by
+  rw [IBall.center, norm_div, Complex.norm_natCast]
+  refine div_le_div_of_nonneg_right ?_ scale_pos.le
+  have h1 := Complex.abs_re_le_norm ((a.re : ℂ) + a.im * I)
+  have h2 := Complex.abs_im_le_norm ((a.re : ℂ) + a.im * I)
+  simp at h1 h2
+  push_cast
+  exact max_le (by simpa [Nat.cast_natAbs, Int.cast_abs] using h1) (by simpa [Nat.cast_natAbs, Int.cast_abs] using h2)
+
+lemma IBall.widen {a : IBall} {x y : ℂ} {e : ℕ} (h : a.Mem x) (hy : ‖y - x‖ ≤ e / SCALE) :
+    (⟨a.re, a.im, a.rad + e⟩ : IBall).Mem y := by
+  have h' : ‖x - a.center‖ ≤ a.rad / SCALE := h
+  change ‖y - a.center‖ ≤ ((a.rad + e : ℕ) : ℝ) / SCALE
+  push_cast; rw [add_div]; linarith [norm_sub_le_norm_sub_add_norm_sub y x a.center]
+
+lemma exists_zero_of_newton {f f' f'' : ℂ → ℂ} {s₀ : ℂ} {a b c : IBall}
+    (hf : ∀ z ∈ closedBall s₀ (1 / 100000), HasDerivAt f (f' z) z)
+    (hf' : ∀ z ∈ closedBall s₀ (1 / 100000), HasDerivAt f' (f'' z) z)
+    (ha : a.Mem (f s₀)) (hb : b.Mem (f' s₀)) (hc : ∀ z ∈ closedBall s₀ (1 / 100000), c.Mem (f'' z))
+    (h1 : 200000 * (a.absUb + a.rad) ≤ max b.re.natAbs b.im.natAbs)
+    (h2 : 4 * b.rad < max b.re.natAbs b.im.natAbs)
+    (h3 : 4 * (c.absUb + c.rad) ≤ 100000 * max b.re.natAbs b.im.natAbs) :
+    ∃ z ∈ closedBall s₀ (1 / 100000), f z = 0 := by
+  set r : ℝ := 1 / 100000
+  set C := b.center
+  set N := max b.re.natAbs b.im.natAbs
+  set M := ((c.absUb + c.rad : ℕ) : ℝ) / SCALE
+  have hS := scale_pos
+  have hLC : (N : ℝ) / SCALE ≤ ‖C‖ := b.lb
+  have h1' : (200000 : ℝ) * ((a.absUb + a.rad : ℕ) : ℝ) ≤ N := by exact_mod_cast h1
+  have h2' : (4 : ℝ) * b.rad < N := by exact_mod_cast h2
+  have h3' : (4 : ℝ) * ((c.absUb + c.rad : ℕ) : ℝ) ≤ 100000 * N := by exact_mod_cast h3
+  have hc0 : 0 < ‖C‖ := (div_pos (by linarith [(b.rad.cast_nonneg : (0 : ℝ) ≤ b.rad)]) hS).trans_le hLC
+  have H0 : ‖f s₀‖ ≤ r / 2 * ‖C‖ := (a.norm_le ha).trans (by
+    calc _ ≤ ((N : ℝ) / 200000) / SCALE := div_le_div_of_nonneg_right (by linarith) hS.le
+      _ = r / 2 * (N / SCALE) := by ring
+      _ ≤ _ := by gcongr)
+  have H1 : ‖f' s₀ - C‖ ≤ ‖C‖ / 4 := le_trans hb (by
+    calc _ ≤ ((N : ℝ) / 4) / SCALE := div_le_div_of_nonneg_right (by linarith) hS.le
+      _ = (N / SCALE) / 4 := by ring
+      _ ≤ _ := by gcongr)
+  have H3 : M * r ≤ ‖C‖ / 4 := by
+    calc M * r = ((c.absUb + c.rad : ℕ) : ℝ) / 100000 / SCALE := by ring
+      _ ≤ ((N : ℝ) / 4) / SCALE := div_le_div_of_nonneg_right (by linarith) hS.le
+      _ = (N / SCALE) / 4 := by ring
+      _ ≤ _ := by gcongr
+  have hconv := convex_closedBall s₀ r
+  let T : ℂ → ℂ := fun z => z - f z / C
+  have hT : ∀ x ∈ closedBall s₀ r, ∀ y ∈ closedBall s₀ r, dist (T x) (T y) ≤ 1 / 2 * dist x y := by
+    intro x hx y hy
+    rw [dist_eq_norm, dist_eq_norm]
+    refine hconv.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (fun z hz => ((hasDerivAt_id z).sub ((hf z hz).div_const C)).hasDerivWithinAt) (fun z hz => ?_) hy hx
+    have hd : ‖f' z - f' s₀‖ ≤ M * ‖z - s₀‖ := hconv.norm_image_sub_le_of_norm_hasDerivWithin_le (fun w hw => (hf' w hw).hasDerivWithinAt)
+      (fun w hw => c.norm_le (hc w hw)) (mem_closedBall_self (by norm_num)) hz
+    have hz' : ‖z - s₀‖ ≤ r := mem_closedBall_iff_norm.mp hz
+    rw [show (1 : ℂ) - f' z / C = ((C - f' s₀) - (f' z - f' s₀)) / C by field_simp [norm_pos_iff.mp hc0]; ring, norm_div,
+      div_le_iff₀ hc0]
+    have := norm_sub_le (C - f' s₀) (f' z - f' s₀)
+    rw [norm_sub_rev C] at this
+    have hM : M * ‖z - s₀‖ ≤ M * r := mul_le_mul_of_nonneg_left hz' (div_nonneg (Nat.cast_nonneg _) hS.le)
+    calc _ ≤ ‖f' s₀ - C‖ + ‖f' z - f' s₀‖ := this
+      _ ≤ ‖C‖ / 4 + M * r := add_le_add H1 (hd.trans hM)
+      _ ≤ _ := by linarith
+  have hmaps : MapsTo T (closedBall s₀ r) (closedBall s₀ r) := fun z hz => by
+    have := hT z hz s₀ (mem_closedBall_self (by norm_num))
+    have h' : dist (T s₀) s₀ ≤ r / 2 := by
+      rw [dist_eq_norm, show T s₀ - s₀ = -(f s₀ / C) by simp [T], norm_neg, norm_div, div_le_iff₀ hc0]
+      exact H0
+    rw [mem_closedBall] at hz ⊢
+    calc dist (T z) s₀ ≤ dist (T z) (T s₀) + dist (T s₀) s₀ := dist_triangle _ _ _
+      _ ≤ 1 / 2 * r + r / 2 := add_le_add (this.trans (by gcongr)) h'
+      _ = r := by ring
+  obtain ⟨z, hz, hfix, -⟩ := (show ContractingWith (1 / 2 : NNReal) (hmaps.restrict T _ _) from
+    ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y => by
+      simpa [Subtype.dist_eq, MapsTo.val_restrict_apply] using hT x.1 x.2 y.1 y.2⟩).exists_fixedPoint'
+    isClosed_closedBall.isComplete hmaps (mem_closedBall_self (by norm_num)) (edist_ne_top _ _)
+  have : z - f z / C = z := hfix
+  exact ⟨z, hz, (div_eq_zero_iff.mp (by linear_combination -this)).resolve_right (norm_pos_iff.mp hc0)⟩
 
 def ibZero : IBall := ⟨0, 0, 0⟩
 def ibOne : IBall := ⟨(SCALE : ℤ), 0, 0⟩
@@ -1300,18 +1188,7 @@ lemma ibInv_mem {a : IBall} {x : ℂ} (hx : a.Mem x)
       · rw [max_eq_right h]; exact Nat.le_add_left _ _
       · rw [max_eq_left h]; exact Nat.le_add_right _ _
     exact lt_of_lt_of_le (Nat.mul_pos hcLb_pos hcLb_pos) hle
-  have hnorm_c : (cLb : ℝ) / SCALE ≤ ‖a.center‖ := by
-    rw [IBall.center, norm_div, Complex.norm_natCast]
-    refine div_le_div_of_nonneg_right ?_ scale_pos.le
-    have hre : (a.re.natAbs : ℝ) ≤ ‖(a.re : ℂ) + (a.im : ℂ) * I‖ := by
-      calc (a.re.natAbs : ℝ) = |(a.re : ℝ)| := by simp [← Int.cast_abs]
-        _ = |((a.re : ℂ) + (a.im : ℂ) * I).re| := by simp
-        _ ≤ ‖(a.re : ℂ) + (a.im : ℂ) * I‖ := Complex.abs_re_le_norm _
-    have him : (a.im.natAbs : ℝ) ≤ ‖(a.re : ℂ) + (a.im : ℂ) * I‖ := by
-      calc (a.im.natAbs : ℝ) = |(a.im : ℝ)| := by simp [← Int.cast_abs]
-        _ = |((a.re : ℂ) + (a.im : ℂ) * I).im| := by simp
-        _ ≤ ‖(a.re : ℂ) + (a.im : ℂ) * I‖ := Complex.abs_im_le_norm _
-    exact_mod_cast max_le hre him
+  have hnorm_c : (cLb : ℝ) / SCALE ≤ ‖a.center‖ := a.lb
   have hc_ne : a.center ≠ 0 := by
     intro h0; rw [h0, norm_zero] at hnorm_c
     have : (0 : ℝ) < (cLb : ℝ) / SCALE := div_pos (Nat.cast_pos.mpr hcLb_pos) scale_pos
@@ -1666,7 +1543,7 @@ def emMainJetOfCp (s : IBall) (cp : Fin 7 → IBall) : Jet :=
 
 def s0_ball : IBall := ibConst 76267016 100000000 579824402 100000000
 def s0_refl_ball : IBall := ibSub ibOne s0_ball
-def r_rad : ℕ := (SCALE + 99999) / 100000
+def r_rad : ℕ := (SCALE + 100000 - 1) / 100000
 def s_disk_ball : IBall := ⟨s0_ball.re, s0_ball.im, s0_ball.rad + r_rad⟩
 def s_disk_refl_ball : IBall := ibSub ibOne s_disk_ball
 
@@ -1710,24 +1587,6 @@ lemma cp_s0_eq : ∀ i : Fin 7, ibExp (ibNeg (ibMul s0_ball (logP_ball i))) 6 22
 lemma cp_s0_refl_eq : ∀ i : Fin 7, ibExp (ibNeg (ibMul s0_refl_ball (logP_ball i))) 6 22 = cp_s0_refl i := by decide
 lemma cp_s_disk_eq : ∀ i : Fin 7, ibExp (ibNeg (ibMul s_disk_ball (logP_ball i))) 6 22 = cp_s_disk i := by decide
 lemma cp_s_disk_refl_eq : ∀ i : Fin 7, ibExp (ibNeg (ibMul s_disk_refl_ball (logP_ball i))) 6 22 = cp_s_disk_refl i := by decide
-
-def checkBanach : Bool :=
-  let d1 := emMainJetOfCp s0_ball cp_s0
-  let d2 := emMainJetOfCp s0_refl_ball cp_s0_refl
-  let dd1 := emMainJetOfCp s_disk_ball cp_s_disk
-  let dd2 := emMainJetOfCp s_disk_refl_ball cp_s_disk_refl
-  let f0 := ibScaleInt (Nat.factorial 8) (ibSub (jetGet d1 8) (jetGet d2 8))
-  let f1 := ibScaleInt (Nat.factorial 9) (ibAdd (jetGet d1 9) (jetGet d2 9))
-  let f2 := ibScaleInt (Nat.factorial 10) (ibSub (jetGet dd1 10) (jetGet dd2 10))
-  let cLb := max f1.re.natAbs f1.im.natAbs
-  let f0Ub := f0.absUb + f0.rad + 600000000000
-  let f1Err := f1.rad + 2500000000000
-  let M2Ub := f2.absUb + f2.rad + 9000000000000
-  decide (200000 * f0Ub ≤ cLb) &&
-  decide (4 * f1Err ≤ cLb) &&
-  decide (4 * M2Ub ≤ 100000 * cLb)
-
-lemma banach_ok : checkBanach = true := by decide
 
 /-! ### Section 4c: Soundness of Logs, Jets, and Remainder Bounds -/
 
@@ -1931,20 +1790,6 @@ lemma jetGet_jetMulLin_succ (A : Jet) (a : IBall) {k : ℕ} (hk : k < 10) :
     jetGet (jetMulLin A a) (k + 1) = ibAdd (ibMul a (jetGet A (k + 1))) (jetGet A k) := by
   interval_cases k <;> rfl
 
-lemma iteratedDeriv_const_mul_field (k : ℕ) (c : ℂ) (f : ℂ → ℂ) :
-    iteratedDeriv k (fun z => c * f z) = fun z => c * iteratedDeriv k f z := by
-  induction k with
-  | zero => ext z; simp
-  | succ k ih =>
-    ext z
-    rw [iteratedDeriv_succ, ih, deriv_const_mul_field, iteratedDeriv_succ]
-
-lemma iteratedDeriv_div_const_field (k : ℕ) (f : ℂ → ℂ) (c : ℂ) :
-    iteratedDeriv k (fun z => f z / c) = fun z => iteratedDeriv k f z / c := by
-  have h : (fun z => f z / c) = (fun z => c⁻¹ * f z) := by ext z; ring
-  rw [h, iteratedDeriv_const_mul_field]
-  ext z; ring
-
 lemma iteratedDeriv_cpow_neg {n : ℕ} (hn : 1 ≤ n) (k : ℕ) (s : ℂ) :
     iteratedDeriv k (fun z : ℂ => (n : ℂ) ^ (-z)) s = (-(Real.log n : ℂ)) ^ k * (n : ℂ) ^ (-s) := by
   induction k generalizing s with
@@ -1998,14 +1843,9 @@ lemma iteratedDeriv_mul_div_factorial {f g : ℂ → ℂ} {s : ℂ} {k : ℕ}
   rw [← hcomb]
   field_simp [h1, h2, h3, hch]
 
-lemma analyticAt_iteratedDeriv {f : ℂ → ℂ} {s : ℂ} (hf : AnalyticAt ℂ f s) :
-    ∀ k : ℕ, AnalyticAt ℂ (iteratedDeriv k f) s
-  | 0 => by simpa using hf
-  | k + 1 => by
-    have h := (analyticAt_iteratedDeriv hf k).deriv
-    have heq : deriv (iteratedDeriv k f) = iteratedDeriv (k + 1) f := by
-      ext z; rw [iteratedDeriv_succ]
-    rwa [heq] at h
+lemma analyticAt_iteratedDeriv {f : ℂ → ℂ} {s : ℂ} (hf : AnalyticAt ℂ f s) (k : ℕ) :
+    AnalyticAt ℂ (iteratedDeriv k f) s := by
+  rw [iteratedDeriv_eq_iterate]; exact hf.iterated_deriv k
 
 lemma iteratedDeriv_mul_lin_succ {f : ℂ → ℂ} {s c : ℂ} (hf : AnalyticAt ℂ f s) :
     ∀ k : ℕ, ∀ᶠ z in 𝓝 s,
@@ -2071,7 +1911,7 @@ lemma jetScaleInt_mem (c : ℤ) {A : Jet} {f : ℂ → ℂ} {s : ℂ} (hA : Jet.
 lemma jetDivNat_mem {d : ℕ} (hd : 0 < d) {A : Jet} {f : ℂ → ℂ} {s : ℂ} (hA : Jet.Mem A f s) :
     Jet.Mem (jetDivNat A d) (fun z => f z / (d : ℂ)) s := by
   refine ⟨by simp [jetDivNat, hA.1], fun k hk => ?_⟩
-  rw [jetGet_jetDivNat d hA.1 hk, iteratedDeriv_div_const_field, div_right_comm]
+  rw [jetGet_jetDivNat d hA.1 hk, iteratedDeriv_div_const, div_right_comm]
   exact ibDivNat_mem hd (hA.2 k hk)
 
 lemma jetMul_mem {A B : Jet} {f g : ℂ → ℂ} {s : ℂ}
@@ -2508,12 +2348,6 @@ def remBoundNum (sb : IBall) (k : ℕ) : ℕ :=
     (k.factorial / (k - j).factorial) * 693 * I_log_num (k - j) *
     11 ^ (10 - (k - j)) * 10 ^ (10 - (k - j))
 
-lemma rem_bounds_ok :
-    remBoundNum s0_ball 8 + remBoundNum s0_refl_ball 8 ≤ 600000000000 * D_rem ∧
-    remBoundNum s0_ball 9 + remBoundNum s0_refl_ball 9 ≤ 2500000000000 * D_rem ∧
-    remBoundNum s_disk_ball 10 + remBoundNum s_disk_refl_ball 10 ≤ 9000000000000 * D_rem := by
-  decide
-
 lemma norm_rem_deriv_le (k : ℕ) (hk : k ≤ 10) {sb : IBall} {z : ℂ}
     (hz : sb.Mem z) (hzre : 0 < z.re) :
     ‖iteratedDeriv k (fun w => rising w 12 * I_em 12 w) z‖ ≤
@@ -2596,23 +2430,10 @@ lemma s0_ball_mem : s0_ball.Mem s0_val := by
 lemma s0_refl_ball_mem : s0_refl_ball.Mem (1 - s0_val) :=
   ibSub_mem ibOne_mem s0_ball_mem
 
-lemma s_disk_ball_mem {z : ℂ} (hz : z ∈ closedBall s0_val (1 / 100000 : ℝ)) :
-    s_disk_ball.Mem z := by
-  rw [IBall.Mem, s_disk_ball]
-  have hdist : ‖z - s0_val‖ ≤ (1 / 100000 : ℝ) := by simpa [dist_eq_norm] using mem_closedBall.mp hz
-  have hrad : (1 / 100000 : ℝ) ≤ (r_rad : ℝ) / (SCALE : ℝ) := by
-    have h1 : (SCALE : ℝ) / 100000 ≤ (r_rad : ℝ) := by
-      unfold r_rad
-      exact nat_ceil_div_le SCALE 100000 (by omega)
+lemma s_disk_ball_mem {z : ℂ} (hz : z ∈ closedBall s0_val (1 / 100000 : ℝ)) : s_disk_ball.Mem z :=
+  IBall.widen s0_ball_mem ((mem_closedBall_iff_norm.mp hz).trans (by
     calc (1 / 100000 : ℝ) = ((SCALE : ℝ) / 100000) / SCALE := by field_simp [scale_pos.ne']
-      _ ≤ (r_rad : ℝ) / SCALE := div_le_div_of_nonneg_right h1 scale_pos.le
-  have hsplit : z - ({ re := s0_ball.re, im := s0_ball.im, rad := s0_ball.rad + r_rad } : IBall).center =
-      (z - s0_val) + (s0_val - s0_ball.center) := by simp [IBall.center]
-  rw [hsplit]
-  calc ‖(z - s0_val) + (s0_val - s0_ball.center)‖
-      ≤ ‖z - s0_val‖ + ‖s0_val - s0_ball.center‖ := norm_add_le _ _
-    _ ≤ (r_rad : ℝ) / SCALE + (s0_ball.rad : ℝ) / SCALE := add_le_add (hdist.trans hrad) s0_ball_mem
-    _ = ((s0_ball.rad + r_rad : ℕ) : ℝ) / SCALE := by push_cast; ring
+      _ ≤ _ := div_le_div_of_nonneg_right (nat_ceil_div_le SCALE 100000 (by omega)) scale_pos.le))
 
 lemma s_disk_refl_ball_mem {z : ℂ} (hz : z ∈ closedBall s0_val (1 / 100000 : ℝ)) :
     s_disk_refl_ball.Mem (1 - z) :=
@@ -2670,241 +2491,74 @@ lemma disk_props {z : ℂ} (hz : z ∈ closedBall s0_val (1 / 100000 : ℝ)) :
   · intro h; rw [h] at hre_diff; simp at hre_diff; norm_num at hre_diff
   · intro h; have : z = 0 := sub_eq_self.mp h; rw [this] at hre_diff; simp at hre_diff; norm_num at hre_diff
 
-lemma target_derivs {z : ℂ} (hz : z ∈ closedBall s0_val (1 / 100000 : ℝ)) :
-    let f : ℂ → ℂ := fun w => iteratedDeriv 8 riemannZeta w - iteratedDeriv 8 riemannZeta (1 - w)
-    DifferentiableAt ℂ f z ∧ DifferentiableAt ℂ (deriv f) z ∧
-    deriv f z = iteratedDeriv 9 riemannZeta z + iteratedDeriv 9 riemannZeta (1 - z) ∧
-    deriv (deriv f) z = iteratedDeriv 10 riemannZeta z - iteratedDeriv 10 riemannZeta (1 - z) := by
-  intro f
-  obtain ⟨_, _, _, _, hz1, _, h1z1⟩ := disk_props hz
-  have hzeta_diff : DifferentiableOn ℂ riemannZeta {u : ℂ | u ≠ 1} := fun u hu =>
-    (differentiableAt_riemannZeta hu).differentiableWithinAt
-  have hana_zeta : ∀ w : ℂ, w ≠ 1 → AnalyticAt ℂ riemannZeta w := fun w hw =>
-    (hzeta_diff.analyticOnNhd isOpen_ne) w hw
-  have hopen : IsOpen {w : ℂ | w ≠ 1 ∧ 1 - w ≠ 1} :=
-    isOpen_ne.inter (isOpen_ne.preimage (continuous_const.sub continuous_id))
-  have hnhds : {w : ℂ | w ≠ 1 ∧ 1 - w ≠ 1} ∈ 𝓝 z := hopen.mem_nhds ⟨hz1, h1z1⟩
-  have hana8 : ∀ w, w ≠ 1 → AnalyticAt ℂ (iteratedDeriv 8 riemannZeta) w :=
-    fun w hw => analyticAt_iteratedDeriv (hana_zeta w hw) 8
-  have hana9 : ∀ w, w ≠ 1 → AnalyticAt ℂ (iteratedDeriv 9 riemannZeta) w :=
-    fun w hw => analyticAt_iteratedDeriv (hana_zeta w hw) 9
-  have hana2 : AnalyticAt ℂ (fun w => iteratedDeriv 8 riemannZeta (1 - w)) z :=
-    (hana8 (1 - z) h1z1).comp (analyticAt_const.sub analyticAt_id)
-  have hf_ana : AnalyticAt ℂ f z := (hana8 z hz1).sub hana2
-  have hfd : deriv f =ᶠ[𝓝 z]
-      (fun w => iteratedDeriv 9 riemannZeta w + iteratedDeriv 9 riemannZeta (1 - w)) := by
-    filter_upwards [hnhds] with w ⟨hw1, h1w1⟩
-    have hd1 : HasDerivAt (iteratedDeriv 8 riemannZeta) (iteratedDeriv 9 riemannZeta w) w := by
-      rw [iteratedDeriv_succ (n := 8)]
-      exact (hana8 w hw1).differentiableAt.hasDerivAt
-    have hd2 : HasDerivAt (fun u => iteratedDeriv 8 riemannZeta (1 - u))
-        (iteratedDeriv 9 riemannZeta (1 - w) * (-1)) w := by
-      have h1 : HasDerivAt (iteratedDeriv 8 riemannZeta) (iteratedDeriv 9 riemannZeta (1 - w)) (1 - w) := by
-        rw [iteratedDeriv_succ (n := 8)]
-        exact (hana8 (1 - w) h1w1).differentiableAt.hasDerivAt
-      exact h1.comp w ((hasDerivAt_id w).const_sub (1 : ℂ))
-    have hsub : HasDerivAt f (iteratedDeriv 9 riemannZeta w - iteratedDeriv 9 riemannZeta (1 - w) * (-1)) w :=
-      hd1.sub hd2
-    rw [hsub.deriv]; ring
-  have hfdd : deriv (deriv f) z =
-      iteratedDeriv 10 riemannZeta z - iteratedDeriv 10 riemannZeta (1 - z) := by
-    rw [hfd.deriv_eq]
-    have hd1 : HasDerivAt (iteratedDeriv 9 riemannZeta) (iteratedDeriv 10 riemannZeta z) z := by
-      rw [iteratedDeriv_succ (n := 9)]
-      exact (hana9 z hz1).differentiableAt.hasDerivAt
-    have hd2 : HasDerivAt (fun u => iteratedDeriv 9 riemannZeta (1 - u))
-        (iteratedDeriv 10 riemannZeta (1 - z) * (-1)) z := by
-      have h1 : HasDerivAt (iteratedDeriv 9 riemannZeta) (iteratedDeriv 10 riemannZeta (1 - z)) (1 - z) := by
-        rw [iteratedDeriv_succ (n := 9)]
-        exact (hana9 (1 - z) h1z1).differentiableAt.hasDerivAt
-      exact h1.comp z ((hasDerivAt_id z).const_sub (1 : ℂ))
-    have hadd : HasDerivAt (fun w => iteratedDeriv 9 riemannZeta w + iteratedDeriv 9 riemannZeta (1 - w))
-        (iteratedDeriv 10 riemannZeta z + iteratedDeriv 10 riemannZeta (1 - z) * (-1)) z :=
-      hd1.add hd2
-    rw [hadd.deriv]; ring
-  exact ⟨hf_ana.differentiableAt, (AnalyticAt.deriv hf_ana).differentiableAt, hfd.self_of_nhds, hfdd⟩
+def zb (J : Jet) (sb : IBall) (k : ℕ) : IBall :=
+  let a := ibScaleInt k.factorial (jetGet J k)
+  ⟨a.re, a.im, a.rad + (remBoundNum sb k + D_rem - 1) / D_rem⟩
 
-lemma exists_off_line_zero :
-    ∃ z ∈ closedBall s0_val (1 / 100000 : ℝ),
-      iteratedDeriv 8 riemannZeta z - iteratedDeriv 8 riemannZeta (1 - z) = 0 := by
-  let f : ℂ → ℂ := fun z => iteratedDeriv 8 riemannZeta z - iteratedDeriv 8 riemannZeta (1 - z)
-  have hban := banach_ok
-  unfold checkBanach at hban
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hban
-  obtain ⟨⟨hcond1, hcond2⟩, hcond3⟩ := hban
-  obtain ⟨hrem8, hrem9, hrem10⟩ := rem_bounds_ok
-  have hDpos : (0 : ℝ) < (D_rem : ℝ) := by unfold D_rem; positivity
+def checkBanach : Bool :=
   let d1 := emMainJetOfCp s0_ball cp_s0
   let d2 := emMainJetOfCp s0_refl_ball cp_s0_refl
   let dd1 := emMainJetOfCp s_disk_ball cp_s_disk
   let dd2 := emMainJetOfCp s_disk_refl_ball cp_s_disk_refl
-  let f0 := ibScaleInt (Nat.factorial 8) (ibSub (jetGet d1 8) (jetGet d2 8))
-  let f1 := ibScaleInt (Nat.factorial 9) (ibAdd (jetGet d1 9) (jetGet d2 9))
-  let f2 := ibScaleInt (Nat.factorial 10) (ibSub (jetGet dd1 10) (jetGet dd2 10))
-  let cLb := max f1.re.natAbs f1.im.natAbs
-  let f0Ub := f0.absUb + f0.rad + 600000000000
-  let f1Err := f1.rad + 2500000000000
-  let M2Ub := f2.absUb + f2.rad + 9000000000000
-  change 200000 * f0Ub ≤ cLb at hcond1
-  change 4 * f1Err ≤ cLb at hcond2
-  change 4 * M2Ub ≤ 100000 * cLb at hcond3
-  have hs0_mem_disk : s0_val ∈ closedBall s0_val (1 / 100000 : ℝ) := mem_closedBall_self (by norm_num)
-  obtain ⟨hs0_re, _, _, _, hs0_1, h1s0_re, h1s0_1⟩ := disk_props hs0_mem_disk
-  have hd1_mem : d1.Mem emMain s0_val :=
-    emMainJetOfCp_mem s0_ball_mem hs0_1 inv_preconds_ok.1 (cp_mem_of_eq s0_ball_mem cp_s0_eq cp_small_ok.1)
-  have hd2_mem : d2.Mem emMain (1 - s0_val) :=
-    emMainJetOfCp_mem s0_refl_ball_mem h1s0_1 inv_preconds_ok.2.1 (cp_mem_of_eq s0_refl_ball_mem cp_s0_refl_eq cp_small_ok.2.1)
-  have hc_lb : (cLb : ℝ) / (SCALE : ℝ) ≤ ‖f1.center‖ := by
-    have hre : (f1.re.natAbs : ℝ) / SCALE ≤ ‖f1.center‖ := by
-      have h1 : |f1.center.re| = (f1.re.natAbs : ℝ) / SCALE := by
-        simp [IBall.center, abs_div, abs_of_pos scale_pos]
-      rw [← h1]; exact Complex.abs_re_le_norm _
-    have him : (f1.im.natAbs : ℝ) / SCALE ≤ ‖f1.center‖ := by
-      have h1 : |f1.center.im| = (f1.im.natAbs : ℝ) / SCALE := by
-        simp [IBall.center, abs_div, abs_of_pos scale_pos]
-      rw [← h1]; exact Complex.abs_im_le_norm _
-    change ((max f1.re.natAbs f1.im.natAbs : ℕ) : ℝ) / SCALE ≤ ‖f1.center‖
-    rcases max_choice f1.re.natAbs f1.im.natAbs with h | h <;> rw [h]
-    · exact hre
-    · exact him
-  have hcLb_pos : 0 < cLb := by
-    have : 0 < f1Err := by simp only [f1Err]; omega
-    omega
-  have hc_ne : f1.center ≠ 0 := by
-    intro h0; rw [h0, norm_zero] at hc_lb
-    have : (0 : ℝ) < (cLb : ℝ) / SCALE := div_pos (Nat.cast_pos.mpr hcLb_pos) scale_pos
-    linarith
-  have hrem_div : ∀ (a b c : ℕ), a + b ≤ c * D_rem →
-      (a : ℝ) / ((D_rem : ℝ) * (SCALE : ℝ)) + (b : ℝ) / ((D_rem : ℝ) * (SCALE : ℝ)) ≤ (c : ℝ) / (SCALE : ℝ) := by
-    intro a b c hab
-    have h1 : (a : ℝ) + (b : ℝ) ≤ (c : ℝ) * (D_rem : ℝ) := by
-      simpa only [Nat.cast_add, Nat.cast_mul] using (Nat.cast_le (α := ℝ)).mpr hab
-    rw [← add_div, div_le_div_iff₀ (mul_pos hDpos scale_pos) scale_pos]
-    calc ((a : ℝ) + (b : ℝ)) * (SCALE : ℝ)
-        ≤ ((c : ℝ) * (D_rem : ℝ)) * (SCALE : ℝ) := mul_le_mul_of_nonneg_right h1 scale_pos.le
-      _ = (c : ℝ) * ((D_rem : ℝ) * (SCALE : ℝ)) := by ring
-  have hf0_main : f0.Mem (iteratedDeriv 8 emMain s0_val - iteratedDeriv 8 emMain (1 - s0_val)) := by
-    have hsub := ibSub_mem (hd1_mem.2 8 (by omega)) (hd2_mem.2 8 (by omega))
-    have hsc := ibScaleInt_mem (Nat.factorial 8) hsub
-    have heq : ((Nat.factorial 8 : ℤ) : ℂ) * (iteratedDeriv 8 emMain s0_val / (Nat.factorial 8 : ℂ) -
-        iteratedDeriv 8 emMain (1 - s0_val) / (Nat.factorial 8 : ℂ)) =
-        iteratedDeriv 8 emMain s0_val - iteratedDeriv 8 emMain (1 - s0_val) := by
-      have hne : (Nat.factorial 8 : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero 8)
-      push_cast; field_simp [hne]
-    rwa [heq] at hsc
-  have h0_bound : ‖f s0_val‖ ≤ (1 / 100000 : ℝ) / 2 * ‖f1.center‖ := by
-    have hsplit : f s0_val =
-        (iteratedDeriv 8 emMain s0_val - iteratedDeriv 8 emMain (1 - s0_val)) -
-        iteratedDeriv 8 (fun w => rising w 12 * I_em 12 w) s0_val +
-        iteratedDeriv 8 (fun w => rising w 12 * I_em 12 w) (1 - s0_val) := by
-      simp only [f, iteratedDeriv_zeta_eq_em 8 hs0_re hs0_1, iteratedDeriv_zeta_eq_em 8 h1s0_re h1s0_1]; ring
-    have hrem_r := hrem_div _ _ 600000000000 hrem8
-    have hb1 := f0.norm_le hf0_main
-    have hb2 := norm_rem_deriv_le 8 (by omega) s0_ball_mem hs0_re
-    have hb3 := norm_rem_deriv_le 8 (by omega) s0_refl_ball_mem h1s0_re
-    have hnorm : ‖f s0_val‖ ≤ (f0Ub : ℝ) / SCALE := by
-      rw [hsplit]
-      have ht1 := norm_add_le
-        ((iteratedDeriv 8 emMain s0_val - iteratedDeriv 8 emMain (1 - s0_val)) -
-          iteratedDeriv 8 (fun w => rising w 12 * I_em 12 w) s0_val)
-        (iteratedDeriv 8 (fun w => rising w 12 * I_em 12 w) (1 - s0_val))
-      have ht2 := norm_sub_le
-        (iteratedDeriv 8 emMain s0_val - iteratedDeriv 8 emMain (1 - s0_val))
-        (iteratedDeriv 8 (fun w => rising w 12 * I_em 12 w) s0_val)
-      have hcast : ((f0.absUb + f0.rad : ℕ) : ℝ) / SCALE + (600000000000 : ℝ) / SCALE = (f0Ub : ℝ) / SCALE := by
-        simp only [f0Ub, Nat.cast_add]; ring
-      linarith
-    have hc1 : (200000 : ℝ) * (f0Ub : ℝ) ≤ (cLb : ℝ) := by
-      simpa only [Nat.cast_mul, Nat.cast_ofNat] using (Nat.cast_le (α := ℝ)).mpr hcond1
-    have hc1' := div_le_div_of_nonneg_right hc1 scale_pos.le
-    rw [mul_div_assoc] at hc1'
-    linarith
-  have hf1_main : f1.Mem (iteratedDeriv 9 emMain s0_val + iteratedDeriv 9 emMain (1 - s0_val)) := by
-    have hadd := ibAdd_mem (hd1_mem.2 9 (by omega)) (hd2_mem.2 9 (by omega))
-    have hsc := ibScaleInt_mem (Nat.factorial 9) hadd
-    have heq : ((Nat.factorial 9 : ℤ) : ℂ) * (iteratedDeriv 9 emMain s0_val / (Nat.factorial 9 : ℂ) +
-        iteratedDeriv 9 emMain (1 - s0_val) / (Nat.factorial 9 : ℂ)) =
-        iteratedDeriv 9 emMain s0_val + iteratedDeriv 9 emMain (1 - s0_val) := by
-      have hne : (Nat.factorial 9 : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero 9)
-      push_cast; field_simp [hne]
-    rwa [heq] at hsc
-  have h1_bound : ‖deriv f s0_val - f1.center‖ ≤ ‖f1.center‖ / 4 := by
-    have hdf := (target_derivs hs0_mem_disk).2.2.1
-    have hsplit : deriv f s0_val - f1.center =
-        ((iteratedDeriv 9 emMain s0_val + iteratedDeriv 9 emMain (1 - s0_val)) - f1.center) -
-        iteratedDeriv 9 (fun w => rising w 12 * I_em 12 w) s0_val -
-        iteratedDeriv 9 (fun w => rising w 12 * I_em 12 w) (1 - s0_val) := by
-      rw [hdf, iteratedDeriv_zeta_eq_em 9 hs0_re hs0_1, iteratedDeriv_zeta_eq_em 9 h1s0_re h1s0_1]; ring
-    have hrem_r := hrem_div _ _ 2500000000000 hrem9
-    have hb2 := norm_rem_deriv_le 9 (by omega) s0_ball_mem hs0_re
-    have hb3 := norm_rem_deriv_le 9 (by omega) s0_refl_ball_mem h1s0_re
-    have hnorm : ‖deriv f s0_val - f1.center‖ ≤ (f1Err : ℝ) / SCALE := by
-      rw [hsplit]
-      have ht1 := norm_sub_le
-        (((iteratedDeriv 9 emMain s0_val + iteratedDeriv 9 emMain (1 - s0_val)) - f1.center) -
-          iteratedDeriv 9 (fun w => rising w 12 * I_em 12 w) s0_val)
-        (iteratedDeriv 9 (fun w => rising w 12 * I_em 12 w) (1 - s0_val))
-      have ht2 := norm_sub_le
-        ((iteratedDeriv 9 emMain s0_val + iteratedDeriv 9 emMain (1 - s0_val)) - f1.center)
-        (iteratedDeriv 9 (fun w => rising w 12 * I_em 12 w) s0_val)
-      have hb1 : ‖(iteratedDeriv 9 emMain s0_val + iteratedDeriv 9 emMain (1 - s0_val)) - f1.center‖ ≤
-          (f1.rad : ℝ) / SCALE := hf1_main
-      have hcast : (f1.rad : ℝ) / SCALE + (2500000000000 : ℝ) / SCALE = (f1Err : ℝ) / SCALE := by
-        simp only [f1Err, Nat.cast_add]; ring
-      linarith
-    have hc2 : (4 : ℝ) * (f1Err : ℝ) ≤ (cLb : ℝ) := by
-      simpa only [Nat.cast_mul, Nat.cast_ofNat] using (Nat.cast_le (α := ℝ)).mpr hcond2
-    have hc2' := div_le_div_of_nonneg_right hc2 scale_pos.le
-    rw [mul_div_assoc] at hc2'
-    linarith
-  have h2_bound : ∀ z ∈ closedBall s0_val (1 / 100000 : ℝ), ‖deriv (deriv f) z‖ ≤ (M2Ub : ℝ) / SCALE := by
-    intro z hz
-    obtain ⟨hz_re, _, _, _, hz1, h1z_re, h1z1⟩ := disk_props hz
-    have hdd1_mem : dd1.Mem emMain z :=
-      emMainJetOfCp_mem (s_disk_ball_mem hz) hz1 inv_preconds_ok.2.2.1
-        (cp_mem_of_eq (s_disk_ball_mem hz) cp_s_disk_eq cp_small_ok.2.2.1)
-    have hdd2_mem : dd2.Mem emMain (1 - z) :=
-      emMainJetOfCp_mem (s_disk_refl_ball_mem hz) h1z1 inv_preconds_ok.2.2.2
-        (cp_mem_of_eq (s_disk_refl_ball_mem hz) cp_s_disk_refl_eq cp_small_ok.2.2.2)
-    have hf2_main : f2.Mem (iteratedDeriv 10 emMain z - iteratedDeriv 10 emMain (1 - z)) := by
-      have hsub := ibSub_mem (hdd1_mem.2 10 (by omega)) (hdd2_mem.2 10 (by omega))
-      have hsc := ibScaleInt_mem (Nat.factorial 10) hsub
-      have heq : ((Nat.factorial 10 : ℤ) : ℂ) * (iteratedDeriv 10 emMain z / (Nat.factorial 10 : ℂ) -
-          iteratedDeriv 10 emMain (1 - z) / (Nat.factorial 10 : ℂ)) =
-          iteratedDeriv 10 emMain z - iteratedDeriv 10 emMain (1 - z) := by
-        have hne : (Nat.factorial 10 : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero 10)
-        push_cast; field_simp [hne]
-      rwa [heq] at hsc
-    have hddf := (target_derivs hz).2.2.2
-    have hsplit : deriv (deriv f) z =
-        (iteratedDeriv 10 emMain z - iteratedDeriv 10 emMain (1 - z)) -
-        iteratedDeriv 10 (fun w => rising w 12 * I_em 12 w) z +
-        iteratedDeriv 10 (fun w => rising w 12 * I_em 12 w) (1 - z) := by
-      rw [hddf, iteratedDeriv_zeta_eq_em 10 hz_re hz1, iteratedDeriv_zeta_eq_em 10 h1z_re h1z1]; ring
-    have hrem_r := hrem_div _ _ 9000000000000 hrem10
-    have hb1 := f2.norm_le hf2_main
-    have hb2 := norm_rem_deriv_le 10 (by omega) (s_disk_ball_mem hz) hz_re
-    have hb3 := norm_rem_deriv_le 10 (by omega) (s_disk_refl_ball_mem hz) h1z_re
-    rw [hsplit]
-    have ht1 := norm_add_le
-      ((iteratedDeriv 10 emMain z - iteratedDeriv 10 emMain (1 - z)) -
-        iteratedDeriv 10 (fun w => rising w 12 * I_em 12 w) z)
-      (iteratedDeriv 10 (fun w => rising w 12 * I_em 12 w) (1 - z))
-    have ht2 := norm_sub_le
-      (iteratedDeriv 10 emMain z - iteratedDeriv 10 emMain (1 - z))
-      (iteratedDeriv 10 (fun w => rising w 12 * I_em 12 w) z)
-    have hcast : ((f2.absUb + f2.rad : ℕ) : ℝ) / SCALE + (9000000000000 : ℝ) / SCALE = (M2Ub : ℝ) / SCALE := by
-      simp only [M2Ub, Nat.cast_add]; ring
-    linarith
-  have h3_bound : ((M2Ub : ℝ) / SCALE) * (1 / 100000 : ℝ) ≤ ‖f1.center‖ / 4 := by
-    have hc3 : (4 : ℝ) * (M2Ub : ℝ) ≤ (100000 : ℝ) * (cLb : ℝ) := by
-      simpa only [Nat.cast_mul, Nat.cast_ofNat] using (Nat.cast_le (α := ℝ)).mpr hcond3
-    have hc3' := div_le_div_of_nonneg_right hc3 scale_pos.le
-    rw [mul_div_assoc, mul_div_assoc] at hc3'
-    linarith
-  exact exists_zero_of_newton (by norm_num) hc_ne (div_nonneg (Nat.cast_nonneg _) scale_pos.le)
-    (fun z hz => (target_derivs hz).1) (fun z hz => (target_derivs hz).2.1)
-    h0_bound h1_bound h2_bound h3_bound
+  let f0 := ibSub (zb d1 s0_ball 8) (zb d2 s0_refl_ball 8)
+  let f1 := ibAdd (zb d1 s0_ball 9) (zb d2 s0_refl_ball 9)
+  let f2 := ibSub (zb dd1 s_disk_ball 10) (zb dd2 s_disk_refl_ball 10)
+  let c := max f1.re.natAbs f1.im.natAbs
+  decide (200000 * (f0.absUb + f0.rad) ≤ c) && decide (4 * f1.rad < c) &&
+  decide (4 * (f2.absUb + f2.rad) ≤ 100000 * c)
+
+lemma banach_ok : checkBanach = true := by decide
+
+lemma zb_mem {k : ℕ} (hk : k ≤ 10) {sb : IBall} {cp : Fin 7 → IBall} {z : ℂ} (hz : sb.Mem z)
+    (h0 : 0 < z.re) (h1 : z ≠ 1)
+    (hinv : (ibSub sb ibOne).rad < max (ibSub sb ibOne).re.natAbs (ibSub sb ibOne).im.natAbs)
+    (heq : ∀ i : Fin 7, ibExp (ibNeg (ibMul sb (logP_ball i))) 6 22 = cp i)
+    (hsm : ∀ i : Fin 7, (ibDivNat (ibNeg (ibMul sb (logP_ball i))) 64).absUb +
+        (ibDivNat (ibNeg (ibMul sb (logP_ball i))) 64).rad ≤ SCALE / 2) :
+    (zb (emMainJetOfCp sb cp) sb k).Mem (iteratedDeriv k riemannZeta z) := by
+  have h := ibScaleInt_mem k.factorial ((emMainJetOfCp_mem hz h1 hinv (cp_mem_of_eq hz heq hsm)).2 k (by omega))
+  rw [Int.cast_natCast, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr k.factorial_ne_zero)] at h
+  refine IBall.widen h ?_
+  rw [iteratedDeriv_zeta_eq_em k h0 h1, sub_sub_cancel_left, norm_neg]
+  refine (norm_rem_deriv_le k hk hz h0).trans ?_
+  rw [← div_div]
+  exact div_le_div_of_nonneg_right (nat_ceil_div_le _ _ (by unfold D_rem; positivity)) scale_pos.le
+
+lemma hasDerivAt_refl (n : ℕ) (σ : ℂ) {z : ℂ} (h1 : z ≠ 1) (h2 : 1 - z ≠ 1) :
+    HasDerivAt (fun w => iteratedDeriv n riemannZeta w + σ * iteratedDeriv n riemannZeta (1 - w))
+      (iteratedDeriv (n + 1) riemannZeta z + -σ * iteratedDeriv (n + 1) riemannZeta (1 - z)) z := by
+  have d : ∀ u : ℂ, u ≠ 1 →
+      HasDerivAt (iteratedDeriv n riemannZeta) (iteratedDeriv (n + 1) riemannZeta u) u := fun u hu => by
+    rw [iteratedDeriv_succ, iteratedDeriv_eq_iterate]
+    exact ((DifferentiableOn.analyticAt (s := {v | v ≠ 1})
+      (fun v hv => (differentiableAt_riemannZeta hv).differentiableWithinAt)
+      (isOpen_ne.mem_nhds hu)).iterated_deriv n).differentiableAt.hasDerivAt
+  exact ((d z h1).add (((d _ h2).comp z ((hasDerivAt_id z).const_sub 1)).const_mul σ)).congr_deriv
+    (by ring)
+
+lemma exists_off_line_zero :
+    ∃ z ∈ closedBall s0_val (1 / 100000 : ℝ),
+      iteratedDeriv 8 riemannZeta z + -1 * iteratedDeriv 8 riemannZeta (1 - z) = 0 := by
+  have hb := banach_ok
+  simp only [checkBanach, Bool.and_eq_true, decide_eq_true_eq] at hb
+  have d := fun n σ {z} (hz : z ∈ closedBall s0_val (1 / 100000 : ℝ)) =>
+    hasDerivAt_refl n σ (disk_props hz).2.2.2.2.1 (disk_props hz).2.2.2.2.2.2
+  obtain ⟨h0, -, -, -, h1, h2, h3⟩ := disk_props (mem_closedBall_self (by norm_num) :
+    s0_val ∈ closedBall s0_val (1 / 100000 : ℝ))
+  refine exists_zero_of_newton (fun z hz => d 8 (-1) hz) (fun z hz => d 9 (- -1) hz) ?_ ?_
+    (fun z hz => ?_) hb.1.1 hb.1.2 hb.2
+  · simpa [sub_eq_add_neg] using ibSub_mem
+      (zb_mem (k := 8) (by omega) s0_ball_mem h0 h1 inv_preconds_ok.1 cp_s0_eq cp_small_ok.1)
+      (zb_mem (k := 8) (by omega) s0_refl_ball_mem h2 h3 inv_preconds_ok.2.1 cp_s0_refl_eq cp_small_ok.2.1)
+  · simpa using ibAdd_mem
+      (zb_mem (k := 9) (by omega) s0_ball_mem h0 h1 inv_preconds_ok.1 cp_s0_eq cp_small_ok.1)
+      (zb_mem (k := 9) (by omega) s0_refl_ball_mem h2 h3 inv_preconds_ok.2.1 cp_s0_refl_eq cp_small_ok.2.1)
+  · obtain ⟨h0, -, -, -, h1, h2, h3⟩ := disk_props hz
+    simpa [sub_eq_add_neg] using ibSub_mem
+      (zb_mem (k := 10) (by omega) (s_disk_ball_mem hz) h0 h1 inv_preconds_ok.2.2.1 cp_s_disk_eq
+        cp_small_ok.2.2.1)
+      (zb_mem (k := 10) (by omega) (s_disk_refl_ball_mem hz) h2 h3 inv_preconds_ok.2.2.2
+        cp_s_disk_refl_eq cp_small_ok.2.2.2)
 
 end OMA.Mo93323
 
@@ -2915,4 +2569,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_93323.main) := by
   intro hmain
   obtain ⟨z, hz_ball, hfz⟩ := OMA.Mo93323.exists_off_line_zero
   obtain ⟨hre0, hre1, him, hne_half, _, _, _⟩ := OMA.Mo93323.disk_props hz_ball
-  exact hne_half (hmain 8 (by norm_num) z hre0 hre1 him (Or.inr hfz))
+  exact hne_half (hmain 8 (by norm_num) z hre0 hre1 him (Or.inr (by linear_combination hfz)))

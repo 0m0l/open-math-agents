@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a026923
 
+open PowerSeries
+
 namespace OMA.P_oeis_a026923
 open OMA.S_oeis_a026923
 
@@ -86,14 +88,13 @@ lemma part_card (r n : ℕ) (Q : ℕ → Prop) (hQ : ∀ x, Q x ↔ x % 2 = r) :
 lemma shift2 (r m : ℕ) : ((F r (m + 4)).filter (fun t => 2 ≤ t.2.1)).card = (F r m).card := by
   apply Finset.card_nbij' (fun t => (t.1, t.2.1 - 2, t.2.2)) (fun t => (t.1, t.2.1 + 2, t.2.2))
   · rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_coe, mem_F] at h ⊢
+    simp [mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_coe, mem_F] at h ⊢
+    simp [mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [Finset.coe_filter, Set.mem_setOf_eq,
-      mem_F] at h
+    simp [mem_F] at h
     show (x, y - 2 + 2, z) = (x, y, z)
     rw [Nat.sub_add_cancel (by omega : 2 ≤ y)]
   · rintro ⟨x, y, z⟩ _
@@ -106,16 +107,13 @@ def R (r n : ℕ) : Finset (ℕ × ℕ × ℕ) := (F r n).filter (fun t => ¬ 2 
 lemma shift3 (r m : ℕ) : ((R r (m + 6)).filter (fun t => 3 ≤ t.2.2)).card = (R r m).card := by
   apply Finset.card_nbij' (fun t => (t.1, t.2.1, t.2.2 - 2)) (fun t => (t.1, t.2.1, t.2.2 + 2))
   · rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, mem_F] at h ⊢
     omega
   · rintro ⟨x, y, z⟩ h
-    simp only [R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h
+    simp [R, mem_F] at h
     show (x, y, z - 2 + 2) = (x, y, z)
     rw [Nat.sub_add_cancel (by omega : 2 ≤ z)]
   · rintro ⟨x, y, z⟩ _
@@ -130,20 +128,16 @@ lemma H_succ (r m : ℕ) : (H r (m + 9)).card = (H r (m + 8)).card := by
   apply Finset.card_nbij' (fun t => if t.2.1 = 0 then (t.1 - 1, 1, t.2.2) else (t.1 + 3, 0, t.2.2))
     (fun t => if t.2.1 = 1 then (t.1 + 1, 0, t.2.2) else (t.1 - 3, 1, t.2.2))
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, H, mem_F] at h ⊢
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h ⊢
+    simp [R, H, mem_F] at h ⊢
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h
+    simp [R, H, mem_F] at h
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
   · rintro ⟨x, y, z⟩ h
-    simp only [H, R, Finset.coe_filter, Set.mem_setOf_eq, Finset.mem_filter,
-      mem_F] at h
+    simp [R, H, mem_F] at h
     rcases (by omega : y = 0 ∨ y = 1) with rfl | rfl <;> simp <;> omega
 
 lemma split_card {α : Type} (s : Finset α) (P : α → Prop) [DecidablePred P] :
@@ -174,26 +168,26 @@ lemma rec_F (r m : ℕ) : ((F r (m + 12)).card : ℤ) = (F r (m + 11)).card + (F
 /-- the power series identity from the recurrence and the first twelve values -/
 lemma gf_of (f : ℕ → ℕ) (hrec : ∀ m, (f (m + 12) : ℤ) = f (m + 11) + f (m + 8) - f (m + 7) +
       f (m + 6) - f (m + 5) - f (m + 2) + f (m + 1)) (N : PowerSeries ℚ)
-    (hN : ∀ n, n < 12 → PowerSeries.coeff n N = (f n : ℚ) - (if 1 ≤ n then (f (n - 1) : ℚ) else 0)
+    (hN : ∀ n, n < 12 → coeff n N = (f n : ℚ) - (if 1 ≤ n then (f (n - 1) : ℚ) else 0)
       - (if 4 ≤ n then (f (n - 4) : ℚ) else 0) + (if 5 ≤ n then (f (n - 5) : ℚ) else 0)
       - (if 6 ≤ n then (f (n - 6) : ℚ) else 0) + (if 7 ≤ n then (f (n - 7) : ℚ) else 0)
       + (if 10 ≤ n then (f (n - 10) : ℚ) else 0) - (if 11 ≤ n then (f (n - 11) : ℚ) else 0))
-    (hN' : ∀ n, 12 ≤ n → PowerSeries.coeff n N = 0) :
-    PowerSeries.mk (fun n => (f n : ℚ)) *
-      ((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X) ^ 2 *
-        (1 - PowerSeries.X + PowerSeries.X ^ 2) * (1 + PowerSeries.X ^ 2) *
-        (1 + PowerSeries.X + PowerSeries.X ^ 2)) = N := by
-  set s := PowerSeries.mk (fun n => (f n : ℚ)) with hs
-  have hL : s * ((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X) ^ 2 *
-        (1 - PowerSeries.X + PowerSeries.X ^ 2) * (1 + PowerSeries.X ^ 2) *
-        (1 + PowerSeries.X + PowerSeries.X ^ 2)) =
-      s - s * PowerSeries.X ^ 1 - s * PowerSeries.X ^ 4 + s * PowerSeries.X ^ 5 -
-        s * PowerSeries.X ^ 6 + s * PowerSeries.X ^ 7 + s * PowerSeries.X ^ 10 -
-        s * PowerSeries.X ^ 11 := by
+    (hN' : ∀ n, 12 ≤ n → coeff n N = 0) :
+    mk (fun n => (f n : ℚ)) *
+      ((1 - X) ^ 3 * (1 + X) ^ 2 *
+        (1 - X + X ^ 2) * (1 + X ^ 2) *
+        (1 + X + X ^ 2)) = N := by
+  set s := mk (fun n => (f n : ℚ)) with hs
+  have hL : s * ((1 - X) ^ 3 * (1 + X) ^ 2 *
+        (1 - X + X ^ 2) * (1 + X ^ 2) *
+        (1 + X + X ^ 2)) =
+      s - s * X ^ 1 - s * X ^ 4 + s * X ^ 5 -
+        s * X ^ 6 + s * X ^ 7 + s * X ^ 10 -
+        s * X ^ 11 := by
     ring
   rw [hL]
   ext n
-  simp only [map_sub, map_add, PowerSeries.coeff_mul_X_pow', hs, PowerSeries.coeff_mk]
+  simp only [map_sub, map_add, coeff_mul_X_pow', hs, coeff_mk]
   rcases lt_or_ge n 12 with h | h
   · rw [hN n h]
   · rw [hN' n h]
@@ -239,12 +233,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026923.main := by
   have hrec : ∀ m, (a (m + 12) : ℤ) = a (m + 11) + a (m + 8) - a (m + 7) +
       a (m + 6) - a (m + 5) - a (m + 2) + a (m + 1) := by
     intro m; simp only [a_eq]; exact rec_F 1 m
-  have hR : (PowerSeries.X : PowerSeries ℚ) ^ 3 * (1 - PowerSeries.X + PowerSeries.X ^ 2 +
-      PowerSeries.X ^ 4) = PowerSeries.X ^ 3 - PowerSeries.X ^ 4 + PowerSeries.X ^ 5 +
-      PowerSeries.X ^ 7 := by ring
+  have hR : (X : PowerSeries ℚ) ^ 3 * (1 - X + X ^ 2 +
+      X ^ 4) = X ^ 3 - X ^ 4 + X ^ 5 +
+      X ^ 7 := by ring
   refine ⟨gf_of a hrec _ ?_ ?_, rec_of hrec⟩
   · intro n hn
     rw [hR]
-    simp only [map_sub, map_add, PowerSeries.coeff_X_pow, a_eq]
+    simp only [map_sub, map_add, coeff_X_pow, a_eq]
     interval_cases n <;> simp [small 1 (by norm_num)] <;> norm_num
   · grind

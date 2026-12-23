@@ -1,15 +1,12 @@
 import OMAStatements.S_oeis_a395754
-open OMA.S_oeis_a395754 UniqueFactorizationMonoid
 
+-- Initial Lean formalization: @Genbox (PR #15819).
+open OMA.S_oeis_a395754 UniqueFactorizationMonoid in
 theorem OMA.solution : type_of% @OMA.S_oeis_a395754.main := by
-  intro n _ ho
-  apply Finset.card_eq_zero.mpr
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro k hk
-  obtain ⟨_, hpos, h₀, h₁⟩ := Finset.mem_filter.mp hk
-  have exclude (t : ℕ) (ht : t ≠ 0) (h : radical t ∣ squarefreeTerm n) : ¬ 2 ∣ t := by
-    intro hd
-    have := ((dvd_radical_iff_of_irreducible Nat.prime_two.prime.irreducible ht).2 hd).trans h
-    obtain ⟨j, hj⟩ := ho
-    omega
-  grind
+  intro n _ oddTerm
+  apply Finset.card_filter_eq_zero_iff.2
+  rintro k _ ⟨hk, leftDiv, rightDiv⟩
+  have evenDiv (x : ℕ) (hx : x ≠ 0) (h : 2 ∣ x) : 2 ∣ radical x :=
+    (dvd_radical_iff_of_irreducible Nat.prime_two hx).2 h
+  -- One of the consecutive integers is even, forcing the squarefree term to be even.
+  grind [dvd_trans, Odd.not_two_dvd_nat]

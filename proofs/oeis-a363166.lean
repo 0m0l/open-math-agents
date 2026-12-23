@@ -1,69 +1,56 @@
 import OMAStatements.S_oeis_a363166
-import Mathlib.Tactic
 
+-- Shortening of #123673, building on #34465 (statement #16796).
+-- Equal prefixes characterize pairs with small XOR, at any block size.
+-- Hence the two larger heaps occupy the same dyadic band. See also
+-- Stephen Morris's 2023 comment on Peter Rowlett's Bouton numbers article.
 open OMA.S_oeis_a363166 Finset
 
-namespace BoutonCount
+private lemma block (x y k : ℕ) : x ^^^ y < 2^k ↔ x / 2^k = y / 2^k := by
+  rw [← Nat.div_eq_zero_iff_lt (by positivity), Nat.xor_div_two_pow, Nat.xor_eq_zero_iff]
 
-private lemma middle_iff {y z : ℕ} (hy : y < z) :
-    (0 < y ^^^ z ∧ y ^^^ z < y) ↔ 2^z.log2 ≤ y := by
-  let b := 2^z.log2
-  have bp : 0 < b := pow_pos (by decide) _
-  have lo : b ≤ z := Nat.log2_self_le (by omega)
-  have hi : z < 2*b := by simpa [b, pow_succ, Nat.mul_comm] using Nat.lt_log2_self (n := z)
-  have zd : z / b = 1 := Nat.div_eq_of_lt_le (by simpa using lo) (by simpa using hi)
-  have divXor : (y ^^^ z) / b = (y / b) ^^^ (z / b) := Nat.xor_div_two_pow
-  have nonzero : y ^^^ z ≠ 0 := by
-    intro h
-    have e : (y ^^^ z) ^^^ z = y := by rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
-    rw [h, Nat.zero_xor] at e
+-- With every heap at least 2^k, discard the whole 2^k-block
+-- containing z. The original problem is k = 0.
+private lemma middles (z k : ℕ) (hz : z ≠ 0) :
+    (range z).filter (fun y => 2^k ≤ y ^^^ z ∧ y ^^^ z < y) =
+      Ico (2^z.log2) (z / 2^k * 2^k) := by
+  have lo := Nat.log2_self_le hz
+  have hi := Nat.lt_log2_self (n := z)
+  have band (t : ℕ) (ht : t ≤ z) : t / 2^z.log2 = 1 ↔ 2^z.log2 ≤ t := by
+    rw [pow_succ] at hi
+    rw [Nat.div_eq_iff (by positivity)]
     omega
-  change (0 < y ^^^ z ∧ y ^^^ z < y) ↔ b ≤ y
-  by_cases below : y < b
-  · have yd := Nat.div_eq_of_lt below
-    rw [zd, yd] at divXor
-    have xd : (y ^^^ z) / b = 1 := divXor
-    have high : b ≤ y ^^^ z := by
-      have hh := (Nat.le_div_iff_mul_le bp).1 (show 1 ≤ (y ^^^ z) / b by omega)
-      simpa using hh
+  ext y
+  simp only [mem_filter, mem_range, mem_Ico]
+  by_cases h : y < z
+  · have := block y z z.log2
+    rw [(band z le_rfl).2 lo, band y h.le] at this
+    have := block y z k
+    have := Nat.div_le_div_right (c := 2^k) h.le
+    rw [← Nat.div_lt_iff_lt_mul (by positivity)]
     omega
-  · have yd : y / b = 1 :=
-      Nat.div_eq_of_lt_le (by simpa using Nat.le_of_not_gt below) (by omega)
-    rw [zd, yd, Nat.xor_self] at divXor
-    have low := Nat.lt_of_div_eq_zero bp divXor
+  · have := Nat.div_mul_le_self z (2^k)
     omega
 
-private lemma count (z : ℕ) : largestHeapCount z = z - 2^z.log2 := by
-  have eqn : (range z).filter (fun y => 0 < y ^^^ z ∧ y ^^^ z < y) =
-      Ico (2^z.log2) z := by
-    ext y
-    simp only [mem_filter, mem_range, mem_Ico]
-    by_cases h : y < z
-    · simp [h, middle_iff h]
-    · simp [h]
-  rw [largestHeapCount, eqn, Nat.card_Ico]
-
-private lemma geometric (k : ℕ) : 1 + ∑ i ∈ range k, (2 : ℕ)^i = 2^k := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [sum_range_succ, pow_succ]; omega
-
-private lemma difference (j : ℕ) (hj : 0 < j) : firstCumulative j = 2^j.log2 := by
-  have eqn : (range j).filter (fun i => 2^(i+1) ≤ j) = range j.log2 := by
-    ext i
-    simp only [mem_filter, mem_range, ← Nat.le_log2 (Nat.ne_of_gt hj)]
-    have := Nat.log2_le_self j
-    omega
-  rw [firstCumulative, eqn, geometric]
-
-end BoutonCount
+private lemma count (z : ℕ) (hz : z ≠ 0) : largestHeapCount z + 2^z.log2 = z := by
+  have := middles z 0 hz
+  simp only [pow_zero, Nat.div_one, mul_one, Nat.one_le_iff_ne_zero, ← Nat.pos_iff_ne_zero] at this
+  rw [largestHeapCount, this, Nat.card_Ico, Nat.sub_add_cancel (Nat.log2_self_le hz)]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a363166.main := by
   intro n hn
-  have total : bouton n + a063915 (n-1) = ∑ i ∈ range n, (i+1) := by
-    rw [bouton, a063915, show n-1+1 = n by omega, ← sum_add_distrib]
-    apply sum_congr rfl
-    intro i _
-    rw [BoutonCount.count, BoutonCount.difference _ (by omega)]
-    exact Nat.sub_add_cancel (Nat.log2_self_le (by omega))
-  omega
+  apply Nat.eq_sub_of_add_eq
+  rw [bouton, a063915, Nat.sub_add_cancel hn, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro i _
+  have h : i + 1 ≠ 0 := by omega
+  rw [firstCumulative,
+    show (range (i + 1)).filter (fun j => 2^(j + 1) ≤ i + 1) = range (i + 1).log2 from ?_]
+  · have := geom_sum_mul_add (1 : ℕ) (i + 1).log2
+    simp at this
+    have := count (i + 1) h
+    omega
+  · ext j
+    simp only [mem_filter, mem_range, ← Nat.le_log2 h]
+    have := Nat.log2_le_self (i + 1)
+    omega

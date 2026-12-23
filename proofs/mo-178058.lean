@@ -13,24 +13,15 @@ theorem null_zero (ν : Measure ℝ) [SigmaFinite ν] [NullSingletonClass ν] :
   induction n with
   | zero =>
     intro P hP
-    have : {x : Fin 0 → ℝ | MvPolynomial.eval x P = 0} = ∅ := by
-      ext x
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      intro hx
-      apply hP
-      apply MvPolynomial.funext
-      intro y
-      have : y = x := Subsingleton.elim _ _
-      subst this
-      simp [hx]
+    have : {x : Fin 0 → ℝ | MvPolynomial.eval x P = 0} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun x hx =>
+        hP (MvPolynomial.funext fun y => by simpa [Subsingleton.elim y x] using hx)
     rw [this, measure_empty]
   | succ n ih =>
     intro P hP
     set Q := MvPolynomial.finSuccEquiv ℝ n P with hQ
-    have hQ0 : Q ≠ 0 := by
-      intro h; apply hP
-      exact (MvPolynomial.finSuccEquiv ℝ n).injective (by rw [← hQ, h, map_zero])
-    have hlc : Q.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hQ0
+    have hlc : Q.leadingCoeff ≠ 0 :=
+      Polynomial.leadingCoeff_ne_zero.mpr (by simpa [Q] using hP)
     have hmp := measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) => ν) 0
     set e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) 0
     set S : Set (ℝ × (Fin n → ℝ)) :=
@@ -45,30 +36,21 @@ theorem null_zero (ν : Measure ℝ) [SigmaFinite ν] [NullSingletonClass ν] :
         ← MvPolynomial.eval_eq_eval_mv_eval', Fin.cons_self_tail]
     rw [hpre, hmp.measure_preimage_equiv]
     have hSm : MeasurableSet S := by
-      apply IsClosed.measurableSet
-      apply isClosed_eq _ continuous_const
-      have : (fun q : ℝ × (Fin n → ℝ) =>
-          Polynomial.eval q.1 (Polynomial.map (MvPolynomial.eval q.2) Q)) =
-          fun q => MvPolynomial.eval (Fin.cons q.1 q.2 : Fin (n + 1) → ℝ) P := by
-        ext q; rw [MvPolynomial.eval_eq_eval_mv_eval']
-      rw [this]
-      exact (MvPolynomial.continuous_eval P).comp (by fun_prop)
+      refine (isClosed_eq ?_ continuous_const).measurableSet
+      simpa only [Function.comp_def, MvPolynomial.eval_eq_eval_mv_eval', ← hQ] using
+        (MvPolynomial.continuous_eval P).comp
+          (show Continuous (fun q : ℝ × (Fin n → ℝ) => Fin.cons q.1 q.2) by fun_prop)
     rw [Measure.prod_apply_symm hSm]
-    have hnull := ih _ hlc
     have hae : ∀ᵐ y ∂(Measure.pi fun _ : Fin n => ν),
         MvPolynomial.eval y Q.leadingCoeff ≠ 0 := by
-      rw [ae_iff]; simpa using hnull
+      rw [ae_iff]; simpa using ih _ hlc
     rw [lintegral_congr_ae (g := fun _ => 0) ?_, lintegral_zero]
     filter_upwards [hae] with y hy
-    have hm : Polynomial.map (MvPolynomial.eval y) Q ≠ 0 := by
-      intro h
-      apply hy
-      have := congrArg (fun r => Polynomial.coeff r Q.natDegree) h
-      simpa [Polynomial.coeff_map] using this
-    apply Set.Finite.measure_zero
-    refine (Polynomial.finite_setOfPred_isRoot hm).subset ?_
-    intro t ht
-    simpa [hS] using ht
+    have hm : Polynomial.map (MvPolynomial.eval y) Q ≠ 0 :=
+      fun h => hy (by
+        simpa [Polynomial.coeff_map] using congrArg (fun r => Polynomial.coeff r Q.natDegree) h)
+    simpa [hS, Polynomial.IsRoot] using (Polynomial.finite_setOfPred_isRoot hm).measure_zero (μ := ν)
+
 
 
 open OMA.S_mo_178058
@@ -78,16 +60,11 @@ theorem null_fintype {σ : Type*} [Fintype σ] (ν : Measure ℝ) [SigmaFinite �
     Measure.pi (fun _ : σ => ν) {x | MvPolynomial.eval x P = 0} = 0 := by
   set f := Fintype.equivFin σ
   have hP' : MvPolynomial.rename f P ≠ 0 := by
-    intro h; apply hP
-    exact MvPolynomial.rename_injective _ f.injective (by rw [h, map_zero])
+    simpa only [map_zero] using (MvPolynomial.rename_injective f f.injective).ne hP
   have hmp := measurePreserving_piCongrLeft (fun _ : Fin (Fintype.card σ) => ν) f
   have key := null_zero ν _ _ hP'
   rw [← hmp.measure_preimage_equiv] at key
-  convert key using 2
-  ext x
-  have hx : (MeasurableEquiv.piCongrLeft (fun _ => ℝ) f) x ∘ f = x := by
-    ext i; simp [MeasurableEquiv.piCongrLeft]
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, MvPolynomial.eval_rename, hx]
+  simpa [MeasurableEquiv.piCongrLeft, MvPolynomial.eval_rename, Function.comp_def] using key
 
 theorem mem_idx {κ d : ℕ} (j : Fin κ → ℕ) : j ∈ idx κ d ↔ ∑ i, j i ≤ d := by
   simp only [idx, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range, and_iff_right_iff_imp]

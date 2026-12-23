@@ -2,11 +2,6 @@ import OMAStatements.S_oeis_a310704
 
 namespace OMA.S_oeis_a310704
 
-
-
-
-
-
 /-- The vertex of class s in the cell (x, y) of the translation lattice is (x, y, s). -/
 abbrev V := ℤ × ℤ × Fin 5
 
@@ -46,27 +41,14 @@ theorem Bc_eq (i : Fin 10) : Bc i = (BcN i.val : ℤ) - 8 := rfl
 
 theorem Cc_eq (s : Fin 5) (i : Fin 10) : Cc s i = (CcN s.val i.val : ℤ) - 8 := rfl
 
-
 /-- The potential of facet i at v (facets in angular order around the growth polygon). -/
 def pot (v : V) (i : Fin 10) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 
 /-- The largest facet potential at v. -/
 def F (v : V) : ℤ := max (max (max (max (max (max (max (max (max (pot v 0) (pot v 1)) (pot v 2)) (pot v 3)) (pot v 4)) (pot v 5)) (pot v 6)) (pot v 7)) (pot v 8)) (pot v 9)
 
-theorem le_F0 (v : V) : pot v 0 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_refl _)))))))))
-theorem le_F1 (v : V) : pot v 1 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))))))
-theorem le_F2 (v : V) : pot v 2 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))))))
-theorem le_F3 (v : V) : pot v 3 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))))
-theorem le_F4 (v : V) : pot v 4 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))))
-theorem le_F5 (v : V) : pot v 5 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))
-theorem le_F6 (v : V) : pot v 6 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))
-theorem le_F7 (v : V) : pot v 7 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
-theorem le_F8 (v : V) : pot v 8 ≤ F v := le_max_of_le_left (le_max_right _ _)
-theorem le_F9 (v : V) : pot v 9 ≤ F v := le_max_right _ _
-
 theorem le_F (v : V) (i : Fin 10) : pot v i ≤ F v := by
-  fin_cases i
-  exacts [le_F0 v, le_F1 v, le_F2 v, le_F3 v, le_F4 v, le_F5 v, le_F6 v, le_F7 v, le_F8 v, le_F9 v]
+  fin_cases i <;> simp only [F, le_max_iff, le_refl, or_true, true_or, Fin.reduceFinMk]
 
 theorem F_le (v : V) (t : ℤ) (h0 : pot v 0 ≤ t) (h1 : pot v 1 ≤ t) (h2 : pot v 2 ≤ t) (h3 : pot v 3 ≤ t) (h4 : pot v 4 ≤ t) (h5 : pot v 5 ≤ t) (h6 : pot v 6 ≤ t) (h7 : pot v 7 ≤ t) (h8 : pot v 8 ≤ t) (h9 : pot v 9 ≤ t) : F v ≤ t :=
   max_le (max_le (max_le (max_le (max_le (max_le (max_le (max_le (max_le (h0) h1) h2) h3) h4) h5) h6) h7) h8) h9
@@ -287,17 +269,12 @@ theorem scl_eq (d : ℤ) (hd : 0 ≤ d) (h1 : (scl d).val ≤ 1) : d = (scl d).v
 next and the previous facet: kind 0 names an edge by its position in E; kind 1 is a corner point
 within F ≤ 9 (multipliers mu1, mu2, mu0); kinds 2 and 3 are a line of the next or the previous
 facet without lattice points (modulus g). -/
-def ruleT (s : ℕ) : ℕ :=
-  match s with
-  | 0 => 1104066879308153189769414877757972931995990509275672182228236173617606412144834869566985394596778096955373171490584765275877117769419154257108012560856911329918770492388284497048316780490924903236423595066608938002928267366609784810040211228252652213620973737218303766257341103195971776136431281791142768563011532922221169270621205376375278147551453191038916094727575879037568190267143829073427085683829230101224452555360357533739438401726605547013392853028646017672497105103318693462374931322831645258690499470436848003684270724163822692999515682401458642368026664286496301798775675598621304918282964393904263054500235820075753951025512596021755582761115887174845087172820068368318663876445550256049713708108102319240562321690943208579809019758152707849247644408573990179348687343650154115909540823031772538867295819461889054411504323688280498193176084399853184014543315760629861099711971046426990049026758475086128229228104387347273579845728646284801519343616715285608171553
-  | 1 => 1104066883356857658784622340979648006980798850938618571732336433890054608821325780279558507801329920836550006433246491390830310914135865186836803572030466753725478173726246900346562096600192427873257303121652820423222640516922544184975779281087815120436818900534588623710236717075350707073771271034137400103962016736042679681310060399189918258990646903198419963393216858102624647867793967381593465886931684308782198407905084960307986708986315041936816873934505538731471034222353436889726160681911034402188649770732321415074979450389823132721864505371905696057910838747112316970477719784235121673415606968154396545680789943852247444368678600750005432351389781354345550132898466295928114717625048522183379292438819857596743135244139387529162723171777351094604548474722857695714541260884969831068339876698483079970355771538290333004716625768541424090829569210679427964153054917293906569200602103988645809947596288368157756078545995142883612167839438419661415358185276265799485856
-  | 2 => 1104066891454266596815037267422998156950378106162881666839737117731253544942249208268392388654070605713975101946544765419789193083554576860655824405128880370656632501238299736403063490793863589022889628815097994665130390271929433176940416560397962995102001279676126253779936996401078863784628648510881907518658863042013555236258289673540797680951952871086072722801240071931728975791605243291860941492009172676888621368610043501067565930540368792910127017132776056437930092073143784564930170894529340904772217238838615719930619239092837452341432014504155012903741494435456589055724833569074504634412958265169217690898759732803051278891232454327868722133795598060148141998996497540625125420887572423820666836534269246989091683389677197678292662765198526571506449231439959056964048316484397644311161273255930013189078806730999186692786175158944937469427431485999349211908415474795575134766605149121203426447450179545374245882782364257873752340584465074936180690470971134856038433
-  | 3 => 1104066897527323300337848462256368115947297330643771610201882143085817807580266604440905615379273824105152167450846406117926490457511958292361984407874957727036217821159852531927626181853196139560226731752665118437033143090608362253390618343805930598062568095178377229286102594183046514437434849704709010818630233895377418163030923909015567837452372258707668037213375141672127226914498054490164064832195060433670979060090435930893534521719127565726733478494881344467000417847416866516791955359209179014053684563788528830018628106991846731637944763658612272629889381727336459790278679451422920736161975285200945398538940327751967350555372225001267967255926726193220501238165940596560977042503120101332790201121207719902599846475530914314965367330137277457734824673004543204169466622307455990748895535361097649844013710930329015547861184965972081959171651967578140996876381046861842530366854869501261010042975971721274696113141239620442227362880058510817016060056262316983978720
-  | 4 => 1104066905624732238368263388698860919397176111898502626853421483567941537129241627433688480264709130902233562210076322077109033497652636728643500737856789841597219213798184082690216283606906507589583107531200196870854140259215847356000521584126801477647219488394595084679215855723048565790554311456852822364093212671786465444817523804242590042112910458686437403702571154357063721562591800420299865069967414854910242321015155725093576280424229734727280027740382528896061238271300449593861927923890989173247906332066651576097887115168343051740553664491081767723239299146307035513937704466854769313352373661379835431262596995296014412831877138840960737592617680253886009251039512386158539366181716717739609026662831255240871452753572161980776452709583875449373544957306819020412078806273797824913472561352572874202776561615500828259768619359115373923846729162919538644044656183965889794095065278798979888391432918482205719021476221698156154873831311820111409794213544917509213280
-  | _ => 0
+def ruleT : ℕ := 107213677633565722669447697326595889665586454367906152822057740373953014159042723342463802921557250228570712006677233750389809520081332352987994834766338303627024586940304026793412020586339367812216778792002367938487151813404202145231793646674902982153488870781197823999974676340689560675861036276040631623271590404129441451527131375782357826070438573335525061356506425791858850091946048334735810254627228509132652837580754147685807184619970604578989880327290425887289486232645139342538857022497940862230951820001341786012267792519035281108639686200551842288822305233485637937510906865542830366086341624932696668047564689701387595147418378855371482283161040142327350750335829718
+def ruleV : ℕ := 62601704070444304085805417837800846839817839915056445850587139753909382684864860053439766314108520469949587181726508619316285291214597546709508329712940030236071027570099790086719780159433387157119500759759650676544028595665368735378725897249062511685023039488
+def ruleW (s k : ℕ) : ℕ := ruleV >>> (36 * (ruleT >>> (5 * (s * 90 + k)) % 2 ^ 5)) % 2 ^ 36
 
 def rd (s : Fin 5) (i : Fin 10) (c1 c2 : Fin 3) (f : ℕ) : ℤ :=
-  tget (ruleT s.val) 6 32 (((i.val * 3 + c1.val) * 3 + c2.val) * 6 + f)
+  tget (ruleW s.val (((i.val * 3 + c1.val) * 3 + c2.val))) 6 32 f
 
 def rk (s : Fin 5) (i : Fin 10) (c1 c2 : Fin 3) : ℕ := (rd s i c1 c2 0).toNat
 
@@ -664,7 +641,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
     show (F w).toNat + 1 = (F v).toNat
     omega
 
-
 /-! ## Counting the spheres
 
 The sphere F = n splits into pieces: class s and the first facet i attaining the maximum. The
@@ -823,7 +799,6 @@ def cf3 (i : Fin 10) (j : Fin 10) : ℤ := cf3N (j.val + 10 * i.val)
 def cf0N (k : ℕ) : ℤ := ctab 7092389953939868112996246806327134145520110679619467831888 2 0 k
 
 def cf0 (i : Fin 10) (j : Fin 10) : ℤ := cf0N (j.val + 10 * i.val)
-
 
 /-- The class-independent part of the certificate of (i, j): nonnegative multipliers whose
 combination of the gradients vanishes. -/
@@ -1444,42 +1419,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 4) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 4) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-- The closed form per residue of n mod 4, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (4 * k + 1) = 15 * k + 4 ∧
-    a (4 * k + 2) = 14 * k + 7 ∧
-    a (4 * k + 3) = 14 * k + 10 ∧
-    a (4 * k + 4) = 15 * k + 15 := by
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [b, if_neg (show ¬ (4 * k + 1 < 1) by omega),
-      show 4 * k + 1 - 1 = 4 * k by omega, dv, show (4 * k) / 4 = k by omega,
-      show (4 * k) % 4 = 0 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (4 * k + 2 < 1) by omega),
-      show 4 * k + 2 - 1 = 4 * k + 1 by omega, dv, show (4 * k + 1) / 4 = k by omega,
-      show (4 * k + 1) % 4 = 1 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (4 * k + 3 < 1) by omega),
-      show 4 * k + 3 - 1 = 4 * k + 2 by omega, dv, show (4 * k + 2) / 4 = k by omega,
-      show (4 * k + 2) % 4 = 2 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (4 * k + 4 < 1) by omega),
-      show 4 * k + 4 - 1 = 4 * k + 3 by omega, dv, show (4 * k + 3) / 4 = k by omega,
-      show (4 * k + 3) % 4 = 3 by omega]
-    rfl
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 7, 10, 15, 19, 21, 24, 30, 34, 35, 38, 45, 49, 49, 52, 60, 64, 63, 66, 75, 79, 77, 80, 90, 94, 91, 94, 105, 109, 105, 108, 120, 124, 119, 122, 135, 139, 133, 136, 150, 154, 147, 150, 165, 169, 161, 164, 180, 184] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 4 → (dv (t + 7) : ℤ) = (dv (t + 6) : ℤ) - (dv (t + 5) : ℤ) + (dv (t + 4) : ℤ) + (dv (t + 3) : ℤ) - (dv (t + 2) : ℤ) + (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1501,57 +1440,16 @@ theorem b_recur (q : ℕ) : (b (q + 8) : ℤ) = b (q + 7) - b (q + 6) + b (q + 5
     · exact recur_base q hq
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 4 := ⟨q - 4, by omega⟩
       have h0 : (b (v + 8) : ℤ) = b (v + 7) - b (v + 6) + b (v + 5) + b (v + 4) - b (v + 3) + b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
-      have s1 : b (v + 5) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (by omega)
-        rw [show v + 1 + 4 = v + 5 by omega,
-          show v + 1 - 1 = v + 0 by omega] at h
-        exact h
-      have s2 : b (v + 6) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (by omega)
-        rw [show v + 2 + 4 = v + 6 by omega,
-          show v + 2 - 1 = v + 1 by omega] at h
-        exact h
-      have s3 : b (v + 7) = b (v + 3) + dv (v + 2) := by
-        have h := b_step (v + 3) (by omega)
-        rw [show v + 3 + 4 = v + 7 by omega,
-          show v + 3 - 1 = v + 2 by omega] at h
-        exact h
-      have s4 : b (v + 8) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (by omega)
-        rw [show v + 4 + 4 = v + 8 by omega,
-          show v + 4 - 1 = v + 3 by omega] at h
-        exact h
-      have s5 : b (v + 9) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (by omega)
-        rw [show v + 5 + 4 = v + 9 by omega,
-          show v + 5 - 1 = v + 4 by omega] at h
-        exact h
-      have s6 : b (v + 10) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (by omega)
-        rw [show v + 6 + 4 = v + 10 by omega,
-          show v + 6 - 1 = v + 5 by omega] at h
-        exact h
-      have s7 : b (v + 11) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (by omega)
-        rw [show v + 7 + 4 = v + 11 by omega,
-          show v + 7 - 1 = v + 6 by omega] at h
-        exact h
-      have s8 : b (v + 12) = b (v + 8) + dv (v + 7) := by
-        have h := b_step (v + 8) (by omega)
-        rw [show v + 8 + 4 = v + 12 by omega,
-          show v + 8 - 1 = v + 7 by omega] at h
-        exact h
       have hd := drec v
-      show (b (v + 12) : ℤ) = b (v + 11) - b (v + 10) + b (v + 9) + b (v + 8) - b (v + 7) + b (v + 6) - b (v + 5)
-      omega
+      have s : ∀ k, (b (v + k + 1 + 4) : ℤ) = b (v + k + 1) + dv (v + k) := fun k => by
+        rw [b_step (v + k + 1) (by omega)]; simp
+      linear_combination (norm := ring_nf) s 7 - s 6 + s 5 - s 4 - s 3 + s 2 - s 1 + s 0 + h0 + hd
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 4) - a (n - 5) + a (n - 6) - a (n - 7) := by
   intro n hn
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 8 := ⟨n - 8, by omega⟩
-  rw [show q + 8 - 1 = q + 7 by omega, show q + 8 - 2 = q + 6 by omega, show q + 8 - 3 = q + 5 by omega, show q + 8 - 4 = q + 4 by omega, show q + 8 - 5 = q + 3 by omega, show q + 8 - 6 = q + 2 by omega, show q + 8 - 7 = q + 1 by omega]
-  simp only [a_eq_b]
-  exact b_recur q
+  simpa only [a_eq_b, Nat.reduceSubDiff] using b_recur q
 
 theorem bv0 : b 0 = 1 := by decide
 
@@ -1603,20 +1501,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X + 1) * (X
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 4) - a (n - 5) + a (n - 6) - a (n - 7) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 7, 10, 15, 19, 21, 24, 30, 34, 35, 38, 45, 49, 49, 52, 60, 64, 63, 66, 75, 79, 77, 80, 90, 94, 91, 94, 105, 109, 105, 108, 120, 124, 119, 122, 135, 139, 133, 136, 150, 154, 147, 150, 165, 169, 161, 164, 180, 184] := Count.controls
-
-/-- The step a(n + 4) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 4) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 4, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (4 * k + 1) = 15 * k + 4 ∧
-    a (4 * k + 2) = 14 * k + 7 ∧
-    a (4 * k + 3) = 14 * k + 10 ∧
-    a (4 * k + 4) = 15 * k + 15 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

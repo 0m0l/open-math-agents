@@ -20,7 +20,7 @@ theorem oddsum (j : ℕ) :
       intro i _
       split_ifs with h
       · rw [h.neg_one_pow]; ring
-      · rw [(Nat.not_even_iff_odd.1 h).neg_one_pow]; ring
+      · simp_all
     rw [Finset.sum_congr rfl this, ← Finset.sum_div, Finset.sum_sub_distrib, h1, h2]
     ring
   rw [Finset.sum_range_succ', Finset.sum_range_succ] at h3
@@ -29,8 +29,8 @@ theorem oddsum (j : ℕ) :
   apply Finset.sum_congr rfl
   intro a _
   by_cases h : Even a
-  · rw [if_pos h, if_neg (by rw [Nat.even_add_one]; exact not_not.2 h)]
-  · rw [if_neg h, if_pos (by rw [Nat.even_add_one]; exact h)]
+  · grind
+  · grind
 
 theorem key (j : ℕ) : coeff (2 * j) (sinOverX ^ 2) =
     (-1) ^ j * 2 ^ (2 * j + 1) / ((2 * j + 2).factorial : ℚ) := by
@@ -44,26 +44,17 @@ theorem key (j : ℕ) : coeff (2 * j) (sinOverX ^ 2) =
     simp only [sinOverX, coeff_mk, sin, Algebra.algebraMap_self, RingHom.id_apply]
     by_cases h : Even a
     · obtain ⟨b, rfl⟩ := h
-      have e1 : ¬ Even (b + b + 1) := by rw [Nat.even_add_one]; exact not_not.2 ⟨b, rfl⟩
-      have e2 : ¬ Even (2 * j - (b + b) + 1) := by
-        rw [Nat.even_add_one, not_not]; exact ⟨j - b, by omega⟩
+      have e1 : ¬ Even (b + b + 1) := by simp
+      have e2 : ¬ Even (2 * j - (b + b) + 1) := by grind
       rw [if_neg e1, if_neg e2, if_pos ⟨b, rfl⟩, show (b + b + 1) / 2 = b by omega,
         show (2 * j - (b + b) + 1) / 2 = j - b by omega]
-      have hc := Nat.choose_mul_factorial_mul_factorial (show b + b + 1 ≤ 2 * j + 2 by omega)
-      rw [show 2 * j + 2 - (b + b + 1) = 2 * j - (b + b) + 1 by omega] at hc
-      have hc' : ((2 * j + 2).choose (b + b + 1) : ℚ) * ((b + b + 1).factorial : ℚ) *
-          ((2 * j - (b + b) + 1).factorial : ℚ) = ((2 * j + 2).factorial : ℚ) := by exact_mod_cast hc
+      rw [Nat.cast_choose ℚ (by omega : b + b + 1 ≤ 2 * j + 2),
+        show 2 * j + 2 - (b + b + 1) = 2 * j - (b + b) + 1 by omega]
       have hpow : ((-1 : ℚ) ^ b) * (-1) ^ (j - b) = (-1) ^ j := by
         rw [← pow_add, show b + (j - b) = j by omega]
-      have f1 : ((b + b + 1).factorial : ℚ) ≠ 0 := by positivity
-      have f2 : ((2 * j - (b + b) + 1).factorial : ℚ) ≠ 0 := by positivity
-      have f0 : ((2 * j + 2).choose (b + b + 1) : ℚ) ≠ 0 := by
-        exact_mod_cast (Nat.choose_pos (by omega)).ne'
-      rw [← hc', ← hpow]
-      field_simp
-    · have e1 : Even (a + 1) := by rw [Nat.even_add_one]; exact h
-      rw [if_pos e1, if_neg h]
-      simp
+      rw [← hpow]
+      field_simp <;> ring
+    · grind
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, oddsum]
   ring
 
@@ -128,4 +119,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a117972.main := by
         exact (hcop _).symm)
     push_cast at this ⊢
     exact this
-  rw [hden, hnum, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, Nat.abs_cast]
+  simp_all

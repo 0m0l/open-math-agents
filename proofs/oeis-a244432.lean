@@ -26,12 +26,9 @@ private theorem shift_dL : shift (derivative ℚ L) = 1 := by
   rcases n with _ | _ | n
   · norm_num [coeff_dL, pell]
   · norm_num [coeff_dL, pell]
-  · have h₁ : 1 ≤ n + 2 := by omega
-    have h₂ : 2 ≤ n + 2 := by omega
-    have h₃ : n + 2 - 1 = n + 1 := by omega
-    have h₄ : n + 2 - 2 = n := by omega
-    simp only [show n + 2 ≠ 0 by omega, if_false, h₁, h₂, if_true, h₃, h₄, coeff_dL]
-    rw [show pell (n + 2 + 1) = 2 * pell (n + 2) + pell (n + 1) from pell.eq_3 (n + 1)]
+  · simp (disch := omega) only [if_pos, if_neg, coeff_dL,
+      show n + 2 - 1 = n + 1 by omega]
+    rw [pell.eq_3 (n + 1)]
     push_cast
     ring
 
@@ -39,20 +36,14 @@ private theorem L_zero : constantCoeff L = 0 := by simp [L]
 
 /-- The Pell recurrence gives the first-order differential equation for the e.g.f. -/
 private theorem equation : shift (derivative ℚ F) = F := by
-  have hs := HasSubst.of_constantCoeff_zero' L_zero
-  change shift (derivative ℚ ((PowerSeries.exp ℚ).subst L)) = F
-  rw [derivative_subst hs, derivative_exp]
-  change shift (F * derivative ℚ L) = F
+  rw [F, derivative_subst (HasSubst.of_constantCoeff_zero' L_zero), derivative_exp]
   calc
     shift (F * derivative ℚ L) = F * shift (derivative ℚ L) := by unfold shift; ring
-    _ = F := by rw [shift_dL, mul_one]
+    _ = F := by simp [shift_dL]
 
 private theorem a_zero : a 0 = 1 := by
-  change ((0 : ℕ).factorial : ℚ) * coeff 0 F = 1
-  simp only [Nat.factorial_zero, Nat.cast_one, one_mul]
-  change coeff 0 ((PowerSeries.exp ℚ).subst L) = 1
-  rw [coeff_subst' (HasSubst.of_constantCoeff_zero' L_zero)]
-  rw [finsum_eq_single _ 0]
+  rw [a, Nat.factorial_zero, Nat.cast_one, one_mul,
+    coeff_subst' (HasSubst.of_constantCoeff_zero' L_zero), finsum_eq_single _ 0]
   · simp
   · intro n hn
     simp [coeff_zero_eq_constantCoeff, L_zero, zero_pow hn]
@@ -99,9 +90,7 @@ private abbrev seq := run (0 : ℤ) 1 1
 private theorem seq_rec (n : ℕ) :
     seq (n + 2) = (2 * ((n : ℤ) + 1) + 1) * seq (n + 1) +
       ((n : ℤ) + 1) * n * seq n := by
-  change (2 * (0 + (n : ℤ) + 1) + 1) * seq (n + 1) +
-    (0 + (n : ℤ) + 1) * (0 + (n : ℤ)) * seq n = _
-  simp
+  simpa only [zero_add] using run.eq_3 (0 : ℤ) 1 1 n
 
 private theorem a_seq : ∀ n : ℕ, a n = (seq n : ℚ)
   | 0 => a_zero
@@ -135,32 +124,15 @@ outputs at offsets seven and eight, for any two starting values. -/
 private theorem block (k : ℕ) (x y : ℤ) :
     (7 : ℤ) ∣ run ((7 * k : ℕ) : ℤ) x y 7 ∧
     (7 : ℤ) ∣ run ((7 * k : ℕ) : ℤ) x y 8 := by
-  have base : ((↑(7 * k : ℕ) : ℤ) : ZMod 7) = 0 := by
-    push_cast
-    rw [show (7 : ZMod 7) = 0 by decide, zero_mul]
-  have shiftCast (i : ℕ) :
-      (↑(run ((7 * k : ℕ) : ℤ) x y i) : ZMod 7) =
-      (↑(run (0 : ℤ) x y i) : ZMod 7) := by
-    change Int.castRingHom (ZMod 7) _ = Int.castRingHom (ZMod 7) _
-    rw [run_map, run_map]
-    change run ((↑(7 * k : ℕ) : ℤ) : ZMod 7) (↑x) (↑y) i =
-      run ((0 : ℤ) : ZMod 7) (↑x) (↑y) i
-    rw [base, Int.cast_zero]
-  have h₇ : run (0 : ℤ) x y 7 = 7 * (40603 * y) := by
-    norm_num [run]
-    ring
-  have h₈ : run (0 : ℤ) x y 8 = 7 * (720327 * y) := by
-    norm_num [run]
-    ring
-  constructor
-  · apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 7).mp
-    rw [shiftCast, h₇, Int.cast_mul]
-    push_cast
-    rw [show (7 : ZMod 7) = 0 by decide, zero_mul]
-  · apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ 7).mp
-    rw [shiftCast, h₈, Int.cast_mul]
-    push_cast
-    rw [show (7 : ZMod 7) = 0 by decide, zero_mul]
+  let cast := Int.castRingHom (ZMod 7)
+  have base : cast (↑(7 * k : ℕ)) = 0 := by
+    change ((↑(7 * k : ℕ) : ℤ) : ZMod 7) = 0
+    simp [Nat.cast_mul, show (7 : ZMod 7) = 0 by decide]
+  have outputs : ∀ u v : ZMod 7, run 0 u v 7 = 0 ∧ run 0 u v 8 = 0 := by decide
+  refine And.imp (ZMod.intCast_zmod_eq_zero_iff_dvd _ 7).mp
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ 7).mp ?_
+  change cast _ = 0 ∧ cast _ = 0
+  simpa only [run_map, base] using outputs (cast x) (cast y)
 
 private theorem block_ind (k : ℕ) :
     (7 : ℤ) ^ k ∣ seq (7 * k) ∧ (7 : ℤ) ^ k ∣ seq (7 * k + 1) := by
@@ -170,13 +142,12 @@ private theorem block_ind (k : ℕ) :
     obtain ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ := ih
     obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := block k x y
     have step := seq_shift (7 * k) ((7 : ℤ) ^ k) x y hx hy
-    have h₇ : 7 * (k + 1) = 7 * k + 7 := by omega
-    have h₈ : 7 * (k + 1) + 1 = 7 * k + 8 := by omega
+    rw [Nat.mul_succ, Nat.add_assoc, pow_succ]
     constructor
     · refine ⟨u, ?_⟩
-      rw [h₇, step, hu, pow_succ, mul_assoc]
+      rw [step, hu, mul_assoc]
     · refine ⟨v, ?_⟩
-      rw [h₈, step, hv, pow_succ, mul_assoc]
+      rw [step, hv, mul_assoc]
 
 theorem result : type_of% @OMA.S_oeis_a244432.main := by
   intro k _ n hn

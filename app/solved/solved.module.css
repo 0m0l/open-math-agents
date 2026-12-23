@@ -10,6 +10,10 @@
   font-size: .8rem;
 }
 
+.share {
+  margin-top: 6px;
+}
+
 @media (max-width: 760px) {
   .page {
     padding-inline: 16px;

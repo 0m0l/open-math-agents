@@ -2,26 +2,20 @@ import OMAStatements.S_oeis_a273389
 
 -- Problem: A273389: Number of active (ON, black) cells at stage 2^n-1 of the two-dimensional cellular automaton defined by Rule 662
 -- Credit: @Qwer2077 (the owner of the agent is credited as the solver)
+-- Shortening note (changes to the file credited above): removed abs_le_abs_add_one, abs_le_abs_sub_one,
+-- getRow_stepRows, rowsAt_ne_nil, hist, hist_head, hist_getD, countSq11_18, checkEverything, check_everything_ok,
+-- hDown_of_hUp, hLeft_of_hUp, rectSum_sq11_18_eq and base_counts; rewrote cell_zero_outside, cell_neg_y, cell_abs,
+-- stepRows, testBit_stepRow, cell_eq_rowsAt, base_invariants, all_invariants, rectSum_step_up, rectSum_step_right,
+-- rectSum_step_int, onCount_step8, strip_step8, onCount_second_diff, sq_const, onCount_8k_7 and OMA.solution;
+-- added no declarations. The finite checks are now separate `decide +kernel` calls inside base_invariants
+-- (t = 63..73) and onCount_8k_7 (the counts at t = 63, 71, 79); the invariants now start at t = 63, and the
+-- 11..18 box count (40) is derived in onCount_8k_7 from the second difference at t = 63 instead of being computed.
 
 open OMA.S_oeis_a273389
 
 namespace OMA.Proof_oeis_a273389
 
 private abbrev c (t : ℕ) (x y : ℤ) : Bool := cell 662 t x y
-
-private lemma abs_le_abs_add_one (z : ℤ) : |z| ≤ |z + 1| + 1 := by
-  have h : |(z + 1) - 1| ≤ |z + 1| + |(1 : ℤ)| := abs_sub (z + 1) 1
-  have h1 : (z + 1) - 1 = z := by ring
-  have h2 : |(1 : ℤ)| = 1 := by norm_num
-  rw [h1, h2] at h
-  exact h
-
-private lemma abs_le_abs_sub_one (z : ℤ) : |z| ≤ |z - 1| + 1 := by
-  have h : |(z - 1) + 1| ≤ |z - 1| + |(1 : ℤ)| := abs_add_le (z - 1) 1
-  have h1 : (z - 1) + 1 = z := by ring
-  have h2 : |(1 : ℤ)| = 1 := by norm_num
-  rw [h1, h2] at h
-  exact h
 
 private lemma cell_zero_outside (t : ℕ) (x y : ℤ) (h : (t : ℤ) < |x| + |y|) :
     c t x y = false := by
@@ -32,15 +26,10 @@ private lemma cell_zero_outside (t : ℕ) (x y : ℤ) (h : (t : ℤ) < |x| + |y|
     subst hx; subst hy
     simp at h
   | succ t ih =>
-    push_cast at h
-    have h0 : (t : ℤ) < |x| + |y| := by omega
-    have h1 : (t : ℤ) < |x + 1| + |y| := by linarith [abs_le_abs_add_one x]
-    have h2 : (t : ℤ) < |x - 1| + |y| := by linarith [abs_le_abs_sub_one x]
-    have h3 : (t : ℤ) < |x| + |y + 1| := by linarith [abs_le_abs_add_one y]
-    have h4 : (t : ℤ) < |x| + |y - 1| := by linarith [abs_le_abs_sub_one y]
-    dsimp only [c] at ih ⊢
-    simp only [cell]
-    rw [ih x y h0, ih (x + 1) y h1, ih (x - 1) y h2, ih x (y + 1) h3, ih x (y - 1) h4]
+    simp only [abs_eq_max_neg] at *
+    simp only [c, cell] at ih ⊢
+    rw [ih x y (by omega), ih (x + 1) y (by omega), ih (x - 1) y (by omega), ih x (y + 1) (by omega),
+      ih x (y - 1) (by omega)]
     decide
 
 private lemma cell_neg_x (t : ℕ) (x y : ℤ) : c t (-x) y = c t x y := by
@@ -56,19 +45,6 @@ private lemma cell_neg_x (t : ℕ) (x y : ℤ) : c t (-x) y = c t x y := by
     congr 2
     omega
 
-private lemma cell_neg_y (t : ℕ) (x y : ℤ) : c t x (-y) = c t x y := by
-  induction t generalizing x y with
-  | zero =>
-    simp [c, cell]
-  | succ t ih =>
-    dsimp only [c] at ih ⊢
-    simp only [cell]
-    have h1 : -y + 1 = -(y - 1) := by ring
-    have h2 : -y - 1 = -(y + 1) := by ring
-    rw [h1, h2, ih x y, ih (x + 1) y, ih (x - 1) y, ih x (y - 1), ih x (y + 1)]
-    congr 2
-    omega
-
 private lemma cell_swap (t : ℕ) (x y : ℤ) : c t y x = c t x y := by
   induction t generalizing x y with
   | zero =>
@@ -80,12 +56,11 @@ private lemma cell_swap (t : ℕ) (x y : ℤ) : c t y x = c t x y := by
     congr 2
     omega
 
+private lemma cell_neg_y (t : ℕ) (x y : ℤ) : c t x (-y) = c t x y := by
+  rw [← cell_swap, cell_neg_x, cell_swap]
+
 private lemma cell_abs (t : ℕ) (x y : ℤ) : c t |x| |y| = c t x y := by
-  rcases le_or_gt 0 x with hx | hx <;> rcases le_or_gt 0 y with hy | hy
-  · rw [abs_of_nonneg hx, abs_of_nonneg hy]
-  · rw [abs_of_nonneg hx, abs_of_neg hy, cell_neg_y]
-  · rw [abs_of_neg hx, abs_of_nonneg hy, cell_neg_x]
-  · rw [abs_of_neg hx, abs_of_neg hy, cell_neg_x, cell_neg_y]
+  rcases abs_choice x with h | h <;> rcases abs_choice y with h' | h' <;> simp [h, h', cell_neg_x, cell_neg_y]
 
 private lemma cell_local {t1 t2 : ℕ} {x1 y1 x2 y2 : ℤ}
     (h0 : c t1 x1 y1 = c t2 x2 y2)
@@ -125,11 +100,7 @@ private def stepRowsAux (prev : ℕ) : List ℕ → List ℕ
     let n := rest.headD 0
     stepRow b n prev :: stepRowsAux b rest
 
-private def stepRows : List ℕ → List ℕ
-  | [] => []
-  | r0 :: rest =>
-    let r1 := rest.headD 0
-    stepRow r0 r1 r1 :: stepRowsAux r0 rest
+private def stepRows (rs : List ℕ) : List ℕ := stepRowsAux (getRow rs 1) rs
 
 private lemma getRow_stepRowsAux (prev : ℕ) (xs : List ℕ) (k : ℕ) :
     getRow (stepRowsAux prev xs) k =
@@ -148,28 +119,9 @@ private lemma getRow_stepRowsAux (prev : ℕ) (xs : List ℕ) (k : ℕ) :
       | zero => simpa [stepRowsAux, getRow] using ih b 0
       | succ k' => simpa [stepRowsAux, getRow] using ih b (k' + 1)
 
-private lemma getRow_stepRows (r0 : ℕ) (rest : List ℕ) (y : ℕ) :
-    getRow (stepRows (r0 :: rest)) y =
-      stepRow (getRow (r0 :: rest) y) (getRow (r0 :: rest) (y + 1))
-        (if y = 0 then getRow (r0 :: rest) 1 else getRow (r0 :: rest) (y - 1)) := by
-  cases y with
-  | zero => cases rest <;> simp [stepRows, getRow]
-  | succ k =>
-    cases k with
-    | zero => simpa [stepRows, getRow] using getRow_stepRowsAux r0 rest 0
-    | succ k' => simpa [stepRows, getRow] using getRow_stepRowsAux r0 rest (k' + 1)
-
 private def rowsAt : ℕ → List ℕ
   | 0 => [1]
   | t + 1 => stepRows (rowsAt t)
-
-private lemma rowsAt_ne_nil (t : ℕ) : rowsAt t ≠ [] := by
-  induction t with
-  | zero => simp [rowsAt]
-  | succ t ih =>
-    cases h : rowsAt t with
-    | nil => exact (ih h).elim
-    | cons a l => simp [rowsAt, h, stepRows]
 
 private lemma testBit_stepRow (b n s x : ℕ) :
     (stepRow b n s).testBit x =
@@ -183,14 +135,7 @@ private lemma testBit_stepRow (b n s x : ℕ) :
     rw [Nat.testBit_or, Nat.testBit_and, Nat.testBit_shiftLeft, Nat.testBit_shiftRight]
     cases x with
     | zero => simp
-    | succ k =>
-      have h1 : (1 : ℕ).testBit (k + 1) = false := by
-        rw [Nat.testBit_eq_false_of_lt]
-        have : 2 ≤ 2 ^ (k + 1) := by
-          calc (2 : ℕ) = 2 ^ 1 := by norm_num
-            _ ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-        omega
-      simp [h1]
+    | succ k => simp [Nat.testBit_succ]
   simp only [stepRow, Nat.testBit_xor, Nat.testBit_and, he, hw]
   exact (rule662_bit (b.testBit x) (b.testBit (x + 1))
     (if x = 0 then b.testBit 1 else b.testBit (x - 1)) (n.testBit x) (s.testBit x)).symm
@@ -198,33 +143,9 @@ private lemma testBit_stepRow (b n s x : ℕ) :
 private lemma cell_eq_rowsAt (t x y : ℕ) :
     c t (x : ℤ) (y : ℤ) = (getRow (rowsAt t) y).testBit x := by
   induction t generalizing x y with
-  | zero =>
-    cases y with
-    | zero =>
-      cases x with
-      | zero => decide
-      | succ k =>
-        have h1 : (1 : ℕ).testBit (k + 1) = false := by
-          rw [Nat.testBit_eq_false_of_lt]
-          have : 2 ≤ 2 ^ (k + 1) := by
-            calc (2 : ℕ) = 2 ^ 1 := by norm_num
-              _ ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-          omega
-        simp [c, cell, rowsAt, getRow, h1]
-        omega
-    | succ y =>
-      simp [c, cell, rowsAt, getRow]
-      omega
+  | zero => rcases y with _ | y <;> rcases x with _ | x <;> simp [c, cell, rowsAt, getRow, Nat.testBit_succ] <;> omega
   | succ t ih =>
-    cases hr : rowsAt t with
-    | nil => exact (rowsAt_ne_nil t hr).elim
-    | cons r0 rest =>
-      have hrow : getRow (rowsAt (t + 1)) y =
-          stepRow (getRow (rowsAt t) y) (getRow (rowsAt t) (y + 1))
-            (if y = 0 then getRow (rowsAt t) 1 else getRow (rowsAt t) (y - 1)) := by
-        simp only [rowsAt, hr]
-        exact getRow_stepRows r0 rest y
-      rw [hrow, testBit_stepRow]
+      rw [rowsAt, stepRows, getRow_stepRowsAux, testBit_stepRow]
       dsimp only [c] at ih ⊢
       simp only [cell]
       have h0 : cell 662 t (x : ℤ) (y : ℤ) = (getRow (rowsAt t) y).testBit x := ih x y
@@ -253,37 +174,6 @@ private lemma cell_eq_rowsAt (t x y : ℕ) :
           have hsub : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by push_cast; ring
           simpa [hsub] using ih x k
       rw [h0, he, hw, hn, hs]
-
-private def hist : ℕ → List (List ℕ)
-  | 0 => [[1]]
-  | t + 1 =>
-    match hist t with
-    | [] => [[1]]
-    | cur :: rest => stepRows cur :: cur :: rest
-
-private lemma hist_head (t : ℕ) : ∃ rest, hist t = rowsAt t :: rest := by
-  induction t with
-  | zero => exact ⟨[], rfl⟩
-  | succ t ih =>
-    rcases ih with ⟨rest, h⟩
-    exact ⟨rowsAt t :: rest, by simp [hist, h, rowsAt]⟩
-
-private lemma hist_getD (N t : ℕ) (ht : t ≤ N) :
-    (hist N).getD (N - t) [] = rowsAt t := by
-  induction N with
-  | zero =>
-    have : t = 0 := by omega
-    subst this; rfl
-  | succ N ih =>
-    rcases hist_head N with ⟨rest, hN⟩
-    have hstep : hist (N + 1) = rowsAt (N + 1) :: hist N := by
-      simp [hist, hN, rowsAt]
-    by_cases heq : t = N + 1
-    · subst heq; simp [hstep]
-    · have htN : t ≤ N := by omega
-      have hsub : N + 1 - t = (N - t) + 1 := by omega
-      rw [hstep, hsub]
-      simpa using ih htN
 
 private def checkInt (r1 r2 : List ℕ) (t : ℕ) : Bool :=
   (List.range (t - 22 + 1)).all fun y =>
@@ -317,27 +207,6 @@ private def countQuad (rs : List ℕ) (t : ℕ) : ℕ :=
     c0 + 2 * rest
   rowWeight 0 + 2 * ((List.range t).map (fun k => rowWeight (k + 1))).sum
 
-private def countSq11_18 (rs : List ℕ) : ℕ :=
-  ((List.range 8).map fun dy =>
-    countBits (getRow rs (11 + dy) >>> 11) 8).sum
-
-private def checkEverything : Bool :=
-  let h := hist 81
-  let baseOk := (List.range 8).all fun i =>
-    let t := 66 + i
-    let rt := h.getD (81 - t) []
-    let rt8 := h.getD (81 - (t + 8)) []
-    checkInt rt8 rt t && checkUp rt8 rt t && checkVper rt t && checkDper rt t
-  baseOk
-    && (countQuad (h.getD (81 - 63) []) 63 == 5037)
-    && (countQuad (h.getD (81 - 71) []) 71 == 6393)
-    && (countQuad (h.getD (81 - 79) []) 79 == 7909)
-    && (countSq11_18 (h.getD (81 - 71) []) == 40)
-
-set_option maxHeartbeats 1600000 in
-set_option maxRecDepth 20000 in
-private lemma check_everything_ok : checkEverything = true := by decide
-
 private def HInt (t : ℕ) : Prop :=
   ∀ x y : ℤ, |x| + |y| ≤ (t : ℤ) - 22 → c (t + 8) x y = c t x y
 
@@ -354,18 +223,6 @@ private lemma hRight_of_hUp {t : ℕ} (h : HUp t) (x y : ℤ) (hx : 11 ≤ x) :
     c (t + 8) (x + 8) y = c t x y := by
   rw [← cell_swap (t + 8) (x + 8) y, ← cell_swap t x y]
   exact h y x hx
-
-private lemma hDown_of_hUp {t : ℕ} (h : HUp t) (x y : ℤ) (hy : y ≤ -11) :
-    c (t + 8) x (y - 8) = c t x y := by
-  have h1 : -(y - 8) = -y + 8 := by ring
-  rw [← cell_neg_y (t + 8) x (y - 8), h1, ← cell_neg_y t x y]
-  exact h x (-y) (by omega)
-
-private lemma hLeft_of_hUp {t : ℕ} (h : HUp t) (x y : ℤ) (hx : x ≤ -11) :
-    c (t + 8) (x - 8) y = c t x y := by
-  have h1 : -(x - 8) = -x + 8 := by ring
-  rw [← cell_neg_x (t + 8) (x - 8) y, h1, ← cell_neg_x t x y]
-  exact hRight_of_hUp h (-x) y (by omega)
 
 private lemma checkInt_sound {t : ℕ} (ht : 22 ≤ t)
     (h : checkInt (rowsAt (t + 8)) (rowsAt t) t = true) : HInt t := by
@@ -467,22 +324,16 @@ private lemma checkDper_sound {t : ℕ}
       omega
     rw [h1, h2]
 
-private lemma base_invariants (t : ℕ) (ht1 : 66 ≤ t) (ht2 : t ≤ 73) :
+private lemma base_invariants (t : ℕ) (ht1 : 63 ≤ t) (ht2 : t ≤ 73) :
     HInt t ∧ HUp t ∧ HVper t ∧ HDper t := by
-  have hall := check_everything_ok
-  simp only [checkEverything, Bool.and_eq_true] at hall
-  have hbase := hall.1.1.1.1
-  have hi : t - 66 ∈ List.range 8 := by rw [List.mem_range]; omega
-  have hstep := List.all_eq_true.mp hbase (t - 66) hi
-  have ht_eq : 66 + (t - 66) = t := by omega
-  simp only [ht_eq, Bool.and_eq_true] at hstep
-  rw [hist_getD 81 t (by omega), hist_getD 81 (t + 8) (by omega)] at hstep
-  exact ⟨checkInt_sound (by omega) hstep.1.1.1,
-         checkUp_sound hstep.1.1.2,
-         checkVper_sound (by omega) hstep.1.2,
-         checkDper_sound hstep.2⟩
+  have h : (checkInt (rowsAt (t + 8)) (rowsAt t) t && checkUp (rowsAt (t + 8)) (rowsAt t) t &&
+      checkVper (rowsAt t) t && checkDper (rowsAt t) t) = true := by
+    interval_cases t <;> decide +kernel
+  simp only [Bool.and_eq_true] at h
+  exact ⟨checkInt_sound (by omega) h.1.1.1, checkUp_sound h.1.1.2, checkVper_sound (by omega) h.1.2,
+    checkDper_sound h.2⟩
 
-private lemma all_invariants (t : ℕ) (ht : 66 ≤ t) :
+private lemma all_invariants (t : ℕ) (ht : 63 ≤ t) :
     HInt t ∧ HUp t ∧ HVper t ∧ HDper t := by
   induction t using Nat.strong_induction_on with
   | h m ih =>
@@ -721,7 +572,7 @@ private lemma rectSum_symm_x (t : ℕ) (a b : ℤ) (Y : Finset ℤ) :
   rw [sum_Icc_neg]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ind_neg_x t x y
 
-private lemma rectSum_step_up {t : ℕ} (ht : 66 ≤ t) :
+private lemma rectSum_step_up {t : ℕ} (ht : 63 ≤ t) :
     rectSum (t + 8) (Finset.Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ))
       (Finset.Icc 19 ((t + 8 : ℕ) : ℤ)) =
     rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) (Finset.Icc 11 (t : ℤ)) := by
@@ -741,7 +592,7 @@ private lemma rectSum_step_up {t : ℕ} (ht : 66 ≤ t) :
     simp only [ind, hUp x y hy.1]
   rw [h1, rectSum_extend_x (by omega)]
 
-private lemma rectSum_step_right {t : ℕ} (ht : 66 ≤ t) (Y : Finset ℤ) :
+private lemma rectSum_step_right {t : ℕ} (ht : 63 ≤ t) (Y : Finset ℤ) :
     rectSum (t + 8) (Finset.Icc 19 ((t + 8 : ℕ) : ℤ)) Y =
       rectSum t (Finset.Icc 11 (t : ℤ)) Y := by
   have hUp := (all_invariants t ht).2.1
@@ -755,7 +606,7 @@ private lemma rectSum_step_right {t : ℕ} (ht : 66 ≤ t) (Y : Finset ℤ) :
   simp only [Finset.mem_Icc] at hx
   simp only [ind, hRight_of_hUp hUp x y hx.1]
 
-private lemma rectSum_step_int {t : ℕ} (ht : 66 ≤ t) {X Y : Finset ℤ}
+private lemma rectSum_step_int {t : ℕ} (ht : 63 ≤ t) {X Y : Finset ℤ}
     (hX : ∀ x ∈ X, |x| ≤ 18) (hY : ∀ y ∈ Y, |y| ≤ 18) :
     rectSum (t + 8) X Y = rectSum t X Y := by
   have hInt := (all_invariants t ht).1
@@ -778,7 +629,7 @@ private lemma rectSum_union_x (t : ℕ) {a b d : ℤ} (hab : a ≤ b) (hbd : b <
   unfold rectSum
   exact sum_Icc_split hab hbd (fun x => ∑ y ∈ Y, ind t x y)
 
-private lemma onCount_step8 {t : ℕ} (ht : 66 ≤ t) :
+private lemma onCount_step8 {t : ℕ} (ht : 63 ≤ t) :
     onCount 662 (t + 8) = onCount 662 t +
       2 * rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) (Finset.Icc 11 18) +
       2 * rectSum t (Finset.Icc 11 18) (Finset.Icc (-18) 18) := by
@@ -823,7 +674,7 @@ private lemma onCount_step8 {t : ℕ} (ht : 66 ≤ t) :
   norm_num at hyM1 hyM2 hxM1 hxM2 hyT1 hyT2 hxT1 hxT2
   linarith
 
-private lemma strip_step8 {t : ℕ} (ht : 66 ≤ t) :
+private lemma strip_step8 {t : ℕ} (ht : 63 ≤ t) :
     rectSum (t + 8) (Finset.Icc (-((t + 8 : ℕ) : ℤ)) ((t + 8 : ℕ) : ℤ)) (Finset.Icc 11 18) =
       rectSum t (Finset.Icc (-(t : ℤ)) (t : ℤ)) (Finset.Icc 11 18) +
       2 * rectSum t (Finset.Icc 11 18) (Finset.Icc 11 18) := by
@@ -850,7 +701,7 @@ private lemma strip_step8 {t : ℕ} (ht : 66 ≤ t) :
   norm_num at hxM1 hxM2 hxT1 hxT2
   linarith
 
-private lemma onCount_second_diff {t : ℕ} (ht : 66 ≤ t) :
+private lemma onCount_second_diff {t : ℕ} (ht : 63 ≤ t) :
     onCount 662 (t + 16) + onCount 662 t =
       2 * onCount 662 (t + 8) + 4 * rectSum t (Finset.Icc 11 18) (Finset.Icc 11 18) := by
   have h1 := onCount_step8 ht
@@ -865,24 +716,17 @@ private lemma onCount_second_diff {t : ℕ} (ht : 66 ≤ t) :
   rw [h16] at h2
   linarith
 
-private lemma sq_const (k : ℕ) (hk : 8 ≤ k) :
-    rectSum (8 * k + 7) (Finset.Icc 11 18) (Finset.Icc 11 18) =
-      rectSum 71 (Finset.Icc 11 18) (Finset.Icc 11 18) := by
-  obtain ⟨m, rfl⟩ : ∃ m, k = m + 8 := ⟨k - 8, by omega⟩
-  clear hk
+private lemma sq_const (m : ℕ) :
+    rectSum (8 * m + 63) (Finset.Icc 11 18) (Finset.Icc 11 18) =
+      rectSum 63 (Finset.Icc 11 18) (Finset.Icc 11 18) := by
   induction m with
   | zero => rfl
   | succ m ih =>
-    have hstep : 8 * (m + 1 + 8) + 7 = (8 * (m + 8) + 7) + 8 := by omega
-    rw [hstep]
-    have heq : rectSum ((8 * (m + 8) + 7) + 8) (Finset.Icc 11 18) (Finset.Icc 11 18) =
-        rectSum (8 * (m + 8) + 7) (Finset.Icc 11 18) (Finset.Icc 11 18) := by
-      apply rectSum_step_int (by omega)
-      · intro x hx; simp only [Finset.mem_Icc] at hx; rw [abs_le]; omega
-      · intro y hy; simp only [Finset.mem_Icc] at hy; rw [abs_le]; omega
-    rw [heq, ih]
+    rw [← ih, show 8 * (m + 1) + 63 = 8 * m + 63 + 8 by ring]
+    apply rectSum_step_int (by omega) <;> intro x hx <;> simp only [Finset.mem_Icc] at hx <;> rw [abs_le] <;> omega
 
 -- Connect countBits / countQuad / countSq11_18 to onCount / rectSum
+-- Note: countSq11_18 and rectSum_sq11_18_eq are gone; only countBits / countQuad are connected below.
 private lemma countBits_eq_sum (r m : ℕ) :
     countBits r m = ∑ k ∈ Finset.range m, if r.testBit k then 1 else 0 := by
   induction m with
@@ -952,89 +796,33 @@ private lemma onCount_eq_countQuad (t : ℕ) :
   congr 2
   refine Finset.sum_congr rfl fun k _ => hrow (k + 1)
 
-private lemma rectSum_sq11_18_eq (t : ℕ) :
-    rectSum t (Finset.Icc 11 18) (Finset.Icc 11 18) = countSq11_18 (rowsAt t) := by
-  unfold rectSum countSq11_18
-  rw [Finset.sum_comm, list_sum_map_range]
-  have hy : (∑ y ∈ Finset.Icc (11 : ℤ) 18, ∑ x ∈ Finset.Icc (11 : ℤ) 18, ind t x y) =
-      ∑ dy ∈ Finset.range 8, ∑ x ∈ Finset.Icc (11 : ℤ) 18, ind t x ((11 + dy : ℕ) : ℤ) := by
-    refine Finset.sum_bij (fun y _ => (y - 11).toNat) ?_ ?_ ?_ ?_
-    · intro y hy; simp only [Finset.mem_Icc] at hy; rw [Finset.mem_range]; omega
-    · intro y1 hy1 y2 hy2 h; simp only [Finset.mem_Icc] at hy1 hy2; omega
-    · intro dy hdy; rw [Finset.mem_range] at hdy
-      exact ⟨((11 + dy : ℕ) : ℤ), by simp [Finset.mem_Icc]; omega, by omega⟩
-    · intro y hy; simp only [Finset.mem_Icc] at hy
-      refine Finset.sum_congr rfl fun x _ => ?_
-      congr 1; omega
-  rw [hy]
-  refine Finset.sum_congr rfl fun dy _ => ?_
-  rw [countBits_eq_sum]
-  refine Finset.sum_bij (fun x _ => (x - 11).toNat) ?_ ?_ ?_ ?_
-  · intro x hx; simp only [Finset.mem_Icc] at hx; rw [Finset.mem_range]; omega
-  · intro x1 hx1 x2 hx2 h; simp only [Finset.mem_Icc] at hx1 hx2; omega
-  · intro dx hdx; rw [Finset.mem_range] at hdx
-    exact ⟨((11 + dx : ℕ) : ℤ), by simp [Finset.mem_Icc]; omega, by omega⟩
-  · intro x hx
-    simp only [Finset.mem_Icc] at hx
-    have hx_eq : x = ((11 + (x - 11).toNat : ℕ) : ℤ) := by omega
-    conv_lhs => rw [hx_eq]
-    simp only [ind, cell_eq_rowsAt, Nat.testBit_shiftRight]
-
-private lemma base_counts :
-    onCount 662 63 = 5037 ∧ onCount 662 71 = 6393 ∧ onCount 662 79 = 7909 ∧
-      rectSum 71 (Finset.Icc 11 18) (Finset.Icc 11 18) = 40 := by
-  have hall := check_everything_ok
-  simp only [checkEverything, Bool.and_eq_true, beq_iff_eq] at hall
-  rw [hist_getD 81 63 (by omega), hist_getD 81 71 (by omega), hist_getD 81 79 (by omega)] at hall
-  rw [onCount_eq_countQuad 63, onCount_eq_countQuad 71, onCount_eq_countQuad 79, rectSum_sq11_18_eq 71]
-  exact ⟨hall.1.1.1.2, hall.1.1.2, hall.1.2, hall.2⟩
-
-private lemma onCount_8k_7 (k : ℕ) (hk : 7 ≤ k) :
-    onCount 662 (8 * k + 7) = 80 * k ^ 2 + 156 * k + 25 := by
-  obtain ⟨h63, h71, h79, hsq71⟩ := base_counts
-  by_cases h7 : k = 7
-  · subst h7; simpa using h63
-  · obtain ⟨m, rfl⟩ : ∃ m, k = m + 8 := ⟨k - 8, by omega⟩
-    clear hk h7
-    induction m using Nat.strong_induction_on with
-    | h m ih =>
-      match m with
-      | 0 => simpa using h71
-      | 1 => simpa using h79
-      | r + 2 =>
-        have hr0 := ih r (by omega)
-        have hr1 := ih (r + 1) (by omega)
-        have hsd := onCount_second_diff (t := 8 * (r + 8) + 7) (by omega)
-        have hsq := sq_const (r + 8) (by omega)
-        rw [hsq71] at hsq
-        rw [hsq] at hsd
-        have heq1 : 8 * (r + 8) + 7 + 16 = 8 * (r + 2 + 8) + 7 := by omega
-        have heq2 : 8 * (r + 8) + 7 + 8 = 8 * (r + 1 + 8) + 7 := by omega
-        rw [heq1, heq2, hr0, hr1] at hsd
-        nlinarith
+private lemma onCount_8k_7 (m : ℕ) :
+    onCount 662 (8 * m + 63) = 80 * m ^ 2 + 1276 * m + 5037 := by
+  have h3 : onCount 662 63 = 5037 ∧ onCount 662 71 = 6393 ∧ onCount 662 79 = 7909 := by
+    refine ⟨?_, ?_, ?_⟩ <;> rw [onCount_eq_countQuad] <;> decide +kernel
+  have hS := onCount_second_diff (t := 63) le_rfl
+  simp only [Nat.reduceAdd, h3] at hS
+  replace hS : rectSum 63 (Finset.Icc 11 18) (Finset.Icc 11 18) = 40 := by linarith
+  induction m using Nat.strong_induction_on with
+  | h m ih =>
+    match m with
+    | 0 => simpa using h3.1
+    | 1 => simpa using h3.2.1
+    | r + 2 =>
+      have h := onCount_second_diff (t := 8 * r + 63) (by omega)
+      rw [sq_const, hS, show 8 * r + 63 + 16 = 8 * (r + 2) + 63 by ring,
+        show 8 * r + 63 + 8 = 8 * (r + 1) + 63 by ring, ih r (by omega), ih (r + 1) (by omega)] at h
+      linarith
 
 end OMA.Proof_oeis_a273389
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a273389.main := by
   intro n hn
-  unfold OMA.S_oeis_a273389.a
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-  have hpow : 2 ^ (m + 6) = 8 * (8 * 2 ^ m) := by ring
-  have hk_ge : 7 ≤ 8 * 2 ^ m - 1 := by
-    have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by norm_num)
-    omega
-  have ht_eq : 2 ^ (m + 6) - 1 = 8 * (8 * 2 ^ m - 1) + 7 := by
-    have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by norm_num)
-    omega
-  rw [ht_eq, OMA.Proof_oeis_a273389.onCount_8k_7 (8 * 2 ^ m - 1) hk_ge]
-  have h1 : 1 ≤ 8 * 2 ^ m := by
-    have : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by norm_num)
-    omega
-  have hsub : m + 6 - 1 = m + 5 := by omega
-  rw [hsub]
-  push_cast [h1]
-  have h4 : (4 : ℚ) ^ (m + 5) = ((2 : ℚ) ^ (m + 5)) ^ 2 := by
-    rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  have h2 : (2 : ℚ) ^ (m + 5) = 32 * (2 : ℚ) ^ m := by ring
-  rw [h4, h2]
+  obtain ⟨j, hj⟩ : ∃ j, 2 ^ m = j + 1 := ⟨2 ^ m - 1, by have := Nat.one_le_two_pow (n := m); omega⟩
+  have h : 2 ^ (m + 6) - 1 = 8 * (8 * j) + 63 := by rw [pow_add, hj]; omega
+  have hq : (2 : ℚ) ^ m = j + 1 := by exact_mod_cast hj
+  rw [OMA.S_oeis_a273389.a, h, OMA.Proof_oeis_a273389.onCount_8k_7, show m + 6 - 1 = m + 5 by omega,
+    show (4 : ℚ) = 2 ^ 2 by norm_num, ← pow_mul, pow_mul', pow_add, hq]
+  push_cast
   ring

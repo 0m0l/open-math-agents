@@ -61,27 +61,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267042.main := by
     show (a (m + 9) : ℤ) = 21 * a (m + 7) - 84 * a (m + 5) + 64 * a (m + 3)
     rcases Nat.mod_two_eq_zero_or_one m with hm | hm <;> simp [hm] at s0 s2 s4 <;> omega
   refine ⟨P, ?_⟩
-  have e : ∀ B : ℚ⟦X⟧, B * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
-      B - C 21 * (B * X ^ 2) + C 84 * (B * X ^ 4) - C 64 * (B * X ^ 6) :=
-    fun B => by simp only [map_ofNat]; ring
-  have key : A * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
-      1 + 5 * X - 11 * X ^ 2 - 6 * X ^ 3 - 2 * X ^ 4 + 276 * X ^ 5 - 1332 * X ^ 6 - 320 * X ^ 7 + 1344 * X ^ 8 := by
-    rw [e, show (1 + 5 * X - 11 * X ^ 2 - 6 * X ^ 3 - 2 * X ^ 4 + 276 * X ^ 5 - 1332 * X ^ 6 - 320 * X ^ 7 + 1344 * X ^ 8 : ℚ⟦X⟧) =
-      1 + C 5 * X ^ 1 - C 11 * X ^ 2 - C 6 * X ^ 3 - C 2 * X ^ 4 + C 276 * X ^ 5 - C 1332 * X ^ 6 - C 320 * X ^ 7 + C 1344 * X ^ 8 by
-      simp only [map_ofNat]; ring, A]
-    ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_one, coeff_mk]
-    rcases Nat.lt_or_ge 8 n with h | h
-    · have q : (a n : ℚ) = 21 * a (n - 2) - 84 * a (n - 4) + 64 * a (n - 6) := by exact_mod_cast P n h
-      simp (disch := omega) only [if_neg, if_pos]; linarith
-    · have a0 : a 0 = 1 := by decide
-      have a1 : a 1 = 5 := by decide
-      have a2 : a 2 = 10 := by decide
-      have a3 : a 3 = 99 := by decide
-      have a4 : a 4 = 124 := by decide
-      have a5 : a 5 = 1935 := by have h := a_step2 0; simp [a3] at h; norm_num at h; exact h
-      have a6 : a 6 = 496 := by have h := a_step2 1; simp [a4] at h; norm_num at h; exact h
-      have a7 : a 7 = 32319 := by have h := a_step2 2; simp [a5] at h; norm_num at h; exact h
-      have a8 : a 8 = 1984 := by have h := a_step2 3; simp [a6] at h; norm_num at h; exact h
-      interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5, a6, a7, a8]
-  rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X) : ℚ⟦X⟧) = 1 - 21 * X ^ 2 + 84 * X ^ 4 - 64 * X ^ 6 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, A, coeff_mk]
+  rcases Nat.lt_or_ge 8 n with h | h
+  · have q : (a n : ℚ) = 21 * a (n - 2) - 84 * a (n - 4) + 64 * a (n - 6) := by exact_mod_cast P n h
+    simp (disch := omega) only [if_neg, if_pos]; linarith
+  · have a0 : a 0 = 1 := by decide
+    have a1 : a 1 = 5 := by decide
+    have a2 : a 2 = 10 := by decide
+    have a3 : a 3 = 99 := by decide
+    have a4 : a 4 = 124 := by decide
+    have a5 : a 5 = 1935 := by have h := a_step2 0; simp [a3] at h; norm_num at h; exact h
+    have a6 : a 6 = 496 := by have h := a_step2 1; simp [a4] at h; norm_num at h; exact h
+    have a7 : a 7 = 32319 := by have h := a_step2 2; simp [a5] at h; norm_num at h; exact h
+    have a8 : a 8 = 1984 := by have h := a_step2 3; simp [a6] at h; norm_num at h; exact h
+    interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5, a6, a7, a8]

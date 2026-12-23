@@ -50,22 +50,10 @@ lemma bound (x : ℝ) (n : ℕ) :
   induction n with
   | zero => simp [energy, pair]
   | succ n ih =>
-    let u := |a.eval x|
-    let v := (2 : ℝ)^n * |b.eval x|
-    have hu : 0 ≤ u := abs_nonneg _
-    have hv : 0 ≤ v := by dsimp [v]; positivity
     have he : 0 ≤ energy x (pair n) := by unfold energy; positivity
-    have hsq := pow_le_pow_left₀ (show 0 ≤ energy x (pair n) * (u+v)^4 by positivity) ih 2
-    rw [pair, energy_advance]
-    calc
-      _ = (energy x (pair n))^2 * (u^2 * (u^2 + v^2) * (u+2*v)^4) := by
-        dsimp [u,v]; rw [pow_succ]; ring
-      _ ≤ (energy x (pair n))^2 * (u+v)^8 :=
-        mul_le_mul_of_nonneg_left (kernel_bound u v hu hv) (sq_nonneg _)
-      _ = (energy x (pair n) * (u+v)^4)^2 := by ring
-      _ ≤ _ := by
-        rw [show 4 * 2^(n+1) = (4 * 2^n) * 2 by ring, pow_mul]
-        exact hsq
+    have := mul_le_mul_of_nonneg_left (kernel_bound _ (2^n * |b.eval x|) (abs_nonneg (a.eval x)) (by positivity)) (sq_nonneg (energy x (pair n)))
+    rw [pair, energy_advance, show 4 * 2^(n+1) = (4 * 2^n) * 2 by ring, pow_mul]
+    exact (le_of_eq (by ring)).trans (this.trans (le_of_eq_of_le (by ring) (pow_le_pow_left₀ (by positivity) ih 2)))
 
 lemma abs_sum (x : ℝ) : |a.eval x| + |b.eval x| = max 1 |x| := by
   simp [a,b]
@@ -78,31 +66,13 @@ lemma envelope (n : ℕ) (x : ℝ) :
     |(witness n).eval x| ≤ max 1 (|x|^(2*2^n)) := by
   have h := bound x n
   rw [abs_sum] at h
-  have hu := abs_nonneg (a.eval x)
-  have hz := sq_nonneg ((pair n).2.eval x)
-  have h1 : |a.eval x|^4 ≤ (|a.eval x| + (2 : ℝ)^n * |b.eval x|)^4 := by
-    apply pow_le_pow_left₀ hu
-    exact le_add_of_nonneg_right (by positivity)
-  have h2 : ((pair n).2.eval x)^2 ≤ energy x (pair n) :=
-    le_add_of_nonneg_left (sq_nonneg _)
-  have h3 := (mul_le_mul h2 h1 (by positivity) (by unfold energy; positivity)).trans h
-  have h4 : |(witness n).eval x| ^ 2 ≤ ((max 1 |x|)^(2*2^n))^2 := by
-    calc
-      _ = ((pair n).2.eval x)^2 * |a.eval x|^4 := by
-        rw [sq_abs, witness, eval_mul, eval_pow,
-          show |a.eval x|^4 = (a.eval x)^4 by
-            rw [show (4:ℕ) = 2*2 by decide, pow_mul, sq_abs, ← pow_mul]]
-        ring
-      _ ≤ _ := h3
-      _ = _ := by rw [← pow_mul]; congr 1 <;> ring
-  have h5 : |(witness n).eval x| ≤ (max 1 |x|)^(2*2^n) := by
-    have hn : 0 ≤ (max 1 |x|)^(2*2^n) := by positivity
-    nlinarith
-  rcases le_total |x| 1 with hx|hx
-  · rw [max_eq_left hx, one_pow] at h5
-    exact h5.trans (le_max_left _ _)
-  · rw [max_eq_right hx] at h5
-    exact h5.trans (le_max_right _ _)
+  have h1 : |a.eval x|^4 ≤ (|a.eval x| + 2^n * |b.eval x|)^4 :=
+    pow_le_pow_left₀ (abs_nonneg _) (le_add_of_nonneg_right (by positivity)) 4
+  have h3 := (mul_le_mul (le_add_of_nonneg_left (sq_nonneg ((pair n).1.eval x))) h1 (by positivity) (by positivity)).trans h
+  rw [(show Even 4 by decide).pow_abs] at h3
+  have h5 : |(witness n).eval x| ≤ (max 1 |x|)^(2*2^n) :=
+    abs_le_of_sq_le_sq (by rw [← pow_mul, witness, eval_mul, eval_pow]; ring_nf at h3 ⊢; linarith) (by positivity)
+  rcases max_cases 1 |x| with ⟨h, _⟩ | ⟨h, _⟩ <;> simp_all
 
 lemma witness_slope (n : ℕ) : (witness n).derivative.eval 1 = n * (2 : ℝ)^n / 4 := by
   norm_num [witness, derivative_mul, slope, (at_one n).2, a]

@@ -163,65 +163,40 @@ private lemma dvd_four_iff {n : ℕ} (hn : 1 ≤ n) {S : Finset ℕ} (hS : S ⊆
       have hi1 : i ≠ 1 := fun h => h1not (h ▸ hi)
       omega
     have hk_mod : k % 4 = 0 ∨ k % 4 = 1 ∨ k % 4 = 2 ∨ k % 4 = 3 := by omega
+    have key13 : ∀ x : ℤ, (4 : ℤ) ∣ (polyOfSet n S).eval x → (4 : ℤ) ∣ k - x →
+        (4 : ℤ) ∣ (polyOfSet n S).eval k := by
+      intro x hx hk
+      obtain ⟨u, hu⟩ := hx
+      obtain ⟨v, hv⟩ := hk.trans (sub_dvd_eval_sub k x (polyOfSet n S))
+      exact ⟨u + v, by linarith⟩
+    have key : (2 : ℤ) ∣ k → (4 : ℤ) ∣ (polyOfSet n S).eval k := by
+      intro hk2
+      have h4pow : ∀ j : ℕ, 2 ≤ j → (4 : ℤ) ∣ k ^ j := by
+        intro j hj
+        obtain ⟨r, rfl⟩ : ∃ r, j = r + 2 := ⟨j - 2, by omega⟩
+        obtain ⟨t, rfl⟩ := hk2
+        exact ⟨t ^ 2 * (2 * t) ^ r, by ring⟩
+      rw [polyOfSet_eval]
+      have hn2 : 2 ≤ n := by
+        by_contra hlt
+        have hn1 : n = 1 := by omega
+        subst hn1
+        have hS0 : S = ∅ := by
+          ext i; simp only [notMem_empty, iff_false]
+          intro hi
+          have := mem_range.mp (hS hi)
+          have := hpow_ge2 i hi
+          omega
+        subst hS0
+        simp [E, O] at hEO
+      exact dvd_add (h4pow n hn2) (dvd_sum fun i hi => h4pow i (hpow_ge2 i hi))
     rcases hk_mod with h0 | h1 | h2 | h3
-    · have hk2 : (2 : ℤ) ∣ k := ⟨2 * (k / 4), by omega⟩
-      have h4pow : ∀ j : ℕ, 2 ≤ j → (4 : ℤ) ∣ k ^ j := by
-        intro j hj
-        obtain ⟨r, rfl⟩ : ∃ r, j = r + 2 := ⟨j - 2, by omega⟩
-        obtain ⟨t, rfl⟩ := hk2
-        exact ⟨t ^ 2 * (2 * t) ^ r, by ring⟩
-      rw [polyOfSet_eval]
-      have hn2 : 2 ≤ n := by
-        by_contra hlt
-        have hn1 : n = 1 := by omega
-        subst hn1
-        have hS0 : S = ∅ := by
-          ext i; simp only [notMem_empty, iff_false]
-          intro hi
-          have := mem_range.mp (hS hi)
-          have := hpow_ge2 i hi
-          omega
-        subst hS0
-        simp [E, O] at hEO
-      exact dvd_add (h4pow n hn2) (dvd_sum fun i hi => h4pow i (hpow_ge2 i hi))
-    · have h1_dvd : (4 : ℤ) ∣ (polyOfSet n S).eval 1 := by
-        rw [heval1]
-        rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
-      have hdiff : (4 : ℤ) ∣ (polyOfSet n S).eval k - (polyOfSet n S).eval 1 := by
-        have hk1 : (4 : ℤ) ∣ k - 1 := ⟨k / 4, by omega⟩
-        exact dvd_trans hk1 (sub_dvd_eval_sub k 1 (polyOfSet n S))
-      obtain ⟨u, hu⟩ := h1_dvd
-      obtain ⟨v, hv⟩ := hdiff
-      exact ⟨u + v, by linarith⟩
-    · have hk2 : (2 : ℤ) ∣ k := ⟨2 * (k / 4) + 1, by omega⟩
-      have h4pow : ∀ j : ℕ, 2 ≤ j → (4 : ℤ) ∣ k ^ j := by
-        intro j hj
-        obtain ⟨r, rfl⟩ : ∃ r, j = r + 2 := ⟨j - 2, by omega⟩
-        obtain ⟨t, rfl⟩ := hk2
-        exact ⟨t ^ 2 * (2 * t) ^ r, by ring⟩
-      rw [polyOfSet_eval]
-      have hn2 : 2 ≤ n := by
-        by_contra hlt
-        have hn1 : n = 1 := by omega
-        subst hn1
-        have hS0 : S = ∅ := by
-          ext i; simp only [notMem_empty, iff_false]
-          intro hi
-          have := mem_range.mp (hS hi)
-          have := hpow_ge2 i hi
-          omega
-        subst hS0
-        simp [E, O] at hEO
-      exact dvd_add (h4pow n hn2) (dvd_sum fun i hi => h4pow i (hpow_ge2 i hi))
-    · have hm1_dvd : (4 : ℤ) ∣ (polyOfSet n S).eval (-1) := by
-        rw [heval_neg1]
-        rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
-      have hdiff : (4 : ℤ) ∣ (polyOfSet n S).eval k - (polyOfSet n S).eval (-1) := by
-        have hkm1 : (4 : ℤ) ∣ k - (-1) := ⟨k / 4 + 1, by omega⟩
-        exact dvd_trans hkm1 (sub_dvd_eval_sub k (-1) (polyOfSet n S))
-      obtain ⟨u, hu⟩ := hm1_dvd
-      obtain ⟨v, hv⟩ := hdiff
-      exact ⟨u + v, by linarith⟩
+    · exact key ⟨2 * (k / 4), by omega⟩
+    · refine key13 1 ?_ ⟨k / 4, by omega⟩
+      rw [heval1]; rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
+    · exact key ⟨2 * (k / 4) + 1, by omega⟩
+    · refine key13 (-1) ?_ ⟨k / 4 + 1, by omega⟩
+      rw [heval_neg1]; rcases hEO with ⟨hE, hO⟩ | ⟨hE, hO⟩ <;> omega
 
 /-- Number of subsets of a finset of size `m` whose cardinality is `r (mod 4)`. -/
 private def cntMod4 (m r : ℕ) : ℕ :=
@@ -413,13 +388,7 @@ private lemma AB_base :
     Aseq 2 = 0 ∧ Bseq 2 = 2 ∧
     Aseq 3 = -2 ∧ Bseq 3 = 2 ∧
     Aseq 4 = -4 ∧ Bseq 4 = 0 := by
-  have hz := cntMod4_zero_vals
-  have h0 : Aseq 0 = 1 ∧ Bseq 0 = 0 := by unfold Aseq Bseq; omega
-  have h1 : Aseq 1 = Aseq 0 - Bseq 0 ∧ Bseq 1 = Aseq 0 + Bseq 0 := AB_succ 0
-  have h2 : Aseq 2 = Aseq 1 - Bseq 1 ∧ Bseq 2 = Aseq 1 + Bseq 1 := AB_succ 1
-  have h3 : Aseq 3 = Aseq 2 - Bseq 2 ∧ Bseq 3 = Aseq 2 + Bseq 2 := AB_succ 2
-  have h4 : Aseq 4 = Aseq 3 - Bseq 3 ∧ Bseq 4 = Aseq 3 + Bseq 3 := AB_succ 3
-  omega
+  decide
 
 private lemma a_eq_card_subsets (n : ℕ) (hn : 2 ≤ n) :
     a n =
@@ -445,47 +414,29 @@ private lemma a_eq_card_subsets (n : ℕ) (hn : 2 ≤ n) :
   · convert ha_eq
   set Eset := (Finset.Ico 2 n).filter (fun i => i % 2 = 0)
   set Oset := (Finset.Ico 2 n).filter (fun i => i % 2 = 1)
+  have hcnt : ∀ r : ℕ, r < 2 → ∀ m : ℕ, 2 ≤ m →
+      ((Finset.Ico 2 m).filter (fun i => i % 2 = r)).card = (m + 1 - r) / 2 - 1 := by
+    intro r hr m hm
+    induction m with
+    | zero => omega
+    | succ k ih =>
+      by_cases hk1 : k = 1
+      · subst hk1; interval_cases r <;> decide
+      · have hkge : 2 ≤ k := by omega
+        have hsplit : Finset.Ico 2 (k + 1) = insert k (Finset.Ico 2 k) := by
+          ext x; simp only [mem_Ico, mem_insert]; omega
+        have hnot : k ∉ Finset.Ico 2 k := by simp
+        rw [hsplit, filter_insert]
+        by_cases hkr : k % 2 = r
+        · rw [if_pos hkr, card_insert_of_notMem (fun hk => hnot (mem_filter.mp hk).1), ih hkge]
+          interval_cases r <;> omega
+        · rw [if_neg hkr, ih hkge]
+          interval_cases r <;> omega
   have hEcard : Eset.card = if n % 2 = 0 then n / 2 - 1 else n / 2 := by
-    have hgen : ∀ m : ℕ, 2 ≤ m →
-        ((Finset.Ico 2 m).filter (fun i => i % 2 = 0)).card =
-        if m % 2 = 0 then m / 2 - 1 else m / 2 := by
-      intro m hm
-      induction m with
-      | zero => omega
-      | succ k ih =>
-        by_cases hk2 : k = 1
-        · subst hk2; decide
-        · have hkge : 2 ≤ k := by omega
-          have hsplit : Finset.Ico 2 (k + 1) = insert k (Finset.Ico 2 k) := by
-            ext x; simp only [mem_Ico, mem_insert]; omega
-          have hnot : k ∉ Finset.Ico 2 k := by simp
-          rw [hsplit, filter_insert]
-          by_cases h1 : k % 2 = 0
-          · rw [if_pos h1,
-              card_insert_of_notMem (fun hm => hnot (mem_filter.mp hm).1), ih hkge]
-            split_ifs <;> omega
-          · rw [if_neg h1, ih hkge]
-            split_ifs <;> omega
-    exact hgen n hn
+    rw [hcnt 0 (by decide) n hn]; split_ifs <;> omega
   have hOcard : Oset.card = n / 2 - 1 := by
-    have hgen : ∀ m : ℕ, 2 ≤ m →
-        ((Finset.Ico 2 m).filter (fun i => i % 2 = 1)).card = m / 2 - 1 := by
-      intro m hm
-      induction m with
-      | zero => omega
-      | succ k ih =>
-        by_cases hk2 : k = 1
-        · subst hk2; decide
-        · have hkge : 2 ≤ k := by omega
-          have hsplit : Finset.Ico 2 (k + 1) = insert k (Finset.Ico 2 k) := by
-            ext x; simp only [mem_Ico, mem_insert]; omega
-          have hnot : k ∉ Finset.Ico 2 k := by simp
-          rw [hsplit, filter_insert]
-          split_ifs with h1
-          · rw [card_insert_of_notMem (fun hm => hnot (mem_filter.mp hm).1), ih hkge]
-            omega
-          · rw [ih hkge]; omega
-    exact hgen n hn
+    rw [hcnt 1 (by decide) n hn]; omega
+
   have hdisjEO : Disjoint Eset Oset := by
     rw [disjoint_left]
     intro x hxE hxO
@@ -692,6 +643,12 @@ private lemma main_ge5 (n : ℕ) (hn : 5 ≤ n) :
   have h16 : ∀ j : ℕ, ((-4 : ℤ) ^ j) * ((-4 : ℤ) ^ j) = (2 : ℤ) ^ (4 * j) := by
     intro j
     rw [← mul_pow, show (-4 : ℤ) * (-4 : ℤ) = 2 ^ 4 by norm_num, ← pow_mul]
+  have hp2 : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) = -(2 * (2 : ℤ) ^ (4 * q + 1)) := by
+    have hm : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) =
+        -4 * (((-4 : ℤ) ^ q) * ((-4 : ℤ) ^ q)) := by ring
+    rw [hm, h16 q]
+    have : (2 : ℤ) ^ (4 * q + 1) = 2 * (2 : ℤ) ^ (4 * q) := by rw [pow_succ]; ring
+    linarith
   interval_cases r
   · -- n = 8*q + 2, q >= 1
     have hq1 : 1 ≤ q := by omega
@@ -777,12 +734,6 @@ private lemma main_ge5 (n : ℕ) (hn : 5 ≤ n) :
       have hp1 : (2 : ℤ) ^ (2 * (4 * q + 3) - 3) =
           2 * ((2 : ℤ) ^ (4 * q + 1) * (2 : ℤ) ^ (n - (4 * q + 1) - 5)) := by
         rw [← pow_add, ← pow_succ']; congr 1; omega
-      have hp2 : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) = -(2 * (2 : ℤ) ^ (4 * q + 1)) := by
-        have hm : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) =
-            -4 * (((-4 : ℤ) ^ q) * ((-4 : ℤ) ^ q)) := by ring
-        rw [hm, h16 q]
-        have : (2 : ℤ) ^ (4 * q + 1) = 2 * (2 : ℤ) ^ (4 * q) := by rw [pow_succ]; ring
-        linarith
       linarith
     exact_mod_cast hZ
   · -- n = 8*q + 8 -> k = 4*q + 1, plus
@@ -797,12 +748,6 @@ private lemma main_ge5 (n : ℕ) (hn : 5 ≤ n) :
       have hp1 : (2 : ℤ) ^ (n - 4) =
           2 * ((2 : ℤ) ^ (4 * q + 1) * (2 : ℤ) ^ (n - (4 * q + 1) - 5)) := by
         rw [← pow_add, ← pow_succ']; congr 1; omega
-      have hp2 : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) = -(2 * (2 : ℤ) ^ (4 * q + 1)) := by
-        have hm : ((-4 : ℤ) ^ q * -2) * ((-4 : ℤ) ^ q * 2) =
-            -4 * (((-4 : ℤ) ^ q) * ((-4 : ℤ) ^ q)) := by ring
-        rw [hm, h16 q]
-        have : (2 : ℤ) ^ (4 * q + 1) = 2 * (2 : ℤ) ^ (4 * q) := by rw [pow_succ]; ring
-        linarith
       linarith
     exact_mod_cast hZ
   · -- n = 8*q + 9 -> k = 4*q + 2, plus

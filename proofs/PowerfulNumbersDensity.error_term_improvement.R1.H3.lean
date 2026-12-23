@@ -1748,72 +1748,6 @@ section
 
 namespace PowerfulFC
 
-lemma powerful_sq_mul_cube (a b : ℕ) : (a ^ 2 * b ^ 3).Powerful := by
-  intro p hp
-  have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have hdvd : p ∣ a ^ 2 * b ^ 3 := Nat.dvd_of_mem_primeFactors hp
-  rcases (Nat.Prime.dvd_mul hpp).1 hdvd with h | h
-  · exact Dvd.dvd.mul_right (pow_dvd_pow_of_dvd (hpp.dvd_of_dvd_pow h) 2) _
-  · refine Dvd.dvd.mul_left ?_ _
-    exact (pow_dvd_pow p (by norm_num : 2 ≤ 3)).trans (pow_dvd_pow_of_dvd (hpp.dvd_of_dvd_pow h) 3)
-
-/-- The exponent of `p` in `m² s` with `s` squarefree has parity `s.factorization p`. -/
-lemma factorization_sq_mul_sqfree {m s : ℕ} (hm : m ≠ 0) (hs : Squarefree s) (p : ℕ) :
-    s.factorization p = (m ^ 2 * s).factorization p % 2 := by
-  have hs0 : s ≠ 0 := hs.ne_zero
-  rw [Nat.factorization_mul (pow_ne_zero 2 hm) hs0, Nat.factorization_pow]
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  have h1 : s.factorization p ≤ 1 := hs.natFactorization_le_one p
-  omega
-
-lemma sqfree_unique {m s m' s' : ℕ} (hm : m ≠ 0) (hm' : m' ≠ 0) (hs : Squarefree s)
-    (hs' : Squarefree s') (h : m ^ 2 * s = m' ^ 2 * s') : s = s' := by
-  apply Nat.eq_of_factorization_eq hs.ne_zero hs'.ne_zero
-  intro p
-  rw [factorization_sq_mul_sqfree hm hs, factorization_sq_mul_sqfree hm' hs', h]
-
-lemma decomp_unique {a b c d : ℕ} (ha : a ≠ 0) (hc : c ≠ 0) (hb : Squarefree b) (hd : Squarefree d)
-    (h : a ^ 2 * b ^ 3 = c ^ 2 * d ^ 3) : a = c ∧ b = d := by
-  have hb0 : b ≠ 0 := hb.ne_zero
-  have hd0 : d ≠ 0 := hd.ne_zero
-  have hbd : b = d := by
-    refine sqfree_unique (m := a * b) (m' := c * d) (mul_ne_zero ha hb0) (mul_ne_zero hc hd0) hb hd ?_
-    calc (a * b) ^ 2 * b = a ^ 2 * b ^ 3 := by ring
-      _ = c ^ 2 * d ^ 3 := h
-      _ = (c * d) ^ 2 * d := by ring
-  subst hbd
-  refine ⟨?_, rfl⟩
-  have h2 : a ^ 2 = c ^ 2 := Nat.eq_of_mul_eq_mul_right (pow_pos (Nat.pos_of_ne_zero hb0) 3) h
-  exact Nat.pow_left_injective (by norm_num) h2
-
-lemma exists_decomp {n : ℕ} (hn : n ≠ 0) (hP : n.Powerful) :
-    ∃ a b : ℕ, 0 < a ∧ Squarefree b ∧ a ^ 2 * b ^ 3 = n := by
-  obtain ⟨s, m, hs0, hm0, hmn, hs⟩ := Nat.sq_mul_squarefree_of_pos (Nat.pos_of_ne_zero hn)
-  -- every prime factor of `s` divides `m`
-  have hsm : s ∣ m := by
-    rw [← Nat.factorization_le_iff_dvd hs0.ne' hm0.ne']
-    intro p
-    have h1 : s.factorization p ≤ 1 := hs.natFactorization_le_one p
-    rcases Nat.lt_or_ge (s.factorization p) 1 with h0 | h0
-    · omega
-    · have hps : p ∣ s := Nat.dvd_of_factorization_pos (by omega)
-      have hpp : p.Prime := Nat.prime_of_mem_primeFactors (Nat.support_factorization s ▸
-        Finsupp.mem_support_iff.2 (by omega))
-      have hpn : p ∣ n := hmn ▸ Dvd.dvd.mul_left hps _
-      have hp2 : p ^ 2 ∣ m ^ 2 * s := hmn ▸ hP p (Nat.mem_primeFactors.2 ⟨hpp, hpn, hn⟩)
-      have hpm : p ∣ m := by
-        by_contra hpm
-        have hcop : (p ^ 2).Coprime (m ^ 2) :=
-          Nat.Coprime.pow 2 2 ((Nat.Prime.coprime_iff_not_dvd hpp).2 hpm)
-        have : p * p ∣ s := by
-          rw [← pow_two]; exact hcop.dvd_of_dvd_mul_left hp2
-        exact hpp.one_lt.ne' (Nat.isUnit_iff.1 (hs p this))
-      have := (Nat.Prime.factorization_pos_of_dvd hpp hm0.ne' hpm)
-      omega
-  obtain ⟨c, rfl⟩ := hsm
-  refine ⟨c, s, Nat.pos_of_ne_zero (by rintro rfl; simp at hm0), hs, ?_⟩
-  rw [← hmn]; ring
-
 end PowerfulFC
 end
 
@@ -1826,74 +1760,6 @@ section
 open Finset
 
 namespace PowerfulFC
-
-lemma card_filter_sq_mul_cube_le (N b : ℕ) (hb : 0 < b) :
-    #{a ∈ Icc 1 N | a ^ 2 * b ^ 3 ≤ N} = Nat.sqrt (N / b ^ 3) := by
-  have hb3 : 0 < b ^ 3 := pow_pos hb 3
-  have : ({a ∈ Icc 1 N | a ^ 2 * b ^ 3 ≤ N} : Finset ℕ) = Icc 1 (Nat.sqrt (N / b ^ 3)) := by
-    ext a
-    simp only [mem_filter, mem_Icc]
-    rw [Nat.le_sqrt', Nat.le_div_iff_mul_le hb3]
-    constructor
-    · rintro ⟨⟨h1, _⟩, h3⟩; exact ⟨h1, h3⟩
-    · rintro ⟨h1, h3⟩
-      refine ⟨⟨h1, ?_⟩, h3⟩
-      calc a ≤ a ^ 2 := by nlinarith
-        _ ≤ a ^ 2 * b ^ 3 := Nat.le_mul_of_pos_right _ hb3
-        _ ≤ N := h3
-  rw [this, Nat.card_Icc]; omega
-
-/-- The count of powerful numbers in `[1, N]`, given any `K` with `b³ ≤ N → b ≤ K`. -/
-theorem card_powerful_eq_sum (N K : ℕ) (hK : ∀ b, 1 ≤ b → b ^ 3 ≤ N → b ≤ K) :
-    #{n ∈ Icc 1 N | n.Powerful} =
-      ∑ b ∈ {b ∈ Icc 1 K | Squarefree b}, Nat.sqrt (N / b ^ 3) := by
-  set T : Finset (ℕ × ℕ) :=
-    {p ∈ Icc 1 N ×ˢ Icc 1 K | Squarefree p.2 ∧ p.1 ^ 2 * p.2 ^ 3 ≤ N} with hT
-  have himage : T.image (fun p => p.1 ^ 2 * p.2 ^ 3) = {n ∈ Icc 1 N | n.Powerful} := by
-    ext n
-    simp only [hT, mem_image, mem_filter, mem_product, mem_Icc, Prod.exists]
-    constructor
-    · rintro ⟨a, b, ⟨⟨⟨ha1, _⟩, hb1, _⟩, _, hle⟩, rfl⟩
-      refine ⟨⟨?_, hle⟩, powerful_sq_mul_cube a b⟩
-      exact Nat.one_le_iff_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (by omega)) (pow_ne_zero _ (by omega)))
-    · rintro ⟨⟨hn1, hnN⟩, hP⟩
-      obtain ⟨a, b, ha, hb, rfl⟩ := exists_decomp (by omega) hP
-      have hb0 : 0 < b := Nat.pos_of_ne_zero hb.ne_zero
-      have hb3 : 0 < b ^ 3 := pow_pos hb0 3
-      have ha2 : 0 < a ^ 2 := pow_pos ha 2
-      refine ⟨a, b, ⟨⟨⟨ha, ?_⟩, hb0, hK b hb0 ?_⟩, hb, hnN⟩, rfl⟩
-      · calc a ≤ a ^ 2 := by nlinarith
-          _ ≤ a ^ 2 * b ^ 3 := Nat.le_mul_of_pos_right _ hb3
-          _ ≤ N := hnN
-      · calc b ^ 3 ≤ a ^ 2 * b ^ 3 := Nat.le_mul_of_pos_left _ ha2
-          _ ≤ N := hnN
-  have hinj : Set.InjOn (fun p : ℕ × ℕ => p.1 ^ 2 * p.2 ^ 3) T := by
-    rintro ⟨a, b⟩ hab ⟨c, d⟩ hcd h
-    simp only [hT, coe_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at hab hcd
-    obtain ⟨h1, h2⟩ := decomp_unique (by omega) (by omega) hab.2.1 hcd.2.1 h
-    exact Prod.ext h1 h2
-  rw [← himage, card_image_of_injOn hinj]
-  rw [card_eq_sum_card_fiberwise (f := Prod.snd) (t := {b ∈ Icc 1 K | Squarefree b})]
-  · refine sum_congr rfl fun b hb => ?_
-    simp only [mem_filter, mem_Icc] at hb
-    rw [← card_filter_sq_mul_cube_le N b (by omega)]
-    refine card_bij (fun p _ => p.1) ?_ ?_ ?_
-    · intro p hp
-      simp only [hT, mem_filter, mem_product, mem_Icc] at hp ⊢
-      obtain ⟨⟨⟨⟨h1, h2⟩, _⟩, _, h4⟩, h5⟩ := hp
-      exact ⟨⟨h1, h2⟩, h5 ▸ h4⟩
-    · intro p hp q hq h
-      simp only [hT, mem_filter] at hp hq
-      exact Prod.ext h (hp.2.trans hq.2.symm)
-    · intro a ha
-      simp only [mem_filter, mem_Icc] at ha
-      refine ⟨(a, b), ?_, rfl⟩
-      simp only [hT, mem_filter, mem_product, mem_Icc]
-      exact ⟨⟨⟨ha.1, hb.1⟩, hb.2, ha.2⟩, trivial⟩
-  · intro p hp
-    simp only [hT, coe_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at hp
-    simp only [coe_filter, mem_Icc, Set.mem_ofPred_eq]
-    exact ⟨hp.1.2, hp.2.1⟩
 
 end PowerfulFC
 end
@@ -1935,55 +1801,6 @@ open scoped ArithmeticFunction.Moebius
 noncomputable section
 
 namespace LeanClassics.SquarefreeCount
-
-/-- With `a` squarefree, `d² ∣ b² a ↔ d ∣ b`. -/
-lemma sq_dvd_iff {a b d : ℕ} (ha : Squarefree a) (hb : b ≠ 0) (hd : d ≠ 0) :
-    d * d ∣ b ^ 2 * a ↔ d ∣ b := by
-  have ha0 : a ≠ 0 := ha.ne_zero
-  constructor
-  · intro h
-    rw [← Nat.factorization_le_iff_dvd hd hb]
-    rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)] at h
-    intro p
-    have hp := h p
-    have h1 := ha.natFactorization_le_one p
-    rw [Nat.factorization_mul hd hd, Nat.factorization_mul (pow_ne_zero 2 hb) ha0,
-      Nat.factorization_pow] at hp
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at hp
-    omega
-  · intro h
-    exact (Nat.mul_dvd_mul h h).trans (by rw [sq]; exact Dvd.intro a rfl)
-
-/-- `∑_{d² ∣ n} μ(d) = μ(n)²` for `n ≠ 0`. -/
-lemma sum_moebius_sq_dvd {n : ℕ} (hn : n ≠ 0) :
-    ∑ d ∈ n.divisors with d * d ∣ n, (μ d : ℤ) = μ n ^ 2 := by
-  obtain ⟨a, b, hab, ha⟩ := Nat.sq_mul_squarefree n
-  have hb : b ≠ 0 := by rintro rfl; simp at hab; exact hn hab.symm
-  have hfil : n.divisors.filter (fun d => d * d ∣ n) = b.divisors := by
-    ext d
-    simp only [mem_filter, Nat.mem_divisors]
-    constructor
-    · rintro ⟨⟨-, -⟩, h⟩
-      have hd : d ≠ 0 := by rintro rfl; simp at h; exact hn h
-      exact ⟨(sq_dvd_iff ha hb hd).mp (hab ▸ h), hb⟩
-    · rintro ⟨h, -⟩
-      have hd : d ≠ 0 := by rintro rfl; simp at h; exact hb h
-      have h2 := (sq_dvd_iff ha hb hd).mpr h
-      rw [hab] at h2
-      exact ⟨⟨(Dvd.intro d rfl).trans h2, hn⟩, h2⟩
-  rw [hfil, moebius_sq]
-  have hz : ∑ d ∈ b.divisors, (μ d : ℤ) = if b = 1 then 1 else 0 := by
-    have := congrArg (fun f : ArithmeticFunction ℤ => f b) moebius_mul_coe_zeta
-    simp only [coe_mul_zeta_apply, one_apply] at this
-    exact this
-  rw [hz]
-  by_cases hb1 : b = 1
-  · subst hb1
-    simp only [one_pow, one_mul] at hab
-    simp [hab ▸ ha]
-  · have hns : ¬ Squarefree n := fun hs => hb1 (Nat.isUnit_iff.mp
-      (hs b (by rw [← hab, sq]; exact Dvd.intro a rfl)))
-    simp [hb1, hns]
 
 end LeanClassics.SquarefreeCount
 end
@@ -2207,15 +2024,6 @@ namespace PowerfulFC
 
 open PowerfulNumbersDensity Finset ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
-
-lemma Q_eq_card {x : ℝ} (hx : 0 ≤ x) : Q x = #{n ∈ Icc 1 ⌊x⌋₊ | n.Powerful} := by
-  unfold Q
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext n
-  simp only [coe_filter, mem_Icc, Set.mem_ofPred_eq]
-  rw [Nat.le_floor_iff hx, Nat.one_le_iff_ne_zero, Nat.pos_iff_ne_zero]
-  tauto
 
 end PowerfulFC
 
@@ -2564,101 +2372,6 @@ section moebius
 
 open ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
-
-/-- `S M = ∑_{c ≤ M} ⌊√(M / c³)⌋`. -/
-lemma S_eq_sum (M : ℕ) : S M = ∑ c ∈ Icc 1 M, Nat.sqrt (M / c ^ 3) := by
-  unfold S
-  rw [card_filter, sum_product_right]
-  refine sum_congr rfl fun c hc => ?_
-  rw [← card_filter_sq_mul_cube_le M c (mem_Icc.1 hc).1, card_filter]
-
-lemma sqrt_ne_zero_imp {N b : ℕ} (h : Nat.sqrt (N / b ^ 3) ≠ 0) : b ^ 3 ≤ N := by
-  by_contra hc
-  push Not at hc
-  exact h (by rw [Nat.div_eq_of_lt hc]; rfl)
-
-/-- **Möbius over sixth powers.** `#{n ∈ [1, N] powerful} = ∑_{d ≤ N} μ(d) S(N / d⁶)`. -/
-theorem card_powerful_eq_sum_moebius (N : ℕ) :
-    (#{n ∈ Icc 1 N | n.Powerful} : ℤ) = ∑ d ∈ Icc 1 N, μ d * S (N / d ^ 6) := by
-  have hK : ∀ b, 1 ≤ b → b ^ 3 ≤ N → b ≤ N := fun b _ h => (Nat.le_self_pow (by norm_num) b).trans h
-  rw [card_powerful_eq_sum N N hK, sum_filter]
-  push_cast
-  -- `1[b squarefree] = μ(b)² = ∑_{d² ∣ b} μ(d)`
-  have h1 : ∀ b ∈ Icc 1 N, ((if Squarefree b then (Nat.sqrt (N / b ^ 3) : ℤ) else 0))
-      = ∑ d ∈ b.divisors with d * d ∣ b, μ d * (Nat.sqrt (N / b ^ 3) : ℤ) := by
-    intro b hb
-    have hb0 : b ≠ 0 := by have := (mem_Icc.1 hb).1; omega
-    rw [← sum_mul, LeanClassics.SquarefreeCount.sum_moebius_sq_dvd hb0]
-    split_ifs with h
-    · have := abs_moebius_eq_one_of_squarefree h
-      have h2 : (μ b) ^ 2 = 1 := by rw [← sq_abs, this]; norm_num
-      rw [h2, one_mul]
-    · rw [moebius_eq_zero_of_not_squarefree h]; simp
-  rw [sum_congr rfl h1, sum_sigma']
-  simp_rw [S_eq_sum, Nat.cast_sum, mul_sum]
-  rw [sum_sigma']
-  refine sum_bij_ne_zero (fun x _ _ => ⟨x.2, x.1 / (x.2 * x.2)⟩) ?_ ?_ ?_ ?_
-  · rintro ⟨b, d⟩ hx hne
-    simp only [mem_sigma, mem_Icc, mem_filter, Nat.mem_divisors] at hx ⊢
-    obtain ⟨⟨hb1, hbN⟩, ⟨hdb, -⟩, hdd⟩ := hx
-    have hb0 : 0 < b := by omega
-    have hd0 : 0 < d := Nat.pos_of_dvd_of_pos hdb hb0
-    have hb3 : b ^ 3 ≤ N := sqrt_ne_zero_imp (right_ne_zero_of_mul hne |> fun h => by exact_mod_cast h)
-    obtain ⟨c, rfl⟩ := hdd
-    have hdd0 : 0 < d * d := Nat.mul_pos hd0 hd0
-    rw [Nat.mul_div_cancel_left c hdd0]
-    have hc0 : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; simp at hb0)
-    refine ⟨⟨hd0, (Nat.le_of_dvd hb0 hdb).trans hbN⟩, hc0, ?_⟩
-    rw [Nat.le_div_iff_mul_le (by positivity)]
-    calc c * d ^ 6 ≤ c ^ 3 * d ^ 6 := Nat.mul_le_mul_right _ (Nat.le_self_pow (by norm_num) c)
-      _ = (d * d * c) ^ 3 := by ring
-      _ ≤ N := hb3
-  · rintro ⟨b, d⟩ hx hne ⟨b', d'⟩ hx' hne' h
-    simp only [Sigma.mk.injEq] at h
-    obtain ⟨rfl, h2⟩ := h
-    simp only [mem_sigma, mem_filter] at hx hx'
-    have e1 := Nat.div_mul_cancel hx.2.2
-    have e2 := Nat.div_mul_cancel hx'.2.2
-    have : b = b' := by
-      rw [← e1, ← e2]; exact congrArg (· * (d * d)) (eq_of_heq h2)
-    subst this; rfl
-  · rintro ⟨d, c⟩ hx hne
-    simp only [mem_sigma, mem_Icc] at hx
-    obtain ⟨⟨hd1, -⟩, hc1, hcN⟩ := hx
-    have hd0 : 0 < d := hd1
-    have hb0 : 0 < d * d * c := by positivity
-    have hne' : Nat.sqrt (N / d ^ 6 / c ^ 3) ≠ 0 := by
-      intro h; apply hne; simp [h]
-    rw [Nat.div_div_eq_div_mul] at hne'
-    have hb3 : (d * d * c) ^ 3 ≤ N := by
-      exact sqrt_ne_zero_imp (b := d * d * c) (N := N) (by
-        rw [show (d * d * c) ^ 3 = d ^ 6 * c ^ 3 by ring]; exact hne')
-    refine ⟨⟨d * d * c, d⟩, ?_, ?_, ?_⟩
-    · simp only [mem_sigma, mem_Icc, mem_filter, Nat.mem_divisors]
-      refine ⟨⟨hb0, (Nat.le_self_pow (by norm_num) _).trans hb3⟩, ⟨⟨c * d, by ring⟩, hb0.ne'⟩,
-        ⟨c, by ring⟩⟩
-    · simp only at hne ⊢
-      refine mul_ne_zero (left_ne_zero_of_mul hne) ?_
-      rw [show (d * d * c) ^ 3 = d ^ 6 * c ^ 3 by ring]
-      exact_mod_cast hne'
-    · simp only [Sigma.mk.injEq, heq_eq_eq, true_and]
-      exact Nat.mul_div_cancel_left c (Nat.mul_pos hd0 hd0)
-  · rintro ⟨b, d⟩ hx hne
-    simp only [mem_sigma, mem_filter, mem_Icc, Nat.mem_divisors] at hx
-    obtain ⟨⟨hb1, -⟩, ⟨hdb, -⟩, c, rfl⟩ := hx
-    have hd0 : 0 < d := Nat.pos_of_dvd_of_pos hdb (by omega)
-    simp only
-    rw [Nat.mul_div_cancel_left c (Nat.mul_pos hd0 hd0), Nat.div_div_eq_div_mul]
-    congr 4
-    ring
-
-/-- **Möbius over sixth powers, FC's `Q`.** For real `x ≥ 0`, `Q(x) = ∑_{d ≤ x} μ(d) S⌊x / d⁶⌋`
-(terms with `d⁶ > x` vanish). -/
-theorem Q_eq_sum_moebius_S {x : ℝ} (hx : 0 ≤ x) :
-    (PowerfulNumbersDensity.Q x : ℤ) = ∑ d ∈ Icc 1 ⌊x⌋₊, μ d * S ⌊x / ((d ^ 6 : ℕ) : ℝ)⌋₊ := by
-  rw [Q_eq_card hx, card_powerful_eq_sum_moebius]
-  refine sum_congr rfl fun d _ => ?_
-  rw [Nat.floor_div_natCast]
 
 end moebius
 
@@ -4379,23 +4092,6 @@ lemma sum_rpow_le (D : ℕ) :
     rw [show (n : ℝ) + 1 - 1 = n by ring] at h
     linarith
 
-/-- Telescoping tail bound: if `|f (i + D + 1)| ≤ u i − u (i+1)` and `u ≥ 0`, then
-`|∑' f − ∑_{n < D+1} f| ≤ u 0`. -/
-lemma tail_bound {f : ℕ → ℝ} (u : ℕ → ℝ) (D : ℕ) (hf : Summable f)
-    (hstep : ∀ i, |f (i + (D + 1))| ≤ u i - u (i + 1)) (hu : ∀ i, 0 ≤ u i) :
-    |∑' n, f n - ∑ n ∈ range (D + 1), f n| ≤ u 0 := by
-  rw [← hf.sum_add_tsum_nat_add (D + 1), add_sub_cancel_left]
-  have hs : Summable fun i => f (i + (D + 1)) := (summable_nat_add_iff (D + 1)).2 hf
-  have hsa : Summable fun i => ‖f (i + (D + 1))‖ := by
-    simpa [Real.norm_eq_abs] using (summable_abs_iff.2 hs)
-  rw [← Real.norm_eq_abs]
-  refine (norm_tsum_le_tsum_norm hsa).trans ?_
-  refine Real.tsum_le_of_sum_range_le (fun i => norm_nonneg _) fun n => ?_
-  calc ∑ i ∈ range n, ‖f (i + (D + 1))‖ ≤ ∑ i ∈ range n, (u i - u (i + 1)) :=
-        sum_le_sum fun i _ => by rw [Real.norm_eq_abs]; exact hstep i
-    _ = u 0 - u n := sum_range_sub' _ _
-    _ ≤ u 0 := by linarith [hu n]
-
 /-- `μ(n) / n^k`. -/
 def f (k : ℕ) (n : ℕ) : ℝ := (μ n : ℝ) / (n : ℝ) ^ k
 
@@ -4427,42 +4123,6 @@ theorem inv_zeta_eq {k : ℕ} (hk : 1 < k) : ((riemannZeta k).re)⁻¹ = ∑' n 
     simpa using this
   rw [hLS, hz, ← Complex.ofReal_inv] at hL
   exact (Complex.ofReal_injective hL).symm
-
-/-- Tail of `μ(n)/n²` past `D`: at most `1/D`. -/
-lemma tail_two {D : ℕ} (hD : 1 ≤ D) :
-    |∑' n, f 2 n - ∑ n ∈ range (D + 1), f 2 n| ≤ 1 / (D : ℝ) := by
-  have h := tail_bound (f := f 2) (fun i => 1 / ((i : ℝ) + D)) D (summable_f (by norm_num)) ?_ ?_
-  · simpa using h
-  · intro i
-    refine (abs_f_le 2 _).trans ?_
-    have hD' : (1 : ℝ) ≤ D := by exact_mod_cast hD
-    have hm : (1 : ℝ) ≤ (i : ℝ) + D := by have := i.cast_nonneg (α := ℝ); linarith
-    push_cast
-    rw [show (i : ℝ) + (D + 1) = (i : ℝ) + D + 1 by ring,
-      show (i : ℝ) + 1 + D = (i : ℝ) + D + 1 by ring]
-    set m := (i : ℝ) + D
-    rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
-  · intro i; positivity
-
-/-- Tail of `μ(n)/n³` past `D`: at most `1/(2D²)`. -/
-lemma tail_three {D : ℕ} (hD : 1 ≤ D) :
-    |∑' n, f 3 n - ∑ n ∈ range (D + 1), f 3 n| ≤ 1 / (2 * (D : ℝ) ^ 2) := by
-  have h := tail_bound (f := f 3) (fun i => 1 / (2 * ((i : ℝ) + D) ^ 2)) D (summable_f (by norm_num)) ?_ ?_
-  · simpa using h
-  · intro i
-    refine (abs_f_le 3 _).trans ?_
-    have hD' : (1 : ℝ) ≤ D := by exact_mod_cast hD
-    have hm : (1 : ℝ) ≤ (i : ℝ) + D := by have := i.cast_nonneg (α := ℝ); linarith
-    push_cast
-    rw [show (i : ℝ) + (D + 1) = (i : ℝ) + D + 1 by ring,
-      show (i : ℝ) + 1 + D = (i : ℝ) + D + 1 by ring]
-    set m := (i : ℝ) + D
-    rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_pos (by linarith : (0 : ℝ) < m) (by linarith : (0 : ℝ) < m)]
-  · intro i; positivity
-
-lemma S_zero : S 0 = 0 := by simp [S]
 
 /-- `√(x/d⁶) = √x / d³`. -/
 lemma sqrt_div_six (x : ℝ) (d : ℝ) (hd : 0 ≤ d) : √(x / d ^ 6) = √x / d ^ 3 := by

@@ -29,6 +29,15 @@ private theorem a_odd (k : ℕ) : a (2 * k + 1) = a k + a (k + 1) := by
 private theorem a_odd_next (k : ℕ) : a (2 * k + 1 + 1) = a (k + 1) := by
   rw [show 2 * k + 1 + 1 = 2 * (k + 1) by omega, a_even]
 
+private theorem pair_split (k : ℕ) :
+    (a k, a (k + 1)) = if k % 2 = 0 then (a (k / 2), a (k / 2) + a (k / 2 + 1))
+      else (a (k / 2) + a (k / 2 + 1), a (k / 2 + 1)) := by
+  split
+  · conv_lhs => rw [show k = 2 * (k / 2) by omega]
+    rw [a_even, a_odd]
+  · conv_lhs => rw [show k = 2 * (k / 2) + 1 by omega]
+    rw [a_odd, a_odd_next]
+
 private def Row (d k : ℕ) : Prop := 2 ^ d ≤ k ∧ k < 2 ^ (d + 1)
 
 private theorem row_one : Row 0 1 := by unfold Row; decide
@@ -36,12 +45,10 @@ private theorem row_one : Row 0 1 := by unfold Row; decide
 private theorem row_pos {d k : ℕ} (hk : Row d k) : 0 < k :=
   (Nat.pow_pos (by decide)).trans_le hk.1
 
-private theorem row_left {d k : ℕ} (hk : Row d k) : Row (d + 1) (2 * k) := by
-  rcases hk with ⟨h₁, h₂⟩
-  constructor <;> rw [pow_succ] <;> omega
-
-private theorem row_right {d k : ℕ} (hk : Row d k) : Row (d + 1) (2 * k + 1) := by
-  rcases hk with ⟨h₁, h₂⟩
+private theorem row_child {d k : ℕ} (hk : Row d k) (b : Bool) :
+    Row (d + 1) (2 * k + b.toNat) := by
+  obtain ⟨hl, hu⟩ := hk
+  have hb : b.toNat ≤ 1 := by cases b <;> decide
   constructor <;> rw [pow_succ] <;> omega
 
 private theorem pair_valid (k : ℕ) (hk : 0 < k) :
@@ -51,25 +58,18 @@ private theorem pair_valid (k : ℕ) (hk : 0 < k) :
     by_cases he : k = 1
     · subst k
       norm_num [a.eq_2, a_even 1]
-    have hparent := ih (k / 2) (by omega) (by omega : 0 < k / 2)
-    by_cases h : k % 2 = 0
-    · obtain ⟨hp, hq, hc⟩ := hparent
-      rw [show k = 2 * (k / 2) by omega, a_even, a_odd]
-      exact ⟨hp, by omega, Nat.coprime_self_add_right.mpr hc⟩
-    · obtain ⟨hp, hq, hc⟩ := hparent
-      rw [show k = 2 * (k / 2) + 1 by omega, a_odd, a_odd_next]
-      exact ⟨by omega, hq, Nat.coprime_add_self_left.mpr hc⟩
+    obtain ⟨hp, hq, hc⟩ := ih (k / 2) (by omega) (by omega : 0 < k / 2)
+    have hstep := pair_split k
+    split at hstep <;> simp only [Prod.mk.injEq] at hstep <;> rw [hstep.1, hstep.2]
+    · exact ⟨hp, by omega, Nat.coprime_self_add_right.mpr hc⟩
+    · exact ⟨by omega, hq, Nat.coprime_add_self_left.mpr hc⟩
 
 private theorem pair_order (k : ℕ) (hk : 1 < k) :
     if k % 2 = 0 then a k < a (k + 1) else a (k + 1) < a k := by
   obtain ⟨hp, hq, _⟩ := pair_valid (k / 2) (by omega)
-  split
-  · rename_i h
-    rw [show k = 2 * (k / 2) by omega, a_even, a_odd]
-    omega
-  · rename_i h
-    rw [show k = 2 * (k / 2) + 1 by omega, a_odd, a_odd_next]
-    omega
+  have hstep := pair_split k
+  by_cases h : k % 2 = 0 <;>
+    simp only [h, if_true, if_false, Prod.mk.injEq] at hstep ⊢ <;> omega
 
 private theorem pair_unique (i j : ℕ) (hi : 0 < i) (hj : 0 < j)
     (h₁ : a i = a j) (h₂ : a (i + 1) = a (j + 1)) : i = j := by
@@ -88,26 +88,15 @@ private theorem pair_unique (i j : ℕ) (hi : 0 < i) (hj : 0 < j)
         rw [h₁, h₂, show 1 + 1 = 2 * 1 by decide, a_even]
       have h := pair_order i (by omega)
       split at h <;> omega
-    have hoi := pair_order i (by omega)
-    have hoj := pair_order j (by omega)
-    by_cases ei : i % 2 = 0 <;> by_cases ej : j % 2 = 0
-    · rw [show i = 2 * (i / 2) by omega, show j = 2 * (j / 2) by omega,
-          a_even, a_even] at h₁
-      rw [show i = 2 * (i / 2) by omega, show j = 2 * (j / 2) by omega,
-          a_odd, a_odd] at h₂
-      have hh := ih (i / 2) (by omega) (j / 2) (by omega) (by omega) h₁ (by omega)
-      omega
-    · simp [ei] at hoi
-      simp [ej] at hoj
-      omega
-    · simp [ei] at hoi
-      simp [ej] at hoj
-      omega
-    · rw [show i = 2 * (i / 2) + 1 by omega, show j = 2 * (j / 2) + 1 by omega,
-          a_odd, a_odd] at h₁
-      rw [show i = 2 * (i / 2) + 1 by omega, show j = 2 * (j / 2) + 1 by omega,
-          a_odd_next, a_odd_next] at h₂
-      have hh := ih (i / 2) (by omega) (j / 2) (by omega) (by omega) (by omega) h₂
+    have hpi := pair_split i
+    have hpj := pair_split j
+    have vi := pair_valid (i / 2) (by omega)
+    have vj := pair_valid (j / 2) (by omega)
+    by_cases ei : i % 2 = 0 <;> by_cases ej : j % 2 = 0 <;>
+      simp only [ei, ej, if_true, if_false, Prod.mk.injEq] at hpi hpj
+    all_goals try omega
+    all_goals
+      have hh := ih (i / 2) (by omega) (j / 2) (by omega) (by omega) (by omega) (by omega)
       omega
 
 /-- Subtractive Euclid reaches every positive coprime pair and gives a depth bound. -/
@@ -122,20 +111,20 @@ private theorem pair_exists (u v : ℕ) (hu : 0 < u) (hv : 0 < v) (hc : u.Coprim
         exact max_lt_iff.mpr ⟨h, by omega⟩
       obtain ⟨d, k, hd, hk, hku, hkv⟩ :=
         ih _ hlt u (v - u) hu (by omega) ((Nat.coprime_sub_self_right h.le).mpr hc) rfl
-      refine ⟨d + 1, 2 * k, by omega, row_left hk, (a_even k).trans hku, ?_⟩
+      refine ⟨d + 1, 2 * k, by omega, row_child hk false, (a_even k).trans hku, ?_⟩
       rw [a_odd, hku, hkv]
       omega
     · subst v
       have hu₁ : u = 1 := by simpa using hc
       subst u
-      exact ⟨0, 1, by simpa using hmax.symm ▸ (show 0 < max 1 1 by decide), row_one,
+      exact ⟨0, 1, by simp at hmax; omega, row_one,
         a.eq_2, (a_even 1).trans a.eq_2⟩
     · have hlt : max (u - v) v < b := by
         rw [← hmax, max_eq_left h.le]
         exact max_lt_iff.mpr ⟨by omega, h⟩
       obtain ⟨d, k, hd, hk, hku, hkv⟩ :=
         ih _ hlt (u - v) v (by omega) hv ((Nat.coprime_sub_self_left h.le).mpr hc) rfl
-      refine ⟨d + 1, 2 * k + 1, by omega, row_right hk, ?_, (a_odd_next k).trans hkv⟩
+      refine ⟨d + 1, 2 * k + 1, by omega, row_child hk true, ?_, (a_odd_next k).trans hkv⟩
       rw [a_odd, hku, hkv]
       omega
 
@@ -147,23 +136,17 @@ private theorem pair_lift (i d q : ℕ) (hi : Row d i) :
   | zero => simpa using hi
   | succ q ih =>
     rw [pow_succ', mul_assoc]
-    refine ⟨row_left ih.1, (a_even _).trans ih.2.1, ?_⟩
+    refine ⟨row_child ih.1 false, (a_even _).trans ih.2.1, ?_⟩
     rw [a_odd, ih.2.1, ih.2.2, Nat.succ_mul]
     omega
 
 private theorem residue_injective_ordered {d i j : ℕ} (hi : Row d i) (hj : Row d j)
     (hfirst : a i = a j) (hmod : a (i + 1) % a i = a (j + 1) % a j)
     (horder : a (i + 1) ≤ a (j + 1)) : i = j := by
-  let q := a (j + 1) / a i - a (i + 1) / a i
-  have hle : a (i + 1) / a i ≤ a (j + 1) / a i := Nat.div_le_div_right horder
+  have hm : a (i + 1) ≡ a (j + 1) [MOD a i] := by
+    simpa only [Nat.ModEq, ← hfirst] using hmod
+  obtain ⟨q, hquot⟩ := (Nat.modEq_iff_dvd' horder).mp hm
   have hdiff : a (i + 1) + q * a i = a (j + 1) := by
-    have hq : q + a (i + 1) / a i = a (j + 1) / a i := Nat.sub_add_cancel hle
-    have hq' := congrArg (fun t => a i * t) hq
-    rw [Nat.mul_add] at hq'
-    have ha := Nat.mod_add_div (a (i + 1)) (a i)
-    have hb := Nat.mod_add_div (a (j + 1)) (a i)
-    rw [← hfirst] at hmod
-    rw [hmod] at ha
     rw [Nat.mul_comm q]
     omega
   obtain ⟨hl, hl₁, hl₂⟩ := pair_lift i d q hi
@@ -195,9 +178,7 @@ private theorem residue_exists {d n b : ℕ} (hn : 0 < n) (hd : n ≤ d + 1)
     rw [hleft, a.eq_2, Nat.mod_one, hb]
   have hb : 0 < b := by
     by_contra! hz
-    have he : b = 0 := by omega
-    rw [he] at hc
-    exact h₁ (by simpa using hc)
+    simp [show b = 0 by omega, h₁] at hc
   obtain ⟨e, i, he, hi, hleft, hright⟩ := pair_exists n b hn hb hc
   rw [max_eq_left hbn.le] at he
   obtain ⟨hk, hkl, hkr⟩ := pair_lift i e (d - e) hi

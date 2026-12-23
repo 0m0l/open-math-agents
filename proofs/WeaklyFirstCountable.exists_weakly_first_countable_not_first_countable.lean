@@ -1,8 +1,8 @@
 import FormalConjectures.Paper.WeaklyFirstCountable
 
-namespace A
+/-! Simplifies the existing Arens-space construction by choosing row thresholds after the neighborhood thresholds. -/
 
-open Topology Filter
+namespace A
 
 abbrev X := Option (ℕ × Option ℕ)
 
@@ -35,20 +35,20 @@ end A
 
 open A Topology Filter in
 theorem OMA.solution : type_of% @WeaklyFirstCountable.exists_weakly_first_countable_not_first_countable := by
-  letI : TopologicalSpace X := T
+  let : TopologicalSpace X := T
   refine ⟨X, T, ⟨⟨V, fun x => ⟨V_anti x, fun _ => Or.inl rfl⟩, fun O => Iff.rfl⟩⟩, fun hfc => ?_⟩
   obtain ⟨s, hs⟩ := (𝓝 (none : X)).exists_antitone_basis
-  have key : ∀ m, ∃ k, ∃ g : ℕ → ℕ, ∀ i, k ≤ i → ∀ j, g i ≤ j → (some (i, some j) : X) ∈ s m := fun m => by
+  have key (m : ℕ) : ∃ k, ∀ i ≥ k, ∃ l,
+      ∀ j ≥ l, (some (i, some j) : X) ∈ s m := by
     obtain ⟨O, hOs, hO, hnO⟩ := mem_nhds_iff.mp (hs.mem m)
     obtain ⟨k, hk⟩ := hO none hnO
-    have hl : ∀ i, k ≤ i → ∃ l : ℕ, ∀ j, l ≤ j → (some (i, some j) : X) ∈ s m := fun i hi => by
-      obtain ⟨l, hl⟩ := hO _ (hk (Or.inr ⟨rfl, hi⟩ : (some (i, none) : X) ∈ V none k))
-      exact ⟨l, fun j hj => hOs (hl (Or.inr ⟨rfl, hj⟩))⟩
-    choose! g hg using hl
-    exact ⟨k, g, hg⟩
-  choose k h hh using key
+    refine ⟨k, fun i hi => ?_⟩
+    obtain ⟨l, hl⟩ := hO _ (hk (Or.inr ⟨rfl, hi⟩ : (some (i, none) : X) ∈ V none k))
+    exact ⟨l, fun j hj => hOs (hl (Or.inr ⟨rfl, hj⟩))⟩
+  choose k hk using key
+  choose! h hh using hk
   obtain ⟨m, -, hm⟩ := hs.toHasBasis.mem_iff.mp
     ((U_open fun i => (Finset.range (i + 1)).sup (h · i) + 1).mem_nhds trivial)
   have h1 : _ + 1 ≤ h m (max m (k m)) := hm (hh m _ (le_max_right _ _) _ le_rfl)
-  have := Finset.le_sup (f := (h · (max m (k m)))) (b := m) (Finset.mem_range.mpr (Nat.lt_add_one_of_le (le_max_left m (k m))))
+  have := Finset.le_sup (f := (h · (max m (k m)))) (b := m) (Finset.mem_range.mpr (by omega : m < max m (k m) + 1))
   omega

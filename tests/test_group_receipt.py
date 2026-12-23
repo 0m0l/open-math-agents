@@ -56,9 +56,11 @@ class GroupReceiptTest(unittest.TestCase):
         self.script.write_text(functions.replace('/tmp/oma-last-group-push', '"$GITHUB_WORKSPACE/last-group-push"') + '''
 set -uo pipefail
 writer_transport() { "$@"; }
+proved_ahead() { :; }   # (nothing proved meanwhile: tests/test_git_merge_proved_ahead.sh)
 clock=$(command date +%s)
+start_clock=$clock
 date() { if [[ ${!#} == +%s ]]; then echo "$clock"; else command date "$@"; fi; }
-sleep() { echo "$1" > "$GITHUB_WORKSPACE/observed-gap"; clock=$(( clock + $1 )); }
+sleep() { clock=$(( clock + $1 )); echo "$(( clock - start_clock ))" > "$GITHUB_WORKSPACE/observed-gap"; }
 G="git -C base"; MYREPO=$(git -C base rev-parse --absolute-git-dir)
 MAXCHAIN=60; RACE=non-fast-forward
 ID=(-c user.name=fixture -c user.email=fixture@example.test)

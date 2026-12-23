@@ -5,31 +5,9 @@ import OMAStatements.S_oeis_a190423
 -- Credit: @weizj99 (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-namespace A190423
-
-open OMA.S_oeis_a190423
-
-theorem not_works_two (k : ℕ) : ¬ works 2 k := by
-  rintro ⟨hk, _, hprime⟩
-  have hd : 2 ∣ 2 + 2 * k := ⟨k + 1, by omega⟩
-  rcases (Nat.dvd_prime hprime).mp hd with h | h <;> omega
-
-theorem not_isRecord (p : ℕ) : ¬ isRecord p := by
-  rintro ⟨hp, k, hleast, hbelow⟩
-  by_cases heq : p = 2
-  · subst p
-    exact not_works_two k hleast.1
-  · have hmin := hp.two_le
-    obtain ⟨j, _, hj⟩ := hbelow 2 Nat.prime_two (by omega)
-    exact not_works_two j hj
-
-theorem records_eq_empty : {p : ℕ | isRecord p} = ∅ := by
-  ext p
-  exact iff_false_intro (not_isRecord p)
-
-end A190423
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a190423.main) := by
-  intro hinf
-  rw [A190423.records_eq_empty] at hinf
-  exact hinf Set.finite_empty
+-- An infinite record set has a record p above 2; improvesBelow at q = 2 then
+-- gives j with 2 + 2j prime and j at least 1, impossible by parity.
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a190423.main) := fun h =>
+  let ⟨_, ⟨_, _, _, hb⟩, hp⟩ := h.exists_gt 2
+  let ⟨_, _, _, _, h⟩ := hb 2 Nat.prime_two hp
+  by cases h.eq_two_or_odd <;> omega

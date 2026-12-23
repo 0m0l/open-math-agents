@@ -15,131 +15,131 @@ recurrence follows because the right side is a polynomial of degree 4.
 -/
 
 namespace PA326247
-open OMA.S_oeis_a326247
+open OMA.S_oeis_a326247 Finset
 
 /-- Pairs `(x, y)` with `x < b`, `y < d` such that `(x, b)` and `(y, d)` are neither crossing nor
 nesting. -/
 def H (b d : ℕ) : ℕ :=
-  ∑ x ∈ Finset.range b, ∑ y ∈ Finset.range d,
+  ∑ x ∈ range b, ∑ y ∈ range d,
     if ¬ Crossing x b y d ∧ ¬ Nesting x b y d then 1 else 0
 
 theorem restrict (n b : ℕ) (hb : b ≤ n) (F : ℕ → ℕ) :
-    ∑ x ∈ Finset.range n, (if x < b then F x else 0) = ∑ x ∈ Finset.range b, F x := by
-  rw [← Finset.sum_filter]
+    ∑ x ∈ range n, (if x < b then F x else 0) = ∑ x ∈ range b, F x := by
+  rw [← sum_filter]
   congr 1
   ext x
-  simp only [Finset.mem_filter, Finset.mem_range]
+  simp only [mem_filter, mem_range]
   omega
 
-theorem a_sum (n : ℕ) : a n = ∑ b ∈ Finset.range n, ∑ d ∈ Finset.range n, H b d := by
+theorem a_sum (n : ℕ) : a n = ∑ b ∈ range n, ∑ d ∈ range n, H b d := by
   unfold a
-  rw [Finset.card_filter]
-  simp only [Finset.sum_product]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun b hb => ?_
-  rw [Finset.mem_range] at hb
-  rw [Finset.sum_congr rfl fun x _ => Finset.sum_comm, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun d hd => ?_
-  rw [Finset.mem_range] at hd
+  rw [card_filter]
+  simp only [sum_product]
+  rw [sum_comm]
+  refine sum_congr rfl fun b hb => ?_
+  rw [mem_range] at hb
+  rw [sum_congr rfl fun x _ => sum_comm, sum_comm]
+  refine sum_congr rfl fun d hd => ?_
+  rw [mem_range] at hd
   unfold H
-  have e1 : ∀ x ∈ Finset.range n, (∑ y ∈ Finset.range n,
+  have e1 : ∀ x ∈ range n, (∑ y ∈ range n,
       (if x < b ∧ y < d ∧ ¬ Crossing x b y d ∧ ¬ Nesting x b y d then 1 else 0)) =
-      if x < b then ∑ y ∈ Finset.range n,
+      if x < b then ∑ y ∈ range n,
         (if y < d then (if ¬ Crossing x b y d ∧ ¬ Nesting x b y d then 1 else 0) else 0)
       else 0 := by
     intro x _
     split_ifs with hx
-    · refine Finset.sum_congr rfl fun y _ => ?_
+    · refine sum_congr rfl fun y _ => ?_
       split_ifs <;> simp_all
     · simp [hx]
-  rw [Finset.sum_congr rfl e1, restrict n b hb.le]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [sum_congr rfl e1, restrict n b hb.le]
+  refine sum_congr rfl fun x _ => ?_
   rw [restrict n d hd.le]
 
 theorem H_lt (b d : ℕ) (h : b < d) : H b d = b * (1 + (d - b)) := by
   unfold H
-  have key : ∀ x ∈ Finset.range b, (∑ y ∈ Finset.range d,
+  have key : ∀ x ∈ range b, (∑ y ∈ range d,
       (if ¬ Crossing x b y d ∧ ¬ Nesting x b y d then 1 else 0)) = 1 + (d - b) := by
     intro x hx
-    rw [Finset.mem_range] at hx
-    rw [← Finset.sum_range_add_sum_Ico _ h.le]
-    have h1 : (∑ y ∈ Finset.range b,
+    rw [mem_range] at hx
+    rw [← sum_range_add_sum_Ico _ h.le]
+    have h1 : (∑ y ∈ range b,
         (if ¬ Crossing x b y d ∧ ¬ Nesting x b y d then 1 else 0)) = 1 := by
-      rw [Finset.sum_eq_single x]
+      rw [sum_eq_single x]
       · rw [if_pos]
         simp only [Crossing, Nesting]
         omega
       · intro y hy hyx
-        rw [Finset.mem_range] at hy
+        rw [mem_range] at hy
         rw [if_neg]
         simp only [Crossing, Nesting]
         omega
       · intro hx'
-        exact absurd (Finset.mem_range.mpr hx) hx'
-    have h2 : (∑ y ∈ Finset.Ico b d,
+        exact absurd (mem_range.mpr hx) hx'
+    have h2 : (∑ y ∈ Ico b d,
         (if ¬ Crossing x b y d ∧ ¬ Nesting x b y d then 1 else 0)) = d - b := by
-      rw [Finset.sum_congr rfl (g := fun _ => 1)]
+      rw [sum_congr rfl (g := fun _ => 1)]
       · simp
       · intro y hy
-        rw [Finset.mem_Ico] at hy
+        rw [mem_Ico] at hy
         rw [if_pos]
         simp only [Crossing, Nesting]
         omega
     rw [h1, h2]
-  rw [Finset.sum_congr rfl key]
+  rw [sum_congr rfl key]
   simp
 
 theorem H_self (b : ℕ) : H b b = b * b := by
   unfold H
-  have key : ∀ x ∈ Finset.range b, (∑ y ∈ Finset.range b,
+  have key : ∀ x ∈ range b, (∑ y ∈ range b,
       (if ¬ Crossing x b y b ∧ ¬ Nesting x b y b then 1 else 0)) = b := by
     intro x hx
-    rw [Finset.sum_congr rfl (g := fun _ => 1)]
+    rw [sum_congr rfl (g := fun _ => 1)]
     · simp
     · intro y hy
-      rw [Finset.mem_range] at hx hy
+      rw [mem_range] at hx hy
       rw [if_pos]
       simp only [Crossing, Nesting]
       omega
-  rw [Finset.sum_congr rfl key]
+  rw [sum_congr rfl key]
   simp
 
 theorem H_symm (b d : ℕ) : H b d = H d b := by
   unfold H
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun x _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun y _ => sum_congr rfl fun x _ => ?_
   have e : (¬ Crossing x b y d ∧ ¬ Nesting x b y d) ↔ (¬ Crossing y d x b ∧ ¬ Nesting y d x b) := by
     simp only [Crossing, Nesting]
     constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> omega
   simp only [e]
 
 /-- `Σ_{b < n} b (1 + (n - b))`. -/
-def T (n : ℕ) : ℕ := ∑ b ∈ Finset.range n, b * (1 + (n - b))
+def T (n : ℕ) : ℕ := ∑ b ∈ range n, b * (1 + (n - b))
 
 theorem S_succ (n : ℕ) :
-    ∑ b ∈ Finset.range (n + 1), ∑ d ∈ Finset.range (n + 1), H b d =
-      ∑ b ∈ Finset.range n, ∑ d ∈ Finset.range n, H b d + 2 * T n + n * n := by
-  rw [Finset.sum_range_succ, Finset.sum_congr rfl fun b _ => Finset.sum_range_succ _ _,
-    Finset.sum_add_distrib, Finset.sum_range_succ, H_self]
-  have e1 : ∑ b ∈ Finset.range n, H b n = T n :=
-    Finset.sum_congr rfl fun b hb => H_lt b n (Finset.mem_range.mp hb)
-  have e2 : ∑ d ∈ Finset.range n, H n d = T n :=
-    Finset.sum_congr rfl fun d hd => by rw [H_symm]; exact H_lt d n (Finset.mem_range.mp hd)
+    ∑ b ∈ range (n + 1), ∑ d ∈ range (n + 1), H b d =
+      ∑ b ∈ range n, ∑ d ∈ range n, H b d + 2 * T n + n * n := by
+  rw [sum_range_succ, sum_congr rfl fun b _ => sum_range_succ _ _,
+    sum_add_distrib, sum_range_succ, H_self]
+  have e1 : ∑ b ∈ range n, H b n = T n :=
+    sum_congr rfl fun b hb => H_lt b n (mem_range.mp hb)
+  have e2 : ∑ d ∈ range n, H n d = T n :=
+    sum_congr rfl fun d hd => by rw [H_symm]; exact H_lt d n (mem_range.mp hd)
   rw [e1, e2]
   ring
 
-theorem gauss (n : ℕ) : 2 * (∑ b ∈ Finset.range n, b) + n = n * n := by
+theorem gauss (n : ℕ) : 2 * (∑ b ∈ range n, b) + n = n * n := by
   induction n with
   | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ]; nlinarith [ih]
+  | succ n ih => rw [sum_range_succ]; nlinarith [ih]
 
-theorem T_succ (n : ℕ) : T (n + 1) = T n + ∑ b ∈ Finset.range n, b + 2 * n := by
+theorem T_succ (n : ℕ) : T (n + 1) = T n + ∑ b ∈ range n, b + 2 * n := by
   unfold T
-  rw [Finset.sum_range_succ, show n * (1 + (n + 1 - n)) = 2 * n by
-    rw [show n + 1 - n = 1 by omega]; ring, ← Finset.sum_add_distrib]
+  rw [sum_range_succ, show n * (1 + (n + 1 - n)) = 2 * n by
+    rw [show n + 1 - n = 1 by omega]; ring, ← sum_add_distrib]
   congr 1
-  refine Finset.sum_congr rfl fun b hb => ?_
-  rw [Finset.mem_range] at hb
+  refine sum_congr rfl fun b hb => ?_
+  rw [mem_range] at hb
   rw [show n + 1 - b = (n - b) + 1 by omega]
   ring
 
@@ -148,7 +148,7 @@ theorem T_closed (n : ℕ) : 6 * (T n : ℤ) = n * (n - 1) * (n + 4) := by
   | zero => simp [T]
   | succ n ih =>
     have g := gauss n
-    have g' : 2 * ((∑ b ∈ Finset.range n, b : ℕ) : ℤ) + n = n * n := by exact_mod_cast g
+    have g' : 2 * ((∑ b ∈ range n, b : ℕ) : ℤ) + n = n * n := by exact_mod_cast g
     rw [T_succ]
     push_cast at g' ⊢
     linear_combination ih + 3 * g'

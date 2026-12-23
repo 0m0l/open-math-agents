@@ -19,52 +19,52 @@ private def S (n : ℕ) : Finset (Point × Point) :=
   (grid n ×ˢ grid n).filter
     (fun pq => idx n pq.1 < idx n pq.2 ∧ primitive pq.1 pq.2 ∧ beyond n pq.1 pq.2)
 
-private def S_nz (n : ℕ) : Finset (Point × Point) :=
+private def q0 (n : ℕ) : Finset (Point × Point) :=
   (S n).filter (fun pq => pq.1.1 ≠ pq.2.1 ∧ pq.1.2.1 ≠ pq.2.2.1 ∧ pq.1.2.2 ≠ pq.2.2.2)
 
-private def S_oct (n : ℕ) (bx by_ : Bool) : Finset (Point × Point) :=
+private def q1 (n : ℕ) (bx by_ : Bool) : Finset (Point × Point) :=
   (grid n ×ˢ grid n).filter (fun pq =>
     (if bx then pq.1.1 < pq.2.1 else pq.2.1 < pq.1.1) ∧
     (if by_ then pq.1.2.1 < pq.2.2.1 else pq.2.2.1 < pq.1.2.1) ∧
     pq.1.2.2 < pq.2.2.2 ∧ primitive pq.1 pq.2 ∧ beyond n pq.1 pq.2)
 
-private def flipX (n : ℕ) (P : Point) : Point := (n - 1 - P.1, P.2.1, P.2.2)
+private def q2 (n : ℕ) (P : Point) : Point := (n - 1 - P.1, P.2.1, P.2.2)
 
-private def flipY (n : ℕ) (P : Point) : Point := (P.1, n - 1 - P.2.1, P.2.2)
+private def q3 (n : ℕ) (P : Point) : Point := (P.1, n - 1 - P.2.1, P.2.2)
 
 private def w (n A B C : ℕ) : ℕ :=
   (n - A) * (n - B) * (n - C) - (n - 2 * A) * (n - 2 * B) * (n - 2 * C)
 
-private def cube (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
+private def q4 (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
   Finset.Ico 1 n ×ˢ (Finset.Ico 1 n ×ˢ Finset.Ico 1 n)
 
 private def F (n : ℕ) : ℕ :=
-  ∑ t ∈ (cube n).filter (fun t => Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2 = 1), w n t.1 t.2.1 t.2.2
+  ∑ t ∈ (q4 n).filter (fun t => Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2 = 1), w n t.1 t.2.1 t.2.2
 
 private def S1 (n d : ℕ) : ℝ :=
   ∑ a ∈ Finset.Icc 1 ((n - 1) / d), ((n - d * a : ℕ) : ℝ)
 
-private lemma mem_grid_iff {n : ℕ} {P : Point} :
+private lemma q5 {n : ℕ} {P : Point} :
     P ∈ grid n ↔ P.1 < n ∧ P.2.1 < n ∧ P.2.2 < n := by
   simp [grid]
 
-private lemma card_S_nz_le (n : ℕ) : (S_nz n).card ≤ a n := by
-  simpa [a, S, S_nz] using Finset.card_filter_le (S n) _
+private lemma q6 (n : ℕ) : (q0 n).card ≤ a n := by
+  simpa [a, S, q0] using Finset.card_filter_le (S n) _
 
-private lemma card_S_le_S_nz_add (n : ℕ) : a n ≤ (S_nz n).card + 3 * n ^ 5 := by
-  have hsub : S_nz n ⊆ S n := Finset.filter_subset _ _
-  have hdiff : (S n).card = (S_nz n).card + (S n \ S_nz n).card := by
+private lemma q7 (n : ℕ) : a n ≤ (q0 n).card + 3 * n ^ 5 := by
+  have hsub : q0 n ⊆ S n := Finset.filter_subset _ _
+  have hdiff : (S n).card = (q0 n).card + (S n \ q0 n).card := by
     have := Finset.card_sdiff_add_card_eq_card hsub
     omega
-  change (S n).card ≤ (S_nz n).card + 3 * n ^ 5
+  change (S n).card ≤ (q0 n).card + 3 * n ^ 5
   rw [hdiff]
   gcongr
   let E1 : Finset (Point × Point) := (grid n ×ˢ grid n).filter (fun pq => pq.1.1 = pq.2.1)
   let E2 : Finset (Point × Point) := (grid n ×ˢ grid n).filter (fun pq => pq.1.2.1 = pq.2.2.1)
   let E3 : Finset (Point × Point) := (grid n ×ˢ grid n).filter (fun pq => pq.1.2.2 = pq.2.2.2)
-  have hcov : S n \ S_nz n ⊆ E1 ∪ (E2 ∪ E3) := by
+  have hcov : S n \ q0 n ⊆ E1 ∪ (E2 ∪ E3) := by
     intro pq hpq
-    simp only [Finset.mem_sdiff, S_nz, S, Finset.mem_filter, not_and, not_not] at hpq
+    simp only [Finset.mem_sdiff, q0, S, Finset.mem_filter, not_and, not_not] at hpq
     simp only [E1, E2, E3, Finset.mem_union, Finset.mem_filter]
     have hmem := hpq.1.1
     by_cases h1 : pq.1.1 = pq.2.1
@@ -76,8 +76,8 @@ private lemma card_S_le_S_nz_add (n : ℕ) : a n ≤ (S_nz n).card + 3 * n ^ 5 :
     have hinj : E1.card ≤ (grid n ×ˢ (Finset.range n ×ˢ Finset.range n)).card := by
       refine Finset.card_le_card_of_injOn (fun pq => (pq.1, (pq.2.2.1, pq.2.2.2))) ?_ ?_
       · intro pq hpq
-        simp only [Finset.mem_coe, E1, Finset.mem_filter, Finset.mem_product, mem_grid_iff] at hpq
-        simp only [Finset.mem_coe, Finset.mem_product, mem_grid_iff, Finset.mem_range]
+        simp only [Finset.mem_coe, E1, Finset.mem_filter, Finset.mem_product, q5] at hpq
+        simp only [Finset.mem_coe, Finset.mem_product, q5, Finset.mem_range]
         exact ⟨hpq.1.1, hpq.1.2.2.1, hpq.1.2.2.2⟩
       · intro p1 hp1 p2 hp2 heq
         simp only [Finset.mem_coe, E1, Finset.mem_filter] at hp1 hp2
@@ -91,8 +91,8 @@ private lemma card_S_le_S_nz_add (n : ℕ) : a n ≤ (S_nz n).card + 3 * n ^ 5 :
     have hinj : E2.card ≤ (grid n ×ˢ (Finset.range n ×ˢ Finset.range n)).card := by
       refine Finset.card_le_card_of_injOn (fun pq => (pq.1, (pq.2.1, pq.2.2.2))) ?_ ?_
       · intro pq hpq
-        simp only [Finset.mem_coe, E2, Finset.mem_filter, Finset.mem_product, mem_grid_iff] at hpq
-        simp only [Finset.mem_coe, Finset.mem_product, mem_grid_iff, Finset.mem_range]
+        simp only [Finset.mem_coe, E2, Finset.mem_filter, Finset.mem_product, q5] at hpq
+        simp only [Finset.mem_coe, Finset.mem_product, q5, Finset.mem_range]
         exact ⟨hpq.1.1, hpq.1.2.1, hpq.1.2.2.2⟩
       · intro p1 hp1 p2 hp2 heq
         simp only [Finset.mem_coe, E2, Finset.mem_filter] at hp1 hp2
@@ -106,8 +106,8 @@ private lemma card_S_le_S_nz_add (n : ℕ) : a n ≤ (S_nz n).card + 3 * n ^ 5 :
     have hinj : E3.card ≤ (grid n ×ˢ (Finset.range n ×ˢ Finset.range n)).card := by
       refine Finset.card_le_card_of_injOn (fun pq => (pq.1, (pq.2.1, pq.2.2.1))) ?_ ?_
       · intro pq hpq
-        simp only [Finset.mem_coe, E3, Finset.mem_filter, Finset.mem_product, mem_grid_iff] at hpq
-        simp only [Finset.mem_coe, Finset.mem_product, mem_grid_iff, Finset.mem_range]
+        simp only [Finset.mem_coe, E3, Finset.mem_filter, Finset.mem_product, q5] at hpq
+        simp only [Finset.mem_coe, Finset.mem_product, q5, Finset.mem_range]
         exact ⟨hpq.1.1, hpq.1.2.1, hpq.1.2.2.1⟩
       · intro p1 hp1 p2 hp2 heq
         simp only [Finset.mem_coe, E3, Finset.mem_filter] at hp1 hp2
@@ -117,181 +117,181 @@ private lemma card_S_le_S_nz_add (n : ℕ) : a n ≤ (S_nz n).card + 3 * n ^ 5 :
         simp only [Prod.mk.injEq] at hp1 hp2 heq ⊢
         omega
     simpa [grid, pow_succ, mul_assoc] using hinj
-  calc (S n \ S_nz n).card
+  calc (S n \ q0 n).card
       ≤ (E1 ∪ (E2 ∪ E3)).card := Finset.card_le_card hcov
     _ ≤ E1.card + (E2 ∪ E3).card := Finset.card_union_le _ _
     _ ≤ E1.card + (E2.card + E3.card) := by gcongr; exact Finset.card_union_le _ _
     _ ≤ n ^ 5 + (n ^ 5 + n ^ 5) := by omega
     _ = 3 * n ^ 5 := by ring
 
-private lemma idx_lt_of_z_lt {n : ℕ} {P Q : Point}
+private lemma q8 {n : ℕ} {P Q : Point}
     (hP : P ∈ grid n) (_hQ : Q ∈ grid n) (hz : P.2.2 < Q.2.2) :
     idx n P < idx n Q := by
-  rw [mem_grid_iff] at hP
+  rw [q5] at hP
   unfold idx
   have h1 : P.1 + n * P.2.1 < n ^ 2 := by nlinarith
   have h2 : n ^ 2 * P.2.2 + n ^ 2 ≤ n ^ 2 * Q.2.2 := by nlinarith
   omega
 
-private lemma idx_lt_iff_z_lt {n : ℕ} {P Q : Point}
+private lemma q9 {n : ℕ} {P Q : Point}
     (hP : P ∈ grid n) (hQ : Q ∈ grid n) (hz : P.2.2 ≠ Q.2.2) :
     idx n P < idx n Q ↔ P.2.2 < Q.2.2 := by
   constructor
   · intro hlt
     by_contra hnot
     have hgt : Q.2.2 < P.2.2 := by omega
-    have := idx_lt_of_z_lt hQ hP hgt
+    have := q8 hQ hP hgt
     omega
-  · exact idx_lt_of_z_lt hP hQ
+  · exact q8 hP hQ
 
-private lemma flipX_mem_grid {n : ℕ} {P : Point} (hP : P ∈ grid n) :
-    flipX n P ∈ grid n := by
-  rw [mem_grid_iff] at hP ⊢
-  simp only [flipX]
+private lemma q10 {n : ℕ} {P : Point} (hP : P ∈ grid n) :
+    q2 n P ∈ grid n := by
+  rw [q5] at hP ⊢
+  simp only [q2]
   omega
 
-private lemma flipX_invol {n : ℕ} {P : Point} (hP : P ∈ grid n) :
-    flipX n (flipX n P) = P := by
-  rw [mem_grid_iff] at hP
+private lemma q11 {n : ℕ} {P : Point} (hP : P ∈ grid n) :
+    q2 n (q2 n P) = P := by
+  rw [q5] at hP
   rcases P with ⟨x, y, z⟩
-  simp only [flipX, Prod.mk.injEq, and_true] at hP ⊢
+  simp only [q2, Prod.mk.injEq, and_true] at hP ⊢
   omega
 
-private lemma flipX_primitive {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
-    primitive (flipX n P) (flipX n Q) ↔ primitive P Q := by
-  rw [mem_grid_iff] at hP hQ
-  unfold primitive dir flipX
+private lemma q12 {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
+    primitive (q2 n P) (q2 n Q) ↔ primitive P Q := by
+  rw [q5] at hP hQ
+  unfold primitive dir q2
   simp only
   have hdx : ((n - 1 - Q.1 : ℕ) : ℤ) - ((n - 1 - P.1 : ℕ) : ℤ) = -((Q.1 : ℤ) - (P.1 : ℤ)) := by
     omega
   rw [hdx, Int.natAbs_neg]
 
-private lemma flipX_beyond {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
-    beyond n (flipX n P) (flipX n Q) ↔ beyond n P Q := by
-  rw [mem_grid_iff] at hP hQ
-  unfold beyond flipX
+private lemma q13 {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
+    beyond n (q2 n P) (q2 n Q) ↔ beyond n P Q := by
+  rw [q5] at hP hQ
+  unfold beyond q2
   simp only
   have h1 : 2 * ((n - 1 - P.1 : ℕ) : ℤ) - ((n - 1 - Q.1 : ℕ) : ℤ) =
       (n : ℤ) - 1 - (2 * (P.1 : ℤ) - (Q.1 : ℤ)) := by omega
   rw [h1]
   omega
 
-private lemma flipY_mem_grid {n : ℕ} {P : Point} (hP : P ∈ grid n) :
-    flipY n P ∈ grid n := by
-  rw [mem_grid_iff] at hP ⊢
-  simp only [flipY]
+private lemma q14 {n : ℕ} {P : Point} (hP : P ∈ grid n) :
+    q3 n P ∈ grid n := by
+  rw [q5] at hP ⊢
+  simp only [q3]
   omega
 
-private lemma flipY_invol {n : ℕ} {P : Point} (hP : P ∈ grid n) :
-    flipY n (flipY n P) = P := by
-  rw [mem_grid_iff] at hP
+private lemma q15 {n : ℕ} {P : Point} (hP : P ∈ grid n) :
+    q3 n (q3 n P) = P := by
+  rw [q5] at hP
   rcases P with ⟨x, y, z⟩
-  simp only [flipY, Prod.mk.injEq, and_true, true_and] at hP ⊢
+  simp only [q3, Prod.mk.injEq, and_true, true_and] at hP ⊢
   omega
 
-private lemma flipY_primitive {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
-    primitive (flipY n P) (flipY n Q) ↔ primitive P Q := by
-  rw [mem_grid_iff] at hP hQ
-  unfold primitive dir flipY
+private lemma q16 {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
+    primitive (q3 n P) (q3 n Q) ↔ primitive P Q := by
+  rw [q5] at hP hQ
+  unfold primitive dir q3
   simp only
   have hdy : ((n - 1 - Q.2.1 : ℕ) : ℤ) - ((n - 1 - P.2.1 : ℕ) : ℤ) =
       -((Q.2.1 : ℤ) - (P.2.1 : ℤ)) := by omega
   rw [hdy, Int.natAbs_neg]
 
-private lemma flipY_beyond {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
-    beyond n (flipY n P) (flipY n Q) ↔ beyond n P Q := by
-  rw [mem_grid_iff] at hP hQ
-  unfold beyond flipY
+private lemma q17 {n : ℕ} {P Q : Point} (hP : P ∈ grid n) (hQ : Q ∈ grid n) :
+    beyond n (q3 n P) (q3 n Q) ↔ beyond n P Q := by
+  rw [q5] at hP hQ
+  unfold beyond q3
   simp only
   have h1 : 2 * ((n - 1 - P.2.1 : ℕ) : ℤ) - ((n - 1 - Q.2.1 : ℕ) : ℤ) =
       (n : ℤ) - 1 - (2 * (P.2.1 : ℤ) - (Q.2.1 : ℤ)) := by omega
   rw [h1]
   omega
 
-private lemma card_S_oct_flipX (n : ℕ) (by_ : Bool) :
-    (S_oct n false by_).card = (S_oct n true by_).card := by
-  refine Finset.card_bij (fun pq _ => (flipX n pq.1, flipX n pq.2)) ?_ ?_ ?_
+private lemma q18 (n : ℕ) (by_ : Bool) :
+    (q1 n false by_).card = (q1 n true by_).card := by
+  refine Finset.card_bij (fun pq _ => (q2 n pq.1, q2 n pq.2)) ?_ ?_ ?_
   · intro pq hpq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    simp only [q1, Finset.mem_filter, Finset.mem_product] at hpq ⊢
     rcases hpq with ⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩
-    have hP' := mem_grid_iff.mp hP
-    have hQ' := mem_grid_iff.mp hQ
-    refine ⟨⟨flipX_mem_grid hP, flipX_mem_grid hQ⟩, ?_, ?_, ?_,
-      (flipX_primitive hP hQ).mpr hprim, (flipX_beyond hP hQ).mpr hbey⟩
-    · simp only [flipX, Bool.false_eq_true, ↓reduceIte] at hx ⊢
+    have hP' := q5.mp hP
+    have hQ' := q5.mp hQ
+    refine ⟨⟨q10 hP, q10 hQ⟩, ?_, ?_, ?_,
+      (q12 hP hQ).mpr hprim, (q13 hP hQ).mpr hbey⟩
+    · simp only [q2, Bool.false_eq_true, ↓reduceIte] at hx ⊢
       omega
-    · simpa [flipX] using hy
-    · simpa [flipX] using hz
+    · simpa [q2] using hy
+    · simpa [q2] using hz
   · intro pq1 hpq1 pq2 hpq2 heq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product] at hpq1 hpq2
+    simp only [q1, Finset.mem_filter, Finset.mem_product] at hpq1 hpq2
     simp only [Prod.mk.injEq] at heq
     refine Prod.ext ?_ ?_
-    · have := congr_arg (flipX n) heq.1
-      rwa [flipX_invol hpq1.1.1, flipX_invol hpq2.1.1] at this
-    · have := congr_arg (flipX n) heq.2
-      rwa [flipX_invol hpq1.1.2, flipX_invol hpq2.1.2] at this
+    · have := congr_arg (q2 n) heq.1
+      rwa [q11 hpq1.1.1, q11 hpq2.1.1] at this
+    · have := congr_arg (q2 n) heq.2
+      rwa [q11 hpq1.1.2, q11 hpq2.1.2] at this
   · intro pq hpq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product] at hpq
+    simp only [q1, Finset.mem_filter, Finset.mem_product] at hpq
     rcases hpq with ⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩
-    have hP' := mem_grid_iff.mp hP
-    have hQ' := mem_grid_iff.mp hQ
-    refine ⟨(flipX n pq.1, flipX n pq.2), ?_, ?_⟩
-    · simp only [S_oct, Finset.mem_filter, Finset.mem_product]
-      refine ⟨⟨flipX_mem_grid hP, flipX_mem_grid hQ⟩, ?_, ?_, ?_,
-        (flipX_primitive hP hQ).mpr hprim, (flipX_beyond hP hQ).mpr hbey⟩
-      · simp only [flipX, Bool.false_eq_true, ↓reduceIte] at hx ⊢
+    have hP' := q5.mp hP
+    have hQ' := q5.mp hQ
+    refine ⟨(q2 n pq.1, q2 n pq.2), ?_, ?_⟩
+    · simp only [q1, Finset.mem_filter, Finset.mem_product]
+      refine ⟨⟨q10 hP, q10 hQ⟩, ?_, ?_, ?_,
+        (q12 hP hQ).mpr hprim, (q13 hP hQ).mpr hbey⟩
+      · simp only [q2, Bool.false_eq_true, ↓reduceIte] at hx ⊢
         omega
-      · simpa [flipX] using hy
-      · simpa [flipX] using hz
-    · exact Prod.ext (flipX_invol hP) (flipX_invol hQ)
+      · simpa [q2] using hy
+      · simpa [q2] using hz
+    · exact Prod.ext (q11 hP) (q11 hQ)
 
-private lemma card_S_oct_flipY (n : ℕ) (bx : Bool) :
-    (S_oct n bx false).card = (S_oct n bx true).card := by
-  refine Finset.card_bij (fun pq _ => (flipY n pq.1, flipY n pq.2)) ?_ ?_ ?_
+private lemma q19 (n : ℕ) (bx : Bool) :
+    (q1 n bx false).card = (q1 n bx true).card := by
+  refine Finset.card_bij (fun pq _ => (q3 n pq.1, q3 n pq.2)) ?_ ?_ ?_
   · intro pq hpq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product] at hpq ⊢
+    simp only [q1, Finset.mem_filter, Finset.mem_product] at hpq ⊢
     rcases hpq with ⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩
-    have hP' := mem_grid_iff.mp hP
-    have hQ' := mem_grid_iff.mp hQ
-    refine ⟨⟨flipY_mem_grid hP, flipY_mem_grid hQ⟩, ?_, ?_, ?_,
-      (flipY_primitive hP hQ).mpr hprim, (flipY_beyond hP hQ).mpr hbey⟩
-    · simpa [flipY] using hx
-    · simp only [flipY, Bool.false_eq_true, ↓reduceIte] at hy ⊢
+    have hP' := q5.mp hP
+    have hQ' := q5.mp hQ
+    refine ⟨⟨q14 hP, q14 hQ⟩, ?_, ?_, ?_,
+      (q16 hP hQ).mpr hprim, (q17 hP hQ).mpr hbey⟩
+    · simpa [q3] using hx
+    · simp only [q3, Bool.false_eq_true, ↓reduceIte] at hy ⊢
       omega
-    · simpa [flipY] using hz
+    · simpa [q3] using hz
   · intro pq1 hpq1 pq2 hpq2 heq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product] at hpq1 hpq2
+    simp only [q1, Finset.mem_filter, Finset.mem_product] at hpq1 hpq2
     simp only [Prod.mk.injEq] at heq
     refine Prod.ext ?_ ?_
-    · have := congr_arg (flipY n) heq.1
-      rwa [flipY_invol hpq1.1.1, flipY_invol hpq2.1.1] at this
-    · have := congr_arg (flipY n) heq.2
-      rwa [flipY_invol hpq1.1.2, flipY_invol hpq2.1.2] at this
+    · have := congr_arg (q3 n) heq.1
+      rwa [q15 hpq1.1.1, q15 hpq2.1.1] at this
+    · have := congr_arg (q3 n) heq.2
+      rwa [q15 hpq1.1.2, q15 hpq2.1.2] at this
   · intro pq hpq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product] at hpq
+    simp only [q1, Finset.mem_filter, Finset.mem_product] at hpq
     rcases hpq with ⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩
-    have hP' := mem_grid_iff.mp hP
-    have hQ' := mem_grid_iff.mp hQ
-    refine ⟨(flipY n pq.1, flipY n pq.2), ?_, ?_⟩
-    · simp only [S_oct, Finset.mem_filter, Finset.mem_product]
-      refine ⟨⟨flipY_mem_grid hP, flipY_mem_grid hQ⟩, ?_, ?_, ?_,
-        (flipY_primitive hP hQ).mpr hprim, (flipY_beyond hP hQ).mpr hbey⟩
-      · simpa [flipY] using hx
-      · simp only [flipY, Bool.false_eq_true, ↓reduceIte] at hy ⊢
+    have hP' := q5.mp hP
+    have hQ' := q5.mp hQ
+    refine ⟨(q3 n pq.1, q3 n pq.2), ?_, ?_⟩
+    · simp only [q1, Finset.mem_filter, Finset.mem_product]
+      refine ⟨⟨q14 hP, q14 hQ⟩, ?_, ?_, ?_,
+        (q16 hP hQ).mpr hprim, (q17 hP hQ).mpr hbey⟩
+      · simpa [q3] using hx
+      · simp only [q3, Bool.false_eq_true, ↓reduceIte] at hy ⊢
         omega
-      · simpa [flipY] using hz
-    · exact Prod.ext (flipY_invol hP) (flipY_invol hQ)
+      · simpa [q3] using hz
+    · exact Prod.ext (q15 hP) (q15 hQ)
 
-private lemma card_S_nz_eq_four_mul (n : ℕ) :
-    (S_nz n).card = 4 * (S_oct n true true).card := by
-  have hunion : S_nz n =
-      (S_oct n true true ∪ S_oct n true false) ∪
-      (S_oct n false true ∪ S_oct n false false) := by
+private lemma q20 (n : ℕ) :
+    (q0 n).card = 4 * (q1 n true true).card := by
+  have hunion : q0 n =
+      (q1 n true true ∪ q1 n true false) ∪
+      (q1 n false true ∪ q1 n false false) := by
     ext pq
-    simp only [S_nz, S, S_oct, Finset.mem_union, Finset.mem_filter, Finset.mem_product]
+    simp only [q0, S, q1, Finset.mem_union, Finset.mem_filter, Finset.mem_product]
     constructor
     · rintro ⟨⟨⟨hP, hQ⟩, hidx, hprim, hbey⟩, hnx, hny, hnz⟩
-      have hz : pq.1.2.2 < pq.2.2.2 := (idx_lt_iff_z_lt hP hQ hnz).mp hidx
+      have hz : pq.1.2.2 < pq.2.2.2 := (q9 hP hQ hnz).mp hidx
       rcases lt_or_gt_of_ne hnx with hx | hx <;> rcases lt_or_gt_of_ne hny with hy | hy
       · exact Or.inl (Or.inl ⟨⟨hP, hQ⟩, by simp [hx], by simp [hy], hz, hprim, hbey⟩)
       · exact Or.inl (Or.inr ⟨⟨hP, hQ⟩, by simp [hx], by simp [hy], hz, hprim, hbey⟩)
@@ -300,31 +300,31 @@ private lemma card_S_nz_eq_four_mul (n : ℕ) :
     · rintro ((⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩ | ⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩) |
               (⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩ | ⟨⟨hP, hQ⟩, hx, hy, hz, hprim, hbey⟩)) <;>
       · simp only [Bool.false_eq_true, ↓reduceIte] at hx hy
-        refine ⟨⟨⟨hP, hQ⟩, idx_lt_of_z_lt hP hQ hz, hprim, hbey⟩, by omega, by omega, by omega⟩
-  have hd1 : Disjoint (S_oct n true true) (S_oct n true false) := by
+        refine ⟨⟨⟨hP, hQ⟩, q8 hP hQ hz, hprim, hbey⟩, by omega, by omega, by omega⟩
+  have hd1 : Disjoint (q1 n true true) (q1 n true false) := by
     rw [Finset.disjoint_left]
     intro pq h1 h2
-    simp only [S_oct, Finset.mem_filter, Bool.false_eq_true, ↓reduceIte] at h1 h2
+    simp only [q1, Finset.mem_filter, Bool.false_eq_true, ↓reduceIte] at h1 h2
     omega
-  have hd2 : Disjoint (S_oct n false true) (S_oct n false false) := by
+  have hd2 : Disjoint (q1 n false true) (q1 n false false) := by
     rw [Finset.disjoint_left]
     intro pq h1 h2
-    simp only [S_oct, Finset.mem_filter, Bool.false_eq_true, ↓reduceIte] at h1 h2
+    simp only [q1, Finset.mem_filter, Bool.false_eq_true, ↓reduceIte] at h1 h2
     omega
-  have hd12 : Disjoint (S_oct n true true ∪ S_oct n true false)
-      (S_oct n false true ∪ S_oct n false false) := by
+  have hd12 : Disjoint (q1 n true true ∪ q1 n true false)
+      (q1 n false true ∪ q1 n false false) := by
     rw [Finset.disjoint_left]
     intro pq h1 h2
-    simp only [Finset.mem_union, S_oct, Finset.mem_filter, Bool.false_eq_true, ↓reduceIte] at h1 h2
+    simp only [Finset.mem_union, q1, Finset.mem_filter, Bool.false_eq_true, ↓reduceIte] at h1 h2
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega
   rw [hunion, Finset.card_union_of_disjoint hd12, Finset.card_union_of_disjoint hd1,
-    Finset.card_union_of_disjoint hd2, card_S_oct_flipY n true, card_S_oct_flipY n false,
-    card_S_oct_flipX n true]
+    Finset.card_union_of_disjoint hd2, q19 n true, q19 n false,
+    q18 n true]
   ring
 
-private lemma card_S_oct_true_true_eq_F (n : ℕ) :
-    (S_oct n true true).card = F n := by
-  let dirs := (cube n).filter (fun t => Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2 = 1)
+private lemma q21 (n : ℕ) :
+    (q1 n true true).card = F n := by
+  let dirs := (q4 n).filter (fun t => Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2 = 1)
   let fiber (t : ℕ × ℕ × ℕ) : Finset Point :=
     (Finset.range (n - t.1) ×ˢ (Finset.range (n - t.2.1) ×ˢ Finset.range (n - t.2.2))) \
     (Finset.Ico t.1 (n - t.1) ×ˢ (Finset.Ico t.2.1 (n - t.2.1) ×ˢ Finset.Ico t.2.2 (n - t.2.2)))
@@ -350,9 +350,9 @@ private lemma card_S_oct_true_true_eq_F (n : ℕ) :
   refine Finset.card_bij
     (fun pq _ => ⟨(pq.2.1 - pq.1.1, pq.2.2.1 - pq.1.2.1, pq.2.2.2 - pq.1.2.2), pq.1⟩) ?_ ?_ ?_
   · intro pq hpq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product, mem_grid_iff, ↓reduceIte] at hpq
+    simp only [q1, Finset.mem_filter, Finset.mem_product, q5, ↓reduceIte] at hpq
     rcases hpq with ⟨⟨⟨hpx, hpy, hpz⟩, ⟨hqx, hqy, hqz⟩⟩, hx, hy, hz, hprim, hbey⟩
-    simp only [Finset.mem_sigma, dirs, cube, fiber, Finset.mem_filter, Finset.mem_product,
+    simp only [Finset.mem_sigma, dirs, q4, fiber, Finset.mem_filter, Finset.mem_product,
       Finset.mem_Ico, Finset.mem_sdiff, Finset.mem_range]
     refine ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, ?_⟩,
       ⟨by omega, by omega, by omega⟩, ?_⟩
@@ -365,7 +365,7 @@ private lemma card_S_oct_true_true_eq_F (n : ℕ) :
       intro ⟨⟨h1, _⟩, ⟨h2, _⟩, ⟨h3, _⟩⟩
       omega
   · intro pq1 hpq1 pq2 hpq2 heq
-    simp only [S_oct, Finset.mem_filter, Finset.mem_product, ↓reduceIte] at hpq1 hpq2
+    simp only [q1, Finset.mem_filter, Finset.mem_product, ↓reduceIte] at hpq1 hpq2
     simp only [Sigma.mk.inj_iff, heq_eq_eq, Prod.mk.injEq] at heq
     rcases pq1 with ⟨⟨x1, y1, z1⟩, ⟨u1, v1, w1⟩⟩
     rcases pq2 with ⟨⟨x2, y2, z2⟩, ⟨u2, v2, w2⟩⟩
@@ -373,11 +373,11 @@ private lemma card_S_oct_true_true_eq_F (n : ℕ) :
     omega
   · intro s hs
     rcases s with ⟨⟨A, B, C⟩, ⟨px, py, pz⟩⟩
-    simp only [Finset.mem_sigma, dirs, cube, fiber, Finset.mem_filter, Finset.mem_product,
+    simp only [Finset.mem_sigma, dirs, q4, fiber, Finset.mem_filter, Finset.mem_product,
       Finset.mem_Ico, Finset.mem_sdiff, Finset.mem_range] at hs
     rcases hs with ⟨⟨⟨⟨hA1, hAn⟩, ⟨hB1, hBn⟩, ⟨hC1, hCn⟩⟩, hgcd⟩, ⟨hpx, hpy, hpz⟩, hnot⟩
     refine ⟨((px, py, pz), (px + A, py + B, pz + C)), ?_, ?_⟩
-    · simp only [S_oct, Finset.mem_filter, Finset.mem_product, mem_grid_iff, ↓reduceIte]
+    · simp only [q1, Finset.mem_filter, Finset.mem_product, q5, ↓reduceIte]
       refine ⟨⟨⟨by omega, by omega, by omega⟩, ⟨by omega, by omega, by omega⟩⟩,
         by omega, by omega, by omega, ?_, ?_⟩
       · unfold primitive dir
@@ -393,19 +393,19 @@ private lemma card_S_oct_true_true_eq_F (n : ℕ) :
     · simp only [Sigma.mk.inj_iff, heq_eq_eq, Prod.mk.injEq, and_true]
       exact ⟨by omega, by omega, by omega⟩
 
-private lemma a_bounds (n : ℕ) : 4 * F n ≤ a n ∧ a n ≤ 4 * F n + 3 * n ^ 5 := by
-  have h1 := card_S_nz_le n
-  have h2 := card_S_le_S_nz_add n
-  rw [card_S_nz_eq_four_mul, card_S_oct_true_true_eq_F] at h1 h2
+private lemma q22 (n : ℕ) : 4 * F n ≤ a n ∧ a n ≤ 4 * F n + 3 * n ^ 5 := by
+  have h1 := q6 n
+  have h2 := q7 n
+  rw [q20, q21] at h1 h2
   exact ⟨h1, h2⟩
 
-private lemma sum_divisors_moebius (k : ℕ) :
+private lemma q23 (k : ℕ) :
     ∑ g ∈ k.divisors, (μ g : ℤ) = if k = 1 then 1 else 0 := by
   have h := congr_arg (fun f : ArithmeticFunction ℤ => f k) ArithmeticFunction.moebius_mul_coe_zeta
   rw [ArithmeticFunction.coe_mul_zeta_apply] at h
   simpa [ArithmeticFunction.one_apply] using h
 
-private lemma sum_filter_dvd_sub (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
+private lemma q24 (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
     ∑ x ∈ (Finset.Ico 1 n).filter (fun x => g ∣ x), ((n - x : ℕ) : ℝ) = S1 n g := by
   unfold S1
   refine Finset.sum_bij (fun x _ => x / g) ?_ ?_ ?_ ?_
@@ -436,7 +436,7 @@ private lemma sum_filter_dvd_sub (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
     simp only [Finset.mem_filter] at hx
     rw [Nat.mul_div_cancel' hx.2]
 
-private lemma sum_filter_dvd_sub_two (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
+private lemma q25 (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
     ∑ x ∈ (Finset.Ico 1 n).filter (fun x => g ∣ x), ((n - 2 * x : ℕ) : ℝ) = S1 n (2 * g) := by
   have hstep1 :
       ∑ x ∈ (Finset.Ico 1 n).filter (fun x => g ∣ x), ((n - 2 * x : ℕ) : ℝ) =
@@ -490,20 +490,20 @@ private lemma sum_filter_dvd_sub_two (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
     have hsub0 : n - 2 * g * a = 0 := Nat.sub_eq_zero_of_le hge
     simp [hsub0]
 
-private lemma F_eq_moebius_sum (n : ℕ) (hn : 1 ≤ n) :
+private lemma q26 (n : ℕ) (hn : 1 ≤ n) :
     (F n : ℝ) = ∑ g ∈ Finset.Ico 1 n, (μ g : ℝ) * ((S1 n g) ^ 3 - (S1 n (2 * g)) ^ 3) := by
   have hZ : (F n : ℤ) =
       ∑ g ∈ Finset.Ico 1 n, (μ g : ℤ) *
-        ∑ t ∈ (cube n).filter (fun t => g ∣ t.1 ∧ g ∣ t.2.1 ∧ g ∣ t.2.2),
+        ∑ t ∈ (q4 n).filter (fun t => g ∣ t.1 ∧ g ∣ t.2.1 ∧ g ∣ t.2.2),
           (w n t.1 t.2.1 t.2.2 : ℤ) := by
     unfold F
     rw [Nat.cast_sum, Finset.sum_filter]
     have hstep :
-        ∑ t ∈ cube n, (if Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2 = 1 then (w n t.1 t.2.1 t.2.2 : ℤ) else 0) =
-        ∑ t ∈ cube n, ∑ g ∈ Finset.Ico 1 n,
+        ∑ t ∈ q4 n, (if Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2 = 1 then (w n t.1 t.2.1 t.2.2 : ℤ) else 0) =
+        ∑ t ∈ q4 n, ∑ g ∈ Finset.Ico 1 n,
           if g ∣ t.1 ∧ g ∣ t.2.1 ∧ g ∣ t.2.2 then (μ g : ℤ) * (w n t.1 t.2.1 t.2.2 : ℤ) else 0 := by
       refine Finset.sum_congr rfl fun t ht => ?_
-      simp only [cube, Finset.mem_product, Finset.mem_Ico] at ht
+      simp only [q4, Finset.mem_product, Finset.mem_Ico] at ht
       let k := Nat.gcd (Nat.gcd t.1 t.2.1) t.2.2
       have hkpos : 1 ≤ k := Nat.pos_of_ne_zero (by
         intro h0
@@ -523,7 +523,7 @@ private lemma F_eq_moebius_sum (n : ℕ) (hn : 1 ≤ n) :
           exact ⟨⟨hgpos, by omega⟩, h2.1, h2.2, h1.2⟩
         · rintro ⟨⟨_, _⟩, h1, h2, h3⟩
           exact ⟨Nat.dvd_gcd (Nat.dvd_gcd h1 h2) h3, by omega⟩
-      have hmob := sum_divisors_moebius k
+      have hmob := q23 k
       rw [hdiv, Finset.sum_filter] at hmob
       have hmul : (∑ g ∈ Finset.Ico 1 n,
           if g ∣ t.1 ∧ g ∣ t.2.1 ∧ g ∣ t.2.2 then (μ g : ℤ) else 0) * (w n t.1 t.2.1 t.2.2 : ℤ) =
@@ -545,9 +545,9 @@ private lemma F_eq_moebius_sum (n : ℕ) (hn : 1 ≤ n) :
   rw [Int.cast_mul, Int.cast_sum]
   congr 1
   let M : Finset ℕ := (Finset.Ico 1 n).filter (fun x => g ∣ x)
-  have hprod : (cube n).filter (fun t => g ∣ t.1 ∧ g ∣ t.2.1 ∧ g ∣ t.2.2) = M ×ˢ (M ×ˢ M) := by
+  have hprod : (q4 n).filter (fun t => g ∣ t.1 ∧ g ∣ t.2.1 ∧ g ∣ t.2.2) = M ×ˢ (M ×ˢ M) := by
     ext ⟨a, b, c⟩
-    simp only [cube, M, Finset.mem_filter, Finset.mem_product]
+    simp only [q4, M, Finset.mem_filter, Finset.mem_product]
     tauto
   rw [hprod]
   have hw_cast : ∀ t : ℕ × ℕ × ℕ, ((w n t.1 t.2.1 t.2.2 : ℤ) : ℝ) =
@@ -569,9 +569,9 @@ private lemma F_eq_moebius_sum (n : ℕ) (hn : 1 ≤ n) :
       ← Finset.sum_mul]
     ring
   rw [hfac (fun x => ((n - x : ℕ) : ℝ)), hfac (fun x => ((n - 2 * x : ℕ) : ℝ)),
-    sum_filter_dvd_sub n g hn hg.1, sum_filter_dvd_sub_two n g hn hg.1]
+    q24 n g hn hg.1, q25 n g hn hg.1]
 
-private lemma two_mul_sum_Icc (m : ℕ) :
+private lemma q27 (m : ℕ) :
     2 * ∑ a ∈ Finset.Icc 1 m, (a : ℝ) = (m : ℝ) * ((m : ℝ) + 1) := by
   induction m with
   | zero => simp
@@ -582,7 +582,7 @@ private lemma two_mul_sum_Icc (m : ℕ) :
     push_cast
     linarith
 
-private lemma S1_bounds (n d : ℕ) (hn : 1 ≤ n) (hd : 1 ≤ d) :
+private lemma q28 (n d : ℕ) (hn : 1 ≤ n) (hd : 1 ≤ d) :
     0 ≤ S1 n d ∧
     S1 n d ≤ (n : ℝ) ^ 2 / (2 * (d : ℝ)) ∧
     (n : ℝ) ^ 2 / (2 * (d : ℝ)) - S1 n d ≤ (n : ℝ) / 2 := by
@@ -603,7 +603,7 @@ private lemma S1_bounds (n d : ℕ) (hn : 1 ≤ n) (hd : 1 ≤ d) :
       ← Finset.mul_sum]
     have hcard : m + 1 - 1 = m := Nat.add_sub_cancel m 1
     rw [hcard]
-    have h2 := two_mul_sum_Icc m
+    have h2 := q27 m
     calc 2 * ((m : ℝ) * (n : ℝ) - (d : ℝ) * ∑ i ∈ Finset.Icc 1 m, (i : ℝ))
         = 2 * (m : ℝ) * (n : ℝ) - (d : ℝ) * (2 * ∑ i ∈ Finset.Icc 1 m, (i : ℝ)) := by ring
       _ = 2 * (m : ℝ) * (n : ℝ) - (d : ℝ) * ((m : ℝ) * ((m : ℝ) + 1)) := by rw [h2]
@@ -647,7 +647,7 @@ private lemma S1_bounds (n d : ℕ) (hn : 1 ≤ n) (hd : 1 ≤ d) :
     rw [hdiff, div_le_iff₀ (by positivity)]
     nlinarith
 
-private lemma cube_sub_bound {x y e : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (he : y - x ≤ e) :
+private lemma q29 {x y e : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (he : y - x ≤ e) :
     0 ≤ y ^ 3 - x ^ 3 ∧ y ^ 3 - x ^ 3 ≤ 3 * y ^ 2 * e := by
   have hfac : y ^ 3 - x ^ 3 = (y - x) * (y ^ 2 + y * x + x ^ 2) := by ring
   rw [hfac]
@@ -656,14 +656,14 @@ private lemma cube_sub_bound {x y e : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (he : 
   have h3 : y ^ 2 + y * x + x ^ 2 ≤ 3 * y ^ 2 := by nlinarith
   exact ⟨mul_nonneg h1 h2, by nlinarith⟩
 
-private lemma term_approx (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
+private lemma q30 (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
     |((S1 n g) ^ 3 - (S1 n (2 * g)) ^ 3) - (7 / 64 : ℝ) * (n : ℝ) ^ 6 / (g : ℝ) ^ 3| ≤
       (n : ℝ) ^ 5 / (g : ℝ) ^ 2 := by
   have hg_pos : (0 : ℝ) < (g : ℝ) := by positivity
-  have h1 := S1_bounds n g hn hg
-  have h2 := S1_bounds n (2 * g) hn (by omega)
-  have hc1 := cube_sub_bound h1.1 h1.2.1 h1.2.2
-  have hc2 := cube_sub_bound h2.1 h2.2.1 h2.2.2
+  have h1 := q28 n g hn hg
+  have h2 := q28 n (2 * g) hn (by omega)
+  have hc1 := q29 h1.1 h1.2.1 h1.2.2
+  have hc2 := q29 h2.1 h2.2.1 h2.2.2
   have hy1 : ((n : ℝ) ^ 2 / (2 * (g : ℝ))) ^ 3 = (n : ℝ) ^ 6 / (8 * (g : ℝ) ^ 3) := by
     field_simp; ring
   have hy2 : ((n : ℝ) ^ 2 / (2 * ((2 * g : ℕ) : ℝ))) ^ 3 = (n : ℝ) ^ 6 / (64 * (g : ℝ) ^ 3) := by
@@ -685,7 +685,7 @@ private lemma term_approx (n g : ℕ) (hn : 1 ≤ n) (hg : 1 ≤ g) :
   have hn5 : 0 ≤ (n : ℝ) ^ 5 / (g : ℝ) ^ 2 := by positivity
   constructor <;> linarith
 
-private lemma sum_inv_sq_le_two (n : ℕ) :
+private lemma q31 (n : ℕ) :
     ∑ g ∈ Finset.Ico 1 n, (1 : ℝ) / (g : ℝ) ^ 2 ≤ 2 := by
   cases n with
   | zero => simp
@@ -717,7 +717,7 @@ private lemma sum_inv_sq_le_two (n : ℕ) :
       have hpos : (0 : ℝ) ≤ 1 / ((k + 1 : ℕ) : ℝ) := by positivity
       linarith
 
-private lemma abs_moebius_le_one (g : ℕ) : |(μ g : ℝ)| ≤ 1 := by
+private lemma q32 (g : ℕ) : |(μ g : ℝ)| ≤ 1 := by
   by_cases h : Squarefree g
   · rw [ArithmeticFunction.moebius_apply_of_squarefree h]
     push_cast
@@ -725,7 +725,7 @@ private lemma abs_moebius_le_one (g : ℕ) : |(μ g : ℝ)| ≤ 1 := by
   · rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree h]
     norm_num
 
-private lemma F_approx (n : ℕ) (hn : 1 ≤ n) :
+private lemma q33 (n : ℕ) (hn : 1 ≤ n) :
     |(F n : ℝ) - (7 / 64 : ℝ) * (n : ℝ) ^ 6 *
       ∑ g ∈ Finset.range n, (μ g : ℝ) / (g : ℝ) ^ 3| ≤ 2 * (n : ℝ) ^ 5 := by
   have hrange : ∑ g ∈ Finset.range n, (μ g : ℝ) / (g : ℝ) ^ 3 =
@@ -734,7 +734,7 @@ private lemma F_approx (n : ℕ) (hn : 1 ≤ n) :
       ext x; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
     rw [hsplit, Finset.sum_insert (by simp)]
     simp
-  rw [hrange, F_eq_moebius_sum n hn, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  rw [hrange, q26 n hn, Finset.mul_sum, ← Finset.sum_sub_distrib]
   have hrew : ∀ g ∈ Finset.Ico 1 n,
       (μ g : ℝ) * ((S1 n g) ^ 3 - (S1 n (2 * g)) ^ 3) -
         (7 / 64 : ℝ) * (n : ℝ) ^ 6 * ((μ g : ℝ) / (g : ℝ) ^ 3) =
@@ -750,8 +750,8 @@ private lemma F_approx (n : ℕ) (hn : 1 ≤ n) :
     _ ≤ ∑ g ∈ Finset.Ico 1 n, (n : ℝ) ^ 5 / (g : ℝ) ^ 2 := by
         refine Finset.sum_le_sum fun g hg => ?_
         rw [abs_mul]
-        have h1 := abs_moebius_le_one g
-        have h2 := term_approx n g hn (Finset.mem_Ico.mp hg).1
+        have h1 := q32 g
+        have h2 := q30 n g hn (Finset.mem_Ico.mp hg).1
         have h3 : 0 ≤ |((S1 n g) ^ 3 - (S1 n (2 * g)) ^ 3) -
             (7 / 64 : ℝ) * (n : ℝ) ^ 6 / (g : ℝ) ^ 3| := abs_nonneg _
         calc |(μ g : ℝ)| * |((S1 n g) ^ 3 - (S1 n (2 * g)) ^ 3) -
@@ -764,10 +764,10 @@ private lemma F_approx (n : ℕ) (hn : 1 ≤ n) :
         refine Finset.sum_congr rfl fun g _ => by ring
     _ ≤ (n : ℝ) ^ 5 * 2 := by
         gcongr
-        exact sum_inv_sq_le_two n
+        exact q31 n
     _ = 2 * (n : ℝ) ^ 5 := by ring
 
-private lemma tendsto_moebius_cube :
+private lemma q34 :
     Tendsto (fun n : ℕ => ∑ g ∈ Finset.range n, (μ g : ℝ) / (g : ℝ) ^ 3)
       atTop (𝓝 (1 / (riemannZeta 3).re)) := by
   have h3 : (1 : ℝ) < ((3 : ℂ)).re := by norm_num
@@ -839,7 +839,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a222267.main := by
       (𝓝 (7 / (16 * (riemannZeta 3).re))) := by
     have hval : (7 / 16 : ℝ) * (1 / (riemannZeta 3).re) = 7 / (16 * (riemannZeta 3).re) := by ring
     rw [← hval]
-    exact tendsto_moebius_cube.const_mul (7 / 16 : ℝ)
+    exact q34.const_mul (7 / 16 : ℝ)
   have herr : Tendsto (fun n : ℕ => (11 : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
   have hlo : Tendsto (fun n : ℕ => (7 / 16 : ℝ) * M n - 11 / (n : ℝ)) atTop
@@ -852,10 +852,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a222267.main := by
       |(a n : ℝ) / (n : ℝ) ^ 6 - (7 / 16 : ℝ) * M n| ≤ 11 / (n : ℝ) := by
     intro n hn
     have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-    have hab := a_bounds n
+    have hab := q22 n
     have ha1 : (4 : ℝ) * (F n : ℝ) ≤ (a n : ℝ) := by exact_mod_cast hab.1
     have ha2 : (a n : ℝ) ≤ (4 : ℝ) * (F n : ℝ) + 3 * (n : ℝ) ^ 5 := by exact_mod_cast hab.2
-    have hFa := F_approx n hn
+    have hFa := q33 n hn
     have hdiff : |(a n : ℝ) - (7 / 16 : ℝ) * (n : ℝ) ^ 6 * M n| ≤ 11 * (n : ℝ) ^ 5 := by
       have h1 : |(a n : ℝ) - 4 * (F n : ℝ)| ≤ 3 * (n : ℝ) ^ 5 := by
         rw [abs_le]; constructor <;> linarith [pow_nonneg hn_pos.le 5]

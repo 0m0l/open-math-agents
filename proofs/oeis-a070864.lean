@@ -22,9 +22,6 @@ private theorem block_formula : ∀ n, 1 ≤ n → ∀ k d,
       have square : (j + 1) * (j + 1) = j * j + 2 * j + 1 := by ring
       change n = (j + 1) * (j + 1) + 2 * (j + 1) + d at eq
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-      have previous (b e : ℕ) (h : m + 2 = b * b + 2 * b + e) (he : e ≤ 2 * b + 2) :
-          a (m + 2) = blockValue b e :=
-        ih _ (by omega) (by omega) b e h he
       have recurse (b e x : ℕ) (hv : a (m + 2) = x) (hx : 0 < x ∧ x < m + 3)
           (h : m + 3 - x = b * b + 2 * b + e) (he : e ≤ 2 * b + 2) :
           a (m + 3) = 2 + blockValue b e := by
@@ -32,15 +29,13 @@ private theorem block_formula : ∀ n, 1 ≤ n → ∀ k d,
           ih _ (by omega) (by omega) b e h he]
       cases d with
       | zero =>
-        have hv := previous j (2 * j + 2) (by omega) (by omega)
-        have edge : blockValue j (2 * j + 2) = 2 * j + 1 := by
-          simp [blockValue, show (2 * j + 2) % 2 = 0 by omega]
-        rw [edge] at hv
+        have hv := ih (m + 2) (by omega) (by omega) j (2 * j + 2) (by omega) (by omega)
+        simp only [blockValue, if_pos (Or.inr (by omega : (2 * j + 2) % 2 = 0))] at hv
         rw [recurse j 2 _ hv (by omega) (by omega) (by omega)]
         simp [blockValue]
         omega
       | succ e =>
-        have hv := previous (j + 1) e (by omega) (by omega)
+        have hv := ih (m + 2) (by omega) (by omega) (j + 1) e (by omega) (by omega)
         by_cases low : e ≤ 2 ∨ e % 2 = 0
         · simp only [blockValue, if_pos low] at hv
           by_cases inside : e + 1 ≤ 2 * j + 2
@@ -64,8 +59,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a070864.main := by
   have lower := Nat.sqrt_le' (n + 1)
   have upper := Nat.lt_succ_sqrt' (n + 1)
   rw [hk, show (k + 1) ^ 2 = k * k + 2 * k + 1 by ring] at lower
-  rw [hk, show (k + 1).succ ^ 2 = k * k + 4 * k + 4 by
-    simp only [Nat.succ_eq_add_one]; ring] at upper
+  rw [hk, Nat.succ_eq_add_one, show (k + 1 + 1) ^ 2 = k * k + 4 * k + 4 by ring] at upper
   have start : k * (k + 2) = k * k + 2 * k := by ring
   rw [block_formula n (by omega) k (n - k * (k + 2)) (by omega) (by omega)]
   unfold blockValue

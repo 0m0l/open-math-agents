@@ -21,7 +21,7 @@ def Dk (k : ℕ) : ℕ := ∏ p ∈ Qs k, p
 def cof (k q : ℕ) : ℕ := ∏ p ∈ (Qs k).erase q, p
 
 lemma mul_cof {k q : ℕ} (hq : q ∈ Qs k) : q * cof k q = Dk k :=
-  Finset.mul_prod_erase (Qs k) (fun p => p) hq
+  Finset.mul_prod_erase _ (fun p => p) hq
 
 lemma Dk_pos (k : ℕ) : 0 < Dk k := Finset.prod_pos (fun p hp => (prime_of_mem hp).pos)
 
@@ -40,7 +40,8 @@ lemma B_eq (k : ℕ) (I : ℤ) (hI : (I : ℚ) = bernoulli (2 * k) + ∑ p ∈ Q
     rw [Int.cast_natCast, ← mul_cof hq, Nat.cast_mul]
     field_simp
   have hsum : ((∑ q ∈ Qs k, (cof k q : ℤ) : ℤ) : ℚ) = (Dk k : ℚ) * ∑ q ∈ Qs k, (1 : ℚ) / q := by
-    rw [Int.cast_sum, Finset.mul_sum]
+    push_cast
+    rw [Finset.mul_sum]
     exact Finset.sum_congr rfl hcast
   rw [Int.cast_natCast, eq_div_iff hD, M, Int.cast_sub, hsum, Int.cast_mul, Int.cast_natCast, hI]
   ring
@@ -117,12 +118,12 @@ def E (k : ℕ) : ℕ := ∏ p ∈ ((Qs k).erase 2).erase 3, p
 
 lemma cof_two {k : ℕ} (hk : 1 ≤ k) : cof k 2 = 3 * E k := by
   have h3 : 3 ∈ (Qs k).erase 2 := mem_erase.mpr ⟨by norm_num, three_mem hk⟩
-  rw [cof, ← Finset.mul_prod_erase ((Qs k).erase 2) (fun p => p) h3]
+  rw [cof, ← Finset.mul_prod_erase _ _ h3]
   rfl
 
 lemma cof_three {k : ℕ} (hk : 1 ≤ k) : cof k 3 = 2 * E k := by
   have h2 : 2 ∈ (Qs k).erase 3 := mem_erase.mpr ⟨by norm_num, two_mem hk⟩
-  rw [cof, ← Finset.mul_prod_erase ((Qs k).erase 3) (fun p => p) h2, Finset.erase_right_comm]
+  rw [cof, ← Finset.mul_prod_erase _ _ h2, Finset.erase_right_comm]
   rfl
 
 lemma Dk_eq {k : ℕ} (hk : 1 ≤ k) : Dk k = 6 * E k := by
@@ -180,9 +181,7 @@ lemma arith (m : ℤ) (e : ℕ) (h2 : (2 : ℤ) ∣ m + 3 * e) (h3 : (3 : ℤ) �
     (he2 : ¬ 2 ∣ e) (he3 : ¬ 3 ∣ e) (s : Prop)
     (hpos : ¬ s → 0 < m ∧ ¬ 5 ∣ e) (hneg : s → m < 0 ∧ 5 ∣ e) :
     m.natAbs % 6 = 5 ↔ e % 30 = 11 ∨ e % 30 = 17 ∨ e % 30 = 23 ∨ e % 30 = 25 ∨ e % 30 = 29 := by
-  by_cases hs : s
-  · grind
-  · grind
+  by_cases hs : s <;> grind
 
 /-- The conjecture of the entry, for every n. -/
 theorem conjecture (n : ℕ) :
@@ -206,7 +205,7 @@ theorem conjecture (n : ℕ) :
       · intro hk2
         refine ⟨?_, fun h5 => hk2 ((five_dvd_E_iff hk1).mp h5)⟩
         have hodd : Odd k := Nat.odd_iff.mpr (by omega)
-        have : (-1 : ℚ) ^ (k + 1) = 1 := (Nat.even_add_one.mpr (Nat.not_even_iff_odd.mpr hodd)).neg_one_pow
+        have : (-1 : ℚ) ^ (k + 1) = 1 := by rw [pow_succ, hodd.neg_one_pow]; ring
         rw [this, one_mul] at hsign
         rw [← num_eq k I hI]
         exact Rat.num_pos.mpr hsign
@@ -227,17 +226,6 @@ theorem conjecture (n : ℕ) :
       decide
     · aesop
 
-/-- The entry's second claim, "the union of A233578 and A233579 is all even numbers >= 2"
-(A233578: denominator/6 congruent to 1, 5, 7, 13 or 19 modulo 30): for every k >= 1 the
-denominator of B_2k divided by 6 lies in one of the ten classes. -/
-theorem union_claim (k : ℕ) (hk : 1 ≤ k) :
-    (bernoulli (2 * k)).den / 6 % 30 ∈ ({1, 5, 7, 13, 19, 11, 17, 23, 25, 29} : Finset ℕ) := by
-  obtain ⟨I, hI⟩ := vsc k
-  rw [den_eq k I hI, Dk_eq hk, Nat.mul_div_cancel_left _ (by norm_num)]
-  have h2 := E_odd k
-  have h3 := E_not_three k
-  simp only [Finset.mem_insert, Finset.mem_singleton]
-  omega
 
 end OMA.S_oeis_a233579
 

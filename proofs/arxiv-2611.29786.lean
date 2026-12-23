@@ -1,50 +1,35 @@
 import OMAStatements.S_arxiv_2611_29786
 
-open OMA.S_arxiv_2611_29786 in
+open OMA.S_arxiv_2611_29786
+
+/-!
+The union in TSet is Mathlib's greatest fixed point. For a vertex in Q,
+membership in the kernel is equivalent to having no successor in the kernel.
+-/
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2611_29786.main := by
   intro V E c hc
-  have key : ∀ Q : Set V, IsKernel E Q (kappa E c Q) := by
-    intro Q
-    have hsub : TSet E c Q ⊆ Phi E c Q (TSet E c Q) := by
-      rintro x ⟨T, ⟨hT0, hT⟩, hx⟩
-      obtain ⟨h1, h2, h3⟩ := hT hx
-      refine ⟨h1, h2, fun y hy hxy => ?_⟩
-      obtain ⟨z, hz, hyz⟩ := h3 y hy hxy
-      exact ⟨z, ⟨T, ⟨hT0, hT⟩, hz⟩, hyz⟩
-    have hsup : Phi E c Q (TSet E c Q) ⊆ TSet E c Q := by
-      intro x hx
-      refine ⟨Phi E c Q (TSet E c Q), ⟨fun y hy => ⟨hy.1, hy.2.1⟩, ?_⟩, hx⟩
-      rintro y ⟨h1, h2, h3⟩
-      refine ⟨h1, h2, fun w hw hyw => ?_⟩
-      obtain ⟨z, hz, hwz⟩ := h3 w hw hyw
-      exact ⟨z, hsub hz, hwz⟩
-    have hT0 : ∀ x ∈ TSet E c Q, x ∈ Q ∧ c x = false := fun x hx =>
-      ⟨(hsub hx).1, (hsub hx).2.1⟩
-    refine ⟨?_, ?_, ?_⟩
-    · rintro x (hx | hx)
-      · exact (hT0 x hx).1
-      · exact hx.1
-    · rintro x hx y hy hxy
-      rcases hx with hx | hx <;> rcases hy with hy | hy
-      · exact hc x y hxy (by rw [(hT0 x hx).2, (hT0 y hy).2])
-      · obtain ⟨z, hz, hyz⟩ := (hsub hx).2.2 y hy.1 hxy
-        exact hy.2.2 z hz hyz
-      · exact hx.2.2 y hy hxy
-      · exact hc x y hxy (by rw [hx.2.1, hy.2.1])
-    · intro x hxQ hxK
-      cases hcx : c x with
-      | true =>
-        by_contra hno
-        refine hxK (Or.inr ⟨hxQ, hcx, fun z hz hxz => hno ⟨z, Or.inl hz, hxz⟩⟩)
-      | false =>
-        by_contra hno
-        refine hxK (Or.inl (hsup ⟨hxQ, hcx, fun y hy hxy => ?_⟩))
-        by_contra hny
-        have hcy : c y = true := by
-          have := hc x y hxy
-          rw [hcx] at this
-          cases h : c y
-          · exact absurd h.symm this
-          · rfl
-        exact hno ⟨y, Or.inr ⟨hy, hcy, fun z hz hyz => hny ⟨z, hz, hyz⟩⟩, hxy⟩
+  have key (Q : Set V) : IsKernel E Q (kappa E c Q) := by
+    let f : Set V →o Set V := ⟨Phi E c Q, fun A B hab x ⟨hx, hcx, h⟩ =>
+      ⟨hx, hcx, fun y hy hxy => let ⟨z, hz, hyz⟩ := h y hy hxy; ⟨z, hab hz, hyz⟩⟩⟩
+    have ht : TSet E c Q = f.gfp := by
+      change sSup {S | S ⊆ {x | x ∈ Q ∧ c x = false} ∧ S ⊆ Phi E c Q S} =
+        sSup {S | S ⊆ Phi E c Q S}
+      congr 1
+      ext S
+      exact ⟨And.right, fun h => ⟨fun _ hx => ⟨(h hx).1, (h hx).2.1⟩, h⟩⟩
+    have hT (x : V) : x ∈ f.gfp ↔
+        x ∈ Q ∧ c x = false ∧ ∀ y ∈ Q, E x y → ∃ z ∈ f.gfp, E y z :=
+      Iff.of_eq (congrArg (fun S : Set V => x ∈ S) f.map_gfp.symm)
+    have hK (x : V) : x ∈ kappa E c Q ↔
+        x ∈ f.gfp ∨ x ∈ Q ∧ c x = true ∧ ∀ y ∈ f.gfp, ¬ E x y := by
+      simp only [kappa, ht, Set.mem_union, Set.mem_ofPred_eq]
+    have edge (x y : V) (h : E x y) : c x = false ↔ c y = true := by
+      have hn := hc x y h; cases hx : c x <;> cases hy : c y <;> simp [hx, hy] at hn ⊢
+    have hK' (x : V) : x ∈ kappa E c Q ↔
+        x ∈ Q ∧ ¬ ∃ y ∈ kappa E c Q, E x y := by
+      cases h : c x <;> grind
+    unfold IsKernel
+    grind
   exact ⟨key, fun Q => ⟨_, key Q⟩⟩
+

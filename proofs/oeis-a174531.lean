@@ -5,14 +5,14 @@ import OMAStatements.S_oeis_a174531
 
 The recurrences without denominators come from Shevelev and Moses,
 *On a sequence of polynomials with hypothetically integer coefficients*
-(https://arxiv.org/abs/1112.5715). An exact shift identity gives the comparison
+(https://arxiv.org/abs/1112.5715). An exact zs identity gives the comparison
 between adjacent odd and even polynomials and proves the prime direction.
 For an odd composite index, interpolate a specific coefficient along odd
 indices and use the root at the index corresponding to zero. Clearing
 denominators leaves an integer polynomial that detects failed divisibility.
 -/
 
-/- Use the denominator-free Shevelev–Moses recurrences and their shift identities. -/
+/- Use the denominator-free Shevelev–Moses recurrences and their zs identities. -/
 namespace ShevelevCoefficients
 
 open Polynomial Finset
@@ -20,24 +20,24 @@ open scoped Polynomial
 
 variable {R : Type*} [CommRing R]
 
-private noncomputable def shift : R[X] →+* R[X] := Polynomial.compRingHom (X + 1)
+noncomputable def zs : R[X] →+* R[X] := Polynomial.compRingHom (X + 1)
 
-@[simp] private theorem shift_X : shift (X : R[X]) = X + 1 := by
-  simp [shift]
+@[simp] lemma shift_X : zs (X : R[X]) = X + 1 := by
+  simp [zs]
 
-@[simp] private theorem shift_C (r : R) : shift (C r) = C r := by
-  simp [shift]
+@[simp] lemma shift_C (r : R) : zs (C r) = C r := by
+  simp [zs]
 
-private noncomputable def rising (R : Type*) [CommRing R] (k : ℕ) : R[X] :=
+noncomputable def rising (R : Type*) [CommRing R] (k : ℕ) : R[X] :=
   ∏ i ∈ range k, (X + (i : R[X]) + 1)
 
-private theorem rising_succ (k : ℕ) :
+lemma rising_succ (k : ℕ) :
     rising R (k + 1) = (X + (k : R[X]) + 1) * rising R k := by
   simp only [rising, prod_range_succ]
   exact mul_comm _ _
 
-private theorem rising_shift (k : ℕ) :
-    rising R (k + 1) = (X + 1) * shift (rising R k) := by
+lemma rising_shift (k : ℕ) :
+    rising R (k + 1) = (X + 1) * zs (rising R k) := by
   rw [rising, prod_range_succ', mul_comm]
   simp only [rising, map_prod, map_add, shift_X, map_natCast, map_one,
     Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_zero]
@@ -46,53 +46,53 @@ private theorem rising_shift (k : ℕ) :
   intro i hi
   ring
 
-private noncomputable def evenPoly (R : Type*) [CommRing R] : ℕ → R[X]
+noncomputable def zp (R : Type*) [CommRing R] : ℕ → R[X]
   | 0 => 1
-  | k + 1 => (X + 2 * (k : R[X]) + 3) * shift (evenPoly R k) + rising R (k + 1)
+  | k + 1 => (X + 2 * (k : R[X]) + 3) * zs (zp R k) + rising R (k + 1)
 
-private noncomputable def oddPoly (R : Type*) [CommRing R] (k : ℕ) : R[X] :=
-  2 * (X + 2 * (k : R[X]) + 2) * evenPoly R k + X * rising R k
+noncomputable def zo (R : Type*) [CommRing R] (k : ℕ) : R[X] :=
+  2 * (X + 2 * (k : R[X]) + 2) * zp R k + X * rising R k
 
-private theorem even_identity (k : ℕ) :
-    2 * (X + 2 * (k : R[X]) + 2) * evenPoly R k -
-      (2 * X + 2 * (k : R[X]) + 3) * shift (evenPoly R k) =
+lemma even_identity (k : ℕ) :
+    2 * (X + 2 * (k : R[X]) + 2) * zp R k -
+      (2 * X + 2 * (k : R[X]) + 3) * zs (zp R k) =
       ((k : R[X]) + 1) * rising R k := by
   induction k with
   | zero =>
-    simp [evenPoly, rising]
+    simp [zp, rising]
     ring
   | succ k ih =>
-    have hh := congrArg shift ih
+    have hh := congrArg zs ih
     simp only [map_sub, map_mul, map_add, shift_X, map_natCast, map_one, map_ofNat] at hh
-    have hq : shift (rising R (k + 1)) = (X + (k : R[X]) + 2) * shift (rising R k) := by
+    have hq : zs (rising R (k + 1)) = (X + (k : R[X]) + 2) * zs (rising R k) := by
       rw [rising_succ]
       simp only [map_mul, map_add, shift_X, map_natCast, map_one]
       ring
-    simp only [evenPoly, Nat.cast_succ, map_add, map_mul, shift_X, map_natCast, map_ofNat]
+    simp only [zp, Nat.cast_succ, map_add, map_mul, shift_X, map_natCast, map_ofNat]
     rw [hq, rising_shift]
     linear_combination (X + 2 * (k : R[X]) + 4) * hh
 
-private theorem odd_shifted_form (k : ℕ) :
-    oddPoly R k = (2 * X + 2 * (k : R[X]) + 3) * shift (evenPoly R k) +
+lemma odd_shifted_form (k : ℕ) :
+    zo R k = (2 * X + 2 * (k : R[X]) + 3) * zs (zp R k) +
       rising R (k + 1) := by
-  rw [oddPoly, rising_succ]
+  rw [zo, rising_succ]
   linear_combination even_identity (R := R) k
 
-private theorem shift_odd_form (k : ℕ) :
-    shift (oddPoly R k) = 2 * (X + 2 * (k : R[X]) + 3) * shift (evenPoly R k) +
+lemma shift_odd_form (k : ℕ) :
+    zs (zo R k) = 2 * (X + 2 * (k : R[X]) + 3) * zs (zp R k) +
       rising R (k + 1) := by
-  rw [oddPoly, rising_shift]
+  rw [zo, rising_shift]
   simp only [map_add, map_mul, shift_X, map_natCast, map_ofNat]
   ring
 
-private theorem comparison_identity (k : ℕ) :
-    oddPoly R k - evenPoly R (k+1) = X * shift (evenPoly R k) := by
-  rw [odd_shifted_form, evenPoly]
+lemma comparison_identity (k : ℕ) :
+    zo R k - zp R (k+1) = X * zs (zp R k) := by
+  rw [odd_shifted_form, zp]
   ring
 
-private theorem difference_identity (k : ℕ) :
-    shift (oddPoly R k) - oddPoly R k =
-      (2 * (k : R[X]) + 3) * shift (evenPoly R k) := by
+lemma difference_identity (k : ℕ) :
+    zs (zo R k) - zo R k =
+      (2 * (k : R[X]) + 3) * zs (zp R k) := by
   rw [shift_odd_form, odd_shifted_form]
   ring
 
@@ -103,7 +103,7 @@ namespace ShevelevCoefficients
 
 open Finset Polynomial OMA.S_oeis_a174531
 
-private theorem prod_match (k : ℕ) :
+lemma prod_match (k : ℕ) :
     (∏ i ∈ Icc 1 k, (X + C (i : ℚ))) = rising ℚ k := by
   induction k with
   | zero => simp [rising]
@@ -112,36 +112,36 @@ private theorem prod_match (k : ℕ) :
     simp only [Nat.cast_succ, map_add, C_eq_natCast, C_1]
     ring
 
-private theorem half_cancel : (2 : ℚ[X]) * C (1 / 2 : ℚ) = 1 := by
+lemma half_cancel : (2 : ℚ[X]) * C (1 / 2 : ℚ) = 1 := by
   rw [show (2 : ℚ[X]) = C 2 from (C_ofNat 2).symm, ← map_mul]
   norm_num
 
-private theorem quarter_cancel : (4 : ℚ[X]) * C (1 / 4 : ℚ) = 1 := by
+lemma quarter_cancel : (4 : ℚ[X]) * C (1 / 4 : ℚ) = 1 := by
   rw [show (4 : ℚ[X]) = C 4 from (C_ofNat 4).symm, ← map_mul]
   norm_num
 
-private theorem even_to_odd (k : ℕ) : step (2 * k + 2) (evenPoly ℚ k) = oddPoly ℚ k := by
+lemma even_to_odd (k : ℕ) : step (2 * k + 2) (zp ℚ k) = zo ℚ k := by
   have he : Even (2 * k + 2) := ⟨k+1, by omega⟩
   have hi : (2 * k + 2) / 2 - 1 = k := by omega
-  rw [step, if_pos he, hi, prod_match, oddPoly]
+  rw [step, if_pos he, hi, prod_match, zo]
   simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, map_natCast, map_add, map_mul,
     map_one, map_ofNat]
-  change (X + (2 * (k : ℚ[X]) + 2)) * evenPoly ℚ k +
-      C (1 / 2 : ℚ) * (2 * X + (2 * (k : ℚ[X]) + 2 + 1)) * shift (evenPoly ℚ k) +
+  change (X + (2 * (k : ℚ[X]) + 2)) * zp ℚ k +
+      C (1 / 2 : ℚ) * (2 * X + (2 * (k : ℚ[X]) + 2 + 1)) * zs (zp ℚ k) +
       C (1 / 4 : ℚ) * (4 * X + (2 * (k : ℚ[X]) + 2)) * rising ℚ k = _
   apply mul_left_cancel₀ (show (4 : ℚ[X]) ≠ 0 by norm_num)
   linear_combination -2 * even_identity (R := ℚ) k +
-      2 * (2 * X + 2 * (k : ℚ[X]) + 3) * shift (evenPoly ℚ k) * half_cancel +
+      2 * (2 * X + 2 * (k : ℚ[X]) + 3) * zs (zp ℚ k) * half_cancel +
       (4 * X + 2 * (k : ℚ[X]) + 2) * rising ℚ k * quarter_cancel
 
-private theorem odd_to_even (k : ℕ) : step (2 * k + 3) (oddPoly ℚ k) = evenPoly ℚ (k+1) := by
+lemma odd_to_even (k : ℕ) : step (2 * k + 3) (zo ℚ k) = zp ℚ (k+1) := by
   have he : ¬ Even (2 * k + 3) := by rw [Nat.even_iff]; omega
   have hi : (2 * k + 3 - 1) / 2 = k+1 := by omega
   rw [step, if_neg he, hi, prod_match]
   simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, map_natCast, map_add, map_mul,
     map_one, map_ofNat]
   let n : ℚ[X] := 2 * (k : ℚ[X]) + 3
-  change ((X+n) * oddPoly ℚ k + C (1/2 : ℚ) * (2*X+n) * shift (oddPoly ℚ k) +
+  change ((X+n) * zo ℚ k + C (1/2 : ℚ) * (2*X+n) * zs (zo ℚ k) +
     C (1/2 : ℚ) * (4*X+n) * rising ℚ (k+1)) / (2*(2*X+n)) = _
   have hden : (2 : ℚ[X]) * (2 * X+n) ≠ 0 := by
     apply mul_ne_zero (by norm_num)
@@ -152,26 +152,26 @@ private theorem odd_to_even (k : ℕ) : step (2 * k + 3) (oddPoly ℚ k) = evenP
     rw [hn, show (2:ℚ[X]) = C 2 from (C_ofNat 2).symm,
       coeff_add, coeff_C_mul, coeff_X_one, coeff_C] at hc
     norm_num at hc
-  have hnum : (X+n) * oddPoly ℚ k + C (1/2 : ℚ) * (2*X+n) * shift (oddPoly ℚ k) +
+  have hnum : (X+n) * zo ℚ k + C (1/2 : ℚ) * (2*X+n) * zs (zo ℚ k) +
       C (1/2 : ℚ) * (4*X+n) * rising ℚ (k+1) =
-      evenPoly ℚ (k+1) * (2*(2*X+n)) := by
-    rw [shift_odd_form, odd_shifted_form, evenPoly]
+      zp ℚ (k+1) * (2*(2*X+n)) := by
+    rw [shift_odd_form, odd_shifted_form, zp]
     dsimp [n]
-    linear_combination ((X+(2*(k : ℚ[X])+3))*(2*X+(2*(k : ℚ[X])+3))*shift (evenPoly ℚ k)
+    linear_combination ((X+(2*(k : ℚ[X])+3))*(2*X+(2*(k : ℚ[X])+3))*zs (zp ℚ k)
       + (3*X+(2*(k : ℚ[X])+3))*rising ℚ (k+1)) * half_cancel
   rw [hnum, mul_div_cancel_right₀ _ hden]
 
-private theorem original_next (n : ℕ) (hn : 2 ≤ n) : P (n+1) = step n (P n) := by
+lemma original_next (n : ℕ) (hn : 2 ≤ n) : P (n+1) = step n (P n) := by
   rw [P, if_neg (by omega)]
 
-private theorem exact_match (k : ℕ) :
-    P (2*k+2) = evenPoly ℚ k ∧ P (2*k+3) = oddPoly ℚ k := by
+lemma exact_match (k : ℕ) :
+    P (2*k+2) = zp ℚ k ∧ P (2*k+3) = zo ℚ k := by
   induction k with
   | zero =>
-    have h : P 2 = evenPoly ℚ 0 := by simp [P, evenPoly]
+    have h : P 2 = zp ℚ 0 := by simp [P, zp]
     exact ⟨h, (original_next 2 (by omega)).trans (by rw [h]; exact even_to_odd 0)⟩
   | succ k ih =>
-    have he : P (2*(k+1)+2) = evenPoly ℚ (k+1) := by
+    have he : P (2*(k+1)+2) = zp ℚ (k+1) := by
       rw [show 2*(k+1)+2 = (2*k+3)+1 by omega,
         original_next (2*k+3) (by omega), ih.2, odd_to_even]
     refine ⟨he, ?_⟩
@@ -186,11 +186,11 @@ namespace ShevelevCoefficients
 open Polynomial Finset
 open scoped fwdDiff
 
-private theorem eval_shift {R : Type*} [CommRing R] (f : R[X]) (x : R) :
-    (shift f).eval x = f.eval (x + 1) := by
-  simp [shift, eval_comp]
+lemma eval_shift {R : Type*} [CommRing R] (f : R[X]) (x : R) :
+    (zs f).eval x = f.eval (x + 1) := by
+  simp [zs, eval_comp]
 
-private theorem rat_poly_ext (f g : ℚ[X])
+lemma rat_poly_ext (f g : ℚ[X])
     (h : ∀ n : ℕ, f.eval (n : ℚ) = g.eval (n : ℚ)) : f = g := by
   let d := max f.natDegree g.natDegree + 1
   apply eq_of_natDegree_lt_card_of_eval_eq f g
@@ -199,30 +199,30 @@ private theorem rat_poly_ext (f g : ℚ[X])
   · exact fun i => h i.val
   · simp [d]
 
-private noncomputable def choosePoly (k : ℕ) : ℚ[X] :=
+noncomputable def choosePoly (k : ℕ) : ℚ[X] :=
   C ((k.factorial : ℚ)⁻¹) * descPochhammer ℚ k
 
-private theorem choose_nat_degree (k : ℕ) : (choosePoly k).natDegree ≤ k := by
+lemma choose_nat_degree (k : ℕ) : (choosePoly k).natDegree ≤ k := by
   unfold choosePoly
   exact natDegree_mul_le.trans (by simp [descPochhammer_natDegree])
 
-@[simp] private theorem choose_eval (k m : ℕ) :
+@[simp] lemma choose_eval (k m : ℕ) :
     (choosePoly k).eval (m : ℚ) = (m.choose k : ℚ) := by
   simp [choosePoly, descPochhammer_eval_eq_descFactorial,
     Nat.descFactorial_eq_factorial_mul_choose, mul_assoc, Nat.factorial_ne_zero]
 
-private theorem choose_first_difference (k : ℕ) :
-    shift (choosePoly (k+1)) - choosePoly (k+1) = choosePoly k := by
+lemma choose_first_difference (k : ℕ) :
+    zs (choosePoly (k+1)) - choosePoly (k+1) = choosePoly k := by
   apply rat_poly_ext
   intro m
   simp only [eval_sub, eval_shift, ← Nat.cast_succ, choose_eval, Nat.choose_succ_succ']
   push_cast
   ring
 
-private noncomputable def newtonCoeff (f : ℚ[X]) (j : ℕ) : ℚ :=
+noncomputable def newtonCoeff (f : ℚ[X]) (j : ℕ) : ℚ :=
   ((fwdDiff (1 : ℕ))^[j] (fun k : ℕ => f.eval (k : ℚ))) 0
 
-private theorem newton_degree (f : ℚ[X]) {d : ℕ} (h : f.natDegree ≤ d) :
+lemma newton_degree (f : ℚ[X]) {d : ℕ} (h : f.natDegree ≤ d) :
     f = ∑ j ∈ range (d+1), C (newtonCoeff f j) * choosePoly j := by
   let g := ∑ j ∈ range (d+1), C (newtonCoeff f j) * choosePoly j
   have hg : g.natDegree ≤ d := by
@@ -254,15 +254,15 @@ private theorem newton_degree (f : ℚ[X]) {d : ℕ} (h : f.natDegree ≤ d) :
       simp [Nat.choose_eq_zero_of_lt hlt]
   · simpa using Nat.lt_succ_of_le (max_le h hg)
 
-private theorem integral_newton (f : ℚ[X]) (hf : ∀ n : ℕ, ∃ z : ℤ, f.eval (n : ℚ) = (z : ℚ))
+lemma integral_newton (f : ℚ[X]) (hf : ∀ n : ℕ, ∃ z : ℤ, f.eval (n : ℚ) = (z : ℚ))
     (j : ℕ) : ∃ z : ℤ, newtonCoeff f j = (z : ℚ) := by
   choose z hz using hf
   refine ⟨∑ k ∈ range (j+1), ((-1 : ℤ) ^ (j-k) * j.choose k) * z k, ?_⟩
   rw [newtonCoeff, fwdDiff_iter_eq_sum_shift]
   simp [hz, nsmul_eq_mul, zsmul_eq_mul]
 
-private theorem antidifference (f : ℚ[X]) {d : ℕ} (h : f.natDegree ≤ d) :
-    ∃ g : ℚ[X], g.natDegree ≤ d+1 ∧ shift g - g = f := by
+lemma antidifference (f : ℚ[X]) {d : ℕ} (h : f.natDegree ≤ d) :
+    ∃ g : ℚ[X], g.natDegree ≤ d+1 ∧ zs g - g = f := by
   let g := ∑ j ∈ range (d+1), C (newtonCoeff f j) * choosePoly (j+1)
   refine ⟨g, ?_, ?_⟩
   · apply natDegree_sum_le_of_forall_le
@@ -273,7 +273,7 @@ private theorem antidifference (f : ℚ[X]) {d : ℕ} (h : f.natDegree ≤ d) :
   · simp only [g, map_sum, map_mul, shift_C, ← sum_sub_distrib, ← mul_sub, choose_first_difference]
     exact (newton_degree f h).symm
 
-private theorem interpolate_antidifference (v : ℕ → ℚ) (f : ℚ[X]) {d : ℕ}
+lemma interpolate_antidifference (v : ℕ → ℚ) (f : ℚ[X]) {d : ℕ}
     (h : f.natDegree ≤ d) (hv : ∀ k, v (k+1)-v k = f.eval (k : ℚ)) :
     ∃ g : ℚ[X], g.natDegree ≤ d+1 ∧ ∀ k : ℕ, g.eval (k : ℚ) = v k := by
   obtain ⟨g, hdeg, hg⟩ := antidifference f h
@@ -297,28 +297,28 @@ open Polynomial Finset
 
 variable {R : Type*} [CommRing R]
 
-private theorem shift_degree (p : R[X]) : (shift p).natDegree = p.natDegree := by
-  simpa [shift, taylor_apply] using natDegree_taylor p (1 : R)
+lemma shift_degree (p : R[X]) : (zs p).natDegree = p.natDegree := by
+  simpa [zs, taylor_apply] using natDegree_taylor p (1 : R)
 
-private theorem shift_top (p : R[X]) {k : ℕ} (hk : p.natDegree ≤ k) :
-    (shift p).coeff k = p.coeff k := by
+lemma shift_top (p : R[X]) {k : ℕ} (hk : p.natDegree ≤ k) :
+    (zs p).coeff k = p.coeff k := by
   rcases lt_or_eq_of_le hk with h | rfl
   · rw [coeff_eq_zero_of_natDegree_lt (by simpa [shift_degree] using h),
       coeff_eq_zero_of_natDegree_lt h]
-  · simpa [shift, taylor_apply] using coeff_taylor_natDegree (r := (1 : R)) (f := p)
+  · simpa [zs, taylor_apply] using coeff_taylor_natDegree (r := (1 : R)) (f := p)
 
-private theorem shift_coeff (p : R[X]) {d : ℕ} (hd : p.natDegree ≤ d) (j : ℕ) :
-    (shift p).coeff j = ∑ i ∈ range (d+1), p.coeff i * (i.choose j : R) := by
+lemma shift_coeff (p : R[X]) {d : ℕ} (hd : p.natDegree ≤ d) (j : ℕ) :
+    (zs p).coeff j = ∑ i ∈ range (d+1), p.coeff i * (i.choose j : R) := by
   nth_rw 1 [p.as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hd)]
   simp only [map_sum, map_mul, shift_C, map_pow, shift_X, finsetSum_coeff,
     coeff_C_mul, coeff_X_add_one_pow]
 
-private theorem coeff_linear_mul (p : R[X]) (c : R) (j : ℕ) :
+lemma coeff_linear_mul (p : R[X]) (c : R) (j : ℕ) :
     ((X + C c) * p).coeff j =
       (if j = 0 then 0 else p.coeff (j-1)) + c * p.coeff j := by
   cases j <;> simp [add_mul, coeff_X_mul]
 
-private theorem rising_deg [Nontrivial R] (k : ℕ) : (rising R k).natDegree ≤ k := by
+lemma rising_deg [Nontrivial R] (k : ℕ) : (rising R k).natDegree ≤ k := by
   induction k with
   | zero => simp [rising]
   | succ k ih =>
@@ -327,18 +327,18 @@ private theorem rising_deg [Nontrivial R] (k : ℕ) : (rising R k).natDegree ≤
       simpa [add_assoc, C_ofNat] using natDegree_X_add_C ((k:R)+1)
     exact natDegree_mul_le.trans (by rw [hlin]; omega)
 
-private theorem even_deg [Nontrivial R] (k : ℕ) : (evenPoly R k).natDegree ≤ k := by
+lemma even_deg [Nontrivial R] (k : ℕ) : (zp R k).natDegree ≤ k := by
   induction k with
-  | zero => simp [evenPoly]
+  | zero => simp [zp]
   | succ k ih =>
-    rw [evenPoly]
+    rw [zp]
     apply natDegree_add_le_of_degree_le _ (rising_deg (R := R) (k+1))
     have hlin : (X+2*(k : R[X])+3).natDegree = 1 := by
       simpa [add_assoc, C_ofNat] using natDegree_X_add_C (2*(k:R)+3)
     exact natDegree_mul_le.trans (by rw [hlin, shift_degree]; omega)
 
-private theorem odd_deg [Nontrivial R] (k : ℕ) : (oddPoly R k).natDegree ≤ k+1 := by
-  rw [oddPoly, mul_assoc]
+lemma odd_deg [Nontrivial R] (k : ℕ) : (zo R k).natDegree ≤ k+1 := by
+  rw [zo, mul_assoc]
   apply natDegree_add_le_of_degree_le
   · have hlin : (X+2*(k : R[X])+2).natDegree = 1 := by
       simpa [add_assoc, C_ofNat] using natDegree_X_add_C (2*(k:R)+2)
@@ -352,7 +352,7 @@ private theorem odd_deg [Nontrivial R] (k : ℕ) : (oddPoly R k).natDegree ≤ k
     simp
     omega
 
-private theorem rising_top [Nontrivial R] (k : ℕ) : (rising R k).coeff k = 1 := by
+lemma rising_top [Nontrivial R] (k : ℕ) : (rising R k).coeff k = 1 := by
   induction k with
   | zero => simp [rising]
   | succ k ih =>
@@ -362,42 +362,42 @@ private theorem rising_top [Nontrivial R] (k : ℕ) : (rising R k).coeff k = 1 :
       coeff_linear_mul]
     simp [hc, ih]
 
-private theorem even_top [Nontrivial R] (k : ℕ) : (evenPoly R k).coeff k = (k : R)+1 := by
+lemma even_top [Nontrivial R] (k : ℕ) : (zp R k).coeff k = (k : R)+1 := by
   induction k with
-  | zero => simp [evenPoly]
+  | zero => simp [zp]
   | succ k ih =>
     have hd := even_deg (R := R) k
-    have hc : (shift (evenPoly R k)).coeff (k+1) = 0 :=
+    have hc : (zs (zp R k)).coeff (k+1) = 0 :=
       coeff_eq_zero_of_natDegree_lt (by rw [shift_degree]; omega)
-    rw [evenPoly, coeff_add, rising_top,
+    rw [zp, coeff_add, rising_top,
       show (X + 2*(k : R[X]) + 3) = X+C (2*(k:R)+3) by simp [add_assoc, C_ofNat],
       coeff_linear_mul]
     simp [hc, shift_top _ hd, ih, Nat.cast_succ]
 
-private theorem odd_top (k : ℕ) : (oddPoly ℚ k).coeff (k+1) = 2*(k:ℚ)+3 := by
+lemma odd_top (k : ℕ) : (zo ℚ k).coeff (k+1) = 2*(k:ℚ)+3 := by
   have hd := even_deg (R := ℚ) k
-  have hc : (evenPoly ℚ k).coeff (k+1) = 0 :=
+  have hc : (zp ℚ k).coeff (k+1) = 0 :=
     coeff_eq_zero_of_natDegree_lt (by omega)
-  rw [oddPoly, mul_assoc, coeff_add,
+  rw [zo, mul_assoc, coeff_add,
     show (X + 2*(k : ℚ[X]) + 2) = X+C (2*(k:ℚ)+2) by simp [add_assoc, C_ofNat],
     show (2:ℚ[X]) = C 2 from (C_ofNat 2).symm, coeff_C_mul,
     coeff_linear_mul, coeff_X_mul, rising_top]
   simp [hc, even_top] <;> ring
 
-private theorem nonneg_linear {p : ℚ[X]} (hp : ∀ j, 0 ≤ p.coeff j)
+lemma nonneg_linear {p : ℚ[X]} (hp : ∀ j, 0 ≤ p.coeff j)
     {c : ℚ} (hc : 0 ≤ c) (j : ℕ) : 0 ≤ ((X+C c)*p).coeff j := by
   rw [coeff_linear_mul]
   apply add_nonneg _ (mul_nonneg hc (hp j))
   split_ifs <;> simp [hp]
 
-private theorem rising_nonneg (k j : ℕ) : 0 ≤ (rising ℚ k).coeff j := by
+lemma rising_nonneg (k j : ℕ) : 0 ≤ (rising ℚ k).coeff j := by
   induction k generalizing j with
   | zero => simp only [rising, prod_range_zero, coeff_one]; split_ifs <;> norm_num
   | succ k ih =>
     rw [rising_succ, show (X+(k:ℚ[X])+1) = X+C ((k:ℚ)+1) by simp [add_assoc, C_ofNat]]
     exact nonneg_linear ih (by positivity) j
 
-private theorem rising_pos (k j : ℕ) (hj : j ≤ k) : 0 < (rising ℚ k).coeff j := by
+lemma rising_pos (k j : ℕ) (hj : j ≤ k) : 0 < (rising ℚ k).coeff j := by
   induction k generalizing j with
   | zero =>
     have : j = 0 := by omega
@@ -415,44 +415,44 @@ private theorem rising_pos (k j : ℕ) (hj : j ≤ k) : 0 < (rising ℚ k).coeff
       · exact add_pos_of_nonneg_of_pos (rising_nonneg k _) hk
     · simp [rising_top]
 
-private theorem shift_nonneg {p : ℚ[X]} (hp : ∀ j, 0 ≤ p.coeff j) (j : ℕ) :
-    0 ≤ (shift p).coeff j := by
+lemma shift_nonneg {p : ℚ[X]} (hp : ∀ j, 0 ≤ p.coeff j) (j : ℕ) :
+    0 ≤ (zs p).coeff j := by
   rw [shift_coeff p (le_refl p.natDegree)]
   exact sum_nonneg fun i _ => mul_nonneg (hp i) (by positivity)
 
-private theorem even_nonneg (k : ℕ) : ∀ j : ℕ, 0 ≤ (evenPoly ℚ k).coeff j := by
+lemma even_nonneg (k : ℕ) : ∀ j : ℕ, 0 ≤ (zp ℚ k).coeff j := by
   induction k with
-  | zero => intro j; simp only [evenPoly, coeff_one]; split_ifs <;> norm_num
+  | zero => intro j; simp only [zp, coeff_one]; split_ifs <;> norm_num
   | succ k ih =>
     intro j
-    rw [evenPoly, coeff_add,
+    rw [zp, coeff_add,
       show (X+2*(k:ℚ[X])+3) = X+C (2*(k:ℚ)+3) by simp [add_assoc, C_ofNat]]
     exact add_nonneg (nonneg_linear (shift_nonneg ih) (by positivity) j) (rising_nonneg _ j)
 
-private theorem even_pos (k j : ℕ) (hj : j ≤ k) : 0 < (evenPoly ℚ k).coeff j := by
+lemma even_pos (k j : ℕ) (hj : j ≤ k) : 0 < (zp ℚ k).coeff j := by
   cases k with
   | zero =>
     have : j = 0 := by omega
     subst j
-    simp [evenPoly]
+    simp [zp]
   | succ k =>
-    rw [evenPoly, coeff_add,
+    rw [zp, coeff_add,
       show (X+2*(k:ℚ[X])+3) = X+C (2*(k:ℚ)+3) by simp [add_assoc, C_ofNat]]
     exact add_pos_of_nonneg_of_pos (nonneg_linear (shift_nonneg (even_nonneg k)) (by positivity) j)
       (rising_pos _ j hj)
 
-private theorem shifted_even_pos (k j : ℕ) (hj : j ≤ k) :
-    0 < (shift (evenPoly ℚ k)).coeff j := by
+lemma shifted_even_pos (k j : ℕ) (hj : j ≤ k) :
+    0 < (zs (zp ℚ k)).coeff j := by
   rw [shift_coeff _ (even_deg k)]
-  refine lt_of_lt_of_le (b := (evenPoly ℚ k).coeff j) (even_pos k j hj) ?_
+  refine lt_of_lt_of_le (b := (zp ℚ k).coeff j) (even_pos k j hj) ?_
   simpa using
-    (single_le_sum (f := fun i => (evenPoly ℚ k).coeff i * (i.choose j : ℚ))
+    (single_le_sum (f := fun i => (zp ℚ k).coeff i * (i.choose j : ℚ))
       (fun i _ => mul_nonneg (even_nonneg k i) (by positivity))
       (show j ∈ range (k+1) from mem_range.mpr (by omega)))
 
-private theorem comparison_at (k j : ℕ) (hj : j ≤ k+1) :
-    (evenPoly ℚ (k+1)).coeff j ≤ (oddPoly ℚ k).coeff j ∧
-      ((evenPoly ℚ (k+1)).coeff j = (oddPoly ℚ k).coeff j ↔ j = 0) := by
+lemma comparison_at (k j : ℕ) (hj : j ≤ k+1) :
+    (zp ℚ (k+1)).coeff j ≤ (zo ℚ k).coeff j ∧
+      ((zp ℚ (k+1)).coeff j = (zo ℚ k).coeff j ↔ j = 0) := by
   have h := congrArg (fun p : ℚ[X] => p.coeff j) (comparison_identity (R := ℚ) k)
   simp only [coeff_sub] at h
   cases j with
@@ -464,15 +464,15 @@ private theorem comparison_at (k j : ℕ) (hj : j ≤ k+1) :
     have hp := shifted_even_pos k j (by omega)
     exact ⟨by linarith, by simp; linarith⟩
 
-private theorem odd_constant (k : ℕ) : (oddPoly ℚ k).coeff 0 = 4^(k+1)*(k+1).factorial := by
-  have he0 (i : ℕ) : (oddPoly ℚ i).coeff 0 = 4*((i:ℚ)+1)*(evenPoly ℚ i).coeff 0 := by
-    rw [oddPoly, mul_assoc, coeff_add, coeff_X_mul_zero,
+lemma odd_constant (k : ℕ) : (zo ℚ k).coeff 0 = 4^(k+1)*(k+1).factorial := by
+  have he0 (i : ℕ) : (zo ℚ i).coeff 0 = 4*((i:ℚ)+1)*(zp ℚ i).coeff 0 := by
+    rw [zo, mul_assoc, coeff_add, coeff_X_mul_zero,
       show (X+2*(i:ℚ[X])+2) = X+C (2*(i:ℚ)+2) by simp [add_assoc, C_ofNat],
       show (2:ℚ[X]) = C 2 from (C_ofNat 2).symm, coeff_C_mul,
       coeff_linear_mul]
     simp <;> ring
   induction k with
-  | zero => norm_num [he0, evenPoly]
+  | zero => norm_num [he0, zp]
   | succ k ih =>
     have h := congrArg (fun p : ℚ[X] => p.coeff 0) (comparison_identity (R := ℚ) k)
     simp only [coeff_sub, coeff_X_mul_zero, sub_eq_zero] at h
@@ -490,36 +490,36 @@ namespace ShevelevCoefficients
 
 open Polynomial Finset
 
-private theorem map_shift {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : R[X]) :
-    (shift q).map f = shift (q.map f) := by
-  simp [shift, Polynomial.map_comp]
+lemma map_shift {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : R[X]) :
+    (zs q).map f = zs (q.map f) := by
+  simp [zs, Polynomial.map_comp]
 
-private theorem map_rising {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (k : ℕ) :
+lemma map_rising {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (k : ℕ) :
     (rising R k).map f = rising S k := by
   simp [rising, Polynomial.map_prod]
 
-private theorem map_even {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (k : ℕ) :
-    (evenPoly R k).map f = evenPoly S k := by
+lemma map_even {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (k : ℕ) :
+    (zp R k).map f = zp S k := by
   induction k with
-  | zero => simp [evenPoly]
+  | zero => simp [zp]
   | succ k ih =>
-    simp [evenPoly, map_shift, map_rising, ih]
+    simp [zp, map_shift, map_rising, ih]
 
-private theorem map_odd {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (k : ℕ) :
-    (oddPoly R k).map f = oddPoly S k := by
-  simp [oddPoly, map_even, map_rising]
+lemma map_odd {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (k : ℕ) :
+    (zo R k).map f = zo S k := by
+  simp [zo, map_even, map_rising]
 
-private theorem odd_prime_coeff (k : ℕ) (hp : Nat.Prime (2*k+3)) (j : ℕ) (hj : 1 ≤ j) :
-    ∃ z : ℤ, (oddPoly ℚ k).coeff j = (2*(k:ℚ)+3) * (z : ℚ) := by
+lemma odd_prime_coeff (k : ℕ) (hp : Nat.Prime (2*k+3)) (j : ℕ) (hj : 1 ≤ j) :
+    ∃ z : ℤ, (zo ℚ k).coeff j = (2*(k:ℚ)+3) * (z : ℚ) := by
   let p := 2*k+3
   letI : Fact p.Prime := ⟨hp⟩
   letI : NeZero p := ⟨hp.ne_zero⟩
-  let w := oddPoly (ZMod p) k
+  let w := zo (ZMod p) k
   have hzero : (2 * (k : (ZMod p)[X]) + 3) = 0 := by
     have hc : (p : (ZMod p)[X]) = 0 := by
       rw [← C_eq_natCast p, ZMod.natCast_self, map_zero]
     simpa only [p, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using hc
-  have hshift : shift w = w := sub_eq_zero.mp (by
+  have hshift : zs w = w := sub_eq_zero.mp (by
     dsimp [w]
     rw [difference_identity, hzero, zero_mul])
   have hnat (m : ℕ) : w.eval (m : ZMod p) = w.eval 0 := by
@@ -538,9 +538,9 @@ private theorem odd_prime_coeff (k : ℕ) (hp : Nat.Prime (2*k+3)) (j : ℕ) (hj
       exact hnat _
     · rw [natDegree_C, max_eq_left (Nat.zero_le _), ZMod.card]
       exact (odd_deg (R := ZMod p) k).trans_lt (by dsimp [p]; omega)
-  have hc : ((oddPoly ℤ k).coeff j : ZMod p) = 0 := by
+  have hc : ((zo ℤ k).coeff j : ZMod p) = 0 := by
     have hw := congrArg (fun Q : (ZMod p)[X] => Q.coeff j) hconst
-    change (Int.castRingHom (ZMod p)) ((oddPoly ℤ k).coeff j) = 0
+    change (Int.castRingHom (ZMod p)) ((zo ℤ k).coeff j) = 0
     rw [← coeff_map, map_odd]
     simpa [w, coeff_C, show j ≠ 0 by omega] using hw
   obtain ⟨z, hz⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hc
@@ -552,9 +552,9 @@ private theorem odd_prime_coeff (k : ℕ) (hp : Nat.Prime (2*k+3)) (j : ℕ) (hj
   push_cast
   rfl
 
-private theorem even_not_multiple (k : ℕ) (hk : 1 ≤ k) :
+lemma even_not_multiple (k : ℕ) (hk : 1 ≤ k) :
     ¬ ∀ j : ℕ, 1 ≤ j →
-      ∃ z : ℤ, (evenPoly ℚ k).coeff j = (2*(k:ℚ)+2)*(z : ℚ) := by
+      ∃ z : ℤ, (zp ℚ k).coeff j = (2*(k:ℚ)+2)*(z : ℚ) := by
   intro h
   obtain ⟨z, hz⟩ := h k hk
   rw [even_top] at hz
@@ -573,46 +573,46 @@ open Polynomial Finset
 
 variable {R : Type*} [CommRing R]
 
-private def topCoeff (p : R[X]) (d j : ℕ) : R :=
+def zt (p : R[X]) (d j : ℕ) : R :=
   if j ≤ d then p.coeff (d-j) else 0
 
-private theorem top_add (p q : R[X]) (d j : ℕ) :
-    topCoeff (p+q) d j = topCoeff p d j + topCoeff q d j := by
-  by_cases h : j ≤ d <;> simp [topCoeff, h, coeff_add]
+lemma top_add (p q : R[X]) (d j : ℕ) :
+    zt (p+q) d j = zt p d j + zt q d j := by
+  by_cases h : j ≤ d <;> simp [zt, h, coeff_add]
 
-private theorem top_sub (p q : R[X]) (d j : ℕ) :
-    topCoeff (p-q) d j = topCoeff p d j - topCoeff q d j := by
-  by_cases h : j ≤ d <;> simp [topCoeff, h, coeff_sub]
+lemma top_sub (p q : R[X]) (d j : ℕ) :
+    zt (p-q) d j = zt p d j - zt q d j := by
+  by_cases h : j ≤ d <;> simp [zt, h, coeff_sub]
 
-private theorem top_scale (p : R[X]) (a : R) (d j : ℕ) :
-    topCoeff (C a*p) d j = a*topCoeff p d j := by
-  by_cases h : j ≤ d <;> simp [topCoeff, h, coeff_C_mul]
+lemma top_scale (p : R[X]) (a : R) (d j : ℕ) :
+    zt (C a*p) d j = a*zt p d j := by
+  by_cases h : j ≤ d <;> simp [zt, h, coeff_C_mul]
 
-private theorem top_X_mul (p : R[X]) (d j : ℕ) :
-    topCoeff (X*p) (d+1) j = topCoeff p d j := by
+lemma top_X_mul (p : R[X]) (d j : ℕ) :
+    zt (X*p) (d+1) j = zt p d j := by
   by_cases hj : j ≤ d
   · have hd : d+1-j = (d-j)+1 := by omega
-    simp [topCoeff, hj, show j ≤ d+1 by omega, hd, coeff_X_mul]
+    simp [zt, hj, show j ≤ d+1 by omega, hd, coeff_X_mul]
   · by_cases he : j = d+1
-    · subst j; simp [topCoeff]
-    · simp [topCoeff, hj, show ¬ j ≤ d+1 by omega]
+    · subst j; simp [zt]
+    · simp [zt, hj, show ¬ j ≤ d+1 by omega]
 
-private theorem top_C_mul_next (p : R[X]) (a : R) (d j : ℕ) :
-    topCoeff (C a*p) (d+1) (j+1) = a*topCoeff p d j := by
+lemma top_C_mul_next (p : R[X]) (a : R) (d j : ℕ) :
+    zt (C a*p) (d+1) (j+1) = a*zt p d j := by
   by_cases hj : j ≤ d
-  · simp [topCoeff, hj, show j+1 ≤ d+1 by omega, show d+1-(j+1)=d-j by omega, coeff_C_mul]
-  · simp [topCoeff, hj, show ¬ j+1 ≤ d+1 by omega]
+  · simp [zt, hj, show j+1 ≤ d+1 by omega, show d+1-(j+1)=d-j by omega, coeff_C_mul]
+  · simp [zt, hj, show ¬ j+1 ≤ d+1 by omega]
 
-private theorem top_linear_next (p : R[X]) (a : R) (d j : ℕ) :
-    topCoeff ((X+C a)*p) (d+1) (j+1) =
-      topCoeff p d (j+1) + a*topCoeff p d j := by
+lemma top_linear_next (p : R[X]) (a : R) (d j : ℕ) :
+    zt ((X+C a)*p) (d+1) (j+1) =
+      zt p d (j+1) + a*zt p d j := by
   rw [add_mul, top_add, top_X_mul, top_C_mul_next]
 
-private theorem top_shift (p : R[X]) {d : ℕ} (hd : p.natDegree ≤ d) (j : ℕ) :
-    topCoeff (shift p) d j =
-      ∑ i ∈ range (j+1), topCoeff p d i * ((d-i).choose (j-i) : R) := by
+lemma top_shift (p : R[X]) {d : ℕ} (hd : p.natDegree ≤ d) (j : ℕ) :
+    zt (zs p) d j =
+      ∑ i ∈ range (j+1), zt p d i * ((d-i).choose (j-i) : R) := by
   by_cases hj : j ≤ d
-  · rw [topCoeff, if_pos hj, shift_coeff p hd]
+  · rw [zt, if_pos hj, shift_coeff p hd]
     calc
       _ = ∑ i ∈ range (d+1), p.coeff (d-i) * ((d-i).choose (d-j) : R) := by
         simpa using (sum_range_reflect (fun i => p.coeff i * (i.choose (d-j) : R)) (d+1)).symm
@@ -632,24 +632,24 @@ private theorem top_shift (p : R[X]) {d : ℕ} (hd : p.natDegree ≤ d) (j : ℕ
           rw [← Nat.choose_symm (show d-j ≤ d-i by omega)]
           congr 1
           omega
-        simp [topCoeff, hdi, hc]
-  · rw [topCoeff, if_neg hj]
+        simp [zt, hdi, hc]
+  · rw [zt, if_neg hj]
     symm
     apply sum_eq_zero
     intro i hi
     by_cases hdi : i ≤ d
-    · simp [topCoeff, hdi, Nat.choose_eq_zero_of_lt (show d-i < j-i by omega)]
-    · simp [topCoeff, hdi]
+    · simp [zt, hdi, Nat.choose_eq_zero_of_lt (show d-i < j-i by omega)]
+    · simp [zt, hdi]
 
-private noncomputable def shiftedChoose (d i : ℕ) : ℚ[X] :=
+noncomputable def shiftedChoose (d i : ℕ) : ℚ[X] :=
   (choosePoly d).comp (X - C (i : ℚ))
 
-private theorem shifted_choose_eval (d i k : ℕ) (h : i ≤ k) :
+lemma shifted_choose_eval (d i k : ℕ) (h : i ≤ k) :
     (shiftedChoose d i).eval (k:ℚ) = ((k-i).choose d : ℚ) := by
   rw [shiftedChoose, eval_comp]
   simp only [eval_sub, eval_X, eval_C, ← Nat.cast_sub h, choose_eval]
 
-private theorem shifted_choose_degree (d i : ℕ) : (shiftedChoose d i).natDegree ≤ d := by
+lemma shifted_choose_degree (d i : ℕ) : (shiftedChoose d i).natDegree ≤ d := by
   unfold shiftedChoose
   exact natDegree_comp_le.trans (by
     rw [natDegree_X_sub_C, mul_one]
@@ -662,12 +662,12 @@ namespace ShevelevCoefficients
 
 open Polynomial Finset
 
-private theorem linear_nat_degree (a b : ℚ) : (C a * X + C b).natDegree ≤ 1 := by
+lemma linear_nat_degree (a b : ℚ) : (C a * X + C b).natDegree ≤ 1 := by
   apply natDegree_add_le_of_degree_le
   · exact (natDegree_C_mul_le _ _).trans (by simp)
   · simp
 
-private theorem degree_sum_products (F : ℕ → ℚ[X]) (d l : ℕ)
+lemma degree_sum_products (F : ℕ → ℚ[X]) (d l : ℕ)
     (hld : l ≤ d+1) (hF : ∀ i < l, (F i).natDegree ≤ 2*i+1) :
     (∑ i ∈ range l, F i * shiftedChoose (d-i) i).natDegree ≤ d+l := by
   apply natDegree_sum_le_of_forall_le
@@ -676,53 +676,53 @@ private theorem degree_sum_products (F : ℕ → ℚ[X]) (d l : ℕ)
   exact natDegree_mul_le.trans
     ((Nat.add_le_add (hF i hil) (shifted_choose_degree _ _)).trans (by omega))
 
-private theorem eval_sum_products (F : ℕ → ℚ[X]) (p : ℚ[X]) (d l k : ℕ)
-    (hF : ∀ i < l, (F i).eval (k:ℚ) = topCoeff p k i) :
+lemma eval_sum_products (F : ℕ → ℚ[X]) (p : ℚ[X]) (d l k : ℕ)
+    (hF : ∀ i < l, (F i).eval (k:ℚ) = zt p k i) :
     (∑ i ∈ range l, F i * shiftedChoose (d-i) i).eval (k:ℚ) =
-      ∑ i ∈ range l, topCoeff p k i * ((k-i).choose (d-i) : ℚ) := by
+      ∑ i ∈ range l, zt p k i * ((k-i).choose (d-i) : ℚ) := by
   rw [eval_finsetSum]
   apply sum_congr rfl
   intro i hi
   rw [eval_mul, hF i (mem_range.mp hi)]
   by_cases hk : i ≤ k
   · rw [shifted_choose_eval _ _ _ hk]
-  · simp [topCoeff, hk]
+  · simp [zt, hk]
 
-private theorem rising_index (j : ℕ) :
+lemma rising_index (j : ℕ) :
     ∃ f : ℚ[X], f.natDegree ≤ 2*j ∧
-      ∀ k : ℕ, f.eval (k:ℚ) = topCoeff (rising ℚ k) k j := by
+      ∀ k : ℕ, f.eval (k:ℚ) = zt (rising ℚ k) k j := by
   have hlin : (X + 1 : ℚ[X]).natDegree ≤ 1 :=
     (natDegree_add_le _ _).trans (by simp)
   induction j with
   | zero =>
-    exact ⟨1, by simp, fun k => by simp [topCoeff, rising_top]⟩
+    exact ⟨1, by simp, fun k => by simp [zt, rising_top]⟩
   | succ j ih =>
     obtain ⟨f, hf, hval⟩ := ih
     let g := (X+1)*f
     have hg : g.natDegree ≤ 2*j+1 := by
       exact natDegree_mul_le.trans (by omega)
     have hrec (k : ℕ) :
-        topCoeff (rising ℚ (k+1)) (k+1) (j+1) - topCoeff (rising ℚ k) k (j+1) =
+        zt (rising ℚ (k+1)) (k+1) (j+1) - zt (rising ℚ k) k (j+1) =
           g.eval (k:ℚ) := by
       rw [rising_succ, show (X+(k:ℚ[X])+1) = X+C ((k:ℚ)+1) by simp [add_assoc],
         top_linear_next]
       simp [g, hval]
     obtain ⟨a, ha, hav⟩ := interpolate_antidifference
-      (fun k => topCoeff (rising ℚ k) k (j+1)) g hg hrec
+      (fun k => zt (rising ℚ k) k (j+1)) g hg hrec
     exact ⟨a, by omega, hav⟩
 
-private theorem even_index (j : ℕ) :
+lemma even_index (j : ℕ) :
     ∃ f : ℚ[X], f.natDegree ≤ 2*j+1 ∧
-      ∀ k : ℕ, f.eval (k:ℚ) = topCoeff (evenPoly ℚ k) k j := by
+      ∀ k : ℕ, f.eval (k:ℚ) = zt (zp ℚ k) k j := by
   refine Nat.strong_induction_on j ?_
   intro j ih
   cases j with
   | zero =>
     exact ⟨X+1, (natDegree_add_le _ _).trans (by simp),
-      fun k => by simp [topCoeff, even_top]⟩
+      fun k => by simp [zt, even_top]⟩
   | succ j =>
     have hall (i : Fin (j+1)) : ∃ f : ℚ[X], f.natDegree ≤ 2*i.val+1 ∧
-        ∀ k : ℕ, f.eval (k:ℚ) = topCoeff (evenPoly ℚ k) k i.val :=
+        ∀ k : ℕ, f.eval (k:ℚ) = zt (zp ℚ k) k i.val :=
       ih i.val i.isLt
     choose a hadeg haval using hall
     let F (i : ℕ) : ℚ[X] := if h : i < j+1 then a ⟨i,h⟩ else 0
@@ -731,13 +731,13 @@ private theorem even_index (j : ℕ) :
       rw [hF i hi]
       exact hadeg ⟨i,hi⟩
     have hFval (k i : ℕ) (hi : i < j+1) :
-        (F i).eval (k:ℚ) = topCoeff (evenPoly ℚ k) k i := by
+        (F i).eval (k:ℚ) = zt (zp ℚ k) k i := by
       rw [hF i hi]
       exact haval ⟨i,hi⟩ k
     let A := ∑ i ∈ range (j+1), F i * shiftedChoose (j+1-i) i
     let B := ∑ i ∈ range (j+1), F i * shiftedChoose (j-i) i
     obtain ⟨q, hqdeg, hqval⟩ := rising_index (j+1)
-    let g : ℚ[X] := A + (C 2*X+C 3)*B + shift q
+    let g : ℚ[X] := A + (C 2*X+C 3)*B + zs q
     have hg : g.natDegree ≤ 2*j+2 := by
       have ha := degree_sum_products F (j+1) (j+1) (by omega) hFdeg
       have hb := degree_sum_products F j (j+1) (by omega) hFdeg
@@ -749,32 +749,32 @@ private theorem even_index (j : ℕ) :
       · rw [shift_degree]
         omega
     have hrec (k : ℕ) :
-        topCoeff (evenPoly ℚ (k+1)) (k+1) (j+1) - topCoeff (evenPoly ℚ k) k (j+1) =
+        zt (zp ℚ (k+1)) (k+1) (j+1) - zt (zp ℚ k) k (j+1) =
           g.eval (k:ℚ) := by
       have hnew :
-          topCoeff (evenPoly ℚ (k+1)) (k+1) (j+1) =
-          topCoeff (shift (evenPoly ℚ k)) k (j+1) +
-          (2*(k:ℚ)+3)*topCoeff (shift (evenPoly ℚ k)) k j +
-          topCoeff (rising ℚ (k+1)) (k+1) (j+1) := by
-        rw [evenPoly, show (X+2*(k:ℚ[X])+3) = X+C (2*(k:ℚ)+3) by simp [add_assoc, C_ofNat],
+          zt (zp ℚ (k+1)) (k+1) (j+1) =
+          zt (zs (zp ℚ k)) k (j+1) +
+          (2*(k:ℚ)+3)*zt (zs (zp ℚ k)) k j +
+          zt (rising ℚ (k+1)) (k+1) (j+1) := by
+        rw [zp, show (X+2*(k:ℚ[X])+3) = X+C (2*(k:ℚ)+3) by simp [add_assoc, C_ofNat],
           top_add, top_linear_next]
       rw [top_shift _ (even_deg k) (j+1), sum_range_succ, top_shift _ (even_deg k) j] at hnew
       simp only [Nat.sub_self, Nat.choose_zero_right, Nat.cast_one, mul_one] at hnew
-      have ha := eval_sum_products F (evenPoly ℚ k) (j+1) (j+1) k (hFval k)
-      have hb := eval_sum_products F (evenPoly ℚ k) j (j+1) k (hFval k)
+      have ha := eval_sum_products F (zp ℚ k) (j+1) (j+1) k (hFval k)
+      have hb := eval_sum_products F (zp ℚ k) j (j+1) k (hFval k)
       simp only [g, eval_add, eval_mul, eval_C, eval_X, eval_shift, ← Nat.cast_succ]
       rw [show A.eval (k:ℚ) = _ from ha, show B.eval (k:ℚ) = _ from hb, hqval]
       linarith [hnew]
     obtain ⟨f, hf, hv⟩ := interpolate_antidifference
-      (fun k => topCoeff (evenPoly ℚ k) k (j+1)) g hg hrec
+      (fun k => zt (zp ℚ k) k (j+1)) g hg hrec
     exact ⟨f, by omega, hv⟩
 
-private theorem odd_index (j : ℕ) :
+lemma odd_index (j : ℕ) :
     ∃ f : ℚ[X], f.natDegree ≤ 2*j+1 ∧
-      ∀ k : ℕ, f.eval (k:ℚ) = topCoeff (oddPoly ℚ k) (k+1) j := by
+      ∀ k : ℕ, f.eval (k:ℚ) = zt (zo ℚ k) (k+1) j := by
   cases j with
   | zero =>
-    exact ⟨C 2*X+C 3, linear_nat_degree 2 3, fun k => by simp [topCoeff, odd_top]⟩
+    exact ⟨C 2*X+C 3, linear_nat_degree 2 3, fun k => by simp [zt, odd_top]⟩
   | succ j =>
     obtain ⟨e, hedeg, heval⟩ := even_index (j+1)
     obtain ⟨b, hbdeg, hbval⟩ := even_index j
@@ -786,49 +786,49 @@ private theorem odd_index (j : ℕ) :
         ((Nat.add_le_add (linear_nat_degree 2 2) hbdeg).trans (by omega))
     · intro k
       simp only [eval_add, eval_mul, eval_C, eval_X, heval, hbval, hqval]
-      rw [oddPoly, mul_assoc, top_add, top_X_mul,
+      rw [zo, mul_assoc, top_add, top_X_mul,
         show (X+2*(k:ℚ[X])+2) = X+C (2*(k:ℚ)+2) by simp [add_assoc, C_ofNat],
         show (2:ℚ[X]) = C 2 from (C_ofNat 2).symm, top_scale, top_linear_next]
 
 end ShevelevCoefficients
 
-/- The shift identity forces each odd index polynomial to vanish at the index -3/2. -/
+/- The zs identity forces each odd index polynomial to vanish at the index -3/2. -/
 namespace ShevelevCoefficients
 
 open Polynomial Finset
 
-private noncomputable def evenIndexPoly (i : ℕ) : ℚ[X] := Classical.choose (even_index i)
-private noncomputable def oddIndexPoly (i : ℕ) : ℚ[X] := Classical.choose (odd_index i)
+noncomputable def evenIndexPoly (i : ℕ) : ℚ[X] := Classical.choose (even_index i)
+noncomputable def oddIndexPoly (i : ℕ) : ℚ[X] := Classical.choose (odd_index i)
 
-private theorem even_index_eval (i k : ℕ) :
-    (evenIndexPoly i).eval (k:ℚ) = topCoeff (evenPoly ℚ k) k i :=
+lemma even_index_eval (i k : ℕ) :
+    (evenIndexPoly i).eval (k:ℚ) = zt (zp ℚ k) k i :=
   (Classical.choose_spec (even_index i)).2 k
 
-private theorem odd_index_deg (i : ℕ) : (oddIndexPoly i).natDegree ≤ 2*i+1 :=
+lemma odd_index_deg (i : ℕ) : (oddIndexPoly i).natDegree ≤ 2*i+1 :=
   (Classical.choose_spec (odd_index i)).1
 
-private theorem odd_index_eval (i k : ℕ) :
-    (oddIndexPoly i).eval (k:ℚ) = topCoeff (oddPoly ℚ k) (k+1) i :=
+lemma odd_index_eval (i k : ℕ) :
+    (oddIndexPoly i).eval (k:ℚ) = zt (zo ℚ k) (k+1) i :=
   (Classical.choose_spec (odd_index i)).2 k
 
-private theorem index_identity (j : ℕ) :
-    (∑ i ∈ range (j+1), oddIndexPoly i * shift (shiftedChoose (j+1-i) i)) =
+lemma index_identity (j : ℕ) :
+    (∑ i ∈ range (j+1), oddIndexPoly i * zs (shiftedChoose (j+1-i) i)) =
       (C 2*X+C 3) * ∑ i ∈ range (j+1), evenIndexPoly i * shiftedChoose (j-i) i := by
   apply rat_poly_ext
   intro k
   have hleft :
-    (∑ i ∈ range (j+1), oddIndexPoly i * shift (shiftedChoose (j+1-i) i)).eval (k:ℚ) =
-      ∑ i ∈ range (j+1), topCoeff (oddPoly ℚ k) (k+1) i * ((k+1-i).choose (j+1-i) : ℚ) := by
+    (∑ i ∈ range (j+1), oddIndexPoly i * zs (shiftedChoose (j+1-i) i)).eval (k:ℚ) =
+      ∑ i ∈ range (j+1), zt (zo ℚ k) (k+1) i * ((k+1-i).choose (j+1-i) : ℚ) := by
     rw [eval_finsetSum]
     apply sum_congr rfl
     intro i hi
     simp only [eval_mul, eval_shift, ← Nat.cast_succ, odd_index_eval]
     by_cases h : i ≤ k+1
     · rw [shifted_choose_eval _ _ _ h]
-    · simp [topCoeff, h]
-  have hright := eval_sum_products evenIndexPoly (evenPoly ℚ k) j (j+1) k
+    · simp [zt, h]
+  have hright := eval_sum_products evenIndexPoly (zp ℚ k) j (j+1) k
     (fun i _ => even_index_eval i k)
-  have h := congrArg (fun p : ℚ[X] => topCoeff p (k+1) (j+1)) (difference_identity (R := ℚ) k)
+  have h := congrArg (fun p : ℚ[X] => zt p (k+1) (j+1)) (difference_identity (R := ℚ) k)
   rw [top_sub, show (2*(k:ℚ[X])+3) = C (2*(k:ℚ)+3) by simp [C_ofNat],
     top_C_mul_next, top_shift _ (odd_deg k) (j+1), sum_range_succ,
     top_shift _ (even_deg k) j] at h
@@ -837,7 +837,7 @@ private theorem index_identity (j : ℕ) :
   simp only [eval_add, eval_mul, eval_C, eval_X]
   linarith [h]
 
-private theorem root_index (j : ℕ) : (oddIndexPoly j).eval (-3/2 : ℚ) = 0 := by
+lemma root_index (j : ℕ) : (oddIndexPoly j).eval (-3/2 : ℚ) = 0 := by
   refine Nat.strong_induction_on j ?_
   intro j ih
   have h := congrArg (fun p : ℚ[X] => p.eval (-3/2 : ℚ)) (index_identity j)
@@ -863,7 +863,7 @@ namespace ShevelevCoefficients
 
 open Polynomial Finset
 
-private theorem cleared_index_poly (f : ℚ[X]) (d : ℕ) (hd : f.natDegree ≤ d)
+lemma cleared_index_poly (f : ℚ[X]) (d : ℕ) (hd : f.natDegree ≤ d)
     (hf : ∀ k : ℕ, ∃ z : ℤ, f.eval (k : ℚ) = (z : ℚ)) :
     ∃ r : ℤ[X], ∀ n : ℤ, ((r.eval n : ℤ) : ℚ) =
       2^d * (d.factorial : ℚ) * f.eval (((n : ℚ)-3)/2) := by
@@ -907,17 +907,17 @@ private theorem cleared_index_poly (f : ℚ[X]) (d : ℕ) (hd : f.natDegree ≤ 
     (z i : ℚ) * (2:ℚ)^(d-i) * 2^i * (descPochhammer ℚ i).eval x * hfact +
     (z i : ℚ) * (d.factorial : ℚ) * (descPochhammer ℚ i).eval x * hpower
 
-private theorem odd_index_integral (i k : ℕ) :
+lemma odd_index_integral (i k : ℕ) :
     ∃ z : ℤ, (oddIndexPoly i).eval (k:ℚ) = (z:ℚ) := by
   rw [odd_index_eval]
   by_cases h : i ≤ k+1
-  · refine ⟨(oddPoly ℤ k).coeff (k+1-i), ?_⟩
-    rw [topCoeff, if_pos h, ← map_odd (Int.castRingHom ℚ), coeff_map]
+  · refine ⟨(zo ℤ k).coeff (k+1-i), ?_⟩
+    rw [zt, if_pos h, ← map_odd (Int.castRingHom ℚ), coeff_map]
     rfl
-  · exact ⟨0, by simp [topCoeff, h]⟩
+  · exact ⟨0, by simp [zt, h]⟩
 
-private theorem odd_composite_coeff (k : ℕ) (hn : ¬ Nat.Prime (2*k+3)) :
-    ∃ j : ℕ, 1 ≤ j ∧ ¬ ∃ z : ℤ, (oddPoly ℚ k).coeff j = ((2*k+3 : ℕ):ℚ)*z := by
+lemma odd_composite_coeff (k : ℕ) (hn : ¬ Nat.Prime (2*k+3)) :
+    ∃ j : ℕ, 1 ≤ j ∧ ¬ ∃ z : ℤ, (zo ℚ k).coeff j = ((2*k+3 : ℕ):ℚ)*z := by
   let n := 2*k+3
   change ¬ Nat.Prime n at hn
   obtain ⟨p, hp, hpn⟩ := Nat.exists_prime_and_dvd (n := n) (by dsimp [n]; omega)
@@ -957,7 +957,7 @@ private theorem odd_composite_coeff (k : ℕ) (hn : ¬ Nat.Prime (2*k+3)) :
     have hnext : h-1+1 = h := by omega
     have hvalue : f.eval ((h-1:ℕ):ℚ) = 4^h * (h.factorial:ℚ) := by
       change (oddIndexPoly h).eval ((h-1:ℕ):ℚ) = _
-      rw [odd_index_eval, hnext, topCoeff, if_pos le_rfl, Nat.sub_self, odd_constant, hnext]
+      rw [odd_index_eval, hnext, zt, if_pos le_rfl, Nat.sub_self, odd_constant, hnext]
     rw [Int.cast_natCast, harg, hvalue] at hv
     have hfac : (p.factorial:ℚ) = (p:ℚ) * ((p-1).factorial : ℚ) := by
       have he : p-1+1 = p := by have := hp.pos; omega
@@ -985,7 +985,7 @@ private theorem odd_composite_coeff (k : ℕ) (hn : ¬ Nat.Prime (2*k+3)) :
   have hv := hsval (n:ℤ)
   dsimp only [f] at hv
   rw [Int.cast_natCast, show ((n:ℚ)-3)/2 = (k:ℚ) by dsimp [n]; push_cast; ring,
-    odd_index_eval, topCoeff, if_pos (by omega : h ≤ k+1), hz] at hv
+    odd_index_eval, zt, if_pos (by omega : h ≤ k+1), hz] at hv
   have hsn : s.eval (n:ℤ) = ((2^p * p.factorial : ℕ):ℤ) * z := by
     apply Int.cast_injective (α := ℚ)
     push_cast
@@ -1008,7 +1008,7 @@ namespace ShevelevCoefficients
 
 open Polynomial OMA.S_oeis_a174531
 
-private theorem registered_comparison (n : ℕ) (he : Even n) (hn : 2 ≤ n) (j : ℕ)
+lemma registered_comparison (n : ℕ) (he : Even n) (hn : 2 ≤ n) (j : ℕ)
     (hj : j ≤ (n-2)/2) :
     (P n).coeff j ≤ (P (n-1)).coeff j ∧
       ((P n).coeff j = (P (n-1)).coeff j ↔ j=0) := by
@@ -1023,7 +1023,7 @@ private theorem registered_comparison (n : ℕ) (he : Even n) (hn : 2 ≤ n) (j 
     rw [hodd, heven, (exact_match (k+1)).1, (exact_match k).2]
     exact comparison_at k j (by omega)
 
-private theorem registered_prime (n : ℕ) (hn : 2 ≤ n) :
+lemma registered_prime (n : ℕ) (hn : 2 ≤ n) :
     (∀ j : ℕ, 1 ≤ j → ∃ z : ℤ, (P n).coeff j = (n : ℚ)*z) ↔ n.Prime := by
   by_cases he : n % 2 = 0
   · let k := n/2-1
@@ -1031,7 +1031,7 @@ private theorem registered_prime (n : ℕ) (hn : 2 ≤ n) :
     rw [hn2, (exact_match k).1]
     by_cases hk : k=0
     · rw [hk]
-      norm_num [evenPoly]
+      norm_num [zp]
       intro j hj
       exact ⟨0, by simp [coeff_one, show j ≠ 0 by omega]⟩
     · have hr : ¬ Nat.Prime (2*k+2) := by

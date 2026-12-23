@@ -4,6 +4,8 @@ namespace OMA.S_oeis_a252978
 
 open PowerSeries
 
+abbrev Row := Fin 3 → Fin 5
+
 /-- The conditions of the entry on one row v with row index i. -/
 def RA (i : ℕ) (v : Fin 3 → ℕ) : Prop :=
   (∀ j : Fin 3, i = 0 → j.val = 0 → v j = 0) ∧
@@ -58,7 +60,7 @@ theorem le_dist {n : ℕ} {x : Fin n → Fin 3 → ℕ} (h : good n x) :
 
 /-- The conditions on a row r of deficits (its values are max i j - r j) at a row index i, with
 c = min i 4: every deficit is at most max i j, and every step right changes the value by 0 or 1. -/
-def ZA (c : ℕ) (r : Fin 3 → Fin 5) : Bool :=
+def ZA (c : ℕ) (r : Row) : Bool :=
   (List.finRange 3).all (fun j => decide ((r j : ℕ) ≤ max c j.val)) &&
     (List.finRange 3).all (fun j => decide (∀ h : j.val + 1 < 3,
       (r ⟨j.val + 1, h⟩ : ℕ) = r j + (if c ≤ j.val then 1 else 0) ∨
@@ -66,20 +68,20 @@ def ZA (c : ℕ) (r : Fin 3 → Fin 5) : Bool :=
 
 /-- The conditions between a row p of deficits at a row index i, with c = min i 4, and the row
 r of deficits below it: every step down or diagonally down-right changes the value by 0 or 1. -/
-def ZB (c : ℕ) (p r : Fin 3 → Fin 5) : Bool :=
+def ZB (c : ℕ) (p r : Row) : Bool :=
   (List.finRange 3).all (fun j => decide ((r j : ℕ) = p j + (if j.val ≤ c then 1 else 0) ∨
       (r j : ℕ) + 1 = p j + (if j.val ≤ c then 1 else 0))) &&
     (List.finRange 3).all (fun j => decide (∀ h : j.val + 1 < 3,
       (r ⟨j.val + 1, h⟩ : ℕ) = p j ∨ (r ⟨j.val + 1, h⟩ : ℕ) = p j + 1))
 
-theorem ZA_iff (c : ℕ) (r : Fin 3 → Fin 5) : ZA c r = true ↔
+theorem ZA_iff (c : ℕ) (r : Row) : ZA c r = true ↔
     (∀ j : Fin 3, (r j : ℕ) ≤ max c j.val) ∧
       ∀ j : Fin 3, ∀ h : j.val + 1 < 3,
         ((r ⟨j.val + 1, h⟩ : ℕ) = r j + (if c ≤ j.val then 1 else 0) ∨
           (r ⟨j.val + 1, h⟩ : ℕ) + 1 = r j + (if c ≤ j.val then 1 else 0)) := by
   simp only [ZA, Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies, decide_eq_true_eq]
 
-theorem ZB_iff (c : ℕ) (p r : Fin 3 → Fin 5) : ZB c p r = true ↔
+theorem ZB_iff (c : ℕ) (p r : Row) : ZB c p r = true ↔
     (∀ j : Fin 3, (r j : ℕ) = p j + (if j.val ≤ c then 1 else 0) ∨
       (r j : ℕ) + 1 = p j + (if j.val ≤ c then 1 else 0)) ∧
       ∀ j : Fin 3, ∀ h : j.val + 1 < 3,
@@ -87,9 +89,9 @@ theorem ZB_iff (c : ℕ) (p r : Fin 3 → Fin 5) : ZB c p r = true ↔
   simp only [ZB, Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies, decide_eq_true_eq]
 
 /-- The values of a row r of deficits at row index i. -/
-def vals (i : ℕ) (r : Fin 3 → Fin 5) : Fin 3 → ℕ := fun j => max i j.val - r j
+def vals (i : ℕ) (r : Row) : Fin 3 → ℕ := fun j => max i j.val - r j
 
-theorem rowA (i : ℕ) (r : Fin 3 → Fin 5) :
+theorem rowA (i : ℕ) (r : Row) :
     (RA i (vals i r) ∧ ∀ j : Fin 3, (r j : ℕ) ≤ max i j.val) ↔ ZA (min i 4) r = true := by
   rw [ZA_iff]
   simp only [RA, vals, step01]
@@ -125,7 +127,7 @@ theorem rowA (i : ℕ) (r : Fin 3 → Fin 5) :
       have := hb j
       omega
 
-theorem rowB (i : ℕ) (p r : Fin 3 → Fin 5) (hp : ∀ j : Fin 3, (p j : ℕ) ≤ max i j.val)
+theorem rowB (i : ℕ) (p r : Row) (hp : ∀ j : Fin 3, (p j : ℕ) ≤ max i j.val)
     (hr : ∀ j : Fin 3, (r j : ℕ) ≤ max (i + 1) j.val) :
     RB (vals i p) (vals (i + 1) r) ↔ ZB (min i 4) p r = true := by
   rw [ZB_iff]
@@ -169,12 +171,12 @@ theorem rowB (i : ℕ) (p r : Fin 3 → Fin 5) (hp : ∀ j : Fin 3, (p j : ℕ) 
       have := (r ⟨j.val + 1, h⟩).isLt
       omega
 
-theorem bound_of_ZA {i : ℕ} {r : Fin 3 → Fin 5} (h : ZA (min i 4) r = true) (j : Fin 3) :
+theorem bound_of_ZA {i : ℕ} {r : Row} (h : ZA (min i 4) r = true) (j : Fin 3) :
     (r j : ℕ) ≤ max i j.val :=
   ((rowA i r).2 h).2 j
 
 /-- The deficit form of the conditions on an array of deficits. -/
-def GZ (n : ℕ) (z : Fin n → Fin 3 → Fin 5) : Prop :=
+def GZ (n : ℕ) (z : Fin n → Row) : Prop :=
   (∀ i : Fin n, ZA (min i.val 4) (z i) = true) ∧
     ∀ i i' : Fin n, i'.val = i.val + 1 → ZB (min i.val 4) (z i) (z i') = true
 
@@ -232,20 +234,20 @@ theorem deficit_bound {n : ℕ} {x : Fin n → Fin 3 → ℕ} (h : good n x) (i 
     omega
 
 /-- The lower right deficit is 2. -/
-def LZ (n : ℕ) (z : Fin n → Fin 3 → Fin 5) : Prop :=
+def LZ (n : ℕ) (z : Fin n → Row) : Prop :=
   ∀ i j, i.val + 1 = n → j.val + 1 = 3 → (z i j : ℕ) = 2
 
 instance (n : ℕ) : DecidablePred (LZ n) := fun z => by unfold LZ; infer_instance
 
 theorem set_eq (n : ℕ) : {x : Fin n → Fin 3 → ℕ | good n x} =
-    (fun z : Fin n → Fin 3 → Fin 5 => fun i => vals i.val (z i)) '' {z | GZ n z ∧ LZ n z} := by
+    (fun z : Fin n → Row => fun i => vals i.val (z i)) '' {z | GZ n z ∧ LZ n z} := by
   ext x
   simp only [Set.mem_setOf_eq, Set.mem_image]
   constructor
   · intro hx
     have hd : ∀ i j, x i j ≤ max i.val j.val := fun i j => le_dist hx (i.val + j.val) i j rfl
     have hq := hx.2.1
-    let z : Fin n → Fin 3 → Fin 5 := fun i j =>
+    let z : Fin n → Row := fun i j =>
       ⟨max i.val j.val - x i j, by have := hd i j; have := deficit_bound hx i j; omega⟩
     have hv : ∀ i, vals i.val (z i) = x i := fun i => by
       funext j
@@ -280,7 +282,7 @@ theorem set_eq (n : ℕ) : {x : Fin n → Fin 3 → ℕ | good n x} =
       omega
 
 theorem injOn (n : ℕ) :
-    Set.InjOn (fun z : Fin n → Fin 3 → Fin 5 => fun i => vals i.val (z i)) {z | GZ n z ∧ LZ n z} := by
+    Set.InjOn (fun z : Fin n → Row => fun i => vals i.val (z i)) {z | GZ n z ∧ LZ n z} := by
   intro z hz z' hz' h
   funext i j
   have e := congrFun (congrFun h i) j
@@ -290,14 +292,14 @@ theorem injOn (n : ℕ) :
   exact Fin.ext (by omega)
 
 theorem a_eq (n : ℕ) :
-    a n = (Finset.univ.filter fun z : Fin n → Fin 3 → Fin 5 => GZ n z ∧ LZ n z).card := by
+    a n = (Finset.univ.filter fun z : Fin n → Row => GZ n z ∧ LZ n z).card := by
   unfold a
   rw [set_eq, Set.ncard_image_of_injOn (injOn n), ← Set.ncard_coe_finset]
   congr 1
   ext z
   simp
 
-theorem GZ_snoc (m : ℕ) (y : Fin (m + 1) → Fin 3 → Fin 5) (t : Fin 3 → Fin 5) :
+theorem GZ_snoc (m : ℕ) (y : Fin (m + 1) → Row) (t : Row) :
     GZ (m + 1 + 1) (Fin.snoc y t) ↔
       GZ (m + 1) y ∧ ZA (min (m + 1) 4) t = true ∧ ZB (min m 4) (y (Fin.last m)) t = true := by
   constructor
@@ -335,7 +337,7 @@ theorem GZ_snoc (m : ℕ) (y : Fin (m + 1) → Fin 3 → Fin 5) (t : Fin 3 → F
           have := hB i i'' (by simpa only [Fin.coe_castSucc] using h)
           simpa only [Fin.snoc_castSucc, Fin.coe_castSucc] using this
 
-theorem GZ_one (z : Fin (0 + 1) → Fin 3 → Fin 5) : GZ (0 + 1) z ↔ ZA 0 (z 0) = true := by
+theorem GZ_one (z : Fin (0 + 1) → Row) : GZ (0 + 1) z ↔ ZA 0 (z 0) = true := by
   constructor
   · rintro ⟨hA, -⟩
     simpa using hA 0
@@ -352,17 +354,17 @@ theorem GZ_one (z : Fin (0 + 1) → Fin 3 → Fin 5) : GZ (0 + 1) z ↔ ZA 0 (z 
       have := i'.isLt
       omega
 
-theorem sum_snoc (m : ℕ) (f : (Fin (m + 1 + 1) → Fin 3 → Fin 5) → ℕ) :
-    ∑ z : Fin (m + 1 + 1) → Fin 3 → Fin 5, f z =
-      ∑ t : Fin 3 → Fin 5, ∑ y : Fin (m + 1) → Fin 3 → Fin 5, f (Fin.snoc y t) := by
-  rw [← (Fin.snocEquiv fun _ => Fin 3 → Fin 5).sum_comp, Fintype.sum_prod_type]
+theorem sum_snoc (m : ℕ) (f : (Fin (m + 1 + 1) → Row) → ℕ) :
+    ∑ z : Fin (m + 1 + 1) → Row, f z =
+      ∑ t : Row, ∑ y : Fin (m + 1) → Row, f (Fin.snoc y t) := by
+  rw [← (Fin.snocEquiv fun _ => Row).sum_comp, Fintype.sum_prod_type]
   rfl
 
 /-- The number of deficit arrays with m + 1 rows whose last row is r. -/
-def Cnt (m : ℕ) (r : Fin 3 → Fin 5) : ℕ :=
-  ∑ z : Fin (m + 1) → Fin 3 → Fin 5, if GZ (m + 1) z ∧ z (Fin.last m) = r then 1 else 0
+def Cnt (m : ℕ) (r : Row) : ℕ :=
+  ∑ z : Fin (m + 1) → Row, if GZ (m + 1) z ∧ z (Fin.last m) = r then 1 else 0
 
-theorem LZ_iff (n : ℕ) (z : Fin (n + 1) → Fin 3 → Fin 5) :
+theorem LZ_iff (n : ℕ) (z : Fin (n + 1) → Row) :
     LZ (n + 1) z ↔ (z (Fin.last n) 2 : ℕ) = 2 := by
   constructor
   · intro h
@@ -373,12 +375,12 @@ theorem LZ_iff (n : ℕ) (z : Fin (n + 1) → Fin 3 → Fin 5) :
     rw [e1, e2]
     exact h
 
-theorem a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 3 → Fin 5,
+theorem a_succ (n : ℕ) : a (n + 1) = ∑ r : Row,
     if (r 2 : ℕ) = 2 then Cnt n r else 0 := by
   rw [a_eq, Finset.card_filter]
   simp only [LZ_iff]
-  have h : ∀ r : Fin 3 → Fin 5, (if (r 2 : ℕ) = 2 then Cnt n r else 0) =
-      ∑ z : Fin (n + 1) → Fin 3 → Fin 5,
+  have h : ∀ r : Row, (if (r 2 : ℕ) = 2 then Cnt n r else 0) =
+      ∑ z : Fin (n + 1) → Row,
         if (r 2 : ℕ) = 2 ∧ GZ (n + 1) z ∧ z (Fin.last n) = r then 1 else 0 := by
     intro r
     unfold Cnt
@@ -398,9 +400,9 @@ theorem a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 3 → Fin 5,
     simp [Ne.symm hr]
   · simp
 
-theorem Cnt_zero (r : Fin 3 → Fin 5) : Cnt 0 r = if ZA 0 r = true then 1 else 0 := by
+theorem Cnt_zero (r : Row) : Cnt 0 r = if ZA 0 r = true then 1 else 0 := by
   unfold Cnt
-  rw [Fintype.sum_equiv (Equiv.funUnique (Fin 1) (Fin 3 → Fin 5)) _
+  rw [Fintype.sum_equiv (Equiv.funUnique (Fin 1) (Row)) _
     (fun t => if ZA 0 t = true ∧ t = r then 1 else 0) (fun z => by
       simp only [Equiv.funUnique_apply, GZ_one]
       rfl)]
@@ -410,10 +412,10 @@ theorem Cnt_zero (r : Fin 3 → Fin 5) : Cnt 0 r = if ZA 0 r = true then 1 else 
     simp [ht]
   · simp
 
-theorem Cnt_succ (m : ℕ) (r : Fin 3 → Fin 5) :
-    Cnt (m + 1) r = ∑ p : Fin 3 → Fin 5,
+theorem Cnt_succ (m : ℕ) (r : Row) :
+    Cnt (m + 1) r = ∑ p : Row,
       if (ZA (min (m + 1) 4) r && ZB (min m 4) p r) = true then Cnt m p else 0 := by
-  have lhs : Cnt (m + 1) r = ∑ y : Fin (m + 1) → Fin 3 → Fin 5,
+  have lhs : Cnt (m + 1) r = ∑ y : Fin (m + 1) → Row,
       if GZ (m + 1) y ∧ ZA (min (m + 1) 4) r = true ∧ ZB (min m 4) (y (Fin.last m)) r = true
       then 1 else 0 := by
     unfold Cnt
@@ -424,9 +426,9 @@ theorem Cnt_succ (m : ℕ) (r : Fin 3 → Fin 5) :
       refine Finset.sum_eq_zero (fun y _ => ?_)
       simp [Fin.snoc_last, ht]
     · simp
-  have rhs : ∀ p : Fin 3 → Fin 5,
+  have rhs : ∀ p : Row,
       (if (ZA (min (m + 1) 4) r && ZB (min m 4) p r) = true then Cnt m p else 0) =
-        ∑ y : Fin (m + 1) → Fin 3 → Fin 5,
+        ∑ y : Fin (m + 1) → Row,
           if (ZA (min (m + 1) 4) r && ZB (min m 4) p r) = true ∧ GZ (m + 1) y ∧
             y (Fin.last m) = p then 1 else 0 := by
     intro p
@@ -448,36 +450,36 @@ theorem Cnt_succ (m : ℕ) (r : Fin 3 → Fin 5) :
   · simp
 
 /-- From row 4 on the transfer does not depend on the row. -/
-theorem Cnt_hom (m : ℕ) (hm : 4 ≤ m) (r : Fin 3 → Fin 5) :
-    Cnt (m + 1) r = ∑ p : Fin 3 → Fin 5,
+theorem Cnt_hom (m : ℕ) (hm : 4 ≤ m) (r : Row) :
+    Cnt (m + 1) r = ∑ p : Row,
       if (ZA 4 r && ZB 4 p r) = true then Cnt m p else 0 := by
   rw [Cnt_succ, Nat.min_eq_right (by omega : 4 ≤ m + 1), Nat.min_eq_right hm]
 
-theorem ZB_down {c : ℕ} {p r : Fin 3 → Fin 5} (h : ZB c p r = true) (j : Fin 3) :
+theorem ZB_down {c : ℕ} {p r : Row} (h : ZB c p r = true) (j : Fin 3) :
     (r j : ℕ) = p j + (if j.val ≤ c then 1 else 0) ∨
       (r j : ℕ) + 1 = p j + (if j.val ≤ c then 1 else 0) := by
   exact ((ZB_iff c p r).1 h).1 j
 
 /-- The candidate row above r for the choice e: the deficit r j + e j - 1 where the step down
 raises the king-move distance (j ≤ c) and r j + e j elsewhere. -/
-def pred (c : ℕ) (r : Fin 3 → Fin 5) (e : Fin 3 → Fin 2) : Fin 3 → Fin 5 :=
+def pred (c : ℕ) (r : Row) (e : Fin 3 → Fin 2) : Row :=
   fun j => ⟨min ((r j : ℕ) + e j - (if j.val ≤ c then 1 else 0)) 4, by omega⟩
 
 /-- The choice e gives a candidate row above r without cutting off any value. -/
-def valid (c : ℕ) (r : Fin 3 → Fin 5) (e : Fin 3 → Fin 2) : Bool :=
+def valid (c : ℕ) (r : Row) (e : Fin 3 → Fin 2) : Bool :=
   (List.finRange 3).all (fun j => decide ((if j.val ≤ c then 1 else 0) ≤ (r j : ℕ) + e j ∧
     (r j : ℕ) + e j - (if j.val ≤ c then 1 else 0) ≤ 4))
 
-theorem valid_iff (c : ℕ) (r : Fin 3 → Fin 5) (e : Fin 3 → Fin 2) : valid c r e = true ↔
+theorem valid_iff (c : ℕ) (r : Row) (e : Fin 3 → Fin 2) : valid c r e = true ↔
     ∀ j : Fin 3, (if j.val ≤ c then 1 else 0) ≤ (r j : ℕ) + e j ∧
       (r j : ℕ) + e j - (if j.val ≤ c then 1 else 0) ≤ 4 := by
   simp only [valid, List.all_eq_true, List.mem_finRange, true_implies, decide_eq_true_eq]
 
 /-- The rows above r that a step down allows are the candidates `pred c r e`. -/
-theorem sum_pred (c : ℕ) (r : Fin 3 → Fin 5) (f : (Fin 3 → Fin 5) → ℕ) :
+theorem sum_pred (c : ℕ) (r : Row) (f : (Row) → ℕ) :
     ∑ e : Fin 3 → Fin 2,
         (if (valid c r e && ZB c (pred c r e) r) = true then f (pred c r e) else 0) =
-      ∑ p : Fin 3 → Fin 5, (if ZB c p r = true then f p else 0) := by
+      ∑ p : Row, (if ZB c p r = true then f p else 0) := by
   apply Finset.sum_bij_ne_zero (fun e _ _ => pred c r e)
   · intro e _ _
     exact Finset.mem_univ _
@@ -530,11 +532,11 @@ theorem sum_pred (c : ℕ) (r : Fin 3 → Fin 5) (f : (Fin 3 → Fin 5) → ℕ)
     simp [v]
 
 /-- The contribution of the candidate `pred c r e` to the count of r. -/
-def spTerm (c : ℕ) (f : (Fin 3 → Fin 5) → ℕ) (r : Fin 3 → Fin 5) (e : Fin 3 → Fin 2) : ℕ :=
+def spTerm (c : ℕ) (f : (Row) → ℕ) (r : Row) (e : Fin 3 → Fin 2) : ℕ :=
   if (valid c r e && ZB c (pred c r e) r) = true then f (pred c r e) else 0
 
 /-- The transfer with the rows above r restricted to the candidates. -/
-theorem Cnt_sparse (m : ℕ) (r : Fin 3 → Fin 5) :
+theorem Cnt_sparse (m : ℕ) (r : Row) :
     Cnt (m + 1) r = if ZA (min (m + 1) 4) r = true then
       ∑ e : Fin 3 → Fin 2, spTerm (min m 4) (Cnt m) r e else 0 := by
   rw [Cnt_succ]
@@ -556,9 +558,9 @@ theorem sum_dig (b : ℕ) (hb : 0 < b) (g : (Fin 3 → Fin b) → ℕ) :
   exact Fin.sum_univ_eq_sum_range (fun n => g (dig b hb n)) _
 
 /-- The position of a row of deficits in the tables. -/
-def code (r : Fin 3 → Fin 5) : ℕ := (r 0 : ℕ) + (r 1 : ℕ) * 5 + (r 2 : ℕ) * 25
+def code (r : Row) : ℕ := (r 0 : ℕ) + (r 1 : ℕ) * 5 + (r 2 : ℕ) * 25
 
-theorem dig_code (r : Fin 3 → Fin 5) : dig 5 (by norm_num) (code r) = r := by
+theorem dig_code (r : Row) : dig 5 (by norm_num) (code r) = r := by
   funext j
   apply Fin.ext
   simp only [dig, code]
@@ -568,119 +570,112 @@ theorem dig_code (r : Fin 3 → Fin 5) : dig 5 (by norm_num) (code r) = r := by
   fin_cases j <;> simp <;> omega
 
 /-- The sum of `Cnt_sparse` over the choices e, by their codes. -/
-def spSum (c : ℕ) (f : (Fin 3 → Fin 5) → ℕ) (r : Fin 3 → Fin 5) : ℕ :=
+def spSum (c : ℕ) (f : (Row) → ℕ) (r : Row) : ℕ :=
   ∑ n ∈ Finset.range (2 ^ 3), spTerm c f r (dig 2 (by norm_num) n)
 
-theorem Cnt_sp (m : ℕ) (r : Fin 3 → Fin 5) :
+theorem Cnt_sp (m : ℕ) (r : Row) :
     Cnt (m + 1) r = if ZA (min (m + 1) 4) r = true then spSum (min m 4) (Cnt m) r else 0 := by
   rw [Cnt_sparse, sum_dig 2 (by norm_num)]
   rfl
 
 /-- The table of Cnt 0: the 1-bit digit at position `code r` is Cnt 0 r. -/
-def t0 (r : Fin 3 → Fin 5) : ℕ :=
+def t0 (r : Row) : ℕ :=
   0x80000042000001 >>> (1 * code r) % 2 ^ 1
 
 /-- The table of Cnt 1: the 2-bit digit at position `code r` is Cnt 1 r. -/
-def t1 (r : Fin 3 → Fin 5) : ℕ :=
+def t1 (r : Row) : ℕ :=
   0x1000000000000803c00000000000a >>> (2 * code r) % 2 ^ 2
 
 /-- The table of Cnt 2: the 4-bit digit at position `code r` is Cnt 2 r. -/
-def t2 (r : Fin 3 → Fin 5) : ℕ :=
+def t2 (r : Row) : ℕ :=
   0x10000000000000000000000003000069000000000000000000000005a000055 >>> (4 * code r) % 2 ^ 4
 
 /-- The table of Cnt 3: the 5-bit digit at position `code r` is Cnt 3 r. -/
-def t3 (r : Fin 3 → Fin 5) : ℕ :=
+def t3 (r : Row) : ℕ :=
   0x200000000000000000000000000000040000054c00000000000000000000000000002fc000018e800000000000000000000000000002a800000a5 >>> (5 * code r) % 2 ^ 5
 
 /-- The table of Cnt 4: the 7-bit digit at position `code r` is Cnt 4 r. -/
-def t4 (r : Fin 3 → Fin 5) : ℕ :=
+def t4 (r : Row) : ℕ :=
   0x10000000000000000000000000000000000000000000a00000003d100000000000000000000000000000000000000000ac600000009398000000000000000000000000000000000000000076200000002c6200000000000000000000000000000000000000000a280000000285 >>> (7 * code r) % 2 ^ 7
 
 /-- The table of Cnt 5: the 9-bit digit at position `code r` is Cnt 5 r. -/
-def t5 (r : Fin 3 → Fin 5) : ℕ :=
+def t5 (r : Row) : ℕ :=
   0x37000000000000000000000000000000000000000000000000000000460000000002c62e0000000000000000000000000000000000000000000000000000cd100000000006b41c0000000000000000000000000000000000000000000000000000c4d800000000040228000000000000000000000000000000000000000000000000000028280000000000a05 >>> (9 * code r) % 2 ^ 9
 
 /-- The table of Cnt 6: the 11-bit digit at position `code r` is Cnt 6 r. -/
-def t6 (r : Fin 3 → Fin 5) : ℕ :=
+def t6 (r : Row) : ℕ :=
   0x28b00000000000000000000000000000000000000000000000000000000000000000067c00000000000bf602000000000000000000000000000000000000000000000000000000000000000083a7a000000000003667e00000000000000000000000000000000000000000000000000000000000000001144a000000000000540b200000000000000000000000000000000000000000000000000000000000000000a0280000000000002805 >>> (11 * code r) % 2 ^ 11
 
 /-- The table of Cnt 7: the 12-bit digit at position `code r` is Cnt 7 r. -/
-def t7 (r : Fin 3 → Fin 5) : ℕ :=
+def t7 (r : Row) : ℕ :=
   0xcca000000000000000000000000000000000000000000000000000000000000000000000000a82000000000000831a290000000000000000000000000000000000000000000000000000000000000000000001f84840000000000002e03390000000000000000000000000000000000000000000000000000000000000000000000590bc00000000000006806d00000000000000000000000000000000000000000000000000000000000000000000000500a000000000000005005 >>> (12 * code r) % 2 ^ 12
 
-lemma Cnt0 (r : Fin 3 → Fin 5) : Cnt 0 r = t0 r := by
-  have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA 0 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then 1 else 0) = t0 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+/-- The row of digits of a triple of `Fin 5` values. -/
+def D (c0 c1 c2 : Fin 5) : Row := dig 5 (by norm_num) (code ![c0, c1, c2])
+
+lemma Cnt0 (r : Row) : Cnt 0 r = t0 r := by
+  have h : ∀ c0 c1 c2 : Fin 5, (if ZA 0 (D c0 c1 c2) = true then 1 else 0) = t0 (D c0 c1 c2) := by
     decide +kernel
   rw [Cnt_zero, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-lemma Cnt1 (r : Fin 3 → Fin 5) : Cnt 1 r = t1 r := by
-  have hf : Cnt 0 = t0 := funext Cnt0
+lemma Cnt1 (r : Row) : Cnt 1 r = t1 r := by
   have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA (min 1 4) (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then spSum (min 0 4) t0 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) else 0) =
-        t1 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+      (if ZA (min 1 4) (D c0 c1 c2) = true then spSum (min 0 4) t0 (D c0 c1 c2) else 0) =
+        t1 (D c0 c1 c2) := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
+  rw [Cnt_sp, funext Cnt0, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-lemma Cnt2 (r : Fin 3 → Fin 5) : Cnt 2 r = t2 r := by
-  have hf : Cnt 1 = t1 := funext Cnt1
+lemma Cnt2 (r : Row) : Cnt 2 r = t2 r := by
   have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA (min 2 4) (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then spSum (min 1 4) t1 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) else 0) =
-        t2 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+      (if ZA (min 2 4) (D c0 c1 c2) = true then spSum (min 1 4) t1 (D c0 c1 c2) else 0) =
+        t2 (D c0 c1 c2) := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
+  rw [Cnt_sp, funext Cnt1, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-lemma Cnt3 (r : Fin 3 → Fin 5) : Cnt 3 r = t3 r := by
-  have hf : Cnt 2 = t2 := funext Cnt2
+lemma Cnt3 (r : Row) : Cnt 3 r = t3 r := by
   have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA (min 3 4) (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then spSum (min 2 4) t2 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) else 0) =
-        t3 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+      (if ZA (min 3 4) (D c0 c1 c2) = true then spSum (min 2 4) t2 (D c0 c1 c2) else 0) =
+        t3 (D c0 c1 c2) := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
+  rw [Cnt_sp, funext Cnt2, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-lemma Cnt4 (r : Fin 3 → Fin 5) : Cnt 4 r = t4 r := by
-  have hf : Cnt 3 = t3 := funext Cnt3
+lemma Cnt4 (r : Row) : Cnt 4 r = t4 r := by
   have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA (min 4 4) (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then spSum (min 3 4) t3 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) else 0) =
-        t4 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+      (if ZA (min 4 4) (D c0 c1 c2) = true then spSum (min 3 4) t3 (D c0 c1 c2) else 0) =
+        t4 (D c0 c1 c2) := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
+  rw [Cnt_sp, funext Cnt3, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-lemma Cnt5 (r : Fin 3 → Fin 5) : Cnt 5 r = t5 r := by
-  have hf : Cnt 4 = t4 := funext Cnt4
+lemma Cnt5 (r : Row) : Cnt 5 r = t5 r := by
   have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA (min 5 4) (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then spSum (min 4 4) t4 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) else 0) =
-        t5 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+      (if ZA (min 5 4) (D c0 c1 c2) = true then spSum (min 4 4) t4 (D c0 c1 c2) else 0) =
+        t5 (D c0 c1 c2) := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
+  rw [Cnt_sp, funext Cnt4, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-lemma Cnt6 (r : Fin 3 → Fin 5) : Cnt 6 r = t6 r := by
-  have hf : Cnt 5 = t5 := funext Cnt5
+lemma Cnt6 (r : Row) : Cnt 6 r = t6 r := by
   have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA (min 6 4) (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then spSum (min 5 4) t5 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) else 0) =
-        t6 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+      (if ZA (min 6 4) (D c0 c1 c2) = true then spSum (min 5 4) t5 (D c0 c1 c2) else 0) =
+        t6 (D c0 c1 c2) := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
+  rw [Cnt_sp, funext Cnt5, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-lemma Cnt7 (r : Fin 3 → Fin 5) : Cnt 7 r = t7 r := by
-  have hf : Cnt 6 = t6 := funext Cnt6
+lemma Cnt7 (r : Row) : Cnt 7 r = t7 r := by
   have h : ∀ c0 c1 c2 : Fin 5,
-      (if ZA (min 7 4) (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) = true then spSum (min 6 4) t6 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) else 0) =
-        t7 (dig 5 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 5 + (c2 : ℕ) * 25)) := by
+      (if ZA (min 7 4) (D c0 c1 c2) = true then spSum (min 6 4) t6 (D c0 c1 c2) else 0) =
+        t7 (D c0 c1 c2) := by
     decide +kernel
-  rw [Cnt_sp, hf, ← dig_code r]
+  rw [Cnt_sp, funext Cnt6, ← dig_code r]
   exact h (r 0) (r 1) (r 2)
 
-/-- The difference equation of order 3 on the deficit rows ending with at most 2 (the
-others never reach the lower right condition), from m = 4 on. -/
-theorem Cnt_rec (m : ℕ) : ∀ r : Fin 3 → Fin 5, (r 2 : ℕ) ≤ 2 → (Cnt (m + 7) r : ℤ) = 3 * Cnt (m + 6) r - 3 * Cnt (m + 5) r + Cnt (m + 4) r := by
+theorem Cnt_rec (m : ℕ) : ∀ r : Row, (r 2 : ℕ) ≤ 2 → (Cnt (m + 7) r : ℤ) = 3 * Cnt (m + 6) r - 3 * Cnt (m + 5) r + Cnt (m + 4) r := by
   induction m with
   | zero =>
     intro r hr

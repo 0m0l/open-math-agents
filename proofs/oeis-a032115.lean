@@ -20,9 +20,7 @@ theorem OMA.A032115.rel (G : ℚ⟦X⟧) (hG : G * (2 * (1 - 2 * X) * exp ℚ) =
     linear_combination evalNegHom (exp ℚ) * hG -
       (1 - 2 * X) * (2 * G - 2 + (1 - 2 * X) * exp ℚ) * exp_mul_exp_neg_eq_one (A := ℚ)
   have h := congrArg (coeff (j + 2)) h
-  simp only [OMA.A032115.nC, map_add, map_sub, coeff_C_mul, coeff_succ_X_mul, coeff_C, coeff_X,
-    coeff_exp, evalNegHom, coeff_rescale] at h
-  simp at h
+  simp [OMA.A032115.nC, evalNegHom] at h
   have hf : (j.factorial : ℚ) ≠ 0 := by positivity
   simp only [a, Nat.factorial_succ] at h ⊢
   push_cast at h ⊢

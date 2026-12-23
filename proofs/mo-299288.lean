@@ -38,9 +38,10 @@ lemma b_le {a : W} (p : (Q 3).Walk a a) (e : Sym2 W) : b p e ≤ 1 := by
 /-- In a cycle every vertex of the support lies on exactly two edges. -/
 lemma deg {a : W} (p : (Q 3).Walk a a) (hp : p.IsCycle) (v : W) (hv : v ∈ p.support)
     (n1 n2 n3 : W) (e1 e2 e3 : Sym2 W)
-    (hn : ∀ w, (Q 3).Adj v w ↔ w = n1 ∨ w = n2 ∨ w = n3)
-    (h12 : n1 ≠ n2) (h13 : n1 ≠ n3) (h23 : n2 ≠ n3)
-    (he1 : e1 = s(v, n1)) (he2 : e2 = s(v, n2)) (he3 : e3 = s(v, n3)) :
+    (hn : ∀ w, (Q 3).Adj v w ↔ w = n1 ∨ w = n2 ∨ w = n3 := by decide)
+    (h12 : n1 ≠ n2 := by decide) (h13 : n1 ≠ n3 := by decide) (h23 : n2 ≠ n3 := by decide)
+    (he1 : e1 = s(v, n1) := by decide) (he2 : e2 = s(v, n2) := by decide)
+    (he3 : e3 = s(v, n3) := by decide) :
     b p e1 + b p e2 + b p e3 = 2 := by
   have h2 := hp.ncard_neighborSet_toSubgraph_eq_two hv
   have hset : p.toSubgraph.neighborSet v =
@@ -60,9 +61,9 @@ lemma deg {a : W} (p : (Q 3).Walk a a) (hp : p.IsCycle) (v : W) (hv : v ∈ p.su
 
 /-- A Hamiltonian cycle crosses every cut. -/
 lemma cut {a : W} (p : (Q 3).Walk a a) (hp : p.IsHamiltonianCycle) (S : Finset W) (u w : W)
-    (c1 c2 c3 c4 : Sym2 W) (hu : u ∈ S) (hw : w ∉ S)
+    (c1 c2 c3 c4 : Sym2 W) (hu : u ∈ S := by decide) (hw : w ∉ S := by decide)
     (hc : ∀ x y, (Q 3).Adj x y → x ∈ S → y ∉ S → s(x, y) = c1 ∨ s(x, y) = c2 ∨
-      s(x, y) = c3 ∨ s(x, y) = c4) :
+      s(x, y) = c3 ∨ s(x, y) = c4 := by decide) :
     1 ≤ b p c1 + b p c2 + b p c3 + b p c4 := by
   have key : ∃ x y, (Q 3).Adj x y ∧ x ∈ S ∧ y ∉ S ∧ s(x, y) ∈ p.edges := by
     by_cases ha : a ∈ S
@@ -83,17 +84,17 @@ lemma cut {a : W} (p : (Q 3).Walk a a) (hp : p.IsHamiltonianCycle) (S : Finset W
 lemma sep {a : W} (p : (Q 3).Walk a a) (hp : p.IsHamiltonianCycle) :
     b p E1 + b p E7 ≤ 1 + b p E8 := by
   have hc := hp.isCycle
-  have d0 := deg p hc v0 (hp.mem_support _) v1 v2 v4 E0 E1 E2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have d1 := deg p hc v1 (hp.mem_support _) v0 v3 v5 E0 E3 E4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have d2 := deg p hc v2 (hp.mem_support _) v0 v3 v6 E1 E5 E6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have d3 := deg p hc v3 (hp.mem_support _) v1 v2 v7 E3 E5 E7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have d4 := deg p hc v4 (hp.mem_support _) v0 v5 v6 E2 E8 E9 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have d5 := deg p hc v5 (hp.mem_support _) v1 v4 v7 E4 E8 E10 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have d6 := deg p hc v6 (hp.mem_support _) v2 v4 v7 E6 E9 E11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have d7 := deg p hc v7 (hp.mem_support _) v3 v5 v6 E7 E10 E11 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have c0 := cut p hp {v0, v1, v2, v3} v0 v4 E2 E4 E6 E7 (by decide) (by decide) (by decide)
-  have c1 := cut p hp {v0, v1, v4, v5} v0 v2 E1 E3 E9 E10 (by decide) (by decide) (by decide)
-  have c2 := cut p hp {v0, v2, v4, v6} v0 v1 E0 E5 E8 E11 (by decide) (by decide) (by decide)
+  have d0 := deg p hc v0 (hp.mem_support _) v1 v2 v4 E0 E1 E2
+  have d1 := deg p hc v1 (hp.mem_support _) v0 v3 v5 E0 E3 E4
+  have d2 := deg p hc v2 (hp.mem_support _) v0 v3 v6 E1 E5 E6
+  have d3 := deg p hc v3 (hp.mem_support _) v1 v2 v7 E3 E5 E7
+  have d4 := deg p hc v4 (hp.mem_support _) v0 v5 v6 E2 E8 E9
+  have d5 := deg p hc v5 (hp.mem_support _) v1 v4 v7 E4 E8 E10
+  have d6 := deg p hc v6 (hp.mem_support _) v2 v4 v7 E6 E9 E11
+  have d7 := deg p hc v7 (hp.mem_support _) v3 v5 v6 E7 E10 E11
+  have c0 := cut p hp {v0, v1, v2, v3} v0 v4 E2 E4 E6 E7
+  have c1 := cut p hp {v0, v1, v4, v5} v0 v2 E1 E3 E9 E10
+  have c2 := cut p hp {v0, v2, v4, v6} v0 v1 E0 E5 E8 E11
   have := b_le p E0; have := b_le p E1; have := b_le p E2; have := b_le p E3
   have := b_le p E4; have := b_le p E5; have := b_le p E6; have := b_le p E7
   have := b_le p E8; have := b_le p E9; have := b_le p E10; have := b_le p E11

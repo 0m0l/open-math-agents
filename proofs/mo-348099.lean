@@ -1,29 +1,11 @@
 import OMAStatements.S_mo_348099
 
-open OMA.S_mo_348099
-
 open CategoryTheory
 
+-- Derive r1 ≫ b = f ≫ r2 and s1 ≫ f = b ≫ s2, then generalize b := s1 ≫ f ≫ r2 so simp can cancel it.
 theorem OMA.solution : type_of% @OMA.S_mo_348099.main := by
-  intro C inst A₁ A₂ B₁ B₂ e₁ e₂ f r₁ s₁ r₂ s₂ comm h₁ k₁ h₂ k₂
-  subst e₁
-  subst e₂
-  let b := s₁ ≫ f ≫ r₂
-  have left : r₁ ≫ b = f ≫ r₂ := by
-    simpa [b, Category.assoc, k₂] using congrArg (fun t => t ≫ r₂) comm
-  have right : b ≫ s₂ = s₁ ≫ f := by
-    simpa [b, Category.assoc, reassoc_of% k₁] using (congrArg (fun t => s₁ ≫ t) comm).symm
-  change IsIso b ↔ _
-  constructor
-  · intro hb
-    refine ⟨r₂ ≫ inv b ≫ s₁, ?_, ?_⟩
-    · rw [← Category.assoc, ← left]
-      simp
-    · rw [Category.assoc, Category.assoc, ← right]
-      simp
-  · rintro ⟨g, fg, gf⟩
-    refine ⟨⟨s₂ ≫ g ≫ r₁, ?_, ?_⟩⟩
-    · rw [← Category.assoc, right]
-      simp [Category.assoc, reassoc_of% fg, k₁]
-    · rw [Category.assoc, Category.assoc, left]
-      simp [← Category.assoc, gf, k₂]
+  rintro _ _ _ _ _ _ _ _ f p q u v c rfl k rfl l
+  have L : p ≫ q ≫ f ≫ u = f ≫ u := by simpa [l] using c =≫ u
+  have R : q ≫ f = (q ≫ f ≫ u) ≫ v := by simpa [reassoc_of% k] using q ≫= c
+  generalize q ≫ f ≫ u = b at *
+  refine ⟨fun _ => ⟨u ≫ inv b ≫ q, by simp [← reassoc_of% L], by simp [R]⟩, fun ⟨g, x, y⟩ => ⟨v ≫ g ≫ p, ?_, ?_⟩⟩ <;> simp [← reassoc_of% R, reassoc_of% x, k, L, reassoc_of% y, l]

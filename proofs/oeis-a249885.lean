@@ -584,125 +584,97 @@ def tabT : ℕ → ℕ × ℕ
   | 9 => (26, 0xdacb6bc5d5f341757cd009bda21757cd009bda202843880101941757cd009bda20284388010194028438801019400457e0001fa41757cd009bda20284388010194028438801019400457e0001fa4028438801019400457e0001fa400457e0001fa40009c400003e81757cd009bda20284388010194028438801019400457e0001fa4028438801019400457e0001fa400457e0001fa40009c400003e8028438801019400457e0001fa400457e0001fa40009c400003e800457e0001fa40009c400003e80009c400003e80000fa00000641757cd009bda20284388010194028438801019400457e0001fa4028438801019400457e0001fa400457e0001fa40009c400003e8028438801019400457e0001fa400457e0001fa40009c400003e800457e0001fa40009c400003e80009c400003e80000fa0000064028438801019400457e0001fa400457e0001fa40009c400003e800457e0001fa40009c400003e80009c400003e80000fa000006400457e0001fa40009c400003e80009c400003e80000fa00000640009c400003e80000fa00000640000fa0000064000019000000a1757cd00b5fa4026f68801310a026f68801310a0040650001fa4026f68801310a0040650001fa40040650001fa40007e900003e8026f68801310a0040650001fa40040650001fa40007e900003e80040650001fa40007e900003e80007e900003e80000fa0000064026f68801310a0040650001fa40040650001fa40007e900003e80040650001fa40007e900003e80007e900003e80000fa00000640040650001fa40007e900003e80007e900003e80000fa00000640007e900003e80000fa00000640000fa0000064000019000000a026f68801310a0040650001fa40040650001fa40007e900003e80040650001fa40007e900003e80007e900003e80000fa00000640040650001fa40007e900003e80007e900003e80000fa00000640007e900003e80000fa00000640000fa0000064000019000000a0040650001fa40007e900003e80007e900003e80000fa00000640007e900003e80000fa00000640000fa0000064000019000000a0007e900003e80000fa00000640000fa0000064000019000000a0000fa0000064000019000000a000019000000a0000028000001)
   | _ => (1, 0)
 
+abbrev stepT (n : ℕ) (u : Fin 256) : ℕ :=
+  ∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0
+
 set_option maxRecDepth 10000 in
+section
 set_option maxHeartbeats 2000000 in
 def base_T : ∀ u : Fin 256, G 0 u = tb (tabT 0) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_0 : ∀ u : Fin 256, u.val / 16 = 0 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_1 : ∀ u : Fin 256, u.val / 16 = 1 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_2 : ∀ u : Fin 256, u.val / 16 = 2 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_3 : ∀ u : Fin 256, u.val / 16 = 3 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_4 : ∀ u : Fin 256, u.val / 16 = 4 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_5 : ∀ u : Fin 256, u.val / 16 = 5 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_6 : ∀ u : Fin 256, u.val / 16 = 6 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_7 : ∀ u : Fin 256, u.val / 16 = 7 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_8 : ∀ u : Fin 256, u.val / 16 = 8 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_9 : ∀ u : Fin 256, u.val / 16 = 9 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_10 : ∀ u : Fin 256, u.val / 16 = 10 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_11 : ∀ u : Fin 256, u.val / 16 = 11 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_12 : ∀ u : Fin 256, u.val / 16 = 12 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_13 : ∀ u : Fin 256, u.val / 16 = 13 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_14 : ∀ u : Fin 256, u.val / 16 = 14 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_15 : ∀ u : Fin 256, u.val / 16 = 15 → ∀ n < (9 : ℕ),
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
 theorem step_all (n : ℕ) (hn : n < 9) (u : Fin 256) :
-    (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
+    stepT n u =
       tb (tabT (n + 1)) u.val := by
   have hu := u.isLt
   obtain ⟨c, hc⟩ : ∃ c, u.val / 16 = c := ⟨_, rfl⟩
@@ -733,14 +705,14 @@ theorem G_eq_T (n : ℕ) (hn : n ≤ 9) : ∀ u : Fin 256, G n u = tb (tabT n) u
     rw [G_succ]
     have ih' := ih (by omega)
     simp only [ih']
+    change stepT n u = tb (tabT (n + 1)) u.val
     exact step_all n (by omega) u
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def tab_base : ∀ u : Fin 256,
     tb (tabT 9) u.val + 36 * tb (tabT 7) u.val + 126 * tb (tabT 5) u.val + 84 * tb (tabT 3) u.val + 9 * tb (tabT 1) u.val =
       9 * tb (tabT 8) u.val + 84 * tb (tabT 6) u.val + 126 * tb (tabT 4) u.val + 36 * tb (tabT 2) u.val + tb (tabT 0) u.val := by
   decide +kernel
+end
 
 theorem G_base : ∀ u : Fin 256,
     G 9 u + 36 * G 7 u + 126 * G 5 u + 84 * G 3 u + 9 * G 1 u =

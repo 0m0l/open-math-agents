@@ -7,40 +7,20 @@ open ArithmeticFunction OMA.S_oeis_a000089
 noncomputable def r (n : ℕ) : ℕ := Nat.card {x : ZMod n // x ^ 2 + 1 = 0}
 
 lemma a_eq_r (n : ℕ) (hn : n ≠ 0) : a n = (r n : ℤ) := by
-  have : NeZero n := ⟨hn⟩
+  let : NeZero n := ⟨hn⟩
+  have root (x : ℕ) : (x ^ 2 + 1) % n = 0 ↔ (x : ZMod n) ^ 2 + 1 = 0 := by
+    rw [← Nat.dvd_iff_mod_eq_zero, ← ZMod.natCast_eq_zero_iff]
+    push_cast
+    rfl
   simp only [a, ArithmeticFunction.coe_mk, hn, if_false, r]
   congr 1
   rw [← Nat.card_eq_finsetCard]
-  apply Nat.card_congr
-  refine
-    { toFun := fun x => ⟨(x.1 : ZMod n), ?_⟩
-      invFun := fun y => ⟨y.1.val, ?_⟩
-      left_inv := ?_
-      right_inv := ?_ }
-  · have hx := x.2
-    simp only [Finset.mem_filter, Finset.mem_range] at hx
-    have : ((x.1 ^ 2 + 1 : ℕ) : ZMod n) = 0 := by
-      rw [ZMod.natCast_eq_zero_iff]
-      exact Nat.dvd_of_mod_eq_zero hx.2
-    push_cast at this
-    exact this
-  · simp only [Finset.mem_filter, Finset.mem_range]
-    refine ⟨ZMod.val_lt _, ?_⟩
-    apply Nat.mod_eq_zero_of_dvd
-    rw [← ZMod.natCast_eq_zero_iff]
-    push_cast
-    rw [ZMod.natCast_zmod_val]
-    exact y.2
-  · intro x
-    apply Subtype.ext
-    simp only
-    have hx := x.2
-    simp only [Finset.mem_filter, Finset.mem_range] at hx
-    exact ZMod.val_natCast_of_lt hx.1
-  · intro y
-    apply Subtype.ext
-    simp only
-    exact ZMod.natCast_zmod_val _
+  exact Nat.card_congr
+    { toFun := fun x => ⟨(x.val : ZMod n), (root x.val).mp (Finset.mem_filter.mp x.2).2⟩
+      invFun := fun y => ⟨y.val.val, Finset.mem_filter.mpr
+        ⟨Finset.mem_range.mpr (ZMod.val_lt _), (root _).mpr (by simpa only [ZMod.natCast_zmod_val] using y.2)⟩⟩
+      left_inv := fun x => Subtype.ext (ZMod.val_natCast_of_lt (Finset.mem_range.mp (Finset.mem_filter.mp x.2).1))
+      right_inv := fun y => Subtype.ext (ZMod.natCast_zmod_val y.val) }
 
 lemma r_mul {m n : ℕ} (h : m.Coprime n) : r (m * n) = r m * r n := by
   unfold r
@@ -233,33 +213,17 @@ lemma a_two_pow {k : ℕ} (hk : 2 ≤ k) : a (2 ^ k) = 0 := by
   rw [a_eq_r _ (by positivity), r_two_pow hk]
   simp
 
-/-- Liouville-type sign function. -/
-def lam : ArithmeticFunction ℤ :=
-  ⟨fun n => if n = 0 then 0 else (-1) ^ (cardFactors n), by simp⟩
-
-lemma lam_mult : IsMultiplicative lam := by
-  refine ⟨by simp [lam], fun {m n} _ => ?_⟩
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [lam]
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [lam]
-  simp only [lam, ArithmeticFunction.coe_mk, mul_ne_zero hm.ne' hn.ne', hm.ne', hn.ne',
-    if_false, cardFactors_mul hm.ne' hn.ne', pow_add]
-
 def c (p : ℕ) : ℤ := if p ≠ 2 then 1 + chi p else 1
 
 def C : ArithmeticFunction ℤ := prodPrimeFactors c
 
-def h : ArithmeticFunction ℤ := lam.pmul C
+def h : ArithmeticFunction ℤ := liouville.pmul C
 
-lemma h_mult : IsMultiplicative h := lam_mult.pmul (IsMultiplicative.prodPrimeFactors c)
-
-lemma lam_apply {n : ℕ} (hn : n ≠ 0) : lam n = (-1) ^ (cardFactors n) := by
-  simp [lam, hn]
+lemma h_mult : IsMultiplicative h := isMultiplicative_liouville.pmul (IsMultiplicative.prodPrimeFactors c)
 
 lemma h_apply {n : ℕ} (hn : n ≠ 0) :
     h n = (-1) ^ (cardFactors n) * ∏ p ∈ n.primeFactors, c p := by
-  rw [h, pmul_apply, lam_apply hn, C, prodPrimeFactors_apply hn]
+  rw [h, pmul_apply, liouville_apply hn, C, prodPrimeFactors_apply hn]
 
 lemma h_pow {p k : ℕ} (hp : p.Prime) :
     h (p ^ k) = (-1) ^ k * (if k = 0 then 1 else c p) := by
@@ -289,7 +253,7 @@ lemma conv_two (F G : ℕ → ℤ) (_hF0 : F 0 = 1) (hF1 : F 1 = 1) (hF : ∀ x,
   rw [show m + 1 - (0 + 1) = m by omega, show m + 1 - 0 = m + 1 by omega, pow_succ]
   ring
 
-lemma conv_zero (F G : ℕ → ℤ) (hF0 : F 0 = 1) (hF : ∀ x, F (x + 1) = 0)
+lemma conv_zero (F G : ℕ → ℤ) (hF : ∀ x, F (x + 1) = 0)
     (hG : ∀ y, G (y + 1) = 0) (m : ℕ) :
     ∑ x ∈ Finset.range (m + 2), F x * G (m + 1 - x) = 0 := by
   rw [Finset.sum_range_succ']
@@ -307,16 +271,10 @@ lemma conv_two' (F G : ℕ → ℤ) (hF0 : F 0 = 1) (hF : ∀ x, F (x + 1) = 2) 
     (hG : ∀ y, G (y + 1) = 2 * (-1) ^ (y + 1)) (m : ℕ) :
     ∑ x ∈ Finset.range (m + 2), F x * G (m + 1 - x) = 0 := by
   rw [Finset.sum_range_succ']
-  simp only [hF, hF0, one_mul]
-  have e : ∑ x ∈ Finset.range (m + 1), 2 * G (m + 1 - (x + 1)) =
-      2 * ∑ x ∈ Finset.range (m + 1), G (m + 1 - 1 - x) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro x _
-    congr 2
-    omega
-  rw [e, Finset.sum_range_reflect G (m + 1), sum_G G hG0 hG m, show m + 1 - 0 = m + 1 by omega,
-    hG, pow_succ]
+  simp only [hF, hF0, one_mul, Nat.sub_zero, Nat.succ_sub_succ_eq_sub]
+  have reflected := Finset.sum_range_reflect G (m + 1)
+  simp only [Nat.add_sub_cancel] at reflected
+  rw [← Finset.mul_sum, reflected, sum_G G hG0 hG m, hG, pow_succ]
   ring
 
 lemma ah_one : a * h = 1 := by
@@ -348,19 +306,17 @@ lemma ah_one : a * h = 1 := by
     · intro x; rw [a_pow_odd hp h2 (by omega)]; norm_num [chi, h4]
     · simp [h_mult.map_one]
     · intro y; rw [h_pow hp]; norm_num [c, chi, h2, h4]; ring
-  · refine conv_zero (fun j => a (p ^ j)) (fun j => h (p ^ j)) ?_ ?_ ?_ m
-    · simp [a_mult.map_one]
+  · refine conv_zero (fun j => a (p ^ j)) (fun j => h (p ^ j)) ?_ ?_ m
     · intro x; rw [a_pow_odd hp h2 (by omega)]; simp [chi, h4]
     · intro y; rw [h_pow hp]; simp [c, chi, h2, h4]
 
 end OMA.OeisA000089
 
+open OMA.OeisA000089 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a000089.main := by
   intro g hg n hn
-  have : g = OMA.OeisA000089.h := by
-    calc g = 1 * g := (one_mul g).symm
-      _ = (OMA.OeisA000089.h * OMA.S_oeis_a000089.a) * g := by
-          rw [mul_comm OMA.OeisA000089.h, OMA.OeisA000089.ah_one]
-      _ = OMA.OeisA000089.h := by rw [mul_assoc, hg, mul_one]
-  rw [this]
-  exact OMA.OeisA000089.abs_h hn
+  have eq : g = h := by
+    calc g = (h * OMA.S_oeis_a000089.a) * g := by rw [mul_comm h, ah_one, one_mul]
+      _ = h := by rw [mul_assoc, hg, mul_one]
+  rw [eq]
+  exact abs_h hn

@@ -16,18 +16,14 @@ theorem rsmall (b N : ℕ) (hN : N < 10) : readIn b N = N := by
   · rw [rstep b N h, Nat.div_eq_of_lt hN, rz, Nat.mod_eq_of_lt hN] <;> simp
 
 theorem rge (b N : ℕ) (hb : 10 ≤ b) : N ≤ readIn b N := by
-  have h := Nat.ofDigits_monotone (Nat.digits 10 N) hb
-  rw [Nat.ofDigits_digits] at h
-  exact h
+  simpa [readIn, Nat.ofDigits_digits] using Nat.ofDigits_monotone (Nat.digits 10 N) hb
 
 theorem g1 (b : ℕ) (hb : 10 ≤ b) : ∀ E N : ℕ, 10 ^ E ≤ N → b ^ E ≤ readIn b N := by
   intro E
   induction E with
   | zero =>
     intro N h
-    rw [pow_zero] at h
-    rw [pow_zero]
-    exact le_trans h (rge b N hb)
+    simpa using h.trans (rge b N hb)
   | succ E ih =>
     intro N h
     have hpos : 0 < N := lt_of_lt_of_le (by positivity) h
@@ -37,9 +33,8 @@ theorem g1 (b : ℕ) (hb : 10 ≤ b) : ∀ E N : ℕ, 10 ^ E ≤ N → b ^ E ≤
       exact h
     have h3 := ih (N / 10) h2
     rw [rstep b N hpos, pow_succ]
-    calc b ^ E * b ≤ readIn b (N / 10) * b := Nat.mul_le_mul_right b h3
-      _ = b * readIn b (N / 10) := Nat.mul_comm _ _
-      _ ≤ N % 10 + b * readIn b (N / 10) := Nat.le_add_left _ _
+    rw [mul_comm b]
+    exact (Nat.mul_le_mul_right b h3).trans (Nat.le_add_left _ _)
 
 theorem f1 (V : ℕ) (hV : 10 ≤ V) :
     ∀ d k : ℕ, k < 10 ^ (d + 1) → readIn V k + 1 ≤ 10 * V ^ d := by
@@ -47,9 +42,7 @@ theorem f1 (V : ℕ) (hV : 10 ≤ V) :
   induction d with
   | zero =>
     intro k h
-    have hk : k < 10 := by
-      rw [zero_add, pow_one] at h
-      exact h
+    have hk : k < 10 := by simpa using h
     rw [rsmall V k hk, pow_zero]
     omega
   | succ d ih =>
@@ -183,18 +176,7 @@ theorem zone (k V W : ℕ) (hk : 100 ≤ k) (h : Inv V W) : Inv (readIn V k) (re
   refine ⟨d * E, ?_, ?_, ?_, ?_⟩
   · have c := Nat.mul_le_mul hd hE
     omega
-  · have s := rstep V k (by omega)
-    have t0 : 10 ^ 0 ≤ k / 10 := by
-      rw [pow_zero]
-      omega
-    have t := g1 V hV 0 (k / 10) t0
-    rw [pow_zero] at t
-    have t2 : V * 1 ≤ V * readIn V (k / 10) := Nat.mul_le_mul_left V t
-    rw [s]
-    calc 10 ≤ V := hV
-      _ = V * 1 := (Nat.mul_one V).symm
-      _ ≤ V * readIn V (k / 10) := t2
-      _ ≤ k % 10 + V * readIn V (k / 10) := Nat.le_add_left _ _
+  · exact hV.trans (by simpa using g1 V hV 1 k (by omega))
   · calc 10 ^ (d * E) = (10 ^ d) ^ E := by rw [pow_mul]
       _ ≤ k ^ E := Nat.pow_le_pow_left p1 E
       _ ≤ readIn k W := g1 k (by omega) E W hW
@@ -290,13 +272,9 @@ theorem chk_sound : ∀ f m V W : ℕ, chk f m V W = true → Q m V W := by
     · exact big m h1 V W ⟨2, le_refl 2, h2, h3.1, h3.2⟩
     · exact big m h1 V W ⟨6, by norm_num, h2, h3.1, h3.2⟩
     · have c3 : (10 : ℕ) ^ 3 = 1000 := by norm_num
-      have q1 : rd V 3 (m - 1) = readIn V (m - 1) := rd_eq V 3 (m - 1) (by omega)
-      have q2 : rd (m - 1) 30 W = readIn (m - 1) W := rd_eq (m - 1) 30 W h3
-      rw [q1, q2] at h4
-      have key : Q (m - 1 + 1) V W := (Qsucc (m - 1) V W (by omega)).2 (ih _ _ _ h4)
-      have e : m - 1 + 1 = m := by omega
-      rw [e] at key
-      exact key
+      rw [rd_eq V 3 (m - 1) (by omega), rd_eq (m - 1) 30 W h3] at h4
+      simpa [Nat.sub_add_cancel (by omega : 1 ≤ m)] using
+        (Qsucc (m - 1) V W (by omega)).2 (ih _ _ _ h4)
 
 theorem small : ∀ n : ℕ, n < 1000 → 10 ≤ n → chk 6 n n n = true := by decide +kernel
 

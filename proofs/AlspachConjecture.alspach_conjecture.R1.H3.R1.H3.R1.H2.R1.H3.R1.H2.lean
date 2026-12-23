@@ -60,15 +60,6 @@ theorem join [Fintype V] [DecidableEq V] {m r : Multiset ℕ} (hg : G ≤ K) (hh
     split_ifs <;> tauto
   · simp [lengths, Multiset.map_map]
 
-theorem join_complement [Fintype V] [DecidableEq V] {m r : Multiset ℕ}
-    (a : Realizes G m) (b : Realizes Gᶜ r) : Realizes (completeGraph V) (m + r) := by
-  apply join (K := completeGraph V) le_top le_top _ a b
-  intro e he
-  induction e using Sym2.ind with
-  | h u v =>
-    change u ≠ v at he
-    exact and_iff_right he
-
 end TwoHams
 end
 
@@ -124,38 +115,6 @@ def shiftCycle (t : Fin n) (c : Cycle (Circulant n S)) : Cycle (Circulant n S) :
 @[simp] theorem shift_length (t : Fin n) (c : Cycle (Circulant n S)) :
     (shiftCycle t c).length = c.length := c.walk.length_map _
 
-private theorem step_shift (p t : Fin n) (d : ℕ) :
-    Sym2.map (fun x => x+t) (stepEdge p d) = stepEdge (p+t) d := by
-  simp [stepEdge, add_right_comm]
-
-theorem develop (short : Short n S) (c : Cycle (Circulant n S)) (origin : ℕ → Fin n)
-    (starter : ∀ e, e ∈ c.edges ↔ ∃ d ∈ S, e = stepEdge (origin d) d) :
-    Realizes (Circulant n S) (Multiset.replicate n c.length) := by
-  classical
-  have shifted (t : Fin n) (e : Sym2 (Fin n)) :
-      e ∈ (shiftCycle t c).edges ↔ ∃ d ∈ S, e = stepEdge (origin d+t) d := by
-    change e ∈ (c.walk.map (shift t)).edges ↔ _
-    rw [Walk.edges_map, List.mem_map]
-    constructor
-    · rintro ⟨f,hf,rfl⟩
-      obtain ⟨d,hd,rfl⟩ := (starter f).mp hf
-      exact ⟨d,hd,step_shift ..⟩
-    · rintro ⟨d,hd,rfl⟩
-      exact ⟨_,(starter _).mpr ⟨d,hd,rfl⟩,step_shift ..⟩
-  refine ⟨Finset.univ.val.map (fun t => shiftCycle t c), ?_, ?_⟩
-  · intro e he
-    obtain ⟨d,hd,p,rfl⟩ := (circulant_edge_iff short e).mp (mem_edgeFinset.mp he)
-    rw [Multiset.filter_map, Multiset.card_map]
-    change (Finset.univ.filter _).card = 1
-    apply Finset.card_eq_one_iff_existsUnique.mpr
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply, shifted]
-    refine ⟨p-origin d, ⟨d, hd, by simp⟩, ?_⟩
-    rintro t ⟨f,hf,ht⟩
-    obtain ⟨hpos,rfl⟩ := step_unique (short d hd) (short f hf) ht
-    rw [hpos]
-    abel
-  · simp [lengths, Function.comp_def]; rfl
-
 end TwoHams
 end
 
@@ -172,30 +131,6 @@ def relabelCycle (f : G ≃g H) (c : Cycle G) : Cycle H :=
 
 @[simp] theorem relabel_length (f : G ≃g H) (c : Cycle G) :
     (relabelCycle f c).length = c.length := c.walk.length_map _
-
-theorem relabel_edges (f : G ≃g H) (c : Cycle G) (e : Sym2 V) :
-    Sym2.map f e ∈ (relabelCycle f c).edges ↔ e ∈ c.edges := by
-  change _ ∈ (c.walk.map f.toHom).edges ↔ _
-  rw [Walk.edges_map, List.mem_map]
-  exact ⟨fun ⟨d,hd,he⟩ => (Sym2.map.injective f.injective he) ▸ hd,
-    fun h => ⟨e,h,rfl⟩⟩
-
-theorem relabel [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
-    (f : G ≃g H) {m : Multiset ℕ} (hm : Realizes G m) : Realizes H m := by
-  classical
-  obtain ⟨C,hC,rfl⟩ := hm
-  refine ⟨C.map (relabelCycle f), ?_, ?_⟩
-  · intro e he
-    induction e using Sym2.ind with
-    | h x y =>
-      obtain ⟨u,rfl⟩ := f.surjective x
-      obtain ⟨v,rfl⟩ := f.surjective y
-      have hg : s(u,v) ∈ G.edgeFinset :=
-        mem_edgeFinset.mpr (f.map_rel_iff.mp (mem_edgeFinset.mp he))
-      change (Multiset.filter (fun c : Cycle H => Sym2.map f s(u,v) ∈ c.edges) _).card = 1
-      rw [Multiset.filter_map, Multiset.card_map]
-      simpa only [Function.comp_def, relabel_edges] using hC s(u,v) hg
-  · simp [lengths, Multiset.map_map]
 
 end TwoHams
 end
@@ -1201,17 +1136,6 @@ def Marked.extend {a u v b : V} (p : Marked K B u v) (q : Extension K T a u v b)
       split_ifs <;> simp_all
     omega
 
-def Marked.extend_block {n : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
-    {a t u : ℕ} {G : SimpleGraph (Fin n)} {i j f g : Fin n}
-    (hs : Short n S) (room : a+t+u≤n)
-    (p : Marked G (block n S o a t) i j)
-    (q : Extension G (block n S o (a+t) u) f i j g)
-    (first : q.arms.left.support.Disjoint p.piece.path.support.tail)
-    (last : (q.arms.left.append p.piece.path).support.Disjoint q.arms.right.support.tail) :
-    Marked G (block n S o a (t+u)) f g := by
-  obtain ⟨eq,dis⟩ := split_block hs o room
-  exact eq.symm ▸ p.extend q dis first last
-
 theorem Marked.finish [Fintype V] {u v : V} (p : Marked K K u v)
     (long : 1<p.piece.path.length) :
     Realizes K (lengths p.piece.cycles+{p.piece.path.length+1}) := by
@@ -1672,29 +1596,6 @@ theorem Trace.align {n : ℕ} [NeZero n] (P : Trace (Fin n)) (u v : Fin n)
   · exact ⟨P,a,b,rfl,rfl,rfl,inside⟩
   · exact ⟨P.flip,a,b,P.flip_uses,rfl,Walk.length_reverse _,by simpa [flip,InBand] using inside⟩
 
-theorem Trace.seal {V : Type*} [DecidableEq V] [Fintype V] (R : Trace V)
-    (away : R.v≠R.u) (long : 1<R.p.path.length) :
-    ∃ c : SimpleGraph.Cycle (completeGraph V), c.length=R.p.path.length+1 ∧
-      ∀ e, (if e∈c.edges then 1 else 0) =
-        R.p.path.edges.count e + (if e=s(R.u,R.v) then 1 else 0) := by
-  have adj : (completeGraph V).Adj R.v R.u := away
-  have sep : R.p.path.support.tail.Disjoint adj.toWalk.support.tail := by
-    have nd := R.p.simple.support_nodup
-    rw [←R.p.path.cons_tail_support] at nd
-    simpa using (List.nodup_cons.mp nd).1
-  let c := R.p.close adj.toWalk adj.isPath_toWalk sep (Or.inl long)
-  refine ⟨c,by simp [c,OpenPiece.close,SimpleGraph.Cycle.length],?_⟩
-  intro e
-  have eq : c.edges = R.p.path.edges++[s(R.u,R.v)] := by
-    rw [←Sym2.eq_swap (a:=R.v) (b:=R.u)]
-    exact Walk.edges_append ..
-  have counts : (if e∈c.edges then 1 else 0) = c.edges.count e := by
-    by_cases mem : e∈c.edges
-    · rw [if_pos mem]; exact (List.count_eq_one_of_mem c.isCycle.isTrail.edges_nodup mem).symm
-    · simp [mem,List.count_eq_zero.mpr mem]
-  rw [counts,eq,List.count_append]
-  by_cases h : e=s(R.u,R.v) <;> simp_all [eq_comm]
-
 def Lane.first {s : ℕ} (L : Lane s) := min L.a.val L.b.val
 def Lane.last {s : ℕ} (L : Lane s) := max L.a.val L.b.val
 
@@ -1772,13 +1673,6 @@ theorem push_graph (f : V ↪ W) (B : SimpleGraph V) :
     simp only [push_hit,edgeCount,edgeSet_map,Set.mem_image,f.sym2Map.injective.eq_iff,exists_eq_right]
   · push Not at h
     simp only [push_miss _ _ _ h,edgeCount,edgeSet_map,Set.mem_image,h,and_false,exists_false,if_false]
-
-theorem push_piece (f : V ↪ W) {a b} (p : OpenPiece (completeGraph V) a b) :
-    pushMass f p.uses = (p.map f).uses := by
-  funext e
-  by_cases h : ∃ z, f.sym2Map z=e
-  · obtain ⟨z,rfl⟩ := h; rw [push_hit,OpenPiece.map_uses]
-  · push Not at h; rw [push_miss _ _ _ h,p.outside _ _ h]
 
 theorem push_arms (f : V ↪ W) {a u v b} (q : Arms (completeGraph V) a u v b) :
     pushMass f q.uses = (q.map f).uses := by

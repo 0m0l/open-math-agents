@@ -8,35 +8,35 @@ open Polynomial OMA.S_arxiv_2603_17983
 
 /-! ### Part 1: Random-walk polynomials, linear independence, and linearization recurrence -/
 
-private noncomputable def aCoeff (c : ℕ → ℝ) (n : ℕ) : ℝ :=
+private noncomputable def w1 (c : ℕ → ℝ) (n : ℕ) : ℝ :=
   if n = 0 then 1 else 1 - c n
 
-private noncomputable def dCoeff (c : ℕ → ℝ) (n : ℕ) : ℝ :=
+private noncomputable def w7 (c : ℕ → ℝ) (n : ℕ) : ℝ :=
   c (n + 1)
 
-private noncomputable def thetaSq (c : ℕ → ℝ) (j : ℕ) : ℝ :=
-  aCoeff c j * dCoeff c j
+private noncomputable def w5 (c : ℕ → ℝ) (j : ℕ) : ℝ :=
+  w1 c j * w7 c j
 
-private lemma aCoeff_zero (c : ℕ → ℝ) : aCoeff c 0 = 1 := rfl
+private lemma aCoeff_zero (c : ℕ → ℝ) : w1 c 0 = 1 := rfl
 
-private lemma aCoeff_succ (c : ℕ → ℝ) (n : ℕ) : aCoeff c (n + 1) = 1 - c (n + 1) := by
-  simp [aCoeff]
+private lemma w3 (c : ℕ → ℝ) (n : ℕ) : w1 c (n + 1) = 1 - c (n + 1) := by
+  simp [w1]
 
-private lemma aCoeff_pos {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) (n : ℕ) :
-    0 < aCoeff c n := by
+private lemma w9 {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) (n : ℕ) :
+    0 < w1 c n := by
   cases n with
-  | zero => simp [aCoeff]
+  | zero => simp [w1]
   | succ k =>
-    rw [aCoeff_succ]
+    rw [w3]
     linarith [(hc (k + 1) (Nat.succ_pos k)).2]
 
 private lemma dCoeff_pos {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) (n : ℕ) :
-    0 < dCoeff c n :=
+    0 < w7 c n :=
   (hc (n + 1) (Nat.succ_pos n)).1
 
-private lemma thetaSq_pos {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) (j : ℕ) :
-    0 < thetaSq c j :=
-  mul_pos (aCoeff_pos hc j) (dCoeff_pos hc j)
+private lemma w4 {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) (j : ℕ) :
+    0 < w5 c j :=
+  mul_pos (w9 hc j) (dCoeff_pos hc j)
 
 private noncomputable def polySeq (c : ℕ → ℝ) : ℕ → Polynomial ℝ
   | 0 => 1
@@ -50,17 +50,17 @@ private lemma polySeq_hasRecurrence {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0
   simp only [polySeq]
   rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ ha, C_1, one_mul, sub_add_cancel]
 
-private lemma polySeq_mul_X_zero (c : ℕ → ℝ) :
-    X * polySeq c 0 = C (aCoeff c 0) * polySeq c 1 := by
-  simp [polySeq, aCoeff]
+private lemma w14 (c : ℕ → ℝ) :
+    X * polySeq c 0 = C (w1 c 0) * polySeq c 1 := by
+  simp [polySeq, w1]
 
-private lemma polySeq_mul_X_succ {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) (n : ℕ) :
+private lemma w12 {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) (n : ℕ) :
     X * polySeq c (n + 1) =
-      C (aCoeff c (n + 1)) * polySeq c (n + 2) + C (dCoeff c n) * polySeq c n := by
-  rw [aCoeff_succ, dCoeff]
+      C (w1 c (n + 1)) * polySeq c (n + 2) + C (w7 c n) * polySeq c n := by
+  rw [w3, w7]
   exact (polySeq_hasRecurrence hc).2.2 n
 
-private lemma polySeq_natDegree_and_lead {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) :
+private lemma w13 {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) :
     ∀ n, (polySeq c n).natDegree = n ∧ 0 < (polySeq c n).leadingCoeff := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -125,15 +125,15 @@ private lemma polySeq_linear_indep {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 
         apply coeff_eq_zero_of_natDegree_lt
         calc (C (f j) * polySeq c j).natDegree
             ≤ (C (f j)).natDegree + (polySeq c j).natDegree := natDegree_mul_le
-          _ = j := by rw [natDegree_C, zero_add, (polySeq_natDegree_and_lead hc j).1]
+          _ = j := by rw [natDegree_C, zero_add, (w13 hc j).1]
           _ < N := hjN
       have h0 : (∑ j ∈ Finset.range (N + 1), C (f j) * polySeq c j).coeff N = 0 := by
         rw [hsum, coeff_zero]
       rw [Finset.sum_range_succ, coeff_add, hlt, zero_add, coeff_C_mul] at h0
       have hlead : (polySeq c N).coeff N = (polySeq c N).leadingCoeff := by
-        rw [← coeff_natDegree, (polySeq_natDegree_and_lead hc N).1]
+        rw [← coeff_natDegree, (w13 hc N).1]
       rw [hlead] at h0
-      exact (mul_eq_zero.mp h0).resolve_right (ne_of_gt (polySeq_natDegree_and_lead hc N).2)
+      exact (mul_eq_zero.mp h0).resolve_right (ne_of_gt (w13 hc N).2)
     rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | rfl
     · apply ih f _ k hlt
       rw [Finset.sum_range_succ, htop, C_0, zero_mul, add_zero] at hsum
@@ -154,51 +154,51 @@ private lemma polySeq_coeff_unique {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 
     exact heq
   linarith [polySeq_linear_indep hc N (fun j => f j - g j) h0 k hk]
 
-/-- Recursive linearization coefficients `linCoeff c m n k`: coefficient of `polySeq c k` in
+/-- Recursive linearization coefficients `w2 c m n k`: coefficient of `polySeq c k` in
 `polySeq c m * polySeq c n`. -/
-private noncomputable def linCoeff (c : ℕ → ℝ) : ℕ → ℕ → ℕ → ℝ
+private noncomputable def w2 (c : ℕ → ℝ) : ℕ → ℕ → ℕ → ℝ
   | 0, n, k => if k = n then 1 else 0
   | 1, n, k =>
-      (if k = n + 1 then aCoeff c n else 0) +
+      (if k = n + 1 then w1 c n else 0) +
       (match n with
        | 0 => 0
-       | n' + 1 => if k = n' then dCoeff c n' else 0)
+       | n' + 1 => if k = n' then w7 c n' else 0)
   | m + 2, n, k =>
-      (aCoeff c (m + 1))⁻¹ *
+      (w1 c (m + 1))⁻¹ *
         ((match k with
           | 0 => 0
-          | k' + 1 => aCoeff c k' * linCoeff c (m + 1) n k') +
-         dCoeff c k * linCoeff c (m + 1) n (k + 1) -
-         dCoeff c m * linCoeff c m n k)
+          | k' + 1 => w1 c k' * w2 c (m + 1) n k') +
+         w7 c k * w2 c (m + 1) n (k + 1) -
+         w7 c m * w2 c m n k)
 
-private lemma linCoeff_eq_zero_of_gt (c : ℕ → ℝ) :
-    ∀ m n k, m + n < k → linCoeff c m n k = 0 := by
+private lemma w15 (c : ℕ → ℝ) :
+    ∀ m n k, m + n < k → w2 c m n k = 0 := by
   intro m
   induction m using Nat.strong_induction_on with
   | h m ih =>
     intro n k hlt
     match m with
     | 0 =>
-      simp only [linCoeff]
+      simp only [w2]
       rw [if_neg (by omega)]
     | 1 =>
-      simp only [linCoeff]
+      simp only [w2]
       rw [if_neg (by omega), zero_add]
       cases n with
       | zero => rfl
       | succ n' => dsimp only; rw [if_neg (by omega)]
     | m' + 2 =>
-      simp only [linCoeff]
+      simp only [w2]
       have h1 : (match k with
         | 0 => (0 : ℝ)
-        | k' + 1 => aCoeff c k' * linCoeff c (m' + 1) n k') = 0 := by
+        | k' + 1 => w1 c k' * w2 c (m' + 1) n k') = 0 := by
         cases k with
         | zero => rfl
         | succ k' =>
           dsimp only
           rw [ih (m' + 1) (by omega) n k' (by omega), mul_zero]
-      have h2 : linCoeff c (m' + 1) n (k + 1) = 0 := ih (m' + 1) (by omega) n (k + 1) (by omega)
-      have h3 : linCoeff c m' n k = 0 := ih m' (by omega) n k (by omega)
+      have h2 : w2 c (m' + 1) n (k + 1) = 0 := ih (m' + 1) (by omega) n (k + 1) (by omega)
+      have h3 : w2 c m' n k = 0 := ih m' (by omega) n k (by omega)
       rw [h1, h2, h3]
       ring
 
@@ -206,36 +206,36 @@ private lemma X_mul_polySeq_sum {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c
     (N : ℕ) (f : ℕ → ℝ) (hf : ∀ k, N ≤ k → f k = 0) :
     X * (∑ j ∈ Finset.range N, C (f j) * polySeq c j) =
       ∑ k ∈ Finset.range (N + 1),
-        C ((match k with | 0 => 0 | k' + 1 => aCoeff c k' * f k') + dCoeff c k * f (k + 1)) *
+        C ((match k with | 0 => 0 | k' + 1 => w1 c k' * f k') + w7 c k * f (k + 1)) *
           polySeq c k := by
   rw [Finset.mul_sum]
   have hterm : ∀ j, X * (C (f j) * polySeq c j) =
-      C (aCoeff c j * f j) * polySeq c (j + 1) +
-      (match j with | 0 => 0 | j' + 1 => C (dCoeff c j' * f (j' + 1)) * polySeq c j') := by
+      C (w1 c j * f j) * polySeq c (j + 1) +
+      (match j with | 0 => 0 | j' + 1 => C (w7 c j' * f (j' + 1)) * polySeq c j') := by
     intro j
     cases j with
     | zero =>
       calc X * (C (f 0) * polySeq c 0)
           = C (f 0) * (X * polySeq c 0) := by ring
-        _ = C (f 0) * (C (aCoeff c 0) * polySeq c 1) := by rw [polySeq_mul_X_zero]
-        _ = C (aCoeff c 0 * f 0) * polySeq c 1 + 0 := by rw [C_mul]; ring
+        _ = C (f 0) * (C (w1 c 0) * polySeq c 1) := by rw [w14]
+        _ = C (w1 c 0 * f 0) * polySeq c 1 + 0 := by rw [C_mul]; ring
     | succ j' =>
       calc X * (C (f (j' + 1)) * polySeq c (j' + 1))
           = C (f (j' + 1)) * (X * polySeq c (j' + 1)) := by ring
         _ = C (f (j' + 1)) *
-              (C (aCoeff c (j' + 1)) * polySeq c (j' + 2) + C (dCoeff c j') * polySeq c j') := by
-            rw [polySeq_mul_X_succ hc j']
-        _ = C (aCoeff c (j' + 1) * f (j' + 1)) * polySeq c (j' + 2) +
-              C (dCoeff c j' * f (j' + 1)) * polySeq c j' := by
+              (C (w1 c (j' + 1)) * polySeq c (j' + 2) + C (w7 c j') * polySeq c j') := by
+            rw [w12 hc j']
+        _ = C (w1 c (j' + 1) * f (j' + 1)) * polySeq c (j' + 2) +
+              C (w7 c j' * f (j' + 1)) * polySeq c j' := by
             rw [mul_add, ← mul_assoc, ← mul_assoc, ← C_mul, ← C_mul]
             ring
   simp_rw [hterm, Finset.sum_add_distrib]
   -- Split RHS into two sums
   have hrhs : ∀ k,
-      C ((match k with | 0 => 0 | k' + 1 => aCoeff c k' * f k') + dCoeff c k * f (k + 1)) *
+      C ((match k with | 0 => 0 | k' + 1 => w1 c k' * f k') + w7 c k * f (k + 1)) *
         polySeq c k =
-      C (match k with | 0 => 0 | k' + 1 => aCoeff c k' * f k') * polySeq c k +
-      C (dCoeff c k * f (k + 1)) * polySeq c k := by
+      C (match k with | 0 => 0 | k' + 1 => w1 c k' * f k') * polySeq c k +
+      C (w7 c k * f (k + 1)) * polySeq c k := by
     intro k; rw [map_add, add_mul]
   simp_rw [hrhs, Finset.sum_add_distrib]
   congr 1
@@ -252,16 +252,16 @@ private lemma X_mul_polySeq_sum {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c
       rw [hf (N' + 1) (by omega), hf (N' + 2) (by omega)]
       simp
 
-private lemma polySeq_mul_eq_sum {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) :
+private lemma w17 {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1) :
     ∀ m n, polySeq c m * polySeq c n =
-      ∑ k ∈ Finset.range (m + n + 1), C (linCoeff c m n k) * polySeq c k := by
+      ∑ k ∈ Finset.range (m + n + 1), C (w2 c m n k) * polySeq c k := by
   intro m
   induction m using Nat.strong_induction_on with
   | h m ih =>
     intro n
     match m with
     | 0 =>
-      simp only [polySeq, one_mul, zero_add, linCoeff]
+      simp only [polySeq, one_mul, zero_add, w2]
       rw [Finset.sum_eq_single n]
       · simp
       · intro k _ hkn; simp [if_neg hkn]
@@ -270,17 +270,17 @@ private lemma polySeq_mul_eq_sum {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < 
       simp only [polySeq]
       cases n with
       | zero =>
-        rw [polySeq_mul_X_zero]
-        simp only [linCoeff, Nat.add_zero]
+        rw [w14]
+        simp only [w2, Nat.add_zero]
         rw [Finset.sum_range_succ, Finset.sum_range_one]
         simp
       | succ n' =>
-        rw [polySeq_mul_X_succ hc n']
+        rw [w12 hc n']
         have hsum : ∀ k,
-            C (linCoeff c 1 (n' + 1) k) * polySeq c k =
-              C (if k = n' + 2 then aCoeff c (n' + 1) else 0) * polySeq c k +
-              C (if k = n' then dCoeff c n' else 0) * polySeq c k := by
-          intro k; simp only [linCoeff, map_add, add_mul]
+            C (w2 c 1 (n' + 1) k) * polySeq c k =
+              C (if k = n' + 2 then w1 c (n' + 1) else 0) * polySeq c k +
+              C (if k = n' then w7 c n' else 0) * polySeq c k := by
+          intro k; simp only [w2, map_add, add_mul]
         simp_rw [hsum, Finset.sum_add_distrib]
         congr 1
         · rw [Finset.sum_eq_single (n' + 2)]
@@ -292,109 +292,109 @@ private lemma polySeq_mul_eq_sum {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < 
           · intro k _ hk; simp [if_neg hk]
           · intro h; exfalso; exact h (Finset.mem_range.mpr (by omega))
     | m' + 2 =>
-      have ha : aCoeff c (m' + 1) ≠ 0 := ne_of_gt (aCoeff_pos hc (m' + 1))
+      have ha : w1 c (m' + 1) ≠ 0 := ne_of_gt (w9 hc (m' + 1))
       have hrec : polySeq c (m' + 2) * polySeq c n =
-          C ((aCoeff c (m' + 1))⁻¹) *
+          C ((w1 c (m' + 1))⁻¹) *
             (X * (polySeq c (m' + 1) * polySeq c n) -
-              C (dCoeff c m') * (polySeq c m' * polySeq c n)) := by
-        have h1 := polySeq_mul_X_succ hc m'
-        have h2 : C (aCoeff c (m' + 1)) * polySeq c (m' + 2) =
-            X * polySeq c (m' + 1) - C (dCoeff c m') * polySeq c m' := by
+              C (w7 c m') * (polySeq c m' * polySeq c n)) := by
+        have h1 := w12 hc m'
+        have h2 : C (w1 c (m' + 1)) * polySeq c (m' + 2) =
+            X * polySeq c (m' + 1) - C (w7 c m') * polySeq c m' := by
           linear_combination -h1
         calc polySeq c (m' + 2) * polySeq c n
-            = C ((aCoeff c (m' + 1))⁻¹) * (C (aCoeff c (m' + 1)) * polySeq c (m' + 2)) *
+            = C ((w1 c (m' + 1))⁻¹) * (C (w1 c (m' + 1)) * polySeq c (m' + 2)) *
                 polySeq c n := by
               rw [← mul_assoc, ← C_mul, inv_mul_cancel₀ ha, C_1, one_mul]
-          _ = C ((aCoeff c (m' + 1))⁻¹) *
+          _ = C ((w1 c (m' + 1))⁻¹) *
                 (X * (polySeq c (m' + 1) * polySeq c n) -
-                  C (dCoeff c m') * (polySeq c m' * polySeq c n)) := by
+                  C (w7 c m') * (polySeq c m' * polySeq c n)) := by
               rw [h2]; ring
       rw [hrec, ih (m' + 1) (by omega) n, ih m' (by omega) n]
-      have hX := X_mul_polySeq_sum hc (m' + 1 + n + 1) (linCoeff c (m' + 1) n)
-        (fun k hk => linCoeff_eq_zero_of_gt c (m' + 1) n k (by omega))
+      have hX := X_mul_polySeq_sum hc (m' + 1 + n + 1) (w2 c (m' + 1) n)
+        (fun k hk => w15 c (m' + 1) n k (by omega))
       have hrange_eq : m' + 1 + n + 1 + 1 = m' + 2 + n + 1 := by omega
       rw [hX, hrange_eq]
       -- Pad the second sum from range (m' + n + 1) to range (m' + 2 + n + 1)
-      have hpad : (∑ k ∈ Finset.range (m' + n + 1), C (linCoeff c m' n k) * polySeq c k) =
-          ∑ k ∈ Finset.range (m' + 2 + n + 1), C (linCoeff c m' n k) * polySeq c k := by
+      have hpad : (∑ k ∈ Finset.range (m' + n + 1), C (w2 c m' n k) * polySeq c k) =
+          ∑ k ∈ Finset.range (m' + 2 + n + 1), C (w2 c m' n k) * polySeq c k := by
         apply Finset.sum_subset (Finset.range_mono (by omega))
         intro k _ hk
         have hgt : m' + n < k := by
           simp only [Finset.mem_range] at hk
           omega
-        rw [linCoeff_eq_zero_of_gt c m' n k hgt, C_0, zero_mul]
+        rw [w15 c m' n k hgt, C_0, zero_mul]
       rw [hpad, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro k _
-      simp only [linCoeff, map_mul, map_sub, map_add]
+      simp only [w2, map_mul, map_sub, map_add]
       ring
 
-private lemma polySeq_mul_eq_sum_large {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
+private lemma w6 {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
     (m n N : ℕ) (hN : m + n + 1 ≤ N) :
-    polySeq c m * polySeq c n = ∑ k ∈ Finset.range N, C (linCoeff c m n k) * polySeq c k := by
-  rw [polySeq_mul_eq_sum hc m n]
+    polySeq c m * polySeq c n = ∑ k ∈ Finset.range N, C (w2 c m n k) * polySeq c k := by
+  rw [w17 hc m n]
   apply Finset.sum_subset (Finset.range_mono hN)
   intro k _ hk
   simp only [Finset.mem_range] at hk
-  rw [linCoeff_eq_zero_of_gt c m n k (by omega), C_0, zero_mul]
+  rw [w15 c m n k (by omega), C_0, zero_mul]
 
-private lemma linCoeff_comm {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
-    (m n k : ℕ) : linCoeff c m n k = linCoeff c n m k := by
+private lemma w16 {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
+    (m n k : ℕ) : w2 c m n k = w2 c n m k := by
   let N := max (m + n + 1) (k + 1)
-  have heq : (∑ j ∈ Finset.range N, C (linCoeff c m n j) * polySeq c j) =
-      ∑ j ∈ Finset.range N, C (linCoeff c n m j) * polySeq c j := by
-    rw [← polySeq_mul_eq_sum_large hc m n N (le_max_left _ _),
-        ← polySeq_mul_eq_sum_large hc n m N (by omega), mul_comm]
+  have heq : (∑ j ∈ Finset.range N, C (w2 c m n j) * polySeq c j) =
+      ∑ j ∈ Finset.range N, C (w2 c n m j) * polySeq c j := by
+    rw [← w6 hc m n N (le_max_left _ _),
+        ← w6 hc n m N (by omega), mul_comm]
   exact polySeq_coeff_unique hc N _ _ heq k (lt_of_lt_of_le (Nat.lt_succ_self k) (le_max_right _ _))
 
 private noncomputable def dPrev (c : ℕ → ℝ) : ℕ → ℝ
   | 0 => 0
-  | n + 1 => dCoeff c n
+  | n + 1 => w7 c n
 
 private lemma linCoeff_wave {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
     (m n k : ℕ) :
-    aCoeff c m * linCoeff c (m + 1) n k + dPrev c m * linCoeff c (m - 1) n k =
-    aCoeff c n * linCoeff c m (n + 1) k + dPrev c n * linCoeff c m (n - 1) k := by
+    w1 c m * w2 c (m + 1) n k + dPrev c m * w2 c (m - 1) n k =
+    w1 c n * w2 c m (n + 1) k + dPrev c n * w2 c m (n - 1) k := by
   let N := max (m + n + 2) (k + 1)
   have hLHS : (X * polySeq c m) * polySeq c n =
       ∑ j ∈ Finset.range N,
-        C (aCoeff c m * linCoeff c (m + 1) n j + dPrev c m * linCoeff c (m - 1) n j) *
+        C (w1 c m * w2 c (m + 1) n j + dPrev c m * w2 c (m - 1) n j) *
           polySeq c j := by
     cases m with
     | zero =>
-      rw [polySeq_mul_X_zero, mul_assoc, polySeq_mul_eq_sum_large hc 1 n N (by omega),
+      rw [w14, mul_assoc, w6 hc 1 n N (by omega),
           Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro j _
       simp only [dPrev, zero_mul, add_zero, ← mul_assoc, ← C_mul]
     | succ m' =>
-      rw [polySeq_mul_X_succ hc m', add_mul, mul_assoc, mul_assoc,
-          polySeq_mul_eq_sum_large hc (m' + 2) n N (by omega),
-          polySeq_mul_eq_sum_large hc m' n N (by omega),
+      rw [w12 hc m', add_mul, mul_assoc, mul_assoc,
+          w6 hc (m' + 2) n N (by omega),
+          w6 hc m' n N (by omega),
           Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro j _
       simp only [dPrev, Nat.add_sub_cancel, ← mul_assoc, ← C_mul, map_add, add_mul]
   have hRHS : polySeq c m * (X * polySeq c n) =
       ∑ j ∈ Finset.range N,
-        C (aCoeff c n * linCoeff c m (n + 1) j + dPrev c n * linCoeff c m (n - 1) j) *
+        C (w1 c n * w2 c m (n + 1) j + dPrev c n * w2 c m (n - 1) j) *
           polySeq c j := by
     cases n with
     | zero =>
-      rw [polySeq_mul_X_zero, mul_left_comm, polySeq_mul_eq_sum_large hc m 1 N (by omega),
+      rw [w14, mul_left_comm, w6 hc m 1 N (by omega),
           Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro j _
       simp only [dPrev, zero_mul, add_zero, ← mul_assoc, ← C_mul]
     | succ n' =>
-      rw [polySeq_mul_X_succ hc n', mul_add]
-      have ha1 : polySeq c m * (C (aCoeff c (n' + 1)) * polySeq c (n' + 2)) =
-          C (aCoeff c (n' + 1)) * (polySeq c m * polySeq c (n' + 2)) := by ring
-      have ha2 : polySeq c m * (C (dCoeff c n') * polySeq c n') =
-          C (dCoeff c n') * (polySeq c m * polySeq c n') := by ring
+      rw [w12 hc n', mul_add]
+      have ha1 : polySeq c m * (C (w1 c (n' + 1)) * polySeq c (n' + 2)) =
+          C (w1 c (n' + 1)) * (polySeq c m * polySeq c (n' + 2)) := by ring
+      have ha2 : polySeq c m * (C (w7 c n') * polySeq c n') =
+          C (w7 c n') * (polySeq c m * polySeq c n') := by ring
       rw [ha1, ha2,
-          polySeq_mul_eq_sum_large hc m (n' + 2) N (by omega),
-          polySeq_mul_eq_sum_large hc m n' N (by omega),
+          w6 hc m (n' + 2) N (by omega),
+          w6 hc m n' N (by omega),
           Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro j _
@@ -421,26 +421,26 @@ private lemma rescaleSeq_pos {a β : ℕ → ℝ} (ha : ∀ j, 0 < a j) (hβ : �
   | j + 1 => mul_pos (rescaleSeq_pos ha hβ j) (div_pos (ha j) (hβ j))
 
 private lemma nonneg_pair_of_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
-    (K : ℕ) (hK : 1 ≤ K) (hchain : HasChainSeq (thetaSq c) K)
+    (K : ℕ) (hK : 1 ≤ K) (hchain : HasChainSeq (w5 c) K)
     (k m : ℕ) (hm1 : 1 ≤ m) (hmK : m ≤ K + 1)
-    (ih : ∀ r s, s < m → 0 ≤ linCoeff c r s k) :
-    0 ≤ linCoeff c K m k ∧ 0 ≤ linCoeff c (K + 1) m k := by
+    (ih : ∀ r s, s < m → 0 ≤ w2 c r s k) :
+    0 ≤ w2 c K m k ∧ 0 ≤ w2 c (K + 1) m k := by
   rcases hchain with ⟨g, hg0, hg_bounds, hg_eq⟩
-  let Λ : ℝ := Real.sqrt (thetaSq c K)
-  have hthK_pos : 0 < thetaSq c K := thetaSq_pos hc K
+  let Λ : ℝ := Real.sqrt (w5 c K)
+  have hthK_pos : 0 < w5 c K := w4 hc K
   have hΛ_pos : 0 < Λ := Real.sqrt_pos.mpr hthK_pos
-  have hΛ_sq : Λ * Λ = thetaSq c K := Real.mul_self_sqrt (le_of_lt hthK_pos)
+  have hΛ_sq : Λ * Λ = w5 c K := Real.mul_self_sqrt (le_of_lt hthK_pos)
   let β : ℕ → ℝ := fun j =>
-    if j < K then Λ * g (j + 1) else if j = K then Λ else Real.sqrt (thetaSq c j)
+    if j < K then Λ * g (j + 1) else if j = K then Λ else Real.sqrt (w5 c j)
   let γ : ℕ → ℝ := fun j =>
-    if j < K then Λ * (1 - g j) else if j = K then Λ else Real.sqrt (thetaSq c j)
+    if j < K then Λ * (1 - g j) else if j = K then Λ else Real.sqrt (w5 c j)
   have hβ_pos : ∀ j, 0 < β j := by
     intro j
     dsimp only [β]
     split_ifs with h1 h2
     · exact mul_pos hΛ_pos (hg_bounds (j + 1) (by omega) (by omega)).1
     · exact hΛ_pos
-    · exact Real.sqrt_pos.mpr (thetaSq_pos hc j)
+    · exact Real.sqrt_pos.mpr (w4 hc j)
   have hγ_pos : ∀ j, 0 < γ j := by
     intro j
     dsimp only [γ]
@@ -450,22 +450,22 @@ private lemma nonneg_pair_of_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n →
       | succ j' =>
         exact mul_pos hΛ_pos (by linarith [(hg_bounds (j' + 1) (by omega) (by omega)).2])
     · exact hΛ_pos
-    · exact Real.sqrt_pos.mpr (thetaSq_pos hc j)
-  have hβγ : ∀ j, β j * γ j = thetaSq c j := by
+    · exact Real.sqrt_pos.mpr (w4 hc j)
+  have hβγ : ∀ j, β j * γ j = w5 c j := by
     intro j
     dsimp only [β, γ]
     split_ifs with h1 h2
     · calc (Λ * g (j + 1)) * (Λ * (1 - g j))
           = (Λ * Λ) * (1 - g j) * g (j + 1) := by ring
-        _ = thetaSq c K * (1 - g j) * g (j + 1) := by rw [hΛ_sq]
-        _ = thetaSq c j := (hg_eq j h1).symm
+        _ = w5 c K * (1 - g j) * g (j + 1) := by rw [hΛ_sq]
+        _ = w5 c j := (hg_eq j h1).symm
     · rw [h2]; exact hΛ_sq
-    · exact Real.mul_self_sqrt (le_of_lt (thetaSq_pos hc j))
+    · exact Real.mul_self_sqrt (le_of_lt (w4 hc j))
   have hβK : β K = Λ := by simp [β]
   have hγK : γ K = Λ := by simp [γ]
-  let e : ℕ → ℝ := rescaleSeq (aCoeff c) β
-  have he_pos : ∀ j, 0 < e j := rescaleSeq_pos (aCoeff_pos hc) hβ_pos
-  let u : ℕ → ℕ → ℝ := fun r s => e r * e s * linCoeff c r s k
+  let e : ℕ → ℝ := rescaleSeq (w1 c) β
+  have he_pos : ∀ j, 0 < e j := rescaleSeq_pos (w9 hc) hβ_pos
+  let u : ℕ → ℕ → ℝ := fun r s => e r * e s * w2 c r s k
   have hu_nonneg_of_lt : ∀ r s, s < m → 0 ≤ u r s := fun r s hs =>
     mul_nonneg (mul_nonneg (le_of_lt (he_pos r)) (le_of_lt (he_pos s))) (ih r s hs)
   let γPrev : ℕ → ℝ := fun j => match j with | 0 => 0 | j' + 1 => γ j'
@@ -473,9 +473,9 @@ private lemma nonneg_pair_of_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n →
       β r * u (r + 1) s + γPrev r * u (r - 1) s =
       β s * u r (s + 1) + γPrev s * u r (s - 1) := by
     intro r s
-    have hstep : ∀ t, β t * e (t + 1) = aCoeff c t * e t := by
+    have hstep : ∀ t, β t * e (t + 1) = w1 c t * e t := by
       intro t
-      change β t * (e t * (aCoeff c t / β t)) = aCoeff c t * e t
+      change β t * (e t * (w1 c t / β t)) = w1 c t * e t
       have hne : β t ≠ 0 := ne_of_gt (hβ_pos t)
       field_simp
     have hprev : ∀ t, γPrev t * e (t - 1) = dPrev c t * e t := by
@@ -484,39 +484,39 @@ private lemma nonneg_pair_of_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n →
       | zero => simp [γPrev, dPrev]
       | succ t' =>
         simp only [γPrev, dPrev, Nat.add_sub_cancel]
-        change γ t' * e t' = dCoeff c t' * (e t' * (aCoeff c t' / β t'))
+        change γ t' * e t' = w7 c t' * (e t' * (w1 c t' / β t'))
         have hne : β t' ≠ 0 := ne_of_gt (hβ_pos t')
         have hmul := hβγ t'
-        unfold thetaSq at hmul
+        unfold w5 at hmul
         field_simp
         linear_combination e t' * hmul
     have hw := linCoeff_wave hc r s k
     have hL : β r * u (r + 1) s + γPrev r * u (r - 1) s =
-        e r * e s * (aCoeff c r * linCoeff c (r + 1) s k + dPrev c r * linCoeff c (r - 1) s k) := by
+        e r * e s * (w1 c r * w2 c (r + 1) s k + dPrev c r * w2 c (r - 1) s k) := by
       simp only [u]
       have h1 := hstep r
       have h2 := hprev r
-      calc β r * (e (r + 1) * e s * linCoeff c (r + 1) s k) +
-            γPrev r * (e (r - 1) * e s * linCoeff c (r - 1) s k)
-          = (β r * e (r + 1)) * e s * linCoeff c (r + 1) s k +
-            (γPrev r * e (r - 1)) * e s * linCoeff c (r - 1) s k := by ring
-        _ = (aCoeff c r * e r) * e s * linCoeff c (r + 1) s k +
-            (dPrev c r * e r) * e s * linCoeff c (r - 1) s k := by rw [h1, h2]
-        _ = e r * e s * (aCoeff c r * linCoeff c (r + 1) s k +
-              dPrev c r * linCoeff c (r - 1) s k) := by ring
+      calc β r * (e (r + 1) * e s * w2 c (r + 1) s k) +
+            γPrev r * (e (r - 1) * e s * w2 c (r - 1) s k)
+          = (β r * e (r + 1)) * e s * w2 c (r + 1) s k +
+            (γPrev r * e (r - 1)) * e s * w2 c (r - 1) s k := by ring
+        _ = (w1 c r * e r) * e s * w2 c (r + 1) s k +
+            (dPrev c r * e r) * e s * w2 c (r - 1) s k := by rw [h1, h2]
+        _ = e r * e s * (w1 c r * w2 c (r + 1) s k +
+              dPrev c r * w2 c (r - 1) s k) := by ring
     have hR : β s * u r (s + 1) + γPrev s * u r (s - 1) =
-        e r * e s * (aCoeff c s * linCoeff c r (s + 1) k + dPrev c s * linCoeff c r (s - 1) k) := by
+        e r * e s * (w1 c s * w2 c r (s + 1) k + dPrev c s * w2 c r (s - 1) k) := by
       simp only [u]
       have h1 := hstep s
       have h2 := hprev s
-      calc β s * (e r * e (s + 1) * linCoeff c r (s + 1) k) +
-            γPrev s * (e r * e (s - 1) * linCoeff c r (s - 1) k)
-          = e r * (β s * e (s + 1)) * linCoeff c r (s + 1) k +
-            e r * (γPrev s * e (s - 1)) * linCoeff c r (s - 1) k := by ring
-        _ = e r * (aCoeff c s * e s) * linCoeff c r (s + 1) k +
-            e r * (dPrev c s * e s) * linCoeff c r (s - 1) k := by rw [h1, h2]
-        _ = e r * e s * (aCoeff c s * linCoeff c r (s + 1) k +
-              dPrev c s * linCoeff c r (s - 1) k) := by ring
+      calc β s * (e r * e (s + 1) * w2 c r (s + 1) k) +
+            γPrev s * (e r * e (s - 1) * w2 c r (s - 1) k)
+          = e r * (β s * e (s + 1)) * w2 c r (s + 1) k +
+            e r * (γPrev s * e (s - 1)) * w2 c r (s - 1) k := by ring
+        _ = e r * (w1 c s * e s) * w2 c r (s + 1) k +
+            e r * (dPrev c s * e s) * w2 c r (s - 1) k := by rw [h1, h2]
+        _ = e r * e s * (w1 c s * w2 c r (s + 1) k +
+              dPrev c s * w2 c r (s - 1) k) := by ring
     rw [hL, hR, hw]
   let δ : ℕ → ℝ := fun j => match j with | 0 => Λ | j' + 1 => Λ - β j'
   have hδ_pos : ∀ j ≤ K, 0 < δ j := by
@@ -597,24 +597,24 @@ private lemma nonneg_pair_of_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n →
     exact nonneg_of_mul_nonneg_right h_uK1 hpos
 
 private lemma nonneg_of_even_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
-    (hchain : ∀ N, 1 ≤ N → HasChainSeq (thetaSq c) (2 * N)) :
+    (hchain : ∀ N, 1 ≤ N → HasChainSeq (w5 c) (2 * N)) :
     NonnegativeLinearization (polySeq c) := by
-  have hall : ∀ m n k, 0 ≤ linCoeff c m n k := by
+  have hall : ∀ m n k, 0 ≤ w2 c m n k := by
     intro m
     induction m using Nat.strong_induction_on with
     | h m ih =>
       intro n k
       match m with
       | 0 =>
-        simp only [linCoeff]
+        simp only [w2]
         split_ifs <;> norm_num
       | 1 =>
-        simp only [linCoeff]
-        have h1 : 0 ≤ (if k = n + 1 then aCoeff c n else 0) := by
+        simp only [w2]
+        have h1 : 0 ≤ (if k = n + 1 then w1 c n else 0) := by
           split_ifs
-          · exact le_of_lt (aCoeff_pos hc n)
+          · exact le_of_lt (w9 hc n)
           · exact le_refl 0
-        have h2 : 0 ≤ (match n with | 0 => (0 : ℝ) | n' + 1 => if k = n' then dCoeff c n' else 0) := by
+        have h2 : 0 ≤ (match n with | 0 => (0 : ℝ) | n' + 1 => if k = n' then w7 c n' else 0) := by
           cases n with
           | zero => exact le_refl 0
           | succ n' =>
@@ -625,58 +625,58 @@ private lemma nonneg_of_even_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n →
         linarith
       | m' + 2 =>
         by_cases hnm : n < m' + 2
-        · rw [linCoeff_comm hc]
+        · rw [w16 hc]
           exact ih n hnm (m' + 2) k
         · push Not at hnm
-          have hih : ∀ r s, s < m' + 2 → 0 ≤ linCoeff c r s k := fun r s hs => by
-            rw [linCoeff_comm hc]
+          have hih : ∀ r s, s < m' + 2 → 0 ≤ w2 c r s k := fun r s hs => by
+            rw [w16 hc]
             exact ih s hs r k
           have hN : 1 ≤ n / 2 := by omega
           have hpair := nonneg_pair_of_chainSeq hc (2 * (n / 2)) (by omega)
             (hchain (n / 2) hN) k (m' + 2) (by omega) (by omega) hih
-          rw [linCoeff_comm hc]
+          rw [w16 hc]
           by_cases hpar : n % 2 = 0
           · have hn_eq : n = 2 * (n / 2) := by omega
             rw [hn_eq]; exact hpair.1
           · have hn_eq : n = 2 * (n / 2) + 1 := by omega
             rw [hn_eq]; exact hpair.2
   intro m n
-  refine ⟨fun k => linCoeff c m n k.val, fun k => hall m n k.val, ?_⟩
-  rw [polySeq_mul_eq_sum hc m n, ← Fin.sum_univ_eq_sum_range]
+  refine ⟨fun k => w2 c m n k.val, fun k => hall m n k.val, ?_⟩
+  rw [w17 hc m n, ← Fin.sum_univ_eq_sum_range]
 
 private lemma nonneg_of_odd_chainSeq {c : ℕ → ℝ} (hc : ∀ n, 1 ≤ n → 0 < c n ∧ c n < 1)
-    (hchain : ∀ N, 1 ≤ N → HasChainSeq (thetaSq c) (2 * N - 1)) :
+    (hchain : ∀ N, 1 ≤ N → HasChainSeq (w5 c) (2 * N - 1)) :
     NonnegativeLinearization (polySeq c) := by
-  have hall : ∀ m n k, 0 ≤ linCoeff c m n k := by
+  have hall : ∀ m n k, 0 ≤ w2 c m n k := by
     intro m
     induction m using Nat.strong_induction_on with
     | h m ih =>
       intro n k
       match m with
       | 0 =>
-        simp only [linCoeff]
+        simp only [w2]
         split_ifs <;> norm_num
       | m' + 1 =>
         by_cases hnm : n < m' + 1
-        · rw [linCoeff_comm hc]
+        · rw [w16 hc]
           exact ih n hnm (m' + 1) k
         · push Not at hnm
-          have hih : ∀ r s, s < m' + 1 → 0 ≤ linCoeff c r s k := fun r s hs => by
-            rw [linCoeff_comm hc]
+          have hih : ∀ r s, s < m' + 1 → 0 ≤ w2 c r s k := fun r s hs => by
+            rw [w16 hc]
             exact ih s hs r k
           let N := (n + 1) / 2
           have hN : 1 ≤ N := by omega
           have hpair := nonneg_pair_of_chainSeq hc (2 * N - 1) (by omega)
             (hchain N hN) k (m' + 1) (by omega) (by omega) hih
-          rw [linCoeff_comm hc]
+          rw [w16 hc]
           by_cases hpar : n % 2 = 1
           · have hn_eq : n = 2 * N - 1 := by omega
             rw [hn_eq]; exact hpair.1
           · have hn_eq : n = 2 * N - 1 + 1 := by omega
             rw [hn_eq]; exact hpair.2
   intro m n
-  refine ⟨fun k => linCoeff c m n k.val, fun k => hall m n k.val, ?_⟩
-  rw [polySeq_mul_eq_sum hc m n, ← Fin.sum_univ_eq_sum_range]
+  refine ⟨fun k => w2 c m n k.val, fun k => hall m n k.val, ?_⟩
+  rw [w17 hc m n, ← Fin.sum_univ_eq_sum_range]
 
 /-! ### Part 3: Kahler–Obermaier Lemmas 3.1–3.3 and sqrt-free rational chain sequences -/
 
@@ -690,7 +690,7 @@ private lemma s1_lt_half {s : ℕ → ℝ}
   have : s 1 < 1 - s 1 := (div_lt_one hdenom).mp hlt
   linarith
 
-private lemma s_step_quarter {s : ℕ → ℝ}
+private lemma w11 {s : ℕ → ℝ}
     (hs : ∀ n, 1 ≤ n → 0 < s n ∧ s n < 1)
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1)) :
     ∀ n, 1 ≤ n → s (n + 1) < s n / 4 := by
@@ -710,7 +710,7 @@ private lemma s_strictAnti {s : ℕ → ℝ}
   induction n with
   | zero => omega
   | succ k ih =>
-    have hstep := s_step_quarter hs h22 k (by omega)
+    have hstep := w11 hs h22 k (by omega)
     have hpos := (hs k (by omega)).1
     rcases Nat.lt_succ_iff_lt_or_eq.mp hmn with hlt | rfl
     · exact lt_trans (by linarith) (ih hlt)
@@ -722,7 +722,7 @@ private lemma lemma31_eq32 {s : ℕ → ℝ}
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1)) :
     (1 - s 3) * (1 - s 2) ^ 2 > (1 - s 1) + s 2 * s 1 := by
   have hs1_half : s 1 < 1 / 2 := s1_lt_half hs h21
-  have hs2_lt : s 2 < s 1 / 4 := s_step_quarter hs h22 1 (by omega)
+  have hs2_lt : s 2 < s 1 / 4 := w11 hs h22 1 (by omega)
   have hs3_le : s 3 ≤ s 1 / 2 - 2 * s 2 := by simpa using h22 3 (by omega)
   have h1 := hs 1 (by omega)
   have h2 := hs 2 (by omega)
@@ -747,8 +747,8 @@ private lemma lemma31_eq33 {s : ℕ → ℝ}
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1)) :
     (1 - s 4) * (1 - s 3) ^ 2 + s 1 * s 2 * s 3 - s 1 - (1 - s 2) * (1 - s 1) - s 2 * s 3 > 0 := by
   have hs1_half : s 1 < 1 / 2 := s1_lt_half hs h21
-  have hs2_lt : s 2 < s 1 / 4 := s_step_quarter hs h22 1 (by omega)
-  have hs3_lt : s 3 < s 2 / 4 := s_step_quarter hs h22 2 (by omega)
+  have hs2_lt : s 2 < s 1 / 4 := w11 hs h22 1 (by omega)
+  have hs3_lt : s 3 < s 2 / 4 := w11 hs h22 2 (by omega)
   have hs4_le : s 4 ≤ s 2 / 2 - 2 * s 3 := by simpa using h22 4 (by omega)
   have h1 := hs 1 (by omega)
   have h2 := hs 2 (by omega)
@@ -796,19 +796,19 @@ private lemma lemma31_eq33 {s : ℕ → ℝ}
     ring
   nlinarith [sq_nonneg (1 - s 3)]
 
-private lemma weight_odd (s : ℕ → ℝ) (n : ℕ) : weight s (2 * n + 1) = 1 - s (2 * n + 1) := by
+private lemma w10 (s : ℕ → ℝ) (n : ℕ) : weight s (2 * n + 1) = 1 - s (2 * n + 1) := by
   simp [weight, Odd]
 
-private lemma weight_even (s : ℕ → ℝ) (n : ℕ) : weight s (2 * n) = s (2 * n) := by
+private lemma w8 (s : ℕ → ℝ) (n : ℕ) : weight s (2 * n) = s (2 * n) := by
   unfold weight
   rw [if_neg]
   intro ⟨k, hk⟩
   omega
 
-private lemma weight_one (s : ℕ → ℝ) : weight s 1 = 1 - s 1 := weight_odd s 0
-private lemma weight_two (s : ℕ → ℝ) : weight s 2 = s 2 := weight_even s 1
-private lemma weight_three (s : ℕ → ℝ) : weight s 3 = 1 - s 3 := weight_odd s 1
-private lemma weight_four (s : ℕ → ℝ) : weight s 4 = s 4 := weight_even s 2
+private lemma weight_one (s : ℕ → ℝ) : weight s 1 = 1 - s 1 := w10 s 0
+private lemma weight_two (s : ℕ → ℝ) : weight s 2 = s 2 := w8 s 1
+private lemma weight_three (s : ℕ → ℝ) : weight s 3 = 1 - s 3 := w10 s 1
+private lemma weight_four (s : ℕ → ℝ) : weight s 4 = s 4 := w8 s 2
 
 private lemma weight_bounds {s : ℕ → ℝ} (hs : ∀ n, 1 ≤ n → 0 < s n ∧ s n < 1) :
     ∀ n, 1 ≤ n → 0 < weight s n ∧ weight s n < 1 := by
@@ -830,13 +830,13 @@ private lemma thetaSq_P_even_strictMono {s : ℕ → ℝ}
     (hs : ∀ n, 1 ≤ n → 0 < s n ∧ s n < 1)
     (h21 : s 2 < 1 - s 1 / (1 - s 1))
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1)) :
-    ∀ {m n}, m < n → thetaSq (weight s) (2 * m) < thetaSq (weight s) (2 * n) := by
-  have hstep : ∀ k, thetaSq (weight s) (2 * k) < thetaSq (weight s) (2 * (k + 1)) := by
+    ∀ {m n}, m < n → w5 (weight s) (2 * m) < w5 (weight s) (2 * n) := by
+  have hstep : ∀ k, w5 (weight s) (2 * k) < w5 (weight s) (2 * (k + 1)) := by
     intro k
     cases k with
     | zero =>
-      simp only [Nat.mul_zero, Nat.mul_one, thetaSq, aCoeff_zero, one_mul, dCoeff,
-        aCoeff_succ, show (0 : ℕ) + 1 = 1 from rfl, show (2 : ℕ) + 1 = 3 from rfl]
+      simp only [Nat.mul_zero, Nat.mul_one, w5, aCoeff_zero, one_mul, w7,
+        w3, show (0 : ℕ) + 1 = 1 from rfl, show (2 : ℕ) + 1 = 3 from rfl]
       rw [weight_one, weight_two, weight_three]
       have h32 := lemma31_eq32 hs h21 h22
       have h1 := hs 1 (by omega)
@@ -844,15 +844,15 @@ private lemma thetaSq_P_even_strictMono {s : ℕ → ℝ}
       have h3 := hs 3 (by omega)
       nlinarith
     | succ k' =>
-      simp only [thetaSq, dCoeff]
+      simp only [w5, w7]
       have he3 : 2 * (k' + 1 + 1) = 2 * (k' + 2) := by omega
       have he4 : 2 * (k' + 1 + 1) + 1 = 2 * (k' + 2) + 1 := by omega
       rw [he3, he4]
-      rw [show (2 * (k' + 1) : ℕ) = (2 * k' + 1) + 1 by omega, aCoeff_succ]
-      rw [show (2 * (k' + 2) : ℕ) = (2 * k' + 3) + 1 by omega, aCoeff_succ]
+      rw [show (2 * (k' + 1) : ℕ) = (2 * k' + 1) + 1 by omega, w3]
+      rw [show (2 * (k' + 2) : ℕ) = (2 * k' + 3) + 1 by omega, w3]
       rw [show (2 * k' + 1) + 1 = 2 * (k' + 1) by omega,
           show (2 * k' + 3) + 1 = 2 * (k' + 2) by omega]
-      rw [weight_even, weight_odd, weight_even, weight_odd]
+      rw [w8, w10, w8, w10]
       have hlt1 : s (2 * (k' + 2)) < s (2 * (k' + 1)) := s_strictAnti hs h22 (by omega) (by omega)
       have hlt2 : s (2 * (k' + 2) + 1) < s (2 * (k' + 1) + 1) :=
         s_strictAnti hs h22 (by omega) (by omega)
@@ -874,11 +874,11 @@ private lemma lemma33_P {s : ℕ → ℝ}
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1))
     (N n : ℕ) (hN : 2 ≤ N) (hn1 : 1 ≤ n) (hnN : n ≤ N - 1) :
     let c := weight s
-    let θ := thetaSq c
-    (1 - θ (2 * N) * aCoeff c (2 * n + 2)) * θ (2 * n) <
-      θ (2 * N) * aCoeff c (2 * n) *
-        (θ (2 * N) - (θ (2 * N)) ^ 2 * aCoeff c (2 * n + 2) - θ (2 * n + 1)) ∧
-    θ (2 * n) < (θ (2 * N)) ^ 2 * aCoeff c (2 * n) := by
+    let θ := w5 c
+    (1 - θ (2 * N) * w1 c (2 * n + 2)) * θ (2 * n) <
+      θ (2 * N) * w1 c (2 * n) *
+        (θ (2 * N) - (θ (2 * N)) ^ 2 * w1 c (2 * n + 2) - θ (2 * n + 1)) ∧
+    θ (2 * n) < (θ (2 * N)) ^ 2 * w1 c (2 * n) := by
   intro c θ
   -- Step 1: 2 c(2k+2) + c(2k+1) is strictly increasing in k >= 1
   have hmono : ∀ k, 1 ≤ k →
@@ -888,7 +888,7 @@ private lemma lemma33_P {s : ℕ → ℝ}
     rw [show 2 * k + 2 = 2 * (k + 1) by omega,
         show 2 * (k + 1) + 2 = 2 * (k + 2) by omega,
         show 2 * (k + 1) + 1 = 2 * (k + 1) + 1 by omega,
-        weight_even, weight_odd, weight_even, weight_odd]
+        w8, w10, w8, w10]
     have hle := h22 (2 * k + 3) (by omega)
     have he1 : 2 * k + 3 - 2 = 2 * k + 1 := by omega
     have he2 : 2 * k + 3 - 1 = 2 * (k + 1) := by omega
@@ -915,14 +915,14 @@ private lemma lemma33_P {s : ℕ → ℝ}
   -- Step 2: (θ (2 N))^2 > 2 c (2 N) + c (2 N - 1)
   have hθN_eq : θ (2 * N) = c (2 * N + 1) * (1 - c (2 * N)) := by
     have h2N : 2 * N = (2 * N - 1) + 1 := by omega
-    dsimp only [θ, thetaSq, dCoeff]
-    rw [h2N, aCoeff_succ, ← h2N]
+    dsimp only [θ, w5, w7]
+    rw [h2N, w3, ← h2N]
     ring
   have h38_rhs : 2 * c (2 * N) + c (2 * N - 1) < (θ (2 * N)) ^ 2 := by
     rw [hθN_eq]
     dsimp only [c]
     have h2Nm1 : 2 * N - 1 = 2 * (N - 1) + 1 := by omega
-    rw [h2Nm1, weight_odd, weight_odd, weight_even]
+    rw [h2Nm1, w10, w10, w8]
     have hle := h22 (2 * N + 1) (by omega)
     have he1 : 2 * N + 1 - 2 = 2 * (N - 1) + 1 := by omega
     have he2 : 2 * N + 1 - 1 = 2 * N := by omega
@@ -933,11 +933,11 @@ private lemma lemma33_P {s : ℕ → ℝ}
     have hsq1 : 1 - 2 * s (2 * N + 1) < (1 - s (2 * N + 1)) ^ 2 := by nlinarith
     have hsq2 : 1 - 2 * s (2 * N) < (1 - s (2 * N)) ^ 2 := by nlinarith
     have hpos1 : 0 < 1 - 2 * s (2 * N + 1) := by
-      have : s (2 * N + 1) < s (2 * N) / 4 := s_step_quarter hs h22 (2 * N) (by omega)
+      have : s (2 * N + 1) < s (2 * N) / 4 := w11 hs h22 (2 * N) (by omega)
       linarith
     have hpos2 : 0 < 1 - 2 * s (2 * N) := by
       have : s (2 * N) < s (2 * (N - 1) + 1) / 4 := by
-        have := s_step_quarter hs h22 (2 * (N - 1) + 1) (by omega)
+        have := w11 hs h22 (2 * (N - 1) + 1) (by omega)
         rwa [show 2 * (N - 1) + 1 + 1 = 2 * N by omega] at this
       linarith
     have hprod : (1 - 2 * s (2 * N + 1)) * (1 - 2 * s (2 * N)) <
@@ -951,30 +951,30 @@ private lemma lemma33_P {s : ℕ → ℝ}
     have h1 := hc_b (2 * N + 1) (by omega)
     have h2 := hc_b (2 * N) (by omega)
     nlinarith
-  have hθN_pos : 0 < θ (2 * N) := thetaSq_pos hc_b (2 * N)
-  have ha2n_pos : 0 < aCoeff c (2 * n) := aCoeff_pos hc_b (2 * n)
+  have hθN_pos : 0 < θ (2 * N) := w4 hc_b (2 * N)
+  have ha2n_pos : 0 < w1 c (2 * n) := w9 hc_b (2 * n)
   have h39 : (θ (2 * N) + (θ (2 * N)) ^ 2) * c (2 * n + 2) + c (2 * n + 1) < (θ (2 * N)) ^ 2 := by
     have hc2n2_pos : 0 < c (2 * n + 2) := (hc_b (2 * n + 2) (by omega)).1
     have hlt2 : θ (2 * N) + (θ (2 * N)) ^ 2 < 2 := by nlinarith
     nlinarith
-  -- Express θ (2n), θ (2n+1), aCoeff c (2n+2) in terms of c and aCoeff c (2n)
-  have hθ2n : θ (2 * n) = aCoeff c (2 * n) * c (2 * n + 1) := rfl
+  -- Express θ (2n), θ (2n+1), w1 c (2n+2) in terms of c and w1 c (2n)
+  have hθ2n : θ (2 * n) = w1 c (2 * n) * c (2 * n + 1) := rfl
   have hθ2n1 : θ (2 * n + 1) = (1 - c (2 * n + 1)) * c (2 * n + 2) := by
-    dsimp only [θ, thetaSq, dCoeff]; rw [aCoeff_succ]
-  have ha2n2 : aCoeff c (2 * n + 2) = 1 - c (2 * n + 2) := by
+    dsimp only [θ, w5, w7]; rw [w3]
+  have ha2n2 : w1 c (2 * n + 2) = 1 - c (2 * n + 2) := by
     have : 2 * n + 2 = (2 * n + 1) + 1 := by omega
-    rw [this, aCoeff_succ]
+    rw [this, w3]
   constructor
   · rw [hθ2n, hθ2n1, ha2n2]
     have hid :
-        θ (2 * N) * aCoeff c (2 * n) *
+        θ (2 * N) * w1 c (2 * n) *
           (θ (2 * N) - (θ (2 * N)) ^ 2 * (1 - c (2 * n + 2)) -
             (1 - c (2 * n + 1)) * c (2 * n + 2)) -
-        (1 - θ (2 * N) * (1 - c (2 * n + 2))) * (aCoeff c (2 * n) * c (2 * n + 1)) =
-        (1 - θ (2 * N)) * aCoeff c (2 * n) *
+        (1 - θ (2 * N) * (1 - c (2 * n + 2))) * (w1 c (2 * n) * c (2 * n + 1)) =
+        (1 - θ (2 * N)) * w1 c (2 * n) *
           ((θ (2 * N)) ^ 2 - (θ (2 * N) + (θ (2 * N)) ^ 2) * c (2 * n + 2) - c (2 * n + 1)) := by
       ring
-    have hpos_rhs : 0 < (1 - θ (2 * N)) * aCoeff c (2 * n) *
+    have hpos_rhs : 0 < (1 - θ (2 * N)) * w1 c (2 * n) *
         ((θ (2 * N)) ^ 2 - (θ (2 * N) + (θ (2 * N)) ^ 2) * c (2 * n + 2) - c (2 * n + 1)) :=
       mul_pos (mul_pos (by linarith) ha2n_pos) (by linarith)
     linarith
@@ -1034,16 +1034,16 @@ private lemma P_has_even_chainSeq {s : ℕ → ℝ}
     (hs : ∀ n, 1 ≤ n → 0 < s n ∧ s n < 1)
     (h21 : s 2 < 1 - s 1 / (1 - s 1))
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1)) :
-    ∀ N, 1 ≤ N → HasChainSeq (thetaSq (weight s)) (2 * N) := by
+    ∀ N, 1 ≤ N → HasChainSeq (w5 (weight s)) (2 * N) := by
   intro N hN
   let c := weight s
-  let θ := thetaSq c
+  let θ := w5 c
   have hc_b := weight_bounds hs
-  have hθK_pos : 0 < θ (2 * N) := thetaSq_pos hc_b (2 * N)
+  have hθK_pos : 0 < θ (2 * N) := w4 hc_b (2 * N)
   have hθK_lt1 : θ (2 * N) < 1 := by
     have h2N : 2 * N = (2 * N - 1) + 1 := by omega
-    dsimp only [θ, thetaSq, dCoeff]
-    rw [h2N, aCoeff_succ, ← h2N]
+    dsimp only [θ, w5, w7]
+    rw [h2N, w3, ← h2N]
     have hb1 := hc_b (2 * N) (by omega)
     have hb2 := hc_b (2 * N + 1) (by omega)
     nlinarith
@@ -1051,7 +1051,7 @@ private lemma P_has_even_chainSeq {s : ℕ → ℝ}
   have hu0 : u 0 = 1 := rfl
   have hu_step : ∀ j, u (j + 1) = 1 - (θ j / θ (2 * N)) / u j := fun _ => rfl
   have hinv : ∀ n, 1 ≤ n → n ≤ N →
-      θ (2 * N) * aCoeff c (2 * n) < u (2 * n) ∧ u (2 * n) < 1 ∧
+      θ (2 * N) * w1 c (2 * n) < u (2 * n) ∧ u (2 * n) < 1 ∧
       0 < u (2 * n - 1) ∧ u (2 * n - 1) < 1 := by
     intro n hn1 hnN
     induction n with
@@ -1062,8 +1062,8 @@ private lemma P_has_even_chainSeq {s : ℕ → ℝ}
         simp only [show 2 - 1 = 1 from rfl]
         have hθ0_lt : θ 0 < θ (2 * N) := by
           simpa using thetaSq_P_even_strictMono hs h21 h22 (show 0 < N by omega)
-        have hθ0_pos : 0 < θ 0 := thetaSq_pos hc_b 0
-        have hθ1_pos : 0 < θ 1 := thetaSq_pos hc_b 1
+        have hθ0_pos : 0 < θ 0 := w4 hc_b 0
+        have hθ1_pos : 0 < θ 1 := w4 hc_b 1
         have hu1_eq : u 1 = 1 - θ 0 / θ (2 * N) := by
           change u (0 + 1) = _; rw [hu_step 0, hu0, div_one]
         have hu1_pos : 0 < u 1 := by
@@ -1085,44 +1085,44 @@ private lemma P_has_even_chainSeq {s : ℕ → ℝ}
           rcases Nat.eq_or_lt_of_le hN with rfl | hlt
           · exact le_refl _
           · exact le_of_lt (thetaSq_P_even_strictMono hs h21 h22 hlt)
-        have hnum_pos : 0 < θ (2 * N) * aCoeff c 2 - c 1 - c 2 * aCoeff c 1 := by
-          have ha2_pos : 0 < aCoeff c 2 := aCoeff_pos hc_b 2
-          have hstep1 : θ 2 * aCoeff c 2 ≤ θ (2 * N) * aCoeff c 2 := by nlinarith
-          have hstep2 : 0 < θ 2 * aCoeff c 2 - c 1 - c 2 * aCoeff c 1 := by
+        have hnum_pos : 0 < θ (2 * N) * w1 c 2 - c 1 - c 2 * w1 c 1 := by
+          have ha2_pos : 0 < w1 c 2 := w9 hc_b 2
+          have hstep1 : θ 2 * w1 c 2 ≤ θ (2 * N) * w1 c 2 := by nlinarith
+          have hstep2 : 0 < θ 2 * w1 c 2 - c 1 - c 2 * w1 c 1 := by
             have hθ2_eq : θ 2 = (1 - s 2) * (1 - s 3) := by
-              dsimp only [θ, thetaSq, dCoeff, c]
-              rw [show (2 : ℕ) = 1 + 1 from rfl, aCoeff_succ, show (1 + 1 : ℕ) = 2 from rfl,
+              dsimp only [θ, w5, w7, c]
+              rw [show (2 : ℕ) = 1 + 1 from rfl, w3, show (1 + 1 : ℕ) = 2 from rfl,
                   show (2 + 1 : ℕ) = 3 from rfl, weight_two, weight_three]
-            have ha2_eq : aCoeff c 2 = 1 - s 2 := by
+            have ha2_eq : w1 c 2 = 1 - s 2 := by
               dsimp only [c]
-              rw [show (2 : ℕ) = 1 + 1 from rfl, aCoeff_succ, show (1 + 1 : ℕ) = 2 from rfl,
+              rw [show (2 : ℕ) = 1 + 1 from rfl, w3, show (1 + 1 : ℕ) = 2 from rfl,
                   weight_two]
             have hc1_eq : c 1 = 1 - s 1 := weight_one s
             have hc2_eq : c 2 = s 2 := weight_two s
-            have ha1_eq : aCoeff c 1 = s 1 := by
-              rw [aCoeff_succ, hc1_eq]; ring
+            have ha1_eq : w1 c 1 = s 1 := by
+              rw [w3, hc1_eq]; ring
             rw [hθ2_eq, ha2_eq, hc1_eq, hc2_eq, ha1_eq]
             have := lemma31_eq32 hs h21 h22
             nlinarith
           linarith
-        have hu2_gt : θ (2 * N) * aCoeff c 2 < u 2 := by
+        have hu2_gt : θ (2 * N) * w1 c 2 < u 2 := by
           rw [hu2_eq]
           have hden : 0 < θ (2 * N) - θ 0 := by linarith
-          have hθ0_val : θ 0 = c 1 := by simp [θ, thetaSq, aCoeff_zero, dCoeff]
-          have hθ1_val : θ 1 = aCoeff c 1 * c 2 := rfl
-          have ha1_val : aCoeff c 1 = 1 - c 1 := by
-            rw [show (1 : ℕ) = 0 + 1 from rfl, aCoeff_succ]
-          have ha2_val : aCoeff c 2 = 1 - c 2 := by
-            rw [show (2 : ℕ) = 1 + 1 from rfl, aCoeff_succ]
+          have hθ0_val : θ 0 = c 1 := by simp [θ, w5, aCoeff_zero, w7]
+          have hθ1_val : θ 1 = w1 c 1 * c 2 := rfl
+          have ha1_val : w1 c 1 = 1 - c 1 := by
+            rw [show (1 : ℕ) = 0 + 1 from rfl, w3]
+          have ha2_val : w1 c 2 = 1 - c 2 := by
+            rw [show (2 : ℕ) = 1 + 1 from rfl, w3]
           have hdiff :
-              (1 - θ 1 / (θ (2 * N) - θ 0)) - θ (2 * N) * aCoeff c 2 =
-                (1 - θ (2 * N)) * (θ (2 * N) * aCoeff c 2 - c 1 - c 2 * aCoeff c 1) /
+              (1 - θ 1 / (θ (2 * N) - θ 0)) - θ (2 * N) * w1 c 2 =
+                (1 - θ (2 * N)) * (θ (2 * N) * w1 c 2 - c 1 - c 2 * w1 c 1) /
                   (θ (2 * N) - θ 0) := by
             have hne : θ (2 * N) - θ 0 ≠ 0 := ne_of_gt hden
             field_simp
             rw [hθ0_val, hθ1_val, ha1_val, ha2_val]
             ring
-          have hpos : 0 < (1 - θ (2 * N)) * (θ (2 * N) * aCoeff c 2 - c 1 - c 2 * aCoeff c 1) /
+          have hpos : 0 < (1 - θ (2 * N)) * (θ (2 * N) * w1 c 2 - c 1 - c 2 * w1 c 1) /
               (θ (2 * N) - θ 0) :=
             div_pos (mul_pos (by linarith) hnum_pos) hden
           linarith
@@ -1137,11 +1137,11 @@ private lemma P_has_even_chainSeq {s : ℕ → ℝ}
         have hidx1 : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
         have hidx2 : 2 * (m + 1) = 2 * m + 2 := by omega
         rw [hidx1, hidx2]
-        have ha1_lt : aCoeff c (2 * m + 2) < 1 := by
-          rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, aCoeff_succ]
+        have ha1_lt : w1 c (2 * m + 2) < 1 := by
+          rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, w3]
           linarith [(hc_b (2 * m + 2) (by omega)).1]
-        exact uSeq_two_step hθK_pos hθK_lt1 (thetaSq_pos hc_b (2 * m))
-          (thetaSq_pos hc_b (2 * m + 1)) (aCoeff_pos hc_b (2 * m))
+        exact uSeq_two_step hθK_pos hθK_lt1 (w4 hc_b (2 * m))
+          (w4 hc_b (2 * m + 1)) (w9 hc_b (2 * m))
           ha1_lt hprev.1 h33.1 h33.2
   refine ⟨fun j => 1 - u j, by dsimp; rw [hu0, sub_self], ?_, ?_⟩
   · intro j hj1 hjK
@@ -1149,7 +1149,7 @@ private lemma P_has_even_chainSeq {s : ℕ → ℝ}
     · have h := hinv (j / 2) (by omega) (by omega)
       have hj_eq : 2 * (j / 2) = j := by omega
       rw [hj_eq] at h
-      have hu_pos : 0 < u j := lt_trans (mul_pos hθK_pos (aCoeff_pos hc_b j)) h.1
+      have hu_pos : 0 < u j := lt_trans (mul_pos hθK_pos (w9 hc_b j)) h.1
       constructor <;> linarith [h.2.1]
     · have h := hinv ((j + 1) / 2) (by omega) (by omega)
       have hj_eq : 2 * ((j + 1) / 2) - 1 = j := by omega
@@ -1164,7 +1164,7 @@ private lemma P_has_even_chainSeq {s : ℕ → ℝ}
         · have h := hinv ((j' + 1) / 2) (by omega) (by omega)
           have hj_eq : 2 * ((j' + 1) / 2) = j' + 1 := by omega
           rw [hj_eq] at h
-          exact lt_trans (mul_pos hθK_pos (aCoeff_pos hc_b (j' + 1))) h.1
+          exact lt_trans (mul_pos hθK_pos (w9 hc_b (j' + 1))) h.1
         · have h := hinv ((j' + 2) / 2) (by omega) (by omega)
           have hj_eq : 2 * ((j' + 2) / 2) - 1 = j' + 1 := by omega
           rw [hj_eq] at h
@@ -1182,20 +1182,20 @@ private lemma thetaSq_Q_odd_strictMono {s : ℕ → ℝ}
     (hs : ∀ n, 1 ≤ n → 0 < s n ∧ s n < 1)
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1)) :
     ∀ {m n}, 1 ≤ m → m < n →
-      thetaSq (fun k => 1 - weight s k) (2 * m - 1) <
-      thetaSq (fun k => 1 - weight s k) (2 * n - 1) := by
+      w5 (fun k => 1 - weight s k) (2 * m - 1) <
+      w5 (fun k => 1 - weight s k) (2 * n - 1) := by
   have hstep : ∀ k, 1 ≤ k →
-      thetaSq (fun j => 1 - weight s j) (2 * k - 1) <
-      thetaSq (fun j => 1 - weight s j) (2 * (k + 1) - 1) := by
+      w5 (fun j => 1 - weight s j) (2 * k - 1) <
+      w5 (fun j => 1 - weight s j) (2 * (k + 1) - 1) := by
     intro k hk
-    dsimp only [thetaSq, dCoeff]
+    dsimp only [w5, w7]
     have h1 : 2 * k - 1 = (2 * (k - 1)) + 1 := by omega
     have h2 : 2 * (k + 1) - 1 = (2 * k) + 1 := by omega
-    rw [h1, h2, aCoeff_succ, aCoeff_succ]
+    rw [h1, h2, w3, w3]
     have h1' : 2 * (k - 1) + 1 = 2 * (k - 1) + 1 := rfl
     have h1'' : 2 * (k - 1) + 1 + 1 = 2 * k := by omega
     have h2'' : 2 * k + 1 + 1 = 2 * (k + 1) := by omega
-    rw [h1'', h2'', weight_odd, weight_even, weight_odd, weight_even]
+    rw [h1'', h2'', w10, w8, w10, w8]
     have hlt1 : s (2 * k + 1) < s (2 * (k - 1) + 1) := s_strictAnti hs h22 (by omega) (by omega)
     have hlt2 : s (2 * (k + 1)) < s (2 * k) := s_strictAnti hs h22 (by omega) (by omega)
     have hb1 := hs (2 * (k - 1) + 1) (by omega)
@@ -1216,15 +1216,15 @@ private lemma lemma33_Q {s : ℕ → ℝ}
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1))
     (N n : ℕ) (hN : 3 ≤ N) (hn1 : 1 ≤ n) (hnN : n ≤ N - 2) :
     let ct : ℕ → ℝ := fun k => 1 - weight s k
-    let θt := thetaSq ct
-    (1 - θt (2 * N - 1) * aCoeff ct (2 * n + 3)) * θt (2 * n + 1) <
-      θt (2 * N - 1) * aCoeff ct (2 * n + 1) *
-        (θt (2 * N - 1) - (θt (2 * N - 1)) ^ 2 * aCoeff ct (2 * n + 3) - θt (2 * n + 2)) ∧
-    θt (2 * n + 1) < (θt (2 * N - 1)) ^ 2 * aCoeff ct (2 * n + 1) := by
+    let θt := w5 ct
+    (1 - θt (2 * N - 1) * w1 ct (2 * n + 3)) * θt (2 * n + 1) <
+      θt (2 * N - 1) * w1 ct (2 * n + 1) *
+        (θt (2 * N - 1) - (θt (2 * N - 1)) ^ 2 * w1 ct (2 * n + 3) - θt (2 * n + 2)) ∧
+    θt (2 * n + 1) < (θt (2 * N - 1)) ^ 2 * w1 ct (2 * n + 1) := by
   intro ct θt
-  -- Note: ct k = a_k (in Kahler-Obermaier) and aCoeff ct k = c_k (for k >= 1)!
-  -- Specifically, for odd k = 2j+1: ct(2j+1) = s(2j+1), aCoeff ct(2j+1) = 1 - s(2j+1).
-  -- For even k = 2j: ct(2j) = 1 - s(2j), aCoeff ct(2j) = s(2j).
+  -- Note: ct k = a_k (in Kahler-Obermaier) and w1 ct k = c_k (for k >= 1)!
+  -- Specifically, for odd k = 2j+1: ct(2j+1) = s(2j+1), w1 ct(2j+1) = 1 - s(2j+1).
+  -- For even k = 2j: ct(2j) = 1 - s(2j), w1 ct(2j) = s(2j).
   have hmono : ∀ k, 1 ≤ k →
       2 * ct (2 * k + 3) + ct (2 * k + 2) <
       2 * ct (2 * (k + 1) + 3) + ct (2 * (k + 1) + 2) := by
@@ -1234,7 +1234,7 @@ private lemma lemma33_Q {s : ℕ → ℝ}
         show 2 * k + 2 = 2 * (k + 1) by omega,
         show 2 * (k + 1) + 3 = 2 * (k + 2) + 1 by omega,
         show 2 * (k + 1) + 2 = 2 * (k + 2) by omega,
-        weight_odd, weight_even, weight_odd, weight_even]
+        w10, w8, w10, w8]
     have hle := h22 (2 * (k + 2)) (by omega)
     have he1 : 2 * (k + 2) - 2 = 2 * (k + 1) := by omega
     have he2 : 2 * (k + 2) - 1 = 2 * (k + 1) + 1 := by omega
@@ -1259,15 +1259,15 @@ private lemma lemma33_Q {s : ℕ → ℝ}
     exact h
   have hθN_eq : θt (2 * N - 1) = ct (2 * N) * (1 - ct (2 * N - 1)) := by
     have h2Nm1 : 2 * N - 1 = (2 * N - 2) + 1 := by omega
-    dsimp only [θt, thetaSq, dCoeff]
-    rw [h2Nm1, aCoeff_succ, ← h2Nm1, show 2 * N - 1 + 1 = 2 * N by omega]
+    dsimp only [θt, w5, w7]
+    rw [h2Nm1, w3, ← h2Nm1, show 2 * N - 1 + 1 = 2 * N by omega]
     ring
   have h310_rhs : 2 * ct (2 * N - 1) + ct (2 * N - 2) < (θt (2 * N - 1)) ^ 2 := by
     rw [hθN_eq]
     dsimp only [ct]
     have h1 : 2 * N - 1 = 2 * (N - 1) + 1 := by omega
     have h2 : 2 * N - 2 = 2 * (N - 1) := by omega
-    rw [h1, h2, weight_odd, weight_even, weight_even]
+    rw [h1, h2, w10, w8, w8]
     have hle := h22 (2 * N) (by omega)
     have he1 : 2 * N - 2 = 2 * (N - 1) := by omega
     have he2 : 2 * N - 1 = 2 * (N - 1) + 1 := by omega
@@ -1278,11 +1278,11 @@ private lemma lemma33_Q {s : ℕ → ℝ}
     have hsq1 : 1 - 2 * s (2 * N) < (1 - s (2 * N)) ^ 2 := by nlinarith
     have hsq2 : 1 - 2 * s (2 * (N - 1) + 1) < (1 - s (2 * (N - 1) + 1)) ^ 2 := by nlinarith
     have hpos1 : 0 < 1 - 2 * s (2 * N) := by
-      have := s_step_quarter hs h22 (2 * (N - 1) + 1) (by omega)
+      have := w11 hs h22 (2 * (N - 1) + 1) (by omega)
       rw [show 2 * (N - 1) + 1 + 1 = 2 * N by omega] at this
       linarith
     have hpos2 : 0 < 1 - 2 * s (2 * (N - 1) + 1) := by
-      have := s_step_quarter hs h22 (2 * (N - 1)) (by omega)
+      have := w11 hs h22 (2 * (N - 1)) (by omega)
       linarith
     have hprod : (1 - 2 * s (2 * N)) * (1 - 2 * s (2 * (N - 1) + 1)) <
         (1 - s (2 * N)) ^ 2 * (1 - s (2 * (N - 1) + 1)) ^ 2 := by
@@ -1296,30 +1296,30 @@ private lemma lemma33_Q {s : ℕ → ℝ}
     have hb1 := hct_b (2 * N) (by omega)
     have hb2 := hct_b (2 * N - 1) (by omega)
     nlinarith
-  have hθN_pos : 0 < θt (2 * N - 1) := thetaSq_pos hct_b (2 * N - 1)
-  have ha_pos : 0 < aCoeff ct (2 * n + 1) := aCoeff_pos hct_b (2 * n + 1)
+  have hθN_pos : 0 < θt (2 * N - 1) := w4 hct_b (2 * N - 1)
+  have ha_pos : 0 < w1 ct (2 * n + 1) := w9 hct_b (2 * n + 1)
   have h311 : (θt (2 * N - 1) + (θt (2 * N - 1)) ^ 2) * ct (2 * n + 3) + ct (2 * n + 2) <
       (θt (2 * N - 1)) ^ 2 := by
     have hpos : 0 < ct (2 * n + 3) := (hct_b (2 * n + 3) (by omega)).1
     have hlt2 : θt (2 * N - 1) + (θt (2 * N - 1)) ^ 2 < 2 := by nlinarith
     nlinarith
-  have hθ_odd : θt (2 * n + 1) = aCoeff ct (2 * n + 1) * ct (2 * n + 2) := rfl
+  have hθ_odd : θt (2 * n + 1) = w1 ct (2 * n + 1) * ct (2 * n + 2) := rfl
   have hθ_even : θt (2 * n + 2) = (1 - ct (2 * n + 2)) * ct (2 * n + 3) := by
-    dsimp only [θt, thetaSq, dCoeff]; rw [show 2 * n + 2 = (2 * n + 1) + 1 by omega, aCoeff_succ]
-  have ha_next : aCoeff ct (2 * n + 3) = 1 - ct (2 * n + 3) := by
-    rw [show 2 * n + 3 = (2 * n + 2) + 1 by omega, aCoeff_succ]
+    dsimp only [θt, w5, w7]; rw [show 2 * n + 2 = (2 * n + 1) + 1 by omega, w3]
+  have ha_next : w1 ct (2 * n + 3) = 1 - ct (2 * n + 3) := by
+    rw [show 2 * n + 3 = (2 * n + 2) + 1 by omega, w3]
   constructor
   · rw [hθ_odd, hθ_even, ha_next]
     have hid :
-        θt (2 * N - 1) * aCoeff ct (2 * n + 1) *
+        θt (2 * N - 1) * w1 ct (2 * n + 1) *
           (θt (2 * N - 1) - (θt (2 * N - 1)) ^ 2 * (1 - ct (2 * n + 3)) -
             (1 - ct (2 * n + 2)) * ct (2 * n + 3)) -
-        (1 - θt (2 * N - 1) * (1 - ct (2 * n + 3))) * (aCoeff ct (2 * n + 1) * ct (2 * n + 2)) =
-        (1 - θt (2 * N - 1)) * aCoeff ct (2 * n + 1) *
+        (1 - θt (2 * N - 1) * (1 - ct (2 * n + 3))) * (w1 ct (2 * n + 1) * ct (2 * n + 2)) =
+        (1 - θt (2 * N - 1)) * w1 ct (2 * n + 1) *
           ((θt (2 * N - 1)) ^ 2 - (θt (2 * N - 1) + (θt (2 * N - 1)) ^ 2) * ct (2 * n + 3) -
             ct (2 * n + 2)) := by
       ring
-    have hpos_rhs : 0 < (1 - θt (2 * N - 1)) * aCoeff ct (2 * n + 1) *
+    have hpos_rhs : 0 < (1 - θt (2 * N - 1)) * w1 ct (2 * n + 1) *
         ((θt (2 * N - 1)) ^ 2 - (θt (2 * N - 1) + (θt (2 * N - 1)) ^ 2) * ct (2 * n + 3) -
           ct (2 * n + 2)) :=
       mul_pos (mul_pos (by linarith) ha_pos) (by linarith)
@@ -1332,23 +1332,23 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
     (hs : ∀ n, 1 ≤ n → 0 < s n ∧ s n < 1)
     (h21 : s 2 < 1 - s 1 / (1 - s 1))
     (h22 : ∀ n, 3 ≤ n → s n ≤ s (n - 2) / 2 - 2 * s (n - 1)) :
-    ∀ N, 1 ≤ N → HasChainSeq (thetaSq (fun k => 1 - weight s k)) (2 * N - 1) := by
+    ∀ N, 1 ≤ N → HasChainSeq (w5 (fun k => 1 - weight s k)) (2 * N - 1) := by
   intro N hN
   let ct : ℕ → ℝ := fun k => 1 - weight s k
-  let θt := thetaSq ct
+  let θt := w5 ct
   have hct_b := compl_weight_bounds hs
-  have hθK_pos : 0 < θt (2 * N - 1) := thetaSq_pos hct_b (2 * N - 1)
+  have hθK_pos : 0 < θt (2 * N - 1) := w4 hct_b (2 * N - 1)
   have hθK_lt1 : θt (2 * N - 1) < 1 := by
     have h2Nm1 : 2 * N - 1 = (2 * N - 2) + 1 := by omega
-    dsimp only [θt, thetaSq, dCoeff]
-    rw [h2Nm1, aCoeff_succ, ← h2Nm1]
+    dsimp only [θt, w5, w7]
+    rw [h2Nm1, w3, ← h2Nm1]
     have hb1 := hct_b (2 * N - 1) (by omega)
     have hb2 := hct_b (2 * N - 1 + 1) (by omega)
     nlinarith
   have hθ0_lt_θ1 : θt 0 < θt 1 := by
-    dsimp only [θt, thetaSq, dCoeff, ct]
+    dsimp only [θt, w5, w7, ct]
     rw [aCoeff_zero, one_mul, show (0 : ℕ) + 1 = 1 from rfl,
-        show (1 : ℕ) + 1 = 2 from rfl, aCoeff_succ, weight_one, weight_two]
+        show (1 : ℕ) + 1 = 2 from rfl, w3, weight_one, weight_two]
     have h1 := hs 1 (by omega)
     have hden : 0 < 1 - s 1 := by linarith
     have : s 1 / (1 - s 1) < 1 - s 2 := by linarith
@@ -1368,7 +1368,7 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
     exact lt_of_lt_of_le hθ0_lt_θ1 hθ1_le_θK
   have hu1_lt1 : u 1 < 1 := by
     rw [hu1_eq]
-    linarith [div_pos (thetaSq_pos hct_b 0) hθK_pos]
+    linarith [div_pos (w4 hct_b 0) hθK_pos]
   -- Case N = 1 is immediate from hu1_pos, hu1_lt1!
   by_cases hN1 : N = 1
   · subst hN1
@@ -1382,7 +1382,7 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
       subst hj
       change θt 0 = θt 1 * (1 - (1 - u 0)) * (1 - u 1)
       rw [hu0, hu1_eq]
-      have hne : θt 1 ≠ 0 := ne_of_gt (thetaSq_pos hct_b 1)
+      have hne : θt 1 ≠ 0 := ne_of_gt (w4 hct_b 1)
       field_simp
       ring
   · have hN2 : 2 ≤ N := by omega
@@ -1391,7 +1391,7 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
       · exact le_refl _
       · exact le_of_lt (thetaSq_Q_odd_strictMono hs h22 (by omega) hlt)
     have hinv : ∀ n, 1 ≤ n → n ≤ N - 1 →
-        θt (2 * N - 1) * aCoeff ct (2 * n + 1) < u (2 * n + 1) ∧ u (2 * n + 1) < 1 ∧
+        θt (2 * N - 1) * w1 ct (2 * n + 1) < u (2 * n + 1) ∧ u (2 * n + 1) < 1 ∧
         0 < u (2 * n) ∧ u (2 * n) < 1 := by
       intro n hn1 hnN
       induction n with
@@ -1403,27 +1403,27 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
           -- Show θt(2N-1) - θt 0 - θt 1 > 0 using (3.3)
           have h33_val := lemma31_eq33 hs h21 h22
           have hθ0_s : θt 0 = s 1 := by
-            dsimp only [θt, thetaSq, dCoeff, ct]
+            dsimp only [θt, w5, w7, ct]
             rw [aCoeff_zero, one_mul, show (0 : ℕ) + 1 = 1 from rfl, weight_one]
             ring
           have hθ1_s : θt 1 = (1 - s 1) * (1 - s 2) := by
-            dsimp only [θt, thetaSq, dCoeff, ct]
-            rw [show (1 : ℕ) = 0 + 1 from rfl, aCoeff_succ, show (0 : ℕ) + 1 = 1 from rfl,
+            dsimp only [θt, w5, w7, ct]
+            rw [show (1 : ℕ) = 0 + 1 from rfl, w3, show (0 : ℕ) + 1 = 1 from rfl,
                 show (1 : ℕ) + 1 = 2 from rfl, weight_one, weight_two]
             ring
           have hθ2_s : θt 2 = s 2 * s 3 := by
-            dsimp only [θt, thetaSq, dCoeff, ct]
-            rw [show (2 : ℕ) = 1 + 1 from rfl, aCoeff_succ, show (1 : ℕ) + 1 = 2 from rfl,
+            dsimp only [θt, w5, w7, ct]
+            rw [show (2 : ℕ) = 1 + 1 from rfl, w3, show (1 : ℕ) + 1 = 2 from rfl,
                 show (2 : ℕ) + 1 = 3 from rfl, weight_two, weight_three]
             ring
           have hθ3_s : θt 3 = (1 - s 3) * (1 - s 4) := by
-            dsimp only [θt, thetaSq, dCoeff, ct]
-            rw [show (3 : ℕ) = 2 + 1 from rfl, aCoeff_succ, show (2 : ℕ) + 1 = 3 from rfl,
+            dsimp only [θt, w5, w7, ct]
+            rw [show (3 : ℕ) = 2 + 1 from rfl, w3, show (2 : ℕ) + 1 = 3 from rfl,
                 show (3 : ℕ) + 1 = 4 from rfl, weight_three, weight_four]
             ring
-          have ha3_s : aCoeff ct 3 = 1 - s 3 := by
+          have ha3_s : w1 ct 3 = 1 - s 3 := by
             dsimp only [ct]
-            rw [show (3 : ℕ) = 2 + 1 from rfl, aCoeff_succ, show (2 : ℕ) + 1 = 3 from rfl,
+            rw [show (3 : ℕ) = 2 + 1 from rfl, w3, show (2 : ℕ) + 1 = 3 from rfl,
                 weight_three]
             ring
           have hden2_pos : 0 < θt (2 * N - 1) - θt 0 - θt 1 := by
@@ -1438,57 +1438,57 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
           have hu2_eq : u 2 = (θt (2 * N - 1) - θt 0 - θt 1) / (θt (2 * N - 1) - θt 0) := by
             change u (1 + 1) = _; rw [hu_step 1, hu1_eq]
             have hne1 : θt (2 * N - 1) ≠ 0 := ne_of_gt hθK_pos
-            have hne2 : θt (2 * N - 1) - θt 0 ≠ 0 := ne_of_gt (by linarith [thetaSq_pos hct_b 1])
+            have hne2 : θt (2 * N - 1) - θt 0 ≠ 0 := ne_of_gt (by linarith [w4 hct_b 1])
             field_simp
           have hu2_pos : 0 < u 2 := by
             rw [hu2_eq]
-            exact div_pos hden2_pos (by linarith [thetaSq_pos hct_b 1])
+            exact div_pos hden2_pos (by linarith [w4 hct_b 1])
           have hu2_lt1 : u 2 < 1 := by
             change u (1 + 1) < 1; rw [hu_step 1]
             have : 0 < (θt 1 / θt (2 * N - 1)) / u 1 :=
-              div_pos (div_pos (thetaSq_pos hct_b 1) hθK_pos) hu1_pos
+              div_pos (div_pos (w4 hct_b 1) hθK_pos) hu1_pos
             linarith
           have hu3_eq :
               u 3 = 1 - θt 2 * (θt (2 * N - 1) - θt 0) /
                 (θt (2 * N - 1) * (θt (2 * N - 1) - θt 0 - θt 1)) := by
             change u (2 + 1) = _; rw [hu_step 2, hu2_eq]
             have hne1 : θt (2 * N - 1) ≠ 0 := ne_of_gt hθK_pos
-            have hne2 : θt (2 * N - 1) - θt 0 ≠ 0 := ne_of_gt (by linarith [thetaSq_pos hct_b 1])
+            have hne2 : θt (2 * N - 1) - θt 0 ≠ 0 := ne_of_gt (by linarith [w4 hct_b 1])
             have hne3 : θt (2 * N - 1) - θt 0 - θt 1 ≠ 0 := ne_of_gt hden2_pos
             field_simp
           have hu3_lt1 : u 3 < 1 := by
             rw [hu3_eq]
             have : 0 < θt 2 * (θt (2 * N - 1) - θt 0) /
                 (θt (2 * N - 1) * (θt (2 * N - 1) - θt 0 - θt 1)) :=
-              div_pos (mul_pos (thetaSq_pos hct_b 2) (by linarith [thetaSq_pos hct_b 1]))
+              div_pos (mul_pos (w4 hct_b 2) (by linarith [w4 hct_b 1]))
                 (mul_pos hθK_pos hden2_pos)
             linarith
-          have hu3_gt : θt (2 * N - 1) * aCoeff ct 3 < u 3 := by
+          have hu3_gt : θt (2 * N - 1) * w1 ct 3 < u 3 := by
             rw [hu3_eq]
             have hden3 : 0 < θt (2 * N - 1) * (θt (2 * N - 1) - θt 0 - θt 1) :=
               mul_pos hθK_pos hden2_pos
-            have hcore_pos : 0 < aCoeff ct 3 * θt (2 * N - 1) + θt 0 * θt 2 - θt 0 - θt 1 - θt 2 := by
-              have ha3_pos : 0 < aCoeff ct 3 := aCoeff_pos hct_b 3
-              have hmono3 : aCoeff ct 3 * θt 3 ≤ aCoeff ct 3 * θt (2 * N - 1) := by nlinarith
-              have hbase : 0 < aCoeff ct 3 * θt 3 + θt 0 * θt 2 - θt 0 - θt 1 - θt 2 := by
+            have hcore_pos : 0 < w1 ct 3 * θt (2 * N - 1) + θt 0 * θt 2 - θt 0 - θt 1 - θt 2 := by
+              have ha3_pos : 0 < w1 ct 3 := w9 hct_b 3
+              have hmono3 : w1 ct 3 * θt 3 ≤ w1 ct 3 * θt (2 * N - 1) := by nlinarith
+              have hbase : 0 < w1 ct 3 * θt 3 + θt 0 * θt 2 - θt 0 - θt 1 - θt 2 := by
                 rw [ha3_s, hθ3_s, hθ0_s, hθ1_s, hθ2_s]
                 linarith
               linarith
             have hdiff :
                 (1 - θt 2 * (θt (2 * N - 1) - θt 0) /
                   (θt (2 * N - 1) * (θt (2 * N - 1) - θt 0 - θt 1))) -
-                  θt (2 * N - 1) * aCoeff ct 3 =
+                  θt (2 * N - 1) * w1 ct 3 =
                 (1 - θt (2 * N - 1)) *
-                  (θt (2 * N - 1) * (aCoeff ct 3 * θt (2 * N - 1) + θt 0 * θt 2 - θt 0 - θt 1 - θt 2) +
+                  (θt (2 * N - 1) * (w1 ct 3 * θt (2 * N - 1) + θt 0 * θt 2 - θt 0 - θt 1 - θt 2) +
                     θt 0 * θt 2) /
                   (θt (2 * N - 1) * (θt (2 * N - 1) - θt 0 - θt 1)) := by
               have hne : θt (2 * N - 1) * (θt (2 * N - 1) - θt 0 - θt 1) ≠ 0 := ne_of_gt hden3
               -- Also note θt 0 + θt 1 + θt 2 + ... wait: check exact identity!
               -- LHS * den = θt(2N-1)(θt(2N-1)-θt0-θt1) - θt2(θt(2N-1)-θt0) - θt(2N-1)^2 a3 (θt(2N-1)-θt0-θt1)
-              -- Need a3 = 1 - ct 3? Wait: check with ct 3 and θt 2 = aCoeff ct 2 * ct 3!
+              -- Need a3 = 1 - ct 3? Wait: check with ct 3 and θt 2 = w1 ct 2 * ct 3!
               -- WAIT: check if (θt0 * θt2) vs (a1 a3 c2)!
               -- In Kahler-Obermaier: a1 = s1 = θt 0, a3 = s3, c2 = s2, so a1 * a3 * c2 = s1 * s2 * s3 = θt 0 * θt 2!!
-              -- And c3 = 1 - s3 = aCoeff ct 3!
+              -- And c3 = 1 - s3 = w1 ct 3!
               -- Let's check: does a3 * (θt0 + θt1) = θt0 * θt2? NO! Check algebra!
               -- Wait: K-O has:
               -- t4 - α~^3 c3 = (1 - α~^2) * (α~^2 (c3 α~^2 + a1 a3 c2 - a1 - a2 c1 - a3 c2) + a1 a3 c2) / (α~ (α~^2 - α~1^2 - α~2^2))!
@@ -1519,11 +1519,11 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
               rw [ha3_s, hθ0_s, hθ1_s, hθ2_s]
               ring
             have hnum3_pos : 0 < (1 - θt (2 * N - 1)) *
-                (θt (2 * N - 1) * (aCoeff ct 3 * θt (2 * N - 1) + θt 0 * θt 2 - θt 0 - θt 1 - θt 2) +
+                (θt (2 * N - 1) * (w1 ct 3 * θt (2 * N - 1) + θt 0 * θt 2 - θt 0 - θt 1 - θt 2) +
                   θt 0 * θt 2) :=
               mul_pos (by linarith)
                 (add_pos (mul_pos hθK_pos hcore_pos)
-                  (mul_pos (thetaSq_pos hct_b 0) (thetaSq_pos hct_b 2)))
+                  (mul_pos (w4 hct_b 0) (w4 hct_b 2)))
             linarith [div_pos hnum3_pos hden3]
           exact ⟨hu3_gt, hu3_lt1, hu2_pos, hu2_lt1⟩
         | succ n'' =>
@@ -1536,11 +1536,11 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
           have hidx1 : 2 * (m + 1) = 2 * m + 2 := by omega
           have hidx2 : 2 * (m + 1) + 1 = 2 * m + 3 := by omega
           rw [hidx2, hidx1]
-          have ha1_lt : aCoeff ct (2 * m + 3) < 1 := by
-            rw [show 2 * m + 3 = (2 * m + 2) + 1 by omega, aCoeff_succ]
+          have ha1_lt : w1 ct (2 * m + 3) < 1 := by
+            rw [show 2 * m + 3 = (2 * m + 2) + 1 by omega, w3]
             linarith [(hct_b (2 * m + 3) (by omega)).1]
-          exact uSeq_two_step hθK_pos hθK_lt1 (thetaSq_pos hct_b (2 * m + 1))
-            (thetaSq_pos hct_b (2 * m + 2)) (aCoeff_pos hct_b (2 * m + 1))
+          exact uSeq_two_step hθK_pos hθK_lt1 (w4 hct_b (2 * m + 1))
+            (w4 hct_b (2 * m + 2)) (w9 hct_b (2 * m + 1))
             ha1_lt hprev.1 h33.1 h33.2
     refine ⟨fun j => 1 - u j, by dsimp; rw [hu0, sub_self], ?_, ?_⟩
     · intro j hj1 hjK
@@ -1554,7 +1554,7 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
         · have h := hinv ((j - 1) / 2) (by omega) (by omega)
           have hj_eq : 2 * ((j - 1) / 2) + 1 = j := by omega
           rw [hj_eq] at h
-          have hu_pos : 0 < u j := lt_trans (mul_pos hθK_pos (aCoeff_pos hct_b j)) h.1
+          have hu_pos : 0 < u j := lt_trans (mul_pos hθK_pos (w9 hct_b j)) h.1
           constructor <;> linarith [h.2.1]
     · intro j hjK
       have huj_pos : 0 < u j := by
@@ -1570,7 +1570,7 @@ private lemma Q_has_odd_chainSeq {s : ℕ → ℝ}
             · have h := hinv ((j - 1) / 2) (by omega) (by omega)
               have hj_eq : 2 * ((j - 1) / 2) + 1 = j := by omega
               rw [hj_eq] at h
-              exact lt_trans (mul_pos hθK_pos (aCoeff_pos hct_b j)) h.1
+              exact lt_trans (mul_pos hθK_pos (w9 hct_b j)) h.1
       have hne1 : θt (2 * N - 1) ≠ 0 := ne_of_gt hθK_pos
       have hne2 : u j ≠ 0 := ne_of_gt huj_pos
       change θt j = θt (2 * N - 1) * (1 - (1 - u j)) * (1 - u (j + 1))

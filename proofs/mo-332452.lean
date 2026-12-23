@@ -21,32 +21,12 @@ private def graphEdge (cycleFirst : Bool) (i j : ℕ) : Bool :=
 private def graphMatrix (cycleFirst : Bool) : Mat :=
   Matrix.of fun i j => if graphEdge cycleFirst i.val j.val then 1 else 0
 
-private def vertices : Fin 13 → Fin 3 :=
-  fun i => if i.val < 6 then 0 else if i.val < 12 then 1 else 2
-
-private def quotient : Matrix (Fin 3) (Fin 3) ℚ :=
-  Matrix.of fun i j =>
-    if i.val = 0 then
-      if j.val = 0 then 2 else if j.val = 2 then 1 else 0
-    else if i.val = 1 then
-      if j.val = 1 then 2 else 0
-    else if j.val = 0 then 6 else 0
-
 private theorem graphMatrix_adj (cycleFirst : Bool) : IsAdjacency (graphMatrix cycleFirst) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i
-    cases cycleFirst <;> fin_cases i <;> decide +kernel
-  · cases cycleFirst <;> decide +kernel
-  · intro i
-    cases cycleFirst <;> fin_cases i <;> decide +kernel
+  refine ⟨?_, ?_, ?_⟩ <;> intro i <;> cases cycleFirst <;> fin_cases i <;> decide +kernel
 
-private theorem graphMatrix_equitable : CommonEquitable (graphMatrix true) (graphMatrix false) := by
-  refine ⟨vertices, quotient, ?_, ?_⟩
-  · intro j
-    refine ⟨if j.val = 0 then 0 else if j.val = 1 then 6 else 12, ?_⟩
-    revert j
-    decide +kernel
-  · decide +kernel
+private theorem graphMatrix_equitable : CommonEquitable (graphMatrix true) (graphMatrix false) :=
+  ⟨fun i => if i.val < 6 then 0 else if i.val < 12 then 1 else 2, !![2, 0, 1; 0, 2, 0; 6, 0, 0],
+    by decide +kernel⟩
 
 /-- The involution fixes the cell constants and switches the two zero-sum subspaces. -/
 private def switchMatrix : Mat :=
@@ -72,22 +52,14 @@ private theorem switch_intertwines :
 
 private theorem graphMatrix_cospectral :
     (graphMatrix true).charpoly = (graphMatrix false).charpoly := by
-  calc
-    (graphMatrix true).charpoly = (graphMatrix true * (switchMatrix * switchMatrix)).charpoly := by
-      rw [switch_sq, mul_one]
-    _ = ((graphMatrix true * switchMatrix) * switchMatrix).charpoly := by rw [mul_assoc]
-    _ = (switchMatrix * (graphMatrix true * switchMatrix)).charpoly :=
-      Matrix.charpoly_mul_comm _ _
-    _ = (switchMatrix * (switchMatrix * graphMatrix false)).charpoly := by rw [switch_intertwines]
-    _ = (graphMatrix false).charpoly := by rw [← mul_assoc, switch_sq, one_mul]
+  have := Matrix.charpoly_mul_comm (graphMatrix true * switchMatrix) switchMatrix
+  rwa [mul_assoc, switch_sq, mul_one, switch_intertwines, ← mul_assoc, switch_sq, one_mul] at this
 
 private def degreeVector : Fin 13 → ℚ :=
   fun i => if i.val < 6 then 3 else if i.val < 12 then 2 else 6
 
 private theorem graphMatrix_degree (cycleFirst : Bool) :
     (fun i => ∑ j, graphMatrix cycleFirst i j) = degreeVector := by
-  funext i
-  revert i
   cases cycleFirst <;> decide +kernel
 
 private def degreeDiag : Expr := .rowDiag .variable
@@ -130,14 +102,7 @@ private def cycleVector : Fin 13 → ℚ :=
 
 private theorem cycle_singular : ((1 : Mat) - firstCell true).det = 0 := by
   apply (Matrix.exists_mulVec_eq_zero_iff (M := (1 : Mat) - firstCell true)).mp
-  refine ⟨cycleVector, ?_, ?_⟩
-  · intro h
-    have h0 := congrFun h 0
-    change (1 : ℚ) = 0 at h0
-    exact one_ne_zero h0
-  · funext i
-    revert i
-    decide +kernel
+  exact ⟨cycleVector, by decide +kernel, by decide +kernel⟩
 
 /-- The blocks of the inverse on the triangles are (I - J) / 2. -/
 private def triangleInverse : Mat :=

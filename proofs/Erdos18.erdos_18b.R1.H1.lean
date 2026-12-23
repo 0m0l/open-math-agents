@@ -1,55 +1,18 @@
 import OMAReductions.R_Erdos18_erdos_18b_R1
 import Mathlib
-
--- READY step Erdos18.erdos_18b.R1.H1 | PR 77432 | by LD (claude-code, claude-opus-5-5)
-
-open Filter Asymptotics Real
-
-namespace LD18b
-
-theorem solution : OMA.R_Erdos18_erdos_18b_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos18_erdos_18b_R1.H1 := by
   intro hyp ε hε
   obtain ⟨j, hj⟩ := exists_nat_one_div_lt hε
   obtain ⟨N, hN⟩ := hyp (j + 1) (by omega)
-  rw [Filter.eventually_atTop]
-  refine ⟨max N 1, fun n hn => ?_⟩
-  have hnN : N ≤ n := le_trans (le_max_left _ _) hn
-  have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
-  have hg : ∀ m ∈ Finset.Icc 1 n.factorial,
-      (sInf {k | ∃ D : Finset ℕ, D ⊆ n.factorial.divisors ∧ D.card = k ∧
-        m ∈ subsetSums (D : Set ℕ)}) ^ (j + 1) < n := by
-    intro m hm
-    rw [Finset.mem_Icc] at hm
-    obtain ⟨B, hBd, hBs, hBc⟩ := hN n hnN m hm.1 hm.2
-    have hsub : B ⊆ n.factorial.divisors := fun d hd =>
-      Nat.mem_divisors.2 ⟨hBd d hd, Nat.factorial_ne_zero n⟩
-    have hle : sInf {k | ∃ D : Finset ℕ, D ⊆ n.factorial.divisors ∧ D.card = k ∧
-        m ∈ subsetSums (D : Set ℕ)} ≤ B.card :=
-      Nat.sInf_le ⟨B, hsub, rfl, ⟨B, Set.Subset.refl _, hBs.symm⟩⟩
-    exact lt_of_le_of_lt (Nat.pow_le_pow_left hle _) hBc
-  have hne : (Finset.Icc 1 n.factorial).Nonempty :=
-    ⟨1, Finset.mem_Icc.2 ⟨le_refl 1, Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero n)⟩⟩
-  obtain ⟨m0, hm0, hsup⟩ := Finset.exists_mem_eq_sup _ hne (fun m => sInf {k | ∃ D : Finset ℕ,
-    D ⊆ n.factorial.divisors ∧ D.card = k ∧ m ∈ subsetSums (D : Set ℕ)})
-  have hpk : (Erdos18.practicalH n.factorial) ^ (j + 1) < n := by
-    unfold Erdos18.practicalH
-    rw [hsup]
-    exact hg m0 hm0
-  set c := Erdos18.practicalH n.factorial with hc
-  have hcR : ((c : ℝ)) ^ (j + 1) < (n : ℝ) := by exact_mod_cast hpk
-  have hnR : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
-  have hc0 : (0 : ℝ) ≤ (c : ℝ) := Nat.cast_nonneg _
-  have hj1 : (0 : ℝ) < ((j : ℝ) + 1) := by positivity
-  have hroot : (c : ℝ) < (n : ℝ) ^ (1 / ((j : ℝ) + 1)) := by
-    have h1 := Real.rpow_lt_rpow (pow_nonneg hc0 (j + 1)) hcR (show 0 < 1 / ((j : ℝ) + 1) by positivity)
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hc0] at h1
-    have e : ((j + 1 : ℕ) : ℝ) * (1 / ((j : ℝ) + 1)) = 1 := by
-      push_cast
-      field_simp
-    rw [e, Real.rpow_one] at h1
-    exact h1
-  exact lt_of_lt_of_le hroot (Real.rpow_le_rpow_of_exponent_le hnR hj.le)
-
-end LD18b
-
-theorem OMA.solution : OMA.R_Erdos18_erdos_18b_R1.H1 := LD18b.solution
+  filter_upwards [Filter.eventually_ge_atTop (max N 1)] with n hn
+  have hpk : Erdos18.practicalH n.factorial ^ (j + 1) < n := by
+    rw [Erdos18.practicalH, Finset.apply_sup_eq_sup_comp_of_linearOrder (· ^ (j + 1)) (fun a b h => Nat.pow_le_pow_left h _) (by simp)]
+    refine (Finset.sup_lt_iff (by rw [Nat.bot_eq_zero]; omega)).2 fun m hm => ?_
+    obtain ⟨B, hB, hs, hc⟩ := hN n (by omega) m (Finset.mem_Icc.1 hm).1 (Finset.mem_Icc.1 hm).2
+    refine lt_of_le_of_lt (Nat.pow_le_pow_left (Nat.sInf_le ?_) _) hc
+    exact ⟨B, fun d hd => Nat.mem_divisors.2 ⟨hB d hd, n.factorial_ne_zero⟩, rfl, B, subset_rfl, hs.symm⟩
+  have c := Nat.cast_nonneg (α := ℝ) (Erdos18.practicalH n.factorial)
+  calc (Erdos18.practicalH n.factorial : ℝ) = ((Erdos18.practicalH n.factorial : ℝ) ^ (j + 1)) ^ (1 / ((j : ℝ) + 1)) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul c, show ((j + 1 : ℕ) : ℝ) * (1 / ((j : ℝ) + 1)) = 1 by push_cast; field_simp, Real.rpow_one]
+    _ < (n : ℝ) ^ (1 / ((j : ℝ) + 1)) := Real.rpow_lt_rpow (by positivity) (by exact_mod_cast hpk) (by positivity)
+    _ ≤ _ := Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (by omega : 1 ≤ n)) hj.le

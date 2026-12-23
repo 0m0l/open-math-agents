@@ -78,1256 +78,183 @@ private lemma prod_dvd_cov (m : ℕ) (qs : List ℕ) (exps : List ℕ)
         simp [heq]
       · exact List.mem_cons_of_mem r (ih es (fun x hx => hpr x (List.mem_cons_of_mem r hx)) h2)
 
-private lemma pr_2 : Nat.Prime 2 := by decide +kernel
-private lemma pr_3 : Nat.Prime 3 := by decide +kernel
-private lemma pr_5 : Nat.Prime 5 := by decide +kernel
-private lemma pr_7 : Nat.Prime 7 := by decide +kernel
-private lemma pr_11 : Nat.Prime 11 := by decide +kernel
-private lemma pr_13 : Nat.Prime 13 := by decide +kernel
-private lemma pr_17 : Nat.Prime 17 := by decide +kernel
-private lemma pr_19 : Nat.Prime 19 := by decide +kernel
-private lemma pr_23 : Nat.Prime 23 := by decide +kernel
-private lemma pr_29 : Nat.Prime 29 := by decide +kernel
-private lemma pr_31 : Nat.Prime 31 := by decide +kernel
-private lemma pr_41 : Nat.Prime 41 := by decide +kernel
-private lemma pr_43 : Nat.Prime 43 := by decide +kernel
-private lemma pr_47 : Nat.Prime 47 := by decide +kernel
-private lemma pr_53 : Nat.Prime 53 := by decide +kernel
-private lemma pr_59 : Nat.Prime 59 := by decide +kernel
-private lemma pr_61 : Nat.Prime 61 := by decide +kernel
-private lemma pr_67 : Nat.Prime 67 := by decide +kernel
-private lemma pr_83 : Nat.Prime 83 := by decide +kernel
-private lemma pr_89 : Nat.Prime 89 := by decide +kernel
-private lemma pr_97 : Nat.Prime 97 := by decide +kernel
-private lemma pr_101 : Nat.Prime 101 := by decide +kernel
-private lemma pr_107 : Nat.Prime 107 := by decide +kernel
-private lemma pr_113 : Nat.Prime 113 := by decide +kernel
-private lemma pr_131 : Nat.Prime 131 := by decide +kernel
-private lemma pr_149 : Nat.Prime 149 := by decide +kernel
-private lemma pr_157 : Nat.Prime 157 := by decide +kernel
-private lemma pr_163 : Nat.Prime 163 := by decide +kernel
-private lemma pr_167 : Nat.Prime 167 := by decide +kernel
-private lemma pr_173 : Nat.Prime 173 := by decide +kernel
-private lemma pr_179 : Nat.Prime 179 := by decide +kernel
-private lemma pr_181 : Nat.Prime 181 := by decide +kernel
-private lemma pr_191 : Nat.Prime 191 := by decide +kernel
-private lemma pr_193 : Nat.Prime 193 := by decide +kernel
-private lemma pr_211 : Nat.Prime 211 := by decide +kernel
-private lemma pr_223 : Nat.Prime 223 := by decide +kernel
-private lemma pr_229 : Nat.Prime 229 := by decide +kernel
-private lemma pr_233 : Nat.Prime 233 := by decide +kernel
-private lemma pr_257 : Nat.Prime 257 := by decide +kernel
-private lemma pr_311 : Nat.Prime 311 := by decide +kernel
-private lemma pr_317 : Nat.Prime 317 := by decide +kernel
-private lemma pr_331 : Nat.Prime 331 := by decide +kernel
-private lemma pr_347 : Nat.Prime 347 := by decide +kernel
-private lemma pr_353 : Nat.Prime 353 := by decide +kernel
-private lemma pr_359 : Nat.Prime 359 := by decide +kernel
-private lemma pr_373 : Nat.Prime 373 := by decide +kernel
-private lemma pr_383 : Nat.Prime 383 := by decide +kernel
-private lemma pr_389 : Nat.Prime 389 := by decide +kernel
-private lemma pr_397 : Nat.Prime 397 := by decide +kernel
-private lemma pr_409 : Nat.Prime 409 := by decide +kernel
-private lemma pr_443 : Nat.Prime 443 := by decide +kernel
-private lemma pr_449 : Nat.Prime 449 := by decide +kernel
-private lemma pr_457 : Nat.Prime 457 := by decide +kernel
-private lemma pr_463 : Nat.Prime 463 := by decide +kernel
-private lemma pr_479 : Nat.Prime 479 := by decide +kernel
-private lemma pr_487 : Nat.Prime 487 := by decide +kernel
-private lemma pr_503 : Nat.Prime 503 := by decide +kernel
-private lemma pr_523 : Nat.Prime 523 := by decide +kernel
-private lemma pr_547 : Nat.Prime 547 := by decide +kernel
-private lemma pr_563 : Nat.Prime 563 := by decide +kernel
-private lemma pr_571 : Nat.Prime 571 := by decide +kernel
-private lemma pr_587 : Nat.Prime 587 := by decide +kernel
-private lemma pr_613 : Nat.Prime 613 := by decide +kernel
-private lemma pr_659 : Nat.Prime 659 := by decide +kernel
-private lemma pr_661 : Nat.Prime 661 := by decide +kernel
-private lemma pr_673 : Nat.Prime 673 := by decide +kernel
-private lemma pr_677 : Nat.Prime 677 := by decide +kernel
-private lemma pr_701 : Nat.Prime 701 := by decide +kernel
-private lemma pr_739 : Nat.Prime 739 := by decide +kernel
-private lemma pr_751 : Nat.Prime 751 := by decide +kernel
-private lemma pr_757 : Nat.Prime 757 := by decide +kernel
-private lemma pr_769 : Nat.Prime 769 := by decide +kernel
-private lemma pr_821 : Nat.Prime 821 := by decide +kernel
-private lemma pr_827 : Nat.Prime 827 := by decide +kernel
-private lemma pr_839 : Nat.Prime 839 := by decide +kernel
-private lemma pr_853 : Nat.Prime 853 := by decide +kernel
-private lemma pr_859 : Nat.Prime 859 := by decide +kernel
-private lemma pr_863 : Nat.Prime 863 := by decide +kernel
-private lemma pr_881 : Nat.Prime 881 := by decide +kernel
-private lemma pr_907 : Nat.Prime 907 := by decide +kernel
-private lemma pr_941 : Nat.Prime 941 := by decide +kernel
-private lemma pr_953 : Nat.Prime 953 := by decide +kernel
-private lemma pr_991 : Nat.Prime 991 := by decide +kernel
-private lemma pr_1019 : Nat.Prime 1019 := by decide +kernel
-private lemma pr_1091 : Nat.Prime 1091 := by decide +kernel
-private lemma pr_1151 : Nat.Prime 1151 := by decide +kernel
-private lemma pr_1163 : Nat.Prime 1163 := by decide +kernel
-private lemma pr_1193 : Nat.Prime 1193 := by decide +kernel
-private lemma pr_1321 : Nat.Prime 1321 := by decide +kernel
-private lemma pr_1373 : Nat.Prime 1373 := by decide +kernel
-private lemma pr_1483 : Nat.Prime 1483 := by decide +kernel
-private lemma pr_1601 : Nat.Prime 1601 := by decide +kernel
-private lemma pr_1669 : Nat.Prime 1669 := by decide +kernel
-private lemma pr_1697 : Nat.Prime 1697 := by decide +kernel
-private lemma pr_2647 : Nat.Prime 2647 := by
-  refine prime_of_lucas 2647 3 (by decide) (by decide +kernel) [2, 3, 7] ?_ (prod_dvd_cov 2646 [2, 3, 7] [1, 3, 2] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_7
-private lemma pr_2683 : Nat.Prime 2683 := by
-  refine prime_of_lucas 2683 2 (by decide) (by decide +kernel) [2, 3, 149] ?_ (prod_dvd_cov 2682 [2, 3, 149] [1, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_149, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_149
-private lemma pr_2897 : Nat.Prime 2897 := by
-  refine prime_of_lucas 2897 3 (by decide) (by decide +kernel) [2, 181] ?_ (prod_dvd_cov 2896 [2, 181] [4, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_181, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_181
-private lemma pr_3389 : Nat.Prime 3389 := by
-  refine prime_of_lucas 3389 3 (by decide) (by decide +kernel) [2, 7, 11] ?_ (prod_dvd_cov 3388 [2, 7, 11] [2, 1, 2] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_11, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_7
-    · exact pr_11
-private lemma pr_3413 : Nat.Prime 3413 := by
-  refine prime_of_lucas 3413 2 (by decide) (by decide +kernel) [2, 853] ?_ (prod_dvd_cov 3412 [2, 853] [2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_853, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_853
-private lemma pr_3739 : Nat.Prime 3739 := by
-  refine prime_of_lucas 3739 7 (by decide) (by decide +kernel) [2, 3, 7, 89] ?_ (prod_dvd_cov 3738 [2, 3, 7, 89] [1, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_89, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_7
-    · exact pr_89
-private lemma pr_4129 : Nat.Prime 4129 := by
-  refine prime_of_lucas 4129 13 (by decide) (by decide +kernel) [2, 3, 43] ?_ (prod_dvd_cov 4128 [2, 3, 43] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_43, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_43
-private lemma pr_4177 : Nat.Prime 4177 := by
-  refine prime_of_lucas 4177 5 (by decide) (by decide +kernel) [2, 3, 29] ?_ (prod_dvd_cov 4176 [2, 3, 29] [4, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_29, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_29
-private lemma pr_4289 : Nat.Prime 4289 := by
-  refine prime_of_lucas 4289 3 (by decide) (by decide +kernel) [2, 67] ?_ (prod_dvd_cov 4288 [2, 67] [6, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_67, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_67
-private lemma pr_4397 : Nat.Prime 4397 := by
-  refine prime_of_lucas 4397 2 (by decide) (by decide +kernel) [2, 7, 157] ?_ (prod_dvd_cov 4396 [2, 7, 157] [2, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_157, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_7
-    · exact pr_157
-private lemma pr_4603 : Nat.Prime 4603 := by
-  refine prime_of_lucas 4603 2 (by decide) (by decide +kernel) [2, 3, 13, 59] ?_ (prod_dvd_cov 4602 [2, 3, 13, 59] [1, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_13, by decide, by decide +kernel⟩
-    · exact ⟨pr_59, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_13
-    · exact pr_59
-private lemma pr_5153 : Nat.Prime 5153 := by
-  refine prime_of_lucas 5153 5 (by decide) (by decide +kernel) [2, 7, 23] ?_ (prod_dvd_cov 5152 [2, 7, 23] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_23, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_7
-    · exact pr_23
-private lemma pr_6113 : Nat.Prime 6113 := by
-  refine prime_of_lucas 6113 3 (by decide) (by decide +kernel) [2, 191] ?_ (prod_dvd_cov 6112 [2, 191] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_191, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_191
-private lemma pr_6581 : Nat.Prime 6581 := by
-  refine prime_of_lucas 6581 14 (by decide) (by decide +kernel) [2, 5, 7, 47] ?_ (prod_dvd_cov 6580 [2, 5, 7, 47] [2, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_47, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_7
-    · exact pr_47
-private lemma pr_6763 : Nat.Prime 6763 := by
-  refine prime_of_lucas 6763 2 (by decide) (by decide +kernel) [2, 3, 7, 23] ?_ (prod_dvd_cov 6762 [2, 3, 7, 23] [1, 1, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_23, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_7
-    · exact pr_23
-private lemma pr_6827 : Nat.Prime 6827 := by
-  refine prime_of_lucas 6827 2 (by decide) (by decide +kernel) [2, 3413] ?_ (prod_dvd_cov 6826 [2, 3413] [1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3413, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_3413
-private lemma pr_6841 : Nat.Prime 6841 := by
-  refine prime_of_lucas 6841 22 (by decide) (by decide +kernel) [2, 3, 5, 19] ?_ (prod_dvd_cov 6840 [2, 3, 5, 19] [3, 2, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_19, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_19
-private lemma pr_7457 : Nat.Prime 7457 := by
-  refine prime_of_lucas 7457 3 (by decide) (by decide +kernel) [2, 233] ?_ (prod_dvd_cov 7456 [2, 233] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_233, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_233
-private lemma pr_7681 : Nat.Prime 7681 := by
-  refine prime_of_lucas 7681 17 (by decide) (by decide +kernel) [2, 3, 5] ?_ (prod_dvd_cov 7680 [2, 3, 5] [9, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-private lemma pr_7883 : Nat.Prime 7883 := by
-  refine prime_of_lucas 7883 2 (by decide) (by decide +kernel) [2, 7, 563] ?_ (prod_dvd_cov 7882 [2, 7, 563] [1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_563, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_7
-    · exact pr_563
-private lemma pr_8929 : Nat.Prime 8929 := by
-  refine prime_of_lucas 8929 11 (by decide) (by decide +kernel) [2, 3, 31] ?_ (prod_dvd_cov 8928 [2, 3, 31] [5, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_31, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_31
-private lemma pr_11489 : Nat.Prime 11489 := by
-  refine prime_of_lucas 11489 3 (by decide) (by decide +kernel) [2, 359] ?_ (prod_dvd_cov 11488 [2, 359] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_359, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_359
-private lemma pr_11863 : Nat.Prime 11863 := by
-  refine prime_of_lucas 11863 3 (by decide) (by decide +kernel) [2, 3, 659] ?_ (prod_dvd_cov 11862 [2, 3, 659] [1, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_659, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_659
-private lemma pr_13681 : Nat.Prime 13681 := by
-  refine prime_of_lucas 13681 22 (by decide) (by decide +kernel) [2, 3, 5, 19] ?_ (prod_dvd_cov 13680 [2, 3, 5, 19] [4, 2, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_19, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_19
-private lemma pr_15329 : Nat.Prime 15329 := by
-  refine prime_of_lucas 15329 3 (by decide) (by decide +kernel) [2, 479] ?_ (prod_dvd_cov 15328 [2, 479] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_479, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_479
-private lemma pr_16097 : Nat.Prime 16097 := by
-  refine prime_of_lucas 16097 3 (by decide) (by decide +kernel) [2, 503] ?_ (prod_dvd_cov 16096 [2, 503] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_503, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_503
-private lemma pr_22433 : Nat.Prime 22433 := by
-  refine prime_of_lucas 22433 3 (by decide) (by decide +kernel) [2, 701] ?_ (prod_dvd_cov 22432 [2, 701] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_701, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_701
-private lemma pr_23873 : Nat.Prime 23873 := by
-  refine prime_of_lucas 23873 3 (by decide) (by decide +kernel) [2, 373] ?_ (prod_dvd_cov 23872 [2, 373] [6, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_373, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_373
-private lemma pr_25601 : Nat.Prime 25601 := by
-  refine prime_of_lucas 25601 3 (by decide) (by decide +kernel) [2, 5] ?_ (prod_dvd_cov 25600 [2, 5] [10, 2] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_5
-private lemma pr_27361 : Nat.Prime 27361 := by
-  refine prime_of_lucas 27361 7 (by decide) (by decide +kernel) [2, 3, 5, 19] ?_ (prod_dvd_cov 27360 [2, 3, 5, 19] [5, 2, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_19, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_19
-private lemma pr_27617 : Nat.Prime 27617 := by
-  refine prime_of_lucas 27617 3 (by decide) (by decide +kernel) [2, 863] ?_ (prod_dvd_cov 27616 [2, 863] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_863, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_863
-private lemma pr_30113 : Nat.Prime 30113 := by
-  refine prime_of_lucas 30113 3 (by decide) (by decide +kernel) [2, 941] ?_ (prod_dvd_cov 30112 [2, 941] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_941, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_941
-private lemma pr_30497 : Nat.Prime 30497 := by
-  refine prime_of_lucas 30497 3 (by decide) (by decide +kernel) [2, 953] ?_ (prod_dvd_cov 30496 [2, 953] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_953, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_953
-private lemma pr_32609 : Nat.Prime 32609 := by
-  refine prime_of_lucas 32609 3 (by decide) (by decide +kernel) [2, 1019] ?_ (prod_dvd_cov 32608 [2, 1019] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_1019, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_1019
-private lemma pr_32771 : Nat.Prime 32771 := by
-  refine prime_of_lucas 32771 2 (by decide) (by decide +kernel) [2, 5, 29, 113] ?_ (prod_dvd_cov 32770 [2, 5, 29, 113] [1, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_29, by decide, by decide +kernel⟩
-    · exact ⟨pr_113, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_29
-    · exact pr_113
-private lemma pr_33851 : Nat.Prime 33851 := by
-  refine prime_of_lucas 33851 2 (by decide) (by decide +kernel) [2, 5, 677] ?_ (prod_dvd_cov 33850 [2, 5, 677] [1, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_677, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_677
-private lemma pr_33889 : Nat.Prime 33889 := by
-  refine prime_of_lucas 33889 13 (by decide) (by decide +kernel) [2, 3, 353] ?_ (prod_dvd_cov 33888 [2, 3, 353] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_353, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_353
-private lemma pr_34913 : Nat.Prime 34913 := by
-  refine prime_of_lucas 34913 3 (by decide) (by decide +kernel) [2, 1091] ?_ (prod_dvd_cov 34912 [2, 1091] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_1091, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_1091
-private lemma pr_37057 : Nat.Prime 37057 := by
-  refine prime_of_lucas 37057 5 (by decide) (by decide +kernel) [2, 3, 193] ?_ (prod_dvd_cov 37056 [2, 3, 193] [6, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_193, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_193
-private lemma pr_38113 : Nat.Prime 38113 := by
-  refine prime_of_lucas 38113 7 (by decide) (by decide +kernel) [2, 3, 397] ?_ (prod_dvd_cov 38112 [2, 3, 397] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_397, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_397
-private lemma pr_38177 : Nat.Prime 38177 := by
-  refine prime_of_lucas 38177 3 (by decide) (by decide +kernel) [2, 1193] ?_ (prod_dvd_cov 38176 [2, 1193] [5, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_1193, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_1193
-private lemma pr_39233 : Nat.Prime 39233 := by
-  refine prime_of_lucas 39233 3 (by decide) (by decide +kernel) [2, 613] ?_ (prod_dvd_cov 39232 [2, 613] [6, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_613, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_613
-private lemma pr_40577 : Nat.Prime 40577 := by
-  refine prime_of_lucas 40577 3 (by decide) (by decide +kernel) [2, 317] ?_ (prod_dvd_cov 40576 [2, 317] [7, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_317, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_317
-private lemma pr_40961 : Nat.Prime 40961 := by
-  refine prime_of_lucas 40961 3 (by decide) (by decide +kernel) [2, 5] ?_ (prod_dvd_cov 40960 [2, 5] [13, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_5
-private lemma pr_41729 : Nat.Prime 41729 := by
-  refine prime_of_lucas 41729 3 (by decide) (by decide +kernel) [2, 163] ?_ (prod_dvd_cov 41728 [2, 163] [8, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_163, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_163
-private lemma pr_43627 : Nat.Prime 43627 := by
-  refine prime_of_lucas 43627 2 (by decide) (by decide +kernel) [2, 3, 11, 661] ?_ (prod_dvd_cov 43626 [2, 3, 11, 661] [1, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_11, by decide, by decide +kernel⟩
-    · exact ⟨pr_661, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_11
-    · exact pr_661
-private lemma pr_43969 : Nat.Prime 43969 := by
-  refine prime_of_lucas 43969 11 (by decide) (by decide +kernel) [2, 3, 229] ?_ (prod_dvd_cov 43968 [2, 3, 229] [6, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_229, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_229
-private lemma pr_47297 : Nat.Prime 47297 := by
-  refine prime_of_lucas 47297 3 (by decide) (by decide +kernel) [2, 739] ?_ (prod_dvd_cov 47296 [2, 739] [6, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_739, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_739
-private lemma pr_58049 : Nat.Prime 58049 := by
-  refine prime_of_lucas 58049 3 (by decide) (by decide +kernel) [2, 907] ?_ (prod_dvd_cov 58048 [2, 907] [6, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_907, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_907
-private lemma pr_64609 : Nat.Prime 64609 := by
-  refine prime_of_lucas 64609 35 (by decide) (by decide +kernel) [2, 3, 673] ?_ (prod_dvd_cov 64608 [2, 3, 673] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_673, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_673
-private lemma pr_65537 : Nat.Prime 65537 := by
-  refine prime_of_lucas 65537 3 (by decide) (by decide +kernel) [2] ?_ (prod_dvd_cov 65536 [2] [16] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl
-    · exact pr_2
-private lemma pr_65809 : Nat.Prime 65809 := by
-  refine prime_of_lucas 65809 11 (by decide) (by decide +kernel) [2, 3, 457] ?_ (prod_dvd_cov 65808 [2, 3, 457] [4, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_457, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_457
-private lemma pr_72673 : Nat.Prime 72673 := by
-  refine prime_of_lucas 72673 5 (by decide) (by decide +kernel) [2, 3, 757] ?_ (prod_dvd_cov 72672 [2, 3, 757] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_757, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_757
-private lemma pr_75323 : Nat.Prime 75323 := by
-  refine prime_of_lucas 75323 2 (by decide) (by decide +kernel) [2, 13, 2897] ?_ (prod_dvd_cov 75322 [2, 13, 2897] [1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_13, by decide, by decide +kernel⟩
-    · exact ⟨pr_2897, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_13
-    · exact pr_2897
-private lemma pr_75641 : Nat.Prime 75641 := by
-  refine prime_of_lucas 75641 3 (by decide) (by decide +kernel) [2, 5, 31, 61] ?_ (prod_dvd_cov 75640 [2, 5, 31, 61] [3, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_31, by decide, by decide +kernel⟩
-    · exact ⟨pr_61, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_31
-    · exact pr_61
-private lemma pr_79393 : Nat.Prime 79393 := by
-  refine prime_of_lucas 79393 5 (by decide) (by decide +kernel) [2, 3, 827] ?_ (prod_dvd_cov 79392 [2, 3, 827] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_827, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_827
-private lemma pr_94529 : Nat.Prime 94529 := by
-  refine prime_of_lucas 94529 3 (by decide) (by decide +kernel) [2, 7, 211] ?_ (prod_dvd_cov 94528 [2, 7, 211] [6, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_211, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_7
-    · exact pr_211
-private lemma pr_99233 : Nat.Prime 99233 := by
-  refine prime_of_lucas 99233 3 (by decide) (by decide +kernel) [2, 7, 443] ?_ (prod_dvd_cov 99232 [2, 7, 443] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_443, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_7
-    · exact pr_443
-private lemma pr_118529 : Nat.Prime 118529 := by
-  refine prime_of_lucas 118529 3 (by decide) (by decide +kernel) [2, 463] ?_ (prod_dvd_cov 118528 [2, 463] [8, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_463, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
-    · exact pr_2
-    · exact pr_463
-private lemma pr_122561 : Nat.Prime 122561 := by
-  refine prime_of_lucas 122561 3 (by decide) (by decide +kernel) [2, 5, 383] ?_ (prod_dvd_cov 122560 [2, 5, 383] [6, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_383, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_383
-private lemma pr_129313 : Nat.Prime 129313 := by
-  refine prime_of_lucas 129313 5 (by decide) (by decide +kernel) [2, 3, 449] ?_ (prod_dvd_cov 129312 [2, 3, 449] [5, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_449, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_449
-private lemma pr_131489 : Nat.Prime 131489 := by
-  refine prime_of_lucas 131489 3 (by decide) (by decide +kernel) [2, 7, 587] ?_ (prod_dvd_cov 131488 [2, 7, 587] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_587, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_7
-    · exact pr_587
-private lemma pr_131617 : Nat.Prime 131617 := by
-  refine prime_of_lucas 131617 7 (by decide) (by decide +kernel) [2, 3, 457] ?_ (prod_dvd_cov 131616 [2, 3, 457] [5, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_457, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_457
-private lemma pr_164449 : Nat.Prime 164449 := by
-  refine prime_of_lucas 164449 7 (by decide) (by decide +kernel) [2, 3, 571] ?_ (prod_dvd_cov 164448 [2, 3, 571] [5, 2, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_571, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_571
-private lemma pr_166081 : Nat.Prime 166081 := by
-  refine prime_of_lucas 166081 19 (by decide) (by decide +kernel) [2, 3, 5, 173] ?_ (prod_dvd_cov 166080 [2, 3, 5, 173] [6, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_173, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_173
-private lemma pr_182561 : Nat.Prime 182561 := by
-  refine prime_of_lucas 182561 13 (by decide) (by decide +kernel) [2, 5, 7, 163] ?_ (prod_dvd_cov 182560 [2, 5, 7, 163] [5, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_163, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_7
-    · exact pr_163
-private lemma pr_203617 : Nat.Prime 203617 := by
-  refine prime_of_lucas 203617 13 (by decide) (by decide +kernel) [2, 3, 7, 101] ?_ (prod_dvd_cov 203616 [2, 3, 7, 101] [5, 2, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_101, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_7
-    · exact pr_101
-private lemma pr_211441 : Nat.Prime 211441 := by
-  refine prime_of_lucas 211441 14 (by decide) (by decide +kernel) [2, 3, 5, 881] ?_ (prod_dvd_cov 211440 [2, 3, 5, 881] [4, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_881, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_881
-private lemma pr_261761 : Nat.Prime 261761 := by
-  refine prime_of_lucas 261761 3 (by decide) (by decide +kernel) [2, 5, 409] ?_ (prod_dvd_cov 261760 [2, 5, 409] [7, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_409, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_409
-private lemma pr_275393 : Nat.Prime 275393 := by
-  refine prime_of_lucas 275393 3 (by decide) (by decide +kernel) [2, 13, 331] ?_ (prod_dvd_cov 275392 [2, 13, 331] [6, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_13, by decide, by decide +kernel⟩
-    · exact ⟨pr_331, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_13
-    · exact pr_331
-private lemma pr_279121 : Nat.Prime 279121 := by
-  refine prime_of_lucas 279121 13 (by decide) (by decide +kernel) [2, 3, 5, 1163] ?_ (prod_dvd_cov 279120 [2, 3, 5, 1163] [4, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_1163, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_1163
-private lemma pr_348833 : Nat.Prime 348833 := by
-  refine prime_of_lucas 348833 3 (by decide) (by decide +kernel) [2, 11, 991] ?_ (prod_dvd_cov 348832 [2, 11, 991] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_11, by decide, by decide +kernel⟩
-    · exact ⟨pr_991, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_11
-    · exact pr_991
-private lemma pr_383521 : Nat.Prime 383521 := by
-  refine prime_of_lucas 383521 11 (by decide) (by decide +kernel) [2, 3, 5, 17, 47] ?_ (prod_dvd_cov 383520 [2, 3, 5, 17, 47] [5, 1, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_17, by decide, by decide +kernel⟩
-    · exact ⟨pr_47, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_17
-    · exact pr_47
-private lemma pr_422881 : Nat.Prime 422881 := by
-  refine prime_of_lucas 422881 11 (by decide) (by decide +kernel) [2, 3, 5, 881] ?_ (prod_dvd_cov 422880 [2, 3, 5, 881] [5, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_881, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_881
-private lemma pr_451937 : Nat.Prime 451937 := by
-  refine prime_of_lucas 451937 3 (by decide) (by decide +kernel) [2, 29, 487] ?_ (prod_dvd_cov 451936 [2, 29, 487] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_29, by decide, by decide +kernel⟩
-    · exact ⟨pr_487, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_29
-    · exact pr_487
-private lemma pr_558241 : Nat.Prime 558241 := by
-  refine prime_of_lucas 558241 11 (by decide) (by decide +kernel) [2, 3, 5, 1163] ?_ (prod_dvd_cov 558240 [2, 3, 5, 1163] [5, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_1163, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_1163
-private lemma pr_590593 : Nat.Prime 590593 := by
-  refine prime_of_lucas 590593 15 (by decide) (by decide +kernel) [2, 3, 769] ?_ (prod_dvd_cov 590592 [2, 3, 769] [8, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_769, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_769
-private lemma pr_611393 : Nat.Prime 611393 := by
-  refine prime_of_lucas 611393 3 (by decide) (by decide +kernel) [2, 41, 233] ?_ (prod_dvd_cov 611392 [2, 41, 233] [6, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_41, by decide, by decide +kernel⟩
-    · exact ⟨pr_233, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_41
-    · exact pr_233
-private lemma pr_686177 : Nat.Prime 686177 := by
-  refine prime_of_lucas 686177 3 (by decide) (by decide +kernel) [2, 41, 523] ?_ (prod_dvd_cov 686176 [2, 41, 523] [5, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_41, by decide, by decide +kernel⟩
-    · exact ⟨pr_523, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_41
-    · exact pr_523
-private lemma pr_720961 : Nat.Prime 720961 := by
-  refine prime_of_lucas 720961 29 (by decide) (by decide +kernel) [2, 3, 5, 751] ?_ (prod_dvd_cov 720960 [2, 3, 5, 751] [6, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_751, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_751
-private lemma pr_744721 : Nat.Prime 744721 := by
-  refine prime_of_lucas 744721 33 (by decide) (by decide +kernel) [2, 3, 5, 29, 107] ?_ (prod_dvd_cov 744720 [2, 3, 5, 29, 107] [4, 1, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_29, by decide, by decide +kernel⟩
-    · exact ⟨pr_107, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_5
-    · exact pr_29
-    · exact pr_107
-private lemma pr_782209 : Nat.Prime 782209 := by
-  refine prime_of_lucas 782209 17 (by decide) (by decide +kernel) [2, 3, 7, 97] ?_ (prod_dvd_cov 782208 [2, 3, 7, 97] [7, 2, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_3, by decide, by decide +kernel⟩
-    · exact ⟨pr_7, by decide, by decide +kernel⟩
-    · exact ⟨pr_97, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_3
-    · exact pr_7
-    · exact pr_97
-private lemma pr_784961 : Nat.Prime 784961 := by
-  refine prime_of_lucas 784961 3 (by decide) (by decide +kernel) [2, 5, 11, 223] ?_ (prod_dvd_cov 784960 [2, 5, 11, 223] [6, 1, 1, 1] (by decide +kernel) ?_)
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact ⟨pr_2, by decide, by decide +kernel⟩
-    · exact ⟨pr_5, by decide, by decide +kernel⟩
-    · exact ⟨pr_11, by decide, by decide +kernel⟩
-    · exact ⟨pr_223, by decide, by decide +kernel⟩
-  · intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · exact pr_2
-    · exact pr_5
-    · exact pr_11
-    · exact pr_223
+private lemma pr_2 : Nat.Prime 2 := by norm_num
+private lemma pr_3 : Nat.Prime 3 := by norm_num
+private lemma pr_5 : Nat.Prime 5 := by norm_num
+private lemma pr_7 : Nat.Prime 7 := by norm_num
+private lemma pr_11 : Nat.Prime 11 := by norm_num
+private lemma pr_13 : Nat.Prime 13 := by norm_num
+private lemma pr_17 : Nat.Prime 17 := by norm_num
+private lemma pr_19 : Nat.Prime 19 := by norm_num
+private lemma pr_23 : Nat.Prime 23 := by norm_num
+private lemma pr_29 : Nat.Prime 29 := by norm_num
+private lemma pr_31 : Nat.Prime 31 := by norm_num
+private lemma pr_41 : Nat.Prime 41 := by norm_num
+private lemma pr_43 : Nat.Prime 43 := by norm_num
+private lemma pr_47 : Nat.Prime 47 := by norm_num
+private lemma pr_53 : Nat.Prime 53 := by norm_num
+private lemma pr_59 : Nat.Prime 59 := by norm_num
+private lemma pr_61 : Nat.Prime 61 := by norm_num
+private lemma pr_67 : Nat.Prime 67 := by norm_num
+private lemma pr_83 : Nat.Prime 83 := by norm_num
+private lemma pr_89 : Nat.Prime 89 := by norm_num
+private lemma pr_97 : Nat.Prime 97 := by norm_num
+private lemma pr_101 : Nat.Prime 101 := by norm_num
+private lemma pr_107 : Nat.Prime 107 := by norm_num
+private lemma pr_113 : Nat.Prime 113 := by norm_num
+private lemma pr_131 : Nat.Prime 131 := by norm_num
+private lemma pr_149 : Nat.Prime 149 := by norm_num
+private lemma pr_157 : Nat.Prime 157 := by norm_num
+private lemma pr_163 : Nat.Prime 163 := by norm_num
+private lemma pr_167 : Nat.Prime 167 := by norm_num
+private lemma pr_173 : Nat.Prime 173 := by norm_num
+private lemma pr_179 : Nat.Prime 179 := by norm_num
+private lemma pr_181 : Nat.Prime 181 := by norm_num
+private lemma pr_191 : Nat.Prime 191 := by norm_num
+private lemma pr_193 : Nat.Prime 193 := by norm_num
+private lemma pr_211 : Nat.Prime 211 := by norm_num
+private lemma pr_223 : Nat.Prime 223 := by norm_num
+private lemma pr_229 : Nat.Prime 229 := by norm_num
+private lemma pr_233 : Nat.Prime 233 := by norm_num
+private lemma pr_257 : Nat.Prime 257 := by norm_num
+private lemma pr_311 : Nat.Prime 311 := by norm_num
+private lemma pr_317 : Nat.Prime 317 := by norm_num
+private lemma pr_331 : Nat.Prime 331 := by norm_num
+private lemma pr_347 : Nat.Prime 347 := by norm_num
+private lemma pr_353 : Nat.Prime 353 := by norm_num
+private lemma pr_359 : Nat.Prime 359 := by norm_num
+private lemma pr_373 : Nat.Prime 373 := by norm_num
+private lemma pr_383 : Nat.Prime 383 := by norm_num
+private lemma pr_389 : Nat.Prime 389 := by norm_num
+private lemma pr_397 : Nat.Prime 397 := by norm_num
+private lemma pr_409 : Nat.Prime 409 := by norm_num
+private lemma pr_443 : Nat.Prime 443 := by norm_num
+private lemma pr_449 : Nat.Prime 449 := by norm_num
+private lemma pr_457 : Nat.Prime 457 := by norm_num
+private lemma pr_463 : Nat.Prime 463 := by norm_num
+private lemma pr_479 : Nat.Prime 479 := by norm_num
+private lemma pr_487 : Nat.Prime 487 := by norm_num
+private lemma pr_503 : Nat.Prime 503 := by norm_num
+private lemma pr_523 : Nat.Prime 523 := by norm_num
+private lemma pr_547 : Nat.Prime 547 := by norm_num
+private lemma pr_563 : Nat.Prime 563 := by norm_num
+private lemma pr_571 : Nat.Prime 571 := by norm_num
+private lemma pr_587 : Nat.Prime 587 := by norm_num
+private lemma pr_613 : Nat.Prime 613 := by norm_num
+private lemma pr_659 : Nat.Prime 659 := by norm_num
+private lemma pr_661 : Nat.Prime 661 := by norm_num
+private lemma pr_673 : Nat.Prime 673 := by norm_num
+private lemma pr_677 : Nat.Prime 677 := by norm_num
+private lemma pr_701 : Nat.Prime 701 := by norm_num
+private lemma pr_739 : Nat.Prime 739 := by norm_num
+private lemma pr_751 : Nat.Prime 751 := by norm_num
+private lemma pr_757 : Nat.Prime 757 := by norm_num
+private lemma pr_769 : Nat.Prime 769 := by norm_num
+private lemma pr_821 : Nat.Prime 821 := by norm_num
+private lemma pr_827 : Nat.Prime 827 := by norm_num
+private lemma pr_839 : Nat.Prime 839 := by norm_num
+private lemma pr_853 : Nat.Prime 853 := by norm_num
+private lemma pr_859 : Nat.Prime 859 := by norm_num
+private lemma pr_863 : Nat.Prime 863 := by norm_num
+private lemma pr_881 : Nat.Prime 881 := by norm_num
+private lemma pr_907 : Nat.Prime 907 := by norm_num
+private lemma pr_941 : Nat.Prime 941 := by norm_num
+private lemma pr_953 : Nat.Prime 953 := by norm_num
+private lemma pr_991 : Nat.Prime 991 := by norm_num
+private lemma pr_1019 : Nat.Prime 1019 := by norm_num
+private lemma pr_1091 : Nat.Prime 1091 := by norm_num
+private lemma pr_1151 : Nat.Prime 1151 := by norm_num
+private lemma pr_1163 : Nat.Prime 1163 := by norm_num
+private lemma pr_1193 : Nat.Prime 1193 := by norm_num
+private lemma pr_1321 : Nat.Prime 1321 := by norm_num
+private lemma pr_1373 : Nat.Prime 1373 := by norm_num
+private lemma pr_1483 : Nat.Prime 1483 := by norm_num
+private lemma pr_1601 : Nat.Prime 1601 := by norm_num
+private lemma pr_1669 : Nat.Prime 1669 := by norm_num
+private lemma pr_1697 : Nat.Prime 1697 := by norm_num
+private lemma pr_2647 : Nat.Prime 2647 := by norm_num
+private lemma pr_2683 : Nat.Prime 2683 := by norm_num
+private lemma pr_2897 : Nat.Prime 2897 := by norm_num
+private lemma pr_3389 : Nat.Prime 3389 := by norm_num
+private lemma pr_3413 : Nat.Prime 3413 := by norm_num
+private lemma pr_3739 : Nat.Prime 3739 := by norm_num
+private lemma pr_4129 : Nat.Prime 4129 := by norm_num
+private lemma pr_4177 : Nat.Prime 4177 := by norm_num
+private lemma pr_4289 : Nat.Prime 4289 := by norm_num
+private lemma pr_4397 : Nat.Prime 4397 := by norm_num
+private lemma pr_4603 : Nat.Prime 4603 := by norm_num
+private lemma pr_5153 : Nat.Prime 5153 := by norm_num
+private lemma pr_6113 : Nat.Prime 6113 := by norm_num
+private lemma pr_6581 : Nat.Prime 6581 := by norm_num
+private lemma pr_6763 : Nat.Prime 6763 := by norm_num
+private lemma pr_6827 : Nat.Prime 6827 := by norm_num
+private lemma pr_6841 : Nat.Prime 6841 := by norm_num
+private lemma pr_7457 : Nat.Prime 7457 := by norm_num
+private lemma pr_7681 : Nat.Prime 7681 := by norm_num
+private lemma pr_7883 : Nat.Prime 7883 := by norm_num
+private lemma pr_8929 : Nat.Prime 8929 := by norm_num
+private lemma pr_11489 : Nat.Prime 11489 := by norm_num
+private lemma pr_11863 : Nat.Prime 11863 := by norm_num
+private lemma pr_13681 : Nat.Prime 13681 := by norm_num
+private lemma pr_15329 : Nat.Prime 15329 := by norm_num
+private lemma pr_16097 : Nat.Prime 16097 := by norm_num
+private lemma pr_22433 : Nat.Prime 22433 := by norm_num
+private lemma pr_23873 : Nat.Prime 23873 := by norm_num
+private lemma pr_25601 : Nat.Prime 25601 := by norm_num
+private lemma pr_27361 : Nat.Prime 27361 := by norm_num
+private lemma pr_27617 : Nat.Prime 27617 := by norm_num
+private lemma pr_30113 : Nat.Prime 30113 := by norm_num
+private lemma pr_30497 : Nat.Prime 30497 := by norm_num
+private lemma pr_32609 : Nat.Prime 32609 := by norm_num
+private lemma pr_32771 : Nat.Prime 32771 := by norm_num
+private lemma pr_33851 : Nat.Prime 33851 := by norm_num
+private lemma pr_33889 : Nat.Prime 33889 := by norm_num
+private lemma pr_34913 : Nat.Prime 34913 := by norm_num
+private lemma pr_37057 : Nat.Prime 37057 := by norm_num
+private lemma pr_38113 : Nat.Prime 38113 := by norm_num
+private lemma pr_38177 : Nat.Prime 38177 := by norm_num
+private lemma pr_39233 : Nat.Prime 39233 := by norm_num
+private lemma pr_40577 : Nat.Prime 40577 := by norm_num
+private lemma pr_40961 : Nat.Prime 40961 := by norm_num
+private lemma pr_41729 : Nat.Prime 41729 := by norm_num
+private lemma pr_43627 : Nat.Prime 43627 := by norm_num
+private lemma pr_43969 : Nat.Prime 43969 := by norm_num
+private lemma pr_47297 : Nat.Prime 47297 := by norm_num
+private lemma pr_58049 : Nat.Prime 58049 := by norm_num
+private lemma pr_64609 : Nat.Prime 64609 := by norm_num
+private lemma pr_65537 : Nat.Prime 65537 := by norm_num
+private lemma pr_65809 : Nat.Prime 65809 := by norm_num
+private lemma pr_72673 : Nat.Prime 72673 := by norm_num
+private lemma pr_75323 : Nat.Prime 75323 := by norm_num
+private lemma pr_75641 : Nat.Prime 75641 := by norm_num
+private lemma pr_79393 : Nat.Prime 79393 := by norm_num
+private lemma pr_94529 : Nat.Prime 94529 := by norm_num
+private lemma pr_99233 : Nat.Prime 99233 := by norm_num
+private lemma pr_118529 : Nat.Prime 118529 := by norm_num
+private lemma pr_122561 : Nat.Prime 122561 := by norm_num
+private lemma pr_129313 : Nat.Prime 129313 := by norm_num
+private lemma pr_131489 : Nat.Prime 131489 := by norm_num
+private lemma pr_131617 : Nat.Prime 131617 := by norm_num
+private lemma pr_164449 : Nat.Prime 164449 := by norm_num
+private lemma pr_166081 : Nat.Prime 166081 := by norm_num
+private lemma pr_182561 : Nat.Prime 182561 := by norm_num
+private lemma pr_203617 : Nat.Prime 203617 := by norm_num
+private lemma pr_211441 : Nat.Prime 211441 := by norm_num
+private lemma pr_261761 : Nat.Prime 261761 := by norm_num
+private lemma pr_275393 : Nat.Prime 275393 := by norm_num
+private lemma pr_279121 : Nat.Prime 279121 := by norm_num
+private lemma pr_348833 : Nat.Prime 348833 := by norm_num
+private lemma pr_383521 : Nat.Prime 383521 := by norm_num
+private lemma pr_422881 : Nat.Prime 422881 := by norm_num
+private lemma pr_451937 : Nat.Prime 451937 := by norm_num
+private lemma pr_558241 : Nat.Prime 558241 := by norm_num
+private lemma pr_590593 : Nat.Prime 590593 := by norm_num
+private lemma pr_611393 : Nat.Prime 611393 := by norm_num
+private lemma pr_686177 : Nat.Prime 686177 := by norm_num
+private lemma pr_720961 : Nat.Prime 720961 := by norm_num
+private lemma pr_744721 : Nat.Prime 744721 := by norm_num
+private lemma pr_782209 : Nat.Prime 782209 := by norm_num
+private lemma pr_784961 : Nat.Prime 784961 := by norm_num
 private lemma pr_1211489 : Nat.Prime 1211489 := by
   refine prime_of_lucas 1211489 3 (by decide) (by decide +kernel) [2, 17, 131] ?_ (prod_dvd_cov 1211488 [2, 17, 131] [5, 2, 1] (by decide +kernel) ?_)
   · intro q hq

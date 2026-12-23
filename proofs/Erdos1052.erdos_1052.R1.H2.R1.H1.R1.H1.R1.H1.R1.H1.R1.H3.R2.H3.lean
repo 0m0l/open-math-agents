@@ -50,261 +50,98 @@ lemma wt_lower (near : Bool) {p : ℕ} (hp : 5 ≤ p) : 1 + 1/(p : ℚ) ≤ weig
   field_simp
   nlinarith
 
+lemma lb {c p : ℕ} (X : ℕ) (hp : p.Prime) (hd : c ∣ p+1)
+    (h : ∀ q < X, c ∣ q+1 → q.Prime → q ∈ [19,29,59,13,43,103,67,137,173,61,257,281] := by decide +kernel) :
+    X ≤ p ∨ p ∈ [19,29,59,13,43,103,67,137,173,61,257,281] := by
+  by_contra! hc
+  exact hc.2 (h p (by omega) hd hp)
+
 lemma step (near : Bool) {c p : ℕ} (hc : 5 ≤ c) (hp : p.Prime) (hd : c ∣ p+1)
     (h19 : p ≠ 19) (hfar : near = false → p ≠ 29 ∧ p ≠ 59)
     (hdbl : 2*c ≤ p+1) : (1+1/(c : ℚ))*weight near p ≤ weight near c := by
   have hm (j : ℕ) (h : j ≤ p) (hj : 2 ≤ j) : weight near p ≤ cap j :=
     (wt_upper near _).trans (cap_antitone hj h)
+  have fin (X : ℕ) (hj : X ≤ p) (hn : (1+1/(c:ℚ))*cap X ≤ weight near c) (hX : 2 ≤ X := by norm_num) :=
+    (mul_le_mul_of_nonneg_left (hm X hj hX) (by positivity)).trans hn
   by_cases h5 : c = 5
   · subst c
     cases near with
     | false =>
       obtain ⟨hn29,hn59⟩ := hfar rfl
-      have hj : 79 ≤ p := by
-        by_contra! h
-        obtain ⟨k,hk⟩ := hd
-        have hkl : 2 ≤ k := by omega
-        have hku : k ≤ 15 := by omega
-        have hpval : p = 5*k-1 := by omega
-        rw [hpval] at hp
-        interval_cases k <;> first | omega | norm_num at hp
-      have hb := mul_le_mul_of_nonneg_left (hm 79 hj (by decide)) (show 0 ≤ 1+1/(5:ℚ) by norm_num)
-      exact hb.trans (by norm_num [weight,cap])
+      exact fin 79 (by have := lb 79 hp hd; simp at this; omega) (by norm_num [weight,cap])
     | true =>
       by_cases hp29 : p = 29
       · subst p; norm_num [weight,cap]
-      have hj : 59 ≤ p := by
-        by_contra! h
-        obtain ⟨k,hk⟩ := hd
-        have hkl : 2 ≤ k := by omega
-        have hku : k ≤ 11 := by omega
-        have hpval : p = 5*k-1 := by omega
-        rw [hpval] at hp
-        interval_cases k <;> first | omega | norm_num at hp
-      have hb := mul_le_mul_of_nonneg_left (hm 59 hj (by decide)) (show 0 ≤ 1+1/(5:ℚ) by norm_num)
-      exact hb.trans (by norm_num [weight,cap])
+      exact fin 59 (by have := lb 59 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h7 : c = 7
   · subst c
     by_cases hp13 : p = 13
     · subst p; norm_num [weight,cap]
-    have hj : 27 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 3 := by omega
-      have hpval : p = 7*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 27 hj (by decide)) (show 0 ≤ 1+1/(7:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 27 (by have := lb 27 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h11 : c = 11
   · subst c
     by_cases hp43 : p = 43
     · subst p; norm_num [weight,cap]
-    have hj : 87 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 7 := by omega
-      have hpval : p = 11*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 87 hj (by decide)) (show 0 ≤ 1+1/(11:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 87 (by have := lb 87 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h13 : c = 13
   · subst c
     by_cases hp103 : p = 103
     · subst p; norm_num [weight,cap]
-    have hj : 155 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 11 := by omega
-      have hpval : p = 13*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 155 hj (by decide)) (show 0 ≤ 1+1/(13:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 155 (by have := lb 155 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h17 : c = 17
   · subst c
     by_cases hp67 : p = 67
     · subst p; norm_num [weight,cap]
-    have hj : 101 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 5 := by omega
-      have hpval : p = 17*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 101 hj (by decide)) (show 0 ≤ 1+1/(17:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 101 (by have := lb 101 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h23 : c = 23
   · subst c
     by_cases hp137 : p = 137
     · subst p; norm_num [weight,cap]
-    have hj : 183 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 7 := by omega
-      have hpval : p = 23*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 183 hj (by decide)) (show 0 ≤ 1+1/(23:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 183 (by have := lb 183 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h29 : c = 29
   · subst c
     by_cases hp173 : p = 173
     · subst p; norm_num [weight,cap]
-    have hj : 347 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 11 := by omega
-      have hpval : p = 29*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 347 hj (by decide)) (show 0 ≤ 1+1/(29:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 347 (by have := lb 347 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h31 : c = 31
   · subst c
     by_cases hp61 : p = 61
     · subst p; norm_num [weight,cap]
-    have hj : 123 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 3 := by omega
-      have hpval : p = 31*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 123 hj (by decide)) (show 0 ≤ 1+1/(31:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 123 (by have := lb 123 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h43 : c = 43
   · subst c
     by_cases hp257 : p = 257
     · subst p; norm_num [weight,cap]
-    have hj : 343 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 7 := by omega
-      have hpval : p = 43*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 343 hj (by decide)) (show 0 ≤ 1+1/(43:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 343 (by have := lb 343 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h47 : c = 47
   · subst c
     by_cases hp281 : p = 281
     · subst p; norm_num [weight,cap]
-    have hj : 375 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 7 := by omega
-      have hpval : p = 47*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 375 hj (by decide)) (show 0 ≤ 1+1/(47:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 375 (by have := lb 375 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h61 : c = 61
   · subst c
-    have hj : 487 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 7 := by omega
-      have hpval : p = 61*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 487 hj (by decide)) (show 0 ≤ 1+1/(61:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 487 (by have := lb 487 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h67 : c = 67
   · subst c
-    have hj : 267 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 3 := by omega
-      have hpval : p = 67*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 267 hj (by decide)) (show 0 ≤ 1+1/(67:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 267 (by have := lb 267 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h103 : c = 103
   · subst c
-    have hj : 617 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 5 := by omega
-      have hpval : p = 103*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 617 hj (by decide)) (show 0 ≤ 1+1/(103:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 617 (by have := lb 617 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h127 : c = 127
   · subst c
-    have hj : 761 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 5 := by omega
-      have hpval : p = 127*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 761 hj (by decide)) (show 0 ≤ 1+1/(127:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 761 (by have := lb 761 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h137 : c = 137
   · subst c
-    have hj : 547 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 3 := by omega
-      have hpval : p = 137*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 547 hj (by decide)) (show 0 ≤ 1+1/(137:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 547 (by have := lb 547 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h173 : c = 173
   · subst c
-    have hj : 691 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 3 := by omega
-      have hpval : p = 173*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 691 hj (by decide)) (show 0 ≤ 1+1/(173:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 691 (by have := lb 691 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h257 : c = 257
   · subst c
-    have hj : 1541 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 5 := by omega
-      have hpval : p = 257*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 1541 hj (by decide)) (show 0 ≤ 1+1/(257:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 1541 (by have := lb 1541 hp hd; simp at this; omega) (by norm_num [weight,cap])
   by_cases h281 : c = 281
   · subst c
-    have hj : 1123 ≤ p := by
-      by_contra! h
-      obtain ⟨k,hk⟩ := hd
-      have hkl : 2 ≤ k := by omega
-      have hku : k ≤ 3 := by omega
-      have hpval : p = 281*k-1 := by omega
-      rw [hpval] at hp
-      interval_cases k <;> first | omega | norm_num at hp
-    have hb := mul_le_mul_of_nonneg_left (hm 1123 hj (by decide)) (show 0 ≤ 1+1/(281:ℚ) by norm_num)
-    exact hb.trans (by norm_num [weight,cap])
+    exact fin 1123 (by have := lb 1123 hp hd; simp at this; omega) (by norm_num [weight,cap])
   have h3 : c ≠ 3 := by omega
   have he : weight near c = cap c := by unfold weight; split <;> first | rfl | omega
   rw [he]
