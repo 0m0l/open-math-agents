@@ -77,10 +77,10 @@ noncomputable def heckeValue (p : ℕ) (hp : 0 < p)
     (p : ℂ) * wp x (torsionPoint N (a * u + b * N * v) (a * N + b * p) x)
 
 /-- Can a single function of `τ,z` for each prime recover the Hecke values
-at all nonzero torsion specializations at all positive levels? -/
+at all nonzero torsion specializations at each fixed positive level `N`? -/
 theorem main :
-    ∀ (p : ℕ) (hp : p.Prime), ∃ F : ℍ → ℂ → ℂ,
-      ∀ (N : ℕ) (a b : ℤ) (τ : ℍ), 0 < N →
+    ∀ (p : ℕ) (hp : p.Prime) (N : ℕ), 0 < N → ∃ F : ℍ → ℂ → ℂ,
+      ∀ (a b : ℤ) (τ : ℍ),
         torsionPoint N a b τ ∉ (periods τ).lattice →
         F τ (torsionPoint N a b τ) = heckeValue p hp.pos N a b τ := by
   sorry
