@@ -4,11 +4,12 @@ import Mathlib
 -- Step oeis-a306334.R1.H2: hypothesis H2 of reduction oeis-a306334.R1
 -- Credit: @noaholland
 --
--- This step follows at once from oeis-a306334,
--- already proved by @xor2k (proofs/oeis-a306334.lean).
--- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @xor2k and the sources it names). Only the final
--- theorem is new.
+-- This step follows from oeis-a306334, already proved by @xor2k (proofs/oeis-a306334.lean).
+-- The counting part in namespace A306334 (the finsets W and Q, their cardinalities f and q, and
+-- 2 a(k+1) = f + q) is taken from that proof (credit @xor2k and the sources it names); the shorter
+-- proofs of the recurrences and initial values, and the final theorem, which proves the
+-- generating-function identity H2 directly, are new.
+
 
 /-!
 Proof of Kotesovec's conjectures for A306334. Valid bond lists are enumerated by explicit
@@ -27,9 +28,6 @@ theorem mem_allowed (c x : ℕ) : x ∈ allowed c ↔ (x = 1 ∨ x = 2 ∨ x = 3
   simp only [allowed, Finset.mem_filter, Finset.mem_range]
   omega
 
-theorem allowed1 : allowed 1 = {1, 2, 3} := by decide
-theorem allowed2 : allowed 2 = {1, 2} := by decide
-theorem allowed3 : allowed 3 = {1} := by decide
 
 def Ent (l : List ℕ) : Prop := ∀ x ∈ l, x = 1 ∨ x = 2 ∨ x = 3
 
@@ -325,144 +323,43 @@ theorem two_mul_card (m : ℕ) :
 theorem two_a (k : ℕ) : 2 * a (k + 1) = f k 1 + q k 1 := by
   rw [card_quot, Nat.add_sub_cancel, two_mul_card, card_W, card_Q]
 
-theorem f1 (m : ℕ) : f (m + 1) 1 = f m 1 + f m 2 + f m 3 := by
-  rw [f, allowed1]; simp [Finset.sum_insert]; ring
-theorem f2 (m : ℕ) : f (m + 1) 2 = f m 1 + f m 2 := by
-  rw [f, allowed2]; simp [Finset.sum_insert]
-theorem f3 (m : ℕ) : f (m + 1) 3 = f m 1 := by
-  rw [f, allowed3]; simp
-theorem q1 (m : ℕ) : q (m + 2) 1 = q m 1 + q m 2 + q m 3 := by
-  rw [q, allowed1]; simp [Finset.sum_insert]; ring
-theorem q2 (m : ℕ) : q (m + 2) 2 = q m 1 + q m 2 := by
-  rw [q, allowed2]; simp [Finset.sum_insert]
-theorem q3 (m : ℕ) : q (m + 2) 3 = q m 1 := by
-  rw [q, allowed3]; simp
-
 theorem ft (m : ℕ) : f (m + 3) 1 + f m 1 = 2 * f (m + 2) 1 + f (m + 1) 1 := by
-  have e1 : f (m + 3) 1 = f (m + 2) 1 + f (m + 2) 2 + f (m + 2) 3 := f1 (m + 2)
-  have e2 : f (m + 2) 2 = f (m + 1) 1 + f (m + 1) 2 := f2 (m + 1)
-  have e3 : f (m + 2) 3 = f (m + 1) 1 := f3 (m + 1)
-  have e4 : f (m + 2) 1 = f (m + 1) 1 + f (m + 1) 2 + f (m + 1) 3 := f1 (m + 1)
-  have e5 := f1 m
-  have e6 := f2 m
-  have e7 := f3 m
+  simp [f, allowed, Finset.sum_filter, Finset.sum_range_succ]
   omega
 
 theorem qt (m : ℕ) : q (m + 6) 1 + q m 1 = 2 * q (m + 4) 1 + q (m + 2) 1 := by
-  have e1 : q (m + 6) 1 = q (m + 4) 1 + q (m + 4) 2 + q (m + 4) 3 := q1 (m + 4)
-  have e2 : q (m + 4) 2 = q (m + 2) 1 + q (m + 2) 2 := q2 (m + 2)
-  have e3 : q (m + 4) 3 = q (m + 2) 1 := q3 (m + 2)
-  have e4 : q (m + 4) 1 = q (m + 2) 1 + q (m + 2) 2 + q (m + 2) 3 := q1 (m + 2)
-  have e5 := q1 m
-  have e6 := q2 m
-  have e7 := q3 m
+  simp [q, allowed, Finset.sum_filter, Finset.sum_range_succ]
   omega
 
 theorem rec (k : ℕ) : a (k + 10) + 5 * a (k + 7) + a (k + 6) + 2 * a (k + 4) + a (k + 1) =
     2 * a (k + 9) + 3 * a (k + 8) + 3 * a (k + 3) + a (k + 2) := by
-  have a1 : 2 * a (k + 1) = f k 1 + q k 1 := two_a k
-  have a2 : 2 * a (k + 2) = f (k + 1) 1 + q (k + 1) 1 := two_a (k + 1)
-  have a3 : 2 * a (k + 3) = f (k + 2) 1 + q (k + 2) 1 := two_a (k + 2)
-  have a4 : 2 * a (k + 4) = f (k + 3) 1 + q (k + 3) 1 := two_a (k + 3)
-  have a6 : 2 * a (k + 6) = f (k + 5) 1 + q (k + 5) 1 := two_a (k + 5)
-  have a7 : 2 * a (k + 7) = f (k + 6) 1 + q (k + 6) 1 := two_a (k + 6)
-  have a8 : 2 * a (k + 8) = f (k + 7) 1 + q (k + 7) 1 := two_a (k + 7)
-  have a9 : 2 * a (k + 9) = f (k + 8) 1 + q (k + 8) 1 := two_a (k + 8)
-  have a10 : 2 * a (k + 10) = f (k + 9) 1 + q (k + 9) 1 := two_a (k + 9)
-  have t0 : f (k + 3) 1 + f k 1 = 2 * f (k + 2) 1 + f (k + 1) 1 := ft k
-  have t2 : f (k + 5) 1 + f (k + 2) 1 = 2 * f (k + 4) 1 + f (k + 3) 1 := ft (k + 2)
-  have t4 : f (k + 7) 1 + f (k + 4) 1 = 2 * f (k + 6) 1 + f (k + 5) 1 := ft (k + 4)
-  have t6 : f (k + 9) 1 + f (k + 6) 1 = 2 * f (k + 8) 1 + f (k + 7) 1 := ft (k + 6)
-  have p0 : q (k + 6) 1 + q k 1 = 2 * q (k + 4) 1 + q (k + 2) 1 := qt k
-  have p1 : q (k + 7) 1 + q (k + 1) 1 = 2 * q (k + 5) 1 + q (k + 3) 1 := qt (k + 1)
-  have p2 : q (k + 8) 1 + q (k + 2) 1 = 2 * q (k + 6) 1 + q (k + 4) 1 := qt (k + 2)
-  have p3 : q (k + 9) 1 + q (k + 3) 1 = 2 * q (k + 7) 1 + q (k + 5) 1 := qt (k + 3)
+  have := two_a k; have := two_a (k + 1); have := two_a (k + 2); have := two_a (k + 3)
+  have := two_a (k + 5); have := two_a (k + 6); have := two_a (k + 7); have := two_a (k + 8)
+  have := two_a (k + 9); have := ft k; have := ft (k + 2); have := ft (k + 4); have := ft (k + 6)
+  have := qt k; have := qt (k + 1); have := qt (k + 2); have := qt (k + 3)
+  ring_nf at *
   omega
 
 theorem vals : a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 4 ∧ a 4 = 10 ∧ a 5 = 18 ∧ a 6 = 42 ∧ a 7 = 84 ∧
     a 8 = 192 ∧ a 9 = 409 := by
-  have h0 : f 0 1 + q 0 1 = 2 * 1 := by decide
-  have h1 : f 1 1 + q 1 1 = 2 * 3 := by decide
-  have h2 : f 2 1 + q 2 1 = 2 * 4 := by decide
-  have h3 : f 3 1 + q 3 1 = 2 * 10 := by decide
-  have h4 : f 4 1 + q 4 1 = 2 * 18 := by decide
-  have h5 : f 5 1 + q 5 1 = 2 * 42 := by decide
-  have h6 : f 6 1 + q 6 1 = 2 * 84 := by decide
-  have h7 : f 7 1 + q 7 1 = 2 * 192 := by decide
-  have h8 : f 8 1 + q 8 1 = 2 * 409 := by decide
-  have g0 : 2 * a 1 = f 0 1 + q 0 1 := two_a 0
-  have g1 : 2 * a 2 = f 1 1 + q 1 1 := two_a 1
-  have g2 : 2 * a 3 = f 2 1 + q 2 1 := two_a 2
-  have g3 : 2 * a 4 = f 3 1 + q 3 1 := two_a 3
-  have g4 : 2 * a 5 = f 4 1 + q 4 1 := two_a 4
-  have g5 : 2 * a 6 = f 5 1 + q 5 1 := two_a 5
-  have g6 : 2 * a 7 = f 6 1 + q 6 1 := two_a 6
-  have g7 : 2 * a 8 = f 7 1 + q 7 1 := two_a 7
-  have g8 : 2 * a 9 = f 8 1 + q 8 1 := two_a 8
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+  simp only [show ∀ k, a (k + 1) = (f k 1 + q k 1) / 2 from fun k => by have := two_a k; omega]
+  decide
 
 end A306334
 
-open OMA.S_oeis_a306334 in
-theorem OMAParent.parentSolution : type_of% @OMA.S_oeis_a306334.main := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-    have h := A306334.rec k
-    simp only [show k + 10 - 1 = k + 9 from rfl, show k + 10 - 2 = k + 8 from rfl,
-      show k + 10 - 3 = k + 7 from rfl, show k + 10 - 4 = k + 6 from rfl,
-      show k + 10 - 6 = k + 4 from rfl, show k + 10 - 7 = k + 3 from rfl,
-      show k + 10 - 8 = k + 2 from rfl, show k + 10 - 9 = k + 1 from rfl]
-    omega
-  · obtain ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9⟩ := A306334.vals
-    have hA : (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) + 1) =
-        PowerSeries.mk (fun n => if n = 0 then (1 : ℚ) else (a n : ℚ)) := by
-      ext n
-      rcases n with _ | n <;> simp
-    rw [hA]
-    set A : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (1 : ℚ) else (a n : ℚ)) with hAdef
-    have c2 : (PowerSeries.C (2 : ℚ) : PowerSeries ℚ) = 2 := map_ofNat PowerSeries.C 2
-    have c3 : (PowerSeries.C (3 : ℚ) : PowerSeries ℚ) = 3 := map_ofNat PowerSeries.C 3
-    have c5 : (PowerSeries.C (5 : ℚ) : PowerSeries ℚ) = 5 := map_ofNat PowerSeries.C 5
-    have hD : A * ((1 - 2 * PowerSeries.X - PowerSeries.X ^ 2 + PowerSeries.X ^ 3) *
-          (1 - 2 * PowerSeries.X ^ 2 - PowerSeries.X ^ 4 + PowerSeries.X ^ 6)) =
-        A - PowerSeries.C (2 : ℚ) * (A * PowerSeries.X ^ 1)
-          - PowerSeries.C (3 : ℚ) * (A * PowerSeries.X ^ 2)
-          + PowerSeries.C (5 : ℚ) * (A * PowerSeries.X ^ 3) + A * PowerSeries.X ^ 4
-          + PowerSeries.C (2 : ℚ) * (A * PowerSeries.X ^ 6)
-          - PowerSeries.C (3 : ℚ) * (A * PowerSeries.X ^ 7) - A * PowerSeries.X ^ 8
-          + A * PowerSeries.X ^ 9 := by
-      rw [c2, c3, c5]; ring
-    have hN : (1 - PowerSeries.X - 2 * PowerSeries.X ^ 2 - PowerSeries.X ^ 4
-          + 2 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6 - PowerSeries.X ^ 7 : PowerSeries ℚ) =
-        PowerSeries.X ^ 0 - PowerSeries.X ^ 1 - (PowerSeries.X ^ 2 + PowerSeries.X ^ 2)
-          - PowerSeries.X ^ 4 + (PowerSeries.X ^ 5 + PowerSeries.X ^ 5) + PowerSeries.X ^ 6
-          - PowerSeries.X ^ 7 := by
-      ring
-    rw [hD, hN]
-    ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_X_pow, hAdef, PowerSeries.coeff_mk]
-    rcases lt_or_ge n 10 with hn | hn
-    · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6, v7, v8, v9] <;> norm_num
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-      have h := A306334.rec k
-      have h' : ((a (k + 10) : ℚ) + 5 * a (k + 7) + a (k + 6) + 2 * a (k + 4) + a (k + 1) =
-          2 * a (k + 9) + 3 * a (k + 8) + 3 * a (k + 3) + a (k + 2)) := by exact_mod_cast h
-      simp only [show k + 10 - 1 = k + 9 from rfl, show k + 10 - 2 = k + 8 from rfl,
-        show k + 10 - 3 = k + 7 from rfl, show k + 10 - 4 = k + 6 from rfl,
-        show k + 10 - 6 = k + 4 from rfl, show k + 10 - 7 = k + 3 from rfl,
-        show k + 10 - 8 = k + 2 from rfl, show k + 10 - 9 = k + 1 from rfl,
-        show ¬ (k + 10 = 0) by omega, show ¬ (k + 9 = 0) by omega, show ¬ (k + 8 = 0) by omega,
-        show ¬ (k + 7 = 0) by omega, show ¬ (k + 6 = 0) by omega, show ¬ (k + 4 = 0) by omega,
-        show ¬ (k + 3 = 0) by omega, show ¬ (k + 2 = 0) by omega, show ¬ (k + 1 = 0) by omega,
-        show ¬ (k + 10 = 1) by omega, show ¬ (k + 10 = 2) by omega, show ¬ (k + 10 = 4) by omega,
-        show ¬ (k + 10 = 5) by omega, show ¬ (k + 10 = 6) by omega, show ¬ (k + 10 = 7) by omega,
-        show (1 ≤ k + 10) by omega, show (2 ≤ k + 10) by omega, show (3 ≤ k + 10) by omega,
-        show (4 ≤ k + 10) by omega, show (6 ≤ k + 10) by omega, show (7 ≤ k + 10) by omega,
-        show (8 ≤ k + 10) by omega, show (9 ≤ k + 10) by omega, if_true, if_false]
-      linarith
+open PowerSeries
 
 theorem OMA.solution : OMA.R_oeis_a306334_R1.H2 := by
-  have hp := OMAParent.parentSolution
-  unfold OMA.R_oeis_a306334_R1.H2
-  exact hp.2
+  show _ = _
+  rw [show ∀ A : ℚ⟦X⟧, A * ((1 - 2 * X - X ^ 2 + X ^ 3) * (1 - 2 * X ^ 2 - X ^ 4 + X ^ 6)) =
+    A - 2 • A * X ^ 1 - 3 • A * X ^ 2 + 5 • A * X ^ 3 + A * X ^ 4 + 2 • A * X ^ 6 - 3 • A * X ^ 7
+      - A * X ^ 8 + A * X ^ 9 by intro; ring]
+  ext n
+  simp only [map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X, two_mul]
+  rcases lt_or_ge n 10 with h | h
+  · interval_cases n <;> norm_num [A306334.vals]
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' h
+    have := A306334.rec k
+    qify at this
+    simp
+    linarith

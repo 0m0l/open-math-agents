@@ -1,296 +1,224 @@
 import OMAStatements.S_mo_140747
-import Mathlib.Logic.Equiv.Defs
-
-/-!
-# Proof of MathOverflow 140747 — Fibration and Cofibration of the Object Functor for Groupoid Objects
-
-Pure constructive proof (zero `Classical.choice`) of all six clauses of `OMA.S_mo_140747.main`:
-1. `dom : Arr_E(C) → C` is a Cartesian fibration for any OFS `(E, M)` on `C`;
-2. `E` is closed under pushouts, `dom : Arr_E(C) → C` is a coCartesian opfibration,
-   and pushout along `! : X → 1` yields the reflection onto group objects;
-3. `pullbackGpd G f` is a strict Cartesian lift for `Ob : Gpd → Type`;
-4. `higginsGpd G f` is a strict coCartesian lift for `Ob : Gpd → Type`;
-5. `freeLoopGen` in `higginsGpd intervalGpd (fun _ => PUnit.unit)` has infinite order;
-6. `dom : Arr_Mono(FinSet) → FinSet` is not a Cartesian fibration.
--/
-
-namespace OMA.P_mo_140747
+import Mathlib.Tactic
 
 open OMA.S_mo_140747
 
-/-! ### 1. OFS Fibration (`dom : Arr_E(C) → C`) -/
+namespace OMA.P_mo_140747
 
-private theorem ofs_dom_fibration (C : SmallCat) (F : OFS C) :
-    IsDomFibration C F.isE := by
-  intro p X' f
-  rcases F.factor (C.comp p.mor f) with ⟨I, e, m, he, hm, hme⟩
-  refine ⟨⟨X', I, e, he⟩, rfl, ⟨f, m, hme.symm⟩, rfl, ?_⟩
-  intro q ψ h htop
-  have hsq : C.comp m (C.comp e h) = C.comp ψ.bot q.mor := by
-    rw [← C.comp_assoc, hme, C.comp_assoc, htop, ψ.comm]
-  rcases F.orth q.mem hm (C.comp e h) ψ.bot hsq with ⟨w, hw1, hw2, hwuniq⟩
-  refine ⟨w, hw1.symm, hw2, ?_⟩
-  intro w' hw1' hw2'
-  exact hwuniq w' hw1'.symm hw2'
+theorem fib (C : SmallCat) (F : OFS C) : IsDomFibration C F.isE := by
+  intro p X f
+  obtain ⟨I, e, m, he, hm, h⟩ := F.factor (C.comp p.mor f)
+  refine ⟨⟨X, I, e, he⟩, rfl, ⟨f, m, h.symm⟩, rfl, ?_⟩
+  intro q ψ k hk
+  change C.comp f k = ψ.top at hk
+  have hc : C.comp m (C.comp e k) = C.comp ψ.bot q.mor := by
+    rw [← C.comp_assoc, h, C.comp_assoc, hk, ψ.comm]
+  obtain ⟨w, hw, hw', hu⟩ := F.orth q.mem hm (C.comp e k) ψ.bot hc
+  exact ⟨w, hw.symm, hw', fun w' h₁ h₂ => hu w' h₁.symm h₂⟩
 
-/-! ### 2. OFS Pushout Closure, Opfibration, and Group-Object Reflection -/
-
-private theorem ofs_pushout_isE (C : SmallCat) (F : OFS C)
-    {X Y X' : C.Obj} {p : C.Hom X Y} (hp : F.isE p) (f : C.Hom X X')
-    (po : Pushout C p f) : F.isE po.inr := by
+theorem pushE (C : SmallCat) (F : OFS C) {X Y Z : C.Obj}
+    {p : C.Hom X Y} {f : C.Hom X Z} (he : F.isE p) (P : Pushout C p f) :
+    F.isE P.inr := by
   apply F.left_saturated
   intro A B m hm u v huv
-  have hsq : C.comp m (C.comp u f) = C.comp (C.comp v po.inl) p := by
-    rw [← C.comp_assoc, huv, C.comp_assoc, ← po.comm, ← C.comp_assoc]
-  rcases F.orth hp hm (C.comp u f) (C.comp v po.inl) hsq with ⟨d₀, hd₀1, hd₀2, hd₀uniq⟩
-  rcases po.univ d₀ u hd₀1 with ⟨d, hd1, hd2, hduniq⟩
-  have hmd : C.comp m d = v := by
-    have hcomm : C.comp (C.comp v po.inl) p = C.comp (C.comp v po.inr) f := by
-      rw [C.comp_assoc, C.comp_assoc, po.comm]
-    rcases po.univ (C.comp v po.inl) (C.comp v po.inr) hcomm with ⟨w, _, _, hwuniq⟩
-    have h1 : C.comp m d = w := hwuniq (C.comp m d)
-      (by rw [C.comp_assoc, hd1, hd₀2])
-      (by rw [C.comp_assoc, hd2, huv])
-    have h2 : v = w := hwuniq v rfl rfl
-    exact h1.trans h2.symm
-  refine ⟨d, hd2, hmd, ?_⟩
-  intro d' hd'1 hd'2
-  have hd'0 : C.comp d' po.inl = d₀ := by
-    apply hd₀uniq
-    · rw [C.comp_assoc, po.comm, ← C.comp_assoc, hd'1]
-    · rw [← C.comp_assoc, hd'2]
-  exact hduniq d' hd'0 hd'1
+  have hc : C.comp m (C.comp u f) = C.comp (C.comp v P.inl) p := by
+    rw [← C.comp_assoc, huv, C.comp_assoc, ← P.comm, ← C.comp_assoc]
+  obtain ⟨d, hd, hd', hdu⟩ := F.orth he hm (C.comp u f) (C.comp v P.inl) hc
+  obtain ⟨w, wl, wr, wu⟩ := P.univ d u hd
+  have hl : C.comp (C.comp m w) P.inl = C.comp v P.inl := by
+    rw [C.comp_assoc, wl, hd']
+  have hr : C.comp (C.comp m w) P.inr = C.comp v P.inr := by
+    rw [C.comp_assoc, wr, huv]
+  obtain ⟨t, _, _, ht⟩ := P.univ (C.comp v P.inl) (C.comp v P.inr) (by
+    rw [C.comp_assoc, C.comp_assoc, P.comm])
+  have hw : C.comp m w = v := (ht _ hl hr).trans (ht v rfl rfl).symm
+  refine ⟨w, wr, hw, ?_⟩
+  intro w' h₁ h₂
+  apply wu
+  · apply hdu
+    · rw [C.comp_assoc, P.comm, ← C.comp_assoc, h₁]
+    · rw [← C.comp_assoc, h₂]
+  · exact h₁
 
-private theorem ofs_dom_opfibration (C : SmallCat) (F : OFS C) (hpo : HasPushouts C) :
+theorem opfib (C : SmallCat) (F : OFS C) (hp : HasPushouts C) :
     IsDomOpfibration C F.isE := by
-  intro p X' f
-  rcases hpo p.mor f with ⟨po⟩
-  have hinr : F.isE po.inr := ofs_pushout_isE C F p.mem f po
-  refine ⟨⟨X', po.apex, po.inr, hinr⟩, rfl, ⟨f, po.inl, po.comm.symm⟩, rfl, ?_⟩
-  intro q ψ h htop
-  have hcomm : C.comp ψ.bot p.mor = C.comp (C.comp q.mor h) f := by
-    rw [← ψ.comm, ← htop, C.comp_assoc]
-  rcases po.univ ψ.bot (C.comp q.mor h) hcomm with ⟨w, hw1, hw2, hwuniq⟩
-  refine ⟨w, hw2.symm, hw1, ?_⟩
-  intro w' hw1' hw2'
-  exact hwuniq w' hw2' hw1'.symm
+  intro p X f
+  obtain ⟨P⟩ := hp p.mor f
+  refine ⟨⟨X, P.apex, P.inr, pushE C F p.mem P⟩, rfl, ⟨f, P.inl, P.comm.symm⟩, rfl, ?_⟩
+  intro q ψ h hh
+  change C.comp h f = ψ.top at hh
+  have hc : C.comp ψ.bot p.mor = C.comp (C.comp q.mor h) f := by
+    rw [C.comp_assoc, hh, ψ.comm]
+  obtain ⟨w, wl, wr, wu⟩ := P.univ ψ.bot (C.comp q.mor h) hc
+  exact ⟨w, wr.symm, wl, fun w' h₁ h₂ => wu w' h₂ h₁.symm⟩
 
-private theorem ofs_group_reflection (C : SmallCat) (F : OFS C) (hpo : HasPushouts C)
+theorem reflection (C : SmallCat) (F : OFS C) (hp : HasPushouts C)
     (T : TerminalObj C) : HasGroupObjectReflection C T F.isE := by
   intro p
-  rcases ofs_dom_opfibration C F hpo p T.one (T.bang p.dom) with ⟨gObj, hdom, η, _, hcoCart⟩
-  refine ⟨gObj, hdom, η, ?_⟩
+  obtain ⟨P⟩ := hp p.mor (T.bang p.dom)
+  refine ⟨⟨T.one, P.apex, P.inr, pushE C F p.mem P⟩, rfl,
+    ⟨T.bang p.dom, P.inl, P.comm.symm⟩, ?_⟩
   intro q hq ψ
-  have htop : C.comp (hdom ▸ hq ▸ C.id T.one) η.top = ψ.top := by
-    have huniq : ∀ {A : C.Obj} (hA : A = T.one) (u v : C.Hom p.dom A), u = v := by
-      intro A hA u v; cases hA; exact (T.uniq u).trans (T.uniq v).symm
-    exact huniq hq _ _
-  exact hcoCart q ψ (hdom ▸ hq ▸ C.id T.one) htop
+  let k : C.Hom T.one q.dom := hq ▸ C.id T.one
+  have he : C.comp k (T.bang p.dom) = ψ.top := by
+    have termEq (Z : C.Obj) (e : Z = T.one) (k₁ k₂ : C.Hom p.dom Z) : k₁ = k₂ := by
+      subst Z
+      exact (T.uniq _).trans (T.uniq _).symm
+    exact termEq q.dom hq _ _
+  have hc : C.comp ψ.bot p.mor = C.comp (C.comp q.mor k) (T.bang p.dom) := by
+    rw [C.comp_assoc, he, ψ.comm]
+  obtain ⟨w, wl, wr, wu⟩ := P.univ ψ.bot (C.comp q.mor k) hc
+  exact ⟨w, wr.symm, wl, fun w' h₁ h₂ => wu w' h₂ h₁.symm⟩
 
-/-! ### 3. 1-Categorical Groupoid Fibration (`pullbackGpd`) -/
+theorem pullEquiv (G H : SmallGpd) (X : Type) (f : X → G.Obj) (h : H.Obj → X) :
+    Nonempty (GpdHomOver H (pullbackGpd G f) h ≃ GpdHomOver H G (fun x => f (h x))) := by
+  refine ⟨⟨fun ψ => ⟨ψ.onHom, ψ.map_id, ψ.map_comp⟩,
+    fun ψ => ⟨ψ.onHom, ψ.map_id, ψ.map_comp⟩, ?_, ?_⟩⟩
+  · intro ψ
+    cases ψ
+    rfl
+  · intro ψ
+    cases ψ
+    rfl
 
-private def gpdPullbackEquiv (G H : SmallGpd) (X : Type) (f : X → G.Obj) (h : H.Obj → X) :
-    GpdHomOver H (pullbackGpd G f) h ≃ GpdHomOver H G (fun x => f (h x)) where
-  toFun φ := ⟨φ.onHom, φ.map_id, φ.map_comp⟩
-  invFun ψ := ⟨ψ.onHom, ψ.map_id, ψ.map_comp⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-! ### 4. 1-Categorical Groupoid Opfibration (Higgins' Universal Groupoid `higginsGpd`) -/
-
-private def evalHPath {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
+def pathEval {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
     (φ : GpdHomOver G H (fun x => h (f x))) :
     ∀ {x y : Y}, HPath f x y → H.Hom (h x) (h y)
-  | _, _, .nil y => H.id (h y)
-  | _, _, .cons m rest => H.comp (evalHPath φ rest) (φ.onHom m)
+  | _, _, .nil x => H.id (h x)
+  | _, _, .cons m p => H.comp (pathEval φ p) (φ.onHom m)
 
-private theorem evalHPath_sound {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
-    (φ : GpdHomOver G H (fun x => h (f x))) :
-    ∀ {x y : Y} {p q : HPath f x y}, HRel f p q → evalHPath φ p = evalHPath φ q := by
-  intro x y p q hr
-  induction hr with
-  | id_step p =>
-      change H.comp (evalHPath φ p) (φ.onHom (G.id _)) = evalHPath φ p
-      rw [φ.map_id, H.comp_id]
-  | comp_step m₂ m₁ p =>
-      change H.comp (evalHPath φ p) (φ.onHom (G.comp m₂ m₁)) =
-        H.comp (H.comp (evalHPath φ p) (φ.onHom m₂)) (φ.onHom m₁)
-      rw [φ.map_comp, H.comp_assoc]
-  | cong_cons m _ ih =>
-      change H.comp (evalHPath φ _) (φ.onHom m) = H.comp (evalHPath φ _) (φ.onHom m)
-      rw [ih]
-
-private theorem evalHPath_append {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
-    (φ : GpdHomOver G H (fun x => h (f x))) :
-    ∀ {x y z : Y} (p : HPath f x y) (q : HPath f y z),
-      evalHPath φ (p.append q) = H.comp (evalHPath φ q) (evalHPath φ p) := by
-  intro x y z p q
+theorem eval_append {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
+    (φ : GpdHomOver G H (fun x => h (f x))) {x y z : Y}
+    (p : HPath f x y) (q : HPath f y z) :
+    pathEval φ (p.append q) = H.comp (pathEval φ q) (pathEval φ p) := by
   induction p with
   | nil _ => exact (H.comp_id _).symm
   | cons m rest ih =>
-      change H.comp (evalHPath φ (rest.append q)) (φ.onHom m) =
-        H.comp (evalHPath φ q) (H.comp (evalHPath φ rest) (φ.onHom m))
-      rw [ih, H.comp_assoc]
+    change H.comp (pathEval φ (rest.append q)) (φ.onHom m) = _
+    rw [ih, H.comp_assoc]
+    rfl
 
-private def higginsLift {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
-    (φ : GpdHomOver G H (fun x => h (f x))) : GpdHomOver (higginsGpd G f) H h where
-  onHom p := Quot.lift (evalHPath φ) (fun _ _ hr => evalHPath_sound φ hr) p
+theorem eval_rel {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
+    (φ : GpdHomOver G H (fun x => h (f x))) {x y : Y} {p q : HPath f x y}
+    (r : HRel f p q) : pathEval φ p = pathEval φ q := by
+  induction r with
+  | id_step p =>
+    simp only [pathEval, φ.map_id, H.comp_id]
+  | comp_step m₂ m₁ p =>
+    simp only [pathEval, φ.map_comp, H.comp_assoc]
+  | cong_cons m _ ih =>
+    simp only [pathEval, ih]
+
+def extend {G H : SmallGpd} {Y : Type} {f : G.Obj → Y} {h : Y → H.Obj}
+    (φ : GpdHomOver G H (fun x => h (f x))) :
+    GpdHomOver (higginsGpd G f) H h where
+  onHom := fun p => Quot.lift (pathEval φ) (fun _ _ r => eval_rel φ r) p
   map_id _ := rfl
-  map_comp {a b c} q p := by
-    induction p using Quot.ind with | _ p' =>
-    induction q using Quot.ind with | _ q' =>
-    exact evalHPath_append φ p' q'
+  map_comp q p := by
+    induction p using Quot.ind with | _ p =>
+    induction q using Quot.ind with | _ q =>
+    exact eval_append φ p q
 
-private theorem gpdHomOver_ext {G H : SmallGpd} {u : G.Obj → H.Obj}
-    {φ ψ : GpdHomOver G H u}
-    (h : ∀ {a b : G.Obj} (m : G.Hom a b), φ.onHom m = ψ.onHom m) : φ = ψ := by
-  cases φ; cases ψ
-  congr 1
-  funext a b m
-  exact h m
+theorem hom_ext {G H : SmallGpd} {u : G.Obj → H.Obj} (φ ψ : GpdHomOver G H u)
+    (he : ∀ {a b : G.Obj} (m : G.Hom a b), φ.onHom m = ψ.onHom m) : φ = ψ := by
+  cases φ
+  cases ψ
+  congr
+  exact funext fun a => funext fun b => funext fun m => he m
 
-private def gpdHigginsEquiv (G H : SmallGpd) (Y : Type) (f : G.Obj → Y) (h : Y → H.Obj) :
-    GpdHomOver (higginsGpd G f) H h ≃ GpdHomOver G H (fun x => h (f x)) where
-  toFun Φ := Φ.comp (higginsInj G f)
-  invFun φ := higginsLift φ
-  left_inv Φ := by
-    apply gpdHomOver_ext
-    intro x y p
-    induction p using Quot.ind with | _ p' =>
-    induction p' with
-    | nil y => exact (Φ.map_id y).symm
+theorem univGpd (G H : SmallGpd) (Y : Type) (f : G.Obj → Y) (h : Y → H.Obj) :
+    Nonempty (GpdHomOver (higginsGpd G f) H h ≃ GpdHomOver G H (fun x => h (f x))) := by
+  refine ⟨⟨fun ψ => GpdHomOver.comp ψ (higginsInj G f), extend, ?_, ?_⟩⟩
+  · intro ψ
+    apply hom_ext
+    intro a b p
+    induction p using Quot.ind with | _ p =>
+    change pathEval (GpdHomOver.comp ψ (higginsInj G f)) p = ψ.onHom (Quot.mk _ p)
+    induction p with
+    | nil y => exact (ψ.map_id y).symm
     | cons m rest ih =>
-        exact (congrArg (fun z => H.comp z (Φ.onHom (Quot.mk _ (HPath.cons m (.nil _))))) ih).trans
-          (Φ.map_comp (Quot.mk _ rest) (Quot.mk _ (HPath.cons m (.nil _)))).symm
-  right_inv φ := by
-    apply gpdHomOver_ext
+      change H.comp (pathEval (GpdHomOver.comp ψ (higginsInj G f)) rest)
+        (ψ.onHom ((higginsInj G f).onHom m)) = _
+      rw [ih]
+      exact (ψ.map_comp (Quot.mk _ rest) ((higginsInj G f).onHom m)).symm
+  · intro φ
+    apply hom_ext
     intro a b m
-    exact H.id_comp (φ.onHom m)
+    change H.comp (H.id _) (φ.onHom m) = _
+    exact H.id_comp _
 
-/-! ### 5. Positive Witness: Infinite Order of `freeLoopGen` (`ℤ` Homomorphism) -/
-
-private def intGpd : SmallGpd where
+def intGpd : SmallGpd where
   Obj := PUnit
   Hom _ _ := Int
-  id _ := (0 : Int)
-  comp a b := a + b
-  inv a := -a
-  id_comp _ := by omega
-  comp_id _ := by omega
-  comp_assoc _ _ _ := by omega
-  inv_comp _ := by omega
-  comp_inv _ := by omega
+  id _ := 0
+  comp g f := g + f
+  inv f := -f
+  id_comp := by intros; simp
+  comp_id := by intros; simp
+  comp_assoc := by intros; simp [add_assoc]
+  inv_comp := by intros; simp
+  comp_inv := by intros; simp
 
-private def intervalToInt : GpdHomOver intervalGpd intGpd (fun _ => PUnit.unit) where
-  onHom {a b} _ := match a, b with
-    | false, false => (0 : Int)
-    | true, true => (0 : Int)
-    | false, true => (1 : Int)
-    | true, false => (-1 : Int)
-  map_id a := by cases a <;> rfl
-  map_comp {a b c} _ _ := by cases a <;> cases b <;> cases c <;> rfl
+def bitVal (b : Bool) : Int := if b then 1 else 0
 
-private theorem freeLoopGen_infinite_order (n : Nat) (hn : n ≠ 0) :
+def intFun : GpdHomOver intervalGpd intGpd (fun _ => PUnit.unit) where
+  onHom {a b} _ := bitVal b - bitVal a
+  map_id a := by change bitVal a - bitVal a = 0; omega
+  map_comp {a b c} g f := by
+    change bitVal c - bitVal a = (bitVal c - bitVal b) + (bitVal b - bitVal a)
+    omega
+
+theorem infiniteLoop : ∀ n : Nat, n ≠ 0 →
     gpdPow (higginsGpd intervalGpd (fun _ => PUnit.unit)) freeLoopGen n ≠
       (higginsGpd intervalGpd (fun _ => PUnit.unit)).id PUnit.unit := by
-  let Φ : GpdHomOver (higginsGpd intervalGpd (fun _ => PUnit.unit)) intGpd (fun _ => PUnit.unit) :=
-    higginsLift intervalToInt
-  have hpow : ∀ k : Nat,
-      Φ.onHom (gpdPow (higginsGpd intervalGpd (fun _ => PUnit.unit)) freeLoopGen k) = (k : Int) := by
-    intro k
-    induction k with
-    | zero => exact Φ.map_id PUnit.unit
-    | succ k ih =>
-        exact (Φ.map_comp freeLoopGen
-          (gpdPow (higginsGpd intervalGpd (fun _ => PUnit.unit)) freeLoopGen k)).trans
-          ((congrArg (fun z => (1 : Int) + z) ih).trans (by omega))
-  intro heq
-  have h0 : (n : Int) = 0 := by
-    rw [← hpow n, heq, Φ.map_id PUnit.unit]
-    rfl
+  let φ : GpdHomOver (higginsGpd intervalGpd (fun _ => PUnit.unit)) intGpd id :=
+    extend intFun
+  have hgen : φ.onHom freeLoopGen = (1 : Int) := by rfl
+  have hp : ∀ n : Nat, φ.onHom (gpdPow _ freeLoopGen n) = (n : Int) := by
+    intro n
+    induction n with
+    | zero => exact φ.map_id _
+    | succ n ih =>
+      have step : φ.onHom (gpdPow _ freeLoopGen (n + 1)) =
+        Int.add (φ.onHom freeLoopGen) (φ.onHom (gpdPow _ freeLoopGen n)) :=
+        φ.map_comp freeLoopGen (gpdPow _ freeLoopGen n)
+      have hsum := congrArg₂ Int.add hgen ih
+      exact step.trans (hsum.trans (by
+        change (1 : Int) + (n : Int) = ((n + 1 : Nat) : Int)
+        omega))
+  intro n hn he
+  have hh := hp n
+  have hzero : φ.onHom ((higginsGpd intervalGpd (fun _ => PUnit.unit)).id PUnit.unit) =
+      (0 : Int) := φ.map_id (PUnit.unit : PUnit)
+  have hh' := (congrArg (fun g => φ.onHom g) he).trans hzero
+  have hnat := hh.symm.trans hh'
+  change (n : Int) = 0 at hnat
   omega
 
-/-! ### 6. Negative Witness: `dom : Arr_Mono(FinSet) → FinSet` is NOT a Fibration -/
-
-private theorem mono_not_fibration : ¬ IsDomFibration finSetCat (@isMonoFin) := by
-  intro hFib
-  let p : ArrObj finSetCat (@isMonoFin) :=
-    { dom := (1 : Nat)
-      cod := (2 : Nat)
-      mor := fun _ => (⟨0, by omega⟩ : Fin 2)
-      mem := fun x y _ => by exact Fin.ext (by omega) }
-  let f : finSetCat.Hom (2 : Nat) (1 : Nat) := fun _ => (⟨0, by omega⟩ : Fin 1)
-  rcases hFib p (2 : Nat) f with ⟨p', hdom, φ, _, hCart⟩
-  let q : ArrObj finSetCat (@isMonoFin) :=
-    { dom := (0 : Nat)
-      cod := (2 : Nat)
-      mor := Fin.elim0
-      mem := fun x => Fin.elim0 x }
-  let ψ : ArrHom finSetCat q p :=
-    { top := Fin.elim0
-      bot := fun i => i
-      comm := funext fun x => Fin.elim0 x }
-  let h : finSetCat.Hom (0 : Nat) p'.dom := Fin.elim0
-  have htop : finSetCat.comp φ.top h = ψ.top := funext fun x => Fin.elim0 x
-  rcases hCart q ψ h htop with ⟨w, _, hw2, hwuniq⟩
-  let x0 : Fin p'.dom := hdom ▸ (⟨0, by omega⟩ : Fin 2)
-  let x1 : Fin p'.dom := hdom ▸ (⟨1, by omega⟩ : Fin 2)
-  have hbot_mor : ∀ x : Fin p'.dom, φ.bot (p'.mor x) = (⟨0, by omega⟩ : Fin 2) := by
-    intro x
-    exact (congrFun φ.comm x).symm
-  let w1 : finSetCat.Hom q.cod p'.cod := fun i => if i.val = 0 then p'.mor x0 else w i
-  let w2 : finSetCat.Hom q.cod p'.cod := fun i => if i.val = 0 then p'.mor x1 else w i
-  have hw1_eq : w1 = w := by
-    apply hwuniq w1 (funext fun x => Fin.elim0 x)
-    funext i
-    change φ.bot (if i.val = 0 then p'.mor x0 else w i) = i
-    split
-    · rename_i hi
-      rw [hbot_mor x0]
-      exact Fin.ext hi.symm
-    · exact congrFun hw2 i
-  have hw2_eq : w2 = w := by
-    apply hwuniq w2 (funext fun x => Fin.elim0 x)
-    funext i
-    change φ.bot (if i.val = 0 then p'.mor x1 else w i) = i
-    split
-    · rename_i hi
-      rw [hbot_mor x1]
-      exact Fin.ext hi.symm
-    · exact congrFun hw2 i
-  have hmor_eq : p'.mor x0 = p'.mor x1 := by
-    have h12 : w1 (⟨0, by omega⟩ : Fin 2) = w2 (⟨0, by omega⟩ : Fin 2) := by rw [hw1_eq, hw2_eq]
-    exact h12
-  have hx_eq : x0 = x1 := p'.mem x0 x1 hmor_eq
-  have hval : ∀ {m : Nat} (hd : m = 2),
-      (hd ▸ (⟨0, by omega⟩ : Fin 2) : Fin m) = (hd ▸ (⟨1, by omega⟩ : Fin 2)) → (0 : Nat) = 1 := by
-    intro m hd heq
-    cases hd
-    exact congrArg Fin.val heq
-  exact Nat.noConfusion (hval hdom hx_eq)
-
-/-! ### 7. Assembly of `OMA.S_mo_140747.main` -/
-
-theorem proofMain :
-    (∀ (C : SmallCat) (F : OFS C), IsDomFibration C F.isE) ∧
-    (∀ (C : SmallCat) (F : OFS C), HasPushouts C →
-      IsDomOpfibration C F.isE ∧
-      (∀ (T : TerminalObj C), HasGroupObjectReflection C T F.isE)) ∧
-    (∀ (G H : SmallGpd) (X : Type) (f : X → G.Obj) (h : H.Obj → X),
-      Nonempty (GpdHomOver H (pullbackGpd G f) h ≃ GpdHomOver H G (fun x => f (h x)))) ∧
-    (∀ (G H : SmallGpd) (Y : Type) (f : G.Obj → Y) (h : Y → H.Obj),
-      Nonempty (GpdHomOver (higginsGpd G f) H h ≃ GpdHomOver G H (fun x => h (f x)))) ∧
-    (∀ n : Nat, n ≠ 0 →
-      gpdPow (higginsGpd intervalGpd (fun _ => PUnit.unit)) freeLoopGen n ≠
-        (higginsGpd intervalGpd (fun _ => PUnit.unit)).id PUnit.unit) ∧
-    (¬ IsDomFibration finSetCat (@isMonoFin)) :=
-  ⟨ofs_dom_fibration,
-   fun C F hpo => ⟨ofs_dom_opfibration C F hpo, ofs_group_reflection C F hpo⟩,
-   fun G H X f h => ⟨gpdPullbackEquiv G H X f h⟩,
-   fun G H Y f h => ⟨gpdHigginsEquiv G H Y f h⟩,
-   freeLoopGen_infinite_order,
-   mono_not_fibration⟩
+theorem notMonoFib : ¬ IsDomFibration finSetCat (@isMonoFin) := by
+  intro hf
+  let p : ArrObj finSetCat (@isMonoFin) := ⟨(1 : Nat), (1 : Nat), id, fun x y h => h⟩
+  obtain ⟨p', hd, φ, _, hc⟩ := hf p (2 : Nat) (fun _ => (0 : Fin 1))
+  have hsub : Subsingleton (Fin p'.cod) := by
+    let q : ArrObj finSetCat (@isMonoFin) :=
+      ⟨(0 : Nat), (1 : Nat), fun x => Fin.elim0 x, fun x => Fin.elim0 x⟩
+    let ψ : ArrHom finSetCat q p :=
+      ⟨fun x => Fin.elim0 x, fun _ => (0 : Fin 1), funext fun x => Fin.elim0 x⟩
+    let h : finSetCat.Hom q.dom p'.dom := fun x => Fin.elim0 x
+    obtain ⟨w, _, _, hu⟩ := hc q ψ h (funext fun x => Fin.elim0 x)
+    constructor
+    intro x y
+    have he (z : Fin p'.cod) : (fun _ : Fin 1 => z) = w :=
+      hu _ (funext fun x => Fin.elim0 x) (funext fun _ => (Subsingleton.elim (_ : Fin 1) _))
+    exact congrFun ((he x).trans (he y).symm) 0
+  have hh : Subsingleton (Fin p'.dom) := ⟨fun x y => p'.mem x y (hsub.elim _ _)⟩
+  rw [hd] at hh
+  have he := hh.elim (0 : Fin 2) 1
+  exact (by decide : (0 : Fin 2) ≠ 1) he
 
 end OMA.P_mo_140747
 
-theorem OMA.solution : type_of% @OMA.S_mo_140747.main := OMA.P_mo_140747.proofMain
+theorem OMA.solution : type_of% @OMA.S_mo_140747.main := by
+  open OMA.P_mo_140747 in
+  exact ⟨fib, fun C F hp => ⟨opfib C F hp, reflection C F hp⟩,
+    pullEquiv, univGpd, infiniteLoop, notMonoFib⟩

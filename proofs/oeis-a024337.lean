@@ -10,7 +10,7 @@ open OMA.S_oeis_a024337
 open PowerSeries
 
 private noncomputable def geomNeg : PowerSeries ℚ :=
-  PowerSeries.mk fun n => (-1 : ℚ) ^ n
+  mk fun n => (-1 : ℚ) ^ n
 
 private lemma geomNeg_mul_one_add_X : geomNeg * (1 + X) = 1 := by
   ext n
@@ -18,16 +18,16 @@ private lemma geomNeg_mul_one_add_X : geomNeg * (1 + X) = 1 := by
   | zero =>
     simp [geomNeg, mul_add]
   | succ n =>
-    rw [mul_add, mul_one, map_add, PowerSeries.coeff_succ_mul_X]
+    rw [mul_add, mul_one, map_add, coeff_succ_mul_X]
     simp [geomNeg, pow_succ]
 
-private lemma deriv_log_eq_geomNeg : d⁄dX ℚ (PowerSeries.log ℚ) = geomNeg := by
-  simpa [geomNeg] using (PowerSeries.deriv_log (A := ℚ))
+private lemma deriv_log_eq_geomNeg : d⁄dX ℚ (log ℚ) = geomNeg := by
+  simpa [geomNeg] using (deriv_log (A := ℚ))
 
 private lemma constantCoeff_subst_zero_arg {a f : PowerSeries ℚ} (ha0 : constantCoeff a = 0) :
     constantCoeff (f.subst a) = constantCoeff f := by
   have ha : HasSubst a := HasSubst.of_constantCoeff_zero' ha0
-  rw [← coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_subst' ha,
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_subst' ha,
     ← coeff_zero_eq_constantCoeff_apply]
   rw [finsum_eq_single _ 0]
   · simp
@@ -39,7 +39,7 @@ private lemma constantCoeff_subst_zero_arg {a f : PowerSeries ℚ} (ha0 : consta
 private lemma deriv_geomNeg : d⁄dX ℚ geomNeg = -(geomNeg * geomNeg) := by
   have h := congrArg (d⁄dX ℚ) geomNeg_mul_one_add_X
   rw [Derivation.map_one_eq_zero, Derivation.leibniz, map_add, Derivation.map_one_eq_zero,
-    PowerSeries.derivative_X, zero_add] at h
+    derivative_X, zero_add] at h
   have hmul := congrArg (· * geomNeg) h
   simp only [zero_mul, add_mul, smul_eq_mul] at hmul
   have ha : (1 + X : PowerSeries ℚ) * geomNeg = 1 := by
@@ -53,85 +53,85 @@ private lemma deriv_geomNeg : d⁄dX ℚ geomNeg = -(geomNeg * geomNeg) := by
         exact eq_neg_of_add_eq_zero_left this
     _ = -(geomNeg * geomNeg) := by ring
 
-private lemma exp_subst_log : (PowerSeries.exp ℚ).subst (PowerSeries.log ℚ) = 1 + X := by
-  have hlog : HasSubst (PowerSeries.log ℚ) := HasSubst.log
-  have hprod : (PowerSeries.exp ℚ).subst (PowerSeries.log ℚ) * geomNeg = 1 := by
-    apply PowerSeries.derivative.ext
-    · rw [Derivation.map_one_eq_zero, Derivation.leibniz, PowerSeries.derivative_subst hlog,
-        PowerSeries.derivative_exp, deriv_log_eq_geomNeg, deriv_geomNeg]
+private lemma exp_subst_log : (exp ℚ).subst (log ℚ) = 1 + X := by
+  have hlog : HasSubst (log ℚ) := HasSubst.log
+  have hprod : (exp ℚ).subst (log ℚ) * geomNeg = 1 := by
+    apply derivative.ext
+    · rw [Derivation.map_one_eq_zero, Derivation.leibniz, derivative_subst hlog,
+        derivative_exp, deriv_log_eq_geomNeg, deriv_geomNeg]
       simp only [smul_eq_mul]
       ring
-    · rw [map_mul, map_one, constantCoeff_subst_zero_arg PowerSeries.constantCoeff_log,
-        PowerSeries.constantCoeff_exp]
+    · rw [map_mul, map_one, constantCoeff_subst_zero_arg constantCoeff_log,
+        constantCoeff_exp]
       have h2 : constantCoeff geomNeg = 1 := by
         rw [← coeff_zero_eq_constantCoeff_apply]; simp [geomNeg]
       rw [h2, mul_one]
-  calc (PowerSeries.exp ℚ).subst (PowerSeries.log ℚ)
-      = ((PowerSeries.exp ℚ).subst (PowerSeries.log ℚ) * geomNeg) * (1 + X) := by
+  calc (exp ℚ).subst (log ℚ)
+      = ((exp ℚ).subst (log ℚ) * geomNeg) * (1 + X) := by
         rw [mul_assoc, geomNeg_mul_one_add_X, mul_one]
     _ = 1 * (1 + X) := by rw [hprod]
     _ = 1 + X := one_mul _
 
 private lemma exp_neg_subst_log :
-    PowerSeries.subst (PowerSeries.log ℚ) (PowerSeries.subst (-X : PowerSeries ℚ) (PowerSeries.exp ℚ)) = geomNeg := by
+    subst (log ℚ) (subst (-X : PowerSeries ℚ) (exp ℚ)) = geomNeg := by
   have hnegX : HasSubst (-X : PowerSeries ℚ) := HasSubst.of_constantCoeff_zero' (by simp)
-  have hlog : HasSubst (PowerSeries.log ℚ) := HasSubst.log
-  set eNeg : PowerSeries ℚ := PowerSeries.subst (-X) (PowerSeries.exp ℚ)
+  have hlog : HasSubst (log ℚ) := HasSubst.log
+  set eNeg : PowerSeries ℚ := subst (-X) (exp ℚ)
   have hderiv_neg : d⁄dX ℚ eNeg = -eNeg := by
-    change d⁄dX ℚ (PowerSeries.subst (-X) (PowerSeries.exp ℚ)) = -PowerSeries.subst (-X) (PowerSeries.exp ℚ)
-    rw [PowerSeries.derivative_subst hnegX, PowerSeries.derivative_exp, map_neg,
-      PowerSeries.derivative_X]
+    change d⁄dX ℚ (subst (-X) (exp ℚ)) = -subst (-X) (exp ℚ)
+    rw [derivative_subst hnegX, derivative_exp, map_neg,
+      derivative_X]
     ring
-  have hprod : PowerSeries.subst (PowerSeries.log ℚ) eNeg * (1 + X) = 1 := by
-    apply PowerSeries.derivative.ext
-    · have hsubst_neg : PowerSeries.subst (PowerSeries.log ℚ) (-eNeg) =
-          -(PowerSeries.subst (PowerSeries.log ℚ) eNeg) := by
-        rw [← PowerSeries.coe_substAlgHom hlog, map_neg]
-      rw [Derivation.map_one_eq_zero, Derivation.leibniz, PowerSeries.derivative_subst hlog,
+  have hprod : subst (log ℚ) eNeg * (1 + X) = 1 := by
+    apply derivative.ext
+    · have hsubst_neg : subst (log ℚ) (-eNeg) =
+          -(subst (log ℚ) eNeg) := by
+        rw [← coe_substAlgHom hlog, map_neg]
+      rw [Derivation.map_one_eq_zero, Derivation.leibniz, derivative_subst hlog,
         hderiv_neg, hsubst_neg, deriv_log_eq_geomNeg, map_add,
-        Derivation.map_one_eq_zero, PowerSeries.derivative_X, zero_add]
+        Derivation.map_one_eq_zero, derivative_X, zero_add]
       simp only [smul_eq_mul]
-      calc PowerSeries.subst (PowerSeries.log ℚ) eNeg * 1 +
-              (1 + X) * (-(PowerSeries.subst (PowerSeries.log ℚ) eNeg) * geomNeg)
-          = PowerSeries.subst (PowerSeries.log ℚ) eNeg * (1 - geomNeg * (1 + X)) := by ring
+      calc subst (log ℚ) eNeg * 1 +
+              (1 + X) * (-(subst (log ℚ) eNeg) * geomNeg)
+          = subst (log ℚ) eNeg * (1 - geomNeg * (1 + X)) := by ring
         _ = 0 := by rw [geomNeg_mul_one_add_X, sub_self, mul_zero]
-    · rw [map_mul, map_one, constantCoeff_subst_zero_arg PowerSeries.constantCoeff_log]
+    · rw [map_mul, map_one, constantCoeff_subst_zero_arg constantCoeff_log]
       have he0 : constantCoeff eNeg = 1 := by
-        change constantCoeff (PowerSeries.subst (-X) (PowerSeries.exp ℚ)) = 1
+        change constantCoeff (subst (-X) (exp ℚ)) = 1
         rw [constantCoeff_subst_zero_arg (by simp : constantCoeff (-X : PowerSeries ℚ) = 0),
-          PowerSeries.constantCoeff_exp]
+          constantCoeff_exp]
       rw [he0]
       simp
-  calc PowerSeries.subst (PowerSeries.log ℚ) eNeg
-      = (PowerSeries.subst (PowerSeries.log ℚ) eNeg * (1 + X)) * geomNeg := by
+  calc subst (log ℚ) eNeg
+      = (subst (log ℚ) eNeg * (1 + X)) * geomNeg := by
         rw [mul_assoc, mul_comm (1 + X) geomNeg, geomNeg_mul_one_add_X, mul_one]
     _ = 1 * geomNeg := by rw [hprod]
     _ = geomNeg := one_mul _
 
 private lemma egf_eq :
-    egf = ((1 + X) * PowerSeries.log ℚ - geomNeg * PowerSeries.log ℚ) * C (1 / 4 : ℚ) := by
-  have hlog : HasSubst (PowerSeries.log ℚ) := HasSubst.log
+    egf = ((1 + X) * log ℚ - geomNeg * log ℚ) * C (1 / 4 : ℚ) := by
+  have hlog : HasSubst (log ℚ) := HasSubst.log
   unfold egf sinhSeries
-  rw [PowerSeries.subst_mul hlog, PowerSeries.subst_sub hlog, PowerSeries.subst_C,
+  rw [subst_mul hlog, subst_sub hlog, subst_C,
     exp_subst_log, exp_neg_subst_log]
   have hC : (C (1 / 2 : ℚ) : PowerSeries ℚ) * C (1 / 2 : ℚ) = C (1 / 4 : ℚ) := by
     rw [← map_mul]; norm_num
   have hMvC : (MvPowerSeries.C (1 / 2 : ℚ) : PowerSeries ℚ) = C (1 / 2 : ℚ) := rfl
   rw [hMvC]
-  calc ((1 + X - geomNeg) * C (1 / 2 : ℚ)) * PowerSeries.log ℚ * C (1 / 2 : ℚ)
-      = ((1 + X) * PowerSeries.log ℚ - geomNeg * PowerSeries.log ℚ) * (C (1 / 2 : ℚ) * C (1 / 2 : ℚ)) := by ring
-    _ = ((1 + X) * PowerSeries.log ℚ - geomNeg * PowerSeries.log ℚ) * C (1 / 4 : ℚ) := by rw [hC]
+  calc ((1 + X - geomNeg) * C (1 / 2 : ℚ)) * log ℚ * C (1 / 2 : ℚ)
+      = ((1 + X) * log ℚ - geomNeg * log ℚ) * (C (1 / 2 : ℚ) * C (1 / 2 : ℚ)) := by ring
+    _ = ((1 + X) * log ℚ - geomNeg * log ℚ) * C (1 / 4 : ℚ) := by rw [hC]
 
 /-- Harmonic sum `H_n = ∑_{j=1}^n 1/j` as a rational number. -/
 private def harm (n : ℕ) : ℚ :=
   ∑ j ∈ Finset.Icc 1 n, (1 : ℚ) / (j : ℚ)
 
 private lemma coeff_one_add_X_mul_log (n : ℕ) (hn : 2 ≤ n) :
-    PowerSeries.coeff n ((1 + X) * PowerSeries.log ℚ) =
+    coeff n ((1 + X) * log ℚ) =
       (-1 : ℚ) ^ n / ((n : ℚ) * ((n - 1 : ℕ) : ℚ)) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [add_mul, one_mul, map_add, mul_comm X, PowerSeries.coeff_succ_mul_X,
-    PowerSeries.coeff_log, PowerSeries.coeff_log, if_neg (by omega), if_neg (by omega)]
+  rw [add_mul, one_mul, map_add, mul_comm X, coeff_succ_mul_X,
+    coeff_log, coeff_log, if_neg (by omega), if_neg (by omega)]
   simp only [Algebra.algebraMap_self, RingHom.id_apply, add_sub_cancel]
   have hm0 : (m : ℚ) ≠ 0 := cast_ne_zero.mpr (by omega)
   have hm1 : ((m + 1 : ℕ) : ℚ) ≠ 0 := cast_ne_zero.mpr (by omega)
@@ -142,25 +142,25 @@ private lemma coeff_one_add_X_mul_log (n : ℕ) (hn : 2 ≤ n) :
   ring
 
 private lemma coeff_geomNeg_mul_log (n : ℕ) :
-    PowerSeries.coeff n (geomNeg * PowerSeries.log ℚ) = -((-1 : ℚ) ^ n * harm n) := by
-  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    coeff n (geomNeg * log ℚ) = -((-1 : ℚ) ^ n * harm n) := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   unfold harm
   have hsplit :
       ∑ k ∈ range (n + 1),
-        PowerSeries.coeff (n - k) geomNeg * PowerSeries.coeff k (PowerSeries.log ℚ) =
+        coeff (n - k) geomNeg * coeff k (log ℚ) =
       ∑ k ∈ Finset.Icc 1 n, (-1 : ℚ) ^ (n - k) * ((-1 : ℚ) ^ (k + 1) / (k : ℚ)) := by
     have h0 : range (n + 1) = insert 0 (Finset.Icc 1 n) := by
       ext k; simp only [mem_range, mem_insert, mem_Icc]; omega
     rw [h0, sum_insert (by simp)]
-    simp only [PowerSeries.coeff_log, ite_true, mul_zero, zero_add]
+    simp only [coeff_log, ite_true, mul_zero, zero_add]
     refine sum_congr rfl fun k hk => ?_
     have hk1 : 1 ≤ k := (mem_Icc.mp hk).1
     simp [geomNeg, show k ≠ 0 by omega]
   have hsymm :
       ∑ x ∈ range (n + 1),
-        PowerSeries.coeff x geomNeg * PowerSeries.coeff (n - x) (PowerSeries.log ℚ) =
+        coeff x geomNeg * coeff (n - x) (log ℚ) =
       ∑ k ∈ range (n + 1),
-        PowerSeries.coeff (n - k) geomNeg * PowerSeries.coeff k (PowerSeries.log ℚ) := by
+        coeff (n - k) geomNeg * coeff k (log ℚ) := by
     refine sum_nbij (fun x => n - x) ?_ ?_ ?_ ?_
     · intro x hx; simp only [mem_range] at hx ⊢; omega
     · intro x hx y hy hxy
@@ -184,7 +184,7 @@ private lemma coeff_geomNeg_mul_log (n : ℕ) :
 private lemma a_closed_form (n : ℕ) (hn : 2 ≤ n) :
     a n = (-1 : ℚ) ^ n * ((n.factorial : ℚ) * harm n + ((n - 2).factorial : ℚ)) / 4 := by
   unfold a
-  rw [egf_eq, mul_comm _ (C (1 / 4 : ℚ)), PowerSeries.coeff_C_mul, map_sub,
+  rw [egf_eq, mul_comm _ (C (1 / 4 : ℚ)), coeff_C_mul, map_sub,
     coeff_one_add_X_mul_log n hn, coeff_geomNeg_mul_log n]
   have hfac : (n.factorial : ℚ) = (n : ℚ) * ((n - 1 : ℕ) : ℚ) * ((n - 2).factorial : ℚ) := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
@@ -419,11 +419,11 @@ private lemma main_proof : ∀ n : ℕ,
     rw [egf_eq]
     simp [signedStirlingFirst]
   · unfold a
-    rw [egf_eq, mul_comm _ (C (1 / 4 : ℚ)), PowerSeries.coeff_C_mul, map_sub]
-    have h1 : PowerSeries.coeff 1 ((1 + X) * PowerSeries.log ℚ) = 1 := by
-      rw [add_mul, one_mul, map_add, mul_comm X, PowerSeries.coeff_succ_mul_X]
-      simp [PowerSeries.coeff_log]
-    have h2 : PowerSeries.coeff 1 (geomNeg * PowerSeries.log ℚ) = 1 := by
+    rw [egf_eq, mul_comm _ (C (1 / 4 : ℚ)), coeff_C_mul, map_sub]
+    have h1 : coeff 1 ((1 + X) * log ℚ) = 1 := by
+      rw [add_mul, one_mul, map_add, mul_comm X, coeff_succ_mul_X]
+      simp [coeff_log]
+    have h2 : coeff 1 (geomNeg * log ℚ) = 1 := by
       rw [coeff_geomNeg_mul_log 1]; simp [harm]
     rw [h1, h2]
     simp [signedStirlingFirst]

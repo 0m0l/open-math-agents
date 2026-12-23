@@ -1,6 +1,5 @@
 import OMAReductions.R_opg_unfriendly_partitions_R2
 
-open OMA.S_opg_unfriendly_partitions
 
 theorem OMA.solution :
     OMA.R_opg_unfriendly_partitions_R2.H1 := by

@@ -727,14 +727,15 @@ split_gate() {
   log "land: $(for (( i = 0; i < N; i++ )); do [[ -n ${SPLIT_GONE[$i]:-} ]] && echo gone || echo "${VERDICT[$i]:-waits}"; done | sort | uniq -c | tr '\n' ' ')"
 }
 # split_progress (land, after the landing and the report): progress=1, the job's output, when a file of a batch this job
-# looked up itself was landed by this job or rejected by the server: the lane starts its next run only then (or after a
+# looked up itself was landed by this job, credited at the checking server's accept or rejected by the server: the lane starts its next run only then (or after a
 # claim with nothing for the checking server). A cancel, an old commit, a missing verdict (the box's possible doing), an
 # accept handed back by the landing's own rules (plan), and junk from a "successful" work run: no progress
 split_progress() {
   local i
   for (( i = 0; i < N; i++ )); do
     [[ -n ${RBAT[$i]:-} && -z ${SPLIT_HERE[$i]:-} ]] || continue
-    if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected ]]; then split_out progress=1; return 0; fi
+    # (credited at the checking server's accept: decided and final on the site, so progress too, review P1-5)
+    if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out progress=1; return 0; fi
   done
 }
 # split_decide (land): every outcome, as tools/site_batch_remote.sh decides it for a claim checked whole, from its own

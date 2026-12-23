@@ -1,109 +1,92 @@
 import OMAStatements.S_mo_172670
+import Mathlib
 
-/-!
-Proof for MathOverflow 172670. The ideals of a Boolean algebra form a frame, and the algebra is
-isomorphic to the complemented ideals.
+-- Problem: The ideal frame of a Boolean algebra and reconstruction
+-- Upstream: formal-conjectures statements/mo-172670.lean:0 (declaration OMA.S_mo_172670.main)
+-- Credit: @YevhenDiachenko0 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-* Frame law: for the hard inclusion, `sSup S` lies below the ideal of all `x` with `x ⊓ i` in the
-  target join for every `i ∈ I`. This is an ideal by distributivity, and it contains every member
-  of `S`. Meeting with `I` then gives the inclusion.
-* The principal ideal of `b` is complemented, with complement the principal ideal of `bᶜ`.
-  Conversely, if `I` has a complement `J`, write `⊤ ≤ i ⊔ j` with `i ∈ I` and `j ∈ J`. Then every
-  `x ∈ I` has `x ⊓ j = ⊥`, so `x = x ⊓ i ≤ i`, and `I` is principal. So `b ↦ principal b` is a
-  surjective order embedding onto the complemented ideals.
+/-! Proof sketch
+
+Frame law.  The inequality ⨆_{J∈S} (I ⊓ J) ≤ I ⊓ sSup S is clear.  For the
+other one let D be the left side and Q = {x | x ⊓ i ∈ D for all i ∈ I}.
+Q is an ideal: it is a lower set, contains ⊥, and is closed under ⊔ since
+(a ⊔ b) ⊓ i = (a ⊓ i) ⊔ (b ⊓ i) (distributivity).  Every J ∈ S lies in Q
+(for j ∈ J, i ∈ I, j ⊓ i ∈ I ⊓ J ≤ D), hence sSup S ≤ Q.  If x ∈ I ⊓ sSup S
+then x ∈ Q and x ∈ I, so x = x ⊓ x ∈ D.
+Reconstruction.  Send b to the principal ideal ↓b, with complement ↓bᶜ:
+↓b ⊓ ↓bᶜ = ↓(b ⊓ bᶜ) = ⊥ and ⊤ ≤ b ⊔ bᶜ gives ↓b ⊔ ↓bᶜ = ⊤.  The map is an
+order embedding since ↓a ≤ ↓b ↔ a ≤ b.  It is onto the complemented ideals:
+if I, J are complements then ⊤ ∈ I ⊔ J gives i ∈ I, j ∈ J with ⊤ ≤ i ⊔ j;
+for x ∈ I, x ⊓ j ∈ I ⊓ J = ⊥, so x = (x ⊓ i) ⊔ (x ⊓ j) = x ⊓ i ≤ i.  Hence
+I = ↓i.  An order embedding that is onto is an order isomorphism.
 -/
 
-namespace OMA.Helpers
-open Order
-
-variable {B : Type*} [BooleanAlgebra B]
-
-/-- The ideal of all `x` with `x ⊓ i ∈ T` for every `i ∈ I`. -/
-def mo172670Imp (I T : Ideal B) : Ideal B where
-  carrier := {x | ∀ i ∈ I, x ⊓ i ∈ T}
-  lower' := by
-    intro x y hyx hx i hi
-    exact T.lower (inf_le_inf_right i hyx) (hx i hi)
-  nonempty' := ⟨⊥, fun i _ => by simpa using T.bot_mem⟩
-  directed' := by
-    intro x hx y hy
-    refine ⟨x ⊔ y, fun i hi => ?_, le_sup_left, le_sup_right⟩
-    rw [inf_sup_right]
-    exact T.sup_mem (hx i hi) (hy i hi)
-
-theorem mo172670_frame (I : Ideal B) (S : Set (Ideal B)) :
-    I ⊓ sSup S = ⨆ J ∈ S, I ⊓ J := by
-  apply le_antisymm
-  · set T := ⨆ J ∈ S, I ⊓ J
-    have hS : sSup S ≤ mo172670Imp I T := by
-      refine sSup_le fun J hJ x hx i hi => ?_
-      have h1 : x ⊓ i ∈ I ⊓ J :=
-        show x ⊓ i ∈ I ∧ x ⊓ i ∈ J from ⟨I.lower inf_le_right hi, J.lower inf_le_left hx⟩
-      exact (le_iSup₂ (f := fun J (_ : J ∈ S) => I ⊓ J) J hJ) h1
-    intro x hx
-    obtain ⟨hxI, hxS⟩ := (show x ∈ I ∧ x ∈ sSup S from hx)
-    have := hS hxS x hxI
-    simp at this
-    exact this
-  · exact iSup₂_le fun J hJ => inf_le_inf_left I (le_sSup hJ)
-
-theorem mo172670_principal_compl (b : B) :
-    IsCompl (Ideal.principal b) (Ideal.principal bᶜ) := by
-  constructor
-  · rw [disjoint_iff]
-    apply le_antisymm _ bot_le
-    intro x hx
-    obtain ⟨h1, h2⟩ := (show x ∈ Ideal.principal b ∧ x ∈ Ideal.principal bᶜ from hx)
-    rw [Ideal.mem_principal] at h1 h2
-    rw [← Ideal.principal_bot, Ideal.mem_principal]
-    have := le_inf h1 h2
-    simpa using this
-  · rw [codisjoint_iff, ← Ideal.top_mem_iff_eq_top, Ideal.mem_sup]
-    exact ⟨b, Ideal.mem_principal_self, bᶜ, Ideal.mem_principal_self, by simp⟩
-
-theorem mo172670_eq_principal (I J : Ideal B) (h : IsCompl I J) :
-    ∃ i : B, I = Ideal.principal i := by
-  have htop : (⊤ : B) ∈ I ⊔ J := by
-    rw [h.codisjoint.eq_top]
-    exact Ideal.top_mem_iff_eq_top.mpr rfl
-  obtain ⟨i, hi, j, hj, hle⟩ := Ideal.mem_sup.mp htop
-  refine ⟨i, ?_⟩
-  ext x
-  simp only [SetLike.mem_coe]
-  constructor
-  · intro hx
-    rw [Ideal.mem_principal]
-    have hxj : x ⊓ j ∈ I ⊓ J :=
-      show x ⊓ j ∈ I ∧ x ⊓ j ∈ J from ⟨I.lower inf_le_left hx, J.lower inf_le_right hj⟩
-    rw [h.disjoint.eq_bot, ← Ideal.principal_bot, Ideal.mem_principal] at hxj
-    have hx1 : x = x ⊓ i ⊔ x ⊓ j := by
-      rw [← inf_sup_left, top_le_iff.mp hle, inf_top_eq]
-    rw [hx1, le_bot_iff.mp hxj, sup_bot_eq]
-    exact inf_le_right
-  · intro hx
-    rw [Ideal.mem_principal] at hx
-    exact I.lower hx hi
-
-noncomputable def mo172670_embed : B ↪o {I : Ideal B // ∃ J : Ideal B, IsCompl I J} where
-  toFun b := ⟨Ideal.principal b, Ideal.principal bᶜ, mo172670_principal_compl b⟩
-  inj' := by
-    intro a b h
-    have h' : Ideal.principal a = Ideal.principal b := congrArg Subtype.val h
-    apply le_antisymm
-    · rw [← Ideal.mem_principal, ← h']; exact Ideal.mem_principal_self
-    · rw [← Ideal.mem_principal, h']; exact Ideal.mem_principal_self
-  map_rel_iff' := by
-    intro a b
-    change Ideal.principal a ≤ Ideal.principal b ↔ a ≤ b
-    rw [Ideal.principal_le_iff, Ideal.mem_principal]
-
-theorem mo172670_surj : Function.Surjective (mo172670_embed (B := B)) := by
-  rintro ⟨I, J, h⟩
-  obtain ⟨i, rfl⟩ := mo172670_eq_principal I J h
-  exact ⟨i, rfl⟩
-
-end OMA.Helpers
-
-theorem OMA.solution : type_of% @OMA.S_mo_172670.main :=
-  fun _ _ => ⟨OMA.Helpers.mo172670_frame,
-    ⟨OrderIso.ofSurjective OMA.Helpers.mo172670_embed OMA.Helpers.mo172670_surj⟩⟩
+theorem OMA.solution : type_of% @OMA.S_mo_172670.main := by
+  intro B _
+  refine ⟨fun I S => ?_, ?_⟩
+  · apply le_antisymm
+    · -- the ideal of elements whose meets with I lie in the right-hand side
+      set D : Order.Ideal B := ⨆ J ∈ S, I ⊓ J with hD
+      let Q : Order.Ideal B :=
+        { toLowerSet := ⟨{x | ∀ i ∈ I, x ⊓ i ∈ D},
+            fun a b hba ha i hi => D.lower (inf_le_inf_right i hba) (ha i hi)⟩
+          nonempty' := ⟨⊥, fun i _ => by simpa using D.bot_mem⟩
+          directed' := fun a ha b hb => ⟨a ⊔ b, fun i hi => by
+              rw [inf_sup_right]
+              exact Order.Ideal.sup_mem (ha i hi) (hb i hi), le_sup_left, le_sup_right⟩ }
+      have hQ : sSup S ≤ Q := by
+        refine sSup_le fun J hJ => ?_
+        intro j hj i hi
+        have hmem : j ⊓ i ∈ I ⊓ J :=
+          Order.Ideal.mem_inf.mpr ⟨I.lower inf_le_right hi, J.lower inf_le_left hj⟩
+        exact (le_iSup₂ (f := fun J (_ : J ∈ S) => I ⊓ J) J hJ) hmem
+      intro x hx
+      rw [Order.Ideal.mem_inf] at hx
+      have := (hQ hx.2) x hx.1
+      rwa [inf_idem] at this
+    · exact iSup₂_le fun J hJ => inf_le_inf_left I (le_sSup hJ)
+  · have hcompl : ∀ b : B, IsCompl (Order.Ideal.principal b) (Order.Ideal.principal bᶜ) := by
+      intro b
+      refine IsCompl.of_eq ?_ ?_
+      · refine eq_bot_iff.mpr fun x hx => ?_
+        rw [Order.Ideal.mem_inf, Order.Ideal.mem_principal, Order.Ideal.mem_principal] at hx
+        rw [← Order.Ideal.principal_bot, Order.Ideal.mem_principal]
+        calc x ≤ b ⊓ bᶜ := le_inf hx.1 hx.2
+          _ = ⊥ := inf_compl_eq_bot
+      · refine eq_top_iff.mpr fun x _ => ?_
+        rw [Order.Ideal.mem_sup]
+        refine ⟨b, Order.Ideal.mem_principal.mpr le_rfl, bᶜ,
+          Order.Ideal.mem_principal.mpr le_rfl, ?_⟩
+        rw [sup_compl_eq_top]
+        exact le_top
+    let φ : B ↪o {I : Order.Ideal B // ∃ J : Order.Ideal B, IsCompl I J} :=
+      OrderEmbedding.ofMapLEIff
+        (fun b => ⟨Order.Ideal.principal b, Order.Ideal.principal bᶜ, hcompl b⟩)
+        (fun a b => by
+          rw [Subtype.mk_le_mk, Order.Ideal.principal_le_iff, Order.Ideal.mem_principal])
+    have hsurj : Function.Surjective φ := by
+      rintro ⟨I, J, hIJ⟩
+      have htop : (⊤ : B) ∈ I ⊔ J := by
+        rw [hIJ.sup_eq_top]
+        show (⊤ : B) ∈ ((⊤ : Order.Ideal B) : Set B)
+        rw [Order.Ideal.coe_top]
+        trivial
+      obtain ⟨i, hi, j, hj, hle⟩ := Order.Ideal.mem_sup.mp htop
+      have hbot : ∀ y, y ∈ I → y ∈ J → y = ⊥ := by
+        intro y hyI hyJ
+        have : y ∈ I ⊓ J := Order.Ideal.mem_inf.mpr ⟨hyI, hyJ⟩
+        rw [hIJ.inf_eq_bot, ← Order.Ideal.principal_bot, Order.Ideal.mem_principal] at this
+        exact le_bot_iff.mp this
+      refine ⟨i, Subtype.ext ?_⟩
+      show Order.Ideal.principal i = I
+      apply le_antisymm
+      · exact Order.Ideal.principal_le_iff.mpr hi
+      · intro x hx
+        rw [Order.Ideal.mem_principal]
+        have h1 : x ⊓ j = ⊥ := hbot _ (I.lower inf_le_left hx) (J.lower inf_le_right hj)
+        calc x = x ⊓ (i ⊔ j) := by rw [top_le_iff.mp hle, inf_top_eq]
+          _ = x ⊓ i ⊔ x ⊓ j := inf_sup_left _ _ _
+          _ = x ⊓ i := by rw [h1, sup_bot_eq]
+          _ ≤ i := inf_le_right
+    exact ⟨OrderIso.ofSurjective φ hsurj⟩

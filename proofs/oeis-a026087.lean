@@ -11,7 +11,7 @@ def T : ℕ → ℤ → ℤ
 theorem T_zero (k : ℤ) : T 0 k = if k = 0 then 1 else 0 := by
   rw [T]
 
-theorem T_succ' (n n' : ℕ) (k km kp : ℤ) (hn : n' = n + 1) (hm : km = k - 1) (hp : kp = k + 1) :
+theorem T_succ' (n n' : ℕ) (k km kp : ℤ) (hn : n' = n + 1) (hm : km = k - 1 := by norm_num) (hp : kp = k + 1 := by norm_num) :
     T n' k = T n km + T n k + T n kp := by
   subst hn hm hp
   rw [T]
@@ -294,14 +294,14 @@ theorem bridge (n : ℕ) : OMA.S_oeis_a026087.walks n = GW P4 0 n 4 := by
       rw [← e1, ← e2] at h1
       exact abs_le.mpr ⟨by omega, by omega⟩
 
-theorem T0_congr (a b : ℤ) (h : a = b) : T 0 a = T 0 b := by rw [h]
+theorem T0_congr (a b : ℤ) (h : a = b := by ring) : T 0 a = T 0 b := by rw [h]
 
 theorem one (h : ℤ) : ((GW P4 0 (0 + 1) h).ncard : ℤ) = T 0 (h - 1) + T 0 (h + 1) := by
   have q1 : P4 (0 + 1) (h - 1) h := ⟨by omega, fun _ => by omega⟩
   have q2 : ¬ P4 (0 + 1) h h := fun hq => hq.2 (by norm_num) rfl
   have q3 : P4 (0 + 1) (h + 1) h := ⟨by omega, fun _ => by omega⟩
   rw [GW_succ P4 0 hP4 0 h, sel_pos q1, sel_neg q2, sel_pos q3, GW_zero, GW_zero,
-    T0_congr (h - 1 - 0) (h - 1) (by ring), T0_congr (h + 1 - 0) (h + 1) (by ring)]
+    T0_congr (h - 1 - 0) (h - 1), T0_congr (h + 1 - 0) (h + 1)]
   ring
 
 theorem two (h : ℤ) : ((GW P4 0 (0 + 1 + 1) h).ncard : ℤ) = T 0 (h - 2) + 2 * T 0 h + T 0 (h + 2) := by
@@ -309,8 +309,8 @@ theorem two (h : ℤ) : ((GW P4 0 (0 + 1 + 1) h).ncard : ℤ) = T 0 (h - 2) + 2 
   have q2 : ¬ P4 (0 + 1 + 1) h h := fun hq => hq.2 (by norm_num) rfl
   have q3 : P4 (0 + 1 + 1) (h + 1) h := ⟨by omega, fun _ => by omega⟩
   rw [GW_succ P4 0 hP4 (0 + 1) h, sel_pos q1, sel_neg q2, sel_pos q3, one, one,
-    T0_congr (h - 1 - 1) (h - 2) (by ring), T0_congr (h - 1 + 1) h (by ring),
-    T0_congr (h + 1 - 1) h (by ring), T0_congr (h + 1 + 1) (h + 2) (by ring)]
+    T0_congr (h - 1 - 1) (h - 2), T0_congr (h - 1 + 1) h,
+    T0_congr (h + 1 - 1) h, T0_congr (h + 1 + 1) (h + 2)]
   ring
 
 /-- Walks after the three forced steps: from `-3`, `-1` (three times), `1` (three times) and `3`. -/
@@ -336,8 +336,8 @@ theorem cnt_eq : ∀ (m : ℕ) (h : ℤ), ((GW P4 0 (m + 1 + 1 + 1) h).ncard : �
     have q3 : P4 (0 + 1 + 1 + 1) (h + 1) h := ⟨by omega, fun _ => by omega⟩
     rw [GW_succ P4 0 hP4 (0 + 1 + 1) h, sel_pos q1, sel_neg q2, sel_pos q3, two, two]
     unfold G
-    rw [T0_congr (h - 1 - 2) (h - 3) (by ring), T0_congr (h - 1 + 2) (h + 1) (by ring),
-      T0_congr (h + 1 - 2) (h - 1) (by ring), T0_congr (h + 1 + 2) (h + 3) (by ring)]
+    rw [T0_congr (h - 1 - 2) (h - 3), T0_congr (h - 1 + 2) (h + 1),
+      T0_congr (h + 1 - 2) (h - 1), T0_congr (h + 1 + 2) (h + 3)]
     ring
   | succ m ih =>
     intro h
@@ -371,43 +371,43 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026087.main := by
   have a3 : OMA.S_oeis_a026087.a (m + 3) = WK.T m 7 + 3 * WK.T m 5 + 3 * WK.T m 3 + WK.T m 1 := A026087.a_eq m
   rw [a7, a6, a5, a4, a3]
   push_cast
-  have p3_1 := WK.T_succ' (m + 3) (m + 4) (1:ℤ) (0:ℤ) (2:ℤ) rfl (by norm_num) (by norm_num)
-  have p3_3 := WK.T_succ' (m + 3) (m + 4) (3:ℤ) (2:ℤ) (4:ℤ) rfl (by norm_num) (by norm_num)
-  have p3_5 := WK.T_succ' (m + 3) (m + 4) (5:ℤ) (4:ℤ) (6:ℤ) rfl (by norm_num) (by norm_num)
-  have p3_7 := WK.T_succ' (m + 3) (m + 4) (7:ℤ) (6:ℤ) (8:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_0 := WK.T_succ' (m + 2) (m + 3) (0:ℤ) (-1:ℤ) (1:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_1 := WK.T_succ' (m + 2) (m + 3) (1:ℤ) (0:ℤ) (2:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_2 := WK.T_succ' (m + 2) (m + 3) (2:ℤ) (1:ℤ) (3:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_3 := WK.T_succ' (m + 2) (m + 3) (3:ℤ) (2:ℤ) (4:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_4 := WK.T_succ' (m + 2) (m + 3) (4:ℤ) (3:ℤ) (5:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_5 := WK.T_succ' (m + 2) (m + 3) (5:ℤ) (4:ℤ) (6:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_6 := WK.T_succ' (m + 2) (m + 3) (6:ℤ) (5:ℤ) (7:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_7 := WK.T_succ' (m + 2) (m + 3) (7:ℤ) (6:ℤ) (8:ℤ) rfl (by norm_num) (by norm_num)
-  have p2_8 := WK.T_succ' (m + 2) (m + 3) (8:ℤ) (7:ℤ) (9:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_n1 := WK.T_succ' (m + 1) (m + 2) (-1:ℤ) (-2:ℤ) (0:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_0 := WK.T_succ' (m + 1) (m + 2) (0:ℤ) (-1:ℤ) (1:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_1 := WK.T_succ' (m + 1) (m + 2) (1:ℤ) (0:ℤ) (2:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_2 := WK.T_succ' (m + 1) (m + 2) (2:ℤ) (1:ℤ) (3:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_3 := WK.T_succ' (m + 1) (m + 2) (3:ℤ) (2:ℤ) (4:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_4 := WK.T_succ' (m + 1) (m + 2) (4:ℤ) (3:ℤ) (5:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_5 := WK.T_succ' (m + 1) (m + 2) (5:ℤ) (4:ℤ) (6:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_6 := WK.T_succ' (m + 1) (m + 2) (6:ℤ) (5:ℤ) (7:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_7 := WK.T_succ' (m + 1) (m + 2) (7:ℤ) (6:ℤ) (8:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_8 := WK.T_succ' (m + 1) (m + 2) (8:ℤ) (7:ℤ) (9:ℤ) rfl (by norm_num) (by norm_num)
-  have p1_9 := WK.T_succ' (m + 1) (m + 2) (9:ℤ) (8:ℤ) (10:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_n2 := WK.T_succ' m (m + 1) (-2:ℤ) (-3:ℤ) (-1:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_n1 := WK.T_succ' m (m + 1) (-1:ℤ) (-2:ℤ) (0:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_0 := WK.T_succ' m (m + 1) (0:ℤ) (-1:ℤ) (1:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_1 := WK.T_succ' m (m + 1) (1:ℤ) (0:ℤ) (2:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_2 := WK.T_succ' m (m + 1) (2:ℤ) (1:ℤ) (3:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_3 := WK.T_succ' m (m + 1) (3:ℤ) (2:ℤ) (4:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_4 := WK.T_succ' m (m + 1) (4:ℤ) (3:ℤ) (5:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_5 := WK.T_succ' m (m + 1) (5:ℤ) (4:ℤ) (6:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_6 := WK.T_succ' m (m + 1) (6:ℤ) (5:ℤ) (7:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_7 := WK.T_succ' m (m + 1) (7:ℤ) (6:ℤ) (8:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_8 := WK.T_succ' m (m + 1) (8:ℤ) (7:ℤ) (9:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_9 := WK.T_succ' m (m + 1) (9:ℤ) (8:ℤ) (10:ℤ) rfl (by norm_num) (by norm_num)
-  have p0_10 := WK.T_succ' m (m + 1) (10:ℤ) (9:ℤ) (11:ℤ) rfl (by norm_num) (by norm_num)
+  have p3_1 := WK.T_succ' (m + 3) (m + 4) (1:ℤ) (0:ℤ) (2:ℤ) rfl
+  have p3_3 := WK.T_succ' (m + 3) (m + 4) (3:ℤ) (2:ℤ) (4:ℤ) rfl
+  have p3_5 := WK.T_succ' (m + 3) (m + 4) (5:ℤ) (4:ℤ) (6:ℤ) rfl
+  have p3_7 := WK.T_succ' (m + 3) (m + 4) (7:ℤ) (6:ℤ) (8:ℤ) rfl
+  have p2_0 := WK.T_succ' (m + 2) (m + 3) (0:ℤ) (-1:ℤ) (1:ℤ) rfl
+  have p2_1 := WK.T_succ' (m + 2) (m + 3) (1:ℤ) (0:ℤ) (2:ℤ) rfl
+  have p2_2 := WK.T_succ' (m + 2) (m + 3) (2:ℤ) (1:ℤ) (3:ℤ) rfl
+  have p2_3 := WK.T_succ' (m + 2) (m + 3) (3:ℤ) (2:ℤ) (4:ℤ) rfl
+  have p2_4 := WK.T_succ' (m + 2) (m + 3) (4:ℤ) (3:ℤ) (5:ℤ) rfl
+  have p2_5 := WK.T_succ' (m + 2) (m + 3) (5:ℤ) (4:ℤ) (6:ℤ) rfl
+  have p2_6 := WK.T_succ' (m + 2) (m + 3) (6:ℤ) (5:ℤ) (7:ℤ) rfl
+  have p2_7 := WK.T_succ' (m + 2) (m + 3) (7:ℤ) (6:ℤ) (8:ℤ) rfl
+  have p2_8 := WK.T_succ' (m + 2) (m + 3) (8:ℤ) (7:ℤ) (9:ℤ) rfl
+  have p1_n1 := WK.T_succ' (m + 1) (m + 2) (-1:ℤ) (-2:ℤ) (0:ℤ) rfl
+  have p1_0 := WK.T_succ' (m + 1) (m + 2) (0:ℤ) (-1:ℤ) (1:ℤ) rfl
+  have p1_1 := WK.T_succ' (m + 1) (m + 2) (1:ℤ) (0:ℤ) (2:ℤ) rfl
+  have p1_2 := WK.T_succ' (m + 1) (m + 2) (2:ℤ) (1:ℤ) (3:ℤ) rfl
+  have p1_3 := WK.T_succ' (m + 1) (m + 2) (3:ℤ) (2:ℤ) (4:ℤ) rfl
+  have p1_4 := WK.T_succ' (m + 1) (m + 2) (4:ℤ) (3:ℤ) (5:ℤ) rfl
+  have p1_5 := WK.T_succ' (m + 1) (m + 2) (5:ℤ) (4:ℤ) (6:ℤ) rfl
+  have p1_6 := WK.T_succ' (m + 1) (m + 2) (6:ℤ) (5:ℤ) (7:ℤ) rfl
+  have p1_7 := WK.T_succ' (m + 1) (m + 2) (7:ℤ) (6:ℤ) (8:ℤ) rfl
+  have p1_8 := WK.T_succ' (m + 1) (m + 2) (8:ℤ) (7:ℤ) (9:ℤ) rfl
+  have p1_9 := WK.T_succ' (m + 1) (m + 2) (9:ℤ) (8:ℤ) (10:ℤ) rfl
+  have p0_n2 := WK.T_succ' m (m + 1) (-2:ℤ) (-3:ℤ) (-1:ℤ) rfl
+  have p0_n1 := WK.T_succ' m (m + 1) (-1:ℤ) (-2:ℤ) (0:ℤ) rfl
+  have p0_0 := WK.T_succ' m (m + 1) (0:ℤ) (-1:ℤ) (1:ℤ) rfl
+  have p0_1 := WK.T_succ' m (m + 1) (1:ℤ) (0:ℤ) (2:ℤ) rfl
+  have p0_2 := WK.T_succ' m (m + 1) (2:ℤ) (1:ℤ) (3:ℤ) rfl
+  have p0_3 := WK.T_succ' m (m + 1) (3:ℤ) (2:ℤ) (4:ℤ) rfl
+  have p0_4 := WK.T_succ' m (m + 1) (4:ℤ) (3:ℤ) (5:ℤ) rfl
+  have p0_5 := WK.T_succ' m (m + 1) (5:ℤ) (4:ℤ) (6:ℤ) rfl
+  have p0_6 := WK.T_succ' m (m + 1) (6:ℤ) (5:ℤ) (7:ℤ) rfl
+  have p0_7 := WK.T_succ' m (m + 1) (7:ℤ) (6:ℤ) (8:ℤ) rfl
+  have p0_8 := WK.T_succ' m (m + 1) (8:ℤ) (7:ℤ) (9:ℤ) rfl
+  have p0_9 := WK.T_succ' m (m + 1) (9:ℤ) (8:ℤ) (10:ℤ) rfl
+  have p0_10 := WK.T_succ' m (m + 1) (10:ℤ) (9:ℤ) (11:ℤ) rfl
   have r_10 := WK.R m (10:ℤ) (9:ℤ) (11:ℤ) (by norm_num) (by norm_num)
   have r_9 := WK.R m (9:ℤ) (8:ℤ) (10:ℤ) (by norm_num) (by norm_num)
   have r_8 := WK.R m (8:ℤ) (7:ℤ) (9:ℤ) (by norm_num) (by norm_num)

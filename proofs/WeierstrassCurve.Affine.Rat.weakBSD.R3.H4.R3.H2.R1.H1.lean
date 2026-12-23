@@ -18,9 +18,7 @@ theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H4_R3_H2_R1.
     let _ : Fact (p : ℕ).Prime := ⟨p.2⟩
     let e₁ : v.adicCompletionIntegers ℚ ≃+* ℤ_[p] :=
       (Rat.HeightOneSpectrum.adicCompletionIntegers.padicIntEquiv v).toRingEquiv
-    let e : IsLocalRing.ResidueField (v.adicCompletionIntegers ℚ) ≃+* ZMod p :=
-      (IsLocalRing.ResidueField.mapEquiv e₁).trans PadicInt.residueField
-    rw [Nat.card_congr e.toEquiv, Nat.card_zmod]
+    rw [Nat.card_congr ((IsLocalRing.ResidueField.mapEquiv e₁).trans PadicInt.residueField).toEquiv, Nat.card_zmod]
     exact ArithmeticFunction.isMultiplicative_ofPowerSeries_of_isPrimePow
       p p.2.isPrimePow _ (PowerSeries.constantCoeff_invOfUnit _ 1)
   exact ⟨h.map_one, fun _ _ hmn => h.map_mul_of_coprime hmn⟩
