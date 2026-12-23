@@ -68,6 +68,9 @@ def hasVar : FTerm→ℕ→Bool
   | .var y,x => y == x
   | .cst _,_ => false
   | .func _ args,x => args.any (fun t => t.hasVar x)
+lemma hasVar_var (y x : ℕ) : (FTerm.var y).hasVar x = (y == x) := by unfold hasVar;rfl
+lemma hasVar_cst (c x : ℕ) : (FTerm.cst c).hasVar x = false := by unfold hasVar;rfl
+lemma hasVar_func (f : ℕ) (args : List FTerm) (x : ℕ) : (FTerm.func f args).hasVar x = args.any (fun t => t.hasVar x) := by simp [hasVar]
 def hasCst : FTerm→ℕ→Bool
   | .var _,_ => false
   | .cst d,c => d == c
@@ -5340,14 +5343,14 @@ lemma checkHasVarR_sound {terms hasVarR : List (List ℕ)}
       simp only [ht,Bool.and_eq_true,decide_eq_true_eq] at hr
       by_cases h0 : nthNat (nthList terms t) 0 = 0
       · simp only [h0,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
-        rw [decodeTerm_var h0,FTerm.hasVar]
+        rw [decodeTerm_var h0,FTerm.hasVar_var]
         by_cases hxy : nthNat (nthList terms t) 1 = nthNat row 1 <;> simp [hr.2.2,hxy]
       · simp only [h0,ite_false] at hr
         by_cases h1 : nthNat (nthList terms t) 0 = 1
         · simp only [h1,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
           have hlt : ∀ a ∈ (nthList terms t).drop 2,a < t := fun a ha => by
             simpa using list_all_of_eq_true hr.2.1.2 a ha
-          rw [decodeTerm_func h1 hlt,FTerm.hasVar]
+          rw [decodeTerm_func h1 hlt,FTerm.hasVar_func]
           by_cases hb : nthNat row 2 = 1
           · simp only [hb,decide_true,ite_true] at hr ⊢
             obtain ⟨a,ha,hamem⟩ := list_any_of_eq_true hr.2.2
@@ -5366,7 +5369,7 @@ lemma checkHasVarR_sound {terms hasVarR : List (List ℕ)}
         · simp only [h1,ite_false] at hr
           by_cases h5 : nthNat (nthList terms t) 0 = 5
           · simp only [h5,ite_true,Bool.and_eq_true,decide_eq_true_eq] at hr
-            rw [decodeTerm_cst h5,FTerm.hasVar]
+            rw [decodeTerm_cst h5,FTerm.hasVar_cst]
             simp [hr.2.2]
           · simp [h5] at hr
   intro row hmem
@@ -6617,12 +6620,12 @@ lemma checkHasVarR_mkHasVarR {funTbl terms tCodes : List (List ℕ)} {tDepths : 
   rcases checkTerms_node_spec ht_chk ht with ⟨h0,hlen,_⟩ | ⟨h1,hlen,hlt,_⟩ | ⟨h5,hlen,_⟩
   · simp only [h0,decide_true,ite_true,Bool.and_eq_true,decide_eq_true_eq]
     refine ⟨decide_eq_true hlen,?_⟩
-    rw [decodeTerm_var h0,FTerm.hasVar]
+    rw [decodeTerm_var h0,FTerm.hasVar_var]
     by_cases hxy : nthNat (nthList terms t) 1 = x <;> simp [hxy]
   · simp only [h1,show (1 : ℕ) ≠ 0 by omega,decide_false,decide_true,Bool.false_eq_true,
       ite_false,ite_true,Bool.and_eq_true,decide_eq_true_eq]
     refine ⟨⟨decide_eq_true hlen,by rw [List.all_eq_true];intro a ha;exact decide_eq_true (hlt a ha)⟩,?_⟩
-    rw [decodeTerm_func h1 hlt,FTerm.hasVar]
+    rw [decodeTerm_func h1 hlt,FTerm.hasVar_func]
     by_cases hhv : (((nthList terms t).drop 2).map (decodeTerm terms)).any (·.hasVar x) = true
     · simp only [hhv,ite_true,decide_true]
       rw [List.any_eq_true] at hhv ⊢
@@ -6639,7 +6642,7 @@ lemma checkHasVarR_mkHasVarR {funTbl terms tCodes : List (List ℕ)} {tDepths : 
         have := List.any_eq_false.mp hhvf (decodeTerm terms a) (List.mem_map_of_mem ha)
         simpa using this
       exact memRow_iff.mpr (mem_mkHasVarR_iff.mpr ⟨lt_trans (hlt a ha) ht,hx,by simp [hax]⟩)
-  · simp [h5,hlen,decodeTerm_cst h5,FTerm.hasVar]
+  · simp [h5,hlen,decodeTerm_cst h5,FTerm.hasVar_cst]
 noncomputable def mkIsFreeR (terms forms : List (List ℕ)) (vars : List ℕ) : List (List ℕ) :=
   (List.range forms.length).flatMap fun p =>
     vars.map fun x =>
