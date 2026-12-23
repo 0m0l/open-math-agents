@@ -565,7 +565,7 @@ end Assembly
 end X281
 
 theorem OMA.solution : type_of% @OMA.S_mo_482901.main := by
-  intro p _ K _ A _ _ ρ hρ hcont s
+  intro p _ K _ A _ _ ρ hρ hcont F
   obtain ⟨B, h1, h2, h3, h4, h5⟩ := X281.assemble ρ (fun σ => (hρ σ).1) (fun σ => (hρ σ).2.2)
-    (fun a => X281.orbit_fd (fun σ => ρ σ a) (fun φ => hcont a φ)) s
-  exact ⟨B, h1, h2, h3, h4, h5⟩
+    (fun a => X281.orbit_fd (fun σ => ρ σ a) (fun φ => hcont a φ)) F
+  exact ⟨B, h1, h2, h3, fun b hb => h4 b hb, fun σ b hb => h5 σ b hb⟩
