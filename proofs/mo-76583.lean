@@ -1,8 +1,12 @@
 import OMAStatements.S_mo_76583
+import Mathlib
 
-open CategoryTheory OMA.S_mo_76583 in
+-- Problem: mo-76583
+-- Upstream: https://mathoverflow.net/questions/76583
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 theorem OMA.solution : type_of% @OMA.S_mo_76583.main := by
   intro PreY PreX QY QX QCohY QCohX _ _ _ _ _ _ D
-  refine ⟨D.colocal ⋙ D.fstar ⋙ D.qX, rfl, ?_⟩
-  intro M
-  exact ⟨D.hH0colocal M⟩
+  exact ⟨_, rfl, fun M => ⟨D.hH0colocal M⟩⟩
