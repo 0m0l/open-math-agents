@@ -16,492 +16,10 @@ Euler factors for Gaussian associates. The angular terms use the phase
 z / conjugate z, and the non-angular terms use nonprincipal finite characters.
 -/
 
-namespace Erdos940SplitProof
+section
 
-open Finset ZMod Polynomial
-
-/-- Ordered solutions of a weighted quartic over a finite ring. -/
-def Solutions {R : Type} [CommRing R] (a : Fin 4 → R) (u : R) :=
-  {x : Fin 4 → R // (∑ i, a i * (x i)^4) = u}
-
-noncomputable def count {R : Type} [CommRing R] (a : Fin 4 → R) (u : R) : ℕ :=
-  Nat.card (Solutions a u)
-
-private noncomputable def exponentialSum {F : Type} [Field F] [Fintype F]
-    (ψ : AddChar F ℂ) (s : F) : ℂ := ∑ x : F, ψ (s*x^4)
-
-/-- The Fourier factorization for the zero target. -/
-theorem count_zero_fourier {F : Type} [Field F] [Fintype F]
-    {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) (a : Fin 4 → F) :
-    (Fintype.card F : ℂ) * (count a 0 : ℂ) =
-      ∑ t : F, ∏ i, exponentialSum ψ (t*a i) := by
-  classical
-  let f (v : Fin 4 → F) : F := ∑ i, a i * (v i)^4
-  have hOrth (v : Fin 4 → F) : (∑ t : F, ψ (t * f v)) =
-      if f v = 0 then (Fintype.card F : ℂ) else 0 := by
-    simpa only [Nat.cast_ite, Nat.cast_zero] using AddChar.sum_mulShift (f v) hψ
-  have hZero : (univ.filter (fun v : Fin 4 → F => f v = 0)).card = count a 0 := by
-    simp only [count, Solutions, Nat.card_eq_fintype_card, Fintype.card_subtype, f]
-  have hFactor (t : F) (v : Fin 4 → F) (S : Finset (Fin 4)) :
-      ψ (∑ i ∈ S, (t*a i) * (v i)^4) = ∏ i ∈ S, ψ ((t*a i) * (v i)^4) := by
-    induction S using Finset.induction_on with
-    | empty => simp
-    | insert j S hj ih => rw [sum_insert hj, prod_insert hj, AddChar.map_add_eq_mul, ih]
-  calc
-    _ = ∑ v : Fin 4 → F, (if f v = 0 then (Fintype.card F : ℂ) else 0) := by
-      rw [← Finset.sum_filter, sum_const, nsmul_eq_mul, hZero, mul_comm]
-    _ = ∑ v : Fin 4 → F, ∑ t : F, ψ (t * f v) := by simp [hOrth]
-    _ = ∑ t : F, ∑ v : Fin 4 → F, ψ (t * f v) := Finset.sum_comm
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro t _
-      simp only [f, mul_sum, ← mul_assoc, hFactor]
-      exact (Fintype.prod_sum (fun i : Fin 4 => fun x : F => ψ (t*a i*x^4))).symm
-
-private noncomputable def quadraticComplex (F : Type) [Field F] [Fintype F] [DecidableEq F] :
-    MulChar F ℂ :=
-  (quadraticChar F).ringHomComp (Int.castRingHom ℂ)
-
-private theorem quadratic_apply {F : Type} [Field F] [Fintype F] [DecidableEq F] (t : F) :
-    quadraticComplex F t = (quadraticChar F t : ℂ) := rfl
-
-private theorem quadratic_sq_one {F : Type} [Field F] [Fintype F] [DecidableEq F]
-    {t : F} (ht : t ≠ 0) : quadraticComplex F t ^ 2 = 1 := by
-  rw [quadratic_apply]
-  exact_mod_cast quadraticChar_sq_one ht
-
-private theorem quadratic_ne_one {F : Type} [Field F] [Fintype F] [DecidableEq F]
-    (hF : ringChar F ≠ 2) : quadraticComplex F ≠ 1 := by
-  intro h
-  apply quadraticChar_ne_one hF
-  apply MulChar.ext
-  intro x
-  have hEq := congrArg (fun χ : MulChar F ℂ => χ (x : F)) h
-  rw [quadratic_apply, MulChar.one_apply_coe] at hEq
-  rw [MulChar.one_apply_coe]
-  exact_mod_cast hEq
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
-
-open Finset
-
-private theorem gaussSum_norm {F : Type} [Field F] [Fintype F]
-    {χ : MulChar F ℂ} (hχ : χ ≠ 1) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) :
-    ‖gaussSum χ ψ‖ = Real.sqrt (Fintype.card F) := by
-  have hStar (x : F) : (starRingEnd ℂ) (ψ x) = ψ⁻¹ x := by
-    rw [AddChar.inv_apply, AddChar.map_neg_eq_inv]
-    exact (Complex.inv_eq_conj (AddChar.norm_apply ψ x)).symm
-  have hConj : (starRingEnd ℂ) (gaussSum χ ψ) = gaussSum χ⁻¹ ψ⁻¹ := by
-    simp only [gaussSum, map_sum, map_mul, hStar, ← Complex.star_def, MulChar.star_apply']
-  have hgs := gaussSum_mul_gaussSum_eq_card hχ hψ
-  rw [← hConj, Complex.mul_conj] at hgs
-  have hR := congrArg Complex.re hgs
-  simp only [Complex.ofReal_re, Complex.natCast_re, Complex.normSq_eq_norm_sq] at hR
-  rw [← hR, Real.sqrt_sq (norm_nonneg _)]
-
-private theorem orderOf_value_generator {F : Type} [Field F] [Fintype F]
-    (χ : MulChar F ℂ) (g : Fˣ) (hg : ∀ x, x ∈ Subgroup.zpowers g) :
-    orderOf (χ (g : F)) = orderOf χ := by
-  apply Nat.dvd_antisymm
-  · apply orderOf_dvd_of_pow_eq_one
-    rw [← χ.pow_apply_coe, pow_orderOf_eq_one, MulChar.one_apply_coe]
-  · apply orderOf_dvd_of_pow_eq_one
-    apply (MulChar.eq_iff hg _ _).2
-    rw [χ.pow_apply_coe, pow_orderOf_eq_one, MulChar.one_apply_coe]
-
-private theorem fourth_exists_iff {F : Type} [Field F] [Fintype F]
-    {χ : MulChar F ℂ} (hχ : orderOf χ = 4) {y : F} (hy : y ≠ 0) :
-    (∃ x : F, x^4 = y) ↔ χ y = 1 := by
-  classical
-  have hPow : χ ^ 4 = 1 := hχ ▸ pow_orderOf_eq_one χ
-  constructor
-  · rintro ⟨x,rfl⟩
-    have hx : x ≠ 0 := by
-      intro h
-      simp [h] at hy
-    rw [map_pow, ← χ.pow_apply' (by decide : (4 : ℕ) ≠ 0), hPow, MulChar.one_apply hx.isUnit]
-  · intro he
-    obtain ⟨g,hg⟩ := IsCyclic.exists_generator (α := Fˣ)
-    obtain ⟨n,hn⟩ := mem_powers_iff_mem_zpowers.mpr (hg (Units.mk0 y hy))
-    have hy' : (g : F)^n = y := by
-      simpa using congrArg (fun u : Fˣ => (u : F)) hn
-    have hD : 4 ∣ n := by
-      have he' : χ (g : F)^n = 1 := by rwa [← map_pow, hy']
-      simpa only [orderOf_value_generator χ g hg, hχ] using orderOf_dvd_of_pow_eq_one he'
-    obtain ⟨m,hm⟩ := hD
-    exact ⟨(g : F)^m, by rw [← pow_mul, mul_comm m 4, ← hm, hy']⟩
-
-private theorem fourth_fiber_good {F : Type} [Field F] [Fintype F]
-    (hD : 4 ∣ Fintype.card F - 1) {y : F} (hy : y ≠ 0) (h : ∃ x : F, x^4 = y) :
-    Nat.card {x : F // x^4 = y} = 4 := by
-  classical
-  let Y : Fˣ := Units.mk0 y hy
-  let f : Fˣ →* Fˣ := powMonoidHom 4
-  let e : {x : F // x^4 = y} ≃ {u : Fˣ // f u = Y} :=
-    { toFun := fun x => ⟨Units.mk0 x.val (fun hz => hy (by simpa [hz] using x.property.symm)),
-        Units.ext (by simpa [f,Y] using x.property)⟩
-      invFun := fun u => ⟨u.val, by simpa [f,Y] using congrArg (fun w : Fˣ => (w : F)) u.property⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => Subtype.ext (Units.ext rfl) }
-  have hY : Y ∈ Set.range f := by
-    obtain ⟨x,hx⟩ := h
-    refine ⟨Units.mk0 x (fun h => hy (by simpa [h] using hx.symm)), Units.ext ?_⟩
-    simpa [f,Y] using hx
-  have hOne : (1 : Fˣ) ∈ Set.range f := ⟨1,map_one f⟩
-  have hc := MonoidHom.card_fiber_eq_of_mem_range f hY hOne
-  have hK := IsCyclic.card_powMonoidHom_ker Fˣ 4
-  rw [Nat.card_eq_fintype_card (α := Fˣ), Fintype.card_units, Nat.gcd_eq_right hD] at hK
-  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype, hc]
-  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-  exact (Nat.card_congr ((Equiv.refl _).subtypeEquiv
-    (fun _ => MonoidHom.mem_ker.symm))).trans hK
-
-private theorem fourth_fiber_characters {F : Type} [Field F] [Fintype F]
-    (χ : MulChar F ℂ) (hχ : orderOf χ = 4) (y : F) :
-    (Nat.card {x : F // x^4 = y} : ℂ) = 1 + χ y + (χ^2) y + (χ^3) y := by
-  classical
-  rcases eq_or_ne y 0 with rfl | hy
-  · let e : {x : F // x^4 = 0} ≃ Unit :=
-      { toFun := fun _ => ()
-        invFun := fun _ => ⟨0, by simp⟩
-        left_inv := fun x => Subtype.ext ((pow_eq_zero_iff (by decide : (4 : ℕ) ≠ 0)).mp x.property).symm
-        right_inv := fun _ => rfl }
-    simp only [Nat.card_congr e, Nat.card_unique, Nat.cast_one, MulChar.map_zero, add_zero]
-  have h4 : (χ y)^4 = 1 := by
-    rw [← χ.pow_apply' (by decide : (4 : ℕ) ≠ 0),
-      ← hχ, pow_orderOf_eq_one, MulChar.one_apply hy.isUnit]
-  by_cases hs : χ y = 1
-  · have hD : 4 ∣ Fintype.card F - 1 := hχ ▸ MulChar.orderOf_dvd_card_sub_one F χ
-    rw [fourth_fiber_good hD hy ((fourth_exists_iff hχ hy).mpr hs),
-      χ.pow_apply' (by decide : (2 : ℕ) ≠ 0), χ.pow_apply' (by decide : (3 : ℕ) ≠ 0), hs]
-    norm_num
-  · let : IsEmpty {x : F // x^4 = y} :=
-      ⟨fun x => hs ((fourth_exists_iff hχ hy).mp ⟨x.val,x.property⟩)⟩
-    simp only [Nat.card_eq_fintype_card, Fintype.card_of_isEmpty, Nat.cast_zero,
-      χ.pow_apply' (by decide : (2 : ℕ) ≠ 0), χ.pow_apply' (by decide : (3 : ℕ) ≠ 0)]
-    apply mul_left_cancel₀ (sub_ne_zero.mpr hs)
-    linear_combination -h4
-
-def exponent (j : Fin 3) : ℕ := j.val + 1
-
-private theorem quartic_exponential {F : Type} [Field F] [Fintype F]
-    {χ : MulChar F ℂ} (hχ : orderOf χ = 4) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive)
-    {s : F} (hs : s ≠ 0) :
-    exponentialSum ψ s = ∑ j : Fin 3, ((χ^exponent j)⁻¹) s * gaussSum (χ^exponent j) ψ := by
-  classical
-  have he : exponentialSum ψ s =
-      ∑ y : F, (1 + χ y + (χ^2) y + (χ^3) y) * ψ (s*y) := by
-    unfold exponentialSum
-    rw [← Finset.sum_fiberwise' univ (fun v : F => v^4) (fun y => ψ (s*y))]
-    apply Finset.sum_congr rfl
-    intro y _
-    rw [Finset.sum_const, nsmul_eq_mul, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-      fourth_fiber_characters χ hχ y]
-  have hz : (∑ y : F, ψ (s*y)) = 0 := by
-    simpa only [mul_comm s, if_neg hs, Nat.cast_zero] using AddChar.sum_mulShift s hψ
-  have hGauss (k : ℕ) : (∑ x : F, (χ^k) x * ψ (s*x)) =
-      (χ^k)⁻¹ s * gaussSum (χ^k) ψ := by
-    simpa only [gaussSum, AddChar.mulShift_apply, Units.val_mk0, mul_comm s] using
-      gaussSum_mulShift_eq (χ^k) ψ (Units.mk0 s hs)
-  have hG1 := hGauss 1
-  rw [pow_one] at hG1
-  rw [he]
-  simp only [add_mul, Finset.sum_add_distrib, one_mul, hz, zero_add, hGauss, hG1,
-    Fin.sum_univ_three, exponent]
-  rw [show (0 : Fin 3).val+1=1 by decide, show (1 : Fin 3).val+1=2 by decide,
-    show (2 : Fin 3).val+1=3 by decide, pow_one]
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
-
-open Finset
-
-abbrev Pattern := Fin 4 → Fin 3
-
-private def totalExponent (k : Pattern) : ℕ := ∑ i, exponent (k i)
-
-def tracePatterns : Finset Pattern := Finset.univ.filter (fun k => 4 ∣ totalExponent k)
-
-theorem tracePatterns_card : tracePatterns.card = 21 := by decide
-
-noncomputable def traceTerm {F : Type} [Field F] [Fintype F]
-    (χ : MulChar F ℂ) (ψ : AddChar F ℂ) (a : Fin 4 → F) (k : Pattern) : ℂ :=
-  ∏ i, ((χ^exponent (k i))⁻¹) (a i) * gaussSum (χ^exponent (k i)) ψ
-
-private theorem character_pattern_product_nonzero {F : Type} [Field F]
-    (χ : MulChar F ℂ) (k : Pattern) {t : F} (ht : t ≠ 0) :
-    (∏ i, ((χ^exponent (k i))⁻¹) t) = (χ^(totalExponent k))⁻¹ t := by
-  classical
-  unfold totalExponent
-  suffices ∀ S : Finset (Fin 4),
-    (∏ i ∈ S, ((χ^exponent (k i))⁻¹) t) = (χ^(∑ i ∈ S, exponent (k i)))⁻¹ t from this _
-  intro S
-  induction S using Finset.induction_on with
-  | empty => simp [MulChar.one_apply ht.isUnit]
-  | insert i S hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi, ih, pow_add, mul_inv_rev, MulChar.mul_apply]
-    ring
-
-private theorem character_sum_off_zero {F : Type} [Field F] [Fintype F] [DecidableEq F]
-    (χ : MulChar F ℂ) (hχ : orderOf χ = 4) (n : ℕ) :
-    (∑ t ∈ (Finset.univ : Finset F).erase 0, (χ^n)⁻¹ t) =
-      if 4 ∣ n then (Fintype.card F : ℂ)-1 else 0 := by
-  classical
-  have he : ((χ^n)⁻¹ : MulChar F ℂ) = 1 ↔ 4 ∣ n := by
-    rw [inv_eq_one, ← orderOf_dvd_iff_pow_eq_one, hχ]
-  by_cases hn : 4 ∣ n
-  · rw [if_pos hn, he.mpr hn]
-    calc
-      _ = ∑ _ ∈ (Finset.univ : Finset F).erase 0, (1 : ℂ) := by
-        apply Finset.sum_congr rfl
-        intro t ht
-        exact MulChar.one_apply (Finset.mem_erase.mp ht).1.isUnit
-      _ = _ := by
-        rw [sum_const, nsmul_eq_mul, mul_one, card_erase_of_mem (mem_univ _), card_univ,
-          Nat.cast_sub Fintype.card_pos, Nat.cast_one]
-  · rw [if_neg hn]
-    have h := MulChar.sum_eq_zero_of_ne_one (fun hr => hn (he.mp hr))
-    rw [← Finset.sum_erase_add _ _ (mem_univ (0 : F)), MulChar.map_zero, add_zero] at h
-    exact h
-
-private theorem quartic_trace_identity {F : Type} [Field F] [Fintype F]
-    {χ : MulChar F ℂ} (hχ : orderOf χ = 4) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive)
-    (a : Fin 4 → F) (ha : ∀ i, a i ≠ 0) :
-    (Fintype.card F : ℂ) * (count a 0 : ℂ) = (Fintype.card F : ℂ)^4 +
-      ((Fintype.card F : ℂ)-1) * ∑ k ∈ tracePatterns, traceTerm χ ψ a k := by
-  classical
-  have ht (t : F) (ht : t ≠ 0) :
-      (∏ i, exponentialSum ψ (t*a i)) =
-        ∑ k : Pattern, (χ^totalExponent k)⁻¹ t * traceTerm χ ψ a k := by
-    calc
-      _ = ∏ i : Fin 4, ∑ j : Fin 3,
-          ((χ^exponent j)⁻¹) (t*a i) * gaussSum (χ^exponent j) ψ :=
-        Finset.prod_congr rfl (fun i _ => quartic_exponential hχ hψ (mul_ne_zero ht (ha i)))
-      _ = _ := by
-        rw [Fintype.prod_sum]
-        apply Finset.sum_congr rfl
-        intro k _
-        simp_rw [map_mul, mul_assoc, Finset.prod_mul_distrib, ← mul_assoc,
-          character_pattern_product_nonzero χ k ht, traceTerm]
-        rw [Finset.prod_mul_distrib, mul_assoc]
-  have hz : (∏ i : Fin 4, exponentialSum ψ ((0 : F)*a i)) = (Fintype.card F : ℂ)^4 := by
-    simp [exponentialSum]
-  have hS := count_zero_fourier hψ a
-  rw [← Finset.sum_erase_add _ _ (mem_univ (0 : F)), hz, add_comm] at hS
-  rw [hS]
-  congr 1
-  calc
-    _ = ∑ k : Pattern, ∑ t ∈ (Finset.univ : Finset F).erase 0,
-        (χ^totalExponent k)⁻¹ t * traceTerm χ ψ a k := by
-      rw [← Finset.sum_comm]
-      exact Finset.sum_congr rfl (fun t ht' => ht t (Finset.mem_erase.mp ht').1)
-    _ = _ := by
-      simp only [← Finset.sum_mul, character_sum_off_zero χ hχ, ite_mul, zero_mul,
-        tracePatterns, Finset.mul_sum, Finset.sum_filter, mul_ite, mul_zero]
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProofBias
-
-open Finset
-
-private def sign (t : ZMod 2) : ℝ := if t = 0 then 1 else -1
-
-/-- The real quadratic character indexed by a parity vector. -/
-def character {ι : Type} [Fintype ι] (a b : ι → ZMod 2) : ℝ :=
-  sign (∑ i, a i * b i)
-
-end Erdos940SplitProofBias
-
-namespace Erdos940SplitProofPrimes
-
-open Finset Erdos940SplitProofBias
-
-/-- The parity vector of the prime exponents of a positive coefficient product. -/
-def parity (P : Finset ℕ) (D : ℕ) (l : P) : ZMod 2 := D.factorization l.val
-
-end Erdos940SplitProofPrimes
-
-namespace Erdos940SplitProofPrimeHarmonic
-
-open Finset Filter
-open scoped Topology
-
-def primesThrough (B : ℕ) : Finset ℕ := (Finset.range (B+1)).filter Nat.Prime
-
-theorem mem_primesThrough {B p : ℕ} : p ∈ primesThrough B ↔ p.Prime ∧ p ≤ B := by
-  simp [primesThrough, and_comm]
-
-private theorem primeFactors_factorial (B : ℕ) : B.factorial.primeFactors = primesThrough B := by
-  ext p
-  rw [Nat.mem_primeFactors, mem_primesThrough]
-  refine ⟨fun h => ⟨h.1, h.1.dvd_factorial.mp h.2.1⟩, fun h => ?_⟩
-  exact ⟨h.1,h.1.dvd_factorial.mpr h.2,Nat.factorial_ne_zero _⟩
-
-private theorem div_le_factorial_exp {B p : ℕ} (hp : p.Prime) :
-    B/p ≤ B.factorial.factorization p := by
-  let k := Nat.log p B + 2
-  rw [Nat.factorization_factorial hp (show Nat.log p B < k by dsimp [k]; omega)]
-  have h := Finset.single_le_sum
-    (s := Finset.Ico 1 k) (f := fun i => B/p^i) (fun i _ => Nat.zero_le _) (a := 1)
-    (by simp [k])
-  simpa only [pow_one] using h
-
-private theorem div_real_le_twice_nat_div {B p : ℕ} (hp : 0 < p) (hb : p ≤ B) :
-    (B : ℝ)/(p : ℝ) ≤ 2 * (B/p : ℕ) := by
-  have hq : 0 < B/p := Nat.div_pos hb hp
-  have hB : B ≤ 2*p*(B/p) := by
-    calc
-      B = p*(B/p)+B%p := (Nat.div_add_mod _ _).symm
-      _ ≤ p*(B/p)+p*(B/p) := Nat.add_le_add_left
-        ((Nat.mod_lt _ hp).le.trans (Nat.le_mul_of_pos_right p hq)) _
-      _ = _ := by ring
-  have hpR : 0 < (p : ℝ) := by exact_mod_cast hp
-  apply (div_le_iff₀ hpR).mpr
-  have hBR : (B : ℝ) ≤ 2*(p : ℝ)*(B/p : ℕ) := by exact_mod_cast hB
-  linarith only [hBR]
-
-/-- A factorial bound on the weighted prime harmonic sum, with no
-asymptotic prime-counting result. -/
-theorem weighted_harmonic_le {B : ℕ} (hB : 0 < B) :
-    (∑ p ∈ primesThrough B, Real.log p / (p : ℝ)) ≤ 2*Real.log B := by
-  have hBR : 0 < (B : ℝ) := by exact_mod_cast hB
-  have hLog : (∑ p ∈ primesThrough B, (B.factorial.factorization p : ℝ)*Real.log p) =
-      Real.log (B.factorial : ℝ) := by
-    rw [Real.log_nat_eq_sum_factorization, Finsupp.sum, Nat.support_factorization,
-      primeFactors_factorial]
-  have hFact : Real.log (B.factorial : ℝ) ≤ (B : ℝ)*Real.log B := by
-    rw [← Real.log_pow]
-    apply Real.log_le_log (by exact_mod_cast Nat.factorial_pos B)
-    exact_mod_cast Nat.factorial_le_pow B
-  calc
-    _ ≤ ∑ p ∈ primesThrough B,
-        (2 / (B : ℝ)) * ((B.factorial.factorization p : ℝ)*Real.log p) := by
-      apply Finset.sum_le_sum
-      intro p hp
-      obtain ⟨hPrime,hpB⟩ := mem_primesThrough.mp hp
-      have hpR : 0 < (p : ℝ) := by exact_mod_cast hPrime.pos
-      have hlog : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast hPrime.pos)
-      have hq := div_real_le_twice_nat_div hPrime.pos hpB
-      have he : ((B/p : ℕ) : ℝ) ≤ (B.factorial.factorization p : ℝ) := by
-        exact_mod_cast div_le_factorial_exp hPrime (B := B)
-      have hI := hq.trans (mul_le_mul_of_nonneg_left he (by norm_num))
-      have hJ := mul_le_mul_of_nonneg_right hI hlog
-      apply (mul_le_mul_iff_right₀ hBR).mp
-      calc
-        _ = ((B : ℝ)/p)*Real.log p := by field_simp
-        _ ≤ (2 * B.factorial.factorization p) * Real.log p := hJ
-        _ = _ := by field_simp
-    _ = (2/(B : ℝ))*Real.log (B.factorial : ℝ) := by rw [← Finset.mul_sum, hLog]
-    _ ≤ (2/(B : ℝ))*((B : ℝ)*Real.log B) := mul_le_mul_of_nonneg_left hFact (by positivity)
-    _ = _ := by field_simp
-
-end Erdos940SplitProofPrimeHarmonic
-
-namespace Erdos940SplitProof
-
-open Finset Erdos940SplitProofPrimes Erdos940SplitProofPrimeHarmonic
-
-def oddPrimesThrough (B : ℕ) : Finset ℕ := (primesThrough B).erase 2
-
-def OddPrimeSet (Q : Finset ℕ) : Prop := ∀ p ∈ Q, p.Prime ∧ p ≠ 2
-
-theorem oddPrimesThrough_odd (B : ℕ) : OddPrimeSet (oddPrimesThrough B) := by
-  intro p hp
-  obtain ⟨hp2,hp'⟩ := Finset.mem_erase.mp hp
-  exact ⟨(mem_primesThrough.mp hp').1,hp2⟩
-
-theorem odd_good_prime_of_not_dvd_product {p : ℕ} (a : Fin 4 → ℕ) (h : ¬p ∣ ∏ i, a i) :
-    ∀ i, ¬ p ∣ a i := fun i hi => h (hi.trans (Finset.dvd_prod_of_mem a (Finset.mem_univ i)))
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProofReciprocity
-
-open ZMod
-
-private structure SquarePairs (a b c d g u v e : ℕ) : Prop where
-  ab : ∃ r, a*b = (g*u)*r^2
-  cd : ∃ r, c*d = (g*u)*r^2
-  ac : ∃ r, a*c = (2^e*g*v)*r^2
-  bd : ∃ r, b*d = (2^e*g*v)*r^2
-  ad : ∃ r, a*d = (2^e*u*v)*r^2
-  bc : ∃ r, b*c = (2^e*u*v)*r^2
-
-end Erdos940SplitProofReciprocity
-
-namespace Erdos940SplitProof
-
-open Finset Erdos940SplitProofPrimes Erdos940SplitProofPrimeHarmonic
-
-/-- The exceptional coefficient types are precisely the two sources of
-a principal character in the regular Euler-product estimate. -/
-def PrincipalType (a : Fin 4 → ℕ) : Prop :=
-  IsSquare (∏ i, a i) ∨ ∃ (σ : Equiv.Perm (Fin 4)) (w : ℚ),
-    (a (σ 0) : ℚ) * (a (σ 1) : ℚ)^3 * (a (σ 2) : ℚ)^2 * (a (σ 3) : ℚ)^2 = 4*w^4
-
-theorem coefficientProduct_reindex (a : Fin 4 → ℕ) (σ : Equiv.Perm (Fin 4)) :
-    (∏ i, a (σ i)) = ∏ i, a i :=
-  Fintype.prod_equiv σ _ _ (fun _ => rfl)
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProofKernel
-
-open Nat
-
-/-- The part remaining after the canonical rth power is removed. -/
-def IsKernel (r d : ℕ) : Prop :=
-  0 < d ∧ ∀ p, d.factorization p = 0 ∨
-    r < d.factorization p ∧ d.factorization p < 2 * r
-
-open Finset Filter
-open scoped Topology
-
-end Erdos940SplitProofKernel
-
-namespace Erdos940SplitProofWeights
-
-open Erdos940SplitProofKernel Finset Filter
-
-private theorem kernel_vals {d : ℕ} (hd : IsKernel 4 d) (p : ℕ) :
-    d.factorization p = 0 ∨ d.factorization p = 5 ∨
-      d.factorization p = 6 ∨ d.factorization p = 7 := by
-  rcases hd.2 p with h | h <;> omega
-
-private theorem split {d : ℕ} (hd : IsKernel 4 d) :
-    ∃ a b c : ℕ, 0 < a ∧ 0 < b ∧ 0 < c ∧ d = a^5*b^6*c^7 := by
-  let ff (e : ℕ) (he : e ≠ 0) :=
-    d.factorization.mapRange (fun k => if k=e then 1 else 0) (by simp [Ne.symm he])
-  let d₁ := ff 5 (by decide)
-  let d₂ := ff 6 (by decide)
-  let d₃ := ff 7 (by decide)
-  let a := d₁.prod (· ^ ·)
-  let b := d₂.prod (· ^ ·)
-  let c := d₃.prod (· ^ ·)
-  have primeSupport (e : ℕ) (he : e ≠ 0) : ∀ p ∈ (ff e he).support, p.Prime :=
-    fun p hp => Nat.prime_of_mem_primeFactors (Finsupp.support_mapRange hp)
-  have ha : 0 < a := Finset.prod_pos (fun p hp => Nat.pow_pos ((primeSupport 5 (by decide) p hp).pos))
-  have hb : 0 < b := Finset.prod_pos (fun p hp => Nat.pow_pos ((primeSupport 6 (by decide) p hp).pos))
-  have hc : 0 < c := Finset.prod_pos (fun p hp => Nat.pow_pos ((primeSupport 7 (by decide) p hp).pos))
-  have hfa : a.factorization = d₁ := Nat.prod_pow_factorization_eq_self (primeSupport 5 (by decide))
-  have hfb : b.factorization = d₂ := Nat.prod_pow_factorization_eq_self (primeSupport 6 (by decide))
-  have hfc : c.factorization = d₃ := Nat.prod_pow_factorization_eq_self (primeSupport 7 (by decide))
-  have hAB : a^5*b^6 ≠ 0 := mul_ne_zero (pow_ne_zero _ ha.ne') (pow_ne_zero _ hb.ne')
-  refine ⟨a,b,c,ha,hb,hc,?_⟩
-  apply Nat.factorization_inj hd.1.ne' (mul_ne_zero hAB (pow_ne_zero _ hc.ne'))
-  rw [Nat.factorization_mul hAB (pow_ne_zero _ hc.ne'),
-    Nat.factorization_mul (pow_ne_zero _ ha.ne') (pow_ne_zero _ hb.ne'),
-    Nat.factorization_pow, Nat.factorization_pow, Nat.factorization_pow, hfa,hfb,hfc]
-  ext p
-  change d.factorization p = (5 * (if d.factorization p=5 then 1 else 0) +
-    6 * (if d.factorization p=6 then 1 else 0)) + 7 * (if d.factorization p=7 then 1 else 0)
-  rcases kernel_vals hd p with h | h | h | h <;> simp [h]
-
-end Erdos940SplitProofWeights
+open private count quadraticComplex quadratic_apply quadratic_sq_one quadratic_ne_one gaussSum_norm orderOf_value_generator exponent Pattern tracePatterns tracePatterns_card traceTerm quartic_trace_identity primesThrough oddPrimesThrough odd_good_prime_of_not_dvd_product PrincipalType primeTrace quadraticComponent goodSplitCorrection from OMAReductions.R_Erdos940_erdos_940_variants_large_integers_R1_H2_R1
+open Erdos940Quartic Erdos940QuarticPrimeHarmonic
 
 namespace Erdos940SplitProof
 
@@ -624,34 +142,8 @@ theorem negative_gaussian_fourth_iff {R : ℚ} (hR : 0 < R) :
     · rw [hIm, Complex.neg_im, ← Complex.ofReal_ratCast, Complex.ofReal_im]
       simp
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset Erdos940SplitProofWeights
-
-/-- The coefficient of (p-1)/p² in the normalized zero-target count. -/
-noncomputable def primeTrace (a : Fin 4 → ℕ) (p : ℕ) : ℝ :=
-  ((count (fun i => (a i : ZMod p)) 0 : ℝ)-(p : ℝ)^3)/((p : ℝ)*((p : ℝ)-1))
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
-
-open Finset Erdos940SplitProofWeights
-
-noncomputable def quadraticComponent (a : Fin 4 → ℕ) (p : ℕ) : ℝ :=
-  (jacobiSym ((∏ i, a i : ℕ) : ℤ) p : ℝ)
-
-noncomputable def goodSplitCorrection (B : ℕ) (a : Fin 4 → ℕ) : ℝ :=
-  ∑ p ∈ (oddPrimesThrough B).filter (fun p => ¬p ∣ ∏ i, a i ∧ p%4=1),
-    (primeTrace a p-quadraticComponent a p)/(p : ℝ)
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
-
-open Finset Complex
+open Complex
 
 /-- Every value of a quartic character is a Gaussian integer. -/
 private theorem quartic_value_gaussian {F : Type} [Field F] {χ : MulChar F ℂ}
@@ -705,11 +197,7 @@ theorem quarticJacobi_gaussian_norm {F : Type} [Field F] [Fintype F]
     rw [GaussianInt.intCast_real_norm,hj,normSq_eq_norm_sq,hJ]
   exact_mod_cast hNorm
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Complex
 open scoped ComplexConjugate
 
 theorem prime_of_prime_gaussian_norm {j : GaussianInt} {p : ℕ} (hp : p.Prime)
@@ -751,11 +239,7 @@ theorem quarticJacobi_gaussian_prime_phase {p : ℕ} [Fact p.Prime]
     exact hp.ne_zero (by exact_mod_cast hEq.symm)
   rw [← hj,← hEq,pow_two,mul_div_mul_left _ _ hj0]
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Complex
 
 private noncomputable def quarticLift {F : Type} [Field F]
     (χ : MulChar F ℂ) (hχ : orderOf χ=4) : F →* GaussianInt where
@@ -775,9 +259,6 @@ private theorem quarticLift_cast {F : Type} [Field F]
     ((quarticLift χ hχ x : GaussianInt) : ℂ) = χ x :=
   Classical.choose_spec (quartic_value_gaussian hχ x)
 
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 private theorem quarticLift_zero {F : Type} [Field F] (χ : MulChar F ℂ)
     (hχ : orderOf χ=4) : quarticLift χ hχ 0=0 := by
@@ -840,11 +321,7 @@ theorem quarticTransport_data {F K : Type} [Field F] [Fintype F] [Field K]
   change jacobiSum ξ ξ = ρ j
   simp only [jacobiSum,hJ,map_sum,map_mul,hξ]
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset
 
 private theorem sum_mod_two_of_midpoint_symmetry {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
     (f : ZMod p → ZMod 2) (hf : ∀ x, f (1-x)=f x) :
@@ -932,11 +409,8 @@ theorem quarticJacobi_odd_real_even_imag {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2
     exact sum_mod_two_of_midpoint_symmetry hp2 _ (fun x => by rw [hSym])
   rcases hT with h | h <;> rw [hr,hi,h] <;> decide
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset ZMod
+open ZMod
 
 private theorem quartic_sq_eq_quadratic {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
     {χ : MulChar (ZMod p) ℂ} (hχ : orderOf χ = 4) :
@@ -1093,11 +567,7 @@ theorem half_jacobi_input_product {p m : ℕ} [Fact p.Prime]
     exact (Nat.not_dvd_of_pos_of_lt hmPos (by omega)) ((ZMod.natCast_eq_zero_iff m p).mp h)
   exact mul_right_cancel₀ hmNe (hUM.trans hNegTwo.symm)
 
-end Erdos940SplitProofReciprocity
 
-namespace Erdos940SplitProofReciprocity
-
-open Finset
 
 private theorem zmod_sum_eq_sum_range {G : Type*} [AddCommMonoid G] {p : ℕ} [Fact p.Prime]
     (f : ZMod p → G) : (∑ x : ZMod p, f x) = ∑ a ∈ range p, f (a : ZMod p) := by
@@ -1151,11 +621,8 @@ theorem pair_half_jacobi_sum {G : Type*} [AddCommMonoid G] {p m : ℕ} [Fact p.P
   simp only [F,Nat.cast_add,Nat.cast_one,two_nsmul,R]
   ac_rfl
 
-end Erdos940SplitProofReciprocity
 
-namespace Erdos940SplitProofReciprocity
-
-open Finset Complex
+open Complex
 
 private abbrev gaussianI : GaussianInt := Zsqrtd.sqrtd
 
@@ -1237,9 +704,6 @@ theorem root_product_from_counts {ι : Type*} (s : Finset ι) (v : ι → Gaussi
       rw [prod_mul_distrib,prod_zpow_eq_zpow_sum' _ (by norm_num : (-1 : ℂ) ≠ 0),
         prod_zpow_eq_zpow_sum' _ I_ne_zero]
 
-end Erdos940SplitProofReciprocity
-
-namespace Erdos940SplitProofReciprocity
 
 private theorem square_mod_sixteen (x : ℤ) : x^2 ≡ (x%8)^2 [ZMOD 16] := by
   apply Int.modEq_iff_dvd.mpr
@@ -1450,11 +914,7 @@ theorem quartic_at_two_from_jacobi {p m : ℕ} [Fact p.Prime]
     omega
   · omega
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Complex Erdos940SplitProofReciprocity
 
 private theorem quartic_sign_from_half_mod_four {p m : ℕ} [Fact p.Prime]
     (hp : p=2*m+1) (hm : Even m) (hp1 : p%4=1)
@@ -1562,11 +1022,7 @@ noncomputable def twoPeriodicCharacter : MulChar GaussianModEight ℂ where
   map_mul' z w := by rw [twoCode_mul,map_mul]
   map_nonunit' z hz := by rw [twoCode_nonunit z hz,map_zero]
 
-end Erdos940SplitProofReciprocity
 
-namespace Erdos940SplitProofReciprocity
-
-open Complex
 
 private theorem I_pow_four : I^4=1 := by
   rw [show (4 : ℕ)=2*2 by decide,pow_mul,I_sq,neg_one_sq]
@@ -1618,11 +1074,7 @@ theorem twoPeriodicCharacter_jacobi_coordinates (a b m : ℤ)
     simp only [k,h,h',if_false,pow_add,I_sq,Int.cast_neg,Int.cast_one]
     ring
 
-end Erdos940SplitProofReciprocity
 
-namespace Erdos940SplitProofReciprocity
-
-open Complex
 
 theorem twoPeriodicCharacter_neg_one : twoPeriodicCharacter (-1 : GaussianModEight) = 1 := by
   change rootCodeToComplex (twoCode (-1 : GaussianModEight)) = 1
@@ -1672,11 +1124,7 @@ theorem quartic_at_two_periodic {p : ℕ} [Fact p.Prime] (hp1 : p%4=1)
   rw [quartic_at_two_simplified hp hm hmPos hp1 hχ j hj hN,
     twoPeriodicCharacter_jacobi_coordinates j.re j.im m hCoords.2.1 h.2.2 hCoords.2.2]
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Complex Erdos940SplitProofReciprocity
 
 /-- The square of the supplementary character is the sign character
 on the Gaussian Jacobi sums of the split primes. -/
@@ -1844,9 +1292,6 @@ theorem odd_symbol_from_gaussian_jacobi {p q : ℕ}
     rw [hNorm,hData.2,hMul] at h
     exact h
 
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 private theorem identify_fourth_roots {R K : Type} [CommRing R] [IsDomain R] [Field K]
     (ρ : R →+* K) (hK : (-1 : K) ≠ 1) {u v : R}
@@ -1874,17 +1319,6 @@ private theorem identify_fourth_roots {R K : Type} [CommRing R] [IsDomain R] [Fi
     _ = w*v := by dsimp only [w]; ring
     _ = _ := by rw [hw1,one_mul]
 
-private theorem quarticLift_pow_four {F : Type} [Field F] {χ : MulChar F ℂ}
-    (hχ : orderOf χ=4) {x : F} (hx : IsUnit x) :
-    (quarticLift χ hχ x)^4=1 := by
-  apply GaussianInt.toComplex_injective
-  have hχ4 : χ^4=1 := by rw [← hχ,pow_orderOf_eq_one]
-  rw [map_pow,quarticLift_cast,← χ.pow_apply' (by decide : (4 : ℕ) ≠ 0),hχ4,
-    MulChar.one_apply hx,GaussianInt.toComplex_one]
-
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 private theorem conjugate_is_frobenius {K : Type} [Field K] {q n : ℕ}
     [Fact q.Prime] [CharP K q] (hq : q+1=4*n) (ρ : GaussianInt →+* K) (j : GaussianInt) :
@@ -1941,9 +1375,6 @@ theorem inert_odd_symbol_as_power {p q n : ℕ}
   rw [hExp,pow_add] at h
   exact (mul_right_cancel₀ hz h).symm
 
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 private def reduceFourthRoots {K : Type} [Field K] (ρ : GaussianInt →+* K) :
     rootsOfUnity 4 GaussianInt →* rootsOfUnity 4 K where
@@ -2007,9 +1438,6 @@ private noncomputable def liftResidueFourthRoots {K : Type} [Field K]
     (ρ : GaussianInt →+* K) (hK : (-1 : K) ≠ 1) : rootsOfUnity 4 K ≃* rootsOfUnity 4 GaussianInt :=
   (MulEquiv.ofBijective _ (reduceFourthRoots_bijective ρ hK)).symm
 
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 private def fourthPowerOnUnits {K : Type} [Field K] [Fintype K] (n : ℕ)
     (hCard : Fintype.card K-1=4*n) : Kˣ →* rootsOfUnity 4 K where
@@ -2107,9 +1535,6 @@ theorem finiteQuarticPowerChar_order {K : Type} [Field K] [Fintype K]
   let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   exact orderOf_eq_prime_pow (p := 2) (n := 1) h2 h4
 
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 abbrev GaussianAtPrime (q : ℕ) := QuadraticAlgebra (ZMod q) (-1) 0
 
@@ -2210,14 +1635,11 @@ theorem inert_gaussian_residue_character {q : ℕ} [Fact q.Prime] (hq : q%4=3) :
     change ρ z = (algebraMap R K) ((x : R)^((q-1)*n)) at h
     rw [map_pow,hx] at h
     exact h.symm
-  have hG := identify_fourth_roots ρ hNeg (quarticLift_pow_four hχ hQ.neg) hz hEq
+  have hG := identify_fourth_roots ρ hNeg (lift_pow_four_of_isUnit hχ hQ.neg) hz hEq
   have h := congrArg GaussianInt.toComplex hG
   rw [quarticLift_cast,hzc,hx] at h
   exact h
 
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 private def evaluateSplitResidue {q : ℕ} (t : ZMod q) (ht : t*t=(-1 : ZMod q)) :
     GaussianAtPrime q →+* ZMod q where
@@ -2406,14 +1828,11 @@ theorem split_gaussian_residue_character {q : ℕ} [Fact q.Prime] (hq : q%4=1) :
   have hA0 : A^n≠0 := by intro h; rw [h,mul_zero] at hF; exact zero_ne_one hF
   have hEq : ρ (quarticLift χ hχ (q : ZMod p))=ρ z :=
     mul_right_cancel₀ hA0 (hF.trans (by rw [hzMap,inv_mul_cancel₀ hA0]))
-  have hG := identify_fourth_roots ρ hNeg (quarticLift_pow_four hχ hQ) hz hEq
+  have hG := identify_fourth_roots ρ hNeg (lift_pow_four_of_isUnit hχ hQ) hz hEq
   have h := congrArg GaussianInt.toComplex hG
   rw [quarticLift_cast,hzθ] at h
   exact h
 
-end Erdos940SplitProof
-
-namespace Erdos940SplitProof
 
 open Finset
 
@@ -2512,11 +1931,7 @@ theorem gaussPhase_all_threes {F : Type} [Field F] [Fintype F]
   simp only [h0,h1,h2,pow_zero,one_mul,e2,hG]
   field_simp
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset
 
 def coefficientRadicand {R : Type} [CommMonoid R] (a : Fin 4 → R) (k : Pattern) : R :=
   ∏ i, a i^(4-exponent (k i))
@@ -2560,11 +1975,7 @@ theorem coefficientRadicand_bounds (a : Fin 4 → ℕ) (ha : ∀ i, 0 < a i) (k 
   have h := (exponent_bounds (k i)).1
   exact Nat.pow_le_pow_right (ha i) (by omega)
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset
 
 set_option maxHeartbeats 1000000 in
 private theorem paired_placement (k : Pattern) (hk : shape k = (2,0,2)) :
@@ -2652,11 +2063,7 @@ theorem mixed_radicand_not_gaussian_fourth (a : Fin 4 → ℕ) (ha : ∀ i, 0 < 
   push_cast at hw
   exact hw
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset
 
 private theorem re_div_prime_sq (p : ℕ) (z : ℂ) :
     (z/(p : ℂ)^2).re = z.re/(p : ℝ)^2 := by
@@ -2824,9 +2231,6 @@ theorem crt_units {m n : ℕ} (h : m.Coprime n) (u : (Res m)ˣ) (v : (Res n)ˣ) 
     (gaussianCRT h).apply_symm_apply ((u : Res m),(v : Res n))
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
 
-end Erdos940SplitProofGaussianCRT
-
-namespace Erdos940SplitProofGaussianCRT
 
 open Finset
 
@@ -2920,11 +2324,8 @@ theorem exists_product_character (s : Finset ℕ) (period : ℕ → ℕ)
       rw [pairCharacter_eval_reduce _ _ _ hz, hθe z hUnit, Finset.prod_insert hi]
       ac_rfl
 
-end Erdos940SplitProofGaussianCRT
 
-namespace Erdos940SplitProofGaussianCRT
-
-open Finset Complex
+open Complex
 
 def oddFactors (R : ℕ) : Finset ℕ := R.primeFactors.erase 2
 
@@ -3100,11 +2501,7 @@ theorem periodic_weighted_bound {f : ℕ → ℂ} {m : ℕ} {A : ℝ}
         exact mul_le_mul_of_nonneg_left (hS (i+1)) (norm_nonneg _)
     _ = _ := by rw [← sum_mul,← add_mul,mul_comm]
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private noncomputable def periodMean (f : ℤ → ℂ) (m : ℕ) : ℂ :=
   (∑ i ∈ range m, f i)/(m : ℂ)
@@ -3162,11 +2559,7 @@ theorem centered_periodic_interval_bound {f : ℤ → ℂ} {m : ℕ} {A : ℝ}
     simpa only [two_mul] using (norm_sub_le _ _).trans h
   exact periodic_weighted_bound hm hp hzero hBound (fun i => w (a+i)) N
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private noncomputable def variationCost (w : ℤ → ℂ) (a : ℤ) (N : ℕ) : ℝ :=
   ‖w (a+((N-1 : ℕ) : ℤ))‖ +
@@ -3243,11 +2636,7 @@ theorem weighted_square_cancel {f w : ℤ → ℤ → ℂ} {m : ℕ} {A K : ℝ}
     _ ≤ (N : ℝ)*(m*(2*A)*K)+(N : ℝ)*(m*(2*A)*K) := add_le_add hU hV
     _ = _ := by ring
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 /-- A quarter turn reverses an angular weight of exponent two. Thus its
 unweighted sum over a centered square, or a disk inside it, vanishes. -/
@@ -3275,11 +2664,8 @@ theorem centered_square_rotation_zero (w : ℤ → ℤ → ℂ)
   change S = 0
   linear_combination (1/2 : ℂ)*hNeg
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset Complex
+open Complex
 open scoped ComplexConjugate
 
 private noncomputable def latticeCoord (x y : ℝ) : ℂ := (x : ℂ)+(y : ℂ)*I
@@ -3346,11 +2732,7 @@ theorem norm_anglePhase_sub {x : ℝ} (hx : x ≠ 0) (y z : ℝ) :
   simp only [norm_mul,norm_conj,norm_I,mul_one,norm_real,Real.norm_eq_abs]
   rw [show ‖(2 : ℂ)‖ = 2 by norm_num]
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset Complex
 
 private theorem abs_x_le_coord_norm (x y : ℝ) : |x| ≤ ‖latticeCoord x y‖ := by
   simpa [latticeCoord,add_re,mul_re] using abs_re_le_norm (latticeCoord x y)
@@ -3427,12 +2809,7 @@ theorem anglePhase_half_line_variation (x : ℤ) (hx : x ≠ 0) (R : ℕ) :
   · rw [← Nat.add_sub_of_le (Nat.le_of_not_ge hR),sum_range_add]
     linarith [hShort n le_rfl,hTail (R-n)]
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset Complex
-open scoped ComplexConjugate
 
 private theorem anglePhase_axis (y : ℕ) :
     anglePhase 0 y = if y = 0 then 0 else -1 := by
@@ -3595,11 +2972,7 @@ theorem angular_disk_periodic_sum_bound {f : ℤ → ℤ → ℂ} {m : ℕ} {A :
     (fun y => diskAnglePhase_row_cost y R X) (fun x => diskAnglePhase_column_cost x R X)
     (Or.inr (diskAnglePhase_sum_zero R X))
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 abbrev GaussianResidue (m : ℕ) := QuadraticAlgebra (ZMod m) (-1) 0
 
@@ -3647,11 +3020,7 @@ theorem gaussianResidue_character_mean_zero {m : ℕ} [NeZero m]
   unfold periodMean
   rw [← sum_div,hSum,zero_div,zero_div]
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private noncomputable def diskIndicator (X : ℕ) (x y : ℤ) : ℂ :=
   if x^2+y^2 ≤ (X : ℤ) then 1 else 0
@@ -3707,11 +3076,7 @@ theorem ordinary_disk_periodic_sum_bound {f : ℤ → ℤ → ℂ} {m : ℕ} {A 
     simpa only [diskIndicator_swap X _ y] using diskIndicator_column_cost y R X
   · exact fun x => diskIndicator_column_cost x R X
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private theorem gaussianResidue_character_norm_le_one {m : ℕ} [NeZero m]
     (χ : MulChar (GaussianResidue m) ℂ) (z : GaussianResidue m) : ‖χ z‖ ≤ 1 := by
@@ -3756,11 +3121,7 @@ theorem gaussianResidue_disk_character_sums {m : ℕ} [NeZero m]
   · have h := angular_disk_periodic_sum_bound (NeZero.pos m) hA hx hy R X
     convert h using 1 <;> ring
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private def gaussianSize (z : ℤ × ℤ) : ℕ := z.1.natAbs^2+z.2.natAbs^2
 
@@ -3855,11 +3216,7 @@ private theorem gaussianCoefficient_abs_mass {m : ℕ} [NeZero m]
       have hCard := (card_filter_le (gaussianBox N.sqrt) (fun z => gaussianSize z < N)).trans hSize
       exact_mod_cast hCard
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private theorem gaussianCoefficient_sqrt_cancellation {m : ℕ} [NeZero m]
     (χ : MulChar (GaussianResidue m) ℂ) (angular : Bool)
@@ -3913,11 +3270,7 @@ private theorem gaussianCoefficient_sqrt_cancellation {m : ℕ} [NeZero m]
     _ ≤ 44*m*(3*Real.sqrt N) := mul_le_mul_of_nonneg_left hR (by positivity)
     _ = _ := by ring
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private noncomputable def invNat (n : ℕ) : ℝ := (n : ℝ)⁻¹
 private noncomputable def invSqrt (n : ℕ) : ℝ := (Real.sqrt n)⁻¹
@@ -4030,11 +3383,7 @@ theorem norm_reciprocal_tail_le {f : ℕ → ℂ} {C : ℝ}
       have hZ : 0 ≤ invSqrt M := by unfold invSqrt; positivity
       nlinarith only [mul_le_mul_of_nonneg_left hMon hC,mul_nonneg hC hL,mul_nonneg hC hZ]
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private theorem reciprocal_mass_prefix {g : ℕ → ℝ} {A : ℝ}
     (hA : 0 ≤ A) (hg : ∀ n, 0 ≤ g n)
@@ -4140,11 +3489,8 @@ theorem norm_reciprocal_prefix_le {f : ℕ → ℂ} (m : ℕ) (hm : 0 < m)
   rw [← sum_range_add_sum_Ico _ hMN.le]
   exact (norm_add_le _ _).trans (add_le_add (hMassN M le_rfl) hTail)
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset Filter
+open Filter
 
 private theorem norm_antitone_weight_sum_le {f : ℕ → ℂ} {w : ℕ → ℝ} {C : ℝ}
     (hF : ∀ n, ‖∑ i ∈ range n, f i‖ ≤ C)
@@ -4216,11 +3562,7 @@ theorem norm_smoothed_series_le {f : ℕ → ℂ} (m : ℕ) (hm : 0 < m)
   have hWz : w 0 = 1 := by simp [w]
   rwa [hWz,mul_one] at h
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private theorem weighted_mass_le {g w : ℕ → ℝ} {A : ℝ}
     (hW0 : ∀ n, 0 ≤ w n) (hW : Antitone w)
@@ -4280,9 +3622,6 @@ theorem summable_smoothed_of_linear_mass {f : ℕ → ℂ} {A : ℝ} (hA : 0 ≤
     Summable (fun n : ℕ => (n : ℝ)^(-s) • f n) :=
   (summable_norm_smoothed_of_linear_mass hA hMass hs).of_norm
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 /-- The Gaussian character series has logarithmic growth in the rational
 period, uniformly on the real half-line s > 1. -/
@@ -4299,9 +3638,6 @@ theorem gaussianCharacter_series_bound {m : ℕ} [NeZero m]
   norm_num at h ⊢
   exact h
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 def gaussianNorm (z : GaussianInt) := z.norm.natAbs
 
@@ -4381,9 +3717,6 @@ theorem gaussian_coprime_norm_factors_associated {u v u' v' : GaussianInt} {m n 
     · apply (hC.symm.of_isCoprime_of_dvd_left hVC' |>.of_isCoprime_of_dvd_right hUC).dvd_of_dvd_mul_left
       exact ⟨u',by rw [hProd,mul_comm]⟩
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 private noncomputable def gaussianAssociateNorm : Associates GaussianInt →* ℕ where
   toFun := Quotient.lift gaussianNorm (fun a b h => by
@@ -4437,11 +3770,7 @@ theorem multiplyCoprimeFibers_bijective (m n : ℕ)
     apply Subtype.ext
     rfl
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private noncomputable def associateNormCoefficient
     [∀ n, Fintype (AssociateNormFiber n)] (f : Associates GaussianInt →* ℂ) (n : ℕ) : ℂ :=
@@ -4503,9 +3832,6 @@ theorem gaussianNormArithmetic_isMultiplicative [∀ n, Fintype (AssociateNormFi
     rw [if_neg (mul_ne_zero hm hn),if_neg hm,if_neg hn]
     exact associateNormCoefficient_mul f (Nat.pos_of_ne_zero hm) (Nat.pos_of_ne_zero hn) hcop
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 private abbrev GaussianNormFiber (n : ℕ) := {z : GaussianInt // gaussianNorm z=n}
 
@@ -4570,9 +3896,6 @@ theorem gaussianSeries_eulerProduct [∀ n, Fintype (AssociateNormFiber n)]
       (∑' n : ℕ, gaussianSeriesArithmetic f s n) :=
   (gaussianSeriesArithmetic_isMultiplicative f s).eulerProduct_hasProd hS
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 abbrev gaussianI : GaussianInt := Zsqrtd.sqrtd
 
@@ -4657,9 +3980,6 @@ theorem gaussian_not_associated_conjugate_of_odd_prime_norm {z : GaussianInt} {p
     rw [← hRe] at hNorm
     omega
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 private def toNormAssociate {n : ℕ} (z : GaussianNormFiber n) : AssociateNormFiber n :=
   ⟨Associates.mk z.val,z.property⟩
@@ -4712,9 +4032,6 @@ theorem gaussian_representative_sum_eq_four {n : ℕ} (hn : 0 < n)
   have hc : Fintype.card {x : GaussianNormFiber n // g x=z} = 4 := associate_fiber_card hn z
   simp [hc]
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 private theorem gaussianNorm_pow (z : GaussianInt) (n : ℕ) :
     gaussianNorm (z^n)=(gaussianNorm z)^n :=
@@ -4768,11 +4085,7 @@ theorem inert_prime_power_norm_factor {p e : ℕ} (hp : p.Prime)
   rw [hz,gaussianNorm_pow,gaussianNorm_natCast,← pow_two,← pow_mul] at hEq
   exact ⟨k,(pow_right_inj₀ hp.pos hp.ne_one).mp hEq,hk⟩
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private theorem powers_split_associates_injective {j : GaussianInt}
     (hj : Prime j) (hj' : Prime (star j)) (hNon : ¬ Associated j (star j)) (e : ℕ) :
@@ -4885,11 +4198,7 @@ theorem inert_norm_prime_power_coefficients [∀ n, Fintype (AssociateNormFiber 
       inertNormFiber_empty_of_odd hp hP (by omega)
     simp [associateNormCoefficient]
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private noncomputable def rationalPrimeWeight (p : ℕ) (s : ℝ) : ℂ :=
   ((p : ℝ)^(-s) : ℝ)
@@ -4982,12 +4291,7 @@ theorem inert_local_euler_factor [∀ n, Fintype (AssociateNormFiber n)]
       simp_rw [hEven,hOdd,tsum_zero,add_zero]
       exact tsum_geometric_of_norm_lt_one hA
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset Complex
-open scoped ComplexConjugate
 
 def reductionGaussian (m : ℕ) : GaussianInt →+* GaussianResidue m where
   toFun z := gaussianResidue m z.re z.im
@@ -5061,9 +4365,6 @@ private theorem gaussianCoefficient_eq_four {m n : ℕ} (hn : 0 < n)
   rw [← hSum]
   exact (Finset.sum_attach _ _).symm
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 /-- For a periodic Gaussian character with the required unit symmetry, the
 Euler product over associate norms has the conductor-uniform series bound. -/
@@ -5107,11 +4408,7 @@ theorem bounded_gaussian_euler_product {m : ℕ} [NeZero m]
   apply (le_div_iff₀ (by norm_num : (0 : ℝ) < 4)).mpr
   rwa [mul_comm]
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 private theorem norm_reductionGaussian (m : ℕ) (z : GaussianInt) :
     (reductionGaussian m z).norm = (gaussianNorm z : ZMod m) := by
@@ -5179,9 +4476,6 @@ theorem ramified_local_euler_factor [∀ n, Fintype (AssociateNormFiber n)]
   rw [tsum_eq_single 0 (fun e he => hz e he),pow_zero]
   exact (gaussianSeriesArithmetic_isMultiplicative f s).1
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 private theorem re_neg_log_lower (z : ℂ) (hz : ‖z‖ < 1) :
     z.re-‖z‖^2/2 ≤ (-Complex.log (1-z)).re := by
@@ -5263,11 +4557,7 @@ theorem two_factor_prime_sum_upper {s : ℝ} (hs : 1 < s)
       rw [hSE.tsum_add hSS,hLogRe]
     _ ≤ _ := add_le_add_left (Real.log_le_log (norm_pos_iff.mpr (fun h => hLn (by rw [h,norm_zero]))) hT) _
 
-end Erdos940SplitProofGaussian
 
-namespace Erdos940SplitProofGaussian
-
-open Finset
 
 /-- The split-prime sum of an actual periodic Gaussian character, with or
 without the angular factor, is bounded by the logarithm of its series bound. -/
@@ -5405,82 +4695,6 @@ end Erdos940SplitProofGaussian
 
 namespace Erdos940SplitProofGaussianPrimeHarmonic
 
-open Finset Filter
-open scoped Topology
-
-def primesThrough (B : ℕ) : Finset ℕ := (Finset.range (B+1)).filter Nat.Prime
-
-theorem mem_primesThrough {B p : ℕ} : p ∈ primesThrough B ↔ p.Prime ∧ p ≤ B := by
-  simp [primesThrough, and_comm]
-
-private theorem primeFactors_factorial (B : ℕ) : B.factorial.primeFactors = primesThrough B := by
-  ext p
-  rw [Nat.mem_primeFactors, mem_primesThrough]
-  refine ⟨fun h => ⟨h.1, h.1.dvd_factorial.mp h.2.1⟩, fun h => ?_⟩
-  exact ⟨h.1,h.1.dvd_factorial.mpr h.2,Nat.factorial_ne_zero _⟩
-
-private theorem div_le_factorial_exp {B p : ℕ} (hp : p.Prime) :
-    B/p ≤ B.factorial.factorization p := by
-  let k := Nat.log p B + 2
-  rw [Nat.factorization_factorial hp (show Nat.log p B < k by dsimp [k]; omega)]
-  have h := Finset.single_le_sum
-    (s := Finset.Ico 1 k) (f := fun i => B/p^i) (fun i _ => Nat.zero_le _) (a := 1)
-    (by simp [k])
-  simpa only [pow_one] using h
-
-private theorem div_real_le_twice_nat_div {B p : ℕ} (hp : 0 < p) (hb : p ≤ B) :
-    (B : ℝ)/(p : ℝ) ≤ 2 * (B/p : ℕ) := by
-  have hq : 0 < B/p := Nat.div_pos hb hp
-  have hB : B ≤ 2*p*(B/p) := by
-    calc
-      B = p*(B/p)+B%p := (Nat.div_add_mod _ _).symm
-      _ ≤ p*(B/p)+p*(B/p) := Nat.add_le_add_left
-        ((Nat.mod_lt _ hp).le.trans (Nat.le_mul_of_pos_right p hq)) _
-      _ = _ := by ring
-  have hpR : 0 < (p : ℝ) := by exact_mod_cast hp
-  apply (div_le_iff₀ hpR).mpr
-  have hBR : (B : ℝ) ≤ 2*(p : ℝ)*(B/p : ℕ) := by exact_mod_cast hB
-  linarith only [hBR]
-
-/-- A factorial bound on the weighted prime harmonic sum, with no
-asymptotic prime-counting result. -/
-theorem weighted_harmonic_le {B : ℕ} (hB : 0 < B) :
-    (∑ p ∈ primesThrough B, Real.log p / (p : ℝ)) ≤ 2*Real.log B := by
-  have hBR : 0 < (B : ℝ) := by exact_mod_cast hB
-  have hLog : (∑ p ∈ primesThrough B, (B.factorial.factorization p : ℝ)*Real.log p) =
-      Real.log (B.factorial : ℝ) := by
-    rw [Real.log_nat_eq_sum_factorization, Finsupp.sum, Nat.support_factorization,
-      primeFactors_factorial]
-  have hFact : Real.log (B.factorial : ℝ) ≤ (B : ℝ)*Real.log B := by
-    rw [← Real.log_pow]
-    apply Real.log_le_log (by exact_mod_cast Nat.factorial_pos B)
-    exact_mod_cast Nat.factorial_le_pow B
-  calc
-    _ ≤ ∑ p ∈ primesThrough B,
-        (2 / (B : ℝ)) * ((B.factorial.factorization p : ℝ)*Real.log p) := by
-      apply Finset.sum_le_sum
-      intro p hp
-      obtain ⟨hPrime,hpB⟩ := mem_primesThrough.mp hp
-      have hpR : 0 < (p : ℝ) := by exact_mod_cast hPrime.pos
-      have hlog : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast hPrime.pos)
-      have hq := div_real_le_twice_nat_div hPrime.pos hpB
-      have he : ((B/p : ℕ) : ℝ) ≤ (B.factorial.factorization p : ℝ) := by
-        exact_mod_cast div_le_factorial_exp hPrime (B := B)
-      have hI := hq.trans (mul_le_mul_of_nonneg_left he (by norm_num))
-      have hJ := mul_le_mul_of_nonneg_right hI hlog
-      apply (mul_le_mul_iff_right₀ hBR).mp
-      calc
-        _ = ((B : ℝ)/p)*Real.log p := by field_simp
-        _ ≤ (2 * B.factorial.factorization p) * Real.log p := hJ
-        _ = _ := by field_simp
-    _ = (2/(B : ℝ))*Real.log (B.factorial : ℝ) := by rw [← Finset.mul_sum, hLog]
-    _ ≤ (2/(B : ℝ))*((B : ℝ)*Real.log B) := mul_le_mul_of_nonneg_left hFact (by positivity)
-    _ = _ := by field_simp
-
-end Erdos940SplitProofGaussianPrimeHarmonic
-
-namespace Erdos940SplitProofGaussianPrimeHarmonic
-
 open Finset
 
 private noncomputable def smoothingExponent (B : ℕ) : ℝ := 1 / Real.log B
@@ -5605,11 +4819,7 @@ theorem finite_smoothing_error {B : ℕ} (hB : 1 < B) :
     _ ≤ δ*(2*Real.log B) := mul_le_mul_of_nonneg_left (weighted_harmonic_le (by omega)) hδ.le
     _ = _ := by unfold δ smoothingExponent; field_simp
 
-end Erdos940SplitProofGaussianPrimeHarmonic
 
-namespace Erdos940SplitProofGaussianPrimeHarmonic
-
-open Finset
 
 /-- Remove the smoothing from a signed prime sum at a uniformly bounded cost. -/
 theorem finite_signed_le_smoothed {B : ℕ} (hB : 1 < B) (w : ℕ → ℝ)
@@ -5770,9 +4980,6 @@ theorem gaussian_split_prime_harmonic_upper {m : ℕ} [NeZero m]
     have hK : 0 ≤ ∑' k : ℕ, 4*Real.exp (-(k : ℝ)) := tsum_nonneg (fun k => by positivity)
     linarith
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 /-- A polynomial bound on the rational period turns the nested logarithm
 into a constant plus any positive multiple of log D. -/
@@ -5815,9 +5022,6 @@ theorem log_period_subpower (A η : ℝ) (hA : 1 ≤ A) (hη : 0 < η) (k : ℕ)
   exact (Real.log_le_log hT hTU).trans_eq (by
     rw [Real.log_mul hU.ne' (Real.exp_ne_zero _),Real.log_exp])
 
-end Erdos940SplitProofGaussian
-
-namespace Erdos940SplitProofGaussian
 
 open Zsqrtd Complex
 
@@ -5987,11 +5191,7 @@ private theorem no_principal_local_factors {R : ℕ} (hR : R ≠ 0) (neg : Bool)
     simpa only [mul_add, ← add_assoc] using he
   exact h (gaussian_fourth_of_local_orders hR neg hOdd' he')
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset Complex Erdos940SplitProofGaussianCRT Erdos940SplitProofGaussian Erdos940SplitProofReciprocity
 
 private theorem signed_scalar_eval {R p : ℕ} (hR : R ≠ 0) [Fact p.Prime]
     (hp1 : p%4=1) (hpR : ¬ p ∣ R) (negative : Bool)
@@ -6121,12 +5321,7 @@ theorem exists_radicand_gaussian_character {R : ℕ} (hR : 0 < R) (negative angu
       exact angularParityChar_one_of_odd_real_even_imag j hre him
     rw [hOnUnits _ hz,hParity,one_pow,mul_one,signed_scalar_eval hR.ne' hp1 hpR negative hχ j hj hN]
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset Complex Erdos940SplitProofGaussianCRT Erdos940SplitProofGaussian
-open scoped ComplexConjugate
 
 instance fact_prime_subtype (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 
@@ -6209,7 +5404,7 @@ theorem signed_radicand_harmonic_upper (η : ℝ) (hη : 0 < η) :
       (∀ p : Nat.Primes, p.val%4=1 →
         orderOf (χ p)=4 ∧ (J p : ℂ)=jacobiSum (χ p) (χ p) ∧ (J p).norm=(p.val : ℤ) ∧
         Prime (J p) ∧ Prime (star (J p))) →
-      (∑ p ∈ Erdos940SplitProofPrimeHarmonic.primesThrough B,
+      (∑ p ∈ primesThrough B,
         signedRadicandPrimeWeight χ J R negative angular p/(p : ℝ)) ≤
           C+η*Real.log D := by
   let E : ℝ := 2*(∑' p : Nat.Primes, (p.val : ℝ)^(-(2 : ℝ))) + 4 +
@@ -6237,19 +5432,14 @@ theorem signed_radicand_harmonic_upper (η : ℝ) (hη : 0 < η) :
       obtain ⟨_,_,hn,hP,hP'⟩ := hJ p hp
       exact ⟨hP,hP',by rw [gaussianNorm,hn,Int.natAbs_natCast]⟩) B
   have hSum :
-      (∑ p ∈ Erdos940SplitProofGaussianPrimeHarmonic.primesThrough B,
+      (∑ p ∈ primesThrough B,
         splitGaussianWeight θ angular J p/(p : ℝ)) =
-        2*(∑ p ∈ Erdos940SplitProofPrimeHarmonic.primesThrough B,
+        2*(∑ p ∈ primesThrough B,
           signedRadicandPrimeWeight χ J R negative angular p/(p : ℝ)) := by
-    have hSets : Erdos940SplitProofGaussianPrimeHarmonic.primesThrough B =
-        Erdos940SplitProofPrimeHarmonic.primesThrough B := by
-      ext p
-      simp only [Erdos940SplitProofGaussianPrimeHarmonic.mem_primesThrough,
-        Erdos940SplitProofPrimeHarmonic.mem_primesThrough]
-    rw [hSets, Finset.mul_sum]
+    rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro p hpMem
-    have hp : p.Prime := (Erdos940SplitProofPrimeHarmonic.mem_primesThrough.mp hpMem).1
+    have hp : p.Prime := (mem_primesThrough.mp hpMem).1
     letI : Fact p.Prime := ⟨hp⟩
     unfold splitGaussianWeight signedRadicandPrimeWeight
     rw [dif_pos hp,dif_pos hp]
@@ -6282,12 +5472,7 @@ theorem signed_radicand_harmonic_upper (η : ℝ) (hη : 0 < η) :
   dsimp only [E]
   linarith
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset Complex Erdos940SplitProofPrimeHarmonic
-open scoped ComplexConjugate
 
 private theorem split_data (p : Nat.Primes) :
     ∃ (χ : MulChar (ZMod p.val) ℂ) (j : GaussianInt), p.val%4=1 →
@@ -6453,11 +5638,7 @@ private theorem patternWeight_eq (a : Fin 4 → ℕ) (p : Nat.Primes)
       signedRadicand,Bool.false_eq_true,if_false,hPhase,hRad,Nat.cast_pow,he]
     rw [mul_comm]
 
-end Erdos940SplitProof
 
-namespace Erdos940SplitProof
-
-open Finset Complex Erdos940SplitProofPrimeHarmonic
 
 private def goodSplitSet (B : ℕ) (a : Fin 4 → ℕ) : Finset ℕ :=
   (oddPrimesThrough B).filter (fun p => ¬p ∣ ∏ i, a i ∧ p%4=1)
@@ -6540,6 +5721,8 @@ theorem splitCorrectionBound_general :
       ring
 
 end Erdos940SplitProof
+
+end
 
 theorem OMA.solution : OMA.R_Erdos940_erdos_940_variants_large_integers_R1_H2_R1.H2 := by
   obtain ⟨C,hC⟩ := Erdos940SplitProof.splitCorrectionBound_general
