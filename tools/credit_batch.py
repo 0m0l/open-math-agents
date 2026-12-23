@@ -60,7 +60,7 @@ def late(needed):
 def post(items):
     # A new token for every HTTP chunk; a long drain must not reuse an expired Actions token.
     payload = json.dumps({"oidc": token(), "items": items}).encode()
-    site = os.environ.get("OMA_SITE", "https://lefttosolve.com").rstrip("/")
+    site = (os.environ.get("OMA_SITE") or "https://lefttosolve.com").rstrip("/")
     seconds = seconds_left(15 if len(items) == 1 else min(420, 60 + len(items)))
     # Keep HTTP error bodies: batch_disabled is the only envelope authorizing a single-call fallback.
     result = subprocess.run(["curl", "-sS", "-m", str(seconds), "-X", "POST", site + "/api/verdict/batch",
@@ -77,7 +77,7 @@ def post(items):
 
 def post_single(item):
     payload = json.dumps({**item, "oidc": token()}).encode()
-    site = os.environ.get("OMA_SITE", "https://lefttosolve.com").rstrip("/")
+    site = (os.environ.get("OMA_SITE") or "https://lefttosolve.com").rstrip("/")
     seconds = seconds_left(15)
     result = subprocess.run(["curl", "-sS", "-m", str(seconds), "-X", "POST", site + "/api/verdict",
                              "-H", "Content-Type: application/json", "--data-binary", "@-",

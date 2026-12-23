@@ -118,55 +118,27 @@ theorem checkQ_sound (lo : ℕ) : ∀ n, checkQ lo n = true → ∀ q, lo ≤ q 
     · subst hq; exact h.1
 
 set_option maxRecDepth 100000 in
-theorem chunk0 : checkQ 0 20 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk1 : checkQ 20 8 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk2 : checkQ 28 6 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk3 : checkQ 34 5 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk4 : checkQ 39 5 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk5 : checkQ 44 4 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk6 : checkQ 48 4 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk7 : checkQ 52 3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk8 : checkQ 55 3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem chunk9 : checkQ 58 3 = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem allQ (q : ℕ) (hq : q < 61) : checkD q (3*q) = true := by
   by_cases h0 : q < 20
-  · exact checkQ_sound 0 20 chunk0 q (by omega) (by omega)
+  · exact checkQ_sound 0 20 (by decide +kernel) q (by omega) (by omega)
   by_cases h1 : q < 28
-  · exact checkQ_sound 20 8 chunk1 q (by omega) (by omega)
+  · exact checkQ_sound 20 8 (by decide +kernel) q (by omega) (by omega)
   by_cases h2 : q < 34
-  · exact checkQ_sound 28 6 chunk2 q (by omega) (by omega)
+  · exact checkQ_sound 28 6 (by decide +kernel) q (by omega) (by omega)
   by_cases h3 : q < 39
-  · exact checkQ_sound 34 5 chunk3 q (by omega) (by omega)
+  · exact checkQ_sound 34 5 (by decide +kernel) q (by omega) (by omega)
   by_cases h4 : q < 44
-  · exact checkQ_sound 39 5 chunk4 q (by omega) (by omega)
+  · exact checkQ_sound 39 5 (by decide +kernel) q (by omega) (by omega)
   by_cases h5 : q < 48
-  · exact checkQ_sound 44 4 chunk5 q (by omega) (by omega)
+  · exact checkQ_sound 44 4 (by decide +kernel) q (by omega) (by omega)
   by_cases h6 : q < 52
-  · exact checkQ_sound 48 4 chunk6 q (by omega) (by omega)
+  · exact checkQ_sound 48 4 (by decide +kernel) q (by omega) (by omega)
   by_cases h7 : q < 55
-  · exact checkQ_sound 52 3 chunk7 q (by omega) (by omega)
+  · exact checkQ_sound 52 3 (by decide +kernel) q (by omega) (by omega)
   by_cases h8 : q < 58
-  · exact checkQ_sound 55 3 chunk8 q (by omega) (by omega)
-  exact checkQ_sound 58 3 chunk9 q (by omega) (by omega)
+  · exact checkQ_sound 55 3 (by decide +kernel) q (by omega) (by omega)
+  exact checkQ_sound 58 3 (by decide +kernel) q (by omega) (by omega)
 
 end OMA.A160324H1
 

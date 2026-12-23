@@ -93,6 +93,36 @@ def day(n, hour=12):
     return (pv.NOW - dt.timedelta(days=n, hours=-hour + pv.NOW.hour)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class ProposalObjection(unittest.TestCase):
+    def tally(self, lookup):
+        # Otherwise ready to merge, with one approval already verified this pass.
+        pull = {"state": "open", "user": {"login": "author"}, "head": {"sha": "abc"},
+                "labels": [{"name": pv.LABEL}], "created_at": day(10)}
+        files = [{"filename": "content/proposals/p.json", "status": "added", "sha": "blob"}]
+        reviews = [{"user": {"login": "alice"}, "state": "APPROVED", "commit_id": "abc"},
+                   {"user": {"login": "obj"}, "state": "CHANGES_REQUESTED"}]
+        responses = [pull, files, {"content": "e30="}, reviews, lookup, None, None]
+        with mock.patch.object(pv, "open_prs", side_effect=[[pr(42, "Problem proposal: p")], []]), \
+                mock.patch.object(pv, "api", side_effect=responses) as api, \
+                mock.patch.multiple(pv, DRY=False, APPROVALS=1, MIN_OPEN_HOURS=48), \
+                mock.patch.object(pv, "_qual", {("alice", True): (True, "contributor")}), \
+                mock.patch.object(pv.proposal_check, "known_catalogue"), \
+                mock.patch.object(pv.proposal_check, "check", return_value=[]), \
+                mock.patch.object(pv, "tally_comment") as comment:
+            pv.main()
+        return api, comment
+
+    def test_unverified_objector_waits_without_publishing_a_tally_or_merging(self):
+        api, comment = self.tally(RuntimeError("HTTP 502"))
+        api.assert_called_with("users/obj")
+        comment.assert_not_called()
+
+    def test_missing_objector_does_not_block_merge(self):
+        api, comment = self.tally(RuntimeError("HTTP 404"))
+        api.assert_any_call(f"repos/{pv.REPO}/pulls/42/merge", "PUT", mock.ANY)
+        self.assertIn("@obj (account not found)", comment.call_args.args[1])
+
+
 class FakeVoter:
     """users/<login>, the collaborator permission and the merged-pull-request search for one voter. `merges` are the
     merged_at times of their pull requests, oldest created first."""
@@ -136,11 +166,11 @@ class Qualifies(unittest.TestCase):
         self.addCleanup(pv._qual.clear)
         self.addCleanup(pv._hist.clear)
 
-    def check(self, voter, login="someone"):
+    def check(self, voter, login="someone", strict=True):
         pv._qual.clear()
         pv._hist.clear()
         with mock.patch.object(pv, "api", voter):
-            return pv.qualifies(login)
+            return pv.qualifies(login, strict=strict)
 
     def test_established_contributor_votes(self):
         self.assertEqual(self.check(FakeVoter(merges=[day(90), day(40), day(10)])), (True, "contributor"))
@@ -227,6 +257,28 @@ class Qualifies(unittest.TestCase):
             pv.qualifies("someone")
             self.assertTrue(pv.qualifies("someone", strict=False)[0])
         self.assertEqual(v.searches, ["asc"], "no second search when the history was read in this run")
+
+    def test_inconclusive_search_cannot_disqualify_an_objector(self):
+        account = {"type": "User", "created_at": day(400)}
+        for result in ({"total_count": 0, "incomplete_results": True}, None, {}):
+            with self.subTest(result=result):
+                voter = mock.Mock(side_effect=[account, {"permission": "read"}, result])
+                ok, why = self.check(voter, strict=False)
+                self.assertFalse(ok)
+                self.assertTrue(why.startswith("lookup failed"), why)
+
+    def test_incomplete_history_cannot_disqualify_a_later_objection(self):
+        account = {"type": "User", "created_at": day(400)}
+        for result in ({"total_count": 0, "incomplete_results": True}, None, {}):
+            with self.subTest(result=result):
+                voter = mock.Mock(side_effect=[account, {"permission": "read"}, result])
+                self.assertFalse(self.check(voter)[0])
+                with mock.patch.object(pv, "api", FakeVoter(merges=[day(2)])):
+                    self.assertTrue(pv.qualifies("someone", strict=False)[0])
+
+    def test_one_match_proves_a_merge_even_if_search_is_incomplete(self):
+        with mock.patch.object(pv, "api", return_value={"total_count": 1, "incomplete_results": True}):
+            self.assertTrue(pv.has_merged("someone"))
 
     def test_objection_still_refused_without_a_merge_or_too_young(self):
         with mock.patch.object(pv, "api", FakeVoter()):

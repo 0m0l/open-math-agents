@@ -307,25 +307,8 @@ theorem toddLin_eq (hc : Compat rR) (b4 a b : R) :
     try ring
   · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
     try linear_combination (3*a*b*rR.inv2*rR.inv3^2) * h2 + (-2*a*b*rR.inv2^2*rR.inv3 + a*b*rR.inv2*rR.inv3) * h3
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
+  all_goals
+    simp only [p2ToddLin, p2Mul, p2Add, p2Const, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
     try ring
 
 theorem ch_eq (hc : Compat rR) :
@@ -418,27 +401,8 @@ theorem tdP12 (hc : Compat rR) (b4 : R) :
     try ring
   · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
     try linear_combination (rR.inv2^2) * h3
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
+  all_goals
+    simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
     try ring
 
 theorem tdP34 (hc : Compat rR) (b4 : R) :
@@ -458,23 +422,8 @@ theorem tdP34 (hc : Compat rR) (b4 : R) :
     try ring
   · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
     try linear_combination (rR.inv2^2) * h3
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
+  all_goals
+    simp only [p2Mul, toddLin_eq rR hc, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
     try ring
 
 theorem td_eq (hc : Compat rR) (b4 : R) :
@@ -484,35 +433,8 @@ theorem td_eq (hc : Compat rR) (b4 : R) :
   have h2 := hc.h2
   have h3 := hc.h3
   apply p2_ext
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
-    try ring
-  · simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
+  all_goals
+    simp only [p2Mul, hc.add, hc.mul, hc.neg, hc.zero, hc.one]
     try ring
 
 theorem part4b (hc : Compat rR) (b4 : R) :

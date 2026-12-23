@@ -298,11 +298,11 @@ def backoff_ready(root, directory, name, row, now):
 
 
 def prune_failures(directory):
-    wait = directory / ".restwait"
-    if wait.is_dir():
-        for item in wait.iterdir():
-            if not (directory / item.name).exists():
-                item.unlink(missing_ok=True)
+    for wait in (directory / ".restwait", directory / ".samefile"):
+        if wait.is_dir():
+            for item in wait.iterdir():
+                if not item.name.startswith(".") and not (directory / item.name).exists():
+                    item.unlink(missing_ok=True)
     folder = directory / ".fails"
     if not folder.is_dir():
         return
@@ -311,11 +311,143 @@ def prune_failures(directory):
             item.unlink(missing_ok=True)
 
 
+# One file under review at a time (23 Dec, 06:58-07:58Z: 130 reviews waited in their slot, about 2 minutes each, for an
+# earlier review of the same file, and 108 of them then found it landed). A review that learns, right after its file is
+# known, that an older pull request's review of that file is running (or keeps its file turn) gives its slot back: its
+# row stays, its file turn is saved, and review-rows/.samefile/<row> holds "<since> <own> <state> <at> <turn>": own 1 when
+# the turn is saved here (turn: that file's mtime in ns), state wait, back (queued again) or on (its review went on).
+# recover() queues the row again, once, at its first sweep with no review of the file running and no older turn left.
+# Nothing is decided here: the review then runs as usual.
+# - Oldest first: the turn stays until the row settles, so a younger pull request cannot pass while the row is queued,
+#   under review, or waiting for a retry. An older one that comes second never steps back.
+# - A row that comes back undecided is retried as any other that holds a turn (120 s, .restwait, the allowance). Once
+#   MERGER_SAME_FILE_MAX has passed since it first waited, it loses the mark, and the turn if it is still the one saved
+#   here: from then on .fails counts too, and it holds its file no more than before.
+# - Bounded: after MERGER_SAME_FILE_MAX seconds (900) the row goes back whatever holds the file, and that review does not
+#   step back. A review that died holds nothing (the kernel frees its lease). Switched off, every waiting row goes back.
+def same_file_max():
+    return _env_int("MERGER_SAME_FILE_MAX", 900, 60, 7200)
+
+
+def same_file_on(root):
+    try:
+        control = (root / "base/.github/merger-same-file").read_text().strip().lower()
+    except (OSError, ValueError):
+        control = ""
+    return os.environ.get("MERGER_SAME_FILE", "1") == "1" and not control.startswith("off")
+
+
+def same_file_mark(directory, name):
+    try:
+        since, own, state, at, turn = (directory / ".samefile" / name).read_text().split()
+        return int(since), own == "1", state, int(at), int(turn)
+    except (OSError, ValueError):
+        return None
+
+
+def replace_text(target, text):   # (names no reader of these folders takes for a row or a turn)
+    target.parent.mkdir(exist_ok=True)
+    part = target.with_name("." + target.name + ".tmp")
+    part.write_text(text, encoding="utf-8")
+    os.replace(part, target)
+
+
+def write_same_file_mark(directory, name, mark):
+    replace_text(directory / ".samefile" / name, "%d %d %s %d %d\n" % mark)
+
+
+def turn_time(turn):
+    try:
+        return turn.stat().st_mtime_ns
+    except FileNotFoundError:
+        return 0
+
+
+def row_number(rows, lease):
+    """The pull request a lease reviews, from its saved row's title (a scheduling hint); 0 when it is not known."""
+    try:
+        key = Path(str(lease) + ".row").read_text().strip()
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", key):
+            return 0
+        title = (rows / key).read_text(encoding="utf-8").rstrip("\n").split("\t")[6]
+    except (OSError, ValueError, IndexError):
+        return 0
+    match = re.fullmatch(r"(?:batch|check-proof) #([1-9][0-9]{0,8})", title)
+    return int(match[1]) if match else 0
+
+
+def step_back(ticket, path, turn, row, number, now):
+    """True: an older review has this file, the row waits outside a slot. False: the review goes on."""
+    rows, name = row.parent, row.name
+    mark = same_file_mark(rows, name)
+    live = [row_number(rows, lease) for lease in ticket.parent.glob("*.lock")
+            if lease.name < ticket.name and blocker(lease, path) == "same"]
+    held = all(0 < other < number for other in live) and (bool(live) or any(
+        key != name and older < number and file == path for key, older, file in saved_writer_turns(turn.parent)))
+    if held and row.is_file() and (mark is None or now - mark[0] < same_file_max()):
+        since, own, saved = (mark[0], mark[1], mark[4]) if mark else (now, False, 0)
+        if not turn_time(turn):   # (the turn first: a mark alone would hold no place)
+            replace_text(turn, f"{number}\t{path}\n")
+            own, saved = True, turn_time(turn)
+        write_same_file_mark(rows, name, (since, own, "wait", now, saved))
+        return True
+    if mark is not None:   # (its turn stays: no younger review passes while this one runs)
+        write_same_file_mark(rows, name, (mark[0], mark[1], "on", now, mark[4]))
+    return False
+
+
+def taken_files(root):
+    """Files with a review running now, and the saved file turns, read once per sweep."""
+    paths = set()
+    for lease in root.glob("merger-order.*/*.lock"):
+        try:
+            path = Path(str(lease) + ".path").read_text().strip()
+        except OSError:
+            continue
+        if path not in paths and blocker(lease, path) == "same":
+            paths.add(path)
+    return paths, list(saved_writer_turns(root / "writer-turns"))
+
+
+def same_file_taken(name, taken):
+    paths, turns = taken
+    for key, number, path in turns:
+        if key == name:
+            return path in paths or any(other != name and older < number and file == path for other, older, file in turns)
+    return False
+
+
+def same_file_sweep(root, name, mark, now, taken):
+    """True: the row waits. False: it goes back to the queue now. None: an ordinary row."""
+    directory, (since, own, state, at, saved) = root / "review-rows", mark
+    if state == "wait":
+        if taken is not None and now - since < same_file_max() and same_file_taken(name, taken):
+            return True
+        write_same_file_mark(directory, name, (since, own, "back", now, saved))   # (once: the mark is no longer "wait")
+        return False
+    # Its review started (done/<row> is there) or went on, and the row is here, in no slot: it ended without a decision.
+    # It keeps its place (a failed GitHub read must not let a younger one pass), but no longer than the limit.
+    ended = state == "on" or (root / "done" / name).exists()
+    if (ended and now - since >= same_file_max()) or now - at >= same_file_max():
+        turn = root / "writer-turns" / name
+        if own and turn_time(turn) == saved:   # (a turn that the review itself saved since stays, as before)
+            turn.unlink(missing_ok=True)
+        (directory / ".samefile" / name).unlink(missing_ok=True)
+    return None
+
+
 def recover(root, now, active):
     # A row outlives a killed worker. Feed it back through the ordinary spool.
     # Keep the row until an attempt finishes; a crash at any point can replay it.
     directory = root / "review-rows"
     eligible = []
+    freed = []
+    taken = None
+    if (directory / ".samefile").is_dir() and same_file_on(root):
+        try:
+            taken = taken_files(root)
+        except (OSError, ValueError):
+            pass   # nothing can be told: every waiting row goes back to the queue, as when this is switched off
     pending = set()
     if os.environ.get('OMA_DEDICATED_WRITER_STORE') == '1':
         pending = {line.split('\t', 1)[1] for line in (root / 'writer-pending.tsv').read_text().splitlines()}
@@ -324,6 +456,12 @@ def recover(root, now, active):
         if name in active or name in pending:
             continue
         item = directory / name
+        mark = same_file_mark(directory, name)
+        waits = same_file_sweep(root, name, mark, now, taken) if mark else None
+        if waits is not None:
+            if not waits:
+                freed.append((name, row))
+            continue
         # The run title is a scheduling hint. Only the worker that resolves the
         # trusted PR number acknowledges the row, including on an already-done head.
         try:
@@ -344,6 +482,10 @@ def recover(root, now, active):
         (root / "done" / name).unlink(missing_ok=True)
         os.replace(staged.name, root / "spool" / ("c." + Path(staged.name).name[1:]))
         return True
+
+    # A file that is free again: its next review goes at once, outside the allowance below (once per wait).
+    for name, row in freed:
+        respool(name, row)
 
     # A saved batch row whose trusted verdict file has arrived since (a historical reload) goes back first and outside
     # the allowance below, 64 per sweep at most: at 8 a minute, 2,000 waiting rows took longer to come round than a
@@ -388,6 +530,12 @@ if __name__ == "__main__":
                      for _, older, file in saved_writer_turns(Path(directory))))
     elif sys.argv[1] == "recover":
         recover(Path(sys.argv[2]), int(sys.argv[3]), set(sys.argv[4:]))
+    elif sys.argv[1] == "same":   # ticket, file, file turn, saved row, pull request: exit 0 when the row steps back
+        ticket, path, turn, row, number = sys.argv[2:]
+        try:
+            sys.exit(0 if step_back(Path(ticket), path, Path(turn), Path(row), int(number), int(time.time())) else 1)
+        except (OSError, ValueError) as error:
+            sys.exit(f"same file: {type(error).__name__}, the review goes on")
     elif sys.argv[1] in ("observe", "use", "settle"):
         wait_for_turn(sys.argv[1], Path(sys.argv[2]), sys.argv[3])
     else:

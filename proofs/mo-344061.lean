@@ -1,417 +1,238 @@
 import OMAStatements.S_mo_344061
+import Mathlib
 
-namespace OMA.S_mo_344061.Proof
+-- Problem: mo-344061
+-- Upstream: https://mathoverflow.net/questions/344061
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
+
+
+namespace OMA.Aux_mo_344061
 open OMA.S_mo_344061
+variable {C : SmallCat} {F : Diagram C} {P Q : Presheaf C}
 
-/-! ### Core lemma: Flat tensor product equality characterization -/
+def mk (P : Presheaf C) (F : Diagram C) {c : C.Obj} (p : P.obj c) (x : F.obj c) :
+    Tensor P F := Quot.mk _ ⟨c,p,x⟩
 
-private def FlatRel {C : SmallCat} (P : Presheaf C) (F : Diagram C)
-    (a b : Σ c : C.Obj, P.obj c × F.obj c) : Prop :=
-  ∃ (d : C.Obj) (z : F.obj d) (f₁ : C.Hom d a.1) (f₂ : C.Hom d b.1),
-    F.map f₁ z = a.2.2 ∧ F.map f₂ z = b.2.2 ∧ P.map f₁ a.2.1 = P.map f₂ b.2.1
+lemma step {d c : C.Obj} (f : C.Hom d c) (p : P.obj c) (x : F.obj d) :
+    mk P F (P.map f p) x = mk P F p (F.map f x) :=
+  Quot.sound (TensorStep.mk f p x)
 
-private theorem flatRel_refl {C : SmallCat} (P : Presheaf C) (F : Diagram C)
-    (a : Σ c : C.Obj, P.obj c × F.obj c) : FlatRel P F a a :=
-  ⟨a.1, a.2.2, C.id a.1, C.id a.1, F.map_id _, F.map_id _, rfl⟩
+def rel (P : Presheaf C) (F : Diagram C) (a b : Σ c, P.obj c × F.obj c) :=
+  ∃ (d : C.Obj) (z : F.obj d) (f : C.Hom d a.1) (g : C.Hom d b.1),
+    F.map f z = a.2.2 ∧ F.map g z = b.2.2 ∧ P.map f a.2.1 = P.map g b.2.1
 
-private theorem flatRel_symm {C : SmallCat} {P : Presheaf C} {F : Diagram C}
-    {a b : Σ c : C.Obj, P.obj c × F.obj c} (h : FlatRel P F a b) : FlatRel P F b a := by
-  rcases h with ⟨d, z, f₁, f₂, h1, h2, hp⟩
-  exact ⟨d, z, f₂, f₁, h2, h1, hp.symm⟩
+lemma common (H : IsFlat F) {a b c : C.Obj} {x : F.obj a} {y : F.obj b}
+    (f : C.Hom a c) (g : C.Hom b c) (e : F.map f x = F.map g y) :
+    ∃ (d : C.Obj) (z : F.obj d) (i : C.Hom d a) (j : C.Hom d b),
+      F.map i z = x ∧ F.map j z = y ∧ C.comp f i = C.comp g j := by
+  obtain ⟨_,w,u,v,rfl,rfl⟩ := H.span x y
+  obtain ⟨d,z,k,h,t⟩ := H.equalizer w (C.comp f u) (C.comp g v)
+    (by rwa [F.map_comp,F.map_comp])
+  exact ⟨d,z,C.comp u k,C.comp v k,by rw [F.map_comp,h],by rw [F.map_comp,h],
+    by rwa [C.comp_assoc,C.comp_assoc] at t⟩
 
-private theorem flatRel_trans {C : SmallCat} {P : Presheaf C} {F : Diagram C} (hF : IsFlat F)
-    {a b c : Σ x : C.Obj, P.obj x × F.obj x}
-    (hab : FlatRel P F a b) (hbc : FlatRel P F b c) : FlatRel P F a c := by
-  rcases hab with ⟨d₁, z₁, f₁, f₂, hf₁, hf₂, hpa⟩
-  rcases hbc with ⟨d₂, z₂, g₁, g₂, hg₁, hg₂, hpc⟩
-  rcases hF.span z₁ z₂ with ⟨e, w, u₁, u₂, hu₁, hu₂⟩
-  have heq_b : F.map (C.comp f₂ u₁) w = F.map (C.comp g₁ u₂) w := by
-    rw [F.map_comp, F.map_comp, hu₁, hu₂, hf₂, hg₁]
-  rcases hF.equalizer w (C.comp f₂ u₁) (C.comp g₁ u₂) heq_b with ⟨e', w', h, hw', hcomp⟩
-  refine ⟨e', w', C.comp f₁ (C.comp u₁ h), C.comp g₂ (C.comp u₂ h), ?_, ?_, ?_⟩
-  · rw [F.map_comp, F.map_comp, hw', hu₁, hf₁]
-  · rw [F.map_comp, F.map_comp, hw', hu₂, hg₂]
-  · rw [P.map_comp f₁, hpa, ← P.map_comp, ← C.comp_assoc, hcomp,
-        C.comp_assoc, P.map_comp g₁, hpc, ← P.map_comp]
-
-private theorem flatRel_of_step {C : SmallCat} {P : Presheaf C} {F : Diagram C}
-    {a b : Σ c : C.Obj, P.obj c × F.obj c} (h : TensorStep P F a b) : FlatRel P F a b := by
-  cases h with
-  | mk f p x =>
-    exact ⟨_, x, C.id _, f, F.map_id _, rfl, P.map_id _⟩
-
-private theorem tensor_mk_eq_of_flatRel {C : SmallCat} {P : Presheaf C} {F : Diagram C}
-    {a b : Σ c : C.Obj, P.obj c × F.obj c} (h : FlatRel P F a b) :
-    Quot.mk (TensorStep P F) a = Quot.mk (TensorStep P F) b := by
-  rcases h with ⟨d, z, f₁, f₂, h1, h2, hp⟩
-  have ha : Quot.mk (TensorStep P F) ⟨d, (P.map f₁ a.2.1, z)⟩ = Quot.mk (TensorStep P F) a := by
-    have hs := Quot.sound (TensorStep.mk (P := P) (F := F) f₁ a.2.1 z)
-    rw [h1] at hs
-    exact hs
-  have hb : Quot.mk (TensorStep P F) ⟨d, (P.map f₂ b.2.1, z)⟩ = Quot.mk (TensorStep P F) b := by
-    have hs := Quot.sound (TensorStep.mk (P := P) (F := F) f₂ b.2.1 z)
-    rw [h2] at hs
-    exact hs
-  rw [← ha, ← hb, hp]
-
-private theorem tensor_eq_iff {C : SmallCat} {P : Presheaf C} {F : Diagram C} (hF : IsFlat F)
-    (a b : Σ c : C.Obj, P.obj c × F.obj c) :
-    Quot.mk (TensorStep P F) a = Quot.mk (TensorStep P F) b ↔ FlatRel P F a b := by
-  constructor
-  · intro heq
-    let pred : Tensor P F → Prop :=
-      Quot.lift (fun x => FlatRel P F a x) fun x y hxy =>
-        propext ⟨fun hax => flatRel_trans hF hax (flatRel_of_step hxy),
-                 fun hay => flatRel_trans hF hay (flatRel_symm (flatRel_of_step hxy))⟩
-    have ha : pred (Quot.mk (TensorStep P F) a) := flatRel_refl P F a
-    rw [heq] at ha
-    exact ha
-  · exact tensor_mk_eq_of_flatRel
-
-/-! ### Part 1: Yoneda evaluation & left-exactness of `(-) ⊗_C F` -/
-
-private theorem yonedaEval_bijective (C : SmallCat) (F : Diagram C) (c : C.Obj) :
-    IsBijective (yonedaEval c F) := by
-  let inv : F.obj c → Tensor (yoneda C c) F :=
-    fun y => Quot.mk (TensorStep (yoneda C c) F) ⟨c, (C.id c, y)⟩
-  have hleft : ∀ q : Tensor (yoneda C c) F, inv (yonedaEval c F q) = q := by
-    intro q
-    induction q using Quot.ind with
-    | _ a =>
-      rcases a with ⟨d, f, x⟩
-      have hs := Quot.sound (TensorStep.mk (P := yoneda C c) (F := F) f (C.id c) x)
-      have h1 : (yoneda C c).map f (C.id c) = f := C.id_comp f
-      rw [h1] at hs
-      exact hs.symm
-  have hright : ∀ y : F.obj c, yonedaEval c F (inv y) = y := fun y => F.map_id y
-  exact ⟨fun q₁ q₂ heq => by rw [← hleft q₁, ← hleft q₂, heq], fun y => ⟨inv y, hright y⟩⟩
-
-private theorem terminal_singleton (C : SmallCat) (F : Diagram C) (hF : IsFlat F) :
-    ∃ u : Tensor (terminalPresheaf C) F, ∀ v : Tensor (terminalPresheaf C) F, v = u := by
-  rcases hF.inhabited with ⟨c0, x0, _⟩
-  refine ⟨Quot.mk _ ⟨c0, (PUnit.unit, x0)⟩, fun v => ?_⟩
-  induction v using Quot.ind with
-  | _ a =>
-    apply tensor_mk_eq_of_flatRel
-    rcases hF.span a.2.2 x0 with ⟨d, z, f₁, f₂, h1, h2⟩
-    exact ⟨d, z, f₁, f₂, h1, h2, rfl⟩
-
-private theorem prodComparison_bijective (C : SmallCat) (F : Diagram C) (hF : IsFlat F)
-    (P Q : Presheaf C) : IsBijective (prodComparison P Q F) := by
-  constructor
-  · intro q₁ q₂ heq
-    induction q₁ using Quot.ind with
-    | _ a =>
-      induction q₂ using Quot.ind with
-      | _ b =>
-        have hp : Quot.mk (TensorStep P F) ⟨a.1, (a.2.1.1, a.2.2)⟩ =
-            Quot.mk (TensorStep P F) ⟨b.1, (b.2.1.1, b.2.2)⟩ := congrArg Prod.fst heq
-        have hq : Quot.mk (TensorStep Q F) ⟨a.1, (a.2.1.2, a.2.2)⟩ =
-            Quot.mk (TensorStep Q F) ⟨b.1, (b.2.1.2, b.2.2)⟩ := congrArg Prod.snd heq
-        rcases (tensor_eq_iff hF _ _).mp hp with ⟨d₁, z₁, f₁, f₂, hf₁, hf₂, hpeq⟩
-        rcases (tensor_eq_iff hF _ _).mp hq with ⟨d₂, z₂, g₁, g₂, hg₁, hg₂, hqeq⟩
-        rcases hF.span z₁ z₂ with ⟨e, w, u₁, u₂, hu₁, hu₂⟩
-        have heq_a : F.map (C.comp f₁ u₁) w = F.map (C.comp g₁ u₂) w := by
-          rw [F.map_comp, F.map_comp, hu₁, hu₂, hf₁, hg₁]
-        rcases hF.equalizer w (C.comp f₁ u₁) (C.comp g₁ u₂) heq_a with ⟨e₁, w₁, h₁, hw₁, hca⟩
-        have heq_b : F.map (C.comp f₂ (C.comp u₁ h₁)) w₁ = F.map (C.comp g₂ (C.comp u₂ h₁)) w₁ := by
-          rw [F.map_comp, F.map_comp, F.map_comp, F.map_comp, hw₁, hu₁, hu₂, hf₂, hg₂]
-        rcases hF.equalizer w₁ (C.comp f₂ (C.comp u₁ h₁)) (C.comp g₂ (C.comp u₂ h₁)) heq_b with
-          ⟨e₂, w₂, h₂, hw₂, hcb⟩
-        apply tensor_mk_eq_of_flatRel
-        refine ⟨e₂, w₂, C.comp f₁ (C.comp u₁ (C.comp h₁ h₂)),
-          C.comp f₂ (C.comp u₁ (C.comp h₁ h₂)), ?_, ?_, ?_⟩
-        · rw [F.map_comp, F.map_comp, F.map_comp, hw₂, hw₁, hu₁, hf₁]
-        · rw [F.map_comp, F.map_comp, F.map_comp, hw₂, hw₁, hu₁, hf₂]
-        · apply Prod.ext
-          · simp only [prodPresheaf]
-            rw [P.map_comp f₁, hpeq, ← P.map_comp]
-          · simp only [prodPresheaf]
-            have h1' : C.comp f₁ (C.comp u₁ (C.comp h₁ h₂)) = C.comp g₁ (C.comp u₂ (C.comp h₁ h₂)) := by
-              rw [← C.comp_assoc f₁, ← C.comp_assoc (C.comp f₁ u₁), hca, C.comp_assoc, C.comp_assoc]
-            have h2' : C.comp f₂ (C.comp u₁ (C.comp h₁ h₂)) = C.comp g₂ (C.comp u₂ (C.comp h₁ h₂)) := by
-              rw [← C.comp_assoc u₁, ← C.comp_assoc f₂, hcb, C.comp_assoc, C.comp_assoc]
-            rw [h1', h2', Q.map_comp g₁, hqeq, ← Q.map_comp]
-  · rintro ⟨qp, qq⟩
-    induction qp using Quot.ind with
-    | _ a =>
-      induction qq using Quot.ind with
-      | _ b =>
-        rcases hF.span a.2.2 b.2.2 with ⟨d, z, f₁, f₂, h1, h2⟩
-        refine ⟨Quot.mk _ ⟨d, ((P.map f₁ a.2.1, Q.map f₂ b.2.1), z)⟩, ?_⟩
-        apply Prod.ext
-        · have hs := Quot.sound (TensorStep.mk (P := P) (F := F) f₁ a.2.1 z)
-          rw [h1] at hs; exact hs
-        · have hs := Quot.sound (TensorStep.mk (P := Q) (F := F) f₂ b.2.1 z)
-          rw [h2] at hs; exact hs
-
-private theorem eqIncl_equalizer (C : SmallCat) (F : Diagram C) (hF : IsFlat F)
-    (P Q : Presheaf C) (α β : PShHom P Q) :
-    IsInjective (tensorMap (eqIncl α β) F) ∧
-    ∀ q : Tensor P F,
-      tensorMap α F q = tensorMap β F q ↔
-      ∃ r : Tensor (eqPresheaf α β) F, tensorMap (eqIncl α β) F r = q := by
-  constructor
-  · intro r₁ r₂ heq
-    induction r₁ using Quot.ind with
-    | _ a =>
-      induction r₂ using Quot.ind with
-      | _ b =>
-        rcases (tensor_eq_iff hF _ _).mp heq with ⟨d, z, f₁, f₂, h1, h2, hp⟩
-        apply tensor_mk_eq_of_flatRel
-        exact ⟨d, z, f₁, f₂, h1, h2, Subtype.ext hp⟩
-  · intro q
-    induction q using Quot.ind with
-    | _ a =>
+lemma refineEq (H : IsFlat F) {a b : C.Obj} {p : P.obj a} {q : P.obj b}
+    {x : F.obj a} {y : F.obj b} (e : mk P F p x = mk P F q y) :
+    ∃ (d : C.Obj) (z : F.obj d) (f : C.Hom d a) (g : C.Hom d b),
+      F.map f z = x ∧ F.map g z = y ∧ P.map f p = P.map g q := by
+  let s : Setoid (Σ c, P.obj c × F.obj c) := {
+    r := rel P F
+    iseqv := by
       constructor
-      · intro heq
-        rcases (tensor_eq_iff hF _ _).mp heq with ⟨d, z, f₁, f₂, h1, h2, hq⟩
-        have heq_x : F.map f₁ z = F.map f₂ z := h1.trans h2.symm
-        rcases hF.equalizer z f₁ f₂ heq_x with ⟨e, w, h, hw, hcomp⟩
-        let g : C.Hom e a.1 := C.comp f₁ h
-        have hαβ : α.app e (P.map g a.2.1) = β.app e (P.map g a.2.1) := by
-          rw [α.nat, β.nat]
-          have h1' : Q.map g (α.app a.1 a.2.1) = Q.map h (Q.map f₁ (α.app a.1 a.2.1)) :=
-            Q.map_comp f₁ h _
-          have h2' : Q.map g (β.app a.1 a.2.1) = Q.map h (Q.map f₂ (β.app a.1 a.2.1)) := by
-            show Q.map (C.comp f₁ h) _ = _; rw [hcomp]; exact Q.map_comp f₂ h _
-          rw [h1', h2', hq]
-        refine ⟨Quot.mk _ ⟨e, (⟨P.map g a.2.1, hαβ⟩, w)⟩, ?_⟩
-        have hs := Quot.sound (TensorStep.mk (P := P) (F := F) g a.2.1 w)
-        have hgw : F.map g w = a.2.2 := by
-          show F.map (C.comp f₁ h) w = a.2.2
-          rw [F.map_comp, hw, h1]
-        rw [hgw] at hs
-        exact hs
-      · rintro ⟨r, hr⟩
-        rw [← hr]
-        induction r using Quot.ind with
-        | _ b =>
-          show Quot.mk (TensorStep Q F) ⟨b.1, (α.app b.1 b.2.1.1, b.2.2)⟩ =
-               Quot.mk (TensorStep Q F) ⟨b.1, (β.app b.1 b.2.1.1, b.2.2)⟩
-          rw [b.2.1.2]
+      · intro A
+        exact ⟨_,A.2.2,C.id _,C.id _,F.map_id _,F.map_id _,rfl⟩
+      · rintro A B ⟨d,z,f,g,h,k,t⟩
+        exact ⟨d,z,g,f,k,h,t.symm⟩
+      · rintro A B D ⟨_,_,f,g,h,k,t⟩ ⟨_,_,u,v,l,m,n⟩
+        obtain ⟨d,z,i,j,r,w,o⟩ := common H g u (k.trans l.symm)
+        refine ⟨d,z,C.comp f i,C.comp v j,by rw [F.map_comp,r,h],
+          by rw [F.map_comp,w,m],?_⟩
+        rw [P.map_comp,P.map_comp,t,← n,← P.map_comp,← P.map_comp,o] }
+  let L : Tensor P F → Quotient s := Quot.lift (Quotient.mk s) (by
+    intro A B h
+    cases h with
+    | mk f r z =>
+      apply Quotient.sound
+      exact show rel P F _ _ from ⟨_,z,C.id _,f,F.map_id _,rfl,P.map_id _⟩)
+  exact @Quotient.exact _ s ⟨a,p,x⟩ ⟨b,q,y⟩ (congrArg L e)
 
-/-! ### Part 2: Automatic flatness monomorphism -/
+lemma eventual (H : IsFlat F) {a : C.Obj} {p q : P.obj a} {x : F.obj a}
+    (e : mk P F p x = mk P F q x) :
+    ∃ (d : C.Obj) (z : F.obj d) (f : C.Hom d a),
+      F.map f z = x ∧ P.map f p = P.map f q := by
+  obtain ⟨_,w,f,g,h,k,t⟩ := refineEq H e
+  obtain ⟨d,z,i,r,s⟩ := H.equalizer w f g (h.trans k.symm)
+  exact ⟨d,z,C.comp f i,by rw [F.map_comp,r,h],
+    by rw [P.map_comp,t,← P.map_comp,s]⟩
 
-private theorem part2 (C : SmallCat) (F : Diagram C) (hF : IsFlat F)
-    (c : C.Obj) (R : Sieve C c) : IsInjective (sieveColimMap R F) := by
-  intro q₁ q₂ heq
-  induction q₁ using Quot.ind with
-  | _ a =>
-    induction q₂ using Quot.ind with
-    | _ b =>
-      rcases hF.span a.2.2 b.2.2 with ⟨e, z, g₁, g₂, hg₁, hg₂⟩
-      have hfeq : F.map (C.comp a.2.1.1 g₁) z = F.map (C.comp b.2.1.1 g₂) z := by
-        rw [F.map_comp, F.map_comp, hg₁, hg₂]
-        exact heq
-      rcases hF.equalizer z (C.comp a.2.1.1 g₁) (C.comp b.2.1.1 g₂) hfeq with ⟨e', w, h, hw, hcomp⟩
-      apply tensor_mk_eq_of_flatRel
-      refine ⟨e', w, C.comp g₁ h, C.comp g₂ h, ?_, ?_, ?_⟩
-      · rw [F.map_comp, hw, hg₁]
-      · rw [F.map_comp, hw, hg₂]
-      · apply Subtype.ext
-        simp only [sievePresheaf]
-        rw [← C.comp_assoc, ← C.comp_assoc, hcomp]
+lemma mono (H : IsFlat F) (α : PShHom P Q) (h : ∀ c, IsInjective (α.app c)) :
+    IsInjective (tensorMap α F) := by
+  rintro ⟨⟨a,p,x⟩⟩ ⟨⟨b,q,y⟩⟩ e
+  change mk Q F (α.app a p) x = mk Q F (α.app b q) y at e
+  obtain ⟨d,z,f,g,rfl,rfl,t⟩ := refineEq H e
+  have l := h d (P.map f p) (P.map g q) (by rwa [α.nat,α.nat])
+  exact (step f p z).symm.trans ((congrArg (fun r => mk P F r z) l).trans (step g q z))
 
-/-! ### Part 3: Four-way characterization of internal flat continuity -/
+lemma products (H : IsFlat F) (P Q : Presheaf C) : IsBijective (prodComparison P Q F) := by
+  constructor
+  · rintro ⟨⟨a,⟨p,q⟩,x⟩⟩ ⟨⟨b,⟨r,s⟩,y⟩⟩ e
+    obtain ⟨d,z,f,g,rfl,rfl⟩ := H.span x y
+    have ep : mk P F p (F.map f z) = mk P F r (F.map g z) := congrArg Prod.fst e
+    have eq : mk Q F q (F.map f z) = mk Q F s (F.map g z) := congrArg Prod.snd e
+    obtain ⟨_,w,i,rfl,t⟩ := eventual H ((step f p z).trans (ep.trans (step g r z).symm))
+    rw [← step,← step,← step,← step] at eq
+    obtain ⟨_,u,j,rfl,l⟩ := eventual H eq
+    change mk (prodPresheaf P Q) F (p,q) _ = mk (prodPresheaf P Q) F (r,s) _
+    erw [← step,← step,← step,← step,← step,← step]
+    exact congrArg (fun v => mk (prodPresheaf P Q) F v u)
+      (Prod.ext (congrArg (P.map j) t) l)
+  · rintro ⟨⟨⟨a,p,x⟩⟩,⟨⟨b,q,y⟩⟩⟩
+    obtain ⟨d,z,f,g,rfl,rfl⟩ := H.span x y
+    exact ⟨mk (prodPresheaf P Q) F (P.map f p,Q.map g q) z,
+      Prod.ext (step f p z) (step g q z)⟩
 
-private theorem part3 (C : SmallCat) (J : GrothendieckTopology C) (F : Diagram C) (hF : IsFlat F) :
-    (IsContinuous J F ↔
-      ∀ (c : C.Obj) (R : Sieve C c), J.covers c R → IsColimitingOverSieve R F) ∧
-    (IsContinuous J F ↔
-      ∀ (c : C.Obj) (R : Sieve C c), J.covers c R →
-        IsBijective (tensorMap (sieveIncl R) F)) ∧
-    (IsContinuous J F ↔
-      ∀ (c : C.Obj) (R : Sieve C c), J.covers c R →
-        IsBijective (sieveColimMap R F)) := by
-  have hcont_iff_colimMap : IsContinuous J F ↔
-      ∀ (c : C.Obj) (R : Sieve C c), J.covers c R → IsBijective (sieveColimMap R F) := by
-    constructor
-    · intro hcont c R hcov
-      refine ⟨part2 C F hF c R, fun y => ?_⟩
-      rcases hcont c R hcov y with ⟨d, f, hf, x, hfx⟩
-      exact ⟨Quot.mk _ ⟨d, (⟨f, hf⟩, x)⟩, hfx⟩
-    · intro hbij c R hcov y
-      rcases (hbij c R hcov).2 y with ⟨q, hq⟩
-      induction q using Quot.ind with
-      | _ a =>
-        exact ⟨a.1, a.2.1.1, a.2.1.2, a.2.2, hq⟩
-  have hcolimMap_iff_incl :
-      (∀ (c : C.Obj) (R : Sieve C c), J.covers c R → IsBijective (sieveColimMap R F)) ↔
-      (∀ (c : C.Obj) (R : Sieve C c), J.covers c R → IsBijective (tensorMap (sieveIncl R) F)) := by
-    constructor
-    · intro h c R hcov
-      have hy := yonedaEval_bijective C F c
-      have hc := h c R hcov
-      refine ⟨fun q₁ q₂ heq => hc.1 q₁ q₂ (congrArg (yonedaEval c F) heq), fun q => ?_⟩
-      rcases hc.2 (yonedaEval c F q) with ⟨r, hr⟩
-      exact ⟨r, hy.1 _ _ hr⟩
-    · intro h c R hcov
-      have hy := yonedaEval_bijective C F c
-      have hi := h c R hcov
-      refine ⟨fun q₁ q₂ heq => hi.1 q₁ q₂ (hy.1 _ _ heq), fun y => ?_⟩
-      rcases hy.2 y with ⟨q, rfl⟩
-      rcases hi.2 q with ⟨r, rfl⟩
-      exact ⟨r, rfl⟩
-  have hcont_iff_colimiting : IsContinuous J F ↔
-      ∀ (c : C.Obj) (R : Sieve C c), J.covers c R → IsColimitingOverSieve R F := by
-    constructor
-    · intro hcont c R hcov Z φ hcompat
-      have hbij := (hcont_iff_colimMap.mp hcont) c R hcov
-      let φT : Tensor (sievePresheaf R) F → Z :=
-        Quot.lift (fun a => φ a.2.1.1 a.2.1.2 a.2.2) fun _ _ hstep => by
-          cases hstep with
-          | mk g f x => exact hcompat f.1 f.2 g x
-      let ψ : F.obj c → Z := fun y => φT (Classical.choose (hbij.2 y))
-      refine ⟨ψ, ?_, ?_⟩
-      · intro d f hf x
-        have heq : Classical.choose (hbij.2 (F.map f x)) = Quot.mk _ ⟨d, (⟨f, hf⟩, x)⟩ :=
-          hbij.1 _ _ (Classical.choose_spec (hbij.2 (F.map f x)))
-        simp only [ψ, heq]
-        rfl
-      · intro ψ' hψ'
-        funext y
-        rcases hcont c R hcov y with ⟨d, f, hf, x, rfl⟩
-        rw [hψ' f hf x]
-        have heq : Classical.choose (hbij.2 (F.map f x)) = Quot.mk _ ⟨d, (⟨f, hf⟩, x)⟩ :=
-          hbij.1 _ _ (Classical.choose_spec (hbij.2 (F.map f x)))
-        simp only [ψ, heq]
-        rfl
-    · intro hcol c R hcov y
-      rcases hcol c R hcov Bool (fun _ _ _ => true) (fun _ _ _ _ => rfl) with ⟨ψ, _, huniq⟩
-      have h1 : (fun _ : F.obj c => true) = ψ := huniq (fun _ => true) (fun _ _ _ => rfl)
-      let ψ2 : F.obj c → Bool := fun z =>
-        @decide (∃ (d : C.Obj) (f : C.Hom d c), R.mem f ∧ ∃ x : F.obj d, F.map f x = z)
-          (Classical.propDecidable _)
-      have h2 : ψ2 = ψ := huniq ψ2 fun {d} f hf x =>
-        @decide_eq_true _ (Classical.propDecidable _) ⟨d, f, hf, x, rfl⟩
-      have heq : ψ2 y = true := congrFun (h2.trans h1.symm) y
-      exact @of_decide_eq_true _ (Classical.propDecidable _) heq
-  exact ⟨hcont_iff_colimiting, hcont_iff_colimMap.trans hcolimMap_iff_incl, hcont_iff_colimMap⟩
+lemma evalBij (F : Diagram C) (c : C.Obj) : IsBijective (yonedaEval c F) := by
+  let inv := fun x : F.obj c => mk (yoneda C c) F (C.id c) x
+  have h : ∀ q, inv (yonedaEval c F q) = q := by
+    rintro ⟨⟨d,f,x⟩⟩
+    have e := (step (P := yoneda C c) f (C.id c) x).symm
+    change _ = mk (yoneda C c) F (C.comp (C.id c) f) x at e
+    erw [C.id_comp] at e
+    exact e
+  exact ⟨fun x y e => (h x).symm.trans ((congrArg inv e).trans (h y)),
+    fun x => ⟨inv x,F.map_id x⟩⟩
 
-/-! ### Part 4: Nontrivial separation witness -/
+lemma sieveInj (H : IsFlat F) {c : C.Obj} (R : Sieve C c) :
+    IsInjective (sieveColimMap R F) :=
+  fun x y e => mono H (sieveIncl R) (fun _ _ _ h => Subtype.ext h) x y
+    ((evalBij F c).1 _ _ e)
 
-private def arrowCat : SmallCat where
-  Obj := Bool
-  Hom a b := PLift (a = false ∨ b = true)
-  id a := ⟨by cases a <;> simp⟩
-  comp {X Y Z} g f := ⟨by
-    rcases f.down with rfl | rfl
-    · exact Or.inl rfl
-    · rcases g.down with h | rfl
-      · cases h
-      · exact Or.inr rfl⟩
-  id_comp _ := rfl
-  comp_id _ := rfl
-  comp_assoc _ _ _ := rfl
-
-private def arrowTopo : GrothendieckTopology arrowCat where
-  covers c R :=
-    match c with
-    | false => R.mem (arrowCat.id false)
-    | true => R.mem (⟨Or.inl rfl⟩ : arrowCat.Hom false true)
-  max_cover c := by cases c <;> trivial
-  pullback_stable {c d} R g hcov := by
-    cases c with
-    | false =>
-      cases d with
-      | false => exact hcov
-      | true => rcases g.down with h | h <;> cases h
-    | true =>
-      cases d with
-      | false => exact hcov
-      | true => exact hcov
-  transitive {c} R S hR hS := by
-    cases c with
-    | false => exact hS (arrowCat.id false) hR
-    | true => exact hS (⟨Or.inl rfl⟩ : arrowCat.Hom false true) hR
-
-private def constUnitDiag : Diagram arrowCat where
-  obj _ := PUnit
-  map _ _ := PUnit.unit
-  map_id _ := rfl
-  map_comp _ _ _ := rfl
-
-private def nonContDiag : Diagram arrowCat where
-  obj c := match c with | true => PUnit | false => PEmpty
-  map {X Y} f x := by
-    cases X with
-    | false => exact PEmpty.elim x
-    | true =>
-      cases Y with
-      | false =>
-        have hfalse : False := by rcases f.down with h | h <;> cases h
-        exact hfalse.elim
-      | true => exact PUnit.unit
-  map_id {X} x := by
-    cases X with
-    | false => exact PEmpty.elim x
-    | true => cases x; rfl
-  map_comp {X Y Z} g f x := by
-    cases X with
-    | false => exact PEmpty.elim x
-    | true =>
-      cases Y with
-      | false =>
-        have hfalse : False := by rcases f.down with h | h <;> cases h
-        exact hfalse.elim
-      | true =>
-        cases Z with
-        | false =>
-          have hfalse : False := by rcases g.down with h | h <;> cases h
-          exact hfalse.elim
-        | true => rfl
-
-private theorem part4 :
-    ∃ (C : SmallCat) (J : GrothendieckTopology C) (F₁ F₂ : Diagram C),
-      IsFlat F₁ ∧ IsContinuous J F₁ ∧ IsFlat F₂ ∧ ¬ IsContinuous J F₂ := by
-  refine ⟨arrowCat, arrowTopo, constUnitDiag, nonContDiag, ?_, ?_, ?_, ?_⟩
-  · exact ⟨⟨false, PUnit.unit, trivial⟩,
-      fun _ _ => ⟨false, PUnit.unit, ⟨Or.inl rfl⟩, ⟨Or.inl rfl⟩, rfl, rfl⟩,
-      fun _ _ _ _ => ⟨false, PUnit.unit, ⟨Or.inl rfl⟩, rfl, rfl⟩⟩
-  · intro c R hcov y
-    cases c with
-    | false => exact ⟨false, arrowCat.id false, hcov, PUnit.unit, rfl⟩
-    | true => exact ⟨false, ⟨Or.inl rfl⟩, hcov, PUnit.unit, rfl⟩
-  · refine ⟨⟨true, PUnit.unit, trivial⟩, ?_, ?_⟩
-    · intro c₁ c₂ x₁ x₂
-      cases c₁ with
-      | false => exact PEmpty.elim x₁
-      | true =>
-        cases c₂ with
-        | false => exact PEmpty.elim x₂
-        | true =>
-          cases x₁; cases x₂
-          exact ⟨true, PUnit.unit, arrowCat.id true, arrowCat.id true, rfl, rfl⟩
-    · intro c₁ c₂ x f g _
-      cases c₁ with
-      | false => exact PEmpty.elim x
-      | true =>
-        cases x
-        exact ⟨true, PUnit.unit, arrowCat.id true, rfl, rfl⟩
-  · intro hcont
-    let R : Sieve arrowCat true := {
-      mem := fun {d} _ => d = false
-      closed := fun {d e} _ g hd => by
-        subst hd
+lemma colim {c : C.Obj} (R : Sieve C c) (H : IsFlat F) :
+    IsColimitingOverSieve R F ↔ IsBijective (sieveColimMap R F) := by
+  constructor
+  · intro h
+    let T := Tensor (sievePresheaf R) F
+    obtain ⟨k,hk,_⟩ := h T (fun f hf x => mk (sievePresheaf R) F ⟨f,hf⟩ x)
+      (fun f hf g x => step (P := sievePresheaf R) g ⟨f,hf⟩ x)
+    obtain ⟨l,_,hl⟩ := h (F.obj c) (fun f _ x => F.map f x)
+      (fun f _ g x => F.map_comp f g x)
+    have t := hl (fun y => sieveColimMap R F (k y)) (by
+      intro d f hf x
+      rw [hk f hf]
+      rfl)
+    have u := hl id (fun _ _ _ => rfl)
+    exact ⟨sieveInj H R,fun y => ⟨k y,congrFun (t.trans u.symm) y⟩⟩
+  · intro h Z φ hφ
+    let L : Tensor (sievePresheaf R) F → Z := Quot.lift
+      (fun a => φ a.2.1.val a.2.1.property a.2.2) (by
+        intro a b e
         cases e with
-        | false => rfl
-        | true => rcases g.down with h | h <;> cases h
-    }
-    rcases hcont true R rfl PUnit.unit with ⟨d, f, hd, x, _⟩
-    cases d with
-    | false => exact PEmpty.elim x
-    | true => cases hd
+        | mk g p x => exact hφ p.val p.property g x)
+    choose k hk using h.2
+    have t (q) : k (sieveColimMap R F q) = q := h.1 _ _ (hk _)
+    refine ⟨fun y => L (k y),?_,?_⟩
+    · intro d f hf x
+      exact congrArg L (t (mk (sievePresheaf R) F ⟨f,hf⟩ x))
+    · intro ψ hψ
+      have u : ∀ q, ψ (sieveColimMap R F q) = L q := by
+        rintro ⟨⟨d,f,x⟩⟩
+        exact hψ f.val f.property x
+      funext y
+      exact (congrArg ψ (hk y)).symm.trans (u (k y))
 
-end OMA.S_mo_344061.Proof
+lemma cont (J : GrothendieckTopology C) (H : IsFlat F) :
+    IsContinuous J F ↔ ∀ c R, J.covers c R → IsBijective (sieveColimMap R F) := by
+  constructor
+  · intro h c R hr
+    refine ⟨sieveInj H R,fun y => ?_⟩
+    obtain ⟨d,f,hf,x,e⟩ := h c R hr y
+    exact ⟨mk (sievePresheaf R) F ⟨f,hf⟩ x,e⟩
+  · intro h c R hr y
+    obtain ⟨⟨⟨d,f,x⟩⟩,e⟩ := (h c R hr).2 y
+    exact ⟨d,f.val,f.property,x,e⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_344061.main :=
-  ⟨fun C F hF =>
-    ⟨OMA.S_mo_344061.Proof.yonedaEval_bijective C F,
-     OMA.S_mo_344061.Proof.terminal_singleton C F hF,
-     OMA.S_mo_344061.Proof.prodComparison_bijective C F hF,
-     OMA.S_mo_344061.Proof.eqIncl_equalizer C F hF⟩,
-   OMA.S_mo_344061.Proof.part2,
-   OMA.S_mo_344061.Proof.part3,
-   OMA.S_mo_344061.Proof.part4⟩
+def disc : SmallCat where
+  Obj := Bool
+  Hom a b := PLift (a = b)
+  id _ := ⟨rfl⟩
+  comp f g := ⟨g.down.trans f.down⟩
+  id_comp _ := Subsingleton.elim _ _
+  comp_id _ := Subsingleton.elim _ _
+  comp_assoc _ _ _ := Subsingleton.elim _ _
+
+def topol : GrothendieckTopology disc where
+  covers c R := c = false → R.mem (disc.id c)
+  max_cover _ _ := trivial
+  pullback_stable := by
+    intro c d R g h e
+    have t : d = c := g.down
+    subst c
+    exact R.closed _ g (h e) |> fun u => by
+      change R.mem (disc.comp g (disc.id d))
+      rwa [disc.comp_id,← disc.id_comp g]
+  transitive := by
+    intro c R S h k e
+    have t : S.mem (disc.comp (disc.id c) (disc.id c)) := k _ (h e) e
+    rwa [disc.id_comp] at t
+
+def point (b : disc.Obj) : Diagram disc where
+  obj c := disc.Hom b c
+  map f x := disc.comp f x
+  map_id x := disc.id_comp x
+  map_comp f g x := disc.comp_assoc f g x
+
+lemma flatPoint (b : disc.Obj) : IsFlat (point b) where
+  inhabited := ⟨b,disc.id b,trivial⟩
+  span x y := ⟨b,disc.id b,x,y,disc.comp_id x,disc.comp_id y⟩
+  equalizer x _ _ h := ⟨b,disc.id b,x,disc.comp_id x,h⟩
+
+end OMA.Aux_mo_344061
+
+open OMA.S_mo_344061 OMA.Aux_mo_344061
+
+theorem OMA.solution : type_of% @OMA.S_mo_344061.main := by
+  refine ⟨?_,fun _ _ H _ R => sieveInj H R,?_,?_⟩
+  · intro C F H
+    refine ⟨evalBij F,?_,products H,?_⟩
+    · obtain ⟨c,x,_⟩ := H.inhabited
+      refine ⟨mk (terminalPresheaf C) F PUnit.unit x,?_⟩
+      rintro ⟨⟨d,p,y⟩⟩
+      obtain ⟨_,z,f,g,rfl,rfl⟩ := H.span y x
+      exact (step (P := terminalPresheaf C) f p z).symm.trans
+        (step (P := terminalPresheaf C) g PUnit.unit z)
+    · intro P Q α β
+      refine ⟨mono H _ (fun _ _ _ e => Subtype.ext e),?_⟩
+      intro q
+      constructor
+      · induction q using Quot.inductionOn with
+        | h a =>
+          obtain ⟨c,p,x⟩ := a
+          intro e
+          change mk Q F (α.app c p) x = mk Q F (β.app c p) x at e
+          obtain ⟨d,z,f,rfl,t⟩ := eventual H e
+          exact ⟨mk (eqPresheaf α β) F ⟨P.map f p,by rwa [α.nat,β.nat]⟩ z,step f p z⟩
+      · rintro ⟨⟨⟨d,p,x⟩⟩,rfl⟩
+        exact congrArg (fun v => mk Q F v x) p.property
+  · intro C J F H
+    refine ⟨(cont J H).trans ?_,(cont J H).trans ?_,cont J H⟩
+    · exact forall_congr' fun _ => forall_congr' fun R =>
+        forall_congr' fun _ => (colim R H).symm
+    · refine forall_congr' fun c => forall_congr' fun R => forall_congr' fun _ => ?_
+      constructor
+      · intro h
+        refine ⟨mono H _ (fun _ _ _ e => Subtype.ext e),fun q => ?_⟩
+        obtain ⟨x,hx⟩ := h.2 (yonedaEval c F q)
+        exact ⟨x,(evalBij F c).1 _ _ hx⟩
+      · intro h
+        refine ⟨sieveInj H R,fun y => ?_⟩
+        obtain ⟨q,rfl⟩ := (evalBij F c).2 y
+        obtain ⟨x,rfl⟩ := h.2 q
+        exact ⟨x,rfl⟩
+  · refine ⟨disc,topol,point false,point true,flatPoint _,?_,flatPoint _,?_⟩
+    · intro c R h y
+      exact ⟨c,disc.id c,h y.down.symm,y,(point false).map_id y⟩
+    · intro h
+      let R : Sieve disc true := { mem := fun _ => False, closed := fun _ _ e => e }
+      obtain ⟨_,_,e,_⟩ := h true R (fun t => Bool.noConfusion t) (disc.id true)
+      exact e

@@ -1,55 +1,44 @@
 import OMAStatements.S_mo_116177
 
-namespace OMA.P_mo_116177
-
-/-- One summand: the real part of the logarithm is the logarithm of the norm, and the norm of
-`exp(ξ + iθ)^k + (k-1)` is at most `exp(ξ)^k + (k-1)` (triangle inequality), which is the norm of
-the summand at `θ = 0`. -/
-lemma term_le (ξ θ : ℝ) (k : ℕ) (hk : 1 ≤ k) :
-    Real.log ‖Complex.exp ((ξ : ℂ) + (θ : ℂ) * Complex.I) ^ k + ((k - 1 : ℕ) : ℂ)‖ ≤
-      Real.log ‖Complex.exp (ξ : ℂ) ^ k + ((k - 1 : ℕ) : ℂ)‖ := by
-  have hb : ‖Complex.exp (ξ : ℂ) ^ k + ((k - 1 : ℕ) : ℂ)‖ = Real.exp ξ ^ k + ((k - 1 : ℕ) : ℝ) := by
-    have e : Complex.exp (ξ : ℂ) ^ k + ((k - 1 : ℕ) : ℂ) =
-        ((Real.exp ξ ^ k + ((k - 1 : ℕ) : ℝ) : ℝ) : ℂ) := by
-      push_cast
-      rfl
-    rw [e, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  have hnorm : ‖Complex.exp ((ξ : ℂ) + (θ : ℂ) * Complex.I) ^ k‖ = Real.exp ξ ^ k := by
-    rw [norm_pow, Complex.norm_exp]
-    simp
-  have ha : ‖Complex.exp ((ξ : ℂ) + (θ : ℂ) * Complex.I) ^ k + ((k - 1 : ℕ) : ℂ)‖ ≤
-      Real.exp ξ ^ k + ((k - 1 : ℕ) : ℝ) := by
-    calc _ ≤ ‖Complex.exp ((ξ : ℂ) + (θ : ℂ) * Complex.I) ^ k‖ + ‖((k - 1 : ℕ) : ℂ)‖ :=
-          norm_add_le _ _
-      _ = Real.exp ξ ^ k + ((k - 1 : ℕ) : ℝ) := by
-          rw [hnorm, Complex.norm_natCast]
-  rw [hb]
-  rcases (norm_nonneg (Complex.exp ((ξ : ℂ) + (θ : ℂ) * Complex.I) ^ k + ((k - 1 : ℕ) : ℂ))).eq_or_lt
-    with h0 | hpos
-  · rw [← h0, Real.log_zero]
-    apply Real.log_nonneg
-    rcases Nat.lt_or_ge k 2 with hk2 | hk2
-    · exfalso
-      have k1 : k = 1 := by omega
-      subst k1
-      have : ‖Complex.exp ((ξ : ℂ) + (θ : ℂ) * Complex.I) ^ 1 + ((1 - 1 : ℕ) : ℂ)‖ = Real.exp ξ := by
-        simpa using hnorm
-      rw [this] at h0
-      exact (Real.exp_pos ξ).ne' h0.symm
-    · have h1 : (1 : ℝ) ≤ ((k - 1 : ℕ) : ℝ) := by
-        have : 1 ≤ k - 1 := by omega
-        exact_mod_cast this
-      have h2 : 0 ≤ Real.exp ξ ^ k := by positivity
-      linarith
-  · exact Real.log_le_log hpos ha
-
-end OMA.P_mo_116177
+open OMA.S_mo_116177
 
 theorem OMA.solution : type_of% @OMA.S_mo_116177.main := by
-  intro y _ alpha _
-  refine Filter.Eventually.of_forall (fun n theta => ?_)
-  unfold OMA.S_mo_116177.H
+  intro y hy alpha ha
+  filter_upwards [] with n
+  intro theta
+  unfold H
   rw [Complex.re_sum, Complex.re_sum]
-  refine Finset.sum_le_sum (fun k hk => ?_)
-  rw [Complex.log_re, Complex.log_re]
-  exact OMA.P_mo_116177.term_le _ _ k (Finset.mem_Icc.mp hk).1
+  apply Finset.sum_le_sum
+  intro k hk
+  simp only [Complex.log_re]
+  let x := xi alpha n
+  change Real.log ‖Complex.exp ((x : ℂ) + (theta : ℂ) * Complex.I) ^ k +
+    ((k - 1 : ℕ) : ℂ)‖ ≤
+    Real.log ‖Complex.exp (x : ℂ) ^ k + ((k - 1 : ℕ) : ℂ)‖
+  have hpos : 0 < Real.exp x ^ k := pow_pos (Real.exp_pos _) _
+  have hright : ‖Complex.exp (x : ℂ) ^ k + ((k - 1 : ℕ) : ℂ)‖ =
+      Real.exp x ^ k + (↑(k - 1 : ℕ) : ℝ) := by
+    rw [← Complex.ofReal_exp, ← Complex.ofReal_pow, ← Complex.ofReal_natCast,
+      ← Complex.ofReal_add, Complex.norm_of_nonneg (by positivity)]
+  have hnorm : ‖Complex.exp ((x : ℂ) + (theta : ℂ) * Complex.I)‖ =
+      Real.exp x := by
+    simp [Complex.norm_exp, Complex.mul_re]
+  rw [hright]
+  by_cases hz : ‖Complex.exp ((x : ℂ) + (theta : ℂ) * Complex.I) ^ k +
+      ((k - 1 : ℕ) : ℂ)‖ = 0
+  · rw [hz, Real.log_zero]
+    have hk2 : 2 ≤ k := by
+      have hk1 := (Finset.mem_Icc.mp hk).1
+      by_contra hh
+      have he : k = 1 := by omega
+      subst k
+      simp [hnorm, (Real.exp_pos x).ne'] at hz
+    apply Real.log_nonneg
+    have hcast : (1 : ℝ) ≤ (↑(k - 1 : ℕ) : ℝ) := by
+      exact_mod_cast (show 1 ≤ k - 1 by omega)
+    linarith
+  · apply Real.log_le_log (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hz))
+    calc
+      _ ≤ ‖Complex.exp ((x : ℂ) + (theta : ℂ) * Complex.I) ^ k‖ +
+          ‖((k - 1 : ℕ) : ℂ)‖ := norm_add_le _ _
+      _ = _ := by rw [norm_pow, hnorm, Complex.norm_natCast]

@@ -1,96 +1,92 @@
 import OMAStatements.S_mo_117733
+import Mathlib
+
+namespace OMA.W288
 
 open OMA.S_mo_117733
-open scoped Manifold
-open Filter Topology
 
-namespace OMA.P_mo_117733
+theorem sub1 : Subsingleton (Cohomology 1) := by
+  refine ⟨fun a b => ?_⟩
+  have key : ∀ x : Cohomology 1, x = 0 := by
+    intro x
+    refine groupCohomology.H1_induction_on x ?_
+    intro f
+    have hf : f = 0 := by
+      ext g
+      have h1 := groupCohomology.cocycles₁_map_mul_of_isTrivial f g g
+      have hgg : g * g = 1 := by
+        show Multiplicative.ofAdd (Multiplicative.toAdd g + Multiplicative.toAdd g) = 1
+        rw [← two_nsmul]
+        have : (2 : ℕ) • Multiplicative.toAdd g = 0 := by
+          ext i; simp only [Finsupp.smul_apply, Finsupp.coe_zero, Pi.zero_apply]
+          rw [two_nsmul]; exact ZModModule.add_self _
+        rw [this]; rfl
+      rw [hgg, groupCohomology.cocycles₁_map_one] at h1
+      have h2 : (2 : ℝ) • (f g) = 0 := by rw [two_smul]; exact h1.symm
+      rcases smul_eq_zero.mp h2 with h | h
+      · norm_num at h
+      · exact h
+    rw [hf, map_zero]
+  rw [key a, key b]
 
-lemma square_eq (x : Source) : x * x = 1 := by
-  change Multiplicative.ofAdd (x.toAdd + x.toAdd) = Multiplicative.ofAdd 0
-  congr 1
-  ext i
-  simp only [Finsupp.add_apply, Finsupp.zero_apply]
-  generalize x.toAdd i = t
-  fin_cases t <;> decide
+noncomputable def bm (m : ℕ) : Representations :=
+  (ZMod.toCircle (N := 2)).toMonoidHom.comp
+    (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom m))
 
-lemma trivial_H1 : Subsingleton (Cohomology 1) := by
-  have hz (x : Cohomology 1) : x = 0 := by
-    induction x using groupCohomology.H1_induction_on with
-    | h f =>
-      have hf : f = 0 := by
-        apply Subtype.ext
-        funext g
-        change f g = 0
-        have hh := groupCohomology.cocycles₁_map_mul_of_isTrivial f g g
-        rw [square_eq, groupCohomology.cocycles₁_map_one, ← two_smul ℝ] at hh
-        exact (smul_eq_zero.mp hh.symm).resolve_left (by norm_num)
-      rw [hf, map_zero]
-  exact ⟨fun x y => (hz x).trans (hz y).symm⟩
+theorem bm_apply (m : ℕ) (x : Source) :
+    (bm m : Source → Circle) x = ZMod.toCircle (Multiplicative.toAdd x m) := rfl
 
-noncomputable def coordRep (n : ℕ) : Representations where
-  toFun x := if x.toAdd n = 0 then 1 else -1
-  map_one' := by simp
-  map_mul' x y := by
-    change (if x.toAdd n + y.toAdd n = 0 then (1 : Circle) else -1) =
-      (if x.toAdd n = 0 then 1 else -1) * (if y.toAdd n = 0 then 1 else -1)
-    generalize x.toAdd n = a
-    generalize y.toAdd n = b
-    have ha : a = 0 ∨ a = 1 := by fin_cases a <;> first | exact Or.inl rfl | exact Or.inr rfl
-    have hb : b = 0 ∨ b = 1 := by fin_cases b <;> first | exact Or.inl rfl | exact Or.inr rfl
-    have h2 : (1 : ZMod 2) + 1 = 0 := by decide
-    have h10 : (1 : ZMod 2) ≠ 0 := by decide
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-      apply Circle.ext <;> simp [h2, h10, Circle.coe_mul, Circle.coe_neg]
-
-lemma coord_ne (n : ℕ) : coordRep n ≠ 1 := by
+theorem bm_ne (m : ℕ) : bm m ≠ 1 := by
   intro h
-  have hh := congrArg (fun b : Representations => b (Multiplicative.ofAdd
-    (Finsupp.single n (1 : ZMod 2)))) h
-  have hc : -(1 : Circle) = 1 := by simpa [coordRep] using hh
-  exact Circle.neg_ne_self 1 hc
+  have := congrArg (fun b : Representations => b (Multiplicative.ofAdd (Finsupp.single m 1))) h
+  simp only [bm_apply, MonoidHom.one_apply] at this
+  have h0 : ZMod.toCircle (N := 2) 0 = 1 := AddChar.map_zero_eq_one _
+  rw [← h0] at this
+  have := ZMod.injective_toCircle this
+  simp at this
 
-lemma char_ne (n : ℕ) : character (coordRep n) ≠ character 1 := by
-  intro h
-  obtain ⟨g, hg⟩ := Quotient.exact h
-  apply coord_ne n
-  apply MonoidHom.ext
+theorem tendsto_bm : Filter.Tendsto bm Filter.atTop (nhds 1) := by
+  rw [nhds_induced, Filter.tendsto_comap_iff, tendsto_pi_nhds]
   intro x
-  have hh := congrArg (fun b : Representations => b x) hg
-  simpa [conjugate, MulAut.conj_apply, mul_comm, mul_left_comm, mul_assoc] using hh
-
-lemma coord_tendsto : Tendsto coordRep atTop (𝓝 (1 : Representations)) := by
-  have hi : IsInducing (fun b : Representations => (b : Source → Circle)) :=
-    ⟨rfl⟩
-  apply hi.tendsto_nhds_iff.mpr
-  apply tendsto_pi_nhds.mpr
-  intro x
-  apply (tendsto_const_nhds (x := (1 : Circle))).congr'
-  filter_upwards [eventually_ge_atTop (x.toAdd.support.sup id + 1)] with n hn
-  have hnot : n ∉ x.toAdd.support := by
-    intro hm
-    have hle : n ≤ x.toAdd.support.sup id := Finset.le_sup (f := id) hm
+  apply tendsto_const_nhds.congr'
+  rw [Filter.EventuallyEq, Filter.eventually_atTop]
+  obtain ⟨N, hN⟩ := (Multiplicative.toAdd x).support.bddAbove
+  refine ⟨N + 1, fun m hm => ?_⟩
+  have hx : Multiplicative.toAdd x m = 0 := by
+    by_contra hc
+    have := hN (Finsupp.mem_support_iff.mpr hc)
     omega
-  simp [Function.comp_def, coordRep, Finsupp.notMem_support_iff.mp hnot]
+  simp only [Function.comp_apply, bm_apply, hx, MonoidHom.one_apply]
+  exact (AddChar.map_zero_eq_one _).symm
 
-lemma char_tendsto : Tendsto (fun n => character (coordRep n)) atTop (𝓝 (character 1)) := by
-  have hc : Continuous character := continuous_quotient_mk'
-  exact (hc.tendsto 1).comp coord_tendsto
+theorem char_ne (m : ℕ) : character (bm m) ≠ character 1 := by
+  intro h
+  have h' := Quotient.exact h
+  obtain ⟨g, hg⟩ := h'
+  have : conjugate g (bm m) = bm m := by
+    ext x; simp [conjugate, MulAut.conj_apply]
+  exact bm_ne m (this.symm.trans hg)
 
-end OMA.P_mo_117733
-
-open OMA.P_mo_117733
-
-theorem OMA.solution : type_of% @OMA.S_mo_117733.main := by
-  constructor
+theorem aux : type_of% @OMA.S_mo_117733.main := by
+  refine ⟨?_, ?_⟩
   · intro P G _ _ a u x y z
-    dsimp [curvature]
+    simp only [curvature]
     group
-  · intro W hW h1 U K s h
-    obtain ⟨e⟩ := h
-    haveI : Subsingleton (Cohomology 1) := trivial_H1
-    haveI : Subsingleton (Quotient s) := inferInstance
-    have he : ∀ a b : W, a = b := fun a b => e.injective (Subsingleton.elim _ _)
-    have hev := char_tendsto.eventually (hW.mem_nhds h1)
-    obtain ⟨n, hn⟩ := hev.exists
-    exact char_ne n (congrArg Subtype.val (he ⟨_, hn⟩ ⟨_, h1⟩))
+  · intro W hW h1 U K s hs
+    obtain ⟨e⟩ := hs
+    have hsub : Subsingleton (Quotient s) := by
+      have := sub1
+      have : Subsingleton {u : U // K u = 0} := by
+        refine ⟨fun a b => ?_⟩
+        apply Subtype.ext; apply Subtype.ext; exact Subsingleton.elim _ _
+      infer_instance
+    have hopen : IsOpen (character ⁻¹' W) := hW.preimage continuous_quotient_mk'
+    have hev : ∀ᶠ m in Filter.atTop, bm m ∈ character ⁻¹' W :=
+      tendsto_bm (hopen.mem_nhds h1)
+    obtain ⟨m, hm⟩ := hev.exists
+    have := e.injective (Subsingleton.elim (e ⟨_, hm⟩) (e ⟨_, h1⟩))
+    exact char_ne m (congrArg Subtype.val this)
+
+end OMA.W288
+
+theorem OMA.solution : type_of% @OMA.S_mo_117733.main := OMA.W288.aux

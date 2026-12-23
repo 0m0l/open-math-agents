@@ -170,501 +170,61 @@ private theorem nil {B : Finset ℕ} {f : ℕ → Bool} {n : ℕ} : safe B f n [
 
 -- Case A checks 141 states. Each frontier lists all remaining states.
 set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA0 :
-    frontier A (fun _ => true) 1 [(3,[3,3,3,11,13,19],0)] =
-    [(38,[3,3,3,11,13,19],0),(38,[3,3,3,11,13,37],1)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA1 :
-    test A (fun _ => true) 11 (38,[3,3,3,11,13,19],0) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA2 :
-    frontier A (fun _ => true) 3 [(38,[3,3,3,11,13,37],1)] =
-    [(72,[3,3,3,11,13,37],1),(72,[3,11,13,37,71],4),(74,[11,13,37,53],2),(74,[11,13,53,73],3),
-     (72,[3,3,3,13,37,43],3),(72,[3,13,37,43,71],6),(74,[13,37,43,53],4),
-     (74,[13,43,53,73],5)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA3 :
-    test A (fun _ => true) 8 (72,[3,3,3,11,13,37],1) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA4 :
-    test A (fun _ => true) 8 (72,[3,11,13,37,71],4) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA5 :
-    test A (fun _ => true) 8 (74,[11,13,37,53],2) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA6 :
-    test A (fun _ => true) 8 (74,[11,13,53,73],3) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA7 :
-    frontier A (fun _ => true) 1 [(72,[3,3,3,13,37,43],3)] =
-    [(74,[3,3,3,13,37,43],3),(74,[3,3,3,13,43,73],4)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA8 :
-    test A (fun _ => true) 7 (74,[3,3,3,13,37,43],3) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA9 :
-    test A (fun _ => true) 7 (74,[3,3,3,13,43,73],4) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA10 :
-    test A (fun _ => true) 8 (72,[3,13,37,43,71],6) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA11 :
-    test A (fun _ => true) 8 (74,[13,37,43,53],4) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hA12 :
-    test A (fun _ => true) 8 (74,[13,43,53,73],5) = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 private theorem passA : test A (fun _ => true) 12 (3,initial,0) = true := by
-  have subA7 := certify (across 7 1 _ hA7
-    (both hA8 (both hA9 nil)))
-  have subA2 := certify (across 8 3 _ hA2
-    (both hA3 (both hA4 (both hA5 (both hA6
-        (both subA7 (both hA10 (both hA11 (both hA12 nil)))))))))
-  exact certify (across 11 1 _ hA0
-    (both hA1 (both subA2 nil)))
+  have subA7 := certify (across 7 1 _ (by decide +kernel : frontier A (fun _ => true) 1 [(72,[3,3,3,13,37,43],3)] = [(74,[3,3,3,13,37,43],3),(74,[3,3,3,13,43,73],4)])
+    (both (by decide +kernel : test A (fun _ => true) 7 (74,[3,3,3,13,37,43],3) = true) (both (by decide +kernel : test A (fun _ => true) 7 (74,[3,3,3,13,43,73],4) = true) nil)))
+  have subA2 := certify (across 8 3 _ (by decide +kernel : frontier A (fun _ => true) 3 [(38,[3,3,3,11,13,37],1)] = [(72,[3,3,3,11,13,37],1),(72,[3,11,13,37,71],4),(74,[11,13,37,53],2),(74,[11,13,53,73],3), (72,[3,3,3,13,37,43],3),(72,[3,13,37,43,71],6),(74,[13,37,43,53],4), (74,[13,43,53,73],5)])
+    (both (by decide +kernel : test A (fun _ => true) 8 (72,[3,3,3,11,13,37],1) = true) (both (by decide +kernel : test A (fun _ => true) 8 (72,[3,11,13,37,71],4) = true) (both (by decide +kernel : test A (fun _ => true) 8 (74,[11,13,37,53],2) = true) (both (by decide +kernel : test A (fun _ => true) 8 (74,[11,13,53,73],3) = true)
+        (both subA7 (both (by decide +kernel : test A (fun _ => true) 8 (72,[3,13,37,43,71],6) = true) (both (by decide +kernel : test A (fun _ => true) 8 (74,[13,37,43,53],4) = true) (both (by decide +kernel : test A (fun _ => true) 8 (74,[13,43,53,73],5) = true) nil)))))))))
+  exact certify (across 11 1 _ (by decide +kernel : frontier A (fun _ => true) 1 [(3,[3,3,3,11,13,19],0)] = [(38,[3,3,3,11,13,19],0),(38,[3,3,3,11,13,37],1)])
+    (both (by decide +kernel : test A (fun _ => true) 11 (38,[3,3,3,11,13,19],0) = true) (both subA2 nil)))
 
 -- Case B checks 159 states. Each frontier lists all remaining states.
 set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB0 :
-    frontier B (fun _ => true) 1 [(3,[3,3,3,11,13,19],0)] =
-    [(38,[3,3,3,11,13,19],0),(38,[3,3,3,11,13,37],1)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB1 :
-    test B (fun _ => true) 14 (38,[3,3,3,11,13,19],0) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB2 :
-    frontier B (fun _ => true) 2 [(38,[3,3,3,11,13,37],1)] =
-    [(48,[3,3,3,11,13,37],1),(48,[3,3,11,13,37,47],5),(48,[3,3,3,13,37,43],3),
-     (48,[3,3,13,37,43,47],7)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB3 :
-    test B (fun _ => true) 12 (48,[3,3,3,11,13,37],1) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB4 :
-    test B (fun _ => true) 12 (48,[3,3,11,13,37,47],5) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB5 :
-    test B (fun _ => true) 12 (48,[3,3,3,13,37,43],3) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB6 :
-    frontier B (fun _ => true) 5 [(48,[3,3,13,37,43,47],7)] =
-    [(258,[3,3,13,43,47,73,127],15),(258,[3,13,47,73,127,257],16),(282,[3,3,43,47,73,103,127],18),
-     (282,[3,43,73,103,127,281],19),(282,[3,47,73,103,127,257],19),
-     (282,[73,103,127,257,281],20)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB7 :
-    test B (fun _ => true) 7 (258,[3,3,13,43,47,73,127],15) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB8 :
-    test B (fun _ => true) 7 (258,[3,13,47,73,127,257],16) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB9 :
-    test B (fun _ => true) 7 (282,[3,3,43,47,73,103,127],18) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB10 :
-    test B (fun _ => true) 7 (282,[3,43,73,103,127,281],19) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB11 :
-    test B (fun _ => true) 7 (282,[3,47,73,103,127,257],19) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hB12 :
-    test B (fun _ => true) 7 (282,[73,103,127,257,281],20) = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 private theorem passB : test B (fun _ => true) 15 (3,initial,0) = true := by
-  have subB6 := certify (across 7 5 _ hB6
-    (both hB7 (both hB8 (both hB9 (both hB10 (both hB11 (both hB12 nil)))))))
-  have subB2 := certify (across 12 2 _ hB2
-    (both hB3 (both hB4 (both hB5 (both subB6 nil)))))
-  exact certify (across 14 1 _ hB0
-    (both hB1 (both subB2 nil)))
+  have subB6 := certify (across 7 5 _ (by decide +kernel : frontier B (fun _ => true) 5 [(48,[3,3,13,37,43,47],7)] = [(258,[3,3,13,43,47,73,127],15),(258,[3,13,47,73,127,257],16),(282,[3,3,43,47,73,103,127],18), (282,[3,43,73,103,127,281],19),(282,[3,47,73,103,127,257],19), (282,[73,103,127,257,281],20)])
+    (both (by decide +kernel : test B (fun _ => true) 7 (258,[3,3,13,43,47,73,127],15) = true) (both (by decide +kernel : test B (fun _ => true) 7 (258,[3,13,47,73,127,257],16) = true) (both (by decide +kernel : test B (fun _ => true) 7 (282,[3,3,43,47,73,103,127],18) = true) (both (by decide +kernel : test B (fun _ => true) 7 (282,[3,43,73,103,127,281],19) = true) (both (by decide +kernel : test B (fun _ => true) 7 (282,[3,47,73,103,127,257],19) = true) (both (by decide +kernel : test B (fun _ => true) 7 (282,[73,103,127,257,281],20) = true) nil)))))))
+  have subB2 := certify (across 12 2 _ (by decide +kernel : frontier B (fun _ => true) 2 [(38,[3,3,3,11,13,37],1)] = [(48,[3,3,3,11,13,37],1),(48,[3,3,11,13,37,47],5),(48,[3,3,3,13,37,43],3), (48,[3,3,13,37,43,47],7)])
+    (both (by decide +kernel : test B (fun _ => true) 12 (48,[3,3,3,11,13,37],1) = true) (both (by decide +kernel : test B (fun _ => true) 12 (48,[3,3,11,13,37,47],5) = true) (both (by decide +kernel : test B (fun _ => true) 12 (48,[3,3,3,13,37,43],3) = true) (both subB6 nil)))))
+  exact certify (across 14 1 _ (by decide +kernel : frontier B (fun _ => true) 1 [(3,[3,3,3,11,13,19],0)] = [(38,[3,3,3,11,13,19],0),(38,[3,3,3,11,13,37],1)])
+    (both (by decide +kernel : test B (fun _ => true) 14 (38,[3,3,3,11,13,19],0) = true) (both subB2 nil)))
 
 -- Case C checks 255 states. Each frontier lists all remaining states.
 set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC0 :
-    frontier C (fun _ => true) 3 [(3,[3,3,3,11,13,19],0)] =
-    [(48,[3,3,3,11,13,19],0),(48,[3,3,11,13,19,47],4),(48,[3,3,3,13,19,43],2),
-     (48,[3,3,13,19,43,47],6),(48,[3,3,3,11,13,37],1),(48,[3,3,11,13,37,47],5),
-     (48,[3,3,3,13,37,43],3),(48,[3,3,13,37,43,47],7)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC1 :
-    test C (fun _ => true) 16 (48,[3,3,3,11,13,19],0) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC2 :
-    test C (fun _ => true) 16 (48,[3,3,11,13,19,47],4) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC3 :
-    test C (fun _ => true) 16 (48,[3,3,3,13,19,43],2) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC4 :
-    test C (fun _ => true) 16 (48,[3,3,13,19,43,47],6) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC5 :
-    test C (fun _ => true) 16 (48,[3,3,3,11,13,37],1) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC6 :
-    test C (fun _ => true) 16 (48,[3,3,11,13,37,47],5) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC7 :
-    test C (fun _ => true) 16 (48,[3,3,3,13,37,43],3) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC8 :
-    frontier C (fun _ => true) 2 [(48,[3,3,13,37,43,47],7)] =
-    [(104,[3,3,13,37,43,47],7),(104,[3,3,37,43,47,103],10),(104,[3,3,13,43,47,73],8),
-     (104,[3,3,43,47,73,103],11)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC9 :
-    test C (fun _ => true) 14 (104,[3,3,13,37,43,47],7) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC10 :
-    test C (fun _ => true) 14 (104,[3,3,37,43,47,103],10) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC11 :
-    test C (fun _ => true) 14 (104,[3,3,13,43,47,73],8) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC12 :
-    frontier C (fun _ => true) 2 [(104,[3,3,43,47,73,103],11)] =
-    [(258,[3,3,43,47,73,103],11),(258,[3,47,73,103,257],12),(258,[3,3,43,47,73,103,127],18),
-     (258,[3,47,73,103,127,257],19)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC13 :
-    test C (fun _ => true) 12 (258,[3,3,43,47,73,103],11) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC14 :
-    test C (fun _ => true) 12 (258,[3,47,73,103,257],12) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC15 :
-    frontier C (fun _ => true) 2 [(258,[3,3,43,47,73,103,127],18)] =
-    [(384,[3,3,43,47,73,103,127],18),(384,[3,43,47,73,103,127,383],25),(384,[3,43,73,103,127,281],19),
-     (384,[43,73,103,127,281,383],26)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC16 :
-    test C (fun _ => true) 10 (384,[3,3,43,47,73,103,127],18) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC17 :
-    test C (fun _ => true) 10 (384,[3,43,47,73,103,127,383],25) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC18 :
-    test C (fun _ => true) 10 (384,[3,43,73,103,127,281],19) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC19 :
-    test C (fun _ => true) 10 (384,[43,73,103,127,281,383],26) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hC20 :
-    test C (fun _ => true) 12 (258,[3,47,73,103,127,257],19) = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 private theorem passC : test C (fun _ => true) 19 (3,initial,0) = true := by
-  have subC15 := certify (across 10 2 _ hC15
-    (both hC16 (both hC17 (both hC18 (both hC19 nil)))))
-  have subC12 := certify (across 12 2 _ hC12
-    (both hC13 (both hC14 (both subC15 (both hC20 nil)))))
-  have subC8 := certify (across 14 2 _ hC8
-    (both hC9 (both hC10 (both hC11 (both subC12 nil)))))
-  exact certify (across 16 3 _ hC0
-    (both hC1 (both hC2 (both hC3 (both hC4
-        (both hC5 (both hC6 (both hC7 (both subC8 nil)))))))))
+  have subC15 := certify (across 10 2 _ (by decide +kernel : frontier C (fun _ => true) 2 [(258,[3,3,43,47,73,103,127],18)] = [(384,[3,3,43,47,73,103,127],18),(384,[3,43,47,73,103,127,383],25),(384,[3,43,73,103,127,281],19), (384,[43,73,103,127,281,383],26)])
+    (both (by decide +kernel : test C (fun _ => true) 10 (384,[3,3,43,47,73,103,127],18) = true) (both (by decide +kernel : test C (fun _ => true) 10 (384,[3,43,47,73,103,127,383],25) = true) (both (by decide +kernel : test C (fun _ => true) 10 (384,[3,43,73,103,127,281],19) = true) (both (by decide +kernel : test C (fun _ => true) 10 (384,[43,73,103,127,281,383],26) = true) nil)))))
+  have subC12 := certify (across 12 2 _ (by decide +kernel : frontier C (fun _ => true) 2 [(104,[3,3,43,47,73,103],11)] = [(258,[3,3,43,47,73,103],11),(258,[3,47,73,103,257],12),(258,[3,3,43,47,73,103,127],18), (258,[3,47,73,103,127,257],19)])
+    (both (by decide +kernel : test C (fun _ => true) 12 (258,[3,3,43,47,73,103],11) = true) (both (by decide +kernel : test C (fun _ => true) 12 (258,[3,47,73,103,257],12) = true) (both subC15 (both (by decide +kernel : test C (fun _ => true) 12 (258,[3,47,73,103,127,257],19) = true) nil)))))
+  have subC8 := certify (across 14 2 _ (by decide +kernel : frontier C (fun _ => true) 2 [(48,[3,3,13,37,43,47],7)] = [(104,[3,3,13,37,43,47],7),(104,[3,3,37,43,47,103],10),(104,[3,3,13,43,47,73],8), (104,[3,3,43,47,73,103],11)])
+    (both (by decide +kernel : test C (fun _ => true) 14 (104,[3,3,13,37,43,47],7) = true) (both (by decide +kernel : test C (fun _ => true) 14 (104,[3,3,37,43,47,103],10) = true) (both (by decide +kernel : test C (fun _ => true) 14 (104,[3,3,13,43,47,73],8) = true) (both subC12 nil)))))
+  exact certify (across 16 3 _ (by decide +kernel : frontier C (fun _ => true) 3 [(3,[3,3,3,11,13,19],0)] = [(48,[3,3,3,11,13,19],0),(48,[3,3,11,13,19,47],4),(48,[3,3,3,13,19,43],2), (48,[3,3,13,19,43,47],6),(48,[3,3,3,11,13,37],1),(48,[3,3,11,13,37,47],5), (48,[3,3,3,13,37,43],3),(48,[3,3,13,37,43,47],7)])
+    (both (by decide +kernel : test C (fun _ => true) 16 (48,[3,3,3,11,13,19],0) = true) (both (by decide +kernel : test C (fun _ => true) 16 (48,[3,3,11,13,19,47],4) = true) (both (by decide +kernel : test C (fun _ => true) 16 (48,[3,3,3,13,19,43],2) = true) (both (by decide +kernel : test C (fun _ => true) 16 (48,[3,3,13,19,43,47],6) = true)
+        (both (by decide +kernel : test C (fun _ => true) 16 (48,[3,3,3,11,13,37],1) = true) (both (by decide +kernel : test C (fun _ => true) 16 (48,[3,3,11,13,37,47],5) = true) (both (by decide +kernel : test C (fun _ => true) 16 (48,[3,3,3,13,37,43],3) = true) (both subC8 nil)))))))))
 
 -- Case D checks 335 states. Each frontier lists all remaining states.
 set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD0 :
-    frontier D extra 2 [(3,[3,3,3,11,13,19],0)] =
-    [(44,[3,3,3,11,13,19],0),(44,[3,3,3,13,19,43],2),(44,[3,3,3,11,13,37],1),
-     (44,[3,3,3,13,37,43],3)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD1 :
-    test D extra 19 (44,[3,3,3,11,13,19],0) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD2 :
-    test D extra 19 (44,[3,3,3,13,19,43],2) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD3 :
-    frontier D extra 2 [(44,[3,3,3,11,13,37],1)] =
-    [(54,[3,3,3,11,13,37],1),(54,[11,13,37,53],2),(74,[3,3,11,13,37,47],5),
-     (74,[3,3,11,13,47,73],6)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD4 :
-    test D extra 17 (54,[3,3,3,11,13,37],1) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD5 :
-    test D extra 17 (54,[11,13,37,53],2) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD6 :
-    test D extra 17 (74,[3,3,11,13,37,47],5) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD7 :
-    test D extra 17 (74,[3,3,11,13,47,73],6) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD8 :
-    frontier D extra 3 [(44,[3,3,3,13,37,43],3)] =
-    [(74,[3,3,3,13,37,43],3),(74,[3,3,3,13,43,73],4),(74,[13,37,43,53],4),(74,[13,43,53,73],5),
-     (104,[3,3,13,37,43,47],7),(104,[3,3,37,43,47,103],10),(104,[3,3,13,43,47,73],8),
-     (104,[3,3,43,47,73,103],11)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD9 :
-    test D extra 16 (74,[3,3,3,13,37,43],3) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD10 :
-    test D extra 16 (74,[3,3,3,13,43,73],4) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD11 :
-    test D extra 16 (74,[13,37,43,53],4) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD12 :
-    test D extra 16 (74,[13,43,53,73],5) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD13 :
-    test D extra 16 (104,[3,3,13,37,43,47],7) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD14 :
-    test D extra 16 (104,[3,3,37,43,47,103],10) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD15 :
-    test D extra 16 (104,[3,3,13,43,47,73],8) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD16 :
-    frontier D extra 4 [(104,[3,3,43,47,73,103],11)] =
-    [(564,[3,3,43,47,73,103,127],18),(564,[3,43,73,103,127,563],20),(564,[3,47,73,103,127,257],19),
-     (564,[73,103,127,257,563],21),(564,[3,43,47,73,103,127,191],24),
-     (564,[43,73,103,127,191,563],26),(752,[47,73,103,127,191,257],25),
-     (752,[73,103,127,191,257,751],29)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD17 :
-    test D extra 12 (564,[3,3,43,47,73,103,127],18) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD18 :
-    test D extra 12 (564,[3,43,73,103,127,563],20) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD19 :
-    test D extra 12 (564,[3,47,73,103,127,257],19) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD20 :
-    test D extra 12 (564,[73,103,127,257,563],21) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD21 :
-    test D extra 12 (564,[3,43,47,73,103,127,191],24) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD22 :
-    test D extra 12 (564,[43,73,103,127,191,563],26) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD23 :
-    test D extra 12 (752,[47,73,103,127,191,257],25) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD24 :
-    frontier D extra 1 [(752,[73,103,127,191,257,751],29)] =
-    [(6008,[73,103,127,191,257,751],29),(6008,[73,103,127,191,257,6007],32)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD25 :
-    test D extra 11 (6008,[73,103,127,191,257,751],29) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD26 :
-    frontier D extra 2 [(6008,[73,103,127,191,257,6007],32)] =
-    [(9344,[73,103,127,191,257,6007],32),(9344,[103,127,191,257,6007,9343],39),
-     (9344,[73,103,127,191,257,6007,8191],45),
-     (9344,[103,127,191,257,6007,8191,9343],52)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD27 :
-    test D extra 9 (9344,[73,103,127,191,257,6007],32) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD28 :
-    test D extra 9 (9344,[103,127,191,257,6007,9343],39) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD29 :
-    test D extra 9 (9344,[73,103,127,191,257,6007,8191],45) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD30 :
-    frontier D extra 3 [(9344,[103,127,191,257,6007,8191,9343],52)] =
-    [(26162,[103,127,191,257,6007,8191,9343],52),(26162,[191,257,6007,8191,9343,26161],53),
-     (26162,[103,127,191,257,6007,9343,16381],53),
-     (26162,[191,257,6007,9343,16381,26161],54)] := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD31 :
-    test D extra 6 (26162,[103,127,191,257,6007,8191,9343],52) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD32 :
-    test D extra 6 (26162,[191,257,6007,8191,9343,26161],53) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD33 :
-    test D extra 6 (26162,[103,127,191,257,6007,9343,16381],53) = true := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 8000000 in
-private theorem hD34 :
-    test D extra 6 (26162,[191,257,6007,9343,16381,26161],54) = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 private theorem passD : test D extra 21 (3,initial,0) = true := by
-  have subD3 := certify (across 17 2 _ hD3
-    (both hD4 (both hD5 (both hD6 (both hD7 nil)))))
-  have subD30 := certify (across 6 3 _ hD30
-    (both hD31 (both hD32 (both hD33 (both hD34 nil)))))
-  have subD26 := certify (across 9 2 _ hD26
-    (both hD27 (both hD28 (both hD29 (both subD30 nil)))))
-  have subD24 := certify (across 11 1 _ hD24
-    (both hD25 (both subD26 nil)))
-  have subD16 := certify (across 12 4 _ hD16
-    (both hD17 (both hD18 (both hD19 (both hD20
-        (both hD21 (both hD22 (both hD23 (both subD24 nil)))))))))
-  have subD8 := certify (across 16 3 _ hD8
-    (both hD9 (both hD10 (both hD11 (both hD12
-        (both hD13 (both hD14 (both hD15 (both subD16 nil)))))))))
-  exact certify (across 19 2 _ hD0
-    (both hD1 (both hD2 (both subD3 (both subD8 nil)))))
+  have subD3 := certify (across 17 2 _ (by decide +kernel : frontier D extra 2 [(44,[3,3,3,11,13,37],1)] = [(54,[3,3,3,11,13,37],1),(54,[11,13,37,53],2),(74,[3,3,11,13,37,47],5), (74,[3,3,11,13,47,73],6)])
+    (both (by decide +kernel : test D extra 17 (54,[3,3,3,11,13,37],1) = true) (both (by decide +kernel : test D extra 17 (54,[11,13,37,53],2) = true) (both (by decide +kernel : test D extra 17 (74,[3,3,11,13,37,47],5) = true) (both (by decide +kernel : test D extra 17 (74,[3,3,11,13,47,73],6) = true) nil)))))
+  have subD30 := certify (across 6 3 _ (by decide +kernel : frontier D extra 3 [(9344,[103,127,191,257,6007,8191,9343],52)] = [(26162,[103,127,191,257,6007,8191,9343],52),(26162,[191,257,6007,8191,9343,26161],53), (26162,[103,127,191,257,6007,9343,16381],53), (26162,[191,257,6007,9343,16381,26161],54)])
+    (both (by decide +kernel : test D extra 6 (26162,[103,127,191,257,6007,8191,9343],52) = true) (both (by decide +kernel : test D extra 6 (26162,[191,257,6007,8191,9343,26161],53) = true) (both (by decide +kernel : test D extra 6 (26162,[103,127,191,257,6007,9343,16381],53) = true) (both (by decide +kernel : test D extra 6 (26162,[191,257,6007,9343,16381,26161],54) = true) nil)))))
+  have subD26 := certify (across 9 2 _ (by decide +kernel : frontier D extra 2 [(6008,[73,103,127,191,257,6007],32)] = [(9344,[73,103,127,191,257,6007],32),(9344,[103,127,191,257,6007,9343],39), (9344,[73,103,127,191,257,6007,8191],45), (9344,[103,127,191,257,6007,8191,9343],52)])
+    (both (by decide +kernel : test D extra 9 (9344,[73,103,127,191,257,6007],32) = true) (both (by decide +kernel : test D extra 9 (9344,[103,127,191,257,6007,9343],39) = true) (both (by decide +kernel : test D extra 9 (9344,[73,103,127,191,257,6007,8191],45) = true) (both subD30 nil)))))
+  have subD24 := certify (across 11 1 _ (by decide +kernel : frontier D extra 1 [(752,[73,103,127,191,257,751],29)] = [(6008,[73,103,127,191,257,751],29),(6008,[73,103,127,191,257,6007],32)])
+    (both (by decide +kernel : test D extra 11 (6008,[73,103,127,191,257,751],29) = true) (both subD26 nil)))
+  have subD16 := certify (across 12 4 _ (by decide +kernel : frontier D extra 4 [(104,[3,3,43,47,73,103],11)] = [(564,[3,3,43,47,73,103,127],18),(564,[3,43,73,103,127,563],20),(564,[3,47,73,103,127,257],19), (564,[73,103,127,257,563],21),(564,[3,43,47,73,103,127,191],24), (564,[43,73,103,127,191,563],26),(752,[47,73,103,127,191,257],25), (752,[73,103,127,191,257,751],29)])
+    (both (by decide +kernel : test D extra 12 (564,[3,3,43,47,73,103,127],18) = true) (both (by decide +kernel : test D extra 12 (564,[3,43,73,103,127,563],20) = true) (both (by decide +kernel : test D extra 12 (564,[3,47,73,103,127,257],19) = true) (both (by decide +kernel : test D extra 12 (564,[73,103,127,257,563],21) = true)
+        (both (by decide +kernel : test D extra 12 (564,[3,43,47,73,103,127,191],24) = true) (both (by decide +kernel : test D extra 12 (564,[43,73,103,127,191,563],26) = true) (both (by decide +kernel : test D extra 12 (752,[47,73,103,127,191,257],25) = true) (both subD24 nil)))))))))
+  have subD8 := certify (across 16 3 _ (by decide +kernel : frontier D extra 3 [(44,[3,3,3,13,37,43],3)] = [(74,[3,3,3,13,37,43],3),(74,[3,3,3,13,43,73],4),(74,[13,37,43,53],4),(74,[13,43,53,73],5), (104,[3,3,13,37,43,47],7),(104,[3,3,37,43,47,103],10),(104,[3,3,13,43,47,73],8), (104,[3,3,43,47,73,103],11)])
+    (both (by decide +kernel : test D extra 16 (74,[3,3,3,13,37,43],3) = true) (both (by decide +kernel : test D extra 16 (74,[3,3,3,13,43,73],4) = true) (both (by decide +kernel : test D extra 16 (74,[13,37,43,53],4) = true) (both (by decide +kernel : test D extra 16 (74,[13,43,53,73],5) = true)
+        (both (by decide +kernel : test D extra 16 (104,[3,3,13,37,43,47],7) = true) (both (by decide +kernel : test D extra 16 (104,[3,3,37,43,47,103],10) = true) (both (by decide +kernel : test D extra 16 (104,[3,3,13,43,47,73],8) = true) (both subD16 nil)))))))))
+  exact certify (across 19 2 _ (by decide +kernel : frontier D extra 2 [(3,[3,3,3,11,13,19],0)] = [(44,[3,3,3,11,13,19],0),(44,[3,3,3,13,19,43],2),(44,[3,3,3,11,13,37],1), (44,[3,3,3,13,37,43],3)])
+    (both (by decide +kernel : test D extra 19 (44,[3,3,3,11,13,19],0) = true) (both (by decide +kernel : test D extra 19 (44,[3,3,3,13,19,43],2) = true) (both subD3 (both subD8 nil)))))
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts)
 
