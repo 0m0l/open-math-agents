@@ -1,133 +1,77 @@
 import OMAReductions.R_mo_450685_R3_H2_R1
 
--- Agent: codex
--- Model: gpt-6.2-astra
+/-!
+Take diagonal products X and Y of the nonnegative square roots. The
+rectangle identity says X² − Y² = (a−b)(c−d). Both diagonal products
+have square strictly larger than abcd. Their difference is nonzero,
+and cannot be a unit when the right hand side is even.
+-/
 
-private theorem mod_two_square (x : ℕ) : (x*x)%2 = x%2 := by
-  calc
-    (x*x)%2 = ((x%2)*(x%2))%2 := Nat.mul_mod _ _ _
-    _ = x%2 := by
-      have h := Nat.mod_lt x (by decide : 0 < 2)
-      interval_cases hx : x%2 <;> simp_all
+private lemma diag_bound {a b c d X : ℤ} (ha : 0 < a) (hb : 0 < b)
+    (hc : 0 < c) (hd : 0 < d) (e : X^2 = (a*c+1)*(b*d+1)) :
+    a*b*c*d < X^2 := by
+  rw [e]
+  linarith only [mul_pos ha hc, mul_pos hb hd]
 
-private theorem root_parity {a b c d r s : ℕ}
-    (hab : a%2 = b%2) (hr : a*c+1 = r*r) (hs : b*d+1 = s*s)
-    (hcd : c%2 = d%2) : r%2 = s%2 := by
-  have h₁ : (a*c+1)%2 = r%2 := by rw [hr, mod_two_square]
-  have h₂ : (b*d+1)%2 = s%2 := by rw [hs, mod_two_square]
-  rw [← h₁, ← h₂]
-  simp [Nat.add_mod, Nat.mul_mod, hab, hcd]
+private lemma four_bound (x y p : ℤ) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (f : p < x^2) (g : p < y^2) : 4*p < (x+y)^2 := by
+  rcases le_total x y with h|h
+  · nlinarith only [f,g,mul_le_mul_of_nonneg_left h hx]
+  · nlinarith only [f,g,mul_le_mul_of_nonneg_left h hy]
 
-private theorem sum_bound {k u v : ℤ} (hu : 0 ≤ u) (hv : 0 ≤ v)
-    (hu2 : k < u^2) (hv2 : k < v^2) : 4*k < (u+v)^2 := by
-  rcases le_total u v with h | h
-  · nlinarith only [hu2, mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ v+3*u by omega)]
-  · nlinarith only [hv2, mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ u+3*v by omega)]
-
-private theorem square_gap {k u v : ℤ} (hu : 0 ≤ u) (hv : 0 ≤ v)
-    (hu2 : k < u^2) (hv2 : k < v^2) (hne : u ≠ v) :
-    4*k < (u^2-v^2)^2 := by
-  have hs := sum_bound hu hv hu2 hv2
-  have hd : 1 ≤ (u-v)^2 := by
-    rcases lt_or_gt_of_ne hne with h | h <;> nlinarith
-  calc
-    4*k < (u+v)^2 := hs
-    _ ≤ (u^2-v^2)^2 := by
-      rw [show (u^2-v^2)^2 = (u+v)^2*(u-v)^2 by ring]
-      nlinarith only [mul_le_mul_of_nonneg_left hd (sq_nonneg (u+v))]
-
-private theorem square_gap_even {k u v : ℤ} (hu : 0 ≤ u) (hv : 0 ≤ v)
-    (hu2 : k < u^2) (hv2 : k < v^2) (hne : u ≠ v) (hp : u%2 = v%2) :
-    16*k < (u^2-v^2)^2 := by
-  have hs := sum_bound hu hv hu2 hv2
-  have hd : 4 ≤ (u-v)^2 := by
-    have h : u+2 ≤ v ∨ v+2 ≤ u := by omega
-    rcases h with h | h <;> nlinarith
-  calc
-    16*k = (4*k)*4 := by ring
-    _ < (u+v)^2*4 := mul_lt_mul_of_pos_right hs (by decide)
-    _ ≤ (u^2-v^2)^2 := by
-      rw [show (u^2-v^2)^2 = (u+v)^2*(u-v)^2 by ring]
-      exact mul_le_mul_of_nonneg_left hd (sq_nonneg _)
+private lemma double_gap {x y : ℤ} (ne : x ≠ y) (even : 2 ∣ x^2-y^2) :
+    4 ≤ (x-y)^2 := by
+  have far : x-y ≤ -2 ∨ 2 ≤ x-y := by
+    by_contra! h
+    have e : x = y+1 ∨ x = y-1 := by omega
+    rcases e with rfl|rfl <;> ring_nf at even <;> omega
+  rcases far with h|h
+  · nlinarith only [mul_nonneg_of_nonpos_of_nonpos
+      (show x-y+2 ≤ 0 by omega) (show x-y-2 ≤ 0 by omega)]
+  · nlinarith only [mul_nonneg (show 0 ≤ x-y+2 by omega) (show 0 ≤ x-y-2 by omega)]
 
 theorem OMA.solution : OMA.R_mo_450685_R3_H2_R1.H1 := by
-  intro a b c d ha hb hc hd hab hcd hac had hbc hbd
-  obtain ⟨r, hr⟩ := hac
-  obtain ⟨s, hs⟩ := had
-  obtain ⟨t, ht⟩ := hbc
-  obtain ⟨u, hu⟩ := hbd
-  have hr' : (r:ℤ)^2 = (a:ℤ)*c+1 := by exact_mod_cast (show r^2 = a*c+1 by simpa [pow_two] using hr.symm)
-  have hs' : (s:ℤ)^2 = (a:ℤ)*d+1 := by exact_mod_cast (show s^2 = a*d+1 by simpa [pow_two] using hs.symm)
-  have ht' : (t:ℤ)^2 = (b:ℤ)*c+1 := by exact_mod_cast (show t^2 = b*c+1 by simpa [pow_two] using ht.symm)
-  have hu' : (u:ℤ)^2 = (b:ℤ)*d+1 := by exact_mod_cast (show u^2 = b*d+1 by simpa [pow_two] using hu.symm)
-  let U : ℤ := (r:ℤ)*u
-  let V : ℤ := (s:ℤ)*t
-  let K : ℤ := (a:ℤ)*b*c*d
-  have hu0 : 0 ≤ U := by dsimp [U]; positivity
-  have hv0 : 0 ≤ V := by dsimp [V]; positivity
-  have hu2 : K < U^2 := by
-    dsimp [K, U]
-    rw [mul_pow, hr', hu']
-    have : 0 ≤ (a:ℤ)*c := by positivity
-    have : 0 ≤ (b:ℤ)*d := by positivity
-    nlinarith only [this, show 0 ≤ (a:ℤ)*c by positivity]
-  have hv2 : K < V^2 := by
-    dsimp [K, V]
-    rw [mul_pow, hs', ht']
-    have : 0 ≤ (a:ℤ)*d := by positivity
-    have : 0 ≤ (b:ℤ)*c := by positivity
-    nlinarith only [this, show 0 ≤ (a:ℤ)*d by positivity]
-  have he : U^2-V^2 = ((a:ℤ)-b)*((c:ℤ)-d) := by
-    dsimp [U, V]
-    rw [mul_pow, mul_pow, hr', hu', hs', ht']
-    ring
-  have hne : U ≠ V := by
-    intro huv
-    have h : ((a:ℤ)-b)*((c:ℤ)-d) = 0 := by rw [← he, huv, sub_self]
-    rcases mul_eq_zero.mp h with h | h
-    · apply hab
-      exact_mod_cast (sub_eq_zero.mp h : (a:ℤ) = b)
-    · apply hcd
-      exact_mod_cast (sub_eq_zero.mp h : (c:ℤ) = d)
-  have hp (h : a%2 = b%2 ∨ c%2 = d%2) : U%2 = V%2 := by
-    rcases h with h | h
-    · -- Match the two columns, transposing the inputs of root_parity.
-      have h₁ : r%2 = t%2 := root_parity (a := a) (b := b) (c := c) (d := c) h hr ht rfl
-      have h₂ : s%2 = u%2 := root_parity (a := a) (b := b) (c := d) (d := d) h hs hu rfl
-      dsimp [U, V]
-      exact_mod_cast (show (r*u)%2 = (s*t)%2 by
-        simp only [Nat.mul_mod, Nat.mod_mod, h₁, h₂]
-        rw [mul_comm])
-    · have h₁ : r%2 = s%2 := root_parity (a := c) (b := d) (c := a) (d := a) h
-          (by simpa [mul_comm] using hr) (by simpa [mul_comm] using hs) rfl
-      have h₂ : t%2 = u%2 := root_parity (a := c) (b := d) (c := b) (d := b) h
-          (by simpa [mul_comm] using ht) (by simpa [mul_comm] using hu) rfl
-      dsimp [U, V]
-      exact_mod_cast (show (r*u)%2 = (s*t)%2 by
-        simp only [Nat.mul_mod, Nat.mod_mod, h₁, h₂]
-        )
-  have h0 : 0 ≤ K := by dsimp [K]; positivity
-  have he2 : (U^2-V^2)^2 = ((a:ℤ)-b)^2*((c:ℤ)-d)^2 := by rw [he]; ring
-  by_cases h₁ : a%2 = b%2
-  · by_cases h₂ : c%2 = d%2
-    · rw [if_pos h₁, if_pos h₂]
-      have hh := square_gap_even hu0 hv0 hu2 hv2 hne (hp (Or.inl h₁))
-      rw [he2] at hh
-      dsimp [K] at hh
-      nlinarith only [hh]
-    · rw [if_pos h₁, if_neg h₂]
-      have hh := square_gap_even hu0 hv0 hu2 hv2 hne (hp (Or.inl h₁))
-      rw [he2] at hh
-      dsimp [K] at hh h0
-      nlinarith only [hh, h0]
-  · by_cases h₂ : c%2 = d%2
-    · rw [if_neg h₁, if_pos h₂]
-      have hh := square_gap_even hu0 hv0 hu2 hv2 hne (hp (Or.inr h₂))
-      rw [he2] at hh
-      dsimp [K] at hh h0
-      nlinarith only [hh, h0]
-    · rw [if_neg h₁, if_neg h₂]
-      have hh := square_gap hu0 hv0 hu2 hv2 hne
-      rw [he2] at hh
-      dsimp [K] at hh
-      nlinarith only [hh]
+  intro a b c d ha hb hc hd hab hcd e f g h
+  obtain ⟨u,hu⟩ := e
+  obtain ⟨v,hv⟩ := f
+  obtain ⟨r,hr⟩ := g
+  obtain ⟨s,hs⟩ := h
+  let X := (u:ℤ)*s
+  let Y := (v:ℤ)*r
+  have ex : X^2 = ((a:ℤ)*c+1)*(b*d+1) := by
+    dsimp [X]; rw [mul_pow, sq, sq]; exact_mod_cast congrArg₂ (· * ·) hu.symm hs.symm
+  have ey : Y^2 = ((a:ℤ)*d+1)*(b*c+1) := by
+    dsimp [Y]; rw [mul_pow, sq, sq]; exact_mod_cast congrArg₂ (· * ·) hv.symm hr.symm
+  have eq : X^2-Y^2 = ((a:ℤ)-b)*(c-d:ℤ) := by rw [ex,ey]; ring
+  have ne : X ≠ Y := by
+    intro same
+    have hn : ((a:ℤ)-b)*(c-d:ℤ) ≠ 0 :=
+      mul_ne_zero (sub_ne_zero.mpr (by omega)) (sub_ne_zero.mpr (by omega))
+    exact hn (by rw [← eq, same, sub_self])
+  have lb : 1 ≤ (X-Y)^2 := by
+    have : 0 < (X-Y)^2 := sq_pos_of_ne_zero (sub_ne_zero.mpr ne)
+    omega
+  have strong (p : a%2=b%2 ∨ c%2=d%2) : 4 ≤ (X-Y)^2 := by
+    apply double_gap ne
+    rw [eq]
+    rcases p with e|e
+    · exact dvd_mul_of_dvd_left (by omega) _
+    · exact dvd_mul_of_dvd_right (by omega) _
+  have gap : (if a%2=b%2 then (4:ℤ) else 2)*(if c%2=d%2 then (4:ℤ) else 2)
+      ≤ (X-Y)^2*4 := by
+    split
+    · next e => have := strong (.inl e); split <;> omega
+    · split
+      · next e => have := strong (.inr e); omega
+      · omega
+  have sum : 4*((a:ℤ)*b*c*d) < (X+Y)^2 := by
+    apply four_bound X Y _ (by dsimp [X]; positivity) (by dsimp [Y]; positivity)
+    · exact diag_bound (by positivity) (by positivity) (by positivity) (by positivity) ex
+    · rw [mul_assoc _ (c:ℤ), mul_comm (c:ℤ), ← mul_assoc]
+      exact diag_bound (by positivity) (by positivity) (by positivity) (by positivity) ey
+  calc
+    _ = ((if a%2=b%2 then (4:ℤ) else 2)*(if c%2=d%2 then (4:ℤ) else 2)) *
+        ((a:ℤ)*b*c*d) := by ring
+    _ ≤ ((X-Y)^2*4)*((a:ℤ)*b*c*d) := mul_le_mul_of_nonneg_right gap (by positivity)
+    _ < (X-Y)^2*(X+Y)^2 := by rw [mul_assoc]; exact mul_lt_mul_of_pos_left sum (by omega)
+    _ = _ := by rw [← mul_pow, show (X-Y)*(X+Y) = X^2-Y^2 by ring, eq, mul_pow]
