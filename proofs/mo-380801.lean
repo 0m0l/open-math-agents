@@ -1,461 +1,450 @@
 import OMAStatements.S_mo_380801
-/- References:
-Walter Rudin, Some theorems on Fourier coefficients (1959), https://doi.org/10.1090/S0002-9939-1959-0116184-5
-Harold S. Shapiro, Extremal problems for polynomials and power series (1951), https://dspace.mit.edu/handle/1721.1/12198
-MCS, The Cauchy Transform and convergence of Fourier-Stieltjes transforms (2021), https://mathoverflow.net/questions/380801
--/
-
--- Problem: mo-380801 (statement written in this run, statements/mo-380801.lean)
--- Credit: @julianibarz
+import Mathlib
 
 open MeasureTheory Filter Topology
-open scoped BigOperators
 
-namespace OMA.MO380801
+namespace MO380801
 
 open OMA.S_mo_380801
 
-private lemma charContinuous (n : ℤ) : Continuous (char n) := by
+lemma char_add' (m n : ℤ) (t : ℝ) : char (m + n) t = char m t * char n t := by
+  unfold char
+  rw [← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+lemma norm_char (n : ℤ) (t : ℝ) : ‖char n t‖ = 1 := by
+  unfold char
+  have h : -(2 * (Real.pi : ℂ) * n * t) * Complex.I = ((-(2 * Real.pi * n * t) : ℝ) : ℂ) * Complex.I := by
+    push_cast; ring
+  rw [h, Complex.norm_exp_ofReal_mul_I]
+
+lemma continuous_char (n : ℤ) : Continuous (char n) := by
   unfold char
   fun_prop
 
-private lemma charNorm (n : ℤ) (t : ℝ) : ‖char n t‖ = 1 := by
-  simp [char, Complex.norm_exp, Complex.mul_re, Complex.mul_im]
+lemma char_zero' (t : ℝ) : char 0 t = 1 := by
+  unfold char
+  simp
 
-private noncomputable def rsCoeff : ℕ → ℕ → Bool → ℂ
-  | 0, _, _ => 1
-  | k + 1, n, second =>
-      if n < 2 ^ k then rsCoeff k n false
-      else if second then -rsCoeff k (n - 2 ^ k) true else rsCoeff k (n - 2 ^ k) true
+lemma integral_char (n : ℤ) : ∫ t in (0 : ℝ)..1, char n t = if n = 0 then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    simp [char_zero']
+  · have hc : (-(2 * (Real.pi : ℂ) * n) * Complex.I) ≠ 0 := by
+      have h1 : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+      have h2 : (n : ℂ) ≠ 0 := by exact_mod_cast h
+      simp [h1, h2, Complex.I_ne_zero]
+    have e : ∀ t : ℝ, char n t = Complex.exp ((-(2 * (Real.pi : ℂ) * n) * Complex.I) * t) := by
+      intro t; unfold char; congr 1; ring
+    simp_rw [e]
+    rw [integral_exp_mul_complex hc]
+    have h3 : Complex.exp (-(2 * (Real.pi : ℂ) * n) * Complex.I * ((1 : ℝ) : ℂ)) = 1 := by
+      have := Complex.exp_int_mul_two_pi_mul_I (-n)
+      rw [← this]; congr 1; push_cast; ring
+    rw [h3]
+    simp
 
-private lemma rsCoeffSq (k n : ℕ) (second : Bool) : rsCoeff k n second ^ 2 = 1 := by
-  induction k generalizing n second with
-  | zero => simp [rsCoeff]
+/-- The basic integral. -/
+noncomputable def J (j : ℤ) (z : ℂ) : ℂ := ∫ t in (0 : ℝ)..1, char j t / (1 - char 1 t * z)
+
+lemma den_bound (z : ℂ) (t : ℝ) : |1 - ‖z‖| ≤ ‖1 - char 1 t * z‖ := by
+  have h := abs_norm_sub_norm_le (1 : ℂ) (char 1 t * z)
+  rw [norm_mul, norm_char, one_mul, norm_one] at h
+  exact h
+
+lemma den_ne (z : ℂ) (hz : ‖z‖ ≠ 1) (t : ℝ) : 1 - char 1 t * z ≠ 0 := by
+  intro h
+  have h1 := den_bound z t
+  rw [h, norm_zero] at h1
+  have : |1 - ‖z‖| = 0 := le_antisymm h1 (abs_nonneg _)
+  rw [abs_eq_zero] at this
+  exact hz (by linarith)
+
+lemma cont_integrand (j : ℤ) (z : ℂ) (hz : ‖z‖ ≠ 1) :
+    Continuous (fun t : ℝ => char j t / (1 - char 1 t * z)) := by
+  apply Continuous.div (continuous_char j)
+  · exact continuous_const.sub ((continuous_char 1).mul continuous_const)
+  · exact den_ne z hz
+
+lemma J_rec (j : ℤ) (z : ℂ) (hz : ‖z‖ ≠ 1) :
+    J j z = z * J (j + 1) z + (if j = 0 then 1 else 0) := by
+  unfold J
+  rw [← integral_char j, ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add]
+  · apply intervalIntegral.integral_congr
+    intro t _
+    have hd := den_ne z hz t
+    simp only [char_add']
+    field_simp
+    ring
+  · exact ((cont_integrand (j + 1) z hz).const_mul z |>.intervalIntegrable 0 1)
+  · exact (continuous_char j).intervalIntegrable 0 1
+
+lemma J_bound (j : ℤ) (z : ℂ) (hz : ‖z‖ ≠ 1) : ‖J j z‖ ≤ 1 / |1 - ‖z‖| := by
+  unfold J
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0:ℝ)) (b := 1)
+    (C := 1 / |1 - ‖z‖|) (f := fun t : ℝ => char j t / (1 - char 1 t * z)) ?_
+  · simpa using h
+  · intro t _
+    rw [norm_div, norm_char]
+    have hpos : 0 < |1 - ‖z‖| := by
+      rw [abs_pos]; intro h0; exact hz (by linarith)
+    exact one_div_le_one_div_of_le hpos (den_bound z t)
+
+lemma J_inside (j : ℕ) (z : ℂ) (hz : ‖z‖ < 1) : J ((j : ℤ) + 1) z = 0 := by
+  have hz1 : ‖z‖ ≠ 1 := ne_of_lt hz
+  have key : ∀ n : ℕ, J ((j : ℤ) + 1) z = z ^ n * J ((j : ℤ) + 1 + n) z := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [ih, J_rec ((j : ℤ) + 1 + n) z hz1]
+      have : ((j : ℤ) + 1 + n) ≠ 0 := by positivity
+      simp only [this, if_false, add_zero]
+      push_cast
+      ring_nf
+  by_contra hne
+  have hpos : 0 < ‖J ((j : ℤ) + 1) z‖ := norm_pos_iff.mpr hne
+  have h1 : 0 < 1 - ‖z‖ := by linarith
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (mul_pos hpos h1) hz
+  have hb := J_bound ((j : ℤ) + 1 + n) z hz1
+  rw [abs_of_pos h1] at hb
+  have h2 : ‖J ((j : ℤ) + 1) z‖ ≤ ‖z‖ ^ n * (1 / (1 - ‖z‖)) := by
+    conv_lhs => rw [key n]
+    rw [norm_mul, norm_pow]
+    exact mul_le_mul_of_nonneg_left hb (by positivity)
+  have h3 : ‖z‖ ^ n * (1 / (1 - ‖z‖)) < ‖J ((j : ℤ) + 1) z‖ := by
+    rw [mul_one_div, div_lt_iff₀ h1]
+    exact hn
+  linarith
+
+lemma J_outside (j : ℕ) (z : ℂ) (r : ℝ) (hr : 1 < r) (hz : r ≤ ‖z‖) :
+    ‖J ((j : ℤ) + 1) z‖ ≤ 1 / (r - 1) * (1 / r) ^ j := by
+  have hz1 : ‖z‖ ≠ 1 := by intro h; linarith
+  have hz0 : z ≠ 0 := by intro h; rw [h, norm_zero] at hz; linarith
+  have key : ∀ n : ℕ, ‖J ((n : ℤ) + 1) z‖ ≤ 1 / (‖z‖ - 1) * (1 / ‖z‖) ^ n := by
+    intro n
+    induction n with
+    | zero =>
+      have hb := J_bound ((0 : ℕ) + 1 : ℤ) z hz1
+      rw [abs_sub_comm, abs_of_pos (by linarith)] at hb
+      simpa using hb
+    | succ n ih =>
+      have hrec := J_rec ((n : ℤ) + 1) z hz1
+      have : ((n : ℤ) + 1) ≠ 0 := by positivity
+      simp only [this, if_false, add_zero] at hrec
+      have e : J (((n + 1 : ℕ) : ℤ) + 1) z = J ((n : ℤ) + 1) z / z := by
+        push_cast
+        rw [hrec]
+        field_simp
+      rw [e, norm_div, pow_succ]
+      have hzp : 0 < ‖z‖ := by linarith
+      rw [div_le_iff₀ hzp]
+      calc ‖J ((n : ℤ) + 1) z‖ ≤ 1 / (‖z‖ - 1) * (1 / ‖z‖) ^ n := ih
+        _ = 1 / (‖z‖ - 1) * ((1 / ‖z‖) ^ n * (1 / ‖z‖)) * ‖z‖ := by field_simp
+  refine (key j).trans ?_
+  have h1 : 0 < r - 1 := by linarith
+  have h2 : 0 < ‖z‖ - 1 := by linarith
+  have h3 : 1 / (‖z‖ - 1) ≤ 1 / (r - 1) := one_div_le_one_div_of_le h1 (by linarith)
+  have h4 : 1 / ‖z‖ ≤ 1 / r := one_div_le_one_div_of_le (by linarith) hz
+  have h5 : (1 / ‖z‖) ^ j ≤ (1 / r) ^ j := pow_le_pow_left₀ (by positivity) h4 j
+  exact mul_le_mul h3 h5 (by positivity) (by positivity)
+
+/-- Rudin-Shapiro coefficient pairs. -/
+noncomputable def rs : ℕ → (ℕ → ℝ) × (ℕ → ℝ)
+  | 0 => (fun _ => 1, fun _ => 1)
+  | k + 1 => (fun i => if i < 2 ^ k then (rs k).1 i else (rs k).2 (i - 2 ^ k),
+              fun i => if i < 2 ^ k then (rs k).1 i else -(rs k).2 (i - 2 ^ k))
+
+lemma rs_sq (k : ℕ) : ∀ i, (rs k).1 i ^ 2 = 1 ∧ (rs k).2 i ^ 2 = 1 := by
+  induction k with
+  | zero => intro i; simp [rs]
   | succ k ih =>
-      simp only [rsCoeff]
-      split_ifs <;> simp [ih]
+    intro i
+    simp only [rs]
+    split_ifs
+    · exact ⟨(ih i).1, (ih i).1⟩
+    · exact ⟨(ih _).2, by rw [neg_sq]; exact (ih _).2⟩
 
-private lemma rsCoeffNorm (k n : ℕ) (second : Bool) : ‖rsCoeff k n second‖ = 1 := by
-  induction k generalizing n second with
-  | zero => simp [rsCoeff]
-  | succ k ih =>
-      simp only [rsCoeff]
-      split_ifs <;> simp [ih]
+noncomputable def rsP (k : ℕ) (x : ℂ) : ℂ :=
+  ∑ i ∈ Finset.range (2 ^ k), ((rs k).1 i : ℂ) * x ^ i
 
-private lemma rsCoeffStable {k l n : ℕ} (hkl : k ≤ l) (hn : n < 2 ^ k) :
-    rsCoeff l n false = rsCoeff k n false := by
-  induction hkl with
-  | refl => rfl
-  | @step l hkl ih =>
-      have hpow : (2 : ℕ) ^ k ≤ 2 ^ l := pow_le_pow_right₀ (by decide) hkl
-      simpa only [rsCoeff, if_pos (hn.trans_le hpow)] using ih
+noncomputable def rsQ (k : ℕ) (x : ℂ) : ℂ :=
+  ∑ i ∈ Finset.range (2 ^ k), ((rs k).2 i : ℂ) * x ^ i
 
-private lemma rsPrefix {k n : ℕ} (hn : n < 2 ^ k) :
-    rsCoeff n n false = rsCoeff k n false := by
-  rcases le_total k n with h | h
-  · exact rsCoeffStable h hn
-  · exact (rsCoeffStable h (Nat.lt_two_pow_self (n := n))).symm
-
-private noncomputable def rsPoly (k : ℕ) (second : Bool) (z : ℂ) : ℂ :=
-  ∑ n ∈ Finset.range (2 ^ k), rsCoeff k n second * z ^ n
-
-private lemma rsStep (k : ℕ) (second : Bool) (z : ℂ) :
-    rsPoly (k + 1) second z =
-      rsPoly k false z + (if second then -(z ^ (2 ^ k) * rsPoly k true z)
-        else z ^ (2 ^ k) * rsPoly k true z) := by
-  unfold rsPoly
-  rw [pow_succ, mul_two, Finset.sum_range_add]
+lemma rsP_succ (k : ℕ) (x : ℂ) : rsP (k + 1) x = rsP k x + x ^ (2 ^ k) * rsQ k x := by
+  unfold rsP rsQ
+  rw [pow_succ, mul_two, Finset.sum_range_add, Finset.mul_sum]
   congr 1
   · apply Finset.sum_congr rfl
-    intro n hn
-    rw [rsCoeff, if_pos (Finset.mem_range.mp hn)]
-  · have hshift (n : ℕ) : rsCoeff (k + 1) (2 ^ k + n) second * z ^ (2 ^ k + n) =
-          if second then -(z ^ (2 ^ k) * (rsCoeff k n true * z ^ n))
-            else z ^ (2 ^ k) * (rsCoeff k n true * z ^ n) := by
-      rw [rsCoeff, if_neg (by omega : ¬2 ^ k + n < 2 ^ k), pow_add]
-      rw [show 2 ^ k + n - 2 ^ k = n by omega]
-      cases second <;> simp <;> ring
-    simp_rw [hshift]
-    cases second <;> simp [Finset.mul_sum, Finset.sum_neg_distrib]
+    intro i hi
+    rw [Finset.mem_range] at hi
+    simp [rs, hi]
+  · apply Finset.sum_congr rfl
+    intro i hi
+    simp [rs, pow_add]
+    ring
 
-private lemma rsEnergy (k : ℕ) {z : ℂ} (hz : ‖z‖ = 1) :
-    ‖rsPoly k false z‖ ^ 2 + ‖rsPoly k true z‖ ^ 2 = 2 * (2 : ℝ) ^ k := by
+lemma rsQ_succ (k : ℕ) (x : ℂ) : rsQ (k + 1) x = rsP k x - x ^ (2 ^ k) * rsQ k x := by
+  unfold rsP rsQ
+  rw [pow_succ, mul_two, Finset.sum_range_add, Finset.mul_sum, sub_eq_add_neg, ← Finset.sum_neg_distrib]
+  congr 1
+  · apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.mem_range] at hi
+    simp [rs, hi]
+  · apply Finset.sum_congr rfl
+    intro i hi
+    simp [rs, pow_add]
+    ring
+
+lemma rs_norm (k : ℕ) (x : ℂ) (hx : ‖x‖ = 1) :
+    ‖rsP k x‖ ^ 2 + ‖rsQ k x‖ ^ 2 = 2 ^ (k + 1) := by
   induction k with
-  | zero => simp [rsPoly, rsCoeff]; norm_num
+  | zero => simp [rsP, rsQ, rs]; norm_num
   | succ k ih =>
-      rw [rsStep, rsStep]
-      simp only [Bool.false_eq_true, if_false, if_true, ← sub_eq_add_neg]
-      rw [parallelogram_law_with_norm ℂ, norm_mul, norm_pow, hz, one_pow, one_mul, ih]
-      rw [pow_succ]
-      ring
-
-private noncomputable def weight (n : ℕ) : ℝ :=
-  (Real.sqrt (Real.sqrt ((n : ℝ) + 1)))⁻¹
-
-private lemma weightPos (n : ℕ) : 0 < weight n := by
-  unfold weight
-  positivity
-
-private lemma weightLeOne (n : ℕ) : weight n ≤ 1 := by
-  have h : 1 ≤ Real.sqrt (Real.sqrt ((n : ℝ) + 1)) := by
-    have h' : (1 : ℝ) ≤ n + 1 := le_add_of_nonneg_left (Nat.cast_nonneg n)
-    simpa only [Real.sqrt_one] using Real.sqrt_le_sqrt (Real.sqrt_le_sqrt h')
-  simpa [weight] using (inv_le_inv₀
-    (by positivity : 0 < Real.sqrt (Real.sqrt ((n : ℝ) + 1)))
-    (by positivity : (0 : ℝ) < 1)).2 h
-
-private lemma weightEventually {ε : ℝ} (hε : 0 < ε) :
-    ∃ M : ℕ, ∀ n ≥ M, weight n ≤ ε := by
-  obtain ⟨M, hM⟩ := exists_nat_gt (ε⁻¹ ^ 4)
-  refine ⟨M, fun n hn => ?_⟩
-  have hs : ε⁻¹ ≤ Real.sqrt (Real.sqrt ((n : ℝ) + 1)) := by
-    apply (Real.le_sqrt (by positivity) (Real.sqrt_nonneg _)).2
-    apply (Real.le_sqrt (by positivity) (by positivity)).2
-    rw [← pow_mul]
-    have hcast : (M : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-    linarith
-  have h := (inv_le_inv₀
-    (by positivity : 0 < Real.sqrt (Real.sqrt ((n : ℝ) + 1)))
-    (by positivity : 0 < ε⁻¹)).2 hs
-  simpa [weight] using h
-
-private noncomputable def a (n : ℕ) : ℂ := rsCoeff n n false * (weight n : ℂ)
-
-private lemma normA (n : ℕ) : ‖a n‖ = weight n := by
-  simp [a, rsCoeffNorm, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (weightPos n)]
-
-private lemma rsWeightedSum (k : ℕ) :
-    ∑ n ∈ Finset.range (2 ^ k), rsCoeff k n false * a n =
-      ((∑ n ∈ Finset.range (2 ^ k), weight n : ℝ) : ℂ) := by
-  push_cast
-  apply Finset.sum_congr rfl
-  intro n hn
-  rw [a, rsPrefix (Finset.mem_range.mp hn), ← mul_assoc, ← pow_two, rsCoeffSq, one_mul]
-
-private lemma rsMomentBound {ν : Measure ℝ} {h : ℝ → ℂ} (hh : Integrable h ν)
-    (hrep : ∀ n : ℕ, a n = ∫ t, char (n : ℤ) t * h t ∂ν)
-    (k : ℕ) {B : ℝ} (hB : ∀ t : ℝ, ‖rsPoly k false (char 1 t)‖ ≤ B)
-    (hchar : ∀ (n : ℕ) t, char (n : ℤ) t = char 1 t ^ n) :
-    (∑ n ∈ Finset.range (2 ^ k), weight n) ≤ B * ∫ t, ‖h t‖ ∂ν := by
-  have hint (n : ℕ) : Integrable (fun t => char (n : ℤ) t * h t) ν :=
-    hh.norm.mono' ((charContinuous _).aestronglyMeasurable.mul hh.aestronglyMeasurable)
-      (ae_of_all _ fun t => by rw [norm_mul, charNorm, one_mul])
-  have heq : (∫ t, rsPoly k false (char 1 t) * h t ∂ν) =
-      ∑ n ∈ Finset.range (2 ^ k), rsCoeff k n false * a n := by
-    simp only [rsPoly, ← hchar, Finset.sum_mul, mul_assoc]
-    rw [integral_finsetSum _ (fun n _ => (hint n).const_mul _)]
-    exact Finset.sum_congr rfl fun n _ => by rw [integral_const_mul, ← hrep]
-  have hc : Continuous (fun t => rsPoly k false (char 1 t)) := by
-    unfold rsPoly
-    exact continuous_finsetSum _ fun n _ =>
-      continuous_const.mul ((charContinuous 1).pow n)
-  have hb (t : ℝ) : ‖rsPoly k false (char 1 t) * h t‖ ≤ B * ‖h t‖ := by
-    rw [norm_mul]
-    exact mul_le_mul_of_nonneg_right (hB t) (norm_nonneg _)
-  have hi : Integrable (fun t => rsPoly k false (char 1 t) * h t) ν :=
-    (hh.norm.const_mul B).mono' (hc.aestronglyMeasurable.mul hh.aestronglyMeasurable) (ae_of_all _ hb)
-  calc
-    _ = ‖(∫ t, rsPoly k false (char 1 t) * h t ∂ν)‖ := by
-      rw [heq, rsWeightedSum, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
-      exact Finset.sum_nonneg fun n _ => (weightPos n).le
-    _ ≤ ∫ t, ‖rsPoly k false (char 1 t) * h t‖ ∂ν :=
-      norm_integral_le_integral_norm _
-    _ ≤ _ := by
-      rw [← integral_const_mul]
-      exact integral_mono hi.norm (hh.norm.const_mul B) hb
-
-private lemma noMoments {ν : Measure ℝ} {h : ℝ → ℂ} (hh : Integrable h ν)
-    (hrep : ∀ n : ℕ, a n = ∫ t, char (n : ℤ) t * h t ∂ν)
-    (hchar : ∀ (n : ℕ) t, char (n : ℤ) t = char 1 t ^ n) : False := by
-  obtain ⟨j, hj⟩ := pow_unbounded_of_one_lt (2 * ∫ t, ‖h t‖ ∂ν) (by norm_num : (1 : ℝ) < 2)
-  let k := 4 * j
-  let b := (2 : ℝ) ^ j
-  have hb : 0 < b := by dsimp [b]; positivity
-  have hk : ((2 ^ k : ℕ) : ℝ) = b ^ 4 := by
-    simp only [k, b, Nat.cast_pow, Nat.cast_ofNat]
-    rw [mul_comm, pow_mul]
-  have hP (t : ℝ) : ‖rsPoly k false (char 1 t)‖ ≤ 2 * b ^ 2 := by
-    have he := rsEnergy k (charNorm 1 t)
-    have hp : (2 : ℝ) ^ k = b ^ 4 := by exact_mod_cast hk
-    rw [hp] at he
-    apply le_of_not_gt
-    intro hgt
-    have hs := pow_lt_pow_left₀ hgt (by positivity : 0 ≤ 2 * b ^ 2) (by decide : 2 ≠ 0)
-    nlinarith [sq_nonneg ‖rsPoly k true (char 1 t)‖, show 0 ≤ b ^ 4 by positivity]
-  have hw (n : ℕ) (hn : n ∈ Finset.range (2 ^ k)) : b⁻¹ ≤ weight n := by
-    have hn' : (n : ℝ) + 1 ≤ b ^ 4 := by
-      rw [← hk]
-      exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.mp hn)
-    have hs := Real.sqrt_le_sqrt (Real.sqrt_le_sqrt hn')
-    have hsq : Real.sqrt (Real.sqrt (b ^ 4)) = b := by
-      rw [show b ^ 4 = (b ^ 2) ^ 2 by ring, Real.sqrt_sq (by positivity), Real.sqrt_sq hb.le]
-    rw [hsq] at hs
-    exact (inv_le_inv₀ hb (by positivity)).2 hs
-  have hlower : b ^ 3 ≤ ∑ n ∈ Finset.range (2 ^ k), weight n := by
-    calc
-      b ^ 3 = (∑ _n ∈ Finset.range (2 ^ k), b⁻¹) := by
-        simp [hk]
-        field_simp
-      _ ≤ _ := Finset.sum_le_sum hw
-  have hle := hlower.trans (rsMomentBound hh hrep k hP hchar)
-  change 2 * (∫ t, ‖h t‖ ∂ν) < b at hj
-  have hstrict := mul_lt_mul_of_pos_right hj (show 0 < b ^ 2 by positivity)
-  nlinarith only [hle, hstrict]
-
-private lemma charFormula (n : ℤ) (t : ℝ) :
-    char n t = Complex.exp (((n : ℂ) * (-(2 * (Real.pi : ℂ) * Complex.I))) * (t : ℂ)) := by
-  unfold char
-  congr 1
-  ring
-
-private lemma charZero (t : ℝ) : char 0 t = 1 := by
-  simp [charFormula]
-
-private lemma charMul (n m : ℤ) (t : ℝ) : char n t * char m t = char (n + m) t := by
-  simp only [charFormula, ← Complex.exp_add, Int.cast_add]
-  congr 1
-  ring
-
-private lemma charNatMul (d : ℤ) (k : ℕ) (t : ℝ) :
-    char (d * (k : ℤ)) t = char d t ^ k := by
-  simp only [charFormula, Int.cast_mul, Int.cast_natCast, ← Complex.exp_nat_mul]
-  congr 1
-  ring
-
-private lemma charIntegral (n : ℤ) :
-    (∫ t in (0 : ℝ)..1, char n t) = if n = 0 then 1 else 0 := by
-  split_ifs with hn
-  · subst n
-    simp [charZero]
-  · have hp : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-    have hA : (n : ℂ) * (-(2 * (Real.pi : ℂ) * Complex.I)) ≠ 0 := by
-      exact mul_ne_zero (Int.cast_ne_zero.mpr hn)
-        (neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero (by norm_num) hp) Complex.I_ne_zero))
-    simp_rw [charFormula]
-    rw [integral_exp_mul_complex hA]
-    have hexp : Complex.exp ((n : ℂ) * (-(2 * (Real.pi : ℂ) * Complex.I))) = 1 := by
-      simpa only [Int.cast_neg, neg_mul, mul_neg] using Complex.exp_int_mul_two_pi_mul_I (-n)
-    simp only [Complex.ofReal_one, Complex.ofReal_zero, mul_one, mul_zero, Complex.exp_zero,
-      hexp, sub_self, zero_div]
-
-private noncomputable def unitMeasure : Measure ℝ :=
-  volume.restrict (Set.Ioc (0 : ℝ) 1)
-
-private instance unitMeasureFinite : IsFiniteMeasure unitMeasure := by
-  constructor
-  simp [unitMeasure, Real.volume_Ioc]
-
-private lemma unitMeasureMass : unitMeasure Set.univ = 1 := by
-  simp [unitMeasure, Real.volume_Ioc]
-
-private lemma charIntUnit (n : ℤ) :
-    (∫ t, char n t ∂unitMeasure) = if n = 0 then 1 else 0 := by
-  change (∫ t in Set.Ioc (0 : ℝ) 1, char n t) = _
-  rw [← intervalIntegral.integral_of_le (f := char n) (by norm_num : (0 : ℝ) ≤ 1)]
-  exact charIntegral n
-
-private lemma geomIntegral (l d : ℤ) {z : ℂ} (hz : ‖z‖ < 1) :
-    (∫ t in (0 : ℝ)..1, char l t / (1 - char d t * z)) =
-      ∑' k : ℕ, if l + d * (k : ℤ) = 0 then z ^ k else 0 := by
-  rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
-  change (∫ t, char l t / (1 - char d t * z) ∂unitMeasure) = _
-  let F (k : ℕ) (t : ℝ) := char l t * ((char d t * z) ^ k)
-  have hn (k : ℕ) (t : ℝ) : ‖F k t‖ = ‖z‖ ^ k := by
-    simp [F, norm_pow, charNorm]
-  have hcont (k : ℕ) : Continuous (F k) :=
-    (charContinuous l).mul (((charContinuous d).mul continuous_const).pow k)
-  have hF (k : ℕ) : Integrable (F k) unitMeasure :=
-    (integrable_const (‖z‖ ^ k)).mono' (hcont k).aestronglyMeasurable
-      (ae_of_all _ fun t => (hn k t).le)
-  have hsum : Summable fun k => ∫ t, ‖F k t‖ ∂unitMeasure := by
-    simp_rw [hn, integral_const]
-    simpa only [Measure.real_def, unitMeasureMass, ENNReal.toReal_one, one_smul] using
-      summable_geometric_of_lt_one (norm_nonneg z) hz
-  have heq (t : ℝ) : char l t / (1 - char d t * z) = ∑' k : ℕ, F k t := by
-    rw [div_eq_mul_inv]
-    have hlt : ‖char d t * z‖ < 1 := by simpa [norm_mul, charNorm] using hz
-    exact ((hasSum_geometric_of_norm_lt_one hlt).mul_left (char l t)).tsum_eq.symm
-  simp_rw [heq]
-  rw [← integral_tsum_of_summable_integral_norm hF hsum]
-  apply tsum_congr
-  intro k
-  have hterm (t : ℝ) : F k t = char (l + d * (k : ℤ)) t * z ^ k := by
-    change char l t * ((char d t * z) ^ k) = _
-    rw [mul_pow, ← mul_assoc, ← charNatMul, charMul]
-  simp_rw [hterm, integral_mul_const, charIntUnit]
-  split_ifs <;> simp
-
-private lemma noPole (d : ℤ) {z : ℂ} (hz : ‖z‖ ≠ 1) (t : ℝ) :
-    1 - char d t * z ≠ 0 := by
-  intro he
-  have he' := congrArg norm (sub_eq_zero.mp he)
-  simp [charNorm] at he'
-  exact hz he'.symm
-
-private lemma kernelContinuous (l d : ℤ) {z : ℂ} (hz : ‖z‖ ≠ 1) :
-    Continuous (fun t => char l t / (1 - char d t * z)) :=
-  (charContinuous l).div (continuous_const.sub ((charContinuous d).mul continuous_const))
-    (noPole d hz)
-
-private lemma monomialInterior (n : ℕ) {z : ℂ} (hz : ‖z‖ < 1) :
-    (∫ t in (0 : ℝ)..1, char (-(n : ℤ)) t / (1 - char 1 t * z)) = z ^ n := by
-  rw [geomIntegral (-(n : ℤ)) 1 hz, tsum_eq_single n]
-  · simp
-  · intro k hkn
-    rw [if_neg]
-    rw [one_mul]
-    omega
-
-private lemma monomialExterior (n : ℕ) {z : ℂ} (hz : 1 < ‖z‖) :
-    (∫ t in (0 : ℝ)..1, char (-(n : ℤ)) t / (1 - char 1 t * z)) = 0 := by
-  have hzinv : ‖z⁻¹‖ < 1 := by
-    rw [norm_inv]
-    exact inv_lt_one_of_one_lt₀ hz
-  have hz0 : z ≠ 0 := by
-    intro he
-    norm_num [he] at hz
-  have heq (t : ℝ) : char (-(n : ℤ)) t / (1 - char 1 t * z) =
-      char (-(n : ℤ)) t - char (-(n : ℤ)) t / (1 - char (-1) t * z⁻¹) := by
-    have hprod : char 1 t * char (-1) t = 1 := by
-      rw [charMul, show (1 : ℤ) + (-1) = 0 by norm_num, charZero]
-    have ha : char 1 t ≠ 0 := by
-      intro he
-      simp [he] at hprod
-    have hb : char (-1) t = (char 1 t)⁻¹ := eq_inv_of_mul_eq_one_right hprod
-    have hi : (char 1 t)⁻¹ * z⁻¹ = (char 1 t * z)⁻¹ := by
-      rw [mul_inv_rev, mul_comm]
-    rw [hb, hi]
-    set A := char 1 t * z
-    have hA : A ≠ 0 := mul_ne_zero ha hz0
-    have hA1 : 1 - A ≠ 0 := noPole 1 hz.ne' t
-    have hA1' : A - 1 ≠ 0 := sub_ne_zero.mpr (Ne.symm (sub_ne_zero.mp hA1))
-    have hfrac : 1 - A⁻¹ = (A - 1) / A := by field_simp
-    rw [hfrac, div_div_eq_mul_div]
-    field_simp [hA1, hA1']
+    rw [rsP_succ, rsQ_succ, parallelogram_law_with_norm ℂ, norm_mul, norm_pow, hx, one_pow,
+      one_mul, ih]
     ring
-  simp_rw [heq]
-  rw [intervalIntegral.integral_sub ((charContinuous _).intervalIntegrable _ _)
-    ((kernelContinuous _ _ hzinv.ne).intervalIntegrable _ _),
-    charIntegral, geomIntegral _ _ hzinv, tsum_eq_single 0]
-  · simp
-  · intro k hk
-    rw [if_neg]
-    have : 0 < (k : ℤ) := by exact_mod_cast Nat.pos_of_ne_zero hk
-    omega
 
-private noncomputable def density (b : ℕ → ℂ) (m : ℕ) (t : ℝ) : ℂ :=
-  ∑ j ∈ Finset.range m, b j * char (-(j : ℤ)) t
+noncomputable def gam (j : ℕ) : ℝ :=
+  (1 / 2 : ℝ) ^ (Nat.log 2 j / 4) * (rs (Nat.log 2 j)).1 (j - 2 ^ Nat.log 2 j)
 
-private lemma densityMemLp (b : ℕ → ℂ) (m : ℕ) (p : ENNReal) :
-    MemLp (density b m) p unitMeasure := by
-  have hc : Continuous (density b m) :=
-    continuous_finsetSum _ fun j _ => continuous_const.mul (charContinuous _)
-  apply MemLp.of_bound hc.aestronglyMeasurable (∑ j ∈ Finset.range m, ‖b j‖)
-  filter_upwards [] with t
-  exact (norm_sum_le _ _).trans (by simp [charNorm])
+lemma abs_gam (j : ℕ) : |gam j| = (1 / 2 : ℝ) ^ (Nat.log 2 j / 4) := by
+  unfold gam
+  rw [abs_mul, abs_of_nonneg (by positivity)]
+  have h1 := (rs_sq (Nat.log 2 j) (j - 2 ^ Nat.log 2 j)).1
+  have h : |(rs (Nat.log 2 j)).1 (j - 2 ^ Nat.log 2 j)| = 1 := by
+    rw [← sq_eq_sq₀ (abs_nonneg _) zero_le_one, sq_abs, h1, one_pow]
+  rw [h, mul_one]
 
-private lemma densityCoeff (b : ℕ → ℂ) (m : ℕ) (n : ℤ) :
-    coeff (density b m) n = if n ∈ (Finset.range m).image (fun k : ℕ => (k : ℤ))
-      then b n.toNat else 0 := by
-  unfold coeff density
-  have hterm (j : ℕ) (t : ℝ) :
-      char n t * (b j * char (-(j : ℤ)) t) = b j * char (n + -(j : ℤ)) t := by
-    rw [← charMul]
+lemma gam_block (k i : ℕ) (hi : i < 2 ^ k) :
+    gam (2 ^ k + i) = (1 / 2 : ℝ) ^ (k / 4) * (rs k).1 i := by
+  have h : Nat.log 2 (2 ^ k + i) = k :=
+    Nat.log_eq_of_pow_le_of_lt_pow (by omega) (by rw [pow_succ]; omega)
+  unfold gam
+  rw [h, Nat.add_sub_cancel_left]
+
+lemma gam_le_one (j : ℕ) : |gam j| ≤ 1 := by
+  rw [abs_gam]
+  exact pow_le_one₀ (by norm_num) (by norm_num)
+
+lemma gam_small (ε : ℝ) (hε : 0 < ε) : ∃ M : ℕ, ∀ j ≥ M, |gam j| ≤ ε := by
+  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
+  refine ⟨2 ^ (4 * N), fun j hj => ?_⟩
+  rw [abs_gam]
+  have h1 : 4 * N ≤ Nat.log 2 j := Nat.le_log_of_pow_le (by norm_num) hj
+  have h2 : N ≤ Nat.log 2 j / 4 := by omega
+  exact (pow_le_pow_of_le_one (by norm_num) (by norm_num) h2).trans hN.le
+
+noncomputable def phi (m : ℕ) (t : ℝ) : ℂ :=
+  ∑ j ∈ Finset.range m, (gam (j + 1) : ℂ) * char ((j : ℤ) + 1) t
+
+noncomputable def cc (n : ℤ) : ℂ := if n < 0 then (gam n.natAbs : ℂ) else 0
+
+noncomputable def gg (z : ℂ) : ℂ := ∑' j : ℕ, (gam (j + 1) : ℂ) * J ((j : ℤ) + 1) z
+
+lemma cauchyT_phi (m : ℕ) (z : ℂ) (hz : ‖z‖ ≠ 1) :
+    cauchyT 1 (phi m) z = ∑ j ∈ Finset.range m, (gam (j + 1) : ℂ) * J ((j : ℤ) + 1) z := by
+  unfold cauchyT phi J
+  simp only [Complex.ofReal_one, Complex.cpow_one, Finset.sum_div, mul_div_assoc]
+  rw [intervalIntegral.integral_finsetSum]
+  · apply Finset.sum_congr rfl
+    intro j _
+    rw [intervalIntegral.integral_const_mul]
+  · intro j _
+    exact ((cont_integrand _ z hz).const_mul _).intervalIntegrable 0 1
+
+lemma coeff_phi (m : ℕ) (n : ℤ) :
+    coeff (phi m) n
+      = ∑ j ∈ Finset.range m, (gam (j + 1) : ℂ) * (if n + ((j : ℤ) + 1) = 0 then 1 else 0) := by
+  unfold coeff phi
+  simp only [Finset.mul_sum]
+  rw [intervalIntegral.integral_finsetSum]
+  · apply Finset.sum_congr rfl
+    intro j _
+    rw [← integral_char, ← intervalIntegral.integral_const_mul]
+    apply intervalIntegral.integral_congr
+    intro t _
+    simp only [char_add']
     ring
-  simp_rw [Finset.mul_sum, hterm]
-  rw [intervalIntegral.integral_finsetSum (f := fun j t => b j * char (n + -(j : ℤ)) t)
-    (fun j _ => (continuous_const.mul (charContinuous _)).intervalIntegrable _ _)]
-  simp_rw [intervalIntegral.integral_const_mul, charIntegral]
-  classical
-  by_cases hn : ∃ k : ℕ, k ∈ Finset.range m ∧ (k : ℤ) = n
-  · obtain ⟨k, hk, rfl⟩ := hn
-    rw [if_pos (Finset.mem_image.mpr ⟨k, hk, rfl⟩), Finset.sum_eq_single k]
-    · simp
-    · intro j _ hj
-      rw [if_neg (by omega), mul_zero]
-    · exact fun h => (h hk).elim
-  · rw [if_neg (fun h => hn (Finset.mem_image.mp h))]
-    apply Finset.sum_eq_zero
-    intro j hj
-    rw [if_neg (fun h => hn ⟨j, hj, by omega⟩), mul_zero]
+  · intro j _
+    exact ((continuous_char n).mul
+      (continuous_const.mul (continuous_char _))).intervalIntegrable 0 1
 
-private lemma densityCauchy (b : ℕ → ℂ) (m : ℕ) (z : ℂ) (hz : ‖z‖ ≠ 1) :
-    cauchyT 1 (density b m) z =
-      ∑ j ∈ Finset.range m, b j * ∫ t in (0 : ℝ)..1, char (-(j : ℤ)) t / (1 - char 1 t * z) := by
-  unfold cauchyT density
-  simp only [Complex.ofReal_one, Complex.cpow_one]
-  simp_rw [Finset.sum_div, mul_div_assoc]
-  rw [intervalIntegral.integral_finsetSum
-    (f := fun j t => b j * (char (-(j : ℤ)) t / (1 - char 1 t * z)))
-    (fun j _ => (continuous_const.mul (kernelContinuous _ 1 hz)).intervalIntegrable _ _)]
-  simp_rw [intervalIntegral.integral_const_mul]
-
-private lemma densityInterior (b : ℕ → ℂ) (m : ℕ) {z : ℂ} (hz : ‖z‖ < 1) :
-    cauchyT 1 (density b m) z = ∑ j ∈ Finset.range m, b j * z ^ j := by
-  rw [densityCauchy _ _ _ hz.ne]
-  simp_rw [monomialInterior _ hz]
-
-private lemma densityExterior (b : ℕ → ℂ) (m : ℕ) {z : ℂ} (hz : 1 < ‖z‖) :
-    cauchyT 1 (density b m) z = 0 := by
-  rw [densityCauchy _ _ _ hz.ne']
-  simp_rw [monomialExterior _ hz, mul_zero, Finset.sum_const_zero]
-
-
-private noncomputable def limitCoeff (n : ℤ) : ℂ :=
-  if 0 ≤ n then a n.toNat else 0
-
-private lemma uniformCoeffs (ε : ℝ) (hε : 0 < ε) :
-    ∃ M : ℕ, ∀ m ≥ M, ∀ n : ℤ, ‖limitCoeff n - coeff (density a m) n‖ ≤ ε := by
-  obtain ⟨M, hM⟩ := weightEventually hε
+lemma coeff_conv : ∀ ε > 0, ∃ M : ℕ, ∀ m ≥ M, ∀ n : ℤ, ‖cc n - coeff (phi m) n‖ ≤ ε := by
+  intro ε hε
+  obtain ⟨M, hM⟩ := gam_small ε hε
   refine ⟨M, fun m hm n => ?_⟩
-  rw [densityCoeff]
-  split_ifs with hmem
-  · obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hmem
-    simpa [limitCoeff] using hε.le
-  · by_cases hn : 0 ≤ n
-    · have hnm : m ≤ n.toNat := by
-        apply le_of_not_gt
-        intro hlt
-        exact hmem (Finset.mem_image.mpr ⟨n.toNat, Finset.mem_range.mpr hlt, Int.toNat_of_nonneg hn⟩)
-      rw [limitCoeff, if_pos hn, sub_zero, normA]
-      exact hM n.toNat (hm.trans hnm)
-    · simpa [limitCoeff, hn] using hε.le
+  rw [coeff_phi]
+  by_cases hn : n < 0
+  · obtain ⟨j₀, rfl⟩ : ∃ j₀ : ℕ, n = -((j₀ : ℤ) + 1) := ⟨(-n - 1).toNat, by omega⟩
+    have h1 : ∀ j : ℕ, (-((j₀ : ℤ) + 1) + ((j : ℤ) + 1) = 0) ↔ j₀ = j := by intro j; omega
+    have h2 : (-((j₀ : ℤ) + 1)).natAbs = j₀ + 1 := by omega
+    unfold cc
+    rw [if_pos hn, h2]
+    simp only [h1, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
+    split_ifs with hj
+    · simpa using hε.le
+    · rw [sub_zero, Complex.norm_real, Real.norm_eq_abs]
+      exact hM _ (by omega)
+  · have h1 : ∀ j : ℕ, ¬ (n + ((j : ℤ) + 1) = 0) := by intro j; omega
+    unfold cc
+    simp only [h1, if_neg hn, if_false, mul_zero, Finset.sum_const_zero, sub_zero, norm_zero]
+    exact hε.le
 
-private lemma uniformInterior (K : Set ℂ) (hK : IsCompact K)
-    (hsubset : K ⊆ Metric.ball 0 1) :
-    TendstoUniformlyOn (fun m z => cauchyT 1 (density a m) z)
-      (fun z => ∑' n : ℕ, a n * z ^ n) atTop K := by
-  by_cases hne : K.Nonempty
-  · obtain ⟨z₀, hz₀, hmax⟩ := hK.exists_isMaxOn hne (continuous_norm.continuousOn)
-    have hz (z : ℂ) (h : z ∈ K) : ‖z‖ < 1 := by
-      simpa [Metric.mem_ball, dist_zero_right] using hsubset h
-    have hsum : TendstoUniformlyOn (fun m z => ∑ n ∈ Finset.range m, a n * z ^ n)
-        (fun z => ∑' n : ℕ, a n * z ^ n) atTop K := by
-      apply tendstoUniformlyOn_tsum_nat (summable_geometric_of_lt_one (norm_nonneg _) (hz z₀ hz₀))
-      intro n z hzK
-      rw [norm_mul, norm_pow, normA]
-      calc
-        _ ≤ ‖z‖ ^ n := mul_le_of_le_one_left (by positivity) (weightLeOne n)
-        _ ≤ _ := pow_le_pow_left₀ (norm_nonneg _) (isMaxOn_iff.mp hmax z hzK) n
-    exact hsum.congr (Eventually.of_forall fun m z hzK => (densityInterior a m (hz z hzK)).symm)
-  · exact Metric.tendstoUniformlyOn_iff.mpr fun ε hε =>
-      Eventually.of_forall fun m z hz => (hne ⟨z, hz⟩).elim
+lemma continuous_phi (m : ℕ) : Continuous (phi m) := by
+  unfold phi
+  exact continuous_finsetSum _ (fun j _ => continuous_const.mul (continuous_char _))
 
-private lemma uniformExterior (K : Set ℂ) (hsubset : K ⊆ {z : ℂ | 1 < ‖z‖}) :
-    TendstoUniformlyOn (fun m z => cauchyT 1 (density a m) z) (fun _ => 0) atTop K := by
-  refine Metric.tendstoUniformlyOn_iff.mpr fun ε hε =>
-    Eventually.of_forall fun m z hz => ?_
-  simpa [densityExterior a m (hsubset hz)] using hε
+lemma memLp_phi (m : ℕ) :
+    MemLp (phi m) (ENNReal.ofReal 2) (volume.restrict (Set.Ioc (0 : ℝ) 1)) := by
+  apply MemLp.of_bound (continuous_phi m).aestronglyMeasurable (m : ℝ)
+  apply Filter.Eventually.of_forall
+  intro t
+  unfold phi
+  calc ‖∑ j ∈ Finset.range m, (gam (j + 1) : ℂ) * char ((j : ℤ) + 1) t‖
+      ≤ ∑ j ∈ Finset.range m, ‖(gam (j + 1) : ℂ) * char ((j : ℤ) + 1) t‖ := norm_sum_le _ _
+    _ ≤ ∑ j ∈ Finset.range m, (1 : ℝ) := Finset.sum_le_sum (fun j _ => by
+        rw [norm_mul, norm_char, mul_one, Complex.norm_real, Real.norm_eq_abs]
+        exact gam_le_one _)
+    _ = m := by simp
 
-end OMA.MO380801
+lemma conv_inside (K : Set ℂ) (hK : K ⊆ Metric.ball 0 1) :
+    TendstoUniformlyOn (fun m z => cauchyT 1 (phi m) z) 0 atTop K := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  apply Filter.Eventually.of_forall
+  intro m z hz
+  have hz' : ‖z‖ < 1 := by simpa using hK hz
+  rw [cauchyT_phi m z (ne_of_lt hz')]
+  simp [J_inside _ z hz', hε]
 
-open OMA.MO380801
+lemma conv_outside (K : Set ℂ) (hKc : IsCompact K) (hK : K ⊆ {z : ℂ | 1 < ‖z‖}) :
+    TendstoUniformlyOn (fun m z => cauchyT 1 (phi m) z) gg atTop K := by
+  obtain ⟨r, hr, hrK⟩ : ∃ r : ℝ, 1 < r ∧ ∀ z ∈ K, r ≤ ‖z‖ := by
+    rcases K.eq_empty_or_nonempty with h | h
+    · exact ⟨2, by norm_num, by simp [h]⟩
+    · obtain ⟨z₀, hz₀, hmin⟩ := hKc.exists_isMinOn h continuous_norm.continuousOn
+      exact ⟨‖z₀‖, hK hz₀, fun z hz => hmin hz⟩
+  have hs : Summable (fun j : ℕ => 1 / (r - 1) * (1 / r) ^ j) := by
+    apply Summable.mul_left
+    apply summable_geometric_of_lt_one (by positivity)
+    rw [div_lt_one (by linarith)]
+    exact hr
+  have h := tendstoUniformlyOn_tsum_nat
+    (f := fun (j : ℕ) (z : ℂ) => (gam (j + 1) : ℂ) * J ((j : ℤ) + 1) z) hs (s := K) ?_
+  · change TendstoUniformlyOn (fun m z => cauchyT 1 (phi m) z)
+      (fun z => ∑' j : ℕ, (gam (j + 1) : ℂ) * J ((j : ℤ) + 1) z) atTop K
+    apply h.congr
+    apply Filter.Eventually.of_forall
+    intro m z hz
+    have h1 : 1 < ‖z‖ := hK hz
+    exact (cauchyT_phi m z (ne_of_gt h1)).symm
+  · intro j z hz
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    calc |gam (j + 1)| * ‖J ((j : ℤ) + 1) z‖
+        ≤ 1 * (1 / (r - 1) * (1 / r) ^ j) :=
+          mul_le_mul (gam_le_one _) (J_outside j z r hr (hrK z hz)) (norm_nonneg _) zero_le_one
+      _ = 1 / (r - 1) * (1 / r) ^ j := one_mul _
+
+lemma char_neg_nat (i : ℕ) (t : ℝ) : char (-(i : ℤ)) t = (char (-1) t) ^ i := by
+  induction i with
+  | zero => simp [char_zero']
+  | succ i ih =>
+    have h : (-((i + 1 : ℕ) : ℤ)) = -(i : ℤ) + (-1) := by push_cast; ring
+    rw [h, char_add', ih, pow_succ]
+
+lemma not_FS (ν : Measure ℝ) (h : ℝ → ℂ) (hh : Integrable h ν)
+    (hc : ∀ n : ℤ, cc n = ∫ t, char n t * h t ∂ν) : False := by
+  have hint : ∀ n : ℤ, Integrable (fun t => char n t * h t) ν := fun n =>
+    hh.bdd_mul (continuous_char n).aestronglyMeasurable
+      (Filter.Eventually.of_forall (fun t => (norm_char n t).le))
+  have key : ∀ m : ℕ, (2 : ℝ) ^ m ≤ 2 * ∫ t, ‖h t‖ ∂ν := by
+    intro m
+    have e0 : ∀ t, (char (-((2 ^ (4 * m) : ℕ) : ℤ)) t * rsP (4 * m) (char (-1) t)) * h t
+        = ∑ i ∈ Finset.range (2 ^ (4 * m)), ((rs (4 * m)).1 i : ℂ)
+            * (char (-((2 ^ (4 * m) + i : ℕ) : ℤ)) t * h t) := by
+      intro t
+      unfold rsP
+      rw [Finset.mul_sum, Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro i _
+      have h1 : (-((2 ^ (4 * m) + i : ℕ) : ℤ)) = -((2 ^ (4 * m) : ℕ) : ℤ) + -(i : ℤ) := by
+        push_cast; ring
+      rw [h1, char_add', char_neg_nat i]
+      ring
+    have e1 : ∑ i ∈ Finset.range (2 ^ (4 * m)),
+          ((rs (4 * m)).1 i : ℂ) * cc (-((2 ^ (4 * m) + i : ℕ) : ℤ))
+        = ∫ t, (char (-((2 ^ (4 * m) : ℕ) : ℤ)) t * rsP (4 * m) (char (-1) t)) * h t ∂ν := by
+      simp_rw [e0]
+      rw [integral_finsetSum _ (fun i _ => (hint _).const_mul _)]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [integral_const_mul, hc]
+    have e2 : ∑ i ∈ Finset.range (2 ^ (4 * m)),
+          ((rs (4 * m)).1 i : ℂ) * cc (-((2 ^ (4 * m) + i : ℕ) : ℤ))
+        = (((2 : ℝ) ^ m * 4 ^ m : ℝ) : ℂ) := by
+      have h1 : ∀ i ∈ Finset.range (2 ^ (4 * m)),
+          ((rs (4 * m)).1 i : ℂ) * cc (-((2 ^ (4 * m) + i : ℕ) : ℤ))
+            = (((1 / 2 : ℝ) ^ m : ℝ) : ℂ) := by
+        intro i hi
+        rw [Finset.mem_range] at hi
+        have hneg : (-((2 ^ (4 * m) + i : ℕ) : ℤ)) < 0 := by
+          have : 0 < 2 ^ (4 * m) := by positivity
+          omega
+        unfold cc
+        rw [if_pos hneg, Int.natAbs_neg, Int.natAbs_natCast, gam_block (4 * m) i hi]
+        have hkm : 4 * m / 4 = m := by omega
+        rw [hkm]
+        have h2 := (rs_sq (4 * m) i).1
+        rw [← Complex.ofReal_mul]
+        congr 1
+        calc (rs (4 * m)).1 i * ((1 / 2 : ℝ) ^ m * (rs (4 * m)).1 i)
+            = (1 / 2 : ℝ) ^ m * ((rs (4 * m)).1 i ^ 2) := by ring
+          _ = (1 / 2 : ℝ) ^ m := by rw [h2, mul_one]
+      rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      have h3 : ((2 ^ (4 * m) : ℕ) : ℝ) * (1 / 2 : ℝ) ^ m = (2 : ℝ) ^ m * 4 ^ m := by
+        have h4 : (2 : ℝ) ^ m * (1 / 2 : ℝ) ^ m = 1 := by
+          rw [← mul_pow]; norm_num
+        push_cast
+        rw [show (2 : ℝ) ^ (4 * m) = 2 ^ m * 4 ^ m * 2 ^ m by
+          rw [pow_mul, ← mul_pow, ← mul_pow]; norm_num]
+        linear_combination ((2 : ℝ) ^ m * 4 ^ m) * h4
+      rw [← h3]
+      push_cast
+      ring
+    have e3 : ‖∫ t, (char (-((2 ^ (4 * m) : ℕ) : ℤ)) t * rsP (4 * m) (char (-1) t)) * h t ∂ν‖
+        ≤ 2 ^ (2 * m + 1) * ∫ t, ‖h t‖ ∂ν := by
+      rw [← integral_const_mul]
+      apply norm_integral_le_of_norm_le (hh.norm.const_mul _)
+      apply Filter.Eventually.of_forall
+      intro t
+      rw [norm_mul, norm_mul, norm_char, one_mul]
+      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+      have h1 := rs_norm (4 * m) (char (-1) t) (norm_char _ _)
+      have h2 : ‖rsP (4 * m) (char (-1) t)‖ ^ 2 ≤ ((2 : ℝ) ^ (2 * m + 1)) ^ 2 := by
+        have h3 : (2 : ℝ) ^ (4 * m + 1) ≤ ((2 : ℝ) ^ (2 * m + 1)) ^ 2 := by
+          rw [← pow_mul]
+          exact pow_le_pow_right₀ (by norm_num) (by omega)
+        nlinarith [sq_nonneg ‖rsQ (4 * m) (char (-1) t)‖]
+      exact le_of_sq_le_sq h2 (by positivity)
+    rw [← e1, e2, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)] at e3
+    have h4 : (2 : ℝ) ^ (2 * m + 1) = 2 * 4 ^ m := by
+      rw [pow_succ, pow_mul]; norm_num; ring
+    rw [h4] at e3
+    have h5 : (0 : ℝ) < 4 ^ m := by positivity
+    have h6 : (2 : ℝ) ^ m * 4 ^ m ≤ (2 * ∫ t, ‖h t‖ ∂ν) * 4 ^ m := by linarith
+    exact le_of_mul_le_mul_right h6 h5
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (2 * ∫ t, ‖h t‖ ∂ν) (by norm_num : (1 : ℝ) < 2)
+  linarith [key n]
+
+end MO380801
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_380801.main) := by
-  intro h
-  obtain ⟨ν, hν, _, hint, hrep⟩ := h 1 2 (density a) limitCoeff
-    (fun z => ∑' n : ℕ, a n * z ^ n) (fun _ => 0) (by norm_num) (by norm_num)
-    (fun m => densityMemLp a m _) uniformInterior (fun K _ => uniformExterior K) uniformCoeffs
-  exact noMoments hint (fun n => by simpa [limitCoeff] using hrep (n : ℤ))
-    (fun n t => by simpa using charNatMul 1 n t)
-
+  intro H
+  obtain ⟨ν, h, _, hh, hc⟩ := H 1 2 MO380801.phi MO380801.cc 0 MO380801.gg one_pos one_lt_two
+    MO380801.memLp_phi (fun K _ hK => MO380801.conv_inside K hK) MO380801.conv_outside
+    MO380801.coeff_conv
+  exact MO380801.not_FS ν h hh hc

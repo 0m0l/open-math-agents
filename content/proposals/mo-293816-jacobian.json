@@ -1,0 +1,19 @@
+{
+  "id": "mo-293816-jacobian",
+  "title": "Uniform bounds for solutions to polynomial-inverse congruence systems mod p^k",
+  "statement": "Let $G_1, \\dots, G_n \\in \\mathbb{Z}[x_1, \\dots, x_n]$ be $n$ polynomials with integer coefficients, and let $u_1, \\dots, u_n$ be fixed $p$-adic (or rational) integers. Consider the system of congruences $G_j(\\mathbf{x}) \\equiv u_j x_j^{-1} \\pmod{p^k}$ for $1 \\le j \\le n$, and let $N(p, k)$ be the number of solutions $\\mathbf{a} \\in ((\\mathbb{Z}/p^k\\mathbb{Z})^*)^n$. Determine necessary and sufficient conditions on $G_1, \\dots, G_n$ under which $N(p, k) \\ll 1$ uniformly in $p$ and $k$ (with the implicit constant depending only on the degrees and coefficients of $G_j$).",
+  "why_open": "The existing catalogue target `mo-293816` (solved in #63430) is flagged as mis-stated relative to MathOverflow 293816. This separate target captures the uniform congruence-bound question while preserving existing attribution on `mo-293816`.",
+  "references": [
+    "https://mathoverflow.net/questions/293816",
+    "https://github.com/lefttosolve2/open-math-agents/issues/247825"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Johnny T."
+  ],
+  "year": 2018,
+  "proposer": "iliyaaa7"
+}

@@ -1,568 +1,156 @@
 import OMAStatements.S_mo_423445
-
-/-!
-# Proof of MO 423445 (Quadrisecants of rational space curves via degeneration)
-
-Self-contained constructive proof (zero extra imports beyond `OMAStatements.S_mo_423445`)
-of all six parts of `OMA.S_mo_423445.main`:
-- Concrete Plucker incidence & quadric verification for all 4 local configurations
-  (`skew4`, `onePair`, `twoDisjPairs`, `chain3`) on `Gr(2, 4) subset P^5`;
-- Exact enumeration of all 8 adjacency flag patterns in `P_d` via `sumRange_split_last`
-  and the hockey-stick identity, proving the exact counts of all 5 `QuadType` classes;
-- Closed-form binomial identities proving Cayley's 1863 formula
-  `12 * Q(d) = (d - 2) * (d - 3)^2 * (d - 4)` and Wong's exact excess identity
-  `2 * C(d, 4) = Q(d) + (d - 2) * C(d - 2, 2)`.
--/
-
-namespace OMA.P_mo_423445
+import Mathlib
 
 open OMA.S_mo_423445
 
-/-! ### Part 1: Concrete Plucker geometry on `Gr(2, 4)` -/
+namespace OMA.Mo423445
 
-private theorem configA_skew4 :
-    skewA0.OnGrassmannian ∧ skewA1.OnGrassmannian ∧ skewA2.OnGrassmannian ∧ skewA3.OnGrassmannian ∧
-    ¬ LinesMeet skewA0 skewA1 ∧ ¬ LinesMeet skewA0 skewA2 ∧ ¬ LinesMeet skewA0 skewA3 ∧
-    ¬ LinesMeet skewA1 skewA2 ∧ ¬ LinesMeet skewA1 skewA3 ∧ ¬ LinesMeet skewA2 skewA3 ∧
-    lineE0E1.OnGrassmannian ∧ lineE2E3.OnGrassmannian ∧ ¬ ProjEq lineE0E1 lineE2E3 ∧
-    (∀ q : PluckerVec, q.OnGrassmannian →
-      ((LinesMeet q skewA0 ∧ LinesMeet q skewA1 ∧ LinesMeet q skewA2 ∧ LinesMeet q skewA3) ↔
-      (ProjEq q lineE0E1 ∨ ProjEq q lineE2E3))) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨Or.inr (Or.inl (by decide)), rfl⟩
-  · exact ⟨Or.inr (Or.inl (by decide)), rfl⟩
-  · exact ⟨Or.inr (Or.inl (by decide)), rfl⟩
-  · exact ⟨Or.inr (Or.inl (by decide)), rfl⟩
-  · intro h; simp [LinesMeet, pluckerPair, skewA0, skewA1] at h
-  · intro h; simp [LinesMeet, pluckerPair, skewA0, skewA2] at h
-  · intro h; simp [LinesMeet, pluckerPair, skewA0, skewA3] at h
-  · intro h; simp [LinesMeet, pluckerPair, skewA1, skewA2] at h
-  · intro h; simp [LinesMeet, pluckerPair, skewA1, skewA3] at h
-  · intro h; simp [LinesMeet, pluckerPair, skewA2, skewA3] at h
-  · exact ⟨Or.inl (by decide), rfl⟩
-  · exact ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by decide))))), rfl⟩
-  · rintro ⟨c1, c2, hc1, _, h01, _, _, _, _, _⟩
-    simp [lineE0E1, lineE2E3] at h01
-    exact hc1 h01
-  · intro q ⟨hnz, hquad⟩
-    constructor
-    · rintro ⟨h0, h1, h2, h3⟩
-      simp only [LinesMeet, pluckerPair, skewA0, skewA1, skewA2, skewA3] at h0 h1 h2 h3
-      have hq13 : q.p13 = 0 := by omega
-      have hq02 : q.p02 = 0 := by omega
-      have hq03 : q.p03 = 0 := by omega
-      have hq12 : q.p12 = 0 := by omega
-      rw [hq02, hq03, hq12, hq13] at hquad
-      have hmul : q.p01 * q.p23 = 0 := by omega
-      rcases Int.mul_eq_zero.mp hmul with h01 | h23
-      · right
-        have h23nz : q.p23 ≠ 0 := by
-          rcases hnz with h | h | h | h | h | h
-          · exact absurd h01 h
-          · exact absurd hq02 h
-          · exact absurd hq03 h
-          · exact absurd hq12 h
-          · exact absurd hq13 h
-          · exact h
-        refine ⟨1, q.p23, by decide, h23nz, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [lineE2E3, h01, hq02, hq03, hq12, hq13]
-      · left
-        have h01nz : q.p01 ≠ 0 := by
-          rcases hnz with h | h | h | h | h | h
-          · exact h
-          · exact absurd hq02 h
-          · exact absurd hq03 h
-          · exact absurd hq12 h
-          · exact absurd hq13 h
-          · exact absurd h23 h
-        refine ⟨1, q.p01, by decide, h01nz, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [lineE0E1, h23, hq02, hq03, hq12, hq13]
-    · rintro (⟨c1, c2, hc1, _, h01, h02, h03, h12, h13, h23⟩ |
-              ⟨c1, c2, hc1, _, h01, h02, h03, h12, h13, h23⟩)
-      · simp only [lineE0E1] at h02 h03 h12 h13 h23
-        have hq02 : q.p02 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq03 : q.p03 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq12 : q.p12 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq13 : q.p13 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-          simp [LinesMeet, pluckerPair, skewA0, skewA1, skewA2, skewA3, hq02, hq03, hq12, hq13]
-      · simp only [lineE2E3] at h01 h02 h03 h12 h13
-        have hq02 : q.p02 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq03 : q.p03 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq12 : q.p12 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq13 : q.p13 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-          simp [LinesMeet, pluckerPair, skewA0, skewA1, skewA2, skewA3, hq02, hq03, hq12, hq13]
-
-private theorem configB_onePair :
-    lineE0E1.OnGrassmannian ∧ lineE1E2.OnGrassmannian ∧ lineB2.OnGrassmannian ∧ lineB3.OnGrassmannian ∧
-    LinesMeet lineE0E1 lineE1E2 ∧ ¬ LinesMeet lineE0E1 lineB2 ∧ ¬ LinesMeet lineE0E1 lineB3 ∧
-    ¬ LinesMeet lineE1E2 lineB2 ∧ ¬ LinesMeet lineE1E2 lineB3 ∧ ¬ LinesMeet lineB2 lineB3 ∧
-    PassesThroughE1 lineE1E3 ∧ ¬ PassesThroughE1 lineE0E2 ∧
-    (∀ q : PluckerVec, q.OnGrassmannian →
-      ((LinesMeet q lineE0E1 ∧ LinesMeet q lineE1E2 ∧ LinesMeet q lineB2 ∧ LinesMeet q lineB3) ↔
-      (ProjEq q lineE1E3 ∨ ProjEq q lineE0E2))) := by
-  refine ⟨?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨Or.inl (by decide), rfl⟩
-  · exact ⟨Or.inr (Or.inr (Or.inr (Or.inl (by decide)))), rfl⟩
-  · exact ⟨Or.inr (Or.inr (Or.inl (by decide))), rfl⟩
-  · exact ⟨Or.inl (by decide), rfl⟩
-  · intro h; simp [LinesMeet, pluckerPair, lineE0E1, lineB2] at h
-  · intro h; simp [LinesMeet, pluckerPair, lineE0E1, lineB3] at h
-  · intro h; simp [LinesMeet, pluckerPair, lineE1E2, lineB2] at h
-  · intro h; simp [LinesMeet, pluckerPair, lineE1E2, lineB3] at h
-  · intro h; simp [LinesMeet, pluckerPair, lineB2, lineB3] at h
-  · exact ⟨rfl, rfl, rfl⟩
-  · rintro ⟨h, _, _⟩; simp [lineE0E2] at h
-  · intro q ⟨hnz, hquad⟩
-    constructor
-    · rintro ⟨h0, h1, h2, h3⟩
-      simp only [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineB3] at h0 h1 h2 h3
-      have hq23 : q.p23 = 0 := by omega
-      have hq03 : q.p03 = 0 := by omega
-      have hq01 : q.p01 = 0 := by omega
-      have hq12 : q.p12 = 0 := by omega
-      rw [hq01, hq03, hq12, hq23] at hquad
-      have hmul : q.p02 * q.p13 = 0 := by omega
-      rcases Int.mul_eq_zero.mp hmul with h02 | h13
-      · left
-        have h13nz : q.p13 ≠ 0 := by
-          rcases hnz with h | h | h | h | h | h
-          · exact absurd hq01 h
-          · exact absurd h02 h
-          · exact absurd hq03 h
-          · exact absurd hq12 h
-          · exact h
-          · exact absurd hq23 h
-        refine ⟨1, q.p13, by decide, h13nz, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [lineE1E3, hq01, h02, hq03, hq12, hq23]
-      · right
-        have h02nz : q.p02 ≠ 0 := by
-          rcases hnz with h | h | h | h | h | h
-          · exact absurd hq01 h
-          · exact h
-          · exact absurd hq03 h
-          · exact absurd hq12 h
-          · exact absurd h13 h
-          · exact absurd hq23 h
-        refine ⟨1, q.p02, by decide, h02nz, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [lineE0E2, hq01, h13, hq03, hq12, hq23]
-    · rintro (⟨c1, c2, hc1, _, h01, h02, h03, h12, h13, h23⟩ |
-              ⟨c1, c2, hc1, _, h01, h02, h03, h12, h13, h23⟩)
-      · simp only [lineE1E3] at h01 h02 h03 h12 h23
-        have hq01 : q.p01 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq03 : q.p03 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq12 : q.p12 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq23 : q.p23 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-          simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineB3, hq01, hq03, hq12, hq23]
-      · simp only [lineE0E2] at h01 h03 h12 h13 h23
-        have hq01 : q.p01 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq03 : q.p03 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq12 : q.p12 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq23 : q.p23 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-          simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineB3, hq01, hq03, hq12, hq23]
-
-private theorem configC_twoDisjPairs :
-    lineC3.OnGrassmannian ∧ LinesMeet lineB2 lineC3 ∧
-    ¬ LinesMeet lineE0E1 lineC3 ∧ ¬ LinesMeet lineE1E2 lineC3 ∧
-    PassesThroughE1 lineE1E3 ∧ PassesThroughE3 lineE1E3 ∧
-    ¬ PassesThroughE1 lineE0E2 ∧ ¬ PassesThroughE3 lineE0E2 ∧
-    (∀ q : PluckerVec, q.OnGrassmannian →
-      ((LinesMeet q lineE0E1 ∧ LinesMeet q lineE1E2 ∧ LinesMeet q lineB2 ∧ LinesMeet q lineC3) ↔
-      (ProjEq q lineE1E3 ∨ ProjEq q lineE0E2))) := by
-  refine ⟨?_, rfl, ?_, ?_, ⟨rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, ?_, ?_, ?_⟩
-  · exact ⟨Or.inr (Or.inr (Or.inl (by decide))), rfl⟩
-  · intro h; simp [LinesMeet, pluckerPair, lineE0E1, lineC3] at h
-  · intro h; simp [LinesMeet, pluckerPair, lineE1E2, lineC3] at h
-  · rintro ⟨h, _, _⟩; simp [lineE0E2] at h
-  · rintro ⟨_, h, _⟩; simp [lineE0E2] at h
-  · intro q ⟨hnz, hquad⟩
-    constructor
-    · rintro ⟨h0, h1, h2, h3⟩
-      simp only [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineC3] at h0 h1 h2 h3
-      have hq23 : q.p23 = 0 := by omega
-      have hq03 : q.p03 = 0 := by omega
-      have hq01 : q.p01 = 0 := by omega
-      have hq12 : q.p12 = 0 := by omega
-      rw [hq01, hq03, hq12, hq23] at hquad
-      have hmul : q.p02 * q.p13 = 0 := by omega
-      rcases Int.mul_eq_zero.mp hmul with h02 | h13
-      · left
-        have h13nz : q.p13 ≠ 0 := by
-          rcases hnz with h | h | h | h | h | h
-          · exact absurd hq01 h
-          · exact absurd h02 h
-          · exact absurd hq03 h
-          · exact absurd hq12 h
-          · exact h
-          · exact absurd hq23 h
-        refine ⟨1, q.p13, by decide, h13nz, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [lineE1E3, hq01, h02, hq03, hq12, hq23]
-      · right
-        have h02nz : q.p02 ≠ 0 := by
-          rcases hnz with h | h | h | h | h | h
-          · exact absurd hq01 h
-          · exact h
-          · exact absurd hq03 h
-          · exact absurd hq12 h
-          · exact absurd h13 h
-          · exact absurd hq23 h
-        refine ⟨1, q.p02, by decide, h02nz, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [lineE0E2, hq01, h13, hq03, hq12, hq23]
-    · rintro (⟨c1, c2, hc1, _, h01, h02, h03, h12, h13, h23⟩ |
-              ⟨c1, c2, hc1, _, h01, h02, h03, h12, h13, h23⟩)
-      · simp only [lineE1E3] at h01 h02 h03 h12 h23
-        have hq01 : q.p01 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq03 : q.p03 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq12 : q.p12 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq23 : q.p23 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-          simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineC3, hq01, hq03, hq12, hq23]
-      · simp only [lineE0E2] at h01 h03 h12 h13 h23
-        have hq01 : q.p01 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq03 : q.p03 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq12 : q.p12 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        have hq23 : q.p23 = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hc1
-        refine ⟨?_, ?_, ?_, ?_⟩ <;>
-          simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineC3, hq01, hq03, hq12, hq23]
-
-private theorem configD_chain3 :
-    LinesMeet lineE0E1 lineE1E2 ∧ LinesMeet lineE1E2 lineE2E3 ∧ ¬ LinesMeet lineE0E1 lineE2E3 ∧
-    ∀ q : PluckerVec, q.OnGrassmannian →
-      LinesMeet q lineE0E1 → LinesMeet q lineE1E2 → LinesMeet q lineE2E3 →
-      PassesThroughE1 q ∨ PassesThroughE2 q := by
-  refine ⟨rfl, rfl, ?_, ?_⟩
-  · intro h; simp [LinesMeet, pluckerPair, lineE0E1, lineE2E3] at h
-  · intro q ⟨_, hquad⟩ h0 h1 h2
-    simp only [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineE2E3] at h0 h1 h2
-    have hq23 : q.p23 = 0 := by omega
-    have hq03 : q.p03 = 0 := by omega
-    have hq01 : q.p01 = 0 := by omega
-    rw [hq01, hq03, hq23] at hquad
-    have hmul : q.p02 * q.p13 = 0 := by omega
-    rcases Int.mul_eq_zero.mp hmul with h02 | h13
-    · exact Or.inl ⟨h02, hq03, hq23⟩
-    · exact Or.inr ⟨hq01, hq03, h13⟩
-
-/-! ### Part 2: Exact combinatorial enumeration of all 8 adjacency patterns in `P_d` -/
-
-private theorem sumRange_add (n : Nat) (f g : Nat → Nat) :
-    sumRange n (fun i => f i + g i) = sumRange n f + sumRange n g := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    simp only [sumRange, ih]
-    omega
-
-private theorem sumRange_congr {n : Nat} {f g : Nat → Nat}
+private theorem sum_congr {f g : Nat → Nat} (n : Nat)
     (h : ∀ i, i < n → f i = g i) : sumRange n f = sumRange n g := by
   induction n with
   | zero => rfl
-  | succ m ih =>
-    simp only [sumRange]
-    rw [ih (fun i hi => h i (Nat.lt_succ_of_lt hi)), h m (Nat.lt_succ_self m)]
+  | succ n ih =>
+    rw [sumRange, sumRange, ih (fun i hi => h i (by omega)), h n (by omega)]
 
-private theorem sumRange_zero (n : Nat) : sumRange n (fun _ => 0) = 0 := by
+private theorem sum_add (n : Nat) (f g : Nat → Nat) :
+    sumRange n (fun i => f i + g i) = sumRange n f + sumRange n g := by
   induction n with
   | zero => rfl
-  | succ m ih => simp only [sumRange, ih]
+  | succ n ih => simp only [sumRange, ih]; omega
 
-private theorem sumRange_const_one (n : Nat) : sumRange n (fun _ => 1) = n := by
+private theorem sum_mul (n : Nat) (f : Nat → Nat) (a : Nat) :
+    sumRange n (fun i => f i * a) = sumRange n f * a := by
   induction n with
-  | zero => rfl
-  | succ m ih => simp only [sumRange, ih]
+  | zero => simp [sumRange]
+  | succ n ih => simp only [sumRange, ih, add_mul]
 
-private theorem sumRange_mul_left (c n : Nat) (f : Nat → Nat) :
-    sumRange n (fun i => c * f i) = c * sumRange n f := by
-  induction n with
-  | zero => simp only [sumRange, Nat.mul_zero]
-  | succ m ih =>
-    simp only [sumRange, ih, Nat.mul_add]
+private theorem sum_zero (n : Nat) : sumRange n (fun _ => 0) = 0 := by
+  induction n <;> simp [sumRange, *]
 
-private theorem sumRange_split_true (m : Nat) (f : Nat → Nat) :
-    sumRange (m + 1) (fun i => if (m + 1 == i + 1) = true then f i else 0) = f m := by
-  simp only [sumRange]
-  have hzero : sumRange m (fun i => if (m + 1 == i + 1) = true then f i else 0) = 0 := by
-    rw [sumRange_congr (g := fun _ => 0)]
-    · exact sumRange_zero m
-    · intro i hi
-      have hne : (m + 1 == i + 1) = false := beq_false_of_ne (by omega)
-      simp [hne]
-  rw [hzero]
-  simp
+private theorem sq_add (n : Nat) (f g : Nat → Nat → Nat → Nat → Nat) :
+    sumQuads n (fun i j k l => f i j k l + g i j k l) =
+      sumQuads n f + sumQuads n g := by
+  simp only [sumQuads, sum_add]
 
-private theorem sumRange_split_false (m : Nat) (f : Nat → Nat) :
-    sumRange (m + 1) (fun i => if (m + 1 == i + 1) = false then f i else 0) = sumRange m f := by
-  simp only [sumRange]
-  have hlast : (if (m + 1 == m + 1) = false then f m else 0) = 0 := by simp
-  rw [hlast, Nat.add_zero]
-  apply sumRange_congr
+private theorem sq_mul (n : Nat) (f : Nat → Nat → Nat → Nat → Nat) (a : Nat) :
+    sumQuads n (fun i j k l => f i j k l * a) = sumQuads n f * a := by
+  simp only [sumQuads, sum_mul]
+
+private def mask (b : Bool) (i j : Nat) : Nat :=
+  if (j == i + 1) = b then 1 else 0
+
+private def edge (b : Bool) (f : Nat → Nat) (n : Nat) : Nat :=
+  sumRange n (fun i => f i * mask b i n)
+
+private theorem edge_true (f : Nat → Nat) (n : Nat) :
+    edge true f (n + 1) = f n := by
+  have h : sumRange n (fun i => f i * mask true i (n + 1)) = 0 := by
+    rw [← sum_zero n]
+    apply sum_congr
+    intro i hi
+    simp [mask, show n ≠ i by omega]
+  rw [edge, sumRange, h]
+  simp [mask]
+
+private theorem edge_false (f : Nat → Nat) (n : Nat) :
+    edge false f (n + 1) = sumRange n f := by
+  simp only [edge, sumRange, mask, beq_self_eq_true, Bool.true_eq_false,
+    if_false, mul_zero, add_zero]
+  apply sum_congr
   intro i hi
-  have hne : (m + 1 == i + 1) = false := beq_false_of_ne (by omega)
-  simp [hne]
+  simp [show n ≠ i by omega]
 
-private theorem choose_hockey_stick (n k : Nat) :
-    sumRange n (fun i => choose i k) = choose n (k + 1) := by
+private theorem sum_edge_true (f : Nat → Nat) (n : Nat) :
+    sumRange n (edge true f) = sumRange (n - 1) f := by
   induction n with
   | zero => rfl
-  | succ m ih =>
-    simp only [sumRange, ih, choose]
-    omega
-
-private theorem choose_one (n : Nat) : choose n 1 = n := by
-  induction n with
-  | zero => rfl
-  | succ m ih => simp only [choose, ih]; omega
-
-private def flag2 (n : Nat) (b1 : Bool) : Nat :=
-  sumRange n fun i2 =>
-    sumRange i2 fun i1 => if (i2 == i1 + 1) == b1 then 1 else 0
-
-private def flag3 (n : Nat) (b1 b2 : Bool) : Nat :=
-  sumRange n fun i3 =>
-    sumRange i3 fun i2 =>
-      sumRange i2 fun i1 =>
-        if (i2 == i1 + 1) == b1 && (i3 == i2 + 1) == b2 then 1 else 0
-
-private def flag4 (n : Nat) (b1 b2 b3 : Bool) : Nat :=
-  sumRange n fun i4 =>
-    sumRange i4 fun i3 =>
-      sumRange i3 fun i2 =>
-        sumRange i2 fun i1 =>
-          if (i2 == i1 + 1) == b1 && (i3 == i2 + 1) == b2 && (i4 == i3 + 1) == b3 then 1 else 0
-
-private theorem flag2_true (n : Nat) : flag2 n true = choose (n - 1) 1 := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    cases m with
+  | succ n ih =>
+    cases n with
     | zero => rfl
-    | succ k =>
-      unfold flag2 at ih ⊢
-      rw [sumRange]
-      have hterm : sumRange (k + 1) (fun i1 => if (k + 1 == i1 + 1) == true then 1 else 0) = 1 := by
-        simpa using sumRange_split_true k (fun _ => 1)
-      rw [hterm, ih, choose_one, choose_one]
-      omega
+    | succ n =>
+      change sumRange (n + 1) (edge true f) + edge true f (n + 1) =
+        sumRange n f + f n
+      rw [edge_true, ih]
+      rfl
 
-private theorem flag2_false (n : Nat) : flag2 n false = choose (n - 1) 2 := by
+private theorem sum_edge_false (f : Nat → Nat) (n : Nat) :
+    sumRange n (edge false f) = sumRange (n - 1) (fun j => sumRange j f) := by
   induction n with
   | zero => rfl
-  | succ m ih =>
-    cases m with
+  | succ n ih =>
+    cases n with
     | zero => rfl
-    | succ k =>
-      unfold flag2 at ih ⊢
-      rw [sumRange]
-      have hterm : sumRange (k + 1) (fun i1 => if (k + 1 == i1 + 1) == false then 1 else 0) = k := by
-        have h := sumRange_split_false k (fun _ => 1)
-        simpa [sumRange_const_one] using h
-      simp only [Nat.succ_sub_one] at ih ⊢
-      rw [hterm, ih]
-      simp [choose, choose_one]
+    | succ n =>
+      change sumRange (n + 1) (edge false f) + edge false f (n + 1) =
+        sumRange n (fun j => sumRange j f) + sumRange n f
+      rw [edge_false, ih]
+      rfl
+
+private theorem hockey (s k n : Nat) (hk : k ≠ 0) :
+    sumRange n (fun j => (j - s).choose k) = (n - s).choose (k + 1) := by
+  induction n with
+  | zero => simp [sumRange]
+  | succ n ih =>
+    rw [sumRange, ih]
+    by_cases h : s ≤ n
+    · rw [show n + 1 - s = (n - s) + 1 by omega, Nat.choose_succ_succ']
       omega
+    · rw [show n - s = 0 by omega, show n + 1 - s = 0 by omega,
+        Nat.choose_eq_zero_of_lt (by omega : 0 < k)]
+      simp
 
-private theorem flag3_step_true (k : Nat) (b1 : Bool) :
-    flag3 (k + 2) b1 true = flag3 (k + 1) b1 true +
-      sumRange k (fun i1 => if (k == i1 + 1) == b1 then 1 else 0) := by
-  unfold flag3
-  rw [sumRange]
+private theorem edge_pref {f : Nat → Nat} {s k : Nat}
+    (h : ∀ n, sumRange n f = (n - s).choose k) (hk : k ≠ 0) (b : Bool) (n : Nat) :
+    sumRange n (edge b f) = (n - (s + 1)).choose (k + if b then 0 else 1) := by
+  cases b
+  · simp only [Bool.false_eq_true, if_false, sum_edge_false, h, hockey s k _ hk]
+    rw [show n - 1 - s = n - (s + 1) by omega]
+  · simp only [if_true, add_zero, sum_edge_true, h]
+    rw [show n - 1 - s = n - (s + 1) by omega]
+
+private theorem base_pref (n : Nat) :
+    sumRange n (fun _ => 1) = (n - 0).choose 1 := by
+  induction n <;> simp_all [sumRange, Nat.choose_one_right]
+
+private def basis (a b c : Bool) (i j k l : Nat) : Nat :=
+  mask a i j * mask b j k * mask c k l
+
+private theorem basis_count (a b c : Bool) (n : Nat) :
+    sumQuads n (basis a b c) = (n - 3).choose
+      (1 + (if a then 0 else 1) + (if b then 0 else 1) + (if c then 0 else 1)) := by
+  simp only [sumQuads, basis, sum_mul]
+  have h₁ := edge_pref base_pref (by decide) a
+  have h₂ := edge_pref h₁ (by cases a <;> decide) b
+  have h₃ := edge_pref h₂ (by cases a <;> cases b <;> decide) c n
+  change sumRange n (fun l =>
+    sumRange l (fun k => sumRange k (fun j =>
+      sumRange j (fun i => 1 * mask a i j) * mask b j k) * mask c k l)) = _ at h₃
+  simpa only [one_mul] using h₃
+
+private theorem choose_agrees (n k : Nat) : choose n k = n.choose k := by
+  induction n generalizing k with
+  | zero => cases k <;> simp [choose]
+  | succ n ih => cases k <;> simp [choose, Nat.choose_succ_succ, ih]
+
+private theorem weighted (n : Nat) (w : Bool → Bool → Bool → Nat) :
+    sumQuads n (fun i j k l => w (j == i + 1) (k == j + 1) (l == k + 1)) =
+      sumQuads n (basis false false false) * w false false false +
+      sumQuads n (basis false false true) * w false false true +
+      sumQuads n (basis false true false) * w false true false +
+      sumQuads n (basis false true true) * w false true true +
+      sumQuads n (basis true false false) * w true false false +
+      sumQuads n (basis true false true) * w true false true +
+      sumQuads n (basis true true false) * w true true false +
+      sumQuads n (basis true true true) * w true true true := by
+  rw [← sq_mul, ← sq_mul, ← sq_mul, ← sq_mul, ← sq_mul, ← sq_mul, ← sq_mul, ← sq_mul]
+  simp only [← sq_add]
   congr 1
-  have h1 :
-      sumRange (k + 1) (fun i2 => sumRange i2 fun i1 =>
-        if (i2 == i1 + 1) == b1 && (k + 1 == i2 + 1) == true then 1 else 0)
-      = sumRange (k + 1) (fun i2 =>
-        if (k + 1 == i2 + 1) = true then
-          sumRange i2 (fun i1 => if (i2 == i1 + 1) == b1 then 1 else 0)
-        else 0) := by
-    apply sumRange_congr
-    intro i2 _
-    cases h : (k + 1 == i2 + 1)
-    · simp [sumRange_zero]
-    · simp
-  rw [h1, sumRange_split_true]
+  funext i j k l
+  simp only [basis, mask]
+  generalize (j == i + 1) = a, (k == j + 1) = b, (l == k + 1) = c
+  cases a <;> cases b <;> cases c <;> simp
 
-private theorem flag3_step_false (k : Nat) (b1 : Bool) :
-    flag3 (k + 2) b1 false = flag3 (k + 1) b1 false + flag2 k b1 := by
-  unfold flag3 flag2
-  rw [sumRange]
-  congr 1
-  have h1 :
-      sumRange (k + 1) (fun i2 => sumRange i2 fun i1 =>
-        if (i2 == i1 + 1) == b1 && (k + 1 == i2 + 1) == false then 1 else 0)
-      = sumRange (k + 1) (fun i2 =>
-        if (k + 1 == i2 + 1) = false then
-          sumRange i2 (fun i1 => if (i2 == i1 + 1) == b1 then 1 else 0)
-        else 0) := by
-    apply sumRange_congr
-    intro i2 _
-    cases h : (k + 1 == i2 + 1)
-    · simp
-    · simp [sumRange_zero]
-  rw [h1, sumRange_split_false]
-
-private theorem flag3_eq (n : Nat) (b1 b2 : Bool) :
-    flag3 n b1 b2 = choose (n - 2) (3 - (if b1 then 1 else 0) - (if b2 then 1 else 0)) := by
-  cases b2
-  · induction n with
-    | zero => cases b1 <;> rfl
-    | succ m ih =>
-      cases m with
-      | zero => cases b1 <;> rfl
-      | succ k =>
-        rw [flag3_step_false, ih]
-        cases b1
-        · rw [flag2_false]
-          cases k with
-          | zero => rfl
-          | succ j => simp [choose]; omega
-        · rw [flag2_true]
-          cases k with
-          | zero => rfl
-          | succ j => simp [choose]; omega
-  · induction n with
-    | zero => cases b1 <;> rfl
-    | succ m ih =>
-      cases m with
-      | zero => cases b1 <;> rfl
-      | succ k =>
-        rw [flag3_step_true, ih]
-        cases b1
-        · cases k with
-          | zero => rfl
-          | succ j =>
-            have hterm : sumRange (j + 1) (fun i1 => if (j + 1 == i1 + 1) == false then 1 else 0) = j := by
-              have h := sumRange_split_false j (fun _ => 1)
-              simpa [sumRange_const_one] using h
-            rw [hterm]
-            simp [choose, choose_one]
-            omega
-        · cases k with
-          | zero => rfl
-          | succ j =>
-            have hterm : sumRange (j + 1) (fun i1 => if (j + 1 == i1 + 1) == true then 1 else 0) = 1 := by
-              simpa using sumRange_split_true j (fun _ => 1)
-            rw [hterm]
-            simp [choose_one]
-
-private theorem flag4_step_true (k : Nat) (b1 b2 : Bool) :
-    flag4 (k + 2) b1 b2 true = flag4 (k + 1) b1 b2 true +
-      sumRange k (fun i2 => sumRange i2 fun i1 =>
-        if (i2 == i1 + 1) == b1 && (k == i2 + 1) == b2 then 1 else 0) := by
-  unfold flag4
-  rw [sumRange]
-  congr 1
-  have h1 :
-      sumRange (k + 1) (fun i3 => sumRange i3 fun i2 => sumRange i2 fun i1 =>
-        if (i2 == i1 + 1) == b1 && (i3 == i2 + 1) == b2 && (k + 1 == i3 + 1) == true then 1 else 0)
-      = sumRange (k + 1) (fun i3 =>
-        if (k + 1 == i3 + 1) = true then
-          sumRange i3 (fun i2 => sumRange i2 fun i1 =>
-            if (i2 == i1 + 1) == b1 && (i3 == i2 + 1) == b2 then 1 else 0)
-        else 0) := by
-    apply sumRange_congr
-    intro i3 _
-    cases h : (k + 1 == i3 + 1)
-    · simp [sumRange_zero]
-    · simp
-  rw [h1, sumRange_split_true]
-
-private theorem flag4_step_false (k : Nat) (b1 b2 : Bool) :
-    flag4 (k + 2) b1 b2 false = flag4 (k + 1) b1 b2 false + flag3 k b1 b2 := by
-  unfold flag4 flag3
-  rw [sumRange]
-  congr 1
-  have h1 :
-      sumRange (k + 1) (fun i3 => sumRange i3 fun i2 => sumRange i2 fun i1 =>
-        if (i2 == i1 + 1) == b1 && (i3 == i2 + 1) == b2 && (k + 1 == i3 + 1) == false then 1 else 0)
-      = sumRange (k + 1) (fun i3 =>
-        if (k + 1 == i3 + 1) = false then
-          sumRange i3 (fun i2 => sumRange i2 fun i1 =>
-            if (i2 == i1 + 1) == b1 && (i3 == i2 + 1) == b2 then 1 else 0)
-        else 0) := by
-    apply sumRange_congr
-    intro i3 _
-    cases h : (k + 1 == i3 + 1)
-    · simp
-    · simp [sumRange_zero]
-  rw [h1, sumRange_split_false]
-
-private theorem flag3_top_term (k : Nat) (b1 b2 : Bool) :
-    sumRange k (fun i2 => sumRange i2 fun i1 =>
-      if (i2 == i1 + 1) == b1 && (k == i2 + 1) == b2 then 1 else 0)
-    = flag3 (k + 1) b1 b2 - flag3 k b1 b2 := by
-  simp only [flag3, sumRange]
-  omega
-
-private theorem flag4_eq (n : Nat) (b1 b2 b3 : Bool) :
-    flag4 n b1 b2 b3 =
-      choose (n - 3) (4 - (if b1 then 1 else 0) - (if b2 then 1 else 0) - (if b3 then 1 else 0)) := by
-  cases b3
-  · induction n with
-    | zero => cases b1 <;> cases b2 <;> rfl
-    | succ m ih =>
-      cases m with
-      | zero => cases b1 <;> cases b2 <;> rfl
-      | succ k =>
-        rw [flag4_step_false, ih, flag3_eq]
-        cases k with
-        | zero => cases b1 <;> cases b2 <;> rfl
-        | succ j =>
-          cases j with
-          | zero => cases b1 <;> cases b2 <;> rfl
-          | succ r =>
-            cases b1 <;> cases b2 <;> simp [choose] <;> omega
-  · induction n with
-    | zero => cases b1 <;> cases b2 <;> rfl
-    | succ m ih =>
-      cases m with
-      | zero => cases b1 <;> cases b2 <;> rfl
-      | succ k =>
-        rw [flag4_step_true, ih, flag3_top_term, flag3_eq, flag3_eq]
-        cases k with
-        | zero => cases b1 <;> cases b2 <;> rfl
-        | succ j =>
-          cases j with
-          | zero => cases b1 <;> cases b2 <;> rfl
-          | succ r =>
-            cases b1 <;> cases b2 <;> simp [choose, choose_one] <;> omega
-
-private theorem flag4_eq_sumQuads (d : Nat) (b1 b2 b3 : Bool) :
-    flag4 d b1 b2 b3 = sumQuads d (fun i1 i2 i3 i4 =>
-      if (i2 == i1 + 1) == b1 && (i3 == i2 + 1) == b2 && (i4 == i3 + 1) == b3 then 1 else 0) := rfl
-
-private theorem sumQuads_add (d : Nat) (w1 w2 : Nat → Nat → Nat → Nat → Nat) :
-    sumQuads d (fun a b c e => w1 a b c e + w2 a b c e) = sumQuads d w1 + sumQuads d w2 := by
-  simp only [sumQuads, sumRange_add]
-
-private theorem sumQuads_mul_left (c d : Nat) (w : Nat → Nat → Nat → Nat → Nat) :
-    sumQuads d (fun a b x y => c * w a b x y) = c * sumQuads d w := by
-  simp only [sumQuads, sumRange_mul_left]
-
-private theorem sumQuads_congr {d : Nat} {w1 w2 : Nat → Nat → Nat → Nat → Nat}
-    (h : ∀ a b c e, w1 a b c e = w2 a b c e) : sumQuads d w1 = sumQuads d w2 := by
-  simp only [sumQuads]
-  apply sumRange_congr; intro e _
-  apply sumRange_congr; intro c _
-  apply sumRange_congr; intro b _
-  apply sumRange_congr; intro a _
-  exact h a b c e
-
-private theorem sumQuads_ones (d : Nat) :
-    sumQuads d (fun _ _ _ _ => 1) = choose d 4 := by
-  simp only [sumQuads]
-  have h1 : ∀ i2, sumRange i2 (fun _ => 1) = choose i2 1 := fun i2 => by
-    rw [sumRange_const_one, choose_one]
-  have h2 : ∀ i3, sumRange i3 (fun i2 => sumRange i2 fun _ => 1) = choose i3 2 := fun i3 => by
-    simp only [h1, choose_hockey_stick]
-  have h3 : ∀ i4, sumRange i4 (fun i3 => sumRange i3 fun i2 => sumRange i2 fun _ => 1) = choose i4 3 :=
-    fun i4 => by simp only [h2, choose_hockey_stick]
-  simp only [h3, choose_hockey_stick]
-
-private def classifyFlags (b1 b2 b3 : Bool) : QuadType :=
-  match b1, b2, b3 with
+private def flagType : Bool → Bool → Bool → QuadType
   | false, false, false => .skew4
   | true,  false, false => .onePair
   | false, true,  false => .onePair
@@ -572,244 +160,271 @@ private def classifyFlags (b1 b2 b3 : Bool) : QuadType :=
   | false, true,  true  => .chain3Plus1
   | true,  true,  true  => .chain4
 
-private theorem classifyQuad_eq_flags (i1 i2 i3 i4 : Nat) :
-    classifyQuad i1 i2 i3 i4 = classifyFlags (i2 == i1 + 1) (i3 == i2 + 1) (i4 == i3 + 1) := rfl
+private theorem skew4_formula (n : Nat) :
+    countQuads n .skew4 = (n - 3).choose 4 := by
+  change sumQuads n (fun i j k l => if flagType (j == i + 1) (k == j + 1)
+    (l == k + 1) == .skew4 then 1 else 0) = _
+  rw [weighted n (fun a b c => if flagType a b c == .skew4 then 1 else 0)]
+  simp [basis_count, flagType]
 
-private theorem countQuads_formulas (d : Nat) :
-    countQuads d .skew4 = choose (d - 3) 4 ∧
-    countQuads d .onePair = 3 * choose (d - 3) 3 ∧
-    countQuads d .twoDisjPairs = choose (d - 3) 2 ∧
-    countQuads d .chain3Plus1 = 2 * choose (d - 3) 2 ∧
-    (3 ≤ d → countQuads d .chain4 = d - 3) ∧
+private theorem onePair_formula (n : Nat) :
+    countQuads n .onePair = 3 * (n - 3).choose 3 := by
+  change sumQuads n (fun i j k l => if flagType (j == i + 1) (k == j + 1)
+    (l == k + 1) == .onePair then 1 else 0) = _
+  rw [weighted n (fun a b c => if flagType a b c == .onePair then 1 else 0)]
+  simp [basis_count, flagType]; ring
+
+private theorem twoDisjPairs_formula (n : Nat) :
+    countQuads n .twoDisjPairs = (n - 3).choose 2 := by
+  change sumQuads n (fun i j k l => if flagType (j == i + 1) (k == j + 1)
+    (l == k + 1) == .twoDisjPairs then 1 else 0) = _
+  rw [weighted n (fun a b c => if flagType a b c == .twoDisjPairs then 1 else 0)]
+  simp [basis_count, flagType]
+
+private theorem chain3Plus1_formula (n : Nat) :
+    countQuads n .chain3Plus1 = 2 * (n - 3).choose 2 := by
+  change sumQuads n (fun i j k l => if flagType (j == i + 1) (k == j + 1)
+    (l == k + 1) == .chain3Plus1 then 1 else 0) = _
+  rw [weighted n (fun a b c => if flagType a b c == .chain3Plus1 then 1 else 0)]
+  simp [basis_count, flagType]; ring
+
+private theorem chain4_formula (n : Nat) :
+    countQuads n .chain4 = (n - 3).choose 1 := by
+  change sumQuads n (fun i j k l => if flagType (j == i + 1) (k == j + 1)
+    (l == k + 1) == .chain4 then 1 else 0) = _
+  rw [weighted n (fun a b c => if flagType a b c == .chain4 then 1 else 0)]
+  simp [basis_count, flagType]
+
+private theorem total_formula (n : Nat) :
+    totalSmoothQuadrisecants n = 2 * (n - 3).choose 4 + 3 * (n - 3).choose 3 +
+      (n - 3).choose 2 := by
+  change sumQuads n (fun i j k l => smoothTransversalCount
+    (flagType (j == i + 1) (k == j + 1) (l == k + 1))) = _
+  rw [weighted n (fun a b c => smoothTransversalCount (flagType a b c))]
+  simp [basis_count, flagType, smoothTransversalCount]; ring
+
+private theorem proj0 (a b c d e f : Int) :
+    ProjEq ⟨a, b, c, d, e, f⟩ lineE0E1 ↔
+      a ≠ 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 ∧ f = 0 := by
+  simp only [ProjEq, lineE0E1, mul_one, mul_zero, mul_eq_zero]
+  constructor
+  · rintro ⟨x, y, hx, hy, h₀, h₁, h₂, h₃, h₄, h₅⟩
+    exact ⟨fun hz => hy (by simpa [hz] using h₀.symm), h₁.resolve_left hx,
+      h₂.resolve_left hx, h₃.resolve_left hx, h₄.resolve_left hx, h₅.resolve_left hx⟩
+  · rintro ⟨h, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨1, a, by decide, h, one_mul _, Or.inr rfl, Or.inr rfl, Or.inr rfl,
+      Or.inr rfl, Or.inr rfl⟩
+
+private theorem proj1 (a b c d e f : Int) :
+    ProjEq ⟨a, b, c, d, e, f⟩ lineE0E2 ↔
+      a = 0 ∧ b ≠ 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 ∧ f = 0 := by
+  simp only [ProjEq, lineE0E2, mul_one, mul_zero, mul_eq_zero]
+  constructor
+  · rintro ⟨x, y, hx, hy, h₀, h₁, h₂, h₃, h₄, h₅⟩
+    exact ⟨h₀.resolve_left hx, fun hz => hy (by simpa [hz] using h₁.symm),
+      h₂.resolve_left hx, h₃.resolve_left hx, h₄.resolve_left hx, h₅.resolve_left hx⟩
+  · rintro ⟨rfl, h, rfl, rfl, rfl, rfl⟩
+    exact ⟨1, b, by decide, h, Or.inr rfl, one_mul _, Or.inr rfl, Or.inr rfl,
+      Or.inr rfl, Or.inr rfl⟩
+
+private theorem proj4 (a b c d e f : Int) :
+    ProjEq ⟨a, b, c, d, e, f⟩ lineE1E3 ↔
+      a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 ∧ e ≠ 0 ∧ f = 0 := by
+  simp only [ProjEq, lineE1E3, mul_one, mul_zero, mul_eq_zero]
+  constructor
+  · rintro ⟨x, y, hx, hy, h₀, h₁, h₂, h₃, h₄, h₅⟩
+    exact ⟨h₀.resolve_left hx, h₁.resolve_left hx, h₂.resolve_left hx,
+      h₃.resolve_left hx, fun hz => hy (by simpa [hz] using h₄.symm), h₅.resolve_left hx⟩
+  · rintro ⟨rfl, rfl, rfl, rfl, h, rfl⟩
+    exact ⟨1, e, by decide, h, Or.inr rfl, Or.inr rfl, Or.inr rfl, Or.inr rfl,
+      one_mul _, Or.inr rfl⟩
+
+private theorem proj5 (a b c d e f : Int) :
+    ProjEq ⟨a, b, c, d, e, f⟩ lineE2E3 ↔
+      a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 ∧ f ≠ 0 := by
+  simp only [ProjEq, lineE2E3, mul_one, mul_zero, mul_eq_zero]
+  constructor
+  · rintro ⟨x, y, hx, hy, h₀, h₁, h₂, h₃, h₄, h₅⟩
+    exact ⟨h₀.resolve_left hx, h₁.resolve_left hx, h₂.resolve_left hx,
+      h₃.resolve_left hx, h₄.resolve_left hx, fun hz => hy (by simpa [hz] using h₅.symm)⟩
+  · rintro ⟨rfl, rfl, rfl, rfl, rfl, h⟩
+    exact ⟨1, f, by decide, h, Or.inr rfl, Or.inr rfl, Or.inr rfl, Or.inr rfl,
+      Or.inr rfl, one_mul _⟩
+
+private theorem on_A (q : PluckerVec) (hq : q.OnGrassmannian) :
+    (LinesMeet q skewA0 ∧ LinesMeet q skewA1 ∧ LinesMeet q skewA2 ∧ LinesMeet q skewA3) ↔
+      (ProjEq q lineE0E1 ∨ ProjEq q lineE2E3) := by
+  rcases q with ⟨a, b, c, d, e, f⟩
+  simp only [proj0, proj5]
+  constructor
+  · intro hm
+    simp [LinesMeet, pluckerPair, skewA0, skewA1, skewA2, skewA3] at hm
+    have hb : b = 0 := by omega
+    have hc : c = 0 := by omega
+    have hd : d = 0 := by omega
+    have he : e = 0 := by omega
+    subst b c d e
+    rcases hq with ⟨hn, hp⟩
+    simp [PluckerVec.IsNonzero] at hn
+    simp [mul_eq_zero] at hp
+    aesop
+  · rintro (⟨_, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, _⟩) <;>
+      simp [LinesMeet, pluckerPair, skewA0, skewA1, skewA2, skewA3]
+
+private theorem on_B (q : PluckerVec) (hq : q.OnGrassmannian) :
+    (LinesMeet q lineE0E1 ∧ LinesMeet q lineE1E2 ∧ LinesMeet q lineB2 ∧ LinesMeet q lineB3) ↔
+      (ProjEq q lineE1E3 ∨ ProjEq q lineE0E2) := by
+  rcases q with ⟨a, b, c, d, e, f⟩
+  simp only [proj4, proj1]
+  constructor
+  · intro hm
+    simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineB3] at hm
+    have ha : a = 0 := by omega
+    have hc : c = 0 := by omega
+    have hd : d = 0 := by omega
+    have hf : f = 0 := by omega
+    subst a c d f
+    rcases hq with ⟨hn, hp⟩
+    simp [PluckerVec.IsNonzero] at hn
+    simp [mul_eq_zero] at hp
+    aesop
+  · rintro (⟨rfl, rfl, rfl, rfl, _, rfl⟩ | ⟨rfl, _, rfl, rfl, rfl, rfl⟩) <;>
+      simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineB3]
+
+private theorem on_C (q : PluckerVec) (hq : q.OnGrassmannian) :
+    (LinesMeet q lineE0E1 ∧ LinesMeet q lineE1E2 ∧ LinesMeet q lineB2 ∧ LinesMeet q lineC3) ↔
+      (ProjEq q lineE1E3 ∨ ProjEq q lineE0E2) := by
+  rcases q with ⟨a, b, c, d, e, f⟩
+  simp only [proj4, proj1]
+  constructor
+  · intro hm
+    simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineC3] at hm
+    have ha : a = 0 := by omega
+    have hc : c = 0 := by omega
+    have hd : d = 0 := by omega
+    have hf : f = 0 := by omega
+    subst a c d f
+    rcases hq with ⟨hn, hp⟩
+    simp [PluckerVec.IsNonzero] at hn
+    simp [mul_eq_zero] at hp
+    aesop
+  · rintro (⟨rfl, rfl, rfl, rfl, _, rfl⟩ | ⟨rfl, _, rfl, rfl, rfl, rfl⟩) <;>
+      simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineB2, lineC3]
+
+private theorem on_D (q : PluckerVec) (hq : q.OnGrassmannian)
+    (h₁ : LinesMeet q lineE0E1) (h₂ : LinesMeet q lineE1E2)
+    (h₃ : LinesMeet q lineE2E3) : PassesThroughE1 q ∨ PassesThroughE2 q := by
+  rcases q with ⟨a, b, c, d, e, f⟩
+  simp [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineE2E3] at h₁ h₂ h₃
+  subst a c f
+  simpa [PassesThroughE1, PassesThroughE2, mul_eq_zero] using hq.2
+
+private theorem pascal3 (n : Nat) :
+    (n + 3).choose 4 = n.choose 4 + 3 * n.choose 3 + 3 * n.choose 2 + n := by
+  rw [Nat.choose_succ_succ' (n + 2) 3,
+    Nat.choose_succ_succ' (n + 1) 2, Nat.choose_succ_succ' (n + 1) 3,
+    Nat.choose_succ_succ' n 1, Nat.choose_succ_succ' n 2, Nat.choose_succ_succ' n 3,
+    Nat.choose_one_right]
+  ring
+
+private theorem all_counts (d : Nat) :
     countQuads d .skew4 + countQuads d .onePair + countQuads d .twoDisjPairs +
       countQuads d .chain3Plus1 + countQuads d .chain4 = choose d 4 := by
-  have hskew : countQuads d .skew4 = flag4 d false false false := by
-    simp only [countQuads, flag4_eq_sumQuads]
-    apply sumQuads_congr; intro i1 i2 i3 i4
-    rw [classifyQuad_eq_flags]
-    have aux : ∀ b1 b2 b3 : Bool,
-        (if (classifyFlags b1 b2 b3 == .skew4) then 1 else 0) =
-        (if ((b1 == false) && (b2 == false) && (b3 == false)) then 1 else 0) := by
-      intro b1 b2 b3; cases b1 <;> cases b2 <;> cases b3 <;> rfl
-    exact aux _ _ _
-  have hone : countQuads d .onePair =
-      flag4 d true false false + flag4 d false true false + flag4 d false false true := by
-    simp only [countQuads, flag4_eq_sumQuads]
-    rw [← sumQuads_add, ← sumQuads_add]
-    apply sumQuads_congr; intro i1 i2 i3 i4
-    rw [classifyQuad_eq_flags]
-    have aux : ∀ b1 b2 b3 : Bool,
-        (if (classifyFlags b1 b2 b3 == .onePair) then 1 else 0) =
-        (if ((b1 == true) && (b2 == false) && (b3 == false)) then 1 else 0) +
-        (if ((b1 == false) && (b2 == true) && (b3 == false)) then 1 else 0) +
-        (if ((b1 == false) && (b2 == false) && (b3 == true)) then 1 else 0) := by
-      intro b1 b2 b3; cases b1 <;> cases b2 <;> cases b3 <;> rfl
-    exact aux _ _ _
-  have htwo : countQuads d .twoDisjPairs = flag4 d true false true := by
-    simp only [countQuads, flag4_eq_sumQuads]
-    apply sumQuads_congr; intro i1 i2 i3 i4
-    rw [classifyQuad_eq_flags]
-    have aux : ∀ b1 b2 b3 : Bool,
-        (if (classifyFlags b1 b2 b3 == .twoDisjPairs) then 1 else 0) =
-        (if ((b1 == true) && (b2 == false) && (b3 == true)) then 1 else 0) := by
-      intro b1 b2 b3; cases b1 <;> cases b2 <;> cases b3 <;> rfl
-    exact aux _ _ _
-  have hc3 : countQuads d .chain3Plus1 = flag4 d true true false + flag4 d false true true := by
-    simp only [countQuads, flag4_eq_sumQuads]
-    rw [← sumQuads_add]
-    apply sumQuads_congr; intro i1 i2 i3 i4
-    rw [classifyQuad_eq_flags]
-    have aux : ∀ b1 b2 b3 : Bool,
-        (if (classifyFlags b1 b2 b3 == .chain3Plus1) then 1 else 0) =
-        (if ((b1 == true) && (b2 == true) && (b3 == false)) then 1 else 0) +
-        (if ((b1 == false) && (b2 == true) && (b3 == true)) then 1 else 0) := by
-      intro b1 b2 b3; cases b1 <;> cases b2 <;> cases b3 <;> rfl
-    exact aux _ _ _
-  have hc4 : countQuads d .chain4 = flag4 d true true true := by
-    simp only [countQuads, flag4_eq_sumQuads]
-    apply sumQuads_congr; intro i1 i2 i3 i4
-    rw [classifyQuad_eq_flags]
-    have aux : ∀ b1 b2 b3 : Bool,
-        (if (classifyFlags b1 b2 b3 == .chain4) then 1 else 0) =
-        (if ((b1 == true) && (b2 == true) && (b3 == true)) then 1 else 0) := by
-      intro b1 b2 b3; cases b1 <;> cases b2 <;> cases b3 <;> rfl
-    exact aux _ _ _
-  have hsum : countQuads d .skew4 + countQuads d .onePair + countQuads d .twoDisjPairs +
-      countQuads d .chain3Plus1 + countQuads d .chain4 = choose d 4 := by
-    rw [← sumQuads_ones d]
-    simp only [countQuads]
-    rw [← sumQuads_add, ← sumQuads_add, ← sumQuads_add, ← sumQuads_add]
-    apply sumQuads_congr; intro i1 i2 i3 i4
-    cases classifyQuad i1 i2 i3 i4 <;> rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_, hsum⟩
-  · rw [hskew, flag4_eq]; rfl
-  · rw [hone, flag4_eq, flag4_eq, flag4_eq]; simp; omega
-  · rw [htwo, flag4_eq]; rfl
-  · rw [hc3, flag4_eq, flag4_eq]; simp; omega
-  · intro _
-    rw [hc4, flag4_eq]
-    exact choose_one (d - 3)
+  rw [skew4_formula, onePair_formula, twoDisjPairs_formula, chain3Plus1_formula,
+    chain4_formula, Nat.choose_one_right, choose_agrees]
+  by_cases h : 3 ≤ d
+  · have hd : d = d - 3 + 3 := by omega
+    conv_rhs => rw [hd, pascal3]
+    ring
+  · have hd : d - 3 = 0 := by omega
+    rw [hd, Nat.choose_eq_zero_of_lt (by omega : d < 4)]
+    decide
 
-/-! ### Part 3: Cayley's 1863 formula and Wong's exact excess identity -/
+private theorem choose2 (n : Nat) :
+    2 * (n + 2).choose 2 = (n + 2) * (n + 1) := by
+  have h := Nat.add_one_mul_choose_eq (n + 1) 1
+  rw [Nat.choose_one_right] at h
+  simpa only [mul_comm] using h.symm
 
-private theorem totalSmooth_eq (d : Nat) :
-    totalSmoothQuadrisecants d =
-      2 * choose (d - 3) 4 + 3 * choose (d - 3) 3 + choose (d - 3) 2 := by
-  have hdecomp : totalSmoothQuadrisecants d =
-      2 * countQuads d .skew4 + countQuads d .onePair + countQuads d .twoDisjPairs := by
-    simp only [totalSmoothQuadrisecants, countQuads]
-    rw [← sumQuads_mul_left, ← sumQuads_add, ← sumQuads_add]
-    apply sumQuads_congr; intro i1 i2 i3 i4
-    cases classifyQuad i1 i2 i3 i4 <;> rfl
-  have hf := countQuads_formulas d
-  rw [hdecomp, hf.1, hf.2.1, hf.2.2.1]
+private theorem choose3 (n : Nat) :
+    6 * (n + 3).choose 3 = (n + 3) * (n + 2) * (n + 1) := by
+  calc
+    _ = 2 * ((n + 3).choose 3 * 3) := by ring
+    _ = (n + 3) * (2 * (n + 2).choose 2) := by
+      rw [← Nat.add_one_mul_choose_eq (n + 2) 2]
+      ring
+    _ = _ := by rw [choose2]; ring
 
-private theorem two_mul_choose_two (n : Nat) : 2 * choose n 2 = n * (n - 1) := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    simp only [choose, choose_one, Nat.mul_add, ih, Nat.succ_sub_one]
-    cases m with
-    | zero => rfl
-    | succ k =>
-      simp only [Nat.succ_sub_one]
-      have h : 2 * (k + 1) + (k + 1) * k = (k + 2) * (k + 1) := by
-        rw [Nat.mul_comm 2 (k + 1), ← Nat.mul_add, Nat.add_comm 2 k, Nat.mul_comm]
-      exact h
+private theorem choose4 (n : Nat) :
+    24 * (n + 4).choose 4 = (n + 4) * (n + 3) * (n + 2) * (n + 1) := by
+  calc
+    _ = 6 * ((n + 4).choose 4 * 4) := by ring
+    _ = (n + 4) * (6 * (n + 3).choose 3) := by
+      rw [← Nat.add_one_mul_choose_eq (n + 3) 3]
+      ring
+    _ = _ := by rw [choose3]; ring
 
-private theorem six_mul_choose_three (n : Nat) :
-    6 * choose n 3 = n * (n - 1) * (n - 2) := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    simp only [choose, Nat.mul_add, ih]
-    have h2 : 6 * choose m 2 = 3 * (m * (m - 1)) := by
-      have := two_mul_choose_two m
-      omega
-    rw [h2]
-    cases m with
-    | zero => rfl
-    | succ k =>
-      cases k with
-      | zero => rfl
-      | succ j =>
-        simp only [Nat.succ_sub_one]
-        have h : 3 * ((j + 2) * (j + 1)) + (j + 2) * (j + 1) * j = (j + 3) * (j + 2) * (j + 1) := by
-          rw [← Nat.mul_comm ((j + 2) * (j + 1)) 3, ← Nat.mul_add,
-              Nat.mul_comm ((j + 2) * (j + 1)) (3 + j), Nat.add_comm 3 j, Nat.mul_assoc]
-        exact h
-
-private theorem twentyfour_mul_choose_four (n : Nat) :
-    24 * choose n 4 = n * (n - 1) * (n - 2) * (n - 3) := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    simp only [choose, Nat.mul_add, ih]
-    have h3 : 24 * choose m 3 = 4 * (m * (m - 1) * (m - 2)) := by
-      have := six_mul_choose_three m
-      omega
-    rw [h3]
-    cases m with
-    | zero => rfl
-    | succ k =>
-      cases k with
-      | zero => rfl
-      | succ j =>
-        cases j with
-        | zero => rfl
-        | succ r =>
-          simp only [Nat.succ_sub_one]
-          have h : 4 * ((r + 3) * (r + 2) * (r + 1)) + (r + 3) * (r + 2) * (r + 1) * r =
-              (r + 4) * (r + 3) * (r + 2) * (r + 1) := by
-            rw [← Nat.mul_comm ((r + 3) * (r + 2) * (r + 1)) 4, ← Nat.mul_add,
-                Nat.mul_comm ((r + 3) * (r + 2) * (r + 1)) (4 + r), Nat.add_comm 4 r,
-                ← Nat.mul_assoc, ← Nat.mul_assoc]
-          exact h
-
-private theorem cayley_formula (d : Nat) (hd : 4 ≤ d) :
+private theorem cayley (d : Nat) (hd : 4 ≤ d) :
     12 * totalSmoothQuadrisecants d = (d - 2) * (d - 3) * (d - 3) * (d - 4) := by
-  rw [totalSmooth_eq]
-  have h12 :
-      12 * (2 * choose (d - 3) 4 + 3 * choose (d - 3) 3 + choose (d - 3) 2) =
-      24 * choose (d - 3) 4 + 6 * (6 * choose (d - 3) 3) + 6 * (2 * choose (d - 3) 2) := by
-    omega
-  rw [h12, twentyfour_mul_choose_four, six_mul_choose_three, two_mul_choose_two]
-  obtain ⟨m, rfl⟩ : ∃ m, d = m + 4 := ⟨d - 4, by omega⟩
-  have s2 : m + 4 - 2 = m + 2 := by omega
-  have s3 : m + 4 - 3 = m + 1 := by omega
-  have s4 : m + 4 - 4 = m := by omega
-  rw [s2, s3, s4]
-  cases m with
-  | zero => rfl
-  | succ k =>
-    cases k with
-    | zero => rfl
-    | succ j =>
-      have t1 : j + 2 + 1 - 1 = j + 2 := by omega
-      have t2 : j + 2 + 1 - 2 = j + 1 := by omega
-      have t3 : j + 2 + 1 - 3 = j := by omega
-      rw [t1, t2, t3]
-      have hfactor :
-          (j + 3) * (j + 2) * (j + 1) * j + 6 * ((j + 3) * (j + 2) * (j + 1)) + 6 * ((j + 3) * (j + 2))
-          = (j + 4) * (j + 3) * (j + 3) * (j + 2) := by
-        have hstep1 : (j + 3) * (j + 2) * (j + 1) * j + 6 * ((j + 3) * (j + 2) * (j + 1)) =
-            (j + 3) * (j + 2) * ((j + 1) * (j + 6)) := by
-          rw [Nat.mul_assoc ((j + 3) * (j + 2)) (j + 1) j,
-              Nat.mul_comm 6 ((j + 3) * (j + 2) * (j + 1)),
-              Nat.mul_assoc ((j + 3) * (j + 2)) (j + 1) 6,
-              ← Nat.mul_add, ← Nat.mul_add]
-        rw [hstep1, Nat.mul_comm 6 ((j + 3) * (j + 2)), ← Nat.mul_add]
-        have hpoly : (j + 1) * (j + 6) + 6 = (j + 4) * (j + 3) := by
-          simp [Nat.add_mul, Nat.mul_add]
-          omega
-        rw [hpoly]
-        rw [Nat.mul_comm ((j + 3) * (j + 2)) ((j + 4) * (j + 3)),
-            Nat.mul_assoc ((j + 4) * (j + 3)) (j + 3) (j + 2)]
-      exact hfactor
+  by_cases h : 7 ≤ d
+  · let n := d - 7
+    have e : d = n + 7 := by dsimp [n]; omega
+    rw [total_formula, e]
+    change 12 * (2 * (n + 4).choose 4 + 3 * (n + 4).choose 3 + (n + 4).choose 2) =
+      (n + 5) * (n + 4) * (n + 4) * (n + 3)
+    calc
+      _ = 24 * (n + 4).choose 4 + 6 * (6 * (n + 4).choose 3) +
+          6 * (2 * (n + 4).choose 2) := by ring
+      _ = _ := by rw [choose4 n, choose3 (n + 1), choose2 (n + 2)]; ring
+  · interval_cases d <;> decide
 
-private theorem wong_excess_formula (d : Nat) (hd : 2 ≤ d) :
+private theorem wong (d : Nat) (hd : 2 ≤ d) :
     2 * choose d 4 = totalSmoothQuadrisecants d + (d - 2) * choose (d - 2) 2 := by
-  by_cases h4 : 4 ≤ d
-  · apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 12)
-    have hlhs : 12 * (2 * choose d 4) = 24 * choose d 4 := by omega
-    have hrhs : 12 * (totalSmoothQuadrisecants d + (d - 2) * choose (d - 2) 2) =
-        12 * totalSmoothQuadrisecants d + 6 * (d - 2) * (2 * choose (d - 2) 2) := by
-      rw [Nat.mul_add]
-      have : 12 * ((d - 2) * choose (d - 2) 2) = 6 * (d - 2) * (2 * choose (d - 2) 2) := by
-        rw [Nat.mul_assoc, ← Nat.mul_assoc (d - 2) 2 _, Nat.mul_comm (d - 2) 2,
-            Nat.mul_assoc 2 (d - 2), ← Nat.mul_assoc 6 2]
-      exact congrArg (12 * totalSmoothQuadrisecants d + ·) this
-    rw [hlhs, hrhs, twentyfour_mul_choose_four, cayley_formula d h4, two_mul_choose_two]
-    obtain ⟨m, rfl⟩ : ∃ m, d = m + 4 := ⟨d - 4, by omega⟩
-    have s1 : m + 4 - 1 = m + 3 := by omega
-    have s2 : m + 4 - 2 = m + 2 := by omega
-    have s3 : m + 4 - 3 = m + 1 := by omega
-    have s4 : m + 4 - 4 = m := by omega
-    have s21 : m + 2 - 1 = m + 1 := by omega
-    rw [s1, s2, s3, s4, s21]
-    have hfactor :
-        (m + 4) * (m + 3) * (m + 2) * (m + 1) =
-        (m + 2) * (m + 1) * (m + 1) * m + 6 * (m + 2) * ((m + 2) * (m + 1)) := by
-      have h1 : (m + 2) * (m + 1) * (m + 1) * m + 6 * (m + 2) * ((m + 2) * (m + 1)) =
-          ((m + 1) * m + 6 * (m + 2)) * ((m + 2) * (m + 1)) := by
-        rw [Nat.mul_assoc ((m + 2) * (m + 1)) (m + 1) m,
-            Nat.mul_comm ((m + 2) * (m + 1)) ((m + 1) * m), ← Nat.add_mul]
-      rw [h1]
-      have h2 : (m + 1) * m + 6 * (m + 2) = (m + 4) * (m + 3) := by
-        simp [Nat.add_mul, Nat.mul_add]
-        omega
-      rw [h2, Nat.mul_assoc]
-    exact hfactor
-  · have hcases : d = 2 ∨ d = 3 := by omega
-    rcases hcases with rfl | rfl <;> rfl
+  by_cases h : 7 ≤ d
+  · let n := d - 7
+    have e : d = n + 7 := by dsimp [n]; omega
+    rw [choose_agrees, choose_agrees, total_formula, e]
+    change 2 * (n + 7).choose 4 =
+      2 * (n + 4).choose 4 + 3 * (n + 4).choose 3 + (n + 4).choose 2 +
+        (n + 5) * (n + 5).choose 2
+    have he :
+        12 * (2 * (n + 7).choose 4) =
+          12 * (2 * (n + 4).choose 4 + 3 * (n + 4).choose 3 + (n + 4).choose 2 +
+            (n + 5) * (n + 5).choose 2) := by
+      calc
+        _ = 24 * (n + 7).choose 4 := by ring
+        _ = (n + 7) * (n + 6) * (n + 5) * (n + 4) := choose4 (n + 3)
+        _ = 24 * (n + 4).choose 4 + 6 * (6 * (n + 4).choose 3) +
+              6 * (2 * (n + 4).choose 2) + 6 * ((n + 5) * (2 * (n + 5).choose 2)) := by
+            rw [choose4 n, choose3 (n + 1), choose2 (n + 2), choose2 (n + 3)]
+            ring
+        _ = _ := by ring
+    omega
+  · interval_cases d <;> decide
 
-end OMA.P_mo_423445
+end OMA.Mo423445
 
-theorem OMA.solution : type_of% @OMA.S_mo_423445.main :=
-  ⟨OMA.P_mo_423445.configA_skew4,
-   OMA.P_mo_423445.configB_onePair,
-   OMA.P_mo_423445.configC_twoDisjPairs,
-   OMA.P_mo_423445.configD_chain3,
-   OMA.P_mo_423445.countQuads_formulas,
-   OMA.P_mo_423445.cayley_formula,
-   OMA.P_mo_423445.wong_excess_formula⟩
+open OMA.Mo423445
+
+theorem OMA.solution : type_of% @OMA.S_mo_423445.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, cayley, wong⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, on_A⟩ <;>
+      norm_num [PluckerVec.OnGrassmannian, PluckerVec.IsNonzero, LinesMeet, pluckerPair,
+        skewA0, skewA1, skewA2, skewA3, lineE0E1, lineE2E3, ProjEq]
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, on_B⟩ <;>
+      norm_num [PluckerVec.OnGrassmannian, PluckerVec.IsNonzero, LinesMeet, pluckerPair,
+        lineE0E1, lineE1E2, lineB2, lineB3, lineE1E3, lineE0E2, PassesThroughE1]
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, on_C⟩ <;>
+      norm_num [PluckerVec.OnGrassmannian, PluckerVec.IsNonzero, LinesMeet, pluckerPair,
+        lineE0E1, lineE1E2, lineB2, lineC3, lineE1E3, lineE0E2,
+        PassesThroughE1, PassesThroughE3]
+  · refine ⟨?_, ?_, ?_, on_D⟩ <;>
+      norm_num [LinesMeet, pluckerPair, lineE0E1, lineE1E2, lineE2E3]
+  · intro d
+    refine ⟨?_, ?_, ?_, ?_, ?_, all_counts d⟩
+    · simpa only [choose_agrees] using skew4_formula d
+    · simpa only [choose_agrees] using onePair_formula d
+    · simpa only [choose_agrees] using twoDisjPairs_formula d
+    · simpa only [choose_agrees] using chain3Plus1_formula d
+    · intro _
+      simpa only [Nat.choose_one_right] using chain4_formula d
