@@ -1,149 +1,130 @@
 import OMAStatements.S_mo_93177
-import Mathlib.Algebra.Module.Basic
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Choose
+import Mathlib
+
+-- Problem: mo-93177
+-- Upstream: https://mathoverflow.net/questions/93177
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_93177
 
 theorem OMA.solution : type_of% @OMA.S_mo_93177.main := by
-  classical
-  intro W M _ _ _ p σ τ F V L hσ hH
-  rcases hσ with ⟨σa, σm, τa, τm, στ, τσ, σp⟩
-  rcases hH with ⟨⟨Fa, Fs, Va, Vs, FV, VF, reg⟩, ⟨L0, La, Ls⟩, gen, inter⟩
-  have σ0 : σ 0 = 0 := (AddMonoidHom.mk' σ σa).map_zero
-  have p_inj : Function.Injective (fun x : M => p • x) := by
-    intro x y h
-    apply sub_eq_zero.mp
-    apply reg
-    change p • x = p • y at h
-    rw [smul_sub, h, sub_self]
-  have Fi : Function.Injective F := by
-    intro x y h
-    apply p_inj
-    simpa only [VF] using congrArg V h
-  have Vi : Function.Injective V := by
-    intro x y h
-    apply p_inj
-    simpa only [FV] using congrArg F h
-  have linF : ∀ φ : M → W, IsWLinear W φ → IsWLinear W (dualF σ V φ) := by
-    intro φ ⟨ha, hs⟩
+  intro W M _ _ _ p s t F V L hs h
+  obtain ⟨sa, sm, ta, tm, st, ts, sp⟩ := hs
+  obtain ⟨⟨fa, fs, va, vs, fv, vf, reg⟩, ⟨lz, la, ls⟩, gen, inter⟩ := h
+  have tp : t p = p := by simpa only [sp] using ts p
+  have tz : t 0 = 0 := by
+    have e := ta 0 0
+    rw [zero_add] at e
+    exact (add_left_cancel (show t 0 + t 0 = t 0 + 0 by rw [← e, add_zero]))
+  have cancel : Function.Injective (fun x : M => p • x) := by
+    intro x y he
+    exact sub_eq_zero.mp (reg _ (by rw [smul_sub, show p • x = p • y from he, sub_self]))
+  have fi : Function.Injective F := by
+    intro x y e
+    apply cancel
+    simp only [← vf, e]
+  have vi : Function.Injective V := by
+    intro x y e
+    apply cancel
+    simp only [← fv, e]
+  have df (φ : M → W) (hφ : IsWLinear W φ) : IsWLinear W (dualF s V φ) := by
     constructor
     · intro x y
-      simp only [dualF, Va, ha, σa]
+      simp only [dualF, va, hφ.1, sa]
     · intro a x
-      simp only [dualF, Vs, hs, smul_eq_mul, σm, στ]
-  have linV : ∀ φ : M → W, IsWLinear W φ → IsWLinear W (dualV τ F φ) := by
-    intro φ ⟨ha, hs⟩
+      simp only [dualF, vs, hφ.2, smul_eq_mul, sm, st]
+  have dv (φ : M → W) (hφ : IsWLinear W φ) : IsWLinear W (dualV t F φ) := by
     constructor
     · intro x y
-      simp only [dualV, Fa, ha, τa]
+      simp only [dualV, fa, hφ.1, ta]
     · intro a x
-      simp only [dualV, Fs, hs, smul_eq_mul, τm, τσ]
-  have comp : ∀ φ : M → W, IsWLinear W φ → ∀ x : M,
-      dualF σ V (dualV τ F φ) x = p * φ x ∧
-      dualV τ F (dualF σ V φ) x = p * φ x := by
-    intro φ h x
-    simp only [dualF, dualV, στ, τσ, FV, VF, h.2, smul_eq_mul, and_self]
-  refine ⟨⟨?_, ?_⟩, ⟨Fi, Vi, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ⟨?_, ?_⟩⟩
-  · intro φ h
-    exact ⟨linF φ h, linV φ h, fun a x => σm a (φ (V x)),
-      fun a x => τm a (φ (F x)), fun x => (comp φ h x).1, fun x => (comp φ h x).2⟩
-  · intro φ ψ x
-    exact ⟨σa (φ (V x)) (ψ (V x)), τa (φ (F x)) (ψ (F x))⟩
-  · intro l m hl h
-    have e : l = F m := Vi (h.trans (VF m).symm)
-    obtain ⟨l', hl', e'⟩ := inter l m hl e
-    refine ⟨l', hl', ?_⟩
-    have τp : τ p = p := by simpa only [σp] using τσ p
-    rw [e', Vs, τp]
-  · intro φ h
-    exact ⟨dualV τ F φ, linV φ h.1, fun x => (comp φ h.1 x).1.symm⟩
-  · intro ψ φ hψ hφ e
-    have van : ∀ l : M, L l → φ (V l) = 0 := by
-      intro l hl
-      have h : σ (φ (V l)) = σ 0 := (e l).symm.trans ((hψ.2 l hl).trans σ0.symm)
-      simpa only [τσ] using congrArg τ h
-    choose l y hl hx using gen
-    let η : M → W := fun x => σ (φ (y x))
-    have char : ∀ (x u v : M), L u → x = u + F v → η x = σ (φ v) := by
-      intro x u v hu he
-      have hsub : F (y x - v) = u - l x := by
-        rw [show F (y x - v) = F (y x) - F v from
-          (AddMonoidHom.mk' F Fa).map_sub _ _]
-        calc
-          F (y x) - F v = ((l x + F (y x)) - (u + F v)) + (u - l x) := by abel
-          _ = u - l x := by rw [← hx x, ← he, sub_self, zero_add]
-      have hL : L (u - l x) := by
-        rw [sub_eq_add_neg, ← neg_one_smul W (l x)]
-        exact La _ _ hu (Ls _ _ (hl x))
-      obtain ⟨w, hw, ew⟩ := inter _ _ hL hsub.symm
-      have ev : y x - v = V w := Fi (hsub.trans (ew.trans (FV w).symm))
-      have ev' : φ (y x) - φ v = 0 :=
-        ((AddMonoidHom.mk' φ hφ.1).map_sub _ _).symm.trans
-          ((congrArg φ ev).trans (van w hw))
-      exact congrArg σ (sub_eq_zero.mp ev')
-    refine ⟨η, ⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
-    · intro x z
-      have h : x + z = (l x + l z) + F (y x + y z) := by
-        calc
-          _ = (l x + F (y x)) + (l z + F (y z)) := congrArg₂ (· + ·) (hx x) (hx z)
-          _ = _ := by rw [Fa]; abel
-      rw [char _ _ _ (La _ _ (hl x) (hl z)) h, hφ.1, σa]
-    · intro a x
-      have h : a • x = a • l x + F (τ a • y x) := by
-        calc
-          _ = a • (l x + F (y x)) := congrArg (a • ·) (hx x)
-          _ = _ := by rw [smul_add, Fs, στ]
-      rw [char _ _ _ (Ls _ _ (hl x)) h, hφ.2, smul_eq_mul, σm, στ]
-      rfl
-    · intro u hu
-      have F0 : F 0 = 0 := (AddMonoidHom.mk' F Fa).map_zero
-      have φ0 : φ 0 = 0 := (AddMonoidHom.mk' φ hφ.1).map_zero
-      rw [char u u 0 hu (by rw [F0, add_zero]), φ0, σ0]
+      simp only [dualV, fs, hφ.2, smul_eq_mul, tm, ts]
+  refine ⟨⟨?_, ?_⟩, ⟨fun _ _ e => fi e, fun _ _ e => vi e, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ⟨?_, ?_⟩⟩
+  · intro φ hφ
+    refine ⟨df φ hφ, dv φ hφ, fun _ _ => sm _ _, fun _ _ => tm _ _, ?_, ?_⟩
     · intro x
-      have h : V x = V (l x) + p • y x :=
-        (congrArg V (hx x)).trans (by rw [Va, VF])
-      rw [e x, dualF, h, hφ.1, van _ (hl x), zero_add, hφ.2, smul_eq_mul, σm, σp]
-  · intro π hπ ran fix χ hχ
-    choose r hr er using ran
-    have ra : ∀ x y : M, r (x + y) = r x + r y := by
-      intro x y
-      apply Vi
-      rw [← er, Va, ← er, ← er, hπ.1]
-    have rs : ∀ a : W, ∀ x : M, r (a • x) = σ a • r x := by
-      intro a x
-      apply Vi
-      rw [← er, Vs, τσ, ← er, hπ.2]
-    let φ : M → W := fun x => τ (χ (r x))
-    have hφ : IsWLinear W φ := by
+      simp only [dualF, dualV, st, fv, hφ.2, smul_eq_mul]
+    · intro x
+      simp only [dualF, dualV, ts, vf, hφ.2, smul_eq_mul]
+  · exact fun _ _ _ => ⟨sa _ _, ta _ _⟩
+  · intro l m hl e
+    obtain ⟨u, hu, eu⟩ := inter l m hl (vi (e.trans (vf m).symm))
+    exact ⟨u, hu, by rw [eu, vs, tp]⟩
+  · intro φ hφ
+    refine ⟨dualV t F φ, dv φ hφ.1, ?_⟩
+    intro x
+    simp only [dualF, dualV, st, fv, hφ.1.2, smul_eq_mul]
+  · intro ψ φ hψ hφ eq
+    have van (l : M) (hl : L l) : φ (V l) = 0 := by
+      rw [← ts (φ (V l)), show s (φ (V l)) = ψ l from (eq l).symm, hψ.2 l hl, tz]
+    choose u y hu dec using gen
+    have valAt (x l z : M) (hl : L l) (e : x = l + F z) : φ (y x) = φ z := by
+      have subL : L (l - u x) := by
+        simpa only [neg_one_smul, sub_eq_add_neg] using la _ _ hl (ls (-1) _ (hu x))
+      have diff : l - u x = F (y x - z) := by
+        refine add_right_cancel (b := F z) ?_
+        rw [← fa, sub_add_cancel]
+        have he := (dec x).symm.trans e
+        rw [eq_sub_of_add_eq' he]
+        abel
+      obtain ⟨w, hw, ew⟩ := inter _ _ subL diff
+      have hy : y x - z = V w := fi (diff.symm.trans (ew.trans (fv w).symm))
+      rw [sub_eq_iff_eq_add.mp hy, hφ.1, van w hw, zero_add]
+    refine ⟨fun x => s (φ (y x)), ⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
+    · intro a b
+      rw [← sa, ← hφ.1]
+      apply congrArg s
+      apply valAt _ _ _ (la _ _ (hu a) (hu b))
+      rw [fa, add_add_add_comm, ← dec, ← dec]
+    · intro a b
+      have aux := valAt (a • b) _ (t a • y b) (ls a _ (hu b)) (by rw [fs, st, ← smul_add, ← dec])
+      simp only [aux, hφ.2, smul_eq_mul, sm, st]
+    · intro l hl
+      have sz : s 0 = 0 := by simpa only [tz] using st 0
+      have fz : F 0 = 0 := by simpa only [zero_smul, sz] using fs (0 : W) (0 : M)
+      change s (φ (y l)) = 0
+      rw [valAt l l 0 hl (by rw [fz, add_zero]), show φ 0 = 0 by simpa using hφ.2 (0 : W) (0 : M), sz]
+    · intro x
+      conv => lhs; rw [dec x, hψ.1.1, hψ.2 _ (hu x), zero_add, eq]
+      simp only [dualF, vf, hφ.2, smul_eq_mul, sm, sp]
+  · intro π hπ rangeπ fixπ χ hχ
+    choose g _ hg using rangeπ
+    let φ := fun x => t (χ (g x))
+    have lin : IsWLinear W φ := by
       constructor
       · intro x y
-        simp only [φ, ra, hχ.1, τa]
+        have e : g (x + y) = g x + g y := vi (by rw [← hg, hπ.1, va, ← hg, ← hg])
+        simp only [φ, e, hχ.1, ta]
       · intro a x
-        simp only [φ, rs, hχ.2, smul_eq_mul, τm, τσ]
-    refine ⟨fun x => χ x - dualF σ V φ x, φ, ⟨⟨?_, ?_⟩, ?_⟩, hφ, ?_⟩
-    · intro x y
-      dsimp only
-      rw [hχ.1, (linF φ hφ).1]
+        have e : g (a • x) = s a • g x := vi (by rw [← hg, hπ.2, vs, ts, ← hg])
+        simp only [φ, e, hχ.2, smul_eq_mul, tm, ts]
+    have d := df φ lin
+    refine ⟨fun x => χ x - dualF s V φ x, φ, ⟨⟨?_, ?_⟩, ?_⟩, lin, fun _ => (sub_add_cancel _ _).symm⟩
+    · intro a b
+      simp only [hχ.1, d.1]
       abel
-    · intro a x
-      dsimp only
-      rw [hχ.2, (linF φ hφ).2, smul_sub]
+    · intro a b
+      simp only [hχ.2, d.2, smul_sub]
     · intro l hl
-      have h : r (V l) = l := Vi ((er (V l)).symm.trans (fix l hl))
-      simp only [dualF, φ, στ, h, sub_self]
-    · intro x
-      rw [sub_add_cancel]
-  · intro M₂ _ _ F₂ V₂ L₂ f hf
-    rcases hf with ⟨⟨fa, fs⟩, fF, fV, fL⟩
-    have lin : ∀ φ : M₂ → W, IsWLinear W φ → IsWLinear W (dualMap f φ) := by
-      intro φ h
-      exact ⟨fun x y => (congrArg φ (fa x y)).trans (h.1 _ _),
-        fun a x => (congrArg φ (fs a x)).trans (h.2 _ _)⟩
-    refine ⟨?_, fun φ h => ⟨lin φ h.1, fun l hl => h.2 _ (fL _ hl)⟩⟩
-    intro φ h
-    exact ⟨lin φ h, fun x => by simp only [dualMap, dualF, fV],
-      fun x => by simp only [dualMap, dualV, fF]⟩
-  · intro x φ
-    simp only [evalMap, dualF, dualV, στ, τσ, and_self]
-  · exact fun l hl φ h => h.2 l hl
+      have e : g (V l) = l := vi ((hg _).symm.trans (fixπ l hl))
+      simp only [dualF, φ, st, e, sub_self]
+  · intro N _ _ G U K f hf
+    obtain ⟨lin, cf, cv, mem⟩ := hf
+    have comp (φ : N → W) (hp : IsWLinear W φ) : IsWLinear W (dualMap f φ) := by
+      constructor
+      · intro x y
+        simp only [dualMap, lin.1, hp.1]
+      · intro a x
+        simp only [dualMap, lin.2, hp.2]
+    constructor
+    · intro φ hp
+      refine ⟨comp φ hp, ?_, ?_⟩
+      · intro x
+        simp only [dualMap, dualF, cv]
+      · intro x
+        simp only [dualMap, dualV, cf]
+    · exact fun φ hp => ⟨comp φ hp.1, fun l hl => hp.2 _ (mem l hl)⟩
+  · exact fun x φ => ⟨(st (φ (F x))).symm, (ts (φ (V x))).symm⟩
+  · exact fun l hl _ hp => hp.2 l hl
