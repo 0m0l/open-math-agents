@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
-    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' && (vars.MAIN_CLONE_ARTIFACT || '1') != '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
@@ -58,7 +58,7 @@ jobs:
         id: take
         if: ${{ steps.pause.outputs.due == '1' }}
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 32
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash boot/.github/main_clone.sh take
@@ -86,6 +86,7 @@ jobs:
         timeout-minutes: 75
         env:
           GH_TOKEN: ${{ github.token }}
+          TIP: ${{ steps.goal.outputs.tip }}
         run: |
           # (every fetch a pack, never loose objects. The save's age does not matter to this job: it has the time)
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=fetch.unpackLimit GIT_CONFIG_VALUE_0=1
@@ -99,6 +100,9 @@ jobs:
           else
             cat "$RUNNER_TEMP/try1" 2>/dev/null >> "$GITHUB_OUTPUT" || true
           fi
+          # (its steps reached main as it was before the fetch: fit to be given out, though the last refresh was refused. A
+          # whole clone is asked of GitHub only when they did not)
+          if GIT_NO_LAZY_FETCH=1 timeout -k 10 120 git -C "$WS" merge-base --is-ancestor "$TIP" refs/heads/main 2>/dev/null; then echo stale=0 >> "$GITHUB_OUTPUT"; fi
       - name: Or a whole clone
         # (nothing to start from, not a clone to trust, or one that could not be brought up to date)
         if: ${{ steps.pause.outputs.due == '1' && (steps.ws_reuse.outputs.ok != '1' || steps.ws_reuse.outputs.stale == '1') }}

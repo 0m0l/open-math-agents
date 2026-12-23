@@ -21,8 +21,8 @@ g() { GIT_NO_LAZY_FETCH=1 timeout -k 10 "${GT:-60}" git -C "$WS" -c gc.auto=0 -c
 npacks() { find "$P" -maxdepth 1 -name '*.pack' 2> /dev/null | wc -l; }
 # "<id> <bytes> <made, epoch s> <its run>" of the artifacts of that name still there, newest first
 list() {
-  timeout -k 10 60 gh api "repos/$REPO/actions/artifacts?name=$NAME&per_page=30" --jq \
-    '.artifacts[] | select(.name == "'$NAME'" and .expired == false) | "\(.id) \(.size_in_bytes) \(.created_at | sub("\\.[0-9]+"; "") | fromdateiso8601) \(.workflow_run.id)"' |
+  timeout -k 10 60 gh api "repos/$REPO/actions/artifacts?name=$NAME&per_page=100" --jq \
+    '.artifacts[] | select(.name == "'$NAME'" and .expired == false and .workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id) | "\(.id) \(.size_in_bytes) \(.created_at | sub("\\.[0-9]+"; "") | fromdateiso8601) \(.workflow_run.id)"' |
     grep -E '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$' | sort -k3,3nr
 }
 # <run> [done]: is it a run of main-clone.yml on this repository's main (done: finished, and successful)
@@ -32,6 +32,20 @@ ours() {
     '"\(.path | sub("@(refs/heads/)?main$"; "")) \(.head_branch) \(.event) \(.repository.full_name) \(.head_repository.full_name) \(.conclusion)"') || return 1
   [[ $got =~ ^\.github/workflows/main-clone\.yml\ main\ (schedule|workflow_dispatch|push)\ ([^ ]+)\ ([^ ]+)\ ([a-z_]+)$ ]] || return 1
   [[ ${BASH_REMATCH[2]} == "$REPO" && ${BASH_REMATCH[3]} == "$REPO" && ( ${2:-} != done || ${BASH_REMATCH[4]} == success ) ]]
+}
+# <artifact> <zip>: the bytes that run uploaded? (GitHub's digest of the artifact is its zip's sha256)
+same() {
+  local d; d=$(timeout -k 10 60 gh api "repos/$REPO/actions/artifacts/$1" --jq '.digest // ""') || return 1
+  [[ $d =~ ^sha256:[0-9a-f]{64}$ && $(sha256sum < "$2") == "${d#sha256:} "* ]]
+}
+# <commit>: main's tip as GitHub gives it now, or one before it? (page 2: the answer without the changed files)
+on_main() {
+  local s k; [[ $1 =~ ^[0-9a-f]{40}$ ]] || return 1
+  for k in 1 2 3; do
+    s=$(timeout -k 10 60 gh api "repos/$REPO/compare/$1...refs/heads/main?per_page=1&page=2" --jq .status) && { [[ $s == ahead || $s == identical ]]; return; }
+    (( k == 3 )) || sleep $(( k * 10 ))
+  done
+  return 1
 }
 # is $WS the clone a job makes itself, whole: ws_cache_fetch.sh's own tests, and nothing of a credential or a hook in it
 intact() {
@@ -55,15 +69,17 @@ take() {
   while read -r id size at run; do
     (( ++tried <= 6 )) || break
     ours "$run" done || { say "artifact $id not used: run $run is not a finished main-clone.yml on main"; continue; }
-    # (room for the archive and for the clone out of it, about 1.4 times as big)
-    free=$(df -PB1 "$RUNNER_TEMP" "$(dirname "$to")" | awk 'NR > 1 && (m == "" || $4 < m) { m = $4 } END { printf "%.0f", m }')
-    (( free > size * 27 / 10 )) || { say "artifact $id not used: $free bytes free for one of $size"; return 0; }
+    # (room for the archive in $RUNNER_TEMP and for the clone out of it, about 1.4 times as big, beside $WS: each on its
+    # own disk, or both on one. The cache's restore needs the same)
+    free=$(df -PB1 "$RUNNER_TEMP" "$(dirname "$to")" | awk -v s="$size" 'NR == 2 { d = $1; a = $4 } NR == 3 { print ($1 == d ? a > s * 2.5 : a > s * 1.05 && $4 > s * 1.5) ? "ok" : a " and " $4 }')
+    [[ $free == ok ]] || { say "artifact $id not used: ${free:-unknown} bytes free for one of $size"; return 0; }
     # (beside $WS, moved there only once it is whole: a step cut off here leaves nothing for the cache's restore to mix with.
     # A download or an archive cut short: Python, zstd and tar each refuse it)
     t0=$(date +%s); WS=$to.art; WHY="it could not be downloaded"; rm -rf "${to:?}.art"; mkdir -p "$to.art"
-    if timeout -k 10 420 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" && WHY="it could not be unpacked" &&
+    if timeout -k 10 900 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" && WHY="its digest is not GitHub's" && same "$id" "$z" && WHY="it could not be unpacked" &&
        timeout -k 10 240 bash -o pipefail -c 'python3 -I -c "$UNZIP" "$1" | zstd -dq | tar --no-same-owner -xf - -C "$2"' _ "$z" "$to.art" &&
-       intact && rm -rf "${to:?}" && mv -T "$to.art" "$to"; then
+       intact && WHY="its main is not an ancestor of main's tip, or GitHub did not say" && on_main "$(g rev-parse -q --verify "$REF^{commit}")" &&
+       WHY="it could not be moved into place" && rm -rf "${to:?}" && mv -T "$to.art" "$to"; then
       rm -f "$z"; out "restored=oma-ws-v1-$(date -u -d "@$at" +%Y%m%d)"; out ok=1
       say "from artifact $id, $size bytes, made $(date -u -d "@$at" +%FT%TZ) by run $run, in $(( $(date +%s) - t0 ))s"; return 0
     fi
@@ -136,6 +152,7 @@ fold() {
 check() {
   local n r; WHY=""
   [[ ${TIP:-} =~ ^[0-9a-f]{40}$ ]] || { echo "::error title=main-clone::no tip to check against"; return 1; }
+  find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null   # (what a fetch cut off leaves: up to a whole pack)
   n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || say "the packs could not be folded"
   intact || { echo "::error title=main-clone::not given out: $WHY"; return 1; }
   for r in refs/heads/main "$REF"; do

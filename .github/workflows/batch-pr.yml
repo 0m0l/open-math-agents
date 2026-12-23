@@ -415,9 +415,9 @@ jobs:
       # repository variable MAIN_CLONE_ARTIFACT=0: the day's save, as before; a job that started from it saves none
       - name: Main's clone from main-clone's artifact
         id: ws_art
-        if: ${{ steps.stagger.outputs.past != '1' && vars.MAIN_CLONE_ARTIFACT != '0' }}
+        if: ${{ steps.stagger.outputs.past != '1' && (vars.MAIN_CLONE_ARTIFACT || '1') != '0' }}
         continue-on-error: true
-        timeout-minutes: 17
+        timeout-minutes: 32
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

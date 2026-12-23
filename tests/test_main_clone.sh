@@ -41,6 +41,8 @@ case "\$*" in
   *DELETE*artifacts/*) a="\$*"; id=\${a##*/}; sed -i "/^\$id /d" "$T/list" ;;
   *artifacts/*/zip*) a="\$*"; id=\${a%/zip*}; cat "$T/art/\${id##*/}.zip" ;;
   *actions/artifacts\?*) cat "$T/list" ;;
+  *actions/artifacts/*) a="\$*"; id=\${a#*actions/artifacts/}; cat "$T/digest" 2>/dev/null || echo "sha256:\$(sha256sum < "$T/art/\${id%% *}.zip" | cut -d' ' -f1)" ;;
+  *compare/*) cat "$T/compare" 2>/dev/null || echo ahead ;;
   *workflows/main-clone.yml/runs*) cat "$T/waiting" 2>/dev/null || echo 0 ;;
   *actions/runs/*) a="\$*"; id=\${a#*actions/runs/}; cat "$T/run.\${id%% *}" ;;
   *git/ref/heads/main*) "$REAL" --git-dir="$T/origin.git" rev-parse main ;;
@@ -89,7 +91,8 @@ no() { # <what> <in the message> [VAR=value]
 }
 TIP=$(tip); job c; no "stale: main's tip is not in it" "does not hold" TIP="$TIP"
 job c; refresh; G -C "$T/c" update-ref refs/heads/main "$B"; no "its own main left behind" "refs/heads/main does not hold" TIP="$TIP"
-job c; refresh; cp -a "$T/c" "$T/fresh"; run check TIP=; (( RC != 0 )) || fail "2: no tip to check against"
+job c; refresh; cp -a "$T/c" "$T/fresh"; echo x > "$T/c/.git/objects/pack/tmp_pack_x"; run check TIP="$TIP"; (( RC == 0 )) && [[ ! -e $T/c/.git/objects/pack/tmp_pack_x ]] || fail "2: a cut-off fetch's pack given out ($(cat "$T/out"))"
+run check TIP=; (( RC != 0 )) || fail "2: no tip to check against"
 job c fresh; G -C "$T/c" config http.https://github.com/.extraheader "AUTHORIZATION: basic x"; no "a credential" "credential" TIP="$TIP"
 job c fresh; G -C "$T/c" remote set-url origin https://x:y@github.com/o/r; no "a credential in the URL" "not that clone" TIP="$TIP"
 job c fresh; mkdir -p "$T/c/.git/hooks"; echo x > "$T/c/.git/hooks/post-checkout"; no "a hook" "hook" TIP="$TIP"
@@ -123,6 +126,9 @@ head -c $(( $(stat -c %s "$T/art/7.zip") * 2 / 3 )) "$T/art/7.zip" > "$T/x"; bad
 echo "not a zip" > "$T/x"; bad "not a zip" "$T/x"
 head -c $(( $(stat -c %s "$T/a.tar.zst") / 2 )) "$T/a.tar.zst" > "$T/x"; zipit 9 "$T/x"; bad "a tar cut short" "$T/art/9.zip"
 tar --exclude='*.idx' -C "$T/save" -cf - .git | zstd -q > "$T/x"; zipit 9 "$T/x"; bad "a clone without its index" "$T/art/9.zip"
+for d in "sha256:$(printf '%064d' 0)" "" null; do echo "$d" > "$T/digest"; bad "digest '$d'" "$T/art/7.zip"; grep -q digest "$T/out" || fail "4: digest '$d': $(cat "$T/out")"; done; rm "$T/digest"
+for c in diverged behind ""; do echo "$c" > "$T/compare"; bad "main's tip against it: '$c'" "$T/art/7.zip"; grep -q ancestor "$T/out" || fail "4: compare '$c': $(cat "$T/out")"; done
+echo identical > "$T/compare"; job f none; run take; [[ $(val ok) == 1 ]] || fail "4: main's very tip refused: $(cat "$T/out")"; rm "$T/compare"
 echo "8 999999999999999 $NOW 80" > "$T/list"; untouched "no room for it" 0
 # (a foreign one, newer than ours: passed over, ours taken)
 echo "$W/check-proof.yml x pull_request o/r evil/r success" > "$T/run.90"; { echo "9 10 $NOW 90"; cat "$T/list.good"; } > "$T/list"
@@ -135,6 +141,7 @@ here, T = sys.argv[1:]
 m = yaml.safe_load(open(f"{here}/.github/workflows/main-clone.yml")); j = m["jobs"]["refresh"]; by = {s.get("name"): s for s in j["steps"]}
 assert m["concurrency"] == {"group": "main-clone", "cancel-in-progress": False} and m["permissions"] == {"contents": "read", "actions": "write"}
 text = open(f"{here}/.github/workflows/main-clone.yml").read() + open(f"{here}/.github/main_clone.sh").read()
+assert "(vars.MAIN_CLONE_ARTIFACT || '1') != '0'" in j["if"]   # (unset is null, and null != '0' is false)
 assert "cache/save" not in text and "actions/caches" not in text, "a cache written or deleted"
 ups = [s for s in j["steps"] if "upload-artifact" in s.get("uses", "")]
 assert len(ups) == 2 and all(u["with"]["name"] == "oma-ws-clone" and u["with"]["compression-level"] == 0 and u["with"]["retention-days"] == 1 and u["with"]["path"] == j["env"]["OUT"] for u in ups)
@@ -144,7 +151,7 @@ for n, f in (("Main's new commits", "new"), ("Or a whole clone", "whole"), ("The
     open(f"{T}/{f}.sh", "w").write(by[n]["run"])
 steps = yaml.safe_load(open(f"{here}/.github/workflows/batch-pr.yml"))["jobs"]["batch"]["steps"]; ids = [s.get("id") for s in steps]; s = dict(zip(ids, steps))
 i = ids.index("ws_art"); assert ids[i:i + 3] == ["ws_art", "ws_cache", "ws_reuse"], ids[i:i + 3]
-assert s["ws_art"]["continue-on-error"] is True and "vars.MAIN_CLONE_ARTIFACT != '0'" in s["ws_art"]["if"] and s["ws_art"]["run"] == "bash .github/main_clone.sh take"
+assert s["ws_art"]["continue-on-error"] is True and "(vars.MAIN_CLONE_ARTIFACT || '1') != '0'" in s["ws_art"]["if"] and s["ws_art"]["run"] == "bash .github/main_clone.sh take"
 assert s["ws_cache"]["if"] == "${{ steps.stagger.outputs.past != '1' && steps.ws_art.outputs.ok != '1' }}"
 assert s["ws_reuse"]["if"] == "${{ steps.ws_art.outputs.ok == '1' || steps.ws_cache.outputs.cache-matched-key != '' }}"
 assert s["ws_reuse"]["env"]["RESTORED"] == "${{ steps.ws_art.outputs.restored || steps.ws_cache.outputs.cache-matched-key }}"
@@ -160,6 +167,8 @@ echo main > "$T/refuse"; job g; block new; run check TIP="$TIP"
 [[ $(at) == "${C[5]}" && $(grep -c 'origin [0-9a-f]*:refs/remotes/origin/main' "$T/fetches") == 3 ]] && (( RC != 0 )) || fail "5: main refused: its steps, and still not given out ($(cat "$T/out"))"
 echo all > "$T/refuse"; job g; block new; (( RC == 0 )) && [[ $(val stale) == 1 && $(at) == "$B" && $(grep -c 'origin [0-9a-f]*:refs/remotes/origin/main' "$T/fetches") == 6 ]] || fail "5: all refused ($RC $(cat "$T/out"))"
 ! grep -qi 'extraheader\|secret-token' "$T/g/.git/config" || fail "5: the token written into the clone"
+echo "$NOW $TIP" >> "$T/pushes"; echo main > "$T/refuse"; job g; block new TIP="$TIP"; cp "$T/out" "$T/out.new"; [[ $(val ok) == 1 && $(val stale) == 0 ]] || fail "5: its steps reached main, a whole clone asked for ($(cat "$T/out"))"
+run check TIP="$TIP"; (( RC == 0 )) || fail "5: its steps reached main, not given out ($(cat "$T/out.new" "$T/out"))"
 rm "$T/refuse"; job g none; block whole; run check TIP="$TIP"; (( RC == 0 )) || fail "5: a whole clone ($(cat "$T/out"))"
 touch "$T/clone-fails"; job g none; block whole; (( RC != 0 )) && [[ $(wc -l < "$T/clones") == 3 ]] || fail "5: a clone that fails"; rm "$T/clone-fails"
 echo $(( NOW - 600 )) > "$T/rt/began"; block next JOB=success; grep -qx "workflow run main-clone.yml -R o/r --ref main -f start=$(( NOW + 6600 ))" "$T/gh.calls" || fail "5: the next one: $(cat "$T/gh.calls")"
