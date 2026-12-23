@@ -1,44 +1,12 @@
 import OMAStatements.S_mo_247891
 import Mathlib
 open OMA.S_mo_247891
-private def take {X : Type} (s : ℕ → X) (n : ℕ) : Word X n := fun i => s i
-private def extend {X : Type} {n : ℕ} (w : Word X n) (i : Fin n) : ℕ → X :=
-  fun k => if h : k < n then w ⟨k,h⟩ else w i
-private def forward {X Y : Type} (f : Natural X Y) : Causal X Y :=
-  ⟨fun s k => f.val (k+1) (take s (k+1)) ⟨k, Nat.lt_succ_self k⟩, by
-    intro n s t h i hi
-    change f.val (i+1) (take s (i+1)) ⟨i, Nat.lt_succ_self i⟩ =
-      f.val (i+1) (take t (i+1)) ⟨i, Nat.lt_succ_self i⟩
-    have eq : take s (i+1) = take t (i+1) := by
-      funext j
-      exact h j.val (by omega)
-    rw [eq]⟩
-private def backward {X Y : Type} (g : Causal X Y) : Natural X Y :=
-  ⟨fun n w i => g.val (extend w i) i, by
-    intro m n h w
-    funext i
-    apply g.property m
-    · intro k hk
-      simp [extend, restrict, hk, lt_of_lt_of_le hk h]
-    · exact i.isLt⟩
-private theorem back_forward {X Y : Type} (f : Natural X Y) : backward (forward f) = f := by
-  apply Subtype.ext
-  funext n w i
-  change f.val (i.val+1) (take (extend w i) (i.val+1)) ⟨i.val, Nat.lt_succ_self _⟩ = f.val n w i
-  have h : i.val+1 ≤ n := i.isLt
-  have e : take (extend w i) (i.val+1) = restrict h w := by
-    funext j
-    simp [take, extend, restrict, lt_of_lt_of_le j.isLt h]
-  rw [e, f.property (i.val+1) n h w]
-  rfl
-private theorem forward_back {X Y : Type} (g : Causal X Y) : forward (backward g) = g := by
-  apply Subtype.ext
-  funext s k
-  change g.val (extend (take s (k+1)) ⟨k, Nat.lt_succ_self k⟩) k = g.val s k
-  apply g.property (k+1)
-  · intro i hi
-    simp [extend, take, hi]
-  · omega
-theorem OMA.solution : type_of% @OMA.S_mo_247891.main := by
-  intro X Y
-  exact ⟨⟨forward, backward, back_forward, forward_back⟩⟩
+
+theorem OMA.solution : type_of% @OMA.S_mo_247891.main := fun X Y => ⟨{
+  toFun := fun f => ⟨fun s k => f.1 (k + 1) (fun i => s i) (Fin.last k), fun n s t h i hi => congrArg (fun w => f.1 (i + 1) w (Fin.last i)) (funext fun j => h j (j.2.trans_le hi))⟩
+  invFun := fun g => ⟨fun n w i => g.1 (fun k => if h : k < n then w ⟨k, h⟩ else w i) i, fun m n h w => funext fun i => g.2 m _ _ (fun k hk => by simp [restrict, hk, hk.trans_le h]) i i.2⟩
+  left_inv := fun f => Subtype.ext <| funext fun n => funext fun w => funext fun i => by
+    dsimp only
+    rw [show (fun j : Fin (i + 1) => _) = restrict i.2 w from funext fun j => by simp [restrict, j.2.trans_le i.2]]
+    exact congrFun (f.2 _ _ i.2 w) _
+  right_inv := fun g => Subtype.ext <| funext fun s => funext fun k => g.2 (k + 1) _ _ (fun i hi => by simp [hi]) k (by omega) }⟩

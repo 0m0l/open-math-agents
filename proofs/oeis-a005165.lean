@@ -1,6 +1,15 @@
 import OMAStatements.S_oeis_a005165
 import Mathlib
 
+/-!
+Four-step modular Horner certificate for McGarvey's alternating-factorial conjecture.
+Original arithmetic bridge: @Genbox (#17661); prior shorter proofs: @eltociear
+(#46832) and @FAZuH (#69673). Statement: @Dugongue; conjecture: Gerald McGarvey.
+Four-update affine fusion: @follperson with OpenAI Codex.
+Two updates compose to k(k−1)v+2−k. Compose two such positive representatives,
+then reduce just once modulo3612703, replacing four separate modular updates.
+-/
+
 namespace AlternatingResidues
 
 def modulus : ℕ := 3612703
@@ -62,10 +71,10 @@ lemma evaluate_cast (v f : ℕ) :
       pow_succ (-1 : ZMod modulus) (f + 1)]
     ring
 
-lemma from_residue (ev : evaluate 1 0 (modulus - 1) = 0) :
+lemma from_residue (ev : (evaluate 1 0 (modulus - 1) : ZMod modulus) = 0) :
     (a modulus : ZMod modulus) = 0 := by
   have h := evaluate_cast 1 (modulus - 1)
-  rw [ev, show modulus - 1 + 1 = modulus by decide, Nat.cast_zero] at h
+  rw [ev, show modulus - 1 + 1 = modulus by decide] at h
   have hodd : Odd modulus := ⟨1806351, by decide⟩
   simp only [invariant, hodd.neg_one_pow, Nat.cast_one, mul_one] at h
   have ha := a_succ_cast (modulus - 1)
@@ -75,461 +84,286 @@ lemma from_residue (ev : evaluate 1 0 (modulus - 1) = 0) :
     _ = (-1 : ZMod modulus) * ((a (modulus - 1) : ZMod modulus) - modulus.factorial) := by ring
     _ = 0 := h.symm
 
-lemma refute (ev : evaluate 1 0 (modulus - 1) = 0) :
+lemma refute (ev : (evaluate 1 0 (modulus - 1) : ZMod modulus) = 0) :
     ¬ (type_of% @OMA.S_oeis_a005165.main) := by
   intro h
   have hd : modulus ∣ a modulus := (ZMod.natCast_eq_zero_iff _ _).mp (from_residue ev)
   exact (not_lt_of_ge (Nat.minFac_le_of_dvd (by decide) hd)) (h modulus (by decide))
 
 
-lemma compose {input output base count tail : ℕ}
-    (h : evaluate input (base + tail) count = output)
-    (hrest : evaluate output base tail = 0) :
-    evaluate input base (count + tail) = 0 :=
-  (evaluate_split input base count tail).trans
-    ((congrArg (fun v => evaluate v base tail) h).trans hrest)
+def pairStep (k v : ℕ) : ℕ := k*(k-1)*v+(modulus+2-k)
+
+def fused (k v : ℕ) : ℕ := (pairStep (k-2) (pairStep k v)) % modulus
+
+lemma pairStep_cast (k v : ℕ) (hlo : 1≤k) (hhi : k≤ modulus+2) :
+    (pairStep k v : ZMod modulus) =
+      (k : ZMod modulus)*((k : ZMod modulus)-1)*v+2-k := by
+  simp only [pairStep, Nat.cast_add, Nat.cast_mul, Nat.cast_sub hlo,
+    Nat.cast_sub hhi, Nat.cast_ofNat, ZMod.natCast_self, zero_add]
+  ring
+
+lemma fused_cast (k v : ℕ) (hlo : 3≤k) (hhi : k≤ modulus+2) :
+    (fused k v : ZMod modulus) =
+      (step (k-3) (step (k-2) (step (k-1) (step k v))) : ZMod modulus) := by
+  simp only [fused, ZMod.natCast_mod, step_cast]
+  rw [pairStep_cast (k-2) _ (by omega) (by omega), pairStep_cast k v (by omega) hhi]
+  rw [Nat.cast_sub (by omega : 1≤k), Nat.cast_sub (by omega : 2≤k),
+    Nat.cast_sub (by omega : 3≤k)]
+  push_cast
+  ring
+
+def evaluate4 (v base : ℕ) : ℕ → ℕ
+  | 0 => v
+  | f+1 =>
+    match fused (base+4*f+5) v with
+    | 0 => evaluate4 0 base f
+    | w+1 => evaluate4 (w+1) base f
 
-lemma remainder_0 : evaluate 0 0 0 = 0 := rfl
+lemma evaluate4_succ (v base f : ℕ) :
+    evaluate4 v base (f+1) = evaluate4 (fused (base+4*f+5) v) base f := by
+  rw [evaluate4]
+  cases fused (base+4*f+5) v <;> rfl
 
-lemma block_12702 : evaluate 602332 0 12702 = 0 := by
-  decide +kernel
+lemma evaluate4_split (v base m n : ℕ) :
+    evaluate4 v base (m+n) = evaluate4 (evaluate4 v (base+4*n) m) base n := by
+  induction m generalizing v with
+  | zero => rw [Nat.zero_add, evaluate4]
+  | succ m ih =>
+    rw [show m+1+n=m+n+1 by omega, evaluate4_succ, evaluate4_succ, ih]
+    rw [show base+4*(m+n)+5=base+4*n+4*m+5 by omega]
 
-lemma remainder_12702 : evaluate 602332 0 12702 = 0 :=
-  compose (base := 0) (tail := 0) block_12702 remainder_0
+lemma evaluate_congr (v w base f : ℕ) (h : (v : ZMod modulus) = w) :
+    (evaluate v base f : ZMod modulus) = evaluate w base f := by
+  induction f generalizing v w with
+  | zero => exact h
+  | succ f ih =>
+    rw [evaluate_succ, evaluate_succ]
+    apply ih
+    rw [step_cast, step_cast, h]
 
-lemma block_62702 : evaluate 743121 12702 50000 = 602332 := by
-  decide +kernel
+lemma evaluate_four (v base f : ℕ) :
+    evaluate v base (f+4) =
+      evaluate (step (base+f+2) (step (base+f+3) (step (base+f+4) (step (base+f+5) v)))) base f := by
+  rw [evaluate_succ, evaluate_succ, evaluate_succ, evaluate_succ]
+  simp only [Nat.add_assoc]
 
-lemma remainder_62702 : evaluate 743121 0 62702 = 0 :=
-  compose (base := 0) (tail := 12702) block_62702 remainder_12702
+lemma evaluate4_cast (v base f : ℕ) (hb : base+4*f+1≤ modulus+2) :
+    (evaluate4 v base f : ZMod modulus) = evaluate v base (4*f) := by
+  induction f generalizing v with
+  | zero => rfl
+  | succ f ih =>
+    rw [evaluate4_succ, show 4*(f+1)=4*f+4 by omega, evaluate_four, ih _ (by omega)]
+    apply evaluate_congr
+    have he := fused_cast (base+4*f+5) v (by omega) (by omega)
+    simpa only [show base+4*f+5-3=base+4*f+2 by omega,
+      show base+4*f+5-2=base+4*f+3 by omega,
+      show base+4*f+5-1=base+4*f+4 by omega] using he
 
-lemma block_112702 : evaluate 3158315 62702 50000 = 743121 := by
-  decide +kernel
+lemma compose4 {input output base count tail : ℕ}
+    (h : evaluate4 input (base+4*tail) count = output)
+    (hr : evaluate4 output base tail = 3010586) :
+    evaluate4 input base (count+tail) = 3010586 :=
+  (evaluate4_split input base count tail).trans
+    ((congrArg (fun v => evaluate4 v base tail) h).trans hr)
 
-lemma remainder_112702 : evaluate 3158315 0 112702 = 0 :=
-  compose (base := 0) (tail := 62702) block_112702 remainder_62702
+lemma remainder_0 : evaluate4 3010586 2 0 = 3010586 := rfl
 
-lemma block_162702 : evaluate 3425305 112702 50000 = 3158315 := by
-  decide +kernel
+lemma block_3175 : evaluate4 602332 2 3175 = 3010586 := by decide +kernel
 
-lemma remainder_162702 : evaluate 3425305 0 162702 = 0 :=
-  compose (base := 0) (tail := 112702) block_162702 remainder_112702
+lemma remainder_3175 : evaluate4 602332 2 3175 = 3010586 :=
+  compose4 (base := 2) (tail := 0) block_3175 remainder_0
 
-lemma block_212702 : evaluate 1108578 162702 50000 = 3425305 := by
-  decide +kernel
+lemma block_28175 : evaluate4 3158315 12702 25000 = 602332 := by decide +kernel
 
-lemma remainder_212702 : evaluate 1108578 0 212702 = 0 :=
-  compose (base := 0) (tail := 162702) block_212702 remainder_162702
+lemma remainder_28175 : evaluate4 3158315 2 28175 = 3010586 :=
+  compose4 (base := 2) (tail := 3175) block_28175 remainder_3175
 
-lemma block_262702 : evaluate 2422330 212702 50000 = 1108578 := by
-  decide +kernel
+lemma block_53175 : evaluate4 1108578 112702 25000 = 3158315 := by decide +kernel
 
-lemma remainder_262702 : evaluate 2422330 0 262702 = 0 :=
-  compose (base := 0) (tail := 212702) block_262702 remainder_212702
+lemma remainder_53175 : evaluate4 1108578 2 53175 = 3010586 :=
+  compose4 (base := 2) (tail := 28175) block_53175 remainder_28175
 
-lemma block_312702 : evaluate 2912578 262702 50000 = 2422330 := by
-  decide +kernel
+lemma block_78175 : evaluate4 2912578 212702 25000 = 1108578 := by decide +kernel
 
-lemma remainder_312702 : evaluate 2912578 0 312702 = 0 :=
-  compose (base := 0) (tail := 262702) block_312702 remainder_262702
+lemma remainder_78175 : evaluate4 2912578 2 78175 = 3010586 :=
+  compose4 (base := 2) (tail := 53175) block_78175 remainder_53175
 
-lemma block_362702 : evaluate 1385851 312702 50000 = 2912578 := by
-  decide +kernel
+lemma block_103175 : evaluate4 1881747 312702 25000 = 2912578 := by decide +kernel
 
-lemma remainder_362702 : evaluate 1385851 0 362702 = 0 :=
-  compose (base := 0) (tail := 312702) block_362702 remainder_312702
+lemma remainder_103175 : evaluate4 1881747 2 103175 = 3010586 :=
+  compose4 (base := 2) (tail := 78175) block_103175 remainder_78175
 
-lemma block_412702 : evaluate 1881747 362702 50000 = 1385851 := by
-  decide +kernel
+lemma block_128175 : evaluate4 1807051 412702 25000 = 1881747 := by decide +kernel
 
-lemma remainder_412702 : evaluate 1881747 0 412702 = 0 :=
-  compose (base := 0) (tail := 362702) block_412702 remainder_362702
+lemma remainder_128175 : evaluate4 1807051 2 128175 = 3010586 :=
+  compose4 (base := 2) (tail := 103175) block_128175 remainder_103175
 
-lemma block_462702 : evaluate 1721435 412702 50000 = 1881747 := by
-  decide +kernel
+lemma block_153175 : evaluate4 926012 512702 25000 = 1807051 := by decide +kernel
 
-lemma remainder_462702 : evaluate 1721435 0 462702 = 0 :=
-  compose (base := 0) (tail := 412702) block_462702 remainder_412702
+lemma remainder_153175 : evaluate4 926012 2 153175 = 3010586 :=
+  compose4 (base := 2) (tail := 128175) block_153175 remainder_128175
 
-lemma block_512702 : evaluate 1807051 462702 50000 = 1721435 := by
-  decide +kernel
+lemma block_178175 : evaluate4 3507888 612702 25000 = 926012 := by decide +kernel
 
-lemma remainder_512702 : evaluate 1807051 0 512702 = 0 :=
-  compose (base := 0) (tail := 462702) block_512702 remainder_462702
+lemma remainder_178175 : evaluate4 3507888 2 178175 = 3010586 :=
+  compose4 (base := 2) (tail := 153175) block_178175 remainder_153175
 
-lemma block_562702 : evaluate 2092369 512702 50000 = 1807051 := by
-  decide +kernel
+lemma block_203175 : evaluate4 811174 712702 25000 = 3507888 := by decide +kernel
 
-lemma remainder_562702 : evaluate 2092369 0 562702 = 0 :=
-  compose (base := 0) (tail := 512702) block_562702 remainder_512702
+lemma remainder_203175 : evaluate4 811174 2 203175 = 3010586 :=
+  compose4 (base := 2) (tail := 178175) block_203175 remainder_178175
 
-lemma block_612702 : evaluate 926012 562702 50000 = 2092369 := by
-  decide +kernel
+lemma block_228175 : evaluate4 1597096 812702 25000 = 811174 := by decide +kernel
 
-lemma remainder_612702 : evaluate 926012 0 612702 = 0 :=
-  compose (base := 0) (tail := 562702) block_612702 remainder_562702
+lemma remainder_228175 : evaluate4 1597096 2 228175 = 3010586 :=
+  compose4 (base := 2) (tail := 203175) block_228175 remainder_203175
 
-lemma block_662702 : evaluate 2907352 612702 50000 = 926012 := by
-  decide +kernel
+lemma block_253175 : evaluate4 1662583 912702 25000 = 1597096 := by decide +kernel
 
-lemma remainder_662702 : evaluate 2907352 0 662702 = 0 :=
-  compose (base := 0) (tail := 612702) block_662702 remainder_612702
+lemma remainder_253175 : evaluate4 1662583 2 253175 = 3010586 :=
+  compose4 (base := 2) (tail := 228175) block_253175 remainder_228175
 
-lemma block_712702 : evaluate 3507888 662702 50000 = 2907352 := by
-  decide +kernel
+lemma block_278175 : evaluate4 2576823 1012702 25000 = 1662583 := by decide +kernel
 
-lemma remainder_712702 : evaluate 3507888 0 712702 = 0 :=
-  compose (base := 0) (tail := 662702) block_712702 remainder_662702
+lemma remainder_278175 : evaluate4 2576823 2 278175 = 3010586 :=
+  compose4 (base := 2) (tail := 253175) block_278175 remainder_253175
 
-lemma block_762702 : evaluate 2423164 712702 50000 = 3507888 := by
-  decide +kernel
+lemma block_303175 : evaluate4 2338223 1112702 25000 = 2576823 := by decide +kernel
 
-lemma remainder_762702 : evaluate 2423164 0 762702 = 0 :=
-  compose (base := 0) (tail := 712702) block_762702 remainder_712702
+lemma remainder_303175 : evaluate4 2338223 2 303175 = 3010586 :=
+  compose4 (base := 2) (tail := 278175) block_303175 remainder_278175
 
-lemma block_812702 : evaluate 811174 762702 50000 = 2423164 := by
-  decide +kernel
+lemma block_328175 : evaluate4 2591483 1212702 25000 = 2338223 := by decide +kernel
 
-lemma remainder_812702 : evaluate 811174 0 812702 = 0 :=
-  compose (base := 0) (tail := 762702) block_812702 remainder_762702
+lemma remainder_328175 : evaluate4 2591483 2 328175 = 3010586 :=
+  compose4 (base := 2) (tail := 303175) block_328175 remainder_303175
 
-lemma block_862702 : evaluate 2261307 812702 50000 = 811174 := by
-  decide +kernel
+lemma block_353175 : evaluate4 740722 1312702 25000 = 2591483 := by decide +kernel
 
-lemma remainder_862702 : evaluate 2261307 0 862702 = 0 :=
-  compose (base := 0) (tail := 812702) block_862702 remainder_812702
+lemma remainder_353175 : evaluate4 740722 2 353175 = 3010586 :=
+  compose4 (base := 2) (tail := 328175) block_353175 remainder_328175
 
-lemma block_912702 : evaluate 1597096 862702 50000 = 2261307 := by
-  decide +kernel
+lemma block_378175 : evaluate4 3260106 1412702 25000 = 740722 := by decide +kernel
 
-lemma remainder_912702 : evaluate 1597096 0 912702 = 0 :=
-  compose (base := 0) (tail := 862702) block_912702 remainder_862702
+lemma remainder_378175 : evaluate4 3260106 2 378175 = 3010586 :=
+  compose4 (base := 2) (tail := 353175) block_378175 remainder_353175
 
-lemma block_962702 : evaluate 671210 912702 50000 = 1597096 := by
-  decide +kernel
+lemma block_403175 : evaluate4 2697019 1512702 25000 = 3260106 := by decide +kernel
 
-lemma remainder_962702 : evaluate 671210 0 962702 = 0 :=
-  compose (base := 0) (tail := 912702) block_962702 remainder_912702
+lemma remainder_403175 : evaluate4 2697019 2 403175 = 3010586 :=
+  compose4 (base := 2) (tail := 378175) block_403175 remainder_378175
 
-lemma block_1012702 : evaluate 1662583 962702 50000 = 671210 := by
-  decide +kernel
+lemma block_428175 : evaluate4 2341968 1612702 25000 = 2697019 := by decide +kernel
 
-lemma remainder_1012702 : evaluate 1662583 0 1012702 = 0 :=
-  compose (base := 0) (tail := 962702) block_1012702 remainder_962702
+lemma remainder_428175 : evaluate4 2341968 2 428175 = 3010586 :=
+  compose4 (base := 2) (tail := 403175) block_428175 remainder_403175
 
-lemma block_1062702 : evaluate 3212234 1012702 50000 = 1662583 := by
-  decide +kernel
+lemma block_453175 : evaluate4 809558 1712702 25000 = 2341968 := by decide +kernel
 
-lemma remainder_1062702 : evaluate 3212234 0 1062702 = 0 :=
-  compose (base := 0) (tail := 1012702) block_1062702 remainder_1012702
+lemma remainder_453175 : evaluate4 809558 2 453175 = 3010586 :=
+  compose4 (base := 2) (tail := 428175) block_453175 remainder_428175
 
-lemma block_1112702 : evaluate 2576823 1062702 50000 = 3212234 := by
-  decide +kernel
+lemma block_478175 : evaluate4 1853625 1812702 25000 = 809558 := by decide +kernel
 
-lemma remainder_1112702 : evaluate 2576823 0 1112702 = 0 :=
-  compose (base := 0) (tail := 1062702) block_1112702 remainder_1062702
+lemma remainder_478175 : evaluate4 1853625 2 478175 = 3010586 :=
+  compose4 (base := 2) (tail := 453175) block_478175 remainder_453175
 
-lemma block_1162702 : evaluate 3325340 1112702 50000 = 2576823 := by
-  decide +kernel
+lemma block_503175 : evaluate4 2170859 1912702 25000 = 1853625 := by decide +kernel
 
-lemma remainder_1162702 : evaluate 3325340 0 1162702 = 0 :=
-  compose (base := 0) (tail := 1112702) block_1162702 remainder_1112702
+lemma remainder_503175 : evaluate4 2170859 2 503175 = 3010586 :=
+  compose4 (base := 2) (tail := 478175) block_503175 remainder_478175
 
-lemma block_1212702 : evaluate 2338223 1162702 50000 = 3325340 := by
-  decide +kernel
+lemma block_528175 : evaluate4 1811066 2012702 25000 = 2170859 := by decide +kernel
 
-lemma remainder_1212702 : evaluate 2338223 0 1212702 = 0 :=
-  compose (base := 0) (tail := 1162702) block_1212702 remainder_1162702
+lemma remainder_528175 : evaluate4 1811066 2 528175 = 3010586 :=
+  compose4 (base := 2) (tail := 503175) block_528175 remainder_503175
 
-lemma block_1262702 : evaluate 2588043 1212702 50000 = 2338223 := by
-  decide +kernel
+lemma block_553175 : evaluate4 2387298 2112702 25000 = 1811066 := by decide +kernel
 
-lemma remainder_1262702 : evaluate 2588043 0 1262702 = 0 :=
-  compose (base := 0) (tail := 1212702) block_1262702 remainder_1212702
+lemma remainder_553175 : evaluate4 2387298 2 553175 = 3010586 :=
+  compose4 (base := 2) (tail := 528175) block_553175 remainder_528175
 
-lemma block_1312702 : evaluate 2591483 1262702 50000 = 2588043 := by
-  decide +kernel
+lemma block_578175 : evaluate4 2386054 2212702 25000 = 2387298 := by decide +kernel
 
-lemma remainder_1312702 : evaluate 2591483 0 1312702 = 0 :=
-  compose (base := 0) (tail := 1262702) block_1312702 remainder_1262702
+lemma remainder_578175 : evaluate4 2386054 2 578175 = 3010586 :=
+  compose4 (base := 2) (tail := 553175) block_578175 remainder_553175
 
-lemma block_1362702 : evaluate 1314351 1312702 50000 = 2591483 := by
-  decide +kernel
+lemma block_603175 : evaluate4 972864 2312702 25000 = 2386054 := by decide +kernel
 
-lemma remainder_1362702 : evaluate 1314351 0 1362702 = 0 :=
-  compose (base := 0) (tail := 1312702) block_1362702 remainder_1312702
+lemma remainder_603175 : evaluate4 972864 2 603175 = 3010586 :=
+  compose4 (base := 2) (tail := 578175) block_603175 remainder_578175
 
-lemma block_1412702 : evaluate 740722 1362702 50000 = 1314351 := by
-  decide +kernel
+lemma block_628175 : evaluate4 3192777 2412702 25000 = 972864 := by decide +kernel
 
-lemma remainder_1412702 : evaluate 740722 0 1412702 = 0 :=
-  compose (base := 0) (tail := 1362702) block_1412702 remainder_1362702
+lemma remainder_628175 : evaluate4 3192777 2 628175 = 3010586 :=
+  compose4 (base := 2) (tail := 603175) block_628175 remainder_603175
 
-lemma block_1462702 : evaluate 2265690 1412702 50000 = 740722 := by
-  decide +kernel
+lemma block_653175 : evaluate4 2236892 2512702 25000 = 3192777 := by decide +kernel
 
-lemma remainder_1462702 : evaluate 2265690 0 1462702 = 0 :=
-  compose (base := 0) (tail := 1412702) block_1462702 remainder_1412702
+lemma remainder_653175 : evaluate4 2236892 2 653175 = 3010586 :=
+  compose4 (base := 2) (tail := 628175) block_653175 remainder_628175
 
-lemma block_1512702 : evaluate 3260106 1462702 50000 = 2265690 := by
-  decide +kernel
+lemma block_678175 : evaluate4 2689206 2612702 25000 = 2236892 := by decide +kernel
 
-lemma remainder_1512702 : evaluate 3260106 0 1512702 = 0 :=
-  compose (base := 0) (tail := 1462702) block_1512702 remainder_1462702
+lemma remainder_678175 : evaluate4 2689206 2 678175 = 3010586 :=
+  compose4 (base := 2) (tail := 653175) block_678175 remainder_653175
 
-lemma block_1562702 : evaluate 1379499 1512702 50000 = 3260106 := by
-  decide +kernel
+lemma block_703175 : evaluate4 3081987 2712702 25000 = 2689206 := by decide +kernel
 
-lemma remainder_1562702 : evaluate 1379499 0 1562702 = 0 :=
-  compose (base := 0) (tail := 1512702) block_1562702 remainder_1512702
+lemma remainder_703175 : evaluate4 3081987 2 703175 = 3010586 :=
+  compose4 (base := 2) (tail := 678175) block_703175 remainder_678175
 
-lemma block_1612702 : evaluate 2697019 1562702 50000 = 1379499 := by
-  decide +kernel
+lemma block_728175 : evaluate4 901423 2812702 25000 = 3081987 := by decide +kernel
 
-lemma remainder_1612702 : evaluate 2697019 0 1612702 = 0 :=
-  compose (base := 0) (tail := 1562702) block_1612702 remainder_1562702
+lemma remainder_728175 : evaluate4 901423 2 728175 = 3010586 :=
+  compose4 (base := 2) (tail := 703175) block_728175 remainder_703175
 
-lemma block_1662702 : evaluate 2265100 1612702 50000 = 2697019 := by
-  decide +kernel
+lemma block_753175 : evaluate4 972626 2912702 25000 = 901423 := by decide +kernel
 
-lemma remainder_1662702 : evaluate 2265100 0 1662702 = 0 :=
-  compose (base := 0) (tail := 1612702) block_1662702 remainder_1612702
+lemma remainder_753175 : evaluate4 972626 2 753175 = 3010586 :=
+  compose4 (base := 2) (tail := 728175) block_753175 remainder_728175
 
-lemma block_1712702 : evaluate 2341968 1662702 50000 = 2265100 := by
-  decide +kernel
+lemma block_778175 : evaluate4 3031386 3012702 25000 = 972626 := by decide +kernel
 
-lemma remainder_1712702 : evaluate 2341968 0 1712702 = 0 :=
-  compose (base := 0) (tail := 1662702) block_1712702 remainder_1662702
+lemma remainder_778175 : evaluate4 3031386 2 778175 = 3010586 :=
+  compose4 (base := 2) (tail := 753175) block_778175 remainder_753175
 
-lemma block_1762702 : evaluate 2461441 1712702 50000 = 2341968 := by
-  decide +kernel
+lemma block_803175 : evaluate4 2235859 3112702 25000 = 3031386 := by decide +kernel
 
-lemma remainder_1762702 : evaluate 2461441 0 1762702 = 0 :=
-  compose (base := 0) (tail := 1712702) block_1762702 remainder_1712702
+lemma remainder_803175 : evaluate4 2235859 2 803175 = 3010586 :=
+  compose4 (base := 2) (tail := 778175) block_803175 remainder_778175
 
-lemma block_1812702 : evaluate 809558 1762702 50000 = 2461441 := by
-  decide +kernel
+lemma block_828175 : evaluate4 1692390 3212702 25000 = 2235859 := by decide +kernel
 
-lemma remainder_1812702 : evaluate 809558 0 1812702 = 0 :=
-  compose (base := 0) (tail := 1762702) block_1812702 remainder_1762702
+lemma remainder_828175 : evaluate4 1692390 2 828175 = 3010586 :=
+  compose4 (base := 2) (tail := 803175) block_828175 remainder_803175
 
-lemma block_1862702 : evaluate 313986 1812702 50000 = 809558 := by
-  decide +kernel
+lemma block_853175 : evaluate4 435762 3312702 25000 = 1692390 := by decide +kernel
 
-lemma remainder_1862702 : evaluate 313986 0 1862702 = 0 :=
-  compose (base := 0) (tail := 1812702) block_1862702 remainder_1812702
+lemma remainder_853175 : evaluate4 435762 2 853175 = 3010586 :=
+  compose4 (base := 2) (tail := 828175) block_853175 remainder_828175
 
-lemma block_1912702 : evaluate 1853625 1862702 50000 = 313986 := by
-  decide +kernel
+lemma block_878175 : evaluate4 3562654 3412702 25000 = 435762 := by decide +kernel
 
-lemma remainder_1912702 : evaluate 1853625 0 1912702 = 0 :=
-  compose (base := 0) (tail := 1862702) block_1912702 remainder_1862702
+lemma remainder_878175 : evaluate4 3562654 2 878175 = 3010586 :=
+  compose4 (base := 2) (tail := 853175) block_878175 remainder_853175
 
-lemma block_1962702 : evaluate 2656233 1912702 50000 = 1853625 := by
-  decide +kernel
+lemma block_903175 : evaluate4 1 3512702 25000 = 3562654 := by decide +kernel
 
-lemma remainder_1962702 : evaluate 2656233 0 1962702 = 0 :=
-  compose (base := 0) (tail := 1912702) block_1962702 remainder_1912702
+lemma remainder_903175 : evaluate4 1 2 903175 = 3010586 :=
+  compose4 (base := 2) (tail := 878175) block_903175 remainder_878175
 
-lemma block_2012702 : evaluate 2170859 1962702 50000 = 2656233 := by
-  decide +kernel
-
-lemma remainder_2012702 : evaluate 2170859 0 2012702 = 0 :=
-  compose (base := 0) (tail := 1962702) block_2012702 remainder_1962702
-
-lemma block_2062702 : evaluate 2787881 2012702 50000 = 2170859 := by
-  decide +kernel
-
-lemma remainder_2062702 : evaluate 2787881 0 2062702 = 0 :=
-  compose (base := 0) (tail := 2012702) block_2062702 remainder_2012702
-
-lemma block_2112702 : evaluate 1811066 2062702 50000 = 2787881 := by
-  decide +kernel
-
-lemma remainder_2112702 : evaluate 1811066 0 2112702 = 0 :=
-  compose (base := 0) (tail := 2062702) block_2112702 remainder_2062702
-
-lemma block_2162702 : evaluate 1598311 2112702 50000 = 1811066 := by
-  decide +kernel
-
-lemma remainder_2162702 : evaluate 1598311 0 2162702 = 0 :=
-  compose (base := 0) (tail := 2112702) block_2162702 remainder_2112702
-
-lemma block_2212702 : evaluate 2387298 2162702 50000 = 1598311 := by
-  decide +kernel
-
-lemma remainder_2212702 : evaluate 2387298 0 2212702 = 0 :=
-  compose (base := 0) (tail := 2162702) block_2212702 remainder_2162702
-
-lemma block_2262702 : evaluate 849901 2212702 50000 = 2387298 := by
-  decide +kernel
-
-lemma remainder_2262702 : evaluate 849901 0 2262702 = 0 :=
-  compose (base := 0) (tail := 2212702) block_2262702 remainder_2212702
-
-lemma block_2312702 : evaluate 2386054 2262702 50000 = 849901 := by
-  decide +kernel
-
-lemma remainder_2312702 : evaluate 2386054 0 2312702 = 0 :=
-  compose (base := 0) (tail := 2262702) block_2312702 remainder_2262702
-
-lemma block_2362702 : evaluate 1571400 2312702 50000 = 2386054 := by
-  decide +kernel
-
-lemma remainder_2362702 : evaluate 1571400 0 2362702 = 0 :=
-  compose (base := 0) (tail := 2312702) block_2362702 remainder_2312702
-
-lemma block_2412702 : evaluate 972864 2362702 50000 = 1571400 := by
-  decide +kernel
-
-lemma remainder_2412702 : evaluate 972864 0 2412702 = 0 :=
-  compose (base := 0) (tail := 2362702) block_2412702 remainder_2362702
-
-lemma block_2462702 : evaluate 1577488 2412702 50000 = 972864 := by
-  decide +kernel
-
-lemma remainder_2462702 : evaluate 1577488 0 2462702 = 0 :=
-  compose (base := 0) (tail := 2412702) block_2462702 remainder_2412702
-
-lemma block_2512702 : evaluate 3192777 2462702 50000 = 1577488 := by
-  decide +kernel
-
-lemma remainder_2512702 : evaluate 3192777 0 2512702 = 0 :=
-  compose (base := 0) (tail := 2462702) block_2512702 remainder_2462702
-
-lemma block_2562702 : evaluate 1203930 2512702 50000 = 3192777 := by
-  decide +kernel
-
-lemma remainder_2562702 : evaluate 1203930 0 2562702 = 0 :=
-  compose (base := 0) (tail := 2512702) block_2562702 remainder_2512702
-
-lemma block_2612702 : evaluate 2236892 2562702 50000 = 1203930 := by
-  decide +kernel
-
-lemma remainder_2612702 : evaluate 2236892 0 2612702 = 0 :=
-  compose (base := 0) (tail := 2562702) block_2612702 remainder_2562702
-
-lemma block_2662702 : evaluate 3372313 2612702 50000 = 2236892 := by
-  decide +kernel
-
-lemma remainder_2662702 : evaluate 3372313 0 2662702 = 0 :=
-  compose (base := 0) (tail := 2612702) block_2662702 remainder_2612702
-
-lemma block_2712702 : evaluate 2689206 2662702 50000 = 3372313 := by
-  decide +kernel
-
-lemma remainder_2712702 : evaluate 2689206 0 2712702 = 0 :=
-  compose (base := 0) (tail := 2662702) block_2712702 remainder_2662702
-
-lemma block_2762702 : evaluate 1273736 2712702 50000 = 2689206 := by
-  decide +kernel
-
-lemma remainder_2762702 : evaluate 1273736 0 2762702 = 0 :=
-  compose (base := 0) (tail := 2712702) block_2762702 remainder_2712702
-
-lemma block_2812702 : evaluate 3081987 2762702 50000 = 1273736 := by
-  decide +kernel
-
-lemma remainder_2812702 : evaluate 3081987 0 2812702 = 0 :=
-  compose (base := 0) (tail := 2762702) block_2812702 remainder_2762702
-
-lemma block_2862702 : evaluate 3228749 2812702 50000 = 3081987 := by
-  decide +kernel
-
-lemma remainder_2862702 : evaluate 3228749 0 2862702 = 0 :=
-  compose (base := 0) (tail := 2812702) block_2862702 remainder_2812702
-
-lemma block_2912702 : evaluate 901423 2862702 50000 = 3228749 := by
-  decide +kernel
-
-lemma remainder_2912702 : evaluate 901423 0 2912702 = 0 :=
-  compose (base := 0) (tail := 2862702) block_2912702 remainder_2862702
-
-lemma block_2962702 : evaluate 1633654 2912702 50000 = 901423 := by
-  decide +kernel
-
-lemma remainder_2962702 : evaluate 1633654 0 2962702 = 0 :=
-  compose (base := 0) (tail := 2912702) block_2962702 remainder_2912702
-
-lemma block_3012702 : evaluate 972626 2962702 50000 = 1633654 := by
-  decide +kernel
-
-lemma remainder_3012702 : evaluate 972626 0 3012702 = 0 :=
-  compose (base := 0) (tail := 2962702) block_3012702 remainder_2962702
-
-lemma block_3062702 : evaluate 1051338 3012702 50000 = 972626 := by
-  decide +kernel
-
-lemma remainder_3062702 : evaluate 1051338 0 3062702 = 0 :=
-  compose (base := 0) (tail := 3012702) block_3062702 remainder_3012702
-
-lemma block_3112702 : evaluate 3031386 3062702 50000 = 1051338 := by
-  decide +kernel
-
-lemma remainder_3112702 : evaluate 3031386 0 3112702 = 0 :=
-  compose (base := 0) (tail := 3062702) block_3112702 remainder_3062702
-
-lemma block_3162702 : evaluate 1429791 3112702 50000 = 3031386 := by
-  decide +kernel
-
-lemma remainder_3162702 : evaluate 1429791 0 3162702 = 0 :=
-  compose (base := 0) (tail := 3112702) block_3162702 remainder_3112702
-
-lemma block_3212702 : evaluate 2235859 3162702 50000 = 1429791 := by
-  decide +kernel
-
-lemma remainder_3212702 : evaluate 2235859 0 3212702 = 0 :=
-  compose (base := 0) (tail := 3162702) block_3212702 remainder_3162702
-
-lemma block_3262702 : evaluate 2475002 3212702 50000 = 2235859 := by
-  decide +kernel
-
-lemma remainder_3262702 : evaluate 2475002 0 3262702 = 0 :=
-  compose (base := 0) (tail := 3212702) block_3262702 remainder_3212702
-
-lemma block_3312702 : evaluate 1692390 3262702 50000 = 2475002 := by
-  decide +kernel
-
-lemma remainder_3312702 : evaluate 1692390 0 3312702 = 0 :=
-  compose (base := 0) (tail := 3262702) block_3312702 remainder_3262702
-
-lemma block_3362702 : evaluate 844050 3312702 50000 = 1692390 := by
-  decide +kernel
-
-lemma remainder_3362702 : evaluate 844050 0 3362702 = 0 :=
-  compose (base := 0) (tail := 3312702) block_3362702 remainder_3312702
-
-lemma block_3412702 : evaluate 435762 3362702 50000 = 844050 := by
-  decide +kernel
-
-lemma remainder_3412702 : evaluate 435762 0 3412702 = 0 :=
-  compose (base := 0) (tail := 3362702) block_3412702 remainder_3362702
-
-lemma block_3462702 : evaluate 261957 3412702 50000 = 435762 := by
-  decide +kernel
-
-lemma remainder_3462702 : evaluate 261957 0 3462702 = 0 :=
-  compose (base := 0) (tail := 3412702) block_3462702 remainder_3412702
-
-lemma block_3512702 : evaluate 3562654 3462702 50000 = 261957 := by
-  decide +kernel
-
-lemma remainder_3512702 : evaluate 3562654 0 3512702 = 0 :=
-  compose (base := 0) (tail := 3462702) block_3512702 remainder_3462702
-
-lemma block_3562702 : evaluate 860584 3512702 50000 = 3562654 := by
-  decide +kernel
-
-lemma remainder_3562702 : evaluate 860584 0 3562702 = 0 :=
-  compose (base := 0) (tail := 3512702) block_3562702 remainder_3512702
-
-lemma block_3612702 : evaluate 1 3562702 50000 = 860584 := by
-  decide +kernel
-
-lemma remainder_3612702 : evaluate 1 0 3612702 = 0 :=
-  compose (base := 0) (tail := 3562702) block_3612702 remainder_3562702
+lemma residue : (evaluate 1 0 (modulus-1) : ZMod modulus) = 0 := by
+  have hlink : (evaluate 1 2 3612700 : ZMod modulus) = 3010586 := by
+    have he := evaluate4_cast 1 2 903175 (by decide)
+    rw [remainder_903175] at he
+    exact he.symm
+  have hc := evaluate_congr (evaluate 1 2 3612700) 3010586 0 2 hlink
+  change (evaluate 1 0 (3612700+2) : ZMod modulus) = 0
+  rw [evaluate_split]
+  exact hc.trans (by decide +kernel)
 
 end AlternatingResidues
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a005165.main) :=
-  AlternatingResidues.refute AlternatingResidues.remainder_3612702
+  AlternatingResidues.refute AlternatingResidues.residue

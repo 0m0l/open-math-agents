@@ -15,8 +15,7 @@ lemma enlarge {A B : Type u} (R : Set B) (h₁ : Cardinal.mk R ≤ Cardinal.mk A
   obtain ⟨D, hDC, hD⟩ := Cardinal.le_mk_iff_exists_subset.1 (show Cardinal.mk R ≤ Cardinal.mk C by rwa [hC])
   obtain ⟨e⟩ := Cardinal.eq.mp hD
   let f : D ↪ B := e.toEmbedding.trans ⟨Subtype.val, Subtype.val_injective⟩
-  have hlt' : Cardinal.mk D < Cardinal.mk B := hD ▸ hlt.trans_le h₂
-  obtain ⟨g, hg⟩ := Cardinal.extend_function_of_lt f hlt' ⟨Equiv.refl B⟩
+  obtain ⟨g, hg⟩ := Cardinal.extend_function_of_lt f (hD ▸ hlt.trans_le h₂) ⟨Equiv.refl B⟩
   refine ⟨g '' C, ?_, ?_⟩
   · intro r hr
     let d := e.symm ⟨r, hr⟩
@@ -51,41 +50,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_425071.main := by
         exact ⟨f x, hprof x⟩
     exact ⟨he ▸ Cardinal.mk_range_le, Cardinal.mk_le_of_surjective hf⟩
   · rintro ⟨hlo, hhi⟩
-    let Q := range (profile T)
-    let p : B → Q := fun b => ⟨profile T b, ⟨b, rfl⟩⟩
-    have hp : Function.Surjective p := rangeFactorization_surjective
-    obtain ⟨r, hr⟩ := hp.hasRightInverse
-    let R := range r
-    have hR : Cardinal.mk R ≤ Cardinal.mk A :=
-      (Cardinal.mk_range_le (f := r)).trans hlo
-    obtain ⟨C, hRC, hC⟩ := enlarge R hR hhi
+    let p : B → range (profile T) := fun b => ⟨profile T b, ⟨b, rfl⟩⟩
+    obtain ⟨r, hr⟩ := (rangeFactorization_surjective : Function.Surjective p).hasRightInverse
+    obtain ⟨C, hRC, hC⟩ := enlarge (range r) ((Cardinal.mk_range_le (f := r)).trans hlo) hhi
     obtain ⟨e⟩ := Cardinal.eq.mp hC
     let f₀ (b : B) : C :=
       if hb : b ∈ C then ⟨b, hb⟩ else ⟨r (p b), hRC ⟨p b, rfl⟩⟩
     let f (b : B) : A := e (f₀ b)
     have hf : Function.Surjective f := by
       intro a
-      let x := e.symm a
-      refine ⟨x, ?_⟩
-      simp [f, f₀, x.property, x]
+      refine ⟨e.symm a, ?_⟩
+      simp [f, f₀, (e.symm a).property]
     have hp₀ (b : B) : p (f₀ b) = p b := by
       by_cases hb : b ∈ C <;> simp [f₀, hb]
       exact hr (p b)
-    have hprof {b b' : B} (he : f b = f b') : profile T b = profile T b' := by
-      have h₀ := congrArg (fun x : C => p x) (e.injective he)
-      exact congrArg Subtype.val ((hp₀ b).symm.trans (h₀.trans (hp₀ b')))
+    have hprof {b b' : B} (he : f b = f b') : profile T b = profile T b' :=
+      congrArg Subtype.val ((hp₀ b).symm.trans ((congrArg (fun x : C => p x) (e.injective he)).trans (hp₀ b')))
     have hpre (U : Set B) (hU : U ∈ T) : f ⁻¹' (f '' U) = U := by
       ext b
       constructor
       · rintro ⟨b', hb', he⟩
         have hm : U ∈ profile T b' := ⟨hU, hb'⟩
-        have he' := hprof he
-        rw [he'] at hm
+        rw [hprof he] at hm
         exact hm.2
-      · intro hb
-        exact ⟨b, hb, rfl⟩
-    let S := (fun U : Set B => f '' U) '' T
-    refine ⟨f, S, hf, ?_, ?_⟩
+      · exact fun hb => ⟨b, hb, rfl⟩
+    refine ⟨f, (fun U : Set B => f '' U) '' T, hf, ?_, ?_⟩
     · rintro _ ⟨U, hU, rfl⟩ _ ⟨V, hV, rfl⟩ hne hle
       apply hT hU hV (fun he => hne (congrArg (fun W => f '' W) he))
       have h := preimage_mono (f := f) hle

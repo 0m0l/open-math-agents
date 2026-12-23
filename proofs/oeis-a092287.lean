@@ -62,19 +62,9 @@ theorem conjecture (n m : ℕ) :
   have hmult : ∀ (N d : ℕ), ∑ x ∈ Icc 1 N, (if d ∣ x then 1 else 0) = N / d := by
     intro N d
     rw [← card_filter, card_multiples]
-  calc ∑ j ∈ Icc 1 n, ∑ k ∈ Icc 1 m, ∑ i ∈ Icc 1 n,
-        (if p ^ i ∣ j then 1 else 0) * (if p ^ i ∣ k then 1 else 0)
-      = ∑ j ∈ Icc 1 n, ∑ i ∈ Icc 1 n, ∑ k ∈ Icc 1 m,
-        (if p ^ i ∣ j then 1 else 0) * (if p ^ i ∣ k then 1 else 0) :=
-        sum_congr rfl (fun j _ => sum_comm)
-    _ = ∑ i ∈ Icc 1 n, ∑ j ∈ Icc 1 n, ∑ k ∈ Icc 1 m,
-        (if p ^ i ∣ j then 1 else 0) * (if p ^ i ∣ k then 1 else 0) := sum_comm
-    _ = ∑ i ∈ Icc 1 n, (∑ j ∈ Icc 1 n, (if p ^ i ∣ j then 1 else 0)) *
-        (∑ k ∈ Icc 1 m, (if p ^ i ∣ k then 1 else 0)) :=
-        sum_congr rfl (fun i _ => (sum_mul_sum _ _ _ _).symm)
-    _ = ∑ i ∈ Icc 1 n, (n / p ^ i) * (m / p ^ i) := by
-        refine sum_congr rfl (fun i _ => ?_)
-        rw [hmult, hmult]
+  simp_rw [sum_comm (s := Icc 1 m) (t := Icc 1 n)]
+  rw [sum_comm]
+  simp_rw [← mul_sum, ← sum_mul, hmult]
 
 end OMA.S_oeis_a092287
 

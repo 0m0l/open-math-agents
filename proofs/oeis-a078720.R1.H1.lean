@@ -1,48 +1,30 @@
 import OMAReductions.R_oeis_a078720_R1
-import Mathlib
 
-/-! The finite range `1 ≤ n < 1000`: the kernel runs the Collatz map at most 300 steps from each `n`
-(the longest trajectory below 1000 has 178 steps). -/
+-- Step oeis-a078720.R1.H1: hypothesis H1 of reduction oeis-a078720.R1
+-- Kernel run of the 3x+1 map with fuel 200 reaches 1 from every n < 1000 (max 178 steps).
 
-namespace ReachCore
-
-/-- `reach f P k n`: some iterate `f^[t] n` with `t ≤ k` satisfies `P`. -/
-def reach (f : ℕ → ℕ) (P : ℕ → Bool) : ℕ → ℕ → Bool
-  | 0, n => P n
-  | k + 1, n => P n || reach f P k (f n)
-
-theorem reach_sound (f : ℕ → ℕ) (P : ℕ → Bool) :
-    ∀ k n, reach f P k n = true → ∃ t, P (f^[t] n) = true := by
-  intro k
-  induction k with
-  | zero => intro n h; exact ⟨0, h⟩
-  | succ k ih =>
+namespace OMAHelp_a2it
+def reach (g : ℕ → ℕ) : ℕ → ℕ → Bool
+  | 0, n => n == 1
+  | f + 1, n => n == 1 || reach g f (g n)
+lemma reach_spec (g : ℕ → ℕ) : ∀ (f n : ℕ), reach g f n = true → ∃ k, g^[k] n = 1 := by
+  intro f
+  induction f with
+  | zero => intro n h; exact ⟨0, by simpa [reach] using h⟩
+  | succ f ih =>
     intro n h
-    simp only [reach, Bool.or_eq_true] at h
+    simp only [reach, Bool.or_eq_true, beq_iff_eq] at h
     rcases h with h | h
     · exact ⟨0, h⟩
-    · obtain ⟨t, ht⟩ := ih (f n) h
-      exact ⟨t + 1, by rwa [Function.iterate_succ_apply]⟩
+    · obtain ⟨k, hk⟩ := ih _ h
+      exact ⟨k + 1, by rw [Function.iterate_succ_apply]; exact hk⟩
+end OMAHelp_a2it
 
-end ReachCore
-
-namespace A078720H1
-
-def allok : Bool :=
-  (List.range 1000).all fun n => n == 0 ||
-    ReachCore.reach OMA.S_oeis_a078720.f (fun x => x == 1) 300 n
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem allok_true : allok = true := by decide +kernel
-
-end A078720H1
-
+open OMAHelp_a2it in
 theorem OMA.solution : OMA.R_oeis_a078720_R1.H1 := by
-  intro n hn1 hn
-  have h := A078720H1.allok_true
-  simp only [A078720H1.allok, List.all_eq_true, List.mem_range, Bool.or_eq_true, beq_iff_eq] at h
-  rcases h n hn with h0 | h1
-  · omega
-  · obtain ⟨t, ht⟩ := ReachCore.reach_sound _ _ _ _ h1
-    exact ⟨t, by simpa using ht⟩
+  show ∀ n : ℕ, 1 ≤ n → n < 1000 → ∃ t : ℕ, Nat.iterate OMA.S_oeis_a078720.f t n = 1
+  have key : ∀ n < 1000, 1 ≤ n → reach OMA.S_oeis_a078720.f 200 n = true := by
+    decide +kernel
+  intro n h1 h2
+  exact reach_spec _ _ _ (key n h2 h1)
+

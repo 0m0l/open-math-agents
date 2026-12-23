@@ -5,36 +5,36 @@ Proof of the OEIS A386970 conjecture:
 For every `n ≥ 2`, Langton's ant on the `(3*n + 1) × 3` torus has minimal period `96*n + 16`.
 
 Proof architecture:
-1. **Time-reversal symmetry**: Define the involution `revRot180` combining 180-degree torus rotation
+1. **Time-reversal symmetry**: Define the involution `q9` combining 180-degree torus rotation
    `(x, y) ↦ (-x, 2 - y)` with Langton's ant time reversal (stepping backward before reversing
-   heading). We prove `revRot180 (revRot180 s) = s` and `antStep (revRot180 (antStep s)) = revRot180 s`.
-   By induction, `antStep^[k] (revRot180 (antStep^[k] s)) = revRot180 s`, so if both `initState W`
-   and `antStep^[H] (initState W)` are fixed points of `revRot180` (with `H = 48*n + 8`), then:
+   heading). We prove `q9 (q9 s) = s` and `antStep (q9 (antStep s)) = q9 s`.
+   By induction, `antStep^[k] (q9 (antStep^[k] s)) = q9 s`, so if both `initState W`
+   and `antStep^[H] (initState W)` are fixed points of `q9` (with `H = 48*n + 8`), then:
    - `antStep^[2*H] (initState W) = initState W`, and
    - if `grid ≠ all_false` for every `1 ≤ t ≤ H`, then `antStep^[t] (initState W) ≠ initState W`
-     for every `1 ≤ t < 2*H` (since `revRot180` preserves `all_false`).
+     for every `1 ≤ t < 2*H` (since `q9` preserves `all_false`).
 2. **Local non-wrapping window simulator (`localRunNZ`)**: Any finite run of `T` steps inside a
    contiguous window of `L ≤ W` columns that never steps off the window edge and keeps a nonzero
    column at every intermediate step lifts directly to the parametric torus `ZMod W × ZMod 3`,
    leaving all columns outside the window untouched.
 3. **Five-phase half-period traversal (`0 → 48*n + 8`)**:
-   - `START` (`48` steps, window `L = 7` at `W - 1`): reaches `fwdState n 0`.
+   - `START` (`48` steps, window `L = 7` at `W - 1`): reaches `q4 n 0`.
    - `FWD` (`30` steps per `+3` columns, repeated `n - 2` times, window `L = 5`):
-     reaches `fwdState n (n - 2)` at `t = 30*n - 12`.
-   - `BOUNCE` (`40` steps, window `L = 6` at `W - 4`): reaches `bwdState n (n - 2)` at `t = 30*n + 28`.
+     reaches `q4 n (n - 2)` at `t = 30*n - 12`.
+   - `BOUNCE` (`40` steps, window `L = 6` at `W - 4`): reaches `q3 n (n - 2)` at `t = 30*n + 28`.
    - `BWD` (`18` steps per `-3` columns, repeated `n - 2` times, window `L = 5`):
-     reaches `bwdState n 0` at `t = 48*n - 8`.
+     reaches `q3 n 0` at `t = 48*n - 8`.
    - `FINISH` (`16` steps, window `L = 5` at `0`): reaches `halfState n` at `t = 48*n + 8`,
-     which is an exact fixed point of `revRot180`.
+     which is an exact fixed point of `q9`.
 -/
 
 namespace A386970Proof
 
 open OMA.S_oeis_a386970
 
-/-! ### Part 1: Time-reversal symmetry (`revRot180`) -/
+/-! ### Part 1: Time-reversal symmetry (`q9`) -/
 
-private def revRot180 {W : ℕ} (s : AntState W) : AntState W :=
+private def q9 {W : ℕ} (s : AntState W) : AntState W :=
   { x := -(s.x - dx W s.dir)
     y := 2 - (s.y - dy s.dir)
     dir := s.dir
@@ -47,19 +47,19 @@ private lemma dy_neg (d : Fin 4) : dy d + dy (d + 2) = 0 := by
   fin_cases d <;> decide
 
 private lemma revRot180_invol {W : ℕ} (s : AntState W) :
-    revRot180 (revRot180 s) = s := by
+    q9 (q9 s) = s := by
   cases s with
   | mk x y dir grid =>
-    simp only [revRot180, AntState.mk.injEq]
+    simp only [q9, AntState.mk.injEq]
     refine ⟨by ring, by ring, trivial, ?_⟩
     funext a b
     rw [neg_neg, show (2 : ZMod 3) - (2 - b) = b by ring]
 
 private lemma antStep_revRot180_antStep {W : ℕ} (s : AntState W) :
-    antStep (revRot180 (antStep s)) = revRot180 s := by
+    antStep (q9 (antStep s)) = q9 s := by
   cases s with
   | mk x y dir grid =>
-    simp only [antStep, revRot180, AntState.mk.injEq]
+    simp only [antStep, q9, AntState.mk.injEq]
     have hx : -(x + dx W (if grid x y then dir + 3 else dir + 1) -
         dx W (if grid x y then dir + 3 else dir + 1)) = -x := by ring
     have hy : (2 : ZMod 3) - (y + dy (if grid x y then dir + 3 else dir + 1) -
@@ -89,7 +89,7 @@ private lemma antStep_revRot180_antStep {W : ℕ} (s : AntState W) :
 
 private lemma antStep_iter_revRot180 {W : ℕ} :
     ∀ (k : ℕ) (s : AntState W),
-      antStep^[k] (revRot180 (antStep^[k] s)) = revRot180 s := by
+      antStep^[k] (q9 (antStep^[k] s)) = q9 s := by
   intro k
   induction k with
   | zero => intro s; rfl
@@ -100,23 +100,23 @@ private lemma antStep_iter_revRot180 {W : ℕ} :
       antStep_revRot180_antStep, ih]
 
 private lemma antStep_add_eq_revRot180 {W : ℕ} {H : ℕ} {s₀ : AntState W}
-    (hH : revRot180 (antStep^[H] s₀) = antStep^[H] s₀) :
-    ∀ t : ℕ, t ≤ H → antStep^[H + t] s₀ = revRot180 (antStep^[H - t] s₀) := by
+    (hH : q9 (antStep^[H] s₀) = antStep^[H] s₀) :
+    ∀ t : ℕ, t ≤ H → antStep^[H + t] s₀ = q9 (antStep^[H - t] s₀) := by
   intro t ht
-  have h2 : antStep^[t] (antStep^[H] s₀) = revRot180 (antStep^[H - t] s₀) := by
+  have h2 : antStep^[t] (antStep^[H] s₀) = q9 (antStep^[H - t] s₀) := by
     have hsplit : H = t + (H - t) := by omega
     calc
       antStep^[t] (antStep^[H] s₀)
-          = antStep^[t] (revRot180 (antStep^[H] s₀)) := by rw [hH]
-      _ = antStep^[t] (revRot180 (antStep^[t] (antStep^[H - t] s₀))) := by
+          = antStep^[t] (q9 (antStep^[H] s₀)) := by rw [hH]
+      _ = antStep^[t] (q9 (antStep^[t] (antStep^[H - t] s₀))) := by
           conv_lhs => rw [hsplit]
           rw [Function.iterate_add_apply]
-      _ = revRot180 (antStep^[H - t] s₀) := antStep_iter_revRot180 t (antStep^[H - t] s₀)
+      _ = q9 (antStep^[H - t] s₀) := antStep_iter_revRot180 t (antStep^[H - t] s₀)
   rw [add_comm H t, Function.iterate_add_apply]
   exact h2
 
-private lemma revRot180_initState (W : ℕ) : revRot180 (initState W) = initState W := by
-  simp only [revRot180, initState, AntState.mk.injEq]
+private lemma revRot180_initState (W : ℕ) : q9 (initState W) = initState W := by
+  simp only [q9, initState, AntState.mk.injEq]
   refine ⟨?_, ?_, trivial, trivial⟩
   · have : dx W 1 = 0 := rfl
     rw [this]; ring
@@ -124,7 +124,7 @@ private lemma revRot180_initState (W : ℕ) : revRot180 (initState W) = initStat
     rw [this]; decide
 
 private lemma period_of_half_fixed {W H : ℕ} (hHpos : 0 < H)
-    (hfix : revRot180 (antStep^[H] (initState W)) = antStep^[H] (initState W))
+    (hfix : q9 (antStep^[H] (initState W)) = antStep^[H] (initState W))
     (hgrid : ∀ t : ℕ, 1 ≤ t → t ≤ H → (antStep^[t] (initState W)).grid ≠ fun _ _ => false) :
     IsPeriod W (2 * H) := by
   refine ⟨by omega, ?_, ?_⟩
@@ -142,7 +142,7 @@ private lemma period_of_half_fixed {W H : ℕ} (hHpos : 0 < H)
       have htr : t = H + r := by omega
       have hsym := antStep_add_eq_revRot180 hfix r hr
       rw [← htr, heq] at hsym
-      have hrev := congrArg revRot180 hsym
+      have hrev := congrArg q9 hsym
       rw [revRot180_initState, revRot180_invol] at hrev
       have hg : (antStep^[H - r] (initState W)).grid = fun _ _ => false := by
         rw [← hrev]; rfl
@@ -169,7 +169,7 @@ private lemma exists_bitOf_true_of_ne_zero :
     ∀ m < 8, m ≠ 0 → ∃ y < 3, bitOf m y = true := by
   decide
 
-private structure LocalState where
+private structure q8 where
   j : ℕ
   y : ℕ
   d : ℕ
@@ -182,20 +182,20 @@ private def nextYNat (y d2 : ℕ) : ℕ :=
   | 3 => (y + 2) % 3
   | _ => y
 
-private def moveLocal (L j y d2 : ℕ) (cols2 : List ℕ) : Option LocalState :=
+private def moveLocal (L j y d2 : ℕ) (cols2 : List ℕ) : Option q8 :=
   match d2 with
   | 0 => if j + 1 < L then some ⟨j + 1, nextYNat y d2, d2, cols2⟩ else none
   | 2 => if 0 < j then some ⟨j - 1, nextYNat y d2, d2, cols2⟩ else none
   | _ => some ⟨j, nextYNat y d2, d2, cols2⟩
 
-private def localStep (L : ℕ) (s : LocalState) : Option LocalState :=
+private def localStep (L : ℕ) (s : q8) : Option q8 :=
   let m := s.cols.getD s.j 0
   let c := bitOf m s.y
   let d2 := if c then (s.d + 3) % 4 else (s.d + 1) % 4
   let cols2 := s.cols.set s.j (flipBit m s.y)
   moveLocal L s.j s.y d2 cols2
 
-private def localRunNZ (L : ℕ) : ℕ → LocalState → Option LocalState
+private def localRunNZ (L : ℕ) : ℕ → q8 → Option q8
   | 0, s => some s
   | t + 1, s =>
     match localStep L s with
@@ -203,10 +203,10 @@ private def localRunNZ (L : ℕ) : ℕ → LocalState → Option LocalState
     | some s' =>
       if s'.cols.any (· != 0) then localRunNZ L t s' else none
 
-private def ValidLocal (L : ℕ) (s : LocalState) : Prop :=
+private def ValidLocal (L : ℕ) (s : q8) : Prop :=
   s.j < L ∧ s.y < 3 ∧ s.d < 4 ∧ s.cols.length = L ∧ ∀ i < L, s.cols.getD i 0 < 8
 
-private def WindowMatches {W : ℕ} (base : ZMod W) (L : ℕ) (ls : LocalState) (st : AntState W) : Prop :=
+private def q7 {W : ℕ} (base : ZMod W) (L : ℕ) (ls : q8) (st : AntState W) : Prop :=
   st.x = base + (ls.j : ZMod W) ∧
   st.y = (ls.y : ZMod 3) ∧
   st.dir.val = ls.d ∧
@@ -248,10 +248,10 @@ private lemma dy_eq_nextYNat (y : ℕ) (hy : y < 3) (d : Fin 4) :
   fin_cases d <;> (interval_cases y <;> decide)
 
 private lemma localStep_sound {W L : ℕ} (hLW : L ≤ W) (base : ZMod W)
-    {ls ls' : LocalState} {st : AntState W}
-    (hval : ValidLocal L ls) (hmatch : WindowMatches base L ls st)
+    {ls ls' : q8} {st : AntState W}
+    (hval : ValidLocal L ls) (hmatch : q7 base L ls st)
     (hstep : localStep L ls = some ls') :
-    ValidLocal L ls' ∧ WindowMatches base L ls' (antStep st) ∧
+    ValidLocal L ls' ∧ q7 base L ls' (antStep st) ∧
     (∀ a : ZMod W, (∀ i : ℕ, i < L → a ≠ base + (i : ZMod W)) → ∀ b : ZMod 3,
       (antStep st).grid a b = st.grid a b) := by
   obtain ⟨hjL, hy3, hd4, hlen, hcols8⟩ := hval
@@ -361,9 +361,9 @@ private lemma localStep_sound {W L : ℕ} (hLW : L ≤ W) (base : ZMod W)
     rw [if_neg (fun h => ha ls.j hjL h.1)]
 
 private lemma localRunNZ_sound {W L : ℕ} (hLW : L ≤ W) (base : ZMod W) :
-    ∀ (T : ℕ) (ls ls' : LocalState) (st : AntState W),
-      ValidLocal L ls → WindowMatches base L ls st → localRunNZ L T ls = some ls' →
-      WindowMatches base L ls' (antStep^[T] st) ∧
+    ∀ (T : ℕ) (ls ls' : q8) (st : AntState W),
+      ValidLocal L ls → q7 base L ls st → localRunNZ L T ls = some ls' →
+      q7 base L ls' (antStep^[T] st) ∧
       (∀ a : ZMod W, (∀ i : ℕ, i < L → a ≠ base + (i : ZMod W)) → ∀ b : ZMod 3,
         (antStep^[T] st).grid a b = st.grid a b) ∧
       (∀ t : ℕ, 1 ≤ t → t ≤ T → (antStep^[t] st).grid ≠ fun _ _ => false) := by
@@ -414,20 +414,20 @@ private lemma localRunNZ_sound {W L : ℕ} (hLW : L ≤ W) (base : ZMod W) :
 
 /-! ### Part 3: The five finite local macro-steps (`by decide`) -/
 
-private def startInit : LocalState := ⟨1, 0, 1, [0, 0, 0, 0, 0, 0, 0]⟩
-private def startEnd  : LocalState := ⟨5, 2, 3, [5, 2, 0, 0, 0, 2, 5]⟩
+private def startInit : q8 := ⟨1, 0, 1, [0, 0, 0, 0, 0, 0, 0]⟩
+private def startEnd  : q8 := ⟨5, 2, 3, [5, 2, 0, 0, 0, 2, 5]⟩
 
-private def fwdInit   : LocalState := ⟨0, 2, 3, [2, 5, 0, 0, 0]⟩
-private def fwdEnd    : LocalState := ⟨3, 2, 3, [0, 0, 0, 2, 5]⟩
+private def fwdInit   : q8 := ⟨0, 2, 3, [2, 5, 0, 0, 0]⟩
+private def fwdEnd    : q8 := ⟨3, 2, 3, [0, 0, 0, 2, 5]⟩
 
-private def bncInit   : LocalState := ⟨1, 2, 3, [0, 2, 5, 5, 2, 0]⟩
-private def bncEnd    : LocalState := ⟨1, 0, 3, [6, 1, 6, 0, 7, 6]⟩
+private def bncInit   : q8 := ⟨1, 2, 3, [0, 2, 5, 5, 2, 0]⟩
+private def bncEnd    : q8 := ⟨1, 0, 3, [6, 1, 6, 0, 7, 6]⟩
 
-private def bwdInit   : LocalState := ⟨4, 0, 3, [0, 0, 0, 6, 1]⟩
-private def bwdEnd    : LocalState := ⟨1, 0, 3, [6, 1, 0, 0, 0]⟩
+private def bwdInit   : q8 := ⟨4, 0, 3, [0, 0, 0, 6, 1]⟩
+private def bwdEnd    : q8 := ⟨1, 0, 3, [6, 1, 0, 0, 0]⟩
 
-private def finInit   : LocalState := ⟨4, 0, 3, [7, 6, 0, 6, 1]⟩
-private def finEnd    : LocalState := ⟨0, 2, 3, [5, 0, 3, 0, 0]⟩
+private def finInit   : q8 := ⟨4, 0, 3, [7, 6, 0, 6, 1]⟩
+private def finEnd    : q8 := ⟨0, 2, 3, [5, 0, 3, 0, 0]⟩
 
 private lemma run_start : localRunNZ 7 48 startInit = some startEnd := by decide
 private lemma run_fwd   : localRunNZ 5 30 fwdInit   = some fwdEnd   := by decide
@@ -457,25 +457,25 @@ private lemma valid_fin : ValidLocal 5 finInit := by
 
 /-! ### Part 4: Parametric global states on the `(3*n + 1) × 3` torus -/
 
-private def colMaskGrid {W : ℕ} (f : ZMod W → ℕ) : ZMod W → ZMod 3 → Bool :=
+private def q5 {W : ℕ} (f : ZMod W → ℕ) : ZMod W → ZMod 3 → Bool :=
   fun a b => bitOf (f a) b.val
 
 private def fwdGrid (n k : ℕ) : ZMod (3 * n + 1) → ZMod 3 → Bool :=
-  colMaskGrid fun a =>
+  q5 fun a =>
     if a = 0 then 2
     else if a = ((3 * k + 4 : ℕ) : ZMod (3 * n + 1)) then 2
     else if a = ((3 * k + 5 : ℕ) : ZMod (3 * n + 1)) then 5
     else if a = (-1 : ZMod (3 * n + 1)) then 5
     else 0
 
-private def fwdState (n k : ℕ) : AntState (3 * n + 1) :=
+private def q4 (n k : ℕ) : AntState (3 * n + 1) :=
   { x := ((3 * k + 4 : ℕ) : ZMod (3 * n + 1))
     y := 2
     dir := 3
     grid := fwdGrid n k }
 
 private def bwdGrid (n k : ℕ) : ZMod (3 * n + 1) → ZMod 3 → Bool :=
-  colMaskGrid fun a =>
+  q5 fun a =>
     if a = 0 then 7
     else if a = 1 then 6
     else if a = ((3 * k + 3 : ℕ) : ZMod (3 * n + 1)) then 6
@@ -483,14 +483,14 @@ private def bwdGrid (n k : ℕ) : ZMod (3 * n + 1) → ZMod 3 → Bool :=
     else if a = (-2 : ZMod (3 * n + 1)) then 6
     else 0
 
-private def bwdState (n k : ℕ) : AntState (3 * n + 1) :=
+private def q3 (n k : ℕ) : AntState (3 * n + 1) :=
   { x := ((3 * k + 4 : ℕ) : ZMod (3 * n + 1))
     y := 0
     dir := 3
     grid := bwdGrid n k }
 
 private def halfGrid (n : ℕ) : ZMod (3 * n + 1) → ZMod 3 → Bool :=
-  colMaskGrid fun a =>
+  q5 fun a =>
     if a = 0 then 5
     else if a = 2 then 3
     else if a = (-2 : ZMod (3 * n + 1)) then 6
@@ -502,7 +502,7 @@ private def halfState (n : ℕ) : AntState (3 * n + 1) :=
     dir := 3
     grid := halfGrid n }
 
-private lemma zmod_ne_of_lt {W a b : ℕ} (ha : a < W) (hb : b < W) (hne : a ≠ b) :
+private lemma q0 {W a b : ℕ} (ha : a < W) (hb : b < W) (hne : a ≠ b) :
     (a : ZMod W) ≠ (b : ZMod W) := by
   have : NeZero W := ⟨by omega⟩
   intro heq
@@ -510,21 +510,21 @@ private lemma zmod_ne_of_lt {W a b : ℕ} (ha : a < W) (hb : b < W) (hne : a ≠
   rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h
   exact hne h
 
-private lemma zmod_ne_zero_of_lt {W a : ℕ} (ha0 : 0 < a) (ha : a < W) :
+private lemma q1 {W a : ℕ} (ha0 : 0 < a) (ha : a < W) :
     (a : ZMod W) ≠ 0 := by
-  simpa using zmod_ne_of_lt (W := W) (a := a) (b := 0) ha (by omega) (by omega)
+  simpa using q0 (W := W) (a := a) (b := 0) ha (by omega) (by omega)
 
-private lemma neg_one_eq_natCast (W : ℕ) (hW : 1 ≤ W) :
+private lemma q6 (W : ℕ) (hW : 1 ≤ W) :
     (-1 : ZMod W) = ((W - 1 : ℕ) : ZMod W) := by
   have : NeZero W := ⟨by omega⟩
   rw [Nat.cast_sub hW, ZMod.natCast_self, zero_sub, Nat.cast_one]
 
-private lemma neg_two_eq_natCast (W : ℕ) (hW : 2 ≤ W) :
+private lemma q10 (W : ℕ) (hW : 2 ≤ W) :
     (-2 : ZMod W) = ((W - 2 : ℕ) : ZMod W) := by
   have : NeZero W := ⟨by omega⟩
   rw [Nat.cast_sub hW, ZMod.natCast_self, zero_sub, Nat.cast_ofNat]
 
-private lemma neg_four_eq_natCast (W : ℕ) (hW : 4 ≤ W) :
+private lemma q2 (W : ℕ) (hW : 4 ≤ W) :
     (-4 : ZMod W) = ((W - 4 : ℕ) : ZMod W) := by
   have : NeZero W := ⟨by omega⟩
   rw [Nat.cast_sub hW, ZMod.natCast_self, zero_sub, Nat.cast_ofNat]
@@ -536,12 +536,12 @@ private lemma zmod3_cases (b : ZMod 3) : b = (b.val : ZMod 3) ∧ b.val < 3 :=
   ⟨(ZMod.natCast_zmod_val b).symm, b.val_lt⟩
 
 private lemma start_phase {n : ℕ} (hn : 2 ≤ n) :
-    antStep^[48] (initState (3 * n + 1)) = fwdState n 0 ∧
+    antStep^[48] (initState (3 * n + 1)) = q4 n 0 ∧
     (∀ t : ℕ, 1 ≤ t → t ≤ 48 →
       (antStep^[t] (initState (3 * n + 1))).grid ≠ fun _ _ => false) := by
   set W := 3 * n + 1
   have hW7 : 7 ≤ W := by omega
-  have hmatch0 : WindowMatches (-1 : ZMod W) 7 startInit (initState W) := by
+  have hmatch0 : q7 (-1 : ZMod W) 7 startInit (initState W) := by
     refine ⟨by simp [initState, startInit], by simp [initState, startInit], rfl, ?_⟩
     intro i hi y hy
     simp only [initState, startInit]
@@ -558,77 +558,77 @@ private lemma start_phase {n : ℕ} (hn : 2 ≤ n) :
   cases hs : antStep^[48] (initState W) with
   | mk sx sy sd sg =>
     simp only [hs] at hx1 hy1 hd1 hmatch1 hout1
-    dsimp only [WindowMatches] at hmatch1
-    simp only [fwdState, AntState.mk.injEq]
+    dsimp only [q7] at hmatch1
+    simp only [q4, AntState.mk.injEq]
     refine ⟨by simpa using hx1, hy1, hd1, ?_⟩
     funext a b
     obtain ⟨hb_eq, hb_lt⟩ := zmod3_cases b
     by_cases ha : ∃ i : ℕ, i < 7 ∧ a = (-1 : ZMod W) + (i : ZMod W)
     · obtain ⟨i, hi, rfl⟩ := ha
       rw [hb_eq, hmatch1.2.2.2 i hi b.val hb_lt]
-      simp only [fwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt]
-      rw [neg_one_eq_natCast W (by omega)]
+      simp only [fwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt]
+      rw [q6 W (by omega)]
       interval_cases i
       · -- W - 1
         have h1 : ((W - 1 : ℕ) : ZMod W) + (0 : ℕ) = ((W - 1 : ℕ) : ZMod W) := by simp
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 1) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := W - 1) (b := 4) (by omega) (by omega) (by omega)
-        have hne5 := zmod_ne_of_lt (W := W) (a := W - 1) (b := 5) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 1) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := W - 1) (b := 4) (by omega) (by omega) (by omega)
+        have hne5 := q0 (W := W) (a := W - 1) (b := 5) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne4), if_neg (by simpa using hne5), if_pos rfl]
         rfl
       · -- 0
         have h1 : ((W - 1 : ℕ) : ZMod W) + (1 : ℕ) = 0 := by
-          rw [← neg_one_eq_natCast W (by omega)]; simp
+          rw [← q6 W (by omega)]; simp
         rw [h1, if_pos rfl]; rfl
       · -- 1
         have h1 : ((W - 1 : ℕ) : ZMod W) + (2 : ℕ) = ((1 : ℕ) : ZMod W) := by
-          rw [← neg_one_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q6 W (by omega)]; push_cast; ring
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := 1) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 1) (b := 4) (by omega) (by omega) (by omega)
-        have hne5 := zmod_ne_of_lt (W := W) (a := 1) (b := 5) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 1) (b := W - 1) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := 1) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 1) (b := 4) (by omega) (by omega) (by omega)
+        have hne5 := q0 (W := W) (a := 1) (b := 5) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 1) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne4), if_neg (by simpa using hne5), if_neg hneW]
         rfl
       · -- 2
         have h1 : ((W - 1 : ℕ) : ZMod W) + (3 : ℕ) = ((2 : ℕ) : ZMod W) := by
-          rw [← neg_one_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q6 W (by omega)]; push_cast; ring
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := 2) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 2) (b := 4) (by omega) (by omega) (by omega)
-        have hne5 := zmod_ne_of_lt (W := W) (a := 2) (b := 5) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 2) (b := W - 1) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := 2) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 2) (b := 4) (by omega) (by omega) (by omega)
+        have hne5 := q0 (W := W) (a := 2) (b := 5) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 2) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne4), if_neg (by simpa using hne5), if_neg hneW]
         rfl
       · -- 3
         have h1 : ((W - 1 : ℕ) : ZMod W) + (4 : ℕ) = ((3 : ℕ) : ZMod W) := by
-          rw [← neg_one_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q6 W (by omega)]; push_cast; ring
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3) (b := 4) (by omega) (by omega) (by omega)
-        have hne5 := zmod_ne_of_lt (W := W) (a := 3) (b := 5) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3) (b := W - 1) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := 3) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3) (b := 4) (by omega) (by omega) (by omega)
+        have hne5 := q0 (W := W) (a := 3) (b := 5) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne4), if_neg (by simpa using hne5), if_neg hneW]
         rfl
       · -- 4
         have h1 : ((W - 1 : ℕ) : ZMod W) + (5 : ℕ) = ((4 : ℕ) : ZMod W) := by
-          rw [← neg_one_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q6 W (by omega)]; push_cast; ring
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := 4) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := 4) (by omega) (by omega)
         rw [if_neg hne0, if_pos (by simp)]
         rfl
       · -- 5
         have h1 : ((W - 1 : ℕ) : ZMod W) + (6 : ℕ) = ((5 : ℕ) : ZMod W) := by
-          rw [← neg_one_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q6 W (by omega)]; push_cast; ring
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := 5) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 5) (b := 4) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := 5) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 5) (b := 4) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne4), if_pos (by simp)]
         rfl
     · push Not at ha
       rw [hout1 a ha b]
-      simp only [initState, fwdGrid, colMaskGrid]
+      simp only [initState, fwdGrid, q5]
       have hne0 : a ≠ 0 := by have := ha 1 (by omega); simpa using this
       have hne4 : a ≠ ((3 * 0 + 4 : ℕ) : ZMod W) := by
         have := ha 5 (by omega); intro h; apply this; rw [h]; push_cast; ring
@@ -638,81 +638,81 @@ private lemma start_phase {n : ℕ} (hn : 2 ≤ n) :
       rw [if_neg hne0, if_neg hne4, if_neg hne5, if_neg hneW, bitOf_zero]
 
 private lemma fwd_step {n k : ℕ} (hn : 2 ≤ n) (hk : k + 2 < n) :
-    antStep^[30] (fwdState n k) = fwdState n (k + 1) ∧
-    (∀ t : ℕ, 1 ≤ t → t ≤ 30 → (antStep^[t] (fwdState n k)).grid ≠ fun _ _ => false) := by
+    antStep^[30] (q4 n k) = q4 n (k + 1) ∧
+    (∀ t : ℕ, 1 ≤ t → t ≤ 30 → (antStep^[t] (q4 n k)).grid ≠ fun _ _ => false) := by
   set W := 3 * n + 1
   set base : ZMod W := ((3 * k + 4 : ℕ) : ZMod W)
   have hW5 : 5 ≤ W := by omega
-  have hmatch0 : WindowMatches base 5 fwdInit (fwdState n k) := by
-    refine ⟨by simp [fwdState, fwdInit, base], rfl, rfl, ?_⟩
+  have hmatch0 : q7 base 5 fwdInit (q4 n k) := by
+    refine ⟨by simp [q4, fwdInit, base], rfl, rfl, ?_⟩
     intro i hi y hy
-    simp only [fwdState, fwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hy, base]
-    rw [← Nat.cast_add, neg_one_eq_natCast W (by omega)]
+    simp only [q4, fwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hy, base]
+    rw [← Nat.cast_add, q6 W (by omega)]
     interval_cases i
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 0) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 3 * k + 4 + 0) (by omega) (by omega)
       rw [if_neg hne0, if_pos (by simp)]; rfl
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 1) (by omega) (by omega)
-      have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 1) (b := 3 * k + 4) (by omega) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 3 * k + 4 + 1) (by omega) (by omega)
+      have hne4 := q0 (W := W) (a := 3 * k + 4 + 1) (b := 3 * k + 4) (by omega) (by omega) (by omega)
       rw [if_neg hne0, if_neg hne4, if_pos (by push_cast; ring)]; rfl
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 2) (by omega) (by omega)
-      have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 2) (b := 3 * k + 4) (by omega) (by omega) (by omega)
-      have hne5 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 2) (b := 3 * k + 5) (by omega) (by omega) (by omega)
-      have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 2) (b := W - 1) (by omega) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 3 * k + 4 + 2) (by omega) (by omega)
+      have hne4 := q0 (W := W) (a := 3 * k + 4 + 2) (b := 3 * k + 4) (by omega) (by omega) (by omega)
+      have hne5 := q0 (W := W) (a := 3 * k + 4 + 2) (b := 3 * k + 5) (by omega) (by omega) (by omega)
+      have hneW := q0 (W := W) (a := 3 * k + 4 + 2) (b := W - 1) (by omega) (by omega) (by omega)
       rw [if_neg hne0, if_neg hne4, if_neg hne5, if_neg hneW]; rfl
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 3) (by omega) (by omega)
-      have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 3) (b := 3 * k + 4) (by omega) (by omega) (by omega)
-      have hne5 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 3) (b := 3 * k + 5) (by omega) (by omega) (by omega)
-      have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 3) (b := W - 1) (by omega) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 3 * k + 4 + 3) (by omega) (by omega)
+      have hne4 := q0 (W := W) (a := 3 * k + 4 + 3) (b := 3 * k + 4) (by omega) (by omega) (by omega)
+      have hne5 := q0 (W := W) (a := 3 * k + 4 + 3) (b := 3 * k + 5) (by omega) (by omega) (by omega)
+      have hneW := q0 (W := W) (a := 3 * k + 4 + 3) (b := W - 1) (by omega) (by omega) (by omega)
       rw [if_neg hne0, if_neg hne4, if_neg hne5, if_neg hneW]; rfl
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 4) (by omega) (by omega)
-      have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 4) (b := 3 * k + 4) (by omega) (by omega) (by omega)
-      have hne5 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 4) (b := 3 * k + 5) (by omega) (by omega) (by omega)
-      have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 4) (b := W - 1) (by omega) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 3 * k + 4 + 4) (by omega) (by omega)
+      have hne4 := q0 (W := W) (a := 3 * k + 4 + 4) (b := 3 * k + 4) (by omega) (by omega) (by omega)
+      have hne5 := q0 (W := W) (a := 3 * k + 4 + 4) (b := 3 * k + 5) (by omega) (by omega) (by omega)
+      have hneW := q0 (W := W) (a := 3 * k + 4 + 4) (b := W - 1) (by omega) (by omega) (by omega)
       rw [if_neg hne0, if_neg hne4, if_neg hne5, if_neg hneW]; rfl
   obtain ⟨hmatch1, hout1, hnz1⟩ := localRunNZ_sound hW5 base 30 fwdInit fwdEnd
-    (fwdState n k) valid_fwd hmatch0 run_fwd
+    (q4 n k) valid_fwd hmatch0 run_fwd
   refine ⟨?_, hnz1⟩
-  have hx1 : (antStep^[30] (fwdState n k)).x = ((3 * (k + 1) + 4 : ℕ) : ZMod W) := by
+  have hx1 : (antStep^[30] (q4 n k)).x = ((3 * (k + 1) + 4 : ℕ) : ZMod W) := by
     rw [hmatch1.1]; simp only [fwdEnd, base]; push_cast; ring
-  have hy1 : (antStep^[30] (fwdState n k)).y = 2 := by rw [hmatch1.2.1]; rfl
-  have hd1 : (antStep^[30] (fwdState n k)).dir = 3 := Fin.ext hmatch1.2.2.1
-  cases hs : antStep^[30] (fwdState n k) with
+  have hy1 : (antStep^[30] (q4 n k)).y = 2 := by rw [hmatch1.2.1]; rfl
+  have hd1 : (antStep^[30] (q4 n k)).dir = 3 := Fin.ext hmatch1.2.2.1
+  cases hs : antStep^[30] (q4 n k) with
   | mk sx sy sd sg =>
     simp only [hs] at hx1 hy1 hd1 hmatch1 hout1
-    dsimp only [WindowMatches] at hmatch1
-    simp only [fwdState, AntState.mk.injEq]
+    dsimp only [q7] at hmatch1
+    simp only [q4, AntState.mk.injEq]
     refine ⟨hx1, hy1, hd1, ?_⟩
     funext a b
     obtain ⟨hb_eq, hb_lt⟩ := zmod3_cases b
     by_cases ha : ∃ i : ℕ, i < 5 ∧ a = base + (i : ZMod W)
     · obtain ⟨i, hi, rfl⟩ := ha
       rw [hb_eq, hmatch1.2.2.2 i hi b.val hb_lt]
-      simp only [fwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt, base]
-      rw [← Nat.cast_add, neg_one_eq_natCast W (by omega)]
+      simp only [fwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt, base]
+      rw [← Nat.cast_add, q6 W (by omega)]
       interval_cases i
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 0) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 0) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
-        have hne5 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 0) (b := 3 * (k + 1) + 5) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 0) (b := W - 1) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 4 + 0) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3 * k + 4 + 0) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
+        have hne5 := q0 (W := W) (a := 3 * k + 4 + 0) (b := 3 * (k + 1) + 5) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 4 + 0) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne4, if_neg hne5, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 1) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 1) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
-        have hne5 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 1) (b := 3 * (k + 1) + 5) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 1) (b := W - 1) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 4 + 1) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3 * k + 4 + 1) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
+        have hne5 := q0 (W := W) (a := 3 * k + 4 + 1) (b := 3 * (k + 1) + 5) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 4 + 1) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne4, if_neg hne5, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 2) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 2) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
-        have hne5 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 2) (b := 3 * (k + 1) + 5) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 2) (b := W - 1) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 4 + 2) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3 * k + 4 + 2) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
+        have hne5 := q0 (W := W) (a := 3 * k + 4 + 2) (b := 3 * (k + 1) + 5) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 4 + 2) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne4, if_neg hne5, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 3) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 4 + 3) (by omega) (by omega)
         rw [if_neg hne0, if_pos (by push_cast; ring)]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 4 + 4) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 4 + 4) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 4 + 4) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3 * k + 4 + 4) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne4, if_pos (by push_cast; ring)]; rfl
     · push Not at ha
       rw [hout1 a ha b]
-      simp only [fwdState, fwdGrid, colMaskGrid]
+      simp only [q4, fwdGrid, q5]
       have hne4 : a ≠ ((3 * k + 4 : ℕ) : ZMod W) := by have := ha 0 (by omega); simpa [base] using this
       have hne5 : a ≠ ((3 * k + 5 : ℕ) : ZMod W) := by
         have := ha 1 (by omega); intro h; apply this; rw [h]; simp only [base]; push_cast; ring
@@ -726,8 +726,8 @@ private lemma fwd_step {n k : ℕ} (hn : 2 ≤ n) (hk : k + 2 < n) :
 
 private lemma fwd_iter {n : ℕ} (hn : 2 ≤ n) :
     ∀ k ≤ n - 2,
-      antStep^[30 * k] (fwdState n 0) = fwdState n k ∧
-      (∀ t : ℕ, 1 ≤ t → t ≤ 30 * k → (antStep^[t] (fwdState n 0)).grid ≠ fun _ _ => false) := by
+      antStep^[30 * k] (q4 n 0) = q4 n k ∧
+      (∀ t : ℕ, 1 ≤ t → t ≤ 30 * k → (antStep^[t] (q4 n 0)).grid ≠ fun _ _ => false) := by
   intro k
   induction k with
   | zero => intro _; exact ⟨rfl, fun t ht1 ht2 => by omega⟩
@@ -744,239 +744,239 @@ private lemma fwd_iter {n : ℕ} (hn : 2 ≤ n) :
         exact hnz_step (t - 30 * k) (by omega) (by omega)
 
 private lemma bounce_phase {n : ℕ} (hn : 2 ≤ n) :
-    antStep^[40] (fwdState n (n - 2)) = bwdState n (n - 2) ∧
+    antStep^[40] (q4 n (n - 2)) = q3 n (n - 2) ∧
     (∀ t : ℕ, 1 ≤ t → t ≤ 40 →
-      (antStep^[t] (fwdState n (n - 2))).grid ≠ fun _ _ => false) := by
+      (antStep^[t] (q4 n (n - 2))).grid ≠ fun _ _ => false) := by
   set W := 3 * n + 1
   set base : ZMod W := (-4 : ZMod W)
   have hW6 : 6 ≤ W := by omega
   have h3n2 : 3 * (n - 2) + 4 = W - 3 := by omega
   have h3n1 : 3 * (n - 2) + 5 = W - 2 := by omega
   have h3n3 : 3 * (n - 2) + 3 = W - 4 := by omega
-  have hmatch0 : WindowMatches base 6 bncInit (fwdState n (n - 2)) := by
+  have hmatch0 : q7 base 6 bncInit (q4 n (n - 2)) := by
     refine ⟨?_, rfl, rfl, ?_⟩
-    · simp only [fwdState, bncInit, base, h3n2]
-      rw [neg_four_eq_natCast W (by omega), ← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
+    · simp only [q4, bncInit, base, h3n2]
+      rw [q2 W (by omega), ← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
     · intro i hi y hy
-      simp only [fwdState, fwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hy,
+      simp only [q4, fwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hy,
         base, h3n2, h3n1]
-      rw [neg_four_eq_natCast W (by omega), neg_one_eq_natCast W (by omega)]
+      rw [q2 W (by omega), q6 W (by omega)]
       interval_cases i
       · -- W - 4
         have h1 : ((W - 4 : ℕ) : ZMod W) + (0 : ℕ) = ((W - 4 : ℕ) : ZMod W) := by simp
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 4) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := W - 4) (b := W - 3) (by omega) (by omega) (by omega)
-        have hne2 := zmod_ne_of_lt (W := W) (a := W - 4) (b := W - 2) (by omega) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := W - 4) (b := W - 1) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 4) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := W - 4) (b := W - 3) (by omega) (by omega) (by omega)
+        have hne2 := q0 (W := W) (a := W - 4) (b := W - 2) (by omega) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := W - 4) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne3, if_neg hne2, if_neg hne1]; rfl
       · -- W - 3
         have h1 : ((W - 4 : ℕ) : ZMod W) + (1 : ℕ) = ((W - 3 : ℕ) : ZMod W) := by
           rw [← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 3) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 3) (by omega) (by omega)
         rw [if_neg hne0, if_pos rfl]; rfl
       · -- W - 2
         have h1 : ((W - 4 : ℕ) : ZMod W) + (2 : ℕ) = ((W - 2 : ℕ) : ZMod W) := by
           rw [← Nat.cast_add, show W - 4 + 2 = W - 2 by omega]
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 2) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := W - 2) (b := W - 3) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 2) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := W - 2) (b := W - 3) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne3, if_pos rfl]; rfl
       · -- W - 1
         have h1 : ((W - 4 : ℕ) : ZMod W) + (3 : ℕ) = ((W - 1 : ℕ) : ZMod W) := by
           rw [← Nat.cast_add, show W - 4 + 3 = W - 1 by omega]
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 1) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := W - 1) (b := W - 3) (by omega) (by omega) (by omega)
-        have hne2 := zmod_ne_of_lt (W := W) (a := W - 1) (b := W - 2) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 1) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := W - 1) (b := W - 3) (by omega) (by omega) (by omega)
+        have hne2 := q0 (W := W) (a := W - 1) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne3, if_neg hne2, if_pos rfl]; rfl
       · -- 0
         have h1 : ((W - 4 : ℕ) : ZMod W) + (4 : ℕ) = 0 := by
-          rw [← neg_four_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q2 W (by omega)]; push_cast; ring
         rw [h1, if_pos rfl]; rfl
       · -- 1
         have h1 : ((W - 4 : ℕ) : ZMod W) + (5 : ℕ) = ((1 : ℕ) : ZMod W) := by
-          rw [← neg_four_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q2 W (by omega)]; push_cast; ring
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := 1) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := 1) (b := W - 3) (by omega) (by omega) (by omega)
-        have hne2 := zmod_ne_of_lt (W := W) (a := 1) (b := W - 2) (by omega) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 1) (b := W - 1) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := 1) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := 1) (b := W - 3) (by omega) (by omega) (by omega)
+        have hne2 := q0 (W := W) (a := 1) (b := W - 2) (by omega) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 1) (b := W - 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg hne3, if_neg hne2, if_neg hne1]; rfl
   obtain ⟨hmatch1, hout1, hnz1⟩ := localRunNZ_sound hW6 base 40 bncInit bncEnd
-    (fwdState n (n - 2)) valid_bnc hmatch0 run_bnc
+    (q4 n (n - 2)) valid_bnc hmatch0 run_bnc
   refine ⟨?_, hnz1⟩
-  have hx1 : (antStep^[40] (fwdState n (n - 2))).x = ((3 * (n - 2) + 4 : ℕ) : ZMod W) := by
+  have hx1 : (antStep^[40] (q4 n (n - 2))).x = ((3 * (n - 2) + 4 : ℕ) : ZMod W) := by
     rw [hmatch1.1, h3n2]; simp only [bncEnd, base]
-    rw [neg_four_eq_natCast W (by omega), ← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
-  have hy1 : (antStep^[40] (fwdState n (n - 2))).y = 0 := by rw [hmatch1.2.1]; rfl
-  have hd1 : (antStep^[40] (fwdState n (n - 2))).dir = 3 := Fin.ext hmatch1.2.2.1
-  cases hs : antStep^[40] (fwdState n (n - 2)) with
+    rw [q2 W (by omega), ← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
+  have hy1 : (antStep^[40] (q4 n (n - 2))).y = 0 := by rw [hmatch1.2.1]; rfl
+  have hd1 : (antStep^[40] (q4 n (n - 2))).dir = 3 := Fin.ext hmatch1.2.2.1
+  cases hs : antStep^[40] (q4 n (n - 2)) with
   | mk sx sy sd sg =>
     simp only [hs] at hx1 hy1 hd1 hmatch1 hout1
-    dsimp only [WindowMatches] at hmatch1
-    simp only [bwdState, AntState.mk.injEq]
+    dsimp only [q7] at hmatch1
+    simp only [q3, AntState.mk.injEq]
     refine ⟨hx1, hy1, hd1, ?_⟩
     funext a b
     obtain ⟨hb_eq, hb_lt⟩ := zmod3_cases b
     by_cases ha : ∃ i : ℕ, i < 6 ∧ a = base + (i : ZMod W)
     · obtain ⟨i, hi, rfl⟩ := ha
       rw [hb_eq, hmatch1.2.2.2 i hi b.val hb_lt]
-      simp only [bwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt,
+      simp only [bwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt,
         base, h3n3, h3n2]
-      simp only [neg_four_eq_natCast W (by omega), neg_two_eq_natCast W (by omega)]
+      simp only [q2 W (by omega), q10 W (by omega)]
       interval_cases i
       · -- W - 4
         have h1 : ((W - 4 : ℕ) : ZMod W) + (0 : ℕ) = ((W - 4 : ℕ) : ZMod W) := by simp
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 4) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := W - 4) (b := 1) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 4) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := W - 4) (b := 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_pos rfl]; rfl
       · -- W - 3
         have h1 : ((W - 4 : ℕ) : ZMod W) + (1 : ℕ) = ((W - 3 : ℕ) : ZMod W) := by
           rw [← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 3) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := W - 3) (b := 1) (by omega) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := W - 3) (b := W - 4) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 3) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := W - 3) (b := 1) (by omega) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := W - 3) (b := W - 4) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne4, if_pos rfl]; rfl
       · -- W - 2
         have h1 : ((W - 4 : ℕ) : ZMod W) + (2 : ℕ) = ((W - 2 : ℕ) : ZMod W) := by
           rw [← Nat.cast_add, show W - 4 + 2 = W - 2 by omega]
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 2) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := W - 2) (b := 1) (by omega) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := W - 2) (b := W - 4) (by omega) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := W - 2) (b := W - 3) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 2) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := W - 2) (b := 1) (by omega) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := W - 2) (b := W - 4) (by omega) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := W - 2) (b := W - 3) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne4, if_neg hne3, if_pos rfl]; rfl
       · -- W - 1
         have h1 : ((W - 4 : ℕ) : ZMod W) + (3 : ℕ) = ((W - 1 : ℕ) : ZMod W) := by
           rw [← Nat.cast_add, show W - 4 + 3 = W - 1 by omega]
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := W - 1) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := W - 1) (b := 1) (by omega) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := W - 1) (b := W - 4) (by omega) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := W - 1) (b := W - 3) (by omega) (by omega) (by omega)
-        have hne2 := zmod_ne_of_lt (W := W) (a := W - 1) (b := W - 2) (by omega) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := W - 1) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := W - 1) (b := 1) (by omega) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := W - 1) (b := W - 4) (by omega) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := W - 1) (b := W - 3) (by omega) (by omega) (by omega)
+        have hne2 := q0 (W := W) (a := W - 1) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne4, if_neg hne3, if_neg hne2]; rfl
       · -- 0
         have h1 : ((W - 4 : ℕ) : ZMod W) + (4 : ℕ) = 0 := by
-          rw [← neg_four_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q2 W (by omega)]; push_cast; ring
         rw [h1, if_pos rfl]; rfl
       · -- 1
         have h1 : ((W - 4 : ℕ) : ZMod W) + (5 : ℕ) = ((1 : ℕ) : ZMod W) := by
-          rw [← neg_four_eq_natCast W (by omega)]; push_cast; ring
+          rw [← q2 W (by omega)]; push_cast; ring
         rw [h1]
-        have hne0 := zmod_ne_zero_of_lt (W := W) (a := 1) (by omega) (by omega)
+        have hne0 := q1 (W := W) (a := 1) (by omega) (by omega)
         rw [if_neg hne0, if_pos (by simp)]; rfl
     · push Not at ha
       rw [hout1 a ha b]
-      simp only [fwdState, fwdGrid, bwdGrid, colMaskGrid, h3n3, h3n2, h3n1]
+      simp only [q4, fwdGrid, bwdGrid, q5, h3n3, h3n2, h3n1]
       have hne0 : a ≠ 0 := by have := ha 4 (by omega); intro h; apply this; rw [h]; simp [base]
       have hne1 : a ≠ 1 := by have := ha 5 (by omega); intro h; apply this; rw [h]; simp [base]; ring
       have hne4 : a ≠ ((W - 4 : ℕ) : ZMod W) := by
-        have := ha 0 (by omega); intro h; apply this; rw [h, ← neg_four_eq_natCast W (by omega)]; simp [base]
+        have := ha 0 (by omega); intro h; apply this; rw [h, ← q2 W (by omega)]; simp [base]
       have hne3 : a ≠ ((W - 3 : ℕ) : ZMod W) := by
         have := ha 1 (by omega); intro h; apply this; rw [h]; simp only [base]
-        rw [neg_four_eq_natCast W (by omega), ← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
+        rw [q2 W (by omega), ← Nat.cast_add, show W - 4 + 1 = W - 3 by omega]
       have hne2 : a ≠ ((W - 2 : ℕ) : ZMod W) := by
         have := ha 2 (by omega); intro h; apply this; rw [h]; simp only [base]
-        rw [neg_four_eq_natCast W (by omega), ← Nat.cast_add, show W - 4 + 2 = W - 2 by omega]
+        rw [q2 W (by omega), ← Nat.cast_add, show W - 4 + 2 = W - 2 by omega]
       have hne1' : a ≠ (-1 : ZMod W) := by
         have := ha 3 (by omega); intro h; apply this; rw [h]; simp only [base]; push_cast; ring
       have hne2' : a ≠ (-2 : ZMod W) := by
-        rw [neg_two_eq_natCast W (by omega)]; exact hne2
+        rw [q10 W (by omega)]; exact hne2
       rw [if_neg hne0, if_neg hne3, if_neg hne2, if_neg hne1',
         if_neg hne0, if_neg hne1, if_neg hne4, if_neg hne3, if_neg hne2']
 
 private lemma bwd_step {n k : ℕ} (hn : 2 ≤ n) (hk : k + 2 < n) :
-    antStep^[18] (bwdState n (k + 1)) = bwdState n k ∧
-    (∀ t : ℕ, 1 ≤ t → t ≤ 18 → (antStep^[t] (bwdState n (k + 1))).grid ≠ fun _ _ => false) := by
+    antStep^[18] (q3 n (k + 1)) = q3 n k ∧
+    (∀ t : ℕ, 1 ≤ t → t ≤ 18 → (antStep^[t] (q3 n (k + 1))).grid ≠ fun _ _ => false) := by
   set W := 3 * n + 1
   set base : ZMod W := ((3 * k + 3 : ℕ) : ZMod W)
   have hW5 : 5 ≤ W := by omega
-  have hmatch0 : WindowMatches base 5 bwdInit (bwdState n (k + 1)) := by
+  have hmatch0 : q7 base 5 bwdInit (q3 n (k + 1)) := by
     refine ⟨?_, rfl, rfl, ?_⟩
-    · simp only [bwdState, bwdInit, base]; push_cast; ring
+    · simp only [q3, bwdInit, base]; push_cast; ring
     · intro i hi y hy
-      simp only [bwdState, bwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hy, base]
-      rw [← Nat.cast_add, neg_two_eq_natCast W (by omega)]
+      simp only [q3, bwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hy, base]
+      rw [← Nat.cast_add, q10 W (by omega)]
       interval_cases i
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 0) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 0) (b := 1) (by omega) (by omega) (by omega)
-        have hne6 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 0) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
-        have hne7 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 0) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 0) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 0) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 0) (b := 1) (by omega) (by omega) (by omega)
+        have hne6 := q0 (W := W) (a := 3 * k + 3 + 0) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
+        have hne7 := q0 (W := W) (a := 3 * k + 3 + 0) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 3 + 0) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne6, if_neg hne7, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 1) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 1) (b := 1) (by omega) (by omega) (by omega)
-        have hne6 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 1) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
-        have hne7 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 1) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 1) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 1) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 1) (b := 1) (by omega) (by omega) (by omega)
+        have hne6 := q0 (W := W) (a := 3 * k + 3 + 1) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
+        have hne7 := q0 (W := W) (a := 3 * k + 3 + 1) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 3 + 1) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne6, if_neg hne7, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 2) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := 1) (by omega) (by omega) (by omega)
-        have hne6 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
-        have hne7 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 2) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 2) (b := 1) (by omega) (by omega) (by omega)
+        have hne6 := q0 (W := W) (a := 3 * k + 3 + 2) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
+        have hne7 := q0 (W := W) (a := 3 * k + 3 + 2) (b := 3 * (k + 1) + 4) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 3 + 2) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne6, if_neg hne7, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 3) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 3) (b := 1) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 3) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 3) (b := 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_pos (by push_cast; ring)]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 4) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 4) (b := 1) (by omega) (by omega) (by omega)
-        have hne6 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 4) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 4) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 4) (b := 1) (by omega) (by omega) (by omega)
+        have hne6 := q0 (W := W) (a := 3 * k + 3 + 4) (b := 3 * (k + 1) + 3) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne6, if_pos (by push_cast; ring)]; rfl
   obtain ⟨hmatch1, hout1, hnz1⟩ := localRunNZ_sound hW5 base 18 bwdInit bwdEnd
-    (bwdState n (k + 1)) valid_bwd hmatch0 run_bwd
+    (q3 n (k + 1)) valid_bwd hmatch0 run_bwd
   refine ⟨?_, hnz1⟩
-  have hx1 : (antStep^[18] (bwdState n (k + 1))).x = ((3 * k + 4 : ℕ) : ZMod W) := by
+  have hx1 : (antStep^[18] (q3 n (k + 1))).x = ((3 * k + 4 : ℕ) : ZMod W) := by
     rw [hmatch1.1]; simp only [bwdEnd, base]; push_cast; ring
-  have hy1 : (antStep^[18] (bwdState n (k + 1))).y = 0 := by rw [hmatch1.2.1]; rfl
-  have hd1 : (antStep^[18] (bwdState n (k + 1))).dir = 3 := Fin.ext hmatch1.2.2.1
-  cases hs : antStep^[18] (bwdState n (k + 1)) with
+  have hy1 : (antStep^[18] (q3 n (k + 1))).y = 0 := by rw [hmatch1.2.1]; rfl
+  have hd1 : (antStep^[18] (q3 n (k + 1))).dir = 3 := Fin.ext hmatch1.2.2.1
+  cases hs : antStep^[18] (q3 n (k + 1)) with
   | mk sx sy sd sg =>
     simp only [hs] at hx1 hy1 hd1 hmatch1 hout1
-    dsimp only [WindowMatches] at hmatch1
-    simp only [bwdState, AntState.mk.injEq]
+    dsimp only [q7] at hmatch1
+    simp only [q3, AntState.mk.injEq]
     refine ⟨hx1, hy1, hd1, ?_⟩
     funext a b
     obtain ⟨hb_eq, hb_lt⟩ := zmod3_cases b
     by_cases ha : ∃ i : ℕ, i < 5 ∧ a = base + (i : ZMod W)
     · obtain ⟨i, hi, rfl⟩ := ha
       rw [hb_eq, hmatch1.2.2.2 i hi b.val hb_lt]
-      simp only [bwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt, base]
-      rw [← Nat.cast_add, neg_two_eq_natCast W (by omega)]
+      simp only [bwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt, base]
+      rw [← Nat.cast_add, q10 W (by omega)]
       interval_cases i
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 0) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 0) (b := 1) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 0) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 0) (b := 1) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_pos (by simp)]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 1) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 1) (b := 1) (by omega) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 1) (b := 3 * k + 3) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 1) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 1) (b := 1) (by omega) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := 3 * k + 3 + 1) (b := 3 * k + 3) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne3, if_pos (by push_cast; ring)]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 2) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := 1) (by omega) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := 3 * k + 3) (by omega) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := 3 * k + 4) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 2) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 2) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 2) (b := 1) (by omega) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := 3 * k + 3 + 2) (b := 3 * k + 3) (by omega) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3 * k + 3 + 2) (b := 3 * k + 4) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 3 + 2) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne3, if_neg hne4, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 3) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 3) (b := 1) (by omega) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 3) (b := 3 * k + 3) (by omega) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 3) (b := 3 * k + 4) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 3) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 3) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 3) (b := 1) (by omega) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := 3 * k + 3 + 3) (b := 3 * k + 3) (by omega) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3 * k + 3 + 3) (b := 3 * k + 4) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 3 + 3) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne3, if_neg hne4, if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3 * k + 3 + 4) (by omega) (by omega)
-        have hne1 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 4) (b := 1) (by omega) (by omega) (by omega)
-        have hne3 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 4) (b := 3 * k + 3) (by omega) (by omega) (by omega)
-        have hne4 := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 4) (b := 3 * k + 4) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3 * k + 3 + 4) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3 * k + 3 + 4) (by omega) (by omega)
+        have hne1 := q0 (W := W) (a := 3 * k + 3 + 4) (b := 1) (by omega) (by omega) (by omega)
+        have hne3 := q0 (W := W) (a := 3 * k + 3 + 4) (b := 3 * k + 3) (by omega) (by omega) (by omega)
+        have hne4 := q0 (W := W) (a := 3 * k + 3 + 4) (b := 3 * k + 4) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3 * k + 3 + 4) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne1), if_neg hne3, if_neg hne4, if_neg hneW]; rfl
     · push Not at ha
       rw [hout1 a ha b]
-      simp only [bwdState, bwdGrid, colMaskGrid]
+      simp only [q3, bwdGrid, q5]
       have hne3 : a ≠ ((3 * k + 3 : ℕ) : ZMod W) := by have := ha 0 (by omega); simpa [base] using this
       have hne4 : a ≠ ((3 * k + 4 : ℕ) : ZMod W) := by
         have := ha 1 (by omega); intro h; apply this; rw [h]; simp only [base]; push_cast; ring
@@ -993,8 +993,8 @@ private lemma bwd_step {n k : ℕ} (hn : 2 ≤ n) (hk : k + 2 < n) :
 
 private lemma bwd_iter {n : ℕ} (hn : 2 ≤ n) :
     ∀ k ≤ n - 2,
-      antStep^[18 * k] (bwdState n k) = bwdState n 0 ∧
-      (∀ t : ℕ, 1 ≤ t → t ≤ 18 * k → (antStep^[t] (bwdState n k)).grid ≠ fun _ _ => false) := by
+      antStep^[18 * k] (q3 n k) = q3 n 0 ∧
+      (∀ t : ℕ, 1 ≤ t → t ≤ 18 * k → (antStep^[t] (q3 n k)).grid ≠ fun _ _ => false) := by
   intro k
   induction k with
   | zero => intro _; exact ⟨rfl, fun t ht1 ht2 => by omega⟩
@@ -1011,43 +1011,43 @@ private lemma bwd_iter {n : ℕ} (hn : 2 ≤ n) :
         exact hnz_rest (t - 18) (by omega) (by omega)
 
 private lemma finish_phase {n : ℕ} (hn : 2 ≤ n) :
-    antStep^[16] (bwdState n 0) = halfState n ∧
-    (∀ t : ℕ, 1 ≤ t → t ≤ 16 → (antStep^[t] (bwdState n 0)).grid ≠ fun _ _ => false) := by
+    antStep^[16] (q3 n 0) = halfState n ∧
+    (∀ t : ℕ, 1 ≤ t → t ≤ 16 → (antStep^[t] (q3 n 0)).grid ≠ fun _ _ => false) := by
   set W := 3 * n + 1
   have hW5 : 5 ≤ W := by omega
-  have hmatch0 : WindowMatches (0 : ZMod W) 5 finInit (bwdState n 0) := by
-    refine ⟨by simp [bwdState, finInit], rfl, rfl, ?_⟩
+  have hmatch0 : q7 (0 : ZMod W) 5 finInit (q3 n 0) := by
+    refine ⟨by simp [q3, finInit], rfl, rfl, ?_⟩
     intro i hi y hy
-    simp only [bwdState, bwdGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hy, zero_add]
-    rw [neg_two_eq_natCast W (by omega)]
+    simp only [q3, bwdGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hy, zero_add]
+    rw [q10 W (by omega)]
     interval_cases i
     · simp [finInit]
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 1) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 1) (by omega) (by omega)
       rw [if_neg hne0, if_pos (by simp)]; rfl
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 2) (by omega) (by omega)
-      have hne1 := zmod_ne_of_lt (W := W) (a := 2) (b := 1) (by omega) (by omega) (by omega)
-      have hne3 := zmod_ne_of_lt (W := W) (a := 2) (b := 3) (by omega) (by omega) (by omega)
-      have hne4 := zmod_ne_of_lt (W := W) (a := 2) (b := 4) (by omega) (by omega) (by omega)
-      have hneW := zmod_ne_of_lt (W := W) (a := 2) (b := W - 2) (by omega) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 2) (by omega) (by omega)
+      have hne1 := q0 (W := W) (a := 2) (b := 1) (by omega) (by omega) (by omega)
+      have hne3 := q0 (W := W) (a := 2) (b := 3) (by omega) (by omega) (by omega)
+      have hne4 := q0 (W := W) (a := 2) (b := 4) (by omega) (by omega) (by omega)
+      have hneW := q0 (W := W) (a := 2) (b := W - 2) (by omega) (by omega) (by omega)
       rw [if_neg hne0, if_neg (by simpa using hne1), if_neg (by simpa using hne3),
         if_neg (by simpa using hne4), if_neg hneW]; rfl
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3) (by omega) (by omega)
-      have hne1 := zmod_ne_of_lt (W := W) (a := 3) (b := 1) (by omega) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 3) (by omega) (by omega)
+      have hne1 := q0 (W := W) (a := 3) (b := 1) (by omega) (by omega) (by omega)
       rw [if_neg hne0, if_neg (by simpa using hne1), if_pos (by simp)]; rfl
-    · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 4) (by omega) (by omega)
-      have hne1 := zmod_ne_of_lt (W := W) (a := 4) (b := 1) (by omega) (by omega) (by omega)
-      have hne3 := zmod_ne_of_lt (W := W) (a := 4) (b := 3) (by omega) (by omega) (by omega)
+    · have hne0 := q1 (W := W) (a := 4) (by omega) (by omega)
+      have hne1 := q0 (W := W) (a := 4) (b := 1) (by omega) (by omega) (by omega)
+      have hne3 := q0 (W := W) (a := 4) (b := 3) (by omega) (by omega) (by omega)
       rw [if_neg hne0, if_neg (by simpa using hne1), if_neg (by simpa using hne3), if_pos (by simp)]; rfl
   obtain ⟨hmatch1, hout1, hnz1⟩ := localRunNZ_sound hW5 (0 : ZMod W) 16 finInit finEnd
-    (bwdState n 0) valid_fin hmatch0 run_fin
+    (q3 n 0) valid_fin hmatch0 run_fin
   refine ⟨?_, hnz1⟩
-  have hx1 : (antStep^[16] (bwdState n 0)).x = 0 := by rw [hmatch1.1]; simp [finEnd]
-  have hy1 : (antStep^[16] (bwdState n 0)).y = 2 := by rw [hmatch1.2.1]; rfl
-  have hd1 : (antStep^[16] (bwdState n 0)).dir = 3 := Fin.ext hmatch1.2.2.1
-  cases hs : antStep^[16] (bwdState n 0) with
+  have hx1 : (antStep^[16] (q3 n 0)).x = 0 := by rw [hmatch1.1]; simp [finEnd]
+  have hy1 : (antStep^[16] (q3 n 0)).y = 2 := by rw [hmatch1.2.1]; rfl
+  have hd1 : (antStep^[16] (q3 n 0)).dir = 3 := Fin.ext hmatch1.2.2.1
+  cases hs : antStep^[16] (q3 n 0) with
   | mk sx sy sd sg =>
     simp only [hs] at hx1 hy1 hd1 hmatch1 hout1
-    dsimp only [WindowMatches] at hmatch1
+    dsimp only [q7] at hmatch1
     simp only [halfState, AntState.mk.injEq]
     refine ⟨hx1, hy1, hd1, ?_⟩
     funext a b
@@ -1055,27 +1055,27 @@ private lemma finish_phase {n : ℕ} (hn : 2 ≤ n) :
     by_cases ha : ∃ i : ℕ, i < 5 ∧ a = (0 : ZMod W) + (i : ZMod W)
     · obtain ⟨i, hi, rfl⟩ := ha
       rw [hb_eq, hmatch1.2.2.2 i hi b.val hb_lt]
-      simp only [halfGrid, colMaskGrid, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt, zero_add]
-      rw [neg_two_eq_natCast W (by omega)]
+      simp only [halfGrid, q5, ZMod.val_natCast, Nat.mod_eq_of_lt hb_lt, zero_add]
+      rw [q10 W (by omega)]
       interval_cases i
       · simp [finEnd]
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 1) (by omega) (by omega)
-        have hne2 := zmod_ne_of_lt (W := W) (a := 1) (b := 2) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 1) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 1) (by omega) (by omega)
+        have hne2 := q0 (W := W) (a := 1) (b := 2) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 1) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne2), if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 2) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 2) (by omega) (by omega)
         rw [if_neg hne0, if_pos (by simp)]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 3) (by omega) (by omega)
-        have hne2 := zmod_ne_of_lt (W := W) (a := 3) (b := 2) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 3) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 3) (by omega) (by omega)
+        have hne2 := q0 (W := W) (a := 3) (b := 2) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 3) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne2), if_neg hneW]; rfl
-      · have hne0 := zmod_ne_zero_of_lt (W := W) (a := 4) (by omega) (by omega)
-        have hne2 := zmod_ne_of_lt (W := W) (a := 4) (b := 2) (by omega) (by omega) (by omega)
-        have hneW := zmod_ne_of_lt (W := W) (a := 4) (b := W - 2) (by omega) (by omega) (by omega)
+      · have hne0 := q1 (W := W) (a := 4) (by omega) (by omega)
+        have hne2 := q0 (W := W) (a := 4) (b := 2) (by omega) (by omega) (by omega)
+        have hneW := q0 (W := W) (a := 4) (b := W - 2) (by omega) (by omega) (by omega)
         rw [if_neg hne0, if_neg (by simpa using hne2), if_neg hneW]; rfl
     · push Not at ha
       rw [hout1 a ha b]
-      simp only [bwdState, bwdGrid, halfGrid, colMaskGrid]
+      simp only [q3, bwdGrid, halfGrid, q5]
       have hne0 : a ≠ 0 := by have := ha 0 (by omega); simpa using this
       have hne1 : a ≠ 1 := by have := ha 1 (by omega); simpa using this
       have hne2 : a ≠ 2 := by have := ha 2 (by omega); simpa using this
@@ -1084,24 +1084,24 @@ private lemma finish_phase {n : ℕ} (hn : 2 ≤ n) :
       rw [if_neg hne0, if_neg hne1, if_neg hne3, if_neg hne4, if_neg hne0, if_neg hne2]
 
 private lemma revRot180_halfState {n : ℕ} (hn : 2 ≤ n) :
-    revRot180 (halfState n) = halfState n := by
+    q9 (halfState n) = halfState n := by
   set W := 3 * n + 1
-  simp only [revRot180, halfState, AntState.mk.injEq]
+  simp only [q9, halfState, AntState.mk.injEq]
   refine ⟨?_, ?_, trivial, ?_⟩
   · have : dx W 3 = 0 := rfl
     rw [this]; ring
   · have : dy 3 = -1 := by decide
     rw [this]; decide
   · funext a b
-    simp only [halfGrid, colMaskGrid]
+    simp only [halfGrid, q5]
     have h2ne : (2 : ZMod W) ≠ -2 := by
-      rw [neg_two_eq_natCast W (by omega)]
-      exact zmod_ne_of_lt (W := W) (a := 2) (b := W - 2) (by omega) (by omega) (by omega)
+      rw [q10 W (by omega)]
+      exact q0 (W := W) (a := 2) (b := W - 2) (by omega) (by omega) (by omega)
     have h2ne0 : (2 : ZMod W) ≠ 0 :=
-      zmod_ne_zero_of_lt (W := W) (a := 2) (by omega) (by omega)
+      q1 (W := W) (a := 2) (by omega) (by omega)
     have hm2ne0 : (-2 : ZMod W) ≠ 0 := by
-      rw [neg_two_eq_natCast W (by omega)]
-      exact zmod_ne_zero_of_lt (W := W) (a := W - 2) (by omega) (by omega)
+      rw [q10 W (by omega)]
+      exact q1 (W := W) (a := W - 2) (by omega) (by omega)
     by_cases ha0 : a = 0
     · subst ha0
       simp only [neg_zero, ↓reduceIte]
@@ -1131,11 +1131,11 @@ private lemma half_trajectory {n : ℕ} (hn : 2 ≤ n) :
   obtain ⟨h3, hnz3⟩ := bounce_phase hn
   obtain ⟨h4, hnz4⟩ := bwd_iter hn (n - 2) le_rfl
   obtain ⟨h5, hnz5⟩ := finish_phase hn
-  have h12 : antStep^[30 * n - 12] (initState (3 * n + 1)) = fwdState n (n - 2) := by
+  have h12 : antStep^[30 * n - 12] (initState (3 * n + 1)) = q4 n (n - 2) := by
     rw [show 30 * n - 12 = 30 * (n - 2) + 48 by omega, Function.iterate_add_apply, h1, h2]
-  have h123 : antStep^[30 * n + 28] (initState (3 * n + 1)) = bwdState n (n - 2) := by
+  have h123 : antStep^[30 * n + 28] (initState (3 * n + 1)) = q3 n (n - 2) := by
     rw [show 30 * n + 28 = 40 + (30 * n - 12) by omega, Function.iterate_add_apply, h12, h3]
-  have h1234 : antStep^[48 * n - 8] (initState (3 * n + 1)) = bwdState n 0 := by
+  have h1234 : antStep^[48 * n - 8] (initState (3 * n + 1)) = q3 n 0 := by
     rw [show 48 * n - 8 = 18 * (n - 2) + (30 * n + 28) by omega, Function.iterate_add_apply, h123, h4]
   have h12345 : antStep^[48 * n + 8] (initState (3 * n + 1)) = halfState n := by
     rw [show 48 * n + 8 = 16 + (48 * n - 8) by omega, Function.iterate_add_apply, h1234, h5]
@@ -1157,7 +1157,7 @@ private lemma half_trajectory {n : ℕ} (hn : 2 ≤ n) :
 theorem solve : type_of% @OMA.S_oeis_a386970.main := by
   intro n hn
   obtain ⟨hhalf, hnz⟩ := half_trajectory hn
-  have hfix : revRot180 (antStep^[48 * n + 8] (initState (3 * n + 1))) =
+  have hfix : q9 (antStep^[48 * n + 8] (initState (3 * n + 1))) =
       antStep^[48 * n + 8] (initState (3 * n + 1)) := by
     rw [hhalf]
     exact revRot180_halfState hn

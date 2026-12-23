@@ -1,55 +1,52 @@
 import OMAStatements.S_mo_489163
-import Mathlib
 
-/-!
-Almost surely a X + b Y ≤ (a + b) max(X, Y) ≤ max(X, Y). Composing with the bounded increasing map
-arctan, the two sides have equal integrals, so the nonnegative difference vanishes a.e. and
-max(X, Y) = a X + b Y a.e. A pointwise computation then gives X = Y, and X = 0 when a + b < 1.
--/
+open MeasureTheory ProbabilityTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_489163.main := by
   intro Ω _ μ _ X Y a b ha hb hnn hid hab
-  have key : ∀ x y : ℝ, 0 ≤ x → 0 ≤ y → max x y = a * x + b * y →
-      x = y ∧ (a + b < 1 → x = 0) := by
-    intro x y hx hy h
-    have hxy : x = y := by
-      rcases le_total x y with hxy | hxy
-      · rw [max_eq_right hxy] at h
-        nlinarith [mul_nonneg hy (sub_nonneg.2 hab)]
-      · rw [max_eq_left hxy] at h
-        nlinarith [mul_nonneg hx (sub_nonneg.2 hab)]
-    refine ⟨hxy, fun hlt => ?_⟩
-    subst hxy
-    rw [max_self] at h
+  set M : Ω → ℝ := fun ω => max (X ω) (Y ω) with hM
+  set S : Ω → ℝ := fun ω => a * X ω + b * Y ω with hS
+  have hSM : ∀ᵐ ω ∂μ, S ω ≤ M ω := by
+    filter_upwards [hnn] with ω ⟨hx, hy⟩
+    simp only [hS, hM]
+    have h1 : X ω ≤ max (X ω) (Y ω) := le_max_left _ _
+    have h2 : Y ω ≤ max (X ω) (Y ω) := le_max_right _ _
+    have h3 : 0 ≤ max (X ω) (Y ω) := hx.trans h1
     nlinarith
-  have hle : ∀ᵐ ω ∂μ, a * X ω + b * Y ω ≤ max (X ω) (Y ω) := by
-    filter_upwards [hnn] with ω hω
-    have h1 := le_max_left (X ω) (Y ω)
-    have h2 := le_max_right (X ω) (Y ω)
-    nlinarith [mul_le_mul_of_nonneg_left h1 ha.le, mul_le_mul_of_nonneg_left h2 hb.le,
-      mul_nonneg (hω.1.trans h1) (sub_nonneg.2 hab)]
-  have hbd : ∀ x : ℝ, ‖Real.arctan x‖ ≤ Real.pi / 2 := fun x => by
-    rw [Real.norm_eq_abs, abs_le]
-    exact ⟨(Real.neg_pi_div_two_lt_arctan x).le, (Real.arctan_lt_pi_div_two x).le⟩
-  have h2 := hid.comp Real.measurable_arctan
-  have hI1 := MeasureTheory.Integrable.of_bound h2.aemeasurable_fst.aestronglyMeasurable
-    (Real.pi / 2) (Filter.Eventually.of_forall fun ω => hbd _)
-  have hI2 := MeasureTheory.Integrable.of_bound h2.aemeasurable_snd.aestronglyMeasurable
-    (Real.pi / 2) (Filter.Eventually.of_forall fun ω => hbd _)
-  have hnn' : 0 ≤ᵐ[μ] (Real.arctan ∘ fun ω => max (X ω) (Y ω)) -
-      (Real.arctan ∘ fun ω => a * X ω + b * Y ω) := by
-    filter_upwards [hle] with ω h
-    show (0 : ℝ) ≤ Real.arctan (max (X ω) (Y ω)) - Real.arctan (a * X ω + b * Y ω)
-    exact sub_nonneg.2 (Real.arctan_mono h)
-  have hg := (MeasureTheory.integral_eq_zero_iff_of_nonneg_ae hnn' (hI1.sub hI2)).1
-    (by rw [MeasureTheory.integral_sub' hI1 hI2, h2.integral_eq, sub_self])
-  have hpt : ∀ᵐ ω ∂μ, X ω = Y ω ∧ (a + b < 1 → X ω = 0) := by
-    filter_upwards [hg, hnn] with ω h hω
-    have h' : Real.arctan (max (X ω) (Y ω)) = Real.arctan (a * X ω + b * Y ω) :=
-      sub_eq_zero.1 h
-    exact key _ _ hω.1 hω.2 (Real.arctan_injective h')
-  refine ⟨?_, fun hlt => ?_⟩
-  · filter_upwards [hpt] with ω h
-    exact h.1
-  · filter_upwards [hpt] with ω h
-    exact h.2 hlt
+  have hMm : AEMeasurable M μ := hid.aemeasurable_fst
+  have hSm : AEMeasurable S μ := hid.aemeasurable_snd
+  have hq : ∀ t : ℚ, ∀ᵐ ω ∂μ, ((t : ℝ) < S ω) = ((t : ℝ) < M ω) := by
+    intro t
+    have hmeas := hid.measure_mem_eq (measurableSet_Ioi (a := (t : ℝ)))
+    have hsub : {ω | (t : ℝ) < S ω} ≤ᵐ[μ] {ω | (t : ℝ) < M ω} := by
+      filter_upwards [hSM] with ω hω h
+      exact lt_of_lt_of_le h hω
+    have := ae_eq_of_ae_subset_of_measure_ge hsub (by
+        simp only [Set.preimage] at hmeas
+        exact hmeas.le)
+      (hSm.nullMeasurableSet_preimage measurableSet_Ioi) (measure_ne_top _ _)
+    filter_upwards [this] with ω hω
+    exact hω
+  have hall : ∀ᵐ ω ∂μ, ∀ t : ℚ, ((t : ℝ) < S ω) = ((t : ℝ) < M ω) := ae_all_iff.2 hq
+  have heq : ∀ᵐ ω ∂μ, S ω = M ω := by
+    filter_upwards [hall, hSM] with ω h1 h2
+    by_contra hne
+    have hlt : S ω < M ω := lt_of_le_of_ne h2 hne
+    obtain ⟨t, ht1, ht2⟩ := exists_rat_btwn hlt
+    have := h1 t
+    rw [eq_iff_iff] at this
+    exact absurd (this.2 ht2) (not_lt.2 ht1.le)
+  have hXY : X =ᵐ[μ] Y := by
+    filter_upwards [heq, hnn] with ω h ⟨hx, hy⟩
+    simp only [hS, hM] at h
+    rcases le_total (X ω) (Y ω) with hle | hle
+    · rw [max_eq_right hle] at h
+      nlinarith
+    · rw [max_eq_left hle] at h
+      nlinarith
+  refine ⟨hXY, fun hlt => ?_⟩
+  filter_upwards [heq, hnn, hXY] with ω h ⟨hx, hy⟩ hxy
+  simp only [hS, hM] at h
+  rw [← hxy, max_self] at h
+  simp only [Pi.zero_apply]
+  nlinarith

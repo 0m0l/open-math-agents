@@ -205,9 +205,7 @@ theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) +
       6 * a (n - 5) - a (n - 6) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 6 := ⟨n - 6, by omega⟩
-  simp only [show q + 6 - 1 = q + 5 by omega, show q + 6 - 2 = q + 4 by omega,
-    show q + 6 - 3 = q + 3 by omega, show q + 6 - 4 = q + 2 by omega, show q + 6 - 5 = q + 1 by omega,
-    show q + 6 - 6 = q by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   have h0 := a_closed q
   have h1 := a_closed (q + 1)
   have h2 := a_closed (q + 2)
@@ -251,16 +249,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
     have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega,
-      show q + 7 - 3 = q + 4 by omega, show q + 7 - 4 = q + 3 by omega,
-      show q + 7 - 5 = q + 2 by omega, show q + 7 - 6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega,
-      show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega,
-      show ¬ q + 1 = 0 by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega,
-      show 3 ≤ q + 7 by omega, show 4 ≤ q + 7 by omega, show 5 ≤ q + 7 by omega,
-      show 6 ≤ q + 7 by omega, show ¬ q + 7 = 1 by omega, show ¬ q + 7 = 2 by omega,
-      show ¬ q + 7 = 3 by omega, show ¬ q + 7 = 4 by omega, show ¬ q + 7 = 5 by omega,
-      show ¬ q + 7 = 6 by omega, if_true, if_false]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at h ⊢
+    simp (disch := omega) only [if_pos, if_neg]
     rw [h]
     ring
 

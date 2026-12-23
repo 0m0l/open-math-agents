@@ -8,8 +8,6 @@ theorem pushSum {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq Y]
     (∑ a, (∑ x, if q x = a then v x else 0) * g a) = ∑ x, v x * g (q x) := by
   simp only [Finset.sum_mul]
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro x _
   simp [ite_mul, Finset.sum_ite_eq]
 
 theorem pushDoubleSum {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq Y]
@@ -24,10 +22,7 @@ theorem pushDoubleSum {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq Y]
       intro b _
       exact pushSum q (fun x => ∑ y, if q y = b then w x y else 0) (fun a => g a b)
     _ = ∑ x, ∑ b, (∑ y, if q y = b then w x y else 0) * g (q x) b := Finset.sum_comm
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro x _
-      exact pushSum q (w x) (g (q x))
+    _ = _ := Finset.sum_congr rfl fun x _ => pushSum q (w x) (g (q x))
 
 theorem OMA.solution : type_of% @OMA.S_mo_76711.main := by
   intro X Y instX instY instEq q w hw _ hdeg hne
@@ -35,25 +30,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_76711.main := by
       energy (contraction q w) f = energy w (f ∘ q) ∧
       mass (contraction q w) f = mass w (f ∘ q) ∧
       meanNumerator (contraction q w) f = meanNumerator w (f ∘ q) := by
-    constructor
-    · exact pushDoubleSum q w (fun a b => (f a - f b)^2 / 2)
-    constructor
-    · simpa only [mass, degree, Finset.sum_mul, Function.comp_apply] using
-        pushDoubleSum q w (fun a _ => f a ^ 2)
-    · simpa only [meanNumerator, degree, Finset.sum_mul, Function.comp_apply] using
-        pushDoubleSum q w (fun a _ => f a)
+    exact ⟨pushDoubleSum q w (fun a b => (f a - f b)^2 / 2),
+      by simpa only [mass, degree, Finset.sum_mul, Function.comp_apply] using
+        pushDoubleSum q w (fun a _ => f a ^ 2),
+      by simpa only [meanNumerator, degree, Finset.sum_mul, Function.comp_apply] using
+        pushDoubleSum q w (fun a _ => f a)⟩
   refine ⟨hforms, ?_⟩
-  have hlow : BddBelow (quotientValues w) := by
-    refine ⟨0, ?_⟩
+  have hlow : BddBelow (quotientValues w) := ⟨0, by
     rintro r ⟨f, _, hmass, rfl⟩
-    apply div_nonneg _ hmass.le
-    exact Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ =>
-      mul_nonneg (hw a b) (by positivity)
+    exact div_nonneg (Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ =>
+      mul_nonneg (hw a b) (by positivity)) hmass.le⟩
   obtain ⟨a,b,hab⟩ := hne
   let D := degree (contraction q w)
   let f : Y → ℝ := fun y =>
     (if y = a then 1 else 0) - (if y = b then D a / D b else 0)
-  have hDa : 0 < D a := hdeg a
   have hDb : 0 < D b := hdeg b
   have hmean : meanNumerator (contraction q w) f = 0 := by
     change (∑ y, D y * f y) = 0
@@ -62,8 +52,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_76711.main := by
     simp
     field_simp <;> ring
   have hmass : 0 < mass (contraction q w) f := by
-    change 0 < ∑ y, D y * f y ^ 2
-    have ha : 0 < D a * f a ^ 2 := by simpa [f, hab] using hDa
+    have ha : 0 < D a * f a ^ 2 := by simpa [f, hab] using hdeg a
     exact ha.trans_le (Finset.single_le_sum (fun y _ =>
       mul_nonneg (hdeg y).le (sq_nonneg _)) (Finset.mem_univ a))
   unfold algebraicConnectivity

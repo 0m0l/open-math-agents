@@ -1,27 +1,16 @@
 import OMAReductions.R_OeisA218585_conjecture_1_R2
 
--- For each index n, the table gives a smaller part of a qualifying partition.
-private def parts : List ℕ := [
-  0, 0, 1, 1, 1, 2, 1, 1, 0, 1, 3, 2, 5, 1, 3, 1, 1, 5, 1, 3,
-  3, 1, 1, 2, 7, 1, 3, 5, 1, 2, 7, 3, 3, 7, 1, 3, 7, 4, 5, 1,
-  3, 3, 1, 4, 5, 4, 3, 5, 5, 4, 9, 1, 3, 2, 5, 1, 9, 4, 1, 3,
-  1, 3, 5, 1, 7, 2, 5, 1, 9, 5, 1, 2, 1, 3, 11, 2, 1, 2, 1, 1,
-  11, 1, 7, 6, 5, 7, 5, 4, 3, 12, 1, 1, 9, 2, 3, 2, 5, 3, 3, 4,
-  1
-]
+-- Step OeisA218585.conjecture_1.R2.H1: hypothesis H1 of reduction OeisA218585.conjecture_1.R2
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 2 ≤ n → n ≤ 100 → n ≠ 8 → 0 < OeisA218585.a n
+-- Proof adapted from proofs/OeisA218585.conjecture_1.R1.H1.lean (author DataCraftsmanAU; Credit: @dogaozden):
+-- one prime term makes the sum positive, and a few witnesses x cover every n in 2..100 other than 8.
 
-private lemma sum_pos_of_partition (n : ℕ) (hx₁ : 1 ≤ parts.getD n 0)
-    (hx₂ : parts.getD n 0 ≤ n / 2)
-    (hp : Nat.Prime ((parts.getD n 0) ^ 2 +
-      parts.getD n 0 * (n - parts.getD n 0) + (n - parts.getD n 0) ^ 2)) :
-    0 < OeisA218585.a n := by
-  unfold OeisA218585.a
-  apply Finset.sum_pos' (fun _ _ => Nat.zero_le _)
-  exact ⟨parts.getD n 0, Finset.mem_Icc.mpr ⟨hx₁, hx₂⟩, by simp only [if_pos hp, Nat.zero_lt_succ]⟩
-
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_OeisA218585_conjecture_1_R2.H1 := by
-  intro n lo hi excluded
-  interval_cases n <;> first
-  | contradiction
-  | apply sum_pos_of_partition <;> norm_num [parts, List.getD]
+  intro n _ _ _
+  suffices ∃ x ∈ [1, 2, 3, 5, 7, 9, 13, 14, 17, 19, 21, 31, 39],
+      1 ≤ x ∧ x ≤ n / 2 ∧ (x ^ 2 + x * (n - x) + (n - x) ^ 2).Prime by
+    obtain ⟨x, -, h⟩ := this
+    exact Finset.sum_pos' (fun _ _ => Nat.zero_le _) ⟨x, Finset.mem_Icc.2 ⟨h.1, h.2.1⟩, by simp [h.2.2]⟩
+  interval_cases n <;> first | omega | norm_num

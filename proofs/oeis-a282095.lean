@@ -37,17 +37,14 @@ theorem gauss_cube (x y : ℤ) (z : ℤ) (hxy : IsCoprime x y) (hz : Odd z)
     subst hk
     ext
     · simp [α, β]
-      linear_combination (2 * c) * hab + h + 2 * hc
+      grind
     · simp [α, β]
       ring
   obtain ⟨d, u, hdu⟩ := exists_associated_pow_of_mul_eq_pow' hcop hprod
   have h4 : (u : GaussianInt) ^ 4 = 1 := G_unit_pow_four _ u.isUnit
   obtain ⟨w, hw⟩ : ∃ w : GaussianInt, w = u := ⟨_, rfl⟩
   rw [← hw] at hdu h4
-  have hγ : (d * w ^ 3) ^ 3 = α := by
-    rw [← hdu]
-    calc (d * w ^ 3) ^ 3 = d ^ 3 * w * (w ^ 4) ^ 2 := by ring
-      _ = d ^ 3 * w := by rw [h4]; ring
+  have hγ : (d * w ^ 3) ^ 3 = α := by grind
   generalize d * w ^ 3 = γ at hγ
   obtain ⟨m, n⟩ := γ
   refine ⟨m, n, ?_, ?_⟩
@@ -77,7 +74,7 @@ theorem E_parity_rev (m n : ℤ) (hg : Int.gcd m n = 1) (hs : Odd (m ^ 2 + n ^ 2
   · exfalso
     have : (2:ℤ) ∣ (Int.gcd m n : ℤ) :=
       Int.dvd_coe_gcd (Int.dvd_of_emod_eq_zero h1) (Int.dvd_of_emod_eq_zero h2)
-    rw [hg] at this; norm_num at this
+    omega
   · left; exact ⟨h1, h2⟩
   · right; exact ⟨h1, h2⟩
   · exfalso
@@ -96,28 +93,16 @@ theorem A008846_iff (c : ℕ) : c ∈ A008846 ↔ P c := by
       · unfold PythagoreanTriple
         have : p * p + q * q = c * c := by simpa [pow_two] using h
         exact_mod_cast this
-      · rw [Int.gcd_natCast_natCast]; exact hpq
+      · tauto
     obtain ⟨m, n, hxy, hz, hg, hpar⟩ := PythagoreanTriple.coprime_classification.mp hT
     have hpz : (0:ℤ) < p := by exact_mod_cast hp
     have hqz : (0:ℤ) < q := by exact_mod_cast hq
-    have hm : m ≠ 0 := by
-      rintro rfl
-      rcases hxy with ⟨_, h2⟩ | ⟨h1, _⟩
-      · rw [h2] at hqz; simp at hqz
-      · rw [h1] at hpz; simp at hpz
-    have hn : n ≠ 0 := by
-      rintro rfl
-      rcases hxy with ⟨_, h2⟩ | ⟨h1, _⟩
-      · rw [h2] at hqz; simp at hqz
-      · rw [h1] at hpz; simp at hpz
+    have hm : m ≠ 0 := by grind
+    have hn : n ≠ 0 := by grind
     refine ⟨m, n, ?_, hg, hpar, hm, hn⟩
     rcases hz with hz | hz
     · exact hz
-    · exfalso
-      have h0 : (0:ℤ) ≤ c := by positivity
-      have := pow_pos (abs_pos.mpr hm) 2
-      rw [sq_abs] at this
-      nlinarith [sq_nonneg n]
+    · nlinarith
   · rintro ⟨m, n, hc, hg, hpar, hm, hn⟩
     obtain ⟨-, hg2⟩ := (PythagoreanTriple.coprime_classification (x := m ^ 2 - n ^ 2)
       (y := 2 * m * n) (z := m ^ 2 + n ^ 2)).mpr ⟨m, n, Or.inl ⟨rfl, rfl⟩, Or.inl rfl, hg, hpar⟩
@@ -125,8 +110,7 @@ theorem A008846_iff (c : ℕ) : c ∈ A008846 ↔ P c := by
     have hy : 2 * m * n ≠ 0 := mul_ne_zero (mul_ne_zero two_ne_zero hm) hn
     refine ⟨(m ^ 2 - n ^ 2).natAbs, (2 * m * n).natAbs, Int.natAbs_pos.mpr hx,
       Int.natAbs_pos.mpr hy, hg2, ?_⟩
-    have : (((m ^ 2 - n ^ 2).natAbs : ℤ)) ^ 2 + ((2 * m * n).natAbs : ℤ) ^ 2 = (c : ℤ) ^ 2 := by
-      rw [Int.natCast_natAbs, Int.natCast_natAbs, sq_abs, sq_abs, hc]; ring
+    have : (((m ^ 2 - n ^ 2).natAbs : ℤ)) ^ 2 + ((2 * m * n).natAbs : ℤ) ^ 2 = (c : ℤ) ^ 2 := by grind
     exact_mod_cast this
 
 theorem E_z_odd (x y z : ℕ) (hco : Nat.Coprime x y) (h : x ^ 2 + y ^ 2 = z ^ 3) : Odd z := by
@@ -135,7 +119,7 @@ theorem E_z_odd (x y z : ℕ) (hco : Nat.Coprime x y) (h : x ^ 2 + y ^ 2 = z ^ 3
     rcases Nat.even_or_odd x with ⟨a, ha⟩ | ⟨a, ha⟩ <;>
       rcases Nat.even_or_odd y with ⟨b, hb⟩ | ⟨b, hb⟩
     · have h2 : 2 ∣ Nat.gcd x y := Nat.dvd_gcd ⟨a, by omega⟩ ⟨b, by omega⟩
-      rw [hco.gcd_eq_one] at h2; omega
+      omega
     all_goals subst ha hb hk; ring_nf at h; omega
   · exact hz
 
@@ -157,14 +141,8 @@ theorem bases_P (z : ℕ) (hz : z ∈ bases) : P z := by
       convert h1 using 1 <;> ring
     exact h2.of_mul_left_left.of_mul_right_left
   have hg : Int.gcd m n = 1 := Int.isCoprime_iff_gcd_eq_one.mp hcop
-  have hm : m ≠ 0 := by
-    rintro rfl
-    have : (x:ℤ) = 0 := by rw [hxm]; ring
-    omega
-  have hn : n ≠ 0 := by
-    rintro rfl
-    have : (y:ℤ) = 0 := by rw [hyn]; ring
-    omega
+  have hm : m ≠ 0 := by grind
+  have hn : n ≠ 0 := by grind
   have hso : Odd (m ^ 2 + n ^ 2) := hzeq ▸ (Int.odd_coe_nat z).mpr hzo
   exact ⟨m, n, hzeq, hg, E_parity_rev m n hg hso, hm, hn⟩
 
@@ -174,7 +152,7 @@ theorem E_coprime (m n A B : ℤ) (hcop : IsCoprime m n) (hm : m ≠ 0)
     A ≠ 0 ∧ IsCoprime A B := by
   obtain ⟨hs, h1, -, -⟩ := E_parity m n hpar
   have hA' : A = m * (m ^ 2 - 3 * n ^ 2) := by rw [hA]; ring
-  have hA0 : A ≠ 0 := by rw [hA']; exact mul_ne_zero hm (E_odd_ne_zero h1)
+  have hA0 : A ≠ 0 := by aesop
   have hid : A ^ 2 + B ^ 2 = (m ^ 2 + n ^ 2) ^ 3 := by rw [hA, hB]; ring
   refine ⟨hA0, isCoprime_of_prime_dvd (fun h => hA0 h.1) ?_⟩
   intro p hp hpA hpB
@@ -232,8 +210,7 @@ theorem P_bases (z : ℕ) (hz : P z) : z ∈ bases := by
     nlinarith [sq_nonneg n]
   refine ⟨A.natAbs, B.natAbs, Int.natAbs_pos.mpr hA0, Int.natAbs_pos.mpr hB0, by exact_mod_cast hzpos,
     Int.isCoprime_iff_gcd_eq_one.mp hAB, ?_⟩
-  have : ((A.natAbs : ℤ)) ^ 2 + ((B.natAbs : ℤ)) ^ 2 = (z : ℤ) ^ 3 := by
-    rw [Int.natCast_natAbs, Int.natCast_natAbs, sq_abs, sq_abs, hid, hzmn]
+  have : ((A.natAbs : ℤ)) ^ 2 + ((B.natAbs : ℤ)) ^ 2 = (z : ℤ) ^ 3 := by grind
   exact_mod_cast this
 
 theorem final : bases = A008846 := by

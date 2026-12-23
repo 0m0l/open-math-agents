@@ -1,17 +1,8 @@
 import OMAStatements.S_mo_439336
-import Mathlib
-
-namespace MO439336
-open OMA.S_mo_439336
-
 lemma fin_hom {W V : Type} [Finite W] [Finite V] (F : SimpleGraph W) (G : SimpleGraph V) :
     Finite (F →g G) :=
   Finite.of_injective (fun f : F →g G => (f : W → V)) DFunLike.coe_injective
-
-theorem final : ∀ (V V' : Type) [Fintype V] [Fintype V'] (G : SimpleGraph V)
-    (H : SimpleGraph V'),
-    ((∃ f : G →g H, Function.Injective f) → HomLE G H) ∧ (HomLE G H → Nonempty (G →g H)) ∧
-    (∃ (G : SimpleGraph (Fin 2)) (H : SimpleGraph (Fin 1)), Nonempty (G →g H) ∧ ¬ HomLE G H) := by
+theorem OMA.solution : type_of% @OMA.S_mo_439336.main := by
   intro V V' _ _ G H
   refine ⟨?_, ?_, ?_⟩
   · rintro ⟨f, hf⟩ W _ F
@@ -41,7 +32,3 @@ theorem final : ∀ (V V' : Type) [Fintype V] [Fintype V'] (G : SimpleGraph V)
         (fun v => rfl))]
       simp
     omega
-
-end MO439336
-
-theorem OMA.solution : type_of% @OMA.S_mo_439336.main := MO439336.final

@@ -1,794 +1,729 @@
 import OMAReductions.R_burdzy_percolation_dimension_planar_brownian_trace_R1
-import Mathlib
 
-/-!
-# Analytic-Set Universal Measurability for Burdzy's Planar Brownian Percolation Event
-
-Proves `OMA.R_burdzy_percolation_dimension_planar_brownian_trace_R1.H1`:
-for every probability measure `μ` on `RationalTimes → ℝ × ℝ` and every `n : ℕ`,
-the event that `closure (range w)` contains a Jordan arc of Hausdorff dimension
-at most `1 + (1/2)^n` is `NullMeasurableSet` with respect to `μ`.
-
-Architecture:
-1. `DimHBorel`: Borel measurability of `{γ : C([0, 1], ℝ²) | dimH (range γ) ≤ d}`
-   via countable finite rational-ball covers (`goodCover`).
-2. `ArcBorel`: Choquet–Lusin universal measurability of `AnalyticSet`s in Polish spaces,
-   Borel measurability of injectivity and `range γ ⊆ closure (range w)`, and Suslin
-   projection onto `RationalTimes → ℝ × ℝ`.
--/
-
-namespace DimHBorel
-
+open OMA.S_burdzy_percolation_dimension_planar_brownian_trace
 open MeasureTheory Set Filter Topology
 open scoped NNReal ENNReal
 
-abbrev Plane := ℝ × ℝ
-abbrev UnitI := Set.Icc (0 : ℝ) 1
-abbrev QBall := ℚ × ℚ × ℚ
+namespace BurdzyH1Proof
 
-def qBallSet (b : QBall) : Set Plane :=
+private abbrev RT := Icc (0 : ℚ≥0) 1
+private abbrev UnitI := Icc (0 : ℝ) 1
+private abbrev PathSpace := C(UnitI, Plane)
+
+private instance : CompleteSpace PathSpace := by
+  have h := ContinuousMap.isUniformEmbedding_equivBoundedOfCompact UnitI Plane
+  have hsurj : Function.Surjective (ContinuousMap.equivBoundedOfCompact UnitI Plane) :=
+    (ContinuousMap.equivBoundedOfCompact UnitI Plane).surjective
+  rw [completeSpace_iff_isComplete_univ]
+  rw [← h.isComplete_iff]
+  rw [Set.image_univ, hsurj.range_eq]
+  exact isComplete_univ
+
+private instance : PolishSpace PathSpace := inferInstance
+
+/-- Universal measurability of analytic sets: every analytic set in a first-countable Hausdorff
+space with opens-measurable σ-algebra is null-measurable for every finite measure. -/
+private theorem analyticSet_nullMeasurableSet {Y : Type*} [TopologicalSpace Y]
+    [FirstCountableTopology Y] [T2Space Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    (μ : Measure Y) [IsFiniteMeasure μ] {A : Set Y} (hA : AnalyticSet A) :
+    NullMeasurableSet A μ := by
+  rw [AnalyticSet] at hA
+  rcases hA with rfl | ⟨f, hf, rfl⟩
+  · exact MeasurableSet.empty.nullMeasurableSet
+  have hcompact : ∀ a : ℝ≥0∞, a < μ (range f) →
+      ∃ K ⊆ range f, IsCompact K ∧ a ≤ μ K := by
+    intro a ha
+    let cyl (l : List ℕ) : Set (ℕ → ℕ) :=
+      {α | ∀ (i : ℕ) (hi : i < l.length), α i ≤ l[i]}
+    have hstep : ∀ l : List ℕ, a < μ (f '' cyl l) →
+        ∃ j : ℕ, a < μ (f '' cyl (l ++ [j])) := by
+      intro l hl
+      have hunion : f '' cyl l = ⋃ j : ℕ, f '' cyl (l ++ [j]) := by
+        ext y
+        simp only [mem_image, mem_iUnion]
+        constructor
+        · rintro ⟨α, hα, rfl⟩
+          refine ⟨α l.length, α, ?_, rfl⟩
+          intro i hi
+          rw [List.length_append, List.length_singleton] at hi
+          by_cases hlt : i < l.length
+          · rw [List.getElem_append_left hlt]
+            exact hα i hlt
+          · have heq : i = l.length := by omega
+            subst heq
+            simp [List.getElem_append_right]
+        · rintro ⟨j, α, hα, rfl⟩
+          refine ⟨α, ?_, rfl⟩
+          intro i hi
+          have hi' : i < (l ++ [j]).length := by simp; omega
+          have h := hα i hi'
+          rwa [List.getElem_append_left hi] at h
+      have hmono : Monotone (fun j : ℕ => f '' cyl (l ++ [j])) := by
+        intro j₁ j₂ hj
+        apply image_mono
+        intro α hα i hi
+        have hi' : i < (l ++ [j₁]).length := by
+          simpa only [List.length_append, List.length_singleton] using hi
+        have h := hα i hi'
+        rw [List.length_append, List.length_singleton] at hi
+        by_cases hlt : i < l.length
+        · rwa [List.getElem_append_left hlt] at h ⊢
+        · have heq : i = l.length := by omega
+          subst heq
+          simp only [List.getElem_append_right (le_refl _), Nat.sub_self,
+            List.getElem_singleton] at h ⊢
+          exact h.trans hj
+      rw [hunion, hmono.measure_iUnion] at hl
+      exact lt_iSup_iff.mp hl
+    let State (m : ℕ) := {l : List ℕ // l.length = m ∧ a < μ (f '' cyl l)}
+    have hbase : a < μ (f '' cyl []) := by
+      have : cyl [] = univ := by ext α; simp [cyl]
+      rw [this, image_univ]
+      exact ha
+    let step : ∀ m, State m → State (m + 1) := fun _ prev =>
+      ⟨prev.1 ++ [Classical.choose (hstep prev.1 prev.2.2)], by simp [prev.2.1],
+       Classical.choose_spec (hstep prev.1 prev.2.2)⟩
+    let build : (m : ℕ) → State m := fun m => Nat.rec ⟨[], rfl, hbase⟩ step m
+    let k : ℕ → ℕ := fun m => Classical.choose (hstep (build m).1 (build m).2.2)
+    have hbuild_get : ∀ (m i : ℕ) (hi : i < (build m).1.length), (build m).1[i] = k i := by
+      intro m
+      induction m with
+      | zero =>
+        intro i hi
+        change i < ([] : List ℕ).length at hi
+        simp at hi
+      | succ m ih =>
+        intro i hi
+        have hi' : i < ((build m).1 ++ [k m]).length := hi
+        change ((build m).1 ++ [k m])[i]'hi' = k i
+        by_cases hlt : i < (build m).1.length
+        · rw [List.getElem_append_left hlt]
+          exact ih i hlt
+        · have hlen := (build m).2.1
+          have hi'' : i < (build m).1.length + 1 := by
+            simpa only [List.length_append, List.length_singleton] using hi'
+          have heq : i = (build m).1.length := by omega
+          subst heq
+          rw [List.getElem_append_right (le_refl _)]
+          simp [hlen]
+    let Tm (m : ℕ) : Set (ℕ → ℕ) := {α | ∀ i < m, α i ≤ k i}
+    have hcyl_eq : ∀ m, cyl (build m).1 = Tm m := by
+      intro m
+      ext α
+      simp only [cyl, Tm, mem_ofPred_eq]
+      constructor
+      · intro h i hi
+        have hi' : i < (build m).1.length := by rw [(build m).2.1]; exact hi
+        simpa [hbuild_get m i hi'] using h i hi'
+      · intro h i hi
+        rw [hbuild_get m i hi]
+        exact h i ((build m).2.1 ▸ hi)
+    have hTm_gt : ∀ m, a < μ (f '' Tm m) := fun m => by
+      rw [← hcyl_eq m]; exact (build m).2.2
+    let C : Set (ℕ → ℕ) := {α | ∀ i, α i ≤ k i}
+    have hC_compact : IsCompact C := by
+      have hC_eq : C = Set.pi univ (fun i => Iic (k i)) := by
+        ext α; simp [C, Pi.le_def]
+      rw [hC_eq]
+      exact isCompact_univ_pi fun i => (Set.finite_Iic (k i)).isCompact
+    let K : Set Y := f '' C
+    have hK_eq : K = ⋂ m : ℕ, closure (f '' Tm m) := by
+      apply Subset.antisymm
+      · refine subset_iInter fun m => ?_
+        have hsub : C ⊆ Tm m := fun α hα i _ => hα i
+        exact (image_mono hsub).trans subset_closure
+      · intro y hy
+        obtain ⟨U, hU_basis, hU_anti⟩ := Filter.exists_antitone_basis (𝓝 y)
+        have hex : ∀ m : ℕ, ∃ α ∈ Tm m, f α ∈ U m := by
+          intro m
+          have hcl : y ∈ closure (f '' Tm m) := mem_iInter.mp hy m
+          have hUm : U m ∈ 𝓝 y := hU_basis.mem_of_mem (i := m) trivial
+          obtain ⟨z, hzU, hz⟩ := mem_closure_iff_nhds.mp hcl (U m) hUm
+          obtain ⟨α, hα, rfl⟩ := hz
+          exact ⟨α, hα, hzU⟩
+        choose α hα_mem hα_U using hex
+        let M : ℕ → ℕ := fun i => max (k i) ((Finset.range (i + 1)).sup fun m => α m i)
+        let S : Set (ℕ → ℕ) := Set.pi univ (fun i => Iic (M i))
+        have hS_compact : IsCompact S :=
+          isCompact_univ_pi fun i => (Set.finite_Iic (M i)).isCompact
+        have hα_S : ∀ m, α m ∈ S := by
+          intro m i _
+          show α m i ≤ M i
+          by_cases hmi : m ≤ i
+          · exact le_trans (Finset.le_sup (f := fun m => α m i)
+              (Finset.mem_range.mpr (by omega))) (le_max_right _ _)
+          · exact le_trans (hα_mem m i (by omega)) (le_max_left _ _)
+        obtain ⟨α₀, _, φ, hφ_mono, hφ_lim⟩ := hS_compact.isSeqCompact hα_S
+        have hα₀_C : α₀ ∈ C := by
+          intro i
+          have hcoord : Tendsto (fun j => α (φ j) i) atTop (𝓝 (α₀ i)) :=
+            ((continuous_apply i).continuousAt.tendsto).comp hφ_lim
+          rw [nhds_discrete, tendsto_pure] at hcoord
+          obtain ⟨N, hN⟩ := eventually_atTop.mp hcoord
+          let j := max N (i + 1)
+          have hjN : N ≤ j := le_max_left _ _
+          have hji : i < φ j :=
+            lt_of_lt_of_le (lt_of_lt_of_le (Nat.lt_succ_self i) (le_max_right N (i + 1)))
+              (hφ_mono.id_le j)
+          rw [← hN j hjN]
+          exact hα_mem (φ j) i hji
+        have hf_lim1 : Tendsto (fun j => f (α (φ j))) atTop (𝓝 (f α₀)) :=
+          (hf.continuousAt.tendsto).comp hφ_lim
+        have hf_lim2 : Tendsto (fun j => f (α (φ j))) atTop (𝓝 y) := by
+          rw [hU_basis.tendsto_right_iff]
+          intro m _
+          filter_upwards [eventually_ge_atTop m] with j hj
+          exact hU_anti (hj.trans (hφ_mono.id_le j)) (hα_U (φ j))
+        have hfy : f α₀ = y := tendsto_nhds_unique hf_lim1 hf_lim2
+        exact ⟨α₀, hα₀_C, hfy⟩
+    refine ⟨K, image_subset_range f C, hC_compact.image hf, ?_⟩
+    have hanti : Antitone (fun m => closure (f '' Tm m)) := by
+      intro m₁ m₂ hm
+      exact closure_mono (image_mono fun α hα i hi => hα i (lt_of_lt_of_le hi hm))
+    have hmeas : ∀ m, NullMeasurableSet (closure (f '' Tm m)) μ :=
+      fun m => isClosed_closure.measurableSet.nullMeasurableSet
+    rw [hK_eq, hanti.measure_iInter hmeas ⟨0, measure_ne_top μ _⟩]
+    refine le_iInf fun m => ?_
+    exact (hTm_gt m).le.trans (measure_mono subset_closure)
+  by_cases hzero : μ (range f) = 0
+  · exact NullMeasurableSet.of_null hzero
+  · let r := μ (range f)
+    have hr_pos : 0 < r := pos_iff_ne_zero.mpr hzero
+    have hr_top : r ≠ ⊤ := measure_ne_top μ _
+    let a : ℕ → ℝ≥0∞ := fun n => r * ((n : ℝ≥0∞) / ((n : ℝ≥0∞) + 1))
+    have ha_lt : ∀ n, a n < r := by
+      intro n
+      have hlt : (n : ℝ≥0∞) / ((n : ℝ≥0∞) + 1) < 1 := by
+        rw [ENNReal.div_lt_iff (Or.inl (by positivity)) (Or.inl (by finiteness))]
+        simp only [one_mul]
+        exact_mod_cast Nat.lt_succ_self n
+      calc a n = r * ((n : ℝ≥0∞) / ((n : ℝ≥0∞) + 1)) := rfl
+        _ < r * 1 := by simpa [mul_comm] using ENNReal.mul_lt_mul_left hzero hr_top hlt
+        _ = r := mul_one r
+    choose K hK_sub hK_comp hK_ge using fun n => hcompact (a n) (ha_lt n)
+    let B := ⋃ n, K n
+    have hB_sub : B ⊆ range f := iUnion_subset hK_sub
+    have hB_meas : MeasurableSet B :=
+      MeasurableSet.iUnion fun n => (hK_comp n).isClosed.measurableSet
+    have hB_eq : μ B = r := by
+      apply le_antisymm (measure_mono hB_sub)
+      have htend : Tendsto (fun n : ℕ => ((n : ℝ≥0∞) / ((n : ℝ≥0∞) + 1))) atTop (𝓝 1) := by
+        have hreal : Tendsto (fun n : ℕ => ((n : ℝ) / ((n : ℝ) + 1))) atTop (𝓝 1) := by
+          have h1 : Tendsto (fun n : ℕ => (1 : ℝ) - 1 / ((n : ℝ) + 1)) atTop (𝓝 (1 - 0)) :=
+            tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat)
+          rw [sub_zero] at h1
+          refine h1.congr fun n => ?_
+          have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+          field_simp [hpos.ne']
+          ring
+        have h2 := (ENNReal.continuous_ofReal.tendsto 1).comp hreal
+        rw [ENNReal.ofReal_one] at h2
+        refine h2.congr fun n => ?_
+        change ENNReal.ofReal ((n : ℝ) / ((n : ℝ) + 1)) = (n : ℝ≥0∞) / ((n : ℝ≥0∞) + 1)
+        rw [ENNReal.ofReal_div_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1)]
+        simp [ENNReal.ofReal_add]
+      have ha_tend : Tendsto a atTop (𝓝 r) := by
+        simpa [a, mul_one] using ENNReal.Tendsto.const_mul htend (Or.inr hr_top)
+      exact le_of_tendsto ha_tend (Eventually.of_forall fun n =>
+        (hK_ge n).trans (measure_mono (subset_iUnion K n)))
+    have hdiff_zero : μ (range f \ B) = 0 := by
+      have hsub_to : range f \ B ⊆ toMeasurable μ (range f) \ B :=
+        sdiff_subset_sdiff_left (subset_toMeasurable μ (range f))
+      refine measure_mono_null hsub_to ?_
+      rw [measure_sdiff (hB_sub.trans (subset_toMeasurable μ (range f)))
+        hB_meas.nullMeasurableSet (measure_ne_top μ _),
+        measure_toMeasurable, hB_eq, tsub_self]
+    have hae : range f =ᵐ[μ] B := by
+      rw [ae_eq_set]
+      exact ⟨hdiff_zero, by simp [Set.sdiff_eq_empty.mpr hB_sub]⟩
+    exact hB_meas.nullMeasurableSet.congr hae.symm
+
+private lemma isOpen_injective_sep (n : ℕ) :
+    IsOpen {γ : PathSpace | ∀ s t : UnitI, (1 : ℝ) / (n + 1 : ℝ) ≤ dist s t → γ s ≠ γ t} := by
+  rw [Metric.isOpen_iff]
+  intro γ hγ
+  let K : Set (UnitI × UnitI) := {q | (1 : ℝ) / (n + 1 : ℝ) ≤ dist q.1 q.2}
+  have hK_closed : IsClosed K :=
+    isClosed_le continuous_const (continuous_fst.dist continuous_snd)
+  have hK_compact : IsCompact K := hK_closed.isCompact
+  by_cases hKe : K.Nonempty
+  · have hcont : ContinuousOn (fun q : UnitI × UnitI => dist (γ q.1) (γ q.2)) K :=
+      ((γ.continuous.comp continuous_fst).dist (γ.continuous.comp continuous_snd)).continuousOn
+    obtain ⟨q₀, hq₀K, hq₀min⟩ := hK_compact.exists_isMinOn hKe hcont
+    have hδ_pos : 0 < dist (γ q₀.1) (γ q₀.2) :=
+      dist_pos.mpr (hγ q₀.1 q₀.2 hq₀K)
+    refine ⟨dist (γ q₀.1) (γ q₀.2) / 2, by positivity, ?_⟩
+    intro γ' hγ' s t hst
+    have h1 : dist (γ' s) (γ s) < dist (γ q₀.1) (γ q₀.2) / 2 :=
+      lt_of_le_of_lt (ContinuousMap.dist_apply_le_dist s) (Metric.mem_ball.mp hγ')
+    have h2 : dist (γ' t) (γ t) < dist (γ q₀.1) (γ q₀.2) / 2 :=
+      lt_of_le_of_lt (ContinuousMap.dist_apply_le_dist t) (Metric.mem_ball.mp hγ')
+    have hmin : dist (γ q₀.1) (γ q₀.2) ≤ dist (γ s) (γ t) :=
+      hq₀min (show (s, t) ∈ K from hst)
+    have htri : dist (γ s) (γ t) ≤ dist (γ s) (γ' s) + dist (γ' s) (γ' t) + dist (γ' t) (γ t) := by
+      linarith [dist_triangle (γ s) (γ' s) (γ t), dist_triangle (γ' s) (γ' t) (γ t)]
+    rw [dist_comm (γ s) (γ' s)] at htri
+    intro heq
+    have h1' : dist (γ' t) (γ s) < dist (γ q₀.1) (γ q₀.2) / 2 := heq ▸ h1
+    rw [heq, dist_self, add_zero] at htri
+    linarith
+  · refine ⟨1, zero_lt_one, ?_⟩
+    intro γ' _ s t hst
+    exact False.elim (hKe ⟨(s, t), hst⟩)
+
+private lemma analyticSet_injective :
+    AnalyticSet {p : (RT → Plane) × PathSpace | Function.Injective p.2} := by
+  have heq : {p : (RT → Plane) × PathSpace | Function.Injective p.2} =
+      ⋂ n : ℕ, {p : (RT → Plane) × PathSpace |
+        ∀ s t : UnitI, (1 : ℝ) / (n + 1 : ℝ) ≤ dist s t → p.2 s ≠ p.2 t} := by
+    ext ⟨w, γ⟩
+    simp only [mem_ofPred_eq, mem_iInter]
+    constructor
+    · intro hinj n s t hst h
+      have hpos : (0 : ℝ) < 1 / (n + 1 : ℝ) := by positivity
+      have := hinj h
+      subst this
+      rw [dist_self] at hst
+      linarith
+    · intro h s t hst
+      by_contra hne
+      have hpos : 0 < dist s t := dist_pos.mpr hne
+      obtain ⟨n, hn⟩ := exists_nat_one_div_lt hpos
+      exact h n s t hn.le hst
+  rw [heq]
+  refine AnalyticSet.iInter fun n => ?_
+  have hopen : IsOpen {p : (RT → Plane) × PathSpace |
+      ∀ s t : UnitI, (1 : ℝ) / (n + 1 : ℝ) ≤ dist s t → p.2 s ≠ p.2 t} :=
+    (isOpen_injective_sep n).preimage continuous_snd
+  simpa using hopen.analyticSet_image continuous_id
+
+private def castRT (t : RT) : UnitI :=
+  ⟨(t.1 : ℝ), ⟨by exact_mod_cast t.2.1, by exact_mod_cast t.2.2⟩⟩
+
+private lemma dense_range_castRT : Dense (range castRT) := by
+  rw [Metric.dense_iff]
+  intro ⟨x, hx0, hx1⟩ r hr
+  have hlt : max 0 (x - r / 2) < min 1 (x + r / 2) := by
+    simp only [lt_min_iff, max_lt_iff]
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hlt
+  have hq0 : (0 : ℚ) ≤ q := by
+    have : (0 : ℝ) < q := lt_of_le_of_lt (le_max_left _ _) hq1
+    exact_mod_cast this.le
+  have hqle1 : q ≤ 1 := by
+    have : (q : ℝ) < 1 := lt_of_lt_of_le hq2 (min_le_left _ _)
+    exact_mod_cast this.le
+  let qnn : ℚ≥0 := ⟨q, hq0⟩
+  let t : RT := ⟨qnn, ⟨zero_le, by exact_mod_cast hqle1⟩⟩
+  refine ⟨castRT t, ?_, mem_range_self t⟩
+  rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
+  have hq1' : x - r / 2 < (q : ℝ) := lt_of_le_of_lt (le_max_right _ _) hq1
+  have hq2' : (q : ℝ) < x + r / 2 := lt_of_lt_of_le hq2 (min_le_right _ _)
+  change (q : ℝ) - x ∈ Ioo (-r) r
+  exact ⟨by linarith, by linarith⟩
+
+private lemma analyticSet_range_subset :
+    AnalyticSet {p : (RT → Plane) × PathSpace | range p.2 ⊆ closure (range p.1)} := by
+  have heq : {p : (RT → Plane) × PathSpace | range p.2 ⊆ closure (range p.1)} =
+      ⋂ t : RT, ⋂ m : ℕ, ⋃ s : RT,
+        {p : (RT → Plane) × PathSpace | dist (p.2 (castRT t)) (p.1 s) < 1 / (m + 1 : ℝ)} := by
+    ext ⟨w, γ⟩
+    simp only [mem_ofPred_eq, mem_iInter, mem_iUnion]
+    constructor
+    · intro hsub t m
+      have hcl : γ (castRT t) ∈ closure (range w) := hsub (mem_range_self _)
+      obtain ⟨y, hy_range, hy_dist⟩ := Metric.mem_closure_iff.mp hcl (1 / (m + 1 : ℝ)) (by positivity)
+      obtain ⟨s, rfl⟩ := hy_range
+      exact ⟨s, hy_dist⟩
+    · intro h
+      have hd : ∀ t : RT, γ (castRT t) ∈ closure (range w) := by
+        intro t
+        rw [Metric.mem_closure_iff]
+        intro ε hε
+        obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
+        obtain ⟨s, hs⟩ := h t m
+        exact ⟨w s, mem_range_self s, hs.trans hm⟩
+      rintro _ ⟨x, rfl⟩
+      have hx : x ∈ closure (range castRT) := dense_range_castRT x
+      have hcont : Continuous γ := γ.continuous
+      have hmem : γ x ∈ closure (γ '' range castRT) :=
+        image_closure_subset_closure_image hcont (mem_image_of_mem γ hx)
+      refine closure_minimal ?_ isClosed_closure hmem
+      rintro _ ⟨_, ⟨t, rfl⟩, rfl⟩
+      exact hd t
+  rw [heq]
+  refine AnalyticSet.iInter fun t => AnalyticSet.iInter fun m => ?_
+  have hopen : IsOpen (⋃ s : RT,
+      {p : (RT → Plane) × PathSpace | dist (p.2 (castRT t)) (p.1 s) < 1 / (m + 1 : ℝ)}) := by
+    refine isOpen_iUnion fun s => ?_
+    have hc1 : Continuous (fun p : (RT → Plane) × PathSpace => p.2 (castRT t)) := by
+      have heval : Continuous (fun γ : PathSpace => γ (castRT t)) := by
+        rw [Metric.continuous_iff]
+        intro γ ε hε
+        exact ⟨ε, hε, fun γ' hγ' => lt_of_le_of_lt (ContinuousMap.dist_apply_le_dist (castRT t)) hγ'⟩
+      exact heval.comp continuous_snd
+    have hc2 : Continuous (fun p : (RT → Plane) × PathSpace => p.1 s) :=
+      (continuous_apply s).comp continuous_fst
+    exact isOpen_lt (hc1.dist hc2) continuous_const
+  simpa using hopen.analyticSet_image continuous_id
+
+private def ratBall (b : ℚ × ℚ × ℚ) : Set Plane :=
   Metric.ball ((b.1 : ℝ), (b.2.1 : ℝ)) (b.2.2 : ℝ)
 
-def coverOpen (F : Finset QBall) : Set Plane :=
-  ⋃ b ∈ F, qBallSet b
-
-lemma isOpen_coverOpen (F : Finset QBall) : IsOpen (coverOpen F) :=
-  isOpen_biUnion fun _ _ => Metric.isOpen_ball
-
-def goodCover (r : ℝ) (m : ℕ) (F : Finset QBall) : Prop :=
-  (∀ b ∈ F, 0 < (b.2.2 : ℝ) ∧ (b.2.2 : ℝ) < 1 / ((m : ℝ) + 1)) ∧
-  ∑ b ∈ F, (2 * (b.2.2 : ℝ)) ^ r < 1 / ((m : ℝ) + 1)
-
-/-- For any open set `U ⊆ Plane`, the set `{γ : C(UnitI, Plane) | range γ ⊆ U}` is open. -/
-lemma isOpen_range_subset {U : Set Plane} (hU : IsOpen U) :
-    IsOpen {γ : C(UnitI, Plane) | Set.range γ ⊆ U} := by
+private lemma isOpen_range_subset_finset_balls (F : Finset (ℚ × ℚ × ℚ)) :
+    IsOpen {γ : PathSpace | range γ ⊆ ⋃ b ∈ F, ratBall b} := by
+  let U : Set Plane := ⋃ b ∈ F, ratBall b
+  have hU_open : IsOpen U := isOpen_biUnion fun b _ => Metric.isOpen_ball
   rw [Metric.isOpen_iff]
-  intro γ₀ hγ₀
-  have hcomp : IsCompact (Set.range γ₀) := isCompact_range γ₀.continuous
-  obtain ⟨ε, hε, hthick⟩ := hcomp.exists_thickening_subset_open hU hγ₀
-  refine ⟨ε, hε, fun γ hγ => ?_⟩
-  rintro _ ⟨t, rfl⟩
-  apply hthick
-  rw [Metric.mem_thickening_iff]
-  refine ⟨γ₀ t, mem_range_self t, ?_⟩
-  have hdist : dist (γ t) (γ₀ t) ≤ dist γ γ₀ := ContinuousMap.dist_apply_le_dist t
-  exact lt_of_le_of_lt hdist hγ
+  intro γ hγ
+  have hK_comp : IsCompact (range γ) := isCompact_range γ.continuous
+  have hUc_closed : IsClosed Uᶜ := hU_open.isClosed_compl
+  have hdisj : Disjoint (range γ) Uᶜ := Set.disjoint_compl_right_iff_subset.mpr hγ
+  by_cases hUce : Uᶜ.Nonempty
+  · have hKe : (range γ).Nonempty := ⟨γ ⟨0, by norm_num⟩, mem_range_self _⟩
+    obtain ⟨δ, hδ_pos, hδ_le⟩ :=
+      hK_comp.exists_thickening_subset_open hU_open hγ
+    refine ⟨δ, hδ_pos, ?_⟩
+    intro γ' hγ' y hy
+    rcases hy with ⟨x, rfl⟩
+    apply hδ_le
+    rw [Metric.mem_thickening_iff]
+    refine ⟨γ x, mem_range_self x, ?_⟩
+    exact lt_of_le_of_lt (ContinuousMap.dist_apply_le_dist x) (Metric.mem_ball.mp hγ')
+  · rw [not_nonempty_iff_eq_empty, compl_empty_iff] at hUce
+    refine ⟨1, zero_lt_one, ?_⟩
+    intro γ' _ y _
+    change y ∈ U
+    rw [hUce]
+    trivial
 
-/-- Elementary `r`-th power sum inequality: `(a + b) ^ r ≤ 2 ^ r * (a ^ r + b ^ r)` for `a, b ≥ 0, r > 0`. -/
-lemma rpow_add_le_two_rpow {a b r : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 < r) :
-    (a + b) ^ r ≤ (2 : ℝ) ^ r * (a ^ r + b ^ r) := by
-  have hle : a + b ≤ 2 * max a b := by linarith [le_max_left a b, le_max_right a b]
-  have h1 : (a + b) ^ r ≤ (2 * max a b) ^ r :=
-    Real.rpow_le_rpow (by linarith) hle hr.le
-  rw [Real.mul_rpow (by norm_num) (le_trans ha (le_max_left a b))] at h1
-  have hmax : (max a b) ^ r ≤ a ^ r + b ^ r := by
-    rcases le_total a b with h | h
-    · rw [max_eq_right h]; linarith [Real.rpow_nonneg ha r]
-    · rw [max_eq_left h]; linarith [Real.rpow_nonneg hb r]
-  exact h1.trans (mul_le_mul_of_nonneg_left hmax (Real.rpow_nonneg (by norm_num) r))
-
-/-- Diameter of a `qBallSet` is at most `2 * ρ`. -/
-lemma ediam_qBallSet_le (b : QBall) :
-    Metric.ediam (qBallSet b) ≤ ENNReal.ofReal (2 * (b.2.2 : ℝ)) := by
-  calc Metric.ediam (Metric.ball ((b.1 : ℝ), (b.2.1 : ℝ)) (b.2.2 : ℝ))
-      = Metric.ediam (Metric.eball ((b.1 : ℝ), (b.2.1 : ℝ)) (ENNReal.ofReal (b.2.2 : ℝ))) := by
-          rw [Metric.eball_ofReal]
-    _ ≤ 2 * ENNReal.ofReal (b.2.2 : ℝ) := Metric.ediam_eball_le
-    _ = ENNReal.ofReal (2 * (b.2.2 : ℝ)) := by
-        rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-
-/-- For `r > 0`, `⨆ (_ : s.Nonempty), (Metric.ediam s) ^ r = (Metric.ediam s) ^ r`. -/
-lemma iSup_nonempty_ediam_rpow {s : Set Plane} {r : ℝ} (hr : 0 < r) :
-    (⨆ (_ : s.Nonempty), Metric.ediam s ^ r) = Metric.ediam s ^ r := by
-  by_cases h : s.Nonempty
-  · simp [h]
-  · have hs : s = ∅ := Set.not_nonempty_iff_eq_empty.mp h
-    simp [hs, ENNReal.zero_rpow_of_pos hr]
-
-/-- Characterization of `μH[r] K = 0` for compact `K ⊆ Plane` and `0 < r` via finite rational-ball covers. -/
-lemma hausdorffMeasure_eq_zero_iff_finset_qBall {K : Set Plane} (hK : IsCompact K)
+private lemma hausdorffMeasure_eq_zero_iff_ratCover {K : Set Plane} (hK : IsCompact K)
     {r : ℝ} (hr : 0 < r) :
-    μH[r] K = 0 ↔ ∀ m : ℕ, ∃ F : Finset QBall, goodCover r m F ∧ K ⊆ coverOpen F := by
+    μH[r] K = 0 ↔
+      ∀ m : ℕ, ∃ F : Finset (ℚ × ℚ × ℚ),
+        (∀ b ∈ F, 0 < (b.2.2 : ℝ) ∧ 2 * (b.2.2 : ℝ) < 1 / (m + 1 : ℝ)) ∧
+        (∑ b ∈ F, (2 * (b.2.2 : ℝ)) ^ r < 1 / (m + 1 : ℝ)) ∧
+        K ⊆ ⋃ b ∈ F, ratBall b := by
   constructor
   · intro hμ m
-    have hm_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-    let δ : ℝ≥0∞ := ENNReal.ofReal (1 / (4 * ((m : ℝ) + 1)))
-    have hδ_pos : 0 < δ := ENNReal.ofReal_pos.mpr (by positivity)
-    let c4 : ℝ := (4 : ℝ) ^ r
-    have hc4_pos : 0 < c4 := Real.rpow_pos_of_pos (by norm_num) r
-    let tol : ℝ := 1 / (2 * c4 * ((m : ℝ) + 1))
-    have htol_pos : 0 < tol := by positivity
-    have hinf0 : (⨅ (t : ℕ → Set Plane) (_ : K ⊆ ⋃ n, t n) (_ : ∀ n, Metric.ediam (t n) ≤ δ),
-        ∑' n, (Metric.ediam (t n)) ^ r) = 0 := by
-      have hle : (⨅ (t : ℕ → Set Plane) (_ : K ⊆ ⋃ n, t n) (_ : ∀ n, Metric.ediam (t n) ≤ δ),
-          ∑' n, (Metric.ediam (t n)) ^ r) ≤ μH[r] K := by
+    let M : ℝ := 1 / (m + 1 : ℝ)
+    have hM_pos : 0 < M := by positivity
+    let ε : ℝ := M / (2 * ((3 : ℝ) ^ r + 1))
+    have h3r_pos : 0 < (3 : ℝ) ^ r := by positivity
+    have hε_pos : 0 < ε := by positivity
+    have hε_bound : (3 : ℝ) ^ r * ε + ε < M := by
+      have hdenom : 0 < (3 : ℝ) ^ r + 1 := by positivity
+      calc (3 : ℝ) ^ r * ε + ε = ((3 : ℝ) ^ r + 1) * ε := by ring
+        _ = ((3 : ℝ) ^ r + 1) * (M / (2 * ((3 : ℝ) ^ r + 1))) := rfl
+        _ = M / 2 := by field_simp [hdenom.ne']
+        _ < M := half_lt_self hM_pos
+    let δ : ℝ := M / 3
+    have hδ_pos : 0 < δ := by positivity
+    have hinf_lt : (⨅ (t : ℕ → Set Plane) (_ : K ⊆ ⋃ i, t i)
+        (_ : ∀ i, Metric.ediam (t i) ≤ ENNReal.ofReal δ),
+        ∑' i, ⨆ _ : (t i).Nonempty, Metric.ediam (t i) ^ r) < ENNReal.ofReal ε := by
+      have hle : (⨅ (t : ℕ → Set Plane) (_ : K ⊆ ⋃ i, t i)
+          (_ : ∀ i, Metric.ediam (t i) ≤ ENNReal.ofReal δ),
+          ∑' i, ⨆ _ : (t i).Nonempty, Metric.ediam (t i) ^ r) ≤ μH[r] K := by
         rw [Measure.hausdorffMeasure_apply]
-        refine le_iSup₂_of_le δ hδ_pos ?_
-        apply le_of_eq
-        congr 1; ext t; congr 1; ext _; congr 1; ext _
-        exact tsum_congr fun n => (iSup_nonempty_ediam_rpow hr).symm
-      exact le_antisymm (hle.trans hμ.le) (bot_le)
-    have hlt_tol : (⨅ (t : ℕ → Set Plane) (_ : K ⊆ ⋃ n, t n) (_ : ∀ n, Metric.ediam (t n) ≤ δ),
-        ∑' n, (Metric.ediam (t n)) ^ r) < ENNReal.ofReal tol := by
-      rw [hinf0]; exact ENNReal.ofReal_pos.mpr htol_pos
-    simp only [iInf_lt_iff] at hlt_tol
-    obtain ⟨t, hcov, hdiam, hsum_lt⟩ := hlt_tol
-    have hex_ball : ∀ n : ℕ, (t n).Nonempty →
-        ∃ b : QBall,
-          t n ⊆ qBallSet b ∧
-          0 < (b.2.2 : ℝ) ∧
-          (b.2.2 : ℝ) < 1 / ((m : ℝ) + 1) ∧
-          (2 * (b.2.2 : ℝ)) ^ r ≤
-            c4 * (Metric.ediam (t n)).toReal ^ r + (1 / (4 * ((m : ℝ) + 1))) * (1 / 2 : ℝ) ^ n := by
-      intro n ⟨p, hp⟩
-      set D := (Metric.ediam (t n)).toReal
-      have hD_nonneg : 0 ≤ D := ENNReal.toReal_nonneg
-      have hD_le : D ≤ 1 / (4 * ((m : ℝ) + 1)) := by
-        have h1 : Metric.ediam (t n) ≤ ENNReal.ofReal (1 / (4 * ((m : ℝ) + 1))) := hdiam n
-        have h2 := ENNReal.toReal_mono ENNReal.ofReal_ne_top h1
-        rwa [ENNReal.toReal_ofReal (by positivity)] at h2
-      let target : ℝ := (1 / (4 * ((m : ℝ) + 1))) * (1 / 2 : ℝ) ^ n
-      have htarget_pos : 0 < target := by positivity
-      let η : ℝ := min (1 / (8 * ((m : ℝ) + 1))) ((target / (8 : ℝ) ^ r) ^ (1 / r) / 2)
-      have hη_pos : 0 < η := by
-        apply lt_min (by positivity)
-        have h1 : 0 < target / (8 : ℝ) ^ r := div_pos htarget_pos (Real.rpow_pos_of_pos (by norm_num) r)
-        exact div_pos (Real.rpow_pos_of_pos h1 _) (by norm_num)
-      have hη_le1 : η ≤ 1 / (8 * ((m : ℝ) + 1)) := min_le_left _ _
-      have hη_pow : (8 * η) ^ r ≤ target := by
-        have hη2 : η ≤ (target / (8 : ℝ) ^ r) ^ (1 / r) / 2 := min_le_right _ _
-        have h8η : 8 * η ≤ 8 * ((target / (8 : ℝ) ^ r) ^ (1 / r)) := by
-          have : 0 ≤ (target / (8 : ℝ) ^ r) ^ (1 / r) := Real.rpow_nonneg (by positivity) _
-          linarith
-        calc (8 * η) ^ r
-            ≤ (8 * (target / (8 : ℝ) ^ r) ^ (1 / r)) ^ r :=
-              Real.rpow_le_rpow (by linarith) h8η hr.le
-          _ = (8 : ℝ) ^ r * ((target / (8 : ℝ) ^ r) ^ (1 / r)) ^ r :=
-              Real.mul_rpow (by norm_num) (Real.rpow_nonneg (by positivity) _)
-          _ = (8 : ℝ) ^ r * (target / (8 : ℝ) ^ r) := by
-              rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hr.ne', Real.rpow_one]
-          _ = target := mul_div_cancel₀ target (Real.rpow_pos_of_pos (by norm_num) r).ne'
-      obtain ⟨ρ, hρ1, hρ2⟩ := exists_rat_btwn (show D + η < D + 2 * η by linarith)
-      obtain ⟨cx, hcx1, hcx2⟩ := exists_rat_btwn (show p.1 - η < p.1 + η by linarith)
-      obtain ⟨cy, hcy1, hcy2⟩ := exists_rat_btwn (show p.2 - η < p.2 + η by linarith)
-      refine ⟨(cx, cy, ρ), ?_, ?_, ?_, ?_⟩
+        exact le_iSup₂_of_le (ENNReal.ofReal δ) (ENNReal.ofReal_pos.mpr hδ_pos) le_rfl
+      rw [hμ] at hle
+      exact lt_of_le_of_lt hle (ENNReal.ofReal_pos.mpr hε_pos)
+    simp only [iInf_lt_iff] at hinf_lt
+    obtain ⟨t, hKt, htdiam, htsum⟩ := hinf_lt
+    have hex_ball : ∀ i : {i : ℕ // (t i).Nonempty}, ∃ b : ℚ × ℚ × ℚ,
+        0 < (b.2.2 : ℝ) ∧ 2 * (b.2.2 : ℝ) < M ∧
+        t i.1 ⊆ ratBall b ∧
+        (2 * (b.2.2 : ℝ)) ^ r ≤
+          (3 : ℝ) ^ r * (Metric.ediam (t i.1)).toReal ^ r + ε / (2 : ℝ) ^ (i.1 + 1) := by
+      rintro ⟨i, hi⟩
+      obtain ⟨x, hx⟩ := hi
+      let d : ℝ := (Metric.ediam (t i)).toReal
+      have hd_nonneg : 0 ≤ d := ENNReal.toReal_nonneg
+      have hd_ne_top : Metric.ediam (t i) ≠ ⊤ :=
+        ne_top_of_le_ne_top ENNReal.ofReal_ne_top (htdiam i)
+      have hd_le_δ : d ≤ δ := by
+        have := ENNReal.toReal_mono ENNReal.ofReal_ne_top (htdiam i)
+        rwa [ENNReal.toReal_ofReal hδ_pos.le] at this
+      have hη_ex : ∃ η : ℝ, 0 < η ∧ η < M / 12 ∧
+          (2 * (d + 2 * η)) ^ r ≤ (3 : ℝ) ^ r * d ^ r + ε / (2 : ℝ) ^ (i + 1) := by
+        by_cases hd0 : d = 0
+        · let c : ℝ := (ε / (2 : ℝ) ^ (i + 1)) ^ (1 / r) / 4
+          have hc_pos : 0 < c := by positivity
+          refine ⟨min (M / 24) c, lt_min (by positivity) hc_pos,
+            lt_of_le_of_lt (min_le_left _ _) (by linarith), ?_⟩
+          rw [hd0, zero_add, Real.zero_rpow hr.ne', mul_zero, zero_add]
+          have hle : 2 * (2 * min (M / 24) c) ≤ 4 * c := by
+            have := min_le_right (M / 24) c; linarith
+          calc (2 * (2 * min (M / 24) c)) ^ r ≤ (4 * c) ^ r :=
+                Real.rpow_le_rpow (by positivity) hle hr.le
+            _ = ((ε / (2 : ℝ) ^ (i + 1)) ^ (1 / r)) ^ r := by
+                dsimp [c]; congr 1; ring
+            _ = ε / (2 : ℝ) ^ (i + 1) := by
+                rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hr.ne', Real.rpow_one]
+        · have hd_pos : 0 < d := lt_of_le_of_ne hd_nonneg (Ne.symm hd0)
+          refine ⟨min (M / 24) (d / 4), lt_min (by positivity) (by positivity),
+            lt_of_le_of_lt (min_le_left _ _) (by linarith), ?_⟩
+          have hle : 2 * (d + 2 * min (M / 24) (d / 4)) ≤ 3 * d := by
+            have := min_le_right (M / 24) (d / 4); linarith
+          calc (2 * (d + 2 * min (M / 24) (d / 4))) ^ r ≤ (3 * d) ^ r :=
+                Real.rpow_le_rpow (by positivity) hle hr.le
+            _ = (3 : ℝ) ^ r * d ^ r := Real.mul_rpow (by positivity) hd_nonneg
+            _ ≤ (3 : ℝ) ^ r * d ^ r + ε / (2 : ℝ) ^ (i + 1) := by
+                linarith [show (0 : ℝ) < ε / (2 : ℝ) ^ (i + 1) by positivity]
+      obtain ⟨η, hη_pos, hη_small, hη_rpow⟩ := hη_ex
+      obtain ⟨q1, hq1_lo, hq1_hi⟩ := exists_rat_btwn (show x.1 - η < x.1 + η by linarith)
+      obtain ⟨q2, hq2_lo, hq2_hi⟩ := exists_rat_btwn (show x.2 - η < x.2 + η by linarith)
+      obtain ⟨ρ, hρ_lo, hρ_hi⟩ := exists_rat_btwn (show d + η < d + 2 * η by linarith)
+      refine ⟨(q1, q2, ρ), by linarith, by dsimp [δ] at hd_le_δ; linarith, ?_, ?_⟩
       · intro y hy
-        simp only [qBallSet, Metric.mem_ball]
-        have hdy : dist y p ≤ D := by
-          have hfin : Metric.ediam (t n) ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hdiam n)
-          rw [← ENNReal.toReal_ofReal dist_nonneg, ← edist_dist]
-          exact ENNReal.toReal_mono hfin (Metric.edist_le_ediam_of_mem hy hp)
-        have hdp : dist p ((cx : ℝ), (cy : ℝ)) < η := by
-          rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq, abs_lt, abs_lt]
-          exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
-        calc dist y ((cx : ℝ), (cy : ℝ))
-            ≤ dist y p + dist p ((cx : ℝ), (cy : ℝ)) := dist_triangle y p _
-          _ < D + η := add_lt_add_of_le_of_lt hdy hdp
-          _ < (ρ : ℝ) := hρ1
-      · linarith
-      · have hquarter : 1 / (4 * ((m : ℝ) + 1)) + 2 * (1 / (8 * ((m : ℝ) + 1))) < 1 / ((m : ℝ) + 1) := by
-          have h1 : 1 / (4 * ((m : ℝ) + 1)) + 2 * (1 / (8 * ((m : ℝ) + 1))) = 1 / (2 * ((m : ℝ) + 1)) := by
-            field_simp; ring
-          have h2 : (0 : ℝ) < 1 / (2 * ((m : ℝ) + 1)) := by positivity
-          have h3 : 1 / (2 * ((m : ℝ) + 1)) + 1 / (2 * ((m : ℝ) + 1)) = 1 / ((m : ℝ) + 1) := by
-            field_simp; ring
-          linarith
-        linarith
-      · have h2ρ : 2 * (ρ : ℝ) ≤ 2 * D + 4 * η := by linarith
-        have h1 : (2 * (ρ : ℝ)) ^ r ≤ (2 * D + 4 * η) ^ r :=
-          Real.rpow_le_rpow (by linarith) h2ρ hr.le
-        have h2 := rpow_add_le_two_rpow (a := 2 * D) (b := 4 * η) (by linarith) (by linarith) hr
-        have h3 : (2 : ℝ) ^ r * ((2 * D) ^ r + (4 * η) ^ r) =
-            c4 * D ^ r + (8 * η) ^ r := by
-          rw [mul_add, ← Real.mul_rpow (by norm_num) (by linarith),
-              ← Real.mul_rpow (by norm_num) (by linarith),
-              show (2 : ℝ) * (2 * D) = 4 * D by ring,
-              show (2 : ℝ) * (4 * η) = 8 * η by ring,
-              Real.mul_rpow (by norm_num) hD_nonneg]
-        linarith
+        change dist y ((q1 : ℝ), (q2 : ℝ)) < (ρ : ℝ)
+        have hyx : dist y x ≤ d := by
+          have hed : ENNReal.ofReal (dist y x) ≤ Metric.ediam (t i) := by
+            rw [← edist_dist]
+            exact Metric.edist_le_ediam_of_mem hy hx
+          have hto := ENNReal.toReal_mono hd_ne_top hed
+          rwa [ENNReal.toReal_ofReal dist_nonneg] at hto
+        have hxq : dist x ((q1 : ℝ), (q2 : ℝ)) < η := by
+          rw [Prod.dist_eq, max_lt_iff]
+          exact ⟨by rw [Real.dist_eq, abs_lt]; constructor <;> linarith,
+                 by rw [Real.dist_eq, abs_lt]; constructor <;> linarith⟩
+        calc dist y ((q1 : ℝ), (q2 : ℝ)) ≤ dist y x + dist x ((q1 : ℝ), (q2 : ℝ)) :=
+              dist_triangle _ _ _
+          _ < d + η := add_lt_add_of_le_of_lt hyx hxq
+          _ < (ρ : ℝ) := hρ_lo
+      · exact le_trans (Real.rpow_le_rpow (by linarith) (by linarith) hr.le) hη_rpow
+    choose bf hbf_pos hbf_small hbf_sub hbf_pow using hex_ball
+    have hK_cov : K ⊆ ⋃ i : {i : ℕ // (t i).Nonempty}, ratBall (bf i) := by
+      intro x hx
+      obtain ⟨i, hxi⟩ := mem_iUnion.mp (hKt hx)
+      exact mem_iUnion.mpr ⟨⟨i, ⟨x, hxi⟩⟩, hbf_sub ⟨i, ⟨x, hxi⟩⟩ hxi⟩
+    obtain ⟨s, hs_cov⟩ := hK.elim_finite_subcover (fun i => ratBall (bf i))
+      (fun i => Metric.isOpen_ball) hK_cov
     classical
-    let b : ℕ → QBall := fun n =>
-      if h : (t n).Nonempty then Classical.choose (hex_ball n h) else (0, 0, 1)
-    let U : ℕ → Set Plane := fun n => if (t n).Nonempty then qBallSet (b n) else ∅
-    have hU_open : ∀ n, IsOpen (U n) := fun n => by
-      dsimp only [U]; split_ifs
-      · exact Metric.isOpen_ball
-      · exact isOpen_empty
-    have hK_cov : K ⊆ ⋃ n, U n := by
+    let F := s.image bf
+    refine ⟨F, ?_, ?_, ?_⟩
+    · intro b hb
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hb
+      exact ⟨hbf_pos i, hbf_small i⟩
+    · have hsum_le : ∑ b ∈ F, (2 * (b.2.2 : ℝ)) ^ r ≤
+          ∑ i ∈ s, (2 * ((bf i).2.2 : ℝ)) ^ r := by
+        let g : ℚ × ℚ × ℚ → ℝ := fun b => (max 0 (2 * (b.2.2 : ℝ))) ^ r
+        have hF_eq : ∑ b ∈ F, (2 * (b.2.2 : ℝ)) ^ r = ∑ b ∈ F, g b := by
+          refine Finset.sum_congr rfl fun b hb => ?_
+          obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hb
+          dsimp [g]
+          rw [max_eq_right (by have := hbf_pos i; linarith)]
+        have hs_eq : ∑ i ∈ s, (2 * ((bf i).2.2 : ℝ)) ^ r = ∑ i ∈ s, g (bf i) := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          dsimp [g]
+          rw [max_eq_right (by have := hbf_pos i; linarith)]
+        rw [hF_eq, hs_eq]
+        exact Finset.sum_image_le_of_nonneg fun b _ => Real.rpow_nonneg (le_max_left _ _) _
+      have hsum1 : ∑ i ∈ s, (2 * ((bf i).2.2 : ℝ)) ^ r ≤
+          (3 : ℝ) ^ r * (∑ i ∈ s, (Metric.ediam (t i.1)).toReal ^ r) +
+          ∑ i ∈ s, ε / (2 : ℝ) ^ (i.1 + 1) := by
+        calc ∑ i ∈ s, (2 * ((bf i).2.2 : ℝ)) ^ r
+            ≤ ∑ i ∈ s, ((3 : ℝ) ^ r * (Metric.ediam (t i.1)).toReal ^ r +
+                ε / (2 : ℝ) ^ (i.1 + 1)) := Finset.sum_le_sum fun i _ => hbf_pow i
+          _ = (3 : ℝ) ^ r * (∑ i ∈ s, (Metric.ediam (t i.1)).toReal ^ r) +
+              ∑ i ∈ s, ε / (2 : ℝ) ^ (i.1 + 1) := by
+            rw [Finset.sum_add_distrib, Finset.mul_sum]
+      have hS1 : ∑ i ∈ s, (Metric.ediam (t i.1)).toReal ^ r ≤ ε := by
+        let s' : Finset ℕ := s.image Subtype.val
+        have hs'_eq : ∑ i ∈ s, (Metric.ediam (t i.1)).toReal ^ r =
+            ∑ n ∈ s', (⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ r).toReal := by
+          rw [Finset.sum_image (fun a _ b _ h => Subtype.ext h)]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          have hne : (t i.1).Nonempty := i.2
+          rw [ciSup_pos hne, ENNReal.toReal_rpow]
+        rw [hs'_eq]
+        have hfin_le : ∑ n ∈ s', (⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ r) ≤
+            ∑' n, ⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ r :=
+          ENNReal.sum_le_tsum s'
+        have hfin_lt : ∑ n ∈ s', (⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ r) <
+            ENNReal.ofReal ε := lt_of_le_of_lt hfin_le htsum
+        have hterm_ne : ∀ n ∈ s', (⨆ _ : (t n).Nonempty, Metric.ediam (t n) ^ r) ≠ ⊤ :=
+          fun n hn => ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+            (le_trans (Finset.single_le_sum
+              (f := fun k => ⨆ _ : (t k).Nonempty, Metric.ediam (t k) ^ r)
+              (fun _ _ => bot_le) hn) hfin_lt.le)
+        rw [← ENNReal.toReal_sum hterm_ne]
+        have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hfin_lt.le
+        rwa [ENNReal.toReal_ofReal hε_pos.le] at this
+      have hS2 : ∑ i ∈ s, ε / (2 : ℝ) ^ (i.1 + 1) ≤ ε := by
+        let s' : Finset ℕ := s.image Subtype.val
+        have hs'_eq : ∑ i ∈ s, ε / (2 : ℝ) ^ (i.1 + 1) = ∑ n ∈ s', ε * ((1 / 2 : ℝ) ^ n / 2) := by
+          rw [Finset.sum_image (fun a _ b _ h => Subtype.ext h)]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [pow_succ, div_eq_mul_inv, mul_inv, one_div, inv_pow]
+          ring
+        rw [hs'_eq, ← Finset.mul_sum]
+        have hgeo : ∑ n ∈ s', ((1 / 2 : ℝ) ^ n / 2) ≤ 1 := by
+          have hsumm : Summable (fun n : ℕ => (1 / 2 : ℝ) ^ n / 2) :=
+            (summable_geometric_of_lt_one (by norm_num) (by norm_num)).div_const 2
+          calc ∑ n ∈ s', ((1 / 2 : ℝ) ^ n / 2) ≤ ∑' n : ℕ, ((1 / 2 : ℝ) ^ n / 2) :=
+                hsumm.sum_le_tsum s' (fun n _ => by positivity)
+            _ = (∑' n : ℕ, (1 / 2 : ℝ) ^ n) / 2 := tsum_div_const
+            _ = (1 - (1 / 2 : ℝ))⁻¹ / 2 := by rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+            _ = 1 := by norm_num
+        nlinarith
+      calc ∑ b ∈ F, (2 * (b.2.2 : ℝ)) ^ r
+          ≤ (3 : ℝ) ^ r * (∑ i ∈ s, (Metric.ediam (t i.1)).toReal ^ r) +
+              ∑ i ∈ s, ε / (2 : ℝ) ^ (i.1 + 1) := hsum_le.trans hsum1
+        _ ≤ (3 : ℝ) ^ r * ε + ε := by nlinarith
+        _ < M := hε_bound
+    · refine hs_cov.trans ?_
       intro x hx
-      obtain ⟨n, hn⟩ := mem_iUnion.mp (hcov hx)
-      exact mem_iUnion.mpr ⟨n, by
-        have hne : (t n).Nonempty := ⟨x, hn⟩
-        simp only [U, if_pos hne, b, dif_pos hne]
-        exact (Classical.choose_spec (hex_ball n hne)).1 hn⟩
-    obtain ⟨I, hI⟩ := hK.elim_finite_subcover U hU_open hK_cov
-    let I' := I.filter (fun n => (t n).Nonempty)
-    refine ⟨I'.image b, ⟨?_, ?_⟩, ?_⟩
-    · intro q hq
-      obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hq
-      have hne : (t n).Nonempty := (Finset.mem_filter.mp hn).2
-      simp only [b, dif_pos hne]
-      exact ⟨(Classical.choose_spec (hex_ball n hne)).2.1, (Classical.choose_spec (hex_ball n hne)).2.2.1⟩
-    · have hle_img : ∑ q ∈ I'.image b, (2 * (q.2.2 : ℝ)) ^ r ≤
-          ∑ n ∈ I', (2 * ((b n).2.2 : ℝ)) ^ r :=
-        Finset.sum_image_le_of_nonneg (fun q hq => Real.rpow_nonneg (by
-          obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hq
-          have hne : (t n).Nonempty := (Finset.mem_filter.mp hn).2
-          have := (Classical.choose_spec (hex_ball n hne)).2.1
-          simp only [b, dif_pos hne]; linarith) r)
-      have hle_split : ∑ n ∈ I', (2 * ((b n).2.2 : ℝ)) ^ r ≤
-          c4 * ∑ n ∈ I', (Metric.ediam (t n)).toReal ^ r +
-          (1 / (4 * ((m : ℝ) + 1))) * ∑ n ∈ I', (1 / 2 : ℝ) ^ n := by
-        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        apply Finset.sum_le_sum
-        intro n hn
-        have hne : (t n).Nonempty := (Finset.mem_filter.mp hn).2
-        simp only [b, dif_pos hne]
-        exact (Classical.choose_spec (hex_ball n hne)).2.2.2
-      have hsum1 : ∑ n ∈ I', (Metric.ediam (t n)).toReal ^ r < tol := by
-        have h1 : (∑ n ∈ I', (Metric.ediam (t n)) ^ r) ≤ ∑' n, (Metric.ediam (t n)) ^ r :=
-          ENNReal.sum_le_tsum I'
-        have h2 : (∑ n ∈ I', (Metric.ediam (t n)) ^ r) < ENNReal.ofReal tol :=
-          lt_of_le_of_lt h1 hsum_lt
-        have h3 : (∑ n ∈ I', (Metric.ediam (t n)) ^ r) =
-            ENNReal.ofReal (∑ n ∈ I', (Metric.ediam (t n)).toReal ^ r) := by
-          rw [ENNReal.ofReal_sum_of_nonneg (fun n _ => Real.rpow_nonneg ENNReal.toReal_nonneg r)]
-          apply Finset.sum_congr rfl
-          intro n _
-          have hfin : Metric.ediam (t n) ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hdiam n)
-          rw [← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hr.le, ENNReal.ofReal_toReal hfin]
-        rw [h3] at h2
-        exact (ENNReal.ofReal_lt_ofReal_iff htol_pos).mp h2
-      have hsum2 : ∑ n ∈ I', (1 / 2 : ℝ) ^ n ≤ 2 := by
-        have hsumm : Summable (fun n : ℕ => (1 / 2 : ℝ) ^ n) :=
-          summable_geometric_of_lt_one (by norm_num) (by norm_num)
-        calc ∑ n ∈ I', (1 / 2 : ℝ) ^ n
-            ≤ ∑' n : ℕ, (1 / 2 : ℝ) ^ n :=
-              hsumm.sum_le_tsum I' (fun n _ => by positivity)
-          _ = 2 := by rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]; norm_num
-      have hc4_tol : c4 * tol = 1 / (2 * ((m : ℝ) + 1)) := by
-        simp only [tol]; field_simp
-      have hbound1 : c4 * ∑ n ∈ I', (Metric.ediam (t n)).toReal ^ r < 1 / (2 * ((m : ℝ) + 1)) := by
-        rw [← hc4_tol]; exact mul_lt_mul_of_pos_left hsum1 hc4_pos
-      have hbound2 : (1 / (4 * ((m : ℝ) + 1))) * ∑ n ∈ I', (1 / 2 : ℝ) ^ n ≤ 1 / (2 * ((m : ℝ) + 1)) := by
-        have h1 := mul_le_mul_of_nonneg_left hsum2 (by positivity : (0 : ℝ) ≤ 1 / (4 * ((m : ℝ) + 1)))
-        have h2 : 1 / (4 * ((m : ℝ) + 1)) * 2 = 1 / (2 * ((m : ℝ) + 1)) := by field_simp; ring
-        linarith
-      have hhalf : 1 / (2 * ((m : ℝ) + 1)) + 1 / (2 * ((m : ℝ) + 1)) = 1 / ((m : ℝ) + 1) := by field_simp; ring
-      linarith
-    · intro x hx
-      obtain ⟨n, hn, hxn⟩ := mem_iUnion₂.mp (hI hx)
-      by_cases hne : (t n).Nonempty
-      · simp only [U, if_pos hne] at hxn
-        exact mem_iUnion₂.mpr ⟨b n, Finset.mem_image_of_mem b (Finset.mem_filter.mpr ⟨hn, hne⟩), hxn⟩
-      · simp [U, if_neg hne] at hxn
-  · intro hcov_all
-    rw [← le_zero_iff]
-    refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-    rw [zero_add, Measure.hausdorffMeasure_apply]
-    refine iSup₂_le fun ε hε => ?_
-    have hε_pos : 0 < min ε (η : ℝ≥0∞) := lt_min hε (ENNReal.coe_pos.mpr hη)
-    obtain ⟨δ, hδ_pos, hδ_le⟩ : ∃ δ : ℝ, 0 < δ ∧ ENNReal.ofReal δ ≤ min ε (η : ℝ≥0∞) := by
-      rcases eq_or_ne (min ε (η : ℝ≥0∞)) ⊤ with htop | hne
-      · exact ⟨1, one_pos, by rw [htop]; exact le_top⟩
-      · refine ⟨(min ε (η : ℝ≥0∞)).toReal, ENNReal.toReal_pos hε_pos.ne' hne, ?_⟩
-        rw [ENNReal.ofReal_toReal hne]
-    obtain ⟨m, hm⟩ := exists_nat_gt (2 / δ)
-    have hm_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-    have h2m_le : 2 / ((m : ℝ) + 1) ≤ δ := by
-      rw [div_le_iff₀ hm_pos]
-      have h1 : 2 / δ < (m : ℝ) + 1 := by linarith
-      rw [div_lt_iff₀ hδ_pos] at h1
-      linarith
-    have h1m_le : 1 / ((m : ℝ) + 1) ≤ δ := by
-      have hpos1 : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
-      have h2eq : 2 / ((m : ℝ) + 1) = 1 / ((m : ℝ) + 1) + 1 / ((m : ℝ) + 1) := by field_simp; ring
-      linarith
-    obtain ⟨F, ⟨hF_rad, hF_sum⟩, hF_cov⟩ := hcov_all m
-    let e : F ≃ Fin F.card := F.equivFin
-    let t : ℕ → Set Plane := fun n => if h : n < F.card then qBallSet (e.symm ⟨n, h⟩).1 else ∅
-    have ht_cov : K ⊆ ⋃ n, t n := by
-      intro x hx
-      obtain ⟨b, hbF, hxb⟩ := mem_iUnion₂.mp (hF_cov hx)
-      let i := e ⟨b, hbF⟩
-      exact mem_iUnion.mpr ⟨i.1, by simp [t, dif_pos i.2, i, hxb]⟩
-    have ht_diam : ∀ n, Metric.ediam (t n) ≤ ε := by
-      intro n
-      dsimp only [t]
-      split_ifs with h
-      · have hrad := hF_rad (e.symm ⟨n, h⟩).1 (e.symm ⟨n, h⟩).2
-        have h2mul : 2 * ((e.symm ⟨n, h⟩).1.2.2 : ℝ) ≤ 2 / ((m : ℝ) + 1) := by
-          have := hrad.2
-          have h2eq : 2 * (1 / ((m : ℝ) + 1)) = 2 / ((m : ℝ) + 1) := by ring
-          linarith
-        calc Metric.ediam (qBallSet (e.symm ⟨n, h⟩).1)
-            ≤ ENNReal.ofReal (2 * ((e.symm ⟨n, h⟩).1.2.2 : ℝ)) := ediam_qBallSet_le _
-          _ ≤ ENNReal.ofReal (2 / ((m : ℝ) + 1)) := ENNReal.ofReal_le_ofReal h2mul
-          _ ≤ ENNReal.ofReal δ := ENNReal.ofReal_le_ofReal h2m_le
-          _ ≤ min ε (η : ℝ≥0∞) := hδ_le
-          _ ≤ ε := min_le_left _ _
-      · simp
-    refine iInf_le_of_le t (iInf_le_of_le ht_cov (iInf_le_of_le ht_diam ?_))
-    have htsum_eq : (∑' n, ⨆ (_ : (t n).Nonempty), Metric.ediam (t n) ^ r) =
-        ∑ i : Fin F.card, (Metric.ediam (qBallSet (e.symm i).1)) ^ r := by
-      rw [tsum_congr fun n => iSup_nonempty_ediam_rpow hr]
-      rw [tsum_eq_sum (s := Finset.range F.card) (fun n hn => by
-        have hge : ¬ n < F.card := by simpa using hn
-        simp [t, dif_neg hge, ENNReal.zero_rpow_of_pos hr])]
-      rw [← Fin.sum_univ_eq_sum_range (fun n => Metric.ediam (t n) ^ r)]
-      apply Finset.sum_congr rfl
-      intro i _
-      simp [t, dif_pos i.2]
-    rw [htsum_eq]
-    calc ∑ i : Fin F.card, (Metric.ediam (qBallSet (e.symm i).1)) ^ r
-        ≤ ∑ i : Fin F.card, ENNReal.ofReal ((2 * ((e.symm i).1.2.2 : ℝ)) ^ r) := by
-          apply Finset.sum_le_sum
-          intro i _
-          have hrad := hF_rad (e.symm i).1 (e.symm i).2
-          calc (Metric.ediam (qBallSet (e.symm i).1)) ^ r
-              ≤ (ENNReal.ofReal (2 * ((e.symm i).1.2.2 : ℝ))) ^ r :=
-                ENNReal.rpow_le_rpow (ediam_qBallSet_le _) hr.le
-            _ = ENNReal.ofReal ((2 * ((e.symm i).1.2.2 : ℝ)) ^ r) :=
-                ENNReal.ofReal_rpow_of_nonneg (by linarith [hrad.1]) hr.le
-      _ = ENNReal.ofReal (∑ b ∈ F, (2 * (b.2.2 : ℝ)) ^ r) := by
-          rw [ENNReal.ofReal_sum_of_nonneg (fun b hb => Real.rpow_nonneg (by linarith [(hF_rad b hb).1]) r)]
-          rw [← Finset.sum_coe_sort F (fun b => ENNReal.ofReal ((2 * (b.2.2 : ℝ)) ^ r))]
-          exact Fintype.sum_equiv e.symm _ _ (fun _ => rfl)
-      _ ≤ ENNReal.ofReal (1 / ((m : ℝ) + 1)) := ENNReal.ofReal_le_ofReal hF_sum.le
-      _ ≤ ENNReal.ofReal δ := ENNReal.ofReal_le_ofReal h1m_le
-      _ ≤ min ε (η : ℝ≥0∞) := hδ_le
-      _ ≤ (η : ℝ≥0∞) := min_le_right _ _
-
-/-- **Main Theorem of Part 1:** For any `d : ℝ≥0∞`, `{γ : C(UnitI, Plane) | dimH (range γ) ≤ d}`
-is a Borel (`MeasurableSet`) subset of `C(UnitI, Plane)`. -/
-theorem measurableSet_dimH_le [MeasurableSpace C(UnitI, Plane)] [BorelSpace C(UnitI, Plane)]
-    (d : ℝ≥0∞) :
-    MeasurableSet {γ : C(UnitI, Plane) | dimH (Set.range γ) ≤ d} := by
-  by_cases hd_top : d = ⊤
-  · subst hd_top
-    have : {γ : C(UnitI, Plane) | dimH (Set.range γ) ≤ ⊤} = Set.univ := by ext γ; simp
-    rw [this]; exact MeasurableSet.univ
-  have hchar : {γ : C(UnitI, Plane) | dimH (Set.range γ) ≤ d} =
-      ⋂ (r : ℚ) (_ : d < ENNReal.ofReal (r : ℝ)),
-      ⋂ (m : ℕ),
-      ⋃ (F : Finset QBall) (_ : goodCover (r : ℝ) m F),
-        {γ : C(UnitI, Plane) | Set.range γ ⊆ coverOpen F} := by
-    ext γ
-    simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_iUnion]
-    have hcomp : IsCompact (Set.range γ) := isCompact_range γ.continuous
-    constructor
-    · intro hdim r hr_gt m
-      have hr_pos : 0 < (r : ℝ) := ENNReal.ofReal_pos.mp (lt_of_le_of_lt bot_le hr_gt)
-      let rq : ℝ≥0 := ⟨(r : ℝ), hr_pos.le⟩
-      have hμ0 : μH[(rq : ℝ)] (Set.range γ) = 0 := by
-        have hrq_eq : (rq : ℝ≥0∞) = ENNReal.ofReal (r : ℝ) :=
-          (ENNReal.ofReal_eq_coe_nnreal hr_pos.le).symm
-        exact hausdorffMeasure_of_dimH_lt (d := rq) (hrq_eq ▸ lt_of_le_of_lt hdim hr_gt)
-      obtain ⟨F, hF1, hF2⟩ := (hausdorffMeasure_eq_zero_iff_finset_qBall hcomp hr_pos).mp hμ0 m
-      exact ⟨F, hF1, hF2⟩
-    · intro hall
-      refine le_of_forall_gt_imp_ge_of_dense fun s hs => ?_
-      have hd_eq : d = ENNReal.ofReal d.toReal := (ENNReal.ofReal_toReal hd_top).symm
-      obtain ⟨r, hr1, hr2⟩ : ∃ r : ℚ, d < ENNReal.ofReal (r : ℝ) ∧ ENNReal.ofReal (r : ℝ) ≤ s := by
-        rcases eq_or_ne s ⊤ with rfl | hs_ne
-        · obtain ⟨r, hr⟩ := exists_rat_gt d.toReal
-          refine ⟨r, ?_, le_top⟩
-          rw [hd_eq]
-          exact (ENNReal.ofReal_lt_ofReal_iff (lt_of_le_of_lt ENNReal.toReal_nonneg hr)).mpr hr
-        · have hlt_real : d.toReal < s.toReal :=
-            (ENNReal.toReal_lt_toReal hd_top hs_ne).mpr hs
-          obtain ⟨r, hr1, hr2⟩ := exists_rat_btwn hlt_real
-          refine ⟨r, ?_, ?_⟩
-          · rw [hd_eq]
-            exact (ENNReal.ofReal_lt_ofReal_iff (lt_of_le_of_lt ENNReal.toReal_nonneg hr1)).mpr hr1
-          · rw [← ENNReal.ofReal_toReal hs_ne]
-            exact ENNReal.ofReal_le_ofReal hr2.le
-      have hr_pos : 0 < (r : ℝ) := ENNReal.ofReal_pos.mp (lt_of_le_of_lt bot_le hr1)
-      let rq : ℝ≥0 := ⟨(r : ℝ), hr_pos.le⟩
-      have hμ0 : μH[(rq : ℝ)] (Set.range γ) = 0 :=
-        (hausdorffMeasure_eq_zero_iff_finset_qBall hcomp hr_pos).mpr
-          (fun m => let ⟨F, hF1, hF2⟩ := hall r hr1 m; ⟨F, hF1, hF2⟩)
-      have hle_r : dimH (Set.range γ) ≤ (rq : ℝ≥0∞) :=
-        dimH_le_of_hausdorffMeasure_ne_top (d := rq) (by rw [hμ0]; exact ENNReal.zero_ne_top)
-      have hrq_eq : (rq : ℝ≥0∞) = ENNReal.ofReal (r : ℝ) := (ENNReal.ofReal_eq_coe_nnreal hr_pos.le).symm
-      exact (hrq_eq ▸ hle_r).trans hr2
-  rw [hchar]
-  exact MeasurableSet.iInter fun r => MeasurableSet.iInter fun _ =>
-    MeasurableSet.iInter fun m => MeasurableSet.iUnion fun F =>
-      MeasurableSet.iUnion fun _ => (isOpen_range_subset (isOpen_coverOpen F)).measurableSet
-
-end DimHBorel
-
-namespace ArcBorel
-
-open MeasureTheory Set Topology Filter
-open scoped NNReal ENNReal
-
-abbrev UnitI := Set.Icc (0 : ℝ) 1
-abbrev Plane := ℝ × ℝ
-abbrev RatTimes := Set.Icc (0 : ℚ≥0) 1
-abbrev RatUnitI := Set.Icc (0 : ℚ) 1
-
-/-- Coercion from `RatUnitI` (`ℚ ∩ [0, 1]`) to `UnitI` (`ℝ ∩ [0, 1]`). -/
-def qToUnitI (q : RatUnitI) : UnitI :=
-  ⟨(q.1 : ℝ), ⟨by exact_mod_cast q.2.1, by exact_mod_cast q.2.2⟩⟩
-
-/-- Density of `qToUnitI` in `UnitI`: every `u ∈ [0, 1]` is within `ε > 0` of some `qToUnitI q`. -/
-lemma exists_ratUnitI_dist_lt (u : UnitI) {ε : ℝ} (hε : 0 < ε) :
-    ∃ q : RatUnitI, dist (qToUnitI q) u < ε := by
-  by_cases hu0 : u.1 = 0
-  · refine ⟨⟨0, ⟨le_rfl, zero_le_one⟩⟩, ?_⟩
-    rw [Subtype.dist_eq, Real.dist_eq]
-    simp only [qToUnitI, Rat.cast_zero, hu0, sub_zero, abs_zero]
-    exact hε
-  · have hu_pos : 0 < u.1 := lt_of_le_of_ne u.2.1 (Ne.symm hu0)
-    have hlt : max 0 (u.1 - ε / 2) < u.1 := max_lt hu_pos (by linarith)
-    obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hlt
-    have hq_nonneg : (0 : ℚ) ≤ q := by exact_mod_cast (le_max_left 0 (u.1 - ε / 2)).trans hq1.le
-    have hq_le1 : q ≤ 1 := by exact_mod_cast hq2.le.trans u.2.2
-    refine ⟨⟨q, ⟨hq_nonneg, hq_le1⟩⟩, ?_⟩
-    rw [Subtype.dist_eq, Real.dist_eq]
-    change |(q : ℝ) - u.1| < ε
-    have hq_gt : u.1 - ε / 2 < (q : ℝ) := lt_of_le_of_lt (le_max_right _ _) hq1
-    rw [abs_lt]
-    constructor <;> linarith
-
-/-! ### Part 1: Choquet–Lusin Universal Measurability of Analytic Sets -/
-
-/-- **Lusin–Choquet Theorem:** Every analytic set in a Polish space is null-measurable with
-    respect to every finite Borel measure. -/
-theorem analyticSet_nullMeasurableSet {α : Type*} [TopologicalSpace α] [PolishSpace α]
-    [MeasurableSpace α] [BorelSpace α] (μ : Measure α) [IsFiniteMeasure μ]
-    {s : Set α} (hs : AnalyticSet s) : NullMeasurableSet s μ := by
-  let _ : MetricSpace α := TopologicalSpace.metrizableSpaceMetric α
-  by_cases h0 : μ s = 0
-  · exact NullMeasurableSet.of_null h0
-  have hne : s.Nonempty := by
-    by_contra h
-    rw [Set.not_nonempty_iff_eq_empty] at h
-    rw [h, measure_empty] at h0
-    exact h0 rfl
-  -- From `AnalyticSet s` and `s.Nonempty`, get continuous `f : (ℕ → ℕ) → α` with `range f = s`.
-  have hex : ∃ f : (ℕ → ℕ) → α, Continuous f ∧ Set.range f = s := by
-    rw [AnalyticSet] at hs
-    rcases hs with rfl | h
-    · exact absurd rfl hne.ne_empty
-    · exact h
-  obtain ⟨f, hf, hrange⟩ := hex
-  -- Key Choquet inner approximation: for any `c < μ s`, there is a compact `K ⊆ s` with `c ≤ μ K`.
-  have hinner : ∀ c : ℝ≥0∞, c < μ s → ∃ K : Set α, IsCompact K ∧ K ⊆ s ∧ c ≤ μ K := by
-    intro c hc
-    -- Define the finite-prefix tube `tube N k = {x : ℕ → ℕ | ∀ j < k, x j ≤ N j}`.
-    let tube (p : List ℕ) : Set (ℕ → ℕ) :=
-      {x : ℕ → ℕ | ∀ j (hj : j < p.length), x j ≤ p.get ⟨j, hj⟩}
-    -- Inductively build `P : ℕ → List ℕ` with `(P k).length = k`, `P (k+1) = P k ++ [n_k]`,
-    -- and `c < μ (f '' tube (P k))`!
-    have hstep : ∀ (p : List ℕ), c < μ (f '' tube p) →
-        ∃ m : ℕ, c < μ (f '' tube (p ++ [m])) := by
-      intro p hp
-      have hmono : Monotone (fun m : ℕ => f '' tube (p ++ [m])) := by
-        intro m₁ m₂ hm
-        refine Set.image_mono fun x hx j hj => ?_
-        simp only [List.length_append, List.length_singleton] at hj
-        by_cases hjp : j < p.length
-        · have h1 := hx j (by simp; omega)
-          simp only [List.get_eq_getElem, List.getElem_append_left hjp] at h1 ⊢
-          exact h1
-        · have hjeq : j = p.length := by omega
-          subst hjeq
-          have h1 := hx p.length (by simp)
-          simp only [List.get_eq_getElem, List.getElem_append_right le_rfl, Nat.sub_self,
-            List.getElem_singleton] at h1 ⊢
-          exact h1.trans hm
-      have hunion : (⋃ m : ℕ, f '' tube (p ++ [m])) = f '' tube p := by
-        ext y
-        simp only [Set.mem_iUnion, Set.mem_image]
-        constructor
-        · rintro ⟨m, x, hx, rfl⟩
-          refine ⟨x, fun j hj => ?_, rfl⟩
-          have h1 := hx j (by simp; omega)
-          simpa [List.get_eq_getElem, List.getElem_append_left hj] using h1
-        · rintro ⟨x, hx, rfl⟩
-          refine ⟨x p.length, x, fun j hj => ?_, rfl⟩
-          simp only [List.length_append, List.length_singleton] at hj
-          by_cases hjp : j < p.length
-          · simpa [List.get_eq_getElem, List.getElem_append_left hjp] using hx j hjp
-          · have hjeq : j = p.length := by omega
-            subst hjeq
-            simp [List.get_eq_getElem, List.getElem_append_right le_rfl]
-      have hsup : μ (f '' tube p) = ⨆ m : ℕ, μ (f '' tube (p ++ [m])) := by
-        rw [← hunion, hmono.measure_iUnion]
-      rw [hsup] at hp
-      exact lt_iSup_iff.mp hp
-    -- Build the sequence `seq : ℕ → {p : List ℕ // c < μ (f '' tube p)}` by recursion!
-    have hbase : c < μ (f '' tube []) := by
-      have : tube [] = Set.univ := by ext x; simp [tube]
-      rw [this, Set.image_univ, hrange]; exact hc
-    let seq : ℕ → {p : List ℕ // c < μ (f '' tube p)} :=
-      Nat.rec ⟨[], hbase⟩ fun _ prev =>
-        let m := Classical.choose (hstep prev.1 prev.2)
-        ⟨prev.1 ++ [m], Classical.choose_spec (hstep prev.1 prev.2)⟩
-    have hseq_len : ∀ k : ℕ, (seq k).val.length = k := by
-      intro k; induction k with
-      | zero => rfl
-      | succ k ih =>
-        change ((seq k).val ++ [Classical.choose (hstep (seq k).val (seq k).property)]).length = k + 1
-        rw [List.length_append, List.length_singleton, ih]
-    have hseq_prefix : ∀ k j (hj : j < k),
-        (seq (k + 1)).val[j]'(by have := hseq_len (k + 1); omega) =
-        (seq k).val[j]'(by have := hseq_len k; omega) := by
-      intro k j hj
-      exact List.getElem_append_left (by rw [hseq_len]; exact hj)
-    -- Extract the coordinate bound `N : ℕ → ℕ`!
-    let N : ℕ → ℕ := fun j => (seq (j + 1)).val[j]'(by have := hseq_len (j + 1); omega)
-    have hseq_get : ∀ k j (hj : j < (seq k).val.length), (seq k).val.get ⟨j, hj⟩ = N j := by
-      intro k
-      induction k with
-      | zero => intro j hj; simp [seq] at hj
-      | succ k ih =>
-        intro j hj
-        have hjk : j < k + 1 := by have := hseq_len (k + 1); omega
-        by_cases hlt : j < k
-        · change (seq (k + 1)).val[j]'hj = N j
-          rw [hseq_prefix k j hlt]
-          exact ih j (by rw [hseq_len]; exact hlt)
-        · have hjeq : j = k := by omega
-          subst hjeq
-          rfl
-    let C : Set (ℕ → ℕ) := Set.univ.pi fun j => Set.Iic (N j)
-    have hC_comp : IsCompact C := isCompact_univ_pi fun j => (Set.finite_le_nat (N j)).isCompact
-    refine ⟨f '' C, hC_comp.image hf, ?_, ?_⟩
-    · rw [← hrange]; exact Set.image_subset_range f C
-    · -- Prove `c ≤ μ (f '' C)` via outer regularity of `μ`!
-      rw [Set.measure_eq_iInf_isOpen (f '' C) μ]
-      refine le_iInf fun U => le_iInf fun hKU => le_iInf fun hUopen => ?_
-      -- For every `x ∈ C`, `f ⁻¹' U` is an open neighborhood of `x`, so pick a finite cylinder!
-      have hcyl : ∀ x ∈ C, ∃ M : ℕ, ∀ z : ℕ → ℕ, (∀ j < M, z j = x j) → f z ∈ U := by
+      simp only [mem_iUnion, exists_prop] at hx ⊢
+      obtain ⟨i, his, hxi⟩ := hx
+      exact ⟨bf i, Finset.mem_image_of_mem bf his, hxi⟩
+  · intro hcov
+    choose F hF_pos hF_sum hF_cov using hcov
+    rw [← nonpos_iff_eq_zero]
+    have hlim : Tendsto (fun m : ℕ => ENNReal.ofReal (1 / (m + 1 : ℝ))) atTop (𝓝 0) := by
+      have h0 := (ENNReal.continuous_ofReal.tendsto 0).comp
+        tendsto_one_div_add_atTop_nhds_zero_nat
+      simpa only [Function.comp_def, ENNReal.ofReal_zero] using h0
+    have hball_ediam : ∀ b : ℚ × ℚ × ℚ, 0 < (b.2.2 : ℝ) →
+        Metric.ediam (ratBall b) ≤ ENNReal.ofReal (2 * (b.2.2 : ℝ)) := by
+      intro b hb
+      refine Metric.ediam_le_of_forall_dist_le fun x hx y hy => ?_
+      have hx' : dist x ((b.1 : ℝ), (b.2.1 : ℝ)) < (b.2.2 : ℝ) := hx
+      have hy' : dist y ((b.1 : ℝ), (b.2.1 : ℝ)) < (b.2.2 : ℝ) := hy
+      calc dist x y ≤ dist x ((b.1 : ℝ), (b.2.1 : ℝ)) + dist ((b.1 : ℝ), (b.2.1 : ℝ)) y :=
+            dist_triangle _ _ _
+        _ = dist x ((b.1 : ℝ), (b.2.1 : ℝ)) + dist y ((b.1 : ℝ), (b.2.1 : ℝ)) := by
+            rw [dist_comm y]
+        _ ≤ 2 * (b.2.2 : ℝ) := by linarith
+    have hle := Measure.hausdorffMeasure_le_liminf_sum r K
+      (fun m : ℕ => ENNReal.ofReal (1 / (m + 1 : ℝ))) hlim
+      (fun m (b : F m) => ratBall b.1)
+      (Eventually.of_forall fun m b =>
+        (hball_ediam b.1 (hF_pos m b.1 b.2).1).trans
+          (ENNReal.ofReal_le_ofReal (hF_pos m b.1 b.2).2.le))
+      (Eventually.of_forall fun m => by
+        refine (hF_cov m).trans ?_
         intro x hx
-        have hmem : f ⁻¹' U ∈ 𝓝 x := (hUopen.preimage hf).mem_nhds (hKU ⟨x, hx, rfl⟩)
-        rw [nhds_pi, Filter.mem_pi'] at hmem
-        rcases hmem with ⟨I, t, ht, hsub⟩
-        refine ⟨I.sup id + 1, fun z hz => ?_⟩
-        apply hsub
-        intro j hj
-        have hlt : j < I.sup id + 1 := Nat.lt_succ_of_le (Finset.le_sup (f := id) hj)
-        rw [hz j hlt]
-        exact mem_of_mem_nhds (ht j)
-      choose M hM using hcyl
-      let cyl (x : C) : Set (ℕ → ℕ) := {z | ∀ j < M x.1 x.2, z j = x.1 j}
-      have hcyl_open : ∀ x : C, IsOpen (cyl x) := by
-        intro x
-        have heq : cyl x = ⋂ j : Fin (M x.1 x.2), (fun z : ℕ → ℕ => z j.1) ⁻¹' {x.1 j.1} := by
-          ext z; simp [cyl, Fin.forall_iff]
-        rw [heq]
-        exact isOpen_iInter_of_finite fun j => isOpen_discrete _ |>.preimage (continuous_apply j.1)
-      have hcov : C ⊆ ⋃ x : C, cyl x := fun x hx =>
-        Set.mem_iUnion.mpr ⟨⟨x, hx⟩, fun _ _ => rfl⟩
-      obtain ⟨G, hG⟩ := hC_comp.elim_finite_subcover cyl hcyl_open hcov
-      let Mmax : ℕ := G.sup fun x => M x.1 x.2
-      have htube_sub : f '' tube (seq Mmax).1 ⊆ U := by
-        rintro _ ⟨z, hz, rfl⟩
-        let z' : ℕ → ℕ := fun j => if j < Mmax then z j else 0
-        have hz'C : z' ∈ C := by
-          intro j _
-          dsimp only [z']
-          split_ifs with hj
-          · have h1 := hz j (by rw [hseq_len]; exact hj)
-            rwa [hseq_get] at h1
-          · exact Nat.zero_le _
-        have hz'cov := hG hz'C
-        simp only [Set.mem_iUnion] at hz'cov
-        rcases hz'cov with ⟨x, hxG, hzx⟩
-        apply hM x.1 x.2 z
-        intro j hj
-        have hjm : j < Mmax := lt_of_lt_of_le hj (Finset.le_sup (f := fun x : C => M x.1 x.2) hxG)
-        have h1 := hzx j hj
-        simpa [z', hjm] using h1
-      exact (seq Mmax).2.le.trans (measure_mono htube_sub)
-  -- Take a sequence of compacts `K n ⊆ s` with `μ s - 1/(n+1) ≤ μ (K n)`, and union them!
-  have hfin : μ s ≠ ⊤ := measure_ne_top μ s
-  have hcomp_seq : ∀ n : ℕ, ∃ K : Set α, IsCompact K ∧ K ⊆ s ∧
-      μ s ≤ μ K + (1 : ℝ≥0∞) / (n + 1 : ℕ) := by
-    intro n
-    have hpos : (0 : ℝ≥0∞) < (1 : ℝ≥0∞) / (n + 1 : ℕ) := by
-      rw [one_div]; exact ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top _)
-    by_cases hle : μ s ≤ (1 : ℝ≥0∞) / (n + 1 : ℕ)
-    · refine ⟨∅, isCompact_empty, Set.empty_subset _, ?_⟩
-      rw [measure_empty, zero_add]; exact hle
-    · have hlt : μ s - (1 : ℝ≥0∞) / (n + 1 : ℕ) < μ s :=
-        ENNReal.sub_lt_self hfin h0 hpos.ne'
-      obtain ⟨K, hKc, hKs, hKμ⟩ := hinner _ hlt
-      refine ⟨K, hKc, hKs, ?_⟩
-      calc μ s = (μ s - (1 : ℝ≥0∞) / (n + 1 : ℕ)) + (1 : ℝ≥0∞) / (n + 1 : ℕ) :=
-            (tsub_add_cancel_of_le (le_of_not_ge hle)).symm
-        _ ≤ μ K + (1 : ℝ≥0∞) / (n + 1 : ℕ) := by gcongr
-  choose K hKc hKs hKμ using hcomp_seq
-  let B : Set α := ⋃ n : ℕ, K n
-  have hBm : MeasurableSet B := MeasurableSet.iUnion fun n => (hKc n).isClosed.measurableSet
-  have hBs : B ⊆ s := Set.iUnion_subset hKs
-  have hμB_ge : μ s ≤ μ B := by
-    have hle : ∀ n : ℕ, μ s ≤ μ B + (1 : ℝ≥0∞) / (n + 1 : ℕ) := fun n =>
-      (hKμ n).trans (by gcongr; exact Set.subset_iUnion K n)
-    have htend : Tendsto (fun n : ℕ => μ B + (1 : ℝ≥0∞) / (n + 1 : ℕ)) atTop (𝓝 (μ B + 0)) := by
-      refine tendsto_const_nhds.add ?_
-      have h1 : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
-        ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-      simpa only [one_div] using h1
-    rw [add_zero] at htend
-    exact ge_of_tendsto htend (Eventually.of_forall hle)
-  have hμ_diff : μ (toMeasurable μ s \ B) = 0 := by
-    have hsub : B ⊆ toMeasurable μ s := hBs.trans (subset_toMeasurable μ s)
-    rw [measure_sdiff hsub hBm.nullMeasurableSet (measure_ne_top μ B), measure_toMeasurable]
-    exact tsub_eq_zero_of_le hμB_ge
-  have hae : s =ᵐ[μ] B := by
-    rw [ae_eq_set]
-    exact ⟨measure_mono_null (Set.sdiff_subset_sdiff_left (subset_toMeasurable μ s)) hμ_diff,
-      by rw [Set.sdiff_eq_empty.mpr hBs, measure_empty]⟩
-  exact hBm.nullMeasurableSet.congr hae.symm
+        simp only [mem_iUnion, exists_prop] at hx ⊢
+        obtain ⟨b, hb, hxb⟩ := hx
+        exact ⟨⟨b, hb⟩, hxb⟩)
+    refine hle.trans ?_
+    have hsum_le : ∀ m : ℕ, ∑ b : F m, Metric.ediam (ratBall b.1) ^ r ≤
+        ENNReal.ofReal (1 / (m + 1 : ℝ)) := by
+      intro m
+      calc ∑ b : F m, Metric.ediam (ratBall b.1) ^ r
+          ≤ ∑ b : F m, ENNReal.ofReal ((2 * (b.1.2.2 : ℝ)) ^ r) := by
+            refine Finset.sum_le_sum fun b _ => ?_
+            calc Metric.ediam (ratBall b.1) ^ r
+                ≤ (ENNReal.ofReal (2 * (b.1.2.2 : ℝ))) ^ r :=
+                  ENNReal.rpow_le_rpow (hball_ediam b.1 (hF_pos m b.1 b.2).1) hr.le
+              _ = ENNReal.ofReal ((2 * (b.1.2.2 : ℝ)) ^ r) := by
+                  rw [ENNReal.ofReal_rpow_of_pos (by have := (hF_pos m b.1 b.2).1; linarith)]
+        _ = ENNReal.ofReal (∑ b : F m, (2 * (b.1.2.2 : ℝ)) ^ r) := by
+            rw [ENNReal.ofReal_sum_of_nonneg fun b _ => by
+              have := (hF_pos m b.1 b.2).1; positivity]
+        _ = ENNReal.ofReal (∑ b ∈ F m, (2 * (b.2.2 : ℝ)) ^ r) := by
+            rw [Finset.sum_coe_sort (F m) (fun b => (2 * (b.2.2 : ℝ)) ^ r)]
+        _ ≤ ENNReal.ofReal (1 / (m + 1 : ℝ)) := ENNReal.ofReal_le_ofReal (hF_sum m).le
+    calc Filter.liminf (fun m => ∑ b : F m, Metric.ediam (ratBall b.1) ^ r) atTop
+        ≤ Filter.liminf (fun m : ℕ => ENNReal.ofReal (1 / (m + 1 : ℝ))) atTop :=
+          Filter.liminf_le_liminf (Eventually.of_forall hsum_le)
+      _ = 0 := hlim.liminf_eq
 
-/-! ### Part 2: Borel Measurability of Injectivity & Range-in-Closure -/
-
-/-- The set of injective continuous curves `γ : [0, 1] → ℝ²` is Borel measurable in `C([0, 1], ℝ²)`. -/
-theorem measurableSet_injective [MeasurableSpace C(UnitI, Plane)] [BorelSpace C(UnitI, Plane)] :
-    MeasurableSet {γ : C(UnitI, Plane) | Function.Injective γ} := by
-  have heq : {γ : C(UnitI, Plane) | Function.Injective γ} =
-      ⋂ m : ℕ, ⋃ k : ℕ, ⋂ (q₁ : RatUnitI) (q₂ : RatUnitI)
-        (_ : (1 : ℝ) / ((m : ℝ) + 1) ≤ |(q₁.1 : ℝ) - (q₂.1 : ℝ)|),
-        {γ : C(UnitI, Plane) | (1 : ℝ) / ((k : ℝ) + 1) ≤ dist (γ (qToUnitI q₁)) (γ (qToUnitI q₂))} := by
-    ext γ
-    simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_iUnion]
+private lemma analyticSet_dimH_le (d₀ : ℝ≥0) :
+    AnalyticSet {p : (RT → Plane) × PathSpace | dimH (range p.2) ≤ (d₀ : ℝ≥0∞)} := by
+  let dk : ℕ → ℝ≥0 := fun k => d₀ + ⟨1 / (k + 1 : ℝ), by positivity⟩
+  have hr_pos : ∀ k, (0 : ℝ) < (dk k : ℝ) := fun k => by
+    change (0 : ℝ) < (d₀ : ℝ) + 1 / (k + 1 : ℝ)
+    positivity
+  have hdim_iff : ∀ γ : PathSpace,
+      dimH (range γ) ≤ (d₀ : ℝ≥0∞) ↔ ∀ k : ℕ, μH[(dk k : ℝ)] (range γ) = 0 := by
+    intro γ
     constructor
-    · intro hinj m
-      let D : Set (UnitI × UnitI) := {p | (1 : ℝ) / ((m : ℝ) + 1) ≤ |p.1.1 - p.2.1|}
-      have hD_closed : IsClosed D :=
-        isClosed_le continuous_const
-          (((continuous_subtype_val.comp continuous_fst).sub
-            (continuous_subtype_val.comp continuous_snd)).abs)
-      have hD_comp : IsCompact D := hD_closed.isCompact
-      by_cases hDne : D.Nonempty
-      · have hdist_cont : Continuous (fun p : UnitI × UnitI => dist (γ p.1) (γ p.2)) :=
-          (γ.continuous.comp continuous_fst).dist (γ.continuous.comp continuous_snd)
-        obtain ⟨p₀, hp₀D, hp₀min⟩ := hD_comp.exists_isMinOn hDne hdist_cont.continuousOn
-        have hp₀_ne : p₀.1 ≠ p₀.2 := by
-          intro heq
-          have h1 : (1 : ℝ) / ((m : ℝ) + 1) ≤ |p₀.1.1 - p₀.2.1| := hp₀D
-          rw [heq, sub_self, abs_zero] at h1
-          have hpos : (0 : ℝ) < (1 : ℝ) / ((m : ℝ) + 1) := by positivity
-          linarith
-        have hδ_pos : 0 < dist (γ p₀.1) (γ p₀.2) :=
-          dist_pos.mpr (fun h => hp₀_ne (hinj h))
-        obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ_pos
-        refine ⟨k, fun q₁ q₂ hq => ?_⟩
-        have hmem : (qToUnitI q₁, qToUnitI q₂) ∈ D := hq
-        exact hk.le.trans (hp₀min hmem)
-      · refine ⟨0, fun q₁ q₂ hq => ?_⟩
-        exact absurd ⟨(qToUnitI q₁, qToUnitI q₂), hq⟩ hDne
-    · intro hcond u v huv
-      by_contra hne
-      have hdiff_pos : 0 < |u.1 - v.1| := abs_pos.mpr (sub_ne_zero.mpr (fun h => hne (Subtype.ext h)))
-      obtain ⟨m, hm⟩ := exists_nat_one_div_lt (show 0 < |u.1 - v.1| / 2 by linarith)
-      obtain ⟨k, hk⟩ := hcond m
-      have hε₁_pos : (0 : ℝ) < 1 / (2 * ((m : ℝ) + 1)) := by positivity
-      have hε₂_pos : (0 : ℝ) < 1 / (3 * ((k : ℝ) + 1)) := by positivity
-      obtain ⟨δu, hδu_pos, hδu⟩ := Metric.continuousAt_iff.mp (γ.continuous.continuousAt (x := u)) _ hε₂_pos
-      obtain ⟨δv, hδv_pos, hδv⟩ := Metric.continuousAt_iff.mp (γ.continuous.continuousAt (x := v)) _ hε₂_pos
-      obtain ⟨q₁, hq₁⟩ := exists_ratUnitI_dist_lt u (lt_min hε₁_pos hδu_pos)
-      obtain ⟨q₂, hq₂⟩ := exists_ratUnitI_dist_lt v (lt_min hε₁_pos hδv_pos)
-      have hq₁_u : |(q₁.1 : ℝ) - u.1| < 1 / (2 * ((m : ℝ) + 1)) := by
-        have h := lt_of_lt_of_le hq₁ (min_le_left _ _)
-        rwa [Subtype.dist_eq, Real.dist_eq] at h
-      have hq₂_v : |(q₂.1 : ℝ) - v.1| < 1 / (2 * ((m : ℝ) + 1)) := by
-        have h := lt_of_lt_of_le hq₂ (min_le_left _ _)
-        rwa [Subtype.dist_eq, Real.dist_eq] at h
-      have hq_sep : (1 : ℝ) / ((m : ℝ) + 1) ≤ |(q₁.1 : ℝ) - (q₂.1 : ℝ)| := by
-        have htri : |u.1 - v.1| ≤ |(q₁.1 : ℝ) - u.1| + |(q₁.1 : ℝ) - (q₂.1 : ℝ)| + |(q₂.1 : ℝ) - v.1| := by
-          have h1 : u.1 - v.1 = -((q₁.1 : ℝ) - u.1) + ((q₁.1 : ℝ) - (q₂.1 : ℝ)) + ((q₂.1 : ℝ) - v.1) := by ring
-          rw [h1]
-          calc |-((q₁.1 : ℝ) - u.1) + ((q₁.1 : ℝ) - (q₂.1 : ℝ)) + ((q₂.1 : ℝ) - v.1)|
-              ≤ |-((q₁.1 : ℝ) - u.1) + ((q₁.1 : ℝ) - (q₂.1 : ℝ))| + |(q₂.1 : ℝ) - v.1| := abs_add_le _ _
-            _ ≤ (|-((q₁.1 : ℝ) - u.1)| + |(q₁.1 : ℝ) - (q₂.1 : ℝ)|) + |(q₂.1 : ℝ) - v.1| := by
-                gcongr; exact abs_add_le _ _
-            _ = |(q₁.1 : ℝ) - u.1| + |(q₁.1 : ℝ) - (q₂.1 : ℝ)| + |(q₂.1 : ℝ) - v.1| := by rw [abs_neg]
-        have h2 : (1 : ℝ) / ((m : ℝ) + 1) + (1 : ℝ) / (2 * ((m : ℝ) + 1)) + (1 : ℝ) / (2 * ((m : ℝ) + 1)) =
-            2 * ((1 : ℝ) / ((m : ℝ) + 1)) := by
-          have hpos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-          field_simp; ring
+    · intro h k
+      have hlt_nn : d₀ < dk k := by
+        change (d₀ : ℝ) < (d₀ : ℝ) + 1 / (k + 1 : ℝ)
+        linarith [show (0 : ℝ) < 1 / (k + 1 : ℝ) by positivity]
+      have hlt : dimH (range γ) < ((dk k : ℝ≥0) : ℝ≥0∞) :=
+        lt_of_le_of_lt h (ENNReal.coe_lt_coe.mpr hlt_nn)
+      exact hausdorffMeasure_of_dimH_lt hlt
+    · intro h
+      refine dimH_le fun d' hd' => ?_
+      by_contra hlt
+      push Not at hlt
+      have hlt' : (d₀ : ℝ) < (d' : ℝ) := by
+        exact_mod_cast ENNReal.coe_lt_coe.mp hlt
+      obtain ⟨k, hk⟩ := exists_nat_one_div_lt (sub_pos.mpr hlt')
+      have hrle : (dk k : ℝ) ≤ (d' : ℝ) := by
+        change (d₀ : ℝ) + 1 / (k + 1 : ℝ) ≤ (d' : ℝ)
         linarith
-      have hdist_ge := hk q₁ q₂ hq_sep
-      have hd₁ : dist (γ (qToUnitI q₁)) (γ u) < 1 / (3 * ((k : ℝ) + 1)) :=
-        hδu (lt_of_lt_of_le hq₁ (min_le_right _ _))
-      have hd₂ : dist (γ (qToUnitI q₂)) (γ v) < 1 / (3 * ((k : ℝ) + 1)) :=
-        hδv (lt_of_lt_of_le hq₂ (min_le_right _ _))
-      have hdist_le : dist (γ (qToUnitI q₁)) (γ (qToUnitI q₂)) ≤
-          dist (γ (qToUnitI q₁)) (γ u) + dist (γ (qToUnitI q₂)) (γ v) := by
-        rw [← huv, dist_comm (γ (qToUnitI q₂)) (γ u)]
-        exact dist_triangle _ _ _
-      have h3 : (1 : ℝ) / (3 * ((k : ℝ) + 1)) + (1 : ℝ) / (3 * ((k : ℝ) + 1)) < (1 : ℝ) / ((k : ℝ) + 1) := by
-        have hpos : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-        field_simp
-        linarith
-      linarith
-  rw [heq]
-  refine MeasurableSet.iInter fun m => MeasurableSet.iUnion fun k =>
-    MeasurableSet.iInter fun q₁ => MeasurableSet.iInter fun q₂ => MeasurableSet.iInter fun _ => ?_
-  have hcont : Continuous (fun γ : C(UnitI, Plane) => dist (γ (qToUnitI q₁)) (γ (qToUnitI q₂))) :=
-    (continuous_eval_const (qToUnitI q₁)).dist (continuous_eval_const (qToUnitI q₂))
-  exact (isClosed_le continuous_const hcont).measurableSet
-
-/-- The set of pairs `(w, γ)` such that `range γ ⊆ closure (range w)` is Borel measurable in
-    `(RatTimes → Plane) × C(UnitI, Plane)`. -/
-theorem measurableSet_range_subset_closure [MeasurableSpace C(UnitI, Plane)] [BorelSpace C(UnitI, Plane)] :
-    MeasurableSet {p : (RatTimes → Plane) × C(UnitI, Plane) | Set.range p.2 ⊆ closure (Set.range p.1)} := by
-  have heq : {p : (RatTimes → Plane) × C(UnitI, Plane) | Set.range p.2 ⊆ closure (Set.range p.1)} =
-      ⋂ (q : RatUnitI) (m : ℕ), ⋃ t : RatTimes,
-        {p : (RatTimes → Plane) × C(UnitI, Plane) | dist (p.2 (qToUnitI q)) (p.1 t) < (1 : ℝ) / ((m : ℝ) + 1)} := by
+      have hmono := Measure.hausdorffMeasure_mono hrle (range γ)
+      rw [hd', h k] at hmono
+      exact absurd (top_unique hmono) ENNReal.zero_ne_top
+  let Good (k m : ℕ) : Set (Finset (ℚ × ℚ × ℚ)) :=
+    {F | (∀ b ∈ F, 0 < (b.2.2 : ℝ) ∧ 2 * (b.2.2 : ℝ) < 1 / (m + 1 : ℝ)) ∧
+         ∑ b ∈ F, (2 * (b.2.2 : ℝ)) ^ (dk k : ℝ) < 1 / (m + 1 : ℝ)}
+  have heq : {p : (RT → Plane) × PathSpace | dimH (range p.2) ≤ (d₀ : ℝ≥0∞)} =
+      ⋂ k : ℕ, ⋂ m : ℕ, ⋃ F : Good k m,
+        {p : (RT → Plane) × PathSpace | range p.2 ⊆ ⋃ b ∈ F.1, ratBall b} := by
     ext ⟨w, γ⟩
-    simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_iUnion]
+    simp only [mem_ofPred_eq, mem_iInter, mem_iUnion, Subtype.exists]
+    rw [hdim_iff γ]
+    refine forall_congr' fun k => ?_
+    rw [hausdorffMeasure_eq_zero_iff_ratCover (isCompact_range γ.continuous) (hr_pos k)]
+    refine forall_congr' fun m => ?_
     constructor
-    · intro hsub q m
-      have hmem : γ (qToUnitI q) ∈ closure (Set.range w) := hsub ⟨qToUnitI q, rfl⟩
-      rw [Metric.mem_closure_iff] at hmem
-      obtain ⟨y, ⟨t, rfl⟩, ht⟩ := hmem ((1 : ℝ) / ((m : ℝ) + 1)) (by positivity)
-      exact ⟨t, ht⟩
-    · intro hcond
-      rintro _ ⟨u, rfl⟩
-      rw [Metric.mem_closure_iff]
-      intro ε hε
-      obtain ⟨m, hm⟩ := exists_nat_one_div_lt (show 0 < ε / 2 by linarith)
-      obtain ⟨δ, hδ_pos, hδ⟩ := Metric.continuousAt_iff.mp (γ.continuous.continuousAt (x := u)) (ε / 2) (by linarith)
-      obtain ⟨q, hq⟩ := exists_ratUnitI_dist_lt u hδ_pos
-      obtain ⟨t, ht⟩ := hcond q m
-      refine ⟨w t, ⟨t, rfl⟩, ?_⟩
-      have hd1 : dist (γ u) (γ (qToUnitI q)) < ε / 2 := by rw [dist_comm]; exact hδ hq
-      have htri := dist_triangle (γ u) (γ (qToUnitI q)) (w t)
-      linarith
+    · rintro ⟨F, h1, h2, h3⟩; exact ⟨F, ⟨h1, h2⟩, h3⟩
+    · rintro ⟨F, ⟨h1, h2⟩, h3⟩; exact ⟨F, h1, h2, h3⟩
   rw [heq]
-  refine MeasurableSet.iInter fun q => MeasurableSet.iInter fun m => MeasurableSet.iUnion fun t => ?_
-  have hcont : Continuous (fun p : (RatTimes → Plane) × C(UnitI, Plane) => dist (p.2 (qToUnitI q)) (p.1 t)) :=
-    ((continuous_eval_const (qToUnitI q)).comp continuous_snd).dist
-      ((continuous_apply t).comp continuous_fst)
-  exact (isOpen_lt hcont continuous_const).measurableSet
+  refine AnalyticSet.iInter fun k => AnalyticSet.iInter fun m => ?_
+  have hopen : IsOpen (⋃ F : Good k m,
+      {p : (RT → Plane) × PathSpace | range p.2 ⊆ ⋃ b ∈ F.1, ratBall b}) :=
+    isOpen_iUnion fun F => (isOpen_range_subset_finset_balls F.1).preimage continuous_snd
+  simpa using hopen.analyticSet_image continuous_id
 
-/-- **Master Suslin Reduction:** Given `MeasurableSet {γ : C(UnitI, Plane) | dimH (range γ) ≤ d}`,
-    the arc event `{w | ∃ γ, IsJordanArcIn (closure (range w)) γ ∧ dimH (range γ) ≤ d}` is
-    `NullMeasurableSet` for every finite Borel measure `μ` on `RatTimes → Plane`! -/
-theorem nullMeasurableSet_arcEvent_of_dimH_measurable (d : ℝ≥0∞)
-    (hdim : ∀ [MeasurableSpace C(UnitI, Plane)] [BorelSpace C(UnitI, Plane)],
-      MeasurableSet {γ : C(UnitI, Plane) | dimH (Set.range γ) ≤ d})
-    (μ : Measure (RatTimes → Plane)) [IsFiniteMeasure μ] :
-    NullMeasurableSet
-      {w : RatTimes → Plane | ∃ γ : UnitI → Plane,
-        OMA.S_burdzy_percolation_dimension_planar_brownian_trace.IsJordanArcIn (closure (Set.range w)) γ ∧
-        dimH (Set.range γ) ≤ d} μ := by
-  let _ : MeasurableSpace C(UnitI, Plane) := borel C(UnitI, Plane)
-  have _ : BorelSpace C(UnitI, Plane) := ⟨rfl⟩
-  let E : Set ((RatTimes → Plane) × C(UnitI, Plane)) :=
-    {p | Set.range p.2 ⊆ closure (Set.range p.1)} ∩
-    (Prod.snd ⁻¹' {γ : C(UnitI, Plane) | Function.Injective γ}) ∩
-    (Prod.snd ⁻¹' {γ : C(UnitI, Plane) | dimH (Set.range γ) ≤ d})
-  have hEm : MeasurableSet E :=
-    (measurableSet_range_subset_closure.inter (measurableSet_injective.preimage measurable_snd)).inter
-      (hdim.preimage measurable_snd)
-  have hproj : Prod.fst '' E =
-      {w : RatTimes → Plane | ∃ γ : UnitI → Plane,
-        OMA.S_burdzy_percolation_dimension_planar_brownian_trace.IsJordanArcIn (closure (Set.range w)) γ ∧
-        dimH (Set.range γ) ≤ d} := by
+private lemma analyticSet_arc (d₀ : ℝ≥0) :
+    AnalyticSet {w : RT → Plane | ∃ γ : UnitI → Plane,
+      IsJordanArcIn (closure (range w)) γ ∧ dimH (range γ) ≤ (d₀ : ℝ≥0∞)} := by
+  let S : Fin 3 → Set ((RT → Plane) × PathSpace)
+    | 0 => {p | Function.Injective p.2}
+    | 1 => {p | range p.2 ⊆ closure (range p.1)}
+    | 2 => {p | dimH (range p.2) ≤ (d₀ : ℝ≥0∞)}
+  have hS : AnalyticSet (⋂ i : Fin 3, S i) := by
+    refine AnalyticSet.iInter fun i => ?_
+    fin_cases i
+    · exact analyticSet_injective
+    · exact analyticSet_range_subset
+    · exact analyticSet_dimH_le d₀
+  have himg : {w : RT → Plane | ∃ γ : UnitI → Plane,
+      IsJordanArcIn (closure (range w)) γ ∧ dimH (range γ) ≤ (d₀ : ℝ≥0∞)} =
+      Prod.fst '' (⋂ i : Fin 3, S i) := by
     ext w
-    simp only [Set.mem_image, Set.mem_ofPred_eq, Prod.exists, exists_and_right, exists_eq_right]
+    simp only [mem_ofPred_eq, mem_image, mem_iInter, Prod.exists]
     constructor
-    · rintro ⟨γ, ⟨⟨hsub, hinj⟩, hd⟩⟩
-      exact ⟨γ, ⟨γ.continuous, hinj, hsub⟩, hd⟩
-    · rintro ⟨γ, ⟨hcont, hinj, hsub⟩, hd⟩
-      exact ⟨⟨γ, hcont⟩, ⟨⟨hsub, hinj⟩, hd⟩⟩
-  rw [← hproj]
-  exact analyticSet_nullMeasurableSet μ (hEm.analyticSet.image_of_continuous continuous_fst)
+    · rintro ⟨γ, ⟨hcont, hinj, hsub⟩, hdim⟩
+      refine ⟨w, ⟨γ, hcont⟩, fun i => ?_, rfl⟩
+      fin_cases i
+      · exact hinj
+      · exact hsub
+      · exact hdim
+    · rintro ⟨w', γ, hall, rfl⟩
+      exact ⟨γ, ⟨γ.continuous, hall 0, hall 1⟩, hall 2⟩
+  rw [himg]
+  exact hS.image_of_continuous continuous_fst
 
-end ArcBorel
+end BurdzyH1Proof
 
-theorem OMA.solution :
-    OMA.R_burdzy_percolation_dimension_planar_brownian_trace_R1.H1 := by
+theorem OMA.solution : OMA.R_burdzy_percolation_dimension_planar_brownian_trace_R1.H1 := by
   intro μ _ n
-  exact ArcBorel.nullMeasurableSet_arcEvent_of_dimH_measurable
-    (1 + (1 / 2 : ENNReal) ^ n)
-    (fun [_] [_] => DimHBorel.measurableSet_dimH_le (1 + (1 / 2 : ENNReal) ^ n))
-    μ
+  let d₀ : ℝ≥0 := 1 + (1 / 2 : ℝ≥0) ^ n
+  have hd : (1 + (1 / 2 : ℝ≥0∞) ^ n) = (d₀ : ℝ≥0∞) := by
+    dsimp [d₀]
+    push_cast
+    rfl
+  change NullMeasurableSet {w : Set.Icc (0 : ℚ≥0) 1 → Plane |
+    ∃ γ : Set.Icc (0 : ℝ) 1 → Plane,
+      IsJordanArcIn (closure (Set.range w)) γ ∧ dimH (Set.range γ) ≤ 1 + (1 / 2 : ℝ≥0∞) ^ n} μ
+  rw [hd]
+  exact BurdzyH1Proof.analyticSet_nullMeasurableSet μ (BurdzyH1Proof.analyticSet_arc d₀)

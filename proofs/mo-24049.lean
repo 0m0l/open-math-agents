@@ -1,91 +1,73 @@
 import OMAStatements.S_mo_24049
 import Mathlib
 
-/-!
-Write Z_b = b X + (1 - b) Y. Since u z + u (-z) = (1 - β) z ^ 2 and the law is invariant under
-negation, 2 ∫ u (Z_b) = ∫ (1 - β) Z_b ^ 2, and these functions are integrable. Pointwise,
-(1 - β) Z_a ^ 2 ≤ (1 - β) Z_{1/2} ^ 2 + (a - 1/2) ((1 - β) X ^ 2 - (1 - β) Y ^ 2), and the last
-term integrates to zero by swap invariance.
--/
+open MeasureTheory
 
-open MeasureTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_24049.main := by
-  intro Ω _ μ _ X Y swap neg β hs hn hXY hneg hβ u hint a
-  have hu : ∀ z : ℝ, u z + u (-z) = (1 - β) * z ^ 2 := by
+  intro Ω _ μ _ X Y swap neg β hswap_mp hneg_mp hswap hneg hβ u hint a
+  have hu_symm : ∀ z : ℝ, u z + u (-z) = (1 - β) * z ^ 2 := by
     intro z
-    simp only [u]
-    rcases lt_trichotomy z 0 with h | h | h
-    · rw [if_neg (not_lt.2 h.le), if_pos (neg_pos.2 h)]
+    dsimp only [u]
+    split_ifs with h1 h2
+    · linarith
+    · ring
+    · ring
+    · have hz : z = 0 := by linarith
+      subst hz
       ring
-    · subst h
-      simp
-    · rw [if_pos h, if_neg (not_lt.2 (neg_nonpos.2 h.le))]
-      ring
-  have hnegZ : ∀ (b : ℝ) (w : Ω),
-      b * X (neg w) + (1 - b) * Y (neg w) = -(b * X w + (1 - b) * Y w) := by
-    intro b w
+  let Z : ℝ → Ω → ℝ := fun c w => c * X w + (1 - c) * Y w
+  have hZ_neg : ∀ c w, Z c (neg w) = -Z c w := by
+    intro c w
+    dsimp only [Z]
     rw [(hneg w).1, (hneg w).2]
     ring
-  have hcomp : ∀ b : ℝ,
-      Integrable (fun w => u (b * X (neg w) + (1 - b) * Y (neg w))) μ := fun b =>
-    (hn.integrable_comp_emb neg.measurableEmbedding).2 (hint b)
-  have hpt : ∀ (b : ℝ) (w : Ω), (1 - β) * (b * X w + (1 - b) * Y w) ^ 2 =
-      u (b * X w + (1 - b) * Y w) + u (b * X (neg w) + (1 - b) * Y (neg w)) := by
-    intro b w
-    rw [hnegZ, hu]
-  have hF : ∀ b : ℝ, Integrable (fun w => (1 - β) * (b * X w + (1 - b) * Y w) ^ 2) μ := by
-    intro b
-    refine ((hint b).add (hcomp b)).congr (Filter.Eventually.of_forall fun w => ?_)
-    exact (hpt b w).symm
-  have h2 : ∀ b : ℝ, 2 * ∫ w, u (b * X w + (1 - b) * Y w) ∂μ =
-      ∫ w, (1 - β) * (b * X w + (1 - b) * Y w) ^ 2 ∂μ := by
-    intro b
-    have e1 : ∫ w, u (b * X (neg w) + (1 - b) * Y (neg w)) ∂μ =
-        ∫ w, u (b * X w + (1 - b) * Y w) ∂μ :=
-      hn.integral_comp' (fun w => u (b * X w + (1 - b) * Y w))
-    have e2 : ∫ w, (1 - β) * (b * X w + (1 - b) * Y w) ^ 2 ∂μ =
-        ∫ w, (u (b * X w + (1 - b) * Y w) + u (b * X (neg w) + (1 - b) * Y (neg w))) ∂μ := by
-      congr 1
-      funext w
-      exact hpt b w
-    rw [e2, integral_add (hint b) (hcomp b), e1]
+  have hZ_half : ∀ w, Z (1 / 2) w = (Z a w + Z a (swap w)) / 2 := by
+    intro w
+    dsimp only [Z]
+    rw [(hswap w).1, (hswap w).2]
     ring
-  have hX : ∀ w, X (swap w) = Y w := fun w => (hXY w).1
-  have hsw : ∫ w, (1 - β) * (1 * X w + (1 - 1) * Y w) ^ 2 ∂μ =
-      ∫ w, (1 - β) * (0 * X w + (1 - 0) * Y w) ^ 2 ∂μ := by
-    calc ∫ w, (1 - β) * (1 * X w + (1 - 1) * Y w) ^ 2 ∂μ
-        = ∫ w, (1 - β) * (X w) ^ 2 ∂μ := by
-          congr 1
-          funext w
-          ring
-      _ = ∫ w, (1 - β) * (X (swap w)) ^ 2 ∂μ :=
-          (hs.integral_comp' (fun w => (1 - β) * (X w) ^ 2)).symm
-      _ = ∫ w, (1 - β) * (Y w) ^ 2 ∂μ := by
-          congr 1
-          funext w
-          rw [hX]
-      _ = ∫ w, (1 - β) * (0 * X w + (1 - 0) * Y w) ^ 2 ∂μ := by
-          congr 1
-          funext w
-          ring
-  have hI : Integrable (fun w => (1 - β) * ((1 / 2 : ℝ) * X w + (1 - 1 / 2 : ℝ) * Y w) ^ 2 +
-      (a - 1 / 2) * ((1 - β) * (1 * X w + (1 - 1) * Y w) ^ 2 -
-        (1 - β) * (0 * X w + (1 - 0) * Y w) ^ 2)) μ :=
-    (hF (1 / 2)).add (((hF 1).sub (hF 0)).const_mul (a - 1 / 2))
-  have hle := integral_mono (hF a) hI (fun w => by
-    show (1 - β) * (a * X w + (1 - a) * Y w) ^ 2 ≤
-      (1 - β) * ((1 / 2 : ℝ) * X w + (1 - 1 / 2 : ℝ) * Y w) ^ 2 +
-      (a - 1 / 2) * ((1 - β) * (1 * X w + (1 - 1) * Y w) ^ 2 -
-        (1 - β) * (0 * X w + (1 - 0) * Y w) ^ 2)
-    nlinarith [mul_nonneg (sub_nonneg.2 hβ) (sq_nonneg ((a - 1 / 2) * (X w - Y w)))])
-  have e : ∫ w, ((1 - β) * ((1 / 2 : ℝ) * X w + (1 - 1 / 2 : ℝ) * Y w) ^ 2 +
-      (a - 1 / 2) * ((1 - β) * (1 * X w + (1 - 1) * Y w) ^ 2 -
-        (1 - β) * (0 * X w + (1 - 0) * Y w) ^ 2)) ∂μ =
-      ∫ w, (1 - β) * ((1 / 2 : ℝ) * X w + (1 - 1 / 2 : ℝ) * Y w) ^ 2 ∂μ := by
-    have hJ : Integrable (fun w => (a - 1 / 2) * ((1 - β) * (1 * X w + (1 - 1) * Y w) ^ 2 -
-        (1 - β) * (0 * X w + (1 - 0) * Y w) ^ 2)) μ :=
-      ((hF 1).sub (hF 0)).const_mul (a - 1 / 2)
-    rw [integral_add (hF (1 / 2)) hJ, integral_const_mul (a - 1 / 2),
-      integral_sub (hF 1) (hF 0), hsw]
+  have h_int_u : ∀ c, Integrable (fun w => u (Z c w)) μ := fun c => hint c
+  have h_int_uneg : ∀ c, Integrable (fun w => u (Z c (neg w))) μ := by
+    intro c
+    exact (hneg_mp.integrable_comp_emb neg.measurableEmbedding).2 (h_int_u c)
+  have h_eq_int : ∀ c, (2 : ℝ) * ∫ w, u (Z c w) ∂μ = ∫ w, (1 - β) * Z c w ^ 2 ∂μ := by
+    intro c
+    have h1 : ∫ w, u (Z c (neg w)) ∂μ = ∫ w, u (Z c w) ∂μ :=
+      hneg_mp.integral_comp neg.measurableEmbedding (fun w => u (Z c w))
+    have h2 : (fun w => u (Z c w) + u (Z c (neg w))) = fun w => (1 - β) * Z c w ^ 2 := by
+      ext w
+      rw [hZ_neg c w, hu_symm]
+    calc
+      (2 : ℝ) * ∫ w, u (Z c w) ∂μ
+          = (∫ w, u (Z c w) ∂μ) + ∫ w, u (Z c w) ∂μ := by ring
+      _ = (∫ w, u (Z c w) ∂μ) + ∫ w, u (Z c (neg w)) ∂μ := by rw [h1]
+      _ = ∫ w, (u (Z c w) + u (Z c (neg w))) ∂μ := (integral_add (h_int_u c) (h_int_uneg c)).symm
+      _ = ∫ w, (1 - β) * Z c w ^ 2 ∂μ := by rw [h2]
+  have h_int_sq : ∀ c, Integrable (fun w => (1 - β) * Z c w ^ 2) μ := by
+    intro c
+    have h2 : (fun w => (1 - β) * Z c w ^ 2) = fun w => u (Z c w) + u (Z c (neg w)) := by
+      ext w
+      rw [hZ_neg c w, hu_symm]
+    rw [h2]
+    exact (h_int_u c).add (h_int_uneg c)
+  have h_int_sq_swap : Integrable (fun w => (1 - β) * Z a (swap w) ^ 2) μ :=
+    (hswap_mp.integrable_comp_emb swap.measurableEmbedding).2 (h_int_sq a)
+  have h_lhs_int : Integrable (fun w => ((1 - β) * Z a w ^ 2 + (1 - β) * Z a (swap w) ^ 2) / 2) μ :=
+    ((h_int_sq a).add h_int_sq_swap).div_const 2
+  have h_pt : ∀ w, ((1 - β) * Z a w ^ 2 + (1 - β) * Z a (swap w) ^ 2) / 2 ≤
+      (1 - β) * Z (1 / 2) w ^ 2 := by
+    intro w
+    rw [hZ_half w]
+    nlinarith [sq_nonneg (Z a w - Z a (swap w))]
+  have h_le : ∫ w, ((1 - β) * Z a w ^ 2 + (1 - β) * Z a (swap w) ^ 2) / 2 ∂μ ≤
+      ∫ w, (1 - β) * Z (1 / 2) w ^ 2 ∂μ :=
+    integral_mono h_lhs_int (h_int_sq (1 / 2)) h_pt
+  have h_swap_int : ∫ w, (1 - β) * Z a (swap w) ^ 2 ∂μ = ∫ w, (1 - β) * Z a w ^ 2 ∂μ :=
+    hswap_mp.integral_comp swap.measurableEmbedding (fun w => (1 - β) * Z a w ^ 2)
+  have h_lhs_eq : ∫ w, ((1 - β) * Z a w ^ 2 + (1 - β) * Z a (swap w) ^ 2) / 2 ∂μ =
+      ∫ w, (1 - β) * Z a w ^ 2 ∂μ := by
+    rw [integral_div, integral_add (h_int_sq a) h_int_sq_swap, h_swap_int]
     ring
-  linarith [h2 a, h2 (1 / 2), hle, e]
+  rw [h_lhs_eq, ← h_eq_int a, ← h_eq_int (1 / 2)] at h_le
+  dsimp only [Z] at h_le
+  linarith

@@ -1,321 +1,268 @@
 import OMAStatements.S_mo_319180
 import Mathlib
 
-open Set Filter Topology
-open OMA.S_mo_319180
+namespace OMA.W253
 
-namespace OMA.P_mo_319180
+open Topology Filter OMA.S_mo_319180
 
-variable {X Y : Type} [TopologicalSpace X] {f : X → Y}
+section gen
 
-private lemma fiber_t2 (hsep : IsSeparatedMap f) (y : Y) :
-    T2Space (f ⁻¹' {y} : Set X) := by
+theorem t2fibre {X Y : Type} [TopologicalSpace X] (f : X → Y) (hs : IsSeparatedMap f) (y : Y) : T2Space ↥(f ⁻¹' {y}) := by
   constructor
   intro a b hab
-  have ha : f a = y := a.property
-  have hb : f b = y := b.property
-  obtain ⟨U, V, hU, hV, haU, hbV, hUV⟩ :=
-    hsep a b (ha.trans hb.symm) (fun h => hab (Subtype.ext h))
-  exact ⟨_, _, hU.preimage continuous_subtype_val, hV.preimage continuous_subtype_val,
-    haU, hbV, hUV.preimage Subtype.val⟩
+  obtain ⟨u, v, hu, hv, hau, hbv, huv⟩ := hs a.1 b.1
+    ((show f a.1 = y from a.2).trans (show f b.1 = y from b.2).symm) (fun h => hab (Subtype.ext h))
+  exact ⟨Subtype.val ⁻¹' u, Subtype.val ⁻¹' v, hu.preimage continuous_subtype_val,
+    hv.preimage continuous_subtype_val, hau, hbv, huv.preimage _⟩
 
-private lemma clopen_avoiding {K : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K]
-    (x : K) {C : Set K} (hC : IsClosed C) (h : C ∩ connectedComponent x = ∅) :
-    ∃ A : Set K, IsClopen A ∧ x ∈ A ∧ A ⊆ Cᶜ := by
-  let clopens := {A : Set K // IsClopen A ∧ x ∈ A}
-  have hEmpty : C ∩ ⋂ A : clopens, A.val = ∅ := by
-    simpa only [clopens, ← connectedComponent_eq_iInter_isClopen] using h
-  obtain ⟨s, hs⟩ := hC.isCompact.elim_finite_subfamily_closed
-    (fun A : clopens => A.val) (fun A => A.property.1.isClosed) hEmpty
-  refine ⟨⋂ A ∈ s, A.val, isClopen_biInter_finset (fun A _ => A.property.1),
-    mem_iInter₂.2 (fun A _ => A.property.2), ?_⟩
-  intro a ha hc
-  have hm : a ∈ C ∩ ⋂ A ∈ s, A.val := ⟨hc, ha⟩
-  simp only [hs, mem_empty_iff_false] at hm
+theorem sepCompact {X Y : Type} [TopologicalSpace X] (f : X → Y) (hs : IsSeparatedMap f) (S T : Set X) (hS : IsCompact S)
+    (hT : IsCompact T) (h : ∀ a ∈ S, ∀ b ∈ T, f a = f b ∧ a ≠ b) :
+    ∃ u v : Set X, IsOpen u ∧ IsOpen v ∧ S ⊆ u ∧ T ⊆ v ∧ Disjoint u v := by
+  let n : Set (X × X) := {p | ∃ U V : Set X, IsOpen U ∧ IsOpen V ∧ Disjoint U V ∧ p.1 ∈ U ∧ p.2 ∈ V}
+  have hn : IsOpen n := by
+    rw [isOpen_iff_mem_nhds]
+    rintro ⟨a, b⟩ ⟨U, V, hU, hV, hd, ha, hb⟩
+    exact mem_of_superset (prod_mem_nhds (hU.mem_nhds ha) (hV.mem_nhds hb))
+      (fun q hq => ⟨U, V, hU, hV, hd, hq.1, hq.2⟩)
+  have hsub : S ×ˢ T ⊆ n := by
+    rintro ⟨a, b⟩ ⟨ha, hb⟩
+    obtain ⟨h1, h2⟩ := h a ha b hb
+    obtain ⟨U, V, hU, hV, haU, hbV, hd⟩ := hs a b h1 h2
+    exact ⟨U, V, hU, hV, hd, haU, hbV⟩
+  obtain ⟨u, v, hu, hv, hSu, hTv, huv⟩ := generalized_tube_lemma hS hT hn hsub
+  refine ⟨u, v, hu, hv, hSu, hTv, ?_⟩
+  rw [Set.disjoint_left]
+  intro p hpu hpv
+  obtain ⟨U, V, -, -, hd, h1, h2⟩ := huv (Set.mk_mem_prod hpu hpv)
+  exact Set.disjoint_left.1 hd h1 h2
 
-variable [TopologicalSpace Y]
+theorem clopenSep {Z : Type} [TopologicalSpace Z] [CompactSpace Z] [T2Space Z] (x : Z) (D : Set Z)
+    (hD : IsClosed D) (h : connectedComponent x ∩ D = ∅) :
+    ∃ B : Set Z, IsClopen B ∧ x ∈ B ∧ Disjoint B D := by
+  rw [connectedComponent_eq_iInter_isClopen, Set.inter_comm] at h
+  obtain ⟨u, hu⟩ := hD.isCompact.elim_finite_subfamily_closed
+    (fun s : {s : Set Z // IsClopen s ∧ x ∈ s} => s.1) (fun s => s.2.1.isClosed) h
+  refine ⟨⋂ i ∈ u, i.1, isClopen_biInter_finset (fun i _ => i.2.1),
+    Set.mem_iInter₂.2 (fun i _ => i.2.2), ?_⟩
+  rw [Set.disjoint_iff_inter_eq_empty, Set.inter_comm]
+  exact hu
 
--- A proper restriction is closed above its target neighborhood because equal-fiber
--- limits can be separated in the original source.
-private lemma mem_of_mem_closure_of_proper_restriction
-    (hf : Continuous f) (hsep : IsSeparatedMap f) {U : Set X} {V : Set Y}
-    (hUV : MapsTo f U V) (hp : IsProperMap (fun a : U => (⟨f a, hUV a.property⟩ : V)))
-    {x : X} (hx : x ∈ closure U) (hxV : f x ∈ V) : x ∈ U := by
-  have hcluster : MapClusterPt x (𝓟 (univ : Set U)) (Subtype.val : U → X) := by
-    rw [MapClusterPt, map_principal, image_univ, Subtype.range_coe]
-    exact mem_closure_iff_clusterPt.mp hx
-  obtain ⟨u, _, hu⟩ := mapClusterPt_iff_ultrafilter.mp hcluster
-  obtain ⟨a, hae, hau⟩ := hp.ultrafilter_le_nhds_of_tendsto (y := ⟨f x, hxV⟩)
-    (tendsto_subtype_rng.mpr ((hf.tendsto x).comp hu))
-  have he : f a = f x := congrArg Subtype.val hae
-  by_contra hnot
-  have hne : (a : X) ≠ x := fun h => hnot (h ▸ a.property)
-  obtain ⟨P, Q, hP, hQ, haP, hxQ, hPQ⟩ := hsep a x he hne
-  have hm : Tendsto (Subtype.val : U → X) u (𝓝 (a : X)) :=
-    (continuous_subtype_val.tendsto a).mono_left hau
-  exact (show (map (Subtype.val : U → X) (u : Filter U)).NeBot from inferInstance).not_disjoint
-    (hm (hP.mem_nhds haP)) (hu (hQ.mem_nhds hxQ)) hPQ
-
--- Extend a clopen part of a compact fiber to a set that is clopen in each
--- nearby fiber and contains the chosen part in its ambient interior.
-private lemma extend_clopen_fiber (hf : Continuous f) (hsep : IsSeparatedMap f)
-    (hloc : LocallyUniversallyClosed f) (y : Y) (hKy : IsCompact (f ⁻¹' {y}))
-    {W : Set X} (hW : IsOpen W)
-    (hPart : IsClosed ((Subtype.val : (f ⁻¹' {y} : Set X) → X) ⁻¹' W)) :
-    ∃ (M : Set X) (T : Set Y), M ⊆ W ∧ T ∈ 𝓝 y ∧
-      W ∩ f ⁻¹' {y} ⊆ interior M ∧
-      ∀ t ∈ T, IsClopen ((Subtype.val : (f ⁻¹' {t} : Set X) → X) ⁻¹' M) := by
-  classical
-  let K := (f ⁻¹' {y} : Set X)
-  let A : Set K := Subtype.val ⁻¹' W
-  let : CompactSpace K := isCompact_iff_compactSpace.mp hKy
-  have hAC : IsCompact A := hPart.isCompact
-  have hlocal (a : A) :
-      ∃ (U : Set X) (V : Set Y) (hUV : MapsTo f U V),
-        (a.val : X) ∈ interior U ∧ U ⊆ W ∧ V ∈ 𝓝 y ∧
-          IsProperMap (fun z : U => (⟨f z, hUV z.property⟩ : V)) := by
-    obtain ⟨U, V, hUV, hU, hUW, hV, hp⟩ := hloc a.val W hW a.property
-    have hay : f (a.val : X) = y := a.val.property
-    exact ⟨U, V, hUV, mem_interior_iff_mem_nhds.mpr hU, hUW, hay ▸ hV, hp⟩
-  choose U V hUV haU hUW hV hp using hlocal
-  have hCover : (Subtype.val : K → X) '' A ⊆ ⋃ a : A, interior (U a) := by
-    rintro _ ⟨a, ha, rfl⟩
-    exact mem_iUnion.mpr ⟨⟨a, ha⟩, haU ⟨a, ha⟩⟩
-  obtain ⟨s, hs⟩ := (hAC.image continuous_subtype_val).elim_finite_subcover
-    (fun a : A => interior (U a)) (fun _ => isOpen_interior) hCover
-  let M : Set X := ⋃ a ∈ s, U a
-  have hMW : M ⊆ W := iUnion₂_subset fun a _ => hUW a
-  have hPartM : W ∩ f ⁻¹' {y} ⊆ interior M := by
-    intro x hx
-    obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp (hs ⟨⟨x, hx.2⟩, hx.1, rfl⟩)
-    exact interior_mono (subset_iUnion₂ (s := fun a (_ : a ∈ s) => U a) a ha) hxa
-  -- Remove the images of the pieces outside the union's interior.
-  have htarget (a : A) :
-      ∃ T : Set Y, T ∈ 𝓝 y ∧ T ⊆ V a ∧
-        ∀ x ∈ U a, f x ∈ T → x ∈ interior M := by
-    let g : U a → V a := fun x => ⟨f x, hUV a x.property⟩
-    let B : Set (U a) := Subtype.val ⁻¹' (interior M)ᶜ
-    have hB : IsClosed B := isOpen_interior.isClosed_compl.preimage continuous_subtype_val
-    obtain ⟨D, hD, hDg⟩ := isClosed_induced_iff.mp ((hp a).isClosedMap B hB)
-    have hyD : y ∉ D := by
-      intro hy
-      have hmem : (⟨y, mem_of_mem_nhds (hV a)⟩ : V a) ∈ g '' B := by
-        rw [← hDg]
-        exact hy
-      obtain ⟨x, hx, hxy⟩ := hmem
-      exact hx (hPartM ⟨hUW a x.property, congrArg Subtype.val hxy⟩)
-    refine ⟨V a ∩ Dᶜ, inter_mem (hV a) (hD.isOpen_compl.mem_nhds hyD),
-      inter_subset_left, ?_⟩
-    intro x hxU hxT
-    by_contra hxM
-    have hm : g ⟨x, hxU⟩ ∈ g '' B := ⟨⟨x, hxU⟩, hxM, rfl⟩
-    rw [← hDg] at hm
-    exact hxT.2 hm
-  choose T hT hTV hTM using htarget
-  refine ⟨M, ⋂ a ∈ s, T a, hMW, (biInter_finset_mem s).2 (fun a _ => hT a), hPartM, ?_⟩
-  intro t ht
-  have ht' := mem_iInter₂.mp ht
-  have hclosed : ∀ x ∈ closure M, f x = t → x ∈ M := by
-    intro x hx hxt
-    rw [show closure M = ⋃ a ∈ s, closure (U a) from s.closure_biUnion U] at hx
-    obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp hx
-    have hxV : f x ∈ V a := hxt.symm ▸ hTV a (ht' a ha)
-    exact mem_iUnion₂.mpr ⟨a, ha,
-      mem_of_mem_closure_of_proper_restriction hf hsep (hUV a) (hp a) hxa hxV⟩
-  have hopen : ∀ x ∈ M, f x = t → x ∈ interior M := by
-    intro x hx hxt
-    obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp hx
-    exact hTM a x hxa (hxt.symm ▸ ht' a ha)
-  let val : (f ⁻¹' {t} : Set X) → X := Subtype.val
-  constructor
-  · have he : val ⁻¹' closure M = val ⁻¹' M :=
-      Subset.antisymm (fun x hx => hclosed x hx x.property) (preimage_mono subset_closure)
-    rw [← he]
-    exact isClosed_closure.preimage continuous_subtype_val
-  · have he : val ⁻¹' interior M = val ⁻¹' M :=
-      Subset.antisymm (preimage_mono interior_subset) (fun x hx => hopen x hx x.property)
-    rw [← he]
-    exact isOpen_interior.preimage continuous_subtype_val
-
-private lemma mem_sat_iff {C : Set X} {x : X} :
-    x ∈ Sat f C ↔ ∃ c ∈ C, c ∈ connectedComponentIn (f ⁻¹' {f x}) x := by
-  constructor
-  · rintro ⟨c, hc, hfx, hxc⟩
-    rw [hfx] at hxc
-    refine ⟨c, hc, ?_⟩
-    rw [← connectedComponentIn_eq hxc]
-    exact mem_connectedComponentIn hfx
-  · rintro ⟨c, hc, hcx⟩
-    have hfx : f c = f x := connectedComponentIn_subset (f ⁻¹' {f x}) x hcx
-    refine ⟨c, hc, hfx, ?_⟩
-    rw [hfx, ← connectedComponentIn_eq hcx]
-    exact mem_connectedComponentIn rfl
-
-theorem piClosed_of_compact_fibers (hf : Continuous f) (hsep : IsSeparatedMap f)
-    (hloc : LocallyUniversallyClosed f) (hcompact : ∀ y : Y, IsCompact (f ⁻¹' {y})) :
-    PiClosed f := by
-  classical
+theorem part1 {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y] (f : X → Y) (hf : Continuous f) (hs : IsSeparatedMap f)
+    (hl : LocallyUniversallyClosed f) (hc : ∀ y : Y, IsCompact (f ⁻¹' {y})) : PiClosed f := by
   intro C hC
   rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
   intro x hx
-  let K := (f ⁻¹' {f x} : Set X)
-  let xK : K := ⟨x, rfl⟩
-  let : T2Space K := fiber_t2 hsep (f x)
-  let : CompactSpace K := isCompact_iff_compactSpace.mp (hcompact (f x))
-  let CK : Set K := Subtype.val ⁻¹' C
-  have hCK : IsClosed CK := hC.preimage continuous_subtype_val
-  have hAvoid : CK ∩ connectedComponent xK = ∅ := by
-    apply eq_empty_iff_forall_notMem.mpr
-    intro a ha
-    have haC : (a : X) ∈ C := ha.1
-    have haComp : (a : X) ∈ connectedComponentIn (f ⁻¹' {f x}) x := by
-      rw [connectedComponentIn_eq_image (show x ∈ f ⁻¹' {f x} from rfl)]
-      exact ⟨a, ha.2, rfl⟩
-    exact hx (mem_sat_iff.mpr ⟨a, haC, haComp⟩)
-  obtain ⟨A, hA, hxA, hAC⟩ := clopen_avoiding xK hCK hAvoid
-  obtain ⟨W₀, hW₀, hW₀A⟩ := isOpen_induced_iff.mp hA.isOpen
-  let W := W₀ ∩ Cᶜ
-  have hW : IsOpen W := hW₀.inter hC.isOpen_compl
-  have hWA : (Subtype.val : K → X) ⁻¹' W = A := by
-    ext a
-    change ((a : X) ∈ W₀ ∧ (a : X) ∉ C) ↔ a ∈ A
-    have hm : (a : X) ∈ W₀ ↔ a ∈ A := by
-      change a ∈ (Subtype.val : K → X) ⁻¹' W₀ ↔ _
-      rw [hW₀A]
-    exact ⟨fun h => hm.mp h.1, fun h => ⟨hm.mpr h, hAC h⟩⟩
-  have hxW : x ∈ W := by
-    change xK ∈ (Subtype.val : K → X) ⁻¹' W
-    rwa [hWA]
-  obtain ⟨M, T, hMW, hT, hxM, hclopen⟩ :=
-    extend_clopen_fiber hf hsep hloc (f x) (hcompact (f x)) hW (hWA.symm ▸ hA.isClosed)
-  refine mem_of_superset (inter_mem (isOpen_interior.mem_nhds (hxM ⟨hxW, rfl⟩))
-    (hf.continuousAt.preimage_mem_nhds hT)) ?_
-  rintro z ⟨hzM, hzT⟩ hz
-  obtain ⟨a, haC, hza⟩ := mem_sat_iff.mp hz
-  let zF : (f ⁻¹' {f z} : Set X) := ⟨z, rfl⟩
-  have hzF : zF ∈ (Subtype.val : (f ⁻¹' {f z} : Set X) → X) ⁻¹' M := by
-    change z ∈ M
-    exact interior_subset hzM
-  have hzaM : connectedComponentIn (f ⁻¹' {f z}) z ⊆ M := by
-    rw [connectedComponentIn_eq_image (show z ∈ f ⁻¹' {f z} from rfl)]
-    rintro _ ⟨b, hb, rfl⟩
-    exact (hclopen (f z) hzT).connectedComponent_subset hzF hb
-  exact (hMW (hzaM hza)).2 haC
-
--- The fiber of t*y = x*(x-1) over t is a graph when t is nonzero.
--- At t = 0 the equations x = 0 and x = 1 give two disjoint lines.
-private def surface : Set (ℝ × ℝ × ℝ) :=
-  {p | p.1 * p.2.2 = p.2.1 * (p.2.1 - 1)}
-
-private abbrev Surface := ↥surface
-
-private def surfaceProjection (p : Surface) : ℝ := p.val.1
-
-private def crossCoordinate (p : Surface) : ℝ := p.val.2.1
-
-private lemma continuous_surfaceProjection : Continuous surfaceProjection :=
-  continuous_fst.comp continuous_subtype_val
-
-private lemma continuous_crossCoordinate : Continuous crossCoordinate :=
-  continuous_fst.comp (continuous_snd.comp continuous_subtype_val)
-
-private lemma locallyUniversallyClosed_surfaceProjection :
-    LocallyUniversallyClosed surfaceProjection := by
-  have hclosed : IsClosed surface := by
-    unfold surface
-    exact isClosed_eq (by fun_prop) (by fun_prop)
-  let : LocallyCompactSpace Surface := hclosed.locallyCompactSpace
-  intro p W hW hpW
-  obtain ⟨U, hUc, hpU, hUW⟩ := exists_compact_subset hW hpW
-  have hUV : MapsTo surfaceProjection U (univ : Set ℝ) := mapsTo_univ _ _
-  let : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  refine ⟨U, univ, hUV, mem_interior_iff_mem_nhds.mp hpU, hUW, univ_mem, ?_⟩
-  exact (continuous_surfaceProjection.continuousOn.mapsToRestrict hUV).isProperMap
-
-private def leftPoint (t : ℝ) : Surface :=
-  ⟨(t, 0, 0), by simp [surface]⟩
-
-private def rightPoint (t : ℝ) : Surface :=
-  ⟨(t, 1, 0), by simp [surface]⟩
-
-private def rightSlice : Set Surface := {p | crossCoordinate p = 1}
-
-private lemma leftPoint_mem_sat {t : ℝ} (ht : t ≠ 0) :
-    leftPoint t ∈ Sat surfaceProjection rightSlice := by
-  let graph (x : ℝ) : Surface :=
-    ⟨(t, x, x * (x - 1) / t), by
-      change t * (x * (x - 1) / t) = x * (x - 1)
-      rw [mul_comm, div_mul_cancel₀ _ ht]⟩
-  have hGraph : Continuous graph := by
-    apply continuous_induced_rng.mpr
-    change Continuous (fun x : ℝ => (t, x, x * (x - 1) / t))
-    fun_prop
-  have hGraphZero : graph 0 = leftPoint t := by
-    apply Subtype.ext
-    change (t, 0, 0 * (0 - 1) / t) = (t, 0, 0)
-    simp
-  have hGraphOne : graph 1 = rightPoint t := by
-    apply Subtype.ext
-    change (t, 1, 1 * (1 - 1) / t) = (t, 1, 0)
-    simp
-  refine ⟨rightPoint t, rfl, rfl, ?_⟩
-  apply (isPreconnected_range hGraph).subset_connectedComponentIn
-  · exact ⟨1, hGraphOne⟩
-  · rintro _ ⟨x, rfl⟩
-    rfl
-  · exact ⟨0, hGraphZero⟩
-
-private lemma leftPoint_zero_not_mem_sat :
-    leftPoint 0 ∉ Sat surfaceProjection rightSlice := by
-  intro h
-  obtain ⟨p, hp, hcomp⟩ := mem_sat_iff.mp h
-  let K := (surfaceProjection ⁻¹' {surfaceProjection (leftPoint 0)} : Set Surface)
-  let A : Set K := {q | crossCoordinate q.val = 0}
-  have hA : IsClopen A := by
-    have hcont : Continuous (fun q : K => crossCoordinate q.val) :=
-      continuous_crossCoordinate.comp continuous_subtype_val
+  let y := f x
+  let K := f ⁻¹' {y}
+  have hxK : x ∈ K := rfl
+  have : CompactSpace ↥K := isCompact_iff_compactSpace.1 (hc y)
+  have : T2Space ↥K := t2fibre f hs y
+  have hAC : connectedComponent (⟨x, hxK⟩ : ↥K) ∩ (Subtype.val ⁻¹' C) = ∅ := by
+    rw [Set.eq_empty_iff_forall_notMem]
+    rintro ⟨c, hcK⟩ ⟨h1, h2⟩
+    apply hx
+    refine ⟨c, h2, hcK, ?_⟩
+    have e : f ⁻¹' {f c} = K := by rw [show f c = y from hcK]
+    rw [e, connectedComponentIn_eq_image hcK]
+    refine ⟨⟨x, hxK⟩, ?_, rfl⟩
+    rw [← connectedComponent_eq h1]
+    exact mem_connectedComponent
+  obtain ⟨B, hB, hxB, hBC⟩ := clopenSep ⟨x, hxK⟩ (Subtype.val ⁻¹' C)
+    (hC.preimage continuous_subtype_val) hAC
+  have hS : IsCompact (Subtype.val '' B) := hB.isClosed.isCompact.image continuous_subtype_val
+  have hT : IsCompact (Subtype.val '' Bᶜ) :=
+    hB.compl.isClosed.isCompact.image continuous_subtype_val
+  obtain ⟨O1, O2, hO1, hO2, hSO, hTO, hdis⟩ := sepCompact f hs _ _ hS hT (by
+    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
+    exact ⟨(show f a.1 = y from a.2).trans (show f b.1 = y from b.2).symm,
+      fun h => hb (by rwa [← Subtype.ext h])⟩)
+  choose U V hmaps hU _hUW hV hprop using
+    fun k => hl k Set.univ isOpen_univ (Set.mem_univ k)
+  obtain ⟨t, htK, hcov⟩ := (hc y).elim_nhds_subcover (fun k => interior (U k))
+    (fun k _ => interior_mem_nhds.2 (hU k))
+  let N1 : Set X := ⋃ k ∈ t, interior (U k)
+  have hN1 : IsOpen N1 := isOpen_biUnion (fun k _ => isOpen_interior)
+  let P1 : Set X := O1 ∩ Cᶜ ∩ N1
+  let P2 : Set X := O2 ∩ N1
+  have hP1 : IsOpen P1 := (hO1.inter hC.isOpen_compl).inter hN1
+  have hP2 : IsOpen P2 := hO2.inter hN1
+  have hKP : K ⊆ P1 ∪ P2 := by
+    intro k hk
+    by_cases hkB : (⟨k, hk⟩ : ↥K) ∈ B
+    · left
+      refine ⟨⟨hSO ⟨_, hkB, rfl⟩, ?_⟩, hcov hk⟩
+      intro hkC
+      exact Set.disjoint_left.1 hBC hkB hkC
+    · right
+      exact ⟨hTO ⟨_, hkB, rfl⟩, hcov hk⟩
+  have hE : ∀ k ∈ t, {y' | y' ∈ V k ∧ ∀ p ∈ U k, f p = y' → p ∈ P1 ∪ P2} ∈ 𝓝 y := by
+    intro k hk
+    have hky : f k = y := htK k hk
+    have hVy : V k ∈ 𝓝 y := hky ▸ hV k
+    have hcl : IsClosed ((Set.MapsTo.restrict f (U k) (V k) (hmaps k)) ''
+        (Subtype.val ⁻¹' (P1 ∪ P2)ᶜ)) :=
+      (hprop k).isClosedMap _ ((hP1.union hP2).isClosed_compl.preimage continuous_subtype_val)
+    have hyV : y ∈ V k := mem_of_mem_nhds hVy
+    have hnot : (⟨y, hyV⟩ : ↥(V k)) ∉ (Set.MapsTo.restrict f (U k) (V k) (hmaps k)) ''
+        (Subtype.val ⁻¹' (P1 ∪ P2)ᶜ) := by
+      rintro ⟨p, hp, hpe⟩
+      have hfp : f p.1 = y := congrArg Subtype.val hpe
+      exact hp (hKP hfp)
+    have h1 := hcl.isOpen_compl.mem_nhds hnot
+    rw [mem_nhds_subtype] at h1
+    obtain ⟨w, hw, hws⟩ := h1
+    filter_upwards [hw, hVy] with y' hy'w hy'V
+    refine ⟨hy'V, fun p hp hfp => ?_⟩
+    by_contra hpP
+    exact hws (show (⟨y', hy'V⟩ : ↥(V k)).1 ∈ w from hy'w) ⟨⟨p, hp⟩, hpP, Subtype.ext hfp⟩
+  have hEall : {y' | ∀ k ∈ t, y' ∈ V k ∧ ∀ p ∈ U k, f p = y' → p ∈ P1 ∪ P2} ∈ 𝓝 y := by
+    have h := (Filter.biInter_finset_mem t).2 hE
+    filter_upwards [h] with y' h' k hk
+    exact Set.mem_iInter₂.1 h' k hk
+  have hxP1 : x ∈ P1 :=
+    ⟨⟨hSO ⟨⟨x, hxK⟩, hxB, rfl⟩, fun h => hx ⟨x, h, rfl, mem_connectedComponentIn rfl⟩⟩, hcov hxK⟩
+  have hG : f ⁻¹' {y' | ∀ k ∈ t, y' ∈ V k ∧ ∀ p ∈ U k, f p = y' → p ∈ P1 ∪ P2} ∩ P1 ∈ 𝓝 x :=
+    Filter.inter_mem (hf.continuousAt.preimage_mem_nhds hEall) (hP1.mem_nhds hxP1)
+  refine Filter.mem_of_superset hG ?_
+  rintro z ⟨hzE, hzP⟩ ⟨c, hcC, hfc, hzc⟩
+  let Z' := f ⁻¹' {f c}
+  have hcZ : c ∈ Z' := rfl
+  have : T2Space ↥Z' := t2fibre f hs (f c)
+  rw [connectedComponentIn_eq_image hcZ] at hzc
+  obtain ⟨z', hz'c, hz'z⟩ := hzc
+  have hEz : ∀ k ∈ t, f c ∈ V k ∧ ∀ p ∈ U k, f p = f c → p ∈ P1 ∪ P2 := by
+    intro k hk
+    have h : f z ∈ V k ∧ ∀ p ∈ U k, f p = f z → p ∈ P1 ∪ P2 := hzE k hk
+    rw [← hfc] at h
+    exact h
+  have hM : IsClosed (Subtype.val ⁻¹' (P1 ∪ P2) : Set ↥Z') := by
+    have e : (Subtype.val ⁻¹' (P1 ∪ P2) : Set ↥Z') =
+        ⋃ k ∈ t, (Subtype.val ⁻¹' (U k) : Set ↥Z') := by
+      ext q
+      constructor
+      · intro hq
+        have hqN : q.1 ∈ N1 := by
+          rcases hq with h | h
+          · exact h.2
+          · exact h.2
+        obtain ⟨k, hk, hqk⟩ := Set.mem_iUnion₂.1 hqN
+        exact Set.mem_iUnion₂.2 ⟨k, hk, (interior_subset hqk : q.1 ∈ U k)⟩
+      · intro hq
+        obtain ⟨k, hk, hqk⟩ := Set.mem_iUnion₂.1 hq
+        exact (hEz k hk).2 q.1 hqk q.2
+    rw [e]
+    apply IsCompact.isClosed
+    apply t.isCompact_biUnion
+    intro k hk
+    have hfcV : f c ∈ V k := (hEz k hk).1
+    have h1 : IsCompact ((Set.MapsTo.restrict f (U k) (V k) (hmaps k)) ⁻¹' {⟨f c, hfcV⟩}) :=
+      (hprop k).isCompact_preimage isCompact_singleton
+    have h2 := h1.image continuous_subtype_val
+    rw [Subtype.isCompact_iff]
+    convert h2 using 1
+    ext p
     constructor
-    · exact isClosed_eq hcont continuous_const
-    · have heq : A = {q : K | crossCoordinate q.val < 1} := by
-        ext q
-        have ht : surfaceProjection q.val = 0 := q.property
-        have h : surfaceProjection q.val * q.val.val.2.2 =
-            crossCoordinate q.val * (crossCoordinate q.val - 1) := q.val.property
-        rw [ht, zero_mul] at h
-        change crossCoordinate q.val = 0 ↔ crossCoordinate q.val < 1
-        rcases mul_eq_zero.mp h.symm with hz | ho
-        · simp [hz]
-        · simp [sub_eq_zero.mp ho]
-      rw [heq]
-      exact isOpen_lt hcont continuous_const
-  rw [connectedComponentIn_eq_image (show leftPoint 0 ∈ K from rfl)] at hcomp
-  obtain ⟨q, hq, rfl⟩ := hcomp
-  have hqA := hA.connectedComponent_subset (show (⟨leftPoint 0, rfl⟩ : K) ∈ A from rfl) hq
-  have hq0 : crossCoordinate q.val = 0 := hqA
-  have hq1 : crossCoordinate q.val = 1 := hp
-  exact zero_ne_one (hq0.symm.trans hq1)
+    · rintro ⟨q, hq, rfl⟩
+      exact ⟨⟨q.1, hq⟩, Subtype.ext q.2, rfl⟩
+    · rintro ⟨q, hq, rfl⟩
+      exact ⟨⟨q.1, congrArg Subtype.val hq⟩, q.2, rfl⟩
+  have hT1 : IsClopen (Subtype.val ⁻¹' P1 : Set ↥Z') := by
+    refine ⟨?_, hP1.preimage continuous_subtype_val⟩
+    have e : (Subtype.val ⁻¹' P1 : Set ↥Z')ᶜ =
+        (Subtype.val ⁻¹' P2) ∪ (Subtype.val ⁻¹' (P1 ∪ P2))ᶜ := by
+      ext q
+      constructor
+      · intro h
+        by_cases h2 : q.1 ∈ P2
+        · left; exact h2
+        · right
+          rintro (h3 | h3)
+          · exact h h3
+          · exact h2 h3
+      · rintro (h | h) h1
+        · exact Set.disjoint_left.1 hdis h1.1.1 h.1
+        · exact h (Or.inl h1)
+    rw [← isOpen_compl_iff, e]
+    exact (hP2.preimage continuous_subtype_val).union hM.isOpen_compl
+  have hcT : (⟨c, hcZ⟩ : ↥Z') ∈ (Subtype.val ⁻¹' P1 : Set ↥Z')ᶜ := fun h => h.1.2 hcC
+  have hfin := hT1.compl.connectedComponent_subset hcT hz'c
+  exact hfin (show z'.1 ∈ P1 from hz'z ▸ hzP)
 
-theorem no_piClosed_without_compact_fibers :
-    ¬ (∀ (X Y : Type) [TopologicalSpace X] [TopologicalSpace Y] (f : X → Y),
-      Continuous f → IsSeparatedMap f → LocallyUniversallyClosed f → PiClosed f) := by
-  intro hall
-  have hright : IsClosed rightSlice := isClosed_eq continuous_crossCoordinate continuous_const
-  have hsat := hall Surface ℝ surfaceProjection continuous_surfaceProjection
-    (T2Space.isSeparatedMap _) locallyUniversallyClosed_surfaceProjection rightSlice hright
-  have hleft : Continuous leftPoint := by
-    apply continuous_induced_rng.mpr
-    change Continuous (fun t : ℝ => (t, (0 : ℝ), (0 : ℝ)))
-    fun_prop
-  have hsubset : ({0}ᶜ : Set ℝ) ⊆ leftPoint ⁻¹' Sat surfaceProjection rightSlice :=
-    fun _ ht => leftPoint_mem_sat ht
-  have hclosure : (0 : ℝ) ∈ closure ({0}ᶜ : Set ℝ) := dense_compl_singleton 0 0
-  have hpre := hsat.preimage hleft
-  exact leftPoint_zero_not_mem_sat (closure_minimal hsubset hpre hclosure)
+theorem lucOfLC {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y] [LocallyCompactSpace X]
+    [T2Space Y] (f : X → Y) (hf : Continuous f) : LocallyUniversallyClosed f := by
+  intro x W hW hxW
+  obtain ⟨U, hU, hUW, hUc⟩ := local_compact_nhds (hW.mem_nhds hxW)
+  refine ⟨U, Set.univ, Set.mapsTo_univ f U, hU, hUW, Filter.univ_mem, ?_⟩
+  have : CompactSpace ↥U := isCompact_iff_compactSpace.1 hUc
+  exact (hf.restrict (Set.mapsTo_univ f U)).isProperMap
 
-end OMA.P_mo_319180
+end gen
 
-theorem OMA.solution : type_of% @OMA.S_mo_319180.main := by
-  constructor
-  · intro X Y _ _ f hf hsep hloc hcompact
-    exact OMA.P_mo_319180.piClosed_of_compact_fibers hf hsep hloc hcompact
-  · exact OMA.P_mo_319180.no_piClosed_without_compact_fibers
+abbrev X2 : Type := ↥({((0 : ℝ), (0 : ℝ))}ᶜ : Set (ℝ × ℝ))
+
+def f2 (p : X2) : ℝ := p.1.2
+
+theorem f2_cont : Continuous f2 := continuous_snd.comp continuous_subtype_val
+
+theorem x2ne (a b : ℝ) (h : a ≠ 0 ∨ b ≠ 0) : (a, b) ∈ ({((0 : ℝ), (0 : ℝ))}ᶜ : Set (ℝ × ℝ)) := by
+  intro h'
+  rw [Set.mem_singleton_iff, Prod.mk.injEq] at h'
+  rcases h with h | h
+  · exact h h'.1
+  · exact h h'.2
+
+theorem inSat (y : ℝ) (hy : y ≠ 0) :
+    (⟨(1, y), x2ne 1 y (Or.inr hy)⟩ : X2) ∈ Sat f2 {p : X2 | p.1.1 = -1} := by
+  refine ⟨⟨(-1, y), x2ne (-1) y (Or.inr hy)⟩, rfl, rfl, ?_⟩
+  let g : ℝ → X2 := fun t => ⟨(t, y), x2ne t y (Or.inr hy)⟩
+  have hg : Continuous g := Continuous.subtype_mk (continuous_id.prodMk continuous_const) _
+  have hpre : IsPreconnected (Set.range g) := isPreconnected_range hg
+  have hsub := hpre.subset_connectedComponentIn (x := g (-1))
+    (F := f2 ⁻¹' {f2 ⟨(-1, y), x2ne (-1) y (Or.inr hy)⟩}) ⟨-1, rfl⟩ (by
+      rintro _ ⟨t, rfl⟩
+      rfl)
+  exact hsub ⟨1, rfl⟩
+
+theorem notInSat :
+    (⟨(1, 0), x2ne 1 0 (Or.inl one_ne_zero)⟩ : X2) ∉ Sat f2 {p : X2 | p.1.1 = -1} := by
+  rintro ⟨c, hcC, hfc, hq⟩
+  have hcC' : c.1.1 = -1 := hcC
+  have hfc' : f2 c = 0 := hfc
+  have hpre : IsPreconnected (connectedComponentIn (f2 ⁻¹' {f2 c}) c) :=
+    isPreconnected_connectedComponentIn
+  have him := hpre.image (fun p : X2 => p.1.1)
+    (continuous_fst.comp continuous_subtype_val).continuousOn
+  have h1 : (-1 : ℝ) ∈ (fun p : X2 => p.1.1) '' connectedComponentIn (f2 ⁻¹' {f2 c}) c :=
+    ⟨c, mem_connectedComponentIn rfl, hcC'⟩
+  have h2 : (1 : ℝ) ∈ (fun p : X2 => p.1.1) '' connectedComponentIn (f2 ⁻¹' {f2 c}) c :=
+    ⟨_, hq, rfl⟩
+  have h0 := him.Icc_subset h1 h2 (show (0 : ℝ) ∈ Set.Icc (-1) 1 by constructor <;> norm_num)
+  obtain ⟨p, hp, hp0⟩ := h0
+  have hpF : f2 p = f2 c := (connectedComponentIn_subset (f2 ⁻¹' {f2 c}) c) hp
+  have hp1 : p.1.1 = 0 := hp0
+  have hp2 : p.1.2 = 0 := hpF.trans hfc'
+  exact p.2 (Prod.ext hp1 hp2)
+
+theorem notPi : ¬ PiClosed f2 := by
+  intro h
+  have hC : IsClosed {p : X2 | p.1.1 = -1} :=
+    isClosed_eq (continuous_fst.comp continuous_subtype_val) continuous_const
+  have hcl := h _ hC
+  have htend : Tendsto (fun n : ℕ => (⟨(1, 1 / ((n : ℝ) + 1)),
+      x2ne 1 _ (Or.inr (one_div_ne_zero (Nat.cast_add_one_ne_zero n)))⟩ : X2)) atTop
+      (𝓝 ⟨(1, 0), x2ne 1 0 (Or.inl one_ne_zero)⟩) := by
+    rw [tendsto_subtype_rng]
+    exact Tendsto.prodMk_nhds tendsto_const_nhds tendsto_one_div_add_atTop_nhds_zero_nat
+  exact notInSat (hcl.mem_of_tendsto htend (Filter.Eventually.of_forall
+    (fun n => inSat _ (one_div_ne_zero (Nat.cast_add_one_ne_zero n)))))
+
+theorem f2_luc : LocallyUniversallyClosed f2 := by
+  have : LocallyCompactSpace X2 := IsOpen.locallyCompactSpace isOpen_compl_singleton
+  exact lucOfLC f2 f2_cont
+
+end OMA.W253
+
+theorem OMA.solution : type_of% @OMA.S_mo_319180.main :=
+  ⟨fun _ _ _ _ f hf hs hl hc => OMA.W253.part1 f hf hs hl hc,
+    fun h => OMA.W253.notPi (h OMA.W253.X2 ℝ OMA.W253.f2 OMA.W253.f2_cont
+      (T2Space.isSeparatedMap _) OMA.W253.f2_luc)⟩

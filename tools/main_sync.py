@@ -11,6 +11,8 @@ and sends each chunk it writes through POST /api/queue {action: "main_sync"}, in
          and its number, seq: the site applies a chunk only after the one before it, and answers a chunk already applied
          "ok" again, applying it once). OBSERVED_AT: when the job observed COMMIT on main (its fetch), ISO UTC: the
          index's freshness counts from it.
+  MAIN_SYNC_MAX_CALLS (1-9, a delta only): more calls than that even with every length unknown: the count printed,
+    exit 4, nothing planned, no blob read or fetched.
   MAIN_SYNC_DEADLINE (epoch seconds): no fetch of blobs is started after it, none runs past it (the files whose bytes
   are not read by then are sent with normLen null).
   MAIN_SYNC_ADDED_INDEX: the batch job's first-addition index of COMMIT (tools/site_batch.sh added_index: "<path>\t<commit>
@@ -42,6 +44,17 @@ fetch nothing (every read-only git call here runs with GIT_NO_LAZY_FETCH=1); no 
     cached as it arrives, each fetch at most 60 s, until MAIN_SYNC_DEADLINE or 3 failed batches in a row. A blob that
     cannot be read (or reads short, or is not a blob) is sent with normLen null: the site then refuses nothing on its
     length (and lists it in unknownLens, for a later backfill). Statements and reductions: null.
+  - facts (on the LAST chunk only, "facts"; lib/mainindex.ts MainFacts): what the site's admission of the accept lane's
+    files (lib/acceptadmit.ts) reads of COMMIT's tree, kept per commit in its main_sync_hist. From ls-tree on COMMIT (trees
+    only, no fetch): landStop (LAND_STOP_FILE is in the tree: tools/site_batch.sh land_stop_at), rules (the blob of each
+    RULE_FILES path, null when absent: tools/site_batch.sh proof_rules); and flagged (the keys of "flagged" in each
+    REVIEW_FILES file present, as tools/batch_lib.sh flags_of reads them), only when every such file's blob is already
+    in the clone (never fetched: GIT_NO_LAZY_FETCH) and reads as JSON with an object (or no) "flagged"; else left out,
+    and the site defers what needs it. No facts at all when ls-tree fails. Nothing else in the sync depends on them.
+    Bounded (review r7 P2: 5,000 ids of 128 characters were 655 KB on the last chunk, past what the site reads): flagged
+    only within FLAGGED_MAX ids and FLAGGED_MAX_BYTES of compact JSON (lib/mainindex.ts MAIN_FLAGGED_MAX_BYTES, which the
+    site checks again), else left out (unknown: the site defers a new proof, never credits it); and the facts go on the
+    last chunk only when it has room for them within BYTES, else on a chunk of their own after it, with no entries.
 Chunks: at most MAX entries (MAIN_SYNC_MAX is 2,000) and BYTES of JSON (the site reads at most 512,000 bytes a call).
 """
 import hashlib, io, json, os, re, signal, subprocess, sys, tempfile, threading, time
@@ -59,6 +72,12 @@ FETCH_MAX_S = 60          # one batch's fetch at most
 FETCH_FAILS_MAX = 3       # failed batches in a row: no more fetching
 BACKFILL_MAX = 500        # proofs of unknown normLen read again in one delta
 NO_LAZY = {"GIT_NO_LAZY_FETCH": "1"}   # (a missing object is an error, never fetched one by one)
+LAND_STOP_FILE = ".github/land-audit-stop"                        # tools/site_batch.sh LAND_STOP_FILE
+RULE_FILES = ["tools/lint.py", "tools/large_proofs.txt"]          # tools/site_batch.sh proof_rules (lib/mainindex.ts MAIN_RULE_FILES)
+REVIEW_FILES = ["content/open_review.json", "content/community_review.json"]   # tools/batch_lib.sh flags_of
+FLAGGED_MAX = 5000                                                 # lib/mainindex.ts MAIN_FLAGGED_MAX
+FLAGGED_MAX_BYTES = 200000                                         # lib/mainindex.ts MAIN_FLAGGED_MAX_BYTES
+FLAG_RE = re.compile(r"^[A-Za-z0-9_.'-]{1,128}$")
 
 
 GRACE_S = 2               # TERM to a stopped call's process group, then KILL this long after
@@ -387,7 +406,58 @@ def plan(ws, commit, base, end=None, index_file=None, backfill=()):
     return commit, base, added, sorted(removed)
 
 
-def chunks(commit, base, added, removed, sync_id="", observed_at="", expect=None, expect_sync=None):
+def delta_calls(ws, commit, base, index_file=None):
+    """The calls a delta from BASE to COMMIT takes at least, sized before any blob is read or fetched: its entries with
+    every normLen unknown (null, the shortest), no backfill and no facts (each only adds to it)."""
+    commit = git(ws, "rev-parse", "--verify", commit + "^{commit}").decode().strip()
+    base = git(ws, "rev-parse", "--verify", base + "^{commit}").decode().strip()
+    first = added_index(index_file, shallow_commits(ws))
+    new, changed, removed = delta(ws, base, commit)
+    files = {**new, **changed}
+    added = [{"path": p, "blob": files[p], "normLen": None,
+              "addedAt": None if first is None or p.startswith("proofs/") else first.get(p)} for p in sorted(files)]
+    return len(chunks(commit, base, added, sorted(removed)))
+
+
+def facts(ws, commit, end=None):
+    """The facts of COMMIT's tree for the site (see above), or None when its tree cannot be listed. Bounded: each git
+    call at most FETCH_MAX_S and never past END; nothing fetched."""
+    def tm():
+        t = left(end)
+        return FETCH_MAX_S if t is None else max(0.5, min(FETCH_MAX_S, t))
+    try:
+        out = git(ws, "ls-tree", "-z", commit, "--", LAND_STOP_FILE, *RULE_FILES, *REVIEW_FILES, timeout=tm()).decode()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError, UnicodeDecodeError):
+        return None
+    ent = {}
+    for rec in out.split("\0"):
+        meta, tab, path = rec.partition("\t")
+        parts = meta.split()
+        if tab and len(parts) == 3: ent[path] = parts   # (mode, type, object)
+    f = {"landStop": LAND_STOP_FILE in ent,
+         "rules": {p: (ent[p][2] if p in ent and ent[p][1] == "blob" else None) for p in RULE_FILES}}
+    flagged = set()
+    for p in REVIEW_FILES:
+        if p not in ent: continue   # (not in that tree: nothing flagged there)
+        try:
+            if ent[p][1] != "blob": raise ValueError("not a blob")
+            j = json.loads(git(ws, "cat-file", "blob", ent[p][2], timeout=tm()))
+            if not isinstance(j, dict): raise ValueError("not an object")
+            fl = j.get("flagged")
+            if fl is None or fl is False: fl = {}   # (jq's .flagged // {})
+            if not isinstance(fl, dict): raise ValueError("flagged is not an object")
+            flagged.update(fl.keys())
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError, ValueError):
+            flagged = None
+            break
+    if flagged is not None and len(flagged) <= FLAGGED_MAX and all(FLAG_RE.match(x) for x in flagged):
+        fl = sorted(flagged)
+        # (the byte budget, on the compact JSON as sent and as the site measures it: past it, left out, unknown)
+        if len(json.dumps(fl, separators=(",", ":"))) <= FLAGGED_MAX_BYTES: f["flagged"] = fl
+    return f
+
+
+def chunks(commit, base, added, removed, sync_id="", observed_at="", expect=None, expect_sync=None, facts=None):
     entries = [("removed", p) for p in removed] + [("added", e) for e in added]
     out, cur, size = [], {"removed": [], "added": []}, 0
     for kind, e in entries:
@@ -397,6 +467,9 @@ def chunks(commit, base, added, removed, sync_id="", observed_at="", expect=None
                 out.append(cur); cur, size = {"removed": [], "added": []}, 0
         cur[kind].append(e); size += n
     out.append(cur)   # (an empty delta is one empty chunk: it confirms the index as of now)
+    # (the facts on the last chunk when it has room for them within BYTES; else on a chunk of their own, no entries)
+    if facts is not None and (cur["removed"] or cur["added"]) and size + len(json.dumps(facts)) + 12 > BYTES:
+        out.append({"removed": [], "added": []})
     bodies = []
     for i, c in enumerate(out):
         b = {"action": "main_sync", "commit": commit, "base": base, "syncId": sync_id, "seq": i + 1, "observedAt": observed_at,
@@ -404,6 +477,8 @@ def chunks(commit, base, added, removed, sync_id="", observed_at="", expect=None
         if base is None and i == 0:
             b["expect"] = expect
             b["expectSync"] = expect_sync
+        if facts is not None and i == len(out) - 1:
+            b["facts"] = facts
         bodies.append(b)
     return bodies
 
@@ -424,9 +499,18 @@ def main():
     if not re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", observed): sys.exit("OBSERVED_AT: YYYY-MM-DDTHH:MM:SSZ")
     if expect is not None and not SHA_RE.match(expect): sys.exit("EXPECT: 40 hex or -")
     base = None if base == "-" else base
+    # MAIN_SYNC_MAX_CALLS (1-9, a delta only): a delta that takes more calls than that even before any length is read
+    # is not planned: its count is printed and the exit is 4, before any blob is fetched (tools/site_batch.sh leaves it
+    # to --main-sync)
+    cap = os.environ.get("MAIN_SYNC_MAX_CALLS", "")
+    if base and re.fullmatch(r"[1-9]", cap):
+        n = delta_calls(ws, commit, base, os.environ.get("MAIN_SYNC_ADDED_INDEX") or None)
+        if n > int(cap):
+            print(n, flush=True)
+            sys.exit(4)
     commit, base, added, removed = plan(ws, commit, base, deadline(), os.environ.get("MAIN_SYNC_ADDED_INDEX") or None,
                                         read_backfill(os.environ.get("MAIN_SYNC_BACKFILL")) if base else ())
-    bodies = chunks(commit, base, added, removed, sync_id, observed, expect, expect_sync)
+    bodies = chunks(commit, base, added, removed, sync_id, observed, expect, expect_sync, facts(ws, commit, deadline()))
     os.makedirs(outdir, exist_ok=True)
     for i, b in enumerate(bodies, 1):
         with open(os.path.join(outdir, f"{i:04d}.json"), "w") as f: json.dump(b, f, separators=(",", ":"))
