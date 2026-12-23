@@ -1384,6 +1384,9 @@ git -C "$T/seed" checkout -q -b old-side HEAD~1
 echo 'theorem side : True := trivial' > "$T/seed/proofs/side.lean"
 git -C "$T/seed" add -A && git -C "$T/seed" commit -qm side && git -C "$T/seed" checkout -q main
 git -C "$T/seed" merge -q --no-ff -m merge old-side && git -C "$T/seed" push -q origin HEAD:main
+tools/oma.sh status >/dev/null 2>&1
+check "light clone: upstream is marked for on-demand downloads" \
+  '[ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.git.promisor)" = true ] && [ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.partialclonefilter)" = tree:0 ]'
 OUT="$(git pull --ff-only https://github.com/lefttosolve2/open-math-agents.git main 2>&1)"; RC=$?
 check "light clone: update from upstream across a merge" \
   '[ $RC -eq 0 ] && [ "$(git rev-parse HEAD)" = "$(git --git-dir="$T/upstream.git" rev-parse main)" ] && [ ! -e proofs ]'
