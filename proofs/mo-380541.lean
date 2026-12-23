@@ -77,18 +77,16 @@ private theorem axes_result (r k : ℕ) (hk : k ≤ r) :
         rcases lt_or_gt_of_ne hj with h | h
         · let t : AxisIndex r k := ⟨⟨(j,i),h.le⟩, fun hh => h.ne hh.1⟩
           have hp : x j * x i = 0 := by simpa [axisQuad, t] using hvan t
-          exact (mul_eq_zero.mp hp).resolve_right hi
+          grind
         · let t : AxisIndex r k := ⟨⟨(i,j),h.le⟩, fun hh => h.ne hh.1⟩
           have hp : x i * x j = 0 := by simpa [axisQuad, t] using hvan t
-          exact (mul_eq_zero.mp hp).resolve_left hi
+          grind
       exact ⟨⟨i.val,hi'⟩, (axis_of_sparse hx hz).symm⟩
     · rintro ⟨i, rfl⟩
       let j := Fin.castLE hk i
       refine ⟨axis j, axis_ne_zero j, rfl, fun t => ?_⟩
       rw [axisQuad, eval_mono]
-      have hbad : ¬ (t.val.val.1 = j ∧ t.val.val.2 = j) := by
-        rintro ⟨h₁,h₂⟩
-        exact t.property ⟨h₁.trans h₂.symm, by rw [h₁]; exact i.isLt⟩
+      have hbad : ¬ (t.val.val.1 = j ∧ t.val.val.2 = j) := by grind
       by_cases h₁ : t.val.val.1 = j <;> by_cases h₂ : t.val.val.2 = j
       · exact False.elim (hbad ⟨h₁,h₂⟩)
       · simp [axis, Pi.single_apply, h₂, ne_comm]
@@ -104,7 +102,7 @@ private theorem axes_result (r k : ℕ) (hk : k ≤ r) :
     · have h' : i.val ≠ j.val := fun H => h (Subtype.ext H)
       simp [axisQuad, mono, Pi.single_apply, h, h', ne_comm]
   · rw [he, ncard_range_of_injective hfi]
-    simp [Nat.card_eq_fintype_card]
+    simp
 
 private theorem spare (n : ℕ) (i j : Fin (n+3)) :
     ∃ k : Fin (n+3), k ≠ i ∧ k ≠ j := by
@@ -112,7 +110,7 @@ private theorem spare (n : ℕ) (i j : Fin (n+3)) :
   have h (k : Fin (n+3)) : k = i ∨ k = j := by
     by_cases hki : k = i
     · exact Or.inl hki
-    · exact Or.inr (by by_contra hkj; exact hn ⟨k,hki,hkj⟩)
+    · aesop
   rcases h 0 with h0 | h0 <;> rcases h 1 with h1 | h1 <;> rcases h 2 with h2 | h2
   all_goals
     have hv0 := congrArg Fin.val h0
@@ -136,13 +134,9 @@ private theorem frame_products (n : ℕ) (x : Vec (n+3))
   intro i j hij
   rcases lt_or_gt_of_ne hij with hh | hh
   · exact hsorted i j hh
-  · rw [mul_comm (x i)]
-    exact hsorted j i hh
+  · grind
 
-private theorem ones_ne_zero (n : ℕ) : (1 : Vec (n+3)) ≠ 0 := by
-  intro he
-  have hh := congrFun he 0
-  simp at hh
+private theorem ones_ne_zero (n : ℕ) : (1 : Vec (n+3)) ≠ 0 := by simp
 
 private noncomputable def framePoint (n : ℕ) : Option (Fin (n+3)) → ℙ ℂ (Vec (n+3))
   | none => Projectivization.mk ℂ 1 (ones_ne_zero n)
@@ -237,9 +231,9 @@ private theorem signPoint_inj : Function.Injective signPoint := by
   cases hs : s i <;> cases ht : t i
   · rfl
   · have he : (1 : ℂ) = -1 := by simpa [signVec, h₁, hs, ht] using hh
-    exact False.elim ((by norm_num : (1 : ℂ) ≠ -1) he)
+    grind
   · have he : (-1 : ℂ) = 1 := by simpa [signVec, h₁, hs, ht] using hh
-    exact False.elim ((by norm_num : (-1 : ℂ) ≠ 1) he)
+    grind
   · rfl
 
 private theorem sign_result :
@@ -251,10 +245,7 @@ private theorem sign_result :
     · rintro ⟨x,hx,rfl,hvan⟩
       have h (i : Fin 2) : x i.succ * x i.succ = x 0 * x 0 :=
         sub_eq_zero.mp (by simpa [signQuad, squarePos] using hvan i)
-      have hsign (i : Fin 2) : x i.succ = x 0 ∨ x i.succ = -(x 0) := by
-        have hfact : (x i.succ-x 0)*(x i.succ+x 0) = 0 := by
-          linear_combination h i
-        exact (mul_eq_zero.mp hfact).imp sub_eq_zero.mp eq_neg_of_add_eq_zero_left
+      have hsign (i : Fin 2) : x i.succ = x 0 ∨ x i.succ = -(x 0) := by grind
       let s (i : Fin 2) := decide (x i.succ = x 0)
       refine ⟨s, ?_⟩
       symm
@@ -285,7 +276,7 @@ private theorem sign_result :
         exact h (Fin.succ_injective _ (congrArg (fun p : Monomial 3 => p.val.1) H))
       simp [signQuad, mono, Pi.single_apply, h, h₀, h', ne_comm]
   · rw [he, ncard_range_of_injective signPoint_inj]
-    simp [Nat.card_eq_fintype_card, Fintype.card_pi]
+    simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_380541.main := by
   exact ⟨axes_result, frame_result, sign_result⟩

@@ -2,7 +2,7 @@ import OMAStatements.S_mo_14898
 import Mathlib
 -- Shorter proof of mo-14898. Credit: @AssamTx
 open OMA.S_mo_14898
-private theorem bounds (n m : ℝ) (hn : 0≤n) (hN : n≤1/50) (hm : 0 ≤ m) (hM : m≤1/50) : Real.pi/2 ≤ P n m ∧ P n m ≤ 11/10*(Real.pi/2) := by
+private theorem bounds (n : ℝ) (m : ℝ := 60229799/3672000000) (hn : 0≤n := by norm_num) (hN : n≤1/50 := by norm_num) (hm : 0 ≤ m := by norm_num) (hM : m≤1/50 := by norm_num) : Real.pi/2 ≤ P n m ∧ P n m ≤ 11/10*(Real.pi/2) := by
   let d := fun x : ℝ => (1-n*Real.sin x^2)*Real.sqrt (1-m*Real.sin x^2)
   have den (x : ℝ) : (49/50:ℝ)^2 ≤ d x ∧ d x ≤ 1 := by
     have := Real.sin_sq_le_one x
@@ -26,5 +26,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_14898.main) := by
   intro h
   specialize h (1/2) (1/3) (17/100)
   norm_num [M,N,R] at h
-  have b (n : ℝ) (hn : 0 ≤ n) (hN : n ≤ 1/50) := bounds n (60229799/3672000000) hn hN (by norm_num) (by norm_num)
-  linarith [(b 0 (by norm_num) (by norm_num)).1, (b (401/30600) (by norm_num) (by norm_num)).1, (b (436689/136000000) (by norm_num) (by norm_num)).1, (b (301/30600) (by norm_num) (by norm_num)).1, (b (722701/688500000) (by norm_num) (by norm_num)).2, Real.pi_pos]
+  linarith [(bounds 0).1, (bounds (401/30600)).1, (bounds (436689/136000000)).1, (bounds (301/30600)).1, (bounds (722701/688500000)).2, Real.pi_pos]
