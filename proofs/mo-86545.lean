@@ -1,851 +1,421 @@
 import OMAStatements.S_mo_86545
-
+import Mathlib
 
 open OMA.S_mo_86545
+namespace GT
+variable {K : Type*} [Field K] {q X Y Z : K}
 
-namespace D62K
-
-universe w
-variable {K : Type w} [Field K]
-
-theorem qBr_inv (q w : K) : qBr q⁻¹ w⁻¹ = qBr q w := by
-  unfold qBr; rw [inv_inv, inv_inv]; grind
-
-theorem qInt_inv (q : K) (n : Int) : qInt q⁻¹ n = qInt q n := by
-  unfold qInt; rw [inv_zpow, qBr_inv]
-
-theorem qFact_inv (q : K) (n : Nat) : qFact q⁻¹ n = qFact q n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp only [qFact, ih, qInt_inv]
-
-theorem qBinom_inv (q : K) (n k : Nat) : qBinom q⁻¹ n k = qBinom q n k := by
-  simp only [qBinom, qFact_inv]
-
-theorem qid_core (q A B w : K) (hq : q - q⁻¹ ≠ 0) (hA : A ≠ 0) (hB : B ≠ 0) (hw : w ≠ 0) :
-    (A - A⁻¹) / (q - q⁻¹) * ((A * w - (A * w)⁻¹) / (q - q⁻¹)) +
-      (B - B⁻¹) / (q - q⁻¹) * ((B⁻¹ * w - (B⁻¹ * w)⁻¹) / (q - q⁻¹)) =
-    (A * B - (A * B)⁻¹) / (q - q⁻¹) * ((A * B⁻¹ * w - (A * B⁻¹ * w)⁻¹) / (q - q⁻¹)) := by
-  have h1 : A * w ≠ 0 := mul_ne_zero hA hw
-  have h2 : B⁻¹ * w ≠ 0 := mul_ne_zero (inv_ne_zero hB) hw
-  have h3 : A * B ≠ 0 := mul_ne_zero hA hB
-  have h4 : A * B⁻¹ * w ≠ 0 := mul_ne_zero (mul_ne_zero hA (inv_ne_zero hB)) hw
-  grind
-
-theorem qid (q : K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0) (w : K) (j k : Int) (hw : w ≠ 0) :
+set_option maxHeartbeats 4000000 in
+lemma qi (hq : q ≠ 0) (w : K) (j k : ℤ) (hw : w ≠ 0) :
     qInt q j * qBr q (q ^ j * w) + qInt q k * qBr q (q ^ (-k) * w) =
-      qInt q (j + k) * qBr q (q ^ (j - k) * w) := by
+    qInt q (j+k) * qBr q (q ^ (j-k) * w) := by
   unfold qInt qBr
-  rw [zpow_neg, zpow_add₀ hq0, zpow_sub₀ hq0]
-  have e : ∀ a b : K, a / b = a * b⁻¹ := fun a b => div_eq_mul_inv a b
-  rw [e (q ^ j) (q ^ k)]
-  exact qid_core q _ _ w hq (zpow_ne_zero j hq0) (zpow_ne_zero k hq0) hw
+  rw [zpow_add₀ hq, zpow_sub₀ hq, zpow_neg]
+  have hj := zpow_ne_zero j hq
+  have hk := zpow_ne_zero k hq
+  by_cases h : q - q⁻¹ = 0
+  · simp [h]
+  field_simp
+  ring
 
-
-theorem qBr_invw (q w : K) : qBr q w⁻¹ = - qBr q w := by
-  unfold qBr; rw [inv_inv]; grind
-
-theorem zq (q : K) (hq0 : q ≠ 0) (n : Int) : q ^ (n + 1) = q ^ n * q := by
-  rw [zpow_add₀ hq0, zpow_one]
-
-theorem two_eq (q : K) (hq : q - q⁻¹ ≠ 0) : qInt q 2 = q + q⁻¹ := by
+set_option maxHeartbeats 4000000 in
+lemma two (hq : q ≠ 0) (hd : q - q⁻¹ ≠ 0) :
+    qInt q 2 = q + q⁻¹ := by
   unfold qInt qBr
-  have e : q ^ (2 : Int) = q * q := by
-    have h2 : (2 : Int) = 1 + 1 := rfl
-    rw [h2, zpow_add₀ (fun h => hq (by rw [h]; grind)), zpow_one]
-  rw [e]; grind
+  rw [show (2 : ℤ) = ↑(2 : ℕ) by rfl, zpow_natCast]
+  apply (div_eq_iff hd).2
+  field_simp
+  ring
 
--- Laurent identities
-theorem ser_core (q u : K) (hq0 : q ≠ 0) (hu : u ≠ 0) :
-    (u * q * q - (u * q * q)⁻¹) - (q + q⁻¹) * (u * q - (u * q)⁻¹) + (u - u⁻¹) = 0 := by
-  have := mul_ne_zero hu hq0
-  have := mul_ne_zero (mul_ne_zero hu hq0) hq0
-  grind
+set_option maxHeartbeats 4000000 in
+lemma recBr (hq : q ≠ 0) (hd : q - q⁻¹ ≠ 0) (u : K) (hu : u ≠ 0) :
+    qBr q u - qInt q 2 * qBr q (q*u) + qBr q (q*(q*u)) = 0 := by
+  rw [two hq hd]
+  unfold qBr
+  field_simp
+  ring
 
-theorem ser1 (q u : K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0) (hu : u ≠ 0) :
-    qBr q (u * q * q) - qInt q 2 * qBr q (u * q) + qBr q u = 0 := by
-  rw [two_eq q hq]; unfold qBr
-  have h := ser_core q u hq0 hu
-  have e : (u * q * q - (u * q * q)⁻¹) / (q - q⁻¹) - (q + q⁻¹) * ((u * q - (u * q)⁻¹) / (q - q⁻¹)) +
-      (u - u⁻¹) / (q - q⁻¹) =
-      ((u * q * q - (u * q * q)⁻¹) - (q + q⁻¹) * (u * q - (u * q)⁻¹) + (u - u⁻¹)) / (q - q⁻¹) := by grind
-  rw [e, h]; grind
+set_option maxHeartbeats 4000000 in
+lemma cross (hq : q ≠ 0) (hd : q - q⁻¹ ≠ 0) (u v : K) (hu : u ≠ 0) (hv : v ≠ 0) :
+    qBr q u * qBr q v - qInt q 2 * qBr q (q*u) * qBr q v +
+    qBr q (q*u) * qBr q (q*v) = qBr q (q*(u/v)) := by
+  rw [two hq hd]
+  unfold qBr
+  generalize he : q - q⁻¹ = d at *
+  field_simp
+  rw [← he]
+  field_simp
+  ring
 
--- [u/q] - [2][u] + [u q] = 0 form
-theorem ser2 (q u : K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0) (hu : u ≠ 0) :
-    qBr q (u * q⁻¹) - qInt q 2 * qBr q u + qBr q (u * q) = 0 := by
-  have h := ser1 q (u * q⁻¹) hq0 hq (mul_ne_zero hu (inv_ne_zero hq0))
-  have e1 : u * q⁻¹ * q * q = u * q := by grind
-  have e2 : u * q⁻¹ * q = u := by grind
-  rw [e1, e2] at h; grind
+lemma flipBr (q u : K) : qBr q u⁻¹ = -qBr q u := by
+  simp [qBr, ← neg_div, neg_sub]
 
+def D (q X Y : K) (t : ℤ) := qBr q (q^t * (X/Y))
 
-theorem mixed (q c t : K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0) (hc : c ≠ 0) (ht : t ≠ 0) :
-    (qBr q (c * t) * qBr q t - qInt q 2 * qBr q (c * t) * qBr q (t * q) + qBr q (c * t * q) * qBr q (t * q)) * qBr q (c * q)
-    + (qBr q t * qBr q (c * t) - qInt q 2 * qBr q t * qBr q (c * t * q) + qBr q (t * q) * qBr q (c * t * q)) * qBr q (c * q⁻¹) = 0 := by
-  rw [two_eq q hq]; unfold qBr
-  simp only [mul_inv, div_eq_mul_inv]
-  have hq1 : q * q⁻¹ = 1 := by grind
-  have hc1 : c * c⁻¹ = 1 := by grind
-  have ht1 : t * t⁻¹ = 1 := by grind
-  generalize (q - q⁻¹)⁻¹ = D
-  generalize q⁻¹ = qi at *
-  generalize c⁻¹ = ci at *
-  generalize t⁻¹ = ti at *
-  have h0 : ((c * t - ci * ti) * (t - ti) - (q + qi) * (c * t - ci * ti) * (t * q - ti * qi) +
-        (c * t * q - ci * ti * qi) * (t * q - ti * qi)) * (c * q - ci * qi) +
-      ((t - ti) * (c * t - ci * ti) - (q + qi) * (t - ti) * (c * t * q - ci * ti * qi) +
-        (t * q - ti * qi) * (c * t * q - ci * ti * qi)) * (c * qi - ci * q) = 0 := by grind
-  have h1 : ((c * t - ci * ti) * D * ((t - ti) * D) - (q + qi) * ((c * t - ci * ti) * D) * ((t * q - ti * qi) * D) +
-        (c * t * q - ci * ti * qi) * D * ((t * q - ti * qi) * D)) * ((c * q - ci * qi) * D) +
-      ((t - ti) * D * ((c * t - ci * ti) * D) - (q + qi) * ((t - ti) * D) * ((c * t * q - ci * ti * qi) * D) +
-        (t * q - ti * qi) * D * ((c * t * q - ci * ti * qi) * D)) * ((c * qi - ci * q) * D)
-      = (((c * t - ci * ti) * (t - ti) - (q + qi) * (c * t - ci * ti) * (t * q - ti * qi) +
-        (c * t * q - ci * ti * qi) * (t * q - ti * qi)) * (c * q - ci * qi) +
-      ((t - ti) * (c * t - ci * ti) - (q + qi) * (t - ti) * (c * t * q - ci * ti * qi) +
-        (t * q - ti * qi) * (c * t * q - ci * ti * qi)) * (c * qi - ci * q)) * (D * D * D) := by grind
-  rw [h0] at h1
-  grind
+lemma rev (_hq : q ≠ 0) (X Y : K) (x y : ℤ) :
+    qBr q (q^(y-x) * (Y/X)) = -D q X Y (x-y) := by
+  unfold D
+  rw [← flipBr, mul_inv, inv_div, ← zpow_neg, neg_sub]
 
+def U (q X Z : K) (x z : ℤ) := q ^ (x-z) * (X/Z)
 
-theorem serreA (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0) (hZ : Z0 ≠ 0) (v : GTVec K) (p : GTPat) :
-    E1Op (E1Op (E2Op q X0 Y0 Z0 F1 F2 v)) p -
-          qInt q 2 * E1Op (E2Op q X0 Y0 Z0 F1 F2 (E1Op v)) p +
-          E2Op q X0 Y0 Z0 F1 F2 (E1Op (E1Op v)) p = 0 := by
-  obtain ⟨x, y, z⟩ := p
-  simp only [E1Op, E2Op, gtA1, gtA2]
-  have hu : q ^ (x - z) * (X0 / Z0) ≠ 0 := mul_ne_zero (zpow_ne_zero _ hq0) (div_ne_zero hX hZ)
-  have ht : q ^ (y - z) * (Y0 / Z0) ≠ 0 := mul_ne_zero (zpow_ne_zero _ hq0) (div_ne_zero hY hZ)
-  have hA : q ^ (x - 1 - (z - 1 - 1) + 1) * (X0 / Z0) = q ^ (x - z) * (X0 / Z0) * q * q := by
-    rw [show x - 1 - (z - 1 - 1) + 1 = (x - z) + 1 + 1 by omega, zq q hq0, zq q hq0]; grind
-  have hB : q ^ (x - 1 - (z - 1) + 1) * (X0 / Z0) = q ^ (x - z) * (X0 / Z0) * q := by
-    rw [show x - 1 - (z - 1) + 1 = (x - z) + 1 by omega, zq q hq0]; grind
-  have hC : q ^ (x - 1 - z + 1) * (X0 / Z0) = q ^ (x - z) * (X0 / Z0) := by
-    rw [show x - 1 - z + 1 = x - z by omega]
-  have hA' : q ^ (y - 1 - (z - 1 - 1) + 1) * (Y0 / Z0) = q ^ (y - z) * (Y0 / Z0) * q * q := by
-    rw [show y - 1 - (z - 1 - 1) + 1 = (y - z) + 1 + 1 by omega, zq q hq0, zq q hq0]; grind
-  have hB' : q ^ (y - 1 - (z - 1) + 1) * (Y0 / Z0) = q ^ (y - z) * (Y0 / Z0) * q := by
-    rw [show y - 1 - (z - 1) + 1 = (y - z) + 1 by omega, zq q hq0]; grind
-  have hC' : q ^ (y - 1 - z + 1) * (Y0 / Z0) = q ^ (y - z) * (Y0 / Z0) := by
-    rw [show y - 1 - z + 1 = y - z by omega]
-  rw [hA, hB, hC, hA', hB', hC']
-  have s1 := ser1 q _ hq0 hq hu
-  have s2 := ser1 q _ hq0 hq ht
-  generalize qBr q (q ^ (x - z) * (X0 / Z0) * q * q) = a2 at *
-  generalize qBr q (q ^ (x - z) * (X0 / Z0) * q) = a1 at *
-  generalize qBr q (q ^ (x - z) * (X0 / Z0)) = a0 at *
-  generalize qBr q (q ^ (y - z) * (Y0 / Z0) * q * q) = b2 at *
-  generalize qBr q (q ^ (y - z) * (Y0 / Z0) * q) = b1 at *
-  generalize qBr q (q ^ (y - z) * (Y0 / Z0)) = b0 at *
-  generalize qInt q 2 = two at *
-  generalize qBr q (q ^ (x - 1 - y) * (X0 / Y0)) = D1
-  generalize qBr q (q ^ (y - 1 - x) * (Y0 / X0)) = D2
-  generalize v (x - 1, y, z - 1 - 1) = V1
-  generalize v (x, y - 1, z - 1 - 1) = V2
-  generalize F1 (x - 1) = f1
-  generalize F2 (y - 1) = g1
-  have e : a2 * f1 / D1 * V1 + b2 * g1 / D2 * V2 - two * (a1 * f1 / D1 * V1 + b1 * g1 / D2 * V2) +
-      (a0 * f1 / D1 * V1 + b0 * g1 / D2 * V2) =
-      (a2 - two * a1 + a0) * (f1 / D1 * V1) + (b2 - two * b1 + b0) * (g1 / D2 * V2) := by grind
-  rw [e, s1, s2]; grind
+lemma us (hq : q ≠ 0) (X Z : K) (x z : ℤ) :
+    U q X Z (x+1) z = q * U q X Z x z := by
+  unfold U
+  rw [show x+1-z = 1+(x-z) by omega, zpow_add₀ hq, zpow_one, mul_assoc]
 
-theorem serreB (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0) (hZ : Z0 ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (v : GTVec K) (p : GTPat) :
-    E2Op q X0 Y0 Z0 F1 F2 (E2Op q X0 Y0 Z0 F1 F2 (E1Op v)) p -
-          qInt q 2 * E2Op q X0 Y0 Z0 F1 F2 (E1Op (E2Op q X0 Y0 Z0 F1 F2 v)) p +
-          E1Op (E2Op q X0 Y0 Z0 F1 F2 (E2Op q X0 Y0 Z0 F1 F2 v)) p = 0 := by
-  obtain ⟨x, y, z⟩ := p
-  simp only [E1Op, E2Op, gtA1, gtA2]
-  have hP : q ^ (x - y) ≠ 0 := zpow_ne_zero _ hq0
-  have hc : q ^ (x - y) * (X0 / Y0) ≠ 0 := mul_ne_zero hP (div_ne_zero hX hY)
-  have ht : q ^ (y - z) * (Y0 / Z0) ≠ 0 := mul_ne_zero (zpow_ne_zero _ hq0) (div_ne_zero hY hZ)
-  have hut : q ^ (x - z) * (X0 / Z0) = q ^ (x - y) * (X0 / Y0) * (q ^ (y - z) * (Y0 / Z0)) := by
-    rw [show x - z = (x - y) + (y - z) by omega, zpow_add₀ hq0]; grind
-  have hinv : ∀ m : Int, q ^ (-m) * (Y0 / X0) = (q ^ m * (X0 / Y0))⁻¹ := by
-    intro m; rw [zpow_neg, mul_inv]
-    have : (X0 / Y0)⁻¹ = Y0 / X0 := by grind
-    rw [this]
-  have dd1 : q ^ (x - 1 - y) * (X0 / Y0) = q ^ (x - y) * (X0 / Y0) * q⁻¹ := by
-    rw [show x - 1 - y = (x - y) + -1 by omega, zpow_add₀ hq0, zpow_neg, zpow_one]; grind
-  have dd2 : q ^ (x - 1 - 1 - y) * (X0 / Y0) = q ^ (x - y) * (X0 / Y0) * q⁻¹ * q⁻¹ := by
-    rw [show x - 1 - 1 - y = (x - y) + -1 + -1 by omega, zpow_add₀ hq0, zpow_add₀ hq0, zpow_neg, zpow_one]; grind
-  have dd5 : q ^ (x - 1 - (y - 1)) * (X0 / Y0) = q ^ (x - y) * (X0 / Y0) := by
-    rw [show x - 1 - (y - 1) = x - y by omega]
-  have ddq : q ^ (x - y + 1) * (X0 / Y0) = q ^ (x - y) * (X0 / Y0) * q := by
-    rw [zq q hq0]; grind
-  have ddqq : q ^ (x - y + 1 + 1) * (X0 / Y0) = q ^ (x - y) * (X0 / Y0) * q * q := by
-    rw [zq q hq0, zq q hq0]; grind
-  have dd3 : q ^ (y - 1 - (x - 1)) * (Y0 / X0) = (q ^ (x - y) * (X0 / Y0))⁻¹ := by
-    rw [show y - 1 - (x - 1) = -(x - y) by omega, hinv]
-  have dd4 : q ^ (y - 1 - x) * (Y0 / X0) = (q ^ (x - y) * (X0 / Y0) * q)⁻¹ := by
-    rw [show y - 1 - x = -(x - y + 1) by omega, hinv, ddq]
-  have dd6 : q ^ (y - 1 - 1 - x) * (Y0 / X0) = (q ^ (x - y) * (X0 / Y0) * q * q)⁻¹ := by
-    rw [show y - 1 - 1 - x = -(x - y + 1 + 1) by omega, hinv, ddqq]
-  have z1 := H7 (x - 1 - y); rw [dd1] at z1
-  have z2 := H7 (x - 1 - 1 - y); rw [dd2] at z2
-  have z5 := H7 (x - y)
-  have z6 := H7 (x - y + 1); rw [ddq] at z6
-  have z7 := H7 (x - y + 1 + 1); rw [ddqq] at z7
-  rw [dd1, dd2, dd3, dd4, dd5, dd6, qBr_invw, qBr_invw, qBr_invw]
-  generalize q ^ (x - y) * (X0 / Y0) = c at *
-  generalize htd : q ^ (y - z) * (Y0 / Z0) = t at *
-  -- numerators
-  have n1 : q ^ (x - 1 - z + 1) * (X0 / Z0) = c * t := by rw [show x - 1 - z + 1 = x - z by omega, hut]
-  have n2 : q ^ (x - 1 - 1 - z + 1) * (X0 / Z0) = c * t * q⁻¹ := by
-    rw [show x - 1 - 1 - z + 1 = (x - z) + -1 by omega, zpow_add₀ hq0, zpow_neg, zpow_one]
-    rw [show q ^ (x - z) * q⁻¹ * (X0 / Z0) = q ^ (x - z) * (X0 / Z0) * q⁻¹ by grind, hut]
-  have n3 : q ^ (x - 1 - (z - 1) + 1) * (X0 / Z0) = c * t * q := by
-    rw [show x - 1 - (z - 1) + 1 = (x - z) + 1 by omega, zq q hq0]
-    rw [show q ^ (x - z) * q * (X0 / Z0) = q ^ (x - z) * (X0 / Z0) * q by grind, hut]
-  have n4 : q ^ (x - 1 - 1 - (z - 1) + 1) * (X0 / Z0) = c * t := by
-    rw [show x - 1 - 1 - (z - 1) + 1 = x - z by omega, hut]
-  have n5 : q ^ (y - 1 - z + 1) * (Y0 / Z0) = t := by rw [show y - 1 - z + 1 = y - z by omega, htd]
-  have n6 : q ^ (y - 1 - 1 - z + 1) * (Y0 / Z0) = t * q⁻¹ := by
-    rw [show y - 1 - 1 - z + 1 = (y - z) + -1 by omega, zpow_add₀ hq0, zpow_neg, zpow_one, ← htd]; grind
-  have n7 : q ^ (y - 1 - (z - 1) + 1) * (Y0 / Z0) = t * q := by
-    rw [show y - 1 - (z - 1) + 1 = (y - z) + 1 by omega, zq q hq0, ← htd]; grind
-  have n8 : q ^ (y - 1 - 1 - (z - 1) + 1) * (Y0 / Z0) = t := by
-    rw [show y - 1 - 1 - (z - 1) + 1 = y - z by omega, htd]
-  rw [n1, n2, n3, n4, n5, n6, n7, n8]
-  have sxx := ser2 q (c * t) hq0 hq (mul_ne_zero hc ht)
-  have syy := ser2 q t hq0 hq ht
-  have smx := mixed q c t hq0 hq hc ht
-  generalize qBr q (c * t * q⁻¹) = Um at *
-  generalize qBr q (c * t * q) = U1 at *
-  generalize qBr q (c * t) = U0 at *
-  generalize qBr q (t * q⁻¹) = Tm at *
-  generalize qBr q (t * q) = T1 at *
-  generalize qBr q t = T0 at *
-  generalize qBr q (c * q⁻¹ * q⁻¹) = A0 at *
-  generalize qBr q (c * q⁻¹) = A1 at *
-  generalize qBr q (c * q * q) = A4 at *
-  generalize qBr q (c * q) = A3 at *
-  generalize qBr q c = A2 at *
-  generalize qInt q 2 = two at *
-  generalize v (x - 1 - 1, y, z - 1) = V1
-  generalize v (x - 1, y - 1, z - 1) = V2
-  generalize v (x, y - 1 - 1, z - 1) = V3
-  generalize F1 (x - 1) = f1
-  generalize F1 (x - 1 - 1) = f2
-  generalize F2 (y - 1) = g1
-  generalize F2 (y - 1 - 1) = g2
-  simp only [div_eq_mul_inv]
-  have i1 : A1 * A1⁻¹ = 1 := by grind
-  have i3 : A3 * A3⁻¹ = 1 := by grind
-  have i2 : A2 * A2⁻¹ = 1 := by grind
-  have in2 : (-A2)⁻¹ = -A2⁻¹ := by grind
-  have in3 : (-A3)⁻¹ = -A3⁻¹ := by grind
-  have in4 : (-A4)⁻¹ = -A4⁻¹ := by grind
-  rw [in2, in3, in4]
-  generalize A1⁻¹ = B1 at *
-  generalize A3⁻¹ = B3 at *
-  generalize A2⁻¹ = B2 at *
-  generalize A0⁻¹ = B0 at *
-  generalize A4⁻¹ = B4 at *
-  have hx : (U0 * T0 - two * U0 * T1 + U1 * T1) * B1 + (T0 * U0 - two * T0 * U1 + T1 * U1) * B3 = 0 := by
-    have : ((U0 * T0 - two * U0 * T1 + U1 * T1) * A3 + (T0 * U0 - two * T0 * U1 + T1 * U1) * A1) * (B1 * B3) =
-      (U0 * T0 - two * U0 * T1 + U1 * T1) * B1 * (A3 * B3) + (T0 * U0 - two * T0 * U1 + T1 * U1) * B3 * (A1 * B1) := by grind
-    rw [smx, i1, i3] at this; grind
-  have e : U0 * f1 * B1 * (Um * f2 * B0 * V1 + T0 * g1 * -B2 * V2) + T0 * g1 * -B3 * (U0 * f1 * B2 * V2 + Tm * g2 * -B4 * V3) -
-      two * (U0 * f1 * B1 * (U0 * f2 * B0 * V1 + T1 * g1 * -B2 * V2) + T0 * g1 * -B3 * (U1 * f1 * B2 * V2 + T0 * g2 * -B4 * V3)) +
-      (U1 * f1 * B1 * (U0 * f2 * B0 * V1 + T1 * g1 * -B2 * V2) + T1 * g1 * -B3 * (U1 * f1 * B2 * V2 + T0 * g2 * -B4 * V3))
-      = U0 * f1 * f2 * B1 * B0 * V1 * (Um - two * U0 + U1) + T0 * g1 * g2 * B3 * B4 * V3 * (Tm - two * T0 + T1)
-        - f1 * g1 * B2 * V2 * ((U0 * T0 - two * U0 * T1 + U1 * T1) * B1 + (T0 * U0 - two * T0 * U1 + T1 * U1) * B3) := by grind
-  rw [e, hx, sxx, syy]; grind
+lemma ratio (hq : q ≠ 0) (hz : Z ≠ 0) (X Y : K) (x y z : ℤ) :
+    qBr q (q * (U q X Z x z / U q Y Z y z)) = D q X Y (x-y+1) := by
+  unfold U D
+  rw [mul_div_mul_comm, ← zpow_sub₀ hq, div_div_div_cancel_right₀ hz,
+    show x-z-(y-z) = x-y by omega, add_comm (x-y), zpow_add₀ hq, zpow_one, mul_assoc]
 
-theorem E2Op_lin (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (s : K) (f g : GTVec K) (p : GTPat) :
-    E2Op q X0 Y0 Z0 F1 F2 (fun p' => s * f p' - g p') p =
-      s * E2Op q X0 Y0 Z0 F1 F2 f p - E2Op q X0 Y0 Z0 F1 F2 g p := by
-  simp only [E2Op]; grind
+variable (F G : ℤ → K)
 
-theorem E2Op_smul (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (s : K) (f : GTVec K) (p : GTPat) :
-    E2Op q X0 Y0 Z0 F1 F2 (fun p' => s * f p') p = s * E2Op q X0 Y0 Z0 F1 F2 f p := by
-  simp only [E2Op]; grind
+lemma ax (hq : q ≠ 0) (X Y Z : K) (x y z : ℤ) :
+    gtA1 q X Y Z F x y z = qBr q (q * U q X Z x z) * F x / D q X Y (x-y) := by
+  unfold gtA1 U D
+  rw [add_comm (x-z), zpow_add₀ hq, zpow_one, mul_assoc q]
 
-theorem overlap (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0) (hZ : Z0 ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (v : GTVec K) (p : GTPat) :
-    lusztigB1 q X0 Y0 Z0 F1 F2 1 2 1 v p = lusztigB2 q X0 Y0 Z0 F1 F2 1 2 1 v p := by
-  have S1 : ∀ w : GTVec K, (fun p' => E1Op (E1Op (E2Op q X0 Y0 Z0 F1 F2 w)) p') =
-      (fun p' => qInt q 2 * E1Op (E2Op q X0 Y0 Z0 F1 F2 (E1Op w)) p' - E2Op q X0 Y0 Z0 F1 F2 (E1Op (E1Op w)) p') := by
-    intro w; funext p'
-    have := serreA q X0 Y0 Z0 F1 F2 hq0 hq hX hY hZ w p'
-    grind
-  have h2 := serreB q X0 Y0 Z0 F1 F2 hq0 hq hX hY hZ H7 (E1Op v) p
-  have key : E1Op (E2Op q X0 Y0 Z0 F1 F2 (E2Op q X0 Y0 Z0 F1 F2 (E1Op v))) p =
-      E2Op q X0 Y0 Z0 F1 F2 (E1Op (E1Op (E2Op q X0 Y0 Z0 F1 F2 v))) p := by
-    have e : E2Op q X0 Y0 Z0 F1 F2 (E1Op (E1Op (E2Op q X0 Y0 Z0 F1 F2 v))) p =
-        E2Op q X0 Y0 Z0 F1 F2 (fun p' => qInt q 2 * E1Op (E2Op q X0 Y0 Z0 F1 F2 (E1Op v)) p' -
-          E2Op q X0 Y0 Z0 F1 F2 (E1Op (E1Op v)) p') p := by
-      rw [← S1 v]
-    rw [e, E2Op_lin]
-    have r1 : E2Op q X0 Y0 Z0 F1 F2 (fun p' => E1Op (E2Op q X0 Y0 Z0 F1 F2 (E1Op v)) p') p =
-      E2Op q X0 Y0 Z0 F1 F2 (E1Op (E2Op q X0 Y0 Z0 F1 F2 (E1Op v))) p := rfl
-    have r2 : E2Op q X0 Y0 Z0 F1 F2 (fun p' => E2Op q X0 Y0 Z0 F1 F2 (E1Op (E1Op v)) p') p =
-      E2Op q X0 Y0 Z0 F1 F2 (E2Op q X0 Y0 Z0 F1 F2 (E1Op (E1Op v))) p := rfl
-    grind
-  have L1 : ∀ (s : K) (f : GTVec K), E2Op q X0 Y0 Z0 F1 F2 (fun p' => s * f p') =
-      fun p' => s * E2Op q X0 Y0 Z0 F1 F2 f p' := fun s f => funext (E2Op_smul q X0 Y0 Z0 F1 F2 s f)
-  have L2 : ∀ (s : K) (f : GTVec K), E1Op (fun p' => s * f p') = fun p' => s * E1Op f p' :=
-    fun _ _ => rfl
-  unfold lusztigB1 lusztigB2 E1Div E2Div
-  simp only [opPow, L1, L2]
-  simp only [E1Op] at key ⊢
-  rw [key]
+lemma ay (hq : q ≠ 0) (X Y Z : K) (x y z : ℤ) :
+    gtA2 q X Y Z G x y z = qBr q (q * U q Y Z y z) * G y / (-D q X Y (x-y)) := by
+  unfold gtA2 U
+  rw [rev hq, add_comm (y-z), zpow_add₀ hq, zpow_one, mul_assoc q]
 
-theorem sumNat_shift (f : Nat → K) (n : Nat) : sumNat f (n + 1) = f 0 + sumNat (fun i => f (i + 1)) n := by
+lemma uz (hq : q ≠ 0) (X Z : K) (x z : ℤ) :
+    q * U q X Z x (z+1) = U q X Z x z := by
+  unfold U
+  conv => rhs; rw [show x-z = 1+(x-(z+1)) by omega, zpow_add₀ hq, zpow_one, mul_assoc]
+
+variable (hq : q ≠ 0) (hd : q - q⁻¹ ≠ 0) (hx : X ≠ 0) (hy : Y ≠ 0) (hz : Z ≠ 0)
+  (hn : ∀ n : ℕ, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
+  (hD : ∀ t : ℤ, qBr q (q ^ t * (X/Y)) ≠ 0)
+
+include hq hd hx hy hz hD in
+set_option maxHeartbeats 8000000 in
+lemma serre (v : GTVec K) (p : GTPat) :
+    E1Op (E1Op (E2Op q X Y Z F G v)) p -
+      qInt q 2 * E1Op (E2Op q X Y Z F G (E1Op v)) p +
+      E2Op q X Y Z F G (E1Op (E1Op v)) p = 0 ∧
+    E2Op q X Y Z F G (E2Op q X Y Z F G (E1Op v)) p -
+      qInt q 2 * E2Op q X Y Z F G (E1Op (E2Op q X Y Z F G v)) p +
+      E1Op (E2Op q X Y Z F G (E2Op q X Y Z F G v)) p = 0 := by
+  have ux (i j : ℤ) : U q X Z i j ≠ 0 := by unfold U; exact mul_ne_zero (zpow_ne_zero _ hq) (div_ne_zero hx hz)
+  have uy (i j : ℤ) : U q Y Z i j ≠ 0 := by unfold U; exact mul_ne_zero (zpow_ne_zero _ hq) (div_ne_zero hy hz)
+  change ∀ t, D q X Y t ≠ 0 at hD
+  rcases p with ⟨i,j,l⟩
+  constructor
+  · obtain ⟨z, rfl⟩ : ∃ z, l = z+1+1 := ⟨l-2, by omega⟩
+    simp only [E1Op,E2Op,add_sub_cancel_right,ax F hq,ay G hq,uz hq]
+    have a := recBr hq hd _ (ux (i-1) (z+1))
+    have b := recBr hq hd _ (uy (j-1) (z+1))
+    simp only [uz hq] at a b
+    linear_combination
+      F (i-1) / D q X Y (i-1-j) * v (i-1,j,z) * a +
+      G (j-1) / (-D q X Y (i-(j-1))) * v (i,j-1,z) * b
+  · obtain ⟨z, rfl⟩ : ∃ z, l = z+1 := ⟨l-1, by omega⟩
+    obtain ⟨x, rfl⟩ : ∃ x, i = x+1+1 := ⟨i-2, by omega⟩
+    obtain ⟨y, rfl⟩ : ∃ y, j = y+1+1 := ⟨j-2, by omega⟩
+    have c := cross hq hd _ _ (ux (x+1) z) (uy (y+1) z)
+    have e := cross hq hd _ _ (uy (y+1) z) (ux (x+1) z)
+    rw [ratio hq hz, show x+1-(y+1)+1 = x+1+1-(y+1) by omega] at c
+    rw [ratio hq hz, show y+1-(x+1)+1 = y+1+1-(x+1) by omega, D, rev hq] at e
+    simp only [E1Op,E2Op,add_sub_cancel_right,ax F hq,ay G hq,uz hq]
+    simp only [us hq] at c e ⊢
+    have a := recBr hq hd _ (ux x z)
+    have b := recBr hq hd _ (uy y z)
+    linear_combination (norm := (ring_nf; field_simp [hD]; ring))
+      qBr q (q * U q X Z x z) * F x * F (x+1) * v (x,y+1+1,z) /
+        (D q X Y (x-(y+1+1)) * D q X Y (x+1-(y+1+1))) * a +
+      qBr q (q * U q Y Z y z) * G y * G (y+1) * v (x+1+1,y,z) /
+        (D q X Y (x+1+1-y) * D q X Y (x+1+1-(y+1))) * b -
+      F (x+1) * G (y+1) * v (x+1,y+1,z) / D q X Y (x+1-(y+1)) /
+        D q X Y (x+1+1-(y+1)) * c -
+      F (x+1) * G (y+1) * v (x+1,y+1,z) / D q X Y (x+1-(y+1)) /
+        D q X Y (x+1-(y+1+1)) * e
+
+def P (q X Y : K) (d : ℤ) (j k : ℕ) :=
+  prodNat (fun t => D q X Y (d - ↑k + ↑t)) (j+k+1)
+
+def T (q X Z : K) (F : ℤ → K) (x z : ℤ) (j : ℕ) :=
+  prodNat (fun r => qBr q (q ^ (x-z+↑r+1) * (X/Z)) * F (x+↑r)) j
+
+def R (q X Y Z : K) (F G : ℤ → K) (x y z : ℤ) (j k : ℕ) :=
+  (-1 : K)^k / (qFact q j * qFact q k) / P q X Y (x-y) j k *
+    T q X Z F x z j * T q Y Z G y z k
+
+lemma coeff (q X Y Z : K) (x y z : ℤ) (j k : ℕ) :
+    gtE2DivCoeff q X Y Z F G x y z j k =
+    D q X Y (x-y+↑j-↑k) * R q X Y Z F G x y z j k := by
+  unfold gtE2DivCoeff R P T D
+  simp only [Int.ofNat_eq_natCast]
+  ring
+
+lemma front (f : ℕ → K) (n : ℕ) :
+    prodNat f (n+1) = f 0 * prodNat (fun i => f (i+1)) n := by
   induction n with
-  | zero => simp only [sumNat]; grind
-  | succ n ih => rw [sumNat, ih, sumNat]; grind
+  | zero => simp [prodNat]
+  | succ n ih => rw [prodNat, ih, prodNat, mul_assoc]
 
-theorem sumNat_congr (f g : Nat → K) (n : Nat) (h : ∀ i, i < n → f i = g i) : sumNat f n = sumNat g n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [sumNat, sumNat, ih (fun i hi => h i (by omega)), h n (by omega)]
+lemma px (q X Y : K) (d : ℤ) (j k : ℕ) :
+    P q X Y d (j+1) k = P q X Y d j k * D q X Y (d+↑(j+1 : ℕ)) := by
+  unfold P
+  rw [show j+1+k = j+k+1 by omega, prodNat, show d-↑k+↑(j+k+1 : ℕ) = d+↑(j+1 : ℕ) by omega]
 
-theorem sumNat_add (f g : Nat → K) (n : Nat) : sumNat (fun i => f i + g i) n = sumNat f n + sumNat g n := by
-  induction n with
-  | zero => simp only [sumNat]; grind
-  | succ n ih => rw [sumNat, ih, sumNat, sumNat]; grind
+lemma py (q X Y : K) (d : ℤ) (j k : ℕ) :
+    P q X Y d j (k+1) = D q X Y (d-↑(k+1 : ℕ)) * P q X Y d j k := by
+  unfold P
+  rw [show j+(k+1) = j+k+1 by omega, front]
+  simp only [Nat.cast_zero, add_zero]
+  congr 2
+  funext i
+  congr 1
+  omega
 
-theorem sumNat_mul (c : K) (f : Nat → K) (n : Nat) : sumNat (fun i => c * f i) n = c * sumNat f n := by
-  induction n with
-  | zero => simp only [sumNat]; grind
-  | succ n ih => rw [sumNat, ih, sumNat]; grind
+lemma ts (q X Z : K) (x z : ℤ) (j : ℕ) :
+    T q X Z F x z (j+1) = T q X Z F x z j *
+      (qBr q (q^(x-z+↑j+1)*(X/Z)) * F (x+↑j)) := rfl
 
-theorem sumNat_zero (n : Nat) : sumNat (fun _ => (0 : K)) n = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [sumNat, ih]; grind
+include hn hD in
+set_option maxHeartbeats 1500000 in
+lemma rx (Z : K) (x y z : ℤ) (j k : ℕ) :
+    gtA1 q X Y Z F (x+j) (y+k) z * gtE2DivCoeff q X Y Z F G x y z j k =
+    qInt q ↑(j+1 : ℕ) * D q X Y (x-y+↑(j+1 : ℕ)) * R q X Y Z F G x y z (j+1) k := by
+  rw [coeff, gtA1, show x+↑j-z+1 = x-z+↑j+1 by omega,
+    show x+↑j-(y+↑k) = x-y+↑j-↑k by omega]
+  unfold R
+  rw [px, qFact, ts]
+  change ∀ t, D q X Y t ≠ 0 at hD
+  rw [show qBr q (q^(x-y+↑j-↑k)*(X/Y)) = D q X Y (x-y+↑j-↑k) by rfl]
+  have hi := hn (j+1) (by omega)
+  simp only [Int.ofNat_eq_natCast] at hi ⊢
+  field_simp [hD]
 
-theorem sumNat_ite (c : K) (j n : Nat) (hj : j < n) : sumNat (fun i => if i = j then c else 0) n = c := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    rw [sumNat]
-    by_cases h : j = n
-    · subst h
-      have e := sumNat_congr (fun i => if i = j then c else 0) (fun _ => (0 : K)) j (fun i hi => by
-          simp only [show i ≠ j by omega, if_false])
-      rw [e, sumNat_zero]; simp only [if_true]; grind
-    · rw [ih (by omega)]; simp only [show n ≠ j from fun h' => h h'.symm, if_false]; grind
+include hq hn hD in
+set_option maxHeartbeats 1500000 in
+lemma ry (Z : K) (x y z : ℤ) (j k : ℕ) :
+    gtA2 q X Y Z G (x+j) (y+k) z * gtE2DivCoeff q X Y Z F G x y z j k =
+    qInt q ↑(k+1 : ℕ) * D q X Y (x-y-↑(k+1 : ℕ)) * R q X Y Z F G x y z j (k+1) := by
+  rw [coeff, gtA2, rev hq, show y+↑k-z+1 = y-z+↑k+1 by omega,
+    show x+↑j-(y+↑k) = x-y+↑j-↑k by omega]
+  unfold R
+  rw [py, qFact, ts, pow_succ]
+  change ∀ t, D q X Y t ≠ 0 at hD
+  have hi := hn (k+1) (by omega)
+  simp only [Int.ofNat_eq_natCast] at hi ⊢
+  field_simp [hD]
 
-theorem prodNat_shift (f : Nat → K) (n : Nat) : prodNat f (n + 1) = f 0 * prodNat (fun i => f (i + 1)) n := by
-  induction n with
-  | zero => simp only [prodNat]; grind
-  | succ n ih => rw [prodNat, ih, prodNat]; grind
-
-theorem opPow_E1 (a : Nat) (v : GTVec K) (p : GTPat) :
-    opPow E1Op a v p = v (p.1, p.2.1, p.2.2 - a) := by
-  induction a generalizing p with
-  | zero => simp [opPow]
-  | succ a ih =>
-    show E1Op (opPow E1Op a v) p = _
-    simp only [E1Op, ih]
-    have : p.2.2 - 1 - (a : Int) = p.2.2 - ((a + 1 : Nat) : Int) := by omega
-    rw [this]
-
-
-theorem pas_alg (G In gj Ij gk Ik σ A aj B bk Dl Dr sA sB sC sP sM : K)
-    (hgj : gj ≠ 0) (hgk : gk ≠ 0) (hIj : Ij ≠ 0) (hIk : Ik ≠ 0) (hDl : Dl ≠ 0)
-    (hDr0 : Dr ≠ 0) (hsP : sP ≠ 0) (hsM : sM ≠ 0) (hsB : sB ≠ 0) (hsC : sC ≠ 0)
-    (hD : Dl * sP = sM * Dr) (hq : Ij * sP + Ik * sM = In * sA) :
-    (G * In) * ((σ * (-1)) / ((gj * Ij) * (gk * Ik))) * (sA / (Dl * sP)) * (A * aj) * (B * bk) =
-    (aj / sB) * (G * ((σ * (-1)) / (gj * (gk * Ik))) * (sB / Dl) * A * (B * bk)) +
-    (bk / (-sC)) * (G * (σ / ((gj * Ij) * gk)) * (sC / Dr) * (A * aj) * B) := by
-  simp only [div_eq_mul_inv, mul_inv, inv_neg]
-  have i1 : gj * gj⁻¹ = 1 := by grind
-  have i2 : gk * gk⁻¹ = 1 := by grind
-  have i3 : Ij * Ij⁻¹ = 1 := by grind
-  have i4 : Ik * Ik⁻¹ = 1 := by grind
-  have i5 : Dl * Dl⁻¹ = 1 := by grind
-  have i6 : Dr * Dr⁻¹ = 1 := by grind
-  have i7 : sP * sP⁻¹ = 1 := by grind
-  have i8 : sM * sM⁻¹ = 1 := by grind
-  have i9 : sB * sB⁻¹ = 1 := by grind
-  have i10 : sC * sC⁻¹ = 1 := by grind
-  generalize gj⁻¹ = a1 at *
-  generalize gk⁻¹ = a2 at *
-  generalize Ij⁻¹ = a3 at *
-  generalize Ik⁻¹ = a4 at *
-  generalize Dl⁻¹ = a5 at *
-  generalize Dr⁻¹ = a6 at *
-  generalize sP⁻¹ = a7 at *
-  generalize sM⁻¹ = a8 at *
-  generalize sB⁻¹ = a9 at *
-  generalize sC⁻¹ = a10 at *
-  have hDr' : a6 = sM * a5 * a7 := by
-    have : a6 * (Dl * sP) * (a5 * a7) = a6 * (sM * Dr) * (a5 * a7) := by rw [hD]
-    grind
-  subst hDr'
-  have hq' : In * sA * a3 * a4 * a5 * a7 = a4 * a5 + sM * a3 * a5 * a7 := by
-    have : (Ij * sP + Ik * sM) * a3 * a4 * a5 * a7 = In * sA * a3 * a4 * a5 * a7 := by rw [hq]
-    grind
-  grind
-
-
-theorem qFact_succ (q : K) (n : Nat) : qFact q (n + 1) = qFact q n * qInt q (Int.ofNat (n + 1)) := rfl
-theorem prodNat_succ (f : Nat → K) (n : Nat) : prodNat f (n + 1) = prodNat f n * f n := rfl
-
-theorem qFact_ne (q : K) (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0) (n : Nat) : qFact q n ≠ 0 := by
-  induction n with
-  | zero => show (1 : K) ≠ 0; grind
-  | succ n ih => rw [qFact_succ]; exact mul_ne_zero ih (H6 _ (by omega))
-
-theorem prodS_ne (q X0 Y0 : K) (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (e : Nat → Int) (n : Nat) :
-    prodNat (fun t => qBr q (q ^ (e t) * (X0 / Y0))) n ≠ 0 := by
-  induction n with
-  | zero => show (1 : K) ≠ 0; grind
-  | succ n ih => rw [prodNat_succ]; exact mul_ne_zero ih (H7 _)
-
-theorem Sc (q c : K) {a b : Int} (h : a = b) : qBr q (q ^ a * c) = qBr q (q ^ b * c) := by rw [h]
-
-theorem Sinv (q X0 Y0 : K) (hq0 : q ≠ 0) (hX : X0 ≠ 0) (hY : Y0 ≠ 0) (a b : Int) (h : a = -b) :
-    qBr q (q ^ a * (Y0 / X0)) = - qBr q (q ^ b * (X0 / Y0)) := by
-  rw [← qBr_invw, h, zpow_neg, mul_inv]
-  have : (X0 / Y0)⁻¹ = Y0 / X0 := by grind
-  rw [this]
-
-theorem pas (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (j k : Nat) (x y z : Int) :
-  qFact q ((j+1)+(k+1)) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z (j+1) (k+1) =
-   gtA1 q X0 Y0 Z0 F1 (x + Int.ofNat j) (y + Int.ofNat (k+1)) z * (qFact q (j + (k+1)) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z j (k+1)) +
-   gtA2 q X0 Y0 Z0 F2 (x + Int.ofNat (j+1)) (y + Int.ofNat k) z * (qFact q ((j+1) + k) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z (j+1) k) := by
-  unfold gtE2DivCoeff gtA1 gtA2
-  rw [show (j+1)+(k+1) = (j+k+1)+1 by omega, show j + (k+1) = j+k+1 by omega, show (j+1)+k = j+k+1 by omega]
-  rw [qFact_succ q (j+k+1), qFact_succ q j, qFact_succ q k, pow_succ, prodNat_succ _ j, prodNat_succ _ k]
-  -- D(j+1,k+1) = D(j,k+1) * last, and shift decomposition
-  have hDsh : prodNat (fun t => qBr q (q ^ (x - y - Int.ofNat (k + 1) + Int.ofNat t) * (X0 / Y0))) (j + k + 1 + 1 + 1) =
-      qBr q (q ^ (x - y - Int.ofNat (k + 1)) * (X0 / Y0)) *
-      prodNat (fun t => qBr q (q ^ (x - y - Int.ofNat k + Int.ofNat t) * (X0 / Y0))) (j + k + 1 + 1) := by
-    rw [prodNat_shift]
-    have e0 : x - y - Int.ofNat (k + 1) + Int.ofNat 0 = x - y - Int.ofNat (k + 1) := by simp only [Int.ofNat_eq_natCast]; omega
-    rw [e0]
-    congr 2
-    funext t
-    exact Sc q _ (by simp only [Int.ofNat_eq_natCast]; omega)
-  have hD := hDsh
-  rw [prodNat_succ _ (j + k + 1 + 1)] at hD
-  rw [prodNat_succ _ (j + k + 1 + 1)]
-  -- normalize exponents
-  rw [Sc q (X0 / Z0) (show x + Int.ofNat j - z + 1 = x - z + Int.ofNat j + 1 by simp only [Int.ofNat_eq_natCast]; omega),
-      Sc q (Y0 / Z0) (show y + Int.ofNat k - z + 1 = y - z + Int.ofNat k + 1 by simp only [Int.ofNat_eq_natCast]; omega),
-      Sc q (X0 / Y0) (show x + Int.ofNat j - (y + Int.ofNat (k + 1)) = x - y + Int.ofNat j - Int.ofNat (k + 1) by simp only [Int.ofNat_eq_natCast]; omega),
-      Sinv q X0 Y0 hq0 hX hY (y + Int.ofNat k - (x + Int.ofNat (j + 1))) (x - y + Int.ofNat (j + 1) - Int.ofNat k) (by simp only [Int.ofNat_eq_natCast]; omega)]
-  -- q-identity
-  have hqi := qid q hq0 hq (q ^ (x - y) * (X0 / Y0)) (Int.ofNat (j + 1)) (Int.ofNat (k + 1))
-    (mul_ne_zero (zpow_ne_zero _ hq0) (div_ne_zero hX hY))
-  have r1 : ∀ m : Int, q ^ m * (q ^ (x - y) * (X0 / Y0)) = q ^ (x - y + m) * (X0 / Y0) := by
-    intro m; rw [show x - y + m = m + (x - y) by omega, zpow_add₀ hq0]; grind
-  rw [r1, r1, r1, show qInt q (Int.ofNat (j + 1)) = qInt q (Int.ofNat (j + 1)) from rfl] at hqi
-  rw [Sc q (X0 / Y0) (show x - y + Int.ofNat (j + 1) = x - y - Int.ofNat (k + 1) + Int.ofNat (j + k + 1 + 1) by simp only [Int.ofNat_eq_natCast]; omega),
-      Sc q (X0 / Y0) (show x - y + -Int.ofNat (k + 1) = x - y - Int.ofNat (k + 1) by simp only [Int.ofNat_eq_natCast]; omega),
-      Sc q (X0 / Y0) (show x - y + (Int.ofNat (j + 1) - Int.ofNat (k + 1)) = x - y + Int.ofNat (j + 1) - Int.ofNat (k + 1) by simp only [Int.ofNat_eq_natCast]; omega),
-      show Int.ofNat (j + 1) + Int.ofNat (k + 1) = Int.ofNat (j + k + 1 + 1) by simp only [Int.ofNat_eq_natCast]; omega] at hqi
-  -- nonzeros
-  have nI1 := H6 (j + 1) (by omega)
-  have nI2 := H6 (k + 1) (by omega)
-  have ng1 := qFact_ne q H6 j
-  have ng2 := qFact_ne q H6 k
-  have nDl := prodS_ne q X0 Y0 H7 (fun t => x - y - Int.ofNat (k + 1) + Int.ofNat t) (j + k + 1 + 1)
-  have nDr := prodS_ne q X0 Y0 H7 (fun t => x - y - Int.ofNat k + Int.ofNat t) (j + k + 1 + 1)
-  have nP := H7 (x - y - Int.ofNat (k + 1) + Int.ofNat (j + k + 1 + 1))
-  have nM := H7 (x - y - Int.ofNat (k + 1))
-  have nB := H7 (x - y + Int.ofNat j - Int.ofNat (k + 1))
-  have nC := H7 (x - y + Int.ofNat (j + 1) - Int.ofNat k)
-  generalize prodNat (fun t => qBr q (q ^ (x - y - Int.ofNat (k + 1) + Int.ofNat t) * (X0 / Y0))) (j + k + 1 + 1) = Dl at *
-  generalize prodNat (fun t => qBr q (q ^ (x - y - Int.ofNat k + Int.ofNat t) * (X0 / Y0))) (j + k + 1 + 1) = Dr at *
-  generalize qBr q (q ^ (x - y - Int.ofNat (k + 1) + Int.ofNat (j + k + 1 + 1)) * (X0 / Y0)) = sP at *
-  generalize qBr q (q ^ (x - y - Int.ofNat (k + 1)) * (X0 / Y0)) = sM at *
-  generalize qBr q (q ^ (x - y + Int.ofNat j - Int.ofNat (k + 1)) * (X0 / Y0)) = sB at *
-  generalize qBr q (q ^ (x - y + Int.ofNat (j + 1) - Int.ofNat k) * (X0 / Y0)) = sC at *
-  generalize qBr q (q ^ (x - y + Int.ofNat (j + 1) - Int.ofNat (k + 1)) * (X0 / Y0)) = sA at *
-  generalize qInt q (Int.ofNat (j + 1)) = Ij at *
-  generalize qInt q (Int.ofNat (k + 1)) = Ik at *
-  generalize qInt q (Int.ofNat (j + k + 1 + 1)) = In at *
-  generalize qFact q j = gj at *
-  generalize qFact q k = gk at *
-  generalize qFact q (j + k + 1) = G at *
-  generalize (-1 : K) ^ k = σ at *
-  generalize prodNat (fun r => qBr q (q ^ (x - z + Int.ofNat r + 1) * (X0 / Z0)) * F1 (x + Int.ofNat r)) j = A at *
-  generalize qBr q (q ^ (x - z + Int.ofNat j + 1) * (X0 / Z0)) * F1 (x + Int.ofNat j) = aj at *
-  generalize prodNat (fun s => qBr q (q ^ (y - z + Int.ofNat s + 1) * (Y0 / Z0)) * F2 (y + Int.ofNat s)) k = B at *
-  generalize qBr q (q ^ (y - z + Int.ofNat k + 1) * (Y0 / Z0)) * F2 (y + Int.ofNat k) = bk at *
-  have := pas_alg G In gj Ij gk Ik σ A aj B bk Dl Dr sA sB sC sP sM ng1 ng2 nI1 nI2 nDl nDr nP nM nB nC hD hqi
-  grind
-
-
-theorem pas0 (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (k : Nat) (x y z : Int) :
-  qFact q (0+(k+1)) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z 0 (k+1) =
-   gtA2 q X0 Y0 Z0 F2 (x + Int.ofNat 0) (y + Int.ofNat k) z * (qFact q (0 + k) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z 0 k) := by
-  unfold gtE2DivCoeff gtA2
-  rw [show 0 + (k+1) = k + 1 by omega, show 0 + k = k by omega]
-  rw [pow_succ, prodNat_succ _ k]
-  rw [show k + 1 + 1 = (k + 1) + 1 from rfl, prodNat_shift]
-  have e1 : (fun i => qBr q (q ^ (x - y - Int.ofNat (k + 1) + Int.ofNat (i + 1)) * (X0 / Y0))) =
-      (fun t => qBr q (q ^ (x - y - Int.ofNat k + Int.ofNat t) * (X0 / Y0))) := by
-    funext t; exact Sc q _ (by simp only [Int.ofNat_eq_natCast]; omega)
-  rw [e1, Sc q (X0 / Y0) (show x - y - Int.ofNat (k + 1) + Int.ofNat 0 = x - y + Int.ofNat 0 - Int.ofNat (k + 1) by simp only [Int.ofNat_eq_natCast]; omega),
-    Sc q (Y0 / Z0) (show y + Int.ofNat k - z + 1 = y - z + Int.ofNat k + 1 by simp only [Int.ofNat_eq_natCast]; omega),
-    Sinv q X0 Y0 hq0 hX hY (y + Int.ofNat k - (x + Int.ofNat 0)) (x - y + Int.ofNat 0 - Int.ofNat k) (by simp only [Int.ofNat_eq_natCast]; omega)]
-  have nD := prodS_ne q X0 Y0 H7 (fun t => x - y - Int.ofNat k + Int.ofNat t) (0 + k + 1)
-  have nA := H7 (x - y + Int.ofNat 0 - Int.ofNat (k + 1))
-  have nC := H7 (x - y + Int.ofNat 0 - Int.ofNat k)
-  have ng := qFact_ne q H6 (k + 1)
-  have ng' := qFact_ne q H6 k
-  rw [show 0 + k + 1 = k + 1 by omega] at nD
-  generalize prodNat (fun t => qBr q (q ^ (x - y - Int.ofNat k + Int.ofNat t) * (X0 / Y0))) (k + 1) = Dr at *
-  generalize qBr q (q ^ (x - y + Int.ofNat 0 - Int.ofNat (k + 1)) * (X0 / Y0)) = sA at *
-  generalize qBr q (q ^ (x - y + Int.ofNat 0 - Int.ofNat k) * (X0 / Y0)) = sC at *
-  generalize qFact q (k + 1) = gk1 at *
-  generalize qFact q k = gk at *
-  simp only [qFact, prodNat, div_eq_mul_inv, mul_inv, inv_neg]
-  have i1 : Dr * Dr⁻¹ = 1 := by grind
-  have i2 : sA * sA⁻¹ = 1 := by grind
-  have i3 : sC * sC⁻¹ = 1 := by grind
-  have i4 : gk1 * gk1⁻¹ = 1 := by grind
-  have i5 : gk * gk⁻¹ = 1 := by grind
-  generalize Dr⁻¹ = b1 at *
-  generalize sA⁻¹ = b2 at *
-  generalize sC⁻¹ = b3 at *
-  generalize gk1⁻¹ = b4 at *
-  generalize gk⁻¹ = b5 at *
-  grind
-
-theorem pas1 (q X0 Y0 Z0 : K) (F1 F2 : Int → K)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (j : Nat) (x y z : Int) :
-  qFact q ((j+1)+0) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z (j+1) 0 =
-   gtA1 q X0 Y0 Z0 F1 (x + Int.ofNat j) (y + Int.ofNat 0) z * (qFact q (j + 0) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z j 0) := by
-  unfold gtE2DivCoeff gtA1
-  rw [show (j+1)+0 = j + 1 by omega, show j + 0 = j by omega, show j + 1 + 0 + 1 = (j + 0 + 1) + 1 by omega]
-  rw [prodNat_succ _ j, prodNat_succ _ (j + 0 + 1)]
-  rw [Sc q (X0 / Y0) (show x - y - Int.ofNat 0 + Int.ofNat (j + 0 + 1) = x - y + Int.ofNat (j + 1) - Int.ofNat 0 by simp only [Int.ofNat_eq_natCast]; omega),
-    Sc q (X0 / Z0) (show x + Int.ofNat j - z + 1 = x - z + Int.ofNat j + 1 by simp only [Int.ofNat_eq_natCast]; omega),
-    Sc q (X0 / Y0) (show x + Int.ofNat j - (y + Int.ofNat 0) = x - y + Int.ofNat j - Int.ofNat 0 by simp only [Int.ofNat_eq_natCast]; omega)]
-  have nD := prodS_ne q X0 Y0 H7 (fun t => x - y - Int.ofNat 0 + Int.ofNat t) (j + 0 + 1)
-  have nA := H7 (x - y + Int.ofNat (j + 1) - Int.ofNat 0)
-  have nB := H7 (x - y + Int.ofNat j - Int.ofNat 0)
-  have ng := qFact_ne q H6 (j + 1)
-  have ng' := qFact_ne q H6 j
-  generalize prodNat (fun t => qBr q (q ^ (x - y - Int.ofNat 0 + Int.ofNat t) * (X0 / Y0))) (j + 0 + 1) = Dl at *
-  generalize qBr q (q ^ (x - y + Int.ofNat (j + 1) - Int.ofNat 0) * (X0 / Y0)) = sA at *
-  generalize qBr q (q ^ (x - y + Int.ofNat j - Int.ofNat 0) * (X0 / Y0)) = sB at *
-  generalize qFact q (j + 1) = g1 at *
-  generalize qFact q j = g at *
-  simp only [qFact, prodNat, div_eq_mul_inv, mul_inv, inv_neg]
-  have i1 : Dl * Dl⁻¹ = 1 := by grind
-  have i2 : sA * sA⁻¹ = 1 := by grind
-  have i3 : sB * sB⁻¹ = 1 := by grind
-  have i4 : g1 * g1⁻¹ = 1 := by grind
-  have i5 : g * g⁻¹ = 1 := by grind
-  generalize Dl⁻¹ = b1 at *
-  generalize sA⁻¹ = b2 at *
-  generalize sB⁻¹ = b3 at *
-  generalize g1⁻¹ = b4 at *
-  generalize g⁻¹ = b5 at *
-  grind
-
-theorem pasBase (q X0 Y0 Z0 : K) (F1 F2 : Int → K)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (x y z : Int) :
-    qFact q (0 + 0) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z 0 0 = 1 := by
-  unfold gtE2DivCoeff
-  rw [Sc q (X0 / Y0) (show x - y + Int.ofNat 0 - Int.ofNat 0 = x - y - Int.ofNat 0 + Int.ofNat 0 by simp only [Int.ofNat_eq_natCast]; omega)]
-  have n := H7 (x - y - Int.ofNat 0 + Int.ofNat 0)
-  simp only [qFact, prodNat]
-  generalize qBr q (q ^ (x - y - Int.ofNat 0 + Int.ofNat 0) * (X0 / Y0)) = s at *
-  grind
-
-
-def CF (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (x y z : Int) (j k : Nat) : K :=
-  qFact q (j + k) * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z j k
-
-theorem iof (n : Nat) : Int.ofNat n = (n : Int) := Int.ofNat_eq_natCast n
-
-theorem PasG (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (j k : Nat) (x y z : Int) :
-    CF q X0 Y0 Z0 F1 F2 x y z (j+1) (k+1) =
-     gtA1 q X0 Y0 Z0 F1 (x + (j : Int)) (y + ((k + 1 : Nat) : Int)) z * CF q X0 Y0 Z0 F1 F2 x y z j (k+1) +
-     gtA2 q X0 Y0 Z0 F2 (x + ((j + 1 : Nat) : Int)) (y + (k : Int)) z * CF q X0 Y0 Z0 F1 F2 x y z (j+1) k :=
-  pas q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 j k x y z
-
-theorem PasL (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (k : Nat) (x y z : Int) :
-    CF q X0 Y0 Z0 F1 F2 x y z 0 (k+1) =
-     gtA2 q X0 Y0 Z0 F2 (x + ((0 : Nat) : Int)) (y + (k : Int)) z * CF q X0 Y0 Z0 F1 F2 x y z 0 k :=
-  pas0 q X0 Y0 Z0 F1 F2 hq0 hX hY H6 H7 k x y z
-
-theorem PasR (q X0 Y0 Z0 : K) (F1 F2 : Int → K)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (j : Nat) (x y z : Int) :
-    CF q X0 Y0 Z0 F1 F2 x y z (j+1) 0 =
-     gtA1 q X0 Y0 Z0 F1 (x + (j : Int)) (y + ((0 : Nat) : Int)) z * CF q X0 Y0 Z0 F1 F2 x y z j 0 :=
-  pas1 q X0 Y0 Z0 F1 F2 H6 H7 j x y z
-
-theorem KTterm (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (w : GTVec K) (Z : Int)
-    (a J : Nat) (hJ : J < a + 2) (X Y : Int) :
-    w (X - (J : Int), Y - ((a + 1 - J : Nat) : Int), Z) *
-      CF q X0 Y0 Z0 F1 F2 (X - (J : Int)) (Y - ((a + 1 - J : Nat) : Int)) Z J (a + 1 - J) =
-    (if J = 0 then 0 else gtA1 q X0 Y0 Z0 F1 (X - 1) Y Z *
-      (w (X - 1 - ((J - 1 : Nat) : Int), Y - ((a - (J - 1) : Nat) : Int), Z) *
-        CF q X0 Y0 Z0 F1 F2 (X - 1 - ((J - 1 : Nat) : Int)) (Y - ((a - (J - 1) : Nat) : Int)) Z (J - 1) (a - (J - 1)))) +
-    (if J ≤ a then gtA2 q X0 Y0 Z0 F2 X (Y - 1) Z *
-      (w (X - (J : Int), Y - 1 - ((a - J : Nat) : Int), Z) *
-        CF q X0 Y0 Z0 F1 F2 (X - (J : Int)) (Y - 1 - ((a - J : Nat) : Int)) Z J (a - J)) else 0) := by
-  rcases J with _ | j
-  · simp only [if_true, Nat.zero_le, Nat.sub_zero]
-    have h := PasL q X0 Y0 Z0 F1 F2 hq0 hX hY H6 H7 a (X - ((0 : Nat) : Int)) (Y - ((a + 1 : Nat) : Int)) Z
-    rw [show X - ((0 : Nat) : Int) + ((0 : Nat) : Int) = X by omega,
-      show Y - ((a + 1 : Nat) : Int) + (a : Int) = Y - 1 by omega] at h
-    rw [show Y - 1 - (a : Int) = Y - ((a + 1 : Nat) : Int) by omega, h]; grind
-  · by_cases hja : j + 1 ≤ a
-    · obtain ⟨k, rfl⟩ : ∃ k, a = j + k + 1 := ⟨a - j - 1, by omega⟩
-      simp only [show j + 1 ≠ 0 by omega, if_false, if_true, hja, Nat.add_sub_cancel]
-      rw [show j + k + 1 + 1 - (j + 1) = k + 1 by omega, show j + k + 1 - j = k + 1 by omega,
-        show j + k + 1 - (j + 1) = k by omega]
-      have h := PasG q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 j k (X - ((j + 1 : Nat) : Int)) (Y - ((k + 1 : Nat) : Int)) Z
-      rw [show X - ((j + 1 : Nat) : Int) + (j : Int) = X - 1 by omega,
-        show Y - ((k + 1 : Nat) : Int) + ((k + 1 : Nat) : Int) = Y by omega,
-        show X - ((j + 1 : Nat) : Int) + ((j + 1 : Nat) : Int) = X by omega,
-        show Y - ((k + 1 : Nat) : Int) + (k : Int) = Y - 1 by omega] at h
-      rw [show X - 1 - (j : Int) = X - ((j + 1 : Nat) : Int) by omega,
-        show Y - 1 - (k : Int) = Y - ((k + 1 : Nat) : Int) by omega, h]; grind
-    · have hj : j = a := by omega
-      subst hj
-      simp only [show j + 1 ≠ 0 by omega, if_false, hja, Nat.add_sub_cancel, Nat.sub_self]
-      have h := PasR q X0 Y0 Z0 F1 F2 H6 H7 j (X - ((j + 1 : Nat) : Int)) Y Z
-      rw [show X - ((j + 1 : Nat) : Int) + (j : Int) = X - 1 by omega,
-        show Y + ((0 : Nat) : Int) = Y by omega] at h
-      rw [show Y - ((0 : Nat) : Int) = Y by omega, show X - 1 - (j : Int) = X - ((j + 1 : Nat) : Int) by omega, h]; grind
-
-theorem sh1 (c : K) (f : Nat → K) (n : Nat) :
-    sumNat (fun J => if J = 0 then 0 else c * f (J - 1)) (n + 1) = c * sumNat f n := by
-  rw [sumNat_shift, ← sumNat_mul]
-  simp only [if_true, show ∀ i : Nat, i + 1 ≠ 0 from fun i => by omega, if_false, Nat.add_sub_cancel]
-  grind
-
-theorem sh2 (c : K) (f : Nat → K) (a : Nat) :
-    sumNat (fun J => if J ≤ a then c * f J else 0) (a + 1 + 1) = c * sumNat f (a + 1) := by
-  rw [sumNat, ← sumNat_mul]
-  rw [sumNat_congr (fun J => if J ≤ a then c * f J else 0) (fun J => c * f J) (a + 1) (fun i hi => if_pos (by omega))]
-  simp only [show ¬ (a + 1 ≤ a) by omega, if_false]
-  grind
-
-theorem KT (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (w : GTVec K) (Z : Int) (a : Nat) :
-    ∀ X Y : Int, opPow (E2Op q X0 Y0 Z0 F1 F2) a w (X, Y, Z) =
-      sumNat (fun j => w (X - (j : Int), Y - ((a - j : Nat) : Int), Z) *
-        CF q X0 Y0 Z0 F1 F2 (X - (j : Int)) (Y - ((a - j : Nat) : Int)) Z j (a - j)) (a + 1) := by
-  induction a with
+lemma support (q X Y Z : K) (x y z : ℤ) (n : ℕ) (i l m : ℤ)
+    (h : E2Div q X Y Z F G n (gtBasis (x,y,z)) (i,l,m) ≠ 0) :
+    x ≤ i ∧ y ≤ l ∧ i+l = x+y+n ∧ m = z := by
+  unfold E2Div at h
+  replace h := right_ne_zero_of_mul h
+  induction n generalizing i l with
   | zero =>
-    intro X Y
-    have hb := pasBase q X0 Y0 Z0 F1 F2 H7 X Y Z
-    simp only [opPow, sumNat, Nat.sub_self, CF]
-    simp only [Nat.zero_add] at hb ⊢
-    rw [show X - ((0 : Nat) : Int) = X by omega, show Y - ((0 : Nat) : Int) = Y by omega, hb]; grind
-  | succ a ih =>
-    intro X Y
-    show E2Op q X0 Y0 Z0 F1 F2 (opPow (E2Op q X0 Y0 Z0 F1 F2) a w) (X, Y, Z) = _
-    simp only [E2Op]
-    rw [ih (X - 1) Y, ih X (Y - 1)]
-    rw [sumNat_congr _ _ (a + 1 + 1) (fun J hJ => KTterm q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 w Z a J hJ X Y)]
-    rw [sumNat_add]
-    have e1 := sh1 (gtA1 q X0 Y0 Z0 F1 (X - 1) Y Z) (fun i => w (X - 1 - (i : Int), Y - ((a - i : Nat) : Int), Z) *
-      CF q X0 Y0 Z0 F1 F2 (X - 1 - (i : Int)) (Y - ((a - i : Nat) : Int)) Z i (a - i)) (a + 1)
-    have e2 := sh2 (gtA2 q X0 Y0 Z0 F2 X (Y - 1) Z) (fun j => w (X - (j : Int), Y - 1 - ((a - j : Nat) : Int), Z) *
-      CF q X0 Y0 Z0 F1 F2 (X - (j : Int)) (Y - 1 - ((a - j : Nat) : Int)) Z j (a - j)) a
-    try simp only at e1 e2
-    rw [e1, e2]
-
-
-theorem P3val (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (x y z : Int) (c : Nat) (X' Y' : Int) :
-    opPow (E2Op q X0 Y0 Z0 F1 F2) c (gtBasis (x, y, z)) (X', Y', z) =
-      sumNat (fun i => if X' - (i : Int) = x ∧ Y' - ((c - i : Nat) : Int) = y then
-        CF q X0 Y0 Z0 F1 F2 x y z i (c - i) else 0) (c + 1) := by
-  rw [KT q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 (gtBasis (x, y, z)) z c X' Y']
-  apply sumNat_congr
-  intro i _
-  unfold gtBasis
-  by_cases h : X' - (i : Int) = x ∧ Y' - ((c - i : Nat) : Int) = y
-  · rw [if_pos h, if_pos (by rw [h.1, h.2]), h.1, h.2]; grind
-  · rw [if_neg h, if_neg (fun h' => h (by simp only [Prod.mk.injEq] at h'; exact ⟨h'.1, h'.2.1⟩))]; grind
-
-theorem P3 (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (x y z : Int) (b j k : Nat) (hb : j + k = b) :
-    E2Div q X0 Y0 Z0 F1 F2 b (gtBasis (x, y, z)) (x + Int.ofNat j, y + Int.ofNat k, z) =
-      gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z j k := by
-  unfold E2Div
-  rw [P3val q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 x y z b]
-  rw [sumNat_congr _ (fun i => if i = j then CF q X0 Y0 Z0 F1 F2 x y z j k else 0) (b + 1) (fun i hi => by
-    by_cases hij : i = j
-    · subst hij
-      rw [if_pos (by constructor <;> simp only [Int.ofNat_eq_natCast] <;> omega), if_pos rfl,
-        show b - i = k by omega]
-    · rw [if_neg (by simp only [Int.ofNat_eq_natCast]; omega), if_neg hij])]
-  rw [sumNat_ite _ j (b + 1) (by omega)]
-  unfold CF
-  have := qFact_ne q H6 b
-  subst hb
-  generalize qFact q (j + k) = g at *
-  grind
-
-
-theorem opPow_E2_smul (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (s : K) (f : GTVec K) (n : Nat) :
-    opPow (E2Op q X0 Y0 Z0 F1 F2) n (fun p => s * f p) = fun p => s * opPow (E2Op q X0 Y0 Z0 F1 F2) n f p := by
-  induction n with
-  | zero => rfl
+    simp [opPow,gtBasis] at h
+    omega
   | succ n ih =>
-    show E2Op q X0 Y0 Z0 F1 F2 (opPow (E2Op q X0 Y0 Z0 F1 F2) n (fun p => s * f p)) =
-      fun p => s * E2Op q X0 Y0 Z0 F1 F2 (opPow (E2Op q X0 Y0 Z0 F1 F2) n f) p
-    rw [ih]; funext p; exact E2Op_smul q X0 Y0 Z0 F1 F2 s _ p
+    rw [opPow, E2Op] at h
+    by_cases a : opPow (E2Op q X Y Z F G) n (gtBasis (x,y,z)) (i-1,l,m) = 0
+    · simp only [a,mul_zero,zero_add] at h
+      have := ih i (l-1) (right_ne_zero_of_mul h)
+      omega
+    · have := ih (i-1) l a
+      omega
 
-theorem E1Div_basis (q : K) (c : Nat) (x y z : Int) :
-    E1Div q c (gtBasis (x, y, z)) = fun p => (qFact q c)⁻¹ * gtBasis (x, y, z + Int.ofNat c) p := by
-  funext p
+include hn in
+lemma step (X Y Z : K) (n : ℕ) (v : GTVec K) (p : GTPat) :
+    qInt q ↑(n+1 : ℕ) * E2Div q X Y Z F G (n+1) v p =
+    E2Op q X Y Z F G (E2Div q X Y Z F G n v) p := by
+  have hi := hn (n+1) (by omega)
+  simp only [E2Div,opPow,qFact,E2Op,Int.ofNat_eq_natCast] at hi ⊢
+  field_simp
+
+include hq hx hy hn hD in
+set_option maxHeartbeats 3000000 in
+lemma entry (Z : K) (x y z : ℤ) (b j k : ℕ) (hb : j+k=b) :
+    E2Div q X Y Z F G b (gtBasis (x,y,z)) (x+↑j,y+↑k,z) =
+    gtE2DivCoeff q X Y Z F G x y z j k := by
+  induction b generalizing j k with
+  | zero =>
+    obtain rfl : j = 0 := by omega
+    obtain rfl : k = 0 := by omega
+    simp [E2Div,opPow,qFact,gtBasis,gtE2DivCoeff,prodNat,hD]
+  | succ n ih =>
+    apply mul_left_cancel₀ (hn (n+1) (by omega))
+    rw [Int.ofNat_eq_natCast, step F G hn, E2Op, coeff]
+    have a :
+        gtA1 q X Y Z F (x+↑j-1) (y+↑k) z *
+          E2Div q X Y Z F G n (gtBasis (x,y,z)) (x+↑j-1,y+↑k,z) =
+        qInt q ↑j * D q X Y (x-y+↑j) * R q X Y Z F G x y z j k := by
+      cases j with
+      | zero =>
+        have e : E2Div q X Y Z F G n (gtBasis (x,y,z)) (x+↑(0:ℕ)-1,y+↑k,z) = 0 := by
+          by_contra h
+          have := support F G q X Y Z x y z n _ _ _ h
+          omega
+        rw [e]
+        simp [qInt,qBr]
+      | succ j =>
+        rw [show x+↑(j+1 : ℕ)-1 = x+↑j by omega, ih j k (by omega)]
+        exact rx F G hn hD Z x y z j k
+    have b :
+        gtA2 q X Y Z G (x+↑j) (y+↑k-1) z *
+          E2Div q X Y Z F G n (gtBasis (x,y,z)) (x+↑j,y+↑k-1,z) =
+        qInt q ↑k * D q X Y (x-y-↑k) * R q X Y Z F G x y z j k := by
+      cases k with
+      | zero =>
+        have e : E2Div q X Y Z F G n (gtBasis (x,y,z)) (x+↑j,y+↑(0:ℕ)-1,z) = 0 := by
+          by_contra h
+          have := support F G q X Y Z x y z n _ _ _ h
+          omega
+        rw [e]
+        simp [qInt,qBr]
+      | succ k =>
+        rw [show y+↑(k+1 : ℕ)-1 = y+↑k by omega, ih j k (by omega)]
+        exact ry F G hq hn hD Z x y z j k
+    rw [a,b,← add_mul,← mul_assoc]
+    congr 1
+    have h := qi hq (q^(x-y)*(X/Y)) j k (mul_ne_zero (zpow_ne_zero _ hq) (div_ne_zero hx hy))
+    simp only [← mul_assoc, ← zpow_add₀ hq] at h
+    rw [show (j:ℤ)+(x-y) = x-y+j by omega, show -(k:ℤ)+(x-y) = x-y-k by omega,
+      show (j:ℤ)-k+(x-y) = x-y+j-k by omega, show (j:ℤ)+k = ↑(n+1 : ℕ) by omega] at h
+    exact h
+
+lemma shift (q : K) (n : ℕ) (v : GTVec K) (i j l : ℤ) :
+    E1Div q n v (i,j,l) = (qFact q n)⁻¹ * v (i,j,l-n) := by
   unfold E1Div
-  rw [opPow_E1]
-  unfold gtBasis
-  obtain ⟨X, Y, W⟩ := p
-  by_cases h : (X, Y, W) = (x, y, z + Int.ofNat c)
-  · simp only [Prod.mk.injEq] at h
-    rw [if_pos (by rw [h.1, h.2.1, h.2.2]; simp only [Prod.mk.injEq, true_and]; simp only [Int.ofNat_eq_natCast]; omega),
-      if_pos (by rw [h.1, h.2.1, h.2.2])]
-  · rw [if_neg h, if_neg (fun h' => h (by simp only [Prod.mk.injEq] at h' ⊢; refine ⟨h'.1, h'.2.1, ?_⟩; simp only [Int.ofNat_eq_natCast]; omega))]
-
-theorem B1 (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (x y z : Int) (a b c j k : Nat) (hjk : j + k = b) :
-    lusztigB1 q X0 Y0 Z0 F1 F2 a b c (gtBasis (x, y, z))
-      (x + Int.ofNat j, y + Int.ofNat k, z + Int.ofNat (a + c)) =
-    (qFact q a * qFact q c)⁻¹ * gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y (z + Int.ofNat c) j k := by
-  have h3 := P3 q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 x y (z + Int.ofNat c) b j k hjk
-  unfold E2Div at h3
-  unfold lusztigB1
-  rw [E1Div_basis]
-  show (qFact q a)⁻¹ * opPow E1Op a _ _ = _
-  rw [opPow_E1]
-  unfold E2Div
-  rw [opPow_E2_smul]
-  simp only
-  rw [show z + Int.ofNat (a + c) - (a : Int) = z + Int.ofNat c by simp only [Int.ofNat_eq_natCast]; omega]
-  generalize opPow (E2Op q X0 Y0 Z0 F1 F2) b (gtBasis (x, y, z + Int.ofNat c)) (x + Int.ofNat j, y + Int.ofNat k, z + Int.ofNat c) = T at *
-  rw [← h3, mul_inv]; grind
-
-
-theorem sumNat_comm (f : Nat → Nat → K) (n m : Nat) :
-    sumNat (fun i => sumNat (fun j => f i j) m) n = sumNat (fun j => sumNat (fun i => f i j) n) m := by
-  induction n with
-  | zero => simp only [sumNat]; exact (sumNat_zero m).symm
+  congr 1
+  induction n generalizing l with
+  | zero => simp [opPow]
   | succ n ih =>
-    rw [sumNat, ih]
-    show _ = sumNat (fun j => sumNat (fun i => f i j) n + f n j) m
-    rw [sumNat_add]
+    rw [opPow,E1Op,ih,show l-1-↑n = l-↑(n+1 : ℕ) by omega]
 
-theorem sumNat_mul_right (c : K) (f : Nat → K) (n : Nat) : sumNat f n * c = sumNat (fun i => f i * c) n := by
+lemma scale (q X Y Z : K) (n : ℕ) (v : GTVec K) (r : K) (p : GTPat) :
+    E2Div q X Y Z F G n (fun t => r * v t) p = r * E2Div q X Y Z F G n v p := by
+  unfold E2Div
+  rw [mul_left_comm r]
+  congr 1
+  induction n generalizing p with
+  | zero => rfl
+  | succ n ih => simp only [opPow,E2Op,ih]; ring
+
+lemma distribute (q X Y Z : K) (n : ℕ) (v : ℕ → GTVec K) (s : Finset ℕ) (p : GTPat) :
+    E2Div q X Y Z F G n (fun t => ∑ i ∈ s, v i t) p =
+    ∑ i ∈ s, E2Div q X Y Z F G n (v i) p := by
+  simp only [E2Div, ← Finset.mul_sum]
+  congr 1
+  induction n generalizing p with
+  | zero => rfl
+  | succ n ih => simp only [opPow,E2Op,ih,Finset.mul_sum,Finset.sum_add_distrib]
+
+lemma delta (q : K) (x y z : ℤ) (n : ℕ) :
+    E1Div q n (gtBasis (x,y,z)) =
+    fun p => (qFact q n)⁻¹ * gtBasis (x,y,z+n) p := by
+  funext ⟨i,j,l⟩
+  rw [shift]
+  simp [gtBasis,sub_eq_iff_eq_add]
+
+lemma sums (f : ℕ → K) (n : ℕ) : sumNat f n = ∑ i ∈ Finset.range n, f i := by
   induction n with
-  | zero => simp only [sumNat]; grind
-  | succ n ih => rw [sumNat, sumNat, ← ih]; grind
+  | zero => simp [sumNat]
+  | succ n ih => rw [sumNat, ih, Finset.sum_range_succ]
 
-theorem B2 (q X0 Y0 Z0 : K) (F1 F2 : Int → K) (hq0 : q ≠ 0) (hq : q - q⁻¹ ≠ 0)
-    (hX : X0 ≠ 0) (hY : Y0 ≠ 0)
-    (H6 : ∀ n : Nat, 1 ≤ n → qInt q (Int.ofNat n) ≠ 0)
-    (H7 : ∀ t : Int, qBr q (q ^ t * (X0 / Y0)) ≠ 0) (x y z : Int) (a b c J K' : Nat) (hJK : J + K' = a + c) :
-    lusztigB2 q X0 Y0 Z0 F1 F2 a b c (gtBasis (x, y, z))
-      (x + Int.ofNat J, y + Int.ofNat K', z + Int.ofNat b) =
-    (qFact q b)⁻¹ *
-      sumNat (fun j1 =>
-        if j1 ≤ J ∧ c - j1 ≤ K' then
-          gtE2DivCoeff q X0 Y0 Z0 F1 F2 x y z j1 (c - j1) *
-          gtE2DivCoeff q X0 Y0 Z0 F1 F2
-            (x + Int.ofNat j1) (y + Int.ofNat (c - j1)) (z + Int.ofNat b)
-            (J - j1) (K' - (c - j1))
-        else 0) (c + 1) := by
-  have hw : E1Div q b (E2Div q X0 Y0 Z0 F1 F2 c (gtBasis (x, y, z))) = fun p =>
-      (qFact q b)⁻¹ * ((qFact q c)⁻¹ * opPow (E2Op q X0 Y0 Z0 F1 F2) c (gtBasis (x, y, z)) (p.1, p.2.1, p.2.2 - b)) := by
-    funext p; unfold E1Div; rw [opPow_E1]; rfl
-  unfold lusztigB2
-  rw [hw]
-  show (qFact q a)⁻¹ * opPow (E2Op q X0 Y0 Z0 F1 F2) a _ _ = _
-  rw [KT q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 _ (z + Int.ofNat b) a]
-  have hz : z + Int.ofNat b - (b : Int) = z := by simp only [Int.ofNat_eq_natCast]; omega
-  simp only [hz]
-  -- expand inner sums
-  rw [sumNat_congr _ (fun i => sumNat (fun i' => (qFact q b)⁻¹ * (qFact q c)⁻¹ *
-      (if x + Int.ofNat J - (i : Int) - (i' : Int) = x ∧ y + Int.ofNat K' - ((a - i : Nat) : Int) - ((c - i' : Nat) : Int) = y then
-        CF q X0 Y0 Z0 F1 F2 x y z i' (c - i') * CF q X0 Y0 Z0 F1 F2 (x + Int.ofNat J - (i : Int))
-          (y + Int.ofNat K' - ((a - i : Nat) : Int)) (z + Int.ofNat b) i (a - i) else 0)) (c + 1)) (a + 1) (fun i _ => by
-    rw [P3val q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 x y z c, ← sumNat_mul, ← sumNat_mul]
-    rw [sumNat_mul_right]
-    apply sumNat_congr; intro i' _
-    split <;> grind)]
-  rw [sumNat_comm, ← sumNat_mul, ← sumNat_mul]
-  apply sumNat_congr
-  intro j hj
-  by_cases hc : j ≤ J ∧ c - j ≤ K'
-  · rw [if_pos hc]
-    have hi0 : J - j < a + 1 := by omega
-    rw [sumNat_congr _ (fun i => if i = J - j then (qFact q b)⁻¹ * (qFact q c)⁻¹ *
-        (CF q X0 Y0 Z0 F1 F2 x y z j (c - j) *
-          CF q X0 Y0 Z0 F1 F2 (x + Int.ofNat j) (y + Int.ofNat (c - j)) (z + Int.ofNat b) (J - j) (K' - (c - j))) else 0)
-        (a + 1) (fun i hi => by
-          by_cases hij : i = J - j
-          · subst hij
-            rw [if_pos (by constructor <;> simp only [Int.ofNat_eq_natCast] <;> omega), if_pos rfl]
-            rw [show x + Int.ofNat J - ((J - j : Nat) : Int) = x + Int.ofNat j by simp only [Int.ofNat_eq_natCast]; omega,
-              show y + Int.ofNat K' - ((a - (J - j) : Nat) : Int) = y + Int.ofNat (c - j) by simp only [Int.ofNat_eq_natCast]; omega,
-              show a - (J - j) = K' - (c - j) by omega]
-          · rw [if_neg (by simp only [Int.ofNat_eq_natCast]; omega), if_neg hij]; grind)]
-    rw [sumNat_ite _ _ _ hi0]
-    unfold CF
-    rw [show j + (c - j) = c by omega, show J - j + (K' - (c - j)) = a by omega]
-    have na := qFact_ne q H6 a
-    have nb := qFact_ne q H6 b
-    have nc := qFact_ne q H6 c
-    generalize qFact q a = ga at *
-    generalize qFact q b = gb at *
-    generalize qFact q c = gc at *
-    have i1 : ga * ga⁻¹ = 1 := by grind
-    have i2 : gc * gc⁻¹ = 1 := by grind
-    generalize ga⁻¹ = ia at *
-    generalize gc⁻¹ = ic at *
-    grind
-  · rw [if_neg hc]
-    rw [sumNat_congr _ (fun _ => (0 : K)) (a + 1) (fun i hi => by
-      rw [if_neg (by simp only [Int.ofNat_eq_natCast]; omega)]; grind), sumNat_zero]
-    grind
+include hq hx hy hn hD in
+set_option maxHeartbeats 1500000 in
+lemma expandVec (Z : K) (x y z : ℤ) (b c : ℕ) :
+    E1Div q b (E2Div q X Y Z F G c (gtBasis (x,y,z))) =
+    fun p => (qFact q b)⁻¹ * ∑ i ∈ Finset.range (c+1),
+      gtE2DivCoeff q X Y Z F G x y z i (c-i) *
+      gtBasis (x+↑i,y+↑(c-i : ℕ),z+↑b) p := by
+  funext ⟨i,l,m⟩
+  rw [shift]
+  congr 1
+  by_cases h : x ≤ i ∧ y ≤ l ∧ i+l = x+y+c ∧ m-↑b = z
+  · let r := (i-x).toNat
+    have hr : r ∈ Finset.range (c+1) := by simp only [Finset.mem_range,r]; omega
+    rw [Finset.sum_eq_single_of_mem r hr]
+    · have a : x+↑r = i := by unfold r; omega
+      have d : y+↑(c-r : ℕ) = l := by unfold r; omega
+      have e := entry F G hq hx hy hn hD Z x y z c r (c-r) (by unfold r; omega)
+      rw [a,d] at e
+      rw [h.2.2.2, e, a, d, show z+↑b = m by omega]
+      simp [gtBasis]
+    · intro j _ hj
+      have : i ≠ x+↑j := by unfold r at hj; omega
+      simp [gtBasis,this]
+  · rw [show E2Div q X Y Z F G c (gtBasis (x,y,z)) (i,l,m-↑b) = 0 from
+          Classical.byContradiction fun hh => h (support F G q X Y Z x y z c _ _ _ hh)]
+    symm
+    apply Finset.sum_eq_zero
+    intro j hj
+    rw [Finset.mem_range] at hj
+    have : (i,l,m) ≠ (x+↑j,y+↑(c-j : ℕ),z+↑b) := by
+      simp only [ne_eq,Prod.mk.injEq]
+      omega
+    simp [gtBasis,this]
 
-end D62K
+end GT
+open GT
 
-open D62K in
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_86545.main := by
-  intro K _ q X0 Y0 Z0 F1 F2 hq0 hq hX hY hZ H6 H7
-  refine ⟨⟨qBr_inv q, fun n => qInt_inv q n, fun n => qFact_inv q n, fun n k => qBinom_inv q n k,
-    fun w j k hw => qid q hq0 hq w j k hw⟩,
-    fun v p => ⟨serreA q X0 Y0 Z0 F1 F2 hq0 hq hX hY hZ v p, serreB q X0 Y0 Z0 F1 F2 hq0 hq hX hY hZ H7 v p⟩,
-    fun x y z b j k hb => P3 q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 x y z b j k hb,
-    ⟨fun x y z a b c j k hb => B1 q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 x y z a b c j k hb,
-     fun x y z a b c J K' h => B2 q X0 Y0 Z0 F1 F2 hq0 hq hX hY H6 H7 x y z a b c J K' h⟩,
-    fun v p => overlap q X0 Y0 Z0 F1 F2 hq0 hq hX hY hZ H7 v p⟩
+  intro K _ q X Y Z F G hq hd hx hy hz hn hD
+  have bar (w : K) : qBr q⁻¹ w⁻¹ = qBr q w := by
+    unfold qBr
+    rw [inv_inv,inv_inv,← neg_sub w,← neg_sub q,neg_div_neg_eq]
+  have bi (i : ℤ) : qInt q⁻¹ i = qInt q i := by
+    unfold qInt
+    rw [inv_zpow,bar]
+  have bf (i : ℕ) : qFact q⁻¹ i = qFact q i := by
+    induction i with
+    | zero => rfl
+    | succ i ih => rw [qFact,ih,bi,qFact]
+  have s := serre F G hq hd hx hy hz hD
+  have t := entry F G hq hx hy hn hD
+  refine ⟨⟨bar,bi,bf,?_,qi hq⟩,s,t Z,⟨?_,?_⟩,?_⟩
+  · intro n k
+    simp only [qBinom,bf]
+  · intro x y z a b c j k h
+    simp only [Int.ofNat_eq_natCast,lusztigB1]
+    rw [shift,delta,scale,show z+↑(a+c : ℕ)-↑a = z+↑c by omega,t _ _ _ _ _ _ _ h]
+    ring
+  · intro x y z a b c J L h
+    simp only [Int.ofNat_eq_natCast,lusztigB2]
+    rw [expandVec F G hq hx hy hn hD,scale,sums]
+    let v : ℕ → GTVec K := fun i p =>
+      gtE2DivCoeff q X Y Z F G x y z i (c-i) * gtBasis (x+↑i,y+↑(c-i : ℕ),z+↑b) p
+    rw [distribute F G q X Y Z a v]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.mem_range] at hi
+    dsimp only [v]
+    rw [scale]
+    split
+    · next e =>
+        have u := t Z (x+↑i) (y+↑(c-i : ℕ)) (z+↑b) a (J-i) (L-(c-i)) (by omega)
+        rw [show x+↑i+↑(J-i : ℕ) = x+↑J by omega,
+            show y+↑(c-i : ℕ)+↑(L-(c-i) : ℕ) = y+↑L by omega] at u
+        rw [u]
+    · next e =>
+        apply mul_eq_zero_of_right
+        by_contra hh
+        have := support F G q X Y Z _ _ _ _ _ _ _ hh
+        omega
+  · intro v p
+    have one : qFact q 1 = 1 := by
+      simp [qFact,qInt,qBr,hd]
+    have a := (s (E2Op q X Y Z F G v) p).1
+    have b := (s v (p.1,p.2.1,p.2.2-1)).2
+    have u : E1Op (E2Op q X Y Z F G (E2Op q X Y Z F G (E1Op v))) p =
+        E2Op q X Y Z F G (E1Op (E1Op (E2Op q X Y Z F G v))) p := by
+      unfold E1Op at a b ⊢
+      linear_combination b - a
+    unfold lusztigB1 lusztigB2 E1Div E2Div
+    simp only [opPow,one,inv_one,one_mul]
+    rw [show E1Op (fun p => (qFact q 2)⁻¹ * E2Op q X Y Z F G
+      (E2Op q X Y Z F G (E1Op v)) p) p =
+      (qFact q 2)⁻¹ * E1Op (E2Op q X Y Z F G (E2Op q X Y Z F G (E1Op v))) p by rfl,u]
+    unfold E2Op
+    ring
