@@ -1,1211 +1,542 @@
 import OMAReductions.R_OeisA41_noPowerPartitionNumber_R1_H1_R1_H2_R1
+import Mathlib
 
-/-!
-Proof of `OeisA41.noPowerPartitionNumber.R1.H1.R1.H2.R1.H3`:
-for every `5000 < k ≤ 100000`, `Nat.partitionNumber k` is not a square `b ^ 2` (`b > 1`).
+/-
+# A carry-free check of partition numbers through 100000
 
-Strategy:
-1. By Mathlib's `Pentagonal.PowerSeries` and `Nat.Partition.GenFun`, the formal product
-   `pentagonalSeries ℤ * PowerSeries.mk (fun n => (Nat.partitionNumber n : ℤ)) = 1`.
-2. Packing coefficients in radix `B = 2 ^ 1200` (`> 520 * 2 ^ 1160 + 1`), we construct the
-   truncated pentagonal series `E = buildETree limit` via a balanced binary tree, compute
-   its inverse `P = invertModBCap limit steps E` modulo `B ^ (limit + 1)` via Newton
-   iteration, and certify `(E * P) % B ^ (limit + 1) = 1` in the kernel (`decide +kernel`).
-3. Checking every digit `< 2 ^ 1160` prevents carries and forces every digit `0..100000`
-   of `P` to equal `Nat.partitionNumber k`.
-4. Checking `5000 < k ≤ 100000` across four slices modulo the 15 residue moduli
-   (`105, 143, 323, 23, 29, 31, 37, 41` dividing `M1`, and `43, 47, 53, 59, 61, 67, 71`
-   dividing `M2`) exhibits a quadratic nonresidue witness for every `5000 < k ≤ 100000`.
+Credit: @William7743 with OpenAI Codex.
+This extends the proof through 5000 by @prathameshnium. The generating
+function, pentagonal tree, extraction lemmas and Newton inversion
+are adapted from that file:
+https://github.com/lefttosolve2/open-math-agents/blob/bcf3a8555171b84eea3968d0033823ac8bfa497f/proofs/OeisA41.noPowerPartitionNumber.R1.H1.R1.H1.lean
+The new finite target is from @ordinarybob in
+https://github.com/lefttosolve2/open-math-agents/pull/189359.
+
+Use radix 2^1184. A simultaneous induction avoids carrying without
+requiring a global estimate for the partition function. Suppose every
+earlier digit has been identified and verified below 2^1152. Euler's
+identity has coefficients of magnitude at most one, so the next
+partition number is below the radix. Read this digit from a prefix
+of the inverse modulo a power of the radix and continue.
+
+For every digit larger than one the kernel verifies a nonsquare
+residue modulo a small integer. Each bit table is itself checked on
+all residue classes. Segment checks bound the peak memory.
 -/
 
-namespace OeisA41H3Solve
+namespace PartitionRange
 
-open PowerSeries Nat.Partition Filter
-open scoped PowerSeries.WithPiTopology Topology
+open PowerSeries PowerSeries.WithPiTopology
 
-private def BITS : Nat := 1200
-private def EXP_BOUND : Nat := 1160
-private def B : Nat := 1 <<< BITS
-private def BOUND : Nat := 1 <<< EXP_BOUND
+def sgn (j : ℕ) : ℤ := if j % 2 = 0 then 1 else -1
 
-private lemma B_eq : B = 2 ^ BITS := by
-  rw [B, Nat.shiftLeft_eq, one_mul]
+/-- The pentagonal number of `j`. -/
+def pP (j : ℕ) : ℕ := pentagonal (j : ℤ)
 
-private lemma BOUND_eq : BOUND = 2 ^ EXP_BOUND := by
-  rw [BOUND, Nat.shiftLeft_eq, one_mul]
+/-- The pentagonal number of `-j`. -/
+def pN (j : ℕ) : ℕ := pentagonal (-(j : ℤ))
 
-private lemma B_pos : 0 < B := by rw [B_eq]; positivity
-private lemma B_pos_Z : (0 : ℤ) < (B : ℤ) := by exact_mod_cast B_pos
-private lemma B_ne_zero_Z : (B : ℤ) ≠ 0 := B_pos_Z.ne'
+/-- The terms of index `j` and `-j` of the pentagonal series truncated at degree `N`, at `b`. -/
+def term (N b j : ℕ) : ℤ :=
+  sgn j * ((if pP j ≤ N then ((b ^ pP j : ℕ) : ℤ) else 0) +
+    (if 0 < j ∧ pN j ≤ N then ((b ^ pN j : ℕ) : ℤ) else 0))
 
-private lemma bound_mul_lt_B : 520 * (BOUND : ℤ) + 1 < (B : ℤ) := by
-  rw [BOUND_eq, B_eq]
-  have h1 : (520 : ℤ) < (2 : ℤ) ^ 10 := by norm_num
-  have h2 : ((2 : ℤ) ^ 10) * ((2 : ℤ) ^ EXP_BOUND) + 1 ≤ (2 : ℤ) ^ BITS := by
-    rw [← pow_add]
-    have hpow : (2 : ℤ) ^ (10 + EXP_BOUND) < (2 : ℤ) ^ BITS := by
-      gcongr
-      · norm_num
-      · decide
-    omega
-  have hp : (0 : ℤ) < (2 : ℤ) ^ EXP_BOUND := by positivity
+/-- `term N b j`, divided by `b ^ pP j`. -/
+def leaf (N b j : ℕ) : ℤ :=
+  sgn j * ((if pP j ≤ N then 1 else 0) +
+    (if 0 < j ∧ pN j ≤ N then ((b ^ (pN j - pP j) : ℕ) : ℤ) else 0))
+
+/-- A pair `(v, o)` with `v * b ^ o` the sum of `term N b j` for `lo ≤ j < lo + len`.
+The balanced split keeps every intermediate number small. -/
+def node (N b : ℕ) : ℕ → ℕ → ℕ → ℤ × ℕ
+  | 0, lo, len => (∑ i ∈ Finset.range len, term N b (lo + i), 0)
+  | d + 1, lo, len =>
+    if len = 0 then (0, 0) else
+    if len = 1 then (leaf N b lo, pP lo) else
+    let l := node N b d lo (len / 2)
+    let r := node N b d (lo + len / 2) (len - len / 2)
+    let o := min l.2 r.2
+    (l.1 * ((b ^ (l.2 - o) : ℕ) : ℤ) + r.1 * ((b ^ (r.2 - o) : ℕ) : ℤ), o)
+
+/- Correctness of the tree -/
+
+lemma pP_le_pN (j : ℕ) : pP j ≤ pN j := by
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · simp [pP, pN]
+  · exact (pentagonal_lt_pentagonal_neg (by exact_mod_cast hj)).le
+
+lemma leaf_spec (N b j : ℕ) : leaf N b j * ((b ^ pP j : ℕ) : ℤ) = term N b j := by
+  have h := pP_le_pN j
+  have hp : (b ^ pN j : ℕ) = b ^ (pN j - pP j) * b ^ pP j := by
+    rw [← pow_add, Nat.sub_add_cancel h]
+  unfold leaf term
+  rw [hp]
   push_cast
-  nlinarith
+  split_ifs <;> ring
 
-private def digit (k P : Nat) : Nat := (P / (B ^ k)) % B
+lemma node_spec (N b : ℕ) (d : ℕ) : ∀ lo len : ℕ,
+    (node N b d lo len).1 * ((b ^ (node N b d lo len).2 : ℕ) : ℤ) =
+      ∑ i ∈ Finset.range len, term N b (lo + i) := by
+  induction d with
+  | zero => intro lo len; simp [node]
+  | succ d ih =>
+    intro lo len
+    rw [node]
+    split_ifs with h0 h1
+    · simp [h0]
+    · subst h1
+      simpa using leaf_spec N b lo
+    · dsimp only
+      have hl := ih lo (len / 2)
+      have hr := ih (lo + len / 2) (len - len / 2)
+      set l := node N b d lo (len / 2)
+      set r := node N b d (lo + len / 2) (len - len / 2)
+      have hsplit : len = len / 2 + (len - len / 2) := by omega
+      have hsum : ∑ i ∈ Finset.range len, term N b (lo + i) =
+          ∑ i ∈ Finset.range (len / 2), term N b (lo + i) +
+            ∑ i ∈ Finset.range (len - len / 2), term N b (lo + len / 2 + i) := by
+        conv_lhs => rw [hsplit]
+        rw [Finset.sum_range_add]
+        simp only [add_assoc]
+      rw [hsum]
+      have e1 : ((b ^ (l.2 - min l.2 r.2) : ℕ) : ℤ) * ((b ^ min l.2 r.2 : ℕ) : ℤ) =
+          ((b ^ l.2 : ℕ) : ℤ) := by
+        rw [← Nat.cast_mul, ← pow_add, Nat.sub_add_cancel (min_le_left _ _)]
+      have e2 : ((b ^ (r.2 - min l.2 r.2) : ℕ) : ℤ) * ((b ^ min l.2 r.2 : ℕ) : ℤ) =
+          ((b ^ r.2 : ℕ) : ℤ) := by
+        rw [← Nat.cast_mul, ← pow_add, Nat.sub_add_cancel (min_le_right _ _)]
+      rw [← hl, ← hr]
+      linear_combination l.1 * e1 + r.1 * e2
 
-private def buildERec (limit : Nat) (lo hi : Nat) : Nat × Nat × Nat :=
-  if _h1 : hi ≤ lo then (0, 0, 0)
-  else if _h2 : hi ≤ lo + 1 then
-    let g1 := lo * (3 * lo - 1) / 2
-    if g1 > limit then (0, 0, 0)
-    else
-      let g2 := lo * (3 * lo + 1) / 2
-      let v := 1 + (if g2 ≤ limit then 1 <<< (lo * BITS) else 0)
-      if lo % 2 == 1 then (g1, 0, v) else (g1, v, 0)
-  else
-    let mid := (lo + hi) / 2
-    let (bL, pL, nL) := buildERec limit lo mid
-    let (bR, pR, nR) := buildERec limit mid hi
-    if pR == 0 && nR == 0 then (bL, pL, nL)
-    else if pL == 0 && nL == 0 then (bR, pR, nR)
-    else
-      let sh := (bR - bL) * BITS
-      (bL, pL + (pR <<< sh), nL + (nR <<< sh))
-  termination_by hi - lo
-  decreasing_by all_goals omega
+/- The pentagonal series, truncated and evaluated -/
 
-private def buildETree (limit : Nat) : Nat :=
-  let (b, ep0, en0) := buildERec limit 1 260
-  let ep := 1 + (ep0 <<< (b * BITS))
-  let en := en0 <<< (b * BITS)
-  let modLim := 1 <<< ((limit + 1) * BITS)
-  (ep + modLim - (en % modLim)) % modLim
+lemma negOnePow_natCast (j : ℕ) : ((Int.negOnePow (j : ℤ) : ℤˣ) : ℤ) = sgn j := by
+  unfold sgn
+  split_ifs with h
+  · rw [Int.negOnePow_even _ ((Int.even_coe_nat j).2 (Nat.even_iff.2 h))]; rfl
+  · rw [Int.negOnePow_odd _ ((Int.odd_coe_nat j).2 (Nat.odd_iff.2 (by omega)))]; rfl
 
-private lemma coeff_genFun_one (n : ℕ) :
-    (genFun (fun _ _ => (1 : ℤ))).coeff n = (Nat.partitionNumber n : ℤ) := by
-  rw [coeff_genFun, Nat.partitionNumber]
-  simp [Finset.sum_const]
+lemma coeff_pP (j : ℕ) : coeff (pP j) (pentagonalSeries ℤ) = sgn j := by
+  rw [pP, coeff_pentagonalSeries_pentagonal]
+  simp [negOnePow_natCast]
 
-private lemma mul_genFun_term (i : ℕ) :
-    let : TopologicalSpace ℤ := ⊥
-    ((1 - (X : ℤ⟦X⟧) ^ (i + 1)) *
-      (1 + ∑' j : ℕ, (1 : ℤ) • (X : ℤ⟦X⟧) ^ ((i + 1) * (j + 1)))) = 1 := by
-  let : TopologicalSpace ℤ := ⊥
-  have : DiscreteTopology ℤ := ⟨rfl⟩
-  have hsum : Summable (fun j : ℕ => (1 : ℤ) • (X : ℤ⟦X⟧) ^ ((i + 1) * (j + 1))) :=
-    summable_genFun_term (fun _ _ => (1 : ℤ)) i
-  set S : ℤ⟦X⟧ := ∑' j : ℕ, (1 : ℤ) • (X : ℤ⟦X⟧) ^ ((i + 1) * (j + 1))
-  have hcoeff : ∀ n : ℕ, (1 + S).coeff n = if (i + 1) ∣ n then (1 : ℤ) else 0 := by
-    intro n
-    rw [map_add, hsum.map_tsum _ (WithPiTopology.continuous_coeff _ _)]
-    by_cases hn : n = 0
-    · subst hn
-      simp [coeff_one, coeff_X_pow]
-    · have htsum : (∑' j : ℕ, ((1 : ℤ) • (X : ℤ⟦X⟧) ^ ((i + 1) * (j + 1))).coeff n) =
-          if (i + 1) ∣ n then (1 : ℤ) else 0 := by
-        simp only [one_smul, coeff_X_pow]
-        split_ifs with hd
-        · obtain ⟨q, hq⟩ := hd
-          have hqpos : 1 ≤ q := by
-            rcases q with _ | q
-            · simp at hq; contradiction
-            · exact Nat.succ_le_succ (Nat.zero_le _)
-          rw [tsum_eq_single (q - 1)]
-          · rw [if_pos]
-            rw [Nat.sub_add_cancel hqpos, ← hq]
-          · intro b hb
-            rw [if_neg]
-            intro h
-            apply hb
-            have : (i + 1) * (b + 1) = (i + 1) * q := h.symm.trans hq
-            have : b + 1 = q := Nat.eq_of_mul_eq_mul_left (Nat.succ_pos i) this
-            omega
-        · convert tsum_zero with j
-          rw [if_neg]
-          intro h
-          exact hd ⟨j + 1, h⟩
-      rw [coeff_one, if_neg hn, zero_add]
-      exact htsum
-  ext n
-  rw [sub_mul, one_mul, map_sub, coeff_X_pow_mul']
-  by_cases hn : i + 1 ≤ n
-  · rw [if_pos hn, hcoeff n, hcoeff (n - (i + 1)), coeff_one]
-    have h0 : n ≠ 0 := by omega
-    rw [if_neg h0]
-    have hdvd : (i + 1 ∣ n - (i + 1)) ↔ (i + 1 ∣ n) := by
-      rw [Nat.dvd_sub_self_right]
-      constructor
-      · intro h
-        rcases h with h | h
-        · exact h
-        · have : n = i + 1 := Nat.le_antisymm h hn
-          rw [this]
-      · intro h; exact Or.inl h
-    by_cases h : i + 1 ∣ n <;> simp [h, hdvd]
-  · rw [if_neg hn, sub_zero, hcoeff n, coeff_one]
-    by_cases h0 : n = 0
-    · subst h0; simp
-    · have hnd : ¬ (i + 1 ∣ n) := by
-        intro ⟨q, hq⟩
-        rcases q with _ | q
-        · simp at hq; contradiction
-        · have : i + 1 ≤ (i + 1) * (q + 1) := Nat.le_mul_of_pos_right _ (Nat.succ_pos q)
-          omega
-      simp [h0, hnd]
+lemma coeff_pN (j : ℕ) : coeff (pN j) (pentagonalSeries ℤ) = sgn j := by
+  rw [pN, coeff_pentagonalSeries_pentagonal, Int.negOnePow_neg]
+  simp [negOnePow_natCast]
 
-private lemma pentagonalSeries_mul_partitionSeries :
-    pentagonalSeries ℤ * PowerSeries.mk (fun n => (Nat.partitionNumber n : ℤ)) = 1 := by
-  have hgen : PowerSeries.mk (fun n => (Nat.partitionNumber n : ℤ)) = genFun (fun _ _ => (1 : ℤ)) := by
-    ext n; rw [PowerSeries.coeff_mk, coeff_genFun_one]
-  rw [hgen]
-  ext n
-  let : TopologicalSpace ℤ := ⊥
-  have : DiscreteTopology ℤ := ⟨rfl⟩
-  have hp1 := coeff_prod_one_sub_X_pow_eventually_eq ℤ
-  have hp2 := hasProd_genFun (fun _ _ => (1 : ℤ))
-  rw [HasProd, WithPiTopology.tendsto_iff_coeff_tendsto] at hp2
-  have hev1 : ∀ m ∈ Finset.range (n + 1),
-      ∀ᶠ s in atTop, (∏ i ∈ s, (1 - (X : ℤ⟦X⟧) ^ (i + 1))).coeff m = (pentagonalSeries ℤ).coeff m :=
-    fun m _ => hp1 m
-  have hev2 : ∀ m ∈ Finset.range (n + 1),
-      ∀ᶠ s in atTop, (∏ i ∈ s, ((1 : ℤ⟦X⟧) + ∑' j, (1 : ℤ) • X ^ ((i + 1) * (j + 1)))).coeff m =
-        (genFun (fun _ _ => (1 : ℤ))).coeff m := by
-    intro m _
-    have hp2m : Tendsto (fun s => (∏ i ∈ s, ((1 : ℤ⟦X⟧) + ∑' j, (1 : ℤ) • X ^ ((i + 1) * (j + 1)))).coeff m)
-        atTop (𝓝 ((genFun (fun _ _ => (1 : ℤ))).coeff m)) := hp2 m
-    simpa only [nhds_discrete, Filter.tendsto_pure] using hp2m
-  rw [← Finset.eventually_all] at hev1 hev2
-  obtain ⟨s, hs1, hs2⟩ := (hev1.and hev2).exists
-  have hmul_coeff : ((pentagonalSeries ℤ) * genFun (fun _ _ => (1 : ℤ))).coeff n =
-      ((∏ i ∈ s, (1 - (X : ℤ⟦X⟧) ^ (i + 1))) *
-        (∏ i ∈ s, ((1 : ℤ⟦X⟧) + ∑' j, (1 : ℤ) • X ^ ((i + 1) * (j + 1))))).coeff n := by
-    rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
-    refine Finset.sum_congr rfl fun xy hxy => ?_
-    have hsum_xy : xy.1 + xy.2 = n := by simpa using hxy
-    have hx : xy.1 ∈ Finset.range (n + 1) := Finset.mem_range.mpr (by omega)
-    have hy : xy.2 ∈ Finset.range (n + 1) := Finset.mem_range.mpr (by omega)
-    rw [hs1 _ hx, hs2 _ hy]
-  rw [hmul_coeff, ← Finset.prod_mul_distrib]
-  simp_rw [mul_genFun_term]
-  simp
-
-private def termZ (limit j : ℕ) : ℤ :=
-  (if j * (3 * j - 1) / 2 ≤ limit then (-1 : ℤ) ^ j * (B : ℤ) ^ (j * (3 * j - 1) / 2) else 0) +
-  (if j * (3 * j + 1) / 2 ≤ limit then (-1 : ℤ) ^ j * (B : ℤ) ^ (j * (3 * j + 1) / 2) else 0)
-
-private lemma shiftLeft_mul_BITS (x k : ℕ) : x <<< (k * BITS) = x * B ^ k := by
-  rw [Nat.shiftLeft_eq, B_eq, ← pow_mul, Nat.mul_comm BITS k]
-
-private lemma g2_eq_g1_add (j : ℕ) (hj : 1 ≤ j) :
-    j * (3 * j + 1) / 2 = j * (3 * j - 1) / 2 + j := by
-  have h1 : 1 ≤ 3 * j := by omega
-  have heven : 2 ∣ j * (3 * j - 1) := by
-    rcases Nat.even_or_odd j with ⟨m, rfl⟩ | ⟨m, rfl⟩
-    · exact ⟨m * (3 * (m + m) - 1), by ring⟩
-    · have : 3 * (2 * m + 1) - 1 = 2 * (3 * m + 1) := by omega
-      rw [this]
-      exact ⟨(2 * m + 1) * (3 * m + 1), by ring⟩
-  obtain ⟨q, hq⟩ := heven
-  have hdiff : j * (3 * j + 1) = j * (3 * j - 1) + 2 * j := by
-    zify [hj, h1]
-    ring
-  rw [hq] at hdiff ⊢
-  omega
-
-private lemma g1_mono {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
-    a * (3 * a - 1) / 2 ≤ b * (3 * b - 1) / 2 := by
-  apply Nat.div_le_div_right
-  apply Nat.mul_le_mul hab
-  omega
-
-private lemma buildERec_spec (limit lo hi : ℕ) (hlo : 1 ≤ lo) :
-    let (b, p, n) := buildERec limit lo hi
-    (((p : ℤ) - (n : ℤ)) * (B : ℤ) ^ b = ∑ j ∈ Finset.Ico lo hi, termZ limit j) ∧
-    ((p = 0 ∧ n = 0 ∧ b = 0) ∨
-      (lo * (3 * lo - 1) / 2 ≤ b ∧ b ≤ (hi - 1) * (3 * (hi - 1) - 1) / 2)) := by
-  induction hlen : hi - lo using Nat.strong_induction_on generalizing lo hi with
-  | h m ih =>
-    unfold buildERec
-    by_cases h1 : hi ≤ lo
-    · rw [dif_pos h1]
-      simp [Finset.Ico_eq_empty_of_le h1]
-    · rw [dif_neg h1]
-      by_cases h2 : hi ≤ lo + 1
-      · rw [dif_pos h2]
-        have hhi : hi = lo + 1 := by omega
-        subst hhi
-        have hico : Finset.Ico lo (lo + 1) = {lo} := by
-          ext x; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega
-        rw [hico, Finset.sum_singleton]
-        set g1 := lo * (3 * lo - 1) / 2
-        set g2 := lo * (3 * lo + 1) / 2
-        by_cases hlim1 : limit < g1
-        · rw [if_pos hlim1]
-          have hlim2 : ¬ (g2 ≤ limit) := by
-            have := g2_eq_g1_add lo hlo
-            omega
-          dsimp only [termZ]
-          rw [if_neg (by omega), if_neg hlim2]
-          simp
-        · rw [if_neg hlim1]
-          have hg1le : g1 ≤ limit := by omega
-          have hg2 : g2 = g1 + lo := g2_eq_g1_add lo hlo
-          set v := 1 + if g2 ≤ limit then 1 <<< (lo * BITS) else 0
-          have hvZ : (v : ℤ) * (B : ℤ) ^ g1 =
-              (B : ℤ) ^ g1 + (if g2 ≤ limit then (B : ℤ) ^ g2 else 0) := by
-            dsimp [v]
-            split_ifs with hg2le
-            · have hsl := shiftLeft_mul_BITS 1 lo
-              rw [one_mul] at hsl
-              push_cast [hsl]
-              rw [add_mul, one_mul, hg2, pow_add, mul_comm ((B : ℤ) ^ lo)]
-            · simp
-          rcases Nat.mod_two_eq_zero_or_one lo with hev | hod
-          · rw [if_neg (by simp [hev])]
-            have hp1 : (-1 : ℤ) ^ lo = 1 := by
-              rw [← Nat.div_add_mod lo 2, hev, add_zero, pow_mul]; norm_num
-            constructor
-            · change ((v : ℤ) - (0 : ℕ)) * (B : ℤ) ^ g1 = termZ limit lo
-              rw [Nat.cast_zero, sub_zero, hvZ]
-              dsimp only [termZ]
-              change (B : ℤ) ^ g1 + (if g2 ≤ limit then (B : ℤ) ^ g2 else 0) =
-                (if g1 ≤ limit then (-1 : ℤ) ^ lo * (B : ℤ) ^ g1 else 0) +
-                (if g2 ≤ limit then (-1 : ℤ) ^ lo * (B : ℤ) ^ g2 else 0)
-              rw [if_pos hg1le, hp1, one_mul, one_mul]
-            · right; exact ⟨le_rfl, by simp [g1]⟩
-          · rw [if_pos (by simp [hod])]
-            have hp1 : (-1 : ℤ) ^ lo = -1 := by
-              rw [← Nat.div_add_mod lo 2, hod, pow_add, pow_mul]; norm_num
-            constructor
-            · change ((0 : ℕ) - (v : ℤ)) * (B : ℤ) ^ g1 = termZ limit lo
-              rw [Nat.cast_zero, zero_sub, neg_mul, hvZ]
-              dsimp only [termZ]
-              change -((B : ℤ) ^ g1 + (if g2 ≤ limit then (B : ℤ) ^ g2 else 0)) =
-                (if g1 ≤ limit then (-1 : ℤ) ^ lo * (B : ℤ) ^ g1 else 0) +
-                (if g2 ≤ limit then (-1 : ℤ) ^ lo * (B : ℤ) ^ g2 else 0)
-              rw [if_pos hg1le, hp1]
-              split_ifs <;> ring
-            · right; exact ⟨le_rfl, by simp [g1]⟩
-      · rw [dif_neg h2]
-        set mid := (lo + hi) / 2
-        have hm1 : mid - lo < m := by omega
-        have hm2 : hi - mid < m := by omega
-        have hmid_ge : 1 ≤ mid := by omega
-        have ihL := ih (mid - lo) hm1 lo mid hlo rfl
-        have ihR := ih (hi - mid) hm2 mid hi hmid_ge rfl
-        rcases hL : buildERec limit lo mid with ⟨bL, pL, nL⟩
-        rcases hR : buildERec limit mid hi with ⟨bR, pR, nR⟩
-        rw [hL] at ihL
-        rw [hR] at ihR
-        dsimp only
-        rw [hL, hR]
-        dsimp only
-        have hunion : Finset.Ico lo hi = Finset.Ico lo mid ∪ Finset.Ico mid hi :=
-          (Finset.Ico_union_Ico_eq_Ico (by omega) (by omega)).symm
-        have hdisj : Disjoint (Finset.Ico lo mid) (Finset.Ico mid hi) :=
-          Finset.Ico_disjoint_Ico_consecutive lo mid hi
-        rw [hunion, Finset.sum_union hdisj, ← ihL.1, ← ihR.1]
-        by_cases hRz : (pR == 0 && nR == 0) = true
-        · rw [if_pos hRz]
-          simp only [Bool.and_eq_true, beq_iff_eq] at hRz
-          rcases hRz with ⟨rfl, rfl⟩
-          constructor
-          · simp
-          · rcases ihL.2 with ⟨rfl, rfl, rfl⟩ | ⟨hLb1, hLb2⟩
-            · exact Or.inl ⟨rfl, rfl, rfl⟩
-            · right; refine ⟨hLb1, hLb2.trans (g1_mono (by omega) (by omega))⟩
-        · rw [if_neg hRz]
-          by_cases hLz : (pL == 0 && nL == 0) = true
-          · rw [if_pos hLz]
-            simp only [Bool.and_eq_true, beq_iff_eq] at hLz
-            rcases hLz with ⟨rfl, rfl⟩
-            constructor
-            · simp
-            · rcases ihR.2 with ⟨rfl, rfl, rfl⟩ | ⟨hRb1, hRb2⟩
-              · exact Or.inl ⟨rfl, rfl, rfl⟩
-              · right; refine ⟨(g1_mono hlo (by omega)).trans hRb1, hRb2⟩
-          · rw [if_neg hLz]
-            have hLnz : ¬ (pL = 0 ∧ nL = 0 ∧ bL = 0) := fun ⟨h1, h2, _⟩ =>
-              hLz (by simp [h1, h2])
-            have hRnz : ¬ (pR = 0 ∧ nR = 0 ∧ bR = 0) := fun ⟨h1, h2, _⟩ =>
-              hRz (by simp [h1, h2])
-            obtain ⟨hLb1, hLb2⟩ := ihL.2.resolve_left hLnz
-            obtain ⟨hRb1, hRb2⟩ := ihR.2.resolve_left hRnz
-            have hbLR : bL ≤ bR :=
-              hLb2.trans ((g1_mono (by omega) (by omega)).trans hRb1)
-            have hpRsh : (pR <<< ((bR - bL) * BITS) : ℕ) = pR * B ^ (bR - bL) :=
-              shiftLeft_mul_BITS pR (bR - bL)
-            have hnRsh : (nR <<< ((bR - bL) * BITS) : ℕ) = nR * B ^ (bR - bL) :=
-              shiftLeft_mul_BITS nR (bR - bL)
-            constructor
-            · rw [hpRsh, hnRsh]
-              push_cast
-              have hpow : (B : ℤ) ^ (bR - bL) * (B : ℤ) ^ bL = (B : ℤ) ^ bR := by
-                rw [← pow_add, Nat.sub_add_cancel hbLR]
-              calc
-                ((pL : ℤ) + (pR : ℤ) * (B : ℤ) ^ (bR - bL) -
-                  ((nL : ℤ) + (nR : ℤ) * (B : ℤ) ^ (bR - bL))) * (B : ℤ) ^ bL
-                    = ((pL : ℤ) - (nL : ℤ)) * (B : ℤ) ^ bL +
-                      ((pR : ℤ) - (nR : ℤ)) * ((B : ℤ) ^ (bR - bL) * (B : ℤ) ^ bL) := by ring
-                _ = ((pL : ℤ) - (nL : ℤ)) * (B : ℤ) ^ bL +
-                      ((pR : ℤ) - (nR : ℤ)) * (B : ℤ) ^ bR := by rw [hpow]
-            · right; exact ⟨hLb1, hLb2.trans (g1_mono (by omega) (by omega))⟩
-
-private lemma pentagonal_large {k : ℤ} (hk : 260 ≤ k ∨ k ≤ -260) :
-    100000 < pentagonal k := by
-  dsimp [pentagonal]
-  rcases hk with hk | hk
-  · have h : 100000 * 2 + 1 < k * (3 * k - 1) := by nlinarith
-    omega
-  · have h : 100000 * 2 + 1 < k * (3 * k - 1) := by nlinarith
-    omega
-
-private lemma pentagonal_pos_eq (j : ℕ) : pentagonal (j : ℤ) = j * (3 * j - 1) / 2 := by
-  dsimp [pentagonal]
-  rcases j with _ | j
-  · simp
-  · have : (↑(j + 1) : ℤ) * (3 * ↑(j + 1) - 1) = ↑((j + 1) * (3 * (j + 1) - 1)) := by
-      zify [show 1 ≤ 3 * (j + 1) by omega]
-    rw [this]; norm_cast
-
-private lemma pentagonal_neg_eq (j : ℕ) (_hj : 1 ≤ j) :
-    pentagonal (-(j : ℤ)) = j * (3 * j + 1) / 2 := by
-  dsimp [pentagonal]
-  have : (-(j : ℤ)) * (3 * (-(j : ℤ)) - 1) = ↑(j * (3 * j + 1)) := by
-    push_cast; ring
-  rw [this]; norm_cast
-
-private lemma negOnePow_nat (j : ℕ) : (Int.negOnePow (j : ℤ) : ℤ) = (-1 : ℤ) ^ j := by
-  induction j with
-  | zero => simp
-  | succ n ih =>
-    rw [Nat.cast_succ, Int.negOnePow_add, Int.negOnePow_one, Units.val_mul, ih,
-      Units.val_neg, Units.val_one, pow_succ]
-
-private lemma negOnePow_nat_neg (j : ℕ) : (Int.negOnePow (-(j : ℤ)) : ℤ) = (-1 : ℤ) ^ j := by
-  rw [Int.negOnePow_neg, negOnePow_nat]
-
-private lemma sum_pentagonal_eq (limit : ℕ) (hlim : limit ≤ 100000) :
-    (1 : ℤ) + ∑ j ∈ Finset.Ico 1 260, termZ limit j =
-      ∑ m ∈ Finset.range (limit + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m := by
-  let g : ℤ → ℤ := fun k =>
-    if pentagonal k ≤ limit then Int.negOnePow k * (B : ℤ) ^ pentagonal k else 0
-  have hS_split : ∑ k ∈ Finset.Icc (-259 : ℤ) 259, g k =
-      (1 : ℤ) + ∑ j ∈ Finset.Ico 1 260, termZ limit j := by
-    let embPos : ℕ ↪ ℤ := ⟨fun j => (j : ℤ), fun a b h => Int.ofNat.inj h⟩
-    let embNeg : ℕ ↪ ℤ := ⟨fun j => -(j : ℤ), fun a b h => Int.ofNat.inj (neg_inj.mp h)⟩
-    have hPos : ∀ j, embPos j = (j : ℤ) := fun _ => rfl
-    have hNeg : ∀ j, embNeg j = -(j : ℤ) := fun _ => rfl
-    have h1 : Finset.Icc (-259 : ℤ) 259 =
-        insert 0 ((Finset.Ico 1 260).map embPos ∪ (Finset.Ico 1 260).map embNeg) := by
-      ext k
-      simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_union, Finset.mem_map,
-        Finset.mem_Ico]
-      constructor
-      · intro hk
-        rcases lt_trichotomy k 0 with hlt | rfl | hgt
-        · right; right
-          have htn : ((-k).toNat : ℤ) = -k := Int.toNat_of_nonneg (by omega)
-          refine ⟨(-k).toNat, by omega, ?_⟩
-          rw [hNeg, htn, neg_neg]
-        · left; rfl
-        · right; left
-          have htn : (k.toNat : ℤ) = k := Int.toNat_of_nonneg (by omega)
-          refine ⟨k.toNat, by omega, ?_⟩
-          rw [hPos, htn]
-      · rintro (rfl | ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩)
-        · omega
-        · rw [hPos]; omega
-        · rw [hNeg]; omega
-    rw [h1, Finset.sum_insert]
-    · rw [Finset.sum_union]
-      · rw [Finset.sum_map, Finset.sum_map, ← Finset.sum_add_distrib]
-        have hg0 : g 0 = 1 := by
-          dsimp only [g]
-          have hp0 : pentagonal 0 = 0 := by simp [pentagonal]
-          rw [hp0, if_pos (Nat.zero_le _), pow_zero, mul_one, Int.negOnePow_zero, Units.val_one]
-        rw [hg0]
-        refine congrArg (1 + ·) (Finset.sum_congr rfl fun j hj => ?_)
-        rw [Finset.mem_Ico] at hj
-        dsimp only [g, termZ]
-        rw [hPos, hNeg, pentagonal_pos_eq, pentagonal_neg_eq j hj.1, negOnePow_nat, negOnePow_nat_neg]
-      · rw [Finset.disjoint_left]
-        simp only [Finset.mem_map, Finset.mem_Ico]
-        rintro _ ⟨a, ha, rfl⟩ ⟨b, hb, h⟩
-        rw [hPos, hNeg] at h; omega
-    · simp only [Finset.mem_union, Finset.mem_map, Finset.mem_Ico]
-      rintro (⟨a, ha, h⟩ | ⟨a, ha, h⟩)
-      · rw [hPos] at h; omega
-      · rw [hNeg] at h; omega
-  rw [← hS_split]
-  open Classical in
-  have hL : ∑ k ∈ Finset.Icc (-259 : ℤ) 259, g k =
-      ∑ k ∈ (Finset.Icc (-259 : ℤ) 259).filter (fun k => pentagonal k ≤ limit),
-        Int.negOnePow k * (B : ℤ) ^ pentagonal k := by
-    rw [Finset.sum_filter]
-  open Classical in
-  have hR : ∑ m ∈ Finset.range (limit + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m =
-      ∑ m ∈ (Finset.range (limit + 1)).filter (fun m => m ∈ Set.range pentagonal),
-        (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m := by
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    split_ifs with hm
-    · rfl
-    · rw [coeff_pentagonalSeries_eq_zero ℤ hm, zero_mul]
-  rw [hL, hR]
-  open Classical in
-  refine Finset.sum_nbij' (fun k => pentagonal k)
-    (fun m => if h : ∃ k : ℤ, pentagonal k = m then h.choose else 0) ?_ ?_ ?_ ?_ ?_
-  · intro k hk
-    rw [Finset.mem_filter] at hk
-    rw [Finset.mem_filter, Finset.mem_range]
-    exact ⟨Nat.lt_succ_of_le hk.2, k, rfl⟩
-  · intro m hm
-    rw [Finset.mem_filter, Finset.mem_range] at hm
-    obtain ⟨k, hk⟩ := hm.2
-    have hd : ∃ k : ℤ, pentagonal k = m := ⟨k, hk⟩
-    rw [dif_pos hd, Finset.mem_filter, Finset.mem_Icc]
-    have hklim : pentagonal hd.choose ≤ limit := by
-      rw [hd.choose_spec]; exact Nat.le_of_lt_succ hm.1
-    refine ⟨?_, hklim⟩
-    by_contra hnot
-    rw [not_and_or, not_le, not_le] at hnot
-    have hgt := pentagonal_large (by omega : 260 ≤ hd.choose ∨ hd.choose ≤ -260)
-    omega
-  · intro k _
-    have hd : ∃ k' : ℤ, pentagonal k' = pentagonal k := ⟨k, rfl⟩
-    rw [dif_pos hd]
-    exact pentagonal_injective hd.choose_spec
-  · intro m hm
-    rw [Finset.mem_filter] at hm
-    obtain ⟨k, hk⟩ := hm.2
-    have hd : ∃ k' : ℤ, pentagonal k' = m := ⟨k, hk⟩
-    rw [dif_pos hd]
-    exact hd.choose_spec
-  · intro k _
+lemma abs_coeff_le_one (i : ℕ) : |coeff i (pentagonalSeries ℤ)| ≤ 1 := by
+  by_cases hi : i ∈ Set.range pentagonal
+  · obtain ⟨k, rfl⟩ := hi
     rw [coeff_pentagonalSeries_pentagonal]
-    rfl
+    rcases Int.even_or_odd k with h | h
+    · rw [Int.negOnePow_even _ h]; simp
+    · rw [Int.negOnePow_odd _ h]; simp
+  · rw [coeff_pentagonalSeries_eq_zero _ hi]; simp
 
-private lemma buildETree_mod (limit : ℕ) (hlim : limit ≤ 100000) :
-    ((buildETree limit : ℤ) ≡
-      ∑ m ∈ Finset.range (limit + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m
-      [ZMOD (B : ℤ) ^ (limit + 1)]) := by
-  have hspec := buildERec_spec limit 1 260 (by omega)
-  unfold buildETree
-  rcases hER : buildERec limit 1 260 with ⟨b, ep0, en0⟩
-  rw [hER] at hspec
-  dsimp only
-  set modLim := 1 <<< ((limit + 1) * BITS)
-  have hmodLim : modLim = B ^ (limit + 1) := by
-    have := shiftLeft_mul_BITS 1 (limit + 1)
-    rwa [one_mul] at this
-  have hmodLimZ : (modLim : ℤ) = (B : ℤ) ^ (limit + 1) := by exact_mod_cast hmodLim
-  have hmodLim_pos : 0 < modLim := by rw [hmodLim]; exact pow_pos B_pos _
-  have hep_sh : ep0 <<< (b * BITS) = ep0 * B ^ b := shiftLeft_mul_BITS ep0 b
-  set ep := 1 + ep0 <<< (b * BITS)
-  set en := en0 <<< (b * BITS)
-  have hsub_le : en % modLim ≤ ep + modLim := by
-    have : en % modLim < modLim := Nat.mod_lt _ hmodLim_pos
+lemma pP_inj : Function.Injective pP := fun a c h => by
+  have := pentagonal_injective h
+  exact_mod_cast this
+
+lemma pN_inj : Function.Injective pN := fun a c h => by
+  have := pentagonal_injective h
+  have : (a : ℤ) = c := by linarith
+  exact_mod_cast this
+
+/-- The truncated pentagonal series at `b`, as a sparse sum. -/
+lemma sum_reindex (N J b : ℕ) (hJ1 : N < pentagonal ((J : ℤ) + 1))
+    (hJ2 : N < pentagonal (-((J : ℤ) + 1))) :
+    ∑ i ∈ Finset.range (N + 1), coeff i (pentagonalSeries ℤ) * (b : ℤ) ^ i =
+      ∑ j ∈ Finset.range (J + 1), term N b j := by
+  set P := pentagonalSeries ℤ
+  set A := ((Finset.range (J + 1)).filter (fun j => pP j ≤ N)).image pP
+  set B := ((Finset.range (J + 1)).filter (fun j => 0 < j ∧ pN j ≤ N)).image pN
+  have hA : ∑ j ∈ Finset.range (J + 1), (if pP j ≤ N then sgn j * ((b ^ pP j : ℕ) : ℤ) else 0) =
+      ∑ i ∈ A, coeff i P * (b : ℤ) ^ i := by
+    rw [Finset.sum_image (fun x _ y _ h => pP_inj h), Finset.sum_filter]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    split_ifs <;> simp [P, coeff_pP]
+  have hB : ∑ j ∈ Finset.range (J + 1),
+      (if 0 < j ∧ pN j ≤ N then sgn j * ((b ^ pN j : ℕ) : ℤ) else 0) =
+      ∑ i ∈ B, coeff i P * (b : ℤ) ^ i := by
+    rw [Finset.sum_image (fun x _ y _ h => pN_inj h), Finset.sum_filter]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    split_ifs <;> simp [P, coeff_pN]
+  have hdisj : Disjoint A B := by
+    rw [Finset.disjoint_left]
+    intro i hiA hiB
+    obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 hiA
+    obtain ⟨c, hc, hac⟩ := Finset.mem_image.1 hiB
+    have hc0 := (Finset.mem_filter.1 hc).2.1
+    have h := pentagonal_injective hac
     omega
-  have hcast : (((ep + modLim - en % modLim) % modLim : ℕ) : ℤ) ≡
-      (ep : ℤ) - (en : ℤ) [ZMOD (B : ℤ) ^ (limit + 1)] := by
-    rw [Int.modEq_iff_dvd]
-    have hnat : (((ep + modLim - en % modLim) % modLim : ℕ) : ℤ) =
-        ((ep : ℤ) + (modLim : ℤ) - ((en % modLim : ℕ) : ℤ)) % (modLim : ℤ) := by
-      zify [hsub_le]
-    have henm : ((en % modLim : ℕ) : ℤ) = (en : ℤ) % (modLim : ℤ) := by norm_cast
-    rw [hnat, henm, ← hmodLimZ]
-    have h1 : (((ep : ℤ) + (modLim : ℤ) - (en : ℤ) % (modLim : ℤ)) % (modLim : ℤ)) ≡
-        (ep : ℤ) + (modLim : ℤ) - (en : ℤ) % (modLim : ℤ) [ZMOD (modLim : ℤ)] :=
-      Int.mod_modEq _ _
-    have h2 : (ep : ℤ) + (modLim : ℤ) - (en : ℤ) % (modLim : ℤ) ≡
-        (ep : ℤ) - (en : ℤ) [ZMOD (modLim : ℤ)] := by
-      rw [Int.modEq_iff_dvd]
-      have hdiv : (modLim : ℤ) ∣ (en : ℤ) - (en : ℤ) % (modLim : ℤ) := by
-        rw [← Int.modEq_iff_dvd]; exact Int.mod_modEq (en : ℤ) (modLim : ℤ)
-      have hsum : (modLim : ℤ) ∣ ((en : ℤ) - (en : ℤ) % (modLim : ℤ)) + (modLim : ℤ) :=
-        dvd_add hdiv (dvd_refl (modLim : ℤ))
-      have heqsub : ((ep : ℤ) - (en : ℤ)) - ((ep : ℤ) + (modLim : ℤ) - (en : ℤ) % (modLim : ℤ)) =
-          -(((en : ℤ) - (en : ℤ) % (modLim : ℤ)) + (modLim : ℤ)) := by ring
-      rw [heqsub]
-      exact dvd_neg.mpr hsum
-    exact (h2.symm.trans h1.symm).symm.dvd
-  have heq : (ep : ℤ) - (en : ℤ) =
-      ∑ m ∈ Finset.range (limit + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m := by
-    rw [← sum_pentagonal_eq limit hlim, ← hspec.1]
-    dsimp only [ep, en]
-    rw [hep_sh, shiftLeft_mul_BITS en0 b]
-    push_cast
-    ring
-  rwa [heq] at hcast
-
-private lemma nat_mod_pow_eq_sum_digits (N m : ℕ) :
-    m % B ^ N = ∑ k ∈ Finset.range N, ((m / B ^ k) % B) * B ^ k := by
-  induction N generalizing m with
-  | zero => simp [Nat.mod_one]
-  | succ N ih =>
-    rw [Finset.sum_range_succ']
-    simp only [pow_zero, Nat.div_one]
-    have hstep : ∀ k : ℕ, (m / B ^ (k + 1)) % B * B ^ (k + 1) = ((m / B) / B ^ k % B * B ^ k) * B := by
-      intro k
-      rw [pow_succ', Nat.div_div_eq_div_mul, Nat.mul_comm B (B ^ k)]
-      ring
-    simp_rw [hstep, ← Finset.sum_mul]
-    rw [← ih (m / B)]
-    have hdiv : m % (B ^ N * B) = m % B + B * (m / B % B ^ N) := by
-      have h1 := Nat.mod_lt m B_pos
-      have h2 := Nat.mod_lt (m / B) (pow_pos B_pos N)
-      have hlt : m % B + B * (m / B % B ^ N) < B ^ N * B := by nlinarith
-      have hdm1 := Nat.div_add_mod m B
-      have hdm2 := Nat.div_add_mod (m / B) (B ^ N)
-      have heq : m = (B ^ N * B) * (m / B / B ^ N) + (m % B + B * (m / B % B ^ N)) := by
-        nlinarith
-      conv_lhs => rw [heq]
-      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
-    rw [pow_succ, hdiv]
-    ring
-
-private lemma modEq_of_nat_mul_mod {M E P : ℕ} (h : (E * P) % M = 1) :
-    (E : ℤ) * (P : ℤ) ≡ 1 [ZMOD (M : ℤ)] := by
-  rw [Int.modEq_iff_dvd]
-  have hge : 1 ≤ E * P := by
-    by_contra h0
-    have : E * P = 0 := by omega
-    rw [this, Nat.zero_mod] at h
-    exact Nat.zero_ne_one h
-  have hdm := Nat.div_add_mod (E * P) M
-  rw [h] at hdm
-  have hdmZ : (M : ℤ) * ((E * P / M : ℕ) : ℤ) + 1 = (E : ℤ) * (P : ℤ) := by
-    exact_mod_cast hdm
-  refine ⟨-((E * P / M : ℕ) : ℤ), ?_⟩
-  linarith
-
-private lemma kronecker_digits_eq_partition (limit P : ℕ) (hlim : limit ≤ 100000)
-    (hinv : (buildETree limit * P) % (1 <<< ((limit + 1) * BITS)) = 1)
-    (hbound : ∀ k ≤ limit, digit k P < BOUND) :
-    ∀ k ≤ limit, digit k P = Nat.partitionNumber k := by
-  set pPoly : ℤ⟦X⟧ := PowerSeries.mk fun k => if k ≤ limit then (digit k P : ℤ) else 0
-  let c : ℕ → ℤ := fun n => (pentagonalSeries ℤ * pPoly).coeff n
-  have hc_sum : ∀ n ≤ limit,
-      c n = ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
-        (pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ) := by
-    intro n hn
-    dsimp [c]
-    rw [PowerSeries.coeff_mul]
-    refine Finset.sum_congr rfl fun xy hxy => ?_
-    have hxy' : xy.1 + xy.2 = n := by simpa using hxy
-    simp [pPoly, show xy.2 ≤ limit by omega]
-  have hmodLim : (1 <<< ((limit + 1) * BITS)) = B ^ (limit + 1) := by
-    have := shiftLeft_mul_BITS 1 (limit + 1)
-    rwa [one_mul] at this
-  have hinvM : (buildETree limit : ℤ) * (P : ℤ) ≡ 1 [ZMOD (B : ℤ) ^ (limit + 1)] := by
-    rw [hmodLim] at hinv
-    exact modEq_of_nat_mul_mod hinv
-  have hPmod : (P : ℤ) ≡ ∑ k ∈ Finset.range (limit + 1), (digit k P : ℤ) * (B : ℤ) ^ k
-      [ZMOD (B : ℤ) ^ (limit + 1)] := by
-    have hs := nat_mod_pow_eq_sum_digits (limit + 1) P
-    change P % B ^ (limit + 1) = ∑ k ∈ Finset.range (limit + 1), digit k P * B ^ k at hs
-    have hm := (Int.mod_modEq (P : ℤ) ((B : ℤ) ^ (limit + 1))).symm
-    have hcast : ((P % B ^ (limit + 1) : ℕ) : ℤ) = (P : ℤ) % ((B : ℤ) ^ (limit + 1)) := by
-      norm_cast
-    rw [← hcast, hs] at hm
-    push_cast at hm
-    exact hm
-  have hEmod := buildETree_mod limit hlim
-  have hmul_mod : (∑ m ∈ Finset.range (limit + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m) *
-      (∑ k ∈ Finset.range (limit + 1), (digit k P : ℤ) * (B : ℤ) ^ k) ≡
-      1 [ZMOD (B : ℤ) ^ (limit + 1)] :=
-    (hEmod.symm.mul hPmod.symm).trans hinvM
-  have hprod_mod : (∑ m ∈ Finset.range (limit + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m) *
-      (∑ k ∈ Finset.range (limit + 1), (digit k P : ℤ) * (B : ℤ) ^ k) ≡
-      ∑ n ∈ Finset.range (limit + 1), c n * (B : ℤ) ^ n [ZMOD (B : ℤ) ^ (limit + 1)] := by
-    rw [Finset.sum_mul_sum, ← Finset.sum_product']
-    have hsplit : ∑ x ∈ Finset.range (limit + 1) ×ˢ Finset.range (limit + 1),
-        ((pentagonalSeries ℤ).coeff x.1 * (B : ℤ) ^ x.1) * ((digit x.2 P : ℤ) * (B : ℤ) ^ x.2) ≡
-        ∑ x ∈ (Finset.range (limit + 1) ×ˢ Finset.range (limit + 1)).filter
-          (fun x => x.1 + x.2 ≤ limit),
-        ((pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ)) * (B : ℤ) ^ (x.1 + x.2)
-        [ZMOD (B : ℤ) ^ (limit + 1)] := by
-      open Classical in
-      rw [Finset.sum_filter, Int.modEq_iff_dvd, ← Finset.sum_sub_distrib]
-      refine Finset.dvd_sum fun x _ => Int.modEq_iff_dvd.mp ?_
-      have hterm : ((pentagonalSeries ℤ).coeff x.1 * (B : ℤ) ^ x.1) * ((digit x.2 P : ℤ) * (B : ℤ) ^ x.2) =
-          ((pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ)) * (B : ℤ) ^ (x.1 + x.2) := by
-        rw [pow_add]; ring
-      rw [hterm]
-      split_ifs with hle
-      · exact Int.ModEq.rfl
-      · rw [Int.modEq_zero_iff_dvd]
-        refine dvd_mul_of_dvd_right ?_ _
-        exact pow_dvd_pow (B : ℤ) (by omega)
-    have hgroup_eq : ∑ x ∈ (Finset.range (limit + 1) ×ˢ Finset.range (limit + 1)).filter
-          (fun x => x.1 + x.2 ≤ limit),
-          ((pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ)) * (B : ℤ) ^ (x.1 + x.2) =
-        ∑ n ∈ Finset.range (limit + 1), c n * (B : ℤ) ^ n := by
-      have hgroup : ∑ n ∈ Finset.range (limit + 1), c n * (B : ℤ) ^ n =
-          ∑ n ∈ Finset.range (limit + 1),
-            ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
-              ((pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ)) * (B : ℤ) ^ (x.1 + x.2) := by
-        refine Finset.sum_congr rfl fun n hn => ?_
-        rw [Finset.mem_range] at hn
-        rw [hc_sum n (by omega), Finset.sum_mul]
-        refine Finset.sum_congr rfl fun x hx => ?_
-        have hx' : x.1 + x.2 = n := by simpa using hx
-        rw [hx']
-      have hsig : ∑ sx ∈ (Finset.range (limit + 1)).sigma Finset.HasAntidiagonal.antidiagonal,
-            ((pentagonalSeries ℤ).coeff sx.2.1 * (digit sx.2.2 P : ℤ)) * (B : ℤ) ^ (sx.2.1 + sx.2.2) =
-          ∑ n ∈ Finset.range (limit + 1),
-            ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
-              ((pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ)) * (B : ℤ) ^ (x.1 + x.2) :=
-        (Finset.sum_sigma' (Finset.range (limit + 1)) Finset.HasAntidiagonal.antidiagonal
-          (fun _ x => ((pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ)) * (B : ℤ) ^ (x.1 + x.2))).symm
-      rw [hgroup, ← hsig]
-      refine Finset.sum_nbij' (fun x => ⟨x.1 + x.2, x⟩) (fun sx => sx.2) ?_ ?_ ?_ ?_ ?_
-      · intro x hx
-        rw [Finset.mem_filter] at hx
-        rw [Finset.mem_sigma, Finset.mem_range, Finset.HasAntidiagonal.mem_antidiagonal]
-        exact ⟨Nat.lt_succ_of_le hx.2, rfl⟩
-      · intro sx hsx
-        rw [Finset.mem_sigma, Finset.mem_range, Finset.HasAntidiagonal.mem_antidiagonal] at hsx
-        rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range]
-        exact ⟨⟨by omega, by omega⟩, by omega⟩
-      · intro _ _; rfl
-      · intro sx hsx
-        rw [Finset.mem_sigma, Finset.HasAntidiagonal.mem_antidiagonal] at hsx
-        ext <;> simp [hsx.2]
-      · intro _ _; rfl
-    rw [← hgroup_eq]
-    exact hsplit
-  have hc_mod : ∑ n ∈ Finset.range (limit + 1), c n * (B : ℤ) ^ n ≡ 1 [ZMOD (B : ℤ) ^ (limit + 1)] :=
-    hprod_mod.symm.trans hmul_mod
-  have hc_abs : ∀ n ≤ limit, |c n| ≤ 519 * (BOUND : ℤ) := by
-    intro n hn
-    rw [hc_sum n hn]
-    have hbij : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
-          (pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ) =
-        ∑ k ∈ (Finset.Icc (-259 : ℤ) 259).filter (fun k => pentagonal k ≤ n),
-          Int.negOnePow k * (digit (n - pentagonal k) P : ℤ) := by
-      open Classical in
-      have hflt : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
-            (pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ) =
-          ∑ x ∈ (Finset.HasAntidiagonal.antidiagonal n).filter (fun x => x.1 ∈ Set.range pentagonal),
-            (pentagonalSeries ℤ).coeff x.1 * (digit x.2 P : ℤ) := by
-        rw [Finset.sum_filter]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        split_ifs with hx
-        · rfl
-        · rw [coeff_pentagonalSeries_eq_zero ℤ hx, zero_mul]
-      rw [hflt]
-      refine (Finset.sum_nbij'
-        (fun k => (pentagonal k, n - pentagonal k))
-        (fun x => if h : ∃ k : ℤ, pentagonal k = x.1 then h.choose else 0) ?_ ?_ ?_ ?_ ?_).symm
-      · intro k hk
-        rw [Finset.mem_filter] at hk
-        simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal]
-        exact ⟨Nat.add_sub_of_le hk.2, k, rfl⟩
-      · intro x hx
-        simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at hx
-        obtain ⟨k, hk⟩ := hx.2
-        have hd : ∃ k' : ℤ, pentagonal k' = x.1 := ⟨k, hk⟩
-        rw [dif_pos hd, Finset.mem_filter, Finset.mem_Icc]
-        have hpn : pentagonal hd.choose ≤ n := by rw [hd.choose_spec]; omega
-        refine ⟨?_, hpn⟩
-        by_contra hnot
-        rw [not_and_or, not_le, not_le] at hnot
-        have hgt := pentagonal_large (by omega : 260 ≤ hd.choose ∨ hd.choose ≤ -260)
+  have hterm : ∀ j, term N b j = (if pP j ≤ N then sgn j * ((b ^ pP j : ℕ) : ℤ) else 0) +
+      (if 0 < j ∧ pN j ≤ N then sgn j * ((b ^ pN j : ℕ) : ℤ) else 0) := by
+    intro j; unfold term; split_ifs <;> ring
+  rw [Finset.sum_congr rfl (fun j _ => hterm j), Finset.sum_add_distrib, hA, hB,
+    ← Finset.sum_union hdisj]
+  symm
+  apply Finset.sum_subset
+  · intro i hi
+    rcases Finset.mem_union.1 hi with h | h
+    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 h
+      exact Finset.mem_range.2 (by have := (Finset.mem_filter.1 ha).2; omega)
+    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 h
+      exact Finset.mem_range.2 (by have := (Finset.mem_filter.1 ha).2.2; omega)
+  · intro i hi hni
+    have hiN : i ≤ N := by have := Finset.mem_range.1 hi; omega
+    by_contra hne
+    have hc : coeff i P ≠ 0 := left_ne_zero_of_mul hne
+    have hr : i ∈ Set.range pentagonal := by
+      by_contra h
+      exact hc (coeff_pentagonalSeries_eq_zero _ h)
+    obtain ⟨k, rfl⟩ := hr
+    rcases le_or_gt 0 k with hk | hk
+    · obtain ⟨j, rfl⟩ : ∃ j : ℕ, k = j := ⟨k.toNat, by omega⟩
+      have hjJ : j ≤ J := by
+        by_contra hjJ
+        have := pentagonal_strictMonoOn.monotoneOn (a := (J : ℤ) + 1) (b := (j : ℤ))
+          (by simp only [Set.mem_Ici]; positivity) (by simp) (by omega)
         omega
-      · intro k _
-        have hd : ∃ k' : ℤ, pentagonal k' = pentagonal k := ⟨k, rfl⟩
-        rw [dif_pos hd]
-        exact pentagonal_injective hd.choose_spec
-      · intro x hx
-        simp only [Finset.mem_filter, Finset.HasAntidiagonal.mem_antidiagonal] at hx
-        obtain ⟨k, hk⟩ := hx.2
-        have hd : ∃ k' : ℤ, pentagonal k' = x.1 := ⟨k, hk⟩
-        rw [dif_pos hd]
-        ext
-        · exact hd.choose_spec
-        · dsimp only; rw [hd.choose_spec]; omega
-      · intro k _
-        rw [coeff_pentagonalSeries_pentagonal]
-        rfl
-    rw [hbij]
-    calc
-      |∑ k ∈ (Finset.Icc (-259 : ℤ) 259).filter (fun k => pentagonal k ≤ n),
-          Int.negOnePow k * (digit (n - pentagonal k) P : ℤ)|
-          ≤ ∑ k ∈ (Finset.Icc (-259 : ℤ) 259).filter (fun k => pentagonal k ≤ n),
-              |Int.negOnePow k * (digit (n - pentagonal k) P : ℤ)| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _k ∈ (Finset.Icc (-259 : ℤ) 259).filter (fun k => pentagonal k ≤ n), (BOUND : ℤ) := by
-            refine Finset.sum_le_sum fun k hk => ?_
-            rw [abs_mul]
-            have h1 : |(Int.negOnePow k : ℤ)| = 1 := by
-              rcases Int.units_eq_one_or (Int.negOnePow k) with h | h <;> simp [h]
-            have h2 : |(digit (n - pentagonal k) P : ℤ)| ≤ (BOUND : ℤ) := by
-              rw [abs_of_nonneg (Nat.cast_nonneg _)]
-              exact_mod_cast (hbound (n - pentagonal k) (by omega)).le
-            rw [h1, one_mul]
-            exact h2
-      _ ≤ ∑ _k ∈ Finset.Icc (-259 : ℤ) 259, (BOUND : ℤ) :=
-            Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-              (fun _ _ _ => Nat.cast_nonneg _)
-      _ = 519 * (BOUND : ℤ) := by
-            rw [Finset.sum_const, Int.card_Icc]
-            norm_num
-  have hc_zero : ∀ m ≤ limit, c m = if m = 0 then 1 else 0 := by
-    intro m hm
-    induction m using Nat.strong_induction_on with
-    | h m ih =>
-      have hdvd_sum : (B : ℤ) ^ (m + 1) ∣ ∑ n ∈ Finset.range (limit + 1), c n * (B : ℤ) ^ n - 1 := by
-        have hsub : (B : ℤ) ^ (m + 1) ∣ (B : ℤ) ^ (limit + 1) := pow_dvd_pow _ (by omega)
-        exact hsub.trans (Int.modEq_iff_dvd.mp hc_mod.symm)
-      have hsplit_sum : (∑ n ∈ Finset.range (limit + 1), c n * (B : ℤ) ^ n) ≡
-          (∑ n ∈ Finset.range (m + 1), c n * (B : ℤ) ^ n) [ZMOD (B : ℤ) ^ (m + 1)] := by
-        rw [← Finset.sum_range_add_sum_Ico _ (by omega : m + 1 ≤ limit + 1)]
-        have hhi : (∑ n ∈ Finset.Ico (m + 1) (limit + 1), c n * (B : ℤ) ^ n) ≡
-            0 [ZMOD (B : ℤ) ^ (m + 1)] := by
-          rw [Int.modEq_zero_iff_dvd]
-          refine Finset.dvd_sum fun n hn => ?_
-          rw [Finset.mem_Ico] at hn
-          exact dvd_mul_of_dvd_right (pow_dvd_pow _ hn.1) _
-        have hadd : (∑ n ∈ Finset.range (m + 1), c n * (B : ℤ) ^ n) +
-            ∑ n ∈ Finset.Ico (m + 1) (limit + 1), c n * (B : ℤ) ^ n ≡
-            (∑ n ∈ Finset.range (m + 1), c n * (B : ℤ) ^ n) + 0 [ZMOD (B : ℤ) ^ (m + 1)] :=
-          Int.ModEq.add Int.ModEq.rfl hhi
-        simpa using hadd
-      have hlow : ∑ n ∈ Finset.range (m + 1), c n * (B : ℤ) ^ n ≡ 1 [ZMOD (B : ℤ) ^ (m + 1)] :=
-        hsplit_sum.symm.trans (Int.modEq_iff_dvd.mpr hdvd_sum).symm
-      have int_zero_dvd : ∀ x : ℤ, (B : ℤ) ∣ x → |x| < (B : ℤ) → x = 0 := by
-        intro x ⟨q, hq⟩ hlt
-        rcases eq_or_ne q 0 with rfl | hq0
-        · simp [hq]
-        · exfalso
-          have hq1 : 1 ≤ |q| := Int.one_le_abs hq0
-          have hax : |x| = (B : ℤ) * |q| := by
-            rw [hq, abs_mul, abs_of_pos B_pos_Z]
-          nlinarith [B_pos_Z]
-      rcases m with _ | m'
-      · simp only [zero_add, pow_one, Finset.sum_range_one, pow_zero, mul_one] at hlow
-        have hdvd : (B : ℤ) ∣ c 0 - 1 := Int.modEq_iff_dvd.mp hlow.symm
-        have hlt : |c 0 - 1| < (B : ℤ) := by
-          have := hc_abs 0 (by omega)
-          have hb := bound_mul_lt_B
-          have ha := abs_sub (c 0) 1
-          have h1 : |(1 : ℤ)| = 1 := rfl
-          omega
-        have hcz : c 0 - 1 = 0 := int_zero_dvd (c 0 - 1) hdvd hlt
-        simp [sub_eq_zero.mp hcz]
-      · have hpref : ∑ n ∈ Finset.range (m' + 1), c n * (B : ℤ) ^ n = 1 := by
-          rw [Finset.sum_range_succ']
-          have hrest : ∑ x ∈ Finset.range m', c (x + 1) * (B : ℤ) ^ (x + 1) = 0 := by
-            refine Finset.sum_eq_zero fun x hx => ?_
-            rw [Finset.mem_range] at hx
-            rw [ih (x + 1) (by omega) (by omega), if_neg (by omega), zero_mul]
-          rw [hrest, zero_add, ih 0 (by omega) (by omega), if_pos rfl]
-          simp
-        rw [Finset.sum_range_succ, hpref] at hlow
-        have hdvd : (B : ℤ) ^ (m' + 1 + 1) ∣ c (m' + 1) * (B : ℤ) ^ (m' + 1) := by
-          have := Int.modEq_iff_dvd.mp hlow.symm
-          convert this using 1; ring
-        rw [pow_succ'] at hdvd
-        have hdvd1 : (B : ℤ) ∣ c (m' + 1) := by
-          obtain ⟨q, hq⟩ := hdvd
-          have hnz : (B : ℤ) ^ (m' + 1) ≠ 0 := pow_ne_zero _ B_ne_zero_Z
-          refine ⟨q, ?_⟩
-          apply mul_right_cancel₀ hnz
-          calc
-            c (m' + 1) * (B : ℤ) ^ (m' + 1) = (B : ℤ) * (B : ℤ) ^ (m' + 1) * q := hq
-            _ = (B : ℤ) * q * (B : ℤ) ^ (m' + 1) := by ring
-        have hlt : |c (m' + 1)| < (B : ℤ) := by
-          have := hc_abs (m' + 1) hm
-          have hb := bound_mul_lt_B
-          have hbp : (0 : ℤ) ≤ BOUND := Nat.cast_nonneg _
-          omega
-        exact int_zero_dvd (c (m' + 1)) hdvd1 hlt
+      apply hni
+      apply Finset.mem_union_left
+      exact Finset.mem_image.2 ⟨j, Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hiN⟩, rfl⟩
+    · obtain ⟨c, rfl⟩ : ∃ c : ℕ, k = -(c : ℤ) := ⟨(-k).toNat, by omega⟩
+      have hc0 : 0 < c := by omega
+      have hcJ : c ≤ J := by
+        by_contra hcJ
+        have := pentagonal_strictAntiOn.antitoneOn (a := -(c : ℤ)) (b := -((J : ℤ) + 1))
+          (by simp only [Set.mem_Iic]; omega) (by simp only [Set.mem_Iic]; omega) (by omega)
+        omega
+      apply hni
+      apply Finset.mem_union_right
+      exact Finset.mem_image.2
+        ⟨c, Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), hc0, hiN⟩, rfl⟩
+
+/- Reading coefficients off as digits -/
+
+lemma digits_aux (b : ℤ) (hb : 0 < b) : ∀ (L : ℕ) (d : ℕ → ℤ), (∀ i < L, 0 ≤ d i ∧ d i < b) →
+    0 ≤ ∑ i ∈ Finset.range L, d i * b ^ i ∧ ∑ i ∈ Finset.range L, d i * b ^ i < b ^ L ∧
+      ∀ m < L, (∑ i ∈ Finset.range L, d i * b ^ i) / b ^ m % b = d m := by
+  intro L
+  induction L with
+  | zero => intro d _; simp
+  | succ L ih =>
+    intro d hd
+    obtain ⟨h0, h1, h2⟩ := ih (fun i => d (i + 1)) (fun i hi => hd (i + 1) (by omega))
+    set S := ∑ i ∈ Finset.range L, d (i + 1) * b ^ i
+    have hsum : ∑ i ∈ Finset.range (L + 1), d i * b ^ i = d 0 + b * S := by
+      rw [Finset.sum_range_succ', Finset.mul_sum]
+      simp only [pow_succ, pow_zero, mul_one]
+      rw [add_comm]
+      congr 1
+      refine Finset.sum_congr rfl fun i _ => ?_
+      ring
+    obtain ⟨hd0, hd1⟩ := hd 0 (by omega)
+    rw [hsum]
+    refine ⟨by positivity, ?_, ?_⟩
+    · have : S ≤ b ^ L - 1 := by omega
+      calc d 0 + b * S ≤ (b - 1) + b * (b ^ L - 1) := by nlinarith
+        _ = b ^ (L + 1) - 1 := by ring
+        _ < b ^ (L + 1) := by omega
+    · intro m hm
+      rcases m with _ | m
+      · rw [pow_zero, Int.ediv_one, Int.add_mul_emod_self_left]
+        exact Int.emod_eq_of_lt hd0 hd1
+      · have hdiv : (d 0 + b * S) / b = S := by
+          rw [Int.add_mul_ediv_left _ _ hb.ne', Int.ediv_eq_zero_of_lt hd0 hd1, zero_add]
+        rw [pow_succ', ← Int.ediv_ediv_of_nonneg hb.le, hdiv]
+        exact h2 m (by omega)
+
+/- The generating function -/
+
+lemma partitionNumber_eq_card (n : ℕ) :
+    (Nat.partitionNumber n : ℤ) = ((Nat.Partition.restricted n (fun _ => True)).card : ℤ) := by
+  simp [Nat.partitionNumber, Nat.Partition.restricted]
+
+lemma gf : PowerSeries.mk (fun n => (Nat.partitionNumber n : ℤ)) * pentagonalSeries ℤ = 1 := by
+  have h1 : PowerSeries.mk (fun n => (Nat.partitionNumber n : ℤ)) =
+      PowerSeries.mk (fun n => ((Nat.Partition.restricted n (fun _ => True)).card : ℤ)) := by
+    ext n
+    simp only [coeff_mk]
+    exact partitionNumber_eq_card n
+  rw [h1, Nat.Partition.powerSeriesMk_card_restricted_eq_tprod ℤ (fun _ => True),
+    ← tprod_one_sub_X_pow ℤ,
+    ← (Nat.Partition.multipliable_powerSeriesMk_card_restricted ℤ (fun _ => True)).tprod_mul
+      (multipliable_one_sub_X_pow ℤ)]
+  simp only [↓reduceIte, pow_mul]
+  conv in fun b ↦ _ =>
+    ext b
+    rw [tsum_pow_mul_one_sub_of_constantCoeff_eq_zero (by simp)]
+  exact tprod_one
+
+lemma eval_trunc_gen (f : PowerSeries ℤ) (N : ℕ) (x : ℤ) :
+    (trunc (N + 1) f).eval x = ∑ i ∈ Finset.range (N + 1), coeff i f * x ^ i := by
+  rw [Polynomial.eval_eq_sum_range' (natDegree_trunc_lt _ N)]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [coeff_trunc, if_pos (Finset.mem_range.1 hi)]
+
+/-- The truncated generating function times the truncated pentagonal series is `1` modulo
+`b ^ (N + 1)`, after substituting `X = b`. -/
+lemma kronecker_inverse (N : ℕ) (b : ℤ) :
+    b ^ (N + 1) ∣ (∑ i ∈ Finset.range (N + 1), (Nat.partitionNumber i : ℤ) * b ^ i) *
+      (∑ i ∈ Finset.range (N + 1), coeff i (pentagonalSeries ℤ) * b ^ i) - 1 := by
+  set PG := PowerSeries.mk (fun n => (Nat.partitionNumber n : ℤ)) with hPG
+  have hcoef : ∀ d < N + 1,
+      (trunc (N + 1) PG * trunc (N + 1) (pentagonalSeries ℤ) - 1).coeff d = 0 := by
+    intro d hd
+    have h := trunc_trunc_mul_trunc (n := N + 1) PG (pentagonalSeries ℤ)
+    rw [gf, trunc_one] at h
+    have h' := congrArg (fun q : Polynomial ℤ => q.coeff d) h
+    simp only [coeff_trunc, if_pos hd, ← Polynomial.coe_mul, Polynomial.coeff_coe] at h'
+    rw [Polynomial.coeff_sub, h', sub_self]
+  have hdvd := Polynomial.eval_dvd (x := b) (Polynomial.X_pow_dvd_iff.mpr hcoef)
+  simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_mul,
+    Polynomial.eval_one, eval_trunc_gen] at hdvd
+  simpa [hPG] using hdvd
+
+theorem next_bound (k D : ℕ) (small : ∀ i < k, Nat.partitionNumber i < D) :
+    Nat.partitionNumber k ≤ k * D + 1 := by
+  let P := PowerSeries.mk (fun n => (Nat.partitionNumber n : ℤ))
+  let E := pentagonalSeries ℤ
+  have h := congrArg (coeff k) (show P * E = 1 from gf)
+  rw [coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => coeff i P * coeff j E),Finset.sum_range_succ,coeff_one] at h
+  have c : coeff 0 E = 1 := by
+    simpa [pP,sgn,pentagonal] using coeff_pP 0
+  simp only [P,coeff_mk,Nat.sub_self,c,mul_one] at h
+  have bound : -(k:ℤ)*D ≤ ∑ i ∈ Finset.range k,
+      (Nat.partitionNumber i : ℤ) * coeff (k-i) E := by
+    have b (i : ℕ) (hi : i ∈ Finset.range k) :
+        -(D:ℤ) ≤ (Nat.partitionNumber i : ℤ) * coeff (k-i) E := by
+      have low : (-1:ℤ) ≤ coeff (k-i) E := (abs_le.mp (abs_coeff_le_one (k-i))).1
+      have less := small i (Finset.mem_range.mp hi)
+      have nn := Int.natCast_nonneg (Nat.partitionNumber i)
+      nlinarith
+    simpa [Finset.sum_const] using (Finset.sum_le_sum b)
+  have hi : (Nat.partitionNumber k : ℤ) ≤ (k:ℤ)*D + 1 := by
+    split at h <;> linarith
+  exact_mod_cast hi
+
+lemma mod_pow_digit (b y h m : ℕ) (hm : m < h) : y % b ^ h / b ^ m % b = y / b ^ m % b := by
+  have e : b ^ h = b ^ m * b ^ (h - m) := by rw [← pow_add, Nat.add_sub_of_le hm.le]
+  rw [e, Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd _ (dvd_pow_self b (by omega))]
+
+/-- It suffices to control the prefix ending at the digit being read. -/
+lemma prefix_digit (b N k y : ℕ) (pos : 0 < b) (le : k ≤ N)
+    (d : ℕ → ℕ)
+    (cong : (∑ i ∈ Finset.range (N+1), d i * b^i) ≡ y [MOD b^(N+1)])
+    (small : ∀ i ≤ k, d i < b) : y / b^k % b = d k := by
+  have same := cong.of_dvd (pow_dvd_pow b (Nat.succ_le_succ le))
+  rw [← Finset.sum_range_add_sum_Ico _ (Nat.succ_le_succ le)] at same
+  have multiple : b^(k+1) ∣ ∑ i ∈ Finset.Ico (k+1) (N+1), d i * b^i := by
+    apply Finset.dvd_sum
+    intro i h
+    exact dvd_mul_of_dvd_right (pow_dvd_pow b (Finset.mem_Ico.mp h).1) _
+  have pref : (∑ i ∈ Finset.range (k+1), d i * b^i) ≡ y [MOD b^(k+1)] := by
+    exact (Nat.ModEq.add_left _ (Nat.modEq_zero_iff_dvd.mpr multiple)).symm.trans same
+  let z := ∑ i ∈ Finset.range (k+1), d i * b^i
+  have read := (digits_aux (b:ℤ) (by exact_mod_cast pos) (k+1) (fun i => (d i:ℤ))
+    (fun i hi => ⟨Int.natCast_nonneg _,by exact_mod_cast small i (by omega)⟩)).2.2
+      k (Nat.lt_succ_self _)
+  have dig : z / b^k % b = d k := by
+    apply Int.ofNat_inj.mp
+    unfold z
+    push_cast
+    exact read
+  rw [← mod_pow_digit b y (k+1) k (by omega),← pref,
+    mod_pow_digit b z (k+1) k (by omega)]
+  exact dig
+
+theorem unpack (b D N y : ℕ) (cong : (∑ i ∈ Finset.range (N+1),
+      Nat.partitionNumber i * b^i) ≡ y [MOD b^(N+1)])
+    (margin : N*D + 1 < b) (cert : ∀ i ≤ N, y/b^i%b < D) :
+    ∀ k ≤ N, y/b^k%b = Nat.partitionNumber k := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    intro le
+    apply prefix_digit b N k y (by omega) le _ cong
+    intro i hi
+    have prev (j) (hj : j < i) : Nat.partitionNumber j < D := by
+      rw [← ih j (by omega) (by omega)]
+      exact cert j (by omega)
+    apply lt_of_le_of_lt (next_bound i D prev)
+    exact lt_of_le_of_lt (Nat.add_le_add_right (Nat.mul_le_mul_right D (hi.trans le)) _) margin
+
+/-- A bit is set precisely on the square residues used by the test.
+The proof only requires that a square can never fail this test. -/
+def may (m mask d : ℕ) : Bool := mask.testBit (d%m)
+
+def possible (d : ℕ) : Bool :=
+  may 960 0x200000200001002000002000202000200001200010002000002000203000200000210000002010002000202000211000200000002001002000212000200000200001002010003000202000201001200000002000002010202000200000210000002000003000202000210000200010002001002010213 d &&
+  may 1001 0x91000042002418a0100488110018014064010200108800c00301280c18228042020058004020411100102002400a100400a81021800408408032010085040030608001902a402000008184240401120140000014013044828002000100c0088324108050800807200809002442060010190260010122041002c14213 d &&
+  may 323 0x20853400e2003c1816880a4221020401898041b02232116400bc8857020aa301500828c58460b0213 d &&
+  may 667 0x5000b0a6224144150209298011590a448a0448240812d002319080038044408081a205231d0226380081780900884230200663c100d38289078430480866a204c53c000a384011708640814c52001823812253 d &&
+  may 1147 0x10180432240a842240741e00108a30b100d459120000a6e484402d0104a211801907100408896800700ec88022113000001a1202a000e48511884106a098021d07252010892a08100e4c9068043820c04022432056200611a0c108a0d9920847a62438022c0065021080aa2d1001445970002866c08401c1400e211a921041002418870840240c9c002835212010693 d &&
+  may 1763 0x24802800c536300600c4a2102040731498040819328a088000ce430100046d82002006079941080191e420a50008366016a006431822502068981488001c0e029018832304420a003000800522088118018840c0a50185803016a026b100035022540000a8109ac40814109b4001220e43230034050249400a83994ca00141c52030002026e1302100435c84142028ba840ac41c1f6201480223a20221003459c048020a8ca00d0041d07000a0803a38211031050414a01020c80a9418c40505620a488382a40323104058820960008d014da44050a020b1082a10613 d &&
+  may 2491 0x350004029b084a2606203410504c1003002080902a8098015090351c0080a324e03ae00406498425c2020012a9290430190153490860004c06ba00502c0440740020d9301200025192610190042204a25800004280c4b2c0020511a12d8401102241190828100087280054408c0e38000888020070425090703100868304ea01800d4688945400008990a1aa80240305030d0002300aa5380090088147680120c0080eb84251a20420708222446033010c4280c08180180490a14c04000b24419a0062064ca72c100020184d3820a819009668435180440cb00603240260610842c95033020a8192a98180151204135c08402204a5ba0044041d072c0100103a8c38421010011560822140c80aa10c42880460401a009120230024130643810808360ca71c00c068944538202001188628430130302d3 d &&
+  may 3599 0x60000212108a442441000432446021086040a40a211181000a050859009401824029238046c0305081013602500206940008d01b1081308010ca01400038210292440c4207cd201420a40060386840a51521080931480520b001804798002046c020607400000a18060712e48400591001b09c14800242101c4090a100044006ce22452804806071600a6900a10c033989510204208105980b9050002048e620748280020e066402c0100041f218909a2020100e119080412402064c0246208d0800b1e44261142100051d011980b2000124b9099446801028670066825882010a2406511300800258901a280210205282914544410502125408ac0040280402e415310c0900811d22b20183420128b014c4001850216688c8820c92800a10431001e29400582222181e30801245004104c92002002c886021cc080411a004113c4940a096218381b10a0404c0105c4700500840800e826482814b1041731084900a40103a38923000404301cd40512000806088ee02cd0010000435411c2000218323b909b0420420781504468a50000788e4a25052004132441512220008187212b805240002cf105540a98000906c0aec0581081431c05520362100a59923b d
+
+def limit : ℕ := 2^1152
+
+def okSq (d : ℕ) : Bool :=
+  decide (d < limit) && (d == 1 || !(possible d))
+
+theorem sieve_sound (m mask : ℕ) (positive : 0 < m)
+    (checked : (List.range m).all (fun t => may m mask (t^2)) = true)
+    (a : ℕ) : may m mask (a^2) = true := by
+  have test := List.all_eq_true.mp checked (a % m) (List.mem_range.mpr (Nat.mod_lt a positive))
+  unfold may at *
+  rwa [Nat.pow_mod]
+
+theorem square_passes (a : ℕ) : possible (a^2) = true := by
+  unfold possible
+  simp only [Bool.and_eq_true]
+  repeat' first | constructor | exact sieve_sound _ _ (by decide) (by decide +kernel) a
+
+lemma nonsquare_of_ok (d : ℕ) (h : okSq d = true) :
+    d < limit ∧ ¬ ∃ c : ℕ, 1 < c ∧ c ^ 2 = d := by
+  simp only [okSq,Bool.and_eq_true,decide_eq_true_eq,Bool.or_eq_true,beq_iff_eq] at h
+  refine ⟨h.1,?_⟩
+  rintro ⟨c,hc,rfl⟩
+  rcases h.2 with small | notok
+  · nlinarith
+  · simp [square_passes] at notok
+
+def newt (e : ℤ) (b N : ℕ) : ℕ → ℕ → ℤ → ℤ
+  | 0, _, y => y
+  | s + 1, m, y =>
+    let m' := min (2 * m) (N + 1)
+    let M : ℤ := ((b ^ m' : ℕ) : ℤ)
+    newt e b N s m' (y * (2 - e % M * y) % M)
+
+def N0 : ℕ := 100000
+
+/-- The number of pentagonal index pairs below the degree. -/
+def J0 : ℕ := 258
+
+/-- The base of the substitution. -/
+def bb : ℕ := 2 ^ 1184
+
+/-- `E(bb)`, the truncated pentagonal series at `bb`. -/
+def Ev : ℤ := (node N0 bb 20 0 (J0 + 1)).1 * ((bb ^ (node N0 bb 20 0 (J0 + 1)).2 : ℕ) : ℤ)
+
+/-- The modulus `bb ^ (N0 + 1)`. -/
+def BB : ℤ := ((bb ^ (N0 + 1) : ℕ) : ℤ)
+
+/-- The inverse of `E(bb)` modulo `BB`. -/
+def xinv : ℤ := newt Ev bb N0 17 1 1
+
+def chk (b f : ℕ) : ℕ → ℕ → Bool :=
+  Nat.rec (motive:=fun _ => ℕ → ℕ → Bool) (fun _ _ => false)
+    (fun _ prev len y =>
+      if len ≤ 1 then okSq (y % b)
+      else
+        let l := len/2
+        let p := b^l
+        prev l (y%p) && prev (len-l) (y/p)) f
+
+def invOK : Bool :=
+  decide (0 ≤ xinv) && decide (xinv < BB) && decide (Ev*xinv % BB = 1)
+
+def segment (i : ℕ) : Bool :=
+  let lo := i*6251
+  let len := min 6251 (N0+1-lo)
+  chk bb 16 len ((xinv.toNat / bb^lo) % bb^len)
+
+lemma chk_spec (b : ℕ) : ∀ f len y, chk b f len y = true →
+    ∀ m < len, okSq (y / b ^ m % b) = true := by
+  intro f
+  induction f with
+  | zero => intro len y h; simp [chk] at h
+  | succ f ih =>
+    intro len y h m hm
+    simp only [chk] at h
+    split_ifs at h with hl
+    · obtain rfl : m = 0 := by omega
+      simpa using h
+    · rw [Bool.and_eq_true] at h
+      obtain ⟨h1, h2⟩ := h
+      by_cases hmh : m < len / 2
+      · have := ih _ _ h1 m hmh
+        rwa [mod_pow_digit b y (len / 2) m hmh] at this
+      · have := ih _ _ h2 (m - len / 2) (by omega)
+        rwa [Nat.div_div_eq_div_mul, ← pow_add, Nat.add_sub_of_le (by omega)] at this
+
+theorem coverage (table : ∀ i : Fin 16, segment i.val = true) :
+    ∀ k ≤ N0, okSq (xinv.toNat / bb^k % bb) = true := by
   intro k hk
-  set partSeries : ℤ⟦X⟧ := PowerSeries.mk fun n => (Nat.partitionNumber n : ℤ)
-  have hleft : (partSeries * (pentagonalSeries ℤ * pPoly)).coeff k = (digit k P : ℤ) := by
-    rw [← mul_assoc, mul_comm partSeries (pentagonalSeries ℤ),
-      pentagonalSeries_mul_partitionSeries, one_mul]
-    simp [pPoly, hk]
-  have hright : (partSeries * (pentagonalSeries ℤ * pPoly)).coeff k = (Nat.partitionNumber k : ℤ) := by
-    rw [PowerSeries.coeff_mul]
-    have hmatch : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal k,
-          partSeries.coeff x.1 * (pentagonalSeries ℤ * pPoly).coeff x.2 =
-        ∑ x ∈ Finset.HasAntidiagonal.antidiagonal k, partSeries.coeff x.1 * (1 : ℤ⟦X⟧).coeff x.2 := by
-      refine Finset.sum_congr rfl fun x hx => ?_
-      have hx' : x.1 + x.2 = k := by simpa using hx
-      have hcx : (pentagonalSeries ℤ * pPoly).coeff x.2 = c x.2 := rfl
-      rw [hcx, hc_zero x.2 (by omega), coeff_one]
-    rw [hmatch, ← PowerSeries.coeff_mul, mul_one]
-    simp [partSeries]
-  exact Nat.cast_injective (hleft.symm.trans hright)
+  let i : Fin 16 := ⟨k/6251, by unfold N0 at hk;omega⟩
+  have h := table i
+  let lo := i.val*6251
+  let len := min 6251 (N0+1-lo)
+  have le : lo ≤ k := Nat.div_mul_le_self k 6251
+  have lt : k-lo < len := by
+    dsimp [lo,len,i]
+    omega
+  have s := chk_spec bb 16 len ((xinv.toNat / bb^lo) % bb^len) h (k-lo) lt
+  rw [mod_pow_digit _ _ _ _ lt,Nat.div_div_eq_div_mul,← pow_add,Nat.add_sub_of_le le] at s
+  exact s
 
-private lemma nat_mod_mul_div (P a c : ℕ) (ha : 0 < a) (hc : 0 < c) :
-    (P % (a * c)) / a = (P / a) % c := by
-  have h1 := Nat.div_add_mod P a
-  have h2 := Nat.div_add_mod (P / a) c
-  have hmod1 : P % a < a := Nat.mod_lt _ ha
-  have hmod2 : (P / a) % c < c := Nat.mod_lt _ hc
-  have hlt : a * ((P / a) % c) + P % a < a * c := by nlinarith
-  have heq : P = (a * c) * ((P / a) / c) + (a * ((P / a) % c) + P % a) := by nlinarith
-  conv_lhs => rw [heq, Nat.mul_add_mod, Nat.mod_eq_of_lt hlt, Nat.mul_add_div ha,
-    Nat.div_eq_of_lt hmod1, add_zero]
+lemma bb_pos : 1 < bb := by decide +kernel
 
-private lemma inv_mod_unique (lo hi P1 P2 : ℕ) (hle : lo ≤ hi) (hhi : hi ≤ 100000)
-    (hinv1 : (buildETree lo * P1) % (1 <<< ((lo + 1) * BITS)) = 1)
-    (hinv2 : (buildETree hi * P2) % (1 <<< ((hi + 1) * BITS)) = 1) :
-    ∀ k ≤ lo, digit k P1 = digit k P2 := by
-  have hm1 : 1 <<< ((lo + 1) * BITS) = B ^ (lo + 1) := by
-    have := shiftLeft_mul_BITS 1 (lo + 1); rwa [one_mul] at this
-  have hm2 : 1 <<< ((hi + 1) * BITS) = B ^ (hi + 1) := by
-    have := shiftLeft_mul_BITS 1 (hi + 1); rwa [one_mul] at this
-  have hE1 : (buildETree lo : ℤ) ≡
-      ∑ m ∈ Finset.range (lo + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m
-      [ZMOD (B : ℤ) ^ (lo + 1)] := buildETree_mod lo (by omega)
-  have hE2 : (buildETree hi : ℤ) ≡
-      ∑ m ∈ Finset.range (hi + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m
-      [ZMOD (B : ℤ) ^ (lo + 1)] := by
-    have h := buildETree_mod hi hhi
-    exact Int.ModEq.of_dvd (pow_dvd_pow _ (by omega)) h
-  have hEsame : (buildETree lo : ℤ) ≡ (buildETree hi : ℤ) [ZMOD (B : ℤ) ^ (lo + 1)] := by
-    refine hE1.trans (Int.ModEq.trans ?_ hE2.symm)
-    rw [← Finset.sum_range_add_sum_Ico _ (by omega : lo + 1 ≤ hi + 1)]
-    have hhi0 : ∑ m ∈ Finset.Ico (lo + 1) (hi + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m ≡
-        0 [ZMOD (B : ℤ) ^ (lo + 1)] := by
-      rw [Int.modEq_zero_iff_dvd]
-      refine Finset.dvd_sum fun m hm => ?_
-      rw [Finset.mem_Ico] at hm
-      exact dvd_mul_of_dvd_right (pow_dvd_pow _ hm.1) _
-    have hadd : (∑ m ∈ Finset.range (lo + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m) +
-        ∑ m ∈ Finset.Ico (lo + 1) (hi + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m ≡
-        (∑ m ∈ Finset.range (lo + 1), (pentagonalSeries ℤ).coeff m * (B : ℤ) ^ m) + 0
-        [ZMOD (B : ℤ) ^ (lo + 1)] :=
-      Int.ModEq.add Int.ModEq.rfl hhi0
-    simpa using hadd
-  have hi1 : (buildETree lo : ℤ) * (P1 : ℤ) ≡ 1 [ZMOD (B : ℤ) ^ (lo + 1)] := by
-    rw [hm1] at hinv1
-    exact modEq_of_nat_mul_mod hinv1
-  have hi2 : (buildETree hi : ℤ) * (P2 : ℤ) ≡ 1 [ZMOD (B : ℤ) ^ (lo + 1)] := by
-    rw [hm2] at hinv2
-    have h := modEq_of_nat_mul_mod hinv2
-    exact Int.ModEq.of_dvd (pow_dvd_pow _ (by omega)) h
-  have hP1P2 : (P1 : ℤ) ≡ (P2 : ℤ) [ZMOD (B : ℤ) ^ (lo + 1)] := by
+lemma Ev_eq : Ev = ∑ i ∈ Finset.range (N0 + 1), coeff i (pentagonalSeries ℤ) * (bb : ℤ) ^ i := by
+  have h := node_spec N0 bb 20 0 (J0 + 1)
+  simp only [zero_add] at h
+  unfold Ev
+  rw [sum_reindex N0 J0 bb (by decide) (by decide)]
+  exact h
+
+theorem real_partition (hInv : invOK = true) (good : ∀ k ≤ N0, okSq (xinv.toNat / bb^k % bb) = true)
+    (k : ℕ) (hk : k ≤ N0) :
+    ¬ ∃ c : ℕ, 1 < c ∧ c ^ 2 = Nat.partitionNumber k := by
+  simp only [invOK,Bool.and_eq_true,decide_eq_true_eq] at hInv
+  obtain ⟨⟨h0,_⟩,h2⟩ := hInv
+  have hx : (xinv.toNat : ℤ) = xinv := Int.toNat_of_nonneg h0
+  have hBB : BB = (bb : ℤ) ^ (N0 + 1) := by rw [BB,Nat.cast_pow]
+  have hB1 : (1 : ℤ) < BB := by
+    rw [BB]
+    exact_mod_cast Nat.one_lt_pow (by norm_num [N0]) bb_pos
+  let P := ∑ i ∈ Finset.range (N0+1), (Nat.partitionNumber i : ℤ) * (bb:ℤ)^i
+  have e1 : P * Ev ≡ 1 [ZMOD BB] := by
+    rw [hBB,Ev_eq]
+    exact (Int.modEq_iff_dvd.mpr (kronecker_inverse N0 bb)).symm
+  have e2 : Ev * xinv ≡ 1 [ZMOD BB] := by
+    unfold Int.ModEq
+    rw [h2,Int.emod_eq_of_lt (by norm_num) hB1]
+  have e3 : P ≡ xinv [ZMOD BB] := by
     calc
-      (P1 : ℤ) ≡ (P1 : ℤ) * 1 [ZMOD (B : ℤ) ^ (lo + 1)] := by simp
-      _ ≡ (P1 : ℤ) * ((buildETree hi : ℤ) * (P2 : ℤ)) [ZMOD (B : ℤ) ^ (lo + 1)] :=
-          Int.ModEq.mul_left _ hi2.symm
-      _ = ((buildETree hi : ℤ) * (P1 : ℤ)) * (P2 : ℤ) := by ring
-      _ ≡ ((buildETree lo : ℤ) * (P1 : ℤ)) * (P2 : ℤ) [ZMOD (B : ℤ) ^ (lo + 1)] :=
-          Int.ModEq.mul_right _ (Int.ModEq.mul_right _ hEsame.symm)
-      _ ≡ 1 * (P2 : ℤ) [ZMOD (B : ℤ) ^ (lo + 1)] := Int.ModEq.mul_right _ hi1
-      _ = (P2 : ℤ) := one_mul _
-  have hPeq : P1 % B ^ (lo + 1) = P2 % B ^ (lo + 1) := by
-    have hz : ((P1 % B ^ (lo + 1) : ℕ) : ℤ) = ((P2 % B ^ (lo + 1) : ℕ) : ℤ) := by
-      push_cast
-      exact Int.ModEq.eq hP1P2
-    exact Nat.cast_injective hz
-  intro k hk
-  dsimp [digit]
-  have hmod_div : ∀ P : ℕ, (P / B ^ k) % B = ((P % B ^ (lo + 1)) / B ^ k) % B := by
-    intro P
-    have hsplit : B ^ (lo + 1) = B ^ k * (B * B ^ (lo - k)) := by
-      rw [← pow_succ', ← pow_add, show k + (lo - k + 1) = lo + 1 by omega]
-    rw [hsplit, nat_mod_mul_div P (B ^ k) (B * B ^ (lo - k)) (pow_pos B_pos _)
-      (Nat.mul_pos B_pos (pow_pos B_pos _))]
-    symm
-    exact Nat.mod_mul_right_mod _ _ _
-  rw [hmod_div P1, hmod_div P2, hPeq]
+      P = P * 1 := (mul_one _).symm
+      _ ≡ P * (Ev * xinv) [ZMOD BB] := (e2.mul_left P).symm
+      _ = (P * Ev) * xinv := (mul_assoc _ _ _).symm
+      _ ≡ 1 * xinv [ZMOD BB] := e1.mul_right xinv
+      _ = xinv := one_mul _
+  have congr : (∑ i ∈ Finset.range (N0+1), Nat.partitionNumber i * bb^i)
+      ≡ xinv.toNat [MOD bb^(N0+1)] := by
+    apply Int.natCast_modEq_iff.mp
+    rw [hx,← show BB = ((bb^(N0+1) : ℕ):ℤ) from rfl]
+    push_cast
+    exact e3
+  have margin : N0 * limit + 1 < bb := by unfold bb N0 limit;decide +kernel
+  have eq := unpack bb limit N0 xinv.toNat congr margin
+    (fun i hi => (nonsquare_of_ok _ (good i hi)).1) k hk
+  rw [← eq]
+  exact (nonsquare_of_ok _ (good k hk)).2
 
-private def checkBoundLeaf (Bval bound : Nat) : Nat → Nat → Bool
-  | 0, _ => true
-  | len + 1, v =>
-    if (v % Bval) < bound then checkBoundLeaf Bval bound len (v / Bval) else false
+theorem inv_true : invOK = true := by decide +kernel
 
-private def checkBoundTree (Bval bound : Nat) : Nat → Nat → Nat → Bool
-  | 0, len, v => checkBoundLeaf Bval bound len v
-  | d + 1, len, v =>
-    if len ≤ 16 then checkBoundLeaf Bval bound len v
-    else
-      let half := len / 2
-      let splitPow := 1 <<< (half * BITS)
-      checkBoundTree Bval bound d half (v % splitPow) &&
-      checkBoundTree Bval bound d (len - half) (v / splitPow)
+set_option maxHeartbeats 1500000 in
+theorem segments : ∀ i : Fin 16, segment i.val = true := by
+  intro i
+  fin_cases i <;> decide +kernel
 
-private lemma checkBoundLeaf_sound (len : Nat) (v k : Nat)
-    (hk : k < len) (h : checkBoundLeaf B BOUND len v = true) :
-    digit k v < BOUND := by
-  induction len generalizing v k with
-  | zero => omega
-  | succ len ih =>
-    unfold checkBoundLeaf at h
-    rw [ite_eq_iff] at h
-    rcases h with ⟨hlt, hrest⟩ | ⟨_, hbad⟩
-    · rcases k with _ | k'
-      · simpa [digit] using hlt
-      · have hsub := ih (v / B) k' (by omega) hrest
-        simpa [digit, pow_succ', Nat.div_div_eq_div_mul] using hsub
-    · contradiction
+/-- The finite theorem also covers the earlier range from 0 to 5000. -/
+theorem no_square (k : ℕ) (hk : k ≤ 100000) :
+    ¬ ∃ b : ℕ, 1 < b ∧ b^2 = Nat.partitionNumber k :=
+  real_partition inv_true (coverage segments) k hk
 
-private lemma checkBoundTree_sound (d len v k : Nat)
-    (hk : k < len) (h : checkBoundTree B BOUND d len v = true) :
-    digit k v < BOUND := by
-  induction d generalizing len v k with
-  | zero => exact checkBoundLeaf_sound len v k hk h
-  | succ d ih =>
-    unfold checkBoundTree at h
-    split_ifs at h with hle
-    · exact checkBoundLeaf_sound len v k hk h
-    · set half := len / 2
-      have hsplitPow : 1 <<< (half * BITS) = B ^ half := by
-        have := shiftLeft_mul_BITS 1 half; rwa [one_mul] at this
-      rw [Bool.and_eq_true, hsplitPow] at h
-      by_cases hkh : k < half
-      · have hL := ih half (v % B ^ half) k hkh h.1
-        dsimp [digit] at hL ⊢
-        have hsplit : B ^ half = B ^ k * (B * B ^ (half - 1 - k)) := by
-          rw [← pow_succ', ← pow_add, show k + (half - 1 - k + 1) = half by omega]
-        rw [hsplit, nat_mod_mul_div v (B ^ k) (B * B ^ (half - 1 - k)) (pow_pos B_pos _)
-          (Nat.mul_pos B_pos (pow_pos B_pos _)), Nat.mod_mul_right_mod] at hL
-        exact hL
-      · have hR := ih (len - half) (v / B ^ half) (k - half) (by omega) h.2
-        dsimp [digit] at hR ⊢
-        rw [Nat.div_div_eq_div_mul, ← pow_add, show half + (k - half) = k by omega] at hR
-        exact hR
+end PartitionRange
 
-private def M1 : Nat := 152125131763605
-private def M2 : Nat := 1833822011059
-
-private def bitAt (mask idx : Nat) : Bool :=
-  (mask / (2 ^ idx)) % 2 == 1
-
-private def hasQNR1 (r : Nat) : Bool :=
-  bitAt 38660806374928341274292503084524 (r % 105) ||
-  bitAt 11138034673498437266891858553180686361996772 (r % 143) ||
-  bitAt 12746459281707735302849066773921167440748259283708916205420915412293451069654587074055938401172972 (r % 323) ||
-  bitAt 8047776 (r % 23) ||
-  bitAt 204397836 (r % 29) ||
-  bitAt 1843574856 (r % 31) ||
-  bitAt 41370444132 (r % 37) ||
-  bitAt 328519579848 (r % 41)
-
-private def hasQNR2 (r : Nat) : Bool :=
-  bitAt 5117392458156 (r % 43) ||
-  bitAt 136111353015328 (r % 47) ||
-  bitAt 3697175711994156 (r % 53) ||
-  bitAt 420134283961986372 (r % 59) ||
-  bitAt 642916798280633796 (r % 61) ||
-  bitAt 85765845717156641196 (r % 67) ||
-  bitAt 2341131200001827039360 (r % 71)
-
-private def hasQNR (d : Nat) : Bool :=
-  hasQNR1 (d % M1) || hasQNR2 (d % M2)
-
-private lemma bitAt_sound (q M mask : Nat) (hqpos : 0 < q) (hdvd : q ∣ M)
-    (hmask : ∀ x : Nat, x < q → bitAt mask ((x * x) % q) = false)
-    (d : Nat) (hb : bitAt mask ((d % M) % q) = true) :
-    ¬ ∃ b : Nat, b ^ 2 = d := by
-  rintro ⟨b, rfl⟩
-  have hmod : (b ^ 2 % M) % q = ((b % q) * (b % q)) % q := by
-    rw [Nat.mod_mod_of_dvd _ hdvd, sq, Nat.mul_mod]
-  have hx := hmask (b % q) (Nat.mod_lt b hqpos)
-  rw [← hmod, hb] at hx
-  contradiction
-
-private lemma hasQNR_sound (d : Nat) (h : hasQNR d = true) : ¬ ∃ b : Nat, b ^ 2 = d := by
-  unfold hasQNR hasQNR1 hasQNR2 at h
-  simp only [Bool.or_eq_true] at h
-  rcases h with (((((((h | h) | h) | h) | h) | h) | h) | h) | ((((((h | h) | h) | h) | h) | h) | h)
-  · exact bitAt_sound 105 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 143 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 323 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 23 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 29 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 31 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 37 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 41 M1 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 43 M2 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 47 M2 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 53 M2 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 59 M2 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 61 M2 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 67 M2 _ (by decide) (by decide) (by decide +kernel) d h
-  · exact bitAt_sound 71 M2 _ (by decide) (by decide) (by decide +kernel) d h
-
-private def checkQnrLeaf (Bval : Nat) : Nat → Nat → Bool
-  | 0, _ => true
-  | len + 1, v =>
-    if hasQNR (v % Bval) then checkQnrLeaf Bval len (v / Bval) else false
-
-private def checkQnrTree (Bval : Nat) : Nat → Nat → Nat → Bool
-  | 0, len, v => checkQnrLeaf Bval len v
-  | d + 1, len, v =>
-    if len ≤ 16 then checkQnrLeaf Bval len v
-    else
-      let half := len / 2
-      let splitPow := 1 <<< (half * BITS)
-      checkQnrTree Bval d half (v % splitPow) &&
-      checkQnrTree Bval d (len - half) (v / splitPow)
-
-private lemma checkQnrLeaf_sound (len v k : Nat)
-    (hk : k < len) (h : checkQnrLeaf B len v = true) :
-    hasQNR (digit k v) = true := by
-  induction len generalizing v k with
-  | zero => omega
-  | succ len ih =>
-    unfold checkQnrLeaf at h
-    rw [ite_eq_iff] at h
-    rcases h with ⟨hqnr, hrest⟩ | ⟨_, hbad⟩
-    · rcases k with _ | k'
-      · simpa [digit] using hqnr
-      · have hsub := ih (v / B) k' (by omega) hrest
-        simpa [digit, pow_succ', Nat.div_div_eq_div_mul] using hsub
-    · contradiction
-
-private lemma checkQnrTree_sound (d len v k : Nat)
-    (hk : k < len) (h : checkQnrTree B d len v = true) :
-    hasQNR (digit k v) = true := by
-  induction d generalizing len v k with
-  | zero => exact checkQnrLeaf_sound len v k hk h
-  | succ d ih =>
-    unfold checkQnrTree at h
-    split_ifs at h with hle
-    · exact checkQnrLeaf_sound len v k hk h
-    · set half := len / 2
-      have hsplitPow : 1 <<< (half * BITS) = B ^ half := by
-        have := shiftLeft_mul_BITS 1 half; rwa [one_mul] at this
-      rw [Bool.and_eq_true, hsplitPow] at h
-      by_cases hkh : k < half
-      · have hL := ih half (v % B ^ half) k hkh h.1
-        dsimp [digit] at hL ⊢
-        have hsplit : B ^ half = B ^ k * (B * B ^ (half - 1 - k)) := by
-          rw [← pow_succ', ← pow_add, show k + (half - 1 - k + 1) = half by omega]
-        rw [hsplit, nat_mod_mul_div v (B ^ k) (B * B ^ (half - 1 - k)) (pow_pos B_pos _)
-          (Nat.mul_pos B_pos (pow_pos B_pos _)), Nat.mod_mul_right_mod] at hL
-        exact hL
-      · have hR := ih (len - half) (v / B ^ half) (k - half) (by omega) h.2
-        dsimp [digit] at hR ⊢
-        rw [Nat.div_div_eq_div_mul, ← pow_add, show half + (k - half) = k by omega] at hR
-        exact hR
-
-private def invertModBCap (limit steps : Nat) (E : Nat) : Nat :=
-  let lim1 := limit + 1
-  let modLim := 1 <<< (lim1 * BITS)
-  let rec loop (s : Nat) (stepLen : Nat) (p : Nat) : Nat :=
-    match s with
-    | 0 => p
-    | s' + 1 =>
-      let nextLen := min (stepLen * 2) lim1
-      let m := if nextLen == lim1 then modLim else 1 <<< (nextLen * BITS)
-      let eTrunc := E % m
-      let prod := (eTrunc * p) % m
-      let factor := (2 + m - prod) % m
-      let pNext := (p * factor) % m
-      loop s' nextLen pNext
-  loop steps 1 1
-
-private def checkBoundSlice (lo hi steps : Nat) : Bool :=
-  let E := buildETree hi
-  let P := invertModBCap hi steps E
-  let slice := P / (1 <<< (lo * BITS))
-  ((E * P) % (1 <<< ((hi + 1) * BITS)) == 1) &&
-  checkBoundTree B BOUND 20 (hi + 1 - lo) slice
-
-private def checkQnrSlice (lo hi steps : Nat) : Bool :=
-  let E := buildETree hi
-  let P := invertModBCap hi steps E
-  let slice := P / (1 <<< (lo * BITS))
-  ((E * P) % (1 <<< ((hi + 1) * BITS)) == 1) &&
-  checkQnrTree B 20 (hi + 1 - lo) slice
-
-private lemma inv_of_checkBoundSlice {lo hi steps : Nat}
-    (h : checkBoundSlice lo hi steps = true) :
-    (buildETree hi * invertModBCap hi steps (buildETree hi)) % (1 <<< ((hi + 1) * BITS)) = 1 := by
-  unfold checkBoundSlice at h
-  rw [Bool.and_eq_true, beq_iff_eq] at h
-  exact h.1
-
-private lemma digit_of_checkBoundSlice {lo hi steps k : Nat}
-    (h : checkBoundSlice lo hi steps = true) (hlo : lo ≤ k) (hhi : k ≤ hi) :
-    digit k (invertModBCap hi steps (buildETree hi)) < BOUND := by
-  unfold checkBoundSlice at h
-  rw [Bool.and_eq_true] at h
-  have hsound := checkBoundTree_sound 20 (hi + 1 - lo) _ (k - lo) (by omega) h.2
-  dsimp [digit] at hsound ⊢
-  have hsh : 1 <<< (lo * BITS) = B ^ lo := by
-    have := shiftLeft_mul_BITS 1 lo; rwa [one_mul] at this
-  rw [hsh, Nat.div_div_eq_div_mul, ← pow_add, show lo + (k - lo) = k by omega] at hsound
-  exact hsound
-
-private lemma inv_of_checkQnrSlice {lo hi steps : Nat}
-    (h : checkQnrSlice lo hi steps = true) :
-    (buildETree hi * invertModBCap hi steps (buildETree hi)) % (1 <<< ((hi + 1) * BITS)) = 1 := by
-  unfold checkQnrSlice at h
-  rw [Bool.and_eq_true, beq_iff_eq] at h
-  exact h.1
-
-private lemma qnr_of_checkQnrSlice {lo hi steps k : Nat}
-    (h : checkQnrSlice lo hi steps = true) (hlo : lo ≤ k) (hhi : k ≤ hi) :
-    hasQNR (digit k (invertModBCap hi steps (buildETree hi))) = true := by
-  unfold checkQnrSlice at h
-  rw [Bool.and_eq_true] at h
-  have hsound := checkQnrTree_sound 20 (hi + 1 - lo) _ (k - lo) (by omega) h.2
-  dsimp [digit] at hsound ⊢
-  have hsh : 1 <<< (lo * BITS) = B ^ lo := by
-    have := shiftLeft_mul_BITS 1 lo; rwa [one_mul] at this
-  rw [hsh, Nat.div_div_eq_div_mul, ← pow_add, show lo + (k - lo) = k by omega] at hsound
-  exact hsound
-
-lemma h3_of_oracles
-    (hb1 : checkBoundSlice 0 50000 16 = true)
-    (hb2 : checkBoundSlice 50001 100000 17 = true)
-    (hq1 : checkQnrSlice 5001 30000 15 = true)
-    (hq2 : checkQnrSlice 30001 55000 16 = true)
-    (hq3 : checkQnrSlice 55001 78000 17 = true)
-    (hq4 : checkQnrSlice 78001 100000 17 = true) :
-    OMA.R_OeisA41_noPowerPartitionNumber_R1_H1_R1_H2_R1.H3 := by
-  set P50 := invertModBCap 50000 16 (buildETree 50000)
-  set P100 := invertModBCap 100000 17 (buildETree 100000)
-  have hinv50 := inv_of_checkBoundSlice hb1
-  have hinv100 := inv_of_checkBoundSlice hb2
-  have huniq50 := inv_mod_unique 50000 100000 P50 P100 (by omega) (by omega) hinv50 hinv100
-  have hbound100 : ∀ k ≤ 100000, digit k P100 < BOUND := by
-    intro k hk
-    by_cases hk50 : k ≤ 50000
-    · rw [← huniq50 k hk50]
-      exact digit_of_checkBoundSlice hb1 (Nat.zero_le _) hk50
-    · exact digit_of_checkBoundSlice hb2 (by omega) hk
-  have hpart := kronecker_digits_eq_partition 100000 P100 le_rfl hinv100 hbound100
-  intro k hk1 hk2 ⟨b, _, hsq⟩
-  have hqnr : hasQNR (Nat.partitionNumber k) = true := by
-    rw [← hpart k hk2]
-    by_cases h1 : k ≤ 30000
-    · rw [← inv_mod_unique 30000 100000 _ P100 (by omega) le_rfl (inv_of_checkQnrSlice hq1) hinv100 k h1]
-      exact qnr_of_checkQnrSlice hq1 (by omega) h1
-    · by_cases h2 : k ≤ 55000
-      · rw [← inv_mod_unique 55000 100000 _ P100 (by omega) le_rfl (inv_of_checkQnrSlice hq2) hinv100 k h2]
-        exact qnr_of_checkQnrSlice hq2 (by omega) h2
-      · by_cases h3 : k ≤ 78000
-        · rw [← inv_mod_unique 78000 100000 _ P100 (by omega) le_rfl (inv_of_checkQnrSlice hq3) hinv100 k h3]
-          exact qnr_of_checkQnrSlice hq3 (by omega) h3
-        · rw [← inv_mod_unique 100000 100000 _ P100 le_rfl le_rfl (inv_of_checkQnrSlice hq4) hinv100 k hk2]
-          exact qnr_of_checkQnrSlice hq4 (by omega) hk2
-  exact hasQNR_sound (Nat.partitionNumber k) hqnr ⟨b, hsq⟩
-
-private theorem ok_bound1 : checkBoundSlice 0 50000 16 = true := by decide +kernel
-private theorem ok_bound2 : checkBoundSlice 50001 100000 17 = true := by decide +kernel
-private theorem ok_qnr1 : checkQnrSlice 5001 30000 15 = true := by decide +kernel
-private theorem ok_qnr2 : checkQnrSlice 30001 55000 16 = true := by decide +kernel
-private theorem ok_qnr3 : checkQnrSlice 55001 78000 17 = true := by decide +kernel
-private theorem ok_qnr4 : checkQnrSlice 78001 100000 17 = true := by decide +kernel
-
-end OeisA41H3Solve
-
-theorem OMA.solution : OMA.R_OeisA41_noPowerPartitionNumber_R1_H1_R1_H2_R1.H3 :=
-  OeisA41H3Solve.h3_of_oracles
-    OeisA41H3Solve.ok_bound1
-    OeisA41H3Solve.ok_bound2
-    OeisA41H3Solve.ok_qnr1
-    OeisA41H3Solve.ok_qnr2
-    OeisA41H3Solve.ok_qnr3
-    OeisA41H3Solve.ok_qnr4
+theorem OMA.solution : OMA.R_OeisA41_noPowerPartitionNumber_R1_H1_R1_H2_R1.H3 := by
+  intro k _ hk
+  exact PartitionRange.no_square k hk

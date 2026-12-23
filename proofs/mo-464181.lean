@@ -10,11 +10,12 @@ real symmetric matrices of all sizes and all `L`-Lipschitz `f`. It fails already
 
 Plan of the proof (all in the namespace `MO464181`).
 
-1. Cayley transform (`cayley`, `comm_bound`, `comm_bound4`). For a skew-symmetric `K` the matrix
-   `1 + K` is invertible with inverse `R`, and `U = 2 R - 1` is orthogonal. For a diagonal `D`,
-   `U D Uᵀ - D = 2 R (D K - K D) R Uᵀ` and `2 (D K - K D) = -(1 + K) (D - U D Uᵀ) U (1 + K)`.
-   Applying the claim to `A = diag(lam)` and `A + H = U diag(lam) Uᵀ` and rescaling `K` gives the
-   commutator estimate `‖|D| K - K |D|‖ ≤ 4 |C| ‖D K - K D‖` for every skew-symmetric `K`.
+The construction and harmonic sum estimates are from @xor2k's proof in #75390.
+
+1. Differentiation along orthogonal orbits (`comm_bound4`). For a skew-symmetric
+   `K`, conjugate a diagonal matrix `D` by `exp(-t K)`. Differentiation at zero gives
+   `D K - K D`. Comparing the difference quotients for `D` and `|D|` gives the
+   commutator estimate with the factor `4 |C|` used below.
 
 2. A Hankel matrix of cosecants (`X0`, `X0_sq`, `s_bound`, `norm_X0_le`). For
    `x a = 1 / sin (π (a + 1/2) / N)` the `N × N` matrix `X0 i j = x (i + j)` satisfies
@@ -65,12 +66,6 @@ lemma norm_one_le {n : ℕ} : ‖(1 : Matrix (Fin n) (Fin n) ℝ)‖ ≤ 1 := by
   refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun i => ?_
   simp
 
-lemma norm_orth_le {n : ℕ} (U : Matrix (Fin n) (Fin n) ℝ) (hU : Uᵀ * U = 1) : ‖U‖ ≤ 1 := by
-  have h := Matrix.l2_opNorm_conjTranspose_mul_self U
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial, hU] at h
-  have h1 := norm_one_le (n := n)
-  nlinarith [norm_nonneg U]
-
 /-- The claim of the question for the constant `C`. -/
 def Hyp (C : ℝ) : Prop :=
   ∀ (n : ℕ) (A H U V : Matrix (Fin n) (Fin n) ℝ) (lam sig : Fin n → ℝ)
@@ -84,120 +79,10 @@ def Hyp (C : ℝ) : Prop :=
       ‖U * Matrix.diagonal (fun i => f (lam i)) * U.transpose
           - V * Matrix.diagonal (fun i => f (sig i)) * V.transpose‖ ≤ C * L * ‖H‖
 
-lemma skew_quad {n : ℕ} (K : Matrix (Fin n) (Fin n) ℝ) (hK : Kᵀ = -K) (z : Fin n → ℝ) :
-    z ⬝ᵥ K *ᵥ z = 0 := by
-  have h : z ⬝ᵥ K *ᵥ z = -(z ⬝ᵥ K *ᵥ z) := by
-    calc z ⬝ᵥ K *ᵥ z = (Kᵀ *ᵥ z) ⬝ᵥ z := by
-          rw [Matrix.dotProduct_mulVec, Matrix.mulVec_transpose]
-      _ = -(K *ᵥ z ⬝ᵥ z) := by rw [hK, Matrix.neg_mulVec, neg_dotProduct]
-      _ = -(z ⬝ᵥ K *ᵥ z) := by rw [dotProduct_comm]
-  linarith
-
-lemma isUnit_one_add {n : ℕ} (K : Matrix (Fin n) (Fin n) ℝ) (hK : Kᵀ = -K) : IsUnit (1 + K) := by
-  rw [← Matrix.mulVec_injective_iff_isUnit]
-  intro x y hxy
-  have hz : (1 + K) *ᵥ (x - y) = 0 := by rw [Matrix.mulVec_sub, hxy, sub_self]
-  have h2 : (x - y) ⬝ᵥ ((1 + K) *ᵥ (x - y)) = 0 := by rw [hz, dotProduct_zero]
-  rw [Matrix.add_mulVec, Matrix.one_mulVec, dotProduct_add, skew_quad K hK, add_zero] at h2
-  have := dotProduct_self_eq_zero.mp h2
-  exact sub_eq_zero.mp this
-
-/-- The Cayley transform of a skew-symmetric matrix and the commutator identities. -/
-lemma cayley {n : ℕ} (K : Matrix (Fin n) (Fin n) ℝ) (hK : Kᵀ = -K) :
-    ∃ U R : Matrix (Fin n) (Fin n) ℝ, U * Uᵀ = 1 ∧ Uᵀ * U = 1 ∧ ‖R‖ ≤ 1 ∧
-      ∀ D : Matrix (Fin n) (Fin n) ℝ,
-        U * D * Uᵀ - D = (2 : ℝ) • (R * (D * K - K * D) * R * Uᵀ) ∧
-        (2 : ℝ) • (D * K - K * D) = -((1 + K) * (D - U * D * Uᵀ) * U * (1 + K)) := by
-  obtain ⟨u, hu⟩ := isUnit_one_add K hK
-  set P : Matrix (Fin n) (Fin n) ℝ := 1 + K with hP
-  set R : Matrix (Fin n) (Fin n) ℝ := ((u⁻¹ : (Matrix (Fin n) (Fin n) ℝ)ˣ) : Matrix (Fin n) (Fin n) ℝ)
-    with hRdef
-  have hPR : P * R = 1 := by rw [← hu]; exact u.mul_inv
-  have hRP : R * P = 1 := by rw [← hu]; exact u.inv_mul
-  set Q : Matrix (Fin n) (Fin n) ℝ := 1 - K with hQ
-  set T : Matrix (Fin n) (Fin n) ℝ := Rᵀ with hT
-  have hPt : Pᵀ = Q := by rw [hP, hQ, Matrix.transpose_add, Matrix.transpose_one, hK]; abel
-  have hQT : Q * T = 1 := by
-    have := congrArg Matrix.transpose hRP
-    rw [Matrix.transpose_mul, Matrix.transpose_one, hPt] at this
-    exact this
-  have hTQ : T * Q = 1 := by
-    have := congrArg Matrix.transpose hPR
-    rw [Matrix.transpose_mul, Matrix.transpose_one, hPt] at this
-    exact this
-  have hPQ : P + Q = 1 + 1 := by rw [hP, hQ]; abel
-  have key1 : R * T + R * T = R + T := by
-    calc R * T + R * T = R * (1 + 1) * T := by noncomm_ring
-      _ = R * (P + Q) * T := by rw [hPQ]
-      _ = (R * P) * T + R * (Q * T) := by noncomm_ring
-      _ = R + T := by rw [hRP, hQT, one_mul, mul_one]; abel
-  have key2 : T * R + T * R = R + T := by
-    calc T * R + T * R = T * (1 + 1) * R := by noncomm_ring
-      _ = T * (P + Q) * R := by rw [hPQ]
-      _ = T * (P * R) + (T * Q) * R := by noncomm_ring
-      _ = R + T := by rw [hPR, hTQ, one_mul, mul_one]; abel
-  set U : Matrix (Fin n) (Fin n) ℝ := R + R - 1 with hU
-  have hUt : Uᵀ = T + T - 1 := by
-    rw [hU, Matrix.transpose_sub, Matrix.transpose_add, Matrix.transpose_one]
-  have hUU : U * Uᵀ = 1 := by
-    rw [hUt, hU]
-    calc (R + R - 1) * (T + T - 1)
-        = (R * T + R * T) + (R * T + R * T) - (R + R) - (T + T) + 1 := by noncomm_ring
-      _ = 1 := by rw [key1]; abel
-  have hUU' : Uᵀ * U = 1 := by
-    rw [hUt, hU]
-    calc (T + T - 1) * (R + R - 1)
-        = (T * R + T * R) + (T * R + T * R) - (R + R) - (T + T) + 1 := by noncomm_ring
-      _ = 1 := by rw [key2]; abel
-  have hRnorm : ‖R‖ ≤ 1 := by
-    have h1 : (2 : ℝ) • R = U + 1 := by rw [hU, two_smul]; abel
-    have h2 : ‖(2 : ℝ) • R‖ = 2 * ‖R‖ := by rw [norm_smul]; simp
-    have h3 : ‖U + 1‖ ≤ ‖U‖ + ‖(1 : Matrix (Fin n) (Fin n) ℝ)‖ := norm_add_le _ _
-    have h4 := norm_orth_le U hUU'
-    have h5 := norm_one_le (n := n)
-    rw [h1] at h2
-    linarith
-  refine ⟨U, R, hUU, hUU', hRnorm, fun D => ⟨?_, ?_⟩⟩
-  · have c1 : R * (D * K - K * D) * R = R * D - D * R := by
-      have e : D * K - K * D = D * P - P * D := by rw [hP]; noncomm_ring
-      rw [e]
-      calc R * (D * P - P * D) * R = R * D * (P * R) - (R * P) * D * R := by noncomm_ring
-        _ = R * D - D * R := by rw [hPR, hRP, one_mul, mul_one]
-    rw [c1, two_smul]
-    calc U * D * Uᵀ - D = U * D * Uᵀ - D * (U * Uᵀ) := by rw [hUU, mul_one]
-      _ = (U * D - D * U) * Uᵀ := by noncomm_ring
-      _ = (R * D - D * R) * Uᵀ + (R * D - D * R) * Uᵀ := by rw [hU]; noncomm_ring
-  · have c2 : P * (D * R - R * D) * P = P * D - D * P := by
-      calc P * (D * R - R * D) * P = P * D * (R * P) - (P * R) * D * P := by noncomm_ring
-        _ = P * D - D * P := by rw [hPR, hRP, one_mul, mul_one]
-    have c3 : (D - U * D * Uᵀ) * U = D * U - U * D := by
-      calc (D - U * D * Uᵀ) * U = D * U - U * D * (Uᵀ * U) := by noncomm_ring
-        _ = D * U - U * D := by rw [hUU', mul_one]
-    have c4 : D * U - U * D = (D * R - R * D) + (D * R - R * D) := by rw [hU]; noncomm_ring
-    calc (2 : ℝ) • (D * K - K * D) = -((P * D - D * P) + (P * D - D * P)) := by
-          rw [two_smul, hP]; noncomm_ring
-      _ = -(P * ((D * R - R * D) + (D * R - R * D)) * P) := by
-          rw [← c2]; noncomm_ring
-      _ = -(P * (D - U * D * Uᵀ) * U * P) := by rw [← c4, ← c3]; noncomm_ring
-
 lemma lip_abs : LipschitzWith 1 (fun x : ℝ => |x|) := by
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
   simp only [Real.dist_eq, NNReal.coe_one, one_mul]
   exact abs_abs_sub_abs_le_abs_sub x y
-
-lemma norm_mul4_le {n : ℕ} (A B C D : Matrix (Fin n) (Fin n) ℝ) :
-    ‖A * B * C * D‖ ≤ ‖A‖ * ‖B‖ * ‖C‖ * ‖D‖ :=
-  (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right
-    ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)))
-    (norm_nonneg _))
-
-lemma real_aux1 (p e u k : ℝ) (hp0 : 0 ≤ p) (he : 0 ≤ e) (hu0 : 0 ≤ u) (hp : p ≤ 1 + k)
-    (hu : u ≤ 1) : p * e * u * p ≤ (1 + k) ^ 2 * e := by
-  have h1 : p * p ≤ (1 + k) * (1 + k) := mul_self_le_mul_self hp0 hp
-  have h2 : e * u ≤ e := by nlinarith
-  have h3 : p * p * (e * u) ≤ (1 + k) * (1 + k) * e :=
-    mul_le_mul h1 h2 (mul_nonneg he hu0) (by nlinarith)
-  nlinarith
 
 lemma real_aux2 (r c t : ℝ) (hr0 : 0 ≤ r) (hc : 0 ≤ c) (ht0 : 0 ≤ t) (hr : r ≤ 1)
     (ht : t ≤ 1) : r * c * r * t ≤ c := by
@@ -205,46 +90,6 @@ lemma real_aux2 (r c t : ℝ) (hr0 : 0 ≤ r) (hc : 0 ≤ c) (ht0 : 0 ≤ t) (hr
   have h2 : c * t ≤ c := by nlinarith
   have h3 : r * r * (c * t) ≤ 1 * c := mul_le_mul h1 h2 (mul_nonneg hc ht0) zero_le_one
   nlinarith
-
-lemma comm_bound (C : ℝ) (hC : Hyp C) {n : ℕ} (lam : Fin n → ℝ)
-    (K : Matrix (Fin n) (Fin n) ℝ) (hK : Kᵀ = -K) :
-    ‖diagonal (fun i => |lam i|) * K - K * diagonal (fun i => |lam i|)‖
-      ≤ |C| * (1 + ‖K‖) ^ 2 * ‖diagonal lam * K - K * diagonal lam‖ := by
-  obtain ⟨U, R, hUU, hUU', hR, hD⟩ := cayley K hK
-  have hUmem : U ∈ Matrix.orthogonalGroup (Fin n) ℝ := by
-    rw [Matrix.mem_orthogonalGroup_iff]; exact hUU
-  have key := hC n (diagonal lam) (U * diagonal lam * Uᵀ - diagonal lam) 1 U lam lam 1
-    (fun x => |x|) (Matrix.isSymm_diagonal lam) (one_mem _) hUmem (by simp) (by abel) lip_abs
-  simp only [one_mul, Matrix.transpose_one, mul_one, NNReal.coe_one] at key
-  generalize diagonal lam = Dl at key hD ⊢
-  generalize diagonal (fun i => |lam i|) = Da at key hD ⊢
-  have hUn := norm_orth_le U hUU'
-  have hUtn : ‖Uᵀ‖ ≤ 1 := norm_orth_le Uᵀ (by rw [Matrix.transpose_transpose]; exact hUU)
-  have hPn : ‖1 + K‖ ≤ 1 + ‖K‖ := (norm_add_le _ _).trans (by linarith [norm_one_le (n := n)])
-  have hc := norm_nonneg (Dl * K - K * Dl)
-  have hE := norm_nonneg (Da - U * Da * Uᵀ)
-  have hH : ‖U * Dl * Uᵀ - Dl‖ ≤ 2 * ‖Dl * K - K * Dl‖ := by
-    rw [(hD Dl).1, norm_smul, Real.norm_ofNat]
-    have h1 := norm_mul4_le R (Dl * K - K * Dl) R Uᵀ
-    have h2 := real_aux2 ‖R‖ ‖Dl * K - K * Dl‖ ‖Uᵀ‖ (norm_nonneg _) hc (norm_nonneg _) hR hUtn
-    linarith
-  have hA : 2 * ‖Da * K - K * Da‖ ≤ (1 + ‖K‖) ^ 2 * ‖Da - U * Da * Uᵀ‖ := by
-    have e : ‖(2 : ℝ) • (Da * K - K * Da)‖ = 2 * ‖Da * K - K * Da‖ := by
-      rw [norm_smul, Real.norm_ofNat]
-    rw [← e, (hD Da).2, norm_neg]
-    have h1 := norm_mul4_le (1 + K) (Da - U * Da * Uᵀ) U (1 + K)
-    have h2 := real_aux1 ‖1 + K‖ ‖Da - U * Da * Uᵀ‖ ‖U‖ ‖K‖ (norm_nonneg _) hE (norm_nonneg _)
-      hPn hUn
-    linarith
-  have hkey : ‖Da - U * Da * Uᵀ‖ ≤ |C| * (2 * ‖Dl * K - K * Dl‖) := by
-    calc ‖Da - U * Da * Uᵀ‖ ≤ C * ‖U * Dl * Uᵀ - Dl‖ := key
-      _ ≤ |C| * ‖U * Dl * Uᵀ - Dl‖ := mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _)
-      _ ≤ |C| * (2 * ‖Dl * K - K * Dl‖) := mul_le_mul_of_nonneg_left hH (abs_nonneg C)
-  have hsq : 0 ≤ (1 + ‖K‖) ^ 2 := sq_nonneg _
-  have h5 := mul_le_mul_of_nonneg_left hkey hsq
-  have h6 : (1 + ‖K‖) ^ 2 * (|C| * (2 * ‖Dl * K - K * Dl‖))
-      = 2 * (|C| * (1 + ‖K‖) ^ 2 * ‖Dl * K - K * Dl‖) := by ring
-  linarith
 
 /-- The cosecant at the half-integer points `π (a + 1/2) / N`. -/
 noncomputable def xs (N a : ℕ) : ℝ := 1 / Real.sin (Real.pi * ((a : ℝ) + 1 / 2) / N)
@@ -504,32 +349,45 @@ lemma norm_X0_le (N : ℕ) (hN : 0 < N) : ‖X0 N‖ ≤ 3 * (N : ℝ) := by
   rw [not_le] at hcon
   nlinarith
 
+open NormedSpace Filter Topology in
 lemma comm_bound4 (C : ℝ) (hC : Hyp C) {n : ℕ} (lam : Fin n → ℝ)
     (K : Matrix (Fin n) (Fin n) ℝ) (hK : Kᵀ = -K) :
     ‖diagonal (fun i => |lam i|) * K - K * diagonal (fun i => |lam i|)‖
       ≤ 4 * |C| * ‖diagonal lam * K - K * diagonal lam‖ := by
-  have hk0 := norm_nonneg K
-  have ht : 0 < (1 + ‖K‖)⁻¹ := by positivity
-  have htK : (1 + ‖K‖)⁻¹ * ‖K‖ ≤ 1 := by
-    rw [inv_mul_le_iff₀ (by positivity)]
-    linarith
-  generalize (1 + ‖K‖)⁻¹ = t at ht htK
-  have h := comm_bound C hC lam (t • K) (by rw [Matrix.transpose_smul, hK, smul_neg])
-  have e : ∀ D : Matrix (Fin n) (Fin n) ℝ, D * (t • K) - (t • K) * D = t • (D * K - K * D) := by
-    intro D
-    rw [Matrix.mul_smul, Matrix.smul_mul, smul_sub]
-  have hk : ‖t • K‖ = t * ‖K‖ := by rw [norm_smul, Real.norm_of_nonneg ht.le]
-  rw [e, e, hk, norm_smul, norm_smul, Real.norm_of_nonneg ht.le] at h
-  generalize ‖diagonal (fun i => |lam i|) * K - K * diagonal (fun i => |lam i|)‖ = a at h ⊢
-  have hb := norm_nonneg (diagonal lam * K - K * diagonal lam)
-  generalize ‖diagonal lam * K - K * diagonal lam‖ = b at h hb ⊢
-  have h1 : (1 + t * ‖K‖) ^ 2 ≤ 4 := by nlinarith [mul_nonneg ht.le hk0]
-  have h2 : |C| * (1 + t * ‖K‖) ^ 2 * (t * b) ≤ |C| * 4 * (t * b) := by
-    have hc := abs_nonneg C
-    have htb := mul_nonneg ht.le hb
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 hc) htb
-  have h3 : t * a ≤ t * (4 * |C| * b) := by linarith
-  exact le_of_mul_le_mul_left h3 ht
+  -- Conjugating by V t keeps the spectrum fixed. Its transpose is V (-t).
+  let V (t : ℝ) := exp (t • (-K))
+  have htr (t : ℝ) : (V t)ᵀ = exp (t • K) := by
+    unfold V
+    rw [← Matrix.exp_transpose, Matrix.transpose_smul, Matrix.transpose_neg, hK, neg_neg]
+  have hV (t : ℝ) : V t ∈ Matrix.orthogonalGroup (Fin n) ℝ := by
+    rw [Matrix.mem_orthogonalGroup_iff, htr]
+    unfold V
+    rw [smul_neg, ← Matrix.exp_add_of_commute _ _ (Commute.refl (t • K)).neg_left,
+      neg_add_cancel, exp_zero]
+  let orbit (D : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) := V t * D * exp (t • K)
+  -- The derivative of the orbit at zero is the commutator.
+  have slope (D : Matrix (Fin n) (Fin n) ℝ) :
+      Tendsto (fun t : ℝ => ‖t⁻¹‖ * ‖orbit D t - D‖) (𝓝[≠] 0) (𝓝 ‖D * K - K * D‖) := by
+    have hd : HasDerivAt (orbit D) (D * K - K * D) (0 : ℝ) := by
+      have hl := hasDerivAt_exp_smul_const (-K) (0 : ℝ)
+      have hr := hasDerivAt_exp_smul_const K (0 : ℝ)
+      simpa only [orbit, V, zero_smul, exp_zero, one_mul, mul_one, neg_mul,
+        neg_add_eq_sub] using (hl.mul_const D).fun_mul hr
+    have h0 : orbit D 0 = D := by simp [orbit, V, exp_zero]
+    simpa only [zero_add, h0, norm_smul] using hd.tendsto_slope_zero.norm
+  -- Compare the two difference quotients before passing to their limits.
+  refine le_of_tendsto_of_tendsto' (slope (diagonal (fun i => |lam i|)))
+    ((slope (diagonal lam)).const_mul (4 * |C|)) ?_
+  intro t
+  have h := hC n (diagonal lam) (V t * diagonal lam * (V t)ᵀ - diagonal lam)
+    1 (V t) lam lam 1 (fun x => |x|) (Matrix.isSymm_diagonal lam)
+    (one_mem _) (hV t) (by simp) (by abel) lip_abs
+  simp only [one_mul, Matrix.transpose_one, mul_one, NNReal.coe_one, htr] at h
+  rw [mul_left_comm (4 * |C|)]
+  apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+  rw [norm_sub_rev]
+  have hC4 : C ≤ 4 * |C| := by linarith [le_abs_self C, abs_nonneg C]
+  exact h.trans (mul_le_mul_of_nonneg_right hC4 (norm_nonneg _))
 
 /-- The sign pattern: `+1` on the first half, `-1` on the second half. -/
 noncomputable def sgn (M i : ℕ) : ℝ := if i < M then 1 else -1

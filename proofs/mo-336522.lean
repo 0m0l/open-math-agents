@@ -1,1209 +1,963 @@
 import OMAStatements.S_mo_336522
+import Mathlib
 
-namespace S336522Helper
+namespace OMA.P_mo_336522
 
 open OMA.S_mo_336522
 open scoped RealInnerProductSpace
 
-def vInt : Fin 12 → Fin 3 → ℤ
-  | 0 => ![3, 1, 1]
-  | 1 => ![1, 3, 1]
-  | 2 => ![1, 1, 3]
-  | 3 => ![3, -1, -1]
-  | 4 => ![1, -3, -1]
-  | 5 => ![1, -1, -3]
-  | 6 => ![-3, 1, -1]
-  | 7 => ![-1, 3, -1]
-  | 8 => ![-1, 1, -3]
-  | 9 => ![-3, -1, 1]
-  | 10 => ![-1, -3, 1]
-  | 11 => ![-1, -1, 3]
+/-- a point of three-space from its coordinates -/
+noncomputable def mk (a b c : ℝ) : E3 := WithLp.toLp 2 ![a, b, c]
 
-noncomputable def v (i : Fin 12) : E3 :=
-  WithLp.toLp 2 (fun j => (vInt i j : ℝ))
+/-- The 12 vertices of the truncated tetrahedron: the permutations of `(±1, ±1, ±3)` with an even
+number of minus signs. -/
+noncomputable def V : Finset E3 := by
+  classical
+  exact {mk 3 1 1, mk 3 (-1) (-1), mk (-3) 1 (-1), mk (-3) (-1) 1,
+    mk 1 3 1, mk (-1) 3 (-1), mk 1 (-3) (-1), mk (-1) (-3) 1,
+    mk 1 1 3, mk (-1) (-1) 3, mk 1 (-1) (-3), mk (-1) 1 (-3)}
 
-noncomputable def S : Finset E3 := Finset.univ.image v
+/-- the truncated tetrahedron -/
+noncomputable def P0 : Set E3 := convexHull ℝ (V : Set E3)
 
-noncomputable def P₀ : Set E3 := convexHull ℝ (S : Set E3)
+/-- The 8 sign vectors `(±1, ±1, ±1)`. -/
+noncomputable def N (i : Fin 8) : E3 :=
+  ![mk 1 1 1, mk 1 1 (-1), mk 1 (-1) 1, mk 1 (-1) (-1),
+    mk (-1) 1 1, mk (-1) 1 (-1), mk (-1) (-1) 1, mk (-1) (-1) (-1)] i
 
-lemma v_mem_S (i : Fin 12) : v i ∈ S := Finset.mem_image_of_mem v (Finset.mem_univ i)
+/-- the height of face `i`: `⟪x, N i⟫ = H i` on the face -/
+def H (i : Fin 8) : ℝ := ![5, 3, 3, 5, 3, 5, 5, 3] i
 
-lemma v_mem_P₀ (i : Fin 12) : v i ∈ P₀ := subset_convexHull ℝ (S : Set E3) (v_mem_S i)
+/-- The 8 outward unit face normals `(±1, ±1, ±1) / √3`. Sign product `+1`: triangle in the plane
+`⟪x, N i⟫ = 5`; sign product `-1`: regular hexagon in the plane `⟪x, N i⟫ = 3`. -/
+noncomputable def U (i : Fin 8) : E3 := (1 / Real.sqrt 3) • N i
 
-lemma v_inj : Function.Injective v := by
-  intro i j h
-  have h' : ∀ k : Fin 3, vInt i k = vInt j k := by
-    intro k
-    have hk := congr_arg (fun x : E3 => x k) h
-    simpa [v] using hk
-  have h0 := h' 0; have h1 := h' 1; have h2 := h' 2
-  fin_cases i <;> fin_cases j <;> first | rfl | (simp [vInt] at h0 h1 h2)
-
-lemma inner_e3 (x y : E3) : ⟪x, y⟫ = x 0 * y 0 + x 1 * y 1 + x 2 * y 2 := by
-  rw [PiLp.inner_apply, Fin.sum_univ_three]
-  simp [RCLike.inner_apply, mul_comm]
-
-lemma norm_sq_e3 (x : E3) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_three]
-  simp [Real.norm_eq_abs, sq_abs]
-
-lemma cross_apply (a b : E3) :
-    (cross a b) 0 = a 1 * b 2 - a 2 * b 1 ∧
-    (cross a b) 1 = a 2 * b 0 - a 0 * b 2 ∧
-    (cross a b) 2 = a 0 * b 1 - a 1 * b 0 := by
-  simp [cross, crossProduct]
-
-lemma e3_ext {x y : E3} (h0 : x 0 = y 0) (h1 : x 1 = y 1) (h2 : x 2 = y 2) : x = y := by
-  ext j
-  fin_cases j <;> assumption
-
--- Part 1: IsConvexPolyhedron P₀
-noncomputable def axisPt (j : Fin 3) (s : ℝ) : E3 :=
-  WithLp.toLp 2 (fun k => if k = j then s else 0)
-
-lemma axisPts_mem_P₀ :
-    axisPt 0 3 ∈ P₀ ∧ axisPt 0 (-3) ∈ P₀ ∧
-    axisPt 1 3 ∈ P₀ ∧ axisPt 1 (-3) ∈ P₀ ∧
-    axisPt 2 3 ∈ P₀ ∧ axisPt 2 (-3) ∈ P₀ ∧
-    (0 : E3) ∈ P₀ := by
-  have hconv : Convex ℝ P₀ := convex_convexHull ℝ (S : Set E3)
-  have half_mem : ∀ a b : E3, a ∈ P₀ → b ∈ P₀ → (1 / 2 : ℝ) • a + (1 / 2 : ℝ) • b ∈ P₀ := by
-    intro a b ha hb
-    exact hconv ha hb (by norm_num) (by norm_num) (by norm_num)
-  have hp0 : axisPt 0 3 = (1 / 2 : ℝ) • v 0 + (1 / 2 : ℝ) • v 3 := by
-    apply e3_ext <;> simp [axisPt, v, vInt] <;> norm_num
-  have hn0 : axisPt 0 (-3) = (1 / 2 : ℝ) • v 6 + (1 / 2 : ℝ) • v 9 := by
-    apply e3_ext <;> simp [axisPt, v, vInt] <;> norm_num
-  have hp1 : axisPt 1 3 = (1 / 2 : ℝ) • v 1 + (1 / 2 : ℝ) • v 7 := by
-    apply e3_ext <;> simp [axisPt, v, vInt] <;> norm_num
-  have hn1 : axisPt 1 (-3) = (1 / 2 : ℝ) • v 4 + (1 / 2 : ℝ) • v 10 := by
-    apply e3_ext <;> simp [axisPt, v, vInt] <;> norm_num
-  have hp2 : axisPt 2 3 = (1 / 2 : ℝ) • v 2 + (1 / 2 : ℝ) • v 11 := by
-    apply e3_ext <;> simp [axisPt, v, vInt] <;> norm_num
-  have hn2 : axisPt 2 (-3) = (1 / 2 : ℝ) • v 5 + (1 / 2 : ℝ) • v 8 := by
-    apply e3_ext <;> simp [axisPt, v, vInt] <;> norm_num
-  have h00 : (0 : E3) = (1 / 2 : ℝ) • axisPt 0 3 + (1 / 2 : ℝ) • axisPt 0 (-3) := by
-    apply e3_ext <;> simp [axisPt] <;> norm_num
-  have mp0 := hp0 ▸ half_mem _ _ (v_mem_P₀ 0) (v_mem_P₀ 3)
-  have mn0 := hn0 ▸ half_mem _ _ (v_mem_P₀ 6) (v_mem_P₀ 9)
-  have mp1 := hp1 ▸ half_mem _ _ (v_mem_P₀ 1) (v_mem_P₀ 7)
-  have mn1 := hn1 ▸ half_mem _ _ (v_mem_P₀ 4) (v_mem_P₀ 10)
-  have mp2 := hp2 ▸ half_mem _ _ (v_mem_P₀ 2) (v_mem_P₀ 11)
-  have mn2 := hn2 ▸ half_mem _ _ (v_mem_P₀ 5) (v_mem_P₀ 8)
-  have m00 := h00 ▸ half_mem _ _ mp0 mn0
-  exact ⟨mp0, mn0, mp1, mn1, mp2, mn2, m00⟩
-
-lemma isConvexPolyhedron_P₀ : IsConvexPolyhedron P₀ := by
-  refine ⟨S, rfl, ⟨0, mem_interior_iff_mem_nhds.mpr (Metric.mem_nhds_iff.mpr ⟨1, one_pos, ?_⟩)⟩⟩
-  intro y hy
-  rw [Metric.mem_ball, dist_zero_right] at hy
-  have hcoord : ∀ j : Fin 3, |y j| < 1 := fun j =>
-    lt_of_le_of_lt (PiLp.norm_apply_le y j) hy
-  have ⟨mp0, mn0, mp1, mn1, mp2, mn2, m00⟩ := axisPts_mem_P₀
-  let pts : Fin 7 → E3
-    | 0 => axisPt 0 3
-    | 1 => axisPt 0 (-3)
-    | 2 => axisPt 1 3
-    | 3 => axisPt 1 (-3)
-    | 4 => axisPt 2 3
-    | 5 => axisPt 2 (-3)
-    | 6 => 0
-  let w : Fin 7 → ℝ
-    | 0 => max (y 0) 0 / 3
-    | 1 => max (-y 0) 0 / 3
-    | 2 => max (y 1) 0 / 3
-    | 3 => max (-y 1) 0 / 3
-    | 4 => max (y 2) 0 / 3
-    | 5 => max (-y 2) 0 / 3
-    | 6 => 1 - (|y 0| + |y 1| + |y 2|) / 3
-  have hw0 : ∀ k : Fin 7, 0 ≤ w k := by
-    intro k
-    have h0 := hcoord 0; have h1 := hcoord 1; have h2 := hcoord 2
-    fin_cases k <;> dsimp [w] <;> try positivity
-    linarith
-  have hw1 : ∑ k : Fin 7, w k = 1 := by
-    rw [Fin.sum_univ_seven]
-    dsimp [w]
-    have ha : max (y 0) 0 + max (-y 0) 0 = |y 0| := by
-      rcases le_total (y 0) 0 with h | h <;> simp [abs_of_nonpos, abs_of_nonneg, h] <;> linarith
-    have hb : max (y 1) 0 + max (-y 1) 0 = |y 1| := by
-      rcases le_total (y 1) 0 with h | h <;> simp [abs_of_nonpos, abs_of_nonneg, h] <;> linarith
-    have hc : max (y 2) 0 + max (-y 2) 0 = |y 2| := by
-      rcases le_total (y 2) 0 with h | h <;> simp [abs_of_nonpos, abs_of_nonneg, h] <;> linarith
-    linarith
-  have hpts : ∀ k : Fin 7, pts k ∈ P₀ := by
-    intro k; fin_cases k <;> assumption
-  have hsum : ∑ k : Fin 7, w k • pts k = y := by
-    rw [Fin.sum_univ_seven]
-    dsimp [w, pts]
-    apply e3_ext <;> simp [axisPt]
-    · cases le_total (y 0) 0 <;> simp [*] <;> ring
-    · cases le_total (y 1) 0 <;> simp [*] <;> ring
-    · cases le_total (y 2) 0 <;> simp [*] <;> ring
-  rw [← hsum]
-  exact (convex_convexHull ℝ (S : Set E3)).sum_mem (fun k _ => hw0 k) hw1 (fun k _ => hpts k)
-
--- Part 2: Sign vectors and ¬ IsDeltahedron P₀
-noncomputable def uOf (s : Fin 3 → ℝ) : E3 :=
-  WithLp.toLp 2 (fun j => s j / Real.sqrt 3)
-
-def IsSignVec (s : Fin 3 → ℝ) : Prop := ∀ j, s j = 1 ∨ s j = -1
-
-lemma isSignVec_sq {s : Fin 3 → ℝ} (hs : IsSignVec s) (j : Fin 3) : s j ^ 2 = 1 := by
-  rcases hs j with h | h <;> simp [h]
-
-lemma norm_uOf {s : Fin 3 → ℝ} (hs : IsSignVec s) : ‖uOf s‖ = 1 := by
-  have hsq : ‖uOf s‖ ^ 2 = 1 := by
-    rw [norm_sq_e3]
-    simp only [uOf, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
-    rw [isSignVec_sq hs 0, isSignVec_sq hs 1, isSignVec_sq hs 2]
-    norm_num
-  nlinarith [norm_nonneg (uOf s)]
-
-noncomputable def u₄ : E3 := uOf (fun _ => -1)
-
-def hexIdx : Finset (Fin 12) := {4, 5, 6, 8, 9, 10}
-
-def dotInt (a b : Fin 3 → ℤ) : ℤ :=
-  a 0 * b 0 + a 1 * b 1 + a 2 * b 2
-
-def crossInt (a b : Fin 3 → ℤ) : Fin 3 → ℤ :=
-  ![a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2, a 0 * b 1 - a 1 * b 0]
-
-lemma hexIdx_sum (i : Fin 12) :
-    (i ∈ hexIdx → vInt i 0 + vInt i 1 + vInt i 2 = -3) ∧
-    (i ∉ hexIdx → -1 ≤ vInt i 0 + vInt i 1 + vInt i 2) := by
-  revert i; decide
-
-lemma inner_v_u₄ (i : Fin 12) :
-    ⟪v i, u₄⟫ = -((vInt i 0 + vInt i 1 + vInt i 2 : ℤ) : ℝ) / Real.sqrt 3 := by
-  rw [inner_e3]
-  simp only [v, u₄, uOf]
-  push_cast
+lemma inner_mk (x : E3) (a b c : ℝ) : ⟪x, mk a b c⟫ = x 0 * a + x 1 * b + x 2 * c := by
+  simp [mk, PiLp.inner_apply, Fin.sum_univ_three]
   ring
 
-lemma u₄_max_bound (y : E3) (hy : y ∈ P₀) : ⟪y, u₄⟫ ≤ Real.sqrt 3 := by
-  have hS : ∀ x ∈ (S : Set E3), ⟪x, u₄⟫ ≤ Real.sqrt 3 := by
-    rintro x hx
-    rw [Finset.mem_coe, S, Finset.mem_image] at hx
-    rcases hx with ⟨i, _, rfl⟩
-    rw [inner_v_u₄]
-    have hsqrt : (0 : ℝ) < Real.sqrt 3 := by positivity
-    have hi : -3 ≤ vInt i 0 + vInt i 1 + vInt i 2 := by
-      by_cases h : i ∈ hexIdx
-      · rw [(hexIdx_sum i).1 h]
-      · linarith [(hexIdx_sum i).2 h]
-    have hi' : (-((vInt i 0 + vInt i 1 + vInt i 2 : ℤ) : ℝ)) ≤ 3 := by
-      exact_mod_cast (by linarith : -(vInt i 0 + vInt i 1 + vInt i 2) ≤ 3)
-    calc (-((vInt i 0 + vInt i 1 + vInt i 2 : ℤ) : ℝ)) / Real.sqrt 3
-        ≤ 3 / Real.sqrt 3 := div_le_div_of_nonneg_right hi' hsqrt.le
-      _ = Real.sqrt 3 := by rw [div_eq_iff hsqrt.ne', Real.mul_self_sqrt (by norm_num)]
-  have hconv : Convex ℝ {x : E3 | ⟪x, u₄⟫ ≤ Real.sqrt 3} := by
-    intro x hx y hy a b ha hb hab
-    change ⟪x, u₄⟫ ≤ Real.sqrt 3 at hx
-    change ⟪y, u₄⟫ ≤ Real.sqrt 3 at hy
-    change ⟪a • x + b • y, u₄⟫ ≤ Real.sqrt 3
-    rw [inner_add_left, inner_smul_left, inner_smul_left]
-    simp only [RCLike.conj_to_real]
-    rw [← one_mul (Real.sqrt 3), ← hab, add_mul]
-    exact add_le_add (mul_le_mul_of_nonneg_left hx ha) (mul_le_mul_of_nonneg_left hy hb)
-  exact convexHull_min hS hconv hy
+lemma mk_inner (x : E3) (a b c : ℝ) : ⟪mk a b c, x⟫ = a * x 0 + b * x 1 + c * x 2 := by
+  simp [mk, PiLp.inner_apply, Fin.sum_univ_three]
+  ring
 
-lemma v_mem_face_u₄ {i : Fin 12} (hi : i ∈ hexIdx) : v i ∈ face P₀ u₄ := by
-  refine ⟨v_mem_P₀ i, fun y hy => ?_⟩
-  have h1 : ⟪y, u₄⟫ ≤ Real.sqrt 3 := u₄_max_bound y hy
-  have hsqrt : (0 : ℝ) < Real.sqrt 3 := by positivity
-  have h2 : ⟪v i, u₄⟫ = Real.sqrt 3 := by
-    rw [inner_v_u₄, (hexIdx_sum i).1 hi]
-    push_cast
-    rw [neg_neg, div_eq_iff hsqrt.ne', Real.mul_self_sqrt (by norm_num)]
-  linarith
+@[simp] lemma mk0 (a b c : ℝ) : (mk a b c) 0 = a := by simp [mk]
+@[simp] lemma mk1 (a b c : ℝ) : (mk a b c) 1 = b := by simp [mk]
+@[simp] lemma mk2 (a b c : ℝ) : (mk a b c) 2 = c := by simp [mk]
 
-lemma isFaceNormal_u₄ : IsFaceNormal P₀ u₄ := by
-  refine ⟨norm_uOf (fun _ => Or.inr rfl), ?_⟩
+lemma eq_mk (x : E3) : x = mk (x 0) (x 1) (x 2) := by
+  ext i
+  fin_cases i <;> simp [mk]
+
+lemma mk_add (a b c d e f : ℝ) : mk a b c + mk d e f = mk (a + d) (b + e) (c + f) := by
+  ext i
+  fin_cases i <;> simp [mk]
+
+lemma mk_sub (a b c d e f : ℝ) : mk a b c - mk d e f = mk (a - d) (b - e) (c - f) := by
+  ext i
+  fin_cases i <;> simp [mk]
+
+lemma smul_mk (r a b c : ℝ) : r • mk a b c = mk (r * a) (r * b) (r * c) := by
+  ext i
+  fin_cases i <;> simp [mk]
+
+lemma mem_V (v : E3) : v ∈ V ↔ v = mk 3 1 1 ∨ v = mk 3 (-1) (-1) ∨ v = mk (-3) 1 (-1) ∨
+    v = mk (-3) (-1) 1 ∨ v = mk 1 3 1 ∨ v = mk (-1) 3 (-1) ∨ v = mk 1 (-3) (-1) ∨
+    v = mk (-1) (-3) 1 ∨ v = mk 1 1 3 ∨ v = mk (-1) (-1) 3 ∨ v = mk 1 (-1) (-3) ∨
+    v = mk (-1) 1 (-3) := by
+  simp [V]
+
+/-- The truncated tetrahedron has nonempty interior: the affine span of `V` is everything. -/
+lemma interior_nonempty : (interior P0).Nonempty := by
+  unfold P0
+  rw [interior_convexHull_nonempty_iff_affineSpan_eq_top]
+  have h0 : mk 3 1 1 ∈ (V : Set E3) := by simp [mem_V]
+  rw [AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ E3 E3 ⟨_, h0⟩,
+    vectorSpan_eq_span_vsub_set_right ℝ h0, eq_top_iff]
+  intro x _
+  have m1 : mk (-2) 2 0 ∈ (· -ᵥ mk 3 1 1) '' (V : Set E3) :=
+    ⟨mk 1 3 1, by simp [mem_V], by simp only [vsub_eq_sub, mk_sub]; norm_num⟩
+  have m2 : mk (-2) 0 2 ∈ (· -ᵥ mk 3 1 1) '' (V : Set E3) :=
+    ⟨mk 1 1 3, by simp [mem_V], by simp only [vsub_eq_sub, mk_sub]; norm_num⟩
+  have m3 : mk 0 (-2) (-2) ∈ (· -ᵥ mk 3 1 1) '' (V : Set E3) :=
+    ⟨mk 3 (-1) (-1), by simp [mem_V], by simp only [vsub_eq_sub, mk_sub]; norm_num⟩
+  have e : x = (x 1 / 2 - (x 0 + x 1 + x 2) / 4) • mk (-2) 2 0
+      + (x 2 / 2 - (x 0 + x 1 + x 2) / 4) • mk (-2) 0 2
+      + (-(x 0 + x 1 + x 2) / 4) • mk 0 (-2) (-2) := by
+    rw [smul_mk, smul_mk, smul_mk, mk_add, mk_add]
+    conv_lhs => rw [eq_mk x]
+    congr 1 <;> ring
+  rw [e]
+  exact Submodule.add_mem _ (Submodule.add_mem _
+    (Submodule.smul_mem _ _ (Submodule.subset_span m1))
+    (Submodule.smul_mem _ _ (Submodule.subset_span m2)))
+    (Submodule.smul_mem _ _ (Submodule.subset_span m3))
+
+/-- a linear bound that holds on the vertices holds on `P0` -/
+lemma le_of_vertices (u : E3) (h : ℝ) (hv : ∀ v ∈ V, ⟪v, u⟫ ≤ h) : ∀ x ∈ P0, ⟪x, u⟫ ≤ h := by
+  have hl : IsLinearMap ℝ (fun x : E3 => ⟪x, u⟫) :=
+    ⟨fun x y => inner_add_left x y u, fun c x => real_inner_smul_left x u c⟩
+  have : P0 ⊆ {x : E3 | ⟪x, u⟫ ≤ h} :=
+    convexHull_min (fun v hv' => hv v hv') (convex_halfSpace_le hl h)
+  exact fun x hx => this hx
+
+lemma vertex_le (i : Fin 8) : ∀ v ∈ V, ⟪v, N i⟫ ≤ H i := by
+  intro v hv
+  rw [mem_V] at hv
+  fin_cases i <;> rcases hv with h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+    simp [N, H, inner_mk] <;> norm_num
+
+lemma sqrt3_pos : 0 < 1 / Real.sqrt 3 := by positivity
+
+lemma mem_face_of (i : Fin 8) (x : E3) (hx : x ∈ P0) (h : ⟪x, N i⟫ = H i) :
+    x ∈ face P0 (U i) := by
+  refine ⟨hx, fun y hy => ?_⟩
+  unfold U
+  rw [real_inner_smul_right, real_inner_smul_right, h]
+  exact mul_le_mul_of_nonneg_left (le_of_vertices _ _ (vertex_le i) y hy) sqrt3_pos.le
+
+lemma V_sub : ∀ v ∈ V, v ∈ P0 := fun v hv => subset_convexHull ℝ _ hv
+
+lemma face_inner (i : Fin 8) (x : E3) (hx : x ∈ face P0 (U i)) : ⟪x, N i⟫ = H i := by
+  apply le_antisymm (le_of_vertices _ _ (vertex_le i) x hx.1)
+  have key : ∃ v ∈ V, ⟪v, N i⟫ = H i := by
+    fin_cases i
+    · exact ⟨mk 3 1 1, by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+    · exact ⟨mk 3 1 1, by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+    · exact ⟨mk 3 1 1, by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+    · exact ⟨mk 3 (-1) (-1), by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+    · exact ⟨mk 1 3 1, by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+    · exact ⟨mk (-3) 1 (-1), by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+    · exact ⟨mk (-3) (-1) 1, by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+    · exact ⟨mk (-3) 1 (-1), by simp [mem_V], by simp [N, H, inner_mk] <;> norm_num⟩
+  obtain ⟨v, hv, hvh⟩ := key
+  have h2 := hx.2 v (V_sub v hv)
+  unfold U at h2
+  rw [real_inner_smul_right, real_inner_smul_right, hvh] at h2
+  exact le_of_mul_le_mul_left h2 sqrt3_pos
+
+lemma norm_N (i : Fin 8) : ‖N i‖ = Real.sqrt 3 := by
+  fin_cases i <;> simp [N, mk, EuclideanSpace.norm_eq, Fin.sum_univ_three] <;> norm_num
+
+lemma norm_U (i : Fin 8) : ‖U i‖ = 1 := by
+  rw [U, norm_smul, norm_N, Real.norm_of_nonneg sqrt3_pos.le]
+  exact one_div_mul_cancel (ne_of_gt (Real.sqrt_pos.mpr (by norm_num)))
+
+/-- three points with a nonzero minor in the first two coordinates are not collinear -/
+lemma not_col (a b c : E3)
+    (h : (b 0 - a 0) * (c 1 - a 1) - (b 1 - a 1) * (c 0 - a 0) ≠ 0) (s : Set E3)
+    (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s) : ¬ Collinear ℝ s := by
   intro hcol
-  rw [collinear_iff_exists_forall_eq_smul_vadd] at hcol
-  rcases hcol with ⟨p₀, d, hd⟩
-  rcases hd (v 4) (v_mem_face_u₄ (by decide)) with ⟨r4, hr4⟩
-  rcases hd (v 6) (v_mem_face_u₄ (by decide)) with ⟨r6, hr6⟩
-  rcases hd (v 9) (v_mem_face_u₄ (by decide)) with ⟨r9, hr9⟩
-  have h64 : v 6 - v 4 = (r6 - r4) • d := by rw [hr6, hr4]; simp [vadd_eq_add, sub_smul]
-  have h94 : v 9 - v 4 = (r9 - r4) • d := by rw [hr9, hr4]; simp [vadd_eq_add, sub_smul]
-  have c0 := congr_arg (fun x : E3 => x 0) h64
-  have c2 := congr_arg (fun x : E3 => x 2) h64
-  have d2 := congr_arg (fun x : E3 => x 2) h94
-  simp [v, vInt] at c0 c2 d2
-  have hr : r6 - r4 ≠ 0 := by intro h; rw [h, zero_mul] at c0; norm_num at c0
-  rcases c2 with h | hd2
-  · exact absurd h hr
-  · rw [hd2, mul_zero] at d2; norm_num at d2
+  rw [collinear_iff_of_mem ha] at hcol
+  obtain ⟨v, hv⟩ := hcol
+  obtain ⟨r1, h1⟩ := hv b hb
+  obtain ⟨r2, h2⟩ := hv c hc
+  apply h
+  have e1 : b 0 - a 0 = r1 * v 0 := by rw [h1]; simp
+  have e2 : b 1 - a 1 = r1 * v 1 := by rw [h1]; simp
+  have e3 : c 0 - a 0 = r2 * v 0 := by rw [h2]; simp
+  have e4 : c 1 - a 1 = r2 * v 1 := by rw [h2]; simp
+  rw [e1, e2, e3, e4]
+  ring
 
-lemma hex_vertex_extreme (i : Fin 12) (hi : i ∈ hexIdx) :
-    ∀ y ∈ face P₀ u₄, ⟪y, v i⟫ ≤ ⟪v i, v i⟫ ∧ (⟪y, v i⟫ = ⟪v i, v i⟫ → y = v i) := by
-  have hhex_dot : ∀ j : Fin 12, j ∈ hexIdx → j ≠ i →
-      dotInt (vInt j) (vInt i) < dotInt (vInt i) (vInt i) := by
-    revert i hi; decide
-  have hinner : ∀ j : Fin 12, ⟪v j, v i⟫ = (dotInt (vInt j) (vInt i) : ℝ) := by
-    intro j; rw [inner_e3]; simp [v, dotInt]
-  have hv_le : ∀ j : Fin 12, j ∈ hexIdx → ⟪v j, v i⟫ ≤ ⟪v i, v i⟫ := by
-    intro j hj
-    by_cases hji : j = i
-    · rw [hji]
-    · have := hhex_dot j hj hji
-      rw [hinner j, hinner i]
-      exact_mod_cast this.le
-  intro y hy
-  have hyP : y ∈ P₀ := hy.1
-  have hv4 : ⟪v 4, u₄⟫ = Real.sqrt 3 := by
-    rw [inner_v_u₄, (hexIdx_sum 4).1 (by decide)]
-    push_cast; rw [neg_neg, div_eq_iff (by positivity), Real.mul_self_sqrt (by norm_num)]
-  have hy_max : ⟪y, u₄⟫ = Real.sqrt 3 :=
-    le_antisymm (u₄_max_bound y hyP) (hv4 ▸ hy.2 (v 4) (v_mem_P₀ 4))
-  rw [P₀, mem_convexHull_iff_exists_fintype] at hyP
-  rcases hyP with ⟨ι, _, w, z, hw0, hw1, hzS, rfl⟩
-  have hsupp : ∀ k : ι, w k ≠ 0 → ∃ j ∈ hexIdx, z k = v j := by
-    intro k hwk
-    have hz := hzS k
-    rw [Finset.mem_coe, S, Finset.mem_image] at hz
-    rcases hz with ⟨j, _, hzj⟩
-    refine ⟨j, ?_, hzj.symm⟩
-    by_contra hj
-    have hsqrt : (0 : ℝ) < Real.sqrt 3 := by positivity
-    have hlt : ⟪z k, u₄⟫ < Real.sqrt 3 := by
-      rw [← hzj, inner_v_u₄]
-      have h1 := (hexIdx_sum j).2 hj
-      have h2 : (-((vInt j 0 + vInt j 1 + vInt j 2 : ℤ) : ℝ)) ≤ 1 := by
-        exact_mod_cast (by linarith : -(vInt j 0 + vInt j 1 + vInt j 2) ≤ 1)
-      calc (-((vInt j 0 + vInt j 1 + vInt j 2 : ℤ) : ℝ)) / Real.sqrt 3
-          ≤ 1 / Real.sqrt 3 := div_le_div_of_nonneg_right h2 hsqrt.le
-        _ < 3 / Real.sqrt 3 := div_lt_div_of_pos_right (by norm_num) hsqrt
-        _ = Real.sqrt 3 := by rw [div_eq_iff hsqrt.ne', Real.mul_self_sqrt (by norm_num)]
-    have hsum0 : ∑ m : ι, w m * (Real.sqrt 3 - ⟪z m, u₄⟫) = 0 := by
-      have : ∑ m : ι, w m * (Real.sqrt 3 - ⟪z m, u₄⟫) =
-          (∑ m : ι, w m) * Real.sqrt 3 - ⟪∑ m : ι, w m • z m, u₄⟫ := by
-        simp [sum_inner, inner_smul_left, Finset.sum_sub_distrib, Finset.sum_mul, mul_sub]
-      rw [this, hw1, one_mul, hy_max, sub_self]
-    have hnonneg : ∀ m ∈ Finset.univ, 0 ≤ w m * (Real.sqrt 3 - ⟪z m, u₄⟫) := by
-      intro m _
-      have hle : ⟪z m, u₄⟫ ≤ Real.sqrt 3 :=
-        u₄_max_bound (z m) (subset_convexHull ℝ (S : Set E3) (hzS m))
-      exact mul_nonneg (hw0 m) (sub_nonneg.mpr hle)
-    have hk0 := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum0 k (Finset.mem_univ k)
-    rcases mul_eq_zero.mp hk0 with h | h
-    · exact hwk h
-    · linarith
-  have hle : ⟪∑ k : ι, w k • z k, v i⟫ ≤ ⟪v i, v i⟫ := by
-    rw [sum_inner]
-    calc ∑ k : ι, ⟪w k • z k, v i⟫
-        = ∑ k : ι, w k * ⟪z k, v i⟫ := by simp [inner_smul_left]
-      _ ≤ ∑ k : ι, w k * ⟪v i, v i⟫ := by
-          apply Finset.sum_le_sum
-          intro k _
-          by_cases hwk : w k = 0
-          · simp [hwk]
-          · rcases hsupp k hwk with ⟨j, hj, hzj⟩
-            rw [hzj]
-            exact mul_le_mul_of_nonneg_left (hv_le j hj) (hw0 k)
-      _ = ⟪v i, v i⟫ := by rw [← Finset.sum_mul, hw1, one_mul]
-  refine ⟨hle, fun heq => ?_⟩
-  have hsum0 : ∑ k : ι, w k * (⟪v i, v i⟫ - ⟪z k, v i⟫) = 0 := by
-    have : ∑ k : ι, w k * (⟪v i, v i⟫ - ⟪z k, v i⟫) =
-        (∑ k : ι, w k) * ⟪v i, v i⟫ - ⟪∑ k : ι, w k • z k, v i⟫ := by
-      simp [sum_inner, inner_smul_left, Finset.sum_sub_distrib, Finset.sum_mul, mul_sub]
-    rw [this, hw1, one_mul, heq, sub_self]
-  have hnonneg : ∀ k ∈ Finset.univ, 0 ≤ w k * (⟪v i, v i⟫ - ⟪z k, v i⟫) := by
-    intro k _
-    by_cases hwk : w k = 0
-    · simp [hwk]
-    · rcases hsupp k hwk with ⟨j, hj, hzj⟩
-      rw [hzj]
-      exact mul_nonneg (hw0 k) (sub_nonneg.mpr (hv_le j hj))
-  have hall : ∀ k : ι, w k ≠ 0 → z k = v i := by
-    intro k hwk
-    have hk0 := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum0 k (Finset.mem_univ k)
-    rcases mul_eq_zero.mp hk0 with h | h
-    · exact absurd h hwk
-    · rcases hsupp k hwk with ⟨j, hj, hzj⟩
-      rw [hzj] at h ⊢
-      by_cases hji : j = i
-      · rw [hji]
-      · have hlt := hhex_dot j hj hji
-        rw [hinner j, hinner i] at h
-        have hlt' : (dotInt (vInt j) (vInt i) : ℝ) < (dotInt (vInt i) (vInt i) : ℝ) := by exact_mod_cast hlt
-        linarith
-  calc ∑ k : ι, w k • z k
-      = ∑ k : ι, w k • v i := by
-        apply Finset.sum_congr rfl
-        intro k _
-        by_cases hwk : w k = 0
-        · simp [hwk]
-        · rw [hall k hwk]
-    _ = (∑ k : ι, w k) • v i := by rw [Finset.sum_smul]
-    _ = v i := by rw [hw1, one_smul]
+lemma fv (i : Fin 8) (v : E3) (hv : v ∈ V) (h : ⟪v, N i⟫ = H i) : v ∈ face P0 (U i) :=
+  mem_face_of i v (V_sub v hv) h
 
-lemma not_isDeltahedron_P₀ : ¬ IsDeltahedron P₀ := by
-  intro hdel
-  rcases hdel u₄ isFaceNormal_u₄ with ⟨a, b, c, hface, _, _⟩
-  have hsub : hexIdx.image v ⊆ {a, b, c} := by
+/-- Each `U i` is a face normal: its face contains three non-collinear vertices. -/
+lemma isFaceNormal_U (i : Fin 8) : IsFaceNormal P0 (U i) := by
+  refine ⟨norm_U i, ?_⟩
+  fin_cases i
+  · exact not_col (mk 3 1 1) (mk 1 3 1) (mk 1 1 3) (by simp <;> norm_num) _
+      (fv 0 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 0 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 0 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+  · exact not_col (mk 3 1 1) (mk 1 3 1) (mk 3 (-1) (-1)) (by simp <;> norm_num) _
+      (fv 1 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 1 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 1 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+  · exact not_col (mk 3 1 1) (mk 1 1 3) (mk 3 (-1) (-1)) (by simp <;> norm_num) _
+      (fv 2 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 2 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 2 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+  · exact not_col (mk 3 (-1) (-1)) (mk 1 (-3) (-1)) (mk 1 (-1) (-3)) (by simp <;> norm_num) _
+      (fv 3 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 3 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 3 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+  · exact not_col (mk 1 3 1) (mk 1 1 3) (mk (-3) 1 (-1)) (by simp <;> norm_num) _
+      (fv 4 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 4 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 4 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+  · exact not_col (mk (-3) 1 (-1)) (mk (-1) 3 (-1)) (mk (-1) 1 (-3)) (by simp <;> norm_num) _
+      (fv 5 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 5 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 5 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+  · exact not_col (mk (-3) (-1) 1) (mk (-1) (-3) 1) (mk (-1) (-1) 3) (by simp <;> norm_num) _
+      (fv 6 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 6 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 6 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+  · exact not_col (mk (-3) 1 (-1)) (mk (-3) (-1) 1) (mk 1 (-3) (-1)) (by simp <;> norm_num) _
+      (fv 7 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 7 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+      (fv 7 _ (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num))
+
+lemma vertex_on_face (v : E3) (hv : v ∈ V) : ∃ i : Fin 8, v ∈ face P0 (U i) := by
+  have hP := V_sub v hv
+  rw [mem_V] at hv
+  rcases hv with h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+  first
+  | (refine ⟨0, mem_face_of 0 _ hP ?_⟩; simp [N, H, inner_mk] <;> norm_num; done)
+  | (refine ⟨3, mem_face_of 3 _ hP ?_⟩; simp [N, H, inner_mk] <;> norm_num; done)
+  | (refine ⟨5, mem_face_of 5 _ hP ?_⟩; simp [N, H, inner_mk] <;> norm_num; done)
+  | (refine ⟨6, mem_face_of 6 _ hP ?_⟩; simp [N, H, inner_mk] <;> norm_num; done)
+
+lemma inner_coord (x y : E3) : ⟪x, y⟫ = x 0 * y 0 + x 1 * y 1 + x 2 * y 2 := by
+  simp [PiLp.inner_apply, Fin.sum_univ_three]
+  ring
+
+lemma mk_inj (a b c d e f : ℝ) : mk a b c = mk d e f ↔ a = d ∧ b = e ∧ c = f := by
+  constructor
+  · intro h
+    exact ⟨by simpa using congrFun (congrArg WithLp.ofLp h) 0,
+      by simpa using congrFun (congrArg WithLp.ofLp h) 1,
+      by simpa using congrFun (congrArg WithLp.ofLp h) 2⟩
+  · rintro ⟨rfl, rfl, rfl⟩
+    rfl
+
+/-- the rotation by `2π/3` about the axis `n = (±1, ±1, ±1)`, in coordinates -/
+noncomputable def Rf (n v : E3) : E3 :=
+  mk ((-v 0 + n 1 * v 2 - n 2 * v 1 + (n 0 * v 0 + n 1 * v 1 + n 2 * v 2) * n 0) / 2)
+    ((-v 1 + n 2 * v 0 - n 0 * v 2 + (n 0 * v 0 + n 1 * v 1 + n 2 * v 2) * n 1) / 2)
+    ((-v 2 + n 0 * v 1 - n 1 * v 0 + (n 0 * v 0 + n 1 * v 1 + n 2 * v 2) * n 2) / 2)
+
+lemma cos_val : Real.cos (2 * Real.pi / 3) = -1 / 2 := by
+  have : 2 * Real.pi / 3 = Real.pi - Real.pi / 3 := by ring
+  rw [this, Real.cos_pi_sub, Real.cos_pi_div_three]
+  norm_num
+
+lemma sin_val : Real.sin (2 * Real.pi / 3) = Real.sqrt 3 / 2 := by
+  have : 2 * Real.pi / 3 = Real.pi - Real.pi / 3 := by ring
+  rw [this, Real.sin_pi_sub, Real.sin_pi_div_three]
+
+lemma rot_gen (q r : ℝ) (hqr : r * q = 1) (hq : q * q = 1 / 3) (n v : E3) :
+    (-1 / 2 : ℝ) • v + (r / 2) • cross (q • n) v + ((1 - (-1 / 2)) * ⟪q • n, v⟫) • (q • n)
+      = Rf n v := by
+  rw [real_inner_smul_left, inner_coord]
+  ext j
+  fin_cases j
+  · simp [cross, cross_apply, Rf]
+    linear_combination ((n 1 * v 2 - n 2 * v 1) / 2) * hqr
+      + (3 / 2 * (n 0 * v 0 + n 1 * v 1 + n 2 * v 2) * n 0) * hq
+  · simp [cross, cross_apply, Rf]
+    linear_combination ((n 2 * v 0 - n 0 * v 2) / 2) * hqr
+      + (3 / 2 * (n 0 * v 0 + n 1 * v 1 + n 2 * v 2) * n 1) * hq
+  · simp [cross, cross_apply, Rf]
+    linear_combination ((n 0 * v 1 - n 1 * v 0) / 2) * hqr
+      + (3 / 2 * (n 0 * v 0 + n 1 * v 1 + n 2 * v 2) * n 2) * hq
+
+lemma rot_eq (i : Fin 8) (v : E3) : rotAxis (U i) (2 * Real.pi / 3) v = Rf (N i) v := by
+  have hr : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
+  have hr0 : Real.sqrt 3 ≠ 0 := by positivity
+  unfold rotAxis U
+  rw [cos_val, sin_val]
+  exact rot_gen _ _ (mul_one_div_cancel hr0) (by rw [div_mul_div_comm, one_mul, hr]) _ _
+
+lemma Rf_sub (n x y : E3) : Rf n (x - y) = Rf n x - Rf n y := by
+  unfold Rf
+  rw [mk_sub, mk_inj]
+  refine ⟨?_, ?_, ?_⟩ <;> simp <;> ring
+
+lemma Rf_add (n x y : E3) : Rf n (x + y) = Rf n x + Rf n y := by
+  unfold Rf
+  rw [mk_add, mk_inj]
+  refine ⟨?_, ?_, ?_⟩ <;> simp <;> ring
+
+lemma Rf_smul (n : E3) (c : ℝ) (x : E3) : Rf n (c • x) = c • Rf n x := by
+  unfold Rf
+  rw [smul_mk, mk_inj]
+  refine ⟨?_, ?_, ?_⟩ <;> simp <;> ring
+
+lemma Rf_inner (i : Fin 8) (x : E3) : ⟪Rf (N i) x, N i⟫ = ⟪x, N i⟫ := by
+  fin_cases i <;> simp [N, Rf, inner_mk] <;> ring
+
+lemma Rf_cube (i : Fin 8) (x : E3) : Rf (N i) (Rf (N i) (Rf (N i) x)) = x := by
+  refine Eq.trans ?_ (eq_mk x).symm
+  fin_cases i <;> simp [N, Rf, mk_inj] <;> refine ⟨?_, ?_, ?_⟩ <;> ring
+
+lemma Rf_V (i : Fin 8) (v : E3) (hv : v ∈ V) : Rf (N i) v ∈ V := by
+  rw [mem_V] at hv
+  fin_cases i <;> rcases hv with h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+    simp [N, Rf, mem_V, mk_inj] <;> norm_num
+
+lemma Rf_norm (i : Fin 8) (z : E3) : ‖Rf (N i) z‖ = ‖z‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
+  congr 1
+  fin_cases i <;> simp [N, Rf, Fin.sum_univ_three] <;> ring
+
+lemma Rf_iso (i : Fin 8) : Isometry (Rf (N i)) := by
+  refine Isometry.of_dist_eq fun x y => ?_
+  rw [dist_eq_norm, dist_eq_norm, ← Rf_sub, Rf_norm]
+
+lemma Rf_P0 (i : Fin 8) (x : E3) (hx : x ∈ P0) : Rf (N i) x ∈ P0 := by
+  have hl : IsLinearMap ℝ (Rf (N i)) := ⟨Rf_add (N i), Rf_smul (N i)⟩
+  have : P0 ⊆ Rf (N i) ⁻¹' P0 :=
+    convexHull_min (fun v hv => V_sub _ (Rf_V i v hv))
+      ((convex_convexHull ℝ _).is_linear_preimage hl)
+  exact this hx
+
+/-- For a centre rule, the twist of each of the 8 faces about its centre is the face itself: the
+rotation about the axis through the origin maps the face onto itself and is an isometry, so it
+fixes the centre, and then the rotation about the centre is the same map. -/
+lemma twist_face (cen : Set E3 → E3) (hcen : IsCentreRule cen) (i : Fin 8) :
+    rotAbout (cen (face P0 (U i))) (U i) (2 * Real.pi / 3) '' face P0 (U i) = face P0 (U i) := by
+  have hF : ∀ x, x ∈ face P0 (U i) ↔ x ∈ P0 ∧ ⟪x, N i⟫ = H i := fun x =>
+    ⟨fun h => ⟨h.1, face_inner i x h⟩, fun h => mem_face_of i x h.1 h.2⟩
+  have hR : ∀ x ∈ face P0 (U i), Rf (N i) x ∈ face P0 (U i) := fun x hx =>
+    (hF _).2 ⟨Rf_P0 i x ((hF x).1 hx).1, by rw [Rf_inner]; exact ((hF x).1 hx).2⟩
+  have himg : Rf (N i) '' face P0 (U i) = face P0 (U i) := by
+    apply Set.Subset.antisymm
+    · rintro _ ⟨x, hx, rfl⟩
+      exact hR x hx
+    · intro x hx
+      exact ⟨Rf (N i) (Rf (N i) x), hR _ (hR x hx), Rf_cube i x⟩
+  have hc := hcen P0 (U i) ⟨V, rfl, interior_nonempty⟩ (isFaceNormal_U i) (Rf (N i)) (Rf_iso i) himg
+  have key : ∀ x, rotAbout (cen (face P0 (U i))) (U i) (2 * Real.pi / 3) x = Rf (N i) x := by
+    intro x
+    unfold rotAbout
+    rw [rot_eq, Rf_sub, hc]
+    abel
+  rw [Set.image_congr (fun x _ => key x)]
+  exact himg
+
+/-- A point of the hull of a finite set where a linear form attains its bound over the set lies in
+the hull of the points of the set attaining the bound. -/
+lemma hull_max (s : Finset E3) (u : E3) (h : ℝ) (hs : ∀ v ∈ s, ⟪v, u⟫ ≤ h) (x : E3)
+    (hx : x ∈ convexHull ℝ (s : Set E3)) (hxu : ⟪x, u⟫ = h) :
+    x ∈ convexHull ℝ ((s.filter fun v => ⟪v, u⟫ = h : Finset E3) : Set E3) := by
+  classical
+  rw [Finset.mem_convexHull'] at hx ⊢
+  obtain ⟨w, hw0, hw1, hwx⟩ := hx
+  have hsum : ∑ y ∈ s, w y * (h - ⟪y, u⟫) = 0 := by
+    have e : ⟪x, u⟫ = ∑ y ∈ s, w y * ⟪y, u⟫ := by
+      rw [← hwx, sum_inner]
+      simp [real_inner_smul_left]
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hw1, ← e, hxu]
+    ring
+  have hz : ∀ y ∈ s, w y * (h - ⟪y, u⟫) = 0 :=
+    (Finset.sum_eq_zero_iff_of_nonneg
+      (fun y hy => mul_nonneg (hw0 y hy) (sub_nonneg.2 (hs y hy)))).1 hsum
+  have hw : ∀ y ∈ s, ⟪y, u⟫ ≠ h → w y = 0 := fun y hy hne => by
+    rcases mul_eq_zero.1 (hz y hy) with h1 | h1
+    · exact h1
+    · exact absurd (sub_eq_zero.1 h1).symm hne
+  refine ⟨w, fun y hy => hw0 y (Finset.mem_filter.1 hy).1, ?_, ?_⟩
+  · rw [Finset.sum_filter_of_ne (fun y hy hne => by_contra fun hp => hne (hw y hy hp))]
+    exact hw1
+  · rw [Finset.sum_filter_of_ne (fun y hy hne => by_contra fun hp => hne (by
+      rw [hw y hy hp, zero_smul]))]
+    exact hwx
+
+lemma vertex_inner (v : E3) (hv : v ∈ V) : ∀ w ∈ V, ⟪w, v⟫ ≤ 11 ∧ (⟪w, v⟫ = 11 → w = v) := by
+  intro w hw
+  rw [mem_V] at hv hw
+  rcases hv with h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+    rcases hw with h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+    simp only [inner_mk, mk0, mk1, mk2, mk_inj] <;> norm_num
+
+/-- A vertex in the hull of a finite subset of `P0` belongs to that subset (vertices are extreme:
+`⟪·, v⟫` is at most `11` on `P0`, with equality only at `v`). -/
+lemma ext_vertex (v : E3) (hv : v ∈ V) (T : Finset E3) (hT : ∀ t ∈ T, t ∈ P0)
+    (hvT : v ∈ convexHull ℝ (T : Set E3)) : v ∈ T := by
+  classical
+  have hvv : ⟪v, v⟫ = 11 := by
+    have h1 := (vertex_inner v hv v hv).1
+    rw [mem_V] at hv
+    rcases hv with h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+      simp only [inner_mk, mk0, mk1, mk2] <;> norm_num
+  have h1 := hull_max T v 11
+    (fun t ht => le_of_vertices v 11 (fun w hw => (vertex_inner v hv w hw).1) t (hT t ht)) v hvT hvv
+  have hne : ((T.filter fun t => ⟪t, v⟫ = 11 : Finset E3) : Set E3).Nonempty := by
+    exact (convexHull_nonempty_iff (𝕜 := ℝ)).1 ⟨v, h1⟩
+  obtain ⟨t, ht⟩ := hne
+  rw [Finset.mem_coe, Finset.mem_filter] at ht
+  have h2 := hull_max V v 11 (fun w hw => (vertex_inner v hv w hw).1) t (hT t ht.1) ht.2
+  have h3 : (V.filter fun w => ⟪w, v⟫ = 11) = {v} := by
+    ext w
+    rw [Finset.mem_filter, Finset.mem_singleton]
+    exact ⟨fun h => (vertex_inner v hv w h.1).2 h.2, fun h => by rw [h]; exact ⟨hv, hvv⟩⟩
+  rw [h3, Finset.coe_singleton, convexHull_singleton, Set.mem_singleton_iff] at h2
+  rw [← h2]
+  exact ht.1
+
+/-- `P0` is not a deltahedron: the face in direction `U 7` contains four distinct vertices, which
+would all have to be among the three corners of a triangle. -/
+lemma not_deltahedron : ¬ IsDeltahedron P0 := by
+  classical
+  intro hd
+  obtain ⟨a, b, c, hface, -⟩ := hd (U 7) (isFaceNormal_U 7)
+  have hcoe : (({a, b, c} : Finset E3) : Set E3) = {a, b, c} := by simp
+  have hT : ∀ t ∈ ({a, b, c} : Finset E3), t ∈ P0 := by
+    intro t ht
+    have : t ∈ face P0 (U 7) := by
+      rw [hface, ← hcoe]
+      exact subset_convexHull ℝ _ ht
+    exact this.1
+  have hin : ∀ v ∈ V, ⟪v, N 7⟫ = H 7 → v ∈ ({a, b, c} : Finset E3) := by
+    intro v hv hh
+    refine ext_vertex v hv _ hT ?_
+    rw [hcoe, ← hface]
+    exact fv 7 v hv hh
+  have h1 := hin (mk (-3) 1 (-1)) (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num)
+  have h2 := hin (mk (-3) (-1) 1) (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num)
+  have h3 := hin (mk 1 (-3) (-1)) (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num)
+  have h4 := hin (mk (-1) (-3) 1) (by simp [mem_V]) (by simp [N, H, inner_mk] <;> norm_num)
+  have hsub : ({mk (-3) 1 (-1), mk (-3) (-1) 1, mk 1 (-3) (-1), mk (-1) (-3) 1} : Finset E3)
+      ⊆ {a, b, c} := by
     intro x hx
-    rw [Finset.mem_image] at hx
-    rcases hx with ⟨i, hi, rfl⟩
-    have hvi : v i ∈ convexHull ℝ ({a, b, c} : Set E3) := hface ▸ v_mem_face_u₄ hi
-    rw [mem_convexHull_iff_exists_fintype] at hvi
-    rcases hvi with ⟨ι, _, w, z, hw0, hw1, hz, hsum⟩
-    have hne : ∃ k : ι, w k ≠ 0 := by
-      by_contra h
-      push Not at h
-      simp [h] at hw1
-    have hex : ∃ k : ι, w k ≠ 0 ∧ ⟪z k, v i⟫ = ⟪v i, v i⟫ := by
-      by_contra h
-      push Not at h
-      have hlt : ⟪∑ k : ι, w k • z k, v i⟫ < ⟪v i, v i⟫ := by
-        rw [sum_inner]
-        calc ∑ k : ι, ⟪w k • z k, v i⟫
-            = ∑ k : ι, w k * ⟪z k, v i⟫ := by simp [inner_smul_left]
-          _ < ∑ k : ι, w k * ⟪v i, v i⟫ := by
-              apply Finset.sum_lt_sum
-              · intro k _
-                by_cases hwk : w k = 0
-                · simp [hwk]
-                · have hzk : z k ∈ face P₀ u₄ := by
-                    rw [hface]
-                    exact subset_convexHull ℝ {a, b, c} (hz k)
-                  exact mul_le_mul_of_nonneg_left (hex_vertex_extreme i hi (z k) hzk).1 (hw0 k)
-              · rcases hne with ⟨k, hwk⟩
-                refine ⟨k, Finset.mem_univ k, ?_⟩
-                have hzk : z k ∈ face P₀ u₄ := by
-                  rw [hface]
-                  exact subset_convexHull ℝ {a, b, c} (hz k)
-                have hle := (hex_vertex_extreme i hi (z k) hzk).1
-                have hne' := h k hwk
-                exact mul_lt_mul_of_pos_left (lt_of_le_of_ne hle hne') (lt_of_le_of_ne (hw0 k) (Ne.symm hwk))
-          _ = ⟪v i, v i⟫ := by rw [← Finset.sum_mul, hw1, one_mul]
-      rw [hsum] at hlt
-      exact lt_irrefl _ hlt
-    rcases hex with ⟨k, _, heq⟩
-    have hzk_face : z k ∈ face P₀ u₄ := by
-      rw [hface]
-      exact subset_convexHull ℝ {a, b, c} (hz k)
-    have hzk_eq : z k = v i := (hex_vertex_extreme i hi (z k) hzk_face).2 heq
-    rw [← hzk_eq]
-    simpa using hz k
-  have hcard1 : (hexIdx.image v).card = 6 := by
-    rw [Finset.card_image_of_injective _ v_inj]
-    decide
-  have hcard2 : ({a, b, c} : Finset E3).card ≤ 3 :=
-    (Finset.card_insert_le a {b, c}).trans (Nat.succ_le_succ (Finset.card_insert_le b {c}))
-  have hle := Finset.card_le_card hsub
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact h1
+    · exact h2
+    · exact h3
+    · exact h4
+  have hcard : ({mk (-3) 1 (-1), mk (-3) (-1) 1, mk 1 (-3) (-1), mk (-1) (-3) 1} : Finset E3).card
+      = 4 := by
+    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
+      Finset.card_singleton] <;> simp [mk_inj] <;> norm_num
+  have := Finset.card_le_card hsub
+  have h3' : ({a, b, c} : Finset E3).card ≤ 3 := Finset.card_le_three
   omega
 
--- Part 3: Classification of all face normals of P₀
-lemma collinear_convexHull {s : Set E3} (h : Collinear ℝ s) : Collinear ℝ (convexHull ℝ s) := by
-  rw [collinear_iff_exists_forall_eq_smul_vadd] at h ⊢
-  rcases h with ⟨p₀, d, hd⟩
-  refine ⟨p₀, d, ?_⟩
-  have hconv : Convex ℝ {x : E3 | ∃ r : ℝ, x = r • d +ᵥ p₀} := by
-    rintro x ⟨r₁, hx⟩ y ⟨r₂, hy⟩ a b ha hb hab
-    rw [hx, hy]
-    refine ⟨a * r₁ + b * r₂, ?_⟩
-    simp only [vadd_eq_add, smul_add, smul_smul]
-    calc (a * r₁) • d + a • p₀ + ((b * r₂) • d + b • p₀)
-        = (a * r₁ + b * r₂) • d + (a + b) • p₀ := by rw [add_smul, add_smul]; abel
-      _ = (a * r₁ + b * r₂) • d + p₀ := by rw [hab, one_smul]
-  exact convexHull_min (fun x hx => hd x hx) hconv
+lemma face_subset (P : Set E3) (u : E3) : face P u ⊆ P := fun _ hx => hx.1
 
-lemma exists_noncollinear_triple {T : Finset (Fin 12)} (hnc : ¬ Collinear ℝ (T.image v : Set E3)) :
-    ∃ i₁ ∈ T, ∃ i₂ ∈ T, ∃ i₃ ∈ T, i₁ < i₂ ∧ i₂ < i₃ ∧ ¬ Collinear ℝ ({v i₁, v i₂, v i₃} : Set E3) := by
-  by_contra h
-  push Not at h
-  have hall : ∀ a ∈ T, ∀ b ∈ T, ∀ c ∈ T, Collinear ℝ ({v a, v b, v c} : Set E3) := by
-    intro a ha b hb c hc
-    have hsort : ∀ x y z : Fin 12, x ∈ T → y ∈ T → z ∈ T →
-        Collinear ℝ ({v x, v y, v z} : Set E3) := by
-      intro x y z hx hy hz
-      by_cases hxy : x = y
-      · subst hxy
-        rw [show ({v x, v x, v z} : Set E3) = {v x, v z} by ext; simp]
-        exact collinear_pair ℝ (v x) (v z)
-      by_cases hyz : y = z
-      · subst hyz
-        rw [show ({v x, v y, v y} : Set E3) = {v x, v y} by ext; simp]
-        exact collinear_pair ℝ (v x) (v y)
-      by_cases hxz : x = z
-      · subst hxz
-        rw [show ({v x, v y, v x} : Set E3) = {v x, v y} by ext; simp [or_comm]]
-        exact collinear_pair ℝ (v x) (v y)
-      rcases lt_or_gt_of_ne hxy with h1 | h1 <;>
-      rcases lt_or_gt_of_ne hyz with h2 | h2 <;>
-      rcases lt_or_gt_of_ne hxz with h3 | h3
-      · exact h x hx y hy z hz h1 h2
-      · exact h x hx y hy z hz h1 h2
-      · rw [show ({v x, v y, v z} : Set E3) = {v x, v z, v y} by ext; simp [or_comm]]
-        exact h x hx z hz y hy h3 h2
-      · rw [show ({v x, v y, v z} : Set E3) = {v z, v x, v y} by ext; simp [or_comm, or_left_comm]]
-        exact h z hz x hx y hy h3 h1
-      · rw [show ({v x, v y, v z} : Set E3) = {v y, v x, v z} by ext; simp [or_left_comm]]
-        exact h y hy x hx z hz h1 h3
-      · rw [show ({v x, v y, v z} : Set E3) = {v y, v z, v x} by ext; simp [or_comm, or_left_comm]]
-        exact h y hy z hz x hx h2 h3
-      · omega
-      · rw [show ({v x, v y, v z} : Set E3) = {v z, v y, v x} by ext; simp [or_comm, or_left_comm]]
-        exact h z hz y hy x hx h2 h1
-    exact hsort a b c ha hb hc
-  apply hnc
-  by_cases hsub : (T.image v : Set E3).Subsingleton
-  · rw [collinear_iff_exists_forall_eq_smul_vadd]
-    by_cases hne : (T.image v : Set E3).Nonempty
-    · rcases hne with ⟨p, hp⟩
-      exact ⟨p, 0, fun q hq => ⟨0, by simp [hsub hq hp]⟩⟩
-    · rw [Set.not_nonempty_iff_eq_empty] at hne
-      exact ⟨0, 0, fun q hq => by simp [hne] at hq⟩
-  · rw [Set.not_subsingleton_iff] at hsub
-    rcases hsub with ⟨x, hx, y, hy, hxy⟩
-    rw [Finset.mem_coe, Finset.mem_image] at hx hy
-    rcases hx with ⟨i₁, hi₁, rfl⟩
-    rcases hy with ⟨i₂, hi₂, rfl⟩
-    rw [collinear_iff_exists_forall_eq_smul_vadd]
-    refine ⟨v i₁, v i₂ - v i₁, ?_⟩
-    intro z hz
-    rw [Finset.mem_coe, Finset.mem_image] at hz
-    rcases hz with ⟨i₃, hi₃, rfl⟩
-    have hcol := hall i₁ hi₁ i₂ hi₂ i₃ hi₃
-    rw [collinear_iff_exists_forall_eq_smul_vadd] at hcol
-    rcases hcol with ⟨p₀, d, hd⟩
-    rcases hd (v i₁) (by simp) with ⟨r₁, hr₁⟩
-    rcases hd (v i₂) (by simp) with ⟨r₂, hr₂⟩
-    rcases hd (v i₃) (by simp) with ⟨r₃, hr₃⟩
-    have h12 : v i₂ - v i₁ = (r₂ - r₁) • d := by rw [hr₂, hr₁]; simp [vadd_eq_add, sub_smul]
-    have h13 : v i₃ - v i₁ = (r₃ - r₁) • d := by rw [hr₃, hr₁]; simp [vadd_eq_add, sub_smul]
-    have hr : r₂ - r₁ ≠ 0 := by
-      intro hr0
-      apply hxy
-      exact (sub_eq_zero.mp (by rw [h12, hr0, zero_smul])).symm
-    refine ⟨(r₃ - r₁) / (r₂ - r₁), ?_⟩
-    rw [vadd_eq_add, div_eq_mul_inv, h12, smul_smul, mul_assoc, inv_mul_cancel₀ hr, mul_one, ← h13]
-    abel
+/-- coordinates of the 12 vertices, by index -/
+def cx : Fin 12 → ℝ := ![3, 3, -3, -3, 1, -1, 1, -1, 1, -1, 1, -1]
+/-- second coordinates -/
+def cy : Fin 12 → ℝ := ![1, -1, 1, -1, 3, 3, -3, -3, 1, -1, -1, 1]
+/-- third coordinates -/
+def cz : Fin 12 → ℝ := ![1, -1, -1, 1, 1, -1, -1, 1, 3, 3, -3, -3]
 
-lemma lagrange_cross (a b : E3) :
-    ‖cross a b‖ ^ 2 + ⟪a, b⟫ ^ 2 = ‖a‖ ^ 2 * ‖b‖ ^ 2 := by
-  rw [norm_sq_e3, norm_sq_e3, norm_sq_e3, inner_e3]
-  have hc := cross_apply a b
-  rw [hc.1, hc.2.1, hc.2.2]
-  ring
+/-- `(x, y, z)` is a nonnegative multiple of one of the 8 sign vectors, in coordinates -/
+abbrev D (x y z : ℝ) : Prop :=
+  (0 ≤ x ∧ y = x ∧ z = x) ∨ (0 ≤ x ∧ y = x ∧ z = -x) ∨ (0 ≤ x ∧ y = -x ∧ z = x) ∨
+  (0 ≤ x ∧ y = -x ∧ z = -x) ∨ (x ≤ 0 ∧ y = -x ∧ z = -x) ∨ (x ≤ 0 ∧ y = -x ∧ z = x) ∨
+  (x ≤ 0 ∧ y = x ∧ z = -x) ∨ (x ≤ 0 ∧ y = x ∧ z = x)
 
-lemma bac_cab (a b c : E3) :
-    cross (cross a b) c = ⟪a, c⟫ • b - ⟪b, c⟫ • a := by
-  have h1 := cross_apply a b
-  have h2 := cross_apply (cross a b) c
-  apply e3_ext
-  · rw [h2.1, h1.2.1, h1.2.2]; simp [inner_e3]; ring
-  · rw [h2.2.1, h1.1, h1.2.2]; simp [inner_e3]; ring
-  · rw [h2.2.2, h1.1, h1.2.1]; simp [inner_e3]; ring
+lemma core_lt_0 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (0 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 0 * x + cy 0 * y + cz 0 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-lemma parallel_of_cross_eq_zero {a b : E3} (ha : a ≠ 0) (hab : cross a b = 0) :
-    b = (⟪a, b⟫ / ‖a‖ ^ 2) • a := by
-  have ha2 : ‖a‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr ha)
-  have hlag := lagrange_cross a b
-  rw [hab, norm_zero, zero_pow two_ne_zero, zero_add] at hlag
-  have hdiff : ‖‖a‖ ^ 2 • b - ⟪a, b⟫ • a‖ ^ 2 = 0 := by
-    rw [← real_inner_self_eq_norm_sq]
-    have hba : ⟪b, a⟫ = ⟪a, b⟫ := real_inner_comm a b
-    simp only [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
-      real_inner_self_eq_norm_sq, RCLike.conj_to_real, hba]
-    rw [← hlag]; ring
-  have h0 : ‖a‖ ^ 2 • b - ⟪a, b⟫ • a = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hdiff)
-  have h1 : ‖a‖ ^ 2 • b = ⟪a, b⟫ • a := sub_eq_zero.mp h0
-  calc b = (‖a‖ ^ 2)⁻¹ • (‖a‖ ^ 2 • b) := by rw [smul_smul, inv_mul_cancel₀ ha2, one_smul]
-    _ = (‖a‖ ^ 2)⁻¹ • (⟪a, b⟫ • a) := by rw [h1]
-    _ = (⟪a, b⟫ / ‖a‖ ^ 2) • a := by rw [smul_smul, div_eq_inv_mul]
+lemma core_lt_1 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (1 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 1 * x + cy 1 * y + cz 1 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-def allFin12 (f : Fin 12 → Bool) : Bool :=
-  f 0 && f 1 && f 2 && f 3 && f 4 && f 5 && f 6 && f 7 && f 8 && f 9 && f 10 && f 11
+lemma core_lt_2 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (2 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 2 * x + cy 2 * y + cz 2 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-lemma allFin12_spec {f : Fin 12 → Bool} (h : allFin12 f = true) (i : Fin 12) : f i = true := by
-  fin_cases i <;> simp_all [allFin12]
+lemma core_lt_3 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (3 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 3 * x + cy 3 * y + cz 3 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-def anyFin12 (f : Fin 12 → Bool) : Bool :=
-  f 0 || f 1 || f 2 || f 3 || f 4 || f 5 || f 6 || f 7 || f 8 || f 9 || f 10 || f 11
+lemma core_lt_4 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (4 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 4 * x + cy 4 * y + cz 4 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-lemma anyFin12_spec {f : Fin 12 → Bool} (h : anyFin12 f = true) : ∃ i : Fin 12, f i = true := by
-  by_contra hc
-  push Not at hc
-  simp [anyFin12, hc] at h
+lemma core_lt_5 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (5 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 5 * x + cy 5 * y + cz 5 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-def allBool3 (f : Bool → Bool → Bool → Bool) : Bool :=
-  (f false false false && f false false true && f false true false && f false true true) &&
-  (f true false false && f true false true && f true true false && f true true true)
+lemma core_lt_6 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (6 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 6 * x + cy 6 * y + cz 6 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-lemma allBool3_spec {f : Bool → Bool → Bool → Bool} (h : allBool3 f = true) (a b c : Bool) :
-    f a b c = true := by
-  cases a <;> cases b <;> cases c <;> simp_all [allBool3]
+lemma core_lt_7 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (7 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 7 * x + cy 7 * y + cz 7 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-def checkTriple (i1 i2 i3 : Fin 12) : Bool :=
-  if !(Nat.blt i1.1 i2.1 && Nat.blt i2.1 i3.1) then true
-  else
-    let d1 : Fin 3 → ℤ := fun j => vInt i2 j - vInt i1 j
-    let d2 : Fin 3 → ℤ := fun j => vInt i3 j - vInt i1 j
-    let n := crossInt d1 d2
-    let isZero := (n 0 == 0) && (n 1 == 0) && (n 2 == 0)
-    let maxPos := allFin12 fun i => decide (dotInt (vInt i) n ≤ dotInt (vInt i1) n)
-    let maxNeg := allFin12 fun i => decide (dotInt (vInt i1) n ≤ dotInt (vInt i) n)
-    let eqSq := (n 0 ^ 2 == n 1 ^ 2) && (n 0 ^ 2 == n 2 ^ 2)
-    isZero || (!maxPos && !maxNeg) || eqSq
+lemma core_lt_8 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (8 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 8 * x + cy 8 * y + cz 8 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-lemma triples_ok_bool :
-    (allFin12 fun i1 => allFin12 fun i2 => allFin12 fun i3 => checkTriple i1 i2 i3) = true := by
-  decide
+lemma core_lt_9 (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (j l : Fin 12) (hij : (9 : Fin 12) < j) (hjl : j < l)
+    (hi : cx 9 * x + cy 9 * y + cz 9 * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  have g0 := g 0
+  have g1 := g 1
+  have g2 := g 2
+  have g3 := g 3
+  have g4 := g 4
+  have g5 := g 5
+  have g6 := g 6
+  have g7 := g 7
+  have g8 := g 8
+  have g9 := g 9
+  have g10 := g 10
+  have g11 := g 11
+  simp [cx, cy, cz] at g0 g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 g11
+  clear g
+  fin_cases j <;> first | exact absurd hij (by decide) | skip
+  all_goals fin_cases l <;> first | exact absurd hjl (by decide) | skip
+  all_goals simp [cx, cy, cz] at hi hj hl
+  all_goals first
+    | exact Or.inl ⟨by linarith, by linarith, by linarith⟩
+    | exact Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)
+    | exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))
+    | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩)))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith, by linarith⟩))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩)))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by linarith, by linarith, by linarith⟩))))))
+    | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        ⟨by linarith, by linarith, by linarith⟩))))))
 
-lemma triples_ok (i1 i2 i3 : Fin 12) : checkTriple i1 i2 i3 = true :=
-  allFin12_spec (allFin12_spec (allFin12_spec triples_ok_bool i1) i2) i3
+lemma core_lt (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (i j l : Fin 12) (hij : i < j) (hjl : j < l)
+    (hi : cx i * x + cy i * y + cz i * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  fin_cases i
+  · exact core_lt_0 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_1 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_2 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_3 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_4 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_5 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_6 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_7 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_8 x y z m g j l hij hjl hi hj hl
+  · exact core_lt_9 x y z m g j l hij hjl hi hj hl
+  · exact ((by decide : ∀ a b : Fin 12, (10 : Fin 12) < a → a < b → False) j l hij hjl).elim
+  · exact ((by decide : ∀ a : Fin 12, (11 : Fin 12) < a → False) j hij).elim
 
-lemma classify_faceNormal {u : E3} (hu : IsFaceNormal P₀ u) :
-    ∃ s : Fin 3 → ℝ, IsSignVec s ∧ u = uOf s := by
-  rcases Finset.exists_max_image (Finset.univ : Finset (Fin 12)) (fun i => ⟪v i, u⟫)
-    ⟨0, Finset.mem_univ 0⟩ with ⟨i₀, _, hi₀⟩
-  have hmaxP : ∀ y ∈ P₀, ⟪y, u⟫ ≤ ⟪v i₀, u⟫ := by
-    have hS : ∀ x ∈ (S : Set E3), ⟪x, u⟫ ≤ ⟪v i₀, u⟫ := by
-      rintro x hx
-      rw [Finset.mem_coe, S, Finset.mem_image] at hx
-      rcases hx with ⟨i, _, rfl⟩
-      exact hi₀ i (Finset.mem_univ i)
-    have hconv : Convex ℝ {x : E3 | ⟪x, u⟫ ≤ ⟪v i₀, u⟫} := by
-      intro x hx y hy a b ha hb hab
-      change ⟪x, u⟫ ≤ ⟪v i₀, u⟫ at hx
-      change ⟪y, u⟫ ≤ ⟪v i₀, u⟫ at hy
-      change ⟪a • x + b • y, u⟫ ≤ ⟪v i₀, u⟫
-      rw [inner_add_left, inner_smul_left, inner_smul_left]
-      simp only [RCLike.conj_to_real]
-      rw [← one_mul ⟪v i₀, u⟫, ← hab, add_mul]
-      exact add_le_add (mul_le_mul_of_nonneg_left hx ha) (mul_le_mul_of_nonneg_left hy hb)
-    exact convexHull_min hS hconv
-  let Su : Finset (Fin 12) := Finset.univ.filter (fun i => ⟪v i, u⟫ = ⟪v i₀, u⟫)
-  have hi₀Su : i₀ ∈ Su := Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, rfl⟩
-  have hfaceSub : face P₀ u ⊆ convexHull ℝ (Su.image v : Set E3) := by
-    intro x hx
-    have hxP : x ∈ P₀ := hx.1
-    have hxEq : ⟪x, u⟫ = ⟪v i₀, u⟫ := le_antisymm (hmaxP x hxP) (hx.2 (v i₀) (v_mem_P₀ i₀))
-    rw [P₀, mem_convexHull_iff_exists_fintype] at hxP
-    rcases hxP with ⟨ι, _, w, z, hw0, hw1, hzS, rfl⟩
-    have hsum0 : ∑ k : ι, w k * (⟪v i₀, u⟫ - ⟪z k, u⟫) = 0 := by
-      have : ∑ k : ι, w k * (⟪v i₀, u⟫ - ⟪z k, u⟫) =
-          (∑ k : ι, w k) * ⟪v i₀, u⟫ - ⟪∑ k : ι, w k • z k, u⟫ := by
-        simp [sum_inner, inner_smul_left, Finset.sum_sub_distrib, Finset.sum_mul, mul_sub]
-      rw [this, hw1, one_mul, hxEq, sub_self]
-    have hnonneg : ∀ k ∈ Finset.univ, 0 ≤ w k * (⟪v i₀, u⟫ - ⟪z k, u⟫) := by
-      intro k _
-      have hle := hmaxP (z k) (subset_convexHull ℝ (S : Set E3) (hzS k))
-      exact mul_nonneg (hw0 k) (sub_nonneg.mpr hle)
-    let z' : ι → E3 := fun k => if w k = 0 then v i₀ else z k
-    have hz'mem : ∀ k : ι, z' k ∈ (Su.image v : Set E3) := by
-      intro k
-      dsimp [z']
-      split_ifs with hwk
-      · exact Finset.mem_coe.mpr (Finset.mem_image_of_mem v hi₀Su)
-      · have hk0 := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum0 k (Finset.mem_univ k)
-        have hzkEq : ⟪z k, u⟫ = ⟪v i₀, u⟫ := by
-          rcases mul_eq_zero.mp hk0 with h | h
-          · exact absurd h hwk
-          · linarith
-        have hzkS := hzS k
-        rw [Finset.mem_coe, S, Finset.mem_image] at hzkS
-        rcases hzkS with ⟨j, _, hj_eq⟩
-        rw [← hj_eq] at hzkEq
-        rw [← hj_eq]
-        exact Finset.mem_coe.mpr (Finset.mem_image_of_mem v (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hzkEq⟩))
-    have hsum' : ∑ k : ι, w k • z' k = ∑ k : ι, w k • z k := by
-      apply Finset.sum_congr rfl
-      intro k _
-      dsimp [z']
-      split_ifs with hwk <;> simp [hwk]
-    rw [← hsum']
-    exact (convex_convexHull ℝ (Su.image v : Set E3)).sum_mem (fun k _ => hw0 k) hw1
-      (fun k _ => subset_convexHull ℝ (Su.image v : Set E3) (hz'mem k))
-  have hnc : ¬ Collinear ℝ (Su.image v : Set E3) := by
-    intro hcol
-    exact hu.2 ((collinear_convexHull hcol).subset hfaceSub)
-  rcases exists_noncollinear_triple hnc with ⟨i₁, hi₁, i₂, hi₂, i₃, hi₃, h12, h23, htri⟩
-  have heq1 : ⟪v i₁, u⟫ = ⟪v i₀, u⟫ := (Finset.mem_filter.mp hi₁).2
-  have heq2 : ⟪v i₂, u⟫ = ⟪v i₀, u⟫ := (Finset.mem_filter.mp hi₂).2
-  have heq3 : ⟪v i₃, u⟫ = ⟪v i₀, u⟫ := (Finset.mem_filter.mp hi₃).2
-  let d1Int : Fin 3 → ℤ := fun j => vInt i₂ j - vInt i₁ j
-  let d2Int : Fin 3 → ℤ := fun j => vInt i₃ j - vInt i₁ j
-  let nInt : Fin 3 → ℤ := crossInt d1Int d2Int
-  let n : E3 := cross (v i₂ - v i₁) (v i₃ - v i₁)
-  have hn_coord : ∀ j : Fin 3, n j = (nInt j : ℝ) := by
-    intro j
-    have hc := cross_apply (v i₂ - v i₁) (v i₃ - v i₁)
-    fin_cases j
-    · change n.ofLp 0 = _; rw [hc.1]; simp [nInt, crossInt, d1Int, d2Int, v]
-    · change n.ofLp 1 = _; rw [hc.2.1]; simp [nInt, crossInt, d1Int, d2Int, v]
-    · change n.ofLp 2 = _; rw [hc.2.2]; simp [nInt, crossInt, d1Int, d2Int, v]
-  have hn_ne : n ≠ 0 := by
-    intro hn0
-    apply htri
-    have ha_ne : v i₂ - v i₁ ≠ 0 := by
-      intro h0
-      apply htri
-      have he : v i₂ = v i₁ := sub_eq_zero.mp h0
-      rw [show ({v i₁, v i₂, v i₃} : Set E3) = {v i₁, v i₃} by ext; simp [he]]
-      exact collinear_pair ℝ (v i₁) (v i₃)
-    have hpar := parallel_of_cross_eq_zero ha_ne hn0
-    rw [collinear_iff_exists_forall_eq_smul_vadd]
-    refine ⟨v i₁, v i₂ - v i₁, ?_⟩
-    intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-    rcases hx with rfl | rfl | rfl
-    · exact ⟨0, by simp⟩
-    · exact ⟨1, by simp⟩
-    · refine ⟨⟪v i₂ - v i₁, v i₃ - v i₁⟫ / ‖v i₂ - v i₁‖ ^ 2, ?_⟩
-      rw [vadd_eq_add, ← hpar]
-      abel
-  have ha_orth : ⟪v i₂ - v i₁, u⟫ = 0 := by rw [inner_sub_left]; linarith
-  have hb_orth : ⟪v i₃ - v i₁, u⟫ = 0 := by rw [inner_sub_left]; linarith
-  have hcross_nu : cross n u = 0 := by
-    dsimp [n]
-    rw [bac_cab, ha_orth, hb_orth, zero_smul, zero_smul, sub_self]
-  have hu_eq : u = (⟪n, u⟫ / ‖n‖ ^ 2) • n := parallel_of_cross_eq_zero hn_ne hcross_nu
-  set c : ℝ := ⟪n, u⟫ / ‖n‖ ^ 2
-  have hc_ne : c ≠ 0 := by
-    intro hc0
-    have hu0 : u = 0 := by rw [hu_eq, hc0, zero_smul]
-    have h1 : ‖u‖ = 1 := hu.1
-    rw [hu0, norm_zero] at h1
-    norm_num at h1
-  have hinner_n : ∀ i : Fin 12, ⟪v i, n⟫ = (dotInt (vInt i) nInt : ℝ) := by
-    intro i
-    rw [inner_e3, hn_coord 0, hn_coord 1, hn_coord 2]
-    simp [v, dotInt]
-  have hnInt_ne : ¬((nInt 0 == 0) && (nInt 1 == 0) && (nInt 2 == 0)) := by
-    intro h0
-    apply hn_ne
-    apply e3_ext <;> rw [hn_coord] <;> simp_all
-  have hmax_or : (∀ i : Fin 12, dotInt (vInt i) nInt ≤ dotInt (vInt i₁) nInt) ∨
-      (∀ i : Fin 12, dotInt (vInt i₁) nInt ≤ dotInt (vInt i) nInt) := by
-    have hle : ∀ i : Fin 12, c * (dotInt (vInt i) nInt : ℝ) ≤ c * (dotInt (vInt i₁) nInt : ℝ) := by
-      intro i
-      rw [← hinner_n i, ← hinner_n i₁]
-      have h1 : ⟪v i, u⟫ ≤ ⟪v i₁, u⟫ := by linarith [hi₀ i (Finset.mem_univ i)]
-      rwa [hu_eq, inner_smul_right, inner_smul_right] at h1
-    rcases lt_or_gt_of_ne hc_ne with hcneg | hcpos
-    · right
-      intro i
-      have : (dotInt (vInt i₁) nInt : ℝ) ≤ (dotInt (vInt i) nInt : ℝ) := by nlinarith [hle i]
-      exact_mod_cast this
-    · left
-      intro i
-      have : (dotInt (vInt i) nInt : ℝ) ≤ (dotInt (vInt i₁) nInt : ℝ) := by nlinarith [hle i]
-      exact_mod_cast this
-  have hchk := triples_ok i₁ i₂ i₃
-  have hb12 : Nat.blt i₁.1 i₂.1 = true := by simpa [Nat.blt_eq] using h12
-  have hb23 : Nat.blt i₂.1 i₃.1 = true := by simpa [Nat.blt_eq] using h23
-  dsimp [checkTriple] at hchk
-  simp only [hb12, hb23, Bool.and_self, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hchk
-  change (((nInt 0 == 0) && (nInt 1 == 0) && (nInt 2 == 0)) ||
-    (!(allFin12 fun i => decide (dotInt (vInt i) nInt ≤ dotInt (vInt i₁) nInt)) &&
-     !(allFin12 fun i => decide (dotInt (vInt i₁) nInt ≤ dotInt (vInt i) nInt))) ||
-    ((nInt 0 ^ 2 == nInt 1 ^ 2) && (nInt 0 ^ 2 == nInt 2 ^ 2))) = true at hchk
-  have heqSq : nInt 0 ^ 2 = nInt 1 ^ 2 ∧ nInt 0 ^ 2 = nInt 2 ^ 2 := by
-    have hzF : ((nInt 0 == 0) && (nInt 1 == 0) && (nInt 2 == 0)) = false :=
-      Bool.eq_false_iff.mpr hnInt_ne
-    simp only [hzF, Bool.false_or] at hchk
-    rcases Bool.or_eq_true_iff.mp hchk with hmid | heq
-    · exfalso
-      simp only [Bool.and_eq_true, Bool.not_eq_true'] at hmid
-      rcases hmax_or with hpos | hneg
-      · have hp : (allFin12 fun i => decide (dotInt (vInt i) nInt ≤ dotInt (vInt i₁) nInt)) = true := by
-          by_contra hc
-          have hne : ∃ i : Fin 12, decide (dotInt (vInt i) nInt ≤ dotInt (vInt i₁) nInt) = false := by
-            by_contra hall; push Not at hall
-            exact hc (by simp [allFin12, hall])
-          rcases hne with ⟨i, hi⟩
-          exact absurd (decide_eq_true (hpos i)) (by simp [hi])
-        exact absurd hp (by simp [hmid.1])
-      · have hn : (allFin12 fun i => decide (dotInt (vInt i₁) nInt ≤ dotInt (vInt i) nInt)) = true := by
-          by_contra hc
-          have hne : ∃ i : Fin 12, decide (dotInt (vInt i₁) nInt ≤ dotInt (vInt i) nInt) = false := by
-            by_contra hall; push Not at hall
-            exact hc (by simp [allFin12, hall])
-          rcases hne with ⟨i, hi⟩
-          exact absurd (decide_eq_true (hneg i)) (by simp [hi])
-        exact absurd hn (by simp [hmid.2])
-    · simpa [Bool.and_eq_true, beq_iff_eq] using heq
-  have hn0_ne : nInt 0 ≠ 0 := by
-    intro h0
-    apply hnInt_ne
-    have h1 : nInt 1 = 0 := by nlinarith [heqSq.1]
-    have h2 : nInt 2 = 0 := by nlinarith [heqSq.2]
-    simp [h0, h1, h2]
-  have hn_norm : ‖n‖ = Real.sqrt 3 * |(nInt 0 : ℝ)| := by
-    have hsq : ‖n‖ ^ 2 = (Real.sqrt 3 * |(nInt 0 : ℝ)|) ^ 2 := by
-      rw [norm_sq_e3, hn_coord 0, hn_coord 1, hn_coord 2, mul_pow, Real.sq_sqrt (by norm_num), sq_abs]
-      have h1 : (nInt 1 : ℝ) ^ 2 = (nInt 0 : ℝ) ^ 2 := by exact_mod_cast heqSq.1.symm
-      have h2 : (nInt 2 : ℝ) ^ 2 = (nInt 0 : ℝ) ^ 2 := by exact_mod_cast heqSq.2.symm
-      linarith
-    have hpos1 : 0 ≤ ‖n‖ := norm_nonneg n
-    have hpos2 : 0 ≤ Real.sqrt 3 * |(nInt 0 : ℝ)| := by positivity
-    nlinarith
-  have hc_abs : |c| = 1 / (Real.sqrt 3 * |(nInt 0 : ℝ)|) := by
-    have h1 : ‖u‖ = 1 := hu.1
-    rw [hu_eq, norm_smul, Real.norm_eq_abs, hn_norm] at h1
-    have hpos : Real.sqrt 3 * |(nInt 0 : ℝ)| ≠ 0 := by
-      have : (nInt 0 : ℝ) ≠ 0 := by exact_mod_cast hn0_ne
-      positivity
-    exact eq_div_of_mul_eq hpos h1
-  let sgnc : ℝ := if 0 < c then 1 else -1
-  let s : Fin 3 → ℝ := fun j => sgnc * (if 0 < nInt j then 1 else -1)
-  refine ⟨s, ?_, ?_⟩
-  · intro j
-    dsimp [s, sgnc]
-    split_ifs <;> simp
-  · have hj : ∀ j : Fin 3, u j = s j / Real.sqrt 3 := by
-      intro j
-      have hsqj : (nInt j : ℝ) ^ 2 = (nInt 0 : ℝ) ^ 2 := by
-        fin_cases j
-        · rfl
-        · exact_mod_cast heqSq.1.symm
-        · exact_mod_cast heqSq.2.symm
-      have habsj : |(nInt j : ℝ)| = |(nInt 0 : ℝ)| := by
-        rw [← sq_eq_sq₀ (abs_nonneg _) (abs_nonneg _), sq_abs, sq_abs, hsqj]
-      have hnj_ne : (nInt j : ℝ) ≠ 0 := by
-        intro h0
-        rw [h0, zero_pow two_ne_zero] at hsqj
-        exact hn0_ne (by exact_mod_cast sq_eq_zero_iff.mp hsqj.symm)
-      have h_eq : c * (nInt j : ℝ) = s j / Real.sqrt 3 := by
-        have hc_val : c = sgnc * |c| := by
-          dsimp [sgnc]
-          rcases lt_or_gt_of_ne hc_ne with h | h
-          · simp [not_lt.mpr h.le, abs_of_neg h]
-          · simp [h, abs_of_pos h]
-        have hnj_val : (nInt j : ℝ) = (if 0 < nInt j then (1 : ℝ) else -1) * |(nInt j : ℝ)| := by
-          by_cases h : 0 < nInt j
-          · have h' : (0 : ℝ) < (nInt j : ℝ) := by exact_mod_cast h
-            simp [h, abs_of_pos h']
-          · have h' : (nInt j : ℝ) < 0 := lt_of_le_of_ne (by exact_mod_cast not_lt.mp h) hnj_ne
-            simp [h, abs_of_neg h']
-        rw [hc_val, hnj_val, hc_abs, habsj]
-        have hm : |(nInt 0 : ℝ)| ≠ 0 := abs_ne_zero.mpr (by exact_mod_cast hn0_ne)
-        have hsq3 : Real.sqrt 3 ≠ 0 := by positivity
-        dsimp [s]
-        field_simp
-      calc u j = (c • n) j := by rw [hu_eq]
-        _ = c * n j := rfl
-        _ = c * (nInt j : ℝ) := by rw [hn_coord j]
-        _ = s j / Real.sqrt 3 := h_eq
-    exact e3_ext (hj 0) (hj 1) (hj 2)
+lemma core_ne (x y z m : ℝ) (g : ∀ k : Fin 12, cx k * x + cy k * y + cz k * z ≤ m)
+    (i j l : Fin 12) (hij : i ≠ j) (hil : i ≠ l) (hjl : j ≠ l)
+    (hi : cx i * x + cy i * y + cz i * z = m) (hj : cx j * x + cy j * y + cz j * z = m)
+    (hl : cx l * x + cy l * y + cz l * z = m) : D x y z := by
+  rcases lt_or_gt_of_ne hij with a | a <;> rcases lt_or_gt_of_ne hil with b | b <;>
+    rcases lt_or_gt_of_ne hjl with c | c
+  · exact core_lt x y z m g i j l a c hi hj hl
+  · exact core_lt x y z m g i l j b c hi hl hj
+  · exact absurd (a.trans (c.trans b)) (lt_irrefl _)
+  · exact core_lt x y z m g l i j b a hl hi hj
+  · exact core_lt x y z m g j i l a b hj hi hl
+  · exact absurd (a.trans (b.trans c)) (lt_irrefl _)
+  · exact core_lt x y z m g j l i c b hj hl hi
+  · exact core_lt x y z m g l j i c a hl hj hi
 
--- Part 4: Rotation invariance and twist cen (2π/3) P₀ = P₀
-lemma cos_two_pi_div_three : Real.cos (2 * Real.pi / 3) = -1 / 2 := by
-  rw [show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.cos_pi_sub, Real.cos_pi_div_three]
-  ring
+lemma vtx_idx (v : E3) (hv : v ∈ V) : ∃ k : Fin 12, v = mk (cx k) (cy k) (cz k) := by
+  rw [mem_V] at hv
+  rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨0, by simp [cx, cy, cz]⟩
+  · exact ⟨1, by simp [cx, cy, cz]⟩
+  · exact ⟨2, by simp [cx, cy, cz]⟩
+  · exact ⟨3, by simp [cx, cy, cz]⟩
+  · exact ⟨4, by simp [cx, cy, cz]⟩
+  · exact ⟨5, by simp [cx, cy, cz]⟩
+  · exact ⟨6, by simp [cx, cy, cz]⟩
+  · exact ⟨7, by simp [cx, cy, cz]⟩
+  · exact ⟨8, by simp [cx, cy, cz]⟩
+  · exact ⟨9, by simp [cx, cy, cz]⟩
+  · exact ⟨10, by simp [cx, cy, cz]⟩
+  · exact ⟨11, by simp [cx, cy, cz]⟩
 
-lemma sin_two_pi_div_three : Real.sin (2 * Real.pi / 3) = Real.sqrt 3 / 2 := by
-  rw [show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.sin_pi_sub, Real.sin_pi_div_three]
+lemma vtx_mem (k : Fin 12) : mk (cx k) (cy k) (cz k) ∈ V := by
+  fin_cases k <;> simp [cx, cy, cz, mem_V]
 
-noncomputable def gMap (s : Fin 3 → ℝ) (x : E3) : E3 :=
-  rotAxis (uOf s) (2 * Real.pi / 3) x
+lemma fin_of (u : E3) (n : Fin 8) (t : ℝ) (ht : 0 ≤ t) (h0 : u 0 = t * N n 0)
+    (h1 : u 1 = t * N n 1) (h2 : u 2 = t * N n 2) : ∃ i : Fin 8, ∃ t : ℝ, 0 ≤ t ∧ u = t • N i := by
+  refine ⟨n, t, ht, ?_⟩
+  calc u = mk (u 0) (u 1) (u 2) := eq_mk u
+    _ = mk (t * N n 0) (t * N n 1) (t * N n 2) := by rw [h0, h1, h2]
+    _ = t • mk (N n 0) (N n 1) (N n 2) := (smul_mk _ _ _ _).symm
+    _ = t • N n := by rw [← eq_mk (N n)]
 
-lemma gMap_coords {s : Fin 3 → ℝ} (hs : IsSignVec s) (x : E3) :
-    (s 0 * s 1 * s 2 = 1 →
-      gMap s x = WithLp.toLp 2 ![s 0 * s 2 * x 2, s 1 * s 0 * x 0, s 2 * s 1 * x 1]) ∧
-    (s 0 * s 1 * s 2 = -1 →
-      gMap s x = WithLp.toLp 2 ![s 0 * s 1 * x 1, s 1 * s 2 * x 2, s 2 * s 0 * x 0]) := by
-  have hsqrt : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hsqrt_ne : Real.sqrt 3 ≠ 0 := by positivity
-  have hcos := cos_two_pi_div_three
-  have hsin := sin_two_pi_div_three
-  constructor
-  · intro hp
-    apply e3_ext <;>
-      (simp [gMap, rotAxis, hcos, hsin, cross_apply, inner_e3, uOf];
-       field_simp [hsqrt_ne]; simp only [hsqrt];
-       rcases hs 0 with h0 | h0 <;> rcases hs 1 with h1 | h1 <;> rcases hs 2 with h2 | h2 <;>
-         ((try rw [h0, h1, h2] at hp);
-          first | (norm_num at hp; done) | (simp [h0, h1, h2]; ring)))
-  · intro hp
-    apply e3_ext <;>
-      (simp [gMap, rotAxis, hcos, hsin, cross_apply, inner_e3, uOf];
-       field_simp [hsqrt_ne]; simp only [hsqrt];
-       rcases hs 0 with h0 | h0 <;> rcases hs 1 with h1 | h1 <;> rcases hs 2 with h2 | h2 <;>
-         ((try rw [h0, h1, h2] at hp);
-          first | (norm_num at hp; done) | (simp [h0, h1, h2]; ring)))
+/-- The finite core of the classification of the faces.
+If three distinct vertices `a, b, c` of the truncated tetrahedron all maximize `⟪·, u⟫` over the
+vertex set `V`, then `u` is a nonnegative multiple of one of the 8 sign vectors `N i`.
+Paper proof: `u` is orthogonal to `b - a` and `c - a`, so `u = t • w` with
+`w = (b - a) × (c - a) ≠ 0` (no three vertices are collinear); `⟪v - a, u⟫ ≤ 0` for all `v ∈ V`
+forces `t = 0` unless the plane through `a, b, c` is a supporting plane, and the supporting planes
+through three vertices are exactly the 8 face planes `⟪x, N i⟫ = H i`.
+Alternative: `u = l0 • N j0 + l1 • N j1 + l2 • N j2` with `l ≥ 0`, where `j0, j1, j2` are the three
+faces at `a` (from the inequalities at the three neighbours of `a`); `b` and `c` maximize, so
+`l j = 0` for every face `j` at `a` not containing `b` (resp. `c`), and three distinct vertices
+lie on at most one common face. -/
+lemma finite_core (u a b c : E3) (ha : a ∈ V) (hb : b ∈ V) (hc : c ∈ V) (hab : a ≠ b)
+    (hac : a ≠ c) (hbc : b ≠ c) (h1 : ⟪b, u⟫ = ⟪a, u⟫) (h2 : ⟪c, u⟫ = ⟪a, u⟫)
+    (hmax : ∀ v ∈ V, ⟪v, u⟫ ≤ ⟪a, u⟫) : ∃ i : Fin 8, ∃ t : ℝ, 0 ≤ t ∧ u = t • N i := by
+  obtain ⟨i, rfl⟩ := vtx_idx a ha
+  obtain ⟨j, rfl⟩ := vtx_idx b hb
+  obtain ⟨l, rfl⟩ := vtx_idx c hc
+  have hij : i ≠ j := fun e => hab (by rw [e])
+  have hil : i ≠ l := fun e => hac (by rw [e])
+  have hjl : j ≠ l := fun e => hbc (by rw [e])
+  simp only [mk_inner] at h1 h2
+  have g : ∀ k : Fin 12, cx k * u 0 + cy k * u 1 + cz k * u 2
+      ≤ cx i * u 0 + cy i * u 1 + cz i * u 2 := fun k => by
+    have h := hmax _ (vtx_mem k)
+    simpa only [mk_inner] using h
+  rcases core_ne (u 0) (u 1) (u 2) _ g i j l hij hil hjl rfl h1 h2 with
+    ⟨p, q, r⟩ | ⟨p, q, r⟩ | ⟨p, q, r⟩ | ⟨p, q, r⟩ | ⟨p, q, r⟩ | ⟨p, q, r⟩ | ⟨p, q, r⟩ | ⟨p, q, r⟩
+  · exact fin_of u 0 (u 0) p (by simp [N]) (by simp [N] <;> linarith) (by simp [N] <;> linarith)
+  · exact fin_of u 1 (u 0) p (by simp [N]) (by simp [N] <;> linarith) (by simp [N] <;> linarith)
+  · exact fin_of u 2 (u 0) p (by simp [N]) (by simp [N] <;> linarith) (by simp [N] <;> linarith)
+  · exact fin_of u 3 (u 0) p (by simp [N]) (by simp [N] <;> linarith) (by simp [N] <;> linarith)
+  · exact fin_of u 4 (-u 0) (by linarith) (by simp [N]) (by simp [N] <;> linarith)
+      (by simp [N] <;> linarith)
+  · exact fin_of u 5 (-u 0) (by linarith) (by simp [N]) (by simp [N] <;> linarith)
+      (by simp [N] <;> linarith)
+  · exact fin_of u 6 (-u 0) (by linarith) (by simp [N]) (by simp [N] <;> linarith)
+      (by simp [N] <;> linarith)
+  · exact fin_of u 7 (-u 0) (by linarith) (by simp [N]) (by simp [N] <;> linarith)
+      (by simp [N] <;> linarith)
 
-lemma isSignVec_prod {s : Fin 3 → ℝ} (hs : IsSignVec s) :
-    s 0 * s 1 * s 2 = 1 ∨ s 0 * s 1 * s 2 = -1 := by
-  rcases hs 0 with h0 | h0 <;> rcases hs 1 with h1 | h1 <;> rcases hs 2 with h2 | h2 <;>
-    simp [h0, h1, h2]
-
-lemma gMap_sub (s : Fin 3 → ℝ) (x y : E3) : gMap s (x - y) = gMap s x - gMap s y := by
-  apply e3_ext <;> simp [gMap, rotAxis, cross_apply, inner_e3] <;> ring
-
-lemma gMap_smul (s : Fin 3 → ℝ) (a : ℝ) (x : E3) : gMap s (a • x) = a • gMap s x := by
-  apply e3_ext <;> simp [gMap, rotAxis, cross_apply, inner_e3] <;> ring
-
-lemma gMap_add (s : Fin 3 → ℝ) (x y : E3) : gMap s (x + y) = gMap s x + gMap s y := by
-  apply e3_ext <;> simp [gMap, rotAxis, cross_apply, inner_e3] <;> ring
-
-lemma gMap_isometry {s : Fin 3 → ℝ} (hs : IsSignVec s) : Isometry (gMap s) := by
-  refine Isometry.of_dist_eq fun x y => ?_
-  rw [dist_eq_norm, dist_eq_norm, ← gMap_sub]
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_e3, norm_sq_e3]
-  have hs0 := isSignVec_sq hs 0
-  have hs1 := isSignVec_sq hs 1
-  have hs2 := isSignVec_sq hs 2
-  rcases isSignVec_prod hs with hp | hp
-  · rw [(gMap_coords hs _).1 hp]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
-    calc (s 0 * s 2 * (x - y) 2) ^ 2 + (s 1 * s 0 * (x - y) 0) ^ 2 + (s 2 * s 1 * (x - y) 1) ^ 2
-        = s 0 ^ 2 * s 2 ^ 2 * (x - y) 2 ^ 2 + s 1 ^ 2 * s 0 ^ 2 * (x - y) 0 ^ 2 +
-          s 2 ^ 2 * s 1 ^ 2 * (x - y) 1 ^ 2 := by ring
-      _ = (x - y) 0 ^ 2 + (x - y) 1 ^ 2 + (x - y) 2 ^ 2 := by rw [hs0, hs1, hs2]; ring
-  · rw [(gMap_coords hs _).2 hp]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
-    calc (s 0 * s 1 * (x - y) 1) ^ 2 + (s 1 * s 2 * (x - y) 2) ^ 2 + (s 2 * s 0 * (x - y) 0) ^ 2
-        = s 0 ^ 2 * s 1 ^ 2 * (x - y) 1 ^ 2 + s 1 ^ 2 * s 2 ^ 2 * (x - y) 2 ^ 2 +
-          s 2 ^ 2 * s 0 ^ 2 * (x - y) 0 ^ 2 := by ring
-      _ = (x - y) 0 ^ 2 + (x - y) 1 ^ 2 + (x - y) 2 ^ 2 := by rw [hs0, hs1, hs2]; ring
-
-lemma gMap_cube {s : Fin 3 → ℝ} (hs : IsSignVec s) (x : E3) :
-    gMap s (gMap s (gMap s x)) = x := by
-  have hs0 := isSignVec_sq hs 0
-  have hs1 := isSignVec_sq hs 1
-  have hs2 := isSignVec_sq hs 2
-  rcases isSignVec_prod hs with hp | hp
-  · have h (y : E3) := (gMap_coords hs y).1 hp
-    rw [h x, h _, h _]
-    apply e3_ext <;> simp <;>
-      rcases hs 0 with h0 | h0 <;> rcases hs 1 with h1 | h1 <;> rcases hs 2 with h2 | h2 <;> simp [h0, h1, h2]
-  · have h (y : E3) := (gMap_coords hs y).2 hp
-    rw [h x, h _, h _]
-    apply e3_ext <;> simp <;>
-      rcases hs 0 with h0 | h0 <;> rcases hs 1 with h1 | h1 <;> rcases hs 2 with h2 | h2 <;> simp [h0, h1, h2]
-
-def gBool (b0 b1 b2 : Bool) (x : Fin 3 → ℤ) : Fin 3 → ℤ :=
-  let s0 : ℤ := if b0 then 1 else -1
-  let s1 : ℤ := if b1 then 1 else -1
-  let s2 : ℤ := if b2 then 1 else -1
-  if s0 * s1 * s2 == 1 then
-    ![s0 * s2 * x 2, s1 * s0 * x 0, s2 * s1 * x 1]
-  else
-    ![s0 * s1 * x 1, s1 * s2 * x 2, s2 * s0 * x 0]
-
-lemma gBool_mem_S_bool :
-    allBool3 (fun b0 b1 b2 => allFin12 (fun i => anyFin12 (fun j => decide (gBool b0 b1 b2 (vInt i) = vInt j)))) = true := by
-  decide
-
-lemma gBool_mem_S (b0 b1 b2 : Bool) (i : Fin 12) :
-    ∃ j : Fin 12, gBool b0 b1 b2 (vInt i) = vInt j := by
-  have h := anyFin12_spec (allFin12_spec (allBool3_spec gBool_mem_S_bool b0 b1 b2) i)
-  rcases h with ⟨j, hj⟩
-  exact ⟨j, decide_eq_true_eq.mp hj⟩
-
-lemma gMap_mem_S {s : Fin 3 → ℝ} (hs : IsSignVec s) {x : E3} (hx : x ∈ S) :
-    gMap s x ∈ S := by
-  rw [S, Finset.mem_image] at hx ⊢
-  rcases hx with ⟨i, _, rfl⟩
-  let b0 := decide (s 0 = 1)
-  let b1 := decide (s 1 = 1)
-  let b2 := decide (s 2 = 1)
-  have hs0 : s 0 = ((if b0 then (1 : ℤ) else -1) : ℤ) := by rcases hs 0 with h | h <;> simp [b0, h]
-  have hs1 : s 1 = ((if b1 then (1 : ℤ) else -1) : ℤ) := by rcases hs 1 with h | h <;> simp [b1, h]
-  have hs2 : s 2 = ((if b2 then (1 : ℤ) else -1) : ℤ) := by rcases hs 2 with h | h <;> simp [b2, h]
-  rcases gBool_mem_S b0 b1 b2 i with ⟨j, hj⟩
-  refine ⟨j, Finset.mem_univ j, ?_⟩
-  rcases isSignVec_prod hs with hp | hp
-  · have hprod : (if b0 then (1 : ℤ) else -1) * (if b1 then 1 else -1) * (if b2 then 1 else -1) = 1 := by
-      have : (((if b0 then (1 : ℤ) else -1) : ℤ) : ℝ) * ((if b1 then (1 : ℤ) else -1) : ℤ) * ((if b2 then (1 : ℤ) else -1) : ℤ) = (1 : ℤ) := by
-        rw [← hs0, ← hs1, ← hs2, hp]; norm_num
-      exact_mod_cast this
-    simp only [gBool] at hj
-    rw [hprod] at hj
-    simp only [beq_self_eq_true, ↓reduceIte] at hj
-    rw [(gMap_coords hs _).1 hp]
-    apply e3_ext
-    · have hc := congr_fun hj 0; cases b0 <;> cases b2 <;> simp at hc <;> simp [v, hs0, hs2] <;> exact_mod_cast hc.symm
-    · have hc := congr_fun hj 1; cases b1 <;> cases b0 <;> simp at hc <;> simp [v, hs1, hs0] <;> exact_mod_cast hc.symm
-    · have hc := congr_fun hj 2; cases b2 <;> cases b1 <;> simp at hc <;> simp [v, hs2, hs1] <;> exact_mod_cast hc.symm
-  · have hprod : (if b0 then (1 : ℤ) else -1) * (if b1 then 1 else -1) * (if b2 then 1 else -1) = -1 := by
-      have : (((if b0 then (1 : ℤ) else -1) : ℤ) : ℝ) * ((if b1 then (1 : ℤ) else -1) : ℤ) * ((if b2 then (1 : ℤ) else -1) : ℤ) = (-1 : ℤ) := by
-        rw [← hs0, ← hs1, ← hs2, hp]; norm_num
-      exact_mod_cast this
-    simp only [gBool] at hj
-    rw [hprod] at hj
-    have hfalse : (((-1 : ℤ) == 1) = true) = False := by decide
-    simp only [hfalse, ↓reduceIte] at hj
-    rw [(gMap_coords hs _).2 hp]
-    apply e3_ext
-    · have hc := congr_fun hj 0; cases b0 <;> cases b1 <;> simp at hc <;> simp [v, hs0, hs1] <;> exact_mod_cast hc.symm
-    · have hc := congr_fun hj 1; cases b1 <;> cases b2 <;> simp at hc <;> simp [v, hs1, hs2] <;> exact_mod_cast hc.symm
-    · have hc := congr_fun hj 2; cases b2 <;> cases b0 <;> simp at hc <;> simp [v, hs2, hs0] <;> exact_mod_cast hc.symm
-
-lemma gMap_mem_P₀ {s : Fin 3 → ℝ} (hs : IsSignVec s) {x : E3} (hx : x ∈ P₀) :
-    gMap s x ∈ P₀ := by
+/-- Classification of the faces (from `finite_core`). If the face of `P0` in a unit direction `u`
+is not contained in a line, then `u` is one of the 8 normals `U i`: the face lies in the convex
+hull of the vertices maximizing `⟪·, u⟫`, so there are at least three of them. -/
+lemma face_normal_classification (u : E3) (h : IsFaceNormal P0 u) : ∃ i : Fin 8, u = U i := by
   classical
-  rw [P₀, mem_convexHull_iff_exists_fintype] at hx
-  rcases hx with ⟨ι, _, w, z, hw0, hw1, hzS, rfl⟩
-  have h0 : gMap s 0 = 0 := by apply e3_ext <;> simp [gMap, rotAxis, cross_apply]
-  have hsum : ∀ (t : Finset ι), gMap s (∑ k ∈ t, w k • z k) = ∑ k ∈ t, w k • gMap s (z k) := by
-    intro t
-    induction t using Finset.induction_on with
-    | empty => simp [h0]
-    | @insert a t' ha ih =>
-      rw [Finset.sum_insert ha, gMap_add, gMap_smul, ih, Finset.sum_insert ha]
-  rw [hsum Finset.univ]
-  exact (convex_convexHull ℝ (S : Set E3)).sum_mem (fun k _ => hw0 k) hw1
-    (fun k _ => subset_convexHull ℝ (S : Set E3) (gMap_mem_S hs (hzS k)))
-
-lemma gMap_uOf {s : Fin 3 → ℝ} (hs : IsSignVec s) : gMap s (uOf s) = uOf s := by
-  have hs0 := isSignVec_sq hs 0
-  have hs1 := isSignVec_sq hs 1
-  have hs2 := isSignVec_sq hs 2
-  rcases isSignVec_prod hs with hp | hp
-  · rw [(gMap_coords hs _).1 hp]
-    apply e3_ext <;> simp [uOf]
-    · rw [mul_div_assoc', mul_assoc, ← sq, hs2, mul_one]
-    · rw [mul_div_assoc', mul_assoc, ← sq, hs0, mul_one]
-    · rw [mul_div_assoc', mul_assoc, ← sq, hs1, mul_one]
-  · rw [(gMap_coords hs _).2 hp]
-    apply e3_ext <;> simp [uOf]
-    · rw [mul_div_assoc', mul_assoc, ← sq, hs1, mul_one]
-    · rw [mul_div_assoc', mul_assoc, ← sq, hs2, mul_one]
-    · rw [mul_div_assoc', mul_assoc, ← sq, hs0, mul_one]
-
-lemma gMap_inner {s : Fin 3 → ℝ} (hs : IsSignVec s) (x y : E3) :
-    ⟪gMap s x, gMap s y⟫ = ⟪x, y⟫ := by
-  have hs0 := isSignVec_sq hs 0
-  have hs1 := isSignVec_sq hs 1
-  have hs2 := isSignVec_sq hs 2
-  rcases isSignVec_prod hs with hp | hp
-  · rw [(gMap_coords hs x).1 hp, (gMap_coords hs y).1 hp, inner_e3, inner_e3]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
-    calc s 0 * s 2 * x 2 * (s 0 * s 2 * y 2) + s 1 * s 0 * x 0 * (s 1 * s 0 * y 0) +
-          s 2 * s 1 * x 1 * (s 2 * s 1 * y 1)
-        = s 0 ^ 2 * s 2 ^ 2 * (x 2 * y 2) + s 1 ^ 2 * s 0 ^ 2 * (x 0 * y 0) +
-          s 2 ^ 2 * s 1 ^ 2 * (x 1 * y 1) := by ring
-      _ = x 0 * y 0 + x 1 * y 1 + x 2 * y 2 := by rw [hs0, hs1, hs2]; ring
-  · rw [(gMap_coords hs x).2 hp, (gMap_coords hs y).2 hp, inner_e3, inner_e3]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
-    calc s 0 * s 1 * x 1 * (s 0 * s 1 * y 1) + s 1 * s 2 * x 2 * (s 1 * s 2 * y 2) +
-          s 2 * s 0 * x 0 * (s 2 * s 0 * y 0)
-        = s 0 ^ 2 * s 1 ^ 2 * (x 1 * y 1) + s 1 ^ 2 * s 2 ^ 2 * (x 2 * y 2) +
-          s 2 ^ 2 * s 0 ^ 2 * (x 0 * y 0) := by ring
-      _ = x 0 * y 0 + x 1 * y 1 + x 2 * y 2 := by rw [hs0, hs1, hs2]; ring
-
-lemma gMap_face_eq {s : Fin 3 → ℝ} (hs : IsSignVec s) :
-    gMap s '' face P₀ (uOf s) = face P₀ (uOf s) := by
-  have hmem : ∀ {x : E3}, x ∈ face P₀ (uOf s) → gMap s x ∈ face P₀ (uOf s) := by
+  obtain ⟨hn, hcol⟩ := h
+  obtain ⟨v0, hv0, hmax⟩ := V.exists_max_image (fun v => ⟪v, u⟫) ⟨mk 3 1 1, by simp [mem_V]⟩
+  have hsub : face P0 u ⊆
+      convexHull ℝ ((V.filter fun v => ⟪v, u⟫ = ⟪v0, u⟫ : Finset E3) : Set E3) := by
     intro x hx
-    refine ⟨gMap_mem_P₀ hs hx.1, fun y hy => ?_⟩
-    have hy2 : gMap s (gMap s y) ∈ P₀ := gMap_mem_P₀ hs (gMap_mem_P₀ hs hy)
-    have h2 := hx.2 (gMap s (gMap s y)) hy2
-    have h3 : ⟪gMap s (gMap s y), uOf s⟫ = ⟪gMap s (gMap s (gMap s y)), gMap s (uOf s)⟫ :=
-      (gMap_inner hs _ _).symm
-    rw [gMap_cube hs y, gMap_uOf hs] at h3
-    calc ⟪y, uOf s⟫ = ⟪gMap s (gMap s y), uOf s⟫ := h3.symm
-      _ ≤ ⟪x, uOf s⟫ := h2
-      _ = ⟪gMap s x, gMap s (uOf s)⟫ := (gMap_inner hs x (uOf s)).symm
-      _ = ⟪gMap s x, uOf s⟫ := by rw [gMap_uOf hs]
-  ext y
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact hmem hx
-  · intro hy
-    refine ⟨gMap s (gMap s y), hmem (hmem hy), gMap_cube hs y⟩
+    exact hull_max V u _ hmax x hx.1
+      (le_antisymm (le_of_vertices u _ hmax x hx.1) (hx.2 v0 (V_sub v0 hv0)))
+  have hcard : 2 < (V.filter fun v => ⟪v, u⟫ = ⟪v0, u⟫).card := by
+    by_contra hle
+    apply hcol
+    have hq : ∃ q : E3, ∀ w ∈ V.filter (fun v => ⟪v, u⟫ = ⟪v0, u⟫), w = v0 ∨ w = q := by
+      by_cases hex : ∃ q ∈ V.filter (fun v => ⟪v, u⟫ = ⟪v0, u⟫), q ≠ v0
+      · obtain ⟨q, hqM, hq0⟩ := hex
+        refine ⟨q, fun w hw => ?_⟩
+        by_contra hcon
+        push_neg at hcon
+        exact hle (Finset.two_lt_card.2 ⟨v0, Finset.mem_filter.2 ⟨hv0, rfl⟩, q, hqM, w, hw,
+          fun e => hq0 e.symm, fun e => hcon.1 e.symm, fun e => hcon.2 e.symm⟩)
+      · push_neg at hex
+        exact ⟨v0, fun w hw => Or.inl (hex w hw)⟩
+    obtain ⟨q, hq⟩ := hq
+    have hsub2 : face P0 u ⊆ segment ℝ v0 q := by
+      rw [← convexHull_pair]
+      refine hsub.trans (convexHull_mono ?_)
+      intro w hw
+      rcases hq w hw with e | e
+      · exact Or.inl e
+      · exact Or.inr e
+    rw [collinear_iff_exists_forall_eq_smul_vadd]
+    refine ⟨v0, q - v0, fun x hx => ?_⟩
+    have hx2 := hsub2 hx
+    rw [segment_eq_image'] at hx2
+    obtain ⟨θ, -, rfl⟩ := hx2
+    exact ⟨θ, by rw [vadd_eq_add, add_comm]⟩
+  obtain ⟨a, haM, b, hbM, c, hcM, hab, hac, hbc⟩ := Finset.two_lt_card.1 hcard
+  rw [Finset.mem_filter] at haM hbM hcM
+  obtain ⟨i, t, ht, rfl⟩ := finite_core u a b c haM.1 hbM.1 hcM.1 hab hac hbc
+    (by rw [hbM.2, haM.2]) (by rw [hcM.2, haM.2]) (fun v hv => by rw [haM.2]; exact hmax v hv)
+  refine ⟨i, ?_⟩
+  rw [norm_smul, norm_N, Real.norm_of_nonneg ht] at hn
+  have hr0 : Real.sqrt 3 ≠ 0 := by positivity
+  have : t = 1 / Real.sqrt 3 := by
+    field_simp
+    exact hn
+  rw [this, U]
 
-lemma rotAbout_eq_gMap {s : Fin 3 → ℝ} (_hs : IsSignVec s) (c : E3) (hc : gMap s c = c) (x : E3) :
-    rotAbout c (uOf s) (2 * Real.pi / 3) x = gMap s x := by
-  rw [rotAbout]
-  change c + gMap s (x - c) = gMap s x
-  rw [gMap_sub, hc]
-  abel
-
--- All 12 vertices lie in one of the 4 triangle faces
-def triCheckBool (b0 b1 b2 : Bool) : Bool :=
-  let s0 : ℤ := if b0 then 1 else -1
-  let s1 : ℤ := if b1 then 1 else -1
-  let s2 : ℤ := if b2 then 1 else -1
-  if s0 * s1 * s2 == 1 then
-    (allFin12 fun i => decide (dotInt ![s0, s1, s2] (vInt i) ≤ 5)) &&
-    (anyFin12 fun i => decide (vInt i = ![3 * s0, s1, s2])) &&
-    (anyFin12 fun i => decide (vInt i = ![s0, 3 * s1, s2])) &&
-    (anyFin12 fun i => decide (vInt i = ![s0, s1, 3 * s2]))
-  else true
-
-lemma tri_check_bool : allBool3 triCheckBool = true := by
-  decide
-
-lemma tri_check_decide (b0 b1 b2 : Bool) : triCheckBool b0 b1 b2 = true :=
-  allBool3_spec tri_check_bool b0 b1 b2
-
-lemma vert_cover_bool :
-    allFin12 (fun i => anyFin12 (fun k =>
-      let b0 := decide (k.1 % 2 = 0)
-      let b1 := decide ((k.1 / 2) % 2 = 0)
-      let b2 := decide ((k.1 / 4) % 2 = 0)
-      let s0 : ℤ := if b0 then 1 else -1
-      let s1 : ℤ := if b1 then 1 else -1
-      let s2 : ℤ := if b2 then 1 else -1
-      (s0 * s1 * s2 == 1) && (dotInt ![s0, s1, s2] (vInt i) == 5))) = true := by
-  decide
-
-lemma vert_cover_decide (i : Fin 12) : ∃ b0 b1 b2 : Bool,
-      let s0 : ℤ := if b0 then 1 else -1
-      let s1 : ℤ := if b1 then 1 else -1
-      let s2 : ℤ := if b2 then 1 else -1
-      s0 * s1 * s2 = 1 ∧ dotInt ![s0, s1, s2] (vInt i) = 5 := by
-  rcases anyFin12_spec (allFin12_spec vert_cover_bool i) with ⟨k, hk⟩
-  simp only [Bool.and_eq_true, beq_iff_eq] at hk
-  exact ⟨decide (k.1 % 2 = 0), decide ((k.1 / 2) % 2 = 0), decide ((k.1 / 4) % 2 = 0), hk.1, hk.2⟩
-
-lemma tri_face_normal (b0 b1 b2 : Bool)
-    (hp : (if b0 then (1 : ℤ) else -1) * (if b1 then 1 else -1) * (if b2 then 1 else -1) = 1) :
-    let s : Fin 3 → ℝ := fun j => match j with
-      | 0 => if b0 then 1 else -1
-      | 1 => if b1 then 1 else -1
-      | 2 => if b2 then 1 else -1
-    IsFaceNormal P₀ (uOf s) ∧
-    ∀ i : Fin 12, dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i) = 5 →
-      v i ∈ face P₀ (uOf s) := by
-  intro s
-  have hs : IsSignVec s := by
-    intro j; fin_cases j <;> dsimp [s] <;> split_ifs <;> simp
-  have hchk := tri_check_decide b0 b1 b2
-  have hbeq : ((if b0 then (1 : ℤ) else -1) * (if b1 then 1 else -1) * (if b2 then 1 else -1) == 1) = true :=
-    beq_iff_eq.mpr hp
-  dsimp [triCheckBool] at hchk
-  simp only [hbeq, ↓reduceIte, Bool.and_eq_true] at hchk
-  rcases hchk with ⟨⟨⟨hmax_b, h0_b⟩, h1_b⟩, h2_b⟩
-  have hmax : ∀ i : Fin 12, dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i) ≤ 5 :=
-    fun i => decide_eq_true_eq.mp (allFin12_spec hmax_b i)
-  rcases anyFin12_spec h0_b with ⟨i0, hi0_b⟩
-  have hi0 : vInt i0 = ![3 * (if b0 then 1 else -1), if b1 then 1 else -1, if b2 then 1 else -1] :=
-    decide_eq_true_eq.mp hi0_b
-  rcases anyFin12_spec h1_b with ⟨i1, hi1_b⟩
-  have hi1 : vInt i1 = ![if b0 then 1 else -1, 3 * (if b1 then 1 else -1), if b2 then 1 else -1] :=
-    decide_eq_true_eq.mp hi1_b
-  rcases anyFin12_spec h2_b with ⟨i2, hi2_b⟩
-  have hi2 : vInt i2 = ![if b0 then 1 else -1, if b1 then 1 else -1, 3 * (if b2 then 1 else -1)] :=
-    decide_eq_true_eq.mp hi2_b
-  have hinner : ∀ i : Fin 12, ⟪v i, uOf s⟫ =
-      (dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i) : ℝ) / Real.sqrt 3 := by
-    intro i
-    rw [inner_e3]
-    simp only [v, uOf, s, dotInt, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
-    cases b0 <;> cases b1 <;> cases b2 <;> simp <;> ring
-  have hbound : ∀ y ∈ P₀, ⟪y, uOf s⟫ ≤ 5 / Real.sqrt 3 := by
-    have hS : ∀ x ∈ (S : Set E3), ⟪x, uOf s⟫ ≤ 5 / Real.sqrt 3 := by
-      rintro x hx
-      rw [Finset.mem_coe, S, Finset.mem_image] at hx
-      rcases hx with ⟨i, _, rfl⟩
-      rw [hinner i]
-      have hsqrt : (0 : ℝ) < Real.sqrt 3 := by positivity
-      have hm : (dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i) : ℝ) ≤ 5 := by
-        exact_mod_cast hmax i
-      exact div_le_div_of_nonneg_right hm hsqrt.le
-    have hconv : Convex ℝ {x : E3 | ⟪x, uOf s⟫ ≤ 5 / Real.sqrt 3} := by
-      intro x hx y hy a b ha hb hab
-      change ⟪x, uOf s⟫ ≤ 5 / Real.sqrt 3 at hx
-      change ⟪y, uOf s⟫ ≤ 5 / Real.sqrt 3 at hy
-      change ⟪a • x + b • y, uOf s⟫ ≤ 5 / Real.sqrt 3
-      rw [inner_add_left, inner_smul_left, inner_smul_left]
-      simp only [RCLike.conj_to_real]
-      calc a * ⟪x, uOf s⟫ + b * ⟪y, uOf s⟫
-          ≤ a * (5 / Real.sqrt 3) + b * (5 / Real.sqrt 3) := by gcongr
-        _ = (a + b) * (5 / Real.sqrt 3) := by ring
-        _ = 5 / Real.sqrt 3 := by rw [hab, one_mul]
-    exact convexHull_min hS hconv
-  have hmem : ∀ i : Fin 12,
-      dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i) = 5 →
-      v i ∈ face P₀ (uOf s) := by
-    intro i hi
-    refine ⟨v_mem_P₀ i, fun y hy => ?_⟩
-    rw [hinner i, hi]
-    exact hbound y hy
-  have hdot0 : dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i0) = 5 := by
-    rw [hi0]; simp [dotInt]; cases b0 <;> cases b1 <;> cases b2 <;> norm_num
-  have hdot1 : dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i1) = 5 := by
-    rw [hi1]; simp [dotInt]; cases b0 <;> cases b1 <;> cases b2 <;> norm_num
-  have hdot2 : dotInt ![if b0 then 1 else -1, if b1 then 1 else -1, if b2 then 1 else -1] (vInt i2) = 5 := by
-    rw [hi2]; simp [dotInt]; cases b0 <;> cases b1 <;> cases b2 <;> norm_num
-  refine ⟨⟨norm_uOf hs, ?_⟩, hmem⟩
-  intro hcol
-  rw [collinear_iff_exists_forall_eq_smul_vadd] at hcol
-  rcases hcol with ⟨p₀, d, hd⟩
-  rcases hd (v i0) (hmem i0 hdot0) with ⟨r0, hr0⟩
-  rcases hd (v i1) (hmem i1 hdot1) with ⟨r1, hr1⟩
-  rcases hd (v i2) (hmem i2 hdot2) with ⟨r2, hr2⟩
-  have h10 : v i1 - v i0 = (r1 - r0) • d := by rw [hr1, hr0]; simp [vadd_eq_add, sub_smul]
-  have h20 : v i2 - v i0 = (r2 - r0) • d := by rw [hr2, hr0]; simp [vadd_eq_add, sub_smul]
-  have c0 := congr_arg (fun x : E3 => x 0) h10
-  have c2 := congr_arg (fun x : E3 => x 2) h10
-  have d2 := congr_arg (fun x : E3 => x 2) h20
-  simp only [PiLp.sub_apply, v, hi0, hi1, hi2, PiLp.smul_apply, smul_eq_mul,
-    Matrix.cons_val_zero, Matrix.cons_val_two] at c0 c2 d2
-  have hc0_ne : (r1 - r0) * d 0 ≠ 0 := by
-    rw [← c0]
-    cases b0 <;> norm_num
-  have hr : r1 - r0 ≠ 0 := fun h => hc0_ne (by rw [h, zero_mul])
-  have hc2_eq : (r1 - r0) * d 2 = 0 := by
-    rw [← c2]; cases b2 <;> norm_num
-  have hd2 : d 2 = 0 := (mul_eq_zero.mp hc2_eq).resolve_left hr
-  rw [hd2, mul_zero] at d2
-  cases b2 <;> norm_num at d2
-
-lemma twist_eq_P₀ (cen : Set E3 → E3) (hcen : IsCentreRule cen) :
-    twist cen (2 * Real.pi / 3) P₀ = P₀ := by
-  have hpiece : ∀ u : E3, IsFaceNormal P₀ u →
-      rotAbout (cen (face P₀ u)) u (2 * Real.pi / 3) '' face P₀ u = face P₀ u := by
-    intro u hu
-    rcases classify_faceNormal hu with ⟨s, hs, rfl⟩
-    have hfix : gMap s (cen (face P₀ (uOf s))) = cen (face P₀ (uOf s)) :=
-      hcen P₀ (uOf s) isConvexPolyhedron_P₀ hu (gMap s) (gMap_isometry hs) (gMap_face_eq hs)
-    have hrot : ∀ x, rotAbout (cen (face P₀ (uOf s))) (uOf s) (2 * Real.pi / 3) x = gMap s x :=
-      rotAbout_eq_gMap hs _ hfix
-    simp_rw [hrot]
-    exact gMap_face_eq hs
+/-- The twist fixes `P0`. -/
+lemma twist_eq (cen : Set E3 → E3) (hcen : IsCentreRule cen) :
+    twist cen (2 * Real.pi / 3) P0 = P0 := by
   apply Set.Subset.antisymm
-  · rw [twist]
-    apply convexHull_min _ (convex_convexHull ℝ (S : Set E3))
+  · refine convexHull_min ?_ (convex_convexHull ℝ _)
     intro x hx
-    rw [Set.mem_iUnion] at hx
-    rcases hx with ⟨u, hu⟩
-    rw [Set.mem_iUnion] at hu
-    rcases hu with ⟨hnu, hx⟩
-    rw [hpiece u hnu] at hx
-    exact hx.1
-  · rw [P₀]
-    apply convexHull_min _ (convex_convexHull ℝ _)
-    intro x hx
-    rw [Finset.mem_coe, S, Finset.mem_image] at hx
-    rcases hx with ⟨i, _, rfl⟩
-    rcases vert_cover_decide i with ⟨b0, b1, b2, hp, hdot⟩
-    let s : Fin 3 → ℝ := fun j => match j with
-      | 0 => if b0 then 1 else -1
-      | 1 => if b1 then 1 else -1
-      | 2 => if b2 then 1 else -1
-    have htri := tri_face_normal b0 b1 b2 hp
-    have hface : v i ∈ face P₀ (uOf s) := htri.2 i hdot
-    have hsub : face P₀ (uOf s) ⊆
-        ⋃ (u : E3) (_ : IsFaceNormal P₀ u), rotAbout (cen (face P₀ u)) u (2 * Real.pi / 3) '' face P₀ u := by
-      intro y hy
-      rw [Set.mem_iUnion]
-      refine ⟨uOf s, Set.mem_iUnion.mpr ⟨htri.1, ?_⟩⟩
-      rw [hpiece (uOf s) htri.1]
-      exact hy
-    exact subset_convexHull ℝ _ (hsub hface)
+    simp only [Set.mem_iUnion] at hx
+    obtain ⟨u, hu, hx⟩ := hx
+    obtain ⟨i, rfl⟩ := face_normal_classification u hu
+    rw [twist_face cen hcen i] at hx
+    exact face_subset _ _ hx
+  · refine convexHull_mono ?_
+    intro v hv
+    obtain ⟨i, hi⟩ := vertex_on_face v hv
+    simp only [Set.mem_iUnion]
+    refine ⟨U i, isFaceNormal_U i, ?_⟩
+    rw [twist_face cen hcen i]
+    exact hi
 
-theorem main_proof :
-    ∃ P₀ : Set E3, IsConvexPolyhedron P₀ ∧ ¬ IsDeltahedron P₀ ∧
-      ∀ cen : Set E3 → E3, IsCentreRule cen →
-        ∃ k : ℕ, 1 ≤ k ∧ IsSimilar P₀ ((twist cen (2 * Real.pi / 3))^[k] P₀) := by
-  refine ⟨P₀, isConvexPolyhedron_P₀, not_isDeltahedron_P₀, fun cen hcen => ⟨1, le_refl 1, ?_⟩⟩
-  rw [Function.iterate_one, twist_eq_P₀ cen hcen]
-  refine ⟨1, one_pos, AffineIsometryEquiv.refl ℝ E3, LinearMap.det_id, ?_⟩
-  ext x
-  simp
+end OMA.P_mo_336522
 
-end S336522Helper
-
-theorem OMA.solution : type_of% @OMA.S_mo_336522.main :=
-  S336522Helper.main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_336522.main := by
+  refine ⟨OMA.P_mo_336522.P0, ⟨OMA.P_mo_336522.V, rfl, OMA.P_mo_336522.interior_nonempty⟩,
+    OMA.P_mo_336522.not_deltahedron, ?_⟩
+  intro cen hcen
+  refine ⟨1, le_refl 1, 1, one_pos, AffineIsometryEquiv.refl ℝ _, ?_, ?_⟩
+  · simp
+  · rw [Function.iterate_one, OMA.P_mo_336522.twist_eq cen hcen]
+    simp

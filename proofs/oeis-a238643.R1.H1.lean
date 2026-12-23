@@ -1,470 +1,380 @@
 import OMAReductions.R_oeis_a238643_R1
 
-/-!
-Finite witness certificate for A238643.
-Independent computation, with kernel-checked primality
-and prime-counting certificates.
-Mathlib dependencies are distributed under Apache-2.0.
--/
+-- Step oeis-a238643.R1.H1: hypothesis H1 of reduction oeis-a238643.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 2 < n → n ≤ 3000 → 0 < a n
+-- Method: Certify exact primality below 1681 via gcd with the primorial P41 (primes < 41),
+-- sweep k <= 727 incrementally to verify two 31-prime candidate lists (even and odd n) whose
+-- 2*pi(p) +/- 1 are prime, and certify primality of p*n - (1 + n%2) < 1481^2 via sound
+-- fuel-bounded Euclidean gcd against P41 and three primorial products covering primes < 1481.
 
-namespace A238643Certificate
+namespace OMA_oeis_a238643_R1_H1
 
-private def trial (x : ℕ) : ℕ → ℕ → Bool
-  | 0, d => decide (x < d * d)
-  | f + 1, d =>
-      if x < d * d then true
-      else if x % d = 0 then false
-      else trial x f (d + 1)
+open OMA.S_oeis_a238643
 
-private theorem trialSound (x fuel d : ℕ)
-    (h : trial x fuel d = true) :
-    ∀ k : ℕ, d ≤ k → k * k ≤ x → ¬ k ∣ x := by
-  induction fuel generalizing d with
-  | zero =>
-      intro k hk hs
-      have hh : x < d * d := by
-        simpa only [trial, decide_eq_true_eq] using h
-      have hm := Nat.mul_self_le_mul_self hk
-      exfalso
-      omega
-  | succ fuel ih =>
-      intro k hk hs
-      by_cases hlt : x < d * d
-      · have hm := Nat.mul_self_le_mul_self hk
-        exfalso
-        omega
-      · by_cases hz : x % d = 0
-        · simp [trial, hlt, hz] at h
-        · have ht : trial x fuel (d + 1) = true := by
-            simpa only [trial, if_neg hlt, if_neg hz] using h
-          by_cases he : k = d
-          · subst k
-            intro hd
-            exact hz (Nat.mod_eq_zero_of_dvd hd)
-          · exact ih (d + 1) ht k (by omega) hs
+private def gcdFast : ℕ → ℕ → ℕ → Option ℕ
+  | 0, _, _ => none
+  | _ + 1, 0, b => some b
+  | f + 1, a, b => gcdFast f (b % a) a
 
-private theorem trialComplete (x fuel d : ℕ)
-    (hd : 2 ≤ d)
-    (hlarge : Nat.sqrt x < d + fuel)
-    (h : ∀ k : ℕ, d ≤ k → k * k ≤ x → ¬ k ∣ x) :
-    trial x fuel d = true := by
-  induction fuel generalizing d with
-  | zero =>
-      have hlt : x < d * d := Nat.sqrt_lt.mp (by omega)
-      simp [trial, hlt]
-  | succ fuel ih =>
-      by_cases hlt : x < d * d
-      · simp [trial, hlt]
-      · have hz : x % d ≠ 0 := by
-          intro he
-          exact h d le_rfl (by omega)
-            (Nat.dvd_of_mod_eq_zero he)
-        simp only [trial, if_neg hlt, if_neg hz]
-        exact ih (d + 1) (by omega) (by omega)
-          (fun k hk hs => h k (by omega) hs)
+private lemma gcdFast_eq : ∀ f a b g : ℕ, gcdFast f a b = some g → Nat.gcd a b = g
+  | 0, _, _, _, h => by simp [gcdFast] at h
+  | _ + 1, 0, b, g, h => by simp [gcdFast] at h; simpa using h
+  | f + 1, a + 1, b, g, h => by
+    have ih := gcdFast_eq f (b % (a + 1)) (a + 1) g h
+    rwa [Nat.gcd_rec (a + 1) b]
 
-private def primeB (x : ℕ) : Bool :=
-  decide (2 ≤ x) && trial x (x.sqrt + 1) 2
+private def primes41 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]
 
-private theorem primeB_spec (x : ℕ) :
-    primeB x = true ↔ x.Prime := by
-  rw [Nat.prime_def_le_sqrt]
+private def P41 : ℕ := 7420738134810
+
+private lemma P41_eq_prod : P41 = primes41.prod := by decide +kernel
+
+private lemma primes41_bounds : ∀ p ∈ primes41, 0 < p ∧ p < 41 := by decide +kernel
+
+private lemma dvd_P41_of_prime_lt_41 (q : ℕ) (hq : q.Prime) (hlt : q < 41) : q ∣ P41 := by
+  have h : ∀ k : Fin 41, k.val.Prime → P41 % k.val = 0 := by decide +kernel
+  exact Nat.dvd_of_mod_eq_zero (h ⟨q, hlt⟩ hq)
+
+private lemma dvd_mem_of_prime_dvd_prod {p : ℕ} (hp : p.Prime) :
+    ∀ l : List ℕ, p ∣ l.prod → ∃ q ∈ l, p ∣ q
+  | [], h => absurd (Nat.dvd_one.mp h) hp.ne_one
+  | q :: qs, h => by
+    rw [List.prod_cons] at h
+    rcases hp.dvd_mul.mp h with hq | hqs
+    · exact ⟨q, List.mem_cons_self, hq⟩
+    · obtain ⟨r, hr, hpr⟩ := dvd_mem_of_prime_dvd_prod hp qs hqs
+      exact ⟨r, List.mem_cons_of_mem q hr, hpr⟩
+
+private lemma prime_iff_gcd_P41 (q : ℕ) (h1 : 41 ≤ q) (h2 : q < 1681) :
+    Nat.gcd q P41 = 1 ↔ q.Prime := by
   constructor
-  · intro h
-    have hh : 2 ≤ x ∧ trial x (x.sqrt + 1) 2 = true := by
-      simpa [primeB] using h
-    refine ⟨hh.1, ?_⟩
-    intro d hd hs
-    exact trialSound x (x.sqrt + 1) 2 hh.2 d hd
-      (Nat.le_sqrt.mp hs)
-  · rintro ⟨hx, hp⟩
-    have ht : trial x (x.sqrt + 1) 2 = true :=
-      trialComplete x (x.sqrt + 1) 2 (by decide) (by omega)
-        (fun d hd hs => hp d hd (Nat.le_sqrt.mpr hs))
-    simp [primeB, hx, ht]
+  · intro hg
+    by_contra hq
+    have hne1 : q ≠ 1 := by omega
+    have hr : q.minFac.Prime := Nat.minFac_prime hne1
+    have hrsq : q.minFac ^ 2 ≤ q := Nat.minFac_sq_le_self (by omega) hq
+    have hrlt : q.minFac < 41 := by nlinarith
+    have hdvd : q.minFac ∣ Nat.gcd q P41 :=
+      Nat.dvd_gcd (Nat.minFac_dvd q) (dvd_P41_of_prime_lt_41 _ hr hrlt)
+    rw [hg] at hdvd
+    exact hr.ne_one (Nat.dvd_one.mp hdvd)
+  · intro hq
+    by_contra hg
+    have hnc : ¬ Nat.Coprime q P41 := hg
+    have hdvd : q ∣ P41 := by
+      by_contra hnd
+      exact hnc (hq.coprime_iff_not_dvd.mpr hnd)
+    rw [P41_eq_prod] at hdvd
+    obtain ⟨p, hp, hqp⟩ := dvd_mem_of_prime_dvd_prod hq primes41 hdvd
+    have hpb := primes41_bounds p hp
+    have hle : q ≤ p := Nat.le_of_dvd hpb.1 hqp
+    omega
 
-private def rawCount (n : ℕ) : ℕ :=
-  (List.range n).countP primeB
+private def isPrime41 (q : ℕ) : Bool :=
+  q == 2 || q == 3 || q == 5 || q == 7 || q == 11 || q == 13 ||
+  q == 17 || q == 19 || q == 23 || q == 29 || q == 31 || q == 37
 
-private theorem rawCount_eq (n : ℕ) :
-    Nat.count Nat.Prime n = rawCount n := by
-  have he :
-      (fun x : ℕ => decide (Nat.Prime x)) = primeB := by
-    funext x
-    by_cases hx : Nat.Prime x
-    · have hb := (primeB_spec x).2 hx
-      simp [hx, hb]
-    · have hb : primeB x = false := by
-        cases h : primeB x
-        · rfl
-        · exact False.elim (hx ((primeB_spec x).1 h))
-      simp [hx, hb]
-  change
-    (List.range n).countP
-      (fun x => decide (Nat.Prime x)) =
-    (List.range n).countP primeB
-  rw [he]
+private lemma isPrime41_iff : ∀ q : Fin 41, isPrime41 q.val = true ↔ q.val.Prime := by
+  decide +kernel
 
-private def evenCandidates : List ℕ :=
-  [3, 5, 7, 13, 17, 23, 29, 37, 47, 53,
-   67, 73, 79, 89, 103, 113, 127, 139,
-   151, 157, 173, 181, 197, 227, 239, 251,
-   257, 269, 349, 379, 449, 503, 727]
+private def isPrime1681 (q : ℕ) : Bool :=
+  if q < 41 then isPrime41 q else gcdFast 16 q P41 == some 1
 
-private def oddCandidates : List ℕ :=
-  [3, 5, 11, 13, 19, 23, 31, 43, 47, 61,
-   71, 73, 83, 101, 109, 113, 137, 149,
-   151, 167, 179, 193, 223, 229, 241, 251,
-   307, 337, 379, 443, 503]
+private def checkGcdP41 : ℕ → ℕ → Bool
+  | _, 0 => true
+  | q, c + 1 => (gcdFast 16 q P41).isSome && checkGcdP41 (q + 1) c
 
+private lemma checkGcdP41_spec : ∀ c q,
+    checkGcdP41 q c = true → ∀ k, q ≤ k → k < q + c → (gcdFast 16 k P41).isSome = true
+  | 0, _, _, _, h1, h2 => by omega
+  | c + 1, q, h, k, h1, h2 => by
+    simp only [checkGcdP41, Bool.and_eq_true] at h
+    by_cases heq : k = q
+    · subst heq; exact h.1
+    · exact checkGcdP41_spec c (q + 1) h.2 k (by omega) (by omega)
 
--- The two short tables certify the conditions which only depend on the parity of n.
-private def eligible (r p : ℕ) : Bool :=
-  primeB p && primeB (2 * rawCount (p + 1) + 2 * r - 1)
+private lemma checkGcdP41_ok : checkGcdP41 41 1640 = true := by decide +kernel
 
-set_option maxRecDepth 4000 in
-private theorem even_ok : evenCandidates.all (eligible 0) = true := by decide +kernel
+private lemma isPrime1681_iff (q : ℕ) (hq : q < 1681) : isPrime1681 q = true ↔ q.Prime := by
+  unfold isPrime1681
+  split_ifs with hlt
+  · exact isPrime41_iff ⟨q, hlt⟩
+  · have hsome := checkGcdP41_spec 1640 41 checkGcdP41_ok q (by omega) (by omega)
+    cases hgf : gcdFast 16 q P41 with
+    | none => simp [hgf] at hsome
+    | some g =>
+      have hg := gcdFast_eq 16 q P41 g hgf
+      simp only [beq_iff_eq, Option.some.injEq]
+      rw [← hg, prime_iff_gcd_P41 q (by omega) hq]
 
-set_option maxRecDepth 4000 in
-private theorem odd_ok : oddCandidates.all (eligible 1) = true := by decide +kernel
+private def M1 : ℕ :=
+  347327462676282052538480315960667396718181217215468679358555792286868614754283976064681223099138826225103086315045355231548756639889393171230468313364973418546475786321579306452113886664146885313717632989845783
 
-private def allowed (r : ℕ) : List ℕ :=
-  if r = 0 then evenCandidates else oddCandidates
+private def M2 : ℕ :=
+  8333260547540864030726493967331423847746511229609733440923813928111510495621782722573985807867815885829009129632814246245429928145218723875792876545648259999511745138541478984952910548017172811740028347580941
 
-private theorem eligible_of_mem {n p : ℕ} (hp : p ∈ allowed (n % 2)) :
-    eligible (n % 2) p = true := by
-  rcases Nat.mod_two_eq_zero_or_one n with h | h
-  · rw [h] at hp ⊢
-    exact List.all_eq_true.mp even_ok p hp
-  · rw [h] at hp ⊢
-    exact List.all_eq_true.mp odd_ok p hp
+private def M3 : ℕ :=
+  427845167629094941344746787293662287082859766916514421104046246735310712545994238114738664299568245558806019074893672759273663839739241623753905091019512495578500600232935152572952438577
 
-private def checkWitness (n p : ℕ) : Bool :=
-  decide (p ≤ n) && (allowed (n % 2)).contains p && primeB (p * n - (1 + n % 2))
+private def checkDivM : ℕ → ℕ → Bool
+  | _, 0 => true
+  | q, c + 1 =>
+    (!isPrime1681 q || P41 % q == 0 || M1 % q == 0 || M2 % q == 0 || M3 % q == 0) &&
+      checkDivM (q + 1) c
 
-private theorem witness_pos {n p : ℕ} (h : checkWitness n p = true) :
-    0 < OMA.S_oeis_a238643.a n := by
-  simp only [checkWitness, Bool.and_eq_true, decide_eq_true_eq, List.contains_iff_mem] at h
-  have he := eligible_of_mem h.1.2
-  simp only [eligible, Bool.and_eq_true, primeB_spec] at he
-  unfold OMA.S_oeis_a238643.a
-  apply (Set.ncard_pos ((Set.finite_Iic n).subset (fun q hq => hq.2.1))).2
-  refine ⟨p, he.1, h.1.1, ?_, (primeB_spec _).1 h.2⟩
-  change (2 * Nat.count Nat.Prime (p + 1) + 2 * (n % 2) - 1).Prime
-  rw [rawCount_eq]
-  exact he.2
+private lemma checkDivM_spec : ∀ c q,
+    checkDivM q c = true →
+    ∀ k, q ≤ k → k < q + c →
+      isPrime1681 k = true → k ∣ P41 ∨ k ∣ M1 ∨ k ∣ M2 ∨ k ∣ M3
+  | 0, _, _, _, h1, h2, _ => by omega
+  | c + 1, q, h, k, h1, h2, hp => by
+    simp only [checkDivM, Bool.and_eq_true] at h
+    by_cases heq : k = q
+    · subst heq
+      have h1' := h.1
+      simp only [hp, Bool.not_true, Bool.false_or, Bool.or_eq_true, beq_iff_eq] at h1'
+      rcases h1' with ((hm | hm) | hm) | hm
+      · exact Or.inl (Nat.dvd_of_mod_eq_zero hm)
+      · exact Or.inr (Or.inl (Nat.dvd_of_mod_eq_zero hm))
+      · exact Or.inr (Or.inr (Or.inl (Nat.dvd_of_mod_eq_zero hm)))
+      · exact Or.inr (Or.inr (Or.inr (Nat.dvd_of_mod_eq_zero hm)))
+    · exact checkDivM_spec c (q + 1) h.2 k (by omega) (by omega) hp
 
--- In a block, the head of the list is the witness for the starting index.
-private def verify (n : ℕ) : List ℕ → Bool
-  | [] => true
-  | p :: ps => checkWitness n p && verify (n + 1) ps
+private lemma checkDivM_ok : checkDivM 0 1481 = true := by decide +kernel
 
-private def Covers (lo hi : ℕ) : Prop :=
-  ∀ n, lo ≤ n → n < hi → 0 < OMA.S_oeis_a238643.a n
+private lemma prime_lt_1481_dvd (q : ℕ) (hq : q.Prime) (hlt : q < 1481) :
+    q ∣ P41 ∨ q ∣ M1 ∨ q ∣ M2 ∨ q ∣ M3 :=
+  checkDivM_spec 1481 0 checkDivM_ok q (Nat.zero_le q) hlt
+    ((isPrime1681_iff q (by omega)).mpr hq)
 
-private theorem cover_of_verify (lo : ℕ) (ps : List ℕ) (h : verify lo ps = true) :
-    Covers lo (lo + ps.length) := by
-  induction ps generalizing lo with
-  | nil => intro n h₁ h₂; simp at h₂; omega
-  | cons p ps ih =>
-    simp only [verify, Bool.and_eq_true] at h
-    intro n hn htop
-    rcases eq_or_lt_of_le hn with rfl | hlt
-    · exact witness_pos h.1
-    · simp only [List.length_cons] at htop
-      exact ih (lo + 1) h.2 n (by omega) (by omega)
+private def isPrimeSound (a : ℕ) : Bool :=
+  if a < 1681 then isPrime1681 a
+  else if a % 3 == 0 || a % 5 == 0 || a % 7 == 0 || a % 11 == 0 || a % 13 == 0 then false
+  else if gcdFast 35 a P41 == some 1 then
+    if gcdFast 35 a M1 == some 1 then
+      if gcdFast 35 a M2 == some 1 then
+        gcdFast 35 a M3 == some 1
+      else false
+    else false
+  else false
 
-private theorem join {lo mid hi : ℕ} (a : Covers lo mid) (b : Covers mid hi) :
-    Covers lo hi := by
-  intro n hlo hhi
-  by_cases h : n < mid
-  · exact a n hlo h
-  · exact b n (by omega) hhi
+private lemma isPrimeSound_sound (a : ℕ) (hlt : a < 1481 * 1481) (h : isPrimeSound a = true) :
+    a.Prime := by
+  unfold isPrimeSound at h
+  split_ifs at h with hsmall hfilt hp41 hm1 hm2
+  · exact (isPrime1681_iff a hsmall).mp h
+  · have hg0 : Nat.gcd a P41 = 1 := gcdFast_eq 35 a P41 1 (beq_iff_eq.mp hp41)
+    have hg1 : Nat.gcd a M1 = 1 := gcdFast_eq 35 a M1 1 (beq_iff_eq.mp hm1)
+    have hg2 : Nat.gcd a M2 = 1 := gcdFast_eq 35 a M2 1 (beq_iff_eq.mp hm2)
+    have hg3 : Nat.gcd a M3 = 1 := gcdFast_eq 35 a M3 1 (beq_iff_eq.mp h)
+    by_contra ha
+    have hne1 : a ≠ 1 := by omega
+    have hq : a.minFac.Prime := Nat.minFac_prime hne1
+    have hqsq : a.minFac ^ 2 ≤ a := Nat.minFac_sq_le_self (by omega) ha
+    have hqlt : a.minFac < 1481 := by nlinarith
+    have hqa : a.minFac ∣ a := Nat.minFac_dvd a
+    rcases prime_lt_1481_dvd a.minFac hq hqlt with hd | hd | hd | hd
+    · have h1 := Nat.dvd_gcd hqa hd; rw [hg0] at h1; exact hq.ne_one (Nat.dvd_one.mp h1)
+    · have h1 := Nat.dvd_gcd hqa hd; rw [hg1] at h1; exact hq.ne_one (Nat.dvd_one.mp h1)
+    · have h1 := Nat.dvd_gcd hqa hd; rw [hg2] at h1; exact hq.ne_one (Nat.dvd_one.mp h1)
+    · have h1 := Nat.dvd_gcd hqa hd; rw [hg3] at h1; exact hq.ne_one (Nat.dvd_one.mp h1)
 
+private lemma primeCounting_zero_eq : Nat.primeCounting 0 = 0 := by
+  simp [Nat.primeCounting, Nat.primeCounting', Nat.count_succ, Nat.not_prime_zero]
 
-set_option maxRecDepth 4000 in
-private theorem block3 : Covers 3 103 :=
-  cover_of_verify 3
-    [3, 3, 3, 3, 3, 3, 5, 3, 3, 5, 3, 3, 3, 3, 5, 3, 19, 3, 3, 5,
-     3, 3, 3, 7, 3, 3, 11, 3, 13, 7, 3, 3, 3, 3, 3, 3, 5, 5, 11, 7,
-     3, 3, 5, 3, 3, 5, 19, 3, 3, 17, 3, 5, 3, 3, 5, 3, 5, 3, 3, 7,
-     5, 3, 3, 3, 3, 13, 11, 5, 3, 5, 13, 67, 3, 3, 3, 3, 19, 3, 3, 5,
-     11, 3, 13, 3, 5, 3, 5, 3, 3, 7, 3, 3, 3, 5, 13, 3, 11, 5, 5, 5] (by decide +kernel)
+private lemma primeCounting_succ_eq (k : ℕ) :
+    Nat.primeCounting (k + 1) = Nat.primeCounting k + if (k + 1).Prime then 1 else 0 := by
+  simp only [Nat.primeCounting, Nat.primeCounting', Nat.count_succ]
 
-set_option maxRecDepth 4000 in
-private theorem block103 : Covers 103 203 :=
-  cover_of_verify 103
-    [3, 3, 3, 3, 23, 73, 19, 7, 3, 89, 3, 5, 13, 3, 3, 3, 5, 3, 13, 7,
-     3, 5, 3, 7, 3, 3, 5, 3, 5, 5, 3, 3, 5, 17, 3, 29, 109, 3, 3, 5,
-     11, 3, 3, 7, 3, 3, 5, 3, 31, 7, 3, 3, 3, 3, 13, 13, 11, 3, 23, 5,
-     3, 3, 5, 5, 3, 3, 19, 3, 5, 5, 5, 3, 3, 7, 5, 23, 101, 7, 3, 37,
-     3, 5, 23, 3, 43, 3, 31, 3, 3, 37, 3, 13, 11, 3, 5, 3, 19, 3, 3, 5] (by decide +kernel)
+private lemma primeCounting_le_self (k : ℕ) : Nat.primeCounting k ≤ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [primeCounting_succ_eq]
+    split_ifs <;> omega
 
-set_option maxRecDepth 4000 in
-private theorem block203 : Covers 203 303 :=
-  cover_of_verify 203
-    [3, 5, 3, 3, 3, 5, 11, 5, 3, 7, 5, 3, 3, 3, 13, 3, 5, 3, 3, 5,
-     13, 7, 3, 3, 47, 3, 19, 7, 3, 17, 5, 3, 19, 13, 3, 53, 5, 3, 61, 7,
-     3, 47, 3, 5, 3, 3, 19, 5, 3, 5, 3, 3, 11, 5, 3, 3, 19, 37, 5, 197,
-     3, 5, 43, 3, 13, 23, 11, 3, 3, 67, 11, 3, 3, 3, 3, 13, 11, 3, 11, 5,
-     13, 7, 3, 3, 3, 3, 61, 7, 5, 5, 3, 3, 3, 3, 5, 5, 5, 5, 13, 7] (by decide +kernel)
+private def evenCands : List ℕ :=
+  [3, 5, 7, 13, 17, 23, 29, 37, 47, 53, 67, 73, 79, 89, 103, 113, 127, 139, 151, 157,
+   173, 181, 197, 227, 239, 251, 257, 269, 349, 449, 727]
 
-set_option maxRecDepth 4000 in
-private theorem block303 : Covers 303 403 :=
-  cover_of_verify 303
-    [3, 3, 5, 7, 3, 13, 5, 3, 5, 5, 3, 3, 11, 3, 5, 3, 31, 7, 11, 5,
-     3, 3, 19, 3, 19, 3, 11, 7, 3, 79, 3, 5, 23, 7, 3, 3, 5, 3, 3, 5,
-     13, 3, 3, 17, 3, 13, 109, 3, 3, 5, 11, 3, 3, 37, 3, 5, 11, 13, 13, 79,
-     3, 3, 3, 3, 19, 3, 11, 3, 11, 17, 3, 7, 3, 5, 3, 5, 61, 7, 13, 89,
-     5, 3, 3, 37, 5, 3, 71, 5, 3, 37, 13, 3, 5, 3, 19, 3, 5, 5, 3, 17] (by decide +kernel)
+private def oddCands : List ℕ :=
+  [3, 5, 11, 13, 19, 23, 31, 43, 47, 61, 71, 73, 83, 101, 109, 113, 137, 149, 151, 167,
+   179, 193, 223, 229, 241, 251, 307, 337, 379, 443, 503]
 
-set_option maxRecDepth 4000 in
-private theorem block403 : Covers 403 503 :=
-  cover_of_verify 403
-    [13, 37, 3, 3, 113, 3, 109, 3, 3, 197, 3, 5, 13, 13, 3, 5, 251, 3, 13, 7,
-     5, 17, 11, 3, 3, 3, 5, 3, 3, 7, 3, 3, 3, 3, 83, 13, 61, 3, 3, 47,
-     3, 17, 13, 7, 43, 5, 5, 13, 13, 7, 43, 3, 5, 3, 13, 3, 5, 29, 3, 5,
-     73, 37, 11, 29, 3, 5, 31, 3, 11, 29, 47, 47, 3, 3, 3, 3, 5, 3, 19, 7,
-     3, 3, 3, 13, 3, 13, 109, 17, 3, 5, 61, 3, 3, 3, 3, 3, 19, 3, 5, 29] (by decide +kernel)
+private def checkCands : ℕ → ℕ → ℕ → List ℕ → Bool → Bool
+  | _, _, _, [], _ => true
+  | 0, _, _, _ :: _, _ => false
+  | fuel + 1, k, acc, p :: ps, isOdd =>
+    let k' := k + 1
+    let acc' := acc + if isPrime1681 k' then 1 else 0
+    if k' == p then
+      decide (p ≤ 727) && isPrime1681 p &&
+        isPrime1681 (if isOdd then 2 * acc' + 1 else 2 * acc' - 1) &&
+        checkCands fuel k' acc' ps isOdd
+    else
+      checkCands fuel k' acc' (p :: ps) isOdd
 
-set_option maxRecDepth 4000 in
-private theorem block503 : Covers 503 603 :=
-  cover_of_verify 503
-    [11, 3, 13, 7, 19, 3, 5, 5, 3, 7, 11, 17, 3, 5, 3, 3, 5, 3, 23, 5,
-     3, 3, 13, 17, 3, 3, 229, 7, 11, 5, 3, 3, 19, 3, 3, 3, 5, 3, 3, 7,
-     3, 5, 71, 3, 13, 79, 11, 5, 5, 7, 3, 7, 3, 3, 3, 5, 31, 7, 5, 251,
-     47, 5, 3, 3, 3, 23, 5, 3, 19, 7, 11, 3, 3, 5, 13, 3, 11, 17, 3, 5,
-     3, 13, 3, 23, 3, 5, 31, 7, 5, 29, 3, 5, 3, 3, 3, 29, 47, 5, 3, 37] (by decide +kernel)
+private lemma checkCands_spec :
+    ∀ fuel k acc ps isOdd,
+      k + fuel ≤ 728 →
+      acc = Nat.primeCounting k →
+      checkCands fuel k acc ps isOdd = true →
+      ∀ p ∈ ps, p ≤ 727 ∧ p.Prime ∧
+        (if isOdd then 2 * Nat.primeCounting p + 1 else 2 * Nat.primeCounting p - 1).Prime
+  | _, _, _, [], _, _, _, _, _, hp => nomatch hp
+  | 0, _, _, _ :: _, _, _, _, h, _, _ => by simp [checkCands] at h
+  | fuel + 1, k, acc, q :: qs, isOdd, hbound, hacc, h, p, hp => by
+    have hk'lt : k + 1 < 1681 := by omega
+    have hacc' : acc + (if isPrime1681 (k + 1) then 1 else 0) = Nat.primeCounting (k + 1) := by
+      rw [hacc, primeCounting_succ_eq]
+      congr 1
+      by_cases hpr : (k + 1).Prime
+      · simp [(isPrime1681_iff (k + 1) hk'lt).mpr hpr, hpr]
+      · have hbf : isPrime1681 (k + 1) = false := by
+          cases hb : isPrime1681 (k + 1)
+          · rfl
+          · exact absurd ((isPrime1681_iff (k + 1) hk'lt).mp hb) hpr
+        simp [hbf, hpr]
+    unfold checkCands at h
+    dsimp only at h
+    by_cases heq : (k + 1 == q) = true
+    · simp only [heq, ite_true, Bool.and_eq_true, decide_eq_true_eq] at h
+      have hkq : k + 1 = q := beq_iff_eq.mp heq
+      rcases List.mem_cons.mp hp with rfl | hmem
+      · refine ⟨h.1.1.1, (isPrime1681_iff p (by omega)).mp h.1.1.2, ?_⟩
+        have hpi_le : Nat.primeCounting p ≤ p := primeCounting_le_self p
+        have harg_lt :
+            (if isOdd then 2 * Nat.primeCounting p + 1 else 2 * Nat.primeCounting p - 1) < 1681 := by
+          cases isOdd <;> dsimp <;> omega
+        rw [hacc', hkq] at h
+        exact (isPrime1681_iff _ harg_lt).mp h.1.2
+      · exact checkCands_spec fuel (k + 1) _ qs isOdd (by omega) hacc' h.2 p hmem
+    · simp only [heq] at h
+      exact checkCands_spec fuel (k + 1) _ (q :: qs) isOdd (by omega) hacc' h p hp
 
-set_option maxRecDepth 4000 in
-private theorem block603 : Covers 603 703 :=
-  cover_of_verify 603
-    [31, 3, 5, 7, 43, 3, 47, 5, 3, 7, 31, 7, 11, 3, 5, 5, 307, 7, 3, 5,
-     3, 3, 3, 3, 3, 29, 11, 3, 19, 7, 5, 3, 11, 3, 19, 3, 11, 197, 5, 5,
-     43, 3, 3, 5, 23, 13, 19, 3, 3, 5, 23, 13, 13, 7, 13, 3, 11, 3, 109, 151,
-     3, 5, 3, 3, 3, 3, 5, 29, 3, 5, 3, 13, 5, 3, 3, 5, 19, 3, 11, 17,
-     5, 7, 3, 7, 5, 3, 11, 3, 19, 37, 5, 3, 3, 3, 3, 139, 11, 3, 251, 17] (by decide +kernel)
+private lemma checkCands_even_ok : checkCands 727 0 0 evenCands false = true := by
+  decide +kernel
 
-set_option maxRecDepth 4000 in
-private theorem block703 : Covers 703 803 :=
-  cover_of_verify 703
-    [13, 3, 3, 5, 5, 5, 19, 3, 3, 5, 3, 3, 3, 7, 5, 3, 5, 7, 3, 37,
-     5, 23, 5, 7, 3, 13, 5, 17, 11, 5, 31, 67, 3, 3, 83, 3, 31, 7, 3, 5,
-     11, 5, 19, 3, 3, 3, 11, 13, 3, 37, 13, 5, 101, 3, 3, 3, 5, 17, 3, 7,
-     3, 7, 3, 3, 5, 29, 241, 3, 3, 197, 5, 7, 19, 7, 13, 3, 137, 3, 3, 37,
-     3, 3, 5, 3, 19, 13, 5, 23, 3, 17, 3, 3, 3, 23, 3, 3, 31, 3, 5, 17] (by decide +kernel)
+private lemma checkCands_odd_ok : checkCands 503 0 0 oddCands true = true := by
+  decide +kernel
 
-set_option maxRecDepth 4000 in
-private theorem block803 : Covers 803 903 :=
-  cover_of_verify 803
-    [5, 3, 13, 3, 19, 3, 101, 5, 43, 7, 3, 3, 5, 3, 43, 79, 5, 3, 11, 67,
-     3, 13, 3, 3, 5, 5, 19, 13, 5, 5, 11, 17, 3, 7, 19, 23, 11, 7, 3, 37,
-     13, 3, 11, 5, 3, 3, 5, 3, 3, 5, 3, 103, 5, 17, 5, 5, 19, 3, 23, 17,
-     11, 3, 3, 13, 179, 5, 47, 3, 13, 151, 3, 3, 5, 7, 13, 3, 19, 53, 11, 5,
-     3, 13, 5, 3, 3, 3, 19, 7, 3, 29, 3, 7, 3, 3, 3, 3, 5, 3, 19, 79] (by decide +kernel)
+private lemma evenCands_spec (p : ℕ) (hp : p ∈ evenCands) :
+    p ≤ 727 ∧ p.Prime ∧ (2 * Nat.primeCounting p - 1).Prime := by
+  simpa using checkCands_spec 727 0 0 evenCands false (by omega) primeCounting_zero_eq.symm
+    checkCands_even_ok p hp
 
-set_option maxRecDepth 4000 in
-private theorem block903 : Covers 903 1003 :=
-  cover_of_verify 903
-    [3, 3, 3, 13, 3, 103, 101, 3, 3, 47, 13, 3, 19, 23, 3, 3, 109, 13, 5, 29,
-     3, 13, 19, 3, 13, 5, 5, 3, 3, 37, 3, 3, 3, 5, 43, 73, 19, 3, 5, 47,
-     31, 7, 3, 3, 5, 3, 229, 37, 3, 5, 3, 3, 13, 7, 5, 5, 5, 3, 13, 7,
-     3, 23, 11, 3, 13, 3, 11, 3, 113, 7, 3, 37, 11, 3, 23, 5, 31, 3, 5, 5,
-     47, 5, 3, 3, 5, 3, 5, 3, 3, 67, 13, 5, 5, 7, 13, 13, 5, 3, 3, 5] (by decide +kernel)
+private lemma oddCands_spec (p : ℕ) (hp : p ∈ oddCands) :
+    p ≤ 727 ∧ p.Prime ∧ (2 * Nat.primeCounting p + 1).Prime := by
+  simpa using checkCands_spec 503 0 0 oddCands true (by omega) primeCounting_zero_eq.symm
+    checkCands_odd_ok p hp
 
-set_option maxRecDepth 4000 in
-private theorem block1003 : Covers 1003 1103 :=
-  cover_of_verify 1003
-    [13, 3, 5, 29, 3, 3, 31, 7, 11, 5, 3, 3, 73, 37, 3, 239, 251, 5, 3, 37,
-     3, 5, 11, 13, 3, 3, 11, 3, 5, 29, 43, 7, 11, 5, 3, 5, 19, 3, 3, 5,
-     11, 7, 19, 3, 5, 23, 137, 7, 31, 37, 13, 47, 3, 3, 3, 181, 101, 23, 3, 5,
-     3, 3, 5, 17, 5, 3, 241, 3, 11, 17, 3, 3, 229, 67, 3, 23, 5, 5, 13, 7,
-     5, 3, 3, 3, 3, 13, 5, 5, 3, 7, 13, 13, 11, 5, 5, 23, 19, 3, 3, 29] (by decide +kernel)
+private def checkOne (n : ℕ) : Bool :=
+  if n % 2 == 0 then
+    evenCands.any (fun p => decide (p ≤ n) && isPrimeSound (p * n - 1))
+  else
+    oddCands.any (fun p => decide (p ≤ n) && isPrimeSound (p * n - 2))
 
-set_option maxRecDepth 4000 in
-private theorem block1103 : Covers 1103 1203 :=
-  cover_of_verify 1103
-    [3, 5, 3, 7, 3, 3, 11, 3, 3, 37, 5, 5, 3, 3, 13, 13, 31, 3, 3, 7,
-     61, 3, 3, 17, 23, 5, 109, 3, 3, 5, 137, 5, 13, 3, 5, 3, 5, 17, 13, 7,
-     47, 17, 3, 13, 337, 13, 5, 3, 11, 17, 3, 3, 3, 3, 3, 13, 241, 67, 13, 17,
-     5, 3, 19, 7, 3, 5, 5, 5, 3, 139, 3, 5, 11, 3, 3, 3, 11, 3, 3, 7,
-     3, 7, 5, 3, 3, 5, 31, 7, 3, 89, 11, 3, 3, 79, 13, 3, 11, 17, 19, 139] (by decide +kernel)
+private lemma a_pos_of_witness {n p : ℕ}
+    (hp : p.Prime) (hle : p ≤ n)
+    (h1 : (2 * Nat.primeCounting p + 2 * (n % 2) - 1).Prime)
+    (h2 : (p * n - (1 + n % 2)).Prime) :
+    0 < a n := by
+  unfold a
+  rw [Set.ncard_pos ((Set.finite_Iic n).subset (fun _ hx => hx.2.1))]
+  exact ⟨p, hp, hle, h1, h2⟩
 
-set_option maxRecDepth 4000 in
-private theorem block1203 : Covers 1203 1303 :=
-  cover_of_verify 1203
-    [3, 23, 3, 3, 43, 3, 5, 29, 3, 37, 3, 37, 3, 5, 83, 5, 19, 3, 19, 17,
-     5, 3, 3, 3, 5, 113, 5, 7, 3, 7, 3, 3, 5, 13, 3, 73, 11, 3, 5, 7,
-     3, 7, 3, 5, 3, 13, 109, 13, 11, 17, 5, 3, 31, 3, 3, 23, 71, 3, 19, 181,
-     13, 17, 3, 3, 19, 3, 5, 17, 5, 5, 13, 3, 3, 5, 47, 3, 61, 79, 13, 227,
-     3, 3, 3, 7, 13, 3, 11, 5, 19, 7, 3, 3, 5, 17, 3, 151, 47, 29, 23, 17] (by decide +kernel)
+private lemma checkOne_sound (n : ℕ) (hn : n ≤ 3000) (h : checkOne n = true) : 0 < a n := by
+  unfold checkOne at h
+  split_ifs at h with hmod
+  · have hmod0 : n % 2 = 0 := beq_iff_eq.mp hmod
+    rw [List.any_eq_true] at h
+    obtain ⟨p, hp, hcond⟩ := h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+    obtain ⟨hp727, hprime, hpi⟩ := evenCands_spec p hp
+    have hmul : p * n ≤ 727 * 3000 := Nat.mul_le_mul hp727 hn
+    have hval_lt : p * n - 1 < 1481 * 1481 := by omega
+    have hval := isPrimeSound_sound (p * n - 1) hval_lt hcond.2
+    refine a_pos_of_witness hprime hcond.1 ?_ ?_
+    · rwa [hmod0]
+    · rwa [hmod0]
+  · have hmod1 : n % 2 = 1 := by
+      have : n % 2 ≠ 0 := fun hz => hmod (beq_iff_eq.mpr hz)
+      omega
+    rw [List.any_eq_true] at h
+    obtain ⟨p, hp, hcond⟩ := h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+    obtain ⟨hp727, hprime, hpi⟩ := oddCands_spec p hp
+    have hmul : p * n ≤ 727 * 3000 := Nat.mul_le_mul hp727 hn
+    have hval_lt : p * n - 2 < 1481 * 1481 := by omega
+    have hval := isPrimeSound_sound (p * n - 2) hval_lt hcond.2
+    refine a_pos_of_witness hprime hcond.1 ?_ ?_
+    · rw [hmod1]; exact hpi
+    · rw [hmod1]; exact hval
 
-set_option maxRecDepth 4000 in
-private theorem block1303 : Covers 1303 1403 :=
-  cover_of_verify 1303
-    [3, 3, 13, 3, 3, 3, 31, 3, 3, 17, 5, 5, 3, 3, 43, 23, 47, 5, 19, 151,
-     3, 5, 47, 7, 43, 79, 101, 3, 5, 5, 13, 3, 3, 3, 83, 3, 19, 3, 3, 5,
-     3, 5, 13, 7, 5, 53, 101, 3, 3, 7, 3, 17, 113, 5, 223, 3, 5, 3, 5, 7,
-     73, 3, 3, 5, 3, 13, 31, 349, 3, 47, 5, 5, 43, 3, 3, 3, 47, 3, 19, 37,
-     13, 53, 3, 3, 3, 13, 11, 5, 11, 5, 3, 13, 13, 29, 5, 53, 151, 13, 3, 17] (by decide +kernel)
+private def checkRange : ℕ → ℕ → Bool
+  | _, 0 => true
+  | start, count + 1 => checkOne start && checkRange (start + 1) count
 
-set_option maxRecDepth 4000 in
-private theorem block1403 : Covers 1403 1503 :=
-  cover_of_verify 1403
-    [5, 3, 19, 3, 3, 5, 5, 3, 3, 7, 11, 3, 3, 5, 19, 3, 11, 3, 3, 5,
-     31, 3, 3, 5, 137, 3, 307, 3, 11, 5, 3, 7, 31, 67, 13, 23, 5, 7, 13, 7,
-     3, 5, 71, 3, 3, 103, 5, 3, 5, 7, 3, 7, 3, 23, 5, 3, 61, 13, 11, 5,
-     11, 3, 31, 3, 5, 29, 71, 3, 13, 7, 43, 3, 3, 7, 229, 13, 5, 23, 3, 37,
-     3, 3, 11, 3, 5, 3, 19, 7, 13, 5, 11, 3, 3, 13, 23, 3, 11, 5, 19, 7] (by decide +kernel)
+private lemma checkRange_spec : ∀ count start,
+    checkRange start count = true →
+    ∀ n, start ≤ n → n < start + count → checkOne n = true
+  | 0, _, _, _, h1, h2 => by omega
+  | count + 1, start, h, n, h1, h2 => by
+    simp only [checkRange, Bool.and_eq_true] at h
+    by_cases heq : n = start
+    · subst heq; exact h.1
+    · exact checkRange_spec count (start + 1) h.2 n (by omega) (by omega)
 
-set_option maxRecDepth 4000 in
-private theorem block1503 : Covers 1503 1603 :=
-  cover_of_verify 1503
-    [3, 23, 3, 3, 3, 3, 19, 5, 11, 5, 31, 7, 5, 3, 3, 5, 19, 7, 3, 17,
-     3, 7, 73, 67, 83, 3, 5, 5, 3, 7, 3, 5, 3, 17, 13, 13, 11, 5, 3, 157,
-     43, 13, 5, 3, 3, 3, 19, 3, 3, 5, 3, 13, 3, 7, 19, 3, 5, 3, 43, 37,
-     11, 3, 5, 5, 13, 3, 11, 23, 5, 7, 31, 3, 3, 5, 3, 3, 31, 7, 11, 17,
-     113, 3, 19, 67, 3, 23, 11, 5, 13, 67, 5, 53, 3, 3, 3, 3, 5, 3, 3, 5] (by decide +kernel)
+private lemma chunk_01 : checkRange 3 200 = true := by decide +kernel
+private lemma chunk_02 : checkRange 203 200 = true := by decide +kernel
+private lemma chunk_03 : checkRange 403 200 = true := by decide +kernel
+private lemma chunk_04 : checkRange 603 200 = true := by decide +kernel
+private lemma chunk_05 : checkRange 803 200 = true := by decide +kernel
+private lemma chunk_06 : checkRange 1003 200 = true := by decide +kernel
+private lemma chunk_07 : checkRange 1203 200 = true := by decide +kernel
+private lemma chunk_08 : checkRange 1403 200 = true := by decide +kernel
+private lemma chunk_09 : checkRange 1603 200 = true := by decide +kernel
+private lemma chunk_10 : checkRange 1803 200 = true := by decide +kernel
+private lemma chunk_11 : checkRange 2003 200 = true := by decide +kernel
+private lemma chunk_12 : checkRange 2203 200 = true := by decide +kernel
+private lemma chunk_13 : checkRange 2403 200 = true := by decide +kernel
+private lemma chunk_14 : checkRange 2603 200 = true := by decide +kernel
+private lemma chunk_15 : checkRange 2803 198 = true := by decide +kernel
 
-set_option maxRecDepth 4000 in
-private theorem block1603 : Covers 1603 1703 :=
-  cover_of_verify 1603
-    [43, 67, 3, 3, 47, 5, 31, 13, 3, 5, 23, 5, 151, 7, 13, 5, 5, 13, 3, 7,
-     11, 3, 5, 3, 13, 13, 19, 3, 11, 7, 13, 7, 3, 5, 3, 29, 19, 3, 11, 5,
-     101, 3, 3, 3, 5, 3, 5, 7, 3, 139, 3, 5, 5, 3, 3, 3, 5, 17, 11, 7,
-     3, 67, 3, 5, 3, 3, 61, 3, 3, 29, 5, 3, 3, 7, 13, 5, 149, 3, 13, 37,
-     23, 3, 5, 5, 3, 13, 5, 17, 23, 37, 3, 3, 19, 3, 47, 13, 31, 3, 3, 17] (by decide +kernel)
+private lemma all_ok (n : ℕ) (h1 : 2 < n) (h2 : n ≤ 3000) : checkOne n = true := by
+  by_cases c1 : n < 203
+  · exact checkRange_spec 200 3 chunk_01 n (by omega) c1
+  by_cases c2 : n < 403
+  · exact checkRange_spec 200 203 chunk_02 n (by omega) c2
+  by_cases c3 : n < 603
+  · exact checkRange_spec 200 403 chunk_03 n (by omega) c3
+  by_cases c4 : n < 803
+  · exact checkRange_spec 200 603 chunk_04 n (by omega) c4
+  by_cases c5 : n < 1003
+  · exact checkRange_spec 200 803 chunk_05 n (by omega) c5
+  by_cases c6 : n < 1203
+  · exact checkRange_spec 200 1003 chunk_06 n (by omega) c6
+  by_cases c7 : n < 1403
+  · exact checkRange_spec 200 1203 chunk_07 n (by omega) c7
+  by_cases c8 : n < 1603
+  · exact checkRange_spec 200 1403 chunk_08 n (by omega) c8
+  by_cases c9 : n < 1803
+  · exact checkRange_spec 200 1603 chunk_09 n (by omega) c9
+  by_cases c10 : n < 2003
+  · exact checkRange_spec 200 1803 chunk_10 n (by omega) c10
+  by_cases c11 : n < 2203
+  · exact checkRange_spec 200 2003 chunk_11 n (by omega) c11
+  by_cases c12 : n < 2403
+  · exact checkRange_spec 200 2203 chunk_12 n (by omega) c12
+  by_cases c13 : n < 2603
+  · exact checkRange_spec 200 2403 chunk_13 n (by omega) c13
+  by_cases c14 : n < 2803
+  · exact checkRange_spec 200 2603 chunk_14 n (by omega) c14
+  exact checkRange_spec 198 2803 chunk_15 n (by omega) (by omega)
 
-set_option maxRecDepth 4000 in
-private theorem block1703 : Covers 1703 1803 :=
-  cover_of_verify 1703
-    [3, 7, 3, 7, 3, 5, 5, 7, 19, 139, 5, 17, 5, 3, 19, 3, 101, 5, 23, 5,
-     3, 3, 5, 5, 3, 29, 31, 3, 13, 17, 3, 5, 31, 13, 3, 5, 5, 5, 43, 37,
-     3, 3, 3, 3, 13, 103, 11, 197, 5, 7, 13, 3, 19, 5, 5, 3, 151, 3, 3, 47,
-     11, 5, 13, 3, 23, 3, 11, 3, 13, 37, 5, 23, 3, 13, 13, 3, 5, 17, 23, 7,
-     3, 3, 5, 5, 5, 73, 31, 13, 11, 47, 5, 3, 13, 3, 19, 3, 47, 3, 19, 7] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block1803 : Covers 1803 1903 :=
-  cover_of_verify 1803
-    [3, 23, 3, 3, 3, 181, 5, 5, 3, 5, 3, 3, 3, 17, 3, 13, 151, 7, 5, 5,
-     11, 3, 19, 3, 3, 3, 11, 7, 13, 7, 11, 3, 3, 3, 13, 13, 19, 3, 3, 5,
-     3, 3, 19, 23, 149, 5, 19, 13, 11, 449, 3, 17, 3, 67, 3, 3, 5, 13, 3, 7,
-     31, 3, 5, 17, 43, 79, 5, 5, 83, 7, 31, 37, 3, 17, 113, 13, 61, 3, 3, 29,
-     3, 3, 3, 3, 3, 5, 101, 3, 73, 37, 5, 47, 3, 5, 3, 3, 11, 17, 3, 7] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block1903 : Covers 1903 2003 :=
-  cover_of_verify 1903
-    [31, 3, 13, 3, 5, 5, 19, 73, 11, 17, 3, 3, 3, 7, 3, 29, 11, 23, 13, 157,
-     5, 5, 5, 5, 3, 3, 5, 5, 3, 7, 13, 3, 11, 3, 23, 3, 31, 13, 3, 17,
-     3, 5, 31, 73, 3, 3, 5, 3, 3, 37, 3, 3, 11, 3, 3, 13, 31, 3, 3, 17,
-     43, 103, 11, 3, 5, 3, 19, 7, 13, 5, 11, 37, 3, 3, 5, 89, 11, 3, 31, 7,
-     31, 23, 3, 5, 43, 79, 31, 5, 71, 17, 31, 3, 5, 3, 83, 23, 31, 7, 23, 5] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2003 : Covers 2003 2103 :=
-  cover_of_verify 2003
-    [3, 3, 193, 67, 47, 5, 47, 3, 13, 7, 3, 5, 3, 3, 19, 3, 5, 5, 5, 7,
-     3, 37, 3, 53, 3, 5, 31, 3, 3, 5, 5, 3, 61, 7, 13, 3, 5, 17, 3, 7,
-     13, 3, 3, 7, 19, 3, 5, 17, 3, 5, 13, 13, 3, 23, 23, 3, 19, 7, 5, 17,
-     5, 7, 19, 3, 3, 3, 5, 7, 3, 7, 3, 3, 47, 13, 3, 73, 19, 5, 83, 17,
-     3, 13, 13, 3, 5, 3, 109, 3, 3, 5, 3, 7, 109, 3, 13, 113, 11, 3, 3, 7] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2103 : Covers 2103 2203 :=
-  cover_of_verify 2103
-    [5, 3, 23, 3, 19, 3, 11, 3, 83, 5, 3, 7, 3, 29, 47, 3, 31, 3, 3, 17,
-     3, 7, 3, 79, 3, 5, 11, 3, 13, 7, 3, 17, 23, 7, 13, 13, 19, 257, 3, 5,
-     3, 73, 5, 5, 5, 5, 19, 3, 3, 17, 83, 7, 109, 7, 3, 3, 11, 5, 3, 157,
-     23, 3, 11, 7, 43, 13, 11, 29, 5, 5, 151, 3, 23, 23, 3, 5, 19, 7, 5, 5,
-     3, 3, 3, 103, 13, 3, 11, 3, 3, 139, 3, 3, 5, 5, 13, 13, 5, 3, 5, 7] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2203 : Covers 2203 2303 :=
-  cover_of_verify 2203
-    [3, 7, 13, 17, 3, 13, 19, 13, 31, 5, 3, 5, 13, 7, 5, 3, 5, 3, 3, 67,
-     5, 5, 3, 7, 3, 181, 11, 3, 3, 5, 13, 3, 3, 17, 3, 23, 379, 3, 13, 17,
-     5, 47, 3, 3, 13, 5, 5, 7, 19, 67, 11, 3, 3, 5, 13, 151, 11, 3, 3, 17,
-     61, 3, 3, 5, 83, 3, 61, 7, 5, 47, 443, 5, 3, 3, 3, 3, 5, 5, 3, 7,
-     11, 47, 5, 3, 19, 3, 5, 3, 3, 29, 31, 7, 3, 23, 5, 5, 61, 3, 5, 17] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2303 : Covers 2303 2403 :=
-  cover_of_verify 2303
-    [3, 3, 19, 3, 13, 29, 149, 5, 43, 7, 23, 173, 11, 3, 3, 13, 5, 3, 3, 7,
-     3, 3, 13, 3, 5, 3, 19, 37, 3, 89, 3, 3, 31, 13, 109, 3, 251, 3, 13, 67,
-     3, 5, 11, 7, 3, 3, 5, 23, 71, 17, 3, 7, 11, 5, 3, 5, 19, 3, 11, 17,
-     5, 7, 43, 7, 5, 3, 47, 3, 61, 7, 5, 3, 23, 3, 3, 79, 109, 17, 5, 5,
-     13, 3, 5, 23, 3, 5, 19, 7, 5, 5, 3, 5, 19, 3, 13, 3, 11, 37, 109, 37] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2403 : Covers 2403 2503 :=
-  cover_of_verify 2403
-    [3, 3, 3, 13, 3, 73, 5, 3, 71, 7, 3, 37, 3, 3, 23, 3, 19, 127, 23, 5,
-     5, 5, 19, 7, 23, 3, 5, 5, 13, 37, 3, 53, 11, 3, 3, 79, 151, 17, 3, 7,
-     31, 3, 3, 197, 149, 5, 241, 3, 3, 89, 5, 5, 19, 7, 3, 5, 47, 29, 13, 67,
-     11, 17, 3, 5, 13, 13, 5, 23, 3, 17, 3, 7, 5, 5, 83, 3, 31, 7, 13, 5,
-     5, 3, 13, 3, 3, 23, 47, 13, 13, 7, 3, 3, 5, 3, 3, 73, 11, 3, 5, 17] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2503 : Covers 2503 2603 :=
-  cover_of_verify 2503
-    [3, 37, 13, 3, 113, 3, 307, 3, 5, 17, 3, 3, 13, 3, 3, 5, 167, 3, 3, 127,
-     5, 5, 3, 3, 193, 3, 11, 3, 3, 5, 43, 7, 3, 3, 47, 5, 19, 37, 3, 227,
-     5, 7, 13, 37, 3, 3, 5, 3, 13, 7, 5, 23, 23, 7, 3, 3, 19, 5, 3, 5,
-     3, 3, 5, 5, 3, 3, 19, 7, 5, 29, 3, 13, 3, 3, 113, 5, 5, 5, 3, 67,
-     11, 5, 3, 3, 3, 139, 11, 17, 5, 5, 43, 13, 5, 5, 3, 3, 31, 7, 5, 5] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2603 : Covers 2603 2703 :=
-  cover_of_verify 2603
-    [11, 13, 13, 3, 5, 3, 5, 3, 13, 37, 5, 3, 101, 7, 13, 3, 5, 5, 5, 5,
-     3, 7, 3, 3, 3, 3, 61, 79, 31, 5, 5, 3, 13, 3, 5, 53, 11, 3, 19, 7,
-     3, 5, 3, 3, 19, 181, 11, 3, 3, 5, 13, 13, 3, 29, 83, 29, 151, 37, 11, 5,
-     5, 13, 3, 7, 19, 5, 47, 3, 3, 727, 3, 197, 11, 7, 109, 73, 31, 3, 503, 7,
-     13, 7, 3, 29, 3, 29, 31, 3, 11, 17, 5, 3, 19, 3, 3, 3, 47, 5, 3, 7] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2703 : Covers 2703 2803 :=
-  cover_of_verify 2703
-    [5, 3, 5, 3, 19, 3, 47, 53, 5, 17, 13, 13, 11, 3, 83, 73, 19, 67, 3, 17,
-     3, 3, 13, 7, 3, 23, 71, 5, 3, 79, 13, 5, 23, 5, 3, 13, 5, 3, 3, 5,
-     73, 3, 3, 3, 23, 3, 151, 7, 11, 5, 5, 13, 3, 67, 3, 3, 11, 5, 19, 7,
-     3, 3, 3, 3, 13, 13, 19, 23, 3, 5, 3, 7, 5, 5, 3, 89, 109, 37, 5, 17,
-     5, 13, 3, 7, 5, 3, 11, 3, 43, 7, 3, 17, 23, 3, 3, 13, 31, 5, 11, 5] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2803 : Covers 2803 2903 :=
-  cover_of_verify 2803
-    [151, 13, 11, 5, 3, 3, 151, 3, 3, 29, 11, 7, 3, 3, 5, 269, 47, 7, 3, 7,
-     3, 23, 71, 23, 13, 181, 5, 5, 5, 5, 73, 3, 5, 173, 47, 3, 19, 13, 3, 17,
-     3, 37, 61, 3, 3, 3, 5, 5, 13, 7, 13, 113, 3, 7, 13, 3, 5, 17, 3, 29,
-     13, 7, 5, 3, 3, 23, 31, 3, 13, 17, 11, 5, 3, 3, 3, 5, 11, 23, 3, 7,
-     3, 5, 5, 7, 13, 3, 47, 3, 11, 67, 3, 3, 13, 5, 3, 3, 19, 3, 5, 17] (by decide +kernel)
-
-set_option maxRecDepth 4000 in
-private theorem block2903 : Covers 2903 3001 :=
-  cover_of_verify 2903
-    [3, 5, 3, 7, 3, 23, 5, 5, 3, 67, 3, 3, 11, 3, 43, 3, 5, 17, 3, 29,
-     13, 13, 11, 5, 3, 3, 109, 7, 5, 17, 11, 5, 3, 3, 5, 29, 11, 3, 3, 7,
-     5, 3, 5, 3, 3, 79, 137, 3, 5, 5, 31, 3, 3, 3, 5, 13, 61, 7, 11, 269,
-     3, 7, 3, 13, 13, 53, 5, 7, 109, 157, 43, 5, 3, 5, 3, 3, 19, 23, 3, 7,
-     151, 3, 5, 5, 23, 3, 31, 3, 3, 29, 71, 5, 13, 67, 5, 89, 11, 3] (by decide +kernel)
-
-private theorem covered : Covers 3 3001 :=
-  join block3 <| join block103 <| join block203 <| join block303 <|
-  join block403 <| join block503 <| join block603 <| join block703 <|
-  join block803 <| join block903 <| join block1003 <| join block1103 <|
-  join block1203 <| join block1303 <| join block1403 <| join block1503 <|
-  join block1603 <| join block1703 <| join block1803 <| join block1903 <|
-  join block2003 <| join block2103 <| join block2203 <| join block2303 <|
-  join block2403 <| join block2503 <| join block2603 <| join block2703 <|
-  join block2803 <|
-  block2903
-
-end A238643Certificate
+end OMA_oeis_a238643_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a238643_R1.H1 := by
-  intro n hn hN
-  exact A238643Certificate.covered n hn (Nat.lt_succ_of_le hN)
+  intro n h1 h2
+  exact OMA_oeis_a238643_R1_H1.checkOne_sound n h2 (OMA_oeis_a238643_R1_H1.all_ok n h1 h2)

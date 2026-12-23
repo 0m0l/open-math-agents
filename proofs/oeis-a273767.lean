@@ -12,24 +12,24 @@ namespace OMA.S_oeis_a273767
 
 open PowerSeries
 
-private def code (i : Fin 6) : ℕ := 913 + 8 * i.val
+def code (i : Fin 6) : ℕ := 913 + 8 * i.val
 
-private def background : ℕ → Bool
+def background : ℕ → Bool
   | 0 => false
   | _ + 1 => true
 
-private theorem birth : ∀ i : Fin 6, ruleOf (code i) false 0 = true := by decide +kernel
+theorem birth : ∀ i : Fin 6, ruleOf (code i) false 0 = true := by decide +kernel
 
-private theorem persistence : ∀ i : Fin 6, ruleOf (code i) true 4 = true := by decide +kernel
+theorem persistence : ∀ i : Fin 6, ruleOf (code i) true 4 = true := by decide +kernel
 
-private def outside (t : ℕ) (p : ℤ × ℤ) : Prop :=
+def outside (t : ℕ) (p : ℤ × ℤ) : Prop :=
   p.1 < -(t : ℤ) ∨ (t : ℤ) < p.1 ∨ p.2 < -(t : ℤ) ∨ (t : ℤ) < p.2
 
 private instance (t : ℕ) (p : ℤ × ℤ) : Decidable (outside t p) := by
   unfold outside
   infer_instance
 
-private theorem outside_previous {t : ℕ} {p : ℤ × ℤ} (h : outside (t + 1) p) :
+theorem outside_previous {t : ℕ} {p : ℤ × ℤ} (h : outside (t + 1) p) :
     outside t p ∧ ∀ q ∈ nbrs p, outside t q := by
   obtain ⟨x, y⟩ := p
   simp only [outside] at h
@@ -41,7 +41,7 @@ private theorem outside_previous {t : ℕ} {p : ℤ × ℤ} (h : outside (t + 1)
     rcases hq with rfl | rfl | rfl | rfl <;>
       simp only [outside] <;> omega
 
-private theorem zero_outside {r : ℕ} {p : ℤ × ℤ} (h : outside 0 p) :
+theorem zero_outside {r : ℕ} {p : ℤ × ℤ} (h : outside 0 p) :
     stateOf r 0 p = background 0 := by
   have hp : p ≠ (0, 0) := by
     intro he
@@ -49,10 +49,10 @@ private theorem zero_outside {r : ℕ} {p : ℤ × ℤ} (h : outside 0 p) :
     simp [outside] at h
   simp [stateOf, background, hp]
 
-private def advance (r : ℕ) (f : ℤ × ℤ → Bool) (p : ℤ × ℤ) : Bool :=
+def advance (r : ℕ) (f : ℤ × ℤ → Bool) (p : ℤ × ℤ) : Bool :=
   ruleOf r (f p) ((nbrs p).countP f)
 
-private theorem advance_congr {r : ℕ} {f g : ℤ × ℤ → Bool} {p : ℤ × ℤ}
+theorem advance_congr {r : ℕ} {f g : ℤ × ℤ → Bool} {p : ℤ × ℤ}
     (hp : f p = g p) (hn : ∀ q ∈ nbrs p, f q = g q) :
     advance r f p = advance r g p := by
   have hc : (nbrs p).countP f = (nbrs p).countP g :=
@@ -60,11 +60,11 @@ private theorem advance_congr {r : ℕ} {f g : ℤ × ℤ → Bool} {p : ℤ × 
   unfold advance
   rw [hp, hc]
 
-private theorem advance_background (i : Fin 6) (t : ℕ) (p : ℤ × ℤ) :
+theorem advance_background (i : Fin 6) (t : ℕ) (p : ℤ × ℤ) :
     advance (code i) (fun _ => background t) p = background (t + 1) := by
   cases t <;> simp [advance, background, nbrs, birth, persistence]
 
-private theorem outside_background (i : Fin 6) (t : ℕ) (p : ℤ × ℤ)
+theorem outside_background (i : Fin 6) (t : ℕ) (p : ℤ × ℤ)
     (h : outside t p) : stateOf (code i) t p = background t := by
   induction t generalizing p with
   | zero => exact zero_outside h
@@ -74,10 +74,10 @@ private theorem outside_background (i : Fin 6) (t : ℕ) (p : ℤ × ℤ)
     exact (advance_congr (ih p hp) (fun q hq => ih q (hs q hq))).trans
       (advance_background i t p)
 
-private def cell (t x y : ℕ) : ℤ × ℤ :=
+def cell (t x y : ℕ) : ℤ × ℤ :=
   ((x : ℤ) - (t : ℤ), (y : ℤ) - (t : ℤ))
 
-private theorem inside_cell {t : ℕ} {p : ℤ × ℤ} (h : ¬ outside t p) :
+theorem inside_cell {t : ℕ} {p : ℤ × ℤ} (h : ¬ outside t p) :
     ∃ x y : Fin (2 * t + 1), cell t x.val y.val = p := by
   obtain ⟨x, y⟩ := p
   simp only [outside] at h
@@ -95,7 +95,7 @@ For coordinates `(x,y)` in `[-t,t]²`, the bit index is
 `(x+t)*(2*t+1)+(y+t)`. At time 2 the first two rules have a different mask
 from the other four rules.
 -/
-private def mask (i : Fin 6) (t : ℕ) : ℕ :=
+def mask (i : Fin 6) (t : ℕ) : ℕ :=
   match t with
   | 0 => 1
   | 1 => 186
@@ -103,14 +103,14 @@ private def mask (i : Fin 6) (t : ℕ) : ℕ :=
   | 3 => 16777216
   | _ => 0
 
-private def board (i : Fin 6) (t : ℕ) (p : ℤ × ℤ) : Bool :=
+def board (i : Fin 6) (t : ℕ) (p : ℤ × ℤ) : Bool :=
   if outside t p then background t
   else if (mask i t).testBit
       ((p.1 + (t : ℤ)).toNat * (2 * t + 1) + (p.2 + (t : ℤ)).toNat)
     then !(background t)
     else background t
 
-private theorem board_zero (i : Fin 6) (p : ℤ × ℤ) :
+theorem board_zero (i : Fin 6) (p : ℤ × ℤ) :
     stateOf (code i) 0 p = board i 0 p := by
   by_cases h : outside 0 p
   · rw [board, if_pos h]
@@ -125,14 +125,13 @@ private theorem board_zero (i : Fin 6) (p : ℤ × ℤ) :
 
 -- Each check computes one step using only the preceding bit mask.
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-private theorem finite_steps (i : Fin 6) (t : Fin 7) :
+theorem finite_steps (i : Fin 6) (t : Fin 7) :
     ∀ x y : Fin (2 * (t.val + 1) + 1),
       board i (t.val + 1) (cell (t.val + 1) x.val y.val) =
         advance (code i) (board i t.val) (cell (t.val + 1) x.val y.val) := by
   fin_cases i <;> fin_cases t <;> decide +kernel
 
-private theorem board_correct (i : Fin 6) (t : ℕ) (ht : t ≤ 7) (p : ℤ × ℤ) :
+theorem board_correct (i : Fin 6) (t : ℕ) (ht : t ≤ 7) (p : ℤ × ℤ) :
     stateOf (code i) t p = board i t p := by
   induction t generalizing p with
   | zero => exact board_zero i p
@@ -146,7 +145,7 @@ private theorem board_correct (i : Fin 6) (t : ℕ) (ht : t ≤ 7) (p : ℤ × �
       rw [hf]
       exact (finite_steps i ⟨t, by omega⟩ x y).symm
 
-private theorem all_on (i : Fin 6) (t : ℕ) (ht : 7 ≤ t) (p : ℤ × ℤ) :
+theorem all_on (i : Fin 6) (t : ℕ) (ht : 7 ≤ t) (p : ℤ × ℤ) :
     stateOf (code i) t p = true := by
   have he : t = 7 + (t - 7) := by omega
   suffices h : ∀ k : ℕ, ∀ q, stateOf (code i) (7 + k) q = true by
@@ -164,23 +163,22 @@ private theorem all_on (i : Fin 6) (t : ℕ) (ht : 7 ≤ t) (p : ℤ × ℤ) :
     change advance (code i) (stateOf (code i) (7 + k)) q = true
     simp [advance, nbrs, ih, persistence]
 
-private def boardCount (i : Fin 6) (t : ℕ) : ℕ :=
+def boardCount (i : Fin 6) (t : ℕ) : ℕ :=
   ∑ x ∈ Finset.range (2 * t + 1), ∑ y ∈ Finset.range (2 * t + 1),
     if board i t (cell t x y) then 1 else 0
 
-private def initial (n : ℕ) : ℕ :=
+def initial (n : ℕ) : ℕ :=
   match n with
   | 0 => 1
   | 1 => 4
   | _ => 48
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-private theorem board_samples (i : Fin 6) (n : Fin 3) :
+theorem board_samples (i : Fin 6) (n : Fin 3) :
     boardCount i (2 ^ n.val - 1) = initial n.val := by
   fin_cases i <;> fin_cases n <;> decide +kernel
 
-private theorem count_initial (i : Fin 6) (n : ℕ) (hn : n < 3) :
+theorem count_initial (i : Fin 6) (n : ℕ) (hn : n < 3) :
     aOf (code i) n = initial n := by
   have ht : 2 ^ n - 1 ≤ 7 := by interval_cases n <;> decide
   calc
@@ -191,38 +189,38 @@ private theorem count_initial (i : Fin 6) (n : ℕ) (hn : n < 3) :
         (board_correct i _ ht (cell _ x y))
     _ = initial n := board_samples i ⟨n, hn⟩
 
-private theorem two_pow_pos (n : ℕ) : 1 ≤ (2 : ℕ) ^ n :=
+theorem two_pow_pos (n : ℕ) : 1 ≤ (2 : ℕ) ^ n :=
   Nat.succ_le_of_lt (pow_pos (by decide) _)
 
-private theorem count_large (i : Fin 6) (n : ℕ) (hn : 3 ≤ n) :
+theorem count_large (i : Fin 6) (n : ℕ) (hn : 3 ≤ n) :
     aOf (code i) n = (2 * (2 ^ n - 1) + 1) ^ 2 := by
   have hpow : 2 ^ 3 ≤ (2 : ℕ) ^ n := pow_le_pow_right₀ (by decide) hn
   have ht : 7 ≤ 2 ^ n - 1 := by omega
   simp [aOf, all_on i _ ht, Finset.sum_const, pow_two]
 
-private theorem state_specializes (t : ℕ) (p : ℤ × ℤ) : state t p = stateOf 913 t p := by
+theorem state_specializes (t : ℕ) (p : ℤ × ℤ) : state t p = stateOf 913 t p := by
   induction t generalizing p with
   | zero => rfl
   | succ t ih => simp only [state, stateOf, rule, ruleOf, ih]
 
-private theorem a_specializes (n : ℕ) : a n = aOf (code 0) n := by
+theorem a_specializes (n : ℕ) : a n = aOf (code 0) n := by
   change a n = aOf 913 n
   simp only [a, aOf, state_specializes]
 
-private theorem same_counts (i : Fin 6) (n : ℕ) : aOf (code i) n = a n := by
+theorem same_counts (i : Fin 6) (n : ℕ) : aOf (code i) n = a n := by
   rw [a_specializes]
   by_cases h : n < 3
   · rw [count_initial i n h, count_initial 0 n h]
   · rw [count_large i n (by omega), count_large 0 n (by omega)]
 
-private theorem form (R : Type*) [CommRing R] (n : ℕ) (hn : 3 ≤ n) :
+theorem form (R : Type*) [CommRing R] (n : ℕ) (hn : 3 ≤ n) :
     (a n : R) = (2 ^ (n + 1) - 1) ^ 2 := by
   rw [a_specializes, count_large 0 n hn]
   push_cast [Nat.cast_sub (two_pow_pos n)]
   rw [pow_succ (2 : R) n]
   ring
 
-private theorem recurrence_at {R : Type*} [CommRing R] (f : ℕ → R)
+theorem recurrence_at {R : Type*} [CommRing R] (f : ℕ → R)
     (h : ∀ n, 3 ≤ n → f n = (2 ^ (n + 1) - 1) ^ 2)
     (m : ℕ) (hm : 3 ≤ m) :
     f (m + 3) = 7 * f (m + 2) - 14 * f (m + 1) + 8 * f m := by
@@ -230,19 +228,19 @@ private theorem recurrence_at {R : Type*} [CommRing R] (f : ℕ → R)
   simp only [pow_add]
   ring
 
-private theorem recurrence (n : ℕ) (hn : 5 < n) :
+theorem recurrence (n : ℕ) (hn : 5 < n) :
     (a n : ℤ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3) := by
   have h := recurrence_at (fun k => (a k : ℤ)) (form ℤ) (n - 3) (by omega)
   rwa [show n - 3 + 3 = n by omega, show n - 3 + 2 = n - 1 by omega,
     show n - 3 + 1 = n - 2 by omega] at h
 
-private theorem a0 : a 0 = 1 := (a_specializes 0).trans (count_initial 0 0 (by decide))
-private theorem a1 : a 1 = 4 := (a_specializes 1).trans (count_initial 0 1 (by decide))
-private theorem a2 : a 2 = 48 := (a_specializes 2).trans (count_initial 0 2 (by decide))
+theorem a0 : a 0 = 1 := (a_specializes 0).trans (count_initial 0 0 (by decide))
+theorem a1 : a 1 = 4 := (a_specializes 1).trans (count_initial 0 1 (by decide))
+theorem a2 : a 2 = 48 := (a_specializes 2).trans (count_initial 0 2 (by decide))
 
 end OMA.S_oeis_a273767
 
-open OMA.S_oeis_a273767 PowerSeries in
+open OMA.S_oeis_a273767 PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a273767.main := by
   refine ⟨same_counts 1, same_counts 2, same_counts 3, same_counts 4, same_counts 5,
     fun n hn => form ℚ n (by omega), recurrence, ?_⟩

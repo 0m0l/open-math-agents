@@ -20,9 +20,7 @@ lemma common {p k b : ℕ} (hp : 1 < p) (hk : p ∣ k) (hb : p ∣ b) : Nat.gcd 
 lemma step (n : ℕ) (h : 1 < j n) : IsLeast {k | OK n k} (x (n+1)) := by
   let t := (used n).sup id + 2
   have ht : 1 < t := by dsimp [t]; omega
-  have hb : (used n).sup id < j n * t := by
-    have := Nat.le_mul_of_pos_left t (by omega : 0 < j n)
-    dsimp [t] at *; omega
+  have hb : (used n).sup id < j n * t := by grind
   have hn : j n * t ∉ used n := fun hm => (not_le_of_gt hb) (Finset.le_sup (f := id) hm)
   have hx : OK n (j n * t) := by
     refine ⟨by positivity, hn, ?_, common h (dvd_mul_right ..) (dvd_refl _)⟩
@@ -44,13 +42,8 @@ lemma mem_used (n k : ℕ) : k ∈ used n ↔ ∃ i ≤ n, x i = k := by
     change k ∈ insert (x (n+1)) (used n) ↔ _
     rw [Finset.mem_insert, ih]
     constructor
-    · rintro (rfl | ⟨i, hi, rfl⟩)
-      · exact ⟨_, le_rfl, rfl⟩
-      · exact ⟨i, by omega, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      by_cases e : i = n+1
-      · exact Or.inl (congrArg x e)
-      · exact Or.inr ⟨i, by omega, rfl⟩
+    · grind
+    · grind
 
 lemma inj : Function.Injective x := by
   have h : ∀ i k, i < k → x i ≠ x k := by
@@ -100,14 +93,14 @@ lemma odd_unbounded (B : ℕ) : ∃ i, B < x i ∧ Odd (x i) := by
     apply (eventually_all_finset _).2
     intro p _
     by_cases h : 1 < p ∧ Odd p
-    · exact (avoid p h.1 h.2).mono fun _ ht _ _ => ht
-    · exact Eventually.of_forall fun _ hp ho => (h ⟨hp, ho⟩).elim
+    · grind
+    · simp_all
   have tail : ∀ᶠ n in atTop, (j n).Prime ∧ j (n+1) = 2*j n+1 := by
     filter_upwards [small, large (B+2), (tendsto_add_atTop_nat 1).eventually (large B)]
       with n hs hx hy
     have he := bound n (by omega)
     have he' := bound (n+1) hy
-    have hj : Odd (j n) := by simp only [Nat.odd_iff] at he ⊢; change (x n + 1) % 2 = 1; omega
+    have hj : Odd (j n) := by grind
     have hjg : B+2 < j n := by change _ < x n + 1; omega
     let p := (j n).minFac
     have hp : p.Prime := Nat.minFac_prime (by omega)
@@ -137,14 +130,12 @@ lemma odd_unbounded (B : ℕ) : ∃ i, B < x i ∧ Odd (x i) := by
     obtain ⟨c, hc'⟩ := hdvd
     have hc3 : c ≤ 3 := by nlinarith
     refine ⟨hjp, ?_⟩
-    have hc0 : c ≠ 0 := by intro h; simp [h] at hc'; omega
-    have hc1 : c ≠ 1 := by intro h; simp [h] at hc'; exact hne hc'
-    have hcodd : c ≠ 3 := by
-      intro h
-      exact he' (hc' ▸ (h ▸ hj.mul (by decide : Odd 3)))
+    have hc0 : c ≠ 0 := by grind
+    have hc1 : c ≠ 1 := by grind
+    have hcodd : c ≠ 3 := by grind
     have : c = 2 := by omega
     change x (n+1)+1 = _
-    rw [hc', this, Nat.mul_comm]
+    grind
   obtain ⟨N, hN⟩ := eventually_atTop.1 (tail.and (large 2))
   have hN' (n : ℕ) (hn : N ≤ n) := (hN n hn).1
   let q := j N
@@ -156,10 +147,7 @@ lemma odd_unbounded (B : ℕ) : ∃ i, B < x i ∧ Odd (x i) := by
       change j ((N+t)+1)+1 = _
       rw [(hN' (N+t) (by omega)).2, pow_succ]
       nlinarith
-  have big : 2 < q := by
-    have := (hN N le_rfl).2
-    change 2 < x N + 1
-    omega
+  have big : 2 < q := by grind
   let t := q-1
   have hf := Nat.ModEq.pow_card_sub_one_eq_one hq
     (show Nat.Coprime 2 q from Nat.prime_two.coprime_iff_not_dvd.mpr (by
@@ -185,9 +173,7 @@ lemma even_hits {m : ℕ} (hm : 0 < m) (he : 2 ∣ m) : ∃ i, x i = m := by
   · by_contra! h
     have hu := (mem_used n (x i)).2 ⟨i, by omega, rfl⟩
     exact (not_le_of_gt hi) (Finset.le_sup (f := id) hu)
-  · change 2 ∣ x i + 1
-    obtain ⟨k, hk⟩ := ho
-    exact ⟨k+1, by omega⟩
+  · grind
 
 lemma hits (m : ℕ) (hm : 0 < m) : ∃ i, x i = m := by
   by_cases h : m = 1
@@ -202,11 +188,8 @@ lemma hits (m : ℕ) (hm : 0 < m) : ∃ i, x i = m := by
   let b := (used n).sup id
   let v := p*(2*b+1)-1
   have ho := hp.odd_of_ne_two h2
-  have hv : v+1 = p*(2*b+1) := by have := hp.pos; dsimp [v]; apply Nat.sub_add_cancel; nlinarith
-  have hev : 2 ∣ v := by
-    have hh := ho.mul (show Odd (2*b+1) from ⟨b,rfl⟩)
-    rw [← hv, Nat.odd_iff] at hh
-    omega
+  have hv : v+1 = p*(2*b+1) := by grind
+  have hev : 2 ∣ v := by grind
   have gt : b < v := by have := hp.two_le; nlinarith
   obtain ⟨i, hi⟩ := even_hits (by omega : 0 < v) hev
   refine ⟨i, ?_, ?_⟩

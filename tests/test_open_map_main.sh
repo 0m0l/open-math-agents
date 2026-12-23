@@ -110,6 +110,35 @@ if SITE_TREE_TRIES=2 SITE_TREE_RETRY_SECONDS=0 with_files "$m1" 0 2>/dev/null; t
 [[ $(tr '\n' ' ' < "$T/slept") == "0 " ]] || fail "5: SITE_TREE_TRIES 2: pauses $(tr '\n' ' ' < "$T/slept")"
 ls "$BC"/index.* > /dev/null 2>&1 && fail "5: an index left behind"
 
+# 5b. LAND_TREE=1 (a landing's commit) in a blob-less clone whose main has files it never fetched: the same tree, nothing
+# fetched from origin, for tools/site_batch.sh and tools/batch_pr.sh; without it, main's files are fetched. A landed file
+# whose blob is nowhere: no tree. main_tips: refs/batch/main and HEAD, each only when here
+rm -f "$T/wtfail"; export PATH=${PATH#"$T/bin:"}
+o5=$T/o5.git; git init -q --bare -b main "$o5"; git -C "$o5" config uploadpack.allowFilter true; git -C "$o5" config uploadpack.allowAnySHA1InWant true
+git init -q -b main "$T/s5"; mkdir "$T/s5/proofs"; for k in 1 2 3 4 5; do echo "main $k" > "$T/s5/proofs/m$k.lean"; done
+git -C "$T/s5" add -A; git -C "$T/s5" -c user.name=t -c user.email=t@t commit -qm m; git -C "$T/s5" push -q "$o5" main
+git clone -q --no-checkout --filter=blob:none "file://$o5" "$T/w5"; m5=$(git -C "$T/w5" rev-parse HEAD)
+b5=$(git -C "$T/w5" hash-object -w --stdin <<< "landed")
+for src in site_batch batch_pr; do
+  rm -rf "$T/w5.$src"; cp -a "$T/w5" "$T/w5.$src"
+  (
+    eval "$(sed -n '/^with_files() {/,/^}/p' "$here/tools/$src.sh")"
+    WS=$T/w5.$src; G=(git -C "$WS"); BLOB=("$b5" 0123456789012345678901234567890123456789); PATHS=(proofs/l.lean proofs/x.lean)
+    t1=$(LAND_TREE=1 GIT_TRACE_PACKET=$T/p1.$src with_files "$m5" 0) || { echo "no tree"; exit 1; }
+    ! grep -q 'fetch> want' "$T/p1.$src" 2>/dev/null || { echo "LAND_TREE=1 fetched"; exit 1; }
+    ! LAND_TREE=1 SITE_TREE_TRIES=1 with_files "$m5" 1 > /dev/null 2>&1 || { echo "a tree with a blob that is nowhere"; exit 1; }
+    t2=$(GIT_TRACE_PACKET=$T/p2.$src with_files "$m5" 0) || { echo "no tree without LAND_TREE"; exit 1; }
+    grep -q 'fetch> want' "$T/p2.$src" || { echo "without LAND_TREE: main's files not fetched"; exit 1; }
+    [[ $t1 == "$t2" ]] || { echo "trees differ: $t1 $t2"; exit 1; }
+  ) > "$T/o5b" 2>&1 || fail "5b: $src: $(tail -3 "$T/o5b")"
+done
+eval "$(sed -n '/^main_tips() {/,/^}/p' "$here/tools/batch_lib.sh")"
+WS=$T/w5; unset BATCH_MAIN_REF; main_tips
+[[ ${MAIN_TIPS[*]} == --negotiation-tip=HEAD ]] || fail "5b: tips without refs/batch/main: ${MAIN_TIPS[*]}"
+git -C "$WS" update-ref refs/batch/main "$m5"; main_tips
+[[ ${MAIN_TIPS[*]} == "--negotiation-tip=refs/batch/main --negotiation-tip=HEAD" ]] || fail "5b: tips: ${MAIN_TIPS[*]}"
+grep -c 'fetch -q --no-tags "${MAIN_TIPS\[@\]}" origin' "$here/tools/site_batch.sh" "$here/tools/batch_pr.sh" | cut -d: -f2 | tr '\n' ' ' | grep -qx '3 2 ' || fail "5b: a landing's fetch of main without main_tips"
+
 # 6. The heads not listed: the batches that may hold the caller's files read by name (tests/test_open_map_named.sh)
 bash "$here/tests/test_open_map_named.sh" || fail "6: tests/test_open_map_named.sh"
 
