@@ -158,13 +158,19 @@ test("the collector: one sample per five minutes, merges counted once, one alert
   const n = (b, k) => db.prepare("SELECT n FROM ops_counts WHERE bucket = ? AND k = ?").get(b, k)?.n;
   const err = console.error; console.error = () => {};
   try {
-    const DESK_KV = { get: async (k) => (k.includes("prs") ? globalThis.__prs : globalThis.__others) };
+    let proposalReads = 0;
+    const DESK_KV = { get: async (k) => {
+      if (k.includes("prs")) return globalThis.__prs;
+      proposalReads++;
+      return globalThis.__others;
+    } };
     globalThis.__env = { SUBMISSIONS: d1(db), DESK_KV, OPS_SAMPLES: "0", OPS_ALERT_WEBHOOK: "https://hook.test/secret" };
     assert.equal(await run(T("16:50:00")), null, "off: nothing");
     globalThis.__env.OPS_SAMPLES = "1";
     assert.equal((await opsView().catch(() => ({ sample: "threw" }))).sample, null, "no tables yet: an empty page");
     const s = await run(T("16:50:00"));
     assert.equal(s.proposals, 1);
+    assert.equal(proposalReads, 1, "validate and count the same snapshot");
     assert.deepEqual(s.checks, { at: T("16:45:00"), running: 9, queued: 47, open: 2 });
     assert.equal(s.site.lastLandedAt, T("16:41:50"));
     assert.equal(await run(T("16:51:00")), null, "same five minutes");
@@ -200,9 +206,15 @@ test("the collector: one sample per five minutes, merges counted once, one alert
     land("2026-12-23T17:15:20Z");
     files["vlog.txt"] = VLOG; Date.now = () => T("17:15:30"); await runOpsSample(T("17:15:00"));
     assert.match(posts[3].content, /Website landing is working again/);
+    delete files["queue.tsv"];
+    files.saved = String(T("17:20:00") / 1000);
+    Date.now = () => T("17:20:00");
+    const missing = await runOpsSample(T("17:20:00"));
+    assert.equal(missing.merger.waiting, null, "the older status total includes failures");
+    assert.equal(get(missing, "merger").level, "unknown");
     globalThis.__counts = null; files = {};
-    Date.now = () => T("17:20:00"); globalThis.fetch = async () => new Response("", { status: 429 });
-    const bad = await runOpsSample(T("17:20:00"));
+    Date.now = () => T("17:25:00"); globalThis.fetch = async () => new Response("", { status: 429 });
+    const bad = await runOpsSample(T("17:25:00"));
     assert.deepEqual([bad.merger, bad.site], [null, null], "GitHub and D1 refusing: unknown, and no alert");
     assert.equal(posts.length, 4);
   } finally { [globalThis.fetch, Date.now] = real; console.error = err; }

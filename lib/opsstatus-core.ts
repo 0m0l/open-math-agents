@@ -25,7 +25,7 @@ export const LIMITS = {
 /** What one run of the collector saw. Every part is null when its source could not be read: never a guess. */
 export type Sample = {
   at: number;
-  merger: { savedAt: number; waiting: number; busy: number; slots: number; lastMergeAt: number | null; lowDisk: boolean; failed: number | null; ages: number[] | null } | null;
+  merger: { savedAt: number; waiting: number | null; busy: number; slots: number; lastMergeAt: number | null; lowDisk: boolean; failed: number | null; ages: number[] | null } | null;
   checks: { at: number; running: number; queued: number | null; open: number | null } | null;
   site: { live: boolean; waiting: number; landed: number; rejected: number; lastLandedAt: number | null; creditOwed: number } | null;
   ledger: { mainObservedAt: number | null; creditCheck: { at: number; red: boolean } | null; sender: { at: number; red: boolean } | null } | null;
@@ -109,6 +109,7 @@ function mergerStatus(s: Sample): Component {
   if (!m) return { ...c, level: "unknown", text: "Its saved state could not be read." };
   const silent = (s.at - m.savedAt) / MIN;
   if (silent >= LIMITS.mergerSilent.down) return { ...c, level: "down", text: `It last reported ${spell(s.at - m.savedAt)} ago.` };
+  if (m.waiting === null) return { ...c, level: "unknown", text: "The list of passed checks could not be read." };
   const queue = `${n(m.waiting)} pull request${m.waiting === 1 ? " that passed is" : "s that passed are"} waiting to merge`;
   const disk = m.lowDisk ? " It says it is short of disk space." : "";
   // (no merge in the whole saved log: nothing says since when, so the log is not proof of a stall)
@@ -193,7 +194,7 @@ export function countsOf(s: Sample, merges: number[], groups = assess(s)): Count
   const perHour = new Map<string, number>();
   for (const t of merges) perHour.set(hourOf(t), (perHour.get(hourOf(t)) ?? 0) + 1);
   for (const [bucket, x] of perHour) out.push({ bucket, k: "pr", n: x });
-  if (s.merger) out.push({ bucket: hourOf(s.at), k: "wait_pr", n: s.merger.waiting, set: true });
+  if (s.merger?.waiting != null) out.push({ bucket: hourOf(s.at), k: "wait_pr", n: s.merger.waiting, set: true });
   if (s.site) out.push({ bucket: hourOf(s.at), k: "wait_site", n: s.site.waiting, set: true });
   for (const c of groups.flatMap((g) => g.items)) {
     if (c.level === "unknown") continue;

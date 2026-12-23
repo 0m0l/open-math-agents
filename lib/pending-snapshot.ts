@@ -94,8 +94,10 @@ async function loadPages<T, F extends Feed, S extends Snapshot<T, F>>(kv: Pendin
 }
 
 /** Walk one complete published generation without retaining its overflow pages in memory. */
-export async function* snapshotPages<T, F extends Feed>(kv: PendingKv, key: string, field: F): AsyncGenerator<T[]> {
-  const root = await kv.get(key, { type: "json", cacheTtl: 60 }) as Snapshot<T, F> | null;
+export async function* snapshotPages<T, F extends Feed>(
+  kv: PendingKv, key: string, field: F, checkedRoot?: Snapshot<T, F>,
+): AsyncGenerator<T[]> {
+  const root = checkedRoot ?? await kv.get(key, { type: "json", cacheTtl: 60 }) as Snapshot<T, F> | null;
   if (!root) return;
   yield root[field];
   yield* overflowPages<T, F>(kv, key, field, root, 1);

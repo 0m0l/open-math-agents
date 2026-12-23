@@ -42,7 +42,7 @@ async function readMerger(now: number, known: LastMerge | null): Promise<{ merge
   const { times, last } = newMerges(vlog, savedAt, known);
   // (the queue itself when it was read: the count in the status line is minutes older and includes failed checks)
   const q = queue === null ? null : waiting(queue, now);
-  return { merger: { savedAt, ...line, waiting: q?.passed ?? line.waiting, failed: q?.failed ?? null, lastMergeAt: last?.t ?? null, ages: q?.ages ?? null }, merges: times, last };
+  return { merger: { savedAt, ...line, waiting: q?.passed ?? null, failed: q?.failed ?? null, lastMergeAt: last?.t ?? null, ages: q?.ages ?? null }, merges: times, last };
 }
 
 async function readSite(db: D1Like, now: number): Promise<{ site: Sample["site"]; hours: { h: string; n: number }[] }> {
@@ -76,10 +76,10 @@ async function readChecks(): Promise<Sample["checks"]> {
 /** The open pull requests that the proposal vote reads: tools/proposal_vote.py goes by the same start of the title. */
 async function readProposals(now: number): Promise<number | null> {
   const kv = bindings().DESK_KV;
-  const l = await kv?.get(OTHERS_KEY, { type: "json", cacheTtl: 60 }) as { at: string } | null | undefined;
+  const l = await kv?.get(OTHERS_KEY, { type: "json", cacheTtl: 60 }) as { at: string; others: { title: string }[] } | null | undefined;
   if (!kv || !l || !(now - Date.parse(l.at) < 7200_000)) return null;
   let n = 0;
-  for await (const page of snapshotPages<{ title: string }, "others">(kv, OTHERS_KEY, "others")) n += page.filter((p) => /^problem proposal/i.test(p.title)).length;
+  for await (const page of snapshotPages<{ title: string }, "others">(kv, OTHERS_KEY, "others", l)) n += page.filter((p) => /^problem proposal/i.test(p.title)).length;
   return n;
 }
 
