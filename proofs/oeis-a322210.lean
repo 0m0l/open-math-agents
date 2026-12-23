@@ -1,33 +1,33 @@
 import OMAStatements.S_oeis_a322210
-open Finset Nat
+open Finset Nat PowerSeries Fin
 namespace OMA.P_oeis_a322210
 
 open OMA.S_oeis_a322210
 
 /-- Explicit bivariate series `F m = ∑_{r, s ≥ 0} C(r + s, s) * x^(m*r) * y^(m*s)`. -/
 private noncomputable def F (m : ℕ) : PowerSeries (PowerSeries ℚ) :=
-  PowerSeries.mk fun a =>
-    PowerSeries.mk fun b =>
+  mk fun a =>
+    mk fun b =>
       if m ∣ a ∧ m ∣ b then ((choose (a / m + b / m) (b / m) : ℕ) : ℚ) else 0
 
 private lemma factor_mul_F (m : ℕ) (hm : 1 ≤ m) :
-    (1 - (PowerSeries.X ^ m + PowerSeries.C (PowerSeries.X ^ m))) * F m = 1 := by
+    (1 - (X ^ m + C (X ^ m))) * F m = 1 := by
   apply PowerSeries.ext; intro a
   apply PowerSeries.ext; intro b
-  rw [sub_mul, one_mul, add_mul, map_sub, map_add, PowerSeries.coeff_X_pow_mul',
-      PowerSeries.coeff_C_mul, map_sub, map_add, PowerSeries.coeff_X_pow_mul']
-  have h1 : PowerSeries.coeff b (PowerSeries.coeff a (1 : PowerSeries (PowerSeries ℚ))) =
+  rw [sub_mul, one_mul, add_mul, map_sub, map_add, coeff_X_pow_mul',
+      coeff_C_mul, map_sub, map_add, coeff_X_pow_mul']
+  have h1 : coeff b (coeff a (1 : PowerSeries (PowerSeries ℚ))) =
       if a = 0 ∧ b = 0 then 1 else 0 := by
-    rw [PowerSeries.coeff_one]
+    rw [coeff_one]
     by_cases ha : a = 0
-    · subst ha; simp [PowerSeries.coeff_one]
+    · subst ha; simp [coeff_one]
     · simp [ha]
   rw [h1]
   -- Simplify each of the 3 terms on the LHS!
-  have hF : ∀ u v, PowerSeries.coeff v (PowerSeries.coeff u (F m)) =
+  have hF : ∀ u v, coeff v (coeff u (F m)) =
       if m ∣ u ∧ m ∣ v then ((choose (u / m + v / m) (v / m) : ℕ) : ℚ) else 0 := by
     intro u v; simp [F]
-  have hT1 : PowerSeries.coeff b (if m ≤ a then PowerSeries.coeff (a - m) (F m) else 0) =
+  have hT1 : coeff b (if m ≤ a then coeff (a - m) (F m) else 0) =
       if m ≤ a ∧ m ∣ a ∧ m ∣ b then ((choose ((a - m) / m + b / m) (b / m) : ℕ) : ℚ) else 0 := by
     by_cases hma : m ≤ a
     · simp only [hma, if_true, true_and, hF]
@@ -40,7 +40,7 @@ private lemma factor_mul_F (m : ℕ) (hm : 1 ≤ m) :
           · exact ⟨c, by rw [mul_succ] at hc; omega⟩
       by_cases hda : m ∣ a <;> by_cases hdb : m ∣ b <;> simp [hdvd, hda, hdb]
     · simp [hma]
-  have hT2 : (if m ≤ b then PowerSeries.coeff (b - m) (PowerSeries.coeff a (F m)) else 0) =
+  have hT2 : (if m ≤ b then coeff (b - m) (coeff a (F m)) else 0) =
       if m ≤ b ∧ m ∣ a ∧ m ∣ b then ((choose (a / m + (b - m) / m) ((b - m) / m) : ℕ) : ℚ) else 0 := by
     by_cases hmb : m ≤ b
     · simp only [hmb, if_true, true_and, hF]
@@ -106,8 +106,8 @@ private lemma factor_mul_F (m : ℕ) (hm : 1 ≤ m) :
     simp [hd, hne]
 
 private lemma inv_eq_F (m : ℕ) (hm : 1 ≤ m) :
-    Ring.inverse (1 - (PowerSeries.X ^ m + PowerSeries.C (PowerSeries.X ^ m)) : PowerSeries (PowerSeries ℚ)) = F m := by
-  let u : PowerSeries (PowerSeries ℚ) := 1 - (PowerSeries.X ^ m + PowerSeries.C (PowerSeries.X ^ m))
+    Ring.inverse (1 - (X ^ m + C (X ^ m)) : PowerSeries (PowerSeries ℚ)) = F m := by
+  let u : PowerSeries (PowerSeries ℚ) := 1 - (X ^ m + C (X ^ m))
   have hmul : u * F m = 1 := factor_mul_F m hm
   have hunit : IsUnit u := isUnit_iff_exists_inv.mpr ⟨F m, hmul⟩
   have h1 : u * Ring.inverse u = 1 := Ring.mul_inverse_cancel u hunit
@@ -117,7 +117,7 @@ private lemma inv_eq_F (m : ℕ) (hm : 1 ≤ m) :
 /-- Coefficient formula for `P_trunc N`:
 `[x^a y^b] P_trunc N = ∑_{α, β : Fin N → ℕ, ∑ (i+1)*α i = a, ∑ (i+1)*β i = b} ∏ i, C(α i + β i, β i)`. -/
 private lemma coeff_P_trunc (N a b : ℕ) :
-    PowerSeries.coeff b (PowerSeries.coeff a (P_trunc N)) =
+    coeff b (coeff a (P_trunc N)) =
       ((∑ α ∈ Fintype.piFinset (fun _ : Fin N => range (a + 1)),
         ∑ β ∈ Fintype.piFinset (fun _ : Fin N => range (b + 1)),
           if (∑ i : Fin N, (i.1 + 1) * α i) = a ∧ (∑ i : Fin N, (i.1 + 1) * β i) = b then
@@ -126,17 +126,17 @@ private lemma coeff_P_trunc (N a b : ℕ) :
   induction N generalizing a b with
   | zero =>
       simp only [P_trunc, Finset.Icc_eq_empty (by omega : ¬ (1 ≤ 0)), prod_empty]
-      have h1 : PowerSeries.coeff b (PowerSeries.coeff a (1 : PowerSeries (PowerSeries ℚ))) =
+      have h1 : coeff b (coeff a (1 : PowerSeries (PowerSeries ℚ))) =
           if a = 0 ∧ b = 0 then 1 else 0 := by
-        rw [PowerSeries.coeff_one]
+        rw [coeff_one]
         by_cases ha : a = 0
-        · subst ha; simp [PowerSeries.coeff_one]
+        · subst ha; simp [coeff_one]
         · simp [ha]
       rw [h1]
-      have hpi : ∀ M, (Fintype.piFinset (fun _ : Fin 0 => range (M + 1))) = {Fin.elim0} := by
+      have hpi : ∀ M, (Fintype.piFinset (fun _ : Fin 0 => range (M + 1))) = {elim0} := by
         intro M; ext f
         simp only [Fintype.mem_piFinset, mem_singleton]
-        exact ⟨fun _ => Subsingleton.elim f Fin.elim0, fun _ i => i.elim0⟩
+        exact ⟨fun _ => Subsingleton.elim f elim0, fun _ i => i.elim0⟩
       rw [hpi a, hpi b]
       simp only [sum_singleton, univ_eq_empty, sum_empty, prod_empty]
       by_cases h : a = 0 ∧ b = 0 <;> simp [h, eq_comm]
@@ -145,12 +145,12 @@ private lemma coeff_P_trunc (N a b : ℕ) :
         rw [P_trunc, P_trunc, show Finset.Icc 1 (N + 1) = insert (N + 1) (Finset.Icc 1 N) by
               ext x; simp only [mem_Icc, mem_insert]; omega,
             prod_insert (by simp), mul_comm, inv_eq_F (N + 1) (by omega)]
-      rw [hprod, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-            (fun a1 a2 => PowerSeries.coeff a1 (P_trunc N) * PowerSeries.coeff a2 (F (N + 1))) a,
+      rw [hprod, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+            (fun a1 a2 => coeff a1 (P_trunc N) * coeff a2 (F (N + 1))) a,
           map_sum]
       -- Expand coeff b of each product, apply IH, and reindex (a1, b1, r, s) ↔ (Fin (N+1) → ℕ) × (Fin (N+1) → ℕ)!
       have hstep : ∀ a1 ∈ range (a + 1),
-          PowerSeries.coeff b (PowerSeries.coeff a1 (P_trunc N) * PowerSeries.coeff (a - a1) (F (N + 1))) =
+          coeff b (coeff a1 (P_trunc N) * coeff (a - a1) (F (N + 1))) =
           ((∑ r ∈ range (a + 1), ∑ s ∈ range (b + 1),
             if a1 + (N + 1) * r = a ∧ (N + 1) * s ≤ b then
               (∑ α ∈ Fintype.piFinset (fun _ : Fin N => range (a1 + 1)),
@@ -161,18 +161,18 @@ private lemma coeff_P_trunc (N a b : ℕ) :
             else 0 : ℕ) : ℚ) := by
         intro a1 ha1
         have ha1_le : a1 ≤ a := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha1)
-        rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun b1 b2 => PowerSeries.coeff b1 (PowerSeries.coeff a1 (P_trunc N)) *
-                PowerSeries.coeff b2 (PowerSeries.coeff (a - a1) (F (N + 1)))) b]
+        rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+              (fun b1 b2 => coeff b1 (coeff a1 (P_trunc N)) *
+                coeff b2 (coeff (a - a1) (F (N + 1)))) b]
         -- Simplify F (N + 1) coeff: nonzero iff (N + 1) ∣ (a - a1) and (N + 1) ∣ (b - b1)!
         push_cast
         have hsum_s :
             ∑ b1 ∈ range (b + 1),
-              PowerSeries.coeff b1 (PowerSeries.coeff a1 (P_trunc N)) *
-                PowerSeries.coeff (b - b1) (PowerSeries.coeff (a - a1) (F (N + 1))) =
+              coeff b1 (coeff a1 (P_trunc N)) *
+                coeff (b - b1) (coeff (a - a1) (F (N + 1))) =
             ∑ r ∈ range (a + 1), ∑ s ∈ range (b + 1),
               if a1 + (N + 1) * r = a ∧ (N + 1) * s ≤ b then
-                PowerSeries.coeff (b - (N + 1) * s) (PowerSeries.coeff a1 (P_trunc N)) *
+                coeff (b - (N + 1) * s) (coeff a1 (P_trunc N)) *
                   ((choose (r + s) s : ℕ) : ℚ)
               else 0 := by
           by_cases hd : (N + 1) ∣ (a - a1)
@@ -186,11 +186,11 @@ private lemma coeff_P_trunc (N a b : ℕ) :
               rw [← sum_filter]
               have hbij :
                   ∑ s ∈ (range (b + 1)).filter (fun s => a1 + (N + 1) * r0 = a ∧ (N + 1) * s ≤ b),
-                    PowerSeries.coeff (b - (N + 1) * s) (PowerSeries.coeff a1 (P_trunc N)) *
+                    coeff (b - (N + 1) * s) (coeff a1 (P_trunc N)) *
                       ((choose (r0 + s) s : ℕ) : ℚ) =
                   ∑ b1 ∈ (range (b + 1)).filter (fun b1 => (N + 1) ∣ (b - b1)),
-                    PowerSeries.coeff b1 (PowerSeries.coeff a1 (P_trunc N)) *
-                      PowerSeries.coeff (b - b1) (PowerSeries.coeff (a - a1) (F (N + 1))) := by
+                    coeff b1 (coeff a1 (P_trunc N)) *
+                      coeff (b - b1) (coeff (a - a1) (F (N + 1))) := by
                 refine sum_nbij (fun s => b - (N + 1) * s) ?_ ?_ ?_ ?_
                 · intro s hs
                   simp only [mem_filter, mem_range] at hs ⊢
@@ -215,7 +215,7 @@ private lemma coeff_P_trunc (N a b : ℕ) :
                   have hdiv1 : (a - a1) / (N + 1) = r0 := by rw [hr0]; exact mul_div_right r0 (succ_pos N)
                   have hdiv2 : ((N + 1) * s) / (N + 1) = s := mul_div_right s (succ_pos N)
                   rw [hsub]
-                  simp only [F, PowerSeries.coeff_mk, hda, hdb, and_self, if_true, hdiv1, hdiv2]
+                  simp only [F, coeff_mk, hda, hdb, and_self, if_true, hdiv1, hdiv2]
               rw [hbij]
               apply sum_subset (filter_subset _ _)
               intro b1 hb1_mem hb1
@@ -231,15 +231,15 @@ private lemma coeff_P_trunc (N a b : ℕ) :
           · symm
             have hL0 : ∑ r ∈ range (a + 1), ∑ s ∈ range (b + 1),
                 (if a1 + (N + 1) * r = a ∧ (N + 1) * s ≤ b then
-                  PowerSeries.coeff (b - (N + 1) * s) (PowerSeries.coeff a1 (P_trunc N)) *
+                  coeff (b - (N + 1) * s) (coeff a1 (P_trunc N)) *
                     ((choose (r + s) s : ℕ) : ℚ)
                 else 0) = 0 := by
               apply sum_eq_zero; intro r _
               apply sum_eq_zero; intro s _
               rw [if_neg]; intro h; exact hd ⟨r, by omega⟩
             have hR0 : ∑ b1 ∈ range (b + 1),
-                PowerSeries.coeff b1 (PowerSeries.coeff a1 (P_trunc N)) *
-                  PowerSeries.coeff (b - b1) (PowerSeries.coeff (a - a1) (F (N + 1))) = 0 := by
+                coeff b1 (coeff a1 (P_trunc N)) *
+                  coeff (b - b1) (coeff (a - a1) (F (N + 1))) = 0 := by
               apply sum_eq_zero; intro b1 _
               simp [F, hd]
             rw [hL0, hR0]
@@ -259,7 +259,7 @@ private lemma coeff_P_trunc (N a b : ℕ) :
       -- Now cast to ℕ and prove the Finset sum equality!
       norm_cast
       -- Match LHS and RHS by splitting α : Fin (N+1) → ℕ into (α.init, α.last) and β into (β.init, β.last)!
-      -- Wait: let's prove this cleanly using `Fin.snoc` / `Fin.init` bijection!
+      -- Wait: let's prove this cleanly using `snoc` / `init` bijection!
       have hcast_eq :
           ∑ a1 ∈ range (a + 1),
             ∑ r ∈ range (a + 1), ∑ s ∈ range (b + 1),
@@ -275,7 +275,7 @@ private lemma coeff_P_trunc (N a b : ℕ) :
             if (∑ i : Fin (N + 1), (i.1 + 1) * α i) = a ∧ (∑ i : Fin (N + 1), (i.1 + 1) * β i) = b then
               ∏ i : Fin (N + 1), choose (α i + β i) (β i)
             else 0 := by
-        -- Rewrite RHS by splitting Fin (N+1) → ℕ into (Fin N → ℕ) × ℕ via Fin.snoc!
+        -- Rewrite RHS by splitting Fin (N+1) → ℕ into (Fin N → ℕ) × ℕ via snoc!
         -- First simplify LHS: for each (r, s), only a1 = a - (N+1)*r contributes!
         have hLHS1 :
             ∑ a1 ∈ range (a + 1),
@@ -364,7 +364,7 @@ private lemma coeff_P_trunc (N a b : ℕ) :
             rw [hL0, hR0]
         rw [hLHS1]
         -- Now reindex (r, α) ↔ snocNat α r and (s, β) ↔ snocNat β s!
-        let snocNat : (Fin N → ℕ) → ℕ → (Fin (N + 1) → ℕ) := fun f x => Fin.snoc f x
+        let snocNat : (Fin N → ℕ) → ℕ → (Fin (N + 1) → ℕ) := fun f x => snoc f x
         have hsnoc : ∀ (M : ℕ) (f : (Fin (N + 1) → ℕ) → ℕ),
             ∑ r ∈ range (M + 1),
               ∑ α ∈ Fintype.piFinset (fun _ : Fin N => range (M + 1)),
@@ -376,22 +376,22 @@ private lemma coeff_P_trunc (N a b : ℕ) :
           · intro p hp
             simp only [mem_product, Fintype.mem_piFinset, mem_range] at hp ⊢
             intro i
-            refine Fin.lastCases ?_ (fun j => ?_) i
+            refine lastCases ?_ (fun j => ?_) i
             · simp [snocNat, hp.1]
             · simp [snocNat, hp.2 j]
           · intro p1 _ p2 _ heq
             dsimp only [snocNat] at heq
             have h1 : p1.1 = p2.1 := by
-              have := congrFun heq (Fin.last N); simpa using this
+              have := congrFun heq (last N); simpa using this
             have h2 : p1.2 = p2.2 := by
               ext j; have := congrFun heq j.castSucc; simpa using this
             exact Prod.ext h1 h2
           · intro γ hγ
             simp only [mem_coe, Fintype.mem_piFinset, mem_range] at hγ
-            refine ⟨(γ (Fin.last N), Fin.init γ), ?_, ?_⟩
+            refine ⟨(γ (last N), init γ), ?_, ?_⟩
             · simp only [mem_coe, mem_product, Fintype.mem_piFinset, mem_range]
-              exact ⟨hγ (Fin.last N), fun j => hγ j.castSucc⟩
-            · dsimp only [snocNat]; exact Fin.snoc_init_self γ
+              exact ⟨hγ (last N), fun j => hγ j.castSucc⟩
+            · dsimp only [snocNat]; exact snoc_init_self γ
           · intro _ _; rfl
         -- Swap s and α in LHS, then apply hsnoc twice!
         calc ∑ r ∈ range (a + 1), ∑ s ∈ range (b + 1),
@@ -416,17 +416,17 @@ private lemma coeff_P_trunc (N a b : ℕ) :
                 apply sum_congr rfl; intro β _
                 have hs1 : (∑ i : Fin (N + 1), (i.1 + 1) * snocNat α r i) =
                     (∑ i : Fin N, (i.1 + 1) * α i) + (N + 1) * r := by
-                  rw [Fin.sum_univ_castSucc]
-                  simp only [snocNat, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
+                  rw [sum_univ_castSucc]
+                  simp only [snocNat, snoc_castSucc, snoc_last, val_castSucc, val_last]
                 have hs2 : (∑ i : Fin (N + 1), (i.1 + 1) * snocNat β s i) =
                     (∑ i : Fin N, (i.1 + 1) * β i) + (N + 1) * s := by
-                  rw [Fin.sum_univ_castSucc]
-                  simp only [snocNat, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
+                  rw [sum_univ_castSucc]
+                  simp only [snocNat, snoc_castSucc, snoc_last, val_castSucc, val_last]
                 have hp : (∏ i : Fin (N + 1),
                     choose (snocNat α r i + snocNat β s i) (snocNat β s i)) =
                     (∏ i : Fin N, choose (α i + β i) (β i)) * choose (r + s) s := by
-                  rw [Fin.prod_univ_castSucc]
-                  simp only [snocNat, Fin.snoc_castSucc, Fin.snoc_last]
+                  rw [prod_univ_castSucc]
+                  simp only [snocNat, snoc_castSucc, snoc_last]
                 rw [hs1, hs2, hp]
           _ = ∑ γ ∈ Fintype.piFinset (fun _ : Fin (N + 1) => range (a + 1)),
               ∑ δ ∈ Fintype.piFinset (fun _ : Fin (N + 1) => range (b + 1)),
@@ -507,9 +507,11 @@ private lemma partition_mult_sum (n : ℕ) (p : Nat.Partition n) :
 
 end OMA.P_oeis_a322210
 
+open OMA.P_oeis_a322210
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a322210.main := by
   intro n k hk
-  rw [OMA.S_oeis_a322210.T_sq, show n - k + k = n by omega, OMA.P_oeis_a322210.coeff_P_trunc]
+  rw [OMA.S_oeis_a322210.T_sq, show n - k + k = n by omega, coeff_P_trunc]
   congr 1
   -- Biject {(α, β) : ∑ (i+1)*α i = n - k, ∑ (i+1)*β i = k} with
   -- {(p : Nat.Partition n, s) : ∀ i, s i ≤ p.parts.count (i+1), ∑ (i+1)*s i = k}
@@ -539,7 +541,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322210.main := by
   rw [hL, hR]
   refine sum_bij
     (fun x hx =>
-      ⟨OMA.P_oeis_a322210.partOfMult n (fun i => x.1 i + x.2 i) (by
+      ⟨partOfMult n (fun i => x.1 i + x.2 i) (by
         simp only [S_lhs, mem_filter] at hx
         have hsum : (∑ i : Fin n, (i.1 + 1) * (x.1 i + x.2 i)) =
             (∑ i : Fin n, (i.1 + 1) * x.1 i) + (∑ i : Fin n, (i.1 + 1) * x.2 i) := by
@@ -552,7 +554,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322210.main := by
     simp only [S_rhs, mem_sigma, mem_univ, true_and, mem_filter,
       Fintype.mem_piFinset, mem_range]
     refine ⟨fun i => ?_, hx.2.2⟩
-    rw [OMA.P_oeis_a322210.partOfMult_count]; omega
+    rw [partOfMult_count]; omega
   · intro x1 hx1 x2 hx2 heq
     have h2 : x1.2 = x2.2 := by
       have := congrArg Sigma.snd heq; exact this
@@ -560,7 +562,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322210.main := by
       ext i
       have hp := congrArg (fun y => y.1.parts.count (i.1 + 1)) heq
       dsimp only at hp
-      rw [OMA.P_oeis_a322210.partOfMult_count, OMA.P_oeis_a322210.partOfMult_count, h2] at hp
+      rw [partOfMult_count, partOfMult_count, h2] at hp
       omega
     exact Prod.ext h1 h2
   · intro y hy
@@ -568,7 +570,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322210.main := by
       Fintype.mem_piFinset, mem_range] at hy
     let α : Fin n → ℕ := fun i => y.1.parts.count (i.1 + 1) - y.2 i
     have hα_sum : (∑ i : Fin n, (i.1 + 1) * α i) = n - k := by
-      have htot := OMA.P_oeis_a322210.partition_mult_sum n y.1
+      have htot := partition_mult_sum n y.1
       have hadd : (∑ i : Fin n, (i.1 + 1) * α i) + (∑ i : Fin n, (i.1 + 1) * y.2 i) =
           ∑ i : Fin n, (i.1 + 1) * y.1.parts.count (i.1 + 1) := by
         rw [← sum_add_distrib]
@@ -601,12 +603,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322210.main := by
     by_cases hm : 1 ≤ m ∧ m ≤ n
     · let j : Fin n := ⟨m - 1, by omega⟩
       have hj : j.1 + 1 = m := by dsimp [j]; omega
-      rw [← hj, OMA.P_oeis_a322210.partOfMult_count]
+      rw [← hj, partOfMult_count]
       have hle : y.2 j ≤ y.1.parts.count (j.1 + 1) := by have := hy.1 j; omega
       dsimp only [α]; exact Nat.sub_add_cancel hle
-    · have hc1 : ∀ hpr, (OMA.P_oeis_a322210.partOfMult n (fun i => α i + y.2 i) hpr).parts.count m = 0 := by
+    · have hc1 : ∀ hpr, (partOfMult n (fun i => α i + y.2 i) hpr).parts.count m = 0 := by
         intro hpr
-        simp only [OMA.P_oeis_a322210.partOfMult, Multiset.count_sum', Multiset.count_replicate]
+        simp only [partOfMult, Multiset.count_sum', Multiset.count_replicate]
         apply sum_eq_zero; intro i _
         rw [if_neg]; intro h; exact hm ⟨by omega, by omega⟩
       have hc2 : y.1.parts.count m = 0 :=
@@ -614,4 +616,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322210.main := by
       rw [hc1 _, hc2]
   · intro x hx
     apply prod_congr rfl; intro i _
-    rw [OMA.P_oeis_a322210.partOfMult_count]
+    rw [partOfMult_count]

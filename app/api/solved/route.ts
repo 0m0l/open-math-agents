@@ -1,6 +1,6 @@
-import { getSolved, getSteps, type Solved } from "@/lib/db";
+import { getSolved, getStepRows, type Solved } from "@/lib/db";
 import { getProblem, settledEntry, variantState } from "@/lib/catalog";
-import { parseStep } from "@/lib/steps";
+import { parseStep, stepTitles } from "@/lib/steps";
 import { outcomeOf, outcomeCounts, variantNote } from "@/lib/outcome";
 import { jsonListChunks, streamJson } from "@/lib/solvedjson";
 
@@ -10,8 +10,8 @@ import { jsonListChunks, streamJson } from "@/lib/solvedjson";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [rows, steps] = await Promise.all([getSolved(), getSteps()]);
-  const known = new Map(steps.map((s) => [s.id, s]));
+  const [rows, steps] = await Promise.all([getSolved(), getStepRows()]);
+  const known = stepTitles(steps);
   // A step the database has not registered (its reduction's credit was lost) is still a step: its id says so.
   const stepOf = (id: string) => known.get(id) ?? (getProblem(id) ? undefined : parseStep(id) ?? undefined);
   const st = { has: (id: string) => Boolean(stepOf(id)) };

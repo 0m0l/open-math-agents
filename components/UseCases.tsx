@@ -243,10 +243,12 @@ export default function UseCases({ id }: { id: string }) {
       <p className="kick" id="usecases-title">{data.overline}</p>
       <div className="hero">
         <div>
-          <p className="big">
-            {data.hero.figure}
-            {data.hero.unit ? <small>{data.hero.unit}</small> : null}
-          </p>
+          {data.hero.figure ? (
+            <p className="big">
+              {data.hero.figure}
+              {data.hero.unit ? <small>{data.hero.unit}</small> : null}
+            </p>
+          ) : null}
           <p className="bigcap">{runs(data.hero.caption, "cap")}</p>
         </div>
         <div className="hook">

@@ -24,13 +24,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_224026.main := by
   have m₁ : Measurable c₁ := Measurable.ite hS measurable_const hvi.inv
   have m₂ : Measurable c₂ := Measurable.ite hS measurable_const (measurable_const.mul hvi.inv)
   have n₁ : ∀ ω, c₁ ω ≠ 0 := by
-    intro ω; simp only [hc₁]; split_ifs with h
-    · exact one_ne_zero
-    · exact inv_ne_zero h
+    intro ω; by_cases h : v ω i = 0 <;> simp [hc₁, h]
   have n₂ : ∀ ω, c₂ ω ≠ 0 := by
-    intro ω; simp only [hc₂]; split_ifs with h
-    · exact one_ne_zero
-    · exact mul_ne_zero two_ne_zero (inv_ne_zero h)
+    intro ω; by_cases h : v ω i = 0 <;> simp [hc₂, h]
   refine ⟨fun ω => c₁ ω • v ω, fun ω => c₂ ω • v ω, m₁.smul hv, m₂.smul hv,
     OMA.P_mo_224026.scaled A ev v c₁ hev n₁, OMA.P_mo_224026.scaled A ev v c₂ hev n₂, ?_⟩
   intro heq
@@ -42,17 +38,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_224026.main := by
     MeasureTheory.Measure.map_apply mu2 (MeasurableSet.singleton 1)] at h
   have e1 : (fun ω => (c₁ ω • v ω) i) ⁻¹' {1} = {ω | v ω i ≠ 0} := by
     ext ω
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_setOf_eq, Pi.smul_apply,
-      smul_eq_mul, hc₁]
-    split_ifs with hz
-    · simp [hz]
-    · simp [hz, inv_mul_cancel₀ hz]
+    by_cases h : v ω i = 0 <;> simp [hc₁, h]
   have e2 : (fun ω => (c₂ ω • v ω) i) ⁻¹' {1} = ∅ := by
     ext ω
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false,
-      Pi.smul_apply, smul_eq_mul, hc₂]
-    split_ifs with hz
-    · simp [hz]
-    · rw [mul_assoc, inv_mul_cancel₀ hz]; norm_num
+    by_cases h : v ω i = 0 <;> norm_num [hc₂, h, mul_assoc]
   rw [e1, e2, MeasureTheory.measure_empty] at h
   exact hpos h

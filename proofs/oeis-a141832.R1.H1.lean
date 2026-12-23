@@ -1,168 +1,32 @@
 import OMAReductions.R_oeis_a141832_R1
-import Mathlib.Tactic
+
+-- Credit: @leo-cheung-itlger
 
 open OMA.S_oeis_a141832
 
-private lemma part1 (n : ℕ) (h1 : 2 ≤ n) (h2 : n ≤ 50) : ∃ k : ℕ, 1 ≤ k ∧ k < n ∧ Nat.Coprime k n ∧ (quots n k).foldr max 0 ≤ 5 := by
-  interval_cases n
-  · exact ⟨1, by omega, by omega, by decide, by decide⟩
-  · exact ⟨1, by omega, by omega, by decide, by decide⟩
-  · exact ⟨1, by omega, by omega, by decide, by decide⟩
-  · exact ⟨1, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨2, by omega, by omega, by decide, by decide⟩
-  · exact ⟨3, by omega, by omega, by decide, by decide⟩
-  · exact ⟨2, by omega, by omega, by decide, by decide⟩
-  · exact ⟨3, by omega, by omega, by decide, by decide⟩
-  · exact ⟨2, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨3, by omega, by omega, by decide, by decide⟩
-  · exact ⟨3, by omega, by omega, by decide, by decide⟩
-  · exact ⟨4, by omega, by omega, by decide, by decide⟩
-  · exact ⟨3, by omega, by omega, by decide, by decide⟩
-  · exact ⟨3, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨4, by omega, by omega, by decide, by decide⟩
-  · exact ⟨9, by omega, by omega, by decide, by decide⟩
-  · exact ⟨4, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨4, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨5, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨9, by omega, by omega, by decide, by decide⟩
-  · exact ⟨6, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨7, by omega, by omega, by decide, by decide⟩
-  · exact ⟨9, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨8, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨8, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨9, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨9, by omega, by omega, by decide, by decide⟩
-  · exact ⟨9, by omega, by omega, by decide, by decide⟩
+-- In order of increasing denominator n, starting at n = 2.
+private def numerators : List ℕ := [
+  1, 1, 1, 1, 5, 2, 3, 2, 3, 2, 5, 3, 3, 4, 3,
+  3, 5, 4, 9, 4, 5, 4, 5, 7, 5, 5, 5, 5, 7, 7,
+  7, 7, 9, 6, 11, 7, 7, 7, 7, 9, 11, 8, 13, 8, 11,
+  9, 11, 9, 9, 11, 9, 10, 17, 12, 13, 10, 11, 11, 11, 11,
+  11, 11, 11, 12, 25, 12, 13, 13, 13, 15, 17, 13, 13, 13, 13,
+  16, 17, 14, 17, 14, 17, 16, 19, 16, 15, 16, 17, 16, 17, 16,
+  17, 16, 33, 17, 17, 17, 17, 17, 19, 18, 19, 18, 27, 22, 19,
+  19, 23, 19, 19, 19, 31, 21, 25, 22, 25, 20, 21, 22, 23, 21,
+  21, 22, 23, 23, 55, 22, 23, 23, 27, 23, 23, 23, 23, 26, 25,
+  24, 31, 24, 27, 25, 31, 25, 31, 26, 25, 41, 31, 26, 29]
 
-private lemma part2 (n : ℕ) (h1 : 51 ≤ n) (h2 : n ≤ 100) : ∃ k : ℕ, 1 ≤ k ∧ k < n ∧ Nat.Coprime k n ∧ (quots n k).foldr max 0 ≤ 5 := by
-  interval_cases n
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨9, by omega, by omega, by decide, by decide⟩
-  · exact ⟨10, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨12, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨10, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨11, by omega, by omega, by decide, by decide⟩
-  · exact ⟨12, by omega, by omega, by decide, by decide⟩
-  · exact ⟨25, by omega, by omega, by decide, by decide⟩
-  · exact ⟨12, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨15, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨13, by omega, by omega, by decide, by decide⟩
-  · exact ⟨16, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨14, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨14, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨16, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-  · exact ⟨16, by omega, by omega, by decide, by decide⟩
-  · exact ⟨15, by omega, by omega, by decide, by decide⟩
-  · exact ⟨16, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨16, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨16, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨16, by omega, by omega, by decide, by decide⟩
-  · exact ⟨33, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨17, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-
-private lemma part3 (n : ℕ) (h1 : 101 ≤ n) (h2 : n ≤ 150) : ∃ k : ℕ, 1 ≤ k ∧ k < n ∧ Nat.Coprime k n ∧ (quots n k).foldr max 0 ≤ 5 := by
-  interval_cases n
-  · exact ⟨18, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-  · exact ⟨18, by omega, by omega, by decide, by decide⟩
-  · exact ⟨27, by omega, by omega, by decide, by decide⟩
-  · exact ⟨22, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-  · exact ⟨19, by omega, by omega, by decide, by decide⟩
-  · exact ⟨31, by omega, by omega, by decide, by decide⟩
-  · exact ⟨21, by omega, by omega, by decide, by decide⟩
-  · exact ⟨25, by omega, by omega, by decide, by decide⟩
-  · exact ⟨22, by omega, by omega, by decide, by decide⟩
-  · exact ⟨25, by omega, by omega, by decide, by decide⟩
-  · exact ⟨20, by omega, by omega, by decide, by decide⟩
-  · exact ⟨21, by omega, by omega, by decide, by decide⟩
-  · exact ⟨22, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨21, by omega, by omega, by decide, by decide⟩
-  · exact ⟨21, by omega, by omega, by decide, by decide⟩
-  · exact ⟨22, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨55, by omega, by omega, by decide, by decide⟩
-  · exact ⟨22, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨27, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨23, by omega, by omega, by decide, by decide⟩
-  · exact ⟨26, by omega, by omega, by decide, by decide⟩
-  · exact ⟨25, by omega, by omega, by decide, by decide⟩
-  · exact ⟨24, by omega, by omega, by decide, by decide⟩
-  · exact ⟨31, by omega, by omega, by decide, by decide⟩
-  · exact ⟨24, by omega, by omega, by decide, by decide⟩
-  · exact ⟨27, by omega, by omega, by decide, by decide⟩
-  · exact ⟨25, by omega, by omega, by decide, by decide⟩
-  · exact ⟨31, by omega, by omega, by decide, by decide⟩
-  · exact ⟨25, by omega, by omega, by decide, by decide⟩
-  · exact ⟨31, by omega, by omega, by decide, by decide⟩
-  · exact ⟨26, by omega, by omega, by decide, by decide⟩
-  · exact ⟨25, by omega, by omega, by decide, by decide⟩
-  · exact ⟨41, by omega, by omega, by decide, by decide⟩
-  · exact ⟨31, by omega, by omega, by decide, by decide⟩
-  · exact ⟨26, by omega, by omega, by decide, by decide⟩
-  · exact ⟨29, by omega, by omega, by decide, by decide⟩
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 2000000 in
+private theorem numerators_spec : ∀ i : Fin 149,
+    let n := i.val + 2
+    let k := numerators.getD i.val 0
+    1 ≤ k ∧ k < n ∧ Nat.Coprime k n ∧ (quots n k).foldr max 0 ≤ 5 := by
+  decide
 
 theorem OMA.solution : OMA.R_oeis_a141832_R1.H1 := by
-  intro n h2 h150
-  if hc1 : n ≤ 50 then exact part1 n h2 hc1
-  else if hc2 : n ≤ 100 then exact part2 n (by omega) hc2
-  else exact part3 n (by omega) h150
+  intro n hlo hhi
+  let i : Fin 149 := ⟨n - 2, by omega⟩
+  have hi : i.val + 2 = n := by dsimp [i]; omega
+  exact ⟨numerators.getD i.val 0, by simpa only [hi] using numerators_spec i⟩

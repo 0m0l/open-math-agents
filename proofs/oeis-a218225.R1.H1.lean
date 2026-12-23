@@ -10,6 +10,17 @@ Changes: added attribution, normalized line endings, and addressed Lean style wa
 -/
 
 import OMAReductions.R_oeis_a218225_R1
+open Finite renaming injective_iff_bijective → 𝓍
+open Finset renaming mem_filter → 𝒞,univ → 𝒥,sum_congr → 𝒦,Icc → 𝒩,mem_univ → 𝒪,mem_image → 𝒬,range → 𝒯,mem_range → 𝒱,insert_nonempty → 𝒲,mem_insert → 𝒳,mem_insert_of_mem → 𝒴,min'_le → 𝒵,mem_insert_self → 𝒷,min'_mem → 𝒸,le_min'_iff → 𝒹,mem_val → 𝒻,mem_Icc → 𝒽,sum_eq_single → 𝓁,sum_Icc_succ_top → 𝓆,sum_add_distrib → 𝓇,sum_mul → 𝓉,disjoint_left → 𝓊,mem_sigma → 𝓌,mem_coe → 𝓒,disjUnion_eq_union → 𝓖,sum_singleton → 𝓜,disjUnion_val → 𝓠,Ico → 𝓥,sum_eq_zero → 𝓪,mem_product → 𝓫,lt_min'_iff → 𝓬,sum_subset → 𝓯,card_range → 𝓰,mem_union → 𝓴,sum_comm → 𝓷,card_bij → 𝓸,Icc_self → 𝓹,mul_sum → 𝓻,nodup → 𝔄,sum_subtype → 𝔘,sum_sigma → 𝔙,sum_range_succ → 𝔚,sum_product → 𝔛,sum_nbij → 𝔜,sum_coe_sort → 𝔞,sum_bij → 𝔟,sum_Ico_succ_top → 𝔡,range_val → 𝔢,range_mono → 𝔣,image_val_of_injOn → 𝔤,filter_subset → 𝔥,card_union_of_disjoint → 𝔦
+open Finset.HasAntidiagonal renaming mem_antidiagonal → 𝒜,antidiagonal → 𝒢
+open Fintype renaming card_congr → 𝓣,sum_unique → 𝔔,sum_sigma → 𝔖,sum_equiv → 𝔗
+open Function renaming Injective → 𝓛,comp_apply → 𝔓
+open Int renaming coe_castRingHom → 𝓳,cast_natCast → 𝓿
+open List renaming range' → 𝒰,map_append → 𝓈,sum_append → 𝓑,map_map → 𝓙,map_congr_left → 𝓮,nodup_range' → 𝓵,mem_range'_1 → 𝓶,mem_range' → 𝓾,range_eq_range' → 𝔧,range'_concat → 𝔨,range'_append → 𝔩
+open Multiset renaming map_map → 𝒾,map_congr → 𝒿,coe_nodup → 𝓚,mem_map → 𝓦,mem_coe → 𝓧,map_add → 𝓨,coe_add → 𝓩,range → 𝔐,nodup_map_iff_inj_on → 𝔑,map_coe → 𝔒
+open Multiset.Nodup renaming ext → 𝓓,map → 𝔇
+open Nat renaming succ_ne_zero → 𝒶,card → 𝓀,strongRecOn → 𝓂,succ_pos → 𝓃,pos_of_ne_zero → 𝓅,card_congr → 𝓋,le_of_lt → 𝓎,lt_succ_self → 𝓏,lt_of_not_ge → 𝓐,zero_lt_one → 𝓔,lt_irrefl → 𝓗,card_eq_fintype_card → 𝓘,card_sum → 𝓢,add_right_cancel → 𝓭,card_of_isEmpty → 𝓱,add_lt_add_left → 𝓲,le_of_lt_succ → 𝓺,zero_lt_succ → 𝓼,not_le_of_lt → 𝓽,zero_ne_one → 𝔀,not_lt_zero → 𝔁,min_eq_left → 𝔂,card_unique → 𝔃,cast_zero → 𝔅,zero_add → 𝔈,sub_self → 𝔉,cast_add → 𝔊,add_zero → 𝔍
+
 
 /- Crux: the minimum decomposition for the middle avoidance class.
 ∀ n : ℕ,
@@ -104,11 +115,11 @@ def InY {n : ℕ} (π : Equiv.Perm (Fin n)) : Prop :=
 
 /-- Literal count of length-`n` permutations in `X`. -/
 noncomputable def countX (n : ℕ) : ℕ :=
-  Nat.card {π : Equiv.Perm (Fin n) // InX π}
+  𝓀        {π : Equiv.Perm (Fin n) // InX π}
 
 /-- Literal count of length-`n` permutations in `Y`. -/
 noncomputable def countY (n : ℕ) : ℕ :=
-  Nat.card {π : Equiv.Perm (Fin n) // InY π}
+  𝓀        {π : Equiv.Perm (Fin n) // InY π}
 
 /-- Nonempty ordinary generating series of `X`. -/
 noncomputable def seriesX : PowerSeries ℤ :=
@@ -137,13 +148,13 @@ theorem countX_zero : countX 0 = 1 := by
   have : Unique {π : Equiv.Perm (Fin 0) // InX π} :=
     { default := ⟨1, inX_empty⟩
       uniq := fun ⟨π, _⟩ => Subtype.ext (Subsingleton.elim π 1) }
-  exact Nat.card_unique
+  exact 𝔃              
 
 theorem countY_zero : countY 0 = 1 := by
   have : Unique {π : Equiv.Perm (Fin 0) // InY π} :=
     { default := ⟨1, inY_empty⟩
       uniq := fun ⟨π, _⟩ => Subtype.ext (Subsingleton.elim π 1) }
-  exact Nat.card_unique
+  exact 𝔃              
 
 /-! ## Maximum Insertion and Deletion -/
 
@@ -455,62 +466,62 @@ theorem fourPat_insertMax_uses_max {n : ℕ} {π : Equiv.Perm (Fin n)} {g : Fin 
 /-- `d`: 1-based bottom index of the first adjacent descent, or `n + 1` if `π` is increasing. -/
 noncomputable def firstDescent {n : ℕ} (π : Equiv.Perm (Fin n)) : ℕ :=
   (insert (n + 1)
-    ((Finset.univ.filter fun j : Fin n =>
+    ((𝒥.filter           fun j : Fin n =>
       ∃ h : 0 < j.val, π ⟨j.val - 1, by omega⟩ > π j).image fun j => j.val + 1)).min'
-    (Finset.insert_nonempty _ _)
+    (𝒲                      _ _)
 
 /-- `b`: least 1-based middle index of a `213` occurrence, or `n + 1` if absent. -/
 noncomputable def least213Mid {n : ℕ} (π : Equiv.Perm (Fin n)) : ℕ :=
   (insert (n + 1)
-    ((Finset.univ.filter fun j : Fin n =>
+    ((𝒥.filter           fun j : Fin n =>
       ∃ i c : Fin n, Is213 π i j c).image fun j => j.val + 1)).min'
-    (Finset.insert_nonempty _ _)
+    (𝒲                      _ _)
 
 /-- `T_3`: least 1-based ending index of a `213` occurrence, or `n + 1` if absent. -/
 noncomputable def least213End {n : ℕ} (π : Equiv.Perm (Fin n)) : ℕ :=
   (insert (n + 1)
-    ((Finset.univ.filter fun c : Fin n =>
+    ((𝒥.filter           fun c : Fin n =>
       ∃ i j : Fin n, Is213 π i j c).image fun c => c.val + 1)).min'
-    (Finset.insert_nonempty _ _)
+    (𝒲                      _ _)
 
 /-- `T_4`: least 1-based ending index of a `4213` or `2413` occurrence, or `n + 1` if absent. -/
 noncomputable def leastFourEnd {n : ℕ} (π : Equiv.Perm (Fin n)) : ℕ :=
   (insert (n + 1)
-    ((Finset.univ.filter fun v : Fin n =>
+    ((𝒥.filter           fun v : Fin n =>
       ∃ p q u : Fin n, IsFourPat π p q u v).image fun v => v.val + 1)).min'
-    (Finset.insert_nonempty _ _)
+    (𝒲                      _ _)
 
 theorem firstDescent_pos {n : ℕ} (π : Equiv.Perm (Fin n)) : 1 ≤ firstDescent π := by
-  have hmem := Finset.min'_mem _ (Finset.insert_nonempty (n + 1)
-    ((Finset.univ.filter fun j : Fin n =>
+  have hmem := 𝒸               _ (𝒲                      (n + 1)
+    ((𝒥.filter           fun j : Fin n =>
       ∃ h : 0 < j.val, π ⟨j.val - 1, by omega⟩ > π j).image fun j => j.val + 1))
   change firstDescent π ∈ _ at hmem
-  rcases Finset.mem_insert.1 hmem with h | h
+  rcases 𝒳.1                 hmem with h | h
   · omega
-  · rcases Finset.mem_image.1 h with ⟨j, _, hj⟩
+  · rcases 𝒬.1                h with ⟨j, _, hj⟩
     omega
 
 theorem firstDescent_le {n : ℕ} (π : Equiv.Perm (Fin n)) : firstDescent π ≤ n + 1 :=
-  Finset.min'_le _ _ (Finset.mem_insert_self _ _)
+  𝒵              _ _ (𝒷                      _ _)
 
 private theorem firstDescent_le_of_descent {n : ℕ} (π : Equiv.Perm (Fin n)) (j : Fin n)
     (hj0 : 0 < j.val) (hdesc : π ⟨j.val - 1, by omega⟩ > π j) :
     firstDescent π ≤ j.val + 1 := by
-  apply Finset.min'_le
-  refine Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨j, ?_, rfl⟩)
-  exact Finset.mem_filter.2 ⟨Finset.mem_univ j, hj0, hdesc⟩
+  apply 𝒵             
+  refine 𝒴                        (𝒬.2                ⟨j, ?_, rfl⟩)
+  exact 𝒞.2                 ⟨𝒪               j, hj0, hdesc⟩
 
 private theorem firstDescent_lt_succ_exists {n : ℕ} (π : Equiv.Perm (Fin n))
     (h : firstDescent π < n + 1) :
     ∃ j : Fin n, 0 < j.val ∧ π ⟨j.val - 1, by omega⟩ > π j ∧ firstDescent π = j.val + 1 := by
-  have hmem := Finset.min'_mem _ (Finset.insert_nonempty (n + 1)
-    ((Finset.univ.filter fun j : Fin n =>
+  have hmem := 𝒸               _ (𝒲                      (n + 1)
+    ((𝒥.filter           fun j : Fin n =>
       ∃ h : 0 < j.val, π ⟨j.val - 1, by omega⟩ > π j).image fun j => j.val + 1))
   change firstDescent π ∈ _ at hmem
-  rcases Finset.mem_insert.1 hmem with heq | hmem'
+  rcases 𝒳.1                 hmem with heq | hmem'
   · omega
-  · rcases Finset.mem_image.1 hmem' with ⟨j, hj, heq⟩
-    rcases (Finset.mem_filter.1 hj).2 with ⟨hj0, hdesc⟩
+  · rcases 𝒬.1                hmem' with ⟨j, hj, heq⟩
+    rcases (𝒞.1                 hj).2 with ⟨hj0, hdesc⟩
     exact ⟨j, hj0, hdesc, heq.symm⟩
 
 private theorem firstDescent_step_lt {n : ℕ} (π : Equiv.Perm (Fin n)) (k : Fin n)
@@ -648,11 +659,11 @@ inductive TreeLabel where
 /-- Children list of each generating-tree label, matching `PROOF.md` lines 23–26. -/
 def children : TreeLabel → List TreeLabel
   | .A a m =>
-      (List.range' 1 (a + 1)).map (fun h => .A h (m + 1)) ++
-      (List.range' (a + 1) (m - a)).map (fun m' => .B a m')
+      (𝒰           1 (a + 1)).map (fun h => .A h (m + 1)) ++
+      (𝒰           (a + 1) (m - a)).map (fun m' => .B a m')
   | .B a m =>
-      (List.range' 1 (a + 1)).map (fun h => .A h (a + 1)) ++
-      (List.range' (a + 1) (m - a)).map (fun m' => .B a m')
+      (𝒰           1 (a + 1)).map (fun h => .A h (a + 1)) ++
+      (𝒰           (a + 1) (m - a)).map (fun m' => .B a m')
 
 /-- Number of descendants of a generating-tree label `s` at depth `k`. -/
 def treeCount : TreeLabel → ℕ → ℕ
@@ -669,17 +680,17 @@ theorem card_eq_treeCount_of_treeIso
     (lab : ∀ {n : ℕ}, Equiv.Perm (Fin n) → TreeLabel)
     (h_root : lab (1 : Equiv.Perm (Fin 0)) = TreeLabel.A 0 0)
     (h_step : ∀ {n : ℕ} (π : Equiv.Perm (Fin n)), C π →
-      (Finset.univ.filter fun g : Fin (n + 1) => C (insertMax π g)).val.map
+      (𝒥.filter           fun g : Fin (n + 1) => C (insertMax π g)).val.map
         (fun g => lab (insertMax π g)) = (children (lab π) : Multiset TreeLabel)) :
-    ∀ n : ℕ, Nat.card {π : Equiv.Perm (Fin n) // C π} = treeCount (TreeLabel.A 0 0) n := by
+    ∀ n : ℕ, 𝓀        {π : Equiv.Perm (Fin n) // C π} = treeCount (TreeLabel.A 0 0) n := by
   have key : ∀ k : ℕ, ∀ n : ℕ,
       (∑ π : {π : Equiv.Perm (Fin n) // C π}, treeCount (lab π.1) k) =
-      Nat.card {σ : Equiv.Perm (Fin (n + k)) // C σ} := by
+      𝓀        {σ : Equiv.Perm (Fin (n + k)) // C σ} := by
     intro k
     induction k with
     | zero =>
       intro n
-      simp [treeCount, Nat.card_eq_fintype_card]
+      simp [treeCount, 𝓘                       ]
     | succ k ih =>
       intro n
       let eStep : (Σ π : {π : Equiv.Perm (Fin n) // C π},
@@ -709,41 +720,41 @@ theorem card_eq_treeCount_of_treeIso
         calc
           (∑ π : {π : Equiv.Perm (Fin n) // C π}, treeCount (lab π.1) (k + 1))
               = ∑ π : {π : Equiv.Perm (Fin n) // C π},
-                  ((Finset.univ.filter fun g : Fin (n + 1) => C (insertMax π.1 g)).val.map
+                  ((𝒥.filter           fun g : Fin (n + 1) => C (insertMax π.1 g)).val.map
                     (fun g => treeCount (lab (insertMax π.1 g)) k)).sum := by
-                refine Finset.sum_congr rfl fun π _ => ?_
+                refine 𝒦                rfl fun π _ => ?_
                 have h1 : treeCount (lab π.1) (k + 1) =
                     ((children (lab π.1) : Multiset TreeLabel).map
                       (fun c => treeCount c k)).sum := by
                   simp [treeCount]
-                rw [h1, ← h_step π.1 π.2, Multiset.map_map]
+                rw [h1, ← h_step π.1 π.2, 𝒾               ]
                 rfl
           _ = ∑ π : {π : Equiv.Perm (Fin n) // C π},
                 ∑ g : {g : Fin (n + 1) // C (insertMax π.1 g)},
                   treeCount (lab (insertMax π.1 g.1)) k := by
-                refine Finset.sum_congr rfl fun π _ => ?_
-                change ∑ g ∈ Finset.univ.filter (fun g : Fin (n + 1) => C (insertMax π.1 g)),
+                refine 𝒦                rfl fun π _ => ?_
+                change ∑ g ∈ 𝒥.filter           (fun g : Fin (n + 1) => C (insertMax π.1 g)),
                     treeCount (lab (insertMax π.1 g)) k = _
-                exact Finset.sum_subtype (Finset.univ.filter fun g : Fin (n + 1) =>
+                exact 𝔘                  (𝒥.filter           fun g : Fin (n + 1) =>
                     C (insertMax π.1 g)) (p := fun g => C (insertMax π.1 g)) (by simp)
                     (fun g => treeCount (lab (insertMax π.1 g)) k)
           _ = ∑ p : (Σ π : {π : Equiv.Perm (Fin n) // C π},
                 {g : Fin (n + 1) // C (insertMax π.1 g)}),
                   treeCount (lab (eStep p).1) k := by
-                rw [Fintype.sum_sigma]
+                rw [𝔖                ]
                 rfl
           _ = ∑ σ : {σ : Equiv.Perm (Fin (n + 1)) // C σ}, treeCount (lab σ.1) k := by
-                exact Fintype.sum_equiv eStep _ _ (fun _ => rfl)
+                exact 𝔗                 eStep _ _ (fun _ => rfl)
       rw [hstep_sum, ih (n + 1)]
       rw [show (n + 1) + k = n + (k + 1) by omega]
   intro n
   have h0 := key n 0
-  rw [Nat.zero_add] at h0
+  rw [𝔈           ] at h0
   rw [← h0]
   have : Unique {π : Equiv.Perm (Fin 0) // C π} :=
     { default := ⟨1, h_empty⟩
       uniq := fun ⟨π, _⟩ => Subtype.ext (Subsingleton.elim π 1) }
-  rw [Fintype.sum_unique]
+  rw [𝔔                 ]
   rw [show (default : {π : Equiv.Perm (Fin 0) // C π}).1 = 1 from Subsingleton.elim _ 1, h_root]
 
 end
@@ -770,9 +781,9 @@ def LegalGapX {n : ℕ} (π : Equiv.Perm (Fin n)) (g : Fin (n + 1)) : Prop :=
 /-- `k`: minimum of `T_3` and all 1-based 3rd positions `u.val + 1` of `4213`/`2413` occurrences. -/
 noncomputable def kX {n : ℕ} (π : Equiv.Perm (Fin n)) : ℕ :=
   (insert (least213End π)
-    ((Finset.univ.filter fun u : Fin n =>
+    ((𝒥.filter           fun u : Fin n =>
       ∃ p q v : Fin n, IsFourPat π p q u v).image fun u => u.val + 1)).min'
-    (Finset.insert_nonempty _ _)
+    (𝒲                      _ _)
 
 /-- Generating-tree label for `π ∈ X`: `A (d - 1) (k - 1)` when `b = k`,
 and `B (d - 1) (k - 1)` when `b < k`. -/
@@ -1082,67 +1093,67 @@ theorem legalGapX_iff_forbid {n : ℕ} {π : Equiv.Perm (Fin n)} (hX : InX π) (
 
 private theorem least213Mid_le_succ {n : ℕ} (π : Equiv.Perm (Fin n)) :
     least213Mid π ≤ n + 1 :=
-  Finset.min'_le _ _ (Finset.mem_insert_self _ _)
+  𝒵              _ _ (𝒷                      _ _)
 
 private theorem least213Mid_le_of_is213 {n : ℕ} (π : Equiv.Perm (Fin n)) {i j c : Fin n}
     (h : Is213 π i j c) : least213Mid π ≤ j.val + 1 := by
-  apply Finset.min'_le
-  refine Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨j, ?_, rfl⟩)
-  exact Finset.mem_filter.2 ⟨Finset.mem_univ j, i, c, h⟩
+  apply 𝒵             
+  refine 𝒴                        (𝒬.2                ⟨j, ?_, rfl⟩)
+  exact 𝒞.2                 ⟨𝒪               j, i, c, h⟩
 
 private theorem least213End_le_succ {n : ℕ} (π : Equiv.Perm (Fin n)) :
     least213End π ≤ n + 1 :=
-  Finset.min'_le _ _ (Finset.mem_insert_self _ _)
+  𝒵              _ _ (𝒷                      _ _)
 
 private theorem least213End_le_of_is213 {n : ℕ} (π : Equiv.Perm (Fin n)) {i j c : Fin n}
     (h : Is213 π i j c) : least213End π ≤ c.val + 1 := by
-  apply Finset.min'_le
-  refine Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨c, ?_, rfl⟩)
-  exact Finset.mem_filter.2 ⟨Finset.mem_univ c, i, j, h⟩
+  apply 𝒵             
+  refine 𝒴                        (𝒬.2                ⟨c, ?_, rfl⟩)
+  exact 𝒞.2                 ⟨𝒪               c, i, j, h⟩
 
 private theorem kX_le_least213End {n : ℕ} (π : Equiv.Perm (Fin n)) :
     kX π ≤ least213End π :=
-  Finset.min'_le _ _ (Finset.mem_insert_self _ _)
+  𝒵              _ _ (𝒷                      _ _)
 
 private theorem kX_le_of_fourPat {n : ℕ} (π : Equiv.Perm (Fin n)) {p q u v : Fin n}
     (h : IsFourPat π p q u v) : kX π ≤ u.val + 1 := by
-  apply Finset.min'_le
-  refine Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨u, ?_, rfl⟩)
-  exact Finset.mem_filter.2 ⟨Finset.mem_univ u, p, q, v, h⟩
+  apply 𝒵             
+  refine 𝒴                        (𝒬.2                ⟨u, ?_, rfl⟩)
+  exact 𝒞.2                 ⟨𝒪               u, p, q, v, h⟩
 
 private theorem lt_least213End_iff {n : ℕ} (π : Equiv.Perm (Fin n)) (x : ℕ) :
     x < least213End π ↔ x < n + 1 ∧ ∀ i j c : Fin n, Is213 π i j c → x ≤ c.val := by
   unfold least213End
-  rw [Finset.lt_min'_iff]
+  rw [𝓬                 ]
   constructor
   · intro h
-    refine ⟨h (n + 1) (Finset.mem_insert_self _ _), fun i j c h213 => ?_⟩
-    have hlt := h (c.val + 1) (Finset.mem_insert_of_mem
-      (Finset.mem_image.2 ⟨c, Finset.mem_filter.2 ⟨Finset.mem_univ c, i, j, h213⟩, rfl⟩))
+    refine ⟨h (n + 1) (𝒷                      _ _), fun i j c h213 => ?_⟩
+    have hlt := h (c.val + 1) (𝒴                       
+      (𝒬.2                ⟨c, 𝒞.2                 ⟨𝒪               c, i, j, h213⟩, rfl⟩))
     omega
   · rintro ⟨hx, h213⟩ y hy
-    rcases Finset.mem_insert.1 hy with rfl | hy'
+    rcases 𝒳.1                 hy with rfl | hy'
     · exact hx
-    · rcases Finset.mem_image.1 hy' with ⟨c, hc, rfl⟩
-      rcases (Finset.mem_filter.1 hc).2 with ⟨i, j, hijc⟩
+    · rcases 𝒬.1                hy' with ⟨c, hc, rfl⟩
+      rcases (𝒞.1                 hc).2 with ⟨i, j, hijc⟩
       have := h213 i j c hijc
       omega
 
 private theorem lt_kX_iff {n : ℕ} (π : Equiv.Perm (Fin n)) (x : ℕ) :
     x < kX π ↔ x < least213End π ∧ ∀ p q u v : Fin n, IsFourPat π p q u v → x ≤ u.val := by
   unfold kX
-  rw [Finset.lt_min'_iff]
+  rw [𝓬                 ]
   constructor
   · intro h
-    refine ⟨h (least213End π) (Finset.mem_insert_self _ _), fun p q u v hfp => ?_⟩
-    have hlt := h (u.val + 1) (Finset.mem_insert_of_mem
-      (Finset.mem_image.2 ⟨u, Finset.mem_filter.2 ⟨Finset.mem_univ u, p, q, v, hfp⟩, rfl⟩))
+    refine ⟨h (least213End π) (𝒷                      _ _), fun p q u v hfp => ?_⟩
+    have hlt := h (u.val + 1) (𝒴                       
+      (𝒬.2                ⟨u, 𝒞.2                 ⟨𝒪               u, p, q, v, hfp⟩, rfl⟩))
     omega
   · rintro ⟨hx, hfp⟩ y hy
-    rcases Finset.mem_insert.1 hy with rfl | hy'
+    rcases 𝒳.1                 hy with rfl | hy'
     · exact hx
-    · rcases Finset.mem_image.1 hy' with ⟨u, hu, rfl⟩
-      rcases (Finset.mem_filter.1 hu).2 with ⟨p, q, v, hpquv⟩
+    · rcases 𝒬.1                hy' with ⟨u, hu, rfl⟩
+      rcases (𝒞.1                 hu).2 with ⟨p, q, v, hpquv⟩
       have := hfp p q u v hpquv
       omega
 
@@ -1171,58 +1182,58 @@ theorem invariantsX_bounds {n : ℕ} (π : Equiv.Perm (Fin n)) :
     kX π ≤ n + 1 := by
   refine ⟨firstDescent_pos π, ?_, ?_, le_trans (kX_le_least213End π) (least213End_le_succ π)⟩
   · unfold least213Mid
-    rw [Finset.le_min'_iff]
+    rw [𝒹                 ]
     intro y hy
-    rcases Finset.mem_insert.1 hy with rfl | hy'
+    rcases 𝒳.1                 hy with rfl | hy'
     · exact firstDescent_le π
-    · rcases Finset.mem_image.1 hy' with ⟨j, hj, rfl⟩
-      rcases (Finset.mem_filter.1 hj).2 with ⟨i, c, hij, _, hji, _⟩
+    · rcases 𝒬.1                hy' with ⟨j, hj, rfl⟩
+      rcases (𝒞.1                 hj).2 with ⟨i, c, hij, _, hji, _⟩
       by_contra hlt
       push Not at hlt
       exact lt_asymm hji (firstDescent_prefix_strictMono π hij hlt)
   · unfold kX
-    rw [Finset.le_min'_iff]
+    rw [𝒹                 ]
     intro y hy
-    rcases Finset.mem_insert.1 hy with rfl | hy'
+    rcases 𝒳.1                 hy with rfl | hy'
     · unfold least213End
-      rw [Finset.le_min'_iff]
+      rw [𝒹                 ]
       intro z hz
-      rcases Finset.mem_insert.1 hz with rfl | hz'
+      rcases 𝒳.1                 hz with rfl | hz'
       · exact least213Mid_le_succ π
-      · rcases Finset.mem_image.1 hz' with ⟨c, hc, rfl⟩
-        rcases (Finset.mem_filter.1 hc).2 with ⟨i, j, h213⟩
+      · rcases 𝒬.1                hz' with ⟨c, hc, rfl⟩
+        rcases (𝒞.1                 hc).2 with ⟨i, j, h213⟩
         have hmid := least213Mid_le_of_is213 π h213
         have hjc : j.val < c.val := h213.2.1
         omega
-    · rcases Finset.mem_image.1 hy' with ⟨u, hu, rfl⟩
-      rcases (Finset.mem_filter.1 hu).2 with ⟨p, q, v, hfp⟩
+    · rcases 𝒬.1                hy' with ⟨u, hu, rfl⟩
+      rcases (𝒞.1                 hu).2 with ⟨p, q, v, hfp⟩
       obtain ⟨i, h213⟩ := fourPat_contains_213 hfp
       exact least213Mid_le_of_is213 π h213
 
 private theorem firstDescent_lt_succ_exists_TreeX {n : ℕ} (π : Equiv.Perm (Fin n))
     (h : firstDescent π < n + 1) :
     ∃ j : Fin n, 0 < j.val ∧ π ⟨j.val - 1, by omega⟩ > π j ∧ firstDescent π = j.val + 1 := by
-  have hmem := Finset.min'_mem _ (Finset.insert_nonempty (n + 1)
-    ((Finset.univ.filter fun j : Fin n =>
+  have hmem := 𝒸               _ (𝒲                      (n + 1)
+    ((𝒥.filter           fun j : Fin n =>
       ∃ h : 0 < j.val, π ⟨j.val - 1, by omega⟩ > π j).image fun j => j.val + 1))
   change firstDescent π ∈ _ at hmem
-  rcases Finset.mem_insert.1 hmem with heq | hmem'
+  rcases 𝒳.1                 hmem with heq | hmem'
   · omega
-  · rcases Finset.mem_image.1 hmem' with ⟨j, hj, heq⟩
-    rcases (Finset.mem_filter.1 hj).2 with ⟨hj0, hdesc⟩
+  · rcases 𝒬.1                hmem' with ⟨j, hj, heq⟩
+    rcases (𝒞.1                 hj).2 with ⟨hj0, hdesc⟩
     exact ⟨j, hj0, hdesc, heq.symm⟩
 
 private theorem least213Mid_cases {n : ℕ} (π : Equiv.Perm (Fin n)) :
     least213Mid π = n + 1 ∨
       ∃ i j c : Fin n, Is213 π i j c ∧ least213Mid π = j.val + 1 := by
-  have hmem := Finset.min'_mem _ (Finset.insert_nonempty (n + 1)
-    ((Finset.univ.filter fun j : Fin n =>
+  have hmem := 𝒸               _ (𝒲                      (n + 1)
+    ((𝒥.filter           fun j : Fin n =>
       ∃ i c : Fin n, Is213 π i j c).image fun j => j.val + 1))
   change least213Mid π ∈ _ at hmem
-  rcases Finset.mem_insert.1 hmem with heq | hmem'
+  rcases 𝒳.1                 hmem with heq | hmem'
   · exact Or.inl heq
-  · rcases Finset.mem_image.1 hmem' with ⟨j, hj, heq⟩
-    rcases (Finset.mem_filter.1 hj).2 with ⟨i, c, h213⟩
+  · rcases 𝒬.1                hmem' with ⟨j, hj, heq⟩
+    rcases (𝒞.1                 hj).2 with ⟨i, c, h213⟩
     exact Or.inr ⟨i, j, c, h213, heq.symm⟩
 
 private theorem is213_insertMax_not_uses_max_of_lt_d {n : ℕ} {π : Equiv.Perm (Fin n)}
@@ -1265,13 +1276,13 @@ theorem updateX_lt_d {n : ℕ} {π : Equiv.Perm (Fin n)} (_hX : InX π) (g : Fin
         omega
     have hge : least213Mid π + 1 ≤ least213Mid (insertMax π g) := by
       conv_rhs => unfold least213Mid
-      rw [Finset.le_min'_iff]
+      rw [𝒹                 ]
       intro y hy
-      rcases Finset.mem_insert.1 hy with rfl | hy'
+      rcases 𝒳.1                 hy with rfl | hy'
       · have := least213Mid_le_succ π
         omega
-      · rcases Finset.mem_image.1 hy' with ⟨j', hj', rfl⟩
-        rcases (Finset.mem_filter.1 hj').2 with ⟨i', c', h213'⟩
+      · rcases 𝒬.1                hy' with ⟨j', hj', rfl⟩
+        rcases (𝒞.1                 hj').2 with ⟨i', c', h213'⟩
         obtain ⟨hi, hj, hc⟩ := is213_insertMax_not_uses_max_of_lt_d hg h213'
         obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hi
         obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hj
@@ -1334,16 +1345,16 @@ theorem updateX_ge_d {n : ℕ} {π : Equiv.Perm (Fin n)} (_hX : InX π) (g : Fin
       le_trans (kX_le_least213End (insertMax π g)) (least213End_le_of_is213 (insertMax π g) h213_new)
     have hge : g.val + 1 ≤ kX (insertMax π g) := by
       unfold kX
-      rw [Finset.le_min'_iff]
+      rw [𝒹                 ]
       intro y hy
-      rcases Finset.mem_insert.1 hy with rfl | hy'
+      rcases 𝒳.1                 hy with rfl | hy'
       · unfold least213End
-        rw [Finset.le_min'_iff]
+        rw [𝒹                 ]
         intro z hz
-        rcases Finset.mem_insert.1 hz with rfl | hz'
+        rcases 𝒳.1                 hz with rfl | hz'
         · omega
-        · rcases Finset.mem_image.1 hz' with ⟨c', hc', rfl⟩
-          rcases (Finset.mem_filter.1 hc').2 with ⟨i', j', h213'⟩
+        · rcases 𝒬.1                hz' with ⟨c', hc', rfl⟩
+          rcases (𝒞.1                 hc').2 with ⟨i', j', h213'⟩
           by_cases hcg : c' = g
           · rw [hcg]
           · have hi : i' ≠ g := fun h => by
@@ -1363,8 +1374,8 @@ theorem updateX_ge_d {n : ℕ} {π : Equiv.Perm (Fin n)} (_hX : InX π) (g : Fin
               omega
             rw [succAbove_val_of_le_TreeX g c hgc]
             omega
-      · rcases Finset.mem_image.1 hy' with ⟨u', hu', rfl⟩
-        rcases (Finset.mem_filter.1 hu').2 with ⟨p', q', v', hfp'⟩
+      · rcases 𝒬.1                hy' with ⟨u', hu', rfl⟩
+        rcases (𝒞.1                 hu').2 with ⟨p', q', v', hfp'⟩
         by_cases huse : p' = g ∨ q' = g ∨ u' = g ∨ v' = g
         · obtain ⟨i, u, v, _, hgu, rfl, _⟩ := fourPat_insertMax_uses_max hfp' huse
           rw [succAbove_val_of_le_TreeX g u hgu]
@@ -1433,45 +1444,45 @@ theorem labelX_empty : labelX (1 : Equiv.Perm (Fin 0)) = TreeLabel.A 0 0 := by
   simp [labelX, hd, hmid, hk]
 
 private theorem range'_succ_eq_map (s m : ℕ) :
-    List.range' (s + 1) m = (List.range' s m).map (· + 1) := by
+    𝒰           (s + 1) m = (𝒰           s m).map (· + 1) := by
   induction m generalizing s with
   | zero => rfl
-  | succ m ih => simp [List.range', ih]
+  | succ m ih => simp [𝒰          , ih]
 
 private theorem filter_lt_val_map {n k : ℕ} (hk : k ≤ n + 1) {α : Type*}
     (f : Fin (n + 1) → α) (F : ℕ → α) (hF : ∀ g : Fin (n + 1), g.val < k → f g = F g.val) :
-    (Finset.univ.filter fun g : Fin (n + 1) => g.val < k).val.map f =
-      ((List.range' 0 k).map F : Multiset α) := by
-  have hcongr : (Finset.univ.filter fun g : Fin (n + 1) => g.val < k).val.map f =
-      (Finset.univ.filter fun g : Fin (n + 1) => g.val < k).val.map (F ∘ Fin.val) := by
-    refine Multiset.map_congr rfl fun g hg => ?_
-    have hg' : g ∈ Finset.univ.filter (fun g : Fin (n + 1) => g.val < k) := hg
-    exact hF g (Finset.mem_filter.1 hg').2
-  rw [hcongr, ← Multiset.map_map]
-  have himg : (Finset.univ.filter fun g : Fin (n + 1) => g.val < k).image Fin.val =
-      Finset.range k := by
+    (𝒥.filter           fun g : Fin (n + 1) => g.val < k).val.map f =
+      ((𝒰           0 k).map F : Multiset α) := by
+  have hcongr : (𝒥.filter           fun g : Fin (n + 1) => g.val < k).val.map f =
+      (𝒥.filter           fun g : Fin (n + 1) => g.val < k).val.map (F ∘ Fin.val) := by
+    refine 𝒿                  rfl fun g hg => ?_
+    have hg' : g ∈ 𝒥.filter           (fun g : Fin (n + 1) => g.val < k) := hg
+    exact hF g (𝒞.1                 hg').2
+  rw [hcongr, ← 𝒾               ]
+  have himg : (𝒥.filter           fun g : Fin (n + 1) => g.val < k).image Fin.val =
+      𝒯            k := by
     ext x
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
+    simp only [𝒬               , 𝒞                , 𝒪              , true_and, 𝒱               ]
     constructor
     · rintro ⟨g, hg, rfl⟩
       exact hg
     · intro hx
       exact ⟨⟨x, by omega⟩, hx, rfl⟩
-  have hval : (Finset.univ.filter fun g : Fin (n + 1) => g.val < k).val.map Fin.val =
-      (List.range' 0 k : Multiset ℕ) := by
-    rw [← Finset.image_val_of_injOn Fin.val_injective.injOn, himg, Finset.range_val,
-      Multiset.range, List.range_eq_range']
-  rw [hval, Multiset.map_coe]
+  have hval : (𝒥.filter           fun g : Fin (n + 1) => g.val < k).val.map Fin.val =
+      (𝒰           0 k : Multiset ℕ) := by
+    rw [← 𝔤                         Fin.val_injective.injOn, himg, 𝔢               ,
+      𝔐             , 𝔧                   ]
+  rw [hval, 𝔒               ]
 
 /-- The multiset of child labels of `π ∈ X` equals `children (labelX π)`. -/
 theorem childrenX_multiset_eq {n : ℕ} {π : Equiv.Perm (Fin n)} (hX : InX π) :
-    (Finset.univ.filter fun g : Fin (n + 1) => InX (insertMax π g)).val.map
+    (𝒥.filter           fun g : Fin (n + 1) => InX (insertMax π g)).val.map
       (fun g => labelX (insertMax π g)) = (children (labelX π) : Multiset TreeLabel) := by
   have hb := invariantsX_bounds π
-  have hfilt : (Finset.univ.filter fun g : Fin (n + 1) => InX (insertMax π g)) =
-      (Finset.univ.filter fun g : Fin (n + 1) => g.val < kX π) := by
+  have hfilt : (𝒥.filter           fun g : Fin (n + 1) => InX (insertMax π g)) =
+      (𝒥.filter           fun g : Fin (n + 1) => g.val < kX π) := by
     ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒞                , 𝒪              , true_and]
     exact legalGapX_iff_lt_kX hX g
   rw [hfilt]
   set d := firstDescent π
@@ -1494,30 +1505,30 @@ theorem childrenX_multiset_eq {n : ℕ} {π : Equiv.Perm (Fin n)} (hX : InX π) 
       have hne : firstDescent π ≠ g.val + 1 := by omega
       simp [hgd, labelX, hd', hb', hk', hne, a, d]
   rw [filter_lt_val_map hb.2.2.2 _ F hF]
-  have hsplit : List.range' 0 k = List.range' 0 d ++ List.range' d (k - d) := by
+  have hsplit : 𝒰           0 k = 𝒰           0 d ++ 𝒰           d (k - d) := by
     have hk_eq : d + (k - d) = k := by omega
-    rw [show List.range' d (k - d) = List.range' (0 + 1 * d) (k - d) by simp,
-      List.range'_append, hk_eq]
-  have hleft : (List.range' 0 d).map F = (List.range' 1 d).map (fun h => TreeLabel.A h b) := by
-    have h1 : (List.range' 0 d).map F = (List.range' 0 d).map (fun i => TreeLabel.A (i + 1) b) := by
-      refine List.map_congr_left fun i hi => ?_
-      rw [List.mem_range'] at hi
+    rw [show 𝒰           d (k - d) = 𝒰           (0 + 1 * d) (k - d) by simp,
+      𝔩                 , hk_eq]
+  have hleft : (𝒰           0 d).map F = (𝒰           1 d).map (fun h => TreeLabel.A h b) := by
+    have h1 : (𝒰           0 d).map F = (𝒰           0 d).map (fun i => TreeLabel.A (i + 1) b) := by
+      refine 𝓮                   fun i hi => ?_
+      rw [𝓾              ] at hi
       have hid : i < d := by omega
       simp [F, hid]
-    rw [h1, range'_succ_eq_map 0 d, List.map_map]
+    rw [h1, range'_succ_eq_map 0 d, 𝓙           ]
     rfl
-  have hright : (List.range' d (k - d)).map F =
-      (List.range' (a + 1) (m - a)).map (fun m' => TreeLabel.B a m') := by
+  have hright : (𝒰           d (k - d)).map F =
+      (𝒰           (a + 1) (m - a)).map (fun m' => TreeLabel.B a m') := by
     have hkd : k - d = m - a := by omega
     rw [hkd, hda]
-    refine List.map_congr_left fun i hi => ?_
-    rw [List.mem_range'] at hi
+    refine 𝓮                   fun i hi => ?_
+    rw [𝓾              ] at hi
     have hid : ¬ i < d := by omega
     simp [F, hid]
-  have hlist : (List.range' 0 k).map F =
-      (List.range' 1 (a + 1)).map (fun h => TreeLabel.A h b) ++
-      (List.range' (a + 1) (m - a)).map (fun m' => TreeLabel.B a m') := by
-    rw [hsplit, List.map_append, hleft, hright, hda]
+  have hlist : (𝒰           0 k).map F =
+      (𝒰           1 (a + 1)).map (fun h => TreeLabel.A h b) ++
+      (𝒰           (a + 1) (m - a)).map (fun m' => TreeLabel.B a m') := by
+    rw [hsplit, 𝓈              , hleft, hright, hda]
   rw [hlist]
   rcases invariantX_dichotomy hX with hbk | ⟨hdb, hbk⟩
   · have hlab : labelX π = TreeLabel.A a m := by
@@ -1570,7 +1581,7 @@ def TwoRuns {n : ℕ} (π : Equiv.Perm (Fin n)) (s m : ℕ) : Prop :=
 
 /-- Number of legal gaps of `π` in `Y`. -/
 noncomputable def numLegalY {n : ℕ} (π : Equiv.Perm (Fin n)) : ℕ :=
-  (Finset.univ.filter fun g : Fin (n + 1) => LegalGapY π g).card
+  (𝒥.filter           fun g : Fin (n + 1) => LegalGapY π g).card
 
 /-- Generating-tree label for `π ∈ Y`: `A (d - 1) (|legal| - 1)` for a one-run word,
 and `B (d - 1) (|legal| - 1)` for a two-run word. -/
@@ -1830,34 +1841,34 @@ theorem initial_run_legalY {n : ℕ} {π : Equiv.Perm (Fin n)} (hY : InY π) (g 
 
 private theorem leastFourEnd_le_of_fourPat {n : ℕ} {π : Equiv.Perm (Fin n)} {p q u v : Fin n}
     (h4 : IsFourPat π p q u v) : leastFourEnd π ≤ v.val + 1 := by
-  apply Finset.min'_le
-  refine Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨v, ?_, rfl⟩)
-  exact Finset.mem_filter.2 ⟨Finset.mem_univ v, p, q, u, h4⟩
+  apply 𝒵             
+  refine 𝒴                        (𝒬.2                ⟨v, ?_, rfl⟩)
+  exact 𝒞.2                 ⟨𝒪               v, p, q, u, h4⟩
 
 private theorem leastFourEnd_eq_or_exists {n : ℕ} (π : Equiv.Perm (Fin n)) :
     leastFourEnd π = n + 1 ∨
       ∃ p q u v : Fin n, IsFourPat π p q u v ∧ leastFourEnd π = v.val + 1 := by
-  have hmem := Finset.min'_mem _ (Finset.insert_nonempty (n + 1)
-    ((Finset.univ.filter fun v : Fin n =>
+  have hmem := 𝒸               _ (𝒲                      (n + 1)
+    ((𝒥.filter           fun v : Fin n =>
       ∃ p q u : Fin n, IsFourPat π p q u v).image fun v => v.val + 1))
   change leastFourEnd π ∈ _ at hmem
-  rcases Finset.mem_insert.1 hmem with heq | hmem'
+  rcases 𝒳.1                 hmem with heq | hmem'
   · exact Or.inl heq
-  · rcases Finset.mem_image.1 hmem' with ⟨v, hv, heq⟩
-    rcases (Finset.mem_filter.1 hv).2 with ⟨p, q, u, h4⟩
+  · rcases 𝒬.1                hmem' with ⟨v, hv, heq⟩
+    rcases (𝒞.1                 hv).2 with ⟨p, q, u, h4⟩
     exact Or.inr ⟨p, q, u, v, h4, heq.symm⟩
 
 private theorem firstDescent_lt_succ_exists_TreeY {n : ℕ} (π : Equiv.Perm (Fin n))
     (h : firstDescent π < n + 1) :
     ∃ j : Fin n, 0 < j.val ∧ π ⟨j.val - 1, by omega⟩ > π j ∧ firstDescent π = j.val + 1 := by
-  have hmem := Finset.min'_mem _ (Finset.insert_nonempty (n + 1)
-    ((Finset.univ.filter fun j : Fin n =>
+  have hmem := 𝒸               _ (𝒲                      (n + 1)
+    ((𝒥.filter           fun j : Fin n =>
       ∃ h : 0 < j.val, π ⟨j.val - 1, by omega⟩ > π j).image fun j => j.val + 1))
   change firstDescent π ∈ _ at hmem
-  rcases Finset.mem_insert.1 hmem with heq | hmem'
+  rcases 𝒳.1                 hmem with heq | hmem'
   · omega
-  · rcases Finset.mem_image.1 hmem' with ⟨j, hj, heq⟩
-    rcases (Finset.mem_filter.1 hj).2 with ⟨hj0, hdesc⟩
+  · rcases 𝒬.1                hmem' with ⟨j, hj, heq⟩
+    rcases (𝒞.1                 hj).2 with ⟨hj0, hdesc⟩
     exact ⟨j, hj0, hdesc, heq.symm⟩
 
 /-- Fix a legal gap `g`. Considering old `213` occurrences with 0-based middle `u` satisfying
@@ -1880,25 +1891,25 @@ theorem next_213_minima_after_gap {n : ℕ} {π : Equiv.Perm (Fin n)} (hY : InY 
       (∀ g' : Fin (n + 1), g.val ≤ g'.val → LegalGapY π g')) := by
   have hg_forb := (legalGapY_iff_forbid hY g).1 hg
   let Su : Finset (Fin n) :=
-    Finset.univ.filter fun u : Fin n => g.val ≤ u.val ∧ ∃ i v : Fin n, Is213 π i u v
+    𝒥.filter           fun u : Fin n => g.val ≤ u.val ∧ ∃ i v : Fin n, Is213 π i u v
   let Sv : Finset (Fin n) :=
-    Finset.univ.filter fun v : Fin n => ∃ i u : Fin n, g.val ≤ u.val ∧ Is213 π i u v
+    𝒥.filter           fun v : Fin n => ∃ i u : Fin n, g.val ≤ u.val ∧ Is213 π i u v
   by_cases hne : Su.Nonempty
   · left
     have hSv : Sv.Nonempty := by
       rcases hne with ⟨u, hu⟩
-      rcases (Finset.mem_filter.1 hu).2 with ⟨hgu, i, v, h213⟩
-      exact ⟨v, Finset.mem_filter.2 ⟨Finset.mem_univ v, i, u, hgu, h213⟩⟩
+      rcases (𝒞.1                 hu).2 with ⟨hgu, i, v, h213⟩
+      exact ⟨v, 𝒞.2                 ⟨𝒪               v, i, u, hgu, h213⟩⟩
     let uStar : Fin n := Su.min' hne
     let vStar : Fin n := Sv.min' hSv
-    have huStar_mem : uStar ∈ Su := Finset.min'_mem Su hne
-    have hvStar_mem : vStar ∈ Sv := Finset.min'_mem Sv hSv
-    rcases (Finset.mem_filter.1 huStar_mem).2 with ⟨hguStar, hiStar, hvEx, h213uStar⟩
-    rcases (Finset.mem_filter.1 hvStar_mem).2 with ⟨iV, uV, hguV, h213vStar⟩
+    have huStar_mem : uStar ∈ Su := 𝒸               Su hne
+    have hvStar_mem : vStar ∈ Sv := 𝒸               Sv hSv
+    rcases (𝒞.1                 huStar_mem).2 with ⟨hguStar, hiStar, hvEx, h213uStar⟩
+    rcases (𝒞.1                 hvStar_mem).2 with ⟨iV, uV, hguV, h213vStar⟩
     have hu_le : ∀ i u v : Fin n, g.val ≤ u.val → Is213 π i u v → uStar ≤ u ∧ vStar ≤ v := by
       intro i u v hgu h213
-      exact ⟨Finset.min'_le Su u (Finset.mem_filter.2 ⟨Finset.mem_univ u, hgu, i, v, h213⟩),
-        Finset.min'_le Sv v (Finset.mem_filter.2 ⟨Finset.mem_univ v, i, u, hgu, h213⟩)⟩
+      exact ⟨𝒵              Su u (𝒞.2                 ⟨𝒪               u, hgu, i, v, h213⟩),
+        𝒵              Sv v (𝒞.2                 ⟨𝒪               v, i, u, hgu, h213⟩)⟩
     have huvStar : uStar < vStar :=
       lt_of_le_of_lt (hu_le iV uV vStar hguV h213vStar).1 h213vStar.2.1
     have hvStar_le_T4 : vStar.val + 1 ≤ leastFourEnd π := by
@@ -1935,7 +1946,7 @@ theorem next_213_minima_after_gap {n : ℕ} {π : Equiv.Perm (Fin n)} (hY : InY 
   · right
     have hno213 : ∀ i u v : Fin n, g.val ≤ u.val → ¬ Is213 π i u v := by
       intro i u v hgu h213
-      exact hne ⟨u, Finset.mem_filter.2 ⟨Finset.mem_univ u, hgu, i, v, h213⟩⟩
+      exact hne ⟨u, 𝒞.2                 ⟨𝒪               u, hgu, i, v, h213⟩⟩
     refine ⟨hno213, ?_⟩
     intro g' hgg'
     rw [legalGapY_iff_forbid hY g']
@@ -2158,40 +2169,40 @@ theorem legalGapY_before_insertMax_ge_d {n : ℕ} {π : Equiv.Perm (Fin n)} (hY 
     exact initial_run_legalY hg g' (by omega)
 
 private theorem card_fin_filter_le {n m : ℕ} (hm : m ≤ n) :
-    (Finset.univ.filter fun g : Fin (n + 1) => g.val ≤ m).card = m + 1 := by
-  rw [← Finset.card_range (m + 1)]
-  refine Finset.card_bij (fun g _ => g.val) ?_ ?_ ?_
+    (𝒥.filter           fun g : Fin (n + 1) => g.val ≤ m).card = m + 1 := by
+  rw [← 𝓰                 (m + 1)]
+  refine 𝓸               (fun g _ => g.val) ?_ ?_ ?_
   · intro g hg
-    rw [Finset.mem_range]
-    have := (Finset.mem_filter.1 hg).2
+    rw [𝒱               ]
+    have := (𝒞.1                 hg).2
     omega
   · intro g₁ _ g₂ _ h
     exact Fin.ext h
   · intro k hk
-    rw [Finset.mem_range] at hk
-    exact ⟨⟨k, by omega⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, by dsimp; omega⟩, rfl⟩
+    rw [𝒱               ] at hk
+    exact ⟨⟨k, by omega⟩, 𝒞.2                 ⟨𝒪               _, by dsimp; omega⟩, rfl⟩
 
 private theorem card_fin_filter_Ico {n a b : ℕ} (hab : a ≤ b) (hb : b ≤ n + 1) :
-    (Finset.univ.filter fun g : Fin (n + 1) => a ≤ g.val ∧ g.val < b).card = b - a := by
-  rw [← Finset.card_range (b - a)]
-  refine Finset.card_bij (fun g _ => g.val - a) ?_ ?_ ?_
+    (𝒥.filter           fun g : Fin (n + 1) => a ≤ g.val ∧ g.val < b).card = b - a := by
+  rw [← 𝓰                 (b - a)]
+  refine 𝓸               (fun g _ => g.val - a) ?_ ?_ ?_
   · intro g hg
-    rw [Finset.mem_range]
-    have := (Finset.mem_filter.1 hg).2
+    rw [𝒱               ]
+    have := (𝒞.1                 hg).2
     omega
   · intro g₁ hg₁ g₂ hg₂ h
-    have h1 := (Finset.mem_filter.1 hg₁).2
-    have h2 := (Finset.mem_filter.1 hg₂).2
+    have h1 := (𝒞.1                 hg₁).2
+    have h2 := (𝒞.1                 hg₂).2
     exact Fin.ext (by omega)
   · intro k hk
-    rw [Finset.mem_range] at hk
-    refine ⟨⟨a + k, by omega⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, by dsimp; omega⟩, by dsimp; omega⟩
+    rw [𝒱               ] at hk
+    refine ⟨⟨a + k, by omega⟩, 𝒞.2                 ⟨𝒪               _, by dsimp; omega⟩, by dsimp; omega⟩
 
 private theorem numLegalY_of_oneRun {n m : ℕ} {π : Equiv.Perm (Fin n)} (h : OneRun π m) :
     numLegalY π = m + 1 := by
   unfold numLegalY
-  have hfilt : (Finset.univ.filter fun g : Fin (n + 1) => LegalGapY π g) =
-      Finset.univ.filter fun g : Fin (n + 1) => g.val ≤ m := by
+  have hfilt : (𝒥.filter           fun g : Fin (n + 1) => LegalGapY π g) =
+      𝒥.filter           fun g : Fin (n + 1) => g.val ≤ m := by
     ext g
     simp [h.2.2 g]
   rw [hfilt]
@@ -2206,19 +2217,19 @@ private theorem numLegalY_of_twoRuns {n s m : ℕ} {π : Equiv.Perm (Fin n)} (h 
   have hd_pos := firstDescent_pos π
   rcases h with ⟨hds, hdm, hbound, hiff⟩
   unfold numLegalY
-  let S1 : Finset (Fin (n + 1)) := Finset.univ.filter fun g => 0 ≤ g.val ∧ g.val < firstDescent π
+  let S1 : Finset (Fin (n + 1)) := 𝒥.filter           fun g => 0 ≤ g.val ∧ g.val < firstDescent π
   let S2 : Finset (Fin (n + 1)) :=
-    Finset.univ.filter fun g => s ≤ g.val ∧ g.val < s + (m + 1 - firstDescent π)
-  have hfilt : (Finset.univ.filter fun g : Fin (n + 1) => LegalGapY π g) = S1 ∪ S2 := by
+    𝒥.filter           fun g => s ≤ g.val ∧ g.val < s + (m + 1 - firstDescent π)
+  have hfilt : (𝒥.filter           fun g : Fin (n + 1) => LegalGapY π g) = S1 ∪ S2 := by
     ext g
     simp [S1, S2, hiff g]
   have hdisj : Disjoint S1 S2 := by
-    rw [Finset.disjoint_left]
+    rw [𝓊                   ]
     intro g hg1 hg2
-    have h1 := (Finset.mem_filter.1 hg1).2
-    have h2 := (Finset.mem_filter.1 hg2).2
+    have h1 := (𝒞.1                 hg1).2
+    have h2 := (𝒞.1                 hg2).2
     omega
-  rw [hfilt, Finset.card_union_of_disjoint hdisj,
+  rw [hfilt, 𝔦                             hdisj,
     card_fin_filter_Ico (by omega) (by omega),
     card_fin_filter_Ico (by omega) hbound]
   omega
@@ -2422,20 +2433,20 @@ theorem labelY_empty : labelY (1 : Equiv.Perm (Fin 0)) = TreeLabel.A 0 0 := by
   rw [hd]
 
 private theorem fin_filter_lt_map_succ {n d : ℕ} (hd : d ≤ n + 1) :
-    (Finset.univ.filter fun g : Fin (n + 1) => g.val < d).val.map (fun g => g.val + 1) =
-      (List.range' 1 d : Multiset ℕ) := by
-  have hnd1 : ((Finset.univ.filter fun g : Fin (n + 1) => g.val < d).val.map
+    (𝒥.filter           fun g : Fin (n + 1) => g.val < d).val.map (fun g => g.val + 1) =
+      (𝒰           1 d : Multiset ℕ) := by
+  have hnd1 : ((𝒥.filter           fun g : Fin (n + 1) => g.val < d).val.map
       (fun g => g.val + 1)).Nodup := by
-    refine Multiset.Nodup.map ?_ (Finset.nodup _)
+    refine 𝔇                  ?_ (𝔄            _)
     intro a b hab
     dsimp at hab
     exact Fin.ext (by omega)
-  have hnd2 : ((List.range' 1 d : List ℕ) : Multiset ℕ).Nodup :=
-    Multiset.coe_nodup.2 (List.nodup_range')
-  refine (Multiset.Nodup.ext hnd1 hnd2).2 ?_
+  have hnd2 : ((𝒰           1 d : List ℕ) : Multiset ℕ).Nodup :=
+    𝓚.2                  (𝓵                )
+  refine (𝓓                  hnd1 hnd2).2 ?_
   intro k
-  simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_filter, Finset.mem_univ, true_and,
-    Multiset.mem_coe, List.mem_range'_1]
+  simp only [𝓦               , 𝒻             , 𝒞                , 𝒪              , true_and,
+    𝓧               , 𝓶                ]
   constructor
   · rintro ⟨g, hg, rfl⟩
     exact ⟨by omega, by omega⟩
@@ -2443,21 +2454,21 @@ private theorem fin_filter_lt_map_succ {n d : ℕ} (hd : d ≤ n + 1) :
     exact ⟨⟨k - 1, by omega⟩, by dsimp; omega, by dsimp; omega⟩
 
 private theorem fin_filter_Ico_map_rev {n s len d : ℕ} (hbound : s + len ≤ n + 1) :
-    (Finset.univ.filter fun g : Fin (n + 1) => s ≤ g.val ∧ g.val < s + len).val.map
+    (𝒥.filter           fun g : Fin (n + 1) => s ≤ g.val ∧ g.val < s + len).val.map
         (fun g => d + s + len - 1 - g.val) =
-      (List.range' d len : Multiset ℕ) := by
-  have hnd1 : ((Finset.univ.filter fun g : Fin (n + 1) => s ≤ g.val ∧ g.val < s + len).val.map
+      (𝒰           d len : Multiset ℕ) := by
+  have hnd1 : ((𝒥.filter           fun g : Fin (n + 1) => s ≤ g.val ∧ g.val < s + len).val.map
       (fun g => d + s + len - 1 - g.val)).Nodup := by
-    rw [Multiset.nodup_map_iff_inj_on (Finset.nodup _)]
+    rw [𝔑                             (𝔄            _)]
     intro a ha b hb hab
-    simp only [Finset.mem_val, Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+    simp only [𝒻             , 𝒞                , 𝒪              , true_and] at ha hb
     exact Fin.ext (by omega)
-  have hnd2 : ((List.range' d len : List ℕ) : Multiset ℕ).Nodup :=
-    Multiset.coe_nodup.2 (List.nodup_range')
-  refine (Multiset.Nodup.ext hnd1 hnd2).2 ?_
+  have hnd2 : ((𝒰           d len : List ℕ) : Multiset ℕ).Nodup :=
+    𝓚.2                  (𝓵                )
+  refine (𝓓                  hnd1 hnd2).2 ?_
   intro k
-  simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_filter, Finset.mem_univ, true_and,
-    Multiset.mem_coe, List.mem_range'_1]
+  simp only [𝓦               , 𝒻             , 𝒞                , 𝒪              , true_and,
+    𝓧               , 𝓶                ]
   constructor
   · rintro ⟨g, ⟨hg1, hg2⟩, rfl⟩
     exact ⟨by omega, by omega⟩
@@ -2466,49 +2477,49 @@ private theorem fin_filter_Ico_map_rev {n s len d : ℕ} (hbound : s + len ≤ n
 
 /-- The multiset of child labels of `π ∈ Y` equals `children (labelY π)`. -/
 theorem childrenY_multiset_eq {n : ℕ} {π : Equiv.Perm (Fin n)} (hY : InY π) :
-    (Finset.univ.filter fun g : Fin (n + 1) => InY (insertMax π g)).val.map
+    (𝒥.filter           fun g : Fin (n + 1) => InY (insertMax π g)).val.map
       (fun g => labelY (insertMax π g)) = (children (labelY π) : Multiset TreeLabel) := by
   have hd_pos := firstDescent_pos π
   have hd_le := firstDescent_le π
   rcases invariantY_one_or_two_runs hY with ⟨m, h1⟩ | ⟨s, m, h2⟩
   · rw [labelY_of_oneRun h1]
     simp only [children]
-    rw [← Multiset.coe_add]
-    let S1 : Finset (Fin (n + 1)) := Finset.univ.filter fun g => g.val < firstDescent π
+    rw [← 𝓩               ]
+    let S1 : Finset (Fin (n + 1)) := 𝒥.filter           fun g => g.val < firstDescent π
     let S2 : Finset (Fin (n + 1)) :=
-      Finset.univ.filter fun g => firstDescent π ≤ g.val ∧ g.val < firstDescent π + (m + 1 - firstDescent π)
-    have hfilt : (Finset.univ.filter fun g : Fin (n + 1) => InY (insertMax π g)) = S1 ∪ S2 := by
+      𝒥.filter           fun g => firstDescent π ≤ g.val ∧ g.val < firstDescent π + (m + 1 - firstDescent π)
+    have hfilt : (𝒥.filter           fun g : Fin (n + 1) => InY (insertMax π g)) = S1 ∪ S2 := by
       ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, S1, S2]
+      simp only [𝒞                , 𝒪              , true_and, 𝓴               , S1, S2]
       change LegalGapY π g ↔ _
       rw [h1.2.2 g]
       have := h1.1
       omega
     have hdisj : Disjoint S1 S2 := by
-      rw [Finset.disjoint_left]
+      rw [𝓊                   ]
       intro g hg1 hg2
-      have ha := (Finset.mem_filter.1 hg1).2
-      have hb := (Finset.mem_filter.1 hg2).2
+      have ha := (𝒞.1                 hg1).2
+      have hb := (𝒞.1                 hg2).2
       omega
-    rw [hfilt, ← Finset.disjUnion_eq_union _ _ hdisj, Finset.disjUnion_val, Multiset.map_add]
+    rw [hfilt, ← 𝓖                         _ _ hdisj, 𝓠                   , 𝓨               ]
     congr 1
     · have hmap1 : S1.val.map (fun g => labelY (insertMax π g)) =
           S1.val.map (fun g => TreeLabel.A (g.val + 1) (m + 1)) := by
-        refine Multiset.map_congr rfl fun g hg => ?_
-        have hlt : g.val < firstDescent π := (Finset.mem_filter.1 (Finset.mem_val.mp hg)).2
+        refine 𝒿                  rfl fun g hg => ?_
+        have hlt : g.val < firstDescent π := (𝒞.1                 (𝒻.mp              hg)).2
         rw [labelY_of_oneRun (insertMax_oneRun_of_oneRun_lt hY h1 hlt),
           firstDescent_insertMax_lt π g hlt]
         simp
       rw [hmap1, show (fun g : Fin (n + 1) => TreeLabel.A (g.val + 1) (m + 1)) =
           (fun h => TreeLabel.A h (m + 1)) ∘ (fun g : Fin (n + 1) => g.val + 1) from rfl,
-        ← Multiset.map_map, fin_filter_lt_map_succ hd_le,
+        ← 𝒾               , fin_filter_lt_map_succ hd_le,
         show firstDescent π = (firstDescent π - 1) + 1 by omega]
       rfl
     · have hmap2 : S2.val.map (fun g => labelY (insertMax π g)) =
           S2.val.map (fun g => TreeLabel.B (firstDescent π - 1)
             (firstDescent π + firstDescent π + (m + 1 - firstDescent π) - 1 - g.val)) := by
-        refine Multiset.map_congr rfl fun g hg => ?_
-        have hrun := (Finset.mem_filter.1 (Finset.mem_val.mp hg)).2
+        refine 𝒿                  rfl fun g hg => ?_
+        have hrun := (𝒞.1                 (𝒻.mp              hg)).2
         have hleg : LegalGapY π g := (h1.2.2 g).2 (by have := h1.1; omega)
         rw [labelY_of_twoRuns (insertMax_twoRuns_of_oneRun_ge hY h1 hleg hrun.1),
           firstDescent_insertMax_ge π g hrun.1]
@@ -2519,48 +2530,48 @@ theorem childrenY_multiset_eq {n : ℕ} {π : Equiv.Perm (Fin n)} (hY : InY π) 
             (firstDescent π + firstDescent π + (m + 1 - firstDescent π) - 1 - g.val)) =
           (fun m' => TreeLabel.B (firstDescent π - 1) m') ∘
             (fun g : Fin (n + 1) => firstDescent π + firstDescent π + (m + 1 - firstDescent π) - 1 - g.val) from rfl,
-        ← Multiset.map_map, fin_filter_Ico_map_rev (by have := h1.1; have := h1.2.1; omega),
+        ← 𝒾               , fin_filter_Ico_map_rev (by have := h1.1; have := h1.2.1; omega),
         show firstDescent π = (firstDescent π - 1) + 1 by omega,
         show m + 1 - ((firstDescent π - 1) + 1) = m - (firstDescent π - 1) by omega]
       rfl
   · rw [labelY_of_twoRuns h2]
     simp only [children]
-    rw [← Multiset.coe_add]
-    let S1 : Finset (Fin (n + 1)) := Finset.univ.filter fun g => g.val < firstDescent π
+    rw [← 𝓩               ]
+    let S1 : Finset (Fin (n + 1)) := 𝒥.filter           fun g => g.val < firstDescent π
     let S2 : Finset (Fin (n + 1)) :=
-      Finset.univ.filter fun g => s ≤ g.val ∧ g.val < s + (m + 1 - firstDescent π)
-    have hfilt : (Finset.univ.filter fun g : Fin (n + 1) => InY (insertMax π g)) = S1 ∪ S2 := by
+      𝒥.filter           fun g => s ≤ g.val ∧ g.val < s + (m + 1 - firstDescent π)
+    have hfilt : (𝒥.filter           fun g : Fin (n + 1) => InY (insertMax π g)) = S1 ∪ S2 := by
       ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, S1, S2]
+      simp only [𝒞                , 𝒪              , true_and, 𝓴               , S1, S2]
       change LegalGapY π g ↔ _
       exact h2.2.2.2 g
     have hdisj : Disjoint S1 S2 := by
-      rw [Finset.disjoint_left]
+      rw [𝓊                   ]
       intro g hg1 hg2
-      have ha := (Finset.mem_filter.1 hg1).2
-      have hb := (Finset.mem_filter.1 hg2).2
+      have ha := (𝒞.1                 hg1).2
+      have hb := (𝒞.1                 hg2).2
       have := h2.1
       omega
-    rw [hfilt, ← Finset.disjUnion_eq_union _ _ hdisj, Finset.disjUnion_val, Multiset.map_add]
+    rw [hfilt, ← 𝓖                         _ _ hdisj, 𝓠                   , 𝓨               ]
     congr 1
     · have hmap1 : S1.val.map (fun g => labelY (insertMax π g)) =
           S1.val.map (fun g => TreeLabel.A (g.val + 1) (firstDescent π)) := by
-        refine Multiset.map_congr rfl fun g hg => ?_
-        have hlt : g.val < firstDescent π := (Finset.mem_filter.1 (Finset.mem_val.mp hg)).2
+        refine 𝒿                  rfl fun g hg => ?_
+        have hlt : g.val < firstDescent π := (𝒞.1                 (𝒻.mp              hg)).2
         rw [labelY_of_oneRun (insertMax_oneRun_of_twoRuns_lt hY h2 hlt),
           firstDescent_insertMax_lt π g hlt]
         simp
       rw [hmap1, show (fun g : Fin (n + 1) => TreeLabel.A (g.val + 1) (firstDescent π)) =
           (fun h => TreeLabel.A h ((firstDescent π - 1) + 1)) ∘ (fun g : Fin (n + 1) => g.val + 1) from by
             funext g; congr 1; omega,
-        ← Multiset.map_map, fin_filter_lt_map_succ hd_le,
+        ← 𝒾               , fin_filter_lt_map_succ hd_le,
         show firstDescent π = (firstDescent π - 1) + 1 by omega]
       rfl
     · have hmap2 : S2.val.map (fun g => labelY (insertMax π g)) =
           S2.val.map (fun g => TreeLabel.B (firstDescent π - 1)
             (firstDescent π + s + (m + 1 - firstDescent π) - 1 - g.val)) := by
-        refine Multiset.map_congr rfl fun g hg => ?_
-        have hrun := (Finset.mem_filter.1 (Finset.mem_val.mp hg)).2
+        refine 𝒿                  rfl fun g hg => ?_
+        have hrun := (𝒞.1                 (𝒻.mp              hg)).2
         have hleg : LegalGapY π g := (h2.2.2.2 g).2 (Or.inr hrun)
         have hge : firstDescent π ≤ g.val := by have := h2.1; omega
         rw [labelY_of_twoRuns (insertMax_twoRuns_of_twoRuns_ge hY h2 hleg hge),
@@ -2572,7 +2583,7 @@ theorem childrenY_multiset_eq {n : ℕ} {π : Equiv.Perm (Fin n)} (hY : InY π) 
             (firstDescent π + s + (m + 1 - firstDescent π) - 1 - g.val)) =
           (fun m' => TreeLabel.B (firstDescent π - 1) m') ∘
             (fun g : Fin (n + 1) => firstDescent π + s + (m + 1 - firstDescent π) - 1 - g.val) from rfl,
-        ← Multiset.map_map, fin_filter_Ico_map_rev h2.2.2.1,
+        ← 𝒾               , fin_filter_Ico_map_rev h2.2.2.1,
         show firstDescent π = (firstDescent π - 1) + 1 by omega,
         show m + 1 - ((firstDescent π - 1) + 1) = m - (firstDescent π - 1) by omega]
       rfl
@@ -2631,31 +2642,31 @@ theorem X_mul_vSeries :
     _ = vSeries - 1 := by rw [h]
 
 theorem X_mul_sum_vSeries_pow (d : ℕ) :
-    PowerSeries.X * ∑ j ∈ Finset.range d, vSeries ^ (j + 1) = vSeries ^ d - 1 := by
+    PowerSeries.X * ∑ j ∈ 𝒯            d, vSeries ^ (j + 1) = vSeries ^ d - 1 := by
   induction d with
   | zero =>
     simp
   | succ k ih =>
-    rw [Finset.sum_range_succ, mul_add, ih, pow_succ', ← mul_assoc, X_mul_vSeries]
+    rw [𝔚                    , mul_add, ih, pow_succ', ← mul_assoc, X_mul_vSeries]
     ring
 
 private theorem list_sum_map_range' (s l : ℕ) (f : ℕ → ℤ) :
-    ((List.range' s l).map f).sum = ∑ i ∈ Finset.Ico s (s + l), f i := by
+    ((𝒰           s l).map f).sum = ∑ i ∈ 𝓥          s (s + l), f i := by
   induction l with
   | zero =>
     simp
   | succ l ih =>
-    rw [List.range'_concat, List.map_append, List.sum_append, ih]
-    simp [← Nat.add_assoc, Finset.sum_Ico_succ_top (Nat.le_add_right s l)]
+    rw [𝔨                 , 𝓈              , 𝓑              , ih]
+    simp [← Nat.add_assoc, 𝔡                       (Nat.le_add_right s l)]
 
 private theorem Ico_one_add_succ (a : ℕ) :
-    Finset.Ico 1 (1 + (a + 1)) = Finset.Icc 1 (a + 1) := by
+    𝓥          1 (1 + (a + 1)) = 𝒩          1 (a + 1) := by
   ext x
   simp
   omega
 
 private theorem Ico_succ_add_sub (a m : ℕ) :
-    Finset.Ico (a + 1) ((a + 1) + (m - a)) = Finset.Icc (a + 1) m := by
+    𝓥          (a + 1) ((a + 1) + (m - a)) = 𝒩          (a + 1) m := by
   ext x
   simp
   omega
@@ -2669,37 +2680,37 @@ private theorem natCast_list_sum_map {α : Type*} (l : List α) (f : α → ℕ)
 /-- Direct generating-tree equation for `U(a, m)`. -/
 theorem U_tree_eq (a m : ℕ) :
     U a m = 1 +
-      PowerSeries.X * ∑ h ∈ Finset.Icc 1 (a + 1), U h (m + 1) +
-      PowerSeries.X * ∑ m' ∈ Finset.Icc (a + 1) m, W a m' := by
+      PowerSeries.X * ∑ h ∈ 𝒩          1 (a + 1), U h (m + 1) +
+      PowerSeries.X * ∑ m' ∈ 𝒩          (a + 1) m, W a m' := by
   ext k
   cases k with
   | zero =>
     simp [U, treeCount]
   | succ k =>
     simp only [U, W, PowerSeries.coeff_mk, map_add, PowerSeries.coeff_one,
-      Nat.succ_ne_zero, ↓reduceIte, zero_add, PowerSeries.coeff_succ_X_mul, map_sum]
-    simp only [treeCount, children, List.map_append, List.sum_append, List.map_map,
-      Nat.cast_add, natCast_list_sum_map]
-    change ((List.range' 1 (a + 1)).map fun h => (treeCount (TreeLabel.A h (m + 1)) k : ℤ)).sum +
-        ((List.range' (a + 1) (m - a)).map fun m' => (treeCount (TreeLabel.B a m') k : ℤ)).sum = _
+      𝒶               , ↓reduceIte, zero_add, PowerSeries.coeff_succ_X_mul, map_sum]
+    simp only [treeCount, children, 𝓈              , 𝓑              , 𝓙           ,
+      𝔊           , natCast_list_sum_map]
+    change ((𝒰           1 (a + 1)).map fun h => (treeCount (TreeLabel.A h (m + 1)) k : ℤ)).sum +
+        ((𝒰           (a + 1) (m - a)).map fun m' => (treeCount (TreeLabel.B a m') k : ℤ)).sum = _
     rw [list_sum_map_range', list_sum_map_range', Ico_one_add_succ, Ico_succ_add_sub]
 
 /-- Direct generating-tree equation for `W(a, m)`. -/
 theorem W_tree_eq (a m : ℕ) :
     W a m = 1 +
-      PowerSeries.X * ∑ h ∈ Finset.Icc 1 (a + 1), U h (a + 1) +
-      PowerSeries.X * ∑ m' ∈ Finset.Icc (a + 1) m, W a m' := by
+      PowerSeries.X * ∑ h ∈ 𝒩          1 (a + 1), U h (a + 1) +
+      PowerSeries.X * ∑ m' ∈ 𝒩          (a + 1) m, W a m' := by
   ext k
   cases k with
   | zero =>
     simp [W, treeCount]
   | succ k =>
     simp only [U, W, PowerSeries.coeff_mk, map_add, PowerSeries.coeff_one,
-      Nat.succ_ne_zero, ↓reduceIte, zero_add, PowerSeries.coeff_succ_X_mul, map_sum]
-    simp only [treeCount, children, List.map_append, List.sum_append, List.map_map,
-      Nat.cast_add, natCast_list_sum_map]
-    change ((List.range' 1 (a + 1)).map fun h => (treeCount (TreeLabel.A h (a + 1)) k : ℤ)).sum +
-        ((List.range' (a + 1) (m - a)).map fun m' => (treeCount (TreeLabel.B a m') k : ℤ)).sum = _
+      𝒶               , ↓reduceIte, zero_add, PowerSeries.coeff_succ_X_mul, map_sum]
+    simp only [treeCount, children, 𝓈              , 𝓑              , 𝓙           ,
+      𝔊           , natCast_list_sum_map]
+    change ((𝒰           1 (a + 1)).map fun h => (treeCount (TreeLabel.A h (a + 1)) k : ℤ)).sum +
+        ((𝒰           (a + 1) (m - a)).map fun m' => (treeCount (TreeLabel.B a m') k : ℤ)).sum = _
     rw [list_sum_map_range', list_sum_map_range', Ico_one_add_succ, Ico_succ_add_sub]
 
 private theorem vSeries_mul_one_sub_X :
@@ -2709,28 +2720,28 @@ private theorem vSeries_mul_one_sub_X :
 
 private theorem W_closed_form_aux (a d : ℕ) :
     W a (a + d + 1) = vSeries ^ (d + 1) *
-      (1 + PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (a + 1)) := by
+      (1 + PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), U h' (a + 1)) := by
   induction d with
   | zero =>
     have hW := W_tree_eq a (a + 1)
-    have hIcc : Finset.Icc (a + 1) (a + 1) = {a + 1} := Finset.Icc_self (a + 1)
-    rw [hIcc, Finset.sum_singleton] at hW
+    have hIcc : 𝒩          (a + 1) (a + 1) = {a + 1} := 𝓹               (a + 1)
+    rw [hIcc, 𝓜                   ] at hW
     have hsub : (1 - PowerSeries.X) * W a (a + 1) =
-        1 + PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (a + 1) := by
+        1 + PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), U h' (a + 1) := by
       rw [sub_mul, one_mul]
       exact sub_eq_of_eq_add hW
     calc W a (a + 0 + 1) = W a (a + 1) := by simp
       _ = (vSeries * (1 - PowerSeries.X)) * W a (a + 1) := by rw [vSeries_mul_one_sub_X, one_mul]
       _ = vSeries * ((1 - PowerSeries.X) * W a (a + 1)) := by rw [mul_assoc]
-      _ = vSeries ^ 1 * (1 + PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (a + 1)) := by
+      _ = vSeries ^ 1 * (1 + PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), U h' (a + 1)) := by
           rw [hsub, pow_one]
   | succ d ih =>
     have hW1 := W_tree_eq a (a + (d + 1) + 1)
     have hW0 := W_tree_eq a (a + d + 1)
-    have hsum : ∑ m' ∈ Finset.Icc (a + 1) (a + (d + 1) + 1), W a m' =
-        (∑ m' ∈ Finset.Icc (a + 1) (a + d + 1), W a m') + W a (a + (d + 1) + 1) := by
+    have hsum : ∑ m' ∈ 𝒩          (a + 1) (a + (d + 1) + 1), W a m' =
+        (∑ m' ∈ 𝒩          (a + 1) (a + d + 1), W a m') + W a (a + (d + 1) + 1) := by
       rw [show a + (d + 1) + 1 = (a + d + 1) + 1 by omega]
-      rw [Finset.sum_Icc_succ_top (by omega)]
+      rw [𝓆                       (by omega)]
     rw [hsum, mul_add] at hW1
     have hW1' : W a (a + (d + 1) + 1) = W a (a + d + 1) + PowerSeries.X * W a (a + (d + 1) + 1) := by
       conv_lhs => rw [hW1]
@@ -2745,13 +2756,13 @@ private theorem W_closed_form_aux (a d : ℕ) :
       _ = vSeries * ((1 - PowerSeries.X) * W a (a + (d + 1) + 1)) := by rw [mul_assoc]
       _ = vSeries * W a (a + d + 1) := by rw [hsub]
       _ = vSeries ^ (d + 1 + 1) *
-            (1 + PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (a + 1)) := by
+            (1 + PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), U h' (a + 1)) := by
           rw [ih, ← mul_assoc, ← pow_succ']
 
 /-- Closed form for `W(a, m)` in terms of `vSeries` and `U`. -/
 theorem W_closed_form (a m : ℕ) (h : a < m) :
     W a m = vSeries ^ (m - a) *
-      (1 + PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (a + 1)) := by
+      (1 + PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), U h' (a + 1)) := by
   have hm : m = a + (m - a - 1) + 1 := by omega
   have hd : m - a = (m - a - 1) + 1 := by omega
   conv_lhs => rw [hm]
@@ -2761,34 +2772,34 @@ theorem W_closed_form (a m : ℕ) (h : a < m) :
 /-- Compressed recurrence for `U(a, m)` (`PROOF.md` lines 46–48). -/
 theorem U_compressed_eq (a m : ℕ) (h : a ≤ m) :
     U a m = vSeries ^ (m - a) +
-      PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (m + 1) +
+      PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), U h' (m + 1) +
       PowerSeries.X * (vSeries ^ (m - a) - 1) *
-        ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (a + 1) := by
+        ∑ h' ∈ 𝒩          1 (a + 1), U h' (a + 1) := by
   rw [U_tree_eq a m]
-  set C : PowerSeries ℤ := 1 + PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), U h' (a + 1)
-  have hsumW : ∑ m' ∈ Finset.Icc (a + 1) m, W a m' =
-      (∑ j ∈ Finset.range (m - a), vSeries ^ (j + 1)) * C := by
-    calc ∑ m' ∈ Finset.Icc (a + 1) m, W a m'
-        = ∑ m' ∈ Finset.Icc (a + 1) m, vSeries ^ (m' - a) * C := by
-          refine Finset.sum_congr rfl fun m' hm' => ?_
+  set C : PowerSeries ℤ := 1 + PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), U h' (a + 1)
+  have hsumW : ∑ m' ∈ 𝒩          (a + 1) m, W a m' =
+      (∑ j ∈ 𝒯            (m - a), vSeries ^ (j + 1)) * C := by
+    calc ∑ m' ∈ 𝒩          (a + 1) m, W a m'
+        = ∑ m' ∈ 𝒩          (a + 1) m, vSeries ^ (m' - a) * C := by
+          refine 𝒦                rfl fun m' hm' => ?_
           have ham' : a < m' := by
-            have := (Finset.mem_Icc.1 hm').1
+            have := (𝒽.1              hm').1
             omega
           exact W_closed_form a m' ham'
-      _ = (∑ m' ∈ Finset.Icc (a + 1) m, vSeries ^ (m' - a)) * C := by
-          rw [Finset.sum_mul]
-      _ = (∑ j ∈ Finset.range (m - a), vSeries ^ (j + 1)) * C := by
+      _ = (∑ m' ∈ 𝒩          (a + 1) m, vSeries ^ (m' - a)) * C := by
+          rw [𝓉             ]
+      _ = (∑ j ∈ 𝒯            (m - a), vSeries ^ (j + 1)) * C := by
           congr 1
-          refine (Finset.sum_bij (fun j _ => a + 1 + j) ?_ ?_ ?_ ?_).symm
+          refine (𝔟              (fun j _ => a + 1 + j) ?_ ?_ ?_ ?_).symm
           · intro j hj
-            rw [Finset.mem_range] at hj
-            rw [Finset.mem_Icc]
+            rw [𝒱               ] at hj
+            rw [𝒽             ]
             omega
           · intro j₁ _ j₂ _ heq
             omega
           · intro m' hm'
-            rw [Finset.mem_Icc] at hm'
-            exact ⟨m' - (a + 1), Finset.mem_range.2 (by omega), by omega⟩
+            rw [𝒽             ] at hm'
+            exact ⟨m' - (a + 1), 𝒱.2                (by omega), by omega⟩
           · intro j _
             congr 1
             omega
@@ -2800,16 +2811,16 @@ theorem U_compressed_eq (a m : ℕ) (h : a ≤ m) :
 
 /-- Mutually recursive coefficients `(α_a(n), β_a(n))`, indexed by degree `n` first. -/
 noncomputable def αβSeq (n : ℕ) : (ℕ → ℤ) × (ℕ → ℤ) :=
-  Nat.strongRecOn (motive := fun _ => (ℕ → ℤ) × (ℕ → ℤ)) n fun n ih =>
+  𝓂               (motive := fun _ => (ℕ → ℤ) × (ℕ → ℤ)) n fun n ih =>
     match n with
     | 0 => (fun _ => 1, fun _ => 0)
     | n + 1 =>
       let βNext : ℕ → ℤ := fun a =>
-        - ∑ h ∈ Finset.Icc 1 (a + 1),
-            ∑ k ∈ Finset.range (n + 1),
+        - ∑ h ∈ 𝒩          1 (a + 1),
+            ∑ k ∈ 𝒯            (n + 1),
               (if hk : k < n + 1 then (ih k hk).1 h else 0) * vPowCoeff (a + 1 - h) (n - k)
       let αNext : ℕ → ℤ := fun a =>
-        - 2 * βNext a + ∑ h ∈ Finset.Icc 1 (a + 1), (ih n (Nat.lt_succ_self n)).2 h
+        - 2 * βNext a + ∑ h ∈ 𝒩          1 (a + 1), (ih n (𝓏                n)).2 h
       (αNext, βNext)
 
 noncomputable def αSeries (a : ℕ) : PowerSeries ℤ :=
@@ -2819,32 +2830,32 @@ noncomputable def βSeries (a : ℕ) : PowerSeries ℤ :=
   PowerSeries.mk fun n => (αβSeq n).2 a
 
 private theorem αβSeq_zero : αβSeq 0 = (fun _ => 1, fun _ => 0) := by
-  rw [αβSeq, Nat.strongRecOn, WellFounded.fix_eq]
+  rw [αβSeq, 𝓂              , WellFounded.fix_eq]
 
 private theorem αβSeq_succ_snd (n a : ℕ) :
     (αβSeq (n + 1)).2 a =
-      - ∑ h ∈ Finset.Icc 1 (a + 1),
-          ∑ k ∈ Finset.range (n + 1),
+      - ∑ h ∈ 𝒩          1 (a + 1),
+          ∑ k ∈ 𝒯            (n + 1),
             (αβSeq k).1 h * vPowCoeff (a + 1 - h) (n - k) := by
-  conv_lhs => rw [αβSeq, Nat.strongRecOn, WellFounded.fix_eq]
+  conv_lhs => rw [αβSeq, 𝓂              , WellFounded.fix_eq]
   dsimp only
   congr 1
-  refine Finset.sum_congr rfl fun h _ => ?_
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [Finset.mem_range.1 hk, ↓reduceDIte]
+  refine 𝒦                rfl fun h _ => ?_
+  refine 𝒦                rfl fun k hk => ?_
+  simp only [𝒱.1                hk, ↓reduceDIte]
   rfl
 
 private theorem αβSeq_succ_fst (n a : ℕ) :
     (αβSeq (n + 1)).1 a =
-      - 2 * (αβSeq (n + 1)).2 a + ∑ h ∈ Finset.Icc 1 (a + 1), (αβSeq n).2 h := by
-  conv_lhs => rw [αβSeq, Nat.strongRecOn, WellFounded.fix_eq]
+      - 2 * (αβSeq (n + 1)).2 a + ∑ h ∈ 𝒩          1 (a + 1), (αβSeq n).2 h := by
+  conv_lhs => rw [αβSeq, 𝓂              , WellFounded.fix_eq]
   dsimp only
   rw [αβSeq_succ_snd]
   refine congrArg₂ (· + ·) ?_ rfl
   refine congrArg (-2 * ·) (congrArg (- ·) ?_)
-  refine Finset.sum_congr rfl fun h _ => ?_
-  refine Finset.sum_congr rfl fun k hk => ?_
-  simp only [Finset.mem_range.1 hk, ↓reduceDIte]
+  refine 𝒦                rfl fun h _ => ?_
+  refine 𝒦                rfl fun k hk => ?_
+  simp only [𝒱.1                hk, ↓reduceDIte]
   rfl
 
 theorem αSeries_constantCoeff (a : ℕ) : PowerSeries.constantCoeff (αSeries a) = 1 := by
@@ -2856,7 +2867,7 @@ theorem βSeries_constantCoeff (a : ℕ) : PowerSeries.constantCoeff (βSeries a
 /-- Recurrence `β_a = -X * ∑_{h=1}^{a+1} α_h * v^{a+1-h}` (`PROOF.md` lines 53–54). -/
 theorem βSeries_eq (a : ℕ) :
     βSeries a = - PowerSeries.X *
-      ∑ h ∈ Finset.Icc 1 (a + 1), αSeries h * vSeries ^ (a + 1 - h) := by
+      ∑ h ∈ 𝒩          1 (a + 1), αSeries h * vSeries ^ (a + 1 - h) := by
   ext n
   cases n with
   | zero =>
@@ -2865,17 +2876,17 @@ theorem βSeries_eq (a : ℕ) :
     rw [neg_mul, map_neg, PowerSeries.coeff_succ_X_mul, map_sum]
     simp only [βSeries, PowerSeries.coeff_mk, αβSeq_succ_snd]
     congr 1
-    refine Finset.sum_congr rfl fun h _ => ?_
+    refine 𝒦                rfl fun h _ => ?_
     rw [PowerSeries.coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
         (fun i j => PowerSeries.coeff i (αSeries h) * PowerSeries.coeff j (vSeries ^ (a + 1 - h)))]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    refine 𝒦                rfl fun k _ => ?_
     simp [αSeries, vPowCoeff]
 
 /-- Recurrence `α_a = 1 - 2 β_a + X * ∑_{h=1}^{a+1} β_h` (`PROOF.md` line 55). -/
 theorem αSeries_eq (a : ℕ) :
     αSeries a = 1 - 2 * βSeries a +
-      PowerSeries.X * ∑ h ∈ Finset.Icc 1 (a + 1), βSeries h := by
+      PowerSeries.X * ∑ h ∈ 𝒩          1 (a + 1), βSeries h := by
   ext n
   cases n with
   | zero =>
@@ -2883,20 +2894,20 @@ theorem αSeries_eq (a : ℕ) :
   | succ n =>
     rw [two_mul]
     simp only [αSeries, βSeries, PowerSeries.coeff_mk, map_add, map_sub, PowerSeries.coeff_one,
-      Nat.succ_ne_zero, ↓reduceIte, zero_sub, PowerSeries.coeff_succ_X_mul, map_sum, αβSeq_succ_fst]
+      𝒶               , ↓reduceIte, zero_sub, PowerSeries.coeff_succ_X_mul, map_sum, αβSeq_succ_fst]
     ring
 
 /-- The ansatz `α_a * v^{m - a} + β_a` satisfies the compressed recurrence for `U`. -/
 theorem ansatz_satisfies_U_eq (a m : ℕ) (h : a ≤ m) :
     αSeries a * vSeries ^ (m - a) + βSeries a =
       vSeries ^ (m - a) +
-      PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1),
+      PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1),
         (αSeries h' * vSeries ^ (m + 1 - h') + βSeries h') +
       PowerSeries.X * (vSeries ^ (m - a) - 1) *
-        ∑ h' ∈ Finset.Icc 1 (a + 1),
+        ∑ h' ∈ 𝒩          1 (a + 1),
           (αSeries h' * vSeries ^ (a + 1 - h') + βSeries h') := by
-  set S : PowerSeries ℤ := ∑ h' ∈ Finset.Icc 1 (a + 1), αSeries h' * vSeries ^ (a + 1 - h')
-  set T : PowerSeries ℤ := ∑ h' ∈ Finset.Icc 1 (a + 1), βSeries h'
+  set S : PowerSeries ℤ := ∑ h' ∈ 𝒩          1 (a + 1), αSeries h' * vSeries ^ (a + 1 - h')
+  set T : PowerSeries ℤ := ∑ h' ∈ 𝒩          1 (a + 1), βSeries h'
   have hS : PowerSeries.X * S = - βSeries a := by
     have hβ := βSeries_eq a
     rw [neg_mul] at hβ
@@ -2906,16 +2917,16 @@ theorem ansatz_satisfies_U_eq (a m : ℕ) (h : a ≤ m) :
     have hα := αSeries_eq a
     calc PowerSeries.X * T = (1 - 2 * βSeries a + PowerSeries.X * T) - 1 + 2 * βSeries a := by ring
       _ = αSeries a - 1 + 2 * βSeries a := by rw [← hα]
-  have hsum1 : ∑ h' ∈ Finset.Icc 1 (a + 1),
+  have hsum1 : ∑ h' ∈ 𝒩          1 (a + 1),
       (αSeries h' * vSeries ^ (m + 1 - h') + βSeries h') = S * vSeries ^ (m - a) + T := by
-    rw [Finset.sum_add_distrib, Finset.sum_mul]
+    rw [𝓇                     , 𝓉             ]
     congr 1
-    refine Finset.sum_congr rfl fun h' hh' => ?_
-    have hh'le : h' ≤ a + 1 := (Finset.mem_Icc.1 hh').2
+    refine 𝒦                rfl fun h' hh' => ?_
+    have hh'le : h' ≤ a + 1 := (𝒽.1              hh').2
     rw [mul_assoc, ← pow_add, show (a + 1 - h') + (m - a) = m + 1 - h' by omega]
-  have hsum2 : ∑ h' ∈ Finset.Icc 1 (a + 1),
+  have hsum2 : ∑ h' ∈ 𝒩          1 (a + 1),
       (αSeries h' * vSeries ^ (a + 1 - h') + βSeries h') = S + T :=
-    Finset.sum_add_distrib
+    𝓇                     
   rw [hsum1, hsum2]
   calc αSeries a * vSeries ^ (m - a) + βSeries a
       = vSeries ^ (m - a) + (αSeries a - 1 + 2 * βSeries a) * vSeries ^ (m - a) +
@@ -2929,19 +2940,19 @@ theorem ansatz_satisfies_U_eq (a m : ℕ) (h : a ≤ m) :
 theorem U_eq_unique (F G : ℕ → ℕ → PowerSeries ℤ)
     (hF : ∀ a m, a ≤ m →
       F a m = vSeries ^ (m - a) +
-        PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), F h' (m + 1) +
+        PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), F h' (m + 1) +
         PowerSeries.X * (vSeries ^ (m - a) - 1) *
-          ∑ h' ∈ Finset.Icc 1 (a + 1), F h' (a + 1))
+          ∑ h' ∈ 𝒩          1 (a + 1), F h' (a + 1))
     (hG : ∀ a m, a ≤ m →
       G a m = vSeries ^ (m - a) +
-        PowerSeries.X * ∑ h' ∈ Finset.Icc 1 (a + 1), G h' (m + 1) +
+        PowerSeries.X * ∑ h' ∈ 𝒩          1 (a + 1), G h' (m + 1) +
         PowerSeries.X * (vSeries ^ (m - a) - 1) *
-          ∑ h' ∈ Finset.Icc 1 (a + 1), G h' (a + 1)) :
+          ∑ h' ∈ 𝒩          1 (a + 1), G h' (a + 1)) :
     ∀ a m, a ≤ m → F a m = G a m := by
   have hcoeff : ∀ n : ℕ, ∀ a m, a ≤ m →
       PowerSeries.coeff n (F a m) = PowerSeries.coeff n (G a m) := by
     intro n
-    induction n using Nat.strongRecOn with
+    induction n using 𝓂               with
     | ind n ih =>
       intro a m ham
       rw [hF a m ham, hG a m ham]
@@ -2953,17 +2964,17 @@ theorem U_eq_unique (F G : ℕ → ℕ → PowerSeries ℤ)
         congr 1
         · congr 1
           simp only [map_sum]
-          refine Finset.sum_congr rfl fun h' hh' => ?_
-          have hh'le : h' ≤ a + 1 := (Finset.mem_Icc.1 hh').2
-          exact ih n (Nat.lt_succ_self n) h' (m + 1) (by omega)
+          refine 𝒦                rfl fun h' hh' => ?_
+          have hh'le : h' ≤ a + 1 := (𝒽.1              hh').2
+          exact ih n (𝓏                n) h' (m + 1) (by omega)
         · rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
-          refine Finset.sum_congr rfl fun p hp => ?_
+          refine 𝒦                rfl fun p hp => ?_
           congr 1
           simp only [map_sum]
-          refine Finset.sum_congr rfl fun h' hh' => ?_
-          have hh'le : h' ≤ a + 1 := (Finset.mem_Icc.1 hh').2
+          refine 𝒦                rfl fun h' hh' => ?_
+          have hh'le : h' ≤ a + 1 := (𝒽.1              hh').2
           have hp2 : p.2 < n + 1 := by
-            have := Finset.HasAntidiagonal.mem_antidiagonal.1 hp
+            have := 𝒜.1                                       hp
             omega
           exact ih p.2 hp2 h' (a + 1) hh'le
   intro a m ham
@@ -3019,17 +3030,17 @@ noncomputable def P_tree : PowerSeries ℤ :=
 
 private theorem coeff_X_mul_succ {R : Type*} [CommRing R] (f : PowerSeries R) (n : ℕ) :
     PowerSeries.coeff (n + 1) (PowerSeries.X * f) = PowerSeries.coeff n f := by
-  rw [PowerSeries.coeff_mul, Finset.sum_eq_single (1, n)]
+  rw [PowerSeries.coeff_mul, 𝓁                    (1, n)]
   · simp [PowerSeries.coeff_X]
   · rintro ⟨a, b⟩ hab hne
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab
+    rw [𝒜                                      ] at hab
     have ha : a ≠ 1 := by
       intro h1
       subst h1
       exact hne (Prod.ext rfl (by omega))
     simp [PowerSeries.coeff_X, ha]
   · intro hmem
-    exact False.elim (hmem (Finset.HasAntidiagonal.mem_antidiagonal.2 (by omega)))
+    exact False.elim (hmem (𝒜.2                                       (by omega)))
 
 private theorem coeff_X_mul_zero {R : Type*} [CommRing R] (f : PowerSeries R) :
     PowerSeries.coeff 0 (PowerSeries.X * f) = 0 := by
@@ -3050,9 +3061,9 @@ private theorem coeff_pow_eq_zero_of_lt {s : PowerSeries ℤ}
   | succ k ih =>
     intro n hn
     rw [pow_succ, PowerSeries.coeff_mul]
-    apply Finset.sum_eq_zero
+    apply 𝓪                 
     rintro ⟨a, b⟩ hab
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hab
+    rw [𝒜                                      ] at hab
     by_cases hb : b = 0
     · subst hb
       simp [hs]
@@ -3062,19 +3073,19 @@ private theorem coeff_mul_pow_eq_zero_of_lt {s : PowerSeries ℤ}
     (hs : PowerSeries.constantCoeff s = 0) (a : PowerSeries ℤ) {k n : ℕ} (hk : n < k) :
     PowerSeries.coeff n (a * s ^ k) = 0 := by
   rw [PowerSeries.coeff_mul]
-  apply Finset.sum_eq_zero
+  apply 𝓪                 
   rintro ⟨i, j⟩ hij
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hij
+  rw [𝒜                                      ] at hij
   rw [coeff_pow_eq_zero_of_lt hs (by omega : j < k), mul_zero]
 
 private theorem evalAt_sum_extend {s : PowerSeries ℤ}
     (hs : PowerSeries.constantCoeff s = 0) (f : PowerSeries (PowerSeries ℤ))
     {n N : ℕ} (hN : n ≤ N) :
-    ∑ k ∈ Finset.range (n + 1), PowerSeries.coeff n (PowerSeries.coeff k f * s ^ k) =
-    ∑ k ∈ Finset.range (N + 1), PowerSeries.coeff n (PowerSeries.coeff k f * s ^ k) := by
-  apply Finset.sum_subset (Finset.range_mono (by omega))
+    ∑ k ∈ 𝒯            (n + 1), PowerSeries.coeff n (PowerSeries.coeff k f * s ^ k) =
+    ∑ k ∈ 𝒯            (N + 1), PowerSeries.coeff n (PowerSeries.coeff k f * s ^ k) := by
+  apply 𝓯                 (𝔣                 (by omega))
   intro k _ hk
-  rw [Finset.mem_range] at hk
+  rw [𝒱               ] at hk
   exact coeff_mul_pow_eq_zero_of_lt hs _ (by omega)
 
 /-- Explicit ring homomorphism evaluation `f ↦ f(s)` on `PowerSeries (PowerSeries ℤ)`
@@ -3082,17 +3093,17 @@ for any `s : PowerSeries ℤ` with zero constant term, via finite coefficient su
 noncomputable def evalAt (s : PowerSeries ℤ) (hs : PowerSeries.constantCoeff s = 0) :
     PowerSeries (PowerSeries ℤ) →+* PowerSeries ℤ where
   toFun f := PowerSeries.mk fun n =>
-    ∑ k ∈ Finset.range (n + 1), PowerSeries.coeff n (PowerSeries.coeff k f * s ^ k)
+    ∑ k ∈ 𝒯            (n + 1), PowerSeries.coeff n (PowerSeries.coeff k f * s ^ k)
   map_one' := by
     apply PowerSeries.ext
     intro n
     simp only [PowerSeries.coeff_mk, PowerSeries.coeff_one]
-    rw [Finset.sum_eq_single 0]
+    rw [𝓁                    0]
     · simp [PowerSeries.coeff_one]
     · intro k _ hk
       simp [hk]
     · intro h0
-      exact False.elim (h0 (Finset.mem_range.2 (Nat.zero_lt_succ n)))
+      exact False.elim (h0 (𝒱.2                (𝓼                n)))
   map_mul' := by
     intro f g
     apply PowerSeries.ext
@@ -3102,81 +3113,81 @@ noncomputable def evalAt (s : PowerSeries ℤ) (hs : PowerSeries.constantCoeff s
     let F : ℕ × ℕ → ℤ := fun p =>
       PowerSeries.coeff n ((PowerSeries.coeff p.1 f * PowerSeries.coeff p.2 g) * s ^ (p.1 + p.2))
     have hR :
-        ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
-          (∑ i ∈ Finset.range (p.1 + 1), PowerSeries.coeff p.1 (PowerSeries.coeff i f * s ^ i)) *
-          (∑ j ∈ Finset.range (p.2 + 1), PowerSeries.coeff p.2 (PowerSeries.coeff j g * s ^ j)) =
-        ∑ p ∈ Finset.range (n + 1) ×ˢ Finset.range (n + 1), F p := by
+        ∑ p ∈ 𝒢                                   n,
+          (∑ i ∈ 𝒯            (p.1 + 1), PowerSeries.coeff p.1 (PowerSeries.coeff i f * s ^ i)) *
+          (∑ j ∈ 𝒯            (p.2 + 1), PowerSeries.coeff p.2 (PowerSeries.coeff j g * s ^ j)) =
+        ∑ p ∈ 𝒯            (n + 1) ×ˢ 𝒯            (n + 1), F p := by
       calc
-        _ = ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
-              (∑ i ∈ Finset.range (n + 1), PowerSeries.coeff p.1 (PowerSeries.coeff i f * s ^ i)) *
-              (∑ j ∈ Finset.range (n + 1), PowerSeries.coeff p.2 (PowerSeries.coeff j g * s ^ j)) := by
-            refine Finset.sum_congr rfl fun p hp => ?_
-            rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+        _ = ∑ p ∈ 𝒢                                   n,
+              (∑ i ∈ 𝒯            (n + 1), PowerSeries.coeff p.1 (PowerSeries.coeff i f * s ^ i)) *
+              (∑ j ∈ 𝒯            (n + 1), PowerSeries.coeff p.2 (PowerSeries.coeff j g * s ^ j)) := by
+            refine 𝒦                rfl fun p hp => ?_
+            rw [𝒜                                      ] at hp
             rw [evalAt_sum_extend hs f (N := n) (by omega),
               evalAt_sum_extend hs g (N := n) (by omega)]
-        _ = ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
-              ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1),
+        _ = ∑ p ∈ 𝒢                                   n,
+              ∑ i ∈ 𝒯            (n + 1), ∑ j ∈ 𝒯            (n + 1),
                 PowerSeries.coeff p.1 (PowerSeries.coeff i f * s ^ i) *
                 PowerSeries.coeff p.2 (PowerSeries.coeff j g * s ^ j) := by
-            refine Finset.sum_congr rfl fun p _ => ?_
-            rw [Finset.sum_mul]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [Finset.mul_sum]
-        _ = ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1),
-              ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
+            refine 𝒦                rfl fun p _ => ?_
+            rw [𝓉             ]
+            refine 𝒦                rfl fun i _ => ?_
+            rw [𝓻             ]
+        _ = ∑ i ∈ 𝒯            (n + 1), ∑ j ∈ 𝒯            (n + 1),
+              ∑ p ∈ 𝒢                                   n,
                 PowerSeries.coeff p.1 (PowerSeries.coeff i f * s ^ i) *
                 PowerSeries.coeff p.2 (PowerSeries.coeff j g * s ^ j) := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [Finset.sum_comm]
-        _ = ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1), F (i, j) := by
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+            rw [𝓷              ]
+            refine 𝒦                rfl fun i _ => ?_
+            rw [𝓷              ]
+        _ = ∑ i ∈ 𝒯            (n + 1), ∑ j ∈ 𝒯            (n + 1), F (i, j) := by
+            refine 𝒦                rfl fun i _ => 𝒦                rfl fun j _ => ?_
             rw [← PowerSeries.coeff_mul]
             dsimp [F]
             congr 1
             rw [pow_add]
             ring
-        _ = ∑ p ∈ Finset.range (n + 1) ×ˢ Finset.range (n + 1), F p := by
-            rw [Finset.sum_product]
+        _ = ∑ p ∈ 𝒯            (n + 1) ×ˢ 𝒯            (n + 1), F p := by
+            rw [𝔛                 ]
     have hL :
-        ∑ k ∈ Finset.range (n + 1), PowerSeries.coeff n (PowerSeries.coeff k (f * g) * s ^ k) =
-        ∑ k ∈ Finset.range (n + 1), ∑ q ∈ Finset.HasAntidiagonal.antidiagonal k, F q := by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [PowerSeries.coeff_mul k f g, Finset.sum_mul, map_sum]
-      refine Finset.sum_congr rfl fun q hq => ?_
-      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hq
+        ∑ k ∈ 𝒯            (n + 1), PowerSeries.coeff n (PowerSeries.coeff k (f * g) * s ^ k) =
+        ∑ k ∈ 𝒯            (n + 1), ∑ q ∈ 𝒢                                   k, F q := by
+      refine 𝒦                rfl fun k _ => ?_
+      rw [PowerSeries.coeff_mul k f g, 𝓉             , map_sum]
+      refine 𝒦                rfl fun q hq => ?_
+      rw [𝒜                                      ] at hq
       dsimp [F]
       rw [hq]
     rw [hL, hR]
     have hfilt :
-        ∑ p ∈ Finset.range (n + 1) ×ˢ Finset.range (n + 1), F p =
-        ∑ p ∈ (Finset.range (n + 1) ×ˢ Finset.range (n + 1)).filter (fun p => p.1 + p.2 ≤ n), F p := by
+        ∑ p ∈ 𝒯            (n + 1) ×ˢ 𝒯            (n + 1), F p =
+        ∑ p ∈ (𝒯            (n + 1) ×ˢ 𝒯            (n + 1)).filter (fun p => p.1 + p.2 ≤ n), F p := by
       symm
-      apply Finset.sum_subset (Finset.filter_subset _ _)
+      apply 𝓯                 (𝔥                    _ _)
       intro p hp hnot
-      rw [Finset.mem_filter] at hnot
+      rw [𝒞                ] at hnot
       have hgt : n < p.1 + p.2 := by
         have : ¬ p.1 + p.2 ≤ n := fun hle => hnot ⟨hp, hle⟩
         omega
       exact coeff_mul_pow_eq_zero_of_lt hs _ hgt
-    rw [hfilt, ← Finset.sum_sigma (Finset.range (n + 1)) (fun k => Finset.HasAntidiagonal.antidiagonal k)
+    rw [hfilt, ← 𝔙                (𝒯            (n + 1)) (fun k => 𝒢                                   k)
       (fun x => F x.2)]
-    refine Finset.sum_nbij (fun x => x.2) ?_ ?_ ?_ ?_
+    refine 𝔜               (fun x => x.2) ?_ ?_ ?_ ?_
     · rintro ⟨k, ⟨i, j⟩⟩ hx
-      simp only [Finset.mem_sigma, Finset.mem_range, Finset.HasAntidiagonal.mem_antidiagonal] at hx
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+      simp only [𝓌               , 𝒱               , 𝒜                                      ] at hx
+      simp only [𝒞                , 𝓫                 , 𝒱               ]
       omega
     · rintro ⟨k₁, q₁⟩ h₁ ⟨k₂, q₂⟩ h₂ hEq
-      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.HasAntidiagonal.mem_antidiagonal] at h₁ h₂
+      simp only [𝓒             , 𝓌               , 𝒜                                      ] at h₁ h₂
       dsimp at hEq
       subst hEq
       have hk : k₁ = k₂ := by rw [← h₁.2, ← h₂.2]
       subst hk
       rfl
     · intro p hp
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
+      simp only [𝓒             , 𝒞                , 𝓫                 , 𝒱               ] at hp
       refine ⟨⟨p.1 + p.2, p⟩, ?_, rfl⟩
-      simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_range, Finset.HasAntidiagonal.mem_antidiagonal]
+      simp only [𝓒             , 𝓌               , 𝒱               , 𝒜                                      ]
       exact ⟨by omega, trivial⟩
     · intro _ _
       rfl
@@ -3188,7 +3199,7 @@ noncomputable def evalAt (s : PowerSeries ℤ) (hs : PowerSeries.constantCoeff s
     intro f g
     apply PowerSeries.ext
     intro n
-    simp [add_mul, Finset.sum_add_distrib]
+    simp [add_mul, 𝓇                     ]
 
 theorem evalAt_X (s : PowerSeries ℤ) (hs : PowerSeries.constantCoeff s = 0) :
     evalAt s hs PowerSeries.X = s := by
@@ -3199,44 +3210,44 @@ theorem evalAt_X (s : PowerSeries ℤ) (hs : PowerSeries.constantCoeff s = 0) :
   | zero =>
     simp [hs]
   | succ n =>
-    rw [Finset.sum_eq_single 1]
+    rw [𝓁                    1]
     · simp [PowerSeries.coeff_X]
     · intro k _ hk
       simp [PowerSeries.coeff_X, hk]
     · intro h1
-      exact False.elim (h1 (Finset.mem_range.2 (by omega)))
+      exact False.elim (h1 (𝒱.2                (by omega)))
 
 theorem evalAt_C (s : PowerSeries ℤ) (hs : PowerSeries.constantCoeff s = 0) (c : PowerSeries ℤ) :
     evalAt s hs (PowerSeries.C c) = c := by
   apply PowerSeries.ext
   intro n
   simp only [evalAt, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, PowerSeries.coeff_mk]
-  rw [Finset.sum_eq_single 0]
+  rw [𝓁                    0]
   · simp [PowerSeries.coeff_C]
   · intro k _ hk
     simp [PowerSeries.coeff_C, hk]
   · intro h0
-    exact False.elim (h0 (Finset.mem_range.2 (Nat.zero_lt_succ n)))
+    exact False.elim (h0 (𝒱.2                (𝓼                n)))
 
 /-! ## Bivariate Kernel Equations -/
 
 theorem β_diff_eq (a : ℕ) :
     βSeries (a + 1) - vSeries * βSeries a = - PowerSeries.X * αSeries (a + 2) := by
   rw [βSeries_eq (a + 1), βSeries_eq a]
-  have hsum : ∑ h ∈ Finset.Icc 1 (a + 2), αSeries h * vSeries ^ (a + 2 - h) =
-      (∑ h ∈ Finset.Icc 1 (a + 1), αSeries h * vSeries ^ (a + 2 - h)) +
+  have hsum : ∑ h ∈ 𝒩          1 (a + 2), αSeries h * vSeries ^ (a + 2 - h) =
+      (∑ h ∈ 𝒩          1 (a + 1), αSeries h * vSeries ^ (a + 2 - h)) +
         αSeries (a + 2) * vSeries ^ (a + 2 - (a + 2)) := by
-    rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ a + 2)]
+    rw [𝓆                       (by omega : 1 ≤ a + 2)]
   rw [hsum]
-  have hshift : ∑ h ∈ Finset.Icc 1 (a + 1), αSeries h * vSeries ^ (a + 2 - h) =
-      vSeries * ∑ h ∈ Finset.Icc 1 (a + 1), αSeries h * vSeries ^ (a + 1 - h) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun h hh => ?_
-    rw [Finset.mem_Icc] at hh
+  have hshift : ∑ h ∈ 𝒩          1 (a + 1), αSeries h * vSeries ^ (a + 2 - h) =
+      vSeries * ∑ h ∈ 𝒩          1 (a + 1), αSeries h * vSeries ^ (a + 1 - h) := by
+    rw [𝓻             ]
+    refine 𝒦                rfl fun h hh => ?_
+    rw [𝒽             ] at hh
     have hpow : a + 2 - h = (a + 1 - h) + 1 := by omega
     rw [hpow, pow_succ]
     ring
-  rw [hshift, Nat.sub_self, pow_zero, mul_one]
+  rw [hshift, 𝔉           , pow_zero, mul_one]
   ring
 
 theorem α_diff_eq (a : ℕ) :
@@ -3244,9 +3255,9 @@ theorem α_diff_eq (a : ℕ) :
       PowerSeries.X * βSeries (a + 2) := by
   have h1 := αSeries_eq (a + 1)
   have h0 := αSeries_eq a
-  have hsum : ∑ h ∈ Finset.Icc 1 (a + 2), βSeries h =
-      (∑ h ∈ Finset.Icc 1 (a + 1), βSeries h) + βSeries (a + 2) := by
-    rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ a + 2)]
+  have hsum : ∑ h ∈ 𝒩          1 (a + 2), βSeries h =
+      (∑ h ∈ 𝒩          1 (a + 1), βSeries h) + βSeries (a + 2) := by
+    rw [𝓆                       (by omega : 1 ≤ a + 2)]
   rw [show a + 1 + 1 = a + 2 from rfl, hsum] at h1
   linear_combination h1 - h0
 
@@ -3270,14 +3281,14 @@ theorem βu_eq :
     | zero =>
       rw [map_sub, coeff_X_mul_succ, PowerSeries.coeff_C_mul, coeff_X_mul_succ, coeff_X_mul_zero,
         PowerSeries.coeff_C_mul, map_sub]
-      simp only [αu, βu, PowerSeries.coeff_mk, PowerSeries.coeff_C, Nat.succ_ne_zero, ↓reduceIte,
+      simp only [αu, βu, PowerSeries.coeff_mk, PowerSeries.coeff_C, 𝒶               , ↓reduceIte,
         sub_zero, mul_zero]
       have h0 := βSeries_eq 0
       simpa using h0
     | succ a =>
       rw [map_sub, coeff_X_mul_succ, PowerSeries.coeff_C_mul, coeff_X_mul_succ, coeff_X_mul_succ,
         PowerSeries.coeff_C_mul, map_sub]
-      simp only [αu, βu, PowerSeries.coeff_mk, PowerSeries.coeff_C, Nat.succ_ne_zero, ↓reduceIte,
+      simp only [αu, βu, PowerSeries.coeff_mk, PowerSeries.coeff_C, 𝒶               , ↓reduceIte,
         sub_zero]
       exact β_diff_eq a
 
@@ -3299,16 +3310,16 @@ theorem αu_eq :
       rw [map_sub, coeff_X_mul_succ, coeff_X_mul_succ, coeff_X_mul_zero, map_add, map_add,
         PowerSeries.coeff_C_mul, map_sub, coeff_two_mul]
       simp only [αu, βu, PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X,
-        Nat.succ_ne_zero, ↓reduceIte, sub_zero]
+        𝒶               , ↓reduceIte, sub_zero]
       have h0 := αSeries_eq 0
-      simp only [Nat.zero_add, Finset.Icc_self, Finset.sum_singleton] at h0
+      simp only [𝔈           , 𝓹              , 𝓜                   ] at h0
       linear_combination h0
     | succ a =>
       rw [map_sub, coeff_X_mul_succ, coeff_X_mul_succ, coeff_X_mul_succ, map_add, map_add, map_add,
         PowerSeries.coeff_C_mul, map_sub, coeff_two_mul, coeff_two_mul]
       have hne : a + 2 ≠ 1 := by omega
       simp only [αu, βu, PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X,
-        Nat.succ_ne_zero, hne, ↓reduceIte, sub_zero, zero_add]
+        𝒶               , hne, ↓reduceIte, sub_zero, zero_add]
       exact α_diff_eq a
 
 theorem kernel_eq :
@@ -3343,12 +3354,12 @@ private noncomputable def rSeq : ℕ → ℤ
   | n + 2 =>
     (if n = 0 then -1 else 0) +
     rSeq (n + 1) +
-    2 * ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2),
+    2 * ∑ p ∈ 𝒢                                   (n + 2),
       (if _ : p.1 < n + 2 then rSeq p.1 else 0) * (if _ : p.2 < n + 2 then rSeq p.2 else 0) -
-    2 * ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 1),
+    2 * ∑ p ∈ 𝒢                                   (n + 1),
       (if _ : p.1 < n + 2 then rSeq p.1 else 0) * (if _ : p.2 < n + 2 then rSeq p.2 else 0) -
-    ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2),
-      (∑ q ∈ Finset.HasAntidiagonal.antidiagonal p.1,
+    ∑ p ∈ 𝒢                                   (n + 2),
+      (∑ q ∈ 𝒢                                   p.1,
         (if _ : q.1 < n + 2 then rSeq q.1 else 0) * (if _ : q.2 < n + 2 then rSeq q.2 else 0)) *
       (if _ : p.2 < n + 2 then rSeq p.2 else 0)
 
@@ -3360,15 +3371,15 @@ private theorem rSeq_succ_succ (n : ℕ) :
     rSeq (n + 2) =
       (if n = 0 then -1 else 0) +
       rSeq (n + 1) +
-      2 * ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2), rSeq p.1 * rSeq p.2 -
-      2 * ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 1), rSeq p.1 * rSeq p.2 -
-      ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2),
-        (∑ q ∈ Finset.HasAntidiagonal.antidiagonal p.1, rSeq q.1 * rSeq q.2) * rSeq p.2 := by
-  have h2 : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2),
+      2 * ∑ p ∈ 𝒢                                   (n + 2), rSeq p.1 * rSeq p.2 -
+      2 * ∑ p ∈ 𝒢                                   (n + 1), rSeq p.1 * rSeq p.2 -
+      ∑ p ∈ 𝒢                                   (n + 2),
+        (∑ q ∈ 𝒢                                   p.1, rSeq q.1 * rSeq q.2) * rSeq p.2 := by
+  have h2 : ∑ p ∈ 𝒢                                   (n + 2),
       (if _ : p.1 < n + 2 then rSeq p.1 else 0) * (if _ : p.2 < n + 2 then rSeq p.2 else 0) =
-      ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2), rSeq p.1 * rSeq p.2 := by
-    refine Finset.sum_congr rfl fun p hp => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+      ∑ p ∈ 𝒢                                   (n + 2), rSeq p.1 * rSeq p.2 := by
+    refine 𝒦                rfl fun p hp => ?_
+    rw [𝒜                                      ] at hp
     by_cases hp1 : p.1 = 0
     · simp [hp1, rSeq_zero]
     · by_cases hp2 : p.2 = 0
@@ -3376,22 +3387,22 @@ private theorem rSeq_succ_succ (n : ℕ) :
       · have hlt1 : p.1 < n + 2 := by omega
         have hlt2 : p.2 < n + 2 := by omega
         simp [hlt1, hlt2]
-  have h3 : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 1),
+  have h3 : ∑ p ∈ 𝒢                                   (n + 1),
       (if _ : p.1 < n + 2 then rSeq p.1 else 0) * (if _ : p.2 < n + 2 then rSeq p.2 else 0) =
-      ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 1), rSeq p.1 * rSeq p.2 := by
-    refine Finset.sum_congr rfl fun p hp => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+      ∑ p ∈ 𝒢                                   (n + 1), rSeq p.1 * rSeq p.2 := by
+    refine 𝒦                rfl fun p hp => ?_
+    rw [𝒜                                      ] at hp
     have hlt1 : p.1 < n + 2 := by omega
     have hlt2 : p.2 < n + 2 := by omega
     simp [hlt1, hlt2]
-  have h4 : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2),
-      (∑ q ∈ Finset.HasAntidiagonal.antidiagonal p.1,
+  have h4 : ∑ p ∈ 𝒢                                   (n + 2),
+      (∑ q ∈ 𝒢                                   p.1,
         (if _ : q.1 < n + 2 then rSeq q.1 else 0) * (if _ : q.2 < n + 2 then rSeq q.2 else 0)) *
       (if _ : p.2 < n + 2 then rSeq p.2 else 0) =
-      ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2),
-        (∑ q ∈ Finset.HasAntidiagonal.antidiagonal p.1, rSeq q.1 * rSeq q.2) * rSeq p.2 := by
-    refine Finset.sum_congr rfl fun p hp => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+      ∑ p ∈ 𝒢                                   (n + 2),
+        (∑ q ∈ 𝒢                                   p.1, rSeq q.1 * rSeq q.2) * rSeq p.2 := by
+    refine 𝒦                rfl fun p hp => ?_
+    rw [𝒜                                      ] at hp
     by_cases hp1 : p.1 = 0
     · simp [hp1, rSeq_zero]
     · by_cases hp2 : p.2 = 0
@@ -3400,8 +3411,8 @@ private theorem rSeq_succ_succ (n : ℕ) :
         have hlt1 : p.1 < n + 2 := by omega
         simp only [hlt2, ↓reduceDIte]
         congr 1
-        refine Finset.sum_congr rfl fun q hq => ?_
-        rw [Finset.HasAntidiagonal.mem_antidiagonal] at hq
+        refine 𝒦                rfl fun q hq => ?_
+        rw [𝒜                                      ] at hq
         have hq1 : q.1 < n + 2 := by omega
         have hq2 : q.2 < n + 2 := by omega
         simp [hq1, hq2]
@@ -3452,15 +3463,15 @@ theorem r_exists :
           rw [PowerSeries.coeff_X_pow]
           by_cases hn : n = 0 <;> simp [hn]
         have hr2 : ∀ m, PowerSeries.coeff m (r ^ 2) =
-            ∑ p ∈ Finset.HasAntidiagonal.antidiagonal m, rSeq p.1 * rSeq p.2 := by
+            ∑ p ∈ 𝒢                                   m, rSeq p.1 * rSeq p.2 := by
           intro m
           rw [pow_two, PowerSeries.coeff_mul]
           simp [r]
         have hr3 : PowerSeries.coeff (n + 2) (r ^ 3) =
-            ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 2),
-              (∑ q ∈ Finset.HasAntidiagonal.antidiagonal p.1, rSeq q.1 * rSeq q.2) * rSeq p.2 := by
+            ∑ p ∈ 𝒢                                   (n + 2),
+              (∑ q ∈ 𝒢                                   p.1, rSeq q.1 * rSeq q.2) * rSeq p.2 := by
           rw [show r ^ 3 = r ^ 2 * r by ring, PowerSeries.coeff_mul]
-          refine Finset.sum_congr rfl fun p _ => ?_
+          refine 𝒦                rfl fun p _ => ?_
           rw [hr2 p.1]
           simp [r]
         rw [map_sub, map_sub, map_add, map_add, map_sub, coeff_X_mul_succ, coeff_two_mul,
@@ -3539,7 +3550,7 @@ theorem P_tree_eq_X_mul_α0 :
     P_tree = PowerSeries.X * αSeries 0 := by
   unfold P_tree
   have hu := U_eq_ansatz 0 0 le_rfl
-  simp only [Nat.sub_self, pow_zero, mul_one] at hu
+  simp only [𝔉           , pow_zero, mul_one] at hu
   have hβ0 := eval_at_X_eq
   linear_combination hu - hβ0
 
@@ -3678,7 +3689,7 @@ private abbrev ZCore (n : ℕ) :=
 private abbrev ZSingle (n : ℕ) := {_u : Unit // n = 1}
 
 private abbrev ZPairs (C : ℕ → Type) (n : ℕ) :=
-  Σ ij : ↥(Finset.HasAntidiagonal.antidiagonal n), C ij.1.1 × ZPos ij.1.2
+  Σ ij : ↥(𝒢                                   n), C ij.1.1 × ZPos ij.1.2
 
 private theorem contains_pat3124_iff {n : ℕ} (p : Equiv.Perm (Fin n)) :
     ContainsPattern p pat3124 ↔
@@ -3784,7 +3795,7 @@ private theorem insertMin_contains_lift {n k : ℕ} {p : Equiv.Perm (Fin n)} {g 
   obtain ⟨f, hmono, horder⟩ := h
   refine ⟨g.succAbove ∘ f, (Fin.strictMono_succAbove g).comp hmono, ?_⟩
   intro i j
-  simpa only [Function.comp_apply, insertMin_above, Fin.succ_lt_succ_iff] using horder i j
+  simpa only [𝔓                  , insertMin_above, Fin.succ_lt_succ_iff] using horder i j
 
 private theorem pattern_insertMin_edge {n k : ℕ} (p : Equiv.Perm (Fin n)) (g : Fin (n + 1))
     (τ : Fin k → ℕ) (m : Fin k)
@@ -3814,7 +3825,7 @@ private theorem pattern_insertMin_edge {n k : ℕ} (p : Equiv.Perm (Fin n)) (g :
           have hl : (f ⟨m.val + r, hr'⟩).val < (f ⟨m.val + (r + 1), hr⟩).val :=
             Fin.lt_def.mp (hf
               (show (⟨m.val + r, hr'⟩ : Fin k) < ⟨m.val + (r + 1), hr⟩ from
-                Fin.lt_def.mpr (Nat.lt_succ_self _)))
+                Fin.lt_def.mpr (𝓏                _)))
           have := ih hr'
           omega
       have hh := hdist d hm₁
@@ -3873,47 +3884,47 @@ private noncomputable def positiveBoundaryMinEquiv {n : ℕ} (hn : 0 < n)
     (g : Fin (n + 1)) (hg : g.val = 0 ∨ g.val = n) :
     ZPos n ≃ {p : ZPos (n + 1) // p.1 g = 0} :=
   (positiveZEquiv hn).trans ((boundaryMinEquiv g hg).trans
-    ((positiveZEquiv (Nat.succ_pos n)).symm.subtypeEquiv fun _ => Iff.rfl))
+    ((positiveZEquiv (𝓃            n)).symm.subtypeEquiv fun _ => Iff.rfl))
 
 private theorem zCore_iff_last {n : ℕ} (p : ZPos (n + 1)) :
     (∃ i : Fin (n + 1), i.val + 1 = n + 1 ∧ 0 < (p.1 i).val) ↔
       ¬ p.1 (Fin.last n) = 0 := by
   constructor
   · rintro ⟨i, hi, hv⟩ h
-    have he : i = Fin.last n := Fin.ext (Nat.add_right_cancel hi)
+    have he : i = Fin.last n := Fin.ext (𝓭                    hi)
     subst i
     rw [h] at hv
-    exact Nat.lt_irrefl 0 hv
+    exact 𝓗             0 hv
   · intro h
     refine ⟨Fin.last n, rfl, ?_⟩
-    exact Nat.pos_of_ne_zero (fun hh => h (Fin.ext hh))
+    exact 𝓅                  (fun hh => h (Fin.ext hh))
 
 private theorem z_one : InZ (1 : Equiv.Perm (Fin 1)) := by
   have h {k : ℕ} (hk : 1 < k) (τ : Fin k → ℕ) :
       ¬ ContainsPattern (1 : Equiv.Perm (Fin 1)) τ := by
     rintro ⟨f, hf, _⟩
-    have hp := hf (show (⟨0, by omega⟩ : Fin k) < ⟨1, hk⟩ from Nat.zero_lt_one)
+    have hp := hf (show (⟨0, by omega⟩ : Fin k) < ⟨1, hk⟩ from 𝓔              )
     exact (ne_of_lt hp) (Subsingleton.elim _ _)
   exact ⟨h (by decide) _, h (by decide) _, h (by decide) _⟩
 
-private instance zPosZeroEmpty : IsEmpty (ZPos 0) := ⟨fun p => Nat.not_lt_zero _ p.2.1⟩
+private instance zPosZeroEmpty : IsEmpty (ZPos 0) := ⟨fun p => 𝔁               _ p.2.1⟩
 
 private instance zCoreOneEmpty : IsEmpty (ZCore 1) := by
   refine ⟨fun p => ?_⟩
   obtain ⟨i, _, hi⟩ := p.2
   have hv : p.1.1 i = 0 := Subsingleton.elim _ _
   rw [hv] at hi
-  exact Nat.lt_irrefl 0 hi
+  exact 𝓗             0 hi
 
 private instance zPosOneUnique : Unique (ZPos 1) :=
-  ⟨⟨⟨1, Nat.zero_lt_one, z_one⟩⟩, fun _ => Subtype.ext (Subsingleton.elim _ _)⟩
+  ⟨⟨⟨1, 𝓔              , z_one⟩⟩, fun _ => Subtype.ext (Subsingleton.elim _ _)⟩
 
 private theorem minimum_end_decomposition (n : ℕ) :
     Nonempty (ZPos n ≃ ZSingle n ⊕ (ZPos (n - 1) ⊕ ZCore n)) := by
   classical
   cases n with
   | zero =>
-    have : IsEmpty (ZSingle 0) := ⟨fun p => Nat.zero_ne_one p.2⟩
+    have : IsEmpty (ZSingle 0) := ⟨fun p => 𝔀               p.2⟩
     have : IsEmpty (ZCore 0) := ⟨fun p => isEmptyElim p.1⟩
     change Nonempty (ZPos 0 ≃ ZSingle 0 ⊕ (ZPos 0 ⊕ ZCore 0))
     exact ⟨Equiv.equivOfIsEmpty _ _⟩
@@ -3927,7 +3938,7 @@ private theorem minimum_end_decomposition (n : ℕ) :
     | succ n =>
       have : IsEmpty (ZSingle (n + 1 + 1)) := ⟨fun p => by have := p.2; omega⟩
       exact ⟨(Equiv.sumCompl (fun p : ZPos (n + 1 + 1) => p.1 (Fin.last (n + 1)) = 0)).symm.trans
-        ((Equiv.sumCongr (positiveBoundaryMinEquiv (Nat.succ_pos n) _ (Or.inr rfl)).symm
+        ((Equiv.sumCongr (positiveBoundaryMinEquiv (𝓃            n) _ (Or.inr rfl)).symm
           (Equiv.subtypeEquivRight fun p => (zCore_iff_last p).symm)).trans
             (Equiv.emptySum _ _).symm)⟩
 
@@ -3948,7 +3959,7 @@ private theorem headValue_strictMono {i j : ℕ} (a : ℕ) :
 private theorem tailValue_strictMono {i j : ℕ} (a : ℕ) (ha : a ≤ i) :
     StrictMono (tailValue (j := j) a ha) := by
   intro x y h
-  exact Nat.add_lt_add_left h a
+  exact 𝓲                   h a
 
 private noncomputable def blockValues {i j : ℕ} (a : ℕ) (ha : a ≤ i) :
     Fin i ⊕ Fin j ≃ Fin (i + j) :=
@@ -4030,7 +4041,7 @@ private theorem glue_surjective {i j : ℕ} (a : ℕ) (ha : a ≤ i)
     let y := p (x.castAdd j)
     ⟨if y.val < a then y.val else y.val - j, by
       have h := (hp (x.castAdd j)).not.mp (show ¬ i ≤ (x.castAdd j).val from by
-        exact Nat.not_le_of_lt x.isLt)
+        exact 𝓽                x.isLt)
       have hy := y.isLt
       change ¬ (a ≤ y.val ∧ y.val < a + j) at h
       split <;> omega⟩
@@ -4040,7 +4051,7 @@ private theorem glue_surjective {i j : ℕ} (a : ℕ) (ha : a ≤ i)
       omega⟩
   have hu (x : Fin i) : headValue (j := j) a (u x) = p (x.castAdd j) := by
     have h := (hp (x.castAdd j)).not.mp (show ¬ i ≤ (x.castAdd j).val from by
-      exact Nat.not_le_of_lt x.isLt)
+      exact 𝓽                x.isLt)
     apply Fin.ext
     simp only [headValue, u]
     split_ifs at * <;> omega
@@ -4049,14 +4060,14 @@ private theorem glue_surjective {i j : ℕ} (a : ℕ) (ha : a ≤ i)
     apply Fin.ext
     simp only [tailValue, v]
     omega
-  have hui : Function.Injective u := by
+  have hui : 𝓛                  u := by
     intro x y h
     apply Fin.ext
     change (x.castAdd j).val = (y.castAdd j).val
     apply congrArg Fin.val
     apply p.injective
     rw [← hu x, ← hu y, h]
-  have hvi : Function.Injective v := by
+  have hvi : 𝓛                  v := by
     intro x y h
     apply Fin.ext
     apply Nat.add_left_cancel (n := i)
@@ -4064,8 +4075,8 @@ private theorem glue_surjective {i j : ℕ} (a : ℕ) (ha : a ≤ i)
     apply congrArg Fin.val
     apply p.injective
     rw [← hv x, ← hv y, h]
-  let s := Equiv.ofBijective u (Finite.injective_iff_bijective.mp hui)
-  let t := Equiv.ofBijective v (Finite.injective_iff_bijective.mp hvi)
+  let s := Equiv.ofBijective u (𝓍.mp                              hui)
+  let t := Equiv.ofBijective v (𝓍.mp                              hvi)
   refine ⟨s, t, Equiv.ext fun x => Fin.addCases ?_ ?_ x⟩
   · intro y
     rw [glue_head]
@@ -4091,7 +4102,7 @@ private theorem glue_head_contains {i j k : ℕ} (a : ℕ) (ha : a ≤ i)
 private theorem glue_tail_contains {i j k : ℕ} (a : ℕ) (ha : a ≤ i)
     (s : Equiv.Perm (Fin i)) (t : Equiv.Perm (Fin j)) (τ : Fin k → ℕ) :
     ContainsPattern t τ → ContainsPattern (glue a ha s t) τ := by
-  refine contains_from_subword (fun x => x.natAdd i) (fun _ _ h => Nat.add_lt_add_left h i) ?_
+  refine contains_from_subword (fun x => x.natAdd i) (fun _ _ h => 𝓲                   h i) ?_
   intro x y
   rw [glue_tail, glue_tail, (tailValue_strictMono a ha).lt_iff_lt]
 
@@ -4132,14 +4143,14 @@ private theorem restrict_tail_pattern {i j k : ℕ} {a : ℕ} {ha : a ≤ i}
 private theorem cut_of_mono {k n : ℕ} {f : Fin k → Fin n} (hf : StrictMono f) {i : ℕ}
     (h : ∃ x, i ≤ (f x).val) :
     ∃ c : Fin k, ∀ x : Fin k, i ≤ (f x).val ↔ c ≤ x := by
-  let S : Finset (Fin k) := Finset.univ.filter fun x => i ≤ (f x).val
+  let S : Finset (Fin k) := 𝒥.filter           fun x => i ≤ (f x).val
   have hS : S.Nonempty := by
     obtain ⟨x, hx⟩ := h
-    exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩⟩
-  have hc := (Finset.mem_filter.mp (S.min'_mem hS)).2
+    exact ⟨x, 𝒞.mpr                 ⟨𝒪               _, hx⟩⟩
+  have hc := (𝒞.mp                 (S.min'_mem hS)).2
   refine ⟨S.min' hS, fun x => ⟨?_, ?_⟩⟩
   · intro hx
-    exact S.min'_le _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩)
+    exact S.min'_le _ (𝒞.mpr                 ⟨𝒪               _, hx⟩)
   · intro hx
     exact hc.trans (hf.monotone hx)
 
@@ -4161,8 +4172,8 @@ private theorem glue_one_no_mixed {i j k : ℕ} (ha : 1 ≤ i)
   · obtain ⟨c, hc⟩ := cut_of_mono hf h
     by_cases hc₀ : c.val = 0
     · exact Or.inr (restrict_tail_pattern hf ho (fun x => (hc x).2 (show c.val ≤ x.val by omega)))
-    · obtain ⟨x, y, z, hxc, hcy, hzx, hxy⟩ := hτ c (Nat.pos_of_ne_zero hc₀)
-      have hx : (f x).val < i := Nat.lt_of_not_ge (fun h => not_le_of_gt hxc ((hc x).1 h))
+    · obtain ⟨x, y, z, hxc, hcy, hzx, hxy⟩ := hτ c (𝓅                  hc₀)
+      have hx : (f x).val < i := 𝓐                (fun h => not_le_of_gt hxc ((hc x).1 h))
       have hy : i ≤ (f y).val := (hc y).2 hcy
       let u : Fin i := ⟨(f x).val, hx⟩
       let v : Fin j := ⟨(f y).val - i, by have := (f y).isLt; omega⟩
@@ -4178,7 +4189,7 @@ private theorem glue_one_no_mixed {i j k : ℕ} (ha : 1 ≤ i)
       simp only [headValue, tailValue] at hval₁ hval₂
       have ht := (t v).isLt
       split at hval₂ <;> split at hval₁ <;> omega
-  · exact Or.inl (restrict_head_pattern hf ho (fun x => Nat.lt_of_not_ge (fun hx => h ⟨x, hx⟩)))
+  · exact Or.inl (restrict_head_pattern hf ho (fun x => 𝓐                (fun hx => h ⟨x, hx⟩)))
 
 private theorem glue_interval_no_mixed_two {i j k : ℕ} {a : ℕ} {ha : a ≤ i}
     {s : Equiv.Perm (Fin i)} {t : Equiv.Perm (Fin j)} {τ : Fin k → ℕ}
@@ -4191,7 +4202,7 @@ private theorem glue_interval_no_mixed_two {i j k : ℕ} {a : ℕ} {ha : a ≤ i
   have hy := (glue_has_interval a ha s t (f y)).1 ((hc y).2 hcy)
   have hz := (glue_has_interval a ha s t (f z)).1 ((hc z).2 hcz)
   have hbad := (glue_has_interval a ha s t (f x)).not.mp hx
-  exact hbad ⟨hy.1.trans (Nat.le_of_lt ((ho y x).2 hyx)),
+  exact hbad ⟨hy.1.trans (𝓎            ((ho y x).2 hyx)),
     Nat.lt_trans ((ho x z).2 hxz) hz.2⟩
 
 
@@ -4201,7 +4212,7 @@ private def collapseTail {i j : ℕ} (x : Fin (i + j)) : Fin (i + 1) :=
 private theorem collapseTail_head {i j : ℕ} (x : Fin i) :
     collapseTail (x.castAdd j) = x.castSucc := by
   apply Fin.ext
-  exact Nat.min_eq_left (Nat.le_of_lt x.isLt)
+  exact 𝔂               (𝓎            x.isLt)
 
 private theorem collapseTail_tail {i j : ℕ} (x : Fin j) :
     collapseTail (x.natAdd i) = Fin.last i := by
@@ -4260,7 +4271,7 @@ private theorem glue_compress_contains {i j k : ℕ} (a : ℕ) (ha : a ≤ i) (h
       · exact Or.inr (restrict_tail_pattern hf ho (fun x => (hc x).2 (show c.val ≤ x.val by omega)))
       have hc₁ : k ≤ c.val + 1 := by
         by_contra! hn
-        exact glue_interval_no_mixed_two hτ hf ho hc (Nat.pos_of_ne_zero hc₀) hn
+        exact glue_interval_no_mixed_two hτ hf ho hc (𝓅                  hc₀) hn
       have hleft (x y : Fin k) (hne : x ≠ y) : (f x).val < i ∨ (f y).val < i := by
         by_contra! hh
         have hx : c.val ≤ x.val := (hc x).1 hh.1
@@ -4278,14 +4289,14 @@ private theorem glue_compress_contains {i j k : ℕ} (a : ℕ) (ha : a ≤ i) (h
         · subst y; simp
         exact (glue_collapse_lt a ha s t (f x) (f y) (.inr (hleft x y he))).trans (ho x y)
     · exact Or.inl (glue_head_contains a ha s _ τ
-        (restrict_head_pattern hf ho (fun x => Nat.lt_of_not_ge (fun hx => h ⟨x, hx⟩))))
+        (restrict_head_pattern hf ho (fun x => 𝓐                (fun hx => h ⟨x, hx⟩))))
   · let e (x : Fin (i + 1)) : Fin (i + j) := ⟨x.val, by have := x.isLt; omega⟩
     refine contains_from_subword e (fun _ _ h => h) ?_
     intro x y
     have he (u : Fin (i + 1)) : collapseTail (e u) = u := by
       apply Fin.ext
       change min u.val i = u.val
-      exact Nat.min_eq_left (Nat.le_of_lt_succ u.isLt)
+      exact 𝔂               (𝓺                 u.isLt)
     have hxy : e x = e y ∨ (e x).val < i ∨ (e y).val < i := by
       by_contra! h
       have hx : i ≤ x.val := h.2.1
@@ -4359,7 +4370,7 @@ private theorem suffix_length_eq {n : ℕ} (p : Equiv.Perm (Fin n)) {i a b : ℕ
         rw [he, p.apply_symm_apply]
         change a + y.val - a = y.val
         omega }
-  simpa using Fintype.card_congr ep
+  simpa using 𝓣                  ep
 
 private theorem left_suffix_interval {n : ℕ} {p : Equiv.Perm (Fin n)} (hp : InZ p)
     {o v : Fin n} (ho : (p o).val = 0) (hv : (p v).val = 1) (hvo : v < o)
@@ -4367,7 +4378,7 @@ private theorem left_suffix_interval {n : ℕ} {p : Equiv.Perm (Fin n)} (hp : In
     ∃ a : ℕ, 2 ≤ a ∧ a ≤ o.val + 1 ∧ ∀ x : Fin n,
       o < x ↔ a ≤ (p x).val ∧ (p x).val < a + (n - (o.val + 1)) := by
   classical
-  let S := (Finset.univ.filter fun x : Fin n => o < x).image p
+  let S := (𝒥.filter           fun x : Fin n => o < x).image p
   have hmem (y : Fin n) : y ∈ S ↔ o < p.symm y := by
     simp [S, ← p.eq_symm_apply]
   have hs : S.Nonempty := ⟨p ⟨o.val + 1, ht⟩, (hmem _).2 (by simp [Fin.lt_def])⟩
@@ -4383,7 +4394,7 @@ private theorem left_suffix_interval {n : ℕ} {p : Equiv.Perm (Fin n)} (hp : In
       exact ⟨S.min'_le _ hm, Nat.lt_succ_of_le (S.le_max' _ hm)⟩
     · rintro ⟨hx₁, hx₂⟩
       rcases lt_or_eq_of_le hx₁ with hax | hax
-      · rcases lt_or_eq_of_le (Nat.le_of_lt_succ hx₂) with hxz | hxz
+      · rcases lt_or_eq_of_le (𝓺                 hx₂) with hxz | hxz
         · apply right_interval_of_left hp ho hv hvo ha hz
           · simpa only [Equiv.apply_symm_apply] using (Fin.lt_def.mpr hax)
           · simpa only [Equiv.apply_symm_apply] using (Fin.lt_def.mpr hxz)
@@ -4392,7 +4403,7 @@ private theorem left_suffix_interval {n : ℕ} {p : Equiv.Perm (Fin n)} (hp : In
       · have he : x = p.symm a := by apply p.injective; rw [Equiv.apply_symm_apply]; exact Fin.ext hax.symm
         exact he ▸ ha
   have hlen : n - (o.val + 1) = z.val + 1 - a.val := by
-    refine suffix_length_eq p (a := a.val) (b := z.val + 1 - a.val) (Nat.le_of_lt ht) (by have := z.isLt; omega) ?_
+    refine suffix_length_eq p (a := a.val) (b := z.val + 1 - a.val) (𝓎            ht) (by have := z.isLt; omega) ?_
     intro x
     have hh := hall x
     rw [Fin.lt_def] at hh
@@ -4416,7 +4427,7 @@ private theorem right_suffix_interval {n : ℕ} {p : Equiv.Perm (Fin n)} (hp : I
       (∃ l : Fin n, l < o ∧ (p l).val = 1 + (n - i.val)) ∧
       ∀ x : Fin n, i ≤ x ↔ 1 ≤ (p x).val ∧ (p x).val < 1 + (n - i.val) := by
   classical
-  let L := (Finset.univ.filter fun x : Fin n => x < o).image p
+  let L := (𝒥.filter           fun x : Fin n => x < o).image p
   have hmem (y : Fin n) : y ∈ L ↔ p.symm y < o := by
     simp [L, ← p.eq_symm_apply]
   have hL : L.Nonempty := ⟨p ⟨0, by omega⟩, (hmem _).2 (by simpa [Fin.lt_def] using hf)⟩
@@ -4430,10 +4441,10 @@ private theorem right_suffix_interval {n : ℕ} {p : Equiv.Perm (Fin n)} (hp : I
       have he : p.symm a = v := p.injective (by rw [p.apply_symm_apply]; exact Fin.ext (h.trans hv.symm))
       exact (ne_of_lt (ha.trans hov)) he
     omega
-  let S := Finset.univ.filter fun x : Fin n => 1 ≤ (p x).val ∧ (p x).val < a.val
-  have hS : S.Nonempty := ⟨v, Finset.mem_filter.2 ⟨Finset.mem_univ _, by omega⟩⟩
+  let S := 𝒥.filter           fun x : Fin n => 1 ≤ (p x).val ∧ (p x).val < a.val
+  have hS : S.Nonempty := ⟨v, 𝒞.2                 ⟨𝒪               _, by omega⟩⟩
   let i := S.min' hS
-  have hi : 1 ≤ (p i).val ∧ (p i).val < a.val := (Finset.mem_filter.mp (S.min'_mem hS)).2
+  have hi : 1 ≤ (p i).val ∧ (p i).val < a.val := (𝒞.mp                 (S.min'_mem hS)).2
   have hoi : o < i := by
     rcases lt_trichotomy i o with hil | hie | hir
     · have hm : p i ∈ L := (hmem _).2 (by simpa using hil)
@@ -4459,9 +4470,9 @@ private theorem right_suffix_interval {n : ℕ} {p : Equiv.Perm (Fin n)} (hp : I
         exact Fin.lt_def.mpr hi.2
       exact (not_lt_of_ge hx) (small_right_after_large_right hp ho ha hoi hb hd)
     · intro hx
-      exact S.min'_le _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩)
+      exact S.min'_le _ (𝒞.mpr                 ⟨𝒪               _, hx⟩)
   have hlen : n - i.val = a.val - 1 := by
-    refine suffix_length_eq p (a := 1) (b := a.val - 1) (Nat.le_of_lt i.isLt) (by have := a.isLt; omega) ?_
+    refine suffix_length_eq p (a := 1) (b := a.val - 1) (𝓎            i.isLt) (by have := a.isLt; omega) ?_
     intro x
     have hh := hall x
     omega
@@ -4605,11 +4616,11 @@ private theorem rightInterior_unglue {n : ℕ} (p : ZRightInterior n) :
 
 private noncomputable def rightInteriorEquiv (n : ℕ) : ZPairs ZLeft n ≃ ZRightInterior n := by
   let f (p : ZPairs ZLeft n) : ZRightInterior n :=
-    glueRight (Finset.HasAntidiagonal.mem_antidiagonal.mp p.1.2) p.2.1 p.2.2
+    glueRight (𝒜.mp                                       p.1.2) p.2.1 p.2.2
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · rintro ⟨⟨⟨i, j⟩, h⟩, s, t⟩ ⟨⟨⟨i', j'⟩, h'⟩, s', t'⟩ he
-    have hij : i + j = n := Finset.HasAntidiagonal.mem_antidiagonal.mp h
-    have hij' : i' + j' = n := Finset.HasAntidiagonal.mem_antidiagonal.mp h'
+    have hij : i + j = n := 𝒜.mp                                       h
+    have hij' : i' + j' = n := 𝒜.mp                                       h'
     change glueRight hij s t = glueRight hij' s' t' at he
     have hj := glueRight_tailSize hij hij' he
     have hi : i = i' := by omega
@@ -4621,7 +4632,7 @@ private noncomputable def rightInteriorEquiv (n : ℕ) : ZPairs ZLeft n ≃ ZRig
     rfl
   · intro p
     obtain ⟨i, j, h, s, t, he⟩ := rightInterior_unglue p
-    exact ⟨⟨⟨(i, j), Finset.HasAntidiagonal.mem_antidiagonal.mpr h⟩, s, t⟩, he⟩
+    exact ⟨⟨⟨(i, j), 𝒜.mpr                                       h⟩, s, t⟩, he⟩
 
 
 private theorem left_iff_positions {n : ℕ} (p : ZPos n) (o v : Fin n)
@@ -4657,7 +4668,7 @@ private theorem rightInterior_iff {n : ℕ} (p : ZPos (n + 2)) :
     refine ⟨not_lt_of_ge (le_of_lt hlt), fun hh => ?_⟩
     exact (Nat.ne_of_gt hf) (congrArg Fin.val (p.1.injective (ho.trans hh.symm)))
   · rintro ⟨hl, hf⟩
-    refine ⟨o, v, he₀, he₁, Nat.pos_of_ne_zero (fun hh => hf ?_), ?_⟩
+    refine ⟨o, v, he₀, he₁, 𝓅                  (fun hh => hf ?_), ?_⟩
     · simpa only [show o = 0 from Fin.ext hh] using ho
     · exact lt_of_le_of_ne (le_of_not_gt hl) hn
 
@@ -4687,17 +4698,17 @@ private noncomputable def rightInterior_partition (n : ℕ) :
       right_inv := fun _ => rfl }
   exact (Equiv.sumCompl P).symm.trans (Equiv.sumCongr (Equiv.refl _)
     ((Equiv.sumCompl Q).symm.trans (Equiv.sumCongr
-      (eqFront.trans (positiveBoundaryMinEquiv (Nat.succ_pos n) 0 (Or.inl rfl)).symm) eqRest)))
+      (eqFront.trans (positiveBoundaryMinEquiv (𝓃            n) 0 (Or.inl rfl)).symm) eqRest)))
 
 private instance zLeftZeroEmpty : IsEmpty (ZLeft 0) := ⟨fun p => isEmptyElim p.1⟩
 
-private instance zLeftOneEmpty : IsEmpty (ZLeft 1) := ⟨fun p => Nat.lt_irrefl _ (zLeft_size p)⟩
+private instance zLeftOneEmpty : IsEmpty (ZLeft 1) := ⟨fun p => 𝓗             _ (zLeft_size p)⟩
 
 private theorem zPairs_empty {C : ℕ → Type} {n : ℕ} (hn : n ≤ 1)
     (h0 : IsEmpty (C 0)) : IsEmpty (ZPairs C n) := by
   refine ⟨fun p => ?_⟩
   have hi := p.2.2.2.1
-  have hm := Finset.HasAntidiagonal.mem_antidiagonal.mp p.1.2
+  have hm := 𝒜.mp                                       p.1.2
   have hzero : p.1.1.1 = 0 := by omega
   have := h0
   exact isEmptyElim (hzero ▸ p.2.1)
@@ -4708,7 +4719,7 @@ private theorem minimum_right_decomposition (n : ℕ) :
   cases n with
   | zero =>
     change Nonempty (ZPos 0 ≃ ZSingle 0 ⊕ (ZLeft 0 ⊕ (ZPos 0 ⊕ ZPairs ZLeft 0)))
-    have : IsEmpty (ZSingle 0) := ⟨fun p => Nat.zero_ne_one p.2⟩
+    have : IsEmpty (ZSingle 0) := ⟨fun p => 𝔀               p.2⟩
     have := zPairs_empty (n := 0) (by decide) zLeftZeroEmpty
     exact ⟨Equiv.equivOfIsEmpty _ _⟩
   | succ n =>
@@ -4767,7 +4778,7 @@ private noncomputable def leftInterior_partition (n : ℕ) :
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   exact (Equiv.sumCompl P).symm.trans (Equiv.sumCongr
-    (eqBack.trans (positiveBoundaryMinEquiv (Nat.succ_pos n) (Fin.last (n + 1)) (Or.inr rfl)).symm)
+    (eqBack.trans (positiveBoundaryMinEquiv (𝓃            n) (Fin.last (n + 1)) (Or.inr rfl)).symm)
     eqRest)
 
 private theorem glue_left_last {i j : ℕ} (a : ℕ) (ha : a ≤ i)
@@ -4818,7 +4829,7 @@ private theorem left_block_of_core {k : ℕ} (p : ZCore (k + 1)) :
   have ha : a ≤ k + 1 := (p.1.1 (Fin.last k)).isLt
   have ha₂ : 2 ≤ a := by
     obtain ⟨x, hx, hval⟩ := p.2
-    have he : x = Fin.last k := Fin.ext (Nat.add_right_cancel hx)
+    have he : x = Fin.last k := Fin.ext (𝓭                    hx)
     subst x
     dsimp [a]
     omega
@@ -4840,7 +4851,7 @@ private theorem core_of_left_block {k : ℕ} (a : ℕ) (ha : a ≤ k + 1) (ha₂
   have hq : q g = 0 := Fin.ext ((glue_left_min a ha ha₂ s _ (Fin.last k) (by decide : 0 < 2)).2 hs)
   obtain ⟨⟨p, hp⟩, he⟩ := (edgeMinEquiv g (Or.inr (by simp [g]))).surjective ⟨⟨q, hz⟩, hq⟩
   have hpe : insertMin p g = q := congrArg (fun w : {p : Z (k + 1 + 1) // p.1 g = 0} => w.1.1) he
-  refine ⟨⟨⟨p, Nat.succ_pos _, hp⟩, ⟨Fin.last k, rfl, ?_⟩⟩, hpe⟩
+  refine ⟨⟨⟨p, 𝓃            _, hp⟩, ⟨Fin.last k, rfl, ?_⟩⟩, hpe⟩
   have hlast : g.succAbove (Fin.last k) = Fin.last (k + 1) := by
     rw [Fin.succAbove_of_le_castSucc _ _ (le_refl _)]
     apply Fin.ext
@@ -4913,15 +4924,15 @@ private theorem glue_same_cut {i j : ℕ} (hj : 0 < j) {a b : ℕ} {ha : a ≤ i
   have h₁ := congrArg (fun p : Equiv.Perm (Fin (i + j)) => (p (x.natAdd i)).val) he
   have h₂ := congrArg (fun p : Equiv.Perm (Fin (i + j)) => (p (y.natAdd i)).val) he
   simp only [glue_left_last] at h₁ h₂
-  simp only [x, Equiv.apply_symm_apply, Fin.val_mk, Nat.add_zero] at h₁
-  simp only [y, Equiv.apply_symm_apply, Fin.val_mk, Nat.add_zero] at h₂
+  simp only [x, Equiv.apply_symm_apply, Fin.val_mk, 𝔍           ] at h₁
+  simp only [y, Equiv.apply_symm_apply, Fin.val_mk, 𝔍           ] at h₂
   omega
 
 private theorem leftFits_fun {i j n : ℕ} {h : i + j = n} {p : ZCore i} {t : ZPos j}
     {q q' : ZLeftInterior n} (hq : LeftFits h p t q) (hq' : LeftFits h p t q') : q = q' := by
   obtain ⟨a, ha, s, _, _, he, ho⟩ := hq
   obtain ⟨b, hb, s', _, _, he', ho'⟩ := hq'
-  have hab := glue_same_cut Nat.zero_lt_one (he.symm.trans he')
+  have hab := glue_same_cut 𝓔               (he.symm.trans he')
   subst b
   have hss := (glue_injective a ha (he.symm.trans he')).1
   subst s'
@@ -4979,13 +4990,13 @@ private theorem leftFits_surj {n : ℕ} (q : ZLeftInterior n) :
 
 private noncomputable def leftInteriorEquiv (n : ℕ) : ZPairs ZCore n ≃ ZLeftInterior n := by
   let f (p : ZPairs ZCore n) : ZLeftInterior n :=
-    Classical.choose (leftFits_exists (Finset.HasAntidiagonal.mem_antidiagonal.mp p.1.2) p.2.1 p.2.2)
-  have hf (p : ZPairs ZCore n) : LeftFits (Finset.HasAntidiagonal.mem_antidiagonal.mp p.1.2) p.2.1 p.2.2 (f p) :=
-    Classical.choose_spec (leftFits_exists (Finset.HasAntidiagonal.mem_antidiagonal.mp p.1.2) p.2.1 p.2.2)
+    Classical.choose (leftFits_exists (𝒜.mp                                       p.1.2) p.2.1 p.2.2)
+  have hf (p : ZPairs ZCore n) : LeftFits (𝒜.mp                                       p.1.2) p.2.1 p.2.2 (f p) :=
+    Classical.choose_spec (leftFits_exists (𝒜.mp                                       p.1.2) p.2.1 p.2.2)
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · rintro ⟨⟨⟨i, j⟩, h⟩, s, t⟩ ⟨⟨⟨i', j'⟩, h'⟩, s', t'⟩ he
-    have hij : i + j = n := Finset.HasAntidiagonal.mem_antidiagonal.mp h
-    have hij' : i' + j' = n := Finset.HasAntidiagonal.mem_antidiagonal.mp h'
+    have hij : i + j = n := 𝒜.mp                                       h
+    have hij' : i' + j' = n := 𝒜.mp                                       h'
     let p₁ : ZPairs ZCore n := ⟨⟨(i, j), h⟩, s, t⟩
     let p₂ : ZPairs ZCore n := ⟨⟨(i', j'), h'⟩, s', t'⟩
     change f p₁ = f p₂ at he
@@ -5004,7 +5015,7 @@ private noncomputable def leftInteriorEquiv (n : ℕ) : ZPairs ZCore n ≃ ZLeft
     rfl
   · intro q
     obtain ⟨i, j, h, s, t, he⟩ := leftFits_surj q
-    let p : ZPairs ZCore n := ⟨⟨(i, j), Finset.HasAntidiagonal.mem_antidiagonal.mpr h⟩, s, t⟩
+    let p : ZPairs ZCore n := ⟨⟨(i, j), 𝒜.mpr                                       h⟩, s, t⟩
     exact ⟨p, leftFits_fun (hf p) he⟩
 
 private theorem minimum_left_decomposition (n : ℕ) :
@@ -5027,20 +5038,20 @@ private theorem minimum_left_decomposition (n : ℕ) :
 
 
 private noncomputable def counts (C : ℕ → Type) : PowerSeries ℚ :=
-  PowerSeries.mk fun n => (Nat.card (C n) : ℚ)
+  PowerSeries.mk fun n => (𝓀        (C n) : ℚ)
 
 private noncomputable def seriesZ : PowerSeries ℚ := counts ZPos
 
 private theorem zCount_succ (n : ℕ) :
-    Nat.card (ZPos (n + 1)) = Nat.card (Z (n + 1)) := by
-  apply Nat.card_congr
+    𝓀        (ZPos (n + 1)) = 𝓀        (Z (n + 1)) := by
+  apply 𝓋             
   apply Equiv.subtypeEquivRight
   intro p
-  exact and_iff_right (Nat.succ_pos n)
+  exact and_iff_right (𝓃            n)
 
-private theorem zPos_card_zero : Nat.card (ZPos 0) = 0 := by
-  have : IsEmpty (ZPos 0) := ⟨fun p => Nat.not_lt_zero _ p.2.1⟩
-  exact Nat.card_of_isEmpty
+private theorem zPos_card_zero : 𝓀        (ZPos 0) = 0 := by
+  have : IsEmpty (ZPos 0) := ⟨fun p => 𝔁               _ p.2.1⟩
+  exact 𝓱                  
 
 private theorem shifted_counts : counts (fun n => ZPos (n - 1)) = X * seriesZ := by
   ext n
@@ -5058,9 +5069,9 @@ private theorem single_counts : counts ZSingle = X := by
       ⟨⟨⟨(), rfl⟩⟩, fun p => Subtype.ext (Subsingleton.elim _ _)⟩
     simp [counts, PowerSeries.coeff_X]
   · have : IsEmpty (ZSingle n) := ⟨fun p => h p.2⟩
-    have hc : Nat.card (ZSingle n) = 0 := Nat.card_of_isEmpty
+    have hc : 𝓀        (ZSingle n) = 0 := 𝓱                  
     simp only [counts, PowerSeries.coeff_mk, PowerSeries.coeff_X, h, if_false, hc,
-      Nat.cast_zero]
+      𝔅            ]
 
 private theorem pair_counts (C : ℕ → Type) [∀ n, Finite (C n)] :
     counts (ZPairs C) = counts C * seriesZ := by
@@ -5068,8 +5079,8 @@ private theorem pair_counts (C : ℕ → Type) [∀ n, Finite (C n)] :
   ext n
   simp only [counts, seriesZ, PowerSeries.coeff_mk, PowerSeries.coeff_mul,
     Nat.card_sigma, Nat.card_prod, Nat.cast_sum, Nat.cast_mul]
-  exact Finset.sum_coe_sort (Finset.HasAntidiagonal.antidiagonal n)
-    (fun ij : ℕ × ℕ => (Nat.card (C ij.1) : ℚ) * (Nat.card (ZPos ij.2) : ℚ))
+  exact 𝔞                   (𝒢                                   n)
+    (fun ij : ℕ × ℕ => (𝓀        (C ij.1) : ℚ) * (𝓀        (ZPos ij.2) : ℚ))
 
 private theorem seriesZ_equation :
     seriesZ = (1 + seriesZ) * (X + (1 - X) * seriesZ ^ 2) := by
@@ -5078,19 +5089,19 @@ private theorem seriesZ_equation :
     ext n
     simp only [counts, PowerSeries.coeff_mk, map_add]
     obtain ⟨e⟩ := minimum_left_decomposition n
-    exact_mod_cast (Nat.card_congr e).trans Nat.card_sum
+    exact_mod_cast (𝓋              e).trans 𝓢           
   have p : seriesZ = X + (counts ZLeft + (X * seriesZ + counts ZLeft * seriesZ)) := by
     rw [← shifted_counts, ← single_counts, ← pair_counts]
     ext n
     simp only [seriesZ, counts, PowerSeries.coeff_mk, map_add]
     obtain ⟨e⟩ := minimum_right_decomposition n
-    exact_mod_cast (Nat.card_congr e).trans (by simp only [Nat.card_sum])
+    exact_mod_cast (𝓋              e).trans (by simp only [𝓢           ])
   have c : seriesZ = X + (X * seriesZ + counts ZCore) := by
     rw [← shifted_counts, ← single_counts]
     ext n
     simp only [seriesZ, counts, PowerSeries.coeff_mk, map_add]
     obtain ⟨e⟩ := minimum_end_decomposition n
-    exact_mod_cast (Nat.card_congr e).trans (by simp only [Nat.card_sum])
+    exact_mod_cast (𝓋              e).trans (by simp only [𝓢           ])
   have l' : counts ZLeft = (1 - X) * seriesZ ^ 2 := by
     linear_combination l - seriesZ * c
   linear_combination p + (1 + seriesZ) * l'
@@ -5138,7 +5149,7 @@ theorem OMA.rootMain : type_of% @OMA.S_oeis_a218225.main := by
   have hy : X * A = toRat seriesY := by rw [seriesY_equation.1]; exact hx
   have hz0 : PowerSeries.constantCoeff seriesZ = 0 := by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-    simp only [seriesZ, counts, PowerSeries.coeff_mk, zPos_card_zero, Nat.cast_zero]
+    simp only [seriesZ, counts, PowerSeries.coeff_mk, zPos_card_zero, 𝔅            ]
   have hz := rational_cubic_unique (X * A) seriesZ (by simp) hz0 (target_cubic A h) seriesZ_equation
   have hX := congrArg (PowerSeries.coeff (n + 1)) hx.symm
   have hY := congrArg (PowerSeries.coeff (n + 1)) hy.symm
@@ -5146,15 +5157,15 @@ theorem OMA.rootMain : type_of% @OMA.S_oeis_a218225.main := by
   simp only [PowerSeries.coeff_succ_X_mul] at hX hY hZ
   have avoid_card {k₁ k₂ k₃ : ℕ} (m : ℕ)
       (p : Fin k₁ → ℕ) (q : Fin k₂ → ℕ) (r : Fin k₃ → ℕ) :
-      avoid m p q r = Nat.card {π : Equiv.Perm (Fin m) //
+      avoid m p q r = 𝓀        {π : Equiv.Perm (Fin m) //
         ¬ ContainsPattern π p ∧ ¬ ContainsPattern π q ∧ ¬ ContainsPattern π r} := by
     unfold avoid
-    rw [Nat.card_eq_fintype_card]
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun π => Iff.rfl)
-  simp only [toRat, PowerSeries.coeff_map, seriesX, PowerSeries.coeff_mk, Nat.succ_ne_zero,
-    if_false, Int.coe_castRingHom, Int.cast_natCast] at hX
-  simp only [toRat, PowerSeries.coeff_map, seriesY, PowerSeries.coeff_mk, Nat.succ_ne_zero,
-    if_false, Int.coe_castRingHom, Int.cast_natCast] at hY
+    rw [𝓘                       ]
+    exact 𝓣                  (Equiv.subtypeEquivRight fun π => Iff.rfl)
+  simp only [toRat, PowerSeries.coeff_map, seriesX, PowerSeries.coeff_mk, 𝒶               ,
+    if_false, 𝓳                  , 𝓿               ] at hX
+  simp only [toRat, PowerSeries.coeff_map, seriesY, PowerSeries.coeff_mk, 𝒶               ,
+    if_false, 𝓳                  , 𝓿               ] at hY
   simp only [seriesZ, counts, PowerSeries.coeff_mk, zCount_succ] at hZ
   simp only [avoid_card]
   exact ⟨hX, hZ, hY⟩

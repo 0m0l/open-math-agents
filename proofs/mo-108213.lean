@@ -1,50 +1,68 @@
 import OMAStatements.S_mo_108213
-import Mathlib
-open CategoryTheory MonoidalCategory OMA.S_mo_108213
+
+/-
+The multiplicative system in a symmetric monoidal category (MathOverflow 108213).
+Source: Zhaoting Wei, https://mathoverflow.net/questions/108213
+Statement and first proof: @AndrewG179, lefttosolve2/open-math-agents#170805.
+Earlier shortening: @hamehrabi, #230623 (also #198722).
+Modified by @science-prince: replace the inductive closure by functor tests.
+Copyright 2026 Guillaume Baud and the Left to Solve contributors. Apache-2.0.
+-/
+
+open CategoryTheory MonoidalCategory Functor.Monoidal OMA.S_mo_108213
 universe u v
-private inductive Gen {C : Type u} [Category.{v} C] [MonoidalCategory C] (S : System C) : {A B : C} → (A ⟶ B) → Prop where
-| arr {A B} (f : A ⟶ B) : S.arrows f → Gen S f
-| cmp (X) : Gen S (S.compare X)
-| id (A) : Gen S (𝟙 A)
-| comp {A B E} {f : A ⟶ B} {g : B ⟶ E} : Gen S f → Gen S g → Gen S (f ≫ g)
-| left (A) {B E} {g : B ⟶ E} : Gen S g → Gen S (A ◁ g)
-| right {A B} {f : A ⟶ B} (E) : Gen S f → Gen S (f ▷ E)
-private def Wg {C : Type u} [Category.{v} C] [MonoidalCategory C] (S : System C) : MorphismProperty C := fun _ _ f => Gen S f
-private instance {C : Type u} [Category.{v} C] [MonoidalCategory C] (S : System C) : (Wg S).IsMonoidal where
- id_mem := Gen.id
- comp_mem := fun _ _ => Gen.comp
- whiskerLeft := fun A _ _ _ => Gen.left A
- whiskerRight := fun _ h E => Gen.right E h
+
+-- Test against exactly the functors in the desired universal property.
+private def tested {C : Type u} [Category.{v} C] [MonoidalCategory C]
+    (S : System C) : MorphismProperty C := fun _ _ f =>
+  ∀ (D : Type u) [Category.{max u v} D] [MonoidalCategory D] [SymmetricCategory D]
+    (F : C ⥤ D) [F.Monoidal], S.arrows.IsInvertedBy F →
+      (∀ X : S.objects, Inv (F.obj X.val)) → IsIso (F.map f)
 
 theorem OMA.solution : type_of% @OMA.S_mo_108213.main := by
- intro C c m s S
- refine ⟨Wg S, inferInstance, fun _ _ f => Gen.arr f, Gen.cmp, ?_, ?_⟩
- · intro D d n t F fm
-   constructor
-   · intro h
-     refine ⟨fun _ _ f hf => h f (Gen.arr f hf), fun X => ?_⟩
-     have := h _ (Gen.cmp X)
-     let e := Functor.Monoidal.μIso F X.val (S.partner X) ≪≫ asIso (F.map (S.compare X)) ≪≫ (Functor.Monoidal.εIso F).symm
-     exact ⟨_, ⟨e⟩, ⟨(β_ _ _) ≪≫ e⟩⟩
-   · rintro ⟨ha, ho⟩ A B f hf
-     induction hf with
-     | arr f h => exact ha f h
-     | cmp X =>
-       have h := ha _ (S.compatible X)
-       rw [Functor.Monoidal.map_whiskerLeft] at h
-       have h' := IsIso.of_isIso_comp_left (Functor.OplaxMonoidal.δ F X.val (X.val ⊗ S.partner X)) (F.obj X.val ◁ F.map (S.compare X) ≫ Functor.LaxMonoidal.μ F X.val (𝟙_ C))
-       have := IsIso.of_isIso_comp_right (F.obj X.val ◁ F.map (S.compare X)) (Functor.LaxMonoidal.μ F X.val (𝟙_ C))
-       obtain ⟨B, _, ⟨e⟩⟩ := ho X
-       apply (NatIso.isIso_map_iff ((tensorLeftTensor B (F.obj X.val)).symm ≪≫ (tensoringLeft D).mapIso e ≪≫ leftUnitorNatIso D) _).mp
-       change IsIso (B ◁ F.obj X.val ◁ F.map (S.compare X))
-       infer_instance
-     | id => rw [CategoryTheory.Functor.map_id]; infer_instance
-     | comp => rw [Functor.map_comp]; infer_instance
-     | left => rw [Functor.Monoidal.map_whiskerLeft]; infer_instance
-     | right => rw [Functor.Monoidal.map_whiskerRight]; infer_instance
- · let W := Wg S
-   let L := Localization.Monoidal.toMonoidalCategory W.Q W (Iso.refl _)
-   refine ⟨_, inferInstance, inferInstance, L, inferInstance, ⟨inferInstance⟩, fun X => ?_⟩
-   have := Localization.inverts L W _ (Gen.cmp X)
-   let e := Functor.Monoidal.μIso L X.val (S.partner X) ≪≫ asIso (L.map (S.compare X)) ≪≫ (Functor.Monoidal.εIso L).symm
-   exact ⟨_, ⟨e⟩, ⟨(Functor.Monoidal.μIso L _ _) ≪≫ L.mapIso (β_ _ _) ≪≫ (Functor.Monoidal.μIso L _ _).symm ≪≫ e⟩⟩
+  intro C c m s S
+  let W := tested S
+  have : W.IsMonoidal := {
+    id_mem := by
+      intro A D d n t F _ _ _
+      rw [CategoryTheory.Functor.map_id]
+      infer_instance
+    comp_mem := by
+      intro A B E f g hf hg D d n t F _ a b
+      have ih := hf D F a b
+      have := hg D F a b
+      rw [Functor.map_comp]
+      infer_instance
+    whiskerLeft := by
+      intro A B E g hg D d n t F _ a b
+      have := hg D F a b
+      rw [map_whiskerLeft]
+      infer_instance
+    whiskerRight := by
+      intro A B f hf E D d n t F _ a b
+      have := hf D F a b
+      rw [map_whiskerRight]
+      infer_instance }
+  have arr : S.arrows ≤ W := fun _ _ f h _ _ _ _ _ _ a _ => a f h
+  have cmp : ∀ X, W (S.compare X) := by
+    intro X D d n t F _ a b
+    have h := a _ (S.compatible X)
+    rw [map_whiskerLeft, isIso_comp_left_iff, isIso_comp_right_iff] at h
+    obtain ⟨B, _, ⟨e⟩⟩ := b X
+    -- Tensor once more on the left. The composite is naturally the identity.
+    apply (NatIso.isIso_map_iff ((tensorLeftTensor B (F.obj X.val)).symm ≪≫
+      (tensoringLeft D).mapIso e ≪≫ leftUnitorNatIso D) _).mp
+    change IsIso (B ◁ F.obj X.val ◁ F.map (S.compare X))
+    infer_instance
+  have units (D : Type _) [Category.{_} D] [MonoidalCategory D] [SymmetricCategory D]
+      (F : C ⥤ D) [F.Monoidal] (h : W.IsInvertedBy F) (X : S.objects) : Inv (F.obj X.val) := by
+    have := h _ (cmp X)
+    let e := μIso F X.val (S.partner X) ≪≫ asIso (F.map (S.compare X)) ≪≫ (εIso F).symm
+    exact ⟨_, ⟨e⟩, ⟨(β_ _ _) ≪≫ e⟩⟩
+  refine ⟨W, inferInstance, arr, cmp, ?_, ?_⟩
+  · intro D d n t F _
+    exact ⟨fun h => ⟨fun _ _ f hf => h f (arr _ hf), units D F h⟩,
+      fun h _ _ _ hf => hf D F h.1 h.2⟩
+  · let L := Localization.Monoidal.toMonoidalCategory W.Q W (Iso.refl _)
+    exact ⟨_, inferInstance, inferInstance, L, inferInstance, ⟨inferInstance⟩,
+      units _ L (Localization.inverts L W)⟩

@@ -14,8 +14,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2507_08811.main) := by
     unfold quality
     have ev (θ : ℝ) : {x : Fin 1 → ℝ | |est u (fun i => x i + θ) - θ| < 1 / 4} = univ.pi fun _ => Ioo (u - 1 / 2) u := by
       ext x; simp only [mem_ofPred, est, abs_lt, mem_univ_pi, mem_Ioo, Fin.forall_fin_one]
-      exact ⟨fun ⟨a, b⟩ => ⟨by linarith, by linarith⟩, fun ⟨a, b⟩ => ⟨by linarith, by linarith⟩⟩
-    simp_rw [ev, Measure.pi_pi, Fin.prod_univ_one]; simp
+      grind
+    simp_all
   have ins (u : ℝ) (h0 : 0 < u) (h1 : u < 1 / 2) : μ (Ioo (u - 1 / 2) u) = ENNReal.ofReal (1 / 2 + u) := by
     dsimp only [μ]
     rw [Measure.add_apply, Measure.smul_apply, Measure.dirac_apply_of_mem (mem_Ioo.2 ⟨by linarith, h0⟩),

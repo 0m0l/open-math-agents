@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a175368
 
-open Finset
+open Finset Nat PowerSeries Int
 
 -- Problem: A175368: Number of integer 4-tuples (x,y,z,u) satisfying |x|^3 + |y|^3 + |z|^3 + |u|^3 = n, -n <= x,y,z,u <= n.
 -- Upstream: formal-conjectures statements/oeis-a175368.lean:0 (declaration OMA.S_oeis_a175368.main)
@@ -20,23 +20,23 @@ def ee (p : ℤ × ℤ × ℤ × ℤ) : ℕ :=
   p.1.natAbs ^ 3 + (p.2.1.natAbs ^ 3 + (p.2.2.1.natAbs ^ 3 + p.2.2.2.natAbs ^ 3))
 
 theorem coefsum {α : Type*} (s : Finset α) (e : α → ℕ) (n : ℕ) :
-    PowerSeries.coeff n (∑ p ∈ s, (PowerSeries.X : PowerSeries ℚ) ^ (e p)) =
+    coeff n (∑ p ∈ s, (X : PowerSeries ℚ) ^ (e p)) =
       ((s.filter (fun p => n = e p)).card : ℚ) := by
   rw [map_sum]
-  simp only [PowerSeries.coeff_X_pow]
+  simp only [coeff_X_pow]
   rw [sum_boole]
 
 theorem ps {α β : Type*} (s : Finset α) (t : Finset β) (f : α → ℕ) (g : β → ℕ) :
-    (∑ x ∈ s, (PowerSeries.X : PowerSeries ℚ) ^ (f x)) *
-        (∑ y ∈ t, (PowerSeries.X : PowerSeries ℚ) ^ (g y)) =
-      ∑ q ∈ s ×ˢ t, (PowerSeries.X : PowerSeries ℚ) ^ (f q.1 + g q.2) := by
+    (∑ x ∈ s, (X : PowerSeries ℚ) ^ (f x)) *
+        (∑ y ∈ t, (X : PowerSeries ℚ) ^ (g y)) =
+      ∑ q ∈ s ×ˢ t, (X : PowerSeries ℚ) ^ (f q.1 + g q.2) := by
   rw [sum_mul_sum, sum_product]
   exact sum_congr rfl (fun x _ => sum_congr rfl (fun y _ => (pow_add _ _ _).symm))
 
 theorem Q4 (N : ℕ) :
-    (∑ x ∈ Icc (-(N : ℤ)) N, (PowerSeries.X : PowerSeries ℚ) ^ (x.natAbs ^ 3)) ^ 4 =
+    (∑ x ∈ Icc (-(N : ℤ)) N, (X : PowerSeries ℚ) ^ (x.natAbs ^ 3)) ^ 4 =
       ∑ p ∈ Icc (-(N : ℤ)) N ×ˢ Icc (-(N : ℤ)) N ×ˢ Icc (-(N : ℤ)) N ×ˢ
-        Icc (-(N : ℤ)) N, (PowerSeries.X : PowerSeries ℚ) ^ (ee p) := by
+        Icc (-(N : ℤ)) N, (X : PowerSeries ℚ) ^ (ee p) := by
   rw [show ∀ q : PowerSeries ℚ, q ^ 4 = q * (q * (q * q)) from fun q => by ring,
     ps (Icc (-(N : ℤ)) N) (Icc (-(N : ℤ)) N) (fun x => x.natAbs ^ 3)
       (fun x => x.natAbs ^ 3),
@@ -48,8 +48,8 @@ theorem Q4 (N : ℕ) :
   rfl
 
 theorem trunc (f g : PowerSeries ℚ) (N : ℕ)
-    (h : ∀ m, m ≤ N → PowerSeries.coeff m f = PowerSeries.coeff m g) :
-    ∀ k m, m ≤ N → PowerSeries.coeff m (f ^ k) = PowerSeries.coeff m (g ^ k) := by
+    (h : ∀ m, m ≤ N → coeff m f = coeff m g) :
+    ∀ k m, m ≤ N → coeff m (f ^ k) = coeff m (g ^ k) := by
   intro k
   induction k with
   | zero =>
@@ -57,19 +57,19 @@ theorem trunc (f g : PowerSeries ℚ) (N : ℕ)
     rw [pow_zero, pow_zero]
   | succ k ih =>
     intro m hm
-    rw [pow_succ, pow_succ, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+    rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
     apply sum_congr rfl
     intro p hp
     have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
     rw [ih p.1 (by omega), h p.2 (by omega)]
 
 theorem thcoef (m : ℕ) :
-    PowerSeries.coeff m (1 + 2 * PowerSeries.mk
+    coeff m (1 + 2 * mk
       (fun m => (((Icc 1 m).filter (fun j => j ^ 3 = m)).card : ℚ))) =
       (if m = 0 then 1 else 0) + 2 * (((Icc 1 m).filter (fun j => j ^ 3 = m)).card : ℚ) := by
-  rw [show (2 : PowerSeries ℚ) = (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 from
-      (map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2).symm,
-    map_add, PowerSeries.coeff_one, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk]
+  rw [show (2 : PowerSeries ℚ) = (C : ℚ →+* PowerSeries ℚ) 2 from
+      (map_ofNat (C : ℚ →+* PowerSeries ℚ) 2).symm,
+    map_add, coeff_one, coeff_C_mul, coeff_mk]
 
 theorem tcount (N m : ℕ) (hm : m ≤ N) :
     (((Icc (-(N : ℤ)) N).filter (fun x => m = x.natAbs ^ 3)).card : ℚ) =
@@ -141,7 +141,7 @@ theorem tcount (N m : ℕ) (hm : m ≤ N) :
 theorem iffe (p : ℤ × ℤ × ℤ × ℤ) (n : ℕ) :
     |p.1| ^ 3 + |p.2.1| ^ 3 + |p.2.2.1| ^ 3 + |p.2.2.2| ^ 3 = (n : ℤ) ↔ n = ee p := by
   have hcast : ((ee p : ℕ) : ℤ) = |p.1| ^ 3 + |p.2.1| ^ 3 + |p.2.2.1| ^ 3 + |p.2.2.2| ^ 3 := by
-    simp only [ee, Nat.cast_add, Nat.cast_pow, Int.natCast_natAbs]
+    simp only [ee, Nat.cast_add, Nat.cast_pow, natCast_natAbs]
     ring
   constructor
   · intro h
@@ -155,13 +155,13 @@ end P1A175368
 open OMA.S_oeis_a175368 P1A175368 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a175368.main := by
   ext n
-  have hθ : ∀ m, m ≤ n → PowerSeries.coeff m (1 + 2 * PowerSeries.mk
+  have hθ : ∀ m, m ≤ n → coeff m (1 + 2 * mk
       (fun m => (((Icc 1 m).filter (fun j => j ^ 3 = m)).card : ℚ))) =
-      PowerSeries.coeff m (∑ x ∈ Icc (-(n : ℤ)) n,
-        (PowerSeries.X : PowerSeries ℚ) ^ (x.natAbs ^ 3)) := by
+      coeff m (∑ x ∈ Icc (-(n : ℤ)) n,
+        (X : PowerSeries ℚ) ^ (x.natAbs ^ 3)) := by
     intro m hm
     rw [coefsum, thcoef m, tcount n m hm]
-  rw [trunc _ _ n hθ 4 n le_rfl, Q4, coefsum, PowerSeries.coeff_mk]
+  rw [trunc _ _ n hθ 4 n le_rfl, Q4, coefsum, coeff_mk]
   have hf : (Icc (-(n : ℤ)) n ×ˢ Icc (-(n : ℤ)) n ×ˢ Icc (-(n : ℤ)) n ×ˢ
       Icc (-(n : ℤ)) n).filter (fun p : ℤ × ℤ × ℤ × ℤ =>
         |p.1| ^ 3 + |p.2.1| ^ 3 + |p.2.2.1| ^ 3 + |p.2.2.2| ^ 3 = (n : ℤ)) =

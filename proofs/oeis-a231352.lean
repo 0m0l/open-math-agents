@@ -17,27 +17,27 @@ r at once, x^(n+1) divides D_n(r). Since 1-rx is a unit this gives the coefficie
 degrees up to n; no infinite sums are needed.
 -/
 
-open OMA.S_oeis_a231352
+open OMA.S_oeis_a231352 Nat Finset PowerSeries
 
 namespace OMA.A231352Proof
 
 open PowerSeries
 
 noncomputable def L (a : PowerSeries ℚ) (n : ℕ) : PowerSeries ℚ :=
-  X ^ n * ∏ k ∈ Finset.range n,
+  X ^ n * ∏ k ∈ range n,
     ((a + (k : PowerSeries ℚ)) * (1 - (a + (k : PowerSeries ℚ)) * X)⁻¹)
 
 noncomputable def P (a : PowerSeries ℚ) (n : ℕ) : PowerSeries ℚ :=
-  ∏ k ∈ Finset.range n, (a + (k : PowerSeries ℚ))
+  ∏ k ∈ range n, (a + (k : PowerSeries ℚ))
 
 noncomputable def R (a : PowerSeries ℚ) (n : ℕ) : PowerSeries ℚ :=
-  (2 * X) ^ n * P a n * ∏ k ∈ Finset.range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹
+  (2 * X) ^ n * P a n * ∏ k ∈ range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹
 
 noncomputable def LS (a : PowerSeries ℚ) (n : ℕ) : PowerSeries ℚ :=
-  ∑ k ∈ Finset.range (n + 1), L a k
+  ∑ k ∈ range (n + 1), L a k
 
 noncomputable def RS (a : PowerSeries ℚ) (n : ℕ) : PowerSeries ℚ :=
-  ∑ k ∈ Finset.range (n + 1), R a k
+  ∑ k ∈ range (n + 1), R a k
 
 lemma cancel_left (a : PowerSeries ℚ) : (1 - a * X) * (1 - a * X)⁻¹ = 1 := by
   apply PowerSeries.mul_inv_cancel
@@ -54,14 +54,14 @@ lemma L_zero (a : PowerSeries ℚ) : L a 0 = 1 := by simp [L]
 lemma R_zero (a : PowerSeries ℚ) : R a 0 = 1 := by simp [R, P]
 
 lemma P_succ (a : PowerSeries ℚ) (n : ℕ) : P a (n + 1) = P a n * (a + n) := by
-  simp [P, Finset.prod_range_succ]
+  simp [P, prod_range_succ]
 
 lemma P_shift (a : PowerSeries ℚ) (n : ℕ) :
     a * P (a + 1) n = (a + n) * P a n := by
   induction n with
   | zero => simp [P]
   | succ n ih =>
-    rw [P_succ, P_succ, Nat.cast_add, Nat.cast_one]
+    rw [P_succ, P_succ, cast_add, cast_one]
     calc
       a * (P (a + 1) n * (a + 1 + n)) =
           (a * P (a + 1) n) * (a + (n + 1)) := by ring
@@ -73,39 +73,39 @@ lemma R_shift (a : PowerSeries ℚ) (n : ℕ) :
   unfold R
   calc
     _ = (2 * X) ^ n * (a * P (a + 1) n) *
-        ∏ k ∈ Finset.range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹ := by ring
+        ∏ k ∈ range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹ := by ring
     _ = _ := by rw [P_shift]; ring
 
 lemma R_step (a : PowerSeries ℚ) (n : ℕ) :
     (1 + ((n : PowerSeries ℚ) + 1) * X) * R a (n + 1) =
       2 * X * (a + (n : PowerSeries ℚ)) * R a n := by
   unfold R
-  rw [P_succ, pow_succ, Finset.prod_range_succ]
+  rw [P_succ, pow_succ, prod_range_succ]
   calc
     _ = ((1 + ((n : PowerSeries ℚ) + 1) * X) *
         (1 + ((n : PowerSeries ℚ) + 1) * X)⁻¹) *
         (2 * X * (a + (n : PowerSeries ℚ)) * ((2 * X) ^ n * P a n *
-        ∏ k ∈ Finset.range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹)) := by ring
+        ∏ k ∈ range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹)) := by ring
     _ = _ := by rw [cancel_right, one_mul]
 
 lemma L_step (a : PowerSeries ℚ) (n : ℕ) :
     (1 - a * X) * L a (n + 1) = a * X * L (a + 1) n := by
   unfold L
-  rw [Finset.prod_range_succ', pow_succ]
-  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_zero]
-  have hp : (∏ k ∈ Finset.range n,
+  rw [prod_range_succ', pow_succ]
+  simp only [cast_add, cast_one, cast_zero, add_zero]
+  have hp : (∏ k ∈ range n,
       ((a + ((k : PowerSeries ℚ) + 1)) *
         (1 - (a + ((k : PowerSeries ℚ) + 1)) * X)⁻¹)) =
-      ∏ k ∈ Finset.range n,
+      ∏ k ∈ range n,
       ((a + 1 + (k : PowerSeries ℚ)) *
         (1 - (a + 1 + (k : PowerSeries ℚ)) * X)⁻¹) := by
-    apply Finset.prod_congr rfl
+    apply prod_congr rfl
     intro k hk
     rw [show a + ((k : PowerSeries ℚ) + 1) = a + 1 + k by ring]
   rw [hp]
   calc
     _ = ((1 - a * X) * (1 - a * X)⁻¹) *
-        (a * X * (X ^ n * ∏ k ∈ Finset.range n,
+        (a * X * (X ^ n * ∏ k ∈ range n,
         ((a + 1 + (k : PowerSeries ℚ)) *
           (1 - (a + 1 + (k : PowerSeries ℚ)) * X)⁻¹))) := by ring
     _ = _ := by rw [cancel_left, one_mul]
@@ -113,11 +113,11 @@ lemma L_step (a : PowerSeries ℚ) (n : ℕ) :
 lemma LS_step (a : PowerSeries ℚ) (n : ℕ) :
     (1 - a * X) * LS a (n + 1) = 1 - a * X + a * X * LS (a + 1) n := by
   unfold LS
-  rw [Finset.sum_range_succ']
-  simp only [L_zero, mul_add, mul_one, Finset.mul_sum]
+  rw [sum_range_succ']
+  simp only [L_zero, mul_add, mul_one, mul_sum]
   rw [add_comm]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k hk
   exact L_step a k
 
@@ -129,11 +129,11 @@ lemma RS_telescope (a : PowerSeries ℚ) (n : ℕ) :
   | succ n ih =>
     have hs : ∀ b, RS b (n + 1) = RS b n + R b (n + 1) := by
       intro b
-      exact Finset.sum_range_succ _ _
+      exact sum_range_succ _ _
     rw [hs, hs, mul_add, ih]
     have ht := R_step a n
     have hu := R_shift a (n + 1)
-    simp only [Nat.cast_add, Nat.cast_one] at hu ⊢
+    simp only [cast_add, cast_one] at hu ⊢
     linear_combination ht - X * hu
 
 lemma RS_step (a : PowerSeries ℚ) (n : ℕ) :
@@ -142,15 +142,15 @@ lemma RS_step (a : PowerSeries ℚ) (n : ℕ) :
         X * (a + ((n : PowerSeries ℚ) + 1)) * R a (n + 1) := by
   rw [RS_telescope]
   have hs : RS (a + 1) (n + 1) = RS (a + 1) n + R (a + 1) (n + 1) :=
-    Finset.sum_range_succ _ _
+    sum_range_succ _ _
   rw [hs]
   have hu := R_shift a (n + 1)
-  simp only [Nat.cast_add, Nat.cast_one] at hu ⊢
+  simp only [cast_add, cast_one] at hu ⊢
   linear_combination X * hu
 
 lemma R_dvd (a : PowerSeries ℚ) (n : ℕ) : (X : PowerSeries ℚ) ^ n ∣ R a n := by
   refine ⟨2 ^ n * P a n *
-    ∏ k ∈ Finset.range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹, ?_⟩
+    ∏ k ∈ range n, (1 + ((k : PowerSeries ℚ) + 1) * X)⁻¹, ?_⟩
   unfold R
   rw [mul_pow]
   ring
@@ -175,19 +175,19 @@ lemma error_dvd (n : ℕ) (a : PowerSeries ℚ) :
       _ = _ := by rw [he, hu, hv, pow_succ]; ring
 
 lemma prod_Icc_range (f : ℕ → PowerSeries ℚ) (n : ℕ) :
-    (∏ k ∈ Finset.Icc 1 n, f k) = ∏ k ∈ Finset.range n, f (k + 1) := by
+    (∏ k ∈ Icc 1 n, f k) = ∏ k ∈ range n, f (k + 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.prod_Icc_succ_top (by omega), Finset.prod_range_succ, ih]
+    rw [prod_Icc_succ_top (by omega), prod_range_succ, ih]
 
 lemma title_eq (n : ℕ) : titleTerm n = L (1 - X) n := by
   unfold titleTerm L
   rw [prod_Icc_range]
   congr 1
-  apply Finset.prod_congr rfl
+  apply prod_congr rfl
   intro k hk
-  simp only [Nat.cast_add, Nat.cast_one]
+  simp only [cast_add, cast_one]
   have hnum : (k : PowerSeries ℚ) + 1 - X = 1 - X + (k : PowerSeries ℚ) := by ring
   have hden : 1 - ((k : PowerSeries ℚ) + 1) * X + X ^ 2 =
       1 - (1 - X + (k : PowerSeries ℚ)) * X := by ring
@@ -195,11 +195,11 @@ lemma title_eq (n : ℕ) : titleTerm n = L (1 - X) n := by
 
 lemma conj_eq (n : ℕ) : conjTerm n = R (1 - X) n := by
   unfold conjTerm R P
-  rw [prod_Icc_range, Finset.prod_mul_distrib]
-  simp only [Nat.cast_add, Nat.cast_one]
+  rw [prod_Icc_range, prod_mul_distrib]
+  simp only [cast_add, cast_one]
   rw [mul_assoc]
   congr 2
-  apply Finset.prod_congr rfl
+  apply prod_congr rfl
   intro k hk
   ring
 
@@ -207,7 +207,7 @@ end OMA.A231352Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a231352.main := by
   intro m N hm
-  have hd := OMA.A231352Proof.error_dvd N (1 - PowerSeries.X)
+  have hd := OMA.A231352Proof.error_dvd N (1 - X)
   have hz := PowerSeries.X_pow_dvd_iff.mp hd m (by omega)
   simp only [OMA.A231352Proof.LS, OMA.A231352Proof.RS,
     ← OMA.A231352Proof.title_eq, ← OMA.A231352Proof.conj_eq, map_sub] at hz

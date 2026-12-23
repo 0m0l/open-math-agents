@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H2_R1_H2_R3
 import Mathlib
+open Real
 
 /-!
 # Bookkeeping for residue classes under exp(A log(4N/|S|)^B) ≤ N
@@ -21,12 +22,12 @@ B ≥ 1: the hypothesis forces N ≥ 256, every class r + q j has at least one t
 its terms stay in [1, N], and its length (N - r) / q is at least N / exp(A log(4N/|S|)^B). -/
 theorem win (q N : ℕ) (S : Finset ℕ) (A B : ℝ) (hq1 : 1 ≤ q) (hq12 : q ≤ 12) (hA : 4 ≤ A)
     (hB : 1 ≤ B) (hS : S ⊆ Finset.Icc 1 N) (hc : 0 < S.card)
-    (hE : Real.exp (A * Real.log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤ (N : ℝ)) :
+    (hE : exp (A * log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤ (N : ℝ)) :
     256 ≤ N ∧
       (∀ r : ℕ, r < q → 1 ≤ (N - r) / q) ∧
       (∀ r : ℕ, r < q → ∀ j ∈ Finset.Icc 1 ((N - r) / q), r + q * j ∈ Finset.Icc 1 N) ∧
       (∀ r : ℕ, r < q →
-        (N : ℝ) / Real.exp (A * Real.log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤
+        (N : ℝ) / exp (A * log (4 * (N : ℝ) / (S.card : ℝ)) ^ B) ≤
           (((N - r) / q : ℕ) : ℝ)) := by
   have hcR : (0 : ℝ) < (S.card : ℝ) := by exact_mod_cast hc
   have hcN : (S.card : ℝ) ≤ (N : ℝ) := by
@@ -36,28 +37,28 @@ theorem win (q N : ℕ) (S : Finset ℕ) (A B : ℝ) (hq1 : 1 ≤ q) (hq12 : q �
   have h4 : (4 : ℝ) ≤ 4 * (N : ℝ) / (S.card : ℝ) := by
     rw [le_div_iff₀ hcR]
     linarith
-  have hl2 : (0.6931471803 : ℝ) < Real.log 2 := Real.log_two_gt_d9
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+  have hl2 : (0.6931471803 : ℝ) < log 2 := log_two_gt_d9
+  have hlog4 : log 4 = 2 * log 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
     norm_num
-  have hlog256 : Real.log 256 = 8 * Real.log 2 := by
-    rw [show (256 : ℝ) = 2 ^ 8 by norm_num, Real.log_pow]
+  have hlog256 : log 256 = 8 * log 2 := by
+    rw [show (256 : ℝ) = 2 ^ 8 by norm_num, log_pow]
     norm_num
-  obtain ⟨L, hL⟩ : ∃ L : ℝ, L = Real.log (4 * (N : ℝ) / (S.card : ℝ)) := ⟨_, rfl⟩
+  obtain ⟨L, hL⟩ : ∃ L : ℝ, L = log (4 * (N : ℝ) / (S.card : ℝ)) := ⟨_, rfl⟩
   rw [← hL] at hE ⊢
-  have hL4 : Real.log 4 ≤ L := by
+  have hL4 : log 4 ≤ L := by
     rw [hL]
-    exact Real.log_le_log (by norm_num) h4
+    exact log_le_log (by norm_num) h4
   have hL1 : 1 ≤ L := by linarith
   have hLB : L ≤ L ^ B := by
-    have h := Real.rpow_le_rpow_of_exponent_le hL1 hB
-    rwa [Real.rpow_one] at h
-  have hexp : Real.log 256 ≤ A * L ^ B := by
+    have h := rpow_le_rpow_of_exponent_le hL1 hB
+    rwa [rpow_one] at h
+  have hexp : log 256 ≤ A * L ^ B := by
     have h := mul_le_mul hA hLB (by linarith) (by linarith : (0 : ℝ) ≤ A)
     linarith
-  have h256 : (256 : ℝ) ≤ Real.exp (A * L ^ B) := by
-    have h := Real.exp_le_exp.mpr hexp
-    rwa [Real.exp_log (by norm_num)] at h
+  have h256 : (256 : ℝ) ≤ exp (A * L ^ B) := by
+    have h := exp_le_exp.mpr hexp
+    rwa [exp_log (by norm_num)] at h
   have hN256R : (256 : ℝ) ≤ (N : ℝ) := le_trans h256 hE
   have hN256 : 256 ≤ N := by exact_mod_cast hN256R
   refine ⟨hN256, ?_, ?_, ?_⟩
@@ -79,11 +80,11 @@ theorem win (q N : ℕ) (S : Finset ℕ) (A B : ℝ) (hq1 : 1 ≤ q) (hq12 : q �
     have h2 : q * (d + 1) ≤ 12 * (d + 1) := Nat.mul_le_mul_right _ hq12
     have h3 : N < 12 * (d + 1) + 12 := by omega
     have h3R : (N : ℝ) < 12 * ((d : ℝ) + 1) + 12 := by exact_mod_cast h3
-    have hEpos : 0 < Real.exp (A * L ^ B) := Real.exp_pos _
+    have hEpos : 0 < exp (A * L ^ B) := exp_pos _
     have hd0 : (0 : ℝ) ≤ (d : ℝ) := Nat.cast_nonneg d
     rw [div_le_iff₀ hEpos]
     calc (N : ℝ) ≤ (d : ℝ) * 256 := by linarith
-      _ ≤ (d : ℝ) * Real.exp (A * L ^ B) := mul_le_mul_of_nonneg_left h256 hd0
+      _ ≤ (d : ℝ) * exp (A * L ^ B) := mul_le_mul_of_nonneg_left h256 hd0
 
 end OMAWindowBook
 

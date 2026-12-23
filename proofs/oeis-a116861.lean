@@ -15,30 +15,29 @@ lemma A137719_eq : ∀ i : ℕ, A137719 i = (if 3 ∣ i + 2 then 1 else 0) + (((
     rw [A137719, A137719_eq n]
     have h1 : (3 ∣ n + 6 + 2) ↔ (3 ∣ n + 2) := by omega
     have h2 : (n + 6 + 1) / 2 = (n + 1) / 2 + 3 := by omega
-    rw [h2]; simp only [h1]; push_cast; ring
+    omega
 
 lemma finset_sum_small (S : Finset ℕ) (k : ℕ) (h : S.sum id = k) : S ⊆ range (k + 1) := by
   intro x hx
   have : id x ≤ S.sum id := Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
   rw [h] at this; simp only [id] at this
-  exact Finset.mem_range.2 (by omega)
+  grind
 
-lemma parts_set (n : ℕ) (p : Nat.Partition n) : 0 ∉ p.parts.toFinset := by
-  intro h; exact absurd (p.parts_pos (mem_toFinset.1 h)) (lt_irrefl 0)
+lemma parts_set (n : ℕ) (p : Nat.Partition n) : 0 ∉ p.parts.toFinset := by grind
 
 lemma set1 (S : Finset ℕ) (h0 : 0 ∉ S) (h : S.sum id = 1) : S = {1} := by
   have hs := finset_sum_small S 1 h
   have : S ∈ (Finset.range 2).powerset.filter (fun S => 0 ∉ S ∧ S.sum id = 1) :=
     Finset.mem_filter.2 ⟨Finset.mem_powerset.2 hs, h0, h⟩
   have e : (Finset.range 2).powerset.filter (fun S => 0 ∉ S ∧ S.sum id = 1) = {{1}} := by decide
-  rw [e] at this; simpa using this
+  grind
 
 lemma set2 (S : Finset ℕ) (h0 : 0 ∉ S) (h : S.sum id = 2) : S = {2} := by
   have hs := finset_sum_small S 2 h
   have : S ∈ (Finset.range 3).powerset.filter (fun S => 0 ∉ S ∧ S.sum id = 2) :=
     Finset.mem_filter.2 ⟨Finset.mem_powerset.2 hs, h0, h⟩
   have e : (Finset.range 3).powerset.filter (fun S => 0 ∉ S ∧ S.sum id = 2) = {{2}} := by decide
-  rw [e] at this; simpa using this
+  grind
 
 lemma set3 (S : Finset ℕ) (h0 : 0 ∉ S) (h : S.sum id = 3) : S = {3} ∨ S = {1, 2} := by
   have hs := finset_sum_small S 3 h
@@ -46,7 +45,7 @@ lemma set3 (S : Finset ℕ) (h0 : 0 ∉ S) (h : S.sum id = 3) : S = {3} ∨ S = 
     Finset.mem_filter.2 ⟨Finset.mem_powerset.2 hs, h0, h⟩
   have e : (Finset.range 4).powerset.filter (fun S => 0 ∉ S ∧ S.sum id = 3) = {{3}, {1, 2}} := by
     decide
-  rw [e] at this; simpa using this
+  grind
 
 /-- partitions all of whose parts equal c -/
 lemma card_const (n c : ℕ) (hc : 0 < c) (hn : 0 < n) :
@@ -60,10 +59,7 @@ lemma card_const (n c : ℕ) (hc : 0 < c) (hn : 0 < n) :
     rw [hp] at this; simpa using this
   split_ifs with hd
   · obtain ⟨t, rfl⟩ := hd
-    have ht : 0 < t := by
-      rcases Nat.eq_zero_or_pos t with h | h
-      · subst h; simp at hn
-      · exact h
+    have ht : 0 < t := by grind
     let p0 : Nat.Partition (c * t) :=
       ⟨replicate t c, fun hx => by rw [eq_of_mem_replicate hx]; exact hc,
         by simp [mul_comm]⟩
@@ -77,14 +73,9 @@ lemma card_const (n c : ℕ) (hc : 0 < c) (hn : 0 < n) :
       have e := key p hp
       have hs := p.parts_sum
       rw [e, sum_replicate, smul_eq_mul] at hs
-      have : card p.parts = t := by
-        have := eq_of_mul_eq_mul_right hc (show card p.parts * c = t * c by
-          rw [hs]; ring)
-        exact this
+      have : card p.parts = t := by nlinarith
       rw [e, this]
-    · rintro rfl
-      show (replicate t c).toFinset = {c}
-      rw [toFinset_replicate, if_neg (by omega)]
+    · aesop
   · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro p _ hp
     apply hd
@@ -139,7 +130,7 @@ lemma card12 (n : ℕ) :
   · intro p hp
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
     obtain ⟨h1, h2, h3⟩ := sum12 n p hp
-    simp only [Finset.mem_Icc]; omega
+    grind
   · intro p hp q hq e
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp hq
     obtain ⟨h1, -, -⟩ := sum12 n p hp
@@ -175,11 +166,8 @@ lemma T3 (n : ℕ) (hn : 0 < n) : T n 3 = (if 3 ∣ n then 1 else 0) + (n - 1) /
 lemma sum3 {m : ℕ} (f : Fin m → ℤ) (a b c : Fin m) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (h : ∀ k, k ≠ a → k ≠ b → k ≠ c → f k = 0) : ∑ k, f k = f a + f b + f c := by
   rw [← sum_subset (subset_univ {a, b, c})]
-  · rw [sum_insert (by simp [hab, hac]), sum_insert (by simp [hbc]),
-      Finset.sum_singleton]; ring
-  · intro k _ hk
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-    exact h k hk.1 hk.2.1 hk.2.2
+  · grind
+  · grind
 
 lemma lowerB (m : ℕ) : (B m).BlockTriangular OrderDual.toDual := by
   intro r s hrs
@@ -196,7 +184,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a116861.main := by
   have hdet : A.det = 1 := by
     rw [det_of_isLowerTriangular A (lowerB m)]
     simp [hA, diagB]
-  have hu : IsUnit A.det := by rw [hdet]; exact isUnit_one
+  have hu : IsUnit A.det := by simp_all
   have : Invertible A := A.invertibleOfIsUnitDet hu
   have hN : A⁻¹.BlockTriangular OrderDual.toDual := blockTriangular_inv_of_blockTriangular (lowerB m)
   have hNA : A⁻¹ * A = 1 := nonsing_inv_mul A hu
@@ -204,7 +192,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a116861.main := by
   let a : Fin m := ⟨i - 1, by omega⟩
   let b : Fin m := ⟨i, by omega⟩
   let c : Fin m := ⟨i + 1, by omega⟩
-  have hab : a ≠ b := by simp [a, b, Fin.ext_iff]; omega
+  have hab : a ≠ b := by grind
   have hac : a ≠ c := by simp [a, c, Fin.ext_iff]
   have hbc : b ≠ c := by simp [b, c, Fin.ext_iff]
   have col : ∀ d : Fin m, i - 1 ≤ d.val → (N * A) c d = N c a * A a d + N c b * A b d + N c c * A c d := by
@@ -219,8 +207,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a116861.main := by
     · have : A k d = 0 := by
         simp only [hA, B]; rw [if_neg (by omega)]
       rw [this, mul_zero]
-    · have : N c k = 0 := hN (show c < k from hk)
-      rw [this, zero_mul]
+    · aesop
   have Aab : A a b = 0 := by simp only [hA, B, a, b]; rw [if_neg (by omega)]
   have Aac : A a c = 0 := by simp only [hA, B, a, c]; rw [if_neg (by omega)]
   have Abc : A b c = 0 := by simp only [hA, B, b, c]; rw [if_neg (by omega)]
