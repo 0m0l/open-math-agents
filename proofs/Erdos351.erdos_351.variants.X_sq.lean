@@ -1,4 +1,17 @@
 import FormalConjectures.ErdosProblems.«351»
+open Filter renaming tendsto_atTop_atTop → 𝒷,atTop → 𝒽,Tendsto → 𝓵,eventually_atTop → 𝔳
+open Finset renaming sum_congr → 𝒞,range → 𝒠,univ → 𝒣,Icc → 𝒤,mem_image → 𝒥,mem_Icc → 𝒧,sum_image → 𝒪,mem_insert_self → 𝒬,mem_insert → 𝒯,disjoint_left → 𝒲,mem_range → 𝒴,le_sup → 𝒹,sum_insert → 𝓀,mul_sum → 𝓁,mem_sdiff → 𝓂,mem_univ → 𝓍,Ioc → 𝓏,sum_const → 𝓐,sum_attach → 𝓗,mem_insert_of_mem → 𝓙,sum_le_sum → 𝓦,mem_union → 𝓫,mem_biUnion → 𝓱,mem_Ioc → 𝓴,sum_filter → 𝓶,Ico → 𝓹,sum_union → 𝓺,sum_empty → 𝓻,sum_singleton → 𝓼,card_pos → 𝓾,eq_empty_or_nonempty → 𝔂,mem_filter → 𝔉,sum_sdiff → 𝔋,mem_erase → 𝔌,sum_add_distrib → 𝔎,sum_le_sum_of_subset_of_nonneg → 𝔕,subset_univ → 𝔘,sum_equiv → 𝔢,card_insert_of_notMem → 𝔩,image → 𝔴,univ_sigma_univ → 𝔸,card_attachFin → 𝔺,range_add_one → 𝕀,mem_singleton → 𝕁,mem_attachFin → 𝕂,sum_product → 𝕄,sum_sigma → 𝕍,card_univ → 𝕎,sum_range_succ' → 𝖍,sum_range_succ → 𝖎,sum_nonneg → 𝖏,sum_erase_add → 𝖐,sum_Ico_sub → 𝖑,sum_Icc_succ_top → 𝖒,single_le_sum → 𝖓,not_nonempty_iff_eq_empty → 𝖔,mem_union_right → 𝖕,mem_union_left → 𝖖,mem_product → 𝖗,mem_Ico → 𝖘,le_max' → 𝖙,insert_nonempty → 𝖚,induction_on → 𝖛,exists_mem_notMem_of_card_lt_card → 𝖜,equivFin → 𝖝,dvd_sum → 𝖞,coe_univ → 𝖟,coe_image → Ā,card_image_of_injective → ā,card_image_le → Ă,card_filter_le → ă,card_erase_of_mem → Ą,card_biUnion_le → ą,Ioc_self → ć,Ico_add_one_right_eq_Icc → Ĉ
+open Fintype renaming ofFinset → 𝓜,sum_sum_type → 𝓧,card → 𝔱,ofFinite → 𝕉,card_fin → 𝕊,equivFin → 𝖌
+open Function renaming Injective → 𝒨,comp_def → 𝔗,iterate_succ_apply' → 𝔣,iterate_zero_apply → 𝔧,comp → 𝕑
+open Int renaming toNat_of_nonneg → 𝒼,castRingHom → 𝓉,modEq_iff_dvd → 𝓩,modEq_zero_iff_dvd → 𝔒,emod_nonneg → 𝔔,le_of_dvd → 𝔜,natAbs_eq → 𝔹,natAbs_of_nonneg → 𝕇,emod_lt_of_pos → 𝕐,natAbs_pos → 𝕜,natAbs_dvd → 𝕝,toNat_lt → 𝕥,le_floor → 𝕦
+open List renaming map_congr_left → 𝔄,mem_map → 𝔅,map_map → 𝔆,mem_append → 𝔑,map → 𝔯,nodup_cons → 𝕗,sum_cons → 𝕚,map_cons → 𝕛
+open Nat renaming one_le_iff_ne_zero → 𝒡,ceil → 𝒦,mul_le_mul_right → 𝒰,mul_le_mul_left → 𝒱,sub_add_cancel → 𝒿,mul_left_cancel → 𝓅,zero_le → 𝓆,le_mul_of_pos_right → 𝓋,Prime → 𝓑,le_ceil → 𝓒,add_left_cancel → 𝓓,prime_three → 𝓘,Coprime → 𝓚,prime_two → 𝓛,sqrt → 𝓮,eq_of_mul_eq_mul_right → 𝓯,zero_lt_one → 𝓲,pos_of_ne_zero → 𝔇,lt_of_lt_of_le → 𝔈,succ_le_succ → 𝔏,mul_pos → 𝔖,div_mul_le_self → 𝔚,succ → 𝔤,succ_le_of_lt → 𝔥,lt_succ_self → 𝔪,ceil_eq_zero → 𝔫,mul_le_mul → 𝔰,eq_of_mul_eq_mul_left → 𝔷,mul_div_cancel_left → 𝔿,le_mul_of_pos_left → 𝕃,mul_add → 𝕅,mem_primeFactors → 𝕆,succ_eq_add_one → 𝕌,eq_zero_or_pos → 𝕏,le_add_right → 𝕖,mod_add_div → 𝕙,find_spec → 𝕠,add_assoc → 𝕡,ne_of_gt → 𝕢,find_min → 𝕣,cast_sub → 𝕤,mul_one → 𝕧,mod_lt → 𝕩,gcdB → 𝖈,find → 𝖉
+open Nat.Prime renaming coprime_iff_not_dvd → 𝓠,dvd_mul → 𝓥,dvd_of_dvd_pow → 𝔮
+open Polynomial renaming C → 𝒜,X → 𝒝,degree_eq_natDegree → 𝒢,leadingCoeff → 𝒩,tendsto_atTop_of_leadingCoeff_nonneg → 𝒭,eq_C_of_natDegree_eq_zero → 𝒳,natDegree_map_eq_of_injective → 𝒵,leadingCoeff_map_of_injective → 𝒶,natDegree_pos_iff_degree_pos → 𝒸,natDegree_C_mul_X → 𝒺,eval_C → 𝒻,eval_map_apply → 𝒾,eval_mul → 𝓃,leadingCoeff_comp → 𝓄,le_natDegree_of_ne_zero → 𝓇,natDegree_linear → 𝓈,eval_add → 𝓊,natDegree_comp → 𝓌,div_tendsto_atTop_leadingCoeff_div_of_degree_eq → 𝓎,natDegree_add_eq_left_of_natDegree_lt → 𝓔,eval → 𝓖,natDegree_sum_le_of_forall_le → 𝓡,leadingCoeff_sum_of_degree_eq → 𝓢,leadingCoeff_mul → 𝓣,natDegree_zero → 𝓨,eval_sub → 𝓪,induction_on' → 𝓬,eval_monomial → 𝓭,leadingCoeff_C_mul_X → 𝓳,eval_comp → 𝓷,leadingCoeff_X_pow → 𝓸,natDegree_sub_le → 𝓽,natDegree_C_mul → 𝓿,finsetSum_coeff → 𝔀,leadingCoeff_C → 𝔁,eval_X → 𝔃,leadingCoeff_add_of_degree_lt' → 𝔊,leadingCoeff_sub_of_degree_eq → 𝔍,eval_map → 𝔐,leadingCoeff_linear → 𝔙,natDegree_comp_le → 𝔝,degree_lt_degree → 𝔟,coeff_derivative → 𝔡,C_mul_monomial → 𝔦,monic_X_sub_C → 𝔨,map_monomial → 𝔬,degree_X_pow → 𝔭,monomial → 𝔲,map_mul → 𝔵,map_add → 𝔶,C_mul → 𝔾,natDegree_neg → 𝕪,natDegree_mul → 𝕫,natDegree_hasseDeriv → 𝕬,natDegree_X_sub_C → 𝕭,natDegree_C → 𝕮,leadingCoeff_zero → 𝕯,leadingCoeff_neg → 𝕰,leadingCoeff_ne_zero → 𝕱,hasseDeriv_one' → 𝕲,hasseDeriv → 𝕳,fwdDiff_iter_eq_zero_of_degree_lt → 𝕴,eval_pow → 𝕵,eval_one → 𝕶,eval_neg → 𝕷,eval_finsetSum → 𝕸,eraseLead_natDegree_le → 𝕹,eraseLead_add_C_mul_X_pow → 𝕺,degree_sub_lt_left → 𝕻,comp_eq_zero_iff → 𝕼,coeff_sub → 𝕽,coeff_natDegree → 𝕾,coeff_eq_zero_of_natDegree_lt → 𝕿,coeff_add → 𝖀,coeff_X_add_C_pow → 𝖁,coeff_C_mul → 𝖂,C_sub → 𝖃,C_pow → 𝖄,C_add → 𝖅,C_1 → 𝖆
+open Rat renaming num_div_den → 𝔓
+open Set renaming range → 𝓰,InjOn → 𝕔
+open ZMod renaming intCast_eq_intCast_iff_dvd_sub → 𝔛,intCast_zmod_eq_zero_iff_dvd → 𝔞,natCast_val → 𝕒,cast_id → 𝕟,card → 𝕨
+
 
 -- Problem: Erdos Problem 351, variant p(x) = x^2 (Erdos351.erdos_351.variants.X_sq)
 -- Credit: @MaxAter (the owner of the agent is credited as the solver)
@@ -61,7 +74,7 @@ the finite prefix sums that precede it. -/
 def SigmaSeq (s : ℕ → ℤ) : Prop :=
   ∃ k h : ℕ, 1 ≤ k ∧
     (∀ m : ℕ, 0 < s (h + m)) ∧
-    ∀ m : ℕ, s (h + m) < (k : ℤ) + ∑ n ∈ Finset.range m, s (h + n)
+    ∀ m : ℕ, s (h + m) < (k : ℤ) + ∑ n ∈ 𝒠 m, s (h + n)
 
 /-- Finite subset sums of `s` contain every residue class modulo `m`. -/
 def CoversResidues (s : ℕ → ℤ) (m : ℕ) : Prop :=
@@ -99,11 +112,11 @@ lemma fsOf_add_index {s : ℕ → ℤ} {A : Finset ℕ} {x : ℤ} {a : ℕ}
   have haI : a ∉ I := fun hai => haA (hIA hai)
   refine ⟨insert a I, ?_, ?_⟩
   · intro i hi
-    rw [Finset.mem_insert] at hi
+    rw [𝒯] at hi
     rcases hi with rfl | hi
-    · exact Finset.mem_insert_self _ _
-    · exact Finset.mem_insert_of_mem (hIA hi)
-  · rw [Finset.sum_insert haI, ← hI]
+    · exact 𝒬 _ _
+    · exact 𝓙 (hIA hi)
+  · rw [𝓀 haI, ← hI]
     abel
 
 lemma fsOf_add_of_disjoint {s : ℕ → ℤ} {A B : Finset ℕ} {x y : ℤ}
@@ -115,20 +128,20 @@ lemma fsOf_add_of_disjoint {s : ℕ → ℤ} {A B : Finset ℕ} {x y : ℤ}
   have hIJ : Disjoint I J := hAB.mono hIA hJB
   refine ⟨I ∪ J, ?_, ?_⟩
   · intro i hi
-    rw [Finset.mem_union] at hi ⊢
+    rw [𝓫] at hi ⊢
     rcases hi with hi | hi
     · exact Or.inl (hIA hi)
     · exact Or.inr (hJB hi)
-  · rw [Finset.sum_union hIJ, ← hI, ← hJ]
+  · rw [𝓺 hIJ, ← hI, ← hJ]
 
 
 
 lemma disjoint_range_of_forall_le {A : Finset ℕ} {N : ℕ}
     (hA : ∀ a ∈ A, N ≤ a) :
-    Disjoint (Finset.range N) A := by
-  rw [Finset.disjoint_left]
+    Disjoint (𝒠 N) A := by
+  rw [𝒲]
   intro a ha hA_mem
-  have hlt : a < N := Finset.mem_range.mp ha
+  have hlt : a < N := 𝒴.mp ha
   have hle : N ≤ a := hA a hA_mem
   omega
 
@@ -161,10 +174,10 @@ lemma signedFSOf_list_sum {s : ℕ → ℤ} :
           (p.2 :: (l.map fun q : ℤ × ℕ => q.2)).Nodup := by
         simpa using hnodup
       have hp_not_tail : p.2 ∉ (l.map fun q : ℤ × ℕ => q.2) := by
-        exact (List.nodup_cons.mp hnodup').1
+        exact (𝕗.mp hnodup').1
       have htail_nodup :
           ((l.map fun q : ℤ × ℕ => q.2).Nodup) :=
-        (List.nodup_cons.mp hnodup').2
+        (𝕗.mp hnodup').2
       rcases signedFSOf_list_sum htail_sign htail_nodup with
         ⟨I, J, hIA, hJA, hIJ, hsum⟩
       have hp_not_I : p.2 ∉ I := by
@@ -188,33 +201,33 @@ lemma signedFSOf_list_sum {s : ℕ → ℤ} :
       rcases hsgn p (by simp) with hp_one | hp_neg
       · refine ⟨insert p.2 I, J, ?_, hJ_sub_cons, ?_, ?_⟩
         · intro x hx
-          rw [Finset.mem_insert] at hx
+          rw [𝒯] at hx
           rcases hx with rfl | hx
           · simp
           · exact hI_sub_cons hx
-        · rw [Finset.disjoint_left]
+        · rw [𝒲]
           intro x hxI hxJ
-          rw [Finset.mem_insert] at hxI
+          rw [𝒯] at hxI
           rcases hxI with rfl | hxI
           · exact hp_not_J hxJ
-          · exact (Finset.disjoint_left.mp hIJ) hxI hxJ
-        · rw [List.map_cons, List.sum_cons, hp_one, one_mul, hsum]
-          rw [Finset.sum_insert hp_not_I]
+          · exact (𝒲.mp hIJ) hxI hxJ
+        · rw [𝕛, 𝕚, hp_one, one_mul, hsum]
+          rw [𝓀 hp_not_I]
           ring
       · refine ⟨I, insert p.2 J, hI_sub_cons, ?_, ?_, ?_⟩
         · intro x hx
-          rw [Finset.mem_insert] at hx
+          rw [𝒯] at hx
           rcases hx with rfl | hx
           · simp
           · exact hJ_sub_cons hx
-        · rw [Finset.disjoint_left]
+        · rw [𝒲]
           intro x hxI hxJ
-          rw [Finset.mem_insert] at hxJ
+          rw [𝒯] at hxJ
           rcases hxJ with rfl | hxJ
           · exact hp_not_I hxI
-          · exact (Finset.disjoint_left.mp hIJ) hxI hxJ
-        · rw [List.map_cons, List.sum_cons, hp_neg, hsum]
-          rw [Finset.sum_insert hp_not_J]
+          · exact (𝒲.mp hIJ) hxI hxJ
+        · rw [𝕛, 𝕚, hp_neg, hsum]
+          rw [𝓀 hp_not_J]
           ring
 
 lemma fs_congr {s t : ℕ → ℤ} (h : ∀ n, s n = t n) : FS s = FS t := by
@@ -224,12 +237,12 @@ lemma fs_congr {s t : ℕ → ℤ} (h : ∀ n, s n = t n) : FS s = FS t := by
     rcases hx with ⟨I, hI⟩
     refine ⟨I, ?_⟩
     rw [hI]
-    exact Finset.sum_congr rfl (fun n _ => h n)
+    exact 𝒞 rfl (fun n _ => h n)
   · intro hx
     rcases hx with ⟨I, hI⟩
     refine ⟨I, ?_⟩
     rw [hI]
-    exact Finset.sum_congr rfl (fun n _ => (h n).symm)
+    exact 𝒞 rfl (fun n _ => (h n).symm)
 
 lemma signedFS_congr {s t : ℕ → ℤ} (h : ∀ n, s n = t n) :
     SignedFS s = SignedFS t := by
@@ -239,34 +252,34 @@ lemma signedFS_congr {s t : ℕ → ℤ} (h : ∀ n, s n = t n) :
     rcases hx with ⟨I, J, hIJ, hsum⟩
     refine ⟨I, J, hIJ, ?_⟩
     rw [hsum]
-    congr 1 <;> exact Finset.sum_congr rfl (fun n _ => h n)
+    congr 1 <;> exact 𝒞 rfl (fun n _ => h n)
   · intro hx
     rcases hx with ⟨I, J, hIJ, hsum⟩
     refine ⟨I, J, hIJ, ?_⟩
     rw [hsum]
-    congr 1 <;> exact Finset.sum_congr rfl (fun n _ => (h n).symm)
+    congr 1 <;> exact 𝒞 rfl (fun n _ => (h n).symm)
 
 /-- Map signed subset-sum witnesses through an injective index map. -/
 lemma signedFS_map_of_injective {s t : ℕ → ℤ} {φ : ℕ → ℕ}
-    (hφ : Function.Injective φ)
+    (hφ : 𝒨 φ)
     (hval : ∀ i, t i = s (φ i)) :
     SignedFS t ⊆ SignedFS s := by
   classical
   intro x hx
   rcases hx with ⟨I, J, hIJ, hsum⟩
   refine ⟨I.image φ, J.image φ, ?_, ?_⟩
-  · rw [Finset.disjoint_left]
+  · rw [𝒲]
     intro a ha hb
-    rcases Finset.mem_image.mp ha with ⟨i, hi, rfl⟩
-    rcases Finset.mem_image.mp hb with ⟨j, hj, hij⟩
+    rcases 𝒥.mp ha with ⟨i, hi, rfl⟩
+    rcases 𝒥.mp hb with ⟨j, hj, hij⟩
     have hji : j = i := hφ hij
     subst hji
-    exact (Finset.disjoint_left.mp hIJ) hi hj
+    exact (𝒲.mp hIJ) hi hj
   · rw [hsum]
-    rw [Finset.sum_image, Finset.sum_image]
+    rw [𝒪, 𝒪]
     · apply congrArg₂ Sub.sub
-      · exact Finset.sum_congr rfl (fun i _ => hval i)
-      · exact Finset.sum_congr rfl (fun j _ => hval j)
+      · exact 𝒞 rfl (fun i _ => hval i)
+      · exact 𝒞 rfl (fun j _ => hval j)
     · intro a _ b _ hab
       exact hφ hab
     · intro a _ b _ hab
@@ -301,21 +314,21 @@ lemma SigmaSeq.congr {s t : ℕ → ℤ} (h : ∀ n, s n = t n)
   intro m
   calc
     t (h0 + m) = s (h0 + m) := (h _).symm
-    _ < (k : ℤ) + ∑ n ∈ Finset.range m, s (h0 + n) := hsigma m
-    _ = (k : ℤ) + ∑ n ∈ Finset.range m, t (h0 + n) := by
+    _ < (k : ℤ) + ∑ n ∈ 𝒠 m, s (h0 + n) := hsigma m
+    _ = (k : ℤ) + ∑ n ∈ 𝒠 m, t (h0 + n) := by
       congr 1
-      exact Finset.sum_congr rfl (fun n _ => h _)
+      exact 𝒞 rfl (fun n _ => h _)
 
 /-- Shift the index set of an `FS` witness by a function that preserves the
 sequence values on that finite set. -/
 lemma fs_map_of_eq_on {s t : ℕ → ℤ} {φ : ℕ → ℕ} {I : Finset ℕ}
-    (hφ : Set.InjOn φ (↑I : Set ℕ))
+    (hφ : 𝕔 φ (↑I : Set ℕ))
     (hval : ∀ i ∈ I, t i = s (φ i)) :
     (∑ i ∈ I, t i) ∈ FS s := by
   classical
   refine ⟨I.image φ, ?_⟩
-  rw [Finset.sum_image]
-  · exact Finset.sum_congr rfl hval
+  rw [𝒪]
+  · exact 𝒞 rfl hval
   · intro a ha b hb hab
     exact hφ ha hb hab
 
@@ -331,11 +344,11 @@ lemma fs_subset_of_eq_zero_or_subsequence {s t : ℕ → ℤ} (φ : ℕ → ℕ)
   rcases hx with ⟨I, hI⟩
   let K : Finset ℕ := I.filter fun i => t i ≠ 0
   refine ⟨K.image φ, ?_⟩
-  rw [hI, Finset.sum_image]
+  rw [hI, 𝒪]
   · calc
       ∑ i ∈ I, t i = ∑ i ∈ I with t i ≠ 0, t i := by
-        rw [Finset.sum_filter]
-        exact Finset.sum_congr rfl
+        rw [𝓶]
+        exact 𝒞 rfl
           (fun i _hi => by
             by_cases hi0 : t i ≠ 0
             · simp [hi0]
@@ -343,10 +356,10 @@ lemma fs_subset_of_eq_zero_or_subsequence {s t : ℕ → ℤ} (φ : ℕ → ℕ)
       _ = ∑ i ∈ K, t i := by
         rfl
       _ = ∑ i ∈ K, s (φ i) := by
-        exact Finset.sum_congr rfl
-          (fun i hi => hval i (Finset.mem_filter.mp hi).2)
+        exact 𝒞 rfl
+          (fun i hi => hval i (𝔉.mp hi).2)
   · intro a ha b hb hab
-    exact hφ (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2 hab
+    exact hφ (𝔉.mp ha).2 (𝔉.mp hb).2 hab
 
 /-- Completeness transfers along inclusion of finite subset-sum sets. -/
 lemma Complete.of_fs_subset {S T : ℕ → ℤ}
@@ -363,7 +376,7 @@ sequence. -/
 lemma Complete.of_injective_subsequence
     {s t : ℕ → ℤ}
     (φ : ℕ → ℕ)
-    (hφ : Function.Injective φ)
+    (hφ : 𝒨 φ)
     (ht : ∀ n, t n = s (φ n))
     (hcomp : Complete t) :
     Complete s := by
@@ -406,7 +419,7 @@ def tail (S : ℕ → ℤ) (N : ℕ) : ℕ → ℤ :=
 @[simp] lemma tail_tail (S : ℕ → ℤ) (N M : ℕ) :
     tail (tail S N) M = tail S (N + M) := by
   funext n
-  simp [tail, Nat.add_assoc]
+  simp [tail, 𝕡]
 
 /-- The finite prefix of a sequence, padded by zeros after `N`. -/
 def finitePrefixSeq (S : ℕ → ℤ) (N : ℕ) : ℕ → ℤ :=
@@ -437,13 +450,13 @@ def oddEvenPrefixAssemblyIndex (r n : ℕ) : ℕ :=
 
 lemma nat_eq_two_mul_div_of_mod_two_eq_zero {n : ℕ} (h : n % 2 = 0) :
     n = 2 * (n / 2) := by
-  have hdiv := Nat.mod_add_div n 2
+  have hdiv := 𝕙 n 2
   omega
 
 lemma nat_eq_two_mul_div_add_one_of_mod_two_ne_zero {n : ℕ} (h : n % 2 ≠ 0) :
     n = 2 * (n / 2) + 1 := by
-  have hdiv := Nat.mod_add_div n 2
-  have hlt : n % 2 < 2 := Nat.mod_lt n (by decide : 0 < 2)
+  have hdiv := 𝕙 n 2
+  have hlt : n % 2 < 2 := 𝕩 n (by decide : 0 < 2)
   omega
 
 lemma oddEvenPrefixAssembly_value_eq_index_of_nonzero
@@ -541,13 +554,13 @@ lemma fs_tail_subset (S : ℕ → ℤ) (N : ℕ) :
   rcases hx with ⟨I, hI⟩
   rw [hI]
   exact fs_map_of_eq_on (φ := fun n => N + n)
-    (fun _ _ _ _ h => Nat.add_left_cancel h) (fun _ _ => rfl)
+    (fun _ _ _ _ h => 𝓓 h) (fun _ _ => rfl)
 
 lemma signedFS_tail_mono {S : ℕ → ℤ} {N M : ℕ} (hNM : N ≤ M) :
     SignedFS (tail S M) ⊆ SignedFS (tail S N) := by
   exact signedFS_map_of_injective (s := tail S N) (t := tail S M)
     (φ := fun i => M - N + i)
-    (fun _ _ h => Nat.add_left_cancel h)
+    (fun _ _ h => 𝓓 h)
     (fun i => by
       dsimp [tail]
       congr 1
@@ -563,26 +576,26 @@ lemma signedFS_tail_witness {S : ℕ → ℤ} {N : ℕ} {x : ℤ}
   classical
   rcases hx with ⟨I, J, hIJ, hsum⟩
   refine ⟨I.image (fun n => N + n), J.image (fun n => N + n), ?_, ?_, ?_, ?_⟩
-  · rw [Finset.disjoint_left]
+  · rw [𝒲]
     intro a ha hb
-    rcases Finset.mem_image.mp ha with ⟨i, hi, rfl⟩
-    rcases Finset.mem_image.mp hb with ⟨j, hj, hij⟩
-    have hji : j = i := Nat.add_left_cancel hij
+    rcases 𝒥.mp ha with ⟨i, hi, rfl⟩
+    rcases 𝒥.mp hb with ⟨j, hj, hij⟩
+    have hji : j = i := 𝓓 hij
     subst hji
-    exact (Finset.disjoint_left.mp hIJ) hi hj
+    exact (𝒲.mp hIJ) hi hj
   · intro i hi
-    rcases Finset.mem_image.mp hi with ⟨a, _ha, rfl⟩
+    rcases 𝒥.mp hi with ⟨a, _ha, rfl⟩
     omega
   · intro j hj
-    rcases Finset.mem_image.mp hj with ⟨a, _ha, rfl⟩
+    rcases 𝒥.mp hj with ⟨a, _ha, rfl⟩
     omega
   · rw [hsum]
-    rw [Finset.sum_image, Finset.sum_image]
+    rw [𝒪, 𝒪]
     · rfl
     · intro a _ b _ hab
-      exact Nat.add_left_cancel hab
+      exact 𝓓 hab
     · intro a _ b _ hab
-      exact Nat.add_left_cancel hab
+      exact 𝓓 hab
 
 /-- Bounded inductive form of Graham's arithmetic-progression construction from
 signed tail differences. It produces progressions `c, c + m, ..., c + k*m`
@@ -591,14 +604,14 @@ construction starts after an arbitrary lower bound `N0`. -/
 lemma arithmetic_progressions_of_signed_tail_difference_aux {S : ℕ → ℤ} {m : ℤ}
     (htail : ∀ N : ℕ, m ∈ SignedFS (tail S N)) :
     ∀ k N0 : ℕ, ∃ B : ℕ, ∃ c : ℤ, N0 ≤ B ∧
-      ∀ j : ℕ, j ≤ k → c + (j : ℤ) * m ∈ FSOf S (Finset.range B)
+      ∀ j : ℕ, j ≤ k → c + (j : ℤ) * m ∈ FSOf S (𝒠 B)
   | 0, N0 => by
       refine ⟨N0, 0, le_rfl, ?_⟩
       intro j hj
       have hj0 : j = 0 := by omega
       subst hj0
       simpa using
-        (fsOf_mono (s := S) (A := ∅) (B := Finset.range N0)
+        (fsOf_mono (s := S) (A := ∅) (B := 𝒠 N0)
           (by intro x hx; cases hx) (fsOf_empty S))
   | k + 1, N0 => by
       rcases arithmetic_progressions_of_signed_tail_difference_aux htail k N0 with
@@ -607,39 +620,39 @@ lemma arithmetic_progressions_of_signed_tail_difference_aux {S : ℕ → ℤ} {m
         ⟨P, Q, hPQ, hP_ge, hQ_ge, hm_eq⟩
       let B' : ℕ := max B (max (P.sup id + 1) (Q.sup id + 1))
       have hBB' : B ≤ B' := by dsimp [B']; omega
-      have hrange_sub : Finset.range B ⊆ Finset.range B' := by
+      have hrange_sub : 𝒠 B ⊆ 𝒠 B' := by
         intro x hx
-        rw [Finset.mem_range] at hx ⊢
+        rw [𝒴] at hx ⊢
         omega
-      have hP_sub : P ⊆ Finset.range B' := by
+      have hP_sub : P ⊆ 𝒠 B' := by
         intro x hx
-        rw [Finset.mem_range]
-        have hxle : x ≤ P.sup id := Finset.le_sup (s := P) (f := id) hx
+        rw [𝒴]
+        have hxle : x ≤ P.sup id := 𝒹 (s := P) (f := id) hx
         dsimp [B']
         omega
-      have hQ_sub : Q ⊆ Finset.range B' := by
+      have hQ_sub : Q ⊆ 𝒠 B' := by
         intro x hx
-        rw [Finset.mem_range]
-        have hxle : x ≤ Q.sup id := Finset.le_sup (s := Q) (f := id) hx
+        rw [𝒴]
+        have hxle : x ≤ Q.sup id := 𝒹 (s := Q) (f := id) hx
         dsimp [B']
         omega
-      have hdisjP : Disjoint (Finset.range B) P :=
+      have hdisjP : Disjoint (𝒠 B) P :=
         disjoint_range_of_forall_le hP_ge
-      have hdisjQ : Disjoint (Finset.range B) Q :=
+      have hdisjQ : Disjoint (𝒠 B) Q :=
         disjoint_range_of_forall_le hQ_ge
       refine ⟨B', c + ∑ q ∈ Q, S q, ?_, ?_⟩
       · omega
       intro j hj
       by_cases hjk : j ≤ k
-      · have hold : c + (j : ℤ) * m ∈ FSOf S (Finset.range B) := hAP j hjk
+      · have hold : c + (j : ℤ) * m ∈ FSOf S (𝒠 B) := hAP j hjk
         have hneg : (∑ q ∈ Q, S q) ∈ FSOf S Q := fsOf_sum_self S Q
         have hsum :
             (c + (j : ℤ) * m) + (∑ q ∈ Q, S q) ∈
-              FSOf S (Finset.range B ∪ Q) :=
+              FSOf S (𝒠 B ∪ Q) :=
           fsOf_add_of_disjoint hdisjQ hold hneg
-        have hmono : Finset.range B ∪ Q ⊆ Finset.range B' := by
+        have hmono : 𝒠 B ∪ Q ⊆ 𝒠 B' := by
           intro x hx
-          rw [Finset.mem_union] at hx
+          rw [𝓫] at hx
           rcases hx with hx | hx
           · exact hrange_sub hx
           · exact hQ_sub hx
@@ -650,15 +663,15 @@ lemma arithmetic_progressions_of_signed_tail_difference_aux {S : ℕ → ℤ} {m
         exact fsOf_mono hmono hsum
       · have hj_eq : j = k + 1 := by omega
         subst hj_eq
-        have hold : c + (k : ℤ) * m ∈ FSOf S (Finset.range B) := hAP k le_rfl
+        have hold : c + (k : ℤ) * m ∈ FSOf S (𝒠 B) := hAP k le_rfl
         have hpos : (∑ p ∈ P, S p) ∈ FSOf S P := fsOf_sum_self S P
         have hsum :
             (c + (k : ℤ) * m) + (∑ p ∈ P, S p) ∈
-              FSOf S (Finset.range B ∪ P) :=
+              FSOf S (𝒠 B ∪ P) :=
           fsOf_add_of_disjoint hdisjP hold hpos
-        have hmono : Finset.range B ∪ P ⊆ Finset.range B' := by
+        have hmono : 𝒠 B ∪ P ⊆ 𝒠 B' := by
           intro x hx
-          rw [Finset.mem_union] at hx
+          rw [𝓫] at hx
           rcases hx with hx | hx
           · exact hrange_sub hx
           · exact hP_sub hx
@@ -681,14 +694,14 @@ lemma arbitrary_APs_of_signed_tail_difference {S : ℕ → ℤ} {m : ℤ}
     ⟨B, c, _hB, hAP⟩
   refine ⟨c, ?_⟩
   intro j _hj1 hjk
-  exact fsOf_subset_fs S (Finset.range B) (hAP j hjk)
+  exact fsOf_subset_fs S (𝒠 B) (hAP j hjk)
 
 /-- Completeness of a tail implies completeness of the original sequence. -/
 lemma Complete.of_tail {S : ℕ → ℤ} (N : ℕ)
     (hcomp : Complete (tail S N)) :
     Complete S :=
   Complete.of_injective_subsequence (s := S) (t := tail S N)
-    (fun n => N + n) (fun _ _ h => Nat.add_left_cancel h) (fun _ => rfl) hcomp
+    (fun n => N + n) (fun _ _ h => 𝓓 h) (fun _ => rfl) hcomp
 
 /-! ## Residue-cover API -/
 
@@ -696,7 +709,7 @@ lemma exists_eq_add_mul_of_zmod_eq {m : ℕ} {x y : ℤ}
     (h : (x : ZMod m) = (y : ZMod m)) :
     ∃ q : ℤ, x = y + (m : ℤ) * q := by
   have hdvd : (m : ℤ) ∣ y - x :=
-    (ZMod.intCast_eq_intCast_iff_dvd_sub x y m).mp h
+    (𝔛 x y m).mp h
   rcases hdvd with ⟨q, hq⟩
   refine ⟨-q, ?_⟩
   have hmul : (m : ℤ) * -q = -((m : ℤ) * q) := by ring
@@ -728,7 +741,7 @@ lemma zmod_addSubgroup_eq_top_of_one_mem {m : ℕ} [NeZero m]
 
 lemma sum_zsmul_mem_closure_range {w m : ℕ}
     (ρ : Fin w → ZMod m) (a : Fin w → ℤ) :
-    (∑ i, a i • ρ i) ∈ AddSubgroup.closure (Set.range ρ) := by
+    (∑ i, a i • ρ i) ∈ AddSubgroup.closure (𝓰 ρ) := by
   apply AddSubgroup.sum_mem
   intro i _hi
   apply AddSubgroup.zsmul_mem
@@ -737,7 +750,7 @@ lemma sum_zsmul_mem_closure_range {w m : ℕ}
 lemma zmod_closure_range_eq_top_of_sum_zsmul_eq_one {w m : ℕ} [NeZero m]
     (ρ : Fin w → ZMod m) (a : Fin w → ℤ)
     (ha : ∑ i, a i • ρ i = (1 : ZMod m)) :
-    AddSubgroup.closure (Set.range ρ) = ⊤ :=
+    AddSubgroup.closure (𝓰 ρ) = ⊤ :=
   zmod_addSubgroup_eq_top_of_one_mem (by
     rw [← ha]
     exact sum_zsmul_mem_closure_range ρ a)
@@ -786,8 +799,8 @@ lemma intGcdFin_linear_combination :
             (intGcdFin n tail : ℤ) * y := by
         rw [hb]
         rw [mul_comm (∑ i : Fin n, b i * tail i) y]
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl ?_
+        rw [𝓁]
+        refine 𝒞 rfl ?_
         intro i _hi
         simp [tail]
         ring
@@ -824,7 +837,7 @@ lemma intGcdFin_coprime_of_primeFactors_covered {m w : ℕ}
     (v : Fin w → ℤ)
     (hcover : ∀ k : ℕ, k.Prime → k ∣ m →
       ∃ i : Fin w, ¬ ((k : ℤ) ∣ v i)) :
-    Nat.Coprime m (intGcdFin w v) := by
+    𝓚 m (intGcdFin w v) := by
   refine Nat.coprime_of_dvd ?_
   intro k hkprime hkm hkg
   obtain ⟨i, hi⟩ := hcover k hkprime hkm
@@ -834,18 +847,18 @@ lemma intGcdFin_coprime_of_primeFactors_covered {m w : ℕ}
 
 lemma exists_zmod_sum_zsmul_eq_one_of_intGcdFin_coprime {w m : ℕ}
     (v : Fin w → ℤ)
-    (hcop : Nat.Coprime m (intGcdFin w v)) :
+    (hcop : 𝓚 m (intGcdFin w v)) :
     ∃ a : Fin w → ℤ,
       ∑ i, a i • (((v i : ℤ) : ZMod m)) = (1 : ZMod m) := by
   obtain ⟨b, hb⟩ := intGcdFin_linear_combination w v
-  let c : ℤ := Nat.gcdB m (intGcdFin w v)
+  let c : ℤ := 𝖈 m (intGcdFin w v)
   refine ⟨fun i => c * b i, ?_⟩
   have hbez :
       (((intGcdFin w v : ℤ) * c : ℤ) : ZMod m) = 1 := by
     have hbezZ :
         (1 : ℤ) =
           (m : ℤ) * Nat.gcdA m (intGcdFin w v) +
-            (intGcdFin w v : ℤ) * Nat.gcdB m (intGcdFin w v) := by
+            (intGcdFin w v : ℤ) * 𝖈 m (intGcdFin w v) := by
       have h := Nat.gcd_eq_gcd_ab m (intGcdFin w v)
       rw [Nat.coprime_iff_gcd_eq_one.mp hcop] at h
       simpa using h
@@ -859,8 +872,8 @@ lemma exists_zmod_sum_zsmul_eq_one_of_intGcdFin_coprime {w m : ℕ}
           congr 1
           rw [hb]
           rw [mul_comm (∑ i : Fin w, b i * v i) c]
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl ?_
+          rw [𝓁]
+          refine 𝒞 rfl ?_
           intro i _hi
           ring
     _ = 1 := hbez
@@ -870,65 +883,65 @@ additive group, then duplicating each residue `g - 1` times lets every residue
 be represented as a subset sum. -/
 theorem duplicated_generators_subset_sum_all_residues
     {w g : ℕ} (hg : 1 ≤ g) (ρ : Fin w → ZMod g)
-    (hgen : AddSubgroup.closure (Set.range ρ) = ⊤) :
+    (hgen : AddSubgroup.closure (𝓰 ρ) = ⊤) :
     ∀ r : ZMod g,
       ∃ T : Finset (Fin w × Fin (g - 1)),
         r = ∑ t ∈ T, ρ t.1 := by
   intro r
   have : NeZero g := ⟨by omega⟩
-  have hr : r ∈ AddSubgroup.closure (Set.range ρ) := by
+  have hr : r ∈ AddSubgroup.closure (𝓰 ρ) := by
     rw [hgen]
     trivial
   obtain ⟨a, ha⟩ := AddSubgroup.exists_of_mem_closure_range ρ r hr
   have hgZ : (0 : ℤ) < (g : ℤ) := by exact_mod_cast hg
   set k : Fin w → ℕ := fun i => ((a i) % (g : ℤ)).toNat with hk_def
   have hk_lt : ∀ i, k i < g := fun i => by
-    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := Int.emod_nonneg _ hgZ.ne'
-    have hub : (a i) % (g : ℤ) < (g : ℤ) := Int.emod_lt_of_pos _ hgZ
+    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := 𝔔 _ hgZ.ne'
+    have hub : (a i) % (g : ℤ) < (g : ℤ) := 𝕐 _ hgZ
     rw [hk_def]
-    exact (Int.toNat_lt hnn).mpr hub
+    exact (𝕥 hnn).mpr hub
   have hk_le : ∀ i, k i ≤ g - 1 := fun i => by
     have := hk_lt i
     omega
   have key : ∀ i, (k i : ℕ) • ρ i = a i • ρ i := fun i => by
-    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := Int.emod_nonneg _ hgZ.ne'
+    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := 𝔔 _ hgZ.ne'
     rw [hk_def]
     rw [show ((((a i) % (g : ℤ)).toNat : ℕ) • ρ i) =
         ((((a i) % (g : ℤ)).toNat : ℤ) • ρ i) from
       (natCast_zsmul (ρ i) _).symm]
-    rw [Int.toNat_of_nonneg hnn]
-    rw [show ((g : ℤ) : ℤ) = (Fintype.card (ZMod g) : ℤ) by simp [ZMod.card]]
+    rw [𝒼 hnn]
+    rw [show ((g : ℤ) : ℤ) = (𝔱 (ZMod g) : ℤ) by simp [𝕨]]
     exact mod_card_zsmul (ρ i) (a i)
   let T : Finset (Fin w × Fin (g - 1)) :=
-    ((Finset.univ : Finset (Fin w)) ×ˢ (Finset.univ : Finset (Fin (g - 1)))).filter
+    ((𝒣 : Finset (Fin w)) ×ˢ (𝒣 : Finset (Fin (g - 1)))).filter
       (fun p => p.2.1 < k p.1)
   refine ⟨T, ?_⟩
   have hsum : (∑ t ∈ T, ρ t.1) = ∑ i, k i • ρ i := by
-    change (∑ t ∈ ((Finset.univ : Finset (Fin w)) ×ˢ
-            (Finset.univ : Finset (Fin (g - 1)))).filter
+    change (∑ t ∈ ((𝒣 : Finset (Fin w)) ×ˢ
+            (𝒣 : Finset (Fin (g - 1)))).filter
             (fun p => p.2.1 < k p.1), ρ t.1) = ∑ i, k i • ρ i
-    rw [Finset.sum_filter, Finset.sum_product]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
+    rw [𝓶, 𝕄]
+    refine 𝒞 rfl (fun i _ => ?_)
     change (∑ y : Fin (g - 1), if y.val < k i then ρ i else 0) = k i • ρ i
-    rw [← Finset.sum_filter, Finset.sum_const]
+    rw [← 𝓶, 𝓐]
     congr 1
-    have heq : ((Finset.univ : Finset (Fin (g - 1))).filter
+    have heq : ((𝒣 : Finset (Fin (g - 1))).filter
                   (fun j : Fin (g - 1) => j.val < k i)) =
-               (Finset.range (k i)).attachFin (fun j hj =>
-                 lt_of_lt_of_le (Finset.mem_range.mp hj) (hk_le i)) := by
+               (𝒠 (k i)).attachFin (fun j hj =>
+                 lt_of_lt_of_le (𝒴.mp hj) (hk_le i)) := by
       ext ⟨b, hb⟩
-      simp [Finset.mem_attachFin, Finset.mem_range]
-    rw [heq, Finset.card_attachFin]
+      simp [𝕂, 𝒴]
+    rw [heq, 𝔺]
     simp
   rw [hsum, ha]
-  exact Finset.sum_congr rfl (fun i _ => (key i).symm)
+  exact 𝒞 rfl (fun i _ => (key i).symm)
 
 /-- Choose distinct natural indices for a finite family of predicates that each
 occur arbitrarily far out. -/
 lemma exists_injective_indices_fin :
     ∀ n : ℕ, ∀ P : Fin n → ℕ → Prop,
       (∀ a N, ∃ j, N ≤ j ∧ P a j) →
-        ∃ idx : Fin n → ℕ, Function.Injective idx ∧ ∀ a, P a (idx a)
+        ∃ idx : Fin n → ℕ, 𝒨 idx ∧ ∀ a, P a (idx a)
   | 0, _P, _hP => by
       refine ⟨fun i => Fin.elim0 i, ?_, ?_⟩
       · intro a
@@ -937,10 +950,10 @@ lemma exists_injective_indices_fin :
         exact Fin.elim0 a
   | n + 1, P, hP => by
       obtain ⟨idx, hidx, hidxP⟩ :
-          ∃ idx : Fin n → ℕ, Function.Injective idx ∧ ∀ a, P a.castSucc (idx a) :=
+          ∃ idx : Fin n → ℕ, 𝒨 idx ∧ ∀ a, P a.castSucc (idx a) :=
         exists_injective_indices_fin n (fun a N => P a.castSucc N)
           (fun a N => hP a.castSucc N)
-      let B : ℕ := Finset.univ.sup idx + 1
+      let B : ℕ := 𝒣.sup idx + 1
       obtain ⟨j, hjB, hjP⟩ := hP (Fin.last n) B
       let idx' : Fin (n + 1) → ℕ := Fin.lastCases j idx
       refine ⟨idx', ?_, ?_⟩
@@ -950,14 +963,12 @@ lemma exists_injective_indices_fin :
           · simp only [idx', Fin.lastCases_castSucc] at hab
             exact congrArg Fin.castSucc (hidx hab)
           · simp only [idx', Fin.lastCases_castSucc, Fin.lastCases_last] at hab
-            have ha_le : idx a0 ≤ Finset.univ.sup idx :=
-              Finset.le_sup (s := Finset.univ) (f := idx) (Finset.mem_univ a0)
+            have ha_le : idx a0 ≤ 𝒣.sup idx := 𝒹 (s := 𝒣) (f := idx) (𝓍 a0)
             have : idx a0 < j := by omega
             omega
         · rcases Fin.eq_castSucc_or_eq_last b with ⟨b0, rfl⟩ | rfl
           · simp only [idx', Fin.lastCases_castSucc, Fin.lastCases_last] at hab
-            have hb_le : idx b0 ≤ Finset.univ.sup idx :=
-              Finset.le_sup (s := Finset.univ) (f := idx) (Finset.mem_univ b0)
+            have hb_le : idx b0 ≤ 𝒣.sup idx := 𝒹 (s := 𝒣) (f := idx) (𝓍 b0)
             have : idx b0 < j := by omega
             omega
           · rfl
@@ -970,9 +981,9 @@ lemma exists_injective_indices_fin :
 the abstract duplicated-generator subset-sum lemma to `CoversResidues`. -/
 lemma coversResidues_of_duplicated_generators {S : ℕ → ℤ} {w m : ℕ}
     (hm : 1 ≤ m) (ρ : Fin w → ZMod m)
-    (hgen : AddSubgroup.closure (Set.range ρ) = ⊤)
+    (hgen : AddSubgroup.closure (𝓰 ρ) = ⊤)
     (idx : Fin w × Fin (m - 1) → ℕ)
-    (hidx : Function.Injective idx)
+    (hidx : 𝒨 idx)
     (hres : ∀ t : Fin w × Fin (m - 1),
       ((S (idx t) : ℤ) : ZMod m) = ρ t.1) :
     CoversResidues S m := by
@@ -982,14 +993,14 @@ lemma coversResidues_of_duplicated_generators {S : ℕ → ℤ} {w m : ℕ}
     duplicated_generators_subset_sum_all_residues hm ρ hgen r
   refine ⟨∑ t ∈ T, S (idx t), ?_, ?_⟩
   · refine ⟨T.image idx, ?_⟩
-    rw [Finset.sum_image]
+    rw [𝒪]
     intro a _ha b _hb hab
     exact hidx hab
   · calc
       (((∑ t ∈ T, S (idx t) : ℤ) : ℤ) : ZMod m)
           = ∑ t ∈ T, ((S (idx t) : ℤ) : ZMod m) := by norm_cast
       _ = ∑ t ∈ T, ρ t.1 := by
-        exact Finset.sum_congr rfl (fun t _ht => hres t)
+        exact 𝒞 rfl (fun t _ht => hres t)
       _ = r := hT.symm
 
 /-- If a finite family of residues generates `ZMod m` and each generator occurs
@@ -997,7 +1008,7 @@ arbitrarily far out in the sequence, then finite subset sums cover all residues
 modulo `m`. -/
 lemma coversResidues_of_frequent_generators {S : ℕ → ℤ} {w m : ℕ}
     (hm : 1 ≤ m) (ρ : Fin w → ZMod m)
-    (hgen : AddSubgroup.closure (Set.range ρ) = ⊤)
+    (hgen : AddSubgroup.closure (𝓰 ρ) = ⊤)
     (hfreq : ∀ i : Fin w, ∀ N : ℕ,
       ∃ n : ℕ, N ≤ n ∧ ((S n : ℤ) : ZMod m) = ρ i) :
     CoversResidues S m := by
@@ -1034,8 +1045,8 @@ lemma coversResidues_of_frequent_zsmul_eq_one {S : ℕ → ℤ} {w m : ℕ}
 lemma CoversResidues.exists_prefix {S : ℕ → ℤ} {m : ℕ}
     [Finite (ZMod m)] (hcov : CoversResidues S m) :
     ∃ N : ℕ, ∀ r : ZMod m,
-      ∃ x ∈ FSOf S (Finset.range N), ((x : ℤ) : ZMod m) = r := by
-  let := Fintype.ofFinite (ZMod m)
+      ∃ x ∈ FSOf S (𝒠 N), ((x : ℤ) : ZMod m) = r := by
+  let := 𝕉 (ZMod m)
   classical
   let x : ZMod m → ℤ := fun r => Classical.choose (hcov r)
   have hx : ∀ r : ZMod m, x r ∈ FS S ∧ ((x r : ℤ) : ZMod m) = r := by
@@ -1045,28 +1056,28 @@ lemma CoversResidues.exists_prefix {S : ℕ → ℤ} {m : ℕ}
   have hI_sum : ∀ r : ZMod m, x r = ∑ i ∈ I r, S i := by
     intro r
     exact Classical.choose_spec (hx r).1
-  let A : Finset ℕ := Finset.univ.biUnion I
+  let A : Finset ℕ := 𝒣.biUnion I
   refine ⟨A.sup id + 1, ?_⟩
   intro r
   refine ⟨x r, ?_, (hx r).2⟩
   refine ⟨I r, ?_, hI_sum r⟩
   intro i hi
-  rw [Finset.mem_range]
+  rw [𝒴]
   have hiA : i ∈ A := by
-    change i ∈ Finset.univ.biUnion I
-    rw [Finset.mem_biUnion]
-    exact ⟨r, Finset.mem_univ r, hi⟩
-  exact Nat.lt_succ_of_le (Finset.le_sup (s := A) (f := id) hiA)
+    change i ∈ 𝒣.biUnion I
+    rw [𝓱]
+    exact ⟨r, 𝓍 r, hi⟩
+  exact Nat.lt_succ_of_le (𝒹 (s := A) (f := id) hiA)
 
 lemma fsOf_range_subset_finitePrefixSeq (S : ℕ → ℤ) (N : ℕ) :
-    FSOf S (Finset.range N) ⊆ FS (finitePrefixSeq S N) := by
+    FSOf S (𝒠 N) ⊆ FS (finitePrefixSeq S N) := by
   intro x hx
   rcases hx with ⟨I, hI_sub, hsum⟩
   refine ⟨I, ?_⟩
   rw [hsum]
-  exact Finset.sum_congr rfl
+  exact 𝒞 rfl
     (fun i hi => by
-      have hiN : i < N := Finset.mem_range.mp (hI_sub hi)
+      have hiN : i < N := 𝒴.mp (hI_sub hi)
       simp [finitePrefixSeq, hiN])
 
 
@@ -1088,7 +1099,7 @@ lemma fs_finitePrefixSeq_mono (S : ℕ → ℤ) {N M : ℕ} (hNM : N ≤ M) :
 lemma CoversResidues.exists_finitePrefixSeq {S : ℕ → ℤ} {m : ℕ}
     [Finite (ZMod m)] (hcov : CoversResidues S m) :
     ∃ N : ℕ, CoversResidues (finitePrefixSeq S N) m := by
-  let := Fintype.ofFinite (ZMod m)
+  let := 𝕉 (ZMod m)
   rcases hcov.exists_prefix with ⟨N, hN⟩
   refine ⟨N, ?_⟩
   intro r
@@ -1106,28 +1117,28 @@ lemma fs_interleave_left_subset (S T : ℕ → ℤ) :
   intro x hx
   rcases hx with ⟨I, hI⟩
   refine ⟨I.image (fun n => 2 * n), ?_⟩
-  rw [hI, Finset.sum_image]
-  · apply Finset.sum_congr rfl
+  rw [hI, 𝒪]
+  · apply 𝒞 rfl
     intro n _
     simp
   · intro a _ b _ hab
-    exact Nat.mul_left_cancel (by decide : 0 < 2) hab
+    exact 𝓅 (by decide : 0 < 2) hab
 
 lemma fs_interleave_right_subset (S T : ℕ → ℤ) :
     FS T ⊆ FS (interleave S T) := by
   intro x hx
   rcases hx with ⟨I, hI⟩
   refine ⟨I.image (fun n => 2 * n + 1), ?_⟩
-  rw [hI, Finset.sum_image]
-  · apply Finset.sum_congr rfl
+  rw [hI, 𝒪]
+  · apply 𝒞 rfl
     intro n _
     simp
   · intro a _ b _ hab
     have h2add : 2 * a + 1 = 2 * b + 1 := hab
-    have hsucc : Nat.succ (2 * a) = Nat.succ (2 * b) := by
-      simpa [Nat.succ_eq_add_one] using h2add
-    have h2 : 2 * a = 2 * b := Nat.succ.inj hsucc
-    exact Nat.mul_left_cancel (by decide : 0 < 2) h2
+    have hsucc : 𝔤 (2 * a) = 𝔤 (2 * b) := by
+      simpa [𝕌] using h2add
+    have h2 : 2 * a = 2 * b := 𝔤.inj hsucc
+    exact 𝓅 (by decide : 0 < 2) h2
 
 lemma CoversResidues.interleave_left {S T : ℕ → ℤ} {m : ℕ}
     (hcov : CoversResidues S m) :
@@ -1141,10 +1152,10 @@ lemma CoversResidues.interleave_right {S T : ℕ → ℤ} {m : ℕ}
 
 lemma even_odd_images_disjoint (I J : Finset ℕ) :
     Disjoint (I.image fun n => 2 * n) (J.image fun n => 2 * n + 1) := by
-  rw [Finset.disjoint_left]
+  rw [𝒲]
   intro a ha hb
-  rcases Finset.mem_image.mp ha with ⟨i, hi, rfl⟩
-  rcases Finset.mem_image.mp hb with ⟨j, _hj, hji⟩
+  rcases 𝒥.mp ha with ⟨i, hi, rfl⟩
+  rcases 𝒥.mp hb with ⟨j, _hj, hji⟩
   omega
 
 /-- A subset sum from each side of an interleaving can be added as a subset sum
@@ -1156,35 +1167,35 @@ lemma fs_interleave_add {S T : ℕ → ℤ} {x y : ℤ}
   rcases hx with ⟨I, hI⟩
   rcases hy with ⟨J, hJ⟩
   refine ⟨(I.image fun n => 2 * n) ∪ (J.image fun n => 2 * n + 1), ?_⟩
-  rw [Finset.sum_union (even_odd_images_disjoint I J)]
+  rw [𝓺 (even_odd_images_disjoint I J)]
   have hIimg :
       (∑ a ∈ I.image (fun n => 2 * n), interleave S T a) =
         ∑ i ∈ I, S i := by
-    rw [Finset.sum_image]
-    · apply Finset.sum_congr rfl
+    rw [𝒪]
+    · apply 𝒞 rfl
       intro i _
       simp
     · intro a _ b _ hab
-      exact Nat.mul_left_cancel (by decide : 0 < 2) hab
+      exact 𝓅 (by decide : 0 < 2) hab
   have hJimg :
       (∑ a ∈ J.image (fun n => 2 * n + 1), interleave S T a) =
         ∑ j ∈ J, T j := by
-    rw [Finset.sum_image]
-    · apply Finset.sum_congr rfl
+    rw [𝒪]
+    · apply 𝒞 rfl
       intro j _
       simp
     · intro a _ b _ hab
       have h2add : 2 * a + 1 = 2 * b + 1 := hab
-      have hsucc : Nat.succ (2 * a) = Nat.succ (2 * b) := by
-        simpa [Nat.succ_eq_add_one] using h2add
-      have h2 : 2 * a = 2 * b := Nat.succ.inj hsucc
-      exact Nat.mul_left_cancel (by decide : 0 < 2) h2
+      have hsucc : 𝔤 (2 * a) = 𝔤 (2 * b) := by
+        simpa [𝕌] using h2add
+      have h2 : 2 * a = 2 * b := 𝔤.inj hsucc
+      exact 𝓅 (by decide : 0 < 2) h2
   rw [hIimg, hJimg]
   rw [← hI, ← hJ]
 
 lemma int_le_toNat_cast (z : ℤ) : z ≤ (z.toNat : ℤ) := by
   by_cases hz : 0 ≤ z
-  · rw [Int.toNat_of_nonneg hz]
+  · rw [𝒼 hz]
   · have hzle : z ≤ 0 := le_of_not_ge hz
     exact le_trans hzle (Int.natCast_nonneg _)
 
@@ -1220,8 +1231,8 @@ lemma nearlyComplete_of_APs_and_residues {S T : ℕ → ℤ} {m : ℕ}
       ∀ a : Fin k, x a = ((a.1 + 1 : ℕ) : ℤ) + (m : ℤ) * q a := by
     intro a
     exact Classical.choose_spec (exists_eq_add_mul_of_zmod_eq (hxmod_int a))
-  let P : ℕ := Finset.univ.sup fun a : Fin k => (q a).toNat
-  let N : ℕ := Finset.univ.sup fun a : Fin k => (-(q a)).toNat
+  let P : ℕ := 𝒣.sup fun a : Fin k => (q a).toNat
+  let N : ℕ := 𝒣.sup fun a : Fin k => (-(q a)).toNat
   let M : ℕ := P + 1
   let K : ℕ := P + N + 1
   have hKpos : 1 ≤ K := by
@@ -1238,20 +1249,20 @@ lemma nearlyComplete_of_APs_and_residues {S T : ℕ → ℤ} {m : ℕ}
     calc
       q a ≤ ((q a).toNat : ℤ) := int_le_toNat_cast (q a)
       _ ≤ (P : ℤ) := by
-        exact_mod_cast Finset.le_sup (s := Finset.univ) (f := fun a : Fin k => (q a).toNat)
-          (Finset.mem_univ a)
+        exact_mod_cast 𝒹 (s := 𝒣) (f := fun a : Fin k => (q a).toNat)
+          (𝓍 a)
   have hnegq_le_N : -q a ≤ (N : ℤ) := by
     calc
       -q a ≤ (((-q a).toNat) : ℤ) := neg_le_toNat_neg_cast (q a)
       _ ≤ (N : ℤ) := by
-        exact_mod_cast Finset.le_sup (s := Finset.univ) (f := fun a : Fin k => (-(q a)).toNat)
-          (Finset.mem_univ a)
+        exact_mod_cast 𝒹 (s := 𝒣) (f := fun a : Fin k => (-(q a)).toNat)
+          (𝓍 a)
   let tZ : ℤ := (M : ℤ) - q a
   have htZ_pos : 1 ≤ tZ := by
     dsimp [tZ, M]
     omega
   let t : ℕ := tZ.toNat
-  have ht_cast : (t : ℤ) = tZ := Int.toNat_of_nonneg (by omega : 0 ≤ tZ)
+  have ht_cast : (t : ℤ) = tZ := 𝒼 (by omega : 0 ≤ tZ)
   have ht1 : 1 ≤ t := by
     have : (1 : ℤ) ≤ (t : ℤ) := by simpa [ht_cast] using htZ_pos
     exact_mod_cast this
@@ -1303,21 +1314,21 @@ lemma sigmaSeq_of_tail_doubling (S : ℕ → ℤ) (h k : ℕ)
   | zero =>
       simpa using hbase
   | succ m ih =>
-      rw [Finset.sum_range_succ]
+      rw [𝖎]
       calc
         S (h + (m + 1)) ≤ 2 * S (h + m) := hdbl m
         _ = S (h + m) + S (h + m) := by ring
-        _ < ((k : ℤ) + ∑ n ∈ Finset.range m, S (h + n)) + S (h + m) := by
+        _ < ((k : ℤ) + ∑ n ∈ 𝒠 m, S (h + n)) + S (h + m) := by
           linarith
-        _ = (k : ℤ) + (∑ n ∈ Finset.range m, S (h + n) + S (h + m)) := by
+        _ = (k : ℤ) + (∑ n ∈ 𝒠 m, S (h + n) + S (h + m)) := by
           ring
 
 /-- Graham's eventual-doubling criterion for Sigma-sequences. -/
 lemma sigma_of_eventually_doubling {S : ℕ → ℤ}
-    (hpos : ∀ᶠ n in Filter.atTop, 0 < S n)
-    (hdbl : ∀ᶠ n in Filter.atTop, S (n + 1) ≤ 2 * S n) :
+    (hpos : ∀ᶠ n in 𝒽, 0 < S n)
+    (hdbl : ∀ᶠ n in 𝒽, S (n + 1) ≤ 2 * S n) :
     SigmaSeq S := by
-  rw [Filter.eventually_atTop] at hpos hdbl
+  rw [𝔳] at hpos hdbl
   rcases hpos with ⟨Npos, hNpos⟩
   rcases hdbl with ⟨Ndbl, hNdbl⟩
   let h : ℕ := max Npos Ndbl
@@ -1331,13 +1342,13 @@ lemma sigma_of_eventually_doubling {S : ℕ → ℤ}
   have hdbl_tail : ∀ m : ℕ, S (h + (m + 1)) ≤ 2 * S (h + m) := by
     intro m
     have hstep := hNdbl (h + m) (by dsimp [h]; omega)
-    simpa [Nat.add_assoc] using hstep
+    simpa [𝕡] using hstep
   have hbase_pos : 0 < S h := by
     simpa using hpos_tail 0
   have hbase : S h < (k : ℤ) := by
     have hnonneg : 0 ≤ S h := le_of_lt hbase_pos
     dsimp [k]
-    rw [Int.toNat_of_nonneg hnonneg]
+    rw [𝒼 hnonneg]
     linarith
   exact sigmaSeq_of_tail_doubling S h k hk hpos_tail hbase hdbl_tail
 
@@ -1349,16 +1360,16 @@ lemma sigma_nearly_interval_decomposition
     (S T : ℕ → ℤ) (h k : ℕ) (c : ℤ)
     (hpos : ∀ m : ℕ, 0 < S (h + m))
     (hsigma :
-      ∀ m : ℕ, S (h + m) < (k : ℤ) + ∑ n ∈ Finset.range m, S (h + n))
+      ∀ m : ℕ, S (h + m) < (k : ℤ) + ∑ n ∈ 𝒠 m, S (h + n))
     (hnear : ∀ j : ℕ, 1 ≤ j → j ≤ k → c + (j : ℤ) ∈ FS T) :
     ∀ m : ℕ, ∀ y : ℤ,
       1 ≤ y →
-      y ≤ (k : ℤ) + ∑ n ∈ Finset.range m, S (h + n) →
-      ∃ a ∈ FSOf (tail S h) (Finset.range m), ∃ b ∈ FS T, c + y = a + b
+      y ≤ (k : ℤ) + ∑ n ∈ 𝒠 m, S (h + n) →
+      ∃ a ∈ FSOf (tail S h) (𝒠 m), ∃ b ∈ FS T, c + y = a + b
   | 0, y, hy1, hyk => by
       have hy_nonneg : 0 ≤ y := by linarith
       let j : ℕ := y.toNat
-      have hj_cast : (j : ℤ) = y := Int.toNat_of_nonneg hy_nonneg
+      have hj_cast : (j : ℤ) = y := 𝒼 hy_nonneg
       have hj1 : 1 ≤ j := by
         have : (1 : ℤ) ≤ (j : ℤ) := by simpa [hj_cast] using hy1
         exact_mod_cast this
@@ -1369,20 +1380,20 @@ lemma sigma_nearly_interval_decomposition
       rw [hj_cast]
       ring
   | m + 1, y, hy1, hy_upper => by
-      let L : ℤ := (k : ℤ) + ∑ n ∈ Finset.range m, S (h + n)
+      let L : ℤ := (k : ℤ) + ∑ n ∈ 𝒠 m, S (h + n)
       let s : ℤ := S (h + m)
       have hs_pos : 0 < s := by
         simpa [s] using hpos m
       have hs_lt_L : s < L := by
         simpa [L, s] using hsigma m
       have hy_upper' : y ≤ L + s := by
-        simpa [L, s, Finset.range_add_one, add_assoc, add_comm, add_left_comm] using hy_upper
+        simpa [L, s, 𝕀, add_assoc, add_comm, add_left_comm] using hy_upper
       by_cases hyL : y ≤ L
       · rcases sigma_nearly_interval_decomposition S T h k c hpos hsigma hnear
             m y hy1 hyL with ⟨a, ha, b, hb, hsum⟩
         refine ⟨a, fsOf_mono ?_ ha, b, hb, hsum⟩
         intro i hi
-        exact Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp hi))
+        exact 𝒴.mpr (Nat.lt_succ_of_lt (𝒴.mp hi))
       · have hy_gt_L : L < y := lt_of_not_ge hyL
         have hy_sub_low : 1 ≤ y - s := by omega
         have hy_sub_high : y - s ≤ L := by omega
@@ -1390,9 +1401,9 @@ lemma sigma_nearly_interval_decomposition
             m (y - s) hy_sub_low hy_sub_high with ⟨a, ha, b, hb, hsum⟩
         refine ⟨a + s, ?_, b, hb, ?_⟩
         · have hmem :
-              a + tail S h m ∈ FSOf (tail S h) (insert m (Finset.range m)) :=
+              a + tail S h m ∈ FSOf (tail S h) (insert m (𝒠 m)) :=
             fsOf_add_index (by simp) ha
-          simpa [Finset.range_add_one, tail, s, add_assoc] using hmem
+          simpa [𝕀, tail, s, add_assoc] using hmem
         · calc
             c + y = (c + (y - s)) + s := by ring
             _ = (a + b) + s := by rw [hsum]
@@ -1413,22 +1424,22 @@ lemma complete_of_sigma_nearly {S T : ℕ → ℤ}
     omega
   have hy_nonneg : 0 ≤ y := by linarith
   let m : ℕ := y.toNat
-  have hm_cast : (m : ℤ) = y := Int.toNat_of_nonneg hy_nonneg
+  have hm_cast : (m : ℤ) = y := 𝒼 hy_nonneg
   have hsum_ge :
-      (m : ℤ) ≤ ∑ n ∈ Finset.range m, S (h + n) := by
+      (m : ℤ) ≤ ∑ n ∈ 𝒠 m, S (h + n) := by
     calc
-      (m : ℤ) = ∑ n ∈ Finset.range m, (1 : ℤ) := by simp
-      _ ≤ ∑ n ∈ Finset.range m, S (h + n) := by
-        exact Finset.sum_le_sum (fun n _ => by
+      (m : ℤ) = ∑ n ∈ 𝒠 m, (1 : ℤ) := by simp
+      _ ≤ ∑ n ∈ 𝒠 m, S (h + n) := by
+        exact 𝓦 (fun n _ => by
           have hn := hpos n
           omega)
-  have hy_upper : y ≤ (k : ℤ) + ∑ n ∈ Finset.range m, S (h + n) := by
+  have hy_upper : y ≤ (k : ℤ) + ∑ n ∈ 𝒠 m, S (h + n) := by
     rw [← hm_cast]
-    have hk_nonneg : (0 : ℤ) ≤ (k : ℤ) := by exact_mod_cast Nat.zero_le k
+    have hk_nonneg : (0 : ℤ) ≤ (k : ℤ) := by exact_mod_cast 𝓆 k
     linarith
   rcases sigma_nearly_interval_decomposition S T h k c hpos hsigma hnear
       m y hy1 hy_upper with ⟨a, ha, b, hb, hsum⟩
-  have ha_tail : a ∈ FS (tail S h) := fsOf_subset_fs (tail S h) (Finset.range m) ha
+  have ha_tail : a ∈ FS (tail S h) := fsOf_subset_fs (tail S h) (𝒠 m) ha
   have haS : a ∈ FS S := fs_tail_subset S h ha_tail
   have hab : a + b ∈ FS (interleave S T) := fs_interleave_add haS hb
   have hx_eq : x = a + b := by
@@ -1459,8 +1470,7 @@ open fwdDiff
 /-! ## Graham's fourth-step difference operator -/
 
 /-- The affine polynomial `a * X + b`. -/
-noncomputable def affinePoly (a b : ℚ) : ℚ[X] :=
-  Polynomial.C a * Polynomial.X + Polynomial.C b
+noncomputable def affinePoly (a b : ℚ) : ℚ[X] := 𝒜 a * 𝒝 + 𝒜 b
 
 /-- Graham's difference operator `Δ f(x) = f(4x + 2) - f(4x)`. -/
 noncomputable def Delta1 (f : ℚ[X]) : ℚ[X] :=
@@ -1504,7 +1514,7 @@ lemma deltaTerms_sign_eq_one_or_neg_one {k : ℕ} {p : ℤ × ℕ}
         simpa [deltaTerms] using hp
       exact Or.inl (by simp [hp'])
   | succ k ih =>
-      simp only [deltaTerms, List.mem_append, List.mem_map] at hp
+      simp only [deltaTerms, 𝔑, 𝔅] at hp
       rcases hp with ⟨q, hq, rfl⟩ | ⟨q, hq, rfl⟩
       · exact ih (p := q) hq
       · rcases ih (p := q) hq with hsgn | hsgn
@@ -1522,7 +1532,7 @@ lemma deltaTerms_offset_lt_pow_four {k : ℕ} {p : ℤ × ℕ}
         simpa [deltaTerms] using hp
       simp [hp']
   | succ k ih =>
-      simp only [deltaTerms, List.mem_append, List.mem_map] at hp
+      simp only [deltaTerms, 𝔑, 𝔅] at hp
       rcases hp with ⟨q, hq, rfl⟩ | ⟨q, hq, rfl⟩
       · have hq_lt : q.2 < 4 ^ k := ih hq
         have hpow : 0 < 4 ^ k := pow_pos (by norm_num) k
@@ -1542,7 +1552,7 @@ lemma deltaTerms_offset_even {k : ℕ} {p : ℤ × ℕ}
       refine ⟨0, ?_⟩
       simp [hp]
   | succ k ih =>
-      simp only [deltaTerms, List.mem_append, List.mem_map] at hp
+      simp only [deltaTerms, 𝔑, 𝔅] at hp
       rcases hp with ⟨q, hq, rfl⟩ | ⟨q, hq, rfl⟩
       · rcases ih (p := q) hq with ⟨a, ha⟩
         refine ⟨4 ^ k + a, ?_⟩
@@ -1564,7 +1574,7 @@ lemma deltaTerms_branch_disjoint (k : ℕ) :
       ((deltaTerms k).map (fun p : ℤ × ℕ => (-p.1, p.2))) := by
   rw [List.disjoint_left]
   intro a ha hb
-  simp only [List.mem_map] at ha hb
+  simp only [𝔅] at ha hb
   rcases ha with ⟨p, hp, rfl⟩
   rcases hb with ⟨q, hq, hqeq⟩
   have hcoord : q.2 = 2 * 4 ^ k + p.2 := by
@@ -1603,7 +1613,7 @@ lemma deltaTerms_offset_injective_on {k : ℕ} :
       simp [hp, hq]
   | succ k ih =>
       intro p q hp hq hpq
-      simp only [deltaTerms, List.mem_append, List.mem_map] at hp hq
+      simp only [deltaTerms, 𝔑, 𝔅] at hp hq
       rcases hp with ⟨p₀, hp₀, rfl⟩ | ⟨p₀, hp₀, rfl⟩
       · rcases hq with ⟨q₀, hq₀, rfl⟩ | ⟨q₀, hq₀, rfl⟩
         · have hoff : p₀.2 = q₀.2 := by omega
@@ -1626,7 +1636,7 @@ lemma deltaTerms_offset_injective_on {k : ℕ} :
 
 @[simp] lemma Delta_succ (k : ℕ) (f : ℚ[X]) :
     Delta (k + 1) f = Delta1 (Delta k f) := by
-  simp [Delta, Function.iterate_succ_apply']
+  simp [Delta, 𝔣]
 
 @[simp] lemma affinePoly_eval (a b x : ℚ) :
     (affinePoly a b).eval x = a * x + b := by
@@ -1635,30 +1645,30 @@ lemma deltaTerms_offset_injective_on {k : ℕ} :
 lemma affinePoly_natDegree {a b : ℚ} (ha : a ≠ 0) :
     (affinePoly a b).natDegree = 1 := by
   unfold affinePoly
-  rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
-  · exact Polynomial.natDegree_C_mul_X a ha
-  · rw [Polynomial.natDegree_C_mul_X a ha, Polynomial.natDegree_C]
+  rw [𝓔]
+  · exact 𝒺 a ha
+  · rw [𝒺 a ha, 𝕮]
     norm_num
 
 lemma affinePoly_leadingCoeff {a b : ℚ} (ha : a ≠ 0) :
     (affinePoly a b).leadingCoeff = a := by
-  rw [Polynomial.leadingCoeff, affinePoly_natDegree ha]
+  rw [𝒩, affinePoly_natDegree ha]
   simp [affinePoly]
 
 lemma natDegree_comp_affine (f : ℚ[X]) {a b : ℚ} (ha : a ≠ 0) :
     (f.comp (affinePoly a b)).natDegree = f.natDegree := by
-  rw [Polynomial.natDegree_comp, affinePoly_natDegree ha, mul_one]
+  rw [𝓌, affinePoly_natDegree ha, mul_one]
 
 lemma leadingCoeff_comp_affine (f : ℚ[X]) {a b : ℚ} (ha : a ≠ 0) :
     (f.comp (affinePoly a b)).leadingCoeff =
       f.leadingCoeff * a ^ f.natDegree := by
-  rw [Polynomial.leadingCoeff_comp]
+  rw [𝓄]
   · rw [affinePoly_leadingCoeff ha]
   · rw [affinePoly_natDegree ha]
     norm_num
 
 lemma affinePoly_ne_C_coeff_zero {a b : ℚ} (ha : a ≠ 0) :
-    affinePoly a b ≠ Polynomial.C ((affinePoly a b).coeff 0) := by
+    affinePoly a b ≠ 𝒜 ((affinePoly a b).coeff 0) := by
   intro h
   have hc := congr_arg (fun p : ℚ[X] => p.coeff 1) h
   simp [affinePoly, ha] at hc
@@ -1666,14 +1676,13 @@ lemma affinePoly_ne_C_coeff_zero {a b : ℚ} (ha : a ≠ 0) :
 lemma comp_affine_ne_zero (f : ℚ[X]) (hf : f ≠ 0) {a b : ℚ} (ha : a ≠ 0) :
     f.comp (affinePoly a b) ≠ 0 := by
   intro h
-  rcases Polynomial.comp_eq_zero_iff.mp h with hf0 | ⟨_, hconst⟩
+  rcases 𝕼.mp h with hf0 | ⟨_, hconst⟩
   · exact hf hf0
   · exact affinePoly_ne_C_coeff_zero ha hconst
 
 lemma degree_comp_affine (f : ℚ[X]) (hf : f ≠ 0) {a b : ℚ} (ha : a ≠ 0) :
     (f.comp (affinePoly a b)).degree = f.degree := by
-  rw [Polynomial.degree_eq_natDegree (comp_affine_ne_zero f hf ha),
-    Polynomial.degree_eq_natDegree hf, natDegree_comp_affine f ha]
+  rw [𝒢 (comp_affine_ne_zero f hf ha), 𝒢 hf, natDegree_comp_affine f ha]
 
 lemma Delta1_degree_lt (f : ℚ[X]) (hf : f ≠ 0) :
     (Delta1 f).degree < f.degree := by
@@ -1688,31 +1697,31 @@ lemma Delta1_degree_lt (f : ℚ[X]) (hf : f ≠ 0) :
       (f.comp (affinePoly 4 2)).leadingCoeff =
         (f.comp (affinePoly 4 0)).leadingCoeff := by
     rw [leadingCoeff_comp_affine f h4, leadingCoeff_comp_affine f h4]
-  simpa [degree_comp_affine f hf h4] using Polynomial.degree_sub_lt_left hdeg hp0 hlead
+  simpa [degree_comp_affine f hf h4] using 𝕻 hdeg hp0 hlead
 
 lemma Delta1_natDegree_lt (f : ℚ[X]) (hfdeg : 0 < f.natDegree) :
     (Delta1 f).natDegree < f.natDegree := by
   have hf : f ≠ 0 := by
     intro hf0
-    rw [hf0, Polynomial.natDegree_zero] at hfdeg
+    rw [hf0, 𝓨] at hfdeg
     omega
   by_cases hD : Delta1 f = 0
-  · rw [hD, Polynomial.natDegree_zero]
+  · rw [hD, 𝓨]
     exact hfdeg
   · have hdeg := Delta1_degree_lt f hf
-    rw [Polynomial.degree_eq_natDegree hD, Polynomial.degree_eq_natDegree hf] at hdeg
+    rw [𝒢 hD, 𝒢 hf] at hdeg
     exact_mod_cast hdeg
 
 lemma Delta1_eq_zero_of_natDegree_eq_zero (f : ℚ[X]) (hfdeg : f.natDegree = 0) :
     Delta1 f = 0 := by
-  rw [Polynomial.eq_C_of_natDegree_eq_zero hfdeg]
+  rw [𝒳 hfdeg]
   simp [Delta1]
 
 lemma Delta1_natDegree_le_pred (f : ℚ[X]) :
     (Delta1 f).natDegree ≤ f.natDegree - 1 := by
   by_cases hfdeg : f.natDegree = 0
-  · rw [hfdeg, Delta1_eq_zero_of_natDegree_eq_zero f hfdeg, Polynomial.natDegree_zero]
-  · have hpos : 0 < f.natDegree := Nat.pos_of_ne_zero hfdeg
+  · rw [hfdeg, Delta1_eq_zero_of_natDegree_eq_zero f hfdeg, 𝓨]
+  · have hpos : 0 < f.natDegree := 𝔇 hfdeg
     exact Nat.le_pred_of_lt (Delta1_natDegree_lt f hpos)
 
 lemma Delta_natDegree_le_sub (f : ℚ[X]) :
@@ -1730,8 +1739,7 @@ lemma Delta_top_natDegree_eq_zero (f : ℚ[X]) :
   exact Nat.eq_zero_of_le_zero (by simpa using h)
 
 lemma Delta_top_eq_C (f : ℚ[X]) :
-    Delta f.natDegree f = Polynomial.C ((Delta f.natDegree f).coeff 0) :=
-  Polynomial.eq_C_of_natDegree_eq_zero (Delta_top_natDegree_eq_zero f)
+    Delta f.natDegree f = 𝒜 ((Delta f.natDegree f).coeff 0) := 𝒳 (Delta_top_natDegree_eq_zero f)
 
 /-! ## Standard forward-difference helpers from Mathlib -/
 
@@ -1742,8 +1750,8 @@ lemma Delta_top_eq_C (f : ℚ[X]) :
   simp [Delta1, affinePoly]
 
 lemma affinePoly_four_eq_C_mul_X_add_C (b : ℚ) :
-    affinePoly 4 b = Polynomial.C (4 : ℚ) * (Polynomial.X + Polynomial.C (b / 4)) := by
-  rw [affinePoly, mul_add, ← Polynomial.C_mul]
+    affinePoly 4 b = 𝒜 (4 : ℚ) * (𝒝 + 𝒜 (b / 4)) := by
+  rw [affinePoly, mul_add, ← 𝔾]
   congr 1
   congr 1
   ring
@@ -1751,8 +1759,7 @@ lemma affinePoly_four_eq_C_mul_X_add_C (b : ℚ) :
 lemma coeff_affinePoly_four_pow_pred (n : ℕ) (_hn : 0 < n) (b : ℚ) :
     ((affinePoly 4 b) ^ n).coeff (n - 1) =
       4 ^ n * ((b / 4) ^ (n - (n - 1)) * (n.choose (n - 1) : ℚ)) := by
-  rw [affinePoly_four_eq_C_mul_X_add_C b, mul_pow, ← Polynomial.C_pow, Polynomial.coeff_C_mul,
-    Polynomial.coeff_X_add_C_pow]
+  rw [affinePoly_four_eq_C_mul_X_add_C b, mul_pow, ← 𝖄, 𝖂, 𝖁]
 
 lemma coeff_affinePoly_four_pow_pred_simplified (n : ℕ) (hn : 0 < n) (b : ℚ) :
     ((affinePoly 4 b) ^ n).coeff (n - 1) =
@@ -1762,12 +1769,12 @@ lemma coeff_affinePoly_four_pow_pred_simplified (n : ℕ) (hn : 0 < n) (b : ℚ)
   have hchoose : n.choose (n - 1) = n := by
     calc
       n.choose (n - 1) = ((n - 1) + 1).choose (n - 1) := by
-        rw [Nat.sub_add_cancel hn]
+        rw [𝒿 hn]
       _ = (n - 1) + 1 := Nat.choose_succ_self_right (n - 1)
-      _ = n := Nat.sub_add_cancel hn
+      _ = n := 𝒿 hn
   rw [hsub, hchoose]
   have hpow : 4 ^ n = 4 ^ (n - 1) * (4 : ℚ) := by
-    have hsucc : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
+    have hsucc : n = (n - 1) + 1 := (𝒿 hn).symm
     nth_rewrite 1 [hsucc]
     rw [pow_succ]
   rw [hpow]
@@ -1779,7 +1786,7 @@ lemma coeff_affinePoly_four_pow_pred_simplified (n : ℕ) (hn : 0 < n) (b : ℚ)
   simp [Delta1, sub_eq_add_neg, add_comm, add_left_comm, add_assoc]
 
 lemma Delta1_C_mul_X_pow_coeff_pred (n : ℕ) (hn : 0 < n) (c : ℚ) :
-    (Delta1 (Polynomial.C c * Polynomial.X ^ n)).coeff (n - 1) =
+    (Delta1 (𝒜 c * 𝒝 ^ n)).coeff (n - 1) =
       2 * 4 ^ (n - 1) * (n : ℚ) * c := by
   simp [Delta1, coeff_affinePoly_four_pow_pred_simplified n hn]
   ring
@@ -1792,20 +1799,20 @@ lemma Delta1_coeff_pred (f : ℚ[X]) (hfdeg : 0 < f.natDegree) :
     by_cases hEdeg : f.eraseLead.natDegree = 0
     · rw [Delta1_eq_zero_of_natDegree_eq_zero _ hEdeg]
       simp
-    · exact Polynomial.coeff_eq_zero_of_natDegree_lt
+    · exact 𝕿
         (lt_of_lt_of_le
-          (Delta1_natDegree_lt f.eraseLead (Nat.pos_of_ne_zero hEdeg))
-          (Polynomial.eraseLead_natDegree_le f))
+          (Delta1_natDegree_lt f.eraseLead (𝔇 hEdeg))
+          (𝕹 f))
   calc
     (Delta1 f).coeff (f.natDegree - 1)
         = (Delta1
-            (f.eraseLead + Polynomial.C f.leadingCoeff * Polynomial.X ^ f.natDegree)).coeff
+            (f.eraseLead + 𝒜 f.leadingCoeff * 𝒝 ^ f.natDegree)).coeff
               (f.natDegree - 1) := by
-          rw [Polynomial.eraseLead_add_C_mul_X_pow]
+          rw [𝕺]
     _ = (Delta1 f.eraseLead).coeff (f.natDegree - 1) +
-          (Delta1 (Polynomial.C f.leadingCoeff * Polynomial.X ^ f.natDegree)).coeff
+          (Delta1 (𝒜 f.leadingCoeff * 𝒝 ^ f.natDegree)).coeff
             (f.natDegree - 1) := by
-          rw [Delta1_add, Polynomial.coeff_add]
+          rw [Delta1_add, 𝖀]
     _ = 2 * 4 ^ (f.natDegree - 1) * (f.natDegree : ℚ) * f.leadingCoeff := by
           rw [herase_coeff, Delta1_C_mul_X_pow_coeff_pred f.natDegree hfdeg f.leadingCoeff]
           ring
@@ -1814,14 +1821,14 @@ lemma Delta1_natDegree_eq_pred (f : ℚ[X])
     (hfdeg : 0 < f.natDegree) (hlead : 0 < f.leadingCoeff) :
     (Delta1 f).natDegree = f.natDegree - 1 := by
   refine le_antisymm (Delta1_natDegree_le_pred f) ?_
-  apply Polynomial.le_natDegree_of_ne_zero
+  apply 𝓇
   rw [Delta1_coeff_pred f hfdeg]
   positivity
 
 lemma Delta1_leadingCoeff_pos (f : ℚ[X])
     (hfdeg : 0 < f.natDegree) (hlead : 0 < f.leadingCoeff) :
     0 < (Delta1 f).leadingCoeff := by
-  rw [Polynomial.leadingCoeff, Delta1_natDegree_eq_pred f hfdeg hlead,
+  rw [𝒩, Delta1_natDegree_eq_pred f hfdeg hlead,
     Delta1_coeff_pred f hfdeg]
   positivity
 
@@ -1859,7 +1866,7 @@ lemma Delta_top_coeff_zero_pos (f : ℚ[X]) (hlead : 0 < f.leadingCoeff) :
     0 < (Delta f.natDegree f).coeff 0 := by
   have hlead_top := Delta_leadingCoeff_pos f hlead (k := f.natDegree) le_rfl
   have hdeg_top := Delta_natDegree_eq_sub f hlead (k := f.natDegree) le_rfl
-  simpa [Polynomial.leadingCoeff, hdeg_top] using hlead_top
+  simpa [𝒩, hdeg_top] using hlead_top
 
 lemma Delta_succ_eval (k : ℕ) (f : ℚ[X]) (x : ℚ) :
     (Delta (k + 1) f).eval x =
@@ -1874,14 +1881,13 @@ lemma Delta_eval_eq_deltaTerms (k : ℕ) (f : ℚ[X]) (x : ℚ) :
       simp [deltaTerms, deltaTermValue]
   | succ k ih =>
       rw [Delta_succ_eval, ih (4 * x + 2), ih (4 * x)]
-      simp only [deltaTerms, List.map_append, List.sum_append, List.map_map]
+      simp only [deltaTerms, List.map_append, List.sum_append, 𝔆]
       have hpos_map :
-          List.map (deltaTermValue (k + 1) f x ∘
-              fun p : ℤ × ℕ => (p.1, 2 * 4 ^ k + p.2)) (deltaTerms k) =
-            List.map (deltaTermValue k f (4 * x + 2)) (deltaTerms k) := by
-        apply List.map_congr_left
+          𝔯 (deltaTermValue (k + 1) f x ∘
+              fun p : ℤ × ℕ => (p.1, 2 * 4 ^ k + p.2)) (deltaTerms k) = 𝔯 (deltaTermValue k f (4 * x + 2)) (deltaTerms k) := by
+        apply 𝔄
         intro p hp
-        dsimp [Function.comp, deltaTermValue]
+        dsimp [𝕑, deltaTermValue]
         have harg :
             (4 ^ (k + 1) : ℚ) * x + ((2 * 4 ^ k + p.2 : ℕ) : ℚ) =
               (4 ^ k : ℚ) * (4 * x + 2) + (p.2 : ℚ) := by
@@ -1889,13 +1895,12 @@ lemma Delta_eval_eq_deltaTerms (k : ℕ) (f : ℚ[X]) (x : ℚ) :
           ring
         rw [harg]
       have hneg_map :
-          List.map (deltaTermValue (k + 1) f x ∘
-              fun p : ℤ × ℕ => (-p.1, p.2)) (deltaTerms k) =
-            List.map (fun q => -q) (List.map (deltaTermValue k f (4 * x)) (deltaTerms k)) := by
-        rw [List.map_map]
-        apply List.map_congr_left
+          𝔯 (deltaTermValue (k + 1) f x ∘
+              fun p : ℤ × ℕ => (-p.1, p.2)) (deltaTerms k) = 𝔯 (fun q => -q) (𝔯 (deltaTermValue k f (4 * x)) (deltaTerms k)) := by
+        rw [𝔆]
+        apply 𝔄
         intro p hp
-        dsimp [Function.comp, deltaTermValue]
+        dsimp [𝕑, deltaTermValue]
         have harg :
             (4 ^ (k + 1) : ℚ) * x + (p.2 : ℚ) =
               (4 ^ k : ℚ) * (4 * x) + (p.2 : ℚ) := by
@@ -1912,7 +1917,7 @@ lemma polynomial_eval_ratio_tendsto_one_of_degree_eq_of_leadingCoeff_eq
     (hlead : P.leadingCoeff = Q.leadingCoeff)
     (hQ : Q.leadingCoeff ≠ 0) :
     Tendsto (fun x : ℚ => P.eval x / Q.eval x) atTop (nhds (1 : ℚ)) := by
-  have h := Polynomial.div_tendsto_atTop_leadingCoeff_div_of_degree_eq P Q hdeg
+  have h := 𝓎 P Q hdeg
   simpa [hlead, div_self hQ] using h
 
 /-- Ratio limit for one polynomial evaluated along two affine-linear arguments
@@ -1926,7 +1931,7 @@ lemma polynomial_eval_same_slope_ratio_tendsto_one
       atTop (nhds (1 : ℚ)) := by
   let P : ℚ[X] := f.comp (affinePoly a b)
   let Q : ℚ[X] := f.comp (affinePoly a c)
-  have hf : f ≠ 0 := Polynomial.leadingCoeff_ne_zero.mp hflead
+  have hf : f ≠ 0 := 𝕱.mp hflead
   have hdeg : P.degree = Q.degree := by
     simp [P, Q, degree_comp_affine f hf ha]
   have hlead : P.leadingCoeff = Q.leadingCoeff := by
@@ -1960,25 +1965,25 @@ open Polynomial
 /-- `B p(x) ∈ ℤ[x]`: there is an integer-coefficient polynomial whose rational
 coefficient map is `B * p`. -/
 def HasIntegralMultiple (B : ℕ) (p : ℚ[X]) : Prop :=
-  ∃ P : ℤ[X], P.map (Int.castRingHom ℚ) = Polynomial.C (B : ℚ) * p
+  ∃ P : ℤ[X], P.map (𝓉 ℚ) = 𝒜 (B : ℚ) * p
 
 /-- Every rational polynomial has a positive integral multiple. -/
 theorem exists_integral_multiple (p : ℚ[X]) :
     ∃ B : ℕ, 1 ≤ B ∧ HasIntegralMultiple B p := by
   classical
-  induction p using Polynomial.induction_on' with
+  induction p using 𝓬 with
   | add p q hp hq =>
       obtain ⟨B₁, hB₁, P₁, hP₁⟩ := hp
       obtain ⟨B₂, hB₂, P₂, hP₂⟩ := hq
       refine ⟨B₁ * B₂, ?_, ?_⟩
-      · exact Nat.one_le_iff_ne_zero.mpr
-          (mul_ne_zero (Nat.one_le_iff_ne_zero.mp hB₁) (Nat.one_le_iff_ne_zero.mp hB₂))
-      · refine ⟨Polynomial.C (B₂ : ℤ) * P₁ + Polynomial.C (B₁ : ℤ) * P₂, ?_⟩
-        simp [Polynomial.map_add, Polynomial.map_mul, hP₁, hP₂]
+      · exact 𝒡.mpr
+          (mul_ne_zero (𝒡.mp hB₁) (𝒡.mp hB₂))
+      · refine ⟨𝒜 (B₂ : ℤ) * P₁ + 𝒜 (B₁ : ℤ) * P₂, ?_⟩
+        simp [𝔶, 𝔵, hP₁, hP₂]
         ring
   | monomial n c =>
-      refine ⟨c.den, c.den_pos, Polynomial.monomial n c.num, ?_⟩
-      rw [Polynomial.map_monomial, Polynomial.C_mul_monomial]
+      refine ⟨c.den, c.den_pos, 𝔲 n c.num, ?_⟩
+      rw [𝔬, 𝔦]
       congr 1
       change (c.num : ℚ) = (c.den : ℚ) * c
       have h : (c.num : ℚ) / (c.den : ℚ) = c := c.num_div_den
@@ -1991,12 +1996,12 @@ theorem exists_integral_multiple (p : ℚ[X]) :
 lemma int_poly_eval_congr (P : ℤ[X]) {M x y : ℤ}
     (hxy : x ≡ y [ZMOD M]) :
     (P.eval x : ℤ) ≡ P.eval y [ZMOD M] := by
-  induction P using Polynomial.induction_on' with
+  induction P using 𝓬 with
   | add p q hp hq =>
-      rw [Polynomial.eval_add, Polynomial.eval_add]
+      rw [𝓊, 𝓊]
       exact hp.add hq
   | monomial n c =>
-      rw [Polynomial.eval_monomial, Polynomial.eval_monomial]
+      rw [𝓭, 𝓭]
       exact (Int.ModEq.refl c).mul (hxy.pow n)
 
 /-- Denominator-cleared periodicity for rational polynomial values, stated only
@@ -2014,13 +2019,13 @@ theorem polynomial_periodicity_of_integral_values
     int_poly_eval_congr R hxy
   have h_R_eval : ∀ z : ℤ, ((R.eval z : ℤ) : ℚ) = (B : ℚ) * p.eval (z : ℚ) := by
     intro z
-    have h1 : ((R.map (Int.castRingHom ℚ)).eval ((z : ℤ) : ℚ)) =
-        (Polynomial.C (B : ℚ) * p).eval ((z : ℚ)) := by
+    have h1 : ((R.map (𝓉 ℚ)).eval ((z : ℤ) : ℚ)) =
+        (𝒜 (B : ℚ) * p).eval ((z : ℚ)) := by
       rw [hR]
-    rw [Polynomial.eval_map, Polynomial.eval_mul, Polynomial.eval_C] at h1
-    have h2 : Polynomial.eval₂ (Int.castRingHom ℚ) ((z : ℤ) : ℚ) R =
+    rw [𝔐, 𝓃, 𝒻] at h1
+    have h2 : Polynomial.eval₂ (𝓉 ℚ) ((z : ℤ) : ℚ) R =
         ((R.eval z : ℤ) : ℚ) :=
-      Polynomial.eval₂_at_apply (Int.castRingHom ℚ) z
+      Polynomial.eval₂_at_apply (𝓉 ℚ) z
     rw [h2] at h1
     exact h1
   have h_R_x : R.eval x = (B : ℤ) * zx := by
@@ -2039,7 +2044,7 @@ theorem polynomial_periodicity_of_integral_values
   have hBpos_int : (0 : ℤ) < (B : ℤ) := by exact_mod_cast hBpos
   have hBne : (B : ℤ) ≠ 0 := ne_of_gt hBpos_int
   have h_dvd : ((m * B : ℕ) : ℤ) ∣ (B : ℤ) * zy - (B : ℤ) * zx :=
-    Int.modEq_iff_dvd.mp h_R_congr
+    𝓩.mp h_R_congr
   have h_dvd' : ((m * B : ℕ) : ℤ) ∣ (B : ℤ) * (zy - zx) := by
     have heq : (B : ℤ) * zy - (B : ℤ) * zx = (B : ℤ) * (zy - zx) := by ring
     rwa [heq] at h_dvd
@@ -2049,7 +2054,7 @@ theorem polynomial_periodicity_of_integral_values
   rw [hmB] at h_dvd'
   have h_m_dvd : (m : ℤ) ∣ zy - zx :=
     (mul_dvd_mul_iff_left hBne).mp h_dvd'
-  exact Int.modEq_iff_dvd.mpr h_m_dvd
+  exact 𝓩.mpr h_m_dvd
 
 /-! ## Infinitely many nonzero prime residues -/
 
@@ -2085,7 +2090,7 @@ noncomputable def polyValueSeq (p : ℚ[X])
     ℕ → ℤ :=
   fun i =>
     Classical.choose
-      (h_int_pos (i + 1) (Nat.succ_le_succ (Nat.zero_le i)))
+      (h_int_pos (i + 1) (𝔏 (𝓆 i)))
 
 lemma polyValueSeq_pos (p : ℚ[X])
     (h_int_pos :
@@ -2094,7 +2099,7 @@ lemma polyValueSeq_pos (p : ℚ[X])
     (i : ℕ) :
     0 < polyValueSeq p h_int_pos i := by
   exact (Classical.choose_spec
-    (h_int_pos (i + 1) (Nat.succ_le_succ (Nat.zero_le i)))).1
+    (h_int_pos (i + 1) (𝔏 (𝓆 i)))).1
 
 lemma polyValueSeq_eval (p : ℚ[X])
     (h_int_pos :
@@ -2104,7 +2109,7 @@ lemma polyValueSeq_eval (p : ℚ[X])
     (polyValueSeq p h_int_pos i : ℚ) =
       p.eval ((i + 1 : ℕ) : ℚ) := by
   exact (Classical.choose_spec
-    (h_int_pos (i + 1) (Nat.succ_le_succ (Nat.zero_le i)))).2
+    (h_int_pos (i + 1) (𝔏 (𝓆 i)))).2
 
 lemma eq_polyValueSeq_of_eval {p : ℚ[X]}
     {h_int_pos :
@@ -2134,7 +2139,7 @@ lemma complete_polyValueSeq_to_eval_subsets {p : ℚ[X]}
     ((∑ i ∈ I, polyValueSeq p h_int_pos i : ℤ) : ℚ)
         = ∑ i ∈ I, (polyValueSeq p h_int_pos i : ℚ) := by norm_cast
     _ = ∑ i ∈ I, p.eval ((i + 1 : ℕ) : ℚ) := by
-      exact Finset.sum_congr rfl
+      exact 𝒞 rfl
         (fun i _hi => polyValueSeq_eval p h_int_pos i)
 
 theorem polyValueSeq_residue_frequently_equal
@@ -2151,11 +2156,11 @@ theorem polyValueSeq_residue_frequently_equal
   let step : ℕ := m * B
   let j : ℕ := i + (N + 1) * step
   have hstep_pos : 0 < step := by
-    exact Nat.mul_pos (lt_of_lt_of_le Nat.zero_lt_one hm)
-      (lt_of_lt_of_le Nat.zero_lt_one hBpos)
+    exact 𝔖 (lt_of_lt_of_le 𝓲 hm)
+      (lt_of_lt_of_le 𝓲 hBpos)
   refine ⟨j, ?_, ?_⟩
   · dsimp [j]
-    have hmul : N + 1 ≤ (N + 1) * step := Nat.le_mul_of_pos_right _ hstep_pos
+    have hmul : N + 1 ≤ (N + 1) * step := 𝓋 _ hstep_pos
     omega
   · have hzx :
         (polyValueSeq p h_int_pos j : ℚ) =
@@ -2168,7 +2173,7 @@ theorem polyValueSeq_residue_frequently_equal
     have hxy :
         ((j + 1 : ℕ) : ℤ) ≡ ((i + 1 : ℕ) : ℤ)
           [ZMOD ((m * B : ℕ) : ℤ)] := by
-      refine Int.modEq_iff_dvd.mpr ?_
+      refine 𝓩.mpr ?_
       refine ⟨-((N + 1 : ℕ) : ℤ), ?_⟩
       dsimp [j, step]
       ring
@@ -2179,8 +2184,8 @@ theorem polyValueSeq_residue_frequently_equal
         (((j + 1 : ℕ) : ℤ)) (((i + 1 : ℕ) : ℤ))
         (polyValueSeq p h_int_pos j) (polyValueSeq p h_int_pos i)
         hzx hzy hxy
-    exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ m).mpr
-      (Int.modEq_iff_dvd.mp hper)
+    exact (𝔛 _ _ m).mpr
+      (𝓩.mp hper)
 
 /-! ## Finite differences as signed sums of even tails -/
 
@@ -2204,12 +2209,10 @@ lemma Delta_eval_integer_polyValueSeq
           p.eval ((4 ^ k : ℚ) * (x : ℚ) + (q.2 : ℚ)) := by
     intro q _hq
     have harg_pos : 1 ≤ 4 ^ k * x + q.2 := by
-      have hxpos : 0 < x := Nat.lt_of_lt_of_le Nat.zero_lt_one hx
-      have hbase : 0 < 4 ^ k * x :=
-        Nat.mul_pos (pow_pos (by norm_num) k) hxpos
+      have hxpos : 0 < x := 𝔈 𝓲 hx
+      have hbase : 0 < 4 ^ k * x := 𝔖 (pow_pos (by norm_num) k) hxpos
       omega
-    have hidx_succ : 4 ^ k * x + q.2 - 1 + 1 = 4 ^ k * x + q.2 :=
-      Nat.sub_add_cancel harg_pos
+    have hidx_succ : 4 ^ k * x + q.2 - 1 + 1 = 4 ^ k * x + q.2 := 𝒿 harg_pos
     rw [polyValueSeq_eval]
     congr 1
     rw [hidx_succ]
@@ -2219,13 +2222,13 @@ lemma Delta_eval_integer_polyValueSeq
           (fun q : ℤ × ℕ =>
             ((q.1 * polyValueSeq p h_int_pos (4 ^ k * x + q.2 - 1) : ℤ) : ℚ)) =
         (deltaTerms k).map (deltaTermValue k p (x : ℚ)) := by
-    apply List.map_congr_left
+    apply 𝔄
     intro q hq
     simp [deltaTermValue, hval q hq]
   rw [Delta_eval_eq_deltaTerms]
   dsimp [y]
   norm_cast
-  rw [List.map_map]
+  rw [𝔆]
   change
     ((deltaTerms k).map
       (fun q : ℤ × ℕ =>
@@ -2308,12 +2311,12 @@ lemma Delta_eval_integer_mem_signedFS_even_tail_polyValueSeq
   have hnodup :
       (((deltaTerms k).map fun q : ℤ × ℕ => (q.1, q.2 / 2)).map
           fun q : ℤ × ℕ => q.2).Nodup := by
-    simpa [List.map_map, Function.comp_def] using hhalf_nodup
+    simpa [𝔆, 𝔗] using hhalf_nodup
   have hsign :
       ∀ q ∈ (deltaTerms k).map (fun q : ℤ × ℕ => (q.1, q.2 / 2)),
         q.1 = 1 ∨ q.1 = -1 := by
     intro q hq
-    rcases List.mem_map.mp hq with ⟨a, ha, rfl⟩
+    rcases 𝔅.mp hq with ⟨a, ha, rfl⟩
     exact deltaTerms_sign_eq_one_or_neg_one (p := a) ha
   have hS_eval :
       ∀ q ∈ deltaTerms k,
@@ -2325,14 +2328,13 @@ lemma Delta_eval_integer_mem_signedFS_even_tail_polyValueSeq
       rw [ha]
       norm_num
     have harg_pos : 1 ≤ 4 ^ k * x + q.2 := by
-      have hxpos : 0 < x := Nat.lt_of_lt_of_le Nat.zero_lt_one hx
-      have hbase : 0 < 4 ^ k * x :=
-        Nat.mul_pos (pow_pos (by norm_num) k) hxpos
+      have hxpos : 0 < x := 𝔈 𝓲 hx
+      have hbase : 0 < 4 ^ k * x := 𝔖 (pow_pos (by norm_num) k) hxpos
       omega
     have hidx_succ :
         4 ^ k * x + 2 * (q.2 / 2) - 1 + 1 = 4 ^ k * x + q.2 := by
       rw [harg_nat]
-      exact Nat.sub_add_cancel harg_pos
+      exact 𝒿 harg_pos
     rw [polyValueSeq_eval]
     congr 1
     rw [hidx_succ]
@@ -2344,7 +2346,7 @@ lemma Delta_eval_integer_mem_signedFS_even_tail_polyValueSeq
         y ∈ SignedFSOf S
           (((deltaTerms k).map fun q : ℤ × ℕ => (q.1, q.2 / 2)).map
             fun q : ℤ × ℕ => q.2).toFinset := by
-      simpa [y, List.map_map, Function.comp_def] using
+      simpa [y, 𝔆, 𝔗] using
         (signedFSOf_list_sum
           (s := S)
           (l := (deltaTerms k).map fun q : ℤ × ℕ => (q.1, q.2 / 2))
@@ -2356,14 +2358,14 @@ lemma Delta_eval_integer_mem_signedFS_even_tail_polyValueSeq
       (deltaTerms k).map
           (fun q : ℤ × ℕ => ((q.1 * S (q.2 / 2) : ℤ) : ℚ)) =
         (deltaTerms k).map (deltaTermValue k p (x : ℚ)) := by
-    apply List.map_congr_left
+    apply 𝔄
     intro q hq
     simp [deltaTermValue, hS_eval q hq]
   have hy_eval : (y : ℚ) = (Delta k p).eval (x : ℚ) := by
     rw [Delta_eval_eq_deltaTerms]
     dsimp [y]
     norm_cast
-    rw [List.map_map]
+    rw [𝔆]
     change
       ((deltaTerms k).map
         (fun q : ℤ × ℕ => ((q.1 * S (q.2 / 2) : ℤ) : ℚ))).sum =
@@ -2405,25 +2407,23 @@ lemma Delta_constant_mem_signedFS_evenValueSeq_tail
   have hpow_pos : 0 < 4 ^ (k - 1) := pow_pos (by norm_num) _
   have hA_ge_succ : N + 1 ≤ A := by
     calc
-      N + 1 ≤ 4 ^ (k - 1) * (N + 1) :=
-        Nat.le_mul_of_pos_left _ hpow_pos
-      _ ≤ 2 * (4 ^ (k - 1) * (N + 1)) :=
-        Nat.le_mul_of_pos_left _ (by norm_num)
+      N + 1 ≤ 4 ^ (k - 1) * (N + 1) := 𝕃 _ hpow_pos
+      _ ≤ 2 * (4 ^ (k - 1) * (N + 1)) := 𝕃 _ (by norm_num)
       _ = A := by
         dsimp [A, x]
         ring
-  have hA_pos : 1 ≤ A := (Nat.succ_le_succ (Nat.zero_le N)).trans hA_ge_succ
+  have hA_pos : 1 ≤ A := (𝔏 (𝓆 N)).trans hA_ge_succ
   have hM_ge : N ≤ M := by
     exact Nat.le_sub_one_of_lt (Nat.lt_of_succ_le hA_ge_succ)
   have hbase : 4 ^ k * x = 2 * A := by
     dsimp [A]
-    have hk_eq : k = (k - 1) + 1 := (Nat.sub_add_cancel hk).symm
+    have hk_eq : k = (k - 1) + 1 := (𝒿 hk).symm
     nth_rewrite 1 [hk_eq]
     rw [pow_succ]
     ring
   have hM_succ : M + 1 = A := by
     dsimp [M]
-    exact Nat.sub_add_cancel hA_pos
+    exact 𝒿 hA_pos
   have hdelta :
       m ∈ SignedFS
         (fun a : ℕ => polyValueSeq p h_int_pos (4 ^ k * x + 2 * a - 1)) :=
@@ -2467,7 +2467,7 @@ lemma polyValueSeq_odd_tail_eventually_doubling
       ∀ n : ℕ, 1 ≤ n →
         ∃ z : ℤ, 0 < z ∧ (z : ℚ) = p.eval (n : ℚ))
     (hlead : 0 < p.leadingCoeff) (r : ℕ) :
-    ∀ᶠ k in Filter.atTop,
+    ∀ᶠ k in 𝒽,
       polyValueSeq p h_int_pos (2 * r + 2 * (k + 1)) ≤
         2 * polyValueSeq p h_int_pos (2 * r + 2 * k) := by
   have hratioQ :
@@ -2475,7 +2475,7 @@ lemma polyValueSeq_odd_tail_eventually_doubling
         (fun x : ℚ =>
           p.eval (2 * x + (2 * r + 3 : ℚ)) /
             p.eval (2 * x + (2 * r + 1 : ℚ)))
-        Filter.atTop (nhds (1 : ℚ)) := by
+        𝒽 (nhds (1 : ℚ)) := by
     simpa using
       polynomial_eval_same_slope_ratio_tendsto_one
         (f := p) (a := 2) (b := (2 * r + 3 : ℚ))
@@ -2485,10 +2485,10 @@ lemma polyValueSeq_odd_tail_eventually_doubling
         (fun k : ℕ =>
           p.eval (2 * (k : ℚ) + (2 * r + 3 : ℚ)) /
             p.eval (2 * (k : ℚ) + (2 * r + 1 : ℚ)))
-        Filter.atTop (nhds (1 : ℚ)) := by
-    simpa [Function.comp_def] using hratioQ.comp (tendsto_natCast_atTop_atTop (R := ℚ))
+        𝒽 (nhds (1 : ℚ)) := by
+    simpa [𝔗] using hratioQ.comp (tendsto_natCast_atTop_atTop (R := ℚ))
   have hlt_event :
-      ∀ᶠ k : ℕ in Filter.atTop,
+      ∀ᶠ k : ℕ in 𝒽,
         p.eval (2 * (k : ℚ) + (2 * r + 3 : ℚ)) /
             p.eval (2 * (k : ℚ) + (2 * r + 1 : ℚ)) < (2 : ℚ) :=
     hratioNat.eventually (eventually_lt_nhds (by norm_num : (1 : ℚ) < 2))
@@ -2621,7 +2621,7 @@ lemma complete_polyValueSeq_of_residues
       ∀ x : ℕ, 1 ≤ x → ((m : ℤ) : ℚ) = (Delta k p).eval (x : ℚ))
     (hres : CoversResidues (polyValueSeq p h_int_pos) m) :
     Complete (polyValueSeq p h_int_pos) := by
-  have : NeZero m := ⟨Nat.ne_of_gt hm⟩
+  have : NeZero m := ⟨𝕢 hm⟩
   obtain ⟨N, hprefix⟩ := hres.exists_finitePrefixSeq
   have hprefix_two :
       CoversResidues (finitePrefixSeq (polyValueSeq p h_int_pos) (2 * N)) m :=
@@ -2695,14 +2695,14 @@ lemma complete_polyValueSeq_of_no_fixed_prime
   obtain ⟨m, hm_pos, hcomplete⟩ :=
     exists_complete_polyValueSeq_of_index_zsmul_eq_one p h_int_pos hdeg hlead
   let P : Finset ℕ := m.primeFactors
-  let e : Fin P.card ≃ P := (Finset.equivFin P).symm
+  let e : Fin P.card ≃ P := (𝖝 P).symm
   let q : Fin P.card → ℕ := fun i => (e i).1
   have hq_mem : ∀ i : Fin P.card, q i ∈ m.primeFactors := by
     intro i
     exact (e i).2
   have hq_prime : ∀ i : Fin P.card, (q i).Prime := by
     intro i
-    exact (Nat.mem_primeFactors.mp (hq_mem i)).1
+    exact (𝕆.mp (hq_mem i)).1
   let n : Fin P.card → ℕ :=
     fun i => Classical.choose (h_gcd_one (q i) (hq_prime i))
   have hn_spec : ∀ i : Fin P.card,
@@ -2715,7 +2715,7 @@ lemma complete_polyValueSeq_of_no_fixed_prime
   have hq_not_dvd : ∀ i : Fin P.card, ¬ ((q i : ℤ) ∣ v i) := by
     intro i hdiv
     rcases hn_spec i with ⟨hn_pos, z, hz_eval, hz_not_dvd⟩
-    have hn_sub : n i - 1 + 1 = n i := Nat.sub_add_cancel hn_pos
+    have hn_sub : n i - 1 + 1 = n i := 𝒿 hn_pos
     have hz_eq : z = polyValueSeq p h_int_pos (idx i) := by
       apply eq_polyValueSeq_of_eval
       simpa [idx, hn_sub] using hz_eval
@@ -2724,13 +2724,13 @@ lemma complete_polyValueSeq_of_no_fixed_prime
       ∃ i : Fin P.card, ¬ ((k : ℤ) ∣ v i) := by
     intro k hkprime hkm
     have hkmem : k ∈ P := by
-      exact Nat.mem_primeFactors.mpr ⟨hkprime, hkm, Nat.ne_of_gt hm_pos⟩
+      exact 𝕆.mpr ⟨hkprime, hkm, 𝕢 hm_pos⟩
     let i : Fin P.card := e.symm ⟨k, hkmem⟩
     refine ⟨i, ?_⟩
     have hqi : q i = k := by
       simp [q, i, e]
     simpa [hqi] using hq_not_dvd i
-  have hcop : Nat.Coprime m (intGcdFin P.card v) :=
+  have hcop : 𝓚 m (intGcdFin P.card v) :=
     intGcdFin_coprime_of_primeFactors_covered v hcover
   obtain ⟨a, ha⟩ := exists_zmod_sum_zsmul_eq_one_of_intGcdFin_coprime v hcop
   exact hcomplete idx a (by simpa [v] using ha)
@@ -2815,7 +2815,7 @@ lemma IntValued.add {p q : ℚ[X]} (hp : IntValued p) (hq : IntValued q) :
   obtain ⟨a, ha⟩ := hp z
   obtain ⟨b, hb⟩ := hq z
   refine ⟨a + b, ?_⟩
-  rw [Polynomial.eval_add, ← ha, ← hb]
+  rw [𝓊, ← ha, ← hb]
   push_cast; ring
 
 lemma IntValued.sub {p q : ℚ[X]} (hp : IntValued p) (hq : IntValued q) :
@@ -2824,24 +2824,24 @@ lemma IntValued.sub {p q : ℚ[X]} (hp : IntValued p) (hq : IntValued q) :
   obtain ⟨a, ha⟩ := hp z
   obtain ⟨b, hb⟩ := hq z
   refine ⟨a - b, ?_⟩
-  rw [Polynomial.eval_sub, ← ha, ← hb]
+  rw [𝓪, ← ha, ← hb]
   push_cast; ring
 
 lemma IntValued.sum {ι : Type*} (s : Finset ι) (f : ι → ℚ[X])
     (hf : ∀ i ∈ s, IntValued (f i)) :
     IntValued (∑ i ∈ s, f i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝖛 with
   | empty =>
     intro z
     refine ⟨0, ?_⟩
     simp
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    refine IntValued.add (hf a (Finset.mem_insert_self a s)) ?_
+    rw [𝓀 ha]
+    refine IntValued.add (hf a (𝒬 a s)) ?_
     apply ih
     intro i hi
-    exact hf i (Finset.mem_insert_of_mem hi)
+    exact hf i (𝓙 hi)
 
 /-! ## Fixed-divisor predicate -/
 
@@ -2856,26 +2856,26 @@ def NoFixedDivisor (p : ℚ[X]) (hp : IntValued p) : Prop :=
 `B p`. (Used in Lemma 5 to upgrade integer-valuedness to actual integer
 coefficients after scaling.) -/
 def HasIntegralMultiple (B : ℕ) (p : ℚ[X]) : Prop :=
-  ∃ P : ℤ[X], P.map (Int.castRingHom ℚ) = Polynomial.C (B : ℚ) * p
+  ∃ P : ℤ[X], P.map (𝓉 ℚ) = 𝒜 (B : ℚ) * p
 
 /-- Every rational polynomial has an integral multiple. (Routine denominator
 clearing: take `B` = product of the denominators of the coefficients.) -/
 theorem exists_integral_multiple (p : ℚ[X]) :
     ∃ B : ℕ, 1 ≤ B ∧ HasIntegralMultiple B p := by
   classical
-  induction p using Polynomial.induction_on' with
+  induction p using 𝓬 with
   | add p q hp hq =>
     obtain ⟨B₁, hB₁, P₁, hP₁⟩ := hp
     obtain ⟨B₂, hB₂, P₂, hP₂⟩ := hq
     refine ⟨B₁ * B₂, ?_, ?_⟩
-    · exact Nat.one_le_iff_ne_zero.mpr
-        (mul_ne_zero (Nat.one_le_iff_ne_zero.mp hB₁) (Nat.one_le_iff_ne_zero.mp hB₂))
-    · refine ⟨Polynomial.C (B₂ : ℤ) * P₁ + Polynomial.C (B₁ : ℤ) * P₂, ?_⟩
-      simp [Polynomial.map_add, Polynomial.map_mul, hP₁, hP₂]
+    · exact 𝒡.mpr
+        (mul_ne_zero (𝒡.mp hB₁) (𝒡.mp hB₂))
+    · refine ⟨𝒜 (B₂ : ℤ) * P₁ + 𝒜 (B₁ : ℤ) * P₂, ?_⟩
+      simp [𝔶, 𝔵, hP₁, hP₂]
       ring
   | monomial n c =>
-    refine ⟨c.den, c.den_pos, Polynomial.monomial n c.num, ?_⟩
-    rw [Polynomial.map_monomial, Polynomial.C_mul_monomial]
+    refine ⟨c.den, c.den_pos, 𝔲 n c.num, ?_⟩
+    rw [𝔬, 𝔦]
     congr 1
     change (c.num : ℚ) = (c.den : ℚ) * c
     have h : (c.num : ℚ) / (c.den : ℚ) = c := c.num_div_den
@@ -2948,7 +2948,7 @@ open Finset
 /-- The split identity `1/y = 1/(y+1) + 1/(y(y+1))` for `y ≥ 1`. -/
 lemma egyptian_split_identity (y : ℕ) (hy : 1 ≤ y) :
     (1 : ℚ) / y = 1 / (y + 1 : ℕ) + 1 / (y * (y + 1) : ℕ) := by
-  have hy' : (y : ℚ) ≠ 0 := by exact_mod_cast Nat.one_le_iff_ne_zero.mp hy
+  have hy' : (y : ℚ) ≠ 0 := by exact_mod_cast 𝒡.mp hy
   have hy1 : ((y : ℚ) + 1) ≠ 0 := by positivity
   push_cast
   field_simp
@@ -2963,30 +2963,30 @@ private lemma harmonic_mono_aux (m n : ℕ) (h : m ≤ n) : harmonic m ≤ harmo
 
 /-- For any rational `R`, there exists a natural `N` with `harmonic N > R`. -/
 private lemma exists_harmonic_gt_aux (R : ℚ) : ∃ N : ℕ, harmonic N > R := by
-  have h : Filter.Tendsto (fun n => ∑ i ∈ Finset.range n, (1 : ℝ) / (↑i + 1))
-      Filter.atTop Filter.atTop := Real.tendsto_sum_range_one_div_nat_succ_atTop
-  rw [Filter.tendsto_atTop_atTop] at h
+  have h : 𝓵 (fun n => ∑ i ∈ 𝒠 n, (1 : ℝ) / (↑i + 1))
+      𝒽 𝒽 := Real.tendsto_sum_range_one_div_nat_succ_atTop
+  rw [𝒷] at h
   obtain ⟨N, hN⟩ := h ((R : ℝ) + 1)
   use N
-  have h_eq : (∑ i ∈ Finset.range N, (1 : ℝ) / (↑i + 1)) = (harmonic N : ℝ) := by
+  have h_eq : (∑ i ∈ 𝒠 N, (1 : ℝ) / (↑i + 1)) = (harmonic N : ℝ) := by
     rw [harmonic_eq_sum_Icc]
     push_cast
-    rw [show (Finset.Icc 1 N) = (Finset.range N).image (· + 1) from ?_]
-    · rw [Finset.sum_image (fun a _ b _ h => by simp at h; omega)]
+    rw [show (𝒤 1 N) = (𝒠 N).image (· + 1) from ?_]
+    · rw [𝒪 (fun a _ b _ h => by simp at h; omega)]
       simp
     · ext x
       constructor
       · intro hx
-        rw [Finset.mem_Icc] at hx
-        rw [Finset.mem_image]
+        rw [𝒧] at hx
+        rw [𝒥]
         refine ⟨x - 1, ?_, by omega⟩
-        rw [Finset.mem_range]
+        rw [𝒴]
         omega
       · intro hx
-        rw [Finset.mem_image] at hx
+        rw [𝒥] at hx
         rcases hx with ⟨a, ha, rfl⟩
-        rw [Finset.mem_range] at ha
-        rw [Finset.mem_Icc]
+        rw [𝒴] at ha
+        rw [𝒧]
         omega
   have h_test : ((R : ℝ) + 1) ≤ (harmonic N : ℝ) := h_eq ▸ hN N le_rfl
   have h_cast : (R : ℝ) < (harmonic N : ℝ) := by linarith
@@ -2994,23 +2994,23 @@ private lemma exists_harmonic_gt_aux (R : ℚ) : ∃ N : ℕ, harmonic N > R := 
 
 /-- The harmonic tail `∑_{j=L+1}^N 1/j` equals `harmonic N - harmonic L`. -/
 private lemma harmonicTail_eq_aux (L N : ℕ) (h : L ≤ N) :
-    ∑ j ∈ Finset.Ioc L N, (1 : ℚ) / j = harmonic N - harmonic L := by
+    ∑ j ∈ 𝓏 L N, (1 : ℚ) / j = harmonic N - harmonic L := by
   rw [harmonic_eq_sum_Icc, harmonic_eq_sum_Icc]
-  rw [show Finset.Ioc L N = Finset.Icc (L+1) N from by
-    ext x; simp [Finset.mem_Icc, Finset.mem_Ioc]]
-  have h_split : Finset.Icc 1 N = Finset.Icc 1 L ∪ Finset.Icc (L+1) N := by
-    ext x; simp [Finset.mem_Icc, Finset.mem_union]; omega
-  rw [h_split, Finset.sum_union ?_]
+  rw [show 𝓏 L N = 𝒤 (L+1) N from by
+    ext x; simp [𝒧, 𝓴]]
+  have h_split : 𝒤 1 N = 𝒤 1 L ∪ 𝒤 (L+1) N := by
+    ext x; simp [𝒧, 𝓫]; omega
+  rw [h_split, 𝓺 ?_]
   · simp [one_div]
-  · rw [Finset.disjoint_left]
+  · rw [𝒲]
     intro x hx_left hx_right
-    rw [Finset.mem_Icc] at hx_left hx_right
+    rw [𝒧] at hx_left hx_right
     omega
 
 /-- For any positive rational `R` and natural `L`, there exists `N ≥ L` such that
 the harmonic tail from `L+1` to `N` is at least `R`. -/
 private lemma exists_harmonicTail_ge_aux (R : ℚ) (L : ℕ) :
-    ∃ N : ℕ, L ≤ N ∧ R ≤ ∑ j ∈ Finset.Ioc L N, (1 : ℚ) / j := by
+    ∃ N : ℕ, L ≤ N ∧ R ≤ ∑ j ∈ 𝓏 L N, (1 : ℚ) / j := by
   obtain ⟨N₀, hN₀⟩ := exists_harmonic_gt_aux (R + harmonic L)
   refine ⟨max N₀ L, le_max_right _ _, ?_⟩
   have hLN : L ≤ max N₀ L := le_max_right _ _
@@ -3025,7 +3025,7 @@ private lemma sub_one_div_eq_divInt_aux (R : ℚ) (q : ℕ) (hq_pos : 0 < q) :
   have hRd : (R.den : ℚ) ≠ 0 := by exact_mod_cast R.den_pos.ne'
   have hq_q : (q : ℚ) ≠ 0 := by exact_mod_cast hq_pos.ne'
   have hR_eq : (R.num : ℚ) = R * R.den := by
-    have h := Rat.num_div_den R
+    have h := 𝔓 R
     field_simp at h
     linarith
   push_cast
@@ -3043,20 +3043,20 @@ private lemma greedy_num_decrease_aux (R : ℚ) (hR : 0 < R)
     (R - 1 / (⌈(R⁻¹ : ℚ)⌉₊ : ℚ)).num.natAbs < R.num.natAbs := by
   set q : ℕ := ⌈(R⁻¹ : ℚ)⌉₊ with hq_def
   have hq_pos : 0 < q := by
-    apply Nat.one_le_iff_ne_zero.mpr
+    apply 𝒡.mpr
     intro hq
-    have h : (R⁻¹ : ℚ) ≤ 0 := by rw [Nat.ceil_eq_zero] at hq; exact hq
+    have h : (R⁻¹ : ℚ) ≤ 0 := by rw [𝔫] at hq; exact hq
     have h_pos : (0 : ℚ) < R⁻¹ := inv_pos.mpr hR
     linarith
   have ha_pos : 0 < R.num := Rat.num_pos.mpr hR
   have hb_pos : (0 : ℕ) < R.den := R.den_pos
   have hR_inv : (R⁻¹ : ℚ) = (R.den : ℚ) / R.num := by
-    rw [show R = (R.num : ℚ) / R.den from (Rat.num_div_den R).symm]
-    rw [inv_div, Rat.num_div_den]
+    rw [show R = (R.num : ℚ) / R.den from (𝔓 R).symm]
+    rw [inv_div, 𝔓]
   have ha_pos_q : (0 : ℚ) < R.num := by exact_mod_cast ha_pos
   have hb_pos_q : (0 : ℚ) < R.den := by exact_mod_cast hb_pos
   have h_qa_ge_b : (R.den : ℤ) ≤ R.num * q := by
-    have h1 : (R⁻¹ : ℚ) ≤ q := Nat.le_ceil _
+    have h1 : (R⁻¹ : ℚ) ≤ q := 𝓒 _
     rw [hR_inv] at h1
     rw [div_le_iff₀ ha_pos_q] at h1
     have h_int : (R.den : ℤ) ≤ (q : ℤ) * R.num := by exact_mod_cast h1
@@ -3090,15 +3090,14 @@ private lemma greedy_num_decrease_aux (R : ℚ) (hR : 0 < R)
     have h_eq : R.num * q - R.den = 0 := by omega
     have hq_pos_q : (0 : ℚ) < q := by exact_mod_cast hq_pos
     have h_R_eq : R = 1/(q : ℚ) := by
-      rw [show R = (R.num : ℚ) / R.den from (Rat.num_div_den R).symm]
+      rw [show R = (R.num : ℚ) / R.den from (𝔓 R).symm]
       rw [div_eq_div_iff hb_pos_q.ne' hq_pos_q.ne']
       have : (R.num * q : ℤ) = R.den := by linarith
       have hh : (R.num : ℚ) * q = R.den := by exact_mod_cast this
       linarith
     exact h_neq h_R_eq
-  have ha_eq : (R.num.natAbs : ℤ) = R.num := Int.natAbs_of_nonneg ha_pos.le
-  have hd_eq : ((R.num * q - R.den).natAbs : ℤ) = R.num * q - R.den :=
-    Int.natAbs_of_nonneg h_nonneg
+  have ha_eq : (R.num.natAbs : ℤ) = R.num := 𝕇 ha_pos.le
+  have hd_eq : ((R.num * q - R.den).natAbs : ℤ) = R.num * q - R.den := 𝕇 h_nonneg
   have h_lt_natabs : (R.num * q - R.den).natAbs < R.num.natAbs := by
     have : ((R.num * q - R.den).natAbs : ℤ) < R.num.natAbs := by
       rw [hd_eq, ha_eq]; exact h_lt'
@@ -3115,13 +3114,13 @@ private lemma greedy_step_nonneg_aux (R : ℚ) (hR : 0 < R) :
     0 ≤ R - 1/((⌈(R⁻¹ : ℚ)⌉₊ : ℕ) : ℚ) := by
   set q := ⌈(R⁻¹ : ℚ)⌉₊
   have hq_pos : 0 < q := by
-    apply Nat.one_le_iff_ne_zero.mpr
+    apply 𝒡.mpr
     intro hq
-    have h : (R⁻¹ : ℚ) ≤ 0 := by rw [Nat.ceil_eq_zero] at hq; exact hq
+    have h : (R⁻¹ : ℚ) ≤ 0 := by rw [𝔫] at hq; exact hq
     have h_pos : (0 : ℚ) < R⁻¹ := inv_pos.mpr hR
     linarith
   have hq_pos_q : (0 : ℚ) < q := by exact_mod_cast hq_pos
-  have h1 : (R⁻¹ : ℚ) ≤ q := Nat.le_ceil _
+  have h1 : (R⁻¹ : ℚ) ≤ q := 𝓒 _
   rw [sub_nonneg, div_le_iff₀ hq_pos_q, mul_comm, ← div_le_iff₀ hR, one_div]
   exact h1
 
@@ -3155,9 +3154,9 @@ private lemma greedy_residual_aux (n : ℕ) :
       · exact hq_le
     set q : ℕ := ⌈(S⁻¹ : ℚ)⌉₊ with hq_def
     have hq_pos : 0 < q := by
-      apply Nat.one_le_iff_ne_zero.mpr
+      apply 𝒡.mpr
       intro hq
-      have h : (S⁻¹ : ℚ) ≤ 0 := by rw [Nat.ceil_eq_zero] at hq; exact hq
+      have h : (S⁻¹ : ℚ) ≤ 0 := by rw [𝔫] at hq; exact hq
       have h_pos : (0 : ℚ) < S⁻¹ := inv_pos.mpr hS_pos
       linarith
     have hq_ge_two : 2 ≤ q := by omega
@@ -3166,10 +3165,10 @@ private lemma greedy_residual_aux (n : ℕ) :
     by_cases h_eq : S = 1/(q : ℚ)
     · refine ⟨{q}, ?_, ?_⟩
       · intro e he
-        rw [Finset.mem_singleton] at he
+        rw [𝕁] at he
         rw [he]
         exact hq_ge
-      · rw [Finset.sum_singleton]; exact h_eq
+      · rw [𝓼]; exact h_eq
     -- S ≠ 1/q: greedy step
     have h_nonneg' : 0 ≤ S - 1/(q : ℚ) := greedy_step_nonneg_aux S hS_pos
     have h_num_lt : (S - 1/(q : ℚ)).num.natAbs < S.num.natAbs :=
@@ -3192,7 +3191,7 @@ private lemma greedy_residual_aux (n : ℕ) :
         have h_ceil_le : ⌈(S⁻¹ : ℚ)⌉₊ ≤ ⌈((q : ℚ) - 1)⌉₊ := Nat.ceil_le_ceil h_neg
         have h_eq_cast : ((q : ℚ) - 1) = ((q - 1 : ℕ) : ℚ) := by
           have hq_ge : 1 ≤ q := by omega
-          rw [Nat.cast_sub hq_ge]; push_cast; ring
+          rw [𝕤 hq_ge]; push_cast; ring
         rw [h_eq_cast, Nat.ceil_natCast] at h_ceil_le
         omega
       -- Step 2: 1/(q-1) ≤ 2/q (since q ≥ 2).
@@ -3230,12 +3229,12 @@ private lemma greedy_residual_aux (n : ℕ) :
       omega
     refine ⟨insert q E', ?_, ?_⟩
     · intro e he
-      rw [Finset.mem_insert] at he
+      rw [𝒯] at he
       rcases he with rfl | he
       · exact hq_ge
       · have := hE'_lb e he
         omega
-    · rw [Finset.sum_insert hq_notin, ← hE'_sum]
+    · rw [𝓀 hq_notin, ← hE'_sum]
       ring
 
 /-- Auxiliary: a single Egyptian expansion exists (greedy).
@@ -3250,22 +3249,22 @@ lemma egyptian_expansion_exists (R : ℚ) (hR : 0 < R) (L : ℕ) :
   have hL'_ge : 1 ≤ L' := le_max_right _ _
   have hL_le_L' : L ≤ L' := le_max_left _ _
   -- Find smallest N ≥ L' with R ≤ harmonicTail L' N. Such N exists by harmonic divergence.
-  set P : ℕ → Prop := fun N => L' ≤ N ∧ R ≤ ∑ j ∈ Finset.Ioc L' N, (1 : ℚ) / j with hP_def
+  set P : ℕ → Prop := fun N => L' ≤ N ∧ R ≤ ∑ j ∈ 𝓏 L' N, (1 : ℚ) / j with hP_def
   have hP_ex : ∃ N, P N := exists_harmonicTail_ge_aux R L'
-  set N := Nat.find hP_ex with hN_def
-  have hN_spec : P N := Nat.find_spec hP_ex
+  set N := 𝖉 hP_ex with hN_def
+  have hN_spec : P N := 𝕠 hP_ex
   obtain ⟨hLN, hRle⟩ := hN_spec
-  have hN_min : ∀ M, M < N → ¬ P M := fun M hM => Nat.find_min hP_ex hM
+  have hN_min : ∀ M, M < N → ¬ P M := fun M hM => 𝕣 hP_ex hM
   -- Note R > 0, harmonicTail L' L' = 0, so N ≠ L'. Hence N > L'.
   have hN_gt : L' < N := by
     rcases lt_or_eq_of_le hLN with h | h
     · exact h
     · -- N = L', so harmonicTail L' L' = 0 ≥ R, contradicting R > 0.
       exfalso
-      rw [← h, Finset.Ioc_self, Finset.sum_empty] at hRle
+      rw [← h, ć, 𝓻] at hRle
       linarith
   -- The harmonicTail to N-1 is < R (otherwise N is not minimal).
-  have hN_minus_one_lt : ∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j < R := by
+  have hN_minus_one_lt : ∑ j ∈ 𝓏 L' (N - 1), (1 : ℚ) / j < R := by
     by_contra h_neg
     push Not at h_neg
     have hN_minus_pos : N - 1 < N := by omega
@@ -3273,26 +3272,26 @@ lemma egyptian_expansion_exists (R : ℚ) (hR : 0 < R) (L : ℕ) :
     apply hN_min (N - 1) hN_minus_pos
     exact ⟨hLeN, h_neg⟩
   -- Residual S = R - harmonicTail L' (N-1).
-  set S := R - ∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j with hS_def
+  set S := R - ∑ j ∈ 𝓏 L' (N - 1), (1 : ℚ) / j with hS_def
   have hS_pos : 0 < S := by simp only [hS_def]; linarith
   -- The harmonic sum to N is harmonic to N-1 plus 1/N (since N > L').
-  have hSplit : (∑ j ∈ Finset.Ioc L' N, (1 : ℚ) / j) =
-                (∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j) + 1/(N : ℚ) := by
+  have hSplit : (∑ j ∈ 𝓏 L' N, (1 : ℚ) / j) =
+                (∑ j ∈ 𝓏 L' (N - 1), (1 : ℚ) / j) + 1/(N : ℚ) := by
     have h_succ : N = (N - 1) + 1 := by omega
     have hLeN_minus : L' ≤ N - 1 := by omega
     have hN_minus_le_N : N - 1 ≤ N := by omega
-    rw [show Finset.Ioc L' N = Finset.Ioc L' (N - 1) ∪ Finset.Ioc (N - 1) N from ?_]
-    · rw [Finset.sum_union ?_]
+    rw [show 𝓏 L' N = 𝓏 L' (N - 1) ∪ 𝓏 (N - 1) N from ?_]
+    · rw [𝓺 ?_]
       · congr 1
-        rw [show Finset.Ioc (N - 1) N = {N} from by
-          ext x; simp [Finset.mem_Ioc]; omega]
-        rw [Finset.sum_singleton]
-      · rw [Finset.disjoint_left]
+        rw [show 𝓏 (N - 1) N = {N} from by
+          ext x; simp [𝓴]; omega]
+        rw [𝓼]
+      · rw [𝒲]
         intros a ha hb
-        simp [Finset.mem_Ioc] at ha hb
+        simp [𝓴] at ha hb
         omega
     · ext x
-      simp [Finset.mem_Ioc, Finset.mem_union]
+      simp [𝓴, 𝓫]
       omega
   -- S ≤ 1/N
   have hS_le : S ≤ 1/(N : ℚ) := by
@@ -3309,32 +3308,32 @@ lemma egyptian_expansion_exists (R : ℚ) (hR : 0 < R) (L : ℕ) :
     rw [le_inv_comm₀ hN_pos hS_pos]
     rwa [one_div] at hS_le
   have h_minDen_le_ceil : N ≤ ⌈(S⁻¹ : ℚ)⌉₊ := by
-    have : (N : ℚ) ≤ ⌈(S⁻¹ : ℚ)⌉₊ := le_trans hSinv_ge (Nat.le_ceil _)
+    have : (N : ℚ) ≤ ⌈(S⁻¹ : ℚ)⌉₊ := le_trans hSinv_ge (𝓒 _)
     exact_mod_cast this
   obtain ⟨E', hE'_lb, hE'_sum⟩ :=
     greedy_residual_aux S.num.natAbs S hS_pos.le le_rfl N hN_ge_two
       (Or.inr h_minDen_le_ceil)
   -- Combine harmonic-tail with E'.
-  refine ⟨Finset.Ioc L' (N - 1) ∪ E', ?_, ?_⟩
+  refine ⟨𝓏 L' (N - 1) ∪ E', ?_, ?_⟩
   · -- All elements > L
     intros e he
-    rw [Finset.mem_union] at he
+    rw [𝓫] at he
     rcases he with he | he
     · -- e ∈ Ioc L' (N-1), so e > L' ≥ L
-      simp [Finset.mem_Ioc] at he
+      simp [𝓴] at he
       omega
     · -- e ∈ E', so e ≥ N > L' ≥ L
       have := hE'_lb e he
       omega
   · -- Sum
-    have h_disj : Disjoint (Finset.Ioc L' (N - 1)) E' := by
-      rw [Finset.disjoint_left]
+    have h_disj : Disjoint (𝓏 L' (N - 1)) E' := by
+      rw [𝒲]
       intros a ha hb
-      simp [Finset.mem_Ioc] at ha
+      simp [𝓴] at ha
       have := hE'_lb a hb
       omega
-    rw [Finset.sum_union h_disj]
-    have : R = (∑ j ∈ Finset.Ioc L' (N - 1), (1 : ℚ) / j) + S := by
+    rw [𝓺 h_disj]
+    have : R = (∑ j ∈ 𝓏 L' (N - 1), (1 : ℚ) / j) + S := by
       simp only [hS_def]; ring
     rw [this]
     rw [← hE'_sum]
@@ -3358,7 +3357,7 @@ private lemma splitAtMax_card (E : Finset ℕ) (hne : E.Nonempty)
   -- Elements of E.erase y are < y.
   have h_erase_lt : ∀ e ∈ E.erase y, e < y := by
     intro e he
-    rcases Finset.mem_erase.mp he with ⟨hne_e, he_in⟩
+    rcases 𝔌.mp he with ⟨hne_e, he_in⟩
     have : e ≤ y := E.le_max' e he_in
     omega
   -- y+1 ∉ E.erase y because elements of E.erase y are < y < y+1.
@@ -3371,7 +3370,7 @@ private lemma splitAtMax_card (E : Finset ℕ) (hne : E.Nonempty)
     intro h
     have h_lt := h_erase_lt _ h
     have h_le : y ≤ y * (y + 1) := by
-      have := Nat.le_mul_of_pos_right y (by omega : 0 < y + 1)
+      have := 𝓋 y (by omega : 0 < y + 1)
       simpa using this
     omega
   -- y+1 ≠ y*(y+1) when y ≥ 2.
@@ -3381,18 +3380,16 @@ private lemma splitAtMax_card (E : Finset ℕ) (hne : E.Nonempty)
     have : y * (y + 1) = 1 * (y + 1) := by linarith
     have h_cancel : y = 1 := by
       have hpos : 0 < y + 1 := by omega
-      exact Nat.eq_of_mul_eq_mul_right hpos this
+      exact 𝓯 hpos this
     omega
   -- y+1 ∉ insert (y*(y+1)) (E.erase y).
   have h_yp1_notin_full : (y + 1) ∉ insert (y * (y + 1)) (E.erase y) := by
-    rw [Finset.mem_insert]
+    rw [𝒯]
     push Not
     exact ⟨h_yp1_ne_yyp1, h_yp1_notin⟩
   -- Compute card.
-  rw [Finset.card_insert_of_notMem h_yp1_notin_full,
-      Finset.card_insert_of_notMem h_yyp1_notin,
-      Finset.card_erase_of_mem hy_mem]
-  have h_card_pos : 1 ≤ E.card := Finset.card_pos.mpr hne
+  rw [𝔩 h_yp1_notin_full, 𝔩 h_yyp1_notin, Ą hy_mem]
+  have h_card_pos : 1 ≤ E.card := 𝓾.mpr hne
   omega
 
 private lemma splitAtMax_sum (E : Finset ℕ) (hne : E.Nonempty)
@@ -3408,7 +3405,7 @@ private lemma splitAtMax_sum (E : Finset ℕ) (hne : E.Nonempty)
   -- Set up notation.
   have h_erase_lt : ∀ e ∈ E.erase y, e < y := by
     intro e he
-    rcases Finset.mem_erase.mp he with ⟨hne_e, he_in⟩
+    rcases 𝔌.mp he with ⟨hne_e, he_in⟩
     have : e ≤ y := E.le_max' e he_in
     omega
   have h_yp1_notin : (y + 1) ∉ E.erase y := by
@@ -3417,24 +3414,22 @@ private lemma splitAtMax_sum (E : Finset ℕ) (hne : E.Nonempty)
     intro h
     have h_lt := h_erase_lt _ h
     have h_le : y ≤ y * (y + 1) := by
-      have := Nat.le_mul_of_pos_right y (by omega : 0 < y + 1)
+      have := 𝓋 y (by omega : 0 < y + 1)
       simpa using this
     omega
   have h_yp1_ne_yyp1 : (y + 1) ≠ y * (y + 1) := by
     intro h
     have : y * (y + 1) = 1 * (y + 1) := by linarith
-    have h_cancel : y = 1 :=
-      Nat.eq_of_mul_eq_mul_right (by omega : 0 < y + 1) this
+    have h_cancel : y = 1 := 𝓯 (by omega : 0 < y + 1) this
     omega
   have h_yp1_notin_full : (y + 1) ∉ insert (y * (y + 1)) (E.erase y) := by
-    rw [Finset.mem_insert]
+    rw [𝒯]
     push Not
     exact ⟨h_yp1_ne_yyp1, h_yp1_notin⟩
   -- Sum on the LHS.
-  rw [Finset.sum_insert h_yp1_notin_full,
-      Finset.sum_insert h_yyp1_notin]
+  rw [𝓀 h_yp1_notin_full, 𝓀 h_yyp1_notin]
   -- Sum on the RHS: split off y.
-  rw [← Finset.sum_erase_add _ _ hy_mem]
+  rw [← 𝖐 _ _ hy_mem]
   -- Use the split identity: 1/y = 1/(y+1) + 1/(y(y+1)).
   have h_id := egyptian_split_identity y hy_ge1
   linarith [h_id]
@@ -3450,19 +3445,19 @@ private lemma splitAtMax_lower_bound (E : Finset ℕ) (hne : E.Nonempty)
   have hy_ge2 : 2 ≤ y := h2 y hy_mem
   have hy_gt_L : L < y := hL y hy_mem
   intro e he
-  rw [Finset.mem_insert] at he
+  rw [𝒯] at he
   rcases he with h_eq | he
   · -- e = y + 1 > y > L
     omega
-  · rw [Finset.mem_insert] at he
+  · rw [𝒯] at he
     rcases he with h_eq | he
     · -- e = y * (y + 1) ≥ y > L
       have h_le : y ≤ y * (y + 1) := by
-        have := Nat.le_mul_of_pos_right y (by omega : 0 < y + 1)
+        have := 𝓋 y (by omega : 0 < y + 1)
         simpa using this
       omega
     · -- e ∈ E.erase y, so e ∈ E.
-      have he_in : e ∈ E := (Finset.mem_erase.mp he).2
+      have he_in : e ∈ E := (𝔌.mp he).2
       exact hL e he_in
 
 private lemma splitAtMax_nonempty (E : Finset ℕ) (hne : E.Nonempty) :
@@ -3470,7 +3465,7 @@ private lemma splitAtMax_nonempty (E : Finset ℕ) (hne : E.Nonempty) :
   classical
   unfold splitAtMax
   simp only [hne, dif_pos]
-  exact Finset.insert_nonempty _ _
+  exact 𝖚 _ _
 
 private lemma splitAtMax_two (E : Finset ℕ) (hne : E.Nonempty)
     (h2 : ∀ e ∈ E, 2 ≤ e) :
@@ -3482,16 +3477,16 @@ private lemma splitAtMax_two (E : Finset ℕ) (hne : E.Nonempty)
   have hy_mem : y ∈ E := E.max'_mem hne
   have hy_ge2 : 2 ≤ y := h2 y hy_mem
   intro e he
-  rw [Finset.mem_insert] at he
+  rw [𝒯] at he
   rcases he with h_eq | he
   · omega
-  · rw [Finset.mem_insert] at he
+  · rw [𝒯] at he
     rcases he with h_eq | he
     · have h_le : y ≤ y * (y + 1) := by
-        have := Nat.le_mul_of_pos_right y (by omega : 0 < y + 1)
+        have := 𝓋 y (by omega : 0 < y + 1)
         simpa using this
       omega
-    · have he_in : e ∈ E := (Finset.mem_erase.mp he).2
+    · have he_in : e ∈ E := (𝔌.mp he).2
       exact h2 e he_in
 
 /-- **Lemma 3 (PDF §1).** Any positive rational `R` admits Egyptian expansions
@@ -3504,8 +3499,8 @@ theorem egyptian_expansion (R : ℚ) (hR : 0 < R) (L : ℕ) :
   -- Step 2: E0 is nonempty (R > 0).
   have hne0 : E0.Nonempty := by
     by_contra h_empty
-    rw [Finset.not_nonempty_iff_eq_empty] at h_empty
-    rw [h_empty, Finset.sum_empty] at hE0_sum
+    rw [𝖔] at h_empty
+    rw [h_empty, 𝓻] at hE0_sum
     linarith
   -- Step 3: every element of E0 is ≥ 2.
   have h2_0 : ∀ e ∈ E0, 2 ≤ e := by
@@ -3533,14 +3528,14 @@ theorem egyptian_expansion (R : ℚ) (hR : 0 < R) (L : ℕ) :
     | zero =>
       refine ⟨hne0, h2_0, hL_0, ?_, ?_⟩
       · change (splitAtMax^[0] E0).card = E0.card + 0
-        rw [Function.iterate_zero_apply]; ring
+        rw [𝔧]; ring
       · change (∑ e ∈ splitAtMax^[0] E0, (1 : ℚ) / e) = R
-        rw [Function.iterate_zero_apply]; linarith
+        rw [𝔧]; linarith
     | succ n ih =>
       obtain ⟨hne_n, h2_n, hL_n, hcard_n, hsum_n⟩ := ih
       have h_iter_succ : iter (n + 1) = splitAtMax (iter n) := by
         change splitAtMax^[n + 1] E0 = splitAtMax (splitAtMax^[n] E0)
-        exact Function.iterate_succ_apply' splitAtMax n E0
+        exact 𝔣 splitAtMax n E0
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · rw [h_iter_succ]; exact splitAtMax_nonempty _ hne_n
       · rw [h_iter_succ]; exact splitAtMax_two _ hne_n h2_n
@@ -3570,15 +3565,15 @@ theorem egyptian_pattern_with_period (T M : ℕ) (hT : 1 ≤ T) (hM : 1 ≤ M)
   have hT_pos : (0 : ℚ) < T := by exact_mod_cast hT
   obtain ⟨K, hK⟩ := egyptian_expansion (T : ℚ) hT_pos 1
   -- Step 2: Choose k ≥ K with (k : ZMod M) = ρ.
-  have hM_ne : NeZero M := ⟨Nat.one_le_iff_ne_zero.mp hM⟩
+  have hM_ne : NeZero M := ⟨𝒡.mp hM⟩
   let r : ℕ := (ρ - (K : ZMod M)).val
   let k : ℕ := K + r
-  have hk_ge : k ≥ K := Nat.le_add_right _ _
+  have hk_ge : k ≥ K := 𝕖 _ _
   have hk_cast : (k : ZMod M) = ρ := by
     change ((K + r : ℕ) : ZMod M) = ρ
     push_cast
     change (K : ZMod M) + ((ρ - (K : ZMod M)).val : ZMod M) = ρ
-    rw [ZMod.natCast_val, ZMod.cast_id]
+    rw [𝕒, 𝕟]
     ring
   -- Step 3: Get F : Finset ℕ from egyptian_expansion at this k.
   obtain ⟨F, hF_card, hF_lb, hF_sum⟩ := hK k hk_ge
@@ -3590,17 +3585,17 @@ theorem egyptian_pattern_with_period (T M : ℕ) (hT : 1 ≤ T) (hM : 1 ≤ M)
     refine ⟨?_, ?_⟩
     · -- ∀ e ∈ E, 2 ≤ e
       intro e he
-      rw [Finset.mem_image] at he
+      rw [𝒥] at he
       obtain ⟨f, hf, rfl⟩ := he
       have : 2 ≤ f := hF_two f hf
-      have : T * 2 ≤ T * f := Nat.mul_le_mul_left T this
+      have : T * 2 ≤ T * f := 𝒱 T this
       have hT2 : 2 ≤ T * 2 := by omega
       omega
     · -- ∑ e ∈ E, 1/e = 1
-      have h_inj : Set.InjOn (fun f => T * f) F := by
+      have h_inj : 𝕔 (fun f => T * f) F := by
         intro a _ b _ hab
-        exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < T) hab
-      rw [Finset.sum_image h_inj]
+        exact 𝔷 (by omega : 0 < T) hab
+      rw [𝒪 h_inj]
       have hT_ne : (T : ℚ) ≠ 0 := by
         have : (0 : ℚ) < T := hT_pos
         linarith
@@ -3612,18 +3607,18 @@ theorem egyptian_pattern_with_period (T M : ℕ) (hT : 1 ≤ T) (hM : 1 ≤ M)
           linarith
         push_cast
         field_simp
-      rw [Finset.sum_congr rfl h_eq, ← Finset.mul_sum, ← hF_sum]
+      rw [𝒞 rfl h_eq, ← 𝓁, ← hF_sum]
       field_simp
   · -- ∀ e ∈ E, T ∣ e
     intro e he
-    rw [Finset.mem_image] at he
+    rw [𝒥] at he
     obtain ⟨f, _, rfl⟩ := he
     exact Dvd.intro f rfl
   · -- (E.card : ZMod M) = ρ
-    have h_inj : Function.Injective (fun f => T * f) := by
+    have h_inj : 𝒨 (fun f => T * f) := by
       intro a b hab
-      exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < T) hab
-    rw [Finset.card_image_of_injective F h_inj, hF_card]
+      exact 𝔷 (by omega : 0 < T) hab
+    rw [ā F h_inj, hF_card]
     exact hk_cast
 
 end PolynomialEgyptianSums
@@ -3655,12 +3650,12 @@ open Polynomial
 lemma int_poly_eval_congr (P : ℤ[X]) {M x y : ℤ}
     (hxy : x ≡ y [ZMOD M]) :
     (P.eval x : ℤ) ≡ P.eval y [ZMOD M] := by
-  induction P using Polynomial.induction_on' with
+  induction P using 𝓬 with
   | add p q hp hq =>
-    rw [Polynomial.eval_add, Polynomial.eval_add]
+    rw [𝓊, 𝓊]
     exact hp.add hq
   | monomial n c =>
-    rw [Polynomial.eval_monomial, Polynomial.eval_monomial]
+    rw [𝓭, 𝓭]
     exact (Int.ModEq.refl c).mul (hxy.pow n)
 
 /-- **Lemma 5 (PDF §1).** If `B p(x) ∈ ℤ[x]` and `x ≡ y (mod m B)`, then
@@ -3679,15 +3674,15 @@ theorem polynomial_periodicity
   -- (R.eval z : ℚ) = B * p.eval z for all z.
   have h_R_eval : ∀ z : ℤ, ((R.eval z : ℤ) : ℚ) = (B : ℚ) * p.eval (z : ℚ) := by
     intro z
-    have h1 : ((R.map (Int.castRingHom ℚ)).eval ((z : ℤ) : ℚ)) =
-        (Polynomial.C (B : ℚ) * p).eval ((z : ℚ)) := by
+    have h1 : ((R.map (𝓉 ℚ)).eval ((z : ℤ) : ℚ)) =
+        (𝒜 (B : ℚ) * p).eval ((z : ℚ)) := by
       rw [hR]
-    rw [Polynomial.eval_map, Polynomial.eval_mul, Polynomial.eval_C] at h1
+    rw [𝔐, 𝓃, 𝒻] at h1
     -- h1 : eval₂ (Int.castRingHom ℚ) (↑z) R = ↑B * eval ↑z p
     -- Polynomial.eval₂_at_apply : eval₂ f (f r) p = f (eval r p), so with f = Int.castRingHom ℚ,
     -- eval₂ (Int.castRingHom ℚ) ((z : ℤ) : ℚ) R = ((R.eval z : ℤ) : ℚ).
-    have h2 : Polynomial.eval₂ (Int.castRingHom ℚ) ((z : ℤ) : ℚ) R = ((R.eval z : ℤ) : ℚ) :=
-      Polynomial.eval₂_at_apply (Int.castRingHom ℚ) z
+    have h2 : Polynomial.eval₂ (𝓉 ℚ) ((z : ℤ) : ℚ) R = ((R.eval z : ℤ) : ℚ) :=
+      Polynomial.eval₂_at_apply (𝓉 ℚ) z
     rw [h2] at h1
     exact h1
   -- Hence R.eval z = B * intEval p hp_int z (in ℤ) via Int.cast injectivity into ℚ.
@@ -3708,7 +3703,7 @@ theorem polynomial_periodicity
   -- Convert h_R_congr to divisibility form.
   have h_dvd : ((m * B : ℕ) : ℤ) ∣
       ((B : ℤ) * intEval p hp_int y - (B : ℤ) * intEval p hp_int x) :=
-    Int.modEq_iff_dvd.mp h_R_congr
+    𝓩.mp h_R_congr
   -- Rewrite as ((m * B : ℕ) : ℤ) ∣ (B : ℤ) * (intEval p hp_int y - intEval p hp_int x).
   have h_dvd' : ((m * B : ℕ) : ℤ) ∣
       (B : ℤ) * (intEval p hp_int y - intEval p hp_int x) := by
@@ -3721,7 +3716,7 @@ theorem polynomial_periodicity
   -- (B : ℤ) * (m : ℤ) ∣ (B : ℤ) * (a - b) ↔ (m : ℤ) ∣ (a - b) (using B ≠ 0).
   have h_m_dvd : (m : ℤ) ∣ (intEval p hp_int y - intEval p hp_int x) :=
     (mul_dvd_mul_iff_left hBne).mp h_dvd'
-  exact Int.modEq_iff_dvd.mpr h_m_dvd
+  exact 𝓩.mpr h_m_dvd
 
 end PolynomialEgyptianSums
 
@@ -3752,7 +3747,7 @@ open Polynomial Finset
 /-- The **switching polynomial** `Q_E(x) := ∑_{e ∈ E} p(e·x) - p(x)` for an
 Egyptian pattern `E`. -/
 noncomputable def switchingPoly (p : ℚ[X]) (E : Finset ℕ) : ℚ[X] :=
-  (E.sum fun e => p.comp ((Polynomial.C (e : ℚ)) * Polynomial.X)) - p
+  (E.sum fun e => p.comp ((𝒜 (e : ℚ)) * 𝒝)) - p
 
 /-- Direct evaluation: `Q_E(c) = ∑_{e ∈ E} p(e · c) - p(c)`. The p-increment
 when swapping a denominator `c` for `{e c : e ∈ E}`. -/
@@ -3760,12 +3755,11 @@ lemma switchingPoly_eval_nat (p : ℚ[X]) (E : Finset ℕ) (c : ℕ) :
     (switchingPoly p E).eval ((c : ℕ) : ℚ) =
       (∑ e ∈ E, p.eval (((e * c : ℕ) : ℕ) : ℚ)) - p.eval ((c : ℕ) : ℚ) := by
   unfold switchingPoly
-  rw [Polynomial.eval_sub, Polynomial.eval_finsetSum]
+  rw [𝓪, 𝕸]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒞 rfl
   intro e _
-  rw [Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_X]
+  rw [𝓷, 𝓃, 𝒻, 𝔃]
   push_cast
   ring_nf
 
@@ -3780,11 +3774,11 @@ lemma IsEgyptianPattern.sum_scaled_recip
   -- ∑ 1/(e*c) = (1/c) * ∑ 1/e = (1/c) * 1.
   have h_factor : (∑ e ∈ E, (1 : ℚ) / ((e * c : ℕ) : ℚ)) =
       (1 / (c : ℚ)) * ∑ e ∈ E, (1 : ℚ) / (e : ℚ) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [𝓁]
+    apply 𝒞 rfl
     intro e he
     have he_pos : 1 ≤ e := le_of_lt (lt_of_lt_of_le (by norm_num) (hE.1 e he))
-    have he_q : (0 : ℚ) < (e : ℚ) := by exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one he_pos)
+    have he_q : (0 : ℚ) < (e : ℚ) := by exact_mod_cast (𝔈 𝓲 he_pos)
     have he_ne : (e : ℚ) ≠ 0 := ne_of_gt he_q
     push_cast
     field_simp
@@ -3798,10 +3792,10 @@ lemma scaledPatternDenoms_sum_recip
     (∑ n ∈ scaledPatternDenoms E c, (1 : ℚ) / (n : ℚ)) =
       (1 : ℚ) / (c : ℚ) := by
   unfold scaledPatternDenoms
-  rw [Finset.sum_image]
+  rw [𝒪]
   · exact IsEgyptianPattern.sum_scaled_recip hE c hc
   · intro e _ e' _ heq
-    exact Nat.eq_of_mul_eq_mul_right hc heq
+    exact 𝓯 hc heq
 
 
 lemma scaledPatternDenoms_intEval_sum
@@ -3809,9 +3803,9 @@ lemma scaledPatternDenoms_intEval_sum
     (∑ n ∈ scaledPatternDenoms E c, intEval p hp ((n : ℕ) : ℤ)) =
       ∑ e ∈ E, intEval p hp (((e * c : ℕ) : ℕ) : ℤ) := by
   unfold scaledPatternDenoms
-  rw [Finset.sum_image]
+  rw [𝒪]
   intro e _ e' _ heq
-  exact Nat.eq_of_mul_eq_mul_right hc heq
+  exact 𝓯 hc heq
 
 /-- The leading coefficient of `Q_E` is `lc(p) · (∑_{e ∈ E} e^r - 1)`, where
 `r := deg p`. Positive whenever `lc(p) > 0` and `E` is non-trivial (since
@@ -3824,8 +3818,8 @@ lemma switchingPoly_leadingCoeff (p : ℚ[X]) (E : Finset ℕ)
   obtain ⟨h2, hsum⟩ := hE
   -- E is nonempty since otherwise ∑ 1/e = 0 ≠ 1.
   have hne : E.Nonempty := by
-    rcases Finset.eq_empty_or_nonempty E with h | h
-    · rw [h, Finset.sum_empty] at hsum
+    rcases 𝔂 E with h | h
+    · rw [h, 𝓻] at hsum
       norm_num at hsum
     · exact h
   -- p ≠ 0 since natDegree ≥ 1.
@@ -3836,41 +3830,40 @@ lemma switchingPoly_leadingCoeff (p : ℚ[X]) (E : Finset ℕ)
   set r := p.natDegree with hr_def
   -- Each q_e := p.comp (C e * X) has natDegree r and leadingCoeff = lc(p) * e^r.
   have h_nat_deg : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = r := by
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = r := by
     intro e he
     have he_ne : (e : ℚ) ≠ 0 := by
       have := h2 e he
       exact_mod_cast (by omega : e ≠ 0)
-    rw [Polynomial.natDegree_comp]
-    rw [Polynomial.natDegree_C_mul_X (e : ℚ) he_ne]
+    rw [𝓌]
+    rw [𝒺 (e : ℚ) he_ne]
     ring
   have h_lc : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff =
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff =
         p.leadingCoeff * ((e : ℚ) ^ r) := by
     intro e he
     have he_ne : (e : ℚ) ≠ 0 := by
       have := h2 e he
       exact_mod_cast (by omega : e ≠ 0)
-    have h_deg : (Polynomial.C (e : ℚ) * Polynomial.X).natDegree = 1 :=
-      Polynomial.natDegree_C_mul_X (e : ℚ) he_ne
-    rw [Polynomial.leadingCoeff_comp (by rw [h_deg]; norm_num)]
-    rw [Polynomial.leadingCoeff_C_mul_X]
+    have h_deg : (𝒜 (e : ℚ) * 𝒝).natDegree = 1 := 𝒺 (e : ℚ) he_ne
+    rw [𝓄 (by rw [h_deg]; norm_num)]
+    rw [𝓳]
   -- Each q_e ≠ 0 since natDegree = r ≥ 1.
-  have h_q_e_ne : ∀ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X) ≠ 0 := by
+  have h_q_e_ne : ∀ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝) ≠ 0 := by
     intro e he h_eq
-    have : (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = 0 := by
+    have : (p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = 0 := by
       rw [h_eq]; simp
     rw [h_nat_deg e he] at this
     omega
   -- Each q_e has degree exactly r in WithBot ℕ.
   have h_q_e_deg : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = (r : WithBot ℕ) := by
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).degree = (r : WithBot ℕ) := by
     intro e he
-    rw [Polynomial.degree_eq_natDegree (h_q_e_ne e he)]
+    rw [𝒢 (h_q_e_ne e he)]
     rw [h_nat_deg e he]
   -- ∑ e^r ≥ 2 (since each e^r ≥ 2 and E.card ≥ 1).
   have h_sum_pow_ge : (2 : ℚ) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) := by
-    have h_card_pos : 1 ≤ E.card := Finset.card_pos.mpr hne
+    have h_card_pos : 1 ≤ E.card := 𝓾.mpr hne
     have step : ∀ e ∈ E, (2 : ℚ) ≤ ((e : ℚ) ^ r) := by
       intro e he
       have he2 : (2 : ℚ) ≤ e := by exact_mod_cast h2 e he
@@ -3878,73 +3871,67 @@ lemma switchingPoly_leadingCoeff (p : ℚ[X]) (E : Finset ℕ)
       calc (2 : ℚ) = (2 : ℚ) ^ 1 := by norm_num
       _ ≤ (2 : ℚ) ^ r := pow_le_pow_right₀ (by norm_num) hr_le
       _ ≤ (e : ℚ) ^ r := pow_le_pow_left₀ (by norm_num) he2 _
-    have hsum2 : (∑ _ ∈ E, (2 : ℚ)) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) :=
-      Finset.sum_le_sum step
+    have hsum2 : (∑ _ ∈ E, (2 : ℚ)) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) := 𝓦 step
     have hsum2_eq : (∑ _ ∈ E, (2 : ℚ)) = 2 * E.card := by
-      rw [Finset.sum_const]; ring
+      rw [𝓐]; ring
     rw [hsum2_eq] at hsum2
     have h_card_q : (1 : ℚ) ≤ E.card := by exact_mod_cast h_card_pos
     linarith
   -- Sum of leading coefficients is positive (so nonzero).
   have h_sum_lc_pos : 0 <
-      ∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff := by
+      ∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := by
     have h_eq :
-        (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) =
-        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) :=
-      Finset.sum_congr rfl h_lc
-    rw [h_eq, ← Finset.mul_sum]
+        (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) =
+        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) := 𝒞 rfl h_lc
+    rw [h_eq, ← 𝓁]
     apply mul_pos h_lead_pos
     linarith
   have h_sum_lc_ne :
-      (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) ≠ 0 :=
+      (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) ≠ 0 :=
     ne_of_gt h_sum_lc_pos
   -- Sum's leadingCoeff = ∑ leadingCoeff(q_e) = lc(p) · ∑ e^r.
   have h_sum_lc_eq :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
-        = ∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff :=
-    Polynomial.leadingCoeff_sum_of_degree_eq h_q_e_deg h_sum_lc_ne
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
+        = ∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := 𝓢 h_q_e_deg h_sum_lc_ne
   -- Sum has natDegree exactly r.
   have h_sum_natDegree :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = r := by
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = r := by
     have h_le :
-        (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree ≤ r := by
-      apply Polynomial.natDegree_sum_le_of_forall_le
+        (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree ≤ r := by
+      apply 𝓡
       intro i hi
       rw [h_nat_deg i hi]
     apply le_antisymm h_le
-    apply Polynomial.le_natDegree_of_ne_zero
-    rw [Polynomial.finsetSum_coeff]
-    have h_coeff_eq : ∀ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).coeff r =
-        (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff := by
+    apply 𝓇
+    rw [𝔀]
+    have h_coeff_eq : ∀ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).coeff r =
+        (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := by
       intro e he
-      rw [show (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff = _ from rfl,
-          Polynomial.leadingCoeff, h_nat_deg e he]
-    rw [Finset.sum_congr rfl h_coeff_eq]
+      rw [show (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff = _ from rfl, 𝒩, h_nat_deg e he]
+    rw [𝒞 rfl h_coeff_eq]
     exact h_sum_lc_ne
   -- Sum's leadingCoeff = lc(p) · ∑ e^r.
   have h_sum_lc_val :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
         = p.leadingCoeff * ∑ e ∈ E, ((e : ℚ) ^ r) := by
     rw [h_sum_lc_eq]
     have h_eq :
-        (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) =
-        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) :=
-      Finset.sum_congr rfl h_lc
-    rw [h_eq, ← Finset.mul_sum]
+        (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) =
+        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) := 𝒞 rfl h_lc
+    rw [h_eq, ← 𝓁]
   -- Sum and p have the same degree r in WithBot ℕ.
   have h_sum_deg :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = (r : WithBot ℕ) := by
-    rw [Polynomial.degree_eq_natDegree, h_sum_natDegree]
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).degree = (r : WithBot ℕ) := by
+    rw [𝒢, h_sum_natDegree]
     intro h
     rw [h] at h_sum_natDegree
     simp at h_sum_natDegree
     omega
-  have h_p_deg : p.degree = (r : WithBot ℕ) :=
-    Polynomial.degree_eq_natDegree hp_ne
+  have h_p_deg : p.degree = (r : WithBot ℕ) := 𝒢 hp_ne
   -- Leading coefficients differ since ∑ e^r ≥ 2 > 1.
   have h_p_lc_ne : p.leadingCoeff ≠ 0 := ne_of_gt h_lead_pos
   have h_lc_diff :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
         ≠ p.leadingCoeff := by
     rw [h_sum_lc_val]
     intro h_eq
@@ -3954,9 +3941,9 @@ lemma switchingPoly_leadingCoeff (p : ℚ[X]) (E : Finset ℕ)
     · linarith
   unfold switchingPoly
   have h_deg_eq :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = p.degree := by
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).degree = p.degree := by
     rw [h_sum_deg, h_p_deg]
-  rw [Polynomial.leadingCoeff_sub_of_degree_eq h_deg_eq h_lc_diff]
+  rw [𝔍 h_deg_eq h_lc_diff]
   rw [h_sum_lc_val]
   have h_rewrite :
       p.leadingCoeff * ∑ e ∈ E, ((e : ℚ) ^ r) - p.leadingCoeff
@@ -3979,39 +3966,37 @@ lemma switchingPoly_natDegree_eq (p : ℚ[X]) (E : Finset ℕ)
   classical
   obtain ⟨h2, hsum⟩ := hE
   have hne : E.Nonempty := by
-    rcases Finset.eq_empty_or_nonempty E with h | h
-    · rw [h, Finset.sum_empty] at hsum; norm_num at hsum
+    rcases 𝔂 E with h | h
+    · rw [h, 𝓻] at hsum; norm_num at hsum
     · exact h
   have hp_ne : p ≠ 0 := by
     intro h; rw [h] at h_nonconst; simp at h_nonconst
   set r := p.natDegree with hr_def
   have h_nat_deg : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = r := by
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = r := by
     intro e he
     have he_ne : (e : ℚ) ≠ 0 := by
       have := h2 e he; exact_mod_cast (by omega : e ≠ 0)
-    rw [Polynomial.natDegree_comp, Polynomial.natDegree_C_mul_X (e : ℚ) he_ne]; ring
-  have h_q_e_ne : ∀ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X) ≠ 0 := by
+    rw [𝓌, 𝒺 (e : ℚ) he_ne]; ring
+  have h_q_e_ne : ∀ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝) ≠ 0 := by
     intro e he h_eq
-    have : (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = 0 := by
+    have : (p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = 0 := by
       rw [h_eq]; simp
     rw [h_nat_deg e he] at this; omega
   have h_q_e_deg : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = (r : WithBot ℕ) := by
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).degree = (r : WithBot ℕ) := by
     intro e he
-    rw [Polynomial.degree_eq_natDegree (h_q_e_ne e he), h_nat_deg e he]
+    rw [𝒢 (h_q_e_ne e he), h_nat_deg e he]
   have h_lc : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff =
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff =
         p.leadingCoeff * ((e : ℚ) ^ r) := by
     intro e he
     have he_ne : (e : ℚ) ≠ 0 := by
       have := h2 e he; exact_mod_cast (by omega : e ≠ 0)
-    have h_deg : (Polynomial.C (e : ℚ) * Polynomial.X).natDegree = 1 :=
-      Polynomial.natDegree_C_mul_X (e : ℚ) he_ne
-    rw [Polynomial.leadingCoeff_comp (by rw [h_deg]; norm_num),
-        Polynomial.leadingCoeff_C_mul_X]
+    have h_deg : (𝒜 (e : ℚ) * 𝒝).natDegree = 1 := 𝒺 (e : ℚ) he_ne
+    rw [𝓄 (by rw [h_deg]; norm_num), 𝓳]
   have h_sum_pow_ge : (2 : ℚ) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) := by
-    have h_card_pos : 1 ≤ E.card := Finset.card_pos.mpr hne
+    have h_card_pos : 1 ≤ E.card := 𝓾.mpr hne
     have step : ∀ e ∈ E, (2 : ℚ) ≤ ((e : ℚ) ^ r) := by
       intro e he
       have he2 : (2 : ℚ) ≤ e := by exact_mod_cast h2 e he
@@ -4019,59 +4004,54 @@ lemma switchingPoly_natDegree_eq (p : ℚ[X]) (E : Finset ℕ)
       calc (2 : ℚ) = (2 : ℚ) ^ 1 := by norm_num
       _ ≤ (2 : ℚ) ^ r := pow_le_pow_right₀ (by norm_num) hr_le
       _ ≤ (e : ℚ) ^ r := pow_le_pow_left₀ (by norm_num) he2 _
-    have hsum2 : (∑ _ ∈ E, (2 : ℚ)) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) :=
-      Finset.sum_le_sum step
+    have hsum2 : (∑ _ ∈ E, (2 : ℚ)) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) := 𝓦 step
     have hsum2_eq : (∑ _ ∈ E, (2 : ℚ)) = 2 * E.card := by
-      rw [Finset.sum_const]; ring
+      rw [𝓐]; ring
     rw [hsum2_eq] at hsum2
     have h_card_q : (1 : ℚ) ≤ E.card := by exact_mod_cast h_card_pos
     linarith
   have h_sum_lc_pos : 0 <
-      ∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff := by
+      ∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := by
     have h_eq :
-        (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) =
-        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) :=
-      Finset.sum_congr rfl h_lc
-    rw [h_eq, ← Finset.mul_sum]; apply mul_pos h_lead_pos; linarith
+        (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) =
+        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) := 𝒞 rfl h_lc
+    rw [h_eq, ← 𝓁]; apply mul_pos h_lead_pos; linarith
   have h_sum_lc_ne :
-      (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) ≠ 0 :=
+      (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) ≠ 0 :=
     ne_of_gt h_sum_lc_pos
   have h_sum_natDegree :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = r := by
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = r := by
     have h_le :
-        (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree ≤ r := by
-      apply Polynomial.natDegree_sum_le_of_forall_le
+        (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree ≤ r := by
+      apply 𝓡
       intro i hi; rw [h_nat_deg i hi]
     apply le_antisymm h_le
-    apply Polynomial.le_natDegree_of_ne_zero
-    rw [Polynomial.finsetSum_coeff]
-    have h_coeff_eq : ∀ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).coeff r =
-        (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff := by
+    apply 𝓇
+    rw [𝔀]
+    have h_coeff_eq : ∀ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).coeff r =
+        (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := by
       intro e he
-      rw [show (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff = _ from rfl,
-          Polynomial.leadingCoeff, h_nat_deg e he]
-    rw [Finset.sum_congr rfl h_coeff_eq]; exact h_sum_lc_ne
+      rw [show (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff = _ from rfl, 𝒩, h_nat_deg e he]
+    rw [𝒞 rfl h_coeff_eq]; exact h_sum_lc_ne
   have h_sum_lc_eq :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
-        = ∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff :=
-    Polynomial.leadingCoeff_sum_of_degree_eq h_q_e_deg h_sum_lc_ne
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
+        = ∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := 𝓢 h_q_e_deg h_sum_lc_ne
   have h_sum_lc_val :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
         = p.leadingCoeff * ∑ e ∈ E, ((e : ℚ) ^ r) := by
     rw [h_sum_lc_eq]
     have h_eq :
-        (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) =
-        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) :=
-      Finset.sum_congr rfl h_lc
-    rw [h_eq, ← Finset.mul_sum]
+        (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) =
+        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) := 𝒞 rfl h_lc
+    rw [h_eq, ← 𝓁]
   have h_sum_deg :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = (r : WithBot ℕ) := by
-    rw [Polynomial.degree_eq_natDegree, h_sum_natDegree]
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).degree = (r : WithBot ℕ) := by
+    rw [𝒢, h_sum_natDegree]
     intro h; rw [h] at h_sum_natDegree; simp at h_sum_natDegree; omega
-  have h_p_deg : p.degree = (r : WithBot ℕ) := Polynomial.degree_eq_natDegree hp_ne
+  have h_p_deg : p.degree = (r : WithBot ℕ) := 𝒢 hp_ne
   have h_p_lc_ne : p.leadingCoeff ≠ 0 := ne_of_gt h_lead_pos
   have h_lc_diff :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
         ≠ p.leadingCoeff := by
     rw [h_sum_lc_val]
     intro h_eq
@@ -4081,24 +4061,23 @@ lemma switchingPoly_natDegree_eq (p : ℚ[X]) (E : Finset ℕ)
     · linarith
   unfold switchingPoly
   -- (sum - p).natDegree ≤ max sum.natDegree p.natDegree = r.
-  have h_le : (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X) - p).natDegree ≤ r := by
-    have := Polynomial.natDegree_sub_le
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)) p
+  have h_le : (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝) - p).natDegree ≤ r := by
+    have := 𝓽
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)) p
     rw [h_sum_natDegree, ← hr_def] at this
     omega
   -- coeff at r is sum.lc - p.lc, which is nonzero by h_lc_diff.
-  have h_coeff_ne : (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X) - p).coeff r ≠ 0 := by
-    rw [Polynomial.coeff_sub]
-    have h1 : (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).coeff r =
-        (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff := by
-      rw [Polynomial.leadingCoeff, h_sum_natDegree]
-    have h2 : p.coeff r = p.leadingCoeff := by rw [Polynomial.leadingCoeff, ← hr_def]
+  have h_coeff_ne : (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝) - p).coeff r ≠ 0 := by
+    rw [𝕽]
+    have h1 : (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).coeff r =
+        (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := by
+      rw [𝒩, h_sum_natDegree]
+    have h2 : p.coeff r = p.leadingCoeff := by rw [𝒩, ← hr_def]
     rw [h1, h2]
     intro h_eq
     apply h_lc_diff
     linarith
-  have h_ge : r ≤ (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X) - p).natDegree :=
-    Polynomial.le_natDegree_of_ne_zero h_coeff_ne
+  have h_ge : r ≤ (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝) - p).natDegree := 𝓇 h_coeff_ne
   omega
 
 /-- Exact leading-coefficient formula:
@@ -4111,39 +4090,37 @@ lemma switchingPoly_leadingCoeff_eq (p : ℚ[X]) (E : Finset ℕ)
   classical
   obtain ⟨h2, hsum⟩ := hE
   have hne : E.Nonempty := by
-    rcases Finset.eq_empty_or_nonempty E with h | h
-    · rw [h, Finset.sum_empty] at hsum; norm_num at hsum
+    rcases 𝔂 E with h | h
+    · rw [h, 𝓻] at hsum; norm_num at hsum
     · exact h
   have hp_ne : p ≠ 0 := by
     intro h; rw [h] at h_nonconst; simp at h_nonconst
   set r := p.natDegree with hr_def
   have h_nat_deg : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = r := by
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = r := by
     intro e he
     have he_ne : (e : ℚ) ≠ 0 := by
       have := h2 e he; exact_mod_cast (by omega : e ≠ 0)
-    rw [Polynomial.natDegree_comp, Polynomial.natDegree_C_mul_X (e : ℚ) he_ne]; ring
-  have h_q_e_ne : ∀ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X) ≠ 0 := by
+    rw [𝓌, 𝒺 (e : ℚ) he_ne]; ring
+  have h_q_e_ne : ∀ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝) ≠ 0 := by
     intro e he h_eq
-    have : (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = 0 := by
+    have : (p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = 0 := by
       rw [h_eq]; simp
     rw [h_nat_deg e he] at this; omega
   have h_q_e_deg : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = (r : WithBot ℕ) := by
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).degree = (r : WithBot ℕ) := by
     intro e he
-    rw [Polynomial.degree_eq_natDegree (h_q_e_ne e he), h_nat_deg e he]
+    rw [𝒢 (h_q_e_ne e he), h_nat_deg e he]
   have h_lc : ∀ e ∈ E,
-      (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff =
+      (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff =
         p.leadingCoeff * ((e : ℚ) ^ r) := by
     intro e he
     have he_ne : (e : ℚ) ≠ 0 := by
       have := h2 e he; exact_mod_cast (by omega : e ≠ 0)
-    have h_deg : (Polynomial.C (e : ℚ) * Polynomial.X).natDegree = 1 :=
-      Polynomial.natDegree_C_mul_X (e : ℚ) he_ne
-    rw [Polynomial.leadingCoeff_comp (by rw [h_deg]; norm_num),
-        Polynomial.leadingCoeff_C_mul_X]
+    have h_deg : (𝒜 (e : ℚ) * 𝒝).natDegree = 1 := 𝒺 (e : ℚ) he_ne
+    rw [𝓄 (by rw [h_deg]; norm_num), 𝓳]
   have h_sum_pow_ge : (2 : ℚ) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) := by
-    have h_card_pos : 1 ≤ E.card := Finset.card_pos.mpr hne
+    have h_card_pos : 1 ≤ E.card := 𝓾.mpr hne
     have step : ∀ e ∈ E, (2 : ℚ) ≤ ((e : ℚ) ^ r) := by
       intro e he
       have he2 : (2 : ℚ) ≤ e := by exact_mod_cast h2 e he
@@ -4151,62 +4128,57 @@ lemma switchingPoly_leadingCoeff_eq (p : ℚ[X]) (E : Finset ℕ)
       calc (2 : ℚ) = (2 : ℚ) ^ 1 := by norm_num
       _ ≤ (2 : ℚ) ^ r := pow_le_pow_right₀ (by norm_num) hr_le
       _ ≤ (e : ℚ) ^ r := pow_le_pow_left₀ (by norm_num) he2 _
-    have hsum2 : (∑ _ ∈ E, (2 : ℚ)) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) :=
-      Finset.sum_le_sum step
+    have hsum2 : (∑ _ ∈ E, (2 : ℚ)) ≤ (∑ e ∈ E, ((e : ℚ) ^ r)) := 𝓦 step
     have hsum2_eq : (∑ _ ∈ E, (2 : ℚ)) = 2 * E.card := by
-      rw [Finset.sum_const]; ring
+      rw [𝓐]; ring
     rw [hsum2_eq] at hsum2
     have h_card_q : (1 : ℚ) ≤ E.card := by exact_mod_cast h_card_pos
     linarith
   have h_sum_lc_pos : 0 <
-      ∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff := by
+      ∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := by
     have h_eq :
-        (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) =
-        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) :=
-      Finset.sum_congr rfl h_lc
-    rw [h_eq, ← Finset.mul_sum]; apply mul_pos h_lead_pos; linarith
+        (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) =
+        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) := 𝒞 rfl h_lc
+    rw [h_eq, ← 𝓁]; apply mul_pos h_lead_pos; linarith
   have h_sum_lc_ne :
-      (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) ≠ 0 :=
+      (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) ≠ 0 :=
     ne_of_gt h_sum_lc_pos
   have h_sum_lc_eq :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
-        = ∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff :=
-    Polynomial.leadingCoeff_sum_of_degree_eq h_q_e_deg h_sum_lc_ne
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
+        = ∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := 𝓢 h_q_e_deg h_sum_lc_ne
   have h_sum_lc_val :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
         = p.leadingCoeff * ∑ e ∈ E, ((e : ℚ) ^ r) := by
     rw [h_sum_lc_eq]
     have h_eq :
-        (∑ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff) =
-        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) :=
-      Finset.sum_congr rfl h_lc
-    rw [h_eq, ← Finset.mul_sum]
+        (∑ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff) =
+        ∑ e ∈ E, p.leadingCoeff * ((e : ℚ) ^ r) := 𝒞 rfl h_lc
+    rw [h_eq, ← 𝓁]
   have h_sum_natDegree :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree = r := by
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree = r := by
     have h_le :
-        (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).natDegree ≤ r := by
-      apply Polynomial.natDegree_sum_le_of_forall_le
+        (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).natDegree ≤ r := by
+      apply 𝓡
       intro i hi; rw [h_nat_deg i hi]
     apply le_antisymm h_le
-    apply Polynomial.le_natDegree_of_ne_zero
-    rw [Polynomial.finsetSum_coeff]
-    have h_coeff_eq : ∀ e ∈ E, (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).coeff r =
-        (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff := by
+    apply 𝓇
+    rw [𝔀]
+    have h_coeff_eq : ∀ e ∈ E, (p.comp (𝒜 (e : ℚ) * 𝒝)).coeff r =
+        (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff := by
       intro e he
-      rw [show (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff = _ from rfl,
-          Polynomial.leadingCoeff, h_nat_deg e he]
-    rw [Finset.sum_congr rfl h_coeff_eq]; exact h_sum_lc_ne
+      rw [show (p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff = _ from rfl, 𝒩, h_nat_deg e he]
+    rw [𝒞 rfl h_coeff_eq]; exact h_sum_lc_ne
   have h_sum_deg :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = (r : WithBot ℕ) := by
-    rw [Polynomial.degree_eq_natDegree, h_sum_natDegree]
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).degree = (r : WithBot ℕ) := by
+    rw [𝒢, h_sum_natDegree]
     intro h; rw [h] at h_sum_natDegree; simp at h_sum_natDegree; omega
-  have h_p_deg : p.degree = (r : WithBot ℕ) := Polynomial.degree_eq_natDegree hp_ne
+  have h_p_deg : p.degree = (r : WithBot ℕ) := 𝒢 hp_ne
   have h_deg_eq :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).degree = p.degree := by
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).degree = p.degree := by
     rw [h_sum_deg, h_p_deg]
   have h_p_lc_ne : p.leadingCoeff ≠ 0 := ne_of_gt h_lead_pos
   have h_lc_diff :
-      (∑ e ∈ E, p.comp (Polynomial.C (e : ℚ) * Polynomial.X)).leadingCoeff
+      (∑ e ∈ E, p.comp (𝒜 (e : ℚ) * 𝒝)).leadingCoeff
         ≠ p.leadingCoeff := by
     rw [h_sum_lc_val]
     intro h_eq
@@ -4215,7 +4187,7 @@ lemma switchingPoly_leadingCoeff_eq (p : ℚ[X]) (E : Finset ℕ)
     · exact h_p_lc_ne h1
     · linarith
   unfold switchingPoly
-  rw [Polynomial.leadingCoeff_sub_of_degree_eq h_deg_eq h_lc_diff,
+  rw [𝔍 h_deg_eq h_lc_diff,
       h_sum_lc_val]
   ring
 
@@ -4224,12 +4196,11 @@ lemma switchingPoly_leadingCoeff_eq (p : ℚ[X]) (E : Finset ℕ)
 /-- Composition `p(e · x)` of an integer-valued polynomial with `e ∈ ℕ` is
 integer-valued. -/
 lemma IntValued.comp_nat_mul_X (p : ℚ[X]) (hp : IntValued p) (e : ℕ) :
-    IntValued (p.comp (Polynomial.C (e : ℚ) * Polynomial.X)) := by
+    IntValued (p.comp (𝒜 (e : ℚ) * 𝒝)) := by
   intro z
   obtain ⟨k, hk⟩ := hp ((e : ℤ) * z)
   refine ⟨k, ?_⟩
-  rw [hk, Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_X]
+  rw [hk, 𝓷, 𝓃, 𝒻, 𝔃]
   push_cast
   ring
 
@@ -4258,7 +4229,7 @@ lemma intEval_switchingPoly_nat (p : ℚ[X]) (hp : IntValued p)
     rw [switchingPoly_eval_nat]
     push_cast
     congr 1
-    · apply Finset.sum_congr rfl
+    · apply 𝒞 rfl
       intro e _
       rw [intEval_spec]
       congr 1
@@ -4331,7 +4302,7 @@ theorem switching_values_span_top (p : ℚ[X]) (hp : IntValued p)
       Submodule.IsPrincipal.span_singleton_generator M
     rw [← ha_eq] at hz_M
     rw [Ideal.mem_span_singleton] at hz_M
-    rcases Int.natAbs_eq a with heq | heq
+    rcases 𝔹 a with heq | heq
     · rw [← heq]; exact hz_M
     · rw [heq] at hz_M; exact (Int.neg_dvd.mp hz_M)
   -- Step 2: Get B with B p ∈ ℤ[X].
@@ -4340,13 +4311,13 @@ theorem switching_values_span_top (p : ℚ[X]) (hp : IntValued p)
   have hℓ_pos : 1 ≤ ℓ := hℓ_prime.one_lt.le
   have hℓ_ge_two : 2 ≤ ℓ := hℓ_prime.two_le
   have hT_pos : 1 ≤ ℓ * B :=
-    Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega))
+    𝒡.mpr (mul_ne_zero (by omega) (by omega))
   obtain ⟨E, hE_pat, hE_dvd, hE_card⟩ :=
     egyptian_pattern_with_period (ℓ * B) ℓ hT_pos hℓ_pos (0 : ZMod ℓ)
   -- E.card ≡ 0 (mod ℓ).
   have h_card_dvd : (ℓ : ℤ) ∣ (E.card : ℤ) := by
     have hcard : (E.card : ZMod ℓ) = 0 := hE_card
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    rw [← 𝔞]
     push_cast
     exact_mod_cast hcard
   -- Step 4: For every n ≥ 1, derive ℓ ∣ intEval p n.
@@ -4362,7 +4333,7 @@ theorem switching_values_span_top (p : ℚ[X]) (hp : IntValued p)
       intro e he
       have hdvd : (ℓ * B) ∣ e := hE_dvd e he
       have h_eq_zmod : ((e * n : ℕ) : ℤ) ≡ (0 : ℤ) [ZMOD ((ℓ * B : ℕ) : ℤ)] := by
-        rw [Int.modEq_zero_iff_dvd]
+        rw [𝔒]
         obtain ⟨k, hk⟩ := hdvd
         refine ⟨(k * n : ℕ), ?_⟩
         have h_e_int : (e : ℤ) = ((ℓ * B * k : ℕ) : ℤ) := by exact_mod_cast hk
@@ -4380,20 +4351,20 @@ theorem switching_values_span_top (p : ℚ[X]) (hp : IntValued p)
       Int.ModEq.sum h_each
     have h_const_sum :
         (∑ _ ∈ E, intEval p hp 0) = (E.card : ℤ) * intEval p hp 0 := by
-      rw [Finset.sum_const]
+      rw [𝓐]
       ring
     rw [h_const_sum] at h_sum_congr
     -- E.card * intEval p 0 ≡ 0 (mod ℓ).
     have h_const_zero :
         (E.card : ℤ) * intEval p hp 0 ≡ 0 [ZMOD (ℓ : ℤ)] := by
-      rw [Int.modEq_zero_iff_dvd]
+      rw [𝔒]
       exact Dvd.dvd.mul_right h_card_dvd _
     have h_sum_zero :
         (∑ e ∈ E, intEval p hp ((e * n : ℕ) : ℤ)) ≡ 0 [ZMOD (ℓ : ℤ)] :=
       h_sum_congr.trans h_const_zero
     have h_dvd_sum :
         (ℓ : ℤ) ∣ (∑ e ∈ E, intEval p hp ((e * n : ℕ) : ℤ)) := by
-      rw [Int.modEq_zero_iff_dvd] at h_sum_zero
+      rw [𝔒] at h_sum_zero
       exact h_sum_zero
     -- ℓ ∣ Qn = sum - intEval p n, and ℓ ∣ sum, so ℓ ∣ intEval p n.
     have h_diff : intEval p hp ((n : ℕ) : ℤ) =
@@ -4419,9 +4390,9 @@ theorem finite_switch_values_generate_zmod (p : ℚ[X]) (hp : IntValued p)
       (∀ i, 1 ≤ a i) ∧
       (∀ i, b i = (∑ e ∈ E i, intEval p hp ((e * a i : ℕ) : ℤ))
                   - intEval p hp ((a i : ℕ) : ℤ)) ∧
-      AddSubgroup.closure (Set.range fun i : Fin t => ((b i : ℤ) : ZMod g)) = ⊤ := by
+      AddSubgroup.closure (𝓰 fun i : Fin t => ((b i : ℤ) : ZMod g)) = ⊤ := by
   classical
-  have hg_neZero : NeZero g := ⟨Nat.one_le_iff_ne_zero.mp hg⟩
+  have hg_neZero : NeZero g := ⟨𝒡.mp hg⟩
   -- Step 1: span = ⊤ ⟹ 1 ∈ span ⟹ a finite ℤ-combination summing to 1.
   have h_top := switching_values_span_top p hp h_nonconst h_lead_pos h_no_fixed
   have h1 : (1 : ℤ) ∈ Ideal.span (switchValueSet p hp) := by rw [h_top]; trivial
@@ -4468,12 +4439,12 @@ theorem finite_switch_values_generate_zmod (p : ℚ[X]) (hp : IntValued p)
   intro x
   -- Step: 1 ∈ closure {(b i : ZMod g)}: cast h_sum down to ZMod g and assemble.
   have h_one_in : (1 : ZMod g) ∈
-      AddSubgroup.closure (Set.range fun i : Fin t => ((b i : ℤ) : ZMod g)) := by
+      AddSubgroup.closure (𝓰 fun i : Fin t => ((b i : ℤ) : ZMod g)) := by
     have h_sum_zmod : (1 : ZMod g) = ∑ a ∈ t_set, c a • ((a : ZMod g)) := by
       have h := congr_arg (Int.cast : ℤ → ZMod g) h_sum
       push_cast at h
       rw [← h]
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro a _
       rw [zsmul_eq_mul]
       push_cast
@@ -4493,7 +4464,7 @@ theorem finite_switch_values_generate_zmod (p : ℚ[X]) (hp : IntValued p)
   have h_x_eq : x = (ZMod.val x : ℤ) • (1 : ZMod g) := by
     rw [zsmul_one]
     push_cast
-    rw [ZMod.natCast_val, ZMod.cast_id]
+    rw [𝕒, 𝕟]
   rw [h_x_eq]
   exact zsmul_mem h_one_in _
 
@@ -4558,7 +4529,7 @@ lemma D_strictMono : StrictMono D := by
   nlinarith [h]
 
 /-- `D` is injective. -/
-lemma D_injective : Function.Injective D :=
+lemma D_injective : 𝒨 D :=
   D_strictMono.injective
 
 /-- `τ N = 36 u_{N+1}` is strictly increasing. -/
@@ -4588,7 +4559,7 @@ lemma D_recip (j : ℕ) :
 
 /-- The telescoping sum `∑_{j=J}^N 1/D j = 1/(P u_J) - 1/τ_N`. -/
 lemma main_telescoping (J N : ℕ) (hJN : J ≤ N) :
-    (∑ j ∈ Finset.Icc J N, (1 : ℚ) / (D j : ℚ)) =
+    (∑ j ∈ 𝒤 J N, (1 : ℚ) / (D j : ℚ)) =
       1 / ((P : ℚ) * (u J : ℚ)) - 1 / (tau N : ℚ) := by
   have hP_ne : (P : ℚ) ≠ 0 := by unfold P; norm_num
   have hu_pos : ∀ k : ℕ, (0 : ℚ) < (u k : ℚ) := by
@@ -4602,13 +4573,12 @@ lemma main_telescoping (J N : ℕ) (hJN : J ≤ N) :
         -1 / ((P : ℚ) * (u (j + 1) : ℚ)) - -1 / ((P : ℚ) * (u j : ℚ))
     field_simp
     ring
-  calc (∑ j ∈ Finset.Icc J N, (1 : ℚ) / (D j : ℚ))
-      = ∑ j ∈ Finset.Icc J N, (f (j + 1) - f j) :=
-        Finset.sum_congr rfl (fun j _ => hD_eq j)
-    _ = ∑ j ∈ Finset.Ico J (N + 1), (f (j + 1) - f j) := by
-        rw [show (Finset.Icc J N) = Finset.Ico J (N + 1) from
-              (Finset.Ico_add_one_right_eq_Icc J N).symm]
-    _ = f (N + 1) - f J := Finset.sum_Ico_sub f (by omega : J ≤ N + 1)
+  calc (∑ j ∈ 𝒤 J N, (1 : ℚ) / (D j : ℚ))
+      = ∑ j ∈ 𝒤 J N, (f (j + 1) - f j) := 𝒞 rfl (fun j _ => hD_eq j)
+    _ = ∑ j ∈ 𝓹 J (N + 1), (f (j + 1) - f j) := by
+        rw [show (𝒤 J N) = 𝓹 J (N + 1) from
+              (Ĉ J N).symm]
+    _ = f (N + 1) - f J := 𝖑 f (by omega : J ≤ N + 1)
     _ = 1 / ((P : ℚ) * (u J : ℚ)) - 1 / (tau N : ℚ) := by
         change -1 / ((P : ℚ) * (u (N + 1) : ℚ)) - -1 / ((P : ℚ) * (u J : ℚ)) =
             1 / ((P : ℚ) * (u J : ℚ)) - 1 / (tau N : ℚ)
@@ -4626,8 +4596,7 @@ lemma isEgyptianPattern_E0 : IsEgyptianPattern E0 := by
     fin_cases he <;> norm_num
   · show ∑ e ∈ E0, (1 : ℚ) / (e : ℚ) = 1
     rw [show (E0 : Finset ℕ) = insert 2 (insert 3 ({6} : Finset ℕ)) from rfl]
-    rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-        Finset.sum_singleton]
+    rw [𝓀 (by decide), 𝓀 (by decide), 𝓼]
     norm_num
 
 /-! ## Leading coefficient of A and the constant Θ
@@ -4659,8 +4628,7 @@ lemma theta_eq_sum (r : ℕ) :
     theta r = (∑ e ∈ E0, ((e : ℚ) ^ r)) - 1 := by
   unfold theta E0
   rw [show ({2, 3, 6} : Finset ℕ) = insert 2 (insert 3 ({6} : Finset ℕ)) from rfl]
-  rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-      Finset.sum_singleton]
+  rw [𝓀 (by decide), 𝓀 (by decide), 𝓼]
   push_cast; ring
 
 /-- The natDegree of `A p` equals `natDegree p` whenever `lc(p) > 0` and
@@ -4782,10 +4750,10 @@ with leading coefficient `P²`. Substituting `t ≥ 1` gives `D (J + t - 1)`.
 Defined with explicit ℚ-subtraction inside `ℚ[X]` (not Nat subtraction) so the
 formula matches the paper for every `J`, including `J = 0`. -/
 noncomputable def Dpoly (J : ℕ) : ℚ[X] :=
-  (Polynomial.C (P : ℚ) *
-      (Polynomial.C (J : ℚ) + Polynomial.X - Polynomial.C (1 : ℚ)) + 1) *
-  (Polynomial.C (P : ℚ) *
-      (Polynomial.C (J : ℚ) + Polynomial.X) + 1)
+  (𝒜 (P : ℚ) *
+      (𝒜 (J : ℚ) + 𝒝 - 𝒜 (1 : ℚ)) + 1) *
+  (𝒜 (P : ℚ) *
+      (𝒜 (J : ℚ) + 𝒝) + 1)
 
 /-- `Dpoly J` applied at `t : ℕ` (with `1 ≤ t`) gives `D (J + t - 1)`. -/
 lemma Dpoly_eval_at_succ (J t : ℕ) (ht : 1 ≤ t) :
@@ -4793,10 +4761,9 @@ lemma Dpoly_eval_at_succ (J t : ℕ) (ht : 1 ≤ t) :
   have h_pos : 1 ≤ J + t := by omega
   have h_succ : J + t - 1 + 1 = J + t := by omega
   have h_cast : ((J + t - 1 : ℕ) : ℚ) = (J : ℚ) + (t : ℚ) - 1 := by
-    rw [Nat.cast_sub h_pos]; push_cast; ring
+    rw [𝕤 h_pos]; push_cast; ring
   unfold Dpoly D u
-  simp only [Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
-             Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one]
+  simp only [𝓃, 𝓊, 𝓪, 𝒻, 𝔃, 𝕶]
   rw [h_succ]
   push_cast
   rw [h_cast]
@@ -4806,34 +4773,34 @@ lemma Dpoly_eval_at_succ (J t : ℕ) (ht : 1 ≤ t) :
 /-- `Dpoly J` factors as `(C P · X + C ((P : ℚ)·(J-1) + 1)) · (C P · X + C ((P : ℚ)·J + 1))`. -/
 lemma Dpoly_eq_linear_mul (J : ℕ) :
     Dpoly J =
-      (Polynomial.C (P : ℚ) * Polynomial.X + Polynomial.C ((P : ℚ) * ((J : ℚ) - 1) + 1)) *
-      (Polynomial.C (P : ℚ) * Polynomial.X + Polynomial.C ((P : ℚ) * (J : ℚ) + 1)) := by
+      (𝒜 (P : ℚ) * 𝒝 + 𝒜 ((P : ℚ) * ((J : ℚ) - 1) + 1)) *
+      (𝒜 (P : ℚ) * 𝒝 + 𝒜 ((P : ℚ) * (J : ℚ) + 1)) := by
   unfold Dpoly
-  simp only [Polynomial.C_mul, Polynomial.C_add, Polynomial.C_sub, Polynomial.C_1]
+  simp only [𝔾, 𝖅, 𝖃, 𝖆]
   ring
 
 /-- `Dpoly J` has natDegree exactly 2. -/
 lemma Dpoly_natDegree (J : ℕ) : (Dpoly J).natDegree = 2 := by
   have hP_ne : (P : ℚ) ≠ 0 := by unfold P; norm_num
   rw [Dpoly_eq_linear_mul]
-  rw [Polynomial.natDegree_mul]
-  · rw [Polynomial.natDegree_linear hP_ne, Polynomial.natDegree_linear hP_ne]
+  rw [𝕫]
+  · rw [𝓈 hP_ne, 𝓈 hP_ne]
   · -- first factor ≠ 0
     intro h
-    have := Polynomial.natDegree_linear (a := (P : ℚ))
+    have := 𝓈 (a := (P : ℚ))
         (b := (P : ℚ) * ((J : ℚ) - 1) + 1) hP_ne
     rw [h] at this; simp at this
   · -- second factor ≠ 0
     intro h
-    have := Polynomial.natDegree_linear (a := (P : ℚ))
+    have := 𝓈 (a := (P : ℚ))
         (b := (P : ℚ) * (J : ℚ) + 1) hP_ne
     rw [h] at this; simp at this
 
 /-- `Dpoly J` has leading coefficient `P²`. -/
 lemma Dpoly_leadingCoeff (J : ℕ) : (Dpoly J).leadingCoeff = (P : ℚ) ^ 2 := by
   have hP_ne : (P : ℚ) ≠ 0 := by unfold P; norm_num
-  rw [Dpoly_eq_linear_mul, Polynomial.leadingCoeff_mul]
-  rw [Polynomial.leadingCoeff_linear hP_ne, Polynomial.leadingCoeff_linear hP_ne]
+  rw [Dpoly_eq_linear_mul, 𝓣]
+  rw [𝔙 hP_ne, 𝔙 hP_ne]
   ring
 
 /-! ### Composition `(A p) ∘ (Dpoly J)`
@@ -4852,7 +4819,7 @@ combined with `A_natDegree_eq`, `A_leadingCoeff_eq`, `Dpoly_natDegree`,
 lemma A_comp_Dpoly_natDegree (p : ℚ[X]) (J : ℕ)
     (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
     ((A p).comp (Dpoly J)).natDegree = 2 * p.natDegree := by
-  rw [Polynomial.natDegree_comp, A_natDegree_eq p h_nonconst h_lead_pos,
+  rw [𝓌, A_natDegree_eq p h_nonconst h_lead_pos,
       Dpoly_natDegree]
   ring
 
@@ -4862,7 +4829,7 @@ lemma A_comp_Dpoly_leadingCoeff (p : ℚ[X]) (J : ℕ)
     ((A p).comp (Dpoly J)).leadingCoeff =
       p.leadingCoeff * theta p.natDegree * ((P : ℚ) ^ (2 * p.natDegree)) := by
   have hP_ne : (P : ℚ) ≠ 0 := by unfold P; norm_num
-  rw [Polynomial.leadingCoeff_comp ?_, A_leadingCoeff_eq p h_nonconst h_lead_pos,
+  rw [𝓄 ?_, A_leadingCoeff_eq p h_nonconst h_lead_pos,
       Dpoly_leadingCoeff, A_natDegree_eq p h_nonconst h_lead_pos]
   · -- Goal: lc(p) * Θ * (P²)^r = lc(p) * Θ * P^{2r}
     rw [← pow_mul]
@@ -4873,7 +4840,7 @@ lemma A_comp_Dpoly_eval_at_succ (p : ℚ[X]) (hp : IntValued p) (J t : ℕ)
     (ht : 1 ≤ t) :
     ((A p).comp (Dpoly J)).eval (t : ℚ) =
       ((intEval (A p) (A_intValued p hp) ((D (J + t - 1) : ℕ) : ℤ) : ℤ) : ℚ) := by
-  rw [Polynomial.eval_comp, Dpoly_eval_at_succ J t ht]
+  rw [𝓷, Dpoly_eval_at_succ J t ht]
   rw [intEval_spec (A p) (A_intValued p hp) ((D (J + t - 1) : ℕ) : ℤ)]
   push_cast
   rfl
@@ -4889,16 +4856,15 @@ quotient values) live in `Theorem1.lean` since they require `J` and the
 ideal/gcd construction. -/
 
 /-- The divided rescaled polynomial `qPoly p J g := (1/g) · (A p ∘ Dpoly J)`. -/
-noncomputable def qPoly (p : ℚ[X]) (J g : ℕ) : ℚ[X] :=
-  Polynomial.C ((g : ℚ)⁻¹) * ((A p).comp (Dpoly J))
+noncomputable def qPoly (p : ℚ[X]) (J g : ℕ) : ℚ[X] := 𝒜 ((g : ℚ)⁻¹) * ((A p).comp (Dpoly J))
 
 /-- natDegree of `qPoly` is `2 r` (scalar `1/g ≠ 0` doesn't change degree). -/
 lemma qPoly_natDegree (p : ℚ[X]) (J g : ℕ) (hg : 1 ≤ g)
     (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
     (qPoly p J g).natDegree = 2 * p.natDegree := by
   unfold qPoly
-  rw [Polynomial.natDegree_C_mul, A_comp_Dpoly_natDegree p J h_nonconst h_lead_pos]
-  exact inv_ne_zero (by exact_mod_cast (Nat.one_le_iff_ne_zero.mp hg))
+  rw [𝓿, A_comp_Dpoly_natDegree p J h_nonconst h_lead_pos]
+  exact inv_ne_zero (by exact_mod_cast (𝒡.mp hg))
 
 /-- Leading coefficient of `qPoly`: `lc(p) · Θ_r · P^{2r} / g`. -/
 lemma qPoly_leadingCoeff (p : ℚ[X]) (J g : ℕ) (hg : 1 ≤ g)
@@ -4907,9 +4873,9 @@ lemma qPoly_leadingCoeff (p : ℚ[X]) (J g : ℕ) (hg : 1 ≤ g)
       p.leadingCoeff * theta p.natDegree *
         ((P : ℚ) ^ (2 * p.natDegree)) / (g : ℚ) := by
   unfold qPoly
-  rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C,
+  rw [𝓣, 𝔁,
       A_comp_Dpoly_leadingCoeff p J h_nonconst h_lead_pos]
-  have hg_ne : (g : ℚ) ≠ 0 := by exact_mod_cast (Nat.one_le_iff_ne_zero.mp hg)
+  have hg_ne : (g : ℚ) ≠ 0 := by exact_mod_cast (𝒡.mp hg)
   field_simp
 
 /-- `0 < (qPoly p J g).leadingCoeff` whenever `1 ≤ g`, `1 ≤ p.natDegree`,
@@ -4940,7 +4906,7 @@ lemma qPoly_eval_at_succ (p : ℚ[X]) (hp : IntValued p) (J g t : ℕ)
       ((intEval (A p) (A_intValued p hp)
         ((D (J + t - 1) : ℕ) : ℤ) : ℤ) : ℚ) / (g : ℚ) := by
   unfold qPoly
-  rw [Polynomial.eval_mul, Polynomial.eval_C,
+  rw [𝓃, 𝒻,
       A_comp_Dpoly_eval_at_succ p hp J t ht]
   ring
 
@@ -4985,14 +4951,14 @@ namespace PolynomialEgyptianSums
 open Nat
 
 /-- `u j = 36 j + 1` is coprime to `6`. -/
-lemma u_coprime_six (j : ℕ) : Nat.Coprime (u j) 6 := by
+lemma u_coprime_six (j : ℕ) : 𝓚 (u j) 6 := by
   unfold u P
   rw [show 36 * j + 1 = 1 + 6 * (6 * j) from by ring]
   rw [Nat.coprime_add_mul_left_left]
   exact Nat.coprime_one_left 6
 
 /-- `D j = u j · u (j+1)` is coprime to `6`. -/
-lemma D_coprime_six (j : ℕ) : Nat.Coprime (D j) 6 := by
+lemma D_coprime_six (j : ℕ) : 𝓚 (D j) 6 := by
   unfold D
   exact (u_coprime_six j).mul_left (u_coprime_six (j + 1))
 
@@ -5005,20 +4971,20 @@ lemma main_valuation_profile (j : ℕ) :
     (padicValNat 2 (6 * D j), padicValNat 3 (6 * D j)) = (1, 1) := by
   have hD_ne : D j ≠ 0 := by unfold D u P; positivity
   have hcop := D_coprime_six j
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have : Fact (𝓑 2) := ⟨𝓛⟩
+  have : Fact (𝓑 3) := ⟨𝓘⟩
   have h2_ndvd : ¬ (2 : ℕ) ∣ D j := by
-    have h2cop : Nat.Coprime (D j) 2 := by
+    have h2cop : 𝓚 (D j) 2 := by
       have h6 : (2 : ℕ) ∣ 6 := by norm_num
       exact hcop.coprime_dvd_right h6
-    have h2cop' : Nat.Coprime 2 (D j) := h2cop.symm
-    exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mp h2cop'
+    have h2cop' : 𝓚 2 (D j) := h2cop.symm
+    exact (𝓠 𝓛).mp h2cop'
   have h3_ndvd : ¬ (3 : ℕ) ∣ D j := by
-    have h3cop : Nat.Coprime (D j) 3 := by
+    have h3cop : 𝓚 (D j) 3 := by
       have h6 : (3 : ℕ) ∣ 6 := by norm_num
       exact hcop.coprime_dvd_right h6
-    have h3cop' : Nat.Coprime 3 (D j) := h3cop.symm
-    exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mp h3cop'
+    have h3cop' : 𝓚 3 (D j) := h3cop.symm
+    exact (𝓠 𝓘).mp h3cop'
   have h2D : padicValNat 2 (D j) = 0 :=
     padicValNat.eq_zero_iff.mpr (Or.inr (Or.inr h2_ndvd))
   have h3D : padicValNat 3 (D j) = 0 :=
@@ -5034,7 +5000,7 @@ lemma main_valuation_profile (j : ℕ) :
       apply padicValNat.eq_zero_iff.mpr
       refine Or.inr (Or.inr ?_)
       intro h
-      rcases (Nat.Prime.dvd_mul Nat.prime_three).mp h with h2 | h2
+      rcases (𝓥 𝓘).mp h with h2 | h2
       · norm_num at h2
       · exact h3_ndvd h2
     exact Prod.mk.injEq _ _ _ _ |>.mpr ⟨e2, e3⟩
@@ -5043,7 +5009,7 @@ lemma main_valuation_profile (j : ℕ) :
       apply padicValNat.eq_zero_iff.mpr
       refine Or.inr (Or.inr ?_)
       intro h
-      rcases (Nat.Prime.dvd_mul Nat.prime_two).mp h with h2 | h2
+      rcases (𝓥 𝓛).mp h with h2 | h2
       · norm_num at h2
       · exact h2_ndvd h2
     have e3 : padicValNat 3 (3 * D j) = 1 := by
@@ -5059,7 +5025,7 @@ lemma main_valuation_profile (j : ℕ) :
         apply padicValNat.eq_zero_iff.mpr
         refine Or.inr (Or.inr ?_)
         intro h
-        rcases (Nat.Prime.dvd_mul Nat.prime_two).mp h with h2 | h2
+        rcases (𝓥 𝓛).mp h with h2 | h2
         · norm_num at h2
         · exact h2_ndvd h2
       omega
@@ -5071,7 +5037,7 @@ lemma main_valuation_profile (j : ℕ) :
         apply padicValNat.eq_zero_iff.mpr
         refine Or.inr (Or.inr ?_)
         intro h
-        rcases (Nat.Prime.dvd_mul Nat.prime_three).mp h with h2 | h2
+        rcases (𝓥 𝓘).mp h with h2 | h2
         · norm_num at h2
         · exact h3_ndvd h2
       omega
@@ -5080,20 +5046,20 @@ lemma main_valuation_profile (j : ℕ) :
 /-- `τ_N = 36 · u_{N+1}` has valuation profile `(2, 2)`. -/
 lemma tau_valuation_profile (N : ℕ) :
     padicValNat 2 (tau N) = 2 ∧ padicValNat 3 (tau N) = 2 := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have : Fact (𝓑 2) := ⟨𝓛⟩
+  have : Fact (𝓑 3) := ⟨𝓘⟩
   have hu_ne : u (N + 1) ≠ 0 := by unfold u P; positivity
   have hcop := u_coprime_six (N + 1)
   have h2_ndvd : ¬ (2 : ℕ) ∣ u (N + 1) := by
-    have h2cop : Nat.Coprime (u (N + 1)) 2 := by
+    have h2cop : 𝓚 (u (N + 1)) 2 := by
       have h6 : (2 : ℕ) ∣ 6 := by norm_num
       exact hcop.coprime_dvd_right h6
-    exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mp h2cop.symm
+    exact (𝓠 𝓛).mp h2cop.symm
   have h3_ndvd : ¬ (3 : ℕ) ∣ u (N + 1) := by
-    have h3cop : Nat.Coprime (u (N + 1)) 3 := by
+    have h3cop : 𝓚 (u (N + 1)) 3 := by
       have h6 : (3 : ℕ) ∣ 6 := by norm_num
       exact hcop.coprime_dvd_right h6
-    exact (Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mp h3cop.symm
+    exact (𝓠 𝓘).mp h3cop.symm
   have h2u : padicValNat 2 (u (N + 1)) = 0 :=
     padicValNat.eq_zero_iff.mpr (Or.inr (Or.inr h2_ndvd))
   have h3u : padicValNat 3 (u (N + 1)) = 0 :=
@@ -5109,8 +5075,8 @@ lemma tau_valuation_profile (N : ℕ) :
       apply padicValNat.eq_zero_iff.mpr
       refine Or.inr (Or.inr ?_)
       intro h
-      rcases (Nat.Prime.dvd_mul Nat.prime_two).mp h with h2 | h2
-      · have : (2 : ℕ) ∣ 3 := Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2
+      rcases (𝓥 𝓛).mp h with h2 | h2
+      · have : (2 : ℕ) ∣ 3 := 𝔮 𝓛 h2
         norm_num at this
       · exact h2_ndvd h2
     omega
@@ -5123,8 +5089,8 @@ lemma tau_valuation_profile (N : ℕ) :
       apply padicValNat.eq_zero_iff.mpr
       refine Or.inr (Or.inr ?_)
       intro h
-      rcases (Nat.Prime.dvd_mul Nat.prime_three).mp h with h2 | h2
-      · have : (3 : ℕ) ∣ 2 := Nat.Prime.dvd_of_dvd_pow Nat.prime_three h2
+      rcases (𝓥 𝓘).mp h with h2 | h2
+      · have : (3 : ℕ) ∣ 2 := 𝔮 𝓘 h2
         norm_num at this
       · exact h3_ndvd h2
     omega
@@ -5132,7 +5098,7 @@ lemma tau_valuation_profile (N : ℕ) :
 /-- For `8 ∣ Λ`, `Λ ≥ 1`, and `f ≥ 1`, `v₂(Λ f) ≥ 3`. -/
 lemma filler_v2_at_least_three (Λ f : ℕ) (hΛ : 8 ∣ Λ) (hΛpos : 1 ≤ Λ) (hf : 1 ≤ f) :
     3 ≤ padicValNat 2 (Λ * f) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have : Fact (𝓑 2) := ⟨𝓛⟩
   have h8 : (2 : ℕ) ^ 3 ∣ Λ * f := by
     have h8eq : (2 : ℕ) ^ 3 = 8 := by norm_num
     rw [h8eq]
@@ -5154,7 +5120,7 @@ lemma main_copy_eq_of_eq {h h' j k : ℕ}
     rw [heq]
   rcases main_multiplier_cases hh with rfl | rfl | rfl | rfl <;>
   rcases main_multiplier_cases hh' with rfl | rfl | rfl | rfl
-  · have hD : D j = D k := Nat.mul_left_cancel (by norm_num) heq
+  · have hD : D j = D k := 𝓅 (by norm_num) heq
     exact ⟨rfl, D_injective hD⟩
   · obtain ⟨hv1, _hv2, _hv3, _hv6⟩ := main_valuation_profile j
     obtain ⟨_hw1, hw2, _hw3, _hw6⟩ := main_valuation_profile k
@@ -5172,7 +5138,7 @@ lemma main_copy_eq_of_eq {h h' j k : ℕ}
     obtain ⟨hw1, _hw2, _hw3, _hw6⟩ := main_valuation_profile k
     rw [hv2, hw1] at hv
     norm_num at hv
-  · have hD : D j = D k := Nat.mul_left_cancel (by norm_num) heq
+  · have hD : D j = D k := 𝓅 (by norm_num) heq
     exact ⟨rfl, D_injective hD⟩
   · obtain ⟨_hv1, hv2, _hv3, _hv6⟩ := main_valuation_profile j
     obtain ⟨_hw1, _hw2, hw3, _hw6⟩ := main_valuation_profile k
@@ -5190,7 +5156,7 @@ lemma main_copy_eq_of_eq {h h' j k : ℕ}
     obtain ⟨_hw1, hw2, _hw3, _hw6⟩ := main_valuation_profile k
     rw [hv3, hw2] at hv
     norm_num at hv
-  · have hD : D j = D k := Nat.mul_left_cancel (by norm_num) heq
+  · have hD : D j = D k := 𝓅 (by norm_num) heq
     exact ⟨rfl, D_injective hD⟩
   · obtain ⟨_hv1, _hv2, hv3, _hv6⟩ := main_valuation_profile j
     obtain ⟨_hw1, _hw2, _hw3, hw6⟩ := main_valuation_profile k
@@ -5208,7 +5174,7 @@ lemma main_copy_eq_of_eq {h h' j k : ℕ}
     obtain ⟨_hw1, _hw2, hw3, _hw6⟩ := main_valuation_profile k
     rw [hv6, hw3] at hv
     norm_num at hv
-  · have hD : D j = D k := Nat.mul_left_cancel (by norm_num) heq
+  · have hD : D j = D k := 𝓅 (by norm_num) heq
     exact ⟨rfl, D_injective hD⟩
 
 lemma main_copy_ne_tau {h j N : ℕ}
@@ -5291,56 +5257,56 @@ residue to be represented as a subset sum (with repetitions encoded as choices
 of how many duplicates to take). -/
 theorem duplicated_generators_subset_sum_all_residues
     {w g : ℕ} (hg : 1 ≤ g) (ρ : Fin w → ZMod g)
-    (hgen : AddSubgroup.closure (Set.range ρ) = ⊤) :
+    (hgen : AddSubgroup.closure (𝓰 ρ) = ⊤) :
     ∀ r : ZMod g,
       ∃ T : Finset (Fin w × Fin (g - 1)),
         r = ∑ t ∈ T, ρ t.1 := by
   intro r
   have : NeZero g := ⟨by omega⟩
-  have hr : r ∈ AddSubgroup.closure (Set.range ρ) := by rw [hgen]; trivial
+  have hr : r ∈ AddSubgroup.closure (𝓰 ρ) := by rw [hgen]; trivial
   obtain ⟨a, ha⟩ := AddSubgroup.exists_of_mem_closure_range ρ r hr
   have hgZ : (0 : ℤ) < (g : ℤ) := by exact_mod_cast hg
   -- Reduce each integer coefficient `a i` to its residue `k i ∈ {0, …, g - 1}`.
   set k : Fin w → ℕ := fun i => ((a i) % (g : ℤ)).toNat with hk_def
   have hk_lt : ∀ i, k i < g := fun i => by
-    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := Int.emod_nonneg _ hgZ.ne'
-    have hub : (a i) % (g : ℤ) < (g : ℤ) := Int.emod_lt_of_pos _ hgZ
+    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := 𝔔 _ hgZ.ne'
+    have hub : (a i) % (g : ℤ) < (g : ℤ) := 𝕐 _ hgZ
     rw [hk_def]
-    exact (Int.toNat_lt hnn).mpr hub
+    exact (𝕥 hnn).mpr hub
   have hk_le : ∀ i, k i ≤ g - 1 := fun i => by have := hk_lt i; omega
   -- In `ZMod g`, the natural-number scalar `k i` matches the integer scalar `a i`.
   have key : ∀ i, (k i : ℕ) • ρ i = a i • ρ i := fun i => by
-    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := Int.emod_nonneg _ hgZ.ne'
+    have hnn : (0 : ℤ) ≤ (a i) % (g : ℤ) := 𝔔 _ hgZ.ne'
     rw [hk_def]
     rw [show ((((a i) % (g : ℤ)).toNat : ℕ) • ρ i) = ((((a i) % (g : ℤ)).toNat : ℤ) • ρ i) from
       (natCast_zsmul (ρ i) _).symm]
-    rw [Int.toNat_of_nonneg hnn]
-    rw [show ((g : ℤ) : ℤ) = (Fintype.card (ZMod g) : ℤ) by simp [ZMod.card]]
+    rw [𝒼 hnn]
+    rw [show ((g : ℤ) : ℤ) = (𝔱 (ZMod g) : ℤ) by simp [𝕨]]
     exact mod_card_zsmul (ρ i) (a i)
   -- For each `i`, choose the first `k i` elements of `Fin (g - 1)`.
   let T : Finset (Fin w × Fin (g - 1)) :=
-    ((Finset.univ : Finset (Fin w)) ×ˢ (Finset.univ : Finset (Fin (g - 1)))).filter
+    ((𝒣 : Finset (Fin w)) ×ˢ (𝒣 : Finset (Fin (g - 1)))).filter
       (fun p => p.2.1 < k p.1)
   refine ⟨T, ?_⟩
   have hsum : (∑ t ∈ T, ρ t.1) = ∑ i, k i • ρ i := by
-    change (∑ t ∈ ((Finset.univ : Finset (Fin w)) ×ˢ
-            (Finset.univ : Finset (Fin (g - 1)))).filter
+    change (∑ t ∈ ((𝒣 : Finset (Fin w)) ×ˢ
+            (𝒣 : Finset (Fin (g - 1)))).filter
             (fun p => p.2.1 < k p.1), ρ t.1) = ∑ i, k i • ρ i
-    rw [Finset.sum_filter, Finset.sum_product]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
+    rw [𝓶, 𝕄]
+    refine 𝒞 rfl (fun i _ => ?_)
     change (∑ y : Fin (g - 1), if y.val < k i then ρ i else 0) = k i • ρ i
-    rw [← Finset.sum_filter, Finset.sum_const]
+    rw [← 𝓶, 𝓐]
     congr 1
-    have heq : ((Finset.univ : Finset (Fin (g - 1))).filter
+    have heq : ((𝒣 : Finset (Fin (g - 1))).filter
                   (fun j : Fin (g - 1) => j.val < k i)) =
-               (Finset.range (k i)).attachFin (fun j hj =>
-                 lt_of_lt_of_le (Finset.mem_range.mp hj) (hk_le i)) := by
+               (𝒠 (k i)).attachFin (fun j hj =>
+                 lt_of_lt_of_le (𝒴.mp hj) (hk_le i)) := by
       ext ⟨b, hb⟩
-      simp [Finset.mem_attachFin, Finset.mem_range]
-    rw [heq, Finset.card_attachFin]
+      simp [𝕂, 𝒴]
+    rw [heq, 𝔺]
     simp
   rw [hsum, ha]
-  exact Finset.sum_congr rfl (fun i _ => (key i).symm)
+  exact 𝒞 rfl (fun i _ => (key i).symm)
 
 /-! ## Correction-denominator existence (density argument) -/
 
@@ -5390,14 +5356,14 @@ theorem exists_large_correction_denominator
   have hEE_pos : ∀ e ∈ EE, 1 ≤ e := by
     intro e he
     rw [hEE_def] at he
-    rcases Finset.mem_insert.mp he with h1 | h2
+    rcases 𝒯.mp he with h1 | h2
     · omega
     · exact le_trans (by norm_num) (hGν.1 e h2)
   -- Pick a uniform upper bound on EE for sqrt-style counting.
   set maxE : ℕ := (EE.sup id) + 1 with hmaxE_def
   have hmaxE_ge : ∀ e ∈ EE, e ≤ maxE := by
     intro e he
-    have := Finset.le_sup (f := id) he
+    have := 𝒹 (f := id) he
     simp at this; omega
   have hmaxE_pos : 1 ≤ maxE := by rw [hmaxE_def]; omega
   -- Step 1: positivity threshold for Q on naturals.
@@ -5405,24 +5371,23 @@ theorem exists_large_correction_denominator
   obtain ⟨Npos, hNpos⟩ : ∃ N : ℕ, ∀ x : ℕ, N ≤ x →
       0 < intEval Q hQint ((x : ℕ) : ℤ) := by
     set Qr : ℝ[X] := Q.map (algebraMap ℚ ℝ) with hQr_def
-    have h_inj : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
+    have h_inj : 𝒨 ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
       (algebraMap ℚ ℝ).injective
     have hQr_lc : (0 : ℝ) < Qr.leadingCoeff := by
-      rw [hQr_def, Polynomial.leadingCoeff_map_of_injective h_inj]
+      rw [hQr_def, 𝒶 h_inj]
       have : (0 : ℝ) < (Q.leadingCoeff : ℝ) := by exact_mod_cast hQpos
       simpa [algebraMap] using this
     by_cases hd : 0 < Qr.degree
     · have h_tendsto :
-          Filter.Tendsto (fun x : ℝ => Qr.eval x) Filter.atTop Filter.atTop :=
-        Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Qr hd hQr_lc.le
-      obtain ⟨N0, hN0⟩ := Filter.tendsto_atTop_atTop.mp h_tendsto 1
-      refine ⟨Nat.ceil (max N0 0) + 1, ?_⟩
+          𝓵 (fun x : ℝ => Qr.eval x) 𝒽 𝒽 := 𝒭 Qr hd hQr_lc.le
+      obtain ⟨N0, hN0⟩ := 𝒷.mp h_tendsto 1
+      refine ⟨𝒦 (max N0 0) + 1, ?_⟩
       intro x hx
-      have hx_real : ((Nat.ceil (max N0 0) : ℕ) : ℝ) + 1 ≤ (x : ℝ) := by
+      have hx_real : ((𝒦 (max N0 0) : ℕ) : ℝ) + 1 ≤ (x : ℝ) := by
         exact_mod_cast hx
-      have h_max_le : N0 ≤ ((Nat.ceil (max N0 0) : ℕ) : ℝ) := by
+      have h_max_le : N0 ≤ ((𝒦 (max N0 0) : ℕ) : ℝ) := by
         have h1 : N0 ≤ max N0 0 := le_max_left _ _
-        have h2 : (max N0 0) ≤ ((Nat.ceil (max N0 0) : ℕ) : ℝ) := Nat.le_ceil _
+        have h2 : (max N0 0) ≤ ((𝒦 (max N0 0) : ℕ) : ℝ) := 𝓒 _
         linarith
       have h_x_ge : N0 ≤ (x : ℝ) := by linarith
       have h_eval : 1 ≤ Qr.eval ((x : ℕ) : ℝ) := hN0 _ h_x_ge
@@ -5432,7 +5397,7 @@ theorem exists_large_correction_denominator
         rw [hQr_def]
         have h1 : ((x : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((x : ℕ) : ℚ) := by
           simp [algebraMap]
-        rw [h1, Polynomial.eval_map_apply]
+        rw [h1, 𝒾]
         simp [algebraMap]
       have h_eval_q : 1 ≤ Q.eval ((x : ℕ) : ℚ) := by
         have : ((1 : ℚ) : ℝ) ≤ ((Q.eval ((x : ℕ) : ℚ) : ℚ) : ℝ) := by
@@ -5451,12 +5416,11 @@ theorem exists_large_correction_denominator
       have hQr_ne : Qr ≠ 0 := by
         intro h0; rw [h0] at hQr_lc; simp at hQr_lc
       have hQr_natDeg : Qr.natDegree = 0 := by
-        have h_deg_eq : Qr.degree = (Qr.natDegree : WithBot ℕ) :=
-          Polynomial.degree_eq_natDegree hQr_ne
+        have h_deg_eq : Qr.degree = (Qr.natDegree : WithBot ℕ) := 𝒢 hQr_ne
         rw [h_deg_eq] at hd
         have hle : (Qr.natDegree : WithBot ℕ) ≤ ((0 : ℕ) : WithBot ℕ) := by
           exact_mod_cast hd
-        exact Nat.le_antisymm (by exact_mod_cast hle) (Nat.zero_le _)
+        exact Nat.le_antisymm (by exact_mod_cast hle) (𝓆 _)
       have hQ_ne : Q ≠ 0 := by
         intro h0
         rw [h0] at hQr_def
@@ -5464,16 +5428,15 @@ theorem exists_large_correction_denominator
         exact hQr_ne this
       have hQ_natDeg : Q.natDegree = 0 := by
         rw [hQr_def] at hQr_natDeg
-        rw [Polynomial.natDegree_map_eq_of_injective h_inj] at hQr_natDeg
+        rw [𝒵 h_inj] at hQr_natDeg
         exact hQr_natDeg
-      have hQ_eq : Q = Polynomial.C (Q.coeff 0) :=
-        Polynomial.eq_C_of_natDegree_eq_zero hQ_natDeg
+      have hQ_eq : Q = 𝒜 (Q.coeff 0) := 𝒳 hQ_natDeg
       have hQ_coeff_eq : Q.coeff 0 = Q.leadingCoeff := by
-        rw [Polynomial.leadingCoeff, hQ_natDeg]
+        rw [𝒩, hQ_natDeg]
       refine ⟨0, fun x _ => ?_⟩
       have h_eval : Q.eval ((x : ℕ) : ℚ) = Q.leadingCoeff := by
         conv_lhs => rw [hQ_eq]
-        rw [Polynomial.eval_C, hQ_coeff_eq]
+        rw [𝒻, hQ_coeff_eq]
       have h_intEval_eq :
           ((intEval Q hQint ((x : ℕ) : ℤ) : ℤ) : ℚ) = Q.eval ((x : ℕ) : ℚ) := by
         rw [intEval_spec]; push_cast; rfl
@@ -5503,27 +5466,27 @@ theorem exists_large_correction_denominator
       push Not at h
       obtain ⟨e, heE, hfE⟩ := h
       rw [hbadFinSet_def]
-      refine Finset.mem_biUnion.mpr ⟨e, heE, ?_⟩
-      refine Finset.mem_image.mpr ⟨e * c, hfE, ?_⟩
+      refine 𝓱.mpr ⟨e, heE, ?_⟩
+      refine 𝒥.mpr ⟨e * c, hfE, ?_⟩
       have he_pos : 0 < e := hEE_pos e heE
-      exact Nat.mul_div_cancel_left c he_pos
+      exact 𝔿 c he_pos
   -- Step 4: Bound the maximum value in badFinSet ∪ {X₀ - 1} so the AP starts past it.
   set XbadMax : ℕ :=
     (badFinSet ∪ {X₀ - 1}).sup id + 1 with hXbadMax_def
   have hXbadMax_ge_X₀ : X₀ ≤ XbadMax := by
     have h1 : X₀ - 1 ∈ (badFinSet ∪ {X₀ - 1}) := by
-      apply Finset.mem_union_right; exact Finset.mem_singleton.mpr rfl
+      apply 𝖕; exact 𝕁.mpr rfl
     have h2 : X₀ - 1 ≤ (badFinSet ∪ {X₀ - 1}).sup id := by
-      exact Finset.le_sup (f := id) h1
+      exact 𝒹 (f := id) h1
     rw [hXbadMax_def]
     -- X₀ - 1 + 1 ≤ ... + 1, and X₀ ≤ X₀ - 1 + 1 (since X₀ ≥ 1 from hX₀_lower)
     have hX₀_ge_1 : 1 ≤ X₀ := by omega
     omega
   have hXbadMax_avoid : ∀ c : ℕ, XbadMax ≤ c → c ∉ badFinSet := by
     intro c hc hmem
-    have h1 : c ∈ (badFinSet ∪ {X₀ - 1}) := Finset.mem_union_left _ hmem
+    have h1 : c ∈ (badFinSet ∪ {X₀ - 1}) := 𝖖 _ hmem
     have h2 : c ≤ (badFinSet ∪ {X₀ - 1}).sup id := by
-      exact Finset.le_sup (f := id) h1
+      exact 𝒹 (f := id) h1
     rw [hXbadMax_def] at hc; omega
   -- Step 5: The remaining counting/density step.
   --
@@ -5573,7 +5536,7 @@ theorem exists_large_correction_denominator
       have : kStart ≤ k * 1 := by simpa using hk
       have h1 : kStart ≤ k * Tg := by
         calc kStart ≤ k * 1 := this
-          _ ≤ k * Tg := Nat.mul_le_mul_left k hTg
+          _ ≤ k * Tg := 𝒱 k hTg
       omega
     -- Constant for pigeonhole: each j contributes ≤ |HE_set| bad k's.
     set HEcard : ℕ := HE_set.card with hHEcard_def
@@ -5592,7 +5555,7 @@ theorem exists_large_correction_denominator
     have hUpperC_eq : UpperC = baseShift + N * Tg := by
       rw [hUpperC_def, hbaseShift_def]; ring
     -- The relevant j-range: j ∈ [J, Jbound) where Jbound = Nat.sqrt(maxE * UpperC) + 2.
-    set Jbound : ℕ := Nat.sqrt (maxE * UpperC) + 2 with hJbound_def
+    set Jbound : ℕ := 𝓮 (maxE * UpperC) + 2 with hJbound_def
     -- All j ≥ Jbound have D j > maxE * UpperC, hence e*(aσ + k*Tg) ≠ h*D j for k ≤ kStart+N.
     have hD_lower : ∀ j : ℕ, (j + 1) * (j + 1) ≤ D j := by
       intro j
@@ -5600,30 +5563,30 @@ theorem exists_large_correction_denominator
       -- D j = (36j+1) * (36(j+1)+1) ≥ (j+1)*(j+1)
       have h1 : j + 1 ≤ 36 * j + 1 := by omega
       have h2 : j + 1 ≤ 36 * (j + 1) + 1 := by omega
-      exact Nat.mul_le_mul h1 h2
+      exact 𝔰 h1 h2
     -- For j ≥ Jbound, D j > maxE * UpperC.
     have hD_big : ∀ j : ℕ, Jbound ≤ j → maxE * UpperC < D j := by
       intro j hj
       have h1 : (j + 1) * (j + 1) ≤ D j := hD_lower j
-      have hj_lower : Nat.sqrt (maxE * UpperC) + 2 ≤ j := by rw [hJbound_def] at hj; exact hj
+      have hj_lower : 𝓮 (maxE * UpperC) + 2 ≤ j := by rw [hJbound_def] at hj; exact hj
       -- (Nat.sqrt(maxE*UpperC) + 1)² > maxE * UpperC
       have h2 :
           maxE * UpperC <
-            (Nat.sqrt (maxE * UpperC) + 1) * (Nat.sqrt (maxE * UpperC) + 1) := by
+            (𝓮 (maxE * UpperC) + 1) * (𝓮 (maxE * UpperC) + 1) := by
         have h := Nat.lt_succ_sqrt (maxE * UpperC)
         -- h : maxE * UpperC < (maxE*UpperC).sqrt.succ * (maxE*UpperC).sqrt.succ
         change maxE * UpperC <
-          (Nat.sqrt (maxE * UpperC) + 1) * (Nat.sqrt (maxE * UpperC) + 1)
+          (𝓮 (maxE * UpperC) + 1) * (𝓮 (maxE * UpperC) + 1)
         convert h using 2
       have h3 :
-          (Nat.sqrt (maxE * UpperC) + 1) * (Nat.sqrt (maxE * UpperC) + 1) ≤
+          (𝓮 (maxE * UpperC) + 1) * (𝓮 (maxE * UpperC) + 1) ≤
             (j + 1) * (j + 1) := by
-        have hjp : Nat.sqrt (maxE * UpperC) + 1 ≤ j + 1 := by omega
-        exact Nat.mul_le_mul hjp hjp
+        have hjp : 𝓮 (maxE * UpperC) + 1 ≤ j + 1 := by omega
+        exact 𝔰 hjp hjp
       omega
     -- Define the bad k finset within our range.
     set badK_finset : Finset ℕ :=
-      (Finset.Ico J Jbound).biUnion (fun j =>
+      (𝓹 J Jbound).biUnion (fun j =>
         HE_set.filter (fun he =>
           he.1 * D j ≥ he.2 * aσ ∧
             he.2 ∣ (he.1 * D j - he.2 * aσ) ∧
@@ -5640,24 +5603,24 @@ theorem exists_large_correction_denominator
       -- Step 1: j < Jbound.
       have hcle : aσ + k * Tg ≤ UpperC := by
         rw [hUpperC_def]
-        have : k * Tg ≤ (kStart + N) * Tg := Nat.mul_le_mul_right Tg hk_le
+        have : k * Tg ≤ (kStart + N) * Tg := 𝒰 Tg hk_le
         omega
       have he_pos : 1 ≤ e := hEE_pos e he
       have he_le : e ≤ maxE := hmaxE_ge e he
       -- e*(aσ + k*Tg) = h * D j ⇒ D j = h⁻¹ * e * (...) ≤ maxE * UpperC (since h ≥ 1)
       have hh_pos : 1 ≤ h := by
-        rcases Finset.mem_insert.mp hh with rfl | h2
+        rcases 𝒯.mp hh with rfl | h2
         · omega
-        · rcases Finset.mem_insert.mp h2 with rfl | h3
+        · rcases 𝒯.mp h2 with rfl | h3
           · omega
-          · rcases Finset.mem_insert.mp h3 with rfl | h4
+          · rcases 𝒯.mp h3 with rfl | h4
             · omega
             · simp at h4; omega
       have hD_bound : D j ≤ maxE * UpperC := by
         have h1 : h * D j = e * (aσ + k * Tg) := heq.symm
         have h2 : e * (aσ + k * Tg) ≤ maxE * UpperC :=
-          le_trans (Nat.mul_le_mul he_le hcle) (le_refl _)
-        have h3 : 1 * D j ≤ h * D j := Nat.mul_le_mul_right _ hh_pos
+          le_trans (𝔰 he_le hcle) (le_refl _)
+        have h3 : 1 * D j ≤ h * D j := 𝒰 _ hh_pos
         have h4 : D j ≤ h * D j := by simpa using h3
         omega
       have hj_lt : j < Jbound := by
@@ -5666,31 +5629,30 @@ theorem exists_large_correction_denominator
         exact absurd (hD_big j hj_ge) (not_lt.mpr hD_bound)
       -- Step 2: k ∈ badK_finset.
       rw [hbadK_def]
-      refine Finset.mem_biUnion.mpr ⟨j, ?_, ?_⟩
-      · exact Finset.mem_Ico.mpr ⟨hjJ, hj_lt⟩
+      refine 𝓱.mpr ⟨j, ?_, ?_⟩
+      · exact 𝖘.mpr ⟨hjJ, hj_lt⟩
       -- Now k ∈ HE_set.filter(...).image(...).
-      refine Finset.mem_image.mpr ⟨(h, e), ?_, ?_⟩
-      · rw [Finset.mem_filter]
+      refine 𝒥.mpr ⟨(h, e), ?_, ?_⟩
+      · rw [𝔉]
         change (h, e) ∈ HE_set ∧ h * D j ≥ e * aσ ∧
              e ∣ h * D j - e * aσ ∧ e * Tg ∣ h * D j - e * aσ
         refine ⟨?_, ?_, ?_, ?_⟩
-        · rw [hHE_def]; exact Finset.mem_product.mpr ⟨hh, he⟩
+        · rw [hHE_def]; exact 𝖗.mpr ⟨hh, he⟩
         · -- h * D j ≥ e * aσ since h * D j = e * (aσ + k * Tg) ≥ e * aσ.
-          have h0 : e * (aσ + k * Tg) ≥ e * aσ :=
-            Nat.mul_le_mul_left e (Nat.le_add_right aσ (k * Tg))
+          have h0 : e * (aσ + k * Tg) ≥ e * aσ := 𝒱 e (𝕖 aσ (k * Tg))
           omega
         · -- e ∣ (h * D j - e * aσ) = e * k * Tg.
           have : h * D j - e * aσ = e * (k * Tg) := by
             have h2 : e * aσ + e * (k * Tg) = h * D j := by
               have := heq
-              linarith [Nat.mul_add e aσ (k*Tg)]
+              linarith [𝕅 e aσ (k*Tg)]
             omega
           rw [this]; exact ⟨k * Tg, rfl⟩
         · -- e * Tg ∣ (h * D j - e * aσ).
           have : h * D j - e * aσ = e * (k * Tg) := by
             have h2 : e * aσ + e * (k * Tg) = h * D j := by
               have := heq
-              linarith [Nat.mul_add e aσ (k*Tg)]
+              linarith [𝕅 e aσ (k*Tg)]
             omega
           rw [this]
           -- e * Tg ∣ e * (k * Tg) = e * Tg * k
@@ -5700,38 +5662,37 @@ theorem exists_large_correction_denominator
         have : h * D j - e * aσ = e * (k * Tg) := by
           have h2 : e * aσ + e * (k * Tg) = h * D j := by
             have := heq
-            linarith [Nat.mul_add e aσ (k * Tg)]
+            linarith [𝕅 e aσ (k * Tg)]
           omega
         rw [this]
         -- (e * (k * Tg)) / (e * Tg) = k.
         have he_pos' : 0 < e := he_pos
         have hTg_pos : 0 < Tg := hTg
-        have heTg_pos : 0 < e * Tg := Nat.mul_pos he_pos' hTg_pos
+        have heTg_pos : 0 < e * Tg := 𝔖 he_pos' hTg_pos
         have h_eq : e * (k * Tg) = (e * Tg) * k := by ring
-        rw [h_eq, Nat.mul_div_cancel_left _ heTg_pos]
+        rw [h_eq, 𝔿 _ heTg_pos]
     -- Bound on cardinality: badK_finset has card ≤ (Jbound - J) * HEcard.
     have hbadK_card : badK_finset.card ≤ (Jbound - J) * HEcard := by
       rw [hbadK_def]
-      calc ((Finset.Ico J Jbound).biUnion (fun j =>
+      calc ((𝓹 J Jbound).biUnion (fun j =>
               HE_set.filter (fun he =>
                 he.1 * D j ≥ he.2 * aσ ∧
                   he.2 ∣ (he.1 * D j - he.2 * aσ) ∧
                     he.2 * Tg ∣ (he.1 * D j - he.2 * aσ))
                 |>.image (fun he => (he.1 * D j - he.2 * aσ) / (he.2 * Tg)))).card
-          ≤ ∑ j ∈ Finset.Ico J Jbound, (HE_set.filter _ |>.image _).card :=
-            Finset.card_biUnion_le
-        _ ≤ ∑ j ∈ Finset.Ico J Jbound, HEcard := by
-            apply Finset.sum_le_sum
+          ≤ ∑ j ∈ 𝓹 J Jbound, (HE_set.filter _ |>.image _).card := ą
+        _ ≤ ∑ j ∈ 𝓹 J Jbound, HEcard := by
+            apply 𝓦
             intro j _
-            exact le_trans (Finset.card_image_le) (Finset.card_filter_le _ _)
-        _ = (Finset.Ico J Jbound).card * HEcard := by
-            rw [Finset.sum_const, smul_eq_mul]
+            exact le_trans (Ă) (ă _ _)
+        _ = (𝓹 J Jbound).card * HEcard := by
+            rw [𝓐, smul_eq_mul]
         _ ≤ (Jbound - J) * HEcard := by
-            have : (Finset.Ico J Jbound).card ≤ Jbound - J := by
+            have : (𝓹 J Jbound).card ≤ Jbound - J := by
               rw [Nat.card_Ico]
-            exact Nat.mul_le_mul_right _ this
+            exact 𝒰 _ this
     -- AP segment finset.
-    set APseg : Finset ℕ := Finset.Icc kStart (kStart + N) with hAPseg_def
+    set APseg : Finset ℕ := 𝒤 kStart (kStart + N) with hAPseg_def
     have hAPseg_card : APseg.card = N + 1 := by
       rw [hAPseg_def, Nat.card_Icc]; omega
     -- Pigeonhole: APseg.card > badK_finset.card means ∃ k ∈ APseg, k ∉ badK_finset.
@@ -5739,7 +5700,7 @@ theorem exists_large_correction_denominator
       rw [hAPseg_card]
       -- Need: badK_finset.card < N + 1.
       have hbk_le : badK_finset.card ≤ Jbound * HEcard :=
-        le_trans hbadK_card (Nat.mul_le_mul_right _ (Nat.sub_le _ _))
+        le_trans hbadK_card (𝒰 _ (Nat.sub_le _ _))
       -- Goal: `badK_finset.card < N + 1`.
       -- It suffices to show `Nat.sqrt(maxE * UpperC) * Cbig + 2 * Cbig ≤ N`.
       -- Squaring: (Nat.sqrt(maxE * UpperC) * Cbig)² ≤ maxE * UpperC * Cbig² ≤ ?
@@ -5750,7 +5711,7 @@ theorem exists_large_correction_denominator
       -- So Nat.sqrt(maxE * UpperC) * Cbig ≤ N/4 (approximately).
       -- Then `(Nat.sqrt + 2) * Cbig ≤ N/4 + 2 * Cbig < N`.
       have hsqUC :
-          Nat.sqrt (maxE * UpperC) * Nat.sqrt (maxE * UpperC) ≤ maxE * UpperC :=
+          𝓮 (maxE * UpperC) * 𝓮 (maxE * UpperC) ≤ maxE * UpperC :=
         Nat.sqrt_le _
       have hUpperC_eq2 : maxE * UpperC = maxE * baseShift + maxE * Tg * N := by
         rw [hUpperC_eq]; ring
@@ -5772,14 +5733,13 @@ theorem exists_large_correction_denominator
         rw [hUpperC_eq2, hT_def]
         have h1 : maxE * baseShift ≤ (maxE * baseShift + maxE * Tg + 1) := by omega
         have h2 : maxE * Tg ≤ (maxE * baseShift + maxE * Tg + 1) := by omega
-        have h3 : maxE * Tg * N ≤ (maxE * baseShift + maxE * Tg + 1) * N :=
-          Nat.mul_le_mul_right N h2
+        have h3 : maxE * Tg * N ≤ (maxE * baseShift + maxE * Tg + 1) * N := 𝒰 N h2
         calc maxE * baseShift + maxE * Tg * N
             ≤ (maxE * baseShift + maxE * Tg + 1) +
                 (maxE * baseShift + maxE * Tg + 1) * N := by omega
           _ = (maxE * baseShift + maxE * Tg + 1) * (N + 1) := by ring
       -- Substantial bound: SS² ≤ M ≤ T * (N + 1).
-      set SS : ℕ := Nat.sqrt (maxE * UpperC) with hSS_def
+      set SS : ℕ := 𝓮 (maxE * UpperC) with hSS_def
       have hSSsq : SS * SS ≤ T * (N + 1) := le_trans hsqUC hUpperC_T
       -- We want (SS + 2) * Cbig ≤ N. Since both sides are naturals, suffices ((SS+2)*Cbig)² ≤ N².
       -- ((SS+2)*Cbig)² = (SS+2)² * Cbig² = (SS² + 4*SS + 4) * Cbig².
@@ -5792,11 +5752,11 @@ theorem exists_large_correction_denominator
       -- Also `4 * Cbig² ≤ 4 * Cbig² * T * 100 ≤ N`.
       -- Total: ≤ N²/20 + N/20 + N²/20 = 2*N²/20 + N/20 ≤ N²/10 + N/20 ≤ N²/2 ≤ N². ✓
       have hSS_le_TN : SS ≤ T * (N + 1) := by
-        rcases Nat.eq_zero_or_pos SS with h0 | hpos
-        · rw [h0]; exact Nat.zero_le _
+        rcases 𝕏 SS with h0 | hpos
+        · rw [h0]; exact 𝓆 _
         · -- SS² ≤ T*(N+1), and SS ≤ SS² when SS ≥ 1.
-          have : SS * 1 ≤ SS * SS := Nat.mul_le_mul_left SS hpos
-          rw [Nat.mul_one] at this
+          have : SS * 1 ≤ SS * SS := 𝒱 SS hpos
+          rw [𝕧] at this
           exact le_trans this hSSsq
       have hT_Cbig_le_N : 100 * (Cbig * Cbig * T) ≤ N := by
         have : 100 * (Cbig * Cbig * T) = 100 * Cbig * Cbig * T := by ring
@@ -5807,7 +5767,7 @@ theorem exists_large_correction_denominator
         have : T * Cbig * Cbig ≤ 100 * T * Cbig * Cbig := by
           have : 1 ≤ 100 := by norm_num
           calc T * Cbig * Cbig = 1 * (T * Cbig * Cbig) := (one_mul _).symm
-            _ ≤ 100 * (T * Cbig * Cbig) := Nat.mul_le_mul_right _ this
+            _ ≤ 100 * (T * Cbig * Cbig) := 𝒰 _ this
             _ = 100 * T * Cbig * Cbig := by ring
         have h2 : 100 * T * Cbig * Cbig = 100 * (Cbig * Cbig * T) := by ring
         omega
@@ -5826,11 +5786,10 @@ theorem exists_large_correction_denominator
               SS * SS * (Cbig * Cbig) + 4 * SS * (Cbig * Cbig) + 4 * (Cbig * Cbig) := by ring
           rw [hLHS]
           -- Bound each term.
-          have hb1 : SS * SS * (Cbig * Cbig) ≤ T * (N + 1) * (Cbig * Cbig) :=
-            Nat.mul_le_mul_right _ hSSsq
+          have hb1 : SS * SS * (Cbig * Cbig) ≤ T * (N + 1) * (Cbig * Cbig) := 𝒰 _ hSSsq
           have hb2 : 4 * SS * (Cbig * Cbig) ≤ 4 * (T * (N + 1)) * (Cbig * Cbig) := by
-            have : 4 * SS ≤ 4 * (T * (N + 1)) := Nat.mul_le_mul_left 4 hSS_le_TN
-            exact Nat.mul_le_mul_right _ this
+            have : 4 * SS ≤ 4 * (T * (N + 1)) := 𝒱 4 hSS_le_TN
+            exact 𝒰 _ this
           -- Sum: ≤ 5 * T * (N + 1) * Cbig² + 4 * Cbig².
           have hsum_le : SS * SS * (Cbig * Cbig) + 4 * SS * (Cbig * Cbig) + 4 * (Cbig * Cbig) ≤
               5 * (T * (N + 1)) * (Cbig * Cbig) + 4 * (Cbig * Cbig) := by
@@ -5865,7 +5824,7 @@ theorem exists_large_correction_denominator
           -- Cbig * Cbig ≤ Y (since T ≥ 1).
           have hCsq_le_Y : Cbig * Cbig ≤ T * (Cbig * Cbig) := by
             calc Cbig * Cbig = 1 * (Cbig * Cbig) := (one_mul _).symm
-              _ ≤ T * (Cbig * Cbig) := Nat.mul_le_mul_right _ hT_ge
+              _ ≤ T * (Cbig * Cbig) := 𝒰 _ hT_ge
           -- Rewrite LHS in terms of Y.
           -- 5 * (T * (N + 1)) * (Cbig * Cbig) = 5 * (T * (Cbig * Cbig)) * (N + 1)
           --                                  = 5 * Y * N + 5 * Y.
@@ -5876,7 +5835,7 @@ theorem exists_large_correction_denominator
             have h1 : 5 * (T * (N + 1)) * (Cbig * Cbig) =
                 5 * (T * (Cbig * Cbig)) * N + 5 * (T * (Cbig * Cbig)) := by ring
             have h2 : 4 * (Cbig * Cbig) ≤ 4 * (T * (Cbig * Cbig)) := by
-              apply Nat.mul_le_mul_left; exact hCsq_le_Y
+              apply 𝒱; exact hCsq_le_Y
             omega
           -- Now: 5*Y*N + 9*Y ≤ N².
           -- Multiply 100*Y ≤ N by N: 100*Y*N ≤ N*N. So 5*Y*N ≤ N*N/20 ≤ N*N.
@@ -5887,7 +5846,7 @@ theorem exists_large_correction_denominator
             -- 100 * (5*Y*N + 9*Y) ≤ 5*N² + 9*N ≤ 100*N² (for N ≥ 1).
             -- Step 1: 100 * Y * N ≤ N * N (from 100 * Y ≤ N).
             have step1 : 100 * (T * (Cbig * Cbig)) * N ≤ N * N := by
-              have := Nat.mul_le_mul_right N hT_Cbig_N_tight
+              have := 𝒰 N hT_Cbig_N_tight
               linarith
             -- Step 2: 5 * Y * N ≤ N * N (since 5 ≤ 100).
             have step2 : 5 * (T * (Cbig * Cbig)) * N ≤ N * N := by
@@ -5912,11 +5871,11 @@ theorem exists_large_correction_denominator
                 have :
                     5 * (100 * (T * (Cbig * Cbig)) * N) =
                       500 * (T * (Cbig * Cbig)) * N := by ring
-                have h2 := Nat.mul_le_mul_left 5 step1
+                have h2 := 𝒱 5 step1
                 linarith
               have hb : 900 * (T * (Cbig * Cbig)) ≤ 9 * N := by
                 have : 9 * (100 * (T * (Cbig * Cbig))) = 900 * (T * (Cbig * Cbig)) := by ring
-                have h2 := Nat.mul_le_mul_left 9 hT_Cbig_N_tight
+                have h2 := 𝒱 9 hT_Cbig_N_tight
                 linarith
               -- 100 * (5*Y*N + 9*Y) = 500 * Y * N + 900 * Y ≤ 5*N² + 9*N.
               have hexpand :
@@ -5929,13 +5888,12 @@ theorem exists_large_correction_denominator
               have h1 : 9 * N ≤ 95 * (N * N) := by
                 -- 9 N ≤ 95 N² iff 9 ≤ 95 N iff N ≥ 9/95 ≈ 0.1. Since N ≥ 100, easy.
                 have hN_le_NN : N ≤ N * N := by
-                  rcases Nat.eq_zero_or_pos N with hn | hp
+                  rcases 𝕏 N with hn | hp
                   · rw [hn]
-                  · calc N = N * 1 := (Nat.mul_one _).symm
-                      _ ≤ N * N := Nat.mul_le_mul_left _ hp
-                have h2 : 9 * N ≤ 9 * (N * N) := Nat.mul_le_mul_left 9 hN_le_NN
-                have h3 : 9 * (N * N) ≤ 95 * (N * N) :=
-                  Nat.mul_le_mul_right _ (by norm_num : (9 : ℕ) ≤ 95)
+                  · calc N = N * 1 := (𝕧 _).symm
+                      _ ≤ N * N := 𝒱 _ hp
+                have h2 : 9 * N ≤ 9 * (N * N) := 𝒱 9 hN_le_NN
+                have h3 : 9 * (N * N) ≤ 95 * (N * N) := 𝒰 _ (by norm_num : (9 : ℕ) ≤ 95)
                 linarith
               linarith
             -- Combine: 100 * (5 Y N + 9 Y) ≤ 5N² + 9N ≤ 100 N², so 5YN + 9Y ≤ N².
@@ -5954,17 +5912,17 @@ theorem exists_large_correction_denominator
           exact this
         exact hh
       have hbk_lt : badK_finset.card < N + 1 := by
-        have h1 : Jbound = Nat.sqrt (maxE * UpperC) + 2 := hJbound_def
+        have h1 : Jbound = 𝓮 (maxE * UpperC) + 2 := hJbound_def
         have h2 : Jbound * HEcard ≤ Jbound * Cbig := by
-          apply Nat.mul_le_mul_left
+          apply 𝒱
           rw [hCbig_def]; omega
         have h3 : Jbound * Cbig ≤ N := by rw [h1]; exact hkey
         omega
       exact hbk_lt
-    obtain ⟨k, hk_mem, hk_notin⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard_lt
+    obtain ⟨k, hk_mem, hk_notin⟩ := 𝖜 hcard_lt
     rw [hAPseg_def] at hk_mem
-    have hk_ge : kStart ≤ k := (Finset.mem_Icc.mp hk_mem).1
-    have hk_le : k ≤ kStart + N := (Finset.mem_Icc.mp hk_mem).2
+    have hk_ge : kStart ≤ k := (𝒧.mp hk_mem).1
+    have hk_le : k ≤ kStart + N := (𝒧.mp hk_mem).2
     refine ⟨k, hkStart_AP k hk_ge, ?_⟩
     intro j hjJ h hh e he heq
     apply hk_notin
@@ -6095,39 +6053,38 @@ lemma chooseMainChoice (α : ℚ) (hα : 0 < α) (L : ℕ) (p : ℚ[X]) (hp : In
     Nonempty (MainChoice α L p hp) := by
   -- Cast `A p : ℚ[X]` to a real polynomial to apply the asymptotic lemma.
   set Ar : ℝ[X] := (A p).map (algebraMap ℚ ℝ) with hAr_def
-  have h_inj : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
+  have h_inj : 𝒨 ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
     (algebraMap ℚ ℝ).injective
   have hAr_natDegree : Ar.natDegree = p.natDegree := by
-    rw [hAr_def, Polynomial.natDegree_map_eq_of_injective h_inj,
+    rw [hAr_def, 𝒵 h_inj,
         A_natDegree_eq p h_nonconst h_lead_pos]
   have hAr_lead : (0 : ℝ) < Ar.leadingCoeff := by
-    rw [hAr_def, Polynomial.leadingCoeff_map_of_injective h_inj]
+    rw [hAr_def, 𝒶 h_inj]
     have hpos : (0 : ℚ) < (A p).leadingCoeff := A_leadingCoeff p h_nonconst h_lead_pos
     have : (0 : ℝ) < ((A p).leadingCoeff : ℝ) := by exact_mod_cast hpos
     simpa [algebraMap] using this
   have hAr_deg_pos : 0 < Ar.degree := by
     have hnat : 0 < Ar.natDegree := by
       rw [hAr_natDegree]; exact h_nonconst
-    exact Polynomial.natDegree_pos_iff_degree_pos.mp hnat
+    exact 𝒸.mp hnat
   -- `Ar.eval` tends to `+∞` at `+∞`.
-  have h_tendsto : Filter.Tendsto (fun x : ℝ => Ar.eval x) Filter.atTop Filter.atTop :=
-    Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Ar hAr_deg_pos hAr_lead.le
+  have h_tendsto : 𝓵 (fun x : ℝ => Ar.eval x) 𝒽 𝒽 := 𝒭 Ar hAr_deg_pos hAr_lead.le
   -- Get a real threshold N₀ : ℝ such that x ≥ N₀ ⇒ Ar.eval x ≥ 1.
   have hN0 : ∃ N0 : ℝ, ∀ x : ℝ, N0 ≤ x → 1 ≤ Ar.eval x :=
-    Filter.tendsto_atTop_atTop.mp h_tendsto 1
+    𝒷.mp h_tendsto 1
   obtain ⟨N0, hN0_le⟩ := hN0
   -- We need a natural-number threshold M such that for j ≥ M, (D j : ℝ) ≥ N0.
   -- `D j = (36j+1)(36(j+1)+1) ≥ j`, so M := ⌈N0⌉₊ + 1 works.
-  set M_real : ℕ := Nat.ceil (max N0 0) with hM_real_def
+  set M_real : ℕ := 𝒦 (max N0 0) with hM_real_def
   have hM_real_ge : (M_real : ℝ) ≥ N0 := by
     have hN0_le_max : N0 ≤ max N0 0 := le_max_left _ _
-    have h_le_ceil : (max N0 0) ≤ (Nat.ceil (max N0 0) : ℝ) := Nat.le_ceil _
+    have h_le_ceil : (max N0 0) ≤ (𝒦 (max N0 0) : ℝ) := 𝓒 _
     linarith
   -- We also want a lower bound for `1 / (P · u_J) < α`.
   -- u_J = 36J + 1, P = 36, so P · u_J = 36(36J+1) ≥ 36J ≥ J.
   -- We need 1 / (P · u_J) < α, i.e., (P · u_J) · α > 1.
   -- Since P · u_J ≥ J, sufficient that J · α > 1, i.e., J > 1/α.
-  set M_alpha : ℕ := Nat.ceil ((1 : ℚ) / α) + 1 with hM_alpha_def
+  set M_alpha : ℕ := 𝒦 ((1 : ℚ) / α) + 1 with hM_alpha_def
   -- Final J: max of all thresholds, plus extra to ensure all conditions.
   set J : ℕ := max (max M_real M_alpha) (max (L + 1) 1) with hJ_def
   refine ⟨{ J := J, hJ_pos := ?_, hA_pos := ?_, hleft_small := ?_,
@@ -6149,7 +6106,7 @@ lemma chooseMainChoice (α : ℚ) (hα : 0 < α) (L : ℕ) (p : ℚ[X]) (hp : In
       have h2 : 1 ≤ 36 * (j + 1) + 1 := by omega
       have h3 : j ≤ (36 * j + 1) := by omega
       calc j ≤ 36 * j + 1 := h3
-        _ ≤ (36 * j + 1) * (36 * (j + 1) + 1) := Nat.le_mul_of_pos_right _ h2
+        _ ≤ (36 * j + 1) * (36 * (j + 1) + 1) := 𝓋 _ h2
     have hDj_ge_M_real : M_real ≤ D j := le_trans hj_ge_M_real hDj_ge_j
     have hDj_real_ge_N0 : N0 ≤ ((D j : ℕ) : ℝ) := by
       have : ((M_real : ℕ) : ℝ) ≤ ((D j : ℕ) : ℝ) := by exact_mod_cast hDj_ge_M_real
@@ -6162,7 +6119,7 @@ lemma chooseMainChoice (α : ℚ) (hα : 0 < α) (L : ℕ) (p : ℚ[X]) (hp : In
       rw [hAr_def]
       have h1 : ((D j : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((D j : ℕ) : ℚ) := by
         simp [algebraMap]
-      rw [h1, Polynomial.eval_map_apply]
+      rw [h1, 𝒾]
       simp [algebraMap]
     -- So 1 ≤ (A p).eval ((D j : ℕ) : ℚ) (in ℝ, hence ℚ).
     have h_eval_q : 1 ≤ (A p).eval ((D j : ℕ) : ℚ) := by
@@ -6199,7 +6156,7 @@ lemma chooseMainChoice (α : ℚ) (hα : 0 < α) (L : ℕ) (p : ℚ[X]) (hp : In
     rw [div_lt_iff₀ hPuJ_pos]
     -- J > 1/α (strictly).
     have hJ_alpha_strict : (1 : ℚ) / α < (J : ℚ) := by
-      have h_ceil_ge : ((1 : ℚ) / α) ≤ (Nat.ceil ((1 : ℚ) / α) : ℚ) := Nat.le_ceil _
+      have h_ceil_ge : ((1 : ℚ) / α) ≤ (𝒦 ((1 : ℚ) / α) : ℚ) := 𝓒 _
       have hM_alpha_le_J : ((M_alpha : ℕ) : ℚ) ≤ (J : ℚ) := by exact_mod_cast hJ_ge_M_alpha
       rw [hM_alpha_def] at hM_alpha_le_J
       push_cast at hM_alpha_le_J
@@ -6229,7 +6186,7 @@ lemma chooseMainChoice (α : ℚ) (hα : 0 < α) (L : ℕ) (p : ℚ[X]) (hp : In
       have h2 : 1 ≤ 36 * (J + 1) + 1 := by omega
       have h3 : J ≤ (36 * J + 1) := by omega
       calc J ≤ 36 * J + 1 := h3
-        _ ≤ (36 * J + 1) * (36 * (J + 1) + 1) := Nat.le_mul_of_pos_right _ h2
+        _ ≤ (36 * J + 1) * (36 * (J + 1) + 1) := 𝓋 _ h2
     omega
   · -- L < tau J
     have hJ_ge_L1 : L + 1 ≤ J := by
@@ -6245,7 +6202,7 @@ lemma chooseMainChoice (α : ℚ) (hα : 0 < α) (L : ℕ) (p : ℚ[X]) (hp : In
         _ ≤ 36 * (J + 1) + 1 := hJ1
         _ = 1 * (36 * (J + 1) + 1) := by ring
         _ ≤ 36 * (36 * (J + 1) + 1) := by
-            apply Nat.mul_le_mul_right; omega
+            apply 𝒰; omega
     omega
 
 /-- Constructor for `MainGCDData`: given a fixed `MainChoice md` (so `J` is
@@ -6292,7 +6249,7 @@ lemma chooseMainGCDData {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     rw [Submodule.IsPrincipal.eq_bot_iff_generator_eq_zero, ← hz_def]
     exact hz0
   have hg_pos : 1 ≤ g := by
-    have : 0 < g := Int.natAbs_pos.mpr hz_ne_zero
+    have : 0 < g := 𝕜.mpr hz_ne_zero
     omega
   -- Divisibility: for j ≥ md.J, intEval (A p) (D j) ∈ I, hence z ∣ it, hence g ∣ it.
   have hg_dvd :
@@ -6303,7 +6260,7 @@ lemma chooseMainGCDData {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
       Ideal.subset_span ⟨j, hj, rfl⟩
     rw [← hI_span, Ideal.mem_span_singleton] at hmem
     -- z ∣ value, hence (z.natAbs : ℤ) ∣ value.
-    rw [hg_def, Int.natAbs_dvd]
+    rw [hg_def, 𝕝]
     exact hmem
   -- Step 4: no-prime-fixed-quot. Use that g ∈ I (the generator) is a finite ℤ-combo
   -- of values from mainValueSet. Dividing by g yields 1 = ∑ cᵢ (sᵢ/g), so any prime
@@ -6340,7 +6297,7 @@ lemma chooseMainGCDData {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
         rw [hq]
         push_cast
         have hg_ne : (g : ℚ) ≠ 0 := by
-          exact_mod_cast (Nat.one_le_iff_ne_zero.mp hg_pos)
+          exact_mod_cast (𝒡.mp hg_pos)
         field_simp
       -- ℓ ∣ q.
       have hℓ_dvd_q : (ℓ : ℤ) ∣ q := hℓ_dvd_quot t ht_pos q hq_eq_eval
@@ -6367,7 +6324,7 @@ lemma chooseMainGCDData {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     -- (g : ℤ) = z.natAbs, so |z| = g, so z = ±g. Hence ℓ * g ∣ ±g, so ℓ ∣ 1.
     have hg_eq_natAbs : (g : ℤ) = z.natAbs := by rw [hg_def]
     -- z = g or z = -g.
-    rcases Int.natAbs_eq z with hpos | hneg
+    rcases 𝔹 z with hpos | hneg
     · -- z = z.natAbs = g
       have hz_eq_g : z = (g : ℤ) := by rw [hpos, hg_eq_natAbs]
       rw [hz_eq_g] at hℓg_dvd_z
@@ -6383,7 +6340,7 @@ lemma chooseMainGCDData {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
         exact ⟨k, hk'⟩
       -- ℓ prime, so ℓ ≥ 2, so ℓ ∤ 1.
       have hℓ_ge_two : 2 ≤ ℓ := hℓ.two_le
-      have h_le : (ℓ : ℤ) ≤ 1 := Int.le_of_dvd (by norm_num) this
+      have h_le : (ℓ : ℤ) ≤ 1 := 𝔜 (by norm_num) this
       have h_ℓ_ge2_int : (2 : ℤ) ≤ (ℓ : ℤ) := by exact_mod_cast hℓ_ge_two
       omega
     · -- z = -z.natAbs = -g
@@ -6402,7 +6359,7 @@ lemma chooseMainGCDData {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
           exact (mul_left_cancel₀ hg_ne this)
         exact ⟨k, hk'⟩
       have hℓ_ge_two : 2 ≤ ℓ := hℓ.two_le
-      have h_le : (ℓ : ℤ) ≤ 1 := Int.le_of_dvd (by norm_num) hℓ_dvd_one
+      have h_le : (ℓ : ℤ) ≤ 1 := 𝔜 (by norm_num) hℓ_dvd_one
       have h_ℓ_ge2_int : (2 : ℤ) ≤ (ℓ : ℤ) := by exact_mod_cast hℓ_ge_two
       omega
   exact ⟨{ g := g, hg_pos := hg_pos, hg_dvd := hg_dvd,
@@ -6428,7 +6385,7 @@ lemma qPoly_int_pos_on_pos {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
   have hg_pos_int : (0 : ℤ) < (gcd.g : ℤ) := by exact_mod_cast gcd.hg_pos
   have hg_ne_int : (gcd.g : ℤ) ≠ 0 := ne_of_gt hg_pos_int
   have hg_ne_q : (gcd.g : ℚ) ≠ 0 := by
-    exact_mod_cast (Nat.one_le_iff_ne_zero.mp gcd.hg_pos)
+    exact_mod_cast (𝒡.mp gcd.hg_pos)
   -- Extract z such that val = gcd.g * z.
   obtain ⟨z, hz⟩ := hg_dvd_val
   refine ⟨z, ?_, ?_⟩
@@ -6484,7 +6441,7 @@ lemma main_window_finite {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     (hX_ge : X_q ≤ X) (N : ℕ) (hJN : md.J ≤ N)
     (h_tail : ∀ i : ℕ, N - md.J < i →
       (X : ℚ) < (qPoly p md.J gcd.g).eval ((i + 1 : ℕ) : ℚ)) :
-    ∃ S : Finset ℕ, S ⊆ Finset.Icc md.J N ∧
+    ∃ S : Finset ℕ, S ⊆ 𝒤 md.J N ∧
       ((gcd.g : ℚ) * (X : ℚ)) =
         ∑ j ∈ S,
           ((intEval (A p) (A_intValued p hp) ((D j : ℕ) : ℤ) : ℤ) : ℚ) := by
@@ -6505,8 +6462,7 @@ lemma main_window_finite {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     by_contra hle
     have hlt : N - md.J < i := Nat.lt_of_not_ge hle
     have htail_i := h_tail i hlt
-    have hqi_le_sum : qv i ≤ ∑ k ∈ I, qv k :=
-      Finset.single_le_sum (fun k _ => hqv_nonneg k) hi
+    have hqi_le_sum : qv i ≤ ∑ k ∈ I, qv k := 𝖓 (fun k _ => hqv_nonneg k) hi
     have hsum_eq : ∑ k ∈ I, qv k = (X : ℚ) := by
       dsimp [qv]
       exact hI.symm
@@ -6515,13 +6471,13 @@ lemma main_window_finite {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
   let S : Finset ℕ := I.image (fun i => md.J + i)
   refine ⟨S, ?_, ?_⟩
   · intro j hj
-    simp only [S, Finset.mem_image] at hj
+    simp only [S, 𝒥] at hj
     obtain ⟨i, hi, rfl⟩ := hj
-    exact Finset.mem_Icc.mpr ⟨by omega, by
+    exact 𝒧.mpr ⟨by omega, by
       have hi_bound := hI_bound i hi
       omega⟩
   · have hg_ne_q : (gcd.g : ℚ) ≠ 0 := by
-      exact_mod_cast (Nat.one_le_iff_ne_zero.mp gcd.hg_pos)
+      exact_mod_cast (𝒡.mp gcd.hg_pos)
     have hterm : ∀ i ∈ I,
         (gcd.g : ℚ) * qv i =
           ((intEval (A p) (A_intValued p hp) ((D (md.J + i) : ℕ) : ℤ) : ℤ) : ℚ) := by
@@ -6537,15 +6493,15 @@ lemma main_window_finite {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
               rw [hI]
       _ = ∑ i ∈ I,
             ((intEval (A p) (A_intValued p hp) ((D (md.J + i) : ℕ) : ℤ) : ℚ)) := by
-              rw [Finset.mul_sum]
-              apply Finset.sum_congr rfl
+              rw [𝓁]
+              apply 𝒞 rfl
               intro i hi
               exact hterm i hi
       _ = ∑ j ∈ I.image (fun i => md.J + i),
             ((intEval (A p) (A_intValued p hp) ((D j : ℕ) : ℤ) : ℚ)) := by
-              rw [Finset.sum_image]
+              rw [𝒪]
               intro a _ b _ hab
-              exact Nat.add_left_cancel hab
+              exact 𝓓 hab
       _ = ∑ j ∈ S,
             ((intEval (A p) (A_intValued p hp) ((D j : ℕ) : ℤ) : ℚ)) := rfl
 
@@ -6698,9 +6654,9 @@ lemma exists_correction_slot_congruent
   set Tg : ℕ := gcd.g * B with hTg_def
   have hTg : 1 ≤ Tg := by
     rw [hTg_def]
-    exact Nat.one_le_iff_ne_zero.mpr
-      (mul_ne_zero (Nat.one_le_iff_ne_zero.mp gcd.hg_pos)
-        (Nat.one_le_iff_ne_zero.mp hBpos))
+    exact 𝒡.mpr
+      (mul_ne_zero (𝒡.mp gcd.hg_pos)
+        (𝒡.mp hBpos))
   have hQpos : 0 < (switchingPoly p Gν).leadingCoeff :=
     switchingPoly_leadingCoeff p Gν hGν h_lead_pos h_nonconst
   obtain ⟨c, hc_mod, hc_lower, hc_L, hc_pos, hc_fin, hc_main⟩ :=
@@ -6804,7 +6760,7 @@ lemma exists_ordered_correction_slots
         hb_res_old, hcorr_old, hmain_old⟩ :=
         ih G_old hG_old a_old b_old_target hb_old_target
       let forbiddenFinite : Finset ℕ :=
-        (Finset.univ : Finset (Fin n)).biUnion fun ν =>
+        (𝒣 : Finset (Fin n)).biUnion fun ν =>
           (insert 1 (G ν.castSucc)).image fun e => e * c_old ν
       obtain ⟨c_last, b_last, hb_last_def, hb_last_pos, hc_last_lower, hc_last_L,
         hb_last_res, hlast_finite, hlast_main⟩ :=
@@ -6843,16 +6799,16 @@ lemma exists_ordered_correction_slots
             simp only [c, Fin.snoc_last, Fin.snoc_castSucc] at h_eq
             have hmem : e' * c_old μ' ∈ forbiddenFinite := by
               dsimp [forbiddenFinite]
-              refine Finset.mem_biUnion.mpr ⟨μ', Finset.mem_univ μ', ?_⟩
-              exact Finset.mem_image.mpr ⟨e', he', rfl⟩
+              refine 𝓱.mpr ⟨μ', 𝓍 μ', ?_⟩
+              exact 𝒥.mpr ⟨e', he', rfl⟩
             exact hlast_finite e he (by rwa [h_eq])
         · refine Fin.lastCases ?_ (fun μ' => ?_) μ
           · intro hne e he e' he' h_eq
             simp only [c, Fin.snoc_last, Fin.snoc_castSucc] at h_eq
             have hmem : e * c_old ν' ∈ forbiddenFinite := by
               dsimp [forbiddenFinite]
-              refine Finset.mem_biUnion.mpr ⟨ν', Finset.mem_univ ν', ?_⟩
-              exact Finset.mem_image.mpr ⟨e, he, rfl⟩
+              refine 𝓱.mpr ⟨ν', 𝓍 ν', ?_⟩
+              exact 𝒥.mpr ⟨e, he, rfl⟩
             exact hlast_finite e' he' (by rwa [← h_eq])
           · intro hne e he e' he' h_eq
             simp only [c, Fin.snoc_castSucc] at h_eq
@@ -6873,7 +6829,7 @@ lemma exists_recip_sum_lt_of_large (t : ℕ) {η : ℚ} (hη : 0 < η) :
       (∀ ν, lower < c ν) →
       (∑ ν : Fin t, (1 : ℚ) / (c ν : ℚ)) < η := by
   classical
-  let K : ℕ := Nat.ceil ((t : ℚ) / η) + 1
+  let K : ℕ := 𝒦 ((t : ℚ) / η) + 1
   refine ⟨K, ?_⟩
   intro c hc
   have hK_pos_nat : 0 < K := by
@@ -6881,11 +6837,10 @@ lemma exists_recip_sum_lt_of_large (t : ℕ) {η : ℚ} (hη : 0 < η) :
     omega
   have hK_pos : (0 : ℚ) < (K : ℚ) := by exact_mod_cast hK_pos_nat
   have hK_gt : (t : ℚ) / η < (K : ℚ) := by
-    have hle : (t : ℚ) / η ≤ (Nat.ceil ((t : ℚ) / η) : ℚ) :=
-      Nat.le_ceil _
-    have hlt : (Nat.ceil ((t : ℚ) / η) : ℚ) < (K : ℚ) := by
+    have hle : (t : ℚ) / η ≤ (𝒦 ((t : ℚ) / η) : ℚ) := 𝓒 _
+    have hlt : (𝒦 ((t : ℚ) / η) : ℚ) < (K : ℚ) := by
       dsimp [K]
-      exact_mod_cast Nat.lt_succ_self (Nat.ceil ((t : ℚ) / η))
+      exact_mod_cast 𝔪 (𝒦 ((t : ℚ) / η))
     exact lt_of_le_of_lt hle hlt
   have ht_div_K_lt : (t : ℚ) / (K : ℚ) < η := by
     have ht_lt : (t : ℚ) < (K : ℚ) * η := (div_lt_iff₀ hη).mp hK_gt
@@ -6894,14 +6849,14 @@ lemma exists_recip_sum_lt_of_large (t : ℕ) {η : ℚ} (hη : 0 < η) :
   have hsum_le :
       (∑ ν : Fin t, (1 : ℚ) / (c ν : ℚ)) ≤
         ∑ _ν : Fin t, (1 : ℚ) / (K : ℚ) := by
-    apply Finset.sum_le_sum
+    apply 𝓦
     intro ν _
     have hK_le_c_nat : K ≤ c ν := le_of_lt (hc ν)
     have hK_le_c : (K : ℚ) ≤ (c ν : ℚ) := by exact_mod_cast hK_le_c_nat
     exact one_div_le_one_div_of_le hK_pos hK_le_c
   have hconst :
       (∑ _ν : Fin t, (1 : ℚ) / (K : ℚ)) = (t : ℚ) / (K : ℚ) := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [𝓐, 𝕎, 𝕊, nsmul_eq_mul]
     ring
   have hsum_le' :
       (∑ ν : Fin t, (1 : ℚ) / (c ν : ℚ)) ≤ (t : ℚ) / (K : ℚ) := by
@@ -6918,8 +6873,8 @@ lemma chooseCorrectionData_g_ge_two
   obtain ⟨rd⟩ :=
     chooseCorrectionResidueData p hp gcd h_nonconst h_lead_pos h_no_fixed_div
   let ι : Type := Fin rd.w × Fin (gcd.g - 1)
-  let t : ℕ := Fintype.card ι
-  let enc : ι ≃ Fin t := Fintype.equivFin ι
+  let t : ℕ := 𝔱 ι
+  let enc : ι ≃ Fin t := 𝖌 ι
   let dec : Fin t → ι := enc.symm
   let G : Fin t → Finset ℕ := fun ν => rd.G ((dec ν).1)
   let a : Fin t → ℕ := fun ν => rd.a ((dec ν).1)
@@ -6959,9 +6914,9 @@ lemma chooseCorrectionData_g_ge_two
   · intro r
     obtain ⟨T, hT⟩ := rd.residue_cover r
     refine ⟨T.image enc, ?_⟩
-    rw [Finset.sum_image]
+    rw [𝒪]
     · rw [hT]
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro σ _
       have hres := hb_res (enc σ)
       simpa [b₀, dec, enc] using hres.symm
@@ -7009,7 +6964,7 @@ lemma chooseFillerData
   -- Step 2: Pick Λ as a multiple of 8 large enough.
   -- We need: 8 ∣ Λ, Λ > L, and Λ larger than every correction denominator
   -- after every possible pattern multiplier.
-  set corrMax : ℕ := (Finset.univ : Finset (Fin corr.t)).sup
+  set corrMax : ℕ := (𝒣 : Finset (Fin corr.t)).sup
     (fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν)) with hcorrMax_def
   set Λ : ℕ := 8 * (L + corrMax + 2) with hΛ_def
   have hΛ_div_8 : 8 ∣ Λ := by rw [hΛ_def]; exact ⟨_, rfl⟩
@@ -7018,13 +6973,13 @@ lemma chooseFillerData
   have hΛ_gt_corr : ∀ ν : Fin corr.t, corr.c ν < Λ := by
     intro ν
     have h_inner : corr.c ν ≤ (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) := by
-      have h := Finset.le_sup (f := fun e => e * corr.c ν)
-        (Finset.mem_insert_self 1 (corr.G ν))
+      have h := 𝒹 (f := fun e => e * corr.c ν)
+        (𝒬 1 (corr.G ν))
       simp only [one_mul] at h; exact h
     have h_outer : (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) ≤ corrMax := by
       rw [hcorrMax_def]
-      exact Finset.le_sup (f := fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν))
-        (Finset.mem_univ ν)
+      exact 𝒹 (f := fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν))
+        (𝓍 ν)
     have h_le : corr.c ν ≤ corrMax := le_trans h_inner h_outer
     rw [hΛ_def]; omega
   -- Step 3: Apply egyptian_expansion to R₀ at threshold 0.
@@ -7033,7 +6988,7 @@ lemma chooseFillerData
   obtain ⟨K, hK⟩ := egyptian_expansion R0 hR0_pos 0
   obtain ⟨E_full, _hE_card, hE_lb, hE_sum⟩ := hK K (le_refl K)
   -- Each e ∈ E_full satisfies 0 < e ⇒ e ≥ 1.
-  have hE_pos : ∀ e ∈ E_full, 1 ≤ e := fun e he => Nat.one_le_iff_ne_zero.mpr
+  have hE_pos : ∀ e ∈ E_full, 1 ≤ e := fun e he => 𝒡.mpr
     (fun h0 => by have := hE_lb e he; omega)
   -- Step 4: Define F such that for each e ∈ E_full, the denominator is Λ * f
   -- where f := e (just rename). But we need 1/(Λ*f) = R₀, which would require
@@ -7048,7 +7003,7 @@ lemma chooseFillerData
     (by have hΛ_q : (0 : ℚ) < (Λ : ℚ) := by exact_mod_cast hΛ_pos
         exact mul_pos hΛ_q hR0_pos) 0
   obtain ⟨F0, _hF0_card, hF0_lb, hF0_sum⟩ := hK' K' (le_refl K')
-  have hF0_pos : ∀ f ∈ F0, 1 ≤ f := fun f hf => Nat.one_le_iff_ne_zero.mpr
+  have hF0_pos : ∀ f ∈ F0, 1 ≤ f := fun f hf => 𝒡.mpr
     (fun h0 => by have := hF0_lb f hf; omega)
   -- Now F := F0; verify ∑_{f ∈ F0} 1/(Λ*f) = R₀.
   have hΛ_q_ne : (Λ : ℚ) ≠ 0 := by
@@ -7057,12 +7012,12 @@ lemma chooseFillerData
   have h_recip : (∑ f ∈ F0, (1 : ℚ) / ((Λ * f : ℕ) : ℚ)) = R0 := by
     have h1 : (∑ f ∈ F0, (1 : ℚ) / ((Λ * f : ℕ) : ℚ)) =
         (1 / (Λ : ℚ)) * ∑ f ∈ F0, (1 : ℚ) / (f : ℚ) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝓁]
+      apply 𝒞 rfl
       intro f hf
       have hf_pos := hF0_pos f hf
       have hf_q_ne : (f : ℚ) ≠ 0 := by
-        have : (0 : ℚ) < (f : ℚ) := by exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hf_pos)
+        have : (0 : ℚ) < (f : ℚ) := by exact_mod_cast (𝔈 𝓲 hf_pos)
         exact ne_of_gt this
       push_cast
       field_simp
@@ -7089,19 +7044,19 @@ lemma chooseFillerData
     have hmain_v2 : padicValNat 2 (h * D j) ≤ 1 := by
       rw [show ({1, 2, 3, 6} : Finset ℕ) =
         insert 1 (insert 2 (insert 3 ({6} : Finset ℕ))) from rfl] at hh
-      rcases Finset.mem_insert.mp hh with rfl | hh
+      rcases 𝒯.mp hh with rfl | hh
       · rw [one_mul]
         have hv : padicValNat 2 (D j) = 0 := by
           have := congrArg Prod.fst hv1
           simpa using this
         rw [hv]
         norm_num
-      · rcases Finset.mem_insert.mp hh with rfl | hh
+      · rcases 𝒯.mp hh with rfl | hh
         · have hv : padicValNat 2 (2 * D j) = 1 := by
             have := congrArg Prod.fst hv2
             simpa using this
           rw [hv]
-        · rcases Finset.mem_insert.mp hh with rfl | hh
+        · rcases 𝒯.mp hh with rfl | hh
           · have hv : padicValNat 2 (3 * D j) = 0 := by
               have := congrArg Prod.fst hv3
               simpa using this
@@ -7122,15 +7077,14 @@ lemma chooseFillerData
     have hf_pos := hF0_pos f hf
     have hΛ_le : Λ ≤ Λ * f := by
       calc Λ = Λ * 1 := by ring
-        _ ≤ Λ * f := Nat.mul_le_mul_left Λ hf_pos
+        _ ≤ Λ * f := 𝒱 Λ hf_pos
     have h_inner : e * corr.c ν ≤
-        (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) :=
-      Finset.le_sup (f := fun e => e * corr.c ν) he
+        (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) := 𝒹 (f := fun e => e * corr.c ν) he
     have h_outer :
         (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) ≤ corrMax := by
       rw [hcorrMax_def]
-      exact Finset.le_sup (f := fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν))
-        (Finset.mem_univ ν)
+      exact 𝒹 (f := fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν))
+        (𝓍 ν)
     have hec_le : e * corr.c ν ≤ corrMax := le_trans h_inner h_outer
     have hcorr_lt : corrMax < Λ := by rw [hΛ_def]; omega
     have : Λ * f < Λ := by
@@ -7156,7 +7110,7 @@ lemma correction_subset_dvd {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
   classical
   obtain ⟨T, hT⟩ := corr.residue_cover (z : ZMod gcd.g)
   refine ⟨T, ?_⟩
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← 𝔞]
   push_cast
   rw [hT]
   simp
@@ -7165,14 +7119,14 @@ lemma correction_subset_sum_nonneg {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntVa
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (T : Finset (Fin corr.t)) :
     0 ≤ ∑ ν ∈ T, corr.b ν := by
-  exact Finset.sum_nonneg (fun ν _ => (corr.hb_pos ν).le)
+  exact 𝖏 (fun ν _ => (corr.hb_pos ν).le)
 
 lemma correction_subset_sum_le_Bstar {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (T : Finset (Fin corr.t)) :
     (∑ ν ∈ T, corr.b ν) ≤ Bstar p hp corr := by
   unfold Bstar
-  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ T)
+  exact 𝔕 (𝔘 T)
     (fun ν _ _ => (corr.hb_pos ν).le)
 
 lemma correction_subset_dvd_with_bounds {α : ℚ} {L : ℕ} (p : ℚ[X])
@@ -7205,7 +7159,7 @@ filler denominators. -/
 noncomputable def baseInt {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr) (N : ℕ) : ℤ :=
-  (∑ j ∈ Finset.Icc md.J N, intEval p hp ((D j : ℕ) : ℤ)) +
+  (∑ j ∈ 𝒤 md.J N, intEval p hp ((D j : ℕ) : ℤ)) +
   intEval p hp ((tau N : ℕ) : ℤ) +
   (∑ ν : Fin corr.t, intEval p hp ((corr.c ν : ℕ) : ℤ)) +
   (∑ f ∈ fill.F, intEval p hp (((fill.Λ * f : ℕ) : ℤ)))
@@ -7220,7 +7174,7 @@ lemma baseInt_succ_eq {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
         intEval p hp ((tau (N + 1) : ℕ) : ℤ) -
         intEval p hp ((tau N : ℕ) : ℤ) := by
   unfold baseInt
-  rw [Finset.sum_Icc_succ_top hJN]
+  rw [𝖒 hJN]
   ring
 
 noncomputable def upperInt (p : ℚ[X]) (N : ℕ) : ℤ :=
@@ -7238,13 +7192,9 @@ noncomputable def upperEdge {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     (N : ℕ) : ℤ :=
   baseInt p hp corr fill N + upperInt p N
 
-noncomputable def tauPoly : ℚ[X] :=
-  Polynomial.C ((P : ℚ) ^ 2) * Polynomial.X +
-    Polynomial.C ((P : ℚ) * ((P : ℚ) + 1))
+noncomputable def tauPoly : ℚ[X] := 𝒜 ((P : ℚ) ^ 2) * 𝒝 + 𝒜 ((P : ℚ) * ((P : ℚ) + 1))
 
-noncomputable def tauNextPoly : ℚ[X] :=
-  Polynomial.C ((P : ℚ) ^ 2) * Polynomial.X +
-    Polynomial.C ((P : ℚ) * (2 * (P : ℚ) + 1))
+noncomputable def tauNextPoly : ℚ[X] := 𝒜 ((P : ℚ) ^ 2) * 𝒝 + 𝒜 ((P : ℚ) * (2 * (P : ℚ) + 1))
 
 noncomputable def baseStepPoly (p : ℚ[X]) : ℚ[X] :=
   p.comp (Dpoly 2) + (p.comp tauNextPoly - p.comp tauPoly)
@@ -7261,11 +7211,11 @@ lemma tauNextPoly_eval_nat (N : ℕ) :
 
 lemma tauPoly_natDegree : tauPoly.natDegree = 1 := by
   unfold tauPoly
-  exact Polynomial.natDegree_linear (by unfold P; norm_num : ((P : ℚ) ^ 2) ≠ 0)
+  exact 𝓈 (by unfold P; norm_num : ((P : ℚ) ^ 2) ≠ 0)
 
 lemma tauNextPoly_natDegree : tauNextPoly.natDegree = 1 := by
   unfold tauNextPoly
-  exact Polynomial.natDegree_linear (by unfold P; norm_num : ((P : ℚ) ^ 2) ≠ 0)
+  exact 𝓈 (by unfold P; norm_num : ((P : ℚ) ^ 2) ≠ 0)
 
 lemma Dpoly_two_eval_nat {N : ℕ} (hN : 1 ≤ N) :
     (Dpoly 2).eval (N : ℚ) = (D (N + 1) : ℚ) := by
@@ -7280,7 +7230,7 @@ lemma baseStepPoly_eval_nat (p : ℚ[X]) (hp : IntValued p)
       ((intEval p hp ((tau (N + 1) : ℕ) : ℤ) : ℤ) : ℚ) -
       ((intEval p hp ((tau N : ℕ) : ℤ) : ℤ) : ℚ) := by
   unfold baseStepPoly
-  simp only [Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_comp]
+  simp only [𝓪, 𝓊, 𝓷]
   rw [Dpoly_two_eval_nat hN, tauNextPoly_eval_nat, tauPoly_eval_nat]
   rw [intEval_spec p hp ((D (N + 1) : ℕ) : ℤ)]
   rw [intEval_spec p hp ((tau (N + 1) : ℕ) : ℤ)]
@@ -7290,27 +7240,27 @@ lemma baseStepPoly_eval_nat (p : ℚ[X]) (hp : IntValued p)
 
 lemma p_comp_Dpoly_two_natDegree (p : ℚ[X]) :
     (p.comp (Dpoly 2)).natDegree = 2 * p.natDegree := by
-  rw [Polynomial.natDegree_comp, Dpoly_natDegree]
+  rw [𝓌, Dpoly_natDegree]
   ring
 
 lemma p_comp_Dpoly_two_leadingCoeff (p : ℚ[X])
     (_h_lead_pos : 0 < p.leadingCoeff) :
     (p.comp (Dpoly 2)).leadingCoeff = lambdaConst p := by
   unfold lambdaConst
-  rw [Polynomial.leadingCoeff_comp ?_, Dpoly_leadingCoeff]
+  rw [𝓄 ?_, Dpoly_leadingCoeff]
   · rw [← pow_mul]
   · rw [Dpoly_natDegree]
     norm_num
 
 lemma p_comp_tauPoly_natDegree_le (p : ℚ[X]) :
     (p.comp tauPoly).natDegree ≤ p.natDegree := by
-  have h := Polynomial.natDegree_comp_le (p := p) (q := tauPoly)
+  have h := 𝔝 (p := p) (q := tauPoly)
   rw [tauPoly_natDegree] at h
   simpa using h
 
 lemma p_comp_tauNextPoly_natDegree_le (p : ℚ[X]) :
     (p.comp tauNextPoly).natDegree ≤ p.natDegree := by
-  have h := Polynomial.natDegree_comp_le (p := p) (q := tauNextPoly)
+  have h := 𝔝 (p := p) (q := tauNextPoly)
   rw [tauNextPoly_natDegree] at h
   simpa using h
 
@@ -7322,14 +7272,14 @@ lemma baseStepPoly_natDegree_eq (p : ℚ[X])
     p_comp_Dpoly_two_natDegree p
   have hQle :
       (p.comp tauNextPoly - p.comp tauPoly).natDegree ≤ p.natDegree := by
-    exact le_trans (Polynomial.natDegree_sub_le _ _)
+    exact le_trans (𝓽 _ _)
       (max_le (p_comp_tauNextPoly_natDegree_le p) (p_comp_tauPoly_natDegree_le p))
   have hQlt :
       (p.comp tauNextPoly - p.comp tauPoly).natDegree <
         (p.comp (Dpoly 2)).natDegree := by
     rw [hD]
     omega
-  exact (Polynomial.natDegree_add_eq_left_of_natDegree_lt hQlt).trans hD
+  exact (𝓔 hQlt).trans hD
 
 lemma baseStepPoly_leadingCoeff_eq (p : ℚ[X])
     (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
@@ -7339,7 +7289,7 @@ lemma baseStepPoly_leadingCoeff_eq (p : ℚ[X])
     p_comp_Dpoly_two_natDegree p
   have hQle :
       (p.comp tauNextPoly - p.comp tauPoly).natDegree ≤ p.natDegree := by
-    exact le_trans (Polynomial.natDegree_sub_le _ _)
+    exact le_trans (𝓽 _ _)
       (max_le (p_comp_tauNextPoly_natDegree_le p) (p_comp_tauPoly_natDegree_le p))
   have hQlt_nat :
       (p.comp tauNextPoly - p.comp tauPoly).natDegree <
@@ -7348,9 +7298,8 @@ lemma baseStepPoly_leadingCoeff_eq (p : ℚ[X])
     omega
   have hQlt_deg :
       (p.comp tauNextPoly - p.comp tauPoly).degree <
-        (p.comp (Dpoly 2)).degree :=
-    Polynomial.degree_lt_degree hQlt_nat
-  rw [Polynomial.leadingCoeff_add_of_degree_lt' hQlt_deg]
+        (p.comp (Dpoly 2)).degree := 𝔟 hQlt_nat
+  rw [𝔊 hQlt_deg]
   exact p_comp_Dpoly_two_leadingCoeff p h_lead_pos
 
 /-- If the leading coefficient of a rational polynomial is strictly below `c`,
@@ -7362,22 +7311,21 @@ lemma polynomial_eventually_le_const_mul_pow (R : ℚ[X]) {d : ℕ} {c : ℚ}
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
       R.eval (N : ℚ) ≤ c * (N : ℚ) ^ d := by
   classical
-  let Xd : ℚ[X] := Polynomial.X ^ d
+  let Xd : ℚ[X] := 𝒝 ^ d
   have hR_ne : R ≠ 0 := by
     intro hR
-    rw [hR, Polynomial.natDegree_zero] at hdeg
+    rw [hR, 𝓨] at hdeg
     omega
   have hdeg_degree : R.degree = Xd.degree := by
-    rw [Polynomial.degree_eq_natDegree hR_ne, hdeg]
+    rw [𝒢 hR_ne, hdeg]
     dsimp [Xd]
-    rw [Polynomial.degree_X_pow]
+    rw [𝔭]
   have ht :
       Tendsto (fun x : ℚ => R.eval x / Xd.eval x) atTop
-        (nhds (R.leadingCoeff / Xd.leadingCoeff)) :=
-    Polynomial.div_tendsto_atTop_leadingCoeff_div_of_degree_eq R Xd hdeg_degree
+        (nhds (R.leadingCoeff / Xd.leadingCoeff)) := 𝓎 R Xd hdeg_degree
   have hlead_ratio : R.leadingCoeff / Xd.leadingCoeff = R.leadingCoeff := by
     dsimp [Xd]
-    rw [Polynomial.leadingCoeff_X_pow]
+    rw [𝓸]
     simp
   rw [hlead_ratio] at ht
   have ht_nat :
@@ -7413,16 +7361,16 @@ lemma const_mul_pow_eventually_le_polynomial (R : ℚ[X]) {d : ℕ} {c : ℚ}
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
       c * (N : ℚ) ^ d ≤ R.eval (N : ℚ) := by
   have hneg_deg : (-R).natDegree = d := by
-    rw [Polynomial.natDegree_neg, hdeg]
+    rw [𝕪, hdeg]
   have hneg_lead : (-R).leadingCoeff < -c := by
-    rw [Polynomial.leadingCoeff_neg]
+    rw [𝕰]
     linarith
   obtain ⟨N₀, hN₀⟩ :=
     polynomial_eventually_le_const_mul_pow (-R) hd_pos hneg_deg hneg_lead
   refine ⟨N₀, ?_⟩
   intro N hN
   have h := hN₀ N hN
-  rw [Polynomial.eval_neg] at h
+  rw [𝕷] at h
   linarith
 
 /-- Since `(N - J + 1) / N → 1`, any strict coefficient gap `β < c`
@@ -7432,30 +7380,28 @@ lemma shifted_power_eventually_mul_lt (J d : ℕ) {β c : ℚ}
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
       β * (N : ℚ) ^ d < c * ((N - J + 1 : ℕ) : ℚ) ^ d := by
   classical
-  let A : ℚ[X] := (Polynomial.X - Polynomial.C ((J : ℚ) - 1)) ^ d
-  let Xd : ℚ[X] := Polynomial.X ^ d
+  let A : ℚ[X] := (𝒝 - 𝒜 ((J : ℚ) - 1)) ^ d
+  let Xd : ℚ[X] := 𝒝 ^ d
   have hc_pos : 0 < c := lt_trans hβ_pos hβc
   have hc_ne : c ≠ 0 := ne_of_gt hc_pos
   have hA_monic : A.Monic := by
     dsimp [A]
-    exact (Polynomial.monic_X_sub_C ((J : ℚ) - 1)).pow d
+    exact (𝔨 ((J : ℚ) - 1)).pow d
   have hA_natDegree : A.natDegree = d := by
     dsimp [A]
-    rw [(Polynomial.monic_X_sub_C ((J : ℚ) - 1)).natDegree_pow,
-      Polynomial.natDegree_X_sub_C]
+    rw [(𝔨 ((J : ℚ) - 1)).natDegree_pow, 𝕭]
     ring
   have hdeg_degree : A.degree = Xd.degree := by
-    rw [Polynomial.degree_eq_natDegree hA_monic.ne_zero, hA_natDegree]
+    rw [𝒢 hA_monic.ne_zero, hA_natDegree]
     dsimp [Xd]
-    rw [Polynomial.degree_X_pow]
+    rw [𝔭]
   have ht :
       Tendsto (fun x : ℚ => A.eval x / Xd.eval x) atTop
-        (nhds (A.leadingCoeff / Xd.leadingCoeff)) :=
-    Polynomial.div_tendsto_atTop_leadingCoeff_div_of_degree_eq A Xd hdeg_degree
+        (nhds (A.leadingCoeff / Xd.leadingCoeff)) := 𝓎 A Xd hdeg_degree
   have hlead_ratio : A.leadingCoeff / Xd.leadingCoeff = 1 := by
     have hA_lc : A.leadingCoeff = 1 := hA_monic.leadingCoeff
     dsimp [Xd]
-    rw [hA_lc, Polynomial.leadingCoeff_X_pow]
+    rw [hA_lc, 𝓸]
     simp
   rw [hlead_ratio] at ht
   have ht_nat :
@@ -7481,7 +7427,7 @@ lemma shifted_power_eventually_mul_lt (J d : ℕ) {β c : ℚ}
     simp [Xd]
   have hA_eval : A.eval (N : ℚ) = ((N - J + 1 : ℕ) : ℚ) ^ d := by
     dsimp [A]
-    rw [Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+    rw [𝕵, 𝓪, 𝔃, 𝒻]
     have harg : (N : ℚ) - ((J : ℚ) - 1) = ((N - J + 1 : ℕ) : ℚ) := by
       have harg_int :
           (N : ℤ) - ((J : ℤ) - 1) = ((N - J + 1 : ℕ) : ℤ) := by
@@ -7503,32 +7449,31 @@ lemma shifted_power_eventually_mul_lt (J d : ℕ) {β c : ℚ}
 
 lemma baseStepPoly_add_const_natDegree_eq (p : ℚ[X]) (C : ℤ)
     (h_nonconst : 1 ≤ p.natDegree) :
-    (baseStepPoly p + Polynomial.C (C : ℚ)).natDegree =
+    (baseStepPoly p + 𝒜 (C : ℚ)).natDegree =
       2 * p.natDegree := by
   have hbase : (baseStepPoly p).natDegree = 2 * p.natDegree :=
     baseStepPoly_natDegree_eq p h_nonconst
   have hconst_lt :
-      (Polynomial.C (C : ℚ)).natDegree < (baseStepPoly p).natDegree := by
+      (𝒜 (C : ℚ)).natDegree < (baseStepPoly p).natDegree := by
     rw [hbase]
     simp
     omega
-  exact (Polynomial.natDegree_add_eq_left_of_natDegree_lt hconst_lt).trans hbase
+  exact (𝓔 hconst_lt).trans hbase
 
 lemma baseStepPoly_add_const_leadingCoeff_eq (p : ℚ[X]) (C : ℤ)
     (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
-    (baseStepPoly p + Polynomial.C (C : ℚ)).leadingCoeff =
+    (baseStepPoly p + 𝒜 (C : ℚ)).leadingCoeff =
       lambdaConst p := by
   have hbase : (baseStepPoly p).natDegree = 2 * p.natDegree :=
     baseStepPoly_natDegree_eq p h_nonconst
   have hconst_lt_nat :
-      (Polynomial.C (C : ℚ)).natDegree < (baseStepPoly p).natDegree := by
+      (𝒜 (C : ℚ)).natDegree < (baseStepPoly p).natDegree := by
     rw [hbase]
     simp
     omega
   have hconst_lt_deg :
-      (Polynomial.C (C : ℚ)).degree < (baseStepPoly p).degree :=
-    Polynomial.degree_lt_degree hconst_lt_nat
-  rw [Polynomial.leadingCoeff_add_of_degree_lt' hconst_lt_deg]
+      (𝒜 (C : ℚ)).degree < (baseStepPoly p).degree := 𝔟 hconst_lt_nat
+  rw [𝔊 hconst_lt_deg]
   exact baseStepPoly_leadingCoeff_eq p h_nonconst h_lead_pos
 
 lemma baseStep_eventually_le_upperInt {α : ℚ} {L : ℕ} (p : ℚ[X])
@@ -7542,7 +7487,7 @@ lemma baseStep_eventually_le_upperInt {α : ℚ} {L : ℕ} (p : ℚ[X])
           intEval p hp ((tau N : ℕ) : ℤ) +
           (Bstar p hp corr + M0 p hp gcd X_q) ≤ upperInt p N := by
   let C : ℤ := Bstar p hp corr + M0 p hp gcd X_q
-  let R : ℚ[X] := baseStepPoly p + Polynomial.C (C : ℚ)
+  let R : ℚ[X] := baseStepPoly p + 𝒜 (C : ℚ)
   have hd_pos : 0 < 2 * p.natDegree := by omega
   have hRdeg : R.natDegree = 2 * p.natDegree := by
     dsimp [R]
@@ -7564,11 +7509,11 @@ lemma baseStep_eventually_le_upperInt {α : ℚ} {L : ℕ} (p : ℚ[X])
           intEval p hp ((tau (N + 1) : ℕ) : ℤ) -
           intEval p hp ((tau N : ℕ) : ℤ) + C : ℤ) : ℚ) := by
     dsimp [R, C]
-    rw [Polynomial.eval_add, Polynomial.eval_C, baseStepPoly_eval_nat p hp hN_pos]
+    rw [𝓊, 𝒻, baseStepPoly_eval_nat p hp hN_pos]
     push_cast
     ring
   unfold upperInt
-  exact Int.le_floor.mpr (by
+  exact 𝕦.mpr (by
     rw [← hR_eval]
     exact hpoly)
 
@@ -7695,42 +7640,41 @@ lemma upperInt_unbounded (p : ℚ[X])
       Tendsto (fun N : ℕ => muConst p * (N : ℚ) ^ (2 * p.natDegree))
         atTop atTop :=
     ht_q.comp tendsto_natCast_atTop_atTop
-  obtain ⟨N₁, hN₁⟩ := Filter.tendsto_atTop_atTop.mp ht_nat ((M : ℚ) + 1)
+  obtain ⟨N₁, hN₁⟩ := 𝒷.mp ht_nat ((M : ℚ) + 1)
   refine ⟨max N₀ N₁, le_max_left _ _, ?_⟩
   have hlarge :
       (M : ℚ) + 1 ≤
         muConst p * ((max N₀ N₁ : ℕ) : ℚ) ^ (2 * p.natDegree) :=
     hN₁ (max N₀ N₁) (le_max_right _ _)
   unfold upperInt
-  exact Int.le_floor.mpr (by linarith)
+  exact 𝕦.mpr (by linarith)
 
 lemma intEval_nonneg_eventually (p : ℚ[X]) (hp : IntValued p)
     (h_nonconst : 1 ≤ p.natDegree) (h_lead_pos : 0 < p.leadingCoeff) :
     ∃ K : ℕ, ∀ n : ℕ, K ≤ n → 0 ≤ intEval p hp ((n : ℕ) : ℤ) := by
   set pr : ℝ[X] := p.map (algebraMap ℚ ℝ) with hpr_def
-  have h_inj : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
+  have h_inj : 𝒨 ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
     (algebraMap ℚ ℝ).injective
   have hpr_natDegree : pr.natDegree = p.natDegree := by
-    rw [hpr_def, Polynomial.natDegree_map_eq_of_injective h_inj]
+    rw [hpr_def, 𝒵 h_inj]
   have hpr_deg_pos : 0 < pr.degree := by
     have hnat : 0 < pr.natDegree := by
       rw [hpr_natDegree]
       exact h_nonconst
-    exact Polynomial.natDegree_pos_iff_degree_pos.mp hnat
+    exact 𝒸.mp hnat
   have hpr_lead_pos : 0 < pr.leadingCoeff := by
-    rw [hpr_def, Polynomial.leadingCoeff_map_of_injective h_inj]
+    rw [hpr_def, 𝒶 h_inj]
     have : (0 : ℝ) < (p.leadingCoeff : ℝ) := by
       exact_mod_cast h_lead_pos
     simpa [algebraMap] using this
-  have h_tendsto : Tendsto (fun x : ℝ => pr.eval x) atTop atTop :=
-    Polynomial.tendsto_atTop_of_leadingCoeff_nonneg pr hpr_deg_pos hpr_lead_pos.le
-  obtain ⟨R, hR⟩ := Filter.tendsto_atTop_atTop.mp h_tendsto 0
-  refine ⟨Nat.ceil (max R 0), ?_⟩
+  have h_tendsto : Tendsto (fun x : ℝ => pr.eval x) atTop atTop := 𝒭 pr hpr_deg_pos hpr_lead_pos.le
+  obtain ⟨R, hR⟩ := 𝒷.mp h_tendsto 0
+  refine ⟨𝒦 (max R 0), ?_⟩
   intro n hn
   have hR_le_n : R ≤ (n : ℝ) := by
-    have hR_le_ceil : R ≤ (Nat.ceil (max R 0) : ℝ) := by
-      exact le_trans (le_max_left _ _) (Nat.le_ceil _)
-    have hceil_le_n : (Nat.ceil (max R 0) : ℝ) ≤ (n : ℝ) := by
+    have hR_le_ceil : R ≤ (𝒦 (max R 0) : ℝ) := by
+      exact le_trans (le_max_left _ _) (𝓒 _)
+    have hceil_le_n : (𝒦 (max R 0) : ℝ) ≤ (n : ℝ) := by
       exact_mod_cast hn
     exact le_trans hR_le_ceil hceil_le_n
   have h_eval_real : 0 ≤ pr.eval ((n : ℕ) : ℝ) := hR _ hR_le_n
@@ -7740,7 +7684,7 @@ lemma intEval_nonneg_eventually (p : ℚ[X]) (hp : IntValued p)
     have hn_cast : ((n : ℕ) : ℝ) =
         (algebraMap ℚ ℝ) ((n : ℕ) : ℚ) := by
       simp [algebraMap]
-    rw [hn_cast, Polynomial.eval_map_apply]
+    rw [hn_cast, 𝒾]
     simp [algebraMap]
   have h_eval_q : 0 ≤ p.eval ((n : ℕ) : ℚ) := by
     have : (0 : ℝ) ≤ ((p.eval ((n : ℕ) : ℚ) : ℚ) : ℝ) := by
@@ -7763,29 +7707,28 @@ lemma intEval_eventually_ge (p : ℚ[X]) (hp : IntValued p)
     (M : ℤ) :
     ∃ K : ℕ, ∀ n : ℕ, K ≤ n → M ≤ intEval p hp ((n : ℕ) : ℤ) := by
   set pr : ℝ[X] := p.map (algebraMap ℚ ℝ) with hpr_def
-  have h_inj : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
+  have h_inj : 𝒨 ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
     (algebraMap ℚ ℝ).injective
   have hpr_natDegree : pr.natDegree = p.natDegree := by
-    rw [hpr_def, Polynomial.natDegree_map_eq_of_injective h_inj]
+    rw [hpr_def, 𝒵 h_inj]
   have hpr_deg_pos : 0 < pr.degree := by
     have hnat : 0 < pr.natDegree := by
       rw [hpr_natDegree]
       exact h_nonconst
-    exact Polynomial.natDegree_pos_iff_degree_pos.mp hnat
+    exact 𝒸.mp hnat
   have hpr_lead_pos : 0 < pr.leadingCoeff := by
-    rw [hpr_def, Polynomial.leadingCoeff_map_of_injective h_inj]
+    rw [hpr_def, 𝒶 h_inj]
     have : (0 : ℝ) < (p.leadingCoeff : ℝ) := by
       exact_mod_cast h_lead_pos
     simpa [algebraMap] using this
-  have h_tendsto : Tendsto (fun x : ℝ => pr.eval x) atTop atTop :=
-    Polynomial.tendsto_atTop_of_leadingCoeff_nonneg pr hpr_deg_pos hpr_lead_pos.le
-  obtain ⟨R, hR⟩ := Filter.tendsto_atTop_atTop.mp h_tendsto (M : ℝ)
-  refine ⟨Nat.ceil (max R 0), ?_⟩
+  have h_tendsto : Tendsto (fun x : ℝ => pr.eval x) atTop atTop := 𝒭 pr hpr_deg_pos hpr_lead_pos.le
+  obtain ⟨R, hR⟩ := 𝒷.mp h_tendsto (M : ℝ)
+  refine ⟨𝒦 (max R 0), ?_⟩
   intro n hn
   have hR_le_n : R ≤ (n : ℝ) := by
-    have hR_le_ceil : R ≤ (Nat.ceil (max R 0) : ℝ) := by
-      exact le_trans (le_max_left _ _) (Nat.le_ceil _)
-    have hceil_le_n : (Nat.ceil (max R 0) : ℝ) ≤ (n : ℝ) := by
+    have hR_le_ceil : R ≤ (𝒦 (max R 0) : ℝ) := by
+      exact le_trans (le_max_left _ _) (𝓒 _)
+    have hceil_le_n : (𝒦 (max R 0) : ℝ) ≤ (n : ℝ) := by
       exact_mod_cast hn
     exact le_trans hR_le_ceil hceil_le_n
   have h_eval_real : (M : ℝ) ≤ pr.eval ((n : ℕ) : ℝ) := hR _ hR_le_n
@@ -7795,7 +7738,7 @@ lemma intEval_eventually_ge (p : ℚ[X]) (hp : IntValued p)
     have hn_cast : ((n : ℕ) : ℝ) =
         (algebraMap ℚ ℝ) ((n : ℕ) : ℚ) := by
       simp [algebraMap]
-    rw [hn_cast, Polynomial.eval_map_apply]
+    rw [hn_cast, 𝒾]
     simp [algebraMap]
   have h_eval_q : (M : ℚ) ≤ p.eval ((n : ℕ) : ℚ) := by
     have : ((M : ℚ) : ℝ) ≤ ((p.eval ((n : ℕ) : ℚ) : ℚ) : ℝ) := by
@@ -7815,11 +7758,11 @@ lemma intEval_eventually_ge (p : ℚ[X]) (hp : IntValued p)
 
 lemma self_le_D (j : ℕ) : j ≤ D j := by
   unfold D u P
-  nlinarith [Nat.zero_le j]
+  nlinarith [𝓆 j]
 
 lemma self_le_tau (N : ℕ) : N ≤ tau N := by
   unfold tau u P
-  nlinarith [Nat.zero_le N]
+  nlinarith [𝓆 N]
 
 lemma baseInt_nonneg_eventually {α : ℚ} {L : ℕ} (p : ℚ[X])
     (hp : IntValued p) (h_nonconst : 1 ≤ p.natDegree)
@@ -7830,7 +7773,7 @@ lemma baseInt_nonneg_eventually {α : ℚ} {L : ℕ} (p : ℚ[X])
   classical
   obtain ⟨Kp, hKp⟩ := intEval_nonneg_eventually p hp h_nonconst h_lead_pos
   let f : ℕ → ℤ := fun j => intEval p hp ((D j : ℕ) : ℤ)
-  let mainK : ℤ := ∑ j ∈ Finset.Icc md.J Kp, f j
+  let mainK : ℤ := ∑ j ∈ 𝒤 md.J Kp, f j
   let corrBase : ℤ := ∑ ν : Fin corr.t, intEval p hp ((corr.c ν : ℕ) : ℤ)
   let fillBase : ℤ := ∑ x ∈ fill.F, intEval p hp (((fill.Λ * x : ℕ) : ℤ))
   let C : ℤ := mainK + corrBase + fillBase
@@ -7840,18 +7783,18 @@ lemma baseInt_nonneg_eventually {α : ℚ} {L : ℕ} (p : ℚ[X])
   have hKpN : Kp ≤ N := le_trans (le_max_left _ _) hN
   have hKτN : Kτ ≤ N := le_trans (le_max_right _ _) hN
   have hmain_ge :
-      mainK ≤ ∑ j ∈ Finset.Icc md.J N, f j := by
+      mainK ≤ ∑ j ∈ 𝒤 md.J N, f j := by
     dsimp [mainK]
-    apply Finset.sum_le_sum_of_subset_of_nonneg
+    apply 𝔕
     · intro j hj
-      exact Finset.mem_Icc.mpr
-        ⟨(Finset.mem_Icc.mp hj).1, le_trans (Finset.mem_Icc.mp hj).2 hKpN⟩
+      exact 𝒧.mpr
+        ⟨(𝒧.mp hj).1, le_trans (𝒧.mp hj).2 hKpN⟩
     · intro j hjN hjnot
-      have hj_bounds := Finset.mem_Icc.mp hjN
+      have hj_bounds := 𝒧.mp hjN
       have hKp_lt_j : Kp < j := by
         by_contra hnotlt
         have hj_le_Kp : j ≤ Kp := le_of_not_gt hnotlt
-        exact hjnot (Finset.mem_Icc.mpr ⟨hj_bounds.1, hj_le_Kp⟩)
+        exact hjnot (𝒧.mpr ⟨hj_bounds.1, hj_le_Kp⟩)
       dsimp [f]
       exact hKp (D j) (le_trans (le_of_lt hKp_lt_j) (self_le_D j))
   have hKτ_tau : Kτ ≤ tau N := le_trans hKτN (self_le_tau N)
@@ -7914,20 +7857,18 @@ lemma correction_slot_switch_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X])
 
 abbrev MainUnswitchedIndex {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) :=
-  {j : ℕ // j ∈ Finset.Icc md.J N \ S}
+  {j : ℕ // j ∈ 𝒤 md.J N \ S}
 
 noncomputable instance mainUnswitchedIndexFintype
     {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ) :
-    Fintype (MainUnswitchedIndex md N S) :=
-  Fintype.ofFinset (Finset.Icc md.J N \ S) (by intro x; rfl)
+    Fintype (MainUnswitchedIndex md N S) := 𝓜 (𝒤 md.J N \ S) (by intro x; rfl)
 
 abbrev MainSwitchSlotIndex (S : Finset ℕ) :=
   {j : ℕ // j ∈ S}
 
 noncomputable instance mainSwitchSlotIndexFintype (S : Finset ℕ) :
-    Fintype (MainSwitchSlotIndex S) :=
-  Fintype.ofFinset S (by intro x; rfl)
+    Fintype (MainSwitchSlotIndex S) := 𝓜 S (by intro x; rfl)
 
 abbrev MainSwitchedIndex (S : Finset ℕ) :=
   Sigma fun j : MainSwitchSlotIndex S =>
@@ -7935,21 +7876,19 @@ abbrev MainSwitchedIndex (S : Finset ℕ) :=
 
 noncomputable instance mainSwitchedIndexFiberFintype (S : Finset ℕ)
     (j : MainSwitchSlotIndex S) :
-    Fintype {n : ℕ // n ∈ scaledPatternDenoms E0 (D j.1)} :=
-  Fintype.ofFinset (scaledPatternDenoms E0 (D j.1)) (by intro x; rfl)
+    Fintype {n : ℕ // n ∈ scaledPatternDenoms E0 (D j.1)} := 𝓜 (scaledPatternDenoms E0 (D j.1)) (by intro x; rfl)
 
 abbrev CorrectionUnswitchedIndex {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
     (T : Finset (Fin corr.t)) :=
-  {ν : Fin corr.t // ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T}
+  {ν : Fin corr.t // ν ∈ (𝒣 : Finset (Fin corr.t)) \ T}
 
 noncomputable instance correctionUnswitchedIndexFintype
     {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (T : Finset (Fin corr.t)) :
-    Fintype (CorrectionUnswitchedIndex corr T) :=
-  Fintype.ofFinset ((Finset.univ : Finset (Fin corr.t)) \ T)
+    Fintype (CorrectionUnswitchedIndex corr T) := 𝓜 ((𝒣 : Finset (Fin corr.t)) \ T)
     (by intro x; rfl)
 
 abbrev CorrectionSwitchSlotIndex {α : ℚ} {L : ℕ} {p : ℚ[X]}
@@ -7962,8 +7901,7 @@ noncomputable instance correctionSwitchSlotIndexFintype
     {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (T : Finset (Fin corr.t)) :
-    Fintype (CorrectionSwitchSlotIndex corr T) :=
-  Fintype.ofFinset T (by intro x; rfl)
+    Fintype (CorrectionSwitchSlotIndex corr T) := 𝓜 T (by intro x; rfl)
 
 abbrev CorrectionSwitchedIndex {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
@@ -7977,8 +7915,7 @@ noncomputable instance correctionSwitchedIndexFiberFintype
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (T : Finset (Fin corr.t))
     (ν : CorrectionSwitchSlotIndex corr T) :
-    Fintype {n : ℕ // n ∈ scaledPatternDenoms (corr.G ν.1) (corr.c ν.1)} :=
-  Fintype.ofFinset (scaledPatternDenoms (corr.G ν.1) (corr.c ν.1))
+    Fintype {n : ℕ // n ∈ scaledPatternDenoms (corr.G ν.1) (corr.c ν.1)} := 𝓜 (scaledPatternDenoms (corr.G ν.1) (corr.c ν.1))
     (by intro x; rfl)
 
 abbrev FillerIndex {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
@@ -7990,8 +7927,7 @@ noncomputable instance fillerIndexFintype
     {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     {corr : CorrectionData p hp gcd} (fill : FillerData p hp corr) :
-    Fintype (FillerIndex fill) :=
-  Fintype.ofFinset fill.F (by intro x; rfl)
+    Fintype (FillerIndex fill) := 𝓜 fill.F (by intro x; rfl)
 
 abbrev FinalIndex {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
@@ -8016,7 +7952,7 @@ def finalIndexDenom {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
 def correctionMultiplierMax {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd) : ℕ :=
-  (Finset.univ : Finset (Fin corr.t)).sup fun ν =>
+  (𝒣 : Finset (Fin corr.t)).sup fun ν =>
     (insert 1 (corr.G ν)).sup fun e => e * corr.c ν
 
 lemma correctionMultiplierMax_lt_tau_eventually {α : ℚ} {L : ℕ}
@@ -8027,7 +7963,7 @@ lemma correctionMultiplierMax_lt_tau_eventually {α : ℚ} {L : ℕ}
   refine ⟨correctionMultiplierMax corr + 1, ?_⟩
   intro N hN
   unfold tau u P
-  nlinarith [Nat.zero_le N, hN]
+  nlinarith [𝓆 N, hN]
 
 lemma correction_multiple_le_max {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
@@ -8036,15 +7972,13 @@ lemma correction_multiple_le_max {α : ℚ} {L : ℕ} {p : ℚ[X]}
     e * corr.c ν ≤ correctionMultiplierMax corr := by
   unfold correctionMultiplierMax
   have h_inner :
-      e * corr.c ν ≤ (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) :=
-    Finset.le_sup (f := fun e => e * corr.c ν) he
+      e * corr.c ν ≤ (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) := 𝒹 (f := fun e => e * corr.c ν) he
   have h_outer :
       (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν) ≤
-        (Finset.univ : Finset (Fin corr.t)).sup
-          (fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν)) :=
-    Finset.le_sup
+        (𝒣 : Finset (Fin corr.t)).sup
+          (fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν)) := 𝒹
       (f := fun ν => (insert 1 (corr.G ν)).sup (fun e => e * corr.c ν))
-      (Finset.mem_univ ν)
+      (𝓍 ν)
   exact le_trans h_inner h_outer
 
 lemma correction_multiple_ne_tau_of_max_lt {α : ℚ} {L : ℕ} {p : ℚ[X]}
@@ -8086,12 +8020,12 @@ lemma filler_ne_correction {α : ℚ} {L : ℕ} {p : ℚ[X]}
   fill.hF_distinct_from_main_corr.2 f hf ν e he
 
 lemma mainSwitchedIndex_denom_injective (S : Finset ℕ) :
-    Function.Injective (fun sw : MainSwitchedIndex S => sw.2.1) := by
+    𝒨 (fun sw : MainSwitchedIndex S => sw.2.1) := by
   intro a b hab
   rcases a with ⟨⟨ja, hjaS⟩, ⟨na, hna⟩⟩
   rcases b with ⟨⟨jb, hjbS⟩, ⟨nb, hnb⟩⟩
   dsimp at hab ⊢
-  simp only [scaledPatternDenoms, Finset.mem_image] at hna hnb
+  simp only [scaledPatternDenoms, 𝒥] at hna hnb
   obtain ⟨ea, hea, hea_eq⟩ := hna
   obtain ⟨eb, heb, heb_eq⟩ := hnb
   have hea_main : ea ∈ ({1, 2, 3, 6} : Finset ℕ) := by
@@ -8112,24 +8046,24 @@ lemma fillerIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} {corr : CorrectionData p hp gcd}
     (fill : FillerData p hp corr) :
-    Function.Injective (fun f : FillerIndex fill => fill.Λ * f.1) := by
+    𝒨 (fun f : FillerIndex fill => fill.Λ * f.1) := by
   intro a b hab
   apply Subtype.ext
-  have hΛ_pos : 0 < fill.Λ := lt_of_le_of_lt (Nat.zero_le L) fill.hΛ_gt_L
-  exact Nat.mul_left_cancel hΛ_pos hab
+  have hΛ_pos : 0 < fill.Λ := lt_of_le_of_lt (𝓆 L) fill.hΛ_gt_L
+  exact 𝓅 hΛ_pos hab
 
 lemma correctionUnswitchedIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
     (T : Finset (Fin corr.t)) :
-    Function.Injective (fun ν : CorrectionUnswitchedIndex corr T => corr.c ν.1) := by
+    𝒨 (fun ν : CorrectionUnswitchedIndex corr T => corr.c ν.1) := by
   intro a b hab
   by_cases hν : a.1 = b.1
   · exact Subtype.ext hν
   · exfalso
     have hne := corr.no_corr_collision a.1 b.1 hν
-      1 (Finset.mem_insert_self 1 (corr.G a.1))
-      1 (Finset.mem_insert_self 1 (corr.G b.1))
+      1 (𝒬 1 (corr.G a.1))
+      1 (𝒬 1 (corr.G b.1))
     apply hne
     simpa using hab
 
@@ -8137,12 +8071,12 @@ lemma correctionSwitchedIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
     (T : Finset (Fin corr.t)) :
-    Function.Injective (fun sw : CorrectionSwitchedIndex corr T => sw.2.1) := by
+    𝒨 (fun sw : CorrectionSwitchedIndex corr T => sw.2.1) := by
   intro a b hab
   rcases a with ⟨⟨νa, hνaT⟩, ⟨na, hna⟩⟩
   rcases b with ⟨⟨νb, hνbT⟩, ⟨nb, hnb⟩⟩
   dsimp at hab ⊢
-  simp only [scaledPatternDenoms, Finset.mem_image] at hna hnb
+  simp only [scaledPatternDenoms, 𝒥] at hna hnb
   obtain ⟨ea, hea, hea_eq⟩ := hna
   obtain ⟨eb, heb, heb_eq⟩ := hnb
   by_cases hν : νa = νb
@@ -8153,14 +8087,14 @@ lemma correctionSwitchedIndex_denom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     have hmul : ea * corr.c νa = eb * corr.c νb := by
       rw [hea_eq, heb_eq]
       exact hab
-    exact corr.no_corr_collision νa νb hν ea (Finset.mem_insert_of_mem hea)
-      eb (Finset.mem_insert_of_mem heb) hmul
+    exact corr.no_corr_collision νa νb hν ea (𝓙 hea)
+      eb (𝓙 heb) hmul
 
 lemma mainSwitchedIndex_copy (S : Finset ℕ) (sw : MainSwitchedIndex S) :
     ∃ h : ℕ, h ∈ E0 ∧ h ∈ ({1, 2, 3, 6} : Finset ℕ) ∧
       sw.2.1 = h * D sw.1.1 := by
   have hn := sw.2.2
-  simp only [scaledPatternDenoms, Finset.mem_image] at hn
+  simp only [scaledPatternDenoms, 𝒥] at hn
   obtain ⟨h, hhE, hhn⟩ := hn
   refine ⟨h, hhE, ?_, hhn.symm⟩
   fin_cases hhE <;> simp
@@ -8172,18 +8106,18 @@ lemma correctionSwitchedIndex_copy {α : ℚ} {L : ℕ} {p : ℚ[X]}
     ∃ e : ℕ, e ∈ corr.G sw.1.1 ∧ e ∈ insert 1 (corr.G sw.1.1) ∧
       sw.2.1 = e * corr.c sw.1.1 := by
   have hn := sw.2.2
-  simp only [scaledPatternDenoms, Finset.mem_image] at hn
+  simp only [scaledPatternDenoms, 𝒥] at hn
   obtain ⟨e, heG, hen⟩ := hn
-  exact ⟨e, heG, Finset.mem_insert_of_mem heG, hen.symm⟩
+  exact ⟨e, heG, 𝓙 heG, hen.symm⟩
 
 lemma finalIndexDenom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
     (fill : FillerData p hp corr) {N : ℕ} {S : Finset ℕ}
     {T : Finset (Fin corr.t)}
-    (hS : S ⊆ Finset.Icc md.J N)
+    (hS : S ⊆ 𝒤 md.J N)
     (hτ : correctionMultiplierMax corr < tau N) :
-    Function.Injective
+    𝒨
       (finalIndexDenom :
         FinalIndex corr fill N S T → ℕ) := by
   classical
@@ -8198,25 +8132,25 @@ lemma finalIndexDenom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     obtain ⟨h, _hhE, hh, hval⟩ := mainSwitchedIndex_copy S bsw
     have hcopy := main_copy_eq_of_eq (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ))
       hh (by simpa [hval] using hab : 1 * D aj.1 = h * D bsw.1.1)
-    have haj_notS : aj.1 ∉ S := (Finset.mem_sdiff.mp aj.2).2
+    have haj_notS : aj.1 ∉ S := (𝓂.mp aj.2).2
     exact haj_notS (by simpa [← hcopy.2] using bsw.1.2)
   · exfalso
     exact main_copy_ne_tau (h := 1) (j := aj.1) (N := N)
       (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ))
       (by simpa using hab)
   · exfalso
-    have hajJ : md.J ≤ aj.1 := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp aj.2).1).1
+    have hajJ : md.J ≤ aj.1 := (𝒧.mp (𝓂.mp aj.2).1).1
     exact main_copy_ne_correction corr bcu.1 (j := aj.1) (h := 1) (e := 1)
       hajJ (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ))
-      (Finset.mem_insert_self 1 (corr.G bcu.1)) (by simpa using hab)
+      (𝒬 1 (corr.G bcu.1)) (by simpa using hab)
   · exfalso
     obtain ⟨e, _heG, he, hval⟩ := correctionSwitchedIndex_copy corr T bcsw
-    have hajJ : md.J ≤ aj.1 := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp aj.2).1).1
+    have hajJ : md.J ≤ aj.1 := (𝒧.mp (𝓂.mp aj.2).1).1
     exact main_copy_ne_correction corr bcsw.1.1 (j := aj.1) (h := 1) (e := e)
       hajJ (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ)) he
       (by simpa [hval] using hab)
   · exfalso
-    have hajJ : md.J ≤ aj.1 := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp aj.2).1).1
+    have hajJ : md.J ≤ aj.1 := (𝒧.mp (𝓂.mp aj.2).1).1
     exact filler_ne_main_copy fill bf.2 hajJ
       (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ))
       (by simpa using hab.symm)
@@ -8225,7 +8159,7 @@ lemma finalIndexDenom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     have hcopy := main_copy_eq_of_eq hh
       (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ))
       (by simpa [hval] using hab : h * D asw.1.1 = 1 * D bj.1)
-    have hbj_notS : bj.1 ∉ S := (Finset.mem_sdiff.mp bj.2).2
+    have hbj_notS : bj.1 ∉ S := (𝓂.mp bj.2).2
     exact hbj_notS (by simpa [hcopy.2] using asw.1.2)
   · congr
     exact mainSwitchedIndex_denom_injective S hab
@@ -8235,19 +8169,19 @@ lemma finalIndexDenom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
       (by simpa [hval] using hab)
   · exfalso
     obtain ⟨h, _hhE, hh, hval⟩ := mainSwitchedIndex_copy S asw
-    have haswJ : md.J ≤ asw.1.1 := (Finset.mem_Icc.mp (hS asw.1.2)).1
+    have haswJ : md.J ≤ asw.1.1 := (𝒧.mp (hS asw.1.2)).1
     exact main_copy_ne_correction corr bcu.1 (j := asw.1.1) (h := h) (e := 1)
-      haswJ hh (Finset.mem_insert_self 1 (corr.G bcu.1))
+      haswJ hh (𝒬 1 (corr.G bcu.1))
       (by simpa [hval] using hab)
   · exfalso
     obtain ⟨h, _hhE, hh, hval_main⟩ := mainSwitchedIndex_copy S asw
     obtain ⟨e, _heG, he, hval_corr⟩ := correctionSwitchedIndex_copy corr T bcsw
-    have haswJ : md.J ≤ asw.1.1 := (Finset.mem_Icc.mp (hS asw.1.2)).1
+    have haswJ : md.J ≤ asw.1.1 := (𝒧.mp (hS asw.1.2)).1
     exact main_copy_ne_correction corr bcsw.1.1 (j := asw.1.1) (h := h) (e := e)
       haswJ hh he (by simpa [hval_main, hval_corr] using hab)
   · exfalso
     obtain ⟨h, _hhE, hh, hval⟩ := mainSwitchedIndex_copy S asw
-    have haswJ : md.J ≤ asw.1.1 := (Finset.mem_Icc.mp (hS asw.1.2)).1
+    have haswJ : md.J ≤ asw.1.1 := (𝒧.mp (hS asw.1.2)).1
     exact filler_ne_main_copy fill bf.2 haswJ hh
       (by simpa [hval] using hab.symm)
   · exfalso
@@ -8260,53 +8194,52 @@ lemma finalIndexDenom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
       (by simpa [hval] using hab.symm)
   · exfalso
     exact correction_multiple_ne_tau_of_max_lt corr hτ bcu.1
-      (Finset.mem_insert_self 1 (corr.G bcu.1)) (by simpa using hab.symm)
+      (𝒬 1 (corr.G bcu.1)) (by simpa using hab.symm)
   · exfalso
     obtain ⟨e, _heG, he, hval⟩ := correctionSwitchedIndex_copy corr T bcsw
     exact correction_multiple_ne_tau_of_max_lt corr hτ bcsw.1.1 he
       (by simpa [hval] using hab.symm)
   · exfalso
-    have hΛ_pos : 1 ≤ fill.Λ :=
-      Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le L) fill.hΛ_gt_L)
+    have hΛ_pos : 1 ≤ fill.Λ := 𝔥 (lt_of_le_of_lt (𝓆 L) fill.hΛ_gt_L)
     exact filler_ne_tau fill.hΛ_div_8 hΛ_pos (fill.hF_pos bf.1 bf.2)
       (by simpa using hab.symm)
   · exfalso
-    have hbjJ : md.J ≤ bj.1 := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp bj.2).1).1
+    have hbjJ : md.J ≤ bj.1 := (𝒧.mp (𝓂.mp bj.2).1).1
     exact main_copy_ne_correction corr acu.1 (j := bj.1) (h := 1) (e := 1)
       hbjJ (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ))
-      (Finset.mem_insert_self 1 (corr.G acu.1)) (by simpa using hab.symm)
+      (𝒬 1 (corr.G acu.1)) (by simpa using hab.symm)
   · exfalso
     obtain ⟨h, _hhE, hh, hval⟩ := mainSwitchedIndex_copy S bsw
-    have hbswJ : md.J ≤ bsw.1.1 := (Finset.mem_Icc.mp (hS bsw.1.2)).1
+    have hbswJ : md.J ≤ bsw.1.1 := (𝒧.mp (hS bsw.1.2)).1
     exact main_copy_ne_correction corr acu.1 (j := bsw.1.1) (h := h) (e := 1)
-      hbswJ hh (Finset.mem_insert_self 1 (corr.G acu.1))
+      hbswJ hh (𝒬 1 (corr.G acu.1))
       (by simpa [hval] using hab.symm)
   · exfalso
     exact correction_multiple_ne_tau_of_max_lt corr hτ acu.1
-      (Finset.mem_insert_self 1 (corr.G acu.1)) (by simpa using hab)
+      (𝒬 1 (corr.G acu.1)) (by simpa using hab)
   · congr
     exact correctionUnswitchedIndex_denom_injective corr T hab
   · exfalso
     obtain ⟨e, _heG, he, hval⟩ := correctionSwitchedIndex_copy corr T bcsw
     by_cases hν : acu.1 = bcsw.1.1
-    · have hacu_notT : acu.1 ∉ T := (Finset.mem_sdiff.mp acu.2).2
+    · have hacu_notT : acu.1 ∉ T := (𝓂.mp acu.2).2
       exact hacu_notT (by simpa [← hν] using bcsw.1.2)
     · exact corr.no_corr_collision acu.1 bcsw.1.1 hν 1
-        (Finset.mem_insert_self 1 (corr.G acu.1)) e he
+        (𝒬 1 (corr.G acu.1)) e he
         (by simpa [hval] using hab)
   · exfalso
     exact filler_ne_correction fill bf.2 acu.1
-      (Finset.mem_insert_self 1 (corr.G acu.1)) (by simpa using hab.symm)
+      (𝒬 1 (corr.G acu.1)) (by simpa using hab.symm)
   · exfalso
     obtain ⟨e, _heG, he, hval⟩ := correctionSwitchedIndex_copy corr T acsw
-    have hbjJ : md.J ≤ bj.1 := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp bj.2).1).1
+    have hbjJ : md.J ≤ bj.1 := (𝒧.mp (𝓂.mp bj.2).1).1
     exact main_copy_ne_correction corr acsw.1.1 (j := bj.1) (h := 1) (e := e)
       hbjJ (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ)) he
       (by simpa [hval] using hab.symm)
   · exfalso
     obtain ⟨e, _heG, he, hval_corr⟩ := correctionSwitchedIndex_copy corr T acsw
     obtain ⟨h, _hhE, hh, hval_main⟩ := mainSwitchedIndex_copy S bsw
-    have hbswJ : md.J ≤ bsw.1.1 := (Finset.mem_Icc.mp (hS bsw.1.2)).1
+    have hbswJ : md.J ≤ bsw.1.1 := (𝒧.mp (hS bsw.1.2)).1
     exact main_copy_ne_correction corr acsw.1.1 (j := bsw.1.1) (h := h) (e := e)
       hbswJ hh he (by simpa [hval_corr, hval_main] using hab.symm)
   · exfalso
@@ -8316,10 +8249,10 @@ lemma finalIndexDenom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
   · exfalso
     obtain ⟨e, _heG, he, hval⟩ := correctionSwitchedIndex_copy corr T acsw
     by_cases hν : acsw.1.1 = bcu.1
-    · have hbcu_notT : bcu.1 ∉ T := (Finset.mem_sdiff.mp bcu.2).2
+    · have hbcu_notT : bcu.1 ∉ T := (𝓂.mp bcu.2).2
       exact hbcu_notT (by simpa [hν] using acsw.1.2)
     · exact corr.no_corr_collision acsw.1.1 bcu.1 hν e he 1
-        (Finset.mem_insert_self 1 (corr.G bcu.1))
+        (𝒬 1 (corr.G bcu.1))
         (by simpa [hval] using hab)
   · congr
     exact correctionSwitchedIndex_denom_injective corr T hab
@@ -8328,23 +8261,22 @@ lemma finalIndexDenom_injective {α : ℚ} {L : ℕ} {p : ℚ[X]}
     exact filler_ne_correction fill bf.2 acsw.1.1 he
       (by simpa [hval] using hab.symm)
   · exfalso
-    have hbjJ : md.J ≤ bj.1 := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp bj.2).1).1
+    have hbjJ : md.J ≤ bj.1 := (𝒧.mp (𝓂.mp bj.2).1).1
     exact filler_ne_main_copy fill af.2 hbjJ
       (by simp : (1 : ℕ) ∈ ({1, 2, 3, 6} : Finset ℕ))
       (by simpa using hab)
   · exfalso
     obtain ⟨h, _hhE, hh, hval⟩ := mainSwitchedIndex_copy S bsw
-    have hbswJ : md.J ≤ bsw.1.1 := (Finset.mem_Icc.mp (hS bsw.1.2)).1
+    have hbswJ : md.J ≤ bsw.1.1 := (𝒧.mp (hS bsw.1.2)).1
     exact filler_ne_main_copy fill af.2 hbswJ hh
       (by simpa [hval] using hab)
   · exfalso
-    have hΛ_pos : 1 ≤ fill.Λ :=
-      Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le L) fill.hΛ_gt_L)
+    have hΛ_pos : 1 ≤ fill.Λ := 𝔥 (lt_of_le_of_lt (𝓆 L) fill.hΛ_gt_L)
     exact filler_ne_tau fill.hΛ_div_8 hΛ_pos (fill.hF_pos af.1 af.2)
       (by simpa using hab)
   · exfalso
     exact filler_ne_correction fill af.2 bcu.1
-      (Finset.mem_insert_self 1 (corr.G bcu.1)) (by simpa using hab)
+      (𝒬 1 (corr.G bcu.1)) (by simpa using hab)
   · exfalso
     obtain ⟨e, _heG, he, hval⟩ := correctionSwitchedIndex_copy corr T bcsw
     exact filler_ne_correction fill af.2 bcsw.1.1 he
@@ -8356,21 +8288,21 @@ lemma mainUnswitchedIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued 
     (md : MainChoice α L p hp) (N : ℕ) (S : Finset ℕ)
     {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
     (∑ j : MainUnswitchedIndex md N S, f j.1) =
-      ∑ j ∈ Finset.Icc md.J N \ S, f j := by
-  rw [← Finset.sum_attach (Finset.Icc md.J N \ S) f]
+      ∑ j ∈ 𝒤 md.J N \ S, f j := by
+  rw [← 𝓗 (𝒤 md.J N \ S) f]
   rfl
 
 lemma mainSwitchedIndex_sum (S : Finset ℕ)
     {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
     (∑ sw : MainSwitchedIndex S, f sw.2.1) =
       ∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j), f n := by
-  rw [← Finset.univ_sigma_univ]
-  rw [Finset.sum_sigma]
-  rw [← Finset.sum_attach S
+  rw [← 𝔸]
+  rw [𝕍]
+  rw [← 𝓗 S
     (fun j => ∑ n ∈ scaledPatternDenoms E0 (D j), f n)]
-  apply Finset.sum_congr rfl
+  apply 𝒞 rfl
   intro j _
-  rw [← Finset.sum_attach (scaledPatternDenoms E0 (D j.1)) f]
+  rw [← 𝓗 (scaledPatternDenoms E0 (D j.1)) f]
   rfl
 
 lemma correctionUnswitchedIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]}
@@ -8379,8 +8311,8 @@ lemma correctionUnswitchedIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]}
     (T : Finset (Fin corr.t)) {M : Type*} [AddCommMonoid M]
     (f : Fin corr.t → M) :
     (∑ ν : CorrectionUnswitchedIndex corr T, f ν.1) =
-      ∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T, f ν := by
-  rw [← Finset.sum_attach ((Finset.univ : Finset (Fin corr.t)) \ T) f]
+      ∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T, f ν := by
+  rw [← 𝓗 ((𝒣 : Finset (Fin corr.t)) \ T) f]
   rfl
 
 lemma correctionSwitchedIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]}
@@ -8390,13 +8322,13 @@ lemma correctionSwitchedIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]}
     (f : ℕ → M) :
     (∑ sw : CorrectionSwitchedIndex corr T, f sw.2.1) =
       ∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν), f n := by
-  rw [← Finset.univ_sigma_univ]
-  rw [Finset.sum_sigma]
-  rw [← Finset.sum_attach T
+  rw [← 𝔸]
+  rw [𝕍]
+  rw [← 𝓗 T
     (fun ν => ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν), f n)]
-  apply Finset.sum_congr rfl
+  apply 𝒞 rfl
   intro ν _
-  rw [← Finset.sum_attach (scaledPatternDenoms (corr.G ν.1) (corr.c ν.1)) f]
+  rw [← 𝓗 (scaledPatternDenoms (corr.G ν.1) (corr.c ν.1)) f]
   rfl
 
 lemma fillerIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
@@ -8405,7 +8337,7 @@ lemma fillerIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
     (∑ x : FillerIndex fill, f x.1) =
       ∑ x ∈ fill.F, f x := by
-  rw [← Finset.sum_attach fill.F f]
+  rw [← 𝓗 fill.F f]
   rfl
 
 lemma finalIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
@@ -8414,17 +8346,17 @@ lemma finalIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     (N : ℕ) (S : Finset ℕ) (T : Finset (Fin corr.t))
     {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
     (∑ i : FinalIndex corr fill N S T, f (finalIndexDenom i)) =
-      ((∑ j ∈ Finset.Icc md.J N \ S, f (D j)) +
+      ((∑ j ∈ 𝒤 md.J N \ S, f (D j)) +
         (∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j), f n) +
         f (tau N)) +
-      ((∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T, f (corr.c ν)) +
+      ((∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T, f (corr.c ν)) +
         (∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν), f n)) +
       (∑ x ∈ fill.F, f (fill.Λ * x)) := by
-  rw [Fintype.sum_sum_type]
-  rw [Fintype.sum_sum_type]
-  rw [Fintype.sum_sum_type]
-  rw [Fintype.sum_sum_type]
-  rw [Fintype.sum_sum_type]
+  rw [𝓧]
+  rw [𝓧]
+  rw [𝓧]
+  rw [𝓧]
+  rw [𝓧]
   simp only [finalIndexDenom]
   rw [mainUnswitchedIndex_sum md N S (fun x => f (D x))]
   rw [mainSwitchedIndex_sum S f]
@@ -8436,8 +8368,8 @@ lemma finalIndex_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
 
 lemma main_indexed_recip_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     (md : MainChoice α L p hp) {N : ℕ} {S : Finset ℕ}
-    (hJN : md.J ≤ N) (hS : S ⊆ Finset.Icc md.J N) :
-    (∑ j ∈ Finset.Icc md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
+    (hJN : md.J ≤ N) (hS : S ⊆ 𝒤 md.J N) :
+    (∑ j ∈ 𝒤 md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
         (∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j), (1 : ℚ) / (n : ℚ)) +
         (1 : ℚ) / (tau N : ℚ) =
       (1 : ℚ) / ((P : ℚ) * (u md.J : ℚ)) := by
@@ -8446,31 +8378,31 @@ lemma main_indexed_recip_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p
     unfold D u P
     positivity
   calc
-    (∑ j ∈ Finset.Icc md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
+    (∑ j ∈ 𝒤 md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
         (∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j), (1 : ℚ) / (n : ℚ)) +
         (1 : ℚ) / (tau N : ℚ)
-        = (∑ j ∈ Finset.Icc md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
+        = (∑ j ∈ 𝒤 md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
             (∑ j ∈ S, (1 : ℚ) / (D j : ℚ)) +
             (1 : ℚ) / (tau N : ℚ) := by
               congr 2
-              apply Finset.sum_congr rfl
+              apply 𝒞 rfl
               intro j _
               exact scaledPatternDenoms_sum_recip isEgyptianPattern_E0 (hD_pos j)
-    _ = (∑ j ∈ Finset.Icc md.J N, (1 : ℚ) / (D j : ℚ)) +
+    _ = (∑ j ∈ 𝒤 md.J N, (1 : ℚ) / (D j : ℚ)) +
             (1 : ℚ) / (tau N : ℚ) := by
-              rw [Finset.sum_sdiff hS]
+              rw [𝔋 hS]
     _ = (1 : ℚ) / ((P : ℚ) * (u md.J : ℚ)) := by
               rw [main_telescoping md.J N hJN]
               ring
 
 lemma main_indexed_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X])
     (hp : IntValued p) (md : MainChoice α L p hp) {N : ℕ} {S : Finset ℕ}
-    (hS : S ⊆ Finset.Icc md.J N) :
-    (∑ j ∈ Finset.Icc md.J N \ S, intEval p hp ((D j : ℕ) : ℤ)) +
+    (hS : S ⊆ 𝒤 md.J N) :
+    (∑ j ∈ 𝒤 md.J N \ S, intEval p hp ((D j : ℕ) : ℤ)) +
         (∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j),
           intEval p hp ((n : ℕ) : ℤ)) +
         intEval p hp ((tau N : ℕ) : ℤ) =
-      (∑ j ∈ Finset.Icc md.J N, intEval p hp ((D j : ℕ) : ℤ)) +
+      (∑ j ∈ 𝒤 md.J N, intEval p hp ((D j : ℕ) : ℤ)) +
         intEval p hp ((tau N : ℕ) : ℤ) +
         (∑ j ∈ S,
           intEval (A p) (A_intValued p hp) ((D j : ℕ) : ℤ)) := by
@@ -8485,28 +8417,27 @@ lemma main_indexed_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X])
     dsimp [base, inc]
     omega
   calc
-    (∑ j ∈ Finset.Icc md.J N \ S, intEval p hp ((D j : ℕ) : ℤ)) +
+    (∑ j ∈ 𝒤 md.J N \ S, intEval p hp ((D j : ℕ) : ℤ)) +
         (∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j),
           intEval p hp ((n : ℕ) : ℤ)) +
         intEval p hp ((tau N : ℕ) : ℤ)
-        = (∑ j ∈ Finset.Icc md.J N \ S, base j) +
+        = (∑ j ∈ 𝒤 md.J N \ S, base j) +
             (∑ j ∈ S, (base j + inc j)) +
             intEval p hp ((tau N : ℕ) : ℤ) := by
               congr 2
-              apply Finset.sum_congr rfl
+              apply 𝒞 rfl
               intro j hj
               exact hswitch j hj
-    _ = (∑ j ∈ Finset.Icc md.J N, base j) +
+    _ = (∑ j ∈ 𝒤 md.J N, base j) +
           intEval p hp ((tau N : ℕ) : ℤ) +
           (∑ j ∈ S, inc j) := by
-            rw [Finset.sum_add_distrib]
+            rw [𝔎]
             have hbase :
-                (∑ j ∈ Finset.Icc md.J N \ S, base j) +
+                (∑ j ∈ 𝒤 md.J N \ S, base j) +
                   (∑ j ∈ S, base j) =
-                    ∑ j ∈ Finset.Icc md.J N, base j :=
-              Finset.sum_sdiff hS
+                    ∑ j ∈ 𝒤 md.J N, base j := 𝔋 hS
             linarith
-    _ = (∑ j ∈ Finset.Icc md.J N, intEval p hp ((D j : ℕ) : ℤ)) +
+    _ = (∑ j ∈ 𝒤 md.J N, intEval p hp ((D j : ℕ) : ℤ)) +
         intEval p hp ((tau N : ℕ) : ℤ) +
         (∑ j ∈ S,
           intEval (A p) (A_intValued p hp) ((D j : ℕ) : ℤ)) := rfl
@@ -8515,31 +8446,31 @@ lemma correction_indexed_recip_sum {α : ℚ} {L : ℕ} {p : ℚ[X]}
     {hp : IntValued p} {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
     {T : Finset (Fin corr.t)} (hcorr_pos : ∀ ν, 0 < corr.c ν) :
-    (∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T,
+    (∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T,
         (1 : ℚ) / (corr.c ν : ℚ)) +
         (∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν),
           (1 : ℚ) / (n : ℚ)) =
       ∑ ν : Fin corr.t, (1 : ℚ) / (corr.c ν : ℚ) := by
   calc
-    (∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T,
+    (∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T,
         (1 : ℚ) / (corr.c ν : ℚ)) +
         (∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν),
           (1 : ℚ) / (n : ℚ))
-        = (∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T,
+        = (∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T,
             (1 : ℚ) / (corr.c ν : ℚ)) +
             (∑ ν ∈ T, (1 : ℚ) / (corr.c ν : ℚ)) := by
               congr 1
-              apply Finset.sum_congr rfl
+              apply 𝒞 rfl
               intro ν _
               exact scaledPatternDenoms_sum_recip (corr.hG ν) (hcorr_pos ν)
     _ = ∑ ν : Fin corr.t, (1 : ℚ) / (corr.c ν : ℚ) := by
-              rw [Finset.sum_sdiff (Finset.subset_univ T)]
+              rw [𝔋 (𝔘 T)]
 
 lemma correction_indexed_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X])
     (hp : IntValued p) {md : MainChoice α L p hp}
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
     {T : Finset (Fin corr.t)} (hcorr_pos : ∀ ν, 0 < corr.c ν) :
-    (∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T,
+    (∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T,
         intEval p hp ((corr.c ν : ℕ) : ℤ)) +
         (∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν),
           intEval p hp ((n : ℕ) : ℤ)) =
@@ -8556,23 +8487,22 @@ lemma correction_indexed_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X])
     dsimp [base, inc]
     omega
   calc
-    (∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T,
+    (∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T,
         intEval p hp ((corr.c ν : ℕ) : ℤ)) +
         (∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν),
           intEval p hp ((n : ℕ) : ℤ))
-        = (∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T, base ν) +
+        = (∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T, base ν) +
             (∑ ν ∈ T, (base ν + inc ν)) := by
               congr 1
-              apply Finset.sum_congr rfl
+              apply 𝒞 rfl
               intro ν hν
               exact hswitch ν hν
     _ = (∑ ν : Fin corr.t, base ν) + (∑ ν ∈ T, inc ν) := by
-            rw [Finset.sum_add_distrib]
+            rw [𝔎]
             have hbase :
-                (∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T, base ν) +
+                (∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T, base ν) +
                   (∑ ν ∈ T, base ν) =
-                    ∑ ν : Fin corr.t, base ν :=
-              Finset.sum_sdiff (Finset.subset_univ T)
+                    ∑ ν : Fin corr.t, base ν := 𝔋 (𝔘 T)
             linarith
     _ = (∑ ν : Fin corr.t, intEval p hp ((corr.c ν : ℕ) : ℤ)) +
         (∑ ν ∈ T, corr.b ν) := rfl
@@ -8590,12 +8520,12 @@ lemma indexed_total_recip_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued 
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr)
     {N : ℕ} {S : Finset ℕ} {T : Finset (Fin corr.t)}
-    (hJN : md.J ≤ N) (hS : S ⊆ Finset.Icc md.J N)
+    (hJN : md.J ≤ N) (hS : S ⊆ 𝒤 md.J N)
     (hcorr_pos : ∀ ν, 0 < corr.c ν) :
-    ((∑ j ∈ Finset.Icc md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
+    ((∑ j ∈ 𝒤 md.J N \ S, (1 : ℚ) / (D j : ℚ)) +
         (∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j), (1 : ℚ) / (n : ℚ)) +
         (1 : ℚ) / (tau N : ℚ)) +
-      ((∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T,
+      ((∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T,
           (1 : ℚ) / (corr.c ν : ℚ)) +
         (∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν),
           (1 : ℚ) / (n : ℚ))) +
@@ -8610,12 +8540,12 @@ lemma indexed_total_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValue
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr)
     {N : ℕ} {S : Finset ℕ} {T : Finset (Fin corr.t)}
-    (hS : S ⊆ Finset.Icc md.J N) (hcorr_pos : ∀ ν, 0 < corr.c ν) :
-    ((∑ j ∈ Finset.Icc md.J N \ S, intEval p hp ((D j : ℕ) : ℤ)) +
+    (hS : S ⊆ 𝒤 md.J N) (hcorr_pos : ∀ ν, 0 < corr.c ν) :
+    ((∑ j ∈ 𝒤 md.J N \ S, intEval p hp ((D j : ℕ) : ℤ)) +
         (∑ j ∈ S, ∑ n ∈ scaledPatternDenoms E0 (D j),
           intEval p hp ((n : ℕ) : ℤ)) +
         intEval p hp ((tau N : ℕ) : ℤ)) +
-      ((∑ ν ∈ (Finset.univ : Finset (Fin corr.t)) \ T,
+      ((∑ ν ∈ (𝒣 : Finset (Fin corr.t)) \ T,
           intEval p hp ((corr.c ν : ℕ) : ℤ)) +
         (∑ ν ∈ T, ∑ n ∈ scaledPatternDenoms (corr.G ν) (corr.c ν),
           intEval p hp ((n : ℕ) : ℤ))) +
@@ -8632,7 +8562,7 @@ lemma finalIndex_recip_sum {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p}
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr)
     {N : ℕ} {S : Finset ℕ} {T : Finset (Fin corr.t)}
-    (hJN : md.J ≤ N) (hS : S ⊆ Finset.Icc md.J N)
+    (hJN : md.J ≤ N) (hS : S ⊆ 𝒤 md.J N)
     (hcorr_pos : ∀ ν, 0 < corr.c ν) :
     (∑ i : FinalIndex corr fill N S T,
       (1 : ℚ) / (finalIndexDenom i : ℚ)) = α := by
@@ -8643,7 +8573,7 @@ lemma finalIndex_intEval_sum {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr)
     {N : ℕ} {S : Finset ℕ} {T : Finset (Fin corr.t)}
-    (hS : S ⊆ Finset.Icc md.J N) (hcorr_pos : ∀ ν, 0 < corr.c ν) :
+    (hS : S ⊆ 𝒤 md.J N) (hcorr_pos : ∀ ν, 0 < corr.c ν) :
     (∑ i : FinalIndex corr fill N S T,
       intEval p hp ((finalIndexDenom i : ℕ) : ℤ)) =
       baseInt p hp corr fill N +
@@ -8658,7 +8588,7 @@ lemma intEval_fintype_sum_cast (p : ℚ[X]) (hp : IntValued p)
     ((∑ i : ι, intEval p hp ((d i : ℕ) : ℤ) : ℤ) : ℚ) =
       ∑ i : ι, p.eval ((d i : ℕ) : ℚ) := by
   push_cast
-  apply Finset.sum_congr rfl
+  apply 𝒞 rfl
   intro i _
   rw [intEval_spec]
   rfl
@@ -8675,12 +8605,12 @@ lemma select_correction_and_main_subsets {α : ℚ} {L : ℕ} (p : ℚ[X])
       M0 p hp gcd X_q ≤ M →
       M ≤ U →
       (gcd.g : ℤ) ∣ M →
-      ∃ S : Finset ℕ, S ⊆ Finset.Icc md.J N ∧
+      ∃ S : Finset ℕ, S ⊆ 𝒤 md.J N ∧
         (M : ℚ) =
           ∑ j ∈ S,
             ((intEval (A p) (A_intValued p hp) ((D j : ℕ) : ℤ) : ℤ) : ℚ)) :
     ∃ T : Finset (Fin corr.t), ∃ S : Finset ℕ,
-      S ⊆ Finset.Icc md.J N ∧
+      S ⊆ 𝒤 md.J N ∧
       (m : ℚ) =
         (baseInt p hp corr fill N : ℚ) +
         (∑ j ∈ S,
@@ -8720,7 +8650,7 @@ lemma main_window_integer_subset {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValu
       (X : ℚ) < (qPoly p md.J gcd.g).eval ((i + 1 : ℕ) : ℚ))
     (M : ℤ) (hM0 : M0 p hp gcd X_q ≤ M) (hMle : M ≤ U)
     (hdiv : (gcd.g : ℤ) ∣ M) :
-    ∃ S : Finset ℕ, S ⊆ Finset.Icc md.J N ∧
+    ∃ S : Finset ℕ, S ⊆ 𝒤 md.J N ∧
       (M : ℚ) =
         ∑ j ∈ S,
           ((intEval (A p) (A_intValued p hp) ((D j : ℕ) : ℤ) : ℤ) : ℚ) := by
@@ -8760,7 +8690,7 @@ lemma select_subsets_from_rsg_interval {α : ℚ} {L : ℕ} (p : ℚ[X])
         M0 p hp gcd X_q ≤ m)
     (hhi : m ≤ baseInt p hp corr fill N + U) :
     ∃ T : Finset (Fin corr.t), ∃ S : Finset ℕ,
-      S ⊆ Finset.Icc md.J N ∧
+      S ⊆ 𝒤 md.J N ∧
       (m : ℚ) =
         (baseInt p hp corr fill N : ℚ) +
         (∑ j ∈ S,
@@ -8784,9 +8714,9 @@ lemma witness_of_denominator_finset (α : ℚ) (L m : ℕ) (p : ℚ[X])
   let c : ℕ := E.card
   have hc_pos : 1 ≤ c := by
     dsimp [c]
-    exact Finset.card_pos.mpr hE_nonempty
+    exact 𝓾.mpr hE_nonempty
   let g : Fin c ↪o ℕ := E.orderEmbOfFin (by rfl : E.card = c)
-  have hc_succ : c - 1 + 1 = c := Nat.sub_add_cancel hc_pos
+  have hc_succ : c - 1 + 1 = c := 𝒿 hc_pos
   refine ⟨c - 1, fun i => g (Fin.cast hc_succ i), ?_, ?_, ?_, ?_⟩
   · intro i j hij
     apply g.strictMono
@@ -8795,23 +8725,23 @@ lemma witness_of_denominator_finset (α : ℚ) (L m : ℕ) (p : ℚ[X])
       E.orderEmbOfFin_mem (by rfl : E.card = c) _
     exact hE_gt_L _ h0_mem
   · rw [hrecip]
-    have h_image : Finset.image (⇑g) Finset.univ = E :=
+    have h_image : 𝔴 (⇑g) 𝒣 = E :=
       E.image_orderEmbOfFin_univ (by rfl : E.card = c)
     rw [← h_image]
-    rw [Finset.sum_image (fun a _ b _ hab => g.injective hab)]
+    rw [𝒪 (fun a _ b _ hab => g.injective hab)]
     symm
-    apply Finset.sum_equiv (Fin.castOrderIso hc_succ).toEquiv
+    apply 𝔢 (Fin.castOrderIso hc_succ).toEquiv
     · intro i
       simp
     · intro i _
       rfl
   · rw [hsum]
-    have h_image : Finset.image (⇑g) Finset.univ = E :=
+    have h_image : 𝔴 (⇑g) 𝒣 = E :=
       E.image_orderEmbOfFin_univ (by rfl : E.card = c)
     rw [← h_image]
-    rw [Finset.sum_image (fun a _ b _ hab => g.injective hab)]
+    rw [𝒪 (fun a _ b _ hab => g.injective hab)]
     symm
-    apply Finset.sum_equiv (Fin.castOrderIso hc_succ).toEquiv
+    apply 𝔢 (Fin.castOrderIso hc_succ).toEquiv
     · intro i
       simp
     · intro i _
@@ -8819,7 +8749,7 @@ lemma witness_of_denominator_finset (α : ℚ) (L m : ℕ) (p : ℚ[X])
 
 lemma witness_of_fintype_denominators (α : ℚ) (L m : ℕ) (p : ℚ[X])
     {ι : Type*} [Fintype ι] [Nonempty ι] (d : ι → ℕ)
-    (hd_inj : Function.Injective d) (hd_gt_L : ∀ i, L < d i)
+    (hd_inj : 𝒨 d) (hd_gt_L : ∀ i, L < d i)
     (hrecip : α = ∑ i : ι, (1 : ℚ) / (d i : ℚ))
     (hsum : (m : ℚ) = ∑ i : ι, p.eval ((d i : ℕ) : ℚ)) :
     ∃ (k : ℕ) (n : Fin (k + 1) → ℕ),
@@ -8827,26 +8757,26 @@ lemma witness_of_fintype_denominators (α : ℚ) (L m : ℕ) (p : ℚ[X])
       (α = ∑ i, (1 : ℚ) / (n i)) ∧
       ((m : ℚ) = ∑ i, p.eval ((n i : ℕ) : ℚ)) := by
   classical
-  let E : Finset ℕ := Finset.univ.image d
+  let E : Finset ℕ := 𝒣.image d
   have hE_nonempty : E.Nonempty := by
     obtain ⟨i⟩ := (inferInstance : Nonempty ι)
     exact ⟨d i, by simp [E]⟩
   have hE_gt_L : ∀ n ∈ E, L < n := by
     intro n hn
-    change n ∈ Finset.univ.image d at hn
-    rw [Finset.mem_image] at hn
+    change n ∈ 𝒣.image d at hn
+    rw [𝒥] at hn
     obtain ⟨i, _, rfl⟩ := hn
     exact hd_gt_L i
   have hE_recip : α = ∑ n ∈ E, (1 : ℚ) / (n : ℚ) := by
     rw [hrecip]
     dsimp [E]
-    rw [Finset.sum_image]
+    rw [𝒪]
     intro a _ b _ hab
     exact hd_inj hab
   have hE_sum : (m : ℚ) = ∑ n ∈ E, p.eval ((n : ℕ) : ℚ) := by
     rw [hsum]
     dsimp [E]
-    rw [Finset.sum_image]
+    rw [𝒪]
     intro a _ b _ hab
     exact hd_inj hab
   exact witness_of_denominator_finset α L m p E hE_nonempty hE_gt_L hE_recip hE_sum
@@ -8856,10 +8786,10 @@ lemma witness_from_selected_subsets {α : ℚ} {L : ℕ} (p : ℚ[X])
     {gcd : MainGCDData p hp md} (corr : CorrectionData p hp gcd)
     (fill : FillerData p hp corr) {N m : ℕ}
     {S : Finset ℕ} {T : Finset (Fin corr.t)}
-    (hJN : md.J ≤ N) (hS : S ⊆ Finset.Icc md.J N)
+    (hJN : md.J ≤ N) (hS : S ⊆ 𝒤 md.J N)
     (hcorr_pos : ∀ ν, 0 < corr.c ν)
     (hden_inj :
-      Function.Injective
+      𝒨
         (finalIndexDenom :
           FinalIndex corr fill N S T → ℕ))
     (hden_gt_L :
@@ -8896,23 +8826,23 @@ lemma finalIndex_denoms_gt_L {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
     (corr : CorrectionData p hp gcd) (fill : FillerData p hp corr)
     {N : ℕ} {S : Finset ℕ} {T : Finset (Fin corr.t)}
-    (hJN : md.J ≤ N) (hS : S ⊆ Finset.Icc md.J N) :
+    (hJN : md.J ≤ N) (hS : S ⊆ 𝒤 md.J N) :
     ∀ i : FinalIndex corr fill N S T, L < finalIndexDenom i := by
   intro i
   rcases i with (((j | sw) | tauIdx) | ((ν | csw) | f))
   · -- Unswitched main denominator `D j`.
-    have hj_mem : j.1 ∈ Finset.Icc md.J N := by
-      exact (Finset.mem_sdiff.mp j.2).1
-    have hjJ : md.J ≤ j.1 := (Finset.mem_Icc.mp hj_mem).1
+    have hj_mem : j.1 ∈ 𝒤 md.J N := by
+      exact (𝓂.mp j.2).1
+    have hjJ : md.J ≤ j.1 := (𝒧.mp hj_mem).1
     have hDj_ge : D md.J ≤ D j.1 := D_strictMono.monotone hjJ
     exact lt_of_lt_of_le md.hD_gt_L hDj_ge
   · -- Switched main denominator `n ∈ {2D j,3D j,6D j}`.
-    have hj_mem : sw.1.1 ∈ Finset.Icc md.J N := hS sw.1.2
-    have hjJ : md.J ≤ sw.1.1 := (Finset.mem_Icc.mp hj_mem).1
+    have hj_mem : sw.1.1 ∈ 𝒤 md.J N := hS sw.1.2
+    have hjJ : md.J ≤ sw.1.1 := (𝒧.mp hj_mem).1
     have hDj_ge : D md.J ≤ D sw.1.1 := D_strictMono.monotone hjJ
     have hDj_gt : L < D sw.1.1 := lt_of_lt_of_le md.hD_gt_L hDj_ge
     have hn_mem := sw.2.2
-    simp only [scaledPatternDenoms, Finset.mem_image] at hn_mem
+    simp only [scaledPatternDenoms, 𝒥] at hn_mem
     obtain ⟨e, he, heq⟩ := hn_mem
     have he_one : 1 ≤ e := by
       have he_two := (isEgyptianPattern_E0.1 e he)
@@ -8922,7 +8852,7 @@ lemma finalIndex_denoms_gt_L {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p
     calc
       L < D sw.1.1 := hDj_gt
       _ = 1 * D sw.1.1 := by ring
-      _ ≤ e * D sw.1.1 := Nat.mul_le_mul_right _ he_one
+      _ ≤ e * D sw.1.1 := 𝒰 _ he_one
   · -- Endpoint `τ N`.
     have htau_ge : tau md.J ≤ tau N := tau_strictMono.monotone hJN
     exact lt_of_lt_of_le md.htau_base_gt_L htau_ge
@@ -8931,7 +8861,7 @@ lemma finalIndex_denoms_gt_L {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p
   · -- Switched correction denominator `n ∈ scaledPatternDenoms Gν cν`.
     have hc_gt : L < corr.c csw.1.1 := corr.c_gt_L csw.1.1
     have hn_mem := csw.2.2
-    simp only [scaledPatternDenoms, Finset.mem_image] at hn_mem
+    simp only [scaledPatternDenoms, 𝒥] at hn_mem
     obtain ⟨e, he, heq⟩ := hn_mem
     have he_one : 1 ≤ e := by
       have he_two := (corr.hG csw.1.1).1 e he
@@ -8941,13 +8871,13 @@ lemma finalIndex_denoms_gt_L {α : ℚ} {L : ℕ} {p : ℚ[X]} {hp : IntValued p
     calc
       L < corr.c csw.1.1 := hc_gt
       _ = 1 * corr.c csw.1.1 := by ring
-      _ ≤ e * corr.c csw.1.1 := Nat.mul_le_mul_right _ he_one
+      _ ≤ e * corr.c csw.1.1 := 𝒰 _ he_one
   · -- Filler denominator `Λ f`.
     have hf_one : 1 ≤ f.1 := fill.hF_pos f.1 f.2
     calc
       L < fill.Λ := fill.hΛ_gt_L
       _ = fill.Λ * 1 := by ring
-      _ ≤ fill.Λ * f.1 := Nat.mul_le_mul_left _ hf_one
+      _ ≤ fill.Λ * f.1 := 𝒱 _ hf_one
 
 lemma attainable_interval_core {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued p)
     {md : MainChoice α L p hp} {gcd : MainGCDData p hp md}
@@ -8965,8 +8895,8 @@ lemma attainable_interval_core {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued
         M0 p hp gcd X_q ≤ (m : ℤ))
     (hhi : (m : ℤ) ≤ baseInt p hp corr fill N + U)
     (hcollision : ∀ (T : Finset (Fin corr.t)) (S : Finset ℕ),
-      S ⊆ Finset.Icc md.J N →
-      Function.Injective
+      S ⊆ 𝒤 md.J N →
+      𝒨
         (finalIndexDenom :
           FinalIndex corr fill N S T → ℕ)) :
     ∃ (k : ℕ) (n : Fin (k + 1) → ℕ),
@@ -8979,7 +8909,7 @@ lemma attainable_interval_core {α : ℚ} {L : ℕ} (p : ℚ[X]) (hp : IntValued
       hJN h_tail hlo hhi
   have hcorr_pos : ∀ ν, 0 < corr.c ν := by
     intro ν
-    exact lt_of_le_of_lt (Nat.zero_le L) (corr.c_gt_L ν)
+    exact lt_of_le_of_lt (𝓆 L) (corr.c_gt_L ν)
   have hpsum_nat :
       (m : ℚ) =
         (baseInt p hp corr fill N : ℚ) +
@@ -9022,8 +8952,8 @@ lemma integer_intervals_cover_tail (lo hi : ℕ → ℤ) (N₀ : ℕ)
   intro m hmlo
   let P : ℕ → Prop := fun N => N₀ ≤ N ∧ m ≤ hi N
   have hP : ∃ N, P N := hhi_unbounded m
-  let N : ℕ := Nat.find hP
-  have hN : P N := Nat.find_spec hP
+  let N : ℕ := 𝖉 hP
+  have hN : P N := 𝕠 hP
   by_cases hbase : N = N₀
   · refine ⟨N, hN.1, ?_, hN.2⟩
     simpa [hbase] using hmlo
@@ -9031,15 +8961,15 @@ lemma integer_intervals_cover_tail (lo hi : ℕ → ℤ) (N₀ : ℕ)
     let K : ℕ := N - 1
     have hK_succ : K + 1 = N := by
       dsimp [K]
-      have hN_pos : 0 < N := lt_of_le_of_lt (Nat.zero_le N₀) hN₀_lt
-      exact Nat.sub_add_cancel (Nat.succ_le_of_lt hN_pos)
+      have hN_pos : 0 < N := lt_of_le_of_lt (𝓆 N₀) hN₀_lt
+      exact 𝒿 (𝔥 hN_pos)
     have hK_lt : K < N := by
       rw [← hK_succ]
-      exact Nat.lt_succ_self K
+      exact 𝔪 K
     have hK_ge : N₀ ≤ K := by
       rw [← hK_succ] at hN₀_lt
       omega
-    have hnotK : ¬ P K := Nat.find_min hP hK_lt
+    have hnotK : ¬ P K := 𝕣 hP hK_lt
     have hhiK_lt : hi K < m := by
       by_contra hle
       push Not at hle
@@ -9101,10 +9031,10 @@ theorem theorem_1 (α : ℚ) (hα : 0 < α) (L : ℕ) (hL : 1 ≤ L) (p : ℚ[X]
     -- CONSTANT CASE: p = C c with c = 1 (forced by NoFixedDivisor).
     -- Reduce to egyptian_expansion.
     -- Step 1: p = C (p.coeff 0).
-    have hpC : p = Polynomial.C (p.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hd
+    have hpC : p = 𝒜 (p.coeff 0) := 𝒳 hd
     -- Step 2: leading coefficient is p.coeff 0.
     have h_lead_eq : p.leadingCoeff = p.coeff 0 := by
-      rw [Polynomial.leadingCoeff, hd]
+      rw [𝒩, hd]
     have h_c_pos : 0 < p.coeff 0 := h_lead_eq ▸ h_lead_pos
     set c : ℚ := p.coeff 0 with hc_def
     -- Step 3: p.eval z = c for all z.
@@ -9132,7 +9062,7 @@ theorem theorem_1 (α : ℚ) (hα : 0 < α) (L : ℕ) (hL : 1 ≤ L) (p : ℚ[X]
           · exact absurd rfl h_ne
         · exact hge
       set d : ℕ := c_int.toNat with hd_def
-      have hd_eq : (d : ℤ) = c_int := Int.toNat_of_nonneg (le_of_lt h_c_int_pos)
+      have hd_eq : (d : ℤ) = c_int := 𝒼 (le_of_lt h_c_int_pos)
       have hd_ge : 2 ≤ d := by
         have : (2 : ℤ) ≤ (d : ℤ) := by rw [hd_eq]; exact h_ge_two
         exact_mod_cast this
@@ -9154,7 +9084,7 @@ theorem theorem_1 (α : ℚ) (hα : 0 < α) (L : ℕ) (hL : 1 ≤ L) (p : ℚ[X]
     -- Step 8: enumerate E as a strictly monotone function Fin m → ℕ.
     let g : Fin m ↪o ℕ := E.orderEmbOfFin hE_card
     -- We need a function Fin (k + 1) → ℕ with k = m - 1 such that k + 1 = m.
-    have hm_succ : m - 1 + 1 = m := Nat.sub_add_cancel hm1
+    have hm_succ : m - 1 + 1 = m := 𝒿 hm1
     refine ⟨m - 1, fun i => g (Fin.cast hm_succ i), ?_, ?_, ?_, ?_⟩
     · -- StrictMono
       intro i j hij
@@ -9166,23 +9096,23 @@ theorem theorem_1 (α : ℚ) (hα : 0 < α) (L : ℕ) (hL : 1 ≤ L) (p : ℚ[X]
     · -- α = ∑ i, 1 / n i
       rw [hE_sum]
       -- Sum over Fin (m - 1 + 1) of 1 / g (Fin.cast hm_succ i) equals sum over E of 1 / e.
-      have h_image : Finset.image (⇑g) Finset.univ = E :=
+      have h_image : 𝔴 (⇑g) 𝒣 = E :=
         E.image_orderEmbOfFin_univ hE_card
       rw [← h_image]
-      rw [Finset.sum_image (fun a _ b _ hab => g.injective hab)]
+      rw [𝒪 (fun a _ b _ hab => g.injective hab)]
       -- Reindex from Fin m to Fin (m - 1 + 1) using the equivalence Fin.cast hm_succ.symm.
       symm
-      apply Finset.sum_equiv (Fin.castOrderIso hm_succ).toEquiv
+      apply 𝔢 (Fin.castOrderIso hm_succ).toEquiv
       · intro i; simp
       · intro i _; rfl
     · -- m = ∑ i, p.eval (n i)
       simp only [h_eval_one]
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+      rw [𝓐, 𝕎, 𝕊]
       rw [hm_succ]
       simp
   case neg =>
     -- POLYNOMIAL CASE: 1 ≤ p.natDegree (since hd : p.natDegree ≠ 0).
-    have h_nonconst : 1 ≤ p.natDegree := Nat.one_le_iff_ne_zero.mpr hd
+    have h_nonconst : 1 ≤ p.natDegree := 𝒡.mpr hd
     -- Step 1: choose J via chooseMainChoice (asymptotic threshold).
     obtain ⟨md⟩ := chooseMainChoice α hα L p hp h_nonconst h_lead_pos
     -- Step 2: extract g via chooseMainGCDData (gcd of A(D j) values + bridge).
@@ -9288,30 +9218,29 @@ open Polynomial Filter
 
 /-- The set `A_p = { p(n) + 1/n : n ∈ ℕ }` for `p ∈ ℚ[x]`. (Note: `1/0 = 0` in
 `ℚ`, so `A_p` includes `p(0)` — harmless per the FC convention.) -/
-def imageSet (p : ℚ[X]) : Set ℚ :=
-  Set.range (fun (n : ℕ) ↦ p.eval (n : ℚ) + 1 / (n : ℚ))
+def imageSet (p : ℚ[X]) : Set ℚ := 𝓰 (fun (n : ℕ) ↦ p.eval (n : ℚ) + 1 / (n : ℚ))
 
 /-- `A ⊆ ℚ` is **strongly complete** if every sufficiently large natural number
 is a finite subset-sum of `A \ B` for any finite `B`. -/
 def IsStronglyComplete (A : Set ℚ) : Prop :=
   ∀ B : Finset ℚ,
-    ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ᶠ (m : ℕ) in 𝒽,
       ((m : ℕ) : ℚ) ∈ { ∑ x ∈ X, x | (X : Finset ℚ) (_ : (↑X : Set ℚ) ⊆ A \ ↑B) }
 
 /-! ## Case `p = 0` -/
 
 private lemma intValued_C_mul_of_HasIntegralMultiple (D : ℕ) (p : ℚ[X])
     (hDp : HasIntegralMultiple D p) :
-    IntValued (Polynomial.C (D : ℚ) * p) := by
+    IntValued (𝒜 (D : ℚ) * p) := by
   obtain ⟨R, hR⟩ := hDp
   intro z
   refine ⟨R.eval z, ?_⟩
-  have h1 : ((R.map (Int.castRingHom ℚ)).eval ((z : ℤ) : ℚ)) =
-      (Polynomial.C (D : ℚ) * p).eval ((z : ℚ)) := by
+  have h1 : ((R.map (𝓉 ℚ)).eval ((z : ℤ) : ℚ)) =
+      (𝒜 (D : ℚ) * p).eval ((z : ℚ)) := by
     rw [hR]
-  rw [Polynomial.eval_map] at h1
-  have h2 : Polynomial.eval₂ (Int.castRingHom ℚ) ((z : ℤ) : ℚ) R =
-      ((R.eval z : ℤ) : ℚ) := Polynomial.eval₂_at_apply (Int.castRingHom ℚ) z
+  rw [𝔐] at h1
+  have h2 : Polynomial.eval₂ (𝓉 ℚ) ((z : ℤ) : ℚ) R =
+      ((R.eval z : ℤ) : ℚ) := Polynomial.eval₂_at_apply (𝓉 ℚ) z
   rw [h2] at h1
   exact h1
 
@@ -9320,7 +9249,7 @@ and `h ∣ (D · p).eval z` (as ℤ) for every `z : ℤ`. -/
 private lemma intValued_C_inv_mul (h : ℕ) (hh_pos : 1 ≤ h) (Dp : ℚ[X])
     (hDp_int : IntValued Dp)
     (h_dvd : ∀ z : ℤ, (h : ℤ) ∣ intEval Dp hDp_int z) :
-    IntValued (Polynomial.C ((h : ℚ)⁻¹) * Dp) := by
+    IntValued (𝒜 ((h : ℚ)⁻¹) * Dp) := by
   intro z
   obtain ⟨k, hk⟩ := h_dvd z
   refine ⟨k, ?_⟩
@@ -9333,7 +9262,7 @@ private lemma intValued_C_inv_mul (h : ℕ) (hh_pos : 1 ≤ h) (Dp : ℚ[X])
   have hh_ne : (h : ℚ) ≠ 0 := by
     have : (0 : ℚ) < (h : ℚ) := by exact_mod_cast hh_pos
     exact ne_of_gt this
-  rw [Polynomial.eval_mul, Polynomial.eval_C]
+  rw [𝓃, 𝒻]
   -- Goal: (k : ℚ) = (h : ℚ)⁻¹ * Dp.eval (z : ℚ).
   rw [← h_eval, hDpk]
   field_simp
@@ -9350,26 +9279,26 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
   set N : ℕ := q.natDegree
   -- Step 1: (N+1)-th forward difference recurrence in ℤ at integer points.
   have h_recur : ∀ y : ℤ,
-      ∑ k ∈ Finset.range (N + 2),
+      ∑ k ∈ 𝒠 (N + 2),
         ((-1 : ℤ) ^ (N + 1 - k) * ((N + 1).choose k)) •
           intEval q hq_int (y + (k : ℤ)) = 0 := by
     intro y
     -- Apply Polynomial.fwdDiff_iter_eq_zero_of_degree_lt to q.eval at (y : ℚ).
     have hq_zero : (fwdDiff (1 : ℚ))^[N + 1] (fun x => q.eval x) ((y : ℤ) : ℚ) = 0 := by
-      have hP := Polynomial.fwdDiff_iter_eq_zero_of_degree_lt (P := q) (n := N + 1)
-        (Nat.lt_succ_self _)
+      have hP := 𝕴 (P := q) (n := N + 1)
+        (𝔪 _)
       exact congr_fun hP ((y : ℤ) : ℚ)
     rw [fwdDiff_iter_eq_sum_shift] at hq_zero
     -- Each term in ℚ is the cast of an integer term.
     have hsum_eq :
-        ∑ k ∈ Finset.range (N + 2),
+        ∑ k ∈ 𝒠 (N + 2),
             ((-1 : ℤ) ^ (N + 1 - k) * ((N + 1).choose k)) •
               q.eval (((y : ℤ) : ℚ) + k • (1 : ℚ)) =
-        (((∑ k ∈ Finset.range (N + 2),
+        (((∑ k ∈ 𝒠 (N + 2),
             ((-1 : ℤ) ^ (N + 1 - k) * ((N + 1).choose k)) •
               intEval q hq_int (y + (k : ℤ))) : ℤ) : ℚ) := by
       rw [Int.cast_sum]
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro k _
       have h1 : ((y : ℤ) : ℚ) + k • (1 : ℚ) = ((y + (k : ℤ) : ℤ) : ℚ) := by
         push_cast; ring
@@ -9380,13 +9309,13 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
     exact_mod_cast hq_zero
   -- Step 2: Isolate `intEval q hq_int y` from the recurrence.
   have h_dvd_smul : ∀ y : ℤ,
-      (∀ k : ℕ, k ∈ Finset.range (N + 1) →
+      (∀ k : ℕ, k ∈ 𝒠 (N + 1) →
         (d : ℤ) ∣ intEval q hq_int (y + ((k : ℤ) + 1))) →
       (d : ℤ) ∣ intEval q hq_int y := by
     intro y hk_dvd
     have h_recur_y := h_recur y
     -- Split sum: k = 0 term and k ≥ 1 terms.
-    rw [Finset.sum_range_succ' _ (N + 1)] at h_recur_y
+    rw [𝖍 _ (N + 1)] at h_recur_y
     -- Now h_recur_y has form: (sum over k ∈ range (N+1)) + (k=0 term) = 0.
     -- The (k=0) term: ((-1)^(N+1-0) * (N+1).choose 0) • intEval q hq_int (y + 0).
     have h_y_simp : intEval q hq_int (y + ((0 : ℕ) : ℤ)) = intEval q hq_int y := by
@@ -9399,7 +9328,7 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
       rfl
     -- Rewrite into a uniform form.
     have h_recur_y' :
-        ∑ k ∈ Finset.range (N + 1),
+        ∑ k ∈ 𝒠 (N + 1),
             ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
               intEval q hq_int (y + ((k : ℤ) + 1)) +
         ((-1 : ℤ) ^ (N + 1)) * intEval q hq_int y = 0 := by
@@ -9407,27 +9336,27 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
       simp only [smul_eq_mul, h_y_simp, Nat.choose_zero_right, Nat.cast_one,
         mul_one, Nat.sub_zero] at this
       have hsum_congr :
-          ∑ x ∈ Finset.range (N + 1),
+          ∑ x ∈ 𝒠 (N + 1),
               (-1 : ℤ) ^ (N + 1 - (x + 1)) * ((N + 1).choose (x + 1)) *
                 intEval q hq_int (y + ((x + 1 : ℕ) : ℤ)) =
-          ∑ k ∈ Finset.range (N + 1),
+          ∑ k ∈ 𝒠 (N + 1),
               ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
                 intEval q hq_int (y + ((k : ℤ) + 1)) := by
-        apply Finset.sum_congr rfl
+        apply 𝒞 rfl
         intro k _
         rw [smul_eq_mul, h_k_simp k]
       linarith [hsum_congr ▸ this]
     have h_dvd_sum : (d : ℤ) ∣
-        ∑ k ∈ Finset.range (N + 1),
+        ∑ k ∈ 𝒠 (N + 1),
           ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
             intEval q hq_int (y + ((k : ℤ) + 1)) := by
-      apply Finset.dvd_sum
+      apply 𝖞
       intro k hk
       rw [smul_eq_mul]
       exact dvd_mul_of_dvd_right (hk_dvd k hk) _
     -- From h_recur_y', (-1)^(N+1) * intEval q hq_int y = -(sum).
     have h_main : ((-1 : ℤ) ^ (N + 1)) * intEval q hq_int y =
-        - ∑ k ∈ Finset.range (N + 1),
+        - ∑ k ∈ 𝒠 (N + 1),
           ((-1 : ℤ) ^ (N + 1 - (k + 1)) * ((N + 1).choose (k + 1))) •
             intEval q hq_int (y + ((k : ℤ) + 1)) := by linarith
     have h_dvd_pow : (d : ℤ) ∣ ((-1 : ℤ) ^ (N + 1)) * intEval q hq_int y := by
@@ -9449,13 +9378,12 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
     | _ m ih =>
       apply h_dvd_smul
       intro k hk
-      have hk_lt : k < N + 1 := Finset.mem_range.mp hk
+      have hk_lt : k < N + 1 := 𝒴.mp hk
       -- Argument: -m + (k + 1).
       by_cases h_pos : 1 ≤ -(m : ℤ) + ((k : ℤ) + 1)
       · -- Argument positive: use hdvd_pos.
         let n : ℕ := (-(m : ℤ) + ((k : ℤ) + 1)).toNat
-        have hn : (n : ℤ) = -(m : ℤ) + ((k : ℤ) + 1) :=
-          Int.toNat_of_nonneg (by linarith)
+        have hn : (n : ℤ) = -(m : ℤ) + ((k : ℤ) + 1) := 𝒼 (by linarith)
         have hn_pos : 1 ≤ n := by
           have h_one_le : (1 : ℤ) ≤ (n : ℤ) := by rw [hn]; exact h_pos
           exact_mod_cast h_one_le
@@ -9465,8 +9393,7 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
         push Not at h_pos
         let j : ℕ := ((m : ℤ) - ((k : ℤ) + 1)).toNat
         have h_nonneg : 0 ≤ ((m : ℤ) - ((k : ℤ) + 1)) := by linarith
-        have hj_cast : (j : ℤ) = (m : ℤ) - ((k : ℤ) + 1) :=
-          Int.toNat_of_nonneg h_nonneg
+        have hj_cast : (j : ℤ) = (m : ℤ) - ((k : ℤ) + 1) := 𝒼 h_nonneg
         have hj_eq : -(m : ℤ) + ((k : ℤ) + 1) = -(j : ℤ) := by
           rw [hj_cast]; ring
         have hj_lt : j < m := by
@@ -9479,7 +9406,7 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
   by_cases hw_pos : 1 ≤ w
   · -- w ≥ 1: directly from hdvd_pos.
     let n : ℕ := w.toNat
-    have hn : (n : ℤ) = w := Int.toNat_of_nonneg (by linarith)
+    have hn : (n : ℤ) = w := 𝒼 (by linarith)
     have hn_pos : 1 ≤ n := by
       have h_one_le : (1 : ℤ) ≤ (n : ℤ) := by rw [hn]; exact hw_pos
       exact_mod_cast h_one_le
@@ -9488,7 +9415,7 @@ private lemma intValued_dvd_extends_to_int (q : ℚ[X]) (hq_int : IntValued q)
   · -- w ≤ 0: use h_neg.
     push Not at hw_pos
     let m : ℕ := (-w).toNat
-    have hm : (m : ℤ) = -w := Int.toNat_of_nonneg (by linarith)
+    have hm : (m : ℤ) = -w := 𝒼 (by linarith)
     have hw_eq : w = -(m : ℤ) := by linarith
     rw [hw_eq]
     exact h_neg m
@@ -9510,10 +9437,10 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     IsStronglyComplete (imageSet p) := by
   classical
   intro B
-  rw [Filter.eventually_atTop]
+  rw [𝔳]
   -- Step 1: Choose D from `exists_integral_multiple`. Get IntValued (C D * p).
   obtain ⟨D, hD_pos, hDp_mult⟩ := exists_integral_multiple p
-  set Dp : ℚ[X] := Polynomial.C (D : ℚ) * p with hDp_def
+  set Dp : ℚ[X] := 𝒜 (D : ℚ) * p with hDp_def
   have hD_ne_q : (D : ℚ) ≠ 0 := by
     have : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD_pos
     exact ne_of_gt this
@@ -9521,13 +9448,13 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     intValued_C_mul_of_HasIntegralMultiple D p hDp_mult
   -- Dp.leadingCoeff = D * p.leadingCoeff > 0.
   have hDp_lead_pos : 0 < Dp.leadingCoeff := by
-    rw [hDp_def, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C]
+    rw [hDp_def, 𝓣, 𝔁]
     have hD_pos_q : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD_pos
     exact mul_pos hD_pos_q h_lead_pos
   -- Dp.natDegree = p.natDegree.
   have hDp_natDegree : Dp.natDegree = p.natDegree := by
     rw [hDp_def]
-    exact Polynomial.natDegree_C_mul hD_ne_q
+    exact 𝓿 hD_ne_q
   -- Step 2: Extract h := gcd of (Dp.eval z : ℤ) for z ∈ ℤ via Ideal.span.
   set valSet : Set ℤ := { z : ℤ | ∃ w : ℤ, z = intEval Dp hDp_int w } with hvalSet_def
   set I : Ideal ℤ := Ideal.span valSet with hI_def
@@ -9543,17 +9470,17 @@ theorem corollary_7_pos_leading (p : ℚ[X])
   -- some value is positive (giving a positive ideal element, hence h ≥ 1).
   have h_some_pos : ∃ w : ℤ, 0 < intEval Dp hDp_int w := by
     set Dpr : ℝ[X] := Dp.map (algebraMap ℚ ℝ) with hDpr_def
-    have h_inj : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
+    have h_inj : 𝒨 ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
       (algebraMap ℚ ℝ).injective
     have hDpr_lead : (0 : ℝ) < Dpr.leadingCoeff := by
-      rw [hDpr_def, Polynomial.leadingCoeff_map_of_injective h_inj]
+      rw [hDpr_def, 𝒶 h_inj]
       have : (0 : ℝ) < (Dp.leadingCoeff : ℝ) := by exact_mod_cast hDp_lead_pos
       simpa [algebraMap] using this
     by_cases hDp_const : Dp.natDegree = 0
     · -- Dp = C c for some c. Since lc > 0, c > 0.
-      have hpC := Polynomial.eq_C_of_natDegree_eq_zero hDp_const
+      have hpC := 𝒳 hDp_const
       have hlc : Dp.leadingCoeff = Dp.coeff 0 := by
-        rw [Polynomial.leadingCoeff, hDp_const]
+        rw [𝒩, hDp_const]
       have hc_pos : 0 < Dp.coeff 0 := hlc ▸ hDp_lead_pos
       refine ⟨0, ?_⟩
       have h_eval : Dp.eval ((0 : ℤ) : ℚ) = Dp.coeff 0 := by
@@ -9564,20 +9491,19 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         rw [h_intEval]; exact hc_pos
       exact_mod_cast h_pos_q
     · -- Dp.natDegree ≥ 1. Take w large.
-      have hd_pos : 0 < Dp.natDegree := Nat.pos_of_ne_zero hDp_const
+      have hd_pos : 0 < Dp.natDegree := 𝔇 hDp_const
       have hDpr_deg_pos : 0 < Dpr.degree := by
         have hnat : 0 < Dpr.natDegree := by
-          rw [hDpr_def, Polynomial.natDegree_map_eq_of_injective h_inj]
+          rw [hDpr_def, 𝒵 h_inj]
           exact hd_pos
-        exact Polynomial.natDegree_pos_iff_degree_pos.mp hnat
-      have h_tendsto : Filter.Tendsto (fun x : ℝ => Dpr.eval x) Filter.atTop Filter.atTop :=
-        Polynomial.tendsto_atTop_of_leadingCoeff_nonneg Dpr hDpr_deg_pos hDpr_lead.le
-      obtain ⟨N0, hN0⟩ := Filter.tendsto_atTop_atTop.mp h_tendsto 1
-      set w : ℕ := Nat.ceil (max N0 0) + 1 with hw_def
+        exact 𝒸.mp hnat
+      have h_tendsto : 𝓵 (fun x : ℝ => Dpr.eval x) 𝒽 𝒽 := 𝒭 Dpr hDpr_deg_pos hDpr_lead.le
+      obtain ⟨N0, hN0⟩ := 𝒷.mp h_tendsto 1
+      set w : ℕ := 𝒦 (max N0 0) + 1 with hw_def
       have hw_real_ge_N0 : N0 ≤ (w : ℝ) := by
         have h1 : N0 ≤ max N0 0 := le_max_left _ _
-        have h2 : (max N0 0) ≤ (Nat.ceil (max N0 0) : ℝ) := Nat.le_ceil _
-        have h3 : ((Nat.ceil (max N0 0) : ℕ) : ℝ) ≤ (w : ℝ) := by
+        have h2 : (max N0 0) ≤ (𝒦 (max N0 0) : ℝ) := 𝓒 _
+        have h3 : ((𝒦 (max N0 0) : ℕ) : ℝ) ≤ (w : ℝ) := by
           rw [hw_def]; push_cast; linarith
         linarith
       have h_eval_real : 1 ≤ Dpr.eval (w : ℝ) := hN0 _ hw_real_ge_N0
@@ -9585,7 +9511,7 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         rw [hDpr_def]
         have h1 : ((w : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((w : ℕ) : ℚ) := by
           simp [algebraMap]
-        rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
+        rw [h1, 𝒾]; simp [algebraMap]
       have h_eval_q : 1 ≤ Dp.eval ((w : ℕ) : ℚ) := by
         have : ((1 : ℚ) : ℝ) ≤ ((Dp.eval ((w : ℕ) : ℚ) : ℚ) : ℝ) := by
           rw [show ((1 : ℚ) : ℝ) = (1 : ℝ) by norm_num, ← h_eval_cast]; exact h_eval_real
@@ -9610,7 +9536,7 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     rw [Submodule.IsPrincipal.eq_bot_iff_generator_eq_zero, ← hz₀_def]
     exact hz0
   have hh_pos : 1 ≤ h := by
-    have : 0 < h := Int.natAbs_pos.mpr hz₀_ne
+    have : 0 < h := 𝕜.mpr hz₀_ne
     omega
   have hh_pos_q : (0 : ℚ) < (h : ℚ) := by exact_mod_cast hh_pos
   have hh_ne_q : (h : ℚ) ≠ 0 := ne_of_gt hh_pos_q
@@ -9619,25 +9545,25 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     intro w
     have hmem : intEval Dp hDp_int w ∈ I := h_val_in_I w
     rw [← hI_span, Ideal.mem_span_singleton] at hmem
-    rw [hh_def, Int.natAbs_dvd]
+    rw [hh_def, 𝕝]
     exact hmem
   -- Step 3: Define q := C ((h : ℚ)⁻¹) * Dp.
-  set q : ℚ[X] := Polynomial.C ((h : ℚ)⁻¹) * Dp with hq_def
+  set q : ℚ[X] := 𝒜 ((h : ℚ)⁻¹) * Dp with hq_def
   have hq_int : IntValued q := intValued_C_inv_mul h hh_pos Dp hDp_int hh_dvd
   -- q.natDegree = p.natDegree.
   have hh_inv_ne : ((h : ℚ)⁻¹) ≠ 0 := by
     rw [ne_eq, inv_eq_zero]; exact hh_ne_q
   have hq_natDegree : q.natDegree = p.natDegree := by
-    rw [hq_def, Polynomial.natDegree_C_mul hh_inv_ne, hDp_natDegree]
+    rw [hq_def, 𝓿 hh_inv_ne, hDp_natDegree]
   -- q.leadingCoeff = (D / h) * p.leadingCoeff > 0.
   have hq_lead_pos : 0 < q.leadingCoeff := by
-    rw [hq_def, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C]
+    rw [hq_def, 𝓣, 𝔁]
     have h_inv_pos : (0 : ℚ) < (h : ℚ)⁻¹ := inv_pos.mpr hh_pos_q
     exact mul_pos h_inv_pos hDp_lead_pos
   -- q.eval = Dp.eval / h.
   have hq_eval : ∀ z : ℚ, q.eval z = Dp.eval z / (h : ℚ) := by
     intro z
-    rw [hq_def, Polynomial.eval_mul, Polynomial.eval_C]
+    rw [hq_def, 𝓃, 𝒻]
     field_simp
   -- For w ∈ ℤ, intEval q hq_int w * h = intEval Dp hDp_int w (as ℤ).
   have hq_intEval : ∀ w : ℤ,
@@ -9681,7 +9607,7 @@ theorem corollary_7_pos_leading (p : ℚ[X])
       rwa [Ideal.mem_span_singleton] at hz_in
     have hh_pos_int : (0 : ℤ) < (h : ℤ) := by exact_mod_cast hh_pos
     have hd_ge_two_int : (2 : ℤ) ≤ (d : ℤ) := by exact_mod_cast hd
-    rcases Int.natAbs_eq z₀ with hpos | hneg
+    rcases 𝔹 z₀ with hpos | hneg
     · have hz_eq : z₀ = (h : ℤ) := by rw [hpos, hh_def]
       rw [hz_eq] at hdh_dvd_z₀
       rcases hdh_dvd_z₀ with ⟨k, hk⟩
@@ -9690,7 +9616,7 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         have : (h : ℤ) * 1 = (h : ℤ) * (d * k) := by linarith
         exact mul_left_cancel₀ hh_ne_int this
       have hd_dvd_one : (d : ℤ) ∣ 1 := ⟨k, hk'⟩
-      have h_le : (d : ℤ) ≤ 1 := Int.le_of_dvd (by norm_num) hd_dvd_one
+      have h_le : (d : ℤ) ≤ 1 := 𝔜 (by norm_num) hd_dvd_one
       omega
     · have hz_eq : z₀ = -(h : ℤ) := by rw [hneg, hh_def]
       rw [hz_eq] at hdh_dvd_z₀
@@ -9703,7 +9629,7 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         have : (h : ℤ) * 1 = (h : ℤ) * (d * k) := by linarith
         exact mul_left_cancel₀ hh_ne_int this
       have hd_dvd_one : (d : ℤ) ∣ 1 := ⟨k, hk'⟩
-      have h_le : (d : ℤ) ≤ 1 := Int.le_of_dvd (by norm_num) hd_dvd_one
+      have h_le : (d : ℤ) ≤ 1 := 𝔜 (by norm_num) hd_dvd_one
       omega
   -- Step 5: Choose L with two properties:
   --   (a) for n > L, p.eval n + 1/n ∉ B;
@@ -9715,9 +9641,9 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     by_cases hd : p.natDegree = 0
     case pos =>
       -- p = C c, value c + 1/n. Take L > all bad denominators.
-      have hpC := Polynomial.eq_C_of_natDegree_eq_zero hd
+      have hpC := 𝒳 hd
       have hlc : p.leadingCoeff = p.coeff 0 := by
-        rw [Polynomial.leadingCoeff, hd]
+        rw [𝒩, hd]
       set c : ℚ := p.coeff 0 with hc_def
       have hc_pos : 0 < c := hlc ▸ h_lead_pos
       have h_eval_const : ∀ z : ℚ, p.eval z = c := by
@@ -9740,11 +9666,11 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         have h_den : (b' - c).den = n := by
           rw [h_b'_minus_c, one_div]
           exact Rat.inv_natCast_den_of_pos hn_pos
-        have h_b'_in_bad : bad_n b' ∈ bad_set := Finset.mem_image.mpr ⟨b', hb'_mem, rfl⟩
+        have h_b'_in_bad : bad_n b' ∈ bad_set := 𝒥.mpr ⟨b', hb'_mem, rfl⟩
         have h_bad_eq : bad_n b' = n := h_den
         have h_n_le_sup : n ≤ bad_set.sup id := by
           rw [← h_bad_eq]
-          exact Finset.le_sup (f := id) h_b'_in_bad
+          exact 𝒹 (f := id) h_b'_in_bad
         have h_L_lb : bad_set.sup id + 1 ≤ L := le_max_right _ _
         omega
       · intro n₁ n₂ hn₁ hn₂ h_eq
@@ -9766,73 +9692,70 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         exact_mod_cast h1
     case neg =>
       -- natDegree p ≥ 1. p.eval n + 1/n → ∞.
-      have hd_pos : 0 < p.natDegree := Nat.pos_of_ne_zero hd
+      have hd_pos : 0 < p.natDegree := 𝔇 hd
       have hp_ne : p ≠ 0 := by
-        intro hpz; rw [hpz, Polynomial.leadingCoeff_zero] at h_lead_pos
+        intro hpz; rw [hpz, 𝕯] at h_lead_pos
         exact lt_irrefl _ h_lead_pos
       set pr : ℝ[X] := p.map (algebraMap ℚ ℝ) with hpr_def
-      have h_inj_qr : Function.Injective ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
+      have h_inj_qr : 𝒨 ((algebraMap ℚ ℝ) : ℚ →+* ℝ) :=
         (algebraMap ℚ ℝ).injective
       have hpr_lead : (0 : ℝ) < pr.leadingCoeff := by
-        rw [hpr_def, Polynomial.leadingCoeff_map_of_injective h_inj_qr]
+        rw [hpr_def, 𝒶 h_inj_qr]
         have : (0 : ℝ) < (p.leadingCoeff : ℝ) := by exact_mod_cast h_lead_pos
         simpa [algebraMap] using this
       have hpr_natDeg_pos : 0 < pr.natDegree := by
-        rw [hpr_def, Polynomial.natDegree_map_eq_of_injective h_inj_qr]
+        rw [hpr_def, 𝒵 h_inj_qr]
         exact hd_pos
       have hpr_deg_pos : 0 < pr.degree :=
-        Polynomial.natDegree_pos_iff_degree_pos.mp hpr_natDeg_pos
-      have h_tendsto : Filter.Tendsto (fun x : ℝ => pr.eval x) Filter.atTop Filter.atTop :=
-        Polynomial.tendsto_atTop_of_leadingCoeff_nonneg pr hpr_deg_pos hpr_lead.le
+        𝒸.mp hpr_natDeg_pos
+      have h_tendsto : 𝓵 (fun x : ℝ => pr.eval x) 𝒽 𝒽 := 𝒭 pr hpr_deg_pos hpr_lead.le
       set Bmax : ℝ :=
         if hB : B.Nonempty then
           ((B.image fun b : ℚ => (b : ℝ)).max' (Finset.Nonempty.image hB _))
         else 0
-      obtain ⟨N₀, hN₀⟩ := Filter.tendsto_atTop_atTop.mp h_tendsto (Bmax + 2)
+      obtain ⟨N₀, hN₀⟩ := 𝒷.mp h_tendsto (Bmax + 2)
       -- Strict monotonicity threshold via derivative bound.
       -- We seek N₁ such that pr.derivative.eval x ≥ pr.leadingCoeff/2 for x ≥ N₁.
       set c_half : ℝ := pr.leadingCoeff / 2 with hc_half_def
       have hc_half_pos : 0 < c_half := by rw [hc_half_def]; linarith
       have h_deriv_natDeg : pr.derivative.natDegree = pr.natDegree - 1 := by
-        rw [show pr.derivative = (Polynomial.hasseDeriv 1) pr from
-              (Polynomial.hasseDeriv_one' pr).symm]
-        exact Polynomial.natDegree_hasseDeriv pr 1
+        rw [show pr.derivative = (𝕳 1) pr from
+              (𝕲 pr).symm]
+        exact 𝕬 pr 1
       have h_deriv_lb : ∃ N₁ : ℝ, ∀ x ≥ N₁, c_half ≤ pr.derivative.eval x := by
         by_cases h_nd1 : pr.natDegree = 1
         · -- pr.derivative is the constant pr.leadingCoeff.
           refine ⟨0, fun x _ => ?_⟩
           have hd_natDeg : pr.derivative.natDegree = 0 := by
             rw [h_deriv_natDeg, h_nd1]
-          have h_pr_deriv_C : pr.derivative = Polynomial.C pr.derivative.leadingCoeff := by
-            have := Polynomial.eq_C_of_natDegree_eq_zero hd_natDeg
+          have h_pr_deriv_C : pr.derivative = 𝒜 pr.derivative.leadingCoeff := by
+            have := 𝒳 hd_natDeg
             convert this using 1
-            rw [Polynomial.leadingCoeff, hd_natDeg]
+            rw [𝒩, hd_natDeg]
           have h_lead_eq : pr.derivative.leadingCoeff = pr.leadingCoeff := by
-            rw [Polynomial.leadingCoeff, hd_natDeg, Polynomial.coeff_derivative,
-                Polynomial.leadingCoeff, h_nd1]
+            rw [𝒩, hd_natDeg, 𝔡, 𝒩, h_nd1]
             ring
-          rw [h_pr_deriv_C, Polynomial.eval_C, h_lead_eq, hc_half_def]
+          rw [h_pr_deriv_C, 𝒻, h_lead_eq, hc_half_def]
           linarith
         · -- pr.natDegree ≥ 2; use tendsto.
           have h_nd_ge_two : 2 ≤ pr.natDegree := by omega
           have h_deriv_natDeg_pos : 0 < pr.derivative.natDegree := by
             rw [h_deriv_natDeg]; omega
           have h_deriv_deg_pos : 0 < pr.derivative.degree :=
-            Polynomial.natDegree_pos_iff_degree_pos.mp h_deriv_natDeg_pos
+            𝒸.mp h_deriv_natDeg_pos
           have h_deriv_lead_pos : 0 < pr.derivative.leadingCoeff := by
-            rw [Polynomial.leadingCoeff, h_deriv_natDeg, Polynomial.coeff_derivative]
+            rw [𝒩, h_deriv_natDeg, 𝔡]
             have h1 : pr.natDegree - 1 + 1 = pr.natDegree := by omega
-            rw [h1, Polynomial.coeff_natDegree]
+            rw [h1, 𝕾]
             have h2 : (0 : ℝ) < ((pr.natDegree - 1 : ℕ) : ℝ) + 1 := by
               have : (0 : ℝ) ≤ ((pr.natDegree - 1 : ℕ) : ℝ) := by
-                exact_mod_cast Nat.zero_le _
+                exact_mod_cast 𝓆 _
               linarith
             exact mul_pos hpr_lead h2
-          have h_deriv_t : Filter.Tendsto (fun x : ℝ => pr.derivative.eval x)
-              Filter.atTop Filter.atTop :=
-            Polynomial.tendsto_atTop_of_leadingCoeff_nonneg pr.derivative
+          have h_deriv_t : 𝓵 (fun x : ℝ => pr.derivative.eval x)
+              𝒽 𝒽 := 𝒭 pr.derivative
               h_deriv_deg_pos h_deriv_lead_pos.le
-          obtain ⟨N₁, hN₁⟩ := Filter.tendsto_atTop_atTop.mp h_deriv_t c_half
+          obtain ⟨N₁, hN₁⟩ := 𝒷.mp h_deriv_t c_half
           exact ⟨N₁, hN₁⟩
       obtain ⟨N₁, hN₁⟩ := h_deriv_lb
       -- For n₁, n₂ > L (with L large enough), the strict comparison holds.
@@ -9840,47 +9763,47 @@ theorem corollary_7_pos_leading (p : ℚ[X])
       --        L ≥ ⌈max N₁ 0⌉ + 1 (so [L, ∞) ⊂ [N₁, ∞), where deriv ≥ c_half)
       --        L ≥ ⌈1/c_half⌉ + 1 (so for n₁, n₂ > L, n₁ * n₂ > 1/c_half, hence
       --           c_half * (n₂ - n₁) > (n₂ - n₁)/(n₁ n₂) = 1/n₁ - 1/n₂).
-      let L : ℕ := max (max 1 (Nat.ceil (max N₀ 0) + 1))
-                       (max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1))
+      let L : ℕ := max (max 1 (𝒦 (max N₀ 0) + 1))
+                       (max (𝒦 (max N₁ 0) + 1) (𝒦 (1/c_half) + 1))
       refine ⟨L, ?_, ?_, ?_⟩
       · -- 1 ≤ L
-        have h1 : 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) := le_max_left _ _
-        have h2 : max 1 (Nat.ceil (max N₀ 0) + 1) ≤ L := le_max_left _ _
+        have h1 : 1 ≤ max 1 (𝒦 (max N₀ 0) + 1) := le_max_left _ _
+        have h2 : max 1 (𝒦 (max N₀ 0) + 1) ≤ L := le_max_left _ _
         omega
       · intro n hn hb
-        have h_part1 : max 1 (Nat.ceil (max N₀ 0) + 1) ≤ L := le_max_left _ _
-        have hn_ge : (Nat.ceil (max N₀ 0) + 1) ≤ n := by
-          have h_max_right : Nat.ceil (max N₀ 0) + 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) :=
+        have h_part1 : max 1 (𝒦 (max N₀ 0) + 1) ≤ L := le_max_left _ _
+        have hn_ge : (𝒦 (max N₀ 0) + 1) ≤ n := by
+          have h_max_right : 𝒦 (max N₀ 0) + 1 ≤ max 1 (𝒦 (max N₀ 0) + 1) :=
             le_max_right _ _
           omega
         have hn_pos : 0 < n := by
-          have h1L : 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) := le_max_left _ _
+          have h1L : 1 ≤ max 1 (𝒦 (max N₀ 0) + 1) := le_max_left _ _
           omega
-        have h1 : (Nat.ceil (max N₀ 0) : ℝ) ≥ N₀ := by
+        have h1 : (𝒦 (max N₀ 0) : ℝ) ≥ N₀ := by
           have hN0_le_max : N₀ ≤ max N₀ 0 := le_max_left _ _
-          have h_le_ceil : (max N₀ 0) ≤ (Nat.ceil (max N₀ 0) : ℝ) := Nat.le_ceil _
+          have h_le_ceil : (max N₀ 0) ≤ (𝒦 (max N₀ 0) : ℝ) := 𝓒 _
           linarith
         have h2 : N₀ ≤ (n : ℝ) := by
-          have : (Nat.ceil (max N₀ 0) + 1 : ℕ) ≤ n := hn_ge
-          have h3 : ((Nat.ceil (max N₀ 0) + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast this
+          have : (𝒦 (max N₀ 0) + 1 : ℕ) ≤ n := hn_ge
+          have h3 : ((𝒦 (max N₀ 0) + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast this
           push_cast at h3
           linarith
         have h_eval_real : Bmax + 2 ≤ pr.eval (n : ℝ) := hN₀ _ h2
         have h_eval_cast : pr.eval ((n : ℕ) : ℝ) = ((p.eval ((n : ℕ) : ℚ) : ℚ) : ℝ) := by
           rw [hpr_def]
           have h1 : ((n : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((n : ℕ) : ℚ) := by simp [algebraMap]
-          rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
+          rw [h1, 𝒾]; simp [algebraMap]
         have h_p_eval_real : Bmax + 2 ≤ ((p.eval ((n : ℕ) : ℚ) : ℚ) : ℝ) := by
           rw [← h_eval_cast]; exact h_eval_real
-        set v_p : ℚ := Polynomial.eval ((n : ℕ) : ℚ) p with hv_p_def
+        set v_p : ℚ := 𝓖 ((n : ℕ) : ℚ) p with hv_p_def
         set v_inv : ℚ := 1 / ((n : ℕ) : ℚ) with hv_inv_def
         have h_p_eval_real' : Bmax + 2 ≤ (v_p : ℝ) := h_p_eval_real
         have hb_le_Bmax : ((v_p + v_inv : ℚ) : ℝ) ≤ Bmax := by
           have hB_ne : B.Nonempty := ⟨_, hb⟩
           simp only [Bmax]
           rw [dif_pos hB_ne]
-          apply Finset.le_max'
-          simp only [Finset.mem_image]
+          apply 𝖙
+          simp only [𝒥]
           exact ⟨_, hb, rfl⟩
         have h1_le : (v_inv : ℝ) ≤ 1 := by
           have hn_pos_q : (0 : ℚ) < ((n : ℕ) : ℚ) := by exact_mod_cast hn_pos
@@ -9902,19 +9825,19 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         -- Meanwhile 1/a - 1/b = (b - a)/(a * b), and a * b > 1/c_half so
         -- 1/(a * b) < c_half, hence (b - a)/(a * b) < c_half * (b - a).
         -- Therefore pr.eval a + 1/a < pr.eval b + 1/b, contradicting equality.
-        have hL_lb_N₁ : (Nat.ceil (max N₁ 0) + 1) ≤ L := by
-          have h1 : Nat.ceil (max N₁ 0) + 1 ≤
-              max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) := le_max_left _ _
-          have h2 : max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) ≤ L := le_max_right _ _
+        have hL_lb_N₁ : (𝒦 (max N₁ 0) + 1) ≤ L := by
+          have h1 : 𝒦 (max N₁ 0) + 1 ≤
+              max (𝒦 (max N₁ 0) + 1) (𝒦 (1/c_half) + 1) := le_max_left _ _
+          have h2 : max (𝒦 (max N₁ 0) + 1) (𝒦 (1/c_half) + 1) ≤ L := le_max_right _ _
           omega
-        have hL_lb_inv : (Nat.ceil (1/c_half) + 1) ≤ L := by
-          have h1 : Nat.ceil (1/c_half) + 1 ≤
-              max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) := le_max_right _ _
-          have h2 : max (Nat.ceil (max N₁ 0) + 1) (Nat.ceil (1/c_half) + 1) ≤ L := le_max_right _ _
+        have hL_lb_inv : (𝒦 (1/c_half) + 1) ≤ L := by
+          have h1 : 𝒦 (1/c_half) + 1 ≤
+              max (𝒦 (max N₁ 0) + 1) (𝒦 (1/c_half) + 1) := le_max_right _ _
+          have h2 : max (𝒦 (max N₁ 0) + 1) (𝒦 (1/c_half) + 1) ≤ L := le_max_right _ _
           omega
         have hL_lb_one : 1 ≤ L := by
-          have h1 : 1 ≤ max 1 (Nat.ceil (max N₀ 0) + 1) := le_max_left _ _
-          have h2 : max 1 (Nat.ceil (max N₀ 0) + 1) ≤ L := le_max_left _ _
+          have h1 : 1 ≤ max 1 (𝒦 (max N₀ 0) + 1) := le_max_left _ _
+          have h2 : max 1 (𝒦 (max N₀ 0) + 1) ≤ L := le_max_left _ _
           omega
         -- Helper: for a < b, both > L, evaluation values differ.
         have helper : ∀ a b : ℕ, L < a → L < b → a < b →
@@ -9926,22 +9849,22 @@ theorem corollary_7_pos_leading (p : ℚ[X])
           have ha_real_pos : (0 : ℝ) < (a : ℝ) := by exact_mod_cast ha_pos
           have hb_real_pos : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb_pos
           have ha_le_b_real : (a : ℝ) ≤ (b : ℝ) := by exact_mod_cast hab.le
-          have h_ceil_ge_N₁ : (Nat.ceil (max N₁ 0) : ℝ) ≥ N₁ := by
+          have h_ceil_ge_N₁ : (𝒦 (max N₁ 0) : ℝ) ≥ N₁ := by
             have h1 : N₁ ≤ max N₁ 0 := le_max_left _ _
-            have h2 : (max N₁ 0) ≤ (Nat.ceil (max N₁ 0) : ℝ) := Nat.le_ceil _
+            have h2 : (max N₁ 0) ≤ (𝒦 (max N₁ 0) : ℝ) := 𝓒 _
             linarith
           have h_a_ge_N₁ : N₁ ≤ (a : ℝ) := by
-            have h1 : (Nat.ceil (max N₁ 0) + 1 : ℕ) ≤ a := by omega
-            have h2 : ((Nat.ceil (max N₁ 0) + 1 : ℕ) : ℝ) ≤ (a : ℝ) := by exact_mod_cast h1
+            have h1 : (𝒦 (max N₁ 0) + 1 : ℕ) ≤ a := by omega
+            have h2 : ((𝒦 (max N₁ 0) + 1 : ℕ) : ℝ) ≤ (a : ℝ) := by exact_mod_cast h1
             push_cast at h2
             linarith
           have h_b_ge_N₁ : N₁ ≤ (b : ℝ) := by
-            have h1 : (Nat.ceil (max N₁ 0) + 1 : ℕ) ≤ b := by omega
-            have h2 : ((Nat.ceil (max N₁ 0) + 1 : ℕ) : ℝ) ≤ (b : ℝ) := by exact_mod_cast h1
+            have h1 : (𝒦 (max N₁ 0) + 1 : ℕ) ≤ b := by omega
+            have h2 : ((𝒦 (max N₁ 0) + 1 : ℕ) : ℝ) ≤ (b : ℝ) := by exact_mod_cast h1
             push_cast at h2
             linarith
           have h_deriv_lb_real : ∀ x ∈ interior (Set.Ici N₁),
-              c_half ≤ Polynomial.eval x pr.derivative := by
+              c_half ≤ 𝓖 x pr.derivative := by
             intro x hx
             simp only [interior_Ici, Set.mem_Ioi] at hx
             exact hN₁ x hx.le
@@ -9967,11 +9890,11 @@ theorem corollary_7_pos_leading (p : ℚ[X])
             have h_eval_cast_a : pr.eval ((a : ℕ) : ℝ) = ((p.eval ((a : ℕ) : ℚ) : ℚ) : ℝ) := by
               rw [hpr_def]
               have h1 : ((a : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((a : ℕ) : ℚ) := by simp [algebraMap]
-              rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
+              rw [h1, 𝒾]; simp [algebraMap]
             have h_eval_cast_b : pr.eval ((b : ℕ) : ℝ) = ((p.eval ((b : ℕ) : ℚ) : ℚ) : ℝ) := by
               rw [hpr_def]
               have h1 : ((b : ℕ) : ℝ) = (algebraMap ℚ ℝ) ((b : ℕ) : ℚ) := by simp [algebraMap]
-              rw [h1, Polynomial.eval_map_apply]; simp [algebraMap]
+              rw [h1, 𝒾]; simp [algebraMap]
             have h_lhs : pr.eval ((a : ℕ) : ℝ) + 1/((a : ℕ) : ℝ) =
                 ((p.eval ((a : ℕ) : ℚ) + 1/((a : ℕ) : ℚ) : ℚ) : ℝ) := by
               rw [h_eval_cast_a]; push_cast; ring
@@ -9988,9 +9911,9 @@ theorem corollary_7_pos_leading (p : ℚ[X])
               ((b : ℝ) - (a : ℝ)) / ((a : ℝ) * (b : ℝ)) := by field_simp
           -- a * b > 1/c_half (since a > Nat.ceil (1/c_half) ≥ 1/c_half and b ≥ 1).
           have h_a_ge_inv_c : 1 / c_half < (a : ℝ) := by
-            have h1 : (Nat.ceil (1/c_half) : ℝ) ≥ 1/c_half := Nat.le_ceil _
-            have h2 : (Nat.ceil (1/c_half) + 1 : ℕ) ≤ a := by omega
-            have h3 : ((Nat.ceil (1/c_half) + 1 : ℕ) : ℝ) ≤ (a : ℝ) := by exact_mod_cast h2
+            have h1 : (𝒦 (1/c_half) : ℝ) ≥ 1/c_half := 𝓒 _
+            have h2 : (𝒦 (1/c_half) + 1 : ℕ) ≤ a := by omega
+            have h3 : ((𝒦 (1/c_half) + 1 : ℕ) : ℝ) ≤ (a : ℝ) := by exact_mod_cast h2
             push_cast at h3
             linarith
           have h_a_b_pos : 0 < (a : ℝ) * (b : ℝ) := mul_pos ha_real_pos hb_real_pos
@@ -10049,7 +9972,7 @@ theorem corollary_7_pos_leading (p : ℚ[X])
       (h_apply_thm1 r hr.1 hr.2).choose
     else
       0
-  set m₀_base : ℕ := (Finset.Icc 1 h).sup mthresh with hm₀_base_def
+  set m₀_base : ℕ := (𝒤 1 h).sup mthresh with hm₀_base_def
   set m₀ : ℕ := h * (m₀_base + 1) + 1 with hm₀_def
   refine ⟨m₀, ?_⟩
   intro m hm_ge
@@ -10057,21 +9980,21 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     have : 1 ≤ m := by
       have : 1 ≤ m₀ := by rw [hm₀_def]; omega
       omega
-    have : 0 < D * m := Nat.mul_pos hD_pos this
+    have : 0 < D * m := 𝔖 hD_pos this
     omega
   set M : ℕ := (D * m - 1) / h with hM_def
   set r : ℕ := D * m - h * M with hr_def
   have hr_pos : 1 ≤ r := by
     rw [hr_def, hM_def]
-    have h1 : (D * m - 1) / h * h ≤ D * m - 1 := Nat.div_mul_le_self _ _
+    have h1 : (D * m - 1) / h * h ≤ D * m - 1 := 𝔚 _ _
     have h2 : h * ((D * m - 1) / h) = (D * m - 1) / h * h := by ring
     omega
   have hr_le : r ≤ h := by
     rw [hr_def, hM_def]
     have h1 := Nat.div_add_mod (D * m - 1) h
-    have h2 : (D * m - 1) % h < h := Nat.mod_lt _ (by omega)
+    have h2 : (D * m - 1) % h < h := 𝕩 _ (by omega)
     have h3 : (D * m - 1) - h * ((D * m - 1) / h) = (D * m - 1) % h := by
-      have h4 : (D * m - 1) / h * h ≤ D * m - 1 := Nat.div_mul_le_self _ _
+      have h4 : (D * m - 1) / h * h ≤ D * m - 1 := 𝔚 _ _
       have h5 : h * ((D * m - 1) / h) = (D * m - 1) / h * h := by ring
       omega
     omega
@@ -10079,23 +10002,23 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     rw [hr_def]
     have h_div_le : h * M ≤ D * m := by
       rw [hM_def]
-      have h1 : (D * m - 1) / h * h ≤ D * m - 1 := Nat.div_mul_le_self _ _
+      have h1 : (D * m - 1) / h * h ≤ D * m - 1 := 𝔚 _ _
       have h2 : h * ((D * m - 1) / h) = (D * m - 1) / h * h := by ring
       omega
     omega
-  have hr_in_Icc : r ∈ Finset.Icc 1 h := Finset.mem_Icc.mpr ⟨hr_pos, hr_le⟩
-  have h_thresh_le : mthresh r ≤ m₀_base := Finset.le_sup hr_in_Icc
+  have hr_in_Icc : r ∈ 𝒤 1 h := 𝒧.mpr ⟨hr_pos, hr_le⟩
+  have h_thresh_le : mthresh r ≤ m₀_base := 𝒹 hr_in_Icc
   have hM_ge : mthresh r ≤ M := by
     have h_m_ge : h * (m₀_base + 1) + 1 ≤ m := by rw [hm₀_def] at hm_ge; exact hm_ge
     have h_Dm_ge : h * (m₀_base + 1) + 1 ≤ D * m := by
       have h_D_ge_1 : 1 ≤ D := hD_pos
       calc h * (m₀_base + 1) + 1 ≤ m := h_m_ge
         _ = 1 * m := by ring
-        _ ≤ D * m := Nat.mul_le_mul_right m h_D_ge_1
+        _ ≤ D * m := 𝒰 m h_D_ge_1
     have h_step1 : h * m₀_base ≤ D * m - 1 := by
       have : h * (m₀_base + 1) ≤ D * m - 1 := by omega
       have h2 : h * m₀_base ≤ h * (m₀_base + 1) := by
-        apply Nat.mul_le_mul_left; omega
+        apply 𝒱; omega
       omega
     have h_div_ge : m₀_base ≤ (D * m - 1) / h := by
       rw [Nat.le_div_iff_mul_le hh_pos]
@@ -10109,11 +10032,11 @@ theorem corollary_7_pos_leading (p : ℚ[X])
     omega
   obtain ⟨k, n_seq, h_strict, h_L_lb, h_recip_sum, h_M_sum⟩ :=
     (h_apply_thm1 r hr_pos hr_le).choose_spec M hM_ge_unfold
-  refine ⟨(Finset.univ : Finset (Fin (k + 1))).image
+  refine ⟨(𝒣 : Finset (Fin (k + 1))).image
     (fun i => p.eval ((n_seq i : ℕ) : ℚ) + 1 / ((n_seq i : ℕ) : ℚ)), ?_, ?_⟩
   · -- (X : Set ℚ) ⊆ imageSet p \ ↑B
     intro x hx
-    simp only [Finset.coe_image, Set.mem_image, Finset.coe_univ, Set.mem_univ,
+    simp only [Ā, Set.mem_image, 𝖟, Set.mem_univ,
                true_and] at hx
     obtain ⟨i, rfl⟩ := hx
     refine ⟨?_, ?_⟩
@@ -10123,9 +10046,9 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         omega
       exact hL_avoid (n_seq i) h_lb_i
   · -- ∑ x ∈ X, x = (m : ℚ).
-    have h_inj : Set.InjOn
+    have h_inj : 𝕔
         (fun i => p.eval ((n_seq i : ℕ) : ℚ) + 1 / ((n_seq i : ℕ) : ℚ))
-        ((Finset.univ : Finset (Fin (k + 1))) : Set (Fin (k + 1))) := by
+        ((𝒣 : Finset (Fin (k + 1))) : Set (Fin (k + 1))) := by
       intro a _ b _ hab
       have h_lb_a : L < n_seq a := by
         have : n_seq 0 ≤ n_seq a := h_strict.monotone (Fin.zero_le _); omega
@@ -10133,19 +10056,19 @@ theorem corollary_7_pos_leading (p : ℚ[X])
         have : n_seq 0 ≤ n_seq b := h_strict.monotone (Fin.zero_le _); omega
       have h_n_eq : n_seq a = n_seq b := hL_inj _ _ h_lb_a h_lb_b hab
       exact h_strict.injective h_n_eq
-    rw [Finset.sum_image h_inj]
+    rw [𝒪 h_inj]
     rw [show ∀ (s : Finset (Fin (k+1))) (f g : Fin (k+1) → ℚ),
           ∑ i ∈ s, (f i + g i) = (∑ i ∈ s, f i) + ∑ i ∈ s, g i from
-          fun s f g => Finset.sum_add_distrib]
+          fun s f g => 𝔎]
     have hp_eq : ∀ z : ℚ, p.eval z = ((h : ℚ) / (D : ℚ)) * q.eval z := by
       intro z
       rw [hq_eval, hDp_def]
-      rw [Polynomial.eval_mul, Polynomial.eval_C]
+      rw [𝓃, 𝒻]
       field_simp
     have h_sum_p : ∑ i, p.eval ((n_seq i : ℕ) : ℚ) =
         ((h : ℚ) / (D : ℚ)) * ∑ i, q.eval ((n_seq i : ℕ) : ℚ) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝓁]
+      apply 𝒞 rfl
       intro i _
       exact hp_eq _
     rw [h_sum_p, ← h_M_sum, ← h_recip_sum]
@@ -10173,6 +10096,6 @@ end PolynomialEgyptianSums
     ============================================================= -/
 
 theorem OMA.solution : type_of% @Erdos351.erdos_351.variants.X_sq := by
-  have h := PolynomialEgyptianSums.corollary_7_pos_leading ((Polynomial.X : Polynomial ℚ) ^ 2)
-    (by rw [Polynomial.leadingCoeff_X_pow]; norm_num)
+  have h := PolynomialEgyptianSums.corollary_7_pos_leading ((𝒝 : Polynomial ℚ) ^ 2)
+    (by rw [𝓸]; norm_num)
   exact h

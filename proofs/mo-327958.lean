@@ -8,26 +8,28 @@ open scoped BigOperators
 
 namespace OMA.Mo327958
 
+open Nat Finset Polynomial
+
 def Q0 (H : ℚ) : Fin 4 → ℚ := ![H, 3, 4, 5]
 
 noncomputable def Q11 : Fin 4 → Polynomial ℚ :=
-  ![Polynomial.X, Polynomial.C 3, Polynomial.C 4, Polynomial.C 5]
+  ![X, C 3, C 4, C 5]
 
 noncomputable def Q1 (p : MvPolynomial (Fin 4) ℚ) : Polynomial ℚ :=
   MvPolynomial.aeval Q11 p
 
 lemma Q3 (p : MvPolynomial (Fin 4) ℚ) (H : ℚ) :
     (Q1 p).eval H = MvPolynomial.eval (Q0 H) p := by
-  have hv : (fun i : Fin 4 => Polynomial.aeval H (Q11 i)) = Q0 H := by
+  have hv : (fun i : Fin 4 => aeval H (Q11 i)) = Q0 H := by
     funext i
     fin_cases i <;> simp [Q11, Q0]
-  rw [Q1, ← Polynomial.coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply,
+  rw [Q1, ← coe_aeval_eq_eval, MvPolynomial.comp_aeval_apply,
     MvPolynomial.aeval_eq_eval]
   exact congrArg (fun f : Fin 4 → ℚ => MvPolynomial.eval f p) hv
 
 lemma Q4 (P Q : Polynomial ℚ) (r : ℚ)
     (h : ∀ k : ℕ, P.eval (60 * (k : ℚ) + r) = Q.eval (60 * (k : ℚ) + r)) : P = Q := by
-  apply Polynomial.eq_of_infinite_eval_eq P Q
+  apply eq_of_infinite_eval_eq P Q
   have hi : Function.Injective (fun k : ℕ => 60 * (k : ℚ) + r) := by
     intro i j hij
     have he : (i : ℚ) = j := by linarith
@@ -46,24 +48,24 @@ lemma Q5 (p q : MvPolynomial (Fin 4) ℚ) (A B : Polynomial ℚ)
   have hq' : Q1 q ≠ 0 := by
     intro h0
     apply hq
-    rw [← Q3, h0, Polynomial.eval_zero]
-  have e1 : Polynomial.X * Q1 p = A * Q1 q := by
+    rw [← Q3, h0, eval_zero]
+  have e1 : X * Q1 p = A * Q1 q := by
     apply Q4 _ _ 1
-    simpa only [Polynomial.eval_mul, Polynomial.eval_X, Q3] using h1
-  have e7 : Polynomial.X * Q1 p = B * Q1 q := by
+    simpa only [eval_mul, eval_X, Q3] using h1
+  have e7 : X * Q1 p = B * Q1 q := by
     apply Q4 _ _ 7
-    simpa only [Polynomial.eval_mul, Polynomial.eval_X, Q3] using h7
+    simpa only [eval_mul, eval_X, Q3] using h7
   exact hAB (mul_right_cancel₀ hq' (e1.symm.trans e7))
 
 lemma Q20 (H q : ℕ) (c : ℚ) (hH : 0 < H) (hq : q < H)
     (hlo : (q : ℚ) ≤ (H : ℚ) * c) (hhi : (H : ℚ) * c ≤ (q : ℚ) + 1) :
-    (∑ r ∈ Finset.range H, min ((r : ℚ) / H) c) =
+    (∑ r ∈ range H, min ((r : ℚ) / H) c) =
       (q : ℚ) * ((q : ℚ) + 1) / (2 * H) + ((H : ℚ) - q - 1) * c := by
   have hH' : (0 : ℚ) < H := by exact_mod_cast hH
   have hdecomp : q + 1 + (H - (q + 1)) = H := by omega
   have hdecomp' : (q : ℚ) + 1 + ((H - (q + 1) : ℕ) : ℚ) = H := by
     exact_mod_cast hdecomp
-  have hsmall (r : ℕ) (hr : r ∈ Finset.range (q + 1)) :
+  have hsmall (r : ℕ) (hr : r ∈ range (q + 1)) :
       min ((r : ℚ) / H) c = (r : ℚ) / H := by
     apply min_eq_left
     apply (div_le_iff₀ hH').2
@@ -75,32 +77,32 @@ lemma Q20 (H q : ℕ) (c : ℚ) (hH : 0 < H) (hq : q < H)
     apply (le_div_iff₀ hH').2
     rw [mul_comm c]
     push_cast
-    linarith only [hhi, Nat.cast_nonneg (α := ℚ) r]
-  have hgaussN : (∑ r ∈ Finset.range (q + 1), r) * 2 = (q + 1) * q := by
-    simpa using Finset.sum_range_id_mul_two (q + 1)
-  have hgaussQ : (∑ r ∈ Finset.range (q + 1), (r : ℚ)) * 2 =
+    linarith only [hhi, cast_nonneg (α := ℚ) r]
+  have hgaussN : (∑ r ∈ range (q + 1), r) * 2 = (q + 1) * q := by
+    simpa using sum_range_id_mul_two (q + 1)
+  have hgaussQ : (∑ r ∈ range (q + 1), (r : ℚ)) * 2 =
       ((q : ℚ) + 1) * (q : ℚ) := by
-    simpa only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one, Nat.cast_sum] using
+    simpa only [cast_mul, cast_ofNat, cast_add, cast_one, cast_sum] using
       congrArg (fun n : ℕ => (n : ℚ)) hgaussN
-  have hfirst : (∑ r ∈ Finset.range (q + 1), (r : ℚ) / H) =
+  have hfirst : (∑ r ∈ range (q + 1), (r : ℚ) / H) =
       (q : ℚ) * ((q : ℚ) + 1) / (2 * H) := by
-    have hsum : (∑ r ∈ Finset.range (q + 1), (r : ℚ)) =
+    have hsum : (∑ r ∈ range (q + 1), (r : ℚ)) =
         (q : ℚ) * ((q : ℚ) + 1) / 2 := by linarith only [hgaussQ]
     calc
-      _ = (∑ r ∈ Finset.range (q + 1), (r : ℚ)) / H := by
-        simp only [div_eq_mul_inv, Finset.sum_mul]
+      _ = (∑ r ∈ range (q + 1), (r : ℚ)) / H := by
+        simp only [div_eq_mul_inv, sum_mul]
       _ = _ := by rw [hsum, div_div]
   calc
-    _ = ∑ r ∈ Finset.range (q + 1 + (H - (q + 1))), min ((r : ℚ) / H) c := by
+    _ = ∑ r ∈ range (q + 1 + (H - (q + 1))), min ((r : ℚ) / H) c := by
       rw [hdecomp]
-    _ = (∑ r ∈ Finset.range (q + 1), (r : ℚ) / H) +
-        ∑ _r ∈ Finset.range (H - (q + 1)), c := by
-      rw [Finset.sum_range_add]
+    _ = (∑ r ∈ range (q + 1), (r : ℚ) / H) +
+        ∑ _r ∈ range (H - (q + 1)), c := by
+      rw [sum_range_add]
       congr 1
-      · exact Finset.sum_congr rfl hsmall
-      · exact Finset.sum_congr rfl fun r _ => hlarge r
+      · exact sum_congr rfl hsmall
+      · exact sum_congr rfl fun r _ => hlarge r
     _ = _ := by
-      rw [hfirst, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      rw [hfirst, sum_const, card_range, nsmul_eq_mul]
       have ht : ((H - (q + 1) : ℕ) : ℚ) = (H : ℚ) - q - 1 := by
         linarith only [hdecomp']
       rw [ht]
@@ -109,7 +111,7 @@ lemma Q9 (k r u : ℕ) (hr : 0 < r) (hu : u < 60) :
     let H := 60 * k + r
     let c : ℚ := (u : ℚ) / 60
     let θ : ℚ := (↑(r * u % 60) : ℚ) / 60
-    (H : ℚ) * (∑ x ∈ Finset.range H, min ((x : ℚ) / H) c) =
+    (H : ℚ) * (∑ x ∈ range H, min ((x : ℚ) / H) c) =
       (H : ℚ)^2 * (c - c^2 / 2) - (H : ℚ) * (c / 2) - θ * (1 - θ) / 2 := by
   intro H c θ
   let q := k * u + r * u / 60
@@ -118,17 +120,17 @@ lemma Q9 (k r u : ℕ) (hr : 0 < r) (hu : u < 60) :
     omega
   have hH' : (0 : ℚ) < H := by exact_mod_cast hH
   have hd : (↑(r * u % 60) : ℚ) + 60 * (↑(r * u / 60) : ℚ) = (r : ℚ) * u := by
-    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using
-      congrArg (fun n : ℕ => (n : ℚ)) (Nat.mod_add_div (r * u) 60)
+    simpa only [cast_add, cast_mul, cast_ofNat] using
+      congrArg (fun n : ℕ => (n : ℚ)) (mod_add_div (r * u) 60)
   have hqc : (q : ℚ) + θ = (H : ℚ) * c := by
     dsimp [q, θ, H, c]
     push_cast
     linear_combination hd / 60
-  have hθ0 : 0 ≤ θ := div_nonneg (Nat.cast_nonneg _) (by norm_num)
+  have hθ0 : 0 ≤ θ := div_nonneg (cast_nonneg _) (by norm_num)
   have hθ1 : θ < 1 := by
     apply (div_lt_iff₀ (by norm_num : (0 : ℚ) < 60)).2
     rw [one_mul]
-    exact_mod_cast Nat.mod_lt (r * u) (by decide : 0 < 60)
+    exact_mod_cast mod_lt (r * u) (by decide : 0 < 60)
   have hc1 : c < 1 := by
     apply (div_lt_iff₀ (by norm_num : (0 : ℚ) < 60)).2
     rw [one_mul]
@@ -171,7 +173,7 @@ lemma Q22 (r : Tail) :
 
 lemma Q17 (H : ℕ) :
     S_mo_327958.sumMin (bounds H) =
-      ∑ r : Tail, ∑ x ∈ Finset.range H, min ((x : ℚ) / H) (cap r) := by
+      ∑ r : Tail, ∑ x ∈ range H, min ((x : ℚ) / H) (cap r) := by
   let e : (Fin H × Tail) ≃ ((i : Fin 4) → Fin (bounds H i)) :=
     Fin.consEquiv (fun i => Fin (bounds H i))
   unfold S_mo_327958.sumMin
@@ -183,7 +185,7 @@ lemma Q17 (H : ℕ) :
       rfl
     _ = _ := by
       rw [Fintype.sum_prod_type_right]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro r _
       exact Fin.sum_univ_eq_sum_range (fun x : ℕ => min ((x : ℚ) / H) (cap r)) H
 
@@ -229,13 +231,13 @@ lemma Q16 (k s : ℕ) (h3 : s.Coprime 3)
     Pairwise (fun i j => (bounds (60 * k + s) i).Coprime (bounds (60 * k + s) j)) := by
   have hH3 : (60 * k + s).Coprime 3 := by
     rw [show 60 * k + s = s + (20 * k) * 3 by omega]
-    exact (Nat.coprime_add_mul_right_left s 3 (20 * k)).2 h3
+    exact (coprime_add_mul_right_left s 3 (20 * k)).2 h3
   have hH4 : (60 * k + s).Coprime 4 := by
     rw [show 60 * k + s = s + (15 * k) * 4 by omega]
-    exact (Nat.coprime_add_mul_right_left s 4 (15 * k)).2 h4
+    exact (coprime_add_mul_right_left s 4 (15 * k)).2 h4
   have hH5 : (60 * k + s).Coprime 5 := by
     rw [show 60 * k + s = s + (12 * k) * 5 by omega]
-    exact (Nat.coprime_add_mul_right_left s 5 (12 * k)).2 h5
+    exact (coprime_add_mul_right_left s 5 (12 * k)).2 h5
   intro i j hij
   fin_cases i <;> fin_cases j
   all_goals first
@@ -246,12 +248,12 @@ lemma Q16 (k s : ℕ) (h3 : s.Coprime 3)
     | exact hH3.symm
     | exact hH4.symm
     | exact hH5.symm
-    | exact (by decide : Nat.Coprime 3 4)
-    | exact (by decide : Nat.Coprime 3 5)
-    | exact (by decide : Nat.Coprime 4 5)
-    | exact (by decide : Nat.Coprime 4 3)
-    | exact (by decide : Nat.Coprime 5 3)
-    | exact (by decide : Nat.Coprime 5 4)
+    | exact (by decide : Coprime 3 4)
+    | exact (by decide : Coprime 3 5)
+    | exact (by decide : Coprime 4 5)
+    | exact (by decide : Coprime 4 3)
+    | exact (by decide : Coprime 5 3)
+    | exact (by decide : Coprime 5 4)
 
 lemma Q8 (k s : ℕ) (hs : 0 < s) :
     let H := 60 * k + s
@@ -262,26 +264,26 @@ lemma Q8 (k s : ℕ) (hs : 0 < s) :
   change (H : ℚ) * S_mo_327958.sumMin (bounds H) =
     (22729 : ℚ) / 3600 * (H : ℚ)^2 - (233 : ℚ) / 60 * (H : ℚ) -
       ∑ r : Tail, correction s r
-  rw [Q17, Finset.mul_sum]
+  rw [Q17, mul_sum]
   calc
     _ = ∑ r : Tail, ((H : ℚ)^2 * (cap r - cap r^2 / 2) -
         (H : ℚ) * (cap r / 2) - correction s r) := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro r _
       exact Q9 k s (Q6 r) hs (Q18 r)
     _ = _ := by
-      rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+      rw [sum_sub_distrib, sum_sub_distrib, ← mul_sum, ← mul_sum,
         Q10, Q14]
       ring
 
 noncomputable def Q2 (d : ℚ) : Polynomial ℚ :=
-  Polynomial.C ((22729 : ℚ) / 3600) * Polynomial.X^2 -
-    Polynomial.C ((233 : ℚ) / 60) * Polynomial.X - Polynomial.C d
+  C ((22729 : ℚ) / 3600) * X^2 -
+    C ((233 : ℚ) / 60) * X - C d
 
 lemma Q7 :
     Q2 (8749 / 3600) ≠ Q2 (9181 / 3600) := by
   intro h
-  have h0 := congrArg (Polynomial.eval 0) h
+  have h0 := congrArg (eval 0) h
   norm_num [Q2] at h0
 
 lemma Q19 (H : ℕ) :

@@ -1,179 +1,141 @@
 import OMAStatements.S_mo_322819
+import Mathlib
 
-/-!
-Proof for mo-322819.
+namespace MO322819
 
-Write `z = e(α)` and `a_j = w((j+1)/X)`. Every `|a_j| ≤ M` (the `k = 0` decay bound), so the
-sum is at most `M X`. For the other bound, Abel summation against the partial sums
-`G_k = z + … + z^k`, which satisfy `|G_k| ≤ 2 / |z - 1|`, gives
-`|∑| ≤ (M + L) · 2 / |z - 1|`, where `L` bounds `|w'|` on `[0, 1]` (all points `(j+1)/X`
-lie in `(0, 1]`, consecutive ones at distance `1/X`, and there are at most `X` of them).
-Finally `|z - 1| = 2 |sin(π β)| ≥ 4 |β|` with `β = α - ⌊α + 1/2⌋ ∈ (-1/2, 1/2]`.
--/
+open OMA.S_mo_322819
 
-open OMA.S_mo_322819 Finset
+lemma abel (a : ℕ → ℂ) (z : ℂ) (N : ℕ) :
+    (1 - z) * ∑ j ∈ Finset.range N, a j * z ^ (j + 1) =
+      a 0 * z - a N * z ^ (N + 1) + ∑ j ∈ Finset.range N, (a (j + 1) - a j) * z ^ (j + 2) := by
+  induction N with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ, mul_add, ih]
+    ring
 
-namespace OMA.P_mo_322819
+lemma normB (a : ℕ → ℂ) (z : ℂ) (hz : ‖z‖ = 1) (N : ℕ) :
+    ‖1 - z‖ * ‖∑ j ∈ Finset.range N, a j * z ^ (j + 1)‖ ≤
+      ‖a 0‖ + ‖a N‖ + ∑ j ∈ Finset.range N, ‖a (j + 1) - a j‖ := by
+  rw [← norm_mul, abel]
+  have h1 : ‖a 0 * z‖ = ‖a 0‖ := by rw [norm_mul, hz, mul_one]
+  have h2 : ‖a N * z ^ (N + 1)‖ = ‖a N‖ := by rw [norm_mul, norm_pow, hz, one_pow, mul_one]
+  have h3 : ‖∑ j ∈ Finset.range N, (a (j + 1) - a j) * z ^ (j + 2)‖ ≤
+      ∑ j ∈ Finset.range N, ‖a (j + 1) - a j‖ := by
+    refine (norm_sum_le _ _).trans (le_of_eq ?_)
+    refine Finset.sum_congr rfl (fun j _ => ?_)
+    rw [norm_mul, norm_pow, hz, one_pow, mul_one]
+  calc _ ≤ ‖a 0 * z - a N * z ^ (N + 1)‖ + ‖∑ j ∈ Finset.range N, (a (j + 1) - a j) * z ^ (j + 2)‖ :=
+        norm_add_le _ _
+    _ ≤ (‖a 0 * z‖ + ‖a N * z ^ (N + 1)‖) + ∑ j ∈ Finset.range N, ‖a (j + 1) - a j‖ :=
+        add_le_add (norm_sub_le _ _) h3
+    _ = _ := by rw [h1, h2]
 
-theorem geom_bound (z : ℂ) (hz : ‖z‖ = 1) (h1 : z ≠ 1) (k : ℕ) :
-    ‖∑ i ∈ range k, z ^ (i + 1)‖ ≤ 2 / ‖z - 1‖ := by
-  have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 h1
-  have e : ∑ i ∈ range k, z ^ (i + 1) = z * ((z ^ k - 1) / (z - 1)) := by
-    rw [← geom_sum_eq h1 k, mul_sum]
-    exact sum_congr rfl fun i _ => by ring
-  rw [e, norm_mul, hz, one_mul, norm_div]
-  apply div_le_div_of_nonneg_right _ (norm_nonneg _)
-  calc ‖z ^ k - 1‖ ≤ ‖z ^ k‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
-    _ = 2 := by rw [norm_pow, hz, one_pow, norm_one]; norm_num
-
-theorem phase_norm (α : ℝ) : ‖phase α‖ = 1 := by
+lemma phase_norm (α : ℝ) : ‖phase α‖ = 1 := by
   unfold phase
-  rw [mul_comm]
-  exact Complex.norm_exp_ofReal_mul_I _
+  exact Complex.norm_exp_I_mul_ofReal _
 
-theorem phase_lower (α : ℝ) : 4 * distanceToInt α ≤ ‖phase α - 1‖ := by
-  set m : ℤ := ⌊α + 1 / 2⌋ with hm
-  set β : ℝ := α - m with hβ
-  have hb1 : (m : ℝ) ≤ α + 1 / 2 := Int.floor_le _
-  have hb2 : α + 1 / 2 < m + 1 := Int.lt_floor_add_one _
-  have hd : distanceToInt α = |β| := rfl
-  have hph : phase α = Complex.exp (Complex.I * ((2 * Real.pi * β : ℝ) : ℂ)) := by
-    unfold phase
-    have : Complex.I * ((2 * Real.pi * α : ℝ) : ℂ) =
-        Complex.I * ((2 * Real.pi * β : ℝ) : ℂ) + (m : ℂ) * (2 * Real.pi * Complex.I) := by
-      rw [hβ]; push_cast; ring
-    rw [this, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  rw [hd, hph, Complex.norm_exp_I_mul_ofReal_sub_one, norm_mul, Real.norm_eq_abs,
-    Real.norm_eq_abs, abs_two]
-  have harg : 2 * Real.pi * β / 2 = Real.pi * β := by ring
-  rw [harg]
+lemma sin_lb (t : ℝ) (h1 : -(1 / 2) ≤ t) (h2 : t ≤ 1 / 2) :
+    2 * |t| ≤ |Real.sin (Real.pi * t)| := by
   have hpi := Real.pi_pos
-  rcases le_or_gt 0 β with h | h
-  · have hs := Real.mul_le_sin (x := Real.pi * β) (by positivity) (by nlinarith)
+  rcases le_total 0 t with h | h
+  · have := Real.mul_le_sin (x := Real.pi * t) (by positivity) (by nlinarith)
+    have e : 2 / Real.pi * (Real.pi * t) = 2 * t := by field_simp
     rw [abs_of_nonneg h]
-    have : 2 / Real.pi * (Real.pi * β) = 2 * β := by field_simp
-    rw [this] at hs
-    have := le_abs_self (Real.sin (Real.pi * β))
-    linarith
-  · have hs := Real.mul_le_sin (x := Real.pi * (-β)) (by nlinarith) (by nlinarith)
-    rw [abs_of_neg h]
-    have : 2 / Real.pi * (Real.pi * (-β)) = 2 * (-β) := by field_simp
-    rw [this] at hs
-    simp only [mul_neg, Real.sin_neg] at hs
-    have := neg_abs_le (Real.sin (Real.pi * β))
-    linarith
+    calc 2 * t = _ := e.symm
+      _ ≤ _ := this
+      _ ≤ _ := le_abs_self _
+  · have := Real.mul_le_sin (x := Real.pi * (-t)) (by nlinarith) (by nlinarith)
+    have e : 2 / Real.pi * (Real.pi * (-t)) = 2 * (-t) := by field_simp
+    rw [abs_of_nonpos h]
+    rw [mul_neg, Real.sin_neg] at this
+    rw [mul_neg] at e
+    calc 2 * (-t) = _ := e.symm
+      _ ≤ - Real.sin (Real.pi * t) := this
+      _ ≤ _ := neg_le_abs _
 
-theorem lip (w : ℝ → ℂ) (hw : ContDiff ℝ ⊤ w) :
-    ∃ L : ℝ, 0 ≤ L ∧ ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1,
-      ‖w y - w x‖ ≤ L * ‖y - x‖ := by
-  have hc : Continuous (deriv w) := hw.continuous_deriv (by simp)
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    hc.continuousOn
-  refine ⟨max C 0, le_max_right _ _, fun x hx y hy => ?_⟩
-  exact Convex.norm_image_sub_le_of_norm_deriv_le (fun z _ => (hw.differentiable (by simp)).differentiableAt)
-    (fun z hz => (hC z hz).trans (le_max_left _ _)) (convex_Icc 0 1) hx hy
-
-end OMA.P_mo_322819
-
-open OMA.P_mo_322819 in
-theorem OMA.solution : type_of% @OMA.S_mo_322819.main := by
-  intro w hw hdec
-  obtain ⟨M, hM⟩ := hdec 0
-  simp only [pow_zero, one_mul] at hM
-  obtain ⟨L, hL0, hL⟩ := lip w hw
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  refine ⟨M + L + 1, by linarith, ?_⟩
-  intro α X hX
-  set N := ⌊X⌋₊ with hNdef
-  have hN : (N : ℝ) ≤ X := Nat.floor_le hX.le
-  set z := phase α with hzdef
-  have hz : ‖z‖ = 1 := phase_norm α
-  set T := ∑ j ∈ range N, w (((j : ℝ) + 1) / X) * z ^ (j + 1) with hT
-  -- first bound
-  have b1 : ‖T‖ ≤ M * X := by
-    calc ‖T‖ ≤ ∑ j ∈ range N, ‖w (((j : ℝ) + 1) / X) * z ^ (j + 1)‖ := norm_sum_le _ _
-      _ ≤ ∑ j ∈ range N, M := by
-        apply sum_le_sum
-        intro j _
-        rw [norm_mul, norm_pow, hz, one_pow, mul_one]
-        exact hM _
-      _ = N * M := by rw [sum_const, card_range, nsmul_eq_mul]
-      _ ≤ X * M := by nlinarith
-      _ = M * X := mul_comm _ _
-  have hC0 : 0 ≤ M + L + 1 := by linarith
-  by_cases hd : distanceToInt α = 0
-  · rw [if_pos hd]
-    nlinarith
-  rw [if_neg hd]
-  have hdpos : 0 < distanceToInt α := lt_of_le_of_ne (abs_nonneg _) (Ne.symm hd)
-  set d := distanceToInt α
-  have hlow : 4 * d ≤ ‖z - 1‖ := phase_lower α
-  have hz1 : z ≠ 1 := by
-    intro h
-    rw [h, sub_self, norm_zero] at hlow
-    linarith
-  have hzpos : 0 < ‖z - 1‖ := by linarith
-  set B := 2 / ‖z - 1‖ with hB
-  have hB0 : 0 ≤ B := by positivity
-  have hBd : B ≤ 1 / (2 * d) := by
-    rw [hB, div_le_div_iff₀ hzpos (by positivity)]
-    linarith
-  have hG : ∀ k, ‖∑ i ∈ range k, z ^ (i + 1)‖ ≤ B := geom_bound z hz hz1
-  -- second bound, by parts
-  have hparts := sum_range_by_parts (fun j : ℕ => w (((j : ℝ) + 1) / X))
-    (fun j : ℕ => z ^ (j + 1)) N
-  simp only [smul_eq_mul] at hparts
-  have b2 : ‖T‖ ≤ (M + L) * B := by
-    rw [hT, hparts]
-    refine (norm_sub_le _ _).trans ?_
-    have t1 : ‖w (((↑(N - 1) : ℝ) + 1) / X) * ∑ i ∈ range N, z ^ (i + 1)‖ ≤ M * B := by
-      rw [norm_mul]
-      exact mul_le_mul (hM _) (hG N) (norm_nonneg _) hM0
-    have t2 : ‖∑ i ∈ range (N - 1), (w ((((i + 1 : ℕ) : ℝ) + 1) / X) - w (((i : ℝ) + 1) / X)) *
-        ∑ j ∈ range (i + 1), z ^ (j + 1)‖ ≤ L * B := by
-      refine (norm_sum_le _ _).trans ?_
-      calc ∑ i ∈ range (N - 1), ‖(w ((((i + 1 : ℕ) : ℝ) + 1) / X) - w (((i : ℝ) + 1) / X)) *
-              ∑ j ∈ range (i + 1), z ^ (j + 1)‖
-          ≤ ∑ i ∈ range (N - 1), (L / X) * B := by
-            apply sum_le_sum
-            intro i hi
-            rw [mem_range] at hi
-            rw [norm_mul]
-            apply mul_le_mul _ (hG _) (norm_nonneg _) (by positivity)
-            have hi2 : ((i : ℝ) + 2) ≤ X := by
-              have : ((i + 2 : ℕ) : ℝ) ≤ N := by exact_mod_cast (by omega : i + 2 ≤ N)
-              push_cast at this
-              linarith
-            have hx : ((i : ℝ) + 1) / X ∈ Set.Icc (0 : ℝ) 1 :=
-              ⟨by positivity, by rw [div_le_one hX]; linarith⟩
-            have hy : (((i + 1 : ℕ) : ℝ) + 1) / X ∈ Set.Icc (0 : ℝ) 1 :=
-              ⟨by positivity, by rw [div_le_one hX]; push_cast; linarith⟩
-            refine (hL _ hx _ hy).trans (le_of_eq ?_)
-            rw [Real.norm_eq_abs]
-            have : (((i + 1 : ℕ) : ℝ) + 1) / X - ((i : ℝ) + 1) / X = 1 / X := by
-              push_cast; field_simp; ring
-            rw [this, abs_of_pos (by positivity)]
-            ring
-        _ = (N - 1 : ℕ) * (L / X * B) := by rw [sum_const, card_range, nsmul_eq_mul]
-        _ ≤ L * B := by
-            have hN1 : ((N - 1 : ℕ) : ℝ) ≤ X := by
-              have : ((N - 1 : ℕ) : ℝ) ≤ N := by exact_mod_cast Nat.sub_le N 1
-              linarith
-            have : ((N - 1 : ℕ) : ℝ) * (L / X * B) = (((N - 1 : ℕ) : ℝ) / X) * (L * B) := by
-              field_simp
-            rw [this]
-            have : ((N - 1 : ℕ) : ℝ) / X ≤ 1 := by rw [div_le_one hX]; exact hN1
-            have hLB : 0 ≤ L * B := mul_nonneg hL0 hB0
-            nlinarith
-    linarith
-  rw [mul_min_of_nonneg _ _ hC0]
-  refine le_min (by nlinarith) ?_
-  have : (M + L) * B ≤ (M + L + 1) * d⁻¹ := by
-    have h1 : (M + L) * B ≤ (M + L) * (1 / (2 * d)) :=
-      mul_le_mul_of_nonneg_left hBd (by linarith)
-    have h2 : (M + L) * (1 / (2 * d)) ≤ (M + L + 1) * d⁻¹ := by
-      rw [show (1 : ℝ) / (2 * d) = d⁻¹ / 2 by field_simp]
-      have : 0 < d⁻¹ := inv_pos.2 hdpos
-      nlinarith
-    linarith
+lemma phase_lb (α : ℝ) : 4 * distanceToInt α ≤ ‖1 - phase α‖ := by
+  unfold distanceToInt phase
+  rw [norm_sub_rev, Complex.norm_exp_I_mul_ofReal_sub_one]
+  set m : ℤ := ⌊α + 1 / 2⌋ with hm
+  have h1 : (m : ℝ) ≤ α + 1 / 2 := Int.floor_le _
+  have h2 : α + 1 / 2 < m + 1 := Int.lt_floor_add_one _
+  have e : 2 * Real.pi * α / 2 = Real.pi * (α - m) + m * Real.pi := by ring
+  rw [e, Real.sin_add_int_mul_pi]
+  have := sin_lb (α - m) (by linarith) (by linarith)
+  simp only [Real.norm_eq_abs, abs_mul, abs_zpow, abs_neg, abs_one, one_zpow, one_mul, abs_two]
   linarith
+
+theorem sol : type_of% @OMA.S_mo_322819.main := by
+  intro w hw hdec
+  obtain ⟨M0, hM0⟩ := hdec 0
+  have hM0' : ∀ x, ‖w x‖ ≤ M0 := by intro x; simpa using hM0 x
+  have hM0nn : 0 ≤ M0 := (norm_nonneg _).trans (hM0' 0)
+  have hd : Continuous (deriv w) := hw.continuous_deriv le_top
+  obtain ⟨M1, hM1⟩ :=
+    (isCompact_Icc (a := (0 : ℝ)) (b := 2)).exists_bound_of_continuousOn hd.continuousOn
+  have hM1nn : 0 ≤ M1 := (norm_nonneg _).trans (hM1 0 (by simp))
+  refine ⟨2 * M0 + M1 + 1, by positivity, ?_⟩
+  intro α X hX
+  have hD : 0 ≤ distanceToInt α := abs_nonneg _
+  have hNX : ((⌊X⌋₊ : ℕ) : ℝ) ≤ X := Nat.floor_le hX.le
+  have triv : ‖∑ j ∈ Finset.range ⌊X⌋₊, w (((j : ℝ) + 1) / X) * phase α ^ (j + 1)‖ ≤
+      (2 * M0 + M1 + 1) * X := by
+    calc _ ≤ ∑ j ∈ Finset.range ⌊X⌋₊, ‖w (((j : ℝ) + 1) / X) * phase α ^ (j + 1)‖ :=
+          norm_sum_le _ _
+      _ ≤ ∑ j ∈ Finset.range ⌊X⌋₊, M0 := Finset.sum_le_sum (fun j _ => by
+          rw [norm_mul, norm_pow, phase_norm, one_pow, mul_one]; exact hM0' _)
+      _ = ⌊X⌋₊ * M0 := by simp
+      _ ≤ X * M0 := by gcongr
+      _ ≤ _ := by nlinarith
+  by_cases h0 : distanceToInt α = 0
+  · rw [if_pos h0]; exact triv
+  · rw [if_neg h0]
+    have hDpos : 0 < distanceToInt α := lt_of_le_of_ne hD (Ne.symm h0)
+    have second : ‖∑ j ∈ Finset.range ⌊X⌋₊, w (((j : ℝ) + 1) / X) * phase α ^ (j + 1)‖ ≤
+        (2 * M0 + M1 + 1) * (distanceToInt α)⁻¹ := by
+      rcases Nat.eq_zero_or_pos ⌊X⌋₊ with hN0 | hNpos
+      · rw [hN0, Finset.sum_range_zero, norm_zero]; positivity
+      · have hX1 : 1 ≤ X := Nat.floor_pos.1 hNpos
+        have key := normB (fun j => w (((j : ℝ) + 1) / X)) (phase α) (phase_norm α) ⌊X⌋₊
+        beta_reduce at key
+        have hdiff : ∀ j ∈ Finset.range ⌊X⌋₊,
+            ‖w ((((j + 1 : ℕ) : ℝ) + 1) / X) - w (((j : ℝ) + 1) / X)‖ ≤ M1 * (1 / X) := by
+          intro j hj
+          have hj' : (j : ℝ) + 1 ≤ ⌊X⌋₊ := by exact_mod_cast Finset.mem_range.1 hj
+          have := Convex.norm_image_sub_le_of_norm_deriv_le (f := w) (s := Set.Icc 0 2)
+            (x := ((j : ℝ) + 1) / X) (y := (((j + 1 : ℕ) : ℝ) + 1) / X)
+            (fun x _ => (hw.differentiable (by simp)).differentiableAt) hM1 (convex_Icc 0 2)
+            ⟨by positivity, by rw [div_le_iff₀ hX]; linarith⟩
+            ⟨by positivity, by rw [div_le_iff₀ hX]; push_cast; linarith⟩
+          refine this.trans (le_of_eq ?_)
+          congr 1
+          rw [Real.norm_eq_abs, ← sub_div]
+          push_cast
+          rw [abs_of_nonneg (by ring_nf; positivity)]
+          ring
+        have hsum : ∑ j ∈ Finset.range ⌊X⌋₊,
+            ‖w ((((j + 1 : ℕ) : ℝ) + 1) / X) - w (((j : ℝ) + 1) / X)‖ ≤ M1 := by
+          calc _ ≤ ∑ j ∈ Finset.range ⌊X⌋₊, M1 * (1 / X) := Finset.sum_le_sum hdiff
+            _ = ⌊X⌋₊ * (M1 * (1 / X)) := by simp
+            _ ≤ X * (M1 * (1 / X)) := by gcongr
+            _ = M1 := by field_simp
+        have hlb := phase_lb α
+        have h4 : 4 * distanceToInt α *
+            ‖∑ j ∈ Finset.range ⌊X⌋₊, w (((j : ℝ) + 1) / X) * phase α ^ (j + 1)‖ ≤
+            2 * M0 + M1 := by
+          calc _ ≤ ‖1 - phase α‖ *
+                ‖∑ j ∈ Finset.range ⌊X⌋₊, w (((j : ℝ) + 1) / X) * phase α ^ (j + 1)‖ := by
+                gcongr
+            _ ≤ _ := key
+            _ ≤ M0 + M0 + M1 := add_le_add (add_le_add (hM0' _) (hM0' _)) hsum
+            _ = _ := by ring
+        rw [← div_eq_mul_inv, le_div_iff₀ hDpos]
+        nlinarith [norm_nonneg (∑ j ∈ Finset.range ⌊X⌋₊, w (((j : ℝ) + 1) / X) * phase α ^ (j + 1))]
+    rcases min_choice X (distanceToInt α)⁻¹ with h | h <;> rw [h]
+    · exact triv
+    · exact second
+
+end MO322819
+
+theorem OMA.solution : type_of% @OMA.S_mo_322819.main := MO322819.sol

@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a111213_R1
-import Mathlib.NumberTheory.PrimesCongruentOne
 
 -- Step oeis-a111213.R1.H1
 -- Credit: @KOTATOYADA

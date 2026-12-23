@@ -1,69 +1,70 @@
 import OMAStatements.S_mo_247897
+import Mathlib.Tactic
 
-open OMA.S_mo_247897
+open Finset OMA.S_mo_247897
 
-namespace OMA.P_mo_247897
+namespace TreeMetricNetwork
 
-def dd : Fin 5 → Fin 5 → ℕ :=
-  ![![0, 9, 9, 5, 9], ![9, 0, 6, 9, 6], ![9, 6, 0, 9, 6], ![5, 9, 9, 0, 9], ![9, 6, 6, 9, 0]]
+private def distance (i j : Fin 5) : ℕ :=
+  if i = j then 0 else if i < 3 ∧ j < 3 then 3 else if 3 ≤ i ∧ 3 ≤ j then 1 else 10
 
-theorem part1 : ∀ (n : ℕ) (d D : Fin n → Fin n → ℝ) (K δ m : ℝ), (∀ i j, 0 ≤ D i j) →
-    (∀ i j, D i j = D j i) → (∀ i j, d i j ≤ K * D i j) → 0 ≤ K → (∀ i j, i ≠ j → δ ≤ d i j) →
-    (∃ e p, (∀ i : Fin n, i.val ≠ 0 → p i < i) ∧ cost d e p = m) →
-    (∀ e p, (∀ i : Fin n, i.val ≠ 0 → p i < i) → m ≤ cost d e p) →
-    ((n-1 : ℕ) : ℝ) * δ ≤ m ∧ m ≤ K * (∑ i : Fin n, ∑ j ∈ Finset.univ.filter (· < i), D i j) := by
-  intro n d D K δ m hD0 _ hdK hK hδ hex hmin
-  obtain ⟨e, p, hp, hm⟩ := hex
-  constructor
-  · rw [← hm]
-    unfold cost
-    have key : ∀ i : Fin n, (if i.val = 0 then (0:ℝ) else δ) ≤
-        (if i.val = 0 then 0 else d (e i) (e (p i))) := by
-      intro i
-      split_ifs with h
-      · exact le_rfl
-      · apply hδ
-        intro heq
-        have h1 := e.injective heq
-        have h2 := hp i h
-        rw [← h1] at h2
-        exact lt_irrefl _ h2
-    calc ((n-1 : ℕ) : ℝ) * δ = ∑ i : Fin n, (if i.val = 0 then (0:ℝ) else δ) := by
-          cases n with
-          | zero => simp
-          | succ k =>
-            rw [Fin.sum_univ_succ]
-            simp [Fin.val_succ]
-      _ ≤ _ := Finset.sum_le_sum (fun i _ => key i)
-  · refine le_trans (hmin (Equiv.refl _) (fun i => ⟨0, i.pos⟩) ?_) ?_
-    · intro i hi
-      exact Fin.lt_def.mpr (Nat.pos_of_ne_zero hi)
-    · unfold cost
-      rw [Finset.mul_sum]
-      apply Finset.sum_le_sum
-      intro i _
-      simp only [Equiv.refl_apply]
-      split_ifs with h
-      · exact mul_nonneg hK (Finset.sum_nonneg (fun j _ => hD0 i j))
-      · calc d i ⟨0, i.pos⟩ ≤ K * D i ⟨0, i.pos⟩ := hdK _ _
-          _ ≤ _ := mul_le_mul_of_nonneg_left
-              (Finset.single_le_sum (f := fun j => D i j) (fun j _ => hD0 i j)
-                (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-                  (show (⟨0, i.pos⟩ : Fin n) < i from Fin.lt_def.mpr (Nat.pos_of_ne_zero h))⟩)) hK
+private def mixedThree : Finset (Fin 5) := {0, 1, 2, 3}
+private def balanced : Finset (Fin 5) := {0, 1, 3, 4}
 
-theorem key : ∀ a b c x : Fin 5, distinct4 a b c x → ∃ p q, tree4 dd a b c x p q ≤ 21 := by
-  decide
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 1200000 in
+private theorem threeMst : mst4 distance mixedThree 16 := by decide
 
-theorem mstS : mst4 dd {1, 2, 4, 0} 21 := ⟨⟨1, 2, 4, 0, 0, 0, by decide, rfl, by decide⟩, by decide⟩
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 1200000 in
+private theorem balancedMst : mst4 distance balanced 14 := by decide
 
-theorem mstT : mst4 dd {0, 1, 2, 3} 20 := ⟨⟨0, 1, 2, 3, 1, 0, by decide, rfl, by decide⟩, by decide⟩
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 1200000 in
+private theorem shortTree : ∀ a b c x : Fin 5, distinct4 a b c x →
+    ∃ (p : Fin 2) (q : Fin 3), tree4 distance a b c x p q ≤ 16 := by decide
 
-end OMA.P_mo_247897
+private theorem maximalMst (s : Finset (Fin 5)) (m : ℕ) (hm : mst4 distance s m) : m ≤ 16 := by
+  obtain ⟨⟨a,b,c,x,_,_,hd,hs,_⟩, hmin⟩ := hm
+  obtain ⟨p,q,h⟩ := shortTree a b c x hd
+  exact (hmin a b c x p q hd hs).trans h
 
+end TreeMetricNetwork
+
+open TreeMetricNetwork
 theorem OMA.solution : type_of% @OMA.S_mo_247897.main := by
-  refine ⟨OMA.P_mo_247897.part1, OMA.P_mo_247897.dd, by decide, by decide, {1, 2, 4, 0}, {0, 1, 2, 3},
-    21, 20, OMA.P_mo_247897.mstS, OMA.P_mo_247897.mstT, by norm_num, ?_,
-    1, 2, 4, 0, 0, 1, 2, 3, by decide, by decide, rfl, rfl, by decide, by decide⟩
-  rintro u h ⟨⟨a, b, c, x, p, q, hd, hu, _⟩, hmin⟩
-  obtain ⟨p', q', hle⟩ := OMA.P_mo_247897.key a b c x hd
-  exact le_trans (hmin a b c x p' q' hd hu) hle
+  constructor
+  · intro n d D K δ m hD _ hdom hK hsep htree hmin
+    obtain ⟨e,p,hparent,hcost⟩ := htree
+    cases n with
+    | zero =>
+      have hz : m = 0 := by simpa [cost] using hcost.symm
+      simp [hz]
+    | succ n =>
+      constructor
+      · rw [← hcost]
+        simp only [cost, Fin.sum_univ_succ, Fin.val_zero, if_true, Fin.val_succ,
+          Nat.add_one_ne_zero, if_false, zero_add, Nat.add_one_sub_one]
+        calc
+          (n : ℝ) * δ = ∑ _ : Fin n, δ := by simp
+          _ ≤ _ := sum_le_sum fun i _ => hsep _ _ (fun he => by
+            have h := e.injective he
+            have hp := hparent i.succ (by simp)
+            exact (ne_of_lt hp) h.symm)
+      · let root : Fin (n+1) → Fin (n+1) := fun _ => 0
+        have hroot : ∀ i : Fin (n+1), i.val ≠ 0 → root i < i := fun i hi =>
+          show 0 < i.val from Nat.pos_of_ne_zero hi
+        apply (hmin (Equiv.refl _) root hroot).trans
+        simp only [cost, Equiv.refl_apply, root, Finset.mul_sum]
+        apply sum_le_sum
+        intro i _
+        split_ifs with hi
+        · exact sum_nonneg fun j _ => mul_nonneg hK (hD i j)
+        · apply (hdom i 0).trans
+          apply single_le_sum (fun j _ => mul_nonneg hK (hD i j))
+          exact mem_filter.mpr ⟨mem_univ _, hroot i hi⟩
+  · refine ⟨distance, ?_, ?_, mixedThree, balanced, 16, 14, threeMst, balancedMst,
+      by decide, maximalMst, 0, 1, 2, 3, 0, 3, 1, 4, ?_⟩
+    · decide
+    · decide
+    · decide
