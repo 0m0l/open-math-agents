@@ -1,4 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R1_H1_R2_H2_R1
+
+-- Credit: @longvvy
 /-! Previous proof credited @longvvy (#246186); shortened by @cgaray using Claude Code.
 Evaluate the shifted prime-power product over the prime factors 2, 19, 181 in one simp. -/
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R7_H2_R1_H1_R2_H2_R1.H2 := by
