@@ -1,147 +1,107 @@
 import OMAStatements.S_mo_379866
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.NormNum
+import Mathlib
 
 open OMA.S_mo_379866
 
-private def s (a : ℤ) : Equiv.Perm Lattice where
+namespace OMA_Helpers
+
+def left (a : ℤ) : Equiv.Perm Lattice where
   toFun p := (a * p.2 - p.1, p.2)
   invFun p := (a * p.2 - p.1, p.2)
   left_inv p := by simp
   right_inv p := by simp
 
-private def t (b : ℤ) : Equiv.Perm Lattice where
+def right (b : ℤ) : Equiv.Perm Lattice where
   toFun p := (p.1, b * p.1 - p.2)
   invFun p := (p.1, b * p.1 - p.2)
   left_inv p := by simp
   right_inv p := by simp
 
-private theorem compareWords {V : Type} (u v : Equiv.Perm V)
-    (hu : u⁻¹ = u) (hv : v⁻¹ = v) (n : ℕ) :
-    word u v n * (word v u n)⁻¹ = (u * v)^n := by
-  induction n generalizing u v with
+lemma transfer {V : Type} (K : Lattice → V) (S T : Equiv.Perm V)
+    (s t : Equiv.Perm Lattice) (hs : ∀ p, S (K p) = K (s p))
+    (ht : ∀ p, T (K p) = K (t p)) (m : ℕ) (p : Lattice) :
+    word S T m (K p) = K (word s t m p) := by
+  induction m generalizing S T s t with
   | zero => simp [word]
-  | succ n ih =>
-    rw [word, word, mul_inv_rev, hv, mul_assoc, ← mul_assoc (word v u n),
-      ih v u hv hu, ← mul_assoc, ← mul_pow_mul, mul_assoc, pow_succ]
+  | succ m ih => rw [word, word, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
+      ih T S t s ht hs, hs]
 
-private theorem orderFour (d : ℕ) (h : d ∣ 4) (h₂ : ¬d ∣ 2) : d = 4 := by
-  have := Nat.le_of_dvd (by decide : 0 < 4) h
-  interval_cases d <;> norm_num at *
+lemma braid (s t : Equiv.Perm Lattice) (hs : s * s = 1) (ht : t * t = 1)
+    (m : ℕ) : word s t m = (s * t) ^ m * word t s m := by
+  induction m generalizing s t with
+  | zero => simp [word]
+  | succ m ih =>
+    have h : s * (t * s) ^ m = (s * t) ^ m * s := by
+      clear ih
+      induction m with
+      | zero => simp
+      | succ n hn => rw [pow_succ, ← mul_assoc, hn, pow_succ]; simp [mul_assoc]
+    rw [word, word, ih t s ht hs, ← mul_assoc, h, pow_succ]
+    simp [mul_assoc, ← mul_assoc t t, ht]
 
-private theorem orderSix (d : ℕ) (h : d ∣ 6) (h₂ : ¬d ∣ 2) (h₃ : ¬d ∣ 3) : d = 6 := by
-  have := Nat.le_of_dvd (by decide : 0 < 6) h
-  interval_cases d <;> norm_num at *
+def rot (a b : ℤ) := left a * right b
 
-private theorem cartanOrder (a b : ℤ) (ha : 0 ≤ a) (hb : 0 ≤ b) (h : a = 0 ↔ b = 0) :
-    orderOf (s a * t b) = lengthOf (a*b) := by
-  let C := s a * t b
-  change orderOf C = _
-  have ch (p : Lattice) : C (C p) =
-      ((a*b-2)*(C p).1 - p.1, (a*b-2)*(C p).2 - p.2) := by
-    change (a * (b * (a * (b*p.1-p.2) - p.1) - (b*p.1-p.2)) - (a*(b*p.1-p.2) - p.1),
-      b * (a * (b*p.1-p.2) - p.1) - (b*p.1-p.2)) =
-      ((a*b-2)*(a*(b*p.1-p.2)-p.1) - p.1, (a*b-2)*(b*p.1-p.2)-p.2)
-    apply Prod.ext <;> dsimp <;> ring
-  have first : (C (1,0)).1 = a*b-1 := by
-    change a*(b*1-0)-1 = _
-    ring
-  have nontriv : C ≠ 1 := by
-    intro he
-    have e := congrArg (fun f : Equiv.Perm Lattice => (f (0,1)).2) he
-    change b*0-1 = (1 : ℤ) at e
-    norm_num at e
-  have square (hd : a*b = 2 ∨ a*b = 3) : ¬orderOf C ∣ 2 := by
-    rw [orderOf_dvd_iff_pow_eq_one]
-    intro he
-    have e := congrArg (fun f : Equiv.Perm Lattice => (f (0,1)).2) he
-    have last : (C (0,1)).2 = -1 := by change b*0-1 = (-1 : ℤ); ring
-    simp only [pow_two, Equiv.Perm.mul_apply, Equiv.Perm.one_apply, ch, last] at e
-    rcases hd with hd | hd <;> norm_num [hd] at e
-  have pos := mul_nonneg ha hb
-  rcases (show a*b = 0 ∨ a*b = 1 ∨ a*b = 2 ∨ a*b = 3 ∨ 4 ≤ a*b by omega)
-    with hd | hd | hd | hd | hd
-  · have za : a = 0 := (mul_eq_zero.mp hd).elim id h.mpr
-    have zb := h.mp za
-    rw [hd]
-    change orderOf C = 2
-    refine orderOf_eq_prime ?_ nontriv
-    apply Equiv.ext
-    intro p
-    simp [pow_two, C, s, t, za, zb]
-  · rw [hd]
-    change orderOf C = 3
-    refine orderOf_eq_prime ?_ nontriv
-    apply Equiv.ext
-    intro p
-    rw [show 3 = 1 + 2 from rfl, pow_add, pow_one, pow_two]
-    simp only [Equiv.Perm.mul_apply, Equiv.Perm.one_apply]
-    rw [ch (C p), ch p, hd]
-    apply Prod.ext <;> dsimp <;> ring
-  · rw [hd]
-    change orderOf C = 4
-    refine orderFour _ ?_ (square (.inl hd))
-    rw [orderOf_dvd_iff_pow_eq_one, show 4 = 2 + 2 from rfl, pow_add, pow_two]
-    apply Equiv.ext
-    intro p
-    have neg (q : Lattice) : C (C q) = -q := by
-      rw [ch]
-      apply Prod.ext <;> simp [hd]
-    simp only [Equiv.Perm.mul_apply, Equiv.Perm.one_apply, neg, neg_neg]
-  · rw [hd]
-    change orderOf C = 6
-    have neg (q : Lattice) : (C^3) q = -q := by
-      rw [show 3 = 1 + 2 from rfl, pow_add, pow_one, pow_two]
-      simp only [Equiv.Perm.mul_apply]
-      rw [ch (C q), ch q, hd]
-      apply Prod.ext <;> dsimp <;> ring
-    refine orderSix _ ?_ (square (.inr hd)) ?_
-    · rw [orderOf_dvd_iff_pow_eq_one, show 6 = 3 + 3 from rfl, pow_add]
-      apply Equiv.ext
-      intro p
-      simp only [Equiv.Perm.mul_apply, Equiv.Perm.one_apply, neg, neg_neg]
-    · rw [orderOf_dvd_iff_pow_eq_one]
-      intro he
-      have e := neg (1,0)
-      rw [he, Equiv.Perm.one_apply] at e
-      norm_num at e
-  · have hn : lengthOf (a*b) = 0 := by
-      unfold lengthOf
-      split_ifs <;> omega
-    rw [hn, orderOf_eq_zero_iff']
-    let f := fun n : ℕ => ((C^n) (1,0)).1
-    have start : f 0 = 1 := by simp [f]
-    have recu (n : ℕ) : f (n+2) = (a*b-2)*f (n+1) - f n := by
-      simp only [f, pow_succ', Equiv.Perm.mul_apply, ch]
-    have growth (n : ℕ) : 1 ≤ f n ∧ f n < f (n+1) := by
-      induction n with
-      | zero =>
-        have h1 : f 1 = a*b-1 := by simpa [f] using first
-        change 1 ≤ f 0 ∧ f 0 < f 1
-        omega
-      | succ n ih =>
-        constructor
-        · omega
-        · rw [recu n]
-          nlinarith [mul_nonneg (show 0 ≤ a*b-4 by omega) (show 0 ≤ f (n+1) by omega)]
-    rintro (_ | n) hn he
-    · omega
-    · have hgt := growth n
-      have heq : f (n+1) = 1 := by simp [f, he]
-      omega
+lemma step (a b : ℤ) (p : Lattice) :
+    rot a b p = (a * (b * p.1 - p.2) - p.1, b * p.1 - p.2) := rfl
+
+lemma infinite (a b : ℤ) (hd : 4 ≤ a * b) : orderOf (rot a b) = 0 := by
+  let f := fun n : ℕ => ((rot a b) ^ n) (1, 0)
+  have grow (n : ℕ) : 1 ≤ (f n).1 ∧ a * (f n).2 < 2 * (f n).1 := by
+    induction n with
+    | zero => norm_num [f]
+    | succ n ih =>
+      have h := mul_le_mul_of_nonneg_right hd (show 0 ≤ (f n).1 by omega)
+      rw [show f (n+1) = rot a b (f n) by simp [f, pow_succ'], step]
+      dsimp
+      constructor <;> nlinarith
+  by_contra hn
+  obtain ⟨n, he⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have eq : rot a b (f n) = (1, 0) := by
+    have h := pow_orderOf_eq_one (rot a b)
+    rw [he, pow_succ'] at h
+    simpa [f] using congrArg (fun e : Equiv.Perm Lattice => e (1, 0)) h
+  have hx := congrArg Prod.fst eq
+  rw [step] at hx
+  dsimp at hx
+  have g := grow n
+  nlinarith [mul_le_mul_of_nonneg_right hd (show 0 ≤ (f n).1 by omega)]
+
+lemma period (a b : ℤ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a = 0 ↔ b = 0) :
+    orderOf (rot a b) = lengthOf (a*b) := by
+  by_cases hd : 4 ≤ a * b
+  · rw [infinite a b hd]
+    unfold lengthOf
+    split_ifs <;> omega
+  have ha' : a ≤ 3 := by
+    by_cases h : b = 0
+    · rw [hab.mpr h]; decide
+    have : 1 ≤ b := by omega
+    nlinarith
+  have hb' : b ≤ 3 := by
+    by_cases h : a = 0
+    · rw [hab.mp h]; decide
+    have : 1 ≤ a := by omega
+    nlinarith
+  interval_cases a <;> interval_cases b <;> norm_num at hab
+  all_goals norm_num at hd
+  all_goals norm_num [lengthOf]
+  all_goals
+    refine (orderOf_eq_iff (by decide)).mpr ⟨?_, ?_⟩
+    · ext p <;> norm_num [pow_succ', step] <;> ring
+    · intro m hm hp he
+      have h := congrArg (fun e : Equiv.Perm Lattice => e (1, 0)) he
+      interval_cases m <;> norm_num [pow_succ', step] at h
+
+end OMA_Helpers
+
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_379866.main := by
-  intro a b ha hb h V K hK S T hs ht m
-  have lift (U W : Equiv.Perm V) (u w : Equiv.Perm Lattice)
-      (hu : ∀ p, U (K p) = K (u p)) (hw : ∀ p, W (K p) = K (w p)) (n : ℕ) (p : Lattice) :
-      word U W n (K p) = K (word u w n p) := by
-    induction n generalizing U W u w with
-    | zero => rfl
-    | succ n ih =>
-      rw [word, word, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ih W U w u hw hu, hu]
-  simp only [lift S T (s a) (t b) hs ht, lift T S (t b) (s a) ht hs, hK.eq_iff]
-  rw [← cartanOrder a b ha hb h, orderOf_dvd_iff_pow_eq_one,
-    ← compareWords (s a) (t b) rfl rfl, mul_inv_eq_one]
-  exact ⟨fun he => Equiv.ext he, fun he p => by rw [he]⟩
+  intro a b ha hb hab V K hK S T hS hT m
+  have hs : left a * left a = 1 := by ext p <;> simp [left]
+  have ht : right b * right b = 1 := by ext p <;> simp [right]
+  simp_rw [transfer K S T (left a) (right b) hS hT m,
+    transfer K T S (right b) (left a) hT hS m, hK.eq_iff]
+  rw [← Equiv.ext_iff, braid _ _ hs ht, mul_eq_right,
+    ← orderOf_dvd_iff_pow_eq_one, ← period a b ha hb hab]
+  rfl
