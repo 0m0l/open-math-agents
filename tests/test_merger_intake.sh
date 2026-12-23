@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The dispatcher's side of the intake batch (tools/merger_intake.sh, switch .github/merger-intake): one GraphQL read for
-# the queued pull requests (and one for their files' bytes) writes $ROOT/intake/<pr>.<head>.json for the reviews;
-# batch rows, done rows and fresh records are not read again; a 429 or gitmon answer halves the admission rate for each
-# 5-minute window it is seen in; nothing at all happens while the switch is off. Round 1 review: reads at most every
-# 60 s, doubled per limited read; only gh's error output or GraphQL's error type counts as limited (never pull request
-# content); the bucket's token is taken only when a review starts; the main pointer is not written while off.
+# the queued pull requests (and one for their files' bytes) writes $ROOT/intake/<pr>.<head>.json for the reviews of
+# check-proof and batch checker rows; done rows and fresh records are not read again; a 429 or gitmon answer halves
+# the admission rate for each 5-minute window it is seen in; nothing at all happens while the switch is off. Round 1
+# review: reads at most every 60 s, doubled per limited read; only gh's error output or GraphQL's error type counts as
+# limited (never pull request content); the bucket's token is taken only when a review starts; the main pointer is not
+# written while off.
 # Round 2: a dropped head's marker outlives the 15-minute cleanup; the read honours GitHub backoff and admissions.
 # Round 3: the marker stays while a row names its head and crosses a merger hand-over (merger-state); the read is
 # bounded by the free review slots, in queue order. Round 5: main is read every 60 s only while a review could take a
@@ -93,11 +94,15 @@ echo "use 4102444800" > "$ROOT/base/.github/merger-intake"
 touch "$ROOT/done/3.1"   # row 3 is being reviewed already
 intake_batch "$NOW"; wait_batch
 [[ -s $ROOT/intake/7.$H7.json ]] || fail "no record for #7"
-[[ ! -e $ROOT/intake/8.$H8.json && ! -e $ROOT/intake/9.$H9.json ]] || fail "a batch or done row was read"
+# a batch checker row ("batch #8", kind batch) gets its record too, under its pull request's number
+[[ -s $ROOT/intake/8.$H8.json ]] || fail "no record for the batch row #8"
+[[ ! -e $ROOT/intake/9.$H9.json ]] || fail "a done row was read"
 [[ $(grep -c . "$ROOT/gh.log") == 2 ]] || fail "expected two queries"
 jq -e --arg t "$TEXT" '.blob.text == $t and .files == [{"filename":"proofs/P7.lean","status":"added"}] and
   .pr_json.user.login == "u" and .pr_json.head.sha == ("a" * 40)' "$ROOT/intake/7.$H7.json" >/dev/null || fail "record"
-grep -q "intake: written 1 of 1" "$ROOT/merger_out.txt" || fail "no summary"
+jq -e --arg t "$TEXT" '.blob.text == $t and .files == [{"filename":"proofs/P8.lean","status":"added"}] and
+  .pr_json.number == 8 and .pr_json.head.sha == ("b" * 40)' "$ROOT/intake/8.$H8.json" >/dev/null || fail "batch record"
+grep -q "intake: written 2 of 2" "$ROOT/merger_out.txt" || fail "no summary"
 # pull request content saying "HTTP 429" (the body above) is not GitHub limiting the intake read
 [[ ! -e $ROOT/intake-429 ]] || fail "a pull request body throttled the merger"
 [[ ! -e $ROOT/gh-failfast.tsv ]] || fail "a pull request body paused admissions (fail-fast)"
@@ -135,6 +140,8 @@ INTAKE_LAST=0 INTAKE_SCAN=0; intake_batch "$(( NOW + 260 ))"; wait_batch
 PR=7 HEAD_SHA=$H7 GITHUB_WORKSPACE=$ROOT
 intake_drop >/dev/null
 ! intake_record >/dev/null 2>&1 || fail "a dropped record was taken"
+# (a head left to the leader without a record is marked the same way, also where the intake never made its directory)
+( GITHUB_WORKSPACE=$ROOT/no-intake; intake_drop >/dev/null; [[ -e $ROOT/no-intake/intake/7.$H7.off ]] ) || fail "no marker without the intake's directory"
 # Round 2: the marker outlives the 15-minute cleanup of records (a pull ref can be missing for days): its head is
 # not read again into a record that the review's retry would take (and defer again on the missing ref)
 touch -d '20 minutes ago' "$ROOT/intake/7.$H7.off"
@@ -221,9 +228,12 @@ INTAKE_LAST=0 INTAKE_SCAN=0; intake_batch "$(( NOW + 500 ))"; wait_batch
   fail "more pull requests read than free slots"
 n0=$(grep -c . "$ROOT/gh.log"); touch -d "@$(( NOW + 500 ))" "$ROOT/intake/7.$H7.json"   # (fresh at that time)
 busy 6; INTAKE_LAST=0 INTAKE_SCAN=0; intake_batch "$(( NOW + 500 ))"; wait_batch
-[[ $(grep -c . "$ROOT/gh.log") == "$n0" ]] || fail "read past the free slots (#7 has its record, #8 is a batch row)"
+grep -q 'p8:' <(tail -n +$(( n0 + 1 )) "$ROOT/gh.log") || fail "the batch row #8 not read with two free slots"
+! grep -qE 'p(7|9):' <(tail -n +$(( n0 + 1 )) "$ROOT/gh.log") || fail "read past the free slots (#7 has its record)"
+n0=$(grep -c . "$ROOT/gh.log"); touch -d "@$(( NOW + 500 ))" "$ROOT/intake/8.$H8.json"
 busy 5; INTAKE_LAST=0 INTAKE_SCAN=0; intake_batch "$(( NOW + 500 ))"; wait_batch
 grep -q 'p9:' <(tail -n +$(( n0 + 1 )) "$ROOT/gh.log") || fail "#9 not read with three free slots"
+! grep -qE 'p(7|8):' <(tail -n +$(( n0 + 1 )) "$ROOT/gh.log") || fail "a fresh record read again (three free slots)"
 busy 0
 # Round 4: only slots ready to start a review now count (the read used to run before ready_review_slot): slots being
 # copied, copied at older tools, too old or still running a review start nothing this pass, so nothing is read for them
@@ -334,11 +344,31 @@ SAVED_QI=$QI SAVED_QL=("${QL[@]}")
 QI=${#QL[@]}
 [[ $(intake_refresh_every "$T") == 120 ]] || fail "refresh every 60 s with the queue empty"
 [[ $(intake_capacity "$T") == 0 ]] || fail "capacity with the queue empty"
-QL=("2	$H8	1	u	t	success	batch #8	batch") QI=0
+# (a row that uses no record: a run titled otherwise, e.g. an old copy of check-proof titled with the PR's title)
+QL=("2	$H8	1	u	t	success	Prove P8	") QI=0
 [[ $(intake_capacity "$T") == 1 ]] || fail "capacity not bounded by the queued rows"
 [[ $(intake_refresh_every "$T") == 120 ]] || fail "refresh every 60 s with only rows that use no record"
-QL=("2	$H8	1	u	t	success	batch #8	batch" "3	$H9	1	u	t	success	check-proof #9	") QI=0
+QL=("2	$H8	1	u	t	success	Prove P8	" "3	$H9	1	u	t	success	check-proof #9	") QI=0
 [[ $(intake_refresh_every "$T") == 60 ]] || fail "refresh interval with a check-proof row queued"
+QL=("2	$H8	1	u	t	success	batch #8	batch") QI=0
+[[ $(intake_refresh_every "$T") == 60 ]] || fail "refresh interval with a batch row queued"
+# intake_queued: "pr head" for check-proof rows (kind empty) and batch rows (kind batch), the number from the title
+# of the row's own kind (each =~ sets BASH_REMATCH afresh: group 1 for both); a title of the other kind, or none of
+# them, is not read; a done row is not read
+H12=$(printf '1%.0s' {1..40}) H13=$(printf '2%.0s' {1..40})
+QL=("2	$H8	1	u	t	success	batch #8	" "3	$H9	1	u	t	success	check-proof #9	batch"
+    "4	$H12	1	u	t	success	batch #12	batch" "5	$H13	1	u	t	success	check-proof #13	"
+    "6	$H7	1	u	t	success	batch #7	batch")
+QI=0; touch "$ROOT/done/6.1"
+[[ $(intake_queued 8) == "12 $H12"$'\n'"13 $H13" ]] || fail "intake_queued: $(intake_queued 8 | tr '\n' ' ')"
+rm -f "$ROOT/done/6.1"
+# ... a checking server's accept (batch verdict "checker": "remote") is read like any batch row: a record stands only
+# for the pull request reads, and the land audit's hold is decided from the batch verdict itself (merger_loop.sh
+# verdict: done/landhold; verdict_one.sh land_audit_hold), whether the review read its pull request through a record
+mkdir -p "$ROOT/batch/4"; printf '%s\n' '{"verdict":"accepted","checker":"remote"}' > "$ROOT/batch/4/verdict.json"
+[[ $(intake_queued 8 | head -n 1) == "12 $H12" ]] || fail "a checking server's accept not read"
+rm -rf "$ROOT/batch"
+QL=("2	$H8	1	u	t	success	batch #8	batch" "3	$H9	1	u	t	success	check-proof #9	") QI=0
 # live running reviews: the dispatcher asks before its own running_reviews (merger_loop.sh), so the count it holds is
 # the last pass's; intake_capacity counts them itself
 RUNNING_REVIEWS=0 HANDOFF_LIMIT=0

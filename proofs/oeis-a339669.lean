@@ -21,30 +21,30 @@ import Mathlib
 
 namespace OMA.A339669
 
-open Finset Matrix OMA.S_oeis_a339669
+open Finset Matrix OMA.S_oeis_a339669 Set Nat
 
 /-- The Lucas number L(m), for m ≥ 1, in terms of Fibonacci numbers. -/
-def luc (m : ℕ) : ℕ := Nat.fib (m + 1) + Nat.fib (m - 1)
+def luc (m : ℕ) : ℕ := fib (m + 1) + fib (m - 1)
 
 lemma lucas_succ_succ (n : ℕ) : lucas (n + 2) = lucas (n + 1) + lucas n := by
   rw [lucas]
 
-lemma lucas_eq_aux : ∀ n : ℕ, lucas (n + 1) = Nat.fib (n + 2) + Nat.fib n ∧
-    lucas (n + 2) = Nat.fib (n + 3) + Nat.fib (n + 1) := by
+lemma lucas_eq_aux : ∀ n : ℕ, lucas (n + 1) = fib (n + 2) + fib n ∧
+    lucas (n + 2) = fib (n + 3) + fib (n + 1) := by
   intro n
   induction n with
   | zero => exact ⟨by decide, by decide⟩
   | succ n ih =>
     refine ⟨ih.2, ?_⟩
     have h0 : lucas (n + 1 + 2) = lucas (n + 2) + lucas (n + 1) := lucas_succ_succ (n + 1)
-    have h1 : Nat.fib (n + 2 + 2) = Nat.fib (n + 2) + Nat.fib (n + 3) := Nat.fib_add_two
-    have h3 : Nat.fib (n + 2) = Nat.fib n + Nat.fib (n + 1) := Nat.fib_add_two
+    have h1 : fib (n + 2 + 2) = fib (n + 2) + fib (n + 3) := fib_add_two
+    have h3 : fib (n + 2) = fib n + fib (n + 1) := fib_add_two
     have e1 : n + 1 + 3 = n + 2 + 2 := by ring
     have e2 : n + 1 + 1 = n + 2 := by ring
     rw [h0, ih.1, ih.2, e1, e2, h1]
     omega
 
-lemma lucas_eq (n : ℕ) (hn : 1 ≤ n) : lucas n = Nat.fib (n + 1) + Nat.fib (n - 1) := by
+lemma lucas_eq (n : ℕ) (hn : 1 ≤ n) : lucas n = fib (n + 1) + fib (n - 1) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   exact (lucas_eq_aux k).1
 
@@ -66,17 +66,17 @@ lemma lucas_par : ∀ m : ℕ,
 def Q (R : Type*) [CommRing R] : Matrix (Fin 2) (Fin 2) R := !![1, 1; 1, 0]
 
 lemma Q_pow (R : Type*) [CommRing R] (k : ℕ) :
-    Q R ^ (k + 1) = !![(Nat.fib (k + 2) : R), (Nat.fib (k + 1) : R);
-      (Nat.fib (k + 1) : R), (Nat.fib k : R)] := by
+    Q R ^ (k + 1) = !![(fib (k + 2) : R), (fib (k + 1) : R);
+      (fib (k + 1) : R), (fib k : R)] := by
   induction k with
   | zero => simp [Q]
   | succ k ih =>
     rw [pow_succ, ih, Q]
-    have h3 : Nat.fib (k + 1 + 2) = Nat.fib (k + 1) + Nat.fib (k + 2) := Nat.fib_add_two
-    have h2 : Nat.fib (k + 2) = Nat.fib k + Nat.fib (k + 1) := Nat.fib_add_two
+    have h3 : fib (k + 1 + 2) = fib (k + 1) + fib (k + 2) := fib_add_two
+    have h2 : fib (k + 2) = fib k + fib (k + 1) := fib_add_two
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two, h3] <;> rw [h2] <;> push_cast <;> ring
+      simp [mul_apply, Fin.sum_univ_two, h3] <;> rw [h2] <;> push_cast <;> ring
 
 lemma trace_Q_pow (R : Type*) [CommRing R] (m : ℕ) (hm : 1 ≤ m) :
     (Q R ^ m) 0 0 + (Q R ^ m) 1 1 = (luc m : R) := by
@@ -86,21 +86,21 @@ lemma trace_Q_pow (R : Type*) [CommRing R] (m : ℕ) (hm : 1 ≤ m) :
 
 lemma det_Q_pow (R : Type*) [CommRing R] (n : ℕ) :
     (Q R ^ (2 * n)) 0 0 * (Q R ^ (2 * n)) 1 1 - (Q R ^ (2 * n)) 0 1 * (Q R ^ (2 * n)) 1 0 = 1 := by
-  rw [← Matrix.det_fin_two, Matrix.det_pow]
-  have : (Q R).det = -1 := by simp [Q, Matrix.det_fin_two_of]
+  rw [← det_fin_two, det_pow]
+  have : (Q R).det = -1 := by simp [Q, det_fin_two_of]
   rw [this, pow_mul]; simp
 
 lemma sq_of_trace_det {R : Type*} [CommRing R] (X : Matrix (Fin 2) (Fin 2) R)
     (ht : X 0 0 + X 1 1 = 1) (hd : X 0 0 * X 1 1 - X 0 1 * X 1 0 = 1) : X * X = X - 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j <;> simp [mul_apply, Fin.sum_univ_two]
   · linear_combination (X 0 0) * ht - hd
   · linear_combination (X 0 1) * ht
   · linear_combination (X 1 0) * ht
   · linear_combination (X 1 1) * ht - hd
 
 lemma fib6 (R : Type*) [CommRing R] (n : ℕ) (hn : 1 ≤ n) (hL : (luc (2 * n) : R) = 1) :
-    (Nat.fib (6 * n) : R) = 0 := by
+    (fib (6 * n) : R) = 0 := by
   have hsq := sq_of_trace_det (Q R ^ (2 * n))
     (by rw [trace_Q_pow R (2 * n) (by omega), hL]) (det_Q_pow R n)
   have h3 : (Q R ^ (2 * n)) ^ 3 = -1 := by
@@ -117,48 +117,48 @@ lemma fib6 (R : Type*) [CommRing R] (n : ℕ) (hn : 1 ≤ n) (hL : (luc (2 * n) 
     | exact h01.symm
 
 lemma cassini (n : ℕ) (hodd : Odd n) :
-    Nat.fib n ^ 2 = Nat.fib (n + 1) * Nat.fib (n - 1) + 1 := by
+    fib n ^ 2 = fib (n + 1) * fib (n - 1) + 1 := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by obtain ⟨t, ht⟩ := hodd; omega⟩
-  have h := congrArg Matrix.det (Q_pow ℤ k)
-  rw [Matrix.det_pow, Matrix.det_fin_two_of] at h
-  have hd : (Q ℤ).det = -1 := by simp [Q, Matrix.det_fin_two_of]
+  have h := congrArg det (Q_pow ℤ k)
+  rw [det_pow, det_fin_two_of] at h
+  have hd : (Q ℤ).det = -1 := by simp [Q, det_fin_two_of]
   rw [hd, hodd.neg_one_pow] at h
   have hz : ((Nat.fib (k + 1) : ℤ)) ^ 2 = Nat.fib (k + 2) * Nat.fib k + 1 := by linarith
   rw [Nat.add_sub_cancel]
   exact_mod_cast hz
 
 /-- For an odd n, a Fibonacci number that divides L(n)^2 + 1 is 1 or 2. -/
-lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : Nat.fib k ∣ lucas n ^ 2 + 1) :
-    Nat.fib k = 1 ∨ Nat.fib k = 2 := by
+lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : fib k ∣ lucas n ^ 2 + 1) :
+    fib k = 1 ∨ fib k = 2 := by
   have hn : 1 ≤ n := by obtain ⟨t, ht⟩ := hodd; omega
   have hL := lucas_eq n hn
   have hC := cassini n hodd
-  have hrec : Nat.fib (n + 1) = Nat.fib n + Nat.fib (n - 1) := by
-    have h : Nat.fib (n - 1 + 2) = Nat.fib (n - 1) + Nat.fib (n - 1 + 1) := Nat.fib_add_two
+  have hrec : fib (n + 1) = fib n + fib (n - 1) := by
+    have h : fib (n - 1 + 2) = fib (n - 1) + fib (n - 1 + 1) := fib_add_two
     have e1 : n - 1 + 2 = n + 1 := by omega
     have e2 : n - 1 + 1 = n := by omega
     rw [e1, e2] at h
     omega
-  have h2n : Nat.fib (2 * n) = Nat.fib n * lucas n := by
-    rw [Nat.fib_two_mul, hL]
+  have h2n : fib (2 * n) = fib n * lucas n := by
+    rw [fib_two_mul, hL]
     congr 1
     omega
   have hluc : luc (2 * n) = lucas n ^ 2 + 2 := by
     unfold luc
-    have h1 := Nat.fib_two_mul_add_one n
-    have h2 := Nat.fib_two_mul_add_one (n - 1)
+    have h1 := fib_two_mul_add_one n
+    have h2 := fib_two_mul_add_one (n - 1)
     have e1 : 2 * (n - 1) + 1 = 2 * n - 1 := by omega
     have e2 : n - 1 + 1 = n := by omega
     rw [e1, e2] at h2
     rw [h1, h2, hL, hrec]
     rw [hrec] at hC
     nlinarith [hC]
-  have h5 : lucas n ^ 2 + 1 + 3 = 5 * Nat.fib n ^ 2 := by
+  have h5 : lucas n ^ 2 + 1 + 3 = 5 * fib n ^ 2 := by
     rw [hL, hrec]
     rw [hrec] at hC
     nlinarith [hC]
   generalize hN : lucas n ^ 2 + 1 = N at hk h5
-  generalize hF : Nat.fib n = F at h5 h2n
+  generalize hF : fib n = F at h5 h2n
   generalize hLl : lucas n = L at hN h2n hluc
   -- gcd with F
   have g1 : Nat.gcd (Nat.fib k) F ∣ 3 := by
@@ -182,9 +182,9 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : Nat.fib k ∣ lucas n ^ 2 + 1) :
     generalize Nat.gcd k (2 * n) = g at g3 hpos hd4
     have hle : g ≤ 4 := by
       by_contra hgt
-      have h5' : Nat.fib 5 ≤ Nat.fib g := Nat.fib_mono (by omega)
-      have h3' := Nat.le_of_dvd (by norm_num) g3
-      have : Nat.fib 5 = 5 := by decide
+      have h5' : fib 5 ≤ fib g := fib_mono (by omega)
+      have h3' := le_of_dvd (by norm_num) g3
+      have : fib 5 = 5 := by decide
       omega
     interval_cases g
     · exact one_dvd 2
@@ -192,7 +192,7 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : Nat.fib k ∣ lucas n ^ 2 + 1) :
     · exact absurd g3 (by decide)
     · obtain ⟨t, ht⟩ := hodd
       omega
-  have g6 : Nat.fib k ∣ Nat.fib (6 * n) := by
+  have g6 : fib k ∣ fib (6 * n) := by
     have hcast : (luc (2 * n) : ZMod N) = 1 := by
       rw [hluc]
       have : L ^ 2 + 2 = N + 1 := by omega
@@ -202,8 +202,8 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : Nat.fib k ∣ lucas n ^ 2 + 1) :
   have hNpos : 0 < N := by omega
   by_cases hk3 : k < 3
   · interval_cases k
-    · rw [Nat.fib_zero] at hk
-      have := Nat.eq_zero_of_zero_dvd hk
+    · rw [fib_zero] at hk
+      have := eq_zero_of_zero_dvd hk
       omega
     · left; decide
     · left; decide
@@ -215,8 +215,8 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : Nat.fib k ∣ lucas n ^ 2 + 1) :
       have hjeq : Nat.gcd k (6 * n) = k := by
         by_contra hne
         have hlt : Nat.gcd k (6 * n) ≤ k - 1 := by omega
-        have h1 : Nat.fib (Nat.gcd k (6 * n)) ≤ Nat.fib (k - 1) := Nat.fib_mono hlt
-        have h2 : Nat.fib (k - 1) < Nat.fib (k - 1 + 1) := Nat.fib_lt_fib_succ (by omega)
+        have h1 : fib (Nat.gcd k (6 * n)) ≤ fib (k - 1) := fib_mono hlt
+        have h2 : fib (k - 1) < fib (k - 1 + 1) := fib_lt_fib_succ (by omega)
         have e : k - 1 + 1 = k := by omega
         rw [e] at h2
         omega
@@ -232,28 +232,28 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : Nat.fib k ∣ lucas n ^ 2 + 1) :
       have h2 : k' ∣ 3 * m' := Nat.dvd_of_mul_dvd_mul_right hgpos h1
       have h3 : k' ∣ 3 := Nat.Coprime.dvd_of_dvd_mul_right hcop h2
       rw [hk']
-      exact Nat.mul_dvd_mul h3 g5
-    have hle : k ≤ 6 := Nat.le_of_dvd (by norm_num) hk6'
+      exact mul_dvd_mul h3 g5
+    have hle : k ≤ 6 := le_of_dvd (by norm_num) hk6'
     interval_cases k
     · right; decide
     · exact absurd hk6' (by decide)
     · exact absurd hk6' (by decide)
     · exfalso
-      have h8 : Nat.fib 6 = 8 := by decide
+      have h8 : fib 6 = 8 := by decide
       rw [h8] at hk
       have h4 : 4 ∣ L ^ 2 + 1 := by rw [hN]; exact Dvd.dvd.trans (by decide) hk
       have hm : (L ^ 2 + 1) % 4 = ((L % 4) ^ 2 + 1) % 4 := by
-        simp [Nat.add_mod, Nat.pow_mod]
-      have hlt : L % 4 < 4 := Nat.mod_lt _ (by norm_num)
-      have h0 : (L ^ 2 + 1) % 4 = 0 := Nat.mod_eq_zero_of_dvd h4
+        simp [add_mod, pow_mod]
+      have hlt : L % 4 < 4 := mod_lt _ (by norm_num)
+      have h0 : (L ^ 2 + 1) % 4 = 0 := mod_eq_zero_of_dvd h4
       rw [hm] at h0
       interval_cases (L % 4) <;> omega
 
 lemma count_one (n : ℕ) (hodd : Odd n) (hev : lucas n % 2 = 0) : a n = 1 := by
   unfold a
-  have hS : {d : ℕ | d ∣ lucas n ^ 2 + 1 ∧ ∃ k : ℕ, Nat.fib k = d} = {1} := by
+  have hS : {d : ℕ | d ∣ lucas n ^ 2 + 1 ∧ ∃ k : ℕ, fib k = d} = {1} := by
     ext d
-    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
+    simp only [mem_ofPred_eq, mem_singleton_iff]
     constructor
     · rintro ⟨hd, k, rfl⟩
       rcases fib_div n k hodd hd with h | h
@@ -262,18 +262,18 @@ lemma count_one (n : ℕ) (hodd : Odd n) (hev : lucas n % 2 = 0) : a n = 1 := by
         rw [h] at hd
         have h2 : (lucas n ^ 2 + 1) % 2 = 1 := by
           have : (lucas n ^ 2 + 1) % 2 = ((lucas n % 2) ^ 2 + 1) % 2 := by
-            simp [Nat.add_mod, Nat.pow_mod]
+            simp [add_mod, pow_mod]
           rw [this, hev]; norm_num
         omega
     · rintro rfl
       exact ⟨one_dvd _, 1, by decide⟩
-  rw [hS, Set.ncard_singleton]
+  rw [hS, ncard_singleton]
 
 lemma count_two (n : ℕ) (hodd : Odd n) (hod : lucas n % 2 = 1) : a n = 2 := by
   unfold a
-  have hS : {d : ℕ | d ∣ lucas n ^ 2 + 1 ∧ ∃ k : ℕ, Nat.fib k = d} = {1, 2} := by
+  have hS : {d : ℕ | d ∣ lucas n ^ 2 + 1 ∧ ∃ k : ℕ, fib k = d} = {1, 2} := by
     ext d
-    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    simp only [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
     constructor
     · rintro ⟨hd, k, rfl⟩
       exact fib_div n k hodd hd
@@ -282,10 +282,10 @@ lemma count_two (n : ℕ) (hodd : Odd n) (hod : lucas n % 2 = 1) : a n = 2 := by
       · refine ⟨?_, 3, by decide⟩
         have h2 : (lucas n ^ 2 + 1) % 2 = 0 := by
           have : (lucas n ^ 2 + 1) % 2 = ((lucas n % 2) ^ 2 + 1) % 2 := by
-            simp [Nat.add_mod, Nat.pow_mod]
+            simp [add_mod, pow_mod]
           rw [this, hod]; norm_num
-        exact Nat.dvd_of_mod_eq_zero h2
-  rw [hS, Set.ncard_pair (by norm_num)]
+        exact dvd_of_mod_eq_zero h2
+  rw [hS, ncard_pair (by norm_num)]
 
 theorem main' (n : ℕ) : a (6 * n + 3) = 1 ∧ a (6 * n + 1) = 2 ∧ a (6 * n + 5) = 2 := by
   have p1 := lucas_par (2 * n + 1)
