@@ -50,7 +50,7 @@ const STUBS = {
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), boardOp = async () => null, BoardOff = class extends Error {}, claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h,
     isBioLease = () => false, UUID = /^[0-9a-f-]{36}$/, bodyText = (r) => r.text(), postRequired = () => {}, postOptions = () => {};`,
-  "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
+  "@/lib/points": `export const points = () => 10, quotePoints = points, csPoints = () => 65, utilityOf = () => 1;`,
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,

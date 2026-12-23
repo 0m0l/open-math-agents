@@ -70,7 +70,7 @@ const STUBS = {
       if (S.claimDelay) await new Promise((r) => setTimeout(r, S.claimDelay));
       return { lease: "00000000-0000-0000-0000-000000000001", boardOn: false, ...(held ? { held: true } : {}) }; };`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
-  "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
+  "@/lib/points": `export const points = () => 10, quotePoints = points, csPoints = () => 65, utilityOf = () => 1;`,
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
   // no event runs unless a test sets event: { problems, step: (id) => is it one of the event's steps }
