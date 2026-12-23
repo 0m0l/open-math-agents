@@ -2450,3 +2450,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_sets_with_distinct_subset_sums.ma
     ring
   have h5 : Real.exp (-c * Real.log 2) * (2 : ℝ) ^ A.card ≤ (N : ℝ) := h4 ▸ h3
   linarith
+
+-- head refresh
