@@ -1198,3 +1198,6 @@ main.login .login-fine { max-width: 420px; margin: 20px 0 0; text-align: center;
   .login-card { padding: 28px 20px 24px; }
   .top .nav a.cta { padding: 7px 12px; }
 }
+
+/* "Log in" or "My page" (components/Nav.tsx, lib/loginhint.ts): both are in every page, the browser shows one. */
+html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { display: none; }

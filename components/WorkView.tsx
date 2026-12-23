@@ -4,14 +4,16 @@ import ProfileCharts, { Axes, Both, HBars, niceTicks } from "@/components/Profil
 import { Compensations } from "@/components/ProfileHistory";
 import { info } from "@/components/ProfileView";
 import { getProblem, settledEntry } from "@/lib/catalog";
+import { statementUnderReview } from "@/lib/outcome";
 import { profileStats, topBars } from "@/lib/profilestats";
 import { texPlain } from "@/lib/texplain";
-import { pendingFor, recentQueue } from "@/lib/queueplace";
+import { pendingFor } from "@/lib/queueplace";
 import { submissionMeaning, type PublishedPr } from "@/lib/submissions";
+import { plain, PLANNED_ROUND, saysFile, type Bit } from "@/lib/waitcore";
 import type { Work } from "@/lib/work";
 import {
   boardNames, clock, DESK_STATES, duration, fileLabel, fillDays, GROUP_KEYS, GROUPS, joinDesks, median, NO_DESK, openedAt, placeOf, pointsBy, proofPage, proofRows, reasonCounts,
-  SHOWS, sitePlace, streaks, waitingOf, waitText, type DeskState, type Group, type ProofRow, type Show, type Waiting,
+  SHOWS, sitePlace, streaks, UNLISTED, waitCtx, waitingOf, waitText, type DeskState, type Group, type ProofRow, type Show, type Waiting,
 } from "@/lib/workcore";
 
 /** The page of a signed-in person's own work (app/account/work), from its data (lib/work.ts). */
@@ -25,7 +27,7 @@ const titleOf = (id: string) => {
   return t && t !== id ? texPlain(t) : null;
 };
 const title = (id: string) => { const t = titleOf(id); return t && <small>{t}</small>; };
-const CHIP: Record<Group, string> = { turn: "In line", check: "Check", review: "Review", blocked: "Blocked", held: "Open", fix: "Rejected", close: "Rejected" };
+const CHIP: Record<Group, string> = { turn: "In line", check: "Check", review: "Review", blocked: "Blocked", held: "Waiting", proved: "Proved", fix: "Rejected", close: "Rejected" };
 const FIRST = 6, MORE = 50;
 
 /** The first rows, and the next ones behind a click. */
@@ -41,10 +43,16 @@ function Rows<T>({ rows, row, of }: { rows: T[]; row: (r: T, i: number) => React
   </>;
 }
 
+/** Why, then when, with its links: to GitHub in a new tab, to this site in the same one. */
+const Why = ({ time, bits }: { time: string; bits: Bit[] }) => <span className="queue-note">
+  {bits.map((b, i) => (typeof b === "string" ? b : <a key={i} href={b.href} {...(b.href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {})}>{b.t}</a>))}{bits.length > 0 && !/[.!?]$/.test(plain(bits)) && "."}{" "}<b>{time}.</b>
+</span>;
+
 function WaitingRow({ w, listed, now }: { w: Waiting; listed: string; now: number }) {
-  const { s, group } = w, rejected = group === "fix" || group === "close";
+  const { s, group, say } = w, rejected = group === "fix" || group === "close";
   const open = pendingFor(s.at, now);
-  const note = s.blocker ?? (rejected ? s.reason ?? submissionMeaning(s) : null);
+  const time = w.wait ? waitText(w.wait, listed, now) : say.time;
+  const note = say.why.length ? null : s.blocker ?? (rejected ? s.reason ?? submissionMeaning(s) : null);
   return (
     <div className="history-row">
       <span className={rejected ? "chk bad" : "chk"}>{CHIP[group]}</span>
@@ -52,14 +60,11 @@ function WaitingRow({ w, listed, now }: { w: Waiting; listed: string; now: numbe
         <Link href={`/p/${encodeURIComponent(s.id)}`}>{s.id}</Link>
         {s.url && <a href={s.url} target="_blank" rel="noreferrer">PR #{s.pr}</a>}
         {title(s.id)}
-        {note && <span className={group === "blocked" ? "queue-note is-blocker" : "queue-note"}>{note}</span>}
+        <Why time={time} bits={note ? [note] : say.why} />
       </div>
       <time dateTime={s.at} title={utc(s.at)}>{open ? `Open ${open.replace(/^pending (for )?/i, "")}` : `Opened ${dayOf(s.at)}`}</time>
       <span className="profile-points">
-        {group === "turn" && s.place
-          ? <><b>#{n(s.place)}{s.queueSize ? ` of ${n(s.queueSize)}` : ""}</b><small>{waitText(w.wait, listed, now)}</small></>
-          : group === "check" && s.place ? <><b>#{n(s.place)}{s.queueSize ? ` of ${n(s.queueSize)}` : ""}</b><small>for its check</small></>
-          : <small>{group === "fix" ? "Waiting for you" : group === "close" ? "Nothing to fix: close it" : "No time given"}</small>}
+        {group === "turn" && s.place && <b>#{n(s.place)}{s.queueSize ? ` of ${n(s.queueSize)}` : ""}</b>}
       </span>
     </div>
   );
@@ -127,13 +132,13 @@ function ProofLine({ r }: { r: ProofRow }) {
         {r.url && r.pr && <a href={r.url} target="_blank" rel="noreferrer">PR #{r.pr}</a>}
         {r.url && !r.pr && /^\/r\/\d+$/.test(r.url) && <a href={r.url}>Receipt #{r.url.slice(3)}</a>}
         {title(r.id)}
-        {(r.state !== "Merged" || r.note) && <span className="queue-note">{[r.state !== "Merged" && r.state, r.note?.slice(0, 300)].filter(Boolean).join(". ")}</span>}
+        {(r.state !== "Merged" || r.note || r.wait) && <span className="queue-note">{[r.state !== "Merged" && r.state, r.note?.slice(0, 400)].filter(Boolean).join(". ")}{r.wait && <>{/[.!?]$/.test(r.note ?? "") ? " " : ". "}<b>{r.wait}.</b></>}</span>}
       </div>
       <time dateTime={r.at} title={r.at && utc(r.at)}>{r.when} {dayOf(r.at)}</time>
       <span className="profile-points">
         {r.points !== null ? <><b>{r.points ? `+${n(r.points)}` : 0} pts</b>{r.held > 0 && <small>{n(r.held)} on hold</small>}</>
-          : r.place && r.show === "waiting" ? <><b>{r.pr ? "" : "about "}#{n(r.place)}{r.of ? ` of ${n(r.of)}` : ""}</b><small>{r.wait ?? "No time given"}</small></>
-          : r.show === "waiting" ? <small>No time given</small> : null}
+          : r.place && r.show === "waiting" ? <><b>{r.pr ? "" : "about "}#{n(r.place)}{r.of ? ` of ${n(r.of)}` : ""}</b></>
+          : null}
       </span>
     </div>
   );
@@ -156,10 +161,9 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const p = w.profile.ok ? w.profile.value.value : null;
   const read = !!p?.solutions.length || (w.profile.ok && w.profile.value.complete); // (nothing read is not nothing done)
   const list = w.list.ok ? w.list.value : null;
-  const fresh = !!list && recentQueue(list, now);
+  const ctx = waitCtx(w, statementUnderReview), fresh = ctx.fresh;
   const items = w.subs.ok ? w.subs.value.items : [];
-  const openPrs = new Set(list?.prs.map((x) => x.pr));
-  const waiting = waitingOf(items, openPrs, list?.queue.perHour, fresh);
+  const waiting = waitingOf(items, ctx);
   const by = (g: Group) => waiting.filter((x) => x.group === g);
   const inLine = list ? list.prs.filter((x) => x.st === "verdict").length : 0;
   const mineInLine = list ? list.prs.filter((x) => x.st === "verdict" && x.by.toLowerCase() === h.toLowerCase()).length : 0;
@@ -191,7 +195,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const tokens = w.tokens.ok ? w.tokens.value : [];
   const helped = p?.contributed ?? [];
 
-  const all = proofRows({ solutions: proofs, merged: accepted, waiting, site: mine, line, listed: list?.at ?? "", now, known: w.profile.ok && w.profile.value.complete });
+  const all = proofRows({ solutions: proofs, merged: accepted, waiting, site: mine, line, ctx, listed: list?.at ?? "", now, known: w.profile.ok && w.profile.value.complete });
   const shown = proofPage(all, q.show, q.page);
   const count = (k: Show) => (k === "all" ? all.length : all.filter((r) => r.show === k).length);
   const unread = [!w.profile.ok || !w.profile.value.complete ? "credited proofs" : "", !w.subs.ok ? "pull requests" : !w.subs.value.ledger ? "merged pull requests" : "", mine ? "" : "site files"].filter(Boolean);
@@ -220,7 +224,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
         <Kpi v={read || onBoard ? n(points) : "—"} l={["points", extraPoints > 0 && `${n(extraPoints)} of them compensation`, held > 0 && `and ${n(held)} more on hold`].filter(Boolean).join(", ")} />
         <Kpi v={at.place ? `${at.about ? "~" : ""}#${n(at.place)}` : "—"} l={at.place ? `${at.of ? `of ${n(at.of)} ` : ""}by points` : at.place === 0 ? "no place yet: no points" : at.past ? "after the first 500 by points" : "place unavailable"} />
         <Kpi v={read ? n(proofs.length) : "—"} l="credited proofs (a later duplicate gives 0 points)" />
-        <Kpi v={list && w.subs.ok ? n(waiting.length - fix.length) : "—"} l="pull requests waiting" />
+        <Kpi v={list && w.subs.ok ? n(waiting.length - fix.length) : "—"} l="pull requests waiting, titled with a problem id" />
         <Kpi v={mine ? n(mine.counts.waiting) : "—"} l="site files waiting" />
         <Kpi v={list && w.subs.ok ? n(fix.length) : "—"} l="rejected, still open" />
       </div>
@@ -230,8 +234,9 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
       <section id="waiting" className="panel profile-list">
         <h2>Pull requests waiting</h2>
         {!list ? <Stopped /> : !w.subs.ok ? <Missing what="Your pull requests" /> : <>
-          <p className="sub">List of {utc(list.at)}, renewed about every 15 minutes{fresh ? "" : ". It is late, so no time is given"}.</p>
-          {!waiting.length && <p>No open pull request of yours is in it.</p>}
+          <p className="sub">List of {utc(list.at)}, renewed about every 15 minutes{fresh ? "" : ". It is late, so the times are rougher"}.</p>
+          <p className="sub">{UNLISTED}</p>
+          {!waiting.length && <p>None of yours is listed.</p>}
           {GROUP_KEYS.filter((g) => by(g).length).map((g) => (
             <div key={g} id={`w-${g}`} style={{ marginTop: 18 }}>
               <h3 className="ph">{GROUPS[g].label} · {n(by(g).length)}</h3>
@@ -239,13 +244,14 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
               <Rows rows={by(g)} row={(x) => <WaitingRow key={x.s.pr} w={x} listed={list.at} now={now} />} />
             </div>
           ))}
-          {by("turn").length > 0 && <details><summary>Where the times come from</summary>
+          {waiting.length > fix.length && <details><summary>Where the times come from</summary>
             <p>
-              Your place divided by the {fresh && list.queue.perHour != null ? `${n(list.queue.perHour)} verdicts` : "verdicts"} of the hour before {clock(list.at)}, given as a range from half to three times that, counted from then.
-              It is wide on purpose: the line keeps its order, but its pace changes from hour to hour, and failed pull requests are taken ahead of it.
-              It is the wait until its turn: a pull request that passes is merged then, another is rejected or put on hold.
-              No time is given when that hour had fewer than 6 verdicts. When the range would pass 8 hours, only its lower end is shown.
+              They are ranges worked out from the last measured pace, wide on purpose, and never a promise: the pace changes from hour to hour. Merged means it passed; a pull request that does not pass is refused at the same moment.
             </p>
+            <ul>
+              <li><b>In line for a verdict:</b> your place divided by the {list.queue.perHour != null ? s1(list.queue.perHour, "verdict") : "verdicts"} of the hour before {clock(list.at)}, from half to three times that.</li>
+              <li><b>To be checked again:</b> those before you divided by the number we check an hour, {w.recheck.ok ? w.recheck.value.round > 0 ? `${n(w.recheck.value.round)} now` : `0 now: they are paused, so the time shown is counted from their restart, at the ${PLANNED_ROUND} an hour we plan` : "not readable just now"}, up to one and a half times that and two hours, the far end never under a day. We do not see which ones GitHub finds in conflict, so the number before you is a range.{w.recheck.ok && w.recheck.value.aside.length > 0 && ` ${s1(w.recheck.value.aside.length, "pull request is", "pull requests are")} set aside for a machine with more memory.`}</li>
+            </ul>
           </details>}
         </>}
       </section>
@@ -264,13 +270,14 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
               {mine.counts.refused > 0 && <> · {n(mine.counts.refused)} merged, credit refused</>}
             </p>
             {mine.waiting.length > 0 && <p className="sub">
-              No time is given for these: the order is not strictly first come, first served (each person has a share), and tests against past days were often wrong by several times. The place counts files received before yours.
+              Times are ranges from the files decided in the last 24 hours{hours ? ` (about ${n(Math.round(hours.reduce((a, b) => a + b.landed + b.rejected, 0) / hours.length))} an hour, ${n(Math.round(hours.reduce((a, b) => a + b.landed, 0) / hours.length))} of them merged)` : ""} and the {line ? n(line.total) : "files"} waiting.
+              The order is not strictly first come, first served (each person has a share), so a newer file can go first. The place counts files received before yours.{siteTook.length >= 5 && ` Your last ${n(siteTook.length)} merged files took ${duration(median(siteTook)!)} from sending to merge (half of them less).`}
             </p>}
             <Rows rows={mine.waiting} of={mine.counts.waiting} row={(f) => {
-              const l = fileLabel(f.path);
+              const l = fileLabel(f.path), say = saysFile(f, ctx);
               return <div className="history-row" key={f.seq}>
                 <span className="chk">{l.kind}</span>
-                <div>{l.id}{f.reason && <span className="queue-note">Put back in line: {f.reason.slice(0, 200)}</span>}</div>
+                <div><a href={`/r/${f.seq}`}>{l.id}</a><Why time={say.time} bits={say.why} /></div>
                 <time dateTime={f.at} title={utc(f.at)}>Received {dayOf(f.at)}</time>
                 <span className="profile-points">{line ? <><b>about #{n(sitePlace(line, f.seq))}</b><small>of {n(line.total)} by date received</small></> : <small>Place unavailable</small>}</span>
               </div>;

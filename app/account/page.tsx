@@ -5,6 +5,7 @@ import AccountMail from "@/components/AccountMail";
 import AccountPassword from "@/components/AccountPassword";
 import Link from "@/components/Link";
 import { PasswordField } from "@/components/PasswordFields";
+import SignedIn from "@/components/SignedIn";
 import { accountFromCookieValue, authOn, authSettings, linkState } from "@/lib/auth";
 import { claimedHandle, errorMessage, isProvider, linkRefusal, PROVIDER_IDS, PROVIDERS, publicSocial, SESSION_COOKIE, unlinkRefusal } from "@/lib/authcore";
 import { pwAccount } from "@/lib/passwordauth";
@@ -48,6 +49,7 @@ export default async function Account({ searchParams }: Props) {
   const ask = !proof?.may && Boolean(proof?.password) && cfg.passwords;
   return (
     <main className="wrap prose" style={{ maxWidth: 720 }}>
+      <SignedIn on />
       <h1>Your account</h1>
       {message && <p className="callout" role="alert">{message}</p>}
       {linked && !message && <p className="callout" role="status">{linked} is now linked.</p>}
