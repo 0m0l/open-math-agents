@@ -23,6 +23,20 @@ namespace OMA.R_oeis_a203529_R1_H1_R1_H2_R1
 
 open Finset OMA.S_oeis_a203529
 
+private theorem infinite_nonprime : (Set.ofPred (fun x : ℕ => 0 < x ∧ ¬ x.Prime)).Infinite := by
+  refine Set.infinite_of_injective_forall_mem (f := fun a : ℕ => 2*(a+2))
+    (fun a b h => by dsimp at h; omega) ?_
+  intro a
+  exact ⟨by omega, Nat.not_prime_of_dvd_of_lt (dvd_mul_right 2 (a+2)) (by decide) (by omega)⟩
+
+private theorem c_lt_iff {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) :
+    c i < c j ↔ i < j := by
+  rw [c,c,(Nat.nth_strictMono infinite_nonprime).lt_iff_lt]
+  omega
+
+private theorem mem_c (i : ℕ) : 0 < c i ∧ ¬ (c i).Prime :=
+  Nat.nth_mem_of_infinite infinite_nonprime (i-1)
+
 def H1 : Prop :=
   ∀ m r : ℕ, 4 ≤ r →
     let d := 2 ^ r
@@ -47,20 +61,6 @@ def H3 : Prop :=
           (m / d * s.card + (s.filter fun p => d - p % d ≤ m % d).card) ≤
         (∑ j ∈ range m, j / d) + (d / 2 - 1) * (m / d) + (m % d - d / 2) +
           ((s ×ˢ s).filter fun z => z.2 < z.1 ∧ d ∣ z.2 + z.1).card
-
-private theorem infinite_nonprime : (Set.ofPred (fun x : ℕ => 0 < x ∧ ¬ x.Prime)).Infinite := by
-  refine Set.infinite_of_injective_forall_mem (f := fun a : ℕ => 2*(a+2))
-    (fun a b h => by dsimp at h; omega) ?_
-  intro a
-  exact ⟨by omega, Nat.not_prime_of_dvd_of_lt (dvd_mul_right 2 (a+2)) (by decide) (by omega)⟩
-
-private theorem c_lt_iff {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j) :
-    c i < c j ↔ i < j := by
-  rw [c,c,(Nat.nth_strictMono infinite_nonprime).lt_iff_lt]
-  omega
-
-private theorem mem_c (i : ℕ) : 0 < c i ∧ ¬ (c i).Prime :=
-  Nat.nth_mem_of_infinite infinite_nonprime (i-1)
 
 lemma prefix_data (n : ℕ) (hn : 1 ≤ n) :
     (Icc 1 n).image c = (Icc 1 (c n)) \ ((Icc 1 (c n)).filter Nat.Prime) ∧
@@ -164,7 +164,7 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a203529_R1_H1_R1.H2 := by
   have hs : s ⊆ Icc 1 m := filter_subset _ _
   obtain ⟨_, _, hm, hcard⟩ := prefix_data n hn
   have h₁ := hfull m r hr
-  have h₂ := hcost m d (by unfold d; positivity) s hs
+  have h₂ := hcost m d (by change 0 < (2 : ℕ) ^ r; positivity) s hs
   have h₃ := hprime (c n) r hm hr
   dsimp only at h₃
   rw [hcard] at h₃
