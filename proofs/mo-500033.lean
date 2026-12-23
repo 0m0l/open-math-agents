@@ -1,207 +1,135 @@
 import OMAStatements.S_mo_500033
+import Mathlib
 
+-- Problem: mo-500033
+-- Upstream: https://mathoverflow.net/questions/500033
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_500033
 open OMA.S_mo_500033
+variable (D : PreaddCat) (K : FinCoprod D) (P : FinProd D)
 
-namespace OMA.P_mo_500033
+def total {A B : D.Obj} {n : Nat} (f : Fin n → D.Hom A B) (s : List (Fin n)) :=
+  s.foldr (fun i a => D.add (f i) a) (D.zero A B)
 
-def finSum (D : PreaddCat) {X Y : D.Obj} : {n : Nat} → (Fin n → D.Hom X Y) → D.Hom X Y
-  | 0, _ => D.zero X Y
-  | _ + 1, f => D.add (f 0) (finSum D (fun i => f i.succ))
+lemma post {A B C : D.Obj} {n : Nat} (g : D.Hom B C) (f : Fin n → D.Hom A B)
+    (s : List (Fin n)) :
+    D.comp g (total D f s) = total D (fun i => D.comp g (f i)) s := by
+  induction s with
+  | nil => exact D.comp_zero g
+  | cons i s ih => simp only [total, List.foldr_cons, D.comp_add] at ih ⊢; rw [ih]
 
-lemma add_zero (D : PreaddCat) {X Y : D.Obj} (f : D.Hom X Y) :
-    D.add f (D.zero X Y) = f := by
-  rw [D.add_comm, D.zero_add]
+lemma pre {A B C : D.Obj} {n : Nat} (g : D.Hom A B) (f : Fin n → D.Hom B C)
+    (s : List (Fin n)) :
+    D.comp (total D f s) g = total D (fun i => D.comp (f i) g) s := by
+  induction s with
+  | nil => exact D.zero_comp g
+  | cons i s ih => simp only [total, List.foldr_cons, D.add_comp] at ih ⊢; rw [ih]
 
-lemma comp_finSum (D : PreaddCat) {X Y Z : D.Obj} (g : D.Hom Y Z) :
-    ∀ {n : Nat} (f : Fin n → D.Hom X Y),
-      D.comp g (finSum D f) = finSum D (fun i => D.comp g (f i))
-  | 0, _ => D.comp_zero g
-  | _ + 1, f => by
-    simp only [finSum]
-    rw [D.comp_add, comp_finSum D g (fun i => f i.succ)]
+lemma single {A B : D.Obj} {n : Nat} (f : Fin n → D.Hom A B) (j : Fin n)
+    (hz : ∀ i, i ≠ j → f i = D.zero A B) :
+    total D f (List.finRange n) = f j := by
+  suffices h : ∀ s : List (Fin n), s.Nodup →
+      total D f s = if j ∈ s then f j else D.zero A B by
+    simpa using h _ (List.nodup_finRange n)
+  intro s hs
+  induction s with
+  | nil => simp [total]
+  | cons i s ih =>
+    obtain ⟨hn, hd⟩ := List.nodup_cons.mp hs
+    change D.add (f i) (total D f s) = _
+    rw [ih hd]
+    by_cases e : i = j
+    · subst i
+      simp [hn, D.add_comm (f j), D.zero_add]
+    · simp [hz i e, D.zero_add, Ne.symm e]
 
-lemma finSum_comp (D : PreaddCat) {X Y Z : D.Obj} (g : D.Hom X Y) :
-    ∀ {n : Nat} (f : Fin n → D.Hom Y Z),
-      D.comp (finSum D f) g = finSum D (fun i => D.comp (f i) g)
-  | 0, _ => D.zero_comp g
-  | _ + 1, f => by
-    simp only [finSum]
-    rw [D.add_comp, finSum_comp D g (fun i => f i.succ)]
-
-lemma finSum_eq_zero (D : PreaddCat) {X Y : D.Obj} :
-    ∀ {n : Nat} (f : Fin n → D.Hom X Y),
-      (∀ i, f i = D.zero X Y) → finSum D f = D.zero X Y
-  | 0, _, _ => rfl
-  | _ + 1, f, h => by
-    simp only [finSum]
-    rw [h 0, D.zero_add, finSum_eq_zero D (fun i => f i.succ) (fun i => h i.succ)]
-
-lemma finSum_single (D : PreaddCat) {X Y : D.Obj} :
-    ∀ {n : Nat} (f : Fin n → D.Hom X Y) (j : Fin n),
-      (∀ i, i ≠ j → f i = D.zero X Y) → finSum D f = f j
-  | 0, _, j, _ => j.elim0
-  | _ + 1, f, j, h => by
-    revert h
-    refine Fin.cases ?_ ?_ j
-    · intro h
-      simp only [finSum]
-      rw [finSum_eq_zero D (fun i => f i.succ) (fun i => h i.succ (Fin.succ_ne_zero i))]
-      exact add_zero D (f 0)
-    · intro k h
-      simp only [finSum]
-      rw [h 0 (Fin.succ_ne_zero k).symm, D.zero_add]
-      exact finSum_single D (fun i => f i.succ) k
-        (fun i hi => h i.succ (fun heq => hi (Fin.ext (Nat.succ.inj (congrArg Fin.val heq)))))
-
-lemma proj_normMap (D : PreaddCat) (K : FinCoprod D) (P : FinProd D) (l : List D.Obj)
-    (j : Fin l.length) :
-    D.comp (P.proj l j) (normMap D K P l) = K.desc l (l.get j) (fun i => kronHom D l i j) :=
-  P.proj_lift l (K.coprod l) _ j
-
-lemma proj_normMap_inj (D : PreaddCat) (K : FinCoprod D) (P : FinProd D) (l : List D.Obj)
-    (i j : Fin l.length) :
+lemma entry (l : List D.Obj) (i j : Fin l.length) :
     D.comp (P.proj l j) (D.comp (normMap D K P l) (K.inj l i)) = kronHom D l i j := by
-  rw [D.comp_assoc, proj_normMap, K.desc_inj]
+  rw [D.comp_assoc, normMap, P.proj_lift, K.desc_inj]
 
-lemma normMap_iso (D : PreaddCat) (K : FinCoprod D) (P : FinProd D) (l : List D.Obj) :
+lemma iso (l : List D.Obj) :
     ∃ inv : D.Hom (P.prod l) (K.coprod l),
       D.comp (normMap D K P l) inv = D.id (P.prod l) ∧
       D.comp inv (normMap D K P l) = D.id (K.coprod l) := by
-  refine ⟨finSum D (fun i : Fin l.length => D.comp (K.inj l i) (P.proj l i)), ?_, ?_⟩
+  refine ⟨total D (fun i => D.comp (K.inj l i) (P.proj l i)) (List.finRange l.length), ?_, ?_⟩
   · apply P.lift_uniq
     intro j
-    rw [D.comp_assoc, proj_normMap, D.comp_id, comp_finSum]
-    rw [finSum_single D _ j]
-    · rw [D.comp_assoc, K.desc_inj]
-      simp only [kronHom, dif_pos rfl]
-      exact D.id_comp _
+    rw [D.comp_id, post, post, single D _ j]
+    · rw [D.comp_assoc (normMap _ _ _ _), D.comp_assoc, entry]
+      simp [kronHom, D.id_comp]
     · intro i hi
-      rw [D.comp_assoc, K.desc_inj]
-      simp only [kronHom, dif_neg hi]
-      exact D.zero_comp _
+      rw [D.comp_assoc (normMap _ _ _ _), D.comp_assoc, entry]
+      simp [kronHom, hi, D.zero_comp]
   · apply K.desc_uniq
-    intro i
-    rw [← D.comp_assoc, D.id_comp, finSum_comp]
-    rw [finSum_single D _ i]
-    · rw [← D.comp_assoc, proj_normMap_inj]
-      simp only [kronHom, dif_pos rfl]
-      exact D.comp_id _
-    · intro j hj
-      rw [← D.comp_assoc, proj_normMap_inj]
-      simp only [kronHom, dif_neg hj.symm]
-      exact D.comp_zero _
+    intro j
+    rw [D.id_comp, ← D.comp_assoc, pre, single D _ j]
+    · rw [← D.comp_assoc, entry]
+      simp [kronHom, D.comp_id]
+    · intro i hi
+      rw [← D.comp_assoc, entry]
+      simp [kronHom, Ne.symm hi, D.comp_zero]
 
-lemma normMap_nat (D : PreaddCat) (K : FinCoprod D) (P : FinProd D)
-    (l1 l2 : List D.Obj) (hlen : l1.length = l2.length)
-    (φ : ∀ i : Fin l1.length, D.Hom (l1.get i) (l2.get ⟨i.val, hlen ▸ i.isLt⟩)) :
-    D.comp (prodMap D P l1 l2 hlen φ) (normMap D K P l1) =
-      D.comp (normMap D K P l2) (coprodMap D K l1 l2 hlen φ) := by
+lemma natural (a b : List D.Obj) (h : a.length = b.length)
+    (f : ∀ i : Fin a.length, D.Hom (a.get i) (b.get ⟨i.val, h ▸ i.isLt⟩)) :
+    D.comp (prodMap D P a b h f) (normMap D K P a) =
+      D.comp (normMap D K P b) (coprodMap D K a b h f) := by
   apply P.lift_uniq
   intro j
   apply K.desc_uniq
   intro i
-  have lhs_eq :
-      D.comp (D.comp (P.proj l2 j) (D.comp (prodMap D P l1 l2 hlen φ) (normMap D K P l1))) (K.inj l1 i) =
-        D.comp (φ ⟨j.val, hlen.symm ▸ j.isLt⟩) (kronHom D l1 i ⟨j.val, hlen.symm ▸ j.isLt⟩) := by
-    calc D.comp (D.comp (P.proj l2 j) (D.comp (prodMap D P l1 l2 hlen φ) (normMap D K P l1))) (K.inj l1 i)
-        = D.comp (D.comp (D.comp (P.proj l2 j) (prodMap D P l1 l2 hlen φ)) (normMap D K P l1)) (K.inj l1 i) := by
-            rw [D.comp_assoc]
-      _ = D.comp (D.comp (D.comp (φ ⟨j.val, hlen.symm ▸ j.isLt⟩) (P.proj l1 ⟨j.val, hlen.symm ▸ j.isLt⟩))
-            (normMap D K P l1)) (K.inj l1 i) := by
-            simp only [prodMap]; rw [P.proj_lift]
-      _ = D.comp (D.comp (φ ⟨j.val, hlen.symm ▸ j.isLt⟩)
-            (D.comp (P.proj l1 ⟨j.val, hlen.symm ▸ j.isLt⟩) (normMap D K P l1))) (K.inj l1 i) := by
-            rw [← D.comp_assoc (φ _)]
-      _ = D.comp (φ ⟨j.val, hlen.symm ▸ j.isLt⟩)
-            (D.comp (D.comp (P.proj l1 ⟨j.val, hlen.symm ▸ j.isLt⟩) (normMap D K P l1)) (K.inj l1 i)) := by
-            rw [← D.comp_assoc (φ _)]
-      _ = D.comp (φ ⟨j.val, hlen.symm ▸ j.isLt⟩)
-            (D.comp (P.proj l1 ⟨j.val, hlen.symm ▸ j.isLt⟩) (D.comp (normMap D K P l1) (K.inj l1 i))) := by
-            rw [← D.comp_assoc (P.proj _ _)]
-      _ = D.comp (φ ⟨j.val, hlen.symm ▸ j.isLt⟩) (kronHom D l1 i ⟨j.val, hlen.symm ▸ j.isLt⟩) := by
-            rw [proj_normMap_inj]
-  have rhs_eq :
-      D.comp (D.comp (P.proj l2 j) (D.comp (normMap D K P l2) (coprodMap D K l1 l2 hlen φ))) (K.inj l1 i) =
-        D.comp (kronHom D l2 ⟨i.val, hlen ▸ i.isLt⟩ j) (φ i) := by
-    calc D.comp (D.comp (P.proj l2 j) (D.comp (normMap D K P l2) (coprodMap D K l1 l2 hlen φ))) (K.inj l1 i)
-        = D.comp (D.comp (D.comp (P.proj l2 j) (normMap D K P l2)) (coprodMap D K l1 l2 hlen φ)) (K.inj l1 i) := by
-            rw [D.comp_assoc]
-      _ = D.comp (D.comp (P.proj l2 j) (normMap D K P l2)) (D.comp (coprodMap D K l1 l2 hlen φ) (K.inj l1 i)) := by
-            rw [← D.comp_assoc]
-      _ = D.comp (D.comp (P.proj l2 j) (normMap D K P l2)) (D.comp (K.inj l2 ⟨i.val, hlen ▸ i.isLt⟩) (φ i)) := by
-            simp only [coprodMap]; rw [K.desc_inj]
-      _ = D.comp (P.proj l2 j) (D.comp (normMap D K P l2) (D.comp (K.inj l2 ⟨i.val, hlen ▸ i.isLt⟩) (φ i))) := by
-            rw [← D.comp_assoc]
-      _ = D.comp (P.proj l2 j) (D.comp (D.comp (normMap D K P l2) (K.inj l2 ⟨i.val, hlen ▸ i.isLt⟩)) (φ i)) := by
-            rw [D.comp_assoc (normMap _ _ _ _)]
-      _ = D.comp (D.comp (P.proj l2 j) (D.comp (normMap D K P l2) (K.inj l2 ⟨i.val, hlen ▸ i.isLt⟩))) (φ i) := by
-            rw [D.comp_assoc (P.proj _ _)]
-      _ = D.comp (kronHom D l2 ⟨i.val, hlen ▸ i.isLt⟩ j) (φ i) := by
-            rw [proj_normMap_inj]
-  rw [lhs_eq, rhs_eq]
-  cases i with
-  | mk iv hi =>
-    cases j with
-    | mk jv hj =>
-      by_cases h : iv = jv
-      · subst h
-        simp only [kronHom, ↓reduceDIte, D.comp_id, D.id_comp]
-      · have h1 : (⟨iv, hi⟩ : Fin l1.length) ≠ ⟨jv, hlen.symm ▸ hj⟩ :=
-          fun heq => h (congrArg Fin.val heq)
-        have h2 : (⟨iv, hlen ▸ hi⟩ : Fin l2.length) ≠ ⟨jv, hj⟩ :=
-          fun heq => h (congrArg Fin.val heq)
-        simp only [kronHom, dif_neg h1, dif_neg h2]
-        rw [D.comp_zero, D.zero_comp]
+  rw [D.comp_assoc, prodMap, P.proj_lift, ← D.comp_assoc, ← D.comp_assoc,
+    ← D.comp_assoc, entry, ← D.comp_assoc, coprodMap, K.desc_inj,
+    D.comp_assoc (normMap _ _ _ _), D.comp_assoc, entry]
+  by_cases e : i.val = j.val
+  · have e' : j = (⟨i.val, h ▸ i.isLt⟩ : Fin b.length) := Fin.ext e.symm
+    subst j
+    simp [kronHom, D.comp_id, D.id_comp]
+  · have u : i ≠ (⟨j.val, h.symm ▸ j.isLt⟩ : Fin a.length) := fun q => e (congrArg Fin.val q)
+    have v : (⟨i.val, h ▸ i.isLt⟩ : Fin b.length) ≠ j := fun q => e (congrArg Fin.val q)
+    simp only [kronHom, dif_neg u, dif_neg v, D.comp_zero, D.zero_comp]
 
-lemma natAddFib_nodup (c : Nat) : (natAddFib c).Nodup := by
-  unfold natAddFib
-  exact List.Pairwise.map (fun k => (k, c - k)) (fun _ _ hne heq => hne (congrArg Prod.fst heq))
-    List.nodup_range
+end OMA.Aux_mo_500033
 
-lemma mem_natAddFib (c : Nat) (p : Nat × Nat) : p ∈ natAddFib c ↔ p.1 + p.2 = c := by
-  unfold natAddFib
-  simp only [List.mem_map, List.mem_range]
-  constructor
-  · rintro ⟨k, hk, rfl⟩
-    omega
-  · intro hp
-    exact ⟨p.1, by omega, by cases p; simp at hp ⊢; omega⟩
-
-end OMA.P_mo_500033
+open OMA.S_mo_500033 OMA.Aux_mo_500033
 
 theorem OMA.solution : type_of% @OMA.S_mo_500033.main := by
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨?_, ?_, ?_⟩, iso, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro M m D K F G H c
-    exact ⟨fun u i => D.comp u (K.inj _ i),
-           fun f => K.desc _ (H c) f,
-           fun u => K.desc_uniq _ _ _ _ (fun i => K.desc_inj _ _ _ i),
-           fun f => funext (fun i => K.desc_inj _ _ _ i)⟩
+    let l := dayFibObjs m D F G c
+    exact ⟨fun u i => D.comp u (K.inj l i), K.desc l (H c),
+      fun u => K.desc_uniq l _ _ u (K.desc_inj l _ _),
+      fun f => funext (K.desc_inj l _ f)⟩
   · intro M m D P F G H c
-    exact ⟨fun u i => D.comp (P.proj _ i) u,
-           fun f => P.lift _ (H c) f,
-           fun u => P.lift_uniq _ _ _ _ (fun i => P.proj_lift _ _ _ i),
-           fun f => funext (fun i => P.proj_lift _ _ _ i)⟩
+    let l := dayFibObjs m D F G c
+    exact ⟨fun u i => D.comp (P.proj l i) u, P.lift l (H c),
+      fun u => P.lift_uniq l _ _ u (P.proj_lift l _ _),
+      fun f => funext (P.proj_lift l _ f)⟩
   · intro D P
-    exact ⟨{ coprod := P.prod
-             inj := P.proj
-             desc := P.lift
-             desc_inj := P.proj_lift
-             desc_uniq := P.lift_uniq }, rfl⟩
-  · exact OMA.P_mo_500033.normMap_iso
-  · intro M m D K P F1 F2 G1 G2 α β c
-    exact OMA.P_mo_500033.normMap_nat D.toPreaddCat K P _ _ _ _
+    exact ⟨⟨P.prod, P.proj, P.lift, P.proj_lift, P.lift_uniq⟩, rfl⟩
+  · intro M m D K P F₁ F₂ G₁ G₂ α β c
+    unfold dayRanMap dayLanMap normDay
+    apply natural
   · intro D K P l
-    exact OMA.P_mo_500033.normMap_nat D.toPreaddCat K P _ _ _ _
+    unfold braidRanMap braidLanMap
+    apply natural
   · intro M m D K P c
-    exact OMA.P_mo_500033.normMap_iso D.toPreaddCat K P (dayUnitList m D c)
+    exact iso _ K P _
   · intro D K P l
-    exact OMA.P_mo_500033.normMap_nat D.toPreaddCat K P _ _ _ _
-  · exact ⟨{ decEq := inferInstance
-             one := 0
-             mul := Nat.add
-             mul_assoc := Nat.add_assoc
-             mul_comm := Nat.add_comm
-             one_mul := Nat.zero_add
-             fib := natAddFib
-             nodup_fib := OMA.P_mo_500033.natAddFib_nodup
-             mem_fib := OMA.P_mo_500033.mem_natAddFib }, rfl, rfl, rfl⟩
+    unfold assocRanMap assocLanMap
+    apply natural
+  · refine ⟨⟨inferInstance, 0, Nat.add, Nat.add_assoc, Nat.add_comm, Nat.zero_add,
+      natAddFib, ?_, ?_⟩, rfl, rfl, rfl⟩
+    · intro n
+      exact List.nodup_range.map (fun _ _ h => congrArg Prod.fst h)
+    · intro n p
+      obtain ⟨a, b⟩ := p
+      simp only [natAddFib, List.mem_map, List.mem_range, Prod.mk.injEq]
+      change _ ↔ a + b = n
+      constructor
+      · rintro ⟨k, hk, rfl, rfl⟩
+        omega
+      · intro h
+        exact ⟨a, by omega, rfl, by omega⟩
