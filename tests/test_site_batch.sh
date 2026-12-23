@@ -1873,6 +1873,10 @@ run_without_backoff || fail "renew 4xx: $(tail -5 "$fx/err")"
 k=$(grep -c "the site's queue answered HTTP 409" "$fx/err"); n=$(jq -r 'select(.action == "renew") | .action' "$MOCK_SITE/requests.log" | grep -c .)
 (( k == 2 && n == 4 )) || fail "renew 4xx: expected two refused renewals in four requests, got $k in $n"
 pauses=$(<"$MOCK_SITE/renew-pauses")
+# The same totals would also pass if only the landing retried.
+awk '/the site.s queue answered HTTP 409/ {exit (tries != 2)}
+     /\(renew\): try [12] of 3 failed, HTTP 409/ {tries++}' "$fx/err" ||
+  fail "renew 4xx: expected both retries before the first refusal"
 [[ $pauses == '[5][10]' ]] || fail "renew 4xx: expected pauses [5][10], got '$pauses'"
 setup
 echo "183 statements/rr3.lean alice rr3" | claim; echo 503 > "$MOCK_SITE/renew_status"
