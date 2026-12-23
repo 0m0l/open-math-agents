@@ -1,168 +1,147 @@
 import OMAStatements.S_mo_385188
-import Mathlib.Tactic.Choose
-import Mathlib.Tactic.ByContra
+import Mathlib
 
+-- Problem: mo-385188
+-- Upstream: https://mathoverflow.net/questions/385188
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_385188
 open OMA.S_mo_385188
 
-namespace OMA_mo_385188
+variable {I : Type 1} [LinearOrder I] {Q : I → SplittingPoset}
 
-private def updateCoord {I : Type 1} [LinearOrder I] {Q : I → SplittingPoset}
-    (q : EastonCond Q) (κ : I) (v : (Q κ).Carrier) : EastonCond Q where
-  val i := if h : i = κ then h ▸ v else q.val i
+lemma extVal {x y : EastonCond Q} (h : ∀ i, x.val i = y.val i) : x = y := by
+  cases x
+  cases y
+  congr
+  exact funext h
+
+def mix (k : I) (x y : EastonCond Q) : EastonCond Q where
+  val i := if k ≤ i then y.val i else x.val i
   bounded := by
-    rcases q.bounded with ⟨b, hb⟩
-    refine ⟨max b κ, fun i hi => ?_⟩
-    by_cases h : i = κ
-    · subst h; exact le_max_right b i
-    · rw [dif_neg h] at hi
-      exact le_trans (hb i hi) (le_max_left b κ)
+    obtain ⟨a, ha⟩ := x.bounded
+    obtain ⟨b, hb⟩ := y.bounded
+    refine ⟨max a b, fun i h => ?_⟩
+    split at h
+    · exact le_max_of_le_right (hb i h)
+    · exact le_max_of_le_left (ha i h)
   easton := by
-    intro μ hμ
-    rcases q.easton μ hμ with ⟨α, hαμ, hα⟩
-    by_cases hκμ : κ < μ
-    · refine ⟨max α κ, max_lt hαμ hκμ, fun i hiμ hi => ?_⟩
-      by_cases h : i = κ
-      · subst h; exact le_max_right α i
-      · rw [dif_neg h] at hi
-        exact le_trans (hα i hiμ hi) (le_max_left α κ)
-    · refine ⟨α, hαμ, fun i hiμ hi => ?_⟩
-      have h : i ≠ κ := fun heq => hκμ (heq ▸ hiμ)
-      rw [dif_neg h] at hi
-      exact hα i hiμ hi
+    intro m hm
+    obtain ⟨a, h₁, ha⟩ := x.easton m hm
+    obtain ⟨b, h₂, hb⟩ := y.easton m hm
+    refine ⟨max a b, max_lt h₁ h₂, fun i hi h => ?_⟩
+    split at h
+    · exact le_max_of_le_right (hb i hi h)
+    · exact le_max_of_le_left (ha i hi h)
 
-private lemma eastonCond_ext {I : Type 1} [LinearOrder I] {Q : I → SplittingPoset}
-    {p q : EastonCond Q} (h : ∀ i, p.val i = q.val i) : p = q := by
-  cases p; cases q
-  simp only [EastonCond.mk.injEq]
-  funext i
-  exact h i
+abbrev Pair (Q : I → SplittingPoset) := EastonCond Q × EastonCond Q
 
-private def swapAt {I : Type 1} [LinearOrder I] {Q : I → SplittingPoset}
-    (κ : I) (q : EastonCond Q × EastonCond Q) : EastonCond Q × EastonCond Q :=
-  (updateCoord q.1 κ (q.2.val κ), updateCoord q.2 κ (q.1.val κ))
+def flipTail (k : I) (p : Pair Q) : Pair Q :=
+  (mix k p.1 p.2, mix k p.2 p.1)
 
-private lemma swapAt_invol {I : Type 1} [LinearOrder I] {Q : I → SplittingPoset}
-    (κ : I) (q : EastonCond Q × EastonCond Q) : swapAt κ (swapAt κ q) = q := by
-  apply Prod.ext <;> apply eastonCond_ext <;> intro i <;>
-    simp only [swapAt, updateCoord] <;> by_cases h : i = κ
-  · subst h; simp
-  · simp [h]
-  · subst h; simp
-  · simp [h]
+lemma twice (k : I) (p : Pair Q) : flipTail k (flipTail k p) = p := by
+  apply Prod.ext <;> apply extVal <;> intro i <;>
+    by_cases h : k ≤ i <;> simp [flipTail, mix, h]
 
-private lemma swapAt_le_iff {I : Type 1} [LinearOrder I] {Q : I → SplittingPoset}
-    (κ : I) (q r : EastonCond Q × EastonCond Q) :
-    ProdCond.le q r ↔ ProdCond.le (swapAt κ q) (swapAt κ r) := by
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨fun i => ?_, fun i => ?_⟩ <;> simp only [swapAt, updateCoord] <;> by_cases h : i = κ
-    · subst h; simpa using h2 i
-    · simp [h]; exact h1 i
-    · subst h; simpa using h1 i
-    · simp [h]; exact h2 i
-  · rintro ⟨h1, h2⟩
-    refine ⟨fun i => ?_, fun i => ?_⟩ <;> by_cases h : i = κ
-    · subst h; simpa [swapAt, updateCoord] using h2 i
-    · simpa [swapAt, updateCoord, h] using h1 i
-    · subst h; simpa [swapAt, updateCoord] using h1 i
-    · simpa [swapAt, updateCoord, h] using h2 i
+lemma monoTail (k : I) {p q : Pair Q} (h : ProdCond.le p q) :
+    ProdCond.le (flipTail k p) (flipTail k q) := by
+  constructor <;> intro i <;> by_cases hi : k ≤ i <;>
+    simp only [flipTail, mix, hi, if_true, if_false] <;> first | exact h.1 i | exact h.2 i
 
-private lemma swapAt_eq_self {I : Type 1} [LinearOrder I] {Q : I → SplittingPoset}
-    (κ : I) (q : EastonCond Q × EastonCond Q)
-    (h1 : q.1.val κ = (Q κ).top) (h2 : q.2.val κ = (Q κ).top) :
-    swapAt κ q = q := by
-  apply Prod.ext <;> apply eastonCond_ext <;> intro i <;>
-    simp only [swapAt, updateCoord] <;> by_cases h : i = κ
-  · subst h; simp [h1, h2]
-  · simp [h]
-  · subst h; simp [h1, h2]
-  · simp [h]
+lemma fixed (p : Pair Q) : ∃ b : I, ∀ k > b, flipTail k p = p := by
+  obtain ⟨a, ha⟩ := p.1.bounded
+  obtain ⟨b, hb⟩ := p.2.bounded
+  refine ⟨max a b, fun k hk => ?_⟩
+  have eq (i : I) (hi : k ≤ i) : p.1.val i = p.2.val i := by
+    have ht := hk.trans_le hi
+    have e₁ : p.1.val i = (Q i).top := by
+      by_contra h
+      exact ht.not_ge (le_max_of_le_left (ha i h))
+    have e₂ : p.2.val i = (Q i).top := by
+      by_contra h
+      exact ht.not_ge (le_max_of_le_right (hb i h))
+    exact e₁.trans e₂.symm
+  apply Prod.ext <;> apply extVal <;> intro i <;> simp only [flipTail, mix] <;> split
+  · exact (eq i ‹_›).symm
+  · rfl
+  · exact eq i ‹_›
+  · rfl
 
-private lemma name_bound {I : Type 1} [LinearOrder I]
-    (hI : ∀ (ι : Type) (f : ι → I), ∃ b : I, ∀ x : ι, f x < b)
-    {Q : I → SplittingPoset}
-    (a : ForcingName (EastonCond Q × EastonCond Q)) :
-    ∃ b : I, ∀ (π : EastonCond Q × EastonCond Q → EastonCond Q × EastonCond Q),
-      (∀ q, (∀ i, b < i → q.1.val i = (Q i).top ∧ q.2.val i = (Q i).top) → π q = q) →
-      ForcingName.map π a = a := by
+lemma fixedName (H : ∀ (ι : Type) (f : ι → I), ∃ b : I, ∀ x, f x < b)
+    (a : ForcingName (Pair Q)) :
+    ∃ b : I, ∀ k > b, ForcingName.map (flipTail k) a = a := by
   induction a with
   | mk ι sub cond ih =>
-    have hb_sub : ∀ x : ι, ∃ b : I, ∀ π,
-        (∀ q, (∀ i, b < i → q.1.val i = (Q i).top ∧ q.2.val i = (Q i).top) → π q = q) →
-        ForcingName.map π (sub x) = sub x := ih
-    choose bsub hbsub using hb_sub
-    choose b1 hb1 using fun x : ι => (cond x).1.bounded
-    choose b2 hb2 using fun x : ι => (cond x).2.bounded
-    rcases hI ι (fun x => max (bsub x) (max (b1 x) (b2 x))) with ⟨B, hB⟩
-    refine ⟨B, fun π hπ => ?_⟩
-    simp only [ForcingName.map]
+    choose f hf using ih
+    choose g hg using fun x => fixed (cond x)
+    obtain ⟨b, hb⟩ := H ι (fun x => max (f x) (g x))
+    refine ⟨b, fun k hk => ?_⟩
+    rw [ForcingName.map]
     congr 1
-    · funext x
-      apply hbsub x π
-      intro q hq
-      apply hπ q
-      intro i hi
-      exact hq i (lt_trans (lt_of_le_of_lt (le_max_left _ _) (hB x)) hi)
-    · funext x
-      apply hπ (cond x)
-      intro i hi
-      constructor
-      · by_contra hne
-        have hle := hb1 x i hne
-        have hlt : b1 x < i :=
-          lt_trans (lt_of_le_of_lt (le_trans (le_max_left _ _) (le_max_right _ _)) (hB x)) hi
-        exact not_lt_of_ge hle hlt
-      · by_contra hne
-        have hle := hb2 x i hne
-        have hlt : b2 x < i :=
-          lt_trans (lt_of_le_of_lt (le_trans (le_max_right _ _) (le_max_right _ _)) (hB x)) hi
-        exact not_lt_of_ge hle hlt
+    · exact funext fun x => hf x k ((le_max_left _ _).trans_lt ((hb x).trans hk))
+    · exact funext fun x => hg x k ((le_max_right _ _).trans_lt ((hb x).trans hk))
 
-end OMA_mo_385188
+def replaceAt (x : EastonCond Q) (k : I) (v : (Q k).Carrier) : EastonCond Q where
+  val := Function.update x.val k v
+  bounded := by
+    obtain ⟨b, hb⟩ := x.bounded
+    refine ⟨max k b, fun i hi => ?_⟩
+    by_cases e : i = k
+    · exact e.le.trans (le_max_left _ _)
+    · rw [Function.update_of_ne e] at hi
+      exact le_max_of_le_right (hb i hi)
+  easton := by
+    intro m hm
+    obtain ⟨b, hbm, hb⟩ := x.easton m hm
+    by_cases h : k < m
+    · refine ⟨max k b, max_lt h hbm, fun i hi hv => ?_⟩
+      by_cases e : i = k
+      · exact e.le.trans (le_max_left _ _)
+      · rw [Function.update_of_ne e] at hv
+        exact le_max_of_le_right (hb i hi hv)
+    · refine ⟨b, hbm, fun i hi hv => ?_⟩
+      rw [Function.update_of_ne (show i ≠ k from fun e => h (e ▸ hi))] at hv
+      exact hb i hi hv
+
+lemma refineAt (x : EastonCond Q) (k : I) (v : (Q k).Carrier)
+    (h : (Q k).le v (x.val k)) : EastonCond.le (replaceAt x k v) x := by
+  intro i
+  by_cases e : i = k
+  · subst i
+    simpa [replaceAt] using h
+  · simp only [replaceAt, Function.update_of_ne e]
+    exact (Q i).le_refl _
+
+end OMA.Aux_mo_385188
+
+open OMA.S_mo_385188 OMA.Aux_mo_385188
 
 theorem OMA.solution : type_of% @OMA.S_mo_385188.main := by
-  open OMA_mo_385188 in
-  intro I _ hI Q p a
-  rcases p.1.bounded with ⟨bp1, hbp1⟩
-  rcases p.2.bounded with ⟨bp2, hbp2⟩
-  rcases name_bound hI a with ⟨ba, hba⟩
-  rcases hI PUnit (fun _ => max ba (max bp1 bp2)) with ⟨κ, hκ⟩
-  have hκ' : max ba (max bp1 bp2) < κ := hκ PUnit.unit
-  have hbaκ : ba < κ := lt_of_le_of_lt (le_max_left _ _) hκ'
-  have hbp1κ : bp1 < κ := lt_of_le_of_lt (le_trans (le_max_left _ _) (le_max_right _ _)) hκ'
-  have hbp2κ : bp2 < κ := lt_of_le_of_lt (le_trans (le_max_right _ _) (le_max_right _ _)) hκ'
-  refine ⟨swapAt κ, κ, swapAt_invol κ, swapAt_le_iff κ, ?_, ?_, ?_, ?_⟩
-  · apply swapAt_eq_self
-    · by_contra hne; exact not_lt_of_ge (hbp1 κ hne) hbp1κ
-    · by_contra hne; exact not_lt_of_ge (hbp2 κ hne) hbp2κ
-  · apply hba
-    intro q hq
-    rcases hq κ hbaκ with ⟨hq1, hq2⟩
-    exact swapAt_eq_self κ q hq1 hq2
-  · intro q
-    simp [swapAt, updateCoord]
-  · intro q
-    by_cases hcomp : ∃ u : (Q κ).Carrier, (Q κ).le u (q.1.val κ) ∧ (Q κ).le u (q.2.val κ)
-    · rcases hcomp with ⟨u, hu1, hu2⟩
-      rcases (Q κ).splitting u with ⟨y, z, hyu, hzu, hincomp⟩
-      refine ⟨(updateCoord q.1 κ y, updateCoord q.2 κ z), ⟨?_, ?_⟩, ?_⟩
-      · intro i
-        simp only [updateCoord]
-        by_cases h : i = κ
-        · subst h; simpa using (Q i).le_trans y u (q.1.val i) hyu hu1
-        · simp [h]; exact (Q i).le_refl _
-      · intro i
-        simp only [updateCoord]
-        by_cases h : i = κ
-        · subst h; simpa using (Q i).le_trans z u (q.2.val i) hzu hu2
-        · simp [h]; exact (Q i).le_refl _
-      · rintro ⟨w, hw1, hw2⟩
-        apply hincomp
-        refine ⟨w.val κ, ?_, ?_⟩
-        · simpa [updateCoord] using hw1 κ
-        · simpa [swapAt, updateCoord] using hw2 κ
-    · refine ⟨q, ⟨fun i => (Q i).le_refl _, fun i => (Q i).le_refl _⟩, ?_⟩
-      rintro ⟨w, hw1, hw2⟩
-      apply hcomp
-      refine ⟨w.val κ, hw1 κ, ?_⟩
-      simpa [swapAt, updateCoord] using hw2 κ
+  intro I inst H Q p a
+  obtain ⟨b, hb⟩ := fixed p
+  obtain ⟨c, hc⟩ := fixedName H a
+  obtain ⟨k, hk⟩ := H Unit (fun _ => max b c)
+  have sw (q : Pair Q) :
+      (flipTail k q).1.val k = q.2.val k ∧ (flipTail k q).2.val k = q.1.val k := by
+    simp [flipTail, mix]
+  refine ⟨flipTail k, k, twice k, ?_, hb k ((le_max_left _ _).trans_lt (hk ())),
+    hc k ((le_max_right _ _).trans_lt (hk ())), sw, ?_⟩
+  · intro q r
+    exact ⟨monoTail k, fun h => by simpa only [twice] using monoTail k h⟩
+  intro q
+  by_cases h : ∃ u, (Q k).le u (q.1.val k) ∧ (Q k).le u (q.2.val k)
+  · obtain ⟨u, hu, hv⟩ := h
+    obtain ⟨y, z, hy, hz, hn⟩ := (Q k).splitting u
+    let r : Pair Q := (replaceAt q.1 k y, replaceAt q.2 k z)
+    refine ⟨r, ⟨refineAt _ _ _ ((Q k).le_trans _ _ _ hy hu),
+      refineAt _ _ _ ((Q k).le_trans _ _ _ hz hv)⟩, ?_⟩
+    rintro ⟨w, hw, hw'⟩
+    have h₁ := hw k
+    have h₂ := hw' k
+    rw [(sw r).1] at h₂
+    exact hn ⟨w.val k, by simpa [r, replaceAt] using h₁, by simpa [r, replaceAt] using h₂⟩
+  · refine ⟨q, ⟨fun i => (Q i).le_refl _, fun i => (Q i).le_refl _⟩, ?_⟩
+    rintro ⟨w, hw, hw'⟩
+    exact h ⟨w.val k, hw k, by rw [← (sw q).1]; exact hw' k⟩
