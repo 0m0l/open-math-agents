@@ -11,6 +11,8 @@ problems whose stored statement is empty unless the shard line carries full_text
 come from the source), placeholder texts that only send the reader to the source, texts that talk about our own files, and texts that say their
 question is missing.
 
+REWRITES_HOLD=FILE leaves out the ids listed in FILE.
+
 Usage: python3 -I scripts/rewrites_pack.py SHARDS_DIR OUT_DIR [DEST_DIR (default content/rewrites) [FLAGS_FILE]]
 """
 import gzip
@@ -54,15 +56,23 @@ PLACEHOLDER = re.compile(r"for the statement\b|contained no statement|no faithfu
 INTERNAL = re.compile(r"stored (\w+ ){0,2}(statement|text|copy|version|excerpt|source|title|data|entry|question|definition|description|OEIS|"
                       r"comment|problem|abstract|material|conjecture|formula|one|part|name)s?\b|as stored|in the stored|"
                       r"(in|from) the input\b(?!,? (of|alphabet|size|is the list|circuit|length))|"
-                      r"the input (does|did|text|gives|omits|contains|statement|cuts|says|names)|input text|determinable from the input", re.I)
+                      r"the input (does|did|text|gives|omits|contains|statement|cuts|says|names)|input text|determinable from the input|"
+                      r"source (data|excerpt)\b|available (source )?text|text available here|source text of this entry|copy of the abstract|"
+                      r"(abstract|title|source|text|statement|question|post|entry|comment|formula)( \w+){0,4} (is|are|was|were|being)?\s?(cut|truncated)( off| short)?\b( here| in the| before|[,.;:)])|"
+                      r"\b(cut off|truncated) (here|in the (source|stored|OEIS|abstract|title|text))", re.I)
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 NO_QUESTION = re.compile(r"cannot be stated precisely|not determinable|presumed reading|cut (off )?before (the|its|any|a) (precise |exact |actual |specific )?question|"
                          r"before the (precise |actual )?question( itself)? is|question (itself )?(is|was) (cut|missing|not (stated|given|included))|"
                          r"no question is stated|contains no question", re.I)
 
 
 def pack(shards_dir, out_dir, dest, flags_file=None):
-    stats = {"files": 0, "entries": 0, "unchanged": 0, "bad_json": 0, "bad_id": 0, "empty": 0, "same": 0, "empty_source": 0, "placeholder": 0, "wording": 0, "no_question": 0, "flags": 0}
+    stats = {"files": 0, "entries": 0, "unchanged": 0, "bad_json": 0, "bad_id": 0, "empty": 0, "same": 0, "empty_source": 0, "placeholder": 0, "wording": 0, "no_question": 0, "held": 0, "flags": 0}
     flags = []
+    held = set()  # ids a reader set aside (one per line), until their text is corrected
+    if os.environ.get("REWRITES_HOLD"):
+        with open(os.environ["REWRITES_HOLD"], encoding="utf-8") as f:
+            held = set(f.read().split())
     os.makedirs(dest, exist_ok=True)
     for name in sorted(os.listdir(out_dir)):
         m = SHARD.match(name)
@@ -96,9 +106,12 @@ def pack(shards_dir, out_dir, dest, flags_file=None):
             if not isinstance(s, str) or not s.strip():
                 stats["empty"] += 1
                 continue
-            s = s.strip()
+            s = s.strip().replace("\x0crac", "\\frac")  # a formula written with a single backslash in its JSON
             if PLACEHOLDER.search(s):
                 stats["placeholder"] += 1
+                continue
+            if pid in held or CONTROL.search(s):
+                stats["held"] += 1
                 continue
             if NO_QUESTION.search(s) or INTERNAL.search(s):
                 stats["no_question" if NO_QUESTION.search(s) else "wording"] += 1
