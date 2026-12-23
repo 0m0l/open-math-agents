@@ -122,25 +122,8 @@ private theorem five_dvd_or_of_dvd_mul (a b : ℤ) (h : (5 : ℤ) ∣ a * b) :
   have hb : b % 5 = 0 ∨ b % 5 = 1 ∨ b % 5 = 2 ∨ b % 5 = 3 ∨ b % 5 = 4 := by omega
   rcases ha with ha | ha | ha | ha | ha
   · exact Or.inl (Int.dvd_of_emod_eq_zero ha)
-  · rcases hb with hb | hb | hb | hb | hb
-    · exact Or.inr (Int.dvd_of_emod_eq_zero hb)
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-  · rcases hb with hb | hb | hb | hb | hb
-    · exact Or.inr (Int.dvd_of_emod_eq_zero hb)
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-  · rcases hb with hb | hb | hb | hb | hb
-    · exact Or.inr (Int.dvd_of_emod_eq_zero hb)
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-    · rw [ha, hb] at hmod; omega
-  · rcases hb with hb | hb | hb | hb | hb
+  all_goals
+    rcases hb with hb | hb | hb | hb | hb
     · exact Or.inr (Int.dvd_of_emod_eq_zero hb)
     · rw [ha, hb] at hmod; omega
     · rw [ha, hb] at hmod; omega

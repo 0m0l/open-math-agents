@@ -1,70 +1,78 @@
 import OMAStatements.S_mo_290682
 import Mathlib
 
-/-!
-Two one-parameter families of lines, with polynomial Chow coordinates in the parameter t.
-The span of (0, t, 1, 0) and e₃ meets Y in infinitely many points for t ≠ 0 and in none for
-t = 0; the span of (t, 1, 0, 0) and e₂ meets Y in no point for t ≠ 0 and in infinitely many
-for t = 0. A polynomial vanishing on the coordinates for all t ≠ 0 vanishes at t = 0 by
-continuity, so neither the locus nor its complement is cut out by polynomial equations.
--/
+namespace OMA.S_mo_290682
 
-open OMA.S_mo_290682 in
+-- The last two rows of the spanning matrix form the identity throughout.
+private noncomputable def u (a b : ℂ) : Vector := ![a, b, 1, 0]
+private noncomputable def v : Vector := ![0, 0, 0, 1]
+
+private theorem independent (a b : ℂ) : ∃ j, minors (u a b) v j ≠ 0 := by
+  exact ⟨(2, 3), by simp [minors, u, v]⟩
+
+private noncomputable def family (a b : ℂ) : ChowLine :=
+  lineOf (u a b) v (independent a b)
+
+-- Polynomial equations holding at every nonzero parameter also hold at zero.
+private theorem specializeAtZero {S : Set ChowLine} (hS : ChowClosed S)
+    (a b : ℂ → ℂ) (ha : Continuous a) (hb : Continuous b)
+    (h : ∀ t : ℂ, t ≠ 0 → family (a t) (b t) ∈ S) :
+    family (a 0) (b 0) ∈ S := by
+  obtain ⟨F, _, hF⟩ := hS
+  apply (hF _ _ (independent (a 0) (b 0))).mpr
+  intro f hf
+  have hu : ∀ i, Continuous (fun t => u (a t) (b t) i) := by
+    intro i
+    fin_cases i
+    · exact ha
+    · exact hb
+    · exact continuous_const
+    · exact continuous_const
+  have hm : Continuous (fun t => minors (u (a t) (b t)) v) := by
+    apply continuous_pi
+    intro j
+    exact ((hu j.1).mul continuous_const).sub ((hu j.2).mul continuous_const)
+  have hc : IsClosed {t : ℂ | MvPolynomial.eval (minors (u (a t) (b t)) v) f = 0} :=
+    isClosed_eq (f.continuous_eval.comp hm) continuous_const
+  refine closure_minimal (s := ({0}ᶜ : Set ℂ)) ?_ hc (dense_compl_singleton (0 : ℂ) 0)
+  intro t ht
+  exact (hF _ _ (independent (a t) (b t))).mp (h t ht) f hf
+
+-- For a point of the chart the first coefficient c must solve ca = 0, cb = 1.
+private theorem emptySlice (a b : ℂ) (h : a ≠ 0 ∨ b = 0) :
+    family a b ∈ intersectionLocus := by
+  change {x : Vector | x ∈ spanPair (u a b) v ∧ x 0 = 0 ∧ x 1 = 1}.Finite
+  apply Set.finite_empty.subset
+  rintro x ⟨⟨c, d, rfl⟩, h₀, h₁⟩
+  simp [u, v] at h₀ h₁
+  rcases h with ha | hb
+  · simp [h₀.resolve_right ha] at h₁
+  · simp [hb] at h₁
+
+-- With a = 0 and b nonzero, the last coordinate ranges over all of ℂ.
+private theorem infiniteSlice (b : ℂ) (hb : b ≠ 0) :
+    family 0 b ∉ intersectionLocus := by
+  let p : ℂ → Vector := fun d j => b⁻¹ * u 0 b j + d * v j
+  have hp : Function.Injective p := by
+    intro d e he
+    simpa [p, u, v] using congrFun he 3
+  intro h
+  change {x : Vector | x ∈ spanPair (u 0 b) v ∧ x 0 = 0 ∧ x 1 = 1}.Finite at h
+  apply Set.infinite_range_of_injective hp
+  apply Set.Finite.subset h
+  rintro _ ⟨d, rfl⟩
+  exact ⟨⟨b⁻¹, d, rfl⟩, by simp [p, u, v], by simp [p, u, v, hb]⟩
+
+end OMA.S_mo_290682
+
+open OMA.S_mo_290682
+
 theorem OMA.solution : type_of% @OMA.S_mo_290682.main := by
-  have lim : ∀ g : ℂ → ℂ, Continuous g → (∀ t : ℂ, t ≠ 0 → g t = 0) → g 0 = 0 := by
-    intro g hg h
-    have hz : g =ᶠ[nhdsWithin (0 : ℂ) {0}ᶜ] fun _ => 0 := by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      exact h t ht
-    exact tendsto_nhds_unique ((hg.tendsto 0).mono_left nhdsWithin_le_nhds |>.congr' hz)
-      tendsto_const_nhds
   constructor
-  · rintro ⟨F, -, hF⟩
-    let u : ℂ → Vector := fun t j => t * (![0, 1, 0, 0] : Vector) j + (![0, 0, 1, 0] : Vector) j
-    let v : Vector := ![0, 0, 0, 1]
-    have hu : ∀ t, ∃ j, minors (u t) v j ≠ 0 := fun t => ⟨(2, 3), by simp [minors, u, v]⟩
-    have hin : ∀ t : ℂ, t ≠ 0 → lineOf (u t) v (hu t) ∈ intersectionLocusᶜ := by
-      intro t ht hfin
-      refine (Set.infinite_of_injective_forall_mem
-        (f := fun b : ℂ => (![0, 1, t⁻¹, b] : Vector)) ?_ ?_) hfin
-      · intro b c hbc
-        simpa using congrFun hbc 3
-      · intro b
-        refine ⟨⟨t⁻¹, b, ?_⟩, by simp, by simp⟩
-        funext j
-        fin_cases j <;> simp [u, v, ht]
-    have hzero : ∀ f ∈ F, MvPolynomial.eval (minors (u 0) v) f = 0 := by
-      intro f hf
-      exact lim (fun t => MvPolynomial.eval (minors (u t) v) f)
-        ((MvPolynomial.continuous_eval f).comp
-          (continuous_pi fun j => by simp only [minors, u]; fun_prop))
-        (fun t ht => (hF _ _ (hu t)).1 (hin t ht) f hf)
-    apply (hF _ _ (hu 0)).2 hzero
-    refine Set.Finite.subset (s := ∅) Set.finite_empty ?_
-    rintro x ⟨⟨a, b, rfl⟩, -, h1⟩
-    simp [u, v] at h1
-  · rintro ⟨F, -, hF⟩
-    let u : ℂ → Vector := fun t j => t * (![1, 0, 0, 0] : Vector) j + (![0, 1, 0, 0] : Vector) j
-    let v : Vector := ![0, 0, 1, 0]
-    have hu : ∀ t, ∃ j, minors (u t) v j ≠ 0 := fun t => ⟨(1, 2), by simp [minors, u, v]⟩
-    have hin : ∀ t : ℂ, t ≠ 0 → lineOf (u t) v (hu t) ∈ intersectionLocus := by
-      intro t ht
-      refine Set.Finite.subset (s := ∅) Set.finite_empty ?_
-      rintro x ⟨⟨a, b, rfl⟩, h0, h1⟩
-      simp [u, v, ht] at h0
-      simp [u, v, h0] at h1
-    have hzero : ∀ f ∈ F, MvPolynomial.eval (minors (u 0) v) f = 0 := by
-      intro f hf
-      exact lim (fun t => MvPolynomial.eval (minors (u t) v) f)
-        ((MvPolynomial.continuous_eval f).comp
-          (continuous_pi fun j => by simp only [minors, u]; fun_prop))
-        (fun t ht => (hF _ _ (hu t)).1 (hin t ht) f hf)
-    have hfin := (hF _ _ (hu 0)).2 hzero
-    refine (Set.infinite_of_injective_forall_mem
-      (f := fun b : ℂ => (![0, 1, b, 0] : Vector)) ?_ ?_) hfin
-    · intro b c hbc
-      simpa using congrFun hbc 2
-    · intro b
-      refine ⟨⟨1, b, ?_⟩, by simp, by simp⟩
-      funext j
-      fin_cases j <;> simp [u, v]
+  · intro h
+    exact (specializeAtZero h (fun _ => 0) id continuous_const continuous_id infiniteSlice)
+      (emptySlice 0 0 (Or.inr rfl))
+  · intro h
+    exact infiniteSlice 1 one_ne_zero
+      (specializeAtZero h id (fun _ => 1) continuous_id continuous_const
+        (fun t ht => emptySlice t 1 (Or.inl ht)))

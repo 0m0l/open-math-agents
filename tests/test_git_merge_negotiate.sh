@@ -133,11 +133,10 @@ cd "$work"
 eval "$(sed -n '/^known_commits() {/,/^}/p' "$here/tools/git_merge.sh")"
 set -o pipefail; G="git -C base"; MAIN=$main; REQS=(1.12.1 .2.16.1.alt); TIP=$main
 $G fetch -q --depth 1 origin main refs/pull/12/head refs/pull/16/head
-printf '12\t%s\trest\n' "$(seed rev-parse pr12)" > "$Q/req/1.12.1"
-printf '16\t%s\trest\n' "$(seed rev-parse pr16)" > "$Q/req/.2.16.1.alt"
+declare -A confirmed=([1.12.1]="$(seed rev-parse pr12)")   # (no request file: the worker may be gone)
+named() { timeout 20 $G "${push_known[@]}" fetch --negotiate-only "--negotiation-tip=$TIP" "$url" | sort; }
 known_commits || die "known_commits failed"
-[[ $(git --git-dir=gm-known.git cat-file --batch-all-objects --batch-check='%(objectname) %(objecttype)' | sort) == \
-   "$(printf '%s commit\n' "$MAIN" "$(seed rev-parse pr12)" | sort)" ]] || die "it holds more than main and the live heads"
+[[ $(named) == "$(printf '%s\n' "$MAIN" "$(seed rev-parse pr12)" | sort)" ]] || die "it names more or less than main and the live heads"
 [[ $($G "${push_known[@]}" remote get-url --push origin) == "$url" ]] || die "the push would not go to the checkout's own URL"
 as_before() { push_known=(x); ! known_commits || die "$1"; (( ${#push_known[@]} == 0 )) || die "$1: options left"; }
 OMA_LOCAL_NEGOTIATE=0 as_before "switched off"
@@ -145,16 +144,25 @@ OMA_LOCAL_NEGOTIATE=0 as_before "switched off"
 ( $G config url.https://other.invalid/.insteadOf http://127.0.0.1; as_before "a redirection of this URL"; $G config --remove-section url.https://other.invalid/ )
 ( $G config url.http://127.0.0.1/.insteadOf git@other.invalid:; known_commits || die "a redirection of other URLs"; $G config --remove-section url.http://127.0.0.1/ )
 ( $G remote set-url origin "file://$fixture/origin.git"; as_before "not an HTTP origin"; $G remote set-url origin "$url" )
-( printf '12\tnot-a-commit\trest\n' > "$Q/req/1.12.1"; as_before "a malformed request" )
+( confirmed=([1.12.1]=not-a-commit); as_before "a malformed head" )
+( confirmed=(); as_before "a head that was not confirmed" )
 ( MAIN=$(printf '%040d' 1); as_before "a main that is not here" )
 # (a head that is not here is in no commit of the group: left out, the others are still named)
-printf '12\t%040d\trest\n' 1 > "$Q/req/1.12.1"; known_commits || die "a head that is not here"
-[[ $(git --git-dir=gm-known.git cat-file --batch-all-objects --batch-check='%(objectname)') == "$MAIN" ]] || die "it names a head that is not here"
+confirmed=([1.12.1]="$(printf '%040d' 1)"); known_commits || die "a head that is not here"
+[[ $(named) == "$MAIN" ]] || die "it names a head that is not here"
+# Sixty heads, all older than the group's own merges: every one is named (git's own way stops after the first answer).
+tree=$($G rev-parse "$MAIN^{tree}"); REQS=(); TIP=$MAIN; want=$MAIN
+for n in $(seq 60); do
+  head=$(GIT_COMMITTER_DATE="@$(( $(date +%s) - 9000 - n * 60 )) +0000" $G commit-tree "$tree" -m "h$n"); want+=$'\n'$head
+  REQS+=("$n.1.1"); confirmed[$n.1.1]=$head; TIP=$($G commit-tree "$tree" -p "$TIP" -p "$head" -m "m$n")
+done
+known_commits || die "known_commits failed (sixty heads)"
+[[ $(named) == "$(sort <<< "$want")" ]] || die "$(named | wc -l) of 61 commits named"
 
 # A wrong answer (a head the server never had) is refused by the server and moves nothing.
 seed checkout -q -b ghost main; echo ghost > "$fixture/seed/proofs/ghost.lean"; seed add -A; seed commit -qm ghost
 ghost=$(seed rev-parse ghost); $G fetch -q --depth 1 "file://$fixture/seed" ghost
-printf '17\t%s\trest\n' "$ghost" > "$Q/req/3.17.1"; REQS=(3.17.1); known_commits || die "known_commits failed (ghost)"
+confirmed=([3.17.1]="$ghost"); REQS=(3.17.1); known_commits || die "known_commits failed (ghost)"
 tip=$($G commit-tree "$($G rev-parse "$ghost^{tree}")" -p "$MAIN" -p "$ghost" -m bad)
 ! timeout 60 $G "${push_known[@]}" -c push.negotiate=true push -q origin "$tip:refs/heads/main" 2> "$fixture/ghost.log" || die "a pack with missing objects landed"
 [[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$main" ]] || die "main moved on a wrong answer"
