@@ -1,61 +1,81 @@
 import OMAStatements.S_mo_460020
 import Mathlib
+
+open OMA.S_mo_460020
 open Set
- theorem OMA.solution : type_of% @OMA.S_mo_460020.main := by
-  intro X Y _ _ D f
-  letI : TopologicalSpace (Option Y) := OMA.S_mo_460020.partialTarget Y
-  constructor
-  · constructor
-    · intro hc
-      have ho : IsOpen (Option.some '' (Set.univ : Set Y)) := by
-        refine ⟨by simp, by intro h; simp at h⟩
-      have he : OMA.S_mo_460020.totalize D f ⁻¹' (Option.some '' (Set.univ : Set Y)) = D := by
-        ext x; by_cases h : x ∈ D <;> simp [OMA.S_mo_460020.totalize, h]
-      have hd := hc.isOpen_preimage _ ho
-      refine ⟨?_, ?_⟩
-      · rw [he] at hd; exact hd
-      · rw [continuous_def]; intro s hs
-        let A : Set X := OMA.S_mo_460020.totalize D f ⁻¹' (Option.some '' s)
-        have ha : IsOpen A := hc.isOpen_preimage _ (by
-          refine ⟨?_, by intro h; simp at h⟩
-          have e : Option.some ⁻¹' (Option.some '' s) = s := by ext y; simp
-          rw [e]; exact hs)
-        apply isOpen_induced_iff.mpr
-        refine ⟨A, ha, ?_⟩
-        ext z; rcases z with ⟨x,hx⟩
-        simp [A, OMA.S_mo_460020.totalize, hx]
-    · rintro ⟨hD,hf⟩
-      rw [continuous_def]; intro U hU
-      by_cases hu : U = univ
-      · simp [hu]
-      · have hn : none ∉ U := fun h => hu (hU.2 h)
-        have hp : IsOpen (f ⁻¹' (Option.some ⁻¹' U)) :=
-          (continuous_def.mp hf) _ hU.1
-        obtain ⟨V,hV,hVe⟩ := isOpen_induced_iff.mp hp
-        have ho := hD.inter hV
-        have he : OMA.S_mo_460020.totalize D f ⁻¹' U = D ∩ V := by
-          ext x; by_cases hx : x ∈ D
-          · have hv := congrArg (fun q => (⟨x,hx⟩ : D) ∈ q) hVe
-            simp [OMA.S_mo_460020.totalize, hx, hn] at hv ⊢
-            simpa using hv.symm
-          · simp [OMA.S_mo_460020.totalize, hx, hn]
-        rw [he]; exact ho
-  · intro K hK U hU
-    by_cases hu : U = univ
-    · simp [hu]
-    · have hn : none ∉ U := fun h => hu (hU.2 h)
-      constructor
-      · intro hi
-        right; intro x hx
-        by_cases hd : x ∈ D
-        · exact ⟨hd, by simpa [OMA.S_mo_460020.totalize, hd] using hi ⟨x, hx, rfl⟩⟩
-        · exfalso
-          have := hi ⟨x, hx, rfl⟩
-          simp [OMA.S_mo_460020.totalize, hd, hn] at this
-      · intro hr z hz
-        rcases hr with hr | hr
-        · exact (hu hr).elim
-        · rcases hz with ⟨x, hx, hxz⟩
-          rw [← hxz]
-          obtain ⟨hd,hm⟩ := hr x hx
-          simpa [OMA.S_mo_460020.totalize, hd] using hm
+
+theorem OMA.solution : type_of% @OMA.S_mo_460020.main := by
+  intro X Y _ _ D f inst
+  classical
+  have hopen : ∀ U : Set (Option Y), IsOpen U ↔
+      (IsOpen (Option.some ⁻¹' U) ∧ (none ∈ U → U = univ)) := fun U => Iff.rfl
+  have htot : ∀ x, totalize D f x = if h : x ∈ D then some (f ⟨x, h⟩) else none := by
+    intro x
+    unfold totalize
+    rfl
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · intro hc
+    have hU : IsOpen (range (Option.some : Y → Option Y)) := by
+      rw [hopen]
+      refine ⟨by simp, fun h => ?_⟩
+      simp at h
+    have hD : totalize D f ⁻¹' range Option.some = D := by
+      ext x
+      rw [mem_preimage, htot]
+      by_cases hx : x ∈ D <;> simp [hx]
+    refine ⟨hD ▸ hU.preimage hc, ?_⟩
+    rw [continuous_def]
+    intro V hV
+    have hW : IsOpen (Option.some '' V) := by
+      rw [hopen]
+      refine ⟨?_, fun h => ?_⟩
+      · rw [preimage_image_eq _ (Option.some_injective _)]
+        exact hV
+      · simp at h
+    have := (hW.preimage hc).preimage (continuous_subtype_val (p := fun x => x ∈ D))
+    convert this using 1
+    ext ⟨x, hx⟩
+    simp [htot, hx]
+  · rintro ⟨hD, hf⟩
+    rw [continuous_def]
+    intro U hU
+    rw [hopen] at hU
+    by_cases hn : none ∈ U
+    · rw [hU.2 hn]
+      simp
+    · have hset : totalize D f ⁻¹' U = Subtype.val '' (f ⁻¹' (Option.some ⁻¹' U)) := by
+        ext x
+        simp only [mem_preimage, mem_image, htot]
+        constructor
+        · intro hx
+          by_cases hxD : x ∈ D
+          · rw [dif_pos hxD] at hx
+            exact ⟨⟨x, hxD⟩, hx, rfl⟩
+          · rw [dif_neg hxD] at hx
+            exact absurd hx hn
+        · rintro ⟨⟨y, hy⟩, hfy, rfl⟩
+          rw [dif_pos hy]
+          exact hfy
+      rw [hset]
+      exact hD.isOpenMap_subtype_val _ (hU.1.preimage hf)
+  · intro K _ U hU
+    constructor
+    · intro hsub
+      by_cases hn : none ∈ U
+      · exact Or.inl (((hopen U).mp hU).2 hn)
+      · right
+        intro x hx
+        have hxU := hsub ⟨x, hx, rfl⟩
+        rw [htot] at hxU
+        by_cases hxD : x ∈ D
+        · rw [dif_pos hxD] at hxU
+          exact ⟨hxD, hxU⟩
+        · rw [dif_neg hxD] at hxU
+          exact absurd hxU hn
+    · rintro (h | h)
+      · rw [h]
+        exact subset_univ _
+      · rintro _ ⟨x, hx, rfl⟩
+        obtain ⟨hxD, hfx⟩ := h x hx
+        rw [htot, dif_pos hxD]
+        exact hfx

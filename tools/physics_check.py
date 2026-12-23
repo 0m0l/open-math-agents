@@ -77,6 +77,27 @@ def known_catalogue(skip_file=None, directory=None):
     return ids, titles
 
 
+def maths_ids():
+    """The mathematics catalogue's ids (data/: core, extra sources, MathOverflow; accepted proposals). A Lean-contract
+    physics problem becomes a mathematics extra problem (tools/lint.py) on the same statements/ and proofs/ paths, so it
+    may not take one of them. Empty where data/ is not checked out."""
+    ids = set()
+    D = os.path.join(ROOT, "data")
+    try:
+        for f in ("catalog.json", "extra.json"):
+            ids |= {p["id"] for p in json.load(open(os.path.join(D, f), encoding="utf-8"))["problems"]}
+        ids |= {r[0] for r in json.load(open(os.path.join(D, "extra2.json"), encoding="utf-8"))["rows"]}
+        import gzip
+        with gzip.open(os.path.join(D, "extra3.json.gz"), "rt", encoding="utf-8") as f:
+            ids |= {f"mo-{r[0]}" for r in json.load(f)["rows"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    pdir = os.path.join(ROOT, "content", "proposals")
+    if os.path.isdir(pdir):
+        ids |= {f[:-5] for f in os.listdir(pdir) if f.endswith(".json")}
+    return ids
+
+
 def is_int(v):
     """An integer as JavaScript sees it: 2000 or 2000.0 (JSON.parse cannot tell them apart), never a boolean."""
     return (isinstance(v, int) and not isinstance(v, bool)) or (isinstance(v, float) and v.is_integer())
@@ -171,6 +192,9 @@ def main(paths):
             bad += 1
             continue
         errs = check(obj, name, None, known_catalogue(skip_file=name))
+        if not errs and isinstance(obj, dict) and obj.get("verify") == "lean" and obj.get("id") in maths_ids():
+            errs = [f"id {obj['id']} is a mathematics problem's id: a Lean-contract problem takes the mathematics paths "
+                    "(statements/<id>.lean, proofs/<id>.lean), so it needs an id of its own"]
         print(f"{p}: " + ("OK" if not errs else "\n  - " + "\n  - ".join(errs)))
         bad += bool(errs)
     return 1 if bad else 0
