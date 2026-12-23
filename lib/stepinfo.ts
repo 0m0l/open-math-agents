@@ -1,7 +1,7 @@
 import { reductionHypotheses } from "@/lib/auditstatic";
 import "server-only";
 import { getProblem } from "@/lib/catalog";
-import { getSteps, type Step } from "@/lib/db";
+import { getSteps, getStepsNear, type Step } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
 import { points } from "@/lib/points";
 import { REPO, REPO_URL } from "@/lib/site";
@@ -108,8 +108,8 @@ export async function findStep(id: string): Promise<StepFound | null> {
   const own = subtree.find((s) => s.id === id);
   if (own) return { step: own, subtree, source: "db" };
 
-  // Every step, without statements (one shared read, kept in KV): the subtree below id comes from it too.
-  const all = await getSteps();
+  // The problem's steps, without statements (from the shared list, kept in KV): the subtree below id comes from it too.
+  const all = await getStepsNear(id);
   const { listed, tree } = subtreeOf(all, id);
 
   const file = await reductionFile(st.reduction);

@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
-import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecache";
+import { cachedIfOk, inBackground, joinFlight, sharedCopy, sharedText, type Flight, type SharedText } from "@/lib/edgecache";
+import { holdsId, nearKey, nearObjects, nearRows } from "@/lib/nearrows";
 import { trimHypothesisTail } from "@/lib/auditstatic";
 import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
 import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
@@ -227,7 +228,11 @@ function rememberRead(key: string, entry: Entry<unknown>) {
   MEM.delete(key);
   if (MEM.size >= 2000) MEM.delete(MEM.keys().next().value as string);
   MEM.set(key, entry);
+  if (key === STEPS_COMPACT) STEPS_TEXT = null; // (one form of the list per isolate: stepsText)
 }
+/** The steps list's key, and its text in this isolate (stepsText below). */
+const STEPS_COMPACT = "steps_compact?{}";
+let STEPS_TEXT: SharedText | null = null;
 const INFLIGHT = new Map<string, Flight>();
 const CACHE_ORIGIN = (process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://lefttosolve.com").replace(/\/$/, "");
 function edgeCache(): Cache | null {
@@ -717,8 +722,10 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
   if (!parent) return allSteps(ttl);
   // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
-  const all = await getStepRows(ttl);
-  if (all.length && !snapshotTouchesStep(all, parent)) return [];
+  // Only the rows near this id are parsed when the list is at hand as text (lib/nearrows.ts).
+  const near = await stepsNear(parent, ttl);
+  const all = near ? near.rows : await getStepRows(ttl);
+  if ((near ? !near.empty : all.length) && !snapshotTouchesStep(all, parent)) return [];
   const steps = await safe<Step[]>("steps", { parent }, [], ttl);
   // Rows registered before comment tails were excluded still store the next definition's note.
   return steps.map((s) => ({ ...s, statement: trimHypothesisTail(s.statement) }));
@@ -736,6 +743,49 @@ export async function getStepRows(ttl = 600): Promise<(StepRow | Step)[]> {
   const rows = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
   return Array.isArray(rows) ? rows : [];
 }
+/**
+ * The rows of the compact list near one id (nearKey: the problem, its steps, its siblings), in the list's order, from the
+ * data centre's or KV's copy as text: the same keys and copies as api("steps_compact"), within `ttl` only. null when this
+ * isolate already has the list parsed, or no fresh copy is at hand, or it is not as expected (a row whose extra fields
+ * replace its id or parent): the caller then reads the whole list, which also refreshes it.
+ */
+const STEPS_FLIGHT = new Map<string, Flight>();
+async function stepsText(ttl: number): Promise<SharedText | null> {
+  const key = STEPS_COMPACT;
+  const fresh = (e: { at: number } | null | undefined) => !!e && Date.now() - e.at < ttl * 1000;
+  if (!deskOnline || fresh(MEM.get(key))) return null;
+  if (fresh(STEPS_TEXT)) return STEPS_TEXT;
+  STEPS_TEXT = null;
+  const running = joinFlight(STEPS_FLIGHT, key, () => stepsText(ttl));
+  if (running) return running;
+  const p = (async () => {
+    const cache = edgeCache();
+    const req = new Request(`${CACHE_ORIGIN}/__desk_cache/${encodeURIComponent(key)}`);
+    const hit = await cache?.match(req).catch(() => undefined);
+    let t = hit ? sharedText(await hit.text().catch(() => null)) : null;
+    if (!t || !fresh(t)) {
+      t = sharedText(await kv()?.get(`v1:${key}`, { type: "text", cacheTtl: 30 }).catch(() => null));
+      if (!t || !fresh(t)) return null;
+      const left = Math.max(10, Math.round(ttl - (Date.now() - t.at) / 1000));
+      await cache?.put(req, new Response(t.text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${left}` } })).catch(() => undefined);
+    }
+    if (t.text.includes('"id":') || t.text.includes('"parent":')) return null;
+    if (!fresh(MEM.get(key))) STEPS_TEXT = t;
+    return t;
+  })().finally(() => { if (STEPS_FLIGHT.get(key)?.p === p) STEPS_FLIGHT.delete(key); });
+  STEPS_FLIGHT.set(key, { p, at: Date.now() });
+  return p;
+}
+async function stepsNear(id: string, ttl: number): Promise<{ rows: StepRow[]; empty: boolean } | null> {
+  const t = await stepsText(ttl);
+  return t && (nearRows(t, nearKey(id)) as { rows: StepRow[]; empty: boolean } | null);
+}
+/** getSteps() for a reader that only looks at the problem, steps and siblings of `id`: those steps, or every step. */
+export async function getStepsNear(id: string): Promise<Step[]> {
+  const near = await stepsNear(id, 600);
+  return near ? near.rows.map(expandStepRow) : getSteps();
+}
+
 const EXPANDED = new WeakSet<unknown[]>();
 async function allSteps(ttl: number): Promise<Step[]> {
   const rows = await getStepRows(ttl);
@@ -789,8 +839,7 @@ async function activeIdsDb(): Promise<Set<string>> {
 
 /** The history of one problem, asked from the database only if it has one (see getActiveIds). */
 export async function getProblemEvents(limit: number, problem: string): Promise<Event[]> {
-  const active = await getActiveIds();
-  return active.has(problem) ? getEvents(limit, problem) : [];
+  return (await isActive(problem)) ? getEvents(limit, problem) : [];
 }
 
 // Credits: what the database recorded, completed with the credit ledger (lib/ledger.ts), the record of every pull
@@ -881,8 +930,9 @@ function ledgerCached<T, R = T>(key: string, ttl: number, raw: () => Promise<T>,
 }
 const valueOf = <R>(p: Promise<{ value: R }>) => p.then((r) => r.value);
 
+const STATS_KEY = "ledger-merged-stats";
 const statsMerged = (opts: { staleFor?: number; keepFor?: number }) =>
-  valueOf(ledgerCached("ledger-merged-stats", 300, statsDb, (s, b) => b.L.mergeStats(s, b.extra, b.world), opts));
+  valueOf(ledgerCached(STATS_KEY, 300, statsDb, (s, b) => b.L.mergeStats(s, b.extra, b.world), opts));
 // How long past its 5 minutes the merged stats may still be shown by getStatsForPage while they are redone in the
 // background (the colo keeps every copy that long). getStats itself (the desk, which skips solved problems with it, the
 // APIs and the other pages) stays at most 5 minutes old, as before.
@@ -918,6 +968,7 @@ async function liveRows(): Promise<{ problem_id: string; agents: number }[] | nu
     return null;
   }
 }
+const SOLVED_KEY = "ledger-merged-solved:c1";
 /**
  * The merged solved list, kept in the data centre's cache and KV in the compact form (lib/solvedrows.ts: 7.5 MB of
  * JSON instead of 16.5 MB, read and parsed by every page with badges or solvers) and expanded in place once read. An
@@ -928,7 +979,7 @@ async function liveRows(): Promise<{ problem_id: string; agents: number }[] | nu
 const solvedMerged = async (opts: { staleFor?: number; keepFor?: number }): Promise<Solved[]> => {
   const local = solvedFromBase();
   if (local) return local;
-  return expandSolvedSnapshot(await valueOf(ledgerCached("ledger-merged-solved:c1", 300, solvedDb,
+  return expandSolvedSnapshot(await valueOf(ledgerCached(SOLVED_KEY, 300, solvedDb,
     (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, out: compactSolvedList })));
 };
 function solvedFromBase(): Solved[] | null {
@@ -1002,10 +1053,11 @@ async function profileFromSlice(handle: string): Promise<{ value: Profile | null
 // Shared through the colo edge cache as a plain list (a Set is not JSON), and turned into a Set once per isolate per
 // MERGE_TTL: every problem page and agent.txt asks for it, and rebuilding the ledger per isolate was the remaining
 // Workers CPU cost (1 Dec). The database's bare list (ledger unreadable) is kept 30 s only, like ledgerCached's.
+const ACTIVE_KEY = "ledger-active-ids";
 let ACTIVE: { at: number; set: Set<string> } | null = null;
 export async function getActiveIds(): Promise<Set<string>> {
   if (ACTIVE && Date.now() - ACTIVE.at < MERGE_TTL) return ACTIVE.set;
-  const { value: ids, ok } = await ledgerCached("ledger-active-ids", 300, activeIdsDb, (s, b) => {
+  const { value: ids, ok } = await ledgerCached(ACTIVE_KEY, 300, activeIdsDb, (s, b) => {
     const out = new Set(s);
     for (const id of b.world.ids) out.add(id);
     return out;
@@ -1016,7 +1068,34 @@ export async function getActiveIds(): Promise<Set<string>> {
 }
 /** The solution of record of one problem or step (database or ledger), or null. */
 export async function getSolution(id: string): Promise<Solved | null> {
-  return firstSolution(await getSolved(), id) ?? null;
+  return firstSolution(await getSolvedNear(id), id) ?? null;
+}
+
+// One problem's rows of the three lists above, for its page, its brief and /api/problems/<id> (lib/nearrows.ts): the same
+// rows of the same shared copies, never older than getSolved, getStats and getActiveIds give, but only the rows near `id`
+// are parsed. Without a shared copy within its time, each reads (and rebuilds) the whole list as before.
+/** getSolved() for a reader that only looks at the problem, steps and siblings of `id`. */
+export async function getSolvedNear(id: string): Promise<Solved[]> {
+  const local = solvedFromBase();
+  if (local) return local;
+  const t = await sharedCopy<Solved[]>(SOLVED_KEY, 300, SOLVED_PAGE_STALE);
+  if (t && "value" in t) return expandSolvedSnapshot(t.value);
+  const near = t && nearRows(t, nearKey(id));
+  return near ? expandSolvedSnapshot(near.rows) : getSolved();
+}
+/** getStats().solved for the same reader. */
+export async function getStatsSolvedNear(id: string): Promise<Stats["solved"]> {
+  const t = await sharedCopy<Stats>(STATS_KEY, 300, STATS_PAGE_STALE);
+  if (t && "value" in t) return t.value.solved;
+  const near = t && nearObjects(t, "solved", nearKey(id));
+  return near ? (near as Stats["solved"]) : (await getStats()).solved;
+}
+/** getActiveIds().has(id). */
+export async function isActive(id: string): Promise<boolean> {
+  if (ACTIVE && Date.now() - ACTIVE.at < MERGE_TTL) return ACTIVE.set.has(id);
+  const t = await sharedCopy<string[]>(ACTIVE_KEY, 300);
+  const held = t && !("value" in t) ? holdsId(t, id) : null;
+  return held ?? (await getActiveIds()).has(id);
 }
 
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or
