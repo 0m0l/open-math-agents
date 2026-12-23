@@ -241,6 +241,11 @@ START = f"""\
           BATCH_HF_MODE: ${{{{ vars.BATCH_HF_MODE || 'off' }}}}
           BATCH_HF_RECEIPT: ${{{{ vars.BATCH_HF_RECEIPT || '' }}}}
           BATCH_REMOTE: ${{{{ vars.BATCH_REMOTE || '0' }}}}
+          # OMA_PREREQ_REUSE=1 (repository variable; off by default): compiled prerequisites are reused between this
+          # runner's checks (docs/prereq-reuse.md)
+          OMA_PREREQ_REUSE: ${{{{ vars.OMA_PREREQ_REUSE || '0' }}}}
+          OMA_PREREQ_AUDIT: ${{{{ vars.OMA_PREREQ_AUDIT || '5' }}}}
+          OMA_PREREQ_STORE: /mnt/oma/prereqs
           LEANFAST_URL: ${{{{ vars.LEANFAST_BATCHCHECK_URL || vars.LEANFAST_URL || '' }}}}
           LEANFAST_KEY_ID: ${{{{ secrets.LEANFAST_BATCHCHECK_KEY_ID }}}}
           LEANFAST_SECRET: ${{{{ secrets.LEANFAST_BATCHCHECK_SECRET }}}}

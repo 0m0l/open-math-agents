@@ -177,6 +177,8 @@ jobs:
       # Without the Lean files: batch-scheduling and agent-client tests use mock repos/desks and do not read the 150k+ Lean trees.
       - *get-tree
       - *open-tree
+      - name: Reused prerequisites (keys, damaged and changed files, what a sandbox sees, no verdict spoiled by reuse)
+        run: python3 -I tests/test_prereq_reuse.py
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:

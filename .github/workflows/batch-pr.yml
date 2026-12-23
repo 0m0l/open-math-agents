@@ -89,6 +89,11 @@ jobs:
       BC: /mnt/oma/batch
       WS: /mnt/oma/ws
       CHECK_MEM: "6G"
+      # 1 (repository variable; off by default): compiled prerequisites are reused between this runner's checks
+      # (docs/prereq-reuse.md)
+      OMA_PREREQ_REUSE: ${{ vars.OMA_PREREQ_REUSE || '0' }}
+      OMA_PREREQ_AUDIT: ${{ vars.OMA_PREREQ_AUDIT || '5' }}
+      OMA_PREREQ_STORE: /mnt/oma/prereqs
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map

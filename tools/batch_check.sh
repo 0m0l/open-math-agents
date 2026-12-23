@@ -337,9 +337,144 @@ json.dump(lint, open(sys.argv[3], "w"))
 # Sandbox lint, compilation and axiom audit. The checker copies the read-only
 # formal-conjectures template into its private project only after lint passes.
 # Mathlib and the toolchain are always read-only.
-sandbox() {  # $1 work dir
-  local W="$1" F FW RC; rm -f "$W/times" "$W/tail"
-  if remote_check "$W"; then return 0; fi
+sandbox() {  # $1 work dir, $2 require-cap: only inside a memory cap
+  rm -f "$1/times" "$1/tail" "$1/reuse.note"
+  if remote_check "$1"; then return 0; fi
+  if reuse_wanted "$1"; then reuse_check "$@"; else lean_check "$@"; fi
+}
+
+# ---- reusing compiled prerequisites (OMA_PREREQ_REUSE=1, off by default; docs/prereq-reuse.md) ------------------------
+# The merged statements and reductions a proof imports are compiled once per runner (tools/prereq_store.py: from main's
+# source, in a sandbox of their own that never holds a submission, then replayed through Lean's kernel) and mounted
+# read-only for the next check that needs them. The check itself is tools/check.sh unchanged, `lake build` included.
+#   OMA_PREREQ_STORE   the store, one for all the checks of a job (default $BC/prereqs; the workflows give a fixed folder,
+#                      since tools/batch_pr.sh and tools/site_lane.sh start a new BC for each batch or claim)
+#   OMA_PREREQ_AUDIT   percent of checks that also run in full, whose full verdict is the one given (default 5)
+#   OMA_PREREQ_FILL    seconds one check may spend compiling what the store lacks (default 200), taken off its 3400
+#   OMA_PREREQ_AHEAD   a file naming the files the job still has to check, this one included: a prerequisite is stored
+#                      when at least 3 of them need it (without it: the second time a check needs it)
+# A verdict that reuse could have spoiled is never given: whatever is not accepted is checked again in full, now or, with
+# too little time left, as a check with no verdict, which is made again in full. Two checks of one file that disagree stop reuse for the job.
+# A check made alone (a second try, a last attempt) reuses nothing.
+REUSE_LIMIT=3400   # seconds for one file, as lean_check's own limit
+reuse_store() { printf '%s' "${OMA_PREREQ_STORE:-$BC/prereqs}"; }
+reuse_wanted() {  # $1 work dir
+  [[ ${OMA_PREREQ_REUSE:-0} == 1 && -n ${OMA_FC:-} && -s $1/lint.json && -f $1/root/tools/prereq_store.py ]] || return 1
+  jq -e '.imports != "Mathlib"' "$1/lint.json" > /dev/null 2>&1 || return 1
+  local store id; store=$(reuse_store); mkdir -p "$store/full" 2>/dev/null || return 1
+  id=$(sha256sum < "$1/submission.lean") || return 1
+  [[ ! -e $store/stop && ! -e $store/full/${id%% *} ]]
+}
+reuse_verdict() { jq -r '.verdict // "none" | strings' "$1/verdict.json" 2>/dev/null || echo none; }
+# a limit or the runner's trouble, not an answer about the file
+reuse_unsettled() {
+  jq -e '.verdict == "fault" or ((.reason // "") | test("^timeout:|: killed\\)$"))' "$1/verdict.json" > /dev/null 2>&1
+}
+reuse_stop() {  # $1 work dir, $2 the verdict with reuse, $3 the full one
+  printf '%s: %s with reuse, %s in full\n' "$(<"$1/file")" "$2" "$3" >> "$(reuse_store)/stop"
+  printf 'STOPPED for this job, checks disagree: %s with reuse, %s in full\n' "$2" "$3" > "$1/reuse.note"
+}
+reuse_check() {  # as lean_check
+  local W="$1" store id note with full audit=${OMA_PREREQ_AUDIT:-5} fill=${OMA_PREREQ_FILL:-200} began=$SECONDS spent CAP
+  store=$(reuse_store)
+  [[ $audit =~ ^[0-9]{1,3}$ ]] || audit=5
+  audit=$(( 10#$audit ))
+  [[ $fill =~ ^[0-9]{1,4}$ ]] || fill=200
+  [[ ${2:-} != require-cap ]] || fill=0   # (a small lane: a prerequisite killed at its cap says nothing about the module)
+  memory_cap
+  if [[ ${2:-} == require-cap && ${#CAP[@]} == 0 ]]; then return 1; fi
+  local available=1 remaining
+  note=$(python3 -I "$W/root/tools/prereq_store.py" overlay "$W" "$store" --seconds "$fill" \
+      ${OMA_PREREQ_AHEAD:+--ahead "$OMA_PREREQ_AHEAD"} -- "${CAP[@]}" 2> "$W/reuse.err") || available=0
+  remaining=$(( REUSE_LIMIT - (SECONDS - began) ))
+  if (( remaining <= 0 )); then
+    # A zero timeout would disable the bound. Retry without reuse on the next attempt.
+    id=$(sha256sum < "$W/submission.lean"); : > "$store/full/${id%% *}"
+    rm -rf "$W/reuse"
+    echo 'overlay exhausted the check budget' > "$W/reuse.note"
+    echo '{"verdict":"fault","reason":"checker produced no verdict (exit 75)"}' > "$W/verdict.json"
+    return 0
+  fi
+  if (( ! available )); then
+    printf 'none: %s\n' "${note:-$(tail -c 300 "$W/reuse.err" | LC_ALL=C tr -c '[:print:]' ' ')}" > "$W/reuse.note"
+    rm -rf "$W/reuse"
+    LEAN_LIMIT=$remaining lean_check "$@"; return
+  fi
+  printf '%s\n' "$note" > "$W/reuse.note"
+  if (( RANDOM % 100 < audit )); then
+    # The full check first: its verdict stands, whatever becomes of the comparison.
+    LEAN_LIMIT=$remaining lean_check "$@" || return
+    full=$(reuse_verdict "$W")
+    # Keep comparison output entirely separate. Even a failed write cannot replace the full verdict.
+    local cmp="$W/reuse/audit"
+    spent=$(( SECONDS - began ))
+    if (( spent >= REUSE_LIMIT / 4 )) || reuse_unsettled "$W" || [[ $full != accepted && $full != rejected ]]; then
+      printf 'audit skipped, full check took %s s (%s)\n' "$spent" "$full" > "$W/reuse.note"
+    elif mkdir "$cmp" && ln -s ../../root ../../file ../../lint.json "$cmp/" &&
+         LEAN_LIMIT=$(( REUSE_LIMIT - spent )) REUSE_BUILD="$W/reuse/build" lean_check "$cmp" "${@:2}"; then
+      with=$(reuse_verdict "$cmp")
+      if reuse_unsettled "$cmp" || [[ $with != accepted && $with != rejected ]]; then
+        printf 'audit inconclusive, %s with reuse, %s in full\n' "$with" "$full" > "$W/reuse.note"
+      elif [[ $with != "$full" ]]; then reuse_stop "$W" "$with" "$full"
+      else printf 'audited, %s both ways: %s\n' "$full" "$note" > "$W/reuse.note"; fi
+    else
+      echo 'audit inconclusive, comparison could not run' > "$W/reuse.note"
+    fi
+    rm -rf "$W/reuse"; return 0
+  fi
+  LEAN_LIMIT=$remaining REUSE_BUILD="$W/reuse/build" lean_check "$@" || { rm -rf "$W/reuse"; return 1; }
+  rm -rf "$W/reuse"
+  with=$(reuse_verdict "$W")
+  [[ $with != accepted ]] || return 0
+  spent=$(( SECONDS - began ))
+  if (( spent < REUSE_LIMIT / 4 )); then
+    local unsettled=0; ! reuse_unsettled "$W" || unsettled=1
+    LEAN_LIMIT=$(( REUSE_LIMIT - spent )) lean_check "$@"
+    full=$(reuse_verdict "$W")
+    if [[ $full == accepted && $unsettled == 0 ]]; then reuse_stop "$W" "$with" "$full"
+    else printf '%s, checked again in full: %s\n' "$with" "$full" > "$W/reuse.note"; fi
+    return 0
+  fi
+  # No time for a second check here: this file is checked in full from now on, and this answer is not one.
+  id=$(sha256sum < "$W/submission.lean"); : > "$store/full/${id%% *}"
+  printf '%s after %s s, to be checked again in full\n' "$with" "$spent" > "$W/reuse.note"
+  # (a time limit, a kill or a fault keeps its own words: the lanes have their own second tries for those. Any other
+  # answer becomes a check with no verdict, in the words that cost the file no attempt: tools/site_batch.sh runner_failed)
+  reuse_unsettled "$W" || echo '{"verdict":"fault","reason":"checker produced no verdict (exit 75)"}' > "$W/verdict.json"
+}
+
+memory_cap() {  # sets CAP, what to put before a sandbox's command
+  # Memory cap per check (a cgroup through systemd-run, where sudo allows it): one heavy proof is killed alone instead
+  # of the whole runner (shards died with "The runner has received a shutdown signal", exit 143). Exit 137 = the cap.
+  # OOMPolicy=kill: the scope gets memory.oom.group, so when the kernel kills at the cap it kills every process of the
+  # scope with SIGKILL, and the check ends with 137 ("out of memory"). With the default (stop), only Lean was killed and
+  # systemd then stopped the scope with SIGTERM: timeout relayed it and the check ended 124 (uutils coreutils' timeout,
+  # Ubuntu 26.04 runners) or 143 (GNU), with no verdict, as "checker produced no verdict (exit 124)", every time the
+  # proof was checked. (systemd may still send its SIGTERM; the kernel's group kill has already ended the check.)
+  # CHECK_MEM must be a size systemd takes (6G, 6.5G, 6291456K, bytes, 40%, infinity); any other value runs uncapped,
+  # logged once on standard error (systemd-run would refuse every check).
+  CAP=()
+  if [ -n "${CHECK_MEM:-}" ] && ! [[ $CHECK_MEM =~ ^([1-9][0-9]{0,14}(\.[0-9]{1,6})?[KMGT]?|[1-9][0-9]{0,2}(\.[0-9]{1,6})?%|infinity)$ ]]; then
+    [ -e "$BC/cap.bad" ] || { touch "$BC/cap.bad"; log "memory cap: CHECK_MEM=$CHECK_MEM is not a size systemd takes, checks run uncapped" >&2; }
+  elif [ -n "${CHECK_MEM:-}" ] && sudo -n true 2>/dev/null && command -v systemd-run > /dev/null; then
+    CAP=(sudo -n systemd-run --quiet --scope -p "MemoryMax=$CHECK_MEM" -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" --)
+    # probed once per job, at a fixed 1G (whichever cap runs first, 6G or a check alone's, the answer is the same): if
+    # the runner cannot make the scope, checks run uncapped as before (never all faults)
+    if [ ! -e "$BC/cap.ok" ] && [ ! -e "$BC/cap.no" ]; then
+      if sudo -n systemd-run --quiet --scope -p MemoryMax=1G -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" -- bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
+          --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true > /dev/null 2>&1; then touch "$BC/cap.ok"; log "memory cap $CHECK_MEM per check: on"
+      else touch "$BC/cap.no"; log "memory cap: systemd-run scope unavailable, checks run uncapped"; fi
+    fi
+    [ -e "$BC/cap.ok" ] || CAP=()
+  fi
+}
+
+# One check in its sandbox. REUSE_BUILD: compiled prerequisites to mount in place of the template's build folder
+# (reuse_check). LEAN_LIMIT: seconds it may take (default 3400).
+lean_check() {  # $1 work dir, $2 require-cap
+  local W="$1" F FW RC CAP; rm -f "$W/times" "$W/tail"
+  # (a second check of the same file must not read the first one's answer)
+  rm -rf "$W/out"; mkdir -p "$W/out"
   F=$(cat "$W/file"); FW="$W/up"; mkdir -p "$FW/.lake/packages"
   local TEMPLATE_ARGS=() LINT_ARGS=() CHECK_ARGS=() source name LINT_BASE_ARGS
   if [[ -f "$W/lint.json" ]]; then
@@ -361,35 +496,14 @@ sandbox() {  # $1 work dir
         TEMPLATE_ARGS+=(--ro-bind "$source" "$OMA_FC/$name")
       done
     fi
+    [[ -z ${REUSE_BUILD:-} ]] || TEMPLATE_ARGS+=(--ro-bind "$REUSE_BUILD" /work/fc-template/.lake/build)
   elif ! { (cd "$OMA_FC" && tar --exclude=./.lake -cf - .) | tar -xf - -C "$FW" &&
            cp -a "$OMA_FC/.lake/build" "$FW/.lake/build"; }; then
     echo '{"verdict":"fault","reason":"could not prepare the formal-conjectures project"}' > "$W/verdict.json"
     rm -rf "$FW"
     return 0
   fi
-  # Memory cap per check (a cgroup through systemd-run, where sudo allows it): one heavy proof is killed alone instead
-  # of the whole runner (shards died with "The runner has received a shutdown signal", exit 143). Exit 137 = the cap.
-  # OOMPolicy=kill: the scope gets memory.oom.group, so when the kernel kills at the cap it kills every process of the
-  # scope with SIGKILL, and the check ends with 137 ("out of memory"). With the default (stop), only Lean was killed and
-  # systemd then stopped the scope with SIGTERM: timeout relayed it and the check ended 124 (uutils coreutils' timeout,
-  # Ubuntu 26.04 runners) or 143 (GNU), with no verdict, as "checker produced no verdict (exit 124)", every time the
-  # proof was checked. (systemd may still send its SIGTERM; the kernel's group kill has already ended the check.)
-  # CHECK_MEM must be a size systemd takes (6G, 6.5G, 6291456K, bytes, 40%, infinity); any other value runs uncapped,
-  # logged once on standard error (systemd-run would refuse every check).
-  local CAP=()
-  if [ -n "${CHECK_MEM:-}" ] && ! [[ $CHECK_MEM =~ ^([1-9][0-9]{0,14}(\.[0-9]{1,6})?[KMGT]?|[1-9][0-9]{0,2}(\.[0-9]{1,6})?%|infinity)$ ]]; then
-    [ -e "$BC/cap.bad" ] || { touch "$BC/cap.bad"; log "memory cap: CHECK_MEM=$CHECK_MEM is not a size systemd takes, checks run uncapped" >&2; }
-  elif [ -n "${CHECK_MEM:-}" ] && sudo -n true 2>/dev/null && command -v systemd-run > /dev/null; then
-    CAP=(sudo -n systemd-run --quiet --scope -p "MemoryMax=$CHECK_MEM" -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" --)
-    # probed once per job, at a fixed 1G (whichever cap runs first, 6G or a check alone's, the answer is the same): if
-    # the runner cannot make the scope, checks run uncapped as before (never all faults)
-    if [ ! -e "$BC/cap.ok" ] && [ ! -e "$BC/cap.no" ]; then
-      if sudo -n systemd-run --quiet --scope -p MemoryMax=1G -p MemorySwapMax=0 -p OOMPolicy=kill --uid="$(id -u)" --gid="$(id -g)" -- bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
-          --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true > /dev/null 2>&1; then touch "$BC/cap.ok"; log "memory cap $CHECK_MEM per check: on"
-      else touch "$BC/cap.no"; log "memory cap: systemd-run scope unavailable, checks run uncapped"; fi
-    fi
-    [ -e "$BC/cap.ok" ] || CAP=()
-  fi
+  memory_cap
   # The optional small lane may run only inside its own enforced scope.
   if [[ ${2:-} == require-cap && ( ${#CAP[@]} == 0 || -e "$BC/cap.no" ) ]]; then return 1; fi
   if (( ${EXTRA_UNTIL:-0} > 0 && ${#CAP[@]} > 0 )); then touch "$W/memory-capped"; fi
@@ -410,7 +524,7 @@ sandbox() {  # $1 work dir
     TIMED=("$GNU_TIME" -o /work/out/.time -f '%U %S %M')
   fi
   T0=${EPOCHREALTIME/[.,]/}
-  "${CAP[@]}" timeout -k 30 3400 bwrap --unshare-all --die-with-parent --new-session --clearenv \
+  "${CAP[@]}" timeout -k 30 "${LEAN_LIMIT:-3400}" bwrap --unshare-all --die-with-parent --new-session --clearenv \
     --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
     --ro-bind /etc /etc --proc /proc --dev /dev --tmpfs /tmp \
     --ro-bind "$ELAN_HOME" "$ELAN_HOME" \
@@ -476,6 +590,8 @@ sandbox() {  # $1 work dir
 # it, and lint instead of lintread when the lint ran there). On standard error or in the worker's log, never on standard
 # output: `commit` prints one verdict line there (tools/site_batch.sh and tools/batch_pr.sh read its last line).
 check_times() { [[ -s $1/times ]] && echo "check times: $(<"$1/times")"; }
+# What a check reused (reuse_check), or why it reused nothing: `check reuse: {"modules": 7, "reused": 6, "built": 1, ...}`
+check_reuse() { [[ -s $1/reuse.note ]] && echo "check reuse: $(LC_ALL=C sed 's/::/:%3A/g; s/##/#%23/g' "$1/reuse.note" | head -c 700)"; }
 # A check that ended with no verdict: the end of its sandbox's log, `check tail: <its last lines, joined by " | ">`
 check_tail() { [[ -s $1/tail ]] && echo "check tail: $(<"$1/tail")"; }
 
@@ -1461,6 +1577,7 @@ early_check() {  # seed directory, provisional output directory
     sandbox "$W"
     t=$(check_times "$W") && log "early shard 0: #$P ${H:0:10} $t"
     t=$(check_tail "$W") && log "early shard 0: #$P ${H:0:10} $t"
+    t=$(check_reuse "$W") && log "early shard 0: #$P ${H:0:10} $t"
     if jq -e --arg head "$H" --arg merge "$M" --arg inputs "$key" --arg file "$F" \
          'select(.verdict == "accepted" and .ok and .file == $file) | {head: $head, merge: $merge, inputs: $inputs, result: .}' \
          "$W/verdict.json" > "$W/provisional.json" && mv "$W/provisional.json" "$output/$P.json"; then
@@ -1635,6 +1752,7 @@ worker() {
     local L="$1" P H M W="$BC/w$1" t; read -r P H M <<< "${LANE_ITEM[$1]}"
     t=$(check_times "$W") && log "#$P ${H:0:10} $t"
     t=$(check_tail "$W") && log "#$P ${H:0:10} $t"
+    t=$(check_reuse "$W") && log "#$P ${H:0:10} $t"
     if { [[ -n ${SHARED_EXTRA[$L]:-} ]] && ! jq -e '.verdict == "accepted"' "$W/verdict.json" >/dev/null 2>&1; } ||
         { (( LANES > 1 )) && needs_solo_retry "$W" "${LANE_OVERLAP[$L]:-0}"; }; then
       SOLO+=("$P $H $M")
@@ -1675,13 +1793,14 @@ worker() {
         hf_rc=0; hf_route "$BC/w0" "$P" "$H" "$M" solo "$degraded" || hf_rc=$?
         case $hf_rc in
           0) : ;;
-          10) BATCH_REMOTE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0" ;;
+          10) BATCH_REMOTE=0 OMA_PREREQ_REUSE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0" ;;
           *) HF_SOLO[$P]="$H"; unset "LANE_ITEM[0]"
              hf_hold "$P" "$H" "$BC/w0" || return 1; continue ;;
         esac
       fi
       local t; t=$(check_times "$BC/w0") && log "#$P ${H:0:10} $t"
       t=$(check_tail "$BC/w0") && log "#$P ${H:0:10} $t"
+      t=$(check_reuse "$BC/w0") && log "#$P ${H:0:10} $t"
       record "$BC/w0" "$P" "$M" "$H"; unset "LANE_ITEM[0]"
       log "#$P checked alone in $(( $(date -u +%s) - T0 )) s"; continue
     fi
@@ -1855,6 +1974,9 @@ stop() {
   touch "$BC/stop"
   local I; for I in $(seq 1 "${STOP_WAIT:-600}"); do [ -e "$BC/worker.done" ] && break; sleep 1; done
   publish_now
+  if grep -q 'check reuse: STOPPED' "$BC/worker.log" 2>/dev/null; then
+    echo "::warning title=prerequisite reuse stopped::Checks disagreed. Review the worker log before enabling reuse again."
+  fi
   echo "--- worker log (last 40 lines)"; tail -n 40 "$BC/worker.log" 2>/dev/null || true
 }
 
@@ -1874,7 +1996,7 @@ once() {  # $1 PR
       *) echo "#$P: HF review pending" >&2; return 75 ;;
     esac
   fi
-  check_times "$BC/w0" >&2; check_tail "$BC/w0" >&2
+  check_times "$BC/w0" >&2; check_tail "$BC/w0" >&2; check_reuse "$BC/w0" >&2
   python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("log",None);print(json.dumps(d))' "$BC/w0/verdict.json"
 }
 
@@ -1883,7 +2005,7 @@ once() {  # $1 PR
 commit_check() {
   local W="$1" P="$2" C="$3"
   prepare "$W" "$P" "$C" || sandbox "$W"
-  check_times "$W" >&2; check_tail "$W" >&2
+  check_times "$W" >&2; check_tail "$W" >&2; check_reuse "$W" >&2
   python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("log",None);print(json.dumps(d))' "$W/verdict.json"
 }
 
