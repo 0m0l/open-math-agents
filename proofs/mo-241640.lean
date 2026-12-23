@@ -2,118 +2,99 @@ import OMAStatements.S_mo_241640
 
 open OMA.S_mo_241640 MvPolynomial
 
-theorem inv_form (g : Matˣ) (r a b : ℝ) (hr : 0 < r)
-    (h : (g : Mat) = !![r, 0, a; 0, r, b; 0, 0, 1]) :
-    ((g⁻¹ : Matˣ) : Mat) = !![r⁻¹, 0, -a / r; 0, r⁻¹, -b / r; 0, 0, 1] := by
-  have hr' : r ≠ 0 := hr.ne'
-  have h1 : (g : Mat) * !![r⁻¹, 0, -a / r; 0, r⁻¹, -b / r; 0, 0, 1] = 1 := by
-    rw [h]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three] <;> field_simp <;> ring
-  calc ((g⁻¹ : Matˣ) : Mat) = ((g⁻¹ : Matˣ) : Mat) * ((g : Mat) * !![r⁻¹, 0, -a / r; 0, r⁻¹, -b / r; 0, 0, 1]) := by
-        rw [h1, Matrix.mul_one]
-    _ = (((g⁻¹ : Matˣ) : Mat) * (g : Mat)) * !![r⁻¹, 0, -a / r; 0, r⁻¹, -b / r; 0, 0, 1] := by
-        rw [Matrix.mul_assoc]
-    _ = !![r⁻¹, 0, -a / r; 0, r⁻¹, -b / r; 0, 0, 1] := by
-        rw [Units.inv_mul, Matrix.one_mul]
+namespace OMA.P_mo_241640
 
-theorem coAct_form (g : Matˣ) (r a b : ℝ) (hr : 0 < r)
-    (h : (g : Mat) = !![r, 0, a; 0, r, b; 0, 0, 1]) (p : Fin 3 → ℝ) :
-    coAct g p 0 = p 0 + (a * p 1 + b * p 2) / r ∧ coAct g p 1 = p 1 / r ∧ coAct g p 2 = p 2 / r := by
-  have hr' : r ≠ 0 := hr.ne'
-  have hi := inv_form g r a b hr h
-  refine ⟨?_, ?_, ?_⟩ <;>
-  · simp [coAct, coord, basisE, Fin.sum_univ_three, Matrix.mul_apply, h, hi]
-    try field_simp
-    try ring
+@[simp] lemma vc3 {α : Type*} (x : α) (u : Fin 2 → α) :
+    Matrix.vecCons x u (2 : Fin 3) = u 1 := rfl
 
-theorem exists_G (r a b : ℝ) (hr : 0 < r) : ∃ g : Matˣ, IsG g ∧ (g : Mat) = !![r, 0, a; 0, r, b; 0, 0, 1] := by
-  have hr' : r ≠ 0 := hr.ne'
-  refine ⟨⟨!![r, 0, a; 0, r, b; 0, 0, 1], !![r⁻¹, 0, -a / r; 0, r⁻¹, -b / r; 0, 0, 1], ?_, ?_⟩,
-    ⟨r, a, b, hr, rfl⟩, rfl⟩
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three] <;> field_simp <;> ring
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three] <;> field_simp <;> ring
+@[simp] lemma vc2 {α : Type*} (x : α) (u : Fin 1 → α) :
+    Matrix.vecCons x u (1 : Fin 2) = u 0 := rfl
 
-theorem scaling_limit (f : MvPolynomial (Fin 3) ℝ)
-    (hf : ∀ g : Matˣ, IsG g → ∀ p : Fin 3 → ℝ, p 1 ≠ 0 → eval (coAct g p) f = eval p f)
-    (p : Fin 3 → ℝ) (hp : p 1 ≠ 0) : eval p f = eval ![p 0, 0, 0] f := by
-  have key : ∀ t : ℝ, 0 < t → eval ![p 0, t * p 1, t * p 2] f = eval p f := by
-    intro t ht
-    obtain ⟨g, hg, hgm⟩ := exists_G t⁻¹ 0 0 (inv_pos.mpr ht)
-    have h := hf g hg p hp
-    have hc := coAct_form g t⁻¹ 0 0 (inv_pos.mpr ht) hgm p
-    have e : coAct g p = ![p 0, t * p 1, t * p 2] := by
-      funext i
-      fin_cases i
-      · simpa using hc.1
-      · simpa [div_eq_mul_inv, mul_comm] using hc.2.1
-      · simpa [div_eq_mul_inv, mul_comm] using hc.2.2
-    rw [e] at h
-    exact h
-  have hcont : Continuous fun t : ℝ => eval ![p 0, t * p 1, t * p 2] f := by
-    refine (MvPolynomial.continuous_eval f).comp ?_
-    refine continuous_pi fun i => ?_
-    fin_cases i <;> simp <;> fun_prop
-  have hlim : Filter.Tendsto (fun t : ℝ => eval ![p 0, t * p 1, t * p 2] f)
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds (eval ![p 0, 0 * p 1, 0 * p 2] f)) :=
-    (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
-  have hconst : Filter.Tendsto (fun t : ℝ => eval ![p 0, t * p 1, t * p 2] f)
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds (eval p f)) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    exact (key t ht).symm
-  have := tendsto_nhds_unique hconst hlim
-  simpa using this
+lemma unitG_exists (r a b : ℝ) (hr : r ≠ 0) :
+    ∃ g : Matˣ, (g : Mat) = !![r, 0, a; 0, r, b; 0, 0, 1] ∧
+      ((g⁻¹ : Matˣ) : Mat) = !![r⁻¹, 0, -a/r; 0, r⁻¹, -b/r; 0, 0, 1] := by
+  let g : Matˣ := {
+    val := !![r, 0, a; 0, r, b; 0, 0, 1]
+    inv := !![r⁻¹, 0, -a/r; 0, r⁻¹, -b/r; 0, 0, 1]
+    val_inv := by
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        norm_num [Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply, vc3, vc2, hr] <;>
+        (try field_simp [hr]) <;> ring
+    inv_val := by
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        norm_num [Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply, vc3, vc2, hr] <;>
+        (try field_simp [hr]) <;> ring
+  }
+  exact ⟨g, rfl, rfl⟩
 
-theorem part1 (f : MvPolynomial (Fin 3) ℝ)
-    (hf : ∀ g : Matˣ, IsG g → ∀ p : Fin 3 → ℝ, p 1 ≠ 0 → eval (coAct g p) f = eval p f) :
-    ∃ c : ℝ, ∀ p : Fin 3 → ℝ, p 1 ≠ 0 → eval p f = c := by
-  refine ⟨eval ![0, 1, 0] f, fun p hp => ?_⟩
-  have h1 := scaling_limit f hf p hp
-  have h2 : ∀ x : ℝ, eval ![x, 1, 0] f = eval ![x, 0, 0] f := by
-    intro x
-    have := scaling_limit f hf ![x, 1, 0] (by simp)
-    simpa using this
-  have h3 : ∀ x : ℝ, eval ![x, 1, 0] f = eval ![0, 1, 0] f := by
-    intro x
-    obtain ⟨g, hg, hgm⟩ := exists_G 1 x 0 one_pos
-    have h := hf g hg ![0, 1, 0] (by simp)
-    have hc := coAct_form g 1 x 0 one_pos hgm ![0, 1, 0]
-    have e : coAct g ![0, 1, 0] = ![x, 1, 0] := by
-      funext i
-      fin_cases i
-      · simpa using hc.1
-      · simpa using hc.2.1
-      · simpa using hc.2.2
-    rw [e] at h
-    exact h
-  rw [h1, ← h2, h3]
+lemma actionFormula (r a b : ℝ) (hr : r ≠ 0) (g : Matˣ)
+    (hg : (g : Mat) = !![r, 0, a; 0, r, b; 0, 0, 1]) (p : Fin 3 → ℝ) :
+    coAct g p = ![p 0 + p 1 * (a/r) + p 2 * (b/r), p 1 / r, p 2 / r] := by
+  obtain ⟨u, hu, huinv⟩ := unitG_exists r a b hr
+  have hgu : g = u := Units.ext (hg.trans hu.symm)
+  subst g
+  funext i
+  fin_cases i <;>
+    norm_num [coAct, hu, huinv, basisE, coord, Matrix.mul_apply, Fin.sum_univ_three, vc3, vc2, hr] <;>
+    (try field_simp [hr]) <;> ring
 
-theorem part2 : ∃ h : (Fin 3 → ℝ) → ℝ,
-      (∀ g : Matˣ, IsG g → ∀ p : Fin 3 → ℝ, p 1 ≠ 0 → h (coAct g p) = h p) ∧
-      ∀ p : Fin 3 → ℝ, p 1 ≠ 0 →
-        ∃ φ : (Fin 3 → ℝ) →L[ℝ] ℝ, φ ≠ 0 ∧ HasFDerivAt h φ p := by
-  refine ⟨fun p => p 2 / p 1, ?_, ?_⟩
-  · rintro g ⟨r, a, b, hr, hg⟩ p hp
-    have hc := coAct_form g r a b hr hg p
-    simp only [hc.2.1, hc.2.2]
-    have hr' : r ≠ 0 := hr.ne'
-    field_simp
-  · intro p hp
-    have d1 : HasFDerivAt (fun q : Fin 3 → ℝ => q 2) (ContinuousLinearMap.proj 2 : (Fin 3 → ℝ) →L[ℝ] ℝ) p :=
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 2).hasFDerivAt
-    have d2 : HasFDerivAt (fun q : Fin 3 → ℝ => q 1) (ContinuousLinearMap.proj 1 : (Fin 3 → ℝ) →L[ℝ] ℝ) p :=
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 1).hasFDerivAt
-    have d3 : HasFDerivAt (fun q : Fin 3 → ℝ => (q 1)⁻¹) _ p :=
-      (hasDerivAt_inv hp).comp_hasFDerivAt p d2
-    have d4 := d1.mul d3
-    refine ⟨_, ?_, d4⟩
-    intro h0
-    have := congrArg (fun L : (Fin 3 → ℝ) →L[ℝ] ℝ => L (Pi.single 2 1)) h0
-    simp at this
-    exact hp this
+lemma ratio_deriv (p : Fin 3 → ℝ) (hp : p 1 ≠ 0) :
+    ∃ φ : (Fin 3 → ℝ) →L[ℝ] ℝ, φ ≠ 0 ∧ HasFDerivAt (fun x => x 2 / x 1) φ p := by
+  have h1 := hasFDerivAt_apply (𝕜 := ℝ) 1 p
+  have h2 := hasFDerivAt_apply (𝕜 := ℝ) 2 p
+  have hi := (hasFDerivAt_inv hp).comp p h1
+  have hd := h2.mul hi
+  refine ⟨p 2 • (ContinuousLinearMap.toSpanSingleton ℝ (-(p 1 ^ 2)⁻¹)).comp
+    (ContinuousLinearMap.proj 1) + (p 1)⁻¹ • ContinuousLinearMap.proj 2, ?_, ?_⟩
+  · intro hh
+    have h := congrArg (fun L : (Fin 3 → ℝ) →L[ℝ] ℝ => L ![0, 0, 1]) hh
+    exact hp (by simpa [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply] using h)
+  · simp only [div_eq_mul_inv]
+    exact hd
 
-theorem OMA.solution : type_of% @OMA.S_mo_241640.main :=
-  ⟨part1, part2⟩
+end OMA.P_mo_241640
+
+open OMA.P_mo_241640
+
+theorem OMA.solution : type_of% @OMA.S_mo_241640.main := by
+  constructor
+  · intro f hf
+    refine ⟨eval 0 f, ?_⟩
+    intro p hp
+    let q : ℝ → Fin 3 → ℝ := fun t => t • (![0, p 1, p 2] : Fin 3 → ℝ)
+    have hcont : Continuous (fun t => eval (q t) f) :=
+      (MvPolynomial.continuous_eval f).comp (continuous_id.smul continuous_const)
+    have hclosed : IsClosed {t : ℝ | eval (q t) f = eval p f} :=
+      isClosed_eq hcont continuous_const
+    have hsub : Set.Ioi (0 : ℝ) ⊆ {t : ℝ | eval (q t) f = eval p f} := by
+      intro t ht
+      have ht' : 0 < t := ht
+      let r := t⁻¹
+      have hr : 0 < r := inv_pos.mpr ht'
+      let a := -r * p 0 / p 1
+      obtain ⟨g, hgval, _⟩ := unitG_exists r a 0 hr.ne'
+      have hg : IsG g := ⟨r, a, 0, hr, hgval⟩
+      have heq : coAct g p = q t := by
+        rw [actionFormula r a 0 hr.ne' g hgval p]
+        funext i
+        fin_cases i <;> simp [q, a, r] <;> field_simp <;> ring
+      change eval (q t) f = eval p f
+      rw [← heq]
+      exact hf g hg p hp
+    have hz : (0 : ℝ) ∈ closure (Set.Ioi (0 : ℝ)) := by
+      rw [closure_Ioi]
+      exact Set.mem_Ici.mpr (le_refl (0 : ℝ))
+    have hh := closure_minimal hsub hclosed hz
+    change eval (q 0) f = eval p f at hh
+    have hq : q 0 = 0 := by simp only [q, zero_smul]
+    rw [hq] at hh
+    exact hh.symm
+  · refine ⟨fun p => p 2 / p 1, ?_, ?_⟩
+    · intro g hg p hp
+      obtain ⟨r, a, b, hr, heq⟩ := hg
+      rw [actionFormula r a b hr.ne' g heq p]
+      simp
+      field_simp
+    · exact ratio_deriv

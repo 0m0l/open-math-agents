@@ -1,59 +1,39 @@
 import OMAStatements.S_mo_38741
+import Mathlib
 
-namespace OMA.P_mo_38741
+open OMA.S_mo_38741 Polynomial
 
-open OMA.S_mo_38741
-open Polynomial
+private lemma equation_eq {R : Type} [CommRing R] [IsDomain R]
+    (x y : (FractionRing R)ˣ) :
+    cartierEquation R x = cartierEquation R y ↔ x / y ∈ regularUnits R := by
+  unfold cartierEquation
+  rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_iff_div_mem]
 
-theorem regular_unit_iff (R : Type) [CommRing R] [IsDomain R]
-    (u : (FractionRing R)ˣ) :
-    cartierEquation R u = 1 ↔ u ∈ regularUnits R :=
-  QuotientGroup.eq_one_iff u
-
-theorem independent_of_frames (R : Type) [CommRing R] [IsDomain R] (n : ℕ)
-    (M : Matrix (Fin n) (Fin n) R) (hM : M.det ≠ 0)
-    (P Q : (Matrix (Fin n) (Fin n) R)ˣ) :
-    ∃ h' : (P.val * M * Q.val).det ≠ 0,
-      cartierEquation R (jacobian (P.val * M * Q.val) h') =
-        cartierEquation R (jacobian M hM) := by
-  let p : Rˣ := Units.map Matrix.detMonoidHom P
-  let q : Rˣ := Units.map Matrix.detMonoidHom Q
-  let toFractionUnits : Rˣ →* (FractionRing R)ˣ :=
-    Units.map (algebraMap R (FractionRing R)).toMonoidHom
-  have h' : (P.val * M * Q.val).det ≠ 0 := by
-    rw [Matrix.det_mul, Matrix.det_mul]
-    exact mul_ne_zero (mul_ne_zero p.ne_zero hM) q.ne_zero
-  have hJac : jacobian (P.val * M * Q.val) h' =
-      toFractionUnits p * jacobian M hM * toFractionUnits q := by
-    apply Units.ext
-    simp [jacobian, toFractionUnits, p, q, Matrix.det_mul]
-  refine ⟨h', (QuotientGroup.eq_iff_div_mem (N := regularUnits R)).2 ?_⟩
-  refine ⟨p * q, ?_⟩
-  change toFractionUnits (p * q) =
-    jacobian (P.val * M * Q.val) h' / jacobian M hM
-  rw [hJac, map_mul, mul_right_comm (toFractionUnits p), mul_div_cancel_right]
-
-theorem affine_line_identity :
-    cartierEquation ℚ[X] (affineLineCoordinate / 1) ≠
-      cartierEquation ℚ[X]
-        (jacobian (1 : Matrix (Fin 1) (Fin 1) ℚ[X]) (by simp)) := by
-  have hOne : jacobian (1 : Matrix (Fin 1) (Fin 1) ℚ[X]) (by simp) = 1 := by
-    apply Units.ext
-    simp [jacobian]
-  intro h
-  have hEq : cartierEquation ℚ[X] affineLineCoordinate = 1 := by
-    simpa only [div_one, hOne, map_one] using h
-  obtain ⟨u, hu⟩ := (regular_unit_iff ℚ[X] affineLineCoordinate).1 hEq
-  have hX : (u : ℚ[X]) = X := by
-    apply IsFractionRing.injective ℚ[X] (FractionRing ℚ[X])
-    exact congrArg (fun w : (FractionRing ℚ[X])ˣ => (w : FractionRing ℚ[X])) hu
-  exact not_isUnit_X (hX ▸ u.isUnit)
-
-end OMA.P_mo_38741
-
-open OMA.S_mo_38741 OMA.P_mo_38741 in
 theorem OMA.solution : type_of% @OMA.S_mo_38741.main := by
-  refine ⟨?_, independent_of_frames, affine_line_identity⟩
-  intro R _ _ n M hM a b
-  rw [← div_div]
-  exact QuotientGroup.eq_iff_div_mem (N := regularUnits R)
+  refine ⟨?_, ?_, ?_⟩
+  · intro R _ _ n M hM a b
+    rw [equation_eq, div_div]
+  · intro R _ _ n M hM P Q
+    have h' : (P.val * M * Q.val).det ≠ 0 := by
+      rw [Matrix.det_mul, Matrix.det_mul]
+      exact mul_ne_zero (mul_ne_zero (Matrix.GeneralLinearGroup.det_ne_zero P) hM)
+        (Matrix.GeneralLinearGroup.det_ne_zero Q)
+    refine ⟨h', (equation_eq _ _).mpr ?_⟩
+    refine ⟨Matrix.GeneralLinearGroup.det P * Matrix.GeneralLinearGroup.det Q, ?_⟩
+    apply eq_div_iff_mul_eq'.mpr
+    apply Units.ext
+    change algebraMap R (FractionRing R) (P.val.det * Q.val.det) *
+      algebraMap R (FractionRing R) M.det =
+      algebraMap R (FractionRing R) (P.val * M * Q.val).det
+    rw [← map_mul, Matrix.det_mul, Matrix.det_mul, mul_right_comm P.val.det M.det]
+  · have hid : jacobian (1 : Matrix (Fin 1) (Fin 1) ℚ[X]) (by simp) = 1 := by
+      apply Units.ext
+      simp [jacobian]
+    rw [hid, div_one, ne_eq, equation_eq, div_one]
+    rintro ⟨u, hu⟩
+    have hx : u.val = (X : ℚ[X]) := by
+      apply IsFractionRing.injective ℚ[X] (FractionRing ℚ[X])
+      exact congrArg Units.val hu
+    have h := natDegree_eq_zero_of_isUnit u.isUnit
+    rw [hx, natDegree_X] at h
+    exact one_ne_zero h

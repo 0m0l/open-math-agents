@@ -1,996 +1,432 @@
 import OMAStatements.S_mo_390396
+import Mathlib.Analysis.Complex.Circle
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.Swap
+import Mathlib.RingTheory.RootsOfUnity.Complex
 
-namespace OMA.P_mo_390396
+namespace OMA.S_mo_390396.Proof
 
-open OMA.S_mo_390396
+private abbrev Mat (N : ℕ) := Matrix (Fin N) (Fin N) ℂ
 
-/-!
-# Proof of mo-390396: Automorphism Groups of U(N) and U(N)/Z_k
-
-We prove all four parts of `OMA.S_mo_390396.main` with zero extra imports.
--/
-
-/-! ## Part 1: General Exact Sequences -/
-
-private lemma conj_eq_one_iff {G : Type*} [Group G] (g : G) :
-    MulAut.conj g = 1 ↔ g ∈ Subgroup.center G := by
-  constructor
-  · intro h
-    rw [Subgroup.mem_center_iff]
-    intro a
-    have ha := congrArg (fun φ : MulAut G => φ a) h
-    simp only [MulAut.conj_apply, MulAut.one_apply] at ha
-    exact (eq_mul_inv_iff_mul_eq.mp ha.symm)
-  · intro hg
-    ext a
-    simp only [MulAut.conj_apply, MulAut.one_apply]
-    rw [hg.comm a, mul_inv_cancel_right]
-
-private lemma ker_conj_eq_center (G : Type*) [Group G] :
+private lemma conj_ker (G : Type*) [Group G] :
     (MulAut.conj (G := G)).ker = Subgroup.center G := by
   ext g
-  rw [MonoidHom.mem_ker, conj_eq_one_iff]
-
-private noncomputable def quotientCenterEquivInn (G : Type*) [Group G] :
-    G ⧸ Subgroup.center G ≃* InnGroup G :=
-  (QuotientGroup.quotientMulEquivOfEq (ker_conj_eq_center G).symm).trans
-    (QuotientGroup.quotientKerEquivRange (MulAut.conj (G := G)))
-
-private lemma part1 :
-    ∀ (G : Type*) [Group G],
-      Function.Injective (Subgroup.center G).subtype ∧
-      (∀ g : G, MulAut.conj g = 1 ↔ g ∈ Subgroup.center G) ∧
-      Nonempty (G ⧸ Subgroup.center G ≃* InnGroup G) ∧
-      Function.Surjective (QuotientGroup.mk' (InnGroup G)) ∧
-      MonoidHom.ker (QuotientGroup.mk' (InnGroup G)) = InnGroup G ∧
-      (MulAut.conj (G := G)).range = MonoidHom.ker (QuotientGroup.mk' (InnGroup G)) := by
-  intro G _
-  refine ⟨Subtype.coe_injective, conj_eq_one_iff, ⟨quotientCenterEquivInn G⟩,
-    QuotientGroup.mk'_surjective (InnGroup G), QuotientGroup.ker_mk' (InnGroup G),
-    (QuotientGroup.ker_mk' (InnGroup G)).symm⟩
-
-/-! ## Part 2: Center and Inner Automorphisms of U(N) -/
-
-private lemma scalar_mem_UGroup {N : ℕ} {z : ℂ} (hz : z * star z = 1) :
-    (z • (1 : Matrix (Fin N) (Fin N) ℂ)) ∈ Matrix.unitaryGroup (Fin N) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff, Matrix.smul_mul, Matrix.one_mul, star_smul, star_one,
-      smul_smul, hz, one_smul]
-
-private lemma star_mul_eq_one_of_norm {z : ℂ} (hnorm : ‖z‖ = 1) : z * star z = 1 := by
-  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm]
-  norm_num
-
-private lemma UGroup_entry_mul_star {N : ℕ} (hN : 1 ≤ N) (U : UGroup N)
-    (hU : ∃ z : ℂ, (U : Matrix (Fin N) (Fin N) ℂ) = z • 1) :
-    (U : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ *
-      star ((U : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩) = 1 := by
-  rcases hU with ⟨z, hz⟩
-  have h1 : (U : Matrix (Fin N) (Fin N) ℂ) * star (U : Matrix (Fin N) (Fin N) ℂ) = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp U.2
-  have h0 := congrArg (fun M : Matrix (Fin N) (Fin N) ℂ => M ⟨0, hN⟩ ⟨0, hN⟩) h1
-  rw [hz, Matrix.smul_mul, Matrix.one_mul, star_smul, star_one, smul_smul,
-      Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at h0
-  simpa [hz] using h0
-
-private noncomputable def diagI {N : ℕ} (i : Fin N) : UGroup N :=
-  ⟨Matrix.diagonal (fun k => if k = i then Complex.I else 1), by
-    rw [Matrix.mem_unitaryGroup_iff]
-    have hstar : star (Matrix.diagonal (fun k : Fin N => if k = i then Complex.I else 1)) =
-        Matrix.diagonal (fun k : Fin N => if k = i then -Complex.I else 1) := by
-      ext a b
-      by_cases hab : a = b
-      · subst hab
-        by_cases hai : a = i <;> simp [Matrix.star_apply, hai]
-      · simp [Matrix.star_apply, hab, Ne.symm hab]
-    rw [hstar, Matrix.diagonal_mul_diagonal]
-    ext a b
-    by_cases hab : a = b
-    · subst hab
-      by_cases hai : a = i
-      · simp [hai, Matrix.one_apply_eq]
-      · simp [hai, Matrix.one_apply_eq]
-    · simp [Matrix.one_apply_ne hab, hab]⟩
-
-private noncomputable def pairV {N : ℕ} (hN : 1 ≤ N) (j : Fin N) (hj : j ≠ ⟨0, hN⟩) : UGroup N :=
-  let z0 : Fin N := ⟨0, hN⟩
-  let s : ℂ := (1 / Real.sqrt 2 : ℂ)
-  let t : ℂ := Complex.I / (Real.sqrt 2 : ℂ)
-  let M : Matrix (Fin N) (Fin N) ℂ := fun a b =>
-    if a = z0 ∧ b = z0 then s
-    else if a = z0 ∧ b = j then t
-    else if a = j ∧ b = z0 then t
-    else if a = j ∧ b = j then s
-    else if a = b then 1
-    else 0
-  ⟨M, by
-    rw [Matrix.mem_unitaryGroup_iff]
-    have hsqrt2 : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 := by
-      norm_cast
-      exact Real.mul_self_sqrt (by norm_num)
-    have hs_star : star s = s := by simp [s]
-    have ht_star : star t = -t := by simp [t, neg_div]
-    have hst1 : s * star s + t * star t = 1 := by
-      rw [hs_star, ht_star]
-      simp only [s, t]
-      have h2 : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by rw [sq, hsqrt2]
-      field_simp
-      rw [Complex.I_sq, h2]
-      ring
-    have hst0 : s * star t + t * star s = 0 := by
-      rw [hs_star, ht_star]
-      ring
-    ext a b
-    rw [Matrix.mul_apply]
-    have hentry : ∀ c : Fin N, (star M) c b = star (M b c) := fun c => Matrix.star_apply M c b
-    simp_rw [hentry]
-    have hrow : ∀ r c : Fin N, r ≠ z0 → r ≠ j →
-        M r c = (if r = c then (1 : ℂ) else 0) := by
-      intro r c hr0 hrj
-      simp [M, hr0, hrj]
-    have hcol : ∀ r c : Fin N, c ≠ z0 → c ≠ j →
-        M r c = (if r = c then (1 : ℂ) else 0) := by
-      intro r c hc0 hcj
-      by_cases hr0 : r = z0
-      · simp [M, hr0, hc0, hcj]
-      · by_cases hrj : r = j
-        · simp [M, hrj, hc0, hcj]
-        · simp [M, hr0, hrj]
-    have hm00 : M z0 z0 = s := by dsimp [M]
-    have hm0j : M z0 j = t := by
-      dsimp [M]; rw [if_neg (fun h => hj h.2), if_pos ⟨rfl, rfl⟩]
-    have hmj0 : M j z0 = t := by
-      dsimp [M]; rw [if_neg (fun h => hj h.1), if_neg (fun h => hj h.1), if_pos ⟨rfl, rfl⟩]
-    have hmjj : M j j = s := by
-      dsimp [M]
-      rw [if_neg (fun h => hj h.1), if_neg (fun h => hj h.1), if_neg (fun h => hj h.2),
-          if_pos ⟨rfl, rfl⟩]
-    by_cases ha0 : a = z0
-    · rw [ha0, Finset.sum_eq_add_of_mem z0 j (Finset.mem_univ z0) (Finset.mem_univ j) hj.symm]
-      · rw [hm00, hm0j]
-        by_cases hb0 : b = z0
-        · rw [hb0, hm00, hm0j, hst1, Matrix.one_apply_eq]
-        · by_cases hbj : b = j
-          · rw [hbj, hmj0, hmjj, hst0, Matrix.one_apply_ne hj.symm]
-          · rw [hrow b z0 hb0 hbj, hrow b j hb0 hbj, if_neg hb0, if_neg hbj,
-                star_zero, mul_zero, mul_zero, add_zero, Matrix.one_apply_ne (Ne.symm hb0)]
-      · rintro c _ ⟨hc0, hcj⟩
-        rw [hcol z0 c hc0 hcj, if_neg (Ne.symm hc0), zero_mul]
-    · by_cases haj : a = j
-      · rw [haj, Finset.sum_eq_add_of_mem z0 j (Finset.mem_univ z0) (Finset.mem_univ j) hj.symm]
-        · rw [hmj0, hmjj]
-          by_cases hb0 : b = z0
-          · rw [hb0, hm00, hm0j, add_comm, hst0, Matrix.one_apply_ne hj]
-          · by_cases hbj : b = j
-            · rw [hbj, hmj0, hmjj, add_comm, hst1, Matrix.one_apply_eq]
-            · rw [hrow b z0 hb0 hbj, hrow b j hb0 hbj, if_neg hb0, if_neg hbj,
-                  star_zero, mul_zero, mul_zero, add_zero, Matrix.one_apply_ne (Ne.symm hbj)]
-        · rintro c _ ⟨hc0, hcj⟩
-          rw [hcol j c hc0 hcj, if_neg (Ne.symm hcj), zero_mul]
-      · rw [Finset.sum_eq_single a]
-        · rw [hrow a a ha0 haj, if_pos rfl, one_mul, hcol b a ha0 haj]
-          by_cases hab : a = b
-          · rw [hab, if_pos rfl, star_one, Matrix.one_apply_eq]
-          · rw [if_neg (Ne.symm hab), star_zero, Matrix.one_apply_ne hab]
-        · intro c _ hca
-          rw [hrow a c ha0 haj, if_neg (Ne.symm hca), zero_mul]
-        · intro ha
-          exact False.elim (ha (Finset.mem_univ a))⟩
-
-private lemma pairV_entry_00 {N : ℕ} (hN : 1 ≤ N) (j : Fin N) (hj : j ≠ ⟨0, hN⟩) :
-    (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = (1 / Real.sqrt 2 : ℂ) := by
-  dsimp [pairV]
-
-private lemma pairV_entry_0j {N : ℕ} (hN : 1 ≤ N) (j : Fin N) (hj : j ≠ ⟨0, hN⟩) :
-    (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ j = Complex.I / (Real.sqrt 2 : ℂ) := by
-  dsimp [pairV]; rw [if_neg (fun h => hj h.2), if_pos ⟨rfl, rfl⟩]
-
-private lemma pairV_entry_jj {N : ℕ} (hN : 1 ≤ N) (j : Fin N) (hj : j ≠ ⟨0, hN⟩) :
-    (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) j j = (1 / Real.sqrt 2 : ℂ) := by
-  dsimp [pairV]
-  rw [if_neg (fun h => hj h.1), if_neg (fun h => hj h.1), if_neg (fun h => hj h.2),
-      if_pos ⟨rfl, rfl⟩]
-
-private lemma central_from_comm_diagI_pairV {N : ℕ} (hN : 1 ≤ N) (U : UGroup N)
-    (hdiag : ∀ i : Fin N, U * diagI i = diagI i * U)
-    (hpair : ∀ (j : Fin N) (hj : j ≠ ⟨0, hN⟩), U * pairV hN j hj = pairV hN j hj * U) :
-    ∃ z : ℂ, z * star z = 1 ∧ (U : Matrix (Fin N) (Fin N) ℂ) = z • 1 := by
-  let z0 : Fin N := ⟨0, hN⟩
-  have h0_off : ∀ a b : Fin N, a ≠ b → (U : Matrix (Fin N) (Fin N) ℂ) a b = 0 := by
-    intro a b hab
-    have hcom := congrArg (fun X : UGroup N => (X : Matrix (Fin N) (Fin N) ℂ) a b) (hdiag b)
-    change ∑ k : Fin N, (U : Matrix (Fin N) (Fin N) ℂ) a k *
-        (diagI b : Matrix (Fin N) (Fin N) ℂ) k b =
-      ∑ k : Fin N, (diagI b : Matrix (Fin N) (Fin N) ℂ) a k *
-        (U : Matrix (Fin N) (Fin N) ℂ) k b at hcom
-    simp only [diagI, Matrix.diagonal_apply] at hcom
-    rw [Finset.sum_eq_single b _ (fun hb => False.elim (hb (Finset.mem_univ b)))] at hcom
-    · rw [Finset.sum_eq_single a _ (fun ha => False.elim (ha (Finset.mem_univ a)))] at hcom
-      · simp only [↓reduceIte, hab] at hcom
-        have hI : Complex.I - 1 ≠ 0 := by
-          intro h
-          have him := congrArg Complex.im h
-          simp at him
-        have hsub : (U : Matrix (Fin N) (Fin N) ℂ) a b * (Complex.I - 1) = 0 := by
-          linear_combination hcom
-        exact (mul_eq_zero.mp hsub).resolve_right hI
-      · intro k _ hka
-        simp [Ne.symm hka]
-    · intro k _ hkb
-      simp [hkb]
-  have hdiag_eq : ∀ j : Fin N, (U : Matrix (Fin N) (Fin N) ℂ) j j =
-      (U : Matrix (Fin N) (Fin N) ℂ) z0 z0 := by
-    intro j
-    by_cases hj : j = z0
-    · rw [hj]
-    · have hcom := congrArg (fun X : UGroup N => (X : Matrix (Fin N) (Fin N) ℂ) z0 j)
-        (hpair j hj)
-      change ∑ k : Fin N, (U : Matrix (Fin N) (Fin N) ℂ) z0 k *
-          (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) k j =
-        ∑ k : Fin N, (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) z0 k *
-          (U : Matrix (Fin N) (Fin N) ℂ) k j at hcom
-      rw [Finset.sum_eq_single z0 _ (fun h => False.elim (h (Finset.mem_univ z0)))] at hcom
-      · rw [Finset.sum_eq_single j _ (fun h => False.elim (h (Finset.mem_univ j)))] at hcom
-        · have hv0j : (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) z0 j =
-              Complex.I / (Real.sqrt 2 : ℂ) := pairV_entry_0j hN j hj
-          rw [hv0j] at hcom
-          have hne : Complex.I / (Real.sqrt 2 : ℂ) ≠ 0 := by
-            rw [div_ne_zero_iff]
-            exact ⟨Complex.I_ne_zero, by norm_cast; exact Real.sqrt_ne_zero'.mpr (by norm_num)⟩
-          rw [mul_comm ((U : Matrix (Fin N) (Fin N) ℂ) z0 z0) _] at hcom
-          exact mul_left_cancel₀ hne hcom.symm
-        · intro k _ hkj
-          rw [h0_off k j hkj, mul_zero]
-      · intro k _ hk0
-        rw [h0_off z0 k (Ne.symm hk0), zero_mul]
-  have hUeq : (U : Matrix (Fin N) (Fin N) ℂ) = (U : Matrix (Fin N) (Fin N) ℂ) z0 z0 • 1 := by
-    ext a b
-    by_cases hab : a = b
-    · subst hab
-      simp [Matrix.one_apply_eq, hdiag_eq a]
-    · simp [Matrix.one_apply_ne hab, h0_off a b hab]
-  exact ⟨(U : Matrix (Fin N) (Fin N) ℂ) z0 z0, UGroup_entry_mul_star hN U ⟨_, hUeq⟩, hUeq⟩
-
-private lemma mem_center_UGroup_iff {N : ℕ} (hN : 1 ≤ N) (U : UGroup N) :
-    U ∈ Subgroup.center (UGroup N) ↔
-      ∃ z : ℂ, z * star z = 1 ∧ (U : Matrix (Fin N) (Fin N) ℂ) = z • 1 := by
+  change MulAut.conj g = 1 ↔ _
+  rw [Subgroup.mem_center_iff]
   constructor
-  · intro hU
-    rw [Subgroup.mem_center_iff] at hU
-    exact central_from_comm_diagI_pairV hN U (fun i => (hU (diagI i)).symm)
-      (fun j hj => (hU (pairV hN j hj)).symm)
-  · rintro ⟨z, _, hz⟩
-    rw [Subgroup.mem_center_iff]
-    intro V
-    apply Subtype.ext
-    change (V : Matrix (Fin N) (Fin N) ℂ) * (U : Matrix (Fin N) (Fin N) ℂ) =
-      (U : Matrix (Fin N) (Fin N) ℂ) * (V : Matrix (Fin N) (Fin N) ℂ)
-    rw [hz, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
+  · intro h y
+    have e := DFunLike.congr_fun h y
+    exact eq_mul_inv_iff_mul_eq.mp e.symm
+  · intro h
+    ext y
+    exact mul_inv_eq_iff_eq_mul.mpr (h y).symm
 
-private noncomputable def centerUGroupEquivU1 (N : ℕ) (hN : 1 ≤ N) :
-    Subgroup.center (UGroup N) ≃* UGroup 1 where
-  toFun U :=
-    ⟨((U : UGroup N) : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ • 1, by
-      have hmem := (mem_center_UGroup_iff hN U.1).mp U.2
-      rcases hmem with ⟨z, hz, hUeq⟩
-      have hz' : ((U : UGroup N) : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z := by
-        simp [hUeq]
-      rw [hz']
-      exact scalar_mem_UGroup hz⟩
-  invFun W :=
-    ⟨⟨(W : Matrix (Fin 1) (Fin 1) ℂ) 0 0 • 1,
-      scalar_mem_UGroup (UGroup_entry_mul_star le_rfl W ⟨(W : Matrix (Fin 1) (Fin 1) ℂ) 0 0, by
-        ext a b
-        have ha : a = 0 := Fin.eq_zero a
-        have hb : b = 0 := Fin.eq_zero b
-        subst ha hb
-        simp⟩)⟩,
-     (mem_center_UGroup_iff hN _).mpr
-      ⟨(W : Matrix (Fin 1) (Fin 1) ℂ) 0 0,
-       UGroup_entry_mul_star le_rfl W ⟨(W : Matrix (Fin 1) (Fin 1) ℂ) 0 0, by
-         ext a b
-         have ha : a = 0 := Fin.eq_zero a
-         have hb : b = 0 := Fin.eq_zero b
-         subst ha hb
-         simp⟩, rfl⟩⟩
-  left_inv U := by
-    apply Subtype.ext
-    apply Subtype.ext
-    rcases (mem_center_UGroup_iff hN U.1).mp U.2 with ⟨z, _, hUeq⟩
-    change (((U.1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ • (1 : Matrix (Fin 1) (Fin 1) ℂ)) 0 0 •
-      (1 : Matrix (Fin N) (Fin N) ℂ)) = (U.1 : Matrix (Fin N) (Fin N) ℂ)
-    simp only [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
-    have h0 : ((U : UGroup N) : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z := by
-      simp [hUeq]
-    rw [h0, ← hUeq]
-  right_inv W := by
-    apply Subtype.ext
-    ext a b
-    have ha : a = 0 := Fin.eq_zero a
-    have hb : b = 0 := Fin.eq_zero b
-    subst ha hb
-    simp [Matrix.smul_apply, Matrix.one_apply_eq]
-  map_mul' U V := by
-    apply Subtype.ext
-    rcases (mem_center_UGroup_iff hN U.1).mp U.2 with ⟨z₁, _, hU⟩
-    rcases (mem_center_UGroup_iff hN V.1).mp V.2 with ⟨z₂, _, hV⟩
-    have hUV : ((U * V : Subgroup.center (UGroup N)) : Matrix (Fin N) (Fin N) ℂ) = (z₁ * z₂) • 1 := by
-      change (U.1 : Matrix (Fin N) (Fin N) ℂ) * (V.1 : Matrix (Fin N) (Fin N) ℂ) = _
-      rw [hU, hV, smul_mul_smul_comm, mul_one]
-    have h1 : (U.1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z₁ := by simp [hU]
-    have h2 : (V.1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z₂ := by simp [hV]
-    have h12 : ((U * V : Subgroup.center (UGroup N)).1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ =
-        z₁ * z₂ := by
-      rw [hUV]; simp
-    change (((U * V : Subgroup.center (UGroup N)) : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ •
-        (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
-      ((U.1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ • (1 : Matrix (Fin 1) (Fin 1) ℂ)) *
-      ((V.1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ • (1 : Matrix (Fin 1) (Fin 1) ℂ))
-    rw [h1, h2, h12, smul_mul_smul_comm, mul_one]
+private noncomputable def quotientCenter (G : Type*) [Group G] :
+    G ⧸ Subgroup.center G ≃* InnGroup G :=
+  (QuotientGroup.quotientMulEquivOfEq (conj_ker G).symm).trans
+    (QuotientGroup.quotientKerEquivRange MulAut.conj)
 
-private lemma inn_U1_eq_bot : InnGroup (UGroup 1) = ⊥ := by
-  rw [eq_bot_iff]
-  intro φ hφ
-  rcases hφ with ⟨U, rfl⟩
-  rw [Subgroup.mem_bot, conj_eq_one_iff, mem_center_UGroup_iff le_rfl]
-  refine ⟨(U : Matrix (Fin 1) (Fin 1) ℂ) 0 0, ?_, ?_⟩
-  · exact UGroup_entry_mul_star le_rfl U ⟨(U : Matrix (Fin 1) (Fin 1) ℂ) 0 0, by
-      ext a b
-      have ha : a = 0 := Fin.eq_zero a
-      have hb : b = 0 := Fin.eq_zero b
-      subst ha hb
-      simp⟩
-  · ext a b
-    have ha : a = 0 := Fin.eq_zero a
-    have hb : b = 0 := Fin.eq_zero b
-    subst ha hb
-    simp
+private lemma norm_one_iff (z : ℂ) : ‖z‖ = 1 ↔ z * star z = 1 := by
+  change ‖z‖ = 1 ↔ z * (starRingEnd ℂ) z = 1
+  rw [Complex.mul_conj']
+  constructor
+  · intro h
+    simp [h]
+  · intro h
+    have e := congrArg Complex.re h
+    have hsq : ‖z‖ ^ 2 = 1 := by exact_mod_cast e
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg z) (by decide : (2 : ℕ) ≠ 0)).mp hsq
 
-/-! ## Part 3: Complex Conjugation is an Order-2 Outer Automorphism of U(N) -/
+private def scalar (N : ℕ) : Circle →* UGroup N where
+  toFun z := ⟨(z : ℂ) • 1, by
+    rw [Matrix.mem_unitaryGroup_iff, star_smul, star_one, smul_mul_smul_comm, mul_one,
+      (norm_one_iff _).mp (Circle.norm_coe z), one_smul]⟩
+  map_one' := Subtype.ext (by change (1 : ℂ) • (1 : Mat N) = 1; simp)
+  map_mul' z w := Subtype.ext (by
+    change ((z : ℂ) * (w : ℂ)) • (1 : Mat N) = ((z : ℂ) • 1) * ((w : ℂ) • 1)
+    rw [smul_mul_smul_comm, mul_one])
 
-private lemma uConj_sq (N : ℕ) : uConj N ^ 2 = 1 := by
-  rw [sq]
-  ext U i j
-  simp [uConj]
+private lemma scalar_apply (N : ℕ) (z : Circle) : (scalar N z : Mat N) = (z : ℂ) • 1 :=
+  rfl
 
-private lemma uConj_not_mem_inn (N : ℕ) (hN : 1 ≤ N) :
-    uConj N ∉ InnGroup (UGroup N) := by
-  rintro ⟨P, hP⟩
-  let Z : UGroup N := ⟨Complex.I • 1, scalar_mem_UGroup (by simp)⟩
-  have hZ_center : Z ∈ Subgroup.center (UGroup N) :=
-    (mem_center_UGroup_iff hN Z).mpr ⟨Complex.I, by simp, rfl⟩
-  have h1 : (MulAut.conj P) Z = Z := by
-    rw [MulAut.conj_apply, ← hZ_center.comm P, mul_inv_cancel_right]
-  have h2 : (uConj N) Z = Z := by
-    rw [← hP]
-    exact h1
-  have h0 := congrArg (fun X : UGroup N => (X : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩) h2
-  change ((uConj N Z : UGroup N) : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ =
-    (Z : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ at h0
-  simp only [uConj, Z, MulEquiv.coe_mk, Equiv.coe_fn_mk, Matrix.map_apply, Matrix.smul_apply,
-    Matrix.one_apply_eq, smul_eq_mul, mul_one, Complex.conj_I] at h0
-  have him := congrArg Complex.im h0
-  simp only [Complex.neg_im, Complex.I_im] at him
-  norm_num at him
+private lemma scalar_inj (N : ℕ) [NeZero N] : Function.Injective (scalar N) := by
+  intro z w h
+  apply Circle.ext
+  simpa [scalar_apply] using congrArg (fun U : UGroup N => (U : Mat N) 0 0) h
 
-private lemma uConj_ne_one (N : ℕ) (hN : 1 ≤ N) : uConj N ≠ 1 :=
-  fun h => uConj_not_mem_inn N hN (h ▸ (InnGroup (UGroup N)).one_mem)
+private lemma scalar_center (N : ℕ) (z : Circle) :
+    scalar N z ∈ Subgroup.center (UGroup N) := by
+  rw [Subgroup.mem_center_iff]
+  intro V
+  apply Subtype.ext
+  change (V : Mat N) * ((z : ℂ) • 1) = ((z : ℂ) • 1) * (V : Mat N)
+  simp
 
-private lemma part3 :
-    ∀ N : ℕ, 1 ≤ N →
-      uConj N ≠ 1 ∧
-      uConj N ^ 2 = 1 ∧
-      uConj N ∉ InnGroup (UGroup N) ∧
-      (QuotientGroup.mk (uConj N) : OutGroup (UGroup N)) ≠ 1 ∧
-      (QuotientGroup.mk (uConj N) : OutGroup (UGroup N)) ^ 2 = 1 := by
-  intro N hN
-  have hne : uConj N ≠ 1 := uConj_ne_one N hN
-  have hsq : uConj N ^ 2 = 1 := uConj_sq N
-  have hnot : uConj N ∉ InnGroup (UGroup N) := uConj_not_mem_inn N hN
-  have hq_ne : (QuotientGroup.mk (uConj N) : OutGroup (UGroup N)) ≠ 1 := by
-    rw [ne_eq, QuotientGroup.eq_one_iff]
-    exact hnot
-  have hq_sq : (QuotientGroup.mk (uConj N) : OutGroup (UGroup N)) ^ 2 = 1 := by
-    change (QuotientGroup.mk' (InnGroup (UGroup N))) (uConj N) ^ 2 = 1
-    rw [← map_pow, hsq, map_one]
-  exact ⟨hne, hsq, hnot, hq_ne, hq_sq⟩
+private lemma exists_scalar (N : ℕ) [NeZero N] (U : UGroup N) {z : ℂ}
+    (h : (U : Mat N) = z • 1) : ∃ w : Circle, scalar N w = U := by
+  have hu := Matrix.mem_unitaryGroup_iff.mp U.2
+  rw [h, star_smul, star_one, smul_mul_smul_comm, mul_one] at hu
+  have hz : z * star z = 1 := by
+    simpa using congrArg (fun M : Mat N => M 0 0) hu
+  refine ⟨⟨z, mem_sphere_zero_iff_norm.mpr ((norm_one_iff _).mpr hz)⟩, Subtype.ext ?_⟩
+  exact h.symm
 
-/-! ## Part 4: Structure of Z_k and U(N)/Z_k -/
+private def diagTest (N : ℕ) (r : Fin N) : UGroup N :=
+  ⟨Matrix.diagonal (fun j => if j = r then Complex.I else 1), by
+    rw [Matrix.mem_unitaryGroup_iff]
+    have hs : star (Matrix.diagonal (fun j : Fin N => if j = r then Complex.I else 1)) =
+        Matrix.diagonal (fun j : Fin N => star (if j = r then Complex.I else 1)) := by
+      ext i j
+      simp only [Matrix.star_apply, Matrix.diagonal_apply]
+      split_ifs with h₁ h₂ <;> simp_all
+    rw [hs, Matrix.diagonal_mul_diagonal]
+    ext i j
+    by_cases h : i = j
+    · subst j
+      by_cases hi : i = r <;> simp [hi]
+    · simp [h]⟩
 
-private lemma zkSubgroup_le_center (N k : ℕ) (hN : 1 ≤ N) :
-    zkSubgroup N k ≤ Subgroup.center (UGroup N) := by
-  intro U hU
-  rcases hU with ⟨ζ, _, hUeq⟩
-  rw [mem_center_UGroup_iff hN]
-  have h0 := UGroup_entry_mul_star hN U ⟨ζ, hUeq⟩
-  have hζ0 : (U : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = ζ := by simp [hUeq]
-  rw [hζ0] at h0
-  exact ⟨ζ, h0, hUeq⟩
+private lemma diag_trace (N : ℕ) (r : Fin N) : Matrix.trace (diagTest N r : Mat N) ≠ 0 := by
+  intro h
+  have e := congrArg Complex.im h
+  simp only [diagTest, Matrix.trace, Matrix.diag, Matrix.diagonal_apply, ↓reduceIte,
+    Complex.im_sum, Complex.zero_im] at e
+  have he : (fun x : Fin N => (if x = r then Complex.I else 1).im) =
+      fun x => if x = r then (1 : ℝ) else 0 := by
+    funext x
+    split_ifs <;> simp
+  rw [he] at e
+  simp at e
 
-private lemma norm_eq_one_of_pow_eq_one {ζ : ℂ} {k : ℕ} (hk : 1 ≤ k) (hζ : ζ ^ k = 1) :
-    ‖ζ‖ = 1 := by
-  have hk0 : k ≠ 0 := by omega
-  have hpow : ‖ζ‖ ^ k = 1 := by rw [← norm_pow, hζ, norm_one]
-  have hnn : 0 ≤ ‖ζ‖ := norm_nonneg ζ
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have : ‖ζ‖ ^ k < 1 := pow_lt_one₀ hnn hlt hk0
-    linarith
-  · have : 1 < ‖ζ‖ ^ k := one_lt_pow₀ hgt hk0
-    linarith
+private noncomputable def swapTest (N : ℕ) (r s : Fin N) : UGroup N :=
+  ⟨((1 + Complex.I) / 2 : ℂ) • (1 + Complex.I • Matrix.swap ℂ r s), by
+    rw [Matrix.mem_unitaryGroup_iff]
+    let S : Mat N := Matrix.swap ℂ r s
+    let a : ℂ := (1 + Complex.I) / 2
+    change (a • (1 + Complex.I • S)) * star (a • (1 + Complex.I • S)) = 1
+    have hs : star S = S := by
+      change ((Equiv.swap r s).permMatrix ℂ).conjTranspose = _
+      rw [Matrix.conjTranspose_permMatrix]
+      rfl
+    have hss : S * S = 1 := by
+      change Matrix.swap ℂ r s * Matrix.swap ℂ r s = 1
+      exact Matrix.swap_mul_self (R := ℂ) r s
+    have ha : a * (starRingEnd ℂ) a = (2 : ℂ)⁻¹ := by
+      apply Complex.ext <;> norm_num [a, Complex.mul_re, Complex.mul_im, Complex.div_re,
+        Complex.div_im, Complex.normSq_apply]
+    have hi : Complex.I * -Complex.I = 1 := by simp
+    rw [star_smul, star_add, star_one, star_smul, hs, Complex.star_def, Complex.conj_I,
+      smul_mul_smul_comm, ha]
+    simp only [add_mul, mul_add, Matrix.one_mul, Matrix.mul_one]
+    rw [smul_mul_smul_comm, hi, one_smul, hss, neg_smul]
+    module⟩
 
-private lemma exists_int_two_pi_of_exp_mul_I_eq_one {θ : ℝ}
-    (h : Complex.exp ((θ : ℂ) * Complex.I) = 1) :
-    ∃ n : ℤ, θ = 2 * Real.pi * (n : ℝ) := by
-  have hcos : Real.cos θ = 1 := by
-    have hre := congrArg Complex.re h
-    rw [Complex.exp_ofReal_mul_I_re] at hre
-    simpa using hre
-  rcases (Real.cos_eq_one_iff θ).mp hcos with ⟨n, hn⟩
-  refine ⟨n, ?_⟩
-  linarith [hn]
+private lemma swap_trace (N : ℕ) [NeZero N] (r s : Fin N) :
+    Matrix.trace (swapTest N r s : Mat N) ≠ 0 := by
+  intro h
+  change Matrix.trace (((1 + Complex.I) / 2 : ℂ) •
+    (1 + Complex.I • Matrix.swap ℂ r s)) = 0 at h
+  rw [Matrix.trace_smul, smul_eq_mul] at h
+  have ha : ((1 + Complex.I) / 2 : ℂ) ≠ 0 := by
+    apply div_ne_zero _ (by norm_num)
+    intro e
+    have he := congrArg Complex.re e
+    norm_num at he
+  have e := congrArg Complex.re ((mul_eq_zero.mp h).resolve_left ha)
+  have he : (Matrix.trace (Matrix.swap ℂ r s)).im = 0 := by
+    rw [Matrix.trace, Complex.im_sum]
+    apply Finset.sum_eq_zero
+    intro i _
+    change (Matrix.swap ℂ r s i i).im = 0
+    simp only [Matrix.swap, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply]
+    by_cases h' : (Equiv.swap r s) i = i <;> simp [h']
+  have hn : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  apply hn
+  simpa [Matrix.trace_add, Matrix.trace_one, Matrix.trace_smul, smul_eq_mul,
+    Complex.mul_re, he] using e
 
-private lemma exp_arg_of_pow_eq_one {ζ : ℂ} {k : ℕ} (hk : 1 ≤ k) (hζ : ζ ^ k = 1) :
-    ∃ m : Fin k, ζ = Complex.exp (Complex.I * (2 * Real.pi * (m : ℝ) / (k : ℝ))) := by
-  have hnorm : ‖ζ‖ = 1 := norm_eq_one_of_pow_eq_one hk hζ
-  have hrep : ζ = Complex.exp ((ζ.arg : ℂ) * Complex.I) := by
-    have h := Complex.norm_mul_exp_arg_mul_I ζ
-    rw [hnorm, Complex.ofReal_one, one_mul] at h
-    exact h.symm
-  have hexp1 : Complex.exp (((((k : ℝ) * ζ.arg : ℝ) : ℂ)) * Complex.I) = 1 := by
-    have harg : ((((k : ℝ) * ζ.arg : ℝ) : ℂ)) * Complex.I =
-        (k : ℂ) * ((ζ.arg : ℂ) * Complex.I) := by
-      push_cast; ring
-    rw [harg, Complex.exp_nat_mul, ← hrep, hζ]
-  rcases exists_int_two_pi_of_exp_mul_I_eq_one hexp1 with ⟨n, hn⟩
-  have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
-  have harg : ζ.arg = 2 * Real.pi * (n : ℝ) / (k : ℝ) := by
-    field_simp [ne_of_gt hkpos]
-    linarith
-  let r : ℤ := n % (k : ℤ)
-  let q : ℤ := n / (k : ℤ)
-  have hdiv : n = (k : ℤ) * q + r := (Int.mul_ediv_add_emod n (k : ℤ)).symm
-  have hr_nonneg : 0 ≤ r := Int.emod_nonneg n (by exact_mod_cast (by omega : k ≠ 0))
-  have hr_lt : r < (k : ℤ) := Int.emod_lt_of_pos n (by exact_mod_cast hk)
-  let m : Fin k := ⟨r.toNat, by omega⟩
-  have hm_int : (m : ℤ) = r := Int.toNat_of_nonneg hr_nonneg
-  refine ⟨m, ?_⟩
-  rw [hrep, harg]
-  have hn_real : (n : ℝ) = (k : ℝ) * (q : ℝ) + (m : ℝ) := by
-    have h1 : (n : ℝ) = ((k : ℤ) * q + r : ℤ) := by exact_mod_cast hdiv
-    push_cast at h1
-    have h2 : (r : ℝ) = (m : ℝ) := by exact_mod_cast hm_int.symm
-    linarith
-  have hdiff : ((2 * Real.pi * (n : ℝ) / (k : ℝ) : ℝ) : ℂ) * Complex.I =
-      Complex.I * (2 * Real.pi * (m : ℝ) / (k : ℝ)) + (q : ℂ) * (2 * Real.pi * Complex.I) := by
-    rw [hn_real]
-    push_cast
-    have hkC : (k : ℂ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
-    field_simp [hkC]
-    ring
-  rw [hdiff, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+private lemma test_comm_scalar (N : ℕ) [NeZero N] (U : UGroup N)
+    (h : ∀ V : UGroup N, Matrix.trace (V : Mat N) ≠ 0 → U * V = V * U) :
+    ∃ a : ℂ, (U : Mat N) = a • 1 := by
+  have ho : ∀ r s : Fin N, r ≠ s → (U : Mat N) r s = 0 := by
+    intro r s hrs
+    have e := congrArg (fun W : UGroup N => (W : Mat N) r s)
+      (h (diagTest N r) (diag_trace N r))
+    change ((U : Mat N) * Matrix.diagonal (fun j => if j = r then Complex.I else 1)) r s =
+      (Matrix.diagonal (fun j => if j = r then Complex.I else 1) * (U : Mat N)) r s at e
+    simp only [Matrix.mul_diagonal, Matrix.diagonal_mul, hrs.symm, if_false, if_true,
+      mul_one] at e
+    by_contra hn
+    have ee : Complex.I = 1 := mul_right_cancel₀ hn (e.symm.trans (one_mul _).symm)
+    have ei := congrArg Complex.im ee
+    norm_num at ei
+  have hd : ∀ r s : Fin N, (U : Mat N) r r = (U : Mat N) s s := by
+    intro r s
+    let S : Mat N := Matrix.swap ℂ r s
+    let a : ℂ := (1 + Complex.I) / 2
+    have e := congrArg (fun W : UGroup N => (W : Mat N)) (h (swapTest N r s) (swap_trace N r s))
+    change (U : Mat N) * (a • (1 + Complex.I • S)) =
+      (a • (1 + Complex.I • S)) * (U : Mat N) at e
+    have ha : a ≠ 0 := by
+      apply div_ne_zero _ (by norm_num)
+      intro he
+      have hh := congrArg Complex.re he
+      norm_num at hh
+    simp only [Matrix.mul_smul, Matrix.smul_mul, mul_add, add_mul, Matrix.mul_one,
+      Matrix.one_mul] at e
+    have e' := add_left_cancel ((smul_right_injective (Mat N) ha) e)
+    have e'' := (smul_right_injective (Mat N) Complex.I_ne_zero) e'
+    have hh := congrArg (fun M : Mat N => M r s) e''
+    change ((U : Mat N) * Matrix.swap ℂ r s) r s =
+      (Matrix.swap ℂ r s * (U : Mat N)) r s at hh
+    simpa [Matrix.swap_mul_apply_right, Matrix.swap_mul_apply_left] using hh
+  refine ⟨(U : Mat N) 0 0, ?_⟩
+  ext i j
+  by_cases hij : i = j
+  · subst j
+    simpa using hd i 0
+  · simp [hij, ho i j hij]
 
-private lemma card_zkSubgroup (N k : ℕ) (hN : 1 ≤ N) (hk : 1 ≤ k) :
-    Nat.card (zkSubgroup N k) = k := by
-  let f : Fin k → zkSubgroup N k := fun m =>
-    let ζ : ℂ := Complex.exp (Complex.I * (2 * Real.pi * (m : ℝ) / (k : ℝ)))
-    have hζ_pow : ζ ^ k = 1 := by
-      change (Complex.exp (Complex.I * (2 * Real.pi * (m : ℝ) / (k : ℝ)))) ^ k = 1
-      rw [← Complex.exp_nat_mul]
-      have hkC : (k : ℂ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
-      have harg : (k : ℂ) * (Complex.I * (2 * Real.pi * (m : ℝ) / (k : ℝ))) =
-          ((m : ℕ) : ℂ) * (2 * Real.pi * Complex.I) := by
-        change (k : ℂ) * (Complex.I * (2 * Real.pi * ((m : ℕ) : ℂ) / (k : ℂ))) =
-          ((m : ℕ) : ℂ) * (2 * Real.pi * Complex.I)
-        field_simp [hkC]
-      rw [harg]
-      exact Complex.exp_nat_mul_two_pi_mul_I m
-    have hζ_norm : ‖ζ‖ = 1 := norm_eq_one_of_pow_eq_one hk hζ_pow
-    have hζ_star : ζ * star ζ = 1 := star_mul_eq_one_of_norm hζ_norm
-    ⟨⟨ζ • 1, scalar_mem_UGroup hζ_star⟩, ⟨ζ, hζ_pow, rfl⟩⟩
-  have hbij : Function.Bijective f := by
-    constructor
-    · intro a b hab
-      have h0 := congrArg (fun x : zkSubgroup N k =>
-        ((x : UGroup N) : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩) hab
-      simp only [f, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at h0
-      have hdiv : Complex.exp (((2 * Real.pi * ((a : ℝ) - (b : ℝ)) / (k : ℝ) : ℝ) : ℂ) *
-          Complex.I) = 1 := by
-        have hsub : (((2 * Real.pi * ((a : ℝ) - (b : ℝ)) / (k : ℝ) : ℝ) : ℂ) * Complex.I) =
-            Complex.I * (2 * Real.pi * (a : ℝ) / (k : ℝ)) -
-            Complex.I * (2 * Real.pi * (b : ℝ) / (k : ℝ)) := by
-          push_cast
-          ring
-        rw [hsub, Complex.exp_sub, h0, div_self (Complex.exp_ne_zero _)]
-      rcases exists_int_two_pi_of_exp_mul_I_eq_one hdiv with ⟨q, hq⟩
-      have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
-      have hpi : 2 * Real.pi ≠ 0 := by positivity [Real.pi_pos]
-      have h1 : ((a : ℝ) - (b : ℝ)) / (k : ℝ) = (q : ℝ) := by
-        apply mul_left_cancel₀ hpi
-        calc (2 * Real.pi) * (((a : ℝ) - (b : ℝ)) / (k : ℝ))
-            = 2 * Real.pi * ((a : ℝ) - (b : ℝ)) / (k : ℝ) := by ring
-          _ = 2 * Real.pi * (q : ℝ) := hq
-      have h2 : (a : ℝ) - (b : ℝ) = (q : ℝ) * (k : ℝ) := by
-        field_simp [ne_of_gt hkpos] at h1
-        linarith
-      have h2z : (a : ℤ) - (b : ℤ) = q * (k : ℤ) := by exact_mod_cast h2
-      have hq0 : q = 0 := by
-        by_contra hqne
-        rcases lt_or_gt_of_ne hqne with hql | hqg
-        · have : q ≤ -1 := by omega
-          have : q * (k : ℤ) ≤ -(k : ℤ) := by nlinarith
-          omega
-        · have : 1 ≤ q := by omega
-          have : (k : ℤ) ≤ q * (k : ℤ) := by nlinarith
-          omega
-      rw [hq0, zero_mul] at h2z
-      ext
-      omega
-    · rintro ⟨U, ⟨ζ, hζ, hUeq⟩⟩
-      rcases exp_arg_of_pow_eq_one hk hζ with ⟨m, hm⟩
-      refine ⟨m, ?_⟩
-      apply Subtype.ext
-      apply Subtype.ext
-      change Complex.exp (Complex.I * (2 * Real.pi * (m : ℝ) / (k : ℝ))) •
-          (1 : Matrix (Fin N) (Fin N) ℂ) = (U : Matrix (Fin N) (Fin N) ℂ)
-      rw [← hm, ← hUeq]
-  have heq := Nat.card_congr (Equiv.ofBijective f hbij)
-  rw [← heq, Nat.card_fin]
+private noncomputable def circleU1 : Circle ≃* UGroup 1 :=
+  MulEquiv.ofBijective (scalar 1) ⟨scalar_inj 1, fun U =>
+    exists_scalar 1 U (z := (U : Mat 1) 0 0) (by
+      ext i j
+      rw [Fin.eq_zero i, Fin.eq_zero j]
+      simp)⟩
 
-private lemma zkSubgroup_det_eq_one (N k : ℕ) (hdvd : k ∣ N) :
-    ∀ U ∈ zkSubgroup N k, (U : Matrix (Fin N) (Fin N) ℂ).det = 1 := by
-  rintro U ⟨ζ, hζ, hUeq⟩
-  rw [hUeq, Matrix.det_smul, Fintype.card_fin, Matrix.det_one, mul_one]
-  rcases hdvd with ⟨q, rfl⟩
-  rw [pow_mul, hζ, one_pow]
+private noncomputable def circleCenter (N : ℕ) [NeZero N] :
+    Circle ≃* Subgroup.center (UGroup N) :=
+  MulEquiv.ofBijective ((scalar N).codRestrict _ (scalar_center N)) ⟨
+    fun _ _ h => scalar_inj N (congrArg Subtype.val h), by
+      rintro ⟨U, hU⟩
+      obtain ⟨a, ha⟩ := test_comm_scalar N U (fun V _ => (Subgroup.mem_center_iff.mp hU V).symm)
+      obtain ⟨z, hz⟩ := exists_scalar N U ha
+      exact ⟨z, Subtype.ext hz⟩⟩
 
-private lemma mem_center_UModZk_iff {N k : ℕ} (hN : 1 ≤ N) (_hk : 1 ≤ k) (U : UGroup N) :
+private lemma zk_center (N k : ℕ) : zkSubgroup N k ≤ Subgroup.center (UGroup N) := by
+  rintro U ⟨z, _, hU⟩
+  rw [Subgroup.mem_center_iff]
+  intro V
+  apply Subtype.ext
+  change (V : Mat N) * (U : Mat N) = (U : Mat N) * (V : Mat N)
+  simp [hU]
+
+private lemma mk_center (N k : ℕ) [NeZero N] (U : UGroup N) :
     (QuotientGroup.mk U : UModZk N k) ∈ Subgroup.center (UModZk N k) ↔
       U ∈ Subgroup.center (UGroup N) := by
+  let q := QuotientGroup.mk' (zkSubgroup N k)
   constructor
-  · intro hU
-    rw [Subgroup.mem_center_iff] at hU
-    have hcomm_tr : ∀ V : UGroup N, (V : Matrix (Fin N) (Fin N) ℂ).trace ≠ 0 →
-        U * V = V * U := by
-      intro V hVtr
-      have hq : U * V * U⁻¹ * V⁻¹ ∈ zkSubgroup N k := by
-        have hv := hU (QuotientGroup.mk V)
-        change QuotientGroup.mk (V * U) = QuotientGroup.mk (U * V) at hv
-        rw [← QuotientGroup.eq_one_iff]
-        have hmul := congrArg (fun x : UModZk N k => x * QuotientGroup.mk (U⁻¹ * V⁻¹)) hv
-        change QuotientGroup.mk ((V * U) * (U⁻¹ * V⁻¹)) =
-          QuotientGroup.mk ((U * V) * (U⁻¹ * V⁻¹)) at hmul
-        have h1 : (V * U) * (U⁻¹ * V⁻¹) = 1 := by group
-        rw [h1] at hmul
-        have h2 : (U * V) * (U⁻¹ * V⁻¹) = U * V * U⁻¹ * V⁻¹ := by group
-        rw [h2] at hmul
-        exact hmul.symm
-      rcases hq with ⟨ζ, _, hζeq⟩
-      have hmul : (U : Matrix (Fin N) (Fin N) ℂ) * (V : Matrix (Fin N) (Fin N) ℂ) *
-          (U⁻¹ : UGroup N).1 = ζ • (V : Matrix (Fin N) (Fin N) ℂ) := by
-        have h1 : ((U * V * U⁻¹ * V⁻¹ : UGroup N) : Matrix (Fin N) (Fin N) ℂ) *
-            (V : Matrix (Fin N) (Fin N) ℂ) =
-          (U : Matrix (Fin N) (Fin N) ℂ) * (V : Matrix (Fin N) (Fin N) ℂ) *
-            (U⁻¹ : UGroup N).1 := by
-          change ((U * V * U⁻¹ * V⁻¹ * V : UGroup N) : Matrix (Fin N) (Fin N) ℂ) = _
-          have hg : U * V * U⁻¹ * V⁻¹ * V = U * V * U⁻¹ := by group
-          rw [hg]
-          rfl
-        rw [← h1, hζeq, Matrix.smul_mul, Matrix.one_mul]
-      have htr := congrArg Matrix.trace hmul
-      have hinv : (U⁻¹ : UGroup N).1 * (U : Matrix (Fin N) (Fin N) ℂ) = 1 := by
-        change ((U⁻¹ * U : UGroup N) : Matrix (Fin N) (Fin N) ℂ) = 1
-        rw [inv_mul_cancel]
-        rfl
-      have htrL : ((U : Matrix (Fin N) (Fin N) ℂ) * (V : Matrix (Fin N) (Fin N) ℂ) *
-          (U⁻¹ : UGroup N).1).trace = (V : Matrix (Fin N) (Fin N) ℂ).trace := by
-        rw [Matrix.trace_mul_cycle, hinv, Matrix.one_mul]
-      rw [htrL, Matrix.trace_smul, smul_eq_mul] at htr
-      have hζ1 : ζ = 1 := by
-        have hsub : (1 - ζ) * (V : Matrix (Fin N) (Fin N) ℂ).trace = 0 := by
-          linear_combination htr
-        have h1z : 1 - ζ = 0 := (mul_eq_zero.mp hsub).resolve_right hVtr
-        exact (sub_eq_zero.mp h1z).symm
-      rw [hζ1, one_smul] at hmul
-      apply Subtype.ext
-      change (U : Matrix (Fin N) (Fin N) ℂ) * (V : Matrix (Fin N) (Fin N) ℂ) =
-        (V : Matrix (Fin N) (Fin N) ℂ) * (U : Matrix (Fin N) (Fin N) ℂ)
-      have hmul2 := congrArg (fun M => M * (U : Matrix (Fin N) (Fin N) ℂ)) hmul
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, hinv, Matrix.mul_one] at hmul2
-      exact hmul2
-    have hdiag : ∀ i : Fin N, U * diagI i = diagI i * U := by
-      intro i
-      apply hcomm_tr (diagI i)
-      intro htr0
-      have him : ((diagI i : Matrix (Fin N) (Fin N) ℂ).trace).im = 0 := by rw [htr0]; rfl
-      have hsum : ((diagI i : Matrix (Fin N) (Fin N) ℂ).trace).im = 1 := by
-        simp only [Matrix.trace, Matrix.diag_apply, diagI, Matrix.diagonal_apply_eq,
-          Complex.im_sum]
-        rw [Finset.sum_eq_single i]
-        · simp
-        · intro k _ hki; simp [hki]
-        · intro hi; exact False.elim (hi (Finset.mem_univ i))
-      linarith
-    have hpair : ∀ (j : Fin N) (hj : j ≠ ⟨0, hN⟩), U * pairV hN j hj = pairV hN j hj * U := by
-      intro j hj
-      apply hcomm_tr (pairV hN j hj)
-      intro htr0
-      have hre : (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ).trace.re = 0 := by rw [htr0]; rfl
-      have hsum : (pairV hN j hj : Matrix (Fin N) (Fin N) ℂ).trace.re =
-          ∑ k : Fin N, ((pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) k k).re := by
-        simp [Matrix.trace, Complex.re_sum]
-      rw [hre] at hsum
-      have hnonneg : ∀ k : Fin N, 0 ≤ ((pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) k k).re := by
-        intro k
-        by_cases hk0 : k = ⟨0, hN⟩
-        · rw [hk0, pairV_entry_00]; norm_num; positivity
-        · by_cases hkj : k = j
-          · rw [hkj, pairV_entry_jj]; norm_num; positivity
-          · dsimp [pairV]
-            rw [if_neg (fun h => hk0 h.1), if_neg (fun h => hk0 h.1),
-                if_neg (fun h => hkj h.1), if_neg (fun h => hkj h.1), if_pos rfl]
-            norm_num
-      have h0pos : 0 < ((pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩).re := by
-        rw [pairV_entry_00]; norm_num
-      have hsum_pos : 0 < ∑ k : Fin N, ((pairV hN j hj : Matrix (Fin N) (Fin N) ℂ) k k).re :=
-        Finset.sum_pos' (fun k _ => hnonneg k) ⟨⟨0, hN⟩, Finset.mem_univ _, h0pos⟩
-      linarith
-    rcases central_from_comm_diagI_pairV hN U hdiag hpair with ⟨z, hz, hUeq⟩
-    exact (mem_center_UGroup_iff hN U).mpr ⟨z, hz, hUeq⟩
-  · intro hU
-    rw [Subgroup.mem_center_iff] at hU ⊢
-    intro x
-    refine QuotientGroup.induction_on x fun V => ?_
-    change QuotientGroup.mk (V * U) = QuotientGroup.mk (U * V)
-    rw [hU V]
-
-private noncomputable def centerUModZkEquivU1 (N k : ℕ) (hN : 1 ≤ N) (hk : 1 ≤ k) :
-    Subgroup.center (UModZk N k) ≃* UGroup 1 := by
-  have hk0 : k ≠ 0 := by omega
-  let toU1 : Subgroup.center (UModZk N k) → UGroup 1 := fun x =>
-    let U : UGroup N := Quotient.out x.1
-    let z : ℂ := (U : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩
-    have hUcenter : U ∈ Subgroup.center (UGroup N) := by
-      have hx : (QuotientGroup.mk U : UModZk N k) = x.1 := QuotientGroup.out_eq' x.1
-      rw [← mem_center_UModZk_iff hN hk U, hx]
-      exact x.2
-    have hz_mem : z * star z = 1 := by
-      rcases (mem_center_UGroup_iff hN U).mp hUcenter with ⟨w, hw, hUw⟩
-      have h0 : z = w := by simp [z, hUw]
-      rwa [h0]
-    have hzk : (z ^ k) * star (z ^ k) = 1 := by
-      rw [star_pow, ← mul_pow, hz_mem, one_pow]
-    ⟨(z ^ k) • 1, scalar_mem_UGroup hzk⟩
-  let ofU1 : UGroup 1 → Subgroup.center (UModZk N k) := fun W =>
-    let w : ℂ := (W : Matrix (Fin 1) (Fin 1) ℂ) 0 0
-    let z : ℂ := Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ))
-    have hznorm : ‖z‖ = 1 := by
-      change ‖Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ))‖ = 1
-      rw [mul_comm]
-      exact Complex.norm_exp_ofReal_mul_I _
-    have hzstar : z * star z = 1 := star_mul_eq_one_of_norm hznorm
-    let U : UGroup N := ⟨z • 1, scalar_mem_UGroup hzstar⟩
-    ⟨QuotientGroup.mk U, (mem_center_UModZk_iff hN hk U).mpr
-      ((mem_center_UGroup_iff hN U).mpr ⟨z, hzstar, rfl⟩)⟩
-  refine
-    { toFun := toU1
-      invFun := ofU1
-      left_inv := fun x => by
-        rcases x with ⟨q, hq⟩
-        refine QuotientGroup.induction_on q (fun U hU => ?_) hq
-        apply Subtype.ext
-        change QuotientGroup.mk _ = QuotientGroup.mk U
-        rw [QuotientGroup.eq]
-        have hUcenter : U ∈ Subgroup.center (UGroup N) :=
-          (mem_center_UModZk_iff hN hk U).mp hU
-        rcases (mem_center_UGroup_iff hN U).mp hUcenter with ⟨z0, hz0, hU0⟩
-        let qU : UModZk N k := QuotientGroup.mk U
-        let outU : UGroup N := Quotient.out qU
-        have hOut : outU ∈ Subgroup.center (UGroup N) := by
-          rw [← mem_center_UModZk_iff hN hk, QuotientGroup.out_eq']
-          exact hU
-        rcases (mem_center_UGroup_iff hN outU).mp hOut with ⟨z1, hz1, hU1⟩
-        have hq_eq : (QuotientGroup.mk outU : UModZk N k) = qU := QuotientGroup.out_eq' qU
-        rw [QuotientGroup.eq] at hq_eq
-        rcases hq_eq with ⟨ζ, hζ, hζeq⟩
-        have h0_entry : z1⁻¹ * z0 = ζ := by
-          have h0 := congrArg (fun M : Matrix (Fin N) (Fin N) ℂ => M ⟨0, hN⟩ ⟨0, hN⟩) hζeq
-          have hinv : (outU⁻¹ : UGroup N).1 = z1⁻¹ • 1 := by
-            have hne : z1 ≠ 0 := fun h => by rw [h, zero_mul] at hz1; norm_num at hz1
-            have hstar : star z1 = z1⁻¹ := mul_left_cancel₀ hne (by rw [hz1, mul_inv_cancel₀ hne])
-            change star (outU : Matrix (Fin N) (Fin N) ℂ) = z1⁻¹ • 1
-            rw [hU1, star_smul, star_one, hstar]
-          change ((outU⁻¹ : UGroup N).1 * (U : Matrix (Fin N) (Fin N) ℂ)) ⟨0, hN⟩ ⟨0, hN⟩ = _ at h0
-          rw [hinv, hU0, smul_mul_smul_comm, mul_one] at h0
-          simpa using h0
-        have hz1k : z1 ^ k = z0 ^ k := by
-          have hpow := congrArg (fun c : ℂ => c ^ k) h0_entry
-          rw [mul_pow, inv_pow, hζ] at hpow
-          have hz1_ne : z1 ≠ 0 := fun h => by rw [h, zero_mul] at hz1; norm_num at hz1
-          have hz1k_ne : z1 ^ k ≠ 0 := pow_ne_zero k hz1_ne
-          exact (inv_mul_eq_one₀ hz1k_ne).mp hpow
-        let w : ℂ := ((toU1 ⟨qU, hU⟩ : UGroup 1) : Matrix (Fin 1) (Fin 1) ℂ) 0 0
-        have hw_eq : w = z1 ^ k := by
-          simp only [w, toU1, qU, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one]
-          have h1 : (outU : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z1 := by simp [hU1]
-          change (outU : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ ^ k = z1 ^ k
-          rw [h1]
-        let z2 : ℂ := Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ))
-        have hnorm2 : ‖z2‖ = 1 := by
-          change ‖Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ))‖ = 1
-          rw [mul_comm]
-          exact Complex.norm_exp_ofReal_mul_I _
-        have hz2star : z2 * star z2 = 1 := star_mul_eq_one_of_norm hnorm2
-        let U2 : UGroup N := ⟨z2 • 1, scalar_mem_UGroup hz2star⟩
-        have hz2k : z2 ^ k = z0 ^ k := by
-          change Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ)) ^ k = z0 ^ k
-          rw [← Complex.exp_nat_mul]
-          have hkC : (k : ℂ) ≠ 0 := by exact_mod_cast hk0
-          have harg : (k : ℂ) * (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ)) =
-              (w.arg : ℂ) * Complex.I := by
-            push_cast
-            field_simp [hkC]
-          rw [harg]
-          have hwnorm : ‖w‖ = 1 := by
-            rw [hw_eq, norm_pow]
-            have hnorm1 : ‖z1‖ = 1 := by
-              have h1 := Complex.mul_conj z1
-              rw [← Complex.star_def, hz1, Complex.normSq_eq_norm_sq] at h1
-              have hsq : ‖z1‖ ^ 2 = 1 := by exact_mod_cast h1.symm
-              nlinarith [norm_nonneg z1]
-            rw [hnorm1, one_pow]
-          have hrep := Complex.norm_mul_exp_arg_mul_I w
-          rw [hwnorm, Complex.ofReal_one, one_mul] at hrep
-          rw [hrep, hw_eq, hz1k]
-        refine ⟨z2⁻¹ * z0, by rw [mul_pow, inv_pow, hz2k, inv_mul_cancel₀ (hz2k ▸ pow_ne_zero k (Complex.exp_ne_zero _))], ?_⟩
-        have hinv2 : (U2⁻¹ : UGroup N).1 = z2⁻¹ • 1 := by
-          have hne2 : z2 ≠ 0 := Complex.exp_ne_zero _
-          have hstar2 : star z2 = z2⁻¹ := mul_left_cancel₀ hne2 (by rw [hz2star, mul_inv_cancel₀ hne2])
-          change star (U2 : Matrix (Fin N) (Fin N) ℂ) = z2⁻¹ • 1
-          simp only [U2, star_smul, star_one, hstar2]
-        change (U2⁻¹ : UGroup N).1 * (U : Matrix (Fin N) (Fin N) ℂ) = _
-        rw [hinv2, hU0, smul_mul_smul_comm, mul_one]
-      right_inv := fun W => by
-        apply Subtype.ext
-        ext a b
-        have ha : a = 0 := Fin.eq_zero a
-        have hb : b = 0 := Fin.eq_zero b
-        subst ha hb
-        let w : ℂ := (W : Matrix (Fin 1) (Fin 1) ℂ) 0 0
-        let z : ℂ := Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ))
-        have hznorm : ‖z‖ = 1 := by
-          change ‖Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ))‖ = 1
-          rw [mul_comm]
-          exact Complex.norm_exp_ofReal_mul_I _
-        have hzstar : z * star z = 1 := star_mul_eq_one_of_norm hznorm
-        let U : UGroup N := ⟨z • 1, scalar_mem_UGroup hzstar⟩
-        let qU : UModZk N k := QuotientGroup.mk U
-        let outU : UGroup N := Quotient.out qU
-        have hq_eq : (QuotientGroup.mk outU : UModZk N k) = qU := QuotientGroup.out_eq' qU
-        rw [QuotientGroup.eq] at hq_eq
-        rcases hq_eq with ⟨ζ, hζ, hζeq⟩
-        have hOut : outU ∈ Subgroup.center (UGroup N) := by
-          rw [← mem_center_UModZk_iff hN hk, QuotientGroup.out_eq']
-          exact (mem_center_UModZk_iff hN hk U).mpr ((mem_center_UGroup_iff hN U).mpr ⟨z, hzstar, rfl⟩)
-        rcases (mem_center_UGroup_iff hN outU).mp hOut with ⟨z1, hz1, hU1⟩
-        have hinv : (outU⁻¹ : UGroup N).1 = z1⁻¹ • 1 := by
-          have hne1 : z1 ≠ 0 := fun h => by rw [h, zero_mul] at hz1; norm_num at hz1
-          have hstar1 : star z1 = z1⁻¹ := mul_left_cancel₀ hne1 (by rw [hz1, mul_inv_cancel₀ hne1])
-          change star (outU : Matrix (Fin N) (Fin N) ℂ) = z1⁻¹ • 1
-          rw [hU1, star_smul, star_one, hstar1]
-        have h0_entry : z1⁻¹ * z = ζ := by
-          have h0 := congrArg (fun M : Matrix (Fin N) (Fin N) ℂ => M ⟨0, hN⟩ ⟨0, hN⟩) hζeq
-          change ((outU⁻¹ : UGroup N).1 * (U : Matrix (Fin N) (Fin N) ℂ)) ⟨0, hN⟩ ⟨0, hN⟩ = _ at h0
-          rw [hinv] at h0
-          change (z1⁻¹ • (1 : Matrix (Fin N) (Fin N) ℂ) * (z • 1)) ⟨0, hN⟩ ⟨0, hN⟩ = _ at h0
-          rw [smul_mul_smul_comm, mul_one] at h0
-          simpa using h0
-        have hz1k : z1 ^ k = z ^ k := by
-          have hpow := congrArg (fun c : ℂ => c ^ k) h0_entry
-          rw [mul_pow, inv_pow, hζ] at hpow
-          have hz1_ne : z1 ≠ 0 := fun h => by rw [h, zero_mul] at hz1; norm_num at hz1
-          have hz1k_ne : z1 ^ k ≠ 0 := pow_ne_zero k hz1_ne
-          exact (inv_mul_eq_one₀ hz1k_ne).mp hpow
-        have hzk : z ^ k = w := by
-          change Complex.exp (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ)) ^ k = w
-          rw [← Complex.exp_nat_mul]
-          have hkC : (k : ℂ) ≠ 0 := by exact_mod_cast hk0
-          have harg : (k : ℂ) * (Complex.I * ((w.arg / (k : ℝ) : ℝ) : ℂ)) =
-              (w.arg : ℂ) * Complex.I := by
-            push_cast
-            field_simp [hkC]
-          rw [harg]
-          have hwstar : w * star w = 1 :=
-            UGroup_entry_mul_star le_rfl W ⟨w, by
-              ext c d
-              have hc : c = 0 := Fin.eq_zero c
-              have hd : d = 0 := Fin.eq_zero d
-              subst hc hd
-              simp [w]⟩
-          have hwnorm : ‖w‖ = 1 := by
-            have h1 := Complex.mul_conj w
-            rw [← Complex.star_def, hwstar, Complex.normSq_eq_norm_sq] at h1
-            have hsq : ‖w‖ ^ 2 = 1 := by exact_mod_cast h1.symm
-            nlinarith [norm_nonneg w]
-          have hrep := Complex.norm_mul_exp_arg_mul_I w
-          rw [hwnorm, Complex.ofReal_one, one_mul] at hrep
-          exact hrep
-        have hz1_entry : (outU : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z1 := by simp [hU1]
-        change (((outU : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩) ^ k •
-            (1 : Matrix (Fin 1) (Fin 1) ℂ)) 0 0 = w
-        rw [hz1_entry, hz1k, hzk]
+  · intro h
+    obtain ⟨a, ha⟩ := test_comm_scalar N U (fun V hV => by
+      let X := U * V * U⁻¹
+      have hc : q V * q U = q U * q V := Subgroup.mem_center_iff.mp h (q V)
+      have hq : q X = q V := by
+        simp only [X, map_mul, map_inv, ← hc, mul_inv_cancel_right]
+      have hmem : X / V ∈ zkSubgroup N k := QuotientGroup.eq_iff_div_mem.mp hq
+      obtain ⟨z, _, hz⟩ := hmem
+      have hm := congrArg (fun M : Mat N => M * (V : Mat N)) hz
+      change ((X / V * V : UGroup N) : Mat N) = (z • 1) * (V : Mat N) at hm
+      rw [div_mul_cancel, Matrix.smul_mul, Matrix.one_mul] at hm
+      have ht : Matrix.trace (X : Mat N) = Matrix.trace (V : Mat N) := by
+        change Matrix.trace (((U : Mat N) * (V : Mat N)) * (↑(U⁻¹) : Mat N)) = _
+        rw [Matrix.trace_mul_comm _ (↑(U⁻¹) : Mat N), ← Matrix.mul_assoc]
+        change Matrix.trace ((↑(U⁻¹ * U) : Mat N) * (V : Mat N)) = _
         simp
-      map_mul' := fun x y => by
-        apply Subtype.ext
-        let U1 : UGroup N := Quotient.out x.1
-        let U2 : UGroup N := Quotient.out y.1
-        let U12 : UGroup N := Quotient.out (x.1 * y.1)
-        have hU1c : U1 ∈ Subgroup.center (UGroup N) := by
-          rw [← mem_center_UModZk_iff hN hk, QuotientGroup.out_eq']; exact x.2
-        have hU2c : U2 ∈ Subgroup.center (UGroup N) := by
-          rw [← mem_center_UModZk_iff hN hk, QuotientGroup.out_eq']; exact y.2
-        have hU12c : U12 ∈ Subgroup.center (UGroup N) := by
-          rw [← mem_center_UModZk_iff hN hk, QuotientGroup.out_eq']; exact (x * y).2
-        rcases (mem_center_UGroup_iff hN U1).mp hU1c with ⟨z1, hz1, h1⟩
-        rcases (mem_center_UGroup_iff hN U2).mp hU2c with ⟨z2, hz2, h2⟩
-        rcases (mem_center_UGroup_iff hN U12).mp hU12c with ⟨z12, hz12, h12⟩
-        have hq : (QuotientGroup.mk U12 : UModZk N k) = QuotientGroup.mk (U1 * U2) := by
-          change (QuotientGroup.mk U12 : UModZk N k) =
-            (QuotientGroup.mk U1 : UModZk N k) * (QuotientGroup.mk U2 : UModZk N k)
-          rw [QuotientGroup.out_eq', QuotientGroup.out_eq', QuotientGroup.out_eq']
-        rw [QuotientGroup.eq] at hq
-        rcases hq with ⟨ζ, hζ, hζeq⟩
-        have hinv12 : (U12⁻¹ : UGroup N).1 = z12⁻¹ • 1 := by
-          have hne : z12 ≠ 0 := fun h => by rw [h, zero_mul] at hz12; norm_num at hz12
-          have hstar : star z12 = z12⁻¹ := mul_left_cancel₀ hne (by rw [hz12, mul_inv_cancel₀ hne])
-          change star (U12 : Matrix (Fin N) (Fin N) ℂ) = z12⁻¹ • 1
-          rw [h12, star_smul, star_one, hstar]
-        have h0 := congrArg (fun M : Matrix (Fin N) (Fin N) ℂ => M ⟨0, hN⟩ ⟨0, hN⟩) hζeq
-        change ((U12⁻¹ : UGroup N).1 *
-            ((U1 : Matrix (Fin N) (Fin N) ℂ) * (U2 : Matrix (Fin N) (Fin N) ℂ))) ⟨0, hN⟩ ⟨0, hN⟩ =
-          _ at h0
-        rw [hinv12, h1, h2, smul_mul_smul_comm, mul_one, smul_mul_smul_comm, mul_one] at h0
-        simp only [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at h0
-        have hz12k : z12 ^ k = z1 ^ k * z2 ^ k := by
-          have hpow := congrArg (fun c : ℂ => c ^ k) h0
-          rw [mul_pow, inv_pow, hζ, mul_pow] at hpow
-          have hz12_ne : z12 ≠ 0 := fun h => by rw [h, zero_mul] at hz12; norm_num at hz12
-          have hne : z12 ^ k ≠ 0 := pow_ne_zero k hz12_ne
-          exact (inv_mul_eq_one₀ hne).mp hpow
-        change (((U12 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩) ^ k •
-            (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
-          (((U1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩) ^ k •
-            (1 : Matrix (Fin 1) (Fin 1) ℂ)) *
-          (((U2 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩) ^ k •
-            (1 : Matrix (Fin 1) (Fin 1) ℂ))
-        have e1 : (U1 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z1 := by simp [h1]
-        have e2 : (U2 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z2 := by simp [h2]
-        have e12 : (U12 : Matrix (Fin N) (Fin N) ℂ) ⟨0, hN⟩ ⟨0, hN⟩ = z12 := by simp [h12]
-        rw [e1, e2, e12, hz12k, smul_mul_smul_comm, mul_one] }
+      have e := congrArg Matrix.trace hm
+      rw [ht, Matrix.trace_smul, smul_eq_mul] at e
+      have hz1 : z = 1 := mul_right_cancel₀ hV (e.symm.trans (one_mul _).symm)
+      rw [hz1, one_smul] at hm
+      exact mul_inv_eq_iff_eq_mul.mp (show X = V from Subtype.ext hm))
+    obtain ⟨z, rfl⟩ := exists_scalar N U ha
+    exact scalar_center N z
+  · intro h
+    rw [Subgroup.mem_center_iff]
+    intro V
+    obtain ⟨W, rfl⟩ := QuotientGroup.mk'_surjective (zkSubgroup N k) V
+    exact congrArg q (Subgroup.mem_center_iff.mp h W)
 
-private noncomputable def innUModZkEquivInnU (N k : ℕ) (hN : 1 ≤ N) (hk : 1 ≤ k) :
+private noncomputable def circleQuotCenter (N k : ℕ) [NeZero N] :
+    Circle →* Subgroup.center (UModZk N k) :=
+  ((QuotientGroup.mk' (zkSubgroup N k)).comp (scalar N)).codRestrict _
+    (fun z => (mk_center N k (scalar N z)).mpr (scalar_center N z))
+
+private lemma circleQuotCenter_surj (N k : ℕ) [NeZero N] :
+    Function.Surjective (circleQuotCenter N k) := by
+  rintro ⟨q, hq⟩
+  obtain ⟨U, rfl⟩ := QuotientGroup.mk'_surjective (zkSubgroup N k) q
+  obtain ⟨z, hz⟩ := (circleCenter N).surjective ⟨U, (mk_center N k U).mp hq⟩
+  have he : scalar N z = U := congrArg Subtype.val hz
+  exact ⟨z, Subtype.ext (congrArg (QuotientGroup.mk' (zkSubgroup N k)) he)⟩
+
+private lemma scalar_mem_zk (N k : ℕ) [NeZero N] (z : Circle) :
+    scalar N z ∈ zkSubgroup N k ↔ z ^ k = 1 := by
+  constructor
+  · rintro ⟨w, hw, he⟩
+    have e : (z : ℂ) = w := by
+      simpa [scalar_apply] using congrArg (fun M : Mat N => M 0 0) he
+    apply Circle.ext
+    simpa [e] using hw
+  · intro h
+    exact ⟨z, by simpa using congrArg (fun w : Circle => (w : ℂ)) h, rfl⟩
+
+private lemma circle_pow_surj (k : ℕ) (hk : k ≠ 0) :
+    Function.Surjective (powMonoidHom (α := Circle) k) := by
+  intro b
+  obtain ⟨a, ha⟩ := IsAlgClosed.exists_pow_nat_eq (b : ℂ) (Nat.pos_of_ne_zero hk)
+  have hn : ‖a‖ ^ k = 1 := by rw [← norm_pow, ha, Circle.norm_coe]
+  have hna := (pow_eq_one_iff_of_nonneg (norm_nonneg a) hk).mp hn
+  exact ⟨⟨a, mem_sphere_zero_iff_norm.mpr hna⟩, Circle.ext ha⟩
+
+private noncomputable def quotCenterEquivCircle (N k : ℕ) [NeZero N] (hk : k ≠ 0) :
+    Subgroup.center (UModZk N k) ≃* Circle := by
+  let f := circleQuotCenter N k
+  let p := powMonoidHom (α := Circle) k
+  have hker : f.ker = p.ker := by
+    ext z
+    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, Subtype.ext_iff]
+    change (QuotientGroup.mk (scalar N z) : UModZk N k) = 1 ↔ z ^ k = 1
+    rw [QuotientGroup.eq_one_iff, scalar_mem_zk]
+  exact (QuotientGroup.quotientKerEquivOfSurjective f (circleQuotCenter_surj N k)).symm.trans
+    ((QuotientGroup.quotientMulEquivOfEq hker).trans
+      (QuotientGroup.quotientKerEquivOfSurjective p (circle_pow_surj k hk)))
+
+private noncomputable def quotInnEquiv (N k : ℕ) [NeZero N] :
     InnGroup (UModZk N k) ≃* InnGroup (UGroup N) := by
-  have hmap : Subgroup.map (QuotientGroup.mk' (zkSubgroup N k)) (Subgroup.center (UGroup N)) =
-      Subgroup.center (UModZk N k) := by
-    ext x
-    refine QuotientGroup.induction_on x fun U => ?_
-    change QuotientGroup.mk U ∈ Subgroup.map (QuotientGroup.mk' (zkSubgroup N k))
-        (Subgroup.center (UGroup N)) ↔
-      (QuotientGroup.mk U : UModZk N k) ∈ Subgroup.center (UModZk N k)
-    rw [mem_center_UModZk_iff hN hk U]
-    constructor
-    · rintro ⟨V, hVc, hVU⟩
-      have hq : QuotientGroup.mk V = (QuotientGroup.mk U : UModZk N k) := hVU
-      rw [QuotientGroup.eq] at hq
-      have hVinvU : V⁻¹ * U ∈ Subgroup.center (UGroup N) := zkSubgroup_le_center N k hN hq
-      have hmul : V * (V⁻¹ * U) = U := by group
-      rw [← hmul]
-      exact (Subgroup.center (UGroup N)).mul_mem hVc hVinvU
-    · intro hUc
-      exact ⟨U, hUc, rfl⟩
-  have hle : zkSubgroup N k ≤ Subgroup.center (UGroup N) := zkSubgroup_le_center N k hN
-  have hq3 : UModZk N k ⧸ Subgroup.center (UModZk N k) ≃* UGroup N ⧸ Subgroup.center (UGroup N) :=
-    (QuotientGroup.quotientMulEquivOfEq hmap.symm).trans
-      (QuotientGroup.quotientQuotientEquivQuotient (zkSubgroup N k) (Subgroup.center (UGroup N)) hle)
-  exact (quotientCenterEquivInn (UModZk N k)).symm.trans
-    (hq3.trans (quotientCenterEquivInn (UGroup N)))
+  let f := (QuotientGroup.mk' (Subgroup.center (UModZk N k))).comp
+    (QuotientGroup.mk' (zkSubgroup N k))
+  have hs : Function.Surjective f :=
+    (QuotientGroup.mk'_surjective _).comp (QuotientGroup.mk'_surjective _)
+  have hk : f.ker = Subgroup.center (UGroup N) := by
+    ext U
+    change QuotientGroup.mk (QuotientGroup.mk U : UModZk N k) = 1 ↔ _
+    rw [QuotientGroup.eq_one_iff]
+    exact mk_center N k U
+  exact (quotientCenter (UModZk N k)).symm.trans
+    ((QuotientGroup.quotientKerEquivOfSurjective f hs).symm.trans
+      ((QuotientGroup.quotientMulEquivOfEq hk).trans (quotientCenter (UGroup N))))
 
-private lemma uModZkConj_sq (N k : ℕ) : uModZkConj N k ^ 2 = 1 := by
-  rw [sq]
-  ext x
-  refine QuotientGroup.induction_on x fun U => ?_
-  change uModZkConj N k (uModZkConj N k (QuotientGroup.mk U)) = QuotientGroup.mk U
-  simp only [uModZkConj, MulEquiv.coe_mk, Equiv.coe_fn_mk, QuotientGroup.lift_mk,
-    MonoidHom.comp_apply, QuotientGroup.coe_mk', MulEquiv.coe_toMonoidHom]
-  congr 1
+private def rootCircle (k : ℕ) [NeZero k] (w : rootsOfUnity k ℂ) : Circle :=
+  ⟨(w.1 : ℂ), mem_sphere_zero_iff_norm.mpr
+    (Complex.norm_eq_one_of_pow_eq_one ((mem_rootsOfUnity' k w.1).mp w.2) (NeZero.ne k))⟩
+
+private lemma zk_card (N k : ℕ) [NeZero N] [NeZero k] :
+    Nat.card (zkSubgroup N k) = k := by
+  let f : rootsOfUnity k ℂ → zkSubgroup N k := fun w =>
+    ⟨scalar N (rootCircle k w), ⟨(w.1 : ℂ), (mem_rootsOfUnity' k w.1).mp w.2, rfl⟩⟩
+  have hi : Function.Injective f := by
+    intro w v h
+    apply Subtype.ext
+    apply Units.ext
+    exact congrArg (fun z : Circle => (z : ℂ)) (scalar_inj N (congrArg Subtype.val h))
+  have hs : Function.Surjective f := by
+    rintro ⟨U, z, hz, hU⟩
+    have hn : z ≠ 0 := by
+      intro e
+      simp [e, zero_pow (NeZero.ne k)] at hz
+    let w : ℂˣ := Units.mk0 z hn
+    refine ⟨⟨w, (mem_rootsOfUnity' k w).mpr hz⟩, Subtype.ext (Subtype.ext ?_)⟩
+    exact hU.symm
+  exact (Nat.card_congr (Equiv.ofBijective f ⟨hi, hs⟩)).symm.trans (Complex.card_rootsOfUnity k)
+
+private lemma zk_det (N k : ℕ) (h : k ∣ N) (U : UGroup N) (hU : U ∈ zkSubgroup N k) :
+    (U : Mat N).det = 1 := by
+  obtain ⟨z, hz, hU⟩ := hU
+  rw [hU, Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin]
+  obtain ⟨m, hm⟩ := h
+  rw [hm, pow_mul, hz, one_pow]
+
+private lemma conj_scalar (N : ℕ) (z : Circle) : uConj N (scalar N z) = scalar N z⁻¹ := by
+  apply Subtype.ext
+  change (((z : ℂ) • (1 : Mat N)).map (starRingEnd ℂ)) = ((z⁻¹ : Circle) : ℂ) • 1
+  rw [Circle.coe_inv_eq_conj]
+  ext i j
+  by_cases h : i = j <;> simp [h]
+
+private lemma conj_invol (N : ℕ) (U : UGroup N) : uConj N (uConj N U) = U := by
   apply Subtype.ext
   ext i j
   simp [uConj]
 
-private lemma uModZkConj_not_mem_inn (N k : ℕ) (hN : 1 ≤ N) (hk : 1 ≤ k) :
-    uModZkConj N k ∉ InnGroup (UModZk N k) := by
-  rintro ⟨P, hP⟩
-  let θ : ℝ := Real.pi / (2 * (k : ℝ))
-  let z : ℂ := Complex.exp (Complex.I * (θ : ℂ))
-  have hznorm : ‖z‖ = 1 := by
-    change ‖Complex.exp (Complex.I * (θ : ℂ))‖ = 1
-    rw [mul_comm]
-    exact Complex.norm_exp_ofReal_mul_I θ
-  have hzstar : z * star z = 1 := star_mul_eq_one_of_norm hznorm
-  let Z : UGroup N := ⟨z • 1, scalar_mem_UGroup hzstar⟩
-  have hZ_center : (QuotientGroup.mk Z : UModZk N k) ∈ Subgroup.center (UModZk N k) :=
-    (mem_center_UModZk_iff hN hk Z).mpr ((mem_center_UGroup_iff hN Z).mpr ⟨z, hzstar, rfl⟩)
-  have h1 : (MulAut.conj P) (QuotientGroup.mk Z) = QuotientGroup.mk Z := by
-    rw [MulAut.conj_apply, ← hZ_center.comm P, mul_inv_cancel_right]
-  have h2 : uModZkConj N k (QuotientGroup.mk Z) = QuotientGroup.mk Z := by
-    rw [← hP]
-    exact h1
-  change QuotientGroup.mk (uConj N Z) = QuotientGroup.mk Z at h2
-  rw [QuotientGroup.eq] at h2
-  rcases h2 with ⟨ζ, hζ, hζeq⟩
-  have h0 := congrArg (fun M : Matrix (Fin N) (Fin N) ℂ => M ⟨0, hN⟩ ⟨0, hN⟩) hζeq
-  have h_uconj_inv : ((uConj N Z)⁻¹ : UGroup N).1 = z • 1 := by
-    have hstar2 : star (star z) = z := star_star z
-    have hZstar : (uConj N Z : Matrix (Fin N) (Fin N) ℂ) = star z • 1 := by
-      ext i j
-      by_cases hij : i = j
-      · subst hij; simp [uConj, Z]
-      · simp [uConj, Z, hij]
-    change star (uConj N Z : Matrix (Fin N) (Fin N) ℂ) = z • 1
-    rw [hZstar, star_smul, star_one, hstar2]
-  change ((uConj N Z)⁻¹.1 * (Z : Matrix (Fin N) (Fin N) ℂ)) ⟨0, hN⟩ ⟨0, hN⟩ = _ at h0
-  rw [h_uconj_inv] at h0
-  change (z • (1 : Matrix (Fin N) (Fin N) ℂ) * (z • 1)) ⟨0, hN⟩ ⟨0, hN⟩ = _ at h0
-  rw [smul_mul_smul_comm, mul_one] at h0
-  simp only [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at h0
-  have hz2k : (z * z) ^ k = 1 := by rw [h0, hζ]
-  have hcalc : (z * z) ^ k = -1 := by
-    change (Complex.exp (Complex.I * (θ : ℂ)) * Complex.exp (Complex.I * (θ : ℂ))) ^ k = -1
-    rw [← Complex.exp_add, ← Complex.exp_nat_mul]
-    have hkC : (k : ℂ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
-    have harg : (k : ℂ) * (Complex.I * (θ : ℂ) + Complex.I * (θ : ℂ)) =
-        (Real.pi : ℂ) * Complex.I := by
-      simp only [θ]
-      push_cast
-      field_simp [hkC]
-      ring
-    rw [harg, Complex.exp_pi_mul_I]
-  rw [hcalc] at hz2k
-  norm_num at hz2k
+private lemma quotConj_mk (N k : ℕ) (U : UGroup N) :
+    uModZkConj N k (QuotientGroup.mk U) = QuotientGroup.mk (uConj N U) :=
+  rfl
 
-private lemma part4 :
-    ∀ N k : ℕ, 1 ≤ N → 1 ≤ k →
-      zkSubgroup N k ≤ Subgroup.center (UGroup N) ∧
-      Nat.card (zkSubgroup N k) = k ∧
-      (k ∣ N → ∀ U ∈ zkSubgroup N k, (U : Matrix (Fin N) (Fin N) ℂ).det = 1) ∧
-      Nonempty (Subgroup.center (UModZk N k) ≃* UGroup 1) ∧
-      Nonempty (InnGroup (UModZk N k) ≃* InnGroup (UGroup N)) ∧
-      uModZkConj N k ≠ 1 ∧
-      uModZkConj N k ^ 2 = 1 ∧
-      uModZkConj N k ∉ InnGroup (UModZk N k) ∧
-      (QuotientGroup.mk (uModZkConj N k) : OutGroup (UModZk N k)) ≠ 1 ∧
-      (QuotientGroup.mk (uModZkConj N k) : OutGroup (UModZk N k)) ^ 2 = 1 := by
-  intro N k hN hk
-  have hnot : uModZkConj N k ∉ InnGroup (UModZk N k) := uModZkConj_not_mem_inn N k hN hk
-  have hne : uModZkConj N k ≠ 1 := fun h => hnot (h ▸ (InnGroup (UModZk N k)).one_mem)
-  have hsq : uModZkConj N k ^ 2 = 1 := uModZkConj_sq N k
-  have hq_ne : (QuotientGroup.mk (uModZkConj N k) : OutGroup (UModZk N k)) ≠ 1 := by
-    rw [ne_eq, QuotientGroup.eq_one_iff]
-    exact hnot
-  have hq_sq : (QuotientGroup.mk (uModZkConj N k) : OutGroup (UModZk N k)) ^ 2 = 1 := by
-    change (QuotientGroup.mk' (InnGroup (UModZk N k))) (uModZkConj N k) ^ 2 = 1
-    rw [← map_pow, hsq, map_one]
-  exact ⟨zkSubgroup_le_center N k hN, card_zkSubgroup N k hN hk, zkSubgroup_det_eq_one N k,
-    ⟨centerUModZkEquivU1 N k hN hk⟩, ⟨innUModZkEquivInnU N k hN hk⟩,
-    hne, hsq, hnot, hq_ne, hq_sq⟩
+private def circleI : Circle := ⟨Complex.I, mem_sphere_zero_iff_norm.mpr Complex.norm_I⟩
 
-private theorem proof_main : type_of% @OMA.S_mo_390396.main :=
-  ⟨part1,
-   fun N hN => ⟨⟨centerUGroupEquivU1 N hN⟩, ⟨(quotientCenterEquivInn (UGroup N)).symm⟩⟩,
-   inn_U1_eq_bot,
-   part3,
-   part4⟩
+private lemma circleI_inv : circleI⁻¹ ≠ circleI := by
+  intro h
+  have e := congrArg (fun z : Circle => (z : ℂ)) h
+  rw [Circle.coe_inv_eq_conj] at e
+  have hI : (starRingEnd ℂ) Complex.I = Complex.I := e
+  have him := congrArg Complex.im hI
+  norm_num at him
 
-end OMA.P_mo_390396
+private lemma outer_props {G : Type*} [Group G] (f : MulAut G)
+    (hf : Function.Involutive f) (z : G) (hz : z ∈ Subgroup.center G) (hm : f z ≠ z) :
+    f ≠ 1 ∧ f ^ 2 = 1 ∧ f ∉ InnGroup G ∧
+      (QuotientGroup.mk f : OutGroup G) ≠ 1 ∧ (QuotientGroup.mk f : OutGroup G) ^ 2 = 1 := by
+  have hout : f ∉ InnGroup G := by
+    rintro ⟨g, rfl⟩
+    apply hm
+    change g * z * g⁻¹ = z
+    rw [Subgroup.mem_center_iff.mp hz g, mul_inv_cancel_right]
+  have hsq : f ^ 2 = 1 := by
+    rw [sq]
+    ext x
+    exact hf x
+  refine ⟨fun h => hm (DFunLike.congr_fun h z), hsq, hout, ?_, ?_⟩
+  · rwa [ne_eq, QuotientGroup.eq_one_iff]
+  · rw [← QuotientGroup.mk_pow, hsq, QuotientGroup.mk_one]
 
-theorem OMA.solution : type_of% @OMA.S_mo_390396.main :=
-  OMA.P_mo_390396.proof_main
+private lemma quotConj_moves (N k : ℕ) [NeZero N] (z : Circle) (hz : z ^ k = circleI) :
+    uModZkConj N k (QuotientGroup.mk (scalar N z)) ≠ QuotientGroup.mk (scalar N z) := by
+  rw [quotConj_mk, conj_scalar]
+  intro e
+  have hmem : scalar N (z⁻¹ / z) ∈ zkSubgroup N k := by
+    rw [map_div]
+    exact QuotientGroup.eq_iff_div_mem.mp e
+  have h := (scalar_mem_zk N k _).mp hmem
+  rw [div_pow, inv_pow, hz, div_eq_one] at h
+  exact circleI_inv h
+
+private lemma inn_one : InnGroup (UGroup 1) = ⊥ := by
+  rw [eq_bot_iff]
+  rintro f ⟨U, rfl⟩
+  rw [Subgroup.mem_bot]
+  obtain ⟨z, rfl⟩ := circleU1.surjective U
+  change scalar 1 z ∈ (MulAut.conj (G := UGroup 1)).ker
+  rw [conj_ker]
+  exact scalar_center 1 z
+
+end OMA.S_mo_390396.Proof
+
+open OMA.S_mo_390396 OMA.S_mo_390396.Proof in
+theorem OMA.solution : type_of% @OMA.S_mo_390396.main := by
+  refine ⟨?_, ?_, inn_one, ?_, ?_⟩
+  · intro G _
+    refine ⟨Subtype.coe_injective, ?_, ⟨quotientCenter G⟩,
+      QuotientGroup.mk'_surjective (InnGroup G), QuotientGroup.ker_mk' (InnGroup G),
+      (QuotientGroup.ker_mk' (InnGroup G)).symm⟩
+    intro g
+    change g ∈ (MulAut.conj (G := G)).ker ↔ _
+    rw [conj_ker]
+  · intro N hN
+    have hN0 : NeZero N := ⟨by omega⟩
+    exact ⟨⟨(circleCenter N).symm.trans circleU1⟩, ⟨(quotientCenter (UGroup N)).symm⟩⟩
+  · intro N hN
+    have hN0 : NeZero N := ⟨by omega⟩
+    apply outer_props (uConj N) (conj_invol N) (scalar N circleI) (scalar_center N circleI)
+    rw [conj_scalar]
+    exact fun h => circleI_inv (scalar_inj N h)
+  · intro N k hN hk
+    have hN0 : NeZero N := ⟨by omega⟩
+    have hk0 : NeZero k := ⟨by omega⟩
+    obtain ⟨z, hz⟩ := circle_pow_surj k (NeZero.ne k) circleI
+    refine ⟨zk_center N k, zk_card N k, zk_det N k,
+      ⟨(quotCenterEquivCircle N k (NeZero.ne k)).trans circleU1⟩, ⟨quotInnEquiv N k⟩,
+      outer_props (uModZkConj N k) ?_ (QuotientGroup.mk (scalar N z))
+        ((mk_center N k _).mpr (scalar_center N z)) (quotConj_moves N k z hz)⟩
+    intro q
+    obtain ⟨U, rfl⟩ := QuotientGroup.mk'_surjective (zkSubgroup N k) q
+    change uModZkConj N k (uModZkConj N k (QuotientGroup.mk U)) = QuotientGroup.mk U
+    rw [quotConj_mk, quotConj_mk, conj_invol]

@@ -117,9 +117,9 @@ class FakeGitHub:
                     mergedAt=z(p['merged_at']) if p['merged'] else None,
                     mergeCommit=dict(oid=p['merge_oid']) if p['merged'] else None,
                     createdAt=z(p['created']), updatedAt=z(p['updated']), isDraft=p['draft'],
-                    files=dict(totalCount=len(files), nodes=files[:100],
-                               pageInfo=dict(hasNextPage=len(files) > 100,
-                                             endCursor='f100' if len(files) > 100 else None)))
+                    files=None if p.get('no_list') else dict(
+                        totalCount=len(files), nodes=files[:100],
+                        pageInfo=dict(hasNextPage=len(files) > 100, endCursor='f100' if len(files) > 100 else None)))
 
     def __call__(self, repo, query, variables, root, budget):
         budget.request()
@@ -681,6 +681,33 @@ class ListingModeTest(unittest.TestCase):
         self.store = FakeStore()
         self.page()
         self.assertEqual(self.store.pages[0]['prs'][0]['reason'], 'too-many-files')   # hidden: the sender refuses
+
+    def test_a_pr_without_a_file_list_at_the_cap_does_not_stop_the_sweep(self):
+        # 22 Dec, #166766: GraphQL answers files: null for a PR that renames the whole repository
+        self.gh.add(1, T0 - timedelta(hours=2), [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, T0 - timedelta(hours=1), [(f'x{i}', 'MODIFIED') for i in range(3000)], no_list=True)
+        self.gh.add(3, T0 - timedelta(minutes=30), [('proofs/b.lean', 'ADDED')])
+        self.page()
+        rows = {p['pr']: p for p in self.store.pages[0]['prs']}
+        self.assertEqual(sorted(rows), [1, 2, 3])
+        self.assertEqual((rows[2]['reason'], rows[2]['files']), ('too-many-files', []))   # open: still hidden
+        self.assertEqual([rows[n].get('reason') for n in (1, 3)], [None, None])
+        # closed, it is recorded as closed (which holds nothing), not as a read error
+        self.gh.prs[2].update(open=False, updated=T0)
+        row = ledger.by_number('o/r', 2, self.gh.node(2), self.root, ledger.LedgerBudget(), self.gh, T0, no_sleep)
+        self.assertEqual((row['reason'], row['gone']['state']), ('too-many-files', 'CLOSED'))
+
+    def test_a_pr_without_a_file_list_below_the_cap_stays_a_read_error(self):
+        self.gh.add(1, T0 - timedelta(hours=1), [(f'x{i}', 'MODIFIED') for i in range(2999)], no_list=True)
+        out = io.StringIO()
+        with self.assertRaises(RuntimeError), redirect_stdout(out):
+            self.page()
+        self.assertIn('PR ledger: #1: files not read (files-unreadable)', out.getvalue())
+        self.gh.prs[1]['files'].append(('x', 'MODIFIED'))
+        self.gh.fail = lambda v: RuntimeError('502') if v.get('page') else None   # at the cap, but REST fails
+        with self.assertRaises(RuntimeError):
+            self.page()
+        self.assertEqual(self.store.pages, [])
 
     def test_unreadable_files_never_go_lenient(self):
         # finding 7: even with 039's failure count at its lenient level, an unreadable PR fails the page (retried);

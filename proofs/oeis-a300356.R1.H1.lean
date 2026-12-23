@@ -1,297 +1,77 @@
 import OMAReductions.R_oeis_a300356_R1
 
--- Agent: codex
--- Model: gpt-6.2-astra
-open OMA.S_oeis_a300356
+-- Step H1 of reductions/oeis-a300356.R1.lean (reduction PR #303194 by @ddanila).
 
-private def cert (n : ℕ) (q : ℕ × ℕ × ℕ × ℕ) : Prop :=
-  ∀ k : Fin 7, ∀ y : Fin (n+1),
-    let x := 2^(2*k.val+1) - 63*y.val
-    y.val ≤ x → x+63*y.val = 2^(2*k.val+1) → x^2+y.val^2 ≤ n^2 →
-      ∀ z : Fin (n+1),
-        let w := Nat.sqrt (n^2-x^2-y.val^2-z.val^2)
-        z.val ≤ w → x^2+y.val^2+z.val^2+w^2 = n^2 → (x,y.val,z.val,w) = q
+/-! Proof of `H1` (own argument, proverW46). Every representation has `x + 63 y = 2^(2k+1)` with
+`k < 8` (as `n < 317`), and `y ≤ x` puts `y` in a window of length about `n / 63` for each `k`; `x` is
+determined by `(k, y)`, and `w` is the integer square root of `n^2 - x^2 - y^2 - z^2`. This gives a finite
+search set `T n` equal to the solution set; its size is computed by the kernel, one `decide +kernel` per
+`n`. For `1 < a (4 m)`, two explicit representations are checked by `decide`. -/
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem uniq (n : ℕ) (hn : n ≤ 316) (q : ℕ × ℕ × ℕ × ℕ)
-    (hq : P n q.1 q.2.1 q.2.2.1 q.2.2.2) (hc : cert n q) : a n = 1 := by
-  classical
-  apply Set.ncard_eq_one.mpr
-  refine ⟨q, ?_⟩
-  ext t
-  rcases t with ⟨x,y,z,w⟩
-  change P n x y z w ↔ (x,y,z,w) ∈ ({q} : Set (ℕ × ℕ × ℕ × ℕ))
+namespace OMA.W46A300356
+
+open S_oeis_a300356
+
+def X (k y : ℕ) := 2 ^ (2 * k + 1) - 63 * y
+
+def R (n x y z : ℕ) := n ^ 2 - x ^ 2 - y ^ 2 - z ^ 2
+
+/-- Integer square root, bit by bit from `2 ^ 8` down (structural, so the kernel evaluates it fast);
+it is only used on numbers below `317 ^ 2`, and `sq_eq` checks it on all squares there. -/
+def sq (r : ℕ) :=
+  (List.range 9).foldr (fun f w => if (w + 2 ^ f) ^ 2 ≤ r then w + 2 ^ f else w) 0
+
+theorem sq_eq : ∀ w < 317, sq (w ^ 2) = w := by decide +kernel
+
+def zs (n x y : ℕ) :=
+  (Finset.range (n + 1)).filter fun z =>
+    x ^ 2 + y ^ 2 + 2 * z ^ 2 ≤ n ^ 2 ∧ sq (R n x y z) ^ 2 = R n x y z ∧ z ≤ sq (R n x y z)
+
+def T (n : ℕ) :=
+  (Finset.range 8).biUnion fun k =>
+    (Finset.Icc ((2 ^ (2 * k + 1) - n) / 63) (2 ^ (2 * k + 1) / 64)).biUnion fun y =>
+      (zs n (X k y) y).image fun z => (X k y, y, z, sq (R n (X k y) y z))
+
+theorem a_eq (n : ℕ) (hn : n < 317) : a n = (T n).card := by
+  rw [a, ← Set.ncard_coe_finset]
+  congr 1
+  ext ⟨x, y, z, w⟩
+  simp [T, zs]
   constructor
-  · rintro ⟨he, hxy, hzw, k, hk⟩
-    have hx : x ≤ n := by nlinarith
-    have hy : y ≤ n := by nlinarith
-    have hz : z ≤ n := by nlinarith
-    have hp : 2^(2*k+1) ≤ 64*n := by omega
-    have hk7 : k < 7 := by
-      by_contra! hh
-      have hh' : (2:ℕ)^(2*7+1) ≤ 2^(2*k+1) := Nat.pow_le_pow_right (by decide) (by omega)
-      norm_num at hh'
-      omega
-    have hsub : 2^(2*k+1) - 63*y = x := by omega
-    have hsum : x^2+y^2 ≤ n^2 := by omega
-    have hw : Nat.sqrt (n^2-x^2-y^2-z^2) = w := by
-      rw [show n^2-x^2-y^2-z^2 = w^2 by omega, Nat.sqrt_eq']
-    have hh := hc ⟨k,hk7⟩ ⟨y,by omega⟩
-    dsimp only at hh
-    rw [hsub] at hh
-    specialize hh hxy hk hsum ⟨z,by omega⟩
-    dsimp only at hh
-    rw [hw] at hh
-    exact Set.mem_singleton_iff.mpr (hh hzw he)
-  · intro ht
-    have : (x,y,z,w) = q := Set.mem_singleton_iff.mp ht
-    rcases q with ⟨a,b,c,d⟩
-    cases this
-    exact hq
+  · rintro ⟨_, _, e, k, _⟩
+    have : x ≤ n := by nlinarith
+    have : z ≤ n := by nlinarith
+    have : w ≤ n := by nlinarith
+    have := Nat.pow_le_pow_left e 2
+    have := (Nat.pow_lt_pow_iff_right (by omega)).1 (show 2 ^ (2 * k + 1) < 2 ^ 17 by omega)
+    obtain rfl : X k y = x := by rw [X]; omega
+    have d : R n (X k y) y z = w ^ 2 := by rw [R]; omega
+    use k
+    and_intros <;> (try rw [d, sq_eq w (by omega)]) <;> omega
+  · rintro ⟨k, ⟨-, _, e, f⟩, rfl, _, -, -, rfl⟩
+    exact ⟨by rw [e, R]; omega, by rw [X]; omega, f, k, by rw [X]; omega⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed2 : a 2 = 1 :=
-  uniq 2 (by decide) (2,0,0,0) ⟨by decide, by decide, by decide, 0, by decide⟩ (by unfold cert; decide +kernel)
+abbrev Q (n x y z w : ℕ) :=
+  x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 = n ^ 2 ∧ y ≤ x ∧ z ≤ w ∧ ∃ k < 8, x + 63 * y = 2 ^ (2 * k + 1)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed4 : a 4 = 1 :=
-  uniq 4 (by decide) (2,2,2,2) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
+theorem two_le {n : ℕ} (x y z w p q r s : ℕ)
+    (h : Q n x y z w ∧ Q n p q r s ∧ (x, y, z, w) ≠ (p, q, r, s) := by decide) : 1 < a n :=
+  let ⟨⟨b, c, d, k, _, e⟩, ⟨f, g, i, j, _, l⟩, m⟩ := h
+  (Set.one_lt_ncard (R_oeis_a300356_R1.finite_reps n)).2
+    ⟨_, ⟨b, c, d, k, e⟩, _, ⟨f, g, i, j, l⟩, m⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed5 : a 5 = 1 :=
-  uniq 5 (by decide) (2,2,1,4) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
+end OMA.W46A300356
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed6 : a 6 = 1 :=
-  uniq 6 (by decide) (2,0,4,4) ⟨by decide, by decide, by decide, 0, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed10 : a 10 = 1 :=
-  uniq 10 (by decide) (8,0,0,6) ⟨by decide, by decide, by decide, 1, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed13 : a 13 = 1 :=
-  uniq 13 (by decide) (8,8,4,5) ⟨by decide, by decide, by decide, 4, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed14 : a 14 = 1 :=
-  uniq 14 (by decide) (8,8,2,8) ⟨by decide, by decide, by decide, 4, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed22 : a 22 = 1 :=
-  uniq 22 (by decide) (8,8,10,16) ⟨by decide, by decide, by decide, 4, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed25 : a 25 = 1 :=
-  uniq 25 (by decide) (2,2,16,19) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed29 : a 29 = 1 :=
-  uniq 29 (by decide) (2,2,7,28) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed30 : a 30 = 1 :=
-  uniq 30 (by decide) (8,8,14,24) ⟨by decide, by decide, by decide, 4, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed38 : a 38 = 1 :=
-  uniq 38 (by decide) (2,0,12,36) ⟨by decide, by decide, by decide, 0, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed46 : a 46 = 1 :=
-  uniq 46 (by decide) (32,32,2,8) ⟨by decide, by decide, by decide, 5, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed59 : a 59 = 1 :=
-  uniq 59 (by decide) (32,32,8,37) ⟨by decide, by decide, by decide, 5, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed61 : a 61 = 1 :=
-  uniq 61 (by decide) (8,8,28,53) ⟨by decide, by decide, by decide, 4, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed79 : a 79 = 1 :=
-  uniq 79 (by decide) (8,8,28,73) ⟨by decide, by decide, by decide, 4, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed91 : a 91 = 1 :=
-  uniq 91 (by decide) (2,2,23,88) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed95 : a 95 = 1 :=
-  uniq 95 (by decide) (32,32,44,71) ⟨by decide, by decide, by decide, 5, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed101 : a 101 = 1 :=
-  uniq 101 (by decide) (2,2,28,97) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed103 : a 103 = 1 :=
-  uniq 103 (by decide) (2,2,20,101) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed211 : a 211 = 1 :=
-  uniq 211 (by decide) (32,32,112,173) ⟨by decide, by decide, by decide, 5, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed247 : a 247 = 1 :=
-  uniq 247 (by decide) (2,2,76,235) ⟨by decide, by decide, by decide, 3, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem seed316 : a 316 = 1 :=
-  uniq 316 (by decide) (32,32,112,292) ⟨by decide, by decide, by decide, 5, by decide⟩ (by unfold cert; decide +kernel)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double20 : 1 < a 20 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 20)).mpr
-  exact ⟨(2,2,14,14), ⟨by decide, by decide, by decide, 3, by decide⟩, (8,8,4,16), ⟨by decide, by decide, by decide, 4, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double52 : 1 < a 52 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 52)).mpr
-  exact ⟨(2,2,14,50), ⟨by decide, by decide, by decide, 3, by decide⟩, (32,32,16,20), ⟨by decide, by decide, by decide, 5, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double100 : 1 < a 100 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 100)).mpr
-  exact ⟨(2,2,34,94), ⟨by decide, by decide, by decide, 3, by decide⟩, (8,8,64,76), ⟨by decide, by decide, by decide, 4, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double116 : 1 < a 116 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 116)).mpr
-  exact ⟨(2,2,62,98), ⟨by decide, by decide, by decide, 3, by decide⟩, (2,2,82,82), ⟨by decide, by decide, by decide, 3, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double236 : 1 < a 236 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 236)).mpr
-  exact ⟨(2,2,122,202), ⟨by decide, by decide, by decide, 3, by decide⟩, (128,128,32,148), ⟨by decide, by decide, by decide, 6, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double244 : 1 < a 244 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 244)).mpr
-  exact ⟨(134,6,138,150), ⟨by decide, by decide, by decide, 4, by decide⟩, (32,32,112,212), ⟨by decide, by decide, by decide, 5, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double364 : 1 < a 364 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 364)).mpr
-  exact ⟨(2,2,38,362), ⟨by decide, by decide, by decide, 3, by decide⟩, (8,8,92,352), ⟨by decide, by decide, by decide, 4, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double380 : 1 < a 380 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 380)).mpr
-  exact ⟨(2,2,214,314), ⟨by decide, by decide, by decide, 3, by decide⟩, (128,128,176,284), ⟨by decide, by decide, by decide, 6, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double404 : 1 < a 404 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 404)).mpr
-  exact ⟨(386,2,46,110), ⟨by decide, by decide, by decide, 4, by decide⟩, (134,6,210,318), ⟨by decide, by decide, by decide, 4, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double412 : 1 < a 412 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 412)).mpr
-  exact ⟨(2,2,70,406), ⟨by decide, by decide, by decide, 3, by decide⟩, (386,2,62,130), ⟨by decide, by decide, by decide, 4, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double844 : 1 < a 844 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 844)).mpr
-  exact ⟨(2,2,58,842), ⟨by decide, by decide, by decide, 3, by decide⟩, (758,118,98,338), ⟨by decide, by decide, by decide, 6, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-private theorem double988 : 1 < a 988 := by
-  unfold a
-  apply (Set.one_lt_ncard (OMA.R_oeis_a300356_R1.finite_reps 988)).mpr
-  exact ⟨(386,2,290,862), ⟨by decide, by decide, by decide, 4, by decide⟩, (8,8,304,940), ⟨by decide, by decide, by decide, 4, by decide⟩, by decide⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-theorem OMA.solution : OMA.R_oeis_a300356_R1.H1 := by
-  constructor
-  · intro n hn
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-    rcases hn with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact seed2
-    · exact seed4
-    · exact seed5
-    · exact seed6
-    · exact seed10
-    · exact seed13
-    · exact seed14
-    · exact seed22
-    · exact seed25
-    · exact seed29
-    · exact seed30
-    · exact seed38
-    · exact seed46
-    · exact seed59
-    · exact seed61
-    · exact seed79
-    · exact seed91
-    · exact seed95
-    · exact seed101
-    · exact seed103
-    · exact seed211
-    · exact seed247
-    · exact seed316
-  · intro m hm
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
-    rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact double20
-    · exact double52
-    · exact double100
-    · exact double116
-    · exact double236
-    · exact double244
-    · exact double364
-    · exact double380
-    · exact double404
-    · exact double412
-    · exact double844
-    · exact double988
-
+theorem OMA.solution : OMA.R_oeis_a300356_R1.H1 :=
+  ⟨by simp [OMA.W46A300356.a_eq]; and_intros <;> decide +kernel, by
+    simp
+    exact ⟨OMA.W46A300356.two_le 2 2 14 14 8 8 4 16, OMA.W46A300356.two_le 2 2 14 50 32 32 16 20,
+      OMA.W46A300356.two_le 2 2 34 94 8 8 64 76, OMA.W46A300356.two_le 2 2 62 98 2 2 82 82,
+      OMA.W46A300356.two_le 2 2 122 202 128 128 32 148,
+      OMA.W46A300356.two_le 134 6 138 150 32 32 112 212,
+      OMA.W46A300356.two_le 2 2 38 362 8 8 92 352,
+      OMA.W46A300356.two_le 2 2 214 314 128 128 176 284,
+      OMA.W46A300356.two_le 386 2 46 110 134 6 210 318,
+      OMA.W46A300356.two_le 2 2 70 406 386 2 62 130,
+      OMA.W46A300356.two_le 2 2 58 842 758 118 98 338,
+      OMA.W46A300356.two_le 386 2 290 862 8 8 304 940⟩⟩

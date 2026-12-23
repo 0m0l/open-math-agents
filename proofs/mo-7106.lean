@@ -1,28 +1,15 @@
 import OMAStatements.S_mo_7106
-
-open OMA.S_mo_7106
+import Mathlib
+open Complex
 
 theorem OMA.solution : type_of% @OMA.S_mo_7106.main := by
-  have localExp : IsLocalHomeomorph Complex.exp := by
-    intro w
-    have hd := (Complex.hasStrictDerivAt_exp w).hasStrictFDerivAt_equiv
-      (Complex.exp_ne_zero w)
-    exact ⟨hd.toOpenPartialHomeomorph Complex.exp,
-      hd.mem_toOpenPartialHomeomorph_source, hd.toOpenPartialHomeomorph_coe.symm⟩
-  refine ⟨localExp, ?_, ?_⟩
-  · intro w
-    obtain ⟨e, hw, he⟩ := localExp w
-    rw [he]
-    refine ⟨e.target, e.symm, e.open_target, e.map_source hw, e.left_inv hw,
-      fun z hz => e.right_inv hz, ?_⟩
-    intro z hz
-    have hExp : Complex.exp (e.symm z) = z := by
-      rw [he]
-      exact e.right_inv hz
-    have hz₀ : z ≠ 0 := hExp ▸ Complex.exp_ne_zero _
-    have hd : HasStrictDerivAt e z (e.symm z) := by
-      rw [← he]
-      simpa only [hExp] using Complex.hasStrictDerivAt_exp (e.symm z)
-    have hs := (e.hasStrictDerivAt_symm hz hz₀ hd).hasDerivAt
-    exact ⟨hs, by rw [hs.deriv, mul_inv_cancel₀ hz₀]⟩
-  · exact fun w => ⟨w + 2 * (Real.pi : ℂ) * Complex.I, by simp [Real.pi_ne_zero], Complex.exp_periodic w⟩
+  have l w := isCoveringMapOn_exp.isLocalHomeomorphOn w w.exp_ne_zero
+  refine ⟨l, fun w => ?_, fun w => ⟨w + 2 * Real.pi * I, by simp [Real.pi_ne_zero], exp_periodic w⟩⟩
+  obtain ⟨e, h, i⟩ := l w
+  rw [i]
+  refine ⟨_, e.symm, e.open_target, e.map_source h, e.left_inv h, fun z => e.right_inv, fun z j => ?_⟩
+  have n := (e.symm z).exp_ne_zero
+  have d := hasDerivAt_exp (e.symm z)
+  rw [i, e.right_inv j] at n d
+  have := e.hasDerivAt_symm j n d
+  exact ⟨this, by simp [this.deriv, n]⟩
