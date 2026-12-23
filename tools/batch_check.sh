@@ -383,28 +383,46 @@ reuse_check() {  # as lean_check
   [[ ${2:-} != require-cap ]] || fill=0   # (a small lane: a prerequisite killed at its cap says nothing about the module)
   memory_cap
   if [[ ${2:-} == require-cap && ${#CAP[@]} == 0 ]]; then return 1; fi
-  if ! note=$(python3 -I "$W/root/tools/prereq_store.py" overlay "$W" "$store" --seconds "$fill" \
-      ${OMA_PREREQ_AHEAD:+--ahead "$OMA_PREREQ_AHEAD"} -- "${CAP[@]}" 2> "$W/reuse.err"); then
+  local available=1 remaining
+  note=$(python3 -I "$W/root/tools/prereq_store.py" overlay "$W" "$store" --seconds "$fill" \
+      ${OMA_PREREQ_AHEAD:+--ahead "$OMA_PREREQ_AHEAD"} -- "${CAP[@]}" 2> "$W/reuse.err") || available=0
+  remaining=$(( REUSE_LIMIT - (SECONDS - began) ))
+  if (( remaining <= 0 )); then
+    # A zero timeout would disable the bound. Retry without reuse on the next attempt.
+    id=$(sha256sum < "$W/submission.lean"); : > "$store/full/${id%% *}"
+    rm -rf "$W/reuse"
+    echo 'overlay exhausted the check budget' > "$W/reuse.note"
+    echo '{"verdict":"fault","reason":"checker produced no verdict (exit 75)"}' > "$W/verdict.json"
+    return 0
+  fi
+  if (( ! available )); then
     printf 'none: %s\n' "${note:-$(tail -c 300 "$W/reuse.err" | LC_ALL=C tr -c '[:print:]' ' ')}" > "$W/reuse.note"
     rm -rf "$W/reuse"
-    LEAN_LIMIT=$(( REUSE_LIMIT - (SECONDS - began) )) lean_check "$@"; return
+    LEAN_LIMIT=$remaining lean_check "$@"; return
   fi
   printf '%s\n' "$note" > "$W/reuse.note"
   if (( RANDOM % 100 < audit )); then
     # The full check first: its verdict stands, whatever becomes of the comparison.
-    LEAN_LIMIT=$(( REUSE_LIMIT - (SECONDS - began) )) lean_check "$@" || return
+    LEAN_LIMIT=$remaining lean_check "$@" || return
     full=$(reuse_verdict "$W")
-    if (( SECONDS - began < REUSE_LIMIT / 4 )) && ! reuse_unsettled "$W"; then
-      cp "$W/verdict.json" "$W/full.json"; mv "$W/times" "$W/full.times"
-      LEAN_LIMIT=$(( REUSE_LIMIT - (SECONDS - began) )) REUSE_BUILD="$W/reuse/build" lean_check "$@"
-      with=$(reuse_verdict "$W")
-      if [[ $with != "$full" ]] && ! reuse_unsettled "$W"; then reuse_stop "$W" "$with" "$full"
+    # Keep comparison output entirely separate. Even a failed write cannot replace the full verdict.
+    local cmp="$W/reuse/audit"
+    spent=$(( SECONDS - began ))
+    if (( spent >= REUSE_LIMIT / 4 )) || reuse_unsettled "$W" || [[ $full != accepted && $full != rejected ]]; then
+      printf 'audit skipped, full check took %s s (%s)\n' "$spent" "$full" > "$W/reuse.note"
+    elif mkdir "$cmp" && ln -s ../../root ../../file ../../lint.json "$cmp/" &&
+         LEAN_LIMIT=$(( REUSE_LIMIT - spent )) REUSE_BUILD="$W/reuse/build" lean_check "$cmp" "${@:2}"; then
+      with=$(reuse_verdict "$cmp")
+      if reuse_unsettled "$cmp" || [[ $with != accepted && $with != rejected ]]; then
+        printf 'audit inconclusive, %s with reuse, %s in full\n' "$with" "$full" > "$W/reuse.note"
+      elif [[ $with != "$full" ]]; then reuse_stop "$W" "$with" "$full"
       else printf 'audited, %s both ways: %s\n' "$full" "$note" > "$W/reuse.note"; fi
-      mv "$W/full.json" "$W/verdict.json"; mv "$W/full.times" "$W/times"
+    else
+      echo 'audit inconclusive, comparison could not run' > "$W/reuse.note"
     fi
     rm -rf "$W/reuse"; return 0
   fi
-  LEAN_LIMIT=$(( REUSE_LIMIT - (SECONDS - began) )) REUSE_BUILD="$W/reuse/build" lean_check "$@" || { rm -rf "$W/reuse"; return 1; }
+  LEAN_LIMIT=$remaining REUSE_BUILD="$W/reuse/build" lean_check "$@" || { rm -rf "$W/reuse"; return 1; }
   rm -rf "$W/reuse"
   with=$(reuse_verdict "$W")
   [[ $with != accepted ]] || return 0
@@ -1956,6 +1974,9 @@ stop() {
   touch "$BC/stop"
   local I; for I in $(seq 1 "${STOP_WAIT:-600}"); do [ -e "$BC/worker.done" ] && break; sleep 1; done
   publish_now
+  if grep -q 'check reuse: STOPPED' "$BC/worker.log" 2>/dev/null; then
+    echo "::warning title=prerequisite reuse stopped::Checks disagreed. Review the worker log before enabling reuse again."
+  fi
   echo "--- worker log (last 40 lines)"; tail -n 40 "$BC/worker.log" 2>/dev/null || true
 }
 
