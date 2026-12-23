@@ -658,12 +658,18 @@ for line in sys.stdin.buffer:
   if [[ -f "$ROOT/writer-selection.json" ]]; then
     cp "$ROOT/writer-selection.json" "$D/writer-selection.json" || return 1
   else : > "$D/writer-selection.json" || return 1; fi
+  # Which review reports tools/review_vote.py has read (REVIEW_VOTE_STATE): without it a new merger read them all again.
+  # Optional: absent until a review pass has run; a lost copy only costs reads.
+  local RV_STATE=()
+  if [[ -s "$ROOT/review_vote_state.json" ]] && cp "$ROOT/review_vote_state.json" "$D/review_vote_state.json"; then
+    RV_STATE=(review_vote_state.json)
+  fi
   # Intake (tools/merger_intake.sh): heads whose reviews gave up their record; the file exists only when there are any
   # (so with the switch off the checkpoint is the same as without it).
   INTAKE_OFF=()
   if declare -F intake_off_save >/dev/null; then intake_off_save "$D" || :; fi
   [[ ! -s "$D/intake-off.tsv" ]] || INTAKE_OFF=(intake-off.tsv)
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}"; do
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${RV_STATE[@]}"; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 1
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
   # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
@@ -731,6 +737,10 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   if grep -Fqx intake-off.tsv <<< "$files" && declare -F intake_off_load >/dev/null; then
     $G show "$ref:intake-off.tsv" > "$D/intake-off.tsv" && intake_off_load "$D/intake-off.tsv" ||
       echo "merger: intake markers not restored" >&2
+  fi
+  if grep -Fqx review_vote_state.json <<< "$files"; then
+    $G show "$ref:review_vote_state.json" > "$D/review_vote_state.json" &&
+      mv "$D/review_vote_state.json" "$ROOT/review_vote_state.json" || echo "merger: review-vote state not restored" >&2
   fi
   if [[ -s "$D/writer-receipt.cursor" ]]; then
     mv "$D/writer-receipt.cursor" "$ROOT/writer-receipt.cursor" || return 1
@@ -1027,6 +1037,17 @@ main_from_slots() {  # $1 the new repository, $2 base's main, $3 the live main
         timeout 60 git pack-objects -q "$dir/objects/pack/pack" ) > /dev/null 2>&1 || return 1
   printf '%s\n' "$sha" >> "$dir/shallow" && git --git-dir="$dir" update-ref refs/heads/main "$sha" && : > "$dir/from-slot"
 }
+# The live main through REST, in the same place (tools/api_objects.py), while GitHub refuses Git's read of it and the
+# switch of the group leaders' own reads is on (tools/thin_heads.sh rest_on).
+main_from_rest() {  # $1 the new repository, $2 base's main, $3 the live main
+  local mode="" d
+  local -a slots=()
+  [[ $3 =~ ^[0-9a-f]{40}$ && ! -e $ROOT/budget_low ]] && { read -r mode < "$ROOT/base/.github/merger-rest-objects"; } 2>/dev/null &&
+    [[ ${mode,,} == on || ${mode,,} == query ]] || return 1
+  for d in "$ROOT"/base_*/.git; do [[ ! -d $d/objects || -e $d/objects/info/alternates ]] || slots+=("$d"); done
+  ( cd "$1" && timeout -k 2 65 python3 -I "$ROOT/base/tools/api_objects.py" main "$1" "$2" "$3" 60 "$ROOT/base/.git" "${slots[@]}" ) &&
+    printf '%s\n' "$3" >> "$1/shallow" && git --git-dir="$1" update-ref refs/heads/main "$3" && : > "$1/from-rest"
+}
 main_prefetch_fetch() {  # $1 an empty directory, $2 the live main when GitHub's API named it; runs in the background
   local dir=$1 head objects config url shallow limit=${MERGER_MAIN_PREFETCH_SECONDS:-600} t end
   [[ $limit =~ ^[1-9][0-9]{1,3}$ ]] || limit=600
@@ -1046,6 +1067,7 @@ main_prefetch_fetch() {  # $1 an empty directory, $2 the live main when GitHub's
   for (( t = 1; ; t++ )); do
     ! timeout -k 10 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$dir" -c include.path="$config" -c gc.auto=0 \
       -c core.alternateRefsCommand=true fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2> "$dir/why" || return 0
+    (( t > 1 )) || ! main_from_rest "$dir" "$head" "${2:-}" || return 0
     (( t < 5 && end - SECONDS > t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} + 30 )) || return 1
     sleep "$(( t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} ))"
   done
@@ -1066,6 +1088,7 @@ main_prefetch() {
     if (( rc == 0 )); then
       MAIN_PREFETCHED=$MAIN_PREFETCH_DIR MAIN_PREFETCHED_AT=$MAIN_PREFETCH_AT
       [[ ! -e $MAIN_PREFETCHED/from-slot ]] || from=" from a slot"
+      [[ ! -e $MAIN_PREFETCHED/from-rest ]] || from=" through REST"
       echo "$(date -u +%H:%M:%S) refresh: main read in the background in $(( NOW - MAIN_PREFETCH_AT ))s$from" >> "$ROOT/merger_out.txt"
       return 0
     fi

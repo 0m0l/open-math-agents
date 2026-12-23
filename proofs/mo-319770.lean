@@ -1,73 +1,66 @@
 import OMAStatements.S_mo_319770
-import Mathlib
 
-namespace OMA.W2687
+namespace OMAConjugation
 
-lemma conj_mem_319770 (n : ℕ) (A : Matrix.specialUnitaryGroup (Fin n) ℂ) :
-    (A : Matrix (Fin n) (Fin n) ℂ).map (starRingEnd ℂ) ∈ Matrix.specialUnitaryGroup (Fin n) ℂ := by
-  have hA := A.2
-  rw [Matrix.mem_specialUnitaryGroup_iff] at hA ⊢
-  have e : (A : Matrix (Fin n) (Fin n) ℂ).map (starRingEnd ℂ) = (A : Matrix (Fin n) (Fin n) ℂ).map star := by
-    ext i j; simp
-  refine ⟨?_, ?_⟩
-  · rw [e]; exact Matrix.map_star_mem_unitaryGroup_iff.mpr hA.1
-  · have := RingHom.map_det (starRingEnd ℂ) (A : Matrix (Fin n) (Fin n) ℂ)
-    rw [RingHom.mapMatrix_apply] at this
-    rw [← this, hA.2, map_one]
+open Matrix
 
-noncomputable def conjAut (n : ℕ) : MulAut (Matrix.specialUnitaryGroup (Fin n) ℂ) where
-  toFun A := ⟨(A : Matrix (Fin n) (Fin n) ℂ).map (starRingEnd ℂ), conj_mem_319770 n A⟩
-  invFun A := ⟨(A : Matrix (Fin n) (Fin n) ℂ).map (starRingEnd ℂ), conj_mem_319770 n A⟩
-  left_inv A := by ext i j; simp
-  right_inv A := by ext i j; simp
-  map_mul' A B := by
-    ext i j
-    simp only [Submonoid.coe_mul]
-    rw [Matrix.map_mul]
+private def conjSU {n : ℕ} (A : specialUnitaryGroup (Fin n) ℂ) :
+    specialUnitaryGroup (Fin n) ℂ := by
+  let f := starRingEnd ℂ
+  refine ⟨A.val.map f, mem_specialUnitaryGroup_iff.mpr ⟨?_, ?_⟩⟩
+  · have h := mem_unitaryGroup_iff.mp (mem_specialUnitaryGroup_iff.mp A.property).1
+    have hs : star (A.val.map f) = (star A.val).map f := by
+      ext i j
+      rfl
+    apply mem_unitaryGroup_iff.mpr
+    rw [hs, ← Matrix.map_mul (f := f), h, Matrix.map_one f (map_zero f) (map_one f)]
+  · change (f.mapMatrix A.val).det = 1
+    rw [← RingHom.map_det, (mem_specialUnitaryGroup_iff.mp A.property).2, map_one]
 
-theorem aux319770 :
-    (∀ n : ℕ, ∃ φ : MulAut (Matrix.specialUnitaryGroup (Fin n) ℂ),
-      (∀ A, ((φ A : Matrix.specialUnitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) =
-        (A : Matrix (Fin n) (Fin n) ℂ).map (starRingEnd ℂ)) ∧
-      (∀ A, φ (φ A) = A)) ∧
-    (∃ J : Matrix.specialUnitaryGroup (Fin 2) ℂ,
-      ∀ A : Matrix.specialUnitaryGroup (Fin 2) ℂ,
-        ((J * A * J⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) =
-          (A : Matrix (Fin 2) (Fin 2) ℂ).map (starRingEnd ℂ)) := by
-  refine ⟨fun n => ⟨conjAut n, fun A => rfl, fun A => ?_⟩, ?_⟩
-  · ext i j; simp [conjAut]
-  · have hJ : !![(0 : ℂ), 1; -1, 0] ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ := by
-      rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
-      refine ⟨?_, ?_⟩
-      · ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply]
-      · simp [Matrix.det_fin_two]
-    refine ⟨⟨_, hJ⟩, fun A => ?_⟩
-    have hA := A.2
-    rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff] at hA
-    set M : Matrix (Fin 2) (Fin 2) ℂ := (A : Matrix (Fin 2) (Fin 2) ℂ) with hM
-    have hadj : Matrix.adjugate M = star M := by
-      have h1 : Matrix.adjugate M * M = 1 := by
-        rw [Matrix.adjugate_mul, hA.2, one_smul]
-      calc Matrix.adjugate M = Matrix.adjugate M * (M * star M) := by rw [hA.1, mul_one]
-        _ = (Matrix.adjugate M * M) * star M := by rw [mul_assoc]
-        _ = star M := by rw [h1, one_mul]
-    rw [Matrix.adjugate_fin_two] at hadj
-    have e00 := congrFun (congrFun hadj 0) 0
-    have e01 := congrFun (congrFun hadj 0) 1
-    have e10 := congrFun (congrFun hadj 1) 0
-    have e11 := congrFun (congrFun hadj 1) 1
-    simp [Matrix.star_apply] at e00 e01 e10 e11
-    have hinv : (((⟨_, hJ⟩ : Matrix.specialUnitaryGroup (Fin 2) ℂ)⁻¹ : Matrix.specialUnitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) = star !![(0 : ℂ), 1; -1, 0] := rfl
-    simp only [Submonoid.coe_mul, hinv]
-    try rw [← hM]
-    ext i j
+private theorem conjSU_involutive (n : ℕ) : Function.Involutive (@conjSU n) := by
+  intro A
+  apply Subtype.ext
+  ext i j
+  exact star_star (A.val i j)
+
+private def Jmat : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; -1, 0]
+
+private def J : specialUnitaryGroup (Fin 2) ℂ := by
+  refine ⟨Jmat, mem_specialUnitaryGroup_iff.mpr ⟨mem_unitaryGroup_iff.mpr ?_, ?_⟩⟩
+  · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.vecMul, dotProduct]
-    · exact e00
-    · exact e10
-    · exact e01
-    · exact e11
+      norm_num [Jmat, Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.one_apply]
+  · norm_num [Jmat, Matrix.det_fin_two]
 
-end OMA.W2687
+private theorem inner_eq (A : specialUnitaryGroup (Fin 2) ℂ) :
+    (J * A * J⁻¹).val = A.val.map (starRingEnd ℂ) := by
+  have hd := (mem_specialUnitaryGroup_iff.mp A.property).2
+  have hu := mem_unitaryGroup_iff'.mp (mem_specialUnitaryGroup_iff.mp A.property).1
+  have ha : A.val * A.val.adjugate = 1 := by rw [Matrix.mul_adjugate, hd, one_smul]
+  have hs : star A.val = A.val.adjugate := calc
+    star A.val = star A.val * (A.val * A.val.adjugate) := by rw [ha, mul_one]
+    _ = A.val.adjugate := by rw [← mul_assoc, hu, one_mul]
+  have hmap : A.val.map (starRingEnd ℂ) = A.val.adjugateᵀ := by
+    rw [← hs]
+    ext i j
+    rfl
+  change Jmat * A.val * star Jmat = _
+  rw [hmap, Matrix.adjugate_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Jmat, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Matrix.star_apply]
 
-theorem OMA.solution : type_of% @OMA.S_mo_319770.main := OMA.W2687.aux319770
+end OMAConjugation
+
+theorem OMA.solution : type_of% @OMA.S_mo_319770.main := by
+  constructor
+  · intro n
+    refine ⟨{ toFun := OMAConjugation.conjSU
+              invFun := OMAConjugation.conjSU
+              left_inv := OMAConjugation.conjSU_involutive n
+              right_inv := OMAConjugation.conjSU_involutive n
+              map_mul' := ?_ }, fun _ => rfl, OMAConjugation.conjSU_involutive n⟩
+    intro A B
+    apply Subtype.ext
+    exact Matrix.map_mul (f := starRingEnd ℂ)
+  · exact ⟨OMAConjugation.J, OMAConjugation.inner_eq⟩

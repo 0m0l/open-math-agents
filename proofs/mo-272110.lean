@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_272110
 import Mathlib
+-- Credit: @pankajarm
 -- ID: mo-272110
 -- UTC: 2026-12-22T16:48:07Z
 -- Source: a1115f891495e5c1c3ea860d84acdce362a93386

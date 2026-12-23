@@ -7,7 +7,8 @@ W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 cd "$W"
 # the two writers, as defined in git_merge.sh
 eval "$(sed -n '/^gm_tick() {/,/^}/p;/^gm_count() {/,/^}/p' "$ROOT/tools/git_merge.sh")"
-declare -F gm_tick >/dev/null && declare -F gm_count >/dev/null
+declare -F gm_tick >/dev/null
+declare -F gm_count >/dev/null
 # unset: no file, no error
 unset OMA_GM_TICKS; gm_tick gmqueued; gm_count gmres OK; [[ ! -e gm_ticks ]]
 # unwritable: no error, nothing on stderr
@@ -48,7 +49,8 @@ printf '%s\n' 'gmqueued 1797460100' '#gmres OK' > gm_ticks
 printf '%s\n' 'gmheadfetch 1797460050' >> gm_ticks
 exit 1
 EOS
-out=$(bash run.sh 2>/dev/null || :)
+rc=0; out=$(bash run.sh) || rc=$?
+[[ $rc == 1 ]] || { echo "exiting run returned $rc, expected 1" >&2; exit 1; }
 [[ $out == *"Tphases=pr=0 gmqueued=100 gmheadfetch=50 end=1"* ]] || { echo "exiting run lost ticks: $out" >&2; exit 1; }
 # every tick site is in place
 for name in gmheadok gmheadfetch gmheadgot gmfilelock gmqueued gmlead gmleadrefs gmleadfetch gmleadpushed gmresult \
@@ -70,17 +72,27 @@ G=mockgit PR=7 pool_allowed=1
 mockgit() {
   echo "$*" >> calls; local n; n=$(wc -l < calls)
   (( n > REFUSALS )) && return 0
-  echo "$ANSWER" >&2; return 128
+  printf '%s\n' "$ANSWER" "attempt $n" >&2; return 128
 }
 sleep() { echo "$1" >> waits; }
-try() { rm -f calls waits gm_ticks out.txt; rc=0; fetch_head 2> out.txt || rc=$?; n=$(wc -l < calls); }
+try() { rm -f calls waits gm_ticks; rc=0; fetch_head > fetch.out 2> out.txt || rc=$?; n=$(wc -l < calls); }
 R429="error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429"
-want() { [[ "$rc $n" == "$1" ]] || { echo "fetch_head: $2: rc and tries '$rc $n', expected '$1'" >&2; exit 1; }; }
+want() {
+  [[ "$rc $n" == "$1" ]] || { echo "fetch_head: $2: rc and tries '$rc $n', expected '$1'" >&2; exit 1; }
+  # verdict_one.sh reads the merge commit ID from stdout.
+  [[ ! -s fetch.out ]] || { echo "fetch_head: $2: unexpected stdout" >&2; cat fetch.out >&2; exit 1; }
+  if (( rc )); then
+    printf '%s\n' "$ANSWER" "attempt $n" | cmp - out.txt
+  elif (( n > 1 )); then
+    # A recovered fetch reports only the retry count, never the transient error.
+    printf 'head fetch: refused %d times, then read\n' "$(( n - 1 ))" | cmp - out.txt
+  fi
+}
 REFUSALS=0 ANSWER=$R429; try; want "0 1" "read at once"; [[ ! -e waits && ! -s out.txt && ! -e gm_ticks ]]
 grep -qxF "fetch -q --no-tags --depth 1 origin refs/pull/7/head" calls
-REFUSALS=3; try; want "0 4" "three refusals"; ! grep -qE '429|cannot fetch' out.txt; grep -qx '#gmheadtries 4' gm_ticks
+REFUSALS=3; try; want "0 4" "three refusals"; grep -qx '#gmheadtries 4' gm_ticks
 i=0; while read -r w; do i=$(( i + 1 )); (( w >= 10 * i && w < 10 * i + 10 )); done < waits; [[ $i == 3 ]]
-REFUSALS=99; try; want "1 5" "always refused"; grep -q 429 out.txt; [[ $(wc -l < waits) == 4 && ! -e gm_fetch.err ]]
+REFUSALS=99; try; want "1 5" "always refused"; [[ $(wc -l < waits) == 4 && ! -e gm_fetch.err ]]
 for ANSWER in "fatal: unable to access 'https://github.com/x/': The requested URL returned error: 503" \
               "remote: This request was rate-limited due to too many requests." "fatal: early EOF"; do
   REFUSALS=1; try; want "0 2" "$ANSWER"

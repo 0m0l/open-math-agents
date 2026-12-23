@@ -14,18 +14,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_68486.main := by
     have append_rows (qs : List (Perm b)) (p : Perm b) :
         rows base (qs ++ [p]) = rows base qs ++ block base p := by
       simp [rows, append_assoc]
+    simp only [search, mem_biUnion, mem_image, Finset.mem_filter, Finset.mem_univ, true_and, ih]
     constructor
-    · intro h
-      obtain ⟨qs, hqs, h⟩ := mem_biUnion.mp h
-      obtain ⟨p, hp, rfl⟩ := mem_image.mp h
-      obtain ⟨hlen, hprev⟩ := (ih qs).mp hqs
-      obtain ⟨hblock, hcross⟩ := (mem_filter.mp hp).2
-      exact ⟨by simp [hlen], by rw [append_rows, pairwise_append]; exact ⟨hprev, hblock, hcross⟩⟩
+    · rintro ⟨qs, ⟨hlen, hprev⟩, p, hp, rfl⟩
+      exact ⟨by simp [hlen], by rw [append_rows, pairwise_append]; exact ⟨hprev, hp⟩⟩
     · rintro ⟨hlen, hvalid⟩
       induction ps using reverseRecOn with
       | nil => simp at hlen
       | append_singleton qs p _ =>
         rw [append_rows, pairwise_append] at hvalid
-        apply mem_biUnion.mpr
-        refine ⟨qs, (ih qs).mpr ⟨by simpa using hlen, hvalid.1⟩, ?_⟩
-        exact mem_image.mpr ⟨p, mem_filter.mpr ⟨mem_univ _, hvalid.2⟩, rfl⟩
+        exact ⟨qs, ⟨by simpa using hlen, hvalid.1⟩, p, hvalid.2, rfl⟩

@@ -8,7 +8,7 @@ ROOT_REPO=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*"; [[ ! -s $T/root/merger_out.txt ]] || tail -5 "$T/root/merger_out.txt"; exit 1; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-for f in refresh main_prefetch_on main_from_slots main_prefetch_fetch main_prefetch_drop main_prefetch dispatcher_refresh; do
+for f in refresh main_prefetch_on main_from_slots main_from_rest main_prefetch_fetch main_prefetch_drop main_prefetch dispatcher_refresh; do
   awk "/^$f\\(\\) \\{/,/^\\}/" "$ROOT_REPO/tools/merger_loop.sh"
 done > "$T/fns.sh"
 cat >> "$T/fns.sh" <<'S'
@@ -40,6 +40,7 @@ S
 chmod +x "$T/bin/git"; export PATH="$T/bin:$PATH"; echo 0 > "$T/delay"; : > "$T/reads"
 reads() { wc -l < "$T/reads"; }
 source "$T/fns.sh"
+declare -F main_from_rest >/dev/null || fail "main_from_rest not found"
 REFRESH_RETRY_AT=0 REFRESH_SKIPPED=0 REFRESH_FAILS=0 REFRESH_YIELD=0 LAST_REFRESH=0
 MAIN_PREFETCH_PID="" MAIN_PREFETCH_DIR="" MAIN_PREFETCH_AT=0 MAIN_PREFETCHED="" MAIN_PREFETCHED_AT=0
 until_done() { for _ in $(seq 100); do NOW=$(date -u +%s); if dispatcher_refresh; then return 0; fi; [[ -n $MAIN_PREFETCH_PID$MAIN_PREFETCHED ]] || return 1; sleep 0.2; done; return 1; }
@@ -51,15 +52,17 @@ dispatcher_refresh || fail "first read"
 [[ $(git -C "$ROOT/base" rev-parse HEAD) == "$two" && -z $MAIN_PREFETCH_PID ]] || fail "the first read is refresh's own"
 echo "ok 1 the job's first read is made at once"
 
-three=$(advance three); echo 3 > "$T/delay"; NOW=$(date -u +%s); began=$NOW; t0=$SECONDS
+three=$(advance three); echo 3 > "$T/delay"; : > "$T/reads"; NOW=$(date -u +%s); began=$NOW; t0=$SECONDS
 if dispatcher_refresh; then fail "a slow read finished at once"; fi
 (( SECONDS - t0 <= 1 && REFRESH_RETRY_AT == NOW + 5 )) || fail "the dispatcher waited $(( SECONDS - t0 ))s"
+for _ in {1..100}; do [[ -s $T/reads ]] && break; sleep 0.1; done
+[[ -s $T/reads ]] || fail "background read never started"
 ( flock -n 7 ) 7>> "$ROOT/base.lock" || fail "base.lock held during the read"
 [[ $(git -C "$ROOT/base" rev-parse HEAD) == "$two" ]] || fail "base moved early"
-sleep 2; until_done || fail "background read not used"
+until_done || fail "background read not used"
 [[ $(git -C "$ROOT/base" rev-parse HEAD) == "$three" && $(cat "$ROOT/base/a") == three ]] || fail "base not at the main read"
 git -C "$ROOT/base" fsck --connectivity-only > /dev/null 2>&1 || fail "base borrows objects that are gone"
-read -r at sha < "$ROOT/base_refreshed_at"; [[ $sha == "$three" ]] && (( at - began <= 1 )) || fail "stamp $at, the read began at $began"
+read -r at sha < "$ROOT/base_refreshed_at"; [[ $sha == "$three" && $at == "$began" ]] || fail "stamp $at, the read began at $began"
 [[ $(left) == 0 ]] || fail "directory left"
 echo "ok 2 slow read: dispatcher and lock free, base moved after it, stamped when it began"
 
@@ -68,21 +71,36 @@ n=$(reads); NOW=$(date -u +%s); dispatcher_refresh || fail "unchanged main"
 echo "ok 3 unchanged main: no read"
 
 four=$(advance four); echo 0 > "$T/delay"; : > "$T/broken"; before=$LAST_REFRESH; n=$(reads)
+echo "1 $three" > "$ROOT/base_refreshed_at"   # a rewrite must be visible even within the same second
 if until_done; then fail "a failed read counted as a refresh"; fi
 (( $(reads) - n == 5 )) || fail "a refused read was asked $(( $(reads) - n )) times, not 5"
 (( REFRESH_FAILS == 1 && REFRESH_RETRY_AT >= NOW + 30 && LAST_REFRESH == before )) || fail "backoff $REFRESH_FAILS"
 [[ $(left) == 0 && $(git -C "$ROOT/base" rev-parse HEAD) == "$three" ]] || fail "failed read left something"
+[[ $(cat "$ROOT/base_refreshed_at") == "1 $three" ]] || fail "failed read changed the stamp"
 rm "$T/broken"; until_done || fail "no recovery"; (( REFRESH_FAILS == 0 )) || fail "failures not reset"
 [[ $(git -C "$ROOT/base" rev-parse HEAD) == "$four" ]] || fail "base not at four"
 grep -qE 'background read of main failed \(exit 1: error: 429,unable to\), retried in 30s' "$ROOT/merger_out.txt" && ! grep -q secret "$ROOT/merger_out.txt" ||
   fail "why it failed is not in the log"
 echo "ok 4 failed read: backoff, its reason logged, then recovery"
 
-echo 1 > "$T/delay"; : > "$T/broken"; : > "$T/reads"; five=$(advance five)
-MERGER_MAIN_PREFETCH_SECONDS=10; NOW=$(date -u +%s); dispatcher_refresh || :; rm "$T/broken"; until_done || until_done || fail "five"
-exec 8>> "$ROOT/base.lock"; six=$(advance six); echo 0 > "$T/delay"; NOW=$(date -u +%s); dispatcher_refresh || :; sleep 1.5; flock -s 8
-NOW=$(date -u +%s); if dispatcher_refresh; then fail "refreshed under a held lock"; fi
-[[ -n $MAIN_PREFETCHED ]] || fail "read dropped while the lock was busy"
+# A short budget leaves no room for a second attempt.
+MERGER_MAIN_PREFETCH_SECONDS=10; : > "$T/broken"; : > "$T/reads"; five=$(advance five)
+if until_done; then fail "short refused read counted as a refresh"; fi
+(( $(reads) == 1 && REFRESH_FAILS == 1 )) || fail "short read was not tried exactly once"
+rm "$T/broken"; until_done || fail "five"
+[[ $(git -C "$ROOT/base" rev-parse HEAD) == "$five" ]] || fail "base not at five"
+six=$(advance six); echo 0 > "$T/delay"; NOW=$(date -u +%s)
+if dispatcher_refresh; then fail "six was not prefetched"; fi
+# A slow fetch can still be in flight. Let the dispatcher collect it with the lock held.
+exec 8>> "$ROOT/base.lock"; flock -s -w 5 8 || fail "could not hold base.lock"
+for _ in {1..100}; do
+  NOW=$(date -u +%s)
+  if dispatcher_refresh; then fail "refreshed under a held lock"; fi
+  [[ -n $MAIN_PREFETCH_PID ]] || break
+  sleep 0.1
+done
+[[ -z $MAIN_PREFETCH_PID ]] || fail "background read did not finish"
+[[ -n $MAIN_PREFETCHED && $REFRESH_SKIPPED == 1 ]] || fail "read dropped while the lock was busy"
 n=$(reads); exec 8>&-; until_done || fail "kept read not used"
 [[ $(reads) == "$n" && $(git -C "$ROOT/base" rev-parse HEAD) == "$six" ]] || fail "read again"
 echo "ok 5 busy lock: the read is kept for the next try"

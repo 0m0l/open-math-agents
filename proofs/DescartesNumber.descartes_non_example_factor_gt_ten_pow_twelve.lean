@@ -44,11 +44,9 @@ decreasing_by all_goals omega
 private def passesTrialProduct (p : ℕ) : Bool :=
   (p < 2) || (p.minFac != p) || (trialProduct % p == 0)
 
-private theorem trial_certificate : check passesTrialProduct 0 1001 = true := by decide +kernel
-
 private theorem prime_dvd_trialProduct (p : ℕ) (hp : p.Prime) (hle : p ≤ 1000) :
     p ∣ trialProduct := by
-  have hc := check_sound _ 0 1001 trial_certificate (Nat.zero_le p) (by omega)
+  have hc := check_sound _ 0 1001 (by decide +kernel : check passesTrialProduct 0 1001 = true) (Nat.zero_le p) (by omega)
   have hn : ¬ p < 2 := Nat.not_lt_of_ge hp.two_le
   simpa [passesTrialProduct,hn,hp.minFac_eq, Nat.dvd_iff_mod_eq_zero] using hc
 
@@ -245,8 +243,6 @@ private def checkMasks : List ℕ → ℕ → ℕ → Bool
   | [], P, D => admissible P D 0 && admissible P D 1 && admissible P D 2 && admissible P D 3
   | p::ps, P, D => checkMasks ps P D && checkMasks ps (P*p) (D*(p-1))
 
-private theorem mask_certificate : checkMasks smallPrimes 1 1 = true := by decide +kernel
-
 private theorem mask_sound (ps : List ℕ) (P D : ℕ) (hnd : ps.Nodup)
     (h : checkMasks ps P D = true) (S : Finset ℕ) (hS : S ⊆ ps.toFinset)
     (k : ℕ) (hk : k ≤ 3) : admissible (P * ∏ p ∈ S,p) (D * ∏ p ∈ S,(p-1)) k = true := by
@@ -348,7 +344,7 @@ private theorem prune {r : ℕ} (hr : Odd r) (hle : r ≤ 1000000)
       _ = (5*(∏ p ∈ S,p))*((∏ p ∈ T,p)*31^T.card) := by ring
       _ ≤ (5*(∏ p ∈ S,p))*((∏ p ∈ T,(p-1))*32^T.card) := Nat.mul_le_mul_left _ hq
       _ = _ := by ring
-  have hcert := mask_sound smallPrimes 1 1 (by decide) mask_certificate S hS T.card hk
+  have hcert := mask_sound smallPrimes 1 1 (by decide) (by decide +kernel) S hS T.card hk
   simp only [one_mul,admissible,decide_eq_true hPbound,decide_eq_true hineq,
     Bool.true_and,Bool.not_true,Bool.false_or,List.any_eq_true,
     beq_iff_eq,← Nat.dvd_iff_mod_eq_zero] at hcert
@@ -414,54 +410,12 @@ theorem lower_of_checked
 private def ok (c : ℕ × ℕ) : Bool :=
   check (fun i => decide (1000000 < c.1*(2*i+1)) || passes (c.1*(2*i+1))) (2048*c.2) 2048
 
-private theorem t0 : ok (15,0) = true := by decide +kernel
-private theorem t1 : ok (15,1) = true := by decide +kernel
-private theorem t2 : ok (15,2) = true := by decide +kernel
-private theorem t3 : ok (15,3) = true := by decide +kernel
-private theorem t4 : ok (15,4) = true := by decide +kernel
-private theorem t5 : ok (15,5) = true := by decide +kernel
-private theorem t6 : ok (15,6) = true := by decide +kernel
-private theorem t7 : ok (15,7) = true := by decide +kernel
-private theorem t8 : ok (15,8) = true := by decide +kernel
-private theorem t9 : ok (15,9) = true := by decide +kernel
-private theorem t10 : ok (15,10) = true := by decide +kernel
-private theorem t11 : ok (15,11) = true := by decide +kernel
-private theorem t12 : ok (15,12) = true := by decide +kernel
-private theorem t13 : ok (15,13) = true := by decide +kernel
-private theorem t14 : ok (15,14) = true := by decide +kernel
-private theorem t15 : ok (15,15) = true := by decide +kernel
-private theorem t16 : ok (15,16) = true := by decide +kernel
-private theorem t17 : ok (21,0) = true := by decide +kernel
-private theorem t18 : ok (21,1) = true := by decide +kernel
-private theorem t19 : ok (21,2) = true := by decide +kernel
-private theorem t20 : ok (21,3) = true := by decide +kernel
-private theorem t21 : ok (21,4) = true := by decide +kernel
-private theorem t22 : ok (21,5) = true := by decide +kernel
-private theorem t23 : ok (21,6) = true := by decide +kernel
-private theorem t24 : ok (21,7) = true := by decide +kernel
-private theorem t25 : ok (21,8) = true := by decide +kernel
-private theorem t26 : ok (21,9) = true := by decide +kernel
-private theorem t27 : ok (21,10) = true := by decide +kernel
-private theorem t28 : ok (21,11) = true := by decide +kernel
-private theorem t29 : ok (429,0) = true := by decide +kernel
-private theorem t30 : ok (561,0) = true := by decide +kernel
-private theorem t31 : ok (663,0) = true := by decide +kernel
-private theorem t32 : ok (85085,0) = true := by decide +kernel
-private theorem t33 : ok (627,0) = true := by decide +kernel
-private theorem t34 : ok (741,0) = true := by decide +kernel
-private theorem t35 : ok (95095,0) = true := by decide +kernel
-private theorem t36 : ok (759,0) = true := by decide +kernel
-private theorem t37 : ok (897,0) = true := by decide +kernel
-private theorem t38 : ok (115115,0) = true := by decide +kernel
-private theorem t39 : ok (22287,0) = true := by decide +kernel
-private theorem t40 : ok (957,0) = true := by decide +kernel
-private theorem t41 : ok (871131,0) = true := by decide +kernel
-
 private def C : List (ℕ × ℕ) := [(15,0),(15,1),(15,2),(15,3),(15,4),(15,5),(15,6),(15,7),(15,8),(15,9),(15,10),(15,11),(15,12),(15,13),(15,14),(15,15),(15,16),(21,0),(21,1),(21,2),(21,3),(21,4),(21,5),(21,6),(21,7),(21,8),(21,9),(21,10),(21,11),(429,0),(561,0),(663,0),(85085,0),(627,0),(741,0),(95095,0),(759,0),(897,0),(115115,0),(22287,0),(957,0),(871131,0)]
 
+set_option maxHeartbeats 0 in
 private theorem allC : ∀ c ∈ C, ok c = true := by
   simp only [C, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-  exact ⟨t0,t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15,t16,t17,t18,t19,t20,t21,t22,t23,t24,t25,t26,t27,t28,t29,t30,t31,t32,t33,t34,t35,t36,t37,t38,t39,t40,t41⟩
+  exact ⟨(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel),(by decide +kernel)⟩
 
 private theorem inC : ∀ b ∈ searchBases, 0 < b ∧ ∀ k ≤ 1000000/b/4096, (b,k) ∈ C := by decide +kernel
 

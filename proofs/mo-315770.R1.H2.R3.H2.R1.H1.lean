@@ -109,7 +109,7 @@ variable {P Q T i j k : ℕ} {l m n e f g : Bool}
 lemma box (w : ℤ)
     (test : (1 < P ∧ 1 < Q ∧ 1 < T) ∧
       (w:ℚ) < F P Q T (if l then i else 0) (if m then j else 0) (if n then k else 0) ∧
-      F P Q T i j k + U P i e * U Q j f * U T k g - R P i * R Q j * R T k < (w:ℚ)+1) :
+      F P Q T i j k + U P i e * U Q j f * U T k g - R P i * R Q j * R T k < (w:ℚ)+1 := by decide +kernel) :
     Safe P Q T i j k l m n e f g := by
   rintro p q r a b c _ _ _ _ _ hp hq hr ha hb hc z hz
   obtain ⟨⟨hP,hQ,hT⟩,lo,up⟩ := test
@@ -315,57 +315,57 @@ private theorem gap271 : Gap 271 277 := by
   intro x hx h; by_contra! hlt; interval_cases x <;> norm_num at hx
 
 private theorem b0 : Safe 2 3 5 1 1 1 true true false true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1 : Safe 2 3 5 2 1 1 true true true true true true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b2 : Safe 2 3 5 2 1 2 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b3 : Safe 2 3 5 2 1 1 true true true true true false :=
   splitk b1 b2
 private theorem b4 : Safe 2 3 5 2 2 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b5 : Safe 2 3 5 2 1 1 true true true true false false :=
   splitj b3 b4
 private theorem b6 : Safe 2 3 5 3 1 1 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b7 : Safe 2 3 5 2 1 1 true true true false false false :=
   spliti b5 b6
 private theorem b8 : Safe 2 3 7 2 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b9 : Safe 2 3 7 2 2 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b10 : Safe 2 3 7 2 1 1 true true true true false false :=
   splitj b8 b9
 private theorem b11 : Safe 2 3 7 3 1 1 true true true true true true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b12 : Safe 2 3 7 3 1 2 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b13 : Safe 2 3 7 3 1 1 true true true true true false :=
   splitk b11 b12
 private theorem b14 : Safe 2 3 7 4 1 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b15 : Safe 2 3 7 3 1 1 true true true false true false :=
   spliti b13 b14
 private theorem b16 : Safe 2 3 7 3 2 1 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b17 : Safe 2 3 7 3 1 1 true true true false false false :=
   splitj b15 b16
 private theorem b18 : Safe 2 3 7 2 1 1 true true true false false false :=
   spliti b10 b17
 private theorem b19 : Safe 2 3 11 2 1 1 true true false true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b20 : Safe 2 3 11 2 2 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b21 : Safe 2 3 11 2 3 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b22 : Safe 2 3 11 2 4 1 true true true true true true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b23 : Safe 2 3 11 2 5 1 true true true true false true :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b24 : Safe 2 3 11 2 4 1 true true true true false true :=
   splitj b22 b23
 private theorem b25 : Safe 2 3 11 2 4 2 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b26 : Safe 2 3 11 2 4 1 true true true true false false :=
   splitk b24 b25
 private theorem b27 : Safe 2 3 11 2 3 1 true true true true false false :=
@@ -373,35 +373,35 @@ private theorem b27 : Safe 2 3 11 2 3 1 true true true true false false :=
 private theorem b28 : Safe 2 3 11 2 2 1 true true true true false false :=
   splitj b20 b27
 private theorem b29 : Safe 2 3 13 2 2 1 true true false true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b30 : Safe 2 3 11 2 2 1 true true false true false false :=
   splitT 13 gap11 b28 b29
 private theorem b31 : Safe 2 3 11 2 1 1 true true false true false false :=
   splitj b19 b30
 private theorem b32 : Safe 2 3 11 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b33 : Safe 2 3 11 4 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b34 : Safe 2 3 11 5 1 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b35 : Safe 2 3 11 4 1 1 true true true false true false :=
   spliti b33 b34
 private theorem b36 : Safe 2 3 11 3 1 1 true true true false true false :=
   spliti b32 b35
 private theorem b37 : Safe 2 3 13 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b38 : Safe 2 3 13 4 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b39 : Safe 2 3 13 5 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b40 : Safe 2 3 13 6 1 1 true true true true true true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b41 : Safe 2 3 13 6 1 2 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b42 : Safe 2 3 13 6 1 1 true true true true true false :=
   splitk b40 b41
 private theorem b43 : Safe 2 3 13 7 1 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b44 : Safe 2 3 13 6 1 1 true true true false true false :=
   spliti b42 b43
 private theorem b45 : Safe 2 3 13 5 1 1 true true true false true false :=
@@ -411,71 +411,71 @@ private theorem b46 : Safe 2 3 13 4 1 1 true true true false true false :=
 private theorem b47 : Safe 2 3 13 3 1 1 true true true false true false :=
   spliti b37 b46
 private theorem b48 : Safe 2 3 17 3 1 1 true true false false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b49 : Safe 2 3 13 3 1 1 true true false false true false :=
   splitT 17 gap13 b47 b48
 private theorem b50 : Safe 2 3 11 3 1 1 true true false false true false :=
   splitT 13 gap11 b36 b49
 private theorem b51 : Safe 2 3 11 3 2 1 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b52 : Safe 2 3 13 3 2 1 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b53 : Safe 2 3 17 3 2 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b54 : Safe 2 3 19 3 2 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b55 : Safe 2 3 19 3 3 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b56 : Safe 2 3 19 3 2 1 true true true true false false :=
   splitj b54 b55
 private theorem b57 : Safe 2 3 23 3 2 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b58 : Safe 2 3 23 3 3 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b59 : Safe 2 3 23 3 2 1 true true true true false false :=
   splitj b57 b58
 private theorem b60 : Safe 2 3 29 3 2 1 true true false true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b61 : Safe 2 3 29 3 3 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b62 : Safe 2 3 31 3 3 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b63 : Safe 2 3 37 3 3 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b64 : Safe 2 3 37 3 4 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b65 : Safe 2 3 37 3 3 1 true true true true false false :=
   splitj b63 b64
 private theorem b66 : Safe 2 3 41 3 3 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b67 : Safe 2 3 41 3 4 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b68 : Safe 2 3 41 3 3 1 true true true true false false :=
   splitj b66 b67
 private theorem b69 : Safe 2 3 43 3 3 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b70 : Safe 2 3 43 3 4 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b71 : Safe 2 3 43 3 3 1 true true true true false false :=
   splitj b69 b70
 private theorem b72 : Safe 2 3 47 3 3 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b73 : Safe 2 3 47 3 4 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b74 : Safe 2 3 47 3 5 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b75 : Safe 2 3 47 3 4 1 true true true true false false :=
   splitj b73 b74
 private theorem b76 : Safe 2 3 47 3 3 1 true true true true false false :=
   splitj b72 b75
 private theorem b77 : Safe 2 3 53 3 3 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b78 : Safe 2 3 53 3 4 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b79 : Safe 2 3 53 3 5 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b80 : Safe 2 3 53 3 6 1 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b81 : Safe 2 3 53 3 5 1 true true true true false false :=
   splitj b79 b80
 private theorem b82 : Safe 2 3 53 3 4 1 true true true true false false :=
@@ -483,7 +483,7 @@ private theorem b82 : Safe 2 3 53 3 4 1 true true true true false false :=
 private theorem b83 : Safe 2 3 53 3 3 1 true true true true false false :=
   splitj b77 b82
 private theorem b84 : Safe 2 3 59 3 3 1 true true false true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b85 : Safe 2 3 53 3 3 1 true true false true false false :=
   splitT 59 gap53 b83 b84
 private theorem b86 : Safe 2 3 47 3 3 1 true true false true false false :=
@@ -507,67 +507,67 @@ private theorem b94 : Safe 2 3 19 3 2 1 true true false true false false :=
 private theorem b95 : Safe 2 3 17 3 2 1 true true false true false false :=
   splitT 19 gap17 b53 b94
 private theorem b96 : Safe 2 3 17 4 2 1 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b97 : Safe 2 3 19 4 2 1 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b98 : Safe 2 3 23 4 2 1 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b99 : Safe 2 3 29 4 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b100 : Safe 2 3 31 4 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b101 : Safe 2 3 37 4 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b102 : Safe 2 3 41 4 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b103 : Safe 2 3 43 4 2 1 true true false true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b104 : Safe 2 3 41 4 2 1 true true false true true false :=
   splitT 43 gap41 b102 b103
 private theorem b105 : Safe 2 3 37 4 2 1 true true false true true false :=
   splitT 41 gap37 b101 b104
 private theorem b106 : Safe 2 3 37 5 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b107 : Safe 2 3 41 5 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b108 : Safe 2 3 43 5 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b109 : Safe 2 3 47 5 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b110 : Safe 2 3 53 5 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b111 : Safe 2 3 59 5 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b112 : Safe 2 3 61 5 2 1 true true true false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b113 : Safe 2 3 67 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b114 : Safe 2 3 71 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b115 : Safe 2 3 73 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b116 : Safe 2 3 79 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b117 : Safe 2 3 83 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b118 : Safe 2 3 89 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b119 : Safe 2 3 97 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b120 : Safe 2 3 101 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b121 : Safe 2 3 103 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b122 : Safe 2 3 107 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b123 : Safe 2 3 109 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b124 : Safe 2 3 113 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b125 : Safe 2 3 127 5 2 1 true true true true true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b126 : Safe 2 3 131 5 2 1 true true false true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b127 : Safe 2 3 127 5 2 1 true true false true true false :=
   splitT 131 gap127 b125 b126
 private theorem b128 : Safe 2 3 113 5 2 1 true true false true true false :=
@@ -595,7 +595,7 @@ private theorem b138 : Safe 2 3 71 5 2 1 true true false true true false :=
 private theorem b139 : Safe 2 3 67 5 2 1 true true false true true false :=
   splitT 71 gap67 b113 b138
 private theorem b140 : Safe 2 3 67 6 2 1 true true false false true false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b141 : Safe 2 3 67 5 2 1 true true false false true false :=
   spliti b139 b140
 private theorem b142 : Safe 2 3 61 5 2 1 true true false false true false :=
@@ -619,7 +619,7 @@ private theorem b150 : Safe 2 3 31 4 2 1 true true false false true false :=
 private theorem b151 : Safe 2 3 29 4 2 1 true true false false true false :=
   splitT 31 gap29 b99 b150
 private theorem b152 : Safe 2 3 29 4 3 1 true true false false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b153 : Safe 2 3 29 4 2 1 true true false false false false :=
   splitj b151 b152
 private theorem b154 : Safe 2 3 23 4 2 1 true true false false false false :=
@@ -645,69 +645,69 @@ private theorem b163 : Safe 2 3 5 2 1 1 true true false false false false :=
 private theorem b164 : Safe 2 3 5 1 1 1 true true false false false false :=
   spliti b0 b163
 private theorem b165 : Safe 2 5 7 1 1 1 true true false true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b166 : Safe 2 7 11 1 1 1 true true false true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b167 : Safe 2 11 13 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b168 : Safe 2 11 17 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b169 : Safe 2 11 19 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b170 : Safe 2 11 23 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b171 : Safe 2 11 29 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b172 : Safe 2 11 31 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b173 : Safe 2 11 37 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b174 : Safe 2 11 41 1 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b175 : Safe 2 11 41 1 1 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b176 : Safe 2 11 41 1 1 1 true true true true true false :=
   splitk b174 b175
 private theorem b177 : Safe 2 11 41 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b178 : Safe 2 11 41 1 1 1 true true true true false false :=
   splitj b176 b177
 private theorem b179 : Safe 2 11 43 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b180 : Safe 2 11 43 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b181 : Safe 2 11 43 1 1 1 true true true true false false :=
   splitj b179 b180
 private theorem b182 : Safe 2 11 47 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b183 : Safe 2 11 47 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b184 : Safe 2 11 47 1 1 1 true true true true false false :=
   splitj b182 b183
 private theorem b185 : Safe 2 11 53 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b186 : Safe 2 11 53 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b187 : Safe 2 11 53 1 1 1 true true true true false false :=
   splitj b185 b186
 private theorem b188 : Safe 2 11 59 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b189 : Safe 2 11 59 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b190 : Safe 2 11 59 1 1 1 true true true true false false :=
   splitj b188 b189
 private theorem b191 : Safe 2 11 61 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b192 : Safe 2 11 61 1 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b193 : Safe 2 11 61 1 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b194 : Safe 2 11 61 1 2 1 true true true true false false :=
   splitj b192 b193
 private theorem b195 : Safe 2 11 61 1 1 1 true true true true false false :=
   splitj b191 b194
 private theorem b196 : Safe 2 11 67 1 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b197 : Safe 2 11 61 1 1 1 true true false true false false :=
   splitT 67 gap61 b195 b196
 private theorem b198 : Safe 2 11 59 1 1 1 true true false true false false :=
@@ -735,25 +735,25 @@ private theorem b208 : Safe 2 11 17 1 1 1 true true false true false false :=
 private theorem b209 : Safe 2 11 13 1 1 1 true true false true false false :=
   splitT 17 gap13 b167 b208
 private theorem b210 : Safe 2 13 17 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b211 : Safe 2 13 19 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b212 : Safe 2 13 23 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b213 : Safe 2 13 29 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b214 : Safe 2 13 29 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b215 : Safe 2 13 29 1 1 1 true true true true false false :=
   splitj b213 b214
 private theorem b216 : Safe 2 13 31 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b217 : Safe 2 13 31 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b218 : Safe 2 13 31 1 1 1 true true true true false false :=
   splitj b216 b217
 private theorem b219 : Safe 2 13 37 1 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b220 : Safe 2 13 31 1 1 1 true true false true false false :=
   splitT 37 gap31 b218 b219
 private theorem b221 : Safe 2 13 29 1 1 1 true true false true false false :=
@@ -765,21 +765,21 @@ private theorem b223 : Safe 2 13 19 1 1 1 true true false true false false :=
 private theorem b224 : Safe 2 13 17 1 1 1 true true false true false false :=
   splitT 19 gap17 b210 b223
 private theorem b225 : Safe 2 17 19 1 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b226 : Safe 2 17 19 1 1 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b227 : Safe 2 17 19 1 1 1 true true true true true false :=
   splitk b225 b226
 private theorem b228 : Safe 2 17 19 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b229 : Safe 2 17 19 1 1 1 true true true true false false :=
   splitj b227 b228
 private theorem b230 : Safe 2 17 23 1 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b231 : Safe 2 17 19 1 1 1 true true false true false false :=
   splitT 23 gap19 b229 b230
 private theorem b232 : Safe 2 19 23 1 1 1 true false false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b233 : Safe 2 17 19 1 1 1 true false false true false false :=
   splitQ 19 gap17 23 gap19 b231 b232
 private theorem b234 : Safe 2 13 17 1 1 1 true false false true false false :=
@@ -791,37 +791,37 @@ private theorem b236 : Safe 2 7 11 1 1 1 true false false true false false :=
 private theorem b237 : Safe 2 5 7 1 1 1 true false false true false false :=
   splitQ 7 gap5 11 gap7 b165 b236
 private theorem b238 : Safe 2 5 7 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b239 : Safe 2 5 7 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b240 : Safe 2 5 7 4 1 1 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b241 : Safe 2 5 7 4 2 1 true true true true false true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b242 : Safe 2 5 7 4 2 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b243 : Safe 2 5 7 4 3 2 true true true true false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b244 : Safe 2 5 7 4 2 2 true true true true false false :=
   splitj b242 b243
 private theorem b245 : Safe 2 5 7 4 2 1 true true true true false false :=
   splitk b241 b244
 private theorem b246 : Safe 2 5 7 5 2 1 true true true true true true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b247 : Safe 2 5 7 5 3 1 true true true true true true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b248 : Safe 2 5 7 5 4 1 true true true true false true :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b249 : Safe 2 5 7 5 3 1 true true true true false true :=
   splitj b247 b248
 private theorem b250 : Safe 2 5 7 5 2 1 true true true true false true :=
   splitj b246 b249
 private theorem b251 : Safe 2 5 7 6 2 1 true true true false false true :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b252 : Safe 2 5 7 5 2 1 true true true false false true :=
   spliti b250 b251
 private theorem b253 : Safe 2 5 7 5 2 2 true true true false false false :=
-  box 2 (by decide +kernel)
+  box 2
 private theorem b254 : Safe 2 5 7 5 2 1 true true true false false false :=
   splitk b252 b253
 private theorem b255 : Safe 2 5 7 4 2 1 true true true false false false :=
@@ -833,11 +833,11 @@ private theorem b257 : Safe 2 5 7 3 1 1 true true true false false false :=
 private theorem b258 : Safe 2 5 7 2 1 1 true true true false false false :=
   spliti b238 b257
 private theorem b259 : Safe 2 5 11 2 1 1 true true false false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b260 : Safe 2 5 7 2 1 1 true true false false false false :=
   splitT 11 gap7 b258 b259
 private theorem b261 : Safe 2 7 11 2 1 1 true false false false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b262 : Safe 2 5 7 2 1 1 true false false false false false :=
   splitQ 7 gap5 11 gap7 b260 b261
 private theorem b263 : Safe 2 5 7 1 1 1 true false false false false false :=
@@ -845,43 +845,43 @@ private theorem b263 : Safe 2 5 7 1 1 1 true false false false false false :=
 private theorem b264 : Safe 2 3 5 1 1 1 true false false false false false :=
   splitQ 5 gap3 7 gap5 b164 b263
 private theorem b265 : Safe 3 5 7 1 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b266 : Safe 3 5 11 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b267 : Safe 3 5 13 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b268 : Safe 3 5 17 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b269 : Safe 3 5 19 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b270 : Safe 3 5 23 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b271 : Safe 3 5 29 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b272 : Safe 3 5 31 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b273 : Safe 3 5 37 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b274 : Safe 3 5 41 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b275 : Safe 3 5 43 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b276 : Safe 3 5 47 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b277 : Safe 3 5 53 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b278 : Safe 3 5 59 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b279 : Safe 3 5 61 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b280 : Safe 3 5 67 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b281 : Safe 3 5 71 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b282 : Safe 3 5 73 1 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b283 : Safe 3 5 79 1 1 1 true true false true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b284 : Safe 3 5 73 1 1 1 true true false true true false :=
   splitT 79 gap73 b282 b283
 private theorem b285 : Safe 3 5 71 1 1 1 true true false true true false :=
@@ -907,7 +907,7 @@ private theorem b294 : Safe 3 5 31 1 1 1 true true false true true false :=
 private theorem b295 : Safe 3 5 29 1 1 1 true true false true true false :=
   splitT 31 gap29 b271 b294
 private theorem b296 : Safe 3 5 29 1 2 1 true true false true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b297 : Safe 3 5 29 1 1 1 true true false true false false :=
   splitj b295 b296
 private theorem b298 : Safe 3 5 23 1 1 1 true true false true false false :=
@@ -921,59 +921,59 @@ private theorem b301 : Safe 3 5 13 1 1 1 true true false true false false :=
 private theorem b302 : Safe 3 5 11 1 1 1 true true false true false false :=
   splitT 13 gap11 b266 b301
 private theorem b303 : Safe 3 5 11 2 1 1 true true false false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b304 : Safe 3 5 11 1 1 1 true true false false false false :=
   spliti b302 b303
 private theorem b305 : Safe 3 5 7 1 1 1 true true false false false false :=
   splitT 11 gap7 b265 b304
 private theorem b306 : Safe 3 7 11 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b307 : Safe 3 7 13 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b308 : Safe 3 7 17 1 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b309 : Safe 3 7 19 1 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b310 : Safe 3 7 19 1 1 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b311 : Safe 3 7 19 1 1 1 true true true true true false :=
   splitk b309 b310
 private theorem b312 : Safe 3 7 19 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b313 : Safe 3 7 19 1 1 1 true true true true false false :=
   splitj b311 b312
 private theorem b314 : Safe 3 7 23 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b315 : Safe 3 7 23 1 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b316 : Safe 3 7 23 1 1 1 true true true true false false :=
   splitj b314 b315
 private theorem b317 : Safe 3 7 29 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b318 : Safe 3 7 29 1 2 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b319 : Safe 3 7 29 1 2 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b320 : Safe 3 7 29 1 2 1 true true true true true false :=
   splitk b318 b319
 private theorem b321 : Safe 3 7 29 1 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b322 : Safe 3 7 29 1 2 1 true true true true false false :=
   splitj b320 b321
 private theorem b323 : Safe 3 7 29 1 1 1 true true true true false false :=
   splitj b317 b322
 private theorem b324 : Safe 3 7 31 1 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b325 : Safe 3 7 31 1 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b326 : Safe 3 7 31 1 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b327 : Safe 3 7 31 1 2 1 true true true true false false :=
   splitj b325 b326
 private theorem b328 : Safe 3 7 31 1 1 1 true true true true false false :=
   splitj b324 b327
 private theorem b329 : Safe 3 7 37 1 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b330 : Safe 3 7 31 1 1 1 true true false true false false :=
   splitT 37 gap31 b328 b329
 private theorem b331 : Safe 3 7 29 1 1 1 true true false true false false :=
@@ -989,129 +989,129 @@ private theorem b335 : Safe 3 7 13 1 1 1 true true false true false false :=
 private theorem b336 : Safe 3 7 11 1 1 1 true true false true false false :=
   splitT 13 gap11 b306 b335
 private theorem b337 : Safe 3 7 11 2 1 1 true true false false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b338 : Safe 3 7 11 1 1 1 true true false false false false :=
   spliti b336 b337
 private theorem b339 : Safe 3 11 13 1 1 1 true false false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b340 : Safe 3 11 13 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b341 : Safe 3 11 17 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b342 : Safe 3 11 19 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b343 : Safe 3 11 23 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b344 : Safe 3 11 29 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b345 : Safe 3 11 31 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b346 : Safe 3 11 37 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b347 : Safe 3 11 41 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b348 : Safe 3 11 43 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b349 : Safe 3 11 47 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b350 : Safe 3 11 53 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b351 : Safe 3 11 59 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b352 : Safe 3 11 59 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b353 : Safe 3 11 59 2 1 1 true true true true false false :=
   splitj b351 b352
 private theorem b354 : Safe 3 11 61 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b355 : Safe 3 11 61 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b356 : Safe 3 11 61 2 1 1 true true true true false false :=
   splitj b354 b355
 private theorem b357 : Safe 3 11 67 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b358 : Safe 3 11 67 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b359 : Safe 3 11 67 2 1 1 true true true true false false :=
   splitj b357 b358
 private theorem b360 : Safe 3 11 71 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b361 : Safe 3 11 71 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b362 : Safe 3 11 71 2 1 1 true true true true false false :=
   splitj b360 b361
 private theorem b363 : Safe 3 11 73 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b364 : Safe 3 11 73 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b365 : Safe 3 11 73 2 1 1 true true true true false false :=
   splitj b363 b364
 private theorem b366 : Safe 3 11 79 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b367 : Safe 3 11 79 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b368 : Safe 3 11 79 2 1 1 true true true true false false :=
   splitj b366 b367
 private theorem b369 : Safe 3 11 83 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b370 : Safe 3 11 83 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b371 : Safe 3 11 83 2 1 1 true true true true false false :=
   splitj b369 b370
 private theorem b372 : Safe 3 11 89 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b373 : Safe 3 11 89 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b374 : Safe 3 11 89 2 1 1 true true true true false false :=
   splitj b372 b373
 private theorem b375 : Safe 3 11 97 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b376 : Safe 3 11 97 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b377 : Safe 3 11 97 2 1 1 true true true true false false :=
   splitj b375 b376
 private theorem b378 : Safe 3 11 101 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b379 : Safe 3 11 101 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b380 : Safe 3 11 101 2 1 1 true true true true false false :=
   splitj b378 b379
 private theorem b381 : Safe 3 11 103 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b382 : Safe 3 11 103 2 2 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b383 : Safe 3 11 103 2 2 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b384 : Safe 3 11 103 2 2 1 true true true true true false :=
   splitk b382 b383
 private theorem b385 : Safe 3 11 103 2 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b386 : Safe 3 11 103 2 2 1 true true true true false false :=
   splitj b384 b385
 private theorem b387 : Safe 3 11 103 2 1 1 true true true true false false :=
   splitj b381 b386
 private theorem b388 : Safe 3 11 107 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b389 : Safe 3 11 107 2 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b390 : Safe 3 11 107 2 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b391 : Safe 3 11 107 2 2 1 true true true true false false :=
   splitj b389 b390
 private theorem b392 : Safe 3 11 107 2 1 1 true true true true false false :=
   splitj b388 b391
 private theorem b393 : Safe 3 11 109 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b394 : Safe 3 11 109 2 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b395 : Safe 3 11 109 2 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b396 : Safe 3 11 109 2 2 1 true true true true false false :=
   splitj b394 b395
 private theorem b397 : Safe 3 11 109 2 1 1 true true true true false false :=
   splitj b393 b396
 private theorem b398 : Safe 3 11 113 2 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b399 : Safe 3 11 109 2 1 1 true true false true false false :=
   splitT 113 gap109 b397 b398
 private theorem b400 : Safe 3 11 107 2 1 1 true true false true false false :=
@@ -1153,7 +1153,7 @@ private theorem b417 : Safe 3 11 31 2 1 1 true true false true false false :=
 private theorem b418 : Safe 3 11 29 2 1 1 true true false true false false :=
   splitT 31 gap29 b344 b417
 private theorem b419 : Safe 3 11 29 3 1 1 true true false false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b420 : Safe 3 11 29 2 1 1 true true false false false false :=
   spliti b418 b419
 private theorem b421 : Safe 3 11 23 2 1 1 true true false false false false :=
@@ -1165,39 +1165,39 @@ private theorem b423 : Safe 3 11 17 2 1 1 true true false false false false :=
 private theorem b424 : Safe 3 11 13 2 1 1 true true false false false false :=
   splitT 17 gap13 b340 b423
 private theorem b425 : Safe 3 13 17 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b426 : Safe 3 13 19 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b427 : Safe 3 13 23 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b428 : Safe 3 13 29 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b429 : Safe 3 13 31 2 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b430 : Safe 3 13 37 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b431 : Safe 3 13 37 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b432 : Safe 3 13 37 2 1 1 true true true true false false :=
   splitj b430 b431
 private theorem b433 : Safe 3 13 41 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b434 : Safe 3 13 41 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b435 : Safe 3 13 41 2 1 1 true true true true false false :=
   splitj b433 b434
 private theorem b436 : Safe 3 13 43 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b437 : Safe 3 13 43 2 2 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b438 : Safe 3 13 43 2 2 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b439 : Safe 3 13 43 2 2 1 true true true true false false :=
   splitk b437 b438
 private theorem b440 : Safe 3 13 43 2 1 1 true true true true false false :=
   splitj b436 b439
 private theorem b441 : Safe 3 13 47 2 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b442 : Safe 3 13 43 2 1 1 true true false true false false :=
   splitT 47 gap43 b440 b441
 private theorem b443 : Safe 3 13 41 2 1 1 true true false true false false :=
@@ -1209,95 +1209,95 @@ private theorem b445 : Safe 3 13 31 2 1 1 true true false true false false :=
 private theorem b446 : Safe 3 13 29 2 1 1 true true false true false false :=
   splitT 31 gap29 b428 b445
 private theorem b447 : Safe 3 13 29 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b448 : Safe 3 13 31 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b449 : Safe 3 13 37 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b450 : Safe 3 13 41 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b451 : Safe 3 13 43 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b452 : Safe 3 13 47 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b453 : Safe 3 13 53 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b454 : Safe 3 13 59 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b455 : Safe 3 13 61 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b456 : Safe 3 13 67 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b457 : Safe 3 13 71 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b458 : Safe 3 13 73 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b459 : Safe 3 13 79 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b460 : Safe 3 13 83 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b461 : Safe 3 13 89 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b462 : Safe 3 13 97 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b463 : Safe 3 13 101 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b464 : Safe 3 13 103 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b465 : Safe 3 13 107 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b466 : Safe 3 13 109 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b467 : Safe 3 13 113 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b468 : Safe 3 13 127 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b469 : Safe 3 13 131 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b470 : Safe 3 13 137 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b471 : Safe 3 13 139 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b472 : Safe 3 13 149 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b473 : Safe 3 13 151 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b474 : Safe 3 13 157 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b475 : Safe 3 13 163 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b476 : Safe 3 13 167 3 1 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b477 : Safe 3 13 173 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b478 : Safe 3 13 179 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b479 : Safe 3 13 181 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b480 : Safe 3 13 191 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b481 : Safe 3 13 193 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b482 : Safe 3 13 197 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b483 : Safe 3 13 199 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b484 : Safe 3 13 211 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b485 : Safe 3 13 223 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b486 : Safe 3 13 227 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b487 : Safe 3 13 229 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b488 : Safe 3 13 233 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b489 : Safe 3 13 239 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b490 : Safe 3 13 241 3 1 1 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b491 : Safe 3 13 251 3 1 1 true true false true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b492 : Safe 3 13 241 3 1 1 true true false true true false :=
   splitT 251 gap241 b490 b491
 private theorem b493 : Safe 3 13 239 3 1 1 true true false true true false :=
@@ -1327,7 +1327,7 @@ private theorem b504 : Safe 3 13 179 3 1 1 true true false true true false :=
 private theorem b505 : Safe 3 13 173 3 1 1 true true false true true false :=
   splitT 179 gap173 b477 b504
 private theorem b506 : Safe 3 13 173 3 2 1 true true false true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b507 : Safe 3 13 173 3 1 1 true true false true false false :=
   splitj b505 b506
 private theorem b508 : Safe 3 13 167 3 1 1 true true false true false false :=
@@ -1365,7 +1365,7 @@ private theorem b523 : Safe 3 13 89 3 1 1 true true false true false false :=
 private theorem b524 : Safe 3 13 83 3 1 1 true true false true false false :=
   splitT 89 gap83 b460 b523
 private theorem b525 : Safe 3 13 83 4 1 1 true true false false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b526 : Safe 3 13 83 3 1 1 true true false false false false :=
   spliti b524 b525
 private theorem b527 : Safe 3 13 79 3 1 1 true true false false false false :=
@@ -1403,175 +1403,175 @@ private theorem b542 : Safe 3 13 19 2 1 1 true true false false false false :=
 private theorem b543 : Safe 3 13 17 2 1 1 true true false false false false :=
   splitT 19 gap17 b425 b542
 private theorem b544 : Safe 3 17 19 2 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b545 : Safe 3 17 23 2 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b546 : Safe 3 17 23 2 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b547 : Safe 3 17 23 2 1 1 true true true true false false :=
   splitj b545 b546
 private theorem b548 : Safe 3 17 23 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b549 : Safe 3 17 23 2 1 1 true true true false false false :=
   spliti b547 b548
 private theorem b550 : Safe 3 17 29 2 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b551 : Safe 3 17 29 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b552 : Safe 3 17 31 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b553 : Safe 3 17 37 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b554 : Safe 3 17 41 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b555 : Safe 3 17 43 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b556 : Safe 3 17 47 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b557 : Safe 3 17 53 3 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b558 : Safe 3 17 53 3 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b559 : Safe 3 17 53 3 1 1 true true true true false false :=
   splitj b557 b558
 private theorem b560 : Safe 3 17 53 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b561 : Safe 3 17 53 3 1 1 true true true false false false :=
   spliti b559 b560
 private theorem b562 : Safe 3 17 59 3 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b563 : Safe 3 17 59 3 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b564 : Safe 3 17 59 3 1 1 true true true true false false :=
   splitj b562 b563
 private theorem b565 : Safe 3 17 59 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b566 : Safe 3 17 59 3 1 1 true true true false false false :=
   spliti b564 b565
 private theorem b567 : Safe 3 17 61 3 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b568 : Safe 3 17 61 3 2 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b569 : Safe 3 17 61 3 3 1 true true true true false true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b570 : Safe 3 17 61 3 2 1 true true true true false true :=
   splitj b568 b569
 private theorem b571 : Safe 3 17 61 3 2 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b572 : Safe 3 17 61 3 2 1 true true true true false false :=
   splitk b570 b571
 private theorem b573 : Safe 3 17 61 3 1 1 true true true true false false :=
   splitj b567 b572
 private theorem b574 : Safe 3 17 61 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b575 : Safe 3 17 61 3 1 1 true true true false false false :=
   spliti b573 b574
 private theorem b576 : Safe 3 17 67 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b577 : Safe 3 17 67 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b578 : Safe 3 17 67 3 1 1 true true true false false false :=
   spliti b576 b577
 private theorem b579 : Safe 3 17 71 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b580 : Safe 3 17 71 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b581 : Safe 3 17 71 3 1 1 true true true false false false :=
   spliti b579 b580
 private theorem b582 : Safe 3 17 73 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b583 : Safe 3 17 73 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b584 : Safe 3 17 73 3 1 1 true true true false false false :=
   spliti b582 b583
 private theorem b585 : Safe 3 17 79 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b586 : Safe 3 17 79 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b587 : Safe 3 17 79 3 1 1 true true true false false false :=
   spliti b585 b586
 private theorem b588 : Safe 3 17 83 3 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b589 : Safe 3 17 83 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b590 : Safe 3 17 89 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b591 : Safe 3 17 89 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b592 : Safe 3 17 89 4 1 1 true true true true false false :=
   splitj b590 b591
 private theorem b593 : Safe 3 17 89 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b594 : Safe 3 17 89 4 1 1 true true true false false false :=
   spliti b592 b593
 private theorem b595 : Safe 3 17 97 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b596 : Safe 3 17 97 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b597 : Safe 3 17 97 4 1 1 true true true true false false :=
   splitj b595 b596
 private theorem b598 : Safe 3 17 97 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b599 : Safe 3 17 97 4 1 1 true true true false false false :=
   spliti b597 b598
 private theorem b600 : Safe 3 17 101 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b601 : Safe 3 17 101 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b602 : Safe 3 17 101 4 1 1 true true true true false false :=
   splitj b600 b601
 private theorem b603 : Safe 3 17 101 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b604 : Safe 3 17 101 4 1 1 true true true false false false :=
   spliti b602 b603
 private theorem b605 : Safe 3 17 103 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b606 : Safe 3 17 103 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b607 : Safe 3 17 103 4 1 1 true true true true false false :=
   splitj b605 b606
 private theorem b608 : Safe 3 17 103 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b609 : Safe 3 17 103 4 1 1 true true true false false false :=
   spliti b607 b608
 private theorem b610 : Safe 3 17 107 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b611 : Safe 3 17 107 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b612 : Safe 3 17 107 4 1 1 true true true true false false :=
   splitj b610 b611
 private theorem b613 : Safe 3 17 107 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b614 : Safe 3 17 107 4 1 1 true true true false false false :=
   spliti b612 b613
 private theorem b615 : Safe 3 17 109 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b616 : Safe 3 17 109 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b617 : Safe 3 17 109 4 1 1 true true true true false false :=
   splitj b615 b616
 private theorem b618 : Safe 3 17 109 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b619 : Safe 3 17 109 4 1 1 true true true false false false :=
   spliti b617 b618
 private theorem b620 : Safe 3 17 113 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b621 : Safe 3 17 113 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b622 : Safe 3 17 113 4 1 1 true true true true false false :=
   splitj b620 b621
 private theorem b623 : Safe 3 17 113 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b624 : Safe 3 17 113 4 1 1 true true true false false false :=
   spliti b622 b623
 private theorem b625 : Safe 3 17 127 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b626 : Safe 3 17 127 4 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b627 : Safe 3 17 127 4 3 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b628 : Safe 3 17 127 4 3 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b629 : Safe 3 17 127 4 3 1 true true true true false false :=
   splitk b627 b628
 private theorem b630 : Safe 3 17 127 4 2 1 true true true true false false :=
@@ -1579,49 +1579,49 @@ private theorem b630 : Safe 3 17 127 4 2 1 true true true true false false :=
 private theorem b631 : Safe 3 17 127 4 1 1 true true true true false false :=
   splitj b625 b630
 private theorem b632 : Safe 3 17 127 5 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b633 : Safe 3 17 127 6 1 1 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b634 : Safe 3 17 127 5 1 1 true true true false true false :=
   spliti b632 b633
 private theorem b635 : Safe 3 17 127 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b636 : Safe 3 17 127 5 1 1 true true true false false false :=
   splitj b634 b635
 private theorem b637 : Safe 3 17 127 4 1 1 true true true false false false :=
   spliti b631 b636
 private theorem b638 : Safe 3 17 131 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b639 : Safe 3 17 131 5 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b640 : Safe 3 17 131 6 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b641 : Safe 3 17 131 6 1 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b642 : Safe 3 17 131 6 1 1 true true true true true false :=
   splitk b640 b641
 private theorem b643 : Safe 3 17 131 7 1 1 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b644 : Safe 3 17 131 6 1 1 true true true false true false :=
   spliti b642 b643
 private theorem b645 : Safe 3 17 131 5 1 1 true true true false true false :=
   spliti b639 b644
 private theorem b646 : Safe 3 17 131 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b647 : Safe 3 17 131 5 1 1 true true true false false false :=
   splitj b645 b646
 private theorem b648 : Safe 3 17 131 4 1 1 true true true false false false :=
   spliti b638 b647
 private theorem b649 : Safe 3 17 137 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b650 : Safe 3 17 137 5 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b651 : Safe 3 17 137 6 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b652 : Safe 3 17 137 7 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b653 : Safe 3 17 137 8 1 1 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b654 : Safe 3 17 137 7 1 1 true true true false true false :=
   spliti b652 b653
 private theorem b655 : Safe 3 17 137 6 1 1 true true true false true false :=
@@ -1629,25 +1629,25 @@ private theorem b655 : Safe 3 17 137 6 1 1 true true true false true false :=
 private theorem b656 : Safe 3 17 137 5 1 1 true true true false true false :=
   spliti b650 b655
 private theorem b657 : Safe 3 17 137 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b658 : Safe 3 17 137 5 1 1 true true true false false false :=
   splitj b656 b657
 private theorem b659 : Safe 3 17 137 4 1 1 true true true false false false :=
   spliti b649 b658
 private theorem b660 : Safe 3 17 139 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b661 : Safe 3 17 139 5 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b662 : Safe 3 17 139 6 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b663 : Safe 3 17 139 7 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b664 : Safe 3 17 139 8 1 1 true true true false true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b665 : Safe 3 17 139 8 1 2 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b666 : Safe 3 17 139 9 1 2 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b667 : Safe 3 17 139 8 1 2 true true true false true false :=
   spliti b665 b666
 private theorem b668 : Safe 3 17 139 8 1 1 true true true false true false :=
@@ -1659,103 +1659,103 @@ private theorem b670 : Safe 3 17 139 6 1 1 true true true false true false :=
 private theorem b671 : Safe 3 17 139 5 1 1 true true true false true false :=
   spliti b661 b670
 private theorem b672 : Safe 3 17 139 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b673 : Safe 3 17 139 5 1 1 true true true false false false :=
   splitj b671 b672
 private theorem b674 : Safe 3 17 139 4 1 1 true true true false false false :=
   spliti b660 b673
 private theorem b675 : Safe 3 17 149 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b676 : Safe 3 17 149 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b677 : Safe 3 17 149 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b678 : Safe 3 17 149 5 1 1 true true true false false false :=
   splitj b676 b677
 private theorem b679 : Safe 3 17 149 4 1 1 true true true false false false :=
   spliti b675 b678
 private theorem b680 : Safe 3 17 151 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b681 : Safe 3 17 151 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b682 : Safe 3 17 151 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b683 : Safe 3 17 151 5 1 1 true true true false false false :=
   splitj b681 b682
 private theorem b684 : Safe 3 17 151 4 1 1 true true true false false false :=
   spliti b680 b683
 private theorem b685 : Safe 3 17 157 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b686 : Safe 3 17 157 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b687 : Safe 3 17 157 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b688 : Safe 3 17 157 5 1 1 true true true false false false :=
   splitj b686 b687
 private theorem b689 : Safe 3 17 157 4 1 1 true true true false false false :=
   spliti b685 b688
 private theorem b690 : Safe 3 17 163 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b691 : Safe 3 17 163 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b692 : Safe 3 17 163 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b693 : Safe 3 17 163 5 1 1 true true true false false false :=
   splitj b691 b692
 private theorem b694 : Safe 3 17 163 4 1 1 true true true false false false :=
   spliti b690 b693
 private theorem b695 : Safe 3 17 167 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b696 : Safe 3 17 167 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b697 : Safe 3 17 167 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b698 : Safe 3 17 167 5 1 1 true true true false false false :=
   splitj b696 b697
 private theorem b699 : Safe 3 17 167 4 1 1 true true true false false false :=
   spliti b695 b698
 private theorem b700 : Safe 3 17 173 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b701 : Safe 3 17 173 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b702 : Safe 3 17 173 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b703 : Safe 3 17 173 5 1 1 true true true false false false :=
   splitj b701 b702
 private theorem b704 : Safe 3 17 173 4 1 1 true true true false false false :=
   spliti b700 b703
 private theorem b705 : Safe 3 17 179 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b706 : Safe 3 17 179 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b707 : Safe 3 17 179 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b708 : Safe 3 17 179 5 1 1 true true true false false false :=
   splitj b706 b707
 private theorem b709 : Safe 3 17 179 4 1 1 true true true false false false :=
   spliti b705 b708
 private theorem b710 : Safe 3 17 181 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b711 : Safe 3 17 181 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b712 : Safe 3 17 181 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b713 : Safe 3 17 181 5 1 1 true true true false false false :=
   splitj b711 b712
 private theorem b714 : Safe 3 17 181 4 1 1 true true true false false false :=
   spliti b710 b713
 private theorem b715 : Safe 3 17 191 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b716 : Safe 3 17 191 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b717 : Safe 3 17 191 5 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b718 : Safe 3 17 191 5 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b719 : Safe 3 17 191 5 2 1 true true true true false false :=
   splitj b717 b718
 private theorem b720 : Safe 3 17 191 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b721 : Safe 3 17 191 5 2 1 true true true false false false :=
   spliti b719 b720
 private theorem b722 : Safe 3 17 191 5 1 1 true true true false false false :=
@@ -1763,17 +1763,17 @@ private theorem b722 : Safe 3 17 191 5 1 1 true true true false false false :=
 private theorem b723 : Safe 3 17 191 4 1 1 true true true false false false :=
   spliti b715 b722
 private theorem b724 : Safe 3 17 193 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b725 : Safe 3 17 193 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b726 : Safe 3 17 193 5 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b727 : Safe 3 17 193 5 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b728 : Safe 3 17 193 5 2 1 true true true true false false :=
   splitj b726 b727
 private theorem b729 : Safe 3 17 193 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b730 : Safe 3 17 193 5 2 1 true true true false false false :=
   spliti b728 b729
 private theorem b731 : Safe 3 17 193 5 1 1 true true true false false false :=
@@ -1781,17 +1781,17 @@ private theorem b731 : Safe 3 17 193 5 1 1 true true true false false false :=
 private theorem b732 : Safe 3 17 193 4 1 1 true true true false false false :=
   spliti b724 b731
 private theorem b733 : Safe 3 17 197 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b734 : Safe 3 17 197 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b735 : Safe 3 17 197 5 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b736 : Safe 3 17 197 5 3 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b737 : Safe 3 17 197 5 3 2 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b738 : Safe 3 17 197 5 4 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b739 : Safe 3 17 197 5 3 2 true true true true false false :=
   splitj b737 b738
 private theorem b740 : Safe 3 17 197 5 3 1 true true true true false false :=
@@ -1799,7 +1799,7 @@ private theorem b740 : Safe 3 17 197 5 3 1 true true true true false false :=
 private theorem b741 : Safe 3 17 197 5 2 1 true true true true false false :=
   splitj b735 b740
 private theorem b742 : Safe 3 17 197 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b743 : Safe 3 17 197 5 2 1 true true true false false false :=
   spliti b741 b742
 private theorem b744 : Safe 3 17 197 5 1 1 true true true false false false :=
@@ -1807,13 +1807,13 @@ private theorem b744 : Safe 3 17 197 5 1 1 true true true false false false :=
 private theorem b745 : Safe 3 17 197 4 1 1 true true true false false false :=
   spliti b733 b744
 private theorem b746 : Safe 3 17 199 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b747 : Safe 3 17 199 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b748 : Safe 3 17 199 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b749 : Safe 3 17 199 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b750 : Safe 3 17 199 5 2 1 true true true false false false :=
   spliti b748 b749
 private theorem b751 : Safe 3 17 199 5 1 1 true true true false false false :=
@@ -1821,13 +1821,13 @@ private theorem b751 : Safe 3 17 199 5 1 1 true true true false false false :=
 private theorem b752 : Safe 3 17 199 4 1 1 true true true false false false :=
   spliti b746 b751
 private theorem b753 : Safe 3 17 211 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b754 : Safe 3 17 211 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b755 : Safe 3 17 211 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b756 : Safe 3 17 211 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b757 : Safe 3 17 211 5 2 1 true true true false false false :=
   spliti b755 b756
 private theorem b758 : Safe 3 17 211 5 1 1 true true true false false false :=
@@ -1835,13 +1835,13 @@ private theorem b758 : Safe 3 17 211 5 1 1 true true true false false false :=
 private theorem b759 : Safe 3 17 211 4 1 1 true true true false false false :=
   spliti b753 b758
 private theorem b760 : Safe 3 17 223 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b761 : Safe 3 17 223 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b762 : Safe 3 17 223 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b763 : Safe 3 17 223 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b764 : Safe 3 17 223 5 2 1 true true true false false false :=
   spliti b762 b763
 private theorem b765 : Safe 3 17 223 5 1 1 true true true false false false :=
@@ -1849,13 +1849,13 @@ private theorem b765 : Safe 3 17 223 5 1 1 true true true false false false :=
 private theorem b766 : Safe 3 17 223 4 1 1 true true true false false false :=
   spliti b760 b765
 private theorem b767 : Safe 3 17 227 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b768 : Safe 3 17 227 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b769 : Safe 3 17 227 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b770 : Safe 3 17 227 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b771 : Safe 3 17 227 5 2 1 true true true false false false :=
   spliti b769 b770
 private theorem b772 : Safe 3 17 227 5 1 1 true true true false false false :=
@@ -1863,23 +1863,23 @@ private theorem b772 : Safe 3 17 227 5 1 1 true true true false false false :=
 private theorem b773 : Safe 3 17 227 4 1 1 true true true false false false :=
   spliti b767 b772
 private theorem b774 : Safe 3 17 229 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b775 : Safe 3 17 229 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b776 : Safe 3 17 229 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b777 : Safe 3 17 229 6 2 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b778 : Safe 3 17 229 6 2 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b779 : Safe 3 17 229 6 2 1 true true true true true false :=
   splitk b777 b778
 private theorem b780 : Safe 3 17 229 6 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b781 : Safe 3 17 229 6 2 1 true true true true false false :=
   splitj b779 b780
 private theorem b782 : Safe 3 17 229 7 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b783 : Safe 3 17 229 6 2 1 true true true false false false :=
   spliti b781 b782
 private theorem b784 : Safe 3 17 229 5 2 1 true true true false false false :=
@@ -1889,19 +1889,19 @@ private theorem b785 : Safe 3 17 229 5 1 1 true true true false false false :=
 private theorem b786 : Safe 3 17 229 4 1 1 true true true false false false :=
   spliti b774 b785
 private theorem b787 : Safe 3 17 233 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b788 : Safe 3 17 233 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b789 : Safe 3 17 233 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b790 : Safe 3 17 233 6 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b791 : Safe 3 17 233 6 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b792 : Safe 3 17 233 6 2 1 true true true true false false :=
   splitj b790 b791
 private theorem b793 : Safe 3 17 233 7 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b794 : Safe 3 17 233 6 2 1 true true true false false false :=
   spliti b792 b793
 private theorem b795 : Safe 3 17 233 5 2 1 true true true false false false :=
@@ -1911,19 +1911,19 @@ private theorem b796 : Safe 3 17 233 5 1 1 true true true false false false :=
 private theorem b797 : Safe 3 17 233 4 1 1 true true true false false false :=
   spliti b787 b796
 private theorem b798 : Safe 3 17 239 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b799 : Safe 3 17 239 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b800 : Safe 3 17 239 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b801 : Safe 3 17 239 6 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b802 : Safe 3 17 239 6 3 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b803 : Safe 3 17 239 6 2 1 true true true true false false :=
   splitj b801 b802
 private theorem b804 : Safe 3 17 239 7 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b805 : Safe 3 17 239 6 2 1 true true true false false false :=
   spliti b803 b804
 private theorem b806 : Safe 3 17 239 5 2 1 true true true false false false :=
@@ -1933,15 +1933,15 @@ private theorem b807 : Safe 3 17 239 5 1 1 true true true false false false :=
 private theorem b808 : Safe 3 17 239 4 1 1 true true true false false false :=
   spliti b798 b807
 private theorem b809 : Safe 3 17 241 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b810 : Safe 3 17 241 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b811 : Safe 3 17 241 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b812 : Safe 3 17 241 6 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b813 : Safe 3 17 241 7 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b814 : Safe 3 17 241 6 2 1 true true true false false false :=
   spliti b812 b813
 private theorem b815 : Safe 3 17 241 5 2 1 true true true false false false :=
@@ -1951,21 +1951,21 @@ private theorem b816 : Safe 3 17 241 5 1 1 true true true false false false :=
 private theorem b817 : Safe 3 17 241 4 1 1 true true true false false false :=
   spliti b809 b816
 private theorem b818 : Safe 3 17 251 4 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b819 : Safe 3 17 251 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b820 : Safe 3 17 251 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b821 : Safe 3 17 251 6 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b822 : Safe 3 17 251 7 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b823 : Safe 3 17 251 8 2 1 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b824 : Safe 3 17 251 7 2 1 true true true false true false :=
   spliti b822 b823
 private theorem b825 : Safe 3 17 251 7 3 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b826 : Safe 3 17 251 7 2 1 true true true false false false :=
   splitj b824 b825
 private theorem b827 : Safe 3 17 251 6 2 1 true true true false false false :=
@@ -1975,15 +1975,15 @@ private theorem b828 : Safe 3 17 251 5 2 1 true true true false false false :=
 private theorem b829 : Safe 3 17 251 5 1 1 true true true false false false :=
   splitj b819 b828
 private theorem b830 : Safe 3 17 257 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b831 : Safe 3 17 257 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b832 : Safe 3 17 257 6 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b833 : Safe 3 17 257 7 2 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b834 : Safe 3 17 257 7 3 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b835 : Safe 3 17 257 7 2 1 true true true false false false :=
   splitj b833 b834
 private theorem b836 : Safe 3 17 257 6 2 1 true true true false false false :=
@@ -1993,17 +1993,17 @@ private theorem b837 : Safe 3 17 257 5 2 1 true true true false false false :=
 private theorem b838 : Safe 3 17 257 5 1 1 true true true false false false :=
   splitj b830 b837
 private theorem b839 : Safe 3 17 263 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b840 : Safe 3 17 263 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b841 : Safe 3 17 263 6 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b842 : Safe 3 17 263 7 2 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b843 : Safe 3 17 263 7 3 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b844 : Safe 3 17 263 8 3 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b845 : Safe 3 17 263 7 3 1 true true true false false false :=
   spliti b843 b844
 private theorem b846 : Safe 3 17 263 7 2 1 true true true false false false :=
@@ -2015,35 +2015,35 @@ private theorem b848 : Safe 3 17 263 5 2 1 true true true false false false :=
 private theorem b849 : Safe 3 17 263 5 1 1 true true true false false false :=
   splitj b839 b848
 private theorem b850 : Safe 3 17 269 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b851 : Safe 3 17 269 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b852 : Safe 3 17 269 6 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b853 : Safe 3 17 269 7 2 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b854 : Safe 3 17 269 7 3 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b855 : Safe 3 17 269 8 3 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b856 : Safe 3 17 269 9 3 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b857 : Safe 3 17 269 9 3 2 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b858 : Safe 3 17 269 9 4 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b859 : Safe 3 17 269 9 3 2 true true true true false false :=
   splitj b857 b858
 private theorem b860 : Safe 3 17 269 9 3 1 true true true true false false :=
   splitk b856 b859
 private theorem b861 : Safe 3 17 269 10 3 1 true true true false true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b862 : Safe 3 17 269 10 4 1 true true true false false true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b863 : Safe 3 17 269 10 3 1 true true true false false true :=
   splitj b861 b862
 private theorem b864 : Safe 3 17 269 10 3 2 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b865 : Safe 3 17 269 10 3 1 true true true false false false :=
   splitk b863 b864
 private theorem b866 : Safe 3 17 269 9 3 1 true true true false false false :=
@@ -2061,13 +2061,13 @@ private theorem b871 : Safe 3 17 269 5 2 1 true true true false false false :=
 private theorem b872 : Safe 3 17 269 5 1 1 true true true false false false :=
   splitj b850 b871
 private theorem b873 : Safe 3 17 271 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b874 : Safe 3 17 271 5 2 1 true true true false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b875 : Safe 3 17 271 5 1 1 true true true false false false :=
   splitj b873 b874
 private theorem b876 : Safe 3 17 277 5 1 1 true true false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b877 : Safe 3 17 271 5 1 1 true true false false false false :=
   splitT 277 gap271 b875 b876
 private theorem b878 : Safe 3 17 269 5 1 1 true true false false false false :=
@@ -2177,107 +2177,107 @@ private theorem b929 : Safe 3 17 23 2 1 1 true true false false false false :=
 private theorem b930 : Safe 3 17 19 2 1 1 true true false false false false :=
   splitT 23 gap19 b544 b929
 private theorem b931 : Safe 3 19 23 2 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b932 : Safe 3 19 23 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b933 : Safe 3 19 23 2 1 1 true true true false false false :=
   spliti b931 b932
 private theorem b934 : Safe 3 19 29 2 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b935 : Safe 3 19 29 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b936 : Safe 3 19 31 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b937 : Safe 3 19 37 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b938 : Safe 3 19 41 3 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b939 : Safe 3 19 41 3 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b940 : Safe 3 19 41 3 1 1 true true true true false false :=
   splitj b938 b939
 private theorem b941 : Safe 3 19 41 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b942 : Safe 3 19 41 3 1 1 true true true false false false :=
   spliti b940 b941
 private theorem b943 : Safe 3 19 43 3 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b944 : Safe 3 19 43 3 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b945 : Safe 3 19 43 3 1 1 true true true true false false :=
   splitj b943 b944
 private theorem b946 : Safe 3 19 43 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b947 : Safe 3 19 43 3 1 1 true true true false false false :=
   spliti b945 b946
 private theorem b948 : Safe 3 19 47 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b949 : Safe 3 19 47 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b950 : Safe 3 19 47 3 1 1 true true true false false false :=
   spliti b948 b949
 private theorem b951 : Safe 3 19 53 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b952 : Safe 3 19 53 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b953 : Safe 3 19 53 3 1 1 true true true false false false :=
   spliti b951 b952
 private theorem b954 : Safe 3 19 59 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b955 : Safe 3 19 59 4 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b956 : Safe 3 19 59 4 1 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b957 : Safe 3 19 59 4 1 1 true true true true true false :=
   splitk b955 b956
 private theorem b958 : Safe 3 19 59 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b959 : Safe 3 19 59 4 1 1 true true true true false false :=
   splitj b957 b958
 private theorem b960 : Safe 3 19 59 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b961 : Safe 3 19 59 4 1 1 true true true false false false :=
   spliti b959 b960
 private theorem b962 : Safe 3 19 59 3 1 1 true true true false false false :=
   spliti b954 b961
 private theorem b963 : Safe 3 19 61 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b964 : Safe 3 19 61 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b965 : Safe 3 19 61 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b966 : Safe 3 19 61 4 1 1 true true true true false false :=
   splitj b964 b965
 private theorem b967 : Safe 3 19 61 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b968 : Safe 3 19 61 4 1 1 true true true false false false :=
   spliti b966 b967
 private theorem b969 : Safe 3 19 61 3 1 1 true true true false false false :=
   spliti b963 b968
 private theorem b970 : Safe 3 19 67 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b971 : Safe 3 19 67 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b972 : Safe 3 19 67 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b973 : Safe 3 19 67 4 1 1 true true true true false false :=
   splitj b971 b972
 private theorem b974 : Safe 3 19 67 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b975 : Safe 3 19 67 4 1 1 true true true false false false :=
   spliti b973 b974
 private theorem b976 : Safe 3 19 67 3 1 1 true true true false false false :=
   spliti b970 b975
 private theorem b977 : Safe 3 19 71 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b978 : Safe 3 19 71 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b979 : Safe 3 19 71 4 2 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b980 : Safe 3 19 71 4 2 2 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b981 : Safe 3 19 71 4 3 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b982 : Safe 3 19 71 4 2 2 true true true true false false :=
   splitj b980 b981
 private theorem b983 : Safe 3 19 71 4 2 1 true true true true false false :=
@@ -2285,17 +2285,17 @@ private theorem b983 : Safe 3 19 71 4 2 1 true true true true false false :=
 private theorem b984 : Safe 3 19 71 4 1 1 true true true true false false :=
   splitj b978 b983
 private theorem b985 : Safe 3 19 71 5 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b986 : Safe 3 19 71 5 1 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b987 : Safe 3 19 71 5 1 1 true true true true true false :=
   splitk b985 b986
 private theorem b988 : Safe 3 19 71 6 1 1 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b989 : Safe 3 19 71 5 1 1 true true true false true false :=
   spliti b987 b988
 private theorem b990 : Safe 3 19 71 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b991 : Safe 3 19 71 5 1 1 true true true false false false :=
   splitj b989 b990
 private theorem b992 : Safe 3 19 71 4 1 1 true true true false false false :=
@@ -2303,17 +2303,17 @@ private theorem b992 : Safe 3 19 71 4 1 1 true true true false false false :=
 private theorem b993 : Safe 3 19 71 3 1 1 true true true false false false :=
   spliti b977 b992
 private theorem b994 : Safe 3 19 73 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b995 : Safe 3 19 73 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b996 : Safe 3 19 73 5 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b997 : Safe 3 19 73 6 1 1 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b998 : Safe 3 19 73 5 1 1 true true true false true false :=
   spliti b996 b997
 private theorem b999 : Safe 3 19 73 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1000 : Safe 3 19 73 5 1 1 true true true false false false :=
   splitj b998 b999
 private theorem b1001 : Safe 3 19 73 4 1 1 true true true false false false :=
@@ -2321,19 +2321,19 @@ private theorem b1001 : Safe 3 19 73 4 1 1 true true true false false false :=
 private theorem b1002 : Safe 3 19 73 3 1 1 true true true false false false :=
   spliti b994 b1001
 private theorem b1003 : Safe 3 19 79 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1004 : Safe 3 19 79 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1005 : Safe 3 19 79 5 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1006 : Safe 3 19 79 6 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1007 : Safe 3 19 79 7 1 1 true true true false true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1008 : Safe 3 19 79 7 1 2 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1009 : Safe 3 19 79 8 1 2 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1010 : Safe 3 19 79 7 1 2 true true true false true false :=
   spliti b1008 b1009
 private theorem b1011 : Safe 3 19 79 7 1 1 true true true false true false :=
@@ -2343,7 +2343,7 @@ private theorem b1012 : Safe 3 19 79 6 1 1 true true true false true false :=
 private theorem b1013 : Safe 3 19 79 5 1 1 true true true false true false :=
   spliti b1005 b1012
 private theorem b1014 : Safe 3 19 79 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1015 : Safe 3 19 79 5 1 1 true true true false false false :=
   splitj b1013 b1014
 private theorem b1016 : Safe 3 19 79 4 1 1 true true true false false false :=
@@ -2351,33 +2351,33 @@ private theorem b1016 : Safe 3 19 79 4 1 1 true true true false false false :=
 private theorem b1017 : Safe 3 19 79 3 1 1 true true true false false false :=
   spliti b1003 b1016
 private theorem b1018 : Safe 3 19 83 3 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1019 : Safe 3 19 83 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1020 : Safe 3 19 83 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1021 : Safe 3 19 83 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1022 : Safe 3 19 83 5 1 1 true true true false false false :=
   splitj b1020 b1021
 private theorem b1023 : Safe 3 19 83 4 1 1 true true true false false false :=
   spliti b1019 b1022
 private theorem b1024 : Safe 3 19 89 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1025 : Safe 3 19 89 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1026 : Safe 3 19 89 5 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1027 : Safe 3 19 89 5 3 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1028 : Safe 3 19 89 5 3 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1029 : Safe 3 19 89 5 3 1 true true true true false false :=
   splitk b1027 b1028
 private theorem b1030 : Safe 3 19 89 5 2 1 true true true true false false :=
   splitj b1026 b1029
 private theorem b1031 : Safe 3 19 89 6 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1032 : Safe 3 19 89 5 2 1 true true true false false false :=
   spliti b1030 b1031
 private theorem b1033 : Safe 3 19 89 5 1 1 true true true false false false :=
@@ -2385,23 +2385,23 @@ private theorem b1033 : Safe 3 19 89 5 1 1 true true true false false false :=
 private theorem b1034 : Safe 3 19 89 4 1 1 true true true false false false :=
   spliti b1024 b1033
 private theorem b1035 : Safe 3 19 97 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1036 : Safe 3 19 97 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1037 : Safe 3 19 97 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1038 : Safe 3 19 97 6 2 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1039 : Safe 3 19 97 6 3 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1040 : Safe 3 19 97 6 3 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1041 : Safe 3 19 97 6 3 1 true true true true false false :=
   splitk b1039 b1040
 private theorem b1042 : Safe 3 19 97 6 2 1 true true true true false false :=
   splitj b1038 b1041
 private theorem b1043 : Safe 3 19 97 7 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1044 : Safe 3 19 97 6 2 1 true true true false false false :=
   spliti b1042 b1043
 private theorem b1045 : Safe 3 19 97 5 2 1 true true true false false false :=
@@ -2411,21 +2411,21 @@ private theorem b1046 : Safe 3 19 97 5 1 1 true true true false false false :=
 private theorem b1047 : Safe 3 19 97 4 1 1 true true true false false false :=
   spliti b1035 b1046
 private theorem b1048 : Safe 3 19 101 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1049 : Safe 3 19 101 5 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1050 : Safe 3 19 101 5 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1051 : Safe 3 19 101 6 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1052 : Safe 3 19 101 7 2 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1053 : Safe 3 19 101 8 2 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1054 : Safe 3 19 101 8 3 1 true true true false false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1055 : Safe 3 19 101 8 3 2 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1056 : Safe 3 19 101 8 3 1 true true true false false false :=
   splitk b1054 b1055
 private theorem b1057 : Safe 3 19 101 8 2 1 true true true false false false :=
@@ -2441,7 +2441,7 @@ private theorem b1061 : Safe 3 19 101 5 1 1 true true true false false false :=
 private theorem b1062 : Safe 3 19 101 4 1 1 true true true false false false :=
   spliti b1048 b1061
 private theorem b1063 : Safe 3 19 103 4 1 1 true true false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1064 : Safe 3 19 101 4 1 1 true true false false false false :=
   splitT 103 gap101 b1062 b1063
 private theorem b1065 : Safe 3 19 97 4 1 1 true true false false false false :=
@@ -2483,85 +2483,85 @@ private theorem b1082 : Safe 3 19 29 2 1 1 true true false false false false :=
 private theorem b1083 : Safe 3 19 23 2 1 1 true true false false false false :=
   splitT 29 gap23 b933 b1082
 private theorem b1084 : Safe 3 23 29 2 1 1 true true false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1085 : Safe 3 23 29 3 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1086 : Safe 3 23 31 3 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1087 : Safe 3 23 31 3 2 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1088 : Safe 3 23 31 3 2 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1089 : Safe 3 23 31 3 2 1 true true true true false false :=
   splitk b1087 b1088
 private theorem b1090 : Safe 3 23 31 3 1 1 true true true true false false :=
   splitj b1086 b1089
 private theorem b1091 : Safe 3 23 31 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1092 : Safe 3 23 31 3 1 1 true true true false false false :=
   spliti b1090 b1091
 private theorem b1093 : Safe 3 23 37 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1094 : Safe 3 23 37 4 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1095 : Safe 3 23 37 3 1 1 true true true false false false :=
   spliti b1093 b1094
 private theorem b1096 : Safe 3 23 41 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1097 : Safe 3 23 41 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1098 : Safe 3 23 41 4 2 1 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1099 : Safe 3 23 41 4 1 1 true true true true false false :=
   splitj b1097 b1098
 private theorem b1100 : Safe 3 23 41 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1101 : Safe 3 23 41 4 1 1 true true true false false false :=
   spliti b1099 b1100
 private theorem b1102 : Safe 3 23 41 3 1 1 true true true false false false :=
   spliti b1096 b1101
 private theorem b1103 : Safe 3 23 43 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1104 : Safe 3 23 43 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1105 : Safe 3 23 43 4 2 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1106 : Safe 3 23 43 4 2 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1107 : Safe 3 23 43 4 2 1 true true true true false false :=
   splitk b1105 b1106
 private theorem b1108 : Safe 3 23 43 4 1 1 true true true true false false :=
   splitj b1104 b1107
 private theorem b1109 : Safe 3 23 43 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1110 : Safe 3 23 43 4 1 1 true true true false false false :=
   spliti b1108 b1109
 private theorem b1111 : Safe 3 23 43 3 1 1 true true true false false false :=
   spliti b1103 b1110
 private theorem b1112 : Safe 3 23 47 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1113 : Safe 3 23 47 4 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1114 : Safe 3 23 47 5 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1115 : Safe 3 23 47 6 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1116 : Safe 3 23 47 6 1 2 true true true true true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1117 : Safe 3 23 47 6 1 1 true true true true true false :=
   splitk b1115 b1116
 private theorem b1118 : Safe 3 23 47 7 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1119 : Safe 3 23 47 8 1 1 true true true true true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1120 : Safe 3 23 47 9 1 1 true true true false true true :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1121 : Safe 3 23 47 8 1 1 true true true false true true :=
   spliti b1119 b1120
 private theorem b1122 : Safe 3 23 47 7 1 1 true true true false true true :=
   spliti b1118 b1121
 private theorem b1123 : Safe 3 23 47 7 1 2 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1124 : Safe 3 23 47 7 1 1 true true true false true false :=
   splitk b1122 b1123
 private theorem b1125 : Safe 3 23 47 6 1 1 true true true false true false :=
@@ -2569,7 +2569,7 @@ private theorem b1125 : Safe 3 23 47 6 1 1 true true true false true false :=
 private theorem b1126 : Safe 3 23 47 5 1 1 true true true false true false :=
   spliti b1114 b1125
 private theorem b1127 : Safe 3 23 47 5 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1128 : Safe 3 23 47 5 1 1 true true true false false false :=
   splitj b1126 b1127
 private theorem b1129 : Safe 3 23 47 4 1 1 true true true false false false :=
@@ -2577,13 +2577,13 @@ private theorem b1129 : Safe 3 23 47 4 1 1 true true true false false false :=
 private theorem b1130 : Safe 3 23 47 3 1 1 true true true false false false :=
   spliti b1112 b1129
 private theorem b1131 : Safe 3 23 53 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1132 : Safe 3 23 53 4 1 1 true true true false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1133 : Safe 3 23 53 3 1 1 true true true false false false :=
   spliti b1131 b1132
 private theorem b1134 : Safe 3 23 59 3 1 1 true true false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1135 : Safe 3 23 53 3 1 1 true true false false false false :=
   splitT 59 gap53 b1133 b1134
 private theorem b1136 : Safe 3 23 47 3 1 1 true true false false false false :=
@@ -2601,31 +2601,31 @@ private theorem b1141 : Safe 3 23 29 3 1 1 true true false false false false :=
 private theorem b1142 : Safe 3 23 29 2 1 1 true true false false false false :=
   spliti b1084 b1141
 private theorem b1143 : Safe 3 29 31 2 1 1 true false false true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1144 : Safe 3 29 31 3 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1145 : Safe 3 29 31 4 1 1 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1146 : Safe 3 29 31 4 2 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1147 : Safe 3 29 31 4 2 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1148 : Safe 3 29 31 4 2 1 true true true true false false :=
   splitk b1146 b1147
 private theorem b1149 : Safe 3 29 31 4 1 1 true true true true false false :=
   splitj b1145 b1148
 private theorem b1150 : Safe 3 29 31 5 1 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1151 : Safe 3 29 31 4 1 1 true true true false false false :=
   spliti b1149 b1150
 private theorem b1152 : Safe 3 29 31 3 1 1 true true true false false false :=
   spliti b1144 b1151
 private theorem b1153 : Safe 3 29 37 3 1 1 true true false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1154 : Safe 3 29 31 3 1 1 true true false false false false :=
   splitT 37 gap31 b1152 b1153
 private theorem b1155 : Safe 3 31 37 3 1 1 true false false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1156 : Safe 3 29 31 3 1 1 true false false false false false :=
   splitQ 31 gap29 37 gap31 b1154 b1155
 private theorem b1157 : Safe 3 29 31 2 1 1 true false false false false false :=
@@ -2647,35 +2647,35 @@ private theorem b1164 : Safe 3 7 11 1 1 1 true false false false false false :=
 private theorem b1165 : Safe 3 5 7 1 1 1 true false false false false false :=
   splitQ 7 gap5 11 gap7 b305 b1164
 private theorem b1166 : Safe 5 7 11 1 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1167 : Safe 5 7 11 2 1 1 true true true false true true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1168 : Safe 5 7 11 2 1 2 true true true true true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1169 : Safe 5 7 11 3 1 2 true true true false true false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1170 : Safe 5 7 11 2 1 2 true true true false true false :=
   spliti b1168 b1169
 private theorem b1171 : Safe 5 7 11 2 1 1 true true true false true false :=
   splitk b1167 b1170
 private theorem b1172 : Safe 5 7 11 2 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1173 : Safe 5 7 11 2 1 1 true true true false false false :=
   splitj b1171 b1172
 private theorem b1174 : Safe 5 7 11 1 1 1 true true true false false false :=
   spliti b1166 b1173
 private theorem b1175 : Safe 5 7 13 1 1 1 true true true true false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1176 : Safe 5 7 13 2 1 1 true true true false true false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1177 : Safe 5 7 13 2 2 1 true true true true false true :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1178 : Safe 5 7 13 2 2 2 true true true true false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1179 : Safe 5 7 13 2 2 1 true true true true false false :=
   splitk b1177 b1178
 private theorem b1180 : Safe 5 7 13 3 2 1 true true true false false false :=
-  box 1 (by decide +kernel)
+  box 1
 private theorem b1181 : Safe 5 7 13 2 2 1 true true true false false false :=
   spliti b1179 b1180
 private theorem b1182 : Safe 5 7 13 2 1 1 true true true false false false :=
@@ -2683,17 +2683,17 @@ private theorem b1182 : Safe 5 7 13 2 1 1 true true true false false false :=
 private theorem b1183 : Safe 5 7 13 1 1 1 true true true false false false :=
   spliti b1175 b1182
 private theorem b1184 : Safe 5 7 17 1 1 1 true true false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1185 : Safe 5 7 13 1 1 1 true true false false false false :=
   splitT 17 gap13 b1183 b1184
 private theorem b1186 : Safe 5 7 11 1 1 1 true true false false false false :=
   splitT 13 gap11 b1174 b1185
 private theorem b1187 : Safe 5 11 13 1 1 1 true false false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1188 : Safe 5 7 11 1 1 1 true false false false false false :=
   splitQ 11 gap7 13 gap11 b1186 b1187
 private theorem b1189 : Safe 7 11 13 1 1 1 false false false false false false :=
-  box 0 (by decide +kernel)
+  box 0
 private theorem b1190 : Safe 5 7 11 1 1 1 false false false false false false :=
   splitP 7 gap5 11 gap7 13 gap11 b1188 b1189
 private theorem b1191 : Safe 3 5 7 1 1 1 false false false false false false :=

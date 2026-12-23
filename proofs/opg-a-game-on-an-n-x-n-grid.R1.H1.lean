@@ -317,20 +317,18 @@ def W (f s : ℕ) : Prop := FirstForcesWin 5 true (toFS f) (toFS s)
 
 /-- A small subtree is checked in a single kernel computation. -/
 theorem leaf {f s : ℕ} (n : ℕ)
-    (h : (check 12 f s (decode 801 n)).isSome = true)
-    (hf : sqB f = false) (hs : sqB s = false) : W f s := by
+    (h : (check 12 f s (decode 801 n)).isSome = true := by decide +kernel)
+    (hf : sqB f = false := by decide) (hs : sqB s = false := by decide) : W f s := by
   obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp h
   exact check_sound 12 _ _ _ x hx hf hs
 
 /-- A continuation for one of the opponent's 25 possible reply cells. -/
 def After (g s d : ℕ) : Prop := free g s d = true → W g (s ||| 2 ^ d)
 
-theorem blocked {g s d : ℕ} (h : free g s d = false) : After g s d := by
+theorem blocked {g s d : ℕ} (h : free g s d = false := by decide) : After g s d := by
   simp [After, h]
 
-theorem play {f s : ℕ} (c : ℕ) (hc : free f s c = true)
-    (hf : sqB f = false) (hs : sqB s = false) (hg : sqB (f ||| 2 ^ c) = false)
-    (hex : (List.range 25).any (free (f ||| 2 ^ c) s) = true)
+theorem play {f s : ℕ} (c : ℕ)
     (h0 : After (f ||| 2 ^ c) s 0) (h1 : After (f ||| 2 ^ c) s 1)
     (h2 : After (f ||| 2 ^ c) s 2) (h3 : After (f ||| 2 ^ c) s 3)
     (h4 : After (f ||| 2 ^ c) s 4) (h5 : After (f ||| 2 ^ c) s 5)
@@ -343,7 +341,9 @@ theorem play {f s : ℕ} (c : ℕ) (hc : free f s c = true)
     (h18 : After (f ||| 2 ^ c) s 18) (h19 : After (f ||| 2 ^ c) s 19)
     (h20 : After (f ||| 2 ^ c) s 20) (h21 : After (f ||| 2 ^ c) s 21)
     (h22 : After (f ||| 2 ^ c) s 22) (h23 : After (f ||| 2 ^ c) s 23)
-    (h24 : After (f ||| 2 ^ c) s 24) : W f s := by
+    (h24 : After (f ||| 2 ^ c) s 24) (hc : free f s c = true := by decide)
+    (hf : sqB f = false := by decide) (hs : sqB s = false := by decide) (hg : sqB (f ||| 2 ^ c) = false := by decide)
+    (hex : (List.range 25).any (free (f ||| 2 ^ c) s) = true := by decide) : W f s := by
   obtain ⟨hi, hu⟩ := unocc_of_free hc
   refine FirstForcesWin.firstMove (not_sq hf) (not_sq hs) hu ?_
   rw [← toFS_or hi]
@@ -469,378 +469,378 @@ is a separate certificate, so the kernel may discard its reduction cache before
 checking the next leaf. Child suffixes give the reply cells in order. -/
 set_option maxHeartbeats 0 in
 theorem w24_0 : W 4100 16777217 :=
-  leaf 0x1318c6318c63190631906320e4 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1318c6318c63190631906320e4
 
 set_option maxHeartbeats 0 in
 theorem w24_1 : W 4100 16777218 :=
-  leaf 0x283a0e83a0e83a0e83a0e83a0eb51ce739ce739ce419cee739ce739ce93a4e939cd39dcd3a10741d6a82d483a0eb520e6 (by decide +kernel) (by decide) (by decide)
+  leaf 0x283a0e83a0e83a0e83a0e83a0eb51ce739ce739ce419cee739ce739ce93a4e939cd39dcd3a10741d6a82d483a0eb520e6
 
 set_option maxHeartbeats 0 in
 theorem w24_3 : W 4100 16777224 :=
-  leaf 0x2739ce739ce739c2039cf05a8e75a8e6 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2739ce739ce739c2039cf05a8e75a8e6
 
 set_option maxHeartbeats 0 in
 theorem w24_4 : W 4100 16777232 :=
-  leaf 0x1318c6318c6318c831906320e0 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1318c6318c6318c831906320e0
 
 set_option maxHeartbeats 0 in
 theorem w24_5 : W 4100 16777248 :=
-  leaf 0x26318c6318c63190631906320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c63190631906320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_6_0 : W 4356 16777281 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_1 : W 4356 16777282 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_3 : W 4356 16777288 :=
-  leaf 0x5cd (by decide +kernel) (by decide) (by decide)
+  leaf 0x5cd
 
 set_option maxHeartbeats 0 in
 theorem w24_6_4 : W 4356 16777296 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_5 : W 4356 16777312 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_7 : W 4356 16777408 :=
-  leaf 0x2d739a421084211525294a52a4a52952b1084235a4225cd6bad0539ae6da0ab414e6b9b06ae1082a4a5294a5494a52a56842165421084215736d2839ae6b9b1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2d739a421084211525294a52a4a52952b1084235a4225cd6bad0539ae6da0ab414e6b9b06ae1082a4a5294a5494a52a56842165421084215736d2839ae6b9b1
 
 set_option maxHeartbeats 0 in
 theorem w24_6_9 : W 4356 16777792 :=
-  leaf 0x4e739ce739cf15aa318bd518d1518c6318c6073c1ab8420a9294a529525294a95a108595084210844e76b5ad835ad835b06b5ad89cf5 (by decide +kernel) (by decide) (by decide)
+  leaf 0x4e739ce739cf15aa318bd518d1518c6318c6073c1ab8420a9294a529525294a95a108595084210844e76b5ad835ad835b06b5ad89cf5
 
 set_option maxHeartbeats 0 in
 theorem w24_6_10 : W 4356 16778304 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_11 : W 4356 16779328 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_13 : W 4356 16785472 :=
-  leaf 0x483 (by decide +kernel) (by decide) (by decide)
+  leaf 0x483
 
 set_option maxHeartbeats 0 in
 theorem w24_6_14 : W 4356 16793664 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_15 : W 4356 16810048 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_16 : W 4356 16842816 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_17 : W 4356 16908352 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_18 : W 4356 17039424 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_19 : W 4356 17301568 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_20 : W 4356 17825856 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_21 : W 4356 18874432 :=
-  leaf 0x8c6318c6318c631906768c69 (by decide +kernel) (by decide) (by decide)
+  leaf 0x8c6318c6318c631906768c69
 
 set_option maxHeartbeats 0 in
 theorem w24_6_22 : W 4356 20971584 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 set_option maxHeartbeats 0 in
 theorem w24_6_23 : W 4356 25165888 :=
-  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+  leaf 0x27
 
 theorem w24_6 : W 4100 16777280 :=
-  play 8 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w24_6_0) (fun _ => w24_6_1) (blocked (by decide))
+  play 8
+    (fun _ => w24_6_0) (fun _ => w24_6_1) blocked
     (fun _ => w24_6_3) (fun _ => w24_6_4) (fun _ => w24_6_5)
-    (blocked (by decide)) (fun _ => w24_6_7) (blocked (by decide))
+    blocked (fun _ => w24_6_7) blocked
     (fun _ => w24_6_9) (fun _ => w24_6_10) (fun _ => w24_6_11)
-    (blocked (by decide)) (fun _ => w24_6_13) (fun _ => w24_6_14)
+    blocked (fun _ => w24_6_13) (fun _ => w24_6_14)
     (fun _ => w24_6_15) (fun _ => w24_6_16) (fun _ => w24_6_17)
     (fun _ => w24_6_18) (fun _ => w24_6_19) (fun _ => w24_6_20)
     (fun _ => w24_6_21) (fun _ => w24_6_22) (fun _ => w24_6_23)
-    (blocked (by decide))
+    blocked
 
 set_option maxHeartbeats 0 in
 theorem w24_7 : W 4100 16777344 :=
-  leaf 0x152a128425084a10842108422a5294a52a128421284250842108422a5294a542508425084a1084210846c4 (by decide +kernel) (by decide) (by decide)
+  leaf 0x152a128425084a10842108422a5294a52a128421284250842108422a5294a542508425084a1084210846c4
 
 set_option maxHeartbeats 0 in
 theorem w24_8 : W 4100 16777472 :=
-  leaf 0x98c6318c6318d0840c632e8a (by decide +kernel) (by decide) (by decide)
+  leaf 0x98c6318c6318d0840c632e8a
 
 set_option maxHeartbeats 0 in
 theorem w24_9 : W 4100 16777728 :=
-  leaf 0x139ce721ce739ce741cf059cf43acca (by decide +kernel) (by decide) (by decide)
+  leaf 0x139ce721ce739ce741cf059cf43acca
 
 set_option maxHeartbeats 0 in
 theorem w24_10 : W 4100 16778240 :=
-  leaf 0x26318c6318c631906320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c631906320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_11 : W 4100 16779264 :=
-  leaf 0x284210042108422529210842108421084225292108451ae (by decide +kernel) (by decide) (by decide)
+  leaf 0x284210042108422529210842108421084225292108451ae
 
 set_option maxHeartbeats 0 in
 theorem w24_13 : W 4100 16785408 :=
-  leaf 0x98c6318c6318d0840c632e8a (by decide +kernel) (by decide) (by decide)
+  leaf 0x98c6318c6318d0840c632e8a
 
 set_option maxHeartbeats 0 in
 theorem w24_14 : W 4100 16793600 :=
-  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6320c6320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_15 : W 4100 16809984 :=
-  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6320c6320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_16 : W 4100 16842752 :=
-  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6320c6320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_17 : W 4100 16908288 :=
-  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6320c6320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_18 : W 4100 17039360 :=
-  leaf 0x1344c6318c6319063190631906b18c6320c6320c6320d3318c6318c6319a6720c6320c6320d7318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1344c6318c6319063190631906b18c6320c6320c6320d3318c6318c6319a6720c6320c6320d7318c6320c6320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_19 : W 4100 17301504 :=
-  leaf 0x98c6318c6320c6320c6320d2318c6318c6319a6720c6320c6320d7318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x98c6318c6320c6320c6320d2318c6318c6319a6720c6320c6320d7318c6320c6320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_20 : W 4100 17825792 :=
-  leaf 0x1318c6318c631906320c6320e0 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1318c6318c631906320c6320e0
 
 set_option maxHeartbeats 0 in
 theorem w24_21 : W 4100 18874368 :=
-  leaf 0x139ce439ce739ce839cf059cf43acca (by decide +kernel) (by decide) (by decide)
+  leaf 0x139ce439ce739ce839cf059cf43acca
 
 set_option maxHeartbeats 0 in
 theorem w24_22 : W 4100 20971520 :=
-  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6320c6320c6320c7
 
 set_option maxHeartbeats 0 in
 theorem w24_23 : W 4100 25165824 :=
-  leaf 0x4c6318c6318c6320c6320c6320d2344c6318c6319063190631906b18c6320c6320c6320d3318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+  leaf 0x4c6318c6318c6320c6320c6320d2344c6318c6319063190631906b18c6320c6320c6320d3318c6320c6320c6320c7
 
 theorem w24 : W 4096 16777216 :=
-  play 2 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w24_0) (fun _ => w24_1) (blocked (by decide))
+  play 2
+    (fun _ => w24_0) (fun _ => w24_1) blocked
     (fun _ => w24_3) (fun _ => w24_4) (fun _ => w24_5)
     (fun _ => w24_6) (fun _ => w24_7) (fun _ => w24_8)
     (fun _ => w24_9) (fun _ => w24_10) (fun _ => w24_11)
-    (blocked (by decide)) (fun _ => w24_13) (fun _ => w24_14)
+    blocked (fun _ => w24_13) (fun _ => w24_14)
     (fun _ => w24_15) (fun _ => w24_16) (fun _ => w24_17)
     (fun _ => w24_18) (fun _ => w24_19) (fun _ => w24_20)
     (fun _ => w24_21) (fun _ => w24_22) (fun _ => w24_23)
-    (blocked (by decide))
+    blocked
 
 theorem rep24 : P (cellOf 24) := position (by decide) w24
 
 set_option maxHeartbeats 0 in
 theorem w15_0 : W 20480 32769 :=
-  leaf 0x16b5a48a1ad845ad6b5ad6b68d6b656 (by decide +kernel) (by decide) (by decide)
+  leaf 0x16b5a48a1ad845ad6b5ad6b68d6b656
 
 set_option maxHeartbeats 0 in
 theorem w15_1 : W 20480 32770 :=
-  leaf 0x221084210842108421085615aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x221084210842108421085615aca
 
 set_option maxHeartbeats 0 in
 theorem w15_2 : W 20480 32772 :=
-  leaf 0x28421084210842252921084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0x28421084210842252921084210d
 
 set_option maxHeartbeats 0 in
 theorem w15_3 : W 20480 32776 :=
-  leaf 0xaac2 (by decide +kernel) (by decide) (by decide)
+  leaf 0xaac2
 
 set_option maxHeartbeats 0 in
 theorem w15_4 : W 20480 32784 :=
-  leaf 0x28421084210842252921084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0x28421084210842252921084210d
 
 set_option maxHeartbeats 0 in
 theorem w15_5 : W 20480 32800 :=
-  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+  leaf 0xd942
 
 set_option maxHeartbeats 0 in
 theorem w15_6 : W 20480 32832 :=
-  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x2210842108421084210ac2b0aca
 
 set_option maxHeartbeats 0 in
 theorem w15_7 : W 20480 32896 :=
-  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+  leaf 0xd942
 
 set_option maxHeartbeats 0 in
 theorem w15_8 : W 20480 33024 :=
-  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x2210842108421084210ac2b0aca
 
 set_option maxHeartbeats 0 in
 theorem w15_9 : W 20480 33280 :=
-  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x2210842108421084210ac2b0aca
 
 set_option maxHeartbeats 0 in
 theorem w15_10_0 : W 86016 33793 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_1 : W 86016 33794 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_2 : W 86016 33796 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_3 : W 86016 33800 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_4 : W 86016 33808 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_5 : W 86016 33824 :=
-  leaf 0x636 (by decide +kernel) (by decide) (by decide)
+  leaf 0x636
 
 set_option maxHeartbeats 0 in
 theorem w15_10_6 : W 86016 33856 :=
-  leaf 0x636 (by decide +kernel) (by decide) (by decide)
+  leaf 0x636
 
 set_option maxHeartbeats 0 in
 theorem w15_10_7 : W 86016 33920 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_8 : W 86016 34048 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_9 : W 86016 34304 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_11 : W 86016 35840 :=
-  leaf 0xca36 (by decide +kernel) (by decide) (by decide)
+  leaf 0xca36
 
 set_option maxHeartbeats 0 in
 theorem w15_10_13 : W 86016 41984 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_17 : W 86016 164864 :=
-  leaf 0x4c6318c631906320c6418e2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x4c6318c631906320c6418e2
 
 set_option maxHeartbeats 0 in
 theorem w15_10_18 : W 86016 295936 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_19 : W 86016 558080 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_20 : W 86016 1082368 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_21 : W 86016 2130944 :=
-  leaf 0xa1084210844631421084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1084210844631421084210d
 
 set_option maxHeartbeats 0 in
 theorem w15_10_22 : W 86016 4228096 :=
-  leaf 0xa1084210844631421084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1084210844631421084210d
 
 set_option maxHeartbeats 0 in
 theorem w15_10_23 : W 86016 8422400 :=
-  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x6d1
 
 set_option maxHeartbeats 0 in
 theorem w15_10_24 : W 86016 16811008 :=
-  leaf 0xa1084210844631421084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1084210844631421084210d
 
 theorem w15_10 : W 20480 33792 :=
-  play 16 (by decide) (by decide) (by decide) (by decide) (by decide)
+  play 16
     (fun _ => w15_10_0) (fun _ => w15_10_1) (fun _ => w15_10_2)
     (fun _ => w15_10_3) (fun _ => w15_10_4) (fun _ => w15_10_5)
     (fun _ => w15_10_6) (fun _ => w15_10_7) (fun _ => w15_10_8)
-    (fun _ => w15_10_9) (blocked (by decide)) (fun _ => w15_10_11)
-    (blocked (by decide)) (fun _ => w15_10_13) (blocked (by decide))
-    (blocked (by decide)) (blocked (by decide)) (fun _ => w15_10_17)
+    (fun _ => w15_10_9) blocked (fun _ => w15_10_11)
+    blocked (fun _ => w15_10_13) blocked
+    blocked blocked (fun _ => w15_10_17)
     (fun _ => w15_10_18) (fun _ => w15_10_19) (fun _ => w15_10_20)
     (fun _ => w15_10_21) (fun _ => w15_10_22) (fun _ => w15_10_23)
     (fun _ => w15_10_24)
 
 set_option maxHeartbeats 0 in
 theorem w15_11 : W 20480 34816 :=
-  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x2210842108421084210ac2b0aca
 
 set_option maxHeartbeats 0 in
 theorem w15_13 : W 20480 40960 :=
-  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x2210842108421084210ac2b0aca
 
 set_option maxHeartbeats 0 in
 theorem w15_16 : W 20480 98304 :=
-  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+  leaf 0xd942
 
 set_option maxHeartbeats 0 in
 theorem w15_17 : W 20480 163840 :=
-  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+  leaf 0xd942
 
 set_option maxHeartbeats 0 in
 theorem w15_18 : W 20480 294912 :=
-  leaf 0xaac2 (by decide +kernel) (by decide) (by decide)
+  leaf 0xaac2
 
 set_option maxHeartbeats 0 in
 theorem w15_19 : W 20480 557056 :=
-  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x2210842108421084210ac2b0aca
 
 set_option maxHeartbeats 0 in
 theorem w15_20 : W 20480 1081344 :=
-  leaf 0x5084210842108446314210842110421084210840842108421084240902428eb94a4842108422a844a52421084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0x5084210842108446314210842110421084210840842108421084240902428eb94a4842108422a844a52421084210d
 
 set_option maxHeartbeats 0 in
 theorem w15_21 : W 20480 2129920 :=
-  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+  leaf 0xd942
 
 set_option maxHeartbeats 0 in
 theorem w15_22 : W 20480 4227072 :=
-  leaf 0x28421084210844a52421084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0x28421084210844a52421084210d
 
 set_option maxHeartbeats 0 in
 theorem w15_23 : W 20480 8421376 :=
-  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+  leaf 0x2210842108421084210ac2b0aca
 
 set_option maxHeartbeats 0 in
 theorem w15_24 : W 20480 16809984 :=
-  leaf 0x28421084210844a52421084210d (by decide +kernel) (by decide) (by decide)
+  leaf 0x28421084210844a52421084210d
 
 theorem w15 : W 4096 32768 :=
-  play 14 (by decide) (by decide) (by decide) (by decide) (by decide)
+  play 14
     (fun _ => w15_0) (fun _ => w15_1) (fun _ => w15_2)
     (fun _ => w15_3) (fun _ => w15_4) (fun _ => w15_5)
     (fun _ => w15_6) (fun _ => w15_7) (fun _ => w15_8)
     (fun _ => w15_9) (fun _ => w15_10) (fun _ => w15_11)
-    (blocked (by decide)) (fun _ => w15_13) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w15_16) (fun _ => w15_17)
+    blocked (fun _ => w15_13) blocked
+    blocked (fun _ => w15_16) (fun _ => w15_17)
     (fun _ => w15_18) (fun _ => w15_19) (fun _ => w15_20)
     (fun _ => w15_21) (fun _ => w15_22) (fun _ => w15_23)
     (fun _ => w15_24)
@@ -849,267 +849,267 @@ theorem rep15 : P (cellOf 15) := position (by decide) w15
 
 set_option maxHeartbeats 0 in
 theorem w2_0 : W 6144 5 :=
-  leaf 0x26318c6318c6318c634210318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c634210318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_1 : W 6144 6 :=
-  leaf 0xc146 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc146
 
 set_option maxHeartbeats 0 in
 theorem w2_3 : W 6144 12 :=
-  leaf 0xc5a7 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc5a7
 
 set_option maxHeartbeats 0 in
 theorem w2_4 : W 6144 20 :=
-  leaf 0x26318c6318c6318c634210318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c634210318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_5 : W 6144 36 :=
-  leaf 0x2739ce739ce739ce78c62739ced (by decide +kernel) (by decide) (by decide)
+  leaf 0x2739ce739ce739ce78c62739ced
 
 set_option maxHeartbeats 0 in
 theorem w2_6 : W 6144 68 :=
-  leaf 0xd66e406ae9a03372035ad6b5acdd574e6eaa6b5aceb5aa035ad6a7ab5f0 (by decide +kernel) (by decide) (by decide)
+  leaf 0xd66e406ae9a03372035ad6b5acdd574e6eaa6b5aceb5aa035ad6a7ab5f0
 
 set_option maxHeartbeats 0 in
 theorem w2_7_0 : W 6208 133 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_1 : W 6208 134 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_3 : W 6208 140 :=
-  leaf 0x30842108414a85cb275cb2755372dcb72dcb72d5372d5372dcb72b6108421084208 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30842108414a85cb275cb2755372dcb72dcb72d5372d5372dcb72b6108421084208
 
 set_option maxHeartbeats 0 in
 theorem w2_7_4 : W 6208 148 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_5 : W 6208 164 :=
-  leaf 0x194a5292108422a845648426ad94821084210c832906756ca5568df0 (by decide +kernel) (by decide) (by decide)
+  leaf 0x194a5292108422a845648426ad94821084210c832906756ca5568df0
 
 set_option maxHeartbeats 0 in
 theorem w2_7_8 : W 6208 388 :=
-  leaf 0x2509425094250942509425094212c151684b16943054143 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2509425094250942509425094212c151684b16943054143
 
 set_option maxHeartbeats 0 in
 theorem w2_7_9 : W 6208 644 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_10 : W 6208 1156 :=
-  leaf 0x291a4691a46918d291842108421086f7b94210842108437bdca91d5354d5291a1b1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x291a4691a46918d291842108421086f7b94210842108437bdca91d5354d5291a1b1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_13 : W 6208 8324 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_14 : W 6208 16516 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_15 : W 6208 32900 :=
-  leaf 0x16c425 (by decide +kernel) (by decide) (by decide)
+  leaf 0x16c425
 
 set_option maxHeartbeats 0 in
 theorem w2_7_16 : W 6208 65668 :=
-  leaf 0x84a1284a1284a1284a1284a12de72096f390d09a8c25b964eb964eaa6e5b96e5b96e5aa6e5aa6e5b96e545e72bce4d (by decide +kernel) (by decide) (by decide)
+  leaf 0x84a1284a1284a1284a1284a12de72096f390d09a8c25b964eb964eaa6e5b96e5b96e5aa6e5aa6e5b96e545e72bce4d
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_0 : W 6240 131205 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_1 : W 6240 131206 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_3 : W 6240 131212 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_4 : W 6240 131220 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_8 : W 6240 131460 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_9 : W 6240 131716 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_0 : W 6496 132229 :=
-  leaf 0xdd23ba46918d37bdef294a52bde5794a53bdeed (by decide +kernel) (by decide) (by decide)
+  leaf 0xdd23ba46918d37bdef294a52bde5794a53bdeed
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_1 : W 6496 132230 :=
-  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x16cef2
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_3 : W 6496 132236 :=
-  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x16cef2
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_4 : W 6496 132244 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_9 : W 6496 132740 :=
-  leaf 0xc0300c0300c02db86ed0c0300c0379403795e53 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc0300c0300c02db86ed0c0300c0379403795e53
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_13 : W 6496 140420 :=
-  leaf 0xc86090c121824304860a1014202840508090c14ac31406284a5609 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc86090c121824304860a1014202840508090c14ac31406284a5609
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_14 : W 6496 148612 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_15 : W 6496 164996 :=
-  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xb6e1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_16 : W 6496 197764 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_18 : W 6496 394372 :=
-  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xb6e1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_19 : W 6496 656516 :=
-  leaf 0x46118461184611846118461a100d0d5b56b469 (by decide +kernel) (by decide) (by decide)
+  leaf 0x46118461184611846118461a100d0d5b56b469
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_20 : W 6496 1180804 :=
-  leaf 0x84210852108421084210842194a530d5354a46d (by decide +kernel) (by decide) (by decide)
+  leaf 0x84210852108421084210842194a530d5354a46d
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_21 : W 6496 2229380 :=
-  leaf 0x124061 (by decide +kernel) (by decide) (by decide)
+  leaf 0x124061
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_22 : W 6496 4326532 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_23 : W 6496 8520836 :=
-  leaf 0x1749a1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1749a1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_10_24 : W 6496 16909444 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 theorem w2_7_17_10 : W 6240 132228 :=
-  play 8 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w2_7_17_10_0) (fun _ => w2_7_17_10_1) (blocked (by decide))
-    (fun _ => w2_7_17_10_3) (fun _ => w2_7_17_10_4) (blocked (by decide))
-    (blocked (by decide)) (blocked (by decide)) (blocked (by decide))
-    (fun _ => w2_7_17_10_9) (blocked (by decide)) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w2_7_17_10_13) (fun _ => w2_7_17_10_14)
-    (fun _ => w2_7_17_10_15) (fun _ => w2_7_17_10_16) (blocked (by decide))
+  play 8
+    (fun _ => w2_7_17_10_0) (fun _ => w2_7_17_10_1) blocked
+    (fun _ => w2_7_17_10_3) (fun _ => w2_7_17_10_4) blocked
+    blocked blocked blocked
+    (fun _ => w2_7_17_10_9) blocked blocked
+    blocked (fun _ => w2_7_17_10_13) (fun _ => w2_7_17_10_14)
+    (fun _ => w2_7_17_10_15) (fun _ => w2_7_17_10_16) blocked
     (fun _ => w2_7_17_10_18) (fun _ => w2_7_17_10_19) (fun _ => w2_7_17_10_20)
     (fun _ => w2_7_17_10_21) (fun _ => w2_7_17_10_22) (fun _ => w2_7_17_10_23)
     (fun _ => w2_7_17_10_24)
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_13 : W 6240 139396 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_14 : W 6240 147588 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_15 : W 6240 163972 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_16 : W 6240 196740 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_18 : W 6240 393348 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_19 : W 6240 655492 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_20 : W 6240 1179780 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_21 : W 6240 2228356 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_22 : W 6240 4325508 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_23 : W 6240 8519812 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_7_17_24 : W 6240 16908420 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 theorem w2_7_17 : W 6208 131204 :=
-  play 5 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w2_7_17_0) (fun _ => w2_7_17_1) (blocked (by decide))
-    (fun _ => w2_7_17_3) (fun _ => w2_7_17_4) (blocked (by decide))
-    (blocked (by decide)) (blocked (by decide)) (fun _ => w2_7_17_8)
-    (fun _ => w2_7_17_9) (fun _ => w2_7_17_10) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w2_7_17_13) (fun _ => w2_7_17_14)
-    (fun _ => w2_7_17_15) (fun _ => w2_7_17_16) (blocked (by decide))
+  play 5
+    (fun _ => w2_7_17_0) (fun _ => w2_7_17_1) blocked
+    (fun _ => w2_7_17_3) (fun _ => w2_7_17_4) blocked
+    blocked blocked (fun _ => w2_7_17_8)
+    (fun _ => w2_7_17_9) (fun _ => w2_7_17_10) blocked
+    blocked (fun _ => w2_7_17_13) (fun _ => w2_7_17_14)
+    (fun _ => w2_7_17_15) (fun _ => w2_7_17_16) blocked
     (fun _ => w2_7_17_18) (fun _ => w2_7_17_19) (fun _ => w2_7_17_20)
     (fun _ => w2_7_17_21) (fun _ => w2_7_17_22) (fun _ => w2_7_17_23)
     (fun _ => w2_7_17_24)
 
 set_option maxHeartbeats 0 in
 theorem w2_7_18 : W 6208 262276 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_19 : W 6208 524420 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_20 : W 6208 1048708 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_21 : W 6208 2097284 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_22 : W 6208 4194436 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_23 : W 6208 8388740 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 set_option maxHeartbeats 0 in
 theorem w2_7_24 : W 6208 16777348 :=
-  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+  leaf 0x60a
 
 theorem w2_7 : W 6144 132 :=
-  play 6 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w2_7_0) (fun _ => w2_7_1) (blocked (by decide))
+  play 6
+    (fun _ => w2_7_0) (fun _ => w2_7_1) blocked
     (fun _ => w2_7_3) (fun _ => w2_7_4) (fun _ => w2_7_5)
-    (blocked (by decide)) (blocked (by decide)) (fun _ => w2_7_8)
-    (fun _ => w2_7_9) (fun _ => w2_7_10) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w2_7_13) (fun _ => w2_7_14)
+    blocked blocked (fun _ => w2_7_8)
+    (fun _ => w2_7_9) (fun _ => w2_7_10) blocked
+    blocked (fun _ => w2_7_13) (fun _ => w2_7_14)
     (fun _ => w2_7_15) (fun _ => w2_7_16) (fun _ => w2_7_17)
     (fun _ => w2_7_18) (fun _ => w2_7_19) (fun _ => w2_7_20)
     (fun _ => w2_7_21) (fun _ => w2_7_22) (fun _ => w2_7_23)
@@ -1117,311 +1117,311 @@ theorem w2_7 : W 6144 132 :=
 
 set_option maxHeartbeats 0 in
 theorem w2_8 : W 6144 260 :=
-  leaf 0x9950 (by decide +kernel) (by decide) (by decide)
+  leaf 0x9950
 
 set_option maxHeartbeats 0 in
 theorem w2_9 : W 6144 516 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_10 : W 6144 1028 :=
-  leaf 0x2739ce739ce739cf18c4e739ced (by decide +kernel) (by decide) (by decide)
+  leaf 0x2739ce739ce739cf18c4e739ced
 
 set_option maxHeartbeats 0 in
 theorem w2_13 : W 6144 8196 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_14 : W 6144 16388 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_15 : W 6144 32772 :=
-  leaf 0x2739ce739ce739cf18c4e739ced (by decide +kernel) (by decide) (by decide)
+  leaf 0x2739ce739ce739cf18c4e739ced
 
 set_option maxHeartbeats 0 in
 theorem w2_16 : W 6144 65540 :=
-  leaf 0x9ce739ce739ce73de72bce48748e739ced (by decide +kernel) (by decide) (by decide)
+  leaf 0x9ce739ce739ce73de72bce48748e739ced
 
 set_option maxHeartbeats 0 in
 theorem w2_17_0 : W 6208 131077 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_1 : W 6208 131078 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_3 : W 6208 131084 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_4 : W 6208 131092 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_5 : W 6208 131108 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_0 : W 6240 131205 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_1 : W 6240 131206 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_3 : W 6240 131212 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_4 : W 6240 131220 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_8 : W 6240 131460 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_9 : W 6240 131716 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_0 : W 6496 132229 :=
-  leaf 0xdd23ba46918d37bdef294a52bde5794a53bdeed (by decide +kernel) (by decide) (by decide)
+  leaf 0xdd23ba46918d37bdef294a52bde5794a53bdeed
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_1 : W 6496 132230 :=
-  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x16cef2
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_3 : W 6496 132236 :=
-  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x16cef2
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_4 : W 6496 132244 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_9 : W 6496 132740 :=
-  leaf 0xc0300c0300c02db86ed0c0300c0379403795e53 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc0300c0300c02db86ed0c0300c0379403795e53
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_13 : W 6496 140420 :=
-  leaf 0xc86090c121824304860a1014202840508090c14ac31406284a5609 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc86090c121824304860a1014202840508090c14ac31406284a5609
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_14 : W 6496 148612 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_15 : W 6496 164996 :=
-  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xb6e1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_16 : W 6496 197764 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_18 : W 6496 394372 :=
-  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xb6e1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_19 : W 6496 656516 :=
-  leaf 0x46118461184611846118461a100d0d5b56b469 (by decide +kernel) (by decide) (by decide)
+  leaf 0x46118461184611846118461a100d0d5b56b469
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_20 : W 6496 1180804 :=
-  leaf 0x84210852108421084210842194a530d5354a46d (by decide +kernel) (by decide) (by decide)
+  leaf 0x84210852108421084210842194a530d5354a46d
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_21 : W 6496 2229380 :=
-  leaf 0x124061 (by decide +kernel) (by decide) (by decide)
+  leaf 0x124061
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_22 : W 6496 4326532 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_23 : W 6496 8520836 :=
-  leaf 0x1749a1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1749a1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_10_24 : W 6496 16909444 :=
-  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+  leaf 0xdda1
 
 theorem w2_17_7_10 : W 6240 132228 :=
-  play 8 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w2_17_7_10_0) (fun _ => w2_17_7_10_1) (blocked (by decide))
-    (fun _ => w2_17_7_10_3) (fun _ => w2_17_7_10_4) (blocked (by decide))
-    (blocked (by decide)) (blocked (by decide)) (blocked (by decide))
-    (fun _ => w2_17_7_10_9) (blocked (by decide)) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w2_17_7_10_13) (fun _ => w2_17_7_10_14)
-    (fun _ => w2_17_7_10_15) (fun _ => w2_17_7_10_16) (blocked (by decide))
+  play 8
+    (fun _ => w2_17_7_10_0) (fun _ => w2_17_7_10_1) blocked
+    (fun _ => w2_17_7_10_3) (fun _ => w2_17_7_10_4) blocked
+    blocked blocked blocked
+    (fun _ => w2_17_7_10_9) blocked blocked
+    blocked (fun _ => w2_17_7_10_13) (fun _ => w2_17_7_10_14)
+    (fun _ => w2_17_7_10_15) (fun _ => w2_17_7_10_16) blocked
     (fun _ => w2_17_7_10_18) (fun _ => w2_17_7_10_19) (fun _ => w2_17_7_10_20)
     (fun _ => w2_17_7_10_21) (fun _ => w2_17_7_10_22) (fun _ => w2_17_7_10_23)
     (fun _ => w2_17_7_10_24)
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_13 : W 6240 139396 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_14 : W 6240 147588 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_15 : W 6240 163972 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_16 : W 6240 196740 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_18 : W 6240 393348 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_19 : W 6240 655492 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_20 : W 6240 1179780 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_21 : W 6240 2228356 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_22 : W 6240 4325508 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_23 : W 6240 8519812 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_7_24 : W 6240 16908420 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 theorem w2_17_7 : W 6208 131204 :=
-  play 5 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w2_17_7_0) (fun _ => w2_17_7_1) (blocked (by decide))
-    (fun _ => w2_17_7_3) (fun _ => w2_17_7_4) (blocked (by decide))
-    (blocked (by decide)) (blocked (by decide)) (fun _ => w2_17_7_8)
-    (fun _ => w2_17_7_9) (fun _ => w2_17_7_10) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w2_17_7_13) (fun _ => w2_17_7_14)
-    (fun _ => w2_17_7_15) (fun _ => w2_17_7_16) (blocked (by decide))
+  play 5
+    (fun _ => w2_17_7_0) (fun _ => w2_17_7_1) blocked
+    (fun _ => w2_17_7_3) (fun _ => w2_17_7_4) blocked
+    blocked blocked (fun _ => w2_17_7_8)
+    (fun _ => w2_17_7_9) (fun _ => w2_17_7_10) blocked
+    blocked (fun _ => w2_17_7_13) (fun _ => w2_17_7_14)
+    (fun _ => w2_17_7_15) (fun _ => w2_17_7_16) blocked
     (fun _ => w2_17_7_18) (fun _ => w2_17_7_19) (fun _ => w2_17_7_20)
     (fun _ => w2_17_7_21) (fun _ => w2_17_7_22) (fun _ => w2_17_7_23)
     (fun _ => w2_17_7_24)
 
 set_option maxHeartbeats 0 in
 theorem w2_17_8 : W 6208 131332 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_9 : W 6208 131588 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_10 : W 6208 132100 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_13 : W 6208 139268 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_14 : W 6208 147460 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_15 : W 6208 163844 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_16 : W 6208 196612 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_18 : W 6208 393220 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_19 : W 6208 655364 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_20 : W 6208 1179652 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_21 : W 6208 2228228 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_22 : W 6208 4325380 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_23 : W 6208 8519684 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 set_option maxHeartbeats 0 in
 theorem w2_17_24 : W 6208 16908292 :=
-  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+  leaf 0x1
 
 theorem w2_17 : W 6144 131076 :=
-  play 6 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w2_17_0) (fun _ => w2_17_1) (blocked (by decide))
+  play 6
+    (fun _ => w2_17_0) (fun _ => w2_17_1) blocked
     (fun _ => w2_17_3) (fun _ => w2_17_4) (fun _ => w2_17_5)
-    (blocked (by decide)) (fun _ => w2_17_7) (fun _ => w2_17_8)
-    (fun _ => w2_17_9) (fun _ => w2_17_10) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w2_17_13) (fun _ => w2_17_14)
-    (fun _ => w2_17_15) (fun _ => w2_17_16) (blocked (by decide))
+    blocked (fun _ => w2_17_7) (fun _ => w2_17_8)
+    (fun _ => w2_17_9) (fun _ => w2_17_10) blocked
+    blocked (fun _ => w2_17_13) (fun _ => w2_17_14)
+    (fun _ => w2_17_15) (fun _ => w2_17_16) blocked
     (fun _ => w2_17_18) (fun _ => w2_17_19) (fun _ => w2_17_20)
     (fun _ => w2_17_21) (fun _ => w2_17_22) (fun _ => w2_17_23)
     (fun _ => w2_17_24)
 
 set_option maxHeartbeats 0 in
 theorem w2_18 : W 6144 262148 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_19 : W 6144 524292 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_20 : W 6144 1048580 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_21 : W 6144 2097156 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_22 : W 6144 4194308 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_23 : W 6144 8388612 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 set_option maxHeartbeats 0 in
 theorem w2_24 : W 6144 16777220 :=
-  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+  leaf 0x26318c6318c6318c684206318ca
 
 theorem w2 : W 4096 4 :=
-  play 11 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w2_0) (fun _ => w2_1) (blocked (by decide))
+  play 11
+    (fun _ => w2_0) (fun _ => w2_1) blocked
     (fun _ => w2_3) (fun _ => w2_4) (fun _ => w2_5)
     (fun _ => w2_6) (fun _ => w2_7) (fun _ => w2_8)
-    (fun _ => w2_9) (fun _ => w2_10) (blocked (by decide))
-    (blocked (by decide)) (fun _ => w2_13) (fun _ => w2_14)
+    (fun _ => w2_9) (fun _ => w2_10) blocked
+    blocked (fun _ => w2_13) (fun _ => w2_14)
     (fun _ => w2_15) (fun _ => w2_16) (fun _ => w2_17)
     (fun _ => w2_18) (fun _ => w2_19) (fun _ => w2_20)
     (fun _ => w2_21) (fun _ => w2_22) (fun _ => w2_23)
@@ -1431,101 +1431,101 @@ theorem rep2 : P (cellOf 2) := position (by decide) w2
 
 set_option maxHeartbeats 0 in
 theorem w6_0 : W 266240 65 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_1 : W 266240 66 :=
-  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1cd
 
 set_option maxHeartbeats 0 in
 theorem w6_2 : W 266240 68 :=
-  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1cd
 
 set_option maxHeartbeats 0 in
 theorem w6_3 : W 266240 72 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_4 : W 266240 80 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_5 : W 266240 96 :=
-  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1cd
 
 set_option maxHeartbeats 0 in
 theorem w6_7 : W 266240 192 :=
-  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+  leaf 0xda11
 
 set_option maxHeartbeats 0 in
 theorem w6_8 : W 266240 320 :=
-  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+  leaf 0xda11
 
 set_option maxHeartbeats 0 in
 theorem w6_9 : W 266240 576 :=
-  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+  leaf 0xda11
 
 set_option maxHeartbeats 0 in
 theorem w6_10 : W 266240 1088 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_11 : W 266240 2112 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_13 : W 266240 8256 :=
-  leaf 0xc22e12b17846115294e5294a5394a5294a53858bc2308e2f08c2308c2308c2308c2308c236 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc22e12b17846115294e5294a5394a5294a53858bc2308e2f08c2308c2308c2308c2308c236
 
 set_option maxHeartbeats 0 in
 theorem w6_14 : W 266240 16448 :=
-  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+  leaf 0xda11
 
 set_option maxHeartbeats 0 in
 theorem w6_15 : W 266240 32832 :=
-  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1cd
 
 set_option maxHeartbeats 0 in
 theorem w6_16 : W 266240 65600 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_17 : W 266240 131136 :=
-  leaf 0xa1a86a1a86a1b65090d4344210842108421085615856521a86e2789e2686a1a86a1a86a1ae (by decide +kernel) (by decide) (by decide)
+  leaf 0xa1a86a1a86a1b65090d4344210842108421085615856521a86e2789e2686a1a86a1a86a1ae
 
 set_option maxHeartbeats 0 in
 theorem w6_19 : W 266240 524352 :=
-  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+  leaf 0xda11
 
 set_option maxHeartbeats 0 in
 theorem w6_20 : W 266240 1048640 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_21 : W 266240 2097216 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_22 : W 266240 4194368 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_23 : W 266240 8388672 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 set_option maxHeartbeats 0 in
 theorem w6_24 : W 266240 16777280 :=
-  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+  leaf 0xb90d
 
 theorem w6 : W 4096 64 :=
-  play 18 (by decide) (by decide) (by decide) (by decide) (by decide)
+  play 18
     (fun _ => w6_0) (fun _ => w6_1) (fun _ => w6_2)
     (fun _ => w6_3) (fun _ => w6_4) (fun _ => w6_5)
-    (blocked (by decide)) (fun _ => w6_7) (fun _ => w6_8)
+    blocked (fun _ => w6_7) (fun _ => w6_8)
     (fun _ => w6_9) (fun _ => w6_10) (fun _ => w6_11)
-    (blocked (by decide)) (fun _ => w6_13) (fun _ => w6_14)
+    blocked (fun _ => w6_13) (fun _ => w6_14)
     (fun _ => w6_15) (fun _ => w6_16) (fun _ => w6_17)
-    (blocked (by decide)) (fun _ => w6_19) (fun _ => w6_20)
+    blocked (fun _ => w6_19) (fun _ => w6_20)
     (fun _ => w6_21) (fun _ => w6_22) (fun _ => w6_23)
     (fun _ => w6_24)
 
@@ -1533,190 +1533,190 @@ theorem rep6 : P (cellOf 6) := position (by decide) w6
 
 set_option maxHeartbeats 0 in
 theorem w7_0 : W 4198400 129 :=
-  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a1084a108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_1 : W 4198400 130 :=
-  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a5294e5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_2_0 : W 4329472 133 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_1 : W 4329472 134 :=
-  leaf 0x3084a1084a1084a10842508425084250842101c2108421084a1052dcd8421082206 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a1084a10842508425084250842101c2108421084a1052dcd8421082206
 
 set_option maxHeartbeats 0 in
 theorem w7_2_3 : W 4329472 140 :=
-  leaf 0x3084a1084a1084a10842508425084250842100c2108421084a1052dcd8421081a08 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a1084a10842508425084250842100c2108421084a1052dcd8421081a08
 
 set_option maxHeartbeats 0 in
 theorem w7_2_4 : W 4329472 148 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_5 : W 4329472 164 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_6 : W 4329472 196 :=
-  leaf 0xc21284212842128416b5ad7092d7092d6b5ac708421284212842128421082201 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc21284212842128416b5ad7092d7092d6b5ac708421284212842128421082201
 
 set_option maxHeartbeats 0 in
 theorem w7_2_8 : W 4329472 388 :=
-  leaf 0xc21284212842128416b5ad7092d7092d6b5ac308421284212842128421081a03 (by decide +kernel) (by decide) (by decide)
+  leaf 0xc21284212842128416b5ad7092d7092d6b5ac308421284212842128421081a03
 
 set_option maxHeartbeats 0 in
 theorem w7_2_9 : W 4329472 644 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_10 : W 4329472 1156 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_11 : W 4329472 2180 :=
-  leaf 0x32 (by decide +kernel) (by decide) (by decide)
+  leaf 0x32
 
 set_option maxHeartbeats 0 in
 theorem w7_2_13 : W 4329472 8324 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_14 : W 4329472 16516 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_15 : W 4329472 32900 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_16 : W 4329472 65668 :=
-  leaf 0x32 (by decide +kernel) (by decide) (by decide)
+  leaf 0x32
 
 set_option maxHeartbeats 0 in
 theorem w7_2_18 : W 4329472 262276 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_19 : W 4329472 524420 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_20 : W 4329472 1048708 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_21 : W 4329472 2097284 :=
-  leaf 0x32 (by decide +kernel) (by decide) (by decide)
+  leaf 0x32
 
 set_option maxHeartbeats 0 in
 theorem w7_2_23 : W 4329472 8388740 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 set_option maxHeartbeats 0 in
 theorem w7_2_24 : W 4329472 16777348 :=
-  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+  leaf 0x30
 
 theorem w7_2 : W 4198400 132 :=
-  play 17 (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun _ => w7_2_0) (fun _ => w7_2_1) (blocked (by decide))
+  play 17
+    (fun _ => w7_2_0) (fun _ => w7_2_1) blocked
     (fun _ => w7_2_3) (fun _ => w7_2_4) (fun _ => w7_2_5)
-    (fun _ => w7_2_6) (blocked (by decide)) (fun _ => w7_2_8)
+    (fun _ => w7_2_6) blocked (fun _ => w7_2_8)
     (fun _ => w7_2_9) (fun _ => w7_2_10) (fun _ => w7_2_11)
-    (blocked (by decide)) (fun _ => w7_2_13) (fun _ => w7_2_14)
-    (fun _ => w7_2_15) (fun _ => w7_2_16) (blocked (by decide))
+    blocked (fun _ => w7_2_13) (fun _ => w7_2_14)
+    (fun _ => w7_2_15) (fun _ => w7_2_16) blocked
     (fun _ => w7_2_18) (fun _ => w7_2_19) (fun _ => w7_2_20)
-    (fun _ => w7_2_21) (blocked (by decide)) (fun _ => w7_2_23)
+    (fun _ => w7_2_21) blocked (fun _ => w7_2_23)
     (fun _ => w7_2_24)
 
 set_option maxHeartbeats 0 in
 theorem w7_3 : W 4198400 136 :=
-  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a5294e5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_4 : W 4198400 144 :=
-  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a1084a108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_5 : W 4198400 160 :=
-  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a1084a108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_6 : W 4198400 192 :=
-  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a5294e5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_8 : W 4198400 384 :=
-  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a5294e5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_9 : W 4198400 640 :=
-  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a1084a108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_10 : W 4198400 1152 :=
-  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a1084a108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_11 : W 4198400 2176 :=
-  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a529ca5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_13 : W 4198400 8320 :=
-  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a529ca5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_14 : W 4198400 16512 :=
-  leaf 0x3084a1084a10942108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a10942108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_15 : W 4198400 32896 :=
-  leaf 0x3084a1084a10942108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1084a10942108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_16 : W 4198400 65664 :=
-  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a529ca5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_17 : W 4198400 131200 :=
-  leaf 0xb84a (by decide +kernel) (by decide) (by decide)
+  leaf 0xb84a
 
 set_option maxHeartbeats 0 in
 theorem w7_18 : W 4198400 262272 :=
-  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a529ca5294a529ca5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_19 : W 4198400 524416 :=
-  leaf 0x3084a1094210942108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1094210942108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_20 : W 4198400 1048704 :=
-  leaf 0x3084a1094210942108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x3084a1094210942108421084211
 
 set_option maxHeartbeats 0 in
 theorem w7_21 : W 4198400 2097280 :=
-  leaf 0x2a5394a5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a5394a5294a529ca5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_23 : W 4198400 8388736 :=
-  leaf 0x2a5394a5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+  leaf 0x2a5394a5294a529ca5294a529c2
 
 set_option maxHeartbeats 0 in
 theorem w7_24 : W 4198400 16777344 :=
-  leaf 0x309421094210942108421084211 (by decide +kernel) (by decide) (by decide)
+  leaf 0x309421094210942108421084211
 
 theorem w7 : W 4096 128 :=
-  play 22 (by decide) (by decide) (by decide) (by decide) (by decide)
+  play 22
     (fun _ => w7_0) (fun _ => w7_1) (fun _ => w7_2)
     (fun _ => w7_3) (fun _ => w7_4) (fun _ => w7_5)
-    (fun _ => w7_6) (blocked (by decide)) (fun _ => w7_8)
+    (fun _ => w7_6) blocked (fun _ => w7_8)
     (fun _ => w7_9) (fun _ => w7_10) (fun _ => w7_11)
-    (blocked (by decide)) (fun _ => w7_13) (fun _ => w7_14)
+    blocked (fun _ => w7_13) (fun _ => w7_14)
     (fun _ => w7_15) (fun _ => w7_16) (fun _ => w7_17)
     (fun _ => w7_18) (fun _ => w7_19) (fun _ => w7_20)
-    (fun _ => w7_21) (blocked (by decide)) (fun _ => w7_23)
+    (fun _ => w7_21) blocked (fun _ => w7_23)
     (fun _ => w7_24)
 
 theorem rep7 : P (cellOf 7) := position (by decide) w7
