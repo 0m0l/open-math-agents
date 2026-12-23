@@ -42,14 +42,8 @@ lemma sum_fin (n r : ℕ) (hr : r < n) (f : ℤ → ℤ) :
   rw [Fin.sum_univ_eq_sum_range
     (fun i : ℕ => ((-1 : ℤ) ^ (r - i) * (r.choose i : ℤ)) * f (i : ℤ)) n]
   rw [← Finset.sum_subset (Finset.range_mono (show r + 1 ≤ n by omega))]
-  · apply Finset.sum_congr rfl
-    intro k _
-    simp
-  · intro k _ hk
-    have hlt : r < k := by
-      have := Finset.mem_range.not.mp hk
-      omega
-    simp [Nat.choose_eq_zero_of_lt hlt]
+  · simp
+  · grind
 
 def Lm (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun r i : Fin n => (-1 : ℤ) ^ ((r : ℕ) - (i : ℕ)) * ((r : ℕ).choose (i : ℕ) : ℤ)
@@ -132,9 +126,7 @@ lemma two_mul_hk_pred (m : ℕ) :
     rw [← Finset.sum_neg_distrib]
     apply Finset.sum_congr rfl
     intro j hj
-    have hj' : j ≤ m := by
-      have := Finset.mem_range.mp hj
-      omega
+    have hj' : j ≤ m := by grind
     have e1 : m + 1 - 1 - j = m - j := by omega
     have e2 : m - (m - j) = j := by omega
     have e3 : ((m - j : ℕ) : ℤ) = (m : ℤ) - (j : ℤ) := by
@@ -148,7 +140,7 @@ lemma two_mul_hk_pred (m : ℕ) :
       rw [← mul_pow]
       norm_num
     rw [e5]
-    linear_combination (-((-1 : ℤ) ^ (m - j) * (m.choose j : ℤ) * (j : ℤ) ^ (m + 1))) * e6
+    grind
   have hd := down m
   rw [hrefl] at hd
   have hh : hk (m + 1) m = g 0 := by
@@ -206,13 +198,7 @@ lemma dvd_prod (n : ℕ) (hn : 3 ≤ n) (σ : Equiv.Perm (Fin n)) :
         Equiv.sum_comp σ (fun i : Fin n => ((i : ℕ) : ℤ))
       have s2 : ∑ i : Fin n, (((Fin.rev i : Fin n) : ℕ) : ℤ) = ∑ i : Fin n, ((i : ℕ) : ℤ) :=
         Equiv.sum_comp Fin.revPerm (fun i : Fin n => ((i : ℕ) : ℤ))
-      have s3 : ∀ i : Fin n, (((Fin.rev i : Fin n) : ℕ) : ℤ) = (n : ℤ) - 1 - ((i : ℕ) : ℤ) := by
-        intro i
-        rw [Fin.val_rev]
-        have := i.isLt
-        rw [Nat.cast_sub (by omega)]
-        push_cast
-        ring
+      have s3 : ∀ i : Fin n, (((Fin.rev i : Fin n) : ℕ) : ℤ) = (n : ℤ) - 1 - ((i : ℕ) : ℤ) := by grind
       have hsum : ∑ i : Fin n, ((n : ℤ) - 1 - (c i : ℤ)) = 0 := by
         have h : ∑ i : Fin n, ((n : ℤ) - 1 - (c i : ℤ))
             = ∑ i : Fin n, (((Fin.rev i : Fin n) : ℕ) : ℤ)
@@ -236,26 +222,17 @@ lemma dvd_prod (n : ℕ) (hn : 3 ≤ n) (σ : Equiv.Perm (Fin n)) :
           have h' : c j + 2 ≤ n := by omega
           have h'' : (c j : ℤ) + 2 ≤ (n : ℤ) := by exact_mod_cast h'
           linarith
-        have hi0' : (-1 : ℤ) ≤ (n : ℤ) - 1 - (c i0 : ℤ) := by
-          have h := hbig i0
-          have h' : (c i0 : ℤ) ≤ (n : ℤ) := by exact_mod_cast h
-          linarith
+        have hi0' : (-1 : ℤ) ≤ (n : ℤ) - 1 - (c i0 : ℤ) := by grind
         have hs := Finset.add_sum_erase Finset.univ (fun i : Fin n => (n : ℤ) - 1 - (c i : ℤ))
           (Finset.mem_univ i0)
-        have hcard : (Finset.univ.erase i0).card = n - 1 := by
-          rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
+        have hcard : (Finset.univ.erase i0).card = n - 1 := by simp
         have hlow := Finset.card_nsmul_le_sum (Finset.univ.erase i0)
           (fun i : Fin n => (n : ℤ) - 1 - (c i : ℤ)) 1 hothers
         rw [hcard, nsmul_eq_mul, mul_one, hn1] at hlow
         have hn' : (3 : ℤ) ≤ (n : ℤ) := by exact_mod_cast hn
         linarith
       · push_neg at hex
-        have hall : ∀ j ∈ (Finset.univ : Finset (Fin n)), (1 : ℤ) ≤ (n : ℤ) - 1 - (c j : ℤ) := by
-          intro j _
-          have h := hex j
-          have h' : c j + 2 ≤ n := by omega
-          have h'' : (c j : ℤ) + 2 ≤ (n : ℤ) := by exact_mod_cast h'
-          linarith
+        have hall : ∀ j ∈ (Finset.univ : Finset (Fin n)), (1 : ℤ) ≤ (n : ℤ) - 1 - (c j : ℤ) := by grind
         have hlow := Finset.card_nsmul_le_sum (Finset.univ : Finset (Fin n))
           (fun i : Fin n => (n : ℤ) - 1 - (c i : ℤ)) 1 hall
         rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at hlow

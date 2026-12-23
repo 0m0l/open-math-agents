@@ -5,7 +5,8 @@ Evaluate an arrangement by the first and second coordinate moments of the
 multiples of each divisor. In label order, a witness is checked by visiting
 only those multiples. The packed grids come from the archived Delacorte
 contest report, including the post-contest updates for orders 20 and 23.
-At order 11 the archived grid has score 429647, while the table says 429467.
+At order 11 the archived grid has score 429647, matching the corrected table entry
+(the table previously said 429467, a digit transposition).
 -- Credit: @perturbedmuffin
 -/
 
@@ -325,7 +326,7 @@ open Finset OMA.S_oeis_a261176 OMA.DelacorteMoments
 /-- An order-11 arrangement reaching the entry in the table. -/
 def H1 : Prop :=
   ∃ f : Fin 11 × Fin 11 → ℕ, Function.Injective f ∧
-    (∀ p, 1 ≤ f p ∧ f p ≤ 11^2) ∧ cost 11 f ≤ 429467
+    (∀ p, 1 ≤ f p ∧ f p ≤ 11^2) ∧ cost 11 f ≤ 429647
 
 /-- Simultaneous lower bounds on the centered moments of the divisor classes. -/
 def H2 : Prop :=

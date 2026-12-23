@@ -1,88 +1,53 @@
 import OMAStatements.S_mo_42568
-import Mathlib
 
-/-!
-Part 1: the images of a and b in the field K commute, so the commutator maps to 0 in the
-Ore localization; unfolding the equality of fractions gives s in S killing it.
-Part 2: j is the first projection, m the kernel of its restriction to the center. Central
-elements outside m have nonzero first component; (1, 0) is such an idempotent, so any f
-inverting them sends (1, 0) to 1 and factors through the first coordinate. Componentwise
-inverses give von Neumann regularity, and i, j in the quaternion factor do not commute.
--/
+open scoped Quaternion
+open OMA.S_mo_42568
 
-open scoped Quaternion in
 theorem OMA.solution : type_of% @OMA.S_mo_42568.main := by
-  refine ⟨?_, ?_⟩
-  · intro R K _ _ S _ ⟨φ⟩ a b
-    have h1 : (OreLocalization.numeratorRingHom (R := R) (S := S)) (a * b - b * a) = 0 := by
-      apply φ.injective
-      simp only [map_sub, map_mul, map_zero]
-      rw [mul_comm, sub_self]
-    have h2 : (a * b - b * a) /ₒ (1 : S) = (0 : R) /ₒ (1 : S) := by
-      rw [← OreLocalization.zero_def]
-      exact h1
-    obtain ⟨u, v, h3, h4⟩ := OreLocalization.oreDiv_eq_iff.mp h2
-    simp at h3 h4
-    refine ⟨u, ?_⟩
-    rw [h4]
-    exact h3.symm
-  · have hc : ∀ x : ℝ, ((x, 0) : ℝ × ℍ[ℝ]) ∈ Subring.center (ℝ × ℍ[ℝ]) := by
-      intro x
-      rw [Subring.mem_center_iff]
-      intro g
-      refine Prod.ext ?_ ?_ <;> simp [mul_comm]
-    let j := RingHom.fst ℝ ℍ[ℝ]
-    let m := RingHom.ker (j.comp (Subring.center (ℝ × ℍ[ℝ])).subtype)
-    have hout : ∀ r, OMA.S_mo_42568.OutsideCenterIdeal m r → r.1 ≠ 0 := by
-      rintro r ⟨hr, hm⟩ h0
-      exact hm (by rw [RingHom.mem_ker]; exact h0)
-    have he : OMA.S_mo_42568.OutsideCenterIdeal m ((1, 0) : ℝ × ℍ[ℝ]) := by
-      refine ⟨hc 1, ?_⟩
-      rw [RingHom.mem_ker]
-      exact one_ne_zero
-    have key : ∀ {D : Type} [DivisionRing D] (x : D), x * x⁻¹ * x = x := by
-      intro D _ x
-      rcases eq_or_ne x 0 with h | h
-      · simp [h]
-      · rw [mul_inv_cancel₀ h, one_mul]
-    refine ⟨m, j, RingHom.ker_isMaximal_of_surjective _ ?_, ⟨?_, ?_⟩, ?_, ?_⟩
-    · intro x
-      exact ⟨⟨(x, 0), hc x⟩, rfl⟩
-    · intro r hr
-      exact isUnit_iff_ne_zero.mpr (hout r hr)
-    · intro A _ f hf
-      have hfe : f (1, 0) = 1 := by
-        have hu := hf _ he
-        have h5 : f (1, 0) * f (1, 0) = f (1, 0) * 1 := by
-          rw [← map_mul]
-          simp
-        exact hu.mul_left_cancel h5
-      have hfr : ∀ r : ℝ × ℍ[ℝ], f r = f (r.1, 0) := by
-        intro r
-        calc f r = f r * f (1, 0) := by rw [hfe, mul_one]
-          _ = f (r.1, 0) := by
-            rw [← map_mul]
-            congr 1
-            refine Prod.ext ?_ ?_ <;> simp
-      let g : ℝ →+* A :=
-        { toFun := fun x => f (x, 0)
-          map_one' := hfe
-          map_mul' := fun x y => by
-            show f (x * y, 0) = f (x, 0) * f (y, 0)
-            rw [← map_mul]
-            simp
-          map_zero' := map_zero f
-          map_add' := fun x y => by
-            show f (x + y, 0) = f (x, 0) + f (y, 0)
-            rw [← map_add]
-            simp }
-      refine ⟨g, ?_, ?_⟩
-      · exact RingHom.ext fun r => by rw [hfr r]; rfl
-      · intro g' hg'
-        exact RingHom.ext fun x => RingHom.congr_fun hg' (x, 0)
+  constructor
+  · intro R K _ _ S _ ⟨e⟩ a b
+    let ι : R →+* OreLocalization S R := OreLocalization.numeratorRingHom
+    have h : 0 = ι (a * b - b * a) := by
+      apply e.injective
+      symm
+      simp only [map_zero, map_sub, map_mul, sub_eq_zero]
+      exact mul_comm _ _
+    have hfrac : OreLocalization.oreDiv (0 : R) (1 : S) =
+        OreLocalization.oreDiv (a * b - b * a) (1 : S) := by
+      rw [OreLocalization.zero_oreDiv]
+      exact h
+    obtain ⟨s, _, hs, _⟩ := OreLocalization.oreDiv_eq_iff.mp hfrac
+    exact ⟨s, by simpa [Submonoid.smul_def, smul_eq_mul] using hs⟩
+  · let j := RingHom.fst ℝ ℍ[ℝ]
+    let p : Subring.center (ℝ × ℍ[ℝ]) →+* ℝ := j.comp (Subring.center _).subtype
+    have hcenter (x : ℝ) : (x, (0 : ℍ[ℝ])) ∈ Subring.center (ℝ × ℍ[ℝ]) :=
+      Subring.mem_center_iff.mpr fun y => Prod.ext (mul_comm _ _) (by simp)
+    have hp : Function.Surjective p := fun x => ⟨⟨(x, 0), hcenter x⟩, rfl⟩
+    have hj : Function.Surjective j := fun x => ⟨(x, 0), rfl⟩
+    refine ⟨RingHom.ker p, j, RingHom.ker_isMaximal_of_surjective p hp, ?_, ?_, ?_⟩
+    · constructor
+      · rintro r ⟨hc, hr⟩
+        exact isUnit_iff_ne_zero.mpr fun hz => hr (RingHom.mem_ker.mpr hz)
+      · intro A _ f hf
+        -- Inverting the central idempotent (1, 0) kills the kernel of the projection.
+        have he : IsUnit (f (1, 0)) := hf (1, 0)
+          ⟨hcenter 1, fun h => one_ne_zero (RingHom.mem_ker.mp h)⟩
+        have hker : RingHom.ker j ≤ RingHom.ker f := by
+          intro r hr
+          have hz : r.1 = 0 := RingHom.mem_ker.mp hr
+          have hmul : (1, 0) * r = 0 := Prod.ext (by simpa using hz) (zero_mul _)
+          apply RingHom.mem_ker.mpr
+          apply he.mul_left_cancel
+          rw [← map_mul, hmul, map_zero, mul_zero]
+        exact ⟨j.liftOfSurjective hj ⟨f, hker⟩, j.liftOfSurjective_comp hj ⟨f, hker⟩,
+          fun g hg => j.eq_liftOfSurjective hj f hker g hg⟩
     · intro r
-      exact ⟨(r.1⁻¹, r.2⁻¹), Prod.ext (key r.1) (key r.2)⟩
-    · refine ⟨(0, ⟨0, 1, 0, 0⟩), (0, ⟨0, 0, 1, 0⟩), fun h => ?_⟩
-      have h6 := congrArg (fun p : ℝ × ℍ[ℝ] => p.2.imK) h
-      rw [Prod.snd_mul, Prod.snd_mul, Quaternion.imK_mul, Quaternion.imK_mul] at h6
-      norm_num at h6
+      exact ⟨(r.1⁻¹, r.2⁻¹), Prod.ext (mul_inv_mul_cancel _) (mul_inv_mul_cancel _)⟩
+    · let qi : ℍ[ℝ] := ⟨0, 1, 0, 0⟩
+      let qj : ℍ[ℝ] := ⟨0, 0, 1, 0⟩
+      refine ⟨(0, qi), (0, qj), ?_⟩
+      intro h
+      have him := congrArg (fun q : ℝ × ℍ[ℝ] => q.2.imK) h
+      change (qi * qj).imK = (qj * qi).imK at him
+      rw [Quaternion.imK_mul qi qj, Quaternion.imK_mul qj qi] at him
+      norm_num [qi, qj] at him

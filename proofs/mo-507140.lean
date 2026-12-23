@@ -1,66 +1,64 @@
 import OMAStatements.S_mo_507140
 import Mathlib
 
--- Adapted from the Apache-2.0 open batch PR #187817 by xor2k.
+/-!
+Disproof. Credit: this is the asker's own remark that the orbit-type condition does not follow
+from a stable framing "eg when M = G"; rick's MO answer gives a one-dimensional version
+(`G = S^1` or `Z_4` acting on `S^1/Z_2`, `V = ℂ ⊕ ℝ`, `W = ℂ`).
 
-namespace OMA.Sol507140
-open OMA.S_mo_507140
+Here: `G = Perm (Fin 2)` (the cyclic group of order 2) acts on the 0-dimensional manifold
+`M = Fin 2` (discrete) by permutation, and `V = W = ℝ` carry the trivial representation. The
+tangent spaces are `ℝ^0`, so `e x (v, w) = w` is an equivariant stable framing `T M ⊕ W ≅ V`.
+Any equivariant `f : M → V × ℝ^n` satisfies `f (σ • x) = f x`, since the target action is
+trivial, whereas the swap `σ` moves `0` to `1`; this contradicts injectivity of the embedding.
+-/
+
 open scoped ContDiff Manifold
-open Manifold
+open Manifold OMA.S_mo_507140
 
-abbrev G0 : Type := Multiplicative (ZMod 2)
+namespace OMA.P_mo_507140
 
-def M0 : Type := G0
+/-- The group: permutations of two points. -/
+abbrev G2 : Type := Equiv.Perm (Fin 2)
 
-instance : TopologicalSpace M0 := ⊥
-instance : DiscreteTopology M0 := ⟨rfl⟩
-instance : Finite M0 := inferInstanceAs (Finite G0)
-instance : MulAction G0 M0 := inferInstanceAs (MulAction G0 G0)
+instance instUniqueE0 : Unique (E 0) := inferInstance
 
-instance : Unique (E 0) := by
-  haveI : Subsingleton (E 0) := inferInstance
-  exact Unique.mk' _
+instance instChartedFin2 : ChartedSpace (E 0) (Fin 2) := ChartedSpace.ofDiscreteTopology
 
-instance : ChartedSpace (E 0) M0 := ChartedSpace.ofDiscreteTopology
+instance instManifoldFin2 : IsManifold 𝓘(ℝ, E 0) ∞ (Fin 2) :=
+  IsManifold.of_discreteTopology ∞
 
-instance : IsManifold 𝓘(ℝ, E 0) ∞ M0 := by
-  have := IsManifold.of_discreteTopology (𝕜 := ℝ) (E := E 0) (M := M0) ∞
-  exact this
+/-- The fibrewise isomorphism `T_x M × ℝ ≃ ℝ`, `(v, w) ↦ w` (here `T_x M = ℝ^0`). -/
+noncomputable def eqv (x : Fin 2) : (TangentSpace 𝓘(ℝ, E 0) x × ℝ) ≃L[ℝ] ℝ where
+  toFun p := p.2
+  invFun r := (0, r)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv p := Prod.ext (@Subsingleton.elim (E 0) inferInstance _ _) rfl
+  right_inv _ := rfl
+  continuous_toFun := continuous_snd
+  continuous_invFun := continuous_const.prodMk continuous_id
 
-instance tsub {M : Type*} [TopologicalSpace M] [ChartedSpace (E 0) M] (x : M) :
-    Subsingleton (TangentSpace 𝓘(ℝ, E 0) x) := inferInstanceAs (Subsingleton (E 0))
+/-- The equivariant stable framing of `Fin 2` with `V = W = ℝ` trivial. -/
+noncomputable def framing :
+    EquivStableFraming G2 0 (Fin 2) ℝ ℝ (Representation.trivial ℝ G2 ℝ)
+      (Representation.trivial ℝ G2 ℝ) where
+  e := eqv
+  smooth := contMDiff_snd
+  equivariant g x v w := by
+    simp only [Representation.trivial_apply]
+    rfl
 
-noncomputable def ee {M : Type*} [TopologicalSpace M] [ChartedSpace (E 0) M] (x : M) :
-    (TangentSpace 𝓘(ℝ, E 0) x × E 0) ≃L[ℝ] E 0 :=
-  (LinearEquiv.ofSubsingleton (R := ℝ) (TangentSpace 𝓘(ℝ, E 0) x × E 0) (E 0)).toContinuousLinearEquiv
+theorem smoothAction : SmoothAction G2 0 (Fin 2) := fun _ => contMDiff_of_discreteTopology
 
-def x0 : M0 := (1 : G0)
+end OMA.P_mo_507140
 
-theorem disproof_aux : ¬ (type_of% @OMA.S_mo_507140.main) := by
-  intro H
-  have hs : SmoothAction G0 0 M0 := fun g => contMDiff_of_discreteTopology
-  let fr : EquivStableFraming G0 0 M0 (E 0) (E 0) (Representation.trivial ℝ G0 (E 0))
-      (Representation.trivial ℝ G0 (E 0)) :=
-    { e := fun x => ee x
-      smooth := by
-        have : (fun p : TangentBundle 𝓘(ℝ, E 0) M0 × E 0 =>
-            ee p.1.proj (p.1.snd, p.2)) = fun _ => 0 := by
-          funext p; exact Subsingleton.elim _ _
-        rw [this]
-        exact contMDiff_const
-      equivariant := fun g x v w => Subsingleton.elim _ _ }
-  obtain ⟨n, f, hf, hfe⟩ := H G0 0 M0 hs (E 0) (E 0) (Representation.trivial ℝ G0 (E 0))
-    (Representation.trivial ℝ G0 (E 0)) ⟨fr⟩
-  have h1 : f ((Multiplicative.ofAdd (1 : ZMod 2)) • x0) = f x0 := by
-    rw [hfe]
-    refine Prod.ext (Subsingleton.elim _ _) rfl
-  have h2 := hf.isEmbedding.injective h1
-  have h3 : (Multiplicative.ofAdd (1 : ZMod 2)) = (1 : G0) := by
-    have : (Multiplicative.ofAdd (1 : ZMod 2)) * (1 : G0) = (1 : G0) := h2
-    simpa using this
-  have h4 : (1 : ZMod 2) = 0 := h3
-  exact absurd h4 (by decide)
-
-end OMA.Sol507140
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_507140.main) := OMA.Sol507140.disproof_aux
+open OMA.P_mo_507140 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_507140.main) := by
+  intro h
+  obtain ⟨n, f, hf, heq⟩ := h G2 0 (Fin 2) smoothAction ℝ ℝ (Representation.trivial ℝ G2 ℝ)
+    (Representation.trivial ℝ G2 ℝ) ⟨framing⟩
+  have h1 := heq (Equiv.swap 0 1) 0
+  simp only [Representation.trivial_apply, Prod.mk.eta, Equiv.Perm.smul_def,
+    Equiv.swap_apply_left] at h1
+  exact absurd (hf.isEmbedding.injective h1) (by decide)

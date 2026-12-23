@@ -1,4 +1,14 @@
 import OMAStatements.S_mo_464506
+open Complex renaming polarCoord → 𝒢,ofRealCLM → 𝒥,normSq_apply → 𝒦,conjCLE → 𝒩,ext → 𝒪,sq_norm → 𝒯,polarCoord_symm_apply → 𝒰,I_re → 𝒱,I_im → 𝒲,ofReal_im → 𝒳,ofReal_re → 𝒷,mul_re → 𝒸,mul_im → 𝒹,ofRealCLM_apply → 𝒻,lintegral_comp_polarCoord_symm → 𝓃,star_def → 𝓅,reCLM → 𝓈,imCLM → 𝓉,norm_polarCoord_symm → 𝓍,norm_real → 𝓐,add_re → 𝓗,add_im → 𝓘,norm_mul_cos_add_sin_mul_I → 𝓛,real_smul → 𝓜,measurableEquivRealProd → 𝓠,one_re → 𝓦,one_im → 𝓧,normSq_eq_norm_sq → 𝓫,measurableEquivPi → 𝓬,abs_re_le_norm → 𝓯,abs_im_le_norm → 𝓰,neg_pi_lt_arg → 𝓱,re → 𝓵,im → 𝓶,arg_le_pi → 𝓷,mul_conj → 𝓻,conj_re → 𝓼,conj_im → 𝓽,conj_I → 𝓿,arg → 𝔂,zero_im → 𝔫,volume_preserving_equiv_real_prod → 𝔬,volume_preserving_equiv_pi → 𝔭,volume_ball → 𝔮,taylorSeries_eq_of_entire' → 𝔯,sub_re → 𝔰,sub_im → 𝔱,ofReal_zero → 𝔲,norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le → 𝔳,norm_def → 𝔴,norm_I → 𝔵,exp_two_pi_mul_I → 𝔶,exp_mul_I → 𝔷,exp_add → 𝔸,coe_basisOneI_repr → 𝔹,coe_basisOneI → 𝔾,basisOneI → 𝕀
+open ENNReal renaming ofReal → 𝒜,continuous_ofReal → 𝒬,ofReal_mul → 𝒴,ofReal_le_ofReal → 𝒾,ofReal_le_ofReal_iff → 𝓌,tsum_mul_right → 𝔥,toReal_nonneg → 𝔦,ofReal_toReal → 𝔧,ofReal_pow → 𝔨,ofReal_natCast → 𝔩,ofReal_eq_ofReal_iff → 𝔪
+open Filter renaming inter_mem → 𝓀,eventually_of_mem → 𝓭,frequently_iff → 𝓲,image_mem_map → 𝓴,eventually_gt_atTop → 𝕓
+open Finset renaming range → 𝓎,mem_range → 𝓢,sup_le → 𝕄,sum_nonneg → 𝕆,sum_mul → 𝕊,sum_le_sum → 𝕌,prod_ne_zero_iff → 𝕍,prod_eq_zero_iff → 𝕎,ne_of_mem_erase → 𝕏,mul_prod_erase → 𝕐,mem_coe → 𝕒
+open Function renaming comp_apply → 𝓋,onFun → 𝔣,Periodic → 𝔤
+open MeasureTheory renaming integral_Ioc_eq_integral_Ioo → 𝓏,ae_eq_set → 𝓣,measurable_image_of_fderivWithin → 𝔇,lintegral_image_eq_lintegral_abs_det_fderiv_mul → 𝔈
+open Polynomial renaming derivative → 𝓊,coeff_eq_zero_of_natDegree_lt → 𝓑,mem_roots → 𝓓,eval_sub → 𝓔,eval_mul → 𝓖,C → 𝓙,eval_C → 𝓚,derivative_mul → 𝓥,X → 𝓨,coeff_C_mul → 𝓪,splits_iff_card_roots → 𝔉,natDegree_sum_le → 𝔊,natDegree_le_iff_coeff_eq_zero → 𝔍,natDegree_C_mul_X_pow_le → 𝔎,monic_prod_of_monic → 𝔏,monic_X_sub_C → 𝔐,le_rootMultiplicity_iff → 𝔑,le_natDegree_of_ne_zero → 𝔒,eval_prod → 𝔓,eval_finsetSum → 𝔔,eval_eq_sum_range → 𝔖,derivative_sub → 𝔗,derivative_pow → 𝔘,derivative_C → 𝔙,count_roots → 𝔚,coeff_zero → 𝔛,coeff_sub → 𝔜,IsRoot → 𝔞
+open Real renaming sin → 𝒵,cos → 𝒶,norm_of_nonneg → 𝒽,exp → 𝓂,pi_pos → 𝓆,sqrt → 𝓒,sq_sqrt → 𝓳,continuous_sin → 𝓹,continuous_cos → 𝓺,sqrt_le_sqrt → 𝓾,volume_Ioo → 𝕕,sqrt_pos → 𝕖,sin_sq_add_cos_sq → 𝕗,pi_gt_three → 𝕘,norm_eq_abs → 𝕙,log_exp → 𝕚,le_sqrt_of_sq_le → 𝕛,hasDerivAt_sin → 𝕝,hasDerivAt_cos → 𝕞,enorm_eq_ofReal → 𝕟,dist_eq → 𝕠,circleAverage_def → 𝕡,circleAverage → 𝕢,add_one_lt_exp → 𝕣
+open Set renaming disjoint_left → 𝒿,indicator_of_notMem → 𝓁,indicator_of_mem → 𝓇,not_nonempty_iff_eq_empty → 𝓩,image_comp → 𝓮,univ → 𝓸,not_subset → 𝔃,indicator → 𝔄
+
 
 namespace OMA.P_mo_464506
 
@@ -13,11 +23,11 @@ noncomputable def eC2 : ℂ ≃ₗᵢ[ℝ] R2 where
   invFun x := ⟨x 0, x 1⟩
   map_add' z w := by ext i; fin_cases i <;> simp
   map_smul' r z := by ext i; fin_cases i <;> simp
-  left_inv z := by apply Complex.ext <;> simp
+  left_inv z := by apply 𝒪           <;> simp
   right_inv x := by ext i; fin_cases i <;> simp
   norm_map' z := by
-    rw [EuclideanSpace.norm_eq, Complex.norm_def]
-    simp [Fin.sum_univ_two, Complex.normSq_apply, sq]
+    rw [EuclideanSpace.norm_eq, 𝔴               ]
+    simp [Fin.sum_univ_two, 𝒦                   , sq]
 
 lemma eC2_one : eC2 1 = EuclideanSpace.single (0 : Fin 2) (1 : ℝ) := by
   ext i; fin_cases i <;> simp [eC2]
@@ -26,14 +36,14 @@ lemma eC2_I : eC2 Complex.I = EuclideanSpace.single (1 : Fin 2) (1 : ℝ) := by
   ext i; fin_cases i <;> simp [eC2]
 
 lemma eC2_measurePreserving : MeasurePreserving eC2 volume volume := by
-  have h1 : MeasurePreserving Complex.measurableEquivPi volume volume :=
-    Complex.volume_preserving_equiv_pi
+  have h1 : MeasurePreserving 𝓬                         volume volume :=
+    𝔭                                 
   have h2 : MeasurePreserving (@WithLp.toLp 2 (Fin 2 → ℝ)) volume volume :=
     PiLp.volume_preserving_toLp (Fin 2)
   have hcomp := h2.comp h1
   convert hcomp using 1
   funext z
-  ext i; fin_cases i <;> simp [eC2, Complex.measurableEquivPi]
+  ext i; fin_cases i <;> simp [eC2, 𝓬                        ]
 
 /-- Helper: Cauchy-Riemann condition implies complex differentiability at `z`. -/
 lemma hasDerivAt_of_fderiv_I {f : ℂ → ℂ} {z : ℂ}
@@ -46,14 +56,14 @@ lemma hasDerivAt_of_fderiv_I {f : ℂ → ℂ} {z : ℂ}
   have heq : L.restrictScalars ℝ = fderiv ℝ f z := by
     ext h
     have hh : h = h.re • (1 : ℂ) + h.im • Complex.I := by
-      apply Complex.ext <;> simp
+      apply 𝒪           <;> simp
     conv_rhs => rw [hh]
     rw [map_add, map_smul, map_smul, hCR]
     show h • fderiv ℝ f z 1 = h.re • fderiv ℝ f z 1 + h.im • (Complex.I * fderiv ℝ f z 1)
-    simp only [smul_eq_mul, Complex.real_smul]
+    simp only [smul_eq_mul, 𝓜                ]
     calc h * fderiv ℝ f z 1
         = (↑h.re + ↑h.im * Complex.I) * fderiv ℝ f z 1 := by
-          congr 1; apply Complex.ext <;> simp
+          congr 1; apply 𝒪           <;> simp
       _ = ↑h.re * fderiv ℝ f z 1 + ↑h.im * (Complex.I * fderiv ℝ f z 1) := by ring
   rw [hasFDerivAt_iff_isLittleO]
   have h2 := hasFDerivAt_iff_isLittleO.mp h1
@@ -181,31 +191,31 @@ lemma hopfDiff_differentiable_complex {V : ℂ → R3}
   have hdVy : DifferentiableAt ℝ (Vy V) z := (hVy.differentiable (by simp)).differentiableAt
   let a : ℂ → ℝ := fun ζ => ⟪Vx V ζ, Vx V ζ⟫ - ⟪Vy V ζ, Vy V ζ⟫
   let b : ℂ → ℝ := fun ζ => -2 * ⟪Vx V ζ, Vy V ζ⟫
-  have hPhi_eq : hopfDiff V = fun ζ => Complex.ofRealCLM (a ζ) + Complex.I • Complex.ofRealCLM (b ζ) := by
+  have hPhi_eq : hopfDiff V = fun ζ => 𝒥                 (a ζ) + Complex.I • 𝒥                 (b ζ) := by
     funext ζ
     have ha : a ζ = ‖Vx V ζ‖ ^ 2 - ‖Vy V ζ‖ ^ 2 := by
       simp only [a, real_inner_self_eq_norm_sq]
-    apply Complex.ext
-    · simp only [hopfDiff, Complex.add_re, Complex.ofRealCLM_apply, Complex.ofReal_re,
-        smul_eq_mul, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_im, ha]
+    apply 𝒪          
+    · simp only [hopfDiff, 𝓗             , 𝒻                      , 𝒷                ,
+        smul_eq_mul, 𝒸             , 𝒱           , 𝒲           , 𝒳                , ha]
       ring
-    · simp only [hopfDiff, Complex.add_im, Complex.ofRealCLM_apply, Complex.ofReal_im,
-        smul_eq_mul, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, b]
+    · simp only [hopfDiff, 𝓘             , 𝒻                      , 𝒳                ,
+        smul_eq_mul, 𝒹             , 𝒱           , 𝒲           , 𝒷                , b]
       ring
   have hda : DifferentiableAt ℝ a z := (hdVx.inner ℝ hdVx).sub (hdVy.inner ℝ hdVy)
   have hdb : DifferentiableAt ℝ b z := (hdVx.inner ℝ hdVy).const_mul (-2)
   have hdPhi : DifferentiableAt ℝ (hopfDiff V) z := by
     rw [hPhi_eq]
-    exact (Complex.ofRealCLM.differentiableAt.comp z hda).add
-      ((Complex.ofRealCLM.differentiableAt.comp z hdb).const_smul Complex.I)
+    exact (𝒥.differentiableAt.comp                 z hda).add
+      ((𝒥.differentiableAt.comp                 z hdb).const_smul Complex.I)
   have hfderiv_eq : ∀ v : ℂ, fderiv ℝ (hopfDiff V) z v = ⟨fderiv ℝ a z v, fderiv ℝ b z v⟩ := by
     intro v
-    have h1 : HasFDerivAt (fun ζ => Complex.ofRealCLM (a ζ) + Complex.I • Complex.ofRealCLM (b ζ))
-        (Complex.ofRealCLM.comp (fderiv ℝ a z) + Complex.I • (Complex.ofRealCLM.comp (fderiv ℝ b z))) z :=
-      (Complex.ofRealCLM.hasFDerivAt.comp z hda.hasFDerivAt).add
-        ((Complex.ofRealCLM.hasFDerivAt.comp z hdb.hasFDerivAt).const_smul Complex.I)
+    have h1 : HasFDerivAt (fun ζ => 𝒥                 (a ζ) + Complex.I • 𝒥                 (b ζ))
+        (𝒥.comp                 (fderiv ℝ a z) + Complex.I • (𝒥.comp                 (fderiv ℝ b z))) z :=
+      (𝒥.hasFDerivAt.comp                 z hda.hasFDerivAt).add
+        ((𝒥.hasFDerivAt.comp                 z hdb.hasFDerivAt).const_smul Complex.I)
     rw [hPhi_eq, h1.fderiv]
-    apply Complex.ext <;> simp
+    apply 𝒪           <;> simp
   have hda_v : ∀ v : ℂ, fderiv ℝ a z v =
       2 * ⟪fderiv ℝ (Vx V) z v, Vx V z⟫ - 2 * ⟪fderiv ℝ (Vy V) z v, Vy V z⟫ := by
     intro v
@@ -243,14 +253,14 @@ lemma hopfDiff_differentiable_complex {V : ℂ → R3}
       rw [show fderiv ℝ V z Complex.I = Vy V z from rfl] at this
       simp [this]
     rw [inner_add_left] at hperp_x hperp_y
-    apply Complex.ext
-    · simp only [Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_sub]
+    apply 𝒪          
+    · simp only [𝒸             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_sub]
       rw [hda_v Complex.I, hdb_v 1]
       change 2 * ⟪Vxy V z, Vx V z⟫ - 2 * ⟪Vyy V z, Vy V z⟫ =
         -(-2 * (⟪Vxx V z, Vy V z⟫ + ⟪Vx V z, Vyx V z⟫))
       rw [hsymm, real_inner_comm (Vx V z) (Vyx V z)]
       linarith
-    · simp only [Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_add]
+    · simp only [𝒹             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_add]
       rw [hdb_v Complex.I, hda_v 1]
       change -2 * (⟪Vxy V z, Vy V z⟫ + ⟪Vx V z, Vyy V z⟫) =
         2 * ⟪Vxx V z, Vx V z⟫ - 2 * ⟪Vyx V z, Vy V z⟫
@@ -266,7 +276,7 @@ lemma norm_hopfDiff_le {V : ℂ → R3} (z : ℂ) :
       _ ≤ (‖Vx V z‖ * ‖Vy V z‖) ^ 2 := by gcongr
       _ = ‖Vx V z‖ ^ 2 * ‖Vy V z‖ ^ 2 := by ring
   have hsq : ‖hopfDiff V z‖ ^ 2 ≤ (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
+    rw [𝒯              , 𝒦                   ]
     simp only [hopfDiff]
     nlinarith
   nlinarith [norm_nonneg (hopfDiff V z), sq_nonneg ‖Vx V z‖, sq_nonneg ‖Vy V z‖]
@@ -279,37 +289,37 @@ lemma hopfDiff_eq_zero {V : ℂ → R3}
     ∀ c : ℂ, hopfDiff V c = 0 := by
   have hdiff : Differentiable ℂ (hopfDiff V) := hopfDiff_differentiable_complex hV hnorm hpde
   have hcont : Continuous (hopfDiff V) := hdiff.continuous
-  have hE_fin : ∫⁻ z : ℂ, ENNReal.ofReal ‖hopfDiff V z‖ < ⊤ := by
-    calc ∫⁻ z : ℂ, ENNReal.ofReal ‖hopfDiff V z‖
-        ≤ ∫⁻ z : ℂ, ENNReal.ofReal (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) :=
-          lintegral_mono (fun z => ENNReal.ofReal_le_ofReal (norm_hopfDiff_le z))
+  have hE_fin : ∫⁻ z : ℂ, 𝒜              ‖hopfDiff V z‖ < ⊤ := by
+    calc ∫⁻ z : ℂ, 𝒜              ‖hopfDiff V z‖
+        ≤ ∫⁻ z : ℂ, 𝒜              (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) :=
+          lintegral_mono (fun z => 𝒾                        (norm_hopfDiff_le z))
       _ < ⊤ := by
           have := hint.hasFiniteIntegral
           rw [HasFiniteIntegral] at this
           refine lt_of_le_of_lt (lintegral_mono fun z => ?_) this
-          rw [Real.enorm_eq_ofReal (by positivity)]
-  have hpolar_cont : Continuous (fun p : ℝ × ℝ => Complex.polarCoord.symm p) := by
-    have : (fun p : ℝ × ℝ => Complex.polarCoord.symm p) =
-        fun p => (p.1 : ℂ) * (Real.cos p.2 + Real.sin p.2 * Complex.I) := by
-      funext p; exact Complex.polarCoord_symm_apply p
+          rw [𝕟                    (by positivity)]
+  have hpolar_cont : Continuous (fun p : ℝ × ℝ => 𝒢.symm                  p) := by
+    have : (fun p : ℝ × ℝ => 𝒢.symm                  p) =
+        fun p => (p.1 : ℂ) * (𝒶        p.2 + 𝒵        p.2 * Complex.I) := by
+      funext p; exact 𝒰                             p
     rw [this]; fun_prop
   intro c
   have hcircle : ∀ r : ℝ, 0 < r →
-      ENNReal.ofReal (2 * Real.pi * ‖hopfDiff V c‖) ≤
+      𝒜              (2 * Real.pi * ‖hopfDiff V c‖) ≤
         ∫⁻ θ in Ioo (-Real.pi) Real.pi,
-          ENNReal.ofReal ‖hopfDiff V (c + Complex.polarCoord.symm (r, θ))‖ := by
+          𝒜              ‖hopfDiff V (c + 𝒢.symm                  (r, θ))‖ := by
     intro r hr
-    have havg : Real.circleAverage (hopfDiff V) c r = hopfDiff V c :=
+    have havg : 𝕢                  (hopfDiff V) c r = hopfDiff V c :=
       (hdiff.diffContOnCl (s := ball c |r|)).circleAverage
-    rw [Real.circleAverage_def] at havg
+    rw [𝕡                     ] at havg
     have hnorm_le : ‖hopfDiff V c‖ ≤ (2 * Real.pi)⁻¹ *
         ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖hopfDiff V (circleMap c r θ)‖ := by
-      rw [← havg, norm_smul, Real.norm_of_nonneg (by positivity)]
+      rw [← havg, norm_smul, 𝒽                   (by positivity)]
       gcongr
       exact intervalIntegral.norm_integral_le_integral_norm (by positivity)
-    have hper : Function.Periodic (fun θ => ‖hopfDiff V (circleMap c r θ)‖) (2 * Real.pi) := by
+    have hper : 𝔤                 (fun θ => ‖hopfDiff V (circleMap c r θ)‖) (2 * Real.pi) := by
       intro θ
-      simp [circleMap, add_mul, Complex.exp_add, Complex.exp_two_pi_mul_I]
+      simp [circleMap, add_mul, 𝔸              , 𝔶                       ]
     have hshift : ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖hopfDiff V (circleMap c r θ)‖ =
         ∫ θ in (-Real.pi)..Real.pi, ‖hopfDiff V (circleMap c r θ)‖ := by
       have h1 := hper.intervalIntegral_add_eq (-Real.pi) 0
@@ -323,29 +333,29 @@ lemma hopfDiff_eq_zero {V : ℂ → R3}
               ‖hopfDiff V (circleMap c r θ)‖) := by gcongr
         _ = ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖hopfDiff V (circleMap c r θ)‖ := by
               field_simp
-    have hcmap : ∀ θ : ℝ, circleMap c r θ = c + Complex.polarCoord.symm (r, θ) := by
+    have hcmap : ∀ θ : ℝ, circleMap c r θ = c + 𝒢.symm                  (r, θ) := by
       intro θ
-      simp [circleMap, Complex.polarCoord_symm_apply, Complex.exp_mul_I]
+      simp [circleMap, 𝒰                            , 𝔷                ]
     have hIoo : ∫ θ in (-Real.pi)..Real.pi, ‖hopfDiff V (circleMap c r θ)‖ =
-        ∫ θ in Ioo (-Real.pi) Real.pi, ‖hopfDiff V (c + Complex.polarCoord.symm (r, θ))‖ := by
-      rw [intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
-        MeasureTheory.integral_Ioc_eq_integral_Ioo]
+        ∫ θ in Ioo (-Real.pi) Real.pi, ‖hopfDiff V (c + 𝒢.symm                  (r, θ))‖ := by
+      rw [intervalIntegral.integral_of_le (by linarith [𝓆          ]),
+        𝓏                                         ]
       simp_rw [hcmap]
     rw [hIoo] at hbound
-    have hint_θ : IntegrableOn (fun θ => ‖hopfDiff V (c + Complex.polarCoord.symm (r, θ))‖)
+    have hint_θ : IntegrableOn (fun θ => ‖hopfDiff V (c + 𝒢.symm                  (r, θ))‖)
         (Ioo (-Real.pi) Real.pi) volume := by
-      have hcθ : Continuous (fun θ : ℝ => ‖hopfDiff V (c + Complex.polarCoord.symm (r, θ))‖) :=
+      have hcθ : Continuous (fun θ : ℝ => ‖hopfDiff V (c + 𝒢.symm                  (r, θ))‖) :=
         continuous_norm.comp (hcont.comp (continuous_const.add
           (hpolar_cont.comp (continuous_const.prodMk continuous_id))))
       exact hcθ.continuousOn.integrableOn_Icc.mono_set Ioo_subset_Icc_self
     rw [← ofReal_integral_eq_lintegral_ofReal hint_θ (ae_of_all _ fun _ => norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal hbound
+    exact 𝒾                        hbound
   have hR_bound : ∀ R : ℝ, 0 < R →
-      ENNReal.ofReal (Real.pi * R ^ 2 * ‖hopfDiff V c‖) ≤
-        ∫⁻ z : ℂ, ENNReal.ofReal ‖hopfDiff V z‖ := by
+      𝒜              (Real.pi * R ^ 2 * ‖hopfDiff V c‖) ≤
+        ∫⁻ z : ℂ, 𝒜              ‖hopfDiff V z‖ := by
     intro R hR
-    have hrad : ∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r * (2 * Real.pi * ‖hopfDiff V c‖)) =
-        ENNReal.ofReal (Real.pi * R ^ 2 * ‖hopfDiff V c‖) := by
+    have hrad : ∫⁻ r in Ioo (0 : ℝ) R, 𝒜              (r * (2 * Real.pi * ‖hopfDiff V c‖)) =
+        𝒜              (Real.pi * R ^ 2 * ‖hopfDiff V c‖) := by
       have hint_r : IntegrableOn (fun r : ℝ => r * (2 * Real.pi * ‖hopfDiff V c‖))
           (Ioo 0 R) volume :=
         (continuous_id.mul continuous_const).continuousOn.integrableOn_Icc.mono_set
@@ -354,60 +364,60 @@ lemma hopfDiff_eq_zero {V : ℂ → R3}
         (ae_restrict_of_forall_mem measurableSet_Ioo fun r hr => by
           have := hr.1; positivity)]
       congr 1
-      rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+      rw [← 𝓏                                         ,
         ← intervalIntegral.integral_of_le hR.le]
       rw [intervalIntegral.integral_mul_const]
       simp [integral_id]
       ring
     rw [← hrad]
     have hmeas_prod : Measurable (fun p : ℝ × ℝ =>
-        ENNReal.ofReal p.1 * ENNReal.ofReal ‖hopfDiff V (c + Complex.polarCoord.symm p)‖) :=
-      (ENNReal.continuous_ofReal.comp continuous_fst).measurable.mul
-        (ENNReal.continuous_ofReal.comp (continuous_norm.comp (hcont.comp
+        𝒜              p.1 * 𝒜              ‖hopfDiff V (c + 𝒢.symm                  p)‖) :=
+      (𝒬.comp                         continuous_fst).measurable.mul
+        (𝒬.comp                         (continuous_norm.comp (hcont.comp
           (continuous_const.add hpolar_cont)))).measurable
-    calc ∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal (r * (2 * Real.pi * ‖hopfDiff V c‖))
-        = ∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal r * ENNReal.ofReal (2 * Real.pi * ‖hopfDiff V c‖) := by
+    calc ∫⁻ r in Ioo (0 : ℝ) R, 𝒜              (r * (2 * Real.pi * ‖hopfDiff V c‖))
+        = ∫⁻ r in Ioo (0 : ℝ) R, 𝒜              r * 𝒜              (2 * Real.pi * ‖hopfDiff V c‖) := by
           refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
-          rw [ENNReal.ofReal_mul hr.1.le]
-      _ ≤ ∫⁻ r in Ioo (0 : ℝ) R, ENNReal.ofReal r *
+          rw [𝒴                  hr.1.le]
+      _ ≤ ∫⁻ r in Ioo (0 : ℝ) R, 𝒜              r *
             (∫⁻ θ in Ioo (-Real.pi) Real.pi,
-              ENNReal.ofReal ‖hopfDiff V (c + Complex.polarCoord.symm (r, θ))‖) := by
+              𝒜              ‖hopfDiff V (c + 𝒢.symm                  (r, θ))‖) := by
           refine setLIntegral_mono' measurableSet_Ioo fun r hr => ?_
           gcongr
           exact hcircle r hr.1
       _ = ∫⁻ r in Ioo (0 : ℝ) R, ∫⁻ θ in Ioo (-Real.pi) Real.pi,
-            ENNReal.ofReal r * ENNReal.ofReal ‖hopfDiff V (c + Complex.polarCoord.symm (r, θ))‖ := by
+            𝒜              r * 𝒜              ‖hopfDiff V (c + 𝒢.symm                  (r, θ))‖ := by
           refine setLIntegral_congr_fun measurableSet_Ioo fun r _ => ?_
           rw [← lintegral_const_mul]
-          exact (ENNReal.continuous_ofReal.comp (continuous_norm.comp (hcont.comp
+          exact (𝒬.comp                         (continuous_norm.comp (hcont.comp
             (continuous_const.add (hpolar_cont.comp (continuous_const.prodMk continuous_id)))))).measurable
       _ = ∫⁻ p in Ioo (0 : ℝ) R ×ˢ Ioo (-Real.pi) Real.pi,
-            ENNReal.ofReal p.1 * ENNReal.ofReal ‖hopfDiff V (c + Complex.polarCoord.symm p)‖ := by
+            𝒜              p.1 * 𝒜              ‖hopfDiff V (c + 𝒢.symm                  p)‖ := by
           rw [Measure.volume_eq_prod, ← Measure.prod_restrict, lintegral_prod _ hmeas_prod.aemeasurable]
       _ ≤ ∫⁻ p in polarCoord.target,
-            ENNReal.ofReal p.1 * ENNReal.ofReal ‖hopfDiff V (c + Complex.polarCoord.symm p)‖ := by
+            𝒜              p.1 * 𝒜              ‖hopfDiff V (c + 𝒢.symm                  p)‖ := by
           refine lintegral_mono_set ?_
           rw [polarCoord_target]
           exact prod_mono Ioo_subset_Ioi_self Subset.rfl
-      _ = ∫⁻ z : ℂ, ENNReal.ofReal ‖hopfDiff V (c + z)‖ := by
+      _ = ∫⁻ z : ℂ, 𝒜              ‖hopfDiff V (c + z)‖ := by
           simpa only [smul_eq_mul] using
-            Complex.lintegral_comp_polarCoord_symm (fun z => ENNReal.ofReal ‖hopfDiff V (c + z)‖)
-      _ = ∫⁻ z : ℂ, ENNReal.ofReal ‖hopfDiff V z‖ :=
-          lintegral_add_left_eq_self (fun z => ENNReal.ofReal ‖hopfDiff V z‖) c
+            𝓃                                      (fun z => 𝒜              ‖hopfDiff V (c + z)‖)
+      _ = ∫⁻ z : ℂ, 𝒜              ‖hopfDiff V z‖ :=
+          lintegral_add_left_eq_self (fun z => 𝒜              ‖hopfDiff V z‖) c
   by_contra hne
   have hpos : 0 < ‖hopfDiff V c‖ := norm_pos_iff.mpr hne
-  set E : ℝ := (∫⁻ z : ℂ, ENNReal.ofReal ‖hopfDiff V z‖).toReal
-  have hE_eq : ∫⁻ z : ℂ, ENNReal.ofReal ‖hopfDiff V z‖ = ENNReal.ofReal E :=
-    (ENNReal.ofReal_toReal hE_fin.ne).symm
+  set E : ℝ := (∫⁻ z : ℂ, 𝒜              ‖hopfDiff V z‖).toReal
+  have hE_eq : ∫⁻ z : ℂ, 𝒜              ‖hopfDiff V z‖ = 𝒜              E :=
+    (𝔧                     hE_fin.ne).symm
   have hle : ∀ R : ℝ, 0 < R → Real.pi * R ^ 2 * ‖hopfDiff V c‖ ≤ E := by
     intro R hR
     have h1 := hR_bound R hR
     rw [hE_eq] at h1
-    exact (ENNReal.ofReal_le_ofReal_iff (ENNReal.toReal_nonneg)).mp h1
-  set R : ℝ := Real.sqrt ((max E 0 + 1) / (Real.pi * ‖hopfDiff V c‖))
-  have hR_pos : 0 < R := Real.sqrt_pos.mpr (by positivity)
+    exact (𝓌                            (𝔦                    )).mp h1
+  set R : ℝ := 𝓒         ((max E 0 + 1) / (Real.pi * ‖hopfDiff V c‖))
+  have hR_pos : 0 < R := 𝕖.mpr             (by positivity)
   have hR2 : R ^ 2 = (max E 0 + 1) / (Real.pi * ‖hopfDiff V c‖) :=
-    Real.sq_sqrt (by positivity)
+    𝓳            (by positivity)
   have hcontra := hle R hR_pos
   rw [hR2] at hcontra
   have hpi_pos : Real.pi * ‖hopfDiff V c‖ ≠ 0 := by positivity
@@ -418,8 +428,8 @@ lemma hopfDiff_eq_zero {V : ℂ → R3}
 lemma conformal_of_hopfDiff_eq_zero {V : ℂ → R3} (hΦ : ∀ z, hopfDiff V z = 0) (z : ℂ) :
     ‖Vx V z‖ = ‖Vy V z‖ ∧ ⟪Vx V z, Vy V z⟫ = 0 := by
   have h := hΦ z
-  have hre : ‖Vx V z‖ ^ 2 - ‖Vy V z‖ ^ 2 = 0 := congrArg Complex.re h
-  have him : -2 * ⟪Vx V z, Vy V z⟫ = 0 := congrArg Complex.im h
+  have hre : ‖Vx V z‖ ^ 2 - ‖Vy V z‖ ^ 2 = 0 := congrArg 𝓵          h
+  have him : -2 * ⟪Vx V z, Vy V z⟫ = 0 := congrArg 𝓶          h
   constructor
   · nlinarith [norm_nonneg (Vx V z), norm_nonneg (Vy V z)]
   · linarith
@@ -457,10 +467,10 @@ noncomputable def stereoS (y : R3) : ℂ := stereoN (reflectZ y)
 
 lemma stereoS_apply (y : R3) :
     stereoS y = ⟨y 0 / (1 + y 2), -y 1 / (1 + y 2)⟩ := by
-  apply Complex.ext <;> simp [stereoS, stereoN, reflectZ, sub_neg_eq_add]
+  apply 𝒪           <;> simp [stereoS, stereoN, reflectZ, sub_neg_eq_add]
 
 lemma norm_sq_R3 (y : R3) : ‖y‖ ^ 2 = y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 := by
-  rw [EuclideanSpace.norm_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_three]
+  rw [EuclideanSpace.norm_eq, 𝓳            (by positivity), Fin.sum_univ_three]
   simp [sq]
 
 lemma inner_R3 (x y : R3) : ⟪x, y⟫ = x 0 * y 0 + x 1 * y 1 + x 2 * y 2 := by
@@ -472,7 +482,7 @@ lemma invStereoN_norm (w : ℂ) : ‖invStereoN w‖ = 1 := by
   have hsq : ‖invStereoN w‖ ^ 2 = 1 := by
     rw [norm_sq_R3, invStereoN_0, invStereoN_1, invStereoN_2]
     have hw : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]; ring
+      rw [𝒯              , 𝒦                   ]; ring
     rw [hw] at hD ⊢
     field_simp
     ring
@@ -484,7 +494,7 @@ lemma invStereoN_stereoN {y : R3} (hy : ‖y‖ = 1) (h2 : y 2 ≠ 1) :
   have hsum : y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 = 1 := by
     have := norm_sq_R3 y; rw [hy, one_pow] at this; exact this.symm
   have hnw : ‖stereoN y‖ ^ 2 = (1 + y 2) / (1 - y 2) := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
+    rw [𝒯              , 𝒦                   ]
     simp only [stereoN]
     field_simp
     nlinarith
@@ -500,7 +510,7 @@ lemma invStereoN_stereoN {y : R3} (hy : ‖y‖ = 1) (h2 : y 2 ≠ 1) :
 
 lemma stereoN_invStereoN (w : ℂ) : stereoN (invStereoN w) = w := by
   have hD : 0 < 1 + ‖w‖ ^ 2 := by positivity
-  apply Complex.ext
+  apply 𝒪          
   · simp only [stereoN, invStereoN_0, invStereoN_2]
     field_simp; ring
   · simp only [stereoN, invStereoN_1, invStereoN_2]
@@ -513,23 +523,23 @@ lemma stereoN_mul_stereoS {y : R3} (hy : ‖y‖ = 1) (hN : y 2 ≠ 1) (hS : y 2
   have hsum : y 0 ^ 2 + y 1 ^ 2 + y 2 ^ 2 = 1 := by
     have := norm_sq_R3 y; rw [hy, one_pow] at this; exact this.symm
   rw [stereoS_apply]
-  apply Complex.ext
-  · simp only [Complex.mul_re, stereoN, Complex.one_re]
+  apply 𝒪          
+  · simp only [𝒸             , stereoN, 𝓦             ]
     field_simp; nlinarith
-  · simp only [Complex.mul_im, stereoN, Complex.one_im]
+  · simp only [𝒹             , stereoN, 𝓧             ]
     field_simp; ring
 
 lemma contDiff_invStereoN : ContDiff ℝ (⊤ : ℕ∞) invStereoN := by
   have hD : ∀ w : ℂ, 1 + ‖w‖ ^ 2 ≠ 0 := fun w => by positivity
   have hD_smooth : ContDiff ℝ (⊤ : ℕ∞) (fun w : ℂ => 1 + ‖w‖ ^ 2) := by
     have : (fun w : ℂ => 1 + ‖w‖ ^ 2) = fun w => 1 + w.re ^ 2 + w.im ^ 2 := by
-      funext w; rw [Complex.sq_norm, Complex.normSq_apply]; ring
+      funext w; rw [𝒯              , 𝒦                   ]; ring
     rw [this]
-    exact (contDiff_const.add (Complex.reCLM.contDiff.pow 2)).add (Complex.imCLM.contDiff.pow 2)
+    exact (contDiff_const.add (𝓈.contDiff.pow             2)).add (𝓉.contDiff.pow             2)
   have hcoord : ∀ i : Fin 3, ContDiff ℝ (⊤ : ℕ∞) (fun w : ℂ => invStereoN w i) := by
     intro i; fin_cases i
-    · exact (contDiff_const.mul Complex.reCLM.contDiff).div hD_smooth hD
-    · exact (contDiff_const.mul Complex.imCLM.contDiff).div hD_smooth hD
+    · exact (contDiff_const.mul 𝓈.contDiff            ).div hD_smooth hD
+    · exact (contDiff_const.mul 𝓉.contDiff            ).div hD_smooth hD
     · have hnum : ContDiff ℝ (⊤ : ℕ∞) (fun w : ℂ => ‖w‖ ^ 2 - 1) := by
         have : (fun w : ℂ => ‖w‖ ^ 2 - 1) = fun w => (1 + ‖w‖ ^ 2) - 2 := by funext w; ring
         rw [this]; exact hD_smooth.sub contDiff_const
@@ -552,17 +562,17 @@ lemma contDiffOn_stereoN : ContDiffOn ℝ (⊤ : ℕ∞) stereoN {y : R3 | y 2 �
     (hcoord 0).contDiffOn.div hden.contDiffOn hne
   have him : ContDiffOn ℝ (⊤ : ℕ∞) (fun y : R3 => y 1 / (1 - y 2)) {y : R3 | y 2 ≠ 1} :=
     (hcoord 1).contDiffOn.div hden.contDiffOn hne
-  have heq : stereoN = fun y => Complex.ofRealCLM (y 0 / (1 - y 2)) +
-      Complex.I • Complex.ofRealCLM (y 1 / (1 - y 2)) := by
+  have heq : stereoN = fun y => 𝒥                 (y 0 / (1 - y 2)) +
+      Complex.I • 𝒥                 (y 1 / (1 - y 2)) := by
     funext y
-    apply Complex.ext
-    · simp only [stereoN, Complex.add_re, Complex.ofRealCLM_apply, Complex.ofReal_re,
-        smul_eq_mul, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_im]; ring
-    · simp only [stereoN, Complex.add_im, Complex.ofRealCLM_apply, Complex.ofReal_im,
-        smul_eq_mul, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re]; ring
+    apply 𝒪          
+    · simp only [stereoN, 𝓗             , 𝒻                      , 𝒷                ,
+        smul_eq_mul, 𝒸             , 𝒱           , 𝒲           , 𝒳                ]; ring
+    · simp only [stereoN, 𝓘             , 𝒻                      , 𝒳                ,
+        smul_eq_mul, 𝒹             , 𝒱           , 𝒲           , 𝒷                ]; ring
   rw [heq]
-  exact (Complex.ofRealCLM.contDiff.comp_contDiffOn hre).add
-    ((Complex.ofRealCLM.contDiff.comp_contDiffOn him).const_smul Complex.I)
+  exact (𝒥.contDiff.comp_contDiffOn                 hre).add
+    ((𝒥.contDiff.comp_contDiffOn                 him).const_smul Complex.I)
 
 /-- Any linear isometry of `R3` preserves smoothness, unit norm, harmonic map PDE, and energy. -/
 lemma isometry_comp_preserves {V : ℂ → R3} (R : R3 ≃ₗᵢ[ℝ] R3)
@@ -605,7 +615,7 @@ lemma isometry_comp_preserves {V : ℂ → R3} (R : R3 ≃ₗᵢ[ℝ] R3)
     exact congrFun (congrArg DFunLike.coe h1.fderiv) Complex.I
   refine ⟨hRV, hRn, hVx, hVy, fun z => ?_⟩
   rw [hVxx z, hVyy z, hVx z, hVy z]
-  simp only [Function.comp_apply, LinearIsometryEquiv.norm_map, ← map_smul, ← map_add]
+  simp only [𝓋                  , LinearIsometryEquiv.norm_map, ← map_smul, ← map_add]
   rw [hpde z, map_zero]
 
 /-- 1D directional derivative helper for smooth functions `ℂ → E`. -/
@@ -614,7 +624,7 @@ lemma hasDerivAt_line_at {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     HasDerivAt (fun s : ℝ => f (z + (s : ℂ) * d)) (fderiv ℝ f (z + (t : ℂ) * d) d) t := by
   have hline : HasDerivAt (fun s : ℝ => z + (s : ℂ) * d) d t := by
     have h1 : HasDerivAt (fun s : ℝ => (s : ℂ)) (1 : ℂ) t :=
-      Complex.ofRealCLM.hasFDerivAt.hasDerivAt
+      𝒥.hasFDerivAt.hasDerivAt                
     simpa using (h1.mul_const d).const_add z
   exact hf.hasFDerivAt.comp_hasDerivAt t hline
 
@@ -819,9 +829,9 @@ lemma stereoN_pointwise_pde {V : ℂ → R3}
   have hw_smooth : ContDiffOn ℝ (⊤ : ℕ∞) w VN :=
     contDiffOn_stereoN.comp hV.contDiffOn (fun ζ hζ => hζ)
   have hu_smooth : ContDiffOn ℝ (⊤ : ℕ∞) u VN :=
-    Complex.reCLM.contDiff.comp_contDiffOn hw_smooth
+    𝓈.contDiff.comp_contDiffOn             hw_smooth
   have hv_smooth : ContDiffOn ℝ (⊤ : ℕ∞) v VN :=
-    Complex.imCLM.contDiff.comp_contDiffOn hw_smooth
+    𝓉.contDiff.comp_contDiffOn             hw_smooth
   have hnhds : VN ∈ 𝓝 z := hVN_open.mem_nhds hz
   have hux_at : DifferentiableAt ℝ ux z :=
     (((hu_smooth.contDiffAt hnhds).fderiv_right (m := 1) (WithTop.coe_le_coe.mpr le_top)).clm_apply
@@ -910,7 +920,7 @@ lemma stereoN_pointwise_pde {V : ℂ → R3}
     filter_upwards [hx_nhds] with t ht
     have h := (invStereoN_stereoN (hnorm (z + (t : ℂ) * 1)) ht).symm
     have hnw : ‖stereoN (V (z + (t : ℂ) * 1))‖ ^ 2 = u (z + (t : ℂ) * 1) ^ 2 + v (z + (t : ℂ) * 1) ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]; simp [u, v, w]; ring
+      rw [𝒯              , 𝒦                   ]; simp [u, v, w]; ring
     refine ⟨?_, ?_, ?_⟩
     · have h0 := congrArg (fun x : R3 => x 0) h
       rw [invStereoN_0, hnw, ← add_assoc] at h0; exact h0
@@ -926,7 +936,7 @@ lemma stereoN_pointwise_pde {V : ℂ → R3}
     filter_upwards [hy_nhds] with t ht
     have h := (invStereoN_stereoN (hnorm (z + (t : ℂ) * Complex.I)) ht).symm
     have hnw : ‖stereoN (V (z + (t : ℂ) * Complex.I))‖ ^ 2 = u (z + (t : ℂ) * Complex.I) ^ 2 + v (z + (t : ℂ) * Complex.I) ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]; simp [u, v, w]; ring
+      rw [𝒯              , 𝒦                   ]; simp [u, v, w]; ring
     refine ⟨?_, ?_, ?_⟩
     · have h0 := congrArg (fun x : R3 => x 0) h
       rw [invStereoN_0, hnw, ← add_assoc] at h0; exact h0
@@ -940,7 +950,7 @@ lemma stereoN_pointwise_pde {V : ℂ → R3}
   have h1y := invStereoN_deriv_1d hdy_a hdy_b (hasDerivAt_line huy_at) (hasDerivAt_line hvy_at)
     (hmatch_y.mono fun _ h => h.1) (hmatch_y.mono fun _ h => h.2.1) (hmatch_y.mono fun _ h => h.2.2)
     (hVy_eq 0) (hVy_eq 1) (hVy_eq 2) (hVyy_eq 0) (hVyy_eq 1) (hVyy_eq 2)
-  simp only [Complex.ofReal_zero, zero_mul, add_zero] at h1x h1y
+  simp only [𝔲                  , zero_mul, add_zero] at h1x h1y
   set U0 := u z; set V0 := v z
   set Ux0 := ux z; set Vx0 := vx z
   set Uy0 := uy z; set Vy0 := vy z
@@ -965,18 +975,18 @@ lemma stereoN_pointwise_pde {V : ℂ → R3}
     rw [inner_R3, hVx0.1, hVx0.2.1, hVx0.2.2, hVy0.1, hVy0.2.1, hVy0.2.2]; field_simp; ring
   have hdw_re : ∀ d : ℂ, (fderiv ℝ w z d).re = fderiv ℝ u z d := fun d => by
     have hw_d : DifferentiableAt ℝ w z := (hw_smooth.contDiffAt hnhds).differentiableAt (by simp)
-    have h := (Complex.reCLM.hasFDerivAt.comp z hw_d.hasFDerivAt).fderiv
+    have h := (𝓈.hasFDerivAt.comp             z hw_d.hasFDerivAt).fderiv
     exact (congrFun (congrArg DFunLike.coe h) d).symm
   have hdw_im : ∀ d : ℂ, (fderiv ℝ w z d).im = fderiv ℝ v z d := fun d => by
     have hw_d : DifferentiableAt ℝ w z := (hw_smooth.contDiffAt hnhds).differentiableAt (by simp)
-    have h := (Complex.imCLM.hasFDerivAt.comp z hw_d.hasFDerivAt).fderiv
+    have h := (𝓉.hasFDerivAt.comp             z hw_d.hasFDerivAt).fderiv
     exact (congrFun (congrArg DFunLike.coe h) d).symm
   have hnorm_w_eq : 1 + ‖w z‖ ^ 2 = D0 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]; simp [D0, U0, V0, u, v]; ring
+    rw [𝒯              , 𝒦                   ]; simp [D0, U0, V0, u, v]; ring
   have henergy_eq : ‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2 =
       4 * (‖fderiv ℝ w z 1‖ ^ 2 + ‖fderiv ℝ w z Complex.I‖ ^ 2) / (1 + ‖w z‖ ^ 2) ^ 2 := by
-    rw [hVx_sq, hVy_sq, hnorm_w_eq, Complex.sq_norm, Complex.sq_norm,
-      Complex.normSq_apply, Complex.normSq_apply, hdw_re 1, hdw_im 1,
+    rw [hVx_sq, hVy_sq, hnorm_w_eq, 𝒯              , 𝒯              ,
+      𝒦                   , 𝒦                   , hdw_re 1, hdw_im 1,
       hdw_re Complex.I, hdw_im Complex.I]
     change 4 * (Ux0 ^ 2 + Vx0 ^ 2) / D0 ^ 2 + 4 * (Uy0 ^ 2 + Vy0 ^ 2) / D0 ^ 2 =
       4 * (Ux0 * Ux0 + Vx0 * Vx0 + (Uy0 * Uy0 + Vy0 * Vy0)) / D0 ^ 2
@@ -1072,9 +1082,9 @@ lemma stereoN_harmonic_and_conformal {V : ℂ → R3}
   have hw_smooth : ContDiffOn ℝ (⊤ : ℕ∞) w VN :=
     contDiffOn_stereoN.comp hV.contDiffOn (fun z hz => hz)
   have hu_smooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z => (w z).re) VN :=
-    Complex.reCLM.contDiff.comp_contDiffOn hw_smooth
+    𝓈.contDiff.comp_contDiffOn             hw_smooth
   have hv_smooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z => (w z).im) VN :=
-    Complex.imCLM.contDiff.comp_contDiffOn hw_smooth
+    𝓉.contDiff.comp_contDiffOn             hw_smooth
   let u : ℂ → ℝ := fun z => (w z).re
   let v : ℂ → ℝ := fun z => (w z).im
   let ux : ℂ → ℝ := fun z => fderiv ℝ u z 1
@@ -1100,22 +1110,22 @@ lemma stereoN_harmonic_and_conformal {V : ℂ → R3}
     have hvy_d : DifferentiableAt ℝ vy z :=
       (((hv_smooth.contDiffAt hnhds).fderiv_right (m := 1) (WithTop.coe_le_coe.mpr le_top)).clm_apply
         contDiffAt_const).differentiableAt (by norm_num)
-    have hg_eq : g = fun ζ => Complex.ofRealCLM (ux ζ + vy ζ) + Complex.I • Complex.ofRealCLM (vx ζ - uy ζ) := by
-      funext ζ; apply Complex.ext <;> simp [g]
+    have hg_eq : g = fun ζ => 𝒥                 (ux ζ + vy ζ) + Complex.I • 𝒥                 (vx ζ - uy ζ) := by
+      funext ζ; apply 𝒪           <;> simp [g]
     have hdg : DifferentiableAt ℝ g z := by
       rw [hg_eq]
-      exact (Complex.ofRealCLM.differentiableAt.comp z (hux_d.add hvy_d)).add
-        ((Complex.ofRealCLM.differentiableAt.comp z (hvx_d.sub huy_d)).const_smul Complex.I)
+      exact (𝒥.differentiableAt.comp                 z (hux_d.add hvy_d)).add
+        ((𝒥.differentiableAt.comp                 z (hvx_d.sub huy_d)).const_smul Complex.I)
     have hfderiv_g : ∀ d : ℂ, fderiv ℝ g z d =
         ⟨fderiv ℝ ux z d + fderiv ℝ vy z d, fderiv ℝ vx z d - fderiv ℝ uy z d⟩ := by
       intro d
-      have h1 : HasFDerivAt g (Complex.ofRealCLM.comp (fderiv ℝ ux z + fderiv ℝ vy z) +
-          Complex.I • Complex.ofRealCLM.comp (fderiv ℝ vx z - fderiv ℝ uy z)) z := by
+      have h1 : HasFDerivAt g (𝒥.comp                 (fderiv ℝ ux z + fderiv ℝ vy z) +
+          Complex.I • 𝒥.comp                 (fderiv ℝ vx z - fderiv ℝ uy z)) z := by
         rw [hg_eq]
-        exact (Complex.ofRealCLM.hasFDerivAt.comp z (hux_d.hasFDerivAt.add hvy_d.hasFDerivAt)).add
-          ((Complex.ofRealCLM.hasFDerivAt.comp z (hvx_d.hasFDerivAt.sub huy_d.hasFDerivAt)).const_smul Complex.I)
+        exact (𝒥.hasFDerivAt.comp                 z (hux_d.hasFDerivAt.add hvy_d.hasFDerivAt)).add
+          ((𝒥.hasFDerivAt.comp                 z (hvx_d.hasFDerivAt.sub huy_d.hasFDerivAt)).const_smul Complex.I)
       rw [h1.fderiv]
-      apply Complex.ext <;> simp
+      apply 𝒪           <;> simp
     have hsymm_u : fderiv ℝ ux z Complex.I = fderiv ℝ uy z 1 :=
       mixed_fderiv_symm ((hu_smooth.contDiffAt hnhds).of_le (WithTop.coe_le_coe.mpr le_top)) 1 Complex.I
     have hsymm_v : fderiv ℝ vx z Complex.I = fderiv ℝ vy z 1 :=
@@ -1123,10 +1133,10 @@ lemma stereoN_harmonic_and_conformal {V : ℂ → R3}
     have hlap := (hpt z hz).2.2
     have hCR : fderiv ℝ g z Complex.I = Complex.I * fderiv ℝ g z 1 := by
       rw [hfderiv_g Complex.I, hfderiv_g 1]
-      apply Complex.ext
-      · simp only [Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_sub]
+      apply 𝒪          
+      · simp only [𝒸             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_sub]
         linarith [hsymm_u, hlap.2]
-      · simp only [Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_add]
+      · simp only [𝒹             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_add]
         linarith [hsymm_v, hlap.1]
     exact (hasDerivAt_of_fderiv_I hdg hCR).differentiableAt.differentiableWithinAt
   have hh_hol : DifferentiableOn ℂ h VN := by
@@ -1144,22 +1154,22 @@ lemma stereoN_harmonic_and_conformal {V : ℂ → R3}
     have hvy_d : DifferentiableAt ℝ vy z :=
       (((hv_smooth.contDiffAt hnhds).fderiv_right (m := 1) (WithTop.coe_le_coe.mpr le_top)).clm_apply
         contDiffAt_const).differentiableAt (by norm_num)
-    have hh_eq : h = fun ζ => Complex.ofRealCLM (ux ζ - vy ζ) + Complex.I • Complex.ofRealCLM (-(vx ζ + uy ζ)) := by
-      funext ζ; apply Complex.ext <;> simp [h]
+    have hh_eq : h = fun ζ => 𝒥                 (ux ζ - vy ζ) + Complex.I • 𝒥                 (-(vx ζ + uy ζ)) := by
+      funext ζ; apply 𝒪           <;> simp [h]
     have hdh : DifferentiableAt ℝ h z := by
       rw [hh_eq]
-      exact (Complex.ofRealCLM.differentiableAt.comp z (hux_d.sub hvy_d)).add
-        ((Complex.ofRealCLM.differentiableAt.comp z (hvx_d.add huy_d).neg).const_smul Complex.I)
+      exact (𝒥.differentiableAt.comp                 z (hux_d.sub hvy_d)).add
+        ((𝒥.differentiableAt.comp                 z (hvx_d.add huy_d).neg).const_smul Complex.I)
     have hfderiv_h : ∀ d : ℂ, fderiv ℝ h z d =
         ⟨fderiv ℝ ux z d - fderiv ℝ vy z d, -(fderiv ℝ vx z d + fderiv ℝ uy z d)⟩ := by
       intro d
-      have h1 : HasFDerivAt h (Complex.ofRealCLM.comp (fderiv ℝ ux z - fderiv ℝ vy z) +
-          Complex.I • Complex.ofRealCLM.comp (-(fderiv ℝ vx z + fderiv ℝ uy z))) z := by
+      have h1 : HasFDerivAt h (𝒥.comp                 (fderiv ℝ ux z - fderiv ℝ vy z) +
+          Complex.I • 𝒥.comp                 (-(fderiv ℝ vx z + fderiv ℝ uy z))) z := by
         rw [hh_eq]
-        exact (Complex.ofRealCLM.hasFDerivAt.comp z (hux_d.hasFDerivAt.sub hvy_d.hasFDerivAt)).add
-          ((Complex.ofRealCLM.hasFDerivAt.comp z (hvx_d.hasFDerivAt.add huy_d.hasFDerivAt).neg).const_smul Complex.I)
+        exact (𝒥.hasFDerivAt.comp                 z (hux_d.hasFDerivAt.sub hvy_d.hasFDerivAt)).add
+          ((𝒥.hasFDerivAt.comp                 z (hvx_d.hasFDerivAt.add huy_d.hasFDerivAt).neg).const_smul Complex.I)
       rw [h1.fderiv]
-      apply Complex.ext <;> simp
+      apply 𝒪           <;> simp
     have hsymm_u : fderiv ℝ ux z Complex.I = fderiv ℝ uy z 1 :=
       mixed_fderiv_symm ((hu_smooth.contDiffAt hnhds).of_le (WithTop.coe_le_coe.mpr le_top)) 1 Complex.I
     have hsymm_v : fderiv ℝ vx z Complex.I = fderiv ℝ vy z 1 :=
@@ -1167,10 +1177,10 @@ lemma stereoN_harmonic_and_conformal {V : ℂ → R3}
     have hlap := (hpt z hz).2.2
     have hCR : fderiv ℝ h z Complex.I = Complex.I * fderiv ℝ h z 1 := by
       rw [hfderiv_h Complex.I, hfderiv_h 1]
-      apply Complex.ext
-      · simp only [Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_sub]
+      apply 𝒪          
+      · simp only [𝒸             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_sub]
         linarith [hsymm_u, hlap.2]
-      · simp only [Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_add]
+      · simp only [𝒹             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_add]
         linarith [hsymm_v, hlap.1]
     exact (hasDerivAt_of_fderiv_I hdh hCR).differentiableAt.differentiableWithinAt
   intro z₀ r hr hB
@@ -1180,9 +1190,9 @@ lemma stereoN_harmonic_and_conformal {V : ℂ → R3}
     intro z hz
     simp only [Pi.mul_apply, Pi.zero_apply]
     rcases (hpt z (hB hz)).2.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have hh0 : h z = 0 := by apply Complex.ext <;> simp [h] <;> linarith
+    · have hh0 : h z = 0 := by apply 𝒪           <;> simp [h] <;> linarith
       rw [hh0, mul_zero]
-    · have hg0 : g z = 0 := by apply Complex.ext <;> simp [g] <;> linarith
+    · have hg0 : g z = 0 := by apply 𝒪           <;> simp [g] <;> linarith
       rw [hg0, zero_mul]
   rcases AnalyticOnNhd.eq_zero_or_eq_zero_of_mul_eq_zero hg_an hh_an hmul (convex_ball z₀ r).isPreconnected
     with hg0 | hh0
@@ -1190,46 +1200,46 @@ lemma stereoN_harmonic_and_conformal {V : ℂ → R3}
     intro z hz
     have hw_d : DifferentiableAt ℝ w z := (hw_smooth.contDiffAt (hVN_open.mem_nhds (hB hz))).differentiableAt (by simp)
     have hconj_d : DifferentiableAt ℝ (star ∘ w) z :=
-      Complex.conjCLE.differentiableAt.comp z hw_d
+      𝒩.differentiableAt.comp               z hw_d
     have hdw_re : ∀ d : ℂ, (fderiv ℝ w z d).re = fderiv ℝ u z d := fun d => by
-      have h := (Complex.reCLM.hasFDerivAt.comp z hw_d.hasFDerivAt).fderiv
+      have h := (𝓈.hasFDerivAt.comp             z hw_d.hasFDerivAt).fderiv
       exact (congrFun (congrArg DFunLike.coe h) d).symm
     have hdw_im : ∀ d : ℂ, (fderiv ℝ w z d).im = fderiv ℝ v z d := fun d => by
-      have h := (Complex.imCLM.hasFDerivAt.comp z hw_d.hasFDerivAt).fderiv
+      have h := (𝓉.hasFDerivAt.comp             z hw_d.hasFDerivAt).fderiv
       exact (congrFun (congrArg DFunLike.coe h) d).symm
     have hfg : ∀ d : ℂ, fderiv ℝ (star ∘ w) z d = star (fderiv ℝ w z d) := fun d => by
-      have h := (Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp z hw_d.hasFDerivAt).fderiv
+      have h := (𝒩.toContinuousLinearMap.hasFDerivAt.comp               z hw_d.hasFDerivAt).fderiv
       exact congrFun (congrArg DFunLike.coe h) d
     have hg_z : g z = 0 := hg0 z hz
-    have h1 : ux z + vy z = 0 := congrArg Complex.re hg_z
-    have h2 : vx z - uy z = 0 := congrArg Complex.im hg_z
+    have h1 : ux z + vy z = 0 := congrArg 𝓵          hg_z
+    have h2 : vx z - uy z = 0 := congrArg 𝓶          hg_z
     have hCR : fderiv ℝ (star ∘ w) z Complex.I = Complex.I * fderiv ℝ (star ∘ w) z 1 := by
       rw [hfg Complex.I, hfg 1]
-      apply Complex.ext
-      · simp only [Complex.star_def, Complex.conj_re, Complex.mul_re, Complex.I_re, Complex.I_im,
-          zero_mul, one_mul, zero_sub, Complex.conj_im, neg_neg, hdw_re, hdw_im]
+      apply 𝒪          
+      · simp only [𝓅               , 𝓼              , 𝒸             , 𝒱           , 𝒲           ,
+          zero_mul, one_mul, zero_sub, 𝓽              , neg_neg, hdw_re, hdw_im]
         change uy z = vx z; linarith
-      · simp only [Complex.star_def, Complex.conj_im, Complex.mul_im, Complex.I_re, Complex.I_im,
-          zero_mul, one_mul, zero_add, Complex.conj_re, hdw_re, hdw_im]
+      · simp only [𝓅               , 𝓽              , 𝒹             , 𝒱           , 𝒲           ,
+          zero_mul, one_mul, zero_add, 𝓼              , hdw_re, hdw_im]
         change -vy z = ux z; linarith
     exact (hasDerivAt_of_fderiv_I hconj_d hCR).differentiableAt.differentiableWithinAt
   · left
     intro z hz
     have hw_d : DifferentiableAt ℝ w z := (hw_smooth.contDiffAt (hVN_open.mem_nhds (hB hz))).differentiableAt (by simp)
     have hdw_re : ∀ d : ℂ, (fderiv ℝ w z d).re = fderiv ℝ u z d := fun d => by
-      have h := (Complex.reCLM.hasFDerivAt.comp z hw_d.hasFDerivAt).fderiv
+      have h := (𝓈.hasFDerivAt.comp             z hw_d.hasFDerivAt).fderiv
       exact (congrFun (congrArg DFunLike.coe h) d).symm
     have hdw_im : ∀ d : ℂ, (fderiv ℝ w z d).im = fderiv ℝ v z d := fun d => by
-      have h := (Complex.imCLM.hasFDerivAt.comp z hw_d.hasFDerivAt).fderiv
+      have h := (𝓉.hasFDerivAt.comp             z hw_d.hasFDerivAt).fderiv
       exact (congrFun (congrArg DFunLike.coe h) d).symm
     have hh_z : h z = 0 := hh0 z hz
-    have h1 : ux z - vy z = 0 := congrArg Complex.re hh_z
-    have h2 : -(vx z + uy z) = 0 := congrArg Complex.im hh_z
+    have h1 : ux z - vy z = 0 := congrArg 𝓵          hh_z
+    have h2 : -(vx z + uy z) = 0 := congrArg 𝓶          hh_z
     have hCR : fderiv ℝ w z Complex.I = Complex.I * fderiv ℝ w z 1 := by
-      apply Complex.ext
-      · simp only [Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_sub, hdw_re, hdw_im]
+      apply 𝒪          
+      · simp only [𝒸             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_sub, hdw_re, hdw_im]
         change uy z = -vx z; linarith
-      · simp only [Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_add, hdw_re, hdw_im]
+      · simp only [𝒹             , 𝒱           , 𝒲           , zero_mul, one_mul, zero_add, hdw_re, hdw_im]
         change vy z = ux z; linarith
     exact (hasDerivAt_of_fderiv_I hw_d hCR).differentiableAt.differentiableWithinAt
 
@@ -1310,7 +1320,7 @@ lemma exists_unit_ortho_two (q₀ q₁ : R3) (hq₀ : ‖q₀‖ = 1) (hq₁ : �
     ∃ p : R3, ‖p‖ = 1 ∧ ⟪p, q₀⟫ = 0 ∧ ⟪p, q₁⟫ = 0 := by
   by_cases hc : crossR3 q₀ q₁ ≠ 0
   · refine ⟨‖crossR3 q₀ q₁‖⁻¹ • crossR3 q₀ q₁, ?_, ?_, ?_⟩
-    · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
+    · rw [norm_smul, 𝒽                   (inv_nonneg.mpr (norm_nonneg _)),
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hc)]
     · rw [inner_smul_left, crossR3_inner_left, mul_zero]
     · rw [inner_smul_left, crossR3_inner_right, mul_zero]
@@ -1353,14 +1363,14 @@ lemma exists_unit_ortho_two (q₀ q₁ : R3) (hq₀ : ‖q₀‖ = 1) (hq₁ : �
       nlinarith [sq_nonneg (q₀ 2)]
     rcases hne with hne0 | hne1
     · refine ⟨‖crossR3 q₀ e0‖⁻¹ • crossR3 q₀ e0, ?_, ?_, ?_⟩
-      · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
+      · rw [norm_smul, 𝒽                   (inv_nonneg.mpr (norm_nonneg _)),
           inv_mul_cancel₀ (norm_ne_zero_iff.mpr hne0)]
       · rw [inner_smul_left, crossR3_inner_left, mul_zero]
       · rcases hpm with rfl | rfl
         · rw [inner_smul_left, crossR3_inner_left, mul_zero]
         · rw [inner_neg_right, inner_smul_left, crossR3_inner_left, mul_zero, neg_zero]
     · refine ⟨‖crossR3 q₀ e1‖⁻¹ • crossR3 q₀ e1, ?_, ?_, ?_⟩
-      · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
+      · rw [norm_smul, 𝒽                   (inv_nonneg.mpr (norm_nonneg _)),
           inv_mul_cancel₀ (norm_ne_zero_iff.mpr hne1)]
       · rw [inner_smul_left, crossR3_inner_left, mul_zero]
       · rcases hpm with rfl | rfl
@@ -1390,15 +1400,15 @@ lemma IsHarmonicMapS2.comp_isometry {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R 
   simpa only [he] using h.finite_energy
 
 lemma conj_measurePreserving : MeasurePreserving (fun z : ℂ => star z) volume volume := by
-  have h1 : MeasurePreserving Complex.measurableEquivRealProd volume volume :=
-    Complex.volume_preserving_equiv_real_prod
+  have h1 : MeasurePreserving 𝓠                               volume volume :=
+    𝔬                                        
   have h2 : MeasurePreserving (fun p : ℝ × ℝ => (p.1, -p.2)) volume volume := by
     rw [Measure.volume_eq_prod]
     exact (MeasurePreserving.id volume).prod (Measure.measurePreserving_neg volume)
   have hcomp := (h1.symm.comp h2).comp h1
   convert hcomp using 1
   funext z
-  apply Complex.ext <;> simp [Complex.measurableEquivRealProd]
+  apply 𝒪           <;> simp [𝓠                              ]
 
 lemma IsHarmonicMapS2.comp_conj {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
     IsHarmonicMapS2 (fun z => V (star z)) ∧
@@ -1407,21 +1417,21 @@ lemma IsHarmonicMapS2.comp_conj {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
     ∫ z : ℂ, (‖Vx (fun ζ => V (star ζ)) z‖ ^ 2 + ‖Vy (fun ζ => V (star ζ)) z‖ ^ 2) =
       ∫ z : ℂ, (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) := by
   let Vc : ℂ → R3 := fun z => V (star z)
-  have hVc : ContDiff ℝ (⊤ : ℕ∞) Vc := h.smooth.comp Complex.conjCLE.contDiff
+  have hVc : ContDiff ℝ (⊤ : ℕ∞) Vc := h.smooth.comp 𝒩.contDiff              
   have hVx : ∀ z, Vx Vc z = Vx V (star z) := fun z => by
     unfold Vx
     have h1 := ((h.smooth.differentiable (by simp)).differentiableAt (x := star z)).hasFDerivAt.comp
-      z Complex.conjCLE.toContinuousLinearMap.hasFDerivAt
-    have h2 : fderiv ℝ Vc z 1 = fderiv ℝ V (star z) (Complex.conjCLE 1) :=
+      z 𝒩.toContinuousLinearMap.hasFDerivAt              
+    have h2 : fderiv ℝ Vc z 1 = fderiv ℝ V (star z) (𝒩               1) :=
       congrFun (congrArg DFunLike.coe h1.fderiv) 1
     simpa using h2
   have hVy : ∀ z, Vy Vc z = -Vy V (star z) := fun z => by
     unfold Vy
     have h1 := ((h.smooth.differentiable (by simp)).differentiableAt (x := star z)).hasFDerivAt.comp
-      z Complex.conjCLE.toContinuousLinearMap.hasFDerivAt
-    have h2 : fderiv ℝ Vc z Complex.I = fderiv ℝ V (star z) (Complex.conjCLE Complex.I) :=
+      z 𝒩.toContinuousLinearMap.hasFDerivAt              
+    have h2 : fderiv ℝ Vc z Complex.I = fderiv ℝ V (star z) (𝒩               Complex.I) :=
       congrFun (congrArg DFunLike.coe h1.fderiv) Complex.I
-    have hI : Complex.conjCLE Complex.I = -Complex.I := by simp
+    have hI : 𝒩               Complex.I = -Complex.I := by simp
     rw [hI, map_neg] at h2
     exact h2
   have hVxx : ∀ z, Vxx Vc z = Vxx V (star z) := fun z => by
@@ -1430,8 +1440,8 @@ lemma IsHarmonicMapS2.comp_conj {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
     have hd : DifferentiableAt ℝ (Vx V) (star z) :=
       (((h.smooth.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiff_const).differentiable
         (by simp)).differentiableAt
-    have h1 := hd.hasFDerivAt.comp z Complex.conjCLE.toContinuousLinearMap.hasFDerivAt
-    have h2 : fderiv ℝ (fun ζ => Vx V (star ζ)) z 1 = fderiv ℝ (Vx V) (star z) (Complex.conjCLE 1) :=
+    have h1 := hd.hasFDerivAt.comp z 𝒩.toContinuousLinearMap.hasFDerivAt              
+    have h2 : fderiv ℝ (fun ζ => Vx V (star ζ)) z 1 = fderiv ℝ (Vx V) (star z) (𝒩               1) :=
       congrFun (congrArg DFunLike.coe h1.fderiv) 1
     simpa using h2
   have hVyy : ∀ z, Vyy Vc z = Vyy V (star z) := fun z => by
@@ -1440,17 +1450,17 @@ lemma IsHarmonicMapS2.comp_conj {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
     have hd : DifferentiableAt ℝ (Vy V) (star z) :=
       (((h.smooth.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiff_const).differentiable
         (by simp)).differentiableAt
-    have h1 := (hd.hasFDerivAt.comp z Complex.conjCLE.toContinuousLinearMap.hasFDerivAt).neg
+    have h1 := (hd.hasFDerivAt.comp z 𝒩.toContinuousLinearMap.hasFDerivAt              ).neg
     have h2 : fderiv ℝ (fun ζ => -Vy V (star ζ)) z Complex.I =
-        -(fderiv ℝ (Vy V) (star z) (Complex.conjCLE Complex.I)) :=
+        -(fderiv ℝ (Vy V) (star z) (𝒩               Complex.I)) :=
       congrFun (congrArg DFunLike.coe h1.fderiv) Complex.I
-    have hI : Complex.conjCLE Complex.I = -Complex.I := by simp
+    have hI : 𝒩               Complex.I = -Complex.I := by simp
     rw [hI, map_neg, neg_neg] at h2
     exact h2
   have he : ∀ z, ‖Vx Vc z‖ ^ 2 + ‖Vy Vc z‖ ^ 2 = ‖Vx V (star z)‖ ^ 2 + ‖Vy V (star z)‖ ^ 2 := fun z => by
     rw [hVx, hVy, norm_neg]
   have hemb : MeasurableEmbedding (fun z : ℂ => star z) :=
-    Complex.conjCLE.toHomeomorph.measurableEmbedding
+    𝒩.toHomeomorph.measurableEmbedding              
   have hint : Integrable (fun z : ℂ => ‖Vx Vc z‖ ^ 2 + ‖Vy Vc z‖ ^ 2) volume := by
     simp_rw [he]
     exact (conj_measurePreserving.integrable_comp_emb hemb).mpr h.finite_energy
@@ -1478,7 +1488,7 @@ lemma const_of_hol_and_antihol {f : ℂ → ℂ} {z₀ : ℂ} {r : ℝ}
       rw [hfd.fderiv]; simp
     have hI2 : star (fderiv ℝ f z Complex.I) = Complex.I * star (fderiv ℝ f z 1) := by
       have hfd := hf2.hasFDerivAt.restrictScalars ℝ
-      have hcomp := Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp z hr1.hasFDerivAt
+      have hcomp := 𝒩.toContinuousLinearMap.hasFDerivAt.comp               z hr1.hasFDerivAt
       have heq := hcomp.unique hfd
       have h1' : star (fderiv ℝ f z 1) = (1 : ℂ) * deriv (star ∘ f) z := by
         simpa using congrFun (congrArg DFunLike.coe heq) 1
@@ -1487,14 +1497,14 @@ lemma const_of_hol_and_antihol {f : ℂ → ℂ} {z₀ : ℂ} {r : ℝ}
       rw [hI', ← one_mul (deriv (star ∘ f) z), ← h1']
     have h0_1 : fderiv ℝ f z 1 = 0 := by
       rw [hI1] at hI2
-      simp only [star_mul', Complex.star_def, Complex.conj_I] at hI2
+      simp only [star_mul', 𝓅               , 𝓿             ] at hI2
       have : (2 : ℂ) * Complex.I * (starRingEnd ℂ) (fderiv ℝ f z 1) = 0 := by
         linear_combination -hI2
       have hst : (starRingEnd ℂ) (fderiv ℝ f z 1) = 0 :=
         (mul_eq_zero.mp this).resolve_left (by simp)
       simpa using congrArg (starRingEnd ℂ) hst
     ext v
-    have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by apply Complex.ext <;> simp
+    have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by apply 𝒪           <;> simp
     conv_lhs => rw [hv]
     rw [map_add, map_smul, map_smul, hI1, h0_1]; simp
   intro z hz
@@ -1516,27 +1526,27 @@ lemma differentiableOn_comp_star_of_star_comp {f : ℂ → ℂ} {s : Set ℂ} (h
     have h1 : f ∘ star = (star : ℂ → ℂ) ∘ (star ∘ f) ∘ (star : ℂ → ℂ) := by
       funext ζ; simp
     rw [h1]
-    exact Complex.conjCLE.differentiableAt.comp z
-      ((hda.restrictScalars ℝ).comp z Complex.conjCLE.differentiableAt)
+    exact 𝒩.differentiableAt.comp               z
+      ((hda.restrictScalars ℝ).comp z 𝒩.differentiableAt              )
   have hCR : fderiv ℝ (f ∘ star) z Complex.I = Complex.I * fderiv ℝ (f ∘ star) z 1 := by
-    have h1 : f ∘ star = Complex.conjCLE ∘ (star ∘ f) ∘ Complex.conjCLE := by
+    have h1 : f ∘ star = 𝒩               ∘ (star ∘ f) ∘ 𝒩               := by
       funext ζ; simp
     have hd_inner : HasFDerivAt (star ∘ f)
         ((ContinuousLinearMap.toSpanSingleton ℂ (deriv (star ∘ f) (star z))).restrictScalars ℝ) (star z) :=
       hda.hasDerivAt.hasFDerivAt.restrictScalars ℝ
-    have hcomp := (Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp (star z) hd_inner).comp z
-      Complex.conjCLE.toContinuousLinearMap.hasFDerivAt
+    have hcomp := (𝒩.toContinuousLinearMap.hasFDerivAt.comp               (star z) hd_inner).comp z
+      𝒩.toContinuousLinearMap.hasFDerivAt              
     have hfd : fderiv ℝ (f ∘ star) z =
-        (Complex.conjCLE.toContinuousLinearMap.comp
+        (𝒩.toContinuousLinearMap.comp              
           ((ContinuousLinearMap.toSpanSingleton ℂ (deriv (star ∘ f) (star z))).restrictScalars ℝ)).comp
-          Complex.conjCLE.toContinuousLinearMap := by
+          𝒩.toContinuousLinearMap               := by
       rw [h1]; exact hcomp.fderiv
     have hval1 : fderiv ℝ (f ∘ star) z 1 = star (deriv (star ∘ f) (star z)) := by
       rw [hfd]; simp
     have hvalI : fderiv ℝ (f ∘ star) z Complex.I = star ((-Complex.I) * deriv (star ∘ f) (star z)) := by
       rw [hfd]; simp
     rw [hval1, hvalI]
-    simp only [star_mul', Complex.star_def, map_neg, Complex.conj_I, neg_neg]
+    simp only [star_mul', 𝓅               , map_neg, 𝓿             , neg_neg]
   exact (hasDerivAt_of_fderiv_I hreal hCR).differentiableAt.differentiableWithinAt
 
 /-- Global trichotomy: every finite-energy harmonic map `V : ℂ → S²` is either constant,
@@ -1554,7 +1564,7 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
   set VS : Set ℂ := {z : ℂ | V z 2 ≠ -1}
   have hVN_open : IsOpen VN := hN.1
   have hVS_eq : {z : ℂ | (reflectZ ∘ V) z 2 ≠ 1} = VS := by
-    ext z; simp only [mem_ofPred_eq, Function.comp_apply, reflectZ, VS,
+    ext z; simp only [mem_ofPred_eq, 𝓋                  , reflectZ, VS,
       LinearIsometryEquiv.coe_mk, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
     change -V z 2 ≠ 1 ↔ V z 2 ≠ -1
     constructor <;> intro hz h' <;> apply hz <;> linarith
@@ -1581,7 +1591,7 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
       ∀ ζ ∈ ball z₀ r, V ζ = V z := by
     intro z₀ r hr hchart z hz ⟨δ, hδ, hconst⟩ ζ hζ
     have hfreq : ∃ᶠ w in 𝓝[≠] z, V w = V z := by
-      have hev : ∀ᶠ w in 𝓝 z, V w = V z := Filter.eventually_of_mem (ball_mem_nhds z hδ) hconst
+      have hev : ∀ᶠ w in 𝓝 z, V w = V z := 𝓭                        (ball_mem_nhds z hδ) hconst
       exact (hev.filter_mono nhdsWithin_le_nhds).frequently
     rcases hchart with ⟨hsub, hd⟩ | ⟨hsub, hd⟩ | ⟨hsub, hd⟩ | ⟨hsub, hd⟩
     · have han := hd.analyticOnNhd isOpen_ball
@@ -1621,7 +1631,7 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
           invStereoN_stereoN (by simp [h.norm_eq_one z]) (hsub' z hz)] at h2
       exact reflectZ.injective h2
   -- 1. O0, Op, Om cover univ
-  have hcov : O0 ∪ Op ∪ Om = Set.univ := by
+  have hcov : O0 ∪ Op ∪ Om = 𝓸        := by
     ext z; simp only [mem_union, mem_univ, iff_true]
     rcases hcover z with hzN | hzS
     · obtain ⟨r, hr, hBr⟩ := Metric.isOpen_iff.mp hVN_open z hzN
@@ -1678,16 +1688,16 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
     · exact Or.inr ⟨hBδ.trans hsub, hd.mono hBδ⟩
   -- 3. Pairwise disjointness
   have h0p : Disjoint O0 Op := by
-    rw [Set.disjoint_left]
+    rw [𝒿                ]
     intro z ⟨r0, hr0, hc0⟩ ⟨rp, hrp, ⟨ζ, hζ, hne⟩, hch⟩
     exact hne (hball_const_of_nhds hrp (hch.elim Or.inl (fun x => Or.inr (Or.inl x))) z (mem_ball_self hrp) ⟨r0, hr0, hc0⟩ ζ hζ)
   have h0m : Disjoint O0 Om := by
-    rw [Set.disjoint_left]
+    rw [𝒿                ]
     intro z ⟨r0, hr0, hc0⟩ ⟨rm, hrm, ⟨ζ, hζ, hne⟩, hch⟩
     exact hne (hball_const_of_nhds hrm
       (hch.elim (fun x => Or.inr (Or.inr (Or.inl x))) (fun x => Or.inr (Or.inr (Or.inr x)))) z (mem_ball_self hrm) ⟨r0, hr0, hc0⟩ ζ hζ)
   have hpm : Disjoint Op Om := by
-    rw [Set.disjoint_left]
+    rw [𝒿                ]
     intro z ⟨rp, hrp, ⟨ζp, hζp, hnep⟩, hchp⟩ ⟨rm, hrm, _, hchm⟩
     set r := min rp rm
     have hr : 0 < r := lt_min hrp hrm
@@ -1762,8 +1772,8 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
           · exact Or.inl h2
           · exact Or.inr h3
         · rintro (h2 | h3) h1
-          · exact Set.disjoint_left.mp h0p h1 h2
-          · exact Set.disjoint_left.mp h0m h1 h3
+          · exact 𝒿.mp                 h0p h1 h2
+          · exact 𝒿.mp                 h0m h1 h3
       rw [← isOpen_compl_iff, this]; exact hOp_open.union hOm_open, hO0_open⟩
     rcases isClopen_iff.mp hcl0 with h0e | h0u
     · right
@@ -1776,7 +1786,7 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
             · rw [h0e] at h1; exact h1.elim
             · exact absurd h2 hz
             · exact h3
-          · intro h3 h2; exact Set.disjoint_left.mp hpm h2 h3
+          · intro h3 h2; exact 𝒿.mp                 hpm h2 h3
         rw [← isOpen_compl_iff, this]; exact hOm_open, hOp_open⟩
       rcases isClopen_iff.mp hclp with hpe | hpu
       · right
@@ -1790,7 +1800,7 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
     have hz : z ∈ O0 := by rw [h0u]; trivial
     obtain ⟨r, hr, hc⟩ := hz
     have hfd : fderiv ℝ V z = 0 := by
-      have hev : V =ᶠ[𝓝 z] fun _ => V z := Filter.eventually_of_mem (ball_mem_nhds z hr) hc
+      have hev : V =ᶠ[𝓝 z] fun _ => V z := 𝓭                        (ball_mem_nhds z hr) hc
       rw [hev.fderiv_eq, fderiv_const_apply]
     simp [Vx, Vy, hfd]
   · right; left
@@ -1836,7 +1846,7 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
         exact (hdS.differentiableAt (isOpen_ball.mem_nhds (mem_ball_self hδ))).differentiableWithinAt
       · exact (hd.differentiableAt (isOpen_ball.mem_nhds (mem_ball_self hr))).differentiableWithinAt
     · intro z
-      rw [Filter.frequently_iff]
+      rw [𝓲                    ]
       intro U hU
       obtain ⟨ε, hε, hBε⟩ := Metric.mem_nhds_iff.mp hU
       have hz : z ∈ Op := by rw [hpu]; trivial
@@ -1898,7 +1908,7 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
     · exact differentiableOn_comp_star_of_star_comp hVN_open hantiN
     · exact differentiableOn_comp_star_of_star_comp hVS_open hantiS
     · intro z
-      rw [Filter.frequently_iff]
+      rw [𝓲                    ]
       intro U hU
       obtain ⟨ε, hε, hBε⟩ := Metric.mem_nhds_iff.mp hU
       have hz : star z ∈ Om := by rw [hmu]; trivial
@@ -1919,32 +1929,32 @@ lemma global_trichotomy {V : ℂ → R3} (h : IsHarmonicMapS2 V) :
 
 /-- The integral of the spherical area density `8 / (1 + ‖a‖²)²` over `ℂ` equals `8π`. -/
 lemma lintegral_spherical_area :
-    ∫⁻ a : ℂ, ENNReal.ofReal (8 / (1 + ‖a‖ ^ 2) ^ 2) = ENNReal.ofReal (8 * Real.pi) := by
-  rw [← Complex.lintegral_comp_polarCoord_symm]
-  simp only [smul_eq_mul, Complex.norm_polarCoord_symm, sq_abs]
+    ∫⁻ a : ℂ, 𝒜              (8 / (1 + ‖a‖ ^ 2) ^ 2) = 𝒜              (8 * Real.pi) := by
+  rw [← 𝓃                                     ]
+  simp only [smul_eq_mul, 𝓍                           , sq_abs]
   rw [polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict]
   have hmeas : Measurable (fun p : ℝ × ℝ =>
-      ENNReal.ofReal p.1 * ENNReal.ofReal (8 / (1 + p.1 ^ 2) ^ 2)) :=
-    (ENNReal.continuous_ofReal.comp continuous_fst).measurable.mul
-      (ENNReal.continuous_ofReal.comp (continuous_const.div
+      𝒜              p.1 * 𝒜              (8 / (1 + p.1 ^ 2) ^ 2)) :=
+    (𝒬.comp                         continuous_fst).measurable.mul
+      (𝒬.comp                         (continuous_const.div
         ((continuous_const.add (continuous_fst.pow 2)).pow 2)
         (fun p => by dsimp; positivity))).measurable
   rw [lintegral_prod _ hmeas.aemeasurable]
-  simp only [lintegral_const, Measure.restrict_apply_univ, Real.volume_Ioo]
+  simp only [lintegral_const, Measure.restrict_apply_univ, 𝕕              ]
   rw [show Real.pi - -Real.pi = 2 * Real.pi by ring]
-  have hmeas_r : Measurable (fun x : ℝ => ENNReal.ofReal x * ENNReal.ofReal (8 / (1 + x ^ 2) ^ 2)) :=
-    (ENNReal.continuous_ofReal.comp continuous_id).measurable.mul
-      (ENNReal.continuous_ofReal.comp (continuous_const.div
+  have hmeas_r : Measurable (fun x : ℝ => 𝒜              x * 𝒜              (8 / (1 + x ^ 2) ^ 2)) :=
+    (𝒬.comp                         continuous_id).measurable.mul
+      (𝒬.comp                         (continuous_const.div
         ((continuous_const.add (continuous_id.pow 2)).pow 2)
         (fun x => by dsimp; positivity))).measurable
   rw [lintegral_mul_const _ hmeas_r]
   -- Compute `∫⁻ r in Ioi 0, ENNReal.ofReal (r * (8 / (1 + r²)²)) = ENNReal.ofReal 4`
-  have hrad : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r * ENNReal.ofReal (8 / (1 + r ^ 2) ^ 2) =
-      ENNReal.ofReal 4 := by
-    have hcongr : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal r * ENNReal.ofReal (8 / (1 + r ^ 2) ^ 2) =
-        ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (8 * r / (1 + r ^ 2) ^ 2) := by
+  have hrad : ∫⁻ r in Ioi (0 : ℝ), 𝒜              r * 𝒜              (8 / (1 + r ^ 2) ^ 2) =
+      𝒜              4 := by
+    have hcongr : ∫⁻ r in Ioi (0 : ℝ), 𝒜              r * 𝒜              (8 / (1 + r ^ 2) ^ 2) =
+        ∫⁻ r in Ioi (0 : ℝ), 𝒜              (8 * r / (1 + r ^ 2) ^ 2) := by
       refine setLIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
-      rw [← ENNReal.ofReal_mul (le_of_lt hr)]
+      rw [← 𝒴                  (le_of_lt hr)]
       congr 1; ring
     rw [hcongr]
     have hderiv : ∀ r ∈ Ici (0 : ℝ),
@@ -1973,21 +1983,21 @@ lemma lintegral_spherical_area :
       exact h1
     rw [← ofReal_integral_eq_lintegral_ofReal hint
       (ae_restrict_of_forall_mem measurableSet_Ioi hnonneg), hval]
-  rw [hrad, ← ENNReal.ofReal_mul (by norm_num)]
+  rw [hrad, ← 𝒴                  (by norm_num)]
   congr 1; ring
 
 /-- Real determinant of complex scalar multiplication `h ↦ h * c` on `ℂ` equals `‖c‖²`. -/
 lemma det_mul_complex (c : ℂ) :
     LinearMap.det (((ContinuousLinearMap.toSpanSingleton ℂ c).restrictScalars ℝ).toLinearMap) =
       ‖c‖ ^ 2 := by
-  rw [← LinearMap.det_toMatrix Complex.basisOneI, Matrix.det_fin_two]
-  simp only [LinearMap.toMatrix_apply, Complex.coe_basisOneI, Complex.coe_basisOneI_repr,
+  rw [← LinearMap.det_toMatrix 𝕀                , Matrix.det_fin_two]
+  simp only [LinearMap.toMatrix_apply, 𝔾                    , 𝔹                         ,
     ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_restrictScalars',
     ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul,
     Matrix.cons_val_zero, Matrix.cons_val_one, one_mul,
-    Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
+    𝒸             , 𝒹             , 𝒱           , 𝒲           ,
     zero_mul, zero_sub, zero_add]
-  rw [Complex.sq_norm, Complex.normSq_apply]
+  rw [𝒯              , 𝒦                   ]
   ring
 
 /-- Every set of isolated points in a second-countable space (in particular `ℂ`) is countable. -/
@@ -2054,7 +2064,7 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
     let Ω' : Set ℂ := {z ∈ Ω | deriv w z ≠ 0}
     volume (Ω \ Ω') = 0 ∧
     volume (w '' (Ω \ Ω')) = 0 ∧
-    ∫⁻ z in Ω, ENNReal.ofReal (‖deriv w z‖ ^ 2) * g (w z) =
+    ∫⁻ z in Ω, 𝒜              (‖deriv w z‖ ^ 2) * g (w z) =
       ∫⁻ a : ℂ, (Ω' ∩ w ⁻¹' {a}).encard * g a := by
   intro Ω'
   -- 1. `Ω \ Ω'` is countable (isolated zeros of `deriv w`)
@@ -2090,10 +2100,10 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
     obtain ⟨U, hU, hzU, hUΩ, _⟩ := exists_open_injOn_of_deriv_ne_zero hΩ hw hzΩ hd
     have hcont_d : ContinuousAt (deriv w) z := ((hw.analyticAt (hΩ.mem_nhds hzΩ)).deriv).continuousAt
     have hne_nhds : {ζ | deriv w ζ ≠ 0} ∈ 𝓝 z := hcont_d.eventually_ne hd
-    obtain ⟨r, hr, hBr⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem (hU.mem_nhds hzU) hne_nhds)
+    obtain ⟨r, hr, hBr⟩ := Metric.mem_nhds_iff.mp (𝓀                (hU.mem_nhds hzU) hne_nhds)
     exact ⟨r, hr, fun ζ hζ => ⟨hUΩ (hBr hζ).1, (hBr hζ).2⟩⟩
   -- 2. Cover `Ω'` by countably many open sets `U : ℕ → Set ℂ` on which `w` is injective
-  have hmain_eq : ∫⁻ z in Ω', ENNReal.ofReal (‖deriv w z‖ ^ 2) * g (w z) =
+  have hmain_eq : ∫⁻ z in Ω', 𝒜              (‖deriv w z‖ ^ 2) * g (w z) =
       ∫⁻ a : ℂ, (Ω' ∩ w ⁻¹' {a}).encard * g a := by
     by_cases hneΩ' : Ω'.Nonempty
     · obtain ⟨B, hBc, _, hB_basis⟩ := TopologicalSpace.exists_countable_basis ℂ
@@ -2103,7 +2113,7 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
         obtain ⟨z, hz⟩ := hneΩ'
         obtain ⟨V, hVopen, hzV, hVΩ, hVinj⟩ := exists_open_injOn_of_deriv_ne_zero hΩ hw hz.1 hz.2
         obtain ⟨b, hbB, hzb, hbsub⟩ := hB_basis.mem_nhds_iff.mp
-          (Filter.inter_mem (hVopen.mem_nhds hzV) (hΩ'_open.mem_nhds hz))
+          (𝓀                (hVopen.mem_nhds hzV) (hΩ'_open.mem_nhds hz))
         exact ⟨b, hbB, hbsub.trans inter_subset_right, hVinj.mono (hbsub.trans inter_subset_left)⟩
       obtain ⟨U, hUsurj⟩ := hSc.exists_eq_range hSne
       have hUmem : ∀ n, U n ∈ S := fun n => by rw [hUsurj]; exact mem_range_self n
@@ -2117,7 +2127,7 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
         · intro hz
           obtain ⟨V, hVopen, hzV, _, hVinj⟩ := exists_open_injOn_of_deriv_ne_zero hΩ hw hz.1 hz.2
           obtain ⟨b, hbB, hzb, hbsub⟩ := hB_basis.mem_nhds_iff.mp
-            (Filter.inter_mem (hVopen.mem_nhds hzV) (hΩ'_open.mem_nhds hz))
+            (𝓀                (hVopen.mem_nhds hzV) (hΩ'_open.mem_nhds hz))
           have hbS : b ∈ S := ⟨hbB, hbsub.trans inter_subset_right, hVinj.mono (hbsub.trans inter_subset_left)⟩
           rw [hUsurj] at hbS
           obtain ⟨n, rfl⟩ := hbS
@@ -2126,7 +2136,7 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
       let D : ℕ → Set ℂ := disjointed U
       have hD_meas : ∀ n, MeasurableSet (D n) :=
         MeasurableSet.disjointed (fun n => (hUopen n).measurableSet)
-      have hD_disj : Pairwise (Function.onFun Disjoint D) := disjoint_disjointed U
+      have hD_disj : Pairwise (𝔣              Disjoint D) := disjoint_disjointed U
       have hD_union : ⋃ n, D n = Ω' := by rw [iUnion_disjointed, hUcov]
       have hD_sub : ∀ n, D n ⊆ U n := fun n => disjointed_subset U n
       have hD_inj : ∀ n, InjOn w (D n) := fun n => (hUinj n).mono (hD_sub n)
@@ -2136,13 +2146,13 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
         have hzΩ : z ∈ Ω := (hUsub n (hD_sub n hz)).1
         exact ((hw.differentiableAt (hΩ.mem_nhds hzΩ)).hasDerivAt.hasFDerivAt.restrictScalars ℝ).hasFDerivWithinAt
       have hD_img_meas : ∀ n, MeasurableSet (w '' D n) := fun n =>
-        MeasureTheory.measurable_image_of_fderivWithin (hD_meas n) (hD_fderiv n) (hD_inj n)
+        𝔇                                              (hD_meas n) (hD_fderiv n) (hD_inj n)
       have hD_piece : ∀ n,
-          ∫⁻ z in D n, ENNReal.ofReal (‖deriv w z‖ ^ 2) * g (w z) =
+          ∫⁻ z in D n, 𝒜              (‖deriv w z‖ ^ 2) * g (w z) =
             ∫⁻ a : ℂ, (w '' D n).indicator g a := by
         intro n
         rw [lintegral_indicator (hD_img_meas n)]
-        rw [MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul volume (hD_meas n)
+        rw [𝔈                                                             volume (hD_meas n)
           (hD_fderiv n) (hD_inj n) g]
         refine setLIntegral_congr_fun (hD_meas n) fun z _ => ?_
         congr 2
@@ -2154,16 +2164,16 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
       -- Show `∑' n, (w '' D n).indicator g a = (Ω' ∩ w ⁻¹' {a}).encard * g a`
       have htsum_mul : ∑' n, (w '' D n).indicator g a =
           (∑' n, (w '' D n).indicator (fun _ => (1 : ℝ≥0∞)) a) * g a := by
-        rw [← ENNReal.tsum_mul_right]
+        rw [← 𝔥                     ]
         congr 1; funext n
-        by_cases ha : a ∈ w '' D n <;> simp [Set.indicator, ha]
+        by_cases ha : a ∈ w '' D n <;> simp [𝔄            , ha]
       rw [htsum_mul]
       congr 1
       -- Show `∑' n, (w '' D n).indicator (fun _ => 1) a = (Ω' ∩ w ⁻¹' {a}).encard`
       let Ia : Set ℕ := {n | a ∈ w '' D n}
       have hsum_card : ∑' n, (w '' D n).indicator (fun _ => (1 : ℝ≥0∞)) a = Ia.encard := by
         have h1 : ∀ n, (w '' D n).indicator (fun _ => (1 : ℝ≥0∞)) a = Ia.indicator (fun _ => (1 : ℝ≥0∞)) n := by
-          intro n; by_cases ha : a ∈ w '' D n <;> simp [Set.indicator, Ia, ha]
+          intro n; by_cases ha : a ∈ w '' D n <;> simp [𝔄            , Ia, ha]
         simp_rw [h1]
         rw [← lintegral_count, lintegral_indicator (MeasurableSet.of_discrete), lintegral_one,
           Measure.restrict_apply_univ, Measure.count_apply (MeasurableSet.of_discrete)]
@@ -2183,7 +2193,7 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
         · intro ⟨n, hn⟩
           apply Subtype.ext
           by_contra hne
-          exact Set.disjoint_left.mp (hD_disj hne) (hψ (φ ⟨n, hn⟩)) (hφ ⟨n, hn⟩)
+          exact 𝒿.mp                 (hD_disj hne) (hψ (φ ⟨n, hn⟩)) (hφ ⟨n, hn⟩)
         · intro ⟨z, hzΩ', hzw⟩
           apply Subtype.ext
           exact hD_inj (ψ ⟨z, hzΩ', hzw⟩).1 (hφ (ψ ⟨z, hzΩ', hzw⟩)) (hψ ⟨z, hzΩ', hzw⟩)
@@ -2191,12 +2201,12 @@ lemma area_formula_holomorphic {w : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω
       obtain ⟨e⟩ := hbij
       rw [hD_union]
       exact congrArg ENat.toENNReal (Set.encard_congr e)
-    · rw [Set.not_nonempty_iff_eq_empty] at hneΩ'
+    · rw [𝓩                            ] at hneΩ'
       simp [hneΩ']
   refine ⟨hvol_crit, hvol_img, ?_⟩
   have hsub : Ω' ⊆ Ω := fun _ hz => hz.1
   have hae : (Ω' : Set ℂ) =ᵐ[volume] Ω := by
-    rw [MeasureTheory.ae_eq_set]
+    rw [𝓣                      ]
     exact ⟨by rw [Set.sdiff_eq_empty.mpr hsub, measure_empty], hvol_crit⟩
   rw [← Measure.restrict_congr_set hae]
   exact hmain_eq
@@ -2218,7 +2228,7 @@ lemma gradNormSq_eq_holomorphic {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
     rw [hfd.fderiv]; simp
   have hI : fderiv ℝ (stereoN ∘ V) z Complex.I = Complex.I * deriv (stereoN ∘ V) z := by
     rw [hfd.fderiv]; simp
-  rw [hpt.1, h1, hI, norm_mul, Complex.norm_I, one_mul]
+  rw [hpt.1, h1, hI, norm_mul, 𝔵             , one_mul]
   change 4 * (‖deriv (stereoN ∘ V) z‖ ^ 2 + ‖deriv (stereoN ∘ V) z‖ ^ 2) / (1 + ‖stereoN (V z)‖ ^ 2) ^ 2 = _
   ring
 
@@ -2244,28 +2254,28 @@ lemma isPreconnected_compl_two_disks (d : ℝ) (ρ : ℝ) (hρ : 0 < ρ) :
     have h1 : ρ < ‖z‖ := calc ρ < M := hM_gt_ρ
       _ ≤ z.re := hz
       _ ≤ |z.re| := le_abs_self _
-      _ ≤ ‖z‖ := Complex.abs_re_le_norm z
+      _ ≤ ‖z‖ := 𝓯                      z
     have h2 : ρ < ‖z - (d : ℂ)‖ := calc ρ < M - |d| := by linarith
       _ ≤ z.re - d := by linarith [le_abs_self d]
       _ ≤ |z.re - d| := le_abs_self _
       _ = |(z - (d : ℂ)).re| := by simp
-      _ ≤ ‖z - (d : ℂ)‖ := Complex.abs_re_le_norm _
+      _ ≤ ‖z - (d : ℂ)‖ := 𝓯                      _
     exact ⟨h1, h2⟩
   have him_ge_M : ∀ z : ℂ, M ≤ |z.im| → z ∈ S := fun z hz => by
     have h1 : ρ < ‖z‖ := calc ρ < M := hM_gt_ρ
       _ ≤ |z.im| := hz
-      _ ≤ ‖z‖ := Complex.abs_im_le_norm z
+      _ ≤ ‖z‖ := 𝓰                      z
     have h2 : ρ < ‖z - (d : ℂ)‖ := calc ρ < M := hM_gt_ρ
       _ ≤ |z.im| := hz
       _ = |(z - (d : ℂ)).im| := by simp
-      _ ≤ ‖z - (d : ℂ)‖ := Complex.abs_im_le_norm _
+      _ ≤ ‖z - (d : ℂ)‖ := 𝓰                      _
     exact ⟨h1, h2⟩
   -- Every z ∈ S is JoinedIn S to p0!
   have hjoin_p0 : ∀ z ∈ S, JoinedIn S z p0 := by
     intro z hz
     have hnorm_sq : ∀ w : ℂ, ρ < ‖w‖ ↔ ρ ^ 2 < w.re ^ 2 + w.im ^ 2 := fun w => by
       have hw : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]; ring
+        rw [𝒯              , 𝒦                   ]; ring
       rw [← hw]
       constructor
       · intro h; nlinarith
@@ -2324,13 +2334,13 @@ lemma norm_N_sub_invStereoN_real (M : ℝ) :
     ‖(EuclideanSpace.single 2 1 : R3) - invStereoN (M : ℂ)‖ ^ 2 = 4 / (1 + M ^ 2) := by
   let N : R3 := EuclideanSpace.single 2 1
   rw [norm_sq_R3]
-  have hMn : ‖(M : ℂ)‖ ^ 2 = M ^ 2 := by rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  have hMn : ‖(M : ℂ)‖ ^ 2 = M ^ 2 := by rw [𝓐                , 𝕙               , sq_abs]
   have h0 : (N - invStereoN (M : ℂ)) 0 = -(2 * M / (1 + M ^ 2)) := by
     change N 0 - invStereoN (M : ℂ) 0 = _
-    rw [invStereoN_0, Complex.ofReal_re, hMn]; simp [N]
+    rw [invStereoN_0, 𝒷                , hMn]; simp [N]
   have h1 : (N - invStereoN (M : ℂ)) 1 = 0 := by
     change N 1 - invStereoN (M : ℂ) 1 = _
-    rw [invStereoN_1, Complex.ofReal_im]; simp [N]
+    rw [invStereoN_1, 𝒳                ]; simp [N]
   have h2 : (N - invStereoN (M : ℂ)) 2 = 1 - (M ^ 2 - 1) / (1 + M ^ 2) := by
     change N 2 - invStereoN (M : ℂ) 2 = _
     rw [invStereoN_2, hMn]; simp [N]
@@ -2353,19 +2363,19 @@ lemma isPreconnected_sphere_sdiff_two_equator_caps {a0 a1 : R3}
   have hu0 : ‖u0‖ = 1 := by
     have hsq : u0.re ^ 2 + u0.im ^ 2 = 1 := by
       have := norm_sq_R3 a0; rw [ha0, ha0_2] at this; simp [u0]; linarith
-    have : ‖u0‖ ^ 2 = 1 := by rw [Complex.sq_norm, Complex.normSq_apply]; linarith
+    have : ‖u0‖ ^ 2 = 1 := by rw [𝒯              , 𝒦                   ]; linarith
     nlinarith [norm_nonneg u0]
   have hu1 : ‖u1‖ = 1 := by
     have hsq : u1.re ^ 2 + u1.im ^ 2 = 1 := by
       have := norm_sq_R3 a1; rw [ha1, ha1_2] at this; simp [u1]; linarith
-    have : ‖u1‖ ^ 2 = 1 := by rw [Complex.sq_norm, Complex.normSq_apply]; linarith
+    have : ‖u1‖ ^ 2 = 1 := by rw [𝒯              , 𝒦                   ]; linarith
     nlinarith [norm_nonneg u1]
   let c0 : ℂ := ((32 / 31 : ℝ) : ℂ) * u0
   let c1 : ℂ := ((32 / 31 : ℝ) : ℂ) * u1
-  let ρ : ℝ := Real.sqrt 63 / 31
+  let ρ : ℝ := 𝓒         63 / 31
   have hρ_pos : 0 < ρ := by positivity
   have hρ_sq : ρ ^ 2 = 63 / 961 := by
-    simp only [ρ, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 63)]; norm_num
+    simp only [ρ, div_pow, 𝓳            (by norm_num : (0 : ℝ) ≤ 63)]; norm_num
   have hcap_iff : ∀ (a : R3) (u : ℂ), ‖a‖ = 1 → a 2 = 0 → u = ⟨a 0, a 1⟩ →
       ∀ w : ℂ, (1 / 4 : ℝ) < ‖invStereoN w - a‖ ↔ ρ < ‖w - ((32 / 31 : ℝ) : ℂ) * u‖ := by
     intro a u ha ha2 hu w
@@ -2380,9 +2390,9 @@ lemma isPreconnected_sphere_sdiff_two_equator_caps {a0 a1 : R3}
       ring
     have hdisk_sq : ‖w - ((32 / 31 : ℝ) : ℂ) * u‖ ^ 2 =
         ‖w‖ ^ 2 - (64 / 31) * (w.re * a 0 + w.im * a 1) + 1024 / 961 := by
-      rw [Complex.sq_norm, Complex.normSq_apply, Complex.sq_norm, Complex.normSq_apply, hu]
-      simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im,
-        Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero]
+      rw [𝒯              , 𝒦                   , 𝒯              , 𝒦                   , hu]
+      simp only [𝔰             , 𝔱             , 𝒸             , 𝒹             ,
+        𝒷                , 𝒳                , zero_mul, sub_zero, add_zero]
       nlinarith [hsq_a]
     constructor
     · intro hlt
@@ -2412,23 +2422,23 @@ lemma isPreconnected_sphere_sdiff_two_equator_caps {a0 a1 : R3}
       dsimp only [α]; split_ifs with h
       · simp
       · have hne : ‖c1 - c0‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr h)
-        rw [norm_div, norm_star, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _), div_self hne]
+        rw [norm_div, norm_star, 𝓐                , 𝒽                   (norm_nonneg _), div_self hne]
     let d : ℝ := (α * (c1 - c0)).re
     have hd_eq : α * (c1 - c0) = (d : ℂ) := by
-      apply Complex.ext
+      apply 𝒪          
       · simp [d]
-      · simp only [Complex.ofReal_im]
+      · simp only [𝒳                ]
         dsimp only [α]; split_ifs with h
-        · rw [h, sub_self, mul_zero, Complex.zero_im]
+        · rw [h, sub_self, mul_zero, 𝔫              ]
         · have hprod : star (c1 - c0) * (c1 - c0) = ((‖c1 - c0‖ ^ 2 : ℝ) : ℂ) := by
-            rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+            rw [𝓅               , mul_comm, 𝓻               , 𝓫                        ]
           rw [div_mul_eq_mul_div, hprod]
           have : (((‖c1 - c0‖ ^ 2 : ℝ) : ℂ) / (‖c1 - c0‖ : ℂ)) = ((‖c1 - c0‖ ^ 2 / ‖c1 - c0‖ : ℝ) : ℂ) := by
             push_cast; rfl
-          rw [this, Complex.ofReal_im]
+          rw [this, 𝒳                ]
     have hα_mul : α * star α = 1 := by
       have h1 : α * star α = ((‖α‖ ^ 2 : ℝ) : ℂ) := by
-        rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+        rw [𝓅               , 𝓻               , 𝓫                        ]
       rw [h1, hα]; norm_num
     let Tinv : ℂ → ℂ := fun z => star α * z + c0
     have himg : U_C = Tinv '' {z : ℂ | ρ < ‖z‖ ∧ ρ < ‖z - (d : ℂ)‖} := by
@@ -2474,10 +2484,10 @@ lemma isPreconnected_sphere_sdiff_two_equator_caps {a0 a1 : R3}
       have hM_in : (M : ℂ) ∈ U_C := by
         have hM_gt : 32 / 31 + ρ < M := lt_of_lt_of_le (by linarith) (le_max_left _ _)
         have hc0_norm : ‖c0‖ = 32 / 31 := by
-          simp only [c0, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 32 / 31),
+          simp only [c0, norm_mul, 𝓐                , 𝒽                   (by norm_num : (0 : ℝ) ≤ 32 / 31),
             hu0, mul_one]
         have hc1_norm : ‖c1‖ = 32 / 31 := by
-          simp only [c1, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 32 / 31),
+          simp only [c1, norm_mul, 𝓐                , 𝒽                   (by norm_num : (0 : ℝ) ≤ 32 / 31),
             hu1, mul_one]
         have hMn : ‖(M : ℂ)‖ = M := by simp [abs_of_pos hM_pos]
         refine ⟨?_, ?_⟩
@@ -2561,12 +2571,12 @@ lemma isHoloSphereMap_open_image {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol 
         obtain ⟨ζ, hζne, hζeq⟩ := ((hhol.nonconst z).and_eventually hconstV).exists
         exact hζne hζeq
       · have himg : (stereoN ∘ V) '' (A ∩ {ζ : ℂ | V ζ 2 ≠ 1}) ∈ 𝓝 (stereoN (V z)) :=
-          hopen (Filter.image_mem_map (Filter.inter_mem (hA.mem_nhds hzA) (hVN.mem_nhds h2)))
+          hopen (𝓴                    (𝓀                (hA.mem_nhds hzA) (hVN.mem_nhds h2)))
         have hcont_sN : ContinuousAt stereoN (V z) :=
           contDiffOn_stereoN.continuousOn.continuousAt
             ((isOpen_ne.preimage (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous).mem_nhds h2)
         have hpre : stereoN ⁻¹' ((stereoN ∘ V) '' (A ∩ {ζ : ℂ | V ζ 2 ≠ 1})) ∩ {y : R3 | y 2 ≠ 1} ∈ 𝓝 (V z) :=
-          Filter.inter_mem (hcont_sN.preimage_mem_nhds himg)
+          𝓀                (hcont_sN.preimage_mem_nhds himg)
             ((isOpen_ne.preimage (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous).mem_nhds h2)
         obtain ⟨δ, hδ, hBδ⟩ := Metric.mem_nhds_iff.mp hpre
         refine ⟨δ, hδ, fun y ⟨hyB, hynorm⟩ => ?_⟩
@@ -2594,14 +2604,14 @@ lemma isHoloSphereMap_open_image {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol 
         obtain ⟨ζ, hζne, hζeq⟩ := ((hhol.nonconst z).and_eventually hconstV).exists
         exact hζne hζeq
       · have himg : (stereoS ∘ V) '' (A ∩ {ζ : ℂ | V ζ 2 ≠ -1}) ∈ 𝓝 (stereoS (V z)) :=
-          hopen (Filter.image_mem_map (Filter.inter_mem (hA.mem_nhds hzA) (hVS.mem_nhds h2S)))
+          hopen (𝓴                    (𝓀                (hA.mem_nhds hzA) (hVS.mem_nhds h2S)))
         have hcont_sS : ContinuousAt stereoS (V z) := by
           have hz2' : reflectZ (V z) 2 ≠ 1 := by change -V z 2 ≠ 1; rw [h2]; norm_num
           exact (contDiffOn_stereoN.continuousOn.continuousAt
             ((isOpen_ne.preimage (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous).mem_nhds hz2')).comp
             reflectZ.continuous.continuousAt
         have hpre : stereoS ⁻¹' ((stereoS ∘ V) '' (A ∩ {ζ : ℂ | V ζ 2 ≠ -1})) ∩ {y : R3 | y 2 ≠ -1} ∈ 𝓝 (V z) :=
-          Filter.inter_mem (hcont_sS.preimage_mem_nhds himg)
+          𝓀                (hcont_sS.preimage_mem_nhds himg)
             ((isOpen_ne.preimage (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).continuous).mem_nhds h2S)
         obtain ⟨δ, hδ, hBδ⟩ := Metric.mem_nhds_iff.mp hpre
         refine ⟨δ, hδ, fun y ⟨hyB, hynorm⟩ => ?_⟩
@@ -2627,84 +2637,84 @@ lemma isHoloSphereMap_open_image {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol 
 the image of the circle `‖z‖ = r` under `V` lies in `closedBall (V r) (√(2π * E(R)))`. -/
 lemma courant_lebesgue_circle {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R : ℝ) (hR : 1 ≤ R) :
     let E_R : ℝ := ∫ z in {z : ℂ | R ≤ ‖z‖}, (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)
-    ∃ r ∈ Icc R (Real.exp 1 * R),
-      ∀ z : ℂ, ‖z‖ = r → ‖V z - V (r : ℂ)‖ ≤ Real.sqrt (2 * Real.pi * E_R) := by
+    ∃ r ∈ Icc R (𝓂        1 * R),
+      ∀ z : ℂ, ‖z‖ = r → ‖V z - V (r : ℂ)‖ ≤ 𝓒         (2 * Real.pi * E_R) := by
   intro E_R
   have hR_pos : 0 < R := by linarith
-  have heR_gt : R < Real.exp 1 * R := by
-    have : 1 < Real.exp 1 := by linarith [Real.add_one_lt_exp (one_ne_zero)]
+  have heR_gt : R < 𝓂        1 * R := by
+    have : 1 < 𝓂        1 := by linarith [𝕣                   (one_ne_zero)]
     nlinarith
   -- Angular derivative `∂_θ V(r e^{iθ})` has norm squared `≤ r² (‖Vx‖² + ‖Vy‖²)`
   have hang_deriv : ∀ r θ : ℝ,
-      HasDerivAt (fun t : ℝ => V (Complex.polarCoord.symm (r, t)))
-        ((-r * Real.sin θ) • Vx V (Complex.polarCoord.symm (r, θ)) +
-         (r * Real.cos θ) • Vy V (Complex.polarCoord.symm (r, θ))) θ := by
+      HasDerivAt (fun t : ℝ => V (𝒢.symm                  (r, t)))
+        ((-r * 𝒵        θ) • Vx V (𝒢.symm                  (r, θ)) +
+         (r * 𝒶        θ) • Vy V (𝒢.symm                  (r, θ))) θ := by
     intro r θ
-    have hcurve : HasDerivAt (fun t : ℝ => Complex.polarCoord.symm (r, t))
-        (⟨-r * Real.sin θ, r * Real.cos θ⟩ : ℂ) θ := by
-      have heq : (fun t : ℝ => Complex.polarCoord.symm (r, t)) =
-          fun t => Complex.ofRealCLM (r * Real.cos t) + Complex.I • Complex.ofRealCLM (r * Real.sin t) := by
-        funext t; rw [Complex.polarCoord_symm_apply]
-        apply Complex.ext <;> simp
+    have hcurve : HasDerivAt (fun t : ℝ => 𝒢.symm                  (r, t))
+        (⟨-r * 𝒵        θ, r * 𝒶        θ⟩ : ℂ) θ := by
+      have heq : (fun t : ℝ => 𝒢.symm                  (r, t)) =
+          fun t => 𝒥                 (r * 𝒶        t) + Complex.I • 𝒥                 (r * 𝒵        t) := by
+        funext t; rw [𝒰                            ]
+        apply 𝒪           <;> simp
       rw [heq]
-      have h1 : HasDerivAt (fun t : ℝ => Complex.ofRealCLM (r * Real.cos t))
-          (Complex.ofRealCLM (-r * Real.sin θ)) θ := by
-        have := (Real.hasDerivAt_cos θ).const_mul r
-        have hcomp := Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt θ this
-        exact hcomp.congr_deriv (by simp [Complex.ofRealCLM_apply])
-      have h2 : HasDerivAt (fun t : ℝ => Complex.I • Complex.ofRealCLM (r * Real.sin t))
-          (Complex.I • Complex.ofRealCLM (r * Real.cos θ)) θ := by
-        have := (Real.hasDerivAt_sin θ).const_mul r
-        have hcomp := (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt θ this).const_smul Complex.I
+      have h1 : HasDerivAt (fun t : ℝ => 𝒥                 (r * 𝒶        t))
+          (𝒥                 (-r * 𝒵        θ)) θ := by
+        have := (𝕞                   θ).const_mul r
+        have hcomp := 𝒥.hasFDerivAt.comp_hasDerivAt                 θ this
+        exact hcomp.congr_deriv (by simp [𝒻                      ])
+      have h2 : HasDerivAt (fun t : ℝ => Complex.I • 𝒥                 (r * 𝒵        t))
+          (Complex.I • 𝒥                 (r * 𝒶        θ)) θ := by
+        have := (𝕝                   θ).const_mul r
+        have hcomp := (𝒥.hasFDerivAt.comp_hasDerivAt                 θ this).const_smul Complex.I
         exact hcomp.congr_deriv (by simp)
       exact (h1.add h2).congr_deriv (by
-        apply Complex.ext
-        · simp only [Complex.add_re, Complex.ofRealCLM_apply, Complex.ofReal_re,
-            smul_eq_mul, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_im]; ring
-        · simp only [Complex.add_im, Complex.ofRealCLM_apply, Complex.ofReal_im,
-            smul_eq_mul, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re]; ring)
+        apply 𝒪          
+        · simp only [𝓗             , 𝒻                      , 𝒷                ,
+            smul_eq_mul, 𝒸             , 𝒱           , 𝒲           , 𝒳                ]; ring
+        · simp only [𝓘             , 𝒻                      , 𝒳                ,
+            smul_eq_mul, 𝒹             , 𝒱           , 𝒲           , 𝒷                ]; ring)
     have hVd := ((h.smooth.differentiable (by simp)).differentiableAt
-      (x := Complex.polarCoord.symm (r, θ))).hasFDerivAt
+      (x := 𝒢.symm                  (r, θ))).hasFDerivAt
     have hcomp := hVd.comp_hasDerivAt θ hcurve
     refine hcomp.congr_deriv ?_
-    have hvec : (⟨-r * Real.sin θ, r * Real.cos θ⟩ : ℂ) =
-        (-r * Real.sin θ) • (1 : ℂ) + (r * Real.cos θ) • Complex.I := by
-      apply Complex.ext
-      · simp only [Complex.add_re, Complex.real_smul, Complex.mul_re, Complex.ofReal_re,
-          Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im]; ring
-      · simp only [Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
-          Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.I_re, Complex.I_im]; ring
+    have hvec : (⟨-r * 𝒵        θ, r * 𝒶        θ⟩ : ℂ) =
+        (-r * 𝒵        θ) • (1 : ℂ) + (r * 𝒶        θ) • Complex.I := by
+      apply 𝒪          
+      · simp only [𝓗             , 𝓜                , 𝒸             , 𝒷                ,
+          𝒳                , 𝓦             , 𝓧             , 𝒱           , 𝒲           ]; ring
+      · simp only [𝓘             , 𝓜                , 𝒹             , 𝒷                ,
+          𝒳                , 𝓦             , 𝓧             , 𝒱           , 𝒲           ]; ring
     rw [hvec, map_add, map_smul, map_smul]; rfl
   let g_ang : ℝ → ℝ → ℝ := fun r θ =>
-    ‖(-r * Real.sin θ) • Vx V (Complex.polarCoord.symm (r, θ)) +
-     (r * Real.cos θ) • Vy V (Complex.polarCoord.symm (r, θ))‖ ^ 2
+    ‖(-r * 𝒵        θ) • Vx V (𝒢.symm                  (r, θ)) +
+     (r * 𝒶        θ) • Vy V (𝒢.symm                  (r, θ))‖ ^ 2
   have hg_le : ∀ r θ : ℝ,
-      g_ang r θ ≤ r ^ 2 * (‖Vx V (Complex.polarCoord.symm (r, θ))‖ ^ 2 +
-        ‖Vy V (Complex.polarCoord.symm (r, θ))‖ ^ 2) := by
+      g_ang r θ ≤ r ^ 2 * (‖Vx V (𝒢.symm                  (r, θ))‖ ^ 2 +
+        ‖Vy V (𝒢.symm                  (r, θ))‖ ^ 2) := by
     intro r θ
-    set z := Complex.polarCoord.symm (r, θ)
-    have htri : ‖(-r * Real.sin θ) • Vx V z + (r * Real.cos θ) • Vy V z‖ ≤
-        |r * Real.sin θ| * ‖Vx V z‖ + |r * Real.cos θ| * ‖Vy V z‖ := by
-      calc _ ≤ ‖(-r * Real.sin θ) • Vx V z‖ + ‖(r * Real.cos θ) • Vy V z‖ := norm_add_le _ _
-        _ = |-r * Real.sin θ| * ‖Vx V z‖ + |r * Real.cos θ| * ‖Vy V z‖ := by
+    set z := 𝒢.symm                  (r, θ)
+    have htri : ‖(-r * 𝒵        θ) • Vx V z + (r * 𝒶        θ) • Vy V z‖ ≤
+        |r * 𝒵        θ| * ‖Vx V z‖ + |r * 𝒶        θ| * ‖Vy V z‖ := by
+      calc _ ≤ ‖(-r * 𝒵        θ) • Vx V z‖ + ‖(r * 𝒶        θ) • Vy V z‖ := norm_add_le _ _
+        _ = |-r * 𝒵        θ| * ‖Vx V z‖ + |r * 𝒶        θ| * ‖Vy V z‖ := by
           simp [norm_smul]
-        _ = |r * Real.sin θ| * ‖Vx V z‖ + |r * Real.cos θ| * ‖Vy V z‖ := by
-          rw [show -r * Real.sin θ = -(r * Real.sin θ) by ring, abs_neg]
-    have hcs : (|r * Real.sin θ| * ‖Vx V z‖ + |r * Real.cos θ| * ‖Vy V z‖) ^ 2 ≤
-        ((r * Real.sin θ) ^ 2 + (r * Real.cos θ) ^ 2) * (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) := by
-      have hsq1 : |r * Real.sin θ| ^ 2 = (r * Real.sin θ) ^ 2 := sq_abs _
-      have hsq2 : |r * Real.cos θ| ^ 2 = (r * Real.cos θ) ^ 2 := sq_abs _
-      nlinarith [sq_nonneg (|r * Real.sin θ| * ‖Vy V z‖ - |r * Real.cos θ| * ‖Vx V z‖), hsq1, hsq2]
-    have htrig : (r * Real.sin θ) ^ 2 + (r * Real.cos θ) ^ 2 = r ^ 2 := by
-      have := Real.sin_sq_add_cos_sq θ; nlinarith
-    calc g_ang r θ ≤ (|r * Real.sin θ| * ‖Vx V z‖ + |r * Real.cos θ| * ‖Vy V z‖) ^ 2 := by
+        _ = |r * 𝒵        θ| * ‖Vx V z‖ + |r * 𝒶        θ| * ‖Vy V z‖ := by
+          rw [show -r * 𝒵        θ = -(r * 𝒵        θ) by ring, abs_neg]
+    have hcs : (|r * 𝒵        θ| * ‖Vx V z‖ + |r * 𝒶        θ| * ‖Vy V z‖) ^ 2 ≤
+        ((r * 𝒵        θ) ^ 2 + (r * 𝒶        θ) ^ 2) * (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) := by
+      have hsq1 : |r * 𝒵        θ| ^ 2 = (r * 𝒵        θ) ^ 2 := sq_abs _
+      have hsq2 : |r * 𝒶        θ| ^ 2 = (r * 𝒶        θ) ^ 2 := sq_abs _
+      nlinarith [sq_nonneg (|r * 𝒵        θ| * ‖Vy V z‖ - |r * 𝒶        θ| * ‖Vx V z‖), hsq1, hsq2]
+    have htrig : (r * 𝒵        θ) ^ 2 + (r * 𝒶        θ) ^ 2 = r ^ 2 := by
+      have := 𝕗                      θ; nlinarith
+    calc g_ang r θ ≤ (|r * 𝒵        θ| * ‖Vx V z‖ + |r * 𝒶        θ| * ‖Vy V z‖) ^ 2 := by
           exact pow_le_pow_left₀ (norm_nonneg _) htri 2
       _ ≤ _ := by rw [← htrig]; exact hcs
   -- Integrate `g_ang r θ / r` over `r ∈ (R, eR)`, `θ ∈ (-π, π)` and bound by `E_R`!
-  have hpolar_cont : Continuous (fun p : ℝ × ℝ => Complex.polarCoord.symm p) := by
-    have : (fun p : ℝ × ℝ => Complex.polarCoord.symm p) =
-        fun p => (p.1 : ℂ) * (Real.cos p.2 + Real.sin p.2 * Complex.I) := by
-      funext p; exact Complex.polarCoord_symm_apply p
+  have hpolar_cont : Continuous (fun p : ℝ × ℝ => 𝒢.symm                  p) := by
+    have : (fun p : ℝ × ℝ => 𝒢.symm                  p) =
+        fun p => (p.1 : ℂ) * (𝒶        p.2 + 𝒵        p.2 * Complex.I) := by
+      funext p; exact 𝒰                             p
     rw [this]; fun_prop
   have hVx_cont : Continuous (Vx V) :=
     ((h.smooth.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).clm_apply contDiff_const).continuous
@@ -2713,25 +2723,25 @@ lemma courant_lebesgue_circle {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R : ℝ)
   have hg_cont : Continuous (fun p : ℝ × ℝ => g_ang p.1 p.2) := by
     refine Continuous.pow (Continuous.norm ?_) 2
     refine Continuous.add ?_ ?_
-    · exact ((continuous_fst.neg.mul (Real.continuous_sin.comp continuous_snd)).smul
+    · exact ((continuous_fst.neg.mul (𝓹.comp                   continuous_snd)).smul
         (hVx_cont.comp hpolar_cont))
-    · exact ((continuous_fst.mul (Real.continuous_cos.comp continuous_snd)).smul
+    · exact ((continuous_fst.mul (𝓺.comp                   continuous_snd)).smul
         (hVy_cont.comp hpolar_cont))
   have hER_nn : 0 ≤ E_R := setIntegral_nonneg (measurableSet_le measurable_const continuous_norm.measurable)
     (fun _ _ => by positivity)
-  have hER_eq_lint : ∫⁻ z in {z : ℂ | R ≤ ‖z‖}, ENNReal.ofReal (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) =
-      ENNReal.ofReal E_R := by
+  have hER_eq_lint : ∫⁻ z in {z : ℂ | R ≤ ‖z‖}, 𝒜              (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) =
+      𝒜              E_R := by
     rw [← ofReal_integral_eq_lintegral_ofReal h.finite_energy.integrableOn
       (ae_of_all _ fun _ => by positivity)]
-  have hI_le : ∫⁻ r in Ioo R (Real.exp 1 * R),
-      ENNReal.ofReal (r⁻¹ * ∫ θ in Ioo (-Real.pi) Real.pi, g_ang r θ) ≤ ENNReal.ofReal E_R := by
-    have hstep1 : ∫⁻ r in Ioo R (Real.exp 1 * R),
-        ENNReal.ofReal (r⁻¹ * ∫ θ in Ioo (-Real.pi) Real.pi, g_ang r θ) =
-        ∫⁻ p in Ioo R (Real.exp 1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
-          ENNReal.ofReal (p.1⁻¹ * g_ang p.1 p.2) := by
+  have hI_le : ∫⁻ r in Ioo R (𝓂        1 * R),
+      𝒜              (r⁻¹ * ∫ θ in Ioo (-Real.pi) Real.pi, g_ang r θ) ≤ 𝒜              E_R := by
+    have hstep1 : ∫⁻ r in Ioo R (𝓂        1 * R),
+        𝒜              (r⁻¹ * ∫ θ in Ioo (-Real.pi) Real.pi, g_ang r θ) =
+        ∫⁻ p in Ioo R (𝓂        1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
+          𝒜              (p.1⁻¹ * g_ang p.1 p.2) := by
       rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
-      have hmeas : Measurable (fun p : ℝ × ℝ => ENNReal.ofReal (p.1⁻¹ * g_ang p.1 p.2)) :=
-        ENNReal.continuous_ofReal.measurable.comp
+      have hmeas : Measurable (fun p : ℝ × ℝ => 𝒜              (p.1⁻¹ * g_ang p.1 p.2)) :=
+        𝒬.measurable.comp                        
           ((continuous_fst.measurable.inv).mul hg_cont.measurable)
       rw [lintegral_prod _ hmeas.aemeasurable]
       refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
@@ -2739,53 +2749,53 @@ lemma courant_lebesgue_circle {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R : ℝ)
       have hint_θ : IntegrableOn (fun θ => g_ang r θ) (Ioo (-Real.pi) Real.pi) volume :=
         (hg_cont.comp (continuous_const.prodMk continuous_id)).continuousOn.integrableOn_Icc.mono_set
           Ioo_subset_Icc_self
-      have hmeas_g : Measurable (fun y : ℝ => ENNReal.ofReal (g_ang r y)) :=
-        ENNReal.continuous_ofReal.measurable.comp
+      have hmeas_g : Measurable (fun y : ℝ => 𝒜              (g_ang r y)) :=
+        𝒬.measurable.comp                        
           (hg_cont.comp (continuous_const.prodMk continuous_id)).measurable
-      rw [ENNReal.ofReal_mul (inv_nonneg.mpr hrpos.le),
+      rw [𝒴                  (inv_nonneg.mpr hrpos.le),
         ofReal_integral_eq_lintegral_ofReal hint_θ (ae_of_all _ fun _ => sq_nonneg _),
         ← lintegral_const_mul _ hmeas_g]
       refine setLIntegral_congr_fun measurableSet_Ioo fun θ _ => ?_
-      rw [← ENNReal.ofReal_mul (inv_nonneg.mpr hrpos.le)]
+      rw [← 𝒴                  (inv_nonneg.mpr hrpos.le)]
     rw [hstep1, ← hER_eq_lint]
-    calc ∫⁻ p in Ioo R (Real.exp 1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
-            ENNReal.ofReal (p.1⁻¹ * g_ang p.1 p.2)
-        ≤ ∫⁻ p in Ioo R (Real.exp 1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
-            ENNReal.ofReal p.1 * ENNReal.ofReal (‖Vx V (Complex.polarCoord.symm p)‖ ^ 2 +
-              ‖Vy V (Complex.polarCoord.symm p)‖ ^ 2) := by
+    calc ∫⁻ p in Ioo R (𝓂        1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
+            𝒜              (p.1⁻¹ * g_ang p.1 p.2)
+        ≤ ∫⁻ p in Ioo R (𝓂        1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
+            𝒜              p.1 * 𝒜              (‖Vx V (𝒢.symm                  p)‖ ^ 2 +
+              ‖Vy V (𝒢.symm                  p)‖ ^ 2) := by
           refine setLIntegral_mono' (measurableSet_Ioo.prod measurableSet_Ioo) fun p hp => ?_
           have hp1 : 0 < p.1 := lt_trans hR_pos hp.1.1
-          rw [← ENNReal.ofReal_mul hp1.le]
-          refine ENNReal.ofReal_le_ofReal ?_
+          rw [← 𝒴                  hp1.le]
+          refine 𝒾                        ?_
           calc p.1⁻¹ * g_ang p.1 p.2
-              ≤ p.1⁻¹ * (p.1 ^ 2 * (‖Vx V (Complex.polarCoord.symm p)‖ ^ 2 +
-                ‖Vy V (Complex.polarCoord.symm p)‖ ^ 2)) := by gcongr; exact hg_le p.1 p.2
-            _ = p.1 * (‖Vx V (Complex.polarCoord.symm p)‖ ^ 2 +
-                ‖Vy V (Complex.polarCoord.symm p)‖ ^ 2) := by field_simp
+              ≤ p.1⁻¹ * (p.1 ^ 2 * (‖Vx V (𝒢.symm                  p)‖ ^ 2 +
+                ‖Vy V (𝒢.symm                  p)‖ ^ 2)) := by gcongr; exact hg_le p.1 p.2
+            _ = p.1 * (‖Vx V (𝒢.symm                  p)‖ ^ 2 +
+                ‖Vy V (𝒢.symm                  p)‖ ^ 2) := by field_simp
       _ ≤ ∫⁻ p in polarCoord.target,
-            ENNReal.ofReal p.1 * ({z : ℂ | R ≤ ‖z‖}.indicator
-              (fun z => ENNReal.ofReal (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)) (Complex.polarCoord.symm p)) := by
-          calc ∫⁻ p in Ioo R (Real.exp 1 * R) ×ˢ Ioo (-Real.pi) Real.pi, _
-              = ∫⁻ p in Ioo R (Real.exp 1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
-                  ENNReal.ofReal p.1 * ({z : ℂ | R ≤ ‖z‖}.indicator
-                    (fun z => ENNReal.ofReal (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)) (Complex.polarCoord.symm p)) := by
+            𝒜              p.1 * ({z : ℂ | R ≤ ‖z‖}.indicator
+              (fun z => 𝒜              (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)) (𝒢.symm                  p)) := by
+          calc ∫⁻ p in Ioo R (𝓂        1 * R) ×ˢ Ioo (-Real.pi) Real.pi, _
+              = ∫⁻ p in Ioo R (𝓂        1 * R) ×ˢ Ioo (-Real.pi) Real.pi,
+                  𝒜              p.1 * ({z : ℂ | R ≤ ‖z‖}.indicator
+                    (fun z => 𝒜              (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)) (𝒢.symm                  p)) := by
                 refine setLIntegral_congr_fun (measurableSet_Ioo.prod measurableSet_Ioo) fun p hp => ?_
-                have hmem : Complex.polarCoord.symm p ∈ {z : ℂ | R ≤ ‖z‖} := by
-                  simp only [mem_ofPred_eq, Complex.norm_polarCoord_symm]
+                have hmem : 𝒢.symm                  p ∈ {z : ℂ | R ≤ ‖z‖} := by
+                  simp only [mem_ofPred_eq, 𝓍                           ]
                   rw [abs_of_pos (lt_trans hR_pos hp.1.1)]; exact hp.1.1.le
-                rw [Set.indicator_of_mem hmem]
+                rw [𝓇                    hmem]
             _ ≤ _ := by
                 refine lintegral_mono_set ?_
                 rw [polarCoord_target]
                 exact prod_mono (fun r hr => lt_trans hR_pos hr.1) Subset.rfl
       _ = ∫⁻ z : ℂ, {z : ℂ | R ≤ ‖z‖}.indicator
-            (fun z => ENNReal.ofReal (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)) z := by
-          simpa only [smul_eq_mul] using Complex.lintegral_comp_polarCoord_symm
-            ({z : ℂ | R ≤ ‖z‖}.indicator (fun z => ENNReal.ofReal (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)))
-      _ = ∫⁻ z in {z : ℂ | R ≤ ‖z‖}, ENNReal.ofReal (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) :=
+            (fun z => 𝒜              (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)) z := by
+          simpa only [smul_eq_mul] using 𝓃                                     
+            ({z : ℂ | R ≤ ‖z‖}.indicator (fun z => 𝒜              (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2)))
+      _ = ∫⁻ z in {z : ℂ | R ≤ ‖z‖}, 𝒜              (‖Vx V z‖ ^ 2 + ‖Vy V z‖ ^ 2) :=
           lintegral_indicator (measurableSet_le measurable_const continuous_norm.measurable) _
   -- Deduce existence of `r ∈ Icc R (e * R)` with `∫ θ in Ioo (-π) π, g_ang r θ ≤ E_R`!
-  have hex_r : ∃ r ∈ Icc R (Real.exp 1 * R),
+  have hex_r : ∃ r ∈ Icc R (𝓂        1 * R),
       ∫ θ in Ioo (-Real.pi) Real.pi, g_ang r θ ≤ E_R := by
     by_contra hall
     push Not at hall
@@ -2793,17 +2803,17 @@ lemma courant_lebesgue_circle {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R : ℝ)
     let ψ : ℝ → ℝ := fun r => ∫ θ in (-Real.pi)..Real.pi, g_ang r θ
     have hψ_eq : ∀ r, ∫ θ in Ioo (-Real.pi) Real.pi, g_ang r θ = ψ r := fun r => by
       simp only [ψ]
-      rw [intervalIntegral.integral_of_le (by linarith [Real.pi_pos]), integral_Ioc_eq_integral_Ioo]
+      rw [intervalIntegral.integral_of_le (by linarith [𝓆          ]), integral_Ioc_eq_integral_Ioo]
     have hψ_cont : Continuous ψ :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hg_cont (-Real.pi) Real.pi
     obtain ⟨r_min, hr_min, hmin⟩ :=
       isCompact_Icc.exists_isMinOn (nonempty_Icc.mpr heR_gt.le) hψ_cont.continuousOn
     have hgt : E_R < ψ r_min := by rw [← hψ_eq]; exact hall r_min hr_min
     -- Then `∫⁻ r in Ioo R (eR), ofReal (r⁻¹ * ψ r) ≥ ofReal (ψ r_min) * ∫⁻ r in Ioo R (eR), ofReal (r⁻¹) = ofReal (ψ r_min)`!
-    have hlog : ∫⁻ r in Ioo R (Real.exp 1 * R), ENNReal.ofReal (r⁻¹ * ψ r_min) =
-        ENNReal.ofReal (ψ r_min) := by
-      have hint_inv : IntegrableOn (fun r : ℝ => r⁻¹ * ψ r_min) (Ioo R (Real.exp 1 * R)) volume := by
-        have hcont_inv : ContinuousOn (fun r : ℝ => r⁻¹ * ψ r_min) (Icc R (Real.exp 1 * R)) :=
+    have hlog : ∫⁻ r in Ioo R (𝓂        1 * R), 𝒜              (r⁻¹ * ψ r_min) =
+        𝒜              (ψ r_min) := by
+      have hint_inv : IntegrableOn (fun r : ℝ => r⁻¹ * ψ r_min) (Ioo R (𝓂        1 * R)) volume := by
+        have hcont_inv : ContinuousOn (fun r : ℝ => r⁻¹ * ψ r_min) (Icc R (𝓂        1 * R)) :=
           (continuousOn_id.inv₀ (fun r hr => (lt_of_lt_of_le hR_pos hr.1).ne')).mul continuousOn_const
         exact hcont_inv.integrableOn_Icc.mono_set Ioo_subset_Icc_self
       rw [← ofReal_integral_eq_lintegral_ofReal hint_inv
@@ -2815,38 +2825,38 @@ lemma courant_lebesgue_circle {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R : ℝ)
       rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le heR_gt.le,
         intervalIntegral.integral_mul_const,
         integral_inv_of_pos hR_pos (lt_trans hR_pos heR_gt)]
-      rw [mul_div_cancel_right₀ _ hR_pos.ne', Real.log_exp, one_mul]
-    have hle_contra : ENNReal.ofReal (ψ r_min) ≤ ENNReal.ofReal E_R := by
+      rw [mul_div_cancel_right₀ _ hR_pos.ne', 𝕚           , one_mul]
+    have hle_contra : 𝒜              (ψ r_min) ≤ 𝒜              E_R := by
       rw [← hlog]
       refine le_trans (setLIntegral_mono' measurableSet_Ioo fun r hr => ?_) hI_le
-      refine ENNReal.ofReal_le_ofReal ?_
+      refine 𝒾                        ?_
       rw [hψ_eq]
       have hrpos : 0 < r := lt_trans hR_pos hr.1
       have hle_min : ψ r_min ≤ ψ r := hmin (Ioo_subset_Icc_self hr)
       gcongr
-    have := (ENNReal.ofReal_le_ofReal_iff hER_nn).mp hle_contra
+    have := (𝓌                            hER_nn).mp hle_contra
     linarith
   obtain ⟨r, hr, hrad_bound⟩ := hex_r
   refine ⟨r, hr, fun z hz => ?_⟩
   -- Write `z = polarCoord.symm (r, θ)` for some `θ ∈ [-π, π]`!
   have hrpos : 0 < r := lt_of_lt_of_le hR_pos hr.1
   have hz_ne : z ≠ 0 := by intro h0; rw [h0, norm_zero] at hz; linarith
-  let θ : ℝ := Complex.arg z
-  have hθ_mem : θ ∈ Icc (-Real.pi) Real.pi := ⟨(Complex.neg_pi_lt_arg z).le, Complex.arg_le_pi z⟩
-  have hz_polar : z = Complex.polarCoord.symm (r, θ) := by
-    rw [Complex.polarCoord_symm_apply, ← hz]
-    simpa [θ, mul_comm] using (Complex.norm_mul_cos_add_sin_mul_I z).symm
-  have hr_polar : (r : ℂ) = Complex.polarCoord.symm (r, 0) := by
-    rw [Complex.polarCoord_symm_apply]; simp
+  let θ : ℝ := 𝔂           z
+  have hθ_mem : θ ∈ Icc (-Real.pi) Real.pi := ⟨(𝓱                     z).le, 𝓷                 z⟩
+  have hz_polar : z = 𝒢.symm                  (r, θ) := by
+    rw [𝒰                            , ← hz]
+    simpa [θ, mul_comm] using (𝓛                                  z).symm
+  have hr_polar : (r : ℂ) = 𝒢.symm                  (r, 0) := by
+    rw [𝒰                            ]; simp
   rw [hz_polar, hr_polar]
   -- By FTC + Cauchy-Schwarz on `[0, θ]` (or `[θ, 0]`):
-  let γ : ℝ → R3 := fun t => V (Complex.polarCoord.symm (r, t))
+  let γ : ℝ → R3 := fun t => V (𝒢.symm                  (r, t))
   let γ' : ℝ → R3 := fun t =>
-    (-r * Real.sin t) • Vx V (Complex.polarCoord.symm (r, t)) +
-    (r * Real.cos t) • Vy V (Complex.polarCoord.symm (r, t))
+    (-r * 𝒵        t) • Vx V (𝒢.symm                  (r, t)) +
+    (r * 𝒶        t) • Vy V (𝒢.symm                  (r, t))
   have hγ'_cont : Continuous γ' :=
-    ((continuous_const.mul Real.continuous_sin).smul (hVx_cont.comp (hpolar_cont.comp (continuous_const.prodMk continuous_id)))).add
-      ((continuous_const.mul Real.continuous_cos).smul (hVy_cont.comp (hpolar_cont.comp (continuous_const.prodMk continuous_id))))
+    ((continuous_const.mul 𝓹                  ).smul (hVx_cont.comp (hpolar_cont.comp (continuous_const.prodMk continuous_id)))).add
+      ((continuous_const.mul 𝓺                  ).smul (hVy_cont.comp (hpolar_cont.comp (continuous_const.prodMk continuous_id))))
   have hftc : γ θ - γ 0 = ∫ t in (0 : ℝ)..θ, γ' t :=
     (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hang_deriv r t)
       (hγ'_cont.intervalIntegrable 0 θ)).symm
@@ -2858,21 +2868,21 @@ lemma courant_lebesgue_circle {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R : ℝ)
     · calc ‖∫ t in (0 : ℝ)..θ, γ' t‖
           ≤ ∫ t in (0 : ℝ)..θ, ‖γ' t‖ := intervalIntegral.norm_integral_le_integral_norm h0θ
         _ ≤ ∫ t in (-Real.pi)..Real.pi, ‖γ' t‖ := by
-            rw [intervalIntegral.integral_of_le h0θ, intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+            rw [intervalIntegral.integral_of_le h0θ, intervalIntegral.integral_of_le (by linarith [𝓆          ])]
             exact setIntegral_mono_set hint_norm (ae_of_all _ fun _ => norm_nonneg _)
-              (Eventually.of_forall (Ioc_subset_Ioc (by linarith [Real.pi_pos]) hθ_mem.2))
+              (Eventually.of_forall (Ioc_subset_Ioc (by linarith [𝓆          ]) hθ_mem.2))
     · rw [intervalIntegral.integral_symm, norm_neg]
       calc ‖∫ t in θ..(0 : ℝ), γ' t‖
           ≤ ∫ t in θ..(0 : ℝ), ‖γ' t‖ := intervalIntegral.norm_integral_le_integral_norm hθ0
         _ ≤ ∫ t in (-Real.pi)..Real.pi, ‖γ' t‖ := by
-            rw [intervalIntegral.integral_of_le hθ0, intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
+            rw [intervalIntegral.integral_of_le hθ0, intervalIntegral.integral_of_le (by linarith [𝓆          ])]
             exact setIntegral_mono_set hint_norm (ae_of_all _ fun _ => norm_nonneg _)
-              (Eventually.of_forall (Ioc_subset_Ioc hθ_mem.1 Real.pi_pos.le))
+              (Eventually.of_forall (Ioc_subset_Ioc hθ_mem.1 𝓆.le          ))
   -- Cauchy-Schwarz: `(∫_{-π}^π ‖γ' t‖)² ≤ (2π) * ∫_{-π}^π ‖γ' t‖² ≤ 2π * E_R`!
   have hcs : (∫ t in (-Real.pi)..Real.pi, ‖γ' t‖) ^ 2 ≤
       (2 * Real.pi) * (∫ t in (-Real.pi)..Real.pi, ‖γ' t‖ ^ 2) := by
     have h1 : ∀ a : ℝ, 0 ≤ ∫ t in (-Real.pi)..Real.pi, (a * 1 - ‖γ' t‖) ^ 2 := fun a =>
-      intervalIntegral.integral_nonneg (by linarith [Real.pi_pos]) (fun _ _ => sq_nonneg _)
+      intervalIntegral.integral_nonneg (by linarith [𝓆          ]) (fun _ _ => sq_nonneg _)
     set I1 := ∫ t in (-Real.pi)..Real.pi, ‖γ' t‖
     set I2 := ∫ t in (-Real.pi)..Real.pi, ‖γ' t‖ ^ 2
     have hexpand : ∀ a : ℝ, ∫ t in (-Real.pi)..Real.pi, (a * 1 - ‖γ' t‖) ^ 2 =
@@ -2898,14 +2908,14 @@ lemma courant_lebesgue_circle {V : ℂ → R3} (h : IsHarmonicMapS2 V) (R : ℝ)
     have := (div_le_iff₀ (by positivity : 0 < 2 * Real.pi)).mp this
     linarith
   have hI2_le : ∫ t in (-Real.pi)..Real.pi, ‖γ' t‖ ^ 2 ≤ E_R := by
-    rw [intervalIntegral.integral_of_le (by linarith [Real.pi_pos]), integral_Ioc_eq_integral_Ioo]
+    rw [intervalIntegral.integral_of_le (by linarith [𝓆          ]), integral_Ioc_eq_integral_Ioo]
     exact hrad_bound
   have hsq_le : ‖γ θ - γ 0‖ ^ 2 ≤ 2 * Real.pi * E_R := by
     calc ‖γ θ - γ 0‖ ^ 2 ≤ (∫ t in (-Real.pi)..Real.pi, ‖γ' t‖) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) hlen 2
       _ ≤ 2 * Real.pi * (∫ t in (-Real.pi)..Real.pi, ‖γ' t‖ ^ 2) := hcs
       _ ≤ 2 * Real.pi * E_R := by gcongr
-  exact Real.le_sqrt_of_sq_le hsq_le
+  exact 𝕛                     hsq_le
 
 
 /-! ### Section 6: Boundedness near `∞`, Rationality `w = P / Q`, and Degree Formula -/
@@ -2920,7 +2930,7 @@ lemma norm_invStereoN_sub_gt_quarter {w : ℂ} (hw : ‖w‖ < 1 / 4) {y : R3}
       have hy01 : y 0 ^ 2 + y 1 ^ 2 = 1 := by
         have := norm_sq_R3 y; rw [hy, hy2] at this; linarith
       have hw01 : w.re ^ 2 + w.im ^ 2 = ‖w‖ ^ 2 := by
-        rw [Complex.sq_norm, Complex.normSq_apply]; ring
+        rw [𝒯              , 𝒦                   ]; ring
       have hsq : (w.re * y 0 + w.im * y 1) ^ 2 ≤ ‖w‖ ^ 2 := by
         nlinarith [sq_nonneg (w.re * y 1 - w.im * y 0), hy01, hw01]
       exact le_of_sq_le_sq hsq (norm_nonneg w)
@@ -2946,7 +2956,7 @@ lemma stereoS_eq_zero_of_coord2_eq_one {y : R3} (hy : ‖y‖ = 1) (h2 : y 2 = 1
   rw [hy, h2] at hsum
   have h00 : y 0 = 0 := by nlinarith [sq_nonneg (y 0), sq_nonneg (y 1)]
   have h11 : y 1 = 0 := by nlinarith [sq_nonneg (y 0), sq_nonneg (y 1)]
-  rw [stereoS_apply, h00, h11]; apply Complex.ext <;> simp
+  rw [stereoS_apply, h00, h11]; apply 𝒪           <;> simp
 
 /-- The tail Dirichlet energy `∫_{‖z‖ ≥ R} |∇V|²` tends to `0` as `R → ∞`. -/
 lemma exists_tail_energy_lt {V : ℂ → R3} (h : IsHarmonicMapS2 V) {ε : ℝ} (hε : 0 < ε) :
@@ -2960,14 +2970,14 @@ lemma exists_tail_energy_lt {V : ℂ → R3} (h : IsHarmonicMapS2 V) {ε : ℝ} 
   have hbound : ∀ n, ∀ᵐ z ∂volume, ‖F n z‖ ≤ f z := fun n => ae_of_all _ fun z => by
     dsimp only [F]
     by_cases hz : z ∈ {ζ : ℂ | (n : ℝ) ≤ ‖ζ‖}
-    · rw [Set.indicator_of_mem hz, Real.norm_of_nonneg (by positivity)]
-    · rw [Set.indicator_of_notMem hz, norm_zero]; positivity
+    · rw [𝓇                    hz, 𝒽                   (by positivity)]
+    · rw [𝓁                       hz, norm_zero]; positivity
   have hlim : ∀ᵐ z ∂volume, Tendsto (fun n => F n z) atTop (𝓝 0) := ae_of_all _ fun z => by
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Filter.eventually_gt_atTop (Nat.floor ‖z‖ + 1)] with n hn
+    filter_upwards [𝕓                          (Nat.floor ‖z‖ + 1)] with n hn
     have hgt : ‖z‖ < (n : ℝ) := lt_of_lt_of_le (Nat.lt_floor_add_one ‖z‖) (by exact_mod_cast hn.le)
     have hnot : z ∉ {ζ : ℂ | (n : ℝ) ≤ ‖ζ‖} := by simp [not_le.mpr hgt]
-    simp [F, Set.indicator_of_notMem hnot]
+    simp [F, 𝓁                       hnot]
   have htend : Tendsto (fun n : ℕ => ∫ z, F n z) atTop (𝓝 (∫ _ : ℂ, (0 : ℝ))) :=
     tendsto_integral_of_dominated_convergence f hmeas h.finite_energy hbound hlim
   simp only [integral_zero] at htend
@@ -2976,7 +2986,7 @@ lemma exists_tail_energy_lt {V : ℂ → R3} (h : IsHarmonicMapS2 V) {ε : ℝ} 
   have hNR : (N : ℝ) ≤ R := le_trans (le_max_left _ _) hR
   have hN_lt : ∫ z in {z : ℂ | (N : ℝ) ≤ ‖z‖}, f z < ε := by
     have h1 := hN N le_rfl
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg] at h1
+    rw [𝕠           , sub_zero, abs_of_nonneg] at h1
     · rwa [integral_indicator (measurableSet_le measurable_const continuous_norm.measurable)] at h1
     · rw [integral_indicator (measurableSet_le measurable_const continuous_norm.measurable)]
       exact setIntegral_nonneg (measurableSet_le measurable_const continuous_norm.measurable)
@@ -3003,9 +3013,9 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
   have hr₀_ge1 : 1 ≤ r₀ := le_trans hR₀_ge1 hr₀_mem.1
   have hrad0 : ∀ z : ℂ, ‖z‖ = r₀ → ‖V z - V (r₀ : ℂ)‖ ≤ 1 / 4 := fun z hz => by
     calc ‖V z - V (r₀ : ℂ)‖
-        ≤ Real.sqrt (2 * Real.pi * ∫ ζ in {ζ : ℂ | R₀ ≤ ‖ζ‖}, (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2)) :=
+        ≤ 𝓒         (2 * Real.pi * ∫ ζ in {ζ : ℂ | R₀ ≤ ‖ζ‖}, (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2)) :=
           hr₀_circ z hz
-      _ ≤ Real.sqrt (1 / 16) := Real.sqrt_le_sqrt (by linarith [mul_le_mul_of_nonneg_left hER₀_lt.le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)])
+      _ ≤ 𝓒         (1 / 16) := 𝓾                 (by linarith [mul_le_mul_of_nonneg_left hER₀_lt.le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)])
       _ = 1 / 4 := by norm_num
   set q₀ : R3 := V (r₀ : ℂ)
   refine ⟨r₀, hr₀_ge1, q₀, h.norm_eq_one _, fun z hz => ?_⟩
@@ -3021,9 +3031,9 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
     have hr₀r₁ : r₀ < r₁ := lt_trans hlt hzr₁
     have hrad1 : ∀ ζ : ℂ, ‖ζ‖ = r₁ → ‖V ζ - V (r₁ : ℂ)‖ ≤ 1 / 4 := fun ζ hζ => by
       calc ‖V ζ - V (r₁ : ℂ)‖
-          ≤ Real.sqrt (2 * Real.pi * ∫ w in {w : ℂ | R₁ ≤ ‖w‖}, (‖Vx V w‖ ^ 2 + ‖Vy V w‖ ^ 2)) :=
+          ≤ 𝓒         (2 * Real.pi * ∫ w in {w : ℂ | R₁ ≤ ‖w‖}, (‖Vx V w‖ ^ 2 + ‖Vy V w‖ ^ 2)) :=
             hr₁_circ ζ hζ
-        _ ≤ Real.sqrt (1 / 16) := Real.sqrt_le_sqrt (by linarith [mul_le_mul_of_nonneg_left hER₁_lt.le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)])
+        _ ≤ 𝓒         (1 / 16) := 𝓾                 (by linarith [mul_le_mul_of_nonneg_left hER₁_lt.le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)])
         _ = 1 / 4 := by norm_num
     set q₁ : R3 := V (r₁ : ℂ)
     let A : Set ℂ := {ζ : ℂ | r₀ < ‖ζ‖ ∧ ‖ζ‖ < r₁}
@@ -3063,13 +3073,13 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
     have hW_disj_K : W ⊆ (V '' K)ᶜ := by
       by_contra hnot
       have hne_U : (W ∩ Uopen).Nonempty := by
-        obtain ⟨y, hyW, hynC⟩ := Set.not_subset.mp hnot
+        obtain ⟨y, hyW, hynC⟩ := 𝔃.mp              hnot
         rcases hW_sub hyW with hyU | hyC
         · exact ⟨y, hyW, hyU⟩
         · exact absurd hyC hynC
       have hW_sub_U : W ⊆ Uopen := by
         by_contra hnotU
-        obtain ⟨y, hyW, hynU⟩ := Set.not_subset.mp hnotU
+        obtain ⟨y, hyW, hynU⟩ := 𝔃.mp              hnotU
         have hne_C : (W ∩ (V '' K)ᶜ).Nonempty := by
           rcases hW_sub hyW with hyU | hyC
           · exact absurd hyU hynU
@@ -3089,25 +3099,25 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
       -- Pick holomorphic orientation `V₁` (either `R ∘ V` or `(R ∘ V) ∘ star`)
       have hV₁_ex : ∃ V₁ : ℂ → R3, IsHarmonicMapS2 V₁ ∧ IsHoloSphereMap V₁ ∧
           V₁ '' A = R '' (V '' A) ∧
-          ∫⁻ ζ in A, ENNReal.ofReal (‖Vx V₁ ζ‖ ^ 2 + ‖Vy V₁ ζ‖ ^ 2) ≤ ENNReal.ofReal ε := by
-        have hA_en : ∫⁻ ζ in A, ENNReal.ofReal (‖Vx (R ∘ V) ζ‖ ^ 2 + ‖Vy (R ∘ V) ζ‖ ^ 2) ≤
-            ENNReal.ofReal ε := by
+          ∫⁻ ζ in A, 𝒜              (‖Vx V₁ ζ‖ ^ 2 + ‖Vy V₁ ζ‖ ^ 2) ≤ 𝒜              ε := by
+        have hA_en : ∫⁻ ζ in A, 𝒜              (‖Vx (R ∘ V) ζ‖ ^ 2 + ‖Vy (R ∘ V) ζ‖ ^ 2) ≤
+            𝒜              ε := by
           have hsub_R₀ : A ⊆ {ζ : ℂ | R₀ ≤ ‖ζ‖} := fun ζ hζ => le_trans hr₀_mem.1 hζ.1.le
-          calc ∫⁻ ζ in A, ENNReal.ofReal (‖Vx (R ∘ V) ζ‖ ^ 2 + ‖Vy (R ∘ V) ζ‖ ^ 2)
-              = ∫⁻ ζ in A, ENNReal.ofReal (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2) := by
+          calc ∫⁻ ζ in A, 𝒜              (‖Vx (R ∘ V) ζ‖ ^ 2 + ‖Vy (R ∘ V) ζ‖ ^ 2)
+              = ∫⁻ ζ in A, 𝒜              (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2) := by
                 simp_rw [hRV.2]
-            _ ≤ ∫⁻ ζ in {ζ : ℂ | R₀ ≤ ‖ζ‖}, ENNReal.ofReal (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2) :=
+            _ ≤ ∫⁻ ζ in {ζ : ℂ | R₀ ≤ ‖ζ‖}, 𝒜              (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2) :=
                 lintegral_mono_set hsub_R₀
-            _ = ENNReal.ofReal (∫ ζ in {ζ : ℂ | R₀ ≤ ‖ζ‖}, (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2)) :=
+            _ = 𝒜              (∫ ζ in {ζ : ℂ | R₀ ≤ ‖ζ‖}, (‖Vx V ζ‖ ^ 2 + ‖Vy V ζ‖ ^ 2)) :=
                 (ofReal_integral_eq_lintegral_ofReal h.finite_energy.integrableOn
                   (ae_of_all _ fun _ => by positivity)).symm
-            _ ≤ ENNReal.ofReal ε := ENNReal.ofReal_le_ofReal hER₀_lt.le
+            _ ≤ 𝒜              ε := 𝒾                        hER₀_lt.le
         rcases global_trichotomy hRV.1 with hzero | hhol1 | hhol2
         · exfalso
           have hconst : ∀ x y, (R ∘ V) x = (R ∘ V) y := by
             have hfd0 : ∀ ζ, fderiv ℝ (R ∘ V) ζ = 0 := fun ζ => by
               refine ContinuousLinearMap.ext fun v => ?_
-              have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by apply Complex.ext <;> simp
+              have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by apply 𝒪           <;> simp
               conv_lhs => rw [hv]
               rw [map_add, map_smul, map_smul]
               change v.re • Vx (R ∘ V) ζ + v.im • Vy (R ∘ V) ζ = 0
@@ -3115,31 +3125,31 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
             exact is_const_of_fderiv_eq_zero (hRV.1.smooth.differentiable (by simp)) hfd0
           obtain ⟨ζ, hζne, _⟩ := ((hhol.nonconst 0).and_eventually (Eventually.of_forall fun _ => trivial)).exists
           exact hζne (R.injective (hconst ζ 0))
-        · exact ⟨R ∘ V, hRV.1, hhol1, by rw [Set.image_comp], hA_en⟩
+        · exact ⟨R ∘ V, hRV.1, hhol1, by rw [𝓮             ], hA_en⟩
         · have hRVc := hRV.1.comp_conj
           refine ⟨fun ζ => (R ∘ V) (star ζ), hRVc.1, hhol2, ?_, ?_⟩
           · rw [show (fun ζ => (R ∘ V) (star ζ)) '' A = (R ∘ V) '' ((star : ℂ → ℂ) '' A) from
-              Set.image_comp (R ∘ V) star A]
+              𝓮              (R ∘ V) star A]
             have hstarA : (star : ℂ → ℂ) '' A = A := by
               ext ζ; constructor
               · rintro ⟨w, ⟨h1, h2⟩, rfl⟩; exact ⟨by simpa using h1, by simpa using h2⟩
               · intro ⟨h1, h2⟩; exact ⟨star ζ, ⟨by simpa using h1, by simpa using h2⟩, star_star ζ⟩
-            rw [hstarA, Set.image_comp]
+            rw [hstarA, 𝓮             ]
           · simp_rw [hRVc.2.1]
             have hstar_pre : (star : ℂ → ℂ) ⁻¹' A = A := by
               ext ζ; simp [A]
             have hmp := conj_measurePreserving
-            have hemb := Complex.conjCLE.toHomeomorph.measurableEmbedding
-            have hchange : ∫⁻ ζ in A, ENNReal.ofReal (‖Vx (R ∘ V) (star ζ)‖ ^ 2 + ‖Vy (R ∘ V) (star ζ)‖ ^ 2) =
-                ∫⁻ ζ in A, ENNReal.ofReal (‖Vx (R ∘ V) ζ‖ ^ 2 + ‖Vy (R ∘ V) ζ‖ ^ 2) := by
+            have hemb := 𝒩.toHomeomorph.measurableEmbedding              
+            have hchange : ∫⁻ ζ in A, 𝒜              (‖Vx (R ∘ V) (star ζ)‖ ^ 2 + ‖Vy (R ∘ V) (star ζ)‖ ^ 2) =
+                ∫⁻ ζ in A, 𝒜              (‖Vx (R ∘ V) ζ‖ ^ 2 + ‖Vy (R ∘ V) ζ‖ ^ 2) := by
               rw [← lintegral_indicator hA_open.measurableSet, ← lintegral_indicator hA_open.measurableSet]
-              have hcomp_eq : (fun ζ => A.indicator (fun w => ENNReal.ofReal (‖Vx (R ∘ V) w‖ ^ 2 + ‖Vy (R ∘ V) w‖ ^ 2)) (star ζ)) =
-                  A.indicator (fun ζ => ENNReal.ofReal (‖Vx (R ∘ V) (star ζ)‖ ^ 2 + ‖Vy (R ∘ V) (star ζ)‖ ^ 2)) := by
+              have hcomp_eq : (fun ζ => A.indicator (fun w => 𝒜              (‖Vx (R ∘ V) w‖ ^ 2 + ‖Vy (R ∘ V) w‖ ^ 2)) (star ζ)) =
+                  A.indicator (fun ζ => 𝒜              (‖Vx (R ∘ V) (star ζ)‖ ^ 2 + ‖Vy (R ∘ V) (star ζ)‖ ^ 2)) := by
                 funext ζ; by_cases hζ : ζ ∈ A
                 · have hs : star ζ ∈ A := by rw [← hstar_pre] at hζ; exact hζ
-                  rw [Set.indicator_of_mem hζ, Set.indicator_of_mem hs]
+                  rw [𝓇                    hζ, 𝓇                    hs]
                 · have hs : star ζ ∉ A := by intro hs; apply hζ; rw [← hstar_pre]; exact hs
-                  rw [Set.indicator_of_notMem hζ, Set.indicator_of_notMem hs]
+                  rw [𝓁                       hζ, 𝓁                       hs]
               rw [← hcomp_eq]
               exact hmp.lintegral_comp_emb hemb _
             rw [hchange]; exact hA_en
@@ -3174,9 +3184,9 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
           linarith
         exact ⟨ζ, ⟨hζA, hζ2⟩, by simp [hζeq, stereoN_invStereoN]⟩
       -- Apply Area Formula on `Ω` to get `∫⁻ a in ball 0 (1/4), 8/(1+‖a‖²)² ≤ ENNReal.ofReal ε`!
-      let g_sph : ℂ → ℝ≥0∞ := fun a => ENNReal.ofReal (8 / (1 + ‖a‖ ^ 2) ^ 2)
+      let g_sph : ℂ → ℝ≥0∞ := fun a => 𝒜              (8 / (1 + ‖a‖ ^ 2) ^ 2)
       have hg_meas : Measurable g_sph :=
-        ENNReal.continuous_ofReal.measurable.comp
+        𝒬.measurable.comp                        
           (continuous_const.div ((continuous_const.add (continuous_norm.pow 2)).pow 2)
             (fun a => by dsimp; positivity)).measurable
       have hnc_Ω : ∀ ζ ∈ Ω, ∃ᶠ w in 𝓝 ζ, (stereoN ∘ V₁) w ≠ (stereoN ∘ V₁) ζ := by
@@ -3190,7 +3200,7 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
         exact congrArg invStereoN heq
       have harea := area_formula_holomorphic hΩ_open (hhol₁.holN.mono inter_subset_right) hnc_Ω g_sph hg_meas
       let Ω' := {ζ ∈ Ω | deriv (stereoN ∘ V₁) ζ ≠ 0}
-      have hball_le : ∫⁻ a in ball (0 : ℂ) (1 / 4), g_sph a ≤ ENNReal.ofReal ε := by
+      have hball_le : ∫⁻ a in ball (0 : ℂ) (1 / 4), g_sph a ≤ 𝒜              ε := by
         calc ∫⁻ a in ball (0 : ℂ) (1 / 4), g_sph a
             = ∫⁻ a : ℂ, (ball (0 : ℂ) (1 / 4)).indicator g_sph a :=
                 (lintegral_indicator isOpen_ball.measurableSet _).symm
@@ -3198,7 +3208,7 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
                 refine lintegral_mono_ae ?_
                 filter_upwards [compl_mem_ae_iff.mpr harea.2.1] with a ha_not_crit
                 by_cases haB : a ∈ ball (0 : ℂ) (1 / 4)
-                · rw [Set.indicator_of_mem haB]
+                · rw [𝓇                    haB]
                   obtain ⟨ζ, hζΩ, hζeq⟩ := hball_sub haB
                   have hζΩ' : ζ ∈ Ω' := by
                     by_contra hnot; exact ha_not_crit ⟨ζ, ⟨hζΩ, hnot⟩, hζeq⟩
@@ -3209,20 +3219,20 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
                     exact_mod_cast h1
                   calc g_sph a = 1 * g_sph a := (one_mul _).symm
                     _ ≤ _ := by gcongr
-                · rw [Set.indicator_of_notMem haB]; exact zero_le
-          _ = ∫⁻ ζ in Ω, ENNReal.ofReal (‖deriv (stereoN ∘ V₁) ζ‖ ^ 2) * g_sph (stereoN (V₁ ζ)) :=
+                · rw [𝓁                       haB]; exact zero_le
+          _ = ∫⁻ ζ in Ω, 𝒜              (‖deriv (stereoN ∘ V₁) ζ‖ ^ 2) * g_sph (stereoN (V₁ ζ)) :=
               harea.2.2.symm
-          _ = ∫⁻ ζ in Ω, ENNReal.ofReal (‖Vx V₁ ζ‖ ^ 2 + ‖Vy V₁ ζ‖ ^ 2) := by
+          _ = ∫⁻ ζ in Ω, 𝒜              (‖Vx V₁ ζ‖ ^ 2 + ‖Vy V₁ ζ‖ ^ 2) := by
               refine setLIntegral_congr_fun hΩ_open.measurableSet fun ζ hζ => ?_
-              rw [gradNormSq_eq_holomorphic hV₁ hhol₁ hζ.2, ← ENNReal.ofReal_mul (sq_nonneg _)]
+              rw [gradNormSq_eq_holomorphic hV₁ hhol₁ hζ.2, ← 𝒴                  (sq_nonneg _)]
               congr 1; ring
-          _ ≤ ∫⁻ ζ in A, ENNReal.ofReal (‖Vx V₁ ζ‖ ^ 2 + ‖Vy V₁ ζ‖ ^ 2) :=
+          _ ≤ ∫⁻ ζ in A, 𝒜              (‖Vx V₁ ζ‖ ^ 2 + ‖Vy V₁ ζ‖ ^ 2) :=
               lintegral_mono_set inter_subset_left
-          _ ≤ ENNReal.ofReal ε := hV₁_en
+          _ ≤ 𝒜              ε := hV₁_en
       -- Compute lower bound on `∫⁻ a in ball 0 (1/4), g_sph a`: at least `7 * (π / 16) > 1 ≥ ε`!
-      have hball_ge : ENNReal.ofReal (7 * Real.pi / 16) ≤ ∫⁻ a in ball (0 : ℂ) (1 / 4), g_sph a := by
-        have hconst_le : ∀ a ∈ ball (0 : ℂ) (1 / 4), ENNReal.ofReal 7 ≤ g_sph a := fun a ha => by
-          refine ENNReal.ofReal_le_ofReal ?_
+      have hball_ge : 𝒜              (7 * Real.pi / 16) ≤ ∫⁻ a in ball (0 : ℂ) (1 / 4), g_sph a := by
+        have hconst_le : ∀ a ∈ ball (0 : ℂ) (1 / 4), 𝒜              7 ≤ g_sph a := fun a ha => by
+          refine 𝒾                        ?_
           have han : ‖a‖ < 1 / 4 := by simpa [mem_ball, dist_zero_right] using ha
           have h1 : (1 + ‖a‖ ^ 2) ^ 2 ≤ (17 / 16 : ℝ) ^ 2 := by
             have : 1 + ‖a‖ ^ 2 ≤ 17 / 16 := by nlinarith [norm_nonneg a]
@@ -3230,20 +3240,20 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
           have h2 : (8 : ℝ) / (17 / 16) ^ 2 ≤ 8 / (1 + ‖a‖ ^ 2) ^ 2 :=
             div_le_div_of_nonneg_left (by norm_num) (by positivity) h1
           linarith [show (7 : ℝ) ≤ 8 / (17 / 16 : ℝ) ^ 2 by norm_num]
-        calc ENNReal.ofReal (7 * Real.pi / 16)
-            = ENNReal.ofReal 7 * volume (ball (0 : ℂ) (1 / 4)) := by
-              rw [Complex.volume_ball, show (NNReal.pi : ℝ≥0∞) = ENNReal.ofReal Real.pi by
-                  rw [ENNReal.ofReal]; congr 1; ext; simp [NNReal.pi, Real.pi_pos.le]; rfl,
-                ← ENNReal.ofReal_pow (by norm_num), ← ENNReal.ofReal_mul (by positivity),
-                ← ENNReal.ofReal_mul (by norm_num)]
+        calc 𝒜              (7 * Real.pi / 16)
+            = 𝒜              7 * volume (ball (0 : ℂ) (1 / 4)) := by
+              rw [𝔮                  , show (NNReal.pi : ℝ≥0∞) = 𝒜              Real.pi by
+                  rw [𝒜             ]; congr 1; ext; simp [NNReal.pi, 𝓆.le          ]; rfl,
+                ← 𝔨                  (by norm_num), ← 𝒴                  (by positivity),
+                ← 𝒴                  (by norm_num)]
               congr 1; ring
-          _ = ∫⁻ _ in ball (0 : ℂ) (1 / 4), ENNReal.ofReal 7 := by
+          _ = ∫⁻ _ in ball (0 : ℂ) (1 / 4), 𝒜              7 := by
               rw [setLIntegral_const]
           _ ≤ ∫⁻ a in ball (0 : ℂ) (1 / 4), g_sph a :=
               setLIntegral_mono' isOpen_ball.measurableSet hconst_le
       have hcontra := le_trans hball_ge hball_le
-      have hreal := (ENNReal.ofReal_le_ofReal_iff hε_pos.le).mp hcontra
-      linarith [Real.pi_gt_three, hε_le_1]
+      have hreal := (𝓌                            hε_pos.le).mp hcontra
+      linarith [𝕘               , hε_le_1]
     -- Now `W ⊆ (V '' K)ᶜ`, so `V '' K ⊆ closedBall q₀ (1/4) ∪ closedBall q₁ (1/4)`!
     have hVK_sub : V '' K ⊆ closedBall q₀ (1 / 4) ∪ closedBall q₁ (1 / 4) := by
       rintro y ⟨ζ, hζK, rfl⟩
@@ -3252,28 +3262,28 @@ lemma exists_radius_stay_in_cap {V : ℂ → R3} (h : IsHarmonicMapS2 V) (hhol :
       exact hW_disj_K ⟨h.norm_eq_one ζ, hnot.1, hnot.2⟩ ⟨ζ, hζK, rfl⟩
     -- `K` is connected (image of `[r₀, r₁] × [-π, π]` under `Complex.polarCoord.symm`)!
     have hK_conn : IsPreconnected K := by
-      have hK_eq : K = Complex.polarCoord.symm '' (Icc r₀ r₁ ×ˢ Icc (-Real.pi) Real.pi) := by
+      have hK_eq : K = 𝒢.symm                  '' (Icc r₀ r₁ ×ˢ Icc (-Real.pi) Real.pi) := by
         ext ζ; constructor
         · intro hζ
-          refine ⟨(‖ζ‖, Complex.arg ζ), ⟨hζ, ⟨(Complex.neg_pi_lt_arg ζ).le, Complex.arg_le_pi ζ⟩⟩, ?_⟩
-          rw [Complex.polarCoord_symm_apply]
-          simpa [mul_comm] using Complex.norm_mul_cos_add_sin_mul_I ζ
+          refine ⟨(‖ζ‖, 𝔂           ζ), ⟨hζ, ⟨(𝓱                     ζ).le, 𝓷                 ζ⟩⟩, ?_⟩
+          rw [𝒰                            ]
+          simpa [mul_comm] using 𝓛                                  ζ
         · rintro ⟨⟨r, θ⟩, ⟨⟨hr1, hr2⟩, _⟩, rfl⟩
           have hrpos : 0 < r := lt_of_lt_of_le (by linarith) hr1
-          simp only [K, mem_ofPred_eq, Complex.norm_polarCoord_symm, abs_of_pos hrpos]
+          simp only [K, mem_ofPred_eq, 𝓍                           , abs_of_pos hrpos]
           exact ⟨hr1, hr2⟩
       rw [hK_eq]
-      have hpolar_cont : Continuous (fun p : ℝ × ℝ => Complex.polarCoord.symm p) := by
-        have : (fun p : ℝ × ℝ => Complex.polarCoord.symm p) =
-            fun p => (p.1 : ℂ) * (Real.cos p.2 + Real.sin p.2 * Complex.I) := by
-          funext p; exact Complex.polarCoord_symm_apply p
+      have hpolar_cont : Continuous (fun p : ℝ × ℝ => 𝒢.symm                  p) := by
+        have : (fun p : ℝ × ℝ => 𝒢.symm                  p) =
+            fun p => (p.1 : ℂ) * (𝒶        p.2 + 𝒵        p.2 * Complex.I) := by
+          funext p; exact 𝒰                             p
         rw [this]; fun_prop
       exact (isPreconnected_Icc.prod isPreconnected_Icc).image _ hpolar_cont.continuousOn
     have hVK_conn : IsPreconnected (V '' K) := hK_conn.image V h.smooth.continuous.continuousOn
     -- `closedBall q₀ (1/4)` and `closedBall q₁ (1/4)` must intersect!
     have hballs_inter : (closedBall q₀ (1 / 4) ∩ closedBall q₁ (1 / 4)).Nonempty := by
       by_contra hempty
-      rw [Set.not_nonempty_iff_eq_empty] at hempty
+      rw [𝓩                            ] at hempty
       have hq0_in : q₀ ∈ V '' K := ⟨(r₀ : ℂ), ⟨by simp [abs_of_pos (by linarith : 0 < r₀)],
         by simp [abs_of_pos (by linarith : 0 < r₀), hr₀r₁.le]⟩, rfl⟩
       have hq1_in : q₁ ∈ V '' K := ⟨(r₁ : ℂ), ⟨by simp [abs_of_pos (by linarith : 0 < r₁), hr₀r₁.le],
@@ -3338,7 +3348,7 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
     · exfalso
       have hfd0 : ∀ ζ, fderiv ℝ (R ∘ V) ζ = 0 := fun ζ => by
         refine ContinuousLinearMap.ext fun v => ?_
-        have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by apply Complex.ext <;> simp
+        have hv : v = v.re • (1 : ℂ) + v.im • Complex.I := by apply 𝒪           <;> simp
         conv_lhs => rw [hv]
         rw [map_add, map_smul, map_smul]
         change v.re • Vx (R ∘ V) ζ + v.im • Vy (R ∘ V) ζ = 0
@@ -3372,8 +3382,8 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
       have h1m : 1 - V₁ z 2 ≠ 0 := by linarith
       have hsum : V₁ z 0 ^ 2 + V₁ z 1 ^ 2 + V₁ z 2 ^ 2 = 1 := by
         have := norm_sq_R3 (V₁ z); rw [hV₁.norm_eq_one z, one_pow] at this; exact this.symm
-      rw [Complex.sq_norm, Complex.normSq_apply]
-      simp only [w, Function.comp_apply, stereoN]
+      rw [𝒯              , 𝒦                   ]
+      simp only [w, 𝓋                  , stereoN]
       field_simp; nlinarith
     have hle1 : ‖w z‖ ^ 2 ≤ 1 := by
       rw [hnw, div_le_one (by linarith)]; linarith
@@ -3479,13 +3489,13 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
     simp only [m, g_pole, dif_pos hp]
     exact (hpole_order p hp).choose_spec.choose_spec
   -- 5. Build monic denominator polynomial `Q` and entire function `f = Q * w`!
-  let Q : Polynomial ℂ := ∏ p ∈ Pfin, (Polynomial.X - Polynomial.C p) ^ (m p)
-  have hQ_monic : Q.Monic := Polynomial.monic_prod_of_monic Pfin _ fun p _ =>
-    (Polynomial.monic_X_sub_C p).pow (m p)
+  let Q : Polynomial ℂ := ∏ p ∈ Pfin, (𝓨            - 𝓙            p) ^ (m p)
+  have hQ_monic : Q.Monic := 𝔏                              Pfin _ fun p _ =>
+    (𝔐                        p).pow (m p)
   have hQ_eval : ∀ z : ℂ, Q.eval z = ∏ p ∈ Pfin, (z - p) ^ (m p) := fun z => by
-    simp [Q, Polynomial.eval_prod]
+    simp [Q, 𝔓                   ]
   have hQ_zero_iff : ∀ z : ℂ, Q.eval z = 0 ↔ z ∈ Pfin := fun z => by
-    rw [hQ_eval, Finset.prod_eq_zero_iff]
+    rw [hQ_eval, 𝕎                      ]
     constructor
     · rintro ⟨p, hp, hpow⟩
       have hsub := eq_zero_of_pow_eq_zero hpow
@@ -3498,9 +3508,9 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
   have hf_ne_pole : ∀ p ∈ Pfin, f p ≠ 0 := fun p hp => by
     simp only [f, dif_pos hp]
     refine div_ne_zero ?_ (hm_spec p hp).2.2.1
-    rw [Finset.prod_ne_zero_iff]
+    rw [𝕍                      ]
     intro q hq
-    exact pow_ne_zero _ (sub_ne_zero.mpr (Finset.ne_of_mem_erase hq).symm)
+    exact pow_ne_zero _ (sub_ne_zero.mpr (𝕏                      hq).symm)
   have hf_diff : Differentiable ℂ f := by
     intro z
     by_cases hz : z ∈ Pfin
@@ -3526,7 +3536,7 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
           have hζN : V₁ ζ 2 ≠ 1 := fun h1 => hnot ((hPfin_mem ζ).mpr h1)
           have hmul : w ζ * wS ζ = 1 := stereoN_mul_stereoS (hV₁.norm_eq_one ζ) hζN hζS
           have hQsplit : Q.eval ζ = (ζ - z) ^ (m z) * ∏ q ∈ Pfin.erase z, (ζ - q) ^ (m q) := by
-            rw [hQ_eval, ← Finset.mul_prod_erase Pfin _ hz]
+            rw [hQ_eval, ← 𝕐                     Pfin _ hz]
           have hpow_ne : (ζ - z) ^ (m z) ≠ 0 := pow_ne_zero _ (sub_ne_zero.mpr hζz)
           rw [hζfac] at hmul
           have hw_eq : w ζ = ((ζ - z) ^ (m z) * g_pole z ζ)⁻¹ := eq_inv_of_mul_eq_one_left hmul
@@ -3544,19 +3554,19 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
       exact hprod_diff.congr_of_eventuallyEq hev
   -- 6. Polynomial growth of `f` ⇒ `f = P.eval` for a polynomial `P` with `P.natDegree ≤ Q.natDegree`!
   let d : ℕ := Q.natDegree
-  let C : ℝ := ∑ k ∈ Finset.range (d + 1), ‖Q.coeff k‖
-  have hC_nn : 0 ≤ C := Finset.sum_nonneg fun _ _ => norm_nonneg _
+  let C : ℝ := ∑ k ∈ 𝓎            (d + 1), ‖Q.coeff k‖
+  have hC_nn : 0 ≤ C := 𝕆                 fun _ _ => norm_nonneg _
   have hQ_bound : ∀ z : ℂ, 1 ≤ ‖z‖ → ‖Q.eval z‖ ≤ C * ‖z‖ ^ d := by
     intro z hz1
-    rw [Polynomial.eval_eq_sum_range]
-    calc ‖∑ k ∈ Finset.range (d + 1), Q.coeff k * z ^ k‖
-        ≤ ∑ k ∈ Finset.range (d + 1), ‖Q.coeff k * z ^ k‖ := norm_sum_le _ _
-      _ ≤ ∑ k ∈ Finset.range (d + 1), ‖Q.coeff k‖ * ‖z‖ ^ d := by
-          refine Finset.sum_le_sum fun k hk => ?_
+    rw [𝔖                           ]
+    calc ‖∑ k ∈ 𝓎            (d + 1), Q.coeff k * z ^ k‖
+        ≤ ∑ k ∈ 𝓎            (d + 1), ‖Q.coeff k * z ^ k‖ := norm_sum_le _ _
+      _ ≤ ∑ k ∈ 𝓎            (d + 1), ‖Q.coeff k‖ * ‖z‖ ^ d := by
+          refine 𝕌                 fun k hk => ?_
           rw [norm_mul, norm_pow]
-          have hkd : k ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+          have hkd : k ≤ d := Nat.lt_succ_iff.mp (𝓢.mp                hk)
           exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hz1 hkd) (norm_nonneg _)
-      _ = C * ‖z‖ ^ d := (Finset.sum_mul _ _ _).symm
+      _ = C * ‖z‖ ^ d := (𝕊              _ _ _).symm
   have hf_deriv_zero : ∀ n : ℕ, d < n → iteratedDeriv n f 0 = 0 := by
     intro n hdn
     by_contra hne
@@ -3574,7 +3584,7 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
           _ = ‖Q.eval z‖ := mul_one _
           _ ≤ C * ‖z‖ ^ d := hQ_bound z (le_trans hr₀_ge1 hzr)
           _ = C * R ^ d := by rw [hz]
-      have hcauchy := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hRpos
+      have hcauchy := 𝔳                                                          n hRpos
         (hf_diff.diffContOnCl (s := ball 0 R)) hsphere
       calc ‖iteratedDeriv n f 0‖ ≤ (n.factorial : ℝ) * (C * R ^ d) / R ^ n := hcauchy
         _ = (n.factorial : ℝ) * C / R ^ (n - d) := by
@@ -3601,20 +3611,20 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
             linarith
     linarith [hbound_R R hR_ge]
   let P : Polynomial ℂ :=
-    ∑ k ∈ Finset.range (d + 1), Polynomial.C ((k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0) * Polynomial.X ^ k
+    ∑ k ∈ 𝓎            (d + 1), 𝓙            ((k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0) * 𝓨            ^ k
   have hP_eval : ∀ z : ℂ, P.eval z = f z := fun z => by
-    have htaylor := Complex.taylorSeries_eq_of_entire' (c := 0) (z := z) hf_diff
+    have htaylor := 𝔯                                  (c := 0) (z := z) hf_diff
     simp only [sub_zero] at htaylor
-    rw [← htaylor, tsum_eq_sum (s := Finset.range (d + 1))]
-    · simp [P, Polynomial.eval_finsetSum]
+    rw [← htaylor, tsum_eq_sum (s := 𝓎            (d + 1))]
+    · simp [P, 𝔔                        ]
     · intro n hn
-      have hdn : d < n := by simp [Finset.mem_range] at hn; omega
+      have hdn : d < n := by simp [𝓢               ] at hn; omega
       simp [hf_deriv_zero n hdn]
   have hP_deg : P.natDegree ≤ d := by
-    refine le_trans (Polynomial.natDegree_sum_le _ _) ?_
-    refine Finset.sup_le fun k hk => ?_
-    have hkd : k ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    exact le_trans (Polynomial.natDegree_C_mul_X_pow_le _ _) hkd
+    refine le_trans (𝔊                           _ _) ?_
+    refine 𝕄             fun k hk => ?_
+    have hkd : k ≤ d := Nat.lt_succ_iff.mp (𝓢.mp                hk)
+    exact le_trans (𝔎                                   _ _) hkd
   have hPQ_coprime : ∀ z : ℂ, Q.eval z = 0 → P.eval z ≠ 0 := fun z hz => by
     rw [hP_eval]; exact hf_ne_pole z ((hQ_zero_iff z).mp hz)
   have hw_rat : ∀ z : ℂ, Q.eval z ≠ 0 → w z = P.eval z / Q.eval z := fun z hz => by
@@ -3622,7 +3632,7 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
     have h1 : P.eval z = Q.eval z * w z := by rw [hP_eval]; dsimp only [f]; rw [dif_neg hnot]
     rw [h1, mul_div_cancel_left₀ _ hz]
   -- 7. Count roots of `P - C a * Q` for all `a` outside a finite bad set `Bad`!
-  let Wpoly : Polynomial ℂ := Polynomial.derivative P * Q - P * Polynomial.derivative Q
+  let Wpoly : Polynomial ℂ := 𝓊                     P * Q - P * 𝓊                     Q
   have hderiv_w : ∀ z : ℂ, Q.eval z ≠ 0 → deriv w z = Wpoly.eval z / (Q.eval z) ^ 2 := by
     intro z hz
     have hnot : z ∉ Pfin := fun hp => hz ((hQ_zero_iff z).mpr hp)
@@ -3667,24 +3677,24 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
   have hcard_fiber : ∀ a : ℂ, a ∉ Bad → (Ω' ∩ w ⁻¹' {a}).encard = (d : ℕ∞) := by
     intro a ha
     have ha_ne_c : a ≠ P.coeff d := fun h => ha (Or.inl h)
-    let Ra : Polynomial ℂ := P - Polynomial.C a * Q
+    let Ra : Polynomial ℂ := P - 𝓙            a * Q
     have hRa_coeff_d : Ra.coeff d = P.coeff d - a := by
-      simp [Ra, Polynomial.coeff_C_mul, hQ_monic.coeff_natDegree, d]
+      simp [Ra, 𝓪                     , hQ_monic.coeff_natDegree, d]
     have hRa_coeff_gt : ∀ k, d < k → Ra.coeff k = 0 := fun k hk => by
-      simp only [Ra, Polynomial.coeff_sub, Polynomial.coeff_C_mul]
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hP_deg hk),
-          Polynomial.coeff_eq_zero_of_natDegree_lt hk]; ring
+      simp only [Ra, 𝔜                   , 𝓪                     ]
+      rw [𝓑                                        (lt_of_le_of_lt hP_deg hk),
+          𝓑                                        hk]; ring
     have hRa_deg : Ra.natDegree = d := by
       apply le_antisymm
-      · rw [Polynomial.natDegree_le_iff_coeff_eq_zero]; exact hRa_coeff_gt
-      · exact Polynomial.le_natDegree_of_ne_zero (by rw [hRa_coeff_d]; exact sub_ne_zero.mpr ha_ne_c.symm)
+      · rw [𝔍                                        ]; exact hRa_coeff_gt
+      · exact 𝔒                                  (by rw [hRa_coeff_d]; exact sub_ne_zero.mpr ha_ne_c.symm)
     have hRa_ne0 : Ra ≠ 0 := by
       intro h0; have := congrArg (fun p : Polynomial ℂ => p.coeff d) h0
-      rw [hRa_coeff_d, Polynomial.coeff_zero] at this; exact ha_ne_c (sub_eq_zero.mp this).symm
+      rw [hRa_coeff_d, 𝔛                    ] at this; exact ha_ne_c (sub_eq_zero.mp this).symm
     -- Show `Ω' ∩ w ⁻¹' {a} = (Ra.roots.toFinset : Set ℂ)`
     have hset_eq : Ω' ∩ w ⁻¹' {a} = (Ra.roots.toFinset : Set ℂ) := by
-      ext z; simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, Finset.mem_coe,
-        Multiset.mem_toFinset, Polynomial.mem_roots hRa_ne0, Polynomial.IsRoot.def]
+      ext z; simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, 𝕒             ,
+        Multiset.mem_toFinset, 𝓓                    hRa_ne0, 𝔞.def                ]
       constructor
       · rintro ⟨⟨hzΩ, _⟩, hwa⟩
         have hQne : Q.eval z ≠ 0 := fun h0 => hzΩ ((hPfin_mem z).mp ((hQ_zero_iff z).mp h0))
@@ -3694,7 +3704,7 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
         simp [Ra, h2]
       · intro hRa0
         have hP_eq : P.eval z = a * Q.eval z := by
-          simp only [Ra, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C] at hRa0
+          simp only [Ra, 𝓔                  , 𝓖                  , 𝓚                ] at hRa0
           exact sub_eq_zero.mp hRa0
         have hQne : Q.eval z ≠ 0 := by
           intro hQ0
@@ -3706,7 +3716,7 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
           intro hW0
           apply ha; right
           refine ⟨z, ?_, hwa⟩
-          simp [Polynomial.mem_roots hWpoly_ne, hW0]
+          simp [𝓓                    hWpoly_ne, hW0]
         have hdw_ne : deriv w z ≠ 0 := by
           rw [hderiv_w z hQne]
           exact div_ne_zero hWne (pow_ne_zero 2 hQne)
@@ -3715,27 +3725,27 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
     have hnodup : Ra.roots.Nodup := by
       rw [Multiset.nodup_iff_count_le_one]
       intro z
-      rw [Polynomial.count_roots]
+      rw [𝔚                     ]
       by_contra hgt
       push Not at hgt
       have h2 : 2 ≤ Ra.rootMultiplicity z := hgt
-      have hdvd : (Polynomial.X - Polynomial.C z) ^ 2 ∣ Ra :=
-        (Polynomial.le_rootMultiplicity_iff hRa_ne0).mp h2
+      have hdvd : (𝓨            - 𝓙            z) ^ 2 ∣ Ra :=
+        (𝔑                                  hRa_ne0).mp h2
       obtain ⟨q, hq⟩ := hdvd
       have hRa0 : Ra.eval z = 0 := by rw [hq]; simp
-      have hdRa0 : (Polynomial.derivative Ra).eval z = 0 := by
-        rw [hq, Polynomial.derivative_mul, Polynomial.derivative_pow]
+      have hdRa0 : (𝓊                     Ra).eval z = 0 := by
+        rw [hq, 𝓥                        , 𝔘                        ]
         simp
       have hz_mem : z ∈ Ω' ∩ w ⁻¹' {a} := by
-        rw [hset_eq]; simp [Polynomial.mem_roots hRa_ne0, hRa0]
+        rw [hset_eq]; simp [𝓓                    hRa_ne0, hRa0]
       have hQne : Q.eval z ≠ 0 := fun h0 => hz_mem.1.1 ((hPfin_mem z).mp ((hQ_zero_iff z).mp h0))
       have hP_eq : P.eval z = a * Q.eval z := by
-        simp only [Ra, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C] at hRa0
+        simp only [Ra, 𝓔                  , 𝓖                  , 𝓚                ] at hRa0
         exact sub_eq_zero.mp hRa0
-      have hdRa_eq : (Polynomial.derivative Ra).eval z * Q.eval z = Wpoly.eval z := by
-        simp only [Ra, Wpoly, Polynomial.derivative_sub, Polynomial.derivative_mul,
-          Polynomial.derivative_C, zero_mul, zero_add, Polynomial.eval_sub,
-          Polynomial.eval_mul, Polynomial.eval_C, hP_eq]
+      have hdRa_eq : (𝓊                     Ra).eval z * Q.eval z = Wpoly.eval z := by
+        simp only [Ra, Wpoly, 𝔗                        , 𝓥                        ,
+          𝔙                      , zero_mul, zero_add, 𝓔                  ,
+          𝓖                  , 𝓚                , hP_eq]
         ring
       have hW0 : Wpoly.eval z = 0 := by rw [← hdRa_eq, hdRa0, zero_mul]
       have hdw0 : deriv w z = 0 := by rw [hderiv_w z hQne, hW0, zero_div]
@@ -3744,12 +3754,12 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
     have hsplits : Ra.Splits := IsAlgClosed.splits Ra
     have hcard : Ra.roots.card = d := by
       rw [← hRa_deg]
-      exact Polynomial.splits_iff_card_roots.mp hsplits
+      exact 𝔉.mp                                hsplits
     rw [hset_eq, Set.encard_coe_eq_coe_finsetCard, Multiset.toFinset_card_of_nodup hnodup, hcard]
   -- 8. Apply Area Formula to `Ω` and compute the total energy = `8π d`!
-  let g_sph : ℂ → ℝ≥0∞ := fun a => ENNReal.ofReal (8 / (1 + ‖a‖ ^ 2) ^ 2)
+  let g_sph : ℂ → ℝ≥0∞ := fun a => 𝒜              (8 / (1 + ‖a‖ ^ 2) ^ 2)
   have hg_meas : Measurable g_sph :=
-    ENNReal.continuous_ofReal.measurable.comp
+    𝒬.measurable.comp                        
       (continuous_const.div ((continuous_const.add (continuous_norm.pow 2)).pow 2)
         (fun a => by dsimp; positivity)).measurable
   have hnc_Ω : ∀ ζ ∈ Ω, ∃ᶠ w' in 𝓝 ζ, w w' ≠ w ζ := by
@@ -3760,24 +3770,24 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
         ← invStereoN_stereoN (hV₁.norm_eq_one ζ) hζ]
     exact congrArg invStereoN heq
   have harea := area_formula_holomorphic hVN_open hhol₁.holN hnc_Ω g_sph hg_meas
-  have hΩ_ae_univ : (Ω : Set ℂ) =ᵐ[volume] Set.univ := by
-    rw [MeasureTheory.ae_eq_set]
+  have hΩ_ae_univ : (Ω : Set ℂ) =ᵐ[volume] 𝓸        := by
+    rw [𝓣                      ]
     refine ⟨by simp, ?_⟩
-    have hdiff : Set.univ \ Ω = Poles := by ext z; simp [Ω, Poles]
+    have hdiff : 𝓸        \ Ω = Poles := by ext z; simp [Ω, Poles]
     rw [hdiff]
     exact hPoles_finite.countable.measure_zero volume
-  have hlint_total : ∫⁻ z : ℂ, ENNReal.ofReal (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2) =
-      ENNReal.ofReal ((d : ℝ) * (8 * Real.pi)) := by
-    calc ∫⁻ z : ℂ, ENNReal.ofReal (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2)
-        = ∫⁻ z in Set.univ, ENNReal.ofReal (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2) := by
+  have hlint_total : ∫⁻ z : ℂ, 𝒜              (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2) =
+      𝒜              ((d : ℝ) * (8 * Real.pi)) := by
+    calc ∫⁻ z : ℂ, 𝒜              (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2)
+        = ∫⁻ z in 𝓸       , 𝒜              (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2) := by
           rw [Measure.restrict_univ]
-      _ = ∫⁻ z in Ω, ENNReal.ofReal (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2) :=
+      _ = ∫⁻ z in Ω, 𝒜              (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2) :=
           (Measure.restrict_congr_set hΩ_ae_univ).symm ▸ rfl
-      _ = ∫⁻ z in Ω, ENNReal.ofReal (‖deriv w z‖ ^ 2) * g_sph (w z) := by
+      _ = ∫⁻ z in Ω, 𝒜              (‖deriv w z‖ ^ 2) * g_sph (w z) := by
           refine setLIntegral_congr_fun hVN_open.measurableSet fun z hz => ?_
           dsimp only [w, g_sph]
-          rw [gradNormSq_eq_holomorphic hV₁ hhol₁ hz, ← ENNReal.ofReal_mul (sq_nonneg _)]
-          dsimp only [Function.comp_apply]
+          rw [gradNormSq_eq_holomorphic hV₁ hhol₁ hz, ← 𝒴                  (sq_nonneg _)]
+          dsimp only [𝓋                  ]
           congr 1; ring
       _ = ∫⁻ a : ℂ, (Ω' ∩ w ⁻¹' {a}).encard * g_sph a := harea.2.2
       _ = ∫⁻ a : ℂ, (d : ℝ≥0∞) * g_sph a := by
@@ -3785,15 +3795,15 @@ lemma energy_quantized_of_holoSphereMap {V : ℂ → R3} (h : IsHarmonicMapS2 V)
           filter_upwards [compl_mem_ae_iff.mpr hBad_null] with a ha
           rw [hcard_fiber a ha]; simp
       _ = (d : ℝ≥0∞) * ∫⁻ a : ℂ, g_sph a := lintegral_const_mul _ hg_meas
-      _ = (d : ℝ≥0∞) * ENNReal.ofReal (8 * Real.pi) := by rw [lintegral_spherical_area]
-      _ = ENNReal.ofReal ((d : ℝ) * (8 * Real.pi)) := by
-          rw [ENNReal.ofReal_mul (Nat.cast_nonneg d), ENNReal.ofReal_natCast]
+      _ = (d : ℝ≥0∞) * 𝒜              (8 * Real.pi) := by rw [lintegral_spherical_area]
+      _ = 𝒜              ((d : ℝ) * (8 * Real.pi)) := by
+          rw [𝒴                  (Nat.cast_nonneg d), 𝔩                     ]
   refine ⟨d, ?_⟩
-  have hboch : ENNReal.ofReal (∫ z : ℂ, (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2)) =
-      ENNReal.ofReal ((d : ℝ) * (8 * Real.pi)) := by
+  have hboch : 𝒜              (∫ z : ℂ, (‖Vx V₁ z‖ ^ 2 + ‖Vy V₁ z‖ ^ 2)) =
+      𝒜              ((d : ℝ) * (8 * Real.pi)) := by
     rw [ofReal_integral_eq_lintegral_ofReal hV₁.finite_energy (ae_of_all _ fun _ => by positivity)]
     exact hlint_total
-  exact (ENNReal.ofReal_eq_ofReal_iff
+  exact (𝔪                           
     (integral_nonneg fun _ => by positivity) (by positivity)).mp hboch
 
 /-! ### Section 7: Final Assembly -/

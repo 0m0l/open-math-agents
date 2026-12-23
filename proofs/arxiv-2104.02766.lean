@@ -1,52 +1,44 @@
 import OMAStatements.S_arxiv_2104_02766
-import Mathlib
 
-/-! The gauge action of Koppen, Faria Martins and Martin (Lemma 58).
-For arbitrary cell-path data, the gauge factors at internal vertices of a
-walk cancel. The two edge flatness expressions then transform by the same
-group element at the edge source. -/
+namespace OMAAux2104
 
 open OMA.S_arxiv_2104_02766
 
-private theorem transport {V E G : Type} [Group G] {src dst : E → V}
-    (g : V → G) (f : E → G) {u v : V} (w : Walk src dst u v) :
-    holonomy (fun e => g (src e) * f e * (g (dst e))⁻¹) w =
-      g u * holonomy f w * (g v)⁻¹ := by
+theorem hol {V E G : Type} [Group G] {src dst : E → V} (g : V → G) (c : E → G) :
+    ∀ {u v : V} (w : Walk src dst u v),
+      holonomy (fun e => g (src e) * c e * (g (dst e))⁻¹) w = g u * holonomy c w * (g v)⁻¹ := by
+  intro u v w
   induction w with
-  | nil => simp [holonomy]
-  | forward e p ih =>
-    simp only [holonomy,ih]
-    group
-  | backward e p ih =>
-    simp only [holonomy,ih]
-    group
+  | nil v => simp [holonomy]
+  | forward e p ih => simp only [holonomy, ih]; group
+  | backward e p ih => simp only [holonomy, ih]; group
 
-private theorem preserve {V E P G X : Type} [Group G] [Group X] [MulDistribMulAction G X]
-    (D : CellPaths V E P) (g : V → G) (c : (E → G) × (P → X)) (hc : FullyFlat D c) :
-    FullyFlat D (gaugeTransform D g c) := by
-  constructor
-  · intro p
-    change holonomy (fun e => g (D.src e)*c.1 e*(g (D.dst e))⁻¹) (D.boundary p) = 1
-    rw [transport,hc.1 p]
-    simp
-  · intro e
-    simp only [gaugeTransform,transport,mul_inv_rev,inv_inv,mul_smul,inv_smul_smul,hc.2 e]
+end OMAAux2104
 
+open OMA.S_arxiv_2104_02766 OMAAux2104 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2104_02766.main := by
   intro V E P G X _ _ _ _ _ _ _ _ D
-  let act (g : V → G) (c : {c : (E → G) × (P → X) // FullyFlat D c}) :
-      {c : (E → G) × (P → X) // FullyFlat D c} :=
-    ⟨gaugeTransform D g c.val, preserve D g c.val c.property⟩
-  refine ⟨{ smul := act, one_smul := ?_, mul_smul := ?_ },fun _ _ => rfl⟩
-  · intro g h c
-    change act (g*h) c = act g (act h c)
-    apply Subtype.ext
-    apply Prod.ext
-    · funext e
-      simp [act,gaugeTransform, mul_assoc]
-    · funext p
-      simp [act,gaugeTransform,mul_smul]
-  · intro c
-    change act 1 c = c
-    apply Subtype.ext
-    exact Prod.ext (by funext e; simp [act,gaugeTransform]) (by funext p; simp [act,gaugeTransform])
+  have flat : ∀ (g : V → G) (c : (E → G) × (P → X)), FullyFlat D c →
+      FullyFlat D (gaugeTransform D g c) := by
+    intro g c hc
+    refine ⟨fun p => ?_, fun e => ?_⟩
+    · simp only [gaugeTransform]
+      rw [hol, hc.1 p]
+      group
+    · simp only [gaugeTransform]
+      rw [hol, hol]
+      simp only [mul_inv_rev, inv_inv, mul_smul, inv_smul_smul]
+      rw [hc.2 e]
+  refine ⟨{ smul := fun g c => ⟨gaugeTransform D g c.1, flat g c.1 c.2⟩,
+            one_smul := fun c => by
+              apply Subtype.ext
+              change gaugeTransform D 1 c.1 = c.1
+              apply Prod.ext
+              · funext e; simp [gaugeTransform]
+              · funext p; simp [gaugeTransform],
+            mul_smul := fun g h c => by
+              apply Subtype.ext
+              change gaugeTransform D (g * h) c.1 = gaugeTransform D g (gaugeTransform D h c.1)
+              apply Prod.ext
+              · funext e; simp only [gaugeTransform, Pi.mul_apply]; group
+              · funext p; simp [gaugeTransform, mul_smul] }, fun g c => rfl⟩
