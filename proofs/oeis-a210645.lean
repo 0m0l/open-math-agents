@@ -9,10 +9,10 @@ import OMAStatements.S_oeis_a210645
 -- s = q+d and F = q^3 - 22q^2 d + 20q d^2 - 8d^3 for s = q-d. The two cubics have no roots with
 -- q, d > 0: divide by gcd(q,d), then d | q^3 with gcd 1 forces d = 1, and then q | 8 leaves eight
 -- cases. So q = 14d and A = 84 d^2, and every 84 m^2 (m >= 1) occurs (sides 15m, 14m, 13m,
--- altitude 12m). Hence the n-th area is 84 n^2 (Nat.nth_comp_of_strictMono), and the recurrence
+-- altitude 12m). Hence the n-th area is 84 n^2 (nth_comp_of_strictMono), and the recurrence
 -- and the g.f. follow by ring and by comparing coefficients.
 
-open OMA.S_oeis_a210645 in
+open OMA.S_oeis_a210645 Set Nat PowerSeries Int
 theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
   have desc : ∀ b c e : ℤ, (∀ x : ℤ, 0 < x → x ^ 3 + b * x ^ 2 + c * x + e ≠ 0) →
       ∀ q d : ℤ, 0 < q → 0 < d → q ^ 3 + b * q ^ 2 * d + c * q * d ^ 2 + e * d ^ 3 ≠ 0 := by
@@ -63,7 +63,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
         have h14 : q - 14 * d = 0 :=
           (mul_eq_zero.mp h1).resolve_left (mul_ne_zero (pow_ne_zero 2 hq0.ne') hh.ne')
         refine ⟨d.toNat, by omega, ?_⟩
-        have hdn : ((d.toNat : ℕ) : ℤ) = d := Int.toNat_of_nonneg hd.le
+        have hdn : ((d.toNat : ℕ) : ℤ) = d := toNat_of_nonneg hd.le
         have h2A : 2 * (A : ℤ) = 2 * (84 * d ^ 2) := by
           linear_combination hs + (q + 12 * d) * h14
         have hA : (A : ℤ) = 84 * ((d.toNat : ℕ) : ℤ) ^ 2 := by
@@ -125,28 +125,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
       ha (m + 2) (by omega), ha (m + 1) (by omega)]
     push_cast
     ring
-  · have hmk : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) =
-        PowerSeries.mk (fun n => 84 * (n : ℚ) ^ 2) := congrArg PowerSeries.mk (funext hb)
+  · have hmk : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) =
+        mk (fun n => 84 * (n : ℚ) ^ 2) := congrArg mk (funext hb)
     rw [hmk]
-    have e1 : PowerSeries.mk (fun n => 84 * (n : ℚ) ^ 2) * (1 - PowerSeries.X) ^ 3 =
-        PowerSeries.mk (fun n => 84 * (n : ℚ) ^ 2)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => 84 * (n : ℚ) ^ 2) * PowerSeries.X ^ 2)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => 84 * (n : ℚ) ^ 2) * PowerSeries.X ^ 1)
-          - PowerSeries.mk (fun n => 84 * (n : ℚ) ^ 2) * PowerSeries.X ^ 3 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3]
+    have e1 : mk (fun n => 84 * (n : ℚ) ^ 2) * (1 - X) ^ 3 =
+        mk (fun n => 84 * (n : ℚ) ^ 2)
+          + (C : ℚ →+* PowerSeries ℚ) 3 *
+            (mk (fun n => 84 * (n : ℚ) ^ 2) * X ^ 2)
+          - (C : ℚ →+* PowerSeries ℚ) 3 *
+            (mk (fun n => 84 * (n : ℚ) ^ 2) * X ^ 1)
+          - mk (fun n => 84 * (n : ℚ) ^ 2) * X ^ 3 := by
+      rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 3]
       ring
-    have e2 : (84 * PowerSeries.X * (1 + PowerSeries.X) : PowerSeries ℚ) =
-        PowerSeries.X ^ 1 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 84
-          + PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 84 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 84]
+    have e2 : (84 * X * (1 + X) : PowerSeries ℚ) =
+        X ^ 1 * (C : ℚ →+* PowerSeries ℚ) 84
+          + X ^ 2 * (C : ℚ →+* PowerSeries ℚ) 84 := by
+      rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 84]
       ring
     rw [e1, e2]
     ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_mul_C, PowerSeries.coeff_X_pow]
-    rcases Nat.lt_or_ge m 3 with hm | hm
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+      coeff_mk, coeff_mul_C, coeff_X_pow]
+    rcases lt_or_ge m 3 with hm | hm
     · interval_cases m <;> norm_num
     · obtain ⟨k, rfl⟩ : ∃ k, m = k + 3 := ⟨m - 3, by omega⟩
       rw [if_pos (show 2 ≤ k + 3 by omega), if_pos (show 1 ≤ k + 3 by omega),

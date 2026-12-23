@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a395149
 import Mathlib
+open Polynomial Matrix Nat
 
 /-!
 # A395149: the conjectured value fails at `n = 1`
@@ -17,18 +18,18 @@ namespace OMA.S_oeis_a395149
 /-- The characteristic polynomial of the `2 × 2` matrix, evaluated at `-1`, is `-3`. -/
 lemma alt_one : alternatingRowSum 1 = -3 := by
   unfold alternatingRowSum
-  rw [show 2 * 1 = 2 from rfl, Matrix.charpoly_fin_two]
+  rw [show 2 * 1 = 2 from rfl, charpoly_fin_two]
   -- trace -5 and determinant 1, so the value at -1 is 1 - 5 + 1
-  simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-    Polynomial.eval_C, Polynomial.eval_mul]
-  rw [Matrix.trace_fin_two, Matrix.det_fin_two]
-  simp [negativePascal, Nat.choose]
+  simp only [eval_add, eval_sub, eval_pow, eval_X,
+    eval_C, eval_mul]
+  rw [trace_fin_two, det_fin_two]
+  simp [negativePascal, choose]
   norm_num
 
 /-- The conjectured value at `n = 1` is `3`. -/
 lemma conj_one : conjecturedValue 1 = 3 := by
   unfold conjecturedValue a266091
-  simp [Finset.prod_range_succ, Nat.factorial]
+  simp [Finset.prod_range_succ, factorial]
   norm_num
 
 end OMA.S_oeis_a395149

@@ -1,618 +1,395 @@
 import OMAStatements.S_mo_136570
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Tactic.Positivity
 
-namespace OMA.P_mo_136570
+namespace OMA_mo_136570_Helpers
 
 open OMA.S_mo_136570
 
-/-! ## Part 1: Minimal tube radius and strict radial area maximization -/
-
-private lemma nat_cast_nonneg_q (n : ℕ) : (0 : ℚ) ≤ (n : ℚ) :=
-  Nat.cast_nonneg n
-
-private lemma denom_pos (p q : ℕ) : (0 : ℚ) < 2 * ((p + q : ℕ) : ℚ) + 2 := by
-  have h : (0 : ℚ) ≤ ((p + q : ℕ) : ℚ) := Nat.cast_nonneg _
-  have h2 : (0 : ℚ) ≤ 2 * ((p + q : ℕ) : ℚ) := mul_nonneg (by norm_num) h
-  exact add_pos_of_nonneg_of_pos h2 (by norm_num)
-
-private lemma two_mul_add_one_pos (n : ℕ) : (0 : ℚ) < 2 * (n : ℚ) + 1 := by
-  have h : (0 : ℚ) ≤ 2 * (n : ℚ) := mul_nonneg (by norm_num) (Nat.cast_nonneg n)
-  exact add_pos_of_nonneg_of_pos h (by norm_num)
-
-private lemma minTubeCosSq_pos (p q : ℕ) : 0 < minTubeCosSq p q :=
-  div_pos (two_mul_add_one_pos p) (denom_pos p q)
-
-private lemma one_sub_minTubeCosSq (p q : ℕ) :
-    1 - minTubeCosSq p q = (2 * (q : ℚ) + 1) / (2 * ((p + q : ℕ) : ℚ) + 2) := by
+lemma minTubeCosSq_pos (p q : ℕ) : 0 < minTubeCosSq p q := by
   unfold minTubeCosSq
-  have hd : 2 * ((p + q : ℕ) : ℚ) + 2 ≠ 0 := ne_of_gt (denom_pos p q)
-  rw [Nat.cast_add]
-  field_simp [hd]
+  positivity
+
+lemma minTubeCosSq_lt_one (p q : ℕ) : minTubeCosSq p q < 1 := by
+  unfold minTubeCosSq
+  rw [div_lt_one (by positivity)]
+  push_cast
+  linarith
+
+lemma tubeMeanCurvNum_eq_zero_iff (p q : ℕ) (c : ℚ) :
+    tubeMeanCurvNum p q c = 0 ↔ c = minTubeCosSq p q := by
+  unfold tubeMeanCurvNum minTubeCosSq
+  have hden : (2 * ((p + q : ℕ) : ℚ) + 2) ≠ 0 := by positivity
+  constructor
+  · intro h
+    field_simp
+    push_cast at h ⊢
+    linarith
+  · intro h
+    rw [h]
+    field_simp
+    push_cast
+    ring
+
+lemma geodesic_tanSq (q : ℕ) :
+    (1 - minTubeCosSq 0 q) / minTubeCosSq 0 q = 2 * (q : ℚ) + 1 := by
+  unfold minTubeCosSq
+  have hden : (2 * ((0 + q : ℕ) : ℚ) + 2) ≠ 0 := by positivity
+  field_simp
+  push_cast
   ring
 
-private lemma minTubeCosSq_lt_one (p q : ℕ) : minTubeCosSq p q < 1 := by
-  have hpos : 0 < 1 - minTubeCosSq p q := by
-    rw [one_sub_minTubeCosSq]
-    exact div_pos (two_mul_add_one_pos q) (denom_pos p q)
-  exact sub_pos.mp hpos
-
-private lemma weighted_amgm_one_step :
-    ∀ (r : ℕ), 1 ≤ r → ∀ (d : ℚ), d ≠ 0 → 0 < 1 + d → 0 < 1 - (r : ℚ) * d →
-      (1 - (r : ℚ) * d) * (1 + d) ^ r < 1
-  | 0, hr, _, _, _, _ => by omega
-  | 1, _, d, hd, _, _ => by
-    have hsq : 0 < d ^ 2 := sq_pos_of_ne_zero hd
-    have hcalc : (1 - (1 : ℕ) * d) * (1 + d) ^ 1 = 1 - d ^ 2 := by
-      simp; ring
-    rw [hcalc]
-    exact sub_lt_self 1 hsq
-  | r + 2, _, d, hd, h1d, h1rd => by
-    have hr1 : 1 ≤ r + 1 := Nat.succ_le_succ (Nat.zero_le r)
-    have h1rd_prev : 0 < 1 - ((r + 1 : ℕ) : ℚ) * d := by
-      rcases lt_or_gt_of_ne hd with hneg | hpos
-      · have hle : ((r + 1 : ℕ) : ℚ) * d ≤ 0 :=
-          mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (le_of_lt hneg)
-        exact sub_pos.mpr (lt_of_le_of_lt hle (by norm_num))
-      · have hstep : ((r + 1 : ℕ) : ℚ) * d < ((r + 2 : ℕ) : ℚ) * d := by
-          apply mul_lt_mul_of_pos_right _ hpos
-          have : (r + 1 : ℕ) < r + 2 := Nat.lt_succ_self (r + 1)
-          exact Nat.cast_lt.mpr this
-        exact lt_trans h1rd (sub_lt_sub_left hstep 1)
-    have hih := weighted_amgm_one_step (r + 1) hr1 d hd h1d h1rd_prev
-    have hpow_pos : 0 < (1 + d) ^ (r + 1) := pow_pos h1d (r + 1)
-    have hsq : 0 < d ^ 2 := sq_pos_of_ne_zero hd
-    have hdrop : (1 - ((r + 2 : ℕ) : ℚ) * d) * (1 + d) < 1 - ((r + 1 : ℕ) : ℚ) * d := by
-      have hdiff : (1 - ((r + 1 : ℕ) : ℚ) * d) - (1 - ((r + 2 : ℕ) : ℚ) * d) * (1 + d) =
-          ((r + 2 : ℕ) : ℚ) * d ^ 2 := by
-        push_cast; ring
-      have hpos_r2 : (0 : ℚ) < ((r + 2 : ℕ) : ℚ) := by
-        exact Nat.cast_pos.mpr (Nat.succ_pos (r + 1))
-      exact sub_pos.mp (hdiff ▸ mul_pos hpos_r2 hsq)
-    calc
-      (1 - ((r + 2 : ℕ) : ℚ) * d) * (1 + d) ^ (r + 2)
-        = ((1 - ((r + 2 : ℕ) : ℚ) * d) * (1 + d)) * (1 + d) ^ (r + 1) := by
-            rw [pow_succ]; ring
-      _ < (1 - ((r + 1 : ℕ) : ℚ) * d) * (1 + d) ^ (r + 1) :=
-            mul_lt_mul_of_pos_right hdrop hpow_pos
-      _ < 1 := hih
-
-private lemma weighted_amgm :
-    ∀ (m k : ℕ), 1 ≤ m → 1 ≤ k → ∀ (a b : ℚ),
-      0 < a → 0 < b → a ≠ 1 → (m : ℚ) * a + (k : ℚ) * b = (m : ℚ) + (k : ℚ) →
-      a ^ m * b ^ k < 1
-  | 0, _, hm, _, _, _, _, _, _, _ => by omega
-  | 1, k, _, hk, a, b, ha, hb, hane, hsum => by
-    set d := b - 1
-    have hd : d ≠ 0 := by
-      intro h0
-      have hb1 : b = 1 := sub_eq_zero.mp h0
-      rw [hb1] at hsum
-      have ha1 : a = 1 := by
-        have : a - 1 = 0 := by
-          calc a - 1 = ((1 : ℕ) * a + (k : ℚ) * 1) - ((1 : ℕ) + (k : ℚ)) := by simp
-            _ = 0 := by rw [hsum]; ring
-        exact sub_eq_zero.mp this
-      exact hane ha1
-    have hb_eq : b = 1 + d := by simp [d]
-    have ha_eq : a = 1 - (k : ℚ) * d := by
-      have : a - (1 - (k : ℚ) * (b - 1)) =
-          ((1 : ℕ) * a + (k : ℚ) * b) - ((1 : ℕ) + (k : ℚ)) := by simp; ring
-      rw [hsum, sub_self] at this
-      exact sub_eq_zero.mp this
-    rw [pow_one, ha_eq, hb_eq]
-    exact weighted_amgm_one_step k hk d hd (by rwa [← hb_eq]) (by rwa [← ha_eq])
-  | m + 2, k, _, hk, a, b, ha, hb, hane, hsum => by
-    have hm1 : 1 ≤ m + 1 := Nat.succ_le_succ (Nat.zero_le m)
-    have hmk_pos_nat : 0 < (m + 1) + k := by omega
-    have hmk_pos : (0 : ℚ) < (((m + 1) + k : ℕ) : ℚ) := Nat.cast_pos.mpr hmk_pos_nat
-    have hmk_ne : (((m + 1) + k : ℕ) : ℚ) ≠ 0 := ne_of_gt hmk_pos
-    set c := (((m + 1 : ℕ) : ℚ) * a + (k : ℚ) * b) / (((m + 1) + k : ℕ) : ℚ)
-    have hc_pos : 0 < c := by
-      apply div_pos _ hmk_pos
-      exact add_pos (mul_pos (Nat.cast_pos.mpr (Nat.succ_pos m)) ha)
-        (mul_pos (Nat.cast_pos.mpr (by omega)) hb)
-    have hsum_ac : a + (((m + 1) + k : ℕ) : ℚ) * c = 1 + (((m + 1) + k : ℕ) : ℚ) := by
-      have hc_mul : (((m + 1) + k : ℕ) : ℚ) * c = ((m + 1 : ℕ) : ℚ) * a + (k : ℚ) * b :=
-        mul_div_cancel₀ _ hmk_ne
-      rw [hc_mul]
-      calc
-        a + (((m + 1 : ℕ) : ℚ) * a + (k : ℚ) * b)
-          = ((m + 2 : ℕ) : ℚ) * a + (k : ℚ) * b := by push_cast; ring
-        _ = ((m + 2 : ℕ) : ℚ) + (k : ℚ) := hsum
-        _ = 1 + (((m + 1) + k : ℕ) : ℚ) := by push_cast; ring
-    have hac_ne : a / c ≠ 1 := by
-      intro heq
-      have hac : a = c := (div_eq_one_iff_eq (ne_of_gt hc_pos)).mp heq
-      rw [← hac] at hsum_ac
-      have htot_ne : (1 + (((m + 1) + k : ℕ) : ℚ)) ≠ 0 :=
-        ne_of_gt (add_pos (by norm_num) hmk_pos)
-      have ha1 : a = 1 := by
-        have hfac : (1 + (((m + 1) + k : ℕ) : ℚ)) * (a - 1) = 0 := by
-          calc
-            (1 + (((m + 1) + k : ℕ) : ℚ)) * (a - 1)
-              = (a + (((m + 1) + k : ℕ) : ℚ) * a) - (1 + (((m + 1) + k : ℕ) : ℚ)) := by ring
-            _ = 0 := by rw [hsum_ac]; ring
-        exact sub_eq_zero.mp ((mul_eq_zero.mp hfac).resolve_left htot_ne)
-      exact hane ha1
-    have hsum_scaled : ((m + 1 : ℕ) : ℚ) * (a / c) + (k : ℚ) * (b / c) =
-        ((m + 1 : ℕ) : ℚ) + (k : ℚ) := by
-      have hc_ne : c ≠ 0 := ne_of_gt hc_pos
-      have hnum : ((m + 1 : ℕ) : ℚ) * a + (k : ℚ) * b =
-          (((m + 1 : ℕ) : ℚ) + (k : ℚ)) * c := by
-        have hc_mul : (((m + 1) + k : ℕ) : ℚ) * c = ((m + 1 : ℕ) : ℚ) * a + (k : ℚ) * b :=
-          mul_div_cancel₀ _ hmk_ne
-        rw [← hc_mul]
-        push_cast; ring
-      field_simp [hc_ne]
-      rw [mul_comm c]; exact hnum
-    have hih := weighted_amgm (m + 1) k hm1 hk (a / c) (b / c)
-      (div_pos ha hc_pos) (div_pos hb hc_pos) hac_ne hsum_scaled
-    have hpow_c_pos : 0 < c ^ ((m + 1) + k) := pow_pos hc_pos _
-    have hstep1 : a ^ (m + 1) * b ^ k < c ^ ((m + 1) + k) := by
-      have hrewrite : (a / c) ^ (m + 1) * (b / c) ^ k =
-          (a ^ (m + 1) * b ^ k) / c ^ ((m + 1) + k) := by
-        rw [div_pow a c, div_pow b c, div_mul_div_comm, ← pow_add]
-      rw [hrewrite, div_lt_iff₀ hpow_c_pos, one_mul] at hih
-      exact hih
-    have hstep2 : a * c ^ ((m + 1) + k) < 1 := by
-      have h1 : a ^ 1 * c ^ ((m + 1) + k) < 1 :=
-        weighted_amgm 1 ((m + 1) + k) le_rfl (by omega) a c ha hc_pos hane
-          (by simpa [Nat.cast_one, one_mul] using hsum_ac)
-      simpa [pow_one] using h1
-    calc
-      a ^ (m + 2) * b ^ k = a * (a ^ (m + 1) * b ^ k) := by rw [pow_succ]; ring
-      _ < a * c ^ ((m + 1) + k) := mul_lt_mul_of_pos_left hstep1 ha
-      _ < 1 := hstep2
-
-private lemma part1_minimal_radius_and_area (p q : ℕ) :
-    0 < minTubeCosSq p q ∧ minTubeCosSq p q < 1 ∧
-    (∀ c : ℚ, tubeMeanCurvNum p q c = 0 ↔ c = minTubeCosSq p q) ∧
-    (1 - minTubeCosSq 0 q) / minTubeCosSq 0 q = 2 * (q : ℚ) + 1 ∧
-    (∀ c : ℚ, 0 < c → c < 1 → c ≠ minTubeCosSq p q →
-      tubeAreaSqFactor p q c < tubeAreaSqFactor p q (minTubeCosSq p q)) := by
-  have hc0_pos : 0 < minTubeCosSq p q := minTubeCosSq_pos p q
-  have hc0_lt1 : minTubeCosSq p q < 1 := minTubeCosSq_lt_one p q
-  refine ⟨hc0_pos, hc0_lt1, ?_, ?_, ?_⟩
-  · intro c
-    unfold tubeMeanCurvNum minTubeCosSq
-    have hd : 2 * ((p + q : ℕ) : ℚ) + 2 ≠ 0 := ne_of_gt (denom_pos p q)
-    constructor
-    · intro h0
-      have hlin : (2 * ((p + q : ℕ) : ℚ) + 2) * c = 2 * (p : ℚ) + 1 := by
-        rw [Nat.cast_add]
-        have : (2 * ((p : ℚ) + (q : ℚ)) + 2) * c - (2 * (p : ℚ) + 1) =
-            (2 * (q : ℚ) + 1) * c - (2 * (p : ℚ) + 1) * (1 - c) := by ring
-        rw [h0] at this
-        exact sub_eq_zero.mp this
-      exact (eq_div_iff hd).mpr (by rw [mul_comm]; exact hlin)
-    · intro hEq
-      rw [hEq, Nat.cast_add]
-      field_simp [hd]
-      ring
-  · rw [one_sub_minTubeCosSq]
-    unfold minTubeCosSq
-    have hd : 2 * ((0 + q : ℕ) : ℚ) + 2 ≠ 0 := ne_of_gt (denom_pos 0 q)
-    field_simp [hd]
+lemma tubeAreaSqFactor_strict_max (p q : ℕ) (c : ℚ) (hc0 : 0 < c) (hc1 : c < 1)
+    (hne : c ≠ minTubeCosSq p q) :
+    tubeAreaSqFactor p q c < tubeAreaSqFactor p q (minTubeCosSq p q) := by
+  unfold tubeAreaSqFactor
+  set c0 : ℚ := minTubeCosSq p q
+  have hc0_pos : (0 : ℝ) < (c0 : ℝ) := by exact_mod_cast minTubeCosSq_pos p q
+  have hc0_lt : (c0 : ℝ) < 1 := by exact_mod_cast minTubeCosSq_lt_one p q
+  have hcr0 : (0 : ℝ) < (c : ℝ) := by exact_mod_cast hc0
+  have hcr1 : (c : ℝ) < 1 := by exact_mod_cast hc1
+  have hne_r : (c : ℝ) ≠ (c0 : ℝ) := by exact_mod_cast hne
+  let f : ℝ → ℝ := fun x => x ^ (2 * p + 1) * (1 - x) ^ (2 * q + 1)
+  have hf_deriv : ∀ x : ℝ, HasDerivAt f
+      (x ^ (2 * p) * (1 - x) ^ (2 * q) *
+        ((2 * (p : ℝ) + 1) - (2 * ((p + q : ℕ) : ℝ) + 2) * x)) x := by
+    intro x
+    have h1 := hasDerivAt_pow (2 * p + 1) x
+    have hsub : HasDerivAt (fun t : ℝ => 1 - t) (-1) x := by
+      simpa using (hasDerivAt_id x).const_sub 1
+    have h2 : HasDerivAt (fun t : ℝ => (1 - t) ^ (2 * q + 1))
+        (((2 * q + 1 : ℕ) : ℝ) * (1 - x) ^ (2 * q + 1 - 1) * (-1)) x :=
+      (hasDerivAt_pow (2 * q + 1) (1 - x)).comp x hsub
+    refine (h1.mul h2).congr_deriv ?_
+    simp only [Nat.add_sub_cancel]
+    push_cast
     ring
-  · intro c hc0 hc1 hcne
-    set c₀ := minTubeCosSq p q
-    have h1c0_pos : 0 < 1 - c₀ := sub_pos.mpr hc0_lt1
-    have h1c_pos : 0 < 1 - c := sub_pos.mpr hc1
-    set a := c / c₀
-    set b := (1 - c) / (1 - c₀)
-    have ha_pos : 0 < a := div_pos hc0 hc0_pos
-    have hb_pos : 0 < b := div_pos h1c_pos h1c0_pos
-    have ha_ne : a ≠ 1 := by
-      intro h1
-      exact hcne ((div_eq_one_iff_eq (ne_of_gt hc0_pos)).mp h1)
-    have hsum : ((2 * p + 1 : ℕ) : ℚ) * a + ((2 * q + 1 : ℕ) : ℚ) * b =
-        ((2 * p + 1 : ℕ) : ℚ) + ((2 * q + 1 : ℕ) : ℚ) := by
-      have hc0_eq : c₀ = (2 * (p : ℚ) + 1) / (2 * ((p + q : ℕ) : ℚ) + 2) := rfl
-      have h1c0_eq : 1 - c₀ = (2 * (q : ℚ) + 1) / (2 * ((p + q : ℕ) : ℚ) + 2) :=
-        one_sub_minTubeCosSq p q
-      have hp_ne : (2 * (p : ℚ) + 1) ≠ 0 := ne_of_gt (two_mul_add_one_pos p)
-      have hq_ne : (2 * (q : ℚ) + 1) ≠ 0 := ne_of_gt (two_mul_add_one_pos q)
-      have hd_ne : 2 * ((p + q : ℕ) : ℚ) + 2 ≠ 0 := ne_of_gt (denom_pos p q)
-      change ((2 * p + 1 : ℕ) : ℚ) * (c / c₀) + ((2 * q + 1 : ℕ) : ℚ) * ((1 - c) / (1 - c₀)) = _
-      rw [h1c0_eq, hc0_eq]
-      push_cast
-      field_simp [hp_ne, hq_ne, hd_ne]
-      ring
-    have hamgm := weighted_amgm (2 * p + 1) (2 * q + 1) (by omega) (by omega) a b ha_pos hb_pos ha_ne hsum
-    have hfac_pos : 0 < tubeAreaSqFactor p q c₀ :=
-      mul_pos (pow_pos hc0_pos _) (pow_pos h1c0_pos _)
-    have hratio : tubeAreaSqFactor p q c / tubeAreaSqFactor p q c₀ = a ^ (2 * p + 1) * b ^ (2 * q + 1) := by
-      unfold tubeAreaSqFactor
-      change (c ^ (2 * p + 1) * (1 - c) ^ (2 * q + 1)) /
-          (c₀ ^ (2 * p + 1) * (1 - c₀) ^ (2 * q + 1)) =
-          (c / c₀) ^ (2 * p + 1) * ((1 - c) / (1 - c₀)) ^ (2 * q + 1)
-      rw [div_pow, div_pow, div_mul_div_comm]
-    have hlt := (div_lt_iff₀ hfac_pos).mp (hratio ▸ hamgm)
-    rwa [one_mul] at hlt
+  have hf_cont : Continuous f := by fun_prop
+  have hmono : StrictMonoOn f (Set.Icc 0 (c0 : ℝ)) := by
+    refine strictMonoOn_of_deriv_pos (convex_Icc 0 (c0 : ℝ)) hf_cont.continuousOn ?_
+    intro x hx
+    rw [interior_Icc] at hx
+    rcases hx with ⟨hx0, hxc0⟩
+    have hx1 : x < 1 := lt_trans hxc0 hc0_lt
+    rw [(hf_deriv x).deriv]
+    have hfac1 : 0 < x ^ (2 * p) * (1 - x) ^ (2 * q) := by
+      have : 0 < 1 - x := by linarith
+      positivity
+    have hc0_eq : (c0 : ℝ) = (2 * (p : ℝ) + 1) / (2 * ((p + q : ℕ) : ℝ) + 2) := by
+      simp [c0, minTubeCosSq]
+    have hden_pos : (0 : ℝ) < 2 * ((p + q : ℕ) : ℝ) + 2 := by positivity
+    have hlin : 0 < (2 * (p : ℝ) + 1) - (2 * ((p + q : ℕ) : ℝ) + 2) * x := by
+      rw [hc0_eq, lt_div_iff₀ hden_pos] at hxc0
+      linarith
+    exact mul_pos hfac1 hlin
+  have hanti : StrictAntiOn f (Set.Icc (c0 : ℝ) 1) := by
+    refine strictAntiOn_of_deriv_neg (convex_Icc (c0 : ℝ) 1) hf_cont.continuousOn ?_
+    intro x hx
+    rw [interior_Icc] at hx
+    rcases hx with ⟨hc0x, hx1⟩
+    have hx0 : 0 < x := lt_trans hc0_pos hc0x
+    rw [(hf_deriv x).deriv]
+    have hfac1 : 0 < x ^ (2 * p) * (1 - x) ^ (2 * q) := by
+      have : 0 < 1 - x := by linarith
+      positivity
+    have hc0_eq : (c0 : ℝ) = (2 * (p : ℝ) + 1) / (2 * ((p + q : ℕ) : ℝ) + 2) := by
+      simp [c0, minTubeCosSq]
+    have hden_pos : (0 : ℝ) < 2 * ((p + q : ℕ) : ℝ) + 2 := by positivity
+    have hlin : (2 * (p : ℝ) + 1) - (2 * ((p + q : ℕ) : ℝ) + 2) * x < 0 := by
+      rw [hc0_eq, div_lt_iff₀ hden_pos] at hc0x
+      linarith
+    exact mul_neg_of_pos_of_neg hfac1 hlin
+  have hlt : f (c : ℝ) < f (c0 : ℝ) := by
+    rcases lt_or_gt_of_ne hne_r with h | h
+    · exact hmono ⟨le_of_lt hcr0, le_of_lt h⟩ ⟨le_of_lt hc0_pos, le_refl _⟩ h
+    · exact hanti ⟨le_refl _, le_of_lt hc0_lt⟩ ⟨le_of_lt h, le_of_lt hcr1⟩ h
+  have hcast : ((c ^ (2 * p + 1) * (1 - c) ^ (2 * q + 1) : ℚ) : ℝ) <
+      ((c0 ^ (2 * p + 1) * (1 - c0) ^ (2 * q + 1) : ℚ) : ℝ) := by
+    push_cast
+    exact hlt
+  exact_mod_cast hcast
 
-/-! ## Part 2: Universal ||A||² = 2n and Jacobi instability of the minimal geodesic sphere -/
-
-private lemma part2_shape_and_jacobi (p q : ℕ) :
-    tubeShapeNormSq p q (minTubeCosSq p q) = 2 * ((p + q : ℕ) : ℚ) ∧
-    cpRicciNormal (p + q) + tubeShapeNormSq p q (minTubeCosSq p q) =
-      4 * ((p + q : ℕ) : ℚ) + 4 ∧
-    minSphereLambda1 (p + q) -
-      (cpRicciNormal (p + q) + tubeShapeNormSq p q (minTubeCosSq p q)) = -2 := by
-  have hA : tubeShapeNormSq p q (minTubeCosSq p q) = 2 * ((p + q : ℕ) : ℚ) := by
-    unfold tubeShapeNormSq
-    rw [one_sub_minTubeCosSq]
-    unfold minTubeCosSq
-    have hp_ne : (2 * (p : ℚ) + 1) ≠ 0 := ne_of_gt (two_mul_add_one_pos p)
-    have hq_ne : (2 * (q : ℚ) + 1) ≠ 0 := ne_of_gt (two_mul_add_one_pos q)
-    have hd_ne : 2 * ((p + q : ℕ) : ℚ) + 2 ≠ 0 := ne_of_gt (denom_pos p q)
-    rw [Nat.cast_add] at hd_ne ⊢
-    field_simp [hp_ne, hq_ne, hd_ne]
+lemma tubeShapeNormSq_min (p q : ℕ) :
+    tubeShapeNormSq p q (minTubeCosSq p q) = 2 * ((p + q : ℕ) : ℚ) := by
+  unfold tubeShapeNormSq minTubeCosSq
+  have h1 : (2 * (p : ℚ) + 1) ≠ 0 := by positivity
+  have h2 : (2 * ((p + q : ℕ) : ℚ) + 2) ≠ 0 := by positivity
+  have h3 : (2 * (q : ℚ) + 1) ≠ 0 := by positivity
+  have h4 : (1 : ℚ) - (2 * (p : ℚ) + 1) / (2 * ((p + q : ℕ) : ℚ) + 2) =
+      (2 * (q : ℚ) + 1) / (2 * ((p + q : ℕ) : ℚ) + 2) := by
+    field_simp
+    push_cast
     ring
-  refine ⟨hA, ?_, ?_⟩
-  · rw [hA]; unfold cpRicciNormal; ring
-  · rw [hA]; unfold minSphereLambda1 cpRicciNormal; ring
+  rw [h4]
+  field_simp
+  push_cast
+  ring
 
-/-! ## Part 3: Strict log-convexity of the minimal tube area factor -/
+lemma log_ratio_gt (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) :
+    2 * t < Real.log (1 + t) - Real.log (1 - t) := by
+  let h : ℝ → ℝ := fun x => Real.log (1 + x) - Real.log (1 - x) - 2 * x
+  have hh_cont : ContinuousOn h (Set.Ico 0 1) := by
+    refine (ContinuousOn.sub ?_ ?_).sub (by fun_prop)
+    · exact ContinuousOn.log (by fun_prop) (fun x hx => by linarith [hx.1])
+    · exact ContinuousOn.log (by fun_prop) (fun x hx => by linarith [hx.2])
+  have hh_mono : StrictMonoOn h (Set.Ico 0 1) := by
+    refine strictMonoOn_of_deriv_pos (convex_Ico 0 1) hh_cont ?_
+    intro x hx
+    rw [interior_Ico] at hx
+    rcases hx with ⟨hx0, hx1⟩
+    have ha : HasDerivAt (fun u : ℝ => 1 + u) 1 x := by
+      simpa using (hasDerivAt_id x).const_add 1
+    have hb : HasDerivAt (fun u : ℝ => 1 - u) (-1) x := by
+      simpa using (hasDerivAt_id x).const_sub 1
+    have hd1 : HasDerivAt (fun u : ℝ => Real.log (1 + u)) (1 / (1 + x)) x :=
+      ha.log (by linarith)
+    have hd2 : HasDerivAt (fun u : ℝ => Real.log (1 - u)) (-1 / (1 - x)) x :=
+      hb.log (by linarith)
+    have hd3 : HasDerivAt (fun u : ℝ => 2 * u) 2 x := by
+      simpa using (hasDerivAt_id x).const_mul 2
+    have hd : HasDerivAt h (1 / (1 + x) - (-1 / (1 - x)) - 2) x := (hd1.sub hd2).sub hd3
+    rw [hd.deriv]
+    have hpos : 0 < 2 * x ^ 2 / ((1 + x) * (1 - x)) := by
+      have : 0 < (1 + x) * (1 - x) := by nlinarith
+      positivity
+    have heq : 1 / (1 + x) - (-1 / (1 - x)) - 2 = 2 * x ^ 2 / ((1 + x) * (1 - x)) := by
+      field_simp [show 1 + x ≠ 0 by linarith, show 1 - x ≠ 0 by linarith]
+      ring
+    linarith
+  have h0lt : h 0 < h t := hh_mono ⟨le_refl 0, zero_lt_one⟩ ⟨le_of_lt ht0, ht1⟩ ht0
+  have hh0 : h 0 = 0 := by simp [h]
+  rw [hh0] at h0lt
+  dsimp [h] at h0lt
+  linarith
 
-private lemma fact_pos (n : ℕ) : 0 < fact n := by
-  induction n with
-  | zero => exact Nat.zero_lt_one
-  | succ k ih => exact Nat.mul_pos (Nat.succ_pos k) ih
+lemma fact_pos (p : ℕ) : 0 < fact p := by
+  induction p with
+  | zero => decide
+  | succ n ih => unfold fact; positivity
 
-private lemma tubeSingleFactor_pos (p : ℕ) : 0 < tubeSingleFactor p := by
+lemma fact_succ (k : ℕ) : fact (k + 1) = (k + 1) * fact k := rfl
+
+lemma tubeSingleFactor_pos (p : ℕ) : 0 < tubeSingleFactor p := by
   unfold tubeSingleFactor
-  apply div_pos
-  · exact pow_pos (Nat.cast_pos.mpr (Nat.succ_pos (2 * p))) _
-  · exact pow_pos (Nat.cast_pos.mpr (fact_pos p)) 2
+  have hf : 0 < fact p := fact_pos p
+  positivity
 
-private lemma cubic_binom_coeff_nonneg (k : ℕ) :
-    (0 : ℚ) ≤ (k : ℚ) * ((k : ℚ) - 1) * ((k : ℚ) - 2) := by
-  rcases k with _ | _ | _ | m
-  · simp
-  · simp
-  · norm_num
-  · have h1 : (0 : ℚ) ≤ ((m + 3 : ℕ) : ℚ) := Nat.cast_nonneg _
-    have h2 : (0 : ℚ) ≤ ((m + 3 : ℕ) : ℚ) - 1 := by
-      have : ((m + 3 : ℕ) : ℚ) - 1 = (m : ℚ) + 2 := by push_cast; ring
-      rw [this]; exact add_nonneg (Nat.cast_nonneg m) (by norm_num)
-    have h3 : (0 : ℚ) ≤ ((m + 3 : ℕ) : ℚ) - 2 := by
-      have : ((m + 3 : ℕ) : ℚ) - 2 = (m : ℚ) + 1 := by push_cast; ring
-      rw [this]; exact add_nonneg (Nat.cast_nonneg m) (by norm_num)
-    exact mul_nonneg (mul_nonneg h1 h2) h3
-
-private lemma one_sub_pow_ge_cubic (x : ℚ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    ∀ k : ℕ,
-      1 - (k : ℚ) * x + ((k : ℚ) * ((k : ℚ) - 1) / 2) * x ^ 2 -
-        ((k : ℚ) * ((k : ℚ) - 1) * ((k : ℚ) - 2) / 6) * x ^ 3 ≤ (1 - x) ^ k
-  | 0 => by simp
-  | k + 1 => by
-    have hih := one_sub_pow_ge_cubic x hx0 hx1 k
-    have h1x : 0 ≤ 1 - x := sub_nonneg.mpr hx1
-    have hmul := mul_le_mul_of_nonneg_left hih h1x
-    have hstep :
-        1 - ((k + 1 : ℕ) : ℚ) * x + (((k + 1 : ℕ) : ℚ) * (((k + 1 : ℕ) : ℚ) - 1) / 2) * x ^ 2 -
-          (((k + 1 : ℕ) : ℚ) * (((k + 1 : ℕ) : ℚ) - 1) * (((k + 1 : ℕ) : ℚ) - 2) / 6) * x ^ 3 ≤
-        (1 - x) * (1 - (k : ℚ) * x + ((k : ℚ) * ((k : ℚ) - 1) / 2) * x ^ 2 -
-          ((k : ℚ) * ((k : ℚ) - 1) * ((k : ℚ) - 2) / 6) * x ^ 3) := by
-      have hdiff :
-          (1 - x) * (1 - (k : ℚ) * x + ((k : ℚ) * ((k : ℚ) - 1) / 2) * x ^ 2 -
-            ((k : ℚ) * ((k : ℚ) - 1) * ((k : ℚ) - 2) / 6) * x ^ 3) -
-          (1 - ((k + 1 : ℕ) : ℚ) * x + (((k + 1 : ℕ) : ℚ) * (((k + 1 : ℕ) : ℚ) - 1) / 2) * x ^ 2 -
-            (((k + 1 : ℕ) : ℚ) * (((k + 1 : ℕ) : ℚ) - 1) * (((k + 1 : ℕ) : ℚ) - 2) / 6) * x ^ 3) =
-          ((k : ℚ) * ((k : ℚ) - 1) * ((k : ℚ) - 2) / 6) * x ^ 4 := by
-        push_cast; ring
-      have hnonneg : (0 : ℚ) ≤ ((k : ℚ) * ((k : ℚ) - 1) * ((k : ℚ) - 2) / 6) * x ^ 4 :=
-        mul_nonneg (div_nonneg (cubic_binom_coeff_nonneg k) (by norm_num)) (pow_nonneg hx0 4)
-      exact sub_nonneg.mp (hdiff ▸ hnonneg)
-    calc
-      1 - ((k + 1 : ℕ) : ℚ) * x + (((k + 1 : ℕ) : ℚ) * (((k + 1 : ℕ) : ℚ) - 1) / 2) * x ^ 2 -
-          (((k + 1 : ℕ) : ℚ) * (((k + 1 : ℕ) : ℚ) - 1) * (((k + 1 : ℕ) : ℚ) - 2) / 6) * x ^ 3
-        ≤ (1 - x) * (1 - (k : ℚ) * x + ((k : ℚ) * ((k : ℚ) - 1) / 2) * x ^ 2 -
-            ((k : ℚ) * ((k : ℚ) - 1) * ((k : ℚ) - 2) / 6) * x ^ 3) := hstep
-      _ ≤ (1 - x) * (1 - x) ^ k := hmul
-      _ = (1 - x) ^ (k + 1) := by rw [pow_succ']
-
-private lemma log_convex_poly_pos (t : ℚ) (ht : 0 ≤ t) :
-    (0 : ℚ) < 4 * t ^ 9 + 84 * t ^ 8 + 1016 * t ^ 7 + 9016 * t ^ 6 +
-      53568 * t ^ 5 + 196640 * t ^ 4 + 436360 * t ^ 3 + 591048 * t ^ 2 +
-      487484 * t + 203148 := by
-  have h1 : (0 : ℚ) ≤ 4 * t ^ 9 := mul_nonneg (by norm_num) (pow_nonneg ht 9)
-  have h2 : (0 : ℚ) ≤ 84 * t ^ 8 := mul_nonneg (by norm_num) (pow_nonneg ht 8)
-  have h3 : (0 : ℚ) ≤ 1016 * t ^ 7 := mul_nonneg (by norm_num) (pow_nonneg ht 7)
-  have h4 : (0 : ℚ) ≤ 9016 * t ^ 6 := mul_nonneg (by norm_num) (pow_nonneg ht 6)
-  have h5 : (0 : ℚ) ≤ 53568 * t ^ 5 := mul_nonneg (by norm_num) (pow_nonneg ht 5)
-  have h6 : (0 : ℚ) ≤ 196640 * t ^ 4 := mul_nonneg (by norm_num) (pow_nonneg ht 4)
-  have h7 : (0 : ℚ) ≤ 436360 * t ^ 3 := mul_nonneg (by norm_num) (pow_nonneg ht 3)
-  have h8 : (0 : ℚ) ≤ 591048 * t ^ 2 := mul_nonneg (by norm_num) (pow_nonneg ht 2)
-  have h9 : (0 : ℚ) ≤ 487484 * t := mul_nonneg (by norm_num) ht
-  have hsum : (0 : ℚ) ≤ 4 * t ^ 9 + 84 * t ^ 8 + 1016 * t ^ 7 + 9016 * t ^ 6 +
-      53568 * t ^ 5 + 196640 * t ^ 4 + 436360 * t ^ 3 + 591048 * t ^ 2 + 487484 * t :=
-    add_nonneg (add_nonneg (add_nonneg (add_nonneg (add_nonneg (add_nonneg
-      (add_nonneg (add_nonneg h1 h2) h3) h4) h5) h6) h7) h8) h9
-  exact add_pos_of_nonneg_of_pos hsum (by norm_num)
-
-private lemma tubeSingleFactor_log_convex (p : ℕ) :
+lemma tubeSingleFactor_ratio_strictMono (p : ℕ) :
     tubeSingleFactor (p + 1) / tubeSingleFactor p <
       tubeSingleFactor (p + 2) / tubeSingleFactor (p + 1) := by
-  set m : ℚ := ((2 * p + 3 : ℕ) : ℚ)
-  set t : ℚ := ((2 * p : ℕ) : ℚ)
-  have ht0 : (0 : ℚ) ≤ t := nat_cast_nonneg_q (2 * p)
-  have hm_eq : m = t + 3 := by simp [m, t]
-  have hm_pos : (0 : ℚ) < m := by rw [hm_eq]; exact add_pos_of_nonneg_of_pos ht0 (by norm_num)
-  have hm_ne : m ≠ 0 := ne_of_gt hm_pos
-  have hm_sq_pos : (0 : ℚ) < m ^ 2 := pow_pos hm_pos 2
-  have hm_sq_ge9 : (9 : ℚ) ≤ m ^ 2 := by
-    have hdiff : m ^ 2 - 9 = t ^ 2 + 6 * t := by rw [hm_eq]; ring
-    have hnn : (0 : ℚ) ≤ t ^ 2 + 6 * t :=
-      add_nonneg (pow_nonneg ht0 2) (mul_nonneg (by norm_num) ht0)
-    exact sub_nonneg.mp (hdiff ▸ hnn)
-  set x : ℚ := 4 / m ^ 2
-  have hx0 : 0 ≤ x := div_nonneg (by norm_num) (le_of_lt hm_sq_pos)
-  have hx1 : x ≤ 1 := (div_le_iff₀ hm_sq_pos).mpr (by rw [one_mul]; exact le_trans (by norm_num) hm_sq_ge9)
-  have hbinom := one_sub_pow_ge_cubic x hx0 hx1 (2 * p + 1)
-  have h1x_eq : 1 - x = ((m - 2) * (m + 2)) / m ^ 2 := by
-    simp only [x]
-    field_simp [hm_ne]
-    ring
-  have hpow_eq :
-      (1 - x) ^ (2 * p + 1) * ((m + 2) / m) ^ 4 =
-      ((m - 2) ^ (2 * p + 1) * (m + 2) ^ (2 * p + 5)) / m ^ (4 * p + 6) := by
-    rw [h1x_eq, div_pow, mul_pow, div_pow, div_mul_div_comm]
-    have hnum : (m - 2) ^ (2 * p + 1) * (m + 2) ^ (2 * p + 1) * (m + 2) ^ 4 =
-        (m - 2) ^ (2 * p + 1) * (m + 2) ^ (2 * p + 5) := by
-      rw [mul_assoc, ← pow_add]
-    have hden : (m ^ 2) ^ (2 * p + 1) * m ^ 4 = m ^ (4 * p + 6) := by
-      rw [← pow_mul, ← pow_add]
-      congr 1; omega
-    rw [hnum, hden]
-  have hpoly_pos :
-      (0 : ℚ) < (m - 1) ^ 2 * (m + 2) ^ 4 *
-        (3 * m ^ 6 - 12 * ((2 * p + 1 : ℕ) : ℚ) * m ^ 4 +
-         24 * ((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * m ^ 2 -
-         32 * ((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * (((2 * p + 1 : ℕ) : ℚ) - 2)) -
-        3 * m ^ 10 * (m + 1) ^ 2 := by
-    have hid :
-        (m - 1) ^ 2 * (m + 2) ^ 4 *
-          (3 * m ^ 6 - 12 * ((2 * p + 1 : ℕ) : ℚ) * m ^ 4 +
-           24 * ((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * m ^ 2 -
-           32 * ((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * (((2 * p + 1 : ℕ) : ℚ) - 2)) -
-          3 * m ^ 10 * (m + 1) ^ 2 =
-        4 * t ^ 9 + 84 * t ^ 8 + 1016 * t ^ 7 + 9016 * t ^ 6 +
-          53568 * t ^ 5 + 196640 * t ^ 4 + 436360 * t ^ 3 + 591048 * t ^ 2 +
-          487484 * t + 203148 := by
-      have hk_eq : ((2 * p + 1 : ℕ) : ℚ) = t + 1 := by simp [t]
-      rw [hm_eq, hk_eq]
+  let g : ℝ → ℝ := fun x =>
+    (2 * x + 1) * Real.log (2 * x + 1) - (2 * x - 1) * Real.log (2 * x - 1) - 2 * Real.log x
+  have hg_cont : ContinuousOn g (Set.Ici 1) := by
+    refine ContinuousOn.sub (ContinuousOn.sub ?_ ?_) ?_
+    · exact ContinuousOn.mul (by fun_prop)
+        (ContinuousOn.log (by fun_prop) (fun x hx => by linarith [Set.mem_Ici.mp hx]))
+    · exact ContinuousOn.mul (by fun_prop)
+        (ContinuousOn.log (by fun_prop) (fun x hx => by linarith [Set.mem_Ici.mp hx]))
+    · exact ContinuousOn.mul (by fun_prop)
+        (ContinuousOn.log (by fun_prop) (fun x hx => by linarith [Set.mem_Ici.mp hx]))
+  have hg_mono : StrictMonoOn g (Set.Ici 1) := by
+    refine strictMonoOn_of_deriv_pos (convex_Ici 1) hg_cont ?_
+    intro x hx
+    rw [interior_Ici] at hx
+    have hx1 : 1 < x := hx
+    have h2xp : 2 * x + 1 ≠ 0 := by linarith
+    have h2xm : 2 * x - 1 ≠ 0 := by linarith
+    have hx0 : x ≠ 0 := by linarith
+    have hd1 : HasDerivAt (fun u : ℝ => (2 * u + 1) * Real.log (2 * u + 1))
+        (2 * Real.log (2 * x + 1) + 2) x := by
+      have ha : HasDerivAt (fun u : ℝ => 2 * u + 1) 2 x := by
+        simpa using ((hasDerivAt_id x).const_mul 2).add_const 1
+      have hb : HasDerivAt (fun u : ℝ => Real.log (2 * u + 1)) (2 / (2 * x + 1)) x :=
+        ha.log h2xp
+      refine (ha.mul hb).congr_deriv ?_
+      field_simp
+    have hd2 : HasDerivAt (fun u : ℝ => (2 * u - 1) * Real.log (2 * u - 1))
+        (2 * Real.log (2 * x - 1) + 2) x := by
+      have ha : HasDerivAt (fun u : ℝ => 2 * u - 1) 2 x := by
+        simpa using ((hasDerivAt_id x).const_mul 2).sub_const 1
+      have hb : HasDerivAt (fun u : ℝ => Real.log (2 * u - 1)) (2 / (2 * x - 1)) x :=
+        ha.log h2xm
+      refine (ha.mul hb).congr_deriv ?_
+      field_simp
+    have hd3 : HasDerivAt (fun u : ℝ => 2 * Real.log u) (2 / x) x := by
+      rw [div_eq_mul_inv]
+      exact (Real.hasDerivAt_log hx0).const_mul 2
+    have hd : HasDerivAt g
+        ((2 * Real.log (2 * x + 1) + 2) - (2 * Real.log (2 * x - 1) + 2) - 2 / x) x :=
+      (hd1.sub hd2).sub hd3
+    rw [hd.deriv]
+    have ht0 : 0 < 1 / (2 * x) := by positivity
+    have ht1 : 1 / (2 * x) < 1 := by
+      rw [div_lt_one (by positivity)]
+      linarith
+    have hlog := log_ratio_gt (1 / (2 * x)) ht0 ht1
+    have h1p : 1 + 1 / (2 * x) = (2 * x + 1) / (2 * x) := by field_simp [hx0]
+    have h1m : 1 - 1 / (2 * x) = (2 * x - 1) / (2 * x) := by field_simp [hx0]
+    rw [h1p, h1m, Real.log_div h2xp (by positivity), Real.log_div h2xm (by positivity)] at hlog
+    have h2x : 2 / x = 4 * (1 / (2 * x)) := by field_simp; ring
+    rw [h2x]
+    linarith
+  have hlt_g : g ((p + 1 : ℕ) : ℝ) < g ((p + 2 : ℕ) : ℝ) := by
+    apply hg_mono
+    · simp only [Set.mem_Ici, Nat.cast_add, Nat.cast_one]; linarith [(p.cast_nonneg : (0:ℝ) ≤ p)]
+    · simp only [Set.mem_Ici, Nat.cast_add, Nat.cast_ofNat]; linarith [(p.cast_nonneg : (0:ℝ) ≤ p)]
+    · exact_mod_cast Nat.lt_succ_self (p + 1)
+  have hlog_eq : ∀ k : ℕ,
+      Real.log ((tubeSingleFactor (k + 1) / tubeSingleFactor k : ℚ) : ℝ) =
+        g ((k + 1 : ℕ) : ℝ) := by
+    intro k
+    have hfk : (fact k : ℝ) ≠ 0 := by exact_mod_cast (fact_pos k).ne'
+    have hk1 : (k + 1 : ℝ) ≠ 0 := by positivity
+    have h2k1 : (2 * k + 1 : ℝ) ≠ 0 := by positivity
+    have h2k3 : (2 * k + 3 : ℝ) ≠ 0 := by positivity
+    have hratio : ((tubeSingleFactor (k + 1) / tubeSingleFactor k : ℚ) : ℝ) =
+        (2 * (k : ℝ) + 3) ^ (2 * k + 3) /
+          ((2 * (k : ℝ) + 1) ^ (2 * k + 1) * ((k : ℝ) + 1) ^ 2) := by
+      simp only [tubeSingleFactor, fact_succ]
+      push_cast
+      field_simp
       ring
-    rw [hid]
-    exact log_convex_poly_pos t ht0
-  have hlb_strict :
-      (m + 1) ^ 2 <
-        (m - 1) ^ 2 * ((m + 2) / m) ^ 4 *
-          (1 - ((2 * p + 1 : ℕ) : ℚ) * x +
-           (((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) / 2) * x ^ 2 -
-           (((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * (((2 * p + 1 : ℕ) : ℚ) - 2) / 6) * x ^ 3) := by
-    have hden_pos : (0 : ℚ) < 3 * m ^ 10 := mul_pos (by norm_num) (pow_pos hm_pos 10)
-    have hdiv := div_pos hpoly_pos hden_pos
-    have hrew :
-        ((m - 1) ^ 2 * (m + 2) ^ 4 *
-          (3 * m ^ 6 - 12 * ((2 * p + 1 : ℕ) : ℚ) * m ^ 4 +
-           24 * ((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * m ^ 2 -
-           32 * ((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * (((2 * p + 1 : ℕ) : ℚ) - 2)) -
-          3 * m ^ 10 * (m + 1) ^ 2) / (3 * m ^ 10) =
-        (m - 1) ^ 2 * ((m + 2) / m) ^ 4 *
-          (1 - ((2 * p + 1 : ℕ) : ℚ) * x +
-           (((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) / 2) * x ^ 2 -
-           (((2 * p + 1 : ℕ) : ℚ) * (((2 * p + 1 : ℕ) : ℚ) - 1) * (((2 * p + 1 : ℕ) : ℚ) - 2) / 6) * x ^ 3) -
-          (m + 1) ^ 2 := by
-      simp only [x]
-      field_simp [hm_ne]
-      ring
-    exact sub_pos.mp (hrew ▸ hdiv)
-  have hfactor_nonneg : (0 : ℚ) ≤ (m - 1) ^ 2 * ((m + 2) / m) ^ 4 :=
-    mul_nonneg (sq_nonneg _) (pow_nonneg (div_nonneg (add_nonneg (le_of_lt hm_pos) (by norm_num)) (le_of_lt hm_pos)) 4)
-  have hmain_ineq :
-      (m + 1) ^ 2 <
-        (m - 1) ^ 2 * (((m - 2) ^ (2 * p + 1) * (m + 2) ^ (2 * p + 5)) / m ^ (4 * p + 6)) := by
-    have hmul := mul_le_mul_of_nonneg_left hbinom hfactor_nonneg
-    have hle := lt_of_lt_of_le hlb_strict hmul
-    have hrhs :
-        (m - 1) ^ 2 * ((m + 2) / m) ^ 4 * (1 - x) ^ (2 * p + 1) =
-        (m - 1) ^ 2 * (((m - 2) ^ (2 * p + 1) * (m + 2) ^ (2 * p + 5)) / m ^ (4 * p + 6)) := by
-      rw [mul_assoc, mul_comm (((m + 2) / m) ^ 4), hpow_eq]
-    rwa [hrhs] at hle
-  -- Translate to tubeSingleFactor ratios
-  have hp1_pos : (0 : ℚ) < ((p + 1 : ℕ) : ℚ) := Nat.cast_pos.mpr (Nat.succ_pos p)
-  have hp2_pos : (0 : ℚ) < ((p + 2 : ℕ) : ℚ) := Nat.cast_pos.mpr (Nat.succ_pos (p + 1))
-  have hfp_ne : (fact p : ℚ) ≠ 0 := ne_of_gt (Nat.cast_pos.mpr (fact_pos p))
-  have h2p1_pos : (0 : ℚ) < ((2 * p + 1 : ℕ) : ℚ) := Nat.cast_pos.mpr (Nat.succ_pos (2 * p))
-  have h2p3_pos : (0 : ℚ) < ((2 * p + 3 : ℕ) : ℚ) := Nat.cast_pos.mpr (Nat.succ_pos (2 * p + 2))
-  have hL : tubeSingleFactor (p + 1) / tubeSingleFactor p =
-      (m ^ (2 * p + 3)) / (((2 * p + 1 : ℕ) : ℚ) ^ (2 * p + 1) * ((p + 1 : ℕ) : ℚ) ^ 2) := by
-    unfold tubeSingleFactor
-    have hfact1 : (fact (p + 1) : ℚ) = ((p + 1 : ℕ) : ℚ) * (fact p : ℚ) := by
-      simp [fact]
-    rw [hfact1]
-    have h2p3_eq : ((2 * (p + 1) + 1 : ℕ) : ℚ) = m := by simp [m]; ring
-    have hexp : 2 * (p + 1) + 1 = 2 * p + 3 := by omega
-    rw [h2p3_eq, hexp]
-    have h1 : ((2 * p + 1 : ℕ) : ℚ) ^ (2 * p + 1) ≠ 0 := ne_of_gt (pow_pos h2p1_pos _)
-    have h2 : ((p + 1 : ℕ) : ℚ) ≠ 0 := ne_of_gt hp1_pos
-    field_simp [hfp_ne, h1, h2]
-  have hR : tubeSingleFactor (p + 2) / tubeSingleFactor (p + 1) =
-      (((2 * p + 5 : ℕ) : ℚ) ^ (2 * p + 5)) / (m ^ (2 * p + 3) * ((p + 2 : ℕ) : ℚ) ^ 2) := by
-    unfold tubeSingleFactor
-    have hfact2 : (fact (p + 2) : ℚ) = ((p + 2 : ℕ) : ℚ) * (fact (p + 1) : ℚ) := by
-      rw [fact, Nat.cast_mul]
-    rw [hfact2]
-    have hfp1_ne : (fact (p + 1) : ℚ) ≠ 0 := ne_of_gt (Nat.cast_pos.mpr (fact_pos (p + 1)))
-    have h2p3_eq : ((2 * (p + 1) + 1 : ℕ) : ℚ) = m := by simp [m]; ring
-    have h2p5_eq : ((2 * (p + 2) + 1 : ℕ) : ℚ) = ((2 * p + 5 : ℕ) : ℚ) := by push_cast; ring
-    have hexp1 : 2 * (p + 1) + 1 = 2 * p + 3 := by omega
-    have hexp2 : 2 * (p + 2) + 1 = 2 * p + 5 := by omega
-    rw [h2p3_eq, h2p5_eq, hexp1, hexp2]
-    have h1 : m ^ (2 * p + 3) ≠ 0 := ne_of_gt (pow_pos hm_pos _)
-    have h2 : ((p + 2 : ℕ) : ℚ) ≠ 0 := ne_of_gt hp2_pos
-    field_simp [hfp1_ne, h1, h2]
-  rw [hL, hR]
-  have hdenL_pos : (0 : ℚ) < ((2 * p + 1 : ℕ) : ℚ) ^ (2 * p + 1) * ((p + 1 : ℕ) : ℚ) ^ 2 :=
-    mul_pos (pow_pos h2p1_pos _) (pow_pos hp1_pos 2)
-  have hdenR_pos : (0 : ℚ) < m ^ (2 * p + 3) * ((p + 2 : ℕ) : ℚ) ^ 2 :=
-    mul_pos (pow_pos hm_pos _) (pow_pos hp2_pos 2)
-  rw [div_lt_div_iff₀ hdenL_pos hdenR_pos]
-  have hm_m2 : m - 2 = ((2 * p + 1 : ℕ) : ℚ) := by simp [m]; ring
-  have hm_p2 : m + 2 = ((2 * p + 5 : ℕ) : ℚ) := by simp [m]; ring
-  have hm_m1 : m - 1 = 2 * ((p + 1 : ℕ) : ℚ) := by simp [m]; ring
-  have hm_p1 : m + 1 = 2 * ((p + 2 : ℕ) : ℚ) := by simp [m]; ring
-  rw [hm_m2, hm_p2, hm_m1, hm_p1] at hmain_ineq
-  have hm_pow_pos : (0 : ℚ) < m ^ (4 * p + 6) := pow_pos hm_pos _
-  have hcross := mul_lt_mul_of_pos_right hmain_ineq hm_pow_pos
-  have hcancel :
-      (2 * ((p + 1 : ℕ) : ℚ)) ^ 2 *
-        (((2 * p + 1 : ℕ) : ℚ) ^ (2 * p + 1) * ((2 * p + 5 : ℕ) : ℚ) ^ (2 * p + 5) / m ^ (4 * p + 6)) *
-        m ^ (4 * p + 6) =
-      4 * (((2 * p + 5 : ℕ) : ℚ) ^ (2 * p + 5) *
-        (((2 * p + 1 : ℕ) : ℚ) ^ (2 * p + 1) * ((p + 1 : ℕ) : ℚ) ^ 2)) := by
-    have hne : m ^ (4 * p + 6) ≠ 0 := ne_of_gt hm_pow_pos
-    field_simp [hne]
-    ring
-  have hleft :
-      (2 * ((p + 2 : ℕ) : ℚ)) ^ 2 * m ^ (4 * p + 6) =
-      4 * (m ^ (2 * p + 3) * (m ^ (2 * p + 3) * ((p + 2 : ℕ) : ℚ) ^ 2)) := by
-    have hpow2 : m ^ (2 * p + 3) * m ^ (2 * p + 3) = m ^ (4 * p + 6) := by
-      rw [← pow_add]; congr 1; omega
-    calc
-      (2 * ((p + 2 : ℕ) : ℚ)) ^ 2 * m ^ (4 * p + 6)
-        = 4 * ((p + 2 : ℕ) : ℚ) ^ 2 * (m ^ (2 * p + 3) * m ^ (2 * p + 3)) := by
-            rw [hpow2]; ring
-      _ = 4 * (m ^ (2 * p + 3) * (m ^ (2 * p + 3) * ((p + 2 : ℕ) : ℚ) ^ 2)) := by ring
-  rw [hleft, hcancel] at hcross
-  exact lt_of_mul_lt_mul_left hcross (by norm_num)
+    rw [hratio]
+    have ha_pos : (0 : ℝ) < (2 * (k : ℝ) + 3) ^ (2 * k + 3) := by positivity
+    have hb_pos : (0 : ℝ) < (2 * (k : ℝ) + 1) ^ (2 * k + 1) * ((k : ℝ) + 1) ^ 2 := by positivity
+    rw [Real.log_div ha_pos.ne' hb_pos.ne',
+        Real.log_mul (by positivity) (by positivity),
+        Real.log_pow, Real.log_pow, Real.log_pow]
+    dsimp [g]
+    push_cast
+    ring_nf
+  have hlog_lt : Real.log ((tubeSingleFactor (p + 1) / tubeSingleFactor p : ℚ) : ℝ) <
+      Real.log ((tubeSingleFactor (p + 2) / tubeSingleFactor (p + 1) : ℚ) : ℝ) := by
+    rw [hlog_eq p, hlog_eq (p + 1)]
+    exact hlt_g
+  have hp1_pos : (0 : ℝ) < ((tubeSingleFactor (p + 1) / tubeSingleFactor p : ℚ) : ℝ) := by
+    exact_mod_cast div_pos (tubeSingleFactor_pos (p + 1)) (tubeSingleFactor_pos p)
+  have hp2_pos : (0 : ℝ) < ((tubeSingleFactor (p + 2) / tubeSingleFactor (p + 1) : ℚ) : ℝ) := by
+    exact_mod_cast div_pos (tubeSingleFactor_pos (p + 2)) (tubeSingleFactor_pos (p + 1))
+  exact_mod_cast (Real.log_lt_log_iff hp1_pos hp2_pos).mp hlog_lt
 
-/-! ## Part 4: Complete ordering of minimal tube areas and refutation of geodesic-sphere guess -/
-
-private lemma ratio_strict_mono :
-    ∀ {p r : ℕ}, p < r →
-      tubeSingleFactor (p + 1) / tubeSingleFactor p <
-        tubeSingleFactor (r + 1) / tubeSingleFactor r := by
-  intro p r hpr
-  induction r with
-  | zero => omega
-  | succ k ih =>
-    rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp hpr) with rfl | hlt
-    · exact tubeSingleFactor_log_convex p
-    · exact lt_trans (ih hlt) (tubeSingleFactor_log_convex k)
-
-private lemma tube_area_strict_step (p q : ℕ) (hpq : p + 1 < q) :
-    tubeMinAreaSqNorm (p + 1) (q - 1) < tubeMinAreaSqNorm p q := by
-  have hlt : p < q - 1 := by omega
-  have hrat := ratio_strict_mono hlt
-  have hq_eq : (q - 1) + 1 = q := by omega
-  rw [hq_eq] at hrat
-  have hfp : 0 < tubeSingleFactor p := tubeSingleFactor_pos p
-  have hfq1 : 0 < tubeSingleFactor (q - 1) := tubeSingleFactor_pos (q - 1)
-  unfold tubeMinAreaSqNorm
-  have h := (div_lt_div_iff₀ hfp hfq1).mp hrat
-  rwa [mul_comm (tubeSingleFactor q) (tubeSingleFactor p)] at h
-
-private lemma tube_area_strict_left :
-    ∀ {n p : ℕ}, p < n / 2 →
-      tubeMinAreaSqNorm (n / 2) (n - n / 2) < tubeMinAreaSqNorm p (n - p) := by
-  intro n p hlt
-  set d := n / 2 - p
-  have hp_eq : p + d = n / 2 := by omega
-  have hd : 1 ≤ d := by omega
-  clear_value d
-  induction d generalizing p with
-  | zero => omega
-  | succ k ih =>
-    rcases k with _ | k'
-    · have hp1 : p + 1 = n / 2 := by omega
-      have hstep : tubeMinAreaSqNorm (p + 1) (n - p - 1) < tubeMinAreaSqNorm p (n - p) :=
-        tube_area_strict_step p (n - p) (by omega)
-      have hsub : n - p - 1 = n - n / 2 := by omega
-      rwa [hp1, hsub] at hstep
-    · have hstep : tubeMinAreaSqNorm (p + 1) (n - p - 1) < tubeMinAreaSqNorm p (n - p) :=
-        tube_area_strict_step p (n - p) (by omega)
-      have hsub : n - p - 1 = n - (p + 1) := by omega
-      rw [hsub] at hstep
-      have hih := ih (p := p + 1) (by omega) (by omega) (by omega)
-      exact lt_trans hih hstep
-
-private lemma tube_area_symm (p q : ℕ) :
+lemma tubeMinAreaSqNorm_comm (p q : ℕ) :
     tubeMinAreaSqNorm p q = tubeMinAreaSqNorm q p := by
   unfold tubeMinAreaSqNorm
-  exact mul_comm _ _
+  ring
 
-private lemma tube_area_strict_min (n p : ℕ) (hpn : p ≤ n) (h1 : p ≠ n / 2) (h2 : p ≠ n - n / 2) :
-    tubeMinAreaSqNorm (n / 2) (n - n / 2) < tubeMinAreaSqNorm p (n - p) := by
-  by_cases hlt : p < n / 2
-  · exact tube_area_strict_left hlt
-  · have hgt : n - p < n / 2 := by omega
-    have hleft := tube_area_strict_left hgt
-    have hsub : n - (n - p) = p := by omega
-    rw [hsub, tube_area_symm (n - p) p] at hleft
-    exact hleft
+lemma tubeMinAreaSqNorm_step_lt (p q : ℕ) (hpq : p + 1 < q) :
+    tubeMinAreaSqNorm (p + 1) (q - 1) < tubeMinAreaSqNorm p q := by
+  obtain ⟨k, rfl⟩ : ∃ k, q = k + 1 := ⟨q - 1, by omega⟩
+  have hpk : p < k := by omega
+  have hratio_mono : StrictMono (fun i : ℕ => tubeSingleFactor (i + 1) / tubeSingleFactor i) :=
+    strictMono_nat_of_lt_succ tubeSingleFactor_ratio_strictMono
+  have hlt := hratio_mono hpk
+  have hp_pos : 0 < tubeSingleFactor p := tubeSingleFactor_pos p
+  have hk_pos : 0 < tubeSingleFactor k := tubeSingleFactor_pos k
+  simp only at hlt
+  rw [div_lt_div_iff₀ hp_pos hk_pos] at hlt
+  simp only [tubeMinAreaSqNorm, Nat.add_sub_cancel]
+  linarith
 
-private lemma tube_area_le_min (n p : ℕ) (hpn : p ≤ n) :
+lemma tubeMinAreaSqNorm_le_of_le_half (n p : ℕ) (hpn : p ≤ n / 2) :
     tubeMinAreaSqNorm (n / 2) (n - n / 2) ≤ tubeMinAreaSqNorm p (n - p) := by
-  by_cases h1 : p = n / 2
-  · subst h1; exact le_rfl
-  · by_cases h2 : p = n - n / 2
-    · rw [h2]
-      have hsub : n - (n - n / 2) = n / 2 := by omega
-      rw [hsub, tube_area_symm]
-    · exact le_of_lt (tube_area_strict_min n p hpn h1 h2)
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hpn
+  induction d generalizing p with
+  | zero =>
+    have : p = n / 2 := by omega
+    subst this
+    exact le_rfl
+  | succ d ih =>
+    have hp1 : p + 1 ≤ n / 2 := by omega
+    have hstep : tubeMinAreaSqNorm (p + 1) (n - (p + 1)) < tubeMinAreaSqNorm p (n - p) := by
+      have hlt := tubeMinAreaSqNorm_step_lt p (n - p) (by omega)
+      rwa [show n - p - 1 = n - (p + 1) by omega] at hlt
+    exact le_trans (ih (p + 1) hp1 (by omega)) (le_of_lt hstep)
 
-private lemma tube_area_strict_below_sphere_left :
-    ∀ {n p : ℕ}, 2 ≤ n → 1 ≤ p → p ≤ n / 2 →
-      tubeMinAreaSqNorm p (n - p) < tubeMinAreaSqNorm 0 n := by
-  intro n p hn hp1 hple
-  induction p with
-  | zero => omega
-  | succ k ih =>
-    rcases k with _ | k'
-    · have hstep := tube_area_strict_step 0 n (by omega)
-      simpa using hstep
-    · have hstep : tubeMinAreaSqNorm (k' + 2) (n - (k' + 1) - 1) <
-          tubeMinAreaSqNorm (k' + 1) (n - (k' + 1)) :=
-        tube_area_strict_step (k' + 1) (n - (k' + 1)) (by omega)
-      have hsub : n - (k' + 1) - 1 = n - (k' + 2) := by omega
-      rw [hsub] at hstep
-      exact lt_trans hstep (ih (by omega) (by omega))
+lemma tubeMinAreaSqNorm_lt_of_lt_half (n p : ℕ) (hpn : p < n / 2) :
+    tubeMinAreaSqNorm (n / 2) (n - n / 2) < tubeMinAreaSqNorm p (n - p) := by
+  have hle := tubeMinAreaSqNorm_le_of_le_half n (p + 1) hpn
+  have hstep : tubeMinAreaSqNorm (p + 1) (n - (p + 1)) < tubeMinAreaSqNorm p (n - p) := by
+    have hlt := tubeMinAreaSqNorm_step_lt p (n - p) (by omega)
+    rwa [show n - p - 1 = n - (p + 1) by omega] at hlt
+  exact lt_of_le_of_lt hle hstep
 
-private lemma tube_area_strict_below_sphere (n p : ℕ) (hn : 2 ≤ n) (hp1 : 1 ≤ p) (hpn : p < n) :
+lemma tubeMinAreaSqNorm_min_le (n p : ℕ) (hpn : p ≤ n) :
+    tubeMinAreaSqNorm (n / 2) (n - n / 2) ≤ tubeMinAreaSqNorm p (n - p) := by
+  by_cases h : p ≤ n / 2
+  · exact tubeMinAreaSqNorm_le_of_le_half n p h
+  · have hnp : n - p ≤ n / 2 := by omega
+    rw [tubeMinAreaSqNorm_comm p (n - p)]
+    have := tubeMinAreaSqNorm_le_of_le_half n (n - p) hnp
+    rwa [Nat.sub_sub_self hpn] at this
+
+lemma tubeMinAreaSqNorm_min_lt (n p : ℕ) (hpn : p ≤ n) (hne1 : p ≠ n / 2)
+    (hne2 : p ≠ n - n / 2) :
+    tubeMinAreaSqNorm (n / 2) (n - n / 2) < tubeMinAreaSqNorm p (n - p) := by
+  by_cases h : p < n / 2
+  · exact tubeMinAreaSqNorm_lt_of_lt_half n p h
+  · have hnp : n - p < n / 2 := by omega
+    rw [tubeMinAreaSqNorm_comm p (n - p)]
+    have := tubeMinAreaSqNorm_lt_of_lt_half n (n - p) hnp
+    rwa [Nat.sub_sub_self hpn] at this
+
+lemma tubeMinAreaSqNorm_interior_lt_sphere (n p : ℕ) (hn : 2 ≤ n) (hp1 : 1 ≤ p)
+    (hpn : p < n) :
     tubeMinAreaSqNorm p (n - p) < tubeMinAreaSqNorm 0 n := by
-  by_cases hle : p ≤ n / 2
-  · exact tube_area_strict_below_sphere_left hn hp1 hle
-  · have hle' : n - p ≤ n / 2 := by omega
-    have hlt := tube_area_strict_below_sphere_left hn (by omega) hle'
-    have hsub : n - (n - p) = p := by omega
-    rw [hsub, tube_area_symm (n - p) p] at hlt
-    exact hlt
+  have h1_lt_0 : tubeMinAreaSqNorm 1 (n - 1) < tubeMinAreaSqNorm 0 n :=
+    tubeMinAreaSqNorm_step_lt 0 n (by omega)
+  have hle_1 : ∀ k : ℕ, 1 ≤ k → k ≤ n / 2 →
+      tubeMinAreaSqNorm k (n - k) ≤ tubeMinAreaSqNorm 1 (n - 1) := by
+    intro k hk1 hkn
+    obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk1
+    induction d generalizing k with
+    | zero =>
+      have : k = 1 := by omega
+      subst this
+      exact le_rfl
+    | succ d ih =>
+      have hk_gt : 1 ≤ k - 1 := by omega
+      have hstep : tubeMinAreaSqNorm k (n - k) < tubeMinAreaSqNorm (k - 1) (n - (k - 1)) := by
+        have hlt := tubeMinAreaSqNorm_step_lt (k - 1) (n - (k - 1)) (by omega)
+        rwa [show k - 1 + 1 = k by omega, show n - (k - 1) - 1 = n - k by omega] at hlt
+      exact le_trans (le_of_lt hstep) (ih (k - 1) hk_gt (by omega) (by omega))
+  by_cases h : p ≤ n / 2
+  · exact lt_of_le_of_lt (hle_1 p hp1 h) h1_lt_0
+  · have hnp1 : 1 ≤ n - p := by omega
+    have hnp2 : n - p ≤ n / 2 := by omega
+    rw [tubeMinAreaSqNorm_comm p (n - p)]
+    have heq : n - (n - p) = p := by omega
+    have := hle_1 (n - p) hnp1 hnp2
+    rw [heq] at this
+    exact lt_of_le_of_lt this h1_lt_0
 
-private lemma cp3_explicit_counterexample :
-    tubeMinAreaSqNorm 1 1 = 729 ∧ tubeMinAreaSqNorm 0 2 = 3125 / 4 ∧
-      tubeMinAreaSqNorm 1 1 < tubeMinAreaSqNorm 0 2 := by
-  have h11 : tubeMinAreaSqNorm 1 1 = 729 := by
-    simp [tubeMinAreaSqNorm, tubeSingleFactor, fact]
-    norm_num
-  have h02 : tubeMinAreaSqNorm 0 2 = 3125 / 4 := by
-    simp [tubeMinAreaSqNorm, tubeSingleFactor, fact]
-    norm_num
-  refine ⟨h11, h02, ?_⟩
-  rw [h11, h02]
-  norm_num
-
-end OMA.P_mo_136570
+end OMA_mo_136570_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_136570.main := by
-  refine ⟨OMA.P_mo_136570.part1_minimal_radius_and_area,
-    OMA.P_mo_136570.part2_shape_and_jacobi, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro p q
+    exact ⟨OMA_mo_136570_Helpers.minTubeCosSq_pos p q,
+      OMA_mo_136570_Helpers.minTubeCosSq_lt_one p q,
+      OMA_mo_136570_Helpers.tubeMeanCurvNum_eq_zero_iff p q,
+      OMA_mo_136570_Helpers.geodesic_tanSq q,
+      OMA_mo_136570_Helpers.tubeAreaSqFactor_strict_max p q⟩
+  · intro p q
+    have hA := OMA_mo_136570_Helpers.tubeShapeNormSq_min p q
+    refine ⟨hA, ?_, ?_⟩
+    · rw [hA]
+      unfold OMA.S_mo_136570.cpRicciNormal
+      push_cast
+      ring
+    · rw [hA]
+      unfold OMA.S_mo_136570.cpRicciNormal OMA.S_mo_136570.minSphereLambda1
+      push_cast
+      ring
   · intro p
-    exact ⟨OMA.P_mo_136570.tubeSingleFactor_pos p,
-      OMA.P_mo_136570.tubeSingleFactor_log_convex p⟩
-  · exact ⟨OMA.P_mo_136570.tube_area_symm,
-      OMA.P_mo_136570.tube_area_strict_step,
-      OMA.P_mo_136570.tube_area_le_min,
-      OMA.P_mo_136570.tube_area_strict_min,
-      OMA.P_mo_136570.tube_area_strict_below_sphere,
-      OMA.P_mo_136570.cp3_explicit_counterexample⟩
+    exact ⟨OMA_mo_136570_Helpers.tubeSingleFactor_pos p,
+      OMA_mo_136570_Helpers.tubeSingleFactor_ratio_strictMono p⟩
+  · refine ⟨OMA_mo_136570_Helpers.tubeMinAreaSqNorm_comm,
+      OMA_mo_136570_Helpers.tubeMinAreaSqNorm_step_lt,
+      OMA_mo_136570_Helpers.tubeMinAreaSqNorm_min_le,
+      OMA_mo_136570_Helpers.tubeMinAreaSqNorm_min_lt,
+      OMA_mo_136570_Helpers.tubeMinAreaSqNorm_interior_lt_sphere,
+      ?_⟩
+    refine ⟨?_, ?_, ?_⟩ <;>
+      norm_num [OMA.S_mo_136570.tubeMinAreaSqNorm, OMA.S_mo_136570.tubeSingleFactor,
+        OMA.S_mo_136570.fact]
