@@ -7,23 +7,20 @@ private abbrev V := ZFSet.{u}
 private def tag (a : V) := ZFSet.pair ∅ a
 private def edge (a b : V) := ∃ s, b = tag s ∧ a ∈ s
 private theorem tagged (s : V) : IsSet edge (tag ∅) (tag s) := by
-  classical
   by_cases h : ∃ a, a ∈ s
-  · obtain ⟨a,ha⟩ := h
-    exact Or.inr ⟨a,s,rfl,ha⟩
+  · tauto
   · exact Or.inl (congrArg tag (ZFSet.ext fun a => by simp [show a ∉ s from fun ha => h ⟨a,ha⟩]))
 private theorem untag {x : V} (h : IsSet edge (tag ∅) x) : ∃ s, x = tag s := by
   rcases h with h | ⟨_,s,h,_⟩
-  · exact ⟨_,h⟩
-  · exact ⟨_,h⟩
+  · grind
+  · grind
 private theorem ed (a s : V) : edge a (tag s) ↔ a ∈ s := by
   constructor
   · rintro ⟨t,h,ht⟩
     simpa [(ZFSet.pair_inj.mp h).2] using ht
-  · exact fun h => ⟨_,rfl,h⟩
+  · tauto
 
 theorem OMA.solution : type_of% @OMA.S_mo_366014.main := by
-  classical
   refine ⟨V,edge,tag ∅,ZFSet.pair {∅},?_,?_,?_,?_,?_,?_,?_⟩
   · apply Subrelation.wf _ ZFSet.mem_wf.transGen
     rintro a b ⟨s,rfl,ha⟩
@@ -49,5 +46,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_366014.main := by
     have hh := (ZFSet.pair_inj.mp hs).1
     have hm : (∅ : V) ∈ ({∅} : V) := ZFSet.mem_singleton.mpr rfl
     rw [hh] at hm
-    exact ZFSet.notMem_empty _ hm
-  · exact fun _ _ _ _ h => (ZFSet.pair_inj.mp h).2
+    simp_all
+  · simp

@@ -13,8 +13,6 @@ Only the definition of the derangement numbers and the signed period from reduct
 `R1` are used.
 -/
 
-namespace Rivet
-
 open NumberTheorySymbols
 
 /-- The Jacobi symbol of a square is `0` or `1`, never `-1`. -/
@@ -28,10 +26,8 @@ theorem jacobi_sq_ne_neg_one (x : ℤ) (d : ℕ) : jacobiSym (x ^ 2) d ≠ -1 :=
       rw [hz]
       decide
 
-/-- `-D r` is a square modulo every divisor of `n - r`. -/
-theorem rivet {n a r d : ℕ} (hn : 10000 < n) (he : Even n) (hr : Odd r) (hrn : 2 * r < n)
-    (heq : numDerangements n = a ^ 2) (hd : d ∣ n - r) :
-    jacobiSym (-(numDerangements r : ℤ)) d ≠ -1 := by
+theorem OMA.solution : OMA.R_oeis_a000166_R1_H2_R3.H2 := by
+  intro n a hn he heq r hr hrn d hd
   rcases eq_or_ne d 0 with rfl | hd0
   · simp
   have hper : ((numDerangements n : ℤ)) ≡ (-(numDerangements r : ℤ)) [ZMOD ((n - r : ℕ) : ℤ)] := by
@@ -47,12 +43,7 @@ theorem rivet {n a r d : ℕ} (hn : 10000 < n) (he : Even n) (hr : Odd r) (hrn :
     push_cast
     ring
   rw [hcast] at hper
-  obtain ⟨k, hk⟩ := hd
-  have hdvd : (d : ℤ) ∣ ((n - r : ℕ) : ℤ) := by
-    refine ⟨(k : ℤ), ?_⟩
-    rw [hk]
-    push_cast
-    ring
+  have hdvd : (d : ℤ) ∣ ((n - r : ℕ) : ℤ) := by exact_mod_cast hd
   have hmod : (a : ℤ) ^ 2 % (d : ℤ) = (-(numDerangements r : ℤ)) % (d : ℤ) :=
     Int.ModEq.of_dvd hdvd hper
   have hjd : jacobiSym ((a : ℤ) ^ 2) d = jacobiSym (-(numDerangements r : ℤ)) d := by
@@ -60,9 +51,3 @@ theorem rivet {n a r d : ℕ} (hn : 10000 < n) (he : Even n) (hr : Odd r) (hrn :
     simpa using hmod
   rw [← hjd]
   exact jacobi_sq_ne_neg_one (a : ℤ) d
-
-end Rivet
-
-theorem OMA.solution : OMA.R_oeis_a000166_R1_H2_R3.H2 := by
-  intro n a hn he heq r hr hrn d hd
-  exact Rivet.rivet hn he hr hrn heq hd
