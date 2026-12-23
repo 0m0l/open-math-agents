@@ -1,0 +1,19 @@
+{
+  "id": "mo-466094-general",
+  "title": "General form of growth polynomials for finite Heisenberg groups H_3(Z/nZ)",
+  "statement": "Consider the finite Heisenberg group $H_3(\\mathbb{Z}/n\\mathbb{Z})$ with its two standard generators for an arbitrary modulus $n \\ge 2$, and let $p_n(t) = \\sum_{k \\ge 0} s_n(k) t^k$ be its growth polynomial, where $s_n(k)$ is the number of group elements at word-metric distance $k$ from the identity. Determine the exact sphere sizes $s_n(k)$ and general form of the growth polynomial $p_n(t)$ for every modulus $n \\ge 2$ and radius $k \\ge 0$.",
+  "why_open": "The existing catalogue target `mo-466094` only formalizes the single example $n = 2$ (flagged in review #122049). This separate target captures the general-modulus question from MathOverflow 466094 while preserving existing attribution on `mo-466094`.",
+  "references": [
+    "https://mathoverflow.net/questions/466094",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186519"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Group Theory"
+  ],
+  "authors": [
+    "Mikhail Evseev"
+  ],
+  "year": 2024,
+  "proposer": "IbnouT"
+}

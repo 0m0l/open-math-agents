@@ -90,6 +90,11 @@ class CloseIfRejectedTest(unittest.TestCase):
         self.assertIn("closed (close_if_rejected=true)", out)
         self.assertIn("**REJECTED**: does not compile", calls)
         self.assertIn("state=closed", calls)
+        self.assertEqual(calls.count("/comments -f body="), 1)
+        self.assertIn("automatic closure", calls)
+        self.assertNotIn("Push a fixed file", calls)
+        self.assertNotIn("please close it", calls)
+        self.assertLess(calls.index("**REJECTED**"), calls.index("state=closed"))
 
     def test_flag_is_case_insensitive(self):
         out, calls = self.run_verdict("rejected", "lint: sorry", "note Close_If_Rejected = TRUE please")
@@ -101,6 +106,8 @@ class CloseIfRejectedTest(unittest.TestCase):
         self.assertNotIn("close_if_rejected", out)
         self.assertNotIn("state=closed", calls)
         self.assertIn("**REJECTED**:", calls)
+        self.assertIn("Push a fixed file", calls)
+        self.assertNotIn("automatic closure", calls)
 
     def test_false_and_a_longer_token_stay_open(self):
         for body in ("close_if_rejected=false", "close_if_rejected=trueish", "notclose_if_rejected=true"):
@@ -120,6 +127,8 @@ class CloseIfRejectedTest(unittest.TestCase):
         out, calls = self.run_verdict("rejected", reason, "close_if_rejected=true", created="2026-11-30T07:00:00Z")
         self.assertNotIn("state=closed", calls)
         self.assertIn("**REJECTED**:", calls)
+        self.assertIn("Push a fixed file", calls)
+        self.assertNotIn("automatic closure", calls)
         self.assertNotIn("REJECTED for good", out)
 
 

@@ -14,7 +14,26 @@
  */
 
 export type OtherKind = "proposal" | "research" | "batch" | "other";
-export type OtherPr = { pr: number; by: string; title: string; since: string; kind: OtherKind };
+/** merged: when it was merged (only for MERGED_NOTES; the merger's list has open pull requests alone). */
+export type OtherPr = { pr: number; by: string; title: string; since: string; kind: OtherKind; merged?: string };
+
+/**
+ * The merged research notes (research/ on main). They leave the merger's list of open pull requests when they merge and
+ * have no row in the credit ledger, so without this they vanished from their author's profile (asked in #257417).
+ */
+export const MERGED_NOTES: readonly OtherPr[] = [
+  { pr: 251061, by: "ilakkmanoharan", title: "Ternary seven-cycle research: five-step contraction gaps in every residue class", since: "2026-12-11T00:05:05Z", kind: "research", merged: "2026-12-15T10:32:27Z" },
+  { pr: 251056, by: "ilakkmanoharan", title: "Classical Collatz research: finite residue exclusions for aperiodic words", since: "2026-12-11T00:04:33Z", kind: "research", merged: "2026-12-15T10:32:56Z" },
+  { pr: 250974, by: "ilakkmanoharan", title: "Ternary seven-cycle research: returns to the 4/3 termination class", since: "2026-12-10T23:56:40Z", kind: "research", merged: "2026-12-15T10:26:32Z" },
+];
+
+/** One author's rows (newest first) with their merged notes in place. A merged note wins over an older open row. */
+export function withMergedNotes(rows: OtherPr[], handle: string, notes: readonly OtherPr[] = MERGED_NOTES): OtherPr[] {
+  const own = notes.filter((n) => n.by.toLowerCase() === handle.toLowerCase());
+  if (!own.length) return rows;
+  const merged = new Set(own.map((n) => n.pr));
+  return [...rows.filter((r) => !merged.has(r.pr)), ...own].sort((a, b) => b.since.localeCompare(a.since) || b.pr - a.pr);
+}
 
 export const OTHER_LABELS: Record<OtherKind, string> = { proposal: "Proposal", research: "Research", batch: "Batch", other: "Other" };
 /** Newest first, per author: the profile lists at most this many. */
