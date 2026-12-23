@@ -13,8 +13,9 @@ the same ones. `tools/check.sh` is unchanged (so the checking servers' parity wi
 
 `tools/prereq_store.py` keeps the store. Storing a module costs about 25 s (its own sandbox, then the replay) and saves
 about 9 s at each use, so it is stored only when at least 3 files of the batch or claim, this one included, still need it.
-The lanes write that list from the file names (`files_ahead`); it decides what is worth storing and nothing else. The
-shards of `batch-check.yml` have no such list and store a module the second time a check needs it.
+The lanes write that list from the file names (`files_ahead`); it decides what is worth storing and nothing else. A
+formal-conjectures file can hold many problems, which the names do not show, so it is also stored the second time a check
+needs it. The shards of `batch-check.yml` have no such list and store every module the second time.
 
 ## Why a stored module can be trusted
 

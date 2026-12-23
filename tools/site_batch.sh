@@ -2790,7 +2790,7 @@ check_fresh() { rm -f "$BC/v.$1.json"; [[ ! -e $BC/v.$1.json ]] || die "cannot r
 files_ahead() {  # $1 index
   local j
   for (( j = 0; j < N; j++ )); do
-    [[ -z ${VERDICT[$j]:-} ]] || continue
+    [[ -z ${VERDICT[$j]:-} && -z ${WAIT[$j]:-} ]] || continue   # (WAIT: not checked in this claim)
     if [[ ${KIND[$j]} == "${KIND[$1]}" ]]; then (( j >= $1 )) || continue
     elif [[ ${KIND[$1]} == proofs || ${KIND[$j]} == statements ]]; then continue; fi   # (statements, reductions, proofs)
     printf '%s\n' "${PATHS[$j]}"

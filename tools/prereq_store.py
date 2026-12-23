@@ -5,12 +5,14 @@ A proof of a step imports a chain of merged statements and reductions, and a pro
 file. Every check compiles that chain again, although main holds the same bytes as last time. This keeps the compiled
 files of each such module in a store on the runner, and hands them to the next check that needs exactly them.
 
-  prereq_store.py overlay WORK STORE [--seconds N] [-- PREFIX...]
+  prereq_store.py overlay WORK STORE [--seconds N] [--ahead FILE] [-- PREFIX...]
       WORK is a prepared check (tools/batch_check.sh prepare: root/, lint.json). Compiles what the store lacks, each
       module in its own sandbox, then writes WORK/reuse/build: formal-conjectures' prebuilt libraries plus the compiled
       prerequisites. The check mounts that read-only in place of the template's .lake/build. Prints one JSON line.
-      A module is compiled for the store the second time a check needs it: most are never needed twice, and storing one
-      costs more than compiling it once (a sandbox, Lake's start and the kernel replay).
+      Storing a module costs more than compiling it once (a sandbox, Lake's start and the kernel replay), and most are
+      never needed again. FILE names the files the job still has to check, this one included: a statement or reduction
+      is stored when at least WORTH_STORING of them need it. Without FILE, and for a formal-conjectures problem, which
+      names do not map to files, also the second time a check needs it.
       Exit 0: something can be reused; 1: nothing can (the check runs as it always did). PREFIX: put before each
       sandbox's command (the memory cap).
   prereq_store.py harvest MODULE BUILD OUT      inside the build sandbox (tools/prereq_build.sh)
@@ -428,11 +430,11 @@ def overlay(work, store_path, seconds, prefix, ahead=None):
             try:
                 found = store.read(module, info["key"])
                 built = False
-                if not found and coming is not None and coming[module] < WORTH_STORING:
-                    result["why"] = "too few files left that need it"
-                    continue
-                if not found and coming is None and not before:
-                    result["why"] = "needed for the first time"
+                # (a formal-conjectures file can hold many problems, which their names do not show: stored the second
+                # time too)
+                by_name = coming is not None and module in chain.sources
+                if not found and not (coming is not None and coming[module] >= WORTH_STORING) and (by_name or not before):
+                    result["why"] = "too few files left that need it" if by_name else "needed for the first time"
                     continue
                 if not found:
                     found, built = store.fill(module, chain)

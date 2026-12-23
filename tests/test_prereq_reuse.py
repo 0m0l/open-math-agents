@@ -323,6 +323,12 @@ class Store(Base):
         built.write_text("prebuilt")
         self.assertEqual(self.overlay(*names)["modules"], 0)
 
+    def test_a_formal_conjectures_problem_is_stored_the_second_time_whatever_the_list_says(self):
+        (self.fc / "FormalConjectures/Wikipedia/12.lean").write_text("module\n\npublic import FormalConjecturesUtil\n")
+        (self.t / "ahead").write_text("proofs/another.name.lean\n")
+        problem, listed = ("proofs/A.b.lean", "FormalConjectures.Wikipedia.«12»"), dict(prefix=("--ahead", self.t / "ahead"))
+        self.assertEqual([self.got(self.overlay(*problem, **listed)) for _ in range(3)], [(0, 0), (0, 1), (1, 0)])
+
     def test_two_lanes_compile_a_module_once(self):
         self.overlay()
         works = [self.work() for _ in range(4)]
@@ -358,7 +364,7 @@ set -uo pipefail
 source <(sed '/^case "\$CMD" in/,$d' "$REPO/tools/batch_check.sh")
 memory_cap() { CAP=(${CAPS:-}); }
 remote_check() { return 1; }
-python3() { [[ $* == *--seconds\ ${FILL:-200}* ]] || return 1; sleep "${SPENT:-0}"; echo '{"reused": 1}'; mkdir -p "$W/reuse/build"; return "${NOTHING:-0}"; }
+python3() { echo "$*" > "$T/store-args"; [[ $* == *--seconds\ ${FILL:-200}* ]] || return 1; sleep "${SPENT:-0}"; echo '{"reused": 1}'; mkdir -p "$W/reuse/build"; return "${NOTHING:-0}"; }
 # each check: <R with reuse, F in full><verdict given>; the script's line n is "verdict|reason|seconds"
 lean_check() {
   local kind=F v r s; [[ -z ${REUSE_BUILD:-} ]] || kind=R
@@ -447,6 +453,12 @@ class Policy(unittest.TestCase):
     def test_a_small_lane_compiles_nothing_for_the_store(self):
         self.assertEqual(self.check(MODE="require-cap", FILL="0", CAPS="x"), "R accepted:ok times of R")
 
+    def test_the_list_of_files_to_come_reaches_the_store(self):
+        self.check(OMA_PREREQ_AHEAD="/some/list")
+        self.assertIn(" --ahead /some/list --", (self.t / "store-args").read_text())
+        self.check()
+        self.assertNotIn("--ahead", (self.t / "store-args").read_text())
+
     def test_an_odd_audit_share(self):
         for share in ("08", "x", ""):
             self.assertEqual(self.check(audit=share).split()[1], "accepted:ok")
@@ -516,6 +528,32 @@ for i in 1 2 5 0 3; do echo $(files_ahead $i); done"""
             self.assertEqual(out.splitlines(), [
                 "proofs/a statements/b reductions/c proofs/d reductions/f", "proofs/a reductions/c proofs/d reductions/f",
                 "proofs/a proofs/d reductions/f", "proofs/a proofs/d", "proofs/d"])
+
+    def test_a_lane_hands_its_list_to_a_check_that_may_reuse(self):
+        for name in ("batch_pr.sh", "site_batch.sh"):
+            text = (REPO / "tools" / name).read_text()
+            bodies = "\n".join(re.search(rf"^{f}\(\) \{{.*?^\}}", text, re.M | re.S)[0]
+                               for f in ("files_ahead", "check_one"))
+            for reuse, alone, want in (("1", "", "1 proofs/a.lean proofs/b.lean"), ("0", "", "0 none"),
+                                       ("1", "alone", "0 none")):
+                with tempfile.TemporaryDirectory() as t:
+                    (Path(t) / "check").write_text(
+                        'echo "{\\"got\\": \\"$OMA_PREREQ_REUSE $(cat "$OMA_PREREQ_AHEAD" 2>/dev/null || echo none)\\"}" | tr "\\n" " "\n')
+                    script = f"""{bodies}
+with_files() {{ echo tree; }}; alone_mem() {{ :; }}; G=(echo); NOLOCAL=0; PR=1; WS=/; CHECK=$BC/check; N=3
+PATHS=(proofs/a.lean proofs/b.lean proofs/c.lean); KIND=(proofs proofs proofs); VERDICT=("" "" accepted); SEQ=(1 2 3)
+check_one 0 tip {alone}; cat "$BC/v.0.json" """
+                    out = subprocess.run(["bash", "-uo", "pipefail", "-c", script], stdout=subprocess.PIPE, text=True,
+                                         env={**os.environ, "BC": t, "OMA_PREREQ_REUSE": reuse}).stdout
+                self.assertEqual(json.loads(out)["got"].split(), want.split(), (name, reuse, alone))
+
+    def test_the_site_lane_leaves_out_files_that_wait(self):
+        text = (REPO / "tools/site_batch.sh").read_text()
+        body = re.search(r"^files_ahead\(\) \{.*?^\}", text, re.M | re.S)[0]
+        out = subprocess.run(["bash", "-uc", f"""{body}
+PATHS=(a b c); KIND=(proofs proofs proofs); VERDICT=("" "" ""); declare -A WAIT=([1]=1); N=3; files_ahead 0"""],
+                             stdout=subprocess.PIPE, text=True, check=True).stdout
+        self.assertEqual(out.split(), ["a", "c"])
 
     def test_the_build_uses_check_shs_own_library_settings(self):
         text = subprocess.run(["sed", "-n", r"/^configure_library() {$/,/^}$/p", REPO / "tools/check.sh"],
