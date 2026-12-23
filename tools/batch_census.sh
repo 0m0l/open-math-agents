@@ -13,7 +13,7 @@
 #                   Newly seen runs count only if their verdict can still reach the pull request (see REJ_FROM).
 #   verdicts.jsonl  the batch verdicts of the last 3 hours, which the shards publish again (so a merger that was away
 #                   finds them even though this run's artifacts replace the previous run's)
-#   tried.tsv, round-at, round-next  what earlier rounds took, when, and where the next scan resumes (carried from
+#   tried.tsv, round-at, kinds.tsv, merge-heads.tsv  what earlier rounds took, when, and what pull requests hold (carried from
 #                   the previous census; .github/batch_round.py runs next and adds this run's round.tsv)
 #   cursor          the last covered scan boundary
 #   rejection-gaps.tsv  unreadable intervals (status, start, end). When present, the positive history is stored
@@ -66,7 +66,12 @@ newest() {  # $1 artifact name, $2 directory: 0 read, 1 failed, 2 no trusted art
         continue
       fi
       rm -rf "$2"; mkdir -p "$2"
-      timeout 120 gh api "repos/$REPO/actions/artifacts/$AID/zip" > "$2/a.zip" && (cd "$2" && unzip -o -q a.zip) && { echo "$1: run $RID"; return 0; }
+      for TRY in 1 2 3; do
+        timeout 120 gh api "repos/$REPO/actions/artifacts/$AID/zip" > "$2/a.zip" && (cd "$2" && unzip -o -q a.zip) && { echo "$1: run $RID"; return 0; }
+        # A strict round needs every one of some 97 artifacts: one failed download is asked again, within the budget.
+        [[ $STRICT == 1 ]] && (( TRY < 3 && $(date -u +%s) < ARTIFACT_DEADLINE )) || break
+        sleep $(( ${CENSUS_RETRY_PAUSE:-10} * TRY ))
+      done
       [[ $STRICT != 1 ]] || return 1   # never substitute an older artifact for an unreadable newest one
     done <<< "$A"
     # Newest-first listings of retired shards can contain hundreds of expired pages.
@@ -130,11 +135,7 @@ if newest bcensus "$T/prev"; then
   valid_history "$T/prev" || prev_ok=0
   cat "$T/prev/done.tsv" >> "$T/done.tsv" 2>/dev/null || prev_ok=0
   cat "$T/prev/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null || prev_ok=0
-  for F in tried.tsv round-at; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || prev_ok=0; done
-  if [[ $STRICT == 1 ]]; then
-    rm -f "$OUT/round-next"
-    [[ ! -e "$T/prev/round-next" ]] || cp "$T/prev/round-next" "$OUT/round-next" || prev_ok=0
-  fi
+  for F in tried.tsv round-at kinds.tsv merge-heads.tsv; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || prev_ok=0; done
   if ! read_rejection_checkpoint; then
     prev_ok=0
     echo "census: unusable rejection checkpoint; scanning from the start" >&2
