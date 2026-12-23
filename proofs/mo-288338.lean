@@ -1,141 +1,133 @@
 import OMAStatements.S_mo_288338
-import Mathlib.Tactic.Abel
-import Mathlib.Algebra.Group.MinimalAxioms
-import Mathlib.Data.Fintype.Pi
+import Mathlib
 
-namespace OMA.P_mo_288338
+-- Problem: mo-288338
+-- Upstream: https://mathoverflow.net/questions/288338
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 open OMA.S_mo_288338
+namespace OMA.Aux_mo_288338
 
-def acg (V : F2Space) : AddCommGroup V.Carrier :=
-  letI : Zero V.Carrier := ⟨V.zero⟩
-  letI : Add V.Carrier := ⟨V.add⟩
-  letI : Neg V.Carrier := ⟨id⟩
-  { AddGroup.ofLeftAxioms V.add_assoc V.zero_add V.add_self with add_comm := V.add_comm }
+theorem prod4 (x y : Fin 4 → Bool) :
+    extMul (rybaMul d8System d8DirectLam) x y = fun _ => d8System.form.B x y := by
+  have ht : rybaMul d8System d8DirectLam =
+      fun i j => fun _ : Fin 4 => decide (i.val % 2 ≠ j.val % 2) := by
+    funext i j k
+    fin_cases i <;> fin_cases j <;> fin_cases k <;> rfl
+  rw [ht]
+  funext k
+  have h : ∀ (k : Fin 4) (a b c d e f g h : Bool),
+      extMul (fun i j => fun _ : Fin 4 => decide (i.val % 2 ≠ j.val % 2))
+        ![a,b,c,d] ![e,f,g,h] k = d8System.form.B ![a,b,c,d] ![e,f,g,h] := by
+    decide +kernel
+  have rep (v : Fin 4 → Bool) : v = ![v 0,v 1,v 2,v 3] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [rep x, rep y]
+  exact h k _ _ _ _ _ _ _ _
+theorem prod3 (x y : Fin 3 → Bool) :
+    extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3))) x y = fun _ => s3System.form.B x y := by
+  have ht : rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3)) =
+      fun i j => fun _ : Fin 3 => decide (i ≠ j) := by
+    funext i j k
+    fin_cases i <;> fin_cases j <;> fin_cases k <;> rfl
+  rw [ht]
+  funext k
+  have h : ∀ (k : Fin 3) (a b c e f g : Bool),
+      extMul (fun i j => fun _ : Fin 3 => decide (i ≠ j))
+        ![a,b,c] ![e,f,g] k = s3System.form.B ![a,b,c] ![e,f,g] := by
+    decide +kernel
+  have rep (v : Fin 3 → Bool) : v = ![v 0,v 1,v 2] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [rep x, rep y]
+  exact h k _ _ _ _ _ _
 
-lemma kswap {G : Type} [AddCommGroup G] (h2 : ∀ x : G, x + x = 0) (X L Y L' : G) :
-    X + L = Y + L' ↔ L + L' = X + Y := by
-  have hn : ∀ x : G, -x = x := fun x => neg_eq_of_add_eq_zero_right (h2 x)
-  rw [← sub_eq_zero, ← sub_eq_zero (a := L + L'), sub_eq_add_neg, sub_eq_add_neg, hn, hn]
-  constructor <;> intro h <;> refine Eq.trans ?_ h <;> abel
+theorem az (V : F2Space) (x : V.Carrier) : V.add x V.zero = x := by
+  rw [V.add_comm, V.zero_add]
 
-lemma part1a (V : F2Space) (I : Type) (S : RybaAxisSystem V I)
-    (lam : I → V.Carrier → V.Carrier) (t : I) :
-    rybaMul S lam t t = V.zero ↔
-      lam t (S.axis t) = f2Smul V (S.form.B (S.axis t) (S.axis t)) (S.axis t) := by
-  let _ := acg V
-  have hadd : ∀ x y : V.Carrier, V.add x y = x + y := fun _ _ => rfl
-  have hzero : V.zero = (0 : V.Carrier) := rfl
-  have h2 : ∀ x : V.Carrier, x + x = 0 := V.add_self
-  have hneg : ∀ x : V.Carrier, -x = x := fun _ => rfl
-  simp only [rybaMul, S.axis_fixed, hadd, hzero, h2, zero_add]
-  rw [add_eq_zero_iff_eq_neg, hneg, eq_comm]
+theorem cancel (V : F2Space) (x y : V.Carrier) :
+    V.add x y = V.zero ↔ y = x := by
+  constructor
+  · intro h
+    simpa only [← V.add_assoc, V.add_self, V.zero_add, az] using congrArg (V.add x) h
+  · rintro rfl
+    exact V.add_self _
 
-lemma part1b (V : F2Space) (I : Type) (S : RybaAxisSystem V I)
-    (lam : I → V.Carrier → V.Carrier) (t t' : I) :
-      rybaMul S lam t t' = rybaMul S lam t' t ↔
-      V.add (lam t (S.axis t')) (lam t' (S.axis t)) =
-        V.add (V.add (V.add (S.act t (S.axis t')) (S.act t' (S.axis t)))
-                     (V.add (S.axis t') (S.axis t)))
-              (f2Smul V (S.form.B (S.axis t') (S.axis t)) (V.add (S.axis t) (S.axis t'))) := by
-  let _ := acg V
-  have hadd : ∀ x y : V.Carrier, V.add x y = x + y := fun _ _ => rfl
-  have hzero : V.zero = (0 : V.Carrier) := rfl
-  have hneg : ∀ x : V.Carrier, -x = x := fun _ => rfl
-  have h2 : ∀ x : V.Carrier, x + x = 0 := V.add_self
-  unfold rybaMul
-  rw [S.form.symm (S.axis t) (S.axis t')]
-  cases S.form.B (S.axis t') (S.axis t) <;>
-    simp only [f2Smul, hadd, hzero, Bool.false_eq_true, if_true, if_false] <;>
-    rw [kswap h2] <;>
-    constructor <;> intro h <;> rw [h] <;> abel
+theorem cross (V : F2Space) (a b c d : V.Carrier) :
+    V.add a b = V.add c d ↔ V.add b d = V.add a c := by
+  have : Std.Associative V.add := ⟨V.add_assoc⟩
+  have : Std.Commutative V.add := ⟨V.add_comm⟩
+  rw [← cancel V (V.add c d), ← cancel V (V.add a c)]
+  apply iff_of_eq
+  congr 1
+  ac_rfl
 
-lemma part2 (V : F2Space) (I : Type) (S : RybaAxisSystem V I) :
-      ((∀ t, rybaMul S (zeroLam V I) t t = V.zero) ∧
-       (∀ t t', rybaMul S (zeroLam V I) t t' = rybaMul S (zeroLam V I) t' t)) ↔
-      ((∀ t, f2Smul V (S.form.B (S.axis t) (S.axis t)) (S.axis t) = V.zero) ∧
-       (∀ t t',
-         (S.form.B (S.axis t) (S.axis t') = false →
-           V.add (S.act t (S.axis t')) (S.axis t') = V.add (S.act t' (S.axis t)) (S.axis t)) ∧
-         (S.form.B (S.axis t) (S.axis t') = true →
-           S.act t (S.axis t') = S.act t' (S.axis t)))) := by
-  let _ := acg V
-  have hadd : ∀ x y : V.Carrier, V.add x y = x + y := fun _ _ => rfl
-  have hzero : V.zero = (0 : V.Carrier) := rfl
-  have hA : ∀ t, rybaMul S (zeroLam V I) t t = V.zero ↔
-      f2Smul V (S.form.B (S.axis t) (S.axis t)) (S.axis t) = V.zero := by
-    intro t
-    rw [part1a, eq_comm]
-    rfl
-  have hB : ∀ t t', rybaMul S (zeroLam V I) t t' = rybaMul S (zeroLam V I) t' t ↔
-      ((S.form.B (S.axis t) (S.axis t') = false →
-           V.add (S.act t (S.axis t')) (S.axis t') = V.add (S.act t' (S.axis t)) (S.axis t)) ∧
-         (S.form.B (S.axis t) (S.axis t') = true →
-           S.act t (S.axis t') = S.act t' (S.axis t))) := by
-    intro t t'
-    unfold rybaMul zeroLam
-    rw [S.form.symm (S.axis t') (S.axis t)]
-    cases S.form.B (S.axis t) (S.axis t') <;>
-      simp only [f2Smul, hadd, hzero, Bool.false_eq_true, if_true, if_false, add_zero,
-        true_implies, Bool.true_eq_false, and_true, true_and, IsEmpty.forall_iff]
-    try rw [show S.act t (S.axis t') + S.axis t' + S.axis t =
-        S.act t (S.axis t') + (S.axis t' + S.axis t) by abel,
-      show S.act t' (S.axis t) + S.axis t + S.axis t' =
-        S.act t' (S.axis t) + (S.axis t' + S.axis t) by abel, add_left_inj]
-  simp only [hA, hB]
+end OMA.Aux_mo_288338
+open OMA.Aux_mo_288338
 
-instance decEq3 : DecidableEq (f2VecSpace 3).Carrier := fun f g =>
-  decidable_of_iff (f 0 = g 0 ∧ f 1 = g 1 ∧ f 2 = g 2)
-    ⟨fun ⟨h0, h1, h2⟩ => funext fun i =>
-      match i with
-      | ⟨0, _⟩ => h0
-      | ⟨1, _⟩ => h1
-      | ⟨2, _⟩ => h2,
-     fun h => by subst h; exact ⟨rfl, rfl, rfl⟩⟩
-
-instance decEq4 : DecidableEq (f2VecSpace 4).Carrier := fun f g =>
-  decidable_of_iff (f 0 = g 0 ∧ f 1 = g 1 ∧ f 2 = g 2 ∧ f 3 = g 3)
-    ⟨fun ⟨h0, h1, h2, h3⟩ => funext fun i =>
-      match i with
-      | ⟨0, _⟩ => h0
-      | ⟨1, _⟩ => h1
-      | ⟨2, _⟩ => h2
-      | ⟨3, _⟩ => h3,
-     fun h => by subst h; exact ⟨rfl, rfl, rfl, rfl⟩⟩
-
-instance fin3 : Fintype (f2VecSpace 3).Carrier := inferInstanceAs (Fintype (Fin 3 → Bool))
-
-instance fin4 : Fintype (f2VecSpace 4).Carrier := inferInstanceAs (Fintype (Fin 4 → Bool))
-
-lemma c3 : ∀ x y : Fin 3 → Bool, extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3))) x y =
-    extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3))) y x := by decide +kernel
-lemma s3a : ∀ x : Fin 3 → Bool, extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3))) x x =
-    (fun _ => false) := by decide +kernel
-lemma e3 : ∀ (t : Fin 3) (x y : Fin 3 → Bool),
-    (fun i => extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3))) x y (s3Swap t i)) =
-    extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3)))
-      (fun i => x (s3Swap t i)) (fun i => y (s3Swap t i)) := by decide +kernel
-lemma n3 : ∀ x y z : Fin 3 → Bool, extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3)))
-    (extMul (rybaMul s3System (zeroLam (f2VecSpace 3) (Fin 3))) x y) z = (fun _ => false) := by
-  decide +kernel
-lemma c4 : ∀ x y : Fin 4 → Bool, extMul (rybaMul d8System d8DirectLam) x y =
-    extMul (rybaMul d8System d8DirectLam) y x := by decide +kernel
-lemma s4a : ∀ x : Fin 4 → Bool, extMul (rybaMul d8System d8DirectLam) x x =
-    (fun _ => false) := by decide +kernel
-lemma e4 : ∀ (t : Fin 4) (x y : Fin 4 → Bool),
-    (fun i => extMul (rybaMul d8System d8DirectLam) x y (d8Refl t i)) =
-    extMul (rybaMul d8System d8DirectLam)
-      (fun i => x (d8Refl t i)) (fun i => y (d8Refl t i)) := by decide +kernel
-set_option maxHeartbeats 4000000 in
-lemma n4 : ∀ x y z : Fin 4 → Bool, extMul (rybaMul d8System d8DirectLam)
-    (extMul (rybaMul d8System d8DirectLam) x y) z = (fun _ => false) := by
-  decide +kernel
-
-end OMA.P_mo_288338
-
-open OMA.S_mo_288338 OMA.P_mo_288338
-
-/-- Parts (1)-(2) are identities in an elementary abelian 2-group (case split on the form value);
-parts (3)-(4) are finite computations checked by kernel decision. -/
 theorem OMA.solution : type_of% @OMA.S_mo_288338.main := by
-  refine ⟨part1a, part1b, part2, ⟨c3, s3a, e3, n3, by decide +kernel⟩,
-    ⟨by decide +kernel, c4, s4a, e4, n4, by decide +kernel⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro V I S l t
+    rw [rybaMul, S.axis_fixed, V.add_self, V.zero_add, cancel]
+  · intro V I S l t u
+    have : Std.Associative V.add := ⟨V.add_assoc⟩
+    have : Std.Commutative V.add := ⟨V.add_comm⟩
+    rw [rybaMul, rybaMul, cross, S.form.symm (S.axis t) (S.axis u)]
+    cases S.form.B (S.axis u) (S.axis t) <;> simp only [f2Smul, Bool.false_eq_true,
+      if_false, if_true, az] <;> apply iff_of_eq <;> congr 1 <;> ac_rfl
+  · intro V I S
+    apply and_congr
+    · simp only [rybaMul, S.axis_fixed, V.add_self, V.zero_add, zeroLam, az]
+    · apply forall_congr'
+      intro t
+      apply forall_congr'
+      intro u
+      rw [rybaMul, rybaMul, S.form.symm (S.axis u) (S.axis t)]
+      cases S.form.B (S.axis t) (S.axis u) <;> simp [zeroLam, f2Smul, az]
+      rw [V.add_assoc, V.add_assoc, V.add_comm (S.axis u) (S.axis t), cross,
+        V.add_self, eq_comm, cancel, eq_comm]
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro x y
+      erw [prod3, prod3, s3System.form.symm]
+    · intro x
+      rw [prod3]
+      funext i
+      dsimp only [s3System, s3Form, f2VecSpace]
+      cases x ⟨0, by decide⟩ <;> cases x ⟨1, by decide⟩ <;> cases x ⟨2, by decide⟩ <;> rfl
+    · intro t x y
+      erw [prod3, prod3, s3System.act_form]
+      rfl
+    · intro x y z
+      rw [prod3, prod3]
+      generalize s3System.form.B x y = b
+      funext i
+      dsimp only [s3System, s3Form, f2VecSpace]
+      cases b <;> cases z ⟨0, by decide⟩ <;> cases z ⟨1, by decide⟩ <;> cases z ⟨2, by decide⟩ <;> rfl
+    · intro h
+      exact Bool.noConfusion (show true = false from congrFun h 0)
+  · constructor
+    · refine ⟨0, 1, fun h => ?_⟩
+      have hh := congrFun h 3
+      exact Bool.noConfusion (show true = false from hh)
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro x y
+      erw [prod4, prod4, d8System.form.symm]
+    · intro x
+      rw [prod4]
+      funext i
+      dsimp only [d8System, d8Form, f2VecSpace]
+      cases x ⟨0, by decide⟩ <;> cases x ⟨1, by decide⟩ <;> cases x ⟨2, by decide⟩ <;> cases x ⟨3, by decide⟩ <;> rfl
+    · intro t x y
+      erw [prod4, prod4, d8System.act_form]
+      rfl
+    · intro x y z
+      rw [prod4, prod4]
+      generalize d8System.form.B x y = b
+      funext i
+      dsimp only [d8System, d8Form, f2VecSpace]
+      cases b <;> cases z ⟨0, by decide⟩ <;> cases z ⟨1, by decide⟩ <;> cases z ⟨2, by decide⟩ <;> cases z ⟨3, by decide⟩ <;> rfl
+    · intro h
+      exact Bool.noConfusion (show true = false from congrFun h 0)

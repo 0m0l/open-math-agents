@@ -194,6 +194,51 @@ EOF
 run || fail "week, unreadable claims: $(tail -5 "$fx/err")"
 [[ $(reported 34) == "rejected"*"(waited a week)" ]] || fail "unreadable earlier claims: not from the receipt as before: $(reported 34)"
 
+# 3wf. The week is not counted while the statement of the earlier pull request is flagged in review (the merger gives it no
+# verdict then, tools/flagged_hold.sh): first claimed 8 days ago, the file is not refused while the flag stands, nor for a
+# week after it is settled, nor when the flags cannot be read; it never goes ahead of the pull request. Refused as before:
+# never flagged, settled over a week ago, a file on main already (never held by the merger).
+W8="c$(date -u -d "@$(( $(date +%s) - 8 * 86400 ))" +%Y%m%d%H%M%S)12345"
+flagday() {   # $1 days ago, $2 the content of content/open_review.json, $3 a file to add (optional): a commit on main of that day
+  mkdir -p "$fx/seed/content"; printf '%s\n' "$2" > "$fx/seed/content/open_review.json"
+  [[ -z ${3:-} ]] || printf 'a longer proof of s2, on main already, %s\n' "with many more words than the one sent" > "$fx/seed/$3"
+  git -C "$fx/seed" add -A
+  GIT_COMMITTER_DATE="$(( $(date +%s) - $1 * 86400 )) +0000" git -C "$fx/seed" commit -qm "review" && git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+week_run() {   # $1 receipt: one claim of proofs/s2.lean, first claimed 8 days ago, behind pull request #50
+  jq -n --arg early "$(ago $(( 9 * 86400 )))" \
+    '{asOf: "2099-01-01T00:00:00Z", earliest: {"proofs/s2.lean": {pr: 50, by: "eve", since: $early}}}' > "$MOCK_SITE/earliest.json"
+  echo "$1 proofs/s2.lean bob proof-of-s2" | AT=$(ago $(( 8 * 86400 ))) PAST=$W8 claim
+  run || fail "3wf $1: $(tail -5 "$fx/err")"
+  ! git --git-dir="$fx/origin.git" log --format=%B main | grep -q "Receipt: $1\b" || fail "3wf $1: landed ahead of the earlier pull request"
+}
+P50="an earlier open pull request from another author (#50) is waiting with this problem: it goes first"
+setup; flagday 10 '{"flagged": {"s2": "held"}}'; week_run 35
+[[ $(reported 35) == "defer $P50; its statement is flagged in review"* ]] || fail "3wf: refused while the statement is flagged: $(reported 35)"
+r=$(retry_in 35); (( r > 7000 && r <= 7200 )) || fail "3wf: flagged: tried again in $r s (want 2 hours)"
+setup; flagday 10 '{"flagged": {"s2": "held"}}'; flagday 2 '{"flagged": {}}'; week_run 36
+[[ $(reported 36) == "defer $P50; its statement was flagged in review less than a week ago"* ]] || fail "3wf: refused 2 days after the flag was settled: $(reported 36)"
+setup; flagday 12 '{"flagged": {"s2": "held"}}'; flagday 9 '{"flagged": {"other": "held"}}'; week_run 37
+[[ $(reported 37) == "rejected $P50 (waited a week)" ]] || fail "3wf: settled 9 days ago: $(reported 37)"
+setup; flagday 10 '{"flagged": "unreadable"}'; week_run 38
+[[ $(reported 38) == "defer $P50; whether its statement is flagged in review could not be read"* ]] || fail "3wf: refused on flags that could not be read: $(reported 38)"
+# (three files, week-old flags unreadable, each read 3 s long, a commit on main every 2 s at that time: main a week ago is
+# the same commit for the whole claim, and its failed read is not made again)
+setup; echo s3 > "$fx/seed/statements/s3.lean"; echo s4 > "$fx/seed/statements/s4.lean"; flagday 10 '{"flagged": "unreadable"}'
+for k in $(seq 5 -1 -30); do
+  GIT_COMMITTER_DATE="$(( $(date +%s) - 7 * 86400 - k * 2 )) +0000" git -C "$fx/seed" commit -q --allow-empty -m "tick $k"
+done
+flagday 2 '{"flagged": {}}'
+jq -n --arg early "$(ago $(( 9 * 86400 )))" '{asOf: "2099-01-01T00:00:00Z", earliest: ([("s2", "s3", "s4") | {key: "proofs/\(.).lean", value: {pr: 50, by: "eve", since: $early}}] | from_entries)}' > "$MOCK_SITE/earliest.json"
+printf '40 proofs/s2.lean bob p2\n41 proofs/s3.lean bob p3\n42 proofs/s4.lean bob p4\n' | AT=$(ago $(( 8 * 86400 ))) PAST=$W8 claim
+rg=$(command -v git); printf '#!/usr/bin/env bash\n[[ " $* " != *" cat-file blob "* ]] || sleep 3\nexec %s "$@"\n' "$rg" > "$fx/bin/git"; chmod +x "$fx/bin/git"; hash -r
+run || fail "3wf three files: $(tail -5 "$fx/err")"
+rm -f "$fx/bin/git"; hash -r
+for s in 40 41 42; do [[ $(reported $s) == "defer $P50; whether its statement is flagged in review could not be read"* ]] || fail "3wf: receipt $s: $(reported $s)"; done
+[[ $(grep -c 'flagged is not an object' "$fx/err") == 1 ]] || fail "3wf: the week-old flags read $(grep -c 'flagged is not an object' "$fx/err") times in one claim (want 1)"
+setup; flagday 10 '{"flagged": {"s2": "held"}}' proofs/s2.lean; week_run 39
+[[ $(reported 39) == "rejected $P50 (waited a week)" ]] || fail "3wf: a file on main already: $(reported 39)"
+
 # 3a. A tie (a pull request or batch opened in the second the file was received): the pull request or batch goes first,
 # as the merger (tools/site_receipt.sh: "a tie goes to the pull request") and tools/batch_pr.sh decide it; else both
 # would go ahead, each thinking it was first (review of the queue, B3).
