@@ -1,52 +1,45 @@
 import OMAStatements.S_mo_309443
 import Mathlib
 
-/-!
-If such a bounded `A` existed, apply it to `f = sin (n x)`, whose second derivative is `-(n^2) f`.
-Then `n^2 ‖ι f‖ ≤ ‖A‖ ‖ι f‖` with `ι f ≠ 0`, so `n^2 ≤ ‖A‖` for every `n ≥ 1`: impossible.
--/
-
 theorem OMA.solution : type_of% @OMA.S_mo_309443.main := by
   intro H _ _ ι hι ⟨A, hA⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt (‖A‖ + 1)
-  have hn1 : (1 : ℝ) < n := by linarith [norm_nonneg A]
-  have hn0 : (n : ℝ) ≠ 0 := ne_of_gt (by linarith)
-  have hs : (fun x : ℝ => Real.sin ((n : ℝ) * x)) ∈ OMA.S_mo_309443.shears := by
-    show ContDiff ℝ ⊤ (fun x : ℝ => Real.sin ((n : ℝ) * x)) ∧
-      Function.Periodic (fun x : ℝ => Real.sin ((n : ℝ) * x)) (2 * Real.pi)
-    refine ⟨Real.contDiff_sin.comp (contDiff_const.mul contDiff_id), fun x => ?_⟩
-    show Real.sin ((n : ℝ) * (x + 2 * Real.pi)) = Real.sin ((n : ℝ) * x)
+  have hf : ∀ n : ℕ, (fun x : ℝ => Real.cos (n * x)) ∈ OMA.S_mo_309443.shears := by
+    intro n
+    refine ⟨by fun_prop, fun x => ?_⟩
+    show Real.cos (n * (x + 2 * Real.pi)) = Real.cos (n * x)
     rw [mul_add]
-    exact Real.sin_add_nat_mul_two_pi _ n
-  let f : OMA.S_mo_309443.shears := ⟨fun x : ℝ => Real.sin ((n : ℝ) * x), hs⟩
-  have hd1 : deriv (fun x : ℝ => Real.sin ((n : ℝ) * x)) =
-      fun x => (n : ℝ) * Real.cos ((n : ℝ) * x) := by
-    funext x
-    rw [((hasDerivAt_id' x).const_mul (n : ℝ)).sin.deriv]
-    ring
-  have hd2 : deriv (fun x : ℝ => (n : ℝ) * Real.cos ((n : ℝ) * x)) =
-      fun x => -((n : ℝ) ^ 2 * Real.sin ((n : ℝ) * x)) := by
-    funext x
-    rw [(((hasDerivAt_id' x).const_mul (n : ℝ)).cos.const_mul (n : ℝ)).deriv]
-    ring
-  have hg : (((-(n : ℝ) ^ 2) • f : OMA.S_mo_309443.shears) : ℝ → ℝ) =
-      deriv (deriv (f : ℝ → ℝ)) := by
-    funext x
-    show -(n : ℝ) ^ 2 * Real.sin ((n : ℝ) * x) =
-      deriv (deriv (fun x : ℝ => Real.sin ((n : ℝ) * x))) x
-    rw [hd1, hd2]
-    ring
-  have hAf := hA f _ hg
-  have hf0 : ι f ≠ 0 := by
-    intro h
-    have h0 : f = 0 := hι (h.trans (map_zero ι).symm)
-    have h2 : Real.sin ((n : ℝ) * (Real.pi / (2 * n))) = 0 :=
-      congrArg (fun u : OMA.S_mo_309443.shears => (u : ℝ → ℝ) (Real.pi / (2 * n))) h0
-    rw [mul_div_assoc', mul_comm (2 : ℝ), mul_div_mul_left _ _ hn0, Real.sin_pi_div_two] at h2
-    exact one_ne_zero h2
-  have hpos : 0 < ‖ι f‖ := norm_pos_iff.mpr hf0
-  have key := A.le_opNorm (ι f)
-  rw [hAf, map_smul, norm_smul, Real.norm_eq_abs, abs_neg,
-    abs_of_nonneg (sq_nonneg (n : ℝ))] at key
-  have h3 : (n : ℝ) ^ 2 ≤ ‖A‖ := le_of_mul_le_mul_right key hpos
-  nlinarith
+    exact (Real.cos_periodic.nat_mul n) (n * x)
+  have hd1 : ∀ n : ℕ, deriv (fun x : ℝ => Real.cos (n * x)) = fun x => -(n * Real.sin (n * x)) := by
+    intro n; funext x
+    have := ((hasDerivAt_id x).const_mul (n : ℝ)).cos
+    simpa [mul_comm] using this.deriv
+  have hd2 : ∀ n : ℕ, deriv (fun x => -((n : ℝ) * Real.sin (n * x))) =
+      fun x => -(n : ℝ) ^ 2 * Real.cos (n * x) := by
+    intro n; funext x
+    have h := (((hasDerivAt_id x).const_mul (n : ℝ)).sin.const_mul (n : ℝ)).neg
+    have h' : HasDerivAt (fun x : ℝ => -((n : ℝ) * Real.sin (n * x)))
+        (-((n : ℝ) * (Real.cos ((n : ℝ) * id x) * ((n : ℝ) * 1)))) x := h
+    rw [h'.deriv]; simp only [id]; ring
+  have key : ∀ n : ℕ, (n : ℝ) ^ 2 ≤ ‖A‖ := by
+    intro n
+    let f : OMA.S_mo_309443.shears := ⟨_, hf n⟩
+    let g : OMA.S_mo_309443.shears := (-(n : ℝ) ^ 2) • f
+    have hg : (g : ℝ → ℝ) = deriv (deriv (f : ℝ → ℝ)) := by
+      show (fun x => (-(n : ℝ) ^ 2) * Real.cos (n * x)) = _
+      show _ = deriv (deriv (fun x : ℝ => Real.cos (n * x)))
+      rw [hd1, hd2]
+    have hAf := hA f g hg
+    rw [map_smul] at hAf
+    have hne : ι f ≠ 0 := by
+      intro h0
+      have : f = 0 := hι (h0.trans (map_zero ι).symm)
+      have := congrArg (fun φ : OMA.S_mo_309443.shears => (φ : ℝ → ℝ) 0) this
+      simp [f] at this
+    have hpos : 0 < ‖ι f‖ := norm_pos_iff.mpr hne
+    have h1 := A.le_opNorm (ι f)
+    rw [hAf, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_nonneg (by positivity)] at h1
+    exact le_of_mul_le_mul_right h1 hpos
+  have := key (⌈‖A‖⌉₊ + 1)
+  have h2 : ‖A‖ ≤ ⌈‖A‖⌉₊ := Nat.le_ceil _
+  push_cast at this
+  nlinarith [Nat.cast_nonneg (α := ℝ) ⌈‖A‖⌉₊]
