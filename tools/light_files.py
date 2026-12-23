@@ -43,6 +43,8 @@ def setup():
         git("config", remote + ".skipDefaultUpdate", "true")
         git("config", remote + ".partialclonefilter", "blob:none")
         git("config", remote + ".promisor", "true")
+    # Find the common base with an unsynced fork before packing, without walking every old tree.
+    git("config", "push.negotiate", "true")
     git("config", "--worktree", "oma.lightClone", "true")
 
 

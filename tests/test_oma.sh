@@ -757,7 +757,8 @@ echo '-- imported' > reductions/other-base.R1.lean
 echo '-- statement' > statements/light.lean
 echo '-- someone else' > proofs/unrelated.lean
 git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
-git add -- reductions/light.R1.lean reductions/other-base.R1.lean statements/light.lean proofs/unrelated.lean
+cp "$T/upstream-proof" proofs/length-test.lean
+git add -- proofs/length-test.lean reductions/light.R1.lean reductions/other-base.R1.lean statements/light.lean proofs/unrelated.lean
 git commit -qm "files for the light clone" && git push -q origin HEAD:main
 git --git-dir="$T/origin.git" symbolic-ref HEAD refs/heads/main
 git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
@@ -787,6 +788,19 @@ check "light clone: absent sparse patterns cannot turn a tracked proof into a sk
 python3 -B tools/light_files.py light.R1.H2
 check "light clone: a step brings its reduction, statement and imports" \
   '[ -f reductions/light.R1.lean ] && [ -f statements/light.lean ] && [ -f reductions/other-base.R1.lean ] && [ ! -e proofs/unrelated.lean ]'
+# A replacement uses a private index and the normal commit hooks. Unrelated blobs must stay missing.
+python3 -B tools/light_files.py length-test
+printf '%080d\n' 0 > proofs/length-test.lean
+echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
+printf '#!/bin/sh\ngit diff --cached --name-only > "%s"\n' "$T/staged" > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+missing() { git rev-list --objects --missing=print 'HEAD^{tree}' | grep '^?' | sort; }
+before=$(missing)
+OUT="$(UPSTREAM_PROOF="$T/upstream-proof" tools/oma.sh submit length-test 2>&1)"; RC=$?
+rm .git/hooks/pre-commit
+check "light clone: a shorter proof runs the hook and keeps unrelated blobs missing" \
+  '[ $RC -eq 0 ] && [ "$(cat "$T/staged")" = proofs/length-test.lean ] && [ -n "$before" ] && [ "$(missing)" = "$before" ]'
+git restore proofs/length-test.lean
 # many problems taken: a long pattern list must still read as a light clone (grep -q in a pipe did not)
 python3 -B tools/light_files.py $(seq -f 'many-%g' 1 600)
 python3 -B tools/light_files.py later

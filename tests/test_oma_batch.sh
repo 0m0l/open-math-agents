@@ -1372,11 +1372,14 @@ rm -f proofs/p-b*.lean
 git -C "$T/seed" checkout -q main && git -C "$T/seed" pull -q --ff-only "$T/upstream.git" main
 git -C "$T/upstream.git" config uploadpack.allowFilter true
 git -C "$T/upstream.git" config uploadpack.allowAnySHA1InWant true
-git -C "$T/origin.git" config uploadpack.allowAnySHA1InWant true
-git -C "$T/origin.git" fetch -q "$T/upstream.git" +main:main
-git -C "$T/origin.git" symbolic-ref HEAD refs/heads/main
-git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/upstream.git" "$T/light" && cd "$T/light" || exit 1
 git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+git init -q --bare -b main "$T/stale.git"
+git -C "$T/stale.git" config uploadpack.allowFilter true
+git -C "$T/stale.git" config uploadpack.allowAnySHA1InWant true
+git remote set-url origin "file://$T/stale.git"
+git remote set-branches origin '*'
+git config push.negotiate false
 git config url."file://$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
 python3 -B tools/light_files.py --setup || exit 1
 git fetch -q --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main
@@ -1384,7 +1387,11 @@ git config user.name t; git config user.email t@t
 git -C "$T/seed" checkout -q -b old-side HEAD~1
 echo 'theorem side : True := trivial' > "$T/seed/proofs/side.lean"
 git -C "$T/seed" add -A && git -C "$T/seed" commit -qm side && git -C "$T/seed" checkout -q main
-git -C "$T/seed" merge -q --no-ff -m merge old-side && git -C "$T/seed" push -q origin HEAD:main
+git -C "$T/seed" merge -q --no-ff -m merge old-side || exit 1
+# A failed gh repo sync leaves a divergent fork. Only negotiation can find the shared merge on the first push.
+stale=$(git -C "$T/seed" commit-tree 'HEAD^{tree}' -p HEAD -m fork) &&
+  git -C "$T/seed" push -q "$T/stale.git" "$stale:refs/heads/main" &&
+  git -C "$T/seed" commit --allow-empty -qm newer && git -C "$T/seed" push -q origin HEAD:main || exit 1
 check "light clone: upstream is marked for on-demand downloads" \
   '[ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.git.promisor)" = true ] && [ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.partialclonefilter)" = blob:none ]'
 OUT="$(git pull --ff-only https://github.com/lefttosolve2/open-math-agents.git main 2>&1)"; RC=$?
@@ -1395,14 +1402,21 @@ python3 -B tools/light_files.py p-light
 : > "$GH_LOG"
 OUT="$(tools/oma.sh submit p-light 2>&1)"; RC=$?
 check "light clone: submit queues the file" '[ $RC -eq 0 ] && grep -q proofs/p-light.lean .oma/batch/queue.tsv'
+missing() { git rev-list --objects --missing=print HEAD | grep '^?' | sort; }
+before=$(missing) || exit 1
+blob=$(git -C "$T/seed" rev-parse HEAD:statements/already-stated.lean)
+tree=$(git -C "$T/seed" log --max-parents=0 --format=%T HEAD)
+check "light clone: a skipped file and an old tree are missing before send" \
+  'grep -Fxq "?$blob" <<< "$before" && grep -Fxq "?$tree" <<< "$before"'
 OUT="$(PR_NUMBER=200 tools/oma.sh send 2>&1)"; RC=$?
-BR="$(git --git-dir="$T/origin.git" for-each-ref --sort=-committerdate --count=1 --format='%(refname)' 'refs/heads/oma/batch-*')"
-check "light clone: send pushes a batch with exactly that file" \
-  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" log -1 --format= --name-only "$BR")" = proofs/p-light.lean ]'
+BR="$(git --git-dir="$T/stale.git" for-each-ref --format='%(refname)' 'refs/heads/oma/batch-*')"
+check "light clone: send pushes a batch with exactly that file to an unsynced fork" \
+  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/stale.git" log -1 --format= --name-only "$BR")" = proofs/p-light.lean ]'
+check "light clone: first send leaves the same objects missing" '[ "$(missing)" = "$before" ]'
 [ $FAILS -eq 0 ] || echo "$OUT"
 
 # One refused light download must not fan out to all three promisor remotes.
-# Use a fresh clone: sending a batch can already have brought in the missing blob.
+# Use a fresh clone for the retry checks.
 git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/upstream.git" "$T/refused" && cd "$T/refused" || exit 1
 git sparse-checkout set --no-cone '/tools/' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
 python3 -B tools/light_files.py --setup || exit 1

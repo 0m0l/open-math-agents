@@ -675,12 +675,18 @@ push_shorter_proof() (
   git -C "$scratch/tree" update-ref HEAD "$base"
   (
     # Use a private Git index and the contributor's usual commit hooks and identity.
+    light=$(git config --worktree --bool oma.lightClone 2>/dev/null || true)
     GIT_DIR=$(git -C "$scratch/tree" rev-parse --absolute-git-dir)
     GIT_WORK_TREE="$ROOT"
     export GIT_DIR GIT_WORK_TREE
     unset GIT_INDEX_FILE
     git -c core.sparseCheckout=false read-tree "$base"
     git -c core.sparseCheckout=false add -- "$file"
+    if [[ "$light" == true ]]; then
+      # Keep commit and its hooks, but skip unrelated files in this private index.
+      # Otherwise commit prefetches the entire checkout from the promisor.
+      git ls-files -z -- . ":(exclude)$file" | git -c core.sparseCheckout=false update-index --skip-worktree -z --stdin
+    fi
     git -c core.sparseCheckout=false commit -q -m "proof: $id"
   )
   head=$(git -C "$scratch/tree" rev-parse HEAD)
@@ -1637,7 +1643,7 @@ save_rows(sys.argv[4], rest)' \
     while IFS=$'\t' read -r at file blob problem lease; do
       GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$blob,$file" || die "could not add $file"
     done < "$sending"
-    tree=$(GIT_INDEX_FILE=$idx git write-tree) || die "could not write the batch tree"
+    tree=$(GIT_INDEX_FILE=$idx git write-tree --missing-ok) || die "could not write the batch tree"
     c=$(git commit-tree "$tree" -p "$base" -m "$msg") || die "could not commit the batch (is git user.name/user.email set?)"
     got=$(git diff-tree -r --no-commit-id --no-renames "$base" "$c" | awk -F'\t' '{ split($1, m, " "); print m[4] " " $2 }' | sort)
     [[ "$got" == "$want" ]] || die "the batch commit does not hold exactly your checked files; nothing was sent (your batch is kept)"
@@ -1799,7 +1805,7 @@ physics_submit_cmd() {  # <id>
   for f in "${files[@]}"; do
     GIT_INDEX_FILE=$tmpidx git update-index --add --cacheinfo "100644,$(git hash-object -w -- "$f"),$f"
   done
-  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree)
+  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree --missing-ok)
   commit=$(git commit-tree "$tree" -p "$base" -m "Physics result: $id")
   [[ "$(git diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
   git_net push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
