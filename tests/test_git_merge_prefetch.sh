@@ -263,6 +263,7 @@ PYTHON
   fi
   echo 180 > "$work/base/.github/merger-push-gap"
   sed 's|/tmp/oma-|"$STATE"/oma-|g' "$root/tools/git_merge.sh" > "$work/writer.sh"
+  cp "$root/tools/proved_ahead.py" "$work/"; mkdir -p "$work/../data"; cp "$root/data/twins.json" "$work/../data/"
   echo 1900000000 > "$STATE/clock"; cp "$STATE/clock" "$STATE/oma-last-group-push"
   rc=0
   (cd "$work" || exit 1
@@ -296,7 +297,7 @@ PYTHON
     FPATH=proofs/p1.lean MODE=new TITLE=one bash writer.sh) > "$STATE/out" 2> "$STATE/log" || rc=$?
   [[ ! -e "$STATE/psql-called" ]] || { echo "ordinary merger called psql in $CASE" >&2; exit 1; }
   if [[ $CASE == shared-live-* ]]; then
-    expected=1; [[ $CASE != shared-live-blocked ]] || expected=2
+    expected=1; [[ $CASE != shared-live-blocked ]] || expected=4   # (kept three times, git_merge.sh retry_shared_group)
     [[ $(grep -c '^failed-live-fetch$' "$STATE/events") == "$expected" ]]
   fi
   if [[ $CASE == unreadable || $CASE == shared-live-blocked || $CASE == shared-salvage-stale ||
@@ -331,7 +332,8 @@ PYTHON
       # no early turn for a small group, but its one prefetch is kept, and its heads are read live again
       # at the plain turn before the push (a head prefetched ~140 s earlier may have moved)
       if grep -Eq 'ordinary-early=[1-9]' "$STATE/log"; then exit 1; fi
-      [[ $(grep -c '^fetch ' "$STATE/events") == 1 ]] && grep -q prefetched "$STATE/log"
+      [[ $(grep -c '^fetch ' "$STATE/events") == 1 ]]
+      grep -q prefetched "$STATE/log"
       (( push_at <= DUE + 10 ))
       [[ $(awk -v d="$DUE" '$1 == "read" && $2 >= d' "$STATE/events" | wc -l) -ge 1 ]]
     fi

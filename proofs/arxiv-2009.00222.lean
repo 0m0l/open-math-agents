@@ -39,173 +39,28 @@ def col (x y : Fin 8) : ℕ := Nat.log2 (x.val ^^^ y.val)
 
 def f : Sym2 (Fin 8) → ℕ := Sym2.lift ⟨col, fun x y => by unfold col; rw [Nat.xor_comm]⟩
 
-def parT : List (List (List ℕ)) :=
-  [[[0, 1, 3, 1, 5, 1, 2, 3],
-   [0, 1, 2, 2, 6, 7, 2, 3],
-   [0, 1, 2, 1, 5, 1, 7, 3],
-   [0, 1, 6, 3, 5, 1, 4, 5],
-   [0, 1, 3, 1, 4, 1, 2, 3],
-   [0, 1, 3, 1, 6, 5, 2, 3],
-   [0, 1, 3, 1, 5, 1, 6, 3],
-   [0, 1, 3, 1, 5, 1, 2, 7]],
-   [[0, 1, 2, 2, 6, 7, 2, 3],
-   [0, 1, 0, 2, 0, 4, 2, 3],
-   [0, 1, 2, 7, 0, 4, 4, 5],
-   [0, 1, 0, 3, 0, 4, 2, 6],
-   [0, 1, 0, 2, 4, 7, 2, 3],
-   [0, 1, 0, 2, 0, 5, 2, 3],
-   [0, 1, 0, 2, 0, 4, 6, 3],
-   [0, 1, 0, 2, 0, 4, 2, 7]],
-   [[0, 1, 2, 1, 5, 1, 7, 3],
-   [0, 1, 2, 7, 0, 4, 4, 5],
-   [0, 0, 2, 1, 0, 1, 4, 3],
-   [0, 0, 2, 3, 0, 1, 4, 5],
-   [0, 0, 2, 1, 4, 1, 7, 3],
-   [0, 0, 2, 1, 0, 5, 4, 3],
-   [0, 0, 2, 1, 0, 1, 6, 3],
-   [0, 0, 2, 1, 0, 1, 4, 7]],
-   [[0, 1, 6, 3, 5, 1, 4, 5],
-   [0, 1, 0, 3, 0, 4, 2, 6],
-   [0, 0, 2, 3, 0, 1, 4, 5],
-   [0, 0, 0, 3, 0, 1, 2, 5],
-   [0, 0, 0, 3, 4, 1, 2, 5],
-   [0, 0, 0, 3, 0, 5, 2, 6],
-   [0, 0, 0, 3, 0, 1, 6, 5],
-   [0, 0, 0, 3, 0, 1, 2, 7]],
-   [[0, 1, 3, 1, 4, 1, 2, 3],
-   [0, 1, 0, 2, 4, 7, 2, 3],
-   [0, 0, 2, 1, 4, 1, 7, 3],
-   [0, 0, 0, 3, 4, 1, 2, 5],
-   [0, 0, 0, 1, 4, 1, 2, 3],
-   [0, 0, 0, 1, 4, 5, 2, 3],
-   [0, 0, 0, 1, 4, 1, 6, 3],
-   [0, 0, 0, 1, 4, 1, 2, 7]],
-   [[0, 1, 3, 1, 6, 5, 2, 3],
-   [0, 1, 0, 2, 0, 5, 2, 3],
-   [0, 0, 2, 1, 0, 5, 4, 3],
-   [0, 0, 0, 3, 0, 5, 2, 6],
-   [0, 0, 0, 1, 4, 5, 2, 3],
-   [0, 0, 0, 1, 0, 5, 2, 3],
-   [0, 0, 0, 1, 0, 5, 6, 3],
-   [0, 0, 0, 1, 0, 5, 2, 7]],
-   [[0, 1, 3, 1, 5, 1, 6, 3],
-   [0, 1, 0, 2, 0, 4, 6, 3],
-   [0, 0, 2, 1, 0, 1, 6, 3],
-   [0, 0, 0, 3, 0, 1, 6, 5],
-   [0, 0, 0, 1, 4, 1, 6, 3],
-   [0, 0, 0, 1, 0, 5, 6, 3],
-   [0, 0, 0, 1, 0, 1, 6, 3],
-   [0, 0, 0, 1, 0, 1, 6, 7]],
-   [[0, 1, 3, 1, 5, 1, 2, 7],
-   [0, 1, 0, 2, 0, 4, 2, 7],
-   [0, 0, 2, 1, 0, 1, 4, 7],
-   [0, 0, 0, 3, 0, 1, 2, 7],
-   [0, 0, 0, 1, 4, 1, 2, 7],
-   [0, 0, 0, 1, 0, 5, 2, 7],
-   [0, 0, 0, 1, 0, 1, 6, 7],
-   [0, 0, 0, 1, 0, 1, 2, 7]]]
-def depT : List (List (List ℕ)) :=
-  [[[0, 0, 2, 1, 2, 1, 3, 2],
-   [0, 0, 0, 1, 2, 3, 1, 2],
-   [0, 0, 0, 1, 2, 1, 3, 2],
-   [0, 0, 4, 0, 2, 1, 3, 2],
-   [0, 0, 2, 1, 0, 1, 3, 2],
-   [0, 0, 2, 1, 4, 0, 3, 2],
-   [0, 0, 2, 1, 2, 1, 0, 2],
-   [0, 0, 2, 1, 2, 1, 3, 0]],
-   [[0, 0, 0, 1, 2, 3, 1, 2],
-   [0, 0, 1, 2, 1, 2, 2, 3],
-   [0, 0, 0, 4, 1, 2, 2, 3],
-   [0, 0, 1, 0, 1, 2, 2, 3],
-   [0, 0, 1, 2, 0, 4, 2, 3],
-   [0, 0, 1, 2, 1, 0, 2, 3],
-   [0, 0, 1, 2, 1, 2, 0, 3],
-   [0, 0, 1, 2, 1, 2, 2, 0]],
-   [[0, 0, 0, 1, 2, 1, 3, 2],
-   [0, 0, 0, 4, 1, 2, 2, 3],
-   [0, 1, 0, 2, 1, 2, 2, 3],
-   [0, 1, 0, 0, 1, 2, 2, 3],
-   [0, 1, 0, 2, 0, 2, 4, 3],
-   [0, 1, 0, 2, 1, 0, 2, 3],
-   [0, 1, 0, 2, 1, 2, 0, 3],
-   [0, 1, 0, 2, 1, 2, 2, 0]],
-   [[0, 0, 4, 0, 2, 1, 3, 2],
-   [0, 0, 1, 0, 1, 2, 2, 3],
-   [0, 1, 0, 0, 1, 2, 2, 3],
-   [0, 1, 1, 0, 1, 2, 2, 3],
-   [0, 1, 1, 0, 0, 2, 2, 3],
-   [0, 1, 1, 0, 1, 0, 2, 3],
-   [0, 1, 1, 0, 1, 2, 0, 3],
-   [0, 1, 1, 0, 1, 2, 2, 0]],
-   [[0, 0, 2, 1, 0, 1, 3, 2],
-   [0, 0, 1, 2, 0, 4, 2, 3],
-   [0, 1, 0, 2, 0, 2, 4, 3],
-   [0, 1, 1, 0, 0, 2, 2, 3],
-   [0, 1, 1, 2, 0, 2, 2, 3],
-   [0, 1, 1, 2, 0, 0, 2, 3],
-   [0, 1, 1, 2, 0, 2, 0, 3],
-   [0, 1, 1, 2, 0, 2, 2, 0]],
-   [[0, 0, 2, 1, 4, 0, 3, 2],
-   [0, 0, 1, 2, 1, 0, 2, 3],
-   [0, 1, 0, 2, 1, 0, 2, 3],
-   [0, 1, 1, 0, 1, 0, 2, 3],
-   [0, 1, 1, 2, 0, 0, 2, 3],
-   [0, 1, 1, 2, 1, 0, 2, 3],
-   [0, 1, 1, 2, 1, 0, 0, 3],
-   [0, 1, 1, 2, 1, 0, 2, 0]],
-   [[0, 0, 2, 1, 2, 1, 0, 2],
-   [0, 0, 1, 2, 1, 2, 0, 3],
-   [0, 1, 0, 2, 1, 2, 0, 3],
-   [0, 1, 1, 0, 1, 2, 0, 3],
-   [0, 1, 1, 2, 0, 2, 0, 3],
-   [0, 1, 1, 2, 1, 0, 0, 3],
-   [0, 1, 1, 2, 1, 2, 0, 3],
-   [0, 1, 1, 2, 1, 2, 0, 0]],
-   [[0, 0, 2, 1, 2, 1, 3, 0],
-   [0, 0, 1, 2, 1, 2, 2, 0],
-   [0, 1, 0, 2, 1, 2, 2, 0],
-   [0, 1, 1, 0, 1, 2, 2, 0],
-   [0, 1, 1, 2, 0, 2, 2, 0],
-   [0, 1, 1, 2, 1, 0, 2, 0],
-   [0, 1, 1, 2, 1, 2, 0, 0],
-   [0, 1, 1, 2, 1, 2, 2, 0]]]
-def rootT : List (List ℕ) := [[1, 2, 1, 1, 1, 1, 1, 1], [2, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0]]
-
-def par (a b y : Fin 8) : Fin 8 :=
-  ⟨((parT.getD a.val []).getD b.val []).getD y.val 0 % 8, Nat.mod_lt _ (by norm_num)⟩
-
-def dep (a b y : Fin 8) : ℕ := ((depT.getD a.val []).getD b.val []).getD y.val 0
-
-def root (a b : Fin 8) : Fin 8 := ⟨(rootT.getD a.val []).getD b.val 0 % 8, Nat.mod_lt _ (by norm_num)⟩
-
-theorem root_ok : ∀ a b : Fin 8, root a b ≠ a ∧ root a b ≠ b := by decide
-
-theorem tree_ok : ∀ a b y : Fin 8, y ≠ a → y ≠ b → y ≠ root a b →
-    par a b y ≠ a ∧ par a b y ≠ b ∧ Q3.Adj y (par a b y) ∧ dep a b (par a b y) < dep a b y := by
-  decide
-
 /-- Adjacency in Q3 with both ends different from a and b. -/
 def R (a b : Fin 8) (x y : Fin 8) : Prop := x ≠ a ∧ x ≠ b ∧ y ≠ a ∧ y ≠ b ∧ Q3.Adj x y
 
-theorem R_symm {a b x y : Fin 8} (h : R a b x y) : R a b y x :=
-  ⟨h.2.2.1, h.2.2.2.1, h.1, h.2.1, Q3.adj_symm h.2.2.2.2⟩
+instance (a b : Fin 8) : DecidableRel (R a b) := fun x y => by unfold R; infer_instance
 
-theorem rtg_rev {a b x y : Fin 8} (h : Relation.ReflTransGen (R a b) x y) :
-    Relation.ReflTransGen (R a b) y x := by
-  induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hbc ih => exact Relation.ReflTransGen.head (R_symm hbc) ih
+def stp (a b : Fin 8) (T : Finset (Fin 8)) : Finset (Fin 8) :=
+  T ∪ Finset.univ.filter fun y => ∃ x ∈ T, R a b x y
 
-theorem to_root (a b : Fin 8) : ∀ m : ℕ, ∀ y : Fin 8, dep a b y = m → y ≠ a → y ≠ b →
-    Relation.ReflTransGen (R a b) y (root a b) := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro y hm ha hb
-    by_cases hr : y = root a b
-    · rw [hr]
-    · obtain ⟨h1, h2, h3, h4⟩ := tree_ok a b y ha hb hr
-      exact Relation.ReflTransGen.head ⟨ha, hb, h1, h2, h3⟩ (ih _ (hm ▸ h4) _ rfl h1 h2)
+theorem stp_ok (a b u : Fin 8) : ∀ n : ℕ, ∀ y ∈ (stp a b)^[n] {u}, Relation.ReflTransGen (R a b) u y := by
+  intro n
+  induction n with
+  | zero => intro y hy; simp at hy; subst hy; exact .refl
+  | succ n ih =>
+    intro y hy
+    rw [Function.iterate_succ_apply'] at hy
+    simp only [stp, Finset.mem_union, Finset.mem_filter] at hy
+    rcases hy with hy | ⟨-, x, hx, hxy⟩
+    · exact ih y hy
+    · exact (ih x hx).tail hxy
+
+theorem all_reach : ∀ a b u v : Fin 8, u ≠ a → u ≠ b → v ≠ a → v ≠ b → v ∈ (stp a b)^[7] {u} := by
+  decide +kernel
 
 theorem to_walk {a b u v : Fin 8} (h : Relation.ReflTransGen (R a b) u v) (hu : u ≠ a ∧ u ≠ b) :
     ∃ p : Q3.Walk u v, ∀ x ∈ p.support, x ≠ a ∧ x ≠ b := by
@@ -221,10 +76,8 @@ theorem to_walk {a b u v : Fin 8} (h : Relation.ReflTransGen (R a b) u v) (hu : 
     · exact hp x hx
 
 theorem avoid_two (a b u v : Fin 8) (hu : u ≠ a ∧ u ≠ b) (hv : v ≠ a ∧ v ≠ b) :
-    ∃ p : Q3.Walk u v, ∀ x ∈ p.support, x ≠ a ∧ x ≠ b := by
-  have h1 := to_root a b _ u rfl hu.1 hu.2
-  have h2 := rtg_rev (to_root a b _ v rfl hv.1 hv.2)
-  exact to_walk (h1.trans h2) hu
+    ∃ p : Q3.Walk u v, ∀ x ∈ p.support, x ≠ a ∧ x ≠ b :=
+  to_walk (stp_ok a b u _ _ (all_reach a b u v hu.1 hu.2 hv.1 hv.2)) hu
 
 theorem third (u v : Fin 8) : ∃ a : Fin 8, u ≠ a ∧ v ≠ a := by
   revert u v; decide

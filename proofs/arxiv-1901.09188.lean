@@ -33,8 +33,6 @@ lemma m_even_nonneg (j : ℕ) : 0 ≤ m (2*j) := by
 
 lemma h_nonneg (k : ℕ) : 0 ≤ h k := by unfold h; positivity
 
-lemma g_nonneg (k : ℕ) : 0 ≤ g k := by unfold g; split_ifs <;> [exact le_rfl; exact h_nonneg _]
-
 lemma abs_m_le (k : ℕ) : |m k| ≤ 2^k := by
   unfold m
   have h1 : |(-2:ℝ)^k| = 2^k := by rw [abs_pow]; norm_num
@@ -43,11 +41,7 @@ lemma abs_m_le (k : ℕ) : |m k| ≤ 2^k := by
     exact le_trans (pow_le_one₀ (by norm_num) (by norm_num)) (one_le_pow₀ (by norm_num))
   have h3 : |(5/4:ℝ)^k| ≤ 2^k := by
     rw [abs_pow]; norm_num; exact pow_le_pow_left₀ (by norm_num) (by norm_num) k
-  calc _ ≤ |1/13 * (-2:ℝ)^k| + |4/7 * (-1/2:ℝ)^k| + |32/91 * (5/4:ℝ)^k| := abs_add_three _ _ _
-    _ = 1/13 * |(-2:ℝ)^k| + 4/7 * |(-1/2:ℝ)^k| + 32/91 * |(5/4:ℝ)^k| := by
-        simp only [abs_mul]; norm_num
-    _ ≤ 1/13 * 2^k + 4/7 * 2^k + 32/91 * 2^k := by gcongr; exact h1.le
-    _ = 2^k := by ring
+  grind
 
 lemma nat_bound (j : ℕ) (hj : 7 ≤ j) : (j+4) * 8^j * j.factorial ≤ 2 * (2*j).factorial := by
   induction j, hj using Nat.le_induction with
@@ -75,12 +69,12 @@ lemma f_small : ∀ j < 7, f j ≤ 1 / (2^j * j.factorial) := by
 lemma f_large (j : ℕ) (hj : 7 ≤ j) : f j ≤ 1 / (2^j * j.factorial) := by
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
   have hg : g (i+1) = h i := by simp [g]
-  have F0 : (0:ℝ) < ((2*(i+1)).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+  have F0 : (0:ℝ) < ((2*(i+1)).factorial : ℝ) := by positivity
   have e1 : ((2*(i+1)).factorial : ℝ) = (2*i+2) * ((2*i+1).factorial : ℝ) := by
     rw [show 2*(i+1) = (2*i+1)+1 by ring, Nat.factorial_succ]; push_cast; ring
   have e2 : ((2*(i+1)+1).factorial : ℝ) = (2*i+3) * ((2*(i+1)).factorial : ℝ) := by
     rw [Nat.factorial_succ]; push_cast; ring
-  have G0 : (0:ℝ) < ((2*i+1).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+  have G0 : (0:ℝ) < ((2*i+1).factorial : ℝ) := by positivity
   set A : ℝ := ((2*i+1).factorial : ℝ)
   have p1 : m (2*(i+1)) ≤ 4^(i+1) := by
     have := (le_abs_self _).trans (abs_m_le (2*(i+1))); rw [pow_mul] at this; norm_num at this; exact this
@@ -95,14 +89,14 @@ lemma f_large (j : ℕ) (hj : 7 ≤ j) : f j ≤ 1 / (2^j * j.factorial) := by
     have t1 : m (2*(i+1)) / F ≤ 4^(i+1) / F := div_le_div_of_nonneg_right p1 F0.le
     have t2 : |m (2*(i+1)+1)| / (2 * ((2*(i:ℝ)+3) * F)) ≤ 4^(i+1) / F := by
       rw [div_le_div_iff₀ (by positivity) F0]
-      have : (1:ℝ) ≤ 2*(i:ℝ)+3 := by linarith [(Nat.cast_nonneg i : (0:ℝ) ≤ i)]
+      have : (1:ℝ) ≤ 2*(i:ℝ)+3 := by grind
       have hp : (0:ℝ) ≤ 4^(i+1) := by positivity
       nlinarith [mul_le_mul_of_nonneg_right p2 F0.le, mul_le_mul_of_nonneg_left this (mul_nonneg hp F0.le)]
     have t3 : |m (2*i+1)| / (2 * ((2*i+1).factorial : ℝ)) ≤ 4^(i+1) * ((i:ℝ)+1) / (2 * F) := by
       rw [e1, div_le_div_iff₀ (by positivity) (by positivity)]
       have hp : (0:ℝ) ≤ 4^i := by positivity
       rw [pow_succ]
-      nlinarith [mul_le_mul_of_nonneg_right p3 (mul_pos (by positivity : (0:ℝ) < 2 * (2*i+2)) G0).le]
+      nlinarith
     calc _ ≤ 4^(i+1) / F + 4^(i+1) / F + 4^(i+1) * ((i:ℝ)+1) / (2 * F) := by linarith
       _ = _ := by field_simp; ring
   refine key.trans ?_
@@ -137,10 +131,10 @@ lemma hasSum_a (t : ℝ) : HasSum (a t) (M t) := by
 
 lemma odd_le (t : ℝ) (k : ℕ) : a t (2*k+1) ≤ h k * (t^(2*k) + t^(2*k+2)) := by
   unfold a h
-  have hf : (0:ℝ) < ((2*k+1).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos _
+  have hf : (0:ℝ) < ((2*k+1).factorial : ℝ) := by positivity
   have amgm : |t|^(2*k+1) ≤ (t^(2*k) + t^(2*k+2)) / 2 := by
     have e0 : t^(2*k) = |t|^(2*k) := by rw [pow_mul, pow_mul, sq_abs]
-    have e2 : t^(2*k+2) = |t|^(2*k+2) := by rw [show 2*k+2 = 2*(k+1) by ring, pow_mul, pow_mul, sq_abs]
+    have e2 : t^(2*k+2) = |t|^(2*k+2) := by grind
     rw [e0, e2]
     have hq : 0 ≤ |t|^(2*k) * (|t| - 1)^2 := by positivity
     have : |t|^(2*k+1) = |t|^(2*k) * |t| := pow_succ _ _
@@ -276,7 +270,7 @@ lemma partA :
     have := OMA.P1901.T.M_le t
     unfold OMA.P1901.T.M at this
     simp only [sub_zero, Real.toNNReal_one, NNReal.coe_one, one_mul]
-    convert this using 2 <;> ring_nf
+    grind
 
 lemma partS :
     ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ IsBoundedLaw μ ∧ IsSymmetricLaw μ ∧
@@ -288,14 +282,14 @@ lemma partS :
     have hm : Measurable (fun x : ℝ => 2 * 0 - x) := by fun_prop
     simp only [μS, nu, Measure.map_add _ _ hm, Measure.map_smul, Measure.map_dirac' hm]
     norm_num
-    rw [add_comm (ENNReal.ofReal (1/200) • Measure.dirac (1:ℝ))]
+    grind
   · rintro ⟨-, hle⟩
     have h := hle 5
     unfold mgf at h
     rw [μS_mean, μS_var, μS_int (fun x => Real.exp (5 * (x - 0)))] at h
     have e5 : (65 : ℝ) ≤ Real.exp 5 := by
       have := Real.sum_le_exp_of_nonneg (x := 5) (by norm_num) 5
-      norm_num [Finset.sum_range_succ, Nat.factorial] at this; linarith
+      linarith
     have eq : Real.exp (1/8) < 8/7 := by
       have := Real.exp_bound_div_one_sub_of_interval' (x := 1/8) (by norm_num) (by norm_num)
       norm_num at this ⊢; linarith
