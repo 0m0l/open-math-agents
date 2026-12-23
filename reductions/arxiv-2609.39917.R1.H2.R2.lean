@@ -409,7 +409,7 @@ lemma collapse_block {k m : ℕ} (N : (Fin m → ℤ) → ℕ∞)
     calc
       _ = (∏ i ∈ S \ T, N (a i)) * ∏ i ∈ T, N (a i) := (Finset.prod_sdiff ht).symm
       _ ≤ (∏ i ∈ S \ T, N (a i)) * N c ^ T.card :=
-        mul_le_mul_of_nonneg_left hp (zero_le _)
+        mul_le_mul_of_nonneg_left hp zero_le
       _ = (∏ i ∈ S \ T, N (a' i)) * ∏ i ∈ T, N (a' i) := by rw [poff, ← pon]
       _ = _ := Finset.prod_sdiff ht
   · have coord (j : Fin m) :
