@@ -1,276 +1,222 @@
 import OMAStatements.S_mo_337274
-
-open Filter MvPowerSeries
-open scoped BigOperators
-
-namespace OMA.P_mo_337274
+import Mathlib
 
 open OMA.S_mo_337274
 
-variable {k : Type} [Field k] {n r : ℕ} {a : Fin (n + 1) → Series k r}
+section Helpers
 
-private lemma mul_section {u v : ℕ} {f g : Series k r}
+private lemma sections_one_mem {k : Type} [Field k] {n r : ℕ}
+    {a : Fin (n + 1) → Series k r} (ha0 : a 0 = 1) (t : ℕ) :
+    (1 : Series k r) ∈ sections a t := by
+  intro i hi
+  have h1 : algebraMap (Series k r) (FractionRing (Series k r)) 1 /
+      algebraMap (Series k r) (FractionRing (Series k r)) (a i) ^ t =
+      (algebraMap (Series k r) (FractionRing (Series k r)) (a 0) /
+        algebraMap (Series k r) (FractionRing (Series k r)) (a i)) ^ t := by
+    simp [ha0]
+  rw [h1]
+  exact (chart a i).pow_mem (Algebra.subset_adjoin (Set.mem_range_self 0)) t
+
+private lemma sections_mul_mem {k : Type} [Field k] {n r : ℕ}
+    {a : Fin (n + 1) → Series k r} {u v : ℕ} {f g : Series k r}
     (hf : f ∈ sections a u) (hg : g ∈ sections a v) :
     f * g ∈ sections a (u + v) := by
   intro i hi
-  rw [map_mul, pow_add, ← div_mul_div_comm]
+  have h : algebraMap (Series k r) (FractionRing (Series k r)) (f * g) /
+      algebraMap (Series k r) (FractionRing (Series k r)) (a i) ^ (u + v) =
+      (algebraMap (Series k r) (FractionRing (Series k r)) f /
+        algebraMap (Series k r) (FractionRing (Series k r)) (a i) ^ u) *
+      (algebraMap (Series k r) (FractionRing (Series k r)) g /
+        algebraMap (Series k r) (FractionRing (Series k r)) (a i) ^ v) := by
+    rw [map_mul, pow_add, div_mul_div_comm]
+  rw [h]
   exact (chart a i).mul_mem (hf i hi) (hg i hi)
 
-private lemma coordinate_section (j : Fin (n + 1)) : a j ∈ sections a 1 := by
-  intro i _
-  rw [pow_one]
-  exact Algebra.subset_adjoin ⟨j, rfl⟩
-
-private lemma one_section : (1 : Series k r) ∈ sections a 0 := by
-  intro i _
-  simp
-
-private lemma pow_section {d : ℕ} {f : Series k r}
-    (hf : f ∈ sections a d) (j : ℕ) : f ^ j ∈ sections a (j * d) := by
-  induction j with
-  | zero => simpa using (one_section (a := a))
-  | succ j ih =>
-    simpa only [pow_succ, Nat.succ_mul] using mul_section ih hf
-
-private lemma section_mono (ha : a 0 = 1) {u v : ℕ} (huv : u ≤ v) :
+private lemma sections_mono {k : Type} [Field k] {n r : ℕ}
+    {a : Fin (n + 1) → Series k r} (ha0 : a 0 = 1) {u v : ℕ} (h : u ≤ v) :
     sections a u ≤ sections a v := by
   intro f hf
-  have h1 : (1 : Series k r) ∈ sections a 1 := ha ▸ coordinate_section 0
-  have hp := pow_section h1 (v - u)
-  simpa only [one_pow, mul_one, Nat.add_sub_of_le huv] using mul_section hf hp
+  have : f = f * 1 := (mul_one f).symm
+  rw [this, ← Nat.add_sub_of_le h]
+  exact sections_mul_mem hf (sections_one_mem ha0 (v - u))
 
-private lemma prod_section {ι : Type} (s : Finset ι) (d : ι → ℕ)
-    (f : ι → Series k r) (hf : ∀ i ∈ s, f i ∈ sections a (d i)) :
-    ∏ i ∈ s, f i ∈ sections a (∑ i ∈ s, d i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (one_section (a := a))
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi]
-    exact mul_section (hf i (Finset.mem_insert_self i s))
-      (ih fun j hj => hf j (Finset.mem_insert_of_mem hj))
+private lemma sections_coord_mem {k : Type} [Field k] {n r : ℕ}
+    {a : Fin (n + 1) → Series k r} (j : Fin (n + 1)) :
+    a j ∈ sections a 1 := by
+  intro i _
+  rw [pow_one]
+  exact Algebra.subset_adjoin (Set.mem_range_self j)
 
-private lemma monomial_section
-    (hx : ∀ j : Fin r, ∃ i, a i = X j) (b : Fin r →₀ ℕ) :
-    monomial b (1 : k) ∈ sections a b.degree := by
-  rw [monomial_one_eq, Finsupp.prod, Finsupp.degree_apply]
-  apply prod_section
-  intro j _
-  obtain ⟨i, hi⟩ := hx j
-  have h := pow_section (hi ▸ coordinate_section (a := a) i) (b j)
-  simpa using h
+private lemma sections_X_mem {k : Type} [Field k] {n r : ℕ}
+    {a : Fin (n + 1) → Series k r}
+    (hX : ∀ j : Fin r, ∃ i, a i = MvPowerSeries.X j) (j : Fin r) :
+    (MvPowerSeries.X j : Series k r) ∈ sections a 1 := by
+  obtain ⟨i, hi⟩ := hX j
+  rw [← hi]
+  exact sections_coord_mem i
 
-private lemma lex_monomial (b : Fin r →₀ ℕ) :
-    lexOrder (monomial b (1 : k)) = toLex b := by
-  apply le_antisymm
-  · apply lexOrder_le_of_coeff_ne_zero
-    simp
-  · rw [le_lexOrder_iff]
-    intro e he
-    have hne : e ≠ b := fun h => (lt_irrefl _ (h ▸ he))
-    simp [coeff_monomial, hne]
+private lemma sections_monomial_mem {k : Type} [Field k] {n r : ℕ}
+    {a : Fin (n + 1) → Series k r} (ha0 : a 0 = 1)
+    (hX : ∀ j : Fin r, ∃ i, a i = MvPowerSeries.X j)
+    {e : Fin r →₀ ℕ} {t : ℕ} (he : Finsupp.degree e ≤ t) :
+    (MvPowerSeries.monomial e (1 : k) : Series k r) ∈ sections a t := by
+  rw [MvPowerSeries.monomial_one_eq]
+  refine sections_mono ha0 he ?_
+  rw [Finsupp.degree_apply]
+  unfold Finsupp.prod
+  induction e.support using Finset.cons_induction with
+  | empty => simpa using sections_one_mem ha0 0
+  | cons j s hj ih =>
+    rw [Finset.prod_cons, Finset.sum_cons]
+    have hpow : ∀ m : ℕ, (MvPowerSeries.X j : Series k r) ^ m ∈ sections a m := by
+      intro m
+      induction m with
+      | zero => simpa using sections_one_mem ha0 0
+      | succ m ihm =>
+        rw [pow_succ]
+        exact sections_mul_mem ihm (sections_X_mem hX j)
+    exact sections_mul_mem (hpow (e j)) ih
 
-private lemma lex_pow {f : Series k r} {b : Fin r →₀ ℕ}
-    (hf : lexOrder f = toLex b) (j : ℕ) :
-    lexOrder (f ^ j) = toLex (j • b) := by
-  induction j with
-  | zero =>
-    simpa using (lex_monomial (k := k) (0 : Fin r →₀ ℕ))
-  | succ j ih =>
-    rw [pow_succ, lexOrder_mul, ih, hf, succ_nsmul, toLex_add, WithTop.coe_add]
+private lemma sections_pow_mem {k : Type} [Field k] {n r : ℕ}
+    {a : Fin (n + 1) → Series k r} (ha0 : a 0 = 1)
+    {f : Series k r} {d : ℕ} (hf : f ∈ sections a d) (u : ℕ) :
+    f ^ u ∈ sections a (u * d) := by
+  induction u with
+  | zero => simpa using sections_one_mem ha0 0
+  | succ u ih =>
+    rw [pow_succ, Nat.succ_mul]
+    exact sections_mul_mem ih hf
 
-private lemma independent_of_distinct_exponents {ι : Type} (f : ι → Series k r)
-    (b : ι → Fin r →₀ ℕ) (hb : Function.Injective b)
-    (hf : ∀ j, lexOrder (f j) = toLex (b j)) : LinearIndependent k f := by
-  classical
-  rw [linearIndependent_iff']
-  intro s g hs i hi
-  by_contra hgi
-  let t := s.filter fun j => g j ≠ 0
-  obtain ⟨p, hp, hmin⟩ := t.exists_min_image (fun j => toLex (b j))
-    ⟨i, Finset.mem_filter.mpr ⟨hi, hgi⟩⟩
-  have hp' := Finset.mem_filter.mp hp
-  have hcoeff := congrArg (coeff (b p)) hs
-  rw [map_sum, map_zero, Finset.sum_eq_single_of_mem p hp'.1] at hcoeff
-  · rw [coeff_smul] at hcoeff
-    exact (mul_ne_zero hp'.2 (coeff_ne_zero_of_lexOrder (hf p).symm)) hcoeff
-  · intro q hqs hqp
-    by_cases hq : g q = 0
-    · simp [hq]
-    · have hlt : toLex (b p) < toLex (b q) :=
-        lt_of_le_of_ne (hmin q (Finset.mem_filter.mpr ⟨hqs, hq⟩))
-          (fun he => hqp ((hb (congrArg ofLex he)).symm))
-      have hz : coeff (b p) (f q) = 0 :=
-        coeff_eq_zero_of_lt_lexOrder (by rw [hf q]; exact WithTop.coe_lt_coe.mpr hlt)
-      simp [hz]
+private noncomputable def boxExp {r w : ℕ} (e : Fin r → Fin w) : Fin r →₀ ℕ :=
+  Finsupp.onFinset Finset.univ (fun j => (e j : ℕ)) (fun _ _ => Finset.mem_univ _)
 
-private lemma eventual_dimension_bound {δ : ℕ} (hδ : hasDegree a δ) :
-    ∃ t₀ : ℕ, ∀ t ≥ t₀, Module.finrank k (sections a t) ≤ (δ + 1) * t ^ r := by
-  have hlim : (δ : ℝ) / (r.factorial : ℝ) < (δ : ℝ) + 1 := by
-    have hfac : (1 : ℝ) ≤ (r.factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_pos r
-    have hδ₀ : (0 : ℝ) ≤ (δ : ℝ) := Nat.cast_nonneg δ
-    have hle : (δ : ℝ) / (r.factorial : ℝ) ≤ (δ : ℝ) := by
-      rw [div_le_iff₀ (by positivity)]
-      simpa using mul_le_mul_of_nonneg_left hfac hδ₀
-    linarith
-  have he := hδ.2.eventually_lt_const hlim
-  obtain ⟨s, hs⟩ := Filter.eventually_atTop.mp he
-  refine ⟨s + 1, fun t ht => ?_⟩
-  have hpos : 0 < t := by omega
-  have h := hs t (by omega)
-  have h' := (div_lt_iff₀ (by positivity : (0 : ℝ) < (t : ℝ) ^ r)).1 h
-  exact_mod_cast h'.le
+private lemma boxExp_injective {r w : ℕ} :
+    Function.Injective (boxExp (r := r) (w := w)) := by
+  intro e e' h
+  funext j
+  exact Fin.ext (congrArg (fun b : Fin r →₀ ℕ => b j) h)
 
-private noncomputable def exponents {r A B : ℕ} (i : Fin (r + 1))
-    (q : Fin A) (u : Fin r → Fin B) : Fin (r + 1) →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm (i.insertNth q.val fun j => (u j).val)
-
-private lemma exponents_at {r A B : ℕ} (i : Fin (r + 1))
-    (q : Fin A) (u : Fin r → Fin B) : exponents i q u i = q.val := by
-  simp [exponents]
-
-private lemma exponents_other {r A B : ℕ} (i : Fin (r + 1))
-    (q : Fin A) (u : Fin r → Fin B) (j : Fin r) :
-    exponents i q u (i.succAbove j) = (u j).val := by
-  simp [exponents]
-
-private lemma exponents_degree {r A B : ℕ} (i : Fin (r + 1))
-    (q : Fin A) (u : Fin r → Fin B) (hAB : A ≤ B) :
-    (exponents i q u).degree ≤ (r + 1) * B := by
+private lemma box_degree {r w : ℕ} (e : Fin r → Fin w) :
+    Finsupp.degree (boxExp e) ≤ r * w := by
   rw [Finsupp.degree_eq_sum]
   calc
-    _ ≤ ∑ _j : Fin (r + 1), B := by
-      apply Finset.sum_le_sum
-      intro j _
-      rcases i.eq_self_or_eq_succAbove j with rfl | ⟨p, rfl⟩
-      · rw [exponents_at]
-        exact q.isLt.le.trans hAB
-      · rw [exponents_other]
-        exact (u p).isLt.le
-    _ = (r + 1) * B := by simp
+    _ ≤ ∑ _j : Fin r, w := Finset.sum_le_sum fun j _ => (e j).isLt.le
+    _ = _ := by simp
 
-private lemma block_injective {r N B : ℕ} (b : Fin (r + 1) →₀ ℕ)
-    (i : Fin (r + 1)) :
-    Function.Injective (fun v : Fin N × Fin (b i) × (Fin r → Fin B) =>
-      v.1.val • b + exponents i v.2.1 v.2.2) := by
-  rintro ⟨j, q, u⟩ ⟨j', q', u'⟩ h
-  have hp := congrArg (fun e : Fin (r + 1) →₀ ℕ => e i) h
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, nsmul_eq_mul, exponents_at] at hp
-  -- The exponent in coordinate i separates the blocks of consecutive exponents.
-  have hj : j = j' := by
-    apply Fin.ext
-    by_contra hj
-    rcases lt_or_gt_of_ne hj with hj | hj
-    · have hstep : (j.val + 1) * b i ≤ j'.val * b i :=
-        Nat.mul_le_mul_right _ (by omega)
-      rw [Nat.add_mul, one_mul] at hstep
-      have hlt : j.val * b i + q.val < j'.val * b i + q'.val :=
-        (Nat.add_lt_add_left q.isLt _).trans_le (hstep.trans (Nat.le_add_right _ _))
-      exact (ne_of_lt hlt) hp
-    · have hstep : (j'.val + 1) * b i ≤ j.val * b i :=
-        Nat.mul_le_mul_right _ (by omega)
-      rw [Nat.add_mul, one_mul] at hstep
-      have hlt : j'.val * b i + q'.val < j.val * b i + q.val :=
-        (Nat.add_lt_add_left q'.isLt _).trans_le (hstep.trans (Nat.le_add_right _ _))
-      exact (ne_of_lt hlt) hp.symm
-  subst j'
-  have hq : q = q' := Fin.ext (Nat.add_left_cancel hp)
-  subst q'
-  congr 2
-  funext p
-  apply Fin.ext
-  have he := congrArg (fun e : Fin (r + 1) →₀ ℕ => e (i.succAbove p)) h
-  simpa only [Finsupp.add_apply, Finsupp.smul_apply, exponents_other,
-    Nat.add_left_cancel_iff] using he
-
-private lemma exponent_bound {r : ℕ} {a : Fin (n + 1) → Series k (r + 1)}
-    {δ d : ℕ} (ha : a 0 = 1) (hx : ∀ j : Fin (r + 1), ∃ i, a i = X j)
-    (hδ : hasDegree a δ) {f : Series k (r + 1)} (hf : f ∈ sections a d)
-    (b : Fin (r + 1) →₀ ℕ) (hb : lexOrder f = toLex b) (i : Fin (r + 1)) :
-    b i ≤ (δ + 1) * (r + 2) ^ (r + 1) * (d + 1) := by
-  obtain ⟨t₀, ht₀⟩ := eventual_dimension_bound hδ
-  let N := t₀ + b i + 1
-  let B := N * (d + 1)
-  let t := (r + 2) * B
-  have hN : 0 < N := by dsimp [N]; omega
-  have hB : 0 < B := by dsimp [B]; positivity
-  have hNB : N ≤ B := by dsimp [B]; exact Nat.le_mul_of_pos_right _ (by omega)
-  have hAB : b i ≤ B := (by dsimp [N]; omega : b i ≤ N).trans hNB
-  have hBt : B ≤ t := by
-    dsimp [t]
-    exact Nat.le_mul_of_pos_left _ (by omega)
-  have ht : t₀ ≤ t := (by dsimp [N]; omega : t₀ ≤ N).trans (hNB.trans hBt)
-  -- Each power of f gives a block of distinct leading monomials in a single section space.
-  let J := Fin N × Fin (b i) × (Fin r → Fin B)
-  let g (v : J) : Series k (r + 1) :=
-    f ^ v.1.val * monomial (exponents i v.2.1 v.2.2) 1
-  have hg (v : J) : g v ∈ sections a t := by
-    apply section_mono ha _ (mul_section (pow_section hf _) (monomial_section hx _))
-    have hp : v.1.val * d ≤ B :=
-      (Nat.mul_le_mul_right d v.1.isLt.le).trans (Nat.mul_le_mul_left N (by omega))
-    have hq := exponents_degree i v.2.1 v.2.2 hAB
-    calc
-      _ ≤ B + (r + 1) * B := Nat.add_le_add hp hq
-      _ = t := by
-        change B + (r + 1) * B = (r + 2) * B
-        ring
-  have hl : LinearIndependent k g := by
-    apply independent_of_distinct_exponents g
-      (fun v => v.1.val • b + exponents i v.2.1 v.2.2) (block_injective b i)
-    intro v
-    simp only [g, lexOrder_mul, lex_pow hb, lex_monomial, toLex_add, WithTop.coe_add]
-  let g' (v : J) : sections a t := ⟨g v, hg v⟩
-  have hl' : LinearIndependent k g' := hl.of_comp (sections a t).subtype
-  let : Module.Finite k (sections a t) := hδ.1 t
-  have hc := hl'.fintype_card_le_finrank
-  have hcount : N * (b i * B ^ r) ≤ (δ + 1) * t ^ (r + 1) := by
-    exact (by simpa [J, Fintype.card_fun] using hc :
-      N * (b i * B ^ r) ≤ Module.finrank k (sections a t)).trans (ht₀ t ht)
-  have hcount' : (b i) * (N * B ^ r) ≤
-      ((δ + 1) * (r + 2) ^ (r + 1) * (d + 1)) * (N * B ^ r) := by
-    calc
-      _ = N * (b i * B ^ r) := by ac_rfl
-      _ ≤ (δ + 1) * t ^ (r + 1) := hcount
-      _ = _ := by
-        rw [show t = (r + 2) * B by rfl, mul_pow, pow_succ B, show B = N * (d + 1) by rfl]
-        ring
-  exact Nat.le_of_mul_le_mul_right hcount' (by positivity)
-
-end OMA.P_mo_337274
-
-open OMA.S_mo_337274 OMA.P_mo_337274 in
-theorem OMA.solution : type_of% @OMA.S_mo_337274.main := by
-  intro δ n
-  refine ⟨(δ + 1) * (n + 2) ^ (n + 2), ?_⟩
-  intro k _ r hr a ha _ hx hδ d m hm f hf hmf
-  by_contra hne
-  obtain ⟨b, hb⟩ := exists_finsupp_eq_lexOrder_of_ne_zero hne
-  have hord := order_le (coeff_ne_zero_of_lexOrder hb.symm)
-  have hmdeg : m ≤ b.degree := by exact_mod_cast hmf.trans hord
-  cases r with
+-- In a linear relation the coefficients in the first block can be read off
+-- below the order of g. Cancel g and repeat for the remaining blocks.
+private lemma independent_blocks {k : Type} [Field k] {r w : ℕ}
+    {g : Series k r} (hg : g ≠ 0) (ho : ((r * w : ℕ) : ℕ∞) < g.order) (N : ℕ) :
+    LinearIndependent k (fun p : Fin N × (Fin r → Fin w) =>
+      g ^ (p.1 : ℕ) * MvPowerSeries.monomial (boxExp p.2) (1 : k)) := by
+  classical
+  induction N with
   | zero =>
-    simp [Finsupp.degree_eq_sum] at hmdeg
-    omega
-  | succ r =>
-    have hsum : b.degree ≤
-        (r + 1) * ((δ + 1) * (r + 2) ^ (r + 1) * (d + 1)) := by
-      rw [Finsupp.degree_eq_sum]
+    rw [Fintype.linearIndependent_iff]
+    intro c _ p
+    exact Fin.elim0 p.1
+  | succ N ih =>
+    rw [Fintype.linearIndependent_iff]
+    intro c hc
+    let tail : Series k r := ∑ i : Fin N, ∑ e : Fin r → Fin w,
+      c (i.succ, e) • (g ^ (i : ℕ) * MvPowerSeries.monomial (boxExp e) (1 : k))
+    have heq : (∑ e : Fin r → Fin w, c (0, e) • MvPowerSeries.monomial (boxExp e) (1 : k)) +
+        g * tail = 0 := by
+      rw [Fintype.sum_prod_type, Fin.sum_univ_succ] at hc
+      simpa only [tail, Fin.val_zero, pow_zero, one_mul, Fin.val_succ, pow_succ',
+        Finset.mul_sum, mul_smul_comm, mul_assoc] using hc
+    have hfirst : ∀ e, c (0, e) = 0 := by
+      intro e
+      have hl : ((Finsupp.degree (boxExp e) : ℕ) : ℕ∞) < (g * tail).order := by
+        have hd : ((Finsupp.degree (boxExp e) : ℕ) : ℕ∞) ≤ ((r * w : ℕ) : ℕ∞) := by
+          exact_mod_cast (show Finsupp.degree (boxExp e) ≤ r * w from box_degree e)
+        exact lt_of_lt_of_le (lt_of_le_of_lt hd ho)
+          (le_trans (le_add_of_nonneg_right bot_le) MvPowerSeries.le_order_mul)
+      have h := congrArg (MvPowerSeries.coeff (boxExp e)) heq
+      rw [map_add, MvPowerSeries.coeff_of_lt_order hl, add_zero, map_zero, map_sum,
+        Finset.sum_eq_single e] at h
+      · simpa only [map_smul, MvPowerSeries.coeff_monomial_same, smul_eq_mul, mul_one] using h
+      · intro e' _ hne
+        rw [map_smul, MvPowerSeries.coeff_monomial_ne
+          (fun he => hne (boxExp_injective he.symm)), smul_zero]
+      · exact fun h => (h (Finset.mem_univ e)).elim
+    have htail : tail = 0 := by
+      exact (mul_eq_zero.mp (show g * tail = 0 by simpa [hfirst] using heq)).resolve_left hg
+    rintro ⟨i, e⟩
+    refine Fin.cases (hfirst e) (fun j => ?_) i
+    refine Fintype.linearIndependent_iff.mp ih (fun p => c (p.1.succ, p.2)) ?_ (j, e)
+    rw [Fintype.sum_prod_type]
+    exact htail
+
+-- At all sufficiently large degrees the Hilbert function is at most
+-- (δ + 1) * t^r. This coarse estimate is enough for a uniform linear bound.
+private lemma eventual_bound {k : Type} [Field k] {n r δ : ℕ}
+    {a : Fin (n + 1) → Series k r} (hdeg : hasDegree a δ) :
+    ∃ T : ℕ, ∀ t : ℕ, T ≤ t → Module.finrank k (sections a t) ≤ (δ + 1) * t ^ r := by
+  have hlim : (δ : ℝ) / (r.factorial : ℝ) < (δ : ℝ) + 1 := by
+    have hfac : (1 : ℝ) ≤ (r.factorial : ℝ) := by exact_mod_cast (show 1 ≤ r.factorial from Nat.factorial_pos r)
+    exact lt_of_le_of_lt (div_le_self (by positivity) hfac) (by linarith)
+  apply Filter.eventually_atTop.1
+  filter_upwards [hdeg.2.eventually (Iio_mem_nhds hlim), Filter.eventually_gt_atTop 0] with t ht ht0
+  have h : (Module.finrank k (sections a t) : ℝ) / (t : ℝ) ^ r < (δ : ℝ) + 1 := ht
+  exact_mod_cast ((div_lt_iff₀ (by positivity : 0 < (t : ℝ) ^ r)).mp h).le
+
+end Helpers
+
+theorem OMA.solution : type_of% @OMA.S_mo_337274.main := by
+  classical
+  intro δ n
+  let N := (δ + 1) * (n + 1) ^ n + 1
+  refine ⟨n * N, ?_⟩
+  intro k _ r hrn a ha0 _ hX hdeg d m hdm f hf hord
+  by_contra hfne
+  obtain ⟨T, hT⟩ := eventual_bound hdeg
+  let u := T + 1
+  let w := N * (d + 1) * u
+  let t := (n + 1) * w
+  have hu : 0 < u := Nat.succ_pos _
+  have hN : 0 < N := Nat.succ_pos _
+  have hw : 0 < w := by unfold w; positivity
+  have ht : T ≤ t := by
+    have huw : u ≤ w := Nat.le_mul_of_pos_left _ (by positivity)
+    exact le_trans (Nat.le_succ T) (le_trans huw (Nat.le_mul_of_pos_left _ (Nat.succ_pos n)))
+  -- Each block consists of all monomials in a box of side w times a power of f^u.
+  have hgap : ((r * w : ℕ) : ℕ∞) < (f ^ u).order := by
+    have hnat : r * w < u * m := by
       calc
-        _ ≤ ∑ _ : Fin (r + 1), (δ + 1) * (r + 2) ^ (r + 1) * (d + 1) :=
-          Finset.sum_le_sum fun i _ => exponent_bound ha hx hδ hf b hb i
-        _ = _ := by simp
-    have hbase : r + 2 ≤ n + 2 := by omega
-    have hpow : (r + 2) ^ (r + 1) ≤ (n + 2) ^ (r + 1) :=
-      Nat.pow_le_pow_left hbase _
-    have hC : (r + 1) * ((δ + 1) * (r + 2) ^ (r + 1) * (d + 1)) ≤
-        (δ + 1) * (n + 2) ^ (n + 2) * (d + 1) := by
+        _ ≤ n * w := Nat.mul_le_mul_right w hrn
+        _ = u * (n * N * (d + 1)) := by unfold w; ring
+        _ < _ := Nat.mul_lt_mul_of_pos_left hdm hu
+    calc
+      _ < ((u * m : ℕ) : ℕ∞) := by exact_mod_cast hnat
+      _ = u • (m : ℕ∞) := by rw [nsmul_eq_mul, Nat.cast_mul]
+      _ ≤ u • f.order := nsmul_le_nsmul_right hord u
+      _ ≤ _ := MvPowerSeries.le_order_pow u
+  have hmem : ∀ p : Fin N × (Fin r → Fin w),
+      (f ^ u) ^ (p.1 : ℕ) * MvPowerSeries.monomial (boxExp p.2) (1 : k) ∈ sections a t := by
+    intro p
+    have hpow := sections_pow_mem ha0 (sections_pow_mem ha0 hf u) (p.1 : ℕ)
+    have hmon := sections_monomial_mem ha0 hX (box_degree p.2)
+    refine sections_mono ha0 ?_ (sections_mul_mem hpow hmon)
+    have h1 : (p.1 : ℕ) * (u * d) ≤ w := by
       calc
-        _ ≤ (n + 2) * ((δ + 1) * (n + 2) ^ (r + 1) * (d + 1)) :=
-          Nat.mul_le_mul (by omega) (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hpow))
-        _ = (δ + 1) * (n + 2) ^ (r + 2) * (d + 1) := by
-          rw [pow_succ (n + 2) (r + 1)]
-          ac_rfl
-        _ ≤ _ := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _
-          (Nat.pow_le_pow_right (by omega) (by omega)))
-    exact (not_le_of_gt hm) (hmdeg.trans (hsum.trans hC))
+        _ ≤ N * (u * (d + 1)) :=
+          Nat.mul_le_mul p.1.isLt.le (Nat.mul_le_mul_left u (Nat.le_succ d))
+        _ = w := by unfold w; ring
+    calc
+      _ ≤ w + n * w := Nat.add_le_add h1 (Nat.mul_le_mul_right w hrn)
+      _ = t := by unfold t; ring
+  let v : Fin N × (Fin r → Fin w) → sections a t := fun p => ⟨_, hmem p⟩
+  have hli : LinearIndependent k v :=
+    LinearIndependent.of_comp (sections a t).subtype (independent_blocks (pow_ne_zero u hfne) hgap N)
+  have : Module.Finite k (sections a t) := hdeg.1 t
+  have hlower : N * w ^ r ≤ Module.finrank k (sections a t) := by
+    simpa [Fintype.card_fun] using hli.fintype_card_le_finrank
+  have hupper : Module.finrank k (sections a t) < N * w ^ r := by
+    calc
+      _ ≤ (δ + 1) * t ^ r := hT t ht
+      _ = (δ + 1) * (n + 1) ^ r * w ^ r := by rw [show t = (n + 1) * w from rfl, mul_pow, mul_assoc]
+      _ ≤ (δ + 1) * (n + 1) ^ n * w ^ r :=
+        Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) hrn))
+      _ < N * w ^ r := Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) (by positivity)
+  exact (not_lt_of_ge hlower) hupper
