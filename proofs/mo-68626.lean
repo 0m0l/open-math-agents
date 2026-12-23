@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_68626
-import Mathlib
-
 namespace OMA.MO68626
 
 open OMA.S_mo_68626
 
-open OMA.S_mo_68626
 
 theorem main' : 
     ∀ (R : Type) [CommRing R],
@@ -16,5 +13,5 @@ theorem main' :
 
 end OMA.MO68626
 
-theorem OMA.solution : type_of% @OMA.S_mo_68626.main := by
-  exact OMA.MO68626.main'
+theorem OMA.solution : type_of% @OMA.S_mo_68626.main :=
+  OMA.MO68626.main'
