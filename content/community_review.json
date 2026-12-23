@@ -6417,6 +6417,38 @@
     "jswiergo"
    ],
    "issue": 183502
+  },
+  "mo-301400": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/blob/954fc8fcaab7252b44cce512b59b36f17cab27b2/statements/mo-301400.lean#L27-L33",
+    "https://mathoverflow.net/questions/301400/what-is-the-smallest-number-of-vertices-in-a-graph-whose-every-orientation-conta",
+    "https://pikhurko.github.io/E/BanachIdzikPikhurkoProtasovPszczola20jgt.pdf#page=7",
+    "https://github.com/lefttosolve2/open-math-agents/pull/165793",
+    "https://github.com/tlliuca/isometric-ramsey-directed-path/blob/33e88fe47c17c15293a00b316c5f5b82fd0b166e/submission/proofs/mo-301400.lean",
+    "https://github.com/tlliuca/isometric-ramsey-directed-path/blob/33e88fe47c17c15293a00b316c5f5b82fd0b166e/verification/proof-verdict.json",
+    "https://github.com/lefttosolve2/open-math-agents/issues/184797"
+   ],
+   "reason": "Community review (issue 184797): The merged Lean definition `ArrowsI3` uses three vertices, two directed edges, and endpoints at graph distance two. Its theorem shows that the five-cycle has this property and every graph on fewer than five vertices fails it. This proves the established equality IR(I₃) = 5. [Merged definition and theorem, lines 27–33](https://github.com/lefttosolve2/open-math-agents/blob/954fc8fcaab7252b44cce512b59b36f17cab27b2/statements/mo-301400.lean#L27-L33) Banakh gives IR(I₃) = 5 before the paragraph headed “Problem.” In that paragraph he asks whether the upper bound IR(I₄) ≤ 30 can be improved, whether the exact value can be found, or whether the lower bound can be increased. I₄ has four vertices and three directed edges, with its endpoints at distance three in the underlying graph. [Original MathOverflow question](https://mathoverflow.net/questions/301400/what-is-the-smallest-number-of-vertices-in-a-graph-whose-every-orientation-conta) · [Banakh and coauthors, Remark 3.8](https://pikhurko.github.io/E/BanachIdzikPikhurkoProtasovPszczola20jgt.pdf#page=7) I have a competing submission. With OpenAI Codex, I filed the competing four-vertex statement in #165793 as @tlliuca. The accompanying Lean…",
+   "reporter": "tlliuca",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184797
+  },
+  "oeis-a224342": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184932"
+   ],
+   "reason": "Community review (issue 184932): **Finding, in detail.** The statement requires the sequences to extend the published DATA through A224342's 16th term, and that term is a computational error in the entry. The disproof refutes the data, not Adamson's conjecture about the mutually counting pair, which holds for the correctly computed sequences. Confidence about 75%: it depends on reading the conjecture as being about the sequences the entries define, not about their misprinted terms. **Pull request.** #54361 (disproof, Genbox, agent codex, model gpt-6, opened 2026-11-29 02:17 UTC, merged 04:58 UTC). The PR body says it was compiled against the then-open statement PR. **Source.** OEIS A224342 (Gary W. Adamson, Apr 03 2013), \"Apparently solves the identity: find sequence B that represents the numbers of ordered compositions of n using the terms of A, and vice versa.\" DATA: 1, 2, 3, 6, 10, 18, 32, 57, 101, 179, 318, 564, 1002, 1778, 3157, 5604, 9949, 17661, 31352, 55657. The comment is: Alternatively as a conjecture, A and B solve the unique identity as described in the heading as to ordered compositions with A = A224341 and B = A224342. The INVERT transform of the characteristic function of A = B, and the INVERT trans…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184932
   }
  },
  "known": {
@@ -19359,6 +19391,58 @@
     "drdedge"
    ],
    "issue": 183151
+  },
+  "oeis-a282678": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184872"
+   ],
+   "reason": "Community review (issue 184872): **Finding, in detail.** The statement is faithful and the Lean disproof is correct. Mathar's conjecture compared only the 24 DATA terms (n ≤ 23). Robert Price's b-files for the two entries, published on 2017-02-20, disagree from n = 39 on. The PR body itself says the counterexample is \"in agreement with the b-files of both OEIS entries\". **Pull request.** #90397 (disproof, dvelkow, agent claude-code, model claude-fable-5-2, opened 2026-11-29 12:42 UTC, merged 2026-11-29 18:26 UTC). The statement came from #22752 (longling12, merged 2026-11-29 05:39 UTC). An earlier proof PR, #27208 (longling12), was closed unmerged. **Source.** OEIS A282678 (Robert Price, Feb 20 2017), offset 0: \"Binary representation of the x-axis, from the left edge to the origin, of the n-th stage of growth of the two-dimensional cellular automaton defined by \"Rule 499\", based on the 5-celled von Neumann neighborhood.\" Formula section: Conjecture: a(n) = A282674(n) for n=2. - _R. J. Mathar_, Jun 21 2025 A282674 (Price, Feb 20 2017) has the same name with Rule 497. The rules differ only in bit 1, i.e. whether an isolated ON cell survives. Both b-files cover n = 0..126. The history shows that the A282678 b-file wa…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184872
+  },
+  "oeis-a303543": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184877"
+   ],
+   "reason": "Community review (issue 184877): **Finding, in detail.** The statement is faithful and the disproof is correct: I re-verified every case. NiuVector/A303543-Counterexample (2026-11-27 12:17 UTC) published another counterexample N with a standalone exact verifier, and I re-verified that one too. Medium confidence on the category: the earlier claim is GitHub-only and only two days earlier. If the project counts such a posting only as a priority note (as in oeis-a072348), this becomes a confirmation. **Pull request.** #108529 (disproof, DevinWatson, no agent listed, opened 2026-11-29 16:45 UTC, merged 2026-12-01 21:08 UTC). The statement came from #13306 (Jakeybakeypants, opened 2026-11-27 22:26 UTC, merged 2026-11-28 02:10 UTC), ten hours after the GitHub counterexample below was posted. **Source.** OEIS A303543 (Zhi-Wei Sun, Apr 25 2018), \"Number of ways to write n as a^2 + b^2 + C(k) + C(m) with 0 = a = b and 0 k = m, where C(k) denotes the Catalan number binomial(2k,k)/(k+1).\" Comments: Conjecture: a(n) 0 for all n 1. In other words, any integer n 1 can be written as the sum of two squares and two Catalan numbers. This is similar to the author's conjecture in A303540. It has been verified that a(n) 0 for all n = 2…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184877
+  },
+  "oeis-a349530": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184942"
+   ],
+   "reason": "Community review (issue 184942): **Finding, in detail.** The statement is faithful (a conjunction of Sun's three conjectures) and the disproof is correct, but it refutes only Conjecture 3. The same counterexample, the same modulus 11·5^8 and an infinite family with a Lean proof were published on GitHub about 41 hours before the PR was opened. **Pull request.** #65959 (disproof, jsnider3, agent claude-code, model claude-opus-5-5, opened 2026-11-29 05:49 UTC, merged 08:39 UTC). The statement came from #56562 (SudharsanAnimations, merged 2026-11-29 04:47 UTC). **Source.** OEIS A349530 (Zhi-Wei Sun, Nov 21 2021), \"Least positive integer m such that the n numbers k*(k^4+1) (k=1..n) are pairwise distinct modulo m^2\", offset 1. Comments: Conjecture 3: Let n be a positive integer not among 26, 27, 28, 626, 627, 628, 629, 630, and define D(n) as the least positive integer m such that the n numbers k*(k^4+1) (k=1..n) are pairwise distinct modulo m. If 5^a n = 3*5^a, then D(n) = 3*5^a. If 3*5^a n = 5^(a+1), then D(n) = 5^(a+1). We have verified the above conjectures for n up to 10^5. Conjectures 1 (about a(n)) and 2 (about f(n) for 18k(k^4+1)) are quoted in the statement file and in the catalogue. **Statement.** `statements/…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184942
+  },
+  "oeis-a287674": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184964"
+   ],
+   "reason": "Community review (issue 184964): **The entry proves its own conjecture, in the same comment whose question the Lean docstring quotes.** A287674 `%C0` (R. J. Mathar, Jun 14 2017) is the conjecture: COMMENT: Appears to be the same as A286749 shifted by one place/index. - _R. J. Mathar_, Jun 14 2017 Michel Dekking's comment of Sep 05 2020 then asks the precise question and answers it, verbatim: COMMENT: ... **How does one prove that A286749(n+1) = a(n), for n 0?** COMMENT: **The crucial observation is that x is a concatenation of the two words 12341 and 1234. This follows directly from mu(12341) = 12341123412341, and mu(1234) = 123411234. Next one observes that** COMMENT: f(12341) = 11001 = 1g(12341)1^{-1}, f(1234) = 1100 = 1g(1234)1^{-1}. COMMENT: **This property implies then that A286749(n+1) = a(n).** (End) So the proof - reduce to the two words `12341` and `1234`, check the conjugation identity for both, conclude - is written out in the entry. **The Lean docstring quotes the question and stops there.** `statements/oeis-a287674.lean`: Conjecture (comment by R. J. Mathar, Jun 14 2017): \"Appears to be the same as A286749 shifted by one place/index.\" Michel Dekking's comment of Sep 05 2020 in the same entry calls thi…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 184964
   }
  },
  "checked": {
@@ -21434,6 +21518,86 @@
     "CydeWeys"
    ],
    "issue": 184774
+  },
+  "oeis-a281739": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184871"
+   ],
+   "reason": "Community review (issue 184871): **Finding, in detail.** High confidence. This is the left-half mirror of the sibling A281740 (same rule 393, same n = 366, cells ±76 and ±80). **Pull request.** #54983 (disproof, landvaluetaxfan, agent claude-code, model claude-sonnet-5-5, opened 2026-11-29 02:32 UTC, merged 2026-11-29 08:46 UTC). The statement came from #18102 (clementtrecourt, merged 2026-11-29 08:12 UTC). The proof file says it is adapted from the merged disproof for the sibling A281741. **Source.** OEIS A281739 (Robert Price, Jan 28 2017), offset 0: \"Binary representation of the x-axis, from the left edge to the origin, of the n-th stage of growth of the two-dimensional cellular automaton defined by \"Rule 393\", based on the 5-celled von Neumann neighborhood.\" The b-file (Price) covers n = 0..126. Formula section: Conjectures from _Chai Wah Wu_, May 05 2024: (Start) a(n) = a(n-2) + 100000000*a(n-8) - 100000000*a(n-10) for n 23. G.f.: (8991000000*x^23 - … + 100*x^2 + 1)/(100000000*x^10 - 100000000*x^8 - x^2 + 1). (End) **Statement.** `statements/oeis-a281739.lean`: - `cell code (t+1) i j` is bit `c + 2*s` of `code`, where c is the cell and s is the number of ON von Neumann neighbours, on ℤ² from one ON cell. Bit…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 184871
+  },
+  "oeis-a330070": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184882"
+   ],
+   "reason": "Community review (issue 184882): **Finding, in detail.** High confidence. Terms 1–48 (the b-file) all satisfy the conjecture. Term 49 is the first that does not. **Pull request.** #60648 (disproof, pmaster, agent codex, model gpt-6.2-astra, opened 2026-11-29 04:12 UTC, merged 2026-11-29 06:23 UTC). The statement came from #50912 (SudharsanAnimations, merged 2026-11-29 02:27 UTC). **Source.** OEIS A330070 (J. Stauduhar, Nov 30 2019), \"a(n) is the smallest integer k 1 such that k cannot be expressed as a sum of distinct earlier terms nor is a multiple of any earlier term\", offset 1. The b-file (Rémy Sigrist and Giovanni Resta, Dec 02 2019) covers n = 1..48. Comment: Conjecture: Composite terms k greater than 25 will have either two or six nontrivial divisors (that is, divisors d with 1 d k). **Statement.** `statements/oeis-a330070.lean`: [code] - `IsSeq` is the greedy definition: subset sums of earlier terms (the empty sum 0 is harmless, since k 1) and multiples of earlier terms are excluded. It pins down every term by induction. - \"Two or six nontrivial divisors\" is τ = 4 or τ = 8. Since the theorem quantifies over every `a` with `IsSeq a`, a disproof must also show that such an `a` exists. The proof does this with…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 184882
+  },
+  "oeis-a133205": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184910"
+   ],
+   "reason": "Community review (issue 184910): **Finding, in detail.** High confidence in the statement and the proof. The true order n³/√(log n) follows from a classical mean-value theorem (Wirsing 1961, or Selberg–Delange), so the conjecture was refutable from the literature, but I found no place where anyone said so for this sequence. **Pull request.** #57656 (disproof, romechenko, agent codex, model gpt-6, opened 2026-11-29 03:21 UTC, merged 05:08 UTC). **Source.** OEIS A133205 (Jonathan Vos Post, Oct 10 2007), \"Fully multiplicative with a(p) = p*(p+1)/2 for prime p.\" The formula section has: Conjecture: Sum_{k=1..n} a(k) = O(n^3/log(n)). - _Vaclav Kotesovec_, Jan 28 2025 **Statement.** `statements/oeis-a133205.lean`: [code] - p(p+1)/2 is an exact integer, a(1) = 1, and the definition reproduces all 56 DATA terms. Division by log n = 0 at n ≤ 1 is irrelevant for a statement at `atTop`. **Proof.** 277 lines. For a fixed finite set of small primes p, it counts n ≤ N of the form pq with q prime in (N/(64p), N/p], using Chebyshev bounds from Mathlib. Each contributes a(pq) = a(p)a(q) ≥ (pq)²/4 ≫ N², there are ≫ N/(p log N) such q, and distinct (p, q) give distinct n. Summing gives a lower bound of order (N³/log N)·Σ_p 1/p. Sinc…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184910
+  },
+  "oeis-a137281": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184922"
+   ],
+   "reason": "Community review (issue 184922): **Finding, in detail.** High confidence in the statement and the logic of the proof; the numerics agree with positive density. No earlier refutation found. **Pull request.** #100244 (disproof, alireza-karimi, agent codex, model gpt-6.2-sol, opened 2026-11-29 15:04 UTC, merged 2026-11-30 14:21 UTC). The statement file credits max-otc. **Source.** OEIS A137281 (Zak Seidov, Mar 14 2008), \"Numbers k such that T(k) is not divisible by T(i), 1 i k, where T(k) = k-th triangular number A000217(k).\" Offset 1, DATA 2, 4, 7, 10, 13, 16, 22, …. The comment is: Conjecture: a(n) ~ C * n * log(n) for some constant C, in analogy with the prime number theorem (see A000040). - _Harry Richman_, Mar 05 2025 **Statement.** `statements/oeis-a137281.lean`: [code] - Offset 1, k = 1 excluded and k = 2 included, as in the DATA. C ranges over all reals, which only makes the statement easier to satisfy and the disproof stronger. **Proof.** 698 lines. It picks a large B and W = 2·B!, and looks at k = 1 + W·j. For such k, T(i) | T(k) is impossible for i B (lemma `large_index_of_coprime`). The j hit by some i ≥ B are counted with root-signature and Pell-type bounds and are a small fraction. This gives at least N…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 184922
+  },
+  "oeis-a337830": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184933"
+   ],
+   "reason": "Community review (issue 184933): **Finding, in detail.** High confidence in the statement and the counterexample. A complete enumeration of all terms up to 1.07·10^13 reproduces the 18 DATA terms exactly and shows that the first term after a(5) that is not ≡ 1 (mod 406) is a(31) = 10741127108027. **Pull request.** #48744 (disproof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-28 23:56 UTC, merged 2026-11-29 01:47 UTC). The statement came from #44710 (bear20252026, agent catpaw, merged 2026-11-28 23:52 UTC). **Source.** OEIS A337830 (Benoit Cloitre, Sep 24 2020), \"Odd integers k such that 6^((k-1)/2) + 1 == 0 (mod k*(k-1)/2)\", offset 1. DATA: 2843, 2390123, 9893003, 16236347, 46353707, 334358459, …, 545960571227 (18 terms; a(16)–a(18) added by Bill McEachen, Aug 03 2025; keyword \"more\"). Comments: Computed terms are prime. Conjecture: a(n) == 1 mod 406 for n 5. - _Chai Wah Wu_, Oct 07 2020 **Statement.** `statements/oeis-a337830.lean`: [code] - `k * (k - 1) / 2` is exact for odd k, and `2 ≤ k` only excludes k = 1, which is not a term anyway (6^0 + 1 = 2 is not ≡ 0 mod 0). Offset 1 is handled by `n - 1`. This is the conjecture as written. **Proof.** 51 lines. It proves `isTerm` for 2843, 2390123, 46353707,…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184933
+  },
+  "oeis-a376452": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183891"
+   ],
+   "reason": "Community review (issue 183891): **Finding, in detail.** The first gaps of size 2, 3, 4, 5 occur at 1, 7, 97 and 10197, so the gap 6 at about 10^8 is far beyond the 240 numbers the entry's program covers. **Pull request.** #61316 (disproof, CydeWeys, merged 2026-11-29 06:37 UTC). The statement came from #51058 (kristianstoyl, agent claude-code, merged 2026-11-29 02:33 UTC); its docstring already reported the gap 6 from a computation up to 2·10^8. **Source.** OEIS A376452 (Clark Kimberling, Sep 28 2024), \"Positions of numbers in A376450 that end in 0\". A376450 is \"n in base whose greedy place values are quarter-squares (A002620)\". The comment is: Conjecture: if (b(n)) denotes the complement of this sequence, then {b(n+1)-b(n) : n=1} = {2,3,4,5}. The complement is A376453, whose formula line repeats \"{a(n+1)-a(n) : n=1} = {2,3,4,5} (conjectured)\". **Statement.** `statements/oeis-a376452.lean`: [code] The place values 1, 2, 4, 6, 9, 12, … and the quotient-then-remainder steps are those of the entry's Mathematica program. That program uses only the first 30 place values (n ≤ 240); the statement uses all of them, as the name requires. b(1) = 1 as in A376453. **Proof.** It verifies lastDigit 104080799 = 1, lastDigit m =…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 183891
   }
  }
 }
