@@ -1,225 +1,183 @@
 import OMAStatements.S_arxiv_1905_03369
+import Mathlib
 
-open OMA.S_arxiv_1905_03369
-open scoped ContDiff
+namespace OMA.S_arxiv_1905_03369
 
-section Helpers
+abbrev Sm (G : ℝ × ℝ → ℝ) : Prop := ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) G
 
-private lemma dx_eq_fderiv {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (x t : ℝ) :
-    dx f x t = fderiv ℝ (Function.uncurry f) (x, t) (1, 0) := by
-  have hF : HasFDerivAt (Function.uncurry f) (fderiv ℝ (Function.uncurry f) (x, t)) (x, t) :=
-    ((hf.differentiable (by simp)).differentiableAt).hasFDerivAt
-  have hin : HasDerivAt (fun y : ℝ => (y, t)) (1, (0 : ℝ)) x :=
-    (hasDerivAt_id x).prodMk (hasDerivAt_const x t)
-  exact (hF.comp_hasDerivAt x hin).deriv
+noncomputable def Dx (G : ℝ × ℝ → ℝ) : ℝ × ℝ → ℝ := fun p => fderiv ℝ G p ((1 : ℝ), (0 : ℝ))
+noncomputable def Dt (G : ℝ × ℝ → ℝ) : ℝ × ℝ → ℝ := fun p => fderiv ℝ G p ((0 : ℝ), (1 : ℝ))
 
-private lemma dt_eq_fderiv {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (x t : ℝ) :
-    dt f x t = fderiv ℝ (Function.uncurry f) (x, t) (0, 1) := by
-  have hF : HasFDerivAt (Function.uncurry f) (fderiv ℝ (Function.uncurry f) (x, t)) (x, t) :=
-    ((hf.differentiable (by simp)).differentiableAt).hasFDerivAt
-  have hin : HasDerivAt (fun s : ℝ => (x, s)) ((0 : ℝ), 1) t :=
-    (hasDerivAt_const t x).prodMk (hasDerivAt_id t)
-  exact (hF.comp_hasDerivAt t hin).deriv
+lemma Sm.Dx {G : ℝ × ℝ → ℝ} (hG : Sm G) : Sm (Dx G) := by
+  unfold OMA.S_arxiv_1905_03369.Dx
+  exact (hG.fderiv_right (m := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)).clm_apply contDiff_const
 
-private lemma contDiff_dx {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) :
-    ContDiff ℝ ∞ (Function.uncurry (dx f)) := by
-  have h_eq : Function.uncurry (dx f) =
-      fun p : ℝ × ℝ => fderiv ℝ (Function.uncurry f) p (1, 0) := by
-    ext ⟨x, t⟩
-    exact dx_eq_fderiv hf x t
-  rw [h_eq]
-  exact (hf.fderiv_right (by simp)).clm_apply contDiff_const
+lemma Sm.Dt {G : ℝ × ℝ → ℝ} (hG : Sm G) : Sm (Dt G) := by
+  unfold OMA.S_arxiv_1905_03369.Dt
+  exact (hG.fderiv_right (m := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)).clm_apply contDiff_const
 
-private lemma contDiff_dt {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) :
-    ContDiff ℝ ∞ (Function.uncurry (dt f)) := by
-  have h_eq : Function.uncurry (dt f) =
-      fun p : ℝ × ℝ => fderiv ℝ (Function.uncurry f) p (0, 1) := by
-    ext ⟨x, t⟩
-    exact dt_eq_fderiv hf x t
-  rw [h_eq]
-  exact (hf.fderiv_right (by simp)).clm_apply contDiff_const
+lemma hasDx {G : ℝ × ℝ → ℝ} (hG : Sm G) (y t : ℝ) :
+    HasDerivAt (fun y => G (y, t)) (Dx G (y, t)) y := by
+  have h1 : HasFDerivAt G (fderiv ℝ G (y, t)) (y, t) :=
+    (hG.differentiable (by simp)).differentiableAt.hasFDerivAt
+  have h2 : HasDerivAt (fun y : ℝ => (y, t)) ((1 : ℝ), (0 : ℝ)) y :=
+    (hasDerivAt_id y).prodMk (hasDerivAt_const y t)
+  exact h1.comp_hasDerivAt y h2
 
-private lemma dx_dt_comm {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (x t : ℝ) :
-    dx (dt f) x t = dt (dx f) x t := by
-  have h1 : Function.uncurry (dt f) = fun p : ℝ × ℝ => fderiv ℝ (Function.uncurry f) p (0, 1) := by
-    ext ⟨a, b⟩
-    exact dt_eq_fderiv hf a b
-  have h2 : Function.uncurry (dx f) = fun p : ℝ × ℝ => fderiv ℝ (Function.uncurry f) p (1, 0) := by
-    ext ⟨a, b⟩
-    exact dx_eq_fderiv hf a b
-  have hg : DifferentiableAt ℝ (fderiv ℝ (Function.uncurry f)) (x, t) :=
-    ((hf.fderiv_right (m := ∞) (by simp)).differentiable (by simp)).differentiableAt
-  have hfderiv1 : HasFDerivAt (Function.uncurry (dt f))
-      ((fderiv ℝ (fderiv ℝ (Function.uncurry f)) (x, t)).flip ((0 : ℝ), (1 : ℝ))) (x, t) := by
-    rw [h1]
-    have hc := (hg.hasFDerivAt).clm_apply (hasFDerivAt_const ((0 : ℝ), (1 : ℝ)) (x, t))
-    simpa using hc
-  have hfderiv2 : HasFDerivAt (Function.uncurry (dx f))
-      ((fderiv ℝ (fderiv ℝ (Function.uncurry f)) (x, t)).flip ((1 : ℝ), (0 : ℝ))) (x, t) := by
-    rw [h2]
-    have hc := (hg.hasFDerivAt).clm_apply (hasFDerivAt_const ((1 : ℝ), (0 : ℝ)) (x, t))
-    simpa using hc
-  rw [dx_eq_fderiv (contDiff_dt hf) x t, dt_eq_fderiv (contDiff_dx hf) x t,
-    hfderiv1.fderiv, hfderiv2.fderiv]
+lemma hasDt {G : ℝ × ℝ → ℝ} (hG : Sm G) (x s : ℝ) :
+    HasDerivAt (fun s => G (x, s)) (Dt G (x, s)) s := by
+  have h1 : HasFDerivAt G (fderiv ℝ G (x, s)) (x, s) :=
+    (hG.differentiable (by simp)).differentiableAt.hasFDerivAt
+  have h2 : HasDerivAt (fun s : ℝ => (x, s)) ((0 : ℝ), (1 : ℝ)) s :=
+    (hasDerivAt_const s x).prodMk (hasDerivAt_id s)
+  exact h1.comp_hasDerivAt s h2
+
+lemma Dsymm {G : ℝ × ℝ → ℝ} (hG : Sm G) (p : ℝ × ℝ) : Dt (Dx G) p = Dx (Dt G) p := by
+  have hs := (hG.contDiffAt (x := p)).isSymmSndFDerivAt (by simp [minSmoothness]; exact WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))
+  have hd : DifferentiableAt ℝ (fderiv ℝ G) p :=
+    ((hG.fderiv_right (m := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)).differentiable (by simp)).differentiableAt
+  have e1 : ∀ v : ℝ × ℝ, fderiv ℝ (fun p => fderiv ℝ G p v) p = (fderiv ℝ (fderiv ℝ G) p).flip v := by
+    intro v
+    rw [fderiv_clm_apply hd (differentiableAt_const v)]
+    simp
+  show fderiv ℝ (fun p => fderiv ℝ G p ((1 : ℝ), (0 : ℝ))) p ((0 : ℝ), (1 : ℝ)) =
+    fderiv ℝ (fun p => fderiv ℝ G p ((0 : ℝ), (1 : ℝ))) p ((1 : ℝ), (0 : ℝ))
+  rw [e1, e1]
   simp only [ContinuousLinearMap.flip_apply]
-  have hsymm : IsSymmSndFDerivAt ℝ (Function.uncurry f) (x, t) := by
-    have h_le : ((1 + 1 : ℕ∞) : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) :=
-      WithTop.coe_le_coe.mpr le_top
-    rw [WithTop.coe_add, WithTop.coe_one, one_add_one_eq_two] at h_le
-    exact (hf.contDiffAt).isSymmSndFDerivAt (by simpa [minSmoothness] using h_le)
-  exact hsymm.eq (1, 0) (0, 1)
+  exact hs _ _
 
-private lemma dxxx_eq {f : ℝ → ℝ → ℝ} (x t : ℝ) :
-    dxxx f x t = dx (dx (dx f)) x t := by
-  dsimp [dxxx, dx]
-  rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_one]
 
-private lemma diff_x {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (x t : ℝ) :
-    DifferentiableAt ℝ (fun y => f y t) x :=
-  ((hf.differentiable (by simp)).comp (differentiable_id.prodMk (differentiable_const t))).differentiableAt
+lemma it3 (f : ℝ → ℝ) : iteratedDeriv 3 f = deriv (deriv (deriv f)) := by
+  simp [iteratedDeriv_succ]
 
-private lemma diff_t {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (x t : ℝ) :
-    DifferentiableAt ℝ (fun s => f x s) t :=
-  ((hf.differentiable (by simp)).comp ((differentiable_const x).prodMk differentiable_id)).differentiableAt
+lemma it3chain {a0 a1 a2 a3 : ℝ → ℝ} (h0 : ∀ y, HasDerivAt a0 (a1 y) y)
+    (h1 : ∀ y, HasDerivAt a1 (a2 y) y) (h2 : ∀ y, HasDerivAt a2 (a3 y) y) :
+    iteratedDeriv 3 a0 = a3 := by
+  rw [it3]
+  have e0 : deriv a0 = a1 := funext fun y => (h0 y).deriv
+  have e1 : deriv a1 = a2 := funext fun y => (h1 y).deriv
+  have e2 : deriv a2 = a3 := funext fun y => (h2 y).deriv
+  rw [e0, e1, e2]
 
-private lemma dx_add {f g : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (hg : ContDiff ℝ ∞ (Function.uncurry g)) (x t : ℝ) :
-    dx (fun a b => f a b + g a b) x t = dx f x t + dx g x t :=
-  deriv_add (diff_x hf x t) (diff_x hg x t)
+lemma uder {a0 a1 a2 a3 a4 : ℝ → ℝ} (σ : ℝ) (h0 : ∀ y, HasDerivAt a0 (a1 y) y)
+    (h1 : ∀ y, HasDerivAt a1 (a2 y) y) (h2 : ∀ y, HasDerivAt a2 (a3 y) y)
+    (h3 : ∀ y, HasDerivAt a3 (a4 y) y) (x : ℝ) :
+    deriv (fun y => a0 y ^ 2 + σ * a1 y) x = 2 * a0 x * a1 x + σ * a2 x ∧
+    iteratedDeriv 3 (fun y => a0 y ^ 2 + σ * a1 y) x = 6 * a1 x * a2 x + 2 * a0 x * a3 x + σ * a4 x := by
+  have d1 : ∀ y, HasDerivAt (fun y => a0 y ^ 2 + σ * a1 y) (2 * a0 y * a1 y + σ * a2 y) y := by
+    intro y
+    have := ((h0 y).pow 2).add ((h1 y).const_mul σ)
+    exact this.congr_deriv (by norm_num <;> ring)
+  have d2 : ∀ y, HasDerivAt (fun y => 2 * a0 y * a1 y + σ * a2 y)
+      (2 * (a1 y * a1 y + a0 y * a2 y) + σ * a3 y) y := by
+    intro y
+    have := (((h0 y).const_mul 2).mul (h1 y)).add ((h2 y).const_mul σ)
+    exact this.congr_deriv (by norm_num <;> ring)
+  have d3 : ∀ y, HasDerivAt (fun y => 2 * (a1 y * a1 y + a0 y * a2 y) + σ * a3 y)
+      (6 * a1 y * a2 y + 2 * a0 y * a3 y + σ * a4 y) y := by
+    intro y
+    have := ((((h1 y).mul (h1 y)).add ((h0 y).mul (h2 y))).const_mul 2).add ((h3 y).const_mul σ)
+    exact this.congr_deriv (by norm_num <;> ring)
+  refine ⟨(d1 x).deriv, ?_⟩
+  rw [it3]
+  have e0 : deriv (fun y => a0 y ^ 2 + σ * a1 y) = fun y => 2 * a0 y * a1 y + σ * a2 y :=
+    funext fun y => (d1 y).deriv
+  have e1 : deriv (fun y => 2 * a0 y * a1 y + σ * a2 y) =
+      fun y => 2 * (a1 y * a1 y + a0 y * a2 y) + σ * a3 y := funext fun y => (d2 y).deriv
+  rw [e0, e1]
+  exact (d3 x).deriv
 
-private lemma dx_sub {f g : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (hg : ContDiff ℝ ∞ (Function.uncurry g)) (x t : ℝ) :
-    dx (fun a b => f a b - g a b) x t = dx f x t - dx g x t :=
-  deriv_sub (diff_x hf x t) (diff_x hg x t)
 
-private lemma dx_const_mul {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (c x t : ℝ) :
-    dx (fun a b => c * f a b) x t = c * dx f x t :=
-  deriv_const_mul c (diff_x hf x t)
-
-private lemma dx_mul {f g : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (hg : ContDiff ℝ ∞ (Function.uncurry g)) (x t : ℝ) :
-    dx (fun a b => f a b * g a b) x t = dx f x t * g x t + f x t * dx g x t :=
-  deriv_mul (diff_x hf x t) (diff_x hg x t)
-
-private lemma dx_sq {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (x t : ℝ) :
-    dx (fun a b => f a b ^ 2) x t = 2 * f x t * dx f x t := by
-  have h : (fun a b => f a b ^ 2) = (fun a b => f a b * f a b) := by ext a b; ring
-  rw [h, dx_mul hf hf x t]
-  ring
-
-private lemma dt_add {f g : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (hg : ContDiff ℝ ∞ (Function.uncurry g)) (x t : ℝ) :
-    dt (fun a b => f a b + g a b) x t = dt f x t + dt g x t :=
-  deriv_add (diff_t hf x t) (diff_t hg x t)
-
-private lemma dt_const_mul {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (c x t : ℝ) :
-    dt (fun a b => c * f a b) x t = c * dt f x t :=
-  deriv_const_mul c (diff_t hf x t)
-
-private lemma dt_mul {f g : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (hg : ContDiff ℝ ∞ (Function.uncurry g)) (x t : ℝ) :
-    dt (fun a b => f a b * g a b) x t = dt f x t * g x t + f x t * dt g x t :=
-  deriv_mul (diff_t hf x t) (diff_t hg x t)
-
-private lemma dt_sq {f : ℝ → ℝ → ℝ}
-    (hf : ContDiff ℝ ∞ (Function.uncurry f)) (x t : ℝ) :
-    dt (fun a b => f a b ^ 2) x t = 2 * f x t * dt f x t := by
-  have h : (fun a b => f a b ^ 2) = (fun a b => f a b * f a b) := by ext a b; ring
-  rw [h, dt_mul hf hf x t]
-  ring
-
-private lemma miura_general (q : ℝ → ℝ → ℝ)
-    (hq : ContDiff ℝ ∞ (Function.uncurry q)) (hm : IsMKdV q) (ε : ℝ) (hε : ε ^ 2 = 1) :
-    IsKdV (fun x t => q x t ^ 2 + ε * dx q x t) := by
-  have hqx := contDiff_dx hq
-  have hqxx := contDiff_dx hqx
-  have hqxxx := contDiff_dx hqxx
-  have hqt := contDiff_dt hq
-  have hq2 : ContDiff ℝ ∞ (Function.uncurry (fun a b => q a b ^ 2)) := hq.pow 2
-  have hqx2 : ContDiff ℝ ∞ (Function.uncurry (fun a b => dx q a b ^ 2)) := hqx.pow 2
-  have h_2q : ContDiff ℝ ∞ (Function.uncurry (fun a b => 2 * q a b)) := contDiff_const.mul hq
-  have h_6q2 : ContDiff ℝ ∞ (Function.uncurry (fun a b => 6 * q a b ^ 2)) := contDiff_const.mul hq2
-  have hq2qx : ContDiff ℝ ∞ (Function.uncurry (fun a b => 6 * q a b ^ 2 * dx q a b)) :=
-    h_6q2.mul hqx
-  have h_epsqx : ContDiff ℝ ∞ (Function.uncurry (fun a b => ε * dx q a b)) :=
-    contDiff_const.mul hqx
-  have h_epsqxx : ContDiff ℝ ∞ (Function.uncurry (fun a b => ε * dx (dx q) a b)) :=
-    contDiff_const.mul hqxx
-  have h_epsqxxx : ContDiff ℝ ∞ (Function.uncurry (fun a b => ε * dx (dx (dx q)) a b)) :=
-    contDiff_const.mul hqxxx
-  have h_2qx2 : ContDiff ℝ ∞ (Function.uncurry (fun a b => 2 * dx q a b ^ 2)) :=
-    contDiff_const.mul hqx2
-  have h_2qqx : ContDiff ℝ ∞ (Function.uncurry (fun a b => 2 * q a b * dx q a b)) :=
-    h_2q.mul hqx
-  have h_2qqxx : ContDiff ℝ ∞ (Function.uncurry (fun a b => 2 * q a b * dx (dx q) a b)) :=
-    h_2q.mul hqxx
-  have h_term12 : ContDiff ℝ ∞
-      (Function.uncurry (fun a b => 2 * dx q a b ^ 2 + 2 * q a b * dx (dx q) a b)) :=
-    h_2qx2.add h_2qqxx
-  have h_qt_sub : ContDiff ℝ ∞
-      (Function.uncurry (fun a b => dt q a b - 6 * q a b ^ 2 * dx q a b)) :=
-    hqt.sub hq2qx
-  intro x t
-  let u : ℝ → ℝ → ℝ := fun a b => q a b ^ 2 + ε * dx q a b
-  have hu_t : dt u x t = 2 * q x t * dt q x t + ε * dt (dx q) x t := by
-    change dt (fun a b => q a b ^ 2 + ε * dx q a b) x t = _
-    rw [dt_add hq2 h_epsqx, dt_sq hq, dt_const_mul hqx]
-  have hu_x : dx u x t = 2 * q x t * dx q x t + ε * dx (dx q) x t := by
-    change dx (fun a b => q a b ^ 2 + ε * dx q a b) x t = _
-    rw [dx_add hq2 h_epsqx, dx_sq hq, dx_const_mul hqx]
-  have hu_xxx : dxxx u x t =
-      6 * dx q x t * dx (dx q) x t + 2 * q x t * dx (dx (dx q)) x t +
-        ε * dx (dx (dx (dx q))) x t := by
-    rw [dxxx_eq]
-    have h_eq : dx (dx u) =
-        fun a b => 2 * dx q a b ^ 2 + 2 * q a b * dx (dx q) a b + ε * dx (dx (dx q)) a b := by
-      ext a b
-      have h_eq1 : dx u = fun c d => 2 * q c d * dx q c d + ε * dx (dx q) c d := by
-        ext c d
-        change dx (fun a b => q a b ^ 2 + ε * dx q a b) c d = _
-        rw [dx_add hq2 h_epsqx, dx_sq hq, dx_const_mul hqx]
-      rw [h_eq1, dx_add h_2qqx h_epsqxx, dx_mul h_2q hqx, dx_const_mul hq, dx_const_mul hqxx]
-      ring
-    rw [h_eq, dx_add h_term12 h_epsqxxx, dx_add h_2qx2 h_2qqxx,
-      dx_const_mul hqx2, dx_sq hqx, dx_mul h_2q hqxx, dx_const_mul hq, dx_const_mul hqxxx]
-    ring
-  have hmkdv_pt : dt q x t - 6 * q x t ^ 2 * dx q x t + dx (dx (dx q)) x t = 0 := by
-    have := hm x t
-    rwa [dxxx_eq] at this
-  have hmkdv_zero : (fun a b => dt q a b - 6 * q a b ^ 2 * dx q a b + dx (dx (dx q)) a b) =
-      fun _ _ => 0 := by
-    ext a b
-    have := hm a b
-    rwa [dxxx_eq] at this
-  have hdx_mkdv : dx (dt q) x t - (12 * q x t * dx q x t ^ 2 + 6 * q x t ^ 2 * dx (dx q) x t) +
-      dx (dx (dx (dx q))) x t = 0 := by
-    have h0 : dx (fun a b => dt q a b - 6 * q a b ^ 2 * dx q a b + dx (dx (dx q)) a b) x t = 0 := by
-      rw [hmkdv_zero]
-      simp [dx]
-    rw [dx_add h_qt_sub hqxxx, dx_sub hqt hq2qx,
-      dx_mul h_6q2 hqx, dx_const_mul hq2, dx_sq hq] at h0
+lemma kdv_sigma (q : ℝ → ℝ → ℝ)
+    (hq : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun p : ℝ × ℝ => q p.1 p.2)) (hM : IsMKdV q)
+    (σ : ℝ) (hσ : σ * σ = 1) : IsKdV (fun x t => q x t ^ 2 + σ * dx q x t) := by
+  set Q : ℝ × ℝ → ℝ := fun p => q p.1 p.2 with hQ
+  have s1 : Sm (Dx Q) := Sm.Dx hq
+  have s2 : Sm (Dx (Dx Q)) := Sm.Dx s1
+  have s3 : Sm (Dx (Dx (Dx Q))) := Sm.Dx s2
+  have s4 : Sm (Dx (Dx (Dx (Dx Q)))) := Sm.Dx s3
+  have st : Sm (Dt Q) := Sm.Dt hq
+  have hdx : ∀ x t, dx q x t = Dx Q (x, t) := fun x t => (hasDx hq x t).deriv
+  have hdt : ∀ x t, dt q x t = Dt Q (x, t) := fun x t => (hasDt hq x t).deriv
+  have hdxxx : ∀ x t, dxxx q x t = Dx (Dx (Dx Q)) (x, t) := by
+    intro x t
+    unfold dxxx
+    have := it3chain (a0 := fun y => Q (y, t)) (a1 := fun y => Dx Q (y, t))
+      (a2 := fun y => Dx (Dx Q) (y, t)) (a3 := fun y => Dx (Dx (Dx Q)) (y, t))
+      (fun y => hasDx hq y t) (fun y => hasDx s1 y t) (fun y => hasDx s2 y t)
+    exact congrFun this x
+  have hM' : ∀ x t, Dt Q (x, t) = 6 * Q (x, t) ^ 2 * Dx Q (x, t) - Dx (Dx (Dx Q)) (x, t) := by
+    intro x t
+    have := hM x t
+    rw [hdt, hdx, hdxxx] at this
+    simp only [hQ] at this ⊢
     linarith
-  have hcomm : dt (dx q) x t = dx (dt q) x t := (dx_dt_comm hq x t).symm
-  dsimp [u] at hu_t hu_x hu_xxx ⊢
-  rw [hu_t, hu_x, hu_xxx, hcomm]
-  linear_combination 2 * q x t * hmkdv_pt + ε * hdx_mkdv - 6 * dx q x t * dx (dx q) x t * hε
+  have hMx : ∀ x t, Dx (Dt Q) (x, t) = 12 * Q (x, t) * Dx Q (x, t) ^ 2 + 6 * Q (x, t) ^ 2 * Dx (Dx Q) (x, t)
+      - Dx (Dx (Dx (Dx Q))) (x, t) := by
+    intro x t
+    have h := hasDx st x t
+    have e : (fun y => Dt Q (y, t)) =
+        fun y => 6 * Q (y, t) ^ 2 * Dx Q (y, t) - Dx (Dx (Dx Q)) (y, t) :=
+      funext fun y => hM' y t
+    rw [e] at h
+    have h' := ((((hasDx hq x t).pow 2).const_mul 6).mul (hasDx s1 x t)).sub (hasDx s3 x t)
+    have h'' := h.unique h'
+    rw [h'']
+    simp only [Nat.cast_ofNat]
+    norm_num
+    ring
+  intro x t
+  have hu := uder (a0 := fun y => Q (y, t)) (a1 := fun y => Dx Q (y, t))
+      (a2 := fun y => Dx (Dx Q) (y, t)) (a3 := fun y => Dx (Dx (Dx Q)) (y, t))
+      (a4 := fun y => Dx (Dx (Dx (Dx Q))) (y, t)) σ
+      (fun y => hasDx hq y t) (fun y => hasDx s1 y t) (fun y => hasDx s2 y t)
+      (fun y => hasDx s3 y t) x
+  have e1 : (fun y => q y t ^ 2 + σ * dx q y t) = fun y => Q (y, t) ^ 2 + σ * Dx Q (y, t) :=
+    funext fun y => by simp [hdx, hQ]
+  have hut : deriv (fun s => q x s ^ 2 + σ * dx q x s) t =
+      2 * Q (x, t) * Dt Q (x, t) + σ * Dx (Dt Q) (x, t) := by
+    have e2 : (fun s => q x s ^ 2 + σ * dx q x s) = fun s => Q (x, s) ^ 2 + σ * Dx Q (x, s) :=
+      funext fun s => by simp [hdx, hQ]
+    rw [e2, ← Dsymm hq]
+    have := (((hasDt hq x t).pow 2).add ((hasDt s1 x t).const_mul σ))
+    refine (this.congr_deriv ?_).deriv
+    norm_num <;> ring
+  show dt (fun x t => q x t ^ 2 + σ * dx q x t) x t -
+      6 * (q x t ^ 2 + σ * dx q x t) * dx (fun x t => q x t ^ 2 + σ * dx q x t) x t +
+      dxxx (fun x t => q x t ^ 2 + σ * dx q x t) x t = 0
+  have hdt' : dt (fun x t => q x t ^ 2 + σ * dx q x t) x t =
+      2 * Q (x, t) * Dt Q (x, t) + σ * Dx (Dt Q) (x, t) := hut
+  have hdx' : dx (fun x t => q x t ^ 2 + σ * dx q x t) x t =
+      2 * Q (x, t) * Dx Q (x, t) + σ * Dx (Dx Q) (x, t) := by
+    unfold dx at *
+    rw [e1]
+    exact hu.1
+  have hdxxx' : dxxx (fun x t => q x t ^ 2 + σ * dx q x t) x t =
+      6 * Dx Q (x, t) * Dx (Dx Q) (x, t) + 2 * Q (x, t) * Dx (Dx (Dx Q)) (x, t) +
+        σ * Dx (Dx (Dx (Dx Q))) (x, t) := by
+    unfold dxxx
+    rw [e1]
+    exact hu.2
+  rw [hdt', hdx', hdxxx', hMx, hM' x t, hdx x t]
+  have hQe : q x t = Q (x, t) := rfl
+  rw [hQe]
+  linear_combination (-6 * Dx Q (x, t) * Dx (Dx Q) (x, t)) * hσ
 
-end Helpers
+theorem mainAux : ∀ q : ℝ → ℝ → ℝ,
+    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun p : ℝ × ℝ => q p.1 p.2) → IsMKdV q →
+    IsKdV (fun x t => q x t ^ 2 - dx q x t) ∧ IsKdV (fun x t => q x t ^ 2 + dx q x t) := by
+  intro q hq hM
+  refine ⟨?_, ?_⟩
+  · have := kdv_sigma q hq hM (-1) (by norm_num)
+    have e : (fun x t => q x t ^ 2 - dx q x t) = fun x t => q x t ^ 2 + (-1) * dx q x t := by
+      funext x t; ring
+    rw [e]; exact this
+  · have := kdv_sigma q hq hM 1 (by norm_num)
+    have e : (fun x t => q x t ^ 2 + dx q x t) = fun x t => q x t ^ 2 + 1 * dx q x t := by
+      funext x t; ring
+    rw [e]; exact this
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_1905_03369.main := by
-  intro q hq hm
-  constructor
-  · have h := miura_general q hq hm (-1) (by norm_num)
-    simpa [sub_eq_add_neg, neg_one_mul] using h
-  · have h := miura_general q hq hm 1 (by norm_num)
-    simpa [one_mul] using h
+
+end OMA.S_arxiv_1905_03369
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_1905_03369.main := OMA.S_arxiv_1905_03369.mainAux

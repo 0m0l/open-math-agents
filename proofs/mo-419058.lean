@@ -1,42 +1,41 @@
 import OMAStatements.S_mo_419058
-import Mathlib.Algebra.Field.Rat
-import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib
 
-open Polynomial
-
+open Polynomial in
+/-- Disproof over ℚ: an isomorphism would make the ideal principal with generator g = φ 1; g divides the constant C X so g is constant in the outer variable, and g divides the outer X so its constant coefficient is a unit, contradicting vanishing at the origin. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_419058.main) := by
   intro h
-  obtain ⟨e⟩ := h ℚ
-  let g : Polynomial (Polynomial ℚ) := e 1
-  have hg : (g.eval 0).eval 0 = 0 := (e 1).property
-  have divides (p : OMA.S_mo_419058.originIdeal ℚ) :
-      g ∣ (p : Polynomial (Polynomial ℚ)) := by
-    refine ⟨e.symm p, ?_⟩
-    have he := congrArg Subtype.val (e.map_smul (e.symm p) 1)
-    simpa [g, smul_eq_mul, mul_comm] using he
-  have hX : (X : Polynomial (Polynomial ℚ)) ∈ OMA.S_mo_419058.originIdeal ℚ := by
-    change ((X : Polynomial (Polynomial ℚ)).eval 0).eval 0 = 0
+  obtain ⟨φ⟩ := h ℚ
+  obtain ⟨g, hg⟩ : ∃ g : ℚ[X][X], g = ((φ 1 : OMA.S_mo_419058.originIdeal ℚ) : ℚ[X][X]) :=
+    ⟨_, rfl⟩
+  have hgen : ∀ p : OMA.S_mo_419058.originIdeal ℚ, ∃ r : ℚ[X][X], (p : ℚ[X][X]) = r * g := by
+    intro p
+    refine ⟨φ.symm p, ?_⟩
+    have h1 : φ (φ.symm p • 1) = p := by rw [smul_eq_mul, mul_one, φ.apply_symm_apply]
+    rw [map_smul] at h1
+    have h2 := congrArg Subtype.val h1
+    rw [hg]
+    exact h2.symm.trans (by simp)
+  have hgm : (g.eval 0).eval 0 = 0 := by rw [hg]; exact (φ 1).2
+  have hX : (X : ℚ[X][X]) ∈ OMA.S_mo_419058.originIdeal ℚ := by
+    show ((X : ℚ[X][X]).eval 0).eval 0 = 0
     simp
-  have hC : C (X : Polynomial ℚ) ∈ OMA.S_mo_419058.originIdeal ℚ := by
-    change ((C (X : Polynomial ℚ)).eval 0).eval 0 = 0
+  have hC : (C X : ℚ[X][X]) ∈ OMA.S_mo_419058.originIdeal ℚ := by
+    show ((C X : ℚ[X][X]).eval 0).eval 0 = 0
     simp
-  obtain ⟨a, ha⟩ := divides ⟨_, hC⟩
-  have hga : (X : Polynomial ℚ) = g.eval 0 * a.eval 0 := by
-    simpa only [eval_C, eval_mul] using
-      congrArg (fun p : Polynomial (Polynomial ℚ) => p.eval 0) ha
-  have hg₀ : g.eval 0 ≠ 0 := by
-    intro hz
-    simp [hz] at hga
-  obtain ⟨b, hb⟩ := divides ⟨_, hX⟩
-  rcases (irreducible_X : Irreducible (X : Polynomial (Polynomial ℚ))).isUnit_or_isUnit hb with
-    hu | hu
-  · have hv := (hu.map (evalRingHom 0)).map (evalRingHom 0)
-    change IsUnit ((g.eval 0).eval 0) at hv
-    simp [hg] at hv
-  · have hz : (0 : Polynomial ℚ) = g.eval 0 * b.eval 0 := by
-      simpa only [eval_X, eval_mul] using
-        congrArg (fun p : Polynomial (Polynomial ℚ) => p.eval 0) hb
-    have hb₀ := (mul_eq_zero.mp hz.symm).resolve_left hg₀
-    have hv := hu.map (evalRingHom 0)
-    change IsUnit (b.eval 0) at hv
-    simp [hb₀] at hv
+  obtain ⟨q, hq⟩ := hgen ⟨X, hX⟩
+  obtain ⟨q', hq'⟩ := hgen ⟨C X, hC⟩
+  simp only at hq hq'
+  have hg0 : g ≠ 0 := by
+    rintro h0; rw [h0, mul_zero] at hq; exact X_ne_zero hq
+  have hq'0 : q' ≠ 0 := by
+    rintro h0; rw [h0, zero_mul] at hq'; exact (C_ne_zero.2 X_ne_zero) hq'
+  have hdeg : g.natDegree = 0 := by
+    have h3 := congrArg natDegree hq'
+    rw [natDegree_C, natDegree_mul hq'0 hg0] at h3
+    omega
+  have hg0e : g = C (g.coeff 0) := eq_C_of_natDegree_eq_zero hdeg
+  rw [hg0e] at hq hgm
+  simp only [eval_C] at hgm
+  have h1 := congrArg (fun p => (p.coeff 1).eval 0) hq
+  simp [coeff_X_one, coeff_mul_C, hgm] at h1
