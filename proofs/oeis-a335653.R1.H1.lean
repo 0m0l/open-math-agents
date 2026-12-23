@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a335653_R1
 
+-- Previous proof credited @ermeth (#343258); shortened by @cgaray using Claude Code.
+
 lemma a335_xor {j n : ℕ} (h : n < 2 ^ j) : 2 ^ j ^^^ n = 2 ^ j + n := by
   have e : 2 ^ j + n = 2 ^ j * 1 ||| n := by
     rw [← Nat.two_pow_add_eq_or_of_lt h 1, mul_one]
@@ -33,34 +35,9 @@ theorem a335_H1 : ∀ p j : ℕ, p.Prime → p ^^^ 2131099 ≠ 2 ^ j := by
       have big : 2131099 < 2 ^ (24 * q + r) + 2131099 := by
         have : 0 < 2 ^ (24 * q + r) := by positivity
         omega
-      have k : ∀ d, d.Prime → d ≤ 241 → 2 ^ 24 % d = 1 → (2 ^ r + 2131099) % d = 0 →
-          ∃ d, d.Prime ∧ d < 2 ^ (24 * q + r) + 2131099 ∧ d ∣ 2 ^ (24 * q + r) + 2131099 :=
-        fun d hd hd2 h1 h2 => ⟨d, hd, by omega, Nat.dvd_of_mod_eq_zero (by rw [a335_mod d q r _ h1, h2])⟩
-      interval_cases r
-      · exact k 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 13 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 241 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 7 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 13 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 17 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 5 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 7 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      · exact k 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      obtain ⟨d, _, hd, h1, h2⟩ := (by decide +kernel : ∀ r < 24, ∃ d < 242,
+        d.Prime ∧ 2 ^ 24 % d = 1 ∧ (2 ^ r + 2131099) % d = 0) r hr
+      exact ⟨d, hd, by omega, Nat.dvd_of_mod_eq_zero (by rw [a335_mod d q r _ h1, h2])⟩
     rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | h1
     · exact hd.one_lt.ne' h1
     · omega
