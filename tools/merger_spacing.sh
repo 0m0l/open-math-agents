@@ -10,6 +10,23 @@
 # slot's stale copy can neither keep use on after the switch went off nor turn it on before the publisher runs. Only
 # without a dispatcher checkout (a standalone run) does this checkout's copy (base/) decide.
 merger_publisher_use() {
+  if _merger_publisher_use; then return 0; fi
+  # A dead mirror publisher cannot keep ordinary main fenced forever. Its
+  # deadline is written before transport and exceeds the maximum push kill.
+  # Do not renew it on recovery; keep the staged receipt/credit journal intact.
+  # Non-mirror publishers own their barriers without a handoff deadline.
+  if [[ ${OMA_PUBLISHER_MIRROR:-0} == 1 && -n ${GITHUB_WORKSPACE:-} ]]; then
+    local until extra now=${EPOCHSECONDS:-$(date +%s)}
+    if read -r until extra 2>/dev/null < "$GITHUB_WORKSPACE/publisher-handoff-until" &&
+       [[ $until =~ ^[1-9][0-9]{9}$ && -z $extra ]] && (( now >= until )); then
+      rm -f "$GITHUB_WORKSPACE/writer-block-main" "$GITHUB_WORKSPACE/writer-next-push" \
+        "$GITHUB_WORKSPACE/writer-has-claims" "$GITHUB_WORKSPACE/writer-publisher-ready"
+    fi
+  fi
+  return 1
+}
+
+_merger_publisher_use() {
   local dir mode expiry width extra now=${EPOCHSECONDS:-$(date +%s)}
   for dir in ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base; do
     [[ -f $dir/tools/merge_by_git ]] || continue

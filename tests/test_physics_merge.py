@@ -885,7 +885,7 @@ code, log, ran, waits, got, want, kept = passes(3)
 ok(code == 0 and ran == 1 and waits == 3 and got == want and ".github/physics-merge" in got and "evidence/physics/p/a-1/run.py" in got,
    "physics-merge: read refused three times, then the same files as before, and the tool run once")
 ok(not kept, "physics-merge: the token is not left in main's files")
-code, log, ran, waits, *_ = passes(10 ** 6, patience="20")
+code, log, ran, waits, *_ = passes(10 ** 6, patience="100")
 ok(code != 0 and ran == 0 and waits >= 1 and "::error::GitHub refused this read" in log and "physics-merge: off" not in log,
    "physics-merge: a read refused to the end is a red run, and nothing was decided, merged or written")
 for f in (".github/physics-merge", "content/physics/results.json"):

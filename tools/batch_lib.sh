@@ -118,14 +118,18 @@ build_open_paths() {
     rm -f "$out.heads.all.unread" "$out.heads.all.moved" "$out.heads.all.known"
     # (a site claim: the listing at most half the time left before its deadline; the fetch by name keeps the rest)
     lsend=0; (( hdl > 0 )) && lsend=$(( $(date +%s) + (hdl - $(date +%s)) / 2 ))
+    # (once more after a failure, git_wait: a refusal, 60 to 90 s later, or not at all when a claim's time is shorter)
     for t in 1 2; do
       t_ls=$(date +%s)
       lt=$(_heads_left "${BATCH_MAP_LS_SECONDS:-180}" "$lsend") || { hhit=1; break; }
-      if timeout "$lt" git -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$out.heads.all"; then
+      if git_told "$out.ls.err" timeout "$lt" git -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$out.heads.all"; then
         listed=1; break
       fi
-      rm -f "$out.heads.all"; (( t < 2 )) && sleep "${BATCH_MAP_RETRY_SLEEP:-10}"
+      rm -f "$out.heads.all"; (( t < 2 )) || break
+      lt=$(git_wait 1 "$out.ls.err" "$(_sob_n "${BATCH_MAP_RETRY_SLEEP:-}" 10 0 600)" "$lsend") || { (( lsend == 0 )) || hhit=1; break; }
+      sleep "$lt"
     done
+    rm -f "$out.ls.err"
   fi
   if (( listed )); then
     # (in the queue's order: the fetches below take the heads in this order while the budget lasts, so the oldest
@@ -140,7 +144,7 @@ build_open_paths() {
     # (listed here: shared for the other jobs when no young shared heads were seen; best effort, the map goes on)
     (( shared )) || _open_heads_publish "$out.heads" "$t_ls" "$queue"
   else
-    echo "open batches map: the heads of ${#refs[@]} batches could not be listed (2 tries): not read this pass" >&2
+    echo "open batches map: the heads of ${#refs[@]} batches could not be listed ($t tries): not read this pass" >&2
     for n in "${nums[@]}"; do unread[$n]=1; done; : > "$out.partial"
     # (19 Dec: GitHub's git slow, the listing timed out in every claim; every batch unread, the oldest one whose
     # description lists no files held every receipt of every claim, "an open batch from another author opened before this
@@ -198,7 +202,8 @@ build_open_paths() {
   # (the batches whose head this map does not know: a map kept from before, tools/batch_pr.sh keep_last_map, cannot tell
   # either whether it moved)
   { (( ${#unread[@]} == 0 )) || printf '%s\n' "${!unread[@]}"; } > "$out.unheard" || return 1
-  # main, tried BATCH_MAP_MAIN_TRIES (3) times with a growing pause (BATCH_MAP_RETRY_SLEEP, 10 s, doubled each time: one
+  # main, tried BATCH_MAP_MAIN_TRIES (3) times with a growing pause (git_wait: from BATCH_MAP_RETRY_SLEEP, 10 s, or after a
+  # refusal from 60 s, doubled each time, part of it random: one
   # slow answer from GitHub must not void the whole map), fetched after the heads: a head pushed onto a newer main while
   # they were listed then has its merge-base on the main read here. Negotiated from main as already here
   # (--negotiation-tip: refs/batch/main, HEAD), not from every ref of this clone: it keeps a ref per open batch
@@ -226,7 +231,11 @@ build_open_paths() {
   (( hdl > 0 )) && [[ -n $main_had ]] && mdl=$hdl   # (a site claim with a main here: no try past its heads deadline)
   for (( t = 1; ; t++ )); do
     mt=$(_heads_left "${BATCH_MAP_MAIN_SECONDS:-120}" "$mdl") || mt=0
-    (( mt > 0 )) && timeout "$mt" git -C "$WS" fetch -q --no-tags --refmap= "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
+    (( mt > 0 )) && git_told "$out.main.err" timeout "$mt" git -C "$WS" fetch -q --no-tags --refmap= "${ntips[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" && break
+    # (refused, HTTP 429, with a main here to read on: one more try, not two)
+    if (( mtries > 2 )) && [[ -n $main_had ]] && _map_throttled "$out.main.err"; then mtries=2; fi
+    # (the pause before the next try, git_wait; none that fits before that deadline: as if it had passed)
+    msl=0; (( t >= mtries )) || msl=$(git_wait "$t" "$out.main.err" "$msleep" "$mdl") || { msl=0; mdl=1; }
     # (past that deadline: no try again, the main here used as below)
     if (( t >= mtries )) || { (( mdl > 0 )) && ! _heads_left 5 "$mdl" > /dev/null; }; then
       if [[ -z $main_had ]] && ! GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" > /dev/null 2>&1; then
@@ -245,8 +254,7 @@ build_open_paths() {
       main_old=$main_had
       break
     fi
-    msl=$(( msleep * (1 << (t - 1)) )); (( msl <= 300 )) || msl=300   # (10, 20, 40 s ...; at most 300)
-    (( mdl > 0 && msl > mdl - $(date +%s) )) && msl=$(( mdl - $(date +%s) )); (( msl > 0 )) && sleep "$msl"
+    (( msl == 0 )) || sleep "$msl"
   done
   mkdir -p "$kept" || { echo "open batches map: cannot create $kept" >&2; return 1; }
   # (main as GitHub just gave it: the entries that are exact on it are listed in <kept>/.exact, _open_map_valid)
@@ -308,7 +316,7 @@ build_open_paths() {
   # these are two different answers, not a batch without a head (which holds nothing, for every later claim). At most BATCH_MAP_SPLIT_MAX (40) failed
   # fetches a map (one bad ref in 50: 7): past it, as out of time
   local -A bad=()
-  local fails=0 split
+  local fails=0 broke=0 split
   split=$(_sob_n "${BATCH_MAP_SPLIT_MAX:-}" 40 1 1000)
   _bop_chunk() {  # fetch the chunk (and empty it); 1 when out of time or refused (not fetched, no other: the map partial)
     local x=("${chunk[@]}"); chunk=()
@@ -324,7 +332,7 @@ build_open_paths() {
       (( refused )) || echo "open batches map: GitHub refused a fetch of heads (HTTP 429) a short time ago: none fetched for ${cool} s more, those not here left unread" >&2
       refused=1; : > "$out.partial"; return 1
     fi
-    if timeout "$left" git -C "$WS" fetch -q --no-tags origin "$@" 2> "$out.fetch.err"; then
+    if git_told "$out.fetch.err" timeout "$left" git -C "$WS" fetch -q --no-tags origin "$@" 2> /dev/null; then
       hfetched=$(( hfetched + $# )); return 0   # (a pause that another map set stays: it ends by its own time)
     fi
     fails=$(( fails + 1 ))
@@ -333,6 +341,13 @@ build_open_paths() {
       refused=1; _map_note_refused "$kept"; : > "$out.partial"; return 1
     fi
     if (( deadline - $(date +%s) <= 10 )); then : > "$out.partial"; if (( hdl > 0 )); then hhit=1; fi; return 1; fi   # (cut by the time, not by a ref)
+    # (GitHub's own failure, a 5xx or a cut answer, not a ref's: a pause first, longer after each one, and not past the
+    # budget: then as out of time. The halves were asked for at once, up to 40 requests to a server that was failing)
+    if _git_broke "$out.fetch.err"; then
+      broke=$(( broke + 1 ))
+      left=$(git_wait "$broke" "$out.fetch.err" "$msleep" "$(( deadline - 10 ))") || { : > "$out.partial"; if (( hdl > 0 )); then hhit=1; fi; return 1; }
+      (( left == 0 )) || sleep "$left"
+    fi
     if (( $# > 1 )); then
       local h=$(( $# / 2 ))
       _bop_get "${@:1:h}" && _bop_get "${@:h+1}"; return
@@ -357,7 +372,7 @@ build_open_paths() {
     if (( ${#chunk[@]} >= 50 )); then _bop_chunk || break; fi
   done < "$out.heads"
   _bop_chunk || true
-  rm -f "$out.fetch.err"
+  rm -f "$out.fetch.err" "$out.main.err"
   # (every fetch of heads failed: GitHub's failure, not those refs'; the map is partial, as after a refusal)
   if (( ${#bad[@]} && ! hfetched )); then : > "$out.partial"; fi
   # (22 Dec) refused: the files of the heads not here, over REST, the oldest batch first (_bop_rest, below); not refused:
@@ -921,6 +936,51 @@ BOP_PY
 _map_throttled() {  # $1 git's stderr: 0 when GitHub refused for want of capacity (not a missing ref, a cut or a 5xx)
   grep -qiE '(returned error: |HTTP )429|gitmon refuses|fail-fast:network|rate limit|too many requests' "$1" 2>/dev/null
 }
+_git_broke() {  # $1 git's stderr: 0 when GitHub failed or its answer was cut (a 5xx, a dropped connection), whatever was asked
+  grep -qiE '(returned error: |HTTP )5[0-9][0-9]|RPC failed|unexpected disconnect|early EOF|hung up|connection (was )?reset' "$1" 2>/dev/null
+}
+# How the loops that read GitHub with Git wait before they ask again (GitHub's request, 23 Dec: a wait after each 429, no
+# repeated reads). One rule for all of them; what a loop does when it gives up stays its own.
+git_told() {  # $1 a file, then a command that runs git: its error output is kept in the file, and shown as before
+  # (GIT_HTTP_MAX_RETRIES=1: one request, no try of git's own; git 2.54 and later then says how long GitHub asks to wait,
+  # "rate limited by ..., please try again in N seconds", its Retry-After; an older git ignores it)
+  local f=$1 rc=0; shift
+  { : > "$f"; } 2>/dev/null || f=/dev/null
+  GIT_HTTP_MAX_RETRIES=1 "$@" 2> "$f" || rc=$?
+  [[ ! -s $f ]] || sed 's/: rate limited by/: HTTP 429, rate limited by/' "$f" >&2
+  return "$rc"
+}
+git_wait() {  # the seconds to wait before a read that failed is asked for again; 1 (nothing printed): not to be asked again
+  # $1 which failure in a row (1, 2, ...), $2 git's error output (git_told), $3 the first wait when it was no refusal (s;
+  # 0: no wait at all, the tests'), $4 the time (epoch) by which the next try has to have begun (0: none), $5 the longest
+  # wait before the random part (240)
+  # A refusal (HTTP 429): 60 s at least. Doubled each time, up to half more at random (jobs refused together do not come
+  # back together), never less than GitHub asks for. Never cut to fit $4: a try made too early is one more refusal.
+  local n=$1 w=$3 most=${5:-240} ask=0
+  if (( w > 0 )); then
+    if (( w < 60 )) && _map_throttled "$2"; then w=60; fi
+    for (( ; n > 1 && w < most; n-- )); do w=$(( w * 2 )); done
+    (( w <= most )) || w=$most
+    w=$(( w + RANDOM % (w / 2 + 1) ))
+    ask=$(sed -nE 's/.*(try again in|[Rr]etry-[Aa]fter:?) ([0-9]{1,6})([^0-9].*)?$/\2/p' "$2" 2>/dev/null | sort -n | tail -n 1)
+    ask=$(( 10#${ask:-0} ))
+    (( ask <= 900 )) || return 1   # (over 15 minutes: no job waits that long, a later one asks)
+    (( ask <= w )) || w=$(( ask + RANDOM % 30 ))
+  fi
+  (( ${4:-0} == 0 || $(date +%s) + w + 5 <= $4 )) || return 1
+  echo "$w"
+}
+land_pause() {  # a landing could not read main ($1: git's error output). LAND_PAUSE: the seconds before it asks again, 5 as
+  # ever, or after a refusal git_wait's (60 to 90, then 120 to 180). 1: over LAND_REFUSED_SECONDS (600) of such waits in
+  # a row (nothing is rejected then: what is not landed stays open and is tried again later). Main read again: the caller
+  # sets LAND_REFUSED and LAND_WAITED back to 0
+  LAND_PAUSE=5
+  _map_throttled "$1" || return 0
+  LAND_REFUSED=$(( ${LAND_REFUSED:-0} + 1 ))
+  LAND_PAUSE=$(git_wait "$LAND_REFUSED" "$1" "${LAND_REFUSED_SLEEP:-60}" 0 120) || { LAND_PAUSE=300; return 1; }
+  LAND_WAITED=$(( ${LAND_WAITED:-0} + LAND_PAUSE ))
+  (( LAND_WAITED <= $(_sob_n "${LAND_REFUSED_SECONDS:-}" 600 0 3600) ))
+}
 _map_note_refused() {  # $1 <kept>: a refusal now (whole or not at all: a claim beside this one may read it meanwhile)
   local t
   mkdir -p "$1" 2>/dev/null && t=$(mktemp "$1/.throttled.XXXXXX" 2>/dev/null) || return 0
@@ -1171,9 +1231,11 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   OPEN_HEADS_NEWEST=${at:-0}
   [[ -n $at ]] && (( now - at < secs )) || return 1
   rm -f "$out.shared" "$out.again" "$out.nohead" "$out.updated"
-  { tt=$(_heads_left 120 "$hdl") && timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/heads/$at:$r" 2>/dev/null; } ||
+  { tt=$(_heads_left 120 "$hdl") && timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/heads/$at:$r" 2>/dev/null; } ||
     { echo "open batches map: the shared heads heads/$at could not be fetched: listed here" >&2; return 1; }
-  # (a partial clone: the files are fetched when read, so each read is time-boxed; lazy fetching on whatever the caller set)
+  # (--no-filter: this partial clone's fetches leave the files out, and each of the three was then one more read of
+  # GitHub's, when read below. A file still missing is fetched there as before, so each read is time-boxed; lazy fetching
+  # on whatever the caller set)
   meta=$(tt=$(_heads_left 60 "$hdl") && GIT_NO_LAZY_FETCH=0 timeout -k 5 "$tt" git -C "$WS" cat-file blob "$r:meta" 2>/dev/null) &&
     tt=$(_heads_left 120 "$hdl") && GIT_NO_LAZY_FETCH=0 timeout -k 5 "$tt" git -C "$WS" cat-file blob "$r:heads" > "$out.shared" 2>/dev/null &&
     tt=$(_heads_left 60 "$hdl") && GIT_NO_LAZY_FETCH=0 timeout -k 5 "$tt" git -C "$WS" cat-file blob "$r:nohead" > "$out.nohead" 2>/dev/null
@@ -1833,22 +1895,25 @@ shared_open_batches() {
 }
 _sob_ls() {  # $1 a pattern, $2 tries (1), $3 by (epoch: no try but the first starts after it or runs past it): git ls-remote of
   # the tags (--tags: GitHub sends refs/tags/* only, not the pull requests' refs), each try up to
-  # BATCH_LIST_SHARE_LS_SECONDS (60), BATCH_LIST_SHARE_LS_BACKOFF (10 s, times the try) between; the output of the try
+  # BATCH_LIST_SHARE_LS_SECONDS (60), BATCH_LIST_SHARE_LS_BACKOFF (10 s, more each time: git_wait) between; the output of the try
   # that succeeded only. Retried only where no lock is held (the lease counts a lister's time from its lock)
-  local i tries=${2:-1} by=${3:-0} secs back t out
+  # (after a refusal the pause is git_wait's, 60 s at least: none that fits before $3, no other try)
+  local i tries=${2:-1} by=${3:-0} secs back t out err rc=1
   # (at most 60 s a try: the lease, after a lock is taken, and the claims' waits count on it)
   secs=$(_sob_n "${BATCH_LIST_SHARE_LS_SECONDS:-}" 60 5 60); back=$(_sob_n "${BATCH_LIST_SHARE_LS_BACKOFF:-}" 10 0 600)
+  err=$(mktemp) || return 1
   for (( i = 1; i <= tries; i++ )); do
     t=$secs   # (the first try whole; a later one only within the time left before $3)
-    if (( by && i > 1 )); then t=$(( by - $(date +%s) )); (( t > secs )) && t=$secs; (( t >= 5 )) || return 1; fi
-    if out=$(timeout -k 5 "$t" git -C "$WS" ls-remote --refs --tags origin "$1" 2>/dev/null); then
-      [[ -n $out ]] && printf '%s\n' "$out"; return 0
+    if (( by && i > 1 )); then t=$(( by - $(date +%s) )); (( t > secs )) && t=$secs; (( t >= 5 )) || break; fi
+    if out=$(git_told "$err" timeout -k 5 "$t" git -C "$WS" ls-remote --refs --tags origin "$1" 2>/dev/null); then
+      [[ -z $out ]] || printf '%s\n' "$out"
+      rc=0; break
     fi
     (( i < tries )) || break
-    if (( by )) && (( $(date +%s) + back * i + 5 > by )); then return 1; fi
-    sleep $(( back * i ))
+    t=$(git_wait "$i" "$err" "$back" "$by") || break
+    sleep "$t"
   done
-  return 1
+  rm -f "$err"; return "$rc"
 }
 _sob_unread() {
   echo "open batches: the shared lists could not be read: not listed here" >&2
@@ -1962,10 +2027,10 @@ _sob_publish() {  # $1 the list just made (OPEN_LIST_AT): published as refs/tags
   echo "open batches: $n listed; the list could not be shared: $SOB_ERR" >&2; return 1
 }
 _sob_fetch() {  # $1 a list's time, $2 out: the list fetched and checked into $2 and $2.paths (1: not fetched; 2: fails
-  # its checks). The checkout is a partial clone (--filter=blob:none): a blob not fetched with the commit is fetched
-  # when read, so every read is time-boxed too
+  # its checks). The checkout is a partial clone (--filter=blob:none): --no-filter brings the three files in the same
+  # read; one not fetched with the commit is fetched when read, so every read is time-boxed too
   local at=$1 out=$2 r="refs/oma/open-list-$$" meta n
-  timeout -k 5 120 git -C "$WS" fetch -q --no-tags origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
+  timeout -k 5 120 git -C "$WS" fetch -q --no-tags --no-filter origin "+refs/tags/oma-open-batches/list/$at:$r" 2>/dev/null || return 1
   meta=$(timeout -k 5 60 git -C "$WS" cat-file blob "$r:meta" 2>/dev/null) &&
     timeout -k 5 120 git -C "$WS" cat-file blob "$r:queue" > "$out.sob" 2>/dev/null &&
     timeout -k 5 120 git -C "$WS" cat-file blob "$r:paths" > "$out.sob.paths" 2>/dev/null ||
@@ -2605,6 +2670,11 @@ lane_cli() {
 # is in the store is the one that lands, and the wait reads it.
 lane_offer_wait() {
   local lane=$1 key=$2 head=$3 at=$4 req=$5 budget=$6 d
+  if [[ ${OMA_PUBLISHER_MIRROR:-} == 1 && ( $lane == batch || $lane == site ) ]]; then
+    python3 -I "${ROOT:-.}/tools/writer_mirror.py" "$WS" "$lane" "$head" "$req" || {
+      echo "refused object-handoff"; return 0;
+    }
+  fi
   d=$(lane_cli offer-lane "$lane" "$key" "$head" "$at" "$req" | tail -1) || d=error
   case $d in
     acknowledged|conflict|merged) ;;

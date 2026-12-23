@@ -36,6 +36,9 @@ GitHub API budget of this repository is exhausted most of the day (1 Dec), so th
   - the open pull requests are the refs/pull/<n>/head refs of one ls-remote, less the numbers already landed on main
     ("(#n)" in main's history: the merger's, never closed here) and those --closed-cache knows closed at that head;
   - with --closed-cache, up to STATE_MAX GraphQL reads of STATE_BATCH states each skip closed heads before fetching;
+  - every GraphQL read is GRAPHQL_GAP seconds after the last one and asks for rateLimit too: once fewer than
+    POINTS_FLOOR points are left (or the answer does not say), the run sends no other one and stops. A pull request
+    whose state or metadata was not read is not decided: the cursor stays before it and the next run reads it;
   - the head commit's subject ("proof: <id>", tools/oma.sh) stands for the title in the preselection; the heads
     preselected are fetched (commits and trees, --filter=blob:none) in chunks, and their file list is
     diff-tree --no-renames from the merge base with live main to the head, as GitHub lists it;
@@ -89,11 +92,13 @@ import urllib.parse
 
 REPO = os.environ.get("REPO", "lefttosolve2/open-math-agents")
 WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
+GRAPHQL_GAP = float(os.environ.get("GRAPHQL_GAP", "3.0"))   # seconds between GraphQL reads: 600 take 30 minutes
 RETRIES = 4
 CHUNK = 400            # heads fetched per git fetch (tools/batch_check.sh fetches 400 at a time too)
 META_BATCH = 50        # pull requests per GraphQL metadata read
 STATE_BATCH = 100      # pull requests per GraphQL state read (open_only)
 STATE_MAX = 600        # those reads per run: the repository's GITHUB_TOKEN has 1,000 GraphQL points an hour
+POINTS_FLOOR = 400     # GraphQL points left to the repository's other jobs: under this the run stops
 META_REST_MAX = 200    # REST reads per run for pull requests GraphQL did not answer
 LIVE_TTL = 60.0        # seconds a live main read serves the file reads (at least; see live_ttl())
 LIVE_TTL_MAX = 600.0
@@ -118,6 +123,7 @@ HOLD_FILE = "tools/merger_hold.txt"
 PROOFLEN_FILE = "tools/prooflen.py"
 SHARED_FILES = {*REVIEW_FILES, HOLD_FILE, PROOFLEN_FILE}   # what every decision rests on, besides its own paths
 SHARED_MOVED = "stopped: review or hold files changed on main"
+POINTS_STOP = "stopped: few GraphQL points left"
 RESTARTS = 5           # times one run starts again at the new main after that
 COMMENT = ("Closing: `{path}` is already on main (another {what} of the same target was merged first). "
            "Thank you; take the next problem. A shorter proof can still replace it: open a new pull request with it.")
@@ -130,6 +136,11 @@ class Doubt(Exception):
 class RateLimited(Exception):
     """A rate limit (429, or 403 "rate limit") on any call, or a write refused with 403: the run stops at once
     instead of carrying on without its comments or answering every later pull request with a doubt."""
+
+
+class PointsLow(Exception):
+    """Too few GraphQL points left, or an answer that does not say how many: the run stops, what it did not read stays
+    undecided."""
 
 
 class BudgetExpired(Exception):
@@ -222,6 +233,40 @@ def gh(path, method="GET", fields=None, raw=False, expect=None, retry=True):
     if status == 429:  # no budget left to retry a heavy-load read
         raise RateLimited(f"{method} {path}: {err.strip()[:200]}")
     raise Doubt(f"{method} {path}: {err.strip()[:200]}", status)
+
+
+def points_left():
+    """Stop when the last GraphQL answer left fewer than POINTS_FLOOR points, or did not say."""
+    if GIT.get("points_low"):
+        raise PointsLow(GIT["points_low"])
+
+
+def graphql(fields):
+    """The repository's fields by one GraphQL read, GRAPHQL_GAP seconds after the last one; None when the answer has
+    none. Its answer is used even when it is the one that reaches the floor: only later reads are refused."""
+    points_left()
+    wait = GIT.get("graphql_at", float("-inf")) + GRAPHQL_GAP - time.monotonic()
+    if wait > 0:
+        if time_left() <= wait:
+            raise BudgetExpired
+        time.sleep(wait)
+    owner, name = REPO.split("/", 1)
+    query = ("query($owner: String!, $name: String!) { rateLimit { remaining resetAt cost } "
+             "repository(owner: $owner, name: $name) { " + fields + " } }")
+    try:
+        data = gh("graphql", "POST", {"query": query, "variables": {"owner": owner, "name": name}}, expect=dict)
+    finally:
+        GIT["graphql_at"] = time.monotonic()
+    data = data.get("data") if isinstance(data.get("data"), dict) else {}
+    rate = data.get("rateLimit") if isinstance(data.get("rateLimit"), dict) else {}
+    left, cost = rate.get("remaining"), rate.get("cost")
+    GIT["points"] = GIT.get("points", 0) + (cost if type(cost) is int else 1)
+    GIT["graphql_reads"] = GIT.get("graphql_reads", 0) + 1
+    if type(left) is not int:
+        GIT["points_low"] = "GraphQL did not say how many points are left"
+    elif left < POINTS_FLOOR:
+        GIT["points_low"] = f"{left} GraphQL points left (floor {POINTS_FLOOR}) until {tsv(rate.get('resetAt'))}"
+    return data.get("repository")
 
 
 def main_files(base, ref):
@@ -710,15 +755,11 @@ def rest_shape(node, n):
 
 def pr_meta(numbers):
     """{n: pull request (REST shape) or None when unreadable}: GraphQL in batches, REST for what it did not answer."""
-    owner, name = REPO.split("/", 1)
     found = {}
     for i in range(0, len(numbers), META_BATCH):
         part = numbers[i:i + META_BATCH]
-        query = ("query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { "
-                 + " ".join(f"p{n}: pullRequest(number: {int(n)}) {{ {META_FIELDS} }}" for n in part) + " } }")
         try:
-            data = gh("graphql", "POST", {"query": query, "variables": {"owner": owner, "name": name}}, expect=dict)
-            repo = (data.get("data") or {}).get("repository") if isinstance(data.get("data"), dict) else None
+            repo = graphql(" ".join(f"p{n}: pullRequest(number: {int(n)}) {{ {META_FIELDS} }}" for n in part))
         except Doubt:
             repo = None
         for n in part:
@@ -1338,6 +1379,10 @@ def run_sweep(a, shallow):
         run["counts"][reason] = 1
     save_cache(run)
     counts = run["counts"]
+    if POINTS_STOP in counts and a.apply and not (run["seen_closed"] or run.get("checkpointed")):
+        counts[POINTS_STOP + " without progress"] = counts.pop(POINTS_STOP)
+    if GIT.get("graphql_reads"):
+        print(f"GraphQL: {GIT['graphql_reads']} reads, {GIT['points']} points", file=sys.stderr)
     if run.get("early"):
         return counts
     counts["listed"] = sum(v for k, v in counts.items() if not k.startswith(("stopped", "excluded")))
@@ -1506,6 +1551,9 @@ def sweep_git(run, on_main, heads):
         except RateLimited as e:
             print(f"stopped: {e.args[0]}", file=sys.stderr)
             counts["stopped: rate limited"], going = 1, False
+        except PointsLow as e:
+            print(f"stopped: {e.args[0]}", file=sys.stderr)
+            counts[POINTS_STOP], going = 1, False
         except Doubt as e:
             print(f"stopped: {e.args[0]}", file=sys.stderr)
             counts["stopped: main could not be read"], going = 1, False
@@ -1528,23 +1576,19 @@ def open_only(run, prs):
     those, now and in every later run. One GraphQL does not answer stays in (its metadata is read before a close)."""
     if not run["a"].closed_cache or run.get("no_states"):
         return prs
-    owner, name = REPO.split("/", 1)
     closed = set()
     for i in range(0, len(prs), STATE_BATCH):
-        if GIT.get("states", 0) >= STATE_MAX:
+        if GIT.get("states", 0) >= STATE_MAX or GIT.get("points_low"):
             break
         GIT["states"] = GIT.get("states", 0) + 1
         part = prs[i:i + STATE_BATCH]
-        query = ("query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { "
-                 + " ".join(f"p{pr['number']}: pullRequest(number: {int(pr['number'])}) {{ state headRefOid }}"
-                            for pr in part) + " } }")
         try:
-            data = gh("graphql", "POST", {"query": query, "variables": {"owner": owner, "name": name}}, expect=dict)
+            repo = graphql(" ".join(f"p{pr['number']}: pullRequest(number: {int(pr['number'])}) {{ state headRefOid }}"
+                                    for pr in part))
         except Doubt as e:
             print(f"states not read ahead: {e.args[0]}", file=sys.stderr)
             run["no_states"] = True   # the rest of this run judges every pull request, as before
             break
-        repo = (data.get("data") or {}).get("repository") if isinstance(data.get("data"), dict) else None
         for pr in part:
             node, n = repo.get(f"p{pr['number']}") if isinstance(repo, dict) else None, pr["number"]
             if (isinstance(node, dict) and node.get("state") in ("CLOSED", "MERGED")
@@ -1554,7 +1598,10 @@ def open_only(run, prs):
                 run["decided"].add(n)
     if closed:
         run["counts"]["excluded: not open"] = run["counts"].get("excluded: not open", 0) + len(closed)
-    return [pr for pr in prs if pr["number"] not in closed]
+    left = [pr for pr in prs if pr["number"] not in closed]
+    if left:   # closing one takes another GraphQL read: stop before fetching and judging any
+        points_left()
+    return left
 
 
 def sweep_chunk(run, on_main, prs):
@@ -1671,10 +1718,9 @@ def tsv(x):
 
 
 def failed(counts):
-    """A limit or a productive time stop is normal. Fail on errors and stalled checkpoints."""
-    return bool(counts.get("closed?")) or any(
-        k.startswith("stopped") and k not in ("stopped at limit", "stopped: time bound reached") for k in counts
-    )
+    """A limit or a productive time or points stop is normal. Fail on errors and stalled checkpoints."""
+    normal = ("stopped at limit", "stopped: time bound reached", POINTS_STOP)
+    return bool(counts.get("closed?")) or any(k.startswith("stopped") and k not in normal for k in counts)
 
 
 if __name__ == "__main__":

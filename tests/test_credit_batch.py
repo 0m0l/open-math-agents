@@ -35,12 +35,33 @@ class Transport(unittest.TestCase):
         rows = [{"index": 0, "status": 200, "body": {"ok": True}},
                 {"index": 2, "status": 409, "body": {"error": "unknown_problem"}}]
         self.assertEqual([r["state"] for r in batch.submit(entries, lambda _: {"results": rows})], ["ok", "owed", "refused"])
+        for index in (-1, True, len(entries)):
+            invalid = [rows[0], dict(rows[1], index=index)]
+            answers = batch.submit(entries, lambda _: {"results": invalid})
+            self.assertEqual([r["state"] for r in answers], ["owed"] * 3, index)
         for response in ({"error": "bad_request"}, {"ok": True}, {"results": rows + [rows[0]]},
                          {"results": [{"index": -1}]}, {"results": [{"index": True}]}):
             self.assertTrue(all(r["state"] == "owed" for r in batch.submit(entries, lambda _: response)))
-        for status, body in [(401, {"error": "bad_request"}), (503, {"ok": True}),
-                             (409, {"error": "step_not_registered_yet"}), (429, {"error": "bad_request"})]:
-            self.assertEqual(batch.state(status, body), "owed")
+        for status in (401, 403, 408, 429, 500):
+            self.assertEqual(batch.state(status, {"error": "bad_request"}), "owed", status)
+        for status in (300, 503):
+            self.assertEqual(batch.state(status, {"ok": True}), "owed", status)
+        self.assertEqual(batch.state(409, {"error": "step_not_registered_yet"}), "owed")
+
+    def test_bad_item_stays_owed_without_losing_later_answers(self):
+        entries = [{"id": i, "item": {"pr": i}} for i in range(3)]
+        for status, body in [(409, {"error": []}), (409, {"error": {"code": 1}}),
+                             (200, {"ok": 1}), (200, {"ok": True, "error": "bad_request"}),
+                             (409, {"ok": 1, "error": "bad_request"})]:
+            replies = [(409, {"ok": False, "error": "bad_request"}), (status, body),
+                       (200, {"ok": True, "error": None})]
+            rows = [{"index": i, "status": s, "body": b} for i, (s, b) in enumerate(replies)]
+            for response in ({"results": rows[::-1]}, {"error": "batch_disabled"}):
+                with self.subTest(body=body, fallback="error" in response):
+                    results = batch.submit(entries, lambda _: response, mock.Mock(side_effect=replies))
+                    self.assertEqual([(r["id"], r["state"]) for r in results],
+                                     [(0, "refused"), (1, "owed"), (2, "ok")])
+                    self.assertEqual(results[1]["body"], {"error": "batch_unconfirmed"})
 
     def test_lost_response_is_safe_to_replay(self):
         entries = [{"id": "a", "item": {"pr": 1}}]

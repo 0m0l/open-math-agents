@@ -755,7 +755,9 @@ class GitSourceTest(unittest.TestCase):
         self.git(self.work, "push", "-q", "origin", "main")
         subprocess.run(["git", "clone", "-q", "file://" + self.origin, self.base], check=True, capture_output=True)
         self.meta, self.calls, self.writes, self.comments = {}, [], [], []
+        self.points, self.queries = 5000, []   # GraphQL points left (None: the answer has no rateLimit), queries sent
         for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd.time, "sleep"),
+                  mock.patch.object(sd, "GRAPHQL_GAP", 0),
                   mock.patch.object(sd, "WRITE_GAP", 0), mock.patch.object(sd, "REPO", "o/r")):
             p.start()
             self.addCleanup(p.stop)
@@ -794,7 +796,12 @@ class GitSourceTest(unittest.TestCase):
         if path == "graphql":
             query = json.loads(inp)["query"]
             nodes = {f"p{n}": self.meta.get(int(n)) for n in re.findall(r"p(\d+): pullRequest", query)}
-            return 0, json.dumps({"data": {"repository": nodes}}), ""
+            self.queries.append(query)
+            data = {"repository": nodes}
+            if self.points is not None and "rateLimit { remaining resetAt cost }" in query:
+                self.points -= 1
+                data["rateLimit"] = {"remaining": self.points, "resetAt": "2026-12-24T05:00:00Z", "cost": 1}
+            return 0, json.dumps({"data": data}), ""
         q = path.split("/")
         if q[3] == "pulls" and len(q) == 5:
             n = int(q[4])
@@ -1004,6 +1011,129 @@ class GitSourceTest(unittest.TestCase):
         subjects.assert_not_called()
         self.assertEqual(self.writes, [])
         self.assertEqual(sd.read_cursor(cursor), (0, 0))
+
+    def files(self):
+        cursor, cache = (os.path.join(self.tmp.name, x) for x in ("cursor.tsv", "closed.tsv"))
+        return cursor, cache, ("--apply", "--cursor", cursor, "--closed-cache", cache)
+
+    def asked(self):
+        """The pull requests each GraphQL read asked for."""
+        return [[int(n) for n in re.findall(r"p(\d+): pullRequest", q)] for q in self.queries]
+
+    def test_points_floor_stops_and_the_next_run_resumes(self):
+        for n, state in ((101, "CLOSED"), (102, "MERGED"), (103, "CLOSED"), (104, "OPEN"), (105, "OPEN"), (106, "CLOSED")):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG, state=state)
+        cursor, cache, args = self.files()
+        self.points = sd.POINTS_FLOOR + 1   # the first read leaves the floor, the second goes under it
+        with mock.patch.object(sd, "STATE_BATCH", 2):
+            with mock.patch.object(sd, "head_subjects") as subjects, mock.patch.object(sd, "fetch_heads") as fetch:
+                counts = self.sweep(*args)
+            subjects.assert_not_called()
+            fetch.assert_not_called()
+            self.assertEqual(self.asked(), [[101, 102], [103, 104]])
+            self.assertEqual(counts.get(sd.POINTS_STOP), 1)
+            self.assertFalse(sd.failed(counts))
+            self.assertIn(f"{sd.POINTS_FLOOR - 1} GraphQL points left (floor {sd.POINTS_FLOOR}) until 2026-12-24T05:00:00Z",
+                          self.errors)
+            self.assertIn("GraphQL: 2 reads, 2 points", self.errors)
+            self.assertEqual(self.writes, [])
+            self.assertEqual(self.report, "pr\thead\tpath\tdecision\n")      # nothing said about 104, 105 and 106
+            self.assertEqual(sorted(sd.read_cache(cache)), [101, 102, 103])
+            self.assertEqual(sd.read_cursor(cursor), (103, 106))
+            self.points = 5000
+            self.queries.clear()
+            counts = self.sweep(*args)
+        self.assertEqual(self.asked()[:2], [[104, 105], [106]])                # nothing read twice
+        self.assertEqual(self.writes, [104, 105])
+        self.assertFalse(sd.failed(counts))
+
+    def test_answer_without_rate_limit_is_used_then_stops(self):
+        for n, state in ((101, "CLOSED"), (102, "OPEN"), (103, "OPEN")):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG, state=state)
+        cursor, cache, args = self.files()
+        self.points = None
+        with mock.patch.object(sd, "STATE_BATCH", 2):
+            counts = self.sweep(*args)
+        self.assertEqual(self.asked(), [[101, 102]])
+        self.assertIn("did not say how many points are left", self.errors)
+        self.assertEqual((counts.get(sd.POINTS_STOP), self.writes), (1, []))
+        self.assertEqual(sorted(sd.read_cache(cache)), [101])
+        self.assertEqual(sd.read_cursor(cursor), (101, 103))
+
+    def test_points_floor_without_progress_fails_the_run(self):
+        self.add(101, "proofs/A.lean", SAME)
+        cursor, cache, args = self.files()
+        self.points = 10
+        counts = self.sweep(*args)
+        self.assertEqual(counts.get(sd.POINTS_STOP + " without progress"), 1)
+        self.assertTrue(sd.failed(counts))
+        self.assertEqual((self.writes, sd.read_cursor(cursor), sd.read_cache(cache)), ([], (0, 0), {}))
+
+    def test_metadata_read_that_reaches_the_floor_is_the_last(self):
+        for n in (101, 102, 103):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        cursor, _, _ = self.files()
+        args = ("--apply", "--cursor", cursor)
+        self.points = sd.POINTS_FLOOR
+        counts = self.sweep(*args)
+        self.assertEqual(self.asked(), [[101]])
+        self.assertEqual(self.writes, [101])               # its metadata was read in full
+        self.assertEqual(counts.get(sd.POINTS_STOP), 1)
+        self.assertFalse(sd.failed(counts))
+        self.assertNotIn("\n102\t", self.report)
+        self.assertEqual(self.reads(), [])                 # no REST reads in place of the refused ones
+        self.assertEqual(sd.read_cursor(cursor), (101, 103))
+        self.points = 5000
+        self.sweep(*args)
+        self.assertEqual(self.writes, [101, 102, 103])
+
+    def test_refused_state_read_decides_nothing(self):
+        """The second state read is refused: 103 (closed) and 104 (a draft) are judged by their metadata, as before."""
+        self.add(101, "proofs/A.lean", "-- 101\n" + LONG, state="CLOSED")
+        self.add(102, "proofs/A.lean", "-- 102\n" + LONG)
+        self.add(103, "proofs/A.lean", "-- 103\n" + LONG, state="CLOSED")
+        self.add(104, "proofs/A.lean", "-- 104\n" + LONG, isDraft=True)
+        real, refusals = self.api, {"HTTP 403: Resource not accessible": [102], "HTTP 429": []}
+        for error, writes in refusals.items():
+            with self.subTest(error):
+                self.writes.clear()
+                self.meta[102]["state"] = "OPEN"
+                cursor, cache, args = self.files()
+                for path in (cursor, cache):
+                    Path(path).unlink(missing_ok=True)
+
+                def api(cmd, inp, error=error):
+                    refused = cmd[4] == "graphql" and "isDraft" not in inp and "p103:" in inp
+                    return (1, "", error) if refused else real(cmd, inp)
+                with mock.patch.object(sd, "_run", api), mock.patch.object(sd, "STATE_BATCH", 2):
+                    counts = self.sweep(*args)
+                self.assertEqual(self.writes, writes)
+                self.assertIn(101, sd.read_cache(cache))
+                if writes:
+                    self.assertIn("104\t", self.report)
+                    self.assertIn("draft", self.report)
+                else:
+                    self.assertEqual(counts.get("stopped: rate limited"), 1)
+                    self.assertEqual(sd.read_cursor(cursor), (101, 104))
+
+    def test_graphql_reads_are_spaced(self):
+        now, slept = [100.0], []
+
+        def sleep(seconds):
+            slept.append(seconds)
+            now[0] += seconds
+        with mock.patch.dict(sd.GIT, {"deadline": 107.0}, clear=True), mock.patch.object(sd, "GRAPHQL_GAP", 3.0), \
+                mock.patch.object(sd.time, "monotonic", lambda: now[0]), mock.patch.object(sd.time, "sleep", sleep):
+            sd.graphql("p1: pullRequest(number: 1) { state }")
+            now[0] += 1
+            sd.graphql("p2: pullRequest(number: 2) { state }")
+            self.assertEqual(slept, [2.0])
+            now[0] += 1.5
+            with self.assertRaises(sd.BudgetExpired):       # 1.5 s to wait, 2.5 s left: read; then 3 s, 1 s left: none
+                sd.graphql("p3: pullRequest(number: 3) { state }")
+                sd.graphql("p4: pullRequest(number: 4) { state }")
+        self.assertEqual(slept, [2.0, 1.5])
+        self.assertEqual(self.asked(), [[1], [2], [3]])
 
     def test_rate_limited_incremental_compare_stops_before_fallback(self):
         with mock.patch.object(sd, "gh", side_effect=sd.RateLimited("HTTP 429")), self.assertRaises(sd.RateLimited):

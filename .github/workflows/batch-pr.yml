@@ -88,6 +88,8 @@ jobs:
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
       WS: /mnt/oma/ws
+      # Existing oma-mirror bucket: set OMA_MIRROR_URL=https://mirror.lefttosolve.com.
+      OMA_MIRROR_URL: ${{ vars.OMA_MIRROR_URL || '' }}
       CHECK_MEM: "6G"
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
@@ -244,19 +246,416 @@ jobs:
           esac
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
           if (( d > 0 )); then echo "checkout spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi
+      # BEGIN mirror bootstrap (tools/mirror_workflow.py)
+      - name: Prepare mirror bootstrap
+        id: mirror_boot
+        if: ${{ env.OMA_MIRROR_URL != '' }}
+        env:
+          NOLOCAL: ${{ steps.nolocal.outputs.nolocal }}
+        run: |
+          if [[ $NOLOCAL == 1 ]]; then
+            mkdir -p /mnt/oma
+          else
+            sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          fi
+          mkdir -p "$RUNNER_TEMP/oma-bootstrap"
+          echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          cat > "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" <<'OMA_BOOTSTRAP_EOF'
+          #!/usr/bin/env bash
+          # Embedded before actions/checkout by mirror_workflow.py; no code is downloaded from the store.
+          # mirror: base + ordered incrementals -> verified seed -> sparse bootstrap + blobless, index-free WS.
+          # cache: existing ws_cache_fetch.sh policy, then a shallow sparse bootstrap from its local objects.
+          set +xv
+          set -euo pipefail
+          mode=${1:?mirror or cache}
+          : "${WS:?}" "${URL:?}" "${GITHUB_WORKSPACE:?}" "${RUNNER_TEMP:?}"
+          [[ $URL =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || exit 1
+          [[ $mode == mirror || $mode == cache ]] || exit 1
+          start=$SECONDS; bytes=0; result=failed
+          mkdir -p "$(dirname "$WS")"
+          scratch=$(mktemp -d "$(dirname "$WS")/oma-mirror.XXXXXX")
+          finish() {
+            echo "oma-source=$mode result=$result bytes=$bytes seconds=$(( SECONDS - start ))"
+            rm -rf "$scratch"
+          }
+          trap finish EXIT
+          trap 'exit 143' TERM HUP
+          trap 'exit 130' INT
+          # Never hydrate objects while inspecting data supplied by the mirror/cache.
+          g() { GIT_NO_LAZY_FETCH=1 timeout -k 10 180 git "$@"; }
+          # Multi-GB local operations share the workflow's overall 25-minute limit.
+          g_bulk() { GIT_NO_LAZY_FETCH=1 timeout -k 10 900 git "$@"; }
+          checkout_sparse() {
+            local dir=$1
+            git -C "$dir" sparse-checkout set tools data .github
+            timeout -k 10 180 git -C "$dir" checkout -q main
+            git -C "$dir" remote set-url origin "$URL"
+            # GITHUB_WORKSPACE is empty before actions/checkout on these GitHub-hosted runners.
+            [[ -z $(ls -A "$GITHUB_WORKSPACE") ]] || { echo 'bootstrap workspace is not empty'; return 1; }
+            shopt -s dotglob
+            mv "$dir"/* "$GITHUB_WORKSPACE/"
+            shopt -u dotglob
+          }
+          if [[ $mode == cache ]]; then
+            before=$(du -sk "$WS/.git" | awk '{print $1 * 1024}')
+            bytes=$before  # restored disk size, including a cache later rejected as damaged
+            GITHUB_OUTPUT="$scratch/cache.out" bash "$(dirname "$0")/ws_cache_fetch.sh"
+            [[ -f $scratch/cache.out ]] && grep -qx ok=1 "$scratch/cache.out" || exit 1
+            # A failure hydrating the sparse bootstrap must not discard a usable (possibly stale) WS.
+            sed 's/^ok=1$/ws_ok=1/' "$scratch/cache.out" >> "$GITHUB_OUTPUT"
+            # Keep stale WS for downstream refreshes, but obtain executable tools with actions/checkout.
+            if grep -qx stale=1 "$scratch/cache.out"; then result=stale; exit 0; fi
+            g clone -q --single-branch --branch main --no-tags --depth=1 --filter=blob:none --no-checkout \
+              --upload-pack='git -c uploadpack.allowFilter=true upload-pack' "file://$WS" "$scratch/checkout"
+            git -C "$scratch/checkout" remote set-url origin "$URL"
+            # The cache has no blobs; only the bootstrap's sparse files are hydrated from GitHub.
+            checkout_sparse "$scratch/checkout"
+            echo ok=1 >> "$GITHUB_OUTPUT"
+          else
+            [[ ${OMA_MIRROR_URL:-} == https://* ]] || { echo 'mirror requires HTTPS'; exit 1; }
+            base=${OMA_MIRROR_URL%/}
+            # A base URL can be any custom HTTPS domain/path; never derive an R2 hostname from it.
+            python3 -I - "$base" <<'PY'
+          import sys, urllib.parse
+          u = urllib.parse.urlsplit(sys.argv[1])
+          assert u.scheme == 'https' and u.hostname and not (u.username or u.password or u.query or u.fragment), 'bad mirror base URL'
+          assert not any(c.isspace() or ord(c) < 32 for c in sys.argv[1]), 'bad mirror base URL'
+          PY
+            # Never follow redirects: every mirror GET must stay on the configured endpoint.
+            auth_args=()
+            if [[ -n ${OMA_MIRROR_R2_READ_KEY_ID:-}${OMA_MIRROR_R2_READ_SECRET:-} ]]; then
+              [[ -n ${OMA_MIRROR_R2_READ_KEY_ID:-} && -n ${OMA_MIRROR_R2_READ_SECRET:-} ]] || {
+                echo 'both mirror read credentials are required' >&2; exit 1;
+              }
+              credentials="$OMA_MIRROR_R2_READ_KEY_ID:$OMA_MIRROR_R2_READ_SECRET"
+              [[ $credentials != *$'\n'* && $credentials != *$'\r'* ]] || exit 1
+              credentials=${credentials//\\/\\\\}; credentials=${credentials//\"/\\\"}
+              (umask 077; printf 'user = "%s"\n' "$credentials" > "$scratch/curlconfig")
+              chmod 600 "$scratch/curlconfig"
+              unset credentials OMA_MIRROR_R2_READ_KEY_ID OMA_MIRROR_R2_READ_SECRET
+              auth_args=(--config "$scratch/curlconfig" --aws-sigv4 'aws:amz:auto:s3')
+            fi
+            download() {
+              local url=$1 dest=$2 limit=$3 tries=3 times=(--max-time 300) pause n status rc
+              # A bundle can be several GB: one long try, given up when it is slow, never three from zero.
+              if [[ $url == *.bundle ]]; then tries=1; times=(--max-time 900 --speed-limit 5242880 --speed-time 30); fi
+              for (( n = 1; n <= tries; n++ )); do
+                : > "$dest"
+                rc=0
+                status=$(curl -q "${auth_args[@]}" --fail --silent --show-error --proto '=https' \
+                    --connect-timeout 20 "${times[@]}" --max-filesize "$limit" \
+                    --output "$dest" --write-out '%{http_code}' "$url") || rc=$?
+                [[ ! -f $dest ]] || bytes=$(( bytes + $(wc -c < "$dest") ))
+                if (( rc == 0 )) && [[ $status == 200 ]]; then return 0; fi
+                [[ $status != 404 ]] || return 44
+                (( n < tries )) || return 1
+                pause=$(( 5 * n + RANDOM % (5 * n + 1) )); sleep "$pause"
+              done
+            }
+            for attempt in 0 1; do
+              retry_chain=0
+              download "$base/manifest.json" "$scratch/manifest.json" 16777216
+              # Validate the entire chain before downloading objects or contacting GitHub.
+              python3 -I "$(dirname "$0")/mirror_manifest.py" "$scratch/manifest.json" --fresh > "$scratch/fields"
+              if (( attempt == 1 )); then
+                # A refreshed manifest may change the chain/base, but cannot change bytes at a write-once key.
+                python3 -I - "$scratch/previous.json" "$scratch/manifest.json" <<'PY'
+          import json, sys
+          def entries(path):
+              m = json.load(open(path))
+              return {b['url']: b for b in [m['base'], *m['chain']]}
+          old, new = map(entries, sys.argv[1:])
+          assert all(old[key] == new[key] for key in old.keys() & new.keys()), 'write-once bundle metadata changed'
+          PY
+              fi
+              : "${OMA_MIRROR_MAX_LINKS:=4}"
+              [[ $OMA_MIRROR_MAX_LINKS =~ ^[0-9]{1,6}$ ]] || exit 1
+              if (( $(wc -l < "$scratch/fields") - 1 > 10#$OMA_MIRROR_MAX_LINKS )); then
+                echo 'oma-mirror: long chain; using base plus GitHub delta'
+                head -1 "$scratch/fields" > "$scratch/base-fields"
+                mv "$scratch/base-fields" "$scratch/fields"
+              fi
+              seed="$scratch/seed"
+              while read -r from tip sha size path; do
+                bundle="$scratch/$sha.bundle"
+                if [[ ! -f $bundle ]]; then
+                  download_rc=0
+                  download "$base/$path" "$bundle" "$size" || download_rc=$?
+                  if (( download_rc != 0 )); then
+                    rm -f "$bundle"
+                    if (( download_rc == 44 && attempt == 0 )) && [[ $from != - ]]; then
+                      retry_chain=1; break
+                    fi
+                    exit 1
+                  fi
+                fi
+                [[ $(wc -c < "$bundle") -eq $size ]] || { echo 'bundle size mismatch'; exit 1; }
+                [[ $(sha256sum "$bundle" | cut -d ' ' -f1) == "$sha" ]] || { echo 'bundle sha256 mismatch'; exit 1; }
+                if [[ $from == - ]]; then
+                  g_bulk clone -q --single-branch --branch main --no-tags --no-checkout "$bundle" "$seed"
+                else
+                  [[ $(g -C "$seed" rev-parse refs/heads/main) == "$from" ]] || { echo 'broken incremental chain'; exit 1; }
+                  g -C "$seed" bundle verify "$bundle"
+                  g -C "$seed" -c fetch.fsckObjects=true fetch -q --no-tags "$bundle" refs/heads/main:refs/remotes/bundle/main
+                  [[ $(g -C "$seed" rev-parse refs/remotes/bundle/main) == "$tip" ]] || { echo 'bundle tip mismatch'; exit 1; }
+                  g -C "$seed" update-ref refs/heads/main "$tip"
+                  g -C "$seed" merge-base --is-ancestor "$from" "$tip" || exit 1
+                fi
+                [[ $(g -C "$seed" rev-parse refs/heads/main) == "$tip" ]] || { echo 'bundle tip mismatch'; exit 1; }
+              done < "$scratch/fields"
+              (( retry_chain == 1 )) || break
+              echo 'oma-mirror: chain link returned 404; re-reading manifest once'
+              cp "$scratch/manifest.json" "$scratch/previous.json"
+              rm -rf "$seed"
+              # Keep verified bundles (especially the large base) for reuse by the new chain.
+            done
+            rm -f "$scratch"/*.bundle
+            tip=$(tail -1 "$scratch/fields" | cut -d ' ' -f2)
+            g_bulk -C "$seed" fsck --full --no-dangling
+            git -C "$seed" remote set-url origin "$URL"
+            # MANDATORY, with no bypass setting: main is what a negotiated delta fetch from GitHub brings. The bundle's own
+            # remote ref goes first, so that only that fetch can set it. Two more tries after a refusal.
+            g -C "$seed" update-ref -d refs/remotes/origin/main
+            before=$(du -sk "$seed/.git/objects" | awk '{print $1 * 1024}')
+            delta_start=$SECONDS; delta_rc=0
+            for n in 1 2 3; do
+              delta_rc=0
+              timeout -k 10 180 git -C "$seed" -c protocol.version=2 -c gc.auto=0 -c maintenance.auto=false \
+                fetch -q --no-tags --negotiation-tip="$tip" origin '+refs/heads/main:refs/remotes/origin/main' || delta_rc=$?
+              (( delta_rc != 0 && n < 3 )) || break
+              sleep "$(( 60 * n + RANDOM % (30 * n + 1) ))"
+            done
+            after=$(du -sk "$seed/.git/objects" | awk '{print $1 * 1024}')
+            echo "oma-source=github-delta result=$delta_rc bytes=$(( after > before ? after - before : 0 )) seconds=$(( SECONDS - delta_start )) byte_kind=object-disk-growth"
+            (( delta_rc == 0 )) || exit "$delta_rc"
+            expected=$(g -C "$seed" rev-parse --verify -q refs/remotes/origin/main) && [[ $expected =~ ^[0-9a-f]{40}$ ]] || { echo 'GitHub main was not fetched'; exit 1; }
+            g -C "$seed" merge-base --is-ancestor "$tip" "$expected" || { echo 'bundle tip is not on GitHub main'; exit 1; }
+            g -C "$seed" update-ref refs/heads/main "$expected"
+            # Keep the seed full so the initial sparse checkout needs no GitHub blob requests. Transfer only commits/trees
+            # into WS via a local, filtered upload-pack: same no-index, no-tags, main-only partial clone as the old path.
+            git -C "$seed" config uploadpack.allowFilter true
+            g_bulk clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "file://$seed" "$scratch/ws"
+            git -C "$scratch/ws" remote set-url origin "$URL"
+            g clone -q --single-branch --branch main --no-tags --depth=1 --filter=blob:none --no-checkout "file://$seed" "$scratch/checkout"
+            checkout_sparse "$scratch/checkout"
+            mkdir -p "$WS"
+            [[ ! -e $WS/.git ]] || { echo 'WS already exists'; exit 1; }
+            mv "$scratch/ws/.git" "$WS/.git"
+            echo ok=1 >> "$GITHUB_OUTPUT"
+          fi
+          result=ok
+          OMA_BOOTSTRAP_EOF
+          cat > "$RUNNER_TEMP/oma-bootstrap/ws_cache_fetch.sh" <<'OMA_BOOTSTRAP_EOF'
+          #!/usr/bin/env bash
+          # Main's cached clone (batch-pr.yml "Main's clone from the cache", the loop's shards and the site lanes): the clone a job
+          # restored from the cache oma-ws-v1-*, checked, then brought up to main with an incremental fetch.
+          #   WS=<clone> URL=https://github.com/<repository> RESTORED=<matched key> TODAY=<UTC day> GITHUB_OUTPUT=<file> \
+          #     bash tools/ws_cache_fetch.sh
+          # Two separate questions (19 Dec, run 50524798446: both under one condition, so every fetch refused with a 429 threw a
+          # good clone away, and the full clones started instead timed out twice under the same 429s, exit 124):
+          # 1. Is it the clone the next step makes, and intact? URL as its origin, a blob-less partial clone of main alone, not
+          #    shallow, HEAD on main, no index; at most 2 days old (a skipped day's save leaves an old entry pinned) and at most 30
+          #    packs (gc is off, each day's save adds one); main's tip a commit with its whole tree readable, main's first-parent history
+          #    read end to end, all with no network (GIT_NO_LAZY_FETCH: a commit or tree missing from a blob-less clone is damage,
+          #    never fetched one object at a time). If not: no output, and the next step removes it and clones afresh.
+          # 2. Main's new commits: an incremental fetch (protocol v2, the clone's own blob:none filter, main alone, no tags,
+          #    --negotiation-tip=refs/remotes/origin/main). A failed fetch (an HTTP 429 "heavy server load", a 5xx, a timeout,
+          #    anything) NEVER means a new clone: tried again after 60, 120 and 240 s (each up to half more, at random, or what GitHub
+          #    asks for: git_wait, tools/batch_lib.sh) while WS_FETCH_BUDGET (540) s from the start last, each try cut off after
+          #    WS_FETCH_TIMEOUT (180) s or at the budget's end; no try starts with under 30 s of it left. If none goes through,
+          #    the clone is KEPT as it is, at most 2 days behind (ok=1 and stale=1): what reads or lands on main fetches main
+          #    itself already (tools/batch_lib.sh build_open_paths' fetch, then main as already fetched here; a landing's fetch by
+          #    id), and a stale clone is far cheaper than a 30-minute clone that ends in a timeout. Its main is not saved to the
+          #    cache under today's key (batch-pr.yml "Room for main's cached clone": not after stale=1).
+          # Exactly one line "ws-cache=<case>" in the log, to count them: fetch-ok (the first try), fetch-retried-ok, stale-kept,
+          # damaged (the clone not intact: cloned again), unusable (nothing restored, too old, too many packs, not that clone:
+          # cloned again). Never fails the step (exit 0).
+          set -uo pipefail
+          source "${BASH_SOURCE[0]%/*}/batch_lib.sh"   # (git_told, git_wait)
+          say() { echo "main's cached clone (${RESTORED:-?}): ws-cache=$*"; }
+          out() { [[ -n ${GITHUB_OUTPUT:-} ]] && echo "$1" >> "$GITHUB_OUTPUT"; return 0; }
+          num() { [[ ${1:-} =~ ^[0-9]{1,10}$ ]] && echo $(( 10#$1 )) || echo "$2"; }
+          # (one line of git's error for the log: its last non-empty line, no control characters, no workflow command)
+          oneline() { grep -v '^[[:space:]]*$' "$1" 2>/dev/null | tail -1 | tr -d '\000-\037' | sed 's/::/: :/g' | cut -c1-200; }
+          unusable() { echo "::notice title=batch-pr::main's cached clone (${RESTORED:-?}): $1: cloned again"; say "unusable ($1)"; exit 0; }
+          damaged() { echo "::warning title=batch-pr::main's cached clone (${RESTORED:-?}) is damaged ($1): cloned again"; say "damaged ($1)"; exit 0; }
+          WS=${WS:-}; URL=${URL:-}
+          [[ -n $WS && -d $WS/.git ]] || unusable "nothing restored"
+          [[ $URL =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || unusable "no repository URL ('$URL')"
+          day=${RESTORED#oma-ws-v1-}; d0=0; d1=0
+          [[ $day =~ ^[0-9]{8}$ ]] && d0=$(date -u -d "$day" +%s 2>/dev/null) && d1=$(date -u -d "${TODAY:-}" +%s 2>/dev/null) || d0=0
+          (( d0 != 0 && d1 - d0 <= 2 * 86400 )) || unusable "over 2 days old"
+          packs=$(find "$WS/.git/objects/pack" -maxdepth 1 -name '*.pack' 2>/dev/null | wc -l) || packs=999
+          (( packs <= 30 )) || unusable "$packs packs"
+          # (every read and ref update of the clone itself: local only, never a lazy fetch from GitHub, and bounded)
+          g() { GIT_NO_LAZY_FETCH=1 timeout -k 10 60 git -C "$WS" -c gc.auto=0 -c maintenance.auto=false "$@"; }
+          [[ $(g remote get-url origin 2>/dev/null) == "$URL" && $(g config remote.origin.promisor) == true &&
+             $(g config remote.origin.partialclonefilter) == blob:none && $(g rev-parse --is-shallow-repository 2>/dev/null) == false &&
+             $(g symbolic-ref -q HEAD) == refs/heads/main && ! -e $WS/.git/index ]] ||
+            damaged "not the clone the next step makes: origin, filter, shallow, HEAD or index"
+          # 1. intact, with no network
+          old=$(g rev-parse -q --verify 'refs/remotes/origin/main^{commit}' 2>/dev/null) || damaged "refs/remotes/origin/main is not a commit"
+          # (main's whole tree, every subtree read: a blob-less clone holds them all; blobs are listed, never read)
+          GIT_NO_LAZY_FETCH=1 timeout -k 10 90 git -C "$WS" ls-tree -r -t --full-tree "$old" > /dev/null 2>&1 || damaged "the tree of $old cannot be read"
+          history() { GIT_NO_LAZY_FETCH=1 timeout -k 10 150 git -C "$WS" rev-list --first-parent --count "$1" 2>/dev/null; }
+          n=$(history "$old") && [[ $n =~ ^[0-9]+$ ]] || damaged "the history of $old cannot be read"
+          # 2. main's new commits
+          t0=$(date +%s); deadline=$(( t0 + $(num "${WS_FETCH_BUDGET:-}" 540) ))
+          cap=$(num "${WS_FETCH_TIMEOUT:-}" 180); (( cap >= 30 )) || cap=30
+          err=$(mktemp); trap 'rm -f "$err"' EXIT
+          tries=4; t=0; line=""
+          while :; do
+            t=$(( t + 1 )); l=$(( deadline - $(date +%s) )); ft=$cap; (( l < ft )) && ft=$l; (( ft >= 30 )) || ft=30
+            rc=0; : > "$err"
+            git_told "$err" timeout -k 20 "$ft" git -C "$WS" -c gc.auto=0 -c maintenance.auto=false -c protocol.version=2 fetch -q --no-tags \
+              --negotiation-tip=refs/remotes/origin/main origin "+refs/heads/main:refs/remotes/origin/main" 2> /dev/null || rc=$?
+            (( rc == 0 )) && break
+            line=$(oneline "$err"); [[ -n $line ]] || line="no message"
+            (( rc == 124 || rc == 137 )) && line="cut off after ${ft}s; $line"
+            (( t < tries )) || break
+            s=$(git_wait "$t" "$err" 60 "$(( deadline - 25 ))") || break
+            l=$(( deadline - $(date +%s) ))
+            echo "main's cached clone (${RESTORED:-?}): fetch try $t failed (exit $rc: $line); try $(( t + 1 )) in ${s}s (${l}s of the budget left)"
+            sleep "$s"
+          done
+          if (( rc != 0 )); then
+            # (kept as it is: main where the cache left it, read end to end above)
+            g update-ref refs/heads/main "$old" || damaged "main cannot be set to $old"
+            out stale=1; out ok=1   # (stale first: a step killed between the two never leaves ok=1 alone, saved as today's)
+            echo "::warning title=batch-pr::main's cached clone ($RESTORED) kept STALE at $old ($n first-parent commits): main could not be fetched in $t tries over $(( $(date +%s) - t0 ))s (last: exit $rc, $line)"
+            say "stale-kept ($t tries)"; exit 0
+          fi
+          tip=$(g rev-parse -q --verify 'refs/remotes/origin/main^{commit}') && g update-ref refs/heads/main "$tip" || damaged "main's fetched tip cannot be read"
+          n=$(history refs/heads/main) && [[ $n =~ ^[0-9]+$ ]] || damaged "the history of $tip cannot be read"
+          out ok=1
+          echo "main's cached clone ($RESTORED): fetched to $tip ($n first-parent commits, $packs packs, fetch try $t)"
+          if (( t == 1 )); then say "fetch-ok"; else say "fetch-retried-ok ($t tries)"; fi
+          OMA_BOOTSTRAP_EOF
+          cat > "$RUNNER_TEMP/oma-bootstrap/batch_lib.sh" <<'OMA_BOOTSTRAP_EOF'
+          _map_throttled() {
+            grep -qiE '(returned error: |HTTP )429|gitmon refuses|fail-fast:network|rate limit|too many requests' "$1" 2>/dev/null
+          }
+          git_told() {
+            local f=$1 rc=0; shift
+            { : > "$f"; } 2>/dev/null || f=/dev/null
+            GIT_HTTP_MAX_RETRIES=1 "$@" 2> "$f" || rc=$?
+            [[ ! -s $f ]] || sed 's/: rate limited by/: HTTP 429, rate limited by/' "$f" >&2
+            return "$rc"
+          }
+          git_wait() {
+            local n=$1 w=$3 most=${5:-240} ask=0
+            if (( w > 0 )); then
+              if (( w < 60 )) && _map_throttled "$2"; then w=60; fi
+              for (( ; n > 1 && w < most; n-- )); do w=$(( w * 2 )); done
+              (( w <= most )) || w=$most
+              w=$(( w + RANDOM % (w / 2 + 1) ))
+              ask=$(sed -nE 's/.*(try again in|[Rr]etry-[Aa]fter:?) ([0-9]{1,6})([^0-9].*)?$/\2/p' "$2" 2>/dev/null | sort -n | tail -n 1)
+              ask=$(( 10#${ask:-0} ))
+              (( ask <= 900 )) || return 1
+              (( ask <= w )) || w=$(( ask + RANDOM % 30 ))
+            fi
+            (( ${4:-0} == 0 || $(date +%s) + w + 5 <= $4 )) || return 1
+            echo "$w"
+          }
+          OMA_BOOTSTRAP_EOF
+          cat > "$RUNNER_TEMP/oma-bootstrap/mirror_manifest.py" <<'OMA_BOOTSTRAP_EOF'
+          #!/usr/bin/env python3
+          """Strict, data-only base/chain manifest reader, also embedded in the trusted bootstrap."""
+          import datetime
+          import json
+          import re
+          import sys
+
+
+          def validate(m, fresh=False):
+              def oid(value):
+                  assert isinstance(value, str) and re.fullmatch(r'[0-9a-f]{40}', value), 'bad tip'
+
+              def bundle(b):
+                  assert isinstance(b, dict), 'bad bundle'
+                  assert re.fullmatch(r'[0-9a-f]{64}', b['sha256']), 'bad sha256'
+                  assert type(b['size']) is int and 0 < b['size'] <= 100 * 1024**3, 'bad size'
+
+              assert isinstance(m, dict) and set(m) == {
+                  'base', 'chain', 'fetched_at', 'failures', 'created_at'
+              }, 'bad manifest fields'
+              bundle(m['base'])
+              assert set(m['base']) == {'url', 'sha256', 'tip', 'size'}, 'bad base fields'
+              assert m['base']['url'] == f"base/{m['base']['sha256']}.bundle", 'bad base URL'
+              tip = m['base']['tip']
+              oid(tip)
+              assert isinstance(m['chain'], list), 'bad chain'
+              seen = {tip}
+              for inc in m['chain']:
+                  bundle(inc)
+                  assert set(inc) == {'from', 'to', 'url', 'sha256', 'size'}, 'bad chain fields'
+                  oid(inc['from'])
+                  oid(inc['to'])
+                  assert inc['url'] == f"inc/{inc['from'][:12]}-{inc['to'][:12]}.bundle", 'bad chain URL'
+                  assert inc['from'] == tip and inc['to'] not in seen, 'broken incremental chain'
+                  tip = inc['to']
+                  seen.add(tip)
+              assert type(m['failures']) is int and m['failures'] >= 0, 'bad failure count'
+              for field in ('created_at', 'fetched_at'):
+                  assert re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', m[field]), 'bad ' + field
+                  timestamp = datetime.datetime.strptime(m[field], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc)
+                  if fresh:
+                      age = (datetime.datetime.now(datetime.timezone.utc) - timestamp).total_seconds()
+                      assert -300 <= age <= 6 * 3600, 'stale or future manifest'
+              return m
+
+
+          if __name__ == '__main__':
+              m = validate(json.load(open(sys.argv[1])), '--fresh' in sys.argv[2:])
+              print('-', m['base']['tip'], m['base']['sha256'], m['base']['size'], m['base']['url'])
+              for inc in m['chain']:
+                  print(inc['from'], inc['to'], inc['sha256'], inc['size'], inc['url'])
+          OMA_BOOTSTRAP_EOF
+      - name: Main from the mirror
+        id: mirror
+        if: ${{ env.OMA_MIRROR_URL != '' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          URL: https://github.com/${{ github.repository }}
+          OMA_MIRROR_R2_READ_KEY_ID: ${{ secrets.OMA_MIRROR_R2_READ_KEY_ID }}
+          OMA_MIRROR_R2_READ_SECRET: ${{ secrets.OMA_MIRROR_R2_READ_SECRET }}
+        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror
+      - uses: actions/cache/restore@v4
+        id: mirror_cache
+        if: ${{ env.OMA_MIRROR_URL != '' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') }}
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ steps.mirror_boot.outputs.day }}
+          restore-keys: oma-ws-v1-
+      - name: Main from the fallback cache
+        id: mirror_cache_use
+        if: ${{ env.OMA_MIRROR_URL != '' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache.outputs.cache-matched-key != '' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          URL: https://github.com/${{ github.repository }}
+          RESTORED: ${{ steps.mirror_cache.outputs.cache-matched-key }}
+          TODAY: ${{ steps.mirror_boot.outputs.day }}
+          WS_FETCH_BUDGET: "200"
+        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" cache
+      # END mirror bootstrap
       - uses: actions/checkout@v4
         id: co1
+        if: ${{ env.OMA_MIRROR_URL == '' || ((steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache_use.outputs.ok != '1') }}
         continue-on-error: true
         # Git itself waits and tries again after an HTTP 429 (22 Dec: one refused blob fetch of the sparse checkout killed
-        # the job; the action retries its fetch only). Git counts the first request: 3 more tries, 20 s apart or the
-        # server's Retry-After, up to 120 s each.
+        # the job; the action retries its fetch only). Git counts the first request: 2 more tries, 60 s apart or the
+        # server's Retry-After, up to 300 s each.
         # (22 Dec, 09:10-09:40Z: GitHub refused about one checkout in four, and a refused one ended the lane until the
         # loop's next run: site-1 and site-3 with these retries on. So a failed checkout is done again, twice, after a
         # pause; only the third failure fails the job.)
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -273,9 +672,9 @@ jobs:
         if: ${{ steps.co1.outcome == 'failure' }}
         continue-on-error: true
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -290,9 +689,9 @@ jobs:
       - uses: actions/checkout@v4
         if: ${{ steps.co2.outcome == 'failure' }}
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -409,9 +808,30 @@ jobs:
       - name: The day of main's cached clone
         id: ws_day
         run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      # First, the clone main-clone.yml gives out every two hours (the artifact oma-ws-clone, .github/main_clone.sh): the
+      # day's save is too old within hours (23 Dec: main moves on by about 500 commits an hour, 1 GB a day, and the 200 s
+      # below bring two or three hours of it). It goes on through the same checks and fetch. None, not a good one, or the
+      # repository variable MAIN_CLONE_ARTIFACT=0: the day's save, as before; a job that started from it saves none
+      # (main-clone.yml renews the day's save itself, every other day)
+      - name: Main's clone from main-clone's artifact
+        id: ws_art
+        if: ${{ steps.stagger.outputs.past != '1' && (vars.MAIN_CLONE_ARTIFACT || '1') != '0' && env.OMA_MIRROR_URL == '' }}
+        continue-on-error: true
+        timeout-minutes: 32
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: exec bash .github/main_clone.sh take   # (exec: the runner's stop signal goes to the step's first process alone)
+      - name: What a take cut off left
+        # (up to 13 GB, and the cache's restore must not be unpacked over a half-made clone)
+        id: ws_left
+        if: ${{ steps.ws_art.outcome != 'skipped' && steps.ws_art.outputs.ok != '1' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bash .github/main_clone.sh clean
       - uses: actions/cache/restore@v4
         id: ws_cache
-        if: ${{ steps.stagger.outputs.past != '1' }}
+        if: ${{ steps.stagger.outputs.past != '1' && steps.ws_art.outputs.ok != '1' && env.OMA_MIRROR_URL == '' }}
         continue-on-error: true
         timeout-minutes: 10
         with:
@@ -428,11 +848,11 @@ jobs:
         # instead timed out twice under the same 429s, exit 124. One ws-cache= line per job: fetch-ok, fetch-retried-ok,
         # stale-kept, damaged or unusable)
         id: ws_reuse
-        if: ${{ steps.ws_cache.outputs.cache-matched-key != '' }}
+        if: ${{ steps.ws_art.outputs.ok == '1' || steps.ws_cache.outputs.cache-matched-key != '' }}
         continue-on-error: true
         timeout-minutes: 17
         env:
-          RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
+          RESTORED: ${{ steps.ws_art.outputs.restored || steps.ws_cache.outputs.cache-matched-key }}
           # (one try of 180 s: 23 Dec, three lanes' tries were all refused or cut off, 343-535 s each)
           WS_FETCH_BUDGET: "200"
           TODAY: ${{ steps.ws_day.outputs.day }}
@@ -447,7 +867,7 @@ jobs:
         # are not made together
         timeout-minutes: 82
         env:
-          REUSED: ${{ steps.ws_reuse.outputs.ok }}
+          REUSED: ${{ (steps.mirror.outcome == 'success' && steps.mirror.outputs.ok) || steps.mirror_cache_use.outputs.ws_ok || steps.ws_reuse.outputs.ok }}
           SHARD: ${{ matrix.shard }}
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
         run: |
@@ -462,14 +882,21 @@ jobs:
             esac
             if (( d > 0 )); then echo "a whole clone: $SHARD waits ${d}s for its clone slot"; sleep "$d"; fi
             # (22 Dec, run 51014969943: the clone refused with an HTTP 429, tried again 3 s later, refused again: the
-            # shard was gone. Five tries, 1 to 5 minutes apart with jitter, within this step's 45 minutes)
-            end=$(( SECONDS + 2580 )); ok=0
-            for pause in 60 120 240 300 0; do
+            # shard was gone. Four tries, within this step's 45 minutes: 60 to 90 s, 120 to 180, then 240 to 360 apart, or
+            # what GitHub asks for: tools/batch_lib.sh git_wait)
+            source tools/batch_lib.sh
+            end=$(( SECONDS + 2580 )); err=$(mktemp); ok=0
+            for t in 1 2 3 4; do
               left=$(( end - SECONDS )); (( left > 60 )) || break
               rm -rf "$WS"
-              if timeout -k 30 "$(( left < 1800 ? left : 1800 ))" git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; then ok=1; break; fi
-              echo "::warning title=batch-pr::the clone of main failed or took over 30 min; next try in about ${pause}s"
-              (( pause == 0 )) || sleep "$(( pause + RANDOM % 30 ))"
+              began=$SECONDS
+              if git_told "$err" timeout -k 30 "$(( left < 1800 ? left : 1800 ))" git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; then ok=1; fi
+              bytes=$(du -sk "$WS/.git" 2>/dev/null | awk '{print $1 * 1024}') || bytes=0
+              echo "oma-source=github-clone result=$ok bytes=${bytes:-0} seconds=$(( SECONDS - began )) byte_kind=object-disk-size"
+              (( ok )) && break
+              echo "::warning title=batch-pr::the clone of main failed or took over 30 min (try $t of 4)"
+              (( t < 4 )) && pause=$(git_wait "$t" "$err" 60 "$(( $(date +%s) + end - SECONDS - 60 ))") || break
+              echo "next try in ${pause}s"; sleep "$pause"
             done
             (( ok )) || { echo "::error title=batch-pr::main could not be cloned"; exit 1; }
           fi
@@ -480,7 +907,7 @@ jobs:
       # restored clone kept stale, Main's clone from the cache: its main is not today's)
       - name: Room for main's cached clone
         id: ws_room
-        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        if: ${{ steps.ws_art.outputs.ok != '1' && steps.stagger.outputs.past != '1' && steps.ws_cache.outputs.cache-hit != 'true' && steps.mirror_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && steps.mirror_cache_use.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 12
         env:
@@ -701,6 +1128,10 @@ jobs:
           # a site lane's next claim checked while its previous claim lands (tools/site_lane.sh: at most two at once, landing
           # in claim order); the variable SITE_LANE_OVERLAP=1 turns it on, 0 (default): one claim at a time, as before
           SITE_LANE_OVERLAP: ${{ vars.SITE_LANE_OVERLAP || '0' }}
+          # each site lane ends at a time of its own (below, lane_s): the variable SITE_LANE_STAGGER=1; 0 (default): 200
+          # minutes each, as before. For once a run's first file is sent within about 45 minutes of its start: with slower
+          # starts the shorter runs cost more than the spread gives
+          SITE_LANE_STAGGER: ${{ vars.SITE_LANE_STAGGER || '0' }}
           # (under the overlap: a claim whose files left only wait for a ladder's link to land tells the lane its checks are
           # over, so the next claim feeds the checking server meanwhile, tools/site_batch_remote.sh r_checked_early; the
           # variable SITE_LANE_CHECKED_EARLY=0: after all its checks only, as before)
@@ -764,6 +1195,19 @@ jobs:
             # would read as the full 200 min)
             js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(date +%s)
             lane_s=$(( js + 12000 - $(date +%s) )); (( lane_s > 600 )) || lane_s=600
+            # (23 Dec: the six lanes started within 37 minutes of each other, ended together, and the checking server got
+            # little or nothing until the next runs' first claims. So, with SITE_LANE_STAGGER=1, the lanes end 36 minutes
+            # apart: site-<i> at i * 36 minutes into a cycle of 216 on the wall clock, whenever its run started. Never
+            # later than the 200 minutes above, so no deadline moves. Under 75 minutes to its time: it ends 126 minutes
+            # before the next one, half way between two other lanes, and its next run ends at its time.
+            # site-6, the seventh, would be at site-0's time: its place is half way between site-5 and site-0, at 198
+            # minutes, 18 from each, so it is right whichever server it uses (a second one, SITE_AX_LANE, or the usual one
+            # when that is stopped or not set); too near, 108 minutes before the next one, half way between two lanes too)
+            if [[ ${SITE_LANE_STAGGER:-0} == 1 && $SHARD =~ ^site-([0-6])$ ]]; then
+              lane_p=$(( BASH_REMATCH[1] * 2160 )); lane_b=5400; (( lane_p < 12960 )) || { lane_p=11880; lane_b=6480; }
+              lane_e=$(( 12960 - ($(date +%s) - lane_p) % 12960 )); (( lane_e >= 4500 )) || lane_e=$(( lane_e + lane_b ))
+              if (( lane_e < lane_s )); then lane_s=$lane_e; echo "the lane $SHARD ends in $(( lane_s / 60 )) min, at its own time (SITE_LANE_STAGGER)"; fi
+            fi
             SITE_BATCH_MAX=200 SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
           else
             # site claims per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass; the variable SITE_CLAIMS_PER_PASS,
@@ -1059,6 +1503,21 @@ jobs:
           echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are not durable: send them by hand"
           { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; } >> "$GITHUB_STEP_SUMMARY"
           exit 1
+      # (23 Dec, site-0's run 51359260414: 12 claims in a row ended on "cannot fetch main", HTTP 429, and the run was
+      # green after three hours without one claim.) Such a run is a failure: seen as one in the list of runs, so lanes-restart
+      # starts the lane when Start this lane again could not (it leaves a lane whose last run was a success alone). Read
+      # from the lane's own report, nothing asked of GitHub; the last step, so nothing above changes
+      - name: No claim made, main could not be read
+        if: ${{ !cancelled() && steps.work.outcome == 'success' && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}
+        timeout-minutes: 1
+        run: |
+          [[ $(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) == time && -f batch-report.txt ]] || exit 0
+          refused=$(grep -cE '^[0-9:]{8} cannot fetch main$' batch-report.txt) || refused=0
+          # (not a run that mostly had nothing to take: main was read then)
+          idle=$(grep -cE "^[0-9:]{8} (the site's queue is empty|the site is not live: nothing to take|the checking server[^:]*: nothing claimed)$" batch-report.txt) || idle=0
+          if (( refused <= idle )) || grep -qE '^[0-9:]{8} claim [^ ]+: [0-9]+ files \(receipts ' batch-report.txt; then exit 0; fi
+          echo "::error title=batch-pr::the lane ${{ matrix.shard }} made no claim in its whole run: main could not be fetched ($refused refusals)"
+          exit 1
   # Setup recovery belongs after the entire matrix: a surviving shard owns the normal successor, and the cooldown
   # starts only once the last failed setup finishes. No checkout is needed to inspect jobs or dispatch the one retry.
   setup_retry:
@@ -1110,6 +1569,28 @@ jobs:
           else
             echo "could not confirm the setup retry: not dispatched again" >&2
           fi
+  # A site lane's run that failed, whatever the reason (its runner lost, or no claim made because main could not be
+  # read): lanes-restart looks at the lanes now instead of at its next schedule. It starts nothing while the lane has a
+  # run queued or running (Start this lane again may have made one), and spaces out the failures in a row. A cancelled
+  # run is left alone.
+  lane_failed:
+    needs: batch
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && !cancelled() && needs.batch.result == 'failure' && inputs.lane && inputs.lane != 'gate' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Have the failed lane started again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for t in 1 2 3; do
+            if timeout 60 gh workflow run lanes-restart.yml -R "$REPO" --ref main -f failed=1; then echo "lanes-restart started (try $t)"; exit 0; fi
+            (( t == 3 )) || sleep "$(( t * 30 ))"
+          done
+          echo "lanes-restart could not be started: left to its schedule" >&2
   # The lane on a new checking server (the variable SITE_AX_LANE, docs/checking-boxes.md) must run: one of the first
   # SITE_LANE_COUNT lanes, with a run going or queued. Another name, no such run, or runs that GitHub does not list: red,
   # for that server would stay unused without a word. A job of its own that no other job needs: red here stops no shard,

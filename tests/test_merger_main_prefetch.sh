@@ -18,6 +18,9 @@ load_held_batch_rows() { :; }
 load_manual_pr_holds() { :; }
 api_refs_on() { return 0; }
 S
+# Make the temporary bare repository's HEAD point at the fetch destination.
+export GIT_CONFIG_GLOBAL="$T/gitconfig"
+git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
 git init -q --bare -b main "$T/origin.git"
 git init -q "$T/seed"; echo a > "$T/seed/a"; git -C "$T/seed" add a; git -C "$T/seed" commit -qm one
 advance() { echo "$1" > "$T/seed/a"; git -C "$T/seed" commit -qam "$1"; git -C "$T/seed" push -q "$T/origin.git" HEAD:main 2>/dev/null; git -C "$T/seed" rev-parse HEAD; }

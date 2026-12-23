@@ -191,7 +191,9 @@ review_disk_fits() {
 # Below the emergency floor, give back the private copies of idle slots, highest slot first, at
 # most two per minute. A slot that runs a review or a copy keeps its checkout; a released slot is
 # copied again by ready_review_slot once can_prepare_review_slot finds room for it.
-REVIEW_DISK_FLOOR=${REVIEW_DISK_FLOOR:-1536}
+# The floor is the 3 GiB work reserve: below it new reviews pause (review_disk_allows_work) and
+# reclaim_review_slot does nothing, so a lower floor left a band where nothing ran and nothing was freed.
+REVIEW_DISK_FLOOR=${REVIEW_DISK_FLOOR:-3072}
 reclaim_review_disk() {
   local free slot freed=0
   (( NOW - ${REVIEW_DISK_RECLAIM_AT:-0} >= 60 )) || return 0

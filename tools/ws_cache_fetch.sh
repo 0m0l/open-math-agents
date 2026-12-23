@@ -12,8 +12,8 @@
 #    never fetched one object at a time). If not: no output, and the next step removes it and clones afresh.
 # 2. Main's new commits: an incremental fetch (protocol v2, the clone's own blob:none filter, main alone, no tags,
 #    --negotiation-tip=refs/remotes/origin/main). A failed fetch (an HTTP 429 "heavy server load", a 5xx, a timeout,
-#    anything) NEVER means a new clone: tried again after 60, 120 and 240 s (each +-25% of jitter, so that jobs held up
-#    together do not come back together) while WS_FETCH_BUDGET (540) s from the start last, each try cut off after
+#    anything) NEVER means a new clone: tried again after 60, 120 and 240 s (each up to half more, at random, or what GitHub
+#    asks for: git_wait, tools/batch_lib.sh) while WS_FETCH_BUDGET (540) s from the start last, each try cut off after
 #    WS_FETCH_TIMEOUT (180) s or at the budget's end; no try starts with under 30 s of it left. If none goes through,
 #    the clone is KEPT as it is, at most 2 days behind (ok=1 and stale=1): what reads or lands on main fetches main
 #    itself already (tools/batch_lib.sh build_open_paths' fetch, then main as already fetched here; a landing's fetch by
@@ -23,6 +23,7 @@
 # damaged (the clone not intact: cloned again), unusable (nothing restored, too old, too many packs, not that clone:
 # cloned again). Never fails the step (exit 0).
 set -uo pipefail
+source "${BASH_SOURCE[0]%/*}/batch_lib.sh"   # (git_told, git_wait)
 say() { echo "main's cached clone (${RESTORED:-?}): ws-cache=$*"; }
 out() { [[ -n ${GITHUB_OUTPUT:-} ]] && echo "$1" >> "$GITHUB_OUTPUT"; return 0; }
 num() { [[ ${1:-} =~ ^[0-9]{1,10}$ ]] && echo $(( 10#$1 )) || echo "$2"; }
@@ -54,19 +55,18 @@ n=$(history "$old") && [[ $n =~ ^[0-9]+$ ]] || damaged "the history of $old cann
 t0=$(date +%s); deadline=$(( t0 + $(num "${WS_FETCH_BUDGET:-}" 540) ))
 cap=$(num "${WS_FETCH_TIMEOUT:-}" 180); (( cap >= 30 )) || cap=30
 err=$(mktemp); trap 'rm -f "$err"' EXIT
-waits=(60 120 240); t=0; line=""
+tries=4; t=0; line=""
 while :; do
   t=$(( t + 1 )); l=$(( deadline - $(date +%s) )); ft=$cap; (( l < ft )) && ft=$l; (( ft >= 30 )) || ft=30
   rc=0; : > "$err"
-  timeout -k 20 "$ft" git -C "$WS" -c gc.auto=0 -c maintenance.auto=false -c protocol.version=2 fetch -q --no-tags \
-    --negotiation-tip=refs/remotes/origin/main origin "+refs/heads/main:refs/remotes/origin/main" 2> "$err" || rc=$?
+  git_told "$err" timeout -k 20 "$ft" git -C "$WS" -c gc.auto=0 -c maintenance.auto=false -c protocol.version=2 fetch -q --no-tags \
+    --negotiation-tip=refs/remotes/origin/main origin "+refs/heads/main:refs/remotes/origin/main" 2> /dev/null || rc=$?
   (( rc == 0 )) && break
   line=$(oneline "$err"); [[ -n $line ]] || line="no message"
   (( rc == 124 || rc == 137 )) && line="cut off after ${ft}s; $line"
-  (( t <= ${#waits[@]} )) || break
-  b=${waits[$(( t - 1 ))]}; s=$(( b * 3 / 4 + RANDOM % (b / 2 + 1) ))
+  (( t < tries )) || break
+  s=$(git_wait "$t" "$err" 60 "$(( deadline - 25 ))") || break
   l=$(( deadline - $(date +%s) ))
-  (( s + 30 <= l )) || break
   echo "main's cached clone (${RESTORED:-?}): fetch try $t failed (exit $rc: $line); try $(( t + 1 )) in ${s}s (${l}s of the budget left)"
   sleep "$s"
 done

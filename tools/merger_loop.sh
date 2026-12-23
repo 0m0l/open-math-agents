@@ -94,6 +94,18 @@ SELF="$ROOT/base/tools/merger_loop.sh"
 # script alone). A reader that changed while it was off restarts the loop as soon as it is on again (READERS_SHA is
 # the readers this process started with).
 MERGER_READER_FILES=(writer_publish.py merger_spacing.sh group_receipt.py)
+if [[ ${OMA_PUBLISHER_MIRROR:-} == 1 ]]; then
+  MERGER_READER_FILES+=(writer_mirror.py writer_handoff.py writer_finalize.py writer_paths.py writer_admission.py batch_lib.sh)
+  # These exported settings also reach lane children. Cadence remains the
+  # main control file merger-push-gap, read each turn by spacing_values().
+  export OMA_PUBLISHER_MIRROR OMA_MIRROR_URL OMA_HEAD_INDEX_URL OMA_HEAD_INDEX_MAX_AGE
+  export OMA_HEAD_INDEX_NON_DRAFT
+  export OMA_MIRROR_TOKEN OMA_SITE_BLOB_TOKEN
+  export OMA_SITE_BLOB_URL OMA_SITE_BLOB_WORKERS OMA_LANE_OBJECT_DIR OMA_LANE_OBJECT_URL
+  export OMA_LANE_OBJECT_ENDPOINT OMA_LANE_OBJECT_BUCKET OMA_LANE_OBJECT_PREFIX
+  export OMA_PUBLISHER_TURN_BYTES OMA_PUBLISHER_PREPARE_WORKERS
+  export OMA_MIRROR_FINAL_CREDIT
+fi
 merger_files_sha() {  # $@ file names under base/tools: one sha1 over them (a missing file counts as a change)
   local f
   for f in "$@"; do
@@ -669,7 +681,12 @@ for line in sys.stdin.buffer:
   INTAKE_OFF=()
   if declare -F intake_off_save >/dev/null; then intake_off_save "$D" || :; fi
   [[ ! -s "$D/intake-off.tsv" ]] || INTAKE_OFF=(intake-off.tsv)
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${VOTE_STATE[@]}"; do
+  local FINAL_CURSOR=()
+  if [[ ${OMA_PUBLISHER_MIRROR:-0} == 1 && -s "$ROOT/publisher-finalized.cursor" ]]; then
+    cp "$ROOT/publisher-finalized.cursor" "$D/publisher-finalized.cursor" || return 1
+    FINAL_CURSOR=(publisher-finalized.cursor)
+  fi
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}" "${VOTE_STATE[@]}" "${FINAL_CURSOR[@]}"; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 1
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
   # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
@@ -744,6 +761,10 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   done
   if [[ -s "$D/writer-receipt.cursor" ]]; then
     mv "$D/writer-receipt.cursor" "$ROOT/writer-receipt.cursor" || return 1
+  fi
+  if [[ ${OMA_PUBLISHER_MIRROR:-0} == 1 ]] && grep -Fqx publisher-finalized.cursor <<< "$files"; then
+    $G show "$ref:publisher-finalized.cursor" > "$D/publisher-finalized.cursor" || return 1
+    mv "$D/publisher-finalized.cursor" "$ROOT/publisher-finalized.cursor" || return 1
   fi
   mv "$D/credit_backfill.state" "$ROOT/credit_backfill.state" || return 1   # empty when the checkpoint has none
   # Failed tries of the previous runners (empty from a checkpoint that predates it: lowest numbers first, as before).
@@ -1064,8 +1085,9 @@ main_prefetch_fetch() {  # $1 an empty directory, $2 the live main when GitHub's
   # A refusal by GitHub comes back within a second: asked up to five times before the back-off (30 s, then 60, 120, 240 s),
   # during which base grows old and every review reads main itself (22 Dec 13:05-13:12Z).
   end=$(( SECONDS + limit ))
+  # The included checkout config sets core.bare=false. With init.defaultBranch=main, Git would refuse to fetch into HEAD.
   for (( t = 1; ; t++ )); do
-    ! timeout -k 10 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$dir" -c include.path="$config" -c gc.auto=0 \
+    ! timeout -k 10 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$dir" -c include.path="$config" -c core.bare=true -c gc.auto=0 \
       -c core.alternateRefsCommand=true fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2> "$dir/why" || return 0
     (( t > 1 )) || ! main_from_rest "$dir" "$head" "${2:-}" || return 0
     (( t < 5 && end - SECONDS > t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} + 30 )) || return 1
@@ -1675,6 +1697,14 @@ if [[ -z ${MERGER_RESUME:-} ]]; then
     date +%s > /tmp/oma-last-group-push || exit 1
   fi
 fi
+# Ownership must be known before dropping a barrier left by a previous runner.
+if [[ ${OMA_PUBLISHER_MIRROR:-0} != 1 ]]; then
+  rm -f "$ROOT/publisher-handoff-until" || exit 1
+fi
+if [[ ${OMA_DEDICATED_WRITER_STORE:-} != 1 && -e "$ROOT/writer-block-main" ]] && ! publisher_requested; then
+  rm -f "$ROOT/writer-block-main" || exit 1
+  echo 'merger: publisher control off and no durable store; cleared stale writer-block-main'
+fi
 if [[ -n ${OMA_WRITER_PG_URL:-} && ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
   command -v psql >/dev/null || { echo 'merger: durable writer requires psql' >&2; exit 1; }
   export OMA_WRITER_SPACING=1
@@ -1682,6 +1712,12 @@ if [[ -n ${OMA_WRITER_PG_URL:-} && ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
   # keep fallback closed until the durable attempt has been inspected.
   if [[ -z ${MERGER_RESUME:-} ]]; then
     date +%s > /tmp/oma-last-group-push || exit 1
+  fi
+  # Mirror only: match writer_publish.HANDOFF_SECONDS, even if the publisher never starts.
+  # Keep an existing deadline: a restart must not renew an unfinished handoff.
+  if [[ ${OMA_PUBLISHER_MIRROR:-0} == 1 && ! -e "$ROOT/publisher-handoff-until" ]]; then
+    printf '%s\n' "$(( $(date +%s) + 330 ))" > "$ROOT/publisher-handoff-until.tmp" &&
+      mv -f "$ROOT/publisher-handoff-until.tmp" "$ROOT/publisher-handoff-until" || exit 1
   fi
   touch "$ROOT/writer-block-main" || exit 1
   rm -f "$ROOT/writer-publisher-ready" "$ROOT/writer-stop" "$ROOT/writer-next-push"
@@ -1733,7 +1769,13 @@ start_durable_writer() {
   [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${OMA_WRITER_PG_URL:-} ]] || return 0
   # One replacement per runner. If disk is tight or the replacement also
   # gets stuck, the marked checkout reconciles and returns unstaged reviews.
-  if [[ -e $dir/fetch-lock-seen ]] && prepare_writer_checkout "$replacement"; then
+  if [[ ${OMA_PUBLISHER_MIRROR:-} == 1 ]]; then
+    # Dedicated persistent clone: never replace it with a review checkout or
+    # rewind it from a lagging bundle. Keep its confirmation DB on control-off
+    # recovery too. Python bootstraps it atomically.
+    dir="$ROOT/publisher-mirror"
+    mkdir -p "$dir" || return 1
+  elif [[ -e $dir/fetch-lock-seen ]] && prepare_writer_checkout "$replacement"; then
     dir=$replacement
   else
     prepare_writer_checkout "$dir" || return 1
@@ -1972,7 +2014,7 @@ slow_poll() {
       # the 2048-deep read past a full 512 window only while the switch is live (in the day after it, the base's reads).
       RECEIPTS_DEEP=(); writer_receipts_recent "$NOW" 0 && RECEIPTS_DEEP=(deep)
       if ! timeout -k 3 90 flock -w 5 "$ROOT/writer-receipt.lock" python3 -I "$ROOT/base/tools/group_receipt.py" recover \
-           "$ROOT/base" "$CREDIT_RETRY_FILE" "$ROOT/writer-receipt.cursor" "${RECEIPTS_DEEP[@]}" >> "$ROOT/merger_out.txt"; then
+           "$ROOT/base" "$ROOT/credit_todo.txt" "$ROOT/writer-receipt.cursor" "${RECEIPTS_DEEP[@]}" >> "$ROOT/merger_out.txt"; then
         echo "$(date -u +%H:%M:%S) writer receipts: recovery delayed" >> "$ROOT/merger_out.txt"
       fi
     fi

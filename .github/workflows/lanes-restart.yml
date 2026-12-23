@@ -4,9 +4,11 @@ name: Start the stopped site lanes
 # dispatch the loop's shard 0 makes ("Start the site lanes", batch-pr.yml). No checkout: nothing here for GitHub's git
 # side to refuse.
 # - a push to main that changes .github/lanes-restart, or a manual run: every lane with no run queued or running.
-# - every half hour: only a lane whose last run failed (one that stopped by itself, its queue empty, is left alone). Its
-#   first two failures in a row are started again at once, the third 30 minutes after it ended, the next ones an hour
-#   after: never given up, and with the half hour between two schedules a lane is asked for again within about 90 minutes.
+# - when a lane's run fails (failed=1: batch-pr.yml's job lane_failed starts this), and on the schedule: only a lane whose
+#   last run failed (one that stopped by itself, its queue empty, is left alone). Its first two failures in a row are
+#   started again at once, the third 5 minutes after it ended, the next ones 10 minutes after: never given up. The pause
+#   is waited for here. (Until 23 Dec 30 and 60 minutes, and only the schedule looked, which GitHub ran every 4 to 7
+#   hours, not every half hour.)
 #   Such a start says that it follows a failure (after_failure=1), so that batch-pr.yml does not start the lane a second
 #   time itself a minute later ("Start this lane again"). A push or a manual run keeps that second try: nothing repeats it.
 # The starts are a minute apart.
@@ -15,24 +17,30 @@ on:
     branches: [main]
     paths: [".github/lanes-restart"]
   workflow_dispatch:
+    inputs:
+      failed: { description: "1: a lane's run has just failed (batch-pr.yml, lane_failed): only the lanes whose last run failed, as on the schedule", required: false }
   schedule:
     - cron: "13,43 * * * *"
 permissions:
   actions: write   # start runs of batch-pr.yml; nothing else
 concurrency:
-  group: lanes-restart
+  # (a failed lane's run waits out the pauses below holding its group, and GitHub keeps one waiting run per group, a newer
+  # one cancelling it: so a push or a manual run, every stopped lane, has a group of its own. Both at once are safe: each
+  # reads the runs again before a start, and batch-pr's group per lane never runs two)
+  group: ${{ (github.event_name == 'schedule' || inputs.failed == '1') && 'lanes-restart-failed' || 'lanes-restart' }}
   cancel-in-progress: false
 jobs:
   start:
     if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Start the stopped lanes
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
+          FAILED: ${{ inputs.failed }}
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
         run: |
@@ -79,9 +87,15 @@ jobs:
               }
               END { print active + 0, (last == "" ? "none" : last), n + 0, (mine ? end : other) + 0 }' <<< "$runs"
           }
-          for t in 1 2 3; do
+          # (the run that failed is still running while its last job starts this one)
+          only_failed=0; [[ $EVENT != schedule ]] || only_failed=1
+          if [[ $EVENT == workflow_dispatch && ${FAILED:-} == 1 ]]; then only_failed=1; sleep 60; fi
+          # (a refused read: 3 tries for a push or a manual run; 12, about 15 minutes, for a failed lane, which nothing else
+          # would look at before the schedule, hours later)
+          tries=3; (( ! only_failed )) || tries=12
+          for (( t = 1; t <= tries; t++ )); do
             runs=$(read_runs) && [[ -n $runs ]] && break
-            runs=""; (( t == 3 )) || sleep "$(( t * 15 ))"
+            runs=""; (( t == tries )) || sleep "$(( t < 8 ? t * 15 : 120 ))"
           done
           [[ -n $runs ]] || { echo "::error title=lanes-restart::the runs of batch-pr could not be read; no lane started"; exit 1; }
           rc=0; asked=0
@@ -89,14 +103,15 @@ jobs:
             read -r active last n end <<< "$(lane_state "$lane")"
             if (( active )); then echo "$lane: a run is queued or running"; continue; fi
             extra=()
-            if [[ $EVENT == schedule ]]; then
+            if (( only_failed )); then
               if [[ $last != failure && $last != startup_failure && $last != timed_out ]]; then
                 echo "$lane: its last run did not fail ($last): left alone"; continue
               fi
-              pause=0; (( n < 3 )) || pause=30; (( n < 4 )) || pause=60
+              pause=0; (( n < 3 )) || pause=5; (( n < 4 )) || pause=10
               ago=$(( ($(date +%s) - end) / 60 ))
               if (( ago < pause )); then
-                echo "$lane: $n failed runs in a row, the last one $ago min ago: started again $pause min after it"; continue
+                echo "$lane: $n failed runs in a row, the last one $ago min ago: started again $pause min after it"
+                sleep "$(( (pause - ago) * 60 ))"
               fi
               extra=(-f after_failure=1)
             fi
