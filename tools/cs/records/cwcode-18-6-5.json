@@ -1,0 +1,26 @@
+{
+ "cells": [
+  {
+   "beat": 69,
+   "d": 6,
+   "n": 18
+  }
+ ],
+ "direction": "above",
+ "id": "cwcode-18-6-5",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 2000,
+ "measure": "number of words",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "words",
+ "q": 2,
+ "record": 69,
+ "statement_sha256": "db547d80fdb4372ba72ef3dd37107faeb6569361609de43f394493d074e1875b",
+ "test": "hamming",
+ "title": "Constant-weight code A(18,6,5): beat 69",
+ "weight": 5
+}

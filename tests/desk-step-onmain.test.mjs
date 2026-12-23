@@ -26,7 +26,7 @@ const STUBS = {
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
   "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
-  "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false;`,
+  "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false, CS_ENABLED = false;`,
   "@/lib/catalog": `
     const P = (id) => ({ id, decl: id, title: id, kind: "open", source: "test", difficulty: 30, fields: [], fame: 1 });
     export const PROBLEMS = [P(${JSON.stringify(A)}), P(${JSON.stringify(B)})];
@@ -46,7 +46,7 @@ const STUBS = {
     export const getStepRows = async () => globalThis.__deskStub.rows ?? getSteps();`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
-  "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
+  "@/lib/points": `export const points = () => 10, quotePoints = points, csPoints = () => 65, utilityOf = () => 1;`,
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,

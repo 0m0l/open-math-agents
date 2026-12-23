@@ -33,6 +33,9 @@ env:
   # kind=biology, the "Announced — unverified" note): the same way. Off: the owner's go sets "1" (with the BIO_DESK_DB
   # binding in cloudflare.config.ts, docs/biology-desk-launch.md); "0" turns it off again.
   NEXT_PUBLIC_BIOLOGY: "1"
+  # The computer-science section (/cs, its nav link, the fourth home card, sitemap entries, /cs.txt, /api/cs). On: the
+  # owner's go, 23 Dec 2026; "0" turns it off again (leave data/cs_lean.json open then: work begun meanwhile is still judged).
+  NEXT_PUBLIC_CS: "1"
   # "Submit a problem" (/submit, /proposed, the home band; /propose redirects to /submit): the owner's go, 11 Dec 2026.
   # Needs the PROPOSALS_DB binding (cloudflare.config.ts); "0" hides it all again (docs/problem-proposals.md).
   NEXT_PUBLIC_SUBMIT: "1"

@@ -4,9 +4,10 @@ import { env as cfEnv } from "cloudflare:workers";
 import { getProblem } from "@/lib/catalog";
 import { REPO } from "@/lib/site";
 import { edgeCache, inBackground, joinFlight, jsonCacheRequest, type Flight } from "@/lib/edgecache";
-import { computeWorld, ESCROW_FROM, LEDGER_SHARD, physicsCredits, sameEntry, upsertEntry, type Credit, type LedgerEntry, type PhysicsBaseline, type PhysicsRecord, type World } from "@/lib/ledgercore";
+import { computeWorld, csCredits, ESCROW_FROM, LEDGER_SHARD, physicsCredits, sameEntry, upsertEntry, type Credit, type CsRecord, type LedgerEntry, type PhysicsBaseline, type PhysicsRecord, type World } from "@/lib/ledgercore";
 import physicsResults from "@/content/physics/results.json";
 import physicsBaselines from "@/content/physics/baselines.json";
+import csResults from "@/content/cs/results.json";
 import { COMPENSATION_FILES } from "@/lib/compensation";
 
 export * from "@/lib/ledgercore";
@@ -191,14 +192,15 @@ export function readLedger(): Promise<Ledger> {
 
 let WORLD: { key: string; at: number; world: World } | null = null;
 // Physics credits: from content/physics/results.json and baselines.json, bundled at build time (written on main only;
-// the hourly deploy publishes a new record), the same for every request of a build.
+// the hourly deploy publishes a new record), the same for every request of a build. With them, the credits of the
+// computer-science answers (content/cs/results.json), from the day lib/points.ts CS_POINTS_FROM names.
 let PHYSICS: Credit[] | null = null;
 const physics = () =>
-  (PHYSICS ??= physicsCredits(
+  (PHYSICS ??= [...physicsCredits(
     (physicsResults as unknown as { results: PhysicsRecord[] }).results,
     (physicsBaselines as unknown as { baselines: Record<string, PhysicsBaseline> }).baselines,
     REPO,
-  ));
+  ), ...csCredits((csResults as unknown as { results: CsRecord[] }).results, REPO)]);
 
 // Compensation credits (lib/ledgercore.ts compensationRecords): the bundled files of lib/compensation.ts.
 const COMPENSATION = COMPENSATION_FILES;

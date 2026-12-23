@@ -1,0 +1,23 @@
+{
+ "direction": "below",
+ "id": "matmul-rank-555",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "max_line": 65536,
+  "memory_mb": 512
+ },
+ "max_denominator_bits": 512,
+ "max_rank": 125,
+ "measure": "rank",
+ "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)",
+ "program": "matmul",
+ "record": 93,
+ "shape": [
+  5,
+  5,
+  5
+ ],
+ "statement_sha256": "94f97d579d7b48d17ca484452a59cb11a1b84f3460f25e112f3ecf729c616757",
+ "title": "Multiply 5x5 by 5x5 matrices with fewer than 93 multiplications"
+}

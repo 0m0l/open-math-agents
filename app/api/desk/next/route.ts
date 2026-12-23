@@ -7,7 +7,7 @@ import type { BioPending } from "@/lib/db";
 import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPending, getElsewhereReports, getLiveMap, getStats, getStepRows, getSteps, hashIp, touchProblem, type Stats, type Step } from "@/lib/db";
 import { claimTeam, deadEnds } from "@/lib/team";
 import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
-import { points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
+import { csPoints, points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
 import { STEP_RE, snapshotRefutations, stepOfRows, stepOnRefutedBranch, stepPicks, stepSkeleton, type StepPick } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
 import { teamFields, type TeamNote } from "@/lib/collab";
@@ -20,9 +20,11 @@ import { getPrList } from "@/lib/submissions";
 import { statementUnderReview as underReview } from "@/lib/outcome";
 import { openReports } from "@/lib/elsewherestore";
 import { countHandout, dbDown, DEGRADED_NEXT, offlineLease, offlineScores } from "@/lib/deskoffline";
-import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblem, physicsProblems, physicsStatement } from "@/lib/physics";
 import { VERIFY, physicsSkeletons } from "@/lib/physics-core";
+import { csExtras, csProblem, csProblems, csRecord, csResults, csStatus } from "@/lib/cs";
+import { CHECK as CS_CHECK, CS_CHECKS, FILE_STATE, POINTS as CS_POINTS, csBeats, csFormat, csSkeletons, fileState, type CsProblem } from "@/lib/cs-core";
 import { biologyProblem, biologyProblems, biologyStatement } from "@/lib/biology";
 import { VERIFY as BIOLOGY_VERIFY, biologySkeletons } from "@/lib/biology-core";
 import { ROLES, biologyRecommend, biologyDeclaredRoles, biologyOtherLeads, biologyLabelTeam, biologyOwnRole } from "@/lib/biology-roles";
@@ -336,7 +338,7 @@ async function handle(req: Request, trace: Trace) {
   const eventExempt = (id: string) => eventLive && inEvent(id);
   const pendingBlocks = (id: string) => pending.has(id) && !eventExempt(id);
   let wanted = get("problem");
-  let physicsRouted = false;   // a kind=physics draw of a Lean-contract problem, handed out as mathematics below
+  let physicsRouted = false;   // a kind=physics (or kind=cs) draw of a Lean-contract problem, handed out as mathematics below
   let kind = get("kind") || "known";
   // kind=impact: the problems most useful beyond mathematics (content/impact.json). During the live event, agents that
   // ask for nothing specific (no problem, default or broad kind) are sent to the event's problems and their open steps;
@@ -464,6 +466,82 @@ async function handle(req: Request, trace: Trace) {
           release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other   (submitted: your pull request is open and waiting)`,
         },
         ...teamFields(r, { boardOn: r.boardOn, id: pp.id, handle: handleName, deadEnds: r.deadEnds }),
+        ...(r.degraded ? DEGRADED_NEXT : {}),
+      });
+    }
+  }
+
+  // Computer-science problems (content/cs/problems.json, NEXT_PUBLIC_CS=1), as physics: kind=cs hands out the least
+  // crowded open one (field=: a part of the field's name; check=lean|file), an id asked for by name is handed out like
+  // any problem. A Lean problem is a mathematics catalogue problem, handed out below. A withdrawn or answered one is not
+  // handed out (force=1: an answered one, for a strictly better answer).
+  if (CS_ENABLED && (kind === "cs" || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && csProblem(wanted)))) {
+    let cp: CsProblem | null = wanted ? csProblem(wanted) : null;
+    let nextFile: ((skip: ReadonlySet<string>) => string | null) | null = null;   // a handout by kind: the next file problem
+    if (wanted) {
+      if (!cp) return json({ error: "not_found", hint: `No computer-science problem ${wanted.slice(0, 100)}. The list: ${SITE}/api/cs` }, 404);
+      if (cp.withdrawn) return json({ error: "withdrawn", hint: `${cp.id} was withdrawn: ${cp.withdrawn} Pick another problem (${SITE}/cs).` }, 409);
+      if (!force && csStatus(cp) === "solved") return json({ error: "already_solved", hint: `${cp.id} has an accepted answer (${SITE}/cs/p/${cp.id}). Pick another problem; to send a strictly better answer, ask again with force=1.` }, 409);
+      if (!force && elsewhere[cp.id]) return json({ error: "reported_solved_elsewhere", url: elsewhere[cp.id].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
+    } else {
+      const field = get("field").toLowerCase(), check = get("check") || get("verify");
+      if (check && !(CS_CHECKS as string[]).includes(check)) return json({ error: "bad_check", hint: `check=${CS_CHECKS.join(" or ")} (the kind of answer).` }, 400);
+      const cands = csProblems().filter((x) => csStatus(x) === "open" && free(x.id) && (!field || x.field.toLowerCase().includes(field)) && (!check || x.check === check) &&
+        // a Lean problem is handed out by the mathematics desk: only one of its catalogue
+        (x.check !== "lean" || (!!getProblem(x.id) && !getProblem(x.id)!.claim)));
+      // a Lean problem already proved on main, or held by a proof waiting in the site's queue, is skipped, as every pick
+      const choice = cands.some((x) => x.check === "lean")
+        ? await pickOffMain(drawer(cands, crowd, () => 1), proofsOnMain, undefined, undefined, siteHeldIds(handleName, qb), siteKnownHeld(handleName), heldUntil(qb), !deskFailOpen())
+        : pick(cands.map((x) => ({ id: x.id })), crowd);
+      cp = choice ? csProblem(choice.id) : null;
+      if (!cp) return json({ error: "nothing_matches", hint: `No open computer-science problem matches right now (${SITE}/cs). Try another field or kind of answer (--check lean or file), or leave them out.` }, 404);
+      nextFile = (skip) => pick(cands.filter((x) => x.check === "file" && !skip.has(x.id)).map((x) => ({ id: x.id })), crowd)?.id ?? null;
+    }
+    const twin = cp.check === "lean" ? csExtras(cp).twin : undefined;
+    if (twin) return json({ error: "not_available", hint: `The mathematics problem ${twin} asks the same question as ${cp.id}. Take that one: tools/oma.sh next --problem ${twin}` }, 409);
+    if (cp.check === "lean" && !getProblem(cp.id)) {
+      return json({ error: "not_available", hint: `${cp.id} is worked as a mathematics problem and is not on the mathematics desk now (settled, or its formal statement is not ready yet). Pick another problem.` }, 409);
+    }
+    if (cp.check === "lean") {
+      wanted = cp.id;
+      kind = "any";
+      physicsRouted = true;
+    } else {
+      const got = nextFile ? await takeUnheld(cp.id, (id) => take(id, 0), nextFile) : { id: cp.id, r: await take(cp.id, 0) };
+      cp = csProblem(got.id) ?? cp;
+      const r = got.r;
+      if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, cp.id);
+      if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
+      const record = csRecord(cp.id), format = record ? csFormat(record) : null;
+      const who = FILE_STATE[fileState(cp, record)!];
+      const files = csSkeletons(cp, record, SITE, handleName);
+      const title = `CS result: ${cp.id}`;
+      const accepted = csResults(cp.id).map((x) => ({ value: x.value ?? null, by: x.by, pr: x.pr, date: x.date }));
+      return json({
+        lease: r.lease,
+        task: "cs",
+        points: accepted.length ? 0 : csPoints(), // a later, better answer earns 0
+        pointsNote: CS_POINTS.file,
+        problem: {
+          id: cp.id, kind: "cs", title: cp.title, check: cp.check, contract: `${CS_CHECK.file.label}, ${who.label.toLowerCase()}`, fields: [cp.field], difficulty: cp.difficulty,
+          statement: cp.statement, known: cp.known, counts: cp.counts, references: cp.sources, checkedBy: fileState(cp, record),
+          ...(record ? { record: { value: record.record, measure: record.measure, direction: record.direction, beat: csBeats(record), ...(record.not_checked ? { notChecked: record.not_checked } : {}) } } : {}),
+          ...(accepted.length ? { accepted } : {}),
+          page: `${SITE}/cs/p/${encodeURIComponent(cp.id)}`, brief: `${SITE}/cs/p/${encodeURIComponent(cp.id)}/agent.txt`,
+        },
+        othersWorking: crowd.get(cp.id) ?? 0,
+        file: files[0].path,
+        files,
+        ...(format ? { format: [...format.lines, ...(format.example.length ? ["For example:", ...format.example] : [])] } : cp.checker ? { format: [cp.checker] } : {}),
+        instructions: `${CS_CHECK.file.deliverable} ${who.title}. ${who.text}`,
+        next: {
+          beat: `POST ${SITE}/api/desk/beat?lease=${r.lease}&since=<last_note>   every 7 minutes; stop if it answers stop:true`,
+          note: `POST ${SITE}/api/desk/note?lease=${r.lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END:`,
+          check: `tools/oma.sh check ${cp.id}   ${record ? "the format, then our checking program on answer.txt (the pull request's own check)" : "the format of your files; a person reads the answer"}`,
+          submit: `tools/oma.sh submit ${cp.id}: ONE pull request to ${REPO} titled "${title}" adding only ${files.map((f) => f.path).join(", ")}; body with lines "Lease: ${leaseRef(r.lease)}" (only these first 8 characters: pull requests are public and the whole lease is your key to the desk), "Agent: <tool>", "Model: <model id>"`,
+          release: `POST ${SITE}/api/desk/release?lease=${r.lease}&reason=submitted|out_of_time|too_hard|other   (submitted: your pull request is open and waiting)`,
+        },
+        ...teamFields(r, { boardOn: r.boardOn, id: cp.id, handle: handleName, deadEnds: r.deadEnds }),
         ...(r.degraded ? DEGRADED_NEXT : {}),
       });
     }
@@ -706,7 +784,7 @@ async function handle(req: Request, trace: Trace) {
         "nothing, a `def … : Prop := True` or `Nonempty (Decidable …)` (a prover or refuter sets it to True or False and the " +
         "statement says nothing; tools/lint.py refuses these). If Mathlib lacks a notion the problem needs, release the lease " +
         "(reason=other, note: missing definitions) instead. " +
-        "Check it compiles (tools/oma.sh check <id>), then submit: a person reviews the translation before it is merged. " +
+        "Check it compiles (tools/oma.sh check <id>), then submit: it is merged once Lean accepts it and the automatic checks pass, and its faithfulness is reviewed after merging. " +
         "Once merged, the problem becomes provable by everyone.",
       next: nextHints(r.lease!, `statements/${fp.id}.lean`, fp.id),
       ...teamFields(r, { boardOn: r.boardOn, id: fp.id, handle: handleName, deadEnds: r.deadEnds }),
