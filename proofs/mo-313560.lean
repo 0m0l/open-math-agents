@@ -10,7 +10,11 @@ Proof of the conjectures of G. Milovanović, A. Cvetković, and M. Stanić follo
 Sergiu Alexandru Bîsceanu, https://mathoverflow.net/a/515313 (CC BY-SA 4.0).
 The oscillatory antiderivative is obtained by inverting the polynomial operator
 q ↦ q″ + π²q. Its endpoint functional is linear. Moving a half-integer root
-to the right reduces the root index sum while preserving the induction on degree.
+to the right decreases the sum of root indices.
+
+Shortening by @bdharris26 of the port in #29265. The middle interval only
+needs nonnegativity, even for the empty product. The tails give strict
+positivity. Both recursive calls decrease the sum of indices alone.
 -/
 namespace OMA.S_mo_313560
 
@@ -153,90 +157,44 @@ private lemma base_sign (d : ℕ) (x : ℝ) (hl : -(d:ℝ)-1/2 ≤ x) (hu : x �
       rw [mul_add,mul_one,cos_add_pi] at h
       nlinarith [mul_nonneg (show 0 ≤ -(x+1/2) by have := d.cast_nonneg (α := ℝ); linarith) h]
 
-private lemma base_positive (d : ℕ) (hd : 0 < d) : 0 < endpoint (base d) := by
+-- Nonnegativity suffices on the central interval. This includes d = 0.
+private lemma base_nonneg (d : ℕ) : 0 ≤ endpoint (base d) := by
   have hs : (base d).comp (C (-(d:ℝ))-X) = C ((-1:ℝ)^d)*base d := by
     apply Polynomial.funext
     intro x
     simpa using base_sym d x
-  let f := fun x : ℝ => (base d).eval x*cos (π*x)
-  have hc : Continuous f := (base d).continuous.mul (by fun_prop)
-  have hp (x : ℝ) (hx : x ∈ Set.Ioo (-(1/4:ℝ)) 0) : 0 < f x := by
-    apply mul_pos
-    · simp only [base,halfProd,eval_prod,eval_add,eval_X,eval_C]
-      apply prod_pos
-      intro j _
-      linarith [hx.1, Nat.cast_nonneg (α := ℝ) j]
-    · exact cos_pos_of_mem_Ioo ⟨by nlinarith [mul_lt_mul_of_pos_left hx.1 pi_pos,pi_pos],
-        by nlinarith [mul_lt_mul_of_pos_left hx.2 pi_pos,pi_pos]⟩
-  have hreal : (1:ℝ) ≤ d := by exact_mod_cast hd
-  have h1 : 0 ≤ ∫ x in (-(d:ℝ))..(-(1/4:ℝ)), f x :=
-    intervalIntegral.integral_nonneg (by linarith) (fun x hx => base_sign d x (by linarith [hx.1]) (by linarith [hx.2]))
-  have h2 := intervalIntegral.intervalIntegral_pos_of_pos_on
-    (hc.intervalIntegrable (-(1/4:ℝ)) 0) hp (by norm_num)
-  have hsum := intervalIntegral.integral_add_adjacent_intervals
-    (hc.intervalIntegrable (μ := MeasureTheory.volume) (-(d:ℝ)) (-(1/4:ℝ))) (hc.intervalIntegrable (-(1/4:ℝ)) 0)
-  change _ = ∫ x in (-(d:ℝ))..0, (base d).eval x*cos (π*x) at hsum
-  rw [integral_sym (base d) d hs] at hsum
-  linarith
-
-end OMA.S_mo_313560
-namespace OMA.S_mo_313560
-
-open Polynomial Real Finset
-
-private lemma endpoint_empty : endpoint (halfProd ∅)=0 := by
-  have h := integral_sym (1:ℝ[X]) 0 (by simp)
-  simp [halfProd] at *
-  linarith
+  apply nonneg_of_mul_nonneg_right _ (by norm_num : (0:ℝ) < 2)
+  rw [← integral_sym _ d hs]
+  exact intervalIntegral.integral_nonneg (by simp) fun x hx =>
+    base_sign d x (by linarith [hx.1]) (by linarith [hx.2])
 
 private lemma endpoint_all (S : Finset ℕ) : 0 ≤ endpoint (halfProd S) := by
-  classical
-  by_cases h0 : S.card=0
-  · simpa [Finset.card_eq_zero.mp h0] using endpoint_empty.ge
-  by_cases he : S=range S.card
-  · exact (congrArg (fun T => endpoint (halfProd T)) he).symm ▸ (base_positive _ (Nat.pos_of_ne_zero h0)).le
-  have hex₁ : ¬range S.card ⊆ S := by
-    intro h
-    exact he (eq_of_subset_of_card_le h (by simp)).symm
-  have hex₂ : ¬S ⊆ range S.card := by
-    intro h
-    exact he (eq_of_subset_of_card_le h (by simp))
-  obtain ⟨i,hi,hi'⟩ := Finset.not_subset.mp hex₁
-  obtain ⟨j,hj,hj'⟩ := Finset.not_subset.mp hex₂
+  by_cases he : S = range S.card
+  · rw [he]; exact base_nonneg _
+  -- Replace a large index j by a missing smaller index i.
+  obtain ⟨i, hi, hi'⟩ := Finset.not_subset.mp
+    (show ¬range S.card ⊆ S from fun h => he (eq_of_subset_of_card_le h (by simp)).symm)
+  obtain ⟨j, hj, hj'⟩ := Finset.not_subset.mp
+    (show ¬S ⊆ range S.card from fun h => he (eq_of_subset_of_card_le h (by simp)))
   have hlt : i < j := (mem_range.mp hi).trans_le (by simpa using hj')
   let D := S.erase j
-  let T := insert i D
-  have hjD : j ∉ D := by simp [D]
   have hiD : i ∉ D := fun h => hi' (mem_of_mem_erase h)
-  have hD := Finset.card_erase_of_mem hj
-  have hT : T.card=S.card := by simp [T,D,hiD,hD]; omega
-  have hs : ∑ x ∈ T, x < ∑ x ∈ S, x := by
-    change ∑ x ∈ insert i D, x < _
-    rw [Finset.sum_insert hiD,← Finset.sum_erase_add S (fun t => t) hj]
-    change i + ∑ x ∈ D, x < (∑ x ∈ D, x)+j
-    omega
-  have hd : 0 ≤ endpoint (halfProd D) := endpoint_all D
-  have ht : 0 ≤ endpoint (halfProd T) := endpoint_all T
-  have hp : halfProd S = halfProd T + C ((j:ℝ)-i)*halfProd D := by
-    have eqs : S = insert j D := (insert_erase hj).symm
-    conv_lhs => rw [eqs,halfProd,prod_insert hjD]
-    change _ = (∏ k ∈ insert i D, (X+C ((k:ℝ)+1/2))) + C ((j:ℝ)-i)*(∏ k ∈ D, (X+C ((k:ℝ)+1/2)))
-    rw [prod_insert hiD]
-    rw [map_add,map_add,map_sub]
+  have hsum : (∑ k ∈ D, k) + j = ∑ k ∈ S, k := sum_erase_add S (fun k => k) hj
+  have hd := endpoint_all D
+  have ht := endpoint_all (insert i D)
+  have hp : halfProd S = halfProd (insert i D) + C ((j:ℝ)-i)*halfProd D := by
+    conv_lhs => rw [← insert_erase hj]
+    unfold halfProd
+    rw [prod_insert (notMem_erase _ _), prod_insert hiD, map_sub]
+    simp only [D, map_add]
     ring
-  rw [hp,endpoint_add,endpoint_C_mul]
+  rw [hp, endpoint_add, endpoint_C_mul]
   exact add_nonneg ht (mul_nonneg (sub_nonneg.mpr (by exact_mod_cast hlt.le)) hd)
-termination_by (S.card,∑ x ∈ S, x)
+termination_by ∑ k ∈ S, k
 decreasing_by
-  · apply Prod.Lex.left
-    rw [hD]; omega
-  · rw [hT]
-    exact Prod.Lex.right _ hs
-
-end OMA.S_mo_313560
-namespace OMA.S_mo_313560
-
-open Real Polynomial Finset
+  · exact (Nat.lt_add_of_pos_right (Nat.zero_lt_of_lt hlt)).trans_eq hsum
+  · rw [sum_insert hiD, add_comm]
+    exact (Nat.add_lt_add_left hlt _).trans_eq hsum
 
 private lemma extended (S : Finset ℕ) (d : ℕ) (s : ℝ) (hs : 0 < s) (hs' : s ≤ 1/2)
     (hsym : ∀ x, (halfProd S).eval (-(d:ℝ)-x) = (-1:ℝ)^d*(halfProd S).eval x) :
@@ -497,4 +455,3 @@ theorem OMA.solution : type_of% @OMA.S_mo_313560.main := by
   · intro h
     obtain ⟨hsig,hph,_⟩ := phase he h0 h1 h.ne'
     exact even_case he hx hn hsig (hph h).1 (hph h).2.le
-

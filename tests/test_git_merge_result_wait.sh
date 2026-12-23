@@ -31,7 +31,7 @@ git clone -q "file://$fixture/origin.git" "$fixture/work_1/base"
 
 run_worker() {  # in the background; output in $fixture/out, exit code in $fixture/rc
   ( set +e; cd "$fixture/work_1" && REPO=o/r PR=11 HEAD_SHA=$head11 FPATH=proofs/p11.lean MODE="${1:-new}" TITLE=p11 \
-      bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/err"; echo $? > "$fixture/rc" ) &
+      OMA_CREDIT_INTENT="$fixture/intent/11" bash "$here/tools/git_merge.sh" > "$fixture/out" 2> "$fixture/err"; echo $? > "$fixture/rc" ) &
 }
 hold_main_lock() {  # $1 seconds
   ( exec 8> /tmp/oma-git-merge-main.lock; flock 8; command sleep "$1" ) &
@@ -44,6 +44,8 @@ hold_main_lock 60
 rm -f "$fixture/rc"; start=$(date +%s); run_worker
 for _ in $(seq 1 100); do req=$(ls "$Q/req" 2>/dev/null | grep -v '^\.' | head -1 || true); [[ -n $req ]] && break; command sleep 0.1; done
 [[ -n $req ]] || fail "no request published"
+blob=$(git -C "$fixture/seed" rev-parse "$head11:proofs/p11.lean")
+printf '11\t%s\tproofs/p11.lean\t%s\n' "$head11" "$blob" | cmp - "$fixture/intent/11"
 printf 'OK\t%s\n' 1111111111111111111111111111111111111111 > "$Q/res/.$req" && mv "$Q/res/.$req" "$Q/res/$req" && rm -f "$Q/req/$req"
 for _ in $(seq 1 200); do [[ -e $fixture/rc ]] && break; command sleep 0.1; done
 [[ -e $fixture/rc ]] || fail "the slot still waits for the lock with its result published"

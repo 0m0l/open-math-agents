@@ -2,6 +2,9 @@ import FormalConjectures.ErdosProblems.«357»
 
 /-!
 Erdős Problem 357 (monotone `littleO` version). Answer: `n ↦ √n / log n`.
+The original proof is by @marcusbuffett (#6913), with the previous shortening by
+@Cameron-Lyons (#91604). This version uses Mathlib’s formula for shifted interval sums.
+
 The tail sequence `n - √n + 1, ..., n` has `⌊√n⌋` strictly increasing terms in `[1, n]`
 whose contiguous subsums are all distinct, giving `√n = O(h n)` and hence `√n / log n = o(h n)`.
 -/
@@ -10,39 +13,41 @@ namespace OMA.E357
 
 open Finset Filter Asymptotics
 
+lemma shiftedIntervalSum {k : ℕ} (a b : Fin k) (h : a ≤ b) :
+    (∑ i ∈ Icc a b, (i.1 : ℤ)) =
+      (∑ i ∈ range (Icc a b).card, (i : ℤ)) + (Icc a b).card * (a.1 : ℤ) := by
+  have hlen : (Icc a b).card + a.1 = b.1 + 1 := by
+    rw [Fin.card_Icc]
+    exact Nat.sub_add_cancel (Nat.le_succ_of_le h)
+  calc
+    _ = ∑ i ∈ (Icc a b).map Fin.valEmbedding, (i : ℤ) := (sum_map _ _ _).symm
+    _ = ∑ i ∈ Ico a.1 (b.1 + 1), (i : ℤ) := by
+      rw [Fin.map_valEmbedding_Icc]
+      exact congrArg (fun T : Finset ℕ => ∑ i ∈ T, (i : ℤ)) (by ext; simp)
+    _ = ∑ i ∈ range (Icc a b).card, ((i + a.1 : ℕ) : ℤ) := by
+      rw [range_eq_Ico, sum_Ico_add', zero_add, hlen]
+    _ = _ := by simp [Nat.cast_add, sum_add_distrib]
+
 lemma ordConnected_eq_of_card_sum {k : ℕ} {J K : Finset (Fin k)}
     (hJ : (J : Set (Fin k)).OrdConnected) (hK : (K : Set (Fin k)).OrdConnected)
     (hcard : J.card = K.card) (hsum : ∑ i ∈ J, (i.1 : ℤ) = ∑ i ∈ K, (i.1 : ℤ)) : J = K := by
   by_cases hJne : J.Nonempty
-  · have hKne : K.Nonempty := card_pos.1 (hcard ▸ hJne.card_pos)
-    have hIcc (S : Finset (Fin k)) (hS : (S : Set (Fin k)).OrdConnected) (hne : S.Nonempty) :
+  · have hKne := card_pos.1 (hcard ▸ hJne.card_pos)
+    have interval (S : Finset (Fin k)) (hS : (S : Set (Fin k)).OrdConnected) (hne : S.Nonempty) :
         S = Icc (S.min' hne) (S.max' hne) := by
-      ext x; simp only [mem_Icc]
-      exact ⟨fun hx => ⟨min'_le _ _ hx, le_max' _ _ hx⟩, fun ⟨h1, h2⟩ => hS.out (min'_mem _ _) (max'_mem _ _) ⟨h1, h2⟩⟩
-    have hJf := hIcc J hJ hJne; have hKf := hIcc K hK hKne
-    set jl := J.min' hJne; set ju := J.max' hJne; set kl := K.min' hKne; set ku := K.max' hKne
-    have hjle : jl.1 ≤ ju.1 := min'_le_max' J hJne
-    have hkle : kl.1 ≤ ku.1 := min'_le_max' K hKne
-    have hlen : ju.1 + 1 - jl.1 = ku.1 + 1 - kl.1 := by simpa [hJf, hKf, Fin.card_Icc] using hcard
-    have hneq : ∀ {a b c d : Fin k}, a.1 ≤ b.1 → c.1 ≤ d.1 → b.1 + 1 - a.1 = d.1 + 1 - c.1 → a.1 < c.1 →
-        ∑ i ∈ Icc a b, (i.1 : ℤ) ≠ ∑ i ∈ Icc c d, (i.1 : ℤ) := by
-      intro a b c d hab hcd hl hlt heq
-      have hshift : ∑ i ∈ Icc a b, ((i.1 : ℤ) + (c.1 - a.1 : ℕ)) = ∑ j ∈ Icc c d, (j.1 : ℤ) := by
-        refine sum_bij (fun i hi => ⟨i.1 + (c.1 - a.1), by simp only [mem_Icc] at hi; have := d.2; omega⟩)
-          (fun i hi => by simp only [mem_Icc, Fin.le_iff_val_le_val] at hi ⊢; omega)
-          (fun _ _ _ _ h => Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
-          (fun j hj => ⟨⟨j.1 - (c.1 - a.1), by simp only [mem_Icc] at hj; have := j.2; omega⟩,
-            by simp only [mem_Icc, Fin.le_iff_val_le_val] at hj ⊢; omega,
-            Fin.ext (by simp only [mem_Icc, Fin.le_iff_val_le_val] at hj; dsimp; omega)⟩)
-          (fun _ _ => by push_cast; rfl)
-      rw [sum_add_distrib, sum_const, nsmul_eq_mul, heq] at hshift
-      have h1 : (0 : ℤ) < (Icc a b).card := by exact_mod_cast (show 0 < (Icc a b).card by rw [Fin.card_Icc]; omega)
-      have h2 : (0 : ℤ) < (c.1 - a.1 : ℕ) := by exact_mod_cast Nat.sub_pos_of_lt hlt
-      nlinarith
-    rcases lt_trichotomy jl.1 kl.1 with h | h | h
-    · exact (hneq hjle hkle hlen h (by simpa [hJf, hKf] using hsum)).elim
-    · rw [hJf, hKf, Fin.ext h, Fin.ext (show ju.1 = ku.1 by omega)]
-    · exact (hneq hkle hjle hlen.symm h (by simpa [hJf, hKf] using hsum.symm)).elim
+      ext i
+      exact ⟨fun hi => mem_Icc.2 ⟨min'_le _ _ hi, le_max' _ _ hi⟩,
+        fun hi => hS.out (min'_mem _ _) (max'_mem _ _) (mem_Icc.1 hi)⟩
+    have hJle := min'_le_max' J hJne
+    have hKle := min'_le_max' K hKne
+    have hpos : (K.card : ℤ) ≠ 0 := by exact_mod_cast hKne.card_pos.ne'
+    rw [interval J hJ hJne, interval K hK hKne] at hcard hsum ⊢
+    rw [shiftedIntervalSum _ _ hJle, shiftedIntervalSum _ _ hKle, hcard] at hsum
+    rw [interval K hK hKne] at hpos
+    have hmin : (J.min' hJne).1 = (K.min' hKne).1 := by
+      exact_mod_cast Int.eq_of_mul_eq_mul_left hpos (add_left_cancel hsum)
+    rw [Fin.card_Icc, Fin.card_Icc] at hcard
+    exact congrArg₂ Icc (Fin.ext hmin) (Fin.ext (by omega))
   · rw [not_nonempty_iff_eq_empty.1 hJne] at hcard ⊢
     exact (card_eq_zero.1 hcard.symm).symm
 
