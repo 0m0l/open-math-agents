@@ -366,8 +366,8 @@ class Again:
         for pr, head, run, path in flying + waiting + back:
             new = (pr, head, run, path) not in flying
             t = given.get(f"{pr}.{head}")
-            if new and busy >= AGAIN_OPEN:
-                return
+            if new and (busy >= AGAIN_OPEN or self.deadline - time.monotonic() < 3):
+                return   # (no time left to read: the rest waits for the next pass)
             cached = self.dir / f"{pr}-{head[:12]}.jsonl"
             if new or not cached.exists():
                 if new and (self.blobs(path) or self.held(path.split("/", 1)[1][:-5])):
