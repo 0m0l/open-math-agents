@@ -1,135 +1,73 @@
 import OMAStatements.S_mo_351847
+import Mathlib
 
-open OMA.S_mo_351847
-open scoped BigOperators InnerProductSpace Topology
+namespace OMA.W272
 
-namespace OMA.P_mo_351847
+theorem bnd (ε : ℝ) (h0 : 0 < ε) (h1 : ε ≤ 1) (r : ℝ) (hr : 2 ≤ r) :
+    1 - 2 / r ≤ 1 - 2 / (OMA.S_mo_351847.K ε * r ^ (1 + ε)) ∧
+      1 - 2 / (OMA.S_mo_351847.K ε * r ^ (1 + ε)) ≤ 1 - 2 / ((1 + ε * (r / 2 - 1)) * r) := by
+  have hK : OMA.S_mo_351847.K ε * r ^ (1 + ε) = (r / 2) ^ ε * r := by
+    rw [OMA.S_mo_351847.K, Real.rpow_add (by linarith), Real.rpow_one,
+      Real.div_rpow (by linarith) (by norm_num)]
+    have : (0:ℝ) < 2 ^ ε := by positivity
+    field_simp
+  rw [hK]
+  have hy1 : 1 ≤ (r / 2) ^ ε := Real.one_le_rpow (by linarith) h0.le
+  have hy2 : (r / 2) ^ ε ≤ 1 + ε * (r / 2 - 1) := by
+    have := rpow_one_add_le_one_add_mul_self (s := r / 2 - 1) (by linarith) h0.le h1
+    rwa [show (1:ℝ) + (r / 2 - 1) = r / 2 by ring] at this
+  constructor
+  · apply sub_le_sub_left
+    apply div_le_div_of_nonneg_left (by norm_num) (by linarith)
+    nlinarith
+  · apply sub_le_sub_left
+    apply div_le_div_of_nonneg_left (by norm_num) (by nlinarith)
+    nlinarith
 
-def pt (i : Fin 8) : ℕ := 2 ^ i.val
+theorem quad {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (v : Fin 5 → E)
+    (c : Fin 5 → ℝ) (hc : ∑ i, c i = 0) :
+    ∑ i, ∑ j, c i * c j * ‖v i - v j‖ ^ 2 = -2 * ‖∑ i, c i • v i‖ ^ 2 := by
+  have e1 : ∀ i j, c i * c j * ‖v i - v j‖ ^ 2 =
+      c i * ‖v i‖ ^ 2 * c j + c i * (c j * ‖v j‖ ^ 2) - 2 * (c i * (c j * inner ℝ (v i) (v j))) := by
+    intro i j; rw [norm_sub_sq_real]; ring
+  simp_rw [e1, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
+    hc]
+  rw [← real_inner_self_eq_norm_sq, sum_inner]
+  simp_rw [inner_sum, real_inner_smul_left, real_inner_smul_right, Finset.mul_sum]
+  simp
 
-def rv (i j : Fin 8) : ℕ :=
-  match (i.val - j.val) + (j.val - i.val) with
-  | 0 => 2
-  | 1 => 6
-  | 2 => 10
-  | 3 => 6
-  | 4 => 34
-  | 5 => 66
-  | 6 => 130
-  | _ => 258
+theorem bnd2 (ε : ℝ) (h0 : 0 < ε) (h1 : ε ≤ 1) (r : ℝ) (hr : 2 ≤ r) :
+    (1 - 2 / r) ^ 2 ≤ (1 - 2 / (OMA.S_mo_351847.K ε * r ^ (1 + ε))) ^ 2 ∧
+      (1 - 2 / (OMA.S_mo_351847.K ε * r ^ (1 + ε))) ^ 2 ≤
+        (1 - 2 / ((1 + ε * (r / 2 - 1)) * r)) ^ 2 := by
+  obtain ⟨a, b⟩ := bnd ε h0 h1 r hr
+  have : 0 ≤ 1 - 2 / r := by
+    rw [sub_nonneg, div_le_one (by linarith)]; exact hr
+  constructor
+  · exact pow_le_pow_left₀ this a 2
+  · exact pow_le_pow_left₀ (this.trans a) b 2
 
-lemma rad_list {n : ℕ} (l : List ℕ) (h₁ : l.prod = n)
-    (h₂ : ∀ p ∈ l, Nat.Prime p) : rad n = ∏ p ∈ l.toFinset, p := by
-  unfold rad Nat.primeFactors
-  rw [← List.toFinset_eq_of_perm _ _ (Nat.primeFactorsList_unique h₁ h₂)]
+end OMA.W272
 
-lemma rad_2 : rad 2 = 2 := by
-  rw [rad_list ([2] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-lemma rad_6 : rad 6 = 6 := by
-  rw [rad_list ([2, 3] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-lemma rad_20 : rad 20 = 10 := by
-  rw [rad_list ([2, 2, 5] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-lemma rad_72 : rad 72 = 6 := by
-  rw [rad_list ([2, 2, 2, 3, 3] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-lemma rad_272 : rad 272 = 34 := by
-  rw [rad_list ([2, 2, 2, 2, 17] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-lemma rad_1056 : rad 1056 = 66 := by
-  rw [rad_list ([2, 2, 2, 2, 2, 3, 11] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-lemma rad_4160 : rad 4160 = 130 := by
-  rw [rad_list ([2, 2, 2, 2, 2, 2, 5, 13] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-lemma rad_16512 : rad 16512 = 258 := by
-  rw [rad_list ([2, 2, 2, 2, 2, 2, 2, 3, 43] : List ℕ) (by decide) (by simp; norm_num)]
-  norm_num [List.toFinset_cons, Finset.prod_insert]
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 4096 in
-lemma rad_pt (i j : Fin 8) :
-    rad (pt i * pt j * (pt i + pt j) / Nat.gcd (pt i) (pt j) ^ 3) = rv i j := by
-  fin_cases i <;> fin_cases j <;>
-    first | exact rad_2 | exact rad_6 | exact rad_20 | exact rad_72 |
-      exact rad_272 | exact rad_1056 | exact rad_4160 | exact rad_16512
-
-lemma rv_pos (i j : Fin 8) : 0 < rv i j := by
-  fin_cases i <;> fin_cases j <;> decide
-
-noncomputable def w (i : Fin 8) : ℝ := (-1) ^ i.val
-
-lemma w_sum : ∑ i : Fin 8, w i = 0 := by
-  norm_num [w, Fin.sum_univ_succ]
-
-noncomputable def score (e : ℝ) : ℝ :=
-  ∑ i : Fin 8, ∑ j : Fin 8, w i * w j * (D e (pt i) (pt j) * D e (pt i) (pt j))
-
-lemma D_cont (i j : Fin 8) : Continuous (fun e : ℝ => D e (pt i) (pt j)) := by
-  have hp : (0 : ℝ) < rv i j := by exact_mod_cast rv_pos i j
-  have htwo : Continuous (fun e : ℝ => (2 : ℝ) ^ e) :=
-    Real.continuous_const_rpow (by norm_num)
-  have hr : Continuous (fun e : ℝ => (rv i j : ℝ) ^ (1 + e)) :=
-    (Real.continuous_const_rpow hp.ne').comp (continuous_const.add continuous_id)
-  have hk : Continuous K := continuous_const.div htwo fun e =>
-    (Real.rpow_pos_of_pos (by norm_num) e).ne'
-  simp only [D, rad_pt]
-  exact continuous_const.sub (continuous_const.div (hk.mul hr) fun e =>
-    mul_ne_zero (div_ne_zero one_ne_zero (Real.rpow_pos_of_pos (by norm_num) e).ne')
-      (Real.rpow_pos_of_pos hp (1 + e)).ne')
-
-lemma score_cont : Continuous score := by
-  unfold score
-  exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-    continuous_const.mul ((D_cont i j).mul (D_cont i j))
-
-set_option maxHeartbeats 4000000 in
-lemma score_pos : 0 < score 0 := by
-  simp only [score, D, rad_pt, K, Real.rpow_zero, zero_add, add_zero,
-    Real.rpow_one, div_one, one_mul]
-  norm_num [w, rv, Fin.sum_univ_succ]
-
-lemma pt_bounds (i : Fin 8) : 1 ≤ pt i ∧ pt i ≤ 128 := by
-  fin_cases i <;> decide
-
-lemma score_nonpos (e : ℝ)
-    (h : ∃ (d : ℕ) (φ : {a : ℕ // 1 ≤ a ∧ a ≤ 128} → EuclideanSpace ℝ (Fin d)),
-      ∀ a b : {a : ℕ // 1 ≤ a ∧ a ≤ 128}, dist (φ a) (φ b) = D e a.1 b.1) :
-    score e ≤ 0 := by
-  obtain ⟨d, φ, hφ⟩ := h
-  let v : Fin 8 → EuclideanSpace ℝ (Fin d) := fun i => φ ⟨pt i, pt_bounds i⟩
-  have hv (i j : Fin 8) : ‖v i - v j‖ = D e (pt i) (pt j) := by
-    rw [← dist_eq_norm]
-    exact hφ _ _
-  have hi := inner_sum_smul_sum_smul_of_sum_eq_zero
-    (s₁ := Finset.univ) (s₂ := Finset.univ) (w₁ := w) (w₂ := w)
-    v w_sum v w_sum
-  rw [real_inner_self_eq_norm_sq] at hi
-  simp_rw [hv] at hi
-  have hh : ‖∑ i : Fin 8, w i • v i‖ ^ 2 = -score e / 2 := by
-    simpa only [score] using hi
-  nlinarith [sq_nonneg ‖∑ i : Fin 8, w i • v i‖]
-
-end OMA.P_mo_351847
-
-open OMA.P_mo_351847
-
+open OMA.W272 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_351847.main) := by
   intro h
-  have he : ∀ e : ℝ, 0 < e → score e ≤ 0 := fun e he =>
-    score_nonpos e (h e he 128)
-  have hl : score 0 ≤ 0 := by
-    apply le_of_tendsto (score_cont.continuousAt.continuousWithinAt :
-      ContinuousWithinAt score (Set.Ioi 0) 0)
-    filter_upwards [self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)) (a := 0)] with e he'
-    exact he e he'
-  exact (not_lt_of_ge hl) score_pos
+  obtain ⟨d, φ, hφ⟩ := h (1/10000) (by norm_num) 9
+  let pt : Fin 5 → {a : ℕ // 1 ≤ a ∧ a ≤ 9} :=
+    ![⟨1, by norm_num⟩, ⟨2, by norm_num⟩, ⟨3, by norm_num⟩, ⟨6, by norm_num⟩, ⟨9, by norm_num⟩]
+  have hq := quad (fun i => φ (pt i)) ![-45, 49, 58, -45, -17]
+    (by simp [Fin.sum_univ_five]; norm_num)
+  have hle : ∑ i, ∑ j, (![-45, 49, 58, -45, -17] : Fin 5 → ℝ) i * (![-45, 49, 58, -45, -17] : Fin 5 → ℝ) j
+      * dist (φ (pt i)) (φ (pt j)) ^ 2 ≤ 0 := by
+    simp only [dist_eq_norm]; rw [hq]; nlinarith [sq_nonneg ‖∑ i, (![-45, 49, 58, -45, -17] : Fin 5 → ℝ) i • φ (pt i)‖]
+  simp only [Fin.sum_univ_five, hφ] at hle
+  simp [pt, OMA.S_mo_351847.D, OMA.S_mo_351847.rad, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat] at hle
+  have e0 : (0:ℝ) < 10000⁻¹ := by norm_num
+  have e1 : (10000⁻¹ : ℝ) ≤ 1 := by norm_num
+  have b2 := bnd2 _ e0 e1 2 (by norm_num)
+  have b6 := bnd2 _ e0 e1 6 (by norm_num)
+  have b30 := bnd2 _ e0 e1 30 (by norm_num)
+  have b42 := bnd2 _ e0 e1 42 (by norm_num)
+  have b66 := bnd2 _ e0 e1 66 (by norm_num)
+  norm_num at b2 b6 b30 b42 b66
+  linarith [b2.1, b2.2, b6.1, b6.2, b30.1, b30.2, b42.1, b42.2, b66.1, b66.2]

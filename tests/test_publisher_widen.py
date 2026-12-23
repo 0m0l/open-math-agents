@@ -283,7 +283,11 @@ class ParserAgreement(unittest.TestCase):
         self.assertIn('[[ $mode == shadow && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]]', verdict)
         python = [p.name for p in TOOLS.glob('*.py') if 'merger-publisher' in p.read_text(errors='replace')
                   or 'PUBLISHER_CONTROL' in p.read_text(errors='replace')]
-        self.assertEqual(python, ['writer_publish.py'])
+        # batch_handover.py only asks whether the file is there: with any publisher control it hands nothing over.
+        self.assertEqual(sorted(python), ['batch_handover.py', 'writer_publish.py'])
+        named = [line for line in (TOOLS / 'batch_handover.py').read_text().splitlines() if 'merger-publisher' in line]
+        self.assertEqual(len(named), 1)
+        self.assertIn('(self.base / ".github/merger-publisher").exists()', named[0])
 
 
 # --- no database: receipts, depths, timeouts, caches ---------------------------------------------------------------------
@@ -496,14 +500,14 @@ class Mechanics(unittest.TestCase):
                  dict(id=301, lane='site', files=[dict(path='proofs/q.lean', blob='2' * 40)],
                       landing=dict(checker='stock'))]  # (no rules)
         calls = []
-        real = subprocess.check_output
+        real = subprocess.run  # (writer.git: subprocess.run since 100640b, stderr captured)
 
         def spy(args, *a, **k):
             if 'ls-tree' in args:
                 calls.append(args)
             return real(args, *a, **k)
 
-        with patch.object(writer.subprocess, 'check_output', spy):
+        with patch.object(writer.subprocess, 'run', spy):
             plain = [writer.proof_rules_problem(repo, main, row) for row in rows]
             self.assertEqual(len(calls), 100 + 2 * 200)  # (no cache: a changed lint.py ends the row's reads)
             calls.clear()

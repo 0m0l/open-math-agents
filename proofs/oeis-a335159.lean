@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a335159
 import Mathlib
 
-open OMA.S_oeis_a335159
+open OMA.S_oeis_a335159 Nat PowerSeries
 
 /-- Nim products `c ⊗ r` for `c ≤ 4` and `r < 16`. -/
 def a335159_T (c r : ℕ) : ℕ :=
@@ -53,15 +53,15 @@ theorem a335159_Msplit (c q r : ℕ) (hc : c < 5) (hr : r < 16) :
 
 theorem a335159_xlt (x y : ℕ) (hx : x < 16) (hy : y < 16) : x ^^^ y < 16 := by
   have p : (2 : ℕ) ^ 4 = 16 := by norm_num
-  have h := Nat.xor_lt_two_pow (x := x) (y := y) (n := 4) (by rw [p]; exact hx) (by rw [p]; exact hy)
+  have h := xor_lt_two_pow (x := x) (y := y) (n := 4) (by rw [p]; exact hx) (by rw [p]; exact hy)
   rw [p] at h
   exact h
 
 theorem a335159_xsplit (q r q' r' : ℕ) (hr : r < 16) (hr' : r' < 16) :
     (16 * q + r) ^^^ (16 * q' + r') = 16 * (q ^^^ q') + (r ^^^ r') := by
   have p : (2 : ℕ) ^ 4 = 16 := by norm_num
-  have hd := Nat.xor_div_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
-  have hm := Nat.xor_mod_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
+  have hd := xor_div_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
+  have hm := xor_mod_two_pow (a := 16 * q + r) (b := 16 * q' + r') (n := 4)
   rw [p] at hd hm
   have e1 : (16 * q + r) / 16 = q := by omega
   have e2 : (16 * q' + r') / 16 = q' := by omega
@@ -93,7 +93,7 @@ theorem a335159_notin (c : ℕ) (hc : c < 5) : ∀ b d s, d < c → s < b →
       a335159_xsplit _ _ _ _ (a335159_xlt _ _ t2 t3) t4] at heq
     have hq1 : a335159_M c q = a335159_M d q ^^^ a335159_M c q' ^^^ a335159_M d q' := by omega
     have hr1 : a335159_T c r = a335159_T d r ^^^ a335159_T c r' ^^^ a335159_T d r' := by omega
-    rcases Nat.lt_or_ge q' q with hlt | hge
+    rcases lt_or_ge q' q with hlt | hge
     · exact ih q (by omega) d q' hd hlt hq1
     · exact a335159_F3 c hc d hd r hr r' (by omega) hr1
 
@@ -199,29 +199,29 @@ theorem a335159_rec (n : ℕ) : a (n + 4) = 16 * a n := by
 /-- The generating function identity, from four initial values and the recurrence. -/
 theorem a335159_ps (g : ℕ → ℕ) (h0 : g 0 = 4) (h1 : g 1 = 8) (h2 : g 2 = 6) (h3 : g 3 = 11)
     (hr : ∀ n, g (n + 4) = 16 * g n) :
-    (1 - 2 * PowerSeries.X) * (1 + 2 * PowerSeries.X) * (1 + 4 * PowerSeries.X ^ 2) *
-        PowerSeries.mk (fun n => (g n : ℤ)) =
-      (4 + 8 * PowerSeries.X + 6 * PowerSeries.X ^ 2 + 11 * PowerSeries.X ^ 3 : PowerSeries ℤ) := by
-  have c16 : (PowerSeries.C (16 : ℤ) : PowerSeries ℤ) = 16 := by simp
-  have c4 : (PowerSeries.C (4 : ℤ) : PowerSeries ℤ) = 4 := by simp
-  have c8 : (PowerSeries.C (8 : ℤ) : PowerSeries ℤ) = 8 := by simp
-  have c6 : (PowerSeries.C (6 : ℤ) : PowerSeries ℤ) = 6 := by simp
-  have c11 : (PowerSeries.C (11 : ℤ) : PowerSeries ℤ) = 11 := by simp
-  have e : (1 - 2 * PowerSeries.X) * (1 + 2 * PowerSeries.X) * (1 + 4 * PowerSeries.X ^ 2) *
-        PowerSeries.mk (fun n => (g n : ℤ)) =
-      PowerSeries.mk (fun n => (g n : ℤ)) -
-        PowerSeries.C (16 : ℤ) * (PowerSeries.X ^ 4 * PowerSeries.mk (fun n => (g n : ℤ))) := by
+    (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) *
+        mk (fun n => (g n : ℤ)) =
+      (4 + 8 * X + 6 * X ^ 2 + 11 * X ^ 3 : PowerSeries ℤ) := by
+  have c16 : (C (16 : ℤ) : PowerSeries ℤ) = 16 := by simp
+  have c4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := by simp
+  have c8 : (C (8 : ℤ) : PowerSeries ℤ) = 8 := by simp
+  have c6 : (C (6 : ℤ) : PowerSeries ℤ) = 6 := by simp
+  have c11 : (C (11 : ℤ) : PowerSeries ℤ) = 11 := by simp
+  have e : (1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) *
+        mk (fun n => (g n : ℤ)) =
+      mk (fun n => (g n : ℤ)) -
+        C (16 : ℤ) * (X ^ 4 * mk (fun n => (g n : ℤ))) := by
     rw [c16]
     ring
-  have e2 : (4 + 8 * PowerSeries.X + 6 * PowerSeries.X ^ 2 + 11 * PowerSeries.X ^ 3 :
+  have e2 : (4 + 8 * X + 6 * X ^ 2 + 11 * X ^ 3 :
         PowerSeries ℤ) =
-      PowerSeries.C (4 : ℤ) + PowerSeries.C (8 : ℤ) * PowerSeries.X +
-        PowerSeries.C (6 : ℤ) * PowerSeries.X ^ 2 + PowerSeries.C (11 : ℤ) * PowerSeries.X ^ 3 := by
+      C (4 : ℤ) + C (8 : ℤ) * X +
+        C (6 : ℤ) * X ^ 2 + C (11 : ℤ) * X ^ 3 := by
     rw [c4, c8, c6, c11]
   rw [e, e2]
   ext n
-  simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
+  simp only [map_sub, map_add, coeff_C_mul, coeff_X_pow_mul',
+    coeff_mk, coeff_C, coeff_X, coeff_X_pow]
   rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with rfl | rfl | rfl | rfl | h
   · simp [h0]
   · simp [h1]
