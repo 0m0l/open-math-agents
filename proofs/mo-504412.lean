@@ -1,317 +1,282 @@
 import OMAStatements.S_mo_504412
-import Mathlib
 
-namespace W213
+/-! Proof sketch. Put `w(x) = exp(-(β/2)‖x‖²)`, so that `Δu - β x·∇u = w⁻¹ div(w ∇u)` and the
+equation reads `div(w ∇u) = α w u`. Test it against `ψ² u` for a compactly supported cutoff
+`ψ`: integrating by parts in each coordinate direction gives
+`α ∫ ψ² w u² + ∫ ψ² w |∇u|² = -2 ∫ ψ w u ∇ψ·∇u ≤ ∫ ψ² w |∇u|² + ∫ w u² |∇ψ|²`,
+hence `α ∫ ψ² w u² ≤ ∫ w u² |∇ψ|²`. With `ψ = χ(x/(k+1))` the right side is `O(1/k²) ∫ u²`,
+and dominated convergence gives `α ∫ w u² ≤ 0`, so `u = 0`. -/
 
-open MeasureTheory InnerProductSpace
+open MeasureTheory InnerProductSpace Filter Topology
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+namespace OMA.Sol504412
 
-lemma lap_eq [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) {u : E → ℝ}
-    (hu : ContDiff ℝ 2 u) (x : E) :
-    Laplacian.laplacian u x = ∑ i, fderiv ℝ (fun y => fderiv ℝ u y (b i)) x (b i) := by
-  rw [laplacian_eq_iteratedFDeriv_orthonormalBasis u b]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [iteratedFDeriv_two_apply]
-  have h1 : DifferentiableAt ℝ (fderiv ℝ u) x :=
-    (hu.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num) x
-  rw [fderiv_clm_apply h1 (differentiableAt_const _)]
-  simp
+variable {n : ℕ}
 
-lemma dir_eq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) (u : E → ℝ) (x : E) :
-    fderiv ℝ u x x = ∑ i, inner ℝ (b i) x * fderiv ℝ u x (b i) := by
-  have : fderiv ℝ u x x = fderiv ℝ u x (∑ i, inner ℝ (b i) x • b i) := by rw [b.sum_repr']
-  rw [this, map_sum]
-  simp [map_smul, smul_eq_mul]
+/-- Gaussian weight. -/
+noncomputable def wt (β : ℝ) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
+  Real.exp (-(β / 2) * ‖x‖ ^ 2)
 
-lemma w_deriv (β : ℝ) (x v : E) :
-    fderiv ℝ (fun y : E => Real.exp (-(β / 2) * ‖y‖ ^ 2)) x v =
-      -β * inner ℝ x v * Real.exp (-(β / 2) * ‖x‖ ^ 2) := by
-  have h := (((hasStrictFDerivAt_norm_sq x).hasFDerivAt).const_mul (-(β / 2))).exp
-  rw [h.fderiv]
-  simp
+lemma wt_pos (β : ℝ) (x : EuclideanSpace ℝ (Fin n)) : 0 < wt β x := Real.exp_pos _
+
+lemma wt_le_one {β : ℝ} (hβ : 0 ≤ β) (x : EuclideanSpace ℝ (Fin n)) : wt β x ≤ 1 := by
+  unfold wt
+  rw [Real.exp_le_one_iff]
+  have : 0 ≤ β / 2 * ‖x‖ ^ 2 := by positivity
+  nlinarith
+
+lemma contDiff_wt (β : ℝ) : ContDiff ℝ 1 (wt (n := n) β) := by
+  unfold wt
+  exact (contDiff_const.mul (contDiff_norm_sq ℝ)).exp
+
+lemma hasFDerivAt_wt (β : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    HasFDerivAt (wt β)
+      (Real.exp (-(β / 2) * ‖x‖ ^ 2) • (-(β / 2)) • (2 • innerSL ℝ x)) x :=
+  ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (-(β / 2))).exp
+
+lemma fderiv_f_apply (β : ℝ) (ψ u : EuclideanSpace ℝ (Fin n) → ℝ)
+    (hψ : Differentiable ℝ ψ) (hu : Differentiable ℝ u) (x v : EuclideanSpace ℝ (Fin n)) :
+    fderiv ℝ (fun y => ψ y * ψ y * wt β y * u y) x v =
+      (2 * ψ x * fderiv ℝ ψ x v * wt β x + ψ x * ψ x * (-β * ⟪x, v⟫_ℝ * wt β x)) * u x
+        + ψ x * ψ x * wt β x * fderiv ℝ u x v := by
+  have h := ((((hψ x).hasFDerivAt).mul (hψ x).hasFDerivAt).mul (hasFDerivAt_wt β x)).mul
+    (hu x).hasFDerivAt
+  have h' : HasFDerivAt (fun y => ψ y * ψ y * wt β y * u y) _ x := h
+  rw [h'.fderiv]
+  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul,
+    innerSL_apply_apply, nsmul_eq_mul, Pi.mul_apply]
+  unfold wt
   ring
 
-lemma w_hasFDerivAt (β : ℝ) (x : E) :
-    HasFDerivAt (fun y : E => Real.exp (-(β / 2) * ‖y‖ ^ 2))
-      (fderiv ℝ (fun y : E => Real.exp (-(β / 2) * ‖y‖ ^ 2)) x) x := by
-  have h := (((hasStrictFDerivAt_norm_sq x).hasFDerivAt).const_mul (-(β / 2))).exp
-  exact h.differentiableAt.hasFDerivAt
-
-lemma w_cont (β : ℝ) {F : Type*} [NormedAddCommGroup F] : Continuous (fun y : F => Real.exp (-(β / 2) * ‖y‖ ^ 2)) := by
-  fun_prop
-
-
-lemma integ_of [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-    [μ.IsAddHaarMeasure] {ψ F : E → ℝ}
-    (hψs : HasCompactSupport ψ) (hF : Continuous F) (h0 : ∀ x, x ∉ tsupport ψ → F x = 0) :
-    Integrable F μ := by
-  refine hF.integrable_of_hasCompactSupport (hψs.mono' ?_)
-  intro x hx
-  by_contra h
-  exact hx (h0 x h)
-
-lemma key [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-    [μ.IsAddHaarMeasure] {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (α β : ℝ) {u : E → ℝ} (hu : ContDiff ℝ 2 u)
-    (hpde : ∀ x, -(Laplacian.laplacian u x) + α * u x + β * fderiv ℝ u x x = 0)
-    {ψ : E → ℝ} (hψ : ContDiff ℝ 1 ψ) (hψs : HasCompactSupport ψ) :
-    α * ∫ x, ψ x ^ 2 * Real.exp (-(β / 2) * ‖x‖ ^ 2) * u x ^ 2 ∂μ ≤
-      ∫ x, Real.exp (-(β / 2) * ‖x‖ ^ 2) * u x ^ 2 * ∑ i, (fderiv ℝ ψ x (b i)) ^ 2 ∂μ := by
-  set w : E → ℝ := fun y => Real.exp (-(β / 2) * ‖y‖ ^ 2) with hw_def
-  have hwc : Continuous w := w_cont β
-  have hwd : ∀ x, HasFDerivAt w (fderiv ℝ w x) x := w_hasFDerivAt β
-  have hwd' : ∀ x v, fderiv ℝ w x v = -β * inner ℝ x v * w x := w_deriv β
-  have huc : Continuous u := hu.continuous
-  have hud : ∀ x, HasFDerivAt u (fderiv ℝ u x) x :=
-    fun x => (hu.differentiable (by norm_num) x).hasFDerivAt
-  have hDc : ∀ v, Continuous fun x => fderiv ℝ u x v :=
-    fun v => (hu.continuous_fderiv (by norm_num)).clm_apply continuous_const
-  have hD1 : ∀ v, ContDiff ℝ 1 fun x => fderiv ℝ u x v := fun v =>
-    (hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
-  have hDDc : ∀ v, Continuous fun x => fderiv ℝ (fun y => fderiv ℝ u y v) x v := fun v =>
-    ((hD1 v).continuous_fderiv (by norm_num)).clm_apply continuous_const
-  have hψc : Continuous ψ := hψ.continuous
-  have hψd : ∀ x, HasFDerivAt ψ (fderiv ℝ ψ x) x :=
-    fun x => (hψ.differentiable (by norm_num) x).hasFDerivAt
-  have hdψc : ∀ v, Continuous fun x => fderiv ℝ ψ x v := fun v =>
-    (hψ.continuous_fderiv (by norm_num)).clm_apply continuous_const
-  -- the test function
-  set f : E → ℝ := fun x => ψ x ^ 2 * u x * w x with hf_def
-  have hfd : ∀ x, HasFDerivAt f (fderiv ℝ f x) x := fun x =>
-    ((((hψd x).pow 2).mul (hud x)).mul (hwd x)).differentiableAt.hasFDerivAt
-  have hfd' : ∀ x v, fderiv ℝ f x v = 2 * ψ x * fderiv ℝ ψ x v * u x * w x +
-      ψ x ^ 2 * fderiv ℝ u x v * w x + ψ x ^ 2 * u x * (-β * inner ℝ x v * w x) := by
-    intro x v
-    have h : HasFDerivAt f _ x := (((hψd x).pow 2).mul (hud x)).mul (hwd x)
-    rw [h.fderiv]
-    simp [hwd']
-    ring
-  set D : ι → E → ℝ := fun i x => fderiv ℝ u x (b i) with hD_def
-  have hfc : Continuous f := by
-    simp only [hf_def]; fun_prop
-  have hIBP : ∀ i, (∫ x, f x * fderiv ℝ (D i) x (b i) ∂μ =
-      -∫ x, fderiv ℝ f x (b i) * D i x ∂μ) ∧
-      Integrable (fun x => f x * fderiv ℝ (D i) x (b i)) μ ∧
-      Integrable (fun x => fderiv ℝ f x (b i) * D i x) μ := by
+lemma key {α β : ℝ} (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiff ℝ 2 u)
+    (hpde : ∀ x, Laplacian.laplacian u x = α * u x + β * fderiv ℝ u x x)
+    (ψ : EuclideanSpace ℝ (Fin n) → ℝ) (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
+    α * ∫ x, ψ x * ψ x * wt β x * u x ^ 2 ≤
+      ∫ x, ∑ i, wt β x * u x ^ 2 * (fderiv ℝ ψ x (EuclideanSpace.basisFun (Fin n) ℝ i)) ^ 2 := by
+  set b := EuclideanSpace.basisFun (Fin n) ℝ with hb
+  set f : EuclideanSpace ℝ (Fin n) → ℝ := fun x => ψ x * ψ x * wt β x * u x with hf_def
+  set g : Fin n → EuclideanSpace ℝ (Fin n) → ℝ := fun i x => fderiv ℝ u x (b i) with hg_def
+  have hw : ContDiff ℝ 1 (wt (n := n) β) := contDiff_wt β
+  have hu1' : ContDiff ℝ 1 u := hu.of_le (by norm_num)
+  have hf : ContDiff ℝ 1 f := ((hψ.mul hψ).mul hw).mul hu1'
+  have hfc : HasCompactSupport f := (hψc.mul_right.mul_right).mul_right
+  have hu1 : ContDiff ℝ 1 (fderiv ℝ u) := hu.fderiv_right (by norm_num)
+  have hg : ∀ i, ContDiff ℝ 1 (g i) := fun i => hu1.clm_apply contDiff_const
+  have hI1 : ∀ i, Integrable (fun x => fderiv ℝ f x (b i) * g i x) := by
     intro i
-    have c1 := hdψc (b i)
-    have c2 := hDc (b i)
-    have c3 := hDDc (b i)
-    have c4 : Continuous fun x : E => inner ℝ x (b i) := by fun_prop
-    have hA : Integrable (fun x => fderiv ℝ f x (b i) * D i x) μ := by
-      have : (fun x => fderiv ℝ f x (b i) * D i x) = fun x =>
-          (2 * ψ x * fderiv ℝ ψ x (b i) * u x * w x +
-          ψ x ^ 2 * fderiv ℝ u x (b i) * w x + ψ x ^ 2 * u x * (-β * inner ℝ x (b i) * w x)) *
-            fderiv ℝ u x (b i) := by
-        funext x; rw [hfd']
-      rw [this]
-      exact integ_of hψs (by fun_prop) (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx])
-    have hB : Integrable (fun x => f x * fderiv ℝ (D i) x (b i)) μ :=
-      integ_of hψs (by simp only [hf_def, hD_def]; fun_prop)
-        (fun x hx => by simp [hf_def, image_eq_zero_of_notMem_tsupport hx])
-    refine ⟨?_, hB, hA⟩
-    apply integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable hA hB
-    · exact integ_of hψs (by simp only [hf_def, hD_def]; fun_prop)
-        (fun x hx => by simp [hf_def, image_eq_zero_of_notMem_tsupport hx])
-    · exact fun x _ => (hfd x).differentiableAt
-    · exact fun x _ => (hD1 (b i)).differentiable one_ne_zero x
-  have hlap : ∀ x, f x * Laplacian.laplacian u x = ∑ i, f x * fderiv ℝ (D i) x (b i) := by
-    intro x; rw [lap_eq b hu x, Finset.mul_sum]
-  have hpde' : ∀ x, Laplacian.laplacian u x =
-      α * u x + β * ∑ i, inner ℝ (b i) x * D i x := by
-    intro x; have := hpde x; rw [dir_eq b u x] at this; simp only [hD_def]; linarith
-  set G : E → ℝ := fun x => f x * (α * u x + β * ∑ i, inner ℝ (b i) x * D i x) +
-    ∑ i, fderiv ℝ f x (b i) * D i x with hG_def
-  have eG : ∀ x, G x = ∑ i, (f x * fderiv ℝ (D i) x (b i) + fderiv ℝ f x (b i) * D i x) := by
-    intro x; simp only [hG_def]; rw [← hpde', hlap, Finset.sum_add_distrib]
-  have hGi : Integrable G μ := by
-    rw [show G = fun x => ∑ i, (f x * fderiv ℝ (D i) x (b i) + fderiv ℝ f x (b i) * D i x)
-      from funext eG]
-    exact integrable_finsetSum _ (fun i _ => (hIBP i).2.1.add (hIBP i).2.2)
-  have hG0 : ∫ x, G x ∂μ = 0 := by
-    rw [show G = fun x => ∑ i, (f x * fderiv ℝ (D i) x (b i) + fderiv ℝ f x (b i) * D i x)
-      from funext eG]
-    have hsum := integral_finsetSum (μ := μ) Finset.univ
-      (f := fun i x => f x * fderiv ℝ (D i) x (b i) + fderiv ℝ f x (b i) * D i x)
-      (fun i _ => (hIBP i).2.1.add (hIBP i).2.2)
-    simp only at hsum ⊢
-    rw [hsum]
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [integral_add (hIBP i).2.1 (hIBP i).2.2, (hIBP i).1]
+    apply Continuous.integrable_of_hasCompactSupport
+    · exact ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).mul (hg i).continuous
+    · exact ((hfc.fderiv (𝕜 := ℝ)).comp_left
+        (g := fun L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ => L (b i)) (by simp)).mul_right
+  have hI2 : ∀ i, Integrable (fun x => f x * fderiv ℝ (g i) x (b i)) := by
+    intro i
+    apply Continuous.integrable_of_hasCompactSupport
+    · exact hf.continuous.mul (((hg i).continuous_fderiv one_ne_zero).clm_apply continuous_const)
+    · exact hfc.mul_right
+  have hI3 : ∀ i, Integrable (fun x => f x * g i x) := by
+    intro i
+    apply Continuous.integrable_of_hasCompactSupport
+    · exact hf.continuous.mul (hg i).continuous
+    · exact hfc.mul_right
+  have ibp : ∀ i, ∫ x, (f x * fderiv ℝ (g i) x (b i) + fderiv ℝ f x (b i) * g i x) = 0 := by
+    intro i
+    have := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume) (hI1 i) (hI2 i)
+      (hI3 i) (fun x _ => hf.differentiable one_ne_zero x)
+      (fun x _ => (hg i).differentiable one_ne_zero x)
+    rw [integral_add (hI2 i) (hI1 i), this]
     ring
-  set H : E → ℝ := fun x => w x * u x ^ 2 * ∑ i, (fderiv ℝ ψ x (b i)) ^ 2 with hH_def
-  have hHi : Integrable H μ := by
-    refine integ_of hψs ?_ ?_
-    · simp only [hH_def]
-      exact (hwc.mul (huc.pow 2)).mul (continuous_finsetSum _ fun i _ => (hdψc (b i)).pow 2)
-    · intro x hx
-      have : fderiv ℝ ψ x = 0 := by
-        by_contra h
-        exact hx (support_fderiv_subset ℝ h)
-      simp [hH_def, this]
-  have hLi : Integrable (fun x => α * (ψ x ^ 2 * w x * u x ^ 2)) μ :=
-    integ_of hψs (by fun_prop) (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx])
-  have hpt : ∀ x, α * (ψ x ^ 2 * w x * u x ^ 2) ≤ G x + H x := by
+  have hHi : Integrable
+      (fun x => ∑ i, (f x * fderiv ℝ (g i) x (b i) + fderiv ℝ f x (b i) * g i x)) :=
+    integrable_finsetSum _ (fun i _ => (hI2 i).add (hI1 i))
+  have hH0 : ∫ x, ∑ i, (f x * fderiv ℝ (g i) x (b i) + fderiv ℝ f x (b i) * g i x) = 0 := by
+    rw [integral_finsetSum (f := fun i x => f x * fderiv ℝ (g i) x (b i)
+      + fderiv ℝ f x (b i) * g i x) _ (fun i _ => (hI2 i).add (hI1 i))]
+    simp [ibp]
+  have hJ : Integrable (fun x => ∑ i, wt β x * u x ^ 2 * (fderiv ℝ ψ x (b i)) ^ 2) := by
+    refine integrable_finsetSum _ (fun i _ => ?_)
+    apply Continuous.integrable_of_hasCompactSupport
+    · exact (hw.continuous.mul (hu1'.continuous.pow 2)).mul
+        (((hψ.continuous_fderiv one_ne_zero).clm_apply continuous_const).pow 2)
+    · exact HasCompactSupport.mul_left ((hψc.fderiv (𝕜 := ℝ)).comp_left
+        (g := fun L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ => (L (b i)) ^ 2) (by simp))
+  have hL : Integrable (fun x => α * (ψ x * ψ x * wt β x * u x ^ 2)) := by
+    apply Continuous.integrable_of_hasCompactSupport
+    · exact continuous_const.mul (((hψ.continuous.mul hψ.continuous).mul hw.continuous).mul
+        (hu1'.continuous.pow 2))
+    · exact (hψc.mul_right.mul_right.mul_right).mul_left
+  -- pointwise inequality
+  have hpt : ∀ x, α * (ψ x * ψ x * wt β x * u x ^ 2) ≤
+      (∑ i, (f x * fderiv ℝ (g i) x (b i) + fderiv ℝ f x (b i) * g i x))
+        + ∑ i, wt β x * u x ^ 2 * (fderiv ℝ ψ x (b i)) ^ 2 := by
     intro x
-    have e1 : G x + H x = α * (ψ x ^ 2 * w x * u x ^ 2) +
-        ∑ i, (f x * (β * (inner ℝ (b i) x * D i x)) + fderiv ℝ f x (b i) * D i x +
-          w x * u x ^ 2 * (fderiv ℝ ψ x (b i)) ^ 2) := by
-      simp only [hG_def, hH_def, mul_add, Finset.mul_sum, Finset.sum_add_distrib, hf_def]
-      ring
-    have e2 : ∀ i, f x * (β * (inner ℝ (b i) x * D i x)) + fderiv ℝ f x (b i) * D i x +
-          w x * u x ^ 2 * (fderiv ℝ ψ x (b i)) ^ 2 =
-          w x * (ψ x * D i x + u x * fderiv ℝ ψ x (b i)) ^ 2 := by
+    have hdf : ∀ i, fderiv ℝ f x (b i) =
+        (2 * ψ x * fderiv ℝ ψ x (b i) * wt β x + ψ x * ψ x * (-β * ⟪x, b i⟫_ℝ * wt β x)) * u x
+          + ψ x * ψ x * wt β x * fderiv ℝ u x (b i) :=
+      fun i => fderiv_f_apply β ψ u (hψ.differentiable one_ne_zero)
+        (hu1'.differentiable one_ne_zero) x (b i)
+    have hdg : ∀ i, fderiv ℝ (g i) x (b i) = fderiv ℝ (fderiv ℝ u) x (b i) (b i) := by
       intro i
-      rw [hfd', real_inner_comm]
-      simp only [hf_def, hD_def]
+      simp only [hg_def]
+      rw [fderiv_clm_apply (c := fderiv ℝ u) (u := fun _ => b i)
+        (hu1.differentiable one_ne_zero x) (differentiableAt_const _)]
+      simp
+    have hlap : Laplacian.laplacian u x = ∑ i, fderiv ℝ (fderiv ℝ u) x (b i) (b i) := by
+      rw [laplacian_eq_iteratedFDeriv_orthonormalBasis u b]
+      simp [iteratedFDeriv_two_apply]
+    have hdir : fderiv ℝ u x x = ∑ i, ⟪x, b i⟫_ℝ * fderiv ℝ u x (b i) := by
+      calc fderiv ℝ u x x = fderiv ℝ u x (∑ i, ⟪b i, x⟫_ℝ • b i) := by rw [b.sum_repr' x]
+        _ = ∑ i, ⟪x, b i⟫_ℝ * fderiv ℝ u x (b i) := by
+          rw [map_sum]
+          refine Finset.sum_congr rfl (fun i _ => ?_)
+          rw [map_smul, smul_eq_mul, real_inner_comm]
+    have hS := hpde x
+    rw [hlap, hdir] at hS
+    have hW : 0 < wt β x := wt_pos β x
+    have hY : 0 ≤ ∑ i, wt β x * (ψ x * fderiv ℝ u x (b i) + u x * fderiv ℝ ψ x (b i)) ^ 2 :=
+      Finset.sum_nonneg (fun i _ => mul_nonneg hW.le (sq_nonneg _))
+    have e1 : (∑ i, (f x * fderiv ℝ (g i) x (b i) + fderiv ℝ f x (b i) * g i x))
+          + ∑ i, wt β x * u x ^ 2 * (fderiv ℝ ψ x (b i)) ^ 2 =
+        ψ x * ψ x * wt β x * u x * (∑ i, fderiv ℝ (fderiv ℝ u) x (b i) (b i))
+          - β * ψ x * ψ x * wt β x * u x * (∑ i, ⟪x, b i⟫_ℝ * fderiv ℝ u x (b i))
+          + ∑ i, wt β x * (ψ x * fderiv ℝ u x (b i) + u x * fderiv ℝ ψ x (b i)) ^ 2 := by
+      simp only [hdf, hdg]
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
+        ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl (fun i _ => ?_)
+      simp only [hf_def, hg_def]
       ring
-    rw [e1, Finset.sum_congr rfl (fun i _ => e2 i)]
-    have : 0 ≤ ∑ i, w x * (ψ x * D i x + u x * fderiv ℝ ψ x (b i)) ^ 2 :=
-      Finset.sum_nonneg fun i _ => mul_nonneg (Real.exp_pos _).le (sq_nonneg _)
-    linarith
-  calc α * ∫ x, ψ x ^ 2 * w x * u x ^ 2 ∂μ = ∫ x, α * (ψ x ^ 2 * w x * u x ^ 2) ∂μ :=
-        (integral_const_mul _ _).symm
-    _ ≤ ∫ x, (G x + H x) ∂μ := integral_mono hLi (hGi.add hHi) hpt
-    _ = ∫ x, H x ∂μ := by rw [integral_add hGi hHi, hG0, zero_add]
+    rw [e1, hS]
+    nlinarith
+  calc α * ∫ x, ψ x * ψ x * wt β x * u x ^ 2
+      = ∫ x, α * (ψ x * ψ x * wt β x * u x ^ 2) := (integral_const_mul _ _).symm
+    _ ≤ ∫ x, ((∑ i, (f x * fderiv ℝ (g i) x (b i) + fderiv ℝ f x (b i) * g i x))
+          + ∑ i, wt β x * u x ^ 2 * (fderiv ℝ ψ x (b i)) ^ 2) :=
+        integral_mono hL (hHi.add hJ) hpt
+    _ = ∫ x, ∑ i, wt β x * u x ^ 2 * (fderiv ℝ ψ x (b i)) ^ 2 := by
+        rw [integral_add hHi hJ, hH0, zero_add]
 
-end W213
-
-open MeasureTheory in
-theorem OMA.solution : type_of% @OMA.S_mo_504412.main := by
-  intro n α β hα hβ u hu hL2 hpde
-  by_contra hne
-  obtain ⟨x0, hx0⟩ : ∃ x0, u x0 ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hne (funext h)
-  let b := EuclideanSpace.basisFun (Fin n) ℝ
-  let φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin n)) := ⟨1, 2, one_pos, one_lt_two⟩
-  let ψ : ℝ → EuclideanSpace ℝ (Fin n) → ℝ := fun R x => φ (R⁻¹ • x)
-  let w : EuclideanSpace ℝ (Fin n) → ℝ := fun y => Real.exp (-(β / 2) * ‖y‖ ^ 2)
-  have hw1 : ∀ y, w y ≤ 1 := by
-    intro y
-    apply Real.exp_le_one_iff.mpr
-    have : 0 ≤ β / 2 * ‖y‖ ^ 2 := by positivity
+theorem main' (n : ℕ) (α β : ℝ) (hα : 0 < α) (hβ : 0 < β)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : ContDiff ℝ 2 u) (hL2 : MemLp u 2)
+    (hpde : ∀ x, -(Laplacian.laplacian u x) + α * u x + β * fderiv ℝ u x x = 0) :
+    u = 0 := by
+  set b := EuclideanSpace.basisFun (Fin n) ℝ with hb
+  have hpde' : ∀ x, Laplacian.laplacian u x = α * u x + β * fderiv ℝ u x x :=
+    fun x => by linarith [hpde x]
+  let χ : ContDiffBump (0 : EuclideanSpace ℝ (Fin n)) := ⟨1, 2, one_pos, one_lt_two⟩
+  obtain ⟨C, hC⟩ := ((χ.contDiff (n := 1)).continuous_fderiv one_ne_zero).bounded_above_of_compact_support
+    (χ.hasCompactSupport.fderiv (𝕜 := ℝ))
+  have hk : ∀ k : ℕ, (0 : ℝ) < 1 / ((k : ℝ) + 1) := fun k => by positivity
+  set ψ : ℕ → EuclideanSpace ℝ (Fin n) → ℝ := fun k x => χ ((1 / ((k : ℝ) + 1)) • x) with hψ_def
+  have hψ : ∀ k, ContDiff ℝ 1 (ψ k) := fun k => (χ.contDiff (n := 1)).comp (contDiff_const_smul _)
+  have hψc : ∀ k, HasCompactSupport (ψ k) := fun k => χ.hasCompactSupport.comp_smul (hk k).ne'
+  have hdψ : ∀ k x v, fderiv ℝ (ψ k) x v =
+      (1 / ((k : ℝ) + 1)) * fderiv ℝ χ ((1 / ((k : ℝ) + 1)) • x) v := by
+    intro k x v
+    have h := ((χ.contDiff (n := 1)).differentiable one_ne_zero
+      ((1 / ((k : ℝ) + 1)) • x)).hasFDerivAt.comp x
+      ((hasFDerivAt_id x).const_smul (1 / ((k : ℝ) + 1)))
+    have h' : HasFDerivAt (ψ k) _ x := h
+    rw [h'.fderiv]
+    simp
+  have hbound : ∀ k x i, (fderiv ℝ (ψ k) x (b i)) ^ 2 ≤ (C * (1 / ((k : ℝ) + 1))) ^ 2 := by
+    intro k x i
+    rw [hdψ]
+    have h1 : |fderiv ℝ χ ((1 / ((k : ℝ) + 1)) • x) (b i)| ≤ C := by
+      have := (fderiv ℝ χ ((1 / ((k : ℝ) + 1)) • x)).le_opNorm (b i)
+      rw [b.orthonormal.1 i, mul_one, Real.norm_eq_abs] at this
+      exact this.trans (hC _)
+    have h2 := abs_le.mp h1
+    have h4 : (fderiv ℝ χ ((1 / ((k : ℝ) + 1)) • x) (b i)) ^ 2 ≤ C ^ 2 := sq_le_sq' h2.1 h2.2
+    calc ((1 / ((k : ℝ) + 1)) * fderiv ℝ χ ((1 / ((k : ℝ) + 1)) • x) (b i)) ^ 2
+        = (1 / ((k : ℝ) + 1)) ^ 2 * (fderiv ℝ χ ((1 / ((k : ℝ) + 1)) • x) (b i)) ^ 2 := by ring
+      _ ≤ (1 / ((k : ℝ) + 1)) ^ 2 * C ^ 2 := mul_le_mul_of_nonneg_left h4 (sq_nonneg _)
+      _ = (C * (1 / ((k : ℝ) + 1))) ^ 2 := by ring
+  have hu2 : Integrable (fun x => u x ^ 2) := hL2.integrable_sq
+  have hucont : Continuous u := hu.continuous
+  have hwcont : Continuous (wt (n := n) β) := (contDiff_wt β).continuous
+  have hwu : Integrable (fun x => wt β x * u x ^ 2) := by
+    refine hu2.mono' ((hwcont.mul (hucont.pow 2)).aestronglyMeasurable)
+      (Eventually.of_forall fun x => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (wt_pos β x).le (sq_nonneg _))]
+    exact mul_le_of_le_one_left (sq_nonneg _) (wt_le_one hβ.le x)
+  have hstep : ∀ k : ℕ, α * ∫ x, ψ k x * ψ k x * wt β x * u x ^ 2 ≤
+      (n : ℝ) * (C * (1 / ((k : ℝ) + 1))) ^ 2 * ∫ x, u x ^ 2 := by
+    intro k
+    refine (key u hu hpde' (ψ k) (hψ k) (hψc k)).trans ?_
+    rw [← integral_const_mul]
+    apply integral_mono_of_nonneg
+    · exact Eventually.of_forall fun x => Finset.sum_nonneg fun i _ =>
+        mul_nonneg (mul_nonneg (wt_pos β x).le (sq_nonneg _)) (sq_nonneg _)
+    · exact hu2.const_mul _
+    · refine Eventually.of_forall fun x => ?_
+      calc ∑ i, wt β x * u x ^ 2 * (fderiv ℝ (ψ k) x (b i)) ^ 2
+          ≤ ∑ _i : Fin n, u x ^ 2 * (C * (1 / ((k : ℝ) + 1))) ^ 2 := by
+            refine Finset.sum_le_sum fun i _ => ?_
+            have h5 := hbound k x i
+            have hw1 := wt_le_one hβ.le x
+            have hw0 := (wt_pos β x).le
+            calc wt β x * u x ^ 2 * (fderiv ℝ (ψ k) x (b i)) ^ 2
+                ≤ 1 * u x ^ 2 * (fderiv ℝ (ψ k) x (b i)) ^ 2 := by gcongr
+              _ ≤ u x ^ 2 * (C * (1 / ((k : ℝ) + 1))) ^ 2 := by rw [one_mul]; gcongr
+        _ = (n : ℝ) * (C * (1 / ((k : ℝ) + 1))) ^ 2 * u x ^ 2 := by
+            rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+            ring
+  have hlim : Tendsto (fun k : ℕ => ∫ x, ψ k x * ψ k x * wt β x * u x ^ 2) atTop
+      (𝓝 (∫ x, wt β x * u x ^ 2)) := by
+    refine tendsto_integral_of_dominated_convergence (fun x => wt β x * u x ^ 2)
+      (fun k => ?_) hwu (fun k => ?_) ?_
+    · exact ((((hψ k).continuous.mul (hψ k).continuous).mul hwcont).mul
+        (hucont.pow 2)).aestronglyMeasurable
+    · refine Eventually.of_forall fun x => ?_
+      have h0 : 0 ≤ ψ k x := χ.nonneg
+      have h1 : ψ k x ≤ 1 := χ.le_one
+      have hw0 := (wt_pos β x).le
+      rw [Real.norm_eq_abs, abs_of_nonneg
+        (mul_nonneg (mul_nonneg (mul_nonneg h0 h0) hw0) (sq_nonneg _))]
+      calc ψ k x * ψ k x * wt β x * u x ^ 2 ≤ 1 * 1 * wt β x * u x ^ 2 := by gcongr
+        _ = wt β x * u x ^ 2 := by ring
+    · refine Eventually.of_forall fun x => ?_
+      refine tendsto_const_nhds.congr' ?_
+      obtain ⟨N, hN⟩ := exists_nat_ge ‖x‖
+      filter_upwards [eventually_ge_atTop N] with k hk'
+      have h1 : ψ k x = 1 := by
+        show χ ((1 / ((k : ℝ) + 1)) • x) = 1
+        apply χ.one_of_mem_closedBall
+        rw [mem_closedBall_zero_iff]
+        show ‖(1 / ((k : ℝ) + 1)) • x‖ ≤ 1
+        have hkN : (N : ℝ) ≤ k := by exact_mod_cast hk'
+        rw [norm_smul, Real.norm_eq_abs, abs_of_pos (hk k), one_div,
+          inv_mul_le_iff₀ (by positivity)]
+        linarith
+      simp [h1]
+  have hlim2 : Tendsto (fun k : ℕ => (n : ℝ) * (C * (1 / ((k : ℝ) + 1))) ^ 2 * ∫ x, u x ^ 2)
+      atTop (𝓝 0) := by
+    have := (((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul C).pow 2).const_mul
+      (n : ℝ) |>.mul_const (∫ x, u x ^ 2)
+    simpa using this
+  have hle : α * ∫ x, wt β x * u x ^ 2 ≤ 0 :=
+    le_of_tendsto_of_tendsto' (hlim.const_mul α) hlim2 hstep
+  have hnn : 0 ≤ ∫ x, wt β x * u x ^ 2 :=
+    integral_nonneg fun x => mul_nonneg (wt_pos β x).le (sq_nonneg _)
+  have hz : ∫ x, wt β x * u x ^ 2 = 0 := by
+    refine le_antisymm ?_ hnn
+    by_contra hcon
+    have := mul_pos hα (not_le.mp hcon)
     linarith
-  have hwpos : ∀ y, 0 < w y := fun y => Real.exp_pos _
-  have hψ1 : ∀ R, ContDiff ℝ 1 (ψ R) := fun R =>
-    φ.contDiff.comp (contDiff_id.const_smul R⁻¹)
-  have hψs : ∀ R, 0 < R → HasCompactSupport (ψ R) := fun R hR =>
-    φ.hasCompactSupport.comp_smul (inv_ne_zero hR.ne')
-  have hψone : ∀ R, 0 < R → ∀ x, ‖x‖ ≤ R → ψ R x = 1 := by
-    intro R hR x hx
-    apply φ.one_of_mem_closedBall
-    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs,
-      abs_of_pos (inv_pos.mpr hR)]
-    change R⁻¹ * ‖x‖ ≤ 1
-    rw [inv_mul_le_iff₀ hR]; linarith
-  have hψzero : ∀ R, 0 < R → ∀ x, 2 * R ≤ ‖x‖ → ψ R x = 0 := by
-    intro R hR x hx
-    apply φ.zero_of_le_dist
-    rw [dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hR)]
-    change 2 ≤ R⁻¹ * ‖x‖
-    rw [le_inv_mul_iff₀ hR]; linarith
-  have hψ01 : ∀ R x, 0 ≤ ψ R x ∧ ψ R x ≤ 1 := fun R x => ⟨φ.nonneg, φ.le_one⟩
-  have hφc : ContDiff ℝ 1 (φ : EuclideanSpace ℝ (Fin n) → ℝ) := φ.contDiff
-  obtain ⟨C, hC⟩ := (hφc.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
-    (φ.hasCompactSupport.fderiv (𝕜 := ℝ))
-  have hC0 : 0 ≤ C := le_trans (norm_nonneg _) (hC 0)
-  have hdψ : ∀ R, 0 < R → ∀ x i, |fderiv ℝ (ψ R) x (b i)| ≤ C * R⁻¹ := by
-    intro R hR x i
-    have hd : HasFDerivAt (ψ R) ((fderiv ℝ φ (R⁻¹ • x)).comp (R⁻¹ • ContinuousLinearMap.id ℝ _)) x := by
-      have h1 : HasFDerivAt φ (fderiv ℝ φ (R⁻¹ • x)) (R⁻¹ • x) :=
-        (hφc.differentiable one_ne_zero _).hasFDerivAt
-      have h2 : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => R⁻¹ • y)
-          (R⁻¹ • ContinuousLinearMap.id ℝ _) x := (hasFDerivAt_id x).const_smul R⁻¹
-      exact h1.comp x h2
-    rw [hd.fderiv]
-    simp only [ContinuousLinearMap.comp_apply]
-    rw [← Real.norm_eq_abs]
-    refine le_trans (ContinuousLinearMap.le_opNorm _ _) ?_
-    have e : (R⁻¹ • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n))) (b i) = R⁻¹ • b i := rfl
-    rw [e, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hR)]
-    have : ‖b i‖ = 1 := b.orthonormal.1 i
-    rw [this, mul_one]
-    exact mul_le_mul_of_nonneg_right (hC _) (inv_pos.mpr hR).le
-  set I := ∫ x, u x ^ 2 with hI
-  have hI0 : 0 ≤ I := integral_nonneg fun x => sq_nonneg _
-  have hbound : ∀ R, 0 < R →
-      α * ∫ x, ψ R x ^ 2 * w x * u x ^ 2 ≤ (n * (C * R⁻¹) ^ 2) * I := by
-    intro R hR
-    refine le_trans (W213.key b α β hu hpde (hψ1 R) (hψs R hR)) ?_
-    rw [hI, ← integral_const_mul]
-    refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun x => ?_)
-      (hL2.integrable_sq.const_mul _) (Filter.Eventually.of_forall fun x => ?_)
-    · exact mul_nonneg (mul_nonneg (hwpos x).le (sq_nonneg _))
-        (Finset.sum_nonneg fun i _ => sq_nonneg _)
-    · have hs : ∑ i, (fderiv ℝ (ψ R) x (b i)) ^ 2 ≤ n * (C * R⁻¹) ^ 2 := by
-        have : ∀ i ∈ Finset.univ, (fderiv ℝ (ψ R) x (b i)) ^ 2 ≤ (C * R⁻¹) ^ 2 := by
-          intro i _
-          rw [← sq_abs]
-          exact pow_le_pow_left₀ (abs_nonneg _) (hdψ R hR x i) 2
-        refine le_trans (Finset.sum_le_sum this) ?_
-        simp
-      have hu2 : 0 ≤ u x ^ 2 := sq_nonneg _
-      calc w x * u x ^ 2 * ∑ i, (fderiv ℝ (ψ R) x (b i)) ^ 2
-          ≤ 1 * u x ^ 2 * (n * (C * R⁻¹) ^ 2) := by
-            apply mul_le_mul (mul_le_mul_of_nonneg_right (hw1 x) hu2) hs
-              (Finset.sum_nonneg fun i _ => sq_nonneg _) (by positivity)
-        _ = n * (C * R⁻¹) ^ 2 * u x ^ 2 := by ring
-  -- lower bound
-  set R0 : ℝ := ‖x0‖ + 1 with hR0
-  have hR0pos : 0 < R0 := by positivity
-  have hcont : ∀ R, Continuous fun x => ψ R x ^ 2 * w x * u x ^ 2 := fun R =>
-    (((hψ1 R).continuous.pow 2).mul (W213.w_cont β)).mul (hu.continuous.pow 2)
-  have hcs : ∀ R, 0 < R → HasCompactSupport (fun x => ψ R x ^ 2 * w x * u x ^ 2) :=
-    fun R hR => (hψs R hR).mono' (fun x hx => subset_tsupport _ (fun h0 => hx (by simp [h0])))
-  set c := ∫ x, ψ R0 x ^ 2 * w x * u x ^ 2 with hc
-  have hcpos : 0 < c := by
-    apply (hcont R0).integral_pos_of_hasCompactSupport_nonneg_nonzero (x := x0)
-    · exact hcs R0 hR0pos
-    · intro x; exact mul_nonneg (mul_nonneg (sq_nonneg _) (hwpos x).le) (sq_nonneg _)
-    · rw [hψone R0 hR0pos x0 (by linarith)]
-      simp only [one_pow, one_mul]
-      exact mul_ne_zero (hwpos x0).ne' (pow_ne_zero 2 hx0)
-  have hlow : ∀ R, 2 * R0 ≤ R → c ≤ ∫ x, ψ R x ^ 2 * w x * u x ^ 2 := by
-    intro R hR
-    have hRpos : 0 < R := by linarith
-    refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun x =>
-      mul_nonneg (mul_nonneg (sq_nonneg _) (hwpos x).le) (sq_nonneg _)) ?_
-      (Filter.Eventually.of_forall fun x => ?_)
-    · exact (hcont R).integrable_of_hasCompactSupport (hcs R hRpos)
-    · show ψ R0 x ^ 2 * w x * u x ^ 2 ≤ ψ R x ^ 2 * w x * u x ^ 2
-      have hwu : 0 ≤ w x * u x ^ 2 := mul_nonneg (hwpos x).le (sq_nonneg _)
-      by_cases hx : ‖x‖ ≤ R
-      · rw [hψone R hRpos x hx]
-        have h1 : ψ R0 x ^ 2 ≤ 1 := by
-          have := hψ01 R0 x
-          nlinarith
-        simp only [mul_assoc]
-        nlinarith
-      · rw [hψzero R0 hR0pos x (by linarith)]
-        simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul]
-        exact mul_nonneg (mul_nonneg (sq_nonneg _) (hwpos x).le) (sq_nonneg _)
-  set K : ℝ := n * C ^ 2 * I with hK
-  have hK0 : 0 ≤ K := by positivity
-  set R : ℝ := 2 * R0 + K / (α * c) + 1 with hR
-  have hαc : 0 < α * c := mul_pos hα hcpos
-  have hq : 0 ≤ K / (α * c) := div_nonneg hK0 hαc.le
-  have hR1 : 1 ≤ R := by linarith
-  have hRpos : 0 < R := by linarith
-  have h1 := hbound R hRpos
-  have h2 := hlow R (by linarith)
-  have h3 : α * c ≤ K * R⁻¹ ^ 2 := by
-    have := mul_le_mul_of_nonneg_left h2 hα.le
-    calc α * c ≤ _ := this
-      _ ≤ _ := h1
-      _ = K * R⁻¹ ^ 2 := by rw [hK]; ring
-  have h4 : α * c * R ^ 2 ≤ K := by
-    have hR2 : 0 < R ^ 2 := by positivity
-    have := mul_le_mul_of_nonneg_right h3 hR2.le
-    rwa [mul_assoc K, ← mul_pow, inv_mul_cancel₀ hRpos.ne', one_pow, mul_one] at this
-  have h5 : K < α * c * R := by
-    have : K / (α * c) < R := by linarith
-    rwa [div_lt_iff₀ hαc, mul_comm] at this
-  nlinarith
+  have hae := (integral_eq_zero_iff_of_nonneg
+    (fun x => mul_nonneg (wt_pos β x).le (sq_nonneg (u x))) hwu).1 hz
+  have hcont : Continuous (fun x => wt β x * u x ^ 2) := hwcont.mul (hucont.pow 2)
+  have heq := (Continuous.ae_eq_iff_eq volume hcont continuous_zero).1 hae
+  funext x
+  have h1 := congr_fun heq x
+  simp only [Pi.zero_apply] at h1
+  have hw := wt_pos β x
+  have h2 : u x ^ 2 = 0 := by
+    rcases mul_eq_zero.mp h1 with h | h
+    · linarith
+    · exact h
+  simpa using h2
+
+end OMA.Sol504412
+
+theorem OMA.solution : type_of% @OMA.S_mo_504412.main := OMA.Sol504412.main'

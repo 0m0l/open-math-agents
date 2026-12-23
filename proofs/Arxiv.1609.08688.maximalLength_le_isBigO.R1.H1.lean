@@ -11,111 +11,111 @@ section Average
 
 variable {X I J : Type*} [Fintype X]
 
-private noncomputable def fiber (p : X → I) (i : I) : Finset X := by
+private noncomputable def q7 (p : X → I) (i : I) : Finset X := by
   classical
   exact univ.filter (fun x => p x = i)
 
-noncomputable def blockAverage (p : X → I) (f : X → ℝ) (i : I) : ℝ :=
-  (∑ x ∈ fiber p i, f x) / (fiber p i).card
+noncomputable def q4 (p : X → I) (f : X → ℝ) (i : I) : ℝ :=
+  (∑ x ∈ q7 p i, f x) / (q7 p i).card
 
-noncomputable def blockApprox (p : X → I) (f : X → ℝ) (x : X) : ℝ :=
-  blockAverage p f (p x)
+noncomputable def q0 (p : X → I) (f : X → ℝ) (x : X) : ℝ :=
+  q4 p f (p x)
 
-theorem blockAverage_mem_Icc (p : X → I) {f : X → ℝ}
+theorem q8 (p : X → I) {f : X → ℝ}
     (hf : ∀ x, f x ∈ Set.Icc (0 : ℝ) 1) (i : I) :
-    blockAverage p f i ∈ Set.Icc (0 : ℝ) 1 := by
+    q4 p f i ∈ Set.Icc (0 : ℝ) 1 := by
   classical
-  unfold blockAverage
-  have hnon : 0 ≤ ∑ x ∈ fiber p i, f x := sum_nonneg fun x _ => (hf x).1
+  unfold q4
+  have hnon : 0 ≤ ∑ x ∈ q7 p i, f x := sum_nonneg fun x _ => (hf x).1
   refine ⟨div_nonneg hnon (Nat.cast_nonneg _), ?_⟩
-  by_cases h : (fiber p i).Nonempty
+  by_cases h : (q7 p i).Nonempty
   · apply (div_le_iff₀ (Nat.cast_pos.2 h.card_pos)).2
-    simpa using sum_le_sum (s := fiber p i) (fun x _ => (hf x).2)
+    simpa using sum_le_sum (s := q7 p i) (fun x _ => (hf x).2)
   · simp [not_nonempty_iff_eq_empty.1 h]
 
-private theorem card_mul_blockAverage (p : X → I) (f : X → ℝ) (i : I) :
-    (fiber p i).card * blockAverage p f i = ∑ x ∈ fiber p i, f x := by
+private theorem q12 (p : X → I) (f : X → ℝ) (i : I) :
+    (q7 p i).card * q4 p f i = ∑ x ∈ q7 p i, f x := by
   classical
-  unfold blockAverage
-  by_cases h : (fiber p i).Nonempty
+  unfold q4
+  by_cases h : (q7 p i).Nonempty
   · field_simp [Nat.cast_ne_zero.mpr h.card_ne_zero]
   · simp [not_nonempty_iff_eq_empty.1 h]
 
-theorem approx_orthogonal [Fintype I] (p : X → I) (f : X → ℝ) (g : I → ℝ) :
-    (∑ x, (f x - blockApprox p f x) * g (p x)) = 0 := by
+theorem q14 [Fintype I] (p : X → I) (f : X → ℝ) (g : I → ℝ) :
+    (∑ x, (f x - q0 p f x) * g (p x)) = 0 := by
   classical
-  rw [← Finset.sum_fiberwise univ p (fun x => (f x - blockApprox p f x) * g (p x))]
+  rw [← Finset.sum_fiberwise univ p (fun x => (f x - q0 p f x) * g (p x))]
   apply sum_eq_zero
   intro i _
   have hsum :
-      (∑ x ∈ fiber p i, (f x - blockApprox p f x) * g (p x)) =
-        ∑ x ∈ fiber p i, (f x - blockAverage p f i) * g i := by
+      (∑ x ∈ q7 p i, (f x - q0 p f x) * g (p x)) =
+        ∑ x ∈ q7 p i, (f x - q4 p f i) * g i := by
     apply sum_congr rfl
     intro x hx
     have hp : p x = i := (mem_filter.1 hx).2
-    simp only [blockApprox, hp]
-  change (∑ x ∈ fiber p i, (f x - blockApprox p f x) * g (p x)) = 0
-  rw [hsum, ← sum_mul, sum_sub_distrib, sum_const, nsmul_eq_mul, card_mul_blockAverage,
+    simp only [q0, hp]
+  change (∑ x ∈ q7 p i, (f x - q0 p f x) * g (p x)) = 0
+  rw [hsum, ← sum_mul, sum_sub_distrib, sum_const, nsmul_eq_mul, q12,
     sub_self, zero_mul]
 
-noncomputable def blockEnergy (p : X → I) (f : X → ℝ) : ℝ :=
-  ∑ x, (blockApprox p f x)^2
+noncomputable def q11 (p : X → I) (f : X → ℝ) : ℝ :=
+  ∑ x, (q0 p f x)^2
 
-theorem energy_bounds (p : X → I) {f : X → ℝ}
+theorem q48 (p : X → I) {f : X → ℝ}
     (hf : ∀ x, f x ∈ Set.Icc (0 : ℝ) 1) :
-    0 ≤ blockEnergy p f ∧ blockEnergy p f ≤ Fintype.card X := by
-  unfold blockEnergy
+    0 ≤ q11 p f ∧ q11 p f ≤ Fintype.card X := by
+  unfold q11
   refine ⟨sum_nonneg (fun _ _ => sq_nonneg _), ?_⟩
-  have h (x : X) : (blockApprox p f x)^2 ≤ 1 :=
-    (pow_le_pow_left₀ (blockAverage_mem_Icc p hf (p x)).1
-      (blockAverage_mem_Icc p hf (p x)).2 2).trans_eq (one_pow _)
+  have h (x : X) : (q0 p f x)^2 ≤ 1 :=
+    (pow_le_pow_left₀ (q8 p hf (p x)).1
+      (q8 p hf (p x)).2 2).trans_eq (one_pow _)
   simpa using sum_le_sum (s := (univ : Finset X)) (fun x _ => h x)
 
-theorem energy_difference [Fintype I] [Fintype J] (p : X → I) (q : X → J)
+theorem q55 [Fintype I] [Fintype J] (p : X → I) (q : X → J)
     (forget : J → I) (href : ∀ x, forget (q x) = p x) (f : X → ℝ) :
-    blockEnergy q f - blockEnergy p f =
-      ∑ x, (blockApprox q f x - blockApprox p f x)^2 := by
-  have hc : ∑ x, (blockApprox q f x - blockApprox p f x) * blockApprox p f x = 0 := by
-    have hp := approx_orthogonal p f (blockAverage p f)
-    have hq := approx_orthogonal q f (blockAverage p f ∘ forget)
+    q11 q f - q11 p f =
+      ∑ x, (q0 q f x - q0 p f x)^2 := by
+  have hc : ∑ x, (q0 q f x - q0 p f x) * q0 p f x = 0 := by
+    have hp := q14 p f (q4 p f)
+    have hq := q14 q f (q4 p f ∘ forget)
     simp only [Function.comp_apply, href] at hq
     calc
-      _ = (∑ x, (f x - blockApprox p f x) * blockAverage p f (p x)) -
-          (∑ x, (f x - blockApprox q f x) * blockAverage p f (p x)) := by
+      _ = (∑ x, (f x - q0 p f x) * q4 p f (p x)) -
+          (∑ x, (f x - q0 q f x) * q4 p f (p x)) := by
         rw [← sum_sub_distrib]
         apply sum_congr rfl
         intro x _
-        unfold blockApprox
+        unfold q0
         ring
       _ = 0 := by rw [hp, hq, sub_self]
-  unfold blockEnergy
+  unfold q11
   calc
-    _ = ∑ x, ((blockApprox q f x - blockApprox p f x)^2 +
-        2 * ((blockApprox q f x - blockApprox p f x) * blockApprox p f x)) := by
+    _ = ∑ x, ((q0 q f x - q0 p f x)^2 +
+        2 * ((q0 q f x - q0 p f x) * q0 p f x)) := by
       rw [← sum_sub_distrib]
       apply sum_congr rfl
       intro x _
       ring
     _ = _ := by rw [sum_add_distrib, ← mul_sum, hc, mul_zero, add_zero]
 
-theorem energy_gain [Fintype I] [Fintype J] [Nonempty X]
+theorem q72 [Fintype I] [Fintype J] [Nonempty X]
     (p : X → I) (q : X → J) (forget : J → I)
     (href : ∀ x, forget (q x) = p x) (f : X → ℝ)
     (g : J → ℝ) (hg : ∀ j, g j ∈ Set.Icc (0 : ℝ) 1)
     {δ : ℝ} (hδ : 0 ≤ δ)
     (hw : δ * Fintype.card X <
-        |∑ x, (f x - blockApprox p f x) * g (q x)|) :
-    δ^2 * Fintype.card X < blockEnergy q f - blockEnergy p f := by
-  have hs : (∑ x, (f x - blockApprox p f x) * g (q x)) =
-      ∑ x, (blockApprox q f x - blockApprox p f x) * g (q x) := by
-    have hq := approx_orthogonal q f g
-    rw [← add_zero (∑ x, (blockApprox q f x - blockApprox p f x) * g (q x)), ← hq,
+        |∑ x, (f x - q0 p f x) * g (q x)|) :
+    δ^2 * Fintype.card X < q11 q f - q11 p f := by
+  have hs : (∑ x, (f x - q0 p f x) * g (q x)) =
+      ∑ x, (q0 q f x - q0 p f x) * g (q x) := by
+    have hq := q14 q f g
+    rw [← add_zero (∑ x, (q0 q f x - q0 p f x) * g (q x)), ← hq,
       ← sum_add_distrib]
     apply sum_congr rfl
     intro x _
     ring
   rw [hs] at hw
-  let D := fun x => blockApprox q f x - blockApprox p f x
+  let D := fun x => q0 q f x - q0 p f x
   have hnorm : (∑ x, (g (q x))^2) ≤ (Fintype.card X : ℝ) := by
     have h (x : X) : (g (q x))^2 ≤ 1 :=
       (pow_le_pow_left₀ (hg (q x)).1 (hg (q x)).2 2).trans_eq (one_pow _)
@@ -127,7 +127,7 @@ theorem energy_gain [Fintype I] [Fintype J] [Nonempty X]
   have hCS := sum_mul_sq_le_sq_mul_sq (univ : Finset X) D (g ∘ q)
   have hbig := hsq.trans_le (hCS.trans (mul_le_mul_of_nonneg_left hnorm
     (sum_nonneg fun x _ => sq_nonneg (D x))))
-  rw [energy_difference p q forget href]
+  rw [q55 p q forget href]
   apply (mul_lt_mul_iff_right₀ hpos).1
   calc
     _ = (δ * Fintype.card X)^2 := by ring
@@ -140,23 +140,23 @@ section Cuts
 
 variable {V : Type*} [Fintype V]
 
-def pairLabel {k : ℕ} (p : V → Fin k) (xy : V × V) : Fin k × Fin k :=
+def q2 {k : ℕ} (p : V → Fin k) (xy : V × V) : Fin k × Fin k :=
   (p xy.1, p xy.2)
 
-noncomputable def cutApprox {k : ℕ} (p : V → Fin k) (W : V × V → ℝ) (x y : V) : ℝ :=
-  blockApprox (pairLabel p) W (x, y)
+noncomputable def q35 {k : ℕ} (p : V → Fin k) (W : V × V → ℝ) (x y : V) : ℝ :=
+  q0 (q2 p) W (x, y)
 
-def CutRegular {k : ℕ} (p : V → Fin k) (W : V × V → ℝ) (δ : ℝ) : Prop :=
-  ∀ s t : Finset V, |∑ x ∈ s, ∑ y ∈ t, (W (x, y) - cutApprox p W x y)| ≤
+def q25 {k : ℕ} (p : V → Fin k) (W : V × V → ℝ) (δ : ℝ) : Prop :=
+  ∀ s t : Finset V, |∑ x ∈ s, ∑ y ∈ t, (W (x, y) - q35 p W x y)| ≤
     δ * (Fintype.card V : ℝ)^2
 
-theorem cut_refine_gain [Nonempty V] {k : ℕ} (p : V → Fin k) (W : V × V → ℝ)
-    {δ : ℝ} (hδ : 0 ≤ δ) (hfail : ¬ CutRegular p W δ) :
+theorem q63 [Nonempty V] {k : ℕ} (p : V → Fin k) (W : V × V → ℝ)
+    {δ : ℝ} (hδ : 0 ≤ δ) (hfail : ¬ q25 p W δ) :
     ∃ (q : V → Fin (k * 4)) (forget : Fin (k * 4) → Fin k),
       (∀ v, forget (q v) = p v) ∧
-      δ^2 * (Fintype.card V : ℝ)^2 < blockEnergy (pairLabel q) W - blockEnergy (pairLabel p) W := by
+      δ^2 * (Fintype.card V : ℝ)^2 < q11 (q2 q) W - q11 (q2 p) W := by
   classical
-  unfold CutRegular at hfail
+  unfold q25 at hfail
   push Not at hfail
   obtain ⟨s, t, hcut⟩ := hfail
   let e : Fin k × (Fin 2 × Fin 2) ≃ Fin (k * 4) :=
@@ -170,12 +170,12 @@ theorem cut_refine_gain [Nonempty V] {k : ℕ} (p : V → Fin k) (W : V × V →
     dsimp [g]
     split_ifs <;> norm_num
   have hs :
-      (∑ xy, (W xy - blockApprox (pairLabel p) W xy) * g (pairLabel q xy)) =
-        ∑ x ∈ s, ∑ y ∈ t, (W (x, y) - cutApprox p W x y) := by
+      (∑ xy, (W xy - q0 (q2 p) W xy) * g (q2 q xy)) =
+        ∑ x ∈ s, ∑ y ∈ t, (W (x, y) - q35 p W x y) := by
     rw [Fintype.sum_prod_type]
     calc
       _ = ∑ x ∈ (univ : Finset V).filter (· ∈ s),
-          ∑ y ∈ (univ : Finset V).filter (· ∈ t), (W (x, y) - cutApprox p W x y) := by
+          ∑ y ∈ (univ : Finset V).filter (· ∈ t), (W (x, y) - q35 p W x y) := by
         rw [sum_filter]
         apply sum_congr rfl
         intro x _
@@ -183,32 +183,32 @@ theorem cut_refine_gain [Nonempty V] {k : ℕ} (p : V → Fin k) (W : V × V →
         · simp only [hx, if_true, sum_filter]
           apply sum_congr rfl
           intro y _
-          by_cases hy : y ∈ t <;> simp [g, pairLabel, q, hx, hy, cutApprox]
-        · simp [g, pairLabel, q, hx]
+          by_cases hy : y ∈ t <;> simp [g, q2, q, hx, hy, q35]
+        · simp [g, q2, q, hx]
       _ = _ := by simp
   let projection (ab : Fin (k * 4) × Fin (k * 4)) := (forget ab.1, forget ab.2)
-  have href (xy : V × V) : projection (pairLabel q xy) = pairLabel p xy := by
-    simp [projection, pairLabel, hforget]
+  have href (xy : V × V) : projection (q2 q xy) = q2 p xy := by
+    simp [projection, q2, hforget]
   refine ⟨q, forget, hforget, ?_⟩
-  have gain := energy_gain (pairLabel p) (pairLabel q) projection href W g htest hδ (by
+  have gain := q72 (q2 p) (q2 q) projection href W g htest hδ (by
     rw [hs]
     simpa [Fintype.card_prod, Nat.cast_mul, pow_two] using hcut)
   simpa [Fintype.card_prod, Nat.cast_mul, pow_two] using gain
 
-private theorem cut_refine_loop [Nonempty V] (W : V × V → ℝ) {δ : ℝ} (hδ : 0 ≤ δ)
+private theorem q62 [Nonempty V] (W : V × V → ℝ) {δ : ℝ} (hδ : 0 ≤ δ)
     (m : ℕ) {k : ℕ} (p : V → Fin k) :
     ∃ (l : ℕ) (q : V → Fin l) (forget : Fin l → Fin k),
       l ≤ k * 4^m ∧ (∀ v, forget (q v) = p v) ∧
-      (CutRegular q W δ ∨ blockEnergy (pairLabel p) W +
-        (m : ℝ) * δ^2 * (Fintype.card V : ℝ)^2 ≤ blockEnergy (pairLabel q) W) := by
+      (q25 q W δ ∨ q11 (q2 p) W +
+        (m : ℝ) * δ^2 * (Fintype.card V : ℝ)^2 ≤ q11 (q2 q) W) := by
   induction m generalizing k with
   | zero =>
     exact ⟨k, p, id, by simp, fun _ => rfl, Or.inr (by simp)⟩
   | succ m ih =>
-    by_cases hp : CutRegular p W δ
+    by_cases hp : q25 p W δ
     · refine ⟨k, p, id, ?_, fun _ => rfl, Or.inl hp⟩
       exact Nat.le_mul_of_pos_right _ (by positivity)
-    · obtain ⟨r, forget, hforget, hstep⟩ := cut_refine_gain p W hδ hp
+    · obtain ⟨r, forget, hforget, hstep⟩ := q63 p W hδ hp
       obtain ⟨l, q, proj, hl, hproj, hq⟩ := ih r
       have hsize : l ≤ k * 4^(m + 1) := by
         simpa only [pow_succ, mul_assoc, mul_comm 4 (4 ^ m)] using hl
@@ -219,12 +219,12 @@ private theorem cut_refine_loop [Nonempty V] (W : V × V → ℝ) {δ : ℝ} (h�
         push_cast
         nlinarith only [hstep, hg]
 
-theorem exists_cut_regular_refinement [Nonempty V] {k : ℕ}
+theorem q26 [Nonempty V] {k : ℕ}
     (W : V × V → ℝ) (hW : ∀ xy, W xy ∈ Set.Icc (0 : ℝ) 1)
     (p : V → Fin k) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (l : ℕ) (q : V → Fin l) (forget : Fin l → Fin k),
-      l ≤ k * 4^(⌈1 / δ^2⌉₊ + 1) ∧ (∀ v, forget (q v) = p v) ∧ CutRegular q W δ := by
-  obtain ⟨l, q, forget, hl, hforget, hq⟩ := cut_refine_loop W hδ.le (⌈1 / δ^2⌉₊ + 1) p
+      l ≤ k * 4^(⌈1 / δ^2⌉₊ + 1) ∧ (∀ v, forget (q v) = p v) ∧ q25 q W δ := by
+  obtain ⟨l, q, forget, hl, hforget, hq⟩ := q62 W hδ.le (⌈1 / δ^2⌉₊ + 1) p
   refine ⟨l, q, forget, hl, hforget, hq.resolve_right ?_⟩
   have hδsq : 0 < δ^2 := by positivity
   have hN : 0 < (Fintype.card V : ℝ)^2 := by positivity
@@ -233,8 +233,8 @@ theorem exists_cut_regular_refinement [Nonempty V] {k : ℕ}
     linarith only [Nat.le_ceil (1 / δ^2)]
   have hgt : 1 < ((⌈1 / δ^2⌉₊ + 1 : ℕ) : ℝ) * δ^2 :=
     (div_lt_iff₀ hδsq).1 hm
-  have hp := (energy_bounds (pairLabel p) hW).1
-  have hq := (energy_bounds (pairLabel q) hW).2
+  have hp := (q48 (q2 p) hW).1
+  have hq := (q48 (q2 q) hW).2
   simp only [Fintype.card_prod, Nat.cast_mul] at hq
   rw [← pow_two] at hq
   have hh := mul_lt_mul_of_pos_right hgt hN
@@ -249,7 +249,7 @@ end TriangleWeakRegularity
 
 namespace TriangleRemovalEntropy
 
-private theorem mul_log_ge_neg_half {x : ℝ} (hx : 0 ≤ x) :
+private theorem q46 {x : ℝ} (hx : 0 ≤ x) :
     -(1 / 2 : ℝ) ≤ x * Real.log x := by
   rcases hx.eq_or_lt with rfl | hx
   · norm_num
@@ -264,21 +264,21 @@ private theorem mul_log_ge_neg_half {x : ℝ} (hx : 0 ≤ x) :
   simp only [mul_sub, hcancel, zero_sub] at hm
   nlinarith only [hm, hnon]
 
-private noncomputable def defect (d x : ℝ) : ℝ :=
+private noncomputable def q27 (d x : ℝ) : ℝ :=
   x * Real.log x - d * Real.log d - (Real.log d + 1) * (x - d)
 
-private theorem defect_eq {d x : ℝ} (hd : 0 < d) (hx : 0 ≤ x) :
-    defect d x = d * ((x / d) * Real.log (x / d) - x / d + 1) := by
+private theorem q68 {d x : ℝ} (hd : 0 < d) (hx : 0 ≤ x) :
+    q27 d x = d * ((x / d) * Real.log (x / d) - x / d + 1) := by
   rcases hx.eq_or_lt with rfl | hx
-  · simp [defect]
+  · simp [q27]
     ring
-  unfold defect
+  unfold q27
   rw [Real.log_div hx.ne' hd.ne']
   field_simp
   ring
 
-private theorem defect_nonneg {d x : ℝ} (hd : 0 < d) (hx : 0 ≤ x) : 0 ≤ defect d x := by
-  rw [defect_eq hd hx]
+private theorem q67 {d x : ℝ} (hd : 0 < d) (hx : 0 ≤ x) : 0 ≤ q27 d x := by
+  rw [q68 hd hx]
   rcases hx.eq_or_lt with rfl | hx
   · simpa using hd.le
   let u := x / d
@@ -291,11 +291,11 @@ private theorem defect_nonneg {d x : ℝ} (hd : 0 < d) (hx : 0 ≤ x) : 0 ≤ de
   change 0 ≤ u * Real.log u - u + 1
   linarith only [hm]
 
-private theorem defect_of_low {d x : ℝ} (hd : 0 < d) (hx : 0 ≤ x) (hl : x ≤ d / 4) :
-    d / 4 ≤ defect d x := by
-  rw [defect_eq hd hx]
+private theorem q66 {d x : ℝ} (hd : 0 < d) (hx : 0 ≤ x) (hl : x ≤ d / 4) :
+    d / 4 ≤ q27 d x := by
+  rw [q68 hd hx]
   have hu : x / d ≤ 1 / 4 := (div_le_iff₀ hd).2 (by linarith)
-  have hm := mul_log_ge_neg_half (div_nonneg hx hd.le)
+  have hm := q46 (div_nonneg hx hd.le)
   calc
     d / 4 = d * (1 / 4) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (by linarith only [hu, hm]) hd.le
@@ -310,95 +310,95 @@ section Entropy
 
 variable {X I J : Type*} [Fintype X] [Fintype I] [Fintype J]
 
-noncomputable def blockEntropy (p : X → I) (W : X → ℝ) : ℝ :=
-  ∑ x, blockApprox p W x * Real.log (blockApprox p W x)
+noncomputable def q9 (p : X → I) (W : X → ℝ) : ℝ :=
+  ∑ x, q0 p W x * Real.log (q0 p W x)
 
 omit [Fintype I] in
-private theorem sum_fine_on_coarse (p : X → I) (q : X → J) (forget : J → I)
+private theorem q49 (p : X → I) (q : X → J) (forget : J → I)
     (href : ∀ x, forget (q x) = p x) (W : X → ℝ) (i : I) :
-    (∑ x ∈ fiber p i, blockApprox q W x) = ∑ x ∈ fiber p i, W x := by
+    (∑ x ∈ q7 p i, q0 q W x) = ∑ x ∈ q7 p i, W x := by
   classical
-  have h := approx_orthogonal q W (fun j => if forget j = i then 1 else 0)
+  have h := q14 q W (fun j => if forget j = i then 1 else 0)
   simp only [href, mul_ite, mul_one, mul_zero, ← sum_filter, sum_sub_distrib,
     sub_eq_zero] at h
   exact h.symm
 
-private theorem entropy_difference (p : X → I) (q : X → J) (forget : J → I)
+private theorem q52 (p : X → I) (q : X → J) (forget : J → I)
     (href : ∀ x, forget (q x) = p x) (W : X → ℝ) :
-    blockEntropy q W - blockEntropy p W =
-      ∑ x, defect (blockApprox p W x) (blockApprox q W x) := by
-  let g (i : I) := Real.log (blockAverage p W i) + 1
-  have hp := approx_orthogonal p W g
-  have hq := approx_orthogonal q W (g ∘ forget)
+    q9 q W - q9 p W =
+      ∑ x, q27 (q0 p W x) (q0 q W x) := by
+  let g (i : I) := Real.log (q4 p W i) + 1
+  have hp := q14 p W g
+  have hq := q14 q W (g ∘ forget)
   simp only [Function.comp_apply, href] at hq
   have ht :
-      (∑ x, (Real.log (blockApprox p W x) + 1) *
-        (blockApprox q W x - blockApprox p W x)) = 0 := by
+      (∑ x, (Real.log (q0 p W x) + 1) *
+        (q0 q W x - q0 p W x)) = 0 := by
     calc
-      _ = (∑ x, (W x - blockApprox p W x) * g (p x)) -
-          (∑ x, (W x - blockApprox q W x) * g (p x)) := by
+      _ = (∑ x, (W x - q0 p W x) * g (p x)) -
+          (∑ x, (W x - q0 q W x) * g (p x)) := by
         rw [← sum_sub_distrib]
         apply sum_congr rfl
         intro x _
-        unfold g blockApprox
+        unfold g q0
         ring
       _ = 0 := by rw [hp, hq, sub_self]
-  unfold blockEntropy defect
+  unfold q9 q27
   rw [sum_sub_distrib, sum_sub_distrib, ht, sub_zero]
 
 omit [Fintype I] in
-private theorem fine_zero_of_coarse_zero (p : X → I) (q : X → J) (forget : J → I)
+private theorem q31 (p : X → I) (q : X → J) (forget : J → I)
     (href : ∀ x, forget (q x) = p x) {W : X → ℝ}
     (hW : ∀ x, W x ∈ Set.Icc (0 : ℝ) 1) {x : X}
-    (hx : blockApprox p W x = 0) : blockApprox q W x = 0 := by
+    (hx : q0 p W x = 0) : q0 q W x = 0 := by
   classical
-  have hz : (∑ y ∈ fiber p (p x), blockApprox q W y) = 0 := by
-    rw [sum_fine_on_coarse p q forget href, ← card_mul_blockAverage]
-    change (fiber p (p x)).card * blockApprox p W x = 0
+  have hz : (∑ y ∈ q7 p (p x), q0 q W y) = 0 := by
+    rw [q49 p q forget href, ← q12]
+    change (q7 p (p x)).card * q0 p W x = 0
     rw [hx, mul_zero]
-  exact (sum_eq_zero_iff_of_nonneg (fun y _ => (blockAverage_mem_Icc q hW (q y)).1)).1 hz x
-    (by simp [fiber])
+  exact (sum_eq_zero_iff_of_nonneg (fun y _ => (q8 q hW (q y)).1)).1 hz x
+    (by simp [q7])
 
-theorem marked_entropy_gain (p : X → I) (q : X → J) (forget : J → I)
+theorem q47 (p : X → I) (q : X → J) (forget : J → I)
     (href : ∀ x, forget (q x) = p x) {W : X → ℝ}
     (hW : ∀ x, W x ∈ Set.Icc (0 : ℝ) 1) (marked : Finset I)
-    (hm : ∀ i ∈ marked, ((fiber p i).card : ℝ) / 4 ≤
-      ((fiber p i).filter (fun x => blockApprox q W x ≤ blockAverage p W i / 4)).card) :
-    (∑ i ∈ marked, ∑ x ∈ fiber p i, W x) / 16 ≤ blockEntropy q W - blockEntropy p W := by
+    (hm : ∀ i ∈ marked, ((q7 p i).card : ℝ) / 4 ≤
+      ((q7 p i).filter (fun x => q0 q W x ≤ q4 p W i / 4)).card) :
+    (∑ i ∈ marked, ∑ x ∈ q7 p i, W x) / 16 ≤ q9 q W - q9 p W := by
   classical
-  rw [entropy_difference p q forget href, ← Finset.sum_fiberwise univ p
-    (fun x => defect (blockApprox p W x) (blockApprox q W x)), sum_div]
-  have hnon (x : X) : 0 ≤ defect (blockApprox p W x) (blockApprox q W x) := by
-    rcases (blockAverage_mem_Icc p hW (p x)).1.eq_or_lt with hz | hp
-    · have hpz : blockApprox p W x = 0 := hz.symm
-      simp [defect, hpz, fine_zero_of_coarse_zero p q forget href hW hpz]
-    · exact defect_nonneg hp (blockAverage_mem_Icc q hW (q x)).1
+  rw [q52 p q forget href, ← Finset.sum_fiberwise univ p
+    (fun x => q27 (q0 p W x) (q0 q W x)), sum_div]
+  have hnon (x : X) : 0 ≤ q27 (q0 p W x) (q0 q W x) := by
+    rcases (q8 p hW (p x)).1.eq_or_lt with hz | hp
+    · have hpz : q0 p W x = 0 := hz.symm
+      simp [q27, hpz, q31 p q forget href hW hpz]
+    · exact q67 hp (q8 q hW (q x)).1
   calc
-    _ ≤ ∑ i ∈ marked, ∑ x ∈ fiber p i, defect (blockApprox p W x) (blockApprox q W x) := by
+    _ ≤ ∑ i ∈ marked, ∑ x ∈ q7 p i, q27 (q0 p W x) (q0 q W x) := by
       apply sum_le_sum
       intro i hi
-      let d := blockAverage p W i
-      rcases (blockAverage_mem_Icc p hW i).1.eq_or_lt with hd | hd
-      · have hz : blockAverage p W i = 0 := hd.symm
-        rw [← card_mul_blockAverage, hz, mul_zero, zero_div]
+      let d := q4 p W i
+      rcases (q8 p hW i).1.eq_or_lt with hd | hd
+      · have hz : q4 p W i = 0 := hd.symm
+        rw [← q12, hz, mul_zero, zero_div]
         exact sum_nonneg fun x _ => hnon x
-      · let s := (fiber p i).filter (fun x => blockApprox q W x ≤ d / 4)
+      · let s := (q7 p i).filter (fun x => q0 q W x ≤ d / 4)
         calc
-          _ = d / 4 * ((fiber p i).card / 4) := by
-            rw [← card_mul_blockAverage]
+          _ = d / 4 * ((q7 p i).card / 4) := by
+            rw [← q12]
             dsimp [d]
             ring
           _ ≤ d / 4 * (s.card : ℝ) :=
             mul_le_mul_of_nonneg_left (hm i hi) (by positivity)
           _ = ∑ _x ∈ s, d / 4 := by rw [sum_const, nsmul_eq_mul, mul_comm]
-          _ ≤ ∑ x ∈ s, defect (blockApprox p W x) (blockApprox q W x) := by
+          _ ≤ ∑ x ∈ s, q27 (q0 p W x) (q0 q W x) := by
             apply sum_le_sum
             intro x hx
-            have he : blockApprox p W x = d := by
+            have he : q0 p W x = d := by
               have hpx : p x = i := (mem_filter.1 (mem_filter.1 hx).1).2
-              simp [blockApprox, hpx, d]
+              simp [q0, hpx, d]
             rw [he]
-            exact defect_of_low hd (blockAverage_mem_Icc q hW (q x)).1 (mem_filter.1 hx).2
+            exact q66 hd (q8 q hW (q x)).1 (mem_filter.1 hx).2
           _ ≤ _ := sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun x _ _ => hnon x
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun i _ _ =>
       sum_nonneg fun x _ => hnon x
@@ -411,7 +411,7 @@ namespace TriangleCut
 
 variable {V : Type*} [Fintype V]
 
-theorem weighted_cut (D : V → V → ℝ) (ε : ℝ)
+theorem q69 (D : V → V → ℝ) (ε : ℝ)
     (h : ∀ s t : Finset V, |∑ x ∈ s, ∑ y ∈ t, D x y| ≤ ε)
     (f g : V → ℝ) (hf : ∀ x, f x ∈ Set.Icc (0 : ℝ) 1)
     (hg : ∀ y, g y ∈ Set.Icc (0 : ℝ) 1) :
@@ -452,19 +452,19 @@ theorem weighted_cut (D : V → V → ℝ) (ε : ℝ)
     linarith only [hneg]
   · exact upper D fun s t => (abs_le.1 (h s t)).2
 
-def triangleMass (A B C : V → V → ℝ) (s t u : Finset V) : ℝ :=
+def q3 (A B C : V → V → ℝ) (s t u : Finset V) : ℝ :=
   ∑ x ∈ s, ∑ y ∈ t, ∑ z ∈ u, A x y * B y z * C z x
 
-private theorem triangleMass_change_first
+private theorem q16
     (A A' B C : V → V → ℝ) (s t u : Finset V) (ε : ℝ)
     (hA : ∀ s' t' : Finset V, |∑ x ∈ s', ∑ y ∈ t', (A x y - A' x y)| ≤ ε)
     (hB : ∀ y z, B y z ∈ Set.Icc (0 : ℝ) 1)
     (hC : ∀ z x, C z x ∈ Set.Icc (0 : ℝ) 1) :
-    |triangleMass A B C s t u - triangleMass A' B C s t u| ≤ (u.card : ℝ) * ε := by
+    |q3 A B C s t u - q3 A' B C s t u| ≤ (u.card : ℝ) * ε := by
   classical
   have hin (z : V) :
       |∑ x ∈ s, ∑ y ∈ t, C z x * (A x y - A' x y) * B y z| ≤ ε := by
-    have hw := weighted_cut (fun x y => A x y - A' x y) ε hA
+    have hw := q69 (fun x y => A x y - A' x y) ε hA
       (fun x => if x ∈ s then C z x else 0)
       (fun y => if y ∈ t then B y z else 0)
       (fun x => by split_ifs; exact hC z x; exact ⟨le_rfl, zero_le_one⟩)
@@ -488,9 +488,9 @@ private theorem triangleMass_change_first
         apply sum_subset (subset_univ s)
         intro x _ hx
         simp [hx]
-  have heq : triangleMass A B C s t u - triangleMass A' B C s t u =
+  have heq : q3 A B C s t u - q3 A' B C s t u =
       ∑ z ∈ u, ∑ x ∈ s, ∑ y ∈ t, C z x * (A x y - A' x y) * B y z := by
-    unfold triangleMass
+    unfold q3
     simp only [← sum_sub_distrib]
     trans ∑ x ∈ s, ∑ y ∈ t, ∑ z ∈ u, C z x * (A x y - A' x y) * B y z
     · apply sum_congr rfl
@@ -512,9 +512,9 @@ private theorem triangleMass_change_first
     _ = _ := by simp
 
 omit [Fintype V] in
-private theorem triangleMass_rotate (A B C : V → V → ℝ) (s t u : Finset V) :
-    triangleMass A B C s t u = triangleMass B C A t u s := by
-  unfold triangleMass
+private theorem q10 (A B C : V → V → ℝ) (s t u : Finset V) :
+    q3 A B C s t u = q3 B C A t u s := by
+  unfold q3
   rw [sum_comm]
   apply sum_congr rfl
   intro y _
@@ -525,7 +525,7 @@ private theorem triangleMass_rotate (A B C : V → V → ℝ) (s t u : Finset V)
   intro x _
   ring
 
-theorem triangleMass_change
+theorem q44
     (A A' B B' C C' : V → V → ℝ) (s t u : Finset V) (ε : ℝ)
     (hA : ∀ s' t' : Finset V, |∑ x ∈ s', ∑ y ∈ t', (A x y - A' x y)| ≤ ε)
     (hB : ∀ s' t' : Finset V, |∑ x ∈ s', ∑ y ∈ t', (B x y - B' x y)| ≤ ε)
@@ -533,27 +533,27 @@ theorem triangleMass_change
     (hA' : ∀ x y, A' x y ∈ Set.Icc (0 : ℝ) 1)
     (hBin : ∀ x y, B x y ∈ Set.Icc (0 : ℝ) 1) (hB' : ∀ x y, B' x y ∈ Set.Icc (0 : ℝ) 1)
     (hCin : ∀ x y, C x y ∈ Set.Icc (0 : ℝ) 1) :
-    |triangleMass A B C s t u - triangleMass A' B' C' s t u| ≤
+    |q3 A B C s t u - q3 A' B' C' s t u| ≤
       ((s.card + t.card + u.card : ℕ) : ℝ) * ε := by
-  have h₁ := triangleMass_change_first A A' B C s t u ε hA hBin hCin
-  have h₂ := triangleMass_change_first B B' C A' t u s ε hB hCin hA'
-  have h₃ := triangleMass_change_first C C' A' B' u s t ε hC hA' hB'
-  rw [← triangleMass_rotate A' B C, ← triangleMass_rotate A' B' C] at h₂
-  rw [← triangleMass_rotate B' C A', ← triangleMass_rotate B' C' A',
-    ← triangleMass_rotate A' B' C, ← triangleMass_rotate A' B' C'] at h₃
-  have heq : triangleMass A B C s t u - triangleMass A' B' C' s t u =
-    (triangleMass A B C s t u - triangleMass A' B C s t u) +
-      (triangleMass A' B C s t u - triangleMass A' B' C s t u) +
-      (triangleMass A' B' C s t u - triangleMass A' B' C' s t u) := by ring
+  have h₁ := q16 A A' B C s t u ε hA hBin hCin
+  have h₂ := q16 B B' C A' t u s ε hB hCin hA'
+  have h₃ := q16 C C' A' B' u s t ε hC hA' hB'
+  rw [← q10 A' B C, ← q10 A' B' C] at h₂
+  rw [← q10 B' C A', ← q10 B' C' A',
+    ← q10 A' B' C, ← q10 A' B' C'] at h₃
+  have heq : q3 A B C s t u - q3 A' B' C' s t u =
+    (q3 A B C s t u - q3 A' B C s t u) +
+      (q3 A' B C s t u - q3 A' B' C s t u) +
+      (q3 A' B' C s t u - q3 A' B' C' s t u) := by ring
   rw [heq]
   push_cast
   have htriangle := abs_add_le
-    (triangleMass A B C s t u - triangleMass A' B C s t u +
-      (triangleMass A' B C s t u - triangleMass A' B' C s t u))
-    (triangleMass A' B' C s t u - triangleMass A' B' C' s t u)
+    (q3 A B C s t u - q3 A' B C s t u +
+      (q3 A' B C s t u - q3 A' B' C s t u))
+    (q3 A' B' C s t u - q3 A' B' C' s t u)
   have htriangle' := abs_add_le
-    (triangleMass A B C s t u - triangleMass A' B C s t u)
-    (triangleMass A' B C s t u - triangleMass A' B' C s t u)
+    (q3 A B C s t u - q3 A' B C s t u)
+    (q3 A' B C s t u - q3 A' B' C s t u)
   nlinarith only [h₁, h₂, h₃, htriangle, htriangle']
 
 end TriangleCut
@@ -564,28 +564,28 @@ namespace TriangleCut
 
 variable {V : Type*} [Fintype V]
 
-noncomputable def lowCount (A : V → V → ℝ) (s t : Finset V) (α : ℝ) : ℕ := by
+noncomputable def q19 (A : V → V → ℝ) (s t : Finset V) (α : ℝ) : ℕ := by
   classical
   exact ((s ×ˢ t).filter fun xy => A xy.1 xy.2 ≤ α).card
 
 omit [Fintype V] in
-private theorem low_sum (A : V → V → ℝ) (s t : Finset V) (α : ℝ) :
+private theorem q70 (A : V → V → ℝ) (s t : Finset V) (α : ℝ) :
     (∑ x ∈ s, ∑ y ∈ t, if A x y ≤ α then (1 : ℝ) else 0) =
-      (lowCount A s t α : ℝ) := by
+      (q19 A s t α : ℝ) := by
   classical
-  rw [lowCount, card_eq_sum_ones, Nat.cast_sum]
+  rw [q19, card_eq_sum_ones, Nat.cast_sum]
   simp only [Nat.cast_one, sum_filter]
   rw [sum_product]
 
 omit [Fintype V] in
-theorem some_low_pair (A B C : V → V → ℝ) (s t u : Finset V) {α : ℝ}
+theorem q65 (A B C : V → V → ℝ) (s t u : Finset V) {α : ℝ}
     (hα : 0 < α) (hs : s.Nonempty) (ht : t.Nonempty) (hu : u.Nonempty)
     (hA : ∀ x y, 0 ≤ A x y) (hB : ∀ y z, 0 ≤ B y z) (hC : ∀ z x, 0 ≤ C z x)
-    (hmass : triangleMass A B C s t u <
+    (hmass : q3 A B C s t u <
       α^3 * ((s.card : ℝ) * t.card * u.card) / 4) :
-    (s.card : ℝ) * t.card / 4 ≤ (lowCount A s t α : ℝ) ∨
-      (t.card : ℝ) * u.card / 4 ≤ (lowCount B t u α : ℝ) ∨
-      (u.card : ℝ) * s.card / 4 ≤ (lowCount C u s α : ℝ) := by
+    (s.card : ℝ) * t.card / 4 ≤ (q19 A s t α : ℝ) ∨
+      (t.card : ℝ) * u.card / 4 ≤ (q19 B t u α : ℝ) ∨
+      (u.card : ℝ) * s.card / 4 ≤ (q19 C u s α : ℝ) := by
   classical
   by_contra! no
   let bad (w : ℝ) : ℝ := if w ≤ α then 1 else 0
@@ -620,33 +620,33 @@ theorem some_low_pair (A B C : V → V → ℝ) (s t u : Finset V) {α : ℝ}
           (A x y * B y z * C z x + α^3 * (bad (A x y) + bad (B y z) + bad (C z x))) :=
     sum_le_sum fun x _ => sum_le_sum fun y _ => sum_le_sum fun z _ => hpoint x y z
   let N := (s.card : ℝ) * t.card * u.card
-  let K₁ := (lowCount A s t α : ℝ) * u.card
-  let K₂ := (lowCount B t u α : ℝ) * s.card
-  let K₃ := (lowCount C u s α : ℝ) * t.card
+  let K₁ := (q19 A s t α : ℝ) * u.card
+  let K₂ := (q19 B t u α : ℝ) * s.card
+  let K₃ := (q19 C u s α : ℝ) * t.card
   have hK₁ : (∑ x ∈ s, ∑ y ∈ t, ∑ _z ∈ u, bad (A x y)) = K₁ := by
     simp only [sum_const, nsmul_eq_mul, ← mul_sum, K₁]
-    rw [show (∑ x ∈ s, ∑ y ∈ t, bad (A x y)) = (lowCount A s t α : ℝ) from low_sum A s t α]
+    rw [show (∑ x ∈ s, ∑ y ∈ t, bad (A x y)) = (q19 A s t α : ℝ) from q70 A s t α]
     ring
   have hK₂ : (∑ _x ∈ s, ∑ y ∈ t, ∑ z ∈ u, bad (B y z)) = K₂ := by
     rw [sum_const, nsmul_eq_mul]
     change (s.card : ℝ) * (∑ y ∈ t, ∑ z ∈ u, if B y z ≤ α then 1 else 0) = K₂
-    rw [low_sum]
+    rw [q70]
     dsimp [K₂]
     ring
   have hK₃ : (∑ x ∈ s, ∑ _y ∈ t, ∑ z ∈ u, bad (C z x)) = K₃ := by
     simp only [sum_const, nsmul_eq_mul, ← mul_sum]
     rw [sum_comm, show (∑ z ∈ u, ∑ x ∈ s, bad (C z x)) =
-      (lowCount C u s α : ℝ) from low_sum C u s α]
+      (q19 C u s α : ℝ) from q70 C u s α]
     dsimp [K₃]
     ring
   have hleft : (∑ _x ∈ s, ∑ _y ∈ t, ∑ _z ∈ u, α^3) = α^3 * N := by
     simp only [sum_const, nsmul_eq_mul, N]
     ring
-  have hmain : α^3 * N ≤ triangleMass A B C s t u + α^3 * (K₁ + K₂ + K₃) := by
+  have hmain : α^3 * N ≤ q3 A B C s t u + α^3 * (K₁ + K₂ + K₃) := by
     rw [hleft] at hall
     simp only [sum_add_distrib, mul_add, ← mul_sum] at hall
     rw [hK₁, hK₂, hK₃] at hall
-    unfold triangleMass
+    unfold q3
     calc
       _ ≤ _ := hall
       _ = _ := by ring
@@ -664,7 +664,7 @@ theorem some_low_pair (A B C : V → V → ℝ) (s t u : Finset V) {α : ℝ}
     linarith only [h]
   have hbad_lt : α^3 * (K₁ + K₂ + K₃) < α^3 * (3 * N / 4) :=
     mul_lt_mul_of_pos_left (by linarith only [hn₁, hn₂, hn₃]) (pow_pos hα 3)
-  change triangleMass A B C s t u < α^3 * N / 4 at hmass
+  change q3 A B C s t u < α^3 * N / 4 at hmass
   linarith only [hmain, hmass, hbad_lt]
 
 end TriangleCut
@@ -674,21 +674,21 @@ namespace TriangleRemovalCounting
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
-def orderedEdges : Finset (V × V) :=
+def q6 : Finset (V × V) :=
   univ.filter fun xy => G.Adj xy.1 xy.2
 
-def orderedTriangles : Finset (V × V × V) :=
+def q5 : Finset (V × V × V) :=
   univ.filter fun xyz =>
     G.Adj xyz.1 xyz.2.1 ∧ G.Adj xyz.2.1 xyz.2.2 ∧ G.Adj xyz.2.2 xyz.1
 
-def firstEdge (xyz : V × V × V) : V × V := (xyz.1, xyz.2.1)
+def q20 (xyz : V × V × V) : V × V := (xyz.1, xyz.2.1)
 
-def nextEdge (xyz : V × V × V) : V × V := (xyz.2.1, xyz.2.2)
+def q41 (xyz : V × V × V) : V × V := (xyz.2.1, xyz.2.2)
 
-def lastEdge (xyz : V × V × V) : V × V := (xyz.2.2, xyz.1)
+def q53 (xyz : V × V × V) : V × V := (xyz.2.2, xyz.1)
 
 omit [Fintype V] [DecidableRel G.Adj] in
-private theorem adj_unique_common (hG : G.LocallyLinear)
+private theorem q30 (hG : G.LocallyLinear)
     {x y : V} (hxy : G.Adj x y) : ∃! z, G.Adj y z ∧ G.Adj z x := by
   obtain ⟨s, hs, hx, hy⟩ := hG.2 hxy
   have hlt : ({x, y} : Finset V).card < s.card := by
@@ -713,24 +713,24 @@ private theorem adj_unique_common (hG : G.LocallyLinear)
   have hmem : w ∈ ({x, y, z} : Finset V) := hcl ▸ (by simp : w ∈ ({x, y, w} : Finset V))
   simpa [hw.2.ne, hw.1.ne.symm] using hmem
 
-theorem card_triangles_filtered (hG : G.LocallyLinear)
+theorem q17 (hG : G.LocallyLinear)
     (P : V × V → Prop) [DecidablePred P] :
-    ((orderedTriangles G).filter (fun xyz => P (firstEdge xyz))).card =
-      ((orderedEdges G).filter P).card := by
+    ((q5 G).filter (fun xyz => P (q20 xyz))).card =
+      ((q6 G).filter P).card := by
   classical
-  let triangles := (orderedTriangles G).filter (fun xyz => P (firstEdge xyz))
-  let edges := (orderedEdges G).filter P
-  have hil : Set.InjOn firstEdge (triangles : Set (V × V × V)) := by
+  let triangles := (q5 G).filter (fun xyz => P (q20 xyz))
+  let edges := (q6 G).filter P
+  have hil : Set.InjOn q20 (triangles : Set (V × V × V)) := by
     rintro ⟨a, b, c⟩ hc ⟨x, y, z⟩ hz he
     change (a, b) = (x, y) at he
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
-    simp only [triangles, mem_coe, mem_filter, orderedTriangles, mem_univ, true_and] at hc hz
-    obtain ⟨w, hw, hu⟩ := adj_unique_common G hG hc.1.1
+    simp only [triangles, mem_coe, mem_filter, q5, mem_univ, true_and] at hc hz
+    obtain ⟨w, hw, hu⟩ := q30 G hG hc.1.1
     rw [hu c hc.1.2, hu z hz.1.2]
-  have hi : triangles.image firstEdge = edges := by
+  have hi : triangles.image q20 = edges := by
     ext e
     obtain ⟨a, b⟩ := e
-    simp only [edges, mem_filter, orderedEdges, mem_univ, true_and]
+    simp only [edges, mem_filter, q6, mem_univ, true_and]
     constructor
     · intro h
       obtain ⟨⟨x, y, z⟩, hz, he⟩ := mem_image.1 h
@@ -739,25 +739,25 @@ theorem card_triangles_filtered (hG : G.LocallyLinear)
       have hmem := Finset.mem_filter.1 hz
       exact ⟨(Finset.mem_filter.1 hmem.1).2.1, hmem.2⟩
     · intro h
-      obtain ⟨z, hz, _⟩ := adj_unique_common G hG h.1
+      obtain ⟨z, hz, _⟩ := q30 G hG h.1
       apply mem_image.2
       refine ⟨(a, b, z), ?_, rfl⟩
       exact Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨mem_univ _, h.1, hz.1, hz.2⟩, h.2⟩
   change triangles.card = edges.card
   rw [← hi, card_image_of_injOn hil]
 
-private def rotate : (V × V × V) ≃ (V × V × V) where
+private def q50 : (V × V × V) ≃ (V × V × V) where
   toFun t := (t.2.1, t.2.2, t.1)
   invFun t := (t.2.2, t.1, t.2.1)
   left_inv := fun ⟨_, _, _⟩ => rfl
   right_inv := fun ⟨_, _, _⟩ => rfl
 
 omit [DecidableEq V] in
-private theorem card_rotate (P : V × V × V → Prop) [DecidablePred P] :
-    ((orderedTriangles G).filter (P ∘ rotate)).card = ((orderedTriangles G).filter P).card := by
+private theorem q58 (P : V × V × V → Prop) [DecidablePred P] :
+    ((q5 G).filter (P ∘ q50)).card = ((q5 G).filter P).card := by
   classical
-  let s := (orderedTriangles G).filter (P ∘ rotate)
-  have hh : s.map rotate.toEmbedding = (orderedTriangles G).filter P := by
+  let s := (q5 G).filter (P ∘ q50)
+  have hh : s.map q50.toEmbedding = (q5 G).filter P := by
     ext t
     constructor
     · intro ht
@@ -769,31 +769,31 @@ private theorem card_rotate (P : V × V × V → Prop) [DecidablePred P] :
     · intro ht
       obtain ⟨ht, hp⟩ := mem_filter.1 ht
       have h := (mem_filter.1 ht).2
-      refine mem_map.2 ⟨rotate.symm t, mem_filter.2 ⟨mem_filter.2
-        ⟨mem_univ _, h.2.2, h.1, h.2.1⟩, ?_⟩, rotate.apply_symm_apply t⟩
-      change P (rotate (rotate.symm t))
+      refine mem_map.2 ⟨q50.symm t, mem_filter.2 ⟨mem_filter.2
+        ⟨mem_univ _, h.2.2, h.1, h.2.1⟩, ?_⟩, q50.apply_symm_apply t⟩
+      change P (q50 (q50.symm t))
       simpa only [Equiv.apply_symm_apply] using hp
   change s.card = _
   rw [← hh, card_map]
 
-theorem triangles_edge_cover (hG : G.LocallyLinear) (P : V × V → Prop) [DecidablePred P]
-    (hcover : ∀ t ∈ orderedTriangles G, P (firstEdge t) ∨ P (nextEdge t) ∨ P (lastEdge t)) :
-    (orderedEdges G).card ≤ 3 * ((orderedEdges G).filter P).card := by
+theorem q39 (hG : G.LocallyLinear) (P : V × V → Prop) [DecidablePred P]
+    (hcover : ∀ t ∈ q5 G, P (q20 t) ∨ P (q41 t) ∨ P (q53 t)) :
+    (q6 G).card ≤ 3 * ((q6 G).filter P).card := by
   classical
-  let ts := orderedTriangles G
-  let f₁ := ts.filter (P ∘ firstEdge)
-  let f₂ := ts.filter (P ∘ nextEdge)
-  let f₃ := ts.filter (P ∘ lastEdge)
+  let ts := q5 G
+  let f₁ := ts.filter (P ∘ q20)
+  let f₂ := ts.filter (P ∘ q41)
+  let f₃ := ts.filter (P ∘ q53)
   have ht : ts ⊆ f₁ ∪ (f₂ ∪ f₃) := by
     intro x hx
     simpa [f₁, f₂, f₃, hx] using hcover x hx
   have hcard := (card_le_card ht).trans
     ((card_union_le f₁ (f₂ ∪ f₃)).trans (Nat.add_le_add_left (card_union_le f₂ f₃) _))
-  have h₁ : f₁.card = ((orderedEdges G).filter P).card := card_triangles_filtered G hG P
-  have h₂ : f₂.card = f₁.card := card_rotate G (P ∘ firstEdge)
-  have h₃ : f₃.card = f₂.card := card_rotate G (P ∘ nextEdge)
-  have hall : ts.card = (orderedEdges G).card := by
-    simpa using card_triangles_filtered G hG (fun _ => True)
+  have h₁ : f₁.card = ((q6 G).filter P).card := q17 G hG P
+  have h₂ : f₂.card = f₁.card := q58 G (P ∘ q20)
+  have h₃ : f₃.card = f₂.card := q58 G (P ∘ q41)
+  have hall : ts.card = (q6 G).card := by
+    simpa using q17 G hG (fun _ => True)
   rw [h₃, h₂, h₁, hall] at hcard
   omega
 
@@ -806,39 +806,39 @@ section GraphCounting
 
 variable {X I : Type*} [Fintype X] [Fintype I]
 
-private theorem sum_marked_fibers [DecidableEq I] (p : X → I) (W : X → ℝ) (marked : Finset I) :
-    (∑ i ∈ marked, ∑ x ∈ fiber p i, W x) =
+private theorem q22 [DecidableEq I] (p : X → I) (W : X → ℝ) (marked : Finset I) :
+    (∑ i ∈ marked, ∑ x ∈ q7 p i, W x) =
       ∑ x ∈ (univ : Finset X).filter (fun x => p x ∈ marked), W x := by
   classical
   rw [sum_filter, ← sum_fiberwise univ p (fun x => if p x ∈ marked then W x else 0)]
   calc
-    _ = ∑ i, if i ∈ marked then ∑ x ∈ fiber p i, W x else 0 := by
+    _ = ∑ i, if i ∈ marked then ∑ x ∈ q7 p i, W x else 0 := by
       rw [← sum_filter]
       simp
     _ = _ := by
       apply sum_congr rfl
       intro i _
-      have hf : (univ.filter (fun x => p x = i)) = fiber p i := by
+      have hf : (univ.filter (fun x => p x = i)) = q7 p i := by
         ext x
-        simp [fiber]
+        simp [q7]
       rw [hf]
       by_cases hi : i ∈ marked
       · rw [if_pos hi]
         apply sum_congr rfl
         intro x hx
-        have hpx : p x = i := by simpa [fiber] using hx
+        have hpx : p x = i := by simpa [q7] using hx
         simp [hpx, hi]
       · rw [if_neg hi]
         symm
         apply sum_eq_zero
         intro x hx
-        have hpx : p x = i := by simpa [fiber] using hx
+        have hpx : p x = i := by simpa [q7] using hx
         simp [hpx, hi]
 
-private theorem sum_fiber_cards (p : X → I) :
-    (∑ i : I, ((fiber p i).card : ℝ)) = Fintype.card X := by
+private theorem q59 (p : X → I) :
+    (∑ i : I, ((q7 p i).card : ℝ)) = Fintype.card X := by
   classical
-  simp only [fiber, card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
+  simp only [q7, card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   rw [sum_fiberwise _ p]
   simp
 
@@ -849,67 +849,67 @@ section Graph
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
-def adjacencyWeight (xy : V × V) : ℝ := if G.Adj xy.1 xy.2 then 1 else 0
+def q1 (xy : V × V) : ℝ := if G.Adj xy.1 xy.2 then 1 else 0
 
 omit [Fintype V] [DecidableEq V] in
-theorem adjacencyWeight_Icc (xy : V × V) : adjacencyWeight G xy ∈ Set.Icc (0 : ℝ) 1 := by
-  unfold adjacencyWeight
+theorem q15 (xy : V × V) : q1 G xy ∈ Set.Icc (0 : ℝ) 1 := by
+  unfold q1
   split_ifs <;> norm_num
 
 omit [DecidableEq V] in
-private theorem filter_edges_as_sum (P : V × V → Prop) [DecidablePred P] :
-    (((orderedEdges G).filter P).card : ℝ) =
-      ∑ xy ∈ (univ : Finset (V × V)).filter P, adjacencyWeight G xy := by
-  rw [orderedEdges, filter_filter, card_eq_sum_ones, Nat.cast_sum]
-  simp only [Nat.cast_one, adjacencyWeight, ← sum_filter, filter_filter, and_comm]
+private theorem q21 (P : V × V → Prop) [DecidablePred P] :
+    (((q6 G).filter P).card : ℝ) =
+      ∑ xy ∈ (univ : Finset (V × V)).filter P, q1 G xy := by
+  rw [q6, filter_filter, card_eq_sum_ones, Nat.cast_sum]
+  simp only [Nat.cast_one, q1, ← sum_filter, filter_filter, and_comm]
 
-private theorem triangle_mass_count (s t u : Finset V) :
-    triangleMass (fun x y => adjacencyWeight G (x, y))
-      (fun x y => adjacencyWeight G (x, y)) (fun x y => adjacencyWeight G (x, y)) s t u =
-      (((orderedTriangles G).filter
+private theorem q43 (s t u : Finset V) :
+    q3 (fun x y => q1 G (x, y))
+      (fun x y => q1 G (x, y)) (fun x y => q1 G (x, y)) s t u =
+      (((q5 G).filter
         (fun xyz => xyz.1 ∈ s ∧ xyz.2.1 ∈ t ∧ xyz.2.2 ∈ u)).card : ℝ) := by
   have hf :
-      (orderedTriangles G).filter (fun xyz => xyz.1 ∈ s ∧ xyz.2.1 ∈ t ∧ xyz.2.2 ∈ u) =
+      (q5 G).filter (fun xyz => xyz.1 ∈ s ∧ xyz.2.1 ∈ t ∧ xyz.2.2 ∈ u) =
       (s ×ˢ (t ×ˢ u)).filter (fun xyz => G.Adj xyz.1 xyz.2.1 ∧
         G.Adj xyz.2.1 xyz.2.2 ∧ G.Adj xyz.2.2 xyz.1) := by
     ext xyz
-    simp only [orderedTriangles, mem_filter, mem_univ, true_and, mem_product, and_comm]
+    simp only [q5, mem_filter, mem_univ, true_and, mem_product, and_comm]
   rw [hf, card_eq_sum_ones, Nat.cast_sum]
   simp only [Nat.cast_one, sum_filter, sum_product]
-  unfold triangleMass
+  unfold q3
   refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => sum_congr rfl fun z _ => ?_
-  unfold adjacencyWeight
+  unfold q1
   by_cases hxy : G.Adj x y <;> by_cases hyz : G.Adj y z <;> by_cases hzx : G.Adj z x <;>
     simp [hxy, hyz, hzx]
 
-theorem triangle_mass_le_sq (hG : G.LocallyLinear) (s t u : Finset V) :
-    triangleMass (fun x y => adjacencyWeight G (x, y))
-      (fun x y => adjacencyWeight G (x, y)) (fun x y => adjacencyWeight G (x, y)) s t u ≤
+theorem q42 (hG : G.LocallyLinear) (s t u : Finset V) :
+    q3 (fun x y => q1 G (x, y))
+      (fun x y => q1 G (x, y)) (fun x y => q1 G (x, y)) s t u ≤
       (Fintype.card V : ℝ)^2 := by
-  rw [triangle_mass_count]
-  have htotal : (orderedTriangles G).card = (orderedEdges G).card := by
-    simpa using card_triangles_filtered G hG (fun _ => True)
-  have hcard := (card_filter_le (s := orderedTriangles G)
+  rw [q43]
+  have htotal : (q5 G).card = (q6 G).card := by
+    simpa using q17 G hG (fun _ => True)
+  have hcard := (card_filter_le (s := q5 G)
     (p := fun xyz => xyz.1 ∈ s ∧ xyz.2.1 ∈ t ∧ xyz.2.2 ∈ u))
-  have hE : (orderedEdges G).card ≤ Fintype.card V * Fintype.card V := by
-    simpa only [Fintype.card_prod] using card_le_univ (orderedEdges G)
+  have hE : (q6 G).card ≤ Fintype.card V * Fintype.card V := by
+    simpa only [Fintype.card_prod] using card_le_univ (q6 G)
   rw [pow_two, ← Nat.cast_mul]
   exact Nat.cast_le.2 (hcard.trans (htotal.le.trans hE))
 
 omit [DecidableEq V] in
-private theorem fiber_pairLabel {k : ℕ} (p : V → Fin k) (i j : Fin k) :
-    fiber (pairLabel p) (i, j) = fiber p i ×ˢ fiber p j := by
+private theorem q61 {k : ℕ} (p : V → Fin k) (i j : Fin k) :
+    q7 (q2 p) (i, j) = q7 p i ×ˢ q7 p j := by
   classical
   ext x
-  simp [fiber, pairLabel]
+  simp [q7, q2]
 
 omit [DecidableEq V] in
-private theorem small_vertices_card_le {k : ℕ} (p : V → Fin k) (τ : ℝ) (hτ : 0 ≤ τ) :
-    (((univ : Finset V).filter (fun x => ((fiber p (p x)).card : ℝ) < τ)).card : ℝ) ≤
+private theorem q38 {k : ℕ} (p : V → Fin k) (τ : ℝ) (hτ : 0 ≤ τ) :
+    (((univ : Finset V).filter (fun x => ((q7 p (p x)).card : ℝ) < τ)).card : ℝ) ≤
       (k : ℝ) * τ := by
   classical
-  let marked : Finset (Fin k) := univ.filter (fun i => ((fiber p i).card : ℝ) < τ)
-  have heq := sum_marked_fibers p (fun _ => (1 : ℝ)) marked
+  let marked : Finset (Fin k) := univ.filter (fun i => ((q7 p i).card : ℝ) < τ)
+  have heq := q22 p (fun _ => (1 : ℝ)) marked
   simp only [sum_const, nsmul_eq_mul, mul_one, marked, mem_filter, mem_univ, true_and] at heq
   rw [← heq]
   calc
@@ -919,28 +919,28 @@ private theorem small_vertices_card_le {k : ℕ} (p : V → Fin k) (τ : ℝ) (h
       ((card_le_univ marked).trans_eq (Fintype.card_fin k))) hτ
 
 omit [DecidableEq V] in
-private theorem sparse_edges_card_le {k : ℕ} (p : V → Fin k) (α : ℝ) (hα : 0 ≤ α) :
-    (((orderedEdges G).filter (fun xy =>
-      blockAverage (pairLabel p) (adjacencyWeight G) (pairLabel p xy) < α)).card : ℝ) ≤
+private theorem q40 {k : ℕ} (p : V → Fin k) (α : ℝ) (hα : 0 ≤ α) :
+    (((q6 G).filter (fun xy =>
+      q4 (q2 p) (q1 G) (q2 p xy) < α)).card : ℝ) ≤
       α * (Fintype.card V : ℝ)^2 := by
   classical
   let marked := (univ : Finset (Fin k × Fin k)).filter
-    (fun i => blockAverage (pairLabel p) (adjacencyWeight G) i < α)
-  rw [filter_edges_as_sum]
-  have heq := sum_marked_fibers (pairLabel p) (adjacencyWeight G) marked
+    (fun i => q4 (q2 p) (q1 G) i < α)
+  rw [q21]
+  have heq := q22 (q2 p) (q1 G) marked
   simp only [marked, mem_filter, mem_univ, true_and] at heq
   rw [← heq]
-  change (∑ i ∈ marked, ∑ xy ∈ fiber (pairLabel p) i, adjacencyWeight G xy) ≤ _
+  change (∑ i ∈ marked, ∑ xy ∈ q7 (q2 p) i, q1 G xy) ≤ _
   calc
-    _ ≤ ∑ i ∈ marked, α * ((fiber (pairLabel p) i).card : ℝ) := by
+    _ ≤ ∑ i ∈ marked, α * ((q7 (q2 p) i).card : ℝ) := by
       apply sum_le_sum
       intro i hi
-      rw [← card_mul_blockAverage, mul_comm]
+      rw [← q12, mul_comm]
       have hd := (mem_filter.1 hi).2.le
       exact mul_le_mul_of_nonneg_right hd (Nat.cast_nonneg _)
-    _ ≤ ∑ i : Fin k × Fin k, α * ((fiber (pairLabel p) i).card : ℝ) :=
+    _ ≤ ∑ i : Fin k × Fin k, α * ((q7 (q2 p) i).card : ℝ) :=
       sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => by positivity
-    _ = _ := by rw [← mul_sum, sum_fiber_cards, Fintype.card_prod, Nat.cast_mul, pow_two]
+    _ = _ := by rw [← mul_sum, q59, Fintype.card_prod, Nat.cast_mul, pow_two]
 
 end Graph
 
@@ -955,41 +955,41 @@ section Refinement
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
-noncomputable def separatedPairs {k l : ℕ} (p : V → Fin k) (q : V → Fin l)
+noncomputable def q18 {k l : ℕ} (p : V → Fin k) (q : V → Fin l)
     (W : V × V → ℝ) : Finset (Fin k × Fin k) :=
-  univ.filter (fun i => ((fiber (pairLabel p) i).card : ℝ) / 4 ≤
-    ((fiber (pairLabel p) i).filter
-      (fun x => blockApprox (pairLabel q) W x ≤ blockAverage (pairLabel p) W i / 4)).card)
+  univ.filter (fun i => ((q7 (q2 p) i).card : ℝ) / 4 ≤
+    ((q7 (q2 p) i).filter
+      (fun x => q0 (q2 q) W x ≤ q4 (q2 p) W i / 4)).card)
 
-private theorem coarse_triple_separated (hG : G.LocallyLinear)
+private theorem q36 (hG : G.LocallyLinear)
     {k l : ℕ} (p : V → Fin k) (q : V → Fin l) {α θ : ℝ} (hα : 0 < α) (hθ : 0 < θ)
-    (hreg : CutRegular q (adjacencyWeight G) (α^3 * θ^3 / 24))
+    (hreg : q25 q (q1 G) (α^3 * θ^3 / 24))
     (hN : 8 / (α^3 * θ^3) < (Fintype.card V : ℝ)) (i j r : Fin k)
-    (hi : θ * Fintype.card V ≤ ((fiber p i).card : ℝ))
-    (hj : θ * Fintype.card V ≤ ((fiber p j).card : ℝ))
-    (hr : θ * Fintype.card V ≤ ((fiber p r).card : ℝ))
-    (hij : 4 * α ≤ blockAverage (pairLabel p) (adjacencyWeight G) (i, j))
-    (hjr : 4 * α ≤ blockAverage (pairLabel p) (adjacencyWeight G) (j, r))
-    (hri : 4 * α ≤ blockAverage (pairLabel p) (adjacencyWeight G) (r, i)) :
-    (i, j) ∈ separatedPairs p q (adjacencyWeight G) ∨
-      (j, r) ∈ separatedPairs p q (adjacencyWeight G) ∨
-      (r, i) ∈ separatedPairs p q (adjacencyWeight G) := by
+    (hi : θ * Fintype.card V ≤ ((q7 p i).card : ℝ))
+    (hj : θ * Fintype.card V ≤ ((q7 p j).card : ℝ))
+    (hr : θ * Fintype.card V ≤ ((q7 p r).card : ℝ))
+    (hij : 4 * α ≤ q4 (q2 p) (q1 G) (i, j))
+    (hjr : 4 * α ≤ q4 (q2 p) (q1 G) (j, r))
+    (hri : 4 * α ≤ q4 (q2 p) (q1 G) (r, i)) :
+    (i, j) ∈ q18 p q (q1 G) ∨
+      (j, r) ∈ q18 p q (q1 G) ∨
+      (r, i) ∈ q18 p q (q1 G) := by
   classical
   let N : ℝ := Fintype.card V
-  let W (x y : V) : ℝ := adjacencyWeight G (x, y)
-  let Q (x y : V) : ℝ := cutApprox q (adjacencyWeight G) x y
-  let s := fiber p i
-  let t := fiber p j
-  let u := fiber p r
+  let W (x y : V) : ℝ := q1 G (x, y)
+  let Q (x y : V) : ℝ := q35 q (q1 G) x y
+  let s := q7 p i
+  let t := q7 p j
+  let u := q7 p r
   have hNpos : 0 < N := (by positivity : (0 : ℝ) ≤ 8 / (α^3 * θ^3)).trans_lt hN
   have hvol : θ^3 * N^3 ≤ (s.card : ℝ) * t.card * u.card := by
     rw [← mul_pow, pow_succ, pow_two]
     exact mul_le_mul (mul_le_mul hi hj (mul_nonneg hθ.le hNpos.le) (Nat.cast_nonneg _))
       hr (mul_nonneg hθ.le hNpos.le) (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
   have hQ (x y) : Q x y ∈ Set.Icc (0 : ℝ) 1 :=
-    blockAverage_mem_Icc (pairLabel q) (adjacencyWeight_Icc G) (q x, q y)
-  have hW (x y) : W x y ∈ Set.Icc (0 : ℝ) 1 := adjacencyWeight_Icc G (x, y)
-  have hdiff := triangleMass_change W Q W Q W Q s t u _ hreg hreg hreg hQ hW hQ hW
+    q8 (q2 q) (q15 G) (q x, q y)
+  have hW (x y) : W x y ∈ Set.Icc (0 : ℝ) 1 := q15 G (x, y)
+  have hdiff := q44 W Q W Q W Q s t u _ hreg hreg hreg hQ hW hQ hW
   have hsizes : ((s.card + t.card + u.card : ℕ) : ℝ) ≤ 3 * N := by
     have hs : (s.card : ℝ) ≤ Fintype.card V := Nat.cast_le.2 (card_le_univ s)
     have ht : (t.card : ℝ) ≤ Fintype.card V := Nat.cast_le.2 (card_le_univ t)
@@ -1003,40 +1003,40 @@ private theorem coarse_triple_separated (hG : G.LocallyLinear)
       _ ≤ (3 * N) * (α^3 * θ^3 / 24 * N^2) :=
         mul_le_mul_of_nonneg_right hsizes (by positivity)
       _ = _ := by ring
-  have hmass : triangleMass Q Q Q s t u ≤ N^2 + α^3 * θ^3 * N^3 / 8 := by
+  have hmass : q3 Q Q Q s t u ≤ N^2 + α^3 * θ^3 * N^3 / 8 := by
     have h := (abs_le.1 hdiff).1
-    have htriangle := triangle_mass_le_sq G hG s t u
+    have htriangle := q42 G hG s t u
     change -(((s.card + t.card + u.card : ℕ) : ℝ) * (α^3 * θ^3 / 24 * N^2)) ≤
-      triangleMass W W W s t u - triangleMass Q Q Q s t u at h
-    change triangleMass W W W s t u ≤ N^2 at htriangle
+      q3 W W W s t u - q3 Q Q Q s t u at h
+    change q3 W W W s t u ≤ N^2 at htriangle
     linarith only [h, htriangle, hb]
   have hcutoff : N^2 < α^3 * θ^3 * N^3 / 8 := by
     have h₁ := (div_lt_iff₀ (by positivity : 0 < α^3 * θ^3)).1 hN
     have h₂ := mul_lt_mul_of_pos_right h₁ (show 0 < N^2 by positivity)
     linarith only [h₂]
-  have hm : triangleMass Q Q Q s t u < α^3 * ((s.card : ℝ) * t.card * u.card) / 4 := by
+  have hm : q3 Q Q Q s t u < α^3 * ((s.card : ℝ) * t.card * u.card) / 4 := by
     have h := mul_le_mul_of_nonneg_left hvol (show 0 ≤ α^3 by positivity)
     linarith only [hcutoff, hmass, h]
-  have cell_nonempty {a : Fin k} (ha : θ * N ≤ ((fiber p a).card : ℝ)) :
-      (fiber p a).Nonempty :=
+  have cell_nonempty {a : Fin k} (ha : θ * N ≤ ((q7 p a).card : ℝ)) :
+      (q7 p a).Nonempty :=
     card_pos.1 (Nat.cast_pos.1 ((mul_pos hθ hNpos).trans_le ha))
-  have hlow := some_low_pair Q Q Q s t u hα (cell_nonempty hi) (cell_nonempty hj)
+  have hlow := q65 Q Q Q s t u hα (cell_nonempty hi) (cell_nonempty hj)
     (cell_nonempty hr) (fun x y => (hQ x y).1) (fun x y => (hQ x y).1)
     (fun x y => (hQ x y).1) hm
   have hl (a b : Fin k)
-      (hd : 4 * α ≤ blockAverage (pairLabel p) (adjacencyWeight G) (a, b))
-      (he : ((fiber p a).card : ℝ) * (fiber p b).card / 4 ≤
-        (lowCount Q (fiber p a) (fiber p b) α : ℝ)) :
-      (a, b) ∈ separatedPairs p q (adjacencyWeight G) := by
+      (hd : 4 * α ≤ q4 (q2 p) (q1 G) (a, b))
+      (he : ((q7 p a).card : ℝ) * (q7 p b).card / 4 ≤
+        (q19 Q (q7 p a) (q7 p b) α : ℝ)) :
+      (a, b) ∈ q18 p q (q1 G) := by
     apply mem_filter.2
     refine ⟨mem_univ _, ?_⟩
-    rw [fiber_pairLabel, card_product, Nat.cast_mul]
+    rw [q61, card_product, Nat.cast_mul]
     refine he.trans (Nat.cast_le.2 (card_le_card ?_))
     intro xy hxy
     have h := mem_filter.1 hxy
     apply mem_filter.2
     refine ⟨h.1, ?_⟩
-    have hle : α ≤ blockAverage (pairLabel p) (adjacencyWeight G) (a, b) / 4 := by
+    have hle : α ≤ q4 (q2 p) (q1 G) (a, b) / 4 := by
       linarith only [hd]
     exact h.2.trans hle
   rcases hlow with h | h | h
@@ -1052,7 +1052,7 @@ namespace TriangleWeakRegularity
 
 open TriangleRemovalCounting
 
-private theorem card_filter_or_le {A : Type*} [DecidableEq A]
+private theorem q23 {A : Type*} [DecidableEq A]
     (s : Finset A) (P Q : A → Prop) [DecidablePred P] [DecidablePred Q] :
     (s.filter (fun x => P x ∨ Q x)).card ≤ (s.filter P).card + (s.filter Q).card := by
   rw [filter_or]
@@ -1063,59 +1063,59 @@ section Increment
 variable {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
-noncomputable def cutoff (d : ℝ) (k : ℕ) : ℝ :=
+noncomputable def q73 (d : ℝ) (k : ℕ) : ℝ :=
   8 / ((d / 48)^3 * (d / (48 * k))^3)
 
-noncomputable def tolerance (d : ℝ) (k : ℕ) : ℝ :=
+noncomputable def q56 (d : ℝ) (k : ℕ) : ℝ :=
   (d / 48)^3 * (d / (48 * k))^3 / 24
 
-theorem entropy_increment (hG : G.LocallyLinear) {k : ℕ} (p : V → Fin k)
-    {d : ℝ} (hd : 0 < d) (hdE : ((orderedEdges G).card : ℝ) = d * (Fintype.card V : ℝ)^2)
-    (hN : cutoff d k < (Fintype.card V : ℝ)) :
-    ∃ (l : ℕ) (q : V → Fin l), l ≤ k * 4^(⌈1 / (tolerance d k)^2⌉₊ + 1) ∧
+theorem q54 (hG : G.LocallyLinear) {k : ℕ} (p : V → Fin k)
+    {d : ℝ} (hd : 0 < d) (hdE : ((q6 G).card : ℝ) = d * (Fintype.card V : ℝ)^2)
+    (hN : q73 d k < (Fintype.card V : ℝ)) :
+    ∃ (l : ℕ) (q : V → Fin l), l ≤ k * 4^(⌈1 / (q56 d k)^2⌉₊ + 1) ∧
       d * (Fintype.card V : ℝ)^2 / 96 ≤
-        blockEntropy (pairLabel q) (adjacencyWeight G) -
-          blockEntropy (pairLabel p) (adjacencyWeight G) := by
+        q9 (q2 q) (q1 G) -
+          q9 (q2 p) (q1 G) := by
   classical
   let N : ℝ := Fintype.card V
   have hNpos : 0 < N := Nat.cast_pos.2 Fintype.card_pos
   have hk : 0 < k := Nat.zero_lt_of_lt (p (Classical.choice ‹Nonempty V›)).isLt
-  let W := adjacencyWeight G
+  let W := q1 G
   let α := d / 48
   let θ := d / (48 * (k : ℝ))
   have hα : 0 < α := by dsimp [α]; positivity
   have hθ : 0 < θ := by dsimp [θ]; positivity
-  have htol : 0 < tolerance d k := by unfold tolerance; positivity
+  have htol : 0 < q56 d k := by unfold q56; positivity
   obtain ⟨l, q, forget, hsize, hforget, hreg⟩ :=
-    exists_cut_regular_refinement W (adjacencyWeight_Icc G) p htol
-  let marked := separatedPairs p q W
-  let small (x : V) := ((fiber p (p x)).card : ℝ) < θ * N
-  let sparse (xy : V × V) := blockAverage (pairLabel p) W (pairLabel p xy) < d / 12
-  let picked (xy : V × V) := pairLabel p xy ∈ marked
+    q26 W (q15 G) p htol
+  let marked := q18 p q W
+  let small (x : V) := ((q7 p (p x)).card : ℝ) < θ * N
+  let sparse (xy : V × V) := q4 (q2 p) W (q2 p xy) < d / 12
+  let picked (xy : V × V) := q2 p xy ∈ marked
   let covered (xy : V × V) := small xy.1 ∨ small xy.2 ∨ sparse xy ∨ picked xy
   have good (xy : V × V) (h : ¬ covered xy) :
-      θ * N ≤ ((fiber p (p xy.1)).card : ℝ) ∧
-      θ * N ≤ ((fiber p (p xy.2)).card : ℝ) ∧
-      4 * α ≤ blockAverage (pairLabel p) W (pairLabel p xy) ∧ ¬ picked xy := by
+      θ * N ≤ ((q7 p (p xy.1)).card : ℝ) ∧
+      θ * N ≤ ((q7 p (p xy.2)).card : ℝ) ∧
+      4 * α ≤ q4 (q2 p) W (q2 p xy) ∧ ¬ picked xy := by
     dsimp [covered, small, sparse] at h
     push Not at h
     refine ⟨h.1, h.2.1, ?_, h.2.2.2⟩
     have he : 4 * α = d / 12 := by dsimp [α]; ring
     simpa only [he] using h.2.2.1
-  have hall (v : V × V × V) (_ : v ∈ orderedTriangles G) :
-      covered (firstEdge v) ∨ covered (nextEdge v) ∨ covered (lastEdge v) := by
+  have hall (v : V × V × V) (_ : v ∈ q5 G) :
+      covered (q20 v) ∨ covered (q41 v) ∨ covered (q53 v) := by
     by_contra! h
-    have h₁ := good (firstEdge v) h.1
-    have h₂ := good (nextEdge v) h.2.1
-    have h₃ := good (lastEdge v) h.2.2
-    have hr := coarse_triple_separated G hG p q hα hθ hreg hN
+    have h₁ := good (q20 v) h.1
+    have h₂ := good (q41 v) h.2.1
+    have h₃ := good (q53 v) h.2.2
+    have hr := q36 G hG p q hα hθ hreg hN
       (p v.1) (p v.2.1) (p v.2.2)
       h₁.1 h₂.1 h₃.1 h₁.2.2.1 h₂.2.2.1 h₃.2.2.1
     exact hr.elim h₁.2.2.2 (fun hh => hh.elim h₂.2.2.2 h₃.2.2.2)
-  let E := orderedEdges G
+  let E := q6 G
   let tiny : Finset V := univ.filter small
   have htiny : (tiny.card : ℝ) ≤ d * N / 48 := by
-    have hb := small_vertices_card_le p (θ * N) (mul_nonneg hθ.le hNpos.le)
+    have hb := q38 p (θ * N) (mul_nonneg hθ.le hNpos.le)
     have hθk : (k : ℝ) * (θ * N) = d * N / 48 := by
       dsimp [θ]
       field_simp [(Nat.cast_pos.2 hk : (0 : ℝ) < k).ne']
@@ -1143,11 +1143,11 @@ theorem entropy_increment (hG : G.LocallyLinear) {k : ℕ} (p : V → Fin k)
       _ ≤ _ := hb.trans (mul_le_mul_of_nonneg_left htiny hNpos.le)
       _ = _ := by ring
   have hsparse : ((E.filter sparse).card : ℝ) ≤ d / 12 * N^2 :=
-    sparse_edges_card_le G p _ (by positivity)
-  have hc₁ := card_filter_or_le E (fun xy => small xy.1)
+    q40 G p _ (by positivity)
+  have hc₁ := q23 E (fun xy => small xy.1)
     (fun xy => small xy.2 ∨ sparse xy ∨ picked xy)
-  have hc₂ := card_filter_or_le E (fun xy => small xy.2) (fun xy => sparse xy ∨ picked xy)
-  have hc₃ := card_filter_or_le E sparse picked
+  have hc₂ := q23 E (fun xy => small xy.2) (fun xy => sparse xy ∨ picked xy)
+  have hc₃ := q23 E sparse picked
   have hc : (E.filter covered).card ≤
       (E.filter (fun xy => small xy.1)).card + (E.filter (fun xy => small xy.2)).card +
         (E.filter sparse).card + (E.filter picked).card := by
@@ -1157,21 +1157,21 @@ theorem entropy_increment (hG : G.LocallyLinear) {k : ℕ} (p : V → Fin k)
       ((E.filter (fun xy => small xy.1)).card : ℝ) + ((E.filter (fun xy => small xy.2)).card : ℝ) +
         ((E.filter sparse).card : ℝ) + ((E.filter picked).card : ℝ) := by exact_mod_cast hc
   have hcover : (E.card : ℝ) ≤ 3 * ((E.filter covered).card : ℝ) := by
-    exact_mod_cast triangles_edge_cover G hG covered hall
+    exact_mod_cast q39 G hG covered hall
   have hnum : d * N^2 / 6 ≤ ((E.filter picked).card : ℝ) := by
     have hrel : (E.card : ℝ) = d * N^2 := hdE
     have hpos : 0 ≤ d * N^2 := by positivity
     linarith only [hcover, he, hrel, hleft, hright, hsparse, hpos]
   have hm :
-      (∑ i ∈ marked, ∑ xy ∈ fiber (pairLabel p) i, W xy) =
+      (∑ i ∈ marked, ∑ xy ∈ q7 (q2 p) i, W xy) =
         ((E.filter picked).card : ℝ) := by
-    rw [filter_edges_as_sum]
-    exact sum_marked_fibers (pairLabel p) W marked
+    rw [q21]
+    exact q22 (q2 p) W marked
   let forgetPair (ab : Fin l × Fin l) : Fin k × Fin k := (forget ab.1, forget ab.2)
-  have href (xy : V × V) : forgetPair (pairLabel q xy) = pairLabel p xy := by
-    simp [forgetPair, pairLabel, hforget]
-  have hgain := marked_entropy_gain (pairLabel p) (pairLabel q) forgetPair href
-    (adjacencyWeight_Icc G) marked (fun _ hi => (mem_filter.1 hi).2)
+  have href (xy : V × V) : forgetPair (q2 q xy) = q2 p xy := by
+    simp [forgetPair, q2, hforget]
+  have hgain := q47 (q2 p) (q2 q) forgetPair href
+    (q15 G) marked (fun _ hi => (mem_filter.1 hi).2)
   rw [hm] at hgain
   exact ⟨l, q, hsize, by linarith only [hnum, hgain]⟩
 
@@ -1184,14 +1184,14 @@ open Filter
 
 namespace TriangleRemovalTower
 
-private theorem tower_ge_nat (m : ℕ) : (m : ℝ) + 1 ≤ Real.exp^[m] 1 := by
+private theorem q37 (m : ℕ) : (m : ℝ) + 1 ≤ Real.exp^[m] 1 := by
   induction m with
   | zero => simp
   | succ m ih =>
     rw [Function.iterate_succ_apply', Nat.cast_succ]
     linarith only [ih, Real.add_one_le_exp (Real.exp^[m] 1)]
 
-private theorem hits_iff_le_tower (m : ℕ) (x : ℝ) :
+private theorem q29 (m : ℕ) (x : ℝ) :
     (∃ k ≤ m, Real.log^[k] x ≤ 1) ↔ x ≤ Real.exp^[m] 1 := by
   induction m generalizing x with
   | zero =>
@@ -1200,7 +1200,7 @@ private theorem hits_iff_le_tower (m : ℕ) (x : ℝ) :
     by_cases hx : x ≤ 1
     · have h : (1 : ℝ) ≤ Real.exp^[m + 1] 1 := by
         have hnat : (0 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-        linarith only [tower_ge_nat (m + 1), hnat]
+        linarith only [q37 (m + 1), hnat]
       exact ⟨fun _ => hx.trans h, fun _ => ⟨0, by omega, hx⟩⟩
     · have hxpos : 0 < x := by linarith only [lt_of_not_ge hx]
       rw [Function.iterate_succ_apply', ← Real.log_le_iff_le_exp hxpos, ← ih (Real.log x)]
@@ -1213,46 +1213,46 @@ private theorem hits_iff_le_tower (m : ℕ) (x : ℝ) :
       · rintro ⟨k, hk, hh⟩
         exact ⟨k + 1, by omega, by simpa only [Function.iterate_succ_apply] using hh⟩
 
-theorem iteratedLog_le_iff (m : ℕ) (x : ℝ) :
+theorem q13 (m : ℕ) (x : ℝ) :
     Real.iteratedLog x ≤ m ↔ x ≤ Real.exp^[m] 1 := by
   have hne : {n : ℕ | Real.log^[n] x ≤ 1}.Nonempty := by
     obtain ⟨k, hk⟩ : ∃ k : ℕ, x < k := exists_nat_gt x
-    obtain ⟨j, _, hj⟩ := (hits_iff_le_tower k x).2 (by
-      linarith only [hk, tower_ge_nat k])
+    obtain ⟨j, _, hj⟩ := (q29 k x).2 (by
+      linarith only [hk, q37 k])
     exact ⟨j, hj⟩
   unfold Real.iteratedLog
-  rw [Nat.sInf_def hne, ← hits_iff_le_tower]
+  rw [Nat.sInf_def hne, ← q29]
   exact ⟨fun h => ⟨Nat.find hne, h, Nat.find_spec hne⟩,
     fun ⟨k, hk, hh⟩ => (Nat.find_min' hne hh).trans hk⟩
 
-theorem iteratedLog_mono : Monotone Real.iteratedLog := by
+theorem q57 : Monotone Real.iteratedLog := by
   intro x y hxy
-  exact (iteratedLog_le_iff _ _).2
-    (hxy.trans ((iteratedLog_le_iff _ _).1 le_rfl))
+  exact (q13 _ _).2
+    (hxy.trans ((q13 _ _).1 le_rfl))
 
-theorem tendsto_iteratedLog_nat : Tendsto (fun n : ℕ => Real.iteratedLog n) atTop atTop := by
+theorem q32 : Tendsto (fun n : ℕ => Real.iteratedLog n) atTop atTop := by
   rw [tendsto_atTop]
   intro k
   obtain ⟨n, hn⟩ : ∃ n : ℕ, Real.exp^[k] 1 < n := exists_nat_gt _
   filter_upwards [eventually_ge_atTop n] with j hj
   have h : Real.exp^[k] 1 < (j : ℝ) := hn.trans_le (Nat.cast_le.2 hj)
-  exact (lt_of_not_ge (fun hh => h.not_ge ((iteratedLog_le_iff _ _).1 hh))).le
+  exact (lt_of_not_ge (fun hh => h.not_ge ((q13 _ _).1 hh))).le
 
-theorem iteratedLog_le_log_ceil {b : ℝ} (hb : 0 < b) :
+theorem q34 {b : ℝ} (hb : 0 < b) :
     Real.iteratedLog b ≤ ⌈Real.log b⌉₊ + 1 := by
-  apply (iteratedLog_le_iff _ _).2
+  apply (q13 _ _).2
   rw [Function.iterate_succ_apply']
   apply (Real.log_le_iff_le_exp hb).1
-  have ht := tower_ge_nat ⌈Real.log b⌉₊
+  have ht := q37 ⌈Real.log b⌉₊
   linarith only [ht, Nat.le_ceil (Real.log b)]
 
-theorem iteratedLog_le_of_tower {b x : ℝ} {m : ℕ}
+theorem q33 {b x : ℝ} {m : ℕ}
     (hb : 0 < b) (hx : x ≤ Real.exp^[m] b) :
     Real.iteratedLog x ≤ m + (⌈Real.log b⌉₊ + 1) := by
-  apply (iteratedLog_le_iff _ _).2
+  apply (q13 _ _).2
   rw [Function.iterate_add_apply]
   apply hx.trans
-  exact (Real.exp_monotone.iterate m) ((iteratedLog_le_iff _ _).1 (iteratedLog_le_log_ceil hb))
+  exact (Real.exp_monotone.iterate m) ((q13 _ _).1 (q34 hb))
 
 end TriangleRemovalTower
 
@@ -1260,27 +1260,27 @@ end TriangleRemovalTower
 
 namespace TriangleRemovalTower
 
-noncomputable def base (d : ℝ) : ℝ := 10^30 / d^12
+noncomputable def q64 (d : ℝ) : ℝ := 10^30 / d^12
 
-theorem base_ge {d : ℝ} (hd : 0 < d) (hd₁ : d ≤ 1) :
-    (10^30 : ℝ) ≤ base d := by
-  unfold base
+theorem q71 {d : ℝ} (hd : 0 < d) (hd₁ : d ≤ 1) :
+    (10^30 : ℝ) ≤ q64 d := by
+  unfold q64
   have h : d^12 ≤ 1 := by simpa using pow_le_pow_left₀ hd.le hd₁ 12
   exact (le_div_iff₀ (pow_pos hd _)).2 (by nlinarith only [h])
 
-theorem refining_growth {d x : ℝ} {k : ℕ} (hd : 0 < d) (hd₁ : d ≤ 1)
-    (hx : base d ≤ x) (hk : 0 < k) (hkx : (k : ℝ) ≤ x) :
+theorem q60 {d x : ℝ} {k : ℕ} (hd : 0 < d) (hd₁ : d ≤ 1)
+    (hx : q64 d ≤ x) (hk : 0 < k) (hkx : (k : ℝ) ≤ x) :
     8 / ((d / 48)^3 * (d / (48 * (k : ℝ)))^3) ≤ Real.exp x ∧
       (((k * 4^(⌈1 / (((d / 48)^3 * (d / (48 * (k : ℝ)))^3 / 24)^2)⌉₊ + 1)) : ℕ) : ℝ)
         ≤ Real.exp (Real.exp x) := by
-  have hxbase := (base_ge hd hd₁).trans hx
+  have hxbase := (q71 hd hd₁).trans hx
   have hx1 : 1 ≤ x := by linarith only [hxbase]
   have hxpos : 0 < x := zero_lt_one.trans_le hx1
   have hkpos : (0 : ℝ) < k := Nat.cast_pos.2 hk
   have hfactorial : (Nat.factorial 8 : ℝ) ≤ x := by
     norm_num [Nat.factorial] at *
     linarith only [hxbase]
-  have hbig : base d * x^6 ≤ Real.exp x := by
+  have hbig : q64 d * x^6 ≤ Real.exp x := by
     calc
       _ ≤ x^7 := by
         rw [show x^7 = x * x^6 by ring]
@@ -1291,7 +1291,7 @@ theorem refining_growth {d x : ℝ} {k : ℕ} (hd : 0 < d) (hd₁ : d ≤ 1)
         exact mul_le_mul_of_nonneg_left hfactorial (by positivity)
       _ ≤ _ := Real.pow_div_factorial_le_exp x hxpos.le 8
   let T := x^6 / d^12
-  have hT : (10^30 : ℝ) * T = base d * x^6 := by dsimp [T, base]; ring
+  have hT : (10^30 : ℝ) * T = q64 d * x^6 := by dsimp [T, q64]; ring
   have hd12 : d^12 ≤ 1 := by simpa using pow_le_pow_left₀ hd.le hd₁ 12
   have hd6 : d^6 ≤ 1 := by simpa using pow_le_pow_left₀ hd.le hd₁ 6
   have hx6 : x ≤ x^6 := by simpa only [pow_one] using pow_le_pow_right₀ hx1 (by decide : 1 ≤ 6)
@@ -1361,19 +1361,19 @@ section Iteration
 variable {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
-private theorem refine_entropy_many (hG : G.LocallyLinear) {d : ℝ}
-    (hd : 0 < d) (hd₁ : d ≤ 1) (hE : ((orderedEdges G).card : ℝ) = d * (Fintype.card V : ℝ)^2)
-    (m : ℕ) (hN : Real.exp^[2*m + 1] (base d) < (Fintype.card V : ℝ)) :
-    ∃ (k : ℕ) (p : V → Fin k), (k : ℝ) ≤ Real.exp^[2*m] (base d) ∧
+private theorem q45 (hG : G.LocallyLinear) {d : ℝ}
+    (hd : 0 < d) (hd₁ : d ≤ 1) (hE : ((q6 G).card : ℝ) = d * (Fintype.card V : ℝ)^2)
+    (m : ℕ) (hN : Real.exp^[2*m + 1] (q64 d) < (Fintype.card V : ℝ)) :
+    ∃ (k : ℕ) (p : V → Fin k), (k : ℝ) ≤ Real.exp^[2*m] (q64 d) ∧
       (Fintype.card V : ℝ)^2 * (d * Real.log d) +
         (m : ℝ) * (d * (Fintype.card V : ℝ)^2 / 96) ≤
-        blockEntropy (pairLabel p) (adjacencyWeight G) := by
+        q9 (q2 p) (q1 G) := by
   classical
   let N : ℝ := Fintype.card V
   have hNpos : 0 < N := Nat.cast_pos.2 Fintype.card_pos
-  let W := adjacencyWeight G
-  let b := base d
-  have hb : 1 ≤ b := le_trans (by norm_num) (base_ge hd hd₁)
+  let W := q1 G
+  let b := q64 d
+  have hb : 1 ≤ b := le_trans (by norm_num) (q71 hd hd₁)
   have hmono : Monotone (fun i : ℕ => Real.exp^[i] b) := by
     apply monotone_nat_of_le_succ
     intro i
@@ -1383,21 +1383,21 @@ private theorem refine_entropy_many (hG : G.LocallyLinear) {d : ℝ}
   | zero =>
     refine ⟨1, fun _ => 0, by simpa [b] using hb, ?_⟩
     let p : V → Fin 1 := fun _ => 0
-    have hconst (xy : V × V) : blockApprox (pairLabel p) W xy = d := by
-      have hf : fiber (pairLabel p) (pairLabel p xy) = univ := by
+    have hconst (xy : V × V) : q0 (q2 p) W xy = d := by
+      have hf : q7 (q2 p) (q2 p xy) = univ := by
         ext
-        simp [fiber, pairLabel, p]
+        simp [q7, q2, p]
       have hs : ∑ xy, W xy = d * N^2 := by
-        have hh := filter_edges_as_sum G (fun _ => True)
+        have hh := q21 G (fun _ => True)
         simp only [filter_true] at hh
         exact hh.symm.trans hE
-      unfold blockApprox blockAverage
+      unfold q0 q4
       rw [hf, hs, card_univ, Fintype.card_prod, Nat.cast_mul, ← pow_two]
       exact mul_div_cancel_right₀ _ (by positivity)
-    suffices blockEntropy (pairLabel p) W = N^2 * (d * Real.log d) by
+    suffices q9 (q2 p) W = N^2 * (d * Real.log d) by
       simp only [Nat.cast_zero, zero_mul, add_zero]
       exact this.ge
-    unfold blockEntropy
+    unfold q9
     simp only [hconst, sum_const, card_univ, nsmul_eq_mul, Fintype.card_prod, Nat.cast_mul]
     rw [← pow_two]
   | succ m ih =>
@@ -1407,10 +1407,10 @@ private theorem refine_entropy_many (hG : G.LocallyLinear) {d : ℝ}
     let x := Real.exp^[2*m] b
     have hx : b ≤ x := hmono (Nat.zero_le _)
     have hkpos : 0 < k := Nat.zero_lt_of_lt (p (Classical.choice ‹Nonempty V›)).isLt
-    obtain ⟨hcut, hgrowth⟩ := refining_growth hd hd₁ hx hkpos hk
-    have hcut' : cutoff d k < N := hcut.trans_lt (by
+    obtain ⟨hcut, hgrowth⟩ := q60 hd hd₁ hx hkpos hk
+    have hcut' : q73 d k < N := hcut.trans_lt (by
       simpa only [x, Function.iterate_succ_apply'] using hsm)
-    obtain ⟨l, q, hl, hg⟩ := entropy_increment G hG p hd hE hcut'
+    obtain ⟨l, q, hl, hg⟩ := q54 G hG p hd hE hcut'
     have hl' : (l : ℝ) ≤ Real.exp (Real.exp x) := (Nat.cast_le.2 hl).trans hgrowth
     have hsize : (l : ℝ) ≤ Real.exp^[2*(m+1)] b := by
       rw [show 2*(m+1) = (2*m).succ.succ by omega,
@@ -1420,9 +1420,9 @@ private theorem refine_entropy_many (hG : G.LocallyLinear) {d : ℝ}
     push_cast
     linarith only [hent, hg]
 
-theorem density_bound_of_locallyLinear (hG : G.LocallyLinear) {d : ℝ}
+theorem q24 (hG : G.LocallyLinear) {d : ℝ}
     (hd : 0 < d) (hd₂ : d ≤ 2 / 3)
-    (hE : ((orderedEdges G).card : ℝ) = d * (Fintype.card V : ℝ)^2) :
+    (hE : ((q6 G).card : ℝ) = d * (Fintype.card V : ℝ)^2) :
     d ≤ Real.exp (-(Real.iteratedLog (Fintype.card V) : ℝ) / 1100) := by
   let N : ℝ := Fintype.card V
   have hNpos : 0 < N := Nat.cast_pos.2 Fintype.card_pos
@@ -1432,17 +1432,17 @@ theorem density_bound_of_locallyLinear (hG : G.LocallyLinear) {d : ℝ}
     linarith only [Real.log_le_sub_one_of_pos hd, hd₂]
   have hd₁ : d ≤ 1 := by linarith only [hd₂]
   let m := ⌈96 * L⌉₊ + 1
-  let b := base d
-  have hb : 1 ≤ b := le_trans (by norm_num) (base_ge hd hd₁)
+  let b := q64 d
+  have hb : 1 ≤ b := le_trans (by norm_num) (q71 hd hd₁)
   have hlogb : 0 ≤ Real.log b := Real.log_nonneg hb
   have hlarge : N ≤ Real.exp^[2*m+1] b := by
     by_contra! h
-    obtain ⟨k, p, _, hp⟩ := refine_entropy_many G hG hd hd₁ hE m h
-    have hnonpos : blockEntropy (pairLabel p) (adjacencyWeight G) ≤ 0 := by
-      unfold blockEntropy
+    obtain ⟨k, p, _, hp⟩ := q45 G hG hd hd₁ hE m h
+    have hnonpos : q9 (q2 p) (q1 G) ≤ 0 := by
+      unfold q9
       apply sum_nonpos
       intro xy _
-      have hh := blockAverage_mem_Icc (pairLabel p) (adjacencyWeight_Icc G) (pairLabel p xy)
+      have hh := q8 (q2 p) (q15 G) (q2 p xy)
       exact mul_nonpos_of_nonneg_of_nonpos hh.1 (Real.log_nonpos hh.1 hh.2)
     have hm : 96 * L < (m : ℝ) := by
       dsimp [m]
@@ -1452,7 +1452,7 @@ theorem density_bound_of_locallyLinear (hG : G.LocallyLinear) {d : ℝ}
     dsimp [L] at hm'
     change N^2 * (d * Real.log d) + (m : ℝ) * (d * N^2 / 96) ≤ _ at hp
     linarith only [hp, hnonpos, hm']
-  have hlogN := iteratedLog_le_of_tower (show 0 < b by linarith only [hb]) hlarge
+  have hlogN := q33 (show 0 < b by linarith only [hb]) hlarge
   have hcast : (Real.iteratedLog N : ℝ) ≤ (2*m+1 : ℕ) + (⌈Real.log b⌉₊ + 1 : ℕ) := by
     exact_mod_cast hlogN
   have hmUpper : (m : ℝ) ≤ 96 * L + 2 := by
@@ -1460,7 +1460,7 @@ theorem density_bound_of_locallyLinear (hG : G.LocallyLinear) {d : ℝ}
     push_cast
     linarith only [Nat.ceil_lt_add_one (by positivity : 0 ≤ 96 * L)]
   have hlogbUpper : Real.log b ≤ 270 + 12 * L := by
-    dsimp [b, base, L]
+    dsimp [b, q64, L]
     rw [Real.log_div (by positivity) (by positivity), Real.log_pow, Real.log_pow]
     have hlog10 := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10 by norm_num)
     norm_num at *
@@ -1481,24 +1481,24 @@ namespace TriangleWeakRegularity
 
 open SimpleGraph.TripartiteFromTriangles TriangleRemovalCounting TriangleRemovalTower Filter
 
-private theorem ordered_edges_card {V : Type*} [Fintype V] [DecidableEq V]
+private theorem q51 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (orderedEdges G).card = 2 * G.edgeFinset.card := by
+    (q6 G).card = 2 * G.edgeFinset.card := by
   rw [← G.sum_degrees_eq_twice_card_edges]
-  unfold orderedEdges
+  unfold q6
   rw [card_eq_sum_ones, sum_filter, Fintype.sum_prod_type]
   apply sum_congr rfl
   intro x _
   rw [← G.card_neighborFinset_eq_degree, G.neighborFinset_eq_filter,
     card_eq_sum_ones, sum_filter]
 
-theorem tripartite_triangle_bound :
+theorem q28 :
     ∃ c > (0 : ℝ), ∀ᶠ n : ℕ in atTop,
       ∀ t : Finset (Fin n × Fin n × Fin n), ExplicitDisjoint t → NoAccidental t →
         (t.card : ℝ) ≤ (n : ℝ)^2 / Real.exp (c * (Real.iteratedLog n : ℝ)) := by
   classical
   refine ⟨1 / 2200, by norm_num, ?_⟩
-  have hlarge := tendsto_iteratedLog_nat.eventually_ge_atTop 1100
+  have hlarge := q32.eventually_ge_atTop 1100
   filter_upwards [hlarge, eventually_ge_atTop (1 : ℕ)] with n hn h₁
   intro t ht hno
   let : ExplicitDisjoint t := ht
@@ -1506,8 +1506,8 @@ theorem tripartite_triangle_bound :
   have hnpos : 0 < n := h₁
   let G := graph t
   have hG : G.LocallyLinear := locallyLinear t
-  have hcount : (orderedEdges G).card = 6 * t.card := by
-    rw [ordered_edges_card, hG.card_edgeFinset, card_triangles]
+  have hcount : (q6 G).card = 6 * t.card := by
+    rw [q51, hG.card_edgeFinset, card_triangles]
     omega
   have hmax : t.card ≤ n^2 := by
     let pr (p : Fin n × Fin n × Fin n) := (p.1, p.2.1)
@@ -1536,18 +1536,18 @@ theorem tripartite_triangle_bound :
   have hd₂ : d ≤ 2 / 3 := by
     have hratio : (t.card : ℝ) / (n : ℝ)^2 ≤ 1 := (div_le_one (by positivity)).2 (by exact_mod_cast hmax)
     exact (mul_le_mul_of_nonneg_left hratio (by norm_num : (0 : ℝ) ≤ 2 / 3)).trans_eq (mul_one _)
-  have hE : ((orderedEdges G).card : ℝ) = d * (Fintype.card V : ℝ)^2 := by
+  have hE : ((q6 G).card : ℝ) = d * (Fintype.card V : ℝ)^2 := by
     rw [hcount, hV]
     push_cast
     dsimp [d]
     field_simp [hnR.ne']
     ring
   have hD : d ≤ Real.exp (-(Real.iteratedLog (Fintype.card V) : ℝ) / 1100) :=
-    density_bound_of_locallyLinear G hG hd hd₂ hE
+    q24 G hG hd hd₂ hE
   let L : ℝ := Real.iteratedLog n
   have hLN : L ≤ (Real.iteratedLog (Fintype.card V) : ℝ) := by
     apply Nat.cast_le.2
-    apply iteratedLog_mono
+    apply q57
     rw [hV]
     exact_mod_cast (show n ≤ 3 * n by omega)
   have hD' : d ≤ Real.exp (-L / 1100) :=
@@ -1572,4 +1572,4 @@ theorem tripartite_triangle_bound :
 end TriangleWeakRegularity
 
 theorem OMA.solution : OMA.R_Arxiv_1609_08688_maximalLength_le_isBigO_R1.H1 :=
-  TriangleWeakRegularity.tripartite_triangle_bound
+  TriangleWeakRegularity.q28

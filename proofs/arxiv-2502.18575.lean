@@ -1,15 +1,17 @@
 import OMAStatements.S_arxiv_2502_18575
-import Mathlib
+open OMA.S_arxiv_2502_18575
 
-open OMA.S_arxiv_2502_18575 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2502_18575.main := by
-  intro s q H₂ H₃
-  have h1 : (1 + q) ≠ 0 := by positivity
-  have h2 : (1 + q + q^2) ≠ 0 := by positivity
+  intro s
+  dsimp only
+  have h₂ : 1 + s ^ 2 ≠ 0 := by positivity
+  have h₃ : 1 + s ^ 2 + (s ^ 2) ^ 2 ≠ 0 := by positivity
   constructor
-  · rw [div_eq_iff h1]
-    simp [H₂, q, Matrix.trace, Fin.sum_univ_succ, pow_three, Matrix.mul_apply, fundamentalGenerator, Matrix.diagonal]
+  · rw [div_eq_iff h₂]
+    simp [Matrix.trace, Matrix.diag, pow_succ,
+      Matrix.mul_apply, Fin.sum_univ_succ, fundamentalGenerator]
     ring
-  · rw [div_eq_iff h2]
-    simp [H₃, q, Matrix.trace, Fin.sum_univ_succ, pow_three, Matrix.mul_apply, adjointGenerator, Matrix.diagonal]
+  · rw [div_eq_iff h₃]
+    simp [Matrix.trace, Matrix.diag, pow_succ,
+      Matrix.mul_apply, Fin.sum_univ_succ, adjointGenerator]
     ring

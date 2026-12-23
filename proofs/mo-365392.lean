@@ -1,216 +1,175 @@
 import OMAStatements.S_mo_365392
-import Mathlib
+
+namespace OMA.Aux365392
 
 open OMA.S_mo_365392
 
-private lemma nth_prime_ge_add_two (j : ℕ) : j + 2 ≤ Nat.nth Nat.Prime j := by
-  induction j with
-  | zero =>
-    have hmem : (Nat.nth Nat.Prime 0).Prime := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime 0
-    have h2 := hmem.two_le
-    omega
-  | succ j ih =>
-    have hlt : Nat.nth Nat.Prime j < Nat.nth Nat.Prime (j + 1) :=
-      Nat.nth_strictMono Nat.infinite_setOfPred_prime (Nat.lt_succ_self j)
-    omega
-
-private lemma nth_prime_ge_add_three {j : ℕ} (hj : 2 ≤ j) : j + 3 ≤ Nat.nth Nat.Prime j := by
-  induction j, hj using Nat.le_induction with
-  | base =>
-    have h0 : 2 ≤ Nat.nth Nat.Prime 0 := by
-      have hmem := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime 0
-      exact hmem.two_le
-    have h01 : Nat.nth Nat.Prime 0 < Nat.nth Nat.Prime 1 :=
-      Nat.nth_strictMono Nat.infinite_setOfPred_prime (by omega)
-    have h12 : Nat.nth Nat.Prime 1 < Nat.nth Nat.Prime 2 :=
-      Nat.nth_strictMono Nat.infinite_setOfPred_prime (by omega)
-    have h2p : (Nat.nth Nat.Prime 2).Prime := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime 2
-    have hge4 : 4 ≤ Nat.nth Nat.Prime 2 := by omega
-    have hne4 : Nat.nth Nat.Prime 2 ≠ 4 := by
-      intro heq
-      rw [heq] at h2p
-      exact absurd h2p (by decide)
-    omega
-  | succ j hj ih =>
-    have hlt : Nat.nth Nat.Prime j < Nat.nth Nat.Prime (j + 1) :=
-      Nat.nth_strictMono Nat.infinite_setOfPred_prime (Nat.lt_succ_self j)
-    omega
-
-private lemma gapWeight_one : gapWeight 1 = 2 := by
-  unfold gapWeight
-  simp only [Nat.sub_self]
-  have h0 : Nat.count Nat.Prime 2 = 0 := by
-    simp [Nat.count_succ, Nat.count_zero, Nat.not_prime_zero, Nat.not_prime_one]
-  rw [← h0]
-  exact Nat.nth_count Nat.prime_two
-
-private lemma gapWeight_ge_add_one {k : ℕ} (hk : 0 < k) : k + 1 ≤ gapWeight k := by
-  unfold gapWeight
-  have h := nth_prime_ge_add_two (k - 1)
-  omega
-
-private lemma gapWeight_ge_add_two {k : ℕ} (hk : 3 ≤ k) : k + 2 ≤ gapWeight k := by
-  unfold gapWeight
-  have h := nth_prime_ge_add_three (j := k - 1) (by omega)
-  omega
-
-private lemma gapWeight_odd {k : ℕ} (hk : 2 ≤ k) : Odd (gapWeight k) := by
-  unfold gapWeight
-  have hmem : (Nat.nth Nat.Prime (k - 1)).Prime :=
-    Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime (k - 1)
-  have hlt : 2 < Nat.nth Nat.Prime (k - 1) := by
-    have h1 := nth_prime_ge_add_two (k - 1)
-    omega
-  exact hmem.odd_of_ne_two (by omega)
-
-private lemma gapChain_props {a b : ℕ} {ks : List ℕ} (h : GapChain a b ks) :
-    a.Prime ∧ b.Prime ∧ 3 ≤ a ∧ a ≤ b ∧ b = a + 2 * ks.sum ∧ ∀ k ∈ ks, 0 < k := by
+theorem chain_facts {p s : ℕ} {ks : List ℕ} (h : GapChain p s ks) :
+    p.Prime ∧ s = p + 2 * ks.sum ∧ ∀ k ∈ ks, 0 < k := by
   induction h with
-  | single p hp ho =>
-    simp [hp, ho]
+  | single p hp ho => exact ⟨hp, by simp, by simp⟩
   | step hp ho hk he hgap tail ih =>
-    rcases ih with ⟨hq, hb, h3q, hqb, hsum, hpos⟩
-    refine ⟨hp, hb, ho, by omega, by simp [List.sum_cons]; omega, ?_⟩
-    intro x hx
-    simp only [List.mem_cons] at hx
-    rcases hx with rfl | hx
-    · exact hk
-    · exact hpos x hx
+    obtain ⟨_, h2, h3⟩ := ih
+    refine ⟨hp, ?_, ?_⟩
+    · rw [h2, he, List.sum_cons]; ring
+    · intro k hk'
+      rcases List.mem_cons.mp hk' with rfl | h
+      · exact hk
+      · exact h3 k h
 
-private lemma gapChain_one_mem {a b : ℕ} {ks : List ℕ} (h : GapChain a b ks) (h1 : 1 ∈ ks) :
-    ∃ p ≥ a, p.Prime ∧ (p + 2).Prime := by
-  induction h with
-  | single p hp ho =>
-    simp at h1
-  | @step p q s k ks hp ho hk he hgap tail ih =>
-    simp only [List.mem_cons] at h1
-    rcases h1 with rfl | h1
-    · have hq := (gapChain_props tail).1
-      refine ⟨p, le_rfl, hp, ?_⟩
-      simpa [he] using hq
-    · rcases ih h1 with ⟨p', hp', hp'1, hp'2⟩
-      exact ⟨p', by omega, hp'1, hp'2⟩
+theorem inv2 {p s a b : ℕ} (h : GapChain p s [a, b]) :
+    ∃ q, q = p + 2 * a ∧ q.Prime ∧ s = q + 2 * b := by
+  cases h with
+  | step hp ho hk he hgap tail =>
+    exact ⟨_, he, (chain_facts tail).1, by simpa using (chain_facts tail).2.1⟩
 
-private lemma prod_map_gapWeight_ge_add_one {l : List ℕ} (hl : ∀ k ∈ l, 0 < k) :
-    (l.map (· + 1)).prod ≤ (l.map gapWeight).prod := by
+theorem nth2 : Nat.nth Nat.Prime 2 = 5 := by
+  have h := Nat.nth_count Nat.prime_five
+  have hc : Nat.count Nat.Prime 5 = 2 := by decide
+  rwa [hc] at h
+
+theorem ge3 : ∀ j, 2 ≤ j → j + 3 ≤ Nat.nth Nat.Prime j := by
+  intro j hj
+  induction j, hj using Nat.le_induction with
+  | base => rw [nth2]
+  | succ j hj ih =>
+    have : Nat.nth Nat.Prime j < Nat.nth Nat.Prime (j + 1) :=
+      Nat.nth_strictMono Nat.infinite_setOfPred_prime (Nat.lt_succ_self j)
+    omega
+
+theorem wge (k : ℕ) (hk : 0 < k) : k + 1 ≤ gapWeight k := by
+  have := Nat.add_two_le_nth_prime (k - 1)
+  unfold gapWeight
+  omega
+
+theorem w1 : gapWeight 1 = 2 := Nat.nth_prime_zero_eq_two
+
+theorem wprime (k : ℕ) : (gapWeight k).Prime := Nat.prime_nth_prime _
+
+theorem weq (b : ℕ) (hb : 0 < b) (h : gapWeight b = b + 1) : b ≤ 2 := by
+  by_contra hcon
+  have := ge3 (b - 1) (by omega)
+  unfold gapWeight at h
+  omega
+
+theorem weven (k : ℕ) (hk : 0 < k) (h : gapWeight k = 2 * k) : k = 1 := by
+  have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two (wprime k)).mp ⟨k, h⟩
+  omega
+
+theorem L3 : ∀ l : List ℕ, (∀ k ∈ l, 0 < k) → l.sum + 1 ≤ (l.map gapWeight).prod := by
+  intro l
   induction l with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.map_cons, List.prod_cons]
-    have ha : a + 1 ≤ gapWeight a := gapWeight_ge_add_one (hl a (by simp))
-    have ht : (t.map (· + 1)).prod ≤ (t.map gapWeight).prod :=
-      ih (fun x hx => hl x (by simp [hx]))
-    exact Nat.mul_le_mul ha ht
+  | nil => intro _; simp
+  | cons k l ih =>
+    intro h
+    have h1 := wge k (h k (by simp))
+    have h2 := ih (fun k' hk' => h k' (List.mem_cons_of_mem _ hk'))
+    rw [List.map_cons, List.prod_cons, List.sum_cons]
+    have e : (k + 1) * (l.sum + 1) = k * l.sum + k + l.sum + 1 := by ring
+    calc k + l.sum + 1 ≤ (k + 1) * (l.sum + 1) := by omega
+      _ ≤ gapWeight k * (l.map gapWeight).prod := Nat.mul_le_mul h1 h2
 
-private lemma prod_add_one_ge_two_add_sum {l : List ℕ} (hlen : 2 ≤ l.length)
-    (hl : ∀ k ∈ l, 0 < k) : 2 + l.sum ≤ (l.map (· + 1)).prod := by
-  match l with
-  | [] => simp at hlen
-  | [_] => simp at hlen
-  | [a, b] =>
-    simp only [List.sum_cons, List.sum_nil, add_zero, List.map_cons, List.map_nil,
-      List.prod_cons, List.prod_nil, mul_one]
-    have ha : 0 < a := hl a (by simp)
-    have hb : 0 < b := hl b (by simp)
-    nlinarith
-  | a :: b :: c :: t =>
-    have hlen' : 2 ≤ (b :: c :: t).length := by simp
-    have ih := prod_add_one_ge_two_add_sum hlen' (fun x hx => hl x (by simp [hx]))
-    have ha : 0 < a := hl a (by simp)
-    simp only [List.sum_cons, List.map_cons, List.prod_cons] at ih ⊢
-    have hmul := Nat.mul_le_mul_left (a + 1) ih
-    have hstep : 2 + (a + (b + (c + t.sum))) ≤ (a + 1) * (2 + (b + (c + t.sum))) := by
-      nlinarith [Nat.zero_le (b + (c + t.sum))]
-    omega
+theorem ineq3 (a b c R W : ℕ) (ha : 1 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c)
+    (hW : (a + 1) * ((b + 1) * ((c + 1) * (R + 1))) ≤ W) : 2 * (a + b + c + R) < W := by
+  have h1 : a * 1 ≤ a * b := Nat.mul_le_mul le_rfl hb
+  have h2 : b * 1 ≤ b * c := Nat.mul_le_mul le_rfl hc
+  have h3 : c * 1 ≤ c * a := Nat.mul_le_mul le_rfl ha
+  have hT : 2 * (a + b + c) + 1 ≤ (a + 1) * (b + 1) * (c + 1) := by nlinarith
+  have hTR : 2 * R ≤ (a + 1) * (b + 1) * (c + 1) * R := by
+    have : 2 ≤ (a + 1) * (b + 1) * (c + 1) := by omega
+    exact Nat.mul_le_mul this le_rfl
+  have e : (a + 1) * ((b + 1) * ((c + 1) * (R + 1))) =
+      (a + 1) * (b + 1) * (c + 1) + (a + 1) * (b + 1) * (c + 1) * R := by ring
+  omega
 
-private lemma odd_prod_of_forall {l : List ℕ} (hl : ∀ x ∈ l, Odd x) : Odd l.prod := by
-  induction l with
-  | nil => exact odd_one
-  | cons a t ih =>
-    simp only [List.prod_cons]
-    exact (hl a (by simp)).mul (ih (fun x hx => hl x (by simp [hx])))
+end OMA.Aux365392
 
-private lemma sum_le_three_and_one_mem {ks : List ℕ} (hpos : ∀ k ∈ ks, 0 < k)
-    (heq : (ks.map gapWeight).prod = 2 * ks.sum) :
-    1 ∈ ks ∧ ks.sum ≤ 3 := by
-  have h1 : 1 ∈ ks := by
-    by_contra hnot
-    have hodd : Odd (ks.map gapWeight).prod := by
-      apply odd_prod_of_forall
-      intro x hx
-      rw [List.mem_map] at hx
-      rcases hx with ⟨k, hk, rfl⟩
-      have hkpos := hpos k hk
-      have hk2 : 2 ≤ k := by
-        by_contra hklt
-        have : k = 1 := by omega
-        subst this
-        exact hnot hk
-      exact gapWeight_odd hk2
-    rw [heq] at hodd
-    exact absurd hodd (by simp [Nat.odd_iff])
-  refine ⟨h1, ?_⟩
-  let ks' := ks.erase 1
-  have hperm : List.Perm ks (1 :: ks') := List.perm_cons_erase h1
-  have hsum : ks.sum = 1 + ks'.sum := by
-    simpa [List.sum_cons] using hperm.sum_eq
-  have hprod : (ks.map gapWeight).prod = 2 * (ks'.map gapWeight).prod := by
-    have hp := (hperm.map gapWeight).prod_eq
-    simpa [List.map_cons, List.prod_cons, gapWeight_one] using hp
-  have heq' : (ks'.map gapWeight).prod = 1 + ks'.sum := by omega
-  have hpos' : ∀ k ∈ ks', 0 < k := fun k hk => hpos k (List.mem_of_mem_erase hk)
-  have hlen : ks'.length ≤ 1 := by
-    by_contra hlen2
-    have hlen_ge2 : 2 ≤ ks'.length := by omega
-    have h1' := prod_add_one_ge_two_add_sum hlen_ge2 hpos'
-    have h2' := prod_map_gapWeight_ge_add_one hpos'
-    omega
-  match hks' : ks' with
-  | [] =>
-    simp at hsum
-    omega
-  | [k] =>
-    simp only [hks', List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-      List.sum_cons, List.sum_nil, add_zero] at heq' hpos' hsum ⊢
-    have hk : 0 < k := hpos' k (by simp)
-    have hk2 : k ≤ 2 := by
-      by_contra hk3
-      have hge := gapWeight_ge_add_two (by omega : 3 ≤ k)
-      omega
-    omega
-  | _ :: _ :: _ =>
-    simp [hks'] at hlen
-
+open OMA.Aux365392 OMA.S_mo_365392 in
 theorem OMA.solution : type_of% @OMA.S_mo_365392.main := by
   constructor
-  · intro hfp N
-    obtain ⟨n, hn, hfix⟩ := hfp (N + 3)
-    rcases hfix with ⟨hn4, hnprime, r, ks, hleast, hchain, hprod⟩
-    rcases gapChain_props hchain with ⟨hnr_p, hnr2_p, h3, hle, hsum, hpos⟩
-    have h2r : r = ks.sum := by omega
-    rw [h2r] at hprod
-    obtain ⟨h1, hsum3⟩ := sum_le_three_and_one_mem hpos hprod
-    obtain ⟨p, hp_ge, hp1, hp2⟩ := gapChain_one_mem hchain h1
-    refine ⟨p, by omega, hp1, hp2⟩
-  · intro htwin N
-    obtain ⟨p, hp_ge, hp1, hp2⟩ := htwin (max N 3)
-    have hp3 : 3 ≤ p := le_trans (le_max_right N 3) hp_ge
-    have hp_odd : Odd p := hp1.odd_of_ne_two (by omega)
-    have hn_even : Even (p + 1) := hp_odd.add_one
-    have hn_not_prime : ¬(p + 1).Prime := by
-      intro hpr
-      rcases hn_even with ⟨k, hk⟩
-      rcases hpr.eq_two_or_odd with h2 | hodd
+  · intro h N
+    obtain ⟨n, hn, h4, hnp, r, ks, hleast, hchain, hprod⟩ := h (N + 3)
+    obtain ⟨hr0, hpr1, hpr2⟩ := hleast.1
+    have hrn : r < n := by
+      by_contra hcon
+      have : n - r = 0 := by omega
+      rw [this] at hpr1
+      exact Nat.not_prime_zero hpr1
+    obtain ⟨_, hsum, hkpos⟩ := chain_facts hchain
+    have hS : ks.sum = r := by omega
+    rcases ks with _ | ⟨a, _ | ⟨b, _ | ⟨c, rest⟩⟩⟩
+    · simp at hprod; omega
+    · simp at hprod hS
+      have ha : a = 1 := weven a (hkpos a (by simp)) (by rw [hprod, hS])
+      refine ⟨n - 1, by omega, ?_, ?_⟩
+      · have : n - r = n - 1 := by omega
+        rwa [this] at hpr1
+      · have : n + r = n - 1 + 2 := by omega
+        rwa [this] at hpr2
+    · have ha := hkpos a (by simp)
+      have hb := hkpos b (by simp)
+      simp at hprod hS
+      obtain ⟨q, he, hq, hsum2⟩ := inv2 hchain
+      · 
+        have hle : (a + 1) * (b + 1) ≤ 2 * (a + b) := by
+          rw [hS, ← hprod]
+          exact Nat.mul_le_mul (wge a ha) (wge b hb)
+        have hab : a = 1 ∨ b = 1 := by
+          by_contra hcon
+          push_neg at hcon
+          have h1 : 2 * b ≤ a * b := Nat.mul_le_mul (by omega) le_rfl
+          have h2 : a * 2 ≤ a * b := Nat.mul_le_mul le_rfl (by omega)
+          nlinarith
+        rcases hab with rfl | rfl
+        · rw [w1] at hprod
+          have hb2 := weq b hb (by omega)
+          refine ⟨n - r, by omega, hpr1, ?_⟩
+          rw [he] at hq
+          exact hq
+        · refine ⟨q, by omega, hq, ?_⟩
+          have : n + r = q + 2 := by omega
+          rwa [this] at hpr2
+    · exfalso
+      have ha := hkpos a (by simp)
+      have hb := hkpos b (by simp)
+      have hc := hkpos c (by simp)
+      have hrest := L3 rest (fun k hk => hkpos k (by simp [hk]))
+      simp only [List.map_cons, List.prod_cons, List.sum_cons] at hprod hS
+      have hW : (a + 1) * ((b + 1) * ((c + 1) * (rest.sum + 1))) ≤ 2 * r := by
+        rw [← hprod]
+        exact Nat.mul_le_mul (wge a ha) (Nat.mul_le_mul (wge b hb)
+          (Nat.mul_le_mul (wge c hc) hrest))
+      have := ineq3 a b c rest.sum (2 * r) ha hb hc hW
+      omega
+  · intro h N
+    obtain ⟨p, hpN, hp, hp2⟩ := h (N + 3)
+    have hp3 : 3 ≤ p := by omega
+    refine ⟨p + 1, by omega, by omega, ?_, 1, [1], ?_, ?_, ?_⟩
+    · intro hprime
+      rcases hprime.eq_two_or_odd' with h2 | hodd
       · omega
-      · omega
-    refine ⟨p + 1, by omega, by omega, hn_not_prime, 1, [1], ?_, ?_, ?_⟩
-    · refine ⟨⟨by omega, by simpa using hp1, by simpa using hp2⟩, ?_⟩
-      intro s hs
-      exact hs.1
-    · have hgap : ∀ j, p < j → j < p + 2 → ¬j.Prime := by
-        intro j hj1 hj2
-        have : j = p + 1 := by omega
-        rw [this]
-        exact hn_not_prime
-      simpa using GapChain.step hp1 hp3 (by omega) rfl hgap (GapChain.single (p + 2) hp2 (by omega))
-    · simp [gapWeight_one]
+      · rcases hp.eq_two_or_odd' with h2 | hodd'
+        · omega
+        · rcases hodd with ⟨x, hx⟩
+          rcases hodd' with ⟨y, hy⟩
+          omega
+    · constructor
+      · exact ⟨Nat.one_pos, by simpa using hp, hp2⟩
+      · intro s hs
+        exact hs.1
+    · have hc : GapChain p (p + 2) [1] :=
+        GapChain.step hp hp3 Nat.one_pos rfl
+          (fun j h1 h2 => by
+            have : j = p + 1 := by omega
+            subst this
+            intro hprime
+            rcases hprime.eq_two_or_odd' with h2 | hodd
+            · omega
+            · rcases hp.eq_two_or_odd' with h2 | hodd'
+              · omega
+              · rcases hodd with ⟨x, hx⟩
+                rcases hodd' with ⟨y, hy⟩
+                omega)
+          (GapChain.single (p + 2) hp2 (by omega))
+      simpa using hc
+    · simp [w1]

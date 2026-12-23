@@ -24,7 +24,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_128181.main) := by
       rw [Polynomial.coe_X]
     rw [eq]
     exact PowerSeries.instIsAdicCompleteSpanSingletonSetX
-  have separated := claim R I S (S ⧸ K) K.mkQ K.mkQ_surjective complete
+  have separated := claim R I S _ K.mkQ K.mkQ_surjective complete
   let s : S := mk (fun _ => 1)
   have geom : s = (Polynomial.X : R) • s + 1 := by
     rw [Algebra.smul_def]
@@ -34,9 +34,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_128181.main) := by
     cases n <;> simp [s,coeff_succ_X_mul]
   have one : K.mkQ 1 = 0 := (Submodule.Quotient.mk_eq_zero K).mpr ⟨1,by simp⟩
   have fixed : K.mkQ s = (Polynomial.X : R) • K.mkQ s := by
-    calc
-      K.mkQ s = K.mkQ ((Polynomial.X : R) • s + 1) := congrArg K.mkQ geom
-      _ = _ := by rw [map_add,map_smul,one,add_zero]
+    nth_rewrite 1 [geom]
+    rw [map_add,map_smul,one,add_zero]
   have allPowers (n : ℕ) : (Polynomial.X : R)^n • K.mkQ s = K.mkQ s := by
     induction n with
     | zero => simp
@@ -46,9 +45,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_128181.main) := by
     intro n
     apply SModEq.zero.mpr
     rw [← allPowers n]
-    exact Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) n) Submodule.mem_top
+    exact Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) n) trivial
   obtain ⟨p,hp⟩ := (Submodule.Quotient.mk_eq_zero K).mp vanishes
-  have h := congrArg (coeff (p.natDegree+1)) hp
-  change coeff (p.natDegree+1) (p : PowerSeries ℚ) = coeff (p.natDegree+1) s at h
+  set n := p.natDegree + 1
+  have h := congrArg (coeff n) hp
+  change coeff n (p : PowerSeries ℚ) = _ at h
   rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)] at h
   simp [s] at h
+

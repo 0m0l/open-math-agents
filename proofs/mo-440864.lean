@@ -1,40 +1,34 @@
 import OMAStatements.S_mo_440864
+open Real
 
-namespace MaxPrincipleExample
-
-noncomputable def u (x : Fin 16 → ℝ) := Real.exp ((∑ i, x i) / 4)
-
-lemma laplacian_u (x : Fin 16 → ℝ) : OMA.S_mo_440864.laplacian u x = u x := by
-  let a := ∑ i, x i
-  have line (i : Fin 16) : (fun t : ℝ => u (x + Pi.single i t)) =
-      fun t : ℝ => Real.exp ((a + t) / 4) := by
-    funext t
-    simp [u, a, Pi.add_apply, Finset.sum_add_distrib, Pi.single_apply]
-  have hd (t : ℝ) : HasDerivAt (fun t : ℝ => Real.exp ((a+t)/4))
-      (Real.exp ((a+t)/4) / 4) t := by
-    convert (((hasDerivAt_id t).const_add a).div_const 4).exp using 1 <;> simp <;> ring
-  have hfun : deriv (fun t : ℝ => Real.exp ((a+t)/4)) =
-      fun t => Real.exp ((a+t)/4) / 4 := funext fun t => (hd t).deriv
-  have term (i : Fin 16) : deriv (deriv (fun t : ℝ => u (x + Pi.single i t))) 0 = u x / 16 := by
-    rw [line, hfun, ((hd 0).div_const 4).deriv]
-    simp [u, a]
-    ring
-  simp [OMA.S_mo_440864.laplacian, term]
-  ring
-
-end MaxPrincipleExample
-
-open MaxPrincipleExample in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_440864.main) := by
   intro h
-  have hs : (1 / 4 : ℝ) ≤ Real.sqrt (1 - 3/4) / 2 := by
-    have hsq := Real.sq_sqrt (show 0 ≤ (1-3/4:ℝ) by norm_num)
-    nlinarith [Real.sqrt_nonneg (1-3/4)]
-  have smooth : ContDiff ℝ 2 u := by unfold u; fun_prop
-  have grow (x : Fin 16 → ℝ) : u x ≤ 1 * Real.exp (1/4 * ∑ i, |x i|) := by
-    simp only [u, one_mul, one_div, Real.exp_le_exp]
-    have H : (∑ i, x i) ≤ ∑ i, |x i| := Finset.sum_le_sum fun i _ => le_abs_self (x i)
-    linarith
-  have bad := h 16 (by decide) (3/4) (1/4) 1 (by norm_num) (by norm_num) hs
-    (by norm_num) u smooth grow (fun x => by rw [laplacian_u]; linarith) 0
-  norm_num [u] at bad
+  have key := h 1 one_pos (-3) 1 1 (by norm_num) (by norm_num)
+    (by
+      have : sqrt (1 - (-3 : ℝ)) = 2 := by norm_num
+      rw [this]; norm_num) one_pos
+    (fun x => exp (x 0))
+    (contDiff_exp.comp (contDiff_apply ℝ ℝ (0 : Fin 1)))
+    (by
+      intro x
+      simp only [Fin.sum_univ_one, one_mul]
+      exact exp_le_exp.mpr (le_abs_self _))
+    (by
+      intro x
+      have a : ∀ t : ℝ, (x + Pi.single (0 : Fin 1) t : Fin 1 → ℝ) 0 = x 0 + t := by
+        intro t; simp
+      have b : (fun t : ℝ => exp ((x + Pi.single (0 : Fin 1) t : Fin 1 → ℝ) 0))
+          = fun t : ℝ => exp (x 0 + t) := by
+        funext t; rw [a]
+      have c : deriv (fun t : ℝ => exp (x 0 + t)) = fun t : ℝ => exp (x 0 + t) := by
+        funext t
+        have : HasDerivAt (fun t : ℝ => exp (x 0 + t)) (exp (x 0 + t) * (0 + 1)) t :=
+          ((hasDerivAt_const t (x 0)).add (hasDerivAt_id t)).exp
+        simpa using this.deriv
+      simp only [OMA.S_mo_440864.laplacian, Fin.sum_univ_one]
+      rw [b, c, c]
+      simp)
+    (fun _ => 0)
+  have := exp_pos (0 : ℝ)
+  simp only at key
+  linarith

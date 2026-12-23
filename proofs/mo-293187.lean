@@ -54,21 +54,10 @@ lemma toSeries_zero : toSeries (0 : Dual 1) = 0 := by
   rw [coeff_toSeries, map_zero, LinearMap.zero_apply, zero_div]
 
 lemma eq_zero_of_toSeries (φ : Dual 1) (h : toSeries φ = 0) : φ = 0 := by
-  have hm : ∀ α, φ (monomial α 1) = 0 := by
-    intro α
-    have := congrArg (MvPowerSeries.coeff α) h
-    rw [coeff_toSeries, map_zero, div_eq_zero_iff] at this
-    rcases this with h1 | h1
-    · exact h1
-    · exact absurd h1 (fact_ne α)
-  refine LinearMap.ext fun r => ?_
-  induction r using MvPolynomial.induction_on' with
-  | monomial α a =>
-    rw [show monomial α a = a • monomial α (1 : ℂ) by rw [smul_monomial, smul_eq_mul, mul_one],
-      map_smul, hm, smul_zero, LinearMap.zero_apply]
-  | add p q hp hq =>
-    rw [map_add, hp, hq]
-    simp
+  apply (MvPolynomial.basisMonomials (Fin 1) ℂ).ext
+  intro α
+  have hα := congrArg (MvPowerSeries.coeff α) h
+  simpa [coeff_toSeries, div_eq_zero_iff, fact_ne, coe_basisMonomials] using hα
 
 /-- The operator `d/dx - y` on power series. -/
 noncomputable def T (y : ℂ) (f : MvPowerSeries (Fin 1) ℂ) : MvPowerSeries (Fin 1) ℂ :=
@@ -104,19 +93,6 @@ lemma iterT (y : Fin 1 → ℂ) (N : ℕ) (f : MvPowerSeries (Fin 1) ℂ) :
   | zero => rfl
   | succ N ih => rw [Function.iterate_succ_apply', ih, T_mul_exp, Function.iterate_succ_apply']
 
-lemma iter_add (k : ℕ) (a b : MvPowerSeries (Fin 1) ℂ) :
-    (MvPowerSeries.pderiv ℂ 0)^[k] (a + b) =
-      (MvPowerSeries.pderiv ℂ 0)^[k] a + (MvPowerSeries.pderiv ℂ 0)^[k] b := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', ih, map_add, Function.iterate_succ_apply',
-      Function.iterate_succ_apply']
-
-lemma iter_zero (k : ℕ) : (MvPowerSeries.pderiv ℂ 0)^[k] (0 : MvPowerSeries (Fin 1) ℂ) = 0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', ih, map_zero]
-
 lemma deriv_kill (N : ℕ) : ∀ f : MvPowerSeries (Fin 1) ℂ,
     (MvPowerSeries.pderiv ℂ 0)^[N] f = 0 →
       (MvPowerSeries.pderiv ℂ 0)^[N + 1] (f * MvPowerSeries.X 0) = 0 := by
@@ -124,11 +100,11 @@ lemma deriv_kill (N : ℕ) : ∀ f : MvPowerSeries (Fin 1) ℂ,
   | zero =>
     intro f hf
     rw [Function.iterate_zero_apply] at hf
-    rw [hf, zero_mul, iter_zero]
+    rw [hf, zero_mul, iterate_map_zero]
   | succ N ih =>
     intro f hf
     rw [Function.iterate_succ_apply, Derivation.leibniz, MvPowerSeries.pderiv_X_self,
-      smul_eq_mul, smul_eq_mul, mul_one, iter_add, hf, zero_add, mul_comm]
+      smul_eq_mul, smul_eq_mul, mul_one, iterate_map_add, hf, zero_add, mul_comm]
     exact ih _ (by rw [← Function.iterate_succ_apply]; exact hf)
 
 lemma poly_kill (p : A1) :
@@ -140,10 +116,10 @@ lemma poly_kill (p : A1) :
     obtain ⟨K, hK⟩ := hq
     refine ⟨N + K, ?_⟩
     have e1 : (MvPowerSeries.pderiv ℂ 0)^[N + K] (p : MvPowerSeries (Fin 1) ℂ) = 0 := by
-      rw [add_comm, Function.iterate_add_apply, hN, iter_zero]
+      rw [add_comm, Function.iterate_add_apply, hN, iterate_map_zero]
     have e2 : (MvPowerSeries.pderiv ℂ 0)^[N + K] (q : MvPowerSeries (Fin 1) ℂ) = 0 := by
-      rw [Function.iterate_add_apply, hK, iter_zero]
-    rw [coe_add, iter_add, e1, e2, add_zero]
+      rw [Function.iterate_add_apply, hK, iterate_map_zero]
+    rw [coe_add, iterate_map_add, e1, e2, add_zero]
   | mul_X p i hp =>
     obtain ⟨N, hN⟩ := hp
     rw [Fin.fin_one_eq_zero i]
@@ -162,38 +138,28 @@ lemma gen_torsion (y : Fin 1 → ℂ) (φ : Dual 1)
   refine ⟨N, eq_zero_of_toSeries _ ?_⟩
   rw [toSeries_pow, hp, iterT, hN, zero_mul]
 
+/-- Use the torsion submodule to transport annihilation from generators to their span. -/
 lemma span_torsion (y : Fin 1 → ℂ) (x : Dual 1) (hx : x ∈ M 1 y) :
-    ∃ q : A1, q ≠ 0 ∧ q • x = 0 := by
-  induction hx using Submodule.span_induction with
-  | mem x h =>
-    obtain ⟨N, hN⟩ := gen_torsion y x h
-    exact ⟨_, pow_ne_zero N (X_sub_C_ne (y 0)), hN⟩
-  | zero => exact ⟨1, one_ne_zero, smul_zero _⟩
-  | add a b _ _ ha hb =>
-    obtain ⟨q1, h1, e1⟩ := ha
-    obtain ⟨q2, h2, e2⟩ := hb
-    refine ⟨q1 * q2, mul_ne_zero h1 h2, ?_⟩
-    rw [smul_add, show (q1 * q2) • a = q2 • (q1 • a) by rw [mul_comm, mul_smul], mul_smul, e1, e2,
-      smul_zero, smul_zero, add_zero]
-  | smul r a _ ha =>
-    obtain ⟨q, hq, e⟩ := ha
-    refine ⟨q, hq, ?_⟩
-    rw [← mul_smul, mul_comm, mul_smul, e, smul_zero]
+    x ∈ Submodule.torsion A1 (Dual 1) := by
+  refine (Submodule.span_le.2 ?_ : M 1 y ≤ Submodule.torsion A1 (Dual 1)) hx
+  intro x h
+  obtain ⟨N, hN⟩ := gen_torsion y x h
+  exact ⟨⟨_, mem_nonZeroDivisors_of_ne_zero (pow_ne_zero N (X_sub_C_ne (y 0)))⟩, hN⟩
 
 lemma ds_torsion (z : DirectSum (Fin 1 → ℂ) (fun y => ↥(M 1 y))) :
     ∃ q : A1, q ≠ 0 ∧ q • z = 0 := by
-  induction z using DirectSum.induction_on with
-  | zero => exact ⟨1, one_ne_zero, smul_zero _⟩
-  | of y x =>
-    obtain ⟨q, hq, e⟩ := span_torsion y x x.2
-    refine ⟨q, hq, ?_⟩
-    rw [← DirectSum.lof_eq_of A1, ← map_smul, show q • x = 0 from Subtype.ext e, map_zero]
-  | add a b ha hb =>
-    obtain ⟨q1, h1, e1⟩ := ha
-    obtain ⟨q2, h2, e2⟩ := hb
-    refine ⟨q1 * q2, mul_ne_zero h1 h2, ?_⟩
-    rw [smul_add, show (q1 * q2) • a = q2 • (q1 • a) by rw [mul_comm, mul_smul], mul_smul, e1, e2,
-      smul_zero, smul_zero, add_zero]
+  have hz : z ∈ Submodule.torsion A1 _ := by
+    induction z using DirectSum.induction_on with
+    | zero => exact Submodule.zero_mem _
+    | of y x =>
+      obtain ⟨q, e⟩ := span_torsion y x x.2
+      refine ⟨q, ?_⟩
+      change (q : A1) • DirectSum.of (fun y : Fin 1 → ℂ => ↥(M 1 y)) y x = 0
+      rw [← DirectSum.lof_eq_of A1, ← map_smul,
+        show (q : A1) • x = 0 from Subtype.ext e, map_zero]
+    | add a b ha hb => exact Submodule.add_mem _ ha hb
+  obtain ⟨q, hq⟩ := hz
+  exact ⟨q, nonZeroDivisors.coe_ne_zero q, hq⟩
 
 open Classical in
 /-- The indicator of the perfect squares. -/

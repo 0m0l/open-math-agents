@@ -1,115 +1,74 @@
 import OMAStatements.S_arxiv_2209_07352
-import Mathlib
+open OMA.S_arxiv_2209_07352
+open scoped ContDiff Interval
+open Set MeasureTheory Filter
 
-open scoped ContDiff
-
-namespace OMA.P_arxiv_2209_07352
-
-open Set Filter Topology
-
-theorem sing_deriv (f : ℝ → ℝ) (c x : ℝ) : HasDerivWithinAt f c {x} x := by
-  rw [hasDerivWithinAt_iff_isLittleO, nhdsWithin_singleton, Asymptotics.isLittleO_pure]
-  simp
-
-theorem upper_pt (I : Set ℝ) (a z : ℝ) (ha : a ∈ I) (hz : z ∈ I) :
-    ∃ d ∈ I, a ≤ d ∧ z ≤ d ∧ ∃ hi, z < hi ∧ ∀ x ∈ I, x < hi → x ≤ d := by
-  by_cases h : ∃ y ∈ I, z < y
-  · obtain ⟨y, hy, hzy⟩ := h
-    refine ⟨max y a, ?_, le_max_right _ _, (hzy.le.trans (le_max_left _ _)), y, hzy,
-      fun x _ hx => hx.le.trans (le_max_left _ _)⟩
-    rcases le_total y a with h1 | h1
-    · rw [max_eq_right h1]; exact ha
-    · rw [max_eq_left h1]; exact hy
-  · simp only [not_exists, not_and, not_lt] at h
-    refine ⟨max z a, ?_, le_max_right _ _, le_max_left _ _, z + 1, by linarith,
-      fun x hx _ => (h x hx).trans (le_max_left _ _)⟩
-    rcases le_total z a with h1 | h1
-    · rw [max_eq_right h1]; exact ha
-    · rw [max_eq_left h1]; exact hz
-
-theorem lower_pt (I : Set ℝ) (a z : ℝ) (ha : a ∈ I) (hz : z ∈ I) :
-    ∃ c ∈ I, c ≤ a ∧ c ≤ z ∧ ∃ lo, lo < z ∧ ∀ x ∈ I, lo < x → c ≤ x := by
-  by_cases h : ∃ y ∈ I, y < z
-  · obtain ⟨y, hy, hzy⟩ := h
-    refine ⟨min y a, ?_, min_le_right _ _, ((min_le_left _ _).trans hzy.le), y, hzy,
-      fun x _ hx => (min_le_left _ _).trans hx.le⟩
-    rcases le_total y a with h1 | h1
-    · rw [min_eq_left h1]; exact hy
-    · rw [min_eq_right h1]; exact ha
-  · simp only [not_exists, not_and, not_lt] at h
-    refine ⟨min z a, ?_, min_le_right _ _, min_le_left _ _, z - 1, by linarith,
-      fun x hx _ => (min_le_left _ _).trans (h x hx)⟩
-    rcases le_total z a with h1 | h1
-    · rw [min_eq_left h1]; exact hz
-    · rw [min_eq_right h1]; exact ha
-
-theorem local_box (I : Set ℝ) (hI : I.OrdConnected) (a z : ℝ) (ha : a ∈ I) (hz : z ∈ I) :
-    ∃ c d, Icc c d ⊆ I ∧ a ∈ Icc c d ∧ z ∈ Icc c d ∧ Icc c d ∈ 𝓝[I] z := by
-  obtain ⟨d, hd, had, hzd, hi, hzhi, hhi⟩ := upper_pt I a z ha hz
-  obtain ⟨c, hc, hca, hcz, lo, hlo, hlo'⟩ := lower_pt I a z ha hz
-  refine ⟨c, d, hI.out hc hd, ⟨hca, had⟩, ⟨hcz, hzd⟩, ?_⟩
-  rw [mem_nhdsWithin_iff_exists_mem_nhds_inter]
-  exact ⟨Ioo lo hi, Ioo_mem_nhds hlo hzhi, fun x hx => ⟨hlo' x hx.2 hx.1.1, hhi x hx.2 hx.1.2⟩⟩
-
-theorem prim_deriv (I : Set ℝ) (hI : I.OrdConnected) (g : ℝ → ℝ) (hg : ContinuousOn g I)
-    (a : ℝ) (ha : a ∈ I) (z : ℝ) (hz : z ∈ I) :
-    HasDerivWithinAt (fun u => ∫ t in a..u, g t) (g z) I z := by
-  obtain ⟨c, d, hsub, hac, hzc, hnhds⟩ := local_box I hI a z ha hz
-  have : Fact (z ∈ Icc c d) := ⟨hzc⟩
-  have hgc : ContinuousOn g (Icc c d) := hg.mono hsub
-  have hint : IntervalIntegrable g MeasureTheory.volume a z := by
-    apply ContinuousOn.intervalIntegrable
-    apply hgc.mono
-    exact uIcc_subset_Icc hac hzc
-  have h := intervalIntegral.integral_hasDerivWithinAt_right (s := Icc c d) (t := Icc c d) hint
-    (hgc.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc z) (hgc z hzc)
-  exact h.mono_of_mem_nhdsWithin hnhds
-
-theorem main_nontriv (B : ℕ) (I : Set ℝ) (hI : I.OrdConnected) (h0 : (0 : ℝ) ∉ I)
-    (V : ℝ → ℝ) (hV : ContDiffOn ℝ ∞ V I) (hnt : I.Nontrivial) :
-    ∃ U : ℝ → ℝ, ContDiffOn ℝ ∞ U I ∧
-      ∀ z ∈ I, HasDerivWithinAt (fun x => U x * x ^ (B + 1)) (V z * z ^ B) I z := by
-  obtain ⟨p, hp, q, hq, hpq⟩ := hnt
-  have hU : UniqueDiffOn ℝ I := by
-    apply uniqueDiffOn_convex hI.convex
-    rcases lt_or_gt_of_ne hpq with h | h
-    · exact ⟨(p + q) / 2, interior_mono (hI.out hp hq)
-        (by rw [interior_Icc]; constructor <;> linarith)⟩
-    · exact ⟨(p + q) / 2, interior_mono (hI.out hq hp)
-        (by rw [interior_Icc]; constructor <;> linarith)⟩
-  set g : ℝ → ℝ := fun t => V t * t ^ B with hgdef
-  have hg : ContDiffOn ℝ ∞ g I := hV.mul (contDiffOn_id.pow B)
-  set W : ℝ → ℝ := fun u => ∫ t in p..u, g t with hWdef
-  have hW : ∀ z ∈ I, HasDerivWithinAt W (g z) I z :=
-    fun z hz => prim_deriv I hI g hg.continuousOn p hp z hz
-  have hWs : ContDiffOn ℝ ∞ W I := by
-    rw [contDiffOn_infty_iff_derivWithin hU]
-    refine ⟨fun z hz => (hW z hz).differentiableWithinAt, ?_⟩
-    exact hg.congr (fun z hz => (hW z hz).derivWithin (hU z hz))
-  have hne : ∀ x ∈ I, x ^ (B + 1) ≠ 0 := by
+lemma oma_ftc_filters {I : Set ℝ} (hI : I.OrdConnected) {z : ℝ} (hz : z ∈ I) :
+    intervalIntegral.FTCFilter z (nhdsWithin z I) (nhdsWithin z I) := by
+  let : (nhdsWithin z I).IsMeasurablyGenerated :=
+    hI.measurableSet.nhdsWithin_isMeasurablyGenerated z
+  let : TendstoIxxClass Ioc (nhdsWithin z I) (nhdsWithin z I) := by
+    apply TendstoIxxClass.mk
+    rw [tendsto_smallSets_iff]
+    intro s hs
+    obtain ⟨ε, hε, hsub⟩ := Metric.mem_nhdsWithin_iff.mp hs
+    have hb : Metric.ball z ε ∩ I ∈ nhdsWithin z I :=
+      Metric.mem_nhdsWithin_iff.mpr ⟨ε, hε, Subset.rfl⟩
+    filter_upwards [prod_mem_prod hb hb] with p hp
     intro x hx
-    apply pow_ne_zero
-    rintro rfl
-    exact h0 hx
-  refine ⟨fun x => W x / x ^ (B + 1), ?_, ?_⟩
-  · exact hWs.div (contDiffOn_id.pow (B + 1)) hne
-  · intro z hz
-    apply (hW z hz).congr_of_mem _ hz
-    intro x hx
-    simp only
-    rw [div_mul_cancel₀ _ (hne x hx)]
+    apply hsub
+    have hball := (convex_ball z ε).ordConnected
+    exact ⟨hball.out hp.1.1 hp.2.1 ⟨hx.1.le, hx.2⟩,
+      hI.out hp.1.2 hp.2.2 ⟨hx.1.le, hx.2⟩⟩
+  exact intervalIntegral.FTCFilter.mk (pure_le_nhdsWithin hz) nhdsWithin_le_nhds
 
-theorem solution_main : type_of% @OMA.S_arxiv_2209_07352.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2209_07352.main := by
+  classical
   intro B I hI h0 V hV
-  rcases I.subsingleton_or_nontrivial with hs | hnt
-  · refine ⟨fun _ => 0, contDiffOn_const, ?_⟩
+  by_cases hne : I.Nonempty
+  · obtain ⟨a, ha⟩ := hne
+    let F : ℝ → ℝ := fun x => V x * x ^ B
+    let P : ℝ → ℝ := fun x => ∫ t in a..x, F t
+    have hF : ContDiffOn ℝ ∞ F I := hV.mul (contDiff_id.pow B).contDiffOn
+    have hD : ∀ z ∈ I, HasDerivWithinAt P (F z) I z := by
+      intro z hz
+      have hC := hF.continuousOn
+      have hi : IntervalIntegrable F volume a z :=
+        (hC.mono (hI.uIcc_subset ha hz)).intervalIntegrable
+      let _ := oma_ftc_filters hI hz
+      exact intervalIntegral.integral_hasDerivWithinAt_right hi
+        ⟨I, self_mem_nhdsWithin, hC.aestronglyMeasurable hI.measurableSet⟩ (hC z hz)
+    have hP : ContDiffOn ℝ ∞ P I := by
+      by_cases hs : I.Subsingleton
+      · exact (contDiff_const (c := P a)).contDiffOn.congr
+          (fun x hx => congrArg P (hs hx ha))
+      · obtain ⟨u, hu, v, hv, huv⟩ := Set.not_subsingleton_iff.mp hs
+        have hInt : (interior I).Nonempty := by
+          have hlt : min u v < max u v := min_lt_max.mpr huv
+          obtain ⟨w, hw₁, hw₂⟩ := exists_between hlt
+          have hsub : Ioo (min u v) (max u v) ⊆ I :=
+            Ioo_subset_Icc_self.trans (hI.uIcc_subset hu hv)
+          exact ⟨w, interior_maximal hsub isOpen_Ioo ⟨hw₁, hw₂⟩⟩
+        have hU : UniqueDiffOn ℝ I := uniqueDiffOn_convex hI.convex hInt
+        have hEq : ∀ z ∈ I, derivWithin P I z = F z :=
+          fun z hz => (hD z hz).derivWithin (hU z hz)
+        apply contDiffOn_infty.mpr
+        intro n
+        cases n with
+        | zero =>
+            exact contDiffOn_zero.mpr (fun z hz => (hD z hz).continuousWithinAt)
+        | succ n =>
+            rw [Nat.cast_succ, contDiffOn_succ_iff_derivWithin hU]
+            exact ⟨fun z hz => (hD z hz).differentiableWithinAt, by simp,
+              (contDiffOn_infty.mp hF n).congr hEq⟩
+    have hpow : ∀ z ∈ I, z ^ (B + 1) ≠ 0 :=
+      fun z hz => pow_ne_zero _ (fun h => h0 (h ▸ hz))
+    refine ⟨fun x => P x / x ^ (B + 1),
+      hP.div (contDiff_id.pow (B + 1)).contDiffOn hpow, ?_⟩
     intro z hz
-    apply (sing_deriv _ _ z).mono
-    intro x hx
-    exact hs hx hz
-  · exact main_nontriv B I hI h0 V hV hnt
-
-end OMA.P_arxiv_2209_07352
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2209_07352.main :=
-  OMA.P_arxiv_2209_07352.solution_main
+    have he : ∀ x ∈ I, P x / x ^ (B + 1) * x ^ (B + 1) = P x :=
+      fun x hx => div_mul_cancel₀ _ (hpow x hx)
+    exact (hD z hz).congr he (he z hz)
+  · refine ⟨fun _ => 0, contDiff_const.contDiffOn, ?_⟩
+    intro z hz
+    exact (hne ⟨z, hz⟩).elim

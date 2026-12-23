@@ -13,48 +13,20 @@ Credits:
 
 namespace OMA.Erdos667RamseyBounds
 
-namespace R1
-open Erdos667 Filter Real SimpleGraph
+section RamseyLower
+open Erdos667 Combinatorics.Diagonal Finset SimpleGraph Filter Real
 
-/-- Every sufficiently large locally dense graph contains a clique of the lower-bound size. -/
-def H1 : Prop :=
-  ∀ p : ℕ, 3 ≤ p → ∀ a : ℝ, a < 1 / ((p : ℝ) - 1) →
-    ∀ᶠ n : ℕ in atTop, ∃ m : ℕ, m ≤ n ∧ (n : ℝ) ^ a ≤ (m : ℝ) ∧
-      ∀ G : SimpleGraph (Fin n), LocallyDense p 1 G → ¬ G.CliqueFree m
-
-/-- Arbitrarily large locally dense graphs exist with clique number at most the upper-bound
-size. -/
-def H2 : Prop :=
-  ∀ p : ℕ, 3 ≤ p → ∀ b : ℝ, 2 / ((p : ℝ) + 1) < b →
-    ∃ᶠ n : ℕ in atTop, ∃ (m : ℕ) (G : SimpleGraph (Fin n)),
-      (m : ℝ) ≤ (n : ℝ) ^ b ∧ LocallyDense p 1 G ∧ G.CliqueFree (m + 1)
-
-lemma one_le_H (p : ℕ) {n : ℕ} (hn : 1 ≤ n) : 1 ≤ H p 1 n := by
+private lemma one_le_H (p : ℕ) {n : ℕ} (hn : 1 ≤ n) : 1 ≤ H p 1 n := by
   classical
   let : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  unfold H
-  refine Nat.le_findGreatest hn ?_
-  intro G _
-  rw [cliqueFree_one]
-  exact not_isEmpty_of_nonempty _
+  exact Nat.le_findGreatest hn fun G _ => by rw [cliqueFree_one]; exact not_isEmpty_of_nonempty _
 
-lemma H_le_of_cliqueFree {p n m : ℕ} {G : SimpleGraph (Fin n)}
+private lemma H_le_of_cliqueFree {p n m : ℕ} {G : SimpleGraph (Fin n)}
     (hDense : LocallyDense p 1 G) (hFree : G.CliqueFree (m + 1)) : H p 1 n ≤ m := by
   classical
-  have hSpec : ∀ G' : SimpleGraph (Fin n), LocallyDense p 1 G' →
-      ¬ G'.CliqueFree (H p 1 n) := by
-    unfold H
-    apply Nat.findGreatest_spec (P := fun k ↦
-      ∀ G' : SimpleGraph (Fin n), LocallyDense p 1 G' → ¬ G'.CliqueFree k)
-      (m := 0) (Nat.zero_le n)
-    simp
-  by_contra! h
-  exact hSpec G hDense (hFree.mono (by omega))
-
-end R1
-
-section RamseyLower
-open Combinatorics.Diagonal Finset SimpleGraph Filter Real
+  have hSpec := Nat.findGreatest_spec (P := fun k ↦ ∀ G' : SimpleGraph (Fin n), LocallyDense p 1 G' → ¬ G'.CliqueFree k)
+    (m := 0) (Nat.zero_le n) (by simp)
+  unfold H; by_contra! h; exact hSpec G hDense (hFree.mono (by omega))
 
 private lemma binomial (s t : ℕ) : HasRamseyProperty ((s+t).choose s) (s+1) (t+1) := by
   induction s generalizing t with
@@ -66,81 +38,50 @@ private lemma binomial (s t : ℕ) : HasRamseyProperty ((s+t).choose s) (s+1) (t
       have h : HasRamseyProperty (((s+(t+1)).choose s) + ((s+1+t).choose (s+1))) (s+2) (t+2) :=
         HasRamseyProperty.step (ih (t+1)) iht (Nat.choose_pos (by omega))
       rw [show s+1+(t+1) = (s+(t+1))+1 by omega, Nat.choose_succ_succ]
-      rw [show s+1+t = s+(t+1) by omega] at h
-      intro m c V hV
-      exact h c V hV
+      rw [show s+1+t = s+(t+1) by omega] at h; exact fun m c V hV => h c V hV
 
 private lemma clique {s t n : ℕ} (h : (s+t).choose s ≤ n) (G : SimpleGraph (Fin n))
-    (hd : Erdos667.LocallyDense (s+1) 1 G) : ¬ G.CliqueFree (t+1) := by
+    (hd : LocallyDense (s+1) 1 G) : ¬ G.CliqueFree (t+1) := by
   classical
   let c (e : Finset (Fin n)) := decide (G.IsClique (e : Set (Fin n)))
-  have cp (x y : Fin n) (hne : x ≠ y) : c {x,y} = true ↔ G.Adj x y := by
-    simp [c, hne]
   rcases binomial s t c univ (by simpa using h) with ⟨S,_,hS,hcol⟩ | ⟨S,_,hS,hcol⟩
-  · have hempty : G.induce (S : Set (Fin n)) = ⊥ := by
-      apply le_bot_iff.mp
-      intro x y hxy
+  · have hempty : G.induce (S : Set (Fin n)) = ⊥ := le_bot_iff.mp fun x y hxy => by
       have ha : G.Adj x.val y.val := hxy
-      have hh := (cp _ _ ha.ne).mpr ha
-      have hfalse := hcol {x.val,y.val} (Finset.insert_subset x.property (Finset.singleton_subset_iff.mpr y.property)) (by simp [ha.ne])
-      simp [hh] at hfalse
-    have hb := hd S hS
-    simp [hempty] at hb
-  · apply IsNClique.not_cliqueFree (s := S)
-    refine ⟨?_,hS⟩
-    intro x hx y hy hne
-    exact (cp _ _ hne).mp (hcol {x,y} (Finset.insert_subset hx (Finset.singleton_subset_iff.mpr hy)) (by simp [hne]))
+      have hfalse := hcol {x.val,y.val} (insert_subset x.2 (singleton_subset_iff.mpr y.2)) (by simp [ha.ne])
+      simp [c, ha.ne, ha] at hfalse
+    have hb := hd S hS; simp [hempty] at hb
+  · exact IsNClique.not_cliqueFree ⟨fun x hx y hy hne => by
+      simpa [c, hne] using hcol {x,y} (insert_subset hx (singleton_subset_iff.mpr hy)) (by simp [hne]), hS⟩
 
-theorem h1_proof : R1.H1 := by
-  intro p hp a ha
+private lemma h1_proof (p : ℕ) (hp : 3 ≤ p) (a : ℝ) (ha : a < 1 / ((p : ℝ) - 1)) :
+    ∀ᶠ n : ℕ in atTop, ∃ m : ℕ, m ≤ n ∧ (n : ℝ) ^ a ≤ (m : ℝ) ∧
+      ∀ G : SimpleGraph (Fin n), LocallyDense p 1 G → ¬ G.CliqueFree m := by
   obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : p ≠ 0)
   let b := 1 / (s : ℝ)
   have hs : (1 : ℝ) ≤ s := by exact_mod_cast (show 1 ≤ s by omega)
-  have hb : 0 < b := by dsimp [b]; positivity
+  have hb : 0 < b := by positivity
   have hba : a < b := by simpa [b] using ha
   have tend (d : ℝ) (hd : 0 < d) : Tendsto (fun n : ℕ => (n : ℝ)^d) atTop atTop :=
     (tendsto_rpow_atTop hd).comp tendsto_natCast_atTop_atTop
   filter_upwards [(tend b hb).eventually_ge_atTop 2,
     (tend (b-a) (by linarith)).eventually_ge_atTop 2, eventually_ge_atTop 1] with n hn hd hn1
   have hnpos : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-  have hnreal : (1 : ℝ) ≤ n := by exact_mod_cast hn1
   let t := ⌊(n : ℝ)^b / 2⌋₊
   have ht : (t : ℝ) ≤ (n : ℝ)^b / 2 := Nat.floor_le (by positivity)
   have ht' : (n : ℝ)^b / 2 < (t : ℝ)+1 := Nat.lt_floor_add_one _
-  have hmul : (n : ℝ)^a * (n : ℝ)^(b-a) = (n : ℝ)^b := by
-    rw [← Real.rpow_add hnpos]; congr 1; ring
-  have hlow : (n : ℝ)^a ≤ (t+1 : ℕ) := by
-    push_cast
-    nlinarith [mul_le_mul_of_nonneg_left hd (Real.rpow_nonneg hnpos.le a)]
+  have hmul : (n : ℝ)^a * (n : ℝ)^(b-a) = (n : ℝ)^b := by rw [← rpow_add hnpos]; congr 1; ring
+  have hlow : (n : ℝ)^a ≤ (t+1 : ℕ) := by push_cast; nlinarith [mul_le_mul_of_nonneg_left hd (rpow_nonneg hnpos.le a)]
   have hu : ((t+1 : ℕ) : ℝ) ≤ (n : ℝ)^b := by push_cast; linarith
   have hun : t+1 ≤ n := by
-    exact_mod_cast hu.trans ((Real.rpow_le_rpow_of_exponent_le hnreal (by
-      dsimp [b]; exact (div_le_one (by linarith)).mpr hs)).trans_eq (Real.rpow_one _))
+    exact_mod_cast hu.trans ((rpow_le_rpow_of_exponent_le (by exact_mod_cast hn1)
+      ((div_le_one (by linarith)).mpr hs)).trans_eq (rpow_one _))
   refine ⟨t+1,hun,hlow,fun G hg => clique ?_ G hg⟩
   have he : ((n : ℝ)^b) ^ (s : ℕ) = n := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hnpos.le]
-    have : b * s = 1 := by dsimp [b]; field_simp
-    rw [this, Real.rpow_one]
-  have hpow : (t+1)^s ≤ n := by
-    exact_mod_cast (pow_le_pow_left₀ (by positivity) hu s).trans_eq he
-  exact (Nat.add_comm s t ▸ Nat.choose_add_le_add_one_pow t s).trans hpow
+    rw [← rpow_natCast, ← rpow_mul hnpos.le, show b * s = 1 by dsimp [b]; field_simp, rpow_one]
+  exact (Nat.add_comm s t ▸ Nat.choose_add_le_add_one_pow t s).trans
+    (by exact_mod_cast (pow_le_pow_left₀ (by positivity) hu s).trans_eq he)
 
 end RamseyLower
-
-namespace R1H2R1
-open Erdos667 Filter
-
-def H1 : Prop := ∀ p n B m : ℕ, (3 ≤ p ∧ p ≤ n ∧ 2 ≤ B ∧ 3 ≤ m ∧ m ≤ n ∧
-  64*p^2*n^(p-2) ≤ B^(p.choose 2-1) ∧
-  32*(B : ℝ)*(Real.log n+1) ≤ m) →
-  ∃ G : SimpleGraph (Fin n), LocallyDense p 1 G ∧ G.CliqueFree (m+1)
-
-def H2 : Prop := ∀ p : ℕ, 3 ≤ p → ∀ b : ℝ, 2/((p : ℝ)+1) < b →
-  ∃ᶠ n : ℕ in atTop, ∃ B m : ℕ, (3 ≤ p ∧ p ≤ n ∧ 2 ≤ B ∧ 3 ≤ m ∧ m ≤ n ∧
-  64*p^2*n^(p-2) ≤ B^(p.choose 2-1) ∧
-  32*(B : ℝ)*(Real.log n+1) ≤ m) ∧ (m : ℝ) ≤ (n : ℝ)^b
-
-end R1H2R1
 
 section SparseRamsey
 open Finset
@@ -547,10 +488,6 @@ private lemma coloring (p n B m : ℕ)
     have adj := cl (show a ∈ (s:Set _) from sub (by simp)) (show b ∈ (s:Set _) from sub (by simp)) ne
     exact mem_erase.mpr ⟨adj.2,mem_univ _⟩
 
-theorem h2_h1_proof : R1H2R1.H1 := by
-  rintro p n B m ⟨hp,pn,hb,hm,mn,degree,size⟩
-  exact coloring p n B m hp pn hb hm mn degree size
-
 end SparseRamsey
 
 section RamseyParameters
@@ -559,51 +496,35 @@ open Filter
 private lemma edge_exponent (p : ℕ) (hp : 3 ≤ p) :
     (p+1)*(p-2) = 2*(p.choose 2-1) ∧ 1 ≤ p.choose 2-1 := by
   obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hp
-  have h := Nat.add_one_mul_choose_eq (j+2) 1
-  simp only [Nat.choose_one_right] at h
-  have he : 3+j=j+2+1 := by omega
-  rw [he]
-  have sz : 2 ≤ (j+2+1).choose 2 := by nlinarith only [h,Nat.zero_le (j*j),Nat.zero_le j]
+  have h := Nat.add_one_mul_choose_eq (j+2) 1; simp only [Nat.choose_one_right] at h
+  rw [show 3+j=j+2+1 by omega]
+  have sz : 2 ≤ (j+2+1).choose 2 := by nlinarith only [h, Nat.zero_le (j*j), Nat.zero_le j]
   have sub := Nat.sub_add_cancel (show 1 ≤ (j+2+1).choose 2 by omega)
-  constructor
-  · rw [show j+2+1-2=j+1 by omega]
-    nlinarith only [h,sub]
-  · omega
+  exact ⟨by rw [show j+2+1-2=j+1 by omega]; nlinarith only [h,sub], by omega⟩
 
 private lemma parameters (p : ℕ) (hp : 3 ≤ p) (b : ℝ) (hb : 2/((p:ℝ)+1)<b) :
     ∃ᶠ n : ℕ in atTop, ∃ B m : ℕ, (3 ≤ p ∧ p ≤ n ∧ 2 ≤ B ∧ 3 ≤ m ∧ m ≤ n ∧
-  64*p^2*n^(p-2) ≤ B^(p.choose 2-1) ∧
-  32*(B : ℝ)*(Real.log n+1) ≤ m) ∧ (m : ℝ) ≤ (n : ℝ)^b := by
-  have gap : 0 < ((p:ℝ)+1)*b-2 := by
-    have h := (div_lt_iff₀ (show 0<(p:ℝ)+1 by positivity)).mp hb
-    linarith
+      64*p^2*n^(p-2) ≤ B^(p.choose 2-1) ∧ 32*(B : ℝ)*(Real.log n+1) ≤ m) ∧ (m : ℝ) ≤ (n : ℝ)^b := by
+  have gap : 0 < ((p:ℝ)+1)*b-2 := by linarith [(div_lt_iff₀ (show 0<(p:ℝ)+1 by positivity)).mp hb]
   obtain ⟨s,hs⟩ := exists_nat_gt (2/(((p:ℝ)+1)*b-2))
   have hs' := (div_lt_iff₀ gap).mp hs
   have s0 : 0<s := by
-    by_contra! h
-    have hz : s=0 := by omega
-    rw [hz] at hs'
-    norm_num at hs'
-  let d := (p+1)*s
-  let e := 2*s+1
-  let f := 2*s+2
+    by_contra! h; have : s=0 := by omega
+    rw [this] at hs'; norm_num at hs'
+  let d := (p+1)*s; let e := 2*s+1; let f := 2*s+2
   have dpos : 0<d := Nat.mul_pos (by omega) s0
   have fd : f ≤ d := by dsimp [f,d]; nlinarith [Nat.mul_le_mul_right s hp]
   have fR : (f:ℝ) ≤ (d:ℝ)*b := by dsimp [f,d]; push_cast; nlinarith only [hs']
-  rw [Filter.frequently_atTop]
-  intro M
-  let x := M+128*(d+1)+64*p^2+p+3
-  let t := x^2
+  rw [Filter.frequently_atTop]; intro M
+  let x := M+128*(d+1)+64*p^2+p+3; let t := x^2
   have xle : x ≤ t := Nat.le_self_pow (by decide : 2 ≠ 0) x
   have big : M ≤ x ∧ p ≤ x ∧ 3 ≤ x ∧ 64*p^2 ≤ x ∧ 128*(d+1) ≤ x := by dsimp [x]; omega
   have tn : t ≤ t^d := Nat.le_self_pow dpos.ne' _
   have be : t ≤ t^e := Nat.le_self_pow (by dsimp [e]; omega) _
   have fm : t ≤ t^f := Nat.le_self_pow (by dsimp [f]; omega) _
-  have edge := edge_exponent p hp
-  let r := p.choose 2-1
+  have edge := edge_exponent p hp; let r := p.choose 2-1
   have expEq : r+d*(p-2)=e*r := by
-    calc
-      _ = r+s*((p+1)*(p-2)) := by dsimp [d]; ring
+    calc _ = r+s*((p+1)*(p-2)) := by dsimp [d]; ring
       _ = _ := by rw [edge.1]; dsimp [e,r]; ring
   have compare : 64*p^2*(t^d)^(p-2) ≤ (t^e)^r := by
     rw [←pow_mul t d (p-2),←pow_mul t e r,←expEq,pow_add]
@@ -611,91 +532,53 @@ private lemma parameters (p : ℕ) (hp : 3 ≤ p) (b : ℝ) (hb : 2/((p:ℝ)+1)<
   have x0 : 0<(x:ℝ) := by exact_mod_cast (show 0<x by omega)
   have dt : 128*((d:ℝ)+1) ≤ x := by exact_mod_cast big.2.2.2.2
   have logt : Real.log (t:ℝ) ≤ 2*(x:ℝ) := by
-    have := Real.log_le_sub_one_of_pos x0
-    dsimp [t]; rw [Nat.cast_pow,Real.log_pow]; norm_num; linarith
+    have := Real.log_le_sub_one_of_pos x0; dsimp [t]; rw [Nat.cast_pow,Real.log_pow]; norm_num; linarith
   have tcap : 32*((d:ℝ)*Real.log (t:ℝ)+1) ≤ t := by
     have a := mul_le_mul_of_nonneg_left logt (by positivity : 0 ≤ (d:ℝ))
     have x3 : (3:ℝ) ≤ x := by exact_mod_cast big.2.2.1
     have h := mul_le_mul_of_nonneg_right dt x0.le
-    calc
-      _ ≤ (x:ℝ)^2 := by nlinarith only [a,h,x3,mul_nonneg (by positivity : 0≤(d:ℝ)) x0.le]
+    calc _ ≤ (x:ℝ)^2 := by nlinarith only [a,h,x3,mul_nonneg (by positivity : 0≤(d:ℝ)) x0.le]
       _ = _ := by simp [t]
   refine ⟨t^d,by omega,t^e,t^f,⟨hp,by omega,by omega,by omega,
     Nat.pow_le_pow_right (by omega : 0<t) fd,compare,?_⟩,?_⟩
-  · push_cast
-    rw [Real.log_pow,show f=e+1 by rfl,pow_succ (t:ℝ) e]
+  · push_cast; rw [Real.log_pow,show f=e+1 by rfl,pow_succ (t:ℝ) e]
     nlinarith only [mul_le_mul_of_nonneg_left tcap (by positivity : 0 ≤ (t:ℝ)^e)]
-  · push_cast
-    rw [←Real.rpow_natCast_mul (by positivity)]
-    rw [←Real.rpow_natCast]
+  · push_cast; rw [←Real.rpow_natCast_mul (by positivity),←Real.rpow_natCast]
     exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (show 1 ≤ t by omega)) fR
-
-theorem h2_h2_proof : R1H2R1.H2 := parameters
 
 end RamseyParameters
 
-theorem h2_proof : R1.H2 := by
-  intro p hp b hb
-  apply (h2_h2_proof p hp b hb).mono
-  rintro n ⟨B, m, fit, cap⟩
-  obtain ⟨G, dense, free⟩ := h2_h1_proof p n B m fit
-  exact ⟨m, G, cap, dense, free⟩
-
-end OMA.Erdos667RamseyBounds
-
-section Solution
-open Erdos667 Filter Real SimpleGraph
-
-theorem OMA.solution : type_of% @Erdos667.erdos_667.variants.ramsey_bounds := by
+open Erdos667 Filter Real SimpleGraph in
+theorem solution : type_of% @Erdos667.erdos_667.variants.ramsey_bounds := by
   classical
-  have hLower : OMA.Erdos667RamseyBounds.R1.H1 := OMA.Erdos667RamseyBounds.h1_proof
-  have hUpper : OMA.Erdos667RamseyBounds.R1.H2 := OMA.Erdos667RamseyBounds.h2_proof
   intro p hp
   let ratio (n : ℕ) := log (H p 1 n) / log n
   have hLarge : ∀ᶠ n : ℕ in atTop, 1 < n := eventually_gt_atTop 1
-  have hNonneg : atTop.IsBoundedUnder (· ≥ ·) ratio := by
-    refine ⟨0, ?_⟩
+  have hNonneg : atTop.IsBoundedUnder (· ≥ ·) ratio := ⟨0, by
     change ∀ᶠ n in atTop, 0 ≤ ratio n
     filter_upwards [hLarge] with n hn
-    have hOne : 1 ≤ (H p 1 n : ℝ) := by exact_mod_cast OMA.Erdos667RamseyBounds.R1.one_le_H p hn.le
-    have hLog : 0 ≤ log (n : ℝ) := log_nonneg (by exact_mod_cast hn.le)
-    exact div_nonneg (log_nonneg hOne) hLog
-  have hBounded : atTop.IsBoundedUnder (· ≤ ·) ratio := by
-    refine ⟨1, ?_⟩
+    exact div_nonneg (log_nonneg (by exact_mod_cast one_le_H p hn.le)) (log_nonneg (by exact_mod_cast hn.le))⟩
+  have hBounded : atTop.IsBoundedUnder (· ≤ ·) ratio := ⟨1, by
     change ∀ᶠ n in atTop, ratio n ≤ 1
     filter_upwards [hLarge] with n hn
-    have hLog : 0 < log (n : ℝ) := log_pos (by exact_mod_cast hn)
-    have hHpos : 0 < (H p 1 n : ℝ) := by
-      exact_mod_cast (Nat.zero_lt_one.trans_le (OMA.Erdos667RamseyBounds.R1.one_le_H p hn.le))
-    have hHle : (H p 1 n : ℝ) ≤ (n : ℝ) := by
-      exact_mod_cast Nat.findGreatest_le (P := fun m ↦
-        ∀ G : SimpleGraph (Fin n), LocallyDense p 1 G → ¬ G.CliqueFree m) n
-    exact (div_le_one hLog).mpr (log_le_log hHpos hHle)
-  change 1 / ((p : ℝ) - 1) ≤ liminf ratio atTop ∧
-    liminf ratio atTop ≤ 2 / ((p : ℝ) + 1)
-  refine ⟨(le_liminf_iff' hBounded.isCoboundedUnder_ge hNonneg).mpr ?_,
-    (liminf_le_iff' hBounded.isCoboundedUnder_ge hNonneg).mpr ?_⟩
-  · intro a ha
-    filter_upwards [hLarge, hLower p hp a ha] with n hn hWitness
-    obtain ⟨m, hmn, hPower, hGraph⟩ := hWitness
-    have hml : (m : ℝ) ≤ (H p 1 n : ℝ) := by
-      exact_mod_cast Nat.le_findGreatest hmn hGraph
+    exact (div_le_one (log_pos (by exact_mod_cast hn))).mpr (log_le_log
+      (by exact_mod_cast Nat.zero_lt_one.trans_le (one_le_H p hn.le))
+      (by exact_mod_cast Nat.findGreatest_le (P := fun m ↦ ∀ G : SimpleGraph (Fin n), LocallyDense p 1 G → ¬ G.CliqueFree m) n))⟩
+  refine ⟨(le_liminf_iff' hBounded.isCoboundedUnder_ge hNonneg).mpr fun a ha => ?_,
+    (liminf_le_iff' hBounded.isCoboundedUnder_ge hNonneg).mpr fun b hb => ?_⟩
+  · filter_upwards [hLarge, h1_proof p hp a ha] with n hn ⟨m, hmn, hPower, hGraph⟩
     have hnReal : 1 < (n : ℝ) := by exact_mod_cast hn
-    have hnPos : 0 < (n : ℝ) := zero_lt_one.trans hnReal
-    apply (le_div_iff₀ (log_pos hnReal)).mpr
-    rw [← log_rpow hnPos]
-    exact log_le_log (rpow_pos_of_pos hnPos _) (hPower.trans hml)
-  · intro b hb
-    refine ((hUpper p hp b hb).and_eventually hLarge).mono ?_
-    rintro n ⟨⟨m, G, hPower, hDense, hFree⟩, hn⟩
-    have hHle : (H p 1 n : ℝ) ≤ (m : ℝ) := by
-      exact_mod_cast OMA.Erdos667RamseyBounds.R1.H_le_of_cliqueFree hDense hFree
-    have hHpos : 0 < (H p 1 n : ℝ) := by
-      exact_mod_cast (Nat.zero_lt_one.trans_le (OMA.Erdos667RamseyBounds.R1.one_le_H p hn.le))
+    apply (le_div_iff₀ (log_pos hnReal)).mpr; rw [← log_rpow (zero_lt_one.trans hnReal)]
+    exact log_le_log (rpow_pos_of_pos (zero_lt_one.trans hnReal) _) (hPower.trans (by exact_mod_cast Nat.le_findGreatest hmn hGraph))
+  · refine ((parameters p hp b hb).and_eventually hLarge).mono ?_
+    rintro n ⟨⟨B, m, ⟨hp', pn, hb', hm, mn, deg, sz⟩, hPower⟩, hn⟩
+    obtain ⟨G, hDense, hFree⟩ := coloring p n B m hp' pn hb' hm mn deg sz
     have hnReal : 1 < (n : ℝ) := by exact_mod_cast hn
-    have hnPos : 0 < (n : ℝ) := zero_lt_one.trans hnReal
-    apply (div_le_iff₀ (log_pos hnReal)).mpr
-    rw [← log_rpow hnPos]
-    exact log_le_log hHpos (hHle.trans hPower)
+    apply (div_le_iff₀ (log_pos hnReal)).mpr; rw [← log_rpow (zero_lt_one.trans hnReal)]
+    exact log_le_log (by exact_mod_cast Nat.zero_lt_one.trans_le (one_le_H p hn.le))
+      ((Nat.cast_le.mpr (H_le_of_cliqueFree hDense hFree)).trans hPower)
 
-end Solution
+end OMA.Erdos667RamseyBounds
+
+theorem OMA.solution : type_of% @Erdos667.erdos_667.variants.ramsey_bounds :=
+  OMA.Erdos667RamseyBounds.solution

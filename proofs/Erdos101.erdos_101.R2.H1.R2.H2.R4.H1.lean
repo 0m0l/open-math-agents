@@ -1,51 +1,43 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R2_H2_R4
 import Mathlib
 
+-- Step Erdos101.erdos_101.R2.H1.R2.H2.R4.H1: a rational-function identity from the three ratio constraints.
+
+/-!
+From `t i (1 - s i) = h s i (1 - t i)` we get `t 0 / (1 - t 0) = h s 0 / (1 - s 0)` and
+`h = t 2 (1 - s 2) / (s 2 (1 - t 2))`; eliminating `h` between the constraints for `i = 1, 2`
+gives `(1 - t 1) s 1 (t 2 - s 2) + (s 1 - t 1) s 2 (1 - t 2) = 0`, which is the claim after
+clearing denominators.
+-/
+
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R2_H2_R4.H1 := by
+  unfold OMA.R_Erdos101_erdos_101_R2_H1_R2_H2_R4.H1
   intro t s h hne hrel
-  have hD : ∀ i, 1 - s i + h * s i ≠ 0 := by
-    intro i hD
-    obtain ⟨a1, a2, a3, a4, a5⟩ := hne i
-    have hr := hrel i
-    have hh : h * s i = s i - 1 := by linarith
-    have h3 : t i * (1 - s i) = (s i - 1) * (1 - t i) := by rw [hr, hh]
-    have h4 : s i = 1 := by nlinarith [h3]
-    exact a4 h4
-  have ht : ∀ i, t i = h * s i / (1 - s i + h * s i) := by
-    intro i
-    rw [eq_div_iff (hD i)]
-    have := hrel i
-    linarith
-  have h1 : ∀ i, 1 - t i = (1 - s i) / (1 - s i + h * s i) := by
-    intro i
-    rw [ht i, eq_div_iff (hD i), sub_mul, div_mul_cancel₀ _ (hD i)]; ring
-  have hs : ∀ i, 1 - s i ≠ 0 := fun i h0 => (hne i).2.2.2.1 (by linarith)
-  have hsi : ∀ i, s i ≠ 0 := fun i => (hne i).2.2.1
-  have hh : h ≠ 0 := by
-    intro h0
-    have h5 := hrel 0
-    rw [h0] at h5
-    have : t 0 * (1 - s 0) = 0 := by simpa using h5
-    rcases mul_eq_zero.mp this with h6 | h6
-    · exact (hne 0).1 h6
-    · exact hs 0 h6
-  have hh1 : h - 1 ≠ 0 := by
-    intro h0
-    have hh1 : h = 1 := by linarith
-    have h5 := hrel 2
-    rw [hh1] at h5
-    exact (hne 2).2.2.2.2 (by linarith)
-  have e2 : t 2 - s 2 = s 2 * (h - 1) * (1 - s 2) / (1 - s 2 + h * s 2) := by
-    rw [ht 2]; have := hD 2; field_simp; ring
-  rw [e2, h1 0, h1 1, ht 0, ht 1, ht 2]
-  have d0 := hD 0
-  have d1 := hD 1
-  have d2 := hD 2
-  have := hs 0; have := hs 1; have := hs 2
-  have := hsi 0; have := hsi 1; have := hsi 2
-  generalize hq0 : 1 - s 0 + h * s 0 = D0 at *
-  generalize hq1 : 1 - s 1 + h * s 1 = D1 at *
-  generalize hq2 : 1 - s 2 + h * s 2 = D2 at *
-  field_simp
-  subst hq0 hq1 hq2
-  ring
+  obtain ⟨t0, t0', s0, s0', ts0⟩ := hne 0
+  obtain ⟨t1, t1', s1, s1', ts1⟩ := hne 1
+  obtain ⟨t2, t2', s2, s2', ts2⟩ := hne 2
+  have h0 := hrel 0
+  have h1 := hrel 1
+  have h2 := hrel 2
+  have a0 : 1 - t 0 ≠ 0 := sub_ne_zero.mpr (Ne.symm t0')
+  have b0 : 1 - s 0 ≠ 0 := sub_ne_zero.mpr (Ne.symm s0')
+  have a2 : 1 - t 2 ≠ 0 := sub_ne_zero.mpr (Ne.symm t2')
+  have c2 : t 2 - s 2 ≠ 0 := sub_ne_zero.mpr ts2
+  have e0 : t 0 / (1 - t 0) = h * (s 0 / (1 - s 0)) := by
+    rw [div_eq_iff a0]
+    field_simp
+    linear_combination h0
+  have e2 : h = t 2 * (1 - s 2) / (s 2 * (1 - t 2)) := by
+    rw [eq_div_iff (mul_ne_zero s2 a2)]
+    linear_combination -h2
+  have key : (1 - t 1) * s 1 * (t 2 - s 2) + (s 1 - t 1) * s 2 * (1 - t 2) = 0 := by
+    linear_combination (-(s 2 * (1 - t 2))) * h1 + (s 1 * (1 - t 1)) * h2
+  rw [e0, e2]
+  rw [← sub_eq_zero]
+  have hd : (1 - t 1) * (t 2 * (1 - s 2) / (s 2 * (1 - t 2)) * (s 0 / (1 - s 0))) / t 2
+      - -(s 0 / (1 - s 0) * ((s 1 - t 1) / s 1) * ((1 - s 2) / (t 2 - s 2)))
+      = s 0 * (1 - s 2) / ((1 - s 0) * s 1 * s 2 * (1 - t 2) * (t 2 - s 2))
+        * ((1 - t 1) * s 1 * (t 2 - s 2) + (s 1 - t 1) * s 2 * (1 - t 2)) := by
+    field_simp
+    ring
+  rw [hd, key, mul_zero]

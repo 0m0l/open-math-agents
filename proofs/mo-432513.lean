@@ -15,8 +15,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_432513.main := by
       {ω | ∀ t ∈ times, b t < univ.inf' univ_nonempty (fun i : Fin (M + 1) => X i ω t)} =
         ⋂ i, (X i) ⁻¹' D := by
     ext ω
-    simp only [Set.mem_ofPred_eq, mem_iInter, Set.mem_preimage, D, lt_inf'_iff, Finset.mem_univ, true_implies]
-    exact ⟨fun h i t ht => h t ht i, fun h t ht i => h i t ht⟩
+    simp [D, lt_inf'_iff]
+    grind
   rw [he, hI.meas_iInter (s := fun i => X i ⁻¹' D) (fun i => ⟨D, hD, rfl⟩)]
   have hh (i : Fin (M+1)) : μ (X i ⁻¹' D) = μ (X 0 ⁻¹' D) := by
     rw [← Measure.map_apply (hX i) hD, hLaw i, Measure.map_apply (hX 0) hD]

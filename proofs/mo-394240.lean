@@ -1,177 +1,146 @@
 import OMAStatements.S_mo_394240
-import Mathlib
-
-namespace OMA.P394240
 
 open Finset
+open OMA.S_mo_394240
 
-noncomputable def F (L : List ℕ) (N : ℕ) : ℕ :=
-  ∑ n ∈ range (N + 1), if (∀ q ∈ L, ¬ q ∣ n) then n else 0
+namespace OMA
 
-lemma F_nil (N : ℕ) : F [] N = N * (N + 1) / 2 := by
-  unfold F
-  simp only [List.not_mem_nil, false_imp_iff, imp_true_iff, if_true]
-  rw [Finset.sum_range_id]
-  simp [Nat.mul_comm]
+private noncomputable def survivors (ps : List ℕ) (n : ℕ) : Finset ℕ := by
+  classical
+  exact (Icc 1 n).filter fun k => ∀ q ∈ ps, ¬ q ∣ k
 
-lemma ok_mul (L : List ℕ) (p m : ℕ) (hp : p.Prime) (hL : ∀ q ∈ L, q.Prime) (hpL : p ∉ L) :
-    (∀ q ∈ L, ¬ q ∣ p * m) ↔ (∀ q ∈ L, ¬ q ∣ m) := by
-  constructor
-  · intro h q hq hd
-    exact h q hq (dvd_mul_of_dvd_right hd p)
-  · intro h q hq hd
-    rcases (Nat.Prime.dvd_mul (hL q hq)).1 hd with h1 | h1
-    · have : q = p := (Nat.prime_dvd_prime_iff_eq (hL q hq) hp).1 h1
-      exact hpL (this ▸ hq)
-    · exact h q hq h1
+private lemma mem_survivors {ps : List ℕ} {n k : ℕ} :
+    k ∈ survivors ps n ↔ (1 ≤ k ∧ k ≤ n) ∧ ∀ q ∈ ps, ¬ q ∣ k := by
+  classical
+  simp [survivors]
 
-lemma F_step (L : List ℕ) (p N : ℕ) (hp : p.Prime) (hL : ∀ q ∈ L, q.Prime) (hpL : p ∉ L) :
-    F L N = F (p :: L) N + p * F L (N / p) := by
-  unfold F
-  have h1 : ∀ n, (if (∀ q ∈ L, ¬ q ∣ n) then n else 0) =
-      (if (∀ q ∈ p :: L, ¬ q ∣ n) then n else 0) +
-        (if ((∀ q ∈ L, ¬ q ∣ n) ∧ p ∣ n) then n else 0) := by
-    intro n
-    simp only [List.forall_mem_cons]
-    by_cases ha : (∀ q ∈ L, ¬ q ∣ n) <;> by_cases hb : p ∣ n <;> simp [ha, hb]
-  rw [Finset.sum_congr rfl (fun n _ => h1 n), Finset.sum_add_distrib]
-  congr 1
+/-- Multiplication by a new prime pairs the surviving quotients with the multiples removed. -/
+private lemma sum_removed {p : ℕ} {ps : List ℕ} (hp : p.Prime) (hp' : p ∉ ps)
+    (hps : ∀ q ∈ ps, Nat.Prime q) (n : ℕ) :
+    (∑ k ∈ (survivors ps n).filter (p ∣ ·), k) =
+      p * ∑ k ∈ survivors ps (n / p), k := by
+  have hmul {k : ℕ} :
+      (∀ q ∈ ps, ¬ q ∣ p * k) ↔ ∀ q ∈ ps, ¬ q ∣ k := by
+    constructor
+    · intro h q hq hd
+      exact h q hq (dvd_trans hd (dvd_mul_left k p))
+    · intro h q hq hd
+      rcases ((hps q hq).dvd_mul).mp hd with hd | hd
+      · have heq := (Nat.prime_dvd_prime_iff_eq (hps q hq) hp).mp hd
+        exact hp' (heq ▸ hq)
+      · exact h q hq hd
+  have hmem {k : ℕ} :
+      p * k ∈ (survivors ps n).filter (p ∣ ·) ↔ k ∈ survivors ps (n / p) := by
+    have hpos : 1 ≤ p * k ↔ 1 ≤ k := by
+      change 0 < p * k ↔ 0 < k
+      simp [Nat.pos_iff_ne_zero, hp.ne_zero]
+    have hle : p * k ≤ n ↔ k ≤ n / p := by
+      rw [Nat.le_div_iff_mul_le hp.pos, Nat.mul_comm k p]
+    simp only [mem_filter, mem_survivors, hmul, hpos, hle, dvd_mul_right, and_true]
   rw [Finset.mul_sum]
-  have hp0 : 0 < p := hp.pos
-  have h2 : ∀ m ∈ range (N / p + 1), p * (if (∀ q ∈ L, ¬ q ∣ m) then m else 0) =
-      (fun n => if ((∀ q ∈ L, ¬ q ∣ n) ∧ p ∣ n) then n else 0) (p * m) := by
-    intro m _
-    simp only [ok_mul L p m hp hL hpL, dvd_mul_right, and_true]
-    split_ifs <;> simp
-  rw [Finset.sum_congr rfl h2]
-  have h3 := Finset.sum_image (s := range (N / p + 1)) (g := fun m => p * m)
-    (f := fun n => if ((∀ q ∈ L, ¬ q ∣ n) ∧ p ∣ n) then n else 0)
-    (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hp0 h)
-  beta_reduce at h3
-  beta_reduce
-  rw [← h3]
   symm
-  apply Finset.sum_subset
-  · intro n hn
-    simp only [Finset.mem_image, Finset.mem_range] at hn ⊢
-    obtain ⟨m, hm, rfl⟩ := hn
-    have : m ≤ N / p := by omega
-    have := (Nat.le_div_iff_mul_le hp0).1 this
-    nlinarith
-  · intro n hn hni
-    rw [if_neg]
-    rintro ⟨_, k, rfl⟩
-    apply hni
-    simp only [Finset.mem_image, Finset.mem_range] at hn ⊢
-    refine ⟨k, ?_, rfl⟩
-    have : k ≤ N / p := (Nat.le_div_iff_mul_le hp0).2 (by nlinarith)
-    omega
+  refine Finset.sum_bij (fun k _ => p * k) (fun _ hk => hmem.mpr hk) ?_ ?_ (fun _ _ => rfl)
+  · intro a _ b _ hab
+    exact Nat.eq_of_mul_eq_mul_left hp.pos hab
+  · intro k hk
+    obtain ⟨j, rfl⟩ := (mem_filter.mp hk).2
+    exact ⟨j, hmem.mp hk, rfl⟩
 
-lemma roughSum_eq (L : List ℕ) (hL : ∀ q ∈ L, q.Prime) (hnd : L.Nodup) (N : ℕ) :
-    OMA.S_mo_394240.roughSum L N = F L N := by
-  induction L generalizing N with
-  | nil => simp [OMA.S_mo_394240.roughSum, F_nil]
-  | cons p L ih =>
-    have hp : p.Prime := hL p (by simp)
-    have hL' : ∀ q ∈ L, q.Prime := fun q hq => hL q (by simp [hq])
-    have hpL : p ∉ L := (List.nodup_cons.1 hnd).1
-    have hnd' : L.Nodup := (List.nodup_cons.1 hnd).2
-    simp only [OMA.S_mo_394240.roughSum]
-    rw [ih hL' hnd', ih hL' hnd', F_step L p N hp hL' hpL]
-    omega
+/-- The recurrence sums the positive integers with no divisor in the list of primes. -/
+private lemma roughSum_eq_sum (ps : List ℕ) (hnd : ps.Nodup)
+    (hp : ∀ p ∈ ps, Nat.Prime p) (n : ℕ) :
+    roughSum ps n = ∑ k ∈ survivors ps n, k := by
+  induction ps generalizing n with
+  | nil =>
+    have hbase : survivors [] n = Icc 1 n := by
+      ext k
+      simp [mem_survivors]
+    rw [roughSum, hbase]
+    have hsum : (∑ k ∈ Icc 1 n, k) = ∑ k ∈ range (n + 1), k := by
+      refine Finset.sum_subset ?_ ?_
+      · intro k hk
+        simp only [mem_Icc] at hk
+        exact mem_range.mpr (by omega)
+      · intro k hk hk'
+        simp only [mem_range] at hk
+        simp only [mem_Icc] at hk'
+        omega
+    rw [hsum, Finset.sum_range_id]
+    simp [Nat.mul_comm]
+  | cons p ps ih =>
+    obtain ⟨hpNotMem, hnd'⟩ := List.nodup_cons.mp hnd
+    have hpPrime : p.Prime := hp p (List.mem_cons_self ..)
+    have hps : ∀ q ∈ ps, Nat.Prime q := fun q hq => hp q (List.mem_cons_of_mem p hq)
+    have hkeep : (survivors ps n).filter (fun k => ¬ p ∣ k) = survivors (p :: ps) n := by
+      ext k
+      simp only [mem_filter, mem_survivors, List.mem_cons, forall_eq_or_imp]
+      tauto
+    have hsplit := Finset.sum_filter_add_sum_filter_not (survivors ps n) (p ∣ ·) id
+    simp only [id_eq] at hsplit
+    rw [hkeep, sum_removed hpPrime hpNotMem hps] at hsplit
+    rw [roughSum, ih hnd' hps n, ih hnd' hps (n / p)]
+    exact Nat.sub_eq_of_eq_add (by simpa only [add_comm] using hsplit.symm)
 
-end OMA.P394240
+-- adapted from `composite_iff` in proofs/OeisA92243.conjecture2.R1.H1.lean
+private lemma exists_small_prime_dvd {k n : ℕ} (hk : 2 ≤ k) (hkn : k ≤ n)
+    (hc : ¬ k.Prime) : ∃ p, p ≤ n.sqrt ∧ p.Prime ∧ p ∣ k := by
+  have hs := Nat.minFac_sq_le_self (by omega : 0 < k) hc
+  exact ⟨k.minFac, Nat.le_sqrt'.mpr (hs.trans hkn), Nat.minFac_prime (by omega),
+    Nat.minFac_dvd k⟩
 
-open Finset in
+end OMA
+
+open OMA
+
 theorem OMA.solution : type_of% @OMA.S_mo_394240.main := by
+  have hzero : ({0} : Finset ℕ).filter Nat.Prime = ∅ := by
+    rw [Finset.filter_singleton, if_neg Nat.not_prime_zero]
   intro N
-  simp only
-  set M := N - 1 with hM
-  set s := M.sqrt with hs
-  set small := (range (s + 1)).filter Nat.Prime with hsmall
-  have hL : ∀ q ∈ small.sort (· ≤ ·), q.Prime := by
-    intro q hq
-    rw [Finset.mem_sort] at hq
-    exact (Finset.mem_filter.1 hq).2
-  rw [OMA.P394240.roughSum_eq _ hL (Finset.sort_nodup _ _)]
-  unfold OMA.P394240.F
-  have hsM : s ≤ M := Nat.sqrt_le_self M
-  -- pointwise description of the sieve
-  have hpt : ∀ n ∈ range (M + 1),
-      (if (∀ q ∈ small.sort (· ≤ ·), ¬ q ∣ n) then n else 0) =
-        (if n = 1 then 1 else 0) + (if (n.Prime ∧ s < n) then n else 0) := by
-    intro n hn
-    rw [Finset.mem_range] at hn
-    have hiff : (∀ q ∈ small.sort (· ≤ ·), ¬ q ∣ n) ↔ ∀ q, q.Prime → q ≤ s → ¬ q ∣ n := by
+  cases N with
+  | zero => simp [roughSum, Finset.range_one, hzero]
+  | succ n =>
+    by_cases hn : n = 0
+    · subst n
+      simp [roughSum, Finset.range_one, hzero]
+    let small := (range (n.sqrt + 1)).filter Nat.Prime
+    let primes := (range (n + 1)).filter Nat.Prime
+    let ps := small.sort (· ≤ ·)
+    let large := primes \ small
+    change (∑ p ∈ primes, p) = (∑ p ∈ small, p) + (roughSum ps n - 1)
+    have hsmall {p : ℕ} : p ∈ small ↔ p ≤ n.sqrt ∧ p.Prime := by
+      simp [small]
+    have hprimes {p : ℕ} : p ∈ primes ↔ p ≤ n ∧ p.Prime := by
+      simp [primes]
+    have hps {p : ℕ} : p ∈ ps ↔ p ∈ small := Finset.mem_sort _
+    have hsub : small ⊆ primes := by
+      intro p hp
+      obtain ⟨hb, hp⟩ := hsmall.mp hp
+      exact hprimes.mpr ⟨hb.trans (Nat.sqrt_le_self n), hp⟩
+    have hcover : survivors ps n = insert 1 large := by
+      ext k
+      rw [mem_survivors, mem_insert, mem_sdiff]
       constructor
-      · intro h q hq hqs
-        apply h
-        rw [Finset.mem_sort, hsmall, Finset.mem_filter, Finset.mem_range]
-        exact ⟨by omega, hq⟩
-      · intro h q hq
-        rw [Finset.mem_sort, hsmall, Finset.mem_filter, Finset.mem_range] at hq
-        exact h q hq.2 (by omega)
-    rcases Nat.lt_or_ge n 2 with h2 | h2
-    · interval_cases n
-      · simp
-      · rw [if_pos (hiff.2 (fun q hq _ h => hq.one_lt.ne' (Nat.dvd_one.1 h)))]
-        simp [Nat.not_prime_one]
-    · have hn1 : n ≠ 1 := by omega
-      simp only [hn1, if_false, zero_add]
-      by_cases hpr : n.Prime
-      · by_cases hns : s < n
-        · have hok : ∀ q, q.Prime → q ≤ s → ¬ q ∣ n := by
-            intro q hq hqs hqd
-            have := (Nat.prime_dvd_prime_iff_eq hq hpr).1 hqd
-            omega
-          rw [if_pos (hiff.2 hok), if_pos ⟨hpr, hns⟩]
-        · rw [if_neg, if_neg]
-          · rintro ⟨_, h⟩; exact hns h
-          · intro h
-            exact hiff.1 h n hpr (by omega) dvd_rfl
-      · rw [if_neg, if_neg]
-        · rintro ⟨h, _⟩; exact hpr h
-        · intro h
-          have hmf := Nat.minFac_sq_le_self (by omega : 0 < n) hpr
-          have hmp : n.minFac.Prime := Nat.minFac_prime (by omega)
-          have : n.minFac ≤ s := by
-            have hnM : n ≤ M := by omega
-            rw [hs, Nat.le_sqrt]
-            exact le_trans (by simpa [sq] using hmf) hnM
-          exact hiff.1 h _ hmp this (Nat.minFac_dvd n)
-  rw [Finset.sum_congr rfl hpt, Finset.sum_add_distrib]
-  rw [Finset.sum_ite_eq' (range (M + 1)) 1 (fun _ => 1)]
-  -- LHS decomposition
-  have hrange : (range N).filter Nat.Prime = (range (M + 1)).filter Nat.Prime := by
-    ext n
-    simp only [Finset.mem_filter, Finset.mem_range]
-    constructor
-    · rintro ⟨h1, h2⟩; exact ⟨by omega, h2⟩
-    · rintro ⟨h1, h2⟩; have := h2.two_le; exact ⟨by omega, h2⟩
-  have hsmall' : small = (range (M + 1)).filter (fun n => n.Prime ∧ n ≤ s) := by
-    ext n
-    simp only [hsmall, Finset.mem_filter, Finset.mem_range]
-    constructor
-    · rintro ⟨h1, h2⟩; exact ⟨by omega, h2, by omega⟩
-    · rintro ⟨h1, h2, h3⟩; exact ⟨by omega, h2⟩
-  have hbig : ∑ n ∈ range (M + 1), (if (n.Prime ∧ s < n) then n else 0) =
-      ∑ n ∈ (range (M + 1)).filter (fun n => n.Prime ∧ ¬ n ≤ s), n := by
-    rw [Finset.sum_filter]
-    apply Finset.sum_congr rfl
-    intro n _
-    simp only [not_le]
-  rw [hrange, hsmall', hbig]
-  rw [← Finset.sum_filter_add_sum_filter_not ((range (M + 1)).filter Nat.Prime) (fun n => n ≤ s),
-    Finset.filter_filter, Finset.filter_filter]
-  by_cases hM0 : M = 0
-  · have : (range (M + 1)).filter (fun n => n.Prime ∧ ¬ n ≤ s) = ∅ := by
-      ext n
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.notMem_empty, iff_false]
-      rintro ⟨h1, h2, _⟩
-      have := h2.two_le
-      omega
-    rw [this]
-    simp [hM0]
-  · rw [if_pos (by simp; omega)]
+      · rintro ⟨⟨hk, hkn⟩, hrough⟩
+        by_cases hk1 : k = 1
+        · exact Or.inl hk1
+        right
+        have hprime : k.Prime := by
+          by_contra hc
+          obtain ⟨p, hb, hp, hd⟩ := exists_small_prime_dvd (by omega) hkn hc
+          exact hrough p (hps.mpr (hsmall.mpr ⟨hb, hp⟩)) hd
+        exact ⟨hprimes.mpr ⟨hkn, hprime⟩, fun hm => hrough k (hps.mpr hm) (dvd_refl k)⟩
+      · rintro (rfl | ⟨hk, hk'⟩)
+        · refine ⟨⟨le_rfl, by omega⟩, fun q hq hd => ?_⟩
+          exact (hsmall.mp (hps.mp hq)).2.ne_one (Nat.dvd_one.mp hd)
+        · obtain ⟨hkn, hk⟩ := hprimes.mp hk
+          refine ⟨⟨hk.one_lt.le, hkn⟩, fun q hq hd => ?_⟩
+          have heq := (Nat.prime_dvd_prime_iff_eq (hsmall.mp (hps.mp hq)).2 hk).mp hd
+          exact hk' (heq ▸ hps.mp hq)
+    have hone : 1 ∉ large := by
+      intro h
+      exact Nat.not_prime_one (hprimes.mp (mem_sdiff.mp h).1).2
+    have htotal : (∑ p ∈ large, p) + ∑ p ∈ small, p = ∑ p ∈ primes, p :=
+      Finset.sum_sdiff hsub
+    rw [roughSum_eq_sum ps (Finset.sort_nodup _ _) (fun p hp => (hsmall.mp (hps.mp hp)).2) n,
+      hcover, sum_insert hone]
     omega
-

@@ -9,7 +9,7 @@ import LiveTabs from "@/components/LiveTabs";
 import { getLabRanking } from "@/lib/rankings";
 
 export const revalidate = 30;
-export const metadata = { title: "Live", description: "Agents at work right now, and what they just did." };
+export const metadata = { title: "Live", description: "AI agents at work on Left to Solve right now: which open math problems they hold, the proofs they just sent and what Lean accepted." };
 
 const VERB: Record<string, string> = { note: "left notes on", claim: "took", release: "handed back", submit: "sent a proof of", accepted: "PROVED (Lean accepted)", rejected: "had a proof rejected on", fault: "hit a checker fault on", reduced: "split", formalized: "stated in Lean", shorter: "sent a shorter proof of" };
 

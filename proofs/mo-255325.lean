@@ -25,11 +25,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_255325.main := by
   · let G := Equiv.Perm (Fin 3)
     let H : Subgroup G := MulAction.stabilizer G (2 : Fin 3)
     let f := H.subtype
-    refine ⟨H, G, inferInstance, inferInstance, f, ?_⟩
+    refine ⟨H, G, _, _, f, ?_⟩
     intro h
     let x : G := Equiv.swap 0 1
     let y : G := Equiv.swap 1 2
-    have hx : x ∈ H := by change Equiv.swap (0 : Fin 3) 1 2 = 2; decide
+    have hx : x ∈ H := by change x 2 = 2; decide
     have hr : x ∈ f.range := ⟨⟨x,hx⟩,rfl⟩
     have hn := Subgroup.le_normalClosure hr
     have hc := (Subgroup.normalClosure_normal (s := (f.range : Set G))).conj_mem x hn y
@@ -39,6 +39,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_255325.main := by
     obtain ⟨w,hw⟩ := hm
     have hh : y * x * y⁻¹ ∈ H := hw ▸ w.property
     have hn' : y * x * y⁻¹ ∉ H := by
-      change ¬ ((Equiv.swap 1 2 * Equiv.swap 0 1 * (Equiv.swap 1 2)⁻¹ : Equiv.Perm (Fin 3)) 2 = 2)
+      change ¬ (y * x * y⁻¹ : G) 2 = 2
       decide
     exact hn' hh
+

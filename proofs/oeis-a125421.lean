@@ -3,27 +3,23 @@ import OMAStatements.S_oeis_a125421
 -- Problem: A125421: circular base-9 words with adjacent digits differing by at most 7.
 -- Upstream: formal-conjectures statements/oeis-a125421.lean:0 (declaration OMA.S_oeis_a125421.main)
 -- Credit: @lettucrisp (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 
 namespace OMA.A125421Proof
 open OMA.S_oeis_a125421 Finset
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*}
 
 /-- Weight of a path `v 0 → v 1 → ⋯ → v m`. -/
 def pathW (A : Matrix ι ι ℕ) (m : ℕ) (v : Fin (m + 1) → ι) : ℕ :=
   ∏ i : Fin m, A (v i.castSucc) (v i.succ)
 
-lemma snoc_zero' (m : ℕ) (v : Fin (m + 1) → ι) (z : ι) :
-    (Fin.snoc v z : Fin (m + 2) → ι) 0 = v 0 := by
-  have := Fin.snoc_castSucc (α := fun _ => ι) (p := v) (x := z) 0
-  simpa using this
-
 lemma pathW_snoc (A : Matrix ι ι ℕ) (m : ℕ) (v : Fin (m + 1) → ι) (z : ι) :
     pathW A (m + 1) (Fin.snoc v z) = pathW A m v * A (v (Fin.last m)) z := by
   simp only [pathW, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last,
     Fin.succ_castSucc]
+
+variable [Fintype ι] [DecidableEq ι]
 
 lemma pow_apply_eq (A : Matrix ι ι ℕ) (m : ℕ) (x y : ι) :
     (A ^ m) x y = ∑ v : Fin (m + 1) → ι,
@@ -48,18 +44,14 @@ lemma pow_apply_eq (A : Matrix ι ι ℕ) (m : ℕ) (x y : ι) :
           rw [Finset.sum_comm]
           apply Finset.sum_congr rfl
           intro v _
-          by_cases hx : v 0 = x
-          · simp [hx, ite_mul]
-          · simp [hx]
+          by_cases hx : v 0 = x <;> simp [hx, ite_mul]
       _ = _ := by
           symm
           rw [← (Fin.snocEquiv (fun _ => ι)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
           apply Finset.sum_congr rfl
           intro v _
-          simp only [Fin.snocEquiv, Equiv.coe_fn_mk, snoc_zero', Fin.snoc_last, pathW_snoc]
-          by_cases hx : v 0 = x
-          · simp [hx]
-          · simp [hx]
+          simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_apply_zero, Fin.snoc_last, pathW_snoc]
+          by_cases hx : v 0 = x <;> simp [hx]
 
 /-- The adjacency matrix of the digit relation. -/
 def A : Matrix (Fin 9) (Fin 9) ℕ := Matrix.of fun x y => if adjOk x y then 1 else 0
@@ -80,7 +72,7 @@ lemma trace_pow (m : ℕ) : (A ^ (m + 1)).trace =
     _ = _ := by
         rw [← (Fin.snocEquiv (fun _ => Fin 9)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
         apply Finset.sum_congr rfl; intro v _
-        simp only [Fin.snocEquiv, Equiv.coe_fn_mk, snoc_zero', Fin.snoc_last, pathW_snoc]
+        simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_apply_zero, Fin.snoc_last, pathW_snoc]
         rw [Finset.sum_ite_eq']; simp
 
 lemma count_eq (m : ℕ) : a (m + 1) = (A ^ (m + 1)).trace := by
@@ -103,112 +95,62 @@ lemma count_eq (m : ℕ) : a (m + 1) = (A ^ (m + 1)).trace := by
   simp only [Finset.mem_univ, true_implies]
   rfl
 
-lemma A_rel : A ^ 4 + A ^ 2 + 7 • A = 9 • A ^ 3 := by decide
-
-lemma tr1 : (A ^ 1).trace = 9 := by decide
-lemma tr2 : (A ^ 2).trace = 79 := by decide
-lemma tr3 : (A ^ 3).trace = 681 := by decide
-
-lemma trace_rec (k : ℕ) : (A ^ (k + 4)).trace + (A ^ (k + 2)).trace + 7 * (A ^ (k + 1)).trace =
-    9 * (A ^ (k + 3)).trace := by
-  have h := congrArg (fun M => (A ^ k * M).trace) A_rel
-  simp only [mul_add, Matrix.mul_smul, Matrix.trace_add, Matrix.trace_smul, smul_eq_mul,
-    ← pow_add] at h
-  rw [← pow_succ] at h
-  exact h
+lemma a_rec (k : ℕ) : a (k + 4) + a (k + 2) + 7 * a (k + 1) = 9 * a (k + 3) := by
+  have rel : A ^ 4 + A ^ 2 + 7 • A = 9 • A ^ 3 := by decide
+  have h := congrArg (fun M => (A ^ k * M).trace) rel
+  rw [count_eq, count_eq, count_eq, count_eq]
+  simpa only [mul_add, Matrix.mul_smul, Matrix.trace_add, Matrix.trace_smul, smul_eq_mul,
+    ← pow_add, ← pow_succ] using h
 
 lemma a0 : a 0 = 1 := by decide
+lemma a1 : a 1 = 9 := by rw [count_eq 0]; decide
+lemma a2 : a 2 = 79 := by rw [count_eq 1]; decide
+lemma a3 : a 3 = 681 := by rw [count_eq 2]; decide
 
-lemma a_rec (k : ℕ) : a (k + 4) + a (k + 2) + 7 * a (k + 1) = 9 * a (k + 3) := by
-  rw [count_eq, count_eq, count_eq, count_eq]
-  exact trace_rec k
-
-lemma a1 : a 1 = 9 := by rw [count_eq 0]; exact tr1
-lemma a2 : a 2 = 79 := by rw [count_eq 1]; exact tr2
-lemma a3 : a 3 = 681 := by rw [count_eq 2]; exact tr3
-
-noncomputable def lm : ℝ := 4 - Real.sqrt 23
-noncomputable def lp : ℝ := 4 + Real.sqrt 23
-noncomputable def b (n : ℕ) : ℝ := 1 + lm ^ n + lp ^ n
-
-lemma s41 : Real.sqrt 23 ^ 2 = 23 := Real.sq_sqrt (by norm_num)
-
-lemma root_lm : lm ^ 2 = 8 * lm + 7 := by
-  unfold lm; nlinarith [s41]
-lemma root_lp : lp ^ 2 = 8 * lp + 7 := by
-  unfold lp; nlinarith [s41]
-
-lemma b_rec (n : ℕ) : b (n + 3) = 9 * b (n + 2) - b (n + 1) - 7 * b n := by
-  unfold b
-  have hm : lm ^ (n + 3) = 9 * lm ^ (n + 2) - lm ^ (n + 1) - 7 * lm ^ n := by
-    linear_combination (lm ^ n * (lm - 1)) * root_lm
-  have hp : lp ^ (n + 3) = 9 * lp ^ (n + 2) - lp ^ (n + 1) - 7 * lp ^ n := by
-    linear_combination (lp ^ n * (lp - 1)) * root_lp
-  rw [hm, hp]; ring
-
-lemma b1 : b 1 = 9 := by unfold b lm lp; ring
-lemma b2 : b 2 = 79 := by
-  unfold b; rw [root_lm, root_lp]; unfold lm lp; ring
-lemma b3 : b 3 = 681 := by
-  have := b_rec 0
-  rw [b1, b2] at this
-  have h0 : b 0 = 3 := by unfold b; norm_num
-  rw [h0] at this; linarith
+noncomputable def b (n : ℕ) : ℝ := 1 + (4 - Real.sqrt 23) ^ n + (4 + Real.sqrt 23) ^ n
 
 lemma closed (k : ℕ) : (a (k + 1) : ℝ) = b (k + 1) ∧ (a (k + 2) : ℝ) = b (k + 2) ∧
     (a (k + 3) : ℝ) = b (k + 3) := by
+  have hs : Real.sqrt 23 ^ 2 = 23 := Real.sq_sqrt (by norm_num)
   induction k with
-  | zero => refine ⟨?_, ?_, ?_⟩ <;> simp [a1, a2, a3, b1, b2, b3]
+  | zero =>
+    refine ⟨?_, ?_, ?_⟩ <;> norm_num [a1, a2, a3, b] <;> nlinarith
   | succ k ih =>
     obtain ⟨h1, h2, h3⟩ := ih
     refine ⟨h2, h3, ?_⟩
-    have r := a_rec k
-    have r' : (a (k + 4) : ℝ) = 9 * a (k + 3) - a (k + 2) - 7 * a (k + 1) := by
-      have : ((a (k + 4) + a (k + 2) + 7 * a (k + 1) : ℕ) : ℝ) = ((9 * a (k + 3) : ℕ) : ℝ) := by
-        rw [r]
-      push_cast at this; linarith
-    have br := b_rec (k + 1)
-    rw [show k + 1 + 3 = k + 4 by ring, show k + 1 + 2 = k + 3 by ring,
-      show k + 1 + 1 = k + 2 by ring] at br
-    rw [show k + 1 + 3 = k + 4 by ring, r', h1, h2, h3, br]
+    have step (x : ℝ) (hx : x^2 = 8*x+7) :
+        x^(k+4) + x^(k+2) + 7*x^(k+1) = 9*x^(k+3) := by
+      linear_combination x^(k+1)*(x-1)*hx
+    have h := congrArg (Nat.cast : ℕ → ℝ) (a_rec k)
+    push_cast at h
+    rw [h1, h2, h3] at h
+    unfold b at *
+    linarith [step (4 - Real.sqrt 23) (by nlinarith), step (4 + Real.sqrt 23) (by nlinarith)]
 
 end OMA.A125421Proof
 
-open OMA.A125421Proof PowerSeries in
+open OMA.A125421Proof OMA.S_oeis_a125421 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a125421.main := by
   refine ⟨?_, ?_, ?_⟩
   · ext n
-    have e1 : ((1 - X) * (1 - 8 * X - 7 * X ^ 2) : PowerSeries ℚ) =
-        1 - C 9 * X ^ 1 + X ^ 2 + C 7 * X ^ 3 := by
-      have hB : (9 : PowerSeries ℚ) = C 9 := (map_ofNat C 9).symm
-      have hQ : (7 : PowerSeries ℚ) = C 7 := (map_ofNat C 7).symm
-      rw [← hB, ← hQ]; ring
-    have e2 : (1 - X ^ 2 - 14 * X ^ 3 : PowerSeries ℚ) = 1 - X ^ 2 - C 14 * X ^ 3 := by
-      have hR : (14 : PowerSeries ℚ) = C 14 := (map_ofNat C 14).symm
-      rw [← hR]
-    rw [e1, e2]
+    have e : ((1-X)*(1-8*X-7*X^2) : PowerSeries ℚ) = 1-C 9*X^1+X^2+C 7*X^3 := by
+      simp only [map_ofNat]; ring
+    rw [e, ← map_ofNat (C (R := ℚ)) 14]
     simp only [mul_add, mul_sub, mul_one, map_add, map_sub, mul_left_comm _ (C _), coeff_C_mul,
-      mul_comm (PowerSeries.mk _) (X ^ _), PowerSeries.coeff_X_pow_mul', coeff_mk, coeff_one,
-      coeff_X_pow, coeff_C_mul_X_pow]
-    rcases Nat.lt_or_ge n 4 with hn | hn
-    · interval_cases n <;> simp [a0, a1, a2, a3] <;> norm_num
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-      have r := a_rec k
-      have r' : ((OMA.S_oeis_a125421.a (k + 4) + OMA.S_oeis_a125421.a (k + 2) + 7 * OMA.S_oeis_a125421.a (k + 1) : ℕ) : ℚ) = ((9 * OMA.S_oeis_a125421.a (k + 3) : ℕ) : ℚ) := by
-        rw [r]
-      push_cast at r'
-      simp only [show ¬ (k + 4 = 0) by omega, show ¬ (k + 4 = 2) by omega,
-        show ¬ (k + 4 = 3) by omega, if_false, if_true, show 1 ≤ k + 4 by omega,
-        show 2 ≤ k + 4 by omega, show 3 ≤ k + 4 by omega,
-        show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-        show k + 4 - 3 = k + 1 by omega]
+      mul_comm (PowerSeries.mk _) (X ^ _), coeff_X_pow_mul', coeff_mk, coeff_one,
+      coeff_X_pow]
+    by_cases hn : n < 4
+    · interval_cases n <;> norm_num [a0, a1, a2, a3]
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (show 4 ≤ n by omega)
+      have h := congrArg (Nat.cast : ℕ → ℚ) (a_rec k)
+      push_cast at h
+      simp (disch := omega)
       linarith
+  · rintro (_ | k) hk
+    · omega
+    exact (closed k).1
   · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    rw [(closed k).1]; rfl
-  · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-    have r := a_rec k
-    simp only [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-      show k + 4 - 3 = k + 1 by omega]
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    have := a_rec k
+    push_cast
     omega

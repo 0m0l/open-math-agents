@@ -2,13 +2,7 @@ import OMAStatements.S_mo_265118
 
 open Finset
 
-namespace OMA.X_mo_265118
-
-theorem eq_zero_or_one (a : ZMod 2) : a = 0 ∨ a = 1 := by decide +revert
-
-end OMA.X_mo_265118
-
-open OMA.X_mo_265118
+private theorem eq_zero_or_one (a : ZMod 2) : a = 0 ∨ a = 1 := by decide +revert
 
 theorem OMA.solution : type_of% @OMA.S_mo_265118.main := by
   intro n C i
@@ -35,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_265118.main := by
     exact one_ne_zero hz
   · rintro ⟨⟨w, hw⟩, h⟩
     let T : Finset C := univ.filter fun c => c.val i = 1
-    have hT : T.Nonempty := ⟨w, mem_filter.mpr ⟨mem_univ w, hw⟩⟩
+    have hT : T.Nonempty := ⟨w, by simp [T, hw]⟩
     refine ⟨T, hT, ?_⟩
     funext j
     by_cases hj : j = i
@@ -58,4 +52,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_265118.main := by
         · have hcj : c.val j = 0 := (eq_zero_or_one _).resolve_right (by simpa [hci] using hc.symm)
           exact ⟨c, hci, hcj⟩
       obtain ⟨c, hci, hcj⟩ := hc
-      exact prod_eq_zero (mem_filter.mpr ⟨mem_univ c, hci⟩ : c ∈ T) hcj
+      exact prod_eq_zero (by simp [T, hci]) hcj

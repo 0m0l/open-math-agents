@@ -1,34 +1,24 @@
 import OMAStatements.S_mo_76525
-import Mathlib
 
-lemma X1 {p : ℕ} [Fact p.Prime] {G : Type} [Group G] [Fintype G] [DecidableEq G]
-    (a : MonoidAlgebra (ZMod p) G) :
-    (Matrix.of fun g h : G => a.coeff (g * h⁻¹)) =
-      LinearMap.toMatrix (MonoidAlgebra.basis G (ZMod p)) (MonoidAlgebra.basis G (ZMod p))
-        (Algebra.lmul (ZMod p) _ a) := by
-  ext g h
-  rw [LinearMap.toMatrix_apply]
-  simp [MonoidAlgebra.basis]
-
-lemma X2 {p : ℕ} [Fact p.Prime] {G : Type} [Group G] [Fintype G] [DecidableEq G]
-    (a : MonoidAlgebra (ZMod p) G) :
+private theorem coeff_det_ne_zero_iff_isUnit {K G : Type*} [Field K] [Group G]
+    [Fintype G] [DecidableEq G] (a : MonoidAlgebra K G) :
     (Matrix.of fun g h : G => a.coeff (g * h⁻¹)).det ≠ 0 ↔ IsUnit a := by
-  rw [X1, LinearMap.det_toMatrix, ← Algebra.lmul_isUnit_iff (R := ZMod p), ← isUnit_iff_ne_zero]
-  exact Iff.symm (LinearMap.isUnit_iff_isUnit_det ((Algebra.lmul (ZMod p) (MonoidAlgebra (ZMod p) G)) a))
-
-lemma X3 {p : ℕ} [Fact p.Prime] {G : Type} [Group G] [Fintype G] [DecidableEq G]
-    (a : MonoidAlgebra (ZMod p) G) : (∃ z, z * a = 1) ↔ IsUnit a := by
-  constructor
-  · rintro ⟨z, hz⟩
-    have hinj : Function.Injective (Algebra.lmul (ZMod p) (MonoidAlgebra (ZMod p) G) a) := by
-      intro u v huv
-      have := congrArg (z * ·) huv
-      simpa [← mul_assoc, hz] using this
-    rw [← Algebra.lmul_isUnit_iff (R := ZMod p), Module.End.isUnit_iff]
-    exact ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
-  · rintro ⟨u, rfl⟩
-    exact ⟨↑u⁻¹, u.inv_mul⟩
+  let b := MonoidAlgebra.basis G K
+  have hmatrix : (Matrix.of fun g h : G => a.coeff (g * h⁻¹)) =
+      Algebra.leftMulMatrix b a := by
+    ext g h
+    rw [Algebra.leftMulMatrix_eq_repr_mul, MonoidAlgebra.basis_apply]
+    change a.coeff (g * h⁻¹) = (a * MonoidAlgebra.single h 1).coeff g
+    simp
+  rw [hmatrix, ← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det,
+    Algebra.leftMulMatrix_apply, LinearMap.isUnit_toMatrix_iff, Algebra.lmul_isUnit_iff]
 
 theorem OMA.solution : type_of% @OMA.S_mo_76525.main := by
-  intro p _ G _ _ _ x
-  simp_rw [X2, ← X3, ← Ideal.jacobson_bot, Ideal.mem_jacobson_iff, Submodule.mem_bot, sub_eq_zero, mul_add, mul_one, mul_assoc]
+  intro p hp G _ _ _ x
+  have : Finite (MonoidAlgebra (ZMod p) G) :=
+    Finite.of_injective (fun a : MonoidAlgebra (ZMod p) G => (a.coeff : G → ZMod p))
+      (fun _ _ h => MonoidAlgebra.ext (Finsupp.ext (congrFun h)))
+  -- The left-inverse criterion is adapted from `mem_jac` in Jacobson.jacobson_conjecture_of_right_noetherian.lean.
+  rw [← Ideal.jacobson_bot, Ideal.mem_jacobson_iff]
+  simp only [Submodule.mem_bot, sub_eq_zero, mul_assoc, ← mul_add_one,
+    ← isUnit_iff_exists_inv', coeff_det_ne_zero_iff_isUnit]

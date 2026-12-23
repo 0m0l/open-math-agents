@@ -5,7 +5,7 @@ open OMA.S_mo_60638
 private lemma sumStates (F : (Fin 2 → Fin 2) → ℝ) :
     ∑ x, F x = F ![0,0] + F ![0,1] + (F ![1,0] + F ![1,1]) := by
   rw [← (finTwoArrowEquiv (Fin 2)).symm.sum_comp, Fintype.sum_prod_type]
-  simp [Fin.sum_univ_two, finTwoArrowEquiv]
+  simp
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_60638.main) := by
   intro h
@@ -14,18 +14,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_60638.main) := by
   let c (_ : Fin 2) : ℝ := 1
   have hQ : admissible Q p := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro i j hij
-      simp [Q, hij]
+    · grind
     · intro i
       fin_cases i <;> norm_num [Q, Fin.sum_univ_two]
-    · intro i j
-      by_cases he : i = j
-      · subst j
-        exact .refl
-      · exact Relation.ReflTransGen.single ⟨he, by simp [Q, he]⟩
-    · intro i
-      norm_num [p]
-    · norm_num [p, Fin.sum_univ_two]
+    · grind
+    · grind
+    · norm_num
     · intro j
       fin_cases j <;> norm_num [p, Q, Fin.sum_univ_two]
   obtain ⟨f, hv, hm⟩ := h 2 2 (by decide) (by decide) Q p c hQ (by intro i; norm_num [c])
