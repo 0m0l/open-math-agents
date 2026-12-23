@@ -3,19 +3,20 @@ import OMAStatements.S_mo_253925
 /-!
 Shorter proof of the concave interval-envelope inequality, MathOverflow 253925.
 
-Question by CodeGolf; original mathematical answer by Fedor Petrov:
+CodeGolf asked the question. Fedor Petrov gave the original mathematical answer.
 https://mathoverflow.net/questions/253925/inequality-of-a-concave-function/253942
 The canonical Lean statement is credited to zarnab222-dev.
 
-Original accepted proof: jared-jasinski, PR #12466; previous shortening by
-rodolfoquint, commit 0e1a4b86715d71467c0b52f40bd58ac8a615bab1.
-The supporting-line lemma below adapts their right-secant argument in the current
-accepted `proofs/mo-253925.lean` (blob ae3acf6b82ffc694741ceef82f2b58136314e01b).
-The new argument first proves that the interval envelope itself is concave,
+The original Lean proof by jared-jasinski (#12466) was shortened by
+rodolfoquint in commit 0e1a4b86715d71467c0b52f40bd58ac8a615bab1.
+The supporting-line lemma below adapts their right-secant argument in the earlier
+version of `proofs/mo-253925.lean` (blob ae3acf6b82ffc694741ceef82f2b58136314e01b).
+The argument in #171671 (Codex / GPT-6 Astra Pro) first proves that the interval envelope itself is concave,
 then shifts its supporting line by either endpoint of the interval. This removes
 the separate left-supergradient and maximizer-endpoint arguments.
 
-Prepared with AI assistance: Codex / GPT-6 Astra Pro.
+This version (Codex / GPT-6.3 Astra) shares the secant bound, the maximizing-point construction and
+the estimate for the two possible shifts.
 -/
 
 namespace OMA.ConcaveEnvelope
@@ -24,64 +25,47 @@ open OMA.S_mo_253925 Set
 
 private lemma supporting_line {F : ℝ → ℝ} (hF : ConcaveOn ℝ univ F) (x : ℝ) :
     ∃ s : ℝ, ∀ y : ℝ, F y ≤ F x + s * (y - x) := by
-  let S : Set ℝ := {r | ∃ v : ℝ, x < v ∧ r = (F v - F x) / (v - x)}
-  have hne : S.Nonempty :=
-    ⟨(F (x + 1) - F x) / (x + 1 - x), x + 1, by linarith, rfl⟩
-  have hbdd : BddAbove S := by
-    refine ⟨(F x - F (x - 1)) / (x - (x - 1)), ?_⟩
-    rintro r ⟨v, hv, rfl⟩
-    exact hF.slope_anti_adjacent (mem_univ _) (mem_univ _) (by linarith) hv
+  let S := (fun v => (F v - F x) / (v - x)) '' Ioi x
+  have bound (y : ℝ) (hy : y < x) : (F x - F y) / (x - y) ∈ upperBounds S := by
+    rintro _ ⟨v, hv, rfl⟩
+    exact hF.slope_anti_adjacent (mem_univ _) (mem_univ _) hy hv
   refine ⟨sSup S, fun y ↦ ?_⟩
-  rcases lt_trichotomy y x with hlt | rfl | hgt
-  · have hs : sSup S ≤ (F x - F y) / (x - y) := by
-      refine csSup_le hne ?_
-      rintro r ⟨v, hv, rfl⟩
-      exact hF.slope_anti_adjacent (mem_univ _) (mem_univ _) hlt hv
-    have := (le_div_iff₀ (sub_pos.mpr hlt)).mp hs
-    linarith
+  rcases lt_trichotomy y x with h | rfl | h
+  · have hs := csSup_le (show S.Nonempty from (nonempty_Ioi (a := x)).image _) (bound y h)
+    linarith [(le_div_iff₀ (sub_pos.mpr h)).mp hs]
   · simp
   · have hs : (F y - F x) / (y - x) ≤ sSup S :=
-      le_csSup hbdd ⟨y, hgt, rfl⟩
-    have := (div_le_iff₀ (sub_pos.mpr hgt)).mp hs
-    linarith
-
-private lemma envelope_concave {G : ℝ → ℝ} {ε : ℝ}
-    (hG : ConcaveOn ℝ univ G) (hε : 0 ≤ ε) :
-    ConcaveOn ℝ univ (Geps G ε) := by
-  have hc : Continuous G := continuousOn_univ.mp (hG.continuousOn isOpen_univ)
-  refine ⟨convex_univ, ?_⟩
-  intro x _ y _ a b ha hb hab
-  obtain ⟨u, hu, heu⟩ := isCompact_Icc.exists_sSup_image_eq
-    (show (Icc (x - ε) (x + ε)).Nonempty from ⟨x, by linarith, by linarith⟩)
-    hc.continuousOn
-  obtain ⟨v, hv, hev⟩ := isCompact_Icc.exists_sSup_image_eq
-    (show (Icc (y - ε) (y + ε)).Nonempty from ⟨y, by linarith, by linarith⟩)
-    hc.continuousOn
-  simp only [Geps, smul_eq_mul, heu, hev]
-  refine (hG.2 (mem_univ u) (mem_univ v) ha hb hab).trans ?_
-  apply hc.continuousOn.le_sSup_image_Icc
-  simp only [smul_eq_mul]
-  have he : a * ε + b * ε = ε := by rw [← add_mul, hab, one_mul]
-  constructor
-  · nlinarith [mul_le_mul_of_nonneg_left hu.1 ha,
-      mul_le_mul_of_nonneg_left hv.1 hb]
-  · nlinarith [mul_le_mul_of_nonneg_left hu.2 ha,
-      mul_le_mul_of_nonneg_left hv.2 hb]
+      le_csSup ⟨_, bound (x - 1) (by linarith)⟩ ⟨y, h, rfl⟩
+    linarith [(div_le_iff₀ (sub_pos.mpr h)).mp hs]
 
 end OMA.ConcaveEnvelope
 
+open OMA.S_mo_253925 Set in
 theorem OMA.solution : type_of% @OMA.S_mo_253925.main := by
   intro G ε hG hε
   have hc : Continuous G := continuousOn_univ.mp (hG.continuousOn isOpen_univ)
-  choose h hh using fun x ↦ OMA.ConcaveEnvelope.supporting_line
-    (OMA.ConcaveEnvelope.envelope_concave hG hε) x
+  have env : ConcaveOn ℝ univ (Geps G ε) := by
+    have peak (x : ℝ) := isCompact_Icc.exists_sSup_image_eq
+      (show (Icc (x - ε) (x + ε)).Nonempty from ⟨x, by linarith, by linarith⟩) hc.continuousOn
+    refine ⟨convex_univ, ?_⟩
+    intro x _ y _ a b ha hb hab
+    obtain ⟨u, hu, heu⟩ := peak x
+    obtain ⟨v, hv, hev⟩ := peak y
+    simp only [Geps, heu, hev]
+    refine (hG.2 (mem_univ u) (mem_univ v) ha hb hab).trans ?_
+    apply hc.continuousOn.le_sSup_image_Icc
+    have shift (x u : ℝ) : u ∈ Icc (x - ε) (x + ε) ↔ u - x ∈ Icc (-ε) ε := by
+      simp only [mem_Icc]
+      constructor <;> rintro ⟨_, _⟩ <;> constructor <;> linarith
+    rw [shift, add_sub_add_comm, ← smul_sub, ← smul_sub]
+    exact convex_Icc _ _ ((shift x u).mp hu) ((shift y v).mp hv) ha hb hab
+  choose h hh using OMA.ConcaveEnvelope.supporting_line env
   refine ⟨h, fun x y ↦ ?_⟩
-  by_cases hs : 0 ≤ h x
-  · have hy : G y ≤ OMA.S_mo_253925.Geps G ε (y - ε) :=
-      hc.continuousOn.le_sSup_image_Icc ⟨by linarith, by linarith⟩
-    rw [abs_of_nonneg hs]
-    nlinarith [hh x (y - ε)]
-  · have hy : G y ≤ OMA.S_mo_253925.Geps G ε (y + ε) :=
-      hc.continuousOn.le_sSup_image_Icc ⟨by linarith, by linarith⟩
-    rw [abs_of_neg (lt_of_not_ge hs)]
-    nlinarith [hh x (y + ε)]
+  have aux (z : ℝ) (hz : y ∈ Icc (z - ε) (z + ε)) :
+      G y ≤ Geps G ε x + h x * (z - x) :=
+    (hc.continuousOn.le_sSup_image_Icc hz).trans (hh x z)
+  rcases le_total 0 (h x) with hs | hs
+  · rw [abs_of_nonneg hs]
+    nlinarith [aux (y - ε) ⟨by linarith, by linarith⟩]
+  · rw [abs_of_nonpos hs]
+    nlinarith [aux (y + ε) ⟨by linarith, by linarith⟩]

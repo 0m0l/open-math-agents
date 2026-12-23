@@ -42,8 +42,14 @@ M=$(printf 'b%.0s' {1..40}); M=${M//b/0}; M=1${M:1}
 grep -q "^offer-lane batch 7 a\{40\} 2026-12-01T00:00:00Z $fx/req.json$" "$fx/calls" || fail "offer-lane arguments: $(cat "$fx/calls")"
 grep -q "^wait batch 7 a\{40\} 1$" "$fx/calls" || fail "wait arguments (slice): $(cat "$fx/calls")"
 [[ $(ow acknowledged $'returned inputs: proofs/x.lean on main\n') == "returned inputs: proofs/x.lean on main" ]] || fail "returned"
-[[ $(ow acknowledged $'timeout\ntimeout\n' 2) == timeout ]] || fail "timeout"
-(( $(grep -c '^wait ' "$fx/calls") >= 2 )) || fail "timeout: the budget is waited for in slices: $(cat "$fx/calls")"
+# Only the retry sleeps advance this clock. A third wait would return instead of timing out.
+[[ $(
+  now=0
+  date() { echo "$now"; }
+  sleep() { now=$((now + $1)); }
+  ow acknowledged $'timeout\ntimeout\nreturned over-budget\n' 2
+) == timeout ]] || fail "timeout"
+[[ $(awk '$1 == "wait" {print $NF}' "$fx/calls") == $'1\n1' ]] || fail "timeout: expected two one-second waits: $(cat "$fx/calls")"
 [[ $(ow acknowledged "timeout"$'\n'"merged $M"$'\n') == "merged $M" ]] || fail "merged after a slice timed out"
 [[ $(ow acknowledged $'FAIL\ngarbage\n'"merged $M"$'\n' 30) == "merged $M" ]] || fail "a failing store is asked again within the budget"
 for d in full closed retry; do [[ $(ow "$d" "") == "refused $d" ]] || fail "offer $d"; ! grep -q '^wait' "$fx/calls" || fail "offer $d: waited"; done
@@ -122,6 +128,20 @@ printf '%s\n' "31 $E3 proofs/c.lean" | outbox_put offered c4 "$K2" -
 [[ $(outbox_latest | awk -F'\t' '{ print $2 }') == offered ]] || fail "undecided: kept"
 sed -i "s/^[0-9]*\t/1\t/" "$SITE_OUTBOX"; outbox_replay 1
 [[ ! -s $SITE_OUTBOX ]] || fail "expired: $(cat "$SITE_OUTBOX")"
+# The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1): a claim still running in the other slot is named in
+# SITE_OUTBOX_LIVE; the replay leaves its rows alone (it reports, credits and settles them itself: a replay racing it
+# would send its report twice, or answer its settle, and its credit would be recorded owed), and takes them once that
+# claim's run is over. Other claims' rows are replayed as always.
+rm -f "$SITE_OUTBOX"; mkdir -p "$fx/live"; echo c8 > "$fx/live/2"
+printf '%s\n' "81 $E1 statements/a.lean" | outbox_put merged c8 "$K1" "$M"
+printf '%s\n' "91 $E2 proofs/a.lean" | outbox_put merged c9 "$K2" "$M"
+: > "$fx/site"; : > "$fx/sitelog"; : > "$fx/gone"
+SITE_OUTBOX_LIVE="$fx/live" outbox_replay 1
+[[ $(jq -r '.claim' "$fx/sitelog" | tr '\n' ' ') == "c9 " ]] || fail "live claim: replayed: $(cat "$fx/sitelog")"
+[[ $(outbox_latest | awk -F'\t' '{ print $3, $2 }' | tr '\n' ' ') == "c8 merged " ]] || fail "live claim: its row: $(outbox_latest)"
+rm -f "$fx/live/2"; : > "$fx/sitelog"
+SITE_OUTBOX_LIVE="$fx/live" outbox_replay 1
+[[ $(jq -r '.claim' "$fx/sitelog" | tr '\n' ' ') == "c8 " && -z $(outbox_latest) ]] || fail "live claim over: not replayed: $(cat "$fx/sitelog") / $(outbox_latest)"
 # Round 12: the replay believes each receipt's own decision, and only in a commit that is its landing (its Receipt: line,
 # the file there, changed against the first parent). a19d591 took every offered receipt of the set as landed in any
 # commit of the answer whose message named it and whose tree held the path: a receipt returned while a sibling landed,
