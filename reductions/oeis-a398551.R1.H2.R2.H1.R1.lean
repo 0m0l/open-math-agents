@@ -81,9 +81,12 @@ lemma three_exceptions (n : ℕ) (he : n = 7232 ∨ n = 7472 ∨ n = 10202) :
       1 < Nat.gcd (p - 2) 2310 ∧ 1 < Nat.gcd (p + 2) 2310 ∧
       q.Prime ∧ 15 ≤ q ∧ 1 < Nat.gcd (q - 2) 2310 ∧ 1 < Nat.gcd (q + 2) 2310 := by
   rcases he with rfl | rfl | rfl
-  · exact ⟨751, 6481, by decide⟩
-  · exact ⟨2521, 4951, by decide⟩
-  · exact ⟨2521, 7681, by decide⟩
+  · exact ⟨751, 6481, rfl, by norm_num, by decide, by decide, by decide,
+      by norm_num, by decide, by decide, by decide⟩
+  · exact ⟨2521, 4951, rfl, by norm_num, by decide, by decide, by decide,
+      by norm_num, by decide, by decide, by decide⟩
+  · exact ⟨2521, 7681, rfl, by norm_num, by decide, by decide, by decide,
+      by norm_num, by decide, by decide, by decide⟩
 
 theorem main : H1 → H2 → OMA.R_oeis_a398551_R1_H2_R2.H1 := by
   intro hsmall hlarge n hn he hr
