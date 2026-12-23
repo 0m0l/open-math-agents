@@ -238,8 +238,23 @@ export default {
   // (no body, key or header in it) and the next minute tries again.
   // Then, once an hour while SUBMIT_BLOB_RECONCILE is "1", the bucket's listing compared with D1 (read-only; lib/submitenv.ts
   // runBlobReconcile): counts logged.
-  async scheduled(controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+  // First, the "solved elsewhere" reports missing from the desk's list are added (lib/elsewherestore.ts mergeReports; nothing
+  // else writes that list): one listing and one read of KV, a write only when one is missing.
+  async scheduled(controller: unknown, env: unknown, _ctx: ExecutionContext): Promise<void> {
     const at = Number((controller as { scheduledTime?: unknown } | null)?.scheduledTime) || Date.now();
+    try {
+      const store = (env as { DESK_KV?: import("../lib/elsewherestore").ReportKV } | null)?.DESK_KV;
+      if (store) {
+        const [{ mergeReports }, lost, cleared, settled] = await Promise.all([import("../lib/elsewherestore"), import("../data/elsewhere_reports_lost.json"),
+          import("../data/elsewhere_cleared.json"), import("../data/gen/settled_ids.json")]);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const added = await Promise.race([mergeReports(store, lost.default.reports, cleared.default.entries, Date.now(), new Set<string>(settled.default)),
+          new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("KV did not answer in 10 s")), 10_000); })]).finally(() => clearTimeout(timer));
+        if (added) console.log({ event: "elsewhere_reports_restored", added });
+      }
+    } catch (e) {
+      console.error({ event: "elsewhere_reports_error", error: String(e).slice(0, 300) });
+    }
     try {
       const { runBlobBackfill } = await import("../lib/submitenv");
       await runBlobBackfill();
