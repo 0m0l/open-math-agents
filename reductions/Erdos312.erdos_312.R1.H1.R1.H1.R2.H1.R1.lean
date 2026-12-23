@@ -136,8 +136,8 @@ theorem main : H1 → H2 → OMA.R_Erdos312_erdos_312_R1_H1_R1_H1_R2.H1 := by
       have hhi := hb t ht ht1 (B.filter P) ((Multiset.filter_le _ _).trans hB)
         (fun p hp => ⟨(Multiset.mem_filter.mp hp).2, hw p (Multiset.mem_filter.mp hp).1⟩)
       have hs' : (t / 2) ^ 2 ≤ (4 : ℝ) ^ n * (x * Real.exp (-x)) := by
-        rw [pow_succ] at hs
-        linarith
+        rw [pow_succ (4 : ℝ) n] at hs
+        linarith only [hs]
       have hlo := ih (t / 2) (by positivity) (by linarith) hs'
         (B.filter (fun p => ¬ P p)) ((Multiset.filter_le _ _).trans hB)
         (fun p hp => le_of_not_gt (Multiset.mem_filter.mp hp).2)
