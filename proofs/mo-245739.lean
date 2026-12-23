@@ -1,7 +1,28 @@
 import OMAStatements.S_mo_245739
 import Mathlib
 
-namespace OMA.W3040.C
+namespace OMA.Pf_mo_245739
+
+open MeasureTheory FourierTransform
+
+noncomputable def rampO (x : ℝ) : ℝ := Set.indicator (Set.Ioi 0) (fun y => Real.exp (-y)) x
+
+noncomputable def rampC (x : ℝ) : ℝ := Set.indicator (Set.Ici 0) (fun y => Real.exp (-y)) x
+
+noncomputable def mirO (x : ℝ) : ℝ := Set.indicator (Set.Iio 0) Real.exp x
+
+noncomputable def mirC (x : ℝ) : ℝ := Set.indicator (Set.Iic 0) Real.exp x
+
+def Sand (lo up : ℝ → ℝ) (ε T : ℝ) (fm fp : ℝ → ℝ) : Prop :=
+  Integrable fm ∧ Integrable fp ∧
+  (∀ t : ℝ, T ≤ |t| → 𝓕 (fun x : ℝ => (fm x : ℂ)) t = 0) ∧
+  (∀ t : ℝ, T ≤ |t| → 𝓕 (fun x : ℝ => (fp x : ℂ)) t = 0) ∧
+  (∀ x : ℝ, fm x ≤ lo x) ∧ (∀ x : ℝ, up x ≤ fp x) ∧
+  1 - ε < ∫ x, fm x ∧ (∫ x, fm x) < ∫ x, fp x ∧ (∫ x, fp x) < 1 + ε
+
+end OMA.Pf_mo_245739
+
+namespace OMA.Pf_mo_245739
 
 open MeasureTheory FourierTransform
 
@@ -201,9 +222,9 @@ theorem ft_tri (L : ℝ) (hL : 0 < L) (w : ℝ) :
     field_simp
     ring
 
-end OMA.W3040.C
+end OMA.Pf_mo_245739
 
-namespace OMA.W3040.C
+namespace OMA.Pf_mo_245739
 
 open MeasureTheory FourierTransform
 
@@ -381,11 +402,11 @@ theorem conv_integral {K φ : ℝ → ℝ} (hK : Integrable K) (hφ : Integrable
   rw [conv_eq, integral_convolution (L := ContinuousLinearMap.mul ℝ ℝ) hK hφ]
   simp
 
-end OMA.W3040.C
+end OMA.Pf_mo_245739
 
-namespace OMA.W3040.C
+namespace OMA.Pf_mo_245739
 
-open MeasureTheory FourierTransform OMA.S_mo_245739
+open MeasureTheory FourierTransform
 
 theorem Fej1_pair_lower (y : ℝ) :
     1 / (Real.pi ^ 2 * (|y| + 1 / 2) ^ 2) ≤ Fej 1 y + Fej 1 (y + 1 / 2) := by
@@ -550,50 +571,50 @@ theorem psiL_integral (δ : ℝ) : ∫ z, psiL δ z = Real.exp (-δ) * Real.exp 
   unfold psiL
   rw [integral_indicator measurableSet_Ioi, integral_const_mul, integral_exp_neg_Ioi]
 
-theorem expNegClosed_nonneg (x : ℝ) : 0 ≤ expNegClosed x := by
-  unfold expNegClosed
+theorem rampC_nonneg (x : ℝ) : 0 ≤ rampC x := by
+  unfold rampC
   apply Set.indicator_nonneg
   intro z _
   positivity
 
-theorem expNegOpen_nonneg (x : ℝ) : 0 ≤ expNegOpen x := by
-  unfold expNegOpen
+theorem rampO_nonneg (x : ℝ) : 0 ≤ rampO x := by
+  unfold rampO
   apply Set.indicator_nonneg
   intro z _
   positivity
 
-theorem phiU_ge (δ x y : ℝ) (hy : |y| ≤ δ) : expNegClosed x ≤ phiU δ (x - y) := by
+theorem phiU_ge (δ x y : ℝ) (hy : |y| ≤ δ) : rampC x ≤ phiU δ (x - y) := by
   by_cases hx : 0 ≤ x
   · have hxy : -δ ≤ x - y := by linarith [le_abs_self y]
-    unfold expNegClosed phiU
+    unfold rampC phiU
     rw [Set.indicator_of_mem (Set.mem_Ici.2 hx), Set.indicator_of_mem (Set.mem_Ici.2 hxy),
       ← Real.exp_add]
     apply Real.exp_le_exp.2
     linarith [neg_abs_le y]
-  · unfold expNegClosed
+  · unfold rampC
     rw [Set.indicator_of_notMem (by simpa using hx)]
     exact phiU_nonneg δ _
 
-theorem psiL_le_g (δ x y : ℝ) (hy : |y| ≤ δ) : psiL δ (x - y) ≤ expNegOpen x := by
+theorem psiL_le_g (δ x y : ℝ) (hy : |y| ≤ δ) : psiL δ (x - y) ≤ rampO x := by
   by_cases h : δ < x - y
   · have hx : 0 < x := by linarith [neg_abs_le y]
-    unfold expNegOpen psiL
+    unfold rampO psiL
     rw [Set.indicator_of_mem (Set.mem_Ioi.2 h), Set.indicator_of_mem (Set.mem_Ioi.2 hx),
       ← Real.exp_add]
     apply Real.exp_le_exp.2
     linarith [le_abs_self y]
   · unfold psiL
     rw [Set.indicator_of_notMem (by simpa using h)]
-    exact expNegOpen_nonneg x
+    exact rampO_nonneg x
 
-end OMA.W3040.C
+end OMA.Pf_mo_245739
 
-namespace OMA.W3040.C
+namespace OMA.Pf_mo_245739
 
-open MeasureTheory FourierTransform OMA.S_mo_245739
+open MeasureTheory FourierTransform
 
 theorem part_one (ε : ℝ) (hε : 0 < ε) :
-    ∃ T : ℝ, ∃ fm fp : ℝ → ℝ, IsBandLimitedSandwich expNegOpen expNegClosed ε T fm fp := by
+    ∃ T : ℝ, ∃ fm fp : ℝ → ℝ, Sand rampO rampC ε T fm fp := by
   set η := min ε 1 / 8 with hη_def
   have hη0 : 0 < η := by
     simp only [hη_def]
@@ -688,7 +709,7 @@ theorem part_one (ε : ℝ) (hε : 0 < ε) :
       one_mul]
   refine ⟨L, fun x => ∫ y, (K y - M y) * psiL δ (x - y),
     fun x => c * ∫ y, K y * phiU δ (x - y), ?_⟩
-  unfold IsBandLimitedSandwich
+  unfold Sand
   refine ⟨hfm.1, hfp.1, hfm.2, hfp.2, ?_, ?_, ?_, ?_, ?_⟩
   · intro x
     have j1 : Integrable (fun y => (K y - M y) * psiL δ (x - y)) := by
@@ -696,19 +717,19 @@ theorem part_one (ε : ℝ) (hε : 0 < ε) :
         (c := 1) (ae_of_all _ (fun y => ?_))
       rw [Real.norm_eq_abs, abs_of_nonneg (psiL_nonneg δ _)]
       exact psiL_le δ _ hδ.le
-    have j2 : Integrable (fun y => expNegOpen x * K y) := hBLK.1.const_mul _
-    have hle : ∫ y, (K y - M y) * psiL δ (x - y) ≤ ∫ y, expNegOpen x * K y := by
+    have j2 : Integrable (fun y => rampO x * K y) := hBLK.1.const_mul _
+    have hle : ∫ y, (K y - M y) * psiL δ (x - y) ≤ ∫ y, rampO x * K y := by
       apply integral_mono j1 j2
       intro y
       simp only
       by_cases hy : δ ≤ |y|
       · have h1 := hKM_le y hy
         have h2 := psiL_nonneg δ (x - y)
-        have h3 := expNegOpen_nonneg x
+        have h3 := rampO_nonneg x
         have h4 := hKnn y
         have : (K y - M y) * psiL δ (x - y) ≤ 0 :=
           mul_nonpos_of_nonpos_of_nonneg (by linarith) h2
-        have : 0 ≤ expNegOpen x * K y := mul_nonneg h3 h4
+        have : 0 ≤ rampO x * K y := mul_nonneg h3 h4
         linarith
       · replace hy := not_le.mp hy
         have h1 := psiL_le_g δ x y hy.le
@@ -719,33 +740,33 @@ theorem part_one (ε : ℝ) (hε : 0 < ε) :
     rw [integral_const_mul, hKint, mul_one] at hle
     exact hle
   · intro x
-    have j1 : Integrable (fun y => expNegClosed x * (K y - M y)) := hKM.1.const_mul _
+    have j1 : Integrable (fun y => rampC x * (K y - M y)) := hKM.1.const_mul _
     have j2 : Integrable (fun y => K y * phiU δ (x - y)) := by
       refine hBLK.1.mul_bdd ((phiU_meas δ).comp (measurable_const.sub measurable_id)).aestronglyMeasurable
         (c := Real.exp δ * Real.exp δ) (ae_of_all _ (fun y => ?_))
       rw [Real.norm_eq_abs, abs_of_nonneg (phiU_nonneg δ _)]
       exact phiU_le δ _
-    have hle : ∫ y, expNegClosed x * (K y - M y) ≤ ∫ y, K y * phiU δ (x - y) := by
+    have hle : ∫ y, rampC x * (K y - M y) ≤ ∫ y, K y * phiU δ (x - y) := by
       apply integral_mono j1 j2
       intro y
       simp only
       by_cases hy : δ ≤ |y|
       · have h1 := hKM_le y hy
         have h2 := phiU_nonneg δ (x - y)
-        have h3 := expNegClosed_nonneg x
+        have h3 := rampC_nonneg x
         have h4 := hKnn y
-        have : expNegClosed x * (K y - M y) ≤ 0 :=
+        have : rampC x * (K y - M y) ≤ 0 :=
           mul_nonpos_of_nonneg_of_nonpos h3 (by linarith)
         have : 0 ≤ K y * phiU δ (x - y) := mul_nonneg h4 h2
         linarith
       · replace hy := not_le.mp hy
         have h1 := phiU_ge δ x y hy.le
-        have h3 := expNegClosed_nonneg x
+        have h3 := rampC_nonneg x
         have h4 := hKnn y
         have h5 := hMnn y
         nlinarith
     rw [integral_const_mul, integral_sub hBLK.1 hBLM.1, hKint, hMint] at hle
-    have : expNegClosed x = c * (expNegClosed x * (1 - 2 * A)) := by
+    have : rampC x = c * (rampC x * (1 - 2 * A)) := by
       simp only [hc_def]
       field_simp
     rw [this]
@@ -765,16 +786,16 @@ theorem part_one (ε : ℝ) (hε : 0 < ε) :
     rw [one_div_mul_eq_div, div_lt_iff₀ h12A]
     nlinarith
 
-theorem expNegOpen_neg (x : ℝ) : expNegOpen (-x) = expOpenNeg x := by
-  unfold expNegOpen expOpenNeg
+theorem rampO_neg (x : ℝ) : rampO (-x) = mirO x := by
+  unfold rampO mirO
   by_cases hx : x < 0
   · rw [Set.indicator_of_mem (Set.mem_Ioi.2 (by linarith)), Set.indicator_of_mem (Set.mem_Iio.2 hx),
       neg_neg]
   · rw [Set.indicator_of_notMem (by simp only [Set.mem_Ioi]; linarith),
       Set.indicator_of_notMem (by simpa using hx)]
 
-theorem expNegClosed_neg (x : ℝ) : expNegClosed (-x) = expClosedNeg x := by
-  unfold expNegClosed expClosedNeg
+theorem rampC_neg (x : ℝ) : rampC (-x) = mirC x := by
+  unfold rampC mirC
   by_cases hx : x ≤ 0
   · rw [Set.indicator_of_mem (Set.mem_Ici.2 (by linarith)), Set.indicator_of_mem (Set.mem_Iic.2 hx),
       neg_neg]
@@ -782,7 +803,7 @@ theorem expNegClosed_neg (x : ℝ) : expNegClosed (-x) = expClosedNeg x := by
       Set.indicator_of_notMem (by simpa using hx)]
 
 theorem part_two (ε : ℝ) (hε : 0 < ε) :
-    ∃ T : ℝ, ∃ fm fp : ℝ → ℝ, IsBandLimitedSandwich expOpenNeg expClosedNeg ε T fm fp := by
+    ∃ T : ℝ, ∃ fm fp : ℝ → ℝ, Sand mirO mirC ε T fm fp := by
   obtain ⟨T, fm, fp, h⟩ := part_one ε hε
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
   have b1 := BL_neg (⟨h1, h3⟩ : BL T fm)
@@ -790,11 +811,11 @@ theorem part_two (ε : ℝ) (hε : 0 < ε) :
   have i1 : ∫ x, fm (-x) = ∫ x, fm x := integral_neg_eq_self fm volume
   have i2 : ∫ x, fp (-x) = ∫ x, fp x := integral_neg_eq_self fp volume
   refine ⟨T, fun x => fm (-x), fun x => fp (-x), ?_⟩
-  unfold IsBandLimitedSandwich
+  unfold Sand
   refine ⟨b1.1, b2.1, b1.2, b2.2, fun x => ?_, fun x => ?_, ?_, ?_, ?_⟩
-  · rw [← expNegOpen_neg]
+  · rw [← rampO_neg]
     exact h5 (-x)
-  · rw [← expNegClosed_neg]
+  · rw [← rampC_neg]
     exact h6 (-x)
   · rw [i1]
     exact h7
@@ -804,10 +825,51 @@ theorem part_two (ε : ℝ) (hε : 0 < ε) :
     exact h9
 
 theorem final : ∀ ε : ℝ, 0 < ε →
-    (∃ T : ℝ, ∃ fm fp : ℝ → ℝ, IsBandLimitedSandwich expNegOpen expNegClosed ε T fm fp) ∧
-    (∃ T : ℝ, ∃ fm fp : ℝ → ℝ, IsBandLimitedSandwich expOpenNeg expClosedNeg ε T fm fp) :=
+    (∃ T : ℝ, ∃ fm fp : ℝ → ℝ, Sand rampO rampC ε T fm fp) ∧
+    (∃ T : ℝ, ∃ fm fp : ℝ → ℝ, Sand mirO mirC ε T fm fp) :=
   fun ε hε => ⟨part_one ε hε, part_two ε hε⟩
 
-end OMA.W3040.C
+end OMA.Pf_mo_245739
 
-theorem OMA.solution : type_of% @OMA.S_mo_245739.main := OMA.W3040.C.final
+namespace OMA.Pf_mo_245739
+
+open MeasureTheory FourierTransform OMA.S_mo_245739
+
+theorem one_zero (x : ℝ) : oneSidedExp 0 x = rampO x := by
+  unfold oneSidedExp rampO
+  rcases lt_trichotomy x 0 with h | h | h
+  · rw [if_pos h, Set.indicator_of_notMem (by simp only [Set.mem_Ioi]; linarith)]
+  · subst h
+    simp
+  · rw [if_neg (by linarith), if_neg h.ne', Set.indicator_of_mem (Set.mem_Ioi.2 h)]
+
+theorem one_one (x : ℝ) : oneSidedExp 1 x = rampC x := by
+  unfold oneSidedExp rampC
+  rcases lt_trichotomy x 0 with h | h | h
+  · rw [if_pos h, Set.indicator_of_notMem (by simp only [Set.mem_Ici]; linarith)]
+  · subst h
+    simp
+  · rw [if_neg (by linarith), if_neg h.ne', Set.indicator_of_mem (Set.mem_Ici.2 h.le)]
+
+theorem widen {lo up : ℝ → ℝ} {ε : ℝ}
+    (h : ∃ T : ℝ, ∃ fm fp : ℝ → ℝ, Sand lo up ε T fm fp) :
+    HasBandLimitedSandwich lo up ε := by
+  obtain ⟨T, fm, fp, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  have hT : T ≤ max T 1 := le_max_left _ _
+  exact ⟨max T 1, lt_of_lt_of_le one_pos (le_max_right _ _), fm, fp,
+    ⟨h1, fun t ht => h3 t (hT.trans ht)⟩, ⟨h2, fun t ht => h4 t (hT.trans ht)⟩,
+    h5, h6, h7, h8, h9⟩
+
+end OMA.Pf_mo_245739
+
+open OMA.S_mo_245739 OMA.Pf_mo_245739 in
+theorem OMA.solution : type_of% @OMA.S_mo_245739.main := by
+  intro ε hε
+  have e3 : (fun x => oneSidedExp 0 (-x)) = mirO := by
+    funext x
+    rw [one_zero, rampO_neg]
+  have e4 : (fun x => oneSidedExp 1 (-x)) = mirC := by
+    funext x
+    rw [one_one, rampC_neg]
+  rw [e3, e4, funext one_zero, funext one_one]
+  exact ⟨widen (part_one ε hε), widen (part_two ε hε)⟩
