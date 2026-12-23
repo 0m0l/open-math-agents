@@ -6,6 +6,9 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(mktemp -d); export ROOT
 trap 'rm -rf "$ROOT"' EXIT
 mkdir -p "$ROOT/base/.github"
+# Exercise the defaults even in a shell with merger settings exported.
+unset MERGER_GIT_BACKOFF GH_FF_QUIET GH_FF_PAUSE GH_FF_SINCE GH_FF_UNTIL
+unset GH_BACKOFF_CAP GH_BACKOFF_UNTIL GH_BACKOFF_PAUSE GH_BACKOFF_LAST GH_BACKOFF_SINCE
 source "$repo/tools/merger_backoff.sh"
 now=$(date -u +%s); control="$ROOT/base/.github/merger-github-backoff"
 fail() { echo "FAIL: $*" >&2; exit 1; }
