@@ -29,7 +29,7 @@ const STUBS = {
     export const getPrList = async () => T.down.has("list") ? null : T.list;
     export const submissionsOf = async (h) => { T.calls.push(["subs", h]); return { items: T.items, ledgerAvailable: true }; };`,
   "@/lib/pendingprs": "export const PENDING_KEY = 'pending:v1', pendingKv = () => ({});",
-  "@/lib/pending-snapshot": "export const readSnapshot = async (kv, key, f) => { globalThis.__work.calls.push(['desk list', key, f]); return { at: '', items: globalThis.__work.deskItems ?? [] }; };",
+  "@/lib/pending-snapshot": "export const PRS_KEY = 'pending:prs:v1', OTHERS_KEY = 'pending:others:v1'; export const readSnapshot = async (kv, key, f) => { globalThis.__work.calls.push(['desk list', key, f]); return { at: '', items: globalThis.__work.deskItems ?? [] }; };",
   "@/lib/tokenenv": "export const publicTokens = () => ({});",
   "@/lib/outcome": "export const statementUnderReview = (id) => id === 'flagged';",
 };

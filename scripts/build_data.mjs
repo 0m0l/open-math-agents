@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { levels } from "../lib/levelcore.ts";
 import { csLeanRows } from "./cs_lean_rows.mjs";
+import { applyRewrites, loadRewrites } from "./rewrites.mjs";
 
 // fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and path.join
 // then looks for "C:\C:\...".
@@ -216,6 +217,12 @@ const all = [...core, ...mo].flatMap((p) => {
   return [{ ...p, kind: "known", category: "already solved elsewhere", settledElsewhere: ELSEWHERE[p.id] ?? null }];
 });
 console.log(`solved elsewhere: ${relabelled} open problems relabelled known results, ${dropped} unformalized ones no longer listed`);
+// Rewritten statements (content/rewrites/, scripts/rewrites.mjs): only where the source text is still the one rewritten.
+const REWRITES = loadRewrites(path.join(ROOT, "content", "rewrites"));
+// Listed open problems only (open or unformalized after the solved-elsewhere filter): a known result keeps its text.
+const LISTED_OPEN = new Set(all.filter((p) => p.kind === "open" || p.kind === "unformalized").map((p) => p.id));
+const rw = applyRewrites(new Set([...core, ...mo, ...all].filter((p) => LISTED_OPEN.has(p.id))), REWRITES);
+console.log(`rewritten statements: ${rw.applied} applied, ${rw.stale} stale (source changed, original kept), ${REWRITES.size} entries`);
 
 // Same TeX → Unicode as lib/texplain.ts, for the one-line excerpt kept in memory.
 const TEX = {
@@ -412,18 +419,26 @@ const moOut = [
   // contentless (no copy of the text) and no column sizes: only the index segments are written; rowid = question id
   "CREATE VIRTUAL TABLE mo_fts USING fts5(title, statement, extra, content = '', columnsize = 0, tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3 4');",
 ];
+const moDetail = (p) => ({ statement: p.statement, ref: p.ref, authors: p.authors, area: p.area, license: p.license, category: "unformalized", asked: p.asked });
 const buckets = new Map();
 for (const p of mo) {
   const b = p.qid % MO_BUCKETS;
   if (!buckets.has(b)) buckets.set(b, {});
-  buckets.get(b)[p.id] = { statement: p.statement, ref: p.ref, authors: p.authors, area: p.area, license: p.license, category: "unformalized", asked: p.asked };
+  buckets.get(b)[p.id] = moDetail(p);
 }
-let biggest = 0;
+let biggest = 0, rwUndone = 0;
 for (const [b, obj] of buckets) {
-  const stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  let stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  // A rewritten statement written from the full source text can be longer than the stored one: if a bucket outgrows
+  // the D1 limit, its questions keep their original text.
+  if (Buffer.byteLength(stmt) > 95000) {
+    for (const p of mo) if (p.qid % MO_BUCKETS === b && rw.undo(p)) { obj[p.id] = moDetail(p); rwUndone++; }
+    stmt = `INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`;
+  }
   biggest = Math.max(biggest, Buffer.byteLength(stmt));
   moOut.push(stmt);
 }
+if (rwUndone) console.log(`rewritten statements: ${rwUndone} MathOverflow ones reverted to the original to keep their bucket under the D1 limit`);
 if (biggest > 95000) throw new Error(`a MathOverflow bucket statement is ${biggest} bytes (D1 limit 100 KB): raise the bucket count`);
 for (const p of mo) {
   moOut.push(`INSERT INTO mo_fts (rowid, title, statement, extra) VALUES (${p.qid}, ${q(p.title)}, ${q(p.statement.replace(/[\\${}_^]/g, " "))}, ${q([p.source, ...p.fields, ...p.tags].join(" "))});`);
