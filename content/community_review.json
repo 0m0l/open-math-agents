@@ -7854,6 +7854,505 @@
     "jswiergo"
    ],
    "issue": 186271
+  },
+  "mo-485048": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/485048",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485048.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485048.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186273"
+   ],
+   "reason": "Community review (issue 186273): The MathOverflow post asks for a reference and explanation of Richter and Aczel's Kleene normal form $\\forall f \\exists \\xi\\, Q(f, \\xi)$ for $\\Pi^1_1$ sentences over ordinals closed under pairing (already answered in the thread comments by Benedict Eastaugh citing Sacks and Simpson). In `statements/mo-485048.lean`, however, the quantifier-free formula `Q` is given only a single variable `V = Unit` evaluated at `fun _ = ξ`, with no pairing/projection functions to decode tuple coordinates from `ξ`. Consequently, `R` can only ever be queried on the diagonal `R ξ ξ`, allowing `proofs/mo-485048.lean` to separate `R a b := (a ≠ b)` from `S a b := False`. Source: https://mathoverflow.net/questions/485048 Verbatim source excerpt: Specifically they claim that if $\\phi$ is our sentence, we can construct a new sentence $\\phi'=\\forall f\\exists\\xi:Q(f,\\xi)$, where $Q$ is a quantifier-free first-order formula with $f$ appearing as a relation symbol ... so that for structures of the kind $(\\alpha;\\in, R_1...R_n)$ where $\\alpha$ is any ordinal closed under the standard pairing operation, we have $(\\alpha;\\in, R_1...R_n)\\models\\phi\\leftrightarrow\\phi'$. $Q$ is meant to be in a language that is slig…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 186273
+  },
+  "mo-262248": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/262248",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262248.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-262248.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186288"
+   ],
+   "reason": "Community review (issue 186288): The formal statement misrepresents the MathOverflow question about the integrality of the special unitary group SU_n(R) by omitting non-degeneracy of the Hermitian form and hardcoding the singular Gram matrix diag(1, 0) over C. For a non-degenerate form over C with the identity involution, SO_2(C) is integral; the coordinate ring fails to be a domain here solely because the degenerate matrix J = diag(1, 0) imposes u_00^2 = 1. Source: https://mathoverflow.net/questions/262248 In the original question (\"Special unitary group of an affine algebra is integral\"), the author considers an affine $\\mathbb{C}$-algebra $R$ with involution $\\iota$, an $R/S$-Hermitian form $\\psi$, and $SU_n(R) = \\{\\phi \\in SL_r(R) \\mid \\psi(\\phi \\times \\phi) = \\psi\\}$, asking: \"How can one prove that $SU_n(R)$ is integral ?\" In algebraic group theory, unitary groups are defined with respect to non-degenerate Hermitian forms. In `statements/mo-262248.lean`, the statement hardcodes a negated concrete instance with the singular matrix `J := !![1, 0; 0, 0]` (`det J = 0`): [code] `proofs/mo-262248.lean` exploits this singularity solely through the zero-divisor relation `(U 0 0 - 1) * (U 0 0 + 1) = 0`. Statement: ht…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 186288
+  },
+  "mo-347894": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/347894",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-347894.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-347894.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186290"
+   ],
+   "reason": "Community review (issue 186290): The MathOverflow post asks how to solve a minimax / saddle-point problem maximizing $\\inf_{g \\in K \\setminus \\{0\\}} L_w(g)/\\|g\\|_{L^2(\\mu)}^2$ over $w \\in W$ for symmetric sub-Markov kernels $\\kappa_w$, but contains an obvious typographical slip writing both $g \\ge 0$ and $\\int g\\,d\\mu = 0$ in the definition of $K$. Rather than engaging the minimax problem, `statements/mo-347894.lean` literalizes that typo (`admissible μ = {0} ∧ ... = ⊤`) and `proofs/mo-347894.lean` simply notes that a nonnegative function with zero integral is `0` a.e., closing with `exact iInf_of_empty _` without ever touching `W`, `κ`, or `energy`. Source: https://mathoverflow.net/questions/347894 Verbatim source excerpt: Note that $K:=\\left\\{g\\in\\mathcal L^2(\\mu):g\\ge0,g\\text{ is bounded and }\\int g\\:{\\rm d}\\mu=0\\right\\}$ is closed and convex. I want to choose a $w\\in W$ maximizing (or at least enlarging as much as possible) the quantity $\\inf_{g\\in K\\setminus\\{0\\}}\\frac{L_w(g)}{\\left\\|g\\right\\|_{L^2(\\mu)}^2}$. Question: How can we deal with this problem? Exact Lean statement (`statements/mo-347894.lean`, lines 14-31): [code] Loophole in `proofs/mo-347894.lean` (line 34): [code] The proof relies solely on the t…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186290
+  },
+  "mo-484029": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/484029",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-484029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-484029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186297"
+   ],
+   "reason": "Community review (issue 186297): The formal statement trivializes an open-ended coarse-geometry question by equipping QI(X) with the generic profinite topology defined for every abstract group, completely ignoring the metric space X. The proof never unfolds QI X or uses any metric or geometric property of X. Source: https://mathoverflow.net/questions/484029 In the original question (\"Given a metric space $X$, is there a natural way to view the quasi-isometry group $QI(X)$ as a topological group?\"), the author compares $QI(X)$ to $\\mathrm{Isom}(X)$ and asks: \"is there ever a natural way to equip $QI(X)$ with a topology, perhaps for specific 'nice' $X$?\" In `statements/mo-484029.lean`, `profinite` is defined for any abstract group `G` as the infimum of topologies induced by homomorphisms to discrete finite groups: [code] `proofs/mo-484029.lean` proves the first conjunct in one line (`exact topologicalGroup_iInf finite_induced`) without ever touching `QI X` or `MetricSpace X`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-484029.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-484029.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186297
+  },
+  "mo-495205": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/495205",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495205.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495205.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186298"
+   ],
+   "reason": "Community review (issue 186298): The formal statement assumes away the entire problem posed on MathOverflow by taking the compatible weight-space splitting, explicit bases for every summand, and the Klyachko filtration formula as hypotheses. With no toric varieties or vector bundles defined, the proof merely extracts a subcollection of a collected direct-sum basis. Source: https://mathoverflow.net/questions/495205 In the original question (\"Explicit generators for filtrations in Klyachko's classification of toric vector bundles\"), the author asks: \"Is there a way to determine explicit generators (a basis) for each subspace $E^\\rho (i)\\subset E$? In particular, I would like to know whether there is a systematic method to compute or describe these generators explicitly, especially in concrete examples of toric vector bundles (say, on complete smooth toric varieties).\" In `statements/mo-495205.lean`, no toric variety or vector bundle appears; instead, `split`, `compat`, and explicit summand bases `b` are all supplied as hypotheses: [code] `proofs/mo-495205.lean` simply applies `(split.collectedBasis b).linearIndependent.comp` and `Submodule.span_le`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/ma…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186298
+  },
+  "mo-126214": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/126214",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126214.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126214.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186302"
+   ],
+   "reason": "Community review (issue 186302): The formal statement ignores the MathOverflow question—which asks how to systematically extract the smooth geometric component of a non-clean fiber product of manifolds or vector bundles—and substitutes an elementary negated C^1 calculus exercise showing that the union of two coordinate axes {xy = 0} is not a C^1 manifold at the origin. Source: https://mathoverflow.net/questions/126214 In the original question (\"Non-clean fiber products\"), the author already notes that clean intersection is the standard condition for a fiber product to be a smooth manifold and asks \"What happens when the intersection is not clean, say, of constant rank almost everywhere?\", giving explicit bundle maps on $\\mathbb{R}^2$ and asking how to extract the smooth irreducible component. In `statements/mo-126214.lean`, no manifolds, vector bundles, or fiber products appear; `theorem main` merely states a negated local $C^1$ chart obstruction for `f x * g x = 0`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126214.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126214.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 186302
+  },
+  "mo-131169": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/131169",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-131169.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-131169.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186303"
+   ],
+   "reason": "Community review (issue 186303): The MathOverflow post notes that standard t-structures do not appear to produce abelian subcategories when a triangulated category is periodic (`[n] = id`) and asks how to find abelian subcategories in a periodic triangulated category. Instead of addressing any construction of abelian subcategories, `statements/mo-131169.lean` formalizes only the OP's negative premise—that every object in the heart of a t-structure on a periodic triangulated category is zero—proved in four lines in `proofs/mo-131169.lean`. Source: https://mathoverflow.net/questions/131169 Verbatim source excerpt: But if $T$ is periodic, say $[n]$ is the identity, this does not seem like a recipe for success. How do you find abelian subcategories of a periodic triangulated category? Statement in `statements/mo-131169.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-131169.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-131169.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186303
+  },
+  "mo-137608": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/137608",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-137608.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-137608.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186306"
+   ],
+   "reason": "Community review (issue 186306): The MathOverflow post asks for criteria determining when a vector bundle `V - N` over a submanifold `N - M` extends to `M`, explicitly noting that extension already fails in general (giving `TS^2` inside `R^3` as an example) and receiving answers on the thread via Grassmannian classifying maps and obstruction theory. Instead of formulating or proving any extension criterion, `statements/mo-137608.lean` merely proves that the Mobius real line bundle on the punctured plane `R^2 \\ {0}` does not extend across `(0, 0)`, confirming only the non-extension premise the OP already stated. Source: https://mathoverflow.net/questions/137608 Verbatim source excerpt: I hardly believe that this is true in general, e.g. if I look at $S^2 \\hookrightarrow \\mathbb{R}^3$ and its tangent bundle it seems to me, that there is no way how to extend $TS^2$ continously but are there criterions. Concrete non-extension statement in `statements/mo-137608.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-137608.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-137608.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186306
+  },
+  "mo-153803": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/153803",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-153803.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-153803.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186309"
+   ],
+   "reason": "Community review (issue 186309): The MathOverflow post asks whether there are results on finding a core for the infinitesimal generator $L$ of the 1-dimensional stochastic heat equation $\\partial_t u = \\partial_x^2 u - V'(u) + \\dot{W}$ with Dirichlet boundary condition $u(t, 0) = 0$ for $t 0$. Instead of engaging the SPDE or its generator core at all, `statements/mo-153803.lean` exploits the author's casual shorthand $E = C([0, 1])$ (omitting the boundary condition $u(0) = 0$ from the state space) to prove that no transition family can satisfy `v(0) = 0` for `t 0` while remaining continuous at `t = 0` on all of `C([0, 1])`. Consequently, `proofs/mo-153803.lean` simply tests `u = const 1` against `F v = min 1 |v 0|` and derives `0 = 1`. Source: https://mathoverflow.net/questions/153803 Verbatim source excerpt: Denote $E = C([0, 1])$. I am consider a 1-dimensional stochastic heat equation on $h$: $\\partial_tu(t, x) = \\partial_x^2u(t, x) - V'(u(t, x)) + \\dot{W}(t, x)$, $u(t, 0) = 0$ for all $t 0$, $u(0) = u \\in E$. ... I am wondering if there is any results on the core of generator of SPDE. Exact Lean statement (`statements/mo-153803.lean`, lines 27-34): [code] Why this is unfaithful: - Neither the stochastic heat eq…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 186309
+  },
+  "mo-95183": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/95183",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-95183.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-95183.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186311"
+   ],
+   "reason": "Community review (issue 186311): The MathOverflow question asks for an explicit formula for polynomial solutions of the symmetric-group Knizhnik-Zamolodchikov ODE `p'(z) = m sum_{i=2..n} ((Id + pi((1i))) / (z - z_i)) p(z)`, fixing `m = 1` in the title and illustrating the trivial-representation polynomial solution `prod_i (z - z_i)^2` while casually writing `'m' is integer` without stating `m = 0`. Instead of addressing polynomial solutions for positive `m`, `statements/mo-95183.lean` quantifies over all integers `m : ℤ`, and `proofs/mo-95183.lean` instantiates `n = 1`, the trivial representation `π = 1`, and `m = -1`, reducing to `z p'(z) + 2 p(z) = 0` whose nonzero solutions `c z^{-2}` are not polynomials. This disproof only exploits a careless range omission in the source. Source: https://mathoverflow.net/questions/95183 Verbatim source excerpt: Title: Find polynom p(z) with values in C[S_n] such that p'(z) = \\sum_i (Id+(1i))/(z-i) p(z). [Knizhnik-Zamolodchikov equation for S_n] Question solve the following ODE (it is known that its solution will be polynom p(z) in $z$) : $ p'(z) = m\\sum_{i=2...n} \\frac{ Id + \\pi( (1i) )}{z-z_i} p (z) $ Here \"m\" is integer, $p(z)$ is $V$-valued polynom. Negative `m = -1` instan…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186311
+  },
+  "mo-203524": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/203524",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-203524.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-203524.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186325"
+   ],
+   "reason": "Community review (issue 186325): The MathOverflow question asks whether a set `N` of martingale laws with drift characteristic bounded below by `epsilon 0` is closed under a mode of weak convergence such as the Skorokhod topology or Jakubowski's S-topology, inadvertently including `t = 0` in `t in [0, 1]` even though the predictable drift characteristic is normalized by `B_0 = 0`. Rather than formalizing martingales, semimartingale characteristics, or any topology on probability measures, `statements/mo-203524.lean` assumes `B P 0 x = 0` and quantifies over an arbitrary topology `τ`. The proof in `proofs/mo-203524.lean` simply deduces that the set is empty (`0 ε` contradicts `ε ≤ B P 0 x = 0`) and invokes `isClosed_empty`. Source: https://mathoverflow.net/questions/203524 Empty-set loophole in `proofs/mo-203524.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-203524.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-203524.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186325
+  },
+  "mo-255273": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/255273",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186326"
+   ],
+   "reason": "Community review (issue 186326): The MathOverflow post asks for an error estimate for a 24-point spherical integration scheme over `P = (1/sqrt(5)) {(0, +-1, +-2), ...}`, casually omitting the area normalization weight `4*pi / 24` in front of `sum_P f(P)` (and revising the error term in a follow-up comment). Instead of addressing the normalized cubature scheme, `statements/mo-255273.lean` formalizes the negation of the unweighted bound, and `proofs/mo-255273.lean` trivially evaluates at the constant function `f = 1`, where the Hessian vanishes while `|4*pi - 24| 0`. This only exploits an obvious missing normalization factor in the source. Source: https://mathoverflow.net/questions/255273 Constant-function loophole in `proofs/mo-255273.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255273.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255273.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186326
+  },
+  "mo-91720": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/91720",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186026"
+   ],
+   "reason": "Community review (issue 186026): This formalization omits the standard PDE boundedness and growth-at-infinity hypotheses of the parabolic Neumann comparison principle requested on MathOverflow, allowing a trivial polynomial disproof with unbounded coefficients. The source question asks for a reference extending Smoller's comparison principle (p. 93) to an advection-reaction-diffusion operator on an infinite cylinder, and the answers point to Friedman (1964, Chapter 2) and Lieberman (p. 13), with the question author explicitly noting in their own answer that Lieberman's theorem requires the zeroth-order term to be bounded from above. Source: https://mathoverflow.net/questions/91720",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jeremyfo"
+   ],
+   "issue": 186026
+  },
+  "mo-301710": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/301710",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301710.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301710.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186327"
+   ],
+   "reason": "Community review (issue 186327): The MathOverflow question asks for tools to compute `bigcap_n S(W_n)` in a presentable `(infinity, 1)`-category, specifically hoping for an explicit class of generating morphisms `W_infty` built from the morphisms in `W_n` whose saturation equals `bigcap_n S(W_n)`. Instead, `statements/mo-301710.lean` works in an arbitrary 1-category, discards `Antitone W` completely in `proofs/mo-301710.lean`, and circularly defines `W_inf W` via the universal property of inverting every `W n`, which is tautologically equal to `⨅ n, sat (W n)` itself rather than an explicit generating construction. Source: https://mathoverflow.net/questions/301710 Verbatim source excerpt: I would like to calculate $\\bigcap_n S(W_n)$. Can anyone suggest any tools for doing this? I would be very happy to wind up with some explicit morphisms $W_\\infty$, built from morphisms in the $W_n$, such that $S(W_\\infty)=\\bigcap_n S(W_n)$. Circular definition in `statements/mo-301710.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301710.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301710.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186327
+  },
+  "mo-385627": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/385627",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-385627.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-385627.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186033"
+   ],
+   "reason": "Community review (issue 186033): The MathOverflow question asks how to construct the sheafification of a presheaf F valued in an arbitrary complete and cocomplete category C as a subsheaf of the product-of-stalks sheaf, generalizing the standard construction in Set. However, the formal statement in `statements/mo-385627.lean` forces the sheafification operator `R` to take only the indexed stalk objects `stalks F : X → L` as input while discarding the presheaf `F` itself. Because even in Set non-isomorphic sheaves can have identical stalks at every point, and in any complete lattice sheafification always exists as a subsheaf of the product-of-stalks sheaf, the formal statement fails for an artificial reason unrelated to the source question. Source: https://mathoverflow.net/questions/385627 Verbatim source excerpt: What I am struggled with is how to construct the sheafification of $\\mathcal{F}$ from its stalks $\\mathcal{F}_x$. It can be shown that $\\prod\\mathcal{F}\\colon U\\rightarrow\\prod_{x\\in U}\\mathcal{F}_x$ defines a sheaf from the presheaf $\\mathcal{F}$, and the sheafification of $\\mathcal{F}$ should somehow be the subsheaf of $\\prod\\mathcal{F}$, as in the case when $\\mathcal{C}$ is the category of sets. Now I…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jeremyfo"
+   ],
+   "issue": 186033
+  },
+  "mo-389798": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/389798",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-389798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-389798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186035"
+   ],
+   "reason": "Community review (issue 186035): The MathOverflow post explicitly asks under what additional conditions or context the Clarke subdifferential satisfies a weak local Lipschitz property, noting that local Fréchet differentiability with continuous second derivative on an open neighborhood of $\\Omega$ is already a known sufficient condition. Instead of formalizing a search for sufficient conditions, `statements/mo-389798.lean` omits any regularity condition across $\\partial \\Omega$ and asserts the Lipschitz inequality unconditionally for every locally Lipschitz semi-analytic function that is analytic on $\\mathbb{R}^n \\setminus \\Omega$ and $\\operatorname{Int}\\Omega$. As a result, `proofs/mo-389798.lean` disproves the formal statement with the elementary one-dimensional piecewise-linear function `F x := max x (2*x)` whose derivative jumps from `1` to `2` at `0`. Source: https://mathoverflow.net/questions/389798 Verbatim source excerpt: Title: Condition under which the Clarke's subdifferential is locally Lipschitzian My question is about the context in which this multivalued function satisfies a weak notion of locally Lipschitz continuity for multifunctions; by that I mean that for all convex compact set $K$ there exist…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jeremyfo"
+   ],
+   "issue": 186035
+  },
+  "mo-331339": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/331339",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-331339.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-331339.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186329"
+   ],
+   "reason": "Community review (issue 186329): The MathOverflow question asks for an explicit algorithm to compute Weil cohomology groups (such as l-adic, crystalline, or de Rham cohomology) of a smooth projective scheme over an algebraically closed field given its defining projective equations or an affine cover with gluing maps. Instead of formalizing symbolic algebraic presentations or any Weil cohomology algorithm, `statements/mo-331339.lean` models input equations as un-decidable Cauchy approximation streams `Name (q : ℕ → ℚ) (t : ℂ)` without a zero test, and `proofs/mo-331339.lean` merely proves that no finite-prefix-continuous function can distinguish `t = 0` (2 points) from `t ≠ 0` (1 point) in `XY = tX = 0`. Source: https://mathoverflow.net/questions/331339 Cauchy-stream encoding in `statements/mo-331339.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-331339.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-331339.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186329
+  },
+  "mo-447944": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/447944",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-447944.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-447944.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186037"
+   ],
+   "reason": "Community review (issue 186037): The MathOverflow post asks how, given a translation surface $(X, \\omega)$ whose translation or affine automorphism group is trivial, one can detect non-affine holomorphic automorphisms of the underlying Riemann surface $X$ or certify that $X$ has no automorphisms at all. Rather than modeling translation surfaces, Riemann surfaces, holomorphic 1-forms, or any detection method, `statements/mo-447944.lean` states only a pure set-theoretic identity about arbitrary permutation subgroups `U, D : Subgroup (Equiv.Perm Y)` and `H, T : Subgroup (Equiv.Perm X)` under axiomatized lifting and descent hypotheses. That elementary normalizer equivalence is a textbook covering-group tautology and does not address how to detect or certify automorphisms of a translation surface. Source: https://mathoverflow.net/questions/447944 Verbatim source excerpt: Questions: Suppose you know that $\\text{Aut}(X, \\omega)$ or $\\text{Aff}^+(X, \\omega)$ is trivial. (This is generically the case.) I imagine that $X$ could have automorphisms that do not preserve $\\omega$, but how could you detect them for a given translation surface $(X, \\omega)$? Can you ever certify that a translation surface $(X, \\omega)$ has no aut…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jeremyfo"
+   ],
+   "issue": 186037
+  },
+  "mo-369542": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/369542",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186331"
+   ],
+   "reason": "Community review (issue 186331): The formal statement does not faithfully capture the MathOverflow question on higher Tor vanishing for pulled-back coherent sheaves on a product of C-schemes. Instead of formalizing the fiber product, pullbacks, or Tor functors, the theorem reduces everything in a docstring comment to a one-line Mathlib flatness call in which the second ring B is never even used. Source question: https://mathoverflow.net/questions/369542",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186331
+  },
+  "mo-246793": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/246793",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186043"
+   ],
+   "reason": "Community review (issue 186043): The formalization artificially restricts the modified Clifford representation on `S^1` to a rank-1 complex scalar function `c : ℝ → ℂ`, creating a square-root branch-point obstruction at `a(t) = 2` that does not exist for higher-rank Clifford modules (such as the rank-2 companion matrix `[[0, -1], [1, -a(t)]]` on `S^1`, or the standard rank-2 spinor bundle on `T^2`). Moreover, the proof never uses the modified Dirac operator equation `D^2 + ∇_a D = -Δ + r/4` at all. Source: https://mathoverflow.net/questions/246793",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jeremyfo"
+   ],
+   "issue": 186043
+  },
+  "mo-385690": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/385690",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186334"
+   ],
+   "reason": "Community review (issue 186334): The formal statement ignores the missing PDE context after a mid-sentence truncation and replaces a question about Sobolev interpolation inequalities involving negative dual norms with a vacuous bound between completely independent vectors and functionals. As a result, the proof trivially falsifies the statement in any nontrivial real normed space by setting v = 0. Source question: https://mathoverflow.net/questions/385690",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186334
+  },
+  "mo-415510": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/415510",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415510.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-415510.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186337"
+   ],
+   "reason": "Community review (issue 186337): The MathOverflow post asks whether an algorithm can decide if $f(x) = K(\\sqrt{1-x^2})^2 / K(x)^2$ is positive rational, and immediately narrows the open part of the problem to **algebraic** inputs: 'So, a part of the problem is already solved. It remains to solve: If $x$ is algebraic, can we determine whether $f(x)$ is positive rational?' Instead of formalizing algebraic inputs, `statements/mo-415510.lean` tests finite-prefix Cauchy rational-approximation oracles over *all* real numbers `x ∈ (0, 1)`. Consequently, `proofs/mo-415510.lean` never touches algebraic numbers or modular functions and merely uses strict monotonicity of `ratio` plus uncountability of `(x, x + ε)` to show no finite-prefix oracle can decide rationality of any strictly monotone real function. Source: https://mathoverflow.net/questions/415510 Verbatim source excerpt: If $x$ is not algebraic, then $f(x)$ is not positive rational. So, a part of the problem is already solved. It remains to solve If $x$ is algebraic, can we determine whether $f(x)$ is positive rational? Exact Lean statement (`statements/mo-415510.lean`, lines 20-24): [code] Because a finite prefix of rational approximations never distinguishes `x =…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186337
+  },
+  "mo-262924": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/262924",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262924.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-262924.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186339"
+   ],
+   "reason": "Community review (issue 186339): The formal statement replaces resurgent transseries functions with non-analytic piecewise-linear cutoff spikes that vanish identically away from zero. This creates a trivial black-box query obstruction that ignores transseries completely and would equally rule out computing even the leading constant term c_0. Source: https://mathoverflow.net/questions/262924 In the original question (\"Numerical algorithm for extracting the coefficients of transseries\"), the author considers a function with a transseries expansion $f(x) = \\sum c_n x^n + \\sum e^{-a_j/x} \\sum d_n^j x^n$ (noting \"Obtaining $c_n$ numerically is not difficult\") and asks for a numerically stable algorithm to extract the coefficients $d_n^j$. In `statements/mo-262924.lean`, no transseries or analyticity appears; `TestInput` consists of `0` and piecewise-linear cutoff spikes vanishing for `x ≥ 2 / n`: [code] `proofs/mo-262924.lean` simply takes the finite query set `s` queried on `z = 0` and chooses `n` large enough that `2 / n ≤ x` for every `x ∈ s`, making the spike vanish at every queried point. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262924.lean Proof: https://github.com/leftt…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186339
+  },
+  "mo-315070": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/315070",
+    "https://ncatlab.org/nlab/show/mapping+cone",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315070.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315070.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186344"
+   ],
+   "reason": "Community review (issue 186344): The MathOverflow post requests a clear exposition of the standard algebraic-topology theorem (explicitly citing Rotman's *An Introduction to Algebraic Topology*, p. 350, and the nLab page on mapping cones) relating topological mapping cones to algebraic mapping cones under singular chains. In algebraic topology, that correspondence holds for *reduced* singular chains (or relative chains modulo the cone vertex / basepoint), not unreduced chains—because unreduced singular $H_0$ of a contractible cone is $\\mathbb{Z}$ whereas the algebraic mapping cone of an identity map is acyclic ($H_0 = 0$). Rather than modeling reduced or relative chains, `statements/mo-315070.lean` formalizes unreduced `singularH₀ unitInterval ≃+ identityConeH₀ PUnit` and negates it via `1 ≠ 0`. Source: https://mathoverflow.net/questions/315070 Referenced nLab page: https://ncatlab.org/nlab/show/mapping+cone Verbatim source excerpt: I am wondering how the singular chain complex functor from the category of topological spaces to the category of chain complexes of abelian groups takes a mapping cone to a mapping cone in the sense of chain complexes as it is claimed in https://ncatlab.org/nlab/show/mapping+cone . Als…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186344
+  },
+  "mo-180899": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/180899",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186137"
+   ],
+   "reason": "Community review (issue 186137): The formalization turns a \"how to solve\" free-boundary PDE question into an unrestricted universal existence claim with no spatial growth or concavity hypothesis on the obstacle `F(s, l) - λ(s)`. Because the free-boundary equation `u = F - λ` on `D^c` with `(1/2) u_{ss} ≤ 0` implicitly requires `(F - λ)_{ss} ≤ 0` outside a bounded interval, dropping all spatial assumptions lets the proof trivially fail on `F(s, l) = (s + l)^2`. Source: https://mathoverflow.net/questions/180899",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jeremyfo"
+   ],
+   "issue": 186137
+  },
+  "mo-278875": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/278875",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186177"
+   ],
+   "reason": "Community review (issue 186177): The formalization ignores the MathOverflow author's explicit hedge allowing elements of order `p` instead of `q = p^l`, and then refutes the strict `orderOf (f a) = p ^ l` requirement in the vacuous `d = 2` case (`PSL_2(𝔽_4)`) where there is only one root axis and the entire orthogonality/commutativity condition is never used. Source: https://mathoverflow.net/questions/278875",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jeremyfo"
+   ],
+   "issue": 186177
+  },
+  "mo-510916": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/510916",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-510916.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-510916.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186350"
+   ],
+   "reason": "Community review (issue 186350): The MathOverflow post asks about local branch-choice rigidity (via saturated atom quotients, nearest-first context trees, and partial recursive profiles) in Green `R`-classes of finite set-theoretic solutions of the Yang-Baxter equation. None of those definitions or the actual rigidity question appear in `statements/mo-510916.lean`; instead it formalizes only a four-line monoid-associativity lemma from the preamble showing that if `s` and `(s * τ x) * τ y = (s * τ u) * τ v` lie in the same Green `R`-class as `c`, then `s * τ u` also lies in that `R`-class, without even using finiteness or the Yang-Baxter equation. Source: https://mathoverflow.net/questions/510916 Preamble-only R-class closure lemma in `statements/mo-510916.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-510916.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-510916.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186350
+  },
+  "mo-109706": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/109706",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186353"
+   ],
+   "reason": "Community review (issue 186353): The formal statement answers a MathOverflow question on how to minimize the L-infinity norm of the discrete Fourier transform via permutations (and constant-modulus block permutations) by defining a noncomputable brute-force scan over all permutations and proving that scanning every permutation finds the minimum. This begs the mathematical and algorithmic question completely and never uses the constant-modulus block hypotheses. Source question: https://mathoverflow.net/questions/109706",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186353
+  },
+  "mo-136103": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/136103",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-136103.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-136103.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186355"
+   ],
+   "reason": "Community review (issue 186355): The MathOverflow post asks an open-ended survey question—what useful criteria determine whether two projective varieties are projectively equivalent—and already has two answers covering embedded invariants, Hilbert polynomials, and graded coordinate rings. Rather than formalizing projective varieties or any nontrivial criterion, `statements/mo-136103.lean` selects the elementary linear-algebra necessary condition that an invertible linear map `e : V ≃ₗ[K] W` sending `Q` to `R` preserves the `finrank` of the linear span of their nonzero representatives, proved directly via `LinearEquiv.finrank_eq` in `proofs/mo-136103.lean`. Source: https://mathoverflow.net/questions/136103 Trivial solver-chosen condition in `statements/mo-136103.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-136103.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-136103.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186355
+  },
+  "mo-137843": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/137843",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-137843.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-137843.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186356"
+   ],
+   "reason": "Community review (issue 186356): The MathOverflow post asks how to axiomatize first-order logic when the supply of variables is finite (where standard substitution axioms fail for lack of spare variables, a classical topic linked to J. D. Monk's work and already answered on the MathOverflow thread). Rather than constructing an axiomatization within the finite-variable formula language `F n`, `statements/mo-137843.lean` introduces an infinite inductive supply of auxiliary Skolem witness terms (`inductive Label (n : ℕ) | init | wit`) in a ground calculus `P n` and defines `Derives` via semantic Boolean valuation entailment, completely circumventing the finite-variable restriction. Source: https://mathoverflow.net/questions/137843 Infinite Skolem labels and semantic `Derives` in `statements/mo-137843.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-137843.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-137843.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186356
+  },
+  "mo-244952": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/244952",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244952.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-244952.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186364"
+   ],
+   "reason": "Community review (issue 186364): The MathOverflow post asks whether, for a general order-`m` elliptic operator `L : L^{m,p}(M) - L^p(M)` on a compact Riemannian manifold, one can avoid a compactness-contradiction argument and explicitly express the kernel-orthogonal estimate constant `C'` in terms of `C` and the compact embedding constant (a thread that also already has an answer). Instead of formalizing compact manifolds, general elliptic operators, `L^p` spaces, or compact embeddings, `statements/mo-244952.lean` treats only the explicit diagonal `S^1` Fourier multiplier `-d^2/dx^2 + t` in `L^2`, proving that its best constant is `1/t`. Source: https://mathoverflow.net/questions/244952 Verbatim source excerpt: Suppose $L : L^{m,p}(M)\\rightarrow L^p(M)$ is some elliptic operator of order $m$, and $(M,g)$ is a compact Riemannian manifold. ... Is there a way to exactly see the dependence of $C^\\prime$ on $C$ (and maybe the constant in the compact embedding)? Or is there a proof that is more constructive, and not relying on a contradiction argument? 1D Fourier-multiplier formulation in `statements/mo-244952.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244952.lean P…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186364
+  },
+  "mo-248967": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/248967",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-248967.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-248967.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186366"
+   ],
+   "reason": "Community review (issue 186366): The MathOverflow post asks how to compute the rank and ideally obtain an explicit basis of the solution space of `sum_{w = z} mu(z) = 0` on the poset of structures of a combinatorial species with restrictions, noting that without the species structure an arbitrary poset just encodes an arbitrary linear system. Instead of formalizing combinatorial species or computing any rank formula or explicit basis, `statements/mo-248967.lean` quantifies over arbitrary finite posets `P` and merely proves the existential linear-algebra fact (`exists_linearIndependent'` plus rank-nullity) that some linearly independent set `s` of columns of size `rank A` determines a basis of `ker A` indexed by the complement. Source: https://mathoverflow.net/questions/248967 Arbitrary-poset existence statement in `statements/mo-248967.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-248967.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-248967.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186366
   }
  },
  "known": {
@@ -22201,6 +22700,132 @@
     "jwiedeman"
    ],
    "issue": 186266
+  },
+  "mo-200983": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/200983",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-200983.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-200983.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186281"
+   ],
+   "reason": "Community review (issue 186281): The MathOverflow post asks for the conceptual connection between 'coherent' toposes/logic and 'coherent' sheaves, and whether the category of coherent sheaves on a scheme is a coherent topos. Both questions are standard textbook category theory and were already answered on the MathOverflow thread itself: the category of coherent sheaves is an abelian category (hence never a nontrivial topos), while the shared adjective comes from finiteness conditions (coherent objects and qcqs schemes in SGA 4). Meanwhile, `statements/mo-200983.lean` defines neither coherent sheaves nor coherent toposes and merely proves in 5 lines that finite-dimensional $k$-vector spaces lack a subobject classifier. Source: https://mathoverflow.net/questions/200983 Verbatim source excerpt: What is this connection? Is the category of coherent sheaves on a scheme a coherent topos? Exact Lean statement (`statements/mo-200983.lean`, lines 15-18): [code] `proofs/mo-200983.lean` (lines 6-9) simply applies `h (Ω × k) ⊥` and `LinearMap.finrank_le_finrank_of_injective` to contradict `finrank Ω + 1 ≤ finrank Ω`. The fact that nontrivial abelian categories are never toposes (and the SGA 4 origin of coherent toposes) is sta…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ],
+   "issue": 186281
+  },
+  "mo-341863": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/341863",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-341863.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-341863.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186328"
+   ],
+   "reason": "Community review (issue 186328): The MathOverflow post is a reading-comprehension question about Lee and Parker (*The Yamabe problem*, Bull. AMS 17, 1987, p. 39) and Aubin (*Some nonlinear problems in Riemannian geometry*), asking why a minimizer of the Yamabe functional $Q_g(\\varphi) = E(\\varphi)/\\|\\varphi\\|_p^2$ satisfies the Yamabe equation with constant equal to the Yamabe invariant $\\lambda = \\inf Q_g$. This elementary normalization ($v = \\|\\varphi\\|_p^{-1}\\varphi$, giving $\\|v\\|_p = 1$ and $\\|v\\|_p^{-p} E(v) = Q_g(v) = \\lambda$) is standard textbook material already proved in Lee–Parker and Aubin and explained on the MathOverflow thread itself. `statements/mo-341863.lean` hard-codes the rescaling `v := (N u)⁻¹ • u` and abstract scaling laws, turning the proof into a 10-line `field_simp` calculation. Source: https://mathoverflow.net/questions/341863 Verbatim source excerpt: I am trying to understand the solution to the Yamabe problem as presented by Lee and Parker. It seems to me that the constant $\\lambda$ which appears in the Yamabe equation $\\square\\varphi = \\lambda \\varphi^{p-1}$ and the Yamabe invariant $\\lambda = \\inf_\\varphi Q_g(\\varphi)$ ... are in fact the same thing ... It seems to me that this is p…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186328
+  },
+  "mo-414958": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/414958",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186336"
+   ],
+   "reason": "Community review (issue 186336): The source question asks for a clarification of standard notation in Proposition 1.1 of Andrew Wiles's Fermat paper and is already resolved on MathOverflow. In addition, the formal statement captures only an elementary 2x2 upper-triangular matrix multiplication identity while omitting the Galois cohomology context and the rest of the questions in the thread. Source question: https://mathoverflow.net/questions/414958",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186336
+  },
+  "mo-455888": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/455888",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-455888.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-455888.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186061"
+   ],
+   "reason": "Community review (issue 186061): The claim disproved in this submission was already refuted in the MathOverflow comment section and explicitly retracted by the original author inside the question post itself. The Lean formalization ignores the author's updated question in the Edit and only re-proves the already-settled negative answer to the retracted opening question. Source: https://mathoverflow.net/questions/455888 In the original question (\"Is every irreducible representation of $Sp(m)$ a representation of $U(2m)$?\"), the author added an explicit Edit confirming that the opening question had already been settled in the comments: \"Edit: it turns out that, for my own purposes, I do not need the strong statement above to be true, and actually, that statement is false, as one can see from @testaccount's family of counterexamples in the comment section. What I would like to be true, instead, is the statement described in ...\" `statements/mo-455888.lean` formalizes only that retracted opening question via the Weyl dimension products `dimU` and `dimSp`, and `proofs/mo-455888.lean` merely disproves it at `m = 2`, `p = fun _ = 1`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/m…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jeremyfo"
+   ],
+   "issue": 186061
+  },
+  "mo-288499": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/288499",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-288499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-288499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186063"
+   ],
+   "reason": "Community review (issue 186063): The MathOverflow question asking for a notion of path in Čech closure spaces that specializes both to topological paths and to directed graph paths in quasi-discrete closure spaces already has an answer exhibiting the exact counterexample used in `proofs/mo-288499.lean`. That answer constructs the two-point space $\\{a, b\\}$ with the directed relation $R = \\{(a, b)\\}$ and the continuous function $f : [0, 1] \\to \\{a, b\\}$ with $f(0) = b$ and $f((0, 1]) = a$, showing that the same Čech closure space has a topological path from $b$ to $a$ but no directed graph path from $b$ to $a$. Because the impossibility of matching both specializations simultaneously follows immediately from this published counterexample on the source thread itself, the result is not new. Source: https://mathoverflow.net/questions/288499 Verbatim excerpt from an existing answer on https://mathoverflow.net/questions/288499 For an example of this consider the set $\\{a,b\\}$ and the relation $R = \\{(a,b)\\}$. This generates a quasi-discrete closure space. Consider the function $f: [0,1] \\to \\{a,b\\}$ with $f(0)=b$ and $f((0,1])=a$. This function is continuous but not a graph-like path in $R$. Exact match in `proofs/mo-28…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jeremyfo"
+   ],
+   "issue": 186063
+  },
+  "mo-125751": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/125751",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186354"
+   ],
+   "reason": "Community review (issue 186354): The formalized result is already resolved in the original MathOverflow thread, so it does not solve an open problem. Both the source post itself and the Lean statement header explicitly note that Question 2 was answered in the thread update. Source question: https://mathoverflow.net/questions/125751",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186354
+  },
+  "mo-20727": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/20727",
+    "https://doi.org/10.1080/01621459.1963.10500830",
+    "https://www.jstor.org/stable/2282952",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-20727.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-20727.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186363"
+   ],
+   "reason": "Community review (issue 186363): This formalization proves classical Hoeffding's inequality (1963), which is standard textbook prior art already in Mathlib rather than a novel solution to the MathOverflow question (which already has an existing answer discussing score-test, multinomial/Dirichlet, and t-interval generalizations). Moreover, Hoeffding's distribution-free margin depends only on the range width `b - a` and sample size `n`, so it does not capture the variance-weighted score-test inversion of the Wilson score interval even for binary data. **Source question ( https://mathoverflow.net/questions/20727 , 1 existing answer):** How can this be generalized to a ratings system that doesn't form a binomial distribution? Specifically, how can this be determined when each rating is a real number between 0 and 1, or when each rating is one of a set of discrete ratings (eg, 1, 2, 3, 4 or 5)? **Prior art and Lean code:** - `statements/mo-20727.lean` (lines 6-18) explicitly describes its theorem as `\"A distribution-free alternative... subtract a Hoeffding margin from the sample mean\"` and states Hoeffding's tail bound `P.real {ω | m (∑ i, X i ω) / n - (b-a)*t / Real.sqrt (2*n)} ≤ Real.exp (-(t^2))`. - `proofs/mo-20727…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186363
+  },
+  "mo-252331": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/252331",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-252331.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-252331.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186375"
+   ],
+   "reason": "Community review (issue 186375): The MathOverflow post asks how to see directly that the image of the Young symmetrizer `c_{(2,1)}` on `V^{otimes 3}` has the classical Schur-module dimension `(n+1)n(n-1)/3` (`Question 1`) along with a follow-up question on the map `Lambda^2 V otimes V - Lambda^3 V` (`Question 2`). `Question 1` is a standard textbook representation-theory identity and already has an answer on the MathOverflow thread, while `statements/mo-252331.lean` proves only the `(n+1)*n*(n-1)/3` rank formula for the `c_{(2,1)}` linear map and omits `Question 2` completely. Source: https://mathoverflow.net/questions/252331 Verbatim source excerpt: Question 1: The dimension of $S_{(2,1)}V$ shall be $\\frac{(n+1)n(n-1)}{3}$, where $n = dim(V)$. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-252331.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-252331.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186375
   }
  },
  "checked": {
