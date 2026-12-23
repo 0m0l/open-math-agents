@@ -155,10 +155,10 @@ theorem aux {G B P E : Type} [Group G]
     [TopologicalSpace B] [CompactSpace B] [T2Space B]
     [TopologicalSpace P] [LocallyCompactSpace P] [MulAction G P]
     [TopologicalSpace E] [MulAction G E] [ContinuousSMul G E] [ContractibleSpace E]
-    (π : P → B) (hP : OMA.S_mse_380216.IsPrincipal (G := G) π) :
-    ContractibleSpace (OMA.S_mse_380216.EquivariantMaps G P E) := by
+    (π : P → B) (hP : OMA.S_mse_380216.IsPrincipalBundle G π) :
+    ContractibleSpace (OMA.S_mse_380216.MapG G P E) := by
   obtain ⟨e0, ⟨H⟩⟩ := id_nullhomotopic E
-  choose T hTb hTeq using hP.charts
+  choose T hTb hTeq using hP.local_chart
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun b => (T b).baseSet)
     (fun b => (T b).open_baseSet) (fun x _ => Set.mem_iUnion.2 ⟨x, hTb x⟩)
   let U : t → Set B := fun i => (T i.1).baseSet
@@ -174,11 +174,11 @@ theorem aux {G B P E : Type} [Group G]
   let K : t → I → P → E → E := fun i => stage π (T i.1) (c i) H
   let l : List t := (Finset.univ : Finset t).toList
   have hKc : ∀ i, Continuous (fun q : I × P × E => K i q.1 q.2.1 q.2.2) := fun i =>
-    stage_cont π (T i.1) (c i) H hP.continuous_proj (hc i) _ (isClosed_tsupport _) (hf i)
+    stage_cont π (T i.1) (c i) H hP.continuous_q (hc i) _ (isClosed_tsupport _) (hf i)
       (hcZ i)
   have hK0 : ∀ i p x, K i 0 p x = x := fun i p x => stage_zero π (T i.1) (c i) H p x
   have hKe : ∀ i (s : I) (g : G) p x, K i s (g • p) (g • x) = g • K i s p x :=
-    fun i s g p x => stage_equiv π (T i.1) (c i) H hP.invariant (hTeq i.1) s g p x
+    fun i s g p x => stage_equiv π (T i.1) (c i) H hP.q_smul (hTeq i.1) s g p x
   have hconst : ∀ p x y, comp K l 1 p x = comp K l 1 p y := by
     intro p x y
     let i := f.ind (π p) (Set.mem_univ _)
@@ -188,7 +188,7 @@ theorem aux {G B P E : Type} [Group G]
     · intro b hb
       exact hcZ i b (fun h => hb (hf i h))
     · exact Subtype.ext (f.ind_apply (π p) (Set.mem_univ _))
-  let s0 : OMA.S_mse_380216.EquivariantMaps G P E :=
+  let s0 : OMA.S_mse_380216.MapG G P E :=
     ⟨⟨fun p => comp K l 1 p e0, (comp_cont K hKc l).comp
       (continuous_const.prodMk (continuous_id.prodMk continuous_const))⟩, by
       intro g p
@@ -196,19 +196,19 @@ theorem aux {G B P E : Type} [Group G]
       rw [hconst (g • p) e0 (g • e0), comp_equiv K hKe]⟩
   rw [contractible_iff_id_nullhomotopic]
   refine ⟨s0, ⟨?_⟩⟩
-  let Φ : I × OMA.S_mse_380216.EquivariantMaps G P E → C(P, E) := fun q =>
+  let Φ : I × OMA.S_mse_380216.MapG G P E → C(P, E) := fun q =>
     ⟨fun p => comp K l q.1 p (q.2.1 p), (comp_cont K hKc l).comp
       (continuous_const.prodMk (continuous_id.prodMk (q.2.1.continuous)))⟩
   have hΦ : Continuous Φ := by
     apply ContinuousMap.continuous_of_continuous_uncurry
-    have hev : Continuous (fun z : (I × OMA.S_mse_380216.EquivariantMaps G P E) × P =>
+    have hev : Continuous (fun z : (I × OMA.S_mse_380216.MapG G P E) × P =>
         z.1.2.1 z.2) :=
       continuous_eval.comp
         ((continuous_subtype_val.comp (continuous_snd.comp continuous_fst)).prodMk
           continuous_snd)
     exact (comp_cont K hKc l).comp
       ((continuous_fst.comp continuous_fst).prodMk (continuous_snd.prodMk hev))
-  have hΦe : ∀ q : I × OMA.S_mse_380216.EquivariantMaps G P E, ∀ (g : G) (p : P),
+  have hΦe : ∀ q : I × OMA.S_mse_380216.MapG G P E, ∀ (g : G) (p : P),
       Φ q (g • p) = g • Φ q p := by
     intro q g p
     show comp K l q.1 (g • p) (q.2.1 (g • p)) = g • comp K l q.1 p (q.2.1 p)
@@ -223,4 +223,4 @@ theorem aux {G B P E : Type} [Group G]
 end OMA.W3013b
 
 theorem OMA.solution : type_of% @OMA.S_mse_380216.main :=
-  fun π hP => OMA.W3013b.aux π hP
+  fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ π hP => OMA.W3013b.aux π hP
