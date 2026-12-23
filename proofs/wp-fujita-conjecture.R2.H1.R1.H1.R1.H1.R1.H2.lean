@@ -1,135 +1,97 @@
 import OMAReductions.R_wp_fujita_conjecture_R2_H1_R1_H1_R1_H1_R1
-/- Coordinate chart helpers adapted from the earlier Antigravity curve formalization. -/
-namespace FujitaR2H1
 
-open OMA.S_wp_fujita_conjecture Set Filter
-open scoped ContDiff Manifold Topology
-noncomputable section
-def e1CLE : Coordinates 1 ≃L[ℂ] ℂ := ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ
+-- Credit: @francescog91
+open OMA.S_wp_fujita_conjecture Filter Function Set
+open scoped Manifold ContDiff Topology
 
-lemma e1CLE_apply (z : Coordinates 1) : e1CLE z = z 0 := rfl
-lemma e1CLE_symm_apply (w : ℂ) : e1CLE.symm w = fun _ => w := rfl
-lemma chart_transition_holo_1D {M : Type*} [TopologicalSpace M]
-    [ChartedSpace (Coordinates 1) M] [IsManifold (𝓘(ℂ, Coordinates 1)) ω M]
-    (L : HolomorphicLineBundle 1 M) (i j : M) :
-    AnalyticOnNhd ℂ (e1CLE ∘ (L.chart i ∘ (L.chart j).symm) ∘ e1CLE.symm)
-      (e1CLE.toHomeomorph '' ((L.chart j).target ∩ (L.chart j).symm ⁻¹' (L.chart i).source)) := by
-  set U := (L.chart j).target ∩ (L.chart j).symm ⁻¹' (L.chart i).source
-  have hU : IsOpen U := (L.chart j).isOpen_inter_preimage_symm (L.chart i).open_source
-  have hmem := IsManifold.compatible_of_mem_maximalAtlas (L.compatible j) (L.compatible i)
-  have hcd := contMDiffOn_iff_contDiffOn.mp (contMDiffOn_of_mem_contDiffGroupoid hmem)
-  have hphi_diff : DifferentiableOn ℂ (L.chart i ∘ (L.chart j).symm) U :=
-    hcd.differentiableOn (by simp)
-  refine DifferentiableOn.analyticOnNhd ?_ (e1CLE.toHomeomorph.isOpenMap U hU)
-  rintro _ ⟨z, hz, rfl⟩
-  have hd : DifferentiableAt ℂ (L.chart i ∘ (L.chart j).symm) z :=
-    hphi_diff.differentiableAt (hU.mem_nhds hz)
-  exact (e1CLE.differentiableAt.comp (e1CLE z)
-    ((by simpa using hd : DifferentiableAt ℂ _ (e1CLE.symm (e1CLE z))).comp
-      (e1CLE z) e1CLE.symm.differentiableAt)).differentiableWithinAt
+-- Chart compatibility argument adapted from @pmaster (via LTS Wiki).
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6690072e8e549a75835580ee13f9562c25df7799/proofs/wp-fujita-conjecture.R1.H1.R1.H1.lean
+private lemma analytic_change {M : Type} [TopologicalSpace M] [ChartedSpace (Coordinates 1) M]
+    (L : HolomorphicLineBundle 1 M) (i j p : M) (hi : p ∈ (L.chart i).source)
+    (hj : p ∈ (L.chart j).source) :
+    AnalyticAt ℂ (L.chart j ∘ (L.chart i).symm) (L.chart i p) := by
+  have hc := (IsManifold.compatible_of_mem_maximalAtlas (L.compatible i) (L.compatible j)).1
+  have hd : ContDiffOn ℂ ω (L.chart j ∘ (L.chart i).symm)
+      ((L.chart i).target ∩ (L.chart i).symm ⁻¹' (L.chart j).source) := by
+    simpa [contDiffPregroupoid, mfld_simps] using hc
+  apply ContDiffAt.analyticAt
+  apply hd.contDiffAt
+  apply ((L.chart i).isOpen_inter_preimage_symm (L.chart j).open_source).mem_nhds
+  exact ⟨(L.chart i).map_source hi, show (L.chart i).symm (L.chart i p) ∈ (L.chart j).source by
+    rwa [(L.chart i).left_inv hi]⟩
 
-end
-end FujitaR2H1
-
-namespace FujitaPoleCoordinates
-
-open OMA.S_wp_fujita_conjecture FujitaR2H1 Filter Set
-open scoped Topology Manifold ContDiff
-noncomputable section
-
-/-- The holomorphic divided difference of a one-variable holomorphic germ. -/
-lemma dividedDifference {f : ℂ → ℂ} {a : ℂ} (ha : AnalyticAt ℂ f a) :
-    AnalyticAt ℂ (dslope f a) a := by
-  obtain ⟨U,hf,hU,hUa⟩ := eventually_nhds_iff.mp ha.eventually_analyticAt
-  have hd : DifferentiableOn ℂ f U := fun z hz => (hf z hz).differentiableAt.differentiableWithinAt
-  exact ((Complex.differentiableOn_dslope (hU.mem_nhds hUa)).mpr hd).analyticOnNhd hU a hUa
-
-variable {M : Type} [TopologicalSpace M] [ChartedSpace (Coordinates 1) M]
-  [IsManifold (𝓘(ℂ, Coordinates 1)) ω M]
-
-/-- Holomorphy of a change of bundle charts at an overlap point. -/
-lemma chart_change (L : HolomorphicLineBundle 1 M) (p i x : M)
-    (hp : x ∈ (L.chart p).source) (hi : x ∈ (L.chart i).source) :
-    AnalyticAt ℂ (L.chart p ∘ (L.chart i).symm) (L.chart i x) := by
-  let f := L.chart p ∘ (L.chart i).symm
-  have hz : L.chart i x ∈ (L.chart i).target ∩ (L.chart i).symm ⁻¹' (L.chart p).source :=
-    ⟨(L.chart i).map_source hi,by simpa only [mem_preimage,(L.chart i).left_inv hi] using hp⟩
-  have h := chart_transition_holo_1D L p i (e1CLE (L.chart i x)) ⟨_,hz,rfl⟩
-  have H := (e1CLE.symm.analyticAt _).comp (h.comp (e1CLE.analyticAt (L.chart i x)))
-  simpa only [Function.comp_assoc,Function.comp_def,
-    ContinuousLinearEquiv.symm_apply_apply] using H
-
-/-- A meromorphic coefficient regularized in the chart centered at p has the
-same pole-order bound in any frame containing p. -/
-lemma transport (L : HolomorphicLineBundle 1 M) (m : ℕ) (D : M →₀ ℕ)
-    (u : M → Coordinates 1 → ℂ)
-    (compat : ∀ i j x, D x = 0 → x ∈ (L.chart i).source → x ∈ (L.chart j).source →
-      u j (L.chart j x) = (L.transition i j x ^ m)⁻¹ * u i (L.chart i x))
-    (p i : M) (hip : p ∈ (L.chart i).source)
-    (h : Coordinates 1 → ℂ) (ha : AnalyticAt ℂ h (L.chart p p))
-    (he : ∀ᶠ z in 𝓝 (L.chart p p), z ∈ (L.chart p).target → D ((L.chart p).symm z) = 0 →
-      h z = (z 0 - (L.chart p p) 0) ^ D p * u p z) :
-    ∃ k : Coordinates 1 → ℂ, AnalyticAt ℂ k (L.chart i p) ∧
-      ∀ᶠ z in 𝓝 (L.chart i p), z ∈ (L.chart i).target → D ((L.chart i).symm z) = 0 →
-        k z = (z 0 - (L.chart i p) 0) ^ D p * u i z := by
-  let z₀ := L.chart i p
-  let w₀ := L.chart p p
-  let F := L.chart p ∘ (L.chart i).symm
-  let ψ := e1CLE ∘ (L.chart i ∘ (L.chart p).symm) ∘ e1CLE.symm
-  have hF : AnalyticAt ℂ F z₀ := chart_change L p i p (L.mem_source p) hip
-  have hcenter : F z₀ = w₀ := congrArg (L.chart p) ((L.chart i).left_inv hip)
-  have hψ : AnalyticAt ℂ ψ (e1CLE w₀) := chart_transition_holo_1D L i p _ ⟨w₀,
-    ⟨(L.chart p).map_source (L.mem_source p),by simpa [w₀,(L.chart p).left_inv (L.mem_source p)] using hip⟩,rfl⟩
-  let g := L.transition p i ∘ (L.chart p).symm
-  have hg : AnalyticAt ℂ g w₀ := L.transition_holomorphic p i _ ⟨(L.chart p).map_source (L.mem_source p),
-    by simpa [w₀,(L.chart p).left_inv (L.mem_source p)] using hip⟩
-  have hgne : g w₀ ≠ 0 := by
-    simpa [g,w₀,(L.chart p).left_inv (L.mem_source p)] using L.transition_ne p i p (L.mem_source p) hip
-  let q := dslope ψ (e1CLE w₀)
-  let k := fun z => (q (e1CLE (F z)))^(D p) * ((g (F z))^m)⁻¹ * h (F z)
-  have hfcont : Tendsto F (𝓝 z₀) (𝓝 w₀) := hcenter ▸ hF.continuousAt
-  refine ⟨k,?_,?_⟩
-  · have hq : AnalyticAt ℂ (fun z => q (e1CLE (F z))) z₀ :=
-      (show AnalyticAt ℂ (q ∘ e1CLE) (F z₀) by rw [hcenter]; exact (dividedDifference hψ).comp (e1CLE.analyticAt w₀)).comp hF
-    have hg' := (hcenter.symm ▸ hg).comp hF
-    have hne : (g (F z₀))^m ≠ 0 := pow_ne_zero m (hcenter.symm ▸ hgne)
-    exact ((hq.pow _).mul ((hg'.pow _).inv hne)).mul ((show AnalyticAt ℂ h (F z₀) by rw [hcenter]; exact ha).comp hF)
-  · have hnear : (L.chart i).target ∩ (L.chart i).symm ⁻¹' (L.chart p).source ∈ 𝓝 z₀ :=
-      ((L.chart i).isOpen_inter_preimage_symm (L.chart p).open_source).mem_nhds
-        ⟨(L.chart i).map_source hip, by simpa [z₀,(L.chart i).left_inv hip] using L.mem_source p⟩
-    filter_upwards [hnear,hfcont.eventually he] with z hz hzreg
-    intro ht hD
-    let x := (L.chart i).symm z
-    have hpx : x ∈ (L.chart p).source := hz.2
-    have hix : x ∈ (L.chart i).source := (L.chart i).map_target ht
-    have hpz : (L.chart p).symm (F z) = x := (L.chart p).left_inv hpx
-    have hiz : L.chart i x = z := (L.chart i).right_inv ht
-    have hh := hzreg ((L.chart p).map_source hpx) (hpz.symm ▸ hD)
-    have hc := compat p i x hD hpx hix
-    rw [hiz] at hc
-    have hgval : g (F z) = L.transition p i x := congrArg (L.transition p i) hpz
-    have hdiff : (e1CLE (F z) - e1CLE w₀) * q (e1CLE (F z)) = z 0 - z₀ 0 := by
-      have hh := sub_smul_dslope ψ (e1CLE w₀) (e1CLE (F z))
-      have e₁ : ψ (e1CLE (F z)) = z 0 := by
-        change e1CLE (L.chart i ((L.chart p).symm (e1CLE.symm (e1CLE (F z))))) = z 0
-        rw [e1CLE.symm_apply_apply,hpz,hiz]
-        rfl
-      have e₀ : ψ (e1CLE w₀) = z₀ 0 := by
-        change e1CLE (L.chart i ((L.chart p).symm (e1CLE.symm (e1CLE (L.chart p p))))) = z₀ 0
-        rw [e1CLE.symm_apply_apply,(L.chart p).left_inv (L.mem_source p)]
-        rfl
-      simpa only [q,smul_eq_mul,e₁,e₀] using hh
-    change q (e1CLE (F z)) ^ D p * ((g (F z)) ^ m)⁻¹ * h (F z) = _
-    rw [hh,hc,hgval,← hdiff,mul_pow]
-    change _ = _ * (_ * u p (F z))
-    change _ = _
-    simp only [e1CLE_apply] at *
-    ring
-
-end
-end FujitaPoleCoordinates
+-- Factor the inverse coordinate change in the single centered variable.
+private lemma centered_factor (B : Coordinates 1 → Coordinates 1) (y : Coordinates 1)
+    (hb : AnalyticAt ℂ B y) :
+    ∃ G : ℂ → ℂ, AnalyticAt ℂ G 0 ∧ ∀ w : Coordinates 1,
+      B w 0 - B y 0 = (w 0 - y 0) * G (w 0 - y 0) := by
+  let c : ℂ → Coordinates 1 := fun t _ => t + y 0
+  have hc : AnalyticAt ℂ c 0 :=
+    AnalyticAt.pi (f := fun _ : Fin 1 => fun t : ℂ => t + y 0)
+      (fun _ => analyticAt_id.add analyticAt_const)
+  have hc0 : c 0 = y := by
+    funext j
+    rw [Subsingleton.elim j 0]
+    simp [c]
+  let F : ℂ → ℂ := fun t => B (c t) 0
+  have hf : AnalyticAt ℂ F 0 :=
+    ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 1 => ℂ) 0).analyticAt _).comp
+      (hb.comp_of_eq hc hc0)
+  obtain ⟨G, hg, he⟩ := hf.exists_eq_sum_add_pow_mul 1
+  refine ⟨G, hg, fun w => ?_⟩
+  have hw : c (w 0 - y 0) = w := by
+    funext j
+    rw [Subsingleton.elim j 0]
+    simp [c]
+  have eh : B w 0 = B y 0 + (w 0 - y 0) * G (w 0 - y 0) := by
+    simpa [F, hw, hc0, Finset.sum_range_one, smul_eq_mul] using he (w 0 - y 0)
+  rw [eh, add_sub_cancel_left]
 
 theorem OMA.solution : OMA.R_wp_fujita_conjecture_R2_H1_R1_H1_R1_H1_R1.H2 := by
-  intro M _ _ _ L m D u htrans reg p i hi h
-  obtain ⟨h,ha,he⟩ := h
-  exact FujitaPoleCoordinates.transport L m D u htrans p i hi h ha he
+  intro M _ _ _ L m D u hu reg p i hi
+  rintro ⟨h, hh, he⟩
+  let x := L.chart i p
+  let y := L.chart p p
+  let A := L.chart p ∘ (L.chart i).symm
+  let B := L.chart i ∘ (L.chart p).symm
+  let g := L.transition i p ∘ (L.chart i).symm
+  have hp := L.mem_source p
+  have hx : (L.chart i).symm x ∈ (L.chart p).source := by
+    simpa only [x, (L.chart i).left_inv hi] using hp
+  have ha : AnalyticAt ℂ A x := analytic_change L i p p hi hp
+  have hxy : A x = y := by simp only [A, x, y, comp_apply, (L.chart i).left_inv hi]
+  have hyx : B y = x := by simp only [B, x, y, comp_apply, (L.chart p).left_inv hp]
+  obtain ⟨G, hG, hfactor⟩ := centered_factor B y (analytic_change L p i p hp hi)
+  let t := fun z => A z 0 - y 0
+  have ht : AnalyticAt ℂ t x :=
+    (((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin 1 => ℂ) 0).analyticAt _).comp ha).sub
+      analyticAt_const
+  have hg : AnalyticAt ℂ g x :=
+    L.transition_holomorphic i p x ⟨(L.chart i).map_source hi, hx⟩
+  refine ⟨fun z => G (t z) ^ D p * g z ^ m * h (A z), ?_, ?_⟩
+  · have ht0 : t x = 0 := by simp [t, hxy]
+    exact (((hG.comp_of_eq ht ht0).pow _).mul (hg.pow _)).mul (hh.comp_of_eq ha hxy)
+  · have ho : ∀ᶠ z in 𝓝 x, z ∈ (L.chart i).target ∧ (L.chart i).symm z ∈ (L.chart p).source :=
+      ((L.chart i).isOpen_inter_preimage_symm (L.chart p).open_source).mem_nhds
+        ⟨(L.chart i).map_source hi, hx⟩
+    have hlim : Tendsto A (𝓝 x) (𝓝 y) := hxy ▸ ha.continuousAt.tendsto
+    filter_upwards [ho, hlim.eventually he] with z hz hz'
+    intro _ hd
+    have hinv : (L.chart p).symm (A z) = (L.chart i).symm z :=
+      (L.chart p).left_inv hz.2
+    have hBA : B (A z) = z := by
+      rw [show B (A z) = L.chart i ((L.chart p).symm (A z)) from rfl, hinv,
+        (L.chart i).right_inv hz.1]
+    have hf := hfactor (A z)
+    rw [hBA, hyx] at hf
+    have hr := hz' ((L.chart p).map_source hz.2) (by rwa [hinv])
+    have tr := hu i p _ hd ((L.chart i).map_target hz.1) hz.2
+    rw [(L.chart i).right_inv hz.1] at tr
+    change u p (A z) = (g z ^ m)⁻¹ * u i z at tr
+    have gn : g z ≠ 0 := L.transition_ne i p _ ((L.chart i).map_target hz.1) hz.2
+    have tr' : g z ^ m * u p (A z) = u i z := by
+      rw [tr, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ gn), one_mul]
+    change G (t z) ^ D p * g z ^ m * h (A z) = (z 0 - x 0) ^ D p * u i z
+    rw [hr, hf, mul_pow, ← tr']
+    unfold t y
+    ring
