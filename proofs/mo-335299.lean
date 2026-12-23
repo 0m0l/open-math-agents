@@ -1,170 +1,146 @@
 import OMAStatements.S_mo_335299
+import Mathlib
 
 open CategoryTheory Limits Abelian AlgebraicGeometry
-noncomputable section
-namespace OMA.S_mo_335299.GlobalDepth
-local instance (X : Scheme.{0}) : HasExt.{1} (Mod X) := extInst X
+open OMA.S_mo_335299 OMA.S_mo_335299.GlobalDepth
 
-lemma first_le {P : ℕ → Prop} {d : ℕ} (hd : P d) : first P ≤ d :=
-  iInf_le_of_le d (iInf_le_of_le hd le_rfl)
-
-lemma bound {P : ℕ → Prop} {b : ℕ∞} (hb : ∀ d : ℕ, (d : ℕ∞) < b → ¬ P d) :
-    b ≤ first P :=
-  le_iInf fun d => le_iInf fun hd => le_of_not_gt fun hlt => hb d hlt hd
-
+namespace OMA_Helpers
+universe w v u
 section
-variable {C : Type 1} [Category.{0} C] [Abelian C] [HasExt.{1} C]
-    {S : ShortComplex C} {F : C} {d : ℕ}
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 
-lemma middle (hs : S.ShortExact) (a : Subsingleton (Ext.{1} S.X₁ F d))
-    (b : Subsingleton (Ext.{1} S.X₃ F d)) : Subsingleton (Ext.{1} S.X₂ F d) := by
-  suffices ∀ x : Ext.{1} S.X₂ F d, x = 0 from ⟨fun x y => (this x).trans (this y).symm⟩
-  intro x
-  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₂ hs F x (a.elim _ _)
-  rw [← hy, b.elim y 0, Ext.comp_zero]
+lemma ext_inj {S : ShortComplex C} (hS : S.ShortExact) (Y : C) {n : ℕ}
+    (h1 : ∀ m, 1 + m = n → Subsingleton (Ext.{w} S.X₁ Y m)) :
+    Function.Injective ((Ext.mk₀ S.g).precomp Y (zero_add n)) := by
+  rcases n with _ | m
+  · have := hS.epi_g
+    exact Ext.precomp_mk₀_injective_of_epi Y S.g
+  · rw [injective_iff_map_eq_zero]
+    intro x hx
+    obtain ⟨x1, rfl⟩ := Ext.contravariant_sequence_exact₃ hS Y x hx (n₀ := m) (by omega)
+    have := h1 m (by omega)
+    rw [Subsingleton.elim x1 0, Ext.comp_zero]
 
-lemma reflectZero (hs : S.ShortExact)
-    (a : ∀ k : ℕ, k < d → Subsingleton (Ext.{1} S.X₁ F k))
-    (x : Ext.{1} S.X₃ F d) (hx : (Ext.mk₀ S.g).comp x (zero_add d) = 0) : x = 0 := by
-  cases d with
-  | zero =>
-    have := hs.epi_g
-    apply Ext.precomp_mk₀_injective_of_epi F S.g
-    rw [map_zero]
-    exact hx
-  | succ k =>
-    obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hs F x hx (Nat.one_add k)
-    rw [← hy, (a k (Nat.lt_succ_self _)).elim y 0, Ext.comp_zero]
+lemma mid {S : ShortComplex C} (hS : S.ShortExact) (Y : C) (n : ℕ)
+    (h1 : Subsingleton (Ext.{w} S.X₁ Y n)) (h3 : Subsingleton (Ext.{w} S.X₃ Y n)) :
+    Subsingleton (Ext.{w} S.X₂ Y n) := by
+  have key : ∀ x : Ext.{w} S.X₂ Y n, x = 0 := by
+    intro x
+    obtain ⟨x3, rfl⟩ := Ext.contravariant_sequence_exact₂ hS Y x (Subsingleton.elim _ _)
+    rw [Subsingleton.elim x3 0, Ext.comp_zero]
+  exact ⟨fun a b => by rw [key a, key b]⟩
+
+omit [HasExt C] in
+lemma ses_exact {A B : C} (t : A ⟶ B) [Epi t] :
+    (ShortComplex.mk (kernel.ι t) t (kernel.condition _)).ShortExact :=
+  { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _) }
+
 end
 
-variable {Z X : Scheme.{0}} (i : Z ⟶ X) (F : Mod X)
+local instance : PreservesFilteredColimitsOfSize.{0, 0} (forget AddCommGrpCat.{w}) :=
+  preservesSmallestFilteredColimits_of_preservesFilteredColimits.{w, w} _
 
-instance epiTransition (n : ℕ) : Epi (transition i n) := by
-  apply epi_of_epi_fac (f := cokernel.π (inc i (n+1))) (h := cokernel.π (inc i n))
-  exact cokernel.π_desc _ _ _
+lemma colim_sub (G : ℕ ⥤ AddCommGrpCat.{w}) (h : ∀ n, Subsingleton (G.obj n)) :
+    Subsingleton (↑(colimit G : AddCommGrpCat.{w})) := by
+  refine ⟨fun a b => ?_⟩
+  obtain ⟨j, x, rfl⟩ := Concrete.colimit_exists_rep G a
+  obtain ⟨k, y, rfl⟩ := Concrete.colimit_exists_rep G b
+  rw [Subsingleton.elim x 0, Subsingleton.elim y 0, map_zero, map_zero]
 
-lemma seqExact (n : ℕ) :
-    (ShortComplex.mk (kernel.ι (transition i n)) (transition i n)
-      (kernel.condition _)).ShortExact where
-  exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _)
-
-local instance : PreservesFilteredColimitsOfSize.{0, 0} (forget AddCommGrpCat.{1}) :=
-  preservesSmallestFilteredColimits_of_preservesFilteredColimits (forget AddCommGrpCat.{1})
-
-
-lemma colimZero (D : ℕ ⥤ AddCommGrpCat.{1}) (a : ∀ n, Subsingleton (D.obj n)) :
-    Subsingleton ↥(colimit D : AddCommGrpCat.{1}) := by
-  suffices ∀ x : ↥(colimit D : AddCommGrpCat.{1}), x = 0 from ⟨fun x y => (this x).trans (this y).symm⟩
-  intro x
-  obtain ⟨n, y, rfl⟩ := Concrete.colimit_exists_rep D x
-  rw [(a n).elim y 0, map_zero]
-
-lemma survives (D : ℕ ⥤ AddCommGrpCat.{1})
-    (a : ∀ n : ℕ, Function.Injective (D.map (homOfLE (Nat.le_succ n))))
-    (b : Nontrivial (D.obj 0)) : Nontrivial ↥(colimit D : AddCommGrpCat.{1}) := by
-  have inj : ∀ (n : ℕ) (f : 0 ⟶ n), Function.Injective (D.map f) := by
-    intro n
-    induction n with
+lemma colim_nontriv (G : ℕ ⥤ AddCommGrpCat.{w})
+    (h : ∀ n, Function.Injective (G.map (homOfLE (Nat.le_succ n))))
+    (h0 : Nontrivial (G.obj 0)) : Nontrivial (↑(colimit G : AddCommGrpCat.{w})) := by
+  have hi : ∀ k (f : (0:ℕ) ⟶ k), Function.Injective (G.map f) := by
+    intro k
+    induction k with
     | zero =>
       intro f
-      rw [Subsingleton.elim f (𝟙 _), D.map_id]
-      exact Function.injective_id
-    | succ n ih =>
+      rw [Subsingleton.elim f (𝟙 _), G.map_id]
+      exact fun a b h => h
+    | succ k ih =>
       intro f
-      rw [Subsingleton.elim f (homOfLE (Nat.zero_le n) ≫ homOfLE (Nat.le_succ n)), D.map_comp]
-      exact (a n).comp (ih _)
-  suffices Function.Injective (colimit.ι D 0) from this.nontrivial
-  intro x y hxy
-  obtain ⟨j, f, g, hfg⟩ := (Limits.colimit_eq_iff D).mp hxy
-  rw [Subsingleton.elim g f] at hfg
-  exact inj j f hfg
+      rw [Subsingleton.elim f (homOfLE (Nat.zero_le k) ≫ homOfLE (Nat.le_succ k)), G.map_comp]
+      exact (h k).comp (ih _)
+  have hinj : Function.Injective (colimit.ι G 0) := by
+    intro x y he
+    obtain ⟨k, f, g, hfg⟩ := Concrete.colimit_exists_of_rep_eq G x y he
+    rw [Subsingleton.elim g f] at hfg
+    exact hi k f hfg
+  exact hinj.nontrivial
 
-lemma layerZero {d : ℕ} (hd : (d : ℕ∞) < l i F) (n : ℕ) :
-    Subsingleton (Ext.{1} (layer i n) F d) := by
-  apply not_nontrivial_iff_subsingleton.mp
-  intro hn
-  exact hd.not_ge (first_le (P := fun k => ∃ m, Nontrivial (Ext.{1} (layer i m) F k)) ⟨n, hn⟩)
+lemma enat_aux (e l h : ℕ∞) (h1 : min e l = min h l) (h2 : min h (l+1) ≤ e) (h3 : e ≤ l) :
+    e = h := by
+  induction e using ENat.recTopCoe <;> induction l using ENat.recTopCoe <;>
+    induction h using ENat.recTopCoe <;> simp_all <;> norm_cast at * <;> omega
 
-lemma lower : min (e i F) (l i F) ≤ h i F := by
-  apply bound
-  intro d hd
-  obtain ⟨he, hl⟩ := lt_min_iff.mp hd
-  apply not_nontrivial_iff_subsingleton.mpr
-  apply colimZero (diagram i F d)
-  intro n
-  change Subsingleton (Ext.{1} (Q i n) F d)
-  induction n with
-  | zero =>
-    apply not_nontrivial_iff_subsingleton.mp
-    intro hn
-    exact he.not_ge (first_le hn)
-  | succ n ih => exact middle (seqExact i n) (layerZero i F hl n) ih
+variable {Z X : Scheme.{0}} {i : Z ⟶ X} {F : GlobalDepth.Mod X}
+local instance (X : Scheme.{0}) : HasExt.{1} (GlobalDepth.Mod X) := extInst X
 
-lemma upper {b : ℕ∞} (hb : b ≤ h i F)
-    (hl : ∀ d : ℕ, (d : ℕ∞) < b → (d : ℕ∞) ≤ l i F) : b ≤ e i F := by
-  apply bound
-  intro d hd hn
-  apply (hd.trans_le hb).not_ge
-  apply first_le
-  apply survives (diagram i F d) _ hn
-  intro n
-  unfold diagram
-  rw [Functor.ofSequence_map_homOfLE_succ]
-  change Function.Injective ((Ext.mk₀ (transition i n)).precomp F (zero_add d))
-  rw [← AddMonoidHom.ker_eq_bot_iff, AddSubgroup.eq_bot_iff_forall]
-  intro x hx
-  apply reflectZero (seqExact i n) _ x hx
-  intro k hk
-  exact layerZero i F (lt_of_lt_of_le (by exact_mod_cast hk) (hl d hd)) n
-
-lemma builtZero {B : Mod X} (hb : Built (Q i 0) B) :
+lemma built_sub {B : GlobalDepth.Mod X} (hb : Built (Q i 0) B) :
     ∀ d : ℕ, (d : ℕ∞) < e i F → Subsingleton (Ext.{1} B F d) := by
   induction hb with
   | base =>
     intro d hd
-    apply not_nontrivial_iff_subsingleton.mp
-    intro hn
-    exact hd.not_ge (first_le hn)
-  | summand s r hsr _ ih =>
+    by_contra! h
+    exact hd.not_ge (iInf₂_le d h)
+  | summand s r hr _ ih =>
     intro d hd
-    constructor
-    intro x y
-    have eq := (ih d hd).elim ((Ext.mk₀ r).comp x (zero_add d))
-      ((Ext.mk₀ r).comp y (zero_add d))
-    have t := congrArg (fun z => (Ext.mk₀ s).comp z (zero_add d)) eq
-    simpa only [Ext.mk₀_comp_mk₀_assoc, hsr, Ext.mk₀_id_comp] using t
-  | extension S hs _ _ a b =>
-    intro d hd
-    exact middle hs (a d hd) (b d hd)
-  | quotient S hs _ _ a b =>
-    intro d hd
-    suffices ∀ x : Ext.{1} S.X₃ F d, x = 0 from ⟨fun x y => (this x).trans (this y).symm⟩
+    have := ih d hd
+    apply Function.Injective.subsingleton (f := (Ext.mk₀ r).precomp F (zero_add d))
+    apply Function.LeftInverse.injective (g := (Ext.mk₀ s).precomp F (zero_add d))
     intro x
-    apply reflectZero hs _ x ((b d hd).elim _ _)
-    intro k hk
-    exact a k (lt_trans (by exact_mod_cast hk) hd)
+    change (Ext.mk₀ s).comp ((Ext.mk₀ r).comp x (zero_add d)) (zero_add d) = x
+    rw [Ext.mk₀_comp_mk₀_assoc, hr, Ext.mk₀_id_comp]
+  | extension S hs _ _ ih1 ih3 => exact fun d hd => mid hs F d (ih1 d hd) (ih3 d hd)
+  | quotient S hs _ _ ih1 ih2 =>
+    intro d hd
+    have := ih2 d hd
+    refine Function.Injective.subsingleton (ext_inj hs F (n := d) ?_)
+    intro m hm
+    exact ih1 m (lt_trans (by exact_mod_cast show m < d by omega) hd)
 
-lemma equality (hle : e i F ≤ l i F) : e i F = h i F := by
-  apply le_antisymm
-  · simpa only [min_eq_left hle] using lower i F
-  · by_contra! hlt
-    have hne := ne_top_of_lt hlt
-    have hh := upper i F ((ENat.add_one_le_iff hne).mpr hlt)
-      (fun _ hd => ((ENat.lt_add_one_iff hne).mp hd).trans hle)
-    exact (lt_irrefl _ ((ENat.add_one_le_iff hne).mp hh))
-
-end OMA.S_mo_335299.GlobalDepth
-open OMA.S_mo_335299.GlobalDepth
+end OMA_Helpers
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_335299.main := by
   intro Z X _ i _ F _
-  refine ⟨le_antisymm (le_min (lower i F) (min_le_right _ _))
-    (le_min (upper i F (min_le_left _ _) (fun _ hd => (lt_min_iff.mp hd).2.le))
-      (min_le_right _ _)), ?_, equality i F, ?_⟩
-  · exact upper i F (min_le_left _ _) fun _ hd =>
-      ENat.natCast_lt_add_one_iff.mp (lt_min_iff.mp hd).2
-  · intro hb
-    apply equality
-    apply bound
-    rintro d hd ⟨n, hn⟩
-    exact (not_nontrivial_iff_subsingleton.mpr (builtZero i F (hb n) d hd)) hn
+  let := extInst X
+  have ht : ∀ n, Epi (transition i n) := by
+    intro n
+    apply epi_of_epi_fac (f := cokernel.π (inc i (n+1))) (h := cokernel.π (inc i n))
+    exact cokernel.π_desc _ _ _
+  have hl : ∀ d : ℕ, (d : ℕ∞) < l i F → ∀ n, Subsingleton (Ext.{1} (layer i n) F d) := by
+    intro d hd n
+    by_contra! hn
+    exact hd.not_ge (iInf₂_le d ⟨n, hn⟩)
+  have ha : min (e i F) (l i F) ≤ h i F := by
+    refine le_iInf₂ fun d hd => le_of_not_gt fun hlt => ?_
+    obtain ⟨he, hL⟩ := lt_min_iff.mp hlt
+    refine (not_subsingleton_iff_nontrivial.mpr hd) (colim_sub (diagram i F d) ?_)
+    intro n
+    change Subsingleton (Ext.{1} (Q i n) F d)
+    induction n with
+    | zero =>
+      by_contra! hn
+      exact he.not_ge (iInf₂_le d hn)
+    | succ n ih => exact mid (ses_exact (transition i n)) F d (hl d hL n) ih
+  have hb : min (h i F) (l i F + 1) ≤ e i F := by
+    refine le_iInf₂ fun d hd => le_of_not_gt fun hlt => ?_
+    obtain ⟨hh, hL⟩ := lt_min_iff.mp hlt
+    refine hh.not_ge (iInf₂_le d (colim_nontriv (diagram i F d) ?_ hd))
+    intro n
+    unfold diagram
+    rw [Functor.ofSequence_map_homOfLE_succ]
+    refine ext_inj (ses_exact (transition i n)) F (n := d) (fun m hm => hl m ?_ n)
+    by_contra! hle
+    apply hL.not_ge
+    rw [← hm, Nat.cast_add, Nat.cast_one, add_comm]
+    exact add_le_add_right hle _
+  have hc : min (e i F) (l i F) = min (h i F) (l i F) :=
+    le_antisymm (le_min ha (min_le_right _ _))
+      (le_min (le_trans (min_le_min_left _ le_self_add) hb) (min_le_right _ _))
+  have hd := enat_aux _ _ _ hc hb
+  refine ⟨hc, hb, hd, fun H => hd ?_⟩
+  apply le_iInf₂
+  rintro d ⟨n, hn⟩
+  exact le_of_not_gt fun hlt => (not_subsingleton_iff_nontrivial.mpr hn) (built_sub (H n) d hlt)
