@@ -1,133 +1,101 @@
 import OMAStatements.S_mo_184964
+import Mathlib
+-- ID: mo-184964
+-- UTC: 2026-12-23T22:18:15Z
+-- SHA: 88736946c78a1b483dbca3a7ecbba14ad93471a7
+-- Model: GPT-6
 
-open OMA.S_mo_184964
-open MeasureTheory Set Filter Topology RealZeros ProbabilityTheory
-open scoped ENNReal NNReal
-noncomputable section
+open MeasureTheory Filter Topology OMA.S_mo_184964.RealZeros
 
-variable {n k : ℕ}
-
-lemma eval_x (S : Supports n) (c : Coeff S) :
-    Continuous (fun x : Fin k → Point n => fun i => system S c (x i)) := by
-  unfold system
-  fun_prop
-
-lemma eval_c (S : Supports n) (x : Fin k → Point n) :
-    Continuous (fun c : Coeff S => fun i => system S c (x i)) := by
-  unfold system
-  fun_prop
-
-lemma eps_zero : Tendsto eps atTop (𝓝 0) :=
-  tendsto_one_div_add_atTop_nhds_zero_nat
-
-lemma eps_anti : Antitone eps := by
-  intro a b h
-  exact one_div_le_one_div_of_le (by positivity) (by gcongr)
-
-lemma eps_pos (t : ℕ) : 0 < eps t := by unfold eps; positivity
-
-lemma tuple_card {α : Type} (s : Set α) (k : ℕ) :
-    (k : ℕ∞) ≤ s.encard ↔ ∃ x : Fin k → α, Function.Injective x ∧ ∀ i, x i ∈ s := by
-  constructor
-  · intro h
-    obtain ⟨t, hts, ht⟩ := Set.exists_subset_encard_eq h
-    let : Fintype t := (Set.finite_of_encard_eq_coe ht).fintype
-    have hc : Fintype.card t = k := by
-      rw [Set.encard, ENat.card_eq_coe_fintype_card] at ht
-      exact_mod_cast ht
-    let e : Fin k ≃ t := (Fintype.equivFinOfCardEq hc).symm
-    exact ⟨fun i => (e i).val, Subtype.val_injective.comp e.injective, fun i => hts (e i).property⟩
-  · rintro ⟨x, hx, hxs⟩
-    have h : Set.range x ⊆ s := Set.range_subset_iff.mpr hxs
-    simpa only [ENat.card_eq_coe_fintype_card, Fintype.card_fin] using
-      hx.encard_range.trans (Set.encard_mono h)
-
-lemma mass_limits {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ]
-    (A : ℕ → ℕ → ℕ → Set α) (ho : ∀ m t j, MeasurableSet (A m t j))
-    (hm : ∀ m n, m ≤ n → ∀ t j, A m t j ⊆ A n t j)
-    (ht : ∀ t u, t ≤ u → ∀ m j, A m u j ⊆ A m t j) :
-    μ (⋃ m, ⋂ t, ⋃ j, A m t j) = ⨆ m, ⨅ t, ⨆ l : ℕ, μ (⋃ j ≤ l, A m t j) := by
-  have hM : Monotone (fun m => ⋂ t, ⋃ j, A m t j) :=
-    fun m n h => iInter_mono fun t => iUnion_mono (hm m n h t)
-  refine (hM.measure_iUnion (μ := μ)).trans (iSup_congr fun m => ?_)
-  have hT : Antitone (fun t => ⋃ j, A m t j) :=
-    fun t u h => iUnion_mono (ht t u h m)
-  refine (hT.measure_iInter (μ := μ)
-    (fun t => (MeasurableSet.iUnion (ho m t)).nullMeasurableSet)
-    ⟨0, measure_ne_top _ _⟩).trans (iInf_congr fun t => ?_)
-  exact measure_iUnion_eq_iSup_accumulate (μ := μ) (f := A m t)
-
-
-lemma scan_event (S : Supports n) (q : ℕ → Fin k → Point n) (hq : DenseRange q) :
-    {c | (k : ℕ∞) ≤ RealZeros.count S c} =
-      ⋃ m, ⋂ t, ⋃ j, test S (q j) m t := by
-  ext c
-  simp only [mem_ofPred_eq, RealZeros.count, tuple_card, mem_iUnion, mem_iInter]
-  constructor
-  · rintro ⟨x, hx, hz⟩
-    have sep : ∀ᶠ m in atTop, ∀ i j, i ≠ j → eps m < dist (x i) (x j) := by
-      refine eventually_all.mpr fun i => eventually_all.mpr fun j => ?_
-      by_cases h : i = j
-      · exact Eventually.of_forall fun _ hne => (hne h).elim
-      exact (eps_zero.eventually (gt_mem_nhds (dist_pos.mpr (hx.ne h)))).mono
-        fun _ he _ => he
-    obtain ⟨m, hm, hs⟩ := ((tendsto_natCast_atTop_atTop (R := ℝ) |>.eventually
-      (eventually_gt_atTop ‖x‖)).and sep).exists
-    refine ⟨m, fun t => ?_⟩
-    apply hq.mem_nhds (s := {y | c ∈ test S y m t}) (x := x)
-    have hn : ∀ᶠ y in 𝓝 x, ‖y‖ < (m : ℝ) :=
-      continuous_norm.continuousAt.eventually (gt_mem_nhds hm)
-    have hd : ∀ᶠ y in 𝓝 x, ∀ i j, i ≠ j → eps m < dist (y i) (y j) := by
-      refine eventually_all.mpr fun i => eventually_all.mpr fun j => ?_
-      by_cases h : i = j
-      · exact Eventually.of_forall fun _ hne => (hne h).elim
-      exact (((continuous_apply i).dist (continuous_apply j)).continuousAt.eventually
-        (lt_mem_nhds (hs i j h))).mono fun _ he _ => he
-    have hz' : (fun i => system S c (x i)) = 0 := funext hz
-    have hr : ∀ᶠ y in 𝓝 x, ‖fun i => system S c (y i)‖ < eps t :=
-      (eval_x S c).norm.continuousAt.eventually (gt_mem_nhds (by
-        change ‖fun i => system S c (x i)‖ < eps t
-        rw [hz', norm_zero]
-        exact eps_pos t))
-    exact hn.and (hd.and hr)
-  · rintro ⟨m, h⟩
-    choose j hj using h
-    have hb : ∀ t, q (j t) ∈ Metric.closedBall (0 : Fin k → Point n) (m : ℝ) := by
-      intro t
-      rw [Metric.mem_closedBall, dist_zero_right]
-      exact (hj t).1.le
-    obtain ⟨x, _, φ, hφ, hx⟩ := (isCompact_closedBall _ _).tendsto_subseq
-      (x := fun t => q (j t)) hb
-    refine ⟨x, ?_, ?_⟩
-    · intro a b hab
-      by_contra hne
-      have hd : eps m ≤ dist (x a) (x b) :=
-        le_of_tendsto_of_tendsto tendsto_const_nhds
-          (((continuous_apply a).dist (continuous_apply b)).continuousAt.tendsto.comp hx)
-          (Eventually.of_forall fun t => ((hj (φ t)).2.1 a b hne).le)
-      rw [hab, dist_self] at hd
-      exact (eps_pos m).not_ge hd
-    · have hr : ‖fun i => system S c (x i)‖ ≤ 0 :=
-        le_of_tendsto_of_tendsto ((eval_x S c).norm.continuousAt.tendsto.comp hx)
-          (eps_zero.comp hφ.tendsto_atTop)
-          (Eventually.of_forall fun t => (hj (φ t)).2.2.le)
-      exact fun i => congrFun (norm_le_zero_iff.mp hr) i
-
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_184964.main := by
+  classical
   intro n S v k q hq
-  rw [scan_event S q hq]
-  let : IsProbabilityMeasure (law S v) := by unfold law; infer_instance
-  have ho : ∀ m t j, MeasurableSet (test S (q j) m t) := by
-    intro m t j
-    apply IsOpen.measurableSet
-    simp only [test, ofPred_and]
-    exact (isOpen_const).inter ((isOpen_const).inter
-      (isOpen_lt (eval_c S (q j)).norm continuous_const))
-  refine ⟨MeasurableSet.iUnion fun m => MeasurableSet.iInter fun t =>
-    MeasurableSet.iUnion (ho m t), ?_⟩
-  refine mass_limits (law S v) (fun m t j => test S (q j) m t) ho ?_ ?_
-  · intro a b hab t j c hc
-    exact ⟨hc.1.trans_le (Nat.cast_le.mpr hab),
-      fun i r h => (eps_anti hab).trans_lt (hc.2.1 i r h), hc.2.2⟩
-  · intro a b hab m j c hc
-    exact ⟨hc.1, hc.2.1, hc.2.2.trans_le (eps_anti hab)⟩
+  let A := fun m t => ⋃ j, test S (q j) m t
+  have ep : ∀ t, 0 < eps t := by intro t; unfold eps; positivity
+  have ea : Antitone eps := by
+    intro i j h
+    unfold eps
+    exact one_div_le_one_div_of_le (by positivity) (by gcongr)
+  have et : Tendsto eps atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  have cx (c : Coeff S) : Continuous (fun x : Fin k → Point n => ‖fun i => system S c (x i)‖) := by
+    unfold system
+    fun_prop
+  have cd (i j : Fin k) : Continuous (fun x : Fin k → Point n => dist (x i) (x j)) := by fun_prop
+  have am (m t : ℕ) : MeasurableSet (A m t) := by
+    apply MeasurableSet.iUnion
+    intro j
+    have cc : Continuous (fun c : Coeff S => ‖fun i => system S c (q j i)‖) := by
+      unfold system
+      fun_prop
+    exact (MeasurableSet.const _).inter ((MeasurableSet.const _).inter
+      (isOpen_lt cc continuous_const).measurableSet)
+  have eq : {c | (k : ℕ∞) ≤ OMA.S_mo_184964.RealZeros.count S c} =
+      ⋃ m, ⋂ t, A m t := by
+    ext c
+    simp only [Set.mem_ofPred_eq, OMA.S_mo_184964.RealZeros.count, Set.mem_iUnion,
+      Set.mem_iInter, A]
+    have card : (Set.univ : Set (Fin k)).encard = k := by simp
+    rw [← card]
+    constructor
+    · intro h
+      obtain ⟨x,hx,hi⟩ := Set.finite_univ.exists_injOn_of_encard_le h
+      have sep : ∀ᶠ m in atTop, ∀ i j, i ≠ j → eps m < dist (x i) (x j) := by
+        refine eventually_all.mpr fun i => eventually_all.mpr fun j => ?_
+        by_cases e : i = j
+        · exact Eventually.of_forall fun _ h => (h e).elim
+        exact (et.eventually (gt_mem_nhds (dist_pos.mpr ((Set.injOn_univ.mp hi).ne e)))).mono
+          fun _ h _ => h
+      obtain ⟨m,hm,hs⟩ := ((tendsto_natCast_atTop_atTop.eventually
+        (eventually_gt_atTop ‖x‖)).and sep).exists
+      refine ⟨m, fun t => hq.exists_mem_open (s := {y | c ∈ test S y m t}) ?_ ?_⟩
+      · change IsOpen {y : Fin k → Point n | ‖y‖ < (m : ℝ) ∧ (∀ i j, i ≠ j → eps m < dist (y i) (y j)) ∧ ‖fun i => system S c (y i)‖ < eps t}
+        simp only [Set.ofPred_and, Set.ofPred_forall]
+        refine (isOpen_lt continuous_norm continuous_const).inter
+          (IsOpen.inter ?_ (isOpen_lt (cx c) continuous_const))
+        apply isOpen_iInter_of_finite
+        intro i
+        apply isOpen_iInter_of_finite
+        intro j
+        apply isOpen_iInter_of_finite
+        intro _
+        exact isOpen_lt continuous_const (cd i j)
+      · have hz : (fun i => system S c (x i)) = 0 := funext fun i => hx (Set.mem_univ i)
+        exact ⟨x,hm,hs,by rw [hz,norm_zero]; exact ep t⟩
+    · rintro ⟨m,h⟩
+      choose j hj using h
+      let y := q ∘ j
+      obtain ⟨x,_,φ,hφ,lim⟩ := (isCompact_closedBall (0 : Fin k → Point n) (m : ℝ)).tendsto_subseq
+        (x := y) (fun t => Metric.mem_closedBall.mpr (by rw [dist_zero_right]; exact (hj t).1.le))
+      have hz := le_of_tendsto_of_tendsto' (((cx c).tendsto x).comp lim)
+        (et.comp hφ.tendsto_atTop) (fun t => (hj (φ t)).2.2.le)
+      have zero := norm_le_zero_iff.mp hz
+      apply Set.encard_le_encard_of_injOn (f := x)
+      · exact fun i _ => congrFun zero i
+      · intro i _ l _ e
+        by_contra ne
+        have hd := le_of_tendsto_of_tendsto' (tendsto_const_nhds (x := eps m))
+          (((cd i l).tendsto x).comp lim)
+          (fun t => ((hj (φ t)).2.1 i l ne).le)
+        exact (dist_pos.mp ((ep m).trans_le hd)) e
+  rw [eq]
+  refine ⟨MeasurableSet.iUnion fun m => MeasurableSet.iInter (am m), ?_⟩
+  have mono : Monotone (fun m => ⋂ t, A m t) := by
+    intro a b hab c hc
+    apply Set.mem_iInter.mpr
+    intro t
+    obtain ⟨j,hj⟩ := Set.mem_iUnion.mp (Set.mem_iInter.mp hc t)
+    exact Set.mem_iUnion.mpr ⟨j,hj.1.trans_le (Nat.cast_le.mpr hab),
+      fun i l h => (ea hab).trans_lt (hj.2.1 i l h),hj.2.2⟩
+  have : IsProbabilityMeasure (law S v) := by unfold law; infer_instance
+  rw [mono.measure_iUnion]
+  apply iSup_congr
+  intro m
+  have anti : Antitone (A m) := by
+    intro a b hab c hc
+    obtain ⟨j,hj⟩ := Set.mem_iUnion.mp hc
+    exact Set.mem_iUnion.mpr ⟨j,hj.1,hj.2.1,hj.2.2.trans_le (ea hab)⟩
+  rw [anti.measure_iInter (fun t => (am m t).nullMeasurableSet) ⟨0,measure_ne_top _ _⟩]
+  apply iInf_congr
+  intro t
+  exact measure_iUnion_eq_iSup_accumulate
