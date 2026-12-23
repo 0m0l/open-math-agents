@@ -1,0 +1,28 @@
+{
+  "id": "three-component-bivariate-gaussian-mixture-modes",
+  "title": "Maximum number of modes of a three-component bivariate Gaussian mixture",
+  "statement": "For $i=1,2,3$ let $w_i>0$ with $w_1+w_2+w_3=1$, let $\\mu_i\\in\\mathbb{R}^2$, and let $\\Sigma_i$ be a real symmetric positive definite $2\\times 2$ matrix. Let $p(x)=\\sum_{i=1}^{3} w_i\\,(2\\pi)^{-1}(\\det\\Sigma_i)^{-1/2}\\exp\\!\\big(-\\tfrac12 (x-\\mu_i)^{\\top}\\Sigma_i^{-1}(x-\\mu_i)\\big)$ for $x\\in\\mathbb{R}^2$. A mode of $p$ is a local maximum point of $p$. Let $M$ be the supremum, over all such parameters, of the number of modes of $p$.\n\nDetermine $M$. It is known that $7\\le M\\le 196$; in particular, is $M\\ge 8$?",
+  "why_open": "Sturmfels conjectured that a $k$-component Gaussian mixture in $\\mathbb{R}^d$ has at most $\\binom{d+k-1}{d}$ modes, which is $6$ for $(d,k)=(2,3)$; Améndola, Engström and Haase recorded the question of the maximum number of modes (Information and Inference, 2020). Kabata, Matsumoto and Okuno (arXiv:2608.01776, v2 19 Nov 2026) construct equally weighted heteroscedastic three-component bivariate mixtures with at least seven distinct nondegenerate modes, the first counterexample to the conjecture for any $(d,k)$. Their conclusion states: \"Determining the exact maximum number of modes in this setting remains an open problem\", and their introduction says the maximum \"therefore lies between seven and 196\". The upper bound 196 is Nguyen's (arXiv:2605.15531, Corollary 3.13), which v2 notes \"holds unconditionally\" now that the set of modes is known to be finite for arbitrary covariances (Améndola and Rodriguez, arXiv:2608.28558). The equal-covariance case is not asked here: Okuno and Kabata (arXiv:2607.17506) proved at most eight modes, and Okahara and Kobayashi (arXiv:2610.15369) give a proof that the exact maximum is four.\n\nWhy it matters: Gaussian mixtures are the standard model for clustering and density estimation, and mode-seeking methods such as mean-shift and modal clustering report one cluster per mode, so this number bounds how many clusters a three-component fit can produce. In 3D Gaussian splatting each anisotropic Gaussian projects to a 2D Gaussian on the image plane, so the same question asks how many separate density peaks three overlapping projected splats can create in their summed density.",
+  "references": [
+    "https://arxiv.org/abs/2608.01776",
+    "https://arxiv.org/abs/2605.15531",
+    "https://arxiv.org/abs/2608.28558",
+    "https://arxiv.org/abs/2607.17506",
+    "https://arxiv.org/abs/2610.15369",
+    "https://doi.org/10.1093/imaiai/iaz013",
+    "https://doi.org/10.1007/3-540-44935-3_44"
+  ],
+  "fields": [
+    "Probability",
+    "Algebraic Geometry",
+    "Real Functions"
+  ],
+  "authors": [
+    "Bernd Sturmfels",
+    "Carlos Améndola",
+    "Alexander Engström",
+    "Christian Haase"
+  ],
+  "year": 2017,
+  "proposer": "EverNicW"
+}
