@@ -1,12 +1,14 @@
 import OMAStatements.S_mo_131398
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.RingDivision
+import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 
+/- AI-assisted replacement: use Mathlib's polynomial reflection and hockey-stick identity. Source: https://mathoverflow.net/questions/131398. Original proof preserved in upstream history. -/
 namespace OMA_mo_131398
 
 open scoped BigOperators
@@ -67,89 +69,29 @@ private lemma coeff_mul_palindromic (p q : ℕ[X]) (D1 D2 : ℕ)
     (hp : ∀ t, p.coeff t = if t ≤ D1 then p.coeff (D1 - t) else 0)
     (hq : ∀ t, q.coeff t = if t ≤ D2 then q.coeff (D2 - t) else 0) :
     ∀ t, (p * q).coeff t = if t ≤ D1 + D2 then (p * q).coeff (D1 + D2 - t) else 0 := by
-  have coeff_eq : ∀ s, (p * q).coeff s =
-      ∑ i ∈ range (D1 + 1), ∑ j ∈ range (D2 + 1),
-        if i + j = s then p.coeff i * q.coeff j else 0 := by
-    intro s
-    rw [coeff_mul_range]
-    have hsum1 :
-        ∑ i ∈ range (D1 + 1), ∑ j ∈ range (D2 + 1),
-          (if i + j = s then p.coeff i * q.coeff j else 0) =
-        ∑ i ∈ range (D1 + 1),
-          if i ≤ s ∧ s - i ≤ D2 then p.coeff i * q.coeff (s - i) else 0 := by
-      refine sum_congr rfl fun i _ => ?_
-      by_cases h : i ≤ s ∧ s - i ≤ D2
-      · rw [if_pos h]
-        rw [sum_eq_single (s - i)]
-        · rw [if_pos (by omega)]
-        · intro j _ hji; rw [if_neg (by omega)]
-        · intro hmem; exfalso; exact hmem (mem_range.mpr (by omega))
-      · rw [if_neg h]
-        refine sum_eq_zero fun j hj => ?_
-        rw [mem_range] at hj
-        rw [if_neg (by omega)]
-    rw [hsum1]
-    have hsum2 :
-        ∑ i ∈ range (D1 + 1),
-          (if i ≤ s ∧ s - i ≤ D2 then p.coeff i * q.coeff (s - i) else 0) =
-        ∑ i ∈ range (D1 + 1),
-          if i ≤ s then p.coeff i * q.coeff (s - i) else 0 := by
-      refine sum_congr rfl fun i _ => ?_
-      by_cases his : i ≤ s
-      · by_cases h2 : s - i ≤ D2
-        · simp [his, h2]
-        · simp only [his, h2, and_false, ↓reduceIte]
-          have hq0 : q.coeff (s - i) = 0 := by rw [hq, if_neg h2]
-          rw [hq0, mul_zero]
-      · simp [his]
-    rw [hsum2]
-    by_cases hs : s ≤ D1
-    · have hsub : range (s + 1) ⊆ range (D1 + 1) :=
-        range_mono (by omega)
-      rw [← sum_subset hsub]
-      · refine sum_congr rfl fun i hi => ?_
-        have hi' : i ≤ s := Nat.lt_succ_iff.mp (mem_range.mp hi)
-        rw [if_pos hi']
-      · intro i hi hni
-        rw [mem_range] at hi hni
-        rw [if_neg (by omega)]
-    · have hsub : range (D1 + 1) ⊆ range (s + 1) :=
-        range_mono (by omega)
-      rw [← sum_subset hsub]
-      · refine sum_congr rfl fun i hi => ?_
-        have hi' : i ≤ D1 := Nat.lt_succ_iff.mp (mem_range.mp hi)
-        rw [if_pos (by omega)]
-      · intro i hi hni
-        rw [mem_range] at hi hni
-        have hp0 : p.coeff i = 0 := by rw [hp, if_neg (by omega)]
-        rw [hp0, zero_mul]
+  have deg (r : ℕ[X]) (D : ℕ)
+      (h : ∀ t, r.coeff t = if t ≤ D then r.coeff (D - t) else 0) :
+      r.natDegree ≤ D := natDegree_le_iff_coeff_eq_zero.mpr fun t ht => by
+    rw [h, if_neg (not_le_of_gt ht)]
+  have refl (r : ℕ[X]) (D : ℕ)
+      (h : ∀ t, r.coeff t = if t ≤ D then r.coeff (D - t) else 0) :
+      reflect D r = r := by
+    ext t
+    rw [coeff_reflect]
+    by_cases ht : t ≤ D
+    · rw [revAt_le ht, h t, if_pos ht]
+    · rw [revAt_eq_self_of_lt (lt_of_not_ge ht)]
+  have he : reflect (D1 + D2) (p * q) = p * q := by
+    rw [reflect_mul p q (deg p D1 hp) (deg q D2 hq), refl p D1 hp, refl q D2 hq]
   intro t
   by_cases ht : t ≤ D1 + D2
-  · rw [if_pos ht, coeff_eq t, coeff_eq (D1 + D2 - t)]
-    rw [← sum_range_reflect (fun i => ∑ j ∈ range (D2 + 1),
-      if i + j = t then p.coeff i * q.coeff j else 0) (D1 + 1)]
-    refine sum_congr rfl fun i hi => ?_
-    rw [mem_range] at hi
-    rw [← sum_range_reflect (fun j =>
-      if (D1 + 1 - 1 - i) + j = t then p.coeff (D1 + 1 - 1 - i) * q.coeff j else 0) (D2 + 1)]
-    refine sum_congr rfl fun j hj => ?_
-    rw [mem_range] at hj
-    have hi1 : D1 + 1 - 1 - i = D1 - i := by omega
-    have hj1 : D2 + 1 - 1 - j = D2 - j := by omega
-    rw [hi1, hj1]
-    have hiff : (D1 - i) + (D2 - j) = t ↔ i + j = D1 + D2 - t := by omega
-    by_cases hij : i + j = D1 + D2 - t
-    · rw [if_pos (hiff.mpr hij), if_pos hij]
-      have hpi : p.coeff (D1 - i) = p.coeff i := by
-        have := hp i; rw [if_pos (by omega)] at this; exact this.symm
-      have hqj : q.coeff (D2 - j) = q.coeff j := by
-        have := hq j; rw [if_pos (by omega)] at this; exact this.symm
-      rw [hpi, hqj]
-    · rw [if_neg (fun h => hij (hiff.mp h)), if_neg hij]
-  · rw [if_neg ht, coeff_eq t]
-    refine sum_eq_zero fun i hi => sum_eq_zero fun j hj => ?_
-    rw [mem_range] at hi hj
-    rw [if_neg (by omega)]
+  · rw [if_pos ht]
+    have h := congrArg (fun r : ℕ[X] => r.coeff t) he
+    change (reflect (D1 + D2) (p * q)).coeff t = (p * q).coeff t at h
+    rw [coeff_reflect, revAt_le ht] at h
+    exact h.symm
+  · rw [if_neg ht]
+    exact coeff_eq_zero_of_natDegree_lt ((natDegree_mul_le_of_le (deg p D1 hp) (deg q D2 hq)).trans_lt (lt_of_not_ge ht))
 
 private lemma pNat_pow_palindromic (d m : ℕ) :
     ∀ t, (pNat d ^ (m + 1)).coeff t =
@@ -219,16 +161,8 @@ private lemma bmc_eq_zero_of_lt (d n k : ℕ) (hd : 2 ≤ d) (hkn : n < k) :
     exact h
 
 private lemma hockey_stick (m r : ℕ) :
-    ∑ i ∈ range (r + 1), (i + m).choose m = (r + m + 1).choose (m + 1) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [sum_range_succ, ih]
-    have h := Nat.choose_succ_succ (r + m + 1) m
-    have heq1 : r + 1 + m + 1 = r + m + 1 + 1 := by omega
-    have heq2 : r + 1 + m = r + m + 1 := by omega
-    rw [heq1, heq2, h]
-    ring
+    ∑ i ∈ range (r + 1), (i + m).choose m = (r + m + 1).choose (m + 1) :=
+  Nat.sum_range_add_choose r m
 
 private lemma bmc_one (d n : ℕ) (hd : 2 ≤ d) (hn : 1 ≤ n) :
     boundedMonomialCount d n 1 = (d - 1).choose n := by

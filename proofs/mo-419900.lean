@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_419900
+open Bool renaming false_eq_true → 𝒜,and_eq_true → 𝓁,not_false → 𝓄,true_and → 𝓅
+open List renaming mem_cons_self → 𝒝,mem_cons_of_mem → 𝒞,mem_cons → 𝒠,mem_singleton → 𝒯,not_mem_nil → 𝒸
+open Nat renaming lt_of_lt_of_le → 𝒡,lt_irrefl → 𝒢,lt_succ_iff_lt_or_eq → 𝒣,lt_succ_self → 𝒤,lt_of_succ_lt_succ → 𝒥,lt_trichotomy → 𝒦,not_lt → 𝒧,le_of_lt → 𝒨,le_succ → 𝒩,not_lt_zero → 𝒪,zero_lt_one → 𝒬,succ_pos → 𝒭,le_max_right → 𝒰,le_max_left → 𝒱,lt_succ_of_lt → 𝒲,le_of_lt_succ → 𝒳,lt_trans → 𝒴,pos_of_ne_zero → 𝒵,le_trans → 𝒶,sub_pos_of_lt → 𝒷,lt_of_add_lt_add_right → 𝒹,lt_add_of_pos_right → 𝒺,sub_sub → 𝒼,le_sub_one_of_lt → 𝒽,add_right_cancel → 𝒾,add_lt_add_right → 𝒿,eq_or_lt_of_le → 𝓀,add_pos_left → 𝓂,le_antisymm → 𝓃,add_assoc → 𝓆,ne_of_lt → 𝓇,lt_asymm → 𝓈,sub_lt → 𝓉
+
 
 namespace OMA.P_mo_419900
 
@@ -9,7 +13,7 @@ open OMA.S_mo_419900
 private theorem ordExp_lt_iff (a b : OrdExp) :
     OrdExp.lt a b = true ↔ a.hi < b.hi ∨ (a.hi = b.hi ∧ a.lo < b.lo) := by
   unfold OrdExp.lt
-  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+  simp only [Bool.or_eq_true, 𝓁, decide_eq_true_eq, beq_iff_eq]
 
 private theorem ordExp_lt_irrefl (a : OrdExp) : OrdExp.lt a a = false := by
   cases h : OrdExp.lt a a with
@@ -17,8 +21,8 @@ private theorem ordExp_lt_irrefl (a : OrdExp) : OrdExp.lt a a = false := by
   | true =>
     rw [ordExp_lt_iff] at h
     rcases h with h1 | ⟨_, h2⟩
-    · exact False.elim (Nat.lt_irrefl _ h1)
-    · exact False.elim (Nat.lt_irrefl _ h2)
+    · exact False.elim (𝒢 _ h1)
+    · exact False.elim (𝒢 _ h2)
 
 private theorem ordExp_lt_asym {a b : OrdExp} (h : OrdExp.lt a b = true) :
     OrdExp.lt b a = false := by
@@ -27,29 +31,29 @@ private theorem ordExp_lt_asym {a b : OrdExp} (h : OrdExp.lt a b = true) :
   | true =>
     rw [ordExp_lt_iff] at h h2
     rcases h with h1 | ⟨e1, h1⟩ <;> rcases h2 with h3 | ⟨e2, h3⟩
-    · exact False.elim (Nat.lt_asymm h1 h3)
-    · exact False.elim (Nat.ne_of_lt h1 e2.symm)
-    · exact False.elim (Nat.ne_of_lt h3 e1.symm)
-    · exact False.elim (Nat.lt_asymm h1 h3)
+    · exact False.elim (𝓈 h1 h3)
+    · exact False.elim (𝓇 h1 e2.symm)
+    · exact False.elim (𝓇 h3 e1.symm)
+    · exact False.elim (𝓈 h1 h3)
 
 private theorem ordExp_lt_trans {a b c : OrdExp}
     (h1 : OrdExp.lt a b = true) (h2 : OrdExp.lt b c = true) :
     OrdExp.lt a c = true := by
   rw [ordExp_lt_iff] at h1 h2 ⊢
   rcases h1 with h1 | ⟨e1, h1⟩ <;> rcases h2 with h2 | ⟨e2, h2⟩
-  · exact Or.inl (Nat.lt_trans h1 h2)
+  · exact Or.inl (𝒴 h1 h2)
   · rw [← e2]; exact Or.inl h1
   · rw [e1]; exact Or.inl h2
-  · exact Or.inr ⟨e1.trans e2, Nat.lt_trans h1 h2⟩
+  · exact Or.inr ⟨e1.trans e2, 𝒴 h1 h2⟩
 
 private theorem ordExp_trichotomy (a b : OrdExp) :
     OrdExp.lt a b = true ∨ a = b ∨ OrdExp.lt b a = true := by
   cases a with | mk ah al =>
   cases b with | mk bh bl =>
-  rcases Nat.lt_trichotomy ah bh with h1 | h1 | h1
+  rcases 𝒦 ah bh with h1 | h1 | h1
   · exact Or.inl ((ordExp_lt_iff _ _).2 (Or.inl h1))
   · subst h1
-    rcases Nat.lt_trichotomy al bl with h2 | h2 | h2
+    rcases 𝒦 al bl with h2 | h2 | h2
     · exact Or.inl ((ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, h2⟩))
     · subst h2; exact Or.inr (Or.inl rfl)
     · exact Or.inr (Or.inr ((ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, h2⟩)))
@@ -75,7 +79,7 @@ private theorem termsLt_irrefl : ∀ l, termsLt l l = false
   | t :: r => by
     unfold termsLt
     rw [ordExp_lt_irrefl]
-    simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+    simp only [𝒜, ↓reduceIte, 𝒢]
     exact termsLt_irrefl r
 
 private theorem termsLt_asym : ∀ l₁ l₂, termsLt l₁ l₂ = true → termsLt l₂ l₁ = false
@@ -85,12 +89,12 @@ private theorem termsLt_asym : ∀ l₁ l₂, termsLt l₁ l₂ = true → terms
   | t₁ :: r₁, t₂ :: r₂, h => by
     unfold termsLt at h ⊢
     cases he1 : OrdExp.lt t₁.exp t₂.exp
-    · rw [he1] at h; simp only [Bool.false_eq_true, ↓reduceIte] at h
+    · rw [he1] at h; simp only [𝒜, ↓reduceIte] at h
       cases he2 : OrdExp.lt t₂.exp t₁.exp
-      · rw [he2] at h; simp only [Bool.false_eq_true, ↓reduceIte] at h
-        simp only [Bool.false_eq_true, ↓reduceIte]
+      · rw [he2] at h; simp only [𝒜, ↓reduceIte] at h
+        simp only [𝒜, ↓reduceIte]
         by_cases hc1 : t₁.coeff < t₂.coeff
-        · simp only [hc1, ↓reduceIte, Nat.not_lt.2 (Nat.le_of_lt hc1)]
+        · simp only [hc1, ↓reduceIte, 𝒧.2 (𝒨 hc1)]
         · simp only [hc1, ↓reduceIte] at h
           by_cases hc2 : t₂.coeff < t₁.coeff
           · simp only [hc2, ↓reduceIte] at h; cases h
@@ -99,7 +103,7 @@ private theorem termsLt_asym : ∀ l₁ l₂, termsLt l₁ l₂ = true → terms
             exact termsLt_asym r₁ r₂ h
       · rw [he2] at h; simp only [↓reduceIte] at h; cases h
     · rw [ordExp_lt_asym he1]
-      simp only [Bool.false_eq_true, ↓reduceIte]
+      simp only [𝒜, ↓reduceIte]
 
 private theorem termsLt_trans : ∀ l₁ l₂ l₃,
     termsLt l₁ l₂ = true → termsLt l₂ l₃ = true → termsLt l₁ l₃ = true
@@ -115,26 +119,26 @@ private theorem termsLt_trans : ∀ l₁ l₂ l₃,
       · rw [ordExp_lt_trans he12 he23]; rfl
       · rw [← he23, he12]; rfl
       · rw [ordExp_lt_asym he23, he23] at h2; simp at h2
-    · rw [he12, ordExp_lt_irrefl] at h1; simp only [Bool.false_eq_true, ↓reduceIte] at h1
+    · rw [he12, ordExp_lt_irrefl] at h1; simp only [𝒜, ↓reduceIte] at h1
       rcases ordExp_trichotomy t₂.exp t₃.exp with he23 | he23 | he23
       · rw [he12, he23]; rfl
       · rw [he23, ordExp_lt_irrefl] at h2
         rw [he12, he23, ordExp_lt_irrefl]
-        simp only [Bool.false_eq_true, ↓reduceIte] at h2 ⊢
-        rcases Nat.lt_trichotomy t₁.coeff t₂.coeff with hc12 | hc12 | hc12
-        · rcases Nat.lt_trichotomy t₂.coeff t₃.coeff with hc23 | hc23 | hc23
-          · simp [Nat.lt_trans hc12 hc23]
+        simp only [𝒜, ↓reduceIte] at h2 ⊢
+        rcases 𝒦 t₁.coeff t₂.coeff with hc12 | hc12 | hc12
+        · rcases 𝒦 t₂.coeff t₃.coeff with hc23 | hc23 | hc23
+          · simp [𝒴 hc12 hc23]
           · rw [← hc23]; simp [hc12]
-          · simp [Nat.not_lt.2 (Nat.le_of_lt hc23), hc23] at h2
+          · simp [𝒧.2 (𝒨 hc23), hc23] at h2
         · rw [hc12] at h1 ⊢
-          simp only [Nat.lt_irrefl, ↓reduceIte] at h1
-          rcases Nat.lt_trichotomy t₂.coeff t₃.coeff with hc23 | hc23 | hc23
+          simp only [𝒢, ↓reduceIte] at h1
+          rcases 𝒦 t₂.coeff t₃.coeff with hc23 | hc23 | hc23
           · simp [hc23]
           · rw [hc23] at h2 ⊢
-            simp only [Nat.lt_irrefl, ↓reduceIte] at h2 ⊢
+            simp only [𝒢, ↓reduceIte] at h2 ⊢
             exact termsLt_trans r₁ r₂ r₃ h1 h2
-          · simp [Nat.not_lt.2 (Nat.le_of_lt hc23), hc23] at h2
-        · simp [Nat.not_lt.2 (Nat.le_of_lt hc12), hc12] at h1
+          · simp [𝒧.2 (𝒨 hc23), hc23] at h2
+        · simp [𝒧.2 (𝒨 hc12), hc12] at h1
       · rw [ordExp_lt_asym he23, he23] at h2; simp at h2
     · rw [ordExp_lt_asym he12, he12] at h1; simp at h1
 
@@ -147,10 +151,10 @@ private theorem termsLt_trichotomy : ∀ l₁ l₂,
     unfold termsLt
     rcases ordExp_trichotomy t₁.exp t₂.exp with he | he | he
     · exact Or.inl (by rw [he]; rfl)
-    · rw [he, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
-      rcases Nat.lt_trichotomy t₁.coeff t₂.coeff with hc | hc | hc
+    · rw [he, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
+      rcases 𝒦 t₁.coeff t₂.coeff with hc | hc | hc
       · exact Or.inl (by simp [hc])
-      · rw [hc]; simp only [Nat.lt_irrefl, ↓reduceIte]
+      · rw [hc]; simp only [𝒢, ↓reduceIte]
         have ht : t₁ = t₂ := by
           cases t₁; cases t₂; simp only at he hc; subst he; subst hc; rfl
         rcases termsLt_trichotomy r₁ r₂ with hr | hr | hr
@@ -219,13 +223,13 @@ private def ordMax (a b : Ord) : Ord :=
 private theorem ord_le_max_left (a b : Ord) : Ord.le a (ordMax a b) := by
   unfold ordMax
   cases h : termsLt a.terms b.terms
-  · simp only [Bool.false_eq_true, ↓reduceIte]; exact Or.inr rfl
+  · simp only [𝒜, ↓reduceIte]; exact Or.inr rfl
   · simp only [↓reduceIte]; exact Or.inl h
 
 private theorem ord_le_max_right (a b : Ord) : Ord.le b (ordMax a b) := by
   unfold ordMax
   cases h : termsLt a.terms b.terms
-  · simp only [Bool.false_eq_true, ↓reduceIte]
+  · simp only [𝒜, ↓reduceIte]
     rcases ord_trichotomy a b with h1 | h1 | h1
     · unfold Ord.lt at h1; rw [h1] at h; cases h
     · exact Or.inr h1.symm
@@ -250,7 +254,7 @@ private theorem isCNF_head_gt_mem : ∀ {t : OrdTerm} {r : List OrdTerm},
     IsCNF (t :: r) → ∀ s ∈ r, OrdExp.lt s.exp t.exp = true
   | _, [], _, _, hs => by cases hs
   | t₁, t₂ :: rest, ⟨_, hlt, hr⟩, s, hs => by
-    simp only [List.mem_cons] at hs
+    simp only [𝒠] at hs
     rcases hs with rfl | hs
     · exact hlt
     · exact ordExp_lt_trans (isCNF_head_gt_mem hr s hs) hlt
@@ -258,7 +262,7 @@ private theorem isCNF_head_gt_mem : ∀ {t : OrdTerm} {r : List OrdTerm},
 private theorem isCNF_all_pos : ∀ {l : List OrdTerm}, IsCNF l → ∀ t ∈ l, 0 < t.coeff
   | [], _, _, h => by cases h
   | t :: r, h, s, hs => by
-    simp only [List.mem_cons] at hs
+    simp only [𝒠] at hs
     rcases hs with rfl | hs
     · exact isCNF_head_pos h
     · exact isCNF_all_pos (isCNF_tail h) s hs
@@ -275,11 +279,11 @@ private theorem isCNF_append {l₁ l₂ : List OrdTerm}
       cases l₂ with
       | nil => exact h1
       | cons b r₂ =>
-        exact ⟨h1, hsep a (List.mem_cons_self ..) b (List.mem_cons_self ..), h2⟩
+        exact ⟨h1, hsep a (𝒝 ..) b (𝒝 ..), h2⟩
     | cons a₂ r' =>
       refine ⟨h1.1, h1.2.1, ih h1.2.2 ?_⟩
       intro t₁ ht₁ t₂ ht₂
-      exact hsep t₁ (List.mem_cons_of_mem a ht₁) t₂ ht₂
+      exact hsep t₁ (𝒞 a ht₁) t₂ ht₂
 
 /-- Helper: build a witness `ξ` with `δ < ξ < η` and `DividesOmegaPow n ξ`
     whenever `δ < η` and `DividesOmegaPow (n + 1) η`. -/
@@ -291,25 +295,25 @@ private theorem exists_between_divides_aux (n : Nat) :
         l₃ ≠ [] ∧ (∀ t ∈ l₃, OrdExp.lt t.exp ⟨0, n⟩ = false)
   | [], [], _, _, hlt, _ => by cases hlt
   | [], t₂ :: r₂, _, _, _, hdiv => by
-    refine ⟨[⟨⟨0, n⟩, 1⟩], Nat.zero_lt_one, rfl, ?_, by simp, ?_⟩
+    refine ⟨[⟨⟨0, n⟩, 1⟩], 𝒬, rfl, ?_, by simp, ?_⟩
     · unfold termsLt
       have hne : OrdExp.lt ⟨0, n⟩ t₂.exp = true := by
-        have h1 := hdiv t₂ (List.mem_cons_self ..)
+        have h1 := hdiv t₂ (𝒝 ..)
         rw [ordExp_not_lt_iff] at h1
         have h0 : OrdExp.lt ⟨0, n⟩ ⟨0, n + 1⟩ = true :=
-          (ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, Nat.lt_succ_self n⟩)
+          (ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, 𝒤 n⟩)
         rcases h1 with h1 | h1
         · rw [h1]; exact h0
         · exact ordExp_lt_trans h0 h1
       rw [hne]; rfl
-    · intro t ht; simp only [List.mem_singleton] at ht; subst ht
+    · intro t ht; simp only [𝒯] at ht; subst ht
       exact ordExp_lt_irrefl _
   | _ :: _, [], _, _, hlt, _ => by cases hlt
   | t₁ :: r₁, t₂ :: r₂, hv1, hv2, hlt, hdiv => by
-    have ht2_ge : OrdExp.lt t₂.exp ⟨0, n + 1⟩ = false := hdiv t₂ (List.mem_cons_self ..)
+    have ht2_ge : OrdExp.lt t₂.exp ⟨0, n + 1⟩ = false := hdiv t₂ (𝒝 ..)
     have h0n_lt_t2 : OrdExp.lt ⟨0, n⟩ t₂.exp = true := by
       have h0 : OrdExp.lt ⟨0, n⟩ ⟨0, n + 1⟩ = true :=
-        (ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, Nat.lt_succ_self n⟩)
+        (ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, 𝒤 n⟩)
       rw [ordExp_not_lt_iff] at ht2_ge
       rcases ht2_ge with ht2_ge | ht2_ge
       · rw [ht2_ge]; exact h0
@@ -319,35 +323,35 @@ private theorem exists_between_divides_aux (n : Nat) :
     · -- t₁.exp < t₂.exp
       cases hcmp : OrdExp.lt t₁.exp ⟨0, n⟩
       · -- t₁.exp ≥ (0, n): take [⟨t₁.exp, t₁.coeff + 1⟩]
-        refine ⟨[⟨t₁.exp, t₁.coeff + 1⟩], Nat.succ_pos _, ?_, ?_, by simp, ?_⟩
+        refine ⟨[⟨t₁.exp, t₁.coeff + 1⟩], 𝒭 _, ?_, ?_, by simp, ?_⟩
         · unfold termsLt
           rw [ordExp_lt_irrefl]; simp
         · unfold termsLt; rw [he]; rfl
-        · intro t ht; simp only [List.mem_singleton] at ht; subst ht; exact hcmp
+        · intro t ht; simp only [𝒯] at ht; subst ht; exact hcmp
       · -- t₁.exp < (0, n): take [⟨⟨0, n⟩, 1⟩]
-        refine ⟨[⟨⟨0, n⟩, 1⟩], Nat.zero_lt_one, ?_, ?_, by simp, ?_⟩
+        refine ⟨[⟨⟨0, n⟩, 1⟩], 𝒬, ?_, ?_, by simp, ?_⟩
         · unfold termsLt; rw [hcmp]; rfl
         · unfold termsLt; rw [h0n_lt_t2]; rfl
-        · intro t ht; simp only [List.mem_singleton] at ht; subst ht
+        · intro t ht; simp only [𝒯] at ht; subst ht
           exact ordExp_lt_irrefl _
     · -- t₁.exp = t₂.exp
-      rw [he, ordExp_lt_irrefl] at hlt; simp only [Bool.false_eq_true, ↓reduceIte] at hlt
-      rcases Nat.lt_trichotomy t₁.coeff t₂.coeff with hc | hc | hc
+      rw [he, ordExp_lt_irrefl] at hlt; simp only [𝒜, ↓reduceIte] at hlt
+      rcases 𝒦 t₁.coeff t₂.coeff with hc | hc | hc
       · -- t₁.coeff < t₂.coeff
         by_cases hc2 : t₁.coeff + 1 < t₂.coeff
-        · refine ⟨[⟨t₂.exp, t₁.coeff + 1⟩], Nat.succ_pos _, ?_, ?_, by simp, ?_⟩
+        · refine ⟨[⟨t₂.exp, t₁.coeff + 1⟩], 𝒭 _, ?_, ?_, by simp, ?_⟩
           · unfold termsLt; rw [he, ordExp_lt_irrefl]; simp
           · unfold termsLt; rw [ordExp_lt_irrefl]; simp [hc2]
-          · intro t ht; simp only [List.mem_singleton] at ht; subst ht
+          · intro t ht; simp only [𝒯] at ht; subst ht
             exact ordExp_lt_asym h0n_lt_t2
         · -- t₁.coeff + 1 = t₂.coeff; inspect r₁
           cases r₁ with
           | nil =>
             refine ⟨[⟨t₂.exp, t₁.coeff⟩, ⟨⟨0, n⟩, 1⟩],
-              ⟨hv1, h0n_lt_t2, Nat.zero_lt_one⟩, ?_, ?_, by simp, ?_⟩
+              ⟨hv1, h0n_lt_t2, 𝒬⟩, ?_, ?_, by simp, ?_⟩
             · unfold termsLt; rw [he, ordExp_lt_irrefl]; simp [termsLt]
             · unfold termsLt; rw [ordExp_lt_irrefl]; simp [hc]
-            · intro t ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+            · intro t ht; simp only [𝒠, 𝒸, or_false] at ht
               rcases ht with rfl | rfl
               · exact ordExp_lt_asym h0n_lt_t2
               · exact ordExp_lt_irrefl _
@@ -356,30 +360,30 @@ private theorem exists_between_divides_aux (n : Nat) :
               rw [← he]; exact hv1.2.1
             cases hscmp : OrdExp.lt s₁.exp ⟨0, n⟩
             · refine ⟨[⟨t₂.exp, t₁.coeff⟩, ⟨s₁.exp, s₁.coeff + 1⟩],
-                ⟨hv1.1, hs1_lt_t2, Nat.succ_pos _⟩, ?_, ?_, by simp, ?_⟩
+                ⟨hv1.1, hs1_lt_t2, 𝒭 _⟩, ?_, ?_, by simp, ?_⟩
               · unfold termsLt; rw [he, ordExp_lt_irrefl]
-                simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+                simp only [𝒜, ↓reduceIte, 𝒢]
                 unfold termsLt; rw [ordExp_lt_irrefl]; simp
               · unfold termsLt; rw [ordExp_lt_irrefl]; simp [hc]
-              · intro t ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+              · intro t ht; simp only [𝒠, 𝒸, or_false] at ht
                 rcases ht with rfl | rfl
                 · exact ordExp_lt_asym h0n_lt_t2
                 · exact hscmp
             · refine ⟨[⟨t₂.exp, t₁.coeff⟩, ⟨⟨0, n⟩, 1⟩],
-                ⟨hv1.1, h0n_lt_t2, Nat.zero_lt_one⟩, ?_, ?_, by simp, ?_⟩
+                ⟨hv1.1, h0n_lt_t2, 𝒬⟩, ?_, ?_, by simp, ?_⟩
               · unfold termsLt; rw [he, ordExp_lt_irrefl]
-                simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+                simp only [𝒜, ↓reduceIte, 𝒢]
                 unfold termsLt; rw [hscmp]; rfl
               · unfold termsLt; rw [ordExp_lt_irrefl]; simp [hc]
-              · intro t ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+              · intro t ht; simp only [𝒠, 𝒸, or_false] at ht
                 rcases ht with rfl | rfl
                 · exact ordExp_lt_asym h0n_lt_t2
                 · exact ordExp_lt_irrefl _
       · -- t₁.coeff = t₂.coeff: recurse on r₁, r₂
-        rw [hc] at hlt; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt
+        rw [hc] at hlt; simp only [𝒢, ↓reduceIte] at hlt
         have ⟨r₃, hvr3, hlt13, hlt32, hr3ne, hr3div⟩ :=
           exists_between_divides_aux n r₁ r₂ (isCNF_tail hv1) (isCNF_tail hv2) hlt
-            (fun t ht => hdiv t (List.mem_cons_of_mem t₂ ht))
+            (fun t ht => hdiv t (𝒞 t₂ ht))
         have hhead_gt : ∀ t ∈ r₃, OrdExp.lt t.exp t₂.exp = true := by
           cases r₃ with
           | nil => exact False.elim (hr3ne rfl)
@@ -395,7 +399,7 @@ private theorem exists_between_divides_aux (n : Nat) :
                 · rw [hsu]; exact hu2_lt
                 · rw [ordExp_lt_asym hsu, hsu] at hlt32; simp at hlt32
             intro t ht
-            simp only [List.mem_cons] at ht
+            simp only [𝒠] at ht
             rcases ht with rfl | ht
             · exact hs3_lt
             · exact ordExp_lt_trans (isCNF_head_gt_mem hvr3 t ht) hs3_lt
@@ -403,15 +407,15 @@ private theorem exists_between_divides_aux (n : Nat) :
           cases r₃ with
           | nil => exact False.elim (hr3ne rfl)
           | cons s₃ sr₃ =>
-            exact ⟨isCNF_head_pos hv2, hhead_gt s₃ (List.mem_cons_self ..), hvr3⟩
+            exact ⟨isCNF_head_pos hv2, hhead_gt s₃ (𝒝 ..), hvr3⟩
         refine ⟨t₂ :: r₃, hvr3', ?_, ?_, by simp, ?_⟩
         · unfold termsLt; rw [he, hc, ordExp_lt_irrefl]; simp [hlt13]
         · unfold termsLt; rw [ordExp_lt_irrefl]; simp [hlt32]
-        · intro t ht; simp only [List.mem_cons] at ht
+        · intro t ht; simp only [𝒠] at ht
           rcases ht with rfl | ht
           · exact ordExp_lt_asym h0n_lt_t2
           · exact hr3div t ht
-      · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt
+      · simp [𝒧.2 (𝒨 hc), hc] at hlt
     · rw [ordExp_lt_asym he, he] at hlt; simp at hlt
 
 /-- Helper: drop or decrement the last term when it has exponent `< (0, n + 1)`. -/
@@ -426,16 +430,16 @@ private theorem dropLowTerms_valid (n : Nat) : ∀ l, IsCNF l → IsCNF (dropLow
   | [t], h => by
     unfold dropLowTerms
     cases OrdExp.lt t.exp ⟨0, n⟩
-    · simp only [Bool.false_eq_true, ↓reduceIte]; exact h
+    · simp only [𝒜, ↓reduceIte]; exact h
     · trivial
   | t₁ :: t₂ :: r, ⟨hc, hlt, hr⟩ => by
     unfold dropLowTerms
     cases h1 : OrdExp.lt t₁.exp ⟨0, n⟩
-    · simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp only [𝒜, ↓reduceIte]
       have ih := dropLowTerms_valid n (t₂ :: r) hr
       unfold dropLowTerms at ih ⊢
       cases h2 : OrdExp.lt t₂.exp ⟨0, n⟩
-      · simp only [h2, Bool.false_eq_true, ↓reduceIte] at ih ⊢
+      · simp only [h2, 𝒜, ↓reduceIte] at ih ⊢
         exact ⟨hc, hlt, ih⟩
       · simp only [↓reduceIte]; exact hc
     · simp only [↓reduceIte]; trivial
@@ -452,9 +456,9 @@ private theorem decLast_valid (e : OrdExp) : ∀ l, IsCNF l → IsCNF (decLast e
     by_cases he : (t.exp == e) = true
     · simp only [he, ↓reduceIte]
       by_cases hc : t.coeff > 1
-      · simp only [hc, ↓reduceIte]; exact Nat.sub_pos_of_lt hc
+      · simp only [hc, ↓reduceIte]; exact 𝒷 hc
       · simp only [hc, ↓reduceIte]; trivial
-    · simp only [he, Bool.false_eq_true, ↓reduceIte]; exact h
+    · simp only [he, 𝒜, ↓reduceIte]; exact h
   | t₁ :: t₂ :: r, ⟨hc, hlt, hr⟩ => by
     unfold decLast
     have ih := decLast_valid e (t₂ :: r) hr
@@ -473,7 +477,7 @@ private theorem decLast_valid (e : OrdExp) : ∀ l, IsCNF l → IsCNF (decLast e
           · simp only [hgt, ↓reduceIte, List.cons.injEq] at h
             rcases h with ⟨rfl, _⟩; exact hlt
           · simp only [hgt, ↓reduceIte] at h; cases h
-        · simp only [he, Bool.false_eq_true, ↓reduceIte, List.cons.injEq] at h
+        · simp only [he, 𝒜, ↓reduceIte, List.cons.injEq] at h
           rcases h with ⟨rfl, _⟩; exact hlt
       | cons t₃ r' =>
         unfold decLast at h
@@ -502,13 +506,13 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
           | cons a r ih =>
             cases ha : OrdExp.lt a.exp ⟨0, n⟩
             · rcases ih with ⟨s, hs, hlt⟩ | hno
-              · exact Or.inl ⟨s, List.mem_cons_of_mem a hs, hlt⟩
+              · exact Or.inl ⟨s, 𝒞 a hs, hlt⟩
               · refine Or.inr (fun ⟨s, hs, hlt⟩ => ?_)
-                simp only [List.mem_cons] at hs
+                simp only [𝒠] at hs
                 rcases hs with rfl | hs
                 · rw [hlt] at ha; cases ha
                 · exact hno ⟨s, hs, hlt⟩
-            · exact Or.inl ⟨a, List.mem_cons_self .., ha⟩
+            · exact Or.inl ⟨a, 𝒝 .., ha⟩
         exact aux η.terms
       rcases hlow_dec with hlow | hlow
       · let δ : Ord := ⟨dropLowTerms n η.terms, dropLowTerms_valid n η.terms η.valid⟩
@@ -522,11 +526,11 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
             | cons a r ih =>
               unfold dropLowTerms
               cases ha : OrdExp.lt a.exp ⟨0, n⟩
-              · simp only [Bool.false_eq_true, ↓reduceIte]
-                unfold termsLt; rw [ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+              · simp only [𝒜, ↓reduceIte]
+                unfold termsLt; rw [ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte, 𝒢]
                 apply ih
                 rcases hl with ⟨s, hs, hlt_s⟩
-                simp only [List.mem_cons] at hs
+                simp only [𝒠] at hs
                 rcases hs with rfl | hs
                 · rw [hlt_s] at ha; cases ha
                 · exact ⟨s, hs, hlt_s⟩
@@ -545,7 +549,7 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
             intro h1 hlt1 hlt2
             unfold dropLowTerms at hlt1
             cases ha : OrdExp.lt a.exp ⟨0, n⟩
-            · simp only [ha, Bool.false_eq_true, ↓reduceIte] at hlt1
+            · simp only [ha, 𝒜, ↓reduceIte] at hlt1
               cases l₁ with
               | nil => cases hlt1
               | cons b r₁ =>
@@ -553,18 +557,18 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
                 rcases ordExp_trichotomy a.exp b.exp with hab | hab | hab
                 · rw [ordExp_lt_asym hab, hab] at hlt2; simp at hlt2
                 · rw [hab, ordExp_lt_irrefl] at hlt1 hlt2
-                  simp only [Bool.false_eq_true, ↓reduceIte] at hlt1 hlt2
-                  rcases Nat.lt_trichotomy a.coeff b.coeff with hc | hc | hc
-                  · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt2
-                  · rw [hc] at hlt1 hlt2; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt1 hlt2
-                    exact ih r₁ (fun s hs => h1 s (List.mem_cons_of_mem b hs)) hlt1 hlt2
-                  · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt1
+                  simp only [𝒜, ↓reduceIte] at hlt1 hlt2
+                  rcases 𝒦 a.coeff b.coeff with hc | hc | hc
+                  · simp [𝒧.2 (𝒨 hc), hc] at hlt2
+                  · rw [hc] at hlt1 hlt2; simp only [𝒢, ↓reduceIte] at hlt1 hlt2
+                    exact ih r₁ (fun s hs => h1 s (𝒞 b hs)) hlt1 hlt2
+                  · simp [𝒧.2 (𝒨 hc), hc] at hlt1
                 · rw [ordExp_lt_asym hab, hab] at hlt1; simp at hlt1
             · simp only [ha, ↓reduceIte] at hlt1
               cases l₁ with
               | nil => cases hlt1
               | cons b r₁ =>
-                have hb := h1 b (List.mem_cons_self ..)
+                have hb := h1 b (𝒝 ..)
                 have hab : OrdExp.lt a.exp b.exp = true := by
                   rw [ordExp_not_lt_iff] at hb
                   rcases hb with hb | hb
@@ -588,11 +592,11 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
             rcases t with ⟨⟨hi, lo⟩, tc⟩
             simp only at hlt_t h ⊢
             rcases hlt_t with h1 | ⟨h1, h2⟩
-            · exact False.elim (Nat.not_lt_zero _ h1)
+            · exact False.elim (𝒪 _ h1)
             · subst h1
               rcases h with h3 | ⟨_, h4⟩
-              · exact False.elim (Nat.not_lt_zero _ h3)
-              · exact False.elim (Nat.not_lt.2 (Nat.le_of_lt_succ h2) h4)
+              · exact False.elim (𝒪 _ h3)
+              · exact False.elim (𝒧.2 (𝒳 h2) h4)
         let δ : Ord := ⟨decLast ⟨0, n⟩ η.terms, decLast_valid ⟨0, n⟩ η.terms η.valid⟩
         have hδ_lt : δ.lt η := by
           unfold Ord.lt
@@ -606,27 +610,27 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
               cases r with
               | nil =>
                 rcases hex with ⟨s, hs, hse⟩
-                simp only [List.mem_singleton] at hs; subst hs
+                simp only [𝒯] at hs; subst hs
                 unfold decLast
                 simp only [hse, beq_self_eq_true, ↓reduceIte]
                 by_cases hc : s.coeff > 1
                 · simp only [hc, ↓reduceIte]; unfold termsLt
-                  rw [hse, ordExp_lt_irrefl]; simp [Nat.sub_lt (Nat.lt_trans Nat.zero_lt_one hc) Nat.zero_lt_one]
+                  rw [hse, ordExp_lt_irrefl]; simp [𝓉 (𝒴 𝒬 hc) 𝒬]
                 · simp only [hc, ↓reduceIte]; rfl
               | cons b r' =>
                 unfold decLast
                 unfold termsLt; rw [ordExp_lt_irrefl]
-                simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
-                apply ih hl.2.2 _ (fun s hs => hge s (List.mem_cons_of_mem a hs))
+                simp only [𝒜, ↓reduceIte, 𝒢]
+                apply ih hl.2.2 _ (fun s hs => hge s (𝒞 a hs))
                 rcases hex with ⟨s, hs, hse⟩
-                simp only [List.mem_cons] at hs
+                simp only [𝒠] at hs
                 rcases hs with hEq | hs
                 · subst hEq
                   have hb_lt := hl.2.1
                   rw [hse] at hb_lt
-                  have hb_ge := hge b (List.mem_cons_of_mem s (List.mem_cons_self ..))
+                  have hb_ge := hge b (𝒞 s (𝒝 ..))
                   rw [hb_lt] at hb_ge; cases hb_ge
-                · exact ⟨s, List.mem_cons.2 hs, hse⟩
+                · exact ⟨s, 𝒠.2 hs, hse⟩
           exact aux η.terms η.valid ⟨t, ht, ht_eq⟩ (fun s hs => by
             cases h : OrdExp.lt s.exp ⟨0, n⟩ with
             | false => rfl
@@ -655,20 +659,20 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
                   · simp only [hc, ↓reduceIte] at hlt1; cases hlt1
                   · simp only [hc, ↓reduceIte] at hlt1; cases hlt1
                 | cons b r₁ =>
-                  have hb_ge := h1 b (List.mem_cons_self ..)
+                  have hb_ge := h1 b (𝒝 ..)
                   unfold termsLt at hlt2
                   rcases ordExp_trichotomy b.exp a.exp with hba | hba | hba
                   · rw [ha_eq] at hba; rw [hba] at hb_ge; cases hb_ge
                   · rw [hba, ordExp_lt_irrefl] at hlt2
-                    simp only [Bool.false_eq_true, ↓reduceIte] at hlt2
+                    simp only [𝒜, ↓reduceIte] at hlt2
                     by_cases hbc : b.coeff < a.coeff
                     · by_cases hc : a.coeff > 1
                       · simp only [hc, ↓reduceIte] at hlt1
                         unfold termsLt at hlt1
                         rw [hba, ordExp_lt_irrefl] at hlt1
-                        simp only [Bool.false_eq_true, ↓reduceIte] at hlt1
-                        have hle : b.coeff ≤ a.coeff - 1 := Nat.le_sub_one_of_lt hbc
-                        have hnot : ¬ (a.coeff - 1 < b.coeff) := Nat.not_lt.2 hle
+                        simp only [𝒜, ↓reduceIte] at hlt1
+                        have hle : b.coeff ≤ a.coeff - 1 := 𝒽 hbc
+                        have hnot : ¬ (a.coeff - 1 < b.coeff) := 𝒧.2 hle
                         simp only [hnot, ↓reduceIte] at hlt1
                         by_cases hltb : b.coeff < a.coeff - 1
                         · simp only [hltb, ↓reduceIte] at hlt1; cases hlt1
@@ -678,18 +682,18 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
                           | cons c r₁' =>
                             have hc_lt : OrdExp.lt c.exp ⟨0, n⟩ = true := by
                               rw [← ha_eq, ← hba]; exact hv1.2.1
-                            have hc_ge := h1 c (List.mem_cons_of_mem b (List.mem_cons_self ..))
+                            have hc_ge := h1 c (𝒞 b (𝒝 ..))
                             rw [hc_lt] at hc_ge; cases hc_ge
-                      · have ha1 : a.coeff = 1 := Nat.le_antisymm (Nat.not_lt.1 hc) hv2
+                      · have ha1 : a.coeff = 1 := 𝓃 (𝒧.1 hc) hv2
                         rw [ha1] at hbc
                         have hbpos := isCNF_head_pos hv1
-                        exact Nat.lt_irrefl 0 (Nat.lt_of_lt_of_le hbpos (Nat.le_of_lt_succ hbc))
+                        exact 𝒢 0 (𝒡 hbpos (𝒳 hbc))
                     · simp only [hbc, ↓reduceIte] at hlt2
                       by_cases habc : a.coeff < b.coeff
                       · simp only [habc, ↓reduceIte] at hlt2; cases hlt2
                       · simp only [habc, ↓reduceIte] at hlt2; cases r₁ <;> cases hlt2
                   · rw [ordExp_lt_asym hba, hba] at hlt2; simp at hlt2
-              · simp only [hae, Bool.false_eq_true, ↓reduceIte] at hlt1
+              · simp only [hae, 𝒜, ↓reduceIte] at hlt1
                 exact False.elim (by
                   have := termsLt_trans _ _ _ hlt1 hlt2
                   rw [termsLt_irrefl] at this; cases this)
@@ -702,15 +706,15 @@ private theorem cofinal_dividesOmegaPow_iff (n : Nat) (η : Ord) :
                 rcases ordExp_trichotomy a.exp c.exp with hac | hac | hac
                 · rw [ordExp_lt_asym hac, hac] at hlt2; simp at hlt2
                 · rw [hac, ordExp_lt_irrefl] at hlt1 hlt2
-                  simp only [Bool.false_eq_true, ↓reduceIte] at hlt1 hlt2
-                  rcases Nat.lt_trichotomy a.coeff c.coeff with hcc | hcc | hcc
-                  · simp [Nat.not_lt.2 (Nat.le_of_lt hcc), hcc] at hlt2
-                  · rw [hcc] at hlt1 hlt2; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt1 hlt2
+                  simp only [𝒜, ↓reduceIte] at hlt1 hlt2
+                  rcases 𝒦 a.coeff c.coeff with hcc | hcc | hcc
+                  · simp [𝒧.2 (𝒨 hcc), hcc] at hlt2
+                  · rw [hcc] at hlt1 hlt2; simp only [𝒢, ↓reduceIte] at hlt1 hlt2
                     exact ih r₁ (isCNF_tail hv1) hv2.2.2
-                      (fun s hs => h1 s (List.mem_cons_of_mem c hs))
-                      (fun s hs => h2 s (List.mem_cons_of_mem a hs))
+                      (fun s hs => h1 s (𝒞 c hs))
+                      (fun s hs => h2 s (𝒞 a hs))
                       hlt1 hlt2
-                  · simp [Nat.not_lt.2 (Nat.le_of_lt hcc), hcc] at hlt1
+                  · simp [𝒧.2 (𝒨 hcc), hcc] at hlt1
                 · rw [ordExp_lt_asym hac, hac] at hlt1; simp at hlt1
         exact imp ξ.terms η.terms ξ.valid η.valid hξdiv
           (fun s hs => by
@@ -738,8 +742,8 @@ private theorem dividesOmegaPow_zero_iff (θ : Ord) :
     | true =>
       rw [ordExp_lt_iff] at h
       rcases h with h1 | ⟨_, h2⟩
-      · exact False.elim (Nat.not_lt_zero _ h1)
-      · exact False.elim (Nat.not_lt_zero _ h2)
+      · exact False.elim (𝒪 _ h1)
+      · exact False.elim (𝒪 _ h2)
 
 private theorem limitOrd_iff_dividesOmegaPow_one (α : Ord) :
     LimitOrd α ↔ DividesOmegaPow 1 α := by
@@ -771,7 +775,7 @@ private theorem dividesOmegaPow_mono {m n : Nat} (hmn : m ≤ n) {θ : Ord}
       rw [ordExp_lt_iff] at h2 ⊢
       rcases h2 with h3 | ⟨h3, h4⟩
       · exact Or.inl h3
-      · exact Or.inr ⟨h3, Nat.lt_of_lt_of_le h4 hmn⟩
+      · exact Or.inr ⟨h3, 𝒡 h4 hmn⟩
     rw [hle] at h1; cases h1
 
 
@@ -784,7 +788,7 @@ private theorem paramsIn_mono {U : Type} {P Q : U → Prop} {k : Nat} {env : Nat
 
 private theorem paramsIn_of_le {U : Type} {P : U → Prop} {m n : Nat} {env : Nat → U}
     (hmn : m ≤ n) (h : ParamsIn P n env) : ParamsIn P m env :=
-  fun i hi => h i (Nat.lt_of_lt_of_le hi hmn)
+  fun i hi => h i (𝒡 hi hmn)
 
 private theorem paramsIn_consEnv {U : Type} {P : U → Prop} {k : Nat} {a : U} {env : Nat → U}
     (ha : P a) (henv : ParamsIn P (k - 1) env) : ParamsIn P k (consEnv a env) := by
@@ -802,22 +806,22 @@ private theorem satD0_abs (H : CumHierarchy) {β α : Ord} (hβα : Ord.le β α
   | .not φ, env, h => not_congr (satD0_abs H hβα φ env h)
   | .and φ ψ, env, h =>
       and_congr
-        (satD0_abs H hβα φ env (paramsIn_of_le (Nat.le_max_left ..) h))
-        (satD0_abs H hβα ψ env (paramsIn_of_le (Nat.le_max_right ..) h))
+        (satD0_abs H hβα φ env (paramsIn_of_le (𝒱 ..) h))
+        (satD0_abs H hβα ψ env (paramsIn_of_le (𝒰 ..) h))
   | .bEx b body, env, h => by
       unfold satD0
       constructor
       · rintro ⟨x, hxmem, hsat⟩
-        have hb : H.dom β (env b) := h b (Nat.lt_of_lt_of_le (Nat.lt_succ_self b) (Nat.le_max_left ..))
+        have hb : H.dom β (env b) := h b (𝒡 (𝒤 b) (𝒱 ..))
         have hx : H.dom β x := H.trans hb hxmem
         have hbody : ParamsIn (H.dom β) body.fvBound (consEnv x env) :=
-          paramsIn_consEnv hx (paramsIn_of_le (Nat.le_max_right ..) h)
+          paramsIn_consEnv hx (paramsIn_of_le (𝒰 ..) h)
         exact ⟨x, hxmem, (satD0_abs H hβα body (consEnv x env) hbody).1 hsat⟩
       · rintro ⟨x, hxmem, hsat⟩
-        have hb : H.dom β (env b) := h b (Nat.lt_of_lt_of_le (Nat.lt_succ_self b) (Nat.le_max_left ..))
+        have hb : H.dom β (env b) := h b (𝒡 (𝒤 b) (𝒱 ..))
         have hx : H.dom β x := H.trans hb hxmem
         have hbody : ParamsIn (H.dom β) body.fvBound (consEnv x env) :=
-          paramsIn_consEnv hx (paramsIn_of_le (Nat.le_max_right ..) h)
+          paramsIn_consEnv hx (paramsIn_of_le (𝒰 ..) h)
         exact ⟨x, hxmem, (satD0_abs H hβα body (consEnv x env) hbody).2 hsat⟩
 
 private theorem satAllBlock_downward (H : CumHierarchy) {β α : Ord} (hβα : Ord.le β α)
@@ -831,7 +835,7 @@ private theorem satAllBlock_downward (H : CumHierarchy) {β α : Ord} (hβα : O
       have hxα : H.dom α x := H.mono hβα hxβ
       have hp' : ParamsIn (H.dom β) (φ.fvBound - k) (consEnv x env) := by
         apply paramsIn_consEnv hxβ
-        simpa [Nat.sub_sub] using hp
+        simpa [𝒼] using hp
       exact satAllBlock_downward H hβα φ k (consEnv x env) hp' (hsat x hxα)
 
 private theorem satP1_downward (H : CumHierarchy) {β α : Ord} (hβα : Ord.le β α)
@@ -843,13 +847,13 @@ private theorem params_bounded_below (H : CumHierarchy) {α : Ord} (hlim : Limit
     ∀ (k : Nat) (env : Nat → H.U),
       ParamsIn (H.dom α) k env →
       ∃ γ : Ord, γ.lt α ∧ ParamsIn (H.dom γ) k env
-  | 0, _, _ => ⟨Ord.zero, hlim.1, fun _ hi => False.elim (Nat.not_lt_zero _ hi)⟩
+  | 0, _, _ => ⟨Ord.zero, hlim.1, fun _ hi => False.elim (𝒪 _ hi)⟩
   | k + 1, env, hp => by
       have ⟨γ₁, hγ₁, hp₁⟩ := params_bounded_below H hlim k env
-        (paramsIn_of_le (Nat.le_succ k) hp)
-      have ⟨γ₂, hγ₂, hk⟩ := H.cumul hlim (hp k (Nat.lt_succ_self k))
+        (paramsIn_of_le (𝒩 k) hp)
+      have ⟨γ₂, hγ₂, hk⟩ := H.cumul hlim (hp k (𝒤 k))
       refine ⟨ordMax γ₁ γ₂, ord_max_lt hγ₁ hγ₂, fun i hi => ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hilt | rfl
+      rcases 𝒣.1 hi with hilt | rfl
       · exact H.mono (ord_le_max_left γ₁ γ₂) (hp₁ i hilt)
       · exact H.mono (ord_le_max_right γ₁ γ₂) hk
 
@@ -865,7 +869,7 @@ private theorem pi1Reflecting_iff_derived_of_pos (H : CumHierarchy) {α : Ord}
       have hp : ParamsIn (H.dom α) φ.fvBound (fun _ => p) := fun _ _ => hpα
       have hsat : satP1 H α φ (fun _ => p) := rfl
       rcases href φ (fun _ => p) hp hsat with ⟨β, hβα, hXβ, hpβ, _⟩
-      have hpβ0 : H.dom β p := hpβ 0 Nat.zero_lt_one
+      have hpβ0 : H.dom β p := hpβ 0 𝒬
       have hγβ : γ.lt β := by
         rcases ord_trichotomy γ β with h1 | h1 | h1
         · exact h1
@@ -885,7 +889,7 @@ private theorem pi1Reflecting_iff_derived_of_pos (H : CumHierarchy) {α : Ord}
 private theorem iterPi1Reflecting_iff_iterDerived_of_pos (H : CumHierarchy) (X : Ord → Prop) :
     ∀ (n : Nat) (α : Ord), Ord.zero.lt α → 0 < n →
       (IterPi1Reflecting H n α X ↔ IterDerived n X α)
-  | 0, _, _, hn => False.elim (Nat.lt_irrefl 0 hn)
+  | 0, _, _, hn => False.elim (𝒢 0 hn)
   | 1, α, hpos, _ => pi1Reflecting_iff_derived_of_pos H hpos X
   | n + 2, α, hpos, _ => by
       have ih := iterPi1Reflecting_iff_iterDerived_of_pos H X (n + 1)
@@ -904,7 +908,7 @@ private theorem iterPi1Reflecting_iff_iterDerived_of_pos (H : CumHierarchy) (X :
                 · exact ord_lt_trans h hγβ
                 · rw [← h] at hγβ; exact hγβ
                 · exact False.elim (ord_not_lt_zero γ h)
-              exact ⟨β, hγβ, hβα, (ih β hβpos (Nat.succ_pos n)).1 hβ⟩
+              exact ⟨β, hγβ, hβα, (ih β hβpos (𝒭 n)).1 hβ⟩
             · rintro ⟨hlim, hcof⟩
               refine ⟨hlim, fun γ hγ => ?_⟩
               rcases hcof γ hγ with ⟨β, hγβ, hβα, hβ⟩
@@ -913,7 +917,7 @@ private theorem iterPi1Reflecting_iff_iterDerived_of_pos (H : CumHierarchy) (X :
                 · exact ord_lt_trans h hγβ
                 · rw [← h] at hγβ; exact hγβ
                 · exact False.elim (ord_not_lt_zero γ h)
-              exact ⟨β, hγβ, hβα, (ih β hβpos (Nat.succ_pos n)).2 hβ⟩
+              exact ⟨β, hγβ, hβα, (ih β hβpos (𝒭 n)).2 hβ⟩
 
 /-- Part 1 of main: Richter-Aczel equivalence for iterated Π₁-reflection. -/
 private theorem part1_richter_aczel (H : CumHierarchy) (α : Ord) (X : Ord → Prop) (n : Nat)
@@ -937,7 +941,7 @@ private theorem satAllBlock_sigma1_downward (H : CumHierarchy) {β α : Ord}
       have hp' : ParamsIn (H.dom β) (φ.fvBound - (k + m)) (consEnv x env) := by
         apply paramsIn_consEnv hxβ
         have : φ.fvBound - (k + m) - 1 = φ.fvBound - (k + 1 + m) := by
-          rw [Nat.sub_sub]; congr 1; omega
+          rw [𝒼]; congr 1; omega
         rw [this]; exact hp
       exact satAllBlock_sigma1_downward H helem m φ k (consEnv x env) hp' (hsat x hxα)
 
@@ -979,7 +983,7 @@ private theorem part3_stationary_iterPi1 (H : CumHierarchy) (α : Ord) (X : Ord 
   intro n hn
   rw [part1_richter_aczel H α X n hlim hn]
   cases n with
-  | zero => exact False.elim (Nat.lt_irrefl 0 hn)
+  | zero => exact False.elim (𝒢 0 hn)
   | succ k => exact ⟨hlim, hcof_all k⟩
 
 /-! ## Section 3: Exact Topographical Characterization for Normal Enumerations -/
@@ -1014,7 +1018,7 @@ private theorem iterDerived_normalEnum_iff (e : NormalEnum) (θ : Ord) (hθ : Or
       (IterDerived n X β ↔ ∃ η : Ord, Ord.le η θ ∧ DividesOmegaPow n η ∧ β = e.fn η) := by
   intro X n
   induction n with
-  | zero => intro _ hn; exact False.elim (Nat.lt_irrefl 0 hn)
+  | zero => intro _ hn; exact False.elim (𝒢 0 hn)
   | succ k ih =>
     cases k with
     | zero =>
@@ -1055,7 +1059,7 @@ private theorem iterDerived_normalEnum_iff (e : NormalEnum) (θ : Ord) (hθ : Or
           intro γ hγ
           rcases hβcof γ hγ with ⟨δ, hγδ, hδβ, hδder⟩
           have hδle : Ord.le δ (e.fn θ) := Or.inl (ord_lt_of_lt_of_le hδβ hβle)
-          rcases (ih_m δ (Nat.succ_pos m) hδle).1 hδder with ⟨ξ, _, hξdiv, rfl⟩
+          rcases (ih_m δ (𝒭 m) hδle).1 hδder with ⟨ξ, _, hξdiv, rfl⟩
           have hξlt : ξ.lt θ := (normalEnum_lt_iff e).1 (ord_lt_of_lt_of_le hδβ hβle)
           exact ⟨e.fn ξ, hγδ, hδβ, ⟨ξ, (ord_zero_lt_iff ξ).2 hξdiv.1, hξlt, rfl⟩⟩
         have hηex : ∃ η : Ord, Ord.zero.lt η ∧ Ord.le η θ ∧ β = e.fn η := by
@@ -1070,7 +1074,7 @@ private theorem iterDerived_normalEnum_iff (e : NormalEnum) (θ : Ord) (hθ : Or
           rcases hηle with h1 | rfl
           · exact Or.inl (e.strictMono h1)
           · exact Or.inr rfl))
-        rcases (ih_m x (Nat.succ_pos m) hxle).1 hxder with ⟨ξ, _, hξdiv, rfl⟩
+        rcases (ih_m x (𝒭 m) hxle).1 hxder with ⟨ξ, _, hξdiv, rfl⟩
         exact ⟨ξ, (normalEnum_lt_iff e).1 hδx, (normalEnum_lt_iff e).1 hxη, hξdiv⟩
       · rintro ⟨η, hηle, hηdiv, rfl⟩
         have hηpos : Ord.zero.lt η := (ord_zero_lt_iff η).2 hηdiv.1
@@ -1086,7 +1090,7 @@ private theorem iterDerived_normalEnum_iff (e : NormalEnum) (θ : Ord) (hθ : Or
           have hξle_e : Ord.le (e.fn ξ) (e.fn θ) :=
             Or.inl (e.strictMono (ord_lt_of_lt_of_le hξη hηle))
           exact ⟨e.fn ξ, ord_lt_trans hγδ (e.strictMono hδξ), e.strictMono hξη,
-            (ih_m (e.fn ξ) (Nat.succ_pos m) hξle_e).2 ⟨ξ, hξle, hξdiv, rfl⟩⟩
+            (ih_m (e.fn ξ) (𝒭 m) hξle_e).2 ⟨ξ, hξle, hξdiv, rfl⟩⟩
         refine ⟨⟨normalEnum_pos_of_pos e hηpos, fun γ hγ => ?_⟩, hcof⟩
         rcases hcof γ hγ with ⟨x, hγx, hxη, _⟩
         exact ⟨x, hγx, hxη⟩
@@ -1110,7 +1114,7 @@ private theorem part4_topographical (H : CumHierarchy) (e : NormalEnum) (θ : Or
     · intro hdiv
       exact ⟨θ, ord_le_refl θ, hdiv, rfl⟩
   have h1 := heq n hn
-  have h2 := heq (n + 1) (Nat.succ_pos n)
+  have h2 := heq (n + 1) (𝒭 n)
   exact ⟨h1, and_congr h1 (not_congr h2)⟩
 
 
@@ -1137,16 +1141,16 @@ private theorem termsAdd_head_lt {e : OrdExp} : ∀ {l₁ l₂ : List OrdTerm},
   | t₁ :: r₁, t₂ :: r₂, h1, h2, t, ht => by
     unfold termsAdd at ht
     cases hlt1 : OrdExp.lt t₁.exp t₂.exp
-    · rw [hlt1] at ht; simp only [Bool.false_eq_true, ↓reduceIte] at ht
+    · rw [hlt1] at ht; simp only [𝒜, ↓reduceIte] at ht
       cases hlt2 : OrdExp.lt t₂.exp t₁.exp
-      · rw [hlt2] at ht; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons] at ht
+      · rw [hlt2] at ht; simp only [𝒜, ↓reduceIte, 𝒠] at ht
         rcases ht with rfl | ht
-        · exact h1 t₁ (List.mem_cons_self ..)
-        · exact h2 t (List.mem_cons_of_mem t₂ ht)
-      · rw [hlt2] at ht; simp only [↓reduceIte, List.mem_cons] at ht
+        · exact h1 t₁ (𝒝 ..)
+        · exact h2 t (𝒞 t₂ ht)
+      · rw [hlt2] at ht; simp only [↓reduceIte, 𝒠] at ht
         rcases ht with rfl | ht
-        · exact h1 _ (List.mem_cons_self ..)
-        · exact termsAdd_head_lt (fun s hs => h1 s (List.mem_cons_of_mem _ hs)) h2 t ht
+        · exact h1 _ (𝒝 ..)
+        · exact termsAdd_head_lt (fun s hs => h1 s (𝒞 _ hs)) h2 t ht
     · rw [hlt1] at ht; simp only [↓reduceIte] at ht
       exact h2 t ht
 
@@ -1156,18 +1160,18 @@ private theorem termsAdd_valid : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ → Is
   | t₁ :: r₁, t₂ :: r₂, h1, h2 => by
     unfold termsAdd
     cases hlt1 : OrdExp.lt t₁.exp t₂.exp
-    · simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp only [𝒜, ↓reduceIte]
       cases hlt2 : OrdExp.lt t₂.exp t₁.exp
-      · simp only [Bool.false_eq_true, ↓reduceIte]
+      · simp only [𝒜, ↓reduceIte]
         have heq : t₁.exp = t₂.exp := by
           rcases ordExp_trichotomy t₁.exp t₂.exp with h | h | h
           · rw [h] at hlt1; cases hlt1
           · exact h
           · rw [h] at hlt2; cases hlt2
         cases r₂ with
-        | nil => exact Nat.add_pos_left (isCNF_head_pos h1) t₂.coeff
+        | nil => exact 𝓂 (isCNF_head_pos h1) t₂.coeff
         | cons u₂ ur₂ =>
-          exact ⟨Nat.add_pos_left (isCNF_head_pos h1) t₂.coeff, heq ▸ h2.2.1, h2.2.2⟩
+          exact ⟨𝓂 (isCNF_head_pos h1) t₂.coeff, heq ▸ h2.2.1, h2.2.2⟩
       · simp only [↓reduceIte]
         have ih := termsAdd_valid r₁ (t₂ :: r₂) (isCNF_tail h1) h2
         cases hres : termsAdd r₁ (t₂ :: r₂) with
@@ -1175,10 +1179,10 @@ private theorem termsAdd_valid : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ → Is
         | cons u ur =>
           rw [hres] at ih
           refine ⟨isCNF_head_pos h1, ?_, ih⟩
-          have hu_mem : u ∈ termsAdd r₁ (t₂ :: r₂) := hres ▸ List.mem_cons_self ..
+          have hu_mem : u ∈ termsAdd r₁ (t₂ :: r₂) := hres ▸ 𝒝 ..
           exact termsAdd_head_lt (isCNF_head_gt_mem h1)
             (fun s hs => by
-              simp only [List.mem_cons] at hs
+              simp only [𝒠] at hs
               rcases hs with rfl | hs
               · exact hlt2
               · exact ordExp_lt_trans (isCNF_head_gt_mem h2 s hs) hlt2)
@@ -1205,33 +1209,33 @@ private theorem termsAdd_assoc : ∀ l₁ l₂ l₃,
     · simp only [h12, ↓reduceIte]
       rcases ordExp_trichotomy t₂.exp t₃.exp with h23 | h23 | h23
       · simp only [termsAdd, h23, ordExp_lt_trans h12 h23, ↓reduceIte]
-      · simp only [termsAdd, h23, ordExp_lt_irrefl, Bool.false_eq_true, ↓reduceIte]
+      · simp only [termsAdd, h23, ordExp_lt_irrefl, 𝒜, ↓reduceIte]
         rw [← h23]; simp only [h12, ↓reduceIte]
-      · simp only [termsAdd, ordExp_lt_asym h23, h23, Bool.false_eq_true, ↓reduceIte, h12]
-    · simp only [h12, ordExp_lt_irrefl, Bool.false_eq_true, ↓reduceIte]
+      · simp only [termsAdd, ordExp_lt_asym h23, h23, 𝒜, ↓reduceIte, h12]
+    · simp only [h12, ordExp_lt_irrefl, 𝒜, ↓reduceIte]
       rcases ordExp_trichotomy t₂.exp t₃.exp with h23 | h23 | h23
       · simp only [termsAdd, h12, h23, ↓reduceIte]
-      · simp only [termsAdd, h12, h23, ordExp_lt_irrefl, Bool.false_eq_true, ↓reduceIte, Nat.add_assoc]
-      · simp only [termsAdd, h12, ordExp_lt_asym h23, h23, ordExp_lt_irrefl, Bool.false_eq_true, ↓reduceIte]
-    · simp only [ordExp_lt_asym h12, h12, Bool.false_eq_true, ↓reduceIte]
+      · simp only [termsAdd, h12, h23, ordExp_lt_irrefl, 𝒜, ↓reduceIte, 𝓆]
+      · simp only [termsAdd, h12, ordExp_lt_asym h23, h23, ordExp_lt_irrefl, 𝒜, ↓reduceIte]
+    · simp only [ordExp_lt_asym h12, h12, 𝒜, ↓reduceIte]
       rcases ordExp_trichotomy t₂.exp t₃.exp with h23 | h23 | h23
       · simp only [h23, ↓reduceIte]
         rcases ordExp_trichotomy t₁.exp t₃.exp with h13 | h13 | h13
         · simp only [termsAdd, h13, ↓reduceIte]
-        · simp only [termsAdd, h13, ordExp_lt_irrefl, Bool.false_eq_true, ↓reduceIte]
-        · simp only [termsAdd, ordExp_lt_asym h13, h13, Bool.false_eq_true, ↓reduceIte]
+        · simp only [termsAdd, h13, ordExp_lt_irrefl, 𝒜, ↓reduceIte]
+        · simp only [termsAdd, ordExp_lt_asym h13, h13, 𝒜, ↓reduceIte]
           congr 1
           have ih := termsAdd_assoc r₁ (t₂ :: r₂) (t₃ :: r₃)
           simpa [termsAdd, h23] using ih
-      · simp only [h23, ordExp_lt_irrefl, Bool.false_eq_true, ↓reduceIte]
+      · simp only [h23, ordExp_lt_irrefl, 𝒜, ↓reduceIte]
         have h12' : OrdExp.lt t₃.exp t₁.exp = true := h23 ▸ h12
-        simp only [termsAdd, ordExp_lt_asym h12', h12', Bool.false_eq_true, ↓reduceIte]
+        simp only [termsAdd, ordExp_lt_asym h12', h12', 𝒜, ↓reduceIte]
         congr 1
         have ih := termsAdd_assoc r₁ (t₂ :: r₂) (t₃ :: r₃)
         simpa [termsAdd, h23, ordExp_lt_irrefl] using ih
-      · simp only [ordExp_lt_asym h23, h23, Bool.false_eq_true, ↓reduceIte]
+      · simp only [ordExp_lt_asym h23, h23, 𝒜, ↓reduceIte]
         have h31 : OrdExp.lt t₃.exp t₁.exp = true := ordExp_lt_trans h23 h12
-        simp only [termsAdd, ordExp_lt_asym h31, h31, ordExp_lt_asym h12, h12, Bool.false_eq_true, ↓reduceIte]
+        simp only [termsAdd, ordExp_lt_asym h31, h31, ordExp_lt_asym h12, h12, 𝒜, ↓reduceIte]
         congr 1
         have ih := termsAdd_assoc r₁ (t₂ :: r₂) (t₃ :: r₃)
         simpa [termsAdd, ordExp_lt_asym h23, h23] using ih
@@ -1248,11 +1252,11 @@ private theorem termsAdd_lt_add_left : ∀ l₁ l₂ l₃,
     unfold termsAdd
     rcases ordExp_trichotomy t₁.exp t₃.exp with he | he | he
     · rw [he]; simp only [↓reduceIte]; unfold termsLt; rw [he]; rfl
-    · rw [he, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
+    · rw [he, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
       unfold termsLt; rw [he, ordExp_lt_irrefl]
-      simp [Nat.lt_add_of_pos_right (isCNF_head_pos h3)]
-    · rw [ordExp_lt_asym he, he]; simp only [Bool.false_eq_true, ↓reduceIte]
-      unfold termsLt; rw [ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+      simp [𝒺 (isCNF_head_pos h3)]
+    · rw [ordExp_lt_asym he, he]; simp only [𝒜, ↓reduceIte]
+      unfold termsLt; rw [ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte, 𝒢]
       have ih := termsAdd_lt_add_left r₁ [] (t₃ :: r₃) (isCNF_tail h1) trivial h3 rfl
       rwa [termsAdd_nil_right] at ih
   | _ :: _, _ :: _, [], _, _, _, hlt => by cases hlt
@@ -1266,36 +1270,36 @@ private theorem termsAdd_lt_add_left : ∀ l₁ l₂ l₃,
       · rw [h13]; simp only [↓reduceIte]
         rcases ordExp_trichotomy t₁.exp t₂.exp with h12 | h12 | h12
         · rw [h12]; simp only [↓reduceIte]; unfold termsLt; rw [h23]; rfl
-        · rw [h12, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
+        · rw [h12, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
           unfold termsLt; rw [h23]; rfl
-        · rw [ordExp_lt_asym h12, h12]; simp only [Bool.false_eq_true, ↓reduceIte]
+        · rw [ordExp_lt_asym h12, h12]; simp only [𝒜, ↓reduceIte]
           unfold termsLt; rw [h13]; rfl
-      · rw [h13, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
-        rw [ordExp_lt_asym h23, h23]; simp only [Bool.false_eq_true, ↓reduceIte]
+      · rw [h13, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
+        rw [ordExp_lt_asym h23, h23]; simp only [𝒜, ↓reduceIte]
         unfold termsLt; rw [h13, ordExp_lt_irrefl]
-        simp [Nat.lt_add_of_pos_right (isCNF_head_pos h3)]
-      · rw [ordExp_lt_asym h13, h13]; simp only [Bool.false_eq_true, ↓reduceIte]
+        simp [𝒺 (isCNF_head_pos h3)]
+      · rw [ordExp_lt_asym h13, h13]; simp only [𝒜, ↓reduceIte]
         have h21 : OrdExp.lt t₂.exp t₁.exp = true := ordExp_lt_trans h23 h13
-        rw [ordExp_lt_asym h21, h21]; simp only [Bool.false_eq_true, ↓reduceIte]
-        unfold termsLt; rw [ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+        rw [ordExp_lt_asym h21, h21]; simp only [𝒜, ↓reduceIte]
+        unfold termsLt; rw [ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte, 𝒢]
         exact termsAdd_lt_add_left r₁ (t₂ :: r₂) (t₃ :: r₃) (isCNF_tail h1) h2 h3
           (by unfold termsLt; rw [h23]; rfl)
     · -- t₂.exp = t₃.exp
-      rw [h23, ordExp_lt_irrefl] at hlt; simp only [Bool.false_eq_true, ↓reduceIte] at hlt
+      rw [h23, ordExp_lt_irrefl] at hlt; simp only [𝒜, ↓reduceIte] at hlt
       rcases ordExp_trichotomy t₁.exp t₃.exp with h13 | h13 | h13
       · rw [h23, h13]; simp only [↓reduceIte]
-        unfold termsLt; rw [h23, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
+        unfold termsLt; rw [h23, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
         exact hlt
-      · rw [h23, h13, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
-        unfold termsLt; rw [ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
-        rcases Nat.lt_trichotomy t₂.coeff t₃.coeff with hc | hc | hc
+      · rw [h23, h13, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
+        unfold termsLt; rw [ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
+        rcases 𝒦 t₂.coeff t₃.coeff with hc | hc | hc
         · simp [Nat.add_lt_add_left hc]
-        · rw [hc] at hlt ⊢; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt ⊢; exact hlt
-        · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt
-      · rw [h23, ordExp_lt_asym h13, h13]; simp only [Bool.false_eq_true, ↓reduceIte]
-        unfold termsLt; rw [ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+        · rw [hc] at hlt ⊢; simp only [𝒢, ↓reduceIte] at hlt ⊢; exact hlt
+        · simp [𝒧.2 (𝒨 hc), hc] at hlt
+      · rw [h23, ordExp_lt_asym h13, h13]; simp only [𝒜, ↓reduceIte]
+        unfold termsLt; rw [ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte, 𝒢]
         exact termsAdd_lt_add_left r₁ (t₂ :: r₂) (t₃ :: r₃) (isCNF_tail h1) h2 h3
-          (by unfold termsLt; rw [h23, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]; exact hlt)
+          (by unfold termsLt; rw [h23, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]; exact hlt)
     · rw [ordExp_lt_asym h23, h23] at hlt; simp at hlt
 
 private theorem ordAdd_lt_add_left (a : Ord) {b c : Ord} (h : b.lt c) :
@@ -1330,19 +1334,19 @@ private theorem termsSub_valid : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ → Is
   | t₁ :: r₁, t₂ :: r₂, h1, h2 => by
     unfold termsSub
     cases OrdExp.lt t₁.exp t₂.exp
-    · simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp only [𝒜, ↓reduceIte]
       cases OrdExp.lt t₂.exp t₁.exp
-      · simp only [Bool.false_eq_true, ↓reduceIte]
+      · simp only [𝒜, ↓reduceIte]
         by_cases hc : t₁.coeff < t₂.coeff
         · simp only [hc, ↓reduceIte]
           cases r₂ with
-          | nil => exact Nat.sub_pos_of_lt hc
-          | cons u ur => exact ⟨Nat.sub_pos_of_lt hc, h2.2.1, h2.2.2⟩
+          | nil => exact 𝒷 hc
+          | cons u ur => exact ⟨𝒷 hc, h2.2.1, h2.2.2⟩
         · simp only [hc, ↓reduceIte]
           by_cases heq : (t₁.coeff == t₂.coeff) = true
           · simp only [heq, ↓reduceIte]
             exact termsSub_valid r₁ r₂ (isCNF_tail h1) (isCNF_tail h2)
-          · simp only [heq, Bool.false_eq_true, ↓reduceIte]; trivial
+          · simp only [heq, 𝒜, ↓reduceIte]; trivial
       · simp only [↓reduceIte]; trivial
     · simp only [↓reduceIte]; exact h2
 
@@ -1354,19 +1358,19 @@ private theorem termsSub_head_lt {e : OrdExp} : ∀ l₁ l₂,
   | t₁ :: r₁, t₂ :: r₂, h2, t, ht => by
     unfold termsSub at ht
     cases h1 : OrdExp.lt t₁.exp t₂.exp
-    · rw [h1] at ht; simp only [Bool.false_eq_true, ↓reduceIte] at ht
+    · rw [h1] at ht; simp only [𝒜, ↓reduceIte] at ht
       cases h2' : OrdExp.lt t₂.exp t₁.exp
-      · rw [h2'] at ht; simp only [Bool.false_eq_true, ↓reduceIte] at ht
+      · rw [h2'] at ht; simp only [𝒜, ↓reduceIte] at ht
         by_cases hc : t₁.coeff < t₂.coeff
-        · simp only [hc, ↓reduceIte, List.mem_cons] at ht
+        · simp only [hc, ↓reduceIte, 𝒠] at ht
           rcases ht with rfl | ht
-          · exact h2 t₂ (List.mem_cons_self ..)
-          · exact h2 t (List.mem_cons_of_mem t₂ ht)
+          · exact h2 t₂ (𝒝 ..)
+          · exact h2 t (𝒞 t₂ ht)
         · simp only [hc, ↓reduceIte] at ht
           by_cases heq : (t₁.coeff == t₂.coeff) = true
           · simp only [heq, ↓reduceIte] at ht
-            exact termsSub_head_lt r₁ r₂ (fun s hs => h2 s (List.mem_cons_of_mem t₂ hs)) t ht
-          · simp only [heq, Bool.false_eq_true, ↓reduceIte] at ht; cases ht
+            exact termsSub_head_lt r₁ r₂ (fun s hs => h2 s (𝒞 t₂ hs)) t ht
+          · simp only [heq, 𝒜, ↓reduceIte] at ht; cases ht
       · rw [h2'] at ht; simp only [↓reduceIte] at ht; cases ht
     · rw [h1] at ht; simp only [↓reduceIte] at ht; exact h2 t ht
 
@@ -1380,15 +1384,15 @@ private theorem termsAdd_termsSub : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ →
     unfold termsSub
     rcases ordExp_trichotomy t₁.exp t₂.exp with he | he | he
     · rw [he]; simp only [↓reduceIte]; unfold termsAdd; rw [he]; rfl
-    · rw [he, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
-      rcases Nat.lt_trichotomy t₁.coeff t₂.coeff with hc | hc | hc
+    · rw [he, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
+      rcases 𝒦 t₁.coeff t₂.coeff with hc | hc | hc
       · simp only [hc, ↓reduceIte]; unfold termsAdd; rw [he, ordExp_lt_irrefl]
-        simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_sub_cancel' (Nat.le_of_lt hc)]
-      · simp only [Nat.lt_irrefl, ↓reduceIte, hc, beq_self_eq_true]
+        simp only [𝒜, ↓reduceIte, Nat.add_sub_cancel' (𝒨 hc)]
+      · simp only [𝒢, ↓reduceIte, hc, beq_self_eq_true]
         have hrec : termsLt r₁ r₂ = true ∨ r₁ = r₂ := by
           rcases h with h | h
           · unfold termsLt at h; rw [he, ordExp_lt_irrefl, hc] at h
-            simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl] at h
+            simp only [𝒜, ↓reduceIte, 𝒢] at h
             exact Or.inl h
           · cases h; exact Or.inr rfl
         have ht : t₁ = t₂ := by
@@ -1400,16 +1404,16 @@ private theorem termsAdd_termsSub : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ →
           rw [termsAdd_nil_right] at ih; rw [ht, ih]; exact termsAdd_nil_right _
         | cons u ur =>
           have hu_lt : OrdExp.lt u.exp t₁.exp = true := by
-            have hu_mem : u ∈ termsSub r₁ r₂ := hsub ▸ List.mem_cons_self ..
+            have hu_mem : u ∈ termsSub r₁ r₂ := hsub ▸ 𝒝 ..
             exact termsSub_head_lt r₁ r₂ (fun s hs => he ▸ isCNF_head_gt_mem h2 s hs) u hu_mem
           unfold termsAdd
-          rw [ordExp_lt_asym hu_lt, hu_lt]; simp only [Bool.false_eq_true, ↓reduceIte]
+          rw [ordExp_lt_asym hu_lt, hu_lt]; simp only [𝒜, ↓reduceIte]
           rw [← hsub, ih, ht]
       · exfalso
         rcases h with h | h
         · unfold termsLt at h; rw [he, ordExp_lt_irrefl] at h
-          simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at h
-        · cases h; exact Nat.lt_irrefl _ hc
+          simp [𝒧.2 (𝒨 hc), hc] at h
+        · cases h; exact 𝒢 _ hc
     · exfalso
       rcases h with h | h
       · unfold termsLt at h; rw [ordExp_lt_asym he, he] at h; simp at h
@@ -1444,7 +1448,7 @@ private theorem termsModPow_valid (d : Nat) : ∀ l, IsCNF l → IsCNF (termsMod
   | t :: r, h => by
     unfold termsModPow
     cases OrdExp.lt t.exp ⟨0, d⟩
-    · simp only [Bool.false_eq_true, ↓reduceIte]; exact termsModPow_valid d r (isCNF_tail h)
+    · simp only [𝒜, ↓reduceIte]; exact termsModPow_valid d r (isCNF_tail h)
     · simp only [↓reduceIte]; exact h
 
 private def ordModPow (d : Nat) (a : Ord) : Ord :=
@@ -1464,23 +1468,23 @@ private theorem lt_omegaPow_iff (d : Nat) (a : Ord) :
         cases hcmp : OrdExp.lt t.exp ⟨0, d⟩ with
         | true => rfl
         | false =>
-          rw [hcmp] at hlt; simp only [Bool.false_eq_true, ↓reduceIte] at hlt
+          rw [hcmp] at hlt; simp only [𝒜, ↓reduceIte] at hlt
           cases hcmp2 : OrdExp.lt ⟨0, d⟩ t.exp with
           | true => rw [hcmp2] at hlt; simp at hlt
           | false =>
-            rw [hcmp2] at hlt; simp only [Bool.false_eq_true, ↓reduceIte] at hlt
+            rw [hcmp2] at hlt; simp only [𝒜, ↓reduceIte] at hlt
             have hpos := isCNF_head_pos hv
-            have hnlt : ¬ (t.coeff < 1) := Nat.not_lt.2 hpos
+            have hnlt : ¬ (t.coeff < 1) := 𝒧.2 hpos
             simp only [hnlt, ↓reduceIte] at hlt
             by_cases hgt : 1 < t.coeff
             · simp only [hgt, ↓reduceIte] at hlt; cases hlt
             · simp only [hgt, ↓reduceIte] at hlt; cases r <;> cases hlt
-      simp only [List.mem_cons] at hs
+      simp only [𝒠] at hs
       rcases hs with rfl | hs
       · exact ht_lt
       · exact ordExp_lt_trans (isCNF_head_gt_mem hv s hs) ht_lt
     · intro hall
-      rw [hall t (List.mem_cons_self ..)]; rfl
+      rw [hall t (𝒝 ..)]; rfl
 
 private theorem termsModPow_all_lt (d : Nat) : ∀ l, IsCNF l →
     ∀ t ∈ termsModPow d l, OrdExp.lt t.exp ⟨0, d⟩ = true
@@ -1488,9 +1492,9 @@ private theorem termsModPow_all_lt (d : Nat) : ∀ l, IsCNF l →
   | a :: r, hv, t, ht => by
     unfold termsModPow at ht
     cases ha : OrdExp.lt a.exp ⟨0, d⟩
-    · rw [ha] at ht; simp only [Bool.false_eq_true, ↓reduceIte] at ht
+    · rw [ha] at ht; simp only [𝒜, ↓reduceIte] at ht
       exact termsModPow_all_lt d r (isCNF_tail hv) t ht
-    · rw [ha] at ht; simp only [↓reduceIte, List.mem_cons] at ht
+    · rw [ha] at ht; simp only [↓reduceIte, 𝒠] at ht
       rcases ht with rfl | ht
       · exact ha
       · exact ordExp_lt_trans (isCNF_head_gt_mem hv t ht) ha
@@ -1506,7 +1510,7 @@ private theorem ordModPow_of_lt {d : Nat} {a : Ord} (h : a.lt (Ord.omegaPow d)) 
   | nil => simp [ordModPow, ha, termsModPow]
   | cons t r =>
     simp only [ordModPow, ha, termsModPow]
-    rw [hall t (ha ▸ List.mem_cons_self ..)]; rfl
+    rw [hall t (ha ▸ 𝒝 ..)]; rfl
 
 private theorem termsModPow_add_of_ge (d : Nat) : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ →
     (∃ t ∈ l₂, OrdExp.lt t.exp ⟨0, d⟩ = false) →
@@ -1516,7 +1520,7 @@ private theorem termsModPow_add_of_ge (d : Nat) : ∀ l₁ l₂, IsCNF l₁ → 
   | t₁ :: r₁, t₂ :: r₂, h1, h2, hge2 => by
     have ht2_ge : OrdExp.lt t₂.exp ⟨0, d⟩ = false := by
       rcases hge2 with ⟨s, hs, hge⟩
-      simp only [List.mem_cons] at hs
+      simp only [𝒠] at hs
       rcases hs with rfl | hs
       · exact hge
       · cases hc : OrdExp.lt t₂.exp ⟨0, d⟩ with
@@ -1527,16 +1531,16 @@ private theorem termsModPow_add_of_ge (d : Nat) : ∀ l₁ l₂, IsCNF l₁ → 
     unfold termsAdd
     rcases ordExp_trichotomy t₁.exp t₂.exp with he | he | he
     · rw [he]; rfl
-    · rw [he, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
+    · rw [he, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
       unfold termsModPow; rw [ht2_ge]; rfl
-    · rw [ordExp_lt_asym he, he]; simp only [Bool.false_eq_true, ↓reduceIte]
+    · rw [ordExp_lt_asym he, he]; simp only [𝒜, ↓reduceIte]
       have ht1_ge : OrdExp.lt t₁.exp ⟨0, d⟩ = false := by
         cases hc : OrdExp.lt t₁.exp ⟨0, d⟩ with
         | false => rfl
         | true =>
           have := ordExp_lt_trans he hc
           rw [this] at ht2_ge; cases ht2_ge
-      unfold termsModPow; rw [ht1_ge]; simp only [Bool.false_eq_true, ↓reduceIte]
+      unfold termsModPow; rw [ht1_ge]; simp only [𝒜, ↓reduceIte]
       exact termsModPow_add_of_ge d r₁ (t₂ :: r₂) (isCNF_tail h1) h2 hge2
 
 private theorem termsModPow_add_of_lt (d : Nat) : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ →
@@ -1547,32 +1551,32 @@ private theorem termsModPow_add_of_lt (d : Nat) : ∀ l₁ l₂, IsCNF l₁ → 
     | nil => rfl
     | cons t₂ r₂ =>
       unfold termsAdd termsModPow
-      rw [hlt2 t₂ (List.mem_cons_self ..)]; rfl
+      rw [hlt2 t₂ (𝒝 ..)]; rfl
   | l₁, [], _, _, _ => by rw [termsAdd_nil_right, termsAdd_nil_right]
   | t₁ :: r₁, t₂ :: r₂, h1, h2, hlt2 => by
     unfold termsModPow
     cases ht1 : OrdExp.lt t₁.exp ⟨0, d⟩
-    · simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp only [𝒜, ↓reduceIte]
       have ht2_lt_t1 : OrdExp.lt t₂.exp t₁.exp = true := by
-        have h2d := hlt2 t₂ (List.mem_cons_self ..)
+        have h2d := hlt2 t₂ (𝒝 ..)
         rw [ordExp_not_lt_iff] at ht1
         rcases ht1 with h | h
         · rw [h]; exact h2d
         · exact ordExp_lt_trans h2d h
-      simp only [termsAdd, ordExp_lt_asym ht2_lt_t1, ht2_lt_t1, Bool.false_eq_true, ↓reduceIte]
-      simp only [ht1, Bool.false_eq_true, ↓reduceIte]
+      simp only [termsAdd, ordExp_lt_asym ht2_lt_t1, ht2_lt_t1, 𝒜, ↓reduceIte]
+      simp only [ht1, 𝒜, ↓reduceIte]
       exact termsModPow_add_of_lt d r₁ (t₂ :: r₂) (isCNF_tail h1) h2 hlt2
     · simp only [↓reduceIte]
       have hall : ∀ t ∈ termsAdd (t₁ :: r₁) (t₂ :: r₂), OrdExp.lt t.exp ⟨0, d⟩ = true :=
         termsAdd_head_lt (fun s hs => by
-          simp only [List.mem_cons] at hs
+          simp only [𝒠] at hs
           rcases hs with rfl | hs
           · exact ht1
           · exact ordExp_lt_trans (isCNF_head_gt_mem h1 s hs) ht1) hlt2
       cases hres : termsAdd (t₁ :: r₁) (t₂ :: r₂) with
       | nil => rfl
       | cons u ur =>
-        simp only [hall u (hres ▸ List.mem_cons_self ..), ↓reduceIte]
+        simp only [hall u (hres ▸ 𝒝 ..), ↓reduceIte]
 
 private theorem ordAdd_lt_omegaPow {d : Nat} {a b : Ord}
     (ha : a.lt (Ord.omegaPow d)) (hb : b.lt (Ord.omegaPow d)) :
@@ -1593,7 +1597,7 @@ private theorem ordAdd_absorb_of_lt_ge {d : Nat} {a b : Ord}
       | false => rfl
       | true =>
         exfalso; apply hb; rw [lt_omegaPow_iff, hb_t]
-        intro s hs; simp only [List.mem_cons] at hs
+        intro s hs; simp only [𝒠] at hs
         rcases hs with rfl | hs
         · exact hc
         · exact ordExp_lt_trans (isCNF_head_gt_mem (hb_t ▸ b.valid) s hs) hc
@@ -1602,7 +1606,7 @@ private theorem ordAdd_absorb_of_lt_ge {d : Nat} {a b : Ord}
     | cons ta ra =>
       unfold ordAdd; simp only [ha_t, hb_t, termsAdd]
       have hta_lt : OrdExp.lt ta.exp tb.exp = true := by
-        have h1 := ha' ta (ha_t ▸ List.mem_cons_self ..)
+        have h1 := ha' ta (ha_t ▸ 𝒝 ..)
         rw [ordExp_not_lt_iff] at htb_ge
         rcases htb_ge with h | h
         · rw [h]; exact h1
@@ -1622,12 +1626,12 @@ private theorem ordAdd_ge_omegaPow_right {d : Nat} (a : Ord) {b : Ord} (hb : ¬ 
     cases hb_t : b.terms with
     | nil => exfalso; apply hb; rw [lt_omegaPow_iff, hb_t]; intro _ h; cases h
     | cons tb rb =>
-      refine ⟨tb, List.mem_cons_self .., ?_⟩
+      refine ⟨tb, 𝒝 .., ?_⟩
       cases hc : OrdExp.lt tb.exp ⟨0, d⟩ with
       | false => rfl
       | true =>
         exfalso; apply hb; rw [lt_omegaPow_iff, hb_t]
-        intro s hs; simp only [List.mem_cons] at hs
+        intro s hs; simp only [𝒠] at hs
         rcases hs with rfl | hs
         · exact hc
         · exact ordExp_lt_trans (isCNF_head_gt_mem (hb_t ▸ b.valid) s hs) hc
@@ -1653,15 +1657,15 @@ private theorem ordAdd_ge_omegaPow_right {d : Nat} (a : Ord) {b : Ord} (hb : ¬ 
         unfold termsAdd
         rcases ordExp_trichotomy t₁.exp t₂.exp with he | he | he
         · rw [he]; simp only [↓reduceIte]; exact h
-        · rw [he, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
+        · rw [he, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
           rcases h with ⟨s, hs, hsge⟩
-          simp only [List.mem_cons] at hs
+          simp only [𝒠] at hs
           rcases hs with rfl | hs
-          · exact ⟨⟨s.exp, t₁.coeff + s.coeff⟩, List.mem_cons_self .., hsge⟩
-          · exact ⟨s, List.mem_cons_of_mem _ hs, hsge⟩
-        · rw [ordExp_lt_asym he, he]; simp only [Bool.false_eq_true, ↓reduceIte]
+          · exact ⟨⟨s.exp, t₁.coeff + s.coeff⟩, 𝒝 .., hsge⟩
+          · exact ⟨s, 𝒞 _ hs, hsge⟩
+        · rw [ordExp_lt_asym he, he]; simp only [𝒜, ↓reduceIte]
           rcases ih (t₂ :: r₂) h with ⟨s, hs, hsge⟩
-          exact ⟨s, List.mem_cons_of_mem _ hs, hsge⟩
+          exact ⟨s, 𝒞 _ hs, hsge⟩
   rcases aux a.terms b.terms ⟨tb, htb, htb_ge⟩ with ⟨s, hs, hsge⟩
   have := hall s hs
   rw [this] at hsge; cases hsge
@@ -1683,9 +1687,9 @@ private theorem ordModPow_ordModPow_of_le {d₁ d₂ : Nat} (h : d₁ ≤ d₂) 
               rw [ordExp_lt_iff] at hc ⊢
               rcases hc with c1 | ⟨c1, c2⟩
               · exact Or.inl c1
-              · exact Or.inr ⟨c1, Nat.lt_of_lt_of_le c2 h⟩
+              · exact Or.inr ⟨c1, 𝒡 c2 h⟩
             rw [this] at h2; cases h2
-        simp only [termsModPow, h2, h1, Bool.false_eq_true, ↓reduceIte]; exact ih
+        simp only [termsModPow, h2, h1, 𝒜, ↓reduceIte]; exact ih
       · simp only [termsModPow, h2, ↓reduceIte]
   exact aux a.terms
 
@@ -1698,13 +1702,13 @@ private theorem omegaPow_lt_omegaPow {m n : Nat} (h : m < n) :
 private theorem ord_ge_omegaPow_mono {d₁ d₂ : Nat} (h : d₁ ≤ d₂) {a : Ord}
     (ha : ¬ a.lt (Ord.omegaPow d₂)) : ¬ a.lt (Ord.omegaPow d₁) := by
   intro hlt
-  rcases Nat.eq_or_lt_of_le h with rfl | hlt'
+  rcases 𝓀 h with rfl | hlt'
   · exact ha hlt
   · exact ha (ord_lt_trans hlt (omegaPow_lt_omegaPow hlt'))
 
 private theorem ord_lt_omegaPow_mono {d₁ d₂ : Nat} (h : d₁ ≤ d₂) {a : Ord}
     (ha : a.lt (Ord.omegaPow d₁)) : a.lt (Ord.omegaPow d₂) := by
-  rcases Nat.eq_or_lt_of_le h with rfl | hlt'
+  rcases 𝓀 h with rfl | hlt'
   · exact ha
   · exact ord_lt_trans ha (omegaPow_lt_omegaPow hlt')
 
@@ -1761,12 +1765,12 @@ private theorem ordEquiv_add {d : Nat} {u₁ v₁ u₂ v₂ : Ord}
       cases hxt : x.terms with
       | nil => exfalso; apply hx; rw [lt_omegaPow_iff, hxt]; intro _ hm; cases hm
       | cons tx rx =>
-        refine ⟨tx, List.mem_cons_self .., ?_⟩
+        refine ⟨tx, 𝒝 .., ?_⟩
         cases hc : OrdExp.lt tx.exp ⟨0, d⟩ with
         | false => rfl
         | true =>
           exfalso; apply hx; rw [lt_omegaPow_iff, hxt]
-          intro s hs; simp only [List.mem_cons] at hs
+          intro s hs; simp only [𝒠] at hs
           rcases hs with rfl | hs
           · exact hc
           · exact ordExp_lt_trans (isCNF_head_gt_mem (hxt ▸ x.valid) s hs) hc
@@ -1787,7 +1791,7 @@ private theorem ordAdd_dropLow_modPow (d : Nat) (a : Ord) :
       intro hv
       unfold dropLowTerms termsModPow
       cases ht : OrdExp.lt t.exp ⟨0, d⟩
-      · simp only [Bool.false_eq_true, ↓reduceIte]
+      · simp only [𝒜, ↓reduceIte]
         have hr := ih (isCNF_tail hv)
         cases hm : termsModPow d r with
         | nil =>
@@ -1795,13 +1799,13 @@ private theorem ordAdd_dropLow_modPow (d : Nat) (a : Ord) :
           rw [hr, termsAdd_nil_right]
         | cons u ur =>
           have hu_lt : OrdExp.lt u.exp t.exp = true := by
-            have hu_d := termsModPow_all_lt d r (isCNF_tail hv) u (hm ▸ List.mem_cons_self ..)
+            have hu_d := termsModPow_all_lt d r (isCNF_tail hv) u (hm ▸ 𝒝 ..)
             rw [ordExp_not_lt_iff] at ht
             rcases ht with h | h
             · rw [h]; exact hu_d
             · exact ordExp_lt_trans hu_d h
           unfold termsAdd
-          rw [ordExp_lt_asym hu_lt, hu_lt]; simp only [Bool.false_eq_true, ↓reduceIte]
+          rw [ordExp_lt_asym hu_lt, hu_lt]; simp only [𝒜, ↓reduceIte]
           rw [← hm, hr]
       · simp only [↓reduceIte]; rfl
   exact aux a.terms a.valid
@@ -1814,8 +1818,8 @@ private theorem ordEquiv_split {d : Nat} {u v u₁ u₂ : Ord}
   rcases heq with ⟨_, rfl⟩ | ⟨hu_ge, hv_ge, hmod_uv⟩
   · exact ⟨u₁, u₂, hu1, hu2, hu, ordEquiv_refl d u₁, ordEquiv_refl d u₂⟩
   · have hmod_d_uv : ordModPow d u = ordModPow d v := by
-      rw [← ordModPow_ordModPow_of_le (Nat.le_succ d) u,
-          ← ordModPow_ordModPow_of_le (Nat.le_succ d) v, hmod_uv]
+      rw [← ordModPow_ordModPow_of_le (𝒩 d) u,
+          ← ordModPow_ordModPow_of_le (𝒩 d) v, hmod_uv]
     have h1_dec : u₁.lt (Ord.omegaPow d) ∨ ¬ u₁.lt (Ord.omegaPow d) := by
       cases hc : termsLt u₁.terms (Ord.omegaPow d).terms
       · exact Or.inr (fun hl => by unfold Ord.lt at hl; rw [hl] at hc; cases hc)
@@ -1824,16 +1828,16 @@ private theorem ordEquiv_split {d : Nat} {u v u₁ u₂ : Ord}
     · -- Subcase B1: u₁ < ω^d, so u₂ ≥ ω^(d+1)
       have hu2_ge1 : ¬ u₂.lt (Ord.omegaPow (d + 1)) := by
         intro hlt
-        exact hu_ge (hu ▸ ordAdd_lt_omegaPow (ord_lt_omegaPow_mono (Nat.le_succ d) h1) hlt)
-      have hu2_ge : ¬ u₂.lt (Ord.omegaPow d) := ord_ge_omegaPow_mono (Nat.le_succ d) hu2_ge1
+        exact hu_ge (hu ▸ ordAdd_lt_omegaPow (ord_lt_omegaPow_mono (𝒩 d) h1) hlt)
+      have hu2_ge : ¬ u₂.lt (Ord.omegaPow d) := ord_ge_omegaPow_mono (𝒩 d) hu2_ge1
       have hv_pos : Ord.zero.lt v := by
         rcases ord_trichotomy Ord.zero v with h | h | h
         · exact h
         · exfalso; apply hv_ge; rw [← h]; exact (lt_omegaPow_iff _ _).2 (fun _ hm => by cases hm)
         · exact False.elim (ord_not_lt_zero v h)
       refine ⟨u₁, v, hu1, hv_pos, ?_, ordEquiv_refl d u₁, ?_⟩
-      · exact (ordAdd_absorb_of_lt_ge (ord_lt_omegaPow_mono (Nat.le_succ d) h1) hv_ge).symm
-      · refine Or.inr ⟨hu2_ge, ord_ge_omegaPow_mono (Nat.le_succ d) hv_ge, ?_⟩
+      · exact (ordAdd_absorb_of_lt_ge (ord_lt_omegaPow_mono (𝒩 d) h1) hv_ge).symm
+      · refine Or.inr ⟨hu2_ge, ord_ge_omegaPow_mono (𝒩 d) hv_ge, ?_⟩
         have habs : ordAdd u₁ u₂ = u₂ := ordAdd_absorb_of_lt_ge h1 hu2_ge
         rw [← habs, ← hu, hmod_d_uv]
     · -- u₁ ≥ ω^d
@@ -1857,12 +1861,12 @@ private theorem ordEquiv_split {d : Nat} {u v u₁ u₂ : Ord}
         have hv1_pos : Ord.zero.lt v₁ := ord_lt_of_lt_of_le hv_hi_pos (ordAdd_le_left v_hi _)
         have hmod_u : ordModPow (d + 1) u = ordAdd (ordModPow (d + 1) u₁) u₂ := by
           apply ord_ext
-          have hu2' := (lt_omegaPow_iff (d + 1) u₂).1 (ord_lt_omegaPow_mono (Nat.le_succ d) h2)
+          have hu2' := (lt_omegaPow_iff (d + 1) u₂).1 (ord_lt_omegaPow_mono (𝒩 d) h2)
           rw [hu]; exact termsModPow_add_of_lt (d + 1) u₁.terms u₂.terms u₁.valid u₂.valid hu2'
         refine ⟨v₁, u₂, hv1_pos, hu2, ?_, ?_, ordEquiv_refl d u₂⟩
         · show v = ordAdd (ordAdd v_hi (ordModPow (d + 1) u₁)) u₂
           rw [ordAdd_assoc, ← hmod_u, hmod_uv, hv_decomp]
-        · refine Or.inr ⟨h1, ord_ge_omegaPow_mono (Nat.le_succ d) (ordAdd_ge_omegaPow_left hv_hi_ge _), ?_⟩
+        · refine Or.inr ⟨h1, ord_ge_omegaPow_mono (𝒩 d) (ordAdd_ge_omegaPow_left hv_hi_ge _), ?_⟩
           have hmod_v1 : ordModPow d v₁ = ordModPow d (ordModPow (d + 1) u₁) := by
             have hv_hi_all_ge : ∀ t ∈ v_hi.terms, OrdExp.lt t.exp ⟨0, d + 1⟩ = false := by
               have aux : ∀ l, ∀ t ∈ dropLowTerms (d + 1) l, OrdExp.lt t.exp ⟨0, d + 1⟩ = false := by
@@ -1872,7 +1876,7 @@ private theorem ordEquiv_split {d : Nat} {u v u₁ u₂ : Ord}
                 | cons a r ih =>
                   intro t ht; unfold dropLowTerms at ht
                   cases ha : OrdExp.lt a.exp ⟨0, d + 1⟩
-                  · rw [ha] at ht; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons] at ht
+                  · rw [ha] at ht; simp only [𝒜, ↓reduceIte, 𝒠] at ht
                     rcases ht with rfl | ht
                     · exact ha
                     · exact ih t ht
@@ -1891,13 +1895,13 @@ private theorem ordEquiv_split {d : Nat} {u v u₁ u₂ : Ord}
                   induction l with
                   | nil => rfl
                   | cons a r ih =>
-                    unfold termsModPow; rw [hl a (List.mem_cons_self ..)]
-                    simp only [Bool.false_eq_true, ↓reduceIte]
-                    exact ih (fun s hs => hl s (List.mem_cons_of_mem a hs))
+                    unfold termsModPow; rw [hl a (𝒝 ..)]
+                    simp only [𝒜, ↓reduceIte]
+                    exact ih (fun s hs => hl s (𝒞 a hs))
                 exact aux2 v_hi.terms hv_hi_all_ge
               rw [hdrop_mod]; cases (ordModPow (d + 1) u₁).terms <;> rfl
-            rw [← ordModPow_ordModPow_of_le (Nat.le_succ d) v₁, hv1_mod1]
-          rw [hmod_v1, ordModPow_ordModPow_of_le (Nat.le_succ d) u₁]
+            rw [← ordModPow_ordModPow_of_le (𝒩 d) v₁, hv1_mod1]
+          rw [hmod_v1, ordModPow_ordModPow_of_le (𝒩 d) u₁]
       · -- Subcase B3: u₁ ≥ ω^d and u₂ ≥ ω^d
         let v₁ := ordAdd (Ord.omegaPow d) (ordModPow d u₁)
         have hv1_pos : Ord.zero.lt v₁ :=
@@ -1908,8 +1912,8 @@ private theorem ordEquiv_split {d : Nat} {u v u₁ u₂ : Ord}
           · exfalso; apply hv_ge; rw [← h]; exact (lt_omegaPow_iff _ _).2 (fun _ hm => by cases hm)
           · exact False.elim (ord_not_lt_zero v h)
         have hv1_lt1 : v₁.lt (Ord.omegaPow (d + 1)) :=
-          ordAdd_lt_omegaPow (omegaPow_lt_omegaPow (Nat.lt_succ_self d))
-            (ord_lt_omegaPow_mono (Nat.le_succ d) (ordModPow_lt d u₁))
+          ordAdd_lt_omegaPow (omegaPow_lt_omegaPow (𝒤 d))
+            (ord_lt_omegaPow_mono (𝒩 d) (ordModPow_lt d u₁))
         have hv1_ge : ¬ v₁.lt (Ord.omegaPow d) :=
           ordAdd_ge_omegaPow_left (ord_lt_irrefl _) _
         have hmod_v1 : ordModPow d v₁ = ordModPow d u₁ := by
@@ -1927,19 +1931,19 @@ private theorem ordEquiv_split {d : Nat} {u v u₁ u₂ : Ord}
             cases hu2t : u₂.terms with
             | nil => exfalso; apply h2; rw [lt_omegaPow_iff, hu2t]; intro _ hm; cases hm
             | cons t2 r2 =>
-              refine ⟨t2, List.mem_cons_self .., ?_⟩
+              refine ⟨t2, 𝒝 .., ?_⟩
               cases hc : OrdExp.lt t2.exp ⟨0, d⟩ with
               | false => rfl
               | true =>
                 exfalso; apply h2; rw [lt_omegaPow_iff, hu2t]
-                intro s hs; simp only [List.mem_cons] at hs
+                intro s hs; simp only [𝒠] at hs
                 rcases hs with rfl | hs
                 · exact hc
                 · exact ordExp_lt_trans (isCNF_head_gt_mem (hu2t ▸ u₂.valid) s hs) hc
           rw [hu]; exact termsModPow_add_of_ge d u₁.terms u₂.terms u₁.valid u₂.valid hge2
         refine ⟨v₁, v, hv1_pos, hv_pos, (ordAdd_absorb_of_lt_ge hv1_lt1 hv_ge).symm,
           Or.inr ⟨h1, hv1_ge, hmod_v1.symm⟩,
-          Or.inr ⟨h2, ord_ge_omegaPow_mono (Nat.le_succ d) hv_ge, hmod_u2.symm.trans hmod_d_uv⟩⟩
+          Or.inr ⟨h2, ord_ge_omegaPow_mono (𝒩 d) hv_ge, hmod_u2.symm.trans hmod_d_uv⟩⟩
 
 
 /-! ## Section 4B: Canonical Ordinal Hierarchy, Ehrenfeucht-Fraïssé, and Witness Construction -/
@@ -1970,12 +1974,12 @@ private theorem shiftTerms_lt_iff : ∀ l₁ l₂,
           have h1 : OrdExp.lt t₁.exp t₂.exp = true := by
             rw [ordExp_lt_iff]
             rcases h' with c | ⟨c1, c2⟩
-            · exact Or.inl (Nat.lt_of_add_lt_add_right c)
-            · exact Or.inr ⟨Nat.add_right_cancel c1, c2⟩
+            · exact Or.inl (𝒹 c)
+            · exact Or.inr ⟨𝒾 c1, c2⟩
           rw [h1] at h; cases h
       · rw [ordExp_lt_iff] at h ⊢
         rcases h with c | ⟨c1, c2⟩
-        · exact Or.inl (Nat.add_lt_add_right c 1)
+        · exact Or.inl (𝒿 c 1)
         · exact Or.inr ⟨congrArg (· + 1) c1, c2⟩
     have he2 : OrdExp.lt ⟨t₂.exp.hi + 1, t₂.exp.lo⟩ ⟨t₁.exp.hi + 1, t₁.exp.lo⟩ =
         OrdExp.lt t₂.exp t₁.exp := by
@@ -1987,18 +1991,18 @@ private theorem shiftTerms_lt_iff : ∀ l₁ l₂,
           have h1 : OrdExp.lt t₂.exp t₁.exp = true := by
             rw [ordExp_lt_iff]
             rcases h' with c | ⟨c1, c2⟩
-            · exact Or.inl (Nat.lt_of_add_lt_add_right c)
-            · exact Or.inr ⟨Nat.add_right_cancel c1, c2⟩
+            · exact Or.inl (𝒹 c)
+            · exact Or.inr ⟨𝒾 c1, c2⟩
           rw [h1] at h; cases h
       · rw [ordExp_lt_iff] at h ⊢
         rcases h with c | ⟨c1, c2⟩
-        · exact Or.inl (Nat.add_lt_add_right c 1)
+        · exact Or.inl (𝒿 c 1)
         · exact Or.inr ⟨congrArg (· + 1) c1, c2⟩
     simp only [he1, he2]
     cases OrdExp.lt t₁.exp t₂.exp
-    · simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp only [𝒜, ↓reduceIte]
       cases OrdExp.lt t₂.exp t₁.exp
-      · simp only [Bool.false_eq_true, ↓reduceIte]
+      · simp only [𝒜, ↓reduceIte]
         by_cases hc1 : t₁.coeff < t₂.coeff
         · simp only [hc1, ↓reduceIte]
         · simp only [hc1, ↓reduceIte]
@@ -2023,9 +2027,9 @@ private theorem unshiftTerms_valid : ∀ l, IsCNF l → (∀ t ∈ l, 0 < t.exp.
   | [], _, _ => trivial
   | [_], h, _ => h
   | t₁ :: t₂ :: r, ⟨hc, hlt, hr⟩, hhi => by
-    refine ⟨hc, ?_, unshiftTerms_valid (t₂ :: r) hr (fun s hs => hhi s (List.mem_cons_of_mem t₁ hs))⟩
-    have h1 := hhi t₁ (List.mem_cons_self ..)
-    have h2 := hhi t₂ (List.mem_cons_of_mem t₁ (List.mem_cons_self ..))
+    refine ⟨hc, ?_, unshiftTerms_valid (t₂ :: r) hr (fun s hs => hhi s (𝒞 t₁ hs))⟩
+    have h1 := hhi t₁ (𝒝 ..)
+    have h2 := hhi t₂ (𝒞 t₁ (𝒝 ..))
     rw [ordExp_lt_iff] at hlt ⊢
     simp only at *
     rcases hlt with c | ⟨c1, c2⟩
@@ -2036,7 +2040,7 @@ private theorem shift_unshift : ∀ l, (∀ t ∈ l, 0 < t.exp.hi) →
     shiftTerms (unshiftTerms l) = l
   | [], _ => rfl
   | t :: r, hhi => by
-    have ht := hhi t (List.mem_cons_self ..)
+    have ht := hhi t (𝒝 ..)
     unfold unshiftTerms shiftTerms
     have h1 : (⟨⟨t.exp.hi - 1 + 1, t.exp.lo⟩, t.coeff⟩ : OrdTerm) = t := by
       cases t with | mk e c =>
@@ -2044,7 +2048,7 @@ private theorem shift_unshift : ∀ l, (∀ t ∈ l, 0 < t.exp.hi) →
       simp only at ht ⊢
       have : hi - 1 + 1 = hi := by omega
       rw [this]
-    rw [h1, shift_unshift r (fun s hs => hhi s (List.mem_cons_of_mem t hs))]
+    rw [h1, shift_unshift r (fun s hs => hhi s (𝒞 t hs))]
 
 private def hiPrefix : List OrdTerm → List OrdTerm
   | [] => []
@@ -2055,16 +2059,16 @@ private theorem hiPrefix_valid : ∀ l, IsCNF l → IsCNF (hiPrefix l)
   | [t], h => by
     unfold hiPrefix
     cases h0 : (t.exp.hi == 0)
-    · simp only [Bool.false_eq_true, ↓reduceIte]; exact h
+    · simp only [𝒜, ↓reduceIte]; exact h
     · simp only [↓reduceIte]; trivial
   | t₁ :: t₂ :: r, ⟨hc, hlt, hr⟩ => by
     unfold hiPrefix
     cases h1 : (t₁.exp.hi == 0)
-    · simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp only [𝒜, ↓reduceIte]
       have ih := hiPrefix_valid (t₂ :: r) hr
       unfold hiPrefix at ih ⊢
       cases h2 : (t₂.exp.hi == 0)
-      · simp only [h2, Bool.false_eq_true, ↓reduceIte] at ih ⊢
+      · simp only [h2, 𝒜, ↓reduceIte] at ih ⊢
         exact ⟨hc, hlt, ih⟩
       · simp only [↓reduceIte]; exact hc
     · simp only [↓reduceIte]; trivial
@@ -2074,10 +2078,10 @@ private theorem hiPrefix_all_pos : ∀ l, ∀ t ∈ hiPrefix l, 0 < t.exp.hi
   | a :: r, t, ht => by
     unfold hiPrefix at ht
     cases ha : (a.exp.hi == 0)
-    · rw [ha] at ht; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons] at ht
+    · rw [ha] at ht; simp only [𝒜, ↓reduceIte, 𝒠] at ht
       rcases ht with rfl | ht
       · have hne : t.exp.hi ≠ 0 := by intro h0; rw [h0] at ha; cases ha
-        exact Nat.pos_of_ne_zero hne
+        exact 𝒵 hne
       · exact hiPrefix_all_pos r t ht
     · rw [ha] at ht; simp only [↓reduceIte] at ht; cases ht
 
@@ -2085,9 +2089,9 @@ private theorem shiftTerms_all_pos : ∀ l, ∀ t ∈ shiftTerms l, 0 < t.exp.hi
   | [], _, h => by cases h
   | a :: r, t, ht => by
     unfold shiftTerms at ht
-    simp only [List.mem_cons] at ht
+    simp only [𝒠] at ht
     rcases ht with rfl | ht
-    · exact Nat.succ_pos _
+    · exact 𝒭 _
     · exact shiftTerms_all_pos r t ht
 
 private theorem termsLt_hiPrefix_imp : ∀ l₁ l₂,
@@ -2098,7 +2102,7 @@ private theorem termsLt_hiPrefix_imp : ∀ l₁ l₂,
   | l₁, a :: r, h1, hlt1, hlt2 => by
     unfold hiPrefix at hlt1
     cases ha : (a.exp.hi == 0)
-    · rw [ha] at hlt1; simp only [Bool.false_eq_true, ↓reduceIte] at hlt1
+    · rw [ha] at hlt1; simp only [𝒜, ↓reduceIte] at hlt1
       cases l₁ with
       | nil => cases hlt1
       | cons b r₁ =>
@@ -2106,19 +2110,19 @@ private theorem termsLt_hiPrefix_imp : ∀ l₁ l₂,
         rcases ordExp_trichotomy a.exp b.exp with hab | hab | hab
         · rw [ordExp_lt_asym hab, hab] at hlt2; simp at hlt2
         · rw [hab, ordExp_lt_irrefl] at hlt1 hlt2
-          simp only [Bool.false_eq_true, ↓reduceIte] at hlt1 hlt2
-          rcases Nat.lt_trichotomy a.coeff b.coeff with hc | hc | hc
-          · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt2
-          · rw [hc] at hlt1 hlt2; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt1 hlt2
-            exact termsLt_hiPrefix_imp r₁ r (fun s hs => h1 s (List.mem_cons_of_mem b hs)) hlt1 hlt2
-          · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt1
+          simp only [𝒜, ↓reduceIte] at hlt1 hlt2
+          rcases 𝒦 a.coeff b.coeff with hc | hc | hc
+          · simp [𝒧.2 (𝒨 hc), hc] at hlt2
+          · rw [hc] at hlt1 hlt2; simp only [𝒢, ↓reduceIte] at hlt1 hlt2
+            exact termsLt_hiPrefix_imp r₁ r (fun s hs => h1 s (𝒞 b hs)) hlt1 hlt2
+          · simp [𝒧.2 (𝒨 hc), hc] at hlt1
         · rw [ordExp_lt_asym hab, hab] at hlt1; simp at hlt1
     · rw [ha] at hlt1; simp only [↓reduceIte] at hlt1
       cases l₁ with
       | nil => cases hlt1
       | cons b r₁ =>
         have ha0 : a.exp.hi = 0 := beq_iff_eq.1 ha
-        have hb0 : 0 < b.exp.hi := h1 b (List.mem_cons_self ..)
+        have hb0 : 0 < b.exp.hi := h1 b (𝒝 ..)
         have hab : OrdExp.lt a.exp b.exp = true := (ordExp_lt_iff _ _).2 (Or.inl (ha0 ▸ hb0))
         unfold termsLt at hlt2
         rw [ordExp_lt_asym hab, hab] at hlt2; simp at hlt2
@@ -2129,11 +2133,11 @@ private theorem hiPrefix_lt_of_has_zero : ∀ l, (∃ t ∈ l, t.exp.hi = 0) →
   | a :: r, hex => by
     unfold hiPrefix
     cases ha : (a.exp.hi == 0)
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      unfold termsLt; rw [ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+    · simp only [𝒜, ↓reduceIte]
+      unfold termsLt; rw [ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte, 𝒢]
       apply hiPrefix_lt_of_has_zero r
       rcases hex with ⟨s, hs, hs0⟩
-      simp only [List.mem_cons] at hs
+      simp only [𝒠] at hs
       rcases hs with rfl | hs
       · rw [hs0] at ha; cases ha
       · exact ⟨s, hs, hs0⟩
@@ -2144,7 +2148,7 @@ private theorem hiPrefix_le : ∀ l, termsLt (hiPrefix l) l = true ∨ hiPrefix 
   | a :: r => by
     unfold hiPrefix
     cases ha : (a.exp.hi == 0)
-    · simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp only [𝒜, ↓reduceIte]
       rcases hiPrefix_le r with h | h
       · exact Or.inl (by unfold termsLt; rw [ordExp_lt_irrefl]; simp [h])
       · exact Or.inr (congrArg (a :: ·) h)
@@ -2165,7 +2169,7 @@ private theorem ordAdd_lt_mulOmegaOmega {a b θ : Ord} {d : Nat}
     have hlt := (lt_omegaPow_iff d b).1 hb t ht
     rw [ordExp_lt_iff] at hlt
     rcases hlt with c | ⟨c1, _⟩
-    · exact False.elim (Nat.not_lt_zero _ c)
+    · exact False.elim (𝒪 _ c)
     · exact c1
   have aux : ∀ l₁ l₂ l₃,
       (∀ t ∈ l₂, t.exp.hi = 0) →
@@ -2183,8 +2187,8 @@ private theorem ordAdd_lt_mulOmegaOmega {a b θ : Ord} {d : Nat}
         | nil => rfl
         | cons t₂ r₂ =>
           unfold termsAdd termsLt
-          have ht2 : t₂.exp.hi = 0 := h2 t₂ (List.mem_cons_self ..)
-          have ht3 : 0 < t₃.exp.hi := h3 t₃ (List.mem_cons_self ..)
+          have ht2 : t₂.exp.hi = 0 := h2 t₂ (𝒝 ..)
+          have ht3 : 0 < t₃.exp.hi := h3 t₃ (𝒝 ..)
           have hlt23 : OrdExp.lt t₂.exp t₃.exp = true := (ordExp_lt_iff _ _).2 (Or.inl (ht2 ▸ ht3))
           rw [hlt23]; rfl
     | cons t₁ r₁ ih =>
@@ -2195,25 +2199,25 @@ private theorem ordAdd_lt_mulOmegaOmega {a b θ : Ord} {d : Nat}
         cases l₂ with
         | nil => rw [termsAdd_nil_right]; exact hlt
         | cons t₂ r₂ =>
-          have ht2 : t₂.exp.hi = 0 := h2 t₂ (List.mem_cons_self ..)
-          have ht3 : 0 < t₃.exp.hi := h3 t₃ (List.mem_cons_self ..)
+          have ht2 : t₂.exp.hi = 0 := h2 t₂ (𝒝 ..)
+          have ht3 : 0 < t₃.exp.hi := h3 t₃ (𝒝 ..)
           have hlt23 : OrdExp.lt t₂.exp t₃.exp = true := (ordExp_lt_iff _ _).2 (Or.inl (ht2 ▸ ht3))
           unfold termsAdd
           rcases ordExp_trichotomy t₁.exp t₂.exp with h12 | h12 | h12
           · rw [h12]; simp only [↓reduceIte]; unfold termsLt; rw [hlt23]; rfl
-          · rw [h12, ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte]
+          · rw [h12, ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte]
             unfold termsLt; rw [hlt23]; rfl
-          · rw [ordExp_lt_asym h12, h12]; simp only [Bool.false_eq_true, ↓reduceIte]
+          · rw [ordExp_lt_asym h12, h12]; simp only [𝒜, ↓reduceIte]
             unfold termsLt at hlt ⊢
             rcases ordExp_trichotomy t₁.exp t₃.exp with h13 | h13 | h13
             · rw [h13]; rfl
             · rw [h13, ordExp_lt_irrefl] at hlt ⊢
-              simp only [Bool.false_eq_true, ↓reduceIte] at hlt ⊢
-              rcases Nat.lt_trichotomy t₁.coeff t₃.coeff with hc | hc | hc
+              simp only [𝒜, ↓reduceIte] at hlt ⊢
+              rcases 𝒦 t₁.coeff t₃.coeff with hc | hc | hc
               · simp [hc]
-              · rw [hc] at hlt ⊢; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt ⊢
-                exact ih r₃ (fun s hs => h3 s (List.mem_cons_of_mem t₃ hs)) hlt
-              · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt
+              · rw [hc] at hlt ⊢; simp only [𝒢, ↓reduceIte] at hlt ⊢
+                exact ih r₃ (fun s hs => h3 s (𝒞 t₃ hs)) hlt
+              · simp [𝒧.2 (𝒨 hc), hc] at hlt
             · rw [ordExp_lt_asym h13, h13] at hlt; simp at hlt
   exact aux a.terms b.terms (Ord.mulOmegaOmega θ).terms hb_hi0
     (shiftTerms_all_pos θ.terms) ha
@@ -2250,13 +2254,13 @@ private def mulOmegaOmegaEnum : NormalEnum where
             | nil => rfl
             | cons a r ih =>
               unfold hiPrefix
-              have ha : a.exp.hi ≠ 0 := Nat.ne_of_gt (hl a (List.mem_cons_self ..))
+              have ha : a.exp.hi ≠ 0 := Nat.ne_of_gt (hl a (𝒝 ..))
               have hb : (a.exp.hi == 0) = false := by
                 cases h0 : (a.exp.hi == 0) with
                 | false => rfl
                 | true => exact False.elim (ha (beq_iff_eq.1 h0))
-              rw [hb]; simp only [Bool.false_eq_true, ↓reduceIte]
-              exact congrArg (a :: ·) (ih (fun s hs => hl s (List.mem_cons_of_mem a hs)))
+              rw [hb]; simp only [𝒜, ↓reduceIte]
+              exact congrArg (a :: ·) (ih (fun s hs => hl s (𝒞 a hs)))
           exact aux γ.terms hall
         have hp_eq_γ : p = γ := ord_ext hpeq
         rw [hp_eq_γ, h] at hlt_p_ξ
@@ -2276,7 +2280,7 @@ private def mulOmegaOmegaEnum : NormalEnum where
         rcases hβcof p hp_lt with ⟨x, hpx, hxβ, ⟨ξ, _, _, rfl⟩⟩
         exact termsLt_hiPrefix_imp (Ord.mulOmegaOmega ξ).terms β.terms
           (shiftTerms_all_pos ξ.terms) hpx hxβ
-      · exact Nat.pos_of_ne_zero h0
+      · exact 𝒵 h0
     let η : Ord := ⟨unshiftTerms β.terms, unshiftTerms_valid β.terms β.valid hall⟩
     have hηeq : Ord.mulOmegaOmega η = β := ord_ext (shift_unshift β.terms hall)
     have hηpos : Ord.zero.lt η := by
@@ -2324,10 +2328,10 @@ private theorem envEquiv_mono {d₁ d₂ k : Nat} (hd : d₁ ≤ d₂) {env₁ e
 
 private theorem envEquiv_of_le_k {d k₁ k₂ : Nat} (hk : k₁ ≤ k₂) {env₁ env₂ : Nat → Ord}
     (h : EnvEquiv d k₂ env₁ env₂) : EnvEquiv d k₁ env₁ env₂ :=
-  ⟨fun i hi j hj => h.1 i (Nat.lt_of_lt_of_le hi hk) j (Nat.lt_of_lt_of_le hj hk),
-   fun i hi j hj => h.2.1 i (Nat.lt_of_lt_of_le hi hk) j (Nat.lt_of_lt_of_le hj hk),
-   fun i hi => h.2.2.1 i (Nat.lt_of_lt_of_le hi hk),
-   fun i hi j hj hlt => h.2.2.2 i (Nat.lt_of_lt_of_le hi hk) j (Nat.lt_of_lt_of_le hj hk) hlt⟩
+  ⟨fun i hi j hj => h.1 i (𝒡 hi hk) j (𝒡 hj hk),
+   fun i hi j hj => h.2.1 i (𝒡 hi hk) j (𝒡 hj hk),
+   fun i hi => h.2.2.1 i (𝒡 hi hk),
+   fun i hi j hj hlt => h.2.2.2 i (𝒡 hi hk) j (𝒡 hj hk) hlt⟩
 
 /-- Constructive search for the tightest lower and upper neighbors of `x` among
     `{env i | i < k}`, or an exact match. -/
@@ -2339,76 +2343,76 @@ private theorem find_neighbors (env : Nat → Ord) (x : Ord) :
         (∃ lo, lo < k ∧ (env lo).lt x ∧ ∀ i, i < k → (env i).lt x → Ord.le (env i) (env lo))) ∧
        ((∀ i, i < k → (env i).lt x) ∨
         (∃ hi, hi < k ∧ x.lt (env hi) ∧ ∀ i, i < k → x.lt (env i) → Ord.le (env hi) (env i))))
-  | 0 => Or.inr ⟨fun _ h => False.elim (Nat.not_lt_zero _ h),
-                 Or.inl (fun _ h => False.elim (Nat.not_lt_zero _ h)),
-                 Or.inl (fun _ h => False.elim (Nat.not_lt_zero _ h))⟩
+  | 0 => Or.inr ⟨fun _ h => False.elim (𝒪 _ h),
+                 Or.inl (fun _ h => False.elim (𝒪 _ h)),
+                 Or.inl (fun _ h => False.elim (𝒪 _ h))⟩
   | k + 1 => by
     rcases find_neighbors env x k with ⟨i, hi, heq⟩ | ⟨hne, hlo, hhi⟩
-    · exact Or.inl ⟨i, Nat.lt_succ_of_lt hi, heq⟩
+    · exact Or.inl ⟨i, 𝒲 hi, heq⟩
     · rcases ord_trichotomy (env k) x with hlt | heq | hgt
       · -- env k < x
         refine Or.inr ⟨fun i hi => ?_, ?_, ?_⟩
-        · rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+        · rcases 𝒣.1 hi with hi' | rfl
           · exact hne i hi'
           · exact fun h => ord_lt_irrefl x (h ▸ hlt)
         · rcases hlo with hall | ⟨lo, hlo_lt, hlo_x, hlo_max⟩
-          · refine Or.inr ⟨k, Nat.lt_succ_self k, hlt, fun i hi hix => ?_⟩
-            rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+          · refine Or.inr ⟨k, 𝒤 k, hlt, fun i hi hix => ?_⟩
+            rcases 𝒣.1 hi with hi' | rfl
             · exact False.elim (ord_lt_asym hix (hall i hi'))
             · exact ord_le_refl _
           · rcases ord_trichotomy (env lo) (env k) with hlk | hlk | hlk
-            · refine Or.inr ⟨k, Nat.lt_succ_self k, hlt, fun i hi hix => ?_⟩
-              rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            · refine Or.inr ⟨k, 𝒤 k, hlt, fun i hi hix => ?_⟩
+              rcases 𝒣.1 hi with hi' | rfl
               · exact ord_le_trans (hlo_max i hi' hix) (Or.inl hlk)
               · exact ord_le_refl _
-            · refine Or.inr ⟨lo, Nat.lt_succ_of_lt hlo_lt, hlo_x, fun i hi hix => ?_⟩
-              rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            · refine Or.inr ⟨lo, 𝒲 hlo_lt, hlo_x, fun i hi hix => ?_⟩
+              rcases 𝒣.1 hi with hi' | rfl
               · exact hlo_max i hi' hix
               · exact Or.inr hlk.symm
-            · refine Or.inr ⟨lo, Nat.lt_succ_of_lt hlo_lt, hlo_x, fun i hi hix => ?_⟩
-              rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            · refine Or.inr ⟨lo, 𝒲 hlo_lt, hlo_x, fun i hi hix => ?_⟩
+              rcases 𝒣.1 hi with hi' | rfl
               · exact hlo_max i hi' hix
               · exact Or.inl hlk
         · rcases hhi with hall | ⟨hi_idx, hhi_lt, hhi_x, hhi_min⟩
           · refine Or.inl (fun i hi => ?_)
-            rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            rcases 𝒣.1 hi with hi' | rfl
             · exact hall i hi'
             · exact hlt
-          · refine Or.inr ⟨hi_idx, Nat.lt_succ_of_lt hhi_lt, hhi_x, fun i hi hxi => ?_⟩
-            rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+          · refine Or.inr ⟨hi_idx, 𝒲 hhi_lt, hhi_x, fun i hi hxi => ?_⟩
+            rcases 𝒣.1 hi with hi' | rfl
             · exact hhi_min i hi' hxi
             · exact False.elim (ord_lt_asym hlt hxi)
-      · exact Or.inl ⟨k, Nat.lt_succ_self k, heq⟩
+      · exact Or.inl ⟨k, 𝒤 k, heq⟩
       · -- x < env k
         refine Or.inr ⟨fun i hi => ?_, ?_, ?_⟩
-        · rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+        · rcases 𝒣.1 hi with hi' | rfl
           · exact hne i hi'
           · exact fun h => ord_lt_irrefl x (h ▸ hgt)
         · rcases hlo with hall | ⟨lo, hlo_lt, hlo_x, hlo_max⟩
           · refine Or.inl (fun i hi => ?_)
-            rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            rcases 𝒣.1 hi with hi' | rfl
             · exact hall i hi'
             · exact hgt
-          · refine Or.inr ⟨lo, Nat.lt_succ_of_lt hlo_lt, hlo_x, fun i hi hix => ?_⟩
-            rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+          · refine Or.inr ⟨lo, 𝒲 hlo_lt, hlo_x, fun i hi hix => ?_⟩
+            rcases 𝒣.1 hi with hi' | rfl
             · exact hlo_max i hi' hix
             · exact False.elim (ord_lt_asym hix hgt)
         · rcases hhi with hall | ⟨hi_idx, hhi_lt, hhi_x, hhi_min⟩
-          · refine Or.inr ⟨k, Nat.lt_succ_self k, hgt, fun i hi hxi => ?_⟩
-            rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+          · refine Or.inr ⟨k, 𝒤 k, hgt, fun i hi hxi => ?_⟩
+            rcases 𝒣.1 hi with hi' | rfl
             · exact False.elim (ord_lt_asym (hall i hi') hxi)
             · exact ord_le_refl _
           · rcases ord_trichotomy (env k) (env hi_idx) with hkh | hkh | hkh
-            · refine Or.inr ⟨k, Nat.lt_succ_self k, hgt, fun i hi hxi => ?_⟩
-              rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            · refine Or.inr ⟨k, 𝒤 k, hgt, fun i hi hxi => ?_⟩
+              rcases 𝒣.1 hi with hi' | rfl
               · exact ord_le_trans (Or.inl hkh) (hhi_min i hi' hxi)
               · exact ord_le_refl _
-            · refine Or.inr ⟨hi_idx, Nat.lt_succ_of_lt hhi_lt, hhi_x, fun i hi hxi => ?_⟩
-              rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            · refine Or.inr ⟨hi_idx, 𝒲 hhi_lt, hhi_x, fun i hi hxi => ?_⟩
+              rcases 𝒣.1 hi with hi' | rfl
               · exact hhi_min i hi' hxi
               · exact Or.inr hkh.symm
-            · refine Or.inr ⟨hi_idx, Nat.lt_succ_of_lt hhi_lt, hhi_x, fun i hi hxi => ?_⟩
-              rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi' | rfl
+            · refine Or.inr ⟨hi_idx, 𝒲 hhi_lt, hhi_x, fun i hi hxi => ?_⟩
+              rcases 𝒣.1 hi with hi' | rfl
               · exact hhi_min i hi' hxi
               · exact Or.inl hkh
 
@@ -2431,37 +2435,37 @@ private theorem envEquiv_cons {d k : Nat} {env₁ env₂ : Nat → Ord} {x y : O
     | zero =>
       cases j with
       | zero => exact ⟨fun _ => rfl, fun _ => rfl⟩
-      | succ j' => exact heq_i j' (Nat.lt_of_succ_lt_succ hj)
+      | succ j' => exact heq_i j' (𝒥 hj)
     | succ i' =>
       cases j with
       | zero =>
         simp only [consEnv, eq_comm]
-        exact heq_i i' (Nat.lt_of_succ_lt_succ hi)
-      | succ j' => exact h.1 i' (Nat.lt_of_succ_lt_succ hi) j' (Nat.lt_of_succ_lt_succ hj)
+        exact heq_i i' (𝒥 hi)
+      | succ j' => exact h.1 i' (𝒥 hi) j' (𝒥 hj)
   · intro i hi j hj
     cases i with
     | zero =>
       cases j with
       | zero => exact ⟨fun h1 => False.elim (ord_lt_irrefl x h1), fun h1 => False.elim (ord_lt_irrefl y h1)⟩
-      | succ j' => exact hlt_i j' (Nat.lt_of_succ_lt_succ hj)
+      | succ j' => exact hlt_i j' (𝒥 hj)
     | succ i' =>
       cases j with
-      | zero => exact hgt_i i' (Nat.lt_of_succ_lt_succ hi)
-      | succ j' => exact h.2.1 i' (Nat.lt_of_succ_lt_succ hi) j' (Nat.lt_of_succ_lt_succ hj)
+      | zero => exact hgt_i i' (𝒥 hi)
+      | succ j' => exact h.2.1 i' (𝒥 hi) j' (𝒥 hj)
   · intro i hi
     cases i with
     | zero => exact heq_xy
-    | succ i' => exact h.2.2.1 i' (Nat.lt_of_succ_lt_succ hi)
+    | succ i' => exact h.2.2.1 i' (𝒥 hi)
   · intro i hi j hj hlt
     cases i with
     | zero =>
       cases j with
       | zero => exact False.elim (ord_lt_irrefl x hlt)
-      | succ j' => exact hsub_hi j' (Nat.lt_of_succ_lt_succ hj) hlt
+      | succ j' => exact hsub_hi j' (𝒥 hj) hlt
     | succ i' =>
       cases j with
-      | zero => exact hsub_lo i' (Nat.lt_of_succ_lt_succ hi) hlt
-      | succ j' => exact h.2.2.2 i' (Nat.lt_of_succ_lt_succ hi) j' (Nat.lt_of_succ_lt_succ hj) hlt
+      | zero => exact hsub_lo i' (𝒥 hi) hlt
+      | succ j' => exact h.2.2.2 i' (𝒥 hi) j' (𝒥 hj) hlt
 
 private theorem ordSub_triangle {a b c : Ord} (hab : Ord.le a b) (hbc : Ord.le b c) :
     ordSub c a = ordAdd (ordSub b a) (ordSub c b) := by
@@ -2473,7 +2477,7 @@ private theorem envEquiv_bEx_step {d k : Nat} {env₁ env₂ : Nat → Ord}
     (h : EnvEquiv (d + 1) k env₁ env₂) {b : Nat} (hb : b < k)
     {x : Ord} (hxb : x.lt (env₁ b)) :
     ∃ y : Ord, y.lt (env₂ b) ∧ EnvEquiv d (k + 1) (consEnv x env₁) (consEnv y env₂) := by
-  have hd : EnvEquiv d k env₁ env₂ := envEquiv_mono (Nat.le_succ d) h
+  have hd : EnvEquiv d k env₁ env₂ := envEquiv_mono (𝒩 d) h
   rcases find_neighbors env₁ x k with ⟨i₀, hi₀, heq₀⟩ | ⟨hne, hlo, hhi⟩
   · -- x = env₁ i₀: pick y = env₂ i₀
     refine ⟨env₂ i₀, (h.2.1 i₀ hi₀ b hb).1 (heq₀ ▸ hxb), ?_⟩
@@ -2674,23 +2678,23 @@ private theorem satD0_of_envEquiv (α : Ord) :
       EnvEquiv (d0Depth φ) k env₁ env₂ →
       (satD0 ordHierarchy α φ env₁ ↔ satD0 ordHierarchy α φ env₂)
   | .eq i j, k, env₁, env₂, hk, heq =>
-      heq.1 i (Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.lt_succ_self i) (Nat.le_max_left ..)) hk)
-            j (Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.lt_succ_self j) (Nat.le_max_right ..)) hk)
+      heq.1 i (𝒡 (𝒡 (𝒤 i) (𝒱 ..)) hk)
+            j (𝒡 (𝒡 (𝒤 j) (𝒰 ..)) hk)
   | .mem i j, k, env₁, env₂, hk, heq =>
-      heq.2.1 i (Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.lt_succ_self i) (Nat.le_max_left ..)) hk)
-              j (Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.lt_succ_self j) (Nat.le_max_right ..)) hk)
+      heq.2.1 i (𝒡 (𝒡 (𝒤 i) (𝒱 ..)) hk)
+              j (𝒡 (𝒡 (𝒤 j) (𝒰 ..)) hk)
   | .not φ, k, env₁, env₂, hk, heq =>
       not_congr (satD0_of_envEquiv α φ k env₁ env₂ hk heq)
   | .and φ ψ, k, env₁, env₂, hk, heq =>
       and_congr
-        (satD0_of_envEquiv α φ k env₁ env₂ (Nat.le_trans (Nat.le_max_left ..) hk)
-          (envEquiv_mono (Nat.le_max_left ..) heq))
-        (satD0_of_envEquiv α ψ k env₁ env₂ (Nat.le_trans (Nat.le_max_right ..) hk)
-          (envEquiv_mono (Nat.le_max_right ..) heq))
+        (satD0_of_envEquiv α φ k env₁ env₂ (𝒶 (𝒱 ..) hk)
+          (envEquiv_mono (𝒱 ..) heq))
+        (satD0_of_envEquiv α ψ k env₁ env₂ (𝒶 (𝒰 ..) hk)
+          (envEquiv_mono (𝒰 ..) heq))
   | .bEx b body, k, env₁, env₂, hk, heq => by
-      have hb : b < k := Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (Nat.lt_succ_self b) (Nat.le_max_left ..)) hk
+      have hb : b < k := 𝒡 (𝒡 (𝒤 b) (𝒱 ..)) hk
       have hbody : body.fvBound ≤ k + 1 := by
-        have h1 : body.fvBound - 1 ≤ k := Nat.le_trans (Nat.le_max_right ..) hk
+        have h1 : body.fvBound - 1 ≤ k := 𝒶 (𝒰 ..) hk
         omega
       constructor
       · rintro ⟨x, hxb, hsat⟩
@@ -2709,7 +2713,7 @@ private theorem envEquiv_extend_witness {d k : Nat} {ξ : Ord} (hξpos : Ord.zer
     (w : Ord) :
     ∃ w' : Ord, w'.lt (Ord.mulOmegaOmega ξ) ∧
       EnvEquiv d (k + 1) (consEnv w' env₁) (consEnv w env₂) := by
-  have hd : EnvEquiv d k env₁ env₂ := envEquiv_mono (Nat.le_succ d) h
+  have hd : EnvEquiv d k env₁ env₂ := envEquiv_mono (𝒩 d) h
   rcases find_neighbors env₂ w k with ⟨i₀, hi₀, heq₀⟩ | ⟨hne, hlo, hhi⟩
   · -- w = env₂ i₀: pick w' = env₁ i₀
     refine ⟨env₁ i₀, hp₁ i₀ hi₀, ?_⟩
@@ -2729,10 +2733,10 @@ private theorem envEquiv_extend_witness {d k : Nat} {ξ : Ord} (hξpos : Ord.zer
         have hw'_lt_pow : w'.lt (Ord.omegaPow (d + 1)) := by
           dsimp only [w']
           cases hcmp : termsLt w.terms (Ord.omegaPow d).terms
-          · simp only [Bool.false_eq_true, ↓reduceIte]
-            exact ordAdd_lt_omegaPow (omegaPow_lt_omegaPow (Nat.lt_succ_self d))
-              (ord_lt_omegaPow_mono (Nat.le_succ d) (ordModPow_lt d w))
-          · simp only [↓reduceIte]; exact ord_lt_omegaPow_mono (Nat.le_succ d) hcmp
+          · simp only [𝒜, ↓reduceIte]
+            exact ordAdd_lt_omegaPow (omegaPow_lt_omegaPow (𝒤 d))
+              (ord_lt_omegaPow_mono (𝒩 d) (ordModPow_lt d w))
+          · simp only [↓reduceIte]; exact ord_lt_omegaPow_mono (𝒩 d) hcmp
         have hw'_lt : w'.lt (Ord.mulOmegaOmega ξ) := by
           have h0 : Ord.zero.lt (Ord.mulOmegaOmega ξ) := mulOmegaOmega_strictMono hξpos
           have := ordAdd_lt_mulOmegaOmega h0 hw'_lt_pow
@@ -2740,7 +2744,7 @@ private theorem envEquiv_extend_witness {d k : Nat} {ξ : Ord} (hξpos : Ord.zer
         have hw'_eq : ordEquiv d w' w := by
           dsimp only [w']
           cases hcmp : termsLt w.terms (Ord.omegaPow d).terms
-          · simp only [Bool.false_eq_true, ↓reduceIte]
+          · simp only [𝒜, ↓reduceIte]
             have hw_ge : ¬ w.lt (Ord.omegaPow d) := fun hl => by unfold Ord.lt at hl; rw [hl] at hcmp; cases hcmp
             have hw'_ge : ¬ (ordAdd (Ord.omegaPow d) (ordModPow d w)).lt (Ord.omegaPow d) :=
               ordAdd_ge_omegaPow_left (ord_lt_irrefl _) _
@@ -2769,20 +2773,20 @@ private theorem envEquiv_extend_witness {d k : Nat} {ξ : Ord} (hξpos : Ord.zer
         have hΔ'pos : Ord.zero.lt Δ' := by
           dsimp only [Δ']
           cases termsLt Δ.terms (Ord.omegaPow d).terms
-          · simp only [Bool.false_eq_true, ↓reduceIte]
+          · simp only [𝒜, ↓reduceIte]
             exact ord_lt_of_lt_of_le ((ord_zero_lt_iff _).2 (by simp [Ord.omegaPow])) (ordAdd_le_left _ _)
           · simp only [↓reduceIte]; exact hΔpos
         have hΔ'_lt_pow : Δ'.lt (Ord.omegaPow (d + 1)) := by
           dsimp only [Δ']
           cases hcmp : termsLt Δ.terms (Ord.omegaPow d).terms
-          · simp only [Bool.false_eq_true, ↓reduceIte]
-            exact ordAdd_lt_omegaPow (omegaPow_lt_omegaPow (Nat.lt_succ_self d))
-              (ord_lt_omegaPow_mono (Nat.le_succ d) (ordModPow_lt d Δ))
-          · simp only [↓reduceIte]; exact ord_lt_omegaPow_mono (Nat.le_succ d) hcmp
+          · simp only [𝒜, ↓reduceIte]
+            exact ordAdd_lt_omegaPow (omegaPow_lt_omegaPow (𝒤 d))
+              (ord_lt_omegaPow_mono (𝒩 d) (ordModPow_lt d Δ))
+          · simp only [↓reduceIte]; exact ord_lt_omegaPow_mono (𝒩 d) hcmp
         have hΔ'_eq : ordEquiv d Δ' Δ := by
           dsimp only [Δ']
           cases hcmp : termsLt Δ.terms (Ord.omegaPow d).terms
-          · simp only [Bool.false_eq_true, ↓reduceIte]
+          · simp only [𝒜, ↓reduceIte]
             have hge : ¬ Δ.lt (Ord.omegaPow d) := fun hl => by unfold Ord.lt at hl; rw [hl] at hcmp; cases hcmp
             have hge' : ¬ (ordAdd (Ord.omegaPow d) (ordModPow d Δ)).lt (Ord.omegaPow d) :=
               ordAdd_ge_omegaPow_left (ord_lt_irrefl _) _
@@ -2870,7 +2874,7 @@ private theorem satExBlock_mulOmegaOmega_down {ξ θ : Ord} (hξpos : Ord.zero.l
       exact (hindep φ env₁).1 h1
   | m + 1, r, env₁, env₂, hfv, hp₁, heq, ⟨w, _, hsat⟩ => by
       have heq_step : EnvEquiv ((d0Depth φ + m) + 1) r env₁ env₂ := by
-        simpa [Nat.add_assoc] using heq
+        simpa [𝓆] using heq
       rcases envEquiv_extend_witness hξpos heq_step hp₁ w with ⟨w', hw'lt, heq'⟩
       have hp₁' : ParamsIn (fun x => x.lt (Ord.mulOmegaOmega ξ)) (r + 1) (consEnv w' env₁) :=
         paramsIn_consEnv hw'lt (by simpa using hp₁)
@@ -2888,7 +2892,7 @@ private theorem satExBlock_upward (H : CumHierarchy) {β α : Ord} (hβα : Ord.
   | m + 1, env, hp, ⟨w, hwβ, hsat⟩ => by
       have hp' : ParamsIn (H.dom β) (φ.fvBound - m) (consEnv w env) := by
         apply paramsIn_consEnv hwβ
-        simpa [Nat.sub_sub] using hp
+        simpa [𝒼] using hp
       exact ⟨w, H.mono hβα hwβ, satExBlock_upward H hβα φ m (consEnv w env) hp' hsat⟩
 
 private theorem mulOmegaOmega_sigma1Elem {ξ θ : Ord} (hξpos : Ord.zero.lt ξ) (hξθ : ξ.lt θ) :
@@ -2912,7 +2916,7 @@ private theorem allGeExp_iff (e : OrdExp) : ∀ l,
     allGeExp e l = true ↔ ∀ t ∈ l, OrdExp.lt t.exp e = false
   | [] => by simp [allGeExp]
   | t :: r => by
-      simp only [allGeExp, Bool.and_eq_true, Bool.not_eq_true', List.mem_cons]
+      simp only [allGeExp, 𝓁, Bool.not_eq_true', 𝒠]
       rw [allGeExp_iff e r]
       constructor
       · rintro ⟨h1, h2⟩ s (rfl | hs)
@@ -2949,10 +2953,10 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
         | cons a r ih =>
           intro h; unfold allGeExp at h
           cases ha : OrdExp.lt a.exp ⟨0, n⟩
-          · rw [ha] at h; simp only [Bool.not_false, Bool.true_and] at h
+          · rw [ha] at h; simp only [𝓄, 𝓅] at h
             rcases ih h with ⟨s, hs, hlt⟩
-            exact ⟨s, List.mem_cons_of_mem a hs, hlt⟩
-          · exact ⟨a, List.mem_cons_self .., ha⟩
+            exact ⟨s, 𝒞 a hs, hlt⟩
+          · exact ⟨a, 𝒝 .., ha⟩
       exact aux η.terms hlow
     have hδ_lt : δ.lt η := by
       unfold Ord.lt
@@ -2964,11 +2968,11 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
         | cons a r ih =>
           unfold dropLowTerms
           cases ha : OrdExp.lt a.exp ⟨0, n⟩
-          · simp only [Bool.false_eq_true, ↓reduceIte]
-            unfold termsLt; rw [ordExp_lt_irrefl]; simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
+          · simp only [𝒜, ↓reduceIte]
+            unfold termsLt; rw [ordExp_lt_irrefl]; simp only [𝒜, ↓reduceIte, 𝒢]
             apply ih
             rcases hl with ⟨s, hs, hlt_s⟩
-            simp only [List.mem_cons] at hs
+            simp only [𝒠] at hs
             rcases hs with rfl | hs
             · rw [hlt_s] at ha; cases ha
             · exact ⟨s, hs, hlt_s⟩
@@ -2986,7 +2990,7 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
         intro h1 hlt1 hlt2
         unfold dropLowTerms at hlt1
         cases ha : OrdExp.lt a.exp ⟨0, n⟩
-        · simp only [ha, Bool.false_eq_true, ↓reduceIte] at hlt1
+        · simp only [ha, 𝒜, ↓reduceIte] at hlt1
           cases l₁ with
           | nil => cases hlt1
           | cons b r₁ =>
@@ -2994,18 +2998,18 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
             rcases ordExp_trichotomy a.exp b.exp with hab | hab | hab
             · rw [ordExp_lt_asym hab, hab] at hlt2; simp at hlt2
             · rw [hab, ordExp_lt_irrefl] at hlt1 hlt2
-              simp only [Bool.false_eq_true, ↓reduceIte] at hlt1 hlt2
-              rcases Nat.lt_trichotomy a.coeff b.coeff with hc | hc | hc
-              · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt2
-              · rw [hc] at hlt1 hlt2; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt1 hlt2
-                exact ih r₁ (fun s hs => h1 s (List.mem_cons_of_mem b hs)) hlt1 hlt2
-              · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt1
+              simp only [𝒜, ↓reduceIte] at hlt1 hlt2
+              rcases 𝒦 a.coeff b.coeff with hc | hc | hc
+              · simp [𝒧.2 (𝒨 hc), hc] at hlt2
+              · rw [hc] at hlt1 hlt2; simp only [𝒢, ↓reduceIte] at hlt1 hlt2
+                exact ih r₁ (fun s hs => h1 s (𝒞 b hs)) hlt1 hlt2
+              · simp [𝒧.2 (𝒨 hc), hc] at hlt1
             · rw [ordExp_lt_asym hab, hab] at hlt1; simp at hlt1
         · simp only [ha, ↓reduceIte] at hlt1
           cases l₁ with
           | nil => cases hlt1
           | cons b r₁ =>
-            have hb := h1 b (List.mem_cons_self ..)
+            have hb := h1 b (𝒝 ..)
             have hab : OrdExp.lt a.exp b.exp = true := by
               rw [ordExp_not_lt_iff] at hb
               rcases hb with hb | hb
@@ -3031,11 +3035,11 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
         | cons a r ih =>
           intro h hge; unfold allGeExp at h
           cases ha : OrdExp.lt a.exp ⟨0, n + 1⟩
-          · rw [ha] at h; simp only [Bool.not_false, Bool.true_and] at h
-            rcases ih h (fun s hs => hge s (List.mem_cons_of_mem a hs)) with ⟨s, hs, hse⟩
-            exact ⟨s, List.mem_cons_of_mem a hs, hse⟩
-          · refine ⟨a, List.mem_cons_self .., ?_⟩
-            have hage := hge a (List.mem_cons_self ..)
+          · rw [ha] at h; simp only [𝓄, 𝓅] at h
+            rcases ih h (fun s hs => hge s (𝒞 a hs)) with ⟨s, hs, hse⟩
+            exact ⟨s, 𝒞 a hs, hse⟩
+          · refine ⟨a, 𝒝 .., ?_⟩
+            have hage := hge a (𝒝 ..)
             rw [ordExp_lt_iff] at ha
             rw [ordExp_not_lt_iff] at hage
             rcases hage with h1 | h1
@@ -3044,11 +3048,11 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
               rcases a with ⟨⟨hi, lo⟩, ac⟩
               simp only at ha h1 ⊢
               rcases ha with c1 | ⟨c1, c2⟩
-              · exact False.elim (Nat.not_lt_zero _ c1)
+              · exact False.elim (𝒪 _ c1)
               · subst c1
                 rcases h1 with c3 | ⟨_, c4⟩
-                · exact False.elim (Nat.not_lt_zero _ c3)
-                · exact False.elim (Nat.not_lt.2 (Nat.le_of_lt_succ c2) c4)
+                · exact False.elim (𝒪 _ c3)
+                · exact False.elim (𝒧.2 (𝒳 c2) c4)
       exact aux η.terms hlow1 hall_ge
     let δ : Ord := ⟨decLast ⟨0, n⟩ η.terms, decLast_valid ⟨0, n⟩ η.terms η.valid⟩
     have hδ_lt : δ.lt η := by
@@ -3063,27 +3067,27 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
           cases r with
           | nil =>
             rcases hex with ⟨s, hs, hse⟩
-            simp only [List.mem_singleton] at hs; subst hs
+            simp only [𝒯] at hs; subst hs
             unfold decLast
             simp only [hse, beq_self_eq_true, ↓reduceIte]
             by_cases hc : s.coeff > 1
             · simp only [hc, ↓reduceIte]; unfold termsLt
-              rw [hse, ordExp_lt_irrefl]; simp [Nat.sub_lt (Nat.lt_trans Nat.zero_lt_one hc) Nat.zero_lt_one]
+              rw [hse, ordExp_lt_irrefl]; simp [𝓉 (𝒴 𝒬 hc) 𝒬]
             · simp only [hc, ↓reduceIte]; rfl
           | cons b r' =>
             unfold decLast
             unfold termsLt; rw [ordExp_lt_irrefl]
-            simp only [Bool.false_eq_true, ↓reduceIte, Nat.lt_irrefl]
-            apply ih hl.2.2 _ (fun s hs => hge s (List.mem_cons_of_mem a hs))
+            simp only [𝒜, ↓reduceIte, 𝒢]
+            apply ih hl.2.2 _ (fun s hs => hge s (𝒞 a hs))
             rcases hex with ⟨s, hs, hse⟩
-            simp only [List.mem_cons] at hs
+            simp only [𝒠] at hs
             rcases hs with hEq | hs
             · subst hEq
               have hb_lt := hl.2.1
               rw [hse] at hb_lt
-              have hb_ge := hge b (List.mem_cons_of_mem s (List.mem_cons_self ..))
+              have hb_ge := hge b (𝒞 s (𝒝 ..))
               rw [hb_lt] at hb_ge; cases hb_ge
-            · exact ⟨s, List.mem_cons.2 hs, hse⟩
+            · exact ⟨s, 𝒠.2 hs, hse⟩
       exact aux η.terms η.valid hex_eq hall_ge
     refine ⟨δ, hδ_lt, fun w hδw hwη hwdiv => ?_⟩
     have imp : ∀ l₁ l₂, IsCNF l₁ → IsCNF l₂ →
@@ -3108,20 +3112,20 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
               · simp only [hc, ↓reduceIte] at hlt1; cases hlt1
               · simp only [hc, ↓reduceIte] at hlt1; cases hlt1
             | cons b r₁ =>
-              have hb_ge := h1 b (List.mem_cons_self ..)
+              have hb_ge := h1 b (𝒝 ..)
               unfold termsLt at hlt2
               rcases ordExp_trichotomy b.exp a.exp with hba | hba | hba
               · rw [ha_eq] at hba; rw [hba] at hb_ge; cases hb_ge
               · rw [hba, ordExp_lt_irrefl] at hlt2
-                simp only [Bool.false_eq_true, ↓reduceIte] at hlt2
+                simp only [𝒜, ↓reduceIte] at hlt2
                 by_cases hbc : b.coeff < a.coeff
                 · by_cases hc : a.coeff > 1
                   · simp only [hc, ↓reduceIte] at hlt1
                     unfold termsLt at hlt1
                     rw [hba, ordExp_lt_irrefl] at hlt1
-                    simp only [Bool.false_eq_true, ↓reduceIte] at hlt1
-                    have hle : b.coeff ≤ a.coeff - 1 := Nat.le_sub_one_of_lt hbc
-                    have hnot : ¬ (a.coeff - 1 < b.coeff) := Nat.not_lt.2 hle
+                    simp only [𝒜, ↓reduceIte] at hlt1
+                    have hle : b.coeff ≤ a.coeff - 1 := 𝒽 hbc
+                    have hnot : ¬ (a.coeff - 1 < b.coeff) := 𝒧.2 hle
                     simp only [hnot, ↓reduceIte] at hlt1
                     by_cases hltb : b.coeff < a.coeff - 1
                     · simp only [hltb, ↓reduceIte] at hlt1; cases hlt1
@@ -3131,18 +3135,18 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
                       | cons c r₁' =>
                         have hc_lt : OrdExp.lt c.exp ⟨0, n⟩ = true := by
                           rw [← ha_eq, ← hba]; exact hv1.2.1
-                        have hc_ge := h1 c (List.mem_cons_of_mem b (List.mem_cons_self ..))
+                        have hc_ge := h1 c (𝒞 b (𝒝 ..))
                         rw [hc_lt] at hc_ge; cases hc_ge
-                  · have ha1 : a.coeff = 1 := Nat.le_antisymm (Nat.not_lt.1 hc) hv2
+                  · have ha1 : a.coeff = 1 := 𝓃 (𝒧.1 hc) hv2
                     rw [ha1] at hbc
                     have hbpos := isCNF_head_pos hv1
-                    exact Nat.lt_irrefl 0 (Nat.lt_of_lt_of_le hbpos (Nat.le_of_lt_succ hbc))
+                    exact 𝒢 0 (𝒡 hbpos (𝒳 hbc))
                 · simp only [hbc, ↓reduceIte] at hlt2
                   by_cases habc : a.coeff < b.coeff
                   · simp only [habc, ↓reduceIte] at hlt2; cases hlt2
                   · simp only [habc, ↓reduceIte] at hlt2; cases r₁ <;> cases hlt2
               · rw [ordExp_lt_asym hba, hba] at hlt2; simp at hlt2
-          · simp only [hae, Bool.false_eq_true, ↓reduceIte] at hlt1
+          · simp only [hae, 𝒜, ↓reduceIte] at hlt1
             exact False.elim (by
               have := termsLt_trans _ _ _ hlt1 hlt2
               rw [termsLt_irrefl] at this; cases this)
@@ -3155,15 +3159,15 @@ private theorem not_dividesOmegaPow_exists_gap (n : Nat) {η : Ord}
             rcases ordExp_trichotomy a.exp c.exp with hac | hac | hac
             · rw [ordExp_lt_asym hac, hac] at hlt2; simp at hlt2
             · rw [hac, ordExp_lt_irrefl] at hlt1 hlt2
-              simp only [Bool.false_eq_true, ↓reduceIte] at hlt1 hlt2
-              rcases Nat.lt_trichotomy a.coeff c.coeff with hcc | hcc | hcc
-              · simp [Nat.not_lt.2 (Nat.le_of_lt hcc), hcc] at hlt2
-              · rw [hcc] at hlt1 hlt2; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt1 hlt2
+              simp only [𝒜, ↓reduceIte] at hlt1 hlt2
+              rcases 𝒦 a.coeff c.coeff with hcc | hcc | hcc
+              · simp [𝒧.2 (𝒨 hcc), hcc] at hlt2
+              · rw [hcc] at hlt1 hlt2; simp only [𝒢, ↓reduceIte] at hlt1 hlt2
                 exact ih r₁ (isCNF_tail hv1) hv2.2.2
-                  (fun s hs => h1 s (List.mem_cons_of_mem c hs))
-                  (fun s hs => h2 s (List.mem_cons_of_mem a hs))
+                  (fun s hs => h1 s (𝒞 c hs))
+                  (fun s hs => h2 s (𝒞 a hs))
                   hlt1 hlt2
-              · simp [Nat.not_lt.2 (Nat.le_of_lt hcc), hcc] at hlt1
+              · simp [𝒧.2 (𝒨 hcc), hcc] at hlt1
             · rw [ordExp_lt_asym hac, hac] at hlt1; simp at hlt1
     exact imp w.terms η.terms w.valid η.valid hwdiv.2 hall_ge hδw hwη
 
@@ -3224,10 +3228,10 @@ private def maxLoExp : List OrdTerm → Nat
 private theorem maxLoExp_ge : ∀ l, ∀ t ∈ l, t.exp.lo ≤ maxLoExp l
   | [], _, h => by cases h
   | a :: r, t, ht => by
-    simp only [List.mem_cons] at ht
+    simp only [𝒠] at ht
     rcases ht with rfl | ht
-    · exact Nat.le_max_left ..
-    · exact Nat.le_trans (maxLoExp_ge r t ht) (Nat.le_max_right ..)
+    · exact 𝒱 ..
+    · exact 𝒶 (maxLoExp_ge r t ht) (𝒰 ..)
 
 private theorem not_sigma1Elem_of_has_hi_zero {β θ : Ord} (hβθ : β.lt (Ord.mulOmegaOmega θ))
     (hzero : ∃ t ∈ β.terms, t.exp.hi = 0) :
@@ -3248,7 +3252,7 @@ private theorem not_sigma1Elem_of_has_hi_zero {β θ : Ord} (hβθ : β.lt (Ord.
   have hsat_α : satS1 ordHierarchy (Ord.mulOmegaOmega θ) φ (fun _ => p) := by
     let y := ordAdd p (Ord.omegaPow m)
     have hy_lt : y.lt (Ord.mulOmegaOmega θ) :=
-      ordAdd_lt_mulOmegaOmega hp_lt_α (omegaPow_lt_omegaPow (Nat.lt_succ_self m))
+      ordAdd_lt_mulOmegaOmega hp_lt_α (omegaPow_lt_omegaPow (𝒤 m))
     have hp_lt_y : p.lt y := by
       have h1 := ordAdd_lt_add_left p ((ord_zero_lt_iff (Ord.omegaPow m)).2 (by simp [Ord.omegaPow]))
       rwa [ordAdd_zero] at h1
@@ -3273,14 +3277,14 @@ private theorem not_sigma1Elem_of_has_hi_zero {β θ : Ord} (hβθ : β.lt (Ord.
             intro t ht; unfold termsAdd at ht
             rcases ordExp_trichotomy t₁.exp t₂.exp with he | he | he
             · rw [he] at ht; simp only [↓reduceIte] at ht; exact h2 t ht
-            · rw [he, ordExp_lt_irrefl] at ht; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons] at ht
+            · rw [he, ordExp_lt_irrefl] at ht; simp only [𝒜, ↓reduceIte, 𝒠] at ht
               rcases ht with rfl | ht
-              · exact he ▸ h1 t₁ (List.mem_cons_self ..)
-              · exact h2 t (List.mem_cons_of_mem t₂ ht)
-            · rw [ordExp_lt_asym he, he] at ht; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons] at ht
+              · exact he ▸ h1 t₁ (𝒝 ..)
+              · exact h2 t (𝒞 t₂ ht)
+            · rw [ordExp_lt_asym he, he] at ht; simp only [𝒜, ↓reduceIte, 𝒠] at ht
               rcases ht with rfl | ht
-              · exact h1 t (List.mem_cons_self ..)
-              · exact ih (fun s hs => h1 s (List.mem_cons_of_mem t₁ hs)) t ht
+              · exact h1 t (𝒝 ..)
+              · exact ih (fun s hs => h1 s (𝒞 t₁ hs)) t ht
       apply aux p.terms (Ord.omegaPow m).terms
       · intro t ht
         have hhi : 0 < t.exp.hi := hiPrefix_all_pos β.terms t ht
@@ -3289,9 +3293,9 @@ private theorem not_sigma1Elem_of_has_hi_zero {β θ : Ord} (hβθ : β.lt (Ord.
         | true =>
           rw [ordExp_lt_iff] at hc
           rcases hc with c | ⟨c, _⟩
-          · exact False.elim (Nat.not_lt_zero _ c)
-          · rw [c] at hhi; exact False.elim (Nat.lt_irrefl 0 hhi)
-      · intro t ht; simp only [Ord.omegaPow, List.mem_singleton] at ht; subst ht
+          · exact False.elim (𝒪 _ c)
+          · rw [c] at hhi; exact False.elim (𝒢 0 hhi)
+      · intro t ht; simp only [Ord.omegaPow, 𝒯] at ht; subst ht
         exact ordExp_lt_irrefl _
     refine ⟨y, hy_lt, hp_lt_y, (satD0_limFormula (Ord.mulOmegaOmega θ) m (consEnv y (fun _ => p))).2 hy_div⟩
   -- Pull back to β via Sigma1Elem!
@@ -3312,7 +3316,7 @@ private theorem not_sigma1Elem_of_has_hi_zero {β θ : Ord} (hβθ : β.lt (Ord.
       intro h1 h2 hlt1 hlt2
       unfold hiPrefix at hlt1
       cases ha : (a.exp.hi == 0)
-      · simp only [ha, Bool.false_eq_true, ↓reduceIte] at hlt1
+      · simp only [ha, 𝒜, ↓reduceIte] at hlt1
         cases l₁ with
         | nil => cases hlt1
         | cons b r₁ =>
@@ -3320,23 +3324,23 @@ private theorem not_sigma1Elem_of_has_hi_zero {β θ : Ord} (hβθ : β.lt (Ord.
           rcases ordExp_trichotomy a.exp b.exp with hab | hab | hab
           · rw [ordExp_lt_asym hab, hab] at hlt2; simp at hlt2
           · rw [hab, ordExp_lt_irrefl] at hlt1 hlt2
-            simp only [Bool.false_eq_true, ↓reduceIte] at hlt1 hlt2
-            rcases Nat.lt_trichotomy a.coeff b.coeff with hc | hc | hc
-            · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt2
-            · rw [hc] at hlt1 hlt2; simp only [Nat.lt_irrefl, ↓reduceIte] at hlt1 hlt2
-              exact ih r₁ (fun s hs => h1 s (List.mem_cons_of_mem b hs))
-                (fun s hs => h2 s (List.mem_cons_of_mem a hs)) hlt1 hlt2
-            · simp [Nat.not_lt.2 (Nat.le_of_lt hc), hc] at hlt1
+            simp only [𝒜, ↓reduceIte] at hlt1 hlt2
+            rcases 𝒦 a.coeff b.coeff with hc | hc | hc
+            · simp [𝒧.2 (𝒨 hc), hc] at hlt2
+            · rw [hc] at hlt1 hlt2; simp only [𝒢, ↓reduceIte] at hlt1 hlt2
+              exact ih r₁ (fun s hs => h1 s (𝒞 b hs))
+                (fun s hs => h2 s (𝒞 a hs)) hlt1 hlt2
+            · simp [𝒧.2 (𝒨 hc), hc] at hlt1
           · rw [ordExp_lt_asym hab, hab] at hlt1; simp at hlt1
       · simp only [ha, ↓reduceIte] at hlt1
         cases l₁ with
         | nil => cases hlt1
         | cons b r₁ =>
           have ha0 : a.exp.hi = 0 := beq_iff_eq.1 ha
-          have halo : a.exp.lo < m := h2 a (List.mem_cons_self ..) ha0
+          have halo : a.exp.lo < m := h2 a (𝒝 ..) ha0
           have ha_lt_m : OrdExp.lt a.exp ⟨0, m⟩ = true :=
             (ordExp_lt_iff _ _).2 (Or.inr ⟨ha0, halo⟩)
-          have hb_ge := h1 b (List.mem_cons_self ..)
+          have hb_ge := h1 b (𝒝 ..)
           have hab : OrdExp.lt a.exp b.exp = true := by
             rw [ordExp_not_lt_iff] at hb_ge
             rcases hb_ge with hb | hb
@@ -3370,7 +3374,7 @@ private theorem sigma1Elem_mulOmegaOmega_iff {θ : Ord} (hθ : Ord.zero.lt θ) (
       intro t ht
       by_cases h0 : t.exp.hi = 0
       · exact False.elim (not_sigma1Elem_of_has_hi_zero hβθ ⟨t, ht, h0⟩ helem)
-      · exact Nat.pos_of_ne_zero h0
+      · exact 𝒵 h0
     let ξ : Ord := ⟨unshiftTerms β.terms, unshiftTerms_valid β.terms β.valid hall⟩
     have hξeq : Ord.mulOmegaOmega ξ = β := ord_ext (shift_unshift β.terms hall)
     have hξpos : Ord.zero.lt ξ := by
@@ -3429,12 +3433,12 @@ private theorem part5_witness_hierarchy :
         (Sigma1Sub ordHierarchy (Ord.mulOmegaOmega θ)) := by
       intro hcontra
       have h1 := (hiter_eq (n + 1) _ _ hsub_eq _).1 hcontra
-      exact hndiv ((h4.2.1 ⟨h4.1.2 hdiv, fun h => hndiv ((part4_topographical ordHierarchy mulOmegaOmegaEnum θ (n + 1) hθpos (Nat.succ_pos n)).1.1 h)⟩).2 |> fun _ =>
-        (part4_topographical ordHierarchy mulOmegaOmegaEnum θ (n + 1) hθpos (Nat.succ_pos n)).1.1 h1)
+      exact hndiv ((h4.2.1 ⟨h4.1.2 hdiv, fun h => hndiv ((part4_topographical ordHierarchy mulOmegaOmegaEnum θ (n + 1) hθpos (𝒭 n)).1.1 h)⟩).2 |> fun _ =>
+        (part4_topographical ordHierarchy mulOmegaOmegaEnum θ (n + 1) hθpos (𝒭 n)).1.1 h1)
     have hpi1_1 : IterPi1Reflecting ordHierarchy 1 (Ord.mulOmegaOmega θ)
         (Sigma1Sub ordHierarchy (Ord.mulOmegaOmega θ)) :=
       (hiter_eq 1 _ _ hsub_eq _).2
-        ((part4_topographical ordHierarchy mulOmegaOmegaEnum θ 1 hθpos Nat.zero_lt_one).1.2
+        ((part4_topographical ordHierarchy mulOmegaOmegaEnum θ 1 hθpos 𝒬).1.2
           (dividesOmegaPow_mono hn hdiv))
     have hder1 : DerivedSet (Sigma1Sub ordHierarchy (Ord.mulOmegaOmega θ)) (Ord.mulOmegaOmega θ) :=
       (pi1Reflecting_iff_derived_of_pos ordHierarchy (mulOmegaOmega_strictMono hθpos) _).1 hpi1_1
@@ -3445,13 +3449,13 @@ private theorem part5_witness_hierarchy :
   · intro n hn
     have hdiv : DividesOmegaPow n (Ord.omegaPow n) := by
       refine ⟨by simp [Ord.omegaPow], fun t ht => ?_⟩
-      simp only [Ord.omegaPow, List.mem_singleton] at ht; subst ht
+      simp only [Ord.omegaPow, 𝒯] at ht; subst ht
       exact ordExp_lt_irrefl _
     have hndiv : ¬ DividesOmegaPow (n + 1) (Ord.omegaPow n) := by
       intro h
       have h1 := h.2 ⟨⟨0, n⟩, 1⟩ (by simp [Ord.omegaPow])
       have h2 : OrdExp.lt ⟨0, n⟩ ⟨0, n + 1⟩ = true :=
-        (ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, Nat.lt_succ_self n⟩)
+        (ordExp_lt_iff _ _).2 (Or.inr ⟨rfl, 𝒤 n⟩)
       rw [h2] at h1; cases h1
     have hθpos : Ord.zero.lt (Ord.omegaPow n) := (ord_zero_lt_iff _).2 hdiv.1
     have hsub_eq : ∀ β, Sigma1Sub ordHierarchy (Ord.mulOmegaOmega (Ord.omegaPow n)) β ↔
@@ -3480,11 +3484,11 @@ private theorem part5_witness_hierarchy :
       intro hcontra
       have h1 := (hiter_eq (n + 1) _ _ hsub_eq _).1 hcontra
       exact hndiv ((part4_topographical ordHierarchy mulOmegaOmegaEnum (Ord.omegaPow n)
-        (n + 1) hθpos (Nat.succ_pos n)).1.1 h1)
+        (n + 1) hθpos (𝒭 n)).1.1 h1)
     have hpi1_1 : IterPi1Reflecting ordHierarchy 1 (Ord.mulOmegaOmega (Ord.omegaPow n))
         (Sigma1Sub ordHierarchy (Ord.mulOmegaOmega (Ord.omegaPow n))) :=
       (hiter_eq 1 _ _ hsub_eq _).2
-        ((part4_topographical ordHierarchy mulOmegaOmegaEnum (Ord.omegaPow n) 1 hθpos Nat.zero_lt_one).1.2
+        ((part4_topographical ordHierarchy mulOmegaOmegaEnum (Ord.omegaPow n) 1 hθpos 𝒬).1.2
           (dividesOmegaPow_mono hn hdiv))
     have hder1 : DerivedSet (Sigma1Sub ordHierarchy (Ord.mulOmegaOmega (Ord.omegaPow n)))
         (Ord.mulOmegaOmega (Ord.omegaPow n)) :=

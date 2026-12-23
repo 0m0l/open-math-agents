@@ -20,13 +20,13 @@ open OMA.S_arxiv_2610_13931
 
 /-! ## Part 1: Explicit image = boundary of `(d+1)`-simplex ≃ₜ `S^d` -/
 
-private def simplexBdy (d : ℕ) : Set (Fin (d + 1) → ℝ) :=
+private def aw (d : ℕ) : Set (Fin (d + 1) → ℝ) :=
   { y | (∀ i, 0 ≤ y i) ∧ (∑ i, y i) ≤ 1 ∧ ((∑ i, y i) = 1 ∨ ∃ i, y i = 0) }
 
-private def compactBox (d : ℕ) : Set (Fin d → ℝ) :=
+private def ba (d : ℕ) : Set (Fin d → ℝ) :=
   Set.pi Set.univ (fun _ => Set.Icc (-1 : ℝ) 2)
 
-private lemma conjecturedNet_hidden_castSucc {d : ℕ} (x : Fin d → ℝ) (l : Fin d) :
+private lemma af {d : ℕ} (x : Fin d → ℝ) (l : Fin d) :
     (conjecturedNet d).hidden x l.castSucc = max 0 (x l) := by
   unfold ReLUNet.hidden conjecturedNet
   simp only [Fin.val_castSucc, ne_of_lt l.isLt, ↓reduceIte, add_zero]
@@ -40,7 +40,7 @@ private lemma conjecturedNet_hidden_castSucc {d : ℕ} (x : Fin d → ℝ) (l : 
     · intro h; exact (h (Finset.mem_univ l)).elim
   exact hsum
 
-private lemma conjecturedNet_hidden_last {d : ℕ} (x : Fin d → ℝ) :
+private lemma aj {d : ℕ} (x : Fin d → ℝ) :
     (conjecturedNet d).hidden x (Fin.last d) = max 0 (1 - ∑ l : Fin d, x l) := by
   unfold ReLUNet.hidden conjecturedNet
   simp only [Fin.val_last, ↓reduceIte]
@@ -52,7 +52,7 @@ private lemma conjecturedNet_hidden_last {d : ℕ} (x : Fin d → ℝ) :
     simp [hne]
   rw [hsum]; ring
 
-private lemma conjecturedNet_eval_eq {d : ℕ} (x : Fin d → ℝ) (i : Fin (d + 1)) :
+private lemma am {d : ℕ} (x : Fin d → ℝ) (i : Fin (d + 1)) :
     (conjecturedNet d).eval x i =
       max 0 ((conjecturedNet d).hidden x i + 2 * (1 - ∑ j : Fin (d + 1), (conjecturedNet d).hidden x j)) := by
   unfold ReLUNet.eval
@@ -72,27 +72,27 @@ private lemma conjecturedNet_eval_eq {d : ℕ} (x : Fin d → ℝ) (i : Fin (d +
   rw [h1, h2, ← Finset.mul_sum]
   ring
 
-private lemma conjecturedNet_hidden_nonneg {d : ℕ} (x : Fin d → ℝ) (j : Fin (d + 1)) :
+private lemma ar {d : ℕ} (x : Fin d → ℝ) (j : Fin (d + 1)) :
     0 ≤ (conjecturedNet d).hidden x j :=
   le_max_left _ _
 
-private lemma conjecturedNet_sum_hidden_ge_one {d : ℕ} (x : Fin d → ℝ) :
+private lemma bn {d : ℕ} (x : Fin d → ℝ) :
     1 ≤ ∑ j : Fin (d + 1), (conjecturedNet d).hidden x j := by
-  rw [Fin.sum_univ_castSucc, conjecturedNet_hidden_last]
+  rw [Fin.sum_univ_castSucc, aj]
   have h1 : ∑ l : Fin d, x l ≤ ∑ l : Fin d, (conjecturedNet d).hidden x l.castSucc := by
     refine Finset.sum_le_sum fun l _ => ?_
-    rw [conjecturedNet_hidden_castSucc]
+    rw [af]
     exact le_max_right _ _
   have h2 : 1 - ∑ l : Fin d, x l ≤ max 0 (1 - ∑ l : Fin d, x l) := le_max_right _ _
   linarith
 
-private lemma conjecturedNet_eval_mem_simplexBdy {d : ℕ} (x : Fin d → ℝ) :
-    (conjecturedNet d).eval x ∈ simplexBdy d := by
+private lemma av {d : ℕ} (x : Fin d → ℝ) :
+    (conjecturedNet d).eval x ∈ aw d := by
   set h := (conjecturedNet d).hidden x
   set S := ∑ j : Fin (d + 1), h j
   set p := (conjecturedNet d).eval x
-  have hS : 1 ≤ S := conjecturedNet_sum_hidden_ge_one x
-  have hp_eq : ∀ i, p i = max 0 (h i + 2 * (1 - S)) := conjecturedNet_eval_eq x
+  have hS : 1 ≤ S := bn x
+  have hp_eq : ∀ i, p i = max 0 (h i + 2 * (1 - S)) := am x
   have hp_nonneg : ∀ i, 0 ≤ p i := fun i => by rw [hp_eq i]; exact le_max_left _ _
   refine ⟨hp_nonneg, ?_, ?_⟩
   · -- ∑ i, p i ≤ 1
@@ -121,7 +121,7 @@ private lemma conjecturedNet_eval_mem_simplexBdy {d : ℕ} (x : Fin d → ℝ) :
           exact le_antisymm hi (hp_nonneg i)
       rw [hsum_eq, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
       have hsub_sum : ∑ i ∈ A, h i ≤ S :=
-        Finset.sum_le_univ_sum_of_nonneg (conjecturedNet_hidden_nonneg x)
+        Finset.sum_le_univ_sum_of_nonneg (ar x)
       have hmul : (A.card : ℝ) * (2 * (1 - S)) ≤ 1 * (2 * (1 - S)) :=
         mul_le_mul_of_nonpos_right hcard (by linarith)
       linarith
@@ -141,11 +141,11 @@ private lemma conjecturedNet_eval_mem_simplexBdy {d : ℕ} (x : Fin d → ℝ) :
       have hx_eq : ∀ l : Fin d, h l.castSucc = x l := by
         intro l
         have hl := hh_pos l.castSucc
-        rw [show h l.castSucc = max 0 (x l) from conjecturedNet_hidden_castSucc x l] at hl ⊢
+        rw [show h l.castSucc = max 0 (x l) from af x l] at hl ⊢
         rcases max_choice 0 (x l) with h0 | h1 <;> linarith
       have hlast_eq : h (Fin.last d) = 1 - ∑ l : Fin d, x l := by
         have hl := hh_pos (Fin.last d)
-        rw [show h (Fin.last d) = max 0 (1 - ∑ l : Fin d, x l) from conjecturedNet_hidden_last x] at hl ⊢
+        rw [show h (Fin.last d) = max 0 (1 - ∑ l : Fin d, x l) from aj x] at hl ⊢
         rcases max_choice 0 (1 - ∑ l : Fin d, x l) with h0 | h1 <;> linarith
       have hS1 : S = 1 := by
         show ∑ j : Fin (d + 1), h j = 1
@@ -159,9 +159,9 @@ private lemma conjecturedNet_eval_mem_simplexBdy {d : ℕ} (x : Fin d → ℝ) :
       simp_rw [hp_eq_h]
       exact hS1
 
-private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (d + 1) → ℝ}
-    (hy : y ∈ simplexBdy d) :
-    ∃ x ∈ compactBox d, (conjecturedNet d).eval x = y := by
+private lemma az {d : ℕ} (hd : 1 ≤ d) {y : Fin (d + 1) → ℝ}
+    (hy : y ∈ aw d) :
+    ∃ x ∈ ba d, (conjecturedNet d).eval x = y := by
   rcases hy with ⟨hy_nonneg, hy_sum_le, hy_bdy⟩
   set σ := ∑ i : Fin (d + 1), y i
   by_cases hσ1 : σ = 1
@@ -177,14 +177,14 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
       have hh : ∀ j : Fin (d + 1), (conjecturedNet d).hidden x j = y j := by
         intro j
         refine Fin.lastCases ?_ (fun l => ?_) j
-        · rw [conjecturedNet_hidden_last, hsum_x]
+        · rw [aj, hsum_x]
           have : 1 - (1 - y (Fin.last d)) = y (Fin.last d) := by ring
           rw [this]
           exact max_eq_right (hy_nonneg (Fin.last d))
-        · rw [conjecturedNet_hidden_castSucc]
+        · rw [af]
           exact max_eq_right (hy_nonneg l.castSucc)
       funext i
-      rw [conjecturedNet_eval_eq]
+      rw [am]
       simp_rw [hh]
       rw [show (∑ j : Fin (d + 1), y j) = 1 from hσ1]
       simpa using max_eq_right (hy_nonneg i)
@@ -207,15 +207,15 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
         split_ifs <;> constructor <;> norm_num
       · have hS2 : 2 ≤ ∑ j : Fin (d + 1), (conjecturedNet d).hidden x j := by
           have h1 : (conjecturedNet d).hidden x l₀.castSucc = 2 := by
-            rw [conjecturedNet_hidden_castSucc]
+            rw [af]
             simp [x]
           calc (2 : ℝ) = (conjecturedNet d).hidden x l₀.castSucc := h1.symm
             _ ≤ ∑ j : Fin (d + 1), (conjecturedNet d).hidden x j :=
-              Finset.single_le_sum (fun j _ => conjecturedNet_hidden_nonneg x j) (Finset.mem_univ _)
+              Finset.single_le_sum (fun j _ => ar x j) (Finset.mem_univ _)
         funext i
-        rw [conjecturedNet_eval_eq, hy0 i]
+        rw [am, hy0 i]
         have hi_le : (conjecturedNet d).hidden x i ≤ ∑ j : Fin (d + 1), (conjecturedNet d).hidden x j :=
-          Finset.single_le_sum (fun j _ => conjecturedNet_hidden_nonneg x j) (Finset.mem_univ _)
+          Finset.single_le_sum (fun j _ => ar x j) (Finset.mem_univ _)
         exact max_eq_left (by linarith)
     · -- Subcase 2.1: J is nonempty
       have hJne : J.Nonempty := Finset.nonempty_iff_ne_empty.mpr hJ
@@ -266,7 +266,7 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
         · have hh_cast : ∀ l : Fin d, (conjecturedNet d).hidden x l.castSucc =
               if l.castSucc ∈ J then y l.castSucc + 2 * t else 0 := by
             intro l
-            rw [conjecturedNet_hidden_castSucc]
+            rw [af]
             dsimp [x]
             split_ifs with h1 h2
             · exact max_eq_right (by linarith [hy_nonneg l.castSucc])
@@ -291,7 +291,7 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
             have h2 : ∑ l : Fin d, (if l = k₀ then (-t) else 0) = -t := by simp
             linarith
           have hh_last : (conjecturedNet d).hidden x (Fin.last d) = y (Fin.last d) + 2 * t := by
-            rw [conjecturedNet_hidden_last, hsum_x]
+            rw [aj, hsum_x]
             have : 1 - (1 - (y (Fin.last d) + 2 * t)) = y (Fin.last d) + 2 * t := by ring
             rw [this]
             exact max_eq_right (by linarith [hy_nonneg (Fin.last d)])
@@ -304,7 +304,7 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
             simp_rw [hh_all]
             exact hsum_ite
           funext i
-          rw [conjecturedNet_eval_eq, hS, hh_all i]
+          rw [am, hS, hh_all i]
           by_cases hiJ : i ∈ J
           · rw [if_pos hiJ]
             have : y i + 2 * t + 2 * (1 - (1 + t)) = y i := by ring
@@ -327,7 +327,7 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
           · exact ⟨by norm_num, by norm_num⟩
         · have hh_cast : ∀ l : Fin d, (conjecturedNet d).hidden x l.castSucc = x l := by
             intro l
-            rw [conjecturedNet_hidden_castSucc]
+            rw [af]
             dsimp [x]
             split_ifs with h1
             · exact max_eq_right (by linarith [hy_nonneg l.castSucc])
@@ -338,7 +338,7 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
             dsimp [x]
             linarith
           have hh_last : (conjecturedNet d).hidden x (Fin.last d) = 0 := by
-            rw [conjecturedNet_hidden_last, hsum_x]
+            rw [aj, hsum_x]
             exact max_eq_left (by linarith)
           have hh_all : ∀ i : Fin (d + 1), (conjecturedNet d).hidden x i =
               if i ∈ J then y i + 2 * t else 0 := by
@@ -349,7 +349,7 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
             simp_rw [hh_all]
             exact hsum_ite
           funext i
-          rw [conjecturedNet_eval_eq, hS, hh_all i]
+          rw [am, hS, hh_all i]
           by_cases hiJ : i ∈ J
           · rw [if_pos hiJ]
             have : y i + 2 * t + 2 * (1 - (1 + t)) = y i := by ring
@@ -362,31 +362,31 @@ private lemma conjecturedNet_surj_compactBox {d : ℕ} (hd : 1 ≤ d) {y : Fin (
             rw [hyi]
             exact max_eq_left (by linarith)
 
-private lemma conjecturedNet_range_eq {d : ℕ} (hd : 1 ≤ d) :
-    Set.range (conjecturedNet d).eval = simplexBdy d := by
+private lemma cf {d : ℕ} (hd : 1 ≤ d) :
+    Set.range (conjecturedNet d).eval = aw d := by
   ext y
   constructor
-  · rintro ⟨x, rfl⟩; exact conjecturedNet_eval_mem_simplexBdy x
+  · rintro ⟨x, rfl⟩; exact av x
   · intro hy
-    obtain ⟨x, _, hx⟩ := conjecturedNet_surj_compactBox hd hy
+    obtain ⟨x, _, hx⟩ := az hd hy
     exact ⟨x, hx⟩
 
-private lemma conjecturedNet_image_box_eq {d : ℕ} (hd : 1 ≤ d) :
-    (conjecturedNet d).eval '' compactBox d = simplexBdy d := by
+private lemma bv {d : ℕ} (hd : 1 ≤ d) :
+    (conjecturedNet d).eval '' ba d = aw d := by
   ext y
   constructor
-  · rintro ⟨x, _, rfl⟩; exact conjecturedNet_eval_mem_simplexBdy x
+  · rintro ⟨x, _, rfl⟩; exact av x
   · intro hy
-    obtain ⟨x, hxb, hx⟩ := conjecturedNet_surj_compactBox hd hy
+    obtain ⟨x, hxb, hx⟩ := az hd hy
     exact ⟨x, hxb, hx⟩
 
-/-! ## Explicit Radial Homeomorphism `simplexBdy d ≃ₜ Sphere d` -/
+/-! ## Explicit Radial Homeomorphism `aw d ≃ₜ Sphere d` -/
 
-private noncomputable def bdyGauge {d : ℕ} (u : Fin (d + 1) → ℝ) : ℝ :=
+private noncomputable def ac {d : ℕ} (u : Fin (d + 1) → ℝ) : ℝ :=
   max (Finset.univ.sup' ⟨0, Finset.mem_univ 0⟩ (fun i => -u i)) (∑ i : Fin (d + 1), u i)
 
-private lemma bdyGauge_pos_of_ne_zero {d : ℕ} {u : Fin (d + 1) → ℝ} (hu : u ≠ 0) :
-    0 < bdyGauge u := by
+private lemma cg {d : ℕ} {u : Fin (d + 1) → ℝ} (hu : u ≠ 0) :
+    0 < ac u := by
   by_contra hle
   push Not at hle
   have h1 : Finset.univ.sup' ⟨0, Finset.mem_univ 0⟩ (fun i => -u i) ≤ 0 :=
@@ -404,8 +404,8 @@ private lemma bdyGauge_pos_of_ne_zero {d : ℕ} {u : Fin (d + 1) → ℝ} (hu : 
   exact hu (funext hall0)
 
 private lemma bdyGauge_smul_pos {d : ℕ} {r : ℝ} (hr : 0 < r) (u : Fin (d + 1) → ℝ) :
-    bdyGauge (r • u) = r * bdyGauge u := by
-  unfold bdyGauge
+    ac (r • u) = r * ac u := by
+  unfold ac
   rw [mul_max_of_nonneg _ _ (le_of_lt hr)]
   congr 1
   · apply le_antisymm
@@ -422,8 +422,8 @@ private lemma bdyGauge_smul_pos {d : ℕ} {r : ℝ} (hr : 0 < r) (u : Fin (d + 1
   · rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => by simp
 
-private lemma bdyGauge_continuous {d : ℕ} : Continuous (@bdyGauge d) := by
-  unfold bdyGauge
+private lemma bdyGauge_continuous {d : ℕ} : Continuous (@ac d) := by
+  unfold ac
   refine Continuous.max ?_ (continuous_finsetSum _ fun i _ => continuous_apply i)
   have : ∀ (s : Finset (Fin (d + 1))) (hs : s.Nonempty),
       Continuous (fun u : Fin (d + 1) → ℝ => s.sup' hs (fun i => -u i)) := by
@@ -443,11 +443,11 @@ private lemma bdyGauge_continuous {d : ℕ} : Continuous (@bdyGauge d) := by
       exact (continuous_apply a).neg.max ih
   exact this Finset.univ ⟨0, Finset.mem_univ 0⟩
 
-private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d ≃ₜ Sphere d := by
+private noncomputable def bd (d : ℕ) : aw d ≃ₜ Sphere d := by
   let c0 : ℝ := 1 / ((d : ℝ) + 2)
   have hc0_pos : 0 < c0 := by positivity
   let c : EuclideanSpace ℝ (Fin (d + 1)) := WithLp.toLp 2 (fun _ => c0)
-  have hne_c : ∀ y : simplexBdy d, WithLp.toLp 2 y.1 - c ≠ 0 := by
+  have hne_c : ∀ y : aw d, WithLp.toLp 2 y.1 - c ≠ 0 := by
     intro y heq
     have hyc : ∀ i, y.1 i = c0 := by
       intro i
@@ -463,13 +463,13 @@ private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d �
       linarith
     · rw [hyc i] at hi
       linarith
-  let toFun : simplexBdy d → Sphere d := fun y =>
+  let toFun : aw d → Sphere d := fun y =>
     ⟨(‖WithLp.toLp 2 y.1 - c‖)⁻¹ • (WithLp.toLp 2 y.1 - c), by
       rw [Metric.mem_sphere, dist_zero_right, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr (hne_c y))]⟩
-  have hM_pos : ∀ z : Sphere d, 0 < bdyGauge z.1.ofLp := by
+  have hM_pos : ∀ z : Sphere d, 0 < ac z.1.ofLp := by
     intro z
-    refine bdyGauge_pos_of_ne_zero ?_
+    refine cg ?_
     intro h0
     have hz1 : ‖z.1‖ = 1 := by have h := z.2; simp only [Metric.mem_sphere, dist_zero_right] at h; exact h
     have hz0 : z.1 = 0 := by
@@ -477,22 +477,22 @@ private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d �
       exact congrFun h0 i
     rw [hz0, norm_zero] at hz1
     norm_num at hz1
-  let invFun : Sphere d → simplexBdy d := fun z =>
-    ⟨fun i => c0 + z.1.ofLp i / (((d : ℝ) + 2) * bdyGauge z.1.ofLp), by
+  let invFun : Sphere d → aw d := fun z =>
+    ⟨fun i => c0 + z.1.ofLp i / (((d : ℝ) + 2) * ac z.1.ofLp), by
       have hM := hM_pos z
-      have hden : 0 < ((d : ℝ) + 2) * bdyGauge z.1.ofLp := by positivity
-      have hM_ge_neg : ∀ i, -z.1.ofLp i ≤ bdyGauge z.1.ofLp := fun i =>
+      have hden : 0 < ((d : ℝ) + 2) * ac z.1.ofLp := by positivity
+      have hM_ge_neg : ∀ i, -z.1.ofLp i ≤ ac z.1.ofLp := fun i =>
         le_trans (Finset.le_sup' (f := fun j => -z.1.ofLp j) (Finset.mem_univ i)) (le_max_left _ _)
-      have hM_ge_sum : ∑ i : Fin (d + 1), z.1.ofLp i ≤ bdyGauge z.1.ofLp := le_max_right _ _
-      have hnonneg : ∀ i, 0 ≤ c0 + z.1.ofLp i / (((d : ℝ) + 2) * bdyGauge z.1.ofLp) := by
+      have hM_ge_sum : ∑ i : Fin (d + 1), z.1.ofLp i ≤ ac z.1.ofLp := le_max_right _ _
+      have hnonneg : ∀ i, 0 ≤ c0 + z.1.ofLp i / (((d : ℝ) + 2) * ac z.1.ofLp) := by
         intro i
-        have h1 : c0 + z.1.ofLp i / (((d : ℝ) + 2) * bdyGauge z.1.ofLp) =
-            (bdyGauge z.1.ofLp + z.1.ofLp i) / (((d : ℝ) + 2) * bdyGauge z.1.ofLp) := by
+        have h1 : c0 + z.1.ofLp i / (((d : ℝ) + 2) * ac z.1.ofLp) =
+            (ac z.1.ofLp + z.1.ofLp i) / (((d : ℝ) + 2) * ac z.1.ofLp) := by
           dsimp [c0]; field_simp
         rw [h1]
         exact div_nonneg (by linarith [hM_ge_neg i]) (le_of_lt hden)
-      have hsum_eq : (∑ i : Fin (d + 1), (c0 + z.1.ofLp i / (((d : ℝ) + 2) * bdyGauge z.1.ofLp))) =
-          (((d : ℝ) + 1) * bdyGauge z.1.ofLp + ∑ i, z.1.ofLp i) / (((d : ℝ) + 2) * bdyGauge z.1.ofLp) := by
+      have hsum_eq : (∑ i : Fin (d + 1), (c0 + z.1.ofLp i / (((d : ℝ) + 2) * ac z.1.ofLp))) =
+          (((d : ℝ) + 1) * ac z.1.ofLp + ∑ i, z.1.ofLp i) / (((d : ℝ) + 2) * ac z.1.ofLp) := by
         rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
           nsmul_eq_mul, ← Finset.sum_div]
         dsimp [c0]
@@ -506,17 +506,17 @@ private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d �
         · right
           obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup' ⟨0, Finset.mem_univ 0⟩ (fun j => -z.1.ofLp j)
           refine ⟨i, ?_⟩
-          have hMi : bdyGauge z.1.ofLp = -z.1.ofLp i := by unfold bdyGauge; rw [hmax1, hi]
-          have h1 : c0 + z.1.ofLp i / (((d : ℝ) + 2) * bdyGauge z.1.ofLp) =
-              (bdyGauge z.1.ofLp + z.1.ofLp i) / (((d : ℝ) + 2) * bdyGauge z.1.ofLp) := by
+          have hMi : ac z.1.ofLp = -z.1.ofLp i := by unfold ac; rw [hmax1, hi]
+          have h1 : c0 + z.1.ofLp i / (((d : ℝ) + 2) * ac z.1.ofLp) =
+              (ac z.1.ofLp + z.1.ofLp i) / (((d : ℝ) + 2) * ac z.1.ofLp) := by
             dsimp [c0]; field_simp
-          change c0 + z.1.ofLp i / (((d : ℝ) + 2) * bdyGauge z.1.ofLp) = 0
+          change c0 + z.1.ofLp i / (((d : ℝ) + 2) * ac z.1.ofLp) = 0
           rw [h1, hMi, neg_add_cancel, zero_div]
         · left
-          have hMs : bdyGauge z.1.ofLp = ∑ i : Fin (d + 1), z.1.ofLp i := hmax2
+          have hMs : ac z.1.ofLp = ∑ i : Fin (d + 1), z.1.ofLp i := hmax2
           rw [hsum_eq, ← hMs]
-          have hnum : ((d : ℝ) + 1) * bdyGauge z.1.ofLp + bdyGauge z.1.ofLp =
-              ((d : ℝ) + 2) * bdyGauge z.1.ofLp := by ring
+          have hnum : ((d : ℝ) + 1) * ac z.1.ofLp + ac z.1.ofLp =
+              ((d : ℝ) + 2) * ac z.1.ofLp := by ring
           rw [hnum, div_self (ne_of_gt hden)]⟩
   refine
     { toFun := toFun
@@ -529,9 +529,9 @@ private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d �
         set r : ℝ := ‖u‖
         have hr_pos : 0 < r := norm_pos_iff.mpr (hne_c y)
         have hu_ofLp : u.ofLp = fun j => y.1 j - c0 := by funext j; simp [u, c]
-        -- Compute bdyGauge u.ofLp = c0
-        have hMu : bdyGauge u.ofLp = c0 := by
-          unfold bdyGauge
+        -- Compute ac u.ofLp = c0
+        have hMu : ac u.ofLp = c0 := by
+          unfold ac
           have h1 : Finset.univ.sup' ⟨0, Finset.mem_univ 0⟩ (fun j => -u.ofLp j) ≤ c0 := by
             refine Finset.sup'_le _ _ fun j _ => ?_
             rw [hu_ofLp]; linarith [y.2.1 j]
@@ -555,10 +555,10 @@ private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d �
             have hle := Finset.le_sup' (f := fun k => -u.ofLp k) (Finset.mem_univ j)
             have hjval : -u.ofLp j = c0 := by rw [hu_ofLp]; linarith
             linarith
-        have hM_scaled : bdyGauge (r⁻¹ • u).ofLp = r⁻¹ * c0 := by
+        have hM_scaled : ac (r⁻¹ • u).ofLp = r⁻¹ * c0 := by
           have hsmul : (r⁻¹ • u).ofLp = r⁻¹ • u.ofLp := rfl
           rw [hsmul, bdyGauge_smul_pos (inv_pos.mpr hr_pos), hMu]
-        change c0 + (r⁻¹ • u).ofLp i / (((d : ℝ) + 2) * bdyGauge (r⁻¹ • u).ofLp) = y.1 i
+        change c0 + (r⁻¹ • u).ofLp i / (((d : ℝ) + 2) * ac (r⁻¹ • u).ofLp) = y.1 i
         rw [hM_scaled]
         have hval : (r⁻¹ • u).ofLp i = r⁻¹ * (y.1 i - c0) := by simp [hu_ofLp]
         rw [hval]
@@ -569,7 +569,7 @@ private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d �
       right_inv := by
         intro z
         apply Subtype.ext
-        set lam : ℝ := 1 / (((d : ℝ) + 2) * bdyGauge z.1.ofLp)
+        set lam : ℝ := 1 / (((d : ℝ) + 2) * ac z.1.ofLp)
         have hlam_pos : 0 < lam := by have := hM_pos z; positivity
         have hdiff : WithLp.toLp 2 (invFun z).1 - c = lam • z.1 := by
           ext i
@@ -583,7 +583,7 @@ private noncomputable def simplexBdyHomeomorphSphere (d : ℕ) : simplexBdy d �
         rw [hnorm, hdiff, inv_smul_smul₀ (ne_of_gt hlam_pos)]
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
-        have hsub : Continuous (fun y : simplexBdy d => WithLp.toLp 2 y.1 - c) :=
+        have hsub : Continuous (fun y : aw d => WithLp.toLp 2 y.1 - c) :=
           ((PiLp.continuous_toLp 2 (fun _ : Fin (d + 1) => ℝ)).comp continuous_subtype_val).sub
             continuous_const
         exact (hsub.norm.inv₀ fun y => norm_ne_zero_iff.mpr (hne_c y)).smul hsub
@@ -601,18 +601,18 @@ theorem part1_result (d : ℕ) (hd : 1 ≤ d) :
     ∃ X : Set (Fin d → ℝ), IsCompact X ∧ ContractibleSpace X ∧
       Nonempty (((conjecturedNet d).eval '' X) ≃ₜ Sphere d) := by
   have he1 : Set.range (conjecturedNet d).eval ≃ₜ Sphere d :=
-    (Homeomorph.setCongr (conjecturedNet_range_eq hd)).trans (simplexBdyHomeomorphSphere d)
-  have he2 : ((conjecturedNet d).eval '' compactBox d) ≃ₜ Sphere d :=
-    (Homeomorph.setCongr (conjecturedNet_image_box_eq hd)).trans (simplexBdyHomeomorphSphere d)
-  have hcomp : IsCompact (compactBox d) := isCompact_univ_pi fun _ => isCompact_Icc
-  have hconv : Convex ℝ (compactBox d) := convex_pi fun _ _ => convex_Icc (-1 : ℝ) 2
-  have hne : (compactBox d).Nonempty := ⟨fun _ => 0, fun _ _ => ⟨by norm_num, by norm_num⟩⟩
-  have hcontr : ContractibleSpace (compactBox d) := hconv.contractibleSpace hne
-  exact ⟨⟨he1⟩, compactBox d, hcomp, hcontr, ⟨he2⟩⟩
+    (Homeomorph.setCongr (cf hd)).trans (bd d)
+  have he2 : ((conjecturedNet d).eval '' ba d) ≃ₜ Sphere d :=
+    (Homeomorph.setCongr (bv hd)).trans (bd d)
+  have hcomp : IsCompact (ba d) := isCompact_univ_pi fun _ => isCompact_Icc
+  have hconv : Convex ℝ (ba d) := convex_pi fun _ _ => convex_Icc (-1 : ℝ) 2
+  have hne : (ba d).Nonempty := ⟨fun _ => 0, fun _ _ => ⟨by norm_num, by norm_num⟩⟩
+  have hcontr : ContractibleSpace (ba d) := hconv.contractibleSpace hne
+  exact ⟨⟨he1⟩, ba d, hcomp, hcontr, ⟨he2⟩⟩
 
 /-! ## Combinatorial Parity Lemma -/
 
-private lemma even_card_of_involutive_ne_aux {α : Type*} [DecidableEq α] :
+private lemma bo {α : Type*} [DecidableEq α] :
     ∀ (n : ℕ) (s : Finset α) (f : α → α),
       s.card = n →
       (∀ a ∈ s, f a ∈ s) →
@@ -659,52 +659,52 @@ private lemma even_card_of_involutive_ne_aux {α : Type*} [DecidableEq α] :
       rw [← hcard']
       exact hev.add even_two
 
-private lemma even_card_of_involutive_ne {α : Type*} [Fintype α] [DecidableEq α]
+private lemma bx {α : Type*} [Fintype α] [DecidableEq α]
     (f : α → α) (hinv : Function.Involutive f) (hne : ∀ a, f a ≠ a) :
     Even (Fintype.card α) := by
   simpa [Finset.card_univ] using
-    even_card_of_involutive_ne_aux (Finset.univ : Finset α).card Finset.univ f rfl
+    bo (Finset.univ : Finset α).card Finset.univ f rfl
       (fun _ _ => Finset.mem_univ _) (fun a _ => hinv a) (fun a _ => hne a)
 
 /-! ## Helper operations on lists -/
 
-private def swapAdj {α : Type*} : ℕ → List α → List α
+private def al {α : Type*} : ℕ → List α → List α
   | 0, a :: b :: t => b :: a :: t
-  | j + 1, a :: t => a :: swapAdj j t
+  | j + 1, a :: t => a :: al j t
   | _, l => l
 
-private lemma swapAdj_length {α : Type*} : ∀ (j : ℕ) (l : List α), (swapAdj j l).length = l.length
+private lemma bp {α : Type*} : ∀ (j : ℕ) (l : List α), (al j l).length = l.length
   | 0, [] => rfl
   | 0, [_] => rfl
   | 0, _ :: _ :: _ => rfl
   | _ + 1, [] => rfl
-  | j + 1, _ :: t => by simp [swapAdj, swapAdj_length j t]
+  | j + 1, _ :: t => by simp [al, bp j t]
 
-private lemma swapAdj_involutive {α : Type*} :
-    ∀ (j : ℕ) (l : List α), swapAdj j (swapAdj j l) = l
+private lemma bt {α : Type*} :
+    ∀ (j : ℕ) (l : List α), al j (al j l) = l
   | 0, [] => rfl
   | 0, [_] => rfl
   | 0, _ :: _ :: _ => rfl
   | _ + 1, [] => rfl
-  | j + 1, _ :: t => by simp [swapAdj, swapAdj_involutive j t]
+  | j + 1, _ :: t => by simp [al, bt j t]
 
-private lemma swapAdj_perm {α : Type*} : ∀ (j : ℕ) (l : List α), (swapAdj j l).Perm l
+private lemma cb {α : Type*} : ∀ (j : ℕ) (l : List α), (al j l).Perm l
   | 0, [] => List.Perm.refl _
   | 0, [_] => List.Perm.refl _
   | 0, _ :: _ :: _ => List.Perm.swap _ _ _
   | _ + 1, [] => List.Perm.refl _
-  | j + 1, _ :: t => List.Perm.cons _ (swapAdj_perm j t)
+  | j + 1, _ :: t => List.Perm.cons _ (cb j t)
 
 private lemma swapAdj_nodup {α : Type*} {j : ℕ} {l : List α} (h : l.Nodup) :
-    (swapAdj j l).Nodup :=
-  (swapAdj_perm j l).nodup_iff.mpr h
+    (al j l).Nodup :=
+  (cb j l).nodup_iff.mpr h
 
 private lemma swapAdj_mem {α : Type*} {j : ℕ} {l : List α} {x : α} :
-    x ∈ swapAdj j l ↔ x ∈ l :=
-  (swapAdj_perm j l).mem_iff
+    x ∈ al j l ↔ x ∈ l :=
+  (cb j l).mem_iff
 
 private lemma swapAdj_ne_self {α : Type*} :
-    ∀ (j : ℕ) (l : List α), l.Nodup → j + 1 < l.length → swapAdj j l ≠ l
+    ∀ (j : ℕ) (l : List α), l.Nodup → j + 1 < l.length → al j l ≠ l
   | 0, a :: b :: t, hnd, _ => by
     intro heq
     have hab : b = a := (List.cons.inj heq).1
@@ -712,115 +712,115 @@ private lemma swapAdj_ne_self {α : Type*} :
     exact hnot (by simp [hab])
   | j + 1, a :: t, hnd, hlt => by
     intro heq
-    have htl : swapAdj j t = t := (List.cons.inj heq).2
+    have htl : al j t = t := (List.cons.inj heq).2
     exact swapAdj_ne_self j t (List.nodup_cons.mp hnd).2 (by simpa using hlt) htl
   | 0, [], _, hlt => by simp at hlt
   | 0, [_], _, hlt => by simp at hlt
   | _ + 1, [], _, hlt => by simp at hlt
 
-private lemma swapAdj_take_mem {α : Type*} :
+private lemma ca {α : Type*} :
     ∀ (j r : ℕ) (l : List α) (x : α), r ≠ j + 1 →
-      (x ∈ (swapAdj j l).take r ↔ x ∈ l.take r)
+      (x ∈ (al j l).take r ↔ x ∈ l.take r)
   | 0, 0, _, _, _ => by simp
   | 0, 1, _, _, hne => (hne rfl).elim
   | 0, r + 2, a :: b :: t, x, _ => by
-    simp [swapAdj, List.take_succ_cons]
+    simp [al, List.take_succ_cons]
     tauto
-  | 0, _ + 2, [], _, _ => by simp [swapAdj]
-  | 0, _ + 2, [_], _, _ => by simp [swapAdj]
+  | 0, _ + 2, [], _, _ => by simp [al]
+  | 0, _ + 2, [_], _, _ => by simp [al]
   | _ + 1, 0, _, _, _ => by simp
-  | _ + 1, _ + 1, [], _, _ => by simp [swapAdj]
+  | _ + 1, _ + 1, [], _, _ => by simp [al]
   | j + 1, r + 1, a :: t, x, hne => by
-    simp only [swapAdj, List.take_succ_cons, List.mem_cons]
+    simp only [al, List.take_succ_cons, List.mem_cons]
     have hne' : r ≠ j + 1 := fun h => hne (by omega)
-    rw [swapAdj_take_mem j r t x hne']
+    rw [ca j r t x hne']
 
-private def rotLeft {α : Type*} : List α → List α
+private def bf {α : Type*} : List α → List α
   | [] => []
   | a :: t => t ++ [a]
 
-private def rotRight {α : Type*} (l : List α) : List α :=
+private def ax {α : Type*} (l : List α) : List α :=
   if h : l = [] then [] else l.getLast h :: l.dropLast
 
-private lemma dropLast_append_single {α : Type*} : ∀ (t : List α) (a : α), (t ++ [a]).dropLast = t
+private lemma bb {α : Type*} : ∀ (t : List α) (a : α), (t ++ [a]).dropLast = t
   | [], _ => rfl
   | b :: bs, a => by
     cases bs with
     | nil => rfl
     | cons c cs =>
       change b :: ((c :: cs) ++ [a]).dropLast = b :: c :: cs
-      rw [dropLast_append_single (c :: cs) a]
+      rw [bb (c :: cs) a]
 
-private lemma rotLeft_rotRight {α : Type*} : ∀ (l : List α), rotLeft (rotRight l) = l
+private lemma cc {α : Type*} : ∀ (l : List α), bf (ax l) = l
   | [] => rfl
   | a :: t => by
     have hne : a :: t ≠ [] := List.cons_ne_nil a t
-    simp only [rotRight, dif_neg hne, rotLeft]
+    simp only [ax, dif_neg hne, bf]
     exact List.dropLast_append_getLast hne
 
-private lemma rotRight_rotLeft {α : Type*} : ∀ (l : List α), rotRight (rotLeft l) = l
+private lemma rotRight_rotLeft {α : Type*} : ∀ (l : List α), ax (bf l) = l
   | [] => rfl
   | a :: t => by
     have hne : t ++ [a] ≠ [] := List.append_ne_nil_of_right_ne_nil t (List.cons_ne_nil a [])
-    simp only [rotLeft, rotRight, dif_neg hne, List.getLast_append_singleton, dropLast_append_single]
+    simp only [bf, ax, dif_neg hne, List.getLast_append_singleton, bb]
 
-private lemma rotLeft_perm {α : Type*} : ∀ (l : List α), (rotLeft l).Perm l
+private lemma bh {α : Type*} : ∀ (l : List α), (bf l).Perm l
   | [] => List.Perm.refl _
-  | a :: t => by simp [rotLeft, List.perm_append_singleton]
+  | a :: t => by simp [bf, List.perm_append_singleton]
 
-private lemma rotRight_perm {α : Type*} (l : List α) : (rotRight l).Perm l := by
-  have h := rotLeft_perm (rotRight l)
-  rw [rotLeft_rotRight] at h
+private lemma bl {α : Type*} (l : List α) : (ax l).Perm l := by
+  have h := bh (ax l)
+  rw [cc] at h
   exact h.symm
 
 /-! ## Labels, Signs, and Simplices on `{-N, ..., N}^d` -/
 
-private def negLabel {d : ℕ} (l : Fin d × Bool) : Fin d × Bool := (l.1, !l.2)
+private def ah {d : ℕ} (l : Fin d × Bool) : Fin d × Bool := (l.1, !l.2)
 
-private lemma negLabel_involutive {d : ℕ} : Function.Involutive (@negLabel d) := by
+private lemma negLabel_involutive {d : ℕ} : Function.Involutive (@ah d) := by
   intro ⟨i, b⟩; cases b <;> rfl
 
-private lemma negLabel_ne {d : ℕ} (l : Fin d × Bool) : negLabel l ≠ l := by
-  rcases l with ⟨i, b⟩; cases b <;> simp [negLabel]
+private lemma negLabel_ne {d : ℕ} (l : Fin d × Bool) : ah l ≠ l := by
+  rcases l with ⟨i, b⟩; cases b <;> simp [ah]
 
-private def sgnInt : Option Bool → ℤ
+private def aa : Option Bool → ℤ
   | none => 0
   | some true => 1
   | some false => -1
 
-private def negSign {d : ℕ} (s : Fin d → Option Bool) : Fin d → Option Bool :=
+private def ay {d : ℕ} (s : Fin d → Option Bool) : Fin d → Option Bool :=
   fun i => (s i).map (!·)
 
-private lemma sgnInt_negSign {d : ℕ} (s : Fin d → Option Bool) (i : Fin d) :
-    sgnInt (negSign s i) = -sgnInt (s i) := by
-  unfold negSign sgnInt
+private lemma br {d : ℕ} (s : Fin d → Option Bool) (i : Fin d) :
+    aa (ay s i) = -aa (s i) := by
+  unfold ay aa
   cases s i with
   | none => rfl
   | some b => cases b <;> rfl
 
-private lemma negSign_involutive {d : ℕ} : Function.Involutive (@negSign d) := by
+private lemma negSign_involutive {d : ℕ} : Function.Involutive (@ay d) := by
   intro s
   funext i
-  unfold negSign
+  unfold ay
   cases s i with
   | none => rfl
   | some b => cases b <;> rfl
 
-private def signLabels {d : ℕ} (s : Fin d → Option Bool) : Finset (Fin d × Bool) :=
+private def ab {d : ℕ} (s : Fin d → Option Bool) : Finset (Fin d × Bool) :=
   Finset.univ.filter (fun l => s l.1 = some l.2)
 
-private lemma mem_signLabels {d : ℕ} {s : Fin d → Option Bool} {l : Fin d × Bool} :
-    l ∈ signLabels s ↔ s l.1 = some l.2 := by
-  simp [signLabels]
+private lemma ak {d : ℕ} {s : Fin d → Option Bool} {l : Fin d × Bool} :
+    l ∈ ab s ↔ s l.1 = some l.2 := by
+  simp [ab]
 
 private lemma card_signLabels {d : ℕ} (s : Fin d → Option Bool) :
-    (signLabels s).card = (Finset.univ.filter (fun i : Fin d => (s i).isSome)).card := by
+    (ab s).card = (Finset.univ.filter (fun i : Fin d => (s i).isSome)).card := by
   refine Finset.card_bij (fun l _ => l.1) ?_ ?_ ?_
   · intro l hl
-    rw [mem_signLabels] at hl
+    rw [ak] at hl
     simp [hl]
   · intro l₁ hl₁ l₂ hl₂ heq
-    rw [mem_signLabels] at hl₁ hl₂
+    rw [ak] at hl₁ hl₂
     rcases l₁ with ⟨i₁, b₁⟩
     rcases l₂ with ⟨i₂, b₂⟩
     dsimp at heq
@@ -832,12 +832,12 @@ private lemma card_signLabels {d : ℕ} (s : Fin d → Option Bool) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     cases h : s i with
     | none => simp [h] at hi
-    | some b => exact ⟨(i, b), by simp [signLabels, h], rfl⟩
+    | some b => exact ⟨(i, b), by simp [ab, h], rfl⟩
 
 private lemma signLabels_negSign {d : ℕ} (s : Fin d → Option Bool) :
-    signLabels (negSign s) = (signLabels s).image negLabel := by
+    ab (ay s) = (ab s).image ah := by
   ext ⟨i, b⟩
-  simp only [mem_signLabels, Finset.mem_image, negLabel, negSign]
+  simp only [ak, Finset.mem_image, ah, ay]
   constructor
   · intro h
     cases hs : s i with
@@ -859,7 +859,7 @@ private structure Simplex (d N : ℕ) where
   nodup : π.Nodup
   supp : ∀ i, i ∈ π ↔ (s i).isSome
   zero_off : ∀ i, s i = none → v0 i = 0
-  in_box : ∀ i, s i ≠ none → 0 ≤ sgnInt (s i) * v0 i ∧ sgnInt (s i) * v0 i ≤ (N : ℤ) - 1
+  in_box : ∀ i, s i ≠ none → 0 ≤ aa (s i) * v0 i ∧ aa (s i) * v0 i ≤ (N : ℤ) - 1
 
 private lemma Simplex.ext' {d N : ℕ} {σ₁ σ₂ : Simplex d N}
     (hv : σ₁.v0 = σ₂.v0) (hs : σ₁.s = σ₂.s) (hπ : σ₁.π = σ₂.π) : σ₁ = σ₂ := by
@@ -875,10 +875,10 @@ private lemma Simplex.abs_v0_le {d N : ℕ} (σ : Simplex d N) (i : Fin d) :
     have hb := σ.in_box i (by simp [hs])
     rw [hs] at hb
     rw [abs_le]
-    cases b <;> simp only [sgnInt] at hb <;> omega
+    cases b <;> simp only [aa] at hb <;> omega
 
 private lemma Simplex.card_signLabels_eq_length {d N : ℕ} (σ : Simplex d N) :
-    (signLabels σ.s).card = σ.π.length := by
+    (ab σ.s).card = σ.π.length := by
   rw [card_signLabels]
   have h1 : σ.π.toFinset = Finset.univ.filter (fun i : Fin d => (σ.s i).isSome) := by
     ext i
@@ -916,7 +916,7 @@ private instance instFiniteSimplex (d N : ℕ) : Finite (Simplex d N) := by
   exact Simplex.ext' hv hs hπ
 
 private def Simplex.vert {d N : ℕ} (σ : Simplex d N) (r : ℕ) : Fin d → ℤ :=
-  fun i => σ.v0 i + if i ∈ σ.π.take r then sgnInt (σ.s i) else 0
+  fun i => σ.v0 i + if i ∈ σ.π.take r then aa (σ.s i) else 0
 
 private lemma Simplex.vert_in_box {d N : ℕ} (σ : Simplex d N) (r : ℕ) (i : Fin d) :
     |σ.vert r i| ≤ (N : ℤ) := by
@@ -924,12 +924,12 @@ private lemma Simplex.vert_in_box {d N : ℕ} (σ : Simplex d N) (r : ℕ) (i : 
   cases hs : σ.s i with
   | none =>
     have h0 := σ.zero_off i hs
-    simp [h0, sgnInt]
+    simp [h0, aa]
   | some b =>
     have hb := σ.in_box i (by simp [hs])
     rw [hs] at hb
     rw [abs_le]
-    split_ifs <;> cases b <;> simp only [sgnInt] at hb ⊢ <;> omega
+    split_ifs <;> cases b <;> simp only [aa] at hb ⊢ <;> omega
 
 private lemma Simplex.vert_diff_le_one {d N : ℕ} (σ : Simplex d N) (r₁ r₂ : ℕ) (i : Fin d) :
     |σ.vert r₁ i - σ.vert r₂ i| ≤ 1 := by
@@ -937,10 +937,10 @@ private lemma Simplex.vert_diff_le_one {d N : ℕ} (σ : Simplex d N) (r₁ r₂
   rw [abs_le]
   cases hs : σ.s i with
   | none =>
-    simp only [sgnInt, ite_self, add_zero, sub_self]
+    simp only [aa, ite_self, add_zero, sub_self]
     omega
   | some b =>
-    cases b <;> dsimp only [sgnInt] <;> split_ifs <;> omega
+    cases b <;> dsimp only [aa] <;> split_ifs <;> omega
 
 private def Simplex.labels {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
     (σ : Simplex d N) : Finset (Fin d × Bool) :=
@@ -950,7 +950,7 @@ private def Simplex.facetLabels {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × 
     (σ : Simplex d N) (j : ℕ) : Finset (Fin d × Bool) :=
   ((Finset.range (σ.π.length + 1)).erase j).image (fun r => lam (σ.vert r))
 
-private def originSimplex (d N : ℕ) : Simplex d N where
+private def ae (d N : ℕ) : Simplex d N where
   v0 := fun _ => 0
   s := fun _ => none
   π := []
@@ -959,8 +959,8 @@ private def originSimplex (d N : ℕ) : Simplex d N where
   zero_off := by intro i _; rfl
   in_box := by intro i h; exact (h rfl).elim
 
-private lemma eq_origin_of_length_zero {d N : ℕ} {σ : Simplex d N} (h : σ.π.length = 0) :
-    σ = originSimplex d N := by
+private lemma cd {d N : ℕ} {σ : Simplex d N} (h : σ.π.length = 0) :
+    σ = ae d N := by
   have hπ : σ.π = [] := List.eq_nil_of_length_eq_zero h
   have hs : σ.s = fun _ => none := by
     funext i
@@ -974,13 +974,13 @@ private lemma eq_origin_of_length_zero {d N : ℕ} {σ : Simplex d N} (h : σ.π
 
 /-! ## Valid Doors and Within-Simplex Door Count -/
 
-private def IsValidDoor {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
+private def ai {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
     (p : Simplex d N × Option ℕ) : Prop :=
   match p.2 with
-  | none => signLabels p.1.s ⊆ p.1.labels lam ∧ (p.1.labels lam).card = p.1.π.length + 1
-  | some j => j ≤ p.1.π.length ∧ 1 ≤ p.1.π.length ∧ p.1.facetLabels lam j = signLabels p.1.s
+  | none => ab p.1.s ⊆ p.1.labels lam ∧ (p.1.labels lam).card = p.1.π.length + 1
+  | some j => j ≤ p.1.π.length ∧ 1 ≤ p.1.π.length ∧ p.1.facetLabels lam j = ab p.1.s
 
-private lemma exists_unique_dup_of_surj {α β : Type*} [DecidableEq α] [DecidableEq β]
+private lemma bz {α β : Type*} [DecidableEq α] [DecidableEq β]
     {A : Finset α} {B : Finset β} {f : α → β}
     (himg : A.image f = B) (hcard : A.card = B.card + 1) :
     (A.filter (fun a => (A.erase a).image f = B)).card = 2 := by
@@ -1030,7 +1030,7 @@ private lemma exists_unique_dup_of_surj {α β : Type*} [DecidableEq α] [Decida
           · exact Finset.mem_image.mpr ⟨x, Finset.mem_erase.mpr ⟨hxa, hx⟩, rfl⟩
   rw [hsub, Finset.card_pair hne]
 
-private lemma exists_unique_extra_of_inj {α β : Type*} [DecidableEq α] [DecidableEq β]
+private lemma bw {α β : Type*} [DecidableEq α] [DecidableEq β]
     {A : Finset α} {B : Finset β} {f : α → β}
     (hsub : B ⊆ A.image f) (hcardA : A.card = B.card + 1) (hcardImg : (A.image f).card = A.card) :
     (A.filter (fun a => (A.erase a).image f = B)).card = 1 := by
@@ -1075,40 +1075,40 @@ private lemma exists_unique_extra_of_inj {α β : Type*} [DecidableEq α] [Decid
         exact Finset.mem_image.mpr ⟨x, Finset.mem_erase.mpr ⟨hxa, hx⟩, rfl⟩
   rw [heq, Finset.card_singleton]
 
-private lemma card_valid_doors_simplex {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
+private lemma bi {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
     (σ : Simplex d N) :
-    letI := Classical.decPred (fun o : Option (Fin (σ.π.length + 1)) => IsValidDoor lam (σ, o.map Fin.val))
+    letI := Classical.decPred (fun o : Option (Fin (σ.π.length + 1)) => ai lam (σ, o.map Fin.val))
     let doors := (Finset.univ : Finset (Option (Fin (σ.π.length + 1)))).filter
-      (fun o => IsValidDoor lam (σ, o.map Fin.val))
-    (σ = originSimplex d N → doors.card = 1) ∧
-    (σ ≠ originSimplex d N → doors.card = 0 ∨ doors.card = 2) := by
+      (fun o => ai lam (σ, o.map Fin.val))
+    (σ = ae d N → doors.card = 1) ∧
+    (σ ≠ ae d N → doors.card = 0 ∨ doors.card = 2) := by
   classical
   intro doors
   let facetDoors := (Finset.range (σ.π.length + 1)).filter
-    (fun j => 1 ≤ σ.π.length ∧ σ.facetLabels lam j = signLabels σ.s)
+    (fun j => 1 ≤ σ.π.length ∧ σ.facetLabels lam j = ab σ.s)
   have hcount : doors.card =
-      (if signLabels σ.s ⊆ σ.labels lam ∧ (σ.labels lam).card = σ.π.length + 1 then 1 else 0) +
+      (if ab σ.s ⊆ σ.labels lam ∧ (σ.labels lam).card = σ.π.length + 1 then 1 else 0) +
       facetDoors.card := by
     let upSet : Finset (Option (Fin (σ.π.length + 1))) :=
-      if signLabels σ.s ⊆ σ.labels lam ∧ (σ.labels lam).card = σ.π.length + 1 then {none} else ∅
+      if ab σ.s ⊆ σ.labels lam ∧ (σ.labels lam).card = σ.π.length + 1 then {none} else ∅
     let facSet : Finset (Option (Fin (σ.π.length + 1))) :=
       ((Finset.univ : Finset (Fin (σ.π.length + 1))).filter
-        (fun j => 1 ≤ σ.π.length ∧ σ.facetLabels lam j.1 = signLabels σ.s)).image some
+        (fun j => 1 ≤ σ.π.length ∧ σ.facetLabels lam j.1 = ab σ.s)).image some
     have h1 : doors = upSet ∪ facSet := by
       ext o
       simp only [doors, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
       cases o with
       | none =>
-        change IsValidDoor lam (σ, none) ↔ none ∈ upSet ∨ none ∈ facSet
+        change ai lam (σ, none) ↔ none ∈ upSet ∨ none ∈ facSet
         have hnotf : none ∉ facSet := by simp [facSet]
-        simp only [hnotf, or_false, upSet, IsValidDoor]
+        simp only [hnotf, or_false, upSet, ai]
         split_ifs with h <;> simp [h]
       | some j =>
         have hj : j.1 ≤ σ.π.length := Nat.lt_succ_iff.mp j.2
-        change IsValidDoor lam (σ, some j.1) ↔ some j ∈ upSet ∨ some j ∈ facSet
+        change ai lam (σ, some j.1) ↔ some j ∈ upSet ∨ some j ∈ facSet
         have hnotu : some j ∉ upSet := by dsimp [upSet]; split_ifs <;> simp
         simp only [hnotu, false_or, facSet, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
-          true_and, Option.some.injEq, exists_eq_right, IsValidDoor, hj, true_and]
+          true_and, Option.some.injEq, exists_eq_right, ai, hj, true_and]
     have hdisj : Disjoint upSet facSet := by
       rw [Finset.disjoint_left]
       intro o ho₁ ho₂
@@ -1134,25 +1134,25 @@ private lemma card_valid_doors_simplex {d N : ℕ} (lam : (Fin d → ℤ) → Fi
   constructor
   · intro hσ
     subst hσ
-    have hlab : (originSimplex d N).labels lam = {lam (fun _ => 0)} := by
-      unfold Simplex.labels originSimplex
+    have hlab : (ae d N).labels lam = {lam (fun _ => 0)} := by
+      unfold Simplex.labels ae
       simp only [List.length_nil, zero_add, Finset.range_one, Finset.image_singleton]
       rfl
-    have hsign : signLabels (originSimplex d N).s = ∅ := by
-      ext l; simp [signLabels, originSimplex]
+    have hsign : ab (ae d N).s = ∅ := by
+      ext l; simp [ab, ae]
     have hfd : facetDoors = ∅ := by
-      ext j; simp [facetDoors, originSimplex]
+      ext j; simp [facetDoors, ae]
     rw [hcount, hfd, Finset.card_empty, add_zero, hsign, hlab]
-    simp [originSimplex]
+    simp [ae]
   · intro hne
     have hlen_pos : 1 ≤ σ.π.length := by
       by_contra h0
-      exact hne (eq_origin_of_length_zero (by omega))
+      exact hne (cd (by omega))
     have hfd_eq : facetDoors =
         (Finset.range (σ.π.length + 1)).filter
-          (fun j => σ.facetLabels lam j = signLabels σ.s) := by
+          (fun j => σ.facetLabels lam j = ab σ.s) := by
       ext j; simp [facetDoors, hlen_pos]
-    by_cases hsub : signLabels σ.s ⊆ σ.labels lam
+    by_cases hsub : ab σ.s ⊆ σ.labels lam
     · have hcard_le : (σ.labels lam).card ≤ σ.π.length + 1 := by
         simpa [Simplex.labels] using Finset.card_image_le (s := Finset.range (σ.π.length + 1))
       have hcard_ge : σ.π.length ≤ (σ.labels lam).card := by
@@ -1161,23 +1161,23 @@ private lemma card_valid_doors_simplex {d N : ℕ} (lam : (Fin d → ℤ) → Fi
       by_cases heq_card : (σ.labels lam).card = σ.π.length + 1
       · right
         rw [hcount, if_pos ⟨hsub, heq_card⟩, hfd_eq]
-        have h1 := exists_unique_extra_of_inj
-          (A := Finset.range (σ.π.length + 1)) (B := signLabels σ.s)
+        have h1 := bw
+          (A := Finset.range (σ.π.length + 1)) (B := ab σ.s)
           (f := fun r => lam (σ.vert r)) hsub
           (by rw [Finset.card_range, σ.card_signLabels_eq_length])
           (by rw [Finset.card_range]; exact heq_card)
         change 1 + ((Finset.range (σ.π.length + 1)).filter
           (fun j => ((Finset.range (σ.π.length + 1)).erase j).image (fun r => lam (σ.vert r)) =
-            signLabels σ.s)).card = 2
+            ab σ.s)).card = 2
         omega
       · right
         have hcard_eq : (σ.labels lam).card = σ.π.length := by omega
-        have himg_eq : σ.labels lam = signLabels σ.s := by
+        have himg_eq : σ.labels lam = ab σ.s := by
           refine (Finset.eq_of_subset_of_card_le hsub ?_).symm
           rw [σ.card_signLabels_eq_length, hcard_eq]
         rw [hcount, if_neg (by tauto), zero_add, hfd_eq]
-        exact exists_unique_dup_of_surj
-          (A := Finset.range (σ.π.length + 1)) (B := signLabels σ.s)
+        exact bz
+          (A := Finset.range (σ.π.length + 1)) (B := ab σ.s)
           (f := fun r => lam (σ.vert r)) himg_eq
           (by rw [Finset.card_range, σ.card_signLabels_eq_length])
     · left
@@ -1193,11 +1193,11 @@ private lemma card_valid_doors_simplex {d N : ℕ} (lam : (Fin d → ℤ) → Fi
 
 /-! ## The 5-Case Cross-Simplex Steps -/
 
-private lemma extra_label_of_up {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
+private lemma ag {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
     (σ : Simplex d N)
-    (hup : signLabels σ.s ⊆ σ.labels lam ∧ (σ.labels lam).card = σ.π.length + 1) :
-    ∃! m : Fin d × Bool, m ∈ σ.labels lam \ signLabels σ.s := by
-  have hcard : (σ.labels lam \ signLabels σ.s).card = 1 := by
+    (hup : ab σ.s ⊆ σ.labels lam ∧ (σ.labels lam).card = σ.π.length + 1) :
+    ∃! m : Fin d × Bool, m ∈ σ.labels lam \ ab σ.s := by
+  have hcard : (σ.labels lam \ ab σ.s).card = 1 := by
     rw [Finset.card_sdiff_of_subset hup.1, hup.2, σ.card_signLabels_eq_length]
     omega
   obtain ⟨m, hm⟩ := Finset.card_eq_one.mp hcard
@@ -1206,27 +1206,27 @@ private lemma extra_label_of_up {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × 
   rw [hm, Finset.mem_singleton] at hy
   exact hy
 
-private lemma extra_coord_not_mem {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
+private lemma bg {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
     (hno : ∀ u w : Fin d → ℤ, (∀ i, |u i| ≤ (N : ℤ)) → (∀ i, |w i| ≤ (N : ℤ)) →
-      (∀ i, |u i - w i| ≤ 1) → lam u ≠ negLabel (lam w))
+      (∀ i, |u i - w i| ≤ 1) → lam u ≠ ah (lam w))
     (σ : Simplex d N)
-    (hsub : signLabels σ.s ⊆ σ.labels lam)
-    {m : Fin d × Bool} (hm : m ∈ σ.labels lam \ signLabels σ.s) :
+    (hsub : ab σ.s ⊆ σ.labels lam)
+    {m : Fin d × Bool} (hm : m ∈ σ.labels lam \ ab σ.s) :
     σ.s m.1 = none := by
   have hm_lab : m ∈ σ.labels lam := (Finset.mem_sdiff.mp hm).1
-  have hm_not : m ∉ signLabels σ.s := (Finset.mem_sdiff.mp hm).2
+  have hm_not : m ∉ ab σ.s := (Finset.mem_sdiff.mp hm).2
   cases hs : σ.s m.1 with
   | none => rfl
   | some b =>
     exfalso
     by_cases hb : b = m.2
     · subst hb
-      exact hm_not (mem_signLabels.mpr hs)
+      exact hm_not (ak.mpr hs)
     · have hb' : b = !m.2 := by cases b <;> cases hm2 : m.2 <;> simp_all
-      have hneg_mem : negLabel m ∈ signLabels σ.s := by
-        rw [mem_signLabels]
-        simp [negLabel, hs, hb']
-      have hneg_lab : negLabel m ∈ σ.labels lam := hsub hneg_mem
+      have hneg_mem : ah m ∈ ab σ.s := by
+        rw [ak]
+        simp [ah, hs, hb']
+      have hneg_lab : ah m ∈ σ.labels lam := hsub hneg_mem
       obtain ⟨r₁, _, hr₁⟩ := Finset.mem_image.mp hm_lab
       obtain ⟨r₂, _, hr₂⟩ := Finset.mem_image.mp hneg_lab
       have hcontra := hno (σ.vert r₁) (σ.vert r₂)
@@ -1234,7 +1234,7 @@ private lemma extra_coord_not_mem {d N : ℕ} (lam : (Fin d → ℤ) → Fin d �
       rw [hr₁, hr₂, negLabel_involutive] at hcontra
       exact hcontra rfl
 
-private def stepUp {d N : ℕ} (hN : 1 ≤ N) (σ : Simplex d N) (m : Fin d × Bool)
+private def bc {d N : ℕ} (hN : 1 ≤ N) (σ : Simplex d N) (m : Fin d × Bool)
     (hnone : σ.s m.1 = none) : Simplex d N where
   v0 := σ.v0
   s := Function.update σ.s m.1 (some m.2)
@@ -1269,7 +1269,7 @@ private def stepUp {d N : ℕ} (hN : 1 ≤ N) (σ : Simplex d N) (m : Fin d × B
     · rw [Function.update_of_ne him] at hi ⊢
       exact σ.in_box i hi
 
-private def stepDown {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
+private def bm {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
     (hzero : σ.v0 (σ.π.getLast (List.ne_nil_of_length_pos hlen)) = 0) : Simplex d N :=
   let a := σ.π.getLast (List.ne_nil_of_length_pos hlen)
   { v0 := σ.v0
@@ -1307,24 +1307,24 @@ private def stepDown {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
       · rw [Function.update_of_ne hia] at hi ⊢
         exact σ.in_box i hi }
 
-private def stepSwap {d N : ℕ} (σ : Simplex d N) (j : ℕ) : Simplex d N where
+private def bq {d N : ℕ} (σ : Simplex d N) (j : ℕ) : Simplex d N where
   v0 := σ.v0
   s := σ.s
-  π := swapAdj (j - 1) σ.π
+  π := al (j - 1) σ.π
   nodup := swapAdj_nodup σ.nodup
   supp := by intro i; rw [swapAdj_mem, σ.supp i]
   zero_off := σ.zero_off
   in_box := σ.in_box
 
-private def stepShiftRight {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
-    (hlt : sgnInt (σ.s (σ.π.head (List.ne_nil_of_length_pos hlen))) *
+private def ap {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
+    (hlt : aa (σ.s (σ.π.head (List.ne_nil_of_length_pos hlen))) *
       σ.v0 (σ.π.head (List.ne_nil_of_length_pos hlen)) < (N : ℤ) - 1) : Simplex d N :=
   let a := σ.π.head (List.ne_nil_of_length_pos hlen)
-  { v0 := Function.update σ.v0 a (σ.v0 a + sgnInt (σ.s a))
+  { v0 := Function.update σ.v0 a (σ.v0 a + aa (σ.s a))
     s := σ.s
-    π := rotLeft σ.π
-    nodup := (rotLeft_perm σ.π).nodup_iff.mpr σ.nodup
-    supp := by intro i; rw [(rotLeft_perm σ.π).mem_iff, σ.supp i]
+    π := bf σ.π
+    nodup := (bh σ.π).nodup_iff.mpr σ.nodup
+    supp := by intro i; rw [(bh σ.π).mem_iff, σ.supp i]
     zero_off := by
       intro i hi
       have hia : i ≠ a := by
@@ -1343,22 +1343,22 @@ private def stepShiftRight {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.le
         cases hs : σ.s a with
         | none => exact (hi hs).elim
         | some b =>
-          have hb' : 0 ≤ sgnInt (some b) * σ.v0 a ∧ sgnInt (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
+          have hb' : 0 ≤ aa (some b) * σ.v0 a ∧ aa (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
             rwa [hs] at hb
-          have hlt' : sgnInt (some b) * σ.v0 a < (N : ℤ) - 1 := by rwa [hs] at hlt
-          cases b <;> simp only [sgnInt] at hb' hlt' ⊢ <;> omega
+          have hlt' : aa (some b) * σ.v0 a < (N : ℤ) - 1 := by rwa [hs] at hlt
+          cases b <;> simp only [aa] at hb' hlt' ⊢ <;> omega
       · rw [Function.update_of_ne hia]
         exact σ.in_box i hi }
 
-private def stepShiftLeft {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
-    (hgt : 0 < sgnInt (σ.s (σ.π.getLast (List.ne_nil_of_length_pos hlen))) *
+private def au {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
+    (hgt : 0 < aa (σ.s (σ.π.getLast (List.ne_nil_of_length_pos hlen))) *
       σ.v0 (σ.π.getLast (List.ne_nil_of_length_pos hlen))) : Simplex d N :=
   let a := σ.π.getLast (List.ne_nil_of_length_pos hlen)
-  { v0 := Function.update σ.v0 a (σ.v0 a - sgnInt (σ.s a))
+  { v0 := Function.update σ.v0 a (σ.v0 a - aa (σ.s a))
     s := σ.s
-    π := rotRight σ.π
-    nodup := (rotRight_perm σ.π).nodup_iff.mpr σ.nodup
-    supp := by intro i; rw [(rotRight_perm σ.π).mem_iff, σ.supp i]
+    π := ax σ.π
+    nodup := (bl σ.π).nodup_iff.mpr σ.nodup
+    supp := by intro i; rw [(bl σ.π).mem_iff, σ.supp i]
     zero_off := by
       intro i hi
       have hia : i ≠ a := by
@@ -1377,27 +1377,27 @@ private def stepShiftLeft {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.len
         cases hs : σ.s a with
         | none => exact (hi hs).elim
         | some b =>
-          have hb' : 0 ≤ sgnInt (some b) * σ.v0 a ∧ sgnInt (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
+          have hb' : 0 ≤ aa (some b) * σ.v0 a ∧ aa (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
             rwa [hs] at hb
-          have hgt' : 0 < sgnInt (some b) * σ.v0 a := by rwa [hs] at hgt
-          cases b <;> simp only [sgnInt] at hb' hgt' ⊢ <;> omega
+          have hgt' : 0 < aa (some b) * σ.v0 a := by rwa [hs] at hgt
+          cases b <;> simp only [aa] at hb' hgt' ⊢ <;> omega
       · rw [Function.update_of_ne hia]
         exact σ.in_box i hi }
 
 private def stepNeg {d N : ℕ} (σ : Simplex d N) : Simplex d N where
   v0 := -σ.v0
-  s := negSign σ.s
+  s := ay σ.s
   π := σ.π
   nodup := σ.nodup
   supp := by
     intro i
     rw [σ.supp i]
-    unfold negSign
+    unfold ay
     cases σ.s i <;> simp
   zero_off := by
     intro i hi
     have hnone : σ.s i = none := by
-      unfold negSign at hi
+      unfold ay at hi
       cases hs : σ.s i with
       | none => rfl
       | some b => simp [hs] at hi
@@ -1405,18 +1405,18 @@ private def stepNeg {d N : ℕ} (σ : Simplex d N) : Simplex d N where
   in_box := by
     intro i hi
     have hne : σ.s i ≠ none := by
-      intro hnone; apply hi; simp [negSign, hnone]
+      intro hnone; apply hi; simp [ay, hnone]
     have hb := σ.in_box i hne
-    rw [sgnInt_negSign]
+    rw [br]
     simpa [Pi.neg_apply] using hb
 
 /-! ## Vertex Agreement Lemmas for Each Step -/
 
 private lemma stepUp_vert {d N : ℕ} (hN : 1 ≤ N) (σ : Simplex d N) (m : Fin d × Bool)
     (hnone : σ.s m.1 = none) {r : ℕ} (hr : r ≤ σ.π.length) :
-    (stepUp hN σ m hnone).vert r = σ.vert r := by
+    (bc hN σ m hnone).vert r = σ.vert r := by
   funext i
-  simp only [Simplex.vert, stepUp, List.take_append_of_le_length hr]
+  simp only [Simplex.vert, bc, List.take_append_of_le_length hr]
   by_cases hi : i = m.1
   · subst hi
     have hnot : m.1 ∉ σ.π.take r := fun h => by
@@ -1428,7 +1428,7 @@ private lemma stepUp_vert {d N : ℕ} (hN : 1 ≤ N) (σ : Simplex d N) (m : Fin
 private lemma stepDown_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
     (hzero : σ.v0 (σ.π.getLast (List.ne_nil_of_length_pos hlen)) = 0)
     {r : ℕ} (hr : r ≤ σ.π.length - 1) :
-    (stepDown σ hlen hzero).vert r = σ.vert r := by
+    (bm σ hlen hzero).vert r = σ.vert r := by
   funext i
   have hne : σ.π ≠ [] := List.ne_nil_of_length_pos hlen
   have hsplit := (List.dropLast_append_getLast hne).symm
@@ -1437,7 +1437,7 @@ private lemma stepDown_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.l
     conv_lhs => rw [hsplit]
     rw [List.take_append_of_le_length (by omega)]
   set a := σ.π.getLast hne
-  simp only [Simplex.vert, stepDown, htake]
+  simp only [Simplex.vert, bm, htake]
   by_cases hi : i = a
   · subst hi
     have hnot : a ∉ σ.π.dropLast.take r := fun h => by
@@ -1450,27 +1450,27 @@ private lemma stepDown_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.l
     simp [Function.update_of_ne hi']
 
 private lemma stepSwap_vert {d N : ℕ} (σ : Simplex d N) {j r : ℕ} (hj : 1 ≤ j) (hne : r ≠ j) :
-    (stepSwap σ j).vert r = σ.vert r := by
+    (bq σ j).vert r = σ.vert r := by
   funext i
-  simp only [Simplex.vert, stepSwap]
+  simp only [Simplex.vert, bq]
   have hne' : r ≠ (j - 1) + 1 := by omega
-  simp [swapAdj_take_mem (j - 1) r σ.π i hne']
+  simp [ca (j - 1) r σ.π i hne']
 
 private lemma stepShiftRight_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
-    (hlt : sgnInt (σ.s (σ.π.head (List.ne_nil_of_length_pos hlen))) *
+    (hlt : aa (σ.s (σ.π.head (List.ne_nil_of_length_pos hlen))) *
       σ.v0 (σ.π.head (List.ne_nil_of_length_pos hlen)) < (N : ℤ) - 1)
     {r : ℕ} (hr : r ≤ σ.π.length - 1) :
-    (stepShiftRight σ hlen hlt).vert r = σ.vert (r + 1) := by
+    (ap σ hlen hlt).vert r = σ.vert (r + 1) := by
   funext i
   cases hπ : σ.π with
   | nil => simp [hπ] at hlen
   | cons a t =>
     have hr' : r ≤ t.length := by simp [hπ] at hr; omega
     have ha_not_t : a ∉ t := (List.nodup_cons.mp (hπ ▸ σ.nodup)).1
-    have htake1 : (rotLeft (a :: t)).take r = t.take r := by
-      simp [rotLeft, List.take_append_of_le_length hr']
+    have htake1 : (bf (a :: t)).take r = t.take r := by
+      simp [bf, List.take_append_of_le_length hr']
     have htake2 : (a :: t).take (r + 1) = a :: t.take r := rfl
-    simp only [Simplex.vert, stepShiftRight, hπ, List.head_cons, htake1, htake2, List.mem_cons]
+    simp only [Simplex.vert, ap, hπ, List.head_cons, htake1, htake2, List.mem_cons]
     by_cases hi : i = a
     · rw [hi]
       have hnot : a ∉ t.take r := fun h => ha_not_t (List.mem_of_mem_take h)
@@ -1478,17 +1478,17 @@ private lemma stepShiftRight_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ �
     · simp [hi]
 
 private lemma stepShiftLeft_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ.π.length)
-    (hgt : 0 < sgnInt (σ.s (σ.π.getLast (List.ne_nil_of_length_pos hlen))) *
+    (hgt : 0 < aa (σ.s (σ.π.getLast (List.ne_nil_of_length_pos hlen))) *
       σ.v0 (σ.π.getLast (List.ne_nil_of_length_pos hlen)))
     {r : ℕ} (hr : r ≤ σ.π.length - 1) :
-    (stepShiftLeft σ hlen hgt).vert (r + 1) = σ.vert r := by
+    (au σ hlen hgt).vert (r + 1) = σ.vert r := by
   funext i
   have hne : σ.π ≠ [] := List.ne_nil_of_length_pos hlen
   have hsplit := (List.dropLast_append_getLast hne).symm
   set a := σ.π.getLast hne
-  have hrot : rotRight σ.π = a :: σ.π.dropLast := by
-    simp only [rotRight, dif_neg hne, a]
-  have htake1 : (rotRight σ.π).take (r + 1) = a :: σ.π.dropLast.take r := by
+  have hrot : ax σ.π = a :: σ.π.dropLast := by
+    simp only [ax, dif_neg hne, a]
+  have htake1 : (ax σ.π).take (r + 1) = a :: σ.π.dropLast.take r := by
     rw [hrot]; rfl
   have htake2 : σ.π.take r = σ.π.dropLast.take r := by
     conv_lhs => rw [hsplit]
@@ -1498,7 +1498,7 @@ private lemma stepShiftLeft_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ
     rw [hsplit, List.nodup_append] at hnd
     intro hmem
     exact hnd.2.2 a hmem a (List.mem_singleton_self a) rfl
-  simp only [Simplex.vert, stepShiftLeft, htake1, htake2, List.mem_cons]
+  simp only [Simplex.vert, au, htake1, htake2, List.mem_cons]
   by_cases hi : i = a
   · subst hi
     have hnot : a ∉ σ.π.dropLast.take r := fun h => ha_not (List.mem_of_mem_take h)
@@ -1508,10 +1508,10 @@ private lemma stepShiftLeft_vert {d N : ℕ} (σ : Simplex d N) (hlen : 1 ≤ σ
 private lemma stepNeg_vert {d N : ℕ} (σ : Simplex d N) (r : ℕ) :
     (stepNeg σ).vert r = -(σ.vert r) := by
   funext i
-  simp only [Simplex.vert, stepNeg, Pi.neg_apply, sgnInt_negSign]
+  simp only [Simplex.vert, stepNeg, Pi.neg_apply, br]
   split_ifs <;> ring
 
-private lemma facet_eq_image_range {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
+private lemma ao {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
     (σ : Simplex d N) (j : ℕ) (hj : j = σ.π.length) :
     σ.facetLabels lam j = (Finset.range σ.π.length).image (fun r => lam (σ.vert r)) := by
   subst hj
@@ -1521,7 +1521,7 @@ private lemma facet_eq_image_range {d N : ℕ} (lam : (Fin d → ℤ) → Fin d 
   simp only [Finset.mem_erase, Finset.mem_range]
   omega
 
-private lemma facet_zero_eq_image_succ {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
+private lemma an {d N : ℕ} (lam : (Fin d → ℤ) → Fin d × Bool)
     (σ : Simplex d N) :
     σ.facetLabels lam 0 = (Finset.range σ.π.length).image (fun r => lam (σ.vert (r + 1))) := by
   unfold Simplex.facetLabels
@@ -1533,71 +1533,71 @@ private lemma facet_zero_eq_image_succ {d N : ℕ} (lam : (Fin d → ℤ) → Fi
   · rintro ⟨r, hrl, rfl⟩
     exact ⟨r + 1, ⟨by omega, by omega⟩, rfl⟩
 
-/-! ## Clean Pattern-Matched Cross-Simplex Transition `stepDoor` -/
+/-! ## Clean Pattern-Matched Cross-Simplex Transition `ad` -/
 
-private noncomputable def stepDoor {d N : ℕ} (hN : 1 ≤ N)
+private noncomputable def ad {d N : ℕ} (hN : 1 ≤ N)
     (lam : (Fin d → ℤ) → Fin d × Bool)
     (hno : ∀ u w : Fin d → ℤ, (∀ i, |u i| ≤ (N : ℤ)) → (∀ i, |w i| ≤ (N : ℤ)) →
-      (∀ i, |u i - w i| ≤ 1) → lam u ≠ negLabel (lam w)) :
-    ∀ (σ : Simplex d N) (o : Option ℕ), IsValidDoor lam (σ, o) → Simplex d N × Option ℕ
+      (∀ i, |u i - w i| ≤ 1) → lam u ≠ ah (lam w)) :
+    ∀ (σ : Simplex d N) (o : Option ℕ), ai lam (σ, o) → Simplex d N × Option ℕ
   | σ, none, hv =>
-    let m := (extra_label_of_up lam σ hv).choose
-    have hm : m ∈ σ.labels lam \ signLabels σ.s := (extra_label_of_up lam σ hv).choose_spec.1
-    have hnone : σ.s m.1 = none := extra_coord_not_mem lam hno σ hv.1 hm
-    (stepUp hN σ m hnone, some (σ.π.length + 1))
+    let m := (ag lam σ hv).choose
+    have hm : m ∈ σ.labels lam \ ab σ.s := (ag lam σ hv).choose_spec.1
+    have hnone : σ.s m.1 = none := bg lam hno σ hv.1 hm
+    (bc hN σ m hnone, some (σ.π.length + 1))
   | σ, some j, hv =>
     if hj0 : j = 0 then
       let a := σ.π.head (List.ne_nil_of_length_pos hv.2.1)
-      if hlt : sgnInt (σ.s a) * σ.v0 a < (N : ℤ) - 1 then
-        (stepShiftRight σ hv.2.1 hlt, some σ.π.length)
+      if hlt : aa (σ.s a) * σ.v0 a < (N : ℤ) - 1 then
+        (ap σ hv.2.1 hlt, some σ.π.length)
       else
         (stepNeg σ, some 0)
     else if hjk : j = σ.π.length then
       let a := σ.π.getLast (List.ne_nil_of_length_pos hv.2.1)
-      if hgt : 0 < sgnInt (σ.s a) * σ.v0 a then
-        (stepShiftLeft σ hv.2.1 hgt, some 0)
+      if hgt : 0 < aa (σ.s a) * σ.v0 a then
+        (au σ hv.2.1 hgt, some 0)
       else
         have hzero : σ.v0 a = 0 := by
           have ha_mem : a ∈ σ.π := List.getLast_mem (List.ne_nil_of_length_pos hv.2.1)
           have hne : σ.s a ≠ none := Option.isSome_iff_ne_none.mp ((σ.supp a).mp ha_mem)
           have hbox := σ.in_box a hne
-          have h0 : sgnInt (σ.s a) * σ.v0 a = 0 := by omega
+          have h0 : aa (σ.s a) * σ.v0 a = 0 := by omega
           cases hs : σ.s a with
           | none => exact (hne hs).elim
           | some b =>
-            have h0' : sgnInt (some b) * σ.v0 a = 0 := by rwa [hs] at h0
-            cases b <;> simp only [sgnInt] at h0' <;> omega
-        (stepDown σ hv.2.1 hzero, none)
+            have h0' : aa (some b) * σ.v0 a = 0 := by rwa [hs] at h0
+            cases b <;> simp only [aa] at h0' <;> omega
+        (bm σ hv.2.1 hzero, none)
     else
-      (stepSwap σ j, some j)
+      (bq σ j, some j)
 
 private lemma stepDoor_valid {d N : ℕ} (hN : 1 ≤ N)
     (lam : (Fin d → ℤ) → Fin d × Bool)
     (hanti : ∀ v : Fin d → ℤ, (∀ i, |v i| ≤ (N : ℤ)) → (∃ i, |v i| = (N : ℤ)) →
-      lam (-v) = negLabel (lam v))
+      lam (-v) = ah (lam v))
     (hno : ∀ u w : Fin d → ℤ, (∀ i, |u i| ≤ (N : ℤ)) → (∀ i, |w i| ≤ (N : ℤ)) →
-      (∀ i, |u i - w i| ≤ 1) → lam u ≠ negLabel (lam w)) :
-    ∀ (σ : Simplex d N) (o : Option ℕ) (hv : IsValidDoor lam (σ, o)),
-      IsValidDoor lam (stepDoor hN lam hno σ o hv)
+      (∀ i, |u i - w i| ≤ 1) → lam u ≠ ah (lam w)) :
+    ∀ (σ : Simplex d N) (o : Option ℕ) (hv : ai lam (σ, o)),
+      ai lam (ad hN lam hno σ o hv)
   | σ, none, hv => by
-    dsimp only [stepDoor]
-    set m := (extra_label_of_up lam σ hv).choose
-    have hm : m ∈ σ.labels lam \ signLabels σ.s := (extra_label_of_up lam σ hv).choose_spec.1
-    have hnone : σ.s m.1 = none := extra_coord_not_mem lam hno σ hv.1 hm
-    set σ' := stepUp hN σ m hnone
-    have hlen' : σ'.π.length = σ.π.length + 1 := by simp [σ', stepUp]
+    dsimp only [ad]
+    set m := (ag lam σ hv).choose
+    have hm : m ∈ σ.labels lam \ ab σ.s := (ag lam σ hv).choose_spec.1
+    have hnone : σ.s m.1 = none := bg lam hno σ hv.1 hm
+    set σ' := bc hN σ m hnone
+    have hlen' : σ'.π.length = σ.π.length + 1 := by simp [σ', bc]
     change σ.π.length + 1 ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧
-      σ'.facetLabels lam (σ.π.length + 1) = signLabels σ'.s
+      σ'.facetLabels lam (σ.π.length + 1) = ab σ'.s
     refine ⟨by omega, by omega, ?_⟩
-    rw [facet_eq_image_range lam σ' (σ.π.length + 1) hlen'.symm, hlen']
+    rw [ao lam σ' (σ.π.length + 1) hlen'.symm, hlen']
     have himg : (Finset.range (σ.π.length + 1)).image (fun r => lam (σ'.vert r)) = σ.labels lam := by
       unfold Simplex.labels
       refine Finset.image_congr fun r hr => ?_
       rw [stepUp_vert hN σ m hnone (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))]
     rw [himg]
-    have hs' : signLabels σ'.s = insert m (signLabels σ.s) := by
+    have hs' : ab σ'.s = insert m (ab σ.s) := by
       ext ⟨i, b⟩
-      simp only [mem_signLabels, Finset.mem_insert, σ', stepUp]
+      simp only [ak, Finset.mem_insert, σ', bc]
       by_cases hi : i = m.1
       · subst hi
         simp only [Function.update_self, Option.some.injEq, hnone, reduceCtorEq, or_false]
@@ -1605,24 +1605,24 @@ private lemma stepDoor_valid {d N : ℕ} (hN : 1 ≤ N)
         simp [eq_comm]
       · simp [Prod.ext_iff, hi]
     rw [hs']
-    have hsub' : insert m (signLabels σ.s) ⊆ σ.labels lam :=
+    have hsub' : insert m (ab σ.s) ⊆ σ.labels lam :=
       Finset.insert_subset (Finset.mem_sdiff.mp hm).1 hv.1
     refine (Finset.eq_of_subset_of_card_le hsub' ?_).symm
     rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.mp hm).2, σ.card_signLabels_eq_length, hv.2]
   | σ, some j, hv => by
-    dsimp only [stepDoor]
+    dsimp only [ad]
     split_ifs with hj0 hlt hjk hgt
     · -- Subcase 3a: j = 0, shift right
-      set σ' := stepShiftRight σ hv.2.1 hlt
-      have hlen' : σ'.π.length = σ.π.length := (rotLeft_perm σ.π).length_eq
+      set σ' := ap σ hv.2.1 hlt
+      have hlen' : σ'.π.length = σ.π.length := (bh σ.π).length_eq
       have hlen_pos : 1 ≤ σ.π.length := hv.2.1
       change σ.π.length ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧
-        σ'.facetLabels lam σ.π.length = signLabels σ'.s
+        σ'.facetLabels lam σ.π.length = ab σ'.s
       refine ⟨by omega, by omega, ?_⟩
-      rw [facet_eq_image_range lam σ' σ.π.length hlen'.symm, hlen']
+      rw [ao lam σ' σ.π.length hlen'.symm, hlen']
       have himg : (Finset.range σ.π.length).image (fun r => lam (σ'.vert r)) =
           σ.facetLabels lam 0 := by
-        rw [facet_zero_eq_image_succ]
+        rw [an]
         refine Finset.image_congr fun r hr => ?_
         have hr' : r ≤ σ.π.length - 1 := by have := Finset.mem_range.mp hr; omega
         rw [stepShiftRight_vert σ hv.2.1 hlt hr']
@@ -1631,19 +1631,19 @@ private lemma stepDoor_valid {d N : ℕ} (hN : 1 ≤ N)
     · -- Subcase 3b: j = 0, boundary antipodal
       set σ' := stepNeg σ
       have hlen' : σ'.π.length = σ.π.length := rfl
-      change 0 ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧ σ'.facetLabels lam 0 = signLabels σ'.s
+      change 0 ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧ σ'.facetLabels lam 0 = ab σ'.s
       refine ⟨Nat.zero_le _, hv.2.1, ?_⟩
-      rw [facet_zero_eq_image_succ, hlen']
+      rw [an, hlen']
       let a := σ.π.head (List.ne_nil_of_length_pos hv.2.1)
       have ha_mem : a ∈ σ.π := List.head_mem (List.ne_nil_of_length_pos hv.2.1)
       have ha_ne : σ.s a ≠ none := Option.isSome_iff_ne_none.mp ((σ.supp a).mp ha_mem)
       have hbox := σ.in_box a ha_ne
-      have heqN : sgnInt (σ.s a) * σ.v0 a = (N : ℤ) - 1 := by
-        have hlt' : ¬ (sgnInt (σ.s a) * σ.v0 a < (N : ℤ) - 1) := hlt
+      have heqN : aa (σ.s a) * σ.v0 a = (N : ℤ) - 1 := by
+        have hlt' : ¬ (aa (σ.s a) * σ.v0 a < (N : ℤ) - 1) := hlt
         omega
       have himg : (Finset.range σ.π.length).image (fun r => lam (σ'.vert (r + 1))) =
-          (σ.facetLabels lam 0).image negLabel := by
-        rw [facet_zero_eq_image_succ, Finset.image_image]
+          (σ.facetLabels lam 0).image ah := by
+        rw [an, Finset.image_image]
         refine Finset.image_congr fun r _ => ?_
         dsimp only [Function.comp_apply]
         rw [stepNeg_vert]
@@ -1660,28 +1660,28 @@ private lemma stepDoor_valid {d N : ℕ} (hN : 1 ≤ N)
         cases hs : σ.s a with
         | none => exact (ha_ne hs).elim
         | some b =>
-          have heqN' : sgnInt (some b) * σ.v0 a = (N : ℤ) - 1 := by rwa [hs] at heqN
+          have heqN' : aa (some b) * σ.v0 a = (N : ℤ) - 1 := by rwa [hs] at heqN
           cases b with
           | true =>
-            simp only [sgnInt, one_mul] at heqN' ⊢
+            simp only [aa, one_mul] at heqN' ⊢
             have : σ.v0 a + 1 = (N : ℤ) := by omega
             rw [this, abs_of_nonneg (by omega)]
           | false =>
-            simp only [sgnInt] at heqN' ⊢
+            simp only [aa] at heqN' ⊢
             have : σ.v0 a + (-1) = -(N : ℤ) := by omega
             rw [this, abs_neg, abs_of_nonneg (by omega)]
       rw [himg, ← hj0, hv.2.2]
       exact (signLabels_negSign σ.s).symm
     · -- Subcase 4a: j = k, shift left
-      set σ' := stepShiftLeft σ hv.2.1 hgt
-      have hlen' : σ'.π.length = σ.π.length := (rotRight_perm σ.π).length_eq
+      set σ' := au σ hv.2.1 hgt
+      have hlen' : σ'.π.length = σ.π.length := (bl σ.π).length_eq
       have hlen_pos : 1 ≤ σ.π.length := hv.2.1
-      change 0 ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧ σ'.facetLabels lam 0 = signLabels σ'.s
+      change 0 ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧ σ'.facetLabels lam 0 = ab σ'.s
       refine ⟨Nat.zero_le _, by omega, ?_⟩
-      rw [facet_zero_eq_image_succ, hlen']
+      rw [an, hlen']
       have himg : (Finset.range σ.π.length).image (fun r => lam (σ'.vert (r + 1))) =
           σ.facetLabels lam σ.π.length := by
-        rw [facet_eq_image_range lam σ σ.π.length rfl]
+        rw [ao lam σ σ.π.length rfl]
         refine Finset.image_congr fun r hr => ?_
         have hr' : r ≤ σ.π.length - 1 := by have := Finset.mem_range.mp hr; omega
         rw [stepShiftLeft_vert σ hv.2.1 hgt hr']
@@ -1693,42 +1693,42 @@ private lemma stepDoor_valid {d N : ℕ} (hN : 1 ≤ N)
       have ha_ne : σ.s a ≠ none := Option.isSome_iff_ne_none.mp ((σ.supp a).mp ha_mem)
       have hbox := σ.in_box a ha_ne
       have hzero : σ.v0 a = 0 := by
-        have hgt' : ¬ (0 < sgnInt (σ.s a) * σ.v0 a) := hgt
-        have h0 : sgnInt (σ.s a) * σ.v0 a = 0 := by omega
+        have hgt' : ¬ (0 < aa (σ.s a) * σ.v0 a) := hgt
+        have h0 : aa (σ.s a) * σ.v0 a = 0 := by omega
         cases hs : σ.s a with
         | none => exact (ha_ne hs).elim
         | some b =>
-          have h0' : sgnInt (some b) * σ.v0 a = 0 := by rwa [hs] at h0
-          cases b <;> simp only [sgnInt] at h0' <;> omega
-      set σ' := stepDown σ hv.2.1 hzero
+          have h0' : aa (some b) * σ.v0 a = 0 := by rwa [hs] at h0
+          cases b <;> simp only [aa] at h0' <;> omega
+      set σ' := bm σ hv.2.1 hzero
       have hlen' : σ'.π.length = σ.π.length - 1 := List.length_dropLast
-      have hlab' : σ'.labels lam = signLabels σ.s := by
+      have hlab' : σ'.labels lam = ab σ.s := by
         unfold Simplex.labels
         have h1 : σ'.π.length + 1 = σ.π.length := by have := hv.2.1; omega
         rw [h1]
         have h2 : (Finset.range σ.π.length).image (fun r => lam (σ'.vert r)) =
             σ.facetLabels lam σ.π.length := by
-          rw [facet_eq_image_range lam σ σ.π.length rfl]
+          rw [ao lam σ σ.π.length rfl]
           refine Finset.image_congr fun r hr => ?_
           have hr' : r ≤ σ.π.length - 1 := by have := Finset.mem_range.mp hr; omega
           rw [stepDown_vert σ hv.2.1 hzero hr']
         rw [h2, ← hjk, hv.2.2]
-      change signLabels σ'.s ⊆ σ'.labels lam ∧ (σ'.labels lam).card = σ'.π.length + 1
+      change ab σ'.s ⊆ σ'.labels lam ∧ (σ'.labels lam).card = σ'.π.length + 1
       rw [hlab', σ.card_signLabels_eq_length]
       refine ⟨?_, by have := hv.2.1; omega⟩
       intro l hl
-      rw [mem_signLabels] at hl ⊢
+      rw [ak] at hl ⊢
       change Function.update σ.s a none l.1 = some l.2 at hl
       by_cases hia : l.1 = a
       · rw [hia, Function.update_self] at hl; cases hl
       · rwa [Function.update_of_ne hia] at hl
     · -- Case 2: 1 ≤ j ≤ k - 1, swap
-      set σ' := stepSwap σ j
-      have hlen' : σ'.π.length = σ.π.length := swapAdj_length (j - 1) σ.π
+      set σ' := bq σ j
+      have hlen' : σ'.π.length = σ.π.length := bp (j - 1) σ.π
       have hj1 : 1 ≤ j := by omega
       have hj_le : j ≤ σ.π.length := hv.1
       have hlen_pos : 1 ≤ σ.π.length := hv.2.1
-      change j ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧ σ'.facetLabels lam j = signLabels σ'.s
+      change j ≤ σ'.π.length ∧ 1 ≤ σ'.π.length ∧ σ'.facetLabels lam j = ab σ'.s
       refine ⟨by omega, by omega, ?_⟩
       unfold Simplex.facetLabels
       rw [hlen']
@@ -1743,28 +1743,28 @@ private lemma stepDoor_valid {d N : ℕ} (hN : 1 ≤ N)
 private lemma stepDoor_ne {d N : ℕ} (hN : 1 ≤ N)
     (lam : (Fin d → ℤ) → Fin d × Bool)
     (hno : ∀ u w : Fin d → ℤ, (∀ i, |u i| ≤ (N : ℤ)) → (∀ i, |w i| ≤ (N : ℤ)) →
-      (∀ i, |u i - w i| ≤ 1) → lam u ≠ negLabel (lam w)) :
-    ∀ (σ : Simplex d N) (o : Option ℕ) (hv : IsValidDoor lam (σ, o)),
-      stepDoor hN lam hno σ o hv ≠ (σ, o)
+      (∀ i, |u i - w i| ≤ 1) → lam u ≠ ah (lam w)) :
+    ∀ (σ : Simplex d N) (o : Option ℕ) (hv : ai lam (σ, o)),
+      ad hN lam hno σ o hv ≠ (σ, o)
   | σ, none, hv => by
     intro heq
     have h2 := congrArg Prod.snd heq
-    simp [stepDoor] at h2
+    simp [ad] at h2
   | σ, some j, hv => by
     intro heq
-    dsimp only [stepDoor] at heq
+    dsimp only [ad] at heq
     split_ifs at heq with hj0 hlt hjk hgt
     · have hv0 := congrArg (fun p => p.1.v0 (σ.π.head (List.ne_nil_of_length_pos hv.2.1))) heq
-      dsimp only [stepShiftRight] at hv0
+      dsimp only [ap] at hv0
       rw [Function.update_self] at hv0
       have ha_mem := List.head_mem (List.ne_nil_of_length_pos hv.2.1)
       have ha_ne : σ.s (σ.π.head (List.ne_nil_of_length_pos hv.2.1)) ≠ none :=
         Option.isSome_iff_ne_none.mp ((σ.supp _).mp ha_mem)
       cases hs : σ.s (σ.π.head (List.ne_nil_of_length_pos hv.2.1)) with
       | none => exact ha_ne hs
-      | some b => rw [hs] at hv0; cases b <;> simp [sgnInt] at hv0
+      | some b => rw [hs] at hv0; cases b <;> simp [aa] at hv0
     · have hs0 := congrArg (fun p => p.1.s (σ.π.head (List.ne_nil_of_length_pos hv.2.1))) heq
-      dsimp only [stepNeg, negSign] at hs0
+      dsimp only [stepNeg, ay] at hs0
       have ha_mem := List.head_mem (List.ne_nil_of_length_pos hv.2.1)
       have ha_ne : σ.s (σ.π.head (List.ne_nil_of_length_pos hv.2.1)) ≠ none :=
         Option.isSome_iff_ne_none.mp ((σ.supp _).mp ha_mem)
@@ -1772,97 +1772,97 @@ private lemma stepDoor_ne {d N : ℕ} (hN : 1 ≤ N)
       | none => exact ha_ne hs
       | some b => rw [hs] at hs0; cases b <;> simp at hs0
     · have hv0 := congrArg (fun p => p.1.v0 (σ.π.getLast (List.ne_nil_of_length_pos hv.2.1))) heq
-      dsimp only [stepShiftLeft] at hv0
+      dsimp only [au] at hv0
       rw [Function.update_self] at hv0
       have ha_mem := List.getLast_mem (List.ne_nil_of_length_pos hv.2.1)
       have ha_ne : σ.s (σ.π.getLast (List.ne_nil_of_length_pos hv.2.1)) ≠ none :=
         Option.isSome_iff_ne_none.mp ((σ.supp _).mp ha_mem)
       cases hs : σ.s (σ.π.getLast (List.ne_nil_of_length_pos hv.2.1)) with
       | none => exact ha_ne hs
-      | some b => rw [hs] at hv0; cases b <;> simp [sgnInt] at hv0
+      | some b => rw [hs] at hv0; cases b <;> simp [aa] at hv0
     · have h2 := congrArg Prod.snd heq
       simp at h2
     · have hπ := congrArg (fun p => p.1.π) heq
-      dsimp only [stepSwap] at hπ
+      dsimp only [bq] at hπ
       have hj_le : j ≤ σ.π.length := hv.1
       exact swapAdj_ne_self (j - 1) σ.π σ.nodup (by omega) hπ
 
 private lemma stepDoor_involutive {d N : ℕ} (hN : 1 ≤ N)
     (lam : (Fin d → ℤ) → Fin d × Bool)
     (hanti : ∀ v : Fin d → ℤ, (∀ i, |v i| ≤ (N : ℤ)) → (∃ i, |v i| = (N : ℤ)) →
-      lam (-v) = negLabel (lam v))
+      lam (-v) = ah (lam v))
     (hno : ∀ u w : Fin d → ℤ, (∀ i, |u i| ≤ (N : ℤ)) → (∀ i, |w i| ≤ (N : ℤ)) →
-      (∀ i, |u i - w i| ≤ 1) → lam u ≠ negLabel (lam w)) :
-    ∀ (σ : Simplex d N) (o : Option ℕ) (hv : IsValidDoor lam (σ, o)),
-      let res := stepDoor hN lam hno σ o hv
-      stepDoor hN lam hno res.1 res.2 (stepDoor_valid hN lam hanti hno σ o hv) = (σ, o)
+      (∀ i, |u i - w i| ≤ 1) → lam u ≠ ah (lam w)) :
+    ∀ (σ : Simplex d N) (o : Option ℕ) (hv : ai lam (σ, o)),
+      let res := ad hN lam hno σ o hv
+      ad hN lam hno res.1 res.2 (stepDoor_valid hN lam hanti hno σ o hv) = (σ, o)
   | σ, none, hv => by
-    set m := (extra_label_of_up lam σ hv).choose
-    have hm : m ∈ σ.labels lam \ signLabels σ.s := (extra_label_of_up lam σ hv).choose_spec.1
-    have hnone : σ.s m.1 = none := extra_coord_not_mem lam hno σ hv.1 hm
-    set σ' := stepUp hN σ m hnone
-    have hlen' : σ'.π.length = σ.π.length + 1 := by simp [σ', stepUp]
-    have hne' : σ'.π ≠ [] := by simp [σ', stepUp]
-    have hlast : σ'.π.getLast hne' = m.1 := by simp [σ', stepUp]
+    set m := (ag lam σ hv).choose
+    have hm : m ∈ σ.labels lam \ ab σ.s := (ag lam σ hv).choose_spec.1
+    have hnone : σ.s m.1 = none := bg lam hno σ hv.1 hm
+    set σ' := bc hN σ m hnone
+    have hlen' : σ'.π.length = σ.π.length + 1 := by simp [σ', bc]
+    have hne' : σ'.π ≠ [] := by simp [σ', bc]
+    have hlast : σ'.π.getLast hne' = m.1 := by simp [σ', bc]
     have hv0m : σ'.v0 m.1 = 0 := σ.zero_off m.1 hnone
-    have hnotgt : ¬ (0 < sgnInt (σ'.s (σ'.π.getLast hne')) * σ'.v0 (σ'.π.getLast hne')) := by
+    have hnotgt : ¬ (0 < aa (σ'.s (σ'.π.getLast hne')) * σ'.v0 (σ'.π.getLast hne')) := by
       rw [hlast, hv0m, mul_zero]; exact lt_irrefl 0
-    change stepDoor hN lam hno σ' (some (σ.π.length + 1)) _ = (σ, none)
-    dsimp only [stepDoor]
+    change ad hN lam hno σ' (some (σ.π.length + 1)) _ = (σ, none)
+    dsimp only [ad]
     rw [dif_neg (by omega : σ.π.length + 1 ≠ 0), dif_pos hlen'.symm, dif_neg hnotgt]
     refine Prod.ext ?_ rfl
     refine Simplex.ext' rfl ?_ ?_
     · funext i
-      simp only [stepDown, σ', stepUp]
+      simp only [bm, σ', bc]
       rw [List.getLast_append_singleton]
       by_cases hi : i = m.1
       · subst hi; simp [hnone]
       · simp [Function.update_of_ne hi]
-    · simp only [stepDown, σ', stepUp, dropLast_append_single]
+    · simp only [bm, σ', bc, bb]
   | σ, some j, hv => by
     by_cases hj0 : j = 0
     · subst hj0
       set a := σ.π.head (List.ne_nil_of_length_pos hv.2.1)
-      by_cases hlt : sgnInt (σ.s a) * σ.v0 a < (N : ℤ) - 1
+      by_cases hlt : aa (σ.s a) * σ.v0 a < (N : ℤ) - 1
       · -- Subcase 3a -> Subcase 4a
-        set σ' := stepShiftRight σ hv.2.1 hlt
-        have hlen' : σ'.π.length = σ.π.length := (rotLeft_perm σ.π).length_eq
+        set σ' := ap σ hv.2.1 hlt
+        have hlen' : σ'.π.length = σ.π.length := (bh σ.π).length_eq
         have hlen_pos : 1 ≤ σ.π.length := hv.2.1
         have hne' : σ'.π ≠ [] := List.ne_nil_of_length_pos (by omega)
         have hlast' : σ'.π.getLast hne' = a := by
           cases hπ : σ.π with
           | nil => simp [hπ] at hlen_pos
-          | cons a' t => simp [σ', stepShiftRight, rotLeft, a, hπ]
+          | cons a' t => simp [σ', ap, bf, a, hπ]
         have ha_mem : a ∈ σ.π := List.head_mem (List.ne_nil_of_length_pos hlen_pos)
         have ha_ne : σ.s a ≠ none := Option.isSome_iff_ne_none.mp ((σ.supp a).mp ha_mem)
         have hbox := σ.in_box a ha_ne
-        have hgt' : 0 < sgnInt (σ'.s (σ'.π.getLast hne')) * σ'.v0 (σ'.π.getLast hne') := by
+        have hgt' : 0 < aa (σ'.s (σ'.π.getLast hne')) * σ'.v0 (σ'.π.getLast hne') := by
           rw [hlast']
-          change 0 < sgnInt (σ.s a) * Function.update σ.v0 a (σ.v0 a + sgnInt (σ.s a)) a
+          change 0 < aa (σ.s a) * Function.update σ.v0 a (σ.v0 a + aa (σ.s a)) a
           rw [Function.update_self]
           cases hs : σ.s a with
           | none => exact (ha_ne hs).elim
           | some b =>
-            have hb' : 0 ≤ sgnInt (some b) * σ.v0 a ∧ sgnInt (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
+            have hb' : 0 ≤ aa (some b) * σ.v0 a ∧ aa (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
               rwa [hs] at hbox
-            cases b <;> simp only [sgnInt] at hb' ⊢ <;> omega
-        have hres : stepDoor hN lam hno σ (some 0) hv = (σ', some σ.π.length) := by
-          dsimp only [stepDoor]
+            cases b <;> simp only [aa] at hb' ⊢ <;> omega
+        have hres : ad hN lam hno σ (some 0) hv = (σ', some σ.π.length) := by
+          dsimp only [ad]
           rw [dif_pos rfl, dif_pos hlt]
-        have hstep2 : ∀ hv', stepDoor hN lam hno σ' (some σ.π.length) hv' = (σ, some 0) := by
+        have hstep2 : ∀ hv', ad hN lam hno σ' (some σ.π.length) hv' = (σ, some 0) := by
           intro hv'
-          dsimp only [stepDoor]
+          dsimp only [ad]
           rw [dif_neg (by omega : σ.π.length ≠ 0), dif_pos hlen'.symm, dif_pos hgt']
           refine Prod.ext ?_ rfl
           refine Simplex.ext' ?_ rfl (rotRight_rotLeft σ.π)
           funext i
-          change Function.update (Function.update σ.v0 a (σ.v0 a + sgnInt (σ.s a)))
+          change Function.update (Function.update σ.v0 a (σ.v0 a + aa (σ.s a)))
             (σ'.π.getLast hne')
-            ((Function.update σ.v0 a (σ.v0 a + sgnInt (σ.s a))) (σ'.π.getLast hne') -
-              sgnInt (σ'.s (σ'.π.getLast hne'))) i = σ.v0 i
+            ((Function.update σ.v0 a (σ.v0 a + aa (σ.s a))) (σ'.π.getLast hne') -
+              aa (σ'.s (σ'.π.getLast hne'))) i = σ.v0 i
           rw [hlast']
-          change Function.update (Function.update σ.v0 a (σ.v0 a + sgnInt (σ.s a))) a
-            ((Function.update σ.v0 a (σ.v0 a + sgnInt (σ.s a))) a - sgnInt (σ.s a)) i = σ.v0 i
+          change Function.update (Function.update σ.v0 a (σ.v0 a + aa (σ.s a))) a
+            ((Function.update σ.v0 a (σ.v0 a + aa (σ.s a))) a - aa (σ.s a)) i = σ.v0 i
           by_cases hi : i = a
           · subst hi; simp
           · simp [Function.update_of_ne hi]
@@ -1875,16 +1875,16 @@ private lemma stepDoor_involutive {d N : ℕ} (hN : 1 ≤ N)
       · -- Subcase 3b -> Subcase 3b
         set σ' := stepNeg σ
         have hne' : σ'.π ≠ [] := List.ne_nil_of_length_pos hv.2.1
-        have hnotlt' : ¬ (sgnInt (σ'.s (σ'.π.head hne')) * σ'.v0 (σ'.π.head hne') < (N : ℤ) - 1) := by
-          change ¬ (sgnInt (negSign σ.s a) * (-σ.v0 a) < (N : ℤ) - 1)
-          rw [sgnInt_negSign, neg_mul_neg]
+        have hnotlt' : ¬ (aa (σ'.s (σ'.π.head hne')) * σ'.v0 (σ'.π.head hne') < (N : ℤ) - 1) := by
+          change ¬ (aa (ay σ.s a) * (-σ.v0 a) < (N : ℤ) - 1)
+          rw [br, neg_mul_neg]
           exact hlt
-        have hres : stepDoor hN lam hno σ (some 0) hv = (σ', some 0) := by
-          dsimp only [stepDoor]
+        have hres : ad hN lam hno σ (some 0) hv = (σ', some 0) := by
+          dsimp only [ad]
           rw [dif_pos rfl, dif_neg hlt]
-        have hstep2 : ∀ hv', stepDoor hN lam hno σ' (some 0) hv' = (σ, some 0) := by
+        have hstep2 : ∀ hv', ad hN lam hno σ' (some 0) hv' = (σ, some 0) := by
           intro hv'
-          dsimp only [stepDoor]
+          dsimp only [ad]
           rw [dif_pos rfl, dif_neg hnotlt']
           exact Prod.ext (Simplex.ext' (neg_neg σ.v0) (negSign_involutive σ.s) rfl) rfl
         dsimp only
@@ -1897,50 +1897,50 @@ private lemma stepDoor_involutive {d N : ℕ} (hN : 1 ≤ N)
       · subst hjk
         set a := σ.π.getLast (List.ne_nil_of_length_pos hv.2.1)
         have hlen_pos : 1 ≤ σ.π.length := hv.2.1
-        by_cases hgt : 0 < sgnInt (σ.s a) * σ.v0 a
+        by_cases hgt : 0 < aa (σ.s a) * σ.v0 a
         · -- Subcase 4a -> Subcase 3a
-          set σ' := stepShiftLeft σ hlen_pos hgt
-          have hlen' : σ'.π.length = σ.π.length := (rotRight_perm σ.π).length_eq
+          set σ' := au σ hlen_pos hgt
+          have hlen' : σ'.π.length = σ.π.length := (bl σ.π).length_eq
           have hne' : σ'.π ≠ [] := List.ne_nil_of_length_pos (by omega)
           have hhead' : σ'.π.head hne' = a := by
             have hne : σ.π ≠ [] := List.ne_nil_of_length_pos hlen_pos
-            simp only [σ', stepShiftLeft, rotRight, dif_neg hne, List.head_cons, a]
+            simp only [σ', au, ax, dif_neg hne, List.head_cons, a]
           have ha_mem : a ∈ σ.π := List.getLast_mem (List.ne_nil_of_length_pos hlen_pos)
           have ha_ne : σ.s a ≠ none := Option.isSome_iff_ne_none.mp ((σ.supp a).mp ha_mem)
           have hbox := σ.in_box a ha_ne
-          have hlt' : sgnInt (σ'.s (σ'.π.head hne')) * σ'.v0 (σ'.π.head hne') < (N : ℤ) - 1 := by
+          have hlt' : aa (σ'.s (σ'.π.head hne')) * σ'.v0 (σ'.π.head hne') < (N : ℤ) - 1 := by
             rw [hhead']
-            change sgnInt (σ.s a) * Function.update σ.v0 a (σ.v0 a - sgnInt (σ.s a)) a < (N : ℤ) - 1
+            change aa (σ.s a) * Function.update σ.v0 a (σ.v0 a - aa (σ.s a)) a < (N : ℤ) - 1
             rw [Function.update_self]
             cases hs : σ.s a with
             | none => exact (ha_ne hs).elim
             | some b =>
-              have hb' : 0 ≤ sgnInt (some b) * σ.v0 a ∧ sgnInt (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
+              have hb' : 0 ≤ aa (some b) * σ.v0 a ∧ aa (some b) * σ.v0 a ≤ (N : ℤ) - 1 := by
                 rwa [hs] at hbox
-              have hgt' : 0 < sgnInt (some b) * σ.v0 a := by rwa [hs] at hgt
-              cases b <;> simp only [sgnInt] at hb' hgt' ⊢ <;> omega
-          have hres : stepDoor hN lam hno σ (some σ.π.length) hv = (σ', some 0) := by
-            dsimp only [stepDoor]
+              have hgt' : 0 < aa (some b) * σ.v0 a := by rwa [hs] at hgt
+              cases b <;> simp only [aa] at hb' hgt' ⊢ <;> omega
+          have hres : ad hN lam hno σ (some σ.π.length) hv = (σ', some 0) := by
+            dsimp only [ad]
             rw [dif_neg hj0, dif_pos rfl, dif_pos hgt]
-          have hstep2 : ∀ hv', stepDoor hN lam hno σ' (some 0) hv' = (σ, some σ.π.length) := by
+          have hstep2 : ∀ hv', ad hN lam hno σ' (some 0) hv' = (σ, some σ.π.length) := by
             intro hv'
-            dsimp only [stepDoor]
+            dsimp only [ad]
             rw [dif_pos rfl, dif_pos hlt']
             apply Prod.ext
             · apply Simplex.ext'
               · funext i
-                change Function.update (Function.update σ.v0 a (σ.v0 a - sgnInt (σ.s a)))
+                change Function.update (Function.update σ.v0 a (σ.v0 a - aa (σ.s a)))
                   (σ'.π.head hne')
-                  ((Function.update σ.v0 a (σ.v0 a - sgnInt (σ.s a))) (σ'.π.head hne') +
-                    sgnInt (σ'.s (σ'.π.head hne'))) i = σ.v0 i
+                  ((Function.update σ.v0 a (σ.v0 a - aa (σ.s a))) (σ'.π.head hne') +
+                    aa (σ'.s (σ'.π.head hne'))) i = σ.v0 i
                 rw [hhead']
-                change Function.update (Function.update σ.v0 a (σ.v0 a - sgnInt (σ.s a))) a
-                  ((Function.update σ.v0 a (σ.v0 a - sgnInt (σ.s a))) a + sgnInt (σ.s a)) i = σ.v0 i
+                change Function.update (Function.update σ.v0 a (σ.v0 a - aa (σ.s a))) a
+                  ((Function.update σ.v0 a (σ.v0 a - aa (σ.s a))) a + aa (σ.s a)) i = σ.v0 i
                 by_cases hi : i = a
                 · subst hi; simp
                 · simp [Function.update_of_ne hi]
               · rfl
-              · exact rotLeft_rotRight σ.π
+              · exact cc σ.π
             · exact congrArg some hlen'
           dsimp only
           generalize_proofs hval
@@ -1953,52 +1953,52 @@ private lemma stepDoor_involutive {d N : ℕ} (hN : 1 ≤ N)
           have ha_ne : σ.s a ≠ none := Option.isSome_iff_ne_none.mp ((σ.supp a).mp ha_mem)
           have hbox := σ.in_box a ha_ne
           have hzero : σ.v0 a = 0 := by
-            have h0 : sgnInt (σ.s a) * σ.v0 a = 0 := by omega
+            have h0 : aa (σ.s a) * σ.v0 a = 0 := by omega
             cases hs : σ.s a with
             | none => exact (ha_ne hs).elim
             | some b =>
-              have h0' : sgnInt (some b) * σ.v0 a = 0 := by rwa [hs] at h0
-              cases b <;> simp only [sgnInt] at h0' <;> omega
-          set σ' := stepDown σ hlen_pos hzero
+              have h0' : aa (some b) * σ.v0 a = 0 := by rwa [hs] at h0
+              cases b <;> simp only [aa] at h0' <;> omega
+          set σ' := bm σ hlen_pos hzero
           have hlen' : σ'.π.length = σ.π.length - 1 := List.length_dropLast
-          have hres : stepDoor hN lam hno σ (some σ.π.length) hv = (σ', none) := by
-            dsimp only [stepDoor]
+          have hres : ad hN lam hno σ (some σ.π.length) hv = (σ', none) := by
+            dsimp only [ad]
             rw [dif_neg hj0, dif_pos rfl, dif_neg hgt]
-          have hstep2 : ∀ hv', stepDoor hN lam hno σ' none hv' = (σ, some σ.π.length) := by
+          have hstep2 : ∀ hv', ad hN lam hno σ' none hv' = (σ, some σ.π.length) := by
             intro hv'
             cases hsa : σ.s a with
             | none => exact (ha_ne hsa).elim
             | some b =>
-              have hlab' : σ'.labels lam = signLabels σ.s := by
+              have hlab' : σ'.labels lam = ab σ.s := by
                 unfold Simplex.labels
                 have h1 : σ'.π.length + 1 = σ.π.length := by omega
                 rw [h1]
                 have h2 : (Finset.range σ.π.length).image (fun r => lam (σ'.vert r)) =
                     σ.facetLabels lam σ.π.length := by
-                  rw [facet_eq_image_range lam σ σ.π.length rfl]
+                  rw [ao lam σ σ.π.length rfl]
                   refine Finset.image_congr fun r hr => ?_
                   have hr' : r ≤ σ.π.length - 1 := by have := Finset.mem_range.mp hr; omega
                   rw [stepDown_vert σ hlen_pos hzero hr']
                 rw [h2, hv.2.2]
-              have hm_mem : (a, b) ∈ σ'.labels lam \ signLabels σ'.s := by
-                rw [hlab', Finset.mem_sdiff, mem_signLabels, mem_signLabels]
+              have hm_mem : (a, b) ∈ σ'.labels lam \ ab σ'.s := by
+                rw [hlab', Finset.mem_sdiff, ak, ak]
                 refine ⟨hsa, ?_⟩
                 change Function.update σ.s a none a ≠ some b
                 simp
-              have hm_eq : (extra_label_of_up lam σ' hv').choose = (a, b) :=
-                ((extra_label_of_up lam σ' hv').choose_spec.2 (a, b) hm_mem).symm
-              dsimp only [stepDoor]
+              have hm_eq : (ag lam σ' hv').choose = (a, b) :=
+                ((ag lam σ' hv').choose_spec.2 (a, b) hm_mem).symm
+              dsimp only [ad]
               refine Prod.ext ?_ (congrArg some (by rw [hlen']; omega))
               refine Simplex.ext' rfl ?_ ?_
               · funext i
-                change Function.update σ'.s (extra_label_of_up lam σ' hv').choose.1
-                  (some (extra_label_of_up lam σ' hv').choose.2) i = σ.s i
+                change Function.update σ'.s (ag lam σ' hv').choose.1
+                  (some (ag lam σ' hv').choose.2) i = σ.s i
                 rw [hm_eq]
                 change Function.update (Function.update σ.s a none) a (some b) i = σ.s i
                 by_cases hi : i = a
                 · subst hi; simp [hsa]
                 · simp [Function.update_of_ne hi]
-              · change σ'.π ++ [(extra_label_of_up lam σ' hv').choose.1] = σ.π
+              · change σ'.π ++ [(ag lam σ' hv').choose.1] = σ.π
                 rw [hm_eq]
                 exact List.dropLast_append_getLast (List.ne_nil_of_length_pos hlen_pos)
           dsimp only
@@ -2008,16 +2008,16 @@ private lemma stepDoor_involutive {d N : ℕ} (hN : 1 ≤ N)
           intro hval
           exact hstep2 hval
       · -- Case 2 -> Case 2 (swap)
-        set σ' := stepSwap σ j
-        have hlen' : σ'.π.length = σ.π.length := swapAdj_length (j - 1) σ.π
-        have hres : stepDoor hN lam hno σ (some j) hv = (σ', some j) := by
-          dsimp only [stepDoor]
+        set σ' := bq σ j
+        have hlen' : σ'.π.length = σ.π.length := bp (j - 1) σ.π
+        have hres : ad hN lam hno σ (some j) hv = (σ', some j) := by
+          dsimp only [ad]
           rw [dif_neg hj0, dif_neg hjk]
-        have hstep2 : ∀ hv', stepDoor hN lam hno σ' (some j) hv' = (σ, some j) := by
+        have hstep2 : ∀ hv', ad hN lam hno σ' (some j) hv' = (σ, some j) := by
           intro hv'
-          dsimp only [stepDoor]
+          dsimp only [ad]
           rw [dif_neg hj0, dif_neg (by rw [hlen']; exact hjk)]
-          exact Prod.ext (Simplex.ext' rfl rfl (swapAdj_involutive (j - 1) σ.π)) rfl
+          exact Prod.ext (Simplex.ext' rfl rfl (bt (j - 1) σ.π)) rfl
         dsimp only
         generalize_proofs hval
         revert hval
@@ -2032,13 +2032,13 @@ Any labeling `lam : (Fin d → ℤ) → Fin d × Bool` that is antipodal on the 
 private theorem tucker_hypercube {d N : ℕ} (hN : 1 ≤ N)
     (lam : (Fin d → ℤ) → Fin d × Bool)
     (hanti : ∀ v : Fin d → ℤ, (∀ i, |v i| ≤ (N : ℤ)) → (∃ i, |v i| = (N : ℤ)) →
-      lam (-v) = negLabel (lam v)) :
+      lam (-v) = ah (lam v)) :
     ∃ u w : Fin d → ℤ, (∀ i, |u i| ≤ (N : ℤ)) ∧ (∀ i, |w i| ≤ (N : ℤ)) ∧
-      (∀ i, |u i - w i| ≤ 1) ∧ lam u = negLabel (lam w) := by
+      (∀ i, |u i - w i| ≤ 1) ∧ lam u = ah (lam w) := by
   classical
   by_contra hno
   push Not at hno
-  let D := { p : Simplex d N × Option ℕ // IsValidDoor lam p }
+  let D := { p : Simplex d N × Option ℕ // ai lam p }
   -- Step 1: D is finite
   have : Finite D := by
     let encD : D → Simplex d N × Option (Fin (d + 1)) := fun x =>
@@ -2061,10 +2061,10 @@ private theorem tucker_hypercube {d N : ℕ} (hN : 1 ≤ N)
       | some j₂ =>
         simp only [hx, hy, Option.map_some, Option.some.injEq, Fin.mk.injEq] at h2
         have hj₁ : j₁ ≤ d := by
-          have hv := x.2; simp only [IsValidDoor, hx] at hv
+          have hv := x.2; simp only [ai, hx] at hv
           exact hv.1.trans x.1.1.length_le
         have hj₂ : j₂ ≤ d := by
-          have hv := y.2; simp only [IsValidDoor, hy] at hv
+          have hv := y.2; simp only [ai, hy] at hv
           exact hv.1.trans y.1.1.length_le
         simp only [min_eq_left hj₁, min_eq_left hj₂] at h2
         exact congrArg some h2
@@ -2085,7 +2085,7 @@ private theorem tucker_hypercube {d N : ℕ} (hN : 1 ≤ N)
     have hfiber : ∀ σ : Simplex d N,
         (Finset.univ.filter (fun x : D => x.1.1 = σ)).card =
         ((Finset.univ : Finset (Option (Fin (σ.π.length + 1)))).filter
-          (fun o => IsValidDoor lam (σ, o.map Fin.val))).card := by
+          (fun o => ai lam (σ, o.map Fin.val))).card := by
       intro σ
       let fwd : (x : D) → x ∈ Finset.univ.filter (fun x : D => x.1.1 = σ) →
           Option (Fin (σ.π.length + 1)) := fun x hx =>
@@ -2094,7 +2094,7 @@ private theorem tucker_hypercube {d N : ℕ} (hN : 1 ≤ N)
         | some j => some ⟨j, by
             have hxσ : x.1.1 = σ := (Finset.mem_filter.mp hx).2
             have hv := x.2
-            simp only [IsValidDoor, h, hxσ] at hv
+            simp only [ai, h, hxσ] at hv
             omega⟩
       refine Finset.card_bij fwd ?_ ?_ ?_
       · intro x hx
@@ -2130,57 +2130,57 @@ private theorem tucker_hypercube {d N : ℕ} (hN : 1 ≤ N)
         cases o <;> simp [fwd]
     rw [hsum]
     have hsplit : ∑ σ : Simplex d N, (Finset.univ.filter (fun x : D => x.1.1 = σ)).card =
-        (Finset.univ.filter (fun x : D => x.1.1 = originSimplex d N)).card +
-        ∑ σ ∈ Finset.univ.erase (originSimplex d N),
+        (Finset.univ.filter (fun x : D => x.1.1 = ae d N)).card +
+        ∑ σ ∈ Finset.univ.erase (ae d N),
           (Finset.univ.filter (fun x : D => x.1.1 = σ)).card :=
-      (Finset.add_sum_erase _ _ (Finset.mem_univ (originSimplex d N))).symm
+      (Finset.add_sum_erase _ _ (Finset.mem_univ (ae d N))).symm
     rw [hsplit]
-    have h1 : (Finset.univ.filter (fun x : D => x.1.1 = originSimplex d N)).card = 1 := by
+    have h1 : (Finset.univ.filter (fun x : D => x.1.1 = ae d N)).card = 1 := by
       rw [hfiber]
-      exact (card_valid_doors_simplex lam (originSimplex d N)).1 rfl
-    have hev : Even (∑ σ ∈ Finset.univ.erase (originSimplex d N),
+      exact (bi lam (ae d N)).1 rfl
+    have hev : Even (∑ σ ∈ Finset.univ.erase (ae d N),
         (Finset.univ.filter (fun x : D => x.1.1 = σ)).card) := by
       refine Finset.even_sum _ fun σ hσ => ?_
       rw [hfiber]
-      have hne : σ ≠ originSimplex d N := (Finset.mem_erase.mp hσ).1
-      rcases (card_valid_doors_simplex lam σ).2 hne with h0 | h2
+      have hne : σ ≠ ae d N := (Finset.mem_erase.mp hσ).1
+      rcases (bi lam σ).2 hne with h0 | h2
       · rw [h0]; exact ⟨0, rfl⟩
       · rw [h2]; exact even_two
     rw [h1, add_comm]
     exact hev.add_one
   -- Step 3: Fixed-point-free involution Φ : D → D gives Even (Fintype.card D)
   let Φ : D → D := fun x =>
-    ⟨stepDoor hN lam hno x.1.1 x.1.2 x.2, stepDoor_valid hN lam hanti hno x.1.1 x.1.2 x.2⟩
+    ⟨ad hN lam hno x.1.1 x.1.2 x.2, stepDoor_valid hN lam hanti hno x.1.1 x.1.2 x.2⟩
   have hΦ_inv : Function.Involutive Φ := fun x =>
     Subtype.ext (stepDoor_involutive hN lam hanti hno x.1.1 x.1.2 x.2)
   have hΦ_ne : ∀ x : D, Φ x ≠ x := fun x h =>
     stepDoor_ne hN lam hno x.1.1 x.1.2 x.2 (congrArg Subtype.val h)
-  have heven : Even (Fintype.card D) := even_card_of_involutive_ne Φ hΦ_inv hΦ_ne
+  have heven : Even (Fintype.card D) := bx Φ hΦ_inv hΦ_ne
   exact (Nat.not_even_iff_odd.mpr hodd) heven
 
 /-! ## Borsuk–Ulam (No Continuous Injection `S^d → ℝ^d`) from Tucker's Lemma -/
 
-private noncomputable def hemiRaw {d : ℕ} (u : Fin d → ℝ) : EuclideanSpace ℝ (Fin (d + 1)) :=
+private noncomputable def aq {d : ℕ} (u : Fin d → ℝ) : EuclideanSpace ℝ (Fin (d + 1)) :=
   WithLp.toLp 2 (Fin.snoc u (max 0 (1 - ‖u‖)))
 
-private lemma hemiRaw_ne_zero {d : ℕ} (u : Fin d → ℝ) : hemiRaw u ≠ 0 := by
+private lemma hemiRaw_ne_zero {d : ℕ} (u : Fin d → ℝ) : aq u ≠ 0 := by
   intro h0
   have hu : u = 0 := by
     funext i
     have := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) => v.ofLp i.castSucc) h0
-    simpa [hemiRaw] using this
+    simpa [aq] using this
   have hlast := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) => v.ofLp (Fin.last d)) h0
-  simp [hemiRaw, hu] at hlast
+  simp [aq, hu] at hlast
 
-private lemma hemiRaw_neg_of_norm_one {d : ℕ} {u : Fin d → ℝ} (hu : ‖u‖ = 1) :
-    hemiRaw (-u) = -(hemiRaw u) := by
+private lemma ce {d : ℕ} {u : Fin d → ℝ} (hu : ‖u‖ = 1) :
+    aq (-u) = -(aq u) := by
   ext i
   refine Fin.lastCases ?_ (fun l => ?_) i
-  · simp [hemiRaw, hu]
-  · simp [hemiRaw]
+  · simp [aq, hu]
+  · simp [aq]
 
-private lemma hemiRaw_continuous {d : ℕ} : Continuous (@hemiRaw d) := by
-  unfold hemiRaw
+private lemma bu {d : ℕ} : Continuous (@aq d) := by
+  unfold aq
   refine (PiLp.continuous_toLp 2 (fun _ : Fin (d + 1) => ℝ)).comp ?_
   refine continuous_pi fun i => ?_
   refine Fin.lastCases ?_ (fun l => ?_) i
@@ -2189,12 +2189,12 @@ private lemma hemiRaw_continuous {d : ℕ} : Continuous (@hemiRaw d) := by
   · simp only [Fin.snoc_castSucc]
     exact continuous_apply l
 
-private lemma no_continuous_injective_of_tucker {d : ℕ} (hd : 1 ≤ d)
+private lemma bk {d : ℕ} (hd : 1 ≤ d)
     (htucker : ∀ (N : ℕ), 1 ≤ N → ∀ (lam : (Fin d → ℤ) → Fin d × Bool),
       (∀ v : Fin d → ℤ, (∀ i, |v i| ≤ (N : ℤ)) → (∃ i, |v i| = (N : ℤ)) →
-        lam (-v) = negLabel (lam v)) →
+        lam (-v) = ah (lam v)) →
       ∃ u w : Fin d → ℤ, (∀ i, |u i| ≤ (N : ℤ)) ∧ (∀ i, |w i| ≤ (N : ℤ)) ∧
-        (∀ i, |u i - w i| ≤ 1) ∧ lam u = negLabel (lam w))
+        (∀ i, |u i - w i| ≤ 1) ∧ lam u = ah (lam w))
     (g : Sphere d → (Fin d → ℝ)) (hg_cont : Continuous g) (hg_inj : Function.Injective g) :
     False := by
   classical
@@ -2216,13 +2216,13 @@ private lemma no_continuous_injective_of_tucker {d : ℕ} (hd : 1 ≤ d)
     rw [hx0, norm_zero] at hx1
     norm_num at hx1
   let hemi : (Fin d → ℝ) → Sphere d := fun u =>
-    ⟨(‖hemiRaw u‖)⁻¹ • hemiRaw u, by
+    ⟨(‖aq u‖)⁻¹ • aq u, by
       rw [Metric.mem_sphere, dist_zero_right, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr (hemiRaw_ne_zero u))]⟩
   have hhemi_cont : Continuous hemi :=
     Continuous.subtype_mk
-      ((hemiRaw_continuous.norm.inv₀ fun u => norm_ne_zero_iff.mpr (hemiRaw_ne_zero u)).smul
-        hemiRaw_continuous) _
+      ((bu.norm.inv₀ fun u => norm_ne_zero_iff.mpr (hemiRaw_ne_zero u)).smul
+        bu) _
   let F : (Fin d → ℝ) → (Fin d → ℝ) := oddMap ∘ hemi
   have hF_cont : Continuous F := hodd_cont.comp hhemi_cont
   have hF_ne : ∀ u : Fin d → ℝ, F u ≠ 0 := fun u => hodd_ne (hemi u)
@@ -2230,8 +2230,8 @@ private lemma no_continuous_injective_of_tucker {d : ℕ} (hd : 1 ≤ d)
     intro u hu
     have hhn : hemi (-u) = negSph (hemi u) := by
       apply Subtype.ext
-      change (‖hemiRaw (-u)‖)⁻¹ • hemiRaw (-u) = -((‖hemiRaw u‖)⁻¹ • hemiRaw u)
-      rw [hemiRaw_neg_of_norm_one hu, norm_neg, smul_neg]
+      change (‖aq (-u)‖)⁻¹ • aq (-u) = -((‖aq u‖)⁻¹ • aq u)
+      rw [ce hu, norm_neg, smul_neg]
     have hnn : negSph (negSph (hemi u)) = hemi u := by
       apply Subtype.ext; simp [negSph]
     simp only [F, Function.comp_apply, hhn, oddMap, hnn, neg_sub]
@@ -2296,7 +2296,7 @@ private lemma no_continuous_injective_of_tucker {d : ℕ} (hd : 1 ≤ d)
     let i := (Finset.univ.filter (fun j : Fin d => |y j| = ‖y‖)).min' (hargmax_ne y)
     (i, decide (0 ≤ y i))
   have hanti : ∀ v : Fin d → ℤ, (∀ i, |v i| ≤ (N : ℤ)) → (∃ i, |v i| = (N : ℤ)) →
-      lam (-v) = negLabel (lam v) := by
+      lam (-v) = ah (lam v) := by
     intro v hv hbd
     have hnorm1 : ‖gridPt v‖ = 1 := hgrid_norm_one v hv hbd
     have hFy : F (gridPt (-v)) = -F (gridPt v) := by
@@ -2316,7 +2316,7 @@ private lemma no_continuous_injective_of_tucker {d : ℕ} (hd : 1 ≤ d)
       intro h0
       rw [h0, abs_zero] at hi_mem
       exact hF_ne (gridPt v) (norm_eq_zero.mp hi_mem.symm)
-    simp only [lam, negLabel, Prod.mk.injEq]
+    simp only [lam, ah, Prod.mk.injEq]
     refine ⟨hi_eq, ?_⟩
     rw [hi_eq, hFy, Pi.neg_apply]
     by_cases hpos : 0 ≤ y i
@@ -2331,8 +2331,8 @@ private lemma no_continuous_injective_of_tucker {d : ℕ} (hd : 1 ≤ d)
     hε (gridPt u) (hgrid_mem u huN) (gridPt w) (hgrid_mem w hwN) (hgrid_dist u w hdiff)
   set yu := F (gridPt u)
   set yw := F (gridPt w)
-  have hiu : (lam u).1 = (lam w).1 := by simpa [negLabel] using congrArg Prod.fst hcomp
-  have hbu : (lam u).2 = !(lam w).2 := by simpa [negLabel] using congrArg Prod.snd hcomp
+  have hiu : (lam u).1 = (lam w).1 := by simpa [ah] using congrArg Prod.fst hcomp
+  have hbu : (lam u).2 = !(lam w).2 := by simpa [ah] using congrArg Prod.snd hcomp
   set i := (lam u).1
   have hiu_abs : |yu i| = ‖yu‖ := (Finset.mem_filter.mp (Finset.min'_mem _ (hargmax_ne yu))).2
   have hiw_abs : |yw i| = ‖yw‖ := by
@@ -2367,7 +2367,7 @@ private lemma no_continuous_injective_of_tucker {d : ℕ} (hd : 1 ≤ d)
 
 /-! ## Universal Projection Obstruction for `(d, d, d+1)` ReLU Networks -/
 
-private lemma exists_injective_proj_on_relu_layer {d : ℕ}
+private lemma bj {d : ℕ}
     (W : Matrix (Fin (d + 1)) (Fin d) ℝ) (b : Fin (d + 1) → ℝ) :
     ∃ π : (Fin (d + 1) → ℝ) → (Fin d → ℝ),
       Continuous π ∧
@@ -2498,7 +2498,7 @@ private lemma part2_result (d : ℕ) (hd : 1 ≤ d) :
       IsEmpty ((net.eval '' X) ≃ₜ Sphere d) := by
   intro net X _
   refine ⟨fun e => ?_⟩
-  obtain ⟨π, hπ_cont, hπ_inj⟩ := exists_injective_proj_on_relu_layer net.W₂ net.b₂
+  obtain ⟨π, hπ_cont, hπ_inj⟩ := bj net.W₂ net.b₂
   let g : Sphere d → (Fin d → ℝ) := fun z => π (e.symm z).1
   have hg_cont : Continuous g := hπ_cont.comp (continuous_subtype_val.comp e.symm.continuous)
   have hg_inj : Function.Injective g := by
@@ -2513,7 +2513,7 @@ private lemma part2_result (d : ℕ) (hd : 1 ≤ d) :
       exact ⟨net.hidden x, hx⟩
     have hval : (e.symm z₁).1 = (e.symm z₂).1 := hπ_inj hmem1 hmem2 heq
     exact e.symm.injective (Subtype.ext hval)
-  exact no_continuous_injective_of_tucker hd
+  exact bk hd
     (fun N hN lam hanti => tucker_hypercube hN lam hanti) g hg_cont hg_inj
 
 end OMA.P_arxiv_2610_13931

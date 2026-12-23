@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_476317
-import Mathlib
 
 /-!
 In a rigid category `- ⊗ X` is right adjoint to `- ⊗ ᘁX` (`tensorRightAdjunction (ᘁX) X`), so it
@@ -7,7 +6,6 @@ preserves kernels: `ker d ⊗ X ≅ ker (d ▷ X)`, compatibly with the inclusio
 `d ▷ X` with the isomorphism `λ⁻¹ : X ≅ 𝟙 ⊗ X` does not change the kernel (`kernelIsIsoComp`).
 -/
 
-open OMA.S_mo_476317
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 
 theorem OMA.solution : type_of% @OMA.S_mo_476317.main := by
