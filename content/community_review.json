@@ -7608,6 +7608,252 @@
     "drdedge"
    ],
    "issue": 186225
+  },
+  "mo-420726": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/420726",
+    "https://mathoverflow.net/a/420746",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420726.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-420726.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186234"
+   ],
+   "reason": "Community review (issue 186234): The MathOverflow post (in the context of formalizing Little Picard via Klein's $J$ in Isabelle/HOL) explains that the author has *already* proved the holomorphic covering-map lifting step (step 2), and explicitly asks whether there is an easier way to prove step 1 (that $J$ is a covering map) or to bypass covering maps altogether (which an existing answer already addresses via the modular $\\lambda$-function and covering-free proofs). Instead of proving `IsCoveringMap (p J)` or avoiding coverings, `statements/mo-420726.lean` assumes `IsCoveringMap (p J)`, `Function.Surjective (p J)`, and `deriv J x ≠ 0` directly as hypotheses and merely proves step 2 via Mathlib's `existsUnique_continuousMap_lifts`. Source: https://mathoverflow.net/questions/420726 Existing MathOverflow answer: https://mathoverflow.net/a/420746 Verbatim source excerpt: Now, what I have been able to do is the following: 1. Prove that $J$ is a covering map from $\\{z\\mid \\text{Im}(z)0,\\ J(z)\\notin\\{0,1\\}\\}$ to $\\mathbb{C}\\setminus\\{0,1\\}$ 2. Use a theorem that states that if $f : C \\to S$ is a holomorphic covering map and $g : U\\to S$ is holomorphic with $U$ simply connected then there exists a holomorphic map $h : U\\t…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186234
+  },
+  "mo-436143": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/436143",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436143.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-436143.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186244"
+   ],
+   "reason": "Community review (issue 186244): The MathOverflow question asks how the l_infinity discrepancy of a submatrix of a Fourier matrix varies with the chosen subset S of characters, and specifically whether a random set S of characters has discrepancy of order sqrt(|S| log(|G|/|S|)) or much smaller. Instead of formalizing asymptotic or typical discrepancy bounds as a function of |S| and |G|, `statements/mo-436143.lean` fabricates the claim that for every finite abelian group G there is a function `d : ℕ → ℝ` such that every injective k-tuple of characters has the exact same discrepancy `d k`. The disproof in `proofs/mo-436143.lean` merely exhibits two 2-character subsets of `ZMod 6` with different discrepancies, which does not answer the MathOverflow question. Source: https://mathoverflow.net/questions/436143 Verbatim source excerpt: So the question is how the discrepancy varies with $S$. Does the discrepancy of a random set of characters $S$ look like $\\sqrt{|S| \\log |G|/|S| }$ (guaranteed by Spencer's theorem) or is it much smaller? Formal statement in `statements/mo-436143.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436143.lean Proof: https://github.com/lefttosol…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 186244
+  },
+  "mo-438749": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/438749",
+    "https://www.sciencedirect.com/science/article/pii/S0893965910000546",
+    "https://arxiv.org/abs/1506.04283",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438749.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438749.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186246"
+   ],
+   "reason": "Community review (issue 186246): The MathOverflow question asks for a power series representation of `1 / K_nu(x)` for non-integer `nu -1/2`, explicitly citing series for powers of the modified Bessel function of the first kind `I_nu` (Baricz, Applied Mathematics Letters 2010) and Molu's generalized series representation of `K_nu`. Even the OP's reference case `1 / I_nu(x)` involves a fractional Frobenius prefactor `(x/2)^{-nu}` rather than an ordinary Maclaurin series in integer powers of `x` at `0`, and `1 / K_nu(x)` is analytic around any `x_0 0`. By restricting the formalization in `statements/mo-438749.lean` to an ordinary power series centered strictly at `0` (`HasFPowerSeriesOnBall f (FormalMultilinearSeries.ofScalars ℝ a) 0 r`), the disproof in `proofs/mo-438749.lean` merely observes that `1 / K_{1/2}(x) = sqrt(2x/pi) e^x` has a `sqrt(x)` branch point at `0`, missing the actual series question. Source: https://mathoverflow.net/questions/438749 Cited references in the source: https://www.sciencedirect.com/science/article/pii/S0893965910000546 https://arxiv.org/abs/1506.04283 Formal statement in `statements/mo-438749.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statemen…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186246
+  },
+  "mo-441596": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/441596",
+    "https://mathoverflow.net/a/441630",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-441596.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-441596.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186247"
+   ],
+   "reason": "Community review (issue 186247): The formal statement ignores the MathOverflow question's setting—Neumann Laplacian eigenfunction expansions of Holder functions on a smooth bounded domain—and answers the open-ended 'under what conditions?' prompt by simply assuming the Weierstrass M-test hypothesis Summable (|c k| * ||psi k||). Under that assumption, uniform convergence follows immediately for any continuous orthonormal basis without using PDEs or Holder spaces. Source: https://mathoverflow.net/questions/441596 Existing MathOverflow answer: https://mathoverflow.net/a/441630 In the original question (\"Approximation of Hölder functions by Fourier series\"), the author fixes $f \\in C^a(\\overline{Q})$ ($0 a 1$) on a smooth bounded domain $Q \\subset \\mathbf{R}^N$, takes the Neumann eigenfunctions $-\\Delta \\psi_k = \\lambda_k \\psi_k$, and asks: \"Under what (additional) conditions we can expect $\\lim_{n\\to\\infty} \\|f - S_n\\|_{C(\\overline{Q})} = 0$?\" In `statements/mo-441596.lean`, the domain $Q$, Neumann boundary-value problem, and Hölder continuity are all dropped (its own docstring notes \"no Hölder estimate is needed\"), and `theorem main` instead assumes `Summable (fun k = |c k| * ‖ψ k‖)`: [code] `proofs/mo-441596.lean`…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186247
+  },
+  "mo-44807": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/44807",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-44807.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-44807.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186250"
+   ],
+   "reason": "Community review (issue 186250): The formal statement ignores the actual MathOverflow question about describing GL(d)-invariant subvarieties of quiver representations via determinantal rank loci V_{X,Y,k}. Instead, it isolates an offhand parenthetical remark in the introduction that loosely conflated invariant and semi-invariant polynomials, refuting it via the 1-dimensional origin {0} under scaling. Source: https://mathoverflow.net/questions/44807 In the original question (\"Invariant Subvarieties of Variety of Quiver Representations\"), the author asks how to describe $GL(\\vec{d})$-invariant subvarieties of quiver representations—specifically whether determinantal loci $V_{X,Y,k}$ account for all of them—while casually remarking in the motivation that \"the zero sets of $G$-invariant polynomials are exactly the $G$-invariant hypersurfaces of $V$\" (a loose slip for *semi-invariant* polynomials). In `statements/mo-44807.lean`, quivers and determinantal varieties $V_{X,Y,k}$ do not appear at all; `theorem main` isolates only that offhand remark for the 1-arrow quiver of dimension `(1, 1)` (`ℂˣ × ℂˣ` acting on `ℂ` by `(g, h) · x = g * x * h⁻¹`): [code] `proofs/mo-44807.lean` simply takes `S = {0}` (cut out by the semi-…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 186250
+  },
+  "mo-449468": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/449468",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-449468.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-449468.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186252"
+   ],
+   "reason": "Community review (issue 186252): The MathOverflow post defines the microcanonical probability measure formally as $d\\mu_E = C\\,\\delta(H(x) - E)\\,dx$ (explicitly noting $C$ is the normalization constant) and asks for a rigorous proof (classically given by the coarea formula) that the energy-shell limit yields the surface density $d\\sigma_E / \\|\\nabla H\\|$. When printing equation (1), the author accidentally omitted the normalization factor $C$ before $\\lim_{\\delta \\to 0} \\frac{1}{\\delta} \\int_{\\Sigma_{[E, E+\\delta]}} f(x)\\,dx$. Rather than addressing the coarea-formula justification, `statements/mo-449468.lean` keeps the omitted normalization while requiring `IsProbabilityMeasure μ`, allowing `proofs/mo-449468.lean` to derive `1 = 2` purely by comparing `H = Q` with `H = 2 * Q` on `f ≡ 1`. Source: https://mathoverflow.net/questions/449468 Verbatim source excerpt: In the physics literature, this is written formally as $d\\mu_{E} = C\\,\\delta(H(x)-E)\\,dx,$ where $C$ is the normalization constant ... Here is my question: To deduce that $d\\mu_{E}$ has density $d\\sigma_{E}/\\|\\nabla H\\|$, it is usual to start by considering the energy shell $\\Sigma_{[E,E+\\delta]} := \\{x \\in \\Gamma: E \\le H(x) \\le E+\\delta\\}$ and it is usua…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186252
+  },
+  "mo-458191": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/458191",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-458191.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-458191.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186254"
+   ],
+   "reason": "Community review (issue 186254): The MathOverflow post asks whether there is an analogue of the Frame–Robinson–Thrall hook-length formula for the dimensions of modular simple modules $\\dim D^\\lambda$ of $S_n$ in characteristic $p 0$ using $p$-cores in place of usual hooks. Instead of testing any partition-dependent formula, `statements/mo-458191.lean` reduces the question to asserting that $\\dim D^\\lambda$ is a function `F : ℕ → List ℕ → ℕ` of the size `n` and global `p`-core alone—which by Nakayama's Conjecture claims that every simple module in the same $p$-block of $S_n$ has the same dimension. Consequently, `proofs/mo-458191.lean` refutes it trivially at `n = 4, p = 2`, where `(4)` and `(3, 1)` share empty 2-core `[]` yet have dimensions `1` and `2`. Source: https://mathoverflow.net/questions/458191 Verbatim source excerpt: What are the dimensions of the simple modules $D^{\\lambda}=S^{\\lambda}/S^{\\lambda}\\cap (S^{\\lambda})^{\\perp}$ for the modular representation theory of $S_n$, i.e. $\\operatorname{char}(k)=p0$? ... Is there an analog of the hook formula, where one uses “$p$-cores” instead of the usual hooks? Exact Lean statement (`statements/mo-458191.lean`, lines 36-38): [code] Strawman refutation in `proofs…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186254
+  },
+  "mo-468571": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/468571",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-468571.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-468571.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186255"
+   ],
+   "reason": "Community review (issue 186255): The formal statement completely ignores the MathOverflow question about Feynman-Kac generalizations for fractional Laplacians, higher-order Laplacians, and p-Laplacians (which already has a MathOverflow answer). Instead, it states an elementary matrix-exponential series identity that does not even use its own Markov or positivity hypotheses. Source: https://mathoverflow.net/questions/468571 In the original question (\"Feynman–Kac formula for other operators\"), the author asks: \"I am curious if there are any same kind of formula or generalisations of Feymann–Kac available for other operators for example for fractional Laplacians or higher order Laplacians or even for $p$-Laplacians?\" In `statements/mo-468571.lean`, no PDEs, fractional Laplacians, or stochastic processes appear; `theorem main` merely states the matrix exponential expansion of `t • (r • (K - 1))`: [code] `proofs/mo-468571.lean` immediately discards all four Markov and positivity hypotheses (`intro S _ _ _ K _ _ r t _ _`) and factors `exp((-a) • 1 + a • K) = Real.exp (-a) • exp (a • K)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-468571.lean Proof: https://github.com/lefttosolve2…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186255
+  },
+  "mo-469328": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/469328",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-469328.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-469328.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186256"
+   ],
+   "reason": "Community review (issue 186256): The formal statement misrepresents a MathOverflow question asking for the infinitesimal characterization of exponential-preserving flows and how much weaker exponential preservation is than connection preservation. Instead, it turns the question into a strawman equivalence for arbitrary connections with torsion and refutes it with the textbook fact that geodesics depend only on the symmetric part of a connection. Source: https://mathoverflow.net/questions/469328 In the original question (\"Connection vs Exponential preserving maps\"), after recalling Kobayashi and Nomizu's infinitesimal conditions for affine (connection-preserving) transformations, the author asks for the infinitesimal condition for exponential-preserving maps and how much weaker that condition is than preserving the full connection. In `statements/mo-469328.lean`, infinitesimal flows are dropped and `theorem main` instead asserts that every linear automorphism `A` commuting with `exp` preserves an arbitrary (possibly torsionful) constant connection `Γ`: [code] `proofs/mo-469328.lean` merely picks the purely antisymmetric symbol `gamma u v = (u.1 * v.2 - u.2 * v.1, 0)` (whose geodesics are straight lines `p + t • v`,…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 186256
+  },
+  "mo-470322": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/470322",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-470322.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-470322.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186257"
+   ],
+   "reason": "Community review (issue 186257): The formal statement misrepresents the MathOverflow question by formalizing a naive generator-wise reading of Priddy's claim that the poster already recognized cannot work, rather than addressing what Priddy's theorem actually means. Even the Lean statement's own docstring explicitly labels the target theorem as a naive interpretation. Source: https://mathoverflow.net/questions/470322 In the original question (\"Filtering a pre-Koszul algebra to get a homogeneous associated graded algebra\"), after quoting Priddy's claim about $E^0 A$, the author explicitly asks: \"First question: what does this actually mean? The ideal of relations defining $A$ may have several choices of generators, so what are the relations defining $E^0 A$?\" (followed by concrete examples illustrating why arbitrary relation generators do not suffice). In `statements/mo-470322.lean`, `theorem main` asserts precisely that naive generator-wise equality: [code] `proofs/mo-470322.lean` then refutes this strawman via the one-line overlap `x*(x*y) - (x*x - y)*y = y*y`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-470322.lean Proof: https://github.com/lefttosolve2/open-math-agents/bl…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186257
+  },
+  "mo-473269": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/473269",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-473269.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-473269.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186259"
+   ],
+   "reason": "Community review (issue 186259): The MathOverflow question asks how to formulate a curse of dimensionality for Kolmogorov-Arnold Networks (KANs) of fixed layer depth `L` as the spline grid size `G` grows, referencing Theorem 2.1 of Liu et al. Instead of fixing depth and layer widths, `statements/mo-473269.lean` defines `Net n G` as an arbitrary finite computation tree of unbounded depth and unbounded fan-in `{k : ℕ}`. Because compositions and sums of knot-free cubic polynomials (`G = 1`) already generate all multivariate polynomials, `proofs/mo-473269.lean` invokes Stone-Weierstrass at `G = 1` to approximate any continuous function on the unit cube to arbitrary precision, bypassing the fixed-architecture KAN approximation problem. Source: https://mathoverflow.net/questions/473269 Verbatim source excerpt: Is there a sequence $(f_i(x_1,x_2,\\cdots,x_{n_i})\\in \\mathcal F)_{i=1}^\\infty$ with $n_i$ strictly increasing with respect to $i$ such that $\\|f_i(x_1,x_2,\\cdots,x_{n_i})-\\Phi^G_{L-1}\\circ \\Phi^G_{L-2}\\circ\\cdots\\Phi^G_2\\circ\\Phi^G_1(x_1,x_2,\\cdots,x_{n_i})\\|cG^{\\zeta(n_i)}$ Unbounded-depth/width inductive definition in `statements/mo-473269.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 186259
+  },
+  "mo-47559": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/47559",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-47559.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-47559.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186261"
+   ],
+   "reason": "Community review (issue 186261): The MathOverflow post asks for a good numerical method to approximate and graph a triple integral, casually stating 'where alpha is any real number' while overlooking the standard convergence condition `alpha -1` at `t = 0` for the inner integral of `t^alpha exp(-t^2/2 + kappa(b-y)t)`. Instead of addressing numerical evaluation or graphing, `statements/mo-47559.lean` turns that domain slip into a universal Lebesgue-integrability claim over all `α : ℝ`, and `proofs/mo-47559.lean` simply evaluates at `α = -1` where `t⁻¹` is not integrable on `(0, 1)`. This disproof only exploits a careless parameter-range oversight in the source. Source: https://mathoverflow.net/questions/47559 Verbatim source excerpt: let $v(x)=\\int_{-\\infty}^{\\infty}[\\int_{0}^{\\infty}t^{\\alpha}e^{-t^{2}/2 +\\kappa(b-y)t}dt(\\int_{0}^{1}\\frac{u^{\\beta}}{(1-u^2)^{1/2}}e^{\\frac{-\\gamma[(x-b)u+(b-y)]^2}{(1-u^2)}}du)]dy$ where $\\alpha$ is any real number, $\\kappa,b,\\beta,\\gamma\\in (0,\\infty),$ ... It would be great if some one could tell me a good method to find the graph of the above function Loophole instantiation in `proofs/mo-47559.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/sta…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186261
+  },
+  "mo-506146": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/506146",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-506146.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-506146.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186265"
+   ],
+   "reason": "Community review (issue 186265): The MathOverflow question introduces sampled unitary equivalence classes modulo the torus-Weyl group `T ⋊ W` and asks how to choose representatives `V_k` to minimize the flag-distance reconstruction error `d_flag` of a rational inner interpolant. Rather than formalizing the quotient action, the flag distance, or representative optimization, `statements/mo-506146.lean` turns the OP's background remark about interpolating `2d+1` samples into a universal claim that arbitrary unitary matrices at `2d+1` points on the unit circle admit a degree-`d` rational inner interpolant. The disproof in `proofs/mo-506146.lean` merely evaluates at `m = 1, d = 1` with values `[1, 1, -1]` at `[1, -1, I]`, where any degree-1 rational function equal to `1` twice must be constant. Source: https://mathoverflow.net/questions/506146 Mis-stated universal interpolation claim in `statements/mo-506146.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-506146.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-506146.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186265
+  },
+  "mo-87810": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/87810",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-87810.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-87810.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186270"
+   ],
+   "reason": "Community review (issue 186270): The formal statement misrepresents the MathOverflow question by formalizing and refuting the exact false statement that the author already explicitly disproved inside the question itself. Rather than addressing the author's actual question about general conditions under which f_! preserves quasi-coherence, the Lean proof merely translates the author's own Spec Q - Spec Z_{(2)} counterexample to Spec Z[1/2] - Spec Z. Source: https://mathoverflow.net/questions/87810 In the original question (\"Extension by zero and quasi-coherence\"), the author already states and disproves open-immersion preservation verbatim: \"Even in this case, $f_!$ does not need to preserve quasi-coherence: For example, let $X = Spec \\mathbb{Z}_{(2)}$ and $f: Spec \\mathbb{Q} \\hookrightarrow X$ the inclusion of the open point. If we consider as $\\mathcal{F}$ the module sheaf associated to $\\mathbb{Q}$, then $\\mathcal{G}(X)$ is zero, but $\\mathcal{G}(Spec \\mathbb{Q}) \\cong \\mathbb{Q}$. This cannot be quasi-coherent and no sheafification goes on.\" The actual question asks for general conditions under which $f_!$ does preserve quasi-coherence. In `statements/mo-87810.lean`, `theorem main` asserts precisely the already…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 186270
+  },
+  "mo-476827": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/476827",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-476827.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-476827.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186271"
+   ],
+   "reason": "Community review (issue 186271): The MathOverflow question asks whether homomorphisms between the formal group laws of two elliptic curves over a characteristic-zero field lift to homomorphisms between the elliptic curves themselves (a standard question already answered on the MathOverflow thread using the characteristic-zero formal logarithm isomorphism to the additive formal group). Instead of formalizing elliptic curves, isogenies, or formal group laws, `statements/mo-476827.lean` models the obstruction only as multiplication by `1/2` failing to preserve `ℤ + ℤi` and replaces the remaining parts with generic `AddCommGroup` statements: that any commuting square `s.comp f = g.comp r` restricts to a homomorphism `r.ker →+ s.ker`, and that the zero homomorphisms `f = 0`, `g = 0`, `h = 0` exist. Source: https://mathoverflow.net/questions/476827 Generic `AddCommGroup` second half in `statements/mo-476827.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-476827.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-476827.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186271
   }
  },
  "known": {
@@ -21754,6 +22000,207 @@
     "tox5tox5"
    ],
    "issue": 186209
+  },
+  "oeis-a325023": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184672"
+   ],
+   "reason": "Community review (issue 184672): **Finding, in detail.** The conjecture is contradicted by two terms listed in the entry's b-file since 2024. No comment in the entry says so, and the disproof checks one of them. High confidence. **Pull request.** #109575 (disproof, KoaOkano, agent codex, model gpt-6, opened 2026-11-29 16:58 UTC, merged 2026-11-30 22:51 UTC). The statement came from #84124 (SudharsanAnimations, merged 2026-11-29 16:33 UTC). **Source.** OEIS A325023 (Jaroslav Krizek, Mar 24 2019), \"Multiperfect numbers m from A007691 such that m*(m-tau(m))/sigma(m) is an integer h\". The comment is: Conjecture: Numbers m such that all values of sigma(m)/m, m*tau(m)/sigma(m) and m*(m-tau(m))/sigma(m) are any integers (f, g, and h respectively). The value lists that follow have the labels g and h interchanged (the \"g\" list 0, 1, 11, 243, … is m(m−τ)/σ). This does not affect the claim. **Statement.** `statements/oeis-a325023.lean`: [code] This is the conjecture: the terms are exactly the m with f, g and h all integers. The ℕ subtraction is exact because τ(m) ≤ m. **Proof.** 133 lines. Witness W = 2⁴²·3¹³·7⁵·11²·13·19²·31·41·43·61·83·127·163·307·331·431·547²·613·1093·9719·2099863 (71 digits), Carmichael's 5-perfect numbe…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "drdedge",
+    "jeremyfo"
+   ],
+   "issue": 184672
+  },
+  "mo-401814": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/401814",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186230"
+   ],
+   "reason": "Community review (issue 186230): MathOverflow 401814 asks whether the nef hypothesis on `M` can be dropped in Siu's effective Matsusaka bound, and the thread discussion already settles this negatively with the exact counterexample `X = ℙ^1 × ℙ^1`, `L = O(1, 1)`, and `M = O(k, -k)`. The Lean proof merely formalizes this existing counterexample on the bidegree lattice `ℤ × ℤ`. Source: https://mathoverflow.net/questions/401814",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186230
+  },
+  "mo-414436": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/414436",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186232"
+   ],
+   "reason": "Community review (issue 186232): MathOverflow 414436 is a sign/convention confusion while reading Chriss–Ginzburg Theorem 7.2.16 that was already answered on MathOverflow (`answers=1`) and explicitly self-corrected by the author right inside the question text. The Lean proof merely checks that already-resolved rational-function identity via `field_simp; ring`. Source: https://mathoverflow.net/questions/414436",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "drdedge"
+   ],
+   "issue": 186232
+  },
+  "mo-429171": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/429171",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-429171.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-429171.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186236"
+   ],
+   "reason": "Community review (issue 186236): The MathOverflow post asks why certain 2-orbifolds arising from Thurston's moduli space of flat cone metrics on $S^2$ with four cone points appear Euclidean or spherical despite expecting them to be hyperbolic. This discrepancy was already resolved on the source thread itself (`answers=1`, with discussion by Ethan Dlugie and Sam Nead): when cone points share identical curvatures, a half-twist already returns an isometric cone metric, halving the local orbifold cone angle around the boundary stratum relative to Thurston's labelled formula. Moreover, `statements/mo-429171.lean` ignores these extra half-twist symmetries and merely checks an elementary algebraic sum inequality showing that unhalved labelled quotients stay negatively curved. Source: https://mathoverflow.net/questions/429171 Prior art on https://mathoverflow.net/questions/429171 - The existing resolution on the MathOverflow thread already explains the phenomenon: for identical cone curvatures such as $(a, a, b, c)$, a half-twist yields an isometric cone metric, dividing the local cone angle around the collision stratum by 2. Exact Lean statement (`statements/mo-429171.lean`, lines 16-22): [code] `proofs/mo-429171.lean` (…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186236
+  },
+  "mo-433596": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/433596",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433596.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-433596.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186241"
+   ],
+   "reason": "Community review (issue 186241): The claim disproved in this submission was already settled negatively in the MathOverflow comments and explicitly acknowledged as false inside the question's own EDIT. The Lean formalization ignores the author's edited question asking for sufficient conditions and merely constructs another counterexample to the already-refuted general claim. Source: https://mathoverflow.net/questions/433596 In the original question (\"Is the associated algebra of a quadratic filtered algebra again quadratic\"), the author added an explicit edit confirming the negative answer from the comments by YCor and Leonid Positselski: \"EDIT: Given the comments below (thanks a lot to YCor and Leonid), it seems that the answer is negative. So what might be a set of reasonable assumptions on the algebra and the filtration to guarantee that the graded algebra is quadratic.\" `statements/mo-433596.lean` and `proofs/mo-433596.lean` ignore the edited question and simply disprove the already-settled unrestricted claim via the surjection `f : Q[x_0, x_1] - Q[x]` sending `x_0 ↦ x` and `x_1 ↦ x^3`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433596.lean Proof: https://github.com/left…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186241
+  },
+  "mo-435936": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/435936",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-435936.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-435936.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186243"
+   ],
+   "reason": "Community review (issue 186243): This MathOverflow question was already answered affirmatively on the original MathOverflow thread, and the Lean formalization additionally assumes away the algebraic-group geometry as a direct continuity hypothesis. What remains in Lean is only the elementary 6-line point-set topology fact that a continuous map from a connected space to a finite T1 space is constant. Source: https://mathoverflow.net/questions/435936 In the original question (\"Is Deligne's braiding functorial?\"), the author asks whether Deligne's lifted commutator morphism $\\{\\cdot, \\cdot\\} : G \\times G \\to G^{\\mathrm{sc}}$ for connected reductive groups is functorial under homomorphisms $G \\to H$. The MathOverflow thread already has an answer proving the answer is Yes. Moreover, `statements/mo-435936.lean` does not define reductive groups, varieties, or Deligne's braiding; it assumes `ConnectedSpace (G × G)`, `Finite σ.ker`, `T1Space T`, and directly assumes continuity of the quotient map: [code] `proofs/mo-435936.lean` then simply applies `(isPreconnected_range hd).subsingleton` to the discrete finite kernel `σ.ker`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-435936.lean Pr…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ],
+   "issue": 186243
+  },
+  "mo-438645": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/438645",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438645.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438645.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186245"
+   ],
+   "reason": "Community review (issue 186245): The MathOverflow question asks for the minimal surface equation of a graph in a Riemannian 3-manifold and quotes the exact formula from Tobias H. Colding and William P. Minicozzi II, *A Course in Minimal Surfaces* (AMS, Graduate Studies in Mathematics, Vol. 121, 2011, Chapter 7, Section 1, pp. 235-236), asking whether that published textbook derivation is accurate. This is a settled textbook formula rather than an open problem, and the MathOverflow thread already has an answer. In addition, `statements/mo-438645.lean` does not formalize a C^2 surface, mean curvature, or the unit normal; `proofs/mo-438645.lean` leaves `_hg : g.PosDef`, `weights g p`, and `christ g dg` unused and verifies only the elementary linear-algebra equivalence `(∃ v : I → ℝ, ∀ c, V c = ∑ i, v i * T p i c) ↔ V 0 - ∑ k, p k * V k.succ = 0`. Source: https://mathoverflow.net/questions/438645 Verbatim source excerpt: In the book of Colding and Minicozzi (pp. 235-236) the following formula is given: F(x,z,p,X) = h^{ij}(X_{ij} + \\Gamma_{ij}^3 + p_i \\Gamma_{3j}^3 + p_j \\Gamma_{i3}^3 + p_i p_j \\Gamma_{33}^3) - p_k h^{ij}(\\Gamma_{ij}^k + p_i \\Gamma_{3j}^k + p_j \\Gamma_{i3}^k + p_i p_j \\Gamma_{33}^k) Is this formula acc…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 186245
+  },
+  "mo-45747": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/45747",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-45747.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-45747.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186253"
+   ],
+   "reason": "Community review (issue 186253): The MathOverflow post is an introductory conceptual question asking what index set $T$ makes a Dirichlet process a stochastic process, and it already has an answer explaining the standard textbook definition (Ferguson 1973): the process is indexed by measurable subsets $A \\in \\mathcal{B}(E)$ with Dirichlet finite-dimensional distributions on measurable partitions. Moreover, `statements/mo-45747.lean` already assumes Ferguson's Dirichlet partition law in the hypothesis `IsDP μ P α`, so `proofs/mo-45747.lean` merely wraps `X ω A := ((P ω) A.val).toReal` and applies `Measure.map_map` in 7 lines to return the hypothesis. Source: https://mathoverflow.net/questions/45747 Verbatim source excerpt: I have problems understanding how a dirichlet process is in fact a stochastic process; a random variable which changes over t \\in T. What is the T here, is it the partitions of the sample space which can grow to infinity? Exact Lean statement (`statements/mo-45747.lean`, lines 26-32): [code] `proofs/mo-45747.lean` (line 7) simply defines `X ω A := ((P ω) A.val).toReal` and invokes `h.2 n B hp` via `Measure.map_map`. This is standard textbook material already answered on the MathOverflow thread. S…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 186253
+  },
+  "mo-473509": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/473509",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-473509.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-473509.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186260"
+   ],
+   "reason": "Community review (issue 186260): The MathOverflow question asks what Itoh and Nakajima mean by 'the Chern-Weil formula' when writing the standard constant `lambda(E)` for an Einstein-Hermitian connection in *Yang-Mills connections and Einstein-Hermitian metrics* (Definition 1.8). This is a settled reference question rather than an open problem, and the MathOverflow thread already has an answer identifying the standard curvature-trace formula `c_1(E) = [(i / 2pi) Tr(K_A)]` (as in Kobayashi-Nomizu, Vol. II, Example 3.1). Moreover, `statements/mo-473509.lean` does not formalize Chern-Weil theory or Kahler geometry; it assumes the contraction and trace identities directly as abstract linear-map axioms, reducing `proofs/mo-473509.lean` to scalar cancellation. Source: https://mathoverflow.net/questions/473509 Verbatim source excerpt: I have read quite a bit about Chern–Weil theory, but I have never met the so-called \"Chern–Weil formula\". They do not define it in the notes and I could not find a definition for this online. This certainly isn't the Chern–Weil homomorphism, but something else instead. Does anyone here happen to know what is meant by this? Hardcoded abstract hypotheses in `statements/mo-473509.lean`: [code]…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186260
+  },
+  "mo-488566": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/488566",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488566.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488566.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186262"
+   ],
+   "reason": "Community review (issue 186262): The MathOverflow post is an introductory Lie-theory terminology question asking when $g \\in \\mathrm{SU}(2, 1)$ is called 'hyperbolic', explicitly guessing positive real eigenvalues $\\lambda^{-1}, 1, \\lambda$ from the real Jordan decomposition $g = ehu$. This terminology question was already addressed on the MathOverflow thread itself (and is standard textbook Lie theory / complex hyperbolic geometry): 'hyperbolic' in the Jordan-decomposition sense does mean positive real eigenvalues ($e = u = 1$), whereas 'hyperbolic' (or loxodromic) in the geometric two-boundary-fixed-point sense allows a nontrivial elliptic factor $e$ such as $\\mathrm{diag}(-2, 1, -1/2)$. Formalizing the geometric definition in `statements/mo-488566.lean` and refuting positive eigenvalues with `diag(-2, 1, -1/2)` simply reproduces this well-known terminological distinction. Source: https://mathoverflow.net/questions/488566 Verbatim source excerpt: Let $g \\in \\mathrm{SU}(2,1)$ be an non-identity element of $\\mathrm{SU}(2,1)$. Can anyone please tell me when $g$ is said to be hyperbolic? Now my guess is $g \\in \\mathrm{SU}(2,1)$ is said to be hyperbolic if all eigenvalues are real and positive, therefore $g \\in \\math…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186262
+  },
+  "mo-488984": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/488984",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488984.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488984.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186263"
+   ],
+   "reason": "Community review (issue 186263): The MathOverflow post asks a textbook reading question about sign and factorial conventions in Peter Gilkey's *Invariance Theory, the Heat Equation, and the Atiyah-Singer Index Theorem* (Section 2.2, page 101), and the thread already has an answer resolving the convention. The formalization in `statements/mo-488984.lean` does not formalize vector bundles, exterior powers, curvature forms, or the Euler class; instead it proves only the elementary linear-algebra identity that if a `2n × 2n` matrix satisfies `Ω.transpose = -Ω`, then replacing `Ω` by `Ω.transpose` multiplies an `n`-fold product sum by `(-1)^n`, which is standard Pfaffian algebra and already settled. Source: https://mathoverflow.net/questions/488984 Formal statement in `statements/mo-488984.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488984.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488984.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186263
+  },
+  "mo-490701": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/490701",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-490701.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-490701.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186264"
+   ],
+   "reason": "Community review (issue 186264): The MathOverflow question asks whether the leaf space of a totally geodesic foliation on a geodesically complete Riemannian manifold (adding 'simply connected if that helps') naturally carries a smooth structure. The Kronecker foliation by lines of irrational slope on a flat 2-torus is the standard textbook example of a totally geodesic foliation with a non-Hausdorff leaf space and is already discussed directly on the MathOverflow thread. Furthermore, `statements/mo-490701.lean` discards the OP's explicit simple-connectedness hypothesis and hardcodes only the flat 2-torus `Torus2` with `a = Real.sqrt 2`. Source: https://mathoverflow.net/questions/490701 Verbatim source excerpt: Let $(M,g)$ be an $n$ dim Riemannian manifold (geodesically complete, simply connected if that helps), and let $D$ be an involutive $k$ dim distribution on $M$. ... If it is also given that the leaves are all totally geodesic submanifolds of $M$, can the leaf space be given a smooth structure in a natural way ? Hardcoded flat 2-torus statement in `statements/mo-490701.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-490701.lean Proof: https://github.com/leftto…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 186264
+  },
+  "mo-59786": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/59786",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-59786.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-59786.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186266"
+   ],
+   "reason": "Community review (issue 186266): The MathOverflow post asks an expository question—why classifying spaces and nerves are defined for small categories and whether the definition fails when the objects are too large—and already has two answers explaining the standard set-theoretic reason: the 0-simplices of the nerve are the objects of the category, so a large category cannot yield a simplicial set in the smaller universe. The Lean theorem in `statements/mo-59786.lean` and its 10-line proof in `proofs/mo-59786.lean` simply record this known bijection `(nerve C)_0 ≃ C` and universe-size obstruction. Source: https://mathoverflow.net/questions/59786 Verbatim source excerpt: Is there a reason we only take nerves of small categories? Does the definition fail if the objects are too big? Statement in `statements/mo-59786.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-59786.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-59786.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 186266
   }
  },
  "checked": {
