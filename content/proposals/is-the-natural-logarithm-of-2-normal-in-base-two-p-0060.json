@@ -1,0 +1,13 @@
+{
+  "id": "is-the-natural-logarithm-of-2-normal-in-base-two-p-0060",
+  "title": "Is the natural logarithm of 2 normal in base two?",
+  "statement": "Let $x=\\ln 2=\\sum_{k=1}^{\\infty}1/(k2^k)$ and write $x=0.d_1d_2\\ldots$ in base two, choosing the expansion that is not eventually all ones. Prove or disprove the following statement. For every integer $r\\ge 1$ and every word $w\\in\\{0,1\\}^r$,\n\n$$\n\\lim_{N\\to\\infty}\\frac{1}{N}\\#\\{0\\le n\\lt N:(d_{n+1},\\ldots,d_{n+r})=w\\}=2^{-r}.\n$$\n\nHere $n$ ranges over integers, $N$ tends to infinity through positive integers, and all starting positions count, including overlaps. Equivalently, for every pair of real numbers $0\\le a\\le b\\le 1$, the proportion of $0\\le n\\lt N$ for which $a\\le\\{2^n x\\}\\lt b$ tends to $b-a$, where $\\{y\\}=y-\\lfloor y\\rfloor$.",
+  "why_open": "Lagarias (2001) discusses the conjectured base-two normality of $\\ln 2$ in connection with Bailey and Crandall's Hypothesis A, a statement on the distribution of certain perturbed orbits of $x\\mapsto 2x \\bmod 1$ which would imply it and which is not proved. No irrational constant of this kind, given by a classical series and not built for the purpose, is known to be normal in base two.\n\nA result on the localized series with indices restricted to $k=2^a3^b$ concerns a different constant.\n\nA weaker measure of progress is the number of adjacent digit changes. A change at index $n$ is equivalent to $\\{2^n x\\}\\in[1/4,3/4)$, so normality would force changes at a proportion $1/2$ of the indices. The proposer knows of no proof or disproof of the full statement.",
+  "references": [
+    "https://arxiv.org/abs/math/0101055"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

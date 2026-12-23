@@ -1,0 +1,18 @@
+{
+  "id": "gallagher-s-exponential-law-for-normalized-prime-gaps-p-0116",
+  "title": "Gallagher's exponential law for normalized prime gaps",
+  "statement": "Let $p_n$ be the $n$-th prime. Is it true that for every real $\\lambda > 0$\n$$\\lim_{N\\to\\infty} \\frac{1}{N}\\,\\#\\{\\, n \\le N : p_{n+1} - p_n > \\lambda \\log p_n \\,\\} = e^{-\\lambda}\\,?$$",
+  "why_open": "Cramér's random model predicts this exponential law. Gallagher (Mathematika 23 (1976), 4–9) proved it conditionally: a uniform Hardy–Littlewood prime $k$-tuple conjecture implies that the number of primes in a random interval of length $\\lambda\\log x$ is asymptotically Poisson with mean $\\lambda$. It follows that the normalized gaps are exponentially distributed. The $k$-tuple conjecture is unproven, and recent work (Jha, arXiv:2605.23014, 2026; Freiberg, arXiv:2609.33692, 2026) still assumes Hardy–Littlewood-type hypotheses. The law would imply Erdős Problem 5 (every $C \\ge 0$ is a limit point of $(p_{n+1}-p_n)/\\log p_n$), which is listed open on the site. So this problem is strictly stronger than that one, not a duplicate of it.",
+  "references": [
+    "https://doi.org/10.1112/S0025579300016442",
+    "https://arxiv.org/abs/2605.23014",
+    "https://en.wikipedia.org/wiki/Prime_gap"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "P. X. Gallagher"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

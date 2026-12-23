@@ -1,0 +1,23 @@
+{
+  "id": "l1-multipliers-of-a-d3-p-0101",
+  "title": "ℓ¹-multipliers of A(D³)",
+  "statement": "Let $A(D^3)$ be the tridisc algebra, identified with the continuous functions on $\\mathbb T^3$ whose Fourier coefficients vanish at every multi-index with a negative coordinate, and let $\\lambda=(\\lambda_a)_{a\\in\\mathbb N^3}$ be a nonnegative system. Is it true that\n$$\\sum_{a\\in\\mathbb N^3}\\lambda_a|\\hat f(a)|<\\infty \\quad \\text{for every } f\\in A(D^3)$$\nif and only if $\\sum_{a\\in\\mathbb N^3}\\lambda_a^2<\\infty$?",
+  "why_open": "Bourgain states this as the first question after Corollaries 4–5 on p. 283 of Astérisque 131 (1985). For the bidisc algebra, Corollary 4 (p. 283) characterizes the positive systems with $\\sum \\lambda_{m,n}|\\hat f(m,n)|<\\infty$ for all $f\\in A(D^2)$ as exactly the square-summable systems. The forward implication for $d=3$ follows from Cauchy–Schwarz; the question is whether the converse still holds. Kislyakov, Ann. Inst. Fourier 38 (1988), p. 157, explicitly records the $n\\ge3$ cases of these multidimensional multiplier inequalities as open. Later papers such as Defant–Mastyło–Pérez-Hernández, arXiv:2107.10131, quote only necessary conditions; a check through December 2026 found no solution and no duplicate on Left to Solve or in public proposals.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://numdam.org/item/AST_1985__131__279_0.pdf#page=6",
+    "https://www.numdam.org/item/AIF_1988__38_2_147_0.pdf#page=12",
+    "https://arxiv.org/abs/2107.10131",
+    "https://github.com/paatai/bourgain-problems/pull/4",
+    "https://github.com/artnoage/bourgain-problems/blob/docs/scope-clarifications/notes/scope-clarifications.md",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p046-l1-multipliers-d3-fold-riesz-projection/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p046-tridisc.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Harmonic Analysis"
+  ],
+  "authors": [
+    "Jean Bourgain"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

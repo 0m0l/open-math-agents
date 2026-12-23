@@ -52,6 +52,15 @@ const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F​-‏‪-‮⁦-⁩]/g;
 const clean = (v: unknown): string => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(CONTROL, "").trim() : "");
 const oneLine = (s: string) => s.replace(/\s+/g, " ");
 
+/**
+ * The catalogue page named in the owner's note (https://lefttosolve.com/p/<id>, /physics/p/<id> or /biology/p/<id>), or
+ * null. An approved proposal with one is published as "in the catalogue": its public page (app/proposed) shows that link
+ * and the note, and no longer the text sent through the form.
+ */
+export function catalogueLink(note: string | null | undefined): string | null {
+  return /(?<![^\s(])https:\/\/lefttosolve\.com\/(?:physics\/|biology\/)?p\/[A-Za-z0-9][A-Za-z0-9._-]*(?<!\.)(?=[.,;:)]*(?:\s|$))/.exec(note ?? "")?.[0] ?? null;
+}
+
 /** A link a reviewer can open: http(s) only, no credentials in it, a real host. */
 export function isReference(s: string): boolean {
   if (s.length < LIMITS.reference[0] || s.length > LIMITS.reference[1]) return false;

@@ -1,0 +1,18 @@
+{
+  "id": "the-exact-value-of-the-ramsey-number-r-3-10-p-0057",
+  "title": "The exact value of the Ramsey number R(3,10)",
+  "statement": "The Ramsey number $R(s,t)$ is the least $n$ such that every simple graph on $n$ vertices contains a clique of size $s$ or an independent set of size $t$. Exoo (1989) constructed a triangle-free graph on 39 vertices with independence number 9, so $R(3,10)\\ge 40$; Angeltveit (2024) proved $R(3,10)\\le 41$. Hence $R(3,10)\\in\\{40,41\\}$.\n\n**Problem.** Determine $R(3,10)$. Equivalently, decide whether there exists a simple graph $G$ on $40$ vertices with no triangle ($\\omega(G)\\le 2$) and no independent set of size $10$ ($\\alpha(G)\\le 9$):\n- if such a graph exists, $R(3,10)=41$ (a certificate is the explicit 40-vertex graph, checkable by `decide`);\n- if none exists, $R(3,10)=40$.\n\nIn the notation of formal-conjectures (`Wikipedia/RamseyNumbers.lean`, where `R(k, l)` is the classical two-colour Ramsey number defined via `IsGraphRamsey`): prove `R(3, 10) = 40` or prove `R(3, 10) = 41`, e.g. stated as `theorem ramsey_number_three_ten : R(3, 10) = answer(sorry)` with the answer in $\\{40, 41\\}$.\n\nNatural steps for a reduction tree: (i) the known lower bound $40\\le R(3,10)$ (Exoo's graph, a finite check); (ii) the known upper bound $R(3,10)\\le 41$ (Angeltveit's computation, far beyond the R(3,9) proof already on the site); (iii) the remaining question, existence of a $(3,10)$-graph on 40 vertices.",
+  "why_open": "Angeltveit's abstract: \"Hence R(3, 10) is equal to 40 or 41.\" He notes that the smallest unknown Ramsey numbers are R(4,6) and R(3,10), and in his conclusion writes that the obvious conjecture is R(3,10) = 40, but that because the set of (3,10)-graphs on 39 vertices is so large he is not confident in this prediction, and that proving R(3,10) = 40 would be quite difficult with current techniques (a 9-regular 40-vertex candidate leads to the class R(3,9,30, e=99), many orders of magnitude larger than the census he used). Over 43 million (3,10)-graphs on 39 vertices are known (Goedgebeur-Radziszowski 2013, extended by Angeltveit); none is known to extend to 40 vertices. The journal version appeared in Electron. J. Combin. in Nov 2025; a search in Dec 2026 found no later change of either bound. R(3,10) is not among the RamseyNumbers problems currently on the site (which go up to R(3,9)).",
+  "references": [
+    "https://arxiv.org/abs/2401.00392",
+    "https://doi.org/10.37236/12936",
+    "https://doi.org/10.37236/2824",
+    "https://doi.org/10.1137/0402043",
+    "https://doi.org/10.37236/21"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

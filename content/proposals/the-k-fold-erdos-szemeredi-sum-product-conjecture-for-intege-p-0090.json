@@ -1,0 +1,24 @@
+{
+  "id": "the-k-fold-erdos-szemeredi-sum-product-conjecture-for-intege-p-0090",
+  "title": "The k-fold Erdős–Szemerédi sum–product conjecture for integers",
+  "statement": "For a nonempty finite set $A\\subseteq\\mathbb Z$ and an integer $k\\ge 2$, define\n$$kA=\\{a_1+\\cdots+a_k : a_i\\in A\\},\\qquad A^{(k)}=\\{a_1\\cdots a_k : a_i\\in A\\}.$$\nRepetitions are allowed. For every integer $k\\ge 2$ and real $\\varepsilon>0$, is there a constant $c_{k,\\varepsilon}>0$ such that every such $A$ satisfies\n$$|kA|+|A^{(k)}|>c_{k,\\varepsilon}|A|^{k-\\varepsilon}\\,?$$",
+  "why_open": "Bourgain and Chang record this conjecture in §1(ii) of their 2004 paper. Left to Solve's Erdős 52 states the two-fold case. The question here asks for all fixed k. Bloom, Sawin, Schildkraut and Zhelezov (2026) constructed counterexamples over the reals using number fields of growing degree. They explicitly leave open the integer setting. The final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/math/0309055",
+    "https://www.erdosproblems.com/52",
+    "https://arxiv.org/abs/2605.28781",
+    "https://lefttosolve.com/p/Erdos52.erdos_52",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p175-erdos-szemeredi-z-k-fold-version/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain/statements/bourgain-p175.lean",
+    "https://github.com/artnoage/open-math-agents/tree/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Paul Erdős",
+    "Endre Szemerédi"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

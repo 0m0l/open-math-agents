@@ -1,0 +1,18 @@
+{
+  "id": "bourgain-s-question-on-bounded-occupancy-of-thin-strips-in-t-p-0083",
+  "title": "Bourgain’s question on bounded occupancy of thin strips in the unit square",
+  "statement": "Does there exist an absolute integer $C\\ge 1$ such that for every integer $n\\ge 1$ one can choose a set $S\\subset [0,1]^2$ of exactly $n$ distinct points with the following property?\n\nFor all real $a,b,c$ satisfying $a^2+b^2=1$, the set of points $(x,y)\\in S$ with $|ax+by-c|\\le 1/n$ has cardinality at most $C$. Thus every affine line has at most $C$ chosen points within Euclidean distance $1/n$, including points at the boundary.",
+  "why_open": "Péter Varjú reports Bourgain’s 2013 question in the Notices of the AMS, June 2021, p. 957. Demeter and Zhang study a related grid formulation. Recent work on the Motzkin–Schmidt problem forces three points into a thin strip, which leaves open the possibility of a larger absolute occupancy bound. A negative answer here must defeat every fixed C.",
+  "references": [
+    "https://www.ams.org/notices/202106/rnoti-p942.pdf",
+    "https://arxiv.org/abs/2403.10678",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p300-points-thin-strips-n-points-unit-square-o-every/problem.pdf"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Jean Bourgain"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}
