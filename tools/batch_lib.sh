@@ -972,7 +972,8 @@ git_wait() {  # the seconds to wait before a read that failed is asked for again
 }
 land_pause() {  # a landing could not read main ($1: git's error output). LAND_PAUSE: the seconds before it asks again, 5 as
   # ever, or after a refusal git_wait's (60 to 90, then 120 to 180). 1: over LAND_REFUSED_SECONDS (600) of such waits in
-  # this landing (nothing is rejected then: what is not landed stays open and is tried again later)
+  # a row (nothing is rejected then: what is not landed stays open and is tried again later). Main read again: the caller
+  # sets LAND_REFUSED and LAND_WAITED back to 0
   LAND_PAUSE=5
   _map_throttled "$1" || return 0
   LAND_REFUSED=$(( ${LAND_REFUSED:-0} + 1 ))

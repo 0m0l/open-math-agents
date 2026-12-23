@@ -2,7 +2,7 @@
 # How the lanes and the workflows wait before they ask GitHub again for a Git read (tools/batch_lib.sh git_told, git_wait,
 # land_pause, _git_broke): after a refusal (HTTP 429) 60 s at least, doubled each time, up to half more at random, never
 # less than GitHub asks for (its Retry-After, asked of a real git against a local server), and no try that would begin
-# past the caller's time; a landing gives up after ten minutes of refusals; a server that fails (5xx) is not asked for
+# past the caller's time; a landing gives up after ten minutes of refusals in a row; a server that fails (5xx) is not asked for
 # each half of a chunk at once; the shared list and heads are read in one request; no workflow asks again sooner.
 # Nothing is read from the network. Run: bash tests/test_git_wait.sh
 set -uo pipefail
@@ -63,6 +63,16 @@ land_pause "$T/503" && [[ $LAND_PAUSE == 5 ]] || fail "3: another failure: $LAND
 land_pause "$T/429" && (( LAND_PAUSE >= 60 && LAND_PAUSE <= 90 )) || fail "3: refused: $LAND_PAUSE"
 n=1; while land_pause "$T/429"; do n=$(( n + 1 )); (( LAND_PAUSE >= 120 && LAND_PAUSE <= 180 )) || fail "3: refused again: $LAND_PAUSE"; (( n < 20 )) || break; done
 (( n >= 3 && n <= 5 )) || fail "3: $n refusals waited for within 600 s"
+# (in a row: once main was read, the next refusal is a first one. The site landing's own fetch, and each fetch of [batch]'s)
+lu=$(sed -n '/^lu_fetch() {/,/^}/p' "$here/tools/site_batch.sh"); [[ $lu == *git_told* ]] || fail "3: lu_fetch not found"
+( eval "$lu"; main_tips() { MAIN_TIPS=(); }; lu_cap() { echo 5; }; BC=$T/lu; land_until=0; G=(false); LAND_REFUSED=4 LAND_WAITED=500
+  ! lu_fetch && [[ $LAND_REFUSED == 4 && $LAND_WAITED == 500 ]] || exit 1
+  G=(true); lu_fetch && [[ $LAND_REFUSED == 0 && $LAND_WAITED == 0 ]] || exit 1
+  G=(false); land_until=1; LAND_REFUSED=4; timeout() { shift 3; "$@"; }; ! lu_fetch && [[ $LAND_REFUSED == 4 ]] || exit 1
+  G=(true); lu_fetch && [[ $LAND_REFUSED == 0 ]] || exit 1
+  land_pause "$T/429" && (( LAND_PAUSE >= 60 && LAND_PAUSE <= 90 )) ) || fail "3: a read of main does not set the waits back (site)"
+n=$(grep -A1 'fetch -q .*land_pause "$BC.main.err"' "$here/tools/batch_pr.sh" | grep -c '^ *LAND_REFUSED=0 LAND_WAITED=0$')
+[[ $n == 3 ]] || fail "3: $n of the 3 fetches of [batch] landings set the waits back"
 # 4. the heads: a server that fails is asked again after longer and longer pauses, within the map's budget; every head
 # not read is unread (it holds later files; nothing is turned away for it)
 git init -q --bare -b main "$T/o.git"; git -C "$T/o.git" config uploadpack.allowFilter true; git -C "$T/o.git" config uploadpack.allowAnySHA1InWant true
