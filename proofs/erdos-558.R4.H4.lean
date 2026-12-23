@@ -4,51 +4,7 @@ import Mathlib
 -- Step erdos-558.R1.H4: assembled from merged reduction erdos-558.R2 and its accepted proofs R2.H1 and R2.H4.
 -- All credit for the mathematics goes to the original authors.
 
-section R2Def
-
-/-!
-The multicolor bipartite Ramsey problem splits into a uniform upper bound, the two sharp
-asymptotics, and the lower bound in the factorial range. The first part proves finiteness as
-well as the polynomial upper bound for every fixed pair of positive part sizes; the lower
-bound no longer asks for a two-sided Θ estimate.
--/
-
 -- Credit: @dogaozden
-
-namespace OMA.R_erdos_558_R2
-
-open Filter Asymptotics OMA.S_erdos_558
-
-/-- Finite bipartite Ramsey and the polynomial upper bound, without a factorial restriction. -/
-def H1 : Prop :=
-  (∀ k s t : ℕ, 1 ≤ k → 1 ≤ s → 1 ≤ t → Forces k s t (R k s t)) ∧
-  (∀ s t : ℕ, 1 ≤ s → 1 ≤ t →
-    (fun k : ℕ => (R k s t : ℝ)) =O[atTop] (fun k : ℕ => (k : ℝ) ^ t))
-
-/-- The sharp asymptotic for `K₂,₂`. -/
-def H2 : Prop :=
-  (fun k : ℕ => (R k 2 2 : ℝ)) ~[atTop] (fun k : ℕ => (k : ℝ) ^ 2)
-
-/-- The sharp asymptotic for `K₃,₃`. -/
-def H3 : Prop :=
-  (fun k : ℕ => (R k 3 3 : ℝ)) ~[atTop] (fun k : ℕ => (k : ℝ) ^ 3)
-
-/-- The lower bound in the factorial range. -/
-def H4 : Prop :=
-  ∀ s t : ℕ, 1 ≤ t → (t - 1).factorial + 1 ≤ s →
-    (fun k : ℕ => (k : ℝ) ^ t) =O[atTop] (fun k : ℕ => (R k s t : ℝ))
-
-theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_erdos_558.main := by
-  intro h1 h2 h3 h4
-  refine ⟨h1.1, h2, h3, ?_⟩
-  intro s t ht hs
-  exact ⟨h1.2 s t (by omega) ht, h4 s t ht hs⟩
-
-end OMA.R_erdos_558_R2
-
-end R2Def
-
-section R2H1
 
 /-!
 Step erdos-558.R2.H1: finiteness of the multicolour Ramsey number R_k(K_{s,t}) and the
@@ -70,33 +26,15 @@ theorem few_common {m k s t : ℕ} (c : Sym2 (Fin m) → Fin k) (hno : ¬ HasMon
     (i : Fin k) (T : Finset (Fin m)) (hT : T.card = t) :
     (univ.filter fun v : Fin m => T ⊆ univ.filter fun u => u ≠ v ∧ c s(v, u) = i).card
       ≤ s - 1 := by
-  classical
-  by_contra h
-  rw [not_le] at h
-  set A := (univ.filter fun v : Fin m => T ⊆ univ.filter fun u => u ≠ v ∧ c s(v, u) = i)
-    with hA
-  obtain ⟨S, hS, hcard⟩ := exists_subset_card_eq (show s ≤ A.card by omega)
-  have hSA : ∀ v ∈ S, T ⊆ univ.filter fun u => u ≠ v ∧ c s(v, u) = i := by
-    intro v hv
-    have := hS hv
-    rw [hA, mem_filter] at this
-    exact this.2
-  apply hno
-  refine ⟨i, S, T, ?_, hcard, hT, ?_⟩
-  · rw [Finset.disjoint_left]
-    intro v hv hvT
-    have := hSA v hv hvT
-    simp at this
-  · intro u hu w hw
-    have := hSA u hu hw
-    simp only [mem_filter, mem_univ, true_and] at this
-    exact this.2
+  by_contra! h
+  obtain ⟨S, hS, hcard⟩ := exists_subset_card_eq (Nat.le_of_pred_lt h)
+  exact hno ⟨i, S, T, disjoint_left.2 fun v hv hvT => by simpa using (mem_filter.1 (hS hv)).2 hvT,
+    hcard, hT, fun u hu w hw => (mem_filter.1 ((mem_filter.1 (hS hu)).2 hw)).2.2⟩
 
 theorem upper {m k s t : ℕ} (c : Sym2 (Fin m) → Fin k) (hno : ¬ HasMonoKst c s t) :
     ∑ v : Fin m, ∑ i : Fin k,
       ((univ.filter fun u => u ≠ v ∧ c s(v, u) = i).card).choose t
       ≤ k * (m.choose t * (s - 1)) := by
-  classical
   have h1 : ∀ v : Fin m, ∀ i : Fin k,
       ((univ.filter fun u => u ≠ v ∧ c s(v, u) = i).card).choose t
       = ∑ T ∈ (univ : Finset (Fin m)).powersetCard t,
@@ -128,7 +66,6 @@ theorem upper {m k s t : ℕ} (c : Sym2 (Fin m) → Fin k) (hno : ¬ HasMonoKst 
 
 theorem degsum {m k : ℕ} (c : Sym2 (Fin m) → Fin k) (v : Fin m) :
     ∑ i : Fin k, (univ.filter fun u => u ≠ v ∧ c s(v, u) = i).card = m - 1 := by
-  classical
   have h := card_eq_sum_card_fiberwise (f := fun u => c s(v, u))
     (s := univ.filter fun u : Fin m => u ≠ v) (t := (univ : Finset (Fin k)))
     (fun x _ => mem_univ _)
@@ -143,35 +80,17 @@ theorem degsum {m k : ℕ} (c : Sym2 (Fin m) → Fin k) (v : Fin m) :
 theorem forces_of (k s n m : ℕ) (hk : 1 ≤ k) (hs : 1 ≤ s)
     (hm : 2 * k * (n + 1) + 2 ^ (n + 1) * s * k ^ (n + 1) ≤ m) :
     Forces k s (n + 1) m := by
-  classical
   intro c
   by_contra hno
   set d : Fin m → Fin k → ℕ := fun v i => (univ.filter fun u => u ≠ v ∧ c s(v, u) = i).card
     with hd
-  have hU : ∑ v : Fin m, ∑ i : Fin k, (d v i).choose (n + 1)
-      ≤ k * (m.choose (n + 1) * (s - 1)) := upper c hno
-  have hdeg : ∀ v, ∑ i : Fin k, d v i = m - 1 := fun v => degsum c v
-  -- pointwise lower bound for binomials
-  have hpt : ∀ v i, (d v i - n) ^ (n + 1) ≤ (n + 1).factorial * (d v i).choose (n + 1) := by
-    intro v i
-    rw [← Nat.descFactorial_eq_factorial_mul_choose]
-    have := Nat.pow_sub_le_descFactorial (d v i) (n + 1)
-    simpa [Nat.add_sub_add_right] using this
   set X := ∑ v : Fin m, ∑ i : Fin k, (d v i - n) with hX
   -- the sum of the shifted degrees
   have hXlow : m * (m - 1) ≤ X + m * (k * n) := by
-    have hv : ∀ v : Fin m, m - 1 ≤ ∑ i : Fin k, (d v i - n) + k * n := by
-      intro v
-      rw [← hdeg v]
-      calc ∑ i : Fin k, d v i ≤ ∑ i : Fin k, (d v i - n + n) :=
-            sum_le_sum fun i _ => by omega
-        _ = ∑ i : Fin k, (d v i - n) + k * n := by
-            rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
-    calc m * (m - 1) = ∑ v : Fin m, (m - 1) := by
-          rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
-      _ ≤ ∑ v : Fin m, (∑ i : Fin k, (d v i - n) + k * n) := sum_le_sum fun v _ => hv v
-      _ = X + m * (k * n) := by
-          rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+    calc m * (m - 1) = ∑ v : Fin m, (m - 1) := by simp
+      _ ≤ ∑ v : Fin m, ∑ i : Fin k, (d v i - n + n) := sum_le_sum fun v _ =>
+          (degsum c v).symm.le.trans (sum_le_sum fun i _ => le_tsub_add)
+      _ = X + m * (k * n) := by simp [sum_add_distrib, X]
   -- power mean over all pairs
   have hpm : X ^ (n + 1) ≤ (m * k) ^ n * ∑ v : Fin m, ∑ i : Fin k, (d v i - n) ^ (n + 1) := by
     have h := pow_sum_le_card_mul_sum_pow (s := (univ : Finset (Fin m × Fin k)))
@@ -182,10 +101,12 @@ theorem forces_of (k s n m : ℕ) (hk : 1 ≤ k) (hs : 1 ≤ s)
   have hsum : ∑ v : Fin m, ∑ i : Fin k, (d v i - n) ^ (n + 1)
       ≤ (n + 1).factorial * (k * (m.choose (n + 1) * (s - 1))) := by
     calc _ ≤ ∑ v : Fin m, ∑ i : Fin k, (n + 1).factorial * (d v i).choose (n + 1) :=
-          sum_le_sum fun v _ => sum_le_sum fun i _ => hpt v i
+          sum_le_sum fun v _ => sum_le_sum fun i _ => by
+            rw [← Nat.descFactorial_eq_factorial_mul_choose]
+            simpa [Nat.add_sub_add_right] using Nat.pow_sub_le_descFactorial (d v i) (n + 1)
       _ = (n + 1).factorial * ∑ v : Fin m, ∑ i : Fin k, (d v i).choose (n + 1) := by
           rw [mul_sum]; simp_rw [mul_sum]
-      _ ≤ _ := Nat.mul_le_mul_left _ hU
+      _ ≤ _ := Nat.mul_le_mul_left _ (upper c hno)
   have hfac : (n + 1).factorial * m.choose (n + 1) ≤ m ^ (n + 1) := by
     rw [← Nat.descFactorial_eq_factorial_mul_choose]
     exact Nat.descFactorial_le_pow m (n + 1)
@@ -219,44 +140,12 @@ theorem forces_of (k s n m : ℕ) (hk : 1 ≤ k) (hs : 1 ≤ s)
     ring
   omega
 
-theorem forces_bound (k s t : ℕ) (hk : 1 ≤ k) (hs : 1 ≤ s) (ht : 1 ≤ t) :
-    Forces k s t (2 * k * t + 2 ^ t * s * k ^ t) := by
-  obtain ⟨n, rfl⟩ : ∃ n, t = n + 1 := ⟨t - 1, by omega⟩
-  exact forces_of k s n _ hk hs le_rfl
-
-theorem R_le (k s t : ℕ) (hk : 1 ≤ k) (hs : 1 ≤ s) (ht : 1 ≤ t) :
-    R k s t ≤ (2 * t + 2 ^ t * s) * k ^ t := by
-  have h1 : R k s t ≤ 2 * k * t + 2 ^ t * s * k ^ t := Nat.sInf_le (forces_bound k s t hk hs ht)
-  have h2 : k ≤ k ^ t := Nat.le_self_pow (by omega) k
-  calc R k s t ≤ 2 * k * t + 2 ^ t * s * k ^ t := h1
-    _ ≤ 2 * k ^ t * t + 2 ^ t * s * k ^ t := by gcongr
-    _ = (2 * t + 2 ^ t * s) * k ^ t := by ring
-
 end OMA.Erdos558R2H1
-
-open OMA.Erdos558R2H1
-
-private theorem e558_r2_h1 : OMA.R_erdos_558_R2.H1 := by
-  refine ⟨fun k s t hk hs ht => ?_, ?_⟩
-  · exact Nat.sInf_mem (s := {m : ℕ | OMA.S_erdos_558.Forces k s t m})
-      ⟨_, forces_bound k s t hk hs ht⟩
-  intro s t hs ht
-  refine Asymptotics.IsBigO.of_bound ((2 * t + 2 ^ t * s : ℕ) : ℝ) ?_
-  rw [Filter.eventually_atTop]
-  refine ⟨1, fun k hk => ?_⟩
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-  exact_mod_cast R_le k s t hk hs ht
-
-end R2H1
-
-section R2H4
-
-open scoped BigOperators Pointwise
-open Filter Asymptotics OMA.S_erdos_558
 
 namespace OMA.Erdos558H4
 
-open MvPolynomial
+open scoped Pointwise
+open MvPolynomial OMA.S_erdos_558
 
 /-- Each row must have a factor of valuation less than one if one variable has
 valuation greater than one. Distinct rows would require distinct such variables. -/
@@ -547,69 +436,27 @@ private theorem card_product_solutions {F : Type*} [Field F] {n : ℕ}
       _ ≤ P.natDegree := Polynomial.card_roots' _
       _ ≤ n.factorial := (Polynomial.natDegree_map_le).trans hdegree
 
-private theorem ramsey_forces {k s t : ℕ} (hk : 0 < k) : Forces k s t (R k s t) := by
-  classical
-  change sInf {m : ℕ | Forces k s t m} ∈ {m : ℕ | Forces k s t m}
-  apply Nat.sInf_mem
-  let l := k * s
-  let r := k ^ l * t
-  refine ⟨l + r, ?_⟩
-  intro c
-  let L : Fin l ↪ Fin (l + r) := ⟨Fin.castAdd r, Fin.castAdd_injective l r⟩
-  let U : Fin r ↪ Fin (l + r) := ⟨Fin.natAdd l, Fin.natAdd_injective r l⟩
-  let prof (j : Fin r) (i : Fin l) := c s(L i, U j)
-  have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-  obtain ⟨f, hf⟩ := Fintype.exists_le_card_fiber_of_mul_le_card prof
-    (n := t) (by simp [r])
-  obtain ⟨d, hd⟩ := Fintype.exists_le_card_fiber_of_mul_le_card f
-    (n := s) (by simp [l])
-  obtain ⟨S, hS, hSc⟩ := Finset.exists_subset_card_eq hd
-  obtain ⟨T, hT, hTc⟩ := Finset.exists_subset_card_eq hf
-  refine ⟨d, S.map L, T.map U, Finset.disjoint_left.mpr ?_, by simpa, by simpa, ?_⟩
-  · intro z hz h'z
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hz
-    obtain ⟨j, _, hj⟩ := Finset.mem_map.mp h'z
-    have hj' : l + j.val = i.val := congrArg Fin.val hj
-    omega
-  · intro u hu v hv
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hu
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hv
-    have hj' : prof j = f := (Finset.mem_filter.mp (hT hj)).2
-    exact (congrFun hj' i).trans (Finset.mem_filter.mp (hS hi)).2
 
-private theorem ramsey_lower {A B : Type*} [Fintype A] [Fintype B] {k s t : ℕ}
-    (hk : 0 < k) (hs : 0 < s) (ht : 0 < t) (hB : Fintype.card B ≤ k) (col : A → A → B)
+private theorem ramsey_lower {A B : Type*} [Fintype A] [Fintype B] {k s n : ℕ}
+    (hk : 0 < k) (hs : 0 < s) (hB : Fintype.card B ≤ k) (col : A → A → B)
     (hsymm : ∀ a b, col a b = col b a)
-    (hfree : ∀ (u : Fin s ↪ A) (v : Fin t ↪ A) (i : B),
+    (hfree : ∀ (u : Fin s ↪ A) (v : Fin (n + 1) ↪ A) (i : B),
       (∀ a b, col (u a) (v b) = i) → False) :
-    Fintype.card A < R k s t := by
+    Fintype.card A < R k s (n + 1) := by
   classical
   by_contra! h
-  let e : Fin (R k s t) ↪ A :=
+  let e : Fin (R k s (n + 1)) ↪ A :=
     (Fin.castLEEmb h).trans (Fintype.equivFin A).symm.toEmbedding
   let d : B ↪ Fin k :=
     (Fintype.equivFin B).toEmbedding.trans (Fin.castLEEmb hB)
-  let c : Sym2 (Fin (R k s t)) → Fin k :=
-    Sym2.lift ⟨fun x y => d (col (e x) (e y)), fun x y => congrArg d (hsymm _ _)⟩
-  obtain ⟨i, S, T, _, hS, hT, hc⟩ := ramsey_forces (s := s) (t := t) hk c
-  let S' : Fin s ≃ S := S.equivFinOfCardEq hS |>.symm
-  let T' : Fin t ≃ T := T.equivFinOfCardEq hT |>.symm
-  let u := S'.toEmbedding.trans ((Function.Embedding.subtype _).trans e)
-  let v := T'.toEmbedding.trans ((Function.Embedding.subtype _).trans e)
-  let a₀ : Fin s := ⟨0, hs⟩
-  let b₀ : Fin t := ⟨0, ht⟩
-  apply hfree u v (col (u a₀) (v b₀))
-  intro a b
-  apply d.injective
-  exact (hc _ (S' a).property _ (T' b).property).trans
-    (hc _ (S' a₀).property _ (T' b₀).property).symm
-
-private theorem star_lower {k s : ℕ} (hk : 0 < k) (hs : 2 ≤ s) : k < R k s 1 := by
-  simpa using (ramsey_lower (A := Fin k) (B := Fin k) (s := s) (t := 1) hk (by omega) (by omega)
-    (by simp) (· + ·) add_comm (fun u v c h => by
-      have h' := (h ⟨0, by omega⟩ 0).trans (h ⟨1, by omega⟩ 0).symm
-      have he := u.injective (add_right_cancel h')
-      exact zero_ne_one (congrArg Fin.val he)))
+  obtain ⟨i, S, T, _, hS, hT, hc⟩ := Nat.sInf_mem (s := {m | Forces k s (n + 1) m})
+    ⟨_, OMA.Erdos558R2H1.forces_of k s n _ hk hs le_rfl⟩
+    (Sym2.lift ⟨fun x y => d (col (e x) (e y)), fun x y => congrArg d (hsymm _ _)⟩)
+  let u := (S.orderEmbOfFin hS).toEmbedding.trans e
+  let v := (T.orderEmbOfFin hT).toEmbedding.trans e
+  exact hfree u v (col (u ⟨0, hs⟩) (v 0)) fun a b => d.injective <|
+    (hc _ (S.orderEmbOfFin_mem hS a) _ (T.orderEmbOfFin_mem hT b)).trans
+    (hc _ (S.orderEmbOfFin_mem hS ⟨0, hs⟩) _ (T.orderEmbOfFin_mem hT 0)).symm
 
 /-- The projective norm coloring of Alon, Rónyai and Szabó, with a second
 palette for pairs whose first coordinates sum to zero. -/
@@ -626,16 +473,14 @@ private theorem norm_lower {p n k s : ℕ} [Fact p.Prime] (hn : 0 < n) (hk : 2 *
   have hw (a : V) : w a ≠ 0 := Units.ne_zero _
   let col (a b : V) : F ⊕ F :=
     if a.1 + b.1 = 0 then Sum.inl (w a + w b) else Sum.inr (N (a.1 + b.1) / (w a * w b))
-  have hL : Fintype.card L = p ^ n := by
-    rw [← Nat.card_eq_fintype_card, GaloisField.card p n hn.ne']
-  have hcard : Fintype.card V = p ^ n * (p - 1) := by
-    exact (Fintype.card_prod L Fˣ).trans (congrArg₂ (· * ·) hL (ZMod.card_units p))
+  have hcard : Fintype.card V = p ^ n * (p - 1) :=
+    (Fintype.card_prod L Fˣ).trans (congrArg₂ (· * ·)
+      (by rw [← Nat.card_eq_fintype_card, GaloisField.card p n hn.ne']) (ZMod.card_units p))
   rw [← hcard]
   have hp := (Fact.out : p.Prime).two_le
   have hs₂ : 2 ≤ s := by have := Nat.factorial_pos n; omega
-  refine ramsey_lower (by omega) (by omega) (by omega) ?_ col ?_ ?_
-  · have hF : Fintype.card F = p := ZMod.card p
-    rw [Fintype.card_sum, hF]
+  refine ramsey_lower (by omega) (by omega) ?_ col ?_ ?_
+  · rw [Fintype.card_sum, ZMod.card]
     omega
   · intro a b
     unfold col
@@ -651,10 +496,8 @@ private theorem norm_lower {p n k s : ℕ} [Fact p.Prime] (hn : 0 < n) (hk : 2 *
         · exact ⟨hz, by simpa only [col, if_pos hz, Sum.inl.injEq] using h⟩
         · simp [col, hz] at h
       let i₁ : Fin s := ⟨1, by omega⟩
-      have hfirst := add_right_cancel ((he i₀).1.trans (he i₁).1.symm)
-      have hsecond := add_right_cancel ((he i₀).2.trans (he i₁).2.symm)
-      have hi := u.injective (Prod.ext hfirst (Units.ext hsecond))
-      exact zero_ne_one (congrArg Fin.val hi)
+      exact zero_ne_one (congrArg Fin.val (u.injective (Prod.ext (add_right_cancel
+        ((he i₀).1.trans (he i₁).1.symm)) (Units.ext (add_right_cancel ((he i₀).2.trans (he i₁).2.symm))))))
     | inr d =>
       have he (i : Fin s) (j : Fin (n + 1)) :
           (u i).1 + (v j).1 ≠ 0 ∧ N ((u i).1 + (v j).1) = d * (w (u i) * w (v j)) := by
@@ -663,27 +506,13 @@ private theorem norm_lower {p n k s : ℕ} [Fact p.Prime] (hn : 0 < n) (hk : 2 *
         · simp [col, hz] at h
         · refine ⟨hz, (div_eq_iff (mul_ne_zero (hw _) (hw _))).mp ?_⟩
           simpa only [col, if_neg hz, Sum.inr.injEq] using h
-      have hd : d ≠ 0 := by
-        intro hz
-        have h := (he i₀ j₀).2
-        rw [hz, zero_mul, Algebra.norm_eq_zero_iff] at h
-        exact (he i₀ j₀).1 h
-      have hu : Function.Injective (fun i => (u i).1) := by
-        intro i i' h
-        change (u i).1 = (u i').1 at h
-        apply u.injective
-        refine Prod.ext h (Units.ext ?_)
-        have heq : d * (w (u i) * w (v j₀)) = d * (w (u i') * w (v j₀)) := by
-          rw [← (he i j₀).2, ← (he i' j₀).2, h]
-        exact mul_right_cancel₀ (hw _) (mul_left_cancel₀ hd heq)
-      have hv : Function.Injective (fun j => (v j).1) := by
-        intro j j' h
-        change (v j).1 = (v j').1 at h
-        apply v.injective
-        refine Prod.ext h (Units.ext ?_)
-        have heq : d * (w (u i₀) * w (v j)) = d * (w (u i₀) * w (v j')) := by
-          rw [← (he i₀ j).2, ← (he i₀ j').2, h]
-        exact mul_left_cancel₀ (hw _) (mul_left_cancel₀ hd heq)
+      have hd : d ≠ 0 := fun hz => (he i₀ j₀).1 (Algebra.norm_eq_zero_iff.1 (by simpa [hz] using (he i₀ j₀).2))
+      have hu : Function.Injective (fun i => (u i).1) := fun i i' (h : (u i).1 = _) => u.injective (Prod.ext h
+        (Units.ext (mul_right_cancel₀ (hw (v j₀)) (mul_left_cancel₀ hd (show d * (w (u i) * w (v j₀)) =
+          d * (w (u i') * w (v j₀)) by rw [← (he i j₀).2, ← (he i' j₀).2, h])))))
+      have hv : Function.Injective (fun j => (v j).1) := fun j j' (h : (v j).1 = _) => v.injective (Prod.ext h
+        (Units.ext (mul_left_cancel₀ (hw (u i₀)) (mul_left_cancel₀ hd (show d * (w (u i₀) * w (v j)) =
+          d * (w (u i₀) * w (v j')) by rw [← (he i₀ j).2, ← (he i₀ j').2, h])))))
       let y (i : Fin s) : L := ((u i).1 + (v j₀).1)⁻¹
       let D (j : Fin n) : L := (v j.succ).1 - (v j₀).1
       let a (j : Fin n) : L := (D j)⁻¹
@@ -738,43 +567,27 @@ private theorem norm_lower {p n k s : ℕ} [Fact p.Prime] (hn : 0 < n) (hk : 2 *
       rw [Fintype.card_fin] at hle
       omega
 
+
 end OMA.Erdos558H4
 
-open OMA.Erdos558H4 in
-private theorem e558_r2_h4 : OMA.R_erdos_558_R2.H4 := by
+theorem OMA.solution : OMA.R_erdos_558_R4.H4 := by
   intro s t ht hs
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show t ≠ 0 by omega)
-  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at hs ⊢
-  cases n with
-  | zero =>
-    apply IsBigO.of_bound (1 : ℝ)
-    filter_upwards [eventually_ge_atTop (1 : ℕ)] with k hk
-    have h := star_lower (k := k) (s := s) (by omega) (by simpa using hs)
-    have h' : (k : ℝ) ≤ (R k s 1 : ℝ) := by exact_mod_cast h.le
-    simpa [Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _)] using h'
-  | succ n =>
-    apply IsBigO.of_bound ((4 : ℝ) ^ (n + 1 + 1) * 2)
-    filter_upwards [eventually_ge_atTop (4 : ℕ)] with k hk
-    obtain ⟨p, hp, hkp, hpk⟩ :=
-      Nat.exists_prime_lt_and_le_two_mul (k / 4) (by omega)
-    have : Fact p.Prime := ⟨hp⟩
-    have hR := norm_lower (p := p) (n := n + 1) (k := k) (s := s)
-      (by omega) (by omega) hs
-    have hkp' : k ≤ 4 * p := by omega
-    have hp' : p ≤ 2 * (p - 1) := by have := hp.two_le; omega
-    have h : k ^ (n + 1 + 1) ≤ (4 ^ (n + 1 + 1) * 2) * R k s (n + 1 + 1) := by
-      calc
-        k ^ (n + 1 + 1) ≤ (4 * p) ^ (n + 1 + 1) := Nat.pow_le_pow_left hkp' _
-        _ = 4 ^ (n + 1 + 1) * (p ^ (n + 1) * p) := by rw [mul_pow, pow_succ p]
-        _ ≤ 4 ^ (n + 1 + 1) * (p ^ (n + 1) * (2 * (p - 1))) := by gcongr
-        _ = (4 ^ (n + 1 + 1) * 2) * (p ^ (n + 1) * (p - 1)) := by ac_rfl
-        _ ≤ _ := Nat.mul_le_mul_left _ hR.le
-    have h' : (k : ℝ) ^ (n + 1 + 1) ≤
-        (4 ^ (n + 1 + 1) * 2 : ℝ) * (R k s (n + 1 + 1) : ℝ) := by exact_mod_cast h
-    simpa only [Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _),
-      abs_of_nonneg (pow_nonneg (Nat.cast_nonneg (α := ℝ) _) _)] using h'
-
-end R2H4
-
-theorem OMA.solution : OMA.R_erdos_558_R4.H4 :=
-  fun s t ht hs => ⟨e558_r2_h1.2 s t (by omega) (by omega), e558_r2_h4 s t (by omega) hs⟩
+  obtain _ | n := t
+  · omega
+  open Filter Asymptotics OMA.S_erdos_558 OMA.Erdos558H4 OMA.Erdos558R2H1 in
+  refine ⟨IsBigO.of_bound (2 * (n + 1) + 2 ^ (n + 1) * s) (eventually_atTop.2 ⟨1, fun k hk => ?_⟩),
+    IsBigO.of_bound (8 ^ (n + 1)) (eventually_atTop.2 ⟨4, fun k hk => ?_⟩)⟩
+  · have h : R k s (n + 1) ≤ _ := Nat.sInf_le (forces_of k s n _ hk (by omega) le_rfl)
+    have := Nat.mul_le_mul_left (2 * (n + 1)) (Nat.le_self_pow n.add_one_ne_zero k)
+    simp
+    exact_mod_cast (by linarith : R k s (n + 1) ≤ (2 * (n + 1) + 2 ^ (n + 1) * s) * k ^ (n + 1))
+  · obtain ⟨p, hp, hkp, hpk⟩ := Nat.exists_prime_lt_and_le_two_mul (k / 4) (by omega)
+    have := Fact.mk hp
+    have hR := norm_lower (by omega : 0 < n) (by omega : 2 * p ≤ k) hs
+    have h : k ^ (n + 1) ≤ 8 ^ (n + 1) * R k s (n + 1) := calc
+      _ ≤ (8 * (p - 1)) ^ (n + 1) := Nat.pow_le_pow_left (by have := hp.two_le; omega) _
+      _ = 8 ^ (n + 1) * ((p - 1) ^ n * (p - 1)) := by ring
+      _ ≤ _ := Nat.mul_le_mul_left _
+        ((Nat.mul_le_mul_right _ (Nat.pow_le_pow_left (Nat.sub_le p 1) n)).trans hR.le)
+    simp
+    exact_mod_cast h
