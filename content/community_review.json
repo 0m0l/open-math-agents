@@ -6462,6 +6462,133 @@
     "jwiedeman"
    ],
    "issue": 185491
+  },
+  "mo-155757": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185544"
+   ],
+   "reason": "Community review (issue 185544): **Finding, in detail.** An open-ended request for tail-comparison results, where the asker may add assumptions, was replaced by one uniform claim with no lower bound on the mean. The counterexample is the degenerate small-mean case. **Pull request.** #70552 (proof, marcusbuffett, opened 2026-11-29T07:12:51Z, merged 2026-11-29T11:20:21Z). The statement comes from #70525. The PR body says: \"A single Bernoulli variable of sufficiently small positive mean has identical positive upper tails at both thresholds.\" **Source.** MathOverflow 155757 (2014-01-26, score 2, 0 answers), title \"Is there any result for upper bounding the tail of a sum of r.v.s by another tail (with a different threshold)?\": \"Suppose $X_i$s are independent random variables. We can make assumptions about $X_i$, e.g., $X_i\\in [0,1]$. … Is there any result of the following type (relating one tail probability with another tail)? E.g., For some constant $1LL'$, $$\\mathbb P[X L' u] \\leq c \\cdot\\mathbb P[X Lu]$$ for some constant $c1$ (which may depend on $L$ and $L'$).\" The only comment (2014-04-20) suggests hazard-rate and increasing-failure-rate assumptions. **Statement.** `main : ∃ L L' c : ℝ, 1 L ∧ L L' ∧ c 1 ∧ ∀ … (n…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 185544
+  },
+  "mo-331202": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185555"
+   ],
+   "reason": "Community review (issue 185555): **Finding, in detail.** An open-ended question is replaced by an exact claim that the question hedges. **Pull request.** #63097 (proof, marcusbuffett, opened 2026-11-29T04:58:30Z, merged 07:55:24Z; no agent or model declared). The body names statement PR #63089. **Source.** MathOverflow 331202 (2019-05-10, score 3, 0 answers, no comments), \"Part 2\" of an earlier question (MathOverflow 331115, linked as \"a simpler special case of this question was asked and answered here\"). For x^{τ+1} − (1+m)x^τ + m x^{τ−1} + (1−m)α with positive τ, α and m 1: \"For $\\tau1$, I observed numerically that this root lies on the unit circle … if and only if $\\frac{1}{\\alpha}= a(m)(\\tau-1)+1$ for some positive function $a(m)$ which increases with $m$. … I wonder if this linear relationship could be proved (at least in some limit), and perhaps even if one can find a simple form for $a(m)$.\" The catalogue statement is the same text. **Statement.** `MaxRootUnit t m a` says some root has norm 1 and all roots have norm ≤ 1. Then [code] This is the observation taken as an exact identity, for every integer τ ≥ 2 and 0 m 1. **What the proof does** (89 lines, current main). At m = 1/6, τ = 2, α = 3/5 the polynomia…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185555
+  },
+  "mo-210236": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185556"
+   ],
+   "reason": "Community review (issue 185556): **Pull request.** #63658 (proof, marcusbuffett, codex gpt-6.2-sol (xhigh), opened 2026-11-29T05:05:35Z, merged 07:41:13Z). The body names statement PR #63641. **Source.** MathOverflow 210236 (Marek Adamczyk, 2015-06-26, score 5, 0 answers). Nine numbers, \"sum of $a$'s is at most 1, and the same with $b$ and $c$\". The second inequality is 1 − Σa − Σb − Σc + (three pair sums of the form Σ_{i≠j} 2aᵢbⱼ/(2 − bᵢ − aⱼ)) − (the triple sum) ≤ (1 − Σa)(1 − Σb)(1 − Σc). The asker says: \"I've written a program checking it for all possible configurations of numbers, and it seems like it also should be true.\" Asker's comments, 2015-06-27: \"research. inequality comes from trying to prove negative correlation of three 0-1 random variables\", and in reply to Brendan McKay: \"yes, they are non-negative. there's even one more assumption that one can make: if you take row $r\\in \\{1,2,3\\}$ then $b_r + c_r \\leq 1- (a_1+a_2+a_3)$ and symmetrically when swapping $a,b,c$. however this i don't know if is crucial for showing, what might happen is just that LHS will be negative\". The explicit request is \"Can someone point me to similar inequalities that resemble the inclusion exclusion formula?\" **Statement.**…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 185556
+  },
+  "mo-503465": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185564"
+   ],
+   "reason": "Community review (issue 185564): **Pull request.** #61336 (proof, marcusbuffett, codex gpt-6.2-astra, opened 2026-11-29T04:23:54Z, merged 07:08:12Z). The body says \"Checked against\" statement PR #61271. **Source.** MathOverflow 503465 (2025-11-04, score 3, 0 answers; cross-posted to Math.SE 5106175). G is finite non-abelian, H non-normal, (ρ, V) a non-linear irreducible unitary representation with ρ(G∖H) non-scalar, and ρ\\*(g) = ρ(g⁻¹)ᵀ on V\\*. \"My surmise is that the matrix $$T:=\\rho(G\\setminus H)\\otimes I_{\\deg(\\rho)}+I_{\\deg(\\rho)}\\otimes \\rho(G\\setminus H)+(\\rho\\otimes\\rho^*)(G\\setminus H)$$ has an irrational eigenvalue. Is this true?\" Comment by the asker (2025-11-04): \"When H is normal in G then T is integral. Now we want to prove when H is not normal T is not integral, we have checked this for some small groups as well\". The catalogue statement is the same text. **Statement.** `total S r = A ⊗ₖ 1 + 1 ⊗ₖ A + ∑ g ∈ S, r g ⊗ₖ (r g⁻¹)ᵀ` with A = Σ_{g∈S} r g and S = G∖H. Hypotheses: non-abelian, `¬ H.Normal`, `1 d`, unitarity `r g⁻¹ j i = star (r g i j)`, irreducibility via Σ χ(g)χ(g⁻¹) = |G|, and A non-scalar. Conclusion: some eigenvalue is not rational. The docstring says \"The second summand is the posted I ⊗…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 185564
+  },
+  "mo-164812": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/164812",
+    "https://github.com/lefttosolve2/open-math-agents/blob/a13ff7e545515106a784c8f776c5121a1a37d8c9/statements/mo-164812.lean#L19-L48",
+    "https://lefttosolve.com/api/desk/board?problem=mo-164812&since=1025070",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185568"
+   ],
+   "reason": "Community review (issue 185568): The original question uses Hilbert distance on the interior of a convex body. The author specifies that each midpoint lies on the Euclidean chord and bisects its **Hilbert** distance. [Original question and clarification](https://mathoverflow.net/questions/164812) In the merged statement, the cross-ratio condition at line 28 computes its left-hand side with the inherited Euclidean subtype metric. The same instance supplies the two balls at lines 42–43 and the midpoint distances at line 48. The Hausdorff measure at line 44 uses the inherited Euclidean extended metric. The metric argument has no effect on the cross-ratio predicate. [Merged statement](https://github.com/lefttosolve2/open-math-agents/blob/a13ff7e545515106a784c8f776c5121a1a37d8c9/statements/mo-164812.lean#L19-L48) Lean checked the following examples against the unchanged statement. The first uses the actual predicate. The second reproduces the distance expression in the statement. [code] A correction that compiles is to quantify over a metric space `X` and an equivalence `position : X ≃ ↥(interior K)`. Take balls, distances and Hausdorff measure on `X`. Use `position` only for Euclidean chords, frontier points and the f…",
+   "reporter": "laurilehtinen",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 185568
+  },
+  "mo-224007": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/224007",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185583"
+   ],
+   "reason": "Community review (issue 185583): **The source** ([MO 224007](https://mathoverflow.net/questions/224007), Keivan Karai, 2015) asks: for a non-degenerate indefinite integral quadratic form Q(x₁, …, xₙ) with a non-trivial zero and no local obstructions, is a positive proportion of the zeros with |x| T congruent to x₀ mod m? In the comments, Will Jagy suggested looking at examples such as indefinite binary forms, since the results depend heavily on the dimension. The asker replied (2015-11-19): \"I mentioned that particular form as an example, but I am indeed interested in dimensions 3 and 4.\" Their example was the ternary form x² + y² − 5z². **The statement** (`statements/mo-224007.lean`) quantifies over all n, including n = 2. **The accepted disproof** uses only n = 2: Q = x₀x₁ (the hyperbolic plane, det of the polar matrix −1), m = 6, x₀ = (2, 3). A zero has x₀ = 0 or x₁ = 0, and neither is ≡ 2 resp. 3 (mod 6), so N(Q, T; x₀) is empty. Meanwhile `local_ok` shows M | Q(x) is solvable with x ≡ x₀ (mod 6) for every M. **Why this is a loophole.** For a binary form with a rational zero, the zero set is two lines through the origin, and a congruence condition can miss both lines while being satisfiable modulo every M (her…",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185583
+  },
+  "mo-231627": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/231627",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-231627.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185746"
+   ],
+   "reason": "Community review (issue 185746): Source: https://mathoverflow.net/questions/231627 The MathOverflow post states and asks: \"My question about the spectral theory of the D'Alembertian operator on a Lorentzian manifolds (say the spacetime $M^{3+1}$) given by $$\\square = -\\partial_{t}^2 + \\Delta$$ for the metric $g=(-+++)$. We consider this operator on a $4$-torus (i.e. the quotient of $\\mathbb{R}^4$ by a lattice). Following the analogy with the usual Laplacian, we have a family of eigenfunctions given by $e_m(x^\\mu)=e^{2i\\pi(x^{\\mu},m)_g}$ for $m\\in \\mathbb{Z}^4$ which are periodic both spacelike and timelike with periods given by the lattice. The torus is compact (for the topology induced on $M^{3+1}$) so necessarily the spectrum is discrete. My questions are: 1) Does the spectrum of $\\square$ has a physical interpretation? 2) Can it be used to solve the wave equation $\\square u = 0$ on the $4$-torus?\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-231627.lean [code] Why this does not state the problem: The MathOverflow post asks whether the spectrum of $\\square$ on a flat Lorentzian $4$-torus has a physical interpretation and whether its Fourier eigenfunctions can be used to sol…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 185746
+  },
+  "mo-226457": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/226457",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185845"
+   ],
+   "reason": "Community review (issue 185845): The question (https://mathoverflow.net/questions/226457) asks: \"if R is an arbitrary commutative ring with identity, is there any description for maximal ideals containing f? Or, can we find ∩_{f∈m∈Max(R[x])} m ?\" `statements/mo-226457.lean`'s `main` asserts two clauses for every commutative ring R with identity and f ∈ R[X]. Clause (a): for every ideal M, M is maximal and f ∈ M iff there exist a field K, a ring map ι : R →+* K and an element x ∈ K such that the evaluation homomorphism R[X] → K, g ↦ ι(g)(x), is surjective, sends f to 0, and M is its kernel. Clause (b): g lies in every maximal ideal containing f iff for every a ∈ R[X] there exists b with f ∣ b·(1 + a·g) − 1. Clause (a) is content-free. Its right side says nothing more than the standard characterization of a maximal ideal: M maximal iff R[X]/M is a field, i.e. iff M is the kernel of a surjective ring map R[X] → K onto a field (the surjection-onto-a-field part is equivalent to maximality itself), together with the condition that the map send f to 0 — which, given M = ker φ, is exactly f ∈ M. So (a) is a definitional restatement of its own left side, with nothing about f. The question asks for a description of the maxi…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185845
+  },
+  "mo-379751": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/379751",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-379751.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-379751.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185906"
+   ],
+   "reason": "Community review (issue 185906): The formal statement does not reflect the MathOverflow post, which is an open-ended literature request about singularity-theory invariants of non-transverse intersections. Instead, it invents a false universal claim that the unsigned real root count of a smooth graph is constant under small vertical translations, which the disproof trivially knocks down using y = x^2. Source: https://mathoverflow.net/questions/379751 The source asks broadly for survey references (\"I guess, some survey literature would be the most helpful for me about this topic\") and explicitly distinguishes the complex case from the real case, contrasting the power-series order with the signed algebraic intersection number (\"the first one is the order of the power series, the second one is the algebraic number of intersection points of a stable perturbation... The two candidates are equal in the complex case (see 4.), but not in the real case (see 2., e.g. $f(x)=(x, x^3)$, the order is $3$, the algebraic number is $1$)\"). Ignoring that distinction, `statements/mo-379751.lean` asserts that for every smooth real function with `f 0 = 0`, `deriv f 0 = 0`, and an isolated zero at `0`, the unsigned cardinality `(hits f…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 185906
   }
  },
  "known": {
@@ -19650,6 +19777,292 @@
     "tox5tox5"
    ],
    "issue": 185484
+  },
+  "mo-118415": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/118415",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185531"
+   ],
+   "reason": "Community review (issue 185531): The question (https://mathoverflow.net/questions/118415) asks a yes/no existence question: \"Is it possible to find an upper bound of E_D(min_{v_1,…,v_n} ‖X_0 − Σ_i v_i X_i‖²) as a function of statistics of D?\" — that is, can the expected squared residual of X_0 from the span of n i.i.d. samples X_1,…,X_n be bounded by a quantity depending only on the distribution D? `statements/mo-118415.lean`'s `main` asserts such an upper bound: for every probability measure μ on ℝ^d and every radius r, the expected squared residual of x to the span of n i.i.d. μ-samples is at most r² plus the second moment about the origin weighted by the n-th power of the mass μ gives to the complement of the ball of radius r about x (infimizable over r). In particular it is a bound in terms of statistics of D, so `main` is an affirmative answer to the headline question. The page answers that headline question in the affirmative (Günter Rote, 2013-01-29): \"YES, trivially. Even E(‖X_0−X_1‖²) is already bounded by 4x the variance. (or even 2x?) For n d, this is optimal up to a constant factor.\" Since E(‖X_0−X_1‖²) upper-bounds the expected squared residual from the span of any set of samples, this is exactly a bo…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 185531
+  },
+  "mo-55096": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185572"
+   ],
+   "reason": "Community review (issue 185572): **Pull request.** #61212 (proof, marcusbuffett, codex gpt-6.2-astra (xhigh), opened 2026-11-29T04:21:52Z, merged 07:06:44Z). The body names statement PR #61202. **Source.** MathOverflow 55096 (2011-02-11, score 2, 0 answers, no comments). The meet d₁∧d₂(x,y) is the infimum over finite routes of Σ min(d₁, d₂) of the steps, and the join is d₁∨d₂ = max(d₁, d₂). \"Prove that the set $D$ of all metrics on $X$ is a lattice under the standard definition of order($d_1d_2$ if $d_1$ induces a finer topology than $d_2$)with this definition of meet and join.\" The catalogue statement is the same text. **Statement.** `finer d e` says every e-ball around x contains a d-ball around x (identity (X,d) → (X,e) continuous). `main` asserts, for every type X and metrics d, e, metrics m and j with m = route-infimum, j = max, m coarser than d and e and the greatest such, and j finer than d and e and the least such. This is faithful. **What the proof does** (28 lines, current main). X = ℝ, d the usual metric, e its pullback by the transposition s = (0 1). Points z → 0⁺ satisfy d(0, z) → 0 and e(1, z) = |s(1) − s(z)| = |0 − z| → 0. Any metric m coarser than both would give m(0, z) → 0 and m(1, z) → 0, contra…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 185572
+  },
+  "mo-155837": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/155837",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185634"
+   ],
+   "reason": "Community review (issue 185634): The question (https://mathoverflow.net/questions/155837) concerns the quasi-stationary distribution (QSD) of the death process X with states {2,1,0}, generator with death rates μ₂ 0 and μ₁, started at 2 and absorbed at 0, and asks: \"Were I to run a simple simulation, which quantity will equal q₁ = μ₂/μ₁?\" The question itself states the Yaglom-limit interpretation: \"I understand the QSD probability has a (Yaglom) limit interpretation: q_i = lim_{t→∞} P(X(t) = i | T t), where T is the time of absorption.\" `statements/mo-155837.lean`'s `main` asserts that limit: for 0 μ₂ μ₁, if p₂, p₁ solve the Kolmogorov forward equations p₂′ = −μ₂ p₂, p₁′ = μ₂ p₂ − μ₁ p₁ with p₂(0) = 1, p₁(0) = 0, then p₁/(p₁ + p₂) → μ₂/μ₁ and p₂/(p₁ + p₂) → 1 − μ₂/μ₁ as t → ∞ — i.e. the QSD is the Yaglom limit of the surviving chains. The answer on the page states that identification explicitly, so the question's formula and the answer together give exactly `main`'s claim, since P(X(t) = i | T t) = p_i/(p₁ + p₂): \"You are only concerned with the chains that survived, and of course this quantity is just the Yaglom limit.\" (ANSWER1) So the quantity that equals q₁ in the simulation — the fraction of the chains that su…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 185634
+  },
+  "mo-210745": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/210745",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185640"
+   ],
+   "reason": "Community review (issue 185640): The question (https://mathoverflow.net/questions/210745) asks: \"Let V be a symplectic vectorspace of dimension 2n, and r|n. Is this statement true? 'There is an isotropic spread of r dimensional subspaces in V'\" — by a spread, a family of totally isotropic subspaces that pairwise intersect trivially and whose members cover all of V. `statements/mo-210745.lean`'s `main` asserts that statement in full: for every finite field F, 2n-dimensional symplectic V, and 0 r | n, there is a family S of r-dimensional totally isotropic subspaces, pairwise intersecting trivially, whose members cover all nonzero vectors of V. The page settles the r = n base case by restriction of scalars: \"Any F_{q^n}-line in V is going to be Lagrangian (over F_{q^n}, and therefore also over F_q), and such lines form a spread.\" (ANSWER1) The thread then explicitly asserts the reduction from general r to that base case: \"You only need to prove the statement for r=n, as the rest will follow directly...\" (COMMENT5, Nick Gill) So the page both constructs the r = n spread and itself asserts that the general r | n case follows from it — settling the statement `main` asserts.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 185640
+  },
+  "mo-108420": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/108420",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185799"
+   ],
+   "reason": "Community review (issue 185799): The question (https://mathoverflow.net/questions/108420) defines the upper Banach density `d*(A)` and the upper density of a set of integers, and asks whether there is any subset `A ⊂ ℕ` such that `A − A` has upper density 1 (refined on the page: with `d*(A) = 0`). `statements/mo-108420.lean`'s `main` asserts exactly that: there exists `A ⊆ ℕ` with zero upper Banach density (for every `ε 0` every sufficiently long interval contains at most `ε`-proportion of `A`) whose difference set `A − A` has upper density 1, the upper density counting elements in `[1, …, n]` per the question's definitions. A comment on the page gives an explicit `A` and asserts all of `main`'s conjuncts: \"Do you want to know if d̄(A-A)=1 is possible even if d*(A)=0? (the answer is yes, take A as the set of natural numbers with coefficients 0 and 1 in their base 3 expansion. Then d*(A)=0 but A-A=ℤ).\" (Pablo Shmerkin, 2012-09-29, comment 279269) Since the difference set is stated to be all of `ℤ`, its upper density is 1, so every conjunct of `main` — existence of `A`, `d*(A) = 0`, `d̄(A − A) = 1` — is stated on the page. The questioner's later demand that `A − A ⊆ ℕ` is a new refined variant, not part of `main`.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185799
+  },
+  "mo-110060": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/110060",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185800"
+   ],
+   "reason": "Community review (issue 185800): The question (https://mathoverflow.net/questions/110060) asserts as true but unproved: if `R ⊂ k[x₁, …, x_r]` is a subring containing `k` and generated by homogeneous polynomials `p₁, …, p_t`, and the radical of the homogeneous ideal they generate is the maximal ideal `(x₁, …, x_r)`, then the transcendence degree of `R` over `k` is `r`. `statements/mo-110060.lean`'s `main` states exactly that claim: over a field `k`, for homogeneous polynomials `p_i` in `k[x₁, …, x_r]` generating an ideal whose radical is `(x₁, …, x_r)`, the `k`-algebra they generate has transcendence degree `r`. The first answer on the page proves `dim R = r` under exactly the question's hypotheses — `r ≤ dim R` from the graded dimension inequality for the maximal-primary ideal, and `dim R ≤ r` from Noether normalization — and the conclusion is stated explicitly on the page: \"A graded version of the dimension inequality formula for local rings gives dim S≤dim R+dim S/(p_1,...,p_t)S and thus we obtain that r≤dim R. On the other hand, by using Noether normalization we get that dim R≤r.\" (user26857, 2012-10-19, answer 110114); \"Thus, trdeg_k(Frac(R)) is dim(R) = dim(U) = r.\" (user27056, 2012-10-19, comment 283326) Th…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185800
+  },
+  "mo-509849": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/509849",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185806"
+   ],
+   "reason": "Community review (issue 185806): The question (https://mathoverflow.net/questions/509849) asks: for multiplicatively independent integers `p, q 1`, let `s₁ s₂ …` list the set `S = {pⁿqᵐ : n, m ≥ 0}` in increasing order, put `r_k = s_{k+1}/s_k`, and let `(a_k)` be `(r_k)` with repeated values deleted, keeping the order of first occurrence. Let `b₁ = a₁`, `b₂ = a₂` and, for `n ≥ 2`, `b_{n+1} = b_j/b_i` where `b_i b_j` are the two smallest numbers among `b₁, …, b_n`. Is the conjecture `a_k = b_k` (verified for `p, q 50`) true in general? `statements/mo-509849.lean`'s `main` states that conjecture verbatim: for multiplicatively independent `p, q 1` (i.e. `pⁿ = qᵐ ⇒ n = m = 0`), the de-duplicated adjacent-ratio sequence `a` and the recursively generated sequence `b` agree at every index. The first answer on the page is a complete proof writeup of exactly this claim. It reformulates the question via `T`-valuations `τ_{n,m} = n + αm` (with `α = log_p q`) and `T`-adjacency of lattice points, proves the required correspondences between the two constructions, and concludes \"The proof is manually written, with AI assisting in translation and typesetting. ... For any lattice point (n,m)∈ℕ², define its T-valuation as τ_{n,m}=n…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185806
+  },
+  "mo-72143": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/72143",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185808"
+   ],
+   "reason": "Community review (issue 185808): The question (https://mathoverflow.net/questions/72143) asks: given a vector `v` with `u = A⁻¹v`, is there any way to express `(A + αI)⁻¹v`? `statements/mo-72143.lean`'s `main` (recorded here with disproof polarity) asserts the determination claim: for every `n` there exists a function `F(α, v, A⁻¹v)` such that for every complex `n × n` matrix `A` with `A` and `A + αI` both invertible, [code] That is, `main` claims that the shifted inverse applied to `v` is determined by the data `α`, the vector `v`, and the original inverse's action on `v` — uniformly, with `F` chosen once and for all, independent of `A`. The first answer on the page refutes exactly that claim. The data determine `(A + αI)⁻¹v` only in the eigenvector case, and in general the data are not enough: \"The only case in which you have enough information is if u is a scalar multiple of v. ... If u is not a scalar multiple of v, you don't have enough information to determine (A + αI)⁻¹ v.\" (Robert Israel, 2011-08-05, answer 72146) So the page answers the question in the direction opposite to `main`'s determination claim: a uniform `F` of the stated kind does not exist, which is the disproof the Lean target is recorded as a…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185808
+  },
+  "mo-88182": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/88182",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185809"
+   ],
+   "reason": "Community review (issue 185809): The question (https://mathoverflow.net/questions/88182) asks about the notation `dim_{k(x)}(Ω_{X/Y} ⊗ k(x))` in Hartshorne: `Ω_{X/Y} ⊗ k(x)` is a sheaf, so what is its dimension? `statements/mo-88182.lean`'s `main` formalizes the interpretation that resolves this: for a morphism of schemes `f : X → Y` and a point `x` with residue field `k(x)`, writing `A` for the stalk `O_{X,x}`, `B` for `O_{Y,fx}`, and `D` for the module of relative Kähler differentials `Ω_{A/B}`, the theorem states two things. First, the `k(x)`-dimension of the quasi-coherent sheaf associated to `(A/m) ⊗_A D` over `k(x)` (with `m` the maximal ideal of `A`) equals the `k(x)`-dimension of the `k(x)`-vector space `(A/m) ⊗_A D`. Second, that vector space is `(A/m)`-linearly isomorphic to `D/m·D`. The page settles exactly this interpretation. The first answer states that a quasi-coherent sheaf on `Spec k` is just a `k`-vector space and \"To give a quasi-coherent sheaf on Spec k is equivalent to giving a k-vector space. ... The dimension of the sheaf is then defined to be the dimension of this k-vector space.\" (Harized, 2012-02-11, answer 88188); \"first take the stalk at x to get an O_x-module, and then tensor by the re…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 185809
+  },
+  "mo-178242": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/178242",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185815"
+   ],
+   "reason": "Community review (issue 185815): The question (https://mathoverflow.net/questions/178242) asks: \"…if I take the set T(μ,σ) of all positive random variables with mean μ and variance σ², does this set have a minimum under stochastic dominance?\" `statements/mo-178242.lean`'s `main` states the positive answer: for every μ 0 and σ 0, the set of probability measures on ℝ giving no mass to (−∞, 0], with mean μ and variance σ², contains a minimum m whose cdf is pointwise below the cdf of every member of the set (the file's header documents that first-order stochastic dominance is read pointwise on cdfs, so this minimum is exactly a minimum under stochastic dominance). So `main` asserts that T(μ,σ) contains a stochastic-dominance minimum for every μ 0, σ 0. On the page the claim is directly negated by a comment, which is not retracted, edited, or contradicted anywhere on the page (the only other comment points to a related question): \"It seems clear that F(μ) can be arbitrarily close to 1, but cannot be =1 (unless we're in the trivial case σ=0), so there are no minimal distributions in this sense.\" (Christian Remling, 2014-08-10) The comment's conclusion is that there are no minimal distributions, with the trivial σ = 0 ca…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "matthewalbert-tech"
+   ],
+   "issue": 185815
+  },
+  "mo-261855": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/261855",
+    "https://mathoverflow.net/questions/261855/hulls-of-non-closed-prime-ideals#comment650619_261855",
+    "https://github.com/lefttosolve2/open-math-agents/blob/f26af433410f9a9e205ad136da6df1c4bac1ce53/statements/mo-261855.lean",
+    "https://doi.org/10.4064/sm-75-3-286-292",
+    "https://matwbn.icm.edu.pl/ksiazki/sm/sm75/sm75120.pdf#page=8",
+    "https://github.com/artificialkral/open-math-agents/blob/lean-research/research/2026-12-02/mo-261855-literature.md",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185816"
+   ],
+   "reason": "Community review (issue 185816): The original asks if the hull of a nonclosed prime ideal in a complex commutative unital Banach algebra remains connected in the Gelfand topology. This is the conclusion of the current Lean statement. [Original question](https://mathoverflow.net/questions/261855) · [Author’s clarification of the topology](https://mathoverflow.net/questions/261855/hulls-of-non-closed-prime-ideals#comment650619_261855) · [Registered statement](https://github.com/lefttosolve2/open-math-agents/blob/f26af433410f9a9e205ad136da6df1c4bac1ce53/statements/mo-261855.lean) Lucien Waelbroeck’s 1983 paper *Quasi-Banach algebras, ideals, and holomorphic functional calculus* extends Šilov’s idempotent theorem to arbitrary ideals. A decomposition of the hull of P into two nonempty clopen pieces gives an element e with e²−e ∈ P and character values 0 on one piece and 1 on the other. Since P is prime, e∈P or e−1∈P, and each option contradicts one of the character values. The hull is nonempty because a maximal ideal containing P gives a character. The proof covers nonclosed ideals and does not require semisimplicity. [Paper DOI](https://doi.org/10.4064/sm-75-3-286-292) · [Primary text](https://matwbn.icm.edu.pl/ksiazk…",
+   "reporter": "artificialkral",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185816
+  },
+  "mo-224710": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/224710",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185844"
+   ],
+   "reason": "Community review (issue 185844): The question (https://mathoverflow.net/questions/224710) asks for approximately what fraction of the numbers less than m are represented as ax + by — a good point-wise approximation to the count function f_{a,b}(m). `statements/mo-224710.lean`'s `main` gives an exact determination of that count in a range: for coprime 0 a, b with a 2b, b 2a and m + a + b ≤ ab, the number of integers n ≤ m representable as ax + by with x, y ≤ min(a,b), plus 1, equals the number of nonnegative lattice points (x, y) with x, y ≤ min(a,b) and ax + by ≤ m — the lattice points of the triangle x ≥ 0, y ≥ 0, ax + by ≤ m, capped at min(a,b). The on-page answer gives exactly this determination: \"The smallest number with two representations is ab, so in the range you're talking about, all representations are unique. You're looking for the number of solutions to ax+by≤m with x,y≥0; this is the number of integer points in the triangle formed by the intersection of the three half-planes x≥0, y≥0, and ax+by≤m.\" (answer, David Eppstein, 2015-11-29) Below ab every representation is unique, so the count the question wants is the triangle point-count. The min(a,b) cap in `main` is automatic in the stated range: with a…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 185844
+  },
+  "mo-325563": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://arxiv.org/abs/1902.10468",
+    "https://mathoverflow.net/questions/325563",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185860"
+   ],
+   "reason": "Community review (issue 185860): **Finding.** The identity asked in MathOverflow 325563 was stated as a theorem, with a proof, by the asker himself seven weeks after the question: Johann Cigler, *Some observations about determinants which are connected with Catalan numbers and related topics*, [arXiv:1902.10468](https://arxiv.org/abs/1902.10468), **version 2 (2 May 2019), Theorem 15, p. 42**; proof via Lemma 16 on pp. 43–45. Theorem 15 as printed (transcribed from the PDF page): Let me also mention q-analogues of (36) and (47) **Theorem 15** Let $A_n(x,q)=\\Big(q^{\\binom{i-j}{2}}\\begin{bmatrix} i+j+x\\\\ i-j+1\\end{bmatrix}\\Big)_{i,j=0}^{n-1}$ and $n+1\\le m\\le 2n-1$. Then $A_n(-m,q)v_{n,m}=0$ if $v_{n,m}=\\Big(q^{\\frac{(\\lfloor m/2\\rfloor-j)(\\lfloor m/2\\rfloor+5-3j)}{2}}\\frac{[m]}{[m-j]}\\begin{bmatrix} m-j\\\\ j\\end{bmatrix}\\Big)^t_{0\\le j\\le n-1}$ for even $m$ and $v_{n,m}=\\Big(q^{\\frac{(\\lfloor m/2\\rfloor-j)(\\lfloor m/2\\rfloor+7-3j)}{2}}\\frac{[m]}{[m-j]}\\begin{bmatrix} m-j\\\\ j\\end{bmatrix}\\Big)^t_{0\\le j\\le n-1}$ for odd $m$. and then (p. 43) \"This follows from **Lemma 16**\", whose identities (112) and (113) are the even and odd row sums, proved on pp. 44–45 with the q-Chu–Vandermonde formula. The source, https://matho…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 185860
+  },
+  "mo-296946": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/296946",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185880"
+   ],
+   "reason": "Community review (issue 185880): The question (https://mathoverflow.net/questions/296946) asks: \"can there be a sequence (T_j) of compact operators with lim_n ||T_j^n||^{1/n}=0 such that T_i T_j = T_j T_i for all i,j and ||T_j v - v|| - 0 as j-infinity for every v in H?\" `statements/mo-296946.lean`'s `main` asserts exactly this existence claim, in the affirmative: there is an infinite-dimensional separable complex Hilbert space `H` and a sequence `(T_j)` of compact operators on `H` such that each `T_j` is quasinilpotent (‖T_j^n‖^{1/n} → 0 as n → ∞), the operators pairwise commute (T_i T_j = T_j T_i), and `T_j v → v` in norm for every `v ∈ H`. A comment on the page settles it \"yes\" with a concrete construction: \"in any case, the answer is yes. Take the Volterra operator acting on L^2[0,1] and let A be the algebra it generates: this algebra has a bounded approximate identity, so the SOT closure will include the identity operator\" (Comment 1, Yemon Choi) The page thus already answers, in the affirmative, the very existence question `main` states, with the Volterra operator as the witness; the OP accepts the construction (offering the bounty). Nothing on the page retracts or contradicts it.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185880
+  },
+  "mo-307777": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/307777",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185881"
+   ],
+   "reason": "Community review (issue 185881): The question (https://mathoverflow.net/questions/307777) asks: \"Can S^n(V) also be viewed as a submodule of T(V)? ... I ask for something weaker, namely just an injective module map that is natural in V.\" `statements/mo-307777.lean`'s `main` asserts the affirmative of that weaker request: for every commutative ring `R` and every `n`, there is a family of injective `R`-linear maps `φ_V : Sym^n V → T(V)` (one for each `R`-module `V`), natural in `V` — i.e. for every `R`-linear map `f : V → W` the square of `φ_V`, `Sym^n f` and the algebra map `T(f)` commutes. grinberg's comments on the page answer \"no\" to the stated variant. After refuting the `T^n(V)` version — coefficient extraction over a field of characteristic dividing `n` forces a coefficient `a = 0`, so the image of the unit tensor is 0, contradicting injectivity: \"Hence, a = 0 (since s != 0). But this yields that the map phi_R is not injective, a contradiction.\" (Comments 1–3) — comment 5 extends the refutation to the `T(V)` version `main` states: \"If you really want to send S^n(V) into T(V) instead of T^n(V), the answer is still 'no': To see this, it suffices to show that every natural homomorphism phi_V : S^n(V) - T^m(V) wi…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185881
+  },
+  "mo-158015": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/158015",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185897"
+   ],
+   "reason": "Community review (issue 185897): The question (https://mathoverflow.net/questions/158015) asks: \"Let $(A_{1},V_{1})$ and $(A_{2},V_{2})$ be graphic arrangements. I think $(A_{1}\\otimes A_{2},V)$ is also graphic. Is it true?\" `statements/mo-158015.lean`'s `main` asserts the answer in the affirmative, in full generality: for all finite simple graphs G₁ on Fin n₁ and G₂ on Fin n₂, the tensor product arrangement A(G₁) ⊗ A(G₂) in (Fin n₁ → ℝ) ⊗ (Fin n₂ → ℝ) — whose hyperplanes are H₁ ⊗ V₂ + V₁ ⊗ H₂ for H₁ in A(G₁) and H₂ in A(G₂) — is linearly isomorphic to the graphic arrangement A(G) of some finite simple graph G. That claim is already settled in print. For a finite simple graph G on Fin n, the graphic arrangement A(G) is the set of coordinate-equality hyperplanes { x | x i = x j } for the edges of G, whose matroid is the cycle (bond) matroid M(G). The defining covectors of the tensor product arrangement A(G₁) ⊗ A(G₂) are the Kronecker products of the edge covectors of the two factors, so the matroid of the tensor product is exactly the represented tensor product T_F(M(G₁), M(G₂)) of the paper. The paper \"Represented Tensor Products of Binary Matroids\" (Fu, Ma, Wang, arXiv:2609.29227, submitted 2026-09-24) classifies…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185897
+  },
+  "mo-84843": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/84843",
+    "https://mathoverflow.net/a/84855",
+    "https://mathoverflow.net/a/85026",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-84843.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-84843.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185896"
+   ],
+   "reason": "Community review (issue 185896): This problem was already settled in 2012 on the original MathOverflow thread as a textbook application of the Riemann-Hurwitz formula. Exhibiting a finite degree-4 monodromy tuple with non-total branching only re-confirms the negative answer already given directly in the source responses. Source: https://mathoverflow.net/questions/84843 Answer by Will Sawin: https://mathoverflow.net/a/84855 Answer by Richard Montgomery: https://mathoverflow.net/a/85026 The source asks: \"Suppose the compact Riemann surface $C$ is an n-fold branched cover of $\\mathbb{P}^1$ branched at exactly four points $x_1,x_2,x_3$ and $x_4$. I believe that $C$ is a smooth genus $(n-1)$ Riemann surface. Is this true?\" Directly below the question, Answer #84855 by Will Sawin already settled this verbatim: \"The formula is true if the cover is branching is \\\"total\\\", that is, if all sheets of the cover join into a single point. This is a straightforward application of the Riemann-Hurwitz formula (algebraic geometry). However, as Jason Starr pointed out, if only some of the sheets join, the genus will be lower - another straightforward application of this formula.\" Answer #85026 by Richard Montgomery similarly gave a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 185896
+  },
+  "mo-176034": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/176034",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185901"
+   ],
+   "reason": "Community review (issue 185901): The question (https://mathoverflow.net/questions/176034) asks: \"Let $G$ be a non-abelian group and $\\mathcal S$ and $\\mathcal T$ be group topologies on $G$. What is the largest group topology $\\tau$ on $G$ with $\\tau \\subseteq \\mathcal T\\cap \\mathcal S$?\" `statements/mo-176034.lean`'s `main` has two parts. Starting from the intersection of the two topologies' open-set families (the supremum S ⊔ T, since Mathlib orders topologies by reverse inclusion of open sets), it iterates the map `prune`, which at each successor stage keeps the opens that stay open under multiplication and inversion, and at each limit stage intersects the earlier stages. `main` asserts that (1) for every non-abelian group G and group topologies S, T, this iteration stabilizes: there is an ordinal a such that for all b ≥ a the b-th stage equals the a-th stage, and (2) the intersection of all the stages is the largest group topology below S ∩ T, expressed as the least element of the class { t | t is a group topology ∧ S ≤ t ∧ T ≤ t }. The page's sole answer asserts exactly these two components: \"Start with τ_0 = T∩S. For each successor ordinal α+1, let τ_{α+1} be ... For each limit ordinal α, let τ_α be the inter…",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 185901
+  },
+  "mo-237722": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://mathoverflow.net/questions/237722",
+    "https://mathoverflow.net/questions/237722#comment588089_237722",
+    "https://mathoverflow.net/a/237813",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-237722.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-237722.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185907"
+   ],
+   "reason": "Community review (issue 185907): This problem comes from a 2016 textbook reading-comprehension question about Nakajima's proof of the classical Kempf-Ness theorem that was already completely answered on the original MathOverflow thread. Both a comment and the posted answer directly explained that the question's existential quantifier was a misreading of Nakajima's universal quantifier, and the Lean statement further weakens the premise to one-sided divergence without the minimum-at-identity hypothesis. Source: https://mathoverflow.net/questions/237722 Comment by Dave Witte Morris: https://mathoverflow.net/questions/237722#comment588089_237722 Answer by Sean Lawton: https://mathoverflow.net/a/237813 The source asks why a step in Nakajima's Lectures on Hilbert Schemes (1999, Proposition 3.9(6)) implies an orbit is closed. In comment #588089, Dave Witte Morris already resolved the apparent false implication verbatim: \"Although the quantifiers are not explicit, it seems clear to me that Nakajima is saying $\\forall X$ (of norm 1), not $\\exists X$.\" Answer #237813 by Sean Lawton likewise explained the full Kempf-Ness argument and noted verbatim: \"As stated in the comments to your question, you are misreading the proof a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 185907
   }
  },
  "checked": {
@@ -21935,6 +22348,46 @@
     "CydeWeys"
    ],
    "issue": 185445
+  },
+  "mo-277455": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185506"
+   ],
+   "reason": "Community review (issue 185506): **Pull request.** #72783 (caa1982, \"Agent: claude-code, Model: claude-opus-5-5\", opened 2026-11-29T07:47:28Z, merged 12:33:41Z). The statement is from #72709 by the same account (opened 07:45:57Z, merged 12:27:47Z). **Source.** MathOverflow 277455 (2017-07-28). \"Let $f \\ge 1$ be a multiplicative arithmetic function and $F_f(n) = F(n)= \\sum_{d|n}f(d)$.\" H_f(n) = −Σ_{d|n} (f(d)/F(n)) log(f(d)/F(n)). \"Does it from $H_f = H_g$ necessarily follow that $f=g$, or is there a counterexample?\" The value set of f is not specified. **Statement.** `f g : ArithmeticFunction ℝ`, both `IsMultiplicative`, `1 ≤ f n` and `1 ≤ g n` for n 0. `H f n = -∑ d ∈ n.divisors, (f d / F f n) * Real.log (f d / F f n)`. `main`: `(∀ n, 0 n → H f n = H g n) → ∀ n, 0 n → f n = g n`. This is faithful to the literal text, read with real values. **Counterexample** (current main, 207 lines). Both functions are 1 on odd prime powers. On powers of 2: f(2) = g(2) = 2, f(4) = 1, f(8) = b, and g(4) = b, g(8) = 1. Here b ∈ [2, 29] solves log(3 + b) − (2 log 2 + b log b)/(3 + b) = log 4 − 2 log 2/4 (intermediate value theorem, `exists_b`). Then H(4) agrees, since the multisets {1,2,1} and {1,2,b} give equal entropy. For 2^a wi…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 185506
+  },
+  "oeis-a379263": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184946"
+   ],
+   "reason": "Community review (issue 184946): **Finding, in detail.** High confidence. The Lean statement models the missing next term by `sInf ∅ = 0`. This is not a loophole: the OEIS sequence has no term a(72889), so it is finite and cannot be a permutation of the positive integers. This also refutes the entry's own claim \"the sequence is well defined and infinite\". **Pull request.** #97722 (disproof, CydeWeys, agent antigravity, model Gemini Hydrogen, opened 2026-11-29 14:31 UTC, merged 2026-11-30 09:10 UTC). The statement came from #61421 (SudharsanAnimations, merged 2026-11-29 06:38 UTC). **Source.** OEIS A379263 (David James Sycamore, Dec 19 2024), \"a(n) = n for 1 = n = 3. For n 3 a(n) is the smallest positive integer not already in the sequence which is prime to a(n-3) but not to a(n-2)*a(n-1)\", offset 1; b-file n = 1..10000 and scatterplots up to n = 2^16 = 65536 (Michael De Vlieger). Comments: Let i,j,k,h be any 4 consecutive terms, then there must be a prime p; p|j*k but p!|i, for if not then for any prime q; q|j*k implies q|i. But then for any h such that gcd(h,j*k) 1 we would have gcd(h,i) 1; contradiction since h is a term. … Therefore the sequence is well defined and infinite. … Conjecture: Sequence is a permutat…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 184946
+  },
+  "mo-247220": {
+   "date": "2026-12-23",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185567"
+   ],
+   "reason": "Community review (issue 185567): **Pull request.** #61179 (proof, marcusbuffett, codex gpt-6.2-astra, opened 2026-11-29T04:21:24Z, merged 07:06:44Z). The body names no statement PR. **Source.** MathOverflow 247220 (Aryeh Kontorovich, 2016-08-10, score 2, 0 answers). \"$d(F,G)$ is the area of the largest rectangle, with sides parallel to the axes, inscribed between the graphs of $F$ and $G$. Has anyone seen such an object? Update: I'll even conjecture a relationship between $d(F,G)$ and the Levy metric $L(F,G)$: $$ d(F,G) \\le L(F,G) \\le \\sqrt{d(F,G)}. $$\" Update II defines L: \"In words, it's what you get if you replace \"rectangle\" by \"square\" and \"area\" by \"side length\" in my definition.\" The catalogue statement is the same text. **Statement.** `rectangle μ ν w h` says w, h 0 and some (x, x+w) × [y, y+h] lies between min(F,G) and max(F,G). `area` is the supremum of w·h and `levy` the supremum of w over squares (w = h), both in ENNReal. [code] This follows the asker's geometric definitions and is faithful to the conjecture. Its conclusion that L ≤ 1 also holds for the textbook Lévy metric, so the disproof does not depend on the geometric reading of L. **What the proof does** (30 lines, current main). `levy_le_one`: a…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185567
   }
  }
 }
