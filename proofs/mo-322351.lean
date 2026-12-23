@@ -1,449 +1,303 @@
 import OMAStatements.S_mo_322351
 import Mathlib
+
+-- Problem: mo-322351
+-- Upstream: https://mathoverflow.net/questions/322351
 -- Credit: @pankajarm
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.S_mo_322351
 
-instance grpInst (G : Grp) : Group G.Carrier where
-  mul := G.mul
-  one := G.one
-  inv := G.inv
-  mul_assoc := G.mul_assoc
-  one_mul := G.one_mul
-  mul_one := G.mul_one
-  inv_mul_cancel := G.inv_mul
 
-theorem mulE (G : Grp) (a b : G.Carrier) : G.mul a b = a * b := rfl
-theorem invE (G : Grp) (a : G.Carrier) : G.inv a = a⁻¹ := rfl
-theorem oneE (G : Grp) : G.one = (1 : G.Carrier) := rfl
+open OMA.S_mo_322351
+namespace OMA.Aux_mo_322351
 
-theorem hom_mul {G H : Grp} (φ : GrpHom G H) (a b : G.Carrier) :
-    φ.toFun (a * b) = φ.toFun a * φ.toFun b := φ.map_mul a b
-theorem hom_inv {G H : Grp} (φ : GrpHom G H) (a : G.Carrier) :
-    φ.toFun a⁻¹ = (φ.toFun a)⁻¹ := φ.map_inv a
-theorem hom_one {G H : Grp} (φ : GrpHom G H) : φ.toFun 1 = 1 := φ.map_one
+lemma collect {X Y Z : Type} (l : List X) (P : Y → Prop) (R : X → Z → Prop)
+    (T : Y → Z → Prop)
+    (h : ∀ x ∈ l, ∃ s : List Y, (∀ y ∈ s, P y) ∧
+      ∀ z, R x z → ∃ y ∈ s, T y z) :
+    ∃ s : List Y, (∀ y ∈ s, P y) ∧ ∀ x ∈ l, ∀ z, R x z → ∃ y ∈ s, T y z := by
+  induction l with
+  | nil => exact ⟨[], by simp⟩
+  | cons a l ih =>
+    obtain ⟨s, hs, ha⟩ := h a (by simp)
+    obtain ⟨t, ht, hl⟩ := ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+    refine ⟨s ++ t, ?_, ?_⟩
+    · intro y hy
+      exact (List.mem_append.mp hy).elim (hs y) (ht y)
+    · intro x hx z hz
+      rcases List.mem_cons.mp hx with rfl | hx
+      · obtain ⟨y, hy, e⟩ := ha z hz
+        exact ⟨y, List.mem_append.mpr (.inl hy), e⟩
+      · obtain ⟨y, hy, e⟩ := hl x hx z hz
+        exact ⟨y, List.mem_append.mpr (.inr hy), e⟩
 
-theorem list_choose {α β : Type} (L : List α) (P : α → β → Prop) :
-    ∃ L' : List β, (∀ y ∈ L', ∃ x ∈ L, P x y) ∧ (∀ x ∈ L, (∃ y, P x y) → ∃ y ∈ L', P x y) := by
-  induction L with
-  | nil => exact ⟨[], by simp, by simp⟩
-  | cons a L ih =>
-    obtain ⟨L', h1, h2⟩ := ih
-    by_cases h : ∃ y, P a y
-    · obtain ⟨y0, hy0⟩ := h
-      refine ⟨y0 :: L', ?_, ?_⟩
-      · intro y hy
-        rcases List.mem_cons.mp hy with rfl | hy
-        · exact ⟨a, List.mem_cons_self, hy0⟩
-        · obtain ⟨x, hx, hP⟩ := h1 y hy
-          exact ⟨x, List.mem_cons_of_mem _ hx, hP⟩
-      · intro x hx hex
-        rcases List.mem_cons.mp hx with rfl | hx
-        · exact ⟨y0, List.mem_cons_self, hy0⟩
-        · obtain ⟨y, hy, hP⟩ := h2 x hx hex
-          exact ⟨y, List.mem_cons_of_mem _ hy, hP⟩
-    · refine ⟨L', ?_, ?_⟩
-      · intro y hy
-        obtain ⟨x, hx, hP⟩ := h1 y hy
-        exact ⟨x, List.mem_cons_of_mem _ hx, hP⟩
-      · intro x hx hex
-        rcases List.mem_cons.mp hx with rfl | hx
-        · exact absurd hex h
-        · exact h2 x hx hex
+variable {G H : Grp} {A B D : Subgrp G}
 
-theorem subgrp_ext {G : Grp} (A B : Subgrp G) (h : ∀ x, A.mem x ↔ B.mem x) : A = B := by
-  cases A; cases B
-  simp only [Subgrp.mk.injEq]
-  funext x
-  exact propext (h x)
+def Cover (A B : Subgrp G) :=
+  ∃ l : List G.Carrier, ∀ a, A.mem a → ∃ r ∈ l, ∃ b, B.mem b ∧ G.mul r b = a
 
-section fi
+lemma cancel (r a : G.Carrier) : G.mul r (G.mul (G.inv r) a) = a := by
+  rw [← G.mul_assoc, G.mul_inv, G.one_mul]
 
-variable {G : Grp}
+lemma extractCover (h : FiniteIndex A (subgrpInter A B)) : Cover A B := by
+  obtain ⟨l, _, hl⟩ := h
+  refine ⟨l, fun a ha => ?_⟩
+  obtain ⟨r, hr, hb⟩ := hl a ha
+  exact ⟨r, hr, _, hb.2, cancel r a⟩
 
-theorem mem_mul (A : Subgrp G) {a b : G.Carrier} (ha : A.mem a) (hb : A.mem b) : A.mem (a * b) :=
-  A.mul_mem ha hb
-theorem mem_inv (A : Subgrp G) {a : G.Carrier} (ha : A.mem a) : A.mem a⁻¹ := A.inv_mem ha
-theorem mem_one (A : Subgrp G) : A.mem 1 := A.one_mem
+lemma indexOfCover (h : Cover A B) : FiniteIndex A (subgrpInter A B) := by
+  classical
+  obtain ⟨l, hl⟩ := h
+  let R := fun r a => A.mem a ∧ ∃ b, B.mem b ∧ G.mul r b = a
+  let T := fun r a => (subgrpInter A B).mem (G.mul (G.inv r) a)
+  suffices hh : ∀ r ∈ l, ∃ s : List G.Carrier, (∀ y ∈ s, A.mem y) ∧
+      ∀ a, R r a → ∃ y ∈ s, T y a by
+    obtain ⟨s, hs, hc⟩ := collect l A.mem R T hh
+    refine ⟨s, hs, fun a ha => ?_⟩
+    obtain ⟨r, hr, hb⟩ := hl a ha
+    exact hc r hr a ⟨ha, hb⟩
+  intro r _
+  by_cases e : ∃ a, R r a
+  · obtain ⟨x, hx, b, hb, rfl⟩ := e
+    refine ⟨[G.mul r b], by simpa, ?_⟩
+    rintro _ ⟨ha, c, hc, rfl⟩
+    refine ⟨_, List.mem_singleton_self _, A.mul_mem (A.inv_mem hx) ha, ?_⟩
+    have eq : G.mul (G.mul r b) (G.mul (G.inv b) c) = G.mul r c := by
+      rw [G.mul_assoc, cancel]
+    rw [← eq, ← G.mul_assoc, G.inv_mul, G.one_mul]
+    exact B.mul_mem (B.inv_mem hb) hc
+  · exact ⟨[], by simp, fun a ha => (e ⟨a, ha⟩).elim⟩
 
-theorem fi_def (A B : Subgrp G) : FiniteIndex A B ↔ ∃ reps : List G.Carrier,
-    (∀ r, r ∈ reps → A.mem r) ∧ (∀ a, A.mem a → ∃ r, r ∈ reps ∧ B.mem (r⁻¹ * a)) := Iff.rfl
-
-theorem fi_congr {A A' B B' : Subgrp G} (hA : ∀ x, A.mem x ↔ A'.mem x)
-    (hB : ∀ x, B.mem x → B'.mem x) (h : FiniteIndex A B) : FiniteIndex A' B' := by
-  rw [fi_def] at h ⊢
-  obtain ⟨R, h1, h2⟩ := h
-  refine ⟨R, fun r hr => (hA r).mp (h1 r hr), fun a ha => ?_⟩
-  obtain ⟨r, hr, hb⟩ := h2 a ((hA a).mpr ha)
-  exact ⟨r, hr, hB _ hb⟩
-
-theorem fi_swap {X A B : Subgrp G} (h : FiniteIndex X (subgrpInter A B)) :
-    FiniteIndex X (subgrpInter B A) :=
-  fi_congr (B := subgrpInter A B) (fun _ => Iff.rfl) (fun _ h => ⟨h.2, h.1⟩) h
-
-theorem fi_trans {A B C : Subgrp G} (hBA : ∀ x, B.mem x → A.mem x)
-    (h1 : FiniteIndex A B) (h2 : FiniteIndex B C) : FiniteIndex A C := by
-  rw [fi_def] at h1 h2 ⊢
-  obtain ⟨R, hR1, hR2⟩ := h1
-  obtain ⟨S, hS1, hS2⟩ := h2
-  refine ⟨R.flatMap (fun r => S.map (fun s => r * s)), ?_, ?_⟩
-  · intro x hx
-    simp only [List.mem_flatMap, List.mem_map] at hx
-    obtain ⟨r, hr, s, hs, rfl⟩ := hx
-    exact mem_mul A (hR1 r hr) (hBA s (hS1 s hs))
-  · intro a ha
-    obtain ⟨r, hr, hb⟩ := hR2 a ha
-    obtain ⟨s, hs, hc⟩ := hS2 _ hb
-    refine ⟨r * s, ?_, ?_⟩
-    · simp only [List.mem_flatMap, List.mem_map]
-      exact ⟨r, hr, s, hs, rfl⟩
-    · rw [mul_inv_rev, mul_assoc]; exact hc
-
-theorem fi_inter (A B C : Subgrp G) (h : FiniteIndex B C) :
-    FiniteIndex (subgrpInter A B) (subgrpInter A C) := by
-  rw [fi_def] at h ⊢
-  obtain ⟨S, hS1, hS2⟩ := h
-  obtain ⟨L, hL1, hL2⟩ := list_choose S (fun s x => A.mem x ∧ B.mem x ∧ C.mem (s⁻¹ * x))
-  refine ⟨L, ?_, ?_⟩
-  · intro y hy
-    obtain ⟨s, -, h1, h2, -⟩ := hL1 y hy
-    exact ⟨h1, h2⟩
-  · intro x hx
-    obtain ⟨s, hs, hc⟩ := hS2 x hx.2
-    obtain ⟨y, hy, hyA, -, hyC⟩ := hL2 s hs ⟨x, hx.1, hx.2, hc⟩
-    refine ⟨y, hy, mem_mul A (mem_inv A hyA) hx.1, ?_⟩
-    have := mem_mul C (mem_inv C hyC) hc
-    simpa [mul_assoc] using this
-
-theorem comm_refl (A : Subgrp G) : Commensurable A A := by
-  have : FiniteIndex A (subgrpInter A A) := by
-    rw [fi_def]
-    refine ⟨[1], ?_, ?_⟩
-    · intro r hr
-      rw [List.mem_singleton.mp hr]; exact mem_one A
-    · intro a ha
-      exact ⟨1, List.mem_singleton_self _, by simp only [inv_one, one_mul]; exact ⟨ha, ha⟩⟩
-  exact ⟨this, this⟩
-
-theorem comm_symm (A B : Subgrp G) (h : Commensurable A B) : Commensurable B A :=
-  ⟨fi_swap h.2, fi_swap h.1⟩
-
-theorem comm_trans (A B C : Subgrp G) (h1 : Commensurable A B) (h2 : Commensurable B C) :
-    Commensurable A C := by
+lemma both : Commensurable A B ↔ Cover A B ∧ Cover B A := by
+  have swap (X Y : Subgrp G) : subgrpInter X Y = subgrpInter Y X := by
+    unfold subgrpInter
+    congr 1
+    funext x
+    exact propext and_comm
   constructor
-  · have k1 := fi_inter A B (subgrpInter B C) h2.1
-    have k2 := fi_trans (B := subgrpInter A B) (fun _ h => h.1) h1.1 k1
-    exact fi_congr (B := subgrpInter A (subgrpInter B C)) (B' := subgrpInter A C)
-      (fun _ => Iff.rfl) (fun x (h : (subgrpInter A (subgrpInter B C)).mem x) => ⟨h.1, h.2.2⟩) k2
-  · have k0 : FiniteIndex C (subgrpInter C B) :=
-      fi_swap h2.2
-    have k1 := fi_inter C B (subgrpInter A B) h1.2
-    have k2 := fi_trans (B := subgrpInter C B) (fun _ h => h.1) k0 k1
-    exact fi_congr (B := subgrpInter C (subgrpInter A B)) (B' := subgrpInter A C)
-      (fun _ => Iff.rfl) (fun x (h : (subgrpInter C (subgrpInter A B)).mem x) => ⟨h.2.1, h.1⟩) k2
+  · rintro ⟨h, k⟩
+    rw [swap] at k
+    exact ⟨extractCover h, extractCover k⟩
+  · rintro ⟨h, k⟩
+    exact ⟨indexOfCover h, by rw [swap]; exact indexOfCover k⟩
 
-end fi
+lemma chain (h : Cover A B) (k : Cover B D) : Cover A D := by
+  obtain ⟨s, hs⟩ := h
+  obtain ⟨t, ht⟩ := k
+  refine ⟨s.flatMap (fun x => t.map (G.mul x)), fun a ha => ?_⟩
+  obtain ⟨r, hr, b, hb, rfl⟩ := hs a ha
+  obtain ⟨u, hu, d, hd, rfl⟩ := ht b hb
+  exact ⟨_, List.mem_flatMap.mpr ⟨r, hr, List.mem_map.mpr ⟨u, hu, rfl⟩⟩,
+    d, hd, G.mul_assoc r u d⟩
 
-section img
+lemma forward (f : GrpHom G H) (h : Cover A B) :
+    Cover (subgrpImage f A) (subgrpImage f B) := by
+  obtain ⟨s, hs⟩ := h
+  refine ⟨s.map f.toFun, ?_⟩
+  rintro _ ⟨a, ha, rfl⟩
+  obtain ⟨r, hr, b, hb, rfl⟩ := hs a ha
+  exact ⟨_, List.mem_map.mpr ⟨r, hr, rfl⟩, _, ⟨b, hb, rfl⟩, (f.map_mul r b).symm⟩
 
-variable {G Q : Grp} (π : GrpHom G Q)
+lemma back (f : GrpHom G H) (hf : IsFiniteSubgrp (kerHom f))
+    (h : Cover (subgrpImage f A) (subgrpImage f B)) : Cover A B := by
+  obtain ⟨s, hs, hc⟩ := indexOfCover h
+  obtain ⟨t, ht⟩ := hf
+  let : Nonempty G.Carrier := ⟨G.one⟩
+  let g := Function.invFun f.toFun
+  apply chain (B := subgrpPreimage f (subgrpImage f B))
+  · refine ⟨s.map g, fun a ha => ?_⟩
+    obtain ⟨r, hr, hb⟩ := hc _ ⟨a, ha, rfl⟩
+    obtain ⟨x, _, hx⟩ := hs r hr
+    have e : f.toFun (g r) = r := Function.invFun_eq ⟨x, hx⟩
+    refine ⟨_, List.mem_map.mpr ⟨r, hr, rfl⟩, _, ?_, cancel (g r) a⟩
+    change (subgrpImage f B).mem (f.toFun _)
+    rw [f.map_mul, f.map_inv, e]
+    exact hb.2
+  · refine ⟨t, ?_⟩
+    rintro a ⟨b, hb, he⟩
+    refine ⟨G.mul a (G.inv b), (ht _).mp ?_, b, hb, ?_⟩
+    · change f.toFun _ = H.one
+      rw [f.map_mul, f.map_inv, he, H.mul_inv]
+    · rw [G.mul_assoc, G.inv_mul, G.mul_one]
 
-theorem fi_img (A B : Subgrp G) (h : FiniteIndex A (subgrpInter A B)) :
-    FiniteIndex (subgrpImage π A) (subgrpInter (subgrpImage π A) (subgrpImage π B)) := by
-  rw [fi_def] at h ⊢
-  obtain ⟨R, h1, h2⟩ := h
-  refine ⟨R.map π.toFun, ?_, ?_⟩
-  · intro r hr
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
-    exact ⟨x, h1 x hx, rfl⟩
-  · rintro _ ⟨a, ha, rfl⟩
-    obtain ⟨r, hr, hab⟩ := h2 a ha
-    refine ⟨π.toFun r, List.mem_map_of_mem hr, ?_, ?_⟩
-    · exact ⟨r⁻¹ * a, hab.1, by rw [hom_mul, hom_inv]⟩
-    · exact ⟨r⁻¹ * a, hab.2, by rw [hom_mul, hom_inv]⟩
+section
+variable {F L Q : TopGrp}
 
-theorem comm_img (A B : Subgrp G) (h : Commensurable A B) :
-    Commensurable (subgrpImage π A) (subgrpImage π B) := by
-  refine ⟨fi_img π A B h.1, ?_⟩
-  exact fi_swap (fi_img π B A (fi_swap h.2))
+lemma transfer {K : Subgrp F.grp} (hk : IsCompactSubgrp F K)
+    (C : (L.grp.Carrier → Prop) → Prop) (R : F.grp.Carrier → L.grp.Carrier → Prop)
+    (h : ∀ x, K.mem x → ∃ U, F.isOpen U ∧ U x ∧
+      ∃ V, C V ∧ ∀ z, U z → ∀ y, R z y → V y) :
+    ∃ s : List (L.grp.Carrier → Prop), (∀ V ∈ s, C V) ∧
+      ∀ x, K.mem x → ∀ y, R x y → ∃ V ∈ s, V y := by
+  let D := fun U => F.isOpen U ∧ ∃ V, C V ∧ ∀ z, U z → ∀ y, R z y → V y
+  obtain ⟨l, hl, hc⟩ := hk D (fun _ hu => hu.1) (by
+    intro x hx
+    obtain ⟨U, hu, ux, hv⟩ := h x hx
+    exact ⟨U, ⟨hu, hv⟩, ux⟩)
+  obtain ⟨s, hs, hd⟩ := collect l C
+    (fun U y => ∃ x, U x ∧ R x y) (fun V y => V y) (by
+      intro U hu
+      obtain ⟨V, hv, e⟩ := (hl U hu).2
+      refine ⟨[V], by simpa, ?_⟩
+      rintro y ⟨x, ux, r⟩
+      exact ⟨V, by simp, e x ux y r⟩)
+  refine ⟨s, hs, fun x hx y r => ?_⟩
+  obtain ⟨U, hu, ux⟩ := hc x hx
+  exact hd U hu y ⟨x, ux, r⟩
 
-theorem fi_reflect (hK : IsFiniteSubgrp (kerHom π)) (A B : Subgrp G)
-    (h : FiniteIndex (subgrpImage π A) (subgrpInter (subgrpImage π A) (subgrpImage π B))) :
-    FiniteIndex A (subgrpInter A B) := by
-  obtain ⟨K, hK⟩ := hK
-  rw [fi_def] at h ⊢
-  obtain ⟨R, h1, h2⟩ := h
-  obtain ⟨U, hU1, hU2⟩ := list_choose R (fun r u => A.mem u ∧ π.toFun u = r)
-  obtain ⟨W, hW1, hW2⟩ := list_choose (U.flatMap (fun u => K.map (fun k => (u, k))))
-    (fun p w => A.mem w ∧ B.mem (p.2⁻¹ * (p.1⁻¹ * w)))
-  refine ⟨W, ?_, ?_⟩
-  · intro w hw
-    obtain ⟨_, _, hw, _⟩ := hW1 w hw
-    exact hw
-  · intro a ha
-    obtain ⟨r, hr, -, ⟨b, hb, hbr⟩⟩ := h2 _ ⟨a, ha, rfl⟩
-    obtain ⟨u, hu, huA, hur⟩ := hU2 r hr (h1 r hr)
-    have hk : (kerHom π).mem (u⁻¹ * a * b⁻¹) := by
-      show π.toFun (u⁻¹ * a * b⁻¹) = 1
-      rw [hom_mul, hom_mul, hom_inv, hom_inv, hur, hbr]
-      group
-    have hkK := (hK _).mp hk
-    have hpair : (u, u⁻¹ * a * b⁻¹) ∈ U.flatMap (fun u => K.map (fun k => (u, k))) := by
-      simp only [List.mem_flatMap, List.mem_map]
-      exact ⟨u, hu, _, hkK, rfl⟩
-    have hPa : A.mem a ∧ B.mem ((u⁻¹ * a * b⁻¹)⁻¹ * (u⁻¹ * a)) := by
-      refine ⟨ha, ?_⟩
-      have : (u⁻¹ * a * b⁻¹)⁻¹ * (u⁻¹ * a) = b := by group
-      rw [this]; exact hb
-    obtain ⟨w, hw, hwA, hwB⟩ := hW2 _ hpair ⟨a, hPa⟩
-    refine ⟨w, hw, mem_mul A (mem_inv A hwA) ha, ?_⟩
-    have := mem_mul B (mem_inv B hwB) hPa.2
-    have e : (((u, u⁻¹ * a * b⁻¹) : G.Carrier × G.Carrier).2⁻¹ *
-        (((u, u⁻¹ * a * b⁻¹) : G.Carrier × G.Carrier).1⁻¹ * w))⁻¹ *
-        ((u⁻¹ * a * b⁻¹)⁻¹ * (u⁻¹ * a)) = w⁻¹ * a := by
-      simp only
-      group
-    rw [e] at this
-    exact this
+lemma composite (f : ContGrpHom F L) (g : ContGrpHom L Q)
+    (sur : Function.Surjective f.hom.toFun) (hk : IsCompactSubgrp F (kerHom f.hom))
+    (hg : IsFiniteSubgrp (kerHom g.hom)) :
+    IsCompactSubgrp F (kerHom (compContHom g f).hom) := by
+  obtain ⟨l, hl⟩ := hg
+  intro C op cov
+  obtain ⟨s, hs, e⟩ := collect l C (fun r y => f.hom.toFun y = r) (fun V y => V y) (by
+    intro r hr
+    obtain ⟨a, rfl⟩ := sur r
+    obtain ⟨t, ht, et⟩ := transfer (L := F) hk C (fun x y => F.grp.mul a x = y) (by
+      intro x hx
+      change f.hom.toFun x = L.grp.one at hx
+      obtain ⟨V, hv, ev⟩ := cov (F.grp.mul a x) (by
+        change g.hom.toFun (f.hom.toFun _) = Q.grp.one
+        rw [f.hom.map_mul, hx, L.grp.mul_one]
+        exact (hl _).mpr hr)
+      exact ⟨_, F.isOpen_leftMul a V (op V hv), ev, V, hv, fun _ hz _ eq => eq ▸ hz⟩)
+    refine ⟨t, ht, fun y hy => et (F.grp.mul (F.grp.inv a) y) ?_ y (cancel a y)⟩
+    change f.hom.toFun _ = L.grp.one
+    rw [f.hom.map_mul, f.hom.map_inv, hy, L.grp.inv_mul])
+  exact ⟨s, hs, fun y hy => e _ ((hl _).mp hy) y rfl⟩
 
-theorem comm_reflect (hK : IsFiniteSubgrp (kerHom π)) (A B : Subgrp G)
-    (h : Commensurable (subgrpImage π A) (subgrpImage π B)) : Commensurable A B := by
-  refine ⟨fi_reflect π hK A B h.1, ?_⟩
-  exact fi_swap (fi_reflect π hK B A (fi_swap h.2))
-
-end img
-
-/-! ## Compactness -/
-
-/-- compact subsets -/
-def CptSet (G : TopGrp) (S : G.grp.Carrier → Prop) : Prop :=
-  ∀ (C : (G.grp.Carrier → Prop) → Prop),
-    (∀ U, C U → G.isOpen U) →
-    (∀ x, S x → ∃ U, C U ∧ U x) →
-    ∃ sub : List (G.grp.Carrier → Prop),
-      (∀ U, U ∈ sub → C U) ∧
-      (∀ x, S x → ∃ U, U ∈ sub ∧ U x)
-
-theorem cpt_congr {G : TopGrp} {S T : G.grp.Carrier → Prop} (h : ∀ x, S x ↔ T x)
-    (hS : CptSet G S) : CptSet G T := by
-  intro C hC hcov
-  obtain ⟨sub, h1, h2⟩ := hS C hC (fun x hx => hcov x ((h x).mp hx))
-  exact ⟨sub, h1, fun x hx => h2 x ((h x).mpr hx)⟩
-
-theorem cpt_translate {G : TopGrp} {S : G.grp.Carrier → Prop} (f : G.grp.Carrier)
-    (hS : CptSet G S) : CptSet G (fun x => ∃ y, S y ∧ x = f * y) := by
-  intro C hC hcov
-  obtain ⟨sub, h1, h2⟩ := hS (fun V => ∃ U, C U ∧ V = fun x => U (f * x))
-    (by
-      rintro V ⟨U, hU, rfl⟩
-      exact G.isOpen_leftMul f U (hC U hU))
-    (by
-      intro y hy
-      obtain ⟨U, hU, hUx⟩ := hcov (f * y) ⟨y, hy, rfl⟩
-      exact ⟨_, ⟨U, hU, rfl⟩, hUx⟩)
-  obtain ⟨L, hL1, hL2⟩ := list_choose sub (fun V U => C U ∧ V = fun x => U (f * x))
-  refine ⟨L, ?_, ?_⟩
-  · intro U hU
-    obtain ⟨_, _, hCU, _⟩ := hL1 U hU
-    exact hCU
-  · rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨V, hV, hVy⟩ := h2 y hy
-    obtain ⟨U, hU, hCU, rfl⟩ := hL2 V hV (h1 V hV)
-    exact ⟨U, hU, hVy⟩
-
-theorem cpt_union {G : TopGrp} {α : Type} (T : α → G.grp.Carrier → Prop) (Fs : List α)
-    (h : ∀ f ∈ Fs, CptSet G (T f)) : CptSet G (fun x => ∃ f ∈ Fs, T f x) := by
-  induction Fs with
-  | nil =>
-    intro C _ _
-    exact ⟨[], by simp, by simp⟩
-  | cons a Fs ih =>
-    intro C hC hcov
-    obtain ⟨s1, h11, h12⟩ := h a List.mem_cons_self C hC
-      (fun x hx => hcov x ⟨a, List.mem_cons_self, hx⟩)
-    obtain ⟨s2, h21, h22⟩ := ih (fun f hf => h f (List.mem_cons_of_mem _ hf)) C hC
-      (by
-        rintro x ⟨f, hf, hx⟩
-        exact hcov x ⟨f, List.mem_cons_of_mem _ hf, hx⟩)
-    refine ⟨s1 ++ s2, ?_, ?_⟩
-    · intro U hU
-      rcases List.mem_append.mp hU with hU | hU
-      · exact h11 U hU
-      · exact h21 U hU
-    · rintro x ⟨f, hf, hx⟩
-      rcases List.mem_cons.mp hf with rfl | hf
-      · obtain ⟨U, hU, hUx⟩ := h12 x hx
-        exact ⟨U, List.mem_append_left _ hU, hUx⟩
-      · obtain ⟨U, hU, hUx⟩ := h22 x ⟨f, hf, hx⟩
-        exact ⟨U, List.mem_append_right _ hU, hUx⟩
-
-theorem part3 (F G Q : TopGrp) (τ : ContGrpHom F G) (α : ContGrpHom G Q)
-    (hsurj : Function.Surjective τ.hom.toFun)
-    (hcpt : IsCompactSubgrp F (kerHom τ.hom))
-    (hfin : IsFiniteSubgrp (kerHom α.hom)) :
-    IsCompactSubgrp F (kerHom (compContHom α τ).hom) := by
-  obtain ⟨K, hK⟩ := hfin
-  obtain ⟨Fs, hF1, hF2⟩ := list_choose K (fun k f => τ.hom.toFun f = k)
-  have hc : CptSet F (fun x => ∃ f ∈ Fs, (fun f x => ∃ y, (kerHom τ.hom).mem y ∧ x = f * y) f x) :=
-    cpt_union _ Fs (fun f _ => cpt_translate f hcpt)
-  apply cpt_congr _ hc
-  intro x
-  show (∃ f ∈ Fs, ∃ y, τ.hom.toFun y = 1 ∧ x = f * y) ↔ α.hom.toFun (τ.hom.toFun x) = 1
-  constructor
-  · rintro ⟨f, hf, y, hy, rfl⟩
-    obtain ⟨k, hk, hfk⟩ := hF1 f hf
-    rw [hom_mul, hy, mul_one, hfk]
-    exact (hK k).mpr hk
-  · intro hx
-    have hk := (hK _).mp hx
-    obtain ⟨f0, hf0⟩ := hsurj (τ.hom.toFun x)
-    obtain ⟨f, hf, hfx⟩ := hF2 _ hk ⟨f0, hf0⟩
-    refine ⟨f, hf, f⁻¹ * x, ?_, by group⟩
-    rw [hom_mul, hom_inv, hfx, inv_mul_cancel]
-
-theorem fib_ext {F G Q : Grp} {ψ : GrpHom F Q} {α : GrpHom G Q} (x y : FiberElem ψ α)
-    (h1 : x.fst = y.fst) (h2 : x.snd = y.snd) : x = y := by
-  cases x; cases y
-  simp only at h1 h2
-  subst h1; subst h2; rfl
-
-theorem part4 (F G Q : TopGrp) (ψ : ContGrpHom F Q) (α : ContGrpHom G Q)
-    (hcpt : IsCompactSubgrp F (kerHom ψ.hom))
-    (hfin : IsFiniteSubgrp (kerHom α.hom)) :
-    IsFiniteSubgrp (kerHom (fiberProdProj1 ψ α).hom) ∧
-      IsCompactSubgrp (fiberProdTopGrp ψ α) (kerHom (fiberProdProj2 ψ α).hom) ∧
-      (Function.Surjective ψ.hom.toFun → Function.Surjective (fiberProdProj2 ψ α).hom.toFun) := by
+lemma fiber (f : ContGrpHom F Q) (g : ContGrpHom L Q)
+    (hk : IsCompactSubgrp F (kerHom f.hom)) (hg : IsFiniteSubgrp (kerHom g.hom)) :
+    IsFiniteSubgrp (kerHom (fiberProdProj1 f g).hom) ∧
+    IsCompactSubgrp (fiberProdTopGrp f g) (kerHom (fiberProdProj2 f g).hom) ∧
+    (Function.Surjective f.hom.toFun → Function.Surjective (fiberProdProj2 f g).hom.toFun) := by
   refine ⟨?_, ?_, ?_⟩
-  · obtain ⟨K, hK⟩ := hfin
-    obtain ⟨L, hL1, hL2⟩ := list_choose K
-      (fun g (x : FiberElem ψ.hom α.hom) => x.fst = (1 : F.grp.Carrier) ∧ x.snd = g)
-    refine ⟨L, ?_⟩
-    intro x
-    show x.fst = F.grp.one ↔ x ∈ L
+  · obtain ⟨l, hl⟩ := hg
+    let j : {y // y ∈ l} → FiberElem f.hom g.hom :=
+      fun y => ⟨F.grp.one, y.val, f.hom.map_one.trans ((hl _).mpr y.property).symm⟩
+    refine ⟨l.attach.map j, ?_⟩
+    rintro ⟨x, y, he⟩
     constructor
     · intro hx
-      have hxK : x.snd ∈ K := by
-        apply (hK _).mp
-        show α.hom.toFun x.snd = 1
-        rw [← x.compat, hx]
-        exact ψ.hom.map_one
-      obtain ⟨y, hy, hy1, hy2⟩ := hL2 _ hxK ⟨x, hx, rfl⟩
-      have : y = x := fib_ext _ _ (by rw [hy1, hx]; rfl) hy2
-      rw [← this]; exact hy
-    · intro hx
-      obtain ⟨g, _, h1, _⟩ := hL1 x hx
-      exact h1
-  · intro C hC hcov
-    let CF : (F.grp.Carrier → Prop) → Prop := fun U => F.isOpen U ∧ ∃ W V, C W ∧ G.isOpen V ∧
-      V G.grp.one ∧ ∀ y : FiberElem ψ.hom α.hom, U y.fst → V y.snd → W y
-    obtain ⟨subF, hs1, hs2⟩ := hcpt CF (fun U hU => hU.1) (by
-      intro f hf
-      have hcompat : ψ.hom.toFun f = α.hom.toFun G.grp.one := by
-        rw [α.hom.map_one]; exact hf
-      let x : FiberElem ψ.hom α.hom := ⟨f, G.grp.one, hcompat⟩
-      obtain ⟨W, hCW, hWx⟩ := hcov x rfl
-      obtain ⟨U, V, hU, hV, hUf, hV1, hsub⟩ := hC W hCW x hWx
-      exact ⟨U, ⟨hU, W, V, hCW, hV, hV1, hsub⟩, hUf⟩)
-    obtain ⟨subW, hw1, hw2⟩ := list_choose subF (fun U W => C W ∧
-      ∃ V : G.grp.Carrier → Prop, V G.grp.one ∧
-      ∀ y : FiberElem ψ.hom α.hom, U y.fst → V y.snd → W y)
-    refine ⟨subW, ?_, ?_⟩
-    · intro W hW
-      obtain ⟨_, _, hCW, _⟩ := hw1 W hW
-      exact hCW
-    · intro x hx
-      have hx' : x.snd = G.grp.one := hx
-      have hfx : (kerHom ψ.hom).mem x.fst := by
-        show ψ.hom.toFun x.fst = Q.grp.one
-        rw [x.compat, hx']; exact α.hom.map_one
-      obtain ⟨U, hU, hUx⟩ := hs2 x.fst hfx
-      obtain ⟨_, W, V, hCW, _, hV1, hsub⟩ := hs1 U hU
-      obtain ⟨W', hW', _, V', hV'1, hsub'⟩ := hw2 U hU ⟨W, hCW, V, hV1, hsub⟩
-      refine ⟨W', hW', hsub' x hUx ?_⟩
-      rw [hx']; exact hV'1
-  · intro hψ g
-    obtain ⟨f, hf⟩ := hψ (α.hom.toFun g)
-    exact ⟨⟨f, g, hf⟩, rfl⟩
+      change x = F.grp.one at hx
+      subst x
+      have hy : y ∈ l := (hl _).mp (he.symm.trans f.hom.map_one)
+      exact List.mem_map.mpr ⟨⟨y, hy⟩, by simp, rfl⟩
+    · intro h
+      obtain ⟨z, _, hz⟩ := List.mem_map.mp h
+      exact congrArg FiberElem.fst hz.symm
+  · intro C op cov
+    let R := fun x (y : FiberElem f.hom g.hom) => y.fst = x ∧ y.snd = L.grp.one
+    obtain ⟨s, hs, e⟩ := transfer (L := fiberProdTopGrp f g) hk C R (by
+      intro x hx
+      let p : FiberElem f.hom g.hom := ⟨x, L.grp.one, Eq.trans hx g.hom.map_one.symm⟩
+      obtain ⟨W, hw, ew⟩ := cov p rfl
+      obtain ⟨U, V, hu, _, ux, vy, sub⟩ := op W hw p ew
+      refine ⟨U, hu, ux, W, hw, ?_⟩
+      intro z hz y hy
+      exact sub y (hy.1.symm ▸ hz) (hy.2.symm ▸ (show V L.grp.one from vy)))
+    refine ⟨s, hs, ?_⟩
+    rintro ⟨x, y, he⟩ hy
+    change y = L.grp.one at hy
+    subst y
+    exact e x (he.trans g.hom.map_one) _ ⟨rfl, rfl⟩
+  · intro sur y
+    obtain ⟨x, hx⟩ := sur (g.hom.toFun y)
+    exact ⟨⟨x, y, hx⟩, rfl⟩
+end
 
-theorem part5 (C : QModel → Prop) (G Q : TopGrp) (α : ContGrpHom G Q) (Γ : Subgrp G.grp)
-    (hC : ClosedUnderFiniteFiberLifts C)
-    (hαs : Function.Surjective α.hom.toFun)
-    (hαf : IsFiniteSubgrp (kerHom α.hom)) :
-    IsArithmeticDef1 C G Γ ↔ IsArithmeticDef2 C α Γ := by
+lemma same (h : ∀ x, A.mem x ↔ B.mem x) : A = B := by
+  cases A
+  cases B
+  congr 1
+  exact funext fun x => propext (h x)
+
+lemma preserve (f : GrpHom G H) (h : Commensurable A B) :
+    Commensurable (subgrpImage f A) (subgrpImage f B) :=
+  both.mpr ⟨forward f (both.mp h).1, forward f (both.mp h).2⟩
+
+lemma reflectComm (f : GrpHom G H) (hf : IsFiniteSubgrp (kerHom f))
+    (h : Commensurable (subgrpImage f A) (subgrpImage f B)) : Commensurable A B :=
+  both.mpr ⟨back f hf (both.mp h).1, back f hf (both.mp h).2⟩
+
+lemma arithmetic (C : QModel → Prop) (L Q : TopGrp) (g : ContGrpHom L Q)
+    (Γ : Subgrp L.grp) (cl : ClosedUnderFiniteFiberLifts C)
+    (sur : Function.Surjective g.hom.toFun) (fin : IsFiniteSubgrp (kerHom g.hom)) :
+    IsArithmeticDef1 C L Γ ↔ IsArithmeticDef2 C g Γ := by
   constructor
-  · rintro ⟨M, τ, hCM, hτs, hτc, hcomm⟩
-    refine ⟨M, compContHom α τ, hCM, ?_, part3 _ _ _ τ α hτs hτc hαf, ?_⟩
-    · intro q
-      obtain ⟨g, rfl⟩ := hαs q
-      obtain ⟨m, rfl⟩ := hτs g
-      exact ⟨m, rfl⟩
-    · have := comm_img α.hom _ _ hcomm
-      have e : subgrpImage α.hom (subgrpImage τ.hom M.arith) =
-          subgrpImage (compContHom α τ).hom M.arith := by
-        apply subgrp_ext
-        intro y
-        constructor
-        · rintro ⟨_, ⟨m, hm, rfl⟩, rfl⟩
-          exact ⟨m, hm, rfl⟩
-        · rintro ⟨m, hm, rfl⟩
-          exact ⟨_, ⟨m, hm, rfl⟩, rfl⟩
-      rw [e] at this
-      exact this
-  · rintro ⟨M, τ, hCM, hτs, hτc, hcomm⟩
-    have h4 := part4 _ _ _ τ α hτc hαf
-    refine ⟨⟨fiberProdTopGrp τ α, subgrpPreimage (fiberProdProj1 τ α).hom M.arith⟩,
-      fiberProdProj2 τ α, hC M G Q τ α hCM hτs hαs hαf, h4.2.2 hτs, h4.2.1, ?_⟩
-    apply comm_reflect α.hom hαf
-    have e : subgrpImage α.hom (subgrpImage (fiberProdProj2 τ α).hom
-        (subgrpPreimage (fiberProdProj1 τ α).hom M.arith)) = subgrpImage τ.hom M.arith := by
-      apply subgrp_ext
+  · rintro ⟨M, f, hm, hf, hk, hc⟩
+    refine ⟨M, compContHom g f, hm, sur.comp hf, composite f g hf hk fin, ?_⟩
+    have eq : subgrpImage (compContHom g f).hom M.arith =
+        subgrpImage g.hom (subgrpImage f.hom M.arith) := by
+      apply same
       intro y
       constructor
-      · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-        exact ⟨x.fst, hx, x.compat⟩
-      · rintro ⟨m, hm, rfl⟩
-        obtain ⟨g, hg⟩ := hαs (τ.hom.toFun m)
-        exact ⟨g, ⟨⟨m, g, hg.symm⟩, hm, rfl⟩, hg⟩
-    rw [e]
-    exact hcomm
+      · rintro ⟨x, hx, e⟩
+        exact ⟨_, ⟨x, hx, rfl⟩, e⟩
+      · rintro ⟨_, ⟨x, hx, rfl⟩, e⟩
+        exact ⟨x, hx, e⟩
+    rw [eq]
+    exact preserve g.hom hc
+  · rintro ⟨M, f, hm, hf, hk, hc⟩
+    obtain ⟨_, hcompact, hsur⟩ := fiber f g hk fin
+    let N : QModel := ⟨fiberProdTopGrp f g, subgrpPreimage (fiberProdProj1 f g).hom M.arith⟩
+    refine ⟨N, fiberProdProj2 f g, cl M L Q f g hm hf sur fin, hsur hf, hcompact, ?_⟩
+    apply reflectComm g.hom fin
+    have eq : subgrpImage g.hom (subgrpImage (fiberProdProj2 f g).hom N.arith) =
+        subgrpImage f.hom M.arith := by
+      apply same
+      intro y
+      constructor
+      · rintro ⟨_, ⟨⟨x, z, he⟩, hx, rfl⟩, e⟩
+        exact ⟨x, hx, he.trans e⟩
+      · rintro ⟨x, hx, rfl⟩
+        obtain ⟨z, hz⟩ := sur (f.hom.toFun x)
+        exact ⟨z, ⟨⟨x, z, hz.symm⟩, hx, rfl⟩, hz⟩
+    rw [eq]
+    exact hc
 
-theorem part6 (G0 : Grp) (Γ0 : Subgrp G0) :
-    ¬ IsFiniteSubgrp (kerHom (intProdProj G0)) ∧
-      subgrpImage (intProdProj G0) (fullLiftSubgrp Γ0) =
-        subgrpImage (intProdProj G0) (zeroLiftSubgrp Γ0) ∧
-      ¬ Commensurable (fullLiftSubgrp Γ0) (zeroLiftSubgrp Γ0) := by
-  have noList : ∀ L : List ℤ, ¬ ∀ n : ℤ, n ∈ L := by
-    intro L hL
-    have hfin : Set.Finite {x : ℤ | x ∈ L} := L.finite_toSet
-    have : (Set.univ : Set ℤ) ⊆ {x : ℤ | x ∈ L} := fun x _ => hL x
-    exact Set.infinite_univ (hfin.subset this)
-  refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨L, hL⟩
-    apply noList (L.map Prod.fst)
-    intro n
-    have : (n, G0.one) ∈ L := (hL (n, G0.one)).mp rfl
-    exact List.mem_map.mpr ⟨_, this, rfl⟩
-  · apply subgrp_ext
-    intro y
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨(0, x.2), ⟨rfl, hx⟩, rfl⟩
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨x, hx.2, rfl⟩
-  · rintro ⟨⟨R, -, hR⟩, -⟩
-    apply noList (R.map Prod.fst)
-    intro n
-    obtain ⟨r, hr, hmem⟩ := hR (n, G0.one) Γ0.one_mem
-    have h1 : -r.1 + n = 0 := hmem.2.1
-    refine List.mem_map.mpr ⟨r, hr, ?_⟩
-    omega
+lemma missing (l : List (intProdGrp G).Carrier) :
+    ∃ n : ℤ, ∀ x ∈ l, (x : ℤ × G.Carrier).1 ≠ n := by
+  obtain ⟨n, hn⟩ := Infinite.exists_notMem_finset (l.map (fun x => x.1)).toFinset
+  exact ⟨n, fun x hx e => hn (List.mem_toFinset.mpr (List.mem_map.mpr ⟨x, hx, e⟩))⟩
 
-end OMA.S_mo_322351
+end OMA.Aux_mo_322351
 
-theorem OMA.solution : type_of% @OMA.S_mo_322351.main :=
-  ⟨fun _ => ⟨OMA.S_mo_322351.comm_refl, OMA.S_mo_322351.comm_symm,
-      OMA.S_mo_322351.comm_trans⟩,
-    fun _ _ π A B => ⟨OMA.S_mo_322351.comm_img π A B,
-      fun hK => ⟨OMA.S_mo_322351.comm_img π A B, OMA.S_mo_322351.comm_reflect π hK A B⟩⟩,
-    OMA.S_mo_322351.part3, OMA.S_mo_322351.part4, OMA.S_mo_322351.part5,
-    OMA.S_mo_322351.part6⟩
+open OMA.Aux_mo_322351
+
+theorem OMA.solution : type_of% @OMA.S_mo_322351.main := by
+  refine ⟨?_, ?_, fun _ _ _ => composite, fun _ _ _ => fiber, arithmetic, ?_⟩
+  · intro G
+    refine ⟨?_, ?_, ?_⟩
+    · intro A
+      have h : Cover A A :=
+        ⟨[G.one], fun a ha => ⟨G.one, by simp, a, ha, G.one_mul a⟩⟩
+      exact both.mpr ⟨h, h⟩
+    · intro A B h
+      exact both.mpr (both.mp h).symm
+    · intro A B D h k
+      obtain ⟨ab, ba⟩ := both.mp h
+      obtain ⟨bd, db⟩ := both.mp k
+      exact both.mpr ⟨chain ab bd, chain db ba⟩
+  · intro G H f A B
+    exact ⟨preserve f, fun hf => ⟨preserve f, reflectComm f hf⟩⟩
+  · intro G A
+    refine ⟨?_, ?_, ?_⟩
+    · rintro ⟨l, hl⟩
+      obtain ⟨n, hn⟩ := missing (G := G) l
+      exact hn (n, G.one) ((hl _).mp rfl) rfl
+    · apply same
+      intro y
+      constructor
+      · rintro ⟨⟨_, z⟩, hz, e⟩
+        exact ⟨(0, z), ⟨rfl, hz⟩, e⟩
+      · rintro ⟨x, hx, e⟩
+        exact ⟨x, hx.2, e⟩
+    · intro h
+      obtain ⟨l, hl⟩ := (both.mp h).1
+      obtain ⟨n, hn⟩ := missing (G := G) l
+      obtain ⟨⟨m, x⟩, hm, ⟨k, y⟩, hk, e⟩ := hl (n, G.one) A.one_mem
+      have eq : m + k = n := congrArg Prod.fst e
+      have zero : k = 0 := hk.1
+      exact hn (m, x) hm (by change m = n; omega)
