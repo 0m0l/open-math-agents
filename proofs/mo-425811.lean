@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_425811
 
 /- Crux (the disjoint-set step in Grothendieck's theorem).
-For every sequence f : ℕ → StrongDual ℝ (ℕ →ᵇ ℝ), if for every bounded
+For every sequence f : ℕ → StrongDual ℝ (ℕ →ᵇ ℝ), if for every q2
 real sequence x we have f n x → 0, then for every pairwise disjoint
 family A : ℕ → Set ℕ and every ε > 0 there exists N : ℕ such that for
 every k ≥ N and every n : ℕ, ‖f n ∘ P_(A k)‖ ≤ ε, where
@@ -14,124 +14,124 @@ namespace OMA.Mo425811
 
 noncomputable section
 
-private abbrev B := ℕ →ᵇ ℝ
-private abbrev D := StrongDual ℝ B
+private abbrev q0 := ℕ →ᵇ ℝ
+private abbrev q1 := StrongDual ℝ q0
 
-local instance realDualNormed : NormedAddCommGroup D :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := B) (F := ℝ)
+local instance realDualNormed : NormedAddCommGroup q1 :=
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := q0) (F := ℝ)
 
-local instance realDualSpace : NormedSpace ℝ D :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (E := B) (F := ℝ)
+local instance realDualSpace : NormedSpace ℝ q1 :=
+  ContinuousLinearMap.toNormedSpace (𝕜 := ℝ) (𝕜₂ := ℝ) (E := q0) (F := ℝ)
 
-local instance realBidualNorm : Norm (StrongDual ℝ D) :=
-  ContinuousLinearMap.hasOpNorm (𝕜 := ℝ) (𝕜₂ := ℝ) (E := D) (F := ℝ)
+local instance realBidualNorm : Norm (StrongDual ℝ q1) :=
+  ContinuousLinearMap.hasOpNorm (𝕜 := ℝ) (𝕜₂ := ℝ) (E := q1) (F := ℝ)
 
-local instance realBidualNormed : NormedAddCommGroup (StrongDual ℝ D) :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := D) (F := ℝ)
+local instance realBidualNormed : NormedAddCommGroup (StrongDual ℝ q1) :=
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := ℝ) (𝕜₂ := ℝ) (E := q1) (F := ℝ)
 
-private def bounded (x : ℕ → ℝ) (C : ℝ) (h : ∀ j, ‖x j‖ ≤ C) : B :=
+private def q2 (x : ℕ → ℝ) (C : ℝ) (h : ∀ j, ‖x j‖ ≤ C) : q0 :=
   BoundedContinuousFunction.ofNormedAddCommGroupDiscrete x C h
 
 @[simp] private theorem bounded_apply (x : ℕ → ℝ) (C : ℝ) (h) (j : ℕ) :
-    bounded x C h j = x j := rfl
+    q2 x C h j = x j := rfl
 
-private def cutFun (S : Set ℕ) (x : B) : B := by
+private def q3 (S : Set ℕ) (x : q0) : q0 := by
   classical
-  refine bounded (fun j => if j ∈ S then x j else 0) ‖x‖ (fun j => ?_)
+  refine q2 (fun j => if j ∈ S then x j else 0) ‖x‖ (fun j => ?_)
   split_ifs
   · exact x.norm_coe_le_norm j
   · simpa using norm_nonneg x
 
 open scoped Classical in
-private theorem cutFun_apply (S : Set ℕ) (x : B) (j : ℕ) :
-    cutFun S x j = if j ∈ S then x j else 0 := rfl
+private theorem q4 (S : Set ℕ) (x : q0) (j : ℕ) :
+    q3 S x j = if j ∈ S then x j else 0 := rfl
 
-private theorem norm_cutFun_le (S : Set ℕ) (x : B) : ‖cutFun S x‖ ≤ ‖x‖ := by
+private theorem q5 (S : Set ℕ) (x : q0) : ‖q3 S x‖ ≤ ‖x‖ := by
   classical
   refine (BoundedContinuousFunction.norm_le (norm_nonneg x)).2 fun j => ?_
-  rw [cutFun_apply]
+  rw [q4]
   split_ifs
   · exact x.norm_coe_le_norm j
   · simpa using norm_nonneg x
 
-private def cut (S : Set ℕ) : B →L[ℝ] B :=
+private def q6 (S : Set ℕ) : q0 →L[ℝ] q0 :=
   LinearMap.mkContinuous
-    { toFun := cutFun S
+    { toFun := q3 S
       map_add' := by
         classical
         intro x y
         ext j
-        by_cases hj : j ∈ S <;> simp [cutFun_apply, hj]
+        by_cases hj : j ∈ S <;> simp [q4, hj]
       map_smul' := by
         classical
         intro c x
         ext j
-        by_cases hj : j ∈ S <;> simp [cutFun_apply, hj] }
-    1 (by simpa using norm_cutFun_le S)
+        by_cases hj : j ∈ S <;> simp [q4, hj] }
+    1 (by simpa using q5 S)
 
 open scoped Classical in
-private theorem cut_apply (S : Set ℕ) (x : B) (j : ℕ) :
-    cut S x j = if j ∈ S then x j else 0 := cutFun_apply S x j
+private theorem q7 (S : Set ℕ) (x : q0) (j : ℕ) :
+    q6 S x j = if j ∈ S then x j else 0 := q4 S x j
 
-private theorem norm_cut_le (S : Set ℕ) (x : B) : ‖cut S x‖ ≤ ‖x‖ :=
-  norm_cutFun_le S x
+private theorem q8 (S : Set ℕ) (x : q0) : ‖q6 S x‖ ≤ ‖x‖ :=
+  q5 S x
 
-private def variation (f : D) (S : Set ℕ) : ℝ := ‖f.comp (cut S)‖
+private def q9 (f : q1) (S : Set ℕ) : ℝ := ‖f.comp (q6 S)‖
 
-private theorem variation_nonneg (f : D) (S : Set ℕ) : 0 ≤ variation f S :=
-  norm_nonneg (f.comp (cut S))
+private theorem q10 (f : q1) (S : Set ℕ) : 0 ≤ q9 f S :=
+  norm_nonneg (f.comp (q6 S))
 
-private theorem apply_cut_le (f : D) (S : Set ℕ) (x : B) :
-    ‖f (cut S x)‖ ≤ variation f S * ‖x‖ :=
-  (f.comp (cut S)).le_opNorm x
+private theorem q11 (f : q1) (S : Set ℕ) (x : q0) :
+    ‖f (q6 S x)‖ ≤ q9 f S * ‖x‖ :=
+  (f.comp (q6 S)).le_opNorm x
 
-private theorem variation_mono (f : D) {S T : Set ℕ} (h : S ⊆ T) :
-    variation f S ≤ variation f T := by
+private theorem q12 (f : q1) {S T : Set ℕ} (h : S ⊆ T) :
+    q9 f S ≤ q9 f T := by
   classical
-  apply ContinuousLinearMap.opNorm_le_bound _ (variation_nonneg f T)
+  apply ContinuousLinearMap.opNorm_le_bound _ (q10 f T)
   intro x
-  change ‖f (cut S x)‖ ≤ variation f T * ‖x‖
-  have he : cut T (cut S x) = cut S x := by
+  change ‖f (q6 S x)‖ ≤ q9 f T * ‖x‖
+  have he : q6 T (q6 S x) = q6 S x := by
     ext j
     by_cases hj : j ∈ S
-    · simp [cut_apply, hj, h hj]
-    · simp [cut_apply, hj]
+    · simp [q7, hj, h hj]
+    · simp [q7, hj]
   rw [← he]
-  exact (apply_cut_le f T _).trans
-    (mul_le_mul_of_nonneg_left (norm_cut_le S x) (variation_nonneg f T))
+  exact (q11 f T _).trans
+    (mul_le_mul_of_nonneg_left (q8 S x) (q10 f T))
 
-private theorem variation_union_le (f : D) (S T : Set ℕ) :
-    variation f (S ∪ T) ≤ variation f S + variation f T := by
+private theorem q13 (f : q1) (S T : Set ℕ) :
+    q9 f (S ∪ T) ≤ q9 f S + q9 f T := by
   classical
-  have he : f.comp (cut (S ∪ T)) = f.comp (cut S) + f.comp (cut (T \ S)) := by
+  have he : f.comp (q6 (S ∪ T)) = f.comp (q6 S) + f.comp (q6 (T \ S)) := by
     ext x
-    change f (cut (S ∪ T) x) = f (cut S x) + f (cut (T \ S) x)
+    change f (q6 (S ∪ T) x) = f (q6 S x) + f (q6 (T \ S) x)
     rw [← map_add]
     congr 1
     ext j
-    by_cases hs : j ∈ S <;> by_cases ht : j ∈ T <;> simp [cut_apply, hs, ht]
-  apply ContinuousLinearMap.opNorm_le_bound _ (add_nonneg (variation_nonneg f S)
-    (variation_nonneg f T))
+    by_cases hs : j ∈ S <;> by_cases ht : j ∈ T <;> simp [q7, hs, ht]
+  apply ContinuousLinearMap.opNorm_le_bound _ (add_nonneg (q10 f S)
+    (q10 f T))
   intro x
   rw [he]
-  change ‖f (cut S x) + f (cut (T \ S) x)‖ ≤ _
+  change ‖f (q6 S x) + f (q6 (T \ S) x)‖ ≤ _
   calc
-    _ ≤ ‖f (cut S x)‖ + ‖f (cut (T \ S) x)‖ := norm_add_le _ _
-    _ ≤ variation f S * ‖x‖ + variation f T * ‖x‖ :=
-      add_le_add (apply_cut_le f S x) ((apply_cut_le f (T \ S) x).trans
-        (mul_le_mul_of_nonneg_right (variation_mono f diff_subset) (norm_nonneg x)))
+    _ ≤ ‖f (q6 S x)‖ + ‖f (q6 (T \ S) x)‖ := norm_add_le _ _
+    _ ≤ q9 f S * ‖x‖ + q9 f T * ‖x‖ :=
+      add_le_add (q11 f S x) ((q11 f (T \ S) x).trans
+        (mul_le_mul_of_nonneg_right (q12 f diff_subset) (norm_nonneg x)))
     _ = _ := (add_mul _ _ _).symm
 
-private def paste {ι : Type*} (A : ι → Set ℕ) (x : ι → B)
-    (hx : ∀ i, ‖x i‖ ≤ 1) : B := by
+private def q14 {ι : Type*} (A : ι → Set ℕ) (x : ι → q0)
+    (hx : ∀ i, ‖x i‖ ≤ 1) : q0 := by
   classical
-  refine bounded (fun j => if h : ∃ i, j ∈ A i then x h.choose j else 0) 1 fun j => ?_
+  refine q2 (fun j => if h : ∃ i, j ∈ A i then x h.choose j else 0) 1 fun j => ?_
   split
   · exact ((x _).norm_coe_le_norm j).trans (hx _)
   · simp
 
-private theorem norm_paste_le {ι : Type*} (A : ι → Set ℕ) (x : ι → B)
-    (hx : ∀ i, ‖x i‖ ≤ 1) : ‖paste A x hx‖ ≤ 1 := by
+private theorem q15 {ι : Type*} (A : ι → Set ℕ) (x : ι → q0)
+    (hx : ∀ i, ‖x i‖ ≤ 1) : ‖q14 A x hx‖ ≤ 1 := by
   classical
   apply (BoundedContinuousFunction.norm_le zero_le_one).2
   intro j
@@ -140,9 +140,9 @@ private theorem norm_paste_le {ι : Type*} (A : ι → Set ℕ) (x : ι → B)
   · exact ((x _).norm_coe_le_norm j).trans (hx _)
   · simp
 
-private theorem paste_apply_of_mem {ι : Type*} {A : ι → Set ℕ}
-    (hd : Pairwise (Disjoint on A)) (x : ι → B) (hx : ∀ i, ‖x i‖ ≤ 1)
-    {i : ι} {j : ℕ} (hj : j ∈ A i) : paste A x hx j = x i j := by
+private theorem q16 {ι : Type*} {A : ι → Set ℕ}
+    (hd : Pairwise (Disjoint on A)) (x : ι → q0) (hx : ∀ i, ‖x i‖ ≤ 1)
+    {i : ι} {j : ℕ} (hj : j ∈ A i) : q14 A x hx j = x i j := by
   classical
   have h : ∃ i, j ∈ A i := ⟨i, hj⟩
   change (if h' : ∃ i, j ∈ A i then x h'.choose j else 0) = x i j
@@ -152,17 +152,17 @@ private theorem paste_apply_of_mem {ι : Type*} {A : ι → Set ℕ}
     exact Set.disjoint_left.mp (hd hne) h.choose_spec hj
   rw [he]
 
-private theorem paste_apply_of_notMem {ι : Type*} {A : ι → Set ℕ}
-    (x : ι → B) (hx : ∀ i, ‖x i‖ ≤ 1) {j : ℕ}
-    (hj : ¬ ∃ i, j ∈ A i) : paste A x hx j = 0 := by
+private theorem q17 {ι : Type*} {A : ι → Set ℕ}
+    (x : ι → q0) (hx : ∀ i, ‖x i‖ ≤ 1) {j : ℕ}
+    (hj : ¬ ∃ i, j ∈ A i) : q14 A x hx j = 0 := by
   classical
   change (if h : ∃ i, j ∈ A i then x h.choose j else 0) = 0
   rw [dif_neg hj]
 
-private theorem variation_witness (f : D) (S : Set ℕ) {ε : ℝ}
-    (hε : 0 ≤ ε) (h : ε < variation f S) :
-    ∃ x : B, ‖x‖ ≤ 1 ∧ ε < f (cut S x) := by
-  have hex : ∃ x : B, ‖x‖ = 1 ∧ ε < ‖f (cut S x)‖ := by
+private theorem q18 (f : q1) (S : Set ℕ) {ε : ℝ}
+    (hε : 0 ≤ ε) (h : ε < q9 f S) :
+    ∃ x : q0, ‖x‖ ≤ 1 ∧ ε < f (q6 S x) := by
+  have hex : ∃ x : q0, ‖x‖ = 1 ∧ ε < ‖f (q6 S x)‖ := by
     by_contra! hn
     exact (not_le_of_gt h) (ContinuousLinearMap.opNorm_le_of_unit_norm hε hn)
   obtain ⟨x, hx, hfx⟩ := hex
@@ -173,30 +173,30 @@ private theorem variation_witness (f : D) (S : Set ℕ) {ε : ℝ}
     simp only [map_neg]
     exact hneg
 
-private theorem paste_eq_sum {ι : Type*} [Fintype ι] (A : ι → Set ℕ)
-    (hd : Pairwise (Disjoint on A)) (x : ι → B) (hx : ∀ i, ‖x i‖ ≤ 1) :
-    paste A x hx = ∑ i, cut (A i) (x i) := by
+private theorem q19 {ι : Type*} [Fintype ι] (A : ι → Set ℕ)
+    (hd : Pairwise (Disjoint on A)) (x : ι → q0) (hx : ∀ i, ‖x i‖ ≤ 1) :
+    q14 A x hx = ∑ i, q6 (A i) (x i) := by
   classical
   ext j
   simp only [BoundedContinuousFunction.sum_apply]
   by_cases h : ∃ i, j ∈ A i
   · obtain ⟨i, hi⟩ := h
-    rw [paste_apply_of_mem hd x hx hi, Finset.sum_eq_single i]
-    · simp [cut_apply, hi]
+    rw [q16 hd x hx hi, Finset.sum_eq_single i]
+    · simp [q7, hi]
     · intro k _ hk
       have hj : j ∉ A k := fun hj => Set.disjoint_left.mp (hd hk) hj hi
-      simp [cut_apply, hj]
+      simp [q7, hj]
     · simp
-  · rw [paste_apply_of_notMem x hx h]
+  · rw [q17 x hx h]
     symm
     apply Finset.sum_eq_zero
     intro i _
     have hj : j ∉ A i := fun hj => h ⟨i, hj⟩
-    simp [cut_apply, hj]
+    simp [q7, hj]
 
-private theorem variation_exhaustive (f : D) (A : ℕ → Set ℕ)
+private theorem q20 (f : q1) (A : ℕ → Set ℕ)
     (hd : Pairwise (Disjoint on A)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ N : ℕ, ∀ k ≥ N, variation f (A k) ≤ ε := by
+    ∃ N : ℕ, ∀ k ≥ N, q9 f (A k) ≤ ε := by
   classical
   by_contra! h
   obtain ⟨u, hu, hu'⟩ := Nat.exists_strictMono_subsequence
@@ -208,104 +208,104 @@ private theorem variation_exhaustive (f : D) (A : ℕ → Set ℕ)
   let A' : Fin M → Set ℕ := fun i => A (u i)
   have hd' : Pairwise (Disjoint on A') :=
     fun i j hij => hd (fun hEq => hij (Fin.ext (hu.injective hEq)))
-  choose x hx hx' using fun i : Fin M => variation_witness f (A' i) hε.le (hu' i)
-  have hsum : (M : ℝ) * ε ≤ f (paste A' x hx) := by
-    rw [paste_eq_sum A' hd' x hx, map_sum]
+  choose x hx hx' using fun i : Fin M => q18 f (A' i) hε.le (hu' i)
+  have hsum : (M : ℝ) * ε ≤ f (q14 A' x hx) := by
+    rw [q19 A' hd' x hx, map_sum]
     calc
       (M : ℝ) * ε = ∑ _i : Fin M, ε := by simp
       _ ≤ _ := Finset.sum_le_sum fun i _ => (hx' i).le
-  exact (not_lt_of_ge ((f.unit_le_opNorm _ (norm_paste_le A' x hx)).trans'
+  exact (not_lt_of_ge ((f.unit_le_opNorm _ (q15 A' x hx)).trans'
     (le_abs_self _))) (hsum.trans_lt' hM')
 
-private def regions (A : ℕ → Set ℕ) (S : Set ℕ) : Set ℕ :=
+private def q21 (A : ℕ → Set ℕ) (S : Set ℕ) : Set ℕ :=
   ⋃ i ∈ S, A i
 
-private theorem regions_mono (A : ℕ → Set ℕ) {S T : Set ℕ} (h : S ⊆ T) :
-    regions A S ⊆ regions A T := by
-  simp only [regions, mem_iUnion, exists_prop, subset_def]
+private theorem q22 (A : ℕ → Set ℕ) {S T : Set ℕ} (h : S ⊆ T) :
+    q21 A S ⊆ q21 A T := by
+  simp only [q21, mem_iUnion, exists_prop, subset_def]
   exact fun _ ⟨i, hi, hj⟩ => ⟨i, h hi, hj⟩
 
-private theorem regions_disjoint {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
-    {S T : Set ℕ} (hst : Disjoint S T) : Disjoint (regions A S) (regions A T) := by
+private theorem q23 {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
+    {S T : Set ℕ} (hst : Disjoint S T) : Disjoint (q21 A S) (q21 A T) := by
   rw [Set.disjoint_left]
   intro j
-  simp only [regions, mem_iUnion, exists_prop]
+  simp only [q21, mem_iUnion, exists_prop]
   rintro ⟨i, hi, hji⟩ ⟨k, hk, hjk⟩
   have hne : i ≠ k := fun h => Set.disjoint_left.mp hst hi (h ▸ hk)
   exact Set.disjoint_left.mp (hd hne) hji hjk
 
-private def pasteOn (A : ℕ → Set ℕ) (x : ℕ → B) (hx : ∀ i, ‖x i‖ ≤ 1)
-    (S : Set ℕ) : B :=
-  paste (fun i : S => A i) (fun i => x i) (fun i => hx i)
+private def q24 (A : ℕ → Set ℕ) (x : ℕ → q0) (hx : ∀ i, ‖x i‖ ≤ 1)
+    (S : Set ℕ) : q0 :=
+  q14 (fun i : S => A i) (fun i => x i) (fun i => hx i)
 
 open scoped Classical in
-private theorem pasteOn_apply_mem {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
-    (x : ℕ → B) (hx : ∀ i, ‖x i‖ ≤ 1) (S : Set ℕ) {i j : ℕ} (hj : j ∈ A i) :
-    pasteOn A x hx S j = if i ∈ S then x i j else 0 := by
+private theorem q25 {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
+    (x : ℕ → q0) (hx : ∀ i, ‖x i‖ ≤ 1) (S : Set ℕ) {i j : ℕ} (hj : j ∈ A i) :
+    q24 A x hx S j = if i ∈ S then x i j else 0 := by
   classical
   by_cases hi : i ∈ S
   · rw [if_pos hi]
-    exact paste_apply_of_mem (A := fun k : S => A k)
+    exact q16 (A := fun k : S => A k)
       (fun k l hne => hd (fun he => hne (Subtype.ext he))) _ _ (i := ⟨i, hi⟩) hj
   · rw [if_neg hi]
-    apply paste_apply_of_notMem
+    apply q17
     rintro ⟨k, hk⟩
     have hne : (k : ℕ) ≠ i := fun h => hi (h ▸ k.property)
     exact Set.disjoint_left.mp (hd hne) hk hj
 
-private theorem pasteOn_apply_notMem {A : ℕ → Set ℕ} (x : ℕ → B)
+private theorem q26 {A : ℕ → Set ℕ} (x : ℕ → q0)
     (hx : ∀ i, ‖x i‖ ≤ 1) (S : Set ℕ) {j : ℕ} (hj : ¬ ∃ i, j ∈ A i) :
-    pasteOn A x hx S j = 0 :=
-  paste_apply_of_notMem _ _ (fun ⟨i, hi⟩ => hj ⟨i, hi⟩)
+    q24 A x hx S j = 0 :=
+  q17 _ _ (fun ⟨i, hi⟩ => hj ⟨i, hi⟩)
 
-private theorem pasteOn_union {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
-    (x : ℕ → B) (hx : ∀ i, ‖x i‖ ≤ 1) {S T : Set ℕ} (hst : Disjoint S T) :
-    pasteOn A x hx (S ∪ T) = pasteOn A x hx S + pasteOn A x hx T := by
+private theorem q27 {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
+    (x : ℕ → q0) (hx : ∀ i, ‖x i‖ ≤ 1) {S T : Set ℕ} (hst : Disjoint S T) :
+    q24 A x hx (S ∪ T) = q24 A x hx S + q24 A x hx T := by
   classical
   ext j
   by_cases hj : ∃ i, j ∈ A i
   · obtain ⟨i, hi⟩ := hj
-    simp only [BoundedContinuousFunction.add_apply, pasteOn_apply_mem hd x hx _ hi, mem_union]
+    simp only [BoundedContinuousFunction.add_apply, q25 hd x hx _ hi, mem_union]
     by_cases hs : i ∈ S
     · have ht : i ∉ T := fun ht => Set.disjoint_left.mp hst hs ht
       simp [hs, ht]
     · simp [hs]
-  · simp [pasteOn_apply_notMem x hx _ hj]
+  · simp [q26 x hx _ hj]
 
-private theorem pasteOn_singleton {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
-    (x : ℕ → B) (hx : ∀ i, ‖x i‖ ≤ 1) (i : ℕ) :
-    pasteOn A x hx {i} = cut (A i) (x i) := by
+private theorem q28 {A : ℕ → Set ℕ} (hd : Pairwise (Disjoint on A))
+    (x : ℕ → q0) (hx : ∀ i, ‖x i‖ ≤ 1) (i : ℕ) :
+    q24 A x hx {i} = q6 (A i) (x i) := by
   classical
   ext j
   by_cases h : ∃ k, j ∈ A k
   · obtain ⟨k, hk⟩ := h
     by_cases hki : k = i
     · subst k
-      simp [pasteOn_apply_mem hd x hx _ hk, cut_apply, hk]
+      simp [q25 hd x hx _ hk, q7, hk]
     · have hj : j ∉ A i := fun hj => Set.disjoint_left.mp (hd hki) hk hj
-      simp [pasteOn_apply_mem hd x hx _ hk, cut_apply, hki, hj]
+      simp [q25 hd x hx _ hk, q7, hki, hj]
   · have hj : j ∉ A i := fun hj => h ⟨i, hj⟩
-    simp [pasteOn_apply_notMem x hx _ h, cut_apply, hj]
+    simp [q26 x hx _ h, q7, hj]
 
-private theorem pasteOn_supported {A : ℕ → Set ℕ} (x : ℕ → B)
+private theorem q29 {A : ℕ → Set ℕ} (x : ℕ → q0)
     (hx : ∀ i, ‖x i‖ ≤ 1) {S T : Set ℕ} (hst : S ⊆ T) :
-    cut (regions A T) (pasteOn A x hx S) = pasteOn A x hx S := by
+    q6 (q21 A T) (q24 A x hx S) = q24 A x hx S := by
   classical
   ext j
-  by_cases hj : j ∈ regions A T
-  · simp [cut_apply, hj]
-  · rw [cut_apply, if_neg hj]
+  by_cases hj : j ∈ q21 A T
+  · simp [q7, hj]
+  · rw [q7, if_neg hj]
     symm
-    apply paste_apply_of_notMem
+    apply q17
     rintro ⟨i, hi⟩
     apply hj
-    simp only [regions, mem_iUnion, exists_prop]
+    simp only [q21, mem_iUnion, exists_prop]
     exact ⟨i, hst i.property, hi⟩
 
-private theorem infinite_reservoir (g : D) {A : ℕ → Set ℕ}
+private theorem q30 (g : q1) {A : ℕ → Set ℕ}
     (hd : Pairwise (Disjoint on A)) {R : Set ℕ} (hR : R.Infinite)
     {δ : ℝ} (hδ : 0 < δ) :
-    ∃ T ⊆ R, T.Infinite ∧ variation g (regions A T) ≤ δ := by
+    ∃ T ⊆ R, T.Infinite ∧ q9 g (q21 A T) ≤ δ := by
   let e := hR.natEmbedding R
   let part : ℕ → Set ℕ := fun k => Set.range fun j => (e (Nat.pair k j)).val
   have hp : ∀ k, part k ⊆ R := by
@@ -327,33 +327,33 @@ private theorem infinite_reservoir (g : D) {A : ℕ → Set ℕ}
     apply hne
     have hh := congrArg (fun m => (Nat.unpair m).1) he
     simpa only [Nat.unpair_pair] using hh.symm
-  obtain ⟨N, hN⟩ := variation_exhaustive g (fun k => regions A (part k))
-    (fun _ _ h => regions_disjoint hd (hpd h)) hδ
+  obtain ⟨N, hN⟩ := q20 g (fun k => q21 A (part k))
+    (fun _ _ h => q23 hd (hpd h)) hδ
   exact ⟨part N, hp N, hi N, hN N le_rfl⟩
 
-private theorem variation_uniform_exhaustive (f : ℕ → D)
-    (hnull : ∀ x : B, Tendsto (fun n => f n x) atTop (𝓝 0))
+private theorem q31 (f : ℕ → q1)
+    (hnull : ∀ x : q0, Tendsto (fun n => f n x) atTop (𝓝 0))
     (A : ℕ → Set ℕ) (hd : Pairwise (Disjoint on A))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ N : ℕ, ∀ k ≥ N, ∀ n, variation (f n) (A k) ≤ ε := by
+    ∃ N : ℕ, ∀ k ≥ N, ∀ n, q9 (f n) (A k) ≤ ε := by
   classical
   by_contra! hbad
   obtain ⟨u, hu, hbad'⟩ := Nat.exists_strictMono_subsequence
-    (P := fun k => ∃ n, ε < variation (f n) (A k))
+    (P := fun k => ∃ n, ε < q9 (f n) (A k))
     (fun N => by
       obtain ⟨k, hk, n, hn⟩ := hbad (N + 1)
       exact ⟨k, by omega, n, hn⟩)
   let C : ℕ → Set ℕ := fun i => A (u i)
   have hC : Pairwise (Disjoint on C) := fun _ _ h => hd (hu.injective.ne h)
   choose r hr using hbad'
-  choose x hx hx' using fun i => variation_witness (f (r i)) (C i) hε.le (hr i)
+  choose x hx hx' using fun i => q18 (f (r i)) (C i) hε.le (hr i)
   have hrlarge : ∀ m : ℕ, ∃ N, ∀ i ≥ N, m ≤ r i := by
     intro m
     induction m with
     | zero => exact ⟨0, fun _ _ => Nat.zero_le _⟩
     | succ m ih =>
       obtain ⟨N, hN⟩ := ih
-      obtain ⟨M, hM⟩ := variation_exhaustive (f m) C hC hε
+      obtain ⟨M, hM⟩ := q20 (f m) C hC hε
       refine ⟨max N M, fun i hi => ?_⟩
       have hle := hN i ((le_max_left _ _).trans hi)
       have hne : r i ≠ m := by
@@ -368,25 +368,25 @@ private theorem variation_uniform_exhaustive (f : ℕ → D)
       (∀ k P (R : {R : Set ℕ // R.Infinite}), pick k P R ∈ (R : Set ℕ)) ∧
       (∀ k P (R : {R : Set ℕ // R.Infinite}), k ≤ r (pick k P R)) ∧
       (∀ k P (R : {R : Set ℕ // R.Infinite}),
-        ‖f (r (pick k P R)) (pasteOn C x hx P)‖ < ε / 4) ∧
+        ‖f (r (pick k P R)) (q24 C x hx P)‖ < ε / 4) ∧
       (∀ k P (R : {R : Set ℕ // R.Infinite}), (next k P R).Infinite) ∧
       (∀ k P (R : {R : Set ℕ // R.Infinite}),
         next k P R ⊆ (R : Set ℕ) \ {pick k P R}) ∧
       (∀ k P (R : {R : Set ℕ // R.Infinite}),
-        variation (f (r (pick k P R))) (regions C (next k P R)) ≤ ε / 4) := by
+        q9 (f (r (pick k P R))) (q21 C (next k P R)) ≤ ε / 4) := by
     have he : ∀ (k : ℕ) (P : Set ℕ) (R : {R : Set ℕ // R.Infinite}),
         ∃ i T, i ∈ (R : Set ℕ) ∧ k ≤ r i ∧
-          ‖f (r i) (pasteOn C x hx P)‖ < ε / 4 ∧
+          ‖f (r i) (q24 C x hx P)‖ < ε / 4 ∧
           T.Infinite ∧ T ⊆ (R : Set ℕ) \ {i} ∧
-          variation (f (r i)) (regions C T) ≤ ε / 4 := by
+          q9 (f (r i)) (q21 C T) ≤ ε / 4 := by
       intro k P R
       obtain ⟨M, hM⟩ := eventually_atTop.mp
-        ((tendsto_zero_iff_norm_tendsto_zero.mp (hnull (pasteOn C x hx P))).eventually_lt_const
+        ((tendsto_zero_iff_norm_tendsto_zero.mp (hnull (q24 C x hx P))).eventually_lt_const
           (show 0 < ε / 4 by positivity))
       obtain ⟨N, hN⟩ := hrlarge (max k M)
       obtain ⟨i, hi, hNi⟩ := R.property.exists_gt N
       have hm := hN i hNi.le
-      obtain ⟨T, hT, hTi, hTs⟩ := infinite_reservoir (f (r i)) hC
+      obtain ⟨T, hT, hTi, hTs⟩ := q30 (f (r i)) hC
         (R.property.diff (Set.finite_singleton i)) (show 0 < ε / 4 by positivity)
       exact ⟨i, T, hi, (le_max_left _ _).trans hm, hM _ ((le_max_right _ _).trans hm),
         hTi, hT, hTs⟩
@@ -431,7 +431,7 @@ private theorem variation_uniform_exhaustive (f : ℕ → D)
       by_contra! hlt
       exact hj.2 (hmP hlt.le hm))
     exact (aux a hm).resolve_left hj.2
-  let z := pasteOn C x hx S
+  let z := q24 C x hx S
   obtain ⟨M, hM⟩ := eventually_atTop.mp
     ((tendsto_zero_iff_norm_tendsto_zero.mp (hnull z)).eventually_lt_const
       (show 0 < ε / 2 by positivity))
@@ -454,15 +454,15 @@ private theorem variation_uniform_exhaustive (f : ℕ → D)
   have hdif : Disjoint (P k ∪ {i k}) (S \ P (k + 1)) := by
     rw [← hP, Set.disjoint_left]
     exact fun _ ha hb => hb.2 ha
-  have heq : z = pasteOn C x hx (P k) + cut (C (i k)) (x (i k)) +
-      pasteOn C x hx (S \ P (k + 1)) := by
-    change pasteOn C x hx S = _
+  have heq : z = q24 C x hx (P k) + q6 (C (i k)) (x (i k)) +
+      q24 C x hx (S \ P (k + 1)) := by
+    change q24 C x hx S = _
     conv_lhs => rw [hsplit]
-    rw [pasteOn_union hC x hx hdif, pasteOn_union hC x hx hdisj, pasteOn_singleton hC]
-  have htailbound : ‖f (r (i k)) (pasteOn C x hx (S \ P (k + 1)))‖ ≤ ε / 4 := by
-    rw [← pasteOn_supported x hx (htail (k + 1))]
-    exact (apply_cut_le _ _ _).trans ((mul_le_of_le_one_right (variation_nonneg _ _)
-      (norm_paste_le _ _ _)).trans (hsmall k (P k) (state k).2))
+    rw [q27 hC x hx hdif, q27 hC x hx hdisj, q28 hC]
+  have htailbound : ‖f (r (i k)) (q24 C x hx (S \ P (k + 1)))‖ ≤ ε / 4 := by
+    rw [← q29 x hx (htail (k + 1))]
+    exact (q11 _ _ _).trans ((mul_le_of_le_one_right (q10 _ _)
+      (q15 _ _ _)).trans (hsmall k (P k) (state k).2))
   have hpastbound := hpast k (P k) (state k).2
   have hmid := hx' (i k)
   rw [heq, map_add, map_add, Real.norm_eq_abs] at hclose
@@ -472,17 +472,17 @@ private theorem variation_uniform_exhaustive (f : ℕ → D)
   have hlower₂ := (abs_le.mp htailbound).1
   linarith
 
-private theorem variation_empty (f : D) : variation f ∅ = 0 := by
-  have he : cut ∅ = 0 := by
+private theorem q32 (f : q1) : q9 f ∅ = 0 := by
+  have he : q6 ∅ = 0 := by
     ext x j
-    simp [cut_apply]
-  rw [variation, he, ContinuousLinearMap.comp_zero]
+    simp [q7]
+  rw [q9, he, ContinuousLinearMap.comp_zero]
   exact ContinuousLinearMap.opNorm_zero
 
-private theorem variation_increasing (f : ℕ → D)
-    (hnull : ∀ x : B, Tendsto (fun n => f n x) atTop (𝓝 0))
+private theorem q33 (f : ℕ → q1)
+    (hnull : ∀ x : q0, Tendsto (fun n => f n x) atTop (𝓝 0))
     (U : ℕ → Set ℕ) (hU : Monotone U) {ε : ℝ} (hε : 0 < ε) :
-    ∃ K, ∀ m ≥ K, ∀ n, variation (f n) (U m \ U K) ≤ ε := by
+    ∃ K, ∀ m ≥ K, ∀ n, q9 (f n) (U m \ U K) ≤ ε := by
   classical
   by_contra! h
   choose next hle row hbad using h
@@ -490,7 +490,7 @@ private theorem variation_increasing (f : ℕ → D)
     refine lt_of_le_of_ne (hle k) ?_
     intro he
     have hh := hbad k
-    rw [← he, diff_self, variation_empty] at hh
+    rw [← he, diff_self, q32] at hh
     linarith
   let u : ℕ → ℕ := Nat.rec 0 (fun _ a => next a)
   have hu (k : ℕ) : u (k + 1) = next (u k) := rfl
@@ -505,14 +505,14 @@ private theorem variation_increasing (f : ℕ → D)
     rcases lt_or_gt_of_ne hne with he | he
     · exact aux i j he
     · exact (aux j i he).symm
-  obtain ⟨K, hK⟩ := variation_uniform_exhaustive f hnull A hd hε
+  obtain ⟨K, hK⟩ := q31 f hnull A hd hε
   exact (not_lt_of_ge (hK K le_rfl (row (u K)))) (hbad (u K))
 
-private theorem variation_decreasing (f : ℕ → D)
-    (hnull : ∀ x : B, Tendsto (fun n => f n x) atTop (𝓝 0))
+private theorem q34 (f : ℕ → q1)
+    (hnull : ∀ x : q0, Tendsto (fun n => f n x) atTop (𝓝 0))
     (U : ℕ → Set ℕ) (hU : Antitone U) {ε : ℝ} (hε : 0 < ε) :
-    ∃ K, ∀ m ≥ K, ∀ n, variation (f n) (U K \ U m) ≤ ε := by
-  obtain ⟨K, hK⟩ := variation_increasing f hnull (fun m => (U m)ᶜ)
+    ∃ K, ∀ m ≥ K, ∀ n, q9 (f n) (U K \ U m) ≤ ε := by
+  obtain ⟨K, hK⟩ := q33 f hnull (fun m => (U m)ᶜ)
     (fun _ _ h => compl_subset_compl.mpr (hU h)) hε
   refine ⟨K, fun m hm n => ?_⟩
   have he : (U m)ᶜ \ (U K)ᶜ = U K \ U m := by
@@ -521,20 +521,20 @@ private theorem variation_decreasing (f : ℕ → D)
     exact and_comm
   simpa only [he] using hK m hm n
 
-private theorem variation_finset_union_le (f : D) (A : ℕ → Set ℕ) (s : Finset ℕ) :
-    variation f (⋃ j ∈ s, A j) ≤ ∑ j ∈ s, variation f (A j) := by
+private theorem q35 (f : q1) (A : ℕ → Set ℕ) (s : Finset ℕ) :
+    q9 f (⋃ j ∈ s, A j) ≤ ∑ j ∈ s, q9 f (A j) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [variation_empty]
+  | empty => simp [q32]
   | insert j s hj ih =>
     rw [Finset.sum_insert hj, Finset.set_biUnion_insert]
-    exact (variation_union_le f _ _).trans (add_le_add_right ih _)
+    exact (q13 f _ _).trans (add_le_add_right ih _)
 
-private theorem variation_finite_control (f : ℕ → D)
-    (hnull : ∀ x : B, Tendsto (fun n => f n x) atTop (𝓝 0))
+private theorem q36 (f : ℕ → q1)
+    (hnull : ∀ x : q0, Tendsto (fun n => f n x) atTop (𝓝 0))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∃ δ > 0, ∀ A : Set ℕ,
-      (∀ i ≤ N, variation (f i) A ≤ δ) → ∀ n, variation (f n) A ≤ ε := by
+      (∀ i ≤ N, q9 (f i) A ≤ δ) → ∀ n, q9 (f n) A ≤ ε := by
   classical
   by_contra! h
   let q : ℕ → ℝ := fun k => (1 / 2) ^ k
@@ -546,12 +546,12 @@ private theorem variation_finite_control (f : ℕ → D)
     simp only [U, mem_iUnion, Finset.mem_Ico, exists_prop] at hx ⊢
     obtain ⟨j, ⟨hk, hj⟩, hx⟩ := hx
     exact ⟨j, ⟨hk, hj.trans_le hl⟩, hx⟩
-  choose K hK using fun k => variation_increasing f hnull (U k) (hU k)
+  choose K hK using fun k => q33 f hnull (U k) (hU k)
     (show 0 < ε / 4 * q k from mul_pos (by positivity) (hq k))
   let C (k : ℕ) := U k (K k)
   have hC (k j : ℕ) (hkj : k ≤ j) (n : ℕ) :
-      variation (f n) (A j \ C k) ≤ ε / 4 * q k := by
-    refine (variation_mono _ (T := U k (max (K k) (j + 1)) \ C k) ?_).trans
+      q9 (f n) (A j \ C k) ≤ ε / 4 * q k := by
+    refine (q12 _ (T := U k (max (K k) (j + 1)) \ C k) ?_).trans
       (hK k _ (le_max_left _ _) n)
     intro x hx
     refine ⟨?_, hx.2⟩
@@ -565,21 +565,21 @@ private theorem variation_finite_control (f : ℕ → D)
     | zero => exact subset_rfl
     | succ k => rw [hF]; exact inter_subset_right
   have hFA (k : ℕ) : ∀ j ≥ k, ∀ n,
-      variation (f n) (A j \ F k) ≤ ∑ i ∈ Finset.range (k + 1), ε / 4 * q i := by
+      q9 (f n) (A j \ F k) ≤ ∑ i ∈ Finset.range (k + 1), ε / 4 * q i := by
     induction k with
     | zero => intro j hj n; simpa [F] using hC 0 j hj n
     | succ k ih =>
       intro j hj n
       rw [hF, Set.sdiff_inter, Finset.sum_range_succ]
-      exact (variation_union_le _ _ _).trans
+      exact (q13 _ _ _).trans
         (add_le_add (ih j (Nat.le_of_succ_le hj) n) (hC (k + 1) j hj n))
   have sum_q (a b : ℕ) : ∑ i ∈ Finset.Ico a b, q i ≤ 2 * q a := by
     have hh := geom_sum_Ico_le_of_lt_one (m := a) (n := b)
       (x := (1 / 2 : ℝ)) (by norm_num) (by norm_num)
     have he : (1 / 2 : ℝ) ^ a / (1 - 1 / 2) = 2 * q a := by dsimp [q]; ring
     exact he ▸ hh
-  have hfLarge (k : ℕ) : ε / 2 < variation (f (r k)) (F k) := by
-    have hb : variation (f (r k)) (A k \ F k) ≤ ε / 2 := by
+  have hfLarge (k : ℕ) : ε / 2 < q9 (f (r k)) (F k) := by
+    have hb : q9 (f (r k)) (A k \ F k) ≤ ε / 2 := by
       refine (hFA k k le_rfl (r k)).trans ?_
       rw [← Finset.mul_sum, ← Nat.Ico_zero_eq_range]
       have hh := mul_le_mul_of_nonneg_left (sum_q 0 (k + 1)) (by positivity : 0 ≤ ε / 4)
@@ -588,13 +588,13 @@ private theorem variation_finite_control (f : ℕ → D)
       linarith
     have hsubset : A k ⊆ F k ∪ (A k \ F k) :=
       Set.sdiff_subset_iff.mp Subset.rfl
-    have hh := (variation_mono (f (r k)) hsubset).trans (variation_union_le _ _ _)
+    have hh := (q12 (f (r k)) hsubset).trans (q13 _ _ _)
     linarith [hr k]
-  have hfSmall (n k : ℕ) (hnk : n ≤ k) : variation (f n) (F k) ≤ 2 * q k := by
-    refine (variation_mono _ (hFC k)).trans ((variation_finset_union_le _ _ _).trans ?_)
+  have hfSmall (n k : ℕ) (hnk : n ≤ k) : q9 (f n) (F k) ≤ 2 * q k := by
+    refine (q12 _ (hFC k)).trans ((q35 _ _ _).trans ?_)
     refine (Finset.sum_le_sum fun j hj => hA j n (hnk.trans (Finset.mem_Ico.mp hj).1)).trans
       (sum_q k (K k))
-  obtain ⟨k, hk⟩ := variation_decreasing f hnull F hFm (show 0 < ε / 4 by positivity)
+  obtain ⟨k, hk⟩ := q34 f hnull F hFm (show 0 < ε / 4 by positivity)
   have hq_lim : Tendsto q atTop (𝓝 0) :=
     tendsto_pow_atTop_nhds_zero_of_abs_lt_one (by norm_num)
   obtain ⟨L, hL⟩ := eventually_atTop.mp (hq_lim.eventually_lt_const (show 0 < ε / 8 by positivity))
@@ -604,30 +604,30 @@ private theorem variation_finite_control (f : ℕ → D)
   have hLm : L ≤ m := (le_max_right _ _).trans (le_max_right _ _)
   have hsplit : F k ⊆ F m ∪ (F k \ F m) :=
     Set.sdiff_subset_iff.mp Subset.rfl
-  have hh := (variation_mono (f (r k)) hsplit).trans (variation_union_le _ _ _)
+  have hh := (q12 (f (r k)) hsplit).trans (q13 _ _ _)
   linarith [hfLarge k, hfSmall (r k) m hrm, hk m hkm (r k), hL m hLm]
 
-private def indicator (S : Set ℕ) : B := cut S 1
+private def q37 (S : Set ℕ) : q0 := q6 S 1
 
 open scoped Classical in
-private theorem indicator_apply (S : Set ℕ) (j : ℕ) :
-    indicator S j = if j ∈ S then 1 else 0 := by
-  simp [indicator, cut_apply]
+private theorem q38 (S : Set ℕ) (j : ℕ) :
+    q37 S j = if j ∈ S then 1 else 0 := by
+  simp [q37, q7]
 
-private theorem norm_indicator_le (S : Set ℕ) : ‖indicator S‖ ≤ 1 := by
+private theorem q39 (S : Set ℕ) : ‖q37 S‖ ≤ 1 := by
   classical
   apply (BoundedContinuousFunction.norm_le zero_le_one).2
   intro j
-  rw [indicator_apply]
+  rw [q38]
   split_ifs <;> simp
 
-private def positiveValues (f : D) (a : B) : Set ℝ :=
-  {r | ∃ x : B, (∀ j, |x j| ≤ a j) ∧ f x = r}
+private def q40 (f : q1) (a : q0) : Set ℝ :=
+  {r | ∃ x : q0, (∀ j, |x j| ≤ a j) ∧ f x = r}
 
-private def modulus (f : D) (a : B) : ℝ := sSup (positiveValues f a)
+private def q41 (f : q1) (a : q0) : ℝ := sSup (q40 f a)
 
-private theorem positiveValues_upper (f : D) (a : B) :
-    ∀ r ∈ positiveValues f a, r ≤ ‖f‖ * ‖a‖ := by
+private theorem q42 (f : q1) (a : q0) :
+    ∀ r ∈ q40 f a, r ≤ ‖f‖ * ‖a‖ := by
   rintro _ ⟨x, hx, rfl⟩
   have hn : ‖x‖ ≤ ‖a‖ := (BoundedContinuousFunction.norm_le (norm_nonneg a)).mpr
     fun j => (by
@@ -636,33 +636,33 @@ private theorem positiveValues_upper (f : D) (a : B) :
   exact (le_abs_self _).trans
     ((f.le_opNorm x).trans (mul_le_mul_of_nonneg_left hn (norm_nonneg f)))
 
-private theorem positiveValues_bdd (f : D) (a : B) :
-    BddAbove (positiveValues f a) :=
-  ⟨‖f‖ * ‖a‖, positiveValues_upper f a⟩
+private theorem q43 (f : q1) (a : q0) :
+    BddAbove (q40 f a) :=
+  ⟨‖f‖ * ‖a‖, q42 f a⟩
 
-private theorem positiveValues_nonempty (f : D) {a : B} (ha : ∀ j, 0 ≤ a j) :
-    (positiveValues f a).Nonempty :=
+private theorem q44 (f : q1) {a : q0} (ha : ∀ j, 0 ≤ a j) :
+    (q40 f a).Nonempty :=
   ⟨0, 0, fun j => by simpa using ha j, map_zero f⟩
 
-private theorem modulus_mono (f : D) {a b : B} (ha : ∀ j, 0 ≤ a j)
-    (h : ∀ j, a j ≤ b j) : modulus f a ≤ modulus f b :=
-  csSup_le_csSup (positiveValues_bdd f b) (positiveValues_nonempty f ha)
+private theorem q45 (f : q1) {a b : q0} (ha : ∀ j, 0 ≤ a j)
+    (h : ∀ j, a j ≤ b j) : q41 f a ≤ q41 f b :=
+  csSup_le_csSup (q43 f b) (q44 f ha)
     (by rintro _ ⟨x, hx, rfl⟩; exact ⟨x, fun j => (hx j).trans (h j), rfl⟩)
 
-private theorem modulus_nonneg (f : D) {a : B} (ha : ∀ j, 0 ≤ a j) :
-    0 ≤ modulus f a :=
-  le_csSup (positiveValues_bdd f a) ⟨0, fun j => by simpa using ha j, map_zero f⟩
+private theorem q46 (f : q1) {a : q0} (ha : ∀ j, 0 ≤ a j) :
+    0 ≤ q41 f a :=
+  le_csSup (q43 f a) ⟨0, fun j => by simpa using ha j, map_zero f⟩
 
-private theorem modulus_le (f : D) {a : B} (ha : ∀ j, 0 ≤ a j) :
-    modulus f a ≤ ‖f‖ * ‖a‖ :=
-  csSup_le (positiveValues_nonempty f ha) (positiveValues_upper f a)
+private theorem q47 (f : q1) {a : q0} (ha : ∀ j, 0 ≤ a j) :
+    q41 f a ≤ ‖f‖ * ‖a‖ :=
+  csSup_le (q44 f ha) (q42 f a)
 
-private theorem modulus_add (f : D) {a b : B}
+private theorem q48 (f : q1) {a b : q0}
     (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) :
-    modulus f (a + b) = modulus f a + modulus f b := by
+    q41 f (a + b) = q41 f a + q41 f b := by
   have hn : ∀ j, 0 ≤ (a + b) j := fun j => add_nonneg (ha j) (hb j)
   apply le_antisymm
-  · apply csSup_le (positiveValues_nonempty f hn)
+  · apply csSup_le (q44 f hn)
     rintro _ ⟨x, hx, rfl⟩
     let p : ℕ → ℝ := fun j => max (-(a j)) (min (a j) (x j))
     have hp (j : ℕ) : |p j| ≤ a j := by
@@ -680,71 +680,71 @@ private theorem modulus_add (f : D) {a b : B}
           exact abs_le.mpr ⟨by linarith [hh.1], by linarith [hb j]⟩
       · rw [min_eq_left (le_of_not_ge h₁), max_eq_right (by linarith [ha j])]
         exact abs_le.mpr ⟨by linarith [hb j], by linarith [hh.2]⟩
-    let y : B := bounded p ‖a‖ fun j =>
+    let y : q0 := q2 p ‖a‖ fun j =>
       (hp j).trans ((le_abs_self _).trans (a.norm_coe_le_norm j))
     let z := x - y
-    have hy : f y ≤ modulus f a := le_csSup (positiveValues_bdd f a) ⟨y, hp, rfl⟩
-    have hz : f z ≤ modulus f b := le_csSup (positiveValues_bdd f b) ⟨z, hrem, rfl⟩
+    have hy : f y ≤ q41 f a := le_csSup (q43 f a) ⟨y, hp, rfl⟩
+    have hz : f z ≤ q41 f b := le_csSup (q43 f b) ⟨z, hrem, rfl⟩
     have he : y + z = x := by dsimp [z]; abel
     rw [← he, map_add]
     exact add_le_add hy hz
   · refine add_le_of_le_sub_right ?_
-    apply csSup_le (positiveValues_nonempty f ha)
+    apply csSup_le (q44 f ha)
     rintro _ ⟨x, hx, rfl⟩
     apply le_sub_iff_add_le.mpr
     rw [add_comm]
     apply le_sub_iff_add_le.mp
-    apply csSup_le (positiveValues_nonempty f hb)
+    apply csSup_le (q44 f hb)
     rintro _ ⟨y, hy, rfl⟩
     apply le_sub_iff_add_le.mpr
     rw [add_comm, ← map_add]
-    exact le_csSup (positiveValues_bdd f (a + b)) ⟨x + y,
+    exact le_csSup (q43 f (a + b)) ⟨x + y,
       fun j => (abs_add_le (x j) (y j)).trans (add_le_add (hx j) (hy j)), rfl⟩
 
-private theorem variation_le_modulus (f : D) (S : Set ℕ) :
-    variation f S ≤ modulus f (indicator S) := by
+private theorem q49 (f : q1) (S : Set ℕ) :
+    q9 f S ≤ q41 f (q37 S) := by
   classical
-  have hi (j : ℕ) : 0 ≤ indicator S j := by rw [indicator_apply]; split_ifs <;> norm_num
-  apply ContinuousLinearMap.opNorm_le_of_unit_norm (modulus_nonneg f hi)
+  have hi (j : ℕ) : 0 ≤ q37 S j := by rw [q38]; split_ifs <;> norm_num
+  apply ContinuousLinearMap.opNorm_le_of_unit_norm (q46 f hi)
   intro x hx
-  change |f (cut S x)| ≤ modulus f (indicator S)
+  change |f (q6 S x)| ≤ q41 f (q37 S)
   apply abs_le'.mpr
-  have h : ∀ j, |cut S x j| ≤ indicator S j := by
+  have h : ∀ j, |q6 S x j| ≤ q37 S j := by
     intro j
-    rw [indicator_apply, cut_apply]
+    rw [q38, q7]
     split_ifs with hj
     · simpa [hx, Real.norm_eq_abs] using x.norm_coe_le_norm j
     · exact le_of_eq abs_zero
-  refine ⟨le_csSup (positiveValues_bdd f _) ⟨cut S x, h, rfl⟩, ?_⟩
-  exact le_csSup (positiveValues_bdd f _)
-    ⟨-(cut S x), fun j => by simpa using h j, map_neg _ _⟩
+  refine ⟨le_csSup (q43 f _) ⟨q6 S x, h, rfl⟩, ?_⟩
+  exact le_csSup (q43 f _)
+    ⟨-(q6 S x), fun j => by simpa using h j, map_neg _ _⟩
 
-private theorem goldstine_finite (Ψ : StrongDual ℝ D) (f : ℕ → D)
+private theorem q50 (Ψ : StrongDual ℝ q1) (f : ℕ → q1)
     {C δ : ℝ} (hC : ‖Ψ‖ < C) (hδ : 0 < δ) (m : ℕ) :
-    ∃ x : B, ‖x‖ ≤ C ∧ ∀ i ≤ m, |f i x - Ψ (f i)| < δ := by
+    ∃ x : q0, ‖x‖ ≤ C ∧ ∀ i ≤ m, |f i x - Ψ (f i)| < δ := by
   classical
   have hC0 : 0 < C := (norm_nonneg Ψ).trans_lt hC
-  let F : B →L[ℝ] (Fin (m + 1) → ℝ) := ContinuousLinearMap.pi fun i => f i
+  let F : q0 →L[ℝ] (Fin (m + 1) → ℝ) := ContinuousLinearMap.pi fun i => f i
   let y : Fin (m + 1) → ℝ := fun i => Ψ (f i)
-  let U : Set B := Metric.closedBall 0 C
+  let U : Set q0 := Metric.closedBall 0 C
   have hmem : y ∈ closure (F '' U) := by
     by_contra hy
     have hc : Convex ℝ (closure (F '' U)) :=
-      ((convex_closedBall (0 : B) C).linear_image F.toLinearMap).closure
+      ((convex_closedBall (0 : q0) C).linear_image F.toLinearMap).closure
     obtain ⟨θ, t, hθ, ht⟩ := geometric_hahn_banach_closed_point hc isClosed_closure hy
     let a : Fin (m + 1) → ℝ := fun i => θ (Pi.single i (1 : ℝ))
     have hθ_apply (z : Fin (m + 1) → ℝ) : θ z = ∑ i, z i * a i := by
       conv_lhs => rw [pi_eq_sum_univ' z]
       simp only [map_sum, map_smul, smul_eq_mul, a]
-    let g : D := ∑ i : Fin (m + 1), a i • f i
-    have hg (x : B) : g x = θ (F x) := by
+    let g : q1 := ∑ i : Fin (m + 1), a i • f i
+    have hg (x : q0) : g x = θ (F x) := by
       rw [hθ_apply]
       simp only [g, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
         smul_eq_mul, ContinuousLinearMap.pi_apply, F, mul_comm]
     have hgΨ : Ψ g = θ y := by
       rw [hθ_apply]
       simp only [g, map_sum, map_smul, smul_eq_mul, y, mul_comm]
-    have hb (x : B) (hx : ‖x‖ ≤ C) : g x < t := by
+    have hb (x : q0) (hx : ‖x‖ ≤ C) : g x < t := by
       rw [hg]
       exact hθ _ (subset_closure ⟨x, by simpa [U, Metric.mem_closedBall, dist_zero_right], rfl⟩)
     have ht0 : 0 < t := by simpa using hb 0 (by simpa using hC0.le)
@@ -775,9 +775,9 @@ private theorem goldstine_finite (Ψ : StrongDual ℝ D) (f : ℕ → D)
   have hh := hj.trans_lt hz
   simpa [F, y, j, Real.dist_eq] using hh
 
-private theorem weak_null (f : ℕ → D)
-    (hnull : ∀ x : B, Tendsto (fun n => f n x) atTop (𝓝 0))
-    (Ψ : StrongDual ℝ D) : Tendsto (fun n => Ψ (f n)) atTop (𝓝 0) := by
+private theorem q51 (f : ℕ → q1)
+    (hnull : ∀ x : q0, Tendsto (fun n => f n x) atTop (𝓝 0))
+    (Ψ : StrongDual ℝ q1) : Tendsto (fun n => Ψ (f n)) atTop (𝓝 0) := by
   classical
   obtain ⟨M₀, hM₀⟩ := banach_steinhaus (g := f) fun x => by
     obtain ⟨c, hc⟩ := (hnull x).norm.bddAbove_range
@@ -791,29 +791,29 @@ private theorem weak_null (f : ℕ → D)
   rw [Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨N, δ, hδ, hctrl⟩ :=
-    variation_finite_control f hnull (show 0 < ε / (16 * C) by positivity)
+    q36 f hnull (show 0 < ε / (16 * C) by positivity)
   let η := ε / (8 * M)
   have hη : 0 < η := by dsimp [η]; positivity
-  let mass : B → ℝ := fun a => ∑ i ∈ Finset.range (N + 1), modulus (f i) a
-  have hmass_add {a b : B} (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) :
+  let mass : q0 → ℝ := fun a => ∑ i ∈ Finset.range (N + 1), q41 (f i) a
+  have hmass_add {a b : q0} (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j) :
       mass (a + b) = mass a + mass b := by
-    simp only [mass, modulus_add _ ha hb, Finset.sum_add_distrib]
-  have hmass_mono {a b : B} (ha : ∀ j, 0 ≤ a j) (hab : ∀ j, a j ≤ b j) :
+    simp only [mass, q48 _ ha hb, Finset.sum_add_distrib]
+  have hmass_mono {a b : q0} (ha : ∀ j, 0 ≤ a j) (hab : ∀ j, a j ≤ b j) :
       mass a ≤ mass b :=
-    Finset.sum_le_sum fun i _ => modulus_mono (f i) ha hab
-  let Q : B → ℝ := fun x => mass (x ^ 2)
-  have hsq (x : B) (j : ℕ) : 0 ≤ (x ^ 2) j := by
+    Finset.sum_le_sum fun i _ => q45 (f i) ha hab
+  let Q : q0 → ℝ := fun x => mass (x ^ 2)
+  have hsq (x : q0) (j : ℕ) : 0 ≤ (x ^ 2) j := by
     rw [BoundedContinuousFunction.pow_apply]
     exact sq_nonneg _
-  have hQnonneg (x : B) : 0 ≤ Q x :=
-    Finset.sum_nonneg fun i _ => modulus_nonneg (f i) (hsq x)
-  have hQbound (x : B) (hx : ‖x‖ ≤ C) :
+  have hQnonneg (x : q0) : 0 ≤ Q x :=
+    Finset.sum_nonneg fun i _ => q46 (f i) (hsq x)
+  have hQbound (x : q0) (hx : ‖x‖ ≤ C) :
       Q x ≤ ∑ i ∈ Finset.range (N + 1), ‖f i‖ * C ^ 2 := by
     apply Finset.sum_le_sum
     intro i _
-    refine (modulus_le (f i) (hsq x)).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+    refine (q47 (f i) (hsq x)).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
     exact (norm_pow_le _ _).trans (pow_le_pow_left₀ (norm_nonneg _) hx _)
-  have hpar (x y : B) :
+  have hpar (x y : q0) :
       Q (x - y) + 4 * Q ((1 / 2 : ℝ) • (x + y)) = 2 * Q x + 2 * Q y := by
     let z := ((1 / 2 : ℝ) • (x + y)) ^ 2
     have hpos : ∀ j, 0 ≤ (z + z) j := fun j => add_nonneg (hsq _ j) (hsq _ j)
@@ -830,16 +830,16 @@ private theorem weak_null (f : ℕ → D)
       hmass_add (hsq _) (hsq _), hmass_add (hsq x) (hsq x), hmass_add (hsq y) (hsq y)] at hp
     change Q (x - y) + ((Q _ + Q _) + (Q _ + Q _)) = _ at hp
     linarith only [hp]
-  have hclose (x y : B) (hx : ‖x‖ ≤ C) (hy : ‖y‖ ≤ C)
+  have hclose (x y : q0) (hx : ‖x‖ ≤ C) (hy : ‖y‖ ≤ C)
       (hq : Q (x - y) < δ * η ^ 2) (n : ℕ) : |f n (x - y)| ≤ ε / 4 := by
     let z := x - y
     let A : Set ℕ := {j | η ≤ |z j|}
-    have hA : ∀ i ≤ N, variation (f i) A ≤ δ := by
+    have hA : ∀ i ≤ N, q9 (f i) A ≤ δ := by
       intro i hi
       have hs : ∀ j, 0 ≤ (z ^ 2 + z ^ 2) j := fun j => add_nonneg (hsq z j) (hsq z j)
-      have hscaled : ∀ j, indicator A j ≤ ((η ^ 2)⁻¹ • z ^ 2) j := by
+      have hscaled : ∀ j, q37 A j ≤ ((η ^ 2)⁻¹ • z ^ 2) j := by
         intro j
-        rw [indicator_apply, BoundedContinuousFunction.smul_apply,
+        rw [q38, BoundedContinuousFunction.smul_apply,
           BoundedContinuousFunction.pow_apply, smul_eq_mul]
         have he : 0 < η ^ 2 := by positivity
         by_cases h : j ∈ A
@@ -848,59 +848,59 @@ private theorem weak_null (f : ℕ → D)
           nlinarith [pow_le_pow_left₀ hη.le h 2, sq_abs (z j)]
         · rw [if_neg h]
           positivity
-      have hmodscale (p : D) (a : B) (r : ℝ) (hr : 0 < r)
-          (ha : ∀ j, 0 ≤ a j) : modulus p (r • a) ≤ r * modulus p a := by
-        apply csSup_le (positiveValues_nonempty p (fun j => mul_nonneg hr.le (ha j)))
+      have hmodscale (p : q1) (a : q0) (r : ℝ) (hr : 0 < r)
+          (ha : ∀ j, 0 ≤ a j) : q41 p (r • a) ≤ r * q41 p a := by
+        apply csSup_le (q44 p (fun j => mul_nonneg hr.le (ha j)))
         rintro _ ⟨v, hv, rfl⟩
         have hb : ∀ j, |(r⁻¹ • v) j| ≤ a j := by
           intro j
           rw [BoundedContinuousFunction.smul_apply, smul_eq_mul, abs_mul,
             abs_of_pos (inv_pos.mpr hr), ← div_eq_inv_mul, div_le_iff₀ hr, mul_comm]
           exact hv j
-        have ht := le_csSup (positiveValues_bdd p a)
-          (show p (r⁻¹ • v) ∈ positiveValues p a from ⟨_, hb, rfl⟩)
+        have ht := le_csSup (q43 p a)
+          (show p (r⁻¹ • v) ∈ q40 p a from ⟨_, hb, rfl⟩)
         rw [map_smul, smul_eq_mul, ← div_eq_inv_mul, div_le_iff₀ hr] at ht
-        simpa only [modulus, mul_comm, mul_one] using ht
-      have hiQ : modulus (f i) (z ^ 2) ≤ Q z :=
-        Finset.single_le_sum (fun j _ => modulus_nonneg (f j) (hsq z))
+        simpa only [q41, mul_comm, mul_one] using ht
+      have hiQ : q41 (f i) (z ^ 2) ≤ Q z :=
+        Finset.single_le_sum (fun j _ => q46 (f j) (hsq z))
           (Finset.mem_range.mpr (Nat.lt_succ_of_le hi))
       have hp : 0 < η ^ 2 := by positivity
       calc
-        _ ≤ modulus (f i) (indicator A) := variation_le_modulus _ _
-        _ ≤ modulus (f i) ((η ^ 2)⁻¹ • z ^ 2) :=
-          modulus_mono _ (fun j => by rw [indicator_apply]; split_ifs <;> norm_num) hscaled
-        _ ≤ (η ^ 2)⁻¹ * modulus (f i) (z ^ 2) := hmodscale _ _ _ (inv_pos.mpr hp) (hsq z)
+        _ ≤ q41 (f i) (q37 A) := q49 _ _
+        _ ≤ q41 (f i) ((η ^ 2)⁻¹ • z ^ 2) :=
+          q45 _ (fun j => by rw [q38]; split_ifs <;> norm_num) hscaled
+        _ ≤ (η ^ 2)⁻¹ * q41 (f i) (z ^ 2) := hmodscale _ _ _ (inv_pos.mpr hp) (hsq z)
         _ ≤ (η ^ 2)⁻¹ * Q z := mul_le_mul_of_nonneg_left hiQ (by positivity)
         _ ≤ δ := by rw [← div_eq_inv_mul, div_le_iff₀ hp]; exact hq.le
-    have hz : z = cut A z + cut Aᶜ z := by
+    have hz : z = q6 A z + q6 Aᶜ z := by
       ext j
-      by_cases hj : j ∈ A <;> simp [cut_apply, hj]
+      by_cases hj : j ∈ A <;> simp [q7, hj]
     have hzn : ‖z‖ ≤ 2 * C := by linarith [norm_sub_le x y]
-    have hcomp : ‖cut Aᶜ z‖ ≤ η := by
+    have hcomp : ‖q6 Aᶜ z‖ ≤ η := by
       apply (BoundedContinuousFunction.norm_le hη.le).2
       intro j
-      rw [cut_apply]
+      rw [q7]
       by_cases hj : j ∈ A
       · simpa [hj] using hη.le
       · have hh : |z j| < η := lt_of_not_ge hj
         simpa [hj, Real.norm_eq_abs] using hh.le
     change ‖f n z‖ ≤ _
     conv_lhs => rw [hz, map_add]
-    have h₁ := (apply_cut_le (f n) A z).trans (mul_le_mul
+    have h₁ := (q11 (f n) A z).trans (mul_le_mul
       (hctrl A hA n) hzn (norm_nonneg _) (by positivity : 0 ≤ ε / (16 * C)))
-    have h₂ := ((f n).le_opNorm (cut Aᶜ z)).trans
+    have h₂ := ((f n).le_opNorm (q6 Aᶜ z)).trans
       (mul_le_mul (hM n) hcomp (norm_nonneg _) hMpos.le)
     have he₁ : ε / (16 * C) * (2 * C) = ε / 8 := by field_simp [hCpos.ne'] <;> ring
     have he₂ : M * η = ε / 8 := by dsimp [η]; field_simp [hMpos.ne'] <;> ring
     rw [he₁] at h₁
     rw [he₂] at h₂
-    linarith only [norm_add_le (f n (cut A z)) (f n (cut Aᶜ z)), h₁, h₂]
-  let V : ℕ → Set B := fun k =>
+    linarith only [norm_add_le (f n (q6 A z)) (f n (q6 Aᶜ z)), h₁, h₂]
+  let V : ℕ → Set q0 := fun k =>
     {x | ‖x‖ ≤ C ∧ ∀ i ≤ k, |f i x - Ψ (f i)| ≤ ε / 4}
   have hV (m : ℕ) : (V m).Nonempty := by
-    obtain ⟨x, hx, hxx⟩ := goldstine_finite Ψ f hC (show 0 < ε / 4 by positivity) m
+    obtain ⟨x, hx, hxx⟩ := q50 Ψ f hC (show 0 < ε / 4 by positivity) m
     exact ⟨x, hx, fun i hi => (hxx i hi).le⟩
-  have hmid {m : ℕ} {x y : B} (hx : x ∈ V m) (hy : y ∈ V m) :
+  have hmid {m : ℕ} {x y : q0} (hx : x ∈ V m) (hy : y ∈ V m) :
       (1 / 2 : ℝ) • (x + y) ∈ V m := by
     refine ⟨?_, fun i hi => ?_⟩
     · rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : 0 < (1 / 2 : ℝ))]
@@ -953,7 +953,7 @@ private theorem weak_null (f : ℕ → D)
   rw [Real.norm_eq_abs] at hn
   linarith only [ht, hall n, hn]
 
-private theorem ws_iff (K E : Type*) [RCLike K] [NormedAddCommGroup E] [NormedSpace K E] :
+private theorem q52 (K E : Type*) [RCLike K] [NormedAddCommGroup E] [NormedSpace K E] :
     OMA.S_mo_425811.HasWS K E ↔
     ∀ (f : ℕ → StrongDual K E) (g : StrongDual K E),
       (∀ Ψ : StrongDual K (StrongDual K E), Tendsto (fun n => Ψ (f n)) atTop (𝓝 (Ψ g))) ↔
@@ -970,37 +970,37 @@ private theorem ws_iff (K E : Type*) [RCLike K] [NormedAddCommGroup E] [NormedSp
     (f := fun n => StrongDual.toWeakDual (f n)) (x := StrongDual.toWeakDual g) (l := atTop)
   exact iff_congr hw hs
 
-private theorem ws : OMA.S_mo_425811.HasWS ℝ B := by
-  apply (ws_iff ℝ B).2
+private theorem q53 : OMA.S_mo_425811.HasWS ℝ q0 := by
+  apply (q52 ℝ q0).2
   intro f g
   constructor
   · intro h x
-    exact h (NormedSpace.inclusionInDoubleDual ℝ B x)
+    exact h (NormedSpace.inclusionInDoubleDual ℝ q0 x)
   · intro h Ψ
-    have hl (x : B) : Tendsto (fun n => (f n - g) x) atTop (𝓝 0) := by
+    have hl (x : q0) : Tendsto (fun n => (f n - g) x) atTop (𝓝 0) := by
       simpa only [ContinuousLinearMap.sub_apply, sub_self] using (h x).sub (tendsto_const_nhds (x := g x) (f := atTop))
-    have hΨ := (weak_null (fun n => f n - g) hl Ψ).add
+    have hΨ := (q51 (fun n => f n - g) hl Ψ).add
       (tendsto_const_nhds (x := Ψ g) (f := atTop))
     simpa only [map_sub, sub_add_cancel, zero_add] using hΨ
 
-private theorem indicator_dist {S T : Set ℕ} (h : S ≠ T) :
-    1 ≤ dist (indicator S) (indicator T) := by
+private theorem q54 {S T : Set ℕ} (h : S ≠ T) :
+    1 ≤ dist (q37 S) (q37 T) := by
   classical
   have he : ∃ j, ¬ (j ∈ S ↔ j ∈ T) := by
     by_contra! he
     exact h (Set.ext he)
   obtain ⟨j, hj⟩ := he
-  have hnorm := (indicator S - indicator T).norm_coe_le_norm j
+  have hnorm := (q37 S - q37 T).norm_coe_le_norm j
   rw [dist_eq_norm]
   by_cases hs : j ∈ S <;> by_cases ht : j ∈ T
   · exact (hj (iff_of_true hs ht)).elim
-  · simpa [BoundedContinuousFunction.sub_apply, indicator_apply, hs, ht] using hnorm
-  · simpa [BoundedContinuousFunction.sub_apply, indicator_apply, hs, ht] using hnorm
+  · simpa [BoundedContinuousFunction.sub_apply, q38, hs, ht] using hnorm
+  · simpa [BoundedContinuousFunction.sub_apply, q38, hs, ht] using hnorm
   · exact (hj (iff_of_false hs ht)).elim
 
-private theorem notSeparable : ¬ TopologicalSpace.SeparableSpace B := by
+private theorem q55 : ¬ TopologicalSpace.SeparableSpace q0 := by
   intro h
-  let U : Set ℕ → Set B := fun S => Metric.ball (indicator S) (1 / 3)
+  let U : Set ℕ → Set q0 := fun S => Metric.ball (q37 S) (1 / 3)
   have hd : Pairwise (Disjoint on U) := by
     intro S T hne
     change Disjoint (U S) (U T)
@@ -1008,26 +1008,26 @@ private theorem notSeparable : ¬ TopologicalSpace.SeparableSpace B := by
     intro z hS hT
     have hs := Metric.mem_ball.mp hS
     have ht := Metric.mem_ball.mp hT
-    rw [dist_comm z (indicator S)] at hs
-    have htri := dist_triangle (indicator S) z (indicator T)
-    linarith [indicator_dist hne]
+    rw [dist_comm z (q37 S)] at hs
+    have htri := dist_triangle (q37 S) z (q37 T)
+    linarith [q54 hne]
   haveI : Countable (Set ℕ) := hd.countable_of_isOpen_disjoint
     (fun _ => Metric.isOpen_ball) (fun _ => ⟨_, Metric.mem_ball_self (by norm_num)⟩)
   obtain ⟨u, hu⟩ := exists_injective_nat (Set ℕ)
   exact Function.cantor_injective u hu
 
-private def coord (j : ℕ) : D :=
+private def q56 (j : ℕ) : q1 :=
   LinearMap.mkContinuous
-    { toFun := fun x : B => x j, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
-    1 (by simpa using fun x : B => x.norm_coe_le_norm j)
+    { toFun := fun x : q0 => x j, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
+    1 (by simpa using fun x : q0 => x.norm_coe_le_norm j)
 
-private theorem norm_coord_le (j : ℕ) : ‖coord j‖ ≤ 1 :=
+private theorem q57 (j : ℕ) : ‖q56 j‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one (by
     intro x
     change ‖x j‖ ≤ 1 * ‖x‖
     simpa using x.norm_coe_le_norm j)
 
-private theorem ultrafilter_weak_limit {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+private theorem q58 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (u : Ultrafilter ℕ) (a : ℕ → StrongDual ℝ E) (ha : ∀ n, ‖a n‖ ≤ 1) :
     ∃ g : StrongDual ℝ E, ∀ x : E, Tendsto (fun n => a n x) u (𝓝 (g x)) := by
   let b := fun n => StrongDual.toWeakDual (a n)
@@ -1041,37 +1041,37 @@ private theorem ultrafilter_weak_limit {E : Type*} [NormedAddCommGroup E] [Norme
   have hb : Tendsto b (↑u : Filter ℕ) (𝓝 z) := hz
   exact ⟨WeakDual.toStrongDual z, fun x => (WeakDual.eval_continuous x).continuousAt.tendsto.comp hb⟩
 
-private theorem notReflexive :
-    ¬ Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ B) := by
+private theorem q59 :
+    ¬ Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ q0) := by
   classical
   intro h
   obtain ⟨u, hu⟩ := Ultrafilter.exists_le (atTop : Filter ℕ)
-  obtain ⟨g, hg⟩ := ultrafilter_weak_limit (E := B) u coord norm_coord_le
-  let t : ℕ → B := fun m => indicator (Ici m)
+  obtain ⟨g, hg⟩ := q58 (E := q0) u q56 q57
+  let t : ℕ → q0 := fun m => q37 (Ici m)
   have ht (m : ℕ) : g (t m) = 1 := by
-    apply tendsto_nhds_unique (f := fun n : ℕ => coord n (t m)) (hg (t m))
+    apply tendsto_nhds_unique (f := fun n : ℕ => q56 n (t m)) (hg (t m))
     apply tendsto_const_nhds.congr'
     apply Filter.Eventually.filter_mono hu
     exact eventually_atTop.2 ⟨m, fun n hn => by
-      change 1 = indicator (Ici m) n
-      simp [indicator_apply, hn]⟩
-  obtain ⟨Ψ, hΨ⟩ := ultrafilter_weak_limit (E := D) u
-    (NormedSpace.inclusionInDoubleDual ℝ B ∘ t)
-    (fun m => (NormedSpace.double_dual_bound ℝ B (t m)).trans (norm_indicator_le _))
+      change 1 = q37 (Ici m) n
+      simp [q38, hn]⟩
+  obtain ⟨Ψ, hΨ⟩ := q58 (E := q1) u
+    (NormedSpace.inclusionInDoubleDual ℝ q0 ∘ t)
+    (fun m => (NormedSpace.double_dual_bound ℝ q0 (t m)).trans (q39 _))
   obtain ⟨x, hx⟩ := h Ψ
   have hx0 : x = 0 := by
     ext j
-    change coord j x = 0
-    change NormedSpace.inclusionInDoubleDual ℝ B x (coord j) = 0
+    change q56 j x = 0
+    change NormedSpace.inclusionInDoubleDual ℝ q0 x (q56 j) = 0
     rw [hx]
-    apply tendsto_nhds_unique (f := fun m : ℕ => (NormedSpace.inclusionInDoubleDual ℝ B
-      (t m)) (coord j)) (hΨ (coord j))
+    apply tendsto_nhds_unique (f := fun m : ℕ => (NormedSpace.inclusionInDoubleDual ℝ q0
+      (t m)) (q56 j)) (hΨ (q56 j))
     apply tendsto_const_nhds.congr'
     apply Filter.Eventually.filter_mono hu
     exact eventually_atTop.2 ⟨j + 1, fun m hm => by
-      change 0 = indicator (Ici m) j
+      change 0 = q37 (Ici m) j
       have hlt : ¬ m ≤ j := by omega
-      simp [indicator_apply, hlt]⟩
+      simp [q38, hlt]⟩
   have hΨg : Ψ g = 1 := by
     apply tendsto_nhds_unique (hΨ g)
     apply tendsto_const_nhds.congr'
@@ -1079,20 +1079,20 @@ private theorem notReflexive :
   rw [← hx, hx0, NormedSpace.dual_def, map_zero] at hΨg
   norm_num at hΨg
 
-private abbrev LiftR.{u} := ULift.{u} ℝ
-private abbrev LiftB.{v} := ULift.{v} B
+private abbrev q60.{u} := ULift.{u} ℝ
+private abbrev q61.{v} := ULift.{v} q0
 
-local instance : NormedField LiftR where
+local instance : NormedField q60 where
   dist_eq x y := NormedField.dist_eq x.down y.down
   norm_mul x y := norm_mul x.down y.down
 
-local instance : StarRing LiftR where
+local instance : StarRing q60 where
   star := id
   star_involutive _ := rfl
   star_mul x y := mul_comm x y
   star_add _ _ := rfl
 
-local instance liftRCLike.{u} : RCLike LiftR.{u} where
+local instance liftRCLike.{u} : RCLike q60.{u} where
   lt_norm_lt a b ha hab := by
     obtain ⟨c, hc, hcc⟩ := DenselyNormedField.lt_norm_lt (α := ℝ) a b ha hab
     exact ⟨⟨c⟩, hc, hcc⟩
@@ -1102,7 +1102,7 @@ local instance liftRCLike.{u} : RCLike LiftR.{u} where
   I_re_ax := rfl
   I_mul_I_ax := Or.inl rfl
   re_add_im_ax z := by
-    change (ULift.up z.down : LiftR.{u}) + 0 * 0 = z
+    change (ULift.up z.down : q60.{u}) + 0 * 0 = z
     rw [mul_zero, add_zero]
   ofReal_re_ax _ := rfl
   ofReal_im_ax _ := rfl
@@ -1114,125 +1114,125 @@ local instance liftRCLike.{u} : RCLike LiftR.{u} where
     ring
   conj_re_ax _ := rfl
   conj_im_ax _ := by change (0 : ℝ) = -0; simp
-  conj_I_ax := by change (0 : LiftR) = -0; simp
+  conj_I_ax := by change (0 : q60) = -0; simp
   norm_sq_eq_def_ax z := by
     change ‖z.down‖ ^ 2 = z.down * z.down + 0 * 0
     simp only [Real.norm_eq_abs, sq, ← abs_mul, abs_mul_self, mul_zero, add_zero]
   mul_im_I_ax _ := by change (0 : ℝ) * 0 = 0; simp
   le_iff_re_im := (and_iff_left rfl).symm
 
-local instance liftNormedSpace.{u,v} : NormedSpace LiftR.{u} LiftB.{v} where
+local instance liftNormedSpace.{u,v} : NormedSpace q60.{u} q61.{v} where
   norm_smul_le c x := norm_smul_le c.down x.down
 
-private abbrev LiftD.{u,v} := StrongDual LiftR.{u} LiftB.{v}
+private abbrev q62.{u,v} := StrongDual q60.{u} q61.{v}
 
-local instance liftedDualNormed : NormedAddCommGroup LiftD.{u,v} :=
-  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := LiftR) (𝕜₂ := LiftR)
-    (E := LiftB) (F := LiftR)
+local instance liftedDualNormed : NormedAddCommGroup q62.{u,v} :=
+  ContinuousLinearMap.toNormedAddCommGroup (𝕜 := q60) (𝕜₂ := q60)
+    (E := q61) (F := q60)
 
-local instance liftedDualSpace : NormedSpace LiftR.{u} LiftD.{u,v} :=
-  ContinuousLinearMap.toNormedSpace (𝕜 := LiftR) (𝕜₂ := LiftR)
-    (E := LiftB) (F := LiftR)
+local instance liftedDualSpace : NormedSpace q60.{u} q62.{u,v} :=
+  ContinuousLinearMap.toNormedSpace (𝕜 := q60) (𝕜₂ := q60)
+    (E := q61) (F := q60)
 
-local instance liftedBidualNorm : Norm (StrongDual LiftR.{u} LiftD.{u,v}) :=
-  ContinuousLinearMap.hasOpNorm (𝕜 := LiftR) (𝕜₂ := LiftR) (E := LiftD) (F := LiftR)
+local instance liftedBidualNorm : Norm (StrongDual q60.{u} q62.{u,v}) :=
+  ContinuousLinearMap.hasOpNorm (𝕜 := q60) (𝕜₂ := q60) (E := q62) (F := q60)
 
-private def dualUp.{u,v} (f : D) : LiftD.{u,v} :=
+private def q63.{u,v} (f : q1) : q62.{u,v} :=
   LinearMap.mkContinuous
     { toFun := fun x => ⟨f x.down⟩
       map_add' := fun x y => ULift.down_injective (map_add f x.down y.down)
       map_smul' := fun c x => ULift.down_injective (map_smul f c.down x.down) }
     ‖f‖ (fun x => f.le_opNorm x.down)
 
-private def dualDown.{u,v} (f : LiftD.{u,v}) : D :=
+private def q64.{u,v} (f : q62.{u,v}) : q1 :=
   LinearMap.mkContinuous
     { toFun := fun x => (f ⟨x⟩).down
       map_add' := fun x y => congrArg ULift.down (map_add f ⟨x⟩ ⟨y⟩)
       map_smul' := fun c x => congrArg ULift.down (map_smul f ⟨c⟩ ⟨x⟩) }
     ‖f‖ (fun x => f.le_opNorm ⟨x⟩)
 
-private theorem norm_dualUp.{u,v} (f : D) : ‖dualUp.{u,v} f‖ ≤ ‖f‖ :=
+private theorem q65.{u,v} (f : q1) : ‖q63.{u,v} f‖ ≤ ‖f‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun x => f.le_opNorm x.down
 
-private theorem norm_dualDown.{u,v} (f : LiftD.{u,v}) : ‖dualDown f‖ ≤ ‖f‖ :=
+private theorem q66.{u,v} (f : q62.{u,v}) : ‖q64 f‖ ≤ ‖f‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun x => f.le_opNorm ⟨x⟩
 
-private theorem dualUp_down.{u,v} (f : LiftD.{u,v}) : dualUp (dualDown f) = f := by
+private theorem q67.{u,v} (f : q62.{u,v}) : q63 (q64 f) = f := by
   ext x
   rfl
 
-private theorem dualDown_up.{u,v} (f : D) : dualDown (dualUp.{u,v} f) = f := by
+private theorem q68.{u,v} (f : q1) : q64 (q63.{u,v} f) = f := by
   ext x
   rfl
 
-private def bidualUp.{u,v} (Φ : StrongDual ℝ D) : StrongDual LiftR.{u} LiftD.{u,v} :=
+private def q69.{u,v} (Φ : StrongDual ℝ q1) : StrongDual q60.{u} q62.{u,v} :=
   LinearMap.mkContinuous
-    { toFun := fun f => ⟨Φ (dualDown f)⟩
+    { toFun := fun f => ⟨Φ (q64 f)⟩
       map_add' := fun f g => by
         apply ULift.down_injective
-        change Φ (dualDown (f + g)) = Φ (dualDown f) + Φ (dualDown g)
+        change Φ (q64 (f + g)) = Φ (q64 f) + Φ (q64 g)
         rw [← map_add]
         congr 1
       map_smul' := fun c f => by
         apply ULift.down_injective
-        change Φ (dualDown (c • f)) = c.down • Φ (dualDown f)
+        change Φ (q64 (c • f)) = c.down • Φ (q64 f)
         rw [← map_smul]
         congr 1 }
-    ‖Φ‖ (fun f => (Φ.le_opNorm (dualDown f)).trans
-      (mul_le_mul_of_nonneg_left (norm_dualDown f) (norm_nonneg Φ)))
+    ‖Φ‖ (fun f => (Φ.le_opNorm (q64 f)).trans
+      (mul_le_mul_of_nonneg_left (q66 f) (norm_nonneg Φ)))
 
-private def bidualDown.{u,v} (Φ : StrongDual LiftR.{u} LiftD.{u,v}) : StrongDual ℝ D :=
+private def q70.{u,v} (Φ : StrongDual q60.{u} q62.{u,v}) : StrongDual ℝ q1 :=
   LinearMap.mkContinuous
-    { toFun := fun f => (Φ (dualUp.{u,v} f)).down
+    { toFun := fun f => (Φ (q63.{u,v} f)).down
       map_add' := fun f g => by
-        change (Φ (dualUp (f + g))).down = (Φ (dualUp f)).down + (Φ (dualUp g)).down
-        have he : dualUp.{u,v} (f + g) = dualUp f + dualUp g := by ext x; rfl
+        change (Φ (q63 (f + g))).down = (Φ (q63 f)).down + (Φ (q63 g)).down
+        have he : q63.{u,v} (f + g) = q63 f + q63 g := by ext x; rfl
         rw [he, map_add]
         rfl
       map_smul' := fun c f => by
-        change (Φ (dualUp (c • f))).down = c • (Φ (dualUp f)).down
-        have he : dualUp.{u,v} (c • f) = (⟨c⟩ : LiftR.{u}) • dualUp f := by ext x; rfl
+        change (Φ (q63 (c • f))).down = c • (Φ (q63 f)).down
+        have he : q63.{u,v} (c • f) = (⟨c⟩ : q60.{u}) • q63 f := by ext x; rfl
         rw [he, map_smul]
         rfl }
-    ‖Φ‖ (fun f => (Φ.le_opNorm (dualUp.{u,v} f)).trans
-      (mul_le_mul_of_nonneg_left (norm_dualUp f) (norm_nonneg Φ)))
+    ‖Φ‖ (fun f => (Φ.le_opNorm (q63.{u,v} f)).trans
+      (mul_le_mul_of_nonneg_left (q65 f) (norm_nonneg Φ)))
 
-private theorem lifted_ws.{u,v} : OMA.S_mo_425811.HasWS LiftR.{u} LiftB.{v} := by
-  apply (ws_iff LiftR LiftB).2
+private theorem q71.{u,v} : OMA.S_mo_425811.HasWS q60.{u} q61.{v} := by
+  apply (q52 q60 q61).2
   intro f g
   constructor
   · intro h x
-    exact h (NormedSpace.inclusionInDoubleDual LiftR LiftB x)
+    exact h (NormedSpace.inclusionInDoubleDual q60 q61 x)
   · intro h Φ
-    have hd (x : B) : Tendsto (fun n => dualDown (f n) x) atTop (𝓝 (dualDown g x)) :=
+    have hd (x : q0) : Tendsto (fun n => q64 (f n) x) atTop (𝓝 (q64 g x)) :=
       continuous_uliftDown.continuousAt.tendsto.comp (h ⟨x⟩)
-    have hΦ := ((ws_iff ℝ B).1 ws _ _).2 hd (bidualDown Φ)
-    have he (a : LiftD.{u,v}) : ULift.up (bidualDown Φ (dualDown a)) = Φ a := by
-      change ULift.up ((Φ (dualUp (dualDown a))).down) = Φ a
-      rw [dualUp_down]
-    have hh : Tendsto (fun n => ULift.up (bidualDown Φ (dualDown (f n)))) atTop
-        (𝓝 (ULift.up (bidualDown Φ (dualDown g)))) :=
+    have hΦ := ((q52 ℝ q0).1 q53 _ _).2 hd (q70 Φ)
+    have he (a : q62.{u,v}) : ULift.up (q70 Φ (q64 a)) = Φ a := by
+      change ULift.up ((Φ (q63 (q64 a))).down) = Φ a
+      rw [q67]
+    have hh : Tendsto (fun n => ULift.up (q70 Φ (q64 (f n)))) atTop
+        (𝓝 (ULift.up (q70 Φ (q64 g)))) :=
       continuous_uliftUp.continuousAt.tendsto.comp hΦ
     rw [he g] at hh
     exact hh.congr' (Eventually.of_forall fun n => he (f n))
 
-private theorem lifted_nonseparable.{v} : ¬ TopologicalSpace.SeparableSpace LiftB.{v} := by
+private theorem q72.{v} : ¬ TopologicalSpace.SeparableSpace q61.{v} := by
   intro h
-  apply notSeparable
-  have hs : Surjective (ULift.down : LiftB.{v} → B) := fun x => ⟨⟨x⟩, rfl⟩
+  apply q55
+  have hs : Surjective (ULift.down : q61.{v} → q0) := fun x => ⟨⟨x⟩, rfl⟩
   exact hs.denseRange.separableSpace continuous_uliftDown
 
-private theorem lifted_nonreflexive.{u,v} :
-    ¬ Surjective (NormedSpace.inclusionInDoubleDual LiftR.{u} LiftB.{v}) := by
+private theorem q73.{u,v} :
+    ¬ Surjective (NormedSpace.inclusionInDoubleDual q60.{u} q61.{v}) := by
   intro h
-  apply notReflexive
+  apply q59
   intro Φ
-  obtain ⟨x, hx⟩ := h (bidualUp.{u,v} Φ)
+  obtain ⟨x, hx⟩ := h (q69.{u,v} Φ)
   refine ⟨x.down, ?_⟩
   ext f
-  have he := congrArg (fun g : StrongDual LiftR.{u} LiftD.{u,v} => (g (dualUp f)).down) hx
-  change f x.down = Φ (dualDown (dualUp.{u,v} f)) at he
-  simpa only [NormedSpace.dual_def, dualDown_up] using he
+  have he := congrArg (fun g : StrongDual q60.{u} q62.{u,v} => (g (q63 f)).down) hx
+  change f x.down = Φ (q64 (q63.{u,v} f)) at he
+  simpa only [NormedSpace.dual_def, q68] using he
 
 end
 
@@ -1243,4 +1243,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_425811.main) := by
   intro h
   letI := liftRCLike
   letI := liftNormedSpace
-  exact lifted_nonreflexive (h LiftR LiftB lifted_nonseparable lifted_ws)
+  exact q73 (h q60 q61 q72 q71)

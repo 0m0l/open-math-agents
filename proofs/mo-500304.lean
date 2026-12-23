@@ -2,13 +2,6 @@ import OMAStatements.S_mo_500304
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Module
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 Use the Klein metric on a coordinate disk of radius one half. Both nets consist of the
@@ -83,28 +76,26 @@ private lemma klein_deriv (x h u v : E) (hd : denominator x ≠ 0) :
 
 private lemma klein_riemannian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
     IsRiemannianOn (kleinMetric (E := E)) kleinConnection (Metric.ball (0 : E) 1) := by
-  have hinner {f h : E × E × E → E} (hf : ContDiff ℝ ∞ f)
-      (hh : ContDiff ℝ ∞ h) (z : E × E × E) :
-      ContDiffAt ℝ ∞ (fun x => ⟪f x, h x⟫) z :=
-    (hf.inner ℝ hh).contDiffAt
+  have hinner (f g : E × E × E → E) (hf : ContDiff ℝ ∞ f)
+      (hg : ContDiff ℝ ∞ g) (z : E × E × E) :
+      ContDiffAt ℝ ∞ (fun x => ⟪f x, g x⟫) z :=
+    (hf.inner ℝ hg).contDiffAt
   constructor
   · intro z hz
-    have hz' : ‖z.1‖ < 1 := by simpa using hz
-    have hd : denominator z.1 ≠ 0 := (denominator_pos _ hz').ne'
+    have hd : denominator z.1 ≠ 0 := (denominator_pos _ (by simpa using hz)).ne'
     apply ContDiffAt.contDiffWithinAt
-    have hxx := hinner (f := Prod.fst) (h := Prod.fst) (by fun_prop) (by fun_prop) z
-    have hxu := hinner (f := Prod.fst) (h := fun x => x.2.1) (by fun_prop) (by fun_prop) z
-    have hxv := hinner (f := Prod.fst) (h := fun x => x.2.2) (by fun_prop) (by fun_prop) z
-    have huv := hinner (f := fun x => x.2.1) (h := fun x => x.2.2) (by fun_prop) (by fun_prop) z
+    have hxx := hinner (·.1) (·.1) (by fun_prop) (by fun_prop) z
+    have hxu := hinner (·.1) (·.2.1) (by fun_prop) (by fun_prop) z
+    have hxv := hinner (·.1) (·.2.2) (by fun_prop) (by fun_prop) z
+    have huv := hinner (·.2.1) (·.2.2) (by fun_prop) (by fun_prop) z
     unfold kleinMetric slopeForm denominator at *
     fun_prop
   · intro z hz
-    have hz' : ‖z.1‖ < 1 := by simpa using hz
-    have hd : denominator z.1 ≠ 0 := (denominator_pos _ hz').ne'
+    have hd : denominator z.1 ≠ 0 := (denominator_pos _ (by simpa using hz)).ne'
     apply ContDiffAt.contDiffWithinAt
-    have hxx := hinner (f := Prod.fst) (h := Prod.fst) (by fun_prop) (by fun_prop) z
-    have hxu := hinner (f := Prod.fst) (h := fun x => x.2.1) (by fun_prop) (by fun_prop) z
-    have hxv := hinner (f := Prod.fst) (h := fun x => x.2.2) (by fun_prop) (by fun_prop) z
+    have hxx := hinner (·.1) (·.1) (by fun_prop) (by fun_prop) z
+    have hxu := hinner (·.1) (·.2.1) (by fun_prop) (by fun_prop) z
+    have hxv := hinner (·.1) (·.2.2) (by fun_prop) (by fun_prop) z
     unfold kleinConnection slopeForm denominator at *
     fun_prop
   · intro x _
@@ -202,7 +193,6 @@ private lemma klein_strictlyConvex (r : ℝ) :
     have hl : ∀ᶠ t in 𝓝[>] (0 : ℝ), t < min δ ε :=
       nhdsWithin_le_nhds (Iio_mem_nhds (lt_min hδ hε))
     filter_upwards [hl, self_mem_nhdsWithin] with t ht ht₀
-    have ht₀ : 0 < t := ht₀
     have htδ := ht.trans_le (min_le_left _ _)
     have htε := ht.trans_le (min_le_right _ _)
     have hd' : ∀ s ∈ Icc (0 : ℝ) t, DifferentiableAt ℝ f s :=
@@ -221,9 +211,7 @@ private lemma klein_strictlyConvex (r : ℝ) :
       exact mul_neg_of_pos_of_neg (by norm_num) (lt_of_le_of_ne hinward htan)
     have H := eventually_nhdsWithin_sign_eq_of_deriv_neg hq (by simp [q])
     filter_upwards [nhdsWithin_le_nhds H, self_mem_nhdsWithin] with t ht ht₀
-    have ht₀ : 0 < t := ht₀
-    have hneg : q t < 0 := sign_eq_neg_one_iff.mp (ht.trans (sign_neg (sub_neg.mpr ht₀)))
-    exact (sub_neg.mp hneg).ne
+    exact (sub_neg.mp (sign_eq_neg_one_iff.mp (ht.trans (sign_neg (sub_neg.mpr ht₀))))).ne
 
 end Klein
 
@@ -287,9 +275,6 @@ private lemma chord_endpoints_of_same_trace {x y u v : E} {a b : ℝ}
       (t-s) • (v-u) by module, norm_smul, Real.norm_eq_abs]
   have H (l k : ℝ) (hl : l ∈ Icc (0 : ℝ) 1) (hk : k ∈ Icc (0 : ℝ) 1) :
       |k-l| ≤ 1 := abs_le.mpr ⟨by linarith [hl.2, hk.1], by linarith [hl.1, hk.2]⟩
-  have hvx' : ‖v-u‖ ≤ ‖y-x‖ := by
-    rw [hvx]
-    exact mul_le_of_le_one_left (norm_nonneg _) (H _ _ hs' ht')
   have hp : 0 < ‖v-u‖ := by
     by_contra! he
     have h0 : ‖v-u‖ = 0 := le_antisymm he (norm_nonneg _)
@@ -297,7 +282,8 @@ private lemma chord_endpoints_of_same_trace {x y u v : E} {a b : ℝ}
     exact hxy hxy'.symm
   have hone : |t-s| = 1 := by
     refine le_antisymm (H _ _ hs ht) ?_
-    exact (le_mul_iff_one_le_left hp).mp (hxy' ▸ hvx')
+    exact (le_mul_iff_one_le_left hp).mp (hxy' ▸ by
+      rw [hvx]; exact mul_le_of_le_one_left (norm_nonneg _) (H _ _ hs' ht'))
   rcases le_total s t with hst | hts
   · rw [abs_of_nonneg (sub_nonneg.mpr hst)] at hone
     have hsz : s = 0 := by linarith [hs.1, ht.2]
@@ -417,7 +403,7 @@ private lemma integral_eq_increment {f F : ℝ → ℝ}
         (fun z hz => (hd z (Ioo_subset_Icc_self hz)).differentiableAt.differentiableWithinAt)
       rw [(hd t (Ioo_subset_Icc_self ht)).deriv, sub_zero, div_one] at hm
       change 0 = (P 1 - F 1) - (P 0 - F 0) at hm
-      exact Set.mem_singleton_iff.mpr (by linarith only [hm])
+      exact Set.mem_singleton_iff.mpr (by linarith [hm])
     · rintro (rfl : a = F 1 - F 0)
       exact ⟨F, hf, rfl⟩
   rw [integralOnUnitInterval, hset, csSup_singleton]
@@ -434,8 +420,8 @@ private lemma primitive_neg (b t : ℝ) : primitive b (-t) = -primitive b t := b
 
 private lemma primitive_deriv (b t : ℝ) (hb : b ≠ 0) (h : |b*t| < 1) :
     HasDerivAt (primitive b) ((1/5) / (1-(b*t)^2)) t := by
-  have hp : 0 < 1+b*t := by linarith only [(abs_lt.mp h).1]
-  have hm : 0 < 1-b*t := by linarith only [(abs_lt.mp h).2]
+  have hp : 0 < 1+b*t := by linarith [(abs_lt.mp h).1]
+  have hm : 0 < 1-b*t := by linarith [(abs_lt.mp h).2]
   have hplus : HasDerivAt (fun x : ℝ => 1+b*x) b t := by
     simpa using ((hasDerivAt_id t).const_mul b).const_add 1
   have hminus : HasDerivAt (fun x : ℝ => 1-b*x) (-b) t := by
@@ -493,7 +479,7 @@ private lemma square_length (u v : E) (hu : ⟪u,u⟫ = 1) (hv : ⟪v,v⟫ = 1) 
   let F : ℝ → ℝ := fun t => (5/7 : ℝ) * primitive (1/7) (2*t-1)
   have hF (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       HasDerivAt F (speed kleinMetric (side u v).path t) t := by
-    have hs : 2*t-1 ∈ Icc (-1 : ℝ) 1 := ⟨by linarith only [ht.1], by linarith only [ht.2]⟩
+    have hs : 2*t-1 ∈ Icc (-1 : ℝ) 1 := ⟨by linarith [ht.1], by linarith [ht.2]⟩
     have hlin : HasDerivAt (fun x : ℝ => 2*x-1) 2 t := by
       simpa using ((hasDerivAt_id t).const_mul 2).sub_const 1
     have h := ((square_primitive_deriv (2*t-1) hs).comp t hlin).const_mul (5/7)
@@ -533,7 +519,7 @@ private lemma square_shorter : primitive (1/7) 1 < primitive (1/5) 1 := by
   have hz : t^2 ≤ 1 := by nlinarith only [mul_nonneg ht.1.le (sub_nonneg.mpr ht.2.le)]
   have hlt : squareIntegrand t < radialIntegrand t := by
     unfold squareIntegrand radialIntegrand
-    apply (div_lt_div_iff₀ (by nlinarith only [hz]) (by nlinarith only [hz])).mpr
+    apply (div_lt_div_iff₀ (by nlinarith [hz]) (by nlinarith [hz])).mpr
     nlinarith only [sq_pos_of_pos ht.1]
   have hd0 : d 0 = 0 := by simp [d, primitive_zero]
   rw [hd0, sub_zero] at hm
@@ -551,41 +537,33 @@ private abbrev Plane := Coordinates 2
 
 private def vec (x y : ℝ) : Plane := WithLp.toLp 2 ![x, y]
 
-@[simp] private lemma vec_zero : vec 0 0 = 0 := by
-  apply WithLp.ofLp_injective
-  funext i
-  fin_cases i <;> rfl
+@[simp] private lemma vec_zero : vec 0 0 = 0 := by simp [vec]
 
 @[simp] private lemma vec_add (x y s t : ℝ) : vec x y + vec s t = vec (x+s) (y+t) := by
-  apply WithLp.ofLp_injective
+  rw [WithLp.ext_iff]
   funext i
   fin_cases i <;> rfl
 
 @[simp] private lemma vec_sub (x y s t : ℝ) : vec x y - vec s t = vec (x-s) (y-t) := by
-  apply WithLp.ofLp_injective
+  rw [WithLp.ext_iff]
   funext i
   fin_cases i <;> rfl
 
 @[simp] private lemma vec_neg (x y : ℝ) : -vec x y = vec (-x) (-y) := by
-  apply WithLp.ofLp_injective
+  rw [WithLp.ext_iff]
   funext i
   fin_cases i <;> rfl
 
 @[simp] private lemma vec_smul (c x y : ℝ) : c • vec x y = vec (c*x) (c*y) := by
-  apply WithLp.ofLp_injective
+  rw [WithLp.ext_iff]
   funext i
   fin_cases i <;> rfl
 
 @[simp] private lemma vec_eq_iff (x y s t : ℝ) : vec x y = vec s t ↔ x = s ∧ y = t := by
-  constructor
-  · intro h
-    exact ⟨congrArg (fun p : Plane => p 0) h, congrArg (fun p : Plane => p 1) h⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
+  simp [vec]
 
 @[simp] private lemma vec_eq_zero (x y : ℝ) : vec x y = 0 ↔ x = 0 ∧ y = 0 := by
-  have h := vec_eq_iff x y 0 0
-  rwa [vec_zero] at h
+  simp [vec]
 
 @[simp] private lemma zero_eq_vec (x y : ℝ) : 0 = vec x y ↔ x = 0 ∧ y = 0 := by
   rw [eq_comm, vec_eq_zero]
@@ -634,32 +612,21 @@ private lemma chord_trace_ne {x y u v : Plane} {a b : ℝ} (hxy : x ≠ y)
     (chord x y a).trace ≠ (chord u v b).trace :=
   fun eq => h (chord_endpoints_of_same_trace hxy eq)
 
-private lemma star_pairwise :
-    starNet.edges.Pairwise (fun e f => e.trace ≠ f.trace) := by
-  simp only [starNet, spokes, innerSpokes, List.cons_append, List.nil_append, List.pairwise_cons,
-    List.forall_mem_cons]
-  repeat' constructor
-  all_goals
-    first
-    | exact List.forall_mem_nil _
-    | apply chord_trace_ne <;> norm_num [ray, east, west, north, south]
-
-private lemma square_pairwise :
+private lemma pairwise_both :
+    starNet.edges.Pairwise (fun e f => e.trace ≠ f.trace) ∧
     squareNet.edges.Pairwise (fun e f => e.trace ≠ f.trace) := by
-  simp only [squareNet, spokes, square, List.cons_append, List.nil_append, List.pairwise_cons,
-    List.forall_mem_cons]
-  repeat' constructor
-  all_goals
-    first
+  constructor <;>
+    simp only [starNet, squareNet, spokes, innerSpokes, square, List.cons_append,
+      List.nil_append, List.pairwise_cons, List.forall_mem_cons] <;>
+    repeat' constructor
+  all_goals first
     | exact List.forall_mem_nil _
     | apply chord_trace_ne <;> norm_num [ray, side, east, west, north, south]
 
 private lemma vertex_ball (x : Plane) (hx : x ∈ points (1/5) ∪ points (1/2)) :
     ‖x‖ ≤ (1/2 : ℝ) := by
-  rcases Finset.mem_union.mp hx with hx | hx
-  · rw [norm_points _ (by norm_num) hx]
-    norm_num
-  · rw [norm_points _ (by norm_num) hx]
+  rcases Finset.mem_union.mp hx with hx | hx <;>
+    rw [norm_points _ (by norm_num) hx] <;> norm_num
 
 private lemma edge_spec {V : Finset Plane} {x y : Plane} {w : ℝ} (r : ℝ)
     (hV : ∀ z ∈ V, ‖z‖ ≤ r) (hw : 0 < w) (hxy : x ≠ y) (hx : x ∈ V) (hy : y ∈ V) :
@@ -668,8 +635,7 @@ private lemma edge_spec {V : Finset Plane} {x y : Plane} {w : ℝ} (r : ℝ)
     (chord x y w).trace ⊆ Metric.closedBall 0 r ∧
     IsGeodesicOn kleinConnection (chord x y w).path (Icc 0 1) := by
   simpa only [chord_source, chord_target, chord_weight] using
-    And.intro hw ⟨hxy, hx, hy, chord_inside x y w r (hV x hx) (hV y hy),
-      chord_valid x y w hxy⟩
+    ⟨hw, hxy, hx, hy, chord_inside x y w r (hV x hx) (hV y hy), chord_valid x y w hxy⟩
 
 private lemma outer_force (u : Plane) (hu : ⟪u,u⟫ = 1) (x : Plane) :
     (ray (1/5) (1/2) u).force kleinMetric x =
@@ -690,12 +656,11 @@ private lemma inner_force (u : Plane) (hu : ⟪u,u⟫ = 1) (x : Plane) :
     simpa only [hx, if_true, if_false, zero_smul, one_smul] using h
 
 private lemma star_isNet : starNet.IsNet kleinMetric kleinConnection (1/2) := by
-  have hV : ∀ x ∈ starNet.vertices, ‖x‖ ≤ (1/2 : ℝ) := by
-    intro x hx
+  have hV : ∀ x ∈ starNet.vertices, ‖x‖ ≤ (1/2 : ℝ) := fun x hx => by
     rcases Finset.mem_insert.mp hx with rfl | hx
     · norm_num
     · exact vertex_ball x hx
-  refine ⟨hV, star_pairwise, ?_, ?_⟩
+  refine ⟨hV, pairwise_both.1, ?_, ?_⟩
   · intro e he
     simp only [starNet, spokes, innerSpokes, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false] at he
@@ -704,21 +669,16 @@ private lemma star_isNet : starNet.IsNet kleinMetric kleinConnection (1/2) := by
       norm_num [ray, east, west, north, south, starNet, points]
   · intro x hx hr
     rcases Finset.mem_insert.mp hx with rfl | hx
-    · simp (disch := norm_num [east, west, north, south]) only [starNet, spokes, innerSpokes, List.cons_append, List.nil_append, List.map_cons,
-        List.map_nil, List.sum_cons, List.sum_nil, outer_force, inner_force]
-      norm_num [east, west, north, south]
+    · norm_num [starNet, spokes, innerSpokes, outer_force, inner_force, east, west, north, south]
     · rcases Finset.mem_union.mp hx with hx | hx
       · simp only [points, Finset.mem_insert, Finset.mem_singleton] at hx
         rcases hx with rfl | rfl | rfl | rfl <;>
-          simp (disch := norm_num [east, west, north, south]) only [starNet, spokes, innerSpokes,
-            List.cons_append, List.nil_append, List.map_cons, List.map_nil, List.sum_cons,
-            List.sum_nil, outer_force, inner_force] <;>
-          norm_num [east, west, north, south]
+          norm_num [starNet, spokes, innerSpokes, outer_force, inner_force, east, west, north, south]
       · rw [norm_points _ (by norm_num) hx] at hr
         exact (lt_irrefl _ hr).elim
 
 private lemma square_isNet : squareNet.IsNet kleinMetric kleinConnection (1/2) := by
-  refine ⟨vertex_ball, square_pairwise, ?_, ?_⟩
+  refine ⟨vertex_ball, pairwise_both.2, ?_, ?_⟩
   · intro e he
     simp only [squareNet, spokes, square, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false] at he
@@ -729,10 +689,7 @@ private lemma square_isNet : squareNet.IsNet kleinMetric kleinConnection (1/2) :
     rcases Finset.mem_union.mp hx with hx | hx
     · simp only [points, Finset.mem_insert, Finset.mem_singleton] at hx
       rcases hx with rfl | rfl | rfl | rfl <;>
-        simp (disch := norm_num [east, west, north, south]) only [squareNet, spokes, square,
-          List.cons_append, List.nil_append, List.map_cons, List.map_nil, List.sum_cons,
-          List.sum_nil, outer_force, side_force] <;>
-        norm_num [east, west, north, south]
+        norm_num [squareNet, spokes, square, outer_force, side_force, east, west, north, south]
     · rw [norm_points _ (by norm_num) hx] at hr
       exact (lt_irrefl _ hr).elim
 
@@ -750,9 +707,7 @@ private lemma same_boundary : starNet.AgreeNearBoundary squareNet (1/2) := by
   intro x hx
   let U : Set Plane := {y | (1/5 : ℝ) < ‖y‖}
   refine ⟨U, isOpen_lt continuous_const continuous_norm, ?_, ?_, ?_⟩
-  · change (1/5 : ℝ) < ‖x‖
-    rw [hx]
-    norm_num
+  · norm_num [U, hx]
   · ext y
     change (y ∈ insert 0 (points (1/5) ∪ points (1/2)) ∧ (1/5 : ℝ) < ‖y‖) ↔
       (y ∈ points (1/5) ∪ points (1/2) ∧ (1/5 : ℝ) < ‖y‖)
@@ -773,8 +728,7 @@ private lemma same_boundary : starNet.AgreeNearBoundary squareNet (1/2) := by
       rintro ⟨y, hye, hyU⟩
       have hy : ‖y‖ ≤ (1/5 : ℝ) := by simpa using h e he hye
       exact (not_lt_of_ge hy) hyU
-    unfold Graph.restrictEdges
-    simp only [starNet, squareNet, List.map_append, List.filter_append]
+    simp only [Graph.restrictEdges, starNet, squareNet, List.map_append, List.filter_append]
     rw [clip_empty innerSpokes (fun e he => interior_edges_inside e (Or.inl he)),
         clip_empty square (fun e he => interior_edges_inside e (Or.inr he))]
 
@@ -795,8 +749,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_500304.main) := by
   intro h
   have hsub : Metric.closedBall (0 : Coordinates 2) (1/2) ⊆ Metric.ball 0 1 := by
     intro x hx
-    have hx' : ‖x‖ ≤ (1/2 : ℝ) := by simpa using hx
-    simpa using hx'.trans_lt (show (1/2 : ℝ) < 1 by norm_num)
+    simpa using (show ‖x‖ ≤ (1/2 : ℝ) by simpa using hx).trans_lt (by norm_num)
   exact (not_le_of_gt square_net_shorter)
     (h 2 (1/2) (by norm_num) _ Metric.isOpen_ball hsub kleinMetric kleinConnection
       (klein_riemannian _) (klein_nonpositive _ (by norm_num)) (klein_strictlyConvex _)

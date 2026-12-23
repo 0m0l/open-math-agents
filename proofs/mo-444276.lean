@@ -1,183 +1,161 @@
 import OMAStatements.S_mo_444276
-open Filter Set
+
+open OMA.S_mo_444276
+open Set Filter
 open scoped Topology
 
-namespace OMA.S_mo_444276
+namespace OMA.P_mo_444276
 
 variable {X : Type*} [TopologicalSpace X]
 
-private theorem bounded_at_of_sections [FirstCountableTopology X]
-    {V W : Set X} {S : OpenFamily X} (hW : IsOpen W) (hWV : W ⊆ V)
-    (pseudo : PseudoOn V S) (x : X) (hxW : x ∈ W)
-    (pick : ∀ (y : W) k, y.val ∈ S k → ∃ f : LocallyConstant W ℕ,
-      (∀ z : W, z.val ∈ S (f z)) ∧ f y = k) :
+lemma witness {S : OpenFamily X} {x : X}
+    (h : ¬ ∃ B : ℕ, ∀ᶠ y in 𝓝 x, ∀ k, y ∈ S k → k ≤ B)
+    {U : Set X} (hU : U ∈ 𝓝 x) (n : ℕ) :
+    ∃ y ∈ U, ∃ k, y ∈ S k ∧ n < k := by
+  by_contra! hn
+  apply h
+  exact ⟨n, mem_of_superset hU fun y hy k hk => hn y hy k hk⟩
+
+lemma bd_first [FirstCountableTopology X] {V : Set X} {S : OpenFamily X}
+    (hps : PseudoOn V S) {x : X} {W : Set X} (ho : IsOpen W)
+    (hw : W ⊆ V) (hx : x ∈ W)
+    (hs : ∀ y ∈ W, ∀ k, y ∈ S k →
+      ∃ f : LocallyConstant W ℕ, (∀ z : W, z.val ∈ S (f z)) ∧
+        ∃ hy : y ∈ W, f ⟨y, hy⟩ = k) :
     ∃ B : ℕ, ∀ᶠ y in 𝓝 x, ∀ k, y ∈ S k → k ≤ B := by
   classical
-  by_contra noBound
-  obtain ⟨U, basis⟩ := (𝓝 x).exists_antitone_basis
-  have witness (n : ℕ) : ∃ y : W, y.val ∈ U n ∧ ∃ k, y.val ∈ S k ∧ n < k := by
-    by_contra h
-    refine noBound ⟨n, Filter.mem_of_superset (inter_mem (hW.mem_nhds hxW) (basis.mem n)) ?_⟩
-    intro y hy k hk
-    exact Nat.le_of_not_gt fun hnk => h ⟨⟨y, hy.1⟩, hy.2, k, hk, hnk⟩
-  choose y hy k hk hlarge using witness
-  choose f hf hvalue using fun n => pick (y n) (k n) (hk n)
-  obtain ⟨N, hN⟩ := pseudo W hW hWV f hf ⟨x, hxW⟩ 1 Nat.one_pos
-  obtain ⟨j, _, hj⟩ := basis.1.mem_iff.mp hN
-  let n := max j N
-  have hbad := hj (basis.antitone (le_max_left j N) (hy n)) (y n).property n (le_max_right j N)
-  rw [one_mul, hvalue n] at hbad
-  exact (not_lt_of_ge hbad) (hlarge n)
+  by_contra h
+  obtain ⟨U, _, hb⟩ := (nhds_basis_opens x).exists_antitone_subbasis
+  have H (n : ℕ) : ∃ y : W, y.val ∈ U n ∧
+      ∃ f : LocallyConstant W ℕ, (∀ z : W, z.val ∈ S (f z)) ∧ n < f y := by
+    obtain ⟨y, hy, k, hk, hn⟩ := witness h (inter_mem (hb.mem n) (ho.mem_nhds hx)) n
+    obtain ⟨f, hf, hy', he⟩ := hs y hy.2 k hk
+    exact ⟨⟨y, hy'⟩, hy.1, f, hf, he ▸ hn⟩
+  choose y hy f hf hlt using H
+  obtain ⟨N, hN⟩ := hps W ho hw f hf ⟨x, hx⟩ 1 (by decide)
+  obtain ⟨m, hm⟩ := hb.mem_iff.mp hN
+  let n := max m N
+  have Hn := hm (hb.antitone (le_max_left m N) (hy n)) (y n).property n (le_max_right m N)
+  simp at Hn
+  exact (not_lt_of_ge Hn) (hlt n)
 
-theorem bdn_firstCountable [FirstCountableTopology X] : BDN X := by
-  intro V _ S _ _ enumerable pseudo x hx
-  obtain ⟨W, hW, hWV, hxW, e, he⟩ := enumerable x hx
-  apply bounded_at_of_sections hW hWV pseudo x hxW
-  intro y k hy
-  obtain ⟨n, hn⟩ := (he y k).mp hy
-  exact ⟨e n, fun z => (he z _).mpr ⟨n, rfl⟩, hn⟩
+lemma connected_eq {W C : Set X} (hC : IsConnected C) (hCW : C ⊆ W)
+    (f : LocallyConstant W ℕ) {x y : X} (hx : x ∈ C) (hy : y ∈ C) :
+    f ⟨x, hCW hx⟩ = f ⟨y, hCW hy⟩ := by
+  letI : PreconnectedSpace C := isPreconnected_iff_preconnectedSpace.mp hC.isPreconnected
+  let g : C(C, W) := ⟨fun z => ⟨z.val, hCW z.property⟩,
+    continuous_subtype_val.subtype_mk _⟩
+  exact (LocallyConstant.comap g f).apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
-theorem bd_firstCountable_clopen [FirstCountableTopology X]
-    (hclopen : HasClopenBasis X) : BD X := by
+lemma bd_local [LocallyConnectedSpace X] : BDN X := by
   classical
-  intro V hV S hS inhabited pseudo x hx
-  obtain ⟨a, ha⟩ := inhabited x hx
-  let W := V ∩ S a
-  have hW : IsOpen W := hV.inter (hS a)
-  apply bounded_at_of_sections hW inter_subset_left pseudo x ⟨hx, ha⟩
-  intro y k hy
-  obtain ⟨C, hC, hyC, hCS⟩ := hclopen y.val (S k) ((hS k).mem_nhds hy)
-  have hCW : IsClopen (Subtype.val ⁻¹' C : Set W) := hC.preimage continuous_subtype_val
-  let b : W → ℕ := fun z => if z.val ∈ C then k else a
-  have hbc : IsLocallyConstant b := by
-    apply (IsLocallyConstant.iff_eventually_eq b).2
-    intro z
-    by_cases hz : z.val ∈ C
-    · filter_upwards [hCW.2.mem_nhds (show z ∈ Subtype.val ⁻¹' C from hz)] with w hw
-      exact (if_pos (show w.val ∈ C from hw)).trans (if_pos hz).symm
-    · filter_upwards [hCW.1.isOpen_compl.mem_nhds
-        (show z ∈ (Subtype.val ⁻¹' C : Set W)ᶜ from hz)] with w hw
-      exact (if_neg (show w.val ∉ C from hw)).trans (if_neg hz).symm
-  refine ⟨⟨b, hbc⟩, ?_, if_pos hyC⟩
-  intro z
-  change z.val ∈ S (if z.val ∈ C then k else a)
-  split
-  · exact hCS ‹z.val ∈ C›
-  · exact z.property.2
+  intro V hV S hS hi he hp x hx
+  obtain ⟨W, ho, hw, hxW, e, hr⟩ := he x hx
+  obtain ⟨C, ⟨hc, hxC, hconn⟩, hCW⟩ :=
+    (LocallyConnectedSpace.open_connected_basis x).mem_iff.mp (ho.mem_nhds hxW)
+  by_contra h
+  have H (n : ℕ) : ∃ i, n < e i ⟨x, hxW⟩ := by
+    obtain ⟨y, hy, k, hk, hn⟩ := witness h (hc.mem_nhds hxC) n
+    obtain ⟨i, hi⟩ := (hr ⟨y, hCW hy⟩ k).mp hk
+    refine ⟨i, ?_⟩
+    rw [connected_eq hconn hCW (e i) hxC hy, hi]
+    exact hn
+  choose i hi' using H
+  obtain ⟨N, hN⟩ := hp W ho hw (fun n => e (i n))
+    (fun n z => (hr z _).mpr ⟨i n, rfl⟩) ⟨x, hxW⟩ 1 (by decide)
+  have hh := (mem_of_mem_nhds hN) hxW N le_rfl
+  simp at hh
+  exact (not_lt_of_ge hh) (hi' N)
 
-end OMA.S_mo_444276
-
-open Set Filter Topology
-
-namespace OMA.S_mo_444276
-
-theorem discrete_of_bd (X : Type*) [TopologicalSpace X] [FirstCountableTopology X]
-    [T1Space X] [LocallyConnectedSpace X] (hbd : BD X) : DiscreteTopology X := by
+lemma bd_clopen [FirstCountableTopology X] (hc : HasClopenBasis X) : BD X := by
   classical
-  apply discreteTopology_iff_isOpen_singleton.mpr
-  intro x
-  by_contra hx
-  obtain ⟨U, hU, hbase⟩ := (nhds_basis_opens x).exists_antitone_subbasis
-  let S : OpenFamily X := fun k => if k = 0 then univ else U k
-  have hSm : OpenMembers S := by
-    intro k
-    by_cases hk : k = 0
-    · simp [S, hk]
-    · simpa [S, hk] using (hU k).2
-  have hSi : InhabitedOn univ S := by
+  intro V hV S hS hi hp x hx
+  obtain ⟨k0, hx0⟩ := hi x hx
+  refine bd_first hp (hV.inter (hS k0)) inter_subset_left ⟨hx, hx0⟩ ?_
+  intro y hy k hk
+  obtain ⟨C, hC, hyC, hCS⟩ := hc y (S k) ((hS k).mem_nhds hk)
+  let f : LocallyConstant (↑(V ∩ S k0 : Set X)) ℕ :=
+    ⟨fun z => if z.val ∈ C then k else k0, by
+      apply (IsLocallyConstant.iff_exists_open _).mpr
+      intro z
+      by_cases hz : z.val ∈ C
+      · refine ⟨Subtype.val ⁻¹' C, hC.2.preimage continuous_subtype_val, hz, ?_⟩
+        intro t ht
+        simp [show t.val ∈ C from ht, hz]
+      · refine ⟨Subtype.val ⁻¹' Cᶜ, hC.1.isOpen_compl.preimage continuous_subtype_val, hz, ?_⟩
+        intro t ht
+        simp [show t.val ∉ C from ht, hz]⟩
+  refine ⟨f, ?_, hy, ?_⟩
+  · intro z
+    change z.val ∈ S (if z.val ∈ C then k else k0)
+    split
+    · exact hCS ‹z.val ∈ C›
+    · exact z.property.2
+  · change (if y ∈ C then k else k0) = k
+    simp [hyC]
+
+lemma bd_discrete_iff [FirstCountableTopology X] [T1Space X] [LocallyConnectedSpace X] :
+    BD X ↔ DiscreteTopology X := by
+  classical
+  constructor
+  · intro h
+    apply discreteTopology_iff_singleton_mem_nhds.mpr
+    intro x
+    by_contra hx
+    obtain ⟨U, hU, hb⟩ := (nhds_basis_opens x).exists_antitone_subbasis
+    let S : OpenFamily X := fun n => if n = 0 then univ else U n \ {x}
+    have hs : OpenMembers S := by
+      intro n
+      by_cases hn : n = 0 <;> simp [S, hn, (hU n).2.sdiff isClosed_singleton]
+    have hi : InhabitedOn univ S := fun y _ => ⟨0, by simp [S]⟩
+    have hpnt (y : X) : ∃ B : ℕ, ∀ k, y ∈ S k → k ≤ B := by
+      by_cases hy : y = x
+      · refine ⟨0, ?_⟩
+        intro k hk
+        by_contra! hn
+        simpa [S, Nat.ne_of_gt hn, hy] using hk
+      · obtain ⟨m, hm⟩ := hb.mem_iff.mp (isOpen_compl_singleton.mem_nhds (show x ∈ ({y} : Set X)ᶜ from by simpa using Ne.symm hy))
+        refine ⟨m, ?_⟩
+        intro k hk
+        by_contra! hn
+        have hk' : y ∈ U k := by
+          simp only [S, if_neg (by omega : k ≠ 0), mem_diff] at hk
+          exact hk.1
+        exact hm (hb.antitone hn.le hk') rfl
+    have hp : PseudoOn univ S := by
+      intro W ho hw f hf y p hpos
+      obtain ⟨C, ⟨hc, hyC, hconn⟩, hCW⟩ :=
+        (LocallyConnectedSpace.open_connected_basis y.val).mem_iff.mp (ho.mem_nhds y.property)
+      obtain ⟨B, hB⟩ := hpnt y.val
+      refine ⟨p * B, mem_of_superset (hc.mem_nhds hyC) ?_⟩
+      intro z hz hzW n hn
+      have heq := connected_eq hconn hCW (f n) hz hyC
+      change f n ⟨z, hzW⟩ = f n y at heq
+      rw [heq]
+      exact (Nat.mul_le_mul_left p (hB _ (hf n y))).trans hn
+    obtain ⟨B, hB⟩ := h univ isOpen_univ S hs hi hp x (mem_univ x)
+    have hh := inter_mem (hb.mem (B+1)) hB
+    apply hx (mem_of_superset hh ?_)
     intro y hy
-    exact ⟨0, by simp [S]⟩
-  have hSp : PseudoOn univ S := by
-    intro W hWo _ f hf w p hp
-    obtain ⟨C, ⟨hCo, hwC, hCc⟩, hCW⟩ := (LocallyConnectedSpace.open_connected_basis w.val).mem_iff.mp
-      (hWo.mem_nhds w.property)
-    have hz_exists : ∃ z ∈ C, z ≠ x := by
-      by_contra! hn
-      have hwx : w.val = x := hn _ hwC
-      have hxC : x ∈ C := hwx ▸ hwC
-      have hC : C = {x} := eq_singleton_iff_unique_mem.mpr ⟨hxC, hn⟩
-      exact hx (hC ▸ hCo)
-    obtain ⟨z, hzC, hzx⟩ := hz_exists
-    have hconn : IsPreconnected (Set.univ : Set C) :=
-      (isPreconnected_iff_preconnectedSpace.mp hCc.isPreconnected).isPreconnected_univ
-    have hf_eq (n : ℕ) (y₁ y₂ : C) : f n (Set.inclusion hCW y₁) = f n (Set.inclusion hCW y₂) := by
-      have hloc : IsLocallyConstant (fun y : C => f n (Set.inclusion hCW y)) :=
-        (f n).isLocallyConstant.comp_continuous (continuous_inclusion hCW)
-      exact hloc.apply_eq_of_isPreconnected hconn (Set.mem_univ y₁) (Set.mem_univ y₂)
-    have hxNotZ : x ∈ ({z} : Set X)ᶜ := by simpa using hzx.symm
-    have hNhds : ({z} : Set X)ᶜ ∈ 𝓝 x := isClosed_singleton.isOpen_compl.mem_nhds hxNotZ
-    obtain ⟨m, _, hm⟩ := hbase.toHasBasis.mem_iff.mp hNhds
-    have hb (n : ℕ) : f n ⟨z, hCW hzC⟩ ≤ m := by
-      by_contra! hn
-      have hn0 : f n ⟨z, hCW hzC⟩ ≠ 0 := by omega
-      have hzU : z ∈ U (f n ⟨z, hCW hzC⟩) := by
-        simpa [S, hn0] using hf n ⟨z, hCW hzC⟩
-      have hzNotZ : z ∈ ({z} : Set X)ᶜ := hm (hbase.antitone hn.le hzU)
-      simp at hzNotZ
-    refine ⟨p * m, ?_⟩
-    filter_upwards [hCo.mem_nhds hwC] with y hyC hyW n hn
-    have heq : f n ⟨y, hyW⟩ = f n ⟨z, hCW hzC⟩ := hf_eq n ⟨y, hyC⟩ ⟨z, hzC⟩
-    rw [heq]
-    exact (Nat.mul_le_mul_left p (hb n)).trans hn
-  obtain ⟨B, hB⟩ := hbd univ isOpen_univ S hSm hSi hSp x (mem_univ x)
-  have hxS : x ∈ S (B + 1) := by simpa [S] using (hU (B + 1)).1
-  have hfalse := hB.self_of_nhds (B + 1) hxS
-  omega
+    by_contra hne
+    have hyS : y ∈ S (B+1) := by simpa [S] using ⟨hy.1, hne⟩
+    have := hy.2 (B+1) hyS
+    omega
+  · intro h
+    haveI := h
+    apply bd_clopen
+    intro x U hU
+    exact ⟨U, isClopen_discrete U, mem_of_mem_nhds hU, Subset.rfl⟩
 
-theorem bdn_locallyConnected (X : Type*) [TopologicalSpace X] [LocallyConnectedSpace X] : BDN X := by
-  classical
-  intro V _ S _ _ he hp x hxV
-  obtain ⟨W, hWo, hWV, hxW, e, he⟩ := he x hxV
-  obtain ⟨C, ⟨hCo, hxC, hCc⟩, hCW⟩ := (LocallyConnectedSpace.open_connected_basis x).mem_iff.mp
-    (hWo.mem_nhds hxW)
-  have hconn : IsPreconnected (Set.univ : Set C) :=
-    (isPreconnected_iff_preconnectedSpace.mp hCc.isPreconnected).isPreconnected_univ
-  have he_eq (n : ℕ) (y₁ y₂ : C) : e n (Set.inclusion hCW y₁) = e n (Set.inclusion hCW y₂) := by
-    have hloc : IsLocallyConstant (fun y : C => e n (Set.inclusion hCW y)) :=
-      (e n).isLocallyConstant.comp_continuous (continuous_inclusion hCW)
-    exact hloc.apply_eq_of_isPreconnected hconn (Set.mem_univ y₁) (Set.mem_univ y₂)
-  have hS_eq (y : C) (k : ℕ) : y.val ∈ S k ↔ x ∈ S k := by
-    change (Set.inclusion hCW y).val ∈ S k ↔ (Set.inclusion hCW (⟨x, hxC⟩ : C)).val ∈ S k
-    rw [he, he]
-    exact exists_congr fun n => by rw [he_eq n y ⟨x, hxC⟩]
-  have hb : ∃ B : ℕ, ∀ k, x ∈ S k → k ≤ B := by
-    by_contra! h
-    choose k hkS hk using h
-    let f : ℕ → LocallyConstant C ℕ := fun n => LocallyConstant.const C (k n)
-    have hf (n : ℕ) (y : C) : y.val ∈ S (f n y) := (hS_eq y (k n)).mpr (hkS n)
-    obtain ⟨N, hN⟩ := hp C hCo (hCW.trans hWV) f hf ⟨x, hxC⟩ 1 (by decide)
-    have hN' : k N ≤ N := by simpa [f] using hN.self_of_nhds hxC N le_rfl
-    exact (not_lt_of_ge hN') (hk N)
-  obtain ⟨B, hB⟩ := hb
-  refine ⟨B, ?_⟩
-  filter_upwards [hCo.mem_nhds hxC] with y hy k hk
-  exact hB k ((hS_eq ⟨y, hy⟩ k).mp hk)
+end OMA.P_mo_444276
 
-end OMA.S_mo_444276
-namespace OMA.S_mo_444276
-
-open Filter Set
-open scoped Topology
-
-theorem bd_of_discrete (X : Type*) [TopologicalSpace X] (h : DiscreteTopology X) : BD X := by
-  let discrete : DiscreteTopology X := h
-  apply bd_firstCountable_clopen
-  intro x U hU
-  exact ⟨{x}, ⟨isClosed_discrete _, isOpen_discrete _⟩, Set.mem_singleton x,
-    Set.singleton_subset_iff.mpr (mem_of_mem_nhds hU)⟩
-
-end OMA.S_mo_444276
-
-
-open OMA.S_mo_444276
+open OMA.P_mo_444276
 
 theorem OMA.solution : type_of% @OMA.S_mo_444276.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro X _ _
-    exact bdn_firstCountable
-  · intro X _ _
-    exact bdn_locallyConnected X
-  · intro X _ _ h
-    exact bd_firstCountable_clopen h
-  · intro X _ _ _ _
-    exact ⟨discrete_of_bd X, bd_of_discrete X⟩
+  refine ⟨?_, fun X _ _ => bd_local, fun X _ _ => bd_clopen, fun X _ _ _ _ => bd_discrete_iff⟩
+  intro X _ _ V hV S hS hi he hp x hx
+  obtain ⟨W, ho, hw, hxW, e, hr⟩ := he x hx
+  refine bd_first hp ho hw hxW ?_
+  intro y hy k hk
+  obtain ⟨i, hi'⟩ := (hr ⟨y, hy⟩ k).mp hk
+  exact ⟨e i, fun z => (hr z _).mpr ⟨i, rfl⟩, hy, hi'⟩
