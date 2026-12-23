@@ -10,16 +10,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_491488.main := by
   let w (j k : ℕ) := (j.choose k : ℝ) * (p : ℝ)^k * q^(j-k)
   let y (k : ℕ) := 1 / (1 + (k : ℝ))
   have total (j : ℕ) : ∑ k ∈ Finset.range (j+1), w j k = 1 := by
-    have he := add_pow (p : ℝ) q j
-    have hpq : (p : ℝ) + q = 1 := by dsimp [q]; ring
-    rw [hpq, one_pow] at he
-    simpa only [w, mul_comm, mul_left_comm, mul_assoc] using he.symm
+    simpa [w, q, mul_comm, mul_left_comm, mul_assoc] using (add_pow (p : ℝ) (1-p) j).symm
   have exactMGF : (∫ ω, Real.exp (t / (1 + (X ω : ℝ))) ∂P) =
       ∑ k ∈ Finset.range (n+1), w n k * Real.exp (t / (1 + (k : ℝ))) := by
-    let f (k : ℕ) := Real.exp (t / (1 + (k : ℝ)))
-    calc
-      _ = ∫ k, f k ∂(binomial n p) := hX.integral_comp (f := f) .of_discrete
-      _ = _ := by rw [integral_binomial, ← Nat.range_succ_eq_Iic]; rfl
+    exact (hX.integral_comp (f := fun k : ℕ => Real.exp (t / (1 + (k : ℝ)))) .of_discrete).trans
+      (by rw [integral_binomial, ← Nat.range_succ_eq_Iic]; rfl)
   refine ⟨exactMGF, ?_⟩
   have firstMoment : (∑ k ∈ Finset.range (n+1), w n k * y k) =
       if (p : ℝ) = 0 then 1 else (1-q^(n+1)) / (((n : ℝ)+1) * p) := by
@@ -41,7 +36,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_491488.main := by
         calc
           _ = (((n : ℝ)+1)*n.choose k) * ((p : ℝ)^k*p*q^(n-k)) /
             ((k : ℝ)+1) := by rw [add_comm 1 (k : ℝ)]; ring
-          _ = _ := by rw [hc]; field_simp <;> ring
+          _ = _ := by rw [hc]; field_simp
       rw [Finset.sum_mul]
       simp_rw [reindex]
       have he := total (n+1)
@@ -51,9 +46,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_491488.main := by
   rw [exactMGF, ← firstMoment]
   have chord (k : ℕ) : Real.exp (t / (1 + (k : ℝ))) ≤ 1 + (Real.exp t - 1) * y k := by
     have h0 : 0 ≤ y k := by dsimp [y]; positivity
-    have h1 : y k ≤ 1 := by
-      dsimp [y]
-      exact div_le_one_of_le₀ (le_add_of_nonneg_right (Nat.cast_nonneg k)) (by positivity)
+    have h1 : y k ≤ 1 := by simp [y, inv_le_one_iff₀]
     have he := convexOn_exp.2 (Set.mem_univ (0 : ℝ)) (Set.mem_univ t)
       (sub_nonneg.mpr h1) h0 (sub_add_cancel 1 (y k))
     simp only [smul_eq_mul, mul_zero, zero_add, Real.exp_zero, mul_one] at he
