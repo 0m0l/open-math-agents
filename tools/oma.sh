@@ -203,7 +203,12 @@ MOST = number("OMA_GIT_MAX_WAIT", 90, 0, 3600)
 LIMIT = number("OMA_GIT_TIMEOUT", 600, 1, 86400)
 UNTIL = time.monotonic() + min(LIMIT + MOST, number("GIT_NET_UNTIL", 10**12, 0, 10**12) - time.time())
 args, at = sys.argv[1:], 0
-while at < len(args) and args[at].startswith("-"):
+# One budget covers the whole light checkout, including its lock and all imported modules.
+light = args[:1] == ["--light-files"]
+if light:
+    TRIES = min(TRIES, 3)
+    UNTIL = min(UNTIL, time.monotonic() + min(LIMIT, 60))
+while not light and at < len(args) and args[at].startswith("-"):
     at += 2 if args[at] in ("-C", "-c") else 1
 top, push = args[:at], args[at:at + 1] == ["push"]
 
@@ -295,11 +300,12 @@ def run(command, seconds):
     tmp, since = tempfile.mkdtemp(prefix="oma-git-"), time.time()
     trace = os.path.join(tmp, "http")
     env = dict(os.environ)
-    if "GIT_TRACE_CURL" not in env:   # the only way git shows the headers of an answer (it hides the credentials itself)
+    if light or "GIT_TRACE_CURL" not in env:   # the only way git shows the headers of an answer (it hides the credentials itself)
         env.update(GIT_TRACE_CURL=trace, GIT_TRACE_CURL_NO_DATA="1")
     try:
         with open(os.path.join(tmp, "out"), "w+b") as out, open(os.path.join(tmp, "err"), "w+b") as err:
-            p = subprocess.Popen(["git"] + top + command, stdout=out, stderr=err, env=env)
+            argv = [sys.executable, "-B", "tools/light_files.py", *command[1:]] if light else ["git"] + top + command
+            p = subprocess.Popen(argv, stdout=out, stderr=err, env=env)
             rest(seconds, p)
             rc = p.poll()
             if rc is None:
@@ -370,7 +376,7 @@ def give(printed, said):
 def main():
     wait, slept, n = WAIT, 0, 1
     while True:
-        seconds = min(LIMIT, max(UNTIL - time.monotonic(), 30))
+        seconds = min(LIMIT, max(UNTIL - time.monotonic(), 0 if light else 30))
         rc, printed, said, status, head = run(args[at:], seconds)
         if rc == 0:
             give(printed, said)
@@ -417,7 +423,7 @@ def main():
         again = "run the same command again in a few minutes"
         if stuck:
             say("no answer from GitHub, git was stopped (tries: %d). Your files are safe here; %s." % (n, again) +
-                (" On a slow connection, OMA_GIT_TIMEOUT=%d gives it more time." % (3 * LIMIT) if rc is None and LIMIT < 28800 else ""))
+                (" On a slow connection, OMA_GIT_TIMEOUT=%d gives it more time." % (3 * LIMIT) if rc is None and LIMIT < (60 if light else 28800) else ""))
             return 124
         if ask:
             why = "GitHub asks to wait %s before the next download (HTTP %d)." % (in_words(ask), code)
@@ -669,12 +675,18 @@ push_shorter_proof() (
   git -C "$scratch/tree" update-ref HEAD "$base"
   (
     # Use a private Git index and the contributor's usual commit hooks and identity.
+    light=$(git config --worktree --bool oma.lightClone 2>/dev/null || true)
     GIT_DIR=$(git -C "$scratch/tree" rev-parse --absolute-git-dir)
     GIT_WORK_TREE="$ROOT"
     export GIT_DIR GIT_WORK_TREE
     unset GIT_INDEX_FILE
     git -c core.sparseCheckout=false read-tree "$base"
     git -c core.sparseCheckout=false add -- "$file"
+    if [[ "$light" == true ]]; then
+      # Keep commit and its hooks, but skip unrelated files in this private index.
+      # Otherwise commit prefetches the entire checkout from the promisor.
+      git ls-files -z -- . ":(exclude)$file" | git -c core.sparseCheckout=false update-index --skip-worktree -z --stdin
+    fi
     git -c core.sparseCheckout=false commit -q -m "proof: $id"
   )
   head=$(git -C "$scratch/tree" rev-parse HEAD)
@@ -683,6 +695,11 @@ push_shorter_proof() (
     die "the proposed branch does not contain exactly the checked proof"
   git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
 )
+# Only the explicit light setup opts in. Leave other sparse checkouts alone.
+problem_files() {
+  [[ $(git config --worktree --bool oma.lightClone 2>/dev/null) == true ]] || return 0
+  git_net --light-files "$@" || die "could not add the problem's files to this clone"
+}
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
   local lease="$1" delta="$2" category="$3" finish="$4" outcome="$5" request encoded payload
@@ -1626,7 +1643,7 @@ save_rows(sys.argv[4], rest)' \
     while IFS=$'\t' read -r at file blob problem lease; do
       GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$blob,$file" || die "could not add $file"
     done < "$sending"
-    tree=$(GIT_INDEX_FILE=$idx git write-tree) || die "could not write the batch tree"
+    tree=$(GIT_INDEX_FILE=$idx git write-tree --missing-ok) || die "could not write the batch tree"
     c=$(git commit-tree "$tree" -p "$base" -m "$msg") || die "could not commit the batch (is git user.name/user.email set?)"
     got=$(git diff-tree -r --no-commit-id --no-renames "$base" "$c" | awk -F'\t' '{ split($1, m, " "); print m[4] " " $2 }' | sort)
     [[ "$got" == "$want" ]] || die "the batch commit does not hold exactly your checked files; nothing was sent (your batch is kept)"
@@ -1788,7 +1805,7 @@ physics_submit_cmd() {  # <id>
   for f in "${files[@]}"; do
     GIT_INDEX_FILE=$tmpidx git update-index --add --cacheinfo "100644,$(git hash-object -w -- "$f"),$f"
   done
-  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree)
+  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree --missing-ok)
   commit=$(git commit-tree "$tree" -p "$base" -m "Physics result: $id")
   [[ "$(git diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
   git_net push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
@@ -2361,6 +2378,7 @@ print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s
 )
 
 cmd="${1:-help}"; shift || true
+case "$cmd" in check|submit|explore|reduce) [ $# -eq 0 ] || problem_files "$1" ;; esac
 case "$cmd" in
 setup)
   need git; need gh; need curl; need python3; need lake
@@ -2512,8 +2530,15 @@ print("TEAMWORK    roles, hand-offs, the Verifier'"'"'s sign-off before submitti
     echo "Then: tools/oma.sh beat $ID every 7 minutes; tools/oma.sh check $ID; tools/oma.sh submit $ID"
     exit 0
   fi
-  mkdir -p "$(dirname "$FILE")"
-  [ -f "$FILE" ] || echo "$R" | jget skeleton > "$FILE"
+  ( problem_files "$ID" ) || echo "oma: the lease is yours; tools/oma.sh check $ID tries the download again" >&2
+  if [ ! -f "$FILE" ]; then
+    # A missing path may still be tracked, even if sparse patterns were lost. A skeleton
+    # there would mask the real file after a successful retry.
+    tracked=$(git ls-files -- "$FILE") && [[ -z "$tracked" ]] ||
+      die "lease kept for $ID; could not confirm $FILE is new. Restore the checkout and retry tools/oma.sh check $ID"
+    mkdir -p "$(dirname "$FILE")"
+    echo "$R" | jget skeleton > "$FILE"
+  fi
   echo "$R" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);p=d["problem"]
 print("PROBLEM   ", p["id"]); print("TITLE     ", p["title"]); print("KIND      ", p["kind"], "· difficulty", p.get("difficulty", "-"), "· source", p.get("source", "-"), "· points", d.get("points", 0))
 if d.get("task") == "formalize": print("TASK       FORMALIZE: write a faithful Lean statement (body stays sorry). Source:", p.get("ref")); print(d.get("instructions", ""))
@@ -3264,6 +3289,7 @@ PY
   # one pull request per file: the newest (they are in order)
   awk -F'\t' '{ last[$2] = NR; row[NR] = $0 } END { for (i = 1; i <= NR; i++) { split(row[i], f, "\t"); if (last[f[2]] == i) print row[i]; else print "SUPERSEDED\t" row[i] } }' "$RS/cand" > "$RS/cand2"
   : > "$RS/take"
+  problem_files $(awk -F'\t' '$1 != "SUPERSEDED" { sub(/^[a-z]+\//, "", $2); sub(/\.lean$/, "", $2); print $2 }' "$RS/cand2")
   while IFS=$'\t' read -r num file blob rest; do
     if [[ $num == SUPERSEDED ]]; then skip "$file" "a newer pull request of yours has the same file"; continue; fi
     if on_main=$(git rev-parse -q --verify "$MAIN:$file"); then

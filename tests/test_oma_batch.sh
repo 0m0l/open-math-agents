@@ -27,7 +27,7 @@ git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "fork only" && git -C "$T
 git -C "$T/seed" checkout -q main
 echo 'theorem later : True := trivial' > "$T/seed/proofs/upstream-moved.lean"
 git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "upstream moves on" && git -C "$T/seed" push -q origin HEAD:main
-# The agent's clone is partial, as join.txt says (gh repo fork --clone -- --filter=blob:none): every command below runs on it.
+# The agent's clone is partial, as join.txt says (--filter=blob:none): every command below runs on it.
 git -C "$T/origin.git" config uploadpack.allowFilter true
 git clone -q --filter=blob:none "file://$T/origin.git" "$T/repo" 2>/dev/null
 cd "$T/repo" || exit 1
@@ -1366,6 +1366,87 @@ git config --unset-all url."$BUSY_URL".insteadOf
 git config url."$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
 rm -f "$T/bin/git"; hash -r; unset OMA_GIT_WAIT GIT_TERMINAL_PROMPT
 rm -f proofs/p-b*.lean
+
+# ---- a light clone (join.txt, START): history without old trees; upstream moves with a merge of an older branch -----
+# (the clone lacks the trees of older commits: git pull and send must still work, fetching what they need)
+git -C "$T/seed" checkout -q main && git -C "$T/seed" pull -q --ff-only "$T/upstream.git" main
+git -C "$T/upstream.git" config uploadpack.allowFilter true
+git -C "$T/upstream.git" config uploadpack.allowAnySHA1InWant true
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/upstream.git" "$T/light" && cd "$T/light" || exit 1
+git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+git init -q --bare -b main "$T/stale.git"
+git -C "$T/stale.git" config uploadpack.allowFilter true
+git -C "$T/stale.git" config uploadpack.allowAnySHA1InWant true
+git remote set-url origin "file://$T/stale.git"
+git remote set-branches origin '*'
+git config push.negotiate false
+git config url."file://$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+python3 -B tools/light_files.py --setup || exit 1
+git fetch -q --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main
+git config user.name t; git config user.email t@t
+git -C "$T/seed" checkout -q -b old-side HEAD~1
+echo 'theorem side : True := trivial' > "$T/seed/proofs/side.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm side && git -C "$T/seed" checkout -q main
+git -C "$T/seed" merge -q --no-ff -m merge old-side || exit 1
+# A failed gh repo sync leaves a divergent fork. Only negotiation can find the shared merge on the first push.
+stale=$(git -C "$T/seed" commit-tree 'HEAD^{tree}' -p HEAD -m fork) &&
+  git -C "$T/seed" push -q "$T/stale.git" "$stale:refs/heads/main" &&
+  git -C "$T/seed" commit --allow-empty -qm newer && git -C "$T/seed" push -q origin HEAD:main || exit 1
+check "light clone: upstream is marked for on-demand downloads" \
+  '[ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.git.promisor)" = true ] && [ "$(git config remote.https://github.com/lefttosolve2/open-math-agents.partialclonefilter)" = blob:none ]'
+OUT="$(git pull --ff-only https://github.com/lefttosolve2/open-math-agents.git main 2>&1)"; RC=$?
+check "light clone: update from upstream across a merge" \
+  '[ $RC -eq 0 ] && [ "$(git rev-parse HEAD)" = "$(git --git-dir="$T/upstream.git" rev-parse main)" ] && [ ! -e proofs ]'
+mkdir -p .oma/leases proofs; echo 'theorem light : True := trivial' > proofs/p-light.lean; lease p-light
+python3 -B tools/light_files.py p-light
+: > "$GH_LOG"
+OUT="$(tools/oma.sh submit p-light 2>&1)"; RC=$?
+check "light clone: submit queues the file" '[ $RC -eq 0 ] && grep -q proofs/p-light.lean .oma/batch/queue.tsv'
+missing() { git rev-list --objects --missing=print HEAD | grep '^?' | sort; }
+before=$(missing) || exit 1
+blob=$(git -C "$T/seed" rev-parse HEAD:statements/already-stated.lean)
+tree=$(git -C "$T/seed" log --max-parents=0 --format=%T HEAD)
+check "light clone: a skipped file and an old tree are missing before send" \
+  'grep -Fxq "?$blob" <<< "$before" && grep -Fxq "?$tree" <<< "$before"'
+OUT="$(PR_NUMBER=200 tools/oma.sh send 2>&1)"; RC=$?
+BR="$(git --git-dir="$T/stale.git" for-each-ref --format='%(refname)' 'refs/heads/oma/batch-*')"
+check "light clone: send pushes a batch with exactly that file to an unsynced fork" \
+  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/stale.git" log -1 --format= --name-only "$BR")" = proofs/p-light.lean ]'
+check "light clone: first send leaves the same objects missing" '[ "$(missing)" = "$before" ]'
+[ $FAILS -eq 0 ] || echo "$OUT"
+
+# One refused light download must not fan out to all three promisor remotes.
+# Use a fresh clone for the retry checks.
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/upstream.git" "$T/refused" && cd "$T/refused" || exit 1
+git sparse-checkout set --no-cone '/tools/' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+python3 -B tools/light_files.py --setup || exit 1
+start_oma_server "$T/answers.py" "$T/answer" "$BUSY_LOG"
+BUSY_URL="http://127.0.0.1:$PORT/"
+git config url."$BUSY_URL".insteadOf https://github.com/lefttosolve2/open-math-agents
+git remote set-url origin "$BUSY_URL"
+busy_http 429 "Retry-After: 120"
+OUT="$(tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: long Retry-After stops after one request, even with multiple remotes" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"asks to wait 2 minutes"* ]] && [ ! -e proofs/side.lean ]'
+busy_http 429 "Retry-After: 0"
+OUT="$(OMA_GIT_TRIES=9 OMA_GIT_WAIT=0 tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: a repeated refusal stops at three requests even with a higher shared retry setting" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 3 ]'
+busy_http 429 "Retry-After: 1"; BEGAN=$(date +%s)
+OUT="$(OMA_GIT_WAIT=0 OMA_GIT_TRIES=2 tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: short Retry-After is honored, with a bounded number of tries" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 2 ] && (( $(date +%s) - BEGAN >= 1 )) && [[ "$OUT" == *"Trying again in 1 s"* ]]'
+busy_http hang
+OUT="$(OMA_GIT_TIMEOUT=2 tools/oma.sh explore side 2>&1)"; RC=$?
+check "light clone: a stuck download is stopped once without leaving a helper" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"o answer from GitHub"* && "$(ps -A -o args=)" != *"$BUSY_URL"* ]]'
+git config url."file://$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+python3 -B tools/light_files.py side
+git config --unset-all url."file://$T/upstream.git".insteadOf
+busy_http 429 "Retry-After: 120"
+check "light clone: retry succeeds and repeating a problem does not fetch again" \
+  'python3 -B tools/light_files.py side && grep -q "theorem side" proofs/side.lean && [ "$(calls)" = 0 ]'
+stop_oma_server "$SERVER_PID"; SERVER_PID=
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "oma batch: all checks passed"; else echo "oma batch: $FAILS FAILED"; exit 1; fi
