@@ -2143,6 +2143,29 @@ exec {real_git} "$@"
         check12(r.returncode == want_rc and reached == (want_rc == 0) and tries12(l12) >= min(times + 1, 12),
                 f'(1) fetch-main, {arg} refused {times} times: {r.returncode} {reached} {tries12(l12)} {r.stderr[-300:]}')
 
+    # (1b) fetch-main asks GitHub how far back the wanted commits are, and fetches main that deep at once: one fetch, no
+    # deepening. No answer, or a commit that main does not have: deepened, as before
+    (rg / 'gh').write_text('#!/usr/bin/env bash\necho "$*" >> "$GH_ASKED"\n[[ -n $GH_SAYS ]] || exit 1\nprintf "%b\\n" "$GH_SAYS"\n')
+    os.chmod(rg / 'gh', 0o755)
+    for says, once in (('ahead\\t25000', True), ('', False), ('diverged\\t25000', False)):
+        m12 = fx / f'r12m{k12[0]}.git'
+        sh('git', 'init', '-q', '--bare', str(m12))
+        asked12 = fx / f'r12asked{k12[0]}'
+        e12, l12 = refusing('fetch', 0, GH_SAYS=says, GH_ASKED=str(asked12))
+        r = run5('fetch-main', '--repo', str(m12), '--repo-name', 'o/r', '--url', f'file://{big}', '--problem', str(fx / 'r12fp'),
+                 '--want', oldest, oldest, env=e12, timeout=60)
+        reached = sh('git', '-C', str(m12), 'merge-base', '--is-ancestor', oldest, 'main', ok=False).returncode == 0
+        check12(r.returncode == 0 and reached and not read(fx / 'r12fp') and ('--deepen' not in read(l12)) == once
+                and (tries12(l12) == 1) == once and tries12(asked12) == 1 and f'repos/o/r/compare/{oldest}...main?' in read(asked12),
+                f'(1b) fetch-main, GitHub says {says!r}: {r.returncode} {reached} {read(l12)!r} {read(asked12)!r} {r.stderr[-300:]}')
+
+    # (1c) a refused read waits a minute or more, and longer each time
+    was12 = os.environ.pop('LAND_AUDIT_STOP_SLEEP', None)
+    low12 = [min(la.refused_wait(n) for _ in range(50)) for n in (1, 2, 3)]
+    if was12 is not None:
+        os.environ['LAND_AUDIT_STOP_SLEEP'] = was12
+    check12(low12[0] >= 60 and low12[1] >= 120 and low12[2] >= 240, f'(1c) the waits after a refusal: {low12}')
+
     # (2) audit: each kind of read refused twice gives the stock check's own word; refused to the end: a fault, whatever
     # the file is; a failure that is no refusal is not asked again
     cur12 = main_now()
@@ -2429,6 +2452,9 @@ esac
            env=e12, ok=False)
     check12(r.returncode == 0 and r.stdout.strip() == f'{tip12()}\trefs/heads/land-audit-state' and tries12(l12) == 4,
             f'(4) workflow, plan: refused three times, then read: {r.returncode} {r.stdout!r} {r.stderr[-300:]}')
+    waits12 = [int(x) for x in read(Path(f'{l12}.waits')).split()]
+    check12(len(waits12) == 3 and all(w >= m for w, m in zip(waits12, (60, 120, 240))), f'(4) workflow, plan: the waits grow from a minute: {waits12}')
+    check12('fetch-main --repo "$T/main.git" --repo-name "$REPO"' in prun12, '(4) workflow, plan: fetch-main is told the repository')
     print(f'round 12: {len(R12)} failed')
 finally:
     shutil.rmtree(fx, ignore_errors=True)

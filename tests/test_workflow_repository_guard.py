@@ -14,8 +14,10 @@ import yaml
 
 GUARD = "github.repository == 'lefttosolve2/open-math-agents'"
 STARTS = {'schedule', 'push', 'workflow_run'}
-# These two test the commit that was pushed, which is of use in a fork too. They have no schedule.
+# These two test the commit that was pushed, which is of use in a fork too, on a branch of its own. A push of a fork's main
+# is a copy of this repository's (a sync): it was tested here, so there no job may read the repository again.
 EXEMPT = {'test.yml', 'checker-staging.yml'}
+NOT_A_COPY = f"({GUARD} || github.ref != 'refs/heads/main')"
 # These name a status function, but also ask of the job they need what a skipped job never gives: a mode, a failure, or a
 # result other than "skipped".
 STOPPED = {('batch-pr.yml', 'setup_retry'), ('land-audit.yml', 'record'), ('pr-ingest.yml', 'next')}
@@ -41,21 +43,21 @@ def closes_at_end(text):
     return False
 
 
-def guarded(job):
+def guarded(job, guard=GUARD):
     text = condition(job)
-    if text == GUARD:
+    if text in (guard, GUARD):
         return True
-    if not text.startswith(GUARD + ' && '):
-        return False
-    rest = text[len(GUARD) + 4:]
+    if not text.startswith(guard + ' && '):
+        return guard != GUARD and guarded(job)
+    rest = text[len(guard) + 4:]
     # "guard && a || b" would run on b alone: an "or" has to stand inside one pair of parentheses.
     return '||' not in rest or (rest.startswith('(') and closes_at_end(rest))
 
 
-def unguarded(jobs):
+def unguarded(jobs, guard=GUARD):
     """Jobs that could run in a fork. A job is safe without the condition when it needs a safe job and names no status
     function: it is then skipped with the job it needs."""
-    safe = {name for name, job in jobs.items() if guarded(job)}
+    safe = {name for name, job in jobs.items() if guarded(job, guard)}
     grown = True
     while grown:
         grown = False
@@ -63,6 +65,13 @@ def unguarded(jobs):
             needs = job.get('needs', [])
             needs = [needs] if isinstance(needs, str) else needs
             status = re.search(r'\b(always|failure|cancelled)\s*\(', condition(job))
+            # ("needs.<a job that is skipped>.result == 'success'" is false, whatever stands beside it by "&&")
+            # An "or" beside it counts only outside parentheses: the groups are taken out, innermost first.
+            outer = re.sub(r"'[^']*'", lambda m: m[0] if m[0] == "'success'" else "''", condition(job))
+            while outer != (outer := re.sub(r'\([^()]*\)', '', outer)):
+                pass
+            if status and '||' not in outer and any(f"&& needs.{n}.result == 'success'" in outer for n in needs if n in safe):
+                status = None
             if name not in safe and not status and any(n in safe for n in needs):
                 safe.add(name)
                 grown = True
@@ -82,6 +91,8 @@ def check(directory):
         if path.name in EXEMPT:
             if 'schedule' in triggers(workflow):
                 bad.append(f'{path.name}: an exempt workflow must not have a schedule')
+            bad += [f"{path.name}: job {name} (here the condition is {NOT_A_COPY})"
+                    for name in unguarded(workflow['jobs'], NOT_A_COPY)]
             continue
         if not triggers(workflow) & STARTS:
             continue
@@ -100,6 +111,12 @@ def self_test():
     assert not any(guarded({'if': text}) for text in no)
     jobs = {'a': {'if': GUARD}, 'b': {'needs': 'a'}, 'c': {'needs': ['a'], 'if': 'always()'}, 'd': {}}
     assert unguarded(jobs) == ['c', 'd'], unguarded(jobs)
+    jobs = {'a': {'if': NOT_A_COPY}, 'b': {'needs': 'a', 'if': "!cancelled() && needs.a.result == 'success' && (x || y)"},
+            'c': {'needs': 'a', 'if': '${{ !cancelled() }}'}, 'd': {'if': '${{ ' + NOT_A_COPY + ' && !cancelled() }}'},
+            'e': {'if': GUARD}, 'f': {'if': NOT_A_COPY + ' || a'},
+            'g': {'needs': 'a', 'if': "always() || x && needs.a.result == 'success'"}}
+    assert unguarded(jobs, NOT_A_COPY) == ['c', 'f', 'g'], unguarded(jobs, NOT_A_COPY)
+    assert unguarded({'a': jobs['a']}) == ['a']
 
 
 if __name__ == '__main__':

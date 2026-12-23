@@ -174,7 +174,9 @@ sandboxed() {
 # git_net runs one git command that talks to GitHub, and tries again when GitHub limits the repository's git reads (HTTP
 # 429, or 403 with a rate limit's headers or words), answers 5xx, or does not answer: OMA_GIT_TRIES times in all (4),
 # after 5-10, 10-20 then 20-40 s (drawn at random, so that agents refused together do not come back together), or after
-# the time GitHub asks for (Retry-After, x-ratelimit-reset). The waits add up to at most OMA_GIT_MAX_WAIT seconds (90):
+# the time GitHub asks for (Retry-After, x-ratelimit-reset). A limited read or push waits 60 to 90 s: an earlier try is
+# refused too and counts against the same limit. The waits add up to at most OMA_GIT_MAX_WAIT seconds (90), so it is asked
+# for once more, not three times (OMA_GIT_WAIT, when set, is the first wait for every reason):
 # when GitHub asks for more, it stops and says when to come back. A try is stopped after OMA_GIT_TIMEOUT seconds (600)
 # and not repeated: a slow download would only start again from zero (a dead one ends after GIT_HTTP_LOW_SPEED_TIME),
 # and the whole call ends within both together, or by $GIT_NET_UNTIL (epoch; a send sets it, as other sends wait for it).
@@ -194,6 +196,7 @@ def number(name, default, low, high):
 TRIES = number("OMA_GIT_TRIES", 4, 1, 9)
 ONCE = os.environ.get("GIT_NET_ONCE") == "1"
 WAIT = number("OMA_GIT_WAIT", 5, 0, 99)
+LIMITED = WAIT if os.environ.get("OMA_GIT_WAIT") else 60   # (the first wait after a 429)
 MOST = number("OMA_GIT_MAX_WAIT", 90, 0, 3600)
 LIMIT = number("OMA_GIT_TIMEOUT", 600, 1, 86400)
 UNTIL = time.monotonic() + min(LIMIT + MOST, number("GIT_NET_UNTIL", 10**12, 0, 10**12) - time.time())
@@ -394,9 +397,13 @@ def main():
             give(b"", said)
             return rc
         ask = asked(head)
+        if limited:
+            wait = max(wait, LIMITED)
         # (everyone refused together is given the same moment to come back: spread over 30 s after it)
         spread = int(max(0, min(30, 6 * wait, MOST - slept - ask)))
-        pause = max(wait + random.randint(0, wait), ask + random.randint(0, spread) if ask else 0)
+        pause = max(wait + random.randint(0, wait // 2 if limited else wait), ask + random.randint(0, spread) if ask else 0)
+        if limited:   # (a wait already spent on a 5xx: the spread gives way, not the try)
+            pause = min(pause, max(wait, ask, int(MOST - slept)))
         why = "GitHub is busy (HTTP %d)" % code if not stuck else "No answer from GitHub, git was stopped"
         if rc is not None and n < (TRIES if stuck or not ONCE else 1) and slept + pause <= MOST and time.monotonic() + pause < UNTIL:
             n += 1
