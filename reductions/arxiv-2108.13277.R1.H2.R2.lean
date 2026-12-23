@@ -128,7 +128,7 @@ lemma extreme_shifts {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
   convert h using 1
   abel
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 3200000 in
 lemma weighted_extension {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
     (hK : Convex ℝ K) (hk : IsCompact K) (D : Fin (2 ^ n) → EuclideanSpace ℝ (Fin n))
     {r : ℝ} (hr : 0 < r)
@@ -156,7 +156,7 @@ lemma weighted_extension {n : ℕ} {K : Set (EuclideanSpace ℝ (Fin n))}
     obtain ⟨i, hi⟩ := hD x hx
     refine ⟨fun j => if j = i then 1 else 0, ?_, ?_, ?_⟩
     · intro j
-      split_ifs <;> norm_num
+      by_cases hj : j = i <;> simp [hj]
     · simp
     · intro j z hz
       by_cases h : j = i
