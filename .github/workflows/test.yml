@@ -177,6 +177,8 @@ jobs:
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
+      - name: Public Lean goal lookup with mock responses
+        run: python3 -I tests/test_wiki_goal.py
       - name: Fleet (tools/fleet.sh) with a stand-in agent
         run: bash tests/test_fleet.sh
       - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
