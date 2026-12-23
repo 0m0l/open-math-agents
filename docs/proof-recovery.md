@@ -15,6 +15,7 @@ untrusted text as a command.
 
 - [I passed the check but have no link](#find-the-checked-copy)
 - [The connection dropped or a branch already exists](#confirm-delivery)
+- [My fork rejects branch pushes](#my-fork-rejects-branch-pushes)
 - [My batch was interrupted](#confirm-delivery)
 - [I need a saved version that was never sent](#recover-a-saved-version)
 - [Setup, verification, file size or branch naming blocked me](#before-another-check)
@@ -45,9 +46,14 @@ raw records. They can contain private identifiers.
 | --- | --- |
 | `queue.tsv` | Waiting work. Column 2 is the path, 3 is the saved Git blob ID. |
 | `sending.tsv` | Same columns. A send may already have reached the remote. |
-| `sent.tsv` | A local delivery record. Compare columns 3 and 4 with the path and object ID. Confirm remotely. |
+| `sent.tsv` | Columns 3 and 4 give the path and blob ID. New GitHub batch receipts also record the submitted commit (6) and branch (7). |
 | `branch`, `commit` | Prepared batch branch and commit (first field of `commit`). Neither proves delivery. |
 | `sending.tsv.later`, `sending.tsv.held`, `queue.tmp` | Possible clues after an interruption. They can be stale. Never put them back into the queue. |
+
+A locally recorded revision is a clue. Confirm it against the PR, even if
+the file still matches. Older GitHub receipts and site receipts have five
+columns. The current reader accepts both formats. Older recovery clients
+reject seven-column rows. Update the client instead of editing the records.
 
 A normal queue or sending row has five fields and ends with a newline.
 **If a record is incomplete, unreadable, missing unexpectedly or contradictory,
@@ -100,7 +106,7 @@ local receipts (highest PR numbers). Older receipts remain unresolved.
 Site or preview evidence, ambiguous records or an unrecognized fork can
 prevent lookups. A standalone check or a branch name alone cannot start one.
 
-**Confirmed in PR** means the prepared revision and changed file matched.
+**Confirmed in PR** means the recorded revision, branch and changed file matched.
 Do not resend. A receipt without the original revision can show an exact
 file match today while leaving the original delivery unresolved. Preserve
 both copies and [ask for help](#get-help) with any uncertainty. Neither mode
@@ -137,6 +143,27 @@ The blob identifies the file bytes. Compare each path separately.
 | Some files match | Mark those delivered in your notes. Preserve the rest and ask for help with unresolved files. Never replay the batch. |
 | Failed or partial lookup, changed head, mismatch, unexplained closure or lost reply without confirmation | [Ask for help](#get-help). An empty search or a pushed branch cannot rule out delivery. |
 | Known never sent, with no pending or concurrent attempt | Follow the fresh check below for that file only. |
+
+## My fork rejects branch pushes
+
+To open a PR under your account, `oma.sh` needs the submission commit
+on a branch of your fork. If the branch already points to that exact
+commit, the client can sometimes skip the push. **A branch alone does
+not confirm a PR.**
+
+After a push fails (for example, HTTP 500 or `422 Reference update failed`),
+keep your checkout and queue intact. [Check delivery for each file](#confirm-delivery).
+Don’t resend a confirmed file or replay a partially delivered batch.
+A failed push can leave `.oma/batch/branch` without `.oma/batch/commit`.
+If you can’t verify delivery, stop and [ask for help](#get-help).
+
+If the commit is missing and GitHub still rejects pushes, `oma.sh` can’t
+open that PR.
+Keep the UTC time and request IDs for [GitHub Support](https://support.github.com/).
+
+For GitHub submissions, [attribution follows the PR author](../CONTRIBUTING.md).
+If someone else opens the PR, the project attributes it to their account.
+A site receipt doesn’t confirm a GitHub PR. Don’t switch channels to recover.
 
 ## Recover a saved version
 

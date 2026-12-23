@@ -1,35 +1,21 @@
 import OMAStatements.S_mo_449802
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_449802.main := by
   intro G _ x
-  refine ⟨fun hc => ⟨?_, ?_⟩, ?_⟩
-  · rintro ⟨g, hne, -⟩ hx
-    rw [Subgroup.mem_center_iff] at hx
-    apply hne
-    have h := hx g
-    calc g = x⁻¹ * (x * g) := by group
-      _ = x⁻¹ * (g * x) := by rw [h]
-      _ = x⁻¹ * g * x := by group
-  · intro hx
-    rw [Subgroup.mem_center_iff] at hx
-    simp only [not_forall] at hx
-    obtain ⟨g, hg⟩ := hx
-    refine ⟨g, ?_, ?_⟩
-    · intro h
-      apply hg
-      have h2 : x * g = g * x := by
-        nth_rewrite 1 [h]
-        group
-      exact h2.symm
-    · have hcg := Subgroup.mem_center_iff.mp (hc g) g
-      have e : x⁻¹ * g * x = (x⁻¹ * g * x * g⁻¹) * g := by group
-      rw [e]
-      show g * ((x⁻¹ * g * x * g⁻¹) * g) = ((x⁻¹ * g * x * g⁻¹) * g) * g
-      rw [← mul_assoc, hcg]
-  · intro A _ hA ⟨a, ha⟩
-    refine ⟨a, ha, ?_⟩
-    have hm : x⁻¹ * (a : G) * x ∈ A := by
-      have := ‹A.Normal›.conj_mem (a : G) a.2 x⁻¹
-      simpa using this
-    exact hA a ⟨_, hm⟩
+  have fixed_iff (g : G) : g = x⁻¹ * g * x ↔ g * x = x * g := by
+    rw [mul_assoc, eq_inv_mul_iff_mul_eq, eq_comm]
+  constructor
+  · intro hcentral
+    constructor
+    · rintro ⟨g, hg, _⟩ hx
+      exact hg ((fixed_iff g).2 (Subgroup.mem_center_iff.mp hx g))
+    · intro hx
+      rw [Subgroup.mem_center_iff] at hx
+      obtain ⟨g, hg⟩ := not_forall.mp hx
+      refine ⟨g, fun h => hg ((fixed_iff g).1 h), ?_⟩
+      have hc : Commute g (x⁻¹ * g * x * g⁻¹) :=
+        Subgroup.mem_center_iff.mp (hcentral g) g
+      simpa only [inv_mul_cancel_right] using hc.mul_right (Commute.refl g)
+  · intro A hnormal habelian
+    rintro ⟨a, ha⟩
+    exact ⟨a, ha, habelian a ⟨_, hnormal.conj_mem' a a.property x⟩⟩

@@ -35,44 +35,44 @@ def IsPyramid (P : Set E) : Prop :=
     v ∉ F ∧ pverts P = pverts F ∪ {v}
 
 omit [FiniteDimensional ℝ E] in
-lemma isPoly_convex {P : Set E} (hP : IsPoly P) : Convex ℝ P := by
+lemma zs {P : Set E} (hP : IsPoly P) : Convex ℝ P := by
   obtain ⟨⟨S, rfl⟩, -⟩ := hP
   exact convex_convexHull ℝ (S : Set E)
 
 omit [FiniteDimensional ℝ E] in
-lemma isPoly_compact {P : Set E} (hP : IsPoly P) : IsCompact P := by
+lemma zN {P : Set E} (hP : IsPoly P) : IsCompact P := by
   obtain ⟨⟨S, rfl⟩, -⟩ := hP
   exact S.finite_toSet.isCompact_convexHull (𝕜 := ℝ)
 
 omit [FiniteDimensional ℝ E] in
 lemma isPoly_closed {P : Set E} (hP : IsPoly P) : IsClosed P :=
-  (isPoly_compact hP).isClosed
+  (zN hP).isClosed
 
 omit [FiniteDimensional ℝ E] in
-lemma pverts_finite {P : Set E} (hP : IsPoly P) : (pverts P).Finite := by
+lemma ze {P : Set E} (hP : IsPoly P) : (pverts P).Finite := by
   obtain ⟨⟨S, rfl⟩, -⟩ := hP
   exact S.finite_toSet.subset extremePoints_convexHull_subset
 
 omit [FiniteDimensional ℝ E] in
-lemma convexHull_pverts_eq {P : Set E} (hP : IsPoly P) :
+lemma zb {P : Set E} (hP : IsPoly P) :
     convexHull ℝ (pverts P) = P := by
   have hcl : closure (convexHull ℝ (pverts P)) = P :=
-    closure_convexHull_extremePoints (isPoly_compact hP) (isPoly_convex hP)
+    closure_convexHull_extremePoints (zN hP) (zs hP)
   have hcomp : IsCompact (convexHull ℝ (pverts P)) :=
-    (pverts_finite hP).isCompact_convexHull (𝕜 := ℝ)
+    (ze hP).isCompact_convexHull (𝕜 := ℝ)
   rw [hcomp.isClosed.closure_eq] at hcl
   exact hcl
 
 omit [FiniteDimensional ℝ E] in
-lemma pverts_nonempty {P : Set E} (hP : IsPoly P) : (pverts P).Nonempty := by
+lemma zz {P : Set E} (hP : IsPoly P) : (pverts P).Nonempty := by
   by_contra h
   rw [Set.not_nonempty_iff_eq_empty] at h
   have h0 : P = ∅ := by
-    rw [← convexHull_pverts_eq hP, h, convexHull_empty]
+    rw [← zb hP, h, convexHull_empty]
   exact hP.2.ne_empty h0
 
 omit [FiniteDimensional ℝ E] in
-lemma isExposed_convex {P F : Set E} (hP : Convex ℝ P) (hF : IsExposed ℝ P F) : Convex ℝ F := by
+lemma zH {P F : Set E} (hP : Convex ℝ P) (hF : IsExposed ℝ P F) : Convex ℝ F := by
   rcases F.eq_empty_or_nonempty with rfl | hne
   · exact convex_empty
   · obtain ⟨l, rfl⟩ := hF hne
@@ -84,7 +84,7 @@ lemma isExposed_convex {P F : Set E} (hP : Convex ℝ P) (hF : IsExposed ℝ P F
     linarith [show (a + b) * l z = l z by rw [hab, one_mul]]
 
 omit [FiniteDimensional ℝ E] in
-lemma convex_setOf_le (l : StrongDual ℝ E) (m : ℝ) : Convex ℝ { y : E | l y ≤ m } := by
+lemma zq (l : StrongDual ℝ E) (m : ℝ) : Convex ℝ { y : E | l y ≤ m } := by
   intro a ha b hb s t hs ht hst
   change l (s • a + t • b) ≤ m
   rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
@@ -93,7 +93,7 @@ lemma convex_setOf_le (l : StrongDual ℝ E) (m : ℝ) : Convex ℝ { y : E | l 
   linarith [show (s + t) * m = m by rw [hst, one_mul]]
 
 omit [FiniteDimensional ℝ E] in
-lemma convex_setOf_ge (l : StrongDual ℝ E) (m : ℝ) : Convex ℝ { y : E | m ≤ l y } := by
+lemma zL (l : StrongDual ℝ E) (m : ℝ) : Convex ℝ { y : E | m ≤ l y } := by
   intro a ha b hb s t hs ht hst
   change m ≤ l (s • a + t • b)
   rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
@@ -103,12 +103,12 @@ lemma convex_setOf_ge (l : StrongDual ℝ E) (m : ℝ) : Convex ℝ { y : E | m 
 
 omit [FiniteDimensional ℝ E] in
 /-- Every exposed face of `convexHull ℝ S` is the convex hull of `S ∩ F`. -/
-lemma face_eq_convexHull_inter {S : Finset E} {P F : Set E}
+lemma zc {S : Finset E} {P F : Set E}
     (hPS : P = convexHull ℝ (S : Set E)) (hF : IsExposed ℝ P F) :
     F = convexHull ℝ ((S : Set E) ∩ F) := by
   rcases F.eq_empty_or_nonempty with rfl | hne
   · simp
-  · have hconvF : Convex ℝ F := isExposed_convex (hPS ▸ convex_convexHull ℝ _) hF
+  · have hconvF : Convex ℝ F := zH (hPS ▸ convex_convexHull ℝ _) hF
     refine Subset.antisymm ?_ (convexHull_min inter_subset_right hconvF)
     obtain ⟨l, hFl⟩ := hF hne
     intro x hxF
@@ -165,7 +165,7 @@ lemma face_isPoly {P F : Set E} (hP : IsPoly P) (hF : IsExposed ℝ P F) (hne : 
   obtain ⟨⟨S, hPS⟩, -⟩ := hP
   refine ⟨⟨(S.finite_toSet.inter_of_left F).toFinset, ?_⟩, hne⟩
   rw [Finite.coe_toFinset]
-  exact face_eq_convexHull_inter hPS hF
+  exact zc hPS hF
 
 omit [FiniteDimensional ℝ E] in
 lemma face_pverts {P F : Set E} (hF : IsExposed ℝ P F) :
@@ -177,12 +177,12 @@ lemma face_pverts {P F : Set E} (hF : IsExposed ℝ P F) :
     refine ⟨hxF, fun y hy z hz hxyz => hxP.2 (hF.subset hy) (hF.subset hz) hxyz⟩
 
 omit [FiniteDimensional ℝ E] in
-lemma face_eq_convexHull_pverts {P F : Set E} (hP : IsPoly P) (hF : IsExposed ℝ P F) :
+lemma za {P F : Set E} (hP : IsPoly P) (hF : IsExposed ℝ P F) :
     F = convexHull ℝ (pverts P ∩ F) := by
-  have hPS : P = convexHull ℝ (((pverts_finite hP).toFinset : Finset E) : Set E) := by
+  have hPS : P = convexHull ℝ (((ze hP).toFinset : Finset E) : Set E) := by
     rw [Finite.coe_toFinset]
-    exact (convexHull_pverts_eq hP).symm
-  have := face_eq_convexHull_inter hPS hF
+    exact (zb hP).symm
+  have := zc hPS hF
   simpa [Finite.coe_toFinset] using this
 
 omit [FiniteDimensional ℝ E] in
@@ -191,20 +191,20 @@ lemma faces_finite {P : Set E} (hP : IsPoly P) :
   have hinj : Set.InjOn (fun F : Set E => pverts P ∩ F) { F : Set E | IsExposed ℝ P F } := by
     intro F₁ hF₁ F₂ hF₂ heq
     dsimp only at heq
-    rw [face_eq_convexHull_pverts hP hF₁, face_eq_convexHull_pverts hP hF₂, heq]
+    rw [za hP hF₁, za hP hF₂, heq]
   have hsub : (fun F : Set E => pverts P ∩ F) '' { F : Set E | IsExposed ℝ P F } ⊆
       Set.powerset (pverts P) := by
     rintro _ ⟨F, -, rfl⟩
     exact inter_subset_left
-  exact (Set.Finite.powerset (pverts_finite hP)).subset hsub |>.of_finite_image hinj
+  exact (Set.Finite.powerset (ze hP)).subset hsub |>.of_finite_image hinj
 
 omit [FiniteDimensional ℝ E] in
-lemma pfacets_finite {P : Set E} (hP : IsPoly P) : (pfacets P).Finite :=
+lemma zv {P : Set E} (hP : IsPoly P) : (pfacets P).Finite :=
   (faces_finite hP).subset fun _ hF => hF.1
 
 omit [FiniteDimensional ℝ E] in
 /-- Transitivity of `IsExposed` for polytopes. -/
-lemma isExposed_trans {P F G : Set E} (hP : IsPoly P)
+lemma zK {P F G : Set E} (hP : IsPoly P)
     (hF : IsExposed ℝ P F) (hG : IsExposed ℝ F G) :
     IsExposed ℝ P G := by
   intro hGne
@@ -290,7 +290,7 @@ lemma isExposed_trans {P F G : Set E} (hP : IsPoly P)
   have hle_on_P : ∀ y ∈ P, l y ≤ l x₀ := by
     intro y hy
     rw [hPS] at hy
-    exact convexHull_min (fun s hs => (hle_on_S s hs).1) (convex_setOf_le l (l x₀)) hy
+    exact convexHull_min (fun s hs => (hle_on_S s hs).1) (zq l (l x₀)) hy
   have hF'_eq : { x ∈ P | ∀ y ∈ P, l y ≤ l x } = { x ∈ P | l x = l x₀ } := by
     ext x
     constructor
@@ -302,14 +302,14 @@ lemma isExposed_trans {P F G : Set E} (hP : IsPoly P)
   have hexp_l : IsExposed ℝ P { x ∈ P | l x = l x₀ } := by
     rw [← hF'_eq]
     exact ContinuousLinearMap.toExposed.isExposed
-  rw [face_eq_convexHull_inter hPS hexp_l]
+  rw [zc hPS hexp_l]
   have hG_conv : G = convexHull ℝ ((S : Set E) ∩ G) := by
-    have hF_conv : F = convexHull ℝ ((S : Set E) ∩ F) := face_eq_convexHull_inter hPS hF
+    have hF_conv : F = convexHull ℝ ((S : Set E) ∩ F) := zc hPS hF
     let SF : Finset E := (S.finite_toSet.inter_of_left F).toFinset
     have hSF : F = convexHull ℝ (SF : Set E) := by
       rw [Finite.coe_toFinset]
       exact hF_conv
-    have := face_eq_convexHull_inter hSF hG
+    have := zc hSF hG
     rw [Finite.coe_toFinset] at this
     convert this using 2
     ext s
@@ -324,17 +324,17 @@ lemma isExposed_trans {P F G : Set E} (hP : IsPoly P)
     exact ⟨hsS, (hle_on_S s hsS).2.mp hls⟩
 
 omit [FiniteDimensional ℝ E] in
-lemma isExposed_singleton_of_mem_pverts {P : Set E} (hP : IsPoly P) {v : E} (hv : v ∈ pverts P) :
+lemma zh {P : Set E} (hP : IsPoly P) {v : E} (hv : v ∈ pverts P) :
     IsExposed ℝ P {v} := by
   intro _
   let V' : Set E := pverts P \ {v}
   have hv_not_mem : v ∉ convexHull ℝ V' := by
     have hci : ConvexIndependent ℝ ((↑) : pverts P → E) :=
-      (isPoly_convex hP).convexIndependent_extremePoints
+      (zs hP).convexIndependent_extremePoints
     rw [convexIndependent_set_iff_notMem_convexHull_sdiff] at hci
     exact hci v hv
   have hcomp : IsCompact (convexHull ℝ V') :=
-    ((pverts_finite hP).subset sdiff_subset).isCompact_convexHull (𝕜 := ℝ)
+    ((ze hP).subset sdiff_subset).isCompact_convexHull (𝕜 := ℝ)
   obtain ⟨l, u, hlu, huv⟩ :=
     geometric_hahn_banach_closed_point (convex_convexHull ℝ V') hcomp.isClosed hv_not_mem
   refine ⟨l, ?_⟩
@@ -347,8 +347,8 @@ lemma isExposed_singleton_of_mem_pverts {P : Set E} (hP : IsPoly P) {v : E} (hv 
       exact ⟨hlt.le, ⟨fun h => absurd h hlt.ne, fun h => absurd h hwv⟩⟩
   have hle_P : ∀ y ∈ P, l y ≤ l v := by
     intro y hy
-    rw [← convexHull_pverts_eq hP] at hy
-    exact convexHull_min (fun w hw => (hle_V w hw).1) (convex_setOf_le l (l v)) hy
+    rw [← zb hP] at hy
+    exact convexHull_min (fun w hw => (hle_V w hw).1) (zq l (l v)) hy
   have hEq : { x ∈ P | ∀ y ∈ P, l y ≤ l x } = { x ∈ P | l x = l v } := by
     ext x
     constructor
@@ -359,7 +359,7 @@ lemma isExposed_singleton_of_mem_pverts {P : Set E} (hP : IsPoly P) {v : E} (hv 
   rw [hEq]
   have hexp : IsExposed ℝ P { x ∈ P | l x = l v } := by
     rw [← hEq]; exact ContinuousLinearMap.toExposed.isExposed
-  have hconv := face_eq_convexHull_pverts hP hexp
+  have hconv := za hP hexp
   rw [hconv]
   have hinter : pverts P ∩ { x ∈ P | l x = l v } = {v} := by
     ext w
@@ -371,15 +371,15 @@ lemma isExposed_singleton_of_mem_pverts {P : Set E} (hP : IsPoly P) {v : E} (hv 
   rw [hinter, convexHull_singleton]
 
 omit [FiniteDimensional ℝ E] in
-lemma vectorSpan_convexHull_eq (s : Set E) : vectorSpan ℝ (convexHull ℝ s) = vectorSpan ℝ s := by
+lemma zG (s : Set E) : vectorSpan ℝ (convexHull ℝ s) = vectorSpan ℝ s := by
   rw [← direction_affineSpan, ← direction_affineSpan, affineSpan_convexHull]
 
-lemma pdim_add_one_le_pverts_ncard {P : Set E} (hP : IsPoly P) :
+lemma zt {P : Set E} (hP : IsPoly P) :
     pdim P + 1 ≤ (pverts P).ncard := by
-  obtain ⟨v₀, hv₀⟩ := pverts_nonempty hP
+  obtain ⟨v₀, hv₀⟩ := zz hP
   have hvs : vectorSpan ℝ P = vectorSpan ℝ (pverts P) := by
-    calc vectorSpan ℝ P = vectorSpan ℝ (convexHull ℝ (pverts P)) := by rw [convexHull_pverts_eq hP]
-      _ = vectorSpan ℝ (pverts P) := vectorSpan_convexHull_eq (pverts P)
+    calc vectorSpan ℝ P = vectorSpan ℝ (convexHull ℝ (pverts P)) := by rw [zb hP]
+      _ = vectorSpan ℝ (pverts P) := zG (pverts P)
   have hle_span : vectorSpan ℝ (pverts P) ≤
       Submodule.span ℝ ((fun v => v - v₀) '' (pverts P \ {v₀})) := by
     rw [vectorSpan_def, Submodule.span_le]
@@ -394,7 +394,7 @@ lemma pdim_add_one_le_pverts_ncard {P : Set E} (hP : IsPoly P) :
     have hsub : a -ᵥ b = (a - v₀) - (b - v₀) := by simp [vsub_eq_sub]
     rw [hsub]
     exact Submodule.sub_mem _ (hmem a ha) (hmem b hb)
-  have hfin_diff : (pverts P \ {v₀}).Finite := (pverts_finite hP).sdiff
+  have hfin_diff : (pverts P \ {v₀}).Finite := (ze hP).sdiff
   have hrank : Module.finrank ℝ (vectorSpan ℝ P) ≤ (pverts P \ {v₀}).ncard := by
     rw [hvs]
     calc Module.finrank ℝ (vectorSpan ℝ (pverts P))
@@ -407,11 +407,11 @@ lemma pdim_add_one_le_pverts_ncard {P : Set E} (hP : IsPoly P) :
           exact finrank_span_finset_le_card t
       _ ≤ (pverts P \ {v₀}).ncard := Set.ncard_image_le hfin_diff
   have hcard : (pverts P \ {v₀}).ncard + 1 = (pverts P).ncard := by
-    rw [Set.ncard_sdiff_singleton_add_one hv₀ (pverts_finite hP)]
+    rw [Set.ncard_sdiff_singleton_add_one hv₀ (ze hP)]
   change Module.finrank ℝ (vectorSpan ℝ P) + 1 ≤ (pverts P).ncard
   omega
 
-lemma pdim_eq_zero_iff {P : Set E} (hP : IsPoly P) :
+lemma zw {P : Set E} (hP : IsPoly P) :
     pdim P = 0 ↔ ∃ v, P = {v} := by
   constructor
   · intro h0
@@ -425,14 +425,14 @@ lemma pdim_eq_zero_iff {P : Set E} (hP : IsPoly P) :
     simp [pdim, vectorSpan_singleton]
 
 omit [FiniteDimensional ℝ E] in
-lemma exists_strongDual_apply_eq_one {u : E} (hu : u ≠ 0) :
+lemma zB {u : E} (hu : u ≠ 0) :
     ∃ l : StrongDual ℝ E, l u = 1 := by
   obtain ⟨f, hf⟩ := geometric_hahn_banach_point_point (E := E) hu.symm
   rw [map_zero] at hf
   refine ⟨(f u)⁻¹ • f, ?_⟩
   simp [inv_mul_cancel₀ (ne_of_gt hf)]
 
-lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
+lemma zJ {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
     IsPyramid P := by
   obtain ⟨v₀, hv₀⟩ := hP.2
   have hdim : Module.finrank ℝ (vectorSpan ℝ P) = 1 := h1
@@ -443,7 +443,7 @@ lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
     refine Submodule.eq_of_le_of_finrank_eq
       ((Submodule.span_singleton_le_iff_mem _ _).mpr hu_mem) ?_
     rw [finrank_span_singleton hu_ne, hdim]
-  obtain ⟨l, hlu⟩ := exists_strongDual_apply_eq_one hu_ne
+  obtain ⟨l, hlu⟩ := zB hu_ne
   have hx_eq : ∀ x ∈ P, x = v₀ + (l x - l v₀) • u := by
     intro x hx
     have hmem : x - v₀ ∈ Submodule.span ℝ {u} := by
@@ -456,9 +456,9 @@ lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
       simp [map_sub, map_smul, hlu] at this
       linarith
     rw [← hlc, hc]; abel
-  let S : Finset E := (pverts_finite hP).toFinset
+  let S : Finset E := (ze hP).toFinset
   have hSne : S.Nonempty := by
-    obtain ⟨x, hx⟩ := pverts_nonempty hP
+    obtain ⟨x, hx⟩ := zz hP
     exact ⟨x, (Finite.mem_toFinset _).mpr hx⟩
   obtain ⟨a, haS, ha_min⟩ := S.exists_min_image l hSne
   obtain ⟨b, hbS, hb_max⟩ := S.exists_max_image l hSne
@@ -469,29 +469,29 @@ lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
     have hge : l b ≤ l a := not_lt.mp hle
     have hall : ∀ x ∈ P, x = a := by
       intro x hx
-      have hconv := (convexHull_pverts_eq hP) ▸ hx
+      have hconv := (zb hP) ▸ hx
       have hle_x : l x ≤ l b :=
         convexHull_min (fun w hw => hb_max w ((Finite.mem_toFinset _).mpr hw))
-          (convex_setOf_le l (l b)) hconv
+          (zq l (l b)) hconv
       have hge_x : l a ≤ l x :=
         convexHull_min (fun w hw => ha_min w ((Finite.mem_toFinset _).mpr hw))
-          (convex_setOf_ge l (l a)) hconv
+          (zL l (l a)) hconv
       have hlx : l x = l a := by linarith
       rw [hx_eq x hx, hx_eq a haV.1, hlx]
     have hPeq : P = {a} := Subset.antisymm hall (singleton_subset_iff.mpr haV.1)
-    have h0 : pdim P = 0 := (pdim_eq_zero_iff hP).mpr ⟨a, hPeq⟩
+    have h0 : pdim P = 0 := (zw hP).mpr ⟨a, hPeq⟩
     omega
   have hab : a ≠ b := fun h => by subst h; exact lt_irrefl _ hlab
   have hP_seg : P = convexHull ℝ ({a, b} : Set E) := by
-    refine Subset.antisymm ?_ (convexHull_min (pair_subset haV.1 hbV.1) (isPoly_convex hP))
+    refine Subset.antisymm ?_ (convexHull_min (pair_subset haV.1 hbV.1) (zs hP))
     intro x hx
-    have hconv := (convexHull_pverts_eq hP) ▸ hx
+    have hconv := (zb hP) ▸ hx
     have hle_x : l x ≤ l b :=
       convexHull_min (fun w hw => hb_max w ((Finite.mem_toFinset _).mpr hw))
-        (convex_setOf_le l (l b)) hconv
+        (zq l (l b)) hconv
     have hge_x : l a ≤ l x :=
       convexHull_min (fun w hw => ha_min w ((Finite.mem_toFinset _).mpr hw))
-        (convex_setOf_ge l (l a)) hconv
+        (zL l (l a)) hconv
     let t : ℝ := (l x - l a) / (l b - l a)
     have ht0 : 0 ≤ t := div_nonneg (by linarith) (by linarith)
     have ht1 : t ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
@@ -514,7 +514,7 @@ lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
     rw [pverts, hP_seg]
     exact extremePoints_convexHull_subset
   have ha_facet : {a} ∈ pfacets P := by
-    refine ⟨isExposed_singleton_of_mem_pverts hP haV, ?_, ?_⟩
+    refine ⟨zh hP haV, ?_, ?_⟩
     · intro heq
       have hb_in : b ∈ ({a} : Set E) := heq ▸ hbV.1
       exact hab hb_in.symm
@@ -525,7 +525,7 @@ lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
         have hnot_sub : ¬ (pverts P ∩ G ⊆ {a}) := by
           intro hsub
           have hy_in : y ∈ ({a} : Set E) := by
-            have := face_eq_convexHull_pverts hP hG
+            have := za hP hG
             rw [this] at hyG
             exact (convexHull_mono hsub hyG) |> (by simpa using ·)
           exact hya hy_in
@@ -540,7 +540,7 @@ lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
         rintro z (rfl | rfl)
         · exact ⟨Or.inl rfl, haG'⟩
         · exact ⟨Or.inr rfl, hbG⟩
-      rw [face_eq_convexHull_pverts hP hG, hsubG, hP_seg]
+      rw [za hP hG, hsubG, hP_seg]
   refine ⟨{a}, ha_facet, singleton_nonempty a, b, hbV, ?_, ?_⟩
   · exact fun h => hab h.symm
   · rw [hVeq, face_pverts ha_facet.1, hVeq]
@@ -549,7 +549,7 @@ lemma pdim_eq_one_isPyramid {P : Set E} (hP : IsPoly P) (h1 : pdim P = 1) :
 /-! ### Section 2: Centered Polytopes, Weyl-Minkowski, Facets, Diamond Property, Pyramids -/
 
 /-- If `U < W` are subspaces of `E`, there is a `StrongDual ℝ E` vanishing on `U` and nonzero on `W`. -/
-lemma exists_dual_eq_zero_on_ne_zero_on {U W : Submodule ℝ E} (hUW : U < W) :
+lemma zx {U W : Submodule ℝ E} (hUW : U < W) :
     ∃ h : StrongDual ℝ E, (∀ u ∈ U, h u = 0) ∧ ∃ w ∈ W, h w ≠ 0 := by
   obtain ⟨w, hwW, hwU⟩ := SetLike.exists_of_lt hUW
   obtain ⟨h, t, hlt, htw⟩ := geometric_hahn_banach_closed_point U.convex
@@ -569,7 +569,7 @@ lemma exists_dual_eq_zero_on_ne_zero_on {U W : Submodule ℝ E} (hUW : U < W) :
 def shift (c : E) (s : Set E) : Set E := (fun x => x - c) '' s
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-lemma mem_shift_iff (c : E) (s : Set E) (x : E) : x ∈ shift c s ↔ x + c ∈ s := by
+lemma zg (c : E) (s : Set E) (x : E) : x ∈ shift c s ↔ x + c ∈ s := by
   constructor
   · rintro ⟨y, hy, rfl⟩; simpa using hy
   · intro hx; exact ⟨x + c, hx, by abel⟩
@@ -577,15 +577,15 @@ lemma mem_shift_iff (c : E) (s : Set E) (x : E) : x ∈ shift c s ↔ x + c ∈ 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 lemma shift_shift (c : E) (s : Set E) : shift (-c) (shift c s) = s := by
   ext x
-  rw [mem_shift_iff, mem_shift_iff, add_assoc, neg_add_cancel, add_zero]
+  rw [zg, zg, add_assoc, neg_add_cancel, add_zero]
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-lemma shift_neg_shift (c : E) (s : Set E) : shift c (shift (-c) s) = s := by
+lemma zo (c : E) (s : Set E) : shift c (shift (-c) s) = s := by
   ext x
-  rw [mem_shift_iff, mem_shift_iff, add_assoc, add_neg_cancel, add_zero]
+  rw [zg, zg, add_assoc, add_neg_cancel, add_zero]
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-lemma shift_injective (c : E) : Function.Injective (shift c) := by
+lemma zF (c : E) : Function.Injective (shift c) := by
   intro s₁ s₂ h
   have := congrArg (shift (-c)) h
   simpa [shift_shift] using this
@@ -600,14 +600,6 @@ lemma shift_convexHull (c : E) (s : Set E) :
   have h2 : shift c s = f '' s := by
     ext x; simp [shift, hf]
   rw [h1, h2, AffineMap.image_convexHull]
-
-omit [FiniteDimensional ℝ E] in
-lemma shift_isPoly (c : E) {P : Set E} (hP : IsPoly P) : IsPoly (shift c P) := by
-  classical
-  obtain ⟨⟨S, rfl⟩, hne⟩ := hP
-  refine ⟨⟨S.image (· - c), ?_⟩, hne.image _⟩
-  rw [shift_convexHull]
-  simp [shift, Finset.coe_image]
 
 omit [FiniteDimensional ℝ E] in
 lemma shift_vectorSpan (c : E) (P : Set E) : vectorSpan ℝ (shift c P) = vectorSpan ℝ P := by
@@ -627,7 +619,7 @@ lemma shift_pdim (c : E) (P : Set E) : pdim (shift c P) = pdim P := by
   rw [shift_vectorSpan]
 
 omit [FiniteDimensional ℝ E] in
-lemma shift_isExposed (c : E) {P F : Set E} :
+lemma zy (c : E) {P F : Set E} :
     IsExposed ℝ (shift c P) (shift c F) ↔ IsExposed ℝ P F := by
   constructor
   · intro h hFne
@@ -636,7 +628,7 @@ lemma shift_isExposed (c : E) {P F : Set E} :
     ext x
     have hx : x - c ∈ shift c F ↔ x - c ∈ { y ∈ shift c P | ∀ z ∈ shift c P, l z ≤ l y } := by
       rw [hl]
-    simp only [mem_shift_iff, sub_add_cancel, mem_ofPred_eq] at hx
+    simp only [zg, sub_add_cancel, mem_ofPred_eq] at hx
     rw [hx]
     constructor
     · rintro ⟨hxP, hmax⟩
@@ -657,8 +649,8 @@ lemma shift_isExposed (c : E) {P F : Set E} :
     obtain ⟨l, hl⟩ := h hFne
     refine ⟨l, ?_⟩
     ext x
-    rw [mem_shift_iff, hl]
-    simp only [mem_ofPred_eq, mem_shift_iff]
+    rw [zg, hl]
+    simp only [mem_ofPred_eq, zg]
     constructor
     · rintro ⟨hxP, hmax⟩
       refine ⟨hxP, fun z hz => ?_⟩
@@ -675,8 +667,8 @@ lemma shift_isExposed (c : E) {P F : Set E} :
 omit [FiniteDimensional ℝ E] in
 lemma shift_pverts (c : E) (P : Set E) : pverts (shift c P) = shift c (pverts P) := by
   ext x
-  rw [mem_shift_iff]
-  simp only [pverts, extremePoints, mem_ofPred_eq, mem_shift_iff]
+  rw [zg]
+  simp only [pverts, extremePoints, mem_ofPred_eq, zg]
   constructor
   · rintro ⟨hxP, h⟩
     refine ⟨hxP, fun a ha b hb hab => ?_⟩
@@ -698,24 +690,24 @@ lemma shift_pverts (c : E) (P : Set E) : pverts (shift c P) = shift c (pverts P)
     exact add_right_cancel this
 
 omit [FiniteDimensional ℝ E] in
-lemma shift_pfacets (c : E) {P F : Set E} :
+lemma zm (c : E) {P F : Set E} :
     shift c F ∈ pfacets (shift c P) ↔ F ∈ pfacets P := by
   constructor
   · rintro ⟨hExp, hne, hmax⟩
-    refine ⟨(shift_isExposed c).mp hExp, fun h => hne (by rw [h]), fun G hG hFG => ?_⟩
-    have hG' : IsExposed ℝ (shift c P) (shift c G) := (shift_isExposed c).mpr hG
+    refine ⟨(zy c).mp hExp, fun h => hne (by rw [h]), fun G hG hFG => ?_⟩
+    have hG' : IsExposed ℝ (shift c P) (shift c G) := (zy c).mpr hG
     have hFG' : shift c F ⊂ shift c G := by
       refine ⟨image_mono hFG.1, fun hsub => hFG.2 ?_⟩
       intro x hx
       have : x - c ∈ shift c F := hsub ⟨x, hx, rfl⟩
-      rw [mem_shift_iff, sub_add_cancel] at this
+      rw [zg, sub_add_cancel] at this
       exact this
-    exact shift_injective c (hmax (shift c G) hG' hFG')
+    exact zF c (hmax (shift c G) hG' hFG')
   · rintro ⟨hExp, hne, hmax⟩
-    refine ⟨(shift_isExposed c).mpr hExp, fun h => hne (shift_injective c h), fun G hG hFG => ?_⟩
+    refine ⟨(zy c).mpr hExp, fun h => hne (zF c h), fun G hG hFG => ?_⟩
     let G₀ := shift (-c) G
-    have hGeq : shift c G₀ = G := shift_neg_shift c G
-    have hG₀ : IsExposed ℝ P G₀ := (shift_isExposed c).mp (hGeq.symm ▸ hG)
+    have hGeq : shift c G₀ = G := zo c G
+    have hG₀ : IsExposed ℝ P G₀ := (zy c).mp (hGeq.symm ▸ hG)
     have hFG₀ : F ⊂ G₀ := by
       refine ⟨fun x hx => ?_, fun hsub => hFG.2 ?_⟩
       · have : x - c ∈ G := hFG.1 ⟨x, hx, rfl⟩
@@ -734,16 +726,16 @@ structure Centered (P : Set E) where
   hsum : ∑ s ∈ S, s = 0
 
 omit [FiniteDimensional ℝ E] in
-lemma exists_centered {P : Set E} (hP : IsPoly P) :
+lemma zp {P : Set E} (hP : IsPoly P) :
     ∃ c : E, Nonempty (Centered (shift c P)) := by
   classical
-  let S : Finset E := (pverts_finite hP).toFinset
+  let S : Finset E := (ze hP).toFinset
   have hSne : S.Nonempty := by
-    obtain ⟨x, hx⟩ := pverts_nonempty hP
+    obtain ⟨x, hx⟩ := zz hP
     exact ⟨x, (Finite.mem_toFinset _).mpr hx⟩
   let c : E := (S.card : ℝ)⁻¹ • ∑ s ∈ S, s
   refine ⟨c, ⟨⟨S.image (· - c), hSne.image _, ?_, ?_⟩⟩⟩
-  · rw [← convexHull_pverts_eq hP, shift_convexHull]
+  · rw [← zb hP, shift_convexHull]
     have hSset : (S : Set E) = pverts P := Finite.coe_toFinset _
     rw [← hSset]
     simp [shift, Finset.coe_image]
@@ -753,7 +745,7 @@ lemma exists_centered {P : Set E} (hP : IsPoly P) :
     simp [c, smul_smul, mul_inv_cancel₀ hcard]
 
 omit [FiniteDimensional ℝ E] in
-lemma centered_zero_mem {P : Set E} (C : Centered P) : (0 : E) ∈ P := by
+lemma zu {P : Set E} (C : Centered P) : (0 : E) ∈ P := by
   rw [C.hPS]
   have hpos : (0 : ℝ) < (C.S.card : ℝ) := Nat.cast_pos.mpr (Finset.card_pos.mpr C.hS_ne)
   have hcm : C.S.centerMass (fun _ => (1 : ℝ)) id = 0 := by
@@ -762,16 +754,16 @@ lemma centered_zero_mem {P : Set E} (C : Centered P) : (0 : E) ∈ P := by
   exact C.S.centerMass_mem_convexHull (fun _ _ => zero_le_one) (by simpa using hpos) (fun _ hs => hs)
 
 omit [FiniteDimensional ℝ E] in
-lemma centered_subset_span {P : Set E} (C : Centered P) :
+lemma zk {P : Set E} (C : Centered P) :
     P ⊆ (Submodule.span ℝ (C.S : Set E) : Set E) := by
   intro x hx
   rw [C.hPS] at hx
   exact convexHull_min Submodule.subset_span (Submodule.span ℝ (C.S : Set E)).convex hx
 
 omit [FiniteDimensional ℝ E] in
-lemma centered_vectorSpan_eq_span {P : Set E} (C : Centered P) :
+lemma zi {P : Set E} (C : Centered P) :
     vectorSpan ℝ P = Submodule.span ℝ (C.S : Set E) := by
-  have h0P : (0 : E) ∈ P := centered_zero_mem C
+  have h0P : (0 : E) ∈ P := zu C
   have hvs : vectorSpan ℝ P = Submodule.span ℝ P := by
     refine le_antisymm ?_ ?_
     · rw [vectorSpan_def, Submodule.span_le]
@@ -782,7 +774,7 @@ lemma centered_vectorSpan_eq_span {P : Set E} (C : Centered P) :
       have : x -ᵥ (0 : E) ∈ vectorSpan ℝ P := vsub_mem_vectorSpan ℝ hx h0P
       simpa using this
   rw [hvs]
-  refine le_antisymm (Submodule.span_le.mpr (centered_subset_span C)) ?_
+  refine le_antisymm (Submodule.span_le.mpr (zk C)) ?_
   refine Submodule.span_mono ?_
   intro s hs
   rw [C.hPS]
@@ -791,7 +783,7 @@ lemma centered_vectorSpan_eq_span {P : Set E} (C : Centered P) :
 omit [FiniteDimensional ℝ E] in
 /-- Barycenter positivity: any `StrongDual` that does not vanish on `span S` is strictly
 positive on some `s ∈ S`. -/
-lemma centered_exists_pos {P : Set E} (C : Centered P) {l : StrongDual ℝ E}
+lemma zr {P : Set E} (C : Centered P) {l : StrongDual ℝ E}
     (hl : ∃ w ∈ Submodule.span ℝ (C.S : Set E), l w ≠ 0) :
     ∃ s ∈ C.S, 0 < l s := by
   by_contra hno
@@ -814,11 +806,11 @@ lemma centered_exists_pos {P : Set E} (C : Centered P) {l : StrongDual ℝ E}
   exact hlw this
 
 omit [FiniteDimensional ℝ E] in
-lemma centered_isPoly {P : Set E} (C : Centered P) : IsPoly P :=
-  ⟨⟨C.S, C.hPS⟩, ⟨0, centered_zero_mem C⟩⟩
+lemma zA {P : Set E} (C : Centered P) : IsPoly P :=
+  ⟨⟨C.S, C.hPS⟩, ⟨0, zu C⟩⟩
 
 /-- Dimension identity for a nonempty face `F = {x ∈ P | l x = 1}` (where `0 ∉ aff F`). -/
-lemma span_finrank_eq_pdim_add_one {F : Set E} (hFne : F.Nonempty)
+lemma zl {F : Set E} (hFne : F.Nonempty)
     {l : StrongDual ℝ E} (hl : ∀ x ∈ F, l x = 1) :
     Module.finrank ℝ (Submodule.span ℝ F) = pdim F + 1 := by
   obtain ⟨x₀, hx₀⟩ := hFne
@@ -924,7 +916,7 @@ lemma centered_pivot {P : Set E} (C : Centered P) {l h : StrongDual ℝ E}
 /-- Repeated pivoting: given `l ≤ 1` on `S`, pivot to `l'` with `l' ≤ 1` on `S`,
 preserving `{s ∈ S | l s = 1}`, preserving `l z ≤ l' z`, and achieving
 `finrank (span {s ∈ S | l' s = 1}) = pdim P`. -/
-lemma centered_pivot_to_full {P : Set E} (C : Centered P) (z : E) :
+lemma zn {P : Set E} (C : Centered P) (z : E) :
     ∀ k : ℕ, ∀ l : StrongDual ℝ E,
       (∀ s ∈ C.S, l s ≤ 1) →
       pdim P - Module.finrank ℝ (Submodule.span ℝ { s : E | s ∈ C.S ∧ l s = 1 }) ≤ k →
@@ -938,7 +930,7 @@ lemma centered_pivot_to_full {P : Set E} (C : Centered P) (z : E) :
   | zero =>
     intro l hl hgap
     have hle : Module.finrank ℝ (Submodule.span ℝ { s : E | s ∈ C.S ∧ l s = 1 }) ≤ pdim P := by
-      rw [pdim, centered_vectorSpan_eq_span C]
+      rw [pdim, zi C]
       exact Submodule.finrank_mono (Submodule.span_mono fun s hs => hs.1)
     exact ⟨l, hl, fun _ _ h => h, le_rfl, by omega⟩
   | succ k ih =>
@@ -946,13 +938,13 @@ lemma centered_pivot_to_full {P : Set E} (C : Centered P) (z : E) :
     let U := Submodule.span ℝ { s : E | s ∈ C.S ∧ l s = 1 }
     let W := Submodule.span ℝ (C.S : Set E)
     have hUW_le : U ≤ W := Submodule.span_mono fun s hs => hs.1
-    have hW_dim : Module.finrank ℝ W = pdim P := by rw [pdim, centered_vectorSpan_eq_span C]
+    have hW_dim : Module.finrank ℝ W = pdim P := by rw [pdim, zi C]
     by_cases hUeq : Module.finrank ℝ U = pdim P
     · exact ⟨l, hl, fun _ _ h => h, le_rfl, hUeq⟩
     · have hU_lt : U < W := by
         refine lt_of_le_of_ne hUW_le fun heq => hUeq ?_
         rw [heq, hW_dim]
-      obtain ⟨h₀, hh₀_zero, w, hwW, hh₀w⟩ := exists_dual_eq_zero_on_ne_zero_on hU_lt
+      obtain ⟨h₀, hh₀_zero, w, hwW, hh₀w⟩ := zx hU_lt
       let h : StrongDual ℝ E := if 0 ≤ h₀ z then h₀ else -h₀
       have hhz : 0 ≤ h z := by
         dsimp [h]; split_ifs with hsign
@@ -965,7 +957,7 @@ lemma centered_pivot_to_full {P : Set E} (C : Centered P) (z : E) :
       have hh_ne : ∃ w' ∈ W, h w' ≠ 0 := by
         refine ⟨w, hwW, ?_⟩
         dsimp [h]; split_ifs <;> simp [hh₀w]
-      have hh_pos : ∃ s ∈ C.S, 0 < h s := centered_exists_pos C hh_ne
+      have hh_pos : ∃ s ∈ C.S, 0 < h s := zr C hh_ne
       obtain ⟨t₀, ht₀, hl₁_le, hl₁_keep, -, hlt_dim⟩ := centered_pivot C hl hh_zero hh_pos
       let l₁ : StrongDual ℝ E := l + t₀ • h
       have hl₁z : l z ≤ l₁ z := by
@@ -984,15 +976,15 @@ lemma centered_pivot_to_full {P : Set E} (C : Centered P) (z : E) :
         le_trans hl₁z hl'z, hl'_dim⟩
 
 /-- Exact characterization of facets for centered polytopes with `pdim P ≥ 1`. -/
-lemma centered_facet_of_full_span {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P)
+lemma zf {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P)
     {l : StrongDual ℝ E} (hl : ∀ s ∈ C.S, l s ≤ 1)
     (hdim : Module.finrank ℝ (Submodule.span ℝ { s : E | s ∈ C.S ∧ l s = 1 }) = pdim P) :
     let F := { x ∈ P | l x = 1 }
     F ∈ pfacets P ∧ F.Nonempty ∧ pdim F = pdim P - 1 ∧ (∀ x ∈ P, l x ≤ 1) := by
-  have hP := centered_isPoly C
+  have hP := zA C
   have hlP : ∀ x ∈ P, l x ≤ 1 := by
     intro x hx; rw [C.hPS] at hx
-    exact convexHull_min (fun s hs => hl s hs) (convex_setOf_le l 1) hx
+    exact convexHull_min (fun s hs => hl s hs) (zq l 1) hx
   let F := { x ∈ P | l x = 1 }
   have hFne : F.Nonempty := by
     by_contra hemp
@@ -1016,12 +1008,12 @@ lemma centered_facet_of_full_span {P : Set E} (C : Centered P) (hd : 1 ≤ pdim 
       exact ⟨hxP, le_antisymm (hlP x hxP) (hlx₀ ▸ hmax x₀ hx₀P)⟩
   have hF_ne_P : F ≠ P := by
     intro heq
-    have h0F : (0 : E) ∈ F := heq.symm ▸ centered_zero_mem C
+    have h0F : (0 : E) ∈ F := heq.symm ▸ zu C
     have : l 0 = 1 := h0F.2
     rw [map_zero] at this
     norm_num at this
   have hspan_F : Submodule.span ℝ F = Submodule.span ℝ { s : E | s ∈ C.S ∧ l s = 1 } := by
-    have hFconv : F = convexHull ℝ ((C.S : Set E) ∩ F) := face_eq_convexHull_inter C.hPS hF_exp
+    have hFconv : F = convexHull ℝ ((C.S : Set E) ∩ F) := zc C.hPS hF_exp
     have hinter : (C.S : Set E) ∩ F = { s : E | s ∈ C.S ∧ l s = 1 } := by
       ext s
       exact ⟨fun ⟨hs, _, hls⟩ => ⟨hs, hls⟩,
@@ -1031,7 +1023,7 @@ lemma centered_facet_of_full_span {P : Set E} (C : Centered P) (hd : 1 ≤ pdim 
     rw [Submodule.span_le]
     exact convexHull_min Submodule.subset_span (Submodule.span ℝ _).convex
   have hF_dim : pdim F = pdim P - 1 := by
-    have h := span_finrank_eq_pdim_add_one hFne (fun x hx => hx.2)
+    have h := zl hFne (fun x hx => hx.2)
     rw [hspan_F, hdim] at h
     omega
   have hF_max : ∀ G, IsExposed ℝ P G → F ⊂ G → G = P := by
@@ -1086,18 +1078,18 @@ lemma centered_facet_of_full_span {P : Set E} (C : Centered P) (hd : 1 ≤ pdim 
 
 /-- Every facet of a centered polytope (`pdim P ≥ 1`) is given by a functional `l ≤ 1`,
 is nonempty, and has `pdim F = pdim P - 1`. -/
-lemma centered_facet_exists_dual {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P)
+lemma zd {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P)
     {F : Set E} (hF : F ∈ pfacets P) :
     ∃ l : StrongDual ℝ E, (∀ x ∈ P, l x ≤ 1) ∧ F = { x ∈ P | l x = 1 } ∧
       F.Nonempty ∧ pdim F = pdim P - 1 := by
-  have hP := centered_isPoly C
+  have hP := zA C
   have hFne : F.Nonempty := by
     by_contra hemp
     rw [Set.not_nonempty_iff_eq_empty] at hemp
-    obtain ⟨v, hv⟩ := pverts_nonempty hP
-    have hv_exp : IsExposed ℝ P {v} := isExposed_singleton_of_mem_pverts hP hv
+    obtain ⟨v, hv⟩ := zz hP
+    have hv_exp : IsExposed ℝ P {v} := zh hP hv
     have hv_eq_P : {v} = P := hF.2.2 {v} hv_exp (by rw [hemp]; exact empty_ssubset.mpr (singleton_nonempty v))
-    have h0 : pdim P = 0 := (pdim_eq_zero_iff hP).mpr ⟨v, hv_eq_P.symm⟩
+    have h0 : pdim P = 0 := (zw hP).mpr ⟨v, hv_eq_P.symm⟩
     omega
   obtain ⟨l₀, hFl₀⟩ := hF.1 hFne
   obtain ⟨x₀, hx₀F⟩ := hFne
@@ -1112,11 +1104,11 @@ lemma centered_facet_exists_dual {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P
       constructor
       · exact fun hx => hx.1
       · intro hxP
-        have hsub := centered_subset_span C
+        have hsub := zk C
         refine ⟨hxP, fun y hy => ?_⟩
         rw [hall x (hsub hxP), hall y (hsub hy)]
     exact hF.2.1 hPeq
-  obtain ⟨s₁, hs₁, hl₀s₁⟩ := centered_exists_pos C hl₀_ne
+  obtain ⟨s₁, hs₁, hl₀s₁⟩ := zr C hl₀_ne
   have hm_pos : 0 < l₀ x₀ := lt_of_lt_of_le hl₀s₁
     (hl₀_max s₁ (C.hPS ▸ subset_convexHull ℝ (C.S : Set E) hs₁))
   let l : StrongDual ℝ E := (l₀ x₀)⁻¹ • l₀
@@ -1142,12 +1134,12 @@ lemma centered_facet_exists_dual {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P
         exact this
       rw [h1]
       exact hl₀_max y hy
-  obtain ⟨l', hl'_le, hl'_keep, -, hl'_dim⟩ := centered_pivot_to_full C 0 (pdim P) l hl_le (Nat.sub_le _ _)
-  obtain ⟨hF'_fac, hF'_ne, hF'_dim, hl'P⟩ := centered_facet_of_full_span C hd hl'_le hl'_dim
+  obtain ⟨l', hl'_le, hl'_keep, -, hl'_dim⟩ := zn C 0 (pdim P) l hl_le (Nat.sub_le _ _)
+  obtain ⟨hF'_fac, hF'_ne, hF'_dim, hl'P⟩ := zf C hd hl'_le hl'_dim
   let F' := { x ∈ P | l' x = 1 }
   have hF_sub_F' : F ⊆ F' := by
-    rw [face_eq_convexHull_inter C.hPS hF.1]
-    refine convexHull_min ?_ (isExposed_convex (isPoly_convex hP) hF'_fac.1)
+    rw [zc C.hPS hF.1]
+    refine convexHull_min ?_ (zH (zs hP) hF'_fac.1)
     rintro s ⟨hsS, hsF⟩
     rw [hF_eq_l] at hsF
     exact ⟨hsF.1, hl'_keep s hsS hsF.2⟩
@@ -1165,14 +1157,14 @@ lemma centered_hrep {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P)
     (hz : ∀ F (hF : F ∈ pfacets P), lF F hF z ≤ 1) :
     z ∈ P := by
   by_contra hzP
-  have hP := centered_isPoly C
-  obtain ⟨l₀, u, hl₀P, huz⟩ := geometric_hahn_banach_closed_point (isPoly_convex hP) (isPoly_closed hP) hzP
+  have hP := zA C
+  obtain ⟨l₀, u, hl₀P, huz⟩ := geometric_hahn_banach_closed_point (zs hP) (isPoly_closed hP) hzP
   have hu_pos : 0 < u := by
-    have := hl₀P 0 (centered_zero_mem C)
+    have := hl₀P 0 (zu C)
     rwa [map_zero] at this
   have hl₀_ne : ∃ w ∈ Submodule.span ℝ (C.S : Set E), l₀ w ≠ 0 :=
     ⟨z, hzW, ne_of_gt (lt_trans hu_pos huz)⟩
-  obtain ⟨s₁, hs₁, hl₀s₁⟩ := centered_exists_pos C hl₀_ne
+  obtain ⟨s₁, hs₁, hl₀s₁⟩ := zr C hl₀_ne
   obtain ⟨sₘ, hsₘ, hsₘ_max⟩ := C.S.exists_max_image l₀ C.hS_ne
   have hm_pos : 0 < l₀ sₘ := lt_of_lt_of_le hl₀s₁ (hsₘ_max s₁ hs₁)
   have hm_lt_z : l₀ sₘ < l₀ z := lt_trans (hl₀P sₘ (C.hPS ▸ subset_convexHull ℝ (C.S : Set E) hsₘ)) huz
@@ -1186,18 +1178,18 @@ lemma centered_hrep {P : Set E} (C : Centered P) (hd : 1 ≤ pdim P)
     simp only [l, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [← div_eq_inv_mul, one_lt_div hm_pos]
     exact hm_lt_z
-  obtain ⟨l', hl'_le, -, hl'z, hl'_dim⟩ := centered_pivot_to_full C z (pdim P) l hl_le (Nat.sub_le _ _)
-  obtain ⟨hF'_fac, hF'_ne, hF'_dim, hl'P⟩ := centered_facet_of_full_span C hd hl'_le hl'_dim
+  obtain ⟨l', hl'_le, -, hl'z, hl'_dim⟩ := zn C z (pdim P) l hl_le (Nat.sub_le _ _)
+  obtain ⟨hF'_fac, hF'_ne, hF'_dim, hl'P⟩ := zf C hd hl'_le hl'_dim
   let F' := { x ∈ P | l' x = 1 }
   have hspan_F' : Submodule.span ℝ F' = Submodule.span ℝ (C.S : Set E) := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
     · rw [Submodule.span_le]
       intro x hx
-      exact centered_subset_span C hx.1
+      exact zk C hx.1
     · have h1 : Module.finrank ℝ (Submodule.span ℝ F') = pdim F' + 1 :=
-        span_finrank_eq_pdim_add_one hF'_ne (fun x hx => hx.2)
+        zl hF'_ne (fun x hx => hx.2)
       have h2 : Module.finrank ℝ (Submodule.span ℝ (C.S : Set E)) = pdim P := by
-        rw [pdim, centered_vectorSpan_eq_span C]
+        rw [pdim, zi C]
       have hF'_dim' : pdim F' = pdim P - 1 := hF'_dim
       omega
   have heq_on_W : ∀ w ∈ Submodule.span ℝ (C.S : Set E), l' w = lF F' hF'_fac w := by
@@ -1225,14 +1217,14 @@ lemma centered_diamond {P : Set E} (C : Centered P) (hd : 2 ≤ pdim P)
     ∃ F' ∈ pfacets P, F' ≠ F ∧ F ∩ F' = R := by
   classical
   have hd1 : 1 ≤ pdim P := by omega
-  obtain ⟨l₁, hl₁P, hFeq, hFne, hFdim⟩ := centered_facet_exists_dual C hd1 hF
-  have hP := centered_isPoly C
+  obtain ⟨l₁, hl₁P, hFeq, hFne, hFdim⟩ := zd C hd1 hF
+  have hP := zA C
   have hFpoly : IsPoly F := face_isPoly hP hF.1 hFne
   have hFdim1 : 1 ≤ pdim F := by omega
-  obtain ⟨cF, ⟨CF⟩⟩ := exists_centered hFpoly
-  have hR_shift : shift cF R ∈ pfacets (shift cF F) := (shift_pfacets cF).mpr hR
+  obtain ⟨cF, ⟨CF⟩⟩ := zp hFpoly
+  have hR_shift : shift cF R ∈ pfacets (shift cF F) := (zm cF).mpr hR
   have hFdim_shift : 1 ≤ pdim (shift cF F) := by rwa [shift_pdim]
-  obtain ⟨_, _, _, hRne_shift, hRdim_shift⟩ := centered_facet_exists_dual CF hFdim_shift hR_shift
+  obtain ⟨_, _, _, hRne_shift, hRdim_shift⟩ := zd CF hFdim_shift hR_shift
   have hRne : R.Nonempty := by
     obtain ⟨_, ⟨x, hx, rfl⟩⟩ := hRne_shift
     exact ⟨x, hx⟩
@@ -1263,8 +1255,8 @@ lemma centered_diamond {P : Set E} (C : Centered P) (hd : 2 ≤ pdim P)
   have hh_ne : ∃ w ∈ Submodule.span ℝ (C.S : Set E), h w ≠ 0 := by
     obtain ⟨x₁, hx₁F, hx₁R⟩ := Set.exists_of_ssubset (lt_of_le_of_ne hR.1.subset hR.2.1)
     have hx₁P : x₁ ∈ P := hF.1.subset hx₁F
-    exact ⟨x₁, centered_subset_span C hx₁P, ne_of_lt (hh_F_neg x₁ hx₁F hx₁R)⟩
-  obtain ⟨s₁, hs₁S, hhs₁⟩ := centered_exists_pos C hh_ne
+    exact ⟨x₁, zk C hx₁P, ne_of_lt (hh_F_neg x₁ hx₁F hx₁R)⟩
+  obtain ⟨s₁, hs₁S, hhs₁⟩ := zr C hh_ne
   let Pos : Finset E := C.S.filter (fun s => 0 < h s)
   have hPos_ne : Pos.Nonempty := ⟨s₁, Finset.mem_filter.mpr ⟨hs₁S, hhs₁⟩⟩
   obtain ⟨s₀, hs₀Pos, hs₀_min⟩ := Pos.exists_min_image (fun s => (1 - l₁ s) / h s) hPos_ne
@@ -1300,8 +1292,8 @@ lemma centered_diamond {P : Set E} (C : Centered P) (hd : 2 ≤ pdim P)
     have hl₁x : l₁ x = 1 := (hFeq ▸ hR.1.subset hxR).2
     simp [l', hl₁x, hh_R x hxR]
   have hspan_R_le : Submodule.span ℝ R ≤ Submodule.span ℝ { s : E | s ∈ C.S ∧ l' s = 1 } := by
-    have hR_exp_P : IsExposed ℝ P R := isExposed_trans hP hF.1 hR.1
-    have hRconv : R = convexHull ℝ ((C.S : Set E) ∩ R) := face_eq_convexHull_inter C.hPS hR_exp_P
+    have hR_exp_P : IsExposed ℝ P R := zK hP hF.1 hR.1
+    have hRconv : R = convexHull ℝ ((C.S : Set E) ∩ R) := zc C.hPS hR_exp_P
     rw [hRconv, Submodule.span_le]
     refine convexHull_min ?_ (Submodule.span ℝ _).convex
     rintro s ⟨hsS, hsR⟩
@@ -1314,15 +1306,15 @@ lemma centered_diamond {P : Set E} (C : Centered P) (hd : 2 ≤ pdim P)
       rw [Submodule.span_le]; exact hh_R
     linarith [show h s₀ = 0 from hker hs₀_in]
   have hdim_R : Module.finrank ℝ (Submodule.span ℝ R) = pdim P - 1 := by
-    have h1 := span_finrank_eq_pdim_add_one ⟨r₀, hr₀R⟩ (fun x hx => (hFeq ▸ hR.1.subset hx).2)
+    have h1 := zl ⟨r₀, hr₀R⟩ (fun x hx => (hFeq ▸ hR.1.subset hx).2)
     omega
   have hdim_l' : Module.finrank ℝ (Submodule.span ℝ { s : E | s ∈ C.S ∧ l' s = 1 }) = pdim P := by
     have hlt := Submodule.finrank_lt_finrank_of_lt hspan_R_lt
     have hle : Module.finrank ℝ (Submodule.span ℝ { s : E | s ∈ C.S ∧ l' s = 1 }) ≤ pdim P := by
-      rw [pdim, centered_vectorSpan_eq_span C]
+      rw [pdim, zi C]
       exact Submodule.finrank_mono (Submodule.span_mono fun s hs => hs.1)
     omega
-  obtain ⟨hF'_fac, -, -, -⟩ := centered_facet_of_full_span C hd1 hl'_le hdim_l'
+  obtain ⟨hF'_fac, -, -, -⟩ := zf C hd1 hl'_le hdim_l'
   let F' := { x ∈ P | l' x = 1 }
   refine ⟨F', hF'_fac, ?_, ?_⟩
   · intro heq
@@ -1340,53 +1332,53 @@ lemma centered_diamond {P : Set E} (C : Centered P) (hd : 2 ≤ pdim P)
     · intro hxR
       exact ⟨hR.1.subset hxR, hF.1.subset (hR.1.subset hxR), hl'_R x hxR⟩
 
-lemma facet_nonempty_and_pdim {P F : Set E} (hP : IsPoly P) (hd : 1 ≤ pdim P)
+lemma zj {P F : Set E} (hP : IsPoly P) (hd : 1 ≤ pdim P)
     (hF : F ∈ pfacets P) : F.Nonempty ∧ pdim F = pdim P - 1 := by
-  obtain ⟨c, ⟨C⟩⟩ := exists_centered hP
-  have hF' : shift c F ∈ pfacets (shift c P) := (shift_pfacets c).mpr hF
+  obtain ⟨c, ⟨C⟩⟩ := zp hP
+  have hF' : shift c F ∈ pfacets (shift c P) := (zm c).mpr hF
   have hd' : 1 ≤ pdim (shift c P) := by rwa [shift_pdim]
-  obtain ⟨_, _, _, hne', hdim'⟩ := centered_facet_exists_dual C hd' hF'
+  obtain ⟨_, _, _, hne', hdim'⟩ := zd C hd' hF'
   refine ⟨?_, ?_⟩
   · obtain ⟨_, ⟨x, hx, rfl⟩⟩ := hne'; exact ⟨x, hx⟩
   · rwa [shift_pdim, shift_pdim] at hdim'
 
-lemma diamond_property {P F R : Set E} (hP : IsPoly P) (hd : 2 ≤ pdim P)
+lemma zI {P F R : Set E} (hP : IsPoly P) (hd : 2 ≤ pdim P)
     (hF : F ∈ pfacets P) (hR : R ∈ pfacets F) :
     ∃ F' ∈ pfacets P, F' ≠ F ∧ F ∩ F' = R := by
-  obtain ⟨c, ⟨C⟩⟩ := exists_centered hP
-  have hF' : shift c F ∈ pfacets (shift c P) := (shift_pfacets c).mpr hF
-  have hR' : shift c R ∈ pfacets (shift c F) := (shift_pfacets c).mpr hR
+  obtain ⟨c, ⟨C⟩⟩ := zp hP
+  have hF' : shift c F ∈ pfacets (shift c P) := (zm c).mpr hF
+  have hR' : shift c R ∈ pfacets (shift c F) := (zm c).mpr hR
   have hd' : 2 ≤ pdim (shift c P) := by rwa [shift_pdim]
   obtain ⟨G', hG'fac, hG'ne, hG'inter⟩ := centered_diamond C hd' hF' hR'
   let F' := shift (-c) G'
-  have hF'shift : shift c F' = G' := shift_neg_shift c G'
-  refine ⟨F', (shift_pfacets c).mp (hF'shift.symm ▸ hG'fac), ?_, ?_⟩
+  have hF'shift : shift c F' = G' := zo c G'
+  refine ⟨F', (zm c).mp (hF'shift.symm ▸ hG'fac), ?_, ?_⟩
   · intro heq; apply hG'ne; rw [← hF'shift, heq]
-  · apply shift_injective c
+  · apply zF c
     have himg : shift c (F ∩ F') = shift c F ∩ shift c F' := by
       ext x
-      simp only [mem_shift_iff, mem_inter_iff]
+      simp only [zg, mem_inter_iff]
     rw [himg, hF'shift, hG'inter]
 
 /-- Pyramid Lemma Part 1: if a vertex `v` lies in every facet of `P` except `F₀`,
 then `P` is a pyramid with base `F₀` and apex `v`. -/
-lemma pyramid_of_misses_one_facet {P F₀ : Set E} (hP : IsPoly P) (hd : 1 ≤ pdim P)
+lemma zD {P F₀ : Set E} (hP : IsPoly P) (hd : 1 ≤ pdim P)
     (hF₀ : F₀ ∈ pfacets P) {v : E} (hv : v ∈ pverts P) (hvF₀ : v ∉ F₀)
     (hall : ∀ F ∈ pfacets P, F ≠ F₀ → v ∈ F) :
     IsPyramid P := by
-  obtain ⟨c, ⟨C⟩⟩ := exists_centered hP
+  obtain ⟨c, ⟨C⟩⟩ := zp hP
   have hd' : 1 ≤ pdim (shift c P) := by rwa [shift_pdim]
-  have hF₀' : shift c F₀ ∈ pfacets (shift c P) := (shift_pfacets c).mpr hF₀
+  have hF₀' : shift c F₀ ∈ pfacets (shift c P) := (zm c).mpr hF₀
   have hv' : v - c ∈ pverts (shift c P) := by rw [shift_pverts]; exact ⟨v, hv, rfl⟩
   have hvF₀' : v - c ∉ shift c F₀ := by
-    intro h; rw [mem_shift_iff, sub_add_cancel] at h; exact hvF₀ h
+    intro h; rw [zg, sub_add_cancel] at h; exact hvF₀ h
   let lF : ∀ F ∈ pfacets (shift c P), StrongDual ℝ E :=
-    fun F hF => Classical.choose (centered_facet_exists_dual C hd' hF)
+    fun F hF => Classical.choose (zd C hd' hF)
   have hlF : ∀ F (hF : F ∈ pfacets (shift c P)),
       (∀ x ∈ shift c P, lF F hF x ≤ 1) ∧ F = { x ∈ shift c P | lF F hF x = 1 } :=
-    fun F hF => ⟨(Classical.choose_spec (centered_facet_exists_dual C hd' hF)).1,
-      (Classical.choose_spec (centered_facet_exists_dual C hd' hF)).2.1⟩
-  have hF₀ne : F₀.Nonempty := (facet_nonempty_and_pdim hP hd hF₀).1
+    fun F hF => ⟨(Classical.choose_spec (zd C hd' hF)).1,
+      (Classical.choose_spec (zd C hd' hF)).2.1⟩
+  have hF₀ne : F₀.Nonempty := (zj hP hd hF₀).1
   refine ⟨F₀, hF₀, hF₀ne, v, hv, hvF₀, ?_⟩
   refine Subset.antisymm ?_ ?_
   · intro w hw
@@ -1398,7 +1390,7 @@ lemma pyramid_of_misses_one_facet {P F₀ : Set E} (hP : IsPoly P) (hd : 1 ≤ p
       by_contra hwF₀
       have hw' : w - c ∈ pverts (shift c P) := by rw [shift_pverts]; exact ⟨w, hw, rfl⟩
       have hwF₀' : w - c ∉ shift c F₀ := by
-        intro h; rw [mem_shift_iff, sub_add_cancel] at h; exact hwF₀ h
+        intro h; rw [zg, sub_add_cancel] at h; exact hwF₀ h
       have hlw_lt : lF (shift c F₀) hF₀' (w - c) < 1 :=
         lt_of_le_of_ne ((hlF _ hF₀').1 _ hw'.1) fun heq =>
           hwF₀' ((hlF _ hF₀').2 ▸ ⟨hw'.1, heq⟩)
@@ -1421,8 +1413,8 @@ lemma pyramid_of_misses_one_facet {P F₀ : Set E} (hP : IsPoly P) (hd : 1 ≤ p
         linarith
       let x₁ : E := a + (1 - ε) • (b - a)
       let x₂ : E := a + (1 + ε) • (b - a)
-      have haW : a ∈ Submodule.span ℝ (C.S : Set E) := centered_subset_span C hv'.1
-      have hbW : b ∈ Submodule.span ℝ (C.S : Set E) := centered_subset_span C hw'.1
+      have haW : a ∈ Submodule.span ℝ (C.S : Set E) := zk C hv'.1
+      have hbW : b ∈ Submodule.span ℝ (C.S : Set E) := zk C hw'.1
       have hx_mem : ∀ t : ℝ, 0 < t → |t - 1| ≤ ε → a + t • (b - a) ∈ shift c P := by
         intro t ht0 htε
         refine centered_hrep C hd' lF hlF
@@ -1442,14 +1434,14 @@ lemma pyramid_of_misses_one_facet {P F₀ : Set E} (hP : IsPoly P) (hd : 1 ≤ p
             mul_le_mul_of_nonneg_right htε (abs_nonneg _)
           linarith
         · have hG₀ : shift (-c) G ∈ pfacets P :=
-            (shift_pfacets c).mp (by rwa [shift_neg_shift])
+            (zm c).mp (by rwa [zo])
           have hG₀ne : shift (-c) G ≠ F₀ := by
             intro heq; apply hGF₀
             have := congrArg (shift c) heq
-            rwa [shift_neg_shift] at this
+            rwa [zo] at this
           have hvG₀ : v ∈ shift (-c) G := hall _ hG₀ hG₀ne
           have haG : a ∈ G := by
-            rw [mem_shift_iff] at hvG₀
+            rw [zg] at hvG₀
             simpa [a, sub_eq_add_neg] using hvG₀
           have hla : lF G hG a = 1 := ((hlF G hG).2 ▸ haG).2
           have hlb : lF G hG b ≤ 1 := (hlF G hG).1 b hw'.1
@@ -1492,17 +1484,17 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
   have hd1 : 1 ≤ pdim P := by
     by_contra h0
     have h0' : pdim P = 0 := by omega
-    obtain ⟨w, hPw⟩ := (pdim_eq_zero_iff hP).mp h0'
+    obtain ⟨w, hPw⟩ := (zw hP).mp h0'
     obtain ⟨x₀, hx₀⟩ := hF₀ne
     have hx₀w : x₀ = w := by simpa [hPw] using hF₀.1.subset hx₀
     have hvw : v = w := by simpa [hPw] using hv.1
     exact hvF₀ (hvw.symm ▸ hx₀w ▸ hx₀)
   have hpdim_eq : pdim P = pdim F₀ + 1 := by
-    have := (facet_nonempty_and_pdim hP hd1 hF₀).2
+    have := (zj hP hd1 hF₀).2
     omega
   have hpverts_card : (pverts P).ncard = (pverts F₀).ncard + 1 := by
     rw [hV, Set.ncard_union_eq (Set.disjoint_singleton_right.mpr fun h => hvF₀ h.1)
-      (pverts_finite hF₀poly) (Set.finite_singleton v), Set.ncard_singleton]
+      (ze hF₀poly) (Set.finite_singleton v), Set.ncard_singleton]
   -- Supporting functional `l₀` for `F₀` in `P`
   obtain ⟨l₀, hF₀l₀⟩ := hF₀.1 hF₀ne
   obtain ⟨x₀, hx₀F₀⟩ := hF₀ne
@@ -1523,7 +1515,7 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
     intro G hG
     have hv_in : v ∈ convexHull ℝ (G ∪ {v}) := subset_convexHull ℝ _ (Or.inr rfl)
     rcases G.eq_empty_or_nonempty with rfl | hGne
-    · refine ⟨by simpa using isExposed_singleton_of_mem_pverts hP hv, ?_, hv_in⟩
+    · refine ⟨by simpa using zh hP hv, ?_, hv_in⟩
       simp only [empty_union, convexHull_singleton]
       ext x; simp only [mem_inter_iff, mem_singleton_iff, mem_empty_iff_false, iff_false, not_and]
       rintro rfl; exact hvF₀
@@ -1556,8 +1548,8 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
         · intro hxG; rw [(hl₁G x hxF₀).mpr hxG]
       have hlP_le : ∀ y ∈ P, l y ≤ M := by
         intro y hy
-        rw [← convexHull_pverts_eq hP, hV] at hy
-        refine convexHull_min ?_ (convex_setOf_le l M) hy
+        rw [← zb hP, hV] at hy
+        refine convexHull_min ?_ (zq l M) hy
         rintro w (hw | rfl)
         · exact (hlF₀_le w hw.1).1
         · exact hlv.le
@@ -1580,11 +1572,11 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
           · exact ⟨Or.inl hw, hF₀.1.subset hw.1, (hlF₀_le w hw.1).2.mpr hwG⟩
           · exact ⟨Or.inr rfl, hv.1, hlv⟩
       have hH_eq : H = convexHull ℝ (G ∪ {v}) := by
-        rw [face_eq_convexHull_pverts hP hH_exp, hH_verts]
+        rw [za hP hH_exp, hH_verts]
         refine Subset.antisymm (convexHull_mono (union_subset_union_left _ inter_subset_right)) ?_
         refine convexHull_min ?_ (convex_convexHull ℝ _)
         rintro x (hxG | rfl)
-        · rw [face_eq_convexHull_pverts hF₀poly hG] at hxG
+        · rw [za hF₀poly hG] at hxG
           exact convexHull_mono subset_union_left hxG
         · exact subset_convexHull ℝ _ (Or.inr rfl)
       have hH_inter : H ∩ F₀ = G := by
@@ -1604,7 +1596,7 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
             have heq : l₀ x = m₀ := le_antisymm hle hge
             exact ⟨hH_exp.subset hxH, fun y hy => heq.symm ▸ hl₀P y hy⟩
         have hHpoly : IsPoly H := face_isPoly hP hH_exp ⟨v, hv.1, hlv⟩
-        rw [face_eq_convexHull_pverts hHpoly hHF₀_exp, face_pverts hH_exp, hH_verts]
+        rw [za hHpoly hHF₀_exp, face_pverts hH_exp, hH_verts]
         have hinter : ((pverts F₀ ∩ G) ∪ {v}) ∩ (H ∩ F₀) = pverts F₀ ∩ G := by
           ext w
           constructor
@@ -1613,7 +1605,7 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
             · exact absurd hwF₀ hvF₀
           · rintro ⟨hw, hwG⟩
             exact ⟨Or.inl ⟨hw, hwG⟩, ⟨hF₀.1.subset hw.1, (hlF₀_le w hw.1).2.mpr hwG⟩, hw.1⟩
-        rw [hinter, ← face_eq_convexHull_pverts hF₀poly hG]
+        rw [hinter, ← za hF₀poly hG]
       exact ⟨hH_eq ▸ hH_exp, hH_eq ▸ hH_inter, hv_in⟩
   -- For any face `H` of `P`, `H ∩ F₀` is a face of `F₀`.
   have hinter_exp : ∀ H, IsExposed ℝ P H → IsExposed ℝ F₀ (H ∩ F₀) := by
@@ -1633,7 +1625,7 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
   classical
   let toFun : PFaceLattice F₀ × Bool → PFaceLattice P := fun p =>
     match p.2 with
-    | false => ⟨p.1.1, isExposed_trans hP hF₀.1 p.1.2⟩
+    | false => ⟨p.1.1, zK hP hF₀.1 p.1.2⟩
     | true => ⟨convexHull ℝ (p.1.1 ∪ {v}), (hlift p.1.1 p.1.2).1⟩
   let invFun : PFaceLattice P → PFaceLattice F₀ × Bool := fun H =>
     (⟨H.1 ∩ F₀, hinter_exp H.1 H.2⟩, decide (v ∈ H.1))
@@ -1660,7 +1652,7 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
       apply Subtype.ext
       change convexHull ℝ (H ∩ F₀ ∪ {v}) = H
       have hH_eq : H = convexHull ℝ ((pverts F₀ ∩ (H ∩ F₀)) ∪ {v}) := by
-        have h1 := face_eq_convexHull_pverts hP hH
+        have h1 := za hP hH
         rw [hV] at h1
         have hinter_eq : (pverts F₀ ∪ {v}) ∩ H = (pverts F₀ ∩ (H ∩ F₀)) ∪ {v} := by
           ext w
@@ -1676,15 +1668,15 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
       refine Subset.antisymm ?_ (convexHull_mono (union_subset_union_left _ inter_subset_right))
       refine convexHull_min ?_ (convex_convexHull ℝ _)
       rintro x (hxHF₀ | rfl)
-      · rw [face_eq_convexHull_pverts hF₀poly (hinter_exp H hH)] at hxHF₀
+      · rw [za hF₀poly (hinter_exp H hH)] at hxHF₀
         exact convexHull_mono subset_union_left hxHF₀
       · exact subset_convexHull ℝ _ (Or.inr rfl)
     · simp only [hvH, decide_false]
       apply Subtype.ext
       change H ∩ F₀ = H
       refine inter_eq_left.mpr ?_
-      rw [face_eq_convexHull_pverts hP hH, hV]
-      refine convexHull_min ?_ (isPoly_convex hF₀poly)
+      rw [za hP hH, hV]
+      refine convexHull_min ?_ (zs hF₀poly)
       rintro w ⟨hw | rfl, hwH⟩
       · exact hw.1
       · exact absurd hwH hvH
@@ -1727,8 +1719,8 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
   have htop : e (⟨F₀, IsExposed.refl F₀⟩, true) = ⟨P, IsExposed.refl P⟩ := by
     apply Subtype.ext
     change convexHull ℝ (F₀ ∪ {v}) = P
-    refine Subset.antisymm (convexHull_min (union_subset hF₀.1.subset (singleton_subset_iff.mpr hv.1)) (isPoly_convex hP)) ?_
-    rw [← convexHull_pverts_eq hP, hV]
+    refine Subset.antisymm (convexHull_min (union_subset hF₀.1.subset (singleton_subset_iff.mpr hv.1)) (zs hP)) ?_
+    rw [← zb hP, hV]
     refine convexHull_mono (union_subset_union_left _ ?_)
     exact extremePoints_subset
   have hfacet_iff : ∀ p : PFaceLattice F₀ × Bool,
@@ -1835,7 +1827,7 @@ lemma pyramid_structure {P F₀ : Set E} (hP : IsPoly P) (hF₀ : F₀ ∈ pface
     have h2 := (hlift_facets R₂ hR₂).2.1
     rw [← h1, heq, h2]
   have hfacets_card : (pfacets P).ncard = (pfacets F₀).ncard + 1 := by
-    rw [hfacets_eq, Set.ncard_insert_of_notMem hF₀_not_in ((pfacets_finite hF₀poly).image _),
+    rw [hfacets_eq, Set.ncard_insert_of_notMem hF₀_not_in ((zv hF₀poly).image _),
       hinj_lift.ncard_image]
   exact ⟨hpdim_eq, hpverts_card, hfacets_card, hlift_facets, ⟨e.symm⟩⟩
 
@@ -1849,7 +1841,7 @@ def orderIsoProdCongr {α β γ δ : Type*} [LE α] [LE β] [LE γ] [LE δ]
     rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
     exact and_congr (e₁.map_rel_iff) (e₂.map_rel_iff)
 
-lemma kfold_pyramid_decomp :
+lemma zC :
     ∀ n : ℕ, ∀ P : Set E, IsPoly P → pdim P = n →
       ∃ (k : ℕ) (Q : Set E) (v : Fin k → E) (R : Fin k → Set E),
         IsPoly Q ∧ ¬ IsPyramid Q ∧
@@ -1866,7 +1858,7 @@ lemma kfold_pyramid_decomp :
     intro P hP hdim0
     have hnot_pyr : ¬ IsPyramid P := by
       rintro ⟨F, hF, hFne, v, hv, hvF, -⟩
-      obtain ⟨w, hPw⟩ := (pdim_eq_zero_iff hP).mp hdim0
+      obtain ⟨w, hPw⟩ := (zw hP).mp hdim0
       obtain ⟨x₀, hx₀⟩ := hFne
       have hx₀w : x₀ = w := by simpa [hPw] using hF.1.subset hx₀
       have hvw : v = w := by simpa [hPw] using hv.1
@@ -2001,7 +1993,7 @@ def dimBound : ℕ → ℕ → ℕ
   | 0, _ => 0
   | α + 1, β => (α + 3) * dimBound α β + (α + 2) * (β + 1) + 1
 
-lemma non_pyramid_pdim_le :
+lemma zO :
     ∀ α β : ℕ, ∀ P : Set E, IsPoly P → ¬ IsPyramid P →
       (pverts P).ncard ≤ pdim P + 1 + α →
       (pfacets P).ncard ≤ pdim P + 1 + β →
@@ -2013,29 +2005,29 @@ lemma non_pyramid_pdim_le :
     by_contra hgt
     have hd1 : 1 ≤ pdim P := by simp [dimBound] at hgt; omega
     -- Any polytope of dimension `d ≥ 1` has at least one facet `F`!
-    obtain ⟨c, ⟨C⟩⟩ := exists_centered hP
+    obtain ⟨c, ⟨C⟩⟩ := zp hP
     have hd1' : 1 ≤ pdim (shift c P) := by rwa [shift_pdim]
     obtain ⟨l', hl'_le, -, -, hl'_dim⟩ :=
-      centered_pivot_to_full C 0 (pdim (shift c P)) 0 (fun _ _ => by simp) (Nat.sub_le _ _)
-    obtain ⟨hF'_fac, hF'_ne, -, -⟩ := centered_facet_of_full_span C hd1' hl'_le hl'_dim
+      zn C 0 (pdim (shift c P)) 0 (fun _ _ => by simp) (Nat.sub_le _ _)
+    obtain ⟨hF'_fac, hF'_ne, -, -⟩ := zf C hd1' hl'_le hl'_dim
     let F := shift (-c) { x ∈ shift c P | l' x = 1 }
-    have hF : F ∈ pfacets P := (shift_pfacets c).mp (by rwa [shift_neg_shift])
-    have ⟨hFne, hFdim⟩ := facet_nonempty_and_pdim hP hd1 hF
+    have hF : F ∈ pfacets P := (zm c).mp (by rwa [zo])
+    have ⟨hFne, hFdim⟩ := zj hP hd1 hF
     have hFpoly : IsPoly F := face_isPoly hP hF.1 hFne
     have hFV_lb : pdim P ≤ (pverts F).ncard := by
-      have := pdim_add_one_le_pverts_ncard hFpoly
+      have := zt hFpoly
       omega
     have hFV_sub : pverts F ⊆ pverts P := by
       rw [face_pverts hF.1]; exact inter_subset_left
     have hFV_ne : pverts F ≠ pverts P := by
       intro heq
       have hFP : F = P := by
-        rw [← convexHull_pverts_eq hFpoly, heq, convexHull_pverts_eq hP]
+        rw [← zb hFpoly, heq, zb hP]
       exact hF.2.1 hFP
     have hFV_lt : (pverts F).ncard < (pverts P).ncard :=
-      Set.ncard_lt_ncard (lt_of_le_of_ne hFV_sub hFV_ne) (pverts_finite hP)
+      Set.ncard_lt_ncard (lt_of_le_of_ne hFV_sub hFV_ne) (ze hP)
     have hdiff_card : (pverts P \ pverts F).ncard = 1 := by
-      have h1 := Set.ncard_sdiff_add_ncard_of_subset hFV_sub (pverts_finite hP)
+      have h1 := Set.ncard_sdiff_add_ncard_of_subset hFV_sub (ze hP)
       omega
     obtain ⟨v, hv_eq⟩ := Set.ncard_eq_one.mp hdiff_card
     have hv_mem : v ∈ pverts P \ pverts F := hv_eq ▸ rfl
@@ -2049,17 +2041,17 @@ lemma non_pyramid_pdim_le :
     by_cases hd0 : pdim P = 0
     · simp [hd0]
     · by_cases hd1 : pdim P = 1
-      · exact absurd (pdim_eq_one_isPyramid hP hd1) hnot_pyr
+      · exact absurd (zJ hP hd1) hnot_pyr
       · have hd2 : 2 ≤ pdim P := by omega
         -- Pick a facet `F` of `P`
-        obtain ⟨c, ⟨C⟩⟩ := exists_centered hP
+        obtain ⟨c, ⟨C⟩⟩ := zp hP
         have hd1' : 1 ≤ pdim (shift c P) := by rw [shift_pdim]; omega
         obtain ⟨l', hl'_le, -, -, hl'_dim⟩ :=
-          centered_pivot_to_full C 0 (pdim (shift c P)) 0 (fun _ _ => by simp) (Nat.sub_le _ _)
-        obtain ⟨hF'_fac, -, -, -⟩ := centered_facet_of_full_span C hd1' hl'_le hl'_dim
+          zn C 0 (pdim (shift c P)) 0 (fun _ _ => by simp) (Nat.sub_le _ _)
+        obtain ⟨hF'_fac, -, -, -⟩ := zf C hd1' hl'_le hl'_dim
         let F := shift (-c) { x ∈ shift c P | l' x = 1 }
-        have hF : F ∈ pfacets P := (shift_pfacets c).mp (by rwa [shift_neg_shift])
-        have ⟨hFne, hFdim⟩ := facet_nonempty_and_pdim hP (by omega) hF
+        have hF : F ∈ pfacets P := (zm c).mp (by rwa [zo])
+        have ⟨hFne, hFdim⟩ := zj hP (by omega) hF
         have hFpoly : IsPoly F := face_isPoly hP hF.1 hFne
         -- Bound `(pverts F).ncard ≤ pdim F + 1 + α`
         have hFV_sub : pverts F ⊆ pverts P := by
@@ -2069,11 +2061,11 @@ lemma non_pyramid_pdim_le :
           have hle1 : (pverts P \ pverts F).ncard ≤ 1 := by omega
           rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle1 with h0 | h1
           · have hdiff_emp : pverts P \ pverts F = ∅ :=
-              (Set.ncard_eq_zero ((pverts_finite hP).sdiff)).mp h0
+              (Set.ncard_eq_zero ((ze hP).sdiff)).mp h0
             have hEqV : pverts P = pverts F :=
               Subset.antisymm (sdiff_eq_empty.mp hdiff_emp) hFV_sub
             have hFP : F = P := by
-              rw [← convexHull_pverts_eq hFpoly, ← hEqV, convexHull_pverts_eq hP]
+              rw [← zb hFpoly, ← hEqV, zb hP]
             exact hF.2.1 hFP
           · obtain ⟨v, hv_eq⟩ := Set.ncard_eq_one.mp h1
             have hv_mem : v ∈ pverts P \ pverts F := hv_eq ▸ rfl
@@ -2082,17 +2074,17 @@ lemma non_pyramid_pdim_le :
               rw [← hv_eq, union_comm, sdiff_union_of_subset hFV_sub]
             exact hnot_pyr ⟨F, hF, hFne, v, hv_mem.1, hvF, hV_union⟩
         have hFV_card : (pverts F).ncard ≤ pdim F + 1 + α := by
-          have hsum := Set.ncard_sdiff_add_ncard_of_subset hFV_sub (pverts_finite hP)
+          have hsum := Set.ncard_sdiff_add_ncard_of_subset hFV_sub (ze hP)
           omega
         -- Bound `(pfacets F).ncard ≤ pdim F + 1 + β` via Diamond Property
         classical
         let liftR : Set E → Set E := fun R =>
-          if hR : R ∈ pfacets F then Classical.choose (diamond_property hP hd2 hF hR) else ∅
+          if hR : R ∈ pfacets F then Classical.choose (zI hP hd2 hF hR) else ∅
         have hliftR_spec : ∀ R ∈ pfacets F,
             liftR R ∈ pfacets P ∧ liftR R ≠ F ∧ F ∩ liftR R = R := by
           intro R hR
           simp only [liftR, dif_pos hR]
-          exact Classical.choose_spec (diamond_property hP hd2 hF hR)
+          exact Classical.choose_spec (zI hP hd2 hF hR)
         have hliftR_inj : Set.InjOn liftR (pfacets F) := by
           intro R₁ hR₁ R₂ hR₂ heq
           have h1 := (hliftR_spec R₁ hR₁).2.2
@@ -2105,13 +2097,13 @@ lemma non_pyramid_pdim_le :
           have h1 : (pfacets F).ncard = (liftR '' pfacets F).ncard :=
             (hliftR_inj.ncard_image).symm
           have h2 : (liftR '' pfacets F).ncard ≤ (pfacets P \ {F}).ncard :=
-            Set.ncard_le_ncard hliftR_sub ((pfacets_finite hP).sdiff)
+            Set.ncard_le_ncard hliftR_sub ((zv hP).sdiff)
           have h3 : (pfacets P \ {F}).ncard + 1 = (pfacets P).ncard :=
-            Set.ncard_sdiff_singleton_add_one hF (pfacets_finite hP)
+            Set.ncard_sdiff_singleton_add_one hF (zv hP)
           omega
         -- k-fold pyramid decomposition of `F`
         obtain ⟨k, Q, v, R, hQpoly, hQnot_pyr, hdimQ, hvQ, hfQ,
-          hv_mem, hv_inj, hR_mem, hR_inj, hinc, -⟩ := kfold_pyramid_decomp (pdim F) F hFpoly rfl
+          hv_mem, hv_inj, hR_mem, hR_inj, hinc, -⟩ := zC (pdim F) F hFpoly rfl
         have hQ_bound : pdim Q ≤ dimBound α β := ih β Q hQpoly hQnot_pyr (by omega) (by omega)
         -- Lift `R 0, ..., R (k - 1)` to distinct facets `F_j = liftR (R j) ∈ pfacets P \ {F}`
         let Fj : Fin k → Set E := fun j => liftR (R j)
@@ -2135,7 +2127,7 @@ lemma non_pyramid_pdim_le :
             Set.ncard_range_of_injective hFj_inj, Nat.card_eq_fintype_card, Fintype.card_fin]
         have hRem_card : Rem.ncard ≤ dimBound α β + 1 + β := by
           have hsum : Rem.ncard + Used.ncard = (pfacets P).ncard :=
-            Set.ncard_sdiff_add_ncard_of_subset hUsed_sub (pfacets_finite hP)
+            Set.ncard_sdiff_add_ncard_of_subset hUsed_sub (zv hP)
           omega
         -- Each `v i` must miss some facet `G_i ∈ Rem`!
         have hex_miss : ∀ i : Fin k, ∃ G ∈ Rem, v i ∉ G := by
@@ -2158,29 +2150,29 @@ lemma non_pyramid_pdim_le :
                 rw [← hFj_inter j] at hR
                 exact hR.2
             · exact hno G ⟨hG, hGused⟩
-          exact hnot_pyr (pyramid_of_misses_one_facet hP (by omega) (hFj_fac i) hvi_P hvi_not_Fi hall)
+          exact hnot_pyr (zD hP (by omega) (hFj_fac i) hvi_P hvi_not_Fi hall)
         -- Map `g : Fin k → Set E` sending `i` to a facet in `Rem` missing `v i`
         classical
         let g : Fin k → Set E := fun i => Classical.choose (hex_miss i)
         have hg_mem : ∀ i, g i ∈ Rem := fun i => (Classical.choose_spec (hex_miss i)).1
         have hg_miss : ∀ i, v i ∉ g i := fun i => (Classical.choose_spec (hex_miss i)).2
         -- Each fiber of `g` has size `≤ α + 2` (since every facet `G ∈ Rem` misses `≤ α + 2` vertices of `P`!)
-        let RemFin : Finset (Set E) := ((pfacets_finite hP).sdiff (t := Used)).toFinset
+        let RemFin : Finset (Set E) := ((zv hP).sdiff (t := Used)).toFinset
         have hRemFin_card : RemFin.card = Rem.ncard := by
           rw [← Set.ncard_coe_finset, Finite.coe_toFinset]
         have hfiber_le : ∀ G ∈ RemFin, (Finset.univ.filter fun i : Fin k => g i = G).card ≤ α + 2 := by
           intro G hG_fin
           have hGRem : G ∈ Rem := (Finite.mem_toFinset _).mp hG_fin
           have hGfac : G ∈ pfacets P := hGRem.1
-          have ⟨hGne, hGdim⟩ := facet_nonempty_and_pdim hP (by omega) hGfac
+          have ⟨hGne, hGdim⟩ := zj hP (by omega) hGfac
           have hGpoly : IsPoly G := face_isPoly hP hGfac.1 hGne
           have hGV_lb : pdim P ≤ (pverts G).ncard := by
-            have := pdim_add_one_le_pverts_ncard hGpoly
+            have := zt hGpoly
             omega
           have hGV_sub : pverts G ⊆ pverts P := by
             rw [face_pverts hGfac.1]; exact inter_subset_left
           have hmiss_le : (pverts P \ pverts G).ncard ≤ α + 2 := by
-            have hsum := Set.ncard_sdiff_add_ncard_of_subset hGV_sub (pverts_finite hP)
+            have hsum := Set.ncard_sdiff_add_ncard_of_subset hGV_sub (ze hP)
             omega
           let fib : Finset (Fin k) := Finset.univ.filter fun i : Fin k => g i = G
           have hsub_miss : (fib.image v : Set E) ⊆ pverts P \ pverts G := by
@@ -2195,7 +2187,7 @@ lemma non_pyramid_pdim_le :
             change fib.card = (fib.image v : Set E).ncard
             rw [Set.ncard_coe_finset, Finset.card_image_of_injective _ hv_inj]
           have hle : (fib.image v : Set E).ncard ≤ (pverts P \ pverts G).ncard :=
-            Set.ncard_le_ncard hsub_miss ((pverts_finite hP).sdiff)
+            Set.ncard_le_ncard hsub_miss ((ze hP).sdiff)
           omega
         -- Sum fiber sizes over `RemFin` to bound `k`
         have hk_le : k ≤ (α + 2) * Rem.ncard := by
@@ -2236,12 +2228,12 @@ open OMA.S_mo_187146
 abbrev Sig (D N : ℕ) : Type :=
   Σ (_dQ : Fin (D + 1)), Σ (nQ : Fin (N + 1)), Finset (Finset (Fin nQ.1))
 
-lemma faceLattice_orderIso_finset {d : ℕ} {Q : Set (Fin d → ℝ)} (hQ : IsPoly Q) :
+lemma zE {d : ℕ} {Q : Set (Fin d → ℝ)} (hQ : IsPoly Q) :
     ∃ (nQ : ℕ) (S : Finset (Finset (Fin nQ))),
       nQ = (pverts Q).ncard ∧
       Nonempty (PFaceLattice Q ≃o { s : Finset (Fin nQ) // s ∈ S }) := by
   classical
-  let Vfin : Finset (Fin d → ℝ) := (pverts_finite hQ).toFinset
+  let Vfin : Finset (Fin d → ℝ) := (ze hQ).toFinset
   have hVfin_card : Vfin.card = (pverts Q).ncard := by
     rw [← Set.ncard_coe_finset, Finite.coe_toFinset]
   let nQ : ℕ := Vfin.card
@@ -2254,7 +2246,7 @@ lemma faceLattice_orderIso_finset {d : ℕ} {Q : Set (Fin d → ℝ)} (hQ : IsPo
     constructor
     · intro hle
       change F₁.1 ⊆ F₂.1
-      rw [face_eq_convexHull_pverts hQ F₁.2, face_eq_convexHull_pverts hQ F₂.2]
+      rw [za hQ F₁.2, za hQ F₂.2]
       refine convexHull_mono ?_
       rintro v ⟨hvQ, hvF₁⟩
       refine ⟨hvQ, ?_⟩
@@ -2291,7 +2283,7 @@ lemma faceLattice_orderIso_finset {d : ℕ} {Q : Set (Fin d → ℝ)} (hQ : IsPo
         exact hf_le F₁ F₂ }
   exact ⟨nQ, S, hVfin_card, ⟨eOrd⟩⟩
 
-lemma isPolytope_to_isPoly {d : ℕ} {P : Set (Fin d → ℝ)} (hP : IsPolytope d P) :
+lemma zM {d : ℕ} {P : Set (Fin d → ℝ)} (hP : IsPolytope d P) :
     IsPoly P ∧ pdim P = d := by
   have hne : P.Nonempty := by
     by_contra hemp
@@ -2323,18 +2315,18 @@ lemma main_proof :
         Nonempty (FaceLattice P.1 ≃o
           { s : Finset (Fin sig.2.1.1) // s ∈ sig.2.2 } × (Fin (d - sig.1.1) → Bool)) := by
     intro P
-    obtain ⟨hPoly, hdimP⟩ := isPolytope_to_isPoly P.2.1
+    obtain ⟨hPoly, hdimP⟩ := zM P.2.1
     obtain ⟨k, Q, -, -, hQpoly, hQnot_pyr, hdimQ, hvQ, hfQ, -, -, -, -, -, ⟨ePyr⟩⟩ :=
-      kfold_pyramid_decomp d P.1 hPoly hdimP
+      zC d P.1 hPoly hdimP
     have hQV_bound : (pverts Q).ncard ≤ pdim Q + 1 + α := by
       have h1 : (pverts P.1).ncard ≤ d + 1 + α := P.2.2.1
       omega
     have hQF_bound : (pfacets Q).ncard ≤ pdim Q + 1 + β := by
       have h1 : (pfacets P.1).ncard ≤ d + 1 + β := P.2.2.2
       omega
-    have hdQ_le : pdim Q ≤ D := non_pyramid_pdim_le α β Q hQpoly hQnot_pyr hQV_bound hQF_bound
+    have hdQ_le : pdim Q ≤ D := zO α β Q hQpoly hQnot_pyr hQV_bound hQF_bound
     have hnQ_le : (pverts Q).ncard ≤ N := by omega
-    obtain ⟨nQ, S, hnQ_eq, ⟨eQ⟩⟩ := faceLattice_orderIso_finset hQpoly
+    obtain ⟨nQ, S, hnQ_eq, ⟨eQ⟩⟩ := zE hQpoly
     have hnQ_lt : nQ < N + 1 := by omega
     have hdQ_lt : pdim Q < D + 1 := by omega
     have hk_eq : k = d - pdim Q := by omega

@@ -1,334 +1,244 @@
 import OMAStatements.S_mo_323527
-import Mathlib
+namespace W323527
+open OMA.S_mo_323527 Set Topology Classical
 
-open Set
-open OMA.S_mo_323527
+abbrev C := Subtype (fun x : ℝ => x ∈ cantorSet)
 
-namespace CantorFanDisproof
+noncomputable def φ : C ≃ₜ (ℕ → Bool) := cantorSetHomeomorphNatToBool
 
-noncomputable section
+noncomputable def apexRep : CantorCylinder := (⟨0, zero_mem_cantorSet⟩, ⟨1, by simp⟩)
 
-private abbrev Base := ↥cantorSet
-private abbrev Level := Icc (0 : ℝ) 1
+noncomputable def apex : CantorFan := Quotient.mk collapseApex apexRep
 
-private abbrev q : CantorCylinder → CantorFan := @Quotient.mk' _ collapseApex
+lemma mk_apex (p : CantorCylinder) (hp : AtApex p) : Quotient.mk collapseApex p = apex :=
+  Quotient.sound (Or.inr ⟨hp, rfl⟩)
 
-private def apex : CantorFan :=
-  q (⟨0, zero_mem_cantorSet⟩, ⟨1, by norm_num⟩)
-
-private def belowTop : Set Level := {t | (t : ℝ) < 1}
-
-private theorem isOpen_belowTop : IsOpen belowTop :=
-  isOpen_lt continuous_subtype_val continuous_const
-
-private theorem eq_or_apex {p p' : CantorCylinder} (h : q p = q p') :
-    p = p' ∨ (AtApex p ∧ AtApex p') :=
-  Quotient.exact h
-
-private theorem eq_apex_of_atApex {p : CantorCylinder} (h : AtApex p) :
-    q p = apex :=
-  Quotient.sound (Or.inr ⟨h, rfl⟩)
-
-private theorem not_atApex {p : CantorCylinder} (hp : p.2 ∈ belowTop) :
-    ¬ AtApex p :=
-  ne_of_lt hp
-
-private theorem height_respects (p p' : CantorCylinder) (h : collapseApex.r p p') :
-    (p.2 : ℝ) = (p'.2 : ℝ) := by
-  change p = p' ∨ (AtApex p ∧ AtApex p') at h
-  rcases h with rfl | ⟨hp, hp'⟩
-  · rfl
-  · exact hp.trans hp'.symm
-
-private def height : CantorFan → ℝ :=
-  Quotient.lift (fun p : CantorCylinder => (p.2 : ℝ)) height_respects
-
-private theorem continuous_height : Continuous height :=
-  (continuous_subtype_val.comp continuous_snd).quotient_lift height_respects
-
-private def slab (U : Set Base) (V : Set Level) : Set CantorFan :=
-  q '' (U ×ˢ V)
-
-/-- A slab below the top is saturated for the quotient. -/
-private theorem mem_slab_mk {U : Set Base} {V : Set Level} (hV : V ⊆ belowTop)
-    {p : CantorCylinder} : q p ∈ slab U V ↔ p.1 ∈ U ∧ p.2 ∈ V := by
-  constructor
-  · rintro ⟨p', hp', heq⟩
-    rcases eq_or_apex heq with rfl | h
-    · exact hp'
-    · exact (not_atApex (hV hp'.2) h.1).elim
-  · intro hp
-    exact ⟨p, hp, rfl⟩
-
-private theorem isOpen_slab {U : Set Base} {V : Set Level} (hU : IsOpen U)
-    (hV : IsOpen V) (hbelow : V ⊆ belowTop) : IsOpen (slab U V) := by
-  have heq : q ⁻¹' slab U V = U ×ˢ V := by
-    ext p
-    exact mem_slab_mk hbelow
-  apply isQuotientMap_quotient_mk'.isCoinducing.isOpen_preimage.mp
-  rw [heq]
-  exact hU.prod hV
-
-private theorem slab_nonempty {U : Set Base} {V : Set Level}
-    (hU : U.Nonempty) (hV : V.Nonempty) : (slab U V).Nonempty :=
-  (hU.prod hV).image q
-
-private theorem disjoint_slab {U W : Set Base} (h : Disjoint U W) :
-    Disjoint (slab U belowTop) (slab W belowTop) := by
-  apply Set.disjoint_left.mpr
-  rintro y ⟨p, hp, rfl⟩ hw
-  exact Set.disjoint_left.mp h hp.1 ((mem_slab_mk Subset.rfl).mp hw).1
-
-private abbrev encode : Base ≃ₜ (ℕ → Bool) := cantorSetHomeomorphNatToBool
-
-private def coordinate (i : ℕ) (b : Bool) : Set Base :=
-  {c | encode c i = b}
-
-private theorem isClopen_coordinate (i : ℕ) (b : Bool) :
-    IsClopen (coordinate i b) :=
-  (isClopen_discrete ({b} : Set Bool)).preimage
-    ((continuous_apply i).comp encode.continuous)
-
-private theorem apex_mem_and_exists_below {X : Set CantorFan} (hX : IsConnected X)
-    (hd : Dense X) : apex ∈ X ∧ ∃ p : CantorCylinder, q p ∈ X ∧ p.2 ∈ belowTop := by
-  let U := coordinate 0 false
-  let L := slab U belowTop
-  let R := slab Uᶜ belowTop
-  have hU : IsClopen U := isClopen_coordinate 0 false
-  have hL : IsOpen L := isOpen_slab hU.isOpen isOpen_belowTop Subset.rfl
-  have hR : IsOpen R := isOpen_slab hU.compl.isOpen isOpen_belowTop Subset.rfl
-  have hzero : (⟨0, by norm_num⟩ : Level) ∈ belowTop := by
-    change (0 : ℝ) < 1
-    norm_num
-  have hu : U.Nonempty := by
-    refine ⟨encode.symm (fun _ => false), ?_⟩
-    change encode (encode.symm (fun _ => false)) 0 = false
-    rw [encode.apply_symm_apply]
-  have huc : Uᶜ.Nonempty := by
-    refine ⟨encode.symm (fun _ => true), ?_⟩
-    change ¬ (encode (encode.symm (fun _ => true)) 0 = false)
-    rw [encode.apply_symm_apply]
-    decide
-  obtain ⟨l, hl, hlX⟩ := hd.inter_open_nonempty L hL (slab_nonempty hu ⟨_, hzero⟩)
-  obtain ⟨r, hr, hrX⟩ := hd.inter_open_nonempty R hR (slab_nonempty huc ⟨_, hzero⟩)
-  have hLR : Disjoint L R := disjoint_slab disjoint_compl_right
-  have ha : apex ∈ X := by
-    by_contra hn
-    have hcover : X ⊆ L ∪ R := by
-      intro y
-      induction y using Quotient.inductionOn with
-      | _ p =>
-        intro hy
-        have hp : p.2 ∈ belowTop := by
-          exact lt_of_le_of_ne p.2.property.2 (fun ht => hn (eq_apex_of_atApex ht ▸ hy))
-        by_cases hb : p.1 ∈ U
-        · exact Or.inl ⟨p, ⟨hb, hp⟩, rfl⟩
-        · exact Or.inr ⟨p, ⟨hb, hp⟩, rfl⟩
-    have hempty : X ∩ (L ∩ R) = ∅ := by
-      rw [disjoint_iff_inter_eq_empty.mp hLR, inter_empty]
-    rcases isPreconnected_iff_subset_of_disjoint.mp hX.isPreconnected L R hL hR hcover hempty with
-      hXL | hXR
-    · exact Set.disjoint_left.mp hLR (hXL hrX) hr
-    · exact Set.disjoint_left.mp hLR hl (hXR hlX)
-  rcases hl with ⟨p, hp, rfl⟩
-  exact ⟨ha, p, hlX, hp.2⟩
-
-private def wedge (X : Set CantorFan) (U : Set Base) : Set CantorFan :=
-  insert apex (X ∩ slab U belowTop)
-
-private theorem wedge_subset {X : Set CantorFan} (ha : apex ∈ X) (U : Set Base) :
-    wedge X U ⊆ X := by
-  rintro y (rfl | hy)
-  · exact ha
-  · exact hy.1
-
-/-- Collapse the part over the complementary clopen set to the apex. -/
-private theorem wedge_connected {X : Set CantorFan} (hX : IsConnected X)
-    (ha : apex ∈ X) {U : Set Base} (hU : IsClopen U) : IsConnected (wedge X U) := by
-  classical
-  let P : Set CantorCylinder := Prod.fst ⁻¹' U
-  let f : CantorCylinder → CantorFan := P.piecewise q (fun _ => apex)
-  have hf : Continuous f := by
-    have hP : IsClopen P := hU.preimage continuous_fst
-    refine Continuous.piecewise (fun p hp => ?_) continuous_quotient_mk' continuous_const
-    rw [hP.frontier_eq] at hp
-    exact hp.elim
-  have hf_apex (p : CantorCylinder) (hp : AtApex p) : f p = apex := by
-    by_cases h : p.1 ∈ U
-    · exact (piecewise_eq_of_mem P q (fun _ => apex) (show p ∈ P from h)).trans
-        (eq_apex_of_atApex hp)
-    · exact piecewise_eq_of_notMem P q (fun _ => apex) (show p ∉ P from h)
-  have hf_rel (p p' : CantorCylinder) (h : collapseApex.r p p') : f p = f p' := by
-    change p = p' ∨ (AtApex p ∧ AtApex p') at h
-    rcases h with rfl | ⟨hp, hp'⟩
+noncomputable def height : CantorFan → ℝ :=
+  Quotient.lift (fun p : CantorCylinder => (p.2 : ℝ)) (by
+    intro p q h
+    have h' : p = q ∨ (AtApex p ∧ AtApex q) := h
+    rcases h' with rfl | ⟨hp, hq⟩
     · rfl
-    · exact (hf_apex p hp).trans (hf_apex p' hp').symm
-  let r : CantorFan → CantorFan := Quotient.lift f hf_rel
-  have hr : Continuous r := hf.quotient_lift hf_rel
-  have himage : r '' X = wedge X U := by
-    ext y
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      induction z using Quotient.inductionOn with
-      | _ p =>
-        change f p ∈ wedge X U
-        by_cases hb : p ∈ P
-        · rw [show f p = q p from piecewise_eq_of_mem P q (fun _ => apex) hb]
-          by_cases ht : AtApex p
-          · rw [eq_apex_of_atApex ht]
-            exact mem_insert _ _
-          · have hbelow : p.2 ∈ belowTop := lt_of_le_of_ne p.2.property.2 ht
-            exact mem_insert_of_mem _ ⟨hz, ⟨p, ⟨hb, hbelow⟩, rfl⟩⟩
-        · rw [show f p = apex from piecewise_eq_of_notMem P q (fun _ => apex) hb]
-          exact mem_insert _ _
-    · rintro (rfl | ⟨hy, ⟨p, hp, rfl⟩⟩)
-      · exact ⟨apex, ha, hf_apex _ rfl⟩
-      · exact ⟨q p, hy, piecewise_eq_of_mem P q (fun _ => apex) (show p ∈ P from hp.1)⟩
-  rw [← himage]
-  exact hX.image r hr.continuousOn
+    · exact hp.trans hq.symm)
 
-private def firstDiff (c : Base) (n : ℕ) : Set Base :=
-  (⋂ i ∈ Finset.range n, coordinate i (encode c i)) ∩
-    (coordinate n (encode c n))ᶜ
+lemma height_cont : Continuous height :=
+  Continuous.quotient_lift (continuous_subtype_val.comp continuous_snd) _
 
-private theorem firstDiff_prefix {c b : Base} {n i : ℕ}
-    (hb : b ∈ firstDiff c n) (hi : i < n) : encode b i = encode c i :=
-  mem_iInter₂.mp hb.1 i (Finset.mem_range.mpr hi)
+lemma height_apex : height apex = 1 := rfl
 
-private theorem firstDiff_ne {c b : Base} {n : ℕ}
-    (hb : b ∈ firstDiff c n) : encode b n ≠ encode c n :=
-  hb.2
+lemma height_eq_one {q : CantorFan} (h : height q = 1) : q = apex := by
+  induction q using Quotient.inductionOn with
+  | _ p => exact mk_apex p h
 
-private theorem firstDiff_clopen (c : Base) (n : ℕ) : IsClopen (firstDiff c n) :=
-  (isClopen_biInter_finset (fun i _ => isClopen_coordinate i (encode c i))).inter
-    (isClopen_coordinate n (encode c n)).compl
+noncomputable def r (U : Set C) : CantorFan → CantorFan :=
+  Quotient.lift (fun p : CantorCylinder =>
+    if p.1 ∈ U then Quotient.mk collapseApex p else apex) (by
+    intro p q h
+    have h' : p = q ∨ (AtApex p ∧ AtApex q) := h
+    rcases h' with rfl | ⟨hp, hq⟩
+    · rfl
+    · show (if p.1 ∈ U then Quotient.mk collapseApex p else apex) =
+        (if q.1 ∈ U then Quotient.mk collapseApex q else apex)
+      rw [mk_apex p hp, mk_apex q hq]; simp)
 
-private theorem firstDiff_nonempty (c : Base) (n : ℕ) : (firstDiff c n).Nonempty := by
-  let digits := Function.update (encode c) n (!(encode c n))
-  refine ⟨encode.symm digits, mem_iInter₂.mpr (fun i hi => ?_), ?_⟩
-  · change encode (encode.symm digits) i = encode c i
-    rw [encode.apply_symm_apply]
-    exact Function.update_of_ne (Nat.ne_of_lt (Finset.mem_range.mp hi)) _ _
-  · change encode (encode.symm digits) n ≠ encode c n
-    rw [encode.apply_symm_apply]
-    dsimp only [digits]
-    rw [Function.update_self]
-    cases encode c n <;> decide
+lemma r_mk (U : Set C) (p : CantorCylinder) :
+    r U (Quotient.mk collapseApex p) = if p.1 ∈ U then Quotient.mk collapseApex p else apex := rfl
 
-private theorem firstDiff_disjoint (c : Base) {m n : ℕ} (hmn : m ≠ n) :
-    Disjoint (firstDiff c m) (firstDiff c n) := by
-  refine Set.disjoint_left.mpr (fun b hb hc => ?_)
-  rcases lt_or_gt_of_ne hmn with h | h
-  · exact firstDiff_ne hb (firstDiff_prefix hc h)
-  · exact firstDiff_ne hc (firstDiff_prefix hb h)
+lemma r_cont {U : Set C} (hU : IsClopen U) : Continuous (r U) := by
+  apply Continuous.quotient_lift
+  apply Continuous.if
+  · intro p hp
+    have h1 : IsClopen {p : CantorCylinder | p.1 ∈ U} := hU.preimage continuous_fst
+    rw [h1.frontier_eq] at hp; exact hp.elim
+  · exact continuous_quot_mk
+  · exact continuous_const
 
-/-- A basic neighborhood in the digit space constrains only finitely many coordinates. -/
-private theorem firstDiff_eventually_subset {c : Base} {U : Set Base}
-    (hU : IsOpen U) (hc : c ∈ U) : ∃ N : ℕ, ∀ n ≥ N, firstDiff c n ⊆ U := by
-  have hpre : IsOpen (encode.symm ⁻¹' U) := hU.preimage encode.symm.continuous
-  have henc : encode c ∈ encode.symm ⁻¹' U := by simpa using hc
-  obtain ⟨I, V, hV, hsub⟩ := isOpen_pi_iff.mp hpre (encode c) henc
-  obtain ⟨N, hN⟩ := Finset.exists_nat_subset_range I
-  refine ⟨N, fun n hn b hb => ?_⟩
-  have hbox : encode b ∈ (I : Set ℕ).pi V := by
-    refine Set.mem_pi.mpr (fun i hi => ?_)
-    have hil : i < n := (Finset.mem_range.mp (hN hi)).trans_le hn
-    rw [firstDiff_prefix hb hil]
-    exact (hV i hi).2
-  have hmem := hsub hbox
-  simpa using hmem
+lemma r_apex (U : Set C) : r U apex = apex := by
+  show r U (Quotient.mk collapseApex apexRep) = apex
+  rw [r_mk]; split_ifs <;> rfl
 
-private def alternating (X : Set CantorFan) (c : Base) (parity : ℕ) : Set CantorFan :=
-  ⋃ k : ℕ, wedge X (firstDiff c (2 * k + parity))
+lemma r_cases (U : Set C) (q : CantorFan) : r U q = q ∨ r U q = apex := by
+  induction q using Quotient.inductionOn with
+  | _ p => rw [r_mk]; by_cases h : p.1 ∈ U <;> simp [h]
 
-private theorem apex_mem_alternating (X : Set CantorFan) (c : Base) (parity : ℕ) :
-    apex ∈ alternating X c parity :=
-  mem_iUnion.mpr ⟨0, mem_insert _ _⟩
+lemma r_compl (U : Set C) (q : CantorFan) : r U q = q ∨ r Uᶜ q = q := by
+  induction q using Quotient.inductionOn with
+  | _ p => rw [r_mk, r_mk]; by_cases h : p.1 ∈ U <;> simp [h]
 
-private theorem alternating_subset {X : Set CantorFan} (ha : apex ∈ X)
-    (c : Base) (parity : ℕ) : alternating X c parity ⊆ X :=
-  iUnion_subset (fun k => wedge_subset ha (firstDiff c (2 * k + parity)))
+lemma r_idem (U : Set C) (q : CantorFan) : r U (r U q) = r U q := by
+  induction q using Quotient.inductionOn with
+  | _ p =>
+    rw [r_mk]; by_cases h : p.1 ∈ U
+    · rw [if_pos h, r_mk, if_pos h]
+    · rw [if_neg h, r_apex]
 
-private theorem alternating_connected {X : Set CantorFan} (hX : IsConnected X)
-    (ha : apex ∈ X) (c : Base) (parity : ℕ) : IsConnected (alternating X c parity) :=
-  ⟨⟨apex, apex_mem_alternating X c parity⟩,
-    isPreconnected_iUnion ⟨apex, mem_iInter.mpr (fun _ => mem_insert _ _)⟩
-      (fun k => (wedge_connected hX ha (firstDiff_clopen c (2 * k + parity))).isPreconnected)⟩
+lemma r_disj {U V : Set C} (hUV : Disjoint U V) (q : CantorFan) : r V (r U q) = apex := by
+  induction q using Quotient.inductionOn with
+  | _ p =>
+    rw [r_mk]; by_cases h : p.1 ∈ U
+    · rw [if_pos h, r_mk, if_neg (fun hv => Set.disjoint_left.mp hUV h hv)]
+    · rw [if_neg h, r_apex]
 
-private theorem alternating_inter (X : Set CantorFan) (c : Base) :
-    alternating X c 0 ∩ alternating X c 1 = {apex} := by
-  ext y
-  constructor
-  · rintro ⟨hy0, hy1⟩
-    obtain ⟨k, hk⟩ := mem_iUnion.mp hy0
-    obtain ⟨l, hl⟩ := mem_iUnion.mp hy1
-    rcases hk with h | ⟨_, hk⟩
-    · exact h
-    rcases hl with h | ⟨_, hl⟩
-    · exact h
-    have hn : 2 * k + 0 ≠ 2 * l + 1 := by omega
-    exact (Set.disjoint_left.mp (disjoint_slab (firstDiff_disjoint c hn)) hk hl).elim
-  · rintro rfl
-    exact ⟨apex_mem_alternating X c 0, apex_mem_alternating X c 1⟩
+lemma O_open {U : Set C} (hU : IsClopen U) : IsOpen {q : CantorFan | height (r U q) ≠ 1} :=
+  isOpen_ne.preimage (height_cont.comp (r_cont hU))
 
-private theorem mk_mem_closure_alternating {X : Set CantorFan} (hd : Dense X)
-    {p : CantorCylinder} (hp : p.2 ∈ belowTop) (parity : ℕ) :
-    q p ∈ closure (alternating X p.1 parity) := by
-  refine mem_closure_iff.mpr (fun O hO hx => ?_)
-  have hpre : IsOpen (q ⁻¹' O) := hO.preimage continuous_quotient_mk'
-  obtain ⟨U, V, hU, hV, hc, ht, hUV⟩ := isOpen_prod_iff.mp hpre p.1 p.2 hx
-  obtain ⟨N, hN⟩ := firstDiff_eventually_subset hU hc
-  let n := 2 * N + parity
-  have hn : N ≤ n := by dsimp [n]; omega
-  let S := slab (firstDiff p.1 n) (V ∩ belowTop)
-  have hS : IsOpen S :=
-    isOpen_slab (firstDiff_clopen p.1 n).isOpen (hV.inter isOpen_belowTop) inter_subset_right
-  have hne : S.Nonempty := slab_nonempty (firstDiff_nonempty p.1 n) ⟨p.2, ht, hp⟩
-  obtain ⟨y, hy, hyX⟩ := hd.inter_open_nonempty S hS hne
-  rcases hy with ⟨z, hz, rfl⟩
-  refine ⟨q z, hUV ⟨hN n hn hz.1, hz.2.1⟩, mem_iUnion.mpr ⟨N, ?_⟩⟩
-  exact mem_insert_of_mem _ ⟨hyX, ⟨z, ⟨hz.1, hz.2.2⟩, rfl⟩⟩
+lemma coord_clopen (i : ℕ) (b : Bool) : IsClopen {t : C | φ t i = b} :=
+  (isClopen_discrete ({b} : Set Bool)).preimage ((continuous_apply i).comp φ.continuous)
 
-private theorem connected_insert_of_mem_closure {S : Set CantorFan} (hS : IsConnected S)
-    {x : CantorFan} (hx : x ∈ closure S) : IsConnected (insert x S) :=
-  hS.subset_closure (subset_insert _ _) (insert_subset_iff.mpr ⟨hx, subset_closure⟩)
+end W323527
 
-end
-
-end CantorFanDisproof
-
-open CantorFanDisproof
-
+open W323527 OMA.S_mo_323527 Set Topology Classical in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_323527.main) := by
-  rintro ⟨X, hX, hd, hinter⟩
-  obtain ⟨ha, p, hpX, hp⟩ := apex_mem_and_exists_below hX hd
-  let x := q p
-  let A := alternating X p.1 0
-  let B := alternating X p.1 1
-  have hA : IsConnected (insert x A) :=
-    connected_insert_of_mem_closure (alternating_connected hX ha p.1 0)
-      (mk_mem_closure_alternating hd hp 0)
-  have hB : IsConnected (insert x B) :=
-    connected_insert_of_mem_closure (alternating_connected hX ha p.1 1)
-      (mk_mem_closure_alternating hd hp 1)
-  have hAB := hinter (insert x A) (insert x B)
-    (insert_subset_iff.mpr ⟨hpX, alternating_subset ha p.1 0⟩)
-    (insert_subset_iff.mpr ⟨hpX, alternating_subset ha p.1 1⟩) hA hB
-  have heq : insert x A ∩ insert x B = {x, apex} := by
-    rw [← insert_inter_distrib, alternating_inter X p.1]
-  rw [heq] at hAB
-  have hImage := (hAB.image height continuous_height.continuousOn).ordConnected
-  have ht : (p.2 : ℝ) < 1 := hp
-  have hleft : (p.2 : ℝ) ∈ height '' ({x, apex} : Set CantorFan) :=
-    ⟨x, mem_insert _ _, rfl⟩
-  have hright : (1 : ℝ) ∈ height '' ({x, apex} : Set CantorFan) :=
-    ⟨apex, mem_insert_of_mem _ (mem_singleton _), rfl⟩
-  have hmid : ((p.2 : ℝ) + 1) / 2 ∈ Icc (p.2 : ℝ) 1 := ⟨by linarith, by linarith⟩
-  obtain ⟨y, hy, hyh⟩ := hImage.out hleft hright hmid
-  rcases hy with rfl | hy
-  · change (p.2 : ℝ) = ((p.2 : ℝ) + 1) / 2 at hyh
+  rintro ⟨X, hXc, hXd, hprop⟩
+  -- a clopen set and its complement
+  have hU0 : IsClopen {t : C | φ t 0 = true} := coord_clopen 0 true
+  have hO1 := O_open hU0
+  have hO2 := O_open hU0.compl
+  have hI0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by simp
+  have hne1 : ({q : CantorFan | height (r {t : C | φ t 0 = true} q) ≠ 1} ∩ X).Nonempty := by
+    apply hXd.inter_open_nonempty _ hO1
+    refine ⟨Quotient.mk collapseApex (φ.symm (fun _ => true), ⟨0, hI0⟩), ?_⟩
+    show height (r _ (Quotient.mk collapseApex _)) ≠ 1
+    rw [r_mk, if_pos (by simp)]
+    show (0 : ℝ) ≠ 1
+    norm_num
+  have hne2 : ({q : CantorFan | height (r {t : C | φ t 0 = true}ᶜ q) ≠ 1} ∩ X).Nonempty := by
+    apply hXd.inter_open_nonempty _ hO2
+    refine ⟨Quotient.mk collapseApex (φ.symm (fun _ => false), ⟨0, hI0⟩), ?_⟩
+    show height (r _ (Quotient.mk collapseApex _)) ≠ 1
+    rw [r_mk, if_pos (by simp)]
+    show (0 : ℝ) ≠ 1
+    norm_num
+  have hapex : apex ∈ X := by
+    by_contra hA
+    have hsub : X ⊆ {q : CantorFan | height (r {t : C | φ t 0 = true} q) ≠ 1} ∪
+        {q : CantorFan | height (r {t : C | φ t 0 = true}ᶜ q) ≠ 1} := by
+      intro q hq
+      have hq1 : height q ≠ 1 := fun h => hA (height_eq_one h ▸ hq)
+      rcases r_compl {t : C | φ t 0 = true} q with h | h
+      · left; show height (r _ q) ≠ 1; rw [h]; exact hq1
+      · right; show height (r _ q) ≠ 1; rw [h]; exact hq1
+    obtain ⟨q, _, hq1, hq2⟩ := hXc.isPreconnected _ _ hO1 hO2 hsub
+      (by rw [Set.inter_comm]; exact hne1) (by rw [Set.inter_comm]; exact hne2)
+    have e1 : r {t : C | φ t 0 = true} q = q := by
+      rcases r_cases {t : C | φ t 0 = true} q with h | h
+      · exact h
+      · exact absurd (by rw [h]; rfl) hq1
+    have e2 := r_disj (disjoint_compl_right (a := {t : C | φ t 0 = true})) q
+    rw [e1] at e2
+    exact hq2 (by rw [e2]; rfl)
+  obtain ⟨x, hx1, hxX⟩ := hne1
+  obtain ⟨⟨c, h⟩, rfl⟩ := Quotient.exists_rep x
+  have hh1 : (h : ℝ) ≠ 1 := by
+    intro hh
+    apply hx1
+    show height (r _ (Quotient.mk collapseApex (c, h))) = 1
+    rw [mk_apex (c, h) hh, r_apex]; rfl
+  set x : CantorFan := Quotient.mk collapseApex (c, h) with hxdef
+  let U : ℕ → Set C := fun n => {t : C | (∀ i ∈ Finset.range n, φ t i = φ c i) ∧ φ t n ≠ φ c n}
+  have hUc : ∀ n, IsClopen (U n) := by
+    intro n
+    have e : U n = (⋂ i ∈ Finset.range n, {t : C | φ t i = φ c i}) ∩ {t : C | φ t n = φ c n}ᶜ := by
+      ext t; simp [U]
+    rw [e]
+    exact (isClopen_biInter_finset (fun i _ => coord_clopen i _)).inter (coord_clopen n _).compl
+  have hUd : ∀ n m, n < m → Disjoint (U n) (U m) := by
+    intro n m hnm
+    rw [Set.disjoint_left]
+    intro t ht1 ht2
+    exact ht1.2 (ht2.1 n (Finset.mem_range.mpr hnm))
+  have hUd' : ∀ n m, n ≠ m → Disjoint (U n) (U m) := by
+    intro n m hnm
+    rcases lt_or_gt_of_ne hnm with h | h
+    · exact hUd n m h
+    · exact (hUd m n h).symm
+  let t : ℕ → C := fun n => φ.symm (Function.update (φ c) n (!φ c n))
+  have htU : ∀ n, t n ∈ U n := by
+    intro n
+    refine ⟨fun i hi => ?_, ?_⟩
+    · have : i ≠ n := ne_of_lt (Finset.mem_range.mp hi)
+      simp [t, Function.update_of_ne this]
+    · simp [t]
+  have htend : Filter.Tendsto t Filter.atTop (𝓝 c) := by
+    have h1 : Filter.Tendsto (fun n => Function.update (φ c) n (!φ c n)) Filter.atTop (𝓝 (φ c)) := by
+      rw [tendsto_pi_nhds]
+      intro i
+      apply tendsto_const_nhds.congr'
+      filter_upwards [Filter.eventually_gt_atTop i] with n hn
+      rw [Function.update_of_ne (ne_of_lt hn)]
+    have h2 := (φ.symm.continuous.tendsto (φ c)).comp h1
+    rw [Homeomorph.symm_apply_apply] at h2
+    exact h2
+  have hpi : Continuous (fun s : C => Quotient.mk collapseApex (s, h)) :=
+    continuous_quot_mk.comp (Continuous.prodMk continuous_id continuous_const)
+  -- the two pieces
+  let T : ℕ → Set CantorFan := fun par => ⋃ n, r (U (2 * n + par)) '' X
+  have hTsub : ∀ par, T par ⊆ X := by
+    intro par q hq
+    obtain ⟨n, y, hy, rfl⟩ := Set.mem_iUnion.mp hq
+    rcases r_cases (U (2 * n + par)) y with h | h
+    · rw [h]; exact hy
+    · rw [h]; exact hapex
+  have hTapex : ∀ par, apex ∈ T par := fun par =>
+    Set.mem_iUnion.mpr ⟨0, apex, hapex, r_apex _⟩
+  have hTconn : ∀ par, IsPreconnected (T par) := by
+    intro par
+    apply isPreconnected_iUnion
+    · exact ⟨apex, Set.mem_iInter.mpr (fun n => ⟨apex, hapex, r_apex _⟩)⟩
+    · intro n
+      exact hXc.isPreconnected.image _ (r_cont (hUc _)).continuousOn
+  have hxcl : ∀ par, x ∈ closure (T par) := by
+    intro par
+    rw [mem_closure_iff]
+    intro o ho hxo
+    have h1 : Filter.Tendsto (fun n => Quotient.mk collapseApex (t (2 * n + par), h))
+        Filter.atTop (𝓝 x) :=
+      ((hpi.tendsto c).comp htend).comp
+        (Filter.tendsto_atTop_mono (fun n => (show n ≤ 2 * n + par by omega)) Filter.tendsto_id)
+    obtain ⟨n, hn⟩ := (h1.eventually (ho.mem_nhds hxo)).exists
+    have hG : IsOpen (o ∩ {q : CantorFan | height (r (U (2 * n + par)) q) ≠ 1}) :=
+      ho.inter (O_open (hUc _))
+    have hGne : (o ∩ {q : CantorFan | height (r (U (2 * n + par)) q) ≠ 1}).Nonempty := by
+      refine ⟨_, hn, ?_⟩
+      show height (r _ (Quotient.mk collapseApex _)) ≠ 1
+      rw [r_mk, if_pos (htU _)]
+      exact hh1
+    obtain ⟨y, ⟨hyo, hy1⟩, hyX⟩ := hXd.inter_open_nonempty _ hG hGne
+    refine ⟨y, hyo, Set.mem_iUnion.mpr ⟨n, y, hyX, ?_⟩⟩
+    rcases r_cases (U (2 * n + par)) y with h | h
+    · exact h
+    · exact absurd (by rw [h]; rfl) hy1
+  have hAconn : ∀ par, IsConnected (insert x (T par)) := fun par =>
+    ⟨⟨x, Set.mem_insert _ _⟩,
+      (hTconn par).subset_closure (Set.subset_insert _ _)
+        (Set.insert_subset (hxcl par) subset_closure)⟩
+  have hAsub : ∀ par, insert x (T par) ⊆ X := fun par =>
+    Set.insert_subset hxX (hTsub par)
+  have hpre := hprop _ _ (hAsub 0) (hAsub 1) (hAconn 0) (hAconn 1)
+  have hinter : ∀ q ∈ insert x (T 0) ∩ insert x (T 1), q = apex ∨ q = x := by
+    rintro q ⟨hq0, hq1⟩
+    rcases hq0 with rfl | hq0
+    · right; rfl
+    rcases hq1 with rfl | hq1
+    · right; rfl
+    left
+    obtain ⟨n, y, _, rfl⟩ := Set.mem_iUnion.mp hq0
+    obtain ⟨m, z, _, hz⟩ := Set.mem_iUnion.mp hq1
+    have hd : Disjoint (U (2 * n + 0)) (U (2 * m + 1)) := hUd' _ _ (by omega)
+    have e1 := r_disj hd y
+    have e2 : r (U (2 * m + 1)) (r (U (2 * n + 0)) y) = r (U (2 * n + 0)) y := by
+      rw [← hz, r_idem]
+    rw [← e2, e1]
+  have himg := hpre.image height height_cont.continuousOn
+  have hle : (h : ℝ) ≤ 1 := h.2.2
+  have hmem := himg.Icc_subset (a := (h : ℝ)) (b := 1)
+    ⟨x, ⟨Set.mem_insert _ _, Set.mem_insert _ _⟩, rfl⟩
+    ⟨apex, ⟨Set.mem_insert_of_mem _ (hTapex 0), Set.mem_insert_of_mem _ (hTapex 1)⟩, rfl⟩
+    (show ((h : ℝ) + 1) / 2 ∈ Set.Icc (h : ℝ) 1 from ⟨by linarith, by linarith⟩)
+  obtain ⟨q, hq, hqh⟩ := hmem
+  have hlt : (h : ℝ) < 1 := lt_of_le_of_ne hle hh1
+  rcases hinter q hq with rfl | rfl
+  · have : (1 : ℝ) = ((h : ℝ) + 1) / 2 := hqh
     linarith
-  · rw [mem_singleton_iff] at hy
-    subst y
-    change (1 : ℝ) = ((p.2 : ℝ) + 1) / 2 at hyh
+  · have : (h : ℝ) = ((h : ℝ) + 1) / 2 := hqh
     linarith

@@ -15,10 +15,6 @@ theorem OMA.solution : OMA.R_opg_stable_set_meeting_all_longest_directed_paths_R
     induction j using Fin.induction with
     | zero => exact .single hu
     | succ i ih => exact ih.tail (hp.2 i)
-  have fresh : u ∉ Set.range p := fun ⟨j,hj⟩ => hacyc u (hj ▸ reach j)
-  have path : IsDirectedPath D (Fin.cons u p) := by
-    refine ⟨Fin.cons_injective_iff.mpr ⟨fresh,hp.1⟩, Fin.cases (by simpa using hu) fun j => ?_⟩
-    rw [← Fin.succ_castSucc, Fin.cons_succ, Fin.cons_succ]
-    exact hp.2 j
-  have := hmax (n+1) _ path
+  have := hmax (n+1) (Fin.cons u p) ⟨Fin.cons_injective_iff.2 ⟨fun ⟨j,hj⟩ => hacyc u (hj ▸ reach j), hp.1⟩,
+    Fin.cases (by simpa using hu) fun j => by rw [← Fin.succ_castSucc, Fin.cons_succ, Fin.cons_succ]; exact hp.2 j⟩
   omega

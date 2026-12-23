@@ -22,9 +22,8 @@ lemma cos_sign_quarter (q : ℕ) (y : ℝ) (h1 : q * (π / 2) < y) (h2 : y < (q 
   interval_cases hr' : r
   · refine ⟨fun _ => ?_, fun h => by omega⟩
     apply Real.cos_pos_of_mem_Ioo; constructor <;> push_cast at hz1 hz2 <;> linarith
-  · refine ⟨fun h => by omega, fun _ => ?_⟩
-    apply Real.cos_neg_of_pi_div_two_lt_of_lt <;> push_cast at hz1 hz2 <;> linarith
-  · refine ⟨fun h => by omega, fun _ => ?_⟩
+  iterate 2
+    refine ⟨fun h => by omega, fun _ => ?_⟩
     apply Real.cos_neg_of_pi_div_two_lt_of_lt <;> push_cast at hz1 hz2 <;> linarith
   · refine ⟨fun _ => ?_, fun h => by omega⟩
     rw [show z = (z - 2 * π) + 2 * π by ring, Real.cos_add_two_pi]
@@ -41,10 +40,8 @@ lemma ax_bounds (a L k : ℕ) (ha : 0 < a) (haL : a ∣ L) (x : ℝ)
     (h1 : k * (π / (2 * L)) < x) (h2 : x < (k + 1) * (π / (2 * L))) :
     ((k / (L / a) : ℕ) : ℝ) * (π / 2) < a * x ∧ a * x < (((k / (L / a) : ℕ) : ℝ) + 1) * (π / 2) := by
   obtain ⟨m, rfl⟩ := haL
-  have hm : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · subst h; simp at h1 h2; linarith
-    · exact h
+  have hm : 0 < m := Nat.pos_of_ne_zero fun h => by
+    subst h; simp at h1 h2; linarith
   rw [Nat.mul_div_cancel_left m ha]
   have hpi := Real.pi_pos
   have ha' : (0 : ℝ) < a := by exact_mod_cast ha
@@ -54,8 +51,7 @@ lemma ax_bounds (a L k : ℕ) (ha : 0 < a) (haL : a ∣ L) (x : ℝ)
   have hq1 : ((k / m : ℕ) : ℝ) * m ≤ k := by exact_mod_cast Nat.div_mul_le_self k m
   have hq2 : (k : ℝ) + 1 ≤ (((k / m : ℕ) : ℝ) + 1) * m := by
     have := Nat.lt_div_mul_add (a := k) hm
-    have : k + 1 ≤ (k / m + 1) * m := by nlinarith [Nat.div_add_mod k m, Nat.mod_lt k hm]
-    exact_mod_cast this
+    exact_mod_cast (show k + 1 ≤ (k / m + 1) * m by rw [add_one_mul]; exact this)
   have hax1 : (k : ℝ) * (π / 2 / m) < a * x := by
     rw [← e]; nlinarith
   have hax2 : a * x < ((k : ℝ) + 1) * (π / 2 / m) := by
@@ -96,19 +92,12 @@ lemma mem_E_iff (A : Finset ℕ) (L k : ℕ) (hL : 0 < L) (hA : ∀ a ∈ A, 0 <
   constructor
   · rintro (h | h)
     · left; intro a ha
-      have := sg a ha
-      have hr := Nat.mod_lt (k / (L / a)) (show 0 < 4 by norm_num)
       by_contra hc
-      have : Real.cos (a * x) < 0 := (sg a ha).2 (by omega)
-      linarith [h a ha]
+      linarith [h a ha, (sg a ha).2 (by omega)]
     · right; intro a ha
-      have hr := Nat.mod_lt (k / (L / a)) (show 0 < 4 by norm_num)
       by_contra hc
-      have : 0 < Real.cos (a * x) := (sg a ha).1 (by omega)
-      linarith [h a ha]
-  · rintro (h | h)
-    · left; intro a ha; exact (sg a ha).1 (h a ha)
-    · right; intro a ha; exact (sg a ha).2 (h a ha)
+      linarith [h a ha, (sg a ha).1 (by omega)]
+  · exact Or.imp (fun h a ha => (sg a ha).1 (h a ha)) fun h a ha => (sg a ha).2 (h a ha)
 
 lemma P_eq (A : Finset ℕ) (L : ℕ) (hL : 0 < L) (hA : ∀ a ∈ A, 0 < a ∧ a ∣ L) :
     P A = (((Finset.range (4 * L)).filter (good A L)).card : ℝ) / (4 * L) := by
@@ -134,27 +123,18 @@ lemma P_eq (A : Finset ℕ) (L : ℕ) (hL : 0 < L) (hA : ∀ a ∈ A, 0 < a ∧ 
     have hx0 : 0 ≤ x := hx.1.1
     have hx2 : x ≤ 2 * π := hx.1.2
     set k := ⌊x / h⌋₊ with hkdef
-    have hk1 : (k : ℝ) * h ≤ x := by
-      have := Nat.floor_le (div_nonneg hx0 hh.le)
-      rw [le_div_iff₀ hh] at this; linarith
-    have hk2 : x < (k + 1) * h := by
-      have := Nat.lt_floor_add_one (x / h)
-      rw [div_lt_iff₀ hh] at this; linarith
+    have hk1 : (k : ℝ) * h ≤ x := (le_div_iff₀ hh).1 (Nat.floor_le (div_nonneg hx0 hh.le))
+    have hk2 : x < (k + 1) * h := (div_lt_iff₀ hh).1 (Nat.lt_floor_add_one (x / h))
     have e : 4 * (L : ℝ) * h = 2 * π := by rw [hhdef]; field_simp; ring
     have hkle : k ≤ 4 * L := by
-      have : (k : ℝ) * h ≤ 4 * L * h := by linarith
-      have : (k : ℝ) ≤ 4 * L := le_of_mul_le_mul_right this hh
-      exact_mod_cast this
+      exact_mod_cast le_of_mul_le_mul_right (show (k : ℝ) * h ≤ 4 * L * h by linarith) hh
     have hkne : (k : ℝ) * h ≠ x := by
       intro heq; apply hxF
       simp only [F, Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_range]
       exact ⟨k, by omega, heq⟩
     have hk1' : (k : ℝ) * h < x := lt_of_le_of_ne hk1 hkne
-    have hklt : k < 4 * L := by
-      rcases Nat.lt_or_ge k (4 * L) with h' | h'
-      · exact h'
-      · have : k = 4 * L := le_antisymm hkle h'
-        rw [this] at hk1'; push_cast at hk1'; linarith
+    have hklt : k < 4 * L := lt_of_le_of_ne hkle fun h' => by
+      rw [h'] at hk1'; push_cast at hk1'; linarith
     simp only [U, Set.mem_iUnion]
     refine ⟨k, ?_, hk1', hk2⟩
     simp only [G, Finset.mem_filter, Finset.mem_range]
@@ -169,19 +149,12 @@ lemma P_eq (A : Finset ℕ) (L : ℕ) (hL : 0 < L) (hA : ∀ a ∈ A, 0 < a ∧ 
   have hdisj : Set.PairwiseDisjoint (↑G) I := by
     intro i _ j _ hij
     simp only [Function.onFun, I]
-    rcases Nat.lt_or_gt_of_ne hij with hl | hl
-    · apply Set.disjoint_left.2
-      intro x hx1 hx2
-      have : ((i : ℝ) + 1) * h ≤ j * h := by
-        have : (i : ℝ) + 1 ≤ j := by exact_mod_cast hl
-        nlinarith
-      linarith [hx1.2, hx2.1]
-    · apply Set.disjoint_left.2
-      intro x hx1 hx2
-      have : ((j : ℝ) + 1) * h ≤ i * h := by
-        have : (j : ℝ) + 1 ≤ i := by exact_mod_cast hl
-        nlinarith
-      linarith [hx1.1, hx2.2]
+    refine Set.disjoint_left.2 fun x hx1 hx2 => hij ?_
+    have h1 : i < j + 1 := by
+      exact_mod_cast lt_of_mul_lt_mul_right (hx1.1.trans hx2.2) hh.le
+    have h2 : j < i + 1 := by
+      exact_mod_cast lt_of_mul_lt_mul_right (hx2.1.trans hx1.2) hh.le
+    omega
   have hU : volume U = ∑ k ∈ G, volume (I k) := measure_biUnion_finset hdisj (fun _ _ => measurableSet_Ioo)
   have hIk : ∀ k, volume (I k) = ENNReal.ofReal h := by
     intro k; simp only [I, Real.volume_Ioo]; congr 1; ring
@@ -217,3 +190,4 @@ end OMA.P_arxiv_2212_02496
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2212_02496.main :=
   OMA.P_arxiv_2212_02496.main_proof
+

@@ -18,80 +18,80 @@ namespace PermanentalGram
 
 variable {V E R : Type*} [Fintype V] [DecidableEq V] [CommSemiring R]
 
-def selectedProduct (B : Matrix V E R) (f : V → E) : R :=
+def q0 (B : Matrix V E R) (f : V → E) : R :=
   ∏ i, B i (f i)
 
-def selectedPermanent (B : Matrix V E R) (f : V → E) : R :=
+def q1 (B : Matrix V E R) (f : V → E) : R :=
   (B.submatrix id f).permanent
 
-theorem selectedPermanent_eq (B : Matrix V E R) (f : V → E) :
-    selectedPermanent B f = ∑ σ : Equiv.Perm V, selectedProduct B (f ∘ σ) := by
-  unfold selectedPermanent Matrix.permanent
+theorem q2 (B : Matrix V E R) (f : V → E) :
+    q1 B f = ∑ σ : Equiv.Perm V, q0 B (f ∘ σ) := by
+  unfold q1 Matrix.permanent
   refine Fintype.sum_bijective _ inv_involutive.bijective _ _ ?_
   intro σ
   apply Fintype.prod_equiv σ
   simp
 
-theorem selectedPermanent_comp (B : Matrix V E R) (f : V → E) (σ : Equiv.Perm V) :
-    selectedPermanent B (f ∘ σ) = selectedPermanent B f := by
+theorem q3 (B : Matrix V E R) (f : V → E) (σ : Equiv.Perm V) :
+    q1 B (f ∘ σ) = q1 B f := by
   exact Matrix.permanent_permute_rows σ (B.submatrix id f)
 
 variable [Fintype E]
 
-theorem permanent_mul_transpose (B : Matrix V E R) :
-    (B * B.transpose).permanent = ∑ f : V → E, selectedProduct B f * selectedPermanent B f := by
+theorem q4 (B : Matrix V E R) :
+    (B * B.transpose).permanent = ∑ f : V → E, q0 B f * q1 B f := by
   classical
   unfold Matrix.permanent
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.prod_sum, Finset.prod_mul_distrib]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro f _
-  unfold selectedPermanent Matrix.permanent
+  unfold q1 Matrix.permanent
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro σ _
   rw [mul_comm]
   rfl
 
-theorem factorial_mul_permanent_eq_sum_squares (B : Matrix V E R) :
+theorem q5 (B : Matrix V E R) :
     (Nat.factorial (Fintype.card V) : R) * (B * B.transpose).permanent =
-      ∑ f : V → E, selectedPermanent B f ^ 2 := by
+      ∑ f : V → E, q1 B f ^ 2 := by
   classical
   have horbit (σ : Equiv.Perm V) :
-      (∑ f : V → E, selectedProduct B (f ∘ σ) * selectedPermanent B f) =
-        ∑ f : V → E, selectedProduct B f * selectedPermanent B f := by
+      (∑ f : V → E, q0 B (f ∘ σ) * q1 B f) =
+        ∑ f : V → E, q0 B f * q1 B f := by
     refine Fintype.sum_equiv (Equiv.arrowCongr σ.symm (Equiv.refl E)) _ _ ?_
     intro f
-    change selectedProduct B (f ∘ σ) * selectedPermanent B f =
-      selectedProduct B (f ∘ σ) * selectedPermanent B (f ∘ σ)
-    rw [selectedPermanent_comp]
+    change q0 B (f ∘ σ) * q1 B f =
+      q0 B (f ∘ σ) * q1 B (f ∘ σ)
+    rw [q3]
   calc
     _ = ∑ σ : Equiv.Perm V, (B * B.transpose).permanent := by
       simp [Fintype.card_perm, nsmul_eq_mul]
     _ = ∑ σ : Equiv.Perm V, ∑ f : V → E,
-          selectedProduct B (f ∘ σ) * selectedPermanent B f := by
+          q0 B (f ∘ σ) * q1 B f := by
       apply Finset.sum_congr rfl
       intro σ _
-      rw [horbit, permanent_mul_transpose]
+      rw [horbit, q4]
     _ = _ := by
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro f _
-      rw [← Finset.sum_mul, ← selectedPermanent_eq, pow_two]
+      rw [← Finset.sum_mul, ← q2, pow_two]
 
 /-- The lower bound supplied by doubled-column selections. The fiber
 hypothesis says those selections agree at most twice after all column
 permutations. For signed incidence matrices the indices are tree-edge pairs. -/
-theorem lower_bound_of_double_selections
+theorem q6
     (B : Matrix V E ℤ) {I : Type*} [Fintype I]
-    (select : I → V → E)
-    (hsquare : ∀ i, selectedPermanent B (select i) ^ 2 = 4)
+    (q38 : I → V → E)
+    (hsquare : ∀ i, q1 B (q38 i) ^ 2 = 4)
     (hfiber : ∀ g : V → E,
       by classical
-         exact (Finset.univ.filter fun a : I × Equiv.Perm V => select a.1 ∘ a.2 = g).card ≤ 2) :
+         exact (Finset.univ.filter fun a : I × Equiv.Perm V => q38 a.1 ∘ a.2 = g).card ≤ 2) :
     (2 : ℤ) * Fintype.card I ≤ (B * B.transpose).permanent := by
   classical
-  let f (a : I × Equiv.Perm V) : V → E := select a.1 ∘ a.2
+  let f (a : I × Equiv.Perm V) : V → E := q38 a.1 ∘ a.2
   let S := Finset.univ.image f
   have hcard : Fintype.card I * (Fintype.card V).factorial ≤ 2 * S.card := by
     simpa [S, Fintype.card_prod, Fintype.card_perm] using
@@ -99,18 +99,18 @@ theorem lower_bound_of_double_selections
   have hc : (Fintype.card I : ℤ) * ((Fintype.card V).factorial : ℤ) ≤
       2 * (S.card : ℤ) := by exact_mod_cast hcard
   have hsum : (4 : ℤ) * S.card ≤
-       ∑ g : V → E, selectedPermanent B g ^ 2 := by
+       ∑ g : V → E, q1 B g ^ 2 := by
     calc
-      _ = ∑ g ∈ S, selectedPermanent B g ^ 2 := by
-        have H (g) (hg : g ∈ S) : selectedPermanent B g ^ 2 = (4 : ℤ) := by
+      _ = ∑ g ∈ S, q1 B g ^ 2 := by
+        have H (g) (hg : g ∈ S) : q1 B g ^ 2 = (4 : ℤ) := by
           obtain ⟨⟨i, σ⟩, -, rfl⟩ := Finset.mem_image.mp hg
-          simpa only [f, selectedPermanent_comp] using hsquare i
+          simpa only [f, q3] using hsquare i
         rw [Finset.sum_congr rfl H]
         simp [mul_comm]
       _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (by
          intro g _ _
          exact sq_nonneg _)
-  rw [← factorial_mul_permanent_eq_sum_squares] at hsum
+  rw [← q5] at hsum
   have hfactorial : (0 : ℤ) < ((Fintype.card V).factorial : ℤ) := by positivity
   apply le_of_mul_le_mul_left _ hfactorial
   linear_combination 2 * hc + hsum
@@ -123,11 +123,11 @@ open scoped Sym2 Classical
 
 variable {V : Type*} [LinearOrder V]
 
-def orderedColumn (sign : V → V → ℤ) (a b i : V) : ℤ :=
+def q7 (sign : V → V → ℤ) (a b i : V) : ℤ :=
   if i = a then 1 else if i = b then -sign a b else 0
 
-def edgeColumn (sign : V → V → ℤ) : Sym2 V → V → ℤ :=
-  Sym2.lift ⟨fun a b => if a < b then orderedColumn sign a b else orderedColumn sign b a,
+def q8 (sign : V → V → ℤ) : Sym2 V → V → ℤ :=
+  Sym2.lift ⟨fun a b => if a < b then q7 sign a b else q7 sign b a,
     by
       intro a b
       obtain h | rfl | h := lt_trichotomy a b
@@ -135,41 +135,41 @@ def edgeColumn (sign : V → V → ℤ) : Sym2 V → V → ℤ :=
       · rfl
       · simp [h, not_lt_of_ge h.le]⟩
 
-theorem edgeColumn_mk (sign : V → V → ℤ) (a b i : V) :
-    edgeColumn sign s(a, b) i =
-      (if a < b then orderedColumn sign a b else orderedColumn sign b a) i := rfl
+theorem q9 (sign : V → V → ℤ) (a b i : V) :
+    q8 sign s(a, b) i =
+      (if a < b then q7 sign a b else q7 sign b a) i := rfl
 
-noncomputable def matrix (G : SimpleGraph V) (sign : V → V → ℤ) : Matrix V (Sym2 V) ℤ := by
+noncomputable def q10 (G : SimpleGraph V) (sign : V → V → ℤ) : Matrix V (Sym2 V) ℤ := by
   classical
-  exact Matrix.of fun i e => if e ∈ G.edgeSet then edgeColumn sign e i else 0
+  exact Matrix.of fun i e => if e ∈ G.edgeSet then q8 sign e i else 0
 
-theorem matrix_apply (G : SimpleGraph V) (sign : V → V → ℤ) (i : V) (e : Sym2 V) :
-    matrix G sign i e = if e ∈ G.edgeSet then edgeColumn sign e i else 0 := by
+theorem q11 (G : SimpleGraph V) (sign : V → V → ℤ) (i : V) (e : Sym2 V) :
+    q10 G sign i e = if e ∈ G.edgeSet then q8 sign e i else 0 := by
   classical
   rfl
 
-theorem matrix_eq_zero_of_not_mem (G : SimpleGraph V) (sign : V → V → ℤ)
-    (i : V) (e : Sym2 V) (h : i ∉ e) : matrix G sign i e = 0 := by
+theorem q12 (G : SimpleGraph V) (sign : V → V → ℤ)
+    (i : V) (e : Sym2 V) (h : i ∉ e) : q10 G sign i e = 0 := by
   induction e using Sym2.ind with
   | _ a b =>
     simp only [Sym2.mem_iff, not_or] at h
-    by_cases hlt : a < b <;> simp [matrix_apply, edgeColumn_mk, hlt, orderedColumn, h.1, h.2]
+    by_cases hlt : a < b <;> simp [q11, q9, hlt, q7, h.1, h.2]
 
-theorem matrix_entry_square (G : SimpleGraph V) (sign : V → V → ℤ)
+theorem q13 (G : SimpleGraph V) (sign : V → V → ℤ)
     (hs : ∀ i j, G.Adj i j → sign i j = 1 ∨ sign i j = -1) (i : V) (e : Sym2 V) :
-    matrix G sign i e * matrix G sign i e = if e ∈ G.incidenceSet i then 1 else 0 := by
+    q10 G sign i e * q10 G sign i e = if e ∈ G.incidenceSet i then 1 else 0 := by
   classical
   have col (a b : V) (hab : G.Adj a b) :
-      orderedColumn sign a b i * orderedColumn sign a b i =
+      q7 sign a b i * q7 sign a b i =
         if i = a ∨ i = b then 1 else 0 := by
     by_cases hi : i = a
-    · simp [orderedColumn, hi]
+    · simp [q7, hi]
     · by_cases hj : i = b
-      · obtain h | h := hs a b hab <;> simp [orderedColumn, hj, h, hab.ne.symm]
-      · simp [orderedColumn, hi, hj]
+      · obtain h | h := hs a b hab <;> simp [q7, hj, h, hab.ne.symm]
+      · simp [q7, hi, hj]
   induction e using Sym2.ind with
   | _ a b =>
-    simp only [matrix_apply, SimpleGraph.mem_edgeSet, edgeColumn_mk,
+    simp only [q11, SimpleGraph.mem_edgeSet, q9,
       SimpleGraph.mk'_mem_incidenceSet_iff]
     by_cases hab : G.Adj a b
     · simp only [hab, if_true, true_and]
@@ -180,35 +180,35 @@ theorem matrix_entry_square (G : SimpleGraph V) (sign : V → V → ℤ)
         simpa only [or_comm] using col b a hab.symm
     · simp [hab]
 
-theorem matrix_cross (G : SimpleGraph V) (sign : V → V → ℤ)
+theorem q14 (G : SimpleGraph V) (sign : V → V → ℤ)
     (hs : ∀ i j, G.Adj i j → sign i j = sign j i) (i j : V) (hij : i ≠ j) :
-    matrix G sign i s(i, j) * matrix G sign j s(i, j) =
+    q10 G sign i s(i, j) * q10 G sign j s(i, j) =
       if G.Adj i j then -sign i j else 0 := by
   classical
-  simp only [matrix_apply, SimpleGraph.mem_edgeSet, edgeColumn_mk]
+  simp only [q11, SimpleGraph.mem_edgeSet, q9]
   by_cases ha : G.Adj i j
-  · by_cases hlt : i < j <;> simp [ha, hlt, orderedColumn, hij, hij.symm, hs _ _ ha]
+  · by_cases hlt : i < j <;> simp [ha, hlt, q7, hij, hij.symm, hs _ _ ha]
   · simp [ha]
 
 variable [Fintype V]
 
-noncomputable def laplacian (G : SimpleGraph V) (sign : V → V → ℤ) :
+noncomputable def q15 (G : SimpleGraph V) (sign : V → V → ℤ) :
     Matrix V V ℤ := by
   classical
   exact Matrix.of fun i j => if i = j then ((Finset.univ.filter (G.Adj i)).card : ℤ)
     else if G.Adj i j then -sign i j else 0
 
-theorem gram_eq_laplacian (G : SimpleGraph V) (sign : V → V → ℤ)
+theorem q16 (G : SimpleGraph V) (sign : V → V → ℤ)
     (hsymm : ∀ i j, G.Adj i j → sign i j = sign j i)
     (hs : ∀ i j, G.Adj i j → sign i j = 1 ∨ sign i j = -1) :
-    matrix G sign * (matrix G sign).transpose = laplacian G sign := by
+    q10 G sign * (q10 G sign).transpose = q15 G sign := by
   classical
   ext i j
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, laplacian, Matrix.of_apply]
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, q15, Matrix.of_apply]
   by_cases hij : i = j
   · subst j
     let : Fintype (G.neighborSet i) := Fintype.ofFinite _
-    rw [if_pos rfl, Finset.sum_congr rfl (fun e _ => matrix_entry_square G sign hs i e)]
+    rw [if_pos rfl, Finset.sum_congr rfl (fun e _ => q13 G sign hs i e)]
     change (∑ e, G.incMatrix ℤ i e) = _
     rw [G.sum_incMatrix_apply]
     congr 1
@@ -217,22 +217,22 @@ theorem gram_eq_laplacian (G : SimpleGraph V) (sign : V → V → ℤ)
     ext v
     simp
   · rw [if_neg hij, Finset.sum_eq_single s(i, j)]
-    · exact matrix_cross G sign hsymm i j hij
+    · exact q14 G sign hsymm i j hij
     · intro e _ he
       by_cases hi : i ∈ e
       · have hj : j ∉ e := fun h => he ((Sym2.mem_and_mem_iff hij).mp ⟨hi, h⟩)
-        simp [matrix_eq_zero_of_not_mem G sign j e hj]
-      · simp [matrix_eq_zero_of_not_mem G sign i e hi]
+        simp [q12 G sign j e hj]
+      · simp [q12 G sign i e hi]
     · simp
 
-theorem permanent_nonneg (G : SimpleGraph V) (sign : V → V → ℤ)
+theorem q17 (G : SimpleGraph V) (sign : V → V → ℤ)
     (hsymm : ∀ i j, G.Adj i j → sign i j = sign j i)
     (hs : ∀ i j, G.Adj i j → sign i j = 1 ∨ sign i j = -1) :
-    0 ≤ (laplacian G sign).permanent := by
+    0 ≤ (q15 G sign).permanent := by
   have hp : (0 : ℤ) < ((Fintype.card V).factorial : ℤ) := by positivity
-  have he := PermanentalGram.factorial_mul_permanent_eq_sum_squares (matrix G sign)
-  rw [gram_eq_laplacian G sign hsymm hs] at he
-  have hn : (0 : ℤ) ≤ ∑ f, PermanentalGram.selectedPermanent (matrix G sign) f ^ 2 :=
+  have he := PermanentalGram.q5 (q10 G sign)
+  rw [q16 G sign hsymm hs] at he
+  have hn : (0 : ℤ) ≤ ∑ f, PermanentalGram.q1 (q10 G sign) f ^ 2 :=
     Finset.sum_nonneg (fun _ _ => sq_nonneg _)
   rw [← he] at hn
   exact nonneg_of_mul_nonneg_right hn hp
@@ -240,7 +240,7 @@ theorem permanent_nonneg (G : SimpleGraph V) (sign : V → V → ℤ)
 end SignedIncidence
 
 /-! A permutation supported by rootward moves on a tree with a doubled
-root edge is either the identity or the transposition of the endpoints. -/
+q34 edge is either the identity or the transposition of the endpoints. -/
 
 open scoped BigOperators
 
@@ -248,7 +248,7 @@ namespace RootwardPermutation
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-theorem identity_or_swap (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
+theorem q18 (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
     (depth : V → ℕ) (hrv : depth v = depth r + 1)
     (hroot : σ r = r ∨ σ r = v)
     (hstep : ∀ i, i ≠ r → σ i ≠ i → depth (σ i) + 1 = depth i) :
@@ -328,8 +328,8 @@ theorem identity_or_swap (σ : Equiv.Perm V) (r v : V) (hne : r ≠ v)
         simpa using hv
       · simpa [Equiv.swap_apply_of_ne_of_ne hir hiv] using hfixed i hir hiv
 
-/-- The repeated root edge has permanent contribution of absolute value two. -/
-theorem selected_permanent_sq
+/-- The repeated q34 edge has permanent contribution of absolute value two. -/
+theorem q19
     {E : Type*} (B : Matrix V E ℤ) (f : V → E) (r v : V) (hne : r ≠ v)
     (hf : f r = f v) (depth : V → ℕ) (hrv : depth v = depth r + 1)
     (hdiag : ∀ i, B i (f i) ^ 2 = 1)
@@ -350,7 +350,7 @@ theorem selected_permanent_sq
     have hterm : ∀ i, B (σ i) (f i) ≠ 0 := by
       intro i hi
       exact hh (Finset.prod_eq_zero (Finset.mem_univ i) hi)
-    have hσ := identity_or_swap σ r v hne depth hrv (hroot _ (hterm r))
+    have hσ := q18 σ r v hne depth hrv (hroot _ (hterm r))
       (fun i hir his => hstep i (σ i) hir his (hterm i))
     exact hJ (by simpa [J, τ] using hσ)
   have hprod : w τ = w 1 := by
@@ -384,58 +384,58 @@ namespace TreeOrientation
 
 variable {V : Type*} {T : SimpleGraph V}
 
-noncomputable def path (hT : T.IsTree) (r x : V) : T.Walk x r :=
+noncomputable def q20 (hT : T.IsTree) (r x : V) : T.Walk x r :=
   Classical.choose (hT.existsUnique_path x r).exists
 
-theorem path_isPath (hT : T.IsTree) (r x : V) : (path hT r x).IsPath :=
+theorem q21 (hT : T.IsTree) (r x : V) : (q20 hT r x).IsPath :=
   Classical.choose_spec (hT.existsUnique_path x r).exists
 
-noncomputable def parent (hT : T.IsTree) (r x : V) : V := (path hT r x).snd
+noncomputable def q22 (hT : T.IsTree) (r x : V) : V := (q20 hT r x).snd
 
-theorem parent_adj (hT : T.IsTree) (r x : V) (hx : x ≠ r) : T.Adj x (parent hT r x) := by
-  let p := path hT r x
+theorem q23 (hT : T.IsTree) (r x : V) (hx : x ≠ r) : T.Adj x (q22 hT r x) := by
+  let p := q20 hT r x
   exact (p.firstDart (Walk.not_nil_of_ne hx)).adj
 
-theorem path_length (hT : T.IsTree) (r x : V) : (path hT r x).length = T.dist x r := by
+theorem q24 (hT : T.IsTree) (r x : V) : (q20 hT r x).length = T.dist x r := by
   obtain ⟨p, hp, hlen⟩ := hT.connected.exists_path_of_dist x r
-  have he : path hT r x = p :=
-    (hT.existsUnique_path x r).unique (path_isPath hT r x) hp
+  have he : q20 hT r x = p :=
+    (hT.existsUnique_path x r).unique (q21 hT r x) hp
   rw [he, hlen]
 
-theorem parent_dist (hT : T.IsTree) (r x : V) (hx : x ≠ r) :
-    T.dist (parent hT r x) r + 1 = T.dist x r := by
-  let p := path hT r x
-  have he : path hT r (parent hT r x) = p.tail :=
-    (hT.existsUnique_path (parent hT r x) r).unique
-      (path_isPath hT r (parent hT r x)) (path_isPath hT r x).tail
-  rw [← path_length hT r _, ← path_length hT r x, he]
+theorem q25 (hT : T.IsTree) (r x : V) (hx : x ≠ r) :
+    T.dist (q22 hT r x) r + 1 = T.dist x r := by
+  let p := q20 hT r x
+  have he : q20 hT r (q22 hT r x) = p.tail :=
+    (hT.existsUnique_path (q22 hT r x) r).unique
+      (q21 hT r (q22 hT r x)) (q21 hT r x).tail
+  rw [← q24 hT r _, ← q24 hT r x, he]
   exact Walk.length_tail_add_one (Walk.not_nil_of_ne hx)
 
-theorem parent_eq_of_adj (hT : T.IsTree) (r v : V) (h : T.Adj v r) : parent hT r v = r := by
-  have he : path hT r v = Walk.cons h Walk.nil :=
-    (hT.existsUnique_path v r).unique (path_isPath hT r v)
+theorem q26 (hT : T.IsTree) (r v : V) (h : T.Adj v r) : q22 hT r v = r := by
+  have he : q20 hT r v = Walk.cons h Walk.nil :=
+    (hT.existsUnique_path v r).unique (q21 hT r v)
       ((Walk.cons_isPath_iff _ _).2 ⟨Walk.IsPath.nil, by simpa using h.ne⟩)
-  simp [parent, he]
+  simp [q22, he]
 
-noncomputable def rootEdge (hT : T.IsTree) (r : V) (x : {x : V // x ≠ r}) : T.edgeSet :=
-  ⟨s(x.val, parent hT r x), parent_adj hT r _ x.property⟩
+noncomputable def q27 (hT : T.IsTree) (r : V) (x : {x : V // x ≠ r}) : T.edgeSet :=
+  ⟨s(x.val, q22 hT r x), q23 hT r _ x.property⟩
 
-theorem rootEdge_injective (hT : T.IsTree) (r : V) : Function.Injective (rootEdge hT r) := by
+theorem q28 (hT : T.IsTree) (r : V) : Function.Injective (q27 hT r) := by
   intro x y he
-  have h : s(x.val, parent hT r x) = s(y.val, parent hT r y) := congrArg Subtype.val he
-  rcases (Sym2.mk_eq_mk_iff (p := (x.val, parent hT r x))
-    (q := (y.val, parent hT r y))).mp h with hsame | hswap
+  have h : s(x.val, q22 hT r x) = s(y.val, q22 hT r y) := congrArg Subtype.val he
+  rcases (Sym2.mk_eq_mk_iff (p := (x.val, q22 hT r x))
+    (q := (y.val, q22 hT r y))).mp h with hsame | hswap
   · exact Subtype.ext (congrArg Prod.fst hsame)
-  · have hxy : x.val = parent hT r y := congrArg Prod.fst hswap
-    have hyx : parent hT r x = y.val := congrArg Prod.snd hswap
-    have hx := parent_dist hT r x x.property
-    have hy := parent_dist hT r y y.property
+  · have hxy : x.val = q22 hT r y := congrArg Prod.fst hswap
+    have hyx : q22 hT r x = y.val := congrArg Prod.snd hswap
+    have hx := q25 hT r x x.property
+    have hy := q25 hT r y y.property
     rw [hyx] at hx
     rw [← hxy] at hy
     omega
 
-theorem rootEdge_surjective [Fintype V] (hT : T.IsTree) (r : V) :
-    Function.Surjective (rootEdge hT r) := by
+theorem q29 [Fintype V] (hT : T.IsTree) (r : V) :
+    Function.Surjective (q27 hT r) := by
   classical
   let : Fintype T.edgeSet := Fintype.ofFinite _
   let : Nonempty V := ⟨r⟩
@@ -445,8 +445,8 @@ theorem rootEdge_surjective [Fintype V] (hT : T.IsTree) (r : V) :
     rw [Fintype.card_subtype_compl]
     simp
     exact Nat.sub_add_cancel Fintype.card_pos
-  exact ((Fintype.bijective_iff_injective_and_card (rootEdge hT r)).mpr
-    ⟨rootEdge_injective hT r, by omega⟩).2
+  exact ((Fintype.bijective_iff_injective_and_card (q27 hT r)).mpr
+    ⟨q28 hT r, by omega⟩).2
 
 end TreeOrientation
 
@@ -456,7 +456,7 @@ namespace DoubledFibers
 
 variable {V E I : Type*} [DecidableEq V]
 
-theorem perm_eq_or_swap {f : V → E} {r v : V} (hne : r ≠ v)
+theorem q30 {f : V → E} {r v : V} (hne : r ≠ v)
     (hcollision : ∀ x y, x ≠ y → f x = f y →
       (x = r ∧ y = v) ∨ (x = v ∧ y = r))
     (σ : Equiv.Perm V) (hs : ∀ x, f (σ x) = f x) :
@@ -496,57 +496,57 @@ theorem perm_eq_or_swap {f : V → E} {r v : V} (hne : r ≠ v)
       · simpa [hy] using hv'
       · simpa [Equiv.swap_apply_of_ne_of_ne hx hy] using hsupp x hx hy
 
-theorem fiber_le_two [Fintype V] [Fintype I] (select : I → V → E) (mark : I → E)
-    (root tip : I → V) (hne : ∀ i, root i ≠ tip i)
-    (hends : ∀ i, select i (root i) = mark i ∧ select i (tip i) = mark i)
-    (hcollision : ∀ i x y, x ≠ y → select i x = select i y →
-      (x = root i ∧ y = tip i) ∨ (x = tip i ∧ y = root i))
-    (hkey : ∀ i j, Set.range (select i) = Set.range (select j) →
+theorem q31 [Fintype V] [Fintype I] (q38 : I → V → E) (mark : I → E)
+    (q34 q35 : I → V) (hne : ∀ i, q34 i ≠ q35 i)
+    (hends : ∀ i, q38 i (q34 i) = mark i ∧ q38 i (q35 i) = mark i)
+    (hcollision : ∀ i x y, x ≠ y → q38 i x = q38 i y →
+      (x = q34 i ∧ y = q35 i) ∨ (x = q35 i ∧ y = q34 i))
+    (hkey : ∀ i j, Set.range (q38 i) = Set.range (q38 j) →
       mark i = mark j → i = j)
     (g : V → E) :
     by classical
-       exact (Finset.univ.filter fun a : I × Equiv.Perm V => select a.1 ∘ a.2 = g).card ≤ 2 := by
+       exact (Finset.univ.filter fun a : I × Equiv.Perm V => q38 a.1 ∘ a.2 = g).card ≤ 2 := by
   classical
-  let F := Finset.univ.filter fun a : I × Equiv.Perm V => select a.1 ∘ a.2 = g
+  let F := Finset.univ.filter fun a : I × Equiv.Perm V => q38 a.1 ∘ a.2 = g
   change F.card ≤ 2
   by_cases hF : F.Nonempty
   · obtain ⟨⟨i, σ⟩, ha⟩ := hF
-    have hσ : select i ∘ σ = g := (Finset.mem_filter.mp ha).2
+    have hσ : q38 i ∘ σ = g := (Finset.mem_filter.mp ha).2
     have hrange (j : I) (π : Equiv.Perm V) :
-        Set.range (select j ∘ π) = Set.range (select j) := by
+        Set.range (q38 j ∘ π) = Set.range (q38 j) := by
       ext e
       constructor
       · rintro ⟨x, rfl⟩
         exact ⟨π x, rfl⟩
       · rintro ⟨x, rfl⟩
         exact ⟨π.symm x, by simp⟩
-    let second : I × Equiv.Perm V := ⟨i, Equiv.swap (root i) (tip i) * σ⟩
+    let second : I × Equiv.Perm V := ⟨i, Equiv.swap (q34 i) (q35 i) * σ⟩
     have hsub : F ⊆ {(i, σ), second} := by
       rintro ⟨j, ρ⟩ hb
-      have hρ : select j ∘ ρ = g := (Finset.mem_filter.mp hb).2
-      have hsame (x : V) : select j (ρ (σ.symm x)) = select i x := by
+      have hρ : q38 j ∘ ρ = g := (Finset.mem_filter.mp hb).2
+      have hsame (x : V) : q38 j (ρ (σ.symm x)) = q38 i x := by
         have hh := congrFun (hρ.trans hσ.symm) (σ.symm x)
         simpa [Function.comp_def] using hh
       have he : mark j = mark i := by
-        have hneq : ρ (σ.symm (root i)) ≠ ρ (σ.symm (tip i)) :=
+        have hneq : ρ (σ.symm (q34 i)) ≠ ρ (σ.symm (q35 i)) :=
           fun hh => hne i (σ.symm.injective (ρ.injective hh))
-        have hc : select j (ρ (σ.symm (root i))) = select j (ρ (σ.symm (tip i))) := by
+        have hc : q38 j (ρ (σ.symm (q34 i))) = q38 j (ρ (σ.symm (q35 i))) := by
           rw [hsame, hsame, (hends i).1, (hends i).2]
-        have hmark : select j (ρ (σ.symm (root i))) = mark j := by
+        have hmark : q38 j (ρ (σ.symm (q34 i))) = mark j := by
           rcases hcollision j _ _ hneq hc with h | h
           · rw [h.1, (hends j).1]
           · rw [h.1, (hends j).2]
-        exact hmark.symm.trans ((hsame (root i)).trans (hends i).1)
+        exact hmark.symm.trans ((hsame (q34 i)).trans (hends i).1)
       have hij : j = i := hkey j i
         ((hrange j ρ).symm.trans ((congrArg Set.range (hρ.trans hσ.symm)).trans (hrange i σ))) he
       subst j
-      have h : ∀ x, select i ((ρ * σ⁻¹) x) = select i x := hsame
-      rcases perm_eq_or_swap (hne i) (hcollision i) (ρ * σ⁻¹) h with h | h
+      have h : ∀ x, q38 i ((ρ * σ⁻¹) x) = q38 i x := hsame
+      rcases q30 (hne i) (hcollision i) (ρ * σ⁻¹) h with h | h
       · have h' := congrArg (fun a => a * σ) h
         have hh : ρ = σ := by simpa [mul_assoc] using h'
         simp [hh]
       · have h' := congrArg (fun a => a * σ) h
-        have hh : ρ = Equiv.swap (root i) (tip i) * σ := by simpa [mul_assoc] using h'
+        have hh : ρ = Equiv.swap (q34 i) (q35 i) * σ := by simpa [mul_assoc] using h'
         simp [second, hh]
     exact (Finset.card_le_card hsub).trans ((Finset.card_insert_le _ _).trans (by simp))
   · have he : F = ∅ := Finset.not_nonempty_iff_eq_empty.mp hF
@@ -583,99 +583,99 @@ noncomputable def MarkedTree.equiv :
   left_inv := by rintro ⟨⟩; rfl
   right_inv := by rintro ⟨⟨_, _, _⟩, _, _⟩; rfl
 
-theorem repr (e : Sym2 V) : ∃ p : V × V, e = s(p.1, p.2) := by
+theorem q32 (e : Sym2 V) : ∃ p : V × V, e = s(p.1, p.2) := by
   induction e using Sym2.ind with
   | _ u v => exact ⟨(u, v), rfl⟩
 
-noncomputable def ends (a : MarkedTree G) : V × V := Classical.choose (repr a.edge)
-noncomputable def root (a : MarkedTree G) := (ends a).1
-noncomputable def tip (a : MarkedTree G) := (ends a).2
+noncomputable def q33 (a : MarkedTree G) : V × V := Classical.choose (q32 a.edge)
+noncomputable def q34 (a : MarkedTree G) := (q33 a).1
+noncomputable def q35 (a : MarkedTree G) := (q33 a).2
 
-theorem marked_eq (a : MarkedTree G) : a.edge = s(root a, tip a) :=
-  Classical.choose_spec (repr a.edge)
+theorem q36 (a : MarkedTree G) : a.edge = s(q34 a, q35 a) :=
+  Classical.choose_spec (q32 a.edge)
 
-theorem marked_adj (a : MarkedTree G) : a.tree.Adj (root a) (tip a) := by
+theorem q37 (a : MarkedTree G) : a.tree.Adj (q34 a) (q35 a) := by
   have he := a.edge_mem
-  rw [marked_eq a] at he
+  rw [q36 a] at he
   exact he
 
-noncomputable def select (a : MarkedTree G) (x : V) : Sym2 V :=
-  if x = root a then a.edge else s(x, TreeOrientation.parent a.isTree (root a) x)
+noncomputable def q38 (a : MarkedTree G) (x : V) : Sym2 V :=
+  if x = q34 a then a.edge else s(x, TreeOrientation.q22 a.isTree (q34 a) x)
 
-theorem select_root (a : MarkedTree G) : select a (root a) = a.edge := by simp [select]
+theorem q39 (a : MarkedTree G) : q38 a (q34 a) = a.edge := by simp [q38]
 
-theorem select_tip (a : MarkedTree G) : select a (tip a) = a.edge := by
-  rw [select, if_neg (marked_adj a).ne.symm,
-    TreeOrientation.parent_eq_of_adj a.isTree _ _ (marked_adj a).symm,
-    Sym2.eq_swap, ← marked_eq a]
+theorem q40 (a : MarkedTree G) : q38 a (q35 a) = a.edge := by
+  rw [q38, if_neg (q37 a).ne.symm,
+    TreeOrientation.q26 a.isTree _ _ (q37 a).symm,
+    Sym2.eq_swap, ← q36 a]
 
-theorem select_mem (a : MarkedTree G) (x : V) : select a x ∈ a.tree.edgeSet := by
-  by_cases h : x = root a
-  · simpa [select, h] using a.edge_mem
-  · rw [select, if_neg h]
-    exact TreeOrientation.parent_adj a.isTree _ _ h
+theorem q41 (a : MarkedTree G) (x : V) : q38 a x ∈ a.tree.edgeSet := by
+  by_cases h : x = q34 a
+  · simpa [q38, h] using a.edge_mem
+  · rw [q38, if_neg h]
+    exact TreeOrientation.q23 a.isTree _ _ h
 
-theorem select_contains (a : MarkedTree G) (x : V) : x ∈ select a x := by
-  by_cases h : x = root a
-  · rw [h, select_root, marked_eq]
+theorem q42 (a : MarkedTree G) (x : V) : x ∈ q38 a x := by
+  by_cases h : x = q34 a
+  · rw [h, q39, q36]
     simp
-  · simp [select, h]
+  · simp [q38, h]
 
-theorem range_select [Fintype V] (a : MarkedTree G) : Set.range (select a) = a.tree.edgeSet := by
+theorem q43 [Fintype V] (a : MarkedTree G) : Set.range (q38 a) = a.tree.edgeSet := by
   ext e
   constructor
   · rintro ⟨x, rfl⟩
-    exact select_mem a x
+    exact q41 a x
   · intro he
-    obtain ⟨x, hx⟩ := TreeOrientation.rootEdge_surjective a.isTree (root a) ⟨e, he⟩
-    exact ⟨x, by simpa [select, x.property, TreeOrientation.rootEdge] using congrArg Subtype.val hx⟩
+    obtain ⟨x, hx⟩ := TreeOrientation.q29 a.isTree (q34 a) ⟨e, he⟩
+    exact ⟨x, by simpa [q38, x.property, TreeOrientation.q27] using congrArg Subtype.val hx⟩
 
-theorem select_away_injective (a : MarkedTree G) {x y : V} (hx : x ≠ root a) (hy : y ≠ root a)
-    (h : select a x = select a y) : x = y := by
-  apply congrArg Subtype.val (TreeOrientation.rootEdge_injective a.isTree (root a) (
-    show TreeOrientation.rootEdge a.isTree (root a) ⟨x, hx⟩ =
-      TreeOrientation.rootEdge a.isTree (root a) ⟨y, hy⟩ from
-        Subtype.ext (by simpa [TreeOrientation.rootEdge, select, hx, hy] using h)))
+theorem q44 (a : MarkedTree G) {x y : V} (hx : x ≠ q34 a) (hy : y ≠ q34 a)
+    (h : q38 a x = q38 a y) : x = y := by
+  apply congrArg Subtype.val (TreeOrientation.q28 a.isTree (q34 a) (
+    show TreeOrientation.q27 a.isTree (q34 a) ⟨x, hx⟩ =
+      TreeOrientation.q27 a.isTree (q34 a) ⟨y, hy⟩ from
+        Subtype.ext (by simpa [TreeOrientation.q27, q38, hx, hy] using h)))
 
-theorem select_collision (a : MarkedTree G) (x y : V) (hne : x ≠ y)
-    (h : select a x = select a y) :
-    (x = root a ∧ y = tip a) ∨ (x = tip a ∧ y = root a) := by
-  by_cases hx : x = root a
+theorem q45 (a : MarkedTree G) (x y : V) (hne : x ≠ y)
+    (h : q38 a x = q38 a y) :
+    (x = q34 a ∧ y = q35 a) ∨ (x = q35 a ∧ y = q34 a) := by
+  by_cases hx : x = q34 a
   · subst x
-    exact Or.inl ⟨rfl, select_away_injective a hne.symm (marked_adj a).ne.symm
-      (h.symm.trans ((select_root a).trans (select_tip a).symm))⟩
-  · by_cases hy : y = root a
+    exact Or.inl ⟨rfl, q44 a hne.symm (q37 a).ne.symm
+      (h.symm.trans ((q39 a).trans (q40 a).symm))⟩
+  · by_cases hy : y = q34 a
     · subst y
-      exact Or.inr ⟨select_away_injective a hx (marked_adj a).ne.symm
-        (h.trans ((select_root a).trans (select_tip a).symm)), rfl⟩
-    · exact (hne (select_away_injective a hx hy h)).elim
+      exact Or.inr ⟨q44 a hx (q37 a).ne.symm
+        (h.trans ((q39 a).trans (q40 a).symm)), rfl⟩
+    · exact (hne (q44 a hx hy h)).elim
 
 variable [Fintype V]
 
-theorem select_sq [LinearOrder V] (sign : V → V → ℤ)
+theorem q46 [LinearOrder V] (sign : V → V → ℤ)
     (hs : ∀ i j, G.Adj i j → sign i j = 1 ∨ sign i j = -1) (a : MarkedTree G) :
-    PermanentalGram.selectedPermanent (SignedIncidence.matrix G sign) (select a) ^ 2 = 4 := by
+    PermanentalGram.q1 (SignedIncidence.q10 G sign) (q38 a) ^ 2 = 4 := by
   classical
-  have hadj := marked_adj a
-  apply RootwardPermutation.selected_permanent_sq _ _ _ _ hadj.ne
-    ((select_root a).trans (select_tip a).symm) (fun x => a.tree.dist x (root a))
+  have hadj := q37 a
+  apply RootwardPermutation.q19 _ _ _ _ hadj.ne
+    ((q39 a).trans (q40 a).symm) (fun x => a.tree.dist x (q34 a))
   · simpa using dist_eq_one_iff_adj.mpr hadj.symm
   · intro x
-    rw [pow_two, SignedIncidence.matrix_entry_square G sign hs]
+    rw [pow_two, SignedIncidence.q13 G sign hs]
     apply if_pos
-    exact ⟨SimpleGraph.edgeSet_mono a.le_graph (select_mem a x), select_contains a x⟩
+    exact ⟨SimpleGraph.edgeSet_mono a.le_graph (q41 a x), q42 a x⟩
   · intro j hj
-    have he : j ∈ select a (root a) :=
-      not_not.mp (fun h => hj (SignedIncidence.matrix_eq_zero_of_not_mem G sign _ _ h))
-    rwa [select_root, marked_eq, Sym2.mem_iff] at he
+    have he : j ∈ q38 a (q34 a) :=
+      not_not.mp (fun h => hj (SignedIncidence.q12 G sign _ _ h))
+    rwa [q39, q36, Sym2.mem_iff] at he
   · intro i j hi hij hzero
-    have he : j ∈ select a i :=
-      not_not.mp (fun h => hzero (SignedIncidence.matrix_eq_zero_of_not_mem G sign _ _ h))
-    rw [select, if_neg hi, Sym2.mem_iff, or_iff_right hij] at he
+    have he : j ∈ q38 a i :=
+      not_not.mp (fun h => hzero (SignedIncidence.q12 G sign _ _ h))
+    rw [q38, if_neg hi, Sym2.mem_iff, or_iff_right hij] at he
     rw [he]
-    exact TreeOrientation.parent_dist a.isTree _ _ hi
+    exact TreeOrientation.q25 a.isTree _ _ hi
 
-theorem marked_card [Fintype (MarkedTree G)] :
+theorem q47 [Fintype (MarkedTree G)] :
     Fintype.card (MarkedTree G) =
       Nat.card {T : SimpleGraph V // T ≤ G ∧ T.IsTree} * (Fintype.card V - 1) := by
   classical
@@ -690,25 +690,25 @@ theorem marked_card [Fintype (MarkedTree G)] :
     omega
   simp [hc, Nat.card_eq_fintype_card, mul_comm]
 
-theorem permanent_bound [LinearOrder V] (G : SimpleGraph V) (sign : V → V → ℤ)
+theorem q48 [LinearOrder V] (G : SimpleGraph V) (sign : V → V → ℤ)
     (hsymm : ∀ i j, G.Adj i j → sign i j = sign j i)
     (hs : ∀ i j, G.Adj i j → sign i j = 1 ∨ sign i j = -1)
     [Nonempty V] :
     (2 : ℤ) * ((Fintype.card V : ℤ) - 1) *
       Nat.card {T : SimpleGraph V // T ≤ G ∧ T.IsTree} ≤
-      (SignedIncidence.laplacian G sign).permanent := by
+      (SignedIncidence.q15 G sign).permanent := by
   classical
   let : Fintype {T : SimpleGraph V // T ≤ G ∧ T.IsTree} := Fintype.ofFinite _
   let : ∀ T : {T : SimpleGraph V // T ≤ G ∧ T.IsTree}, Fintype T.val.edgeSet :=
     fun _ => Fintype.ofFinite _
   let : Fintype (MarkedTree G) := Fintype.ofEquiv _ MarkedTree.equiv.symm
-  have hf := DoubledFibers.fiber_le_two (select (G := G)) MarkedTree.edge root tip
-    (fun a => (marked_adj a).ne) (fun a => ⟨select_root a, select_tip a⟩) select_collision
+  have hf := DoubledFibers.q31 (q38 (G := G)) MarkedTree.edge q34 q35
+    (fun a => (q37 a).ne) (fun a => ⟨q39 a, q40 a⟩) q45
     (fun a b h he => a.ext' b (SimpleGraph.edgeSet_inj.mp
-      ((range_select a).symm.trans (h.trans (range_select b)))) he)
-  have h := PermanentalGram.lower_bound_of_double_selections (SignedIncidence.matrix G sign)
-    select (select_sq sign hs) hf
-  rw [SignedIncidence.gram_eq_laplacian G sign hsymm hs, marked_card (G := G)] at h
+      ((q43 a).symm.trans (h.trans (q43 b)))) he)
+  have h := PermanentalGram.q6 (SignedIncidence.q10 G sign)
+    q38 (q46 sign hs) hf
+  rw [SignedIncidence.q16 G sign hsymm hs, q47 (G := G)] at h
   have hv : 1 ≤ Fintype.card V := Fintype.card_pos
   push_cast [Nat.cast_sub hv] at h
   simpa only [mul_assoc, mul_left_comm, mul_comm] using h
@@ -720,11 +720,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_269925.main := by
   classical
   let equiv := Fintype.equivFin V
   let : LinearOrder V := LinearOrder.lift' equiv equiv.injective
-  have he : SignedIncidence.laplacian G sign = OMA.S_mo_269925.signedLaplacian G sign := by
+  have he : SignedIncidence.q15 G sign = OMA.S_mo_269925.signedLaplacian G sign := by
     ext i j
-    by_cases h : i = j <;> simp [SignedIncidence.laplacian, OMA.S_mo_269925.signedLaplacian, h]
+    by_cases h : i = j <;> simp [SignedIncidence.q15, OMA.S_mo_269925.signedLaplacian, h]
   have hp (M : Matrix V V ℤ) :
       @Matrix.permanent V (fun a b => LinearOrder.toDecidableEq a b) _ ℤ _ M =
       @Matrix.permanent V deq _ ℤ _ M :=
     congrArg (fun d => @Matrix.permanent V d _ ℤ _ M) (Subsingleton.elim _ _)
-  simpa only [he, hp] using SignedSpanning.permanent_bound G sign hsymm hs
+  simpa only [he, hp] using SignedSpanning.q48 G sign hsymm hs

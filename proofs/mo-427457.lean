@@ -1,183 +1,185 @@
 import OMAStatements.S_mo_427457
-
--- Problem: From time-dependent Hamiltonians to time-dependent symplectic/Poisson structures
--- Upstream: formal-conjectures :0 (declaration OMA.S_mo_427457.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+import Mathlib
 
 open scoped ContDiff Manifold
+
+namespace OMA.D427457
+
 open OMA.S_mo_427457
 
-namespace Mo427457
-
 abbrev E : Type := EuclideanSpace ℝ (Fin 2)
+
 abbrev SF : Type := SmoothFun 2 E
 
-theorem sf_contDiff (f : SF) : ContDiff ℝ ∞ (f : E → ℝ) :=
-  contMDiff_iff_contDiff.mp f.contMDiff
-
-theorem sf_diff (f : SF) : Differentiable ℝ (f : E → ℝ) :=
-  (sf_contDiff f).differentiable (by simp)
-
-theorem add_ev (f g : SF) (p : E) : (f + g) p = f p + g p := rfl
-theorem sub_ev (f g : SF) (p : E) : (f - g) p = f p - g p := rfl
-theorem mul_ev (f g : SF) (p : E) : (f * g) p = f p * g p := rfl
-theorem neg_ev (f : SF) (p : E) : (-f) p = -(f p) := rfl
-theorem smul_ev (c : ℝ) (f : SF) (p : E) : (c • f) p = c * f p := rfl
-theorem zero_ev (p : E) : (0 : SF) p = 0 := rfl
-theorem one_ev (p : E) : (1 : SF) p = 1 := rfl
-
-/-- The coordinate vector field `∂ᵢ` acting on smooth functions. -/
-noncomputable def D (i : Fin 2) : SF →ₗ[ℝ] SF where
-  toFun f := ⟨fun p => fderiv ℝ (f : E → ℝ) p (EuclideanSpace.single i 1),
-    contMDiff_iff_contDiff.mpr
-      (((sf_contDiff f).fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const)⟩
-  map_add' f g := by
-    apply ContMDiffMap.ext
-    intro p
-    show fderiv ℝ (⇑(f + g)) p _ = fderiv ℝ ⇑f p _ + fderiv ℝ ⇑g p _
-    have h : (⇑(f + g) : E → ℝ) = fun q => f q + g q := rfl
-    rw [h, fderiv_fun_add (sf_diff f p) (sf_diff g p)]
-    rfl
-  map_smul' c f := by
-    apply ContMDiffMap.ext
-    intro p
-    show fderiv ℝ (⇑(c • f)) p _ = c * fderiv ℝ ⇑f p _
-    have h : (⇑(c • f) : E → ℝ) = fun q => c • f q := rfl
-    rw [h, fderiv_fun_const_smul (sf_diff f p)]
-    rfl
-
-theorem D_ev (i : Fin 2) (f : SF) (p : E) :
-    D i f p = fderiv ℝ (f : E → ℝ) p (EuclideanSpace.single i 1) := rfl
-
-theorem D_mul (i : Fin 2) (g h : SF) : D i (g * h) = D i g * h + g * D i h := by
-  apply ContMDiffMap.ext
-  intro p
-  show fderiv ℝ (⇑(g * h)) p _ = fderiv ℝ ⇑g p _ * h p + g p * fderiv ℝ ⇑h p _
-  have e : (⇑(g * h) : E → ℝ) = fun q => g q * h q := rfl
-  rw [e, fderiv_fun_mul (sf_diff g p) (sf_diff h p)]
-  simp only [add_apply, smul_apply, smul_eq_mul]
+lemma jacobi_aux {A : Type*} [CommRing A] (X Y : A → A)
+    (hXs : ∀ a b, X (a - b) = X a - X b) (hYs : ∀ a b, Y (a - b) = Y a - Y b)
+    (hX : ∀ a b, X (a * b) = X a * b + a * X b) (hY : ∀ a b, Y (a * b) = Y a * b + a * Y b)
+    (hc : ∀ a, X (Y a) = Y (X a)) (f g h : A) :
+    X f * Y (X g * Y h - Y g * X h) - Y f * X (X g * Y h - Y g * X h) =
+    (X (X f * Y g - Y f * X g) * Y h - Y (X f * Y g - Y f * X g) * X h) +
+    (X g * Y (X f * Y h - Y f * X h) - Y g * X (X f * Y h - Y f * X h)) := by
+  simp only [hXs, hYs, hX, hY, hc]
   ring
 
-theorem D_comm (f : SF) : D 1 (D 0 f) = D 0 (D 1 f) := by
-  apply ContMDiffMap.ext
-  intro p
-  have hd : DifferentiableAt ℝ (fderiv ℝ (f : E → ℝ)) p :=
-    (((sf_contDiff f).fderiv_right (m := ∞) le_rfl).differentiable (by simp)) p
-  have key : ∀ i j : Fin 2, D i (D j f) p
-      = fderiv ℝ (fderiv ℝ (f : E → ℝ)) p (EuclideanSpace.single i 1)
-          (EuclideanSpace.single j 1) := by
-    intro i j
-    show fderiv ℝ (fun q => fderiv ℝ (f : E → ℝ) q (EuclideanSpace.single j 1)) p _ = _
-    rw [fderiv_clm_apply hd (differentiableAt_const _)]
-    simp
-  rw [key, key]
-  exact ((sf_contDiff f).contDiffAt.isSymmSndFDerivAt
-    (by rw [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.mpr le_top)) _ _
+lemma cd (f : SF) : ContDiff ℝ ∞ (⇑f) := f.2.contDiff
 
-/-- The standard Poisson bracket on the plane. -/
+lemma diff (f : SF) : Differentiable ℝ (⇑f) := (cd f).differentiable (by simp)
+
+lemma cd' (f : SF) : ContDiff ℝ ∞ (fderiv ℝ (⇑f)) := (cd f).fderiv_right (m := ∞) (by simp)
+
+-- The directional derivative along `v`, as a linear map on smooth functions.
+noncomputable def D (v : E) : SF →ₗ[ℝ] SF where
+  toFun f := ⟨fun p => fderiv ℝ (⇑f) p v, ((cd' f).clm_apply contDiff_const).contMDiff⟩
+  map_add' f g := by
+    ext p
+    show fderiv ℝ (⇑(f + g)) p v = fderiv ℝ (⇑f) p v + fderiv ℝ (⇑g) p v
+    rw [ContMDiffMap.coe_add, fderiv_add (diff f p) (diff g p)]
+    rfl
+  map_smul' c f := by
+    ext p
+    show fderiv ℝ (⇑(c • f)) p v = c • fderiv ℝ (⇑f) p v
+    rw [ContMDiffMap.coe_smul, fderiv_const_smul (diff f p) c]
+    rfl
+
+lemma D_apply (v : E) (f : SF) (p : E) : D v f p = fderiv ℝ (⇑f) p v := rfl
+
+lemma D_mul (v : E) (f g : SF) : D v (f * g) = D v f * g + f * D v g := by
+  ext p
+  simp only [D_apply, ContMDiffMap.coe_mul, ContMDiffMap.coe_add, Pi.add_apply, Pi.mul_apply]
+  rw [fderiv_mul (diff f p) (diff g p)]
+  simp
+  ring
+
+lemma D_comm (v w : E) (f : SF) : D v (D w f) = D w (D v f) := by
+  ext p
+  simp only [D_apply]
+  have h1 : ∀ u : E, (⇑(D u f) : E → ℝ) = fun q => fderiv ℝ (⇑f) q u := fun u => rfl
+  rw [h1, h1]
+  have hd : DifferentiableAt ℝ (fderiv ℝ (⇑f)) p := (cd' f).differentiable (by simp) p
+  rw [fderiv_clm_apply hd (differentiableAt_const _),
+    fderiv_clm_apply hd (differentiableAt_const _)]
+  simp
+  exact ((cd f).contDiffAt.isSymmSndFDerivAt
+    (by rw [minSmoothness_of_isRCLikeNormedField]; exact ENat.LEInfty.out)).eq v w
+
+noncomputable def e0 : E := EuclideanSpace.single 0 1
+
+noncomputable def e1 : E := EuclideanSpace.single 1 1
+
+-- The standard Poisson bracket on the plane.
 noncomputable def B0 : SF →ₗ[ℝ] SF →ₗ[ℝ] SF :=
-  LinearMap.mk₂ ℝ (fun f g => D 0 f * D 1 g - D 1 f * D 0 g)
-    (by intro f f' g; simp only [map_add]; ring)
-    (by intro c f g; simp only [map_smul, smul_mul_assoc, smul_sub])
-    (by intro f g g'; simp only [map_add]; ring)
-    (by intro c f g; simp only [map_smul, mul_smul_comm, smul_sub])
+  (LinearMap.mul ℝ SF).compl₁₂ (D e0) (D e1) - (LinearMap.mul ℝ SF).compl₁₂ (D e1) (D e0)
 
-theorem B0_apply (f g : SF) : B0 f g = D 0 f * D 1 g - D 1 f * D 0 g := rfl
+lemma B0_apply (f g : SF) : B0 f g = D e0 f * D e1 g - D e1 f * D e0 g := rfl
 
-theorem B0_poisson : IsPoissonBracket 2 E B0 where
-  antisymm f g := by simp only [B0_apply]; ring
-  leibniz f g h := by simp only [B0_apply, D_mul]; ring
-  jacobi f g h := by
-    simp only [B0_apply, map_sub, LinearMap.sub_apply, D_mul, D_comm]
+lemma B0_poisson : IsPoissonBracket 2 E B0 where
+  antisymm f g := by
+    simp only [B0_apply]
     ring
+  leibniz f g h := by
+    simp only [B0_apply, D_mul]
+    ring
+  jacobi f g h := by
+    simp only [B0_apply]
+    exact jacobi_aux (fun a => D e0 a) (fun a => D e1 a) (fun a b => map_sub _ a b)
+      (fun a b => map_sub _ a b) (D_mul e0) (D_mul e1) (D_comm e0 e1) f g h
 
-/-- Coordinate functions. -/
-noncomputable def xc (i : Fin 2) : SF :=
-  ⟨fun p => EuclideanSpace.proj i p,
-    contMDiff_iff_contDiff.mpr (EuclideanSpace.proj i : E →L[ℝ] ℝ).contDiff⟩
+noncomputable def xf : SF :=
+  ⟨fun p => p 0, (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contDiff.contMDiff⟩
 
-theorem xc_coe (i : Fin 2) : (⇑(xc i) : E → ℝ) = ⇑(EuclideanSpace.proj i : E →L[ℝ] ℝ) := rfl
+noncomputable def yf : SF :=
+  ⟨fun p => p 1, (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff.contMDiff⟩
 
-theorem xc_ev (i : Fin 2) (p : E) : xc i p = p i := by
-  rw [xc_coe]; simp
+lemma fderiv_coord (i : Fin 2) (p v : E) : fderiv ℝ (fun q : E => q i) p v = v i := by
+  have h := (EuclideanSpace.proj (𝕜 := ℝ) i : E →L[ℝ] ℝ).hasFDerivAt (x := p)
+  have h2 : fderiv ℝ (fun q : E => q i) p = EuclideanSpace.proj (𝕜 := ℝ) i := h.fderiv
+  rw [h2]
+  rfl
 
-theorem D_xc (i j : Fin 2) (p : E) : D j (xc i) p = if i = j then 1 else 0 := by
-  rw [D_ev, xc_coe, ContinuousLinearMap.fderiv]
-  simp [PiLp.single_apply]
+lemma xf_apply (p : E) : xf p = p 0 := rfl
 
-theorem poisson_self {B' : SF →ₗ[ℝ] SF →ₗ[ℝ] SF} (hP : IsPoissonBracket 2 E B')
-    (f : SF) : B' f f = 0 := by
-  apply ContMDiffMap.ext
-  intro p
-  have h := congrArg (fun F : SF => F p) (hP.antisymm f f)
-  have h' : B' f f p = -(B' f f p) := h
-  show B' f f p = 0
+lemma yf_apply (p : E) : yf p = p 1 := rfl
+
+lemma coe_xf : (⇑xf : E → ℝ) = fun p => p 0 := rfl
+
+lemma coe_yf : (⇑yf : E → ℝ) = fun p => p 1 := rfl
+
+lemma D_xf (v : E) : D v xf = (v 0) • (1 : SF) := by
+  ext p
+  rw [D_apply, coe_xf, fderiv_coord]
+  simp
+
+lemma D_yf (v : E) : D v yf = (v 1) • (1 : SF) := by
+  ext p
+  rw [D_apply, coe_yf, fderiv_coord]
+  simp
+
+lemma D0x : D e0 xf = 1 := by rw [D_xf]; simp [e0]
+
+lemma D1x : D e1 xf = 0 := by rw [D_xf]; simp [e1]
+
+lemma D0y : D e0 yf = 0 := by rw [D_yf]; simp [e0]
+
+lemma D1y : D e1 yf = 1 := by rw [D_yf]; simp [e1]
+
+lemma smoothH : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 0 + p.2 * p.1 1) := by
+  have hx : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 0) :=
+    xf.2.comp contMDiff_fst
+  have hy : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 1) :=
+    yf.2.comp contMDiff_fst
+  exact hx.add (contMDiff_snd.mul hy)
+
+lemma poisson_self {B : SF →ₗ[ℝ] SF →ₗ[ℝ] SF} (hB : IsPoissonBracket 2 E B) (f : SF) :
+    B f f = 0 := by
+  have h := hB.antisymm f f
+  ext p
+  have h2 := congrArg (fun F : SF => F p) h
+  simp only [ContMDiffMap.coe_neg, Pi.neg_apply] at h2
+  simp only [ContMDiffMap.coe_zero, Pi.zero_apply]
   linarith
 
-theorem poisson_one {B' : SF →ₗ[ℝ] SF →ₗ[ℝ] SF} (hP : IsPoissonBracket 2 E B')
-    (f : SF) : B' f 1 = 0 := by
-  have h := hP.leibniz f 1 1
-  rw [mul_one, mul_one, one_mul] at h
-  have h2 : B' f 1 + 0 = B' f 1 + B' f 1 := by rw [add_zero]; exact h
-  exact (add_left_cancel h2).symm
+lemma poisson_one {B : SF →ₗ[ℝ] SF →ₗ[ℝ] SF} (hB : IsPoissonBracket 2 E B) (f : SF) :
+    B 1 f = 0 := by
+  have h := hB.leibniz f 1 1
+  simp at h
+  rw [hB.antisymm, h, neg_zero]
 
-theorem poisson_const {B' : SF →ₗ[ℝ] SF →ₗ[ℝ] SF} (hP : IsPoissonBracket 2 E B')
-    (c : ℝ) (f : SF) : B' (c • (1 : SF)) f = 0 := by
-  rw [hP.antisymm, map_smul, poisson_one hP, smul_zero, neg_zero]
+lemma const_of_D {f : SF} (h0 : D e0 f = 0) (h1 : D e1 f = 0) : f = (f 0) • (1 : SF) := by
+  have hfd : ∀ p, fderiv ℝ (⇑f) p = 0 := by
+    intro p
+    apply ContinuousLinearMap.coe_injective
+    apply (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.ext
+    intro i
+    fin_cases i
+    · have := congrArg (fun F : SF => F p) h0
+      simpa [D_apply, e0] using this
+    · have := congrArg (fun F : SF => F p) h1
+      simpa [D_apply, e1] using this
+  ext p
+  simp
+  exact is_const_of_fderiv_eq_zero (diff f) hfd p 0
 
-/-- The time-dependent Hamiltonian `(1 - t) x₁ + t x₂`. -/
-def Hfun : E × ℝ → ℝ := fun p => (1 - p.2) * p.1 0 + p.2 * p.1 1
+end OMA.D427457
 
-theorem H_smooth : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ Hfun := by
-  have h2 : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.2) := contMDiff_snd
-  have hx : ∀ i : Fin 2,
-      ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 i) := fun i =>
-    ((EuclideanSpace.proj i : E →L[ℝ] ℝ).contDiff.contMDiff).comp contMDiff_fst
-  exact ((contMDiff_const.sub h2).mul (hx 0)).add (h2.mul (hx 1))
+open OMA.D427457
 
-end Mo427457
-
-open Mo427457 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_427457.main) := by
-  intro h
-  obtain ⟨H0, B, hP, -, hEq⟩ := h 2 E B0 B0_poisson Hfun H_smooth
-  have e0 := hEq 0 (xc 0) (by intro x; simp [Hfun, xc_ev])
-  have e1 := hEq 1 (xc 1) (by intro x; simp [Hfun, xc_ev])
-  -- both partial derivatives of `H0` vanish
-  have hA : ∀ p, fderiv ℝ (H0 : E → ℝ) p (EuclideanSpace.single 1 1) = 0 := by
-    intro p
-    have t := congrArg (fun F : SF => F p) (e0 H0)
-    rw [poisson_self (hP 0)] at t
-    have t' : D 0 (xc 0) p * D 1 H0 p - D 1 (xc 0) p * D 0 H0 p = 0 := t
-    rw [D_xc, D_xc] at t'
-    simpa [D_ev] using t'
-  have hB : ∀ p, fderiv ℝ (H0 : E → ℝ) p (EuclideanSpace.single 0 1) = 0 := by
-    intro p
-    have t := congrArg (fun F : SF => F p) (e1 H0)
-    rw [poisson_self (hP 1)] at t
-    have t' : D 0 (xc 1) p * D 1 H0 p - D 1 (xc 1) p * D 0 H0 p = 0 := t
-    rw [D_xc, D_xc] at t'
-    simpa [D_ev] using t'
-  have hF : ∀ p, fderiv ℝ (H0 : E → ℝ) p = 0 := by
-    intro p
-    apply ContinuousLinearMap.ext
-    intro v
-    have hv : v = v 0 • EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
-        + v 1 • EuclideanSpace.single (1 : Fin 2) (1 : ℝ) := by
-      ext i
-      fin_cases i <;> simp
-    rw [hv, map_add, map_smul, map_smul, hA p, hB p]
-    simp
-  have hc := is_const_of_fderiv_eq_zero (sf_diff H0) hF
-  have hH0 : H0 = (H0 0) • (1 : SF) := by
-    apply ContMDiffMap.ext
-    intro p
-    show H0 p = H0 0 * 1
-    rw [mul_one]
-    exact hc p 0
-  have t := congrArg (fun F : SF => F (0 : E)) (e0 (xc 1))
-  rw [hH0, poisson_const (hP 0)] at t
-  have t' : D 0 (xc 0) 0 * D 1 (xc 1) 0 - D 1 (xc 0) 0 * D 0 (xc 1) 0 = 0 := t
-  rw [D_xc, D_xc, D_xc, D_xc] at t'
-  simp at t'
+  intro hmain
+  obtain ⟨H₀, B, hB, -, hH⟩ := hmain 2 E B0 B0_poisson (fun p => p.1 0 + p.2 * p.1 1) smoothH
+  have h0 : ∀ f, B0 xf f = B 0 H₀ f := hH 0 xf (by intro x; simp [xf_apply])
+  have h1 : ∀ f, B0 (xf + yf) f = B 1 H₀ f :=
+    hH 1 (xf + yf) (by intro x; rw [ContMDiffMap.coe_add]; simp [xf_apply, yf_apply])
+  have a0 : B0 xf H₀ = 0 := by rw [h0, poisson_self (hB 0)]
+  have a1 : B0 (xf + yf) H₀ = 0 := by rw [h1, poisson_self (hB 1)]
+  have d1 : D e1 H₀ = 0 := by
+    simpa [B0_apply, D0x, D1x] using a0
+  have d0 : D e0 H₀ = 0 := by
+    simpa [B0_apply, D0x, D1x, D0y, D1y, d1] using a1
+  have hc := const_of_D d0 d1
+  have b : B0 xf yf = 0 := by
+    rw [h0, hc, map_smul, LinearMap.smul_apply, poisson_one (hB 0), smul_zero]
+  have b2 : B0 xf yf = 1 := by
+    simp [B0_apply, D0x, D1x, D0y, D1y]
+  rw [b2] at b
+  have := congrArg (fun F : SF => F 0) b
+  simp at this
