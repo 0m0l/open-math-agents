@@ -1,1027 +1,526 @@
 import OMAStatements.S_oeis_a228489
-import Mathlib.Algebra.Order.Floor.Ring
-import Mathlib.Data.Fintype.Pigeonhole
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import Mathlib
 
 /-!
-Proof of Kimberling's pure periodicity conjecture (OEIS A228489):
-for every positive integer `n`, `trace (n * phi)` exists and is purely periodic.
-
-Structure:
-1. Irrationality of `sqrt 5` and arithmetic identities for `g = (sqrt 5 - 1) / 2`.
-2. Continuity of Kimberling's `trace` along positive rational approximations to any positive
-   half-integer-free real orbit under the nearest-integer map `T(alpha) = 1 / |alpha - m(alpha)|`.
-3. Exact division-free quadratic state representation `(P, R, Q)` with `R > 0` and
-   `R * Q = 5 * n^2 - P^2`, matching `T` on `val = (P + n * sqrt 5) / R` and the Galois conjugate
-   map `beta' = eps / (beta - m)` on `conj = (P - n * sqrt 5) / R`.
-4. Entry into and forward invariance of the Galois-conjugate region
-   `InR = {val > 2 /\ -g < conj <= 1 - g}`, finiteness of `InR` via a bounded `(P, R)` box,
-   and strict injectivity of `T` on `InR` using the unit length of `(-g, 1 - g]`.
-5. Pure periodicity from index 0: comparing the positive differences `alpha_0 - conj(alpha_0)` and
-   `alpha_L - conj(alpha_L)` forces `stepBit alpha_0 = stepBit alpha_L`.
+The nearest-integer continued fraction step gives the trace as a sequence of signs.
+After one step, a quadratic input and its conjugate lie in a region on which the
+step is injective. The preserved quadratic discriminant bounds the integer
+coefficients there, so the orbit in that region is periodic. The sign of the
+conjugate at each step recovers the preceding trace bit, including the first bit.
 -/
 
-namespace OMA.S_oeis_a228489
+namespace OMA.P_oeis_a228489
 
-section SqrtFive
+open OMA.S_oeis_a228489 Filter
+open scoped Topology
 
-private theorem sq_ne_five_mul_sq : ∀ y x : ℕ, 0 < y → x ^ 2 ≠ 5 * y ^ 2 := by
-  intro y
-  induction y using Nat.strong_induction_on with
-  | h y ih =>
-    intro x hy hsq
-    have hmod5 : x % 5 = 0 := by
-      have hlt : x % 5 < 5 := Nat.mod_lt x (by decide)
-      have hdiv : x = 5 * (x / 5) + x % 5 := (Nat.div_add_mod x 5).symm
-      have h5 : x ^ 2 % 5 = 0 := by rw [hsq]; omega
-      match hr : x % 5 with
-      | 0 => rfl
-      | 1 =>
-        rw [hr] at hdiv
-        have : x ^ 2 % 5 = 1 := by
-          rw [hdiv]
-          have : (5 * (x / 5) + 1) ^ 2 = 5 * (5 * (x / 5) ^ 2 + 2 * (x / 5)) + 1 := by ring
-          rw [this]; omega
-        omega
-      | 2 =>
-        rw [hr] at hdiv
-        have : x ^ 2 % 5 = 4 := by
-          rw [hdiv]
-          have : (5 * (x / 5) + 2) ^ 2 = 5 * (5 * (x / 5) ^ 2 + 4 * (x / 5)) + 4 := by ring
-          rw [this]; omega
-        omega
-      | 3 =>
-        rw [hr] at hdiv
-        have : x ^ 2 % 5 = 4 := by
-          rw [hdiv]
-          have : (5 * (x / 5) + 3) ^ 2 = 5 * (5 * (x / 5) ^ 2 + 6 * (x / 5) + 1) + 4 := by ring
-          rw [this]; omega
-        omega
-      | 4 =>
-        rw [hr] at hdiv
-        have : x ^ 2 % 5 = 1 := by
-          rw [hdiv]
-          have : (5 * (x / 5) + 4) ^ 2 = 5 * (5 * (x / 5) ^ 2 + 8 * (x / 5) + 3) + 1 := by ring
-          rw [this]; omega
-        omega
-      | _ + 5 => omega
-    set k := x / 5
-    have hx : x = 5 * k := by omega
-    have hyk : y ^ 2 = 5 * k ^ 2 := by
-      rw [hx] at hsq
-      have : 25 * k ^ 2 = 5 * y ^ 2 := by nlinarith
-      omega
-    have hk_pos : 0 < k := by nlinarith
-    have hk_lt : k < y := by nlinarith
-    exact ih k hk_lt y hk_pos hyk
+noncomputable section
 
-private theorem sqrt5_sq : Real.sqrt 5 ^ 2 = 5 :=
-  Real.sq_sqrt (by linarith)
+private def up (x : ℝ) : Bool := decide (1 / 2 < Int.fract x)
 
-private theorem sqrt5_pos : 0 < Real.sqrt 5 :=
-  Real.sqrt_pos.mpr (by linarith)
+private def digit (x : ℝ) : ℤ := ⌊x⌋ + if up x then 1 else 0
 
-private theorem sqrt5_gt_two : (2 : ℝ) < Real.sqrt 5 := by
-  nlinarith [sqrt5_sq, sqrt5_pos]
+private def dir (x : ℝ) : ℤ := if up x then -1 else 1
 
-private theorem sqrt5_lt_three : Real.sqrt 5 < (3 : ℝ) := by
-  nlinarith [sqrt5_sq, sqrt5_pos]
+private def step (x y : ℝ) : ℝ := (dir x : ℝ) / (y - digit x)
 
-private theorem sqrt5_not_rat (a b : ℤ) (hb : b ≠ 0) : (a : ℝ) ≠ (b : ℝ) * Real.sqrt 5 := by
+private def pairStep (p : ℝ × ℝ) : ℝ × ℝ := (step p.1 p.1, step p.1 p.2)
+
+private def phi : ℝ := (1 + Real.sqrt 5) / 2
+
+private lemma sqrt_bounds : 2 < Real.sqrt 5 ∧ Real.sqrt 5 < 3 := by
+  have h := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)
+  have hn := Real.sqrt_nonneg (5 : ℝ)
+  constructor <;> nlinarith
+
+private lemma phi_sq : phi ^ 2 = phi + 1 := by
+  have h := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)
+  unfold phi
+  nlinarith
+
+private lemma irr_phi : Irrational phi := by
+  have h : Irrational (Real.sqrt 5) := by
+    exact (by decide : Nat.Prime 5).irrational_sqrt
+  simpa [phi] using (h.intCast_add 1).div_intCast (by decide : (2 : ℤ) ≠ 0)
+
+private lemma fract_bounds {x : ℝ} (hx : Irrational x) :
+    0 < Int.fract x ∧ Int.fract x < 1 ∧ Int.fract x ≠ 1 / 2 := by
+  have hfloor : x ≠ (⌊x⌋ : ℤ) := fun h => hx ⟨(⌊x⌋ : ℚ), by simpa using h.symm⟩
+  refine ⟨?_, Int.fract_lt_one x, ?_⟩
+  · unfold Int.fract
+    exact sub_pos.mpr (lt_of_le_of_ne (Int.floor_le x) hfloor.symm)
+  · intro hf
+    apply hx
+    refine ⟨(⌊x⌋ : ℚ) + 1 / 2, ?_⟩
+    simp only [Rat.cast_add, Rat.cast_intCast, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat]
+    unfold Int.fract at hf
+    linarith
+
+private lemma dir_ne (x : ℝ) : (dir x : ℝ) ≠ 0 := by
+  unfold dir
+  split <;> norm_num
+
+private lemma self_step (x : ℝ) :
+    step x x = (min (Int.fract x) (1 - Int.fract x))⁻¹ := by
+  by_cases h : 1 / 2 < Int.fract x
+  · have hu : up x = true := by exact decide_eq_true h
+    have hd : x - (digit x : ℝ) = -(1 - Int.fract x) := by
+      simp only [digit, hu, if_true, Int.cast_add, Int.cast_one, Int.fract]
+      ring
+    rw [min_eq_right (by linarith), step, hd]
+    simp only [dir, hu, if_true, Int.cast_neg, Int.cast_one, div_neg, neg_div, neg_neg, one_div]
+  · have hu : up x = false := by exact decide_eq_false h
+    have hd : x - (digit x : ℝ) = Int.fract x := by
+      simp only [digit, hu, Bool.false_eq_true, if_false, add_zero, Int.fract]
+    rw [min_eq_left (by linarith), step, hd]
+    simp [dir, hu, one_div]
+
+private lemma self_step_gt {x : ℝ} (hx : Irrational x) : 2 < step x x := by
+  obtain ⟨h0, h1, hh⟩ := fract_bounds hx
+  have hm : 0 < min (Int.fract x) (1 - Int.fract x) := lt_min h0 (by linarith)
+  have hv : min (Int.fract x) (1 - Int.fract x) < 1 / 2 := by
+    rcases lt_or_gt_of_ne hh with h | h
+    · exact (min_le_left _ _).trans_lt h
+    · exact (min_le_right _ _).trans_lt (by linarith)
+  rw [self_step, ← one_div, lt_div_iff₀ hm]
+  linarith
+
+private lemma step_irr {x : ℝ} (hx : Irrational x) : Irrational (step x x) := by
+  apply (hx.sub_intCast (digit x)).intCast_div
+  unfold dir
+  split <;> norm_num
+
+private lemma digit_residual {x : ℝ} (hx : Irrational x) : x - (digit x : ℝ) ≠ 0 := by
   intro h
-  have hsqR : ((a ^ 2 : ℤ) : ℝ) = ((5 * b ^ 2 : ℤ) : ℝ) := by
-    push_cast
-    have := congrArg (fun t : ℝ => t ^ 2) h
-    rw [mul_pow, sqrt5_sq] at this
-    linarith
-  have hsqZ : a ^ 2 = 5 * b ^ 2 := Int.cast_injective hsqR
-  have hsqN : a.natAbs ^ 2 = 5 * b.natAbs ^ 2 := by
-    have h1 : ((a.natAbs ^ 2 : ℕ) : ℤ) = a ^ 2 := by
-      rw [Nat.cast_pow, Int.natAbs_sq]
-    have h2 : ((5 * b.natAbs ^ 2 : ℕ) : ℤ) = 5 * b ^ 2 := by
-      rw [Nat.cast_mul, Nat.cast_pow, Int.natAbs_sq]; rfl
-    exact Int.ofNat.inj (h1.trans (hsqZ.trans h2.symm))
-  exact sq_ne_five_mul_sq b.natAbs a.natAbs (Int.natAbs_pos.mpr hb) hsqN
+  exact hx ⟨(digit x : ℚ), by simpa using (sub_eq_zero.mp h).symm⟩
 
-private noncomputable def g : ℝ := (Real.sqrt 5 - 1) / 2
+private lemma digit_ge {x : ℝ} (hx : 2 < x) : (2 : ℝ) ≤ digit x := by
+  have h : (2 : ℤ) ≤ ⌊x⌋ := Int.le_floor.mpr (by exact_mod_cast hx.le)
+  unfold digit
+  split <;> exact_mod_cast (by omega : _)
 
-private theorem g_pos : 0 < g := by
-  unfold g; linarith [sqrt5_gt_two]
+private lemma digit_ge_up {x : ℝ} (hx : 2 < x) (hu : up x = true) :
+    (3 : ℝ) ≤ digit x := by
+  have h : (2 : ℤ) ≤ ⌊x⌋ := Int.le_floor.mpr (by exact_mod_cast hx.le)
+  simpa [digit, hu] using (show (3 : ℝ) ≤ ((⌊x⌋ + 1 : ℤ) : ℝ) by exact_mod_cast (by omega : (3 : ℤ) ≤ ⌊x⌋ + 1))
 
-private theorem g_lt_one : g < 1 := by
-  unfold g; linarith [sqrt5_lt_three]
+private def low : ℝ := 1 - phi
+private def high : ℝ := 2 - phi
 
-private theorem one_sub_g_lt_g : 1 - g < g := by
-  unfold g; linarith [sqrt5_gt_two]
+private lemma low_neg : low < 0 := by
+  have := sqrt_bounds.1
+  unfold low phi
+  linarith
 
-private theorem g_mul_one_add_g : g * (1 + g) = 1 := by
-  unfold g; nlinarith [sqrt5_sq]
+private lemma high_pos : 0 < high := by
+  have := sqrt_bounds.2
+  unfold high phi
+  linarith
 
-private theorem one_sub_g_mul_two_add_g : (1 - g) * (2 + g) = 1 := by
-  unfold g; nlinarith [sqrt5_sq]
+private lemma high_lt : high < 1 := by
+  have := low_neg
+  unfold high low at *
+  linarith
 
-end SqrtFive
-
-section Continuity
-
-private theorem trace_step {x y : ℕ} (hy : 0 < y) (hr : x % y ≠ 0) :
-    trace x y = decide (y - x % y < x % y) :: trace y (min (x % y) (y - x % y)) := by
-  rw [trace.eq_def]
-  simp [hy.ne', hr]
-
-private noncomputable def nearestInt (α : ℝ) : ℤ := ⌊α + 1 / 2⌋
-
-private noncomputable def stepBit (α : ℝ) : Bool :=
-  @ite Bool (α < (nearestInt α : ℝ)) (Classical.propDecidable _) true false
-
-private noncomputable def stepSign (α : ℝ) : ℤ :=
-  if stepBit α then -1 else 1
-
-private noncomputable def T (α : ℝ) : ℝ :=
-  (stepSign α : ℝ) / (α - (nearestInt α : ℝ))
-
-private def HalfIntFree (α : ℝ) : Prop :=
-  ∀ k : ℤ, 2 * α ≠ (k : ℝ)
-
-private theorem stepBit_eq_true {α : ℝ} (h : α < (nearestInt α : ℝ)) : stepBit α = true := by
-  simp [stepBit, h]
-
-private theorem stepBit_eq_false {α : ℝ} (h : ¬ α < (nearestInt α : ℝ)) : stepBit α = false := by
-  simp [stepBit, h]
-
-private theorem stepSign_sq (α : ℝ) : (stepSign α : ℤ) ^ 2 = 1 := by
-  unfold stepSign
-  cases stepBit α <;> norm_num
-
-private theorem nearestInt_of_lt_half {α : ℝ} {a : ℤ} (h1 : (a : ℝ) < α)
-    (h2 : α < (a : ℝ) + 1 / 2) :
-    nearestInt α = a ∧ stepBit α = false ∧ stepSign α = 1 ∧ T α = (α - (a : ℝ))⁻¹ := by
-  have hm : nearestInt α = a := by
-    unfold nearestInt
-    rw [Int.floor_eq_iff]
-    constructor <;> linarith
-  have hb : stepBit α = false := stepBit_eq_false (by rw [hm]; linarith)
-  have hs : stepSign α = 1 := by simp [stepSign, hb]
-  refine ⟨hm, hb, hs, ?_⟩
-  simp [T, hs, hm, one_div]
-
-private theorem nearestInt_of_gt_half {α : ℝ} {a : ℤ} (h1 : (a : ℝ) + 1 / 2 < α)
-    (h2 : α < (a : ℝ) + 1) :
-    nearestInt α = a + 1 ∧ stepBit α = true ∧ stepSign α = -1 ∧ T α = ((a : ℝ) + 1 - α)⁻¹ := by
-  have hm : nearestInt α = a + 1 := by
-    unfold nearestInt
-    rw [Int.floor_eq_iff]
-    push_cast
-    constructor <;> linarith
-  have hb : stepBit α = true := stepBit_eq_true (by rw [hm]; push_cast; linarith)
-  have hs : stepSign α = -1 := by simp [stepSign, hb]
-  refine ⟨hm, hb, hs, ?_⟩
-  rw [T, hs, hm]
-  push_cast
-  have hne : α - ((a : ℝ) + 1) ≠ 0 := by linarith
-  have hne' : (a : ℝ) + 1 - α ≠ 0 := by linarith
-  field_simp
-  ring
-
-private theorem halfIntFree_cases {α : ℝ} (h : HalfIntFree α) :
-    ((⌊α⌋ : ℝ) < α ∧ α < (⌊α⌋ : ℝ) + 1 / 2) ∨
-      ((⌊α⌋ : ℝ) + 1 / 2 < α ∧ α < (⌊α⌋ : ℝ) + 1) := by
-  have hle : (⌊α⌋ : ℝ) ≤ α := Int.floor_le α
-  have hlt : α < (⌊α⌋ : ℝ) + 1 := Int.lt_floor_add_one α
-  have hne0 : α ≠ (⌊α⌋ : ℝ) := by
-    intro heq
-    have := h (2 * ⌊α⌋)
-    push_cast at this
-    exact this (by linarith)
-  have hne1 : α ≠ (⌊α⌋ : ℝ) + 1 / 2 := by
-    intro heq
-    have := h (2 * ⌊α⌋ + 1)
-    push_cast at this
-    exact this (by linarith)
-  rcases lt_or_gt_of_ne hne1 with hlt' | hgt'
-  · exact Or.inl ⟨lt_of_le_of_ne hle hne0.symm, hlt'⟩
-  · exact Or.inr ⟨hgt', hlt⟩
-
-private theorem stepSign_mul_sub_pos {α : ℝ} (h : HalfIntFree α) :
-    0 < (stepSign α : ℝ) * (α - (nearestInt α : ℝ)) := by
-  rcases halfIntFree_cases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · obtain ⟨hm, _, hs, _⟩ := nearestInt_of_lt_half h1 h2
-    rw [hm, hs]; push_cast; linarith
-  · obtain ⟨hm, _, hs, _⟩ := nearestInt_of_gt_half h1 h2
-    rw [hm, hs]; push_cast; linarith
-
-private theorem T_gt_two {α : ℝ} (h : HalfIntFree α) : 2 < T α := by
-  rcases halfIntFree_cases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · obtain ⟨_, _, _, hT⟩ := nearestInt_of_lt_half h1 h2
-    rw [hT]
-    have hd : 0 < α - (⌊α⌋ : ℝ) := by linarith
-    rw [lt_inv_comm₀ (by linarith) hd]
-    linarith
-  · obtain ⟨_, _, _, hT⟩ := nearestInt_of_gt_half h1 h2
-    rw [hT]
-    have hd : 0 < (⌊α⌋ : ℝ) + 1 - α := by linarith
-    rw [lt_inv_comm₀ (by linarith) hd]
-    linarith
-
-private theorem nat_mod_sub_mul {p q a : ℕ} (h1 : a * q < p) (h2 : p < (a + 1) * q) :
-    p % q = p - a * q := by
-  have hr : p - a * q < q := by
-    have : (a + 1) * q = a * q + q := by ring
-    omega
-  have hp : p = (p - a * q) + q * a := by
-    have : a * q = q * a := Nat.mul_comm a q
-    omega
-  conv_lhs => rw [hp]
-  rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr]
-
-private theorem trace_one_step {α : ℝ} (hpos : 0 < α) (hfree : HalfIntFree α)
-    {p q : ℕ → ℕ} (hpq : ∀ k, 0 < p k ∧ 0 < q k)
-    (hlim : Filter.Tendsto (fun k => (p k : ℝ) / (q k : ℝ)) Filter.atTop (nhds α)) :
-    ∃ p' q' : ℕ → ℕ, (∀ k, 0 < p' k ∧ 0 < q' k) ∧
-      (∀ᶠ k in Filter.atTop, trace (p k) (q k) = stepBit α :: trace (p' k) (q' k)) ∧
-      Filter.Tendsto (fun k => (p' k : ℝ) / (q' k : ℝ)) Filter.atTop (nhds (T α)) := by
-  let p' : ℕ → ℕ := fun k => q k
-  let q' : ℕ → ℕ := fun k =>
-    let m := min (p k % q k) (q k - p k % q k)
-    if m = 0 then 1 else m
-  have hpq' : ∀ k, 0 < p' k ∧ 0 < q' k := by
-    intro k
-    refine ⟨(hpq k).2, ?_⟩
-    dsimp [q']
-    split_ifs with h0
-    · exact Nat.zero_lt_one
-    · exact Nat.pos_of_ne_zero h0
-  refine ⟨p', q', hpq', ?_⟩
-  let a : ℕ := ⌊α⌋₊
-  have ha_eq : (a : ℤ) = ⌊α⌋ := Int.natCast_floor_eq_floor hpos.le
-  have ha_cast : (a : ℝ) = (⌊α⌋ : ℝ) := by exact_mod_cast ha_eq
-  rcases halfIntFree_cases hfree with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · obtain ⟨_, hb, _, hT⟩ := nearestInt_of_lt_half h1 h2
-    rw [← ha_cast] at h1 h2 hT
-    have hev : ∀ᶠ k in Filter.atTop,
-        (a : ℝ) < (p k : ℝ) / (q k : ℝ) ∧ (p k : ℝ) / (q k : ℝ) < (a : ℝ) + 1 / 2 :=
-      hlim.eventually (Ioo_mem_nhds h1 h2)
-    have hstep : ∀ᶠ k in Filter.atTop,
-        trace (p k) (q k) = stepBit α :: trace (p' k) (q' k) ∧
-        (p' k : ℝ) / (q' k : ℝ) = ((p k : ℝ) / (q k : ℝ) - (a : ℝ))⁻¹ := by
-      filter_upwards [hev] with k ⟨hk1, hk2⟩
-      have hqk_pos : 0 < q k := (hpq k).2
-      have hqkR : (0 : ℝ) < (q k : ℝ) := Nat.cast_pos.mpr hqk_pos
-      have hlt1R : (a : ℝ) * (q k : ℝ) < (p k : ℝ) := by
-        rwa [lt_div_iff₀ hqkR] at hk1
-      have hlt2R : 2 * (p k : ℝ) < (2 * (a : ℝ) + 1) * (q k : ℝ) := by
-        have := (div_lt_iff₀ hqkR).mp hk2
-        linarith
-      have hlt1 : a * q k < p k := by exact_mod_cast hlt1R
-      have hlt2 : 2 * p k < (2 * a + 1) * q k := by exact_mod_cast hlt2R
-      have hlt3 : p k < (a + 1) * q k := by
-        have : (2 * a + 1) * q k ≤ 2 * ((a + 1) * q k) := by nlinarith
-        omega
-      have hmod : p k % q k = p k - a * q k := nat_mod_sub_mul hlt1 hlt3
-      have hr_pos : 0 < p k % q k := by omega
-      have h2r : 2 * (p k % q k) < q k := by
-        have : (2 * a + 1) * q k = 2 * (a * q k) + q k := by ring
-        omega
-      have hnot : ¬ (q k - p k % q k < p k % q k) := by omega
-      have hmin : min (p k % q k) (q k - p k % q k) = p k % q k := min_eq_left (by omega)
-      have hq'_eq : q' k = p k % q k := by
-        dsimp [q']; rw [hmin, if_neg hr_pos.ne']
-      refine ⟨?_, ?_⟩
-      · rw [trace_step hqk_pos hr_pos.ne', hmin, hb]
-        simp [hnot, p', hq'_eq]
-      · rw [hq'_eq, hmod]
-        have hrR : ((p k - a * q k : ℕ) : ℝ) = (p k : ℝ) - (a : ℝ) * (q k : ℝ) := by
-          rw [Nat.cast_sub hlt1.le, Nat.cast_mul]
-        dsimp [p']
-        rw [hrR]
-        have hsub_ne : (p k : ℝ) - (a : ℝ) * (q k : ℝ) ≠ 0 := by linarith
-        have hdiv_ne : (p k : ℝ) / (q k : ℝ) - (a : ℝ) ≠ 0 := by linarith
-        field_simp
-    refine ⟨hstep.mono (fun _ h => h.1), ?_⟩
-    have hlim' : Filter.Tendsto (fun k => ((p k : ℝ) / (q k : ℝ) - (a : ℝ))⁻¹)
-        Filter.atTop (nhds ((α - (a : ℝ))⁻¹)) :=
-      (hlim.sub_const (a : ℝ)).inv₀ (by linarith)
-    rw [hT]
-    exact hlim'.congr' (hstep.mono (fun _ h => h.2.symm))
-  · obtain ⟨_, hb, _, hT⟩ := nearestInt_of_gt_half h1 h2
-    rw [← ha_cast] at h1 h2 hT
-    have hev : ∀ᶠ k in Filter.atTop,
-        (a : ℝ) + 1 / 2 < (p k : ℝ) / (q k : ℝ) ∧ (p k : ℝ) / (q k : ℝ) < (a : ℝ) + 1 :=
-      hlim.eventually (Ioo_mem_nhds h1 h2)
-    have hstep : ∀ᶠ k in Filter.atTop,
-        trace (p k) (q k) = stepBit α :: trace (p' k) (q' k) ∧
-        (p' k : ℝ) / (q' k : ℝ) = ((a : ℝ) + 1 - (p k : ℝ) / (q k : ℝ))⁻¹ := by
-      filter_upwards [hev] with k ⟨hk1, hk2⟩
-      have hqk_pos : 0 < q k := (hpq k).2
-      have hqkR : (0 : ℝ) < (q k : ℝ) := Nat.cast_pos.mpr hqk_pos
-      have hlt1R : (2 * (a : ℝ) + 1) * (q k : ℝ) < 2 * (p k : ℝ) := by
-        have := (lt_div_iff₀ hqkR).mp hk1
-        linarith
-      have hlt2R : (p k : ℝ) < ((a : ℝ) + 1) * (q k : ℝ) := by
-        rwa [div_lt_iff₀ hqkR] at hk2
-      have hlt1 : (2 * a + 1) * q k < 2 * p k := by exact_mod_cast hlt1R
-      have hlt2 : p k < (a + 1) * q k := by exact_mod_cast hlt2R
-      have hlt0 : a * q k < p k := by
-        have : 2 * (a * q k) < (2 * a + 1) * q k := by nlinarith
-        omega
-      have hmod : p k % q k = p k - a * q k := nat_mod_sub_mul hlt0 hlt2
-      have hr_pos : 0 < p k % q k := by omega
-      have hlt_qr : q k - p k % q k < p k % q k := by
-        have : (2 * a + 1) * q k = 2 * (a * q k) + q k := by ring
-        omega
-      have hmin : min (p k % q k) (q k - p k % q k) = q k - p k % q k := min_eq_right hlt_qr.le
-      have hsub_eq : q k - p k % q k = (a + 1) * q k - p k := by
-        have : (a + 1) * q k = a * q k + q k := by ring
-        omega
-      have hrem_pos : 0 < q k - p k % q k := by omega
-      have hq'_eq : q' k = q k - p k % q k := by
-        dsimp [q']; rw [hmin, if_neg hrem_pos.ne']
-      refine ⟨?_, ?_⟩
-      · rw [trace_step hqk_pos hr_pos.ne', hmin, hb]
-        simp [hlt_qr, p', hq'_eq]
-      · rw [hq'_eq, hsub_eq]
-        have hrR : (((a + 1) * q k - p k : ℕ) : ℝ) = ((a : ℝ) + 1) * (q k : ℝ) - (p k : ℝ) := by
-          rw [Nat.cast_sub hlt2.le, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-        dsimp [p']
-        rw [hrR]
-        have hsub_ne : ((a : ℝ) + 1) * (q k : ℝ) - (p k : ℝ) ≠ 0 := by linarith
-        have hdiv_ne : (a : ℝ) + 1 - (p k : ℝ) / (q k : ℝ) ≠ 0 := by linarith
-        field_simp
-    refine ⟨hstep.mono (fun _ h => h.1), ?_⟩
-    have hlim' : Filter.Tendsto (fun k => ((a : ℝ) + 1 - (p k : ℝ) / (q k : ℝ))⁻¹)
-        Filter.atTop (nhds (((a : ℝ) + 1 - α)⁻¹)) :=
-      (hlim.const_sub ((a : ℝ) + 1)).inv₀ (by linarith)
-    rw [hT]
-    exact hlim'.congr' (hstep.mono (fun _ h => h.2.symm))
-
-private theorem hasTrace_of_orbit (α : ℕ → ℝ) (hpos : ∀ i, 0 < α i)
-    (hfree : ∀ i, HalfIntFree (α i)) (hstep : ∀ i, α (i + 1) = T (α i)) :
-    HasTrace (α 0) (fun i => stepBit (α i)) := by
-  have hgen : ∀ i j (p q : ℕ → ℕ), (∀ k, 0 < p k ∧ 0 < q k) →
-      Filter.Tendsto (fun k => (p k : ℝ) / (q k : ℝ)) Filter.atTop (nhds (α j)) →
-      ∀ᶠ k in Filter.atTop, (trace (p k) (q k))[i]? = some (stepBit (α (j + i))) := by
-    intro i
-    induction i with
-    | zero =>
-      intro j p q hpq hlim
-      obtain ⟨p', q', _, hev, _⟩ := trace_one_step (hpos j) (hfree j) hpq hlim
-      filter_upwards [hev] with k hk
-      simp [hk]
-    | succ i ih =>
-      intro j p q hpq hlim
-      obtain ⟨p', q', hpq', hev, hlim'⟩ := trace_one_step (hpos j) (hfree j) hpq hlim
-      rw [← hstep j] at hlim'
-      have hev' := ih (j + 1) p' q' hpq' hlim'
-      filter_upwards [hev, hev'] with k hk hk'
-      rw [hk]
-      simpa [Nat.add_assoc, Nat.add_comm 1 i] using hk'
-  intro p q hpq hlim i
-  simpa using hgen i 0 p q hpq hlim
-
-end Continuity
-
-section QuadraticOrbit
-
-private structure QState (n : ℕ) where
-  P : ℤ
-  R : ℤ
-  Q : ℤ
-  hR : 0 < R
-  hdiv : R * Q = 5 * (n : ℤ) ^ 2 - P ^ 2
-
-private noncomputable def QState.val {n : ℕ} (s : QState n) : ℝ :=
-  ((s.P : ℝ) + (n : ℝ) * Real.sqrt 5) / (s.R : ℝ)
-
-private noncomputable def QState.conj {n : ℕ} (s : QState n) : ℝ :=
-  ((s.P : ℝ) - (n : ℝ) * Real.sqrt 5) / (s.R : ℝ)
-
-private theorem QState.halfIntFree {n : ℕ} (hn : 0 < n) (s : QState n) : HalfIntFree s.val := by
-  intro k hk
-  have hRne : (s.R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr s.hR.ne'
-  have h1 : 2 * ((s.P : ℝ) + (n : ℝ) * Real.sqrt 5) = (k : ℝ) * (s.R : ℝ) := by
-    unfold QState.val at hk
-    have := congrArg (fun t : ℝ => t * (s.R : ℝ)) hk
-    field_simp at this
-    linarith
-  have h2 : ((k * s.R - 2 * s.P : ℤ) : ℝ) = ((2 * (n : ℤ) : ℤ) : ℝ) * Real.sqrt 5 := by
-    push_cast
-    linarith
-  exact sqrt5_not_rat (k * s.R - 2 * s.P) (2 * (n : ℤ)) (by omega) h2
-
-private theorem QState.val_sub_conj {n : ℕ} (s : QState n) :
-    s.val - s.conj = 2 * (n : ℝ) * Real.sqrt 5 / (s.R : ℝ) := by
-  unfold QState.val QState.conj
-  have hRne : (s.R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr s.hR.ne'
-  field_simp
-  ring
-
-private theorem QState.val_sub_conj_pos {n : ℕ} (hn : 0 < n) (s : QState n) :
-    0 < s.val - s.conj := by
-  rw [s.val_sub_conj]
-  have hnR : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
-  have hRR : (0 : ℝ) < (s.R : ℝ) := Int.cast_pos.mpr s.hR
-  have h5 : 0 < Real.sqrt 5 := sqrt5_pos
-  positivity
-
-private theorem QState.eq_of_val_eq {n : ℕ} (hn : 0 < n) {s₁ s₂ : QState n}
-    (h : s₁.val = s₂.val) : s₁ = s₂ := by
-  have hR₁ : (s₁.R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr s₁.hR.ne'
-  have hR₂ : (s₂.R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr s₂.hR.ne'
-  unfold QState.val at h
-  have hcross : ((s₁.P : ℝ) + (n : ℝ) * Real.sqrt 5) * (s₂.R : ℝ) =
-      ((s₂.P : ℝ) + (n : ℝ) * Real.sqrt 5) * (s₁.R : ℝ) := by
-    field_simp at h
-    linarith
-  have hlin : ((s₁.P * s₂.R - s₂.P * s₁.R : ℤ) : ℝ) =
-      (((n : ℤ) * (s₁.R - s₂.R) : ℤ) : ℝ) * Real.sqrt 5 := by
-    push_cast
-    linarith
-  have hReq : s₁.R = s₂.R := by
-    by_contra hne
-    have hb : (n : ℤ) * (s₁.R - s₂.R) ≠ 0 := mul_ne_zero (by omega) (sub_ne_zero.mpr hne)
-    exact sqrt5_not_rat _ _ hb hlin
-  have hPeq : s₁.P = s₂.P := by
-    rw [hReq] at hlin
-    have h0 : ((s₁.P * s₂.R - s₂.P * s₂.R : ℤ) : ℝ) = 0 := by
-      simpa using hlin
-    have hZ : s₁.P * s₂.R - s₂.P * s₂.R = 0 := Int.cast_eq_zero.mp h0
-    have hRpos := s₂.hR
-    nlinarith
-  have hQeq : s₁.Q = s₂.Q := by
-    have h1 := s₁.hdiv
-    have h2 := s₂.hdiv
-    rw [hReq, hPeq] at h1
-    have hRpos := s₂.hR
-    nlinarith
-  cases s₁; cases s₂
-  simp only at hPeq hReq hQeq
-  subst hPeq; subst hReq; subst hQeq
-  rfl
-
-private noncomputable def QState.next {n : ℕ} (hn : 0 < n) (s : QState n)
-    (hm : s.conj < (nearestInt s.val : ℝ)) : QState n := by
-  let m : ℤ := nearestInt s.val
-  let ε : ℤ := stepSign s.val
-  let P' : ℤ := m * s.R - s.P
-  let R' : ℤ := ε * (s.Q + 2 * m * s.P - m ^ 2 * s.R)
-  let Q' : ℤ := ε * s.R
-  have hε2 : ε ^ 2 = 1 := stepSign_sq s.val
-  have hdiv' : R' * Q' = 5 * (n : ℤ) ^ 2 - P' ^ 2 := by
-    dsimp [P', R', Q']
-    have h := s.hdiv
-    calc
-      ε * (s.Q + 2 * m * s.P - m ^ 2 * s.R) * (ε * s.R)
-          = ε ^ 2 * (s.R * s.Q + 2 * m * s.P * s.R - m ^ 2 * s.R ^ 2) := by ring
-      _ = 1 * ((5 * (n : ℤ) ^ 2 - s.P ^ 2) + 2 * m * s.P * s.R - m ^ 2 * s.R ^ 2) := by
-            rw [hε2, h]
-      _ = 5 * (n : ℤ) ^ 2 - (m * s.R - s.P) ^ 2 := by ring
-  have hR' : 0 < R' := by
-    have hRposR : (0 : ℝ) < (s.R : ℝ) := Int.cast_pos.mpr s.hR
-    have hRne : (s.R : ℝ) ≠ 0 := hRposR.ne'
-    have hprodZ : R' * s.R = ε * (5 * (n : ℤ) ^ 2 - P' ^ 2) := by
-      dsimp [P', R']
-      have h := s.hdiv
+private lemma step_right_bounds {x y : ℝ} (hx : 2 < x) (hy : y < high) :
+    low < step x y ∧ step x y < high := by
+  have hd := digit_ge hx
+  have hdpos : 0 < (digit x : ℝ) - y := by linarith [high_lt]
+  have hlo : low * (2 - high) = -1 := by
+    unfold low high
+    nlinarith [phi_sq]
+  have hhi : high * (3 - high) = 1 := by
+    unfold high
+    nlinarith [phi_sq]
+  cases hu : up x
+  · have hs : step x y = -1 / ((digit x : ℝ) - y) := by
+      simp only [step, dir, hu, Bool.false_eq_true, if_false, Int.cast_one]
+      rw [← neg_sub (digit x : ℝ) y, div_neg, neg_div]
+    rw [hs]
+    constructor
+    · rw [lt_div_iff₀ hdpos]
       calc
-        ε * (s.Q + 2 * m * s.P - m ^ 2 * s.R) * s.R
-            = ε * (s.R * s.Q + 2 * m * s.P * s.R - m ^ 2 * s.R ^ 2) := by ring
-        _ = ε * (5 * (n : ℤ) ^ 2 - (m * s.R - s.P) ^ 2) := by rw [h]; ring
-    have hprodR : (R' : ℝ) * (s.R : ℝ) =
-        (s.R : ℝ) ^ 2 * ((ε : ℝ) * (s.val - (m : ℝ))) * ((m : ℝ) - s.conj) := by
-      have hcast : (R' : ℝ) * (s.R : ℝ) = (ε : ℝ) * (5 * (n : ℝ) ^ 2 - (P' : ℝ) ^ 2) := by
-        exact_mod_cast hprodZ
+        low * ((digit x : ℝ) - y) < low * (2 - high) :=
+          mul_lt_mul_of_neg_left (by linarith) low_neg
+        _ = -1 := hlo
+    · exact (div_neg_of_neg_of_pos (by norm_num) hdpos).trans high_pos
+  · have hs : step x y = 1 / ((digit x : ℝ) - y) := by
+      simp only [step, dir, hu, if_true, Int.cast_neg, Int.cast_one]
+      rw [← neg_sub (digit x : ℝ) y, div_neg, neg_div, neg_neg]
+    rw [hs]
+    constructor
+    · exact low_neg.trans (div_pos (by norm_num) hdpos)
+    · rw [div_lt_iff₀ hdpos]
+      calc
+        1 = high * (3 - high) := hhi.symm
+        _ < high * ((digit x : ℝ) - y) :=
+          mul_lt_mul_of_pos_left (by linarith [digit_ge_up hx hu]) high_pos
+
+private lemma bit_of_right {x y : ℝ} (hd : y < (digit x : ℝ)) :
+    up x = decide (0 < step x y) := by
+  have hd' : y - (digit x : ℝ) < 0 := sub_neg.mpr hd
+  cases hu : up x
+  · have hn : step x y < 0 := by
+      simpa [step, dir, hu] using div_neg_of_pos_of_neg (by norm_num : (0 : ℝ) < 1) hd'
+    simp [hn.not_gt]
+  · have hp : 0 < step x y := by
+      simpa [step, dir, hu] using div_pos_of_neg_of_neg (by norm_num : (-1 : ℝ) < 0) hd'
+    simp [hp]
+
+private lemma irr_ne_floor {r : ℝ} (h : Irrational r) : r ≠ (⌊r⌋ : ℤ) :=
+  fun he => h ⟨(⌊r⌋ : ℚ), by simpa using he.symm⟩
+
+private lemma continuous_self_step {r : ℝ} (h : Irrational r) :
+    ContinuousAt (fun x => step x x) r := by
+  have hf := continuousAt_fract (irr_ne_floor h)
+  have hb := fract_bounds h
+  have hm : 0 < min (Int.fract r) (1 - Int.fract r) := lt_min hb.1 (by linarith [hb.2.1])
+  simp_rw [self_step]
+  exact (hf.min (continuousAt_const.sub hf)).inv₀ hm.ne'
+
+private lemma sample_step {p q : ℕ} (hq : 0 < q) (hr : 0 < p % q) :
+    let m := min (p % q) (q - p % q)
+    0 < m ∧ step ((p : ℝ) / q) ((p : ℝ) / q) = (q : ℝ) / m ∧
+      trace p q = up ((p : ℝ) / q) :: trace q m := by
+  dsimp
+  have hlt := Nat.mod_lt p hq
+  have hq' : 0 < (q : ℝ) := by exact_mod_cast hq
+  have hcast : ((q - p % q : ℕ) : ℝ) = (q : ℝ) - (p % q : ℕ) :=
+    Nat.cast_sub hlt.le
+  have hcomp : (1 / 2 : ℝ) < (p % q : ℕ) / (q : ℝ) ↔ q - p % q < p % q := by
+    rw [lt_div_iff₀ hq']
+    have he : (q - p % q < p % q) ↔ (((q - p % q : ℕ) : ℝ) < (p % q : ℕ)) := by
+      exact_mod_cast Iff.rfl
+    rw [he, hcast]
+    constructor <;> intro h <;> linarith
+  have hm : 0 < min (p % q) (q - p % q) := lt_min hr (Nat.sub_pos_of_lt hlt)
+  refine ⟨hm, ?_, ?_⟩
+  · rw [self_step, Int.fract_div_natCast_eq_div_natCast_mod]
+    have hc : (1 : ℝ) - (p % q : ℕ) / (q : ℝ) = (q - p % q : ℕ) / (q : ℝ) := by
       rw [hcast]
-      dsimp [P']
-      unfold QState.val QState.conj
-      push_cast
       field_simp
-      ring_nf
-      rw [sqrt5_sq]
-    have hpos1 : 0 < (ε : ℝ) * (s.val - (m : ℝ)) := stepSign_mul_sub_pos (s.halfIntFree hn)
-    have hpos2 : 0 < (m : ℝ) - s.conj := sub_pos.mpr hm
-    have hprod_pos : 0 < (R' : ℝ) * (s.R : ℝ) := by
-      rw [hprodR]
-      positivity
-    have hR'R : 0 < (R' : ℝ) := by nlinarith
-    exact Int.cast_pos.mp hR'R
-  exact ⟨P', R', Q', hR', hdiv'⟩
+    rw [hc, min_div_div_right hq'.le, ← Nat.cast_min, inv_div]
+  · rw [trace]
+    simp only [hq.ne', hr.ne', or_false, if_false, up,
+      Int.fract_div_natCast_eq_div_natCast_mod, hcomp]
 
-private theorem QState.next_val {n : ℕ} (hn : 0 < n) (s : QState n)
-    (hm : s.conj < (nearestInt s.val : ℝ)) :
-    (s.next hn hm).val = T s.val := by
-  set m : ℤ := nearestInt s.val
-  set ε : ℤ := stepSign s.val
-  have hε2 : (ε : ℝ) ^ 2 = 1 := by exact_mod_cast stepSign_sq s.val
-  have hdivR : (s.R : ℝ) * (s.Q : ℝ) = 5 * (n : ℝ) ^ 2 - (s.P : ℝ) ^ 2 := by
-    exact_mod_cast s.hdiv
-  have hRne : (s.R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr s.hR.ne'
-  have hR'ne : ((s.next hn hm).R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (s.next hn hm).hR.ne'
-  have hsub_ne : s.val - (m : ℝ) ≠ 0 := by
-    have := stepSign_mul_sub_pos (s.halfIntFree hn)
-    intro h0
-    rw [h0, mul_zero] at this
-    exact lt_irrefl 0 this
-  have hR'ne' : (ε : ℝ) * ((s.Q : ℝ) + 2 * (m : ℝ) * (s.P : ℝ) - (m : ℝ) ^ 2 * (s.R : ℝ)) ≠ 0 := by
-    dsimp only [QState.next] at hR'ne
-    push_cast at hR'ne
-    exact hR'ne
-  rw [T]
-  change (((m * s.R - s.P : ℤ) : ℝ) + (n : ℝ) * Real.sqrt 5) /
-      ((ε * (s.Q + 2 * m * s.P - m ^ 2 * s.R) : ℤ) : ℝ) =
-    (ε : ℝ) / (s.val - (m : ℝ))
-  push_cast
-  rw [div_eq_div_iff hR'ne' hsub_ne]
-  apply mul_left_cancel₀ hRne
-  have hval_mul : (s.R : ℝ) * (s.val - (m : ℝ)) =
-      (s.P : ℝ) + (n : ℝ) * Real.sqrt 5 - (m : ℝ) * (s.R : ℝ) := by
-    unfold QState.val
+private def sequence (r : ℝ) (i : ℕ) : Bool := up ((fun x => step x x)^[i] r)
+
+private lemma limit_trace {r : ℝ} (hr : Irrational r) : HasTrace r (sequence r) := by
+  intro p q hpos ht i
+  induction i generalizing r p q with
+  | zero =>
+    have hf := (continuousAt_fract (irr_ne_floor hr)).tendsto.comp ht
+    have hb := fract_bounds hr
+    have hz := hf.eventually (lt_mem_nhds hb.1)
+    have hs : ∀ᶠ k in atTop, up ((p k : ℝ) / q k) = up r := by
+      rcases lt_or_gt_of_ne hb.2.2 with h | h
+      · filter_upwards [hf.eventually (gt_mem_nhds h)] with k hk
+        have hk' : Int.fract ((p k : ℝ) / q k) < 1 / 2 := hk
+        simp only [up, decide_eq_false h.not_gt, decide_eq_false hk'.not_gt]
+      · filter_upwards [hf.eventually (lt_mem_nhds h)] with k hk
+        have hk' : 1 / 2 < Int.fract ((p k : ℝ) / q k) := hk
+        simp only [up, decide_eq_true h, decide_eq_true hk']
+    filter_upwards [hz, hs] with k hk hsk
+    have hk' : 0 < Int.fract ((p k : ℝ) / q k) := hk
+    rw [Int.fract_div_natCast_eq_div_natCast_mod] at hk'
+    have hpq : 0 < p k % q k := by
+      by_contra! h
+      simp [Nat.eq_zero_of_le_zero h] at hk'
+    rw [(sample_step (hpos k).2 hpq).2.2, hsk]
+    simp [sequence]
+  | succ i ih =>
+    let m := fun k => max 1 (min (p k % q k) (q k - p k % q k))
+    have hf := (continuousAt_fract (irr_ne_floor hr)).tendsto.comp ht
+    have hev : ∀ᶠ k in atTop, 0 < p k % q k := by
+      filter_upwards [hf.eventually (lt_mem_nhds (fract_bounds hr).1)] with k hk
+      have hk' : 0 < Int.fract ((p k : ℝ) / q k) := hk
+      rw [Int.fract_div_natCast_eq_div_natCast_mod] at hk'
+      by_contra! h
+      simp [Nat.eq_zero_of_le_zero h] at hk'
+    have hm : ∀ᶠ k in atTop, m k = min (p k % q k) (q k - p k % q k) := by
+      filter_upwards [hev] with k hk
+      exact max_eq_right (sample_step (hpos k).2 hk).1
+    have ht' : Tendsto (fun k => (q k : ℝ) / m k) atTop (nhds (step r r)) := by
+      refine ((continuous_self_step hr).tendsto.comp ht).congr' ?_
+      filter_upwards [hev, hm] with k hk hmk
+      change step ((p k : ℝ) / q k) ((p k : ℝ) / q k) = (q k : ℝ) / m k
+      simpa only [hmk] using (sample_step (hpos k).2 hk).2.1
+    have hi := ih (r := step r r) (step_irr hr) q m
+      (fun k => ⟨(hpos k).2, lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _)⟩) ht'
+    filter_upwards [hev, hm, hi] with k hk hmk hik
+    rw [(sample_step (hpos k).2 hk).2.2, ← hmk]
+    simpa [sequence, Function.iterate_succ_apply] using hik
+
+-- D is the positive square root of the discriminant. B is the scaled sum of roots.
+private def RootPair (D : ℝ) (p : ℝ × ℝ) : Prop :=
+  ∃ A B C : ℤ, 0 < A ∧ (A : ℝ) * (p.1 - p.2) = D ∧
+    (A : ℝ) * (p.1 + p.2) = B ∧ (A : ℝ) * p.1 * p.2 = C
+
+private lemma dir_sq (x : ℝ) : (dir x : ℝ) ^ 2 = 1 := by
+  unfold dir
+  split <;> norm_num
+
+private lemma root_pair_step {D x y : ℝ} (hD : 0 < D) (hx : Irrational x)
+    (hy : y < (digit x : ℝ)) (hlt : step x y < step x x) (h : RootPair D (x, y)) :
+    RootPair D (pairStep (x, y)) := by
+  obtain ⟨A, B, C, _, hAB, hB, hC⟩ := h
+  change (A : ℝ) * (x - y) = D at hAB
+  change (A : ℝ) * (x + y) = B at hB
+  change (A : ℝ) * x * y = C at hC
+  let a := digit x
+  let e := dir x
+  let A' := -e * (A * a ^ 2 - B * a + C)
+  have ha : (A' : ℝ) = -(e : ℝ) * (A : ℝ) * ((x - a) * (y - a)) := by
+    push_cast [A']
+    rw [← hB, ← hC]
+    ring
+  have hx0 : x - (a : ℝ) ≠ 0 := digit_residual hx
+  have hy0 : y - (a : ℝ) ≠ 0 := (sub_neg.mpr hy).ne
+  have he : (e : ℝ) ^ 2 = 1 := dir_sq x
+  change step x y < step x x at hlt
+  have hpx : (x - a) * (y - a) * ((e : ℝ) / (x - a)) = (y - a) * e := by
     field_simp
-  calc
-    (s.R : ℝ) * (((m : ℝ) * (s.R : ℝ) - (s.P : ℝ) + (n : ℝ) * Real.sqrt 5) * (s.val - (m : ℝ)))
-        = ((m : ℝ) * (s.R : ℝ) - (s.P : ℝ) + (n : ℝ) * Real.sqrt 5) *
-            ((s.R : ℝ) * (s.val - (m : ℝ))) := by ring
-    _ = ((m : ℝ) * (s.R : ℝ) - (s.P : ℝ) + (n : ℝ) * Real.sqrt 5) *
-          ((s.P : ℝ) + (n : ℝ) * Real.sqrt 5 - (m : ℝ) * (s.R : ℝ)) := by rw [hval_mul]
-    _ = (n : ℝ) ^ 2 * Real.sqrt 5 ^ 2 - ((m : ℝ) * (s.R : ℝ) - (s.P : ℝ)) ^ 2 := by ring
-    _ = 5 * (n : ℝ) ^ 2 - (s.P : ℝ) ^ 2 +
-          2 * (m : ℝ) * (s.P : ℝ) * (s.R : ℝ) - (m : ℝ) ^ 2 * (s.R : ℝ) ^ 2 := by
-          rw [sqrt5_sq]; ring
-    _ = (s.R : ℝ) * (s.Q : ℝ) +
-          2 * (m : ℝ) * (s.P : ℝ) * (s.R : ℝ) - (m : ℝ) ^ 2 * (s.R : ℝ) ^ 2 := by
-          rw [hdivR]
-    _ = (ε : ℝ) ^ 2 *
-          ((s.R : ℝ) * (s.Q : ℝ) + 2 * (m : ℝ) * (s.P : ℝ) * (s.R : ℝ) -
-            (m : ℝ) ^ 2 * (s.R : ℝ) ^ 2) := by rw [hε2]; ring
-    _ = (s.R : ℝ) *
-          ((ε : ℝ) * ((ε : ℝ) * ((s.Q : ℝ) + 2 * (m : ℝ) * (s.P : ℝ) -
-            (m : ℝ) ^ 2 * (s.R : ℝ)))) := by ring
-
-private theorem QState.next_conj {n : ℕ} (hn : 0 < n) (s : QState n)
-    (hm : s.conj < (nearestInt s.val : ℝ)) :
-    (s.next hn hm).conj = (stepSign s.val : ℝ) / (s.conj - (nearestInt s.val : ℝ)) := by
-  set m : ℤ := nearestInt s.val
-  set ε : ℤ := stepSign s.val
-  have hε2 : (ε : ℝ) ^ 2 = 1 := by exact_mod_cast stepSign_sq s.val
-  have hdivR : (s.R : ℝ) * (s.Q : ℝ) = 5 * (n : ℝ) ^ 2 - (s.P : ℝ) ^ 2 := by
-    exact_mod_cast s.hdiv
-  have hRne : (s.R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr s.hR.ne'
-  have hR'ne : ((s.next hn hm).R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (s.next hn hm).hR.ne'
-  have hsub_ne : s.conj - (m : ℝ) ≠ 0 := by linarith
-  have hR'ne' : (ε : ℝ) * ((s.Q : ℝ) + 2 * (m : ℝ) * (s.P : ℝ) - (m : ℝ) ^ 2 * (s.R : ℝ)) ≠ 0 := by
-    dsimp only [QState.next] at hR'ne
-    push_cast at hR'ne
-    exact hR'ne
-  change (((m * s.R - s.P : ℤ) : ℝ) - (n : ℝ) * Real.sqrt 5) /
-      ((ε * (s.Q + 2 * m * s.P - m ^ 2 * s.R) : ℤ) : ℝ) =
-    (ε : ℝ) / (s.conj - (m : ℝ))
-  push_cast
-  rw [div_eq_div_iff hR'ne' hsub_ne]
-  apply mul_left_cancel₀ hRne
-  have hconj_mul : (s.R : ℝ) * (s.conj - (m : ℝ)) =
-      (s.P : ℝ) - (n : ℝ) * Real.sqrt 5 - (m : ℝ) * (s.R : ℝ) := by
-    unfold QState.conj
+  have hpy : (x - a) * (y - a) * ((e : ℝ) / (y - a)) = (x - a) * e := by
     field_simp
-  calc
-    (s.R : ℝ) * (((m : ℝ) * (s.R : ℝ) - (s.P : ℝ) - (n : ℝ) * Real.sqrt 5) * (s.conj - (m : ℝ)))
-        = ((m : ℝ) * (s.R : ℝ) - (s.P : ℝ) - (n : ℝ) * Real.sqrt 5) *
-            ((s.R : ℝ) * (s.conj - (m : ℝ))) := by ring
-    _ = ((m : ℝ) * (s.R : ℝ) - (s.P : ℝ) - (n : ℝ) * Real.sqrt 5) *
-          ((s.P : ℝ) - (n : ℝ) * Real.sqrt 5 - (m : ℝ) * (s.R : ℝ)) := by rw [hconj_mul]
-    _ = (n : ℝ) ^ 2 * Real.sqrt 5 ^ 2 - ((m : ℝ) * (s.R : ℝ) - (s.P : ℝ)) ^ 2 := by ring
-    _ = 5 * (n : ℝ) ^ 2 - (s.P : ℝ) ^ 2 +
-          2 * (m : ℝ) * (s.P : ℝ) * (s.R : ℝ) - (m : ℝ) ^ 2 * (s.R : ℝ) ^ 2 := by
-          rw [sqrt5_sq]; ring
-    _ = (s.R : ℝ) * (s.Q : ℝ) +
-          2 * (m : ℝ) * (s.P : ℝ) * (s.R : ℝ) - (m : ℝ) ^ 2 * (s.R : ℝ) ^ 2 := by
-          rw [hdivR]
-    _ = (ε : ℝ) ^ 2 *
-          ((s.R : ℝ) * (s.Q : ℝ) + 2 * (m : ℝ) * (s.P : ℝ) * (s.R : ℝ) -
-            (m : ℝ) ^ 2 * (s.R : ℝ) ^ 2) := by rw [hε2]; ring
-    _ = (s.R : ℝ) *
-          ((ε : ℝ) * ((ε : ℝ) * ((s.Q : ℝ) + 2 * (m : ℝ) * (s.P : ℝ) -
-            (m : ℝ) ^ 2 * (s.R : ℝ)))) := by ring
-
-private def InR {n : ℕ} (s : QState n) : Prop :=
-  2 < s.val ∧ -g < s.conj ∧ s.conj ≤ 1 - g
-
-private def initState (n : ℕ) : QState n where
-  P := n
-  R := 2
-  Q := 2 * (n : ℤ) ^ 2
-  hR := by omega
-  hdiv := by ring
-
-private theorem initState_val (n : ℕ) :
-    (initState n).val = (n : ℝ) * ((1 + Real.sqrt 5) / 2) := by
-  unfold initState QState.val
-  push_cast
-  ring
-
-private theorem initState_conj (n : ℕ) :
-    (initState n).conj = -(n : ℝ) * g := by
-  unfold initState QState.conj g
-  push_cast
-  ring
-
-private theorem initState_hm {n : ℕ} (hn : 0 < n) :
-    (initState n).conj < (nearestInt (initState n).val : ℝ) := by
-  have h1 : (initState n).val - 1 / 2 < (nearestInt (initState n).val : ℝ) := by
-    unfold nearestInt
-    have := Int.lt_floor_add_one ((initState n).val + 1 / 2)
-    linarith
-  rw [initState_val] at h1 ⊢
-  rw [initState_conj]
-  have hnR : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  unfold g
-  nlinarith [sqrt5_gt_two]
-
-private theorem initState_next_inR {n : ℕ} (hn : 0 < n) :
-    InR ((initState n).next hn (initState_hm hn)) := by
-  set s0 := initState n
-  set s1 := s0.next hn (initState_hm hn)
-  have hval : 2 < s1.val := by
-    rw [QState.next_val]
-    exact T_gt_two (s0.halfIntFree hn)
-  have hconj_eq : s1.conj = (stepSign s0.val : ℝ) / (s0.conj - (nearestInt s0.val : ℝ)) :=
-    QState.next_conj hn s0 (initState_hm hn)
-  refine ⟨hval, ?_⟩
-  rcases eq_or_lt_of_le (Nat.succ_le_of_lt hn) with rfl | hn2
-  · have hv : s0.val = (1 + Real.sqrt 5) / 2 := by
-      rw [initState_val]; ring
-    have hc : s0.conj = -g := by
-      rw [initState_conj]; ring
-    have hgt : (1 : ℝ) + 1 / 2 < s0.val := by
-      rw [hv]; linarith [sqrt5_gt_two]
-    have hlt : s0.val < (1 : ℝ) + 1 := by
-      rw [hv]; linarith [sqrt5_lt_three]
-    obtain ⟨hm, _, hs, _⟩ := nearestInt_of_gt_half (a := 1) (by simpa using hgt) (by simpa using hlt)
-    have hconj1 : s1.conj = 1 - g := by
-      rw [hconj_eq, hm, hs, hc]
-      push_cast
-      have hne : -g - 2 ≠ 0 := by linarith [g_pos]
-      rw [div_eq_iff hne]
-      nlinarith [one_sub_g_mul_two_add_g]
-    rw [hconj1]
-    exact ⟨by linarith [g_pos, g_lt_one, one_sub_g_lt_g], le_rfl⟩
-  · have hnR : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn2
-    have hm_gt : (nearestInt s0.val : ℝ) - s0.conj > 2 + g := by
-      have hfloor : s0.val - 1 / 2 < (nearestInt s0.val : ℝ) := by
-        unfold nearestInt
-        have := Int.lt_floor_add_one (s0.val + 1 / 2)
-        linarith
-      have hval0 : s0.val = (n : ℝ) * ((1 + Real.sqrt 5) / 2) := initState_val n
-      have hconj0 : s0.conj = -(n : ℝ) * g := initState_conj n
-      unfold g at hconj0 ⊢
-      nlinarith [sqrt5_gt_two, sqrt5_sq]
-    have hdenom_pos : 0 < (nearestInt s0.val : ℝ) - s0.conj := by linarith [g_pos]
-    have h2g_pos : 0 < 2 + g := by linarith [g_pos]
-    have hinv : 1 / ((nearestInt s0.val : ℝ) - s0.conj) < 1 - g := by
-      rw [div_lt_iff₀ hdenom_pos]
-      have h1g_pos : 0 < 1 - g := by linarith [g_lt_one]
-      nlinarith [one_sub_g_mul_two_add_g]
-    rw [hconj_eq]
-    unfold stepSign
-    cases stepBit s0.val <;> simp only [Bool.false_eq_true, ↓reduceIte, Int.cast_one, Int.cast_neg]
-    · have heq : (1 : ℝ) / (s0.conj - (nearestInt s0.val : ℝ)) =
-          -(1 / ((nearestInt s0.val : ℝ) - s0.conj)) := by
-        rw [← neg_sub (nearestInt s0.val : ℝ) s0.conj, div_neg]
-      rw [heq]
-      have hpos_inv : 0 < 1 / ((nearestInt s0.val : ℝ) - s0.conj) := by positivity
-      exact ⟨by linarith [one_sub_g_lt_g], by linarith [g_lt_one]⟩
-    · have heq : (-1 : ℝ) / (s0.conj - (nearestInt s0.val : ℝ)) =
-          1 / ((nearestInt s0.val : ℝ) - s0.conj) := by
-        rw [← neg_sub (nearestInt s0.val : ℝ) s0.conj, neg_div_neg_eq]
-      rw [heq]
-      have hpos_inv : 0 < 1 / ((nearestInt s0.val : ℝ) - s0.conj) := by positivity
-      exact ⟨by linarith [g_pos], le_of_lt hinv⟩
-
-private theorem InR.hm {n : ℕ} {s : QState n} (hs : InR s) :
-    s.conj < (nearestInt s.val : ℝ) := by
-  have hm2 : (2 : ℤ) ≤ nearestInt s.val := by
-    unfold nearestInt
-    exact Int.le_floor.mpr (by push_cast; linarith [hs.1])
-  have hm2R : (2 : ℝ) ≤ (nearestInt s.val : ℝ) := by exact_mod_cast hm2
-  linarith [hs.2.2, g_pos]
-
-private theorem InR.next_inR {n : ℕ} (hn : 0 < n) {s : QState n} (hs : InR s) :
-    InR (s.next hn hs.hm) := by
-  set s' := s.next hn hs.hm
-  have hval : 2 < s'.val := by
-    rw [QState.next_val]
-    exact T_gt_two (s.halfIntFree hn)
-  have hconj_eq : s'.conj = (stepSign s.val : ℝ) / (s.conj - (nearestInt s.val : ℝ)) :=
-    QState.next_conj hn s hs.hm
-  have hm2 : (2 : ℤ) ≤ nearestInt s.val := by
-    unfold nearestInt
-    exact Int.le_floor.mpr (by push_cast; linarith [hs.1])
-  refine ⟨hval, ?_⟩
-  rcases eq_or_lt_of_le hm2 with hm_eq | hm_gt2
-  · have hm_eq' : nearestInt s.val = 2 := hm_eq.symm
-    have hconj_lt : s.conj < 1 - g := by
-      refine lt_of_le_of_ne hs.2.2 ?_
-      intro heq
-      have hRne : (s.R : ℝ) ≠ 0 := Int.cast_ne_zero.mpr s.hR.ne'
-      unfold QState.conj g at heq
-      have hlin : ((2 * s.P - 3 * s.R : ℤ) : ℝ) =
-          (((2 * (n : ℤ) - s.R) : ℤ) : ℝ) * Real.sqrt 5 := by
-        push_cast
-        have := congrArg (fun t : ℝ => t * (2 * (s.R : ℝ))) heq
-        field_simp at this
-        linarith
-      have hR2n : 2 * (n : ℤ) = s.R := by
-        by_contra hne
-        exact sqrt5_not_rat _ _ (sub_ne_zero.mpr hne) hlin
-      have hP3n : 2 * s.P = 3 * s.R := by
-        rw [hR2n] at hlin
-        have h0 : ((2 * s.P - 3 * s.R : ℤ) : ℝ) = 0 := by simpa using hlin
-        have hZ : 2 * s.P - 3 * s.R = 0 := Int.cast_eq_zero.mp h0
-        omega
-      have hval_eq : s.val = (3 + Real.sqrt 5) / 2 := by
-        unfold QState.val
-        have hPR : (2 : ℝ) * (s.P : ℝ) = 3 * (s.R : ℝ) := by exact_mod_cast hP3n
-        have hRR : (2 : ℝ) * (n : ℝ) = (s.R : ℝ) := by exact_mod_cast hR2n
-        field_simp
-        calc
-          ((s.P : ℝ) + (n : ℝ) * Real.sqrt 5) * 2
-              = 2 * (s.P : ℝ) + 2 * (n : ℝ) * Real.sqrt 5 := by ring
-          _ = 3 * (s.R : ℝ) + (s.R : ℝ) * Real.sqrt 5 := by rw [hPR, hRR]
-          _ = (s.R : ℝ) * (3 + Real.sqrt 5) := by ring
-      have hge3 : (3 : ℤ) ≤ nearestInt s.val := by
-        unfold nearestInt
-        exact Int.le_floor.mpr (by push_cast; rw [hval_eq]; linarith [sqrt5_gt_two])
-      omega
-    have hb : stepBit s.val = false := stepBit_eq_false (by rw [hm_eq']; push_cast; linarith [hs.1])
-    have hsig : stepSign s.val = 1 := by simp [stepSign, hb]
-    rw [hconj_eq, hsig, hm_eq']
+  have hDiff : (A' : ℝ) * (step x x - step x y) = D := by
+    change (A' : ℝ) * ((e : ℝ) / (x - a) - (e : ℝ) / (y - a)) = D
+    rw [ha, mul_assoc, mul_sub, hpx, hpy]
+    linear_combination hAB + (A : ℝ) * (x - y) * he
+  have hA' : 0 < (A' : ℝ) := by
+    by_contra! h
+    exact hD.not_ge (hDiff ▸ mul_nonpos_of_nonpos_of_nonneg h (sub_nonneg.mpr hlt.le))
+  refine ⟨A', 2 * A * a - B, -e * A, by exact_mod_cast hA', hDiff, ?_, ?_⟩
+  · change (A' : ℝ) * ((e : ℝ) / (x - a) + (e : ℝ) / (y - a)) =
+      ((2 * A * a - B : ℤ) : ℝ)
+    rw [ha, mul_assoc, mul_add, hpx, hpy]
     push_cast
-    have hdenom : 1 + g < 2 - s.conj := by linarith
-    have hdenom_pos : 0 < 2 - s.conj := by linarith [g_pos]
-    have heq : (1 : ℝ) / (s.conj - 2) = -(1 / (2 - s.conj)) := by
-      rw [← neg_sub (2 : ℝ) s.conj, div_neg]
-    rw [heq]
-    have hinv_lt : 1 / (2 - s.conj) < g := by
-      rw [div_lt_iff₀ hdenom_pos]
-      nlinarith [g_pos, g_mul_one_add_g]
-    have hpos_inv : 0 < 1 / (2 - s.conj) := by positivity
-    exact ⟨by linarith, by linarith [g_lt_one]⟩
-  · have hm3 : (3 : ℤ) ≤ nearestInt s.val := by omega
-    have hm3R : (3 : ℝ) ≤ (nearestInt s.val : ℝ) := by exact_mod_cast hm3
-    have hdenom_ge : 2 + g ≤ (nearestInt s.val : ℝ) - s.conj := by linarith [hs.2.2]
-    have hdenom_pos : 0 < (nearestInt s.val : ℝ) - s.conj := by linarith [g_pos]
-    have hinv_le : 1 / ((nearestInt s.val : ℝ) - s.conj) ≤ 1 - g := by
-      rw [div_le_iff₀ hdenom_pos]
-      have h1g_pos : 0 < 1 - g := by linarith [g_lt_one]
-      nlinarith [one_sub_g_mul_two_add_g]
-    have hpos_inv : 0 < 1 / ((nearestInt s.val : ℝ) - s.conj) := by positivity
-    rw [hconj_eq]
-    unfold stepSign
-    cases stepBit s.val <;> simp only [Bool.false_eq_true, ↓reduceIte, Int.cast_one, Int.cast_neg]
-    · have heq : (1 : ℝ) / (s.conj - (nearestInt s.val : ℝ)) =
-          -(1 / ((nearestInt s.val : ℝ) - s.conj)) := by
-        rw [← neg_sub (nearestInt s.val : ℝ) s.conj, div_neg]
-      rw [heq]
-      exact ⟨by linarith [one_sub_g_lt_g], by linarith [g_lt_one]⟩
-    · have heq : (-1 : ℝ) / (s.conj - (nearestInt s.val : ℝ)) =
-          1 / ((nearestInt s.val : ℝ) - s.conj) := by
-        rw [← neg_sub (nearestInt s.val : ℝ) s.conj, neg_div_neg_eq]
-      rw [heq]
-      exact ⟨by linarith [g_pos], hinv_le⟩
+    linear_combination -hB - (A : ℝ) * (x + y - 2 * a) * he
+  · change (A' : ℝ) * ((e : ℝ) / (x - a)) * ((e : ℝ) / (y - a)) = ((-e * A : ℤ) : ℝ)
+    have hcancel : (y - (a : ℝ)) * ((e : ℝ) / (y - a)) = e := by field_simp
+    have hprod : (x - a) * (y - a) * ((e : ℝ) / (x - a)) * ((e : ℝ) / (y - a)) = (e : ℝ) ^ 2 := by
+      rw [hpx, mul_comm (y - (a : ℝ)) (e : ℝ), mul_assoc, hcancel]
+      ring
+    calc
+      _ = -(e : ℝ) * (A : ℝ) *
+          ((x - a) * (y - a) * ((e : ℝ) / (x - a)) * ((e : ℝ) / (y - a))) := by rw [ha]; ring
+      _ = _ := by
+        rw [hprod, he, mul_one]
+        push_cast
+        rfl
 
-private theorem InR.bounds {n : ℕ} (hn : 0 < n) {s : QState n} (hs : InR s) :
-    s.R < 6 * (n : ℤ) ∧ -(6 * (n : ℤ)) < s.P ∧ s.P < 9 * (n : ℤ) := by
-  have hnR : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
-  have hRR : (0 : ℝ) < (s.R : ℝ) := Int.cast_pos.mpr s.hR
-  have hdiff : 1 < s.val - s.conj := by linarith [hs.1, hs.2.2, g_pos]
-  rw [s.val_sub_conj, lt_div_iff₀ hRR] at hdiff
-  have hR_ltR : (s.R : ℝ) < 6 * (n : ℝ) := by nlinarith [sqrt5_lt_three]
-  have hR_lt : s.R < 6 * (n : ℤ) := by exact_mod_cast hR_ltR
-  have hconj_gt : -1 < s.conj := by linarith [hs.2.1, g_lt_one]
-  have hconj_lt : s.conj < 1 := by linarith [hs.2.2, g_pos]
-  unfold QState.conj at hconj_gt hconj_lt
-  rw [lt_div_iff₀ hRR] at hconj_gt
-  rw [div_lt_iff₀ hRR] at hconj_lt
-  have hP_gtR : -(6 * (n : ℝ)) < (s.P : ℝ) := by nlinarith [sqrt5_pos]
-  have hP_ltR : (s.P : ℝ) < 9 * (n : ℝ) := by nlinarith [sqrt5_lt_three]
-  have hP_gt : -(6 * (n : ℤ)) < s.P := by exact_mod_cast hP_gtR
-  have hP_lt : s.P < 9 * (n : ℤ) := by exact_mod_cast hP_ltR
-  exact ⟨hR_lt, hP_gt, hP_lt⟩
+private lemma bounded_pair {D x y : ℝ} (hD : 0 < D) (hx : 2 < x) (hy : -1 < y)
+    (hy' : y < 1) (h : RootPair D (x, y)) :
+    ∃ A B : ℤ, A ∈ Set.Icc (-⌈3 * D⌉) ⌈3 * D⌉ ∧ B ∈ Set.Icc (-⌈3 * D⌉) ⌈3 * D⌉ ∧
+      (x, y) = (((B : ℝ) + D) / (2 * (A : ℝ)), ((B : ℝ) - D) / (2 * (A : ℝ))) := by
+  obtain ⟨A, B, C, hA, hD', hB, _⟩ := h
+  change (A : ℝ) * (x - y) = D at hD'
+  change (A : ℝ) * (x + y) = B at hB
+  have hA' : 0 < (A : ℝ) := by exact_mod_cast hA
+  have hAD : (A : ℝ) ≤ D := by nlinarith
+  have hb : (B : ℝ) = D + 2 * (A : ℝ) * y := by linarith
+  have hc := Int.le_ceil (3 * D)
+  have hu : (B : ℝ) ≤ (⌈3 * D⌉ : ℤ) := by nlinarith
+  have hl : -(⌈3 * D⌉ : ℤ) ≤ (B : ℝ) := by nlinarith
+  refine ⟨A, B, ⟨?_, ?_⟩, ⟨by exact_mod_cast hl, by exact_mod_cast hu⟩, ?_⟩
+  · exact_mod_cast (show -(⌈3 * D⌉ : ℤ) ≤ (A : ℝ) by linarith)
+  · exact_mod_cast (show (A : ℝ) ≤ (⌈3 * D⌉ : ℤ) by linarith)
+  · have hden : 0 < 2 * (A : ℝ) := by positivity
+    apply Prod.ext <;> dsimp <;> rw [eq_div_iff hden.ne'] <;> linarith
 
-private theorem InR.next_injective {n : ℕ} (hn : 0 < n) {s₁ s₂ : QState n}
-    (hs₁ : InR s₁) (hs₂ : InR s₂) (hT : T s₁.val = T s₂.val) : s₁ = s₂ := by
-  have hnext_val : (s₁.next hn hs₁.hm).val = (s₂.next hn hs₂.hm).val := by
-    rw [QState.next_val, QState.next_val, hT]
-  have hnext_eq : s₁.next hn hs₁.hm = s₂.next hn hs₂.hm := QState.eq_of_val_eq hn hnext_val
-  have hconj_eq : (stepSign s₁.val : ℝ) / (s₁.conj - (nearestInt s₁.val : ℝ)) =
-      (stepSign s₂.val : ℝ) / (s₂.conj - (nearestInt s₂.val : ℝ)) := by
-    rw [← QState.next_conj hn s₁ hs₁.hm, ← QState.next_conj hn s₂ hs₂.hm, hnext_eq]
-  have hd₁ : s₁.conj - (nearestInt s₁.val : ℝ) < 0 := sub_neg.mpr hs₁.hm
-  have hd₂ : s₂.conj - (nearestInt s₂.val : ℝ) < 0 := sub_neg.mpr hs₂.hm
-  have hbit_eq : stepBit s₁.val = stepBit s₂.val := by
-    cases h1 : stepBit s₁.val <;> cases h2 : stepBit s₂.val
-    · rfl
-    · exfalso
-      simp only [stepSign, h1, h2, Bool.false_eq_true, ↓reduceIte, Int.cast_one, Int.cast_neg] at hconj_eq
-      have hneg : (1 : ℝ) / (s₁.conj - (nearestInt s₁.val : ℝ)) < 0 := div_neg_of_pos_of_neg one_pos hd₁
-      have hpos : 0 < (-1 : ℝ) / (s₂.conj - (nearestInt s₂.val : ℝ)) := div_pos_of_neg_of_neg (by norm_num) hd₂
-      linarith
-    · exfalso
-      simp only [stepSign, h1, h2, Bool.false_eq_true, ↓reduceIte, Int.cast_one, Int.cast_neg] at hconj_eq
-      have hpos : 0 < (-1 : ℝ) / (s₁.conj - (nearestInt s₁.val : ℝ)) := div_pos_of_neg_of_neg (by norm_num) hd₁
-      have hneg : (1 : ℝ) / (s₂.conj - (nearestInt s₂.val : ℝ)) < 0 := div_neg_of_pos_of_neg one_pos hd₂
-      linarith
-    · rfl
-  have hsig_eq : stepSign s₁.val = stepSign s₂.val := by simp [stepSign, hbit_eq]
-  have hsig_ne : (stepSign s₁.val : ℝ) ≠ 0 := by
-    have := stepSign_sq s₁.val
-    intro h0
-    have hZ : stepSign s₁.val = 0 := Int.cast_eq_zero.mp h0
-    rw [hZ] at this
+-- The sign of the new conjugate fixes the branch. The previous conjugate lies
+-- in an interval of length one, which fixes the integer digit of the step.
+private lemma pair_inj {p q : ℝ × ℝ}
+    (hp : 2 < p.1) (hq : 2 < q.1) (hi : Irrational p.1) (hj : Irrational q.1)
+    (hpl : low < p.2) (hpu : p.2 < high) (hql : low < q.2) (hqu : q.2 < high)
+    (he : pairStep p = pairStep q) : p = q := by
+  have hs := congrArg Prod.snd he
+  change step p.1 p.2 = step q.1 q.2 at hs
+  have hd₁ : p.2 < (digit p.1 : ℝ) := by linarith [digit_ge hp, high_lt]
+  have hd₂ : q.2 < (digit q.1 : ℝ) := by linarith [digit_ge hq, high_lt]
+  have hu := (bit_of_right hd₁).trans (hs ▸ (bit_of_right hd₂).symm)
+  have hd : dir p.1 = dir q.1 := by simp [dir, hu]
+  have he' : p.2 - (digit p.1 : ℝ) = q.2 - (digit q.1 : ℝ) := by
+    unfold step at hs
+    rw [hd, div_eq_div_iff (sub_neg.mpr hd₁).ne (sub_neg.mpr hd₂).ne] at hs
+    apply mul_left_cancel₀ (dir_ne q.1)
+    exact hs.symm
+  have hlen : high - low = 1 := by unfold high low; ring
+  have hlow : (-1 : ℝ) < ((digit p.1 - digit q.1 : ℤ) : ℝ) := by
+    push_cast
+    linarith
+  have hhigh : ((digit p.1 - digit q.1 : ℤ) : ℝ) < 1 := by
+    push_cast
+    linarith
+  have hInt : digit p.1 = digit q.1 := by
+    have hl : (-1 : ℤ) < digit p.1 - digit q.1 := by exact_mod_cast hlow
+    have hh : digit p.1 - digit q.1 < (1 : ℤ) := by exact_mod_cast hhigh
     omega
-  rw [hsig_eq] at hconj_eq
-  have hden_eq : s₁.conj - (nearestInt s₁.val : ℝ) = s₂.conj - (nearestInt s₂.val : ℝ) := by
-    have hsig_ne2 : (stepSign s₂.val : ℝ) ≠ 0 := hsig_eq ▸ hsig_ne
-    rw [div_eq_div_iff hd₁.ne hd₂.ne] at hconj_eq
-    exact mul_left_cancel₀ hsig_ne2 (by linarith)
-  have hm_eq : nearestInt s₁.val = nearestInt s₂.val := by
-    have hsubR : ((nearestInt s₁.val - nearestInt s₂.val : ℤ) : ℝ) = s₁.conj - s₂.conj := by
-      push_cast; linarith
-    have hgt : (-1 : ℝ) < ((nearestInt s₁.val - nearestInt s₂.val : ℤ) : ℝ) := by
-      rw [hsubR]; linarith [hs₁.2.1, hs₂.2.2]
-    have hlt : ((nearestInt s₁.val - nearestInt s₂.val : ℤ) : ℝ) < (1 : ℝ) := by
-      rw [hsubR]; linarith [hs₁.2.2, hs₂.2.1]
-    have hgtZ : (-1 : ℤ) < nearestInt s₁.val - nearestInt s₂.val := by exact_mod_cast hgt
-    have hltZ : nearestInt s₁.val - nearestInt s₂.val < (1 : ℤ) := by exact_mod_cast hlt
-    omega
-  have hval_eq : s₁.val = s₂.val := by
-    unfold T at hT
-    rw [hsig_eq, hm_eq] at hT
-    have hv₁ : s₁.val - (nearestInt s₂.val : ℝ) ≠ 0 := by
-      have := stepSign_mul_sub_pos (s₁.halfIntFree hn)
-      rw [hm_eq] at this
-      intro h0
-      rw [h0, mul_zero] at this
-      exact lt_irrefl 0 this
-    have hv₂ : s₂.val - (nearestInt s₂.val : ℝ) ≠ 0 := by
-      have := stepSign_mul_sub_pos (s₂.halfIntFree hn)
-      intro h0
-      rw [h0, mul_zero] at this
-      exact lt_irrefl 0 this
-    have hsig_ne2 : (stepSign s₂.val : ℝ) ≠ 0 := hsig_eq ▸ hsig_ne
-    rw [div_eq_div_iff hv₁ hv₂] at hT
-    have := mul_left_cancel₀ hsig_ne2 (by linarith : (stepSign s₂.val : ℝ) * (s₂.val - (nearestInt s₂.val : ℝ)) =
-      (stepSign s₂.val : ℝ) * (s₁.val - (nearestInt s₂.val : ℝ)))
-    linarith
-  exact QState.eq_of_val_eq hn hval_eq
+  have hf := congrArg Prod.fst he
+  change step p.1 p.1 = step q.1 q.1 at hf
+  unfold step at hf
+  rw [hd, div_eq_div_iff (digit_residual hi) (digit_residual hj)] at hf
+  have hx := mul_left_cancel₀ (dir_ne q.1) hf
+  rw [hInt] at he' hx
+  exact Prod.ext (by linarith) (by linarith)
 
-private noncomputable def orbit1 {n : ℕ} (hn : 0 < n) : ℕ → {s : QState n // InR s}
-  | 0 => ⟨(initState n).next hn (initState_hm hn), initState_next_inR hn⟩
-  | k + 1 => ⟨(orbit1 hn k).1.next hn (orbit1 hn k).2.hm, (orbit1 hn k).2.next_inR hn⟩
+private lemma orbit_first (p : ℝ × ℝ) (i : ℕ) :
+    (pairStep^[i] p).1 = (fun x => step x x)^[i] p.1 := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    change step (pairStep^[i] p).1 (pairStep^[i] p).1 = _
+    rw [ih]
 
-private noncomputable def orbit {n : ℕ} (hn : 0 < n) : ℕ → QState n
-  | 0 => initState n
-  | k + 1 => (orbit1 hn k).1
+private lemma low_gt : -1 < low := by
+  have := high_pos
+  unfold high low at *
+  linarith
 
-private theorem orbit_step_val {n : ℕ} (hn : 0 < n) (k : ℕ) :
-    (orbit hn (k + 1)).val = T (orbit hn k).val := by
-  cases k with
-  | zero =>
-    exact QState.next_val hn (initState n) (initState_hm hn)
-  | succ k =>
-    exact QState.next_val hn (orbit1 hn k).1 (orbit1 hn k).2.hm
-
-private theorem orbit_val_pos {n : ℕ} (hn : 0 < n) (k : ℕ) : 0 < (orbit hn k).val := by
-  cases k with
-  | zero =>
-    rw [orbit, initState_val]
-    have hnR : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
-    have hphi : 0 < (1 + Real.sqrt 5) / 2 := by linarith [sqrt5_pos]
-    positivity
-  | succ k =>
-    exact lt_trans (by norm_num) (orbit1 hn k).2.1
-
-private theorem stepBit_eq_of_same_next {n : ℕ} (hn : 0 < n)
-    {s₁ s₂ : QState n} (hm₁ : s₁.conj < (nearestInt s₁.val : ℝ))
-    (hm₂ : s₂.conj < (nearestInt s₂.val : ℝ))
-    (hnext : s₁.next hn hm₁ = s₂.next hn hm₂) :
-    stepBit s₁.val = stepBit s₂.val := by
-  set t := s₁.next hn hm₁
-  have hval₁ : t.val = (stepSign s₁.val : ℝ) / (s₁.val - (nearestInt s₁.val : ℝ)) :=
-    QState.next_val hn s₁ hm₁
-  have hconj₁ : t.conj = (stepSign s₁.val : ℝ) / (s₁.conj - (nearestInt s₁.val : ℝ)) :=
-    QState.next_conj hn s₁ hm₁
-  have hval₂ : t.val = (stepSign s₂.val : ℝ) / (s₂.val - (nearestInt s₂.val : ℝ)) := by
-    rw [hnext]; exact QState.next_val hn s₂ hm₂
-  have hconj₂ : t.conj = (stepSign s₂.val : ℝ) / (s₂.conj - (nearestInt s₂.val : ℝ)) := by
-    rw [hnext]; exact QState.next_conj hn s₂ hm₂
-  have hdiff₁ : s₁.val - s₁.conj = (stepSign s₁.val : ℝ) * (t.val⁻¹ - t.conj⁻¹) := by
-    have hε₁ : (stepSign s₁.val : ℝ) ^ 2 = 1 := by exact_mod_cast stepSign_sq s₁.val
-    have hε₁_ne : (stepSign s₁.val : ℝ) ≠ 0 := by intro h0; rw [h0] at hε₁; norm_num at hε₁
-    rw [hval₁, hconj₁, inv_div, inv_div]
-    field_simp
-    nlinarith [hε₁]
-  have hdiff₂ : s₂.val - s₂.conj = (stepSign s₂.val : ℝ) * (t.val⁻¹ - t.conj⁻¹) := by
-    have hε₂ : (stepSign s₂.val : ℝ) ^ 2 = 1 := by exact_mod_cast stepSign_sq s₂.val
-    have hε₂_ne : (stepSign s₂.val : ℝ) ≠ 0 := by intro h0; rw [h0] at hε₂; norm_num at hε₂
-    rw [hval₂, hconj₂, inv_div, inv_div]
-    field_simp
-    nlinarith [hε₂]
-  have hp₁ : 0 < s₁.val - s₁.conj := s₁.val_sub_conj_pos hn
-  have hp₂ : 0 < s₂.val - s₂.conj := s₂.val_sub_conj_pos hn
-  cases h1 : stepBit s₁.val <;> cases h2 : stepBit s₂.val
-  · rfl
-  · exfalso
-    simp only [stepSign, h1, h2, Bool.false_eq_true, ↓reduceIte, Int.cast_one, Int.cast_neg] at hdiff₁ hdiff₂
-    linarith
-  · exfalso
-    simp only [stepSign, h1, h2, Bool.false_eq_true, ↓reduceIte, Int.cast_one, Int.cast_neg] at hdiff₁ hdiff₂
-    linarith
-  · rfl
-
-theorem solved : ∀ n : ℕ, 0 < n →
-    ∃ (s : ℕ → Bool) (L : ℕ), 0 < L ∧
-      HasTrace ((n : ℝ) * ((1 + Real.sqrt 5) / 2)) s ∧ Function.Periodic s L := by
-  intro n hn
-  let box : ℕ → Fin (15 * n) × Fin (6 * n) := fun k =>
-    have hb := (orbit1 hn k).2.bounds hn
-    have hR := (orbit1 hn k).1.hR
-    (⟨((orbit1 hn k).1.P + 6 * (n : ℤ)).toNat, by omega⟩, ⟨(orbit1 hn k).1.R.toNat, by omega⟩)
-  obtain ⟨a, b, hab, heq⟩ := Finite.exists_ne_map_eq_of_infinite box
-  have hst_eq : ∀ i j, box i = box j → orbit1 hn i = orbit1 hn j := by
-    intro i j hij
-    have hbi := (orbit1 hn i).2.bounds hn
-    have hbj := (orbit1 hn j).2.bounds hn
-    have hRi := (orbit1 hn i).1.hR
-    have hRj := (orbit1 hn j).1.hR
-    have h1 := congrArg (fun x => x.1.val) hij
-    have h2 := congrArg (fun x => x.2.val) hij
-    dsimp only [box] at h1 h2
-    have hP : (orbit1 hn i).1.P = (orbit1 hn j).1.P := by omega
-    have hR : (orbit1 hn i).1.R = (orbit1 hn j).1.R := by omega
-    apply Subtype.ext
-    apply QState.eq_of_val_eq hn
-    unfold QState.val
-    rw [hP, hR]
-  have hab_lt : ∃ a' L : ℕ, 0 < L ∧ orbit1 hn (a' + L) = orbit1 hn a' := by
-    rcases lt_or_gt_of_ne hab with hlt | hgt
-    · refine ⟨a, b - a, by omega, ?_⟩
-      rw [Nat.add_sub_cancel' hlt.le]
-      exact (hst_eq a b heq).symm
-    · refine ⟨b, a - b, by omega, ?_⟩
-      rw [Nat.add_sub_cancel' hgt.le]
-      exact hst_eq a b heq
-  obtain ⟨a', L, hL, hcycle_a⟩ := hab_lt
-  have hcycle0 : orbit1 hn L = orbit1 hn 0 := by
-    induction a' with
-    | zero => simpa using hcycle_a
-    | succ a' ih =>
-      apply ih
-      have hval : T (orbit1 hn (a' + L)).1.val = T (orbit1 hn a').1.val := by
-        have h1 : (orbit1 hn (a' + 1 + L)).1.val = T (orbit1 hn (a' + L)).1.val := by
-          rw [show a' + 1 + L = (a' + L) + 1 by omega]
-          exact QState.next_val hn (orbit1 hn (a' + L)).1 (orbit1 hn (a' + L)).2.hm
-        have h2 : (orbit1 hn (a' + 1)).1.val = T (orbit1 hn a').1.val :=
-          QState.next_val hn (orbit1 hn a').1 (orbit1 hn a').2.hm
-        rw [← h1, ← h2, hcycle_a]
-      exact Subtype.ext (InR.next_injective hn (orbit1 hn (a' + L)).2 (orbit1 hn a').2 hval)
-  have hper1 : ∀ k : ℕ, orbit1 hn (k + L) = orbit1 hn k := by
+private lemma periodic_trace {D x y : ℝ} (hD : 0 < D) (hx : 2 < x) (hi : Irrational x)
+    (hy : y < high) (hp : RootPair D (x, y)) :
+    ∃ L : ℕ, 0 < L ∧ Function.Periodic (sequence x) L := by
+  let w := fun k => pairStep^[k] (x, y)
+  let z := fun k => pairStep^[k] (pairStep (x, y))
+  have hw (k : ℕ) : w (k + 1) = pairStep (w k) := Function.iterate_succ_apply' _ _ _
+  have hz (k : ℕ) : z (k + 1) = pairStep (z k) := Function.iterate_succ_apply' _ _ _
+  have hzw (k : ℕ) : z k = w (k + 1) := (Function.iterate_succ_apply _ _ _).symm
+  have hold : ∀ k, 2 < (w k).1 ∧ Irrational (w k).1 ∧ (w k).2 < high ∧ RootPair D (w k) := by
     intro k
     induction k with
-    | zero => simpa using hcycle0
+    | zero => exact ⟨hx, hi, hy, hp⟩
     | succ k ih =>
-      apply Subtype.ext
-      have hval : (orbit1 hn (k + 1 + L)).1.val = (orbit1 hn (k + 1)).1.val := by
-        rw [show k + 1 + L = (k + L) + 1 by omega]
-        rw [orbit1, orbit1]
-        dsimp only
-        rw [QState.next_val, QState.next_val, ih]
-      exact QState.eq_of_val_eq hn hval
-  refine ⟨fun i => stepBit (orbit hn i).val, L, hL, ?_, ?_⟩
-  · have htr := hasTrace_of_orbit (fun i => (orbit hn i).val)
-      (orbit_val_pos hn) (fun i => (orbit hn i).halfIntFree hn) (orbit_step_val hn)
-    simpa [orbit, initState_val] using htr
-  · intro k
-    cases k with
+      obtain ⟨hgt, hir, hhi, hp'⟩ := ih
+      rw [hw]
+      have hr := step_right_bounds hgt hhi
+      have hs := self_step_gt hir
+      refine ⟨hs, step_irr hir, hr.2, ?_⟩
+      exact root_pair_step hD hir (by linarith [high_lt, digit_ge hgt])
+        (hr.2.trans (high_lt.trans (by linarith))) hp'
+  have hlo (k : ℕ) : low < (z k).2 := by
+    rw [hzw, hw]
+    exact (step_right_bounds (hold k).1 (hold k).2.2.1).1
+  have hgood (k : ℕ) :
+      2 < (z k).1 ∧ Irrational (z k).1 ∧ (z k).2 < high ∧ RootPair D (z k) := by
+    rw [hzw]
+    exact hold (k + 1)
+  let I : Set ℤ := Set.Icc (-⌈3 * D⌉) ⌈3 * D⌉
+  let roots : ℤ × ℤ → ℝ × ℝ := fun (A, B) =>
+    (((B : ℝ) + D) / (2 * (A : ℝ)), ((B : ℝ) - D) / (2 * (A : ℝ)))
+  have hfinite : (roots '' (I ×ˢ I)).Finite :=
+    ((Set.finite_Icc _ _).prod (Set.finite_Icc _ _)).image roots
+  have hmem (k : ℕ) : z k ∈ roots '' (I ×ˢ I) := by
+    obtain ⟨hgt, _, hhi, hp'⟩ := hgood k
+    obtain ⟨A, B, hA, hB, he⟩ :=
+      bounded_pair hD hgt (low_gt.trans (hlo k)) (hhi.trans high_lt) hp'
+    exact ⟨(A, B), ⟨hA, hB⟩, he.symm⟩
+  obtain ⟨i, j, hij, he⟩ := hfinite.exists_lt_map_eq_of_forall_mem hmem
+  let L := j - i
+  have hL : 0 < L := Nat.sub_pos_of_lt hij
+  have hj : i + L = j := by dsimp [L]; omega
+  have cancel (a : ℕ) : z a = z (a + L) → z 0 = z L := by
+    induction a with
+    | zero => simp
+    | succ a ih =>
+      intro h
+      have hs : a + 1 + L = (a + L) + 1 := by omega
+      rw [hs, hz, hz] at h
+      apply ih
+      exact pair_inj (hgood a).1 (hgood (a + L)).1 (hgood a).2.1 (hgood (a + L)).2.1
+        (hlo a) (hgood a).2.2.1 (hlo (a + L)) (hgood (a + L)).2.2.1 h
+  have hcycle := cancel i (show z i = z (i + L) by simpa only [hj] using he)
+  have hperiod (k : ℕ) : z (k + L) = z k := by
+    change pairStep^[k + L] (pairStep (x, y)) = _
+    rw [Function.iterate_add_apply]
+    change pairStep^[k] (z L) = z k
+    rw [← hcycle]
+    rfl
+  have hbit (k : ℕ) : sequence x k = decide (0 < (z k).2) := by
+    rw [hzw, hw]
+    change up ((fun x => step x x)^[k] x) = decide (0 < step (w k).1 (w k).2)
+    rw [← orbit_first (x, y) k]
+    exact bit_of_right (by linarith [(hold k).2.2.1, digit_ge (hold k).1, high_lt])
+  exact ⟨L, hL, fun k => by rw [hbit, hbit, hperiod]⟩
+
+private lemma phi_periodic : Function.Periodic (sequence phi) 1 := by
+  have hb : 3 / 2 < phi ∧ phi < 2 := by
+    unfold phi
+    constructor <;> linarith [sqrt_bounds.1, sqrt_bounds.2]
+  have hφ : ⌊phi⌋ = 1 := by
+    apply Int.floor_eq_iff.mpr
+    constructor <;> norm_num <;> linarith [hb.1, hb.2]
+  have hφ' : ⌊phi + 1⌋ = 2 := by
+    apply Int.floor_eq_iff.mpr
+    constructor <;> norm_num <;> linarith [hb.1, hb.2]
+  have hf : Int.fract phi = phi - 1 := by simp [Int.fract, hφ]
+  have hf' : Int.fract (phi + 1) = phi - 1 := by
+    rw [Int.fract, hφ']
+    push_cast
+    ring
+  have hs : (2 - phi)⁻¹ = phi + 1 := by
+    apply inv_eq_of_mul_eq_one_right
+    nlinarith [phi_sq]
+  have he : ∀ r, Int.fract r = phi - 1 → step r r = phi + 1 := by
+    intro r hr
+    rw [self_step, hr, min_eq_right (by linarith [hb.1])]
+    convert hs using 2
+    ring
+  have horb (i : ℕ) : (fun x => step x x)^[i] (phi + 1) = phi + 1 := by
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [Function.iterate_succ_apply, he _ hf', ih]
+  have hseq (i : ℕ) : sequence phi i = true := by
+    cases i with
     | zero =>
-      dsimp only
-      rw [Nat.zero_add]
-      obtain ⟨L', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hL.ne'
-      have hnext_eq : (initState n).next hn (initState_hm hn) =
-          (orbit1 hn L').1.next hn (orbit1 hn L').2.hm := by
-        have h0 : (orbit1 hn 0).1 = (initState n).next hn (initState_hm hn) := rfl
-        have h1 : (orbit1 hn (L' + 1)).1 = (orbit1 hn L').1.next hn (orbit1 hn L').2.hm := rfl
-        rw [← h0, ← h1, hcycle0]
-      exact (stepBit_eq_of_same_next hn (initState_hm hn) (orbit1 hn L').2.hm hnext_eq).symm
-    | succ k =>
-      dsimp only [orbit]
-      have hidx : k + 1 + L = (k + L) + 1 := by omega
-      rw [hidx]
-      dsimp only [orbit]
-      rw [hper1 k]
+      change up phi = true
+      rw [up, hf]
+      exact decide_eq_true (by linarith [hb.1])
+    | succ i =>
+      unfold sequence
+      rw [Function.iterate_succ_apply, he _ hf, horb]
+      rw [up, hf']
+      exact decide_eq_true (by linarith [hb.1])
+  intro i
+  rw [hseq, hseq]
 
-end QuadraticOrbit
+lemma result (n : ℕ) (hn : 0 < n) :
+    ∃ (s : ℕ → Bool) (L : ℕ), 0 < L ∧ HasTrace ((n : ℝ) * phi) s ∧ Function.Periodic s L := by
+  let x := (n : ℝ) * phi
+  have hi : Irrational x := irr_phi.natCast_mul hn.ne'
+  refine ⟨sequence x, ?_⟩
+  by_cases hn1 : n = 1
+  · have hx : x = phi := by simp [x, hn1]
+    exact ⟨1, Nat.zero_lt_one, limit_trace hi, hx ▸ phi_periodic⟩
+  let y := (n : ℝ) * low
+  let D := (n : ℝ) * Real.sqrt 5
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast (show 2 ≤ n by omega)
+  have hm := low_neg
+  have hphi : 1 < phi := by unfold low at hm; linarith
+  have hx : 2 < x := by dsimp [x]; nlinarith
+  have hy : y < high := by
+    exact (mul_neg_of_pos_of_neg (by positivity) low_neg).trans high_pos
+  have hD : 0 < D := by
+    exact mul_pos (by positivity) (by linarith [sqrt_bounds.1])
+  have hp : RootPair D (x, y) := by
+    refine ⟨1, n, -((n : ℤ) ^ 2), by decide, ?_, ?_, ?_⟩
+    · simp only [Int.cast_one, one_mul]
+      unfold x y D low phi
+      ring
+    · simp only [Int.cast_one, one_mul, Int.cast_natCast]
+      unfold x y low
+      ring
+    · simp only [Int.cast_one, one_mul, Int.cast_neg, Int.cast_pow,
+        Int.cast_natCast]
+      unfold x y low
+      linear_combination -((n : ℝ) ^ 2) * phi_sq
+  obtain ⟨L, hL, hPer⟩ := periodic_trace hD hx hi hy hp
+  exact ⟨L, hL, limit_trace hi, hPer⟩
 
-end OMA.S_oeis_a228489
+end
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a228489.main := OMA.S_oeis_a228489.solved
+end OMA.P_oeis_a228489
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a228489.main := by
+  exact OMA.P_oeis_a228489.result
