@@ -1,0 +1,26 @@
+{
+  "id": "demark-et-al-disklike-single-restriction",
+  "title": "DeMark et al. single-restriction conjecture for disklike transfer systems",
+  "statement": "Let O be a disklike transfer system on the subgroups of a finite group G. An arrow K to H belongs to the maximal compatible transfer system if and only if it belongs to O and, for each proper subgroup J of H, the arrow from K intersect J to K in O implies that the arrow from J to H is also in O.",
+  "why_open": "This is Conjecture 3.26, also stated as Conjecture 1.4, of arXiv:2604.00335v1. The paper has a recursive criterion for general disklike systems and verifies the single-restriction simplification for selected families.",
+  "references": [
+    "https://arxiv.org/html/2604.00335v1#S3.SS5",
+    "https://arxiv.org/abs/2604.00335v1"
+  ],
+  "fields": [
+    "Group Theory",
+    "Algebraic Topology",
+    "Order & Lattices"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "David DeMark",
+    "Michael A. Hill",
+    "Yigal Kamel",
+    "Nelson Niu",
+    "Kurt Stoeckl",
+    "Danika Van Niel",
+    "Guoqi Yan"
+  ],
+  "year": 2026
+}
