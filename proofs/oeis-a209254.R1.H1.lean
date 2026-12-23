@@ -1,3984 +1,562 @@
 import OMAReductions.R_oeis_a209254_R1
 
-/-!
-# oeis-a209254.R1.H1: a representation exists for every `1 < n ≤ 3000`
+-- Step oeis-a209254.R1.H1: a(n) > 0 for 1 < n ≤ 3000.
+-- Witness per n: a small practical q (from the list Q, each checked by the covering criterion
+-- on its descending divisor list, machinery as in the accepted step oeis-a210444.R1.H1) and
+-- p = 2n - 1 - q prime (trial division). p^4 + q^4 is proved prime by Lucas certificates
+-- (Mathlib's `lucas_primality`): the full factorization of N - 1 is checked by stripping the listed
+-- primes, which are themselves prime by trial division (< 10^4) or by an earlier certificate.
+-- Data is packed into numerals as fields (6-bit length, then the value).
 
-For each `n` the data below lists a practical number `q` such that `p = 2n - 1 - q` is prime and
-`p^4 + q^4` is prime, with a Lucas (Pratt-style) primality certificate for `p^4 + q^4`.
-A certificate `⟨n, a, small, big⟩` is checked by `lucas_primality` with base `a`, using the
-prime divisors of `n - 1` (small ones by trial division, big ones by nested certificates);
-`a = 0` means that `n` itself is checked by trial division.
-Practicality of the few `q` used is checked by walking through the divisors in increasing order
-and verifying that each divisor is at most one more than the sum of the smaller ones; then every
-number up to the sum of all divisors is a sum of distinct divisors.
-All finite checks are done by `decide +kernel`.
--/
-
-namespace OMA.A209254Step
+namespace A209254Step
 
 open OMA.S_oeis_a209254
 
-/-- Trial division from `d` up to the square root: no divisor found. -/
-def noDiv (n : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => false
-  | f + 1, d => if n < d * d then true else if n % d = 0 then false else noDiv n f (d + 1)
-
-lemma noDiv_sound (n : ℕ) : ∀ f d, noDiv n f d = true →
-    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
-  intro f
-  induction f with
-  | zero => intro d h; simp [noDiv] at h
-  | succ f ih =>
-    intro d h m hdm hm hdvd
-    rw [noDiv] at h
-    split at h
-    · rename_i hlt
-      have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
-      omega
-    · split at h
-      · simp at h
-      · rename_i hmod
-        rcases Nat.eq_or_lt_of_le hdm with rfl | hlt
-        · exact hmod (Nat.mod_eq_zero_of_dvd hdvd)
-        · exact ih (d + 1) h m hlt hm hdvd
-
-def isPrimeB (n : ℕ) : Bool := decide (2 ≤ n) && noDiv n n 2
-
-lemma isPrimeB_sound {n : ℕ} (h : isPrimeB n = true) : n.Prime := by
-  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq] at h
-  rw [Nat.prime_def_le_sqrt]
-  exact ⟨h.1, fun m h2 hs => noDiv_sound n n 2 h.2 m h2 (Nat.le_sqrt.mp hs)⟩
-
-/-- Modular exponentiation by repeated squaring, with fuel. -/
-def powMod (m : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, _ => 1 % m
-  | f + 1, b, e =>
-    if e = 0 then 1 % m
-    else if e % 2 = 0 then powMod m f (b * b % m) (e / 2)
-    else b * powMod m f (b * b % m) (e / 2) % m
-
-lemma powMod_lt (m : ℕ) (hm : 0 < m) : ∀ f b e, powMod m f b e < m := by
-  intro f
-  induction f with
-  | zero => intro b e; exact Nat.mod_lt _ hm
-  | succ f ih =>
-    intro b e
-    rw [powMod]
-    split
-    · exact Nat.mod_lt _ hm
-    · split
-      · exact ih _ _
-      · exact Nat.mod_lt _ hm
-
-def powOne (m a e : ℕ) : Bool := Nat.beq (powMod m 64 a e) 1
-
-lemma powMod_cast (m : ℕ) : ∀ f b e, e < 2 ^ f → (powMod m f b e : ZMod m) = (b : ZMod m) ^ e := by
-  intro f
-  induction f with
-  | zero =>
-    intro b e he
-    have : e = 0 := by simpa using he
-    subst this
-    simp [powMod, ZMod.natCast_mod]
-  | succ f ih =>
-    intro b e he
-    have h2 : e / 2 < 2 ^ f := by rw [pow_succ] at he; omega
-    rw [powMod]
-    split
-    · rename_i h0; subst h0; simp [ZMod.natCast_mod]
-    · split
-      · rename_i hm
-        rw [ih _ _ h2, ZMod.natCast_mod, Nat.cast_mul, ← pow_two, ← pow_mul]
-        congr 1; omega
-      · rename_i hm
-        rw [ZMod.natCast_mod, Nat.cast_mul, ih _ _ h2, ZMod.natCast_mod, Nat.cast_mul,
-          ← pow_two, ← pow_mul, ← pow_succ']
-        congr 1; omega
-
-/-- Remove all factors `q` from `m` (with fuel). -/
-def strip (q : ℕ) : ℕ → ℕ → ℕ
-  | 0, m => m
-  | f + 1, m => if m % q = 0 then strip q f (m / q) else m
-
-def stripAll : List ℕ → ℕ → ℕ
-  | [], m => m
-  | q :: t, m => stripAll t (strip q 64 m)
-
-lemma prime_dvd_strip {r q : ℕ} (hr : r.Prime) (hq : q.Prime) :
-    ∀ f m, r ∣ m → r = q ∨ r ∣ strip q f m := by
-  intro f
-  induction f with
-  | zero => intro m h; exact Or.inr h
-  | succ f ih =>
-    intro m h
-    rw [strip]
-    split
-    · rename_i hm
-      have e : q * (m / q) = m := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hm)
-      rw [← e] at h
-      rcases (Nat.Prime.dvd_mul hr).mp h with h | h
-      · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hr hq).mp h)
-      · exact ih _ h
-    · exact Or.inr h
-
-lemma prime_dvd_stripAll {r : ℕ} (hr : r.Prime) : ∀ (L : List ℕ), (∀ q ∈ L, q.Prime) →
-    ∀ m, r ∣ m → r ∈ L ∨ r ∣ stripAll L m := by
-  intro L
-  induction L with
-  | nil => intro _ m h; exact Or.inr h
-  | cons q t ih =>
-    intro hL m h
-    rcases prime_dvd_strip hr (hL q (by simp)) 64 m h with h1 | h1
-    · exact Or.inl (by simp [h1])
-    · rcases ih (fun x hx => hL x (by simp [hx])) _ h1 with h2 | h2
-      · exact Or.inl (by simp [h2])
-      · exact Or.inr h2
-
-/-- Lucas test for `n` with base `a` and the list `L` of primes dividing `n - 1`. -/
-def lucasB (n a : ℕ) (L : List ℕ) : Bool :=
-  decide (2 ≤ n) && decide (n - 1 < 2 ^ 64) && powOne n a (n - 1) &&
-    Nat.beq (stripAll L (n - 1)) 1 && L.all (fun q => !powOne n a ((n - 1) / q))
-
-lemma lucasB_sound {n a : ℕ} {L : List ℕ} (hL : ∀ q ∈ L, q.Prime) (h : lucasB n a L = true) :
-    n.Prime := by
-  simp only [lucasB, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨h2, h64⟩, h1⟩, hs⟩, hall⟩ := h
-  have : Fact (1 < n) := ⟨h2⟩
-  have key : ∀ e, e < 2 ^ 64 → (powOne n a e = true ↔ (a : ZMod n) ^ e = 1) := by
-    intro e he
-    rw [← powMod_cast n 64 a e he]
-    unfold powOne
-    constructor
-    · intro h
-      rw [Nat.eq_of_beq_eq_true h, Nat.cast_one]
-    · intro h
-      have hlt : powMod n 64 a e < n := powMod_lt n (by omega) 64 a e
-      have := congrArg ZMod.val h
-      rw [ZMod.val_natCast, ZMod.val_one, Nat.mod_eq_of_lt hlt] at this
-      rw [this]; rfl
-  refine lucas_primality n (a : ZMod n) ((key _ h64).mp h1) ?_
-  intro r hr hdvd hcon
-  rcases prime_dvd_stripAll hr L hL _ hdvd with hm | hm
-  · have := List.all_eq_true.mp hall r hm
-    rw [(key _ (lt_of_le_of_lt (Nat.div_le_self _ _) h64)).mpr hcon] at this
-    simp at this
-  · rw [Nat.eq_of_beq_eq_true hs] at hm
-    exact hr.not_dvd_one hm
-
-inductive Cert : Type
-  | mk (n a : ℕ) (small : List ℕ) (big : List Cert)
-
-def Cert.val : Cert → ℕ
-  | .mk n _ _ _ => n
-
-mutual
-def Cert.check : Cert → Bool
-  | .mk n a s b =>
-    if a = 0 then isPrimeB n
-    else s.all isPrimeB && Cert.checkList b && lucasB n a (s ++ b.map Cert.val)
-def Cert.checkList : List Cert → Bool
+-- In descending order, a divisor can be added once the smaller divisors
+-- already represent all values up to one below it.
+private def covering : List ℕ → Bool
   | [] => true
-  | c :: t => Cert.check c && Cert.checkList t
-end
+  | d :: ds => decide (d ∉ ds ∧ d ≤ ds.sum+1) && covering ds
 
-mutual
-theorem Cert.sound : ∀ c : Cert, c.check = true → c.val.Prime
-  | .mk n a s b, h => by
-    rw [Cert.check] at h
-    show n.Prime
-    split at h
-    · exact isPrimeB_sound h
-    · simp only [Bool.and_eq_true] at h
-      obtain ⟨⟨hs, hb⟩, hl⟩ := h
-      refine lucasB_sound ?_ hl
-      intro q hq
-      rcases List.mem_append.mp hq with hq | hq
-      · exact isPrimeB_sound (List.all_eq_true.mp hs q hq)
-      · exact Cert.soundList b hb q hq
-theorem Cert.soundList : ∀ l : List Cert, Cert.checkList l = true →
-    ∀ q ∈ l.map Cert.val, q.Prime
-  | [], _ => by simp
-  | c :: t, h => by
-    rw [Cert.checkList, Bool.and_eq_true] at h
-    intro q hq
-    rw [List.map_cons, List.mem_cons] at hq
-    rcases hq with rfl | hq
-    · exact Cert.sound c h.1
-    · exact Cert.soundList t h.2 q hq
-end
+private theorem covers (ds : List ℕ) (h : covering ds = true) (k : ℕ) (hk : k ≤ ds.sum) :
+    ∃ s : Finset ℕ, s ⊆ ds.toFinset ∧ ∑ d ∈ s, d = k := by
+  induction ds generalizing k with
+  | nil =>
+    have : k = 0 := by simpa using hk
+    subst k
+    exact ⟨∅, by simp, by simp⟩
+  | cons d ds ih =>
+    simp only [covering, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨hf, hd⟩, hds⟩ := h
+    simp only [List.sum_cons] at hk
+    rw [List.toFinset_cons]
+    by_cases ht : k ≤ ds.sum
+    · obtain ⟨s, hs, he⟩ := ih hds k ht
+      exact ⟨s, hs.trans (Finset.subset_insert _ _), he⟩
+    · obtain ⟨s, hs, he⟩ := ih hds (k-d) (by omega)
+      have hn : d ∉ s := fun hm => hf (List.mem_toFinset.mp (hs hm))
+      exact ⟨insert d s, Finset.insert_subset_insert _ hs, by rw [Finset.sum_insert hn, he]; omega⟩
 
 
-/-- Every number up to the sum of `A` is the sum of a subset of `A`. -/
-def Covers (A : Finset ℕ) : Prop := ∀ k, k ≤ ∑ d ∈ A, d → ∃ s, s ⊆ A ∧ ∑ d ∈ s, d = k
+private def Complete (S : Finset ℕ) : Prop :=
+  ∀ k ≤ ∑ d ∈ S, d, ∃ t : Finset ℕ, t ⊆ S ∧ ∑ d ∈ t, d = k
 
-lemma covers_empty : Covers ∅ := by
-  intro k hk
-  rw [Finset.sum_empty] at hk
-  exact ⟨∅, Finset.Subset.refl _, by rw [Finset.sum_empty]; omega⟩
+private theorem grow (A E : Finset ℕ) (ha : Complete A)
+    (hb : ∀ d ∈ E, d ≤ (∑ x ∈ A, x)+1) : Complete (E ∪ A) := by
+  induction E using Finset.induction_on with
+  | empty => simpa using ha
+  | @insert d E hd ih =>
+    have h := ih (fun x hx => hb x (Finset.mem_insert_of_mem hx))
+    rw [Finset.insert_union]
+    by_cases hd' : d ∈ E ∪ A
+    · simpa only [Finset.insert_eq_of_mem hd'] using h
+    intro k hk
+    rw [Finset.sum_insert hd'] at hk
+    by_cases hk' : k ≤ ∑ x ∈ E ∪ A, x
+    · obtain ⟨t, ht, hv⟩ := h k hk'
+      exact ⟨t, ht.trans (Finset.subset_insert _ _), hv⟩
+    · have hd0 := hb d (Finset.mem_insert_self d E)
+      have hs : (∑ x ∈ A, x) ≤ ∑ x ∈ E ∪ A, x :=
+        Finset.sum_le_sum_of_subset Finset.subset_union_right
+      obtain ⟨t, ht, hv⟩ := h (k-d) (by omega)
+      have hdt : d ∉ t := fun hh => hd' (ht hh)
+      exact ⟨insert d t, Finset.insert_subset_insert _ ht, by rw [Finset.sum_insert hdt, hv]; omega⟩
 
-lemma covers_insert {A : Finset ℕ} {d : ℕ} (hA : Covers A) (hd : d ∉ A)
-    (hle : d ≤ (∑ x ∈ A, x) + 1) : Covers (insert d A) := by
-  intro k hk
-  rw [Finset.sum_insert hd] at hk
-  by_cases h : k ≤ ∑ x ∈ A, x
-  · obtain ⟨s, hs, e⟩ := hA k h
-    exact ⟨s, hs.trans (Finset.subset_insert _ _), e⟩
-  · obtain ⟨s, hs, e⟩ := hA (k - d) (by omega)
-    have hds : d ∉ s := fun hm => hd (hs hm)
-    refine ⟨insert d s, Finset.insert_subset_insert _ hs, ?_⟩
-    rw [Finset.sum_insert hds, e]
-    omega
+private theorem covered_sum {ds : List ℕ} (h : covering ds = true) :
+    (∑ d ∈ ds.toFinset, d) = ds.sum := by
+  induction ds with
+  | nil => simp
+  | cons d ds ih =>
+    simp only [covering, Bool.and_eq_true, decide_eq_true_eq] at h
+    have hd : d ∉ ds.toFinset := fun hmem => h.1.1 (List.mem_toFinset.mp hmem)
+    rw [List.toFinset_cons, Finset.sum_insert hd, List.sum_cons, ih h.2]
 
-/-- Walk through `f` integers from `i`; `s` is the sum of the divisors of `m` below `i`. -/
-def pracGo (m : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, _, _ => true
-  | f + 1, i, s =>
-    if m % i = 0 then (if i ≤ s + 1 then pracGo m f (i + 1) (s + i) else false)
-    else pracGo m f (i + 1) s
+private def checkDivs (m : ℕ) (ds : List ℕ) := covering ds &&
+  decide (0 < m ∧ m ≤ ds.sum) && ds.all (fun d => decide (d ∣ m))
 
-def below (m i : ℕ) : Finset ℕ := (Finset.range i).filter (fun d => d ∣ m ∧ d ≠ 0)
+private theorem practicalOf {m : ℕ} {ds : List ℕ} (h : checkDivs m ds = true) : Practical m := by
+  simp only [checkDivs, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  obtain ⟨⟨hc, hm, hsum⟩, hdiv⟩ := h
+  have htotal := covered_sum hc
+  rw [← htotal] at hsum
+  have hsub : ds.toFinset ⊆ m.divisors := fun x hx =>
+    Nat.mem_divisors.mpr ⟨hdiv x (List.mem_toFinset.mp hx), hm.ne'⟩
+  have hcover : Complete ds.toFinset := fun k hk => covers ds hc k (hk.trans htotal.le)
+  have he := grow ds.toFinset m.divisors hcover (fun d hd =>
+    (Nat.le_of_dvd hm (Nat.mem_divisors.mp hd).1).trans (by omega))
+  rw [Finset.union_eq_left.mpr hsub] at he
+  exact ⟨hm, he⟩
 
-lemma below_succ_pos {m i : ℕ} (h : i ∣ m ∧ i ≠ 0) : below m (i + 1) = insert i (below m i) := by
-  unfold below
-  rw [Finset.range_add_one, Finset.filter_insert, if_pos h]
+/-- Trial division: `true` once `d * d > n`, `false` if a divisor `d` is found or fuel runs out. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | k + 1, d => Nat.blt n (d * d) || (Nat.blt 0 (n % d) && td n k (d + 1))
 
-lemma below_succ_neg {m i : ℕ} (h : ¬ i ∣ m) : below m (i + 1) = below m i := by
-  unfold below
-  rw [Finset.range_add_one, Finset.filter_insert, if_neg (fun hc => h hc.1)]
+def isPr (n : ℕ) : Bool := Nat.ble 2 n && td n n 2
 
-lemma not_mem_below (m i : ℕ) : i ∉ below m i := by
-  simp [below]
-
-lemma pracGo_sound (m : ℕ) : ∀ f i s, i ≠ 0 → pracGo m f i s = true →
-    s = ∑ d ∈ below m i, d → Covers (below m i) → Covers (below m (i + f)) := by
-  intro f
-  induction f with
-  | zero => intro i s _ _ _ hc; exact hc
-  | succ f ih =>
-    intro i s hi h hs hc
-    rw [pracGo] at h
-    have e : i + (f + 1) = (i + 1) + f := by omega
-    rw [e]
-    split at h
-    · rename_i hm
-      have hdvd : i ∣ m := Nat.dvd_of_mod_eq_zero hm
-      split at h
-      · rename_i hle
-        have hb := below_succ_pos (m := m) ⟨hdvd, hi⟩
-        refine ih (i + 1) (s + i) (by omega) h ?_ ?_
-        · rw [hb, Finset.sum_insert (not_mem_below m i), hs, Nat.add_comm]
-        · rw [hb]
-          exact covers_insert hc (not_mem_below m i) (hs ▸ hle)
-      · simp at h
-    · rename_i hm
-      have hb := below_succ_neg (m := m) (i := i) (fun hd => hm (Nat.mod_eq_zero_of_dvd hd))
-      refine ih (i + 1) s (by omega) h ?_ ?_
-      · rw [hb]; exact hs
-      · rw [hb]; exact hc
-
-def practicalB (m : ℕ) : Bool := decide (0 < m) && pracGo m m 1 0
-
-lemma practicalB_sound {m : ℕ} (h : practicalB m = true) : Practical m := by
-  simp only [practicalB, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h0, h1⟩ := h
-  have e1 : below m 1 = ∅ := by
-    unfold below
-    rw [Finset.filter_eq_empty_iff]
-    intro x hx
-    rw [Finset.mem_range] at hx
-    omega
-  have c := pracGo_sound m m 1 0 one_ne_zero h1 (by rw [e1, Finset.sum_empty])
-    (by rw [e1]; exact covers_empty)
-  have e2 : below m (1 + m) = m.divisors := by
-    ext x
-    simp only [below, Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
-    constructor
-    · intro hx
-      exact ⟨hx.2.1, by omega⟩
-    · intro hx
-      have hle := Nat.le_of_dvd h0 hx.1
-      have hne : x ≠ 0 := by
-        rintro rfl
-        exact hx.2 (Nat.eq_zero_of_zero_dvd hx.1)
-      exact ⟨by omega, hx.1, hne⟩
-  rw [e2] at c
-  exact ⟨h0, c⟩
-
-lemma all_app {α : Type} {f : α → Bool} {l r : List α} (h1 : l.all f = true) (h2 : r.all f = true) :
-    (l ++ r).all f = true := by
-  rw [List.all_append, h1, h2]; rfl
-
-structure Entry where
-  q : ℕ
-  c : Cert
-
-def goodB (Q : List ℕ) (n : ℕ) (e : Entry) : Bool :=
-  Q.elem e.q && decide (e.q + 1 < 2 * n) && isPrimeB (2 * n - 1 - e.q) &&
-    Nat.beq e.c.val ((2 * n - 1 - e.q) ^ 4 + e.q ^ 4) && e.c.check
-
-lemma goodB_sound {Q : List ℕ} (hQ : ∀ q ∈ Q, Practical q) {n : ℕ} {e : Entry}
-    (h : goodB Q n e = true) : 0 < a n := by
-  simp only [goodB, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨hq, hlt⟩, hp⟩, hv⟩, hc⟩ := h
-  have hP : P n (2 * n - 1 - e.q) e.q := by
-    refine ⟨by omega, hQ _ (List.mem_of_elem_eq_true hq), isPrimeB_sound hp, ?_⟩
-    rw [← Nat.eq_of_beq_eq_true hv]
-    exact e.c.sound hc
-  have hfin : Set.Finite {t : ℕ × ℕ | P n t.1 t.2} := by
-    refine Set.Finite.subset ((Set.finite_Iic (2 * n)).prod (Set.finite_Iic (2 * n))) ?_
-    intro t ht
-    have h1 : t.1 + t.2 + 1 = 2 * n := ht.1
-    refine Set.mem_prod.mpr ⟨?_, ?_⟩
-    · rw [Set.mem_Iic]; omega
-    · rw [Set.mem_Iic]; omega
-  unfold a
-  rw [Set.ncard_pos hfin]
-  exact ⟨(2 * n - 1 - e.q, e.q), hP⟩
-
-def walk (Q : List ℕ) : ℕ → List Entry → Bool
-  | _, [] => true
-  | n, e :: t => goodB Q n e && walk Q (n + 1) t
-
-lemma walk_sound {Q : List ℕ} (hQ : ∀ q ∈ Q, Practical q) : ∀ L n, walk Q n L = true →
-    ∀ m, n ≤ m → m < n + L.length → 0 < a m := by
-  intro L
-  induction L with
-  | nil => intro n _ m h1 h2; simp at h2; omega
-  | cons e t ih =>
-    intro n h m h1 h2
-    rw [walk, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-    · exact goodB_sound hQ h.1
-    · refine ih (n + 1) h.2 m hlt ?_
-      rw [List.length_cons] at h2
+theorem td_sound (n : ℕ) : ∀ k d, td n k d = true → ∀ e, d ≤ e → e * e ≤ n → n % e ≠ 0 := by
+  intro k
+  induction k with
+  | zero => intro d h; simp [td] at h
+  | succ k ih =>
+    intro d h e hde hen
+    simp only [td, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
+    rcases h with h | ⟨h1, h2⟩
+    · have : d * d ≤ e * e := Nat.mul_le_mul hde hde
       omega
+    · rcases Nat.eq_or_lt_of_le hde with rfl | hlt
+      · omega
+      · exact ih (d + 1) h2 e hlt hen
+
+theorem td_complete (n : ℕ) : ∀ k d, (∀ e, d ≤ e → e * e ≤ n → n % e ≠ 0) →
+    n < (d + k) * (d + k) → td n (k + 1) d = true := by
+  intro k
+  induction k with
+  | zero => intro d _ h; simp [td, Nat.blt_eq]; simpa using h
+  | succ k ih =>
+    intro d hd h
+    rw [td]
+    simp only [Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true]
+    by_cases hdd : n < d * d
+    · exact Or.inl hdd
+    · refine Or.inr ⟨Nat.pos_of_ne_zero (hd d le_rfl (by omega)), ih (d + 1) (fun e he => hd e (by omega)) ?_⟩
+      rw [show d + 1 + k = d + (k + 1) by omega]; exact h
+
+theorem isPr_iff (n : ℕ) : isPr n = true ↔ n.Prime := by
+  constructor
+  · intro h
+    simp only [isPr, Bool.and_eq_true, Nat.ble_eq] at h
+    by_contra hp
+    have hn1 : n ≠ 1 := by omega
+    have hmp := Nat.minFac_prime hn1
+    have h2 := hmp.two_le
+    have hsq := Nat.minFac_sq_le_self (by omega) hp
+    exact td_sound n n 2 h.2 n.minFac h2 (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
+  · intro hp
+    have h2 := hp.two_le
+    simp only [isPr, Bool.and_eq_true, Nat.ble_eq]
+    refine ⟨h2, ?_⟩
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    refine td_complete _ k 2 ?_ (by nlinarith)
+    intro e he hen hmod
+    rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hmod) with h | h
+    · omega
+    · subst h; nlinarith
+
+def pm : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, m => 1 % m
+  | k + 1, b, e, m =>
+    if e = 0 then 1 % m
+    else if e % 2 = 1 then pm k (b * b % m) (e / 2) m * b % m
+    else pm k (b * b % m) (e / 2) m
+
+theorem pm_eq : ∀ k b e m, e < 2 ^ k → pm k b e m = b ^ e % m
+  | 0, b, e, m, h => by
+    have : e = 0 := by simp at h; omega
+    subst this; simp [pm]
+  | k + 1, b, e, m, h => by
+    have h2 : e / 2 < 2 ^ k := by rw [pow_succ] at h; omega
+    have key : b ^ e = (b * b) ^ (e / 2) * b ^ (e % 2) := by
+      rw [← sq, ← pow_mul, ← pow_add, Nat.div_add_mod]
+    have hm : (b * b % m) ^ (e / 2) % m = (b * b) ^ (e / 2) % m := by rw [← Nat.pow_mod]
+    unfold pm
+    rw [pm_eq k _ _ m h2, hm]
+    split_ifs with h0 h1
+    · subst h0; simp
+    · rw [key, h1, pow_one, Nat.mod_mul_mod]
+    · have h3 : e % 2 = 0 := by omega
+      rw [key, h3, pow_zero, mul_one]
+
+def strip : ℕ → ℕ → ℕ → ℕ
+  | 0, _, m => m
+  | k + 1, f, m => if 1 < f ∧ m % f = 0 ∧ 0 < m then strip k f (m / f) else m
+
+theorem strip_dvd (q f : ℕ) (hq : q.Prime) (hqf : ¬ q ∣ f) : ∀ k m, q ∣ m → q ∣ strip k f m
+  | 0, m, h => h
+  | k + 1, m, h => by
+    unfold strip
+    split_ifs with hc
+    · apply strip_dvd q f hq hqf k
+      have e : m = f * (m / f) := (Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.1)).symm
+      rw [e] at h
+      exact (hq.dvd_mul.mp h).resolve_left hqf
+    · exact h
+
+def stripAll (m : ℕ) : List ℕ → ℕ
+  | [] => m
+  | f :: fs => stripAll (strip 64 f m) fs
+
+theorem stripAll_dvd (q : ℕ) (hq : q.Prime) : ∀ fs m, (∀ f ∈ fs, ¬ q ∣ f) → q ∣ m → q ∣ stripAll m fs
+  | [], m, _, h => h
+  | f :: fs, m, hf, h => by
+    unfold stripAll
+    exact stripAll_dvd q hq fs _ (fun g hg => hf g (List.mem_cons_of_mem _ hg))
+      (strip_dvd q f hq (hf f (List.mem_cons_self ..)) 64 m h)
+
+def certOK (pr : List ℕ) (N a : ℕ) (fs : List ℕ) : Bool :=
+  Nat.blt 1 N && Nat.blt N (2 ^ 64) && pm 64 a (N - 1) N == 1 && stripAll (N - 1) fs == 1 &&
+  fs.all (fun f => (pr.elem f || (Nat.blt f 10000 && isPr f)) && pm 64 a ((N - 1) / f) N != 1)
+
+theorem certOK_sound (pr : List ℕ) (hpr : ∀ x ∈ pr, x.Prime) (N a : ℕ) (fs : List ℕ)
+    (h : certOK pr N a fs = true) : N.Prime := by
+  simp only [certOK, Bool.and_eq_true, Nat.blt_eq, beq_iff_eq, List.all_eq_true, Bool.or_eq_true,
+    List.elem_eq_mem, decide_eq_true_eq, bne_iff_ne, ne_eq] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  have hfp : ∀ f ∈ fs, f.Prime := by
+    intro f hf
+    rcases (h5 f hf).1 with h | h
+    · exact hpr f h
+    · exact (isPr_iff f).mp h.2
+  have hlt : N - 1 < 2 ^ 64 := by omega
+  rw [pm_eq 64 _ _ _ hlt] at h3
+  apply lucas_primality N (a : ZMod N)
+  · have e : ((a ^ (N - 1) : ℕ) : ZMod N) = ((1 : ℕ) : ZMod N) := by
+      rw [ZMod.natCast_eq_natCast_iff', h3, Nat.one_mod_eq_one.mpr (by omega)]
+    rw [Nat.cast_pow, Nat.cast_one] at e
+    exact e
+  · intro q hq hqd
+    have hqf : q ∈ fs := by
+      by_contra hn
+      have := stripAll_dvd q hq fs (N - 1) (fun f hf hd =>
+        hn ((Nat.prime_dvd_prime_iff_eq hq (hfp f hf)).mp hd ▸ hf)) hqd
+      rw [h4] at this
+      exact hq.one_lt.ne' (Nat.dvd_one.mp this)
+    have h6 := (h5 q hqf).2
+    rw [pm_eq 64 _ _ _ (lt_of_le_of_lt (Nat.div_le_self _ _) hlt)] at h6
+    intro he
+    apply h6
+    have e : ((a ^ ((N - 1) / q) : ℕ) : ZMod N) = ((1 : ℕ) : ZMod N) := by
+      rw [Nat.cast_pow, Nat.cast_one]; exact he
+    rw [ZMod.natCast_eq_natCast_iff', Nat.one_mod_eq_one.mpr (by omega)] at e
+    exact e
+
+def chain : List ℕ → List (ℕ × ℕ × List ℕ) → Bool
+  | _, [] => true
+  | pr, c :: cs => certOK pr c.1 c.2.1 c.2.2 && chain (c.1 :: pr) cs
+
+theorem chain_sound : ∀ cs pr, (∀ x ∈ pr, x.Prime) → chain pr cs = true → ∀ c ∈ cs, c.1.Prime
+  | [], _, _, _, c, hc => by simp at hc
+  | c :: cs, pr, hpr, h, d, hd => by
+    simp only [chain, Bool.and_eq_true] at h
+    have hc := certOK_sound pr hpr _ _ _ h.1
+    rcases List.mem_cons.mp hd with rfl | hd
+    · exact hc
+    · exact chain_sound cs (c.1 :: pr) (fun x hx => by
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact hc
+        · exact hpr x hx) h.2 d hd
+
+def dsc (m : ℕ) : List ℕ := ((List.range (m + 1)).filter (fun d => Nat.blt 0 d && m % d == 0)).reverse
 
-def Rng (lo hi : ℕ) : Prop := ∀ n, lo ≤ n → n < hi → 0 < a n
+def practB (m : ℕ) : Bool := checkDivs m (dsc m)
 
-lemma Rng.of {Q : List ℕ} {lo hi : ℕ} {L : List Entry} (h : walk Q lo L = true)
-    (e : lo + L.length = hi) (hQ : ∀ q ∈ Q, Practical q) : Rng lo hi :=
-  fun n h1 h2 => walk_sound hQ L lo h n h1 (e ▸ h2)
+def Q : List ℕ := [1, 2, 4, 6, 8, 12, 16, 18, 20, 24, 28, 30, 32, 36, 40, 42, 48, 54, 56, 60, 64, 66, 72, 78, 80, 84, 88, 90, 96, 100, 104, 108, 112, 120, 126, 128, 132, 140, 144, 150, 156, 160, 162, 168, 176, 180, 192, 196, 198, 200, 204, 208, 210, 216, 220, 224, 228, 234, 240, 252, 256, 260, 264, 270, 272, 276, 280, 288, 294, 300, 304, 306, 308, 312, 320, 324, 330, 336, 340, 342, 348, 352, 360, 364, 368, 378, 380, 384, 390, 392, 396, 400, 408, 414, 416, 420, 432, 440, 448, 450, 456, 460, 462, 464, 468, 476, 480, 486, 496, 500, 504, 510, 512, 520, 522, 528, 532, 540, 544, 546, 552, 558, 560, 570, 576, 580, 588, 594, 600, 608, 612, 616, 620, 624, 630, 640, 644, 648, 660, 666, 680, 684, 690, 696, 700, 702, 704, 714, 720, 726, 728, 736, 740, 744, 750, 756, 760, 768, 780, 784, 792, 798, 800, 810, 812, 816, 820, 828, 832, 840, 858, 860, 864, 868, 870, 880, 882, 888, 896, 900, 912, 918, 920, 924, 928, 930, 936, 952, 960, 966, 968, 972, 980, 984, 990, 992, 1000, 1008, 1014, 1020, 1024, 1026, 1032, 1036, 1040, 1044, 1050, 1056, 1064, 1080, 1088, 1092, 1100, 1104, 1110, 1116, 1120, 1122, 1128, 1134, 1140, 1144, 1148, 1152, 1160, 1170, 1176, 1184, 1188, 1200, 1204, 1216, 1218, 1224, 1230, 1232, 1240, 1242, 1248, 1254, 1260, 1272, 1280, 1288, 1290, 1296, 1300, 1302, 1312, 1316, 1320, 1326, 1332, 1344, 1350, 1352, 1360, 1368, 1372, 1376, 1380, 1386, 1392, 1400, 1404, 1408, 1410, 1428, 1440, 1452, 1456, 1458, 1464, 1470, 1472, 1476, 1480, 1482, 1484, 1488, 1496, 1500, 1504, 1512, 1518, 1520, 1530, 1536, 1540, 1548, 1554, 1560, 1566, 1568, 1590, 1596, 1600, 1620, 1624, 1632, 1640, 1650, 1656, 1664, 1672, 1674, 1680, 1696, 1700, 1710, 1716, 1720, 1722, 1728, 1736, 1740, 1760, 1764, 1768, 1770, 1776, 1782, 1794, 1800, 1806, 1820, 1824, 1830, 1836, 1840, 1848, 1856, 1860, 1872, 1880, 1888, 1890, 1900, 1908, 1914, 1920, 1932, 1936, 1950, 1960, 1968, 1976, 1980, 1984, 1998, 2000, 2010, 2016, 2024, 2040, 2046, 2048, 2052, 2058, 2070, 2072, 2080, 2088, 2100, 2106, 2112, 2120, 2124, 2128, 2130, 2142, 2156, 2160, 2176, 2178, 2184, 2200, 2208, 2214, 2220, 2226, 2232, 2240, 2244, 2256, 2262, 2268, 2280, 2288, 2296, 2310, 2320, 2340, 2352, 2360, 2368, 2380, 2392, 2394, 2408, 2412, 2418, 2420, 2430, 2432, 2436, 2440, 2442, 2448, 2464, 2478, 2480, 2484, 2500, 2508, 2520, 2538, 2548, 2550, 2552, 2562, 2574, 2576, 2580, 2600, 2624, 2628, 2632, 2640, 2646, 2652, 2660, 2680, 2688, 2700, 2704, 2720, 2730, 2744, 2754, 2790, 2808, 2814, 2816, 2820, 2838, 2850, 2856, 2860, 2862, 2880, 2886, 2898, 2900, 2912, 2916, 2920, 2928, 2944, 2960, 2964, 2968, 2970, 2982, 2988, 2992, 3000, 3008, 3016, 3024, 3040, 3042, 3060, 3080, 3102, 3108, 3120, 3132, 3150, 3160, 3168, 3180, 3186, 3192, 3200, 3216, 3220, 3256, 3264, 3276, 3280, 3300, 3304, 3320, 3330, 3348, 3354, 3360, 3380, 3384, 3400, 3402, 3440, 3468, 3472, 3498, 3500, 3504, 3510, 3536, 3564, 3570, 3600, 3618, 3630, 3640, 3660, 3672, 3680, 3690, 3700, 3720, 3724, 3740, 3762, 3780, 3784, 3808, 3840, 3848, 3864, 3888, 3894, 3900, 3920, 3952, 3960, 3984, 4004, 4050, 4056, 4060, 4080, 4096, 4104, 4136, 4140, 4160, 4180, 4224, 4230, 4256, 4264, 4266, 4288, 4300, 4320, 4332, 4350, 4356, 4400, 4420, 4464, 4480, 4482, 4500, 4560, 4592, 4620, 4644, 4648, 4680, 4692, 4720, 4770, 4784, 4806, 4816, 4864, 4872, 4884, 4888, 4984, 5056, 5168, 5180, 5208, 5280, 5312, 5328, 5360, 5432, 5520, 5664, 5694]
 
-lemma Rng.append {a b c : ℕ} (h1 : Rng a b) (h2 : Rng b c) : Rng a c := by
-  intro n ha hc
-  by_cases h : n < b
-  · exact h1 n ha h
-  · exact h2 n (by omega) hc
+set_option maxHeartbeats 0 in
+theorem Q_ok : Q.all practB = true := by decide +kernel
 
+def rdV (W : ℕ) : ℕ := W / 64 % 2 ^ (W % 64)
+def rdR (W : ℕ) : ℕ := W / 64 / 2 ^ (W % 64)
 
-def qs0 : List ℕ := [1,2,4,6,8,12,16,18,20,24]
+def rdL : ℕ → ℕ → List ℕ
+  | 0, _ => []
+  | k + 1, W => rdV W :: rdL k (rdR W)
 
-set_option maxRecDepth 100000 in
-lemma qok0 : qs0.all practicalB = true := by decide +kernel
-
-def qs1 : List ℕ := [28,30,32,36,40,42,48,54,56,60]
-
-set_option maxRecDepth 100000 in
-lemma qok1 : qs1.all practicalB = true := by decide +kernel
-
-def qs2 : List ℕ := [64,66,72,78,80,84,88,90,96,100]
-
-set_option maxRecDepth 100000 in
-lemma qok2 : qs2.all practicalB = true := by decide +kernel
-
-def qs3 : List ℕ := [104,108,112,120,126,128,132,140,144,150]
-
-set_option maxRecDepth 100000 in
-lemma qok3 : qs3.all practicalB = true := by decide +kernel
-
-def qs4 : List ℕ := [156,160,162,168,176,180,192,196,198,200]
-
-set_option maxRecDepth 100000 in
-lemma qok4 : qs4.all practicalB = true := by decide +kernel
-
-def qs5 : List ℕ := [204,208,210,216,220,224,228,234,240,252]
+def skL : ℕ → ℕ → ℕ
+  | 0, W => W
+  | k + 1, W => skL k (rdR W)
 
-set_option maxRecDepth 100000 in
-lemma qok5 : qs5.all practicalB = true := by decide +kernel
-
-def qs6 : List ℕ := [256,260,264,270,272,276,280,288,294,300]
-
-set_option maxRecDepth 100000 in
-lemma qok6 : qs6.all practicalB = true := by decide +kernel
-
-def qs7 : List ℕ := [304,306,308,312,320,324,336,340,342,348]
-
-set_option maxRecDepth 100000 in
-lemma qok7 : qs7.all practicalB = true := by decide +kernel
+def rdC : ℕ → ℕ → List (ℕ × ℕ × List ℕ)
+  | 0, _ => []
+  | c + 1, W => (rdV W, rdV (rdR W), rdL (rdV (rdR (rdR W))) (rdR (rdR (rdR W)))) ::
+      rdC c (skL (rdV (rdR (rdR W))) (rdR (rdR (rdR W))))
 
-def qs8 : List ℕ := [352,360,364,368,378,380,390,392,396,400]
+def skC : ℕ → ℕ → ℕ
+  | 0, W => W
+  | c + 1, W => skC c (skL (rdV (rdR (rdR W))) (rdR (rdR (rdR W))))
 
-set_option maxRecDepth 100000 in
-lemma qok8 : qs8.all practicalB = true := by decide +kernel
-
-def qs9 : List ℕ := [408,416,420,440,448,460,464,476,496,500]
-
-set_option maxRecDepth 100000 in
-lemma qok9 : qs9.all practicalB = true := by decide +kernel
+def chkN (n q : ℕ) (cs : List (ℕ × ℕ × List ℕ)) : Bool :=
+  Q.elem q && isPr (2 * n - 1 - q) && (2 * n - 1 - q + q + 1 == 2 * n) && chain [] cs &&
+    cs.any (fun c => c.1 == (2 * n - 1 - q) ^ 4 + q ^ 4)
 
-def qs10 : List ℕ := [510,512,520,522,532,544,608,616,620,640]
+theorem chkN_sound (n q : ℕ) (cs : List (ℕ × ℕ × List ℕ)) (h : chkN n q cs = true) :
+    ∃ t : ℕ × ℕ, P n t.1 t.2 := by
+  simp only [chkN, Bool.and_eq_true, beq_iff_eq, List.elem_eq_mem, decide_eq_true_eq,
+    List.any_eq_true] at h
+  obtain ⟨⟨⟨⟨hq, hp⟩, he⟩, hc⟩, ⟨c, hcm, hN⟩⟩ := h
+  refine ⟨(2 * n - 1 - q, q), he, practicalOf (List.all_eq_true.mp Q_ok q hq), (isPr_iff _).mp hp, ?_⟩
+  have := chain_sound cs [] (by simp) hc c hcm
+  rw [hN] at this
+  exact this
 
-set_option maxRecDepth 100000 in
-lemma qok10 : qs10.all practicalB = true := by decide +kernel
-
-def qs11 : List ℕ := [644,680,696,704,728,736,740,760,800,812]
+def chkAll : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | k + 1, n, W => chkN n (rdV W) (rdC (rdV (rdR W)) (rdR (rdR W))) &&
+      chkAll k (n + 1) (skC (rdV (rdR W)) (rdR (rdR W)))
 
-set_option maxRecDepth 100000 in
-lemma qok11 : qs11.all practicalB = true := by decide +kernel
+theorem chkAll_sound : ∀ k n W, chkAll k n W = true → ∀ m, n ≤ m → m < n + k →
+    ∃ t : ℕ × ℕ, P m t.1 t.2
+  | 0, n, W, _, m, h1, h2 => by omega
+  | k + 1, n, W, h, m, h1, h2 => by
+    simp only [chkAll, Bool.and_eq_true] at h
+    rcases Nat.eq_or_lt_of_le h1 with rfl | h1
+    · exact chkN_sound _ _ _ h.1
+    · exact chkAll_sound k (n + 1) _ h.2 m h1 (by omega)
 
-def qs12 : List ℕ := [820,832,868,896,968,1088,1144,1624]
+theorem fin (n : ℕ) : {t : ℕ × ℕ | P n t.1 t.2}.Finite := by
+  apply (Finset.finite_toSet (Finset.range (2 * n) ×ˢ Finset.range (2 * n))).subset
+  rintro ⟨x, y⟩ ⟨h, -⟩
+  dsimp only at h
+  simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_range]
+  omega
 
-set_option maxRecDepth 100000 in
-lemma qok12 : qs12.all practicalB = true := by decide +kernel
-
-def qs : List ℕ := qs0 ++ qs1 ++ qs2 ++ qs3 ++ qs4 ++ qs5 ++ qs6 ++ qs7 ++ qs8 ++ qs9 ++ qs10 ++ qs11 ++ qs12
-
-lemma qs_all : qs.all practicalB = true :=
-  (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app qok0 qok1) qok2) qok3) qok4) qok5) qok6) qok7) qok8) qok9) qok10) qok11) qok12)
-
-lemma qs_practical : ∀ q ∈ qs, Practical q :=
-  fun q hq => practicalB_sound (List.all_eq_true.mp qs_all q hq)
-
-def data0 : List Entry := [
-⟨1,⟨17,0,[],[]⟩⟩,
-⟨2,⟨97,0,[],[]⟩⟩,
-⟨2,⟨641,0,[],[]⟩⟩,
-⟨2,⟨2417,0,[],[]⟩⟩,
-⟨4,⟨2657,0,[],[]⟩⟩,
-⟨2,⟨14657,0,[],[]⟩⟩,
-⟨4,⟨14897,0,[],[]⟩⟩,
-⟨4,⟨28817,0,[],[]⟩⟩,
-⟨2,⟨83537,0,[],[]⟩⟩,
-⟨2,⟨130337,3,[2,4073],[]⟩⟩,
-⟨18,⟨105601,17,[2,3,5,11],[]⟩⟩,
-⟨2,⟨279857,3,[2,17491],[]⟩⟩,
-⟨4,⟨280097,3,[2,8753],[]⟩⟩,
-⟨18,⟨119617,15,[2,3,7,89],[]⟩⟩,
-⟨8,⟨283937,5,[2,19,467],[]⟩⟩,
-⟨16,⟨149057,3,[2,17,137],[]⟩⟩,
-⟨24,⟨346417,5,[2,3,7,1031],[]⟩⟩,
-⟨20,⟨243521,6,[2,5,761],[]⟩⟩,
-⟨2,⟨1874177,3,[2,7321],[]⟩⟩,
-⟨4,⟨1874417,3,[2,193,607],[]⟩⟩,
-⟨2,⟨2825777,3,[2],[⟨176611,7,[2,3,5,7,29],[]⟩]⟩⟩,
-⟨8,⟨1878257,3,[2,89,1319],[]⟩⟩,
-⟨18,⟨812257,7,[2,3,8461],[]⟩⟩,
-⟨20,⟨867281,3,[2,5,37,293],[]⟩⟩,
-⟨4,⟨4879937,3,[2,76249],[]⟩⟩,
-⟨6,⟨4880977,5,[2,3,61,1667],[]⟩⟩,
-⟨12,⟨3439537,5,[2,3,131,547],[]⟩⟩,
-⟨20,⟨2034161,11,[2,5,47,541],[]⟩⟩,
-⟨6,⟨7891777,5,[2,3,4567],[]⟩⟩,
-⟨2,⟨12117377,3,[2,137,691],[]⟩⟩,
-⟨2,⟨13845857,3,[2,79,5477],[]⟩⟩,
-⟨12,⟨7911217,5,[2,3,18313],[]⟩⟩,
-⟨8,⟨12121457,3,[2,283,2677],[]⟩⟩,
-⟨32,⟨2922737,3,[2,29,6299],[]⟩⟩,
-⟨12,⟨12138097,5,[2,3],[⟨252877,2,[2,3,13,1621],[]⟩]⟩⟩,
-⟨2,⟨25411697,3,[2],[⟨1588231,3,[2,3,5,7,2521],[]⟩]⟩⟩,
-⟨4,⟨25411937,3,[2,11,6563],[]⟩⟩,
-⟨24,⟨8222257,10,[2,3,7,2719],[]⟩⟩,
-⟨12,⟨20171857,7,[2,3,113,3719],[]⟩⟩,
-⟨2,⟨38950097,3,[2],[⟨2434381,2,[2,3,5,13,3121],[]⟩]⟩⟩,
-⟨4,⟨38950337,3,[2,53,11483],[]⟩⟩,
-⟨32,⟨8939057,3,[2,7,79813],[]⟩⟩,
-⟨8,⟨38954177,3,[2],[⟨608659,2,[2,3,61,1663],[]⟩]⟩⟩,
-⟨84,⟨49787761,34,[2,3,5,11,18859],[]⟩⟩,
-⟨32,⟨13165937,3,[2,7,19,23,269],[]⟩⟩,
-⟨20,⟨28558241,7,[2,5],[⟨178489,14,[2,3,37,67],[]⟩]⟩⟩,
-⟨12,⟨47479057,5,[2,3,449,2203],[]⟩⟩,
-⟨18,⟨39055057,5,[2,3],[⟨813647,5,[2,43,9461],[]⟩]⟩⟩,
-⟨2,⟨88529297,3,[2,79,70039],[]⟩⟩,
-⟨30,⟨26221681,7,[2,3,5,79,461],[]⟩⟩]
 
-set_option maxRecDepth 100000 in
-lemma walk0 : walk qs 2 data0 = true := by decide +kernel
-
-lemma rng0 : Rng 2 52 := Rng.of walk0 rfl qs_practical
-
-def data1 : List Entry := [
-⟨24,⟨39281857,5,[2,3,109,1877],[]⟩⟩,
-⟨4,⟨104060657,3,[2,7],[⟨929113,10,[2,3,38713],[]⟩]⟩⟩,
-⟨18,⟨62847217,5,[2,3],[⟨436439,11,[2,67,3257],[]⟩]⟩⟩,
-⟨12,⟨88550017,5,[2,3,89,2591],[]⟩⟩,
-⟨104,⟨116988257,3,[2,7,11,79,601],[]⟩⟩,
-⟨24,⟨63074017,7,[2,3,389,563],[]⟩⟩,
-⟨32,⟨48506897,3,[2],[⟨3031681,34,[2,3,5,1579],[]⟩]⟩⟩,
-⟨20,⟨88689281,3,[2,5],[⟨138577,5,[2,3,2887],[]⟩]⟩⟩,
-⟨18,⟨104165377,11,[2,3,7,173],[]⟩⟩,
-⟨8,⟨163051457,3,[2,29,59,1489],[]⟩⟩,
-⟨20,⟨112710881,3,[2,5,37,79,241],[]⟩⟩,
-⟨24,⟨104392177,5,[2,3,7,97,3203],[]⟩⟩,
-⟨20,⟨131239601,3,[2,5,59,67,83],[]⟩⟩,
-⟨28,⟨104675057,3,[2,907,7213],[]⟩⟩,
-⟨64,⟨36928337,5,[2,59,39119],[]⟩⟩,
-⟨2,⟨294499937,3,[2,83],[⟨110881,69,[2,3,5,7,11],[]⟩]⟩⟩,
-⟨8,⟨260148737,3,[2],[⟨508103,5,[2,7,36293],[]⟩]⟩⟩,
-⟨30,⟨131889601,11,[2,3,5,43,71],[]⟩⟩,
-⟨30,⟨141968161,14,[2,3,5,59,557],[]⟩⟩,
-⟨2,⟨373301057,3,[2,19],[⟨306991,6,[2,3,5,379],[]⟩]⟩⟩,
-⟨4,⟨373301297,3,[2,163],[⟨143137,5,[2,3,7,71],[]⟩]⟩⟩,
-⟨32,⟨164095937,3,[2,241,10639],[]⟩⟩,
-⟨16,⟨294565457,3,[2,3313,5557],[]⟩⟩,
-⟨12,⟨352296097,10,[2,3],[⟨3669751,3,[2,3,5,7,233],[]⟩]⟩⟩,
-⟨24,⟨260476417,5,[2,3,56527],[]⟩⟩,
-⟨112,⟨160177697,3,[2,7,211,3389],[]⟩⟩,
-⟨54,⟨112563457,5,[2,3,97,1511],[]⟩⟩,
-⟨78,⟨75965137,7,[2,3,13,23,67,79],[]⟩⟩,
-⟨32,⟨261193217,3,[2,61,8363],[]⟩⟩,
-⟨64,⟨105306497,3,[2,61,13487],[]⟩⟩,
-⟨12,⟨519906337,7,[2,3],[⟨5415691,2,[2,3,5,7,17,37,41],[]⟩]⟩⟩,
-⟨64,⟨120837617,3,[2],[⟨7552351,3,[2,3,5,13,1291],[]⟩]⟩⟩,
-⟨40,⟨262704641,3,[2,5,11,19,491],[]⟩⟩,
-⟨6,⟨705913057,5,[2,3,23,3947],[]⟩⟩,
-⟨8,⟨705915857,3,[2,103,179,2393],[]⟩⟩,
-⟨24,⟨493216177,5,[2,3,2671,3847],[]⟩⟩,
-⟨66,⟨160132897,13,[2,3,7,11,29,83],[]⟩⟩,
-⟨28,⟨493499057,3,[2],[⟨30843691,3,[2,3,5,23,44701],[]⟩]⟩⟩,
-⟨12,⟨777817057,5,[2,3,977,8293],[]⟩⟩,
-⟨2,⟨1026625697,3,[2],[⟨32082053,2,[2,353,22721],[]⟩]⟩⟩,
-⟨80,⟨153510881,3,[2,5,19,50497],[]⟩⟩,
-⟨4,⟨1073283377,3,[2,11,73,83537],[]⟩⟩,
-⟨8,⟨1026629777,3,[2,137],[⟨468353,3,[2,3659],[]⟩]⟩⟩,
-⟨40,⟨495444401,6,[2,5,11],[⟨112601,3,[2,5,563],[]⟩]⟩⟩,
-⟨18,⟨895850017,5,[2,3],[⟨9331771,7,[2,3,5,7,37,1201],[]⟩]⟩⟩,
-⟨54,⟨381804097,7,[2,3],[⟨1988563,2,[2,3,157,2111],[]⟩]⟩⟩,
-⟨64,⟨311277137,3,[2],[⟨19454821,10,[2,3,5,7,11,4211],[]⟩]⟩⟩,
-⟨100,⟨188529281,3,[2,5,271,1087],[]⟩⟩,
-⟨18,⟨1073388097,5,[2,3,11,15401],[]⟩⟩,
-⟨4,⟨1506138737,3,[2,53,661,2687],[]⟩⟩]
+def W0 : ℕ := 9997909653350560215782055889904493672661962572425686071566327535297580992506107990861221310313265980538258627776779739048790102311704532368152183158840387200864616198482364661815834278833450900650729986261493670990287216128426345085836692196914425206830832497706282633166257236930941994242397003547819472135047837267136137821711641702421292200977212446459090888659939517676502973510680302370302502514440358376610600010496674331542636006152247189093949469030204595981698532238223021201422846628932918573383244237818330273583727414992891350604250027670375998424528352535898248459568016090059047625109536083761570364355218314159173707615435038528263515277593293365387000768676675265710487608415377406384164972739062955307451984466497790592848959154851294668648367644901736894530224723510869955485212040538062164212959145263425189574807630994119034874484859637364262478902796455209575107192318513299001403141915838963467229724130336865588849536213774210469745472995171281403761970037617535327813741410077840553983204737613258239894753962661160847101374016781802086810208126817565812983492846431836472893052515542420852435207475500421030194649316273675822041943637049495510680302989265394531769326228840159834950785585818311862475900706314645122075246963725716663568106093275984600768429814505286120266455175278990337353672252895379095256447549912152471723606958363490858682153131025395000529317437110540537773666879753065882092071481540511591601560769186162070631507530231938671942636776321248751438717814024848216010839221140208195828913310720186748195429808654910503573980076162099439730129132569398346531608586660441602857333602338733566968483433565919303120418475836236489625285340720023265617036723895559684099769806050388891114237394510959195098734553377253895556938830574822079249780447647049360773367673080311341793646385306407105962431564767075993595046167941975675011147141762330129378242880442769058076204620910937771738265077990078621820107527635485417703550981368598103651072681623573473785424952833915697643933273241174968086890068185544231539638661020665355620313774476832126325856193065273328162415835586782326685803928350064105110599864493689737797061750547878622897878385798500206306334104888619383773295515544622790451381638436016690527824041850086453929645580390354399098507590892250960900516921206321308062726797033165299424963605475489707874305270675745641590622891060681832208639184221675118351812707791795185345626165658786605962425173989811951112762199961025131630203849954720302341904021508926342636999704352711377213421948825018803231249617383864842024343179933818795635996842297434653145675885654129996037438644142853128991838204354908991228053131274828214077633462058628860018894928842638065944100222730845401556193482829213455647751848089113069307310505357711236003682340580892197536634366957741356719017094719432458482942867638675995969292177659112525676333507722577884656071720705231390728098227450100937926518498546515716432339231429393788793201432531511411501058037093827659485866191293280421130524752453617128822259234086063823081831536928240229655402690312871415868939832109464326814790479884582569780414038864722368260835868524559298485689753300233549987848738663978002374050504575850301252101365476626016558232265601543196294734394680977372560207419325189633292068496601078719167599804166793121988974880559587070518546233551667239120654601385046420448685790783275269167875093821284682212216359012205648172178428505963889269970690291901229782693319228032526522873110721
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk1 : walk qs 52 data1 = true := by decide +kernel
-
-lemma rng1 : Rng 52 102 := Rng.of walk1 rfl qs_practical
-
-def data2 : List Entry := [
-⟨24,⟨1026957457,5,[2,3,7],[⟨1018807,6,[2,3,277,613],[]⟩]⟩⟩,
-⟨162,⟨692166337,5,[2,3],[⟨3605033,3,[2,73,6173],[]⟩]⟩⟩,
-⟨28,⟨1027240337,3,[2],[⟨64202521,13,[2,3,5,19,29,971],[]⟩]⟩⟩,
-⟨36,⟨897424657,5,[2,3],[⟨18696347,2,[2,1117,8369],[]⟩]⟩⟩,
-⟨18,⟨1387592977,15,[2,3,7,11,53633],[]⟩⟩,
-⟨16,⟨1506204017,3,[2],[⟨94137751,3,[2,3,5,7,43,139],[]⟩]⟩⟩,
-⟨16,⟨1568304737,3,[2],[⟨49009523,2,[2],[⟨24504761,3,[2,5,7,87517],[]⟩]⟩]⟩⟩,
-⟨6,⟨1982120737,5,[2,3,19],[⟨1086689,3,[2,29,1171],[]⟩]⟩⟩,
-⟨8,⟨1982123537,3,[2],[⟨123882721,11,[2,3,5,13,19853],[]⟩]⟩⟩,
-⟨28,⟨1388102657,3,[2,37,36637],[]⟩⟩,
-⟨42,⟨1076394817,5,[2,3,7,239,1117],[]⟩⟩,
-⟨2,⟨2472973457,3,[2],[⟨154560841,11,[2,3,5,7,37,4973],[]⟩]⟩⟩,
-⟨16,⟨1982184977,3,[2],[⟨123886561,11,[2,3,5,7,36871],[]⟩]⟩⟩,
-⟨2,⟨2655237857,3,[2],[⟨82976183,5,[2,103],[⟨402797,2,[2],[⟨100699,2,[2,3,13,1291],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨2750058497,3,[2],[⟨671401,21,[2,3,5,373],[]⟩]⟩⟩,
-⟨6,⟨2655239137,5,[2,3,11,433,5807],[]⟩⟩,
-⟨8,⟨2655241937,3,[2,137],[⟨1211333,2,[2],[⟨302833,5,[2,3,701],[]⟩]⟩]⟩⟩,
-⟨64,⟨912522257,3,[2,2803,20347],[]⟩⟩,
-⟨42,⟨1509250177,5,[2,3,7,26737],[]⟩⟩,
-⟨12,⟨2750079217,5,[2,3,491],[⟨116687,5,[2,41,1423],[]⟩]⟩⟩,
-⟨2,⟨3373402577,3,[2,19],[⟨11096719,3,[2,3,23,191,421],[]⟩]⟩⟩,
-⟨88,⟨667542737,3,[2,7],[⟨5960203,3,[2,3],[⟨993367,11,[2,3,11,29,173],[]⟩]⟩]⟩⟩,
-⟨24,⟨2473305217,5,[2,3,103,62533],[]⟩⟩,
-⟨8,⟨3373406657,3,[2,59],[⟨893381,2,[2,5,19,2351],[]⟩]⟩⟩,
-⟨12,⟨3262829377,5,[2,3],[⟨16993903,3,[2,3,179,15823],[]⟩]⟩⟩,
-⟨20,⟨2947455521,3,[2,5,23,37,21647],[]⟩⟩,
-⟨4,⟨3969126257,3,[2],[⟨248070391,3,[2,3,5],[⟨8269013,2,[2],[⟨2067253,2,[2,3,11,15661],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨3373468097,3,[2],[⟨52710439,3,[2,3,11,17,109,431],[]⟩]⟩⟩,
-⟨66,⟨1406462737,15,[2,3,7],[⟨4185901,13,[2,3,5,4651],[]⟩]⟩⟩,
-⟨20,⟨3373562561,6,[2,5,67],[⟨157349,2,[2,139,283],[]⟩]⟩⟩,
-⟨6,⟨4362471697,10,[2,3,11],[⟨8262257,3,[2],[⟨516391,3,[2,3,5,7,2459],[]⟩]⟩]⟩⟩,
-⟨32,⟨2948344097,3,[2],[⟨92135753,3,[2,883,13043],[]⟩]⟩⟩,
-⟨40,⟨2657797841,3,[2,5],[⟨33222473,3,[2],[⟨4152809,3,[2,11,41,1151],[]⟩]⟩]⟩⟩,
-⟨18,⟨3969230977,10,[2,3],[⟨3445513,5,[2,3,7,20509],[]⟩]⟩⟩,
-⟨20,⟨3969286001,3,[2,5,37,53639],[]⟩⟩,
-⟨4,⟨5236114577,3,[2,7,11,271,15683],[]⟩⟩,
-⟨4,⟨5393580737,3,[2],[⟨84274699,2,[2,3,107,149,881],[]⟩]⟩⟩,
-⟨36,⟨3375082177,10,[2,3,19,29,61,523],[]⟩⟩,
-⟨40,⟨3265368641,3,[2,5,607,16811],[]⟩⟩,
-⟨12,⟨5236135057,5,[2,3],[⟨12120683,5,[2,7,37,23399],[]⟩]⟩⟩,
-⟨20,⟨4784510561,3,[2,5,181],[⟨165211,3,[2,3,5,5507],[]⟩]⟩⟩,
-⟨2,⟨6414247937,3,[2,137,22861],[]⟩⟩,
-⟨16,⟨5393646017,3,[2,11,907,8447],[]⟩⟩,
-⟨32,⟨4363518977,3,[2],[⟨4261249,13,[2,3,137],[]⟩]⟩⟩,
-⟨8,⟨6414252017,3,[2,29],[⟨13823819,2,[2,59,193,607],[]⟩]⟩⟩,
-⟨36,⟨4364150017,5,[2,3,1151,4937],[]⟩⟩,
-⟨54,⟨3381905617,5,[2,3],[⟨70456367,5,[2,31],[⟨1136393,3,[2],[⟨142049,3,[2,23,193],[]⟩]⟩]⟩]⟩⟩,
-⟨256,⟨4297793057,3,[2],[⟨134306033,3,[2,7,137,8753],[]⟩]⟩⟩,
-⟨6,⟨7370052097,5,[2,3,11,31,14071],[]⟩⟩,
-⟨18,⟨6414352897,5,[2,3,7],[⟨596573,2,[2],[⟨149143,3,[2,3,7,53,67],[]⟩]⟩]⟩⟩]
+theorem ok0 : chkAll 100 2 W0 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk2 : walk qs 102 data2 = true := by decide +kernel
-
-lemma rng2 : Rng 102 152 := Rng.of walk2 rfl qs_practical
-
-def data3 : List Entry := [
-⟨64,⟨3279585857,3,[2],[⟨51243529,11,[2,3,7],[⟨305021,2,[2,5,101,151],[]⟩]⟩]⟩⟩,
-⟨12,⟨7370071537,10,[2,3,113,179,7591],[]⟩⟩,
-⟨24,⟨6414579697,5,[2,3,7,43,113,3929],[]⟩⟩,
-⟨32,⟨5888388017,3,[2,7],[⟨1072957,5,[2,3,89413],[]⟩]⟩⟩,
-⟨28,⟨6414862577,3,[2],[⟨400928911,3,[2,3,5],[⟨13364297,3,[2,11,19,7993],[]⟩]⟩]⟩⟩,
-⟨6,⟨8882875297,10,[2,3,787,39191],[]⟩⟩,
-⟨2,⟨9597924977,3,[2,1669],[⟨359419,2,[2,3,37,1619],[]⟩]⟩⟩,
-⟨24,⟨7370382577,5,[2,3],[⟨153549637,5,[2,3,659,19417],[]⟩]⟩⟩,
-⟨2,⟨10098039137,5,[2,19],[⟨16608617,3,[2],[⟨2076077,2,[2,41,12659],[]⟩]⟩]⟩⟩,
-⟨4,⟨10098039377,3,[2],[⟨631127461,2,[2,3,5],[⟨10518791,19,[2,5],[⟨1051879,11,[2,3,19,9227],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨10098040417,5,[2,3,479],[⟨219599,7,[2,59,1861],[]⟩]⟩⟩,
-⟨18,⟨8882978977,5,[2,3],[⟨30843677,2,[2,307,25117],[]⟩]⟩⟩,
-⟨20,⟨8883034001,3,[2,5,37],[⟨120041,3,[2,5,3001],[]⟩]⟩⟩,
-⟨60,⟨5249074321,11,[2,3,5,7],[⟨347161,7,[2,3,5,11,263],[]⟩]⟩⟩,
-⟨54,⟨5895842497,5,[2,3,1451,21163],[]⟩⟩,
-⟨140,⟨1771648001,3,[2,5,13841],[]⟩⟩,
-⟨28,⟨8883488657,5,[2,7,37,223,9613],[]⟩⟩,
-⟨6,⟨12003614017,5,[2,3],[⟨62518823,5,[2,1663,18797],[]⟩]⟩⟩,
-⟨128,⟨2250554897,3,[2,37,137,27749],[]⟩⟩,
-⟨4,⟨12897918017,3,[2],[⟨201529969,29,[2,3,17,491,503],[]⟩]⟩⟩,
-⟨12,⟨12003633457,5,[2,3,101,193,12829],[]⟩⟩,
-⟨272,⟨5502030497,3,[2,109,373,4229],[]⟩⟩,
-⟨30,⟨10098849121,34,[2,3,5,1223,17203],[]⟩⟩,
-⟨32,⟨10099087697,3,[2],[⟨631192981,6,[2,3,5,11],[⟨956353,7,[2,3,17,293],[]⟩]⟩]⟩⟩,
-⟨4,⟨14498327537,5,[2,7,11,131,89833],[]⟩⟩,
-⟨96,⟨4447405057,10,[2,3,167,8669],[]⟩⟩,
-⟨18,⟨12898022737,11,[2,3,1289],[⟨208463,5,[2],[⟨104231,7,[2,5,7,1489],[]⟩]⟩]⟩⟩,
-⟨40,⟨10100599121,11,[2,5,19],[⟨6645131,10,[2,5,17,39089],[]⟩]⟩⟩,
-⟨48,⟨9360260257,5,[2,3],[⟨97502711,11,[2,5],[⟨9750271,3,[2,3,5],[⟨325009,7,[2,3,37,61],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨16610312177,3,[2],[⟨1038144511,15,[2,3,5,13,179,4957],[]⟩]⟩⟩,
-⟨280,⟨6194018321,6,[2,5,7],[⟨11060747,2,[2,23,83,2897],[]⟩]⟩⟩,
-⟨54,⟨9363454897,5,[2,3,569],[⟨342833,3,[2,7,3061],[]⟩]⟩⟩,
-⟨90,⟨5952949441,11,[2,3,5],[⟨6200989,2,[2,3,17,113,269],[]⟩]⟩⟩,
-⟨2,⟨18141126737,3,[2,19,83],[⟨718973,2,[2],[⟨179743,3,[2,3,29,1033],[]⟩]⟩]⟩⟩,
-⟨12,⟨16610332897,10,[2,3,1103,52289],[]⟩⟩,
-⟨20,⟨15527562881,3,[2,5,271,89527],[]⟩⟩,
-⟨8,⟨18141130817,3,[2],[⟨283455169,11,[2,3],[⟨1476329,3,[2,7,41,643],[]⟩]⟩]⟩⟩,
-⟨66,⟨9373926577,5,[2,3,7,163,499],[]⟩⟩,
-⟨96,⟨6499182577,5,[2,3,29],[⟨4668953,3,[2],[⟨583619,6,[2,7,41687],[]⟩]⟩]⟩⟩,
-⟨2,⟨20632736897,3,[2,113],[⟨1426489,29,[2,3,7,1213],[]⟩]⟩⟩,
-⟨36,⟨14500006897,5,[2,3,1361],[⟨221957,2,[2,7,7927],[]⟩]⟩⟩,
-⟨2,⟨21517662737,3,[2],[⟨1344853921,13,[2,3,5,191,14669],[]⟩]⟩⟩,
-⟨8,⟨20632740977,3,[2,37,433,80491],[]⟩⟩,
-⟨40,⟨14838043601,3,[2,5,5569,6661],[]⟩⟩,
-⟨2,⟨22898045057,3,[2,47],[⟨3806191,17,[2,3,5,37,127],[]⟩]⟩⟩,
-⟨40,⟨15529962881,3,[2,5,107,241,941],[]⟩⟩,
-⟨78,⟨10135054177,5,[2,3,13,19],[⟨427423,3,[2,3,71237],[]⟩]⟩⟩,
-⟨18,⟨20632841857,7,[2,3,11,59,9199],[]⟩⟩,
-⟨20,⟨20632896881,3,[2,5,241],[⟨1070171,2,[2,5,103,1039],[]⟩]⟩⟩,
-⟨42,⟨16613423857,5,[2,3,263,449,977],[]⟩⟩]
+def W1 : ℕ := 11339561661370767021255626021065824107856338749611633610131002969243749332766231318832860017109435818306378432924197445383003392377739810733420455662926836850418019587325520989977407822293964083056455022462918394222510327689760190941204722808789942310353684639708725506647462104886164455155829814323478087334574294328337404557110354511587951772870929614931688400717049877617969680128304724195132668338574686766143738989169872763822280495171485291742751586749221575154672202570155731786805369060012076102275905988330808149510203873360595606059708308560459198960403423615793891064037005059710545997807655674303303221360931284393510429215699554575701451928648405454226085749104474999990815157610497174819736465708285581067637301887562717933991830963909421035470376534905486497406323600168219843376761592372292060651315088708597462902607317542500963910110057453535945013504715239947366943926077681936024887309192816500814409729691532398721503131393663927613209191395202556127328921468173665249150442475599303803622352900998163632157558102866483225751262899603126418072163144770938302326399662560504666849315490274622347221117637450254486745342269628126522728201170902077740642996901150404804971797692020762924563760388800631451641337856032115721683666550121891047910265499711029756464797030229912485098170470333589273646771235858219229257204215278030646713853982477462142501746045067672917327092490190330031923161758921267497375654301851379887458687529835555196277502561190790291571844935384922613100940490906414170640383355842043600358646882024046306332196223270063020868464308231035566211995532967542854884348103521533338504049315799238451383421421833914361180398088815562736488121899355727119786022034880959374270400044448741398106344246469562986373155831719353562789164367832022602354855039662815406206022979092224212076215171077361957833472406324395483625623347852666975728631574804430392449858218232430886189631861581796245923835743034512843071599670361336850916620366168865727291787698691070161127196801247516604851296311273331135504118706132388121592321717347093337482794976934251260899040437203953767013795558959193495354755640156503198905336211317208384505021217990341235246812563522858721147603815038138911690127044762295775290365359294003762990096324712358847389624930346366494519493379317501853344736971447523293291304954316759355561976097586339270608680407793809161422022312019779449279703161067708642289706577553659199609745653575929603476371234114843930996685328989203372749729008786517637866546149346817019859403337596983828103341134133211057837692760828698995290087504462005477031602128054023870559352004334176718468612356232670714936369546242084520064773102290365455372839053533509970179116148507998196279450137886439317111548261787840025314356750896187934946989354042840746829747802792377061615802396086577876857986079557208359055255820363949736218631949593954674931878216706282420905289954103723603472616015323954305656715643128168194616430155206003358563692868644943913874735191060652449035599233985320889184148764505736994506354893886432270100979729712807562316456576007948350829008572629108319251941018129897548897770146257134094328750045376146336488634529634314755192354718342815415892857602053685594075719474489000497519507225600222552674626013623084053517977419213404064602047034548033011483591193942934121194210642489897612516804617554913995408556428901976537937781410857344295486436416022923990089822986485373834774387331730355927456519544703813242729301704539764691228782655314609360243930741496273118950560438737004066962967114213174103052118237561532518700446410056640070004830447971392392604193500302532236516495090589272932447250432260281667667750664325581432657952148474812785661999351141036381466986059084270970779409171120539196286624543559379870486888103669539774165349293550364406899289862360825231461737618172225401737270846454774269086669520225910015207793178532854245008934705159575887180318457623914661612859593770311413912023822544643160555781152149656928901940897109069938819696386245131344260431565338392178704780393512881752982899775628576589999546783002311206375933535539198067675402818371569776106499646927230713834447713033098839254000212389698070248976388130050401781537170778620651756796428629613928123029990102251409922275678120740116808067568380950097499592628291654003520210040247134153480558017116424234464668473140708039016376933609595774153982815849561384626747902581004447224436998
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk3 : walk qs 152 data3 = true := by decide +kernel
-
-lemma rng3 : Rng 152 202 := Rng.of walk3 rfl qs_practical
-
-def data4 : List Entry := [
-⟨36,⟨18142806337,5,[2,3,19],[⟨4973357,2,[2,113,11003],[]⟩]⟩⟩,
-⟨4,⟨25856961857,3,[2,11],[⟨36728639,17,[2,653,28123],[]⟩]⟩⟩,
-⟨126,⟨6486886897,5,[2,3,7,31],[⟨622781,2,[2,5,31139],[]⟩]⟩⟩,
-⟨20,⟨22898205041,3,[2,5],[⟨286227563,2,[2,853],[⟨167777,5,[2,7,107],[]⟩]⟩]⟩⟩,
-⟨32,⟨20633785457,3,[2,109],[⟨11831299,2,[2,3,71,27773],[]⟩]⟩⟩,
-⟨54,⟨16618815217,5,[2,3,37,431,7237],[]⟩⟩,
-⟨6,⟨27982934257,10,[2,3],[⟨582977797,5,[2,3,2633,18451],[]⟩]⟩⟩,
-⟨28,⟨22898659697,3,[2,11],[⟨130106021,2,[2,5,11],[⟨591391,3,[2,3,5,6571],[]⟩]⟩]⟩⟩,
-⟨18,⟨25857066577,5,[2,3,11,1091,44887],[]⟩⟩,
-⟨84,⟨12947704897,10,[2,3,7,653,14753],[]⟩⟩,
-⟨140,⟨6798407921,3,[2,5],[⟨84980099,2,[2,7],[⟨6070007,5,[2,19],[⟨159737,3,[2,41,487],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨31414372337,3,[2,3539],[⟨554789,2,[2,13,47,227],[]⟩]⟩⟩,
-⟨234,⟨4385707537,5,[2,3,7,2423,5387],[]⟩⟩,
-⟨32,⟨24841645457,3,[2,19,29,47,167,359],[]⟩⟩,
-⟨42,⟨22901156737,5,[2,3,137],[⟨435317,2,[2,7,2221],[]⟩]⟩⟩,
-⟨12,⟨31414392817,5,[2,3],[⟨654466517,2,[2,11,163,91253],[]⟩]⟩⟩,
-⟨104,⟨12120598577,3,[2,71,271,39371],[]⟩⟩,
-⟨6,⟨34507150417,5,[2,3],[⟨79877663,5,[2,17],[⟨2349343,3,[2,3,47,2777],[]⟩]⟩]⟩⟩,
-⟨30,⟨27983742961,13,[2,3,5,43,443,6121],[]⟩⟩,
-⟨2,⟨37141383857,3,[2,2089],[⟨1111219,3,[2,3,167,1109],[]⟩]⟩⟩,
-⟨24,⟨30821996497,5,[2,3,131],[⟨4901717,2,[2,61,20089],[]⟩]⟩⟩,
-⟨66,⟨20651711617,5,[2,3,37],[⟨161503,3,[2,3,11,2447],[]⟩]⟩⟩,
-⟨220,⟨4997797841,3,[2,5,7],[⟨8924639,11,[2],[⟨4462319,7,[2,7],[⟨318737,3,[2,11,1811],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨38513671297,7,[2,3,163],[⟨615313,5,[2,3,4273],[]⟩]⟩⟩,
-⟨2,⟨40642963217,3,[2,2897],[⟨876833,3,[2,11,47,53],[]⟩]⟩⟩,
-⟨20,⟨35152285121,3,[2,5,37,47,181,349],[]⟩⟩,
-⟨12,⟨38513690737,5,[2,3,5171],[⟨155167,3,[2,3,11,2351],[]⟩]⟩⟩,
-⟨48,⟨27988241377,5,[2,3,31,113,83227],[]⟩⟩,
-⟨16,⟨38513735537,3,[2,983],[⟨2448737,3,[2,59,1297],[]⟩]⟩⟩,
-⟨18,⟨38513774977,5,[2,3],[⟨100296289,13,[2,3,19,18329],[]⟩]⟩⟩,
-⟨2,⟨45165175457,3,[2,443,859,3709],[]⟩⟩,
-⟨64,⟨25873738817,3,[2,31,373,34963],[]⟩⟩,
-⟨78,⟨22935060097,5,[2,3,13,739,6217],[]⟩⟩,
-⟨6,⟨45954069457,5,[2,3,641],[⟨1493567,5,[2,47,15889],[]⟩]⟩⟩,
-⟨88,⟨21577632257,3,[2,163],[⟨258551,13,[2,5,5171],[]⟩]⟩⟩,
-⟨6,⟨47562813217,5,[2,3],[⟨165148657,5,[2,3,31,41,2707],[]⟩]⟩⟩,
-⟨8,⟨47562816017,3,[2,29,59],[⟨1737391,3,[2,3,5,29,1997],[]⟩]⟩⟩,
-⟨128,⟨15103919057,3,[2,1031],[⟨915611,2,[2,5,19,61,79],[]⟩]⟩⟩,
-⟨112,⟨18298478657,3,[2,19,101],[⟨148991,13,[2,5,47,317],[]⟩]⟩⟩,
-⟨20,⟨45165335441,3,[2,5,29,59,181,1823],[]⟩⟩,
-⟨40,⟨38516230001,6,[2,5,19],[⟨202717,6,[2,3,1877],[]⟩]⟩⟩,
-⟨96,⟨22982979697,5,[2,3,47],[⟨10187491,10,[2,3,5],[⟨339583,5,[2,3,56597],[]⟩]⟩]⟩⟩,
-⟨8,⟨52643176577,3,[2,19],[⟨21646043,2,[2,11],[⟨983911,3,[2,3,5,32797],[]⟩]⟩]⟩⟩,
-⟨2,⟨56249134577,3,[2,113],[⟨31111247,5,[2,19],[⟨818717,2,[2],[⟨204679,3,[2,3,83,137],[]⟩]⟩]⟩]⟩⟩,
-⟨24,⟨47563143697,5,[2,3,8093,40813],[]⟩⟩,
-⟨6,⟨56249135857,5,[2,3,59,83,8863],[]⟩⟩,
-⟨8,⟨56249138657,3,[2,433,769,5279],[]⟩⟩,
-⟨40,⟨43620464801,3,[2,5,11],[⟨4956871,3,[2,3,5],[⟨165229,10,[2,3,7,281],[]⟩]⟩]⟩⟩,
-⟨60,⟨37154343841,7,[2,3,5,593],[⟨130531,10,[2,3,5,19,229],[]⟩]⟩⟩,
-⟨40,⟨45167735441,3,[2,5],[⟨564596693,2,[2,11],[⟨12831743,5,[2,7,11,97,859],[]⟩]⟩]⟩⟩]
+theorem ok1 : chkAll 100 102 W1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk4 : walk qs 202 data4 = true := by decide +kernel
-
-lemma rng4 : Rng 202 252 := Rng.of walk4 rfl qs_practical
-
-def data5 : List Entry := [
-⟨12,⟨58120069297,7,[2,3,1823],[⟨664199,7,[2],[⟨332099,2,[2,13,53,241],[]⟩]⟩]⟩⟩,
-⟨2,⟨64013554097,3,[2,32537],[⟨122963,5,[2,7,8783],[]⟩]⟩⟩,
-⟨4,⟨64013554337,3,[2,53],[⟨37743841,13,[2,3,5,8737],[]⟩]⟩⟩,
-⟨6,⟨64013555377,5,[2,3],[⟨444538579,2,[2,3,11],[⟨6735433,5,[2,3,11,31,823],[]⟩]⟩]⟩⟩,
-⟨24,⟨56249466337,5,[2,3,7],[⟨3100169,3,[2,181,2141],[]⟩]⟩⟩,
-⟨4,⟨67122964817,3,[2,97,2647,16339],[]⟩⟩,
-⟨6,⟨67122965857,15,[2,3,83],[⟨8424067,3,[2,3,7],[⟨200573,2,[2,41,1223],[]⟩]⟩]⟩⟩,
-⟨54,⟨45962571217,5,[2,3,3803],[⟨251789,2,[2,19,3313],[]⟩]⟩⟩,
-⟨56,⟨45963902657,3,[2,7],[⟨102597997,2,[2,3,73,173,677],[]⟩]⟩⟩,
-⟨78,⟨38550685057,7,[2,3,13,19],[⟨406447,3,[2,3,67741],[]⟩]⟩⟩,
-⟨2,⟨73680216497,3,[2],[⟨4605013531,2,[2,3,5,13,29],[⟨135721,7,[2,3,5,13,29],[]⟩]⟩]⟩⟩,
-⟨128,⟨25109032337,3,[2,33311,47111],[]⟩⟩,
-⟨18,⟨67123069537,7,[2,3],[⟨699198641,6,[2,5,7,83,307],[]⟩]⟩⟩,
-⟨8,⟨73680220577,3,[2,157,179,81931],[]⟩⟩,
-⟨88,⟨38573639537,3,[2],[⟨2410852471,3,[2,3,5,13,89,69457],[]⟩]⟩⟩,
-⟨24,⟨67123296337,10,[2,3,113,733,16883],[]⟩⟩,
-⟨168,⟨18937720897,5,[2,3,83],[⟨1188361,14,[2,3,5,3301],[]⟩]⟩⟩,
-⟨16,⟨73680282017,3,[2,11,13381,15643],[]⟩⟩,
-⟨18,⟨73680321457,11,[2,3,7,73,163,6143],[]⟩⟩,
-⟨132,⟨28286528737,5,[2,3],[⟨294651341,2,[2,5,101,199,733],[]⟩]⟩⟩,
-⟨80,⟨45995028161,3,[2,5,53,563,4817],[]⟩⟩,
-⟨4,⟨85662168017,3,[2],[⟨5353885501,6,[2,3,5],[⟨3569257,10,[2,3,89,557],[]⟩]⟩]⟩⟩,
-⟨56,⟨58129883057,3,[2,7],[⟨74145259,3,[2,3,11,19,19709],[]⟩]⟩⟩,
-⟨256,⟨11665018097,3,[2],[⟨729063631,6,[2,3,5,19],[⟨426353,3,[2,26647],[]⟩]⟩]⟩⟩,
-⟨72,⟨52670046337,7,[2,3,1451,94529],[]⟩⟩,
-⟨12,⟨85662188497,5,[2,3,211],[⟨939773,2,[2,103,2281],[]⟩]⟩⟩,
-⟨8,⟨89526029777,3,[2,19,6043,48733],[]⟩⟩,
-⟨66,⟨58139023297,5,[2,3,607],[⟨498859,10,[2,3,29,47,61],[]⟩]⟩⟩,
-⟨18,⟨85662272737,5,[2,3,8443,11743],[]⟩⟩,
-⟨4,⟨96254442257,3,[2,7,53],[⟨16215371,2,[2,5],[⟨1621537,20,[2,3,7,19,127],[]⟩]⟩]⟩⟩,
-⟨6,⟨96254443297,15,[2,3,11],[⟨30383347,2,[2,3,7],[⟨723413,2,[2,223,811],[]⟩]⟩]⟩⟩,
-⟨104,⟨45282161297,3,[2,419,1117,6047],[]⟩⟩,
-⟨20,⟨89526185681,6,[2,5,37,307,98519],[]⟩⟩,
-⟨12,⟨96254462737,5,[2,3],[⟨668433769,21,[2,3],[⟨27851407,3,[2,3,11,17,103,241],[]⟩]⟩]⟩⟩,
-⟨2,⟨104821185137,3,[2,23,5869,48533],[]⟩⟩,
-⟨16,⟨96254507537,3,[2,11],[⟨546900611,2,[2,5,263],[⟨207947,2,[2,173,601],[]⟩]⟩]⟩⟩,
-⟨4,⟨106302733937,3,[2,7,25261,37573],[]⟩⟩,
-⟨54,⟨74826616897,5,[2,3,59,373,5903],[]⟩⟩,
-⟨112,⟨47720163857,3,[2,653],[⟨4567397,2,[2],[⟨1141849,13,[2,3,15859],[]⟩]⟩]⟩⟩,
-⟨24,⟨96254773777,5,[2,3,7,2081,45887],[]⟩⟩,
-⟨6,⟨110841720337,5,[2,3,23,397,84299],[]⟩⟩,
-⟨64,⟨73696993697,3,[2],[⟨2303031053,2,[2,7],[⟨82251109,2,[2,3,659,3467],[]⟩]⟩]⟩⟩,
-⟨30,⟨96255252001,11,[2,3,5,151,17707],[]⟩⟩,
-⟨12,⟨110841739777,5,[2,3,113],[⟨212869,2,[2,3,73],[]⟩]⟩⟩,
-⟨160,⟨35162509121,6,[2,5,5573,19717],[]⟩⟩,
-⟨84,⟨67172751697,5,[2,3,19,743,99131],[]⟩⟩,
-⟨2,⟨123657019217,3,[2],[⟨7728563701,7,[2,3,5,11,13,37,541],[]⟩]⟩⟩,
-⟨20,⟨110841879041,3,[2,5,29,79,18899],[]⟩⟩,
-⟨12,⟨118727816497,5,[2,3],[⟨2473496177,3,[2,23,37,59,3079],[]⟩]⟩⟩,
-⟨8,⟨123657023297,3,[2,19,599],[⟨169769,3,[2,21221],[]⟩]⟩⟩]
+def W2 : ℕ := 18957883559879658491601624840063504711479931470317630084564360626707589718156732635973214335177893218374191058668089948858773255124158170236913657693251254307128828530564655247584916335247162322204683310896100915016637689145331207487801215601570411624284253638741377185346746035720369822187668670756122238822670133260298887198890604630730314255404494419395962561984091074940332914164396358217130362159592722720941095629242943762716809371415658206688401122332635394192940725507867274984650717488012761155739732235252575709165713870877697394222342232416562090054454857122694607419068452650400886567187426701638743104880400165498949743326742297593997983741258653440360629356443782999493565700450517382958201129183409197912076832715296229084653001695196112020694000249551740297161114316045274534651340139664214863383332577321291132762168021576631933291590764953443134342987844269805672861780564982067611956750413350787252780409536811692983586667999577240680762472613816862641122121454672503154003223648867399898355800615166821900140294498633642907435089629479256125888841421741952737196044241622934300995470124523495860628780879543494686032767024604610013604162531713065118423971471047360674010659427472563933230396894682630570802925202720432402485278292983599983282218257930111674475697201944065763873004816636753255237269128062652846328234762696149898107563419778896422138742669119674298797052004550825141267766114721272168053207011237943985124612629277371244694648768963374240371503322569782654990827748176025424277556810229511491657931072389968895073405039504185557813827351379252694406470636696078077901614858030355340484487613169822457468621259140357716067145880407949150487584292830187438158794314014249240357124674847006879339568647758006375975486770462916135574577726408910387085476988001701057629742070591299344570453296229963555042239265982336978194096327411163597012500964606998572978090679507535374074523879351085659627878138321074133201702128267312853237593569224933553185418995867063952816247693696521012523324743167600819721106770664954852874286663327419636452230880068250331527392454350158899559443352108461832039179641238683939449443934133149196929586292472598630263195842795967348417396849601794623692149952694174058074418667204496522444058665098076332486793743501133226823895149971444743693005515940132785923509854654761392686675869885599707930593711649561771491832619025890604070589812166541537634556627568043496101080460159065080379993787892350663837383011441356626648776969063349067714520804943439805331025957594999217128090427603867330308382278447929812098810694246444345978418478938442696062093716559896191901252884912146392212641718653333639697582419141644624982919087577853609986477377374778927554006351605153675059016139155182518667927681043781275595552022053672890363128664227865758813364769984688863796303554965532039212996937070167353497520266512711668270645044442396004043953813685123647626137004936370959117298033752119919213291115743462297319366309281319486613208427102246281059734011062927128852399397603272698136009107099800352715818372082823748935590693911775412810573161388835450590529865984314726282867392754595014598389073463522746957182831838663851038457676539510766941286524884347101710697873456603414564165713465349531338390083165176316869749935658128223383302233818059083152731529464628419170811767289800584737376390904043425449596009035146642858349012354199913450954896384589286592864056202180134168868525609552667548794363663618685988710990728394708709016733762597165171663629365630466750757511158346649785645808410867492750470999451984091045999038031588414416404953741640584478325955531861285177776093132933714613209622166780581989700581009827250051291359019127815936148315054722565325656751899375145447571845851830192466123146745031030830116416768994669544208788927446025364393881108322488666636594787987947645875305244948281797060088730635629922424864482861299889363208549334398020214030417463219769079863703602616693319631442619305579738894390828462121127854723027158816352252428555079778436844717097977529598600705666067851102424106901215880079883207122474321708451740149036629378706395642062199069298143301107485616520636878899253403459880811819535199087580402826676640387662616509423181155017542999950346520605928686455397827650248072213493871274982368821368178120342622426505640747939979725994265423818438657102819668178022957098553080010453134124113507738321694891290756520179118221146396847085257822645768854510634380266162498606540155654645199931620666764279946743577887205880759862537397737307490071290809953399730369042101459225728909459276701030984483126029460056818355056590354568051458986141004396794015015812200951828494407107943633896232737544549528410239380000342008586374518803745183755271774505535846873262997678086151
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk5 : walk qs 252 data5 = true := by decide +kernel
-
-lemma rng5 : Rng 252 302 := Rng.of walk5 rfl qs_practical
-
-def data6 : List Entry := [
-⟨352,⟨19321327217,3,[2,1831],[⟨659521,17,[2,3,5,229],[]⟩]⟩⟩,
-⟨4,⟨130466162657,3,[2],[⟨4077067583,5,[2,7],[⟨291219113,3,[2,17,83,25799],[]⟩]⟩]⟩⟩,
-⟨6,⟨130466163697,10,[2,3,11,1439],[⟨171713,3,[2,2683],[]⟩]⟩⟩,
-⟨8,⟨130466166497,3,[2,31,37,1723,2063],[]⟩⟩,
-⟨4,⟨135754665857,3,[2,977],[⟨1085551,11,[2,3,5,7237],[]⟩]⟩⟩,
-⟨126,⟨56501181937,5,[2,3,1217,11941],[]⟩⟩,
-⟨8,⟨135754669697,3,[2],[⟨1060583357,2,[2,7,157],[⟨241261,2,[2,3,5,4021],[]⟩]⟩]⟩⟩,
-⟨96,⟨73765151137,7,[2,3],[⟨256128997,13,[2,3,61],[⟨349903,3,[2,3,7,2777],[]⟩]⟩]⟩⟩,
-⟨2,⟨144924114737,3,[2,293,4159,7433],[]⟩⟩,
-⟨2,⟨146812351937,3,[2],[⟨2293942999,3,[2,3,19,3361,5987],[]⟩]⟩⟩,
-⟨16,⟨135754731137,3,[2],[⟨1060583837,2,[2,13,37,42403],[]⟩]⟩⟩,
-⟨18,⟨135754770577,15,[2,3],[⟨2828224387,3,[2,3,13],[⟨12086429,2,[2,263,11489],[]⟩]⟩]⟩⟩,
-⟨128,⟨62269933457,3,[2,1091],[⟨3567251,10,[2,5,19,751],[]⟩]⟩⟩,
-⟨36,⟨123658698817,10,[2,3],[⟨71561747,2,[2],[⟨35780873,3,[2],[⟨4472609,3,[2,7,41,487],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨141202446337,5,[2,3,7,857,1277],[]⟩⟩,
-⟨2,⟨158532181937,3,[2,197],[⟨50295743,5,[2,7],[⟨3592553,3,[2,37,53,229],[]⟩]⟩]⟩⟩,
-⟨16,⟨146812417457,3,[2],[⟨9175776091,2,[2,3,5,13],[⟨23527631,14,[2,5,7],[⟨336109,6,[2,3,37,757],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨158532183217,10,[2,3,11,149],[⟨671701,10,[2,3,5,2239],[]⟩]⟩⟩,
-⟨40,⟨128740717601,3,[2,5,11,3733,3919],[]⟩⟩,
-⟨48,⟨123662327617,5,[2,3,107],[⟨668821,6,[2,3,5,71,157],[]⟩]⟩⟩,
-⟨24,⟨146812683697,5,[2,3,7,11173,39107],[]⟩⟩,
-⟨224,⟨33932003057,3,[2,7,71,157,27179],[]⟩⟩,
-⟨4,⟨170940075857,3,[2,11],[⟨971250431,7,[2,5,1361,71363],[]⟩]⟩⟩,
-⟨72,⟨110868592897,7,[2,3],[⟨48120049,7,[2,3,23,29,167],[]⟩]⟩⟩,
-⟨4,⟨175233495137,3,[2,7,5153],[⟨151813,2,[2,3,4217],[]⟩]⟩⟩,
-⟨6,⟨175233496177,5,[2,3],[⟨135211031,7,[2,5,17,19,41,1021],[]⟩]⟩⟩,
-⟨36,⟨146814031537,5,[2,3,1361],[⟨2247337,5,[2,3,7,13],[]⟩]⟩⟩,
-⟨196,⟨46640964497,3,[2,7,37],[⟨11255059,2,[2,3,257,811],[]⟩]⟩⟩,
-⟨12,⟨175233515617,7,[2,3],[⟨67605523,2,[2,3],[⟨11267587,2,[2,3,11,6323],[]⟩]⟩]⟩⟩,
-⟨20,⟨168823356161,3,[2,5,23,29],[⟨197741,2,[2,5,9887],[]⟩]⟩⟩,
-⟨2,⟨190899960257,3,[2,23],[⟨129687473,3,[2,191,42437],[]⟩]⟩⟩,
-⟨88,⟨110901688577,5,[2,7,347],[⟨178349,2,[2,44587],[]⟩]⟩⟩,
-⟨6,⟨190899961537,5,[2,3,907],[⟨1096219,2,[2,3,60901],[]⟩]⟩⟩,
-⟨16,⟨181824700817,3,[2,11],[⟨1033094891,2,[2,5],[⟨103309489,7,[2,3],[⟨717427,3,[2,3,39857],[]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨168824006161,7,[2,3,5,199],[⟨3534841,13,[2,3,5,1091],[]⟩]⟩⟩,
-⟨30,⟨170940885601,14,[2,3,5,61,113,10333],[]⟩⟩,
-⟨112,⟨100626698897,3,[2],[⟨6289168681,21,[2,3,5,53,113,2917],[]⟩]⟩⟩,
-⟨18,⟨188600091937,10,[2,3,421],[⟨4666471,3,[2,3,5,23,6763],[]⟩]⟩⟩,
-⟨72,⟨135781539457,10,[2,3,79,433,10337],[]⟩⟩,
-⟨112,⟨104978537057,3,[2,101],[⟨32480983,3,[2,3,17,179,593],[]⟩]⟩⟩,
-⟨24,⟨188600318737,7,[2,3],[⟨3929173307,2,[2,23,31,101,27281],[]⟩]⟩⟩,
-⟨2,⟨217611987137,3,[2,46861,72559],[]⟩⟩,
-⟨40,⟨175236054881,3,[2,5,347,739,4271],[]⟩⟩,
-⟨28,⟨190900574897,3,[2,3571],[⟨3341161,21,[2,3,5,9281],[]⟩]⟩⟩,
-⟨72,⟨146839225777,10,[2,3,19,941],[⟨171103,3,[2,3,28517],[]⟩]⟩⟩,
-⟨16,⟨210065537777,3,[2,149],[⟨88114739,2,[2],[⟨44057369,3,[2],[⟨5507171,2,[2,5],[⟨550717,2,[2,3,45893],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨54,⟨168831699217,5,[2,3,59,6737,8849],[]⟩⟩,
-⟨36,⟨190901639857,5,[2,3],[⟨3977117497,5,[2,3,11,17,23,1427],[]⟩]⟩⟩,
-⟨112,⟨118885147697,3,[2,7,1181],[⟨128399,13,[2,43,1493],[]⟩]⟩⟩,
-⟨28,⟨205145293697,3,[2,7],[⟨228956801,3,[2,5,71549],[]⟩]⟩⟩]
+theorem ok2 : chkAll 100 202 W2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk6 : walk qs 302 data6 = true := by decide +kernel
-
-lemma rng6 : Rng 302 352 := Rng.of walk6 rfl qs_practical
-
-def data7 : List Entry := [
-⟨60,⟨170953035601,7,[2,3,5],[⟨142460863,3,[2,3,1747,13591],[]⟩]⟩⟩,
-⟨32,⟨205145727617,3,[2,139],[⟨11530223,5,[2,11,23,22787],[]⟩]⟩⟩,
-⟨6,⟨241474944097,10,[2,3,19,47,6659],[]⟩⟩,
-⟨200,⟨68722964561,3,[2,5],[⟨859037057,3,[2],[⟨6711227,2,[2,17],[⟨197389,2,[2,3,5483],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨252688187777,3,[2,19],[⟨103901393,3,[2,7,83,11177],[]⟩]⟩⟩,
-⟨36,⟨210067151857,5,[2,3],[⟨4376398997,2,[2,67,683,23909],[]⟩]⟩⟩,
-⟨42,⟨205147790737,10,[2,3,7,19],[⟨32134679,11,[2,61],[⟨263399,11,[2,17,61,127],[]⟩]⟩]⟩⟩,
-⟨140,⟨111225879041,11,[2,5],[⟨43447609,11,[2,3,491,1229],[]⟩]⟩⟩,
-⟨18,⟨241475047777,7,[2,3,89,1231,2551],[]⟩⟩,
-⟨20,⟨241475102801,3,[2,5],[⟨603687757,5,[2,3,7],[⟨7186759,3,[2,3,601,1993],[]⟩]⟩]⟩⟩,
-⟨64,⟨188616764177,3,[2,2819],[⟨4181819,2,[2,1093,1913],[]⟩]⟩⟩,
-⟨16,⟨252688253297,3,[2],[⟨15793015831,3,[2,3,5,683],[⟨770767,3,[2,3],[⟨128461,10,[2,3,5,2141],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨252688292737,5,[2,3,11,79],[⟨757241,3,[2,5,11,1721],[]⟩]⟩⟩,
-⟨88,⟨168883165697,3,[2,7,191],[⟨246709,6,[2,3,7,11,89],[]⟩]⟩⟩,
-⟨4,⟨279342904097,3,[2,53],[⟨164706901,2,[2,3,5],[⟨549023,5,[2,211,1301],[]⟩]⟩]⟩⟩,
-⟨176,⟨97213954577,3,[2,1889],[⟨3216449,3,[2,29,1733],[]⟩]⟩⟩,
-⟨2,⟨288679469537,3,[2],[⟨9021233423,5,[2,2617],[⟨1723583,5,[2,7],[⟨123113,3,[2,11,1399],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨267248780497,5,[2,3,821],[⟨2260529,3,[2],[⟨141283,2,[2,3,47,167],[]⟩]⟩]⟩⟩,
-⟨30,⟨252688997761,19,[2,3,5,43,73,41927],[]⟩⟩,
-⟨40,⟨241477502801,3,[2,5],[⟨603693757,5,[2,3,47],[⟨118931,6,[2,5,7,1699],[]⟩]⟩]⟩⟩,
-⟨16,⟨279342969377,3,[2,1319],[⟨6618247,3,[2,3],[⟨1103041,23,[2,3,5,383],[]⟩]⟩]⟩⟩,
-⟨6,⟨298248147937,5,[2,3,19,769,70877],[]⟩⟩,
-⟨104,⟨171057061457,3,[2,16547],[⟨646103,5,[2,17,31,613],[]⟩]⟩⟩,
-⟨72,⟨210092346097,5,[2,3],[⟨4376923877,2,[2,13,467],[⟨180239,11,[2,227,397],[]⟩]⟩]⟩⟩,
-⟨8,⟨304758102497,3,[2,3761],[⟨2532223,3,[2,3,7,11,29],[]⟩]⟩⟩,
-⟨160,⟨124312379201,3,[2,5,19,479,8537],[]⟩⟩,
-⟨72,⟨217638860977,5,[2,3,491],[⟨3078169,7,[2,3],[⟨128257,5,[2,3,167],[]⟩]⟩]⟩⟩,
-⟨48,⟨252693496177,5,[2,3,11,11953,40039],[]⟩⟩,
-⟨320,⟨47627143841,3,[2,5,839],[⟨354791,13,[2,5,17,2087],[]⟩]⟩⟩,
-⟨28,⟨288680084177,3,[2,11],[⟨1640227751,7,[2,5,7,23,40751],[]⟩]⟩⟩,
-⟨24,⟨298248478417,5,[2,3,7],[⟨295881427,2,[2,3,2689,6113],[]⟩]⟩⟩,
-⟨104,⟨191016946097,3,[2,197,6703,9041],[]⟩⟩,
-⟨16,⟨318097193537,3,[2,43],[⟨115587643,2,[2,3],[⟨19264607,5,[2],[⟨9632303,5,[2,17],[⟨283303,3,[2,3,15739],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨78,⟨228025120417,5,[2,3],[⟨2375261671,21,[2,3,5,727],[⟨108907,12,[2,3,7,2593],[]⟩]⟩]⟩⟩,
-⟨200,⟨107902733681,3,[2,5,7,29,967,6871],[]⟩⟩,
-⟨30,⟨304758908401,7,[2,3,5],[⟨253965757,2,[2,3,11],[⟨1923983,5,[2],[⟨961991,7,[2,5,96199],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨349707833617,5,[2,3,163,1303,34303],[]⟩⟩,
-⟨16,⟨335381198177,3,[2],[⟨10480662443,2,[2,36473],[⟨143677,2,[2,3,13,307],[]⟩]⟩]⟩⟩,
-⟨78,⟨241511957857,10,[2,3,13,89],[⟨241597,6,[2,3,2237],[]⟩]⟩⟩,
-⟨24,⟨328385488177,5,[2,3,1913],[⟨397361,3,[2,5,4967],[]⟩]⟩⟩,
-⟨100,⟨217711987121,3,[2,5,37,59,109,11437],[]⟩⟩,
-⟨12,⟨357040926577,5,[2,3,8467],[⟨292837,7,[2,3,23,1061],[]⟩]⟩⟩,
-⟨144,⟨171370057297,7,[2,3,197],[⟨18122891,2,[2,5,317,5717],[]⟩]⟩⟩,
-⟨476,⟨60934608737,3,[2,199],[⟨9568877,2,[2,43,55633],[]⟩]⟩⟩,
-⟨64,⟨279359681057,3,[2,127,2999,22921],[]⟩⟩,
-⟨84,⟨252737974897,15,[2,3,11,1597],[⟨299731,2,[2,3,5,97,103],[]⟩]⟩⟩,
-⟨272,⟨80291746097,3,[2,17,3343,88301],[]⟩⟩,
-⟨54,⟨304766601457,7,[2,3],[⟨6349304197,2,[2,3,29,157,38737],[]⟩]⟩⟩,
-⟨42,⟨328388268097,5,[2,3,7,293,92657],[]⟩⟩,
-⟨128,⟨205413114497,3,[2,769],[⟨2086853,2,[2,17,30689],[]⟩]⟩⟩]
+def W3 : ℕ := 147019040281824450032202226155893198664757330774927601359300929363024900323783915361542871372973724442282216597557126146035711884824392452950894861012416693344080763608518365369086887791046988439297232638459221989368175739957082776862012982796759150685557324513955264244988130508779149745230099323177081685319593430867750823681210558272645426243347564094795804024510148010012392473229605699361931744012395997638939169762170796790293516893120819942294626423077831852036313621464846076727445118619708305127993255018230962772668626925305848579876492601485333210540332697436618835629483390815578192919990704628500808592086219568106237613910966793531583067145196051767897151083068258299533022302571822247667005567051202289518978400130362707464855110896022521088684241526231699471053699053060299792901195265757100051100471538698798587865373691353335264889823442047316115045800412961121300647498196468870363786495434506943979226413427855130580933639856375022264673422111813976814529187766553515500387099741045490810349513489710356491128345587019205257517648752512542274967732699824729438429697741303252113982023708260954720539067629480725783273203461587028999945388139375341799569912783509416385649171034013881868704102711425771029247719468351471854037606257744358526017724383082903833522277711925098527186981531020147241146943405145087891963538252932736535016519924387721425174418018391443605092042030670468535813183781346421856822480215437098283268109451908634370785990242787365482545059160148568616700102751705300318484007911645547438873944955672592563089541822629514561330830948573806926345117583492813140026964275458941814128463307812173434540190206385051949959730547703331874616555001869974234296548145298401716124724568929761513626011037563879135442344999009934139595783265336687767758802294478136099616181075146589956409775121112610244035473096380744134489316597612033219028009433266714239693380703855247353541589027565893533472159812288371528708489518376100862303845442842629858833073947077370988704354180644906604269183531800391881387841129459936990958747428505004630175499796917602850955675517483822219623030687279408852578813679934508069518408925318339135710111675774224613528116505976720886075750863001154233582131257966291005676172008584428546179029711109715906268764257596201783868376558165425685429449076619200958754380833130412943236030449082602887751634218118692363388872031262129139553670875548875549899546195801644111277320695356302917211386262317957861350856192284784189687273843941617614394081386343896536878257588420438307618651130196220127538616705598474467472946569139464973027231853620766806270816886683741458506415783703500508244884613648748660807860709716329397001321538206163456054269528407657094541327893217653426240096305385955510475623300551099066180434741884371736411738641747688504764558561448916762415195108025638557150238645766542140802689918445015979816481765650723855149575581708549008099709610813268846455335304804236110842806224123288090860322699011895895124980660032693570105543050864719227190126483539136951177546809123727904255580766965665645069016932643658371652590517465031787607214677334370494130654730222814158661546464730549177180894168688207060746796384873427641059119186323115982214246259047394944950165255763155314838181855505712919628121379951982116808916754311165542649992918972973856293516993029870358275223868172766006020423186393960897579889762149905504235264049089384994015528382800103323453086113780058773068550137107472078622317951799888762231275187952813926924905040744362991590780528417628942485489390099434647084365485869946001970765076437908938325002897175850761081153795375394719268683127003862167306219698875672221429841931594158289252570329149221552772229068914594980410971693068115100888178264222715186744884323571997352746996525666585013275198714178779601042628294339562961429652070451376324626977950728954659833242258389059406094769309858677997900514207507967234105858487677757324174551104628149931142974439833717271336689728200397886900736537205167819509828329698004176854250142908143474529002628635334571061843650058576223206016717396679234307809632037962207459976231907777225670297902478019755354783513493251296830149582123750468747872869885857051512371337263234380888831504923595980883281963160686697031636913495633664019187431883554920533655304922852179372708631666372725486217131601847206294798023731069608417539527684021885292552907179221002212945334304887071428186079740151025503393211635821754662067009293717722950165516393663788800061950036499618331622340236548961015333182723214476850285860579971017450828781482776705047167527449904305232090828100907395493571801202221564977830424101142012056409111478316176537140068642330254740636252877541225524807385844238083991888163669803578378081565666377140826043283078509020443404107695854662960753035122302553647133917188765751424542686157436750399664562002931419611726092488161240350489747233646691409044218151939126072640798817513682269894197435243447188313983961036663922165086481705389648303346822911881646760682081001084050888371525102734224775488127318992516343595493583915476305044073615483168030387724150233374786672649
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk7 : walk qs 352 data7 = true := by decide +kernel
-
-lemma rng7 : Rng 352 402 := Rng.of walk7 rfl qs_practical
-
-def data8 : List Entry := [
-⟨156,⟨175825735777,5,[2,3],[⟨67834003,2,[2,3,127,89021],[]⟩]⟩⟩,
-⟨144,⟨191329941937,5,[2,3,7,19,211],[⟨142039,3,[2,3,13,607],[]⟩]⟩⟩,
-⟨56,⟨318106962497,3,[2,211,433,54403],[]⟩⟩,
-⟨12,⟨403490494417,5,[2,3],[⟨8406051967,3,[2,3,13,139,277,311],[]⟩]⟩⟩,
-⟨78,⟨288716484577,5,[2,3,13],[⟨231343337,5,[2,7,1493,2767],[]⟩]⟩⟩,
-⟨2,⟨432596913857,3,[2,19,23,1051,14717],[]⟩⟩,
-⟨6,⟨428345380657,5,[2,3],[⟨110171137,7,[2,3,35863],[]⟩]⟩⟩,
-⟨20,⟨403490633681,3,[2,5],[⟨5043632921,7,[2,5],[⟨126090823,3,[2,3,11,13,179,821],[]⟩]⟩]⟩⟩,
-⟨100,⟨267348675521,6,[2,5,761],[⟨1097851,10,[2,3,5,13,563],[]⟩]⟩⟩,
-⟨228,⟨126359355457,5,[2,3,197],[⟨371191,3,[2,3,5,12373],[]⟩]⟩⟩,
-⟨2,⟨454331269697,3,[2],[⟨7098926089,7,[2,3,2633],[⟨112339,2,[2,3,79],[]⟩]⟩]⟩⟩,
-⟨644,⟨173079232817,3,[2,7,9283],[⟨166471,3,[2,3,5,31,179],[]⟩]⟩⟩,
-⟨16,⟨432596979377,3,[2],[⟨27037311211,3,[2,3,5,7,13,23,61,181],[]⟩]⟩⟩,
-⟨6,⟨458774575537,5,[2,3,31],[⟨308316247,3,[2,3,7,97,75679],[]⟩]⟩⟩,
-⟨8,⟨458774578337,3,[2,37,10987,35267],[]⟩⟩,
-⟨6,⟨467758878337,10,[2,3,71,1721,3323],[]⟩⟩,
-⟨8,⟨467758881137,3,[2],[⟨29234930071,3,[2,3,5,19,367],[⟨139753,5,[2,3,647],[]⟩]⟩]⟩⟩,
-⟨28,⟨428345994017,3,[2],[⟨13385812313,3,[2,139],[⟨12037601,3,[2,5,41,367],[]⟩]⟩]⟩⟩,
-⟨16,⟨458774639777,3,[2,463],[⟨30964811,2,[2,5,83,37307],[]⟩]⟩⟩,
-⟨18,⟨458774679217,10,[2,3,7,181],[⟨7543651,2,[2,3,5,50291],[]⟩]⟩⟩,
-⟨4,⟨495504774497,3,[2,163,269],[⟨353149,2,[2,3,29429],[]⟩]⟩⟩,
-⟨16,⟨472300257617,3,[2,11,20857],[⟨128663,5,[2,23,2797],[]⟩]⟩⟩,
-⟨36,⟨432598593457,10,[2,3,19,71],[⟨247439,11,[2],[⟨123719,7,[2,7,8837],[]⟩]⟩]⟩⟩,
-⟨40,⟨428347939361,19,[2,5,11],[⟨243379511,7,[2,5,11,67,33023],[]⟩]⟩⟩,
-⟨90,⟨335446742641,14,[2,3,5],[⟨1397694761,3,[2,5,7,11],[⟨453797,2,[2,7,19,853],[]⟩]⟩]⟩⟩,
-⟨84,⟨349757619457,23,[2,3,7,3889,16729],[]⟩⟩,
-⟨2,⟨529414856897,3,[2],[⟨8272107139,2,[2,3,11369],[⟨121267,3,[2,3,6737],[]⟩]⟩]⟩⟩,
-⟨100,⟨328485156401,3,[2,5,37],[⟨22194943,5,[2,3,7,11,6863],[]⟩]⟩⟩,
-⟨32,⟨467759925617,3,[2,3313],[⟨8824327,5,[2,3,7,17,727],[]⟩]⟩⟩,
-⟨128,⟨288947904977,3,[2],[⟨18059244061,6,[2,3,5,11,13,31,43,1579],[]⟩]⟩⟩,
-⟨90,⟨357106515841,14,[2,3,5,73,283,3001],[]⟩⟩,
-⟨272,⟨129130651457,3,[2,5689],[⟨354661,2,[2,3,5,23,257],[]⟩]⟩⟩,
-⟨28,⟨495505388897,3,[2,7,293],[⟨7549753,10,[2,3,7,44939],[]⟩]⟩⟩,
-⟨42,⟨467761988737,5,[2,3,7],[⟨58006199,11,[2,107],[⟨271057,5,[2,3,5647],[]⟩]⟩]⟩⟩,
-⟨18,⟨529414961857,5,[2,3,11,5521,45403],[]⟩⟩,
-⟨64,⟨428362156577,3,[2],[⟨13386317393,5,[2,7],[⟨119520691,2,[2,3,5,71,56113],[]⟩]⟩]⟩⟩,
-⟨12,⟨554680884097,5,[2,3],[⟨160497941,2,[2,5,19],[⟨422363,2,[2,223,947],[]⟩]⟩]⟩⟩,
-⟨56,⟨454341104177,3,[2],[⟨28396319011,2,[2,3,5,2239],[⟨422753,3,[2,11,1201],[]⟩]⟩]⟩⟩,
-⟨20,⟨544468530161,3,[2,5,37,761],[⟨241711,3,[2,3,5,7,1151],[]⟩]⟩⟩,
-⟨4,⟨591559418897,3,[2],[⟨36972463681,7,[2,3,5],[⟨12837661,6,[2,3,5,11,53,367],[]⟩]⟩]⟩⟩,
-⟨126,⟨328637203777,5,[2,3,7],[⟨27169081,19,[2,3,5],[⟨226409,3,[2,7,13,311],[]⟩]⟩]⟩⟩,
-⟨8,⟨591559422737,3,[2,29,2971],[⟨429119,11,[2],[⟨214559,7,[2],[⟨107279,7,[2,53639],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨467771837041,14,[2,3,5,617],[⟨1052971,2,[2,3,5,35099],[]⟩]⟩⟩,
-⟨6,⟨607914938017,10,[2,3,61],[⟨34603537,7,[2,3,11,65537],[]⟩]⟩⟩,
-⟨64,⟨467775654257,3,[2],[⟨29235978391,3,[2,3,5,12641,77093],[]⟩]⟩⟩,
-⟨96,⟨403575408337,7,[2,3],[⟨8407821007,3,[2,3,13,79],[⟨151607,5,[2,7,13,17],[]⟩]⟩]⟩⟩,
-⟨12,⟨607914957457,5,[2,3],[⟨4221631649,3,[2,13],[⟨10148153,3,[2,7,23,7879],[]⟩]⟩]⟩⟩,
-⟨304,⟨132197736257,3,[2,31729,65101],[]⟩⟩,
-⟨198,⟨243011896417,5,[2,3,607,617,751],[]⟩⟩,
-⟨18,⟨607915041697,5,[2,3],[⟨2110816117,2,[2,3,3391,17291],[]⟩]⟩⟩]
+theorem ok3 : chkAll 100 302 W3 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk8 : walk qs 402 data8 = true := by decide +kernel
-
-lemma rng8 : Rng 402 452 := Rng.of walk8 rfl qs_practical
-
-def data9 : List Entry := [
-⟨16,⟨619005524897,3,[2,11,179],[⟨9824237,2,[2,179,13721],[]⟩]⟩⟩,
-⟨28,⟨591560033297,3,[2,37],[⟨999256813,5,[2,3,3121,26681],[]⟩]⟩⟩,
-⟨48,⟨544473678577,5,[2,3,467,1997,12163],[]⟩⟩,
-⟨448,⟨85447271057,3,[2,7],[⟨762922063,6,[2,3,7,89,9719],[]⟩]⟩⟩,
-⟨72,⟨495531648097,7,[2,3],[⟨5161788001,7,[2,3,5,127,1129],[]⟩]⟩⟩,
-⟨2,⟨688768866257,3,[2,107],[⟨402318263,5,[2,1619],[⟨124249,7,[2,3,31,167],[]⟩]⟩]⟩⟩,
-⟨128,⟨383886393617,3,[2,11],[⟨2181172691,11,[2,5],[⟨218117269,6,[2,3],[⟨6058813,5,[2,3],[⟨504901,2,[2,3,5,11,17],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨539428293601,11,[2,3,5,7,71,137,3301],[]⟩⟩,
-⟨60,⟨544481330161,7,[2,3,5],[⟨2268672209,3,[2,11,53,107,2273],[]⟩]⟩⟩,
-⟨280,⟨174969756161,3,[2,5,79],[⟨865159,6,[2,3,7,20599],[]⟩]⟩⟩,
-⟨96,⟨467843811697,5,[2,3],[⟨3248915359,3,[2,3,13,41,59,67,257],[]⟩]⟩⟩,
-⟨216,⟨254864970097,7,[2,3,11],[⟨482698807,3,[2,3,127],[⟨633463,3,[2,3,71,1487],[]⟩]⟩]⟩⟩,
-⟨320,⟨146240425601,6,[2,5],[⟨45700133,2,[2,83,179,769],[]⟩]⟩⟩,
-⟨42,⟨619008571057,5,[2,3,103],[⟨125203999,3,[2,3],[⟨20867333,2,[2],[⟨5216833,5,[2,3,3019],[]⟩]⟩]⟩]⟩⟩,
-⟨288,⟨177819782737,5,[2,3,67],[⟨55292221,6,[2,3,5,31,367],[]⟩]⟩⟩,
-⟨80,⟨529455816881,3,[2,5,127],[⟨52111793,3,[2],[⟨3256987,2,[2,3],[⟨542831,7,[2,5,19,2857],[]⟩]⟩]⟩]⟩⟩,
-⟨112,⟨458931926177,3,[2,19],[⟨754822247,5,[2],[⟨377411123,2,[2,11],[⟨17155051,2,[2,3,5,11,37,281],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨602435732417,3,[2,7,43,1567,2851],[]⟩⟩,
-⟨28,⟨688769480897,3,[2,7,79,211,92233],[]⟩⟩,
-⟨78,⟨554717878417,5,[2,3,13,29,383,8893],[]⟩⟩,
-⟨6,⟨770829566257,5,[2,3,6871],[⟨779069,2,[2],[⟨194767,3,[2,3,11,13,227],[]⟩]⟩]⟩⟩,
-⟨4,⟨784076601617,3,[2,7,11,13103,48571],[]⟩⟩,
-⟨84,⟨554730650497,10,[2,3,11,173,84347],[]⟩⟩,
-⟨8,⟨784076605457,3,[2,691],[⟨70918651,2,[2,3,5,11,14327],[]⟩]⟩⟩,
-⟨4,⟨804266382737,3,[2],[⟨50266648921,7,[2,3,5,2683],[⟨156127,3,[2,3,26021],[]⟩]⟩]⟩⟩,
-⟨24,⟨744840099457,7,[2,3],[⟨1939687759,3,[2,3,3527,30553],[]⟩]⟩⟩,
-⟨8,⟨804266386577,3,[2],[⟨50266649161,19,[2,3,5,7,13,103,14897],[]⟩]⟩⟩,
-⟨4,⟨824843587937,3,[2,73,739],[⟨477809,3,[2,29863],[]⟩]⟩⟩,
-⟨6,⟨824843588977,5,[2,3,11],[⟨520734589,2,[2,3,11,101,139,281],[]⟩]⟩⟩,
-⟨140,⟨454715429681,6,[2,5],[⟨5683942871,34,[2,5,29,859,22817],[]⟩]⟩⟩,
-⟨80,⟨607955896721,6,[2,5,83,1277,71699],[]⟩⟩,
-⟨144,⟨454761251377,5,[2,3,19,1831],[⟨272333,2,[2,103,661],[]⟩]⟩⟩,
-⟨156,⟨433189154737,5,[2,3,13,1187,21661],[]⟩⟩,
-⟨112,⟨539572685537,3,[2],[⟨16861646423,5,[2,3919],[⟨2151269,3,[2,7,76831],[]⟩]⟩]⟩⟩,
-⟨18,⟨824843692657,15,[2,3,18869],[⟨303571,3,[2,3,5,3373],[]⟩]⟩⟩,
-⟨6,⟨874391439217,5,[2,3,19,397],[⟨2415019,22,[2,3],[⟨402503,5,[2],[⟨201251,7,[2,5,7,23],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨713293117217,3,[2,73,1051],[⟨290531,2,[2,5,17,1709],[]⟩]⟩⟩,
-⟨30,⟨804267192481,17,[2,3,5],[⟨1675556651,2,[2,5],[⟨33511133,2,[2],[⟨8377783,3,[2,3,7,151,1321],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨911125611857,3,[2,113],[⟨503941157,2,[2,4729,26641],[]⟩]⟩⟩,
-⟨40,⟨784079161361,3,[2,5,11,23,251],[⟨154339,3,[2,3,29,887],[]⟩]⟩⟩,
-⟨42,⟨784079713057,10,[2,3],[⟨8167497011,6,[2,5],[⟨816749701,7,[2,3,5,13,17,97,127],[]⟩]⟩]⟩⟩,
-⟨126,⟨544720417537,5,[2,3,5749],[⟨123373,5,[2,3,23,149],[]⟩]⟩⟩,
-⟨400,⟨144327795761,3,[2,5],[⟨1804097447,5,[2,5399],[⟨167077,5,[2,3,7,13,17],[]⟩]⟩]⟩⟩,
-⟨78,⟨688805881297,5,[2,3,13],[⟨1103855579,2,[2,7,19],[⟨4149833,3,[2],[⟨518729,3,[2,7,59,157],[]⟩]⟩]⟩]⟩⟩,
-⟨84,⟨676801164337,10,[2,3,11,29],[⟨44200703,5,[2,7,13,211,1151],[]⟩]⟩⟩,
-⟨340,⟨195187995281,3,[2,5],[⟨2439849941,2,[2,5,11,61,281,647],[]⟩]⟩⟩,
-⟨12,⟨933714452257,5,[2,3],[⟨9726192211,2,[2,3,5,7,2137,21673],[]⟩]⟩⟩,
-⟨240,⟨331702916401,7,[2,3,5,29],[⟨1059077,2,[2],[⟨264769,22,[2,3,7,197],[]⟩]⟩]⟩⟩,
-⟨8,⟨964483094657,3,[2,89,7853,10781],[]⟩⟩,
-⟨360,⟨185619356161,13,[2,3,5,7,431,8011],[]⟩⟩]
+def W4 : ℕ := 215329851782080159516664866501962793981911084915960461833062448808033407122918713827124055450236169755539138024489668865383829724658706369148775078524036317017359842676342413840933280859252929952610343124193686424802999680197146814515352665906843321414935095878467959261058900530688927816153353452221428834260619882616757905262563936207172578305649053591137558341840794864971017115552726301686770884825649001356052627500222439358952678398293316664712484063225106208787189502342878202376655247606850464959385589257727171624125711622178545802074747333082442203763724644812788476414859463267157614726019466883808647964533997077193002260930791468466243389092788692894053922459122188899094419000103332622537131684218702148820992607195646997504098708607728921901285525518018838619250239592883244562587229020228782583795601890614734046610307937040331958712570226495156424450780384618849395411055278424652399775260719690233706080158282341617811201788908184007695696745850389896923989103176658651897654445662027471315465357816687821826717436245224913736849873303062586014769187310541752187233556018397380437528104136924176047604362228835380438304300655866420492859542926996222042235777774809517016094130148634186991487775289497577072349316358520752273550784281930479863125857343289152835516469245439080846577752905747218640893217425871306178135806625851862713879077165015068549433073246812470335276692721173013999174444530045929259958043813038452871561863915863622548327144029765177331622579256797000550692787325167086646472889513586358656991629842108792305776383085049038994461916011062494504158368792600757667710247004046418859376291248817380626659725494588413426133993465645610278188570579000600665375576488416753697057132551337120082289539501893114537104185734161323949908981306017480360847909269579728307184297793964929996013321783244924083741966076145251960507454519909888471206262354349886571359019567073986474710391932086279844729847968542292889373013075261602011314728138769554791798630605894436499601961381026762497807316425124012697767456999449651206633309971667290674916822270599768192152850670776713089502528172586848146396538756866790047770534965851052840504642482062219194525215707810027338731739564547837334456449556513013065678217997999350538229019952698656331454083480947557266872014406565555196744887208166145792337589865497318509735681177634766939940306162451410296663836956062219208099269946831945639273986049298665980305458192273485078485095739746869609019593038619870831741576868784107554118998842191684178921336809662764406900242504032749140595565818055721639085993697147262127148510819566009195133006741361492469210871691310135977622809733054959770799554951730591940521321361094597371568566580274878820588348629242654041968243794431852590608675808580500330141322947485405879118263815213419442466100486517092419556731418500362518932552163690487732594613885698496808544734787742064038128161673711555815781726288602423300730140802395099860009973670346791678042341539917492707489086289289602451819981003928723041839907972155249344233095248788863778841053340619178456582688421164203902832230793454999163695135020526977943179904242935747297094541167191842636649746912727395650594258327052396005361020402102848278229283001881331676788720178014777248162780131811285423244942679016721922136525926576674483650254921241621613998088773936406238485845361132856048182802993569643372724970146163348367451383377316942701991327462415781080582069457499905300020493881263513879151743829320797197560017967293078698282379186226744856466414394173635392062401507922472446899146279528138922758310355312830220468209769199729800744233233729603601915915481536202158001294644428816194151668187653249620191368293033825363996262615288154732348998214187166268550964368413885717228007260087392075752553645200513212001656704252005786462670060020763680913227067394746871321801902819139263164925824604247079121007628810282102517020199312871428140348893329995477317150079491649983218661112045467352554005628292355331458116221332094336056978158904552914661298764876267889561427104891378124025427832601426897222407991289804912186052655633344703410576039620132218164376458635780218765788288878230149335712857741403791270060652646905654713042204799838441435686255632445635537977598742194115842223134911367222368460598325890891432270840392159539508099620043664507123673240238754659150038088504940454847559546664182997696810818005158823428906885915925277831200658376521505135224769855003773362097582292580685911872357373123333785499966470099727729555378998793518917181680122754705079856557392829585675340456221892434066117968922554964613171760412732518410169617927463946791232315887114332807585708757796773049662147148327017128773335495668070701753583845682538601621158588314399354781639593385151705326822120804518921519665879720938283100366752462502472594042070393730664357664763132582158578379080672320617387735852265685698131450688819621193987054300675786207335196603758859579312912017348596161400563140876041863300066635083492829479295882679012231148481970883094812879087850831491523033124626399204849800688494770367700965992009677471106433149675847745849720996205689724574215306
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk9 : walk qs 452 data9 = true := by decide +kernel
-
-lemma rng9 : Rng 452 502 := Rng.of walk9 rfl qs_practical
-
-def data10 : List Entry := [
-⟨6,⟨988053893377,7,[2,3,11],[⟨10632467,2,[2,13,83,379],[]⟩]⟩⟩,
-⟨28,⟨911126226497,3,[2,18049],[⟨788761,11,[2,3,5,7,313],[]⟩]⟩⟩,
-⟨36,⟨888950830897,5,[2,3,4933,46349],[]⟩⟩,
-⟨126,⟨608166984097,10,[2,3,7,163],[⟨264391,3,[2,3,5,7,1259],[]⟩]⟩⟩,
-⟨40,⟨888951711281,3,[2,5,547],[⟨20314253,5,[2,7,17,42677],[]⟩]⟩⟩,
-⟨16,⟨988053957617,3,[2,11,617],[⟨9098773,2,[2,3],[⟨758231,11,[2,5,11,61,113],[]⟩]⟩]⟩⟩,
-⟨78,⟨770866580017,10,[2,3,13,19,2521,8597],[]⟩⟩,
-⟨64,⟨824860364897,3,[2],[⟨25776886403,2,[2,271],[⟨47558831,11,[2,5,11,47,9199],[]⟩]⟩]⟩⟩,
-⟨6,⟨1053022817857,5,[2,3],[⟨5484493843,2,[2,3,23,401,99109],[]⟩]⟩⟩,
-⟨140,⟨602810057921,6,[2,5,7],[⟨38444519,7,[2,7,59,61,109],[]⟩]⟩⟩,
-⟨32,⟨964484139137,3,[2,7,1427],[⟨754333,2,[2,3,62861],[]⟩]⟩⟩,
-⟨28,⟨988054506737,3,[2,11,1979],[⟨2836759,3,[2,3],[⟨472793,3,[2,113,523],[]⟩]⟩]⟩⟩,
-⟨30,⟨988054702081,7,[2,3,5],[⟨32163239,11,[2,19],[⟨846401,6,[2,5,23],[]⟩]⟩]⟩⟩,
-⟨200,⟨473900192081,3,[2,5,7],[⟨846250343,5,[2,7],[⟨60446453,2,[2,11,269,5107],[]⟩]⟩]⟩⟩,
-⟨54,⟨911134114897,5,[2,3],[⟨18981960727,3,[2,3,83,1973,19319],[]⟩]⟩⟩,
-⟨24,⟨1036489254337,5,[2,3],[⟨1799460511,3,[2,3,5],[⟨59982017,3,[2,41,22859],[]⟩]⟩]⟩⟩,
-⟨4,⟨1129886087777,3,[2,66883],[⟨527921,3,[2,5,6599],[]⟩]⟩⟩,
-⟨16,⟨1086683304017,3,[2,479],[⟨141790619,2,[2],[⟨70895309,2,[2,11,19,137,619],[]⟩]⟩]⟩⟩,
-⟨18,⟨1086683343457,7,[2,3],[⟨11319618161,3,[2,5],[⟨141495227,2,[2,89,251,3167],[]⟩]⟩]⟩⟩,
-⟨28,⟨1053023431217,3,[2,109],[⟨603797839,3,[2,3,7],[⟨14376139,3,[2,3,7,101,3389],[]⟩]⟩]⟩⟩,
-⟨60,⟨933727391521,23,[2,3,5,7,11],[⟨25263187,3,[2,3,13,419,773],[]⟩]⟩⟩,
-⟨12,⟨1138678954657,7,[2,3,101],[⟨117438011,2,[2,5],[⟨11743801,7,[2,3,5,23,37],[]⟩]⟩]⟩⟩,
-⟨16,⟨1129886153057,3,[2,149],[⟨236972767,3,[2,3],[⟨39495461,2,[2,5,139,14207],[]⟩]⟩]⟩⟩,
-⟨40,⟨1036491482561,3,[2,5],[⟨3239035883,2,[2,4283],[⟨378127,5,[2,3,7,3001],[]⟩]⟩]⟩⟩,
-⟨2,⟨1210882360817,3,[2,199],[⟨380302249,7,[2,3,1051,15077],[]⟩]⟩⟩,
-⟨112,⟨784233953297,3,[2,449,653],[⟨167173,5,[2,3,13931],[]⟩]⟩⟩,
-⟨42,⟨1053025928257,5,[2,3],[⟨5484510043,2,[2,3,11,257],[⟨323341,2,[2,3,5,17,317],[]⟩]⟩]⟩⟩,
-⟨180,⟨592609178641,11,[2,3,5],[⟨2469204911,17,[2,5,41,43],[⟨140057,3,[2,7,41,61],[]⟩]⟩]⟩⟩,
-⟨272,⟨389091590417,3,[2],[⟨24318224401,19,[2,3,5],[⟨20265187,2,[2,3,53,63727],[]⟩]⟩]⟩⟩,
-⟨90,⟨889014761281,14,[2,3,5,61],[⟨187423,5,[2,3,31237],[]⟩]⟩⟩,
-⟨2,⟨1267247769857,3,[2,5179],[⟨955819,2,[2,3,53101],[]⟩]⟩⟩,
-⟨2,⟨1276829940977,3,[2,1697],[⟨47025263,5,[2,1597,14723],[]⟩]⟩⟩,
-⟨6,⟨1267247771137,5,[2,3,9851,27917],[]⟩⟩,
-⟨150,⟨713789532721,7,[2,3,5,11,599,50153],[]⟩⟩,
-⟨2,⟨1305902703137,3,[2,45557],[⟨895789,6,[2,3,149,167],[]⟩]⟩⟩,
-⟨42,⟨1129889199217,10,[2,3,47],[⟨500837411,2,[2,5,617,81173],[]⟩]⟩⟩,
-⟨128,⟨804534817937,3,[2,61],[⟨824318461,10,[2,3,5,7],[⟨654221,2,[2,5,7,4673],[]⟩]⟩]⟩⟩,
-⟨100,⟨911225611841,3,[2,5,197,2557,5653],[]⟩⟩,
-⟨66,⟨1053041791297,5,[2,3,11,127,431,9109],[]⟩⟩,
-⟨198,⟨609451890337,5,[2,3,73,619,46831],[]⟩⟩,
-⟨112,⟨889106503217,3,[2,127,1439],[⟨304067,2,[2,7,37,587],[]⟩]⟩⟩,
-⟨36,⟨1210884040417,5,[2,3,23,643],[⟨852889,26,[2,3,35537],[]⟩]⟩⟩,
-⟨24,⟨1276830272737,5,[2,3,97,2659,17189],[]⟩⟩,
-⟨112,⟨911282963777,3,[2,719],[⟨19803611,2,[2,5],[⟨1980361,13,[2,3,5,5501],[]⟩]⟩]⟩⟩,
-⟨180,⟨689818626241,7,[2,3,5,131,541,10139],[]⟩⟩,
-⟨2,⟨1416768858977,3,[2],[⟨44274026843,2,[2,3467],[⟨6385063,3,[2,3],[⟨1064177,3,[2,227,293],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨1427186233217,3,[2,571,2423,8059],[]⟩⟩,
-⟨78,⟨1078230581377,5,[2,3,13,113,467,4093],[]⟩⟩,
-⟨60,⟨1165378549441,11,[2,3,5,7],[⟨173419427,2,[2],[⟨86709713,3,[2,101,53657],[]⟩]⟩]⟩⟩,
-⟨40,⟨1267250329841,6,[2,5,11,131],[⟨10992803,2,[2,349,15749],[]⟩]⟩⟩]
+theorem ok4 : chkAll 100 402 W4 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk10 : walk qs 502 data10 = true := by decide +kernel
-
-lemma rng10 : Rng 502 552 := Rng.of walk10 rfl qs_practical
-
-def data11 : List Entry := [
-⟨12,⟨1416768879697,5,[2,3,131,6163,36559],[]⟩⟩,
-⟨56,⟨1210892195297,3,[2,7,23,2423,97001],[]⟩⟩,
-⟨56,⟨1220153203697,3,[2,7,61,10069,17737],[]⟩⟩,
-⟨12,⟨1448193242017,5,[2,3,659],[⟨7630423,5,[2,3,29,43853],[]⟩]⟩⟩,
-⟨20,⟨1416769018961,3,[2,5,43,47],[⟨8762797,2,[2,3,7,67,173],[]⟩]⟩⟩,
-⟨100,⟨1053122816561,3,[2,5,31],[⟨424646297,3,[2,137,163,2377],[]⟩]⟩⟩,
-⟨66,⟨1210901335537,5,[2,3,223,3583,31573],[]⟩⟩,
-⟨84,⟨1138728721057,5,[2,3],[⟨11861757511,3,[2,3,5],[⟨395391917,2,[2,17,29,37,5419],[]⟩]⟩]⟩⟩,
-⟨2,⟨1556727840737,3,[2,18797],[⟨2588059,2,[2,3,11,4357],[]⟩]⟩⟩,
-⟨30,⟨1416769668961,14,[2,3,5],[⟨2951603477,2,[2,89,293,28297],[]⟩]⟩⟩,
-⟨72,⟨1220170243057,5,[2,3,20357],[⟨1248721,13,[2,3,5,11,43],[]⟩]⟩⟩,
-⟨304,⟨462871986737,3,[2,53,113],[⟨4830439,3,[2,3],[⟨805073,3,[2,67,751],[]⟩]⟩]⟩⟩,
-⟨18,⟨1512607379137,5,[2,3,7,163],[⟨6904613,2,[2,11,13,12071],[]⟩]⟩⟩,
-⟨60,⟨1305915663121,7,[2,3,5,157],[⟨34658059,2,[2,3,103,56081],[]⟩]⟩⟩,
-⟨28,⟨1480138073537,3,[2,787],[⟨29386477,11,[2,3,7,617],[]⟩]⟩⟩,
-⟨16,⟨1556727906257,3,[2,3761],[⟨25869581,10,[2,5,11,17,6917],[]⟩]⟩⟩,
-⟨32,⟨1480138507457,3,[2,7,61],[⟨54161977,5,[2,3,11,193,1063],[]⟩]⟩⟩,
-⟨8,⟨1624709682977,3,[2],[⟨50772177593,3,[2,37,251],[⟨683377,5,[2,3,23,619],[]⟩]⟩]⟩⟩,
-⟨78,⟨1267284784897,5,[2,3,13],[⟨42310523,2,[2],[⟨21155261,2,[2,5,7,21587],[]⟩]⟩]⟩⟩,
-⟨18,⟨1590446459617,5,[2,3,7],[⟨2366735803,2,[2,3,353],[⟨1117439,11,[2,7,79817],[]⟩]⟩]⟩⟩,
-⟨104,⟨1165482575297,3,[2,13,1699],[⟨824497,5,[2,3,89,193],[]⟩]⟩⟩,
-⟨48,⟨1448198529697,5,[2,3,113,691,64399],[]⟩⟩,
-⟨176,⟨889908663857,3,[2,1487],[⟨37403693,2,[2,3037,3079],[]⟩]⟩⟩,
-⟨416,⟨318627848657,3,[2,13,173,2399,3691],[]⟩⟩,
-⟨54,⟨1448201724337,5,[2,3,31,5581,58129],[]⟩⟩,
-⟨36,⟨1556729520337,5,[2,3,47,683],[⟨336769,19,[2,3,877],[]⟩]⟩⟩,
-⟨104,⟨1220260355057,5,[2,43],[⟨1773634237,2,[2,3,11,23,733,797],[]⟩]⟩⟩,
-⟨48,⟨1512612582577,5,[2,3],[⟨31512762137,3,[2],[⟨3939095267,2,[2],[⟨1969547633,3,[2,13],[⟨728383,5,[2,3,17,37,193],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨1755097693697,3,[2,389],[⟨8812147,2,[2,3,7],[⟨209813,2,[2,52453],[]⟩]⟩]⟩⟩,
-⟨140,⟨1087067398481,3,[2,5,7,449,839,5153],[]⟩⟩,
-⟨12,⟨1755097710337,5,[2,3,149],[⟨5112491,2,[2,5,461,1109],[]⟩]⟩⟩,
-⟨56,⟨1512617108657,3,[2,113],[⟨836624507,2,[2,193],[⟨2167421,3,[2,5,307,353],[]⟩]⟩]⟩⟩,
-⟨128,⟨1165634024897,3,[2,11],[⟨1655730149,2,[2,19,83,199,1319],[]⟩]⟩⟩,
-⟨150,⟨1078699816321,17,[2,3,5,7,43],[⟨1866521,3,[2,5,46663],[]⟩]⟩⟩,
-⟨18,⟨1767328394257,5,[2,3],[⟨12273113849,3,[2],[⟨1534139231,14,[2,5,13,19,41,15149],[]⟩]⟩]⟩⟩,
-⟨320,⟨539900616881,3,[2,5],[⟨6748757711,13,[2,5,191],[⟨3533381,2,[2,5,31,41,139],[]⟩]⟩]⟩⟩,
-⟨112,⟨1276987292897,3,[2,7,263,1987,10909],[]⟩⟩,
-⟨60,⟨1556740800721,17,[2,3,5,7,23],[⟨13429441,23,[2,3,5,4663],[]⟩]⟩⟩,
-⟨160,⟨1078848926321,7,[2,5,11,24509,50021],[]⟩⟩,
-⟨18,⟨1829443004737,7,[2,3,1973],[⟨4829371,7,[2,3,5,7,13,29,61],[]⟩]⟩⟩,
-⟨150,⟨1139185183921,29,[2,3,5,7],[⟨678086419,3,[2,3],[⟨113014403,2,[2,17,1303,2551],[]⟩]⟩]⟩⟩,
-⟨308,⟨600558597137,3,[2,953,1723,22859],[]⟩⟩,
-⟨36,⟨1755099369217,5,[2,3,29,263,99877],[]⟩⟩,
-⟨8,⟨1945358251217,3,[2],[⟨121584890701,2,[2,3,5,7,13,10099],[]⟩]⟩⟩,
-⟨28,⟨1829443514417,3,[2,7,7069],[⟨2310697,10,[2,3,67,479],[]⟩]⟩⟩,
-⟨12,⟨1945358267857,5,[2,3,60703],[⟨667649,3,[2,163],[]⟩]⟩⟩,
-⟨2,⟨2025637716017,3,[2,6947],[⟨18224033,3,[2,31,18371],[]⟩]⟩⟩,
-⟨368,⟨490639851857,3,[2,7,11,23,2281,7591],[]⟩⟩,
-⟨90,⟨1512672884161,7,[2,3,5,367],[⟨4293463,3,[2,3],[⟨715577,3,[2,23,3889],[]⟩]⟩]⟩⟩,
-⟨72,⟨1624736552737,10,[2,3,11,19],[⟨7361609,3,[2],[⟨920201,11,[2,5,43,107],[]⟩]⟩]⟩⟩]
+def W5 : ℕ := 2967674064700233968767232596879381533676730513439132124991112423225052311362185949608625819142184461585817907763390979236316392288006894041233771877813298371879285746610608945690427798899742407739221581947384913869330035955520806942276838325526897230213221570453422550110555009272681991498686961226944205424013056659834215248448524785828189094579069542102901265073378475755051917866754189185613903713505458000362741099901734440614656255553679907117812192215718188067832279128415240011590404385146017121730467157086892839587518633034228271640458709477152890421842494958412699301729713724488747430044553870095691773496983049208403173748884869931806597065839159658729700937160052756054949440132978923993978590357957093504340776910731861274455878925951859323083244027114202886247183292299732075625825055218132250920800397750377372196024755696507854614942561445328888006286229246449439642335558641480394107383588170718473360105062203336936389194547277843513048825125148070040180248649498003556681340909647578685974109247161994030923215866590342564092994276356645058700813314220120071144291210206106813317554401367003458330200480928962768516644344829557599785037752391524635316969148226600587507927756150530816800487310928903363512114822824213324546490642960833878459892627331733921455840077679248413151561783021644614596210281412809632599368149882584068648082720320757189684838207741978101094181918218214809091337768015942950006696511385756664513002103337348298065035770057209203023870311197138613179388185153047844501990652190880109354581691621742479954933967518847265449689169233953491912400619532244031159786354774897874895971142918164004729251017346749880906775294175028173565739664818317110674616287088302931899214200961511202421396581555635029752282603089002833220859155087832343748222350752940121606696345062183039460952846849945046766844494113937290103743677975474232475889076731381360311375361806669832762864071626213892748103584462843605892544448954363208498101300968444669925773318562853690563024049308522692307302210216906894103547015946295274386894237218889909723089306016896221472659486037677684711136307310494323315333510379796397994997050781336708853891706026128565601205846755154467166612179833010673013534349473334896178415031125654107763336194132780371366337226863071349255498005383720411139438551221685024088940418377059243352153198571896748291712328955157509704092480362449106143295072306032716106520752656417874071193795044996716471556885975688915066173317943145088223887879921599038497427533444902789112890212672273834604569822695296569130815352453581565443798948396833777183554600535844241997153388034601593849505052126685077318491244878875892689537304231335362458579470596099734929662861450140443416650043992231994560268087184068378639902423358564731291860789655833735543767029633326441164088310689871121646489832095114214792656315321030845560506727766357452143194136335535672309085312667032215563058761855502566601689775279184617253462609481857915548286817011021141053124838320649288434290878697029425835936571189625000465120496803125557103369946243787463112607685866770316201065257294698440226017201617907726881119861329949159227720797792746771711274404733602812429542010160105436719378036144927442297931419291667959170954097886334082615577732792015590163328196353492571536785812275189511210372908254352045749795454030372118343640678365008195190861303076045409993457665510565483153556388443617576058463112118747064556392723229276068025499098391949839913343285339107207819118325374395536106134886703518863940713273307589299739808119495530468011834380130702359636205936079702609780395401546229068784205816267561282113631628571260851055852325863328773950782457538686796699946591828546257573045544491504722999908650825073853566725160454949517108338056863774138429099209627129738691052673424452729264997200030453119536780291702474903361056441180054496003051543561757242240561271737226996729640016604042844619982694054041187899246897276447220891966599709366270033778996118481219292243438318924869174781621462736360065596381685315460174085879822103997845511196432315592256712503821915763842426729499824598237032498006138195830940856754566657950519377195918353861537177129645169963237732929137173450990203974447896916161178430989912468869602963821943385389171527791105971847367386643101123639972585454166538859060930622532271177126278297719657066449250158414202975040680232604647715467969592495393475055789141548521836429753673276550229908878500763152015035130290511708193554086772827938050886928136340768742184254418208280041249941942745471773976251175332064139396431184734137643249526073961460901293751161575509716392792601621492110738244873868710717763599475473625825358510798217207024576998504255875975560003612155320572801134133258067682173957348279869625564162417548452094588838403197809883174676412421338250409396693880496442368114059958587046573194273371745941867774177550411434215289206949808523853479410815617787006991074110941474302989058895996946863358094158963667865884072461796880222297242847382509357879737003773058636278096443238675139265693050186061924500488187456681240335239670832810822066513629184467415142104508285225401102454571396481317654521780873396004142102763092584654279623531247251383448145128376059673350310899084318260991793375061523326137355551234641572726106500080424993060699151626171392888565829104505860160430931635541665939180900600679372946224722041538291500419
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk11 : walk qs 552 data11 = true := by decide +kernel
-
-lemma rng11 : Rng 552 602 := Rng.of walk11 rfl qs_practical
-
-def data12 : List Entry := [
-⟨2,⟨2080520644817,3,[2,151],[⟨861142651,10,[2,3,5,17,199,1697],[]⟩]⟩⟩,
-⟨54,⟨1755106192657,5,[2,3],[⟨12188237449,14,[2,3,17,179,9817],[]⟩]⟩⟩,
-⟨144,⟨1277259922657,5,[2,3],[⟨4434930287,5,[2,311],[⟨7130113,5,[2,3,11,211],[]⟩]⟩]⟩⟩,
-⟨8,⟨2080520648897,3,[2,19,37],[⟨46242013,2,[2,3],[⟨3853501,2,[2,3,5,7,367],[]⟩]⟩]⟩⟩,
-⟨180,⟨1130935847521,11,[2,3,5,2843],[⟨828743,5,[2,19,113,193],[]⟩]⟩⟩,
-⟨42,⟨1880304991777,5,[2,3,167],[⟨39094831,3,[2,3,5],[⟨434387,2,[2,43,5051],[]⟩]⟩]⟩⟩,
-⟨112,⟨1480294810817,3,[2],[⟨23129606419,3,[2,3],[⟨3854934403,5,[2,3,11,79,67213],[]⟩]⟩]⟩⟩,
-⟨30,⟨1985194452961,7,[2,3,5,61,353,21341],[]⟩⟩,
-⟨6,⟨2164926735457,5,[2,3],[⟨22551320161,7,[2,3,5,829,2099],[]⟩]⟩⟩,
-⟨4,⟨2193624626177,3,[2],[⟨2142211549,2,[2,3,17],[⟨10501037,2,[2,7,13,17,1697],[]⟩]⟩]⟩⟩,
-⟨312,⟨698244720577,7,[2,3,13,23],[⟨12162847,5,[2,3,1063,1907],[]⟩]⟩⟩,
-⟨96,⟨1624794613537,5,[2,3,331],[⟨51132761,3,[2,5,7],[⟨182617,5,[2,3,7,1087],[]⟩]⟩]⟩⟩,
-⟨196,⟨1131361876577,3,[2],[⟨35355058643,2,[2,17093],[⟨1034197,2,[2,3,86183],[]⟩]⟩]⟩⟩,
-⟨16,⟨2164926799697,3,[2,3407],[⟨39714683,2,[2,7],[⟨2836763,2,[2,1181,1201],[]⟩]⟩]⟩⟩,
-⟨80,⟨1755138649601,6,[2,5,7,19,29,73,487],[]⟩⟩,
-⟨80,⟨1767369249281,3,[2,5,293,373,6317],[]⟩⟩,
-⟨4,⟨2296318960577,3,[2],[⟨35879983759,3,[2,3,40883,48757],[]⟩]⟩⟩,
-⟨168,⟨1306699297297,5,[2,3,251,331],[⟨327667,2,[2,3,97,563],[]⟩]⟩⟩,
-⟨220,⟨1080536126321,12,[2,5,7],[⟨275646971,2,[2,5],[⟨27564697,7,[2,3],[⟨382843,5,[2,3,21269],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨2281432035217,5,[2,3],[⟨47529834067,5,[2,3,11,13,19,53,1667],[]⟩]⟩⟩,
-⟨30,⟨2164927544161,11,[2,3,5],[⟨4510265717,2,[2,11,17,29],[⟨207923,5,[2,11,13,727],[]⟩]⟩]⟩⟩,
-⟨176,⟨1306862215697,3,[2,281],[⟨290672201,3,[2,5,7,13,15971],[]⟩]⟩⟩,
-⟨16,⟨2296319025857,3,[2,17207],[⟨2085197,2,[2],[⟨521299,2,[2,3,28961],[]⟩]⟩]⟩⟩,
-⟨20,⟨2281432174481,3,[2,5,37],[⟨770754113,3,[2,29,263,1579],[]⟩]⟩⟩,
-⟨64,⟨1985210420177,3,[2,14759],[⟨8406779,2,[2,19,197,1123],[]⟩]⟩⟩,
-⟨66,⟨1985212617697,5,[2,3,7,11],[⟨29840257,7,[2,3,25903],[]⟩]⟩⟩,
-⟨264,⟨969340622977,5,[2,3,11,1033,74051],[]⟩⟩,
-⟨104,⟨1767445275137,3,[2,701],[⟨4924453,2,[2,3,13,31567],[]⟩]⟩⟩,
-⟨30,⟨2281432824481,7,[2,3,5],[⟨4752985051,3,[2,3,5,11],[⟨960199,6,[2,3],[⟨160033,7,[2,3,1667],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨1945399207121,3,[2,5,29,227],[⟨3693983,5,[2,233,7927],[]⟩]⟩⟩,
-⟨32,⟨2296320008897,3,[2],[⟨35880000139,2,[2,3,23],[⟨28888889,3,[2,7],[⟨515873,3,[2,7,47],[]⟩]⟩]⟩]⟩⟩,
-⟨28,⟨2341417783217,3,[2],[⟨146338611451,2,[2,3,5],[⟨975590743,5,[2,3,7],[⟨23228351,17,[2,5,137,3391],[]⟩]⟩]⟩]⟩⟩,
-⟨96,⟨1880386814737,10,[2,3,3307],[⟨3948667,2,[2,3],[⟨658111,6,[2,3,5,21937],[]⟩]⟩]⟩⟩,
-⟨140,⟨1625093838881,6,[2,5,131],[⟨77533103,5,[2],[⟨38766551,13,[2,5,271,2861],[]⟩]⟩]⟩⟩,
-⟨40,⟨2296321520321,3,[2,5,32917],[⟨218003,2,[2],[⟨109001,3,[2,5,109],[]⟩]⟩]⟩⟩,
-⟨42,⟨2296322072017,5,[2,3,7,3793],[⟨1801817,3,[2],[⟨225227,2,[2,19,5927],[]⟩]⟩]⟩⟩,
-⟨104,⟨1880418865937,3,[2,13,5641],[⟨1602637,5,[2,3,7,19079],[]⟩]⟩⟩,
-⟨54,⟨2237213744497,5,[2,3,167],[⟨93031177,5,[2,3,7],[⟨553757,2,[2,7,19777],[]⟩]⟩]⟩⟩,
-⟨162,⟨1557416588257,5,[2,3,32009],[⟨168943,5,[2,3,37,761],[]⟩]⟩⟩,
-⟨32,⟨2433604168577,3,[2,7,3911],[⟨694471,6,[2,3,5,7,3307],[]⟩]⟩⟩,
-⟨234,⟨1213880580337,5,[2,3,35027],[⟨721991,7,[2,5,17,31,137],[]⟩]⟩⟩,
-⟨2,⟨2709608995937,3,[2,113],[⟨749338771,26,[2,3,5],[⟨24977959,3,[2,3],[⟨4162993,5,[2,3,86729],[]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨1985293642961,3,[2,5,23627],[⟨1050331,3,[2,3,5,157,223],[]⟩]⟩⟩,
-⟨12,⟨2659277092177,5,[2,3,79,7879,29669],[]⟩⟩,
-⟨42,⟨2433606231697,5,[2,3],[⟨50700129827,2,[2,17,863],[⟨1727903,5,[2,11,78541],[]⟩]⟩]⟩⟩,
-⟨140,⟨1767712449281,3,[2,5,1153],[⟨1197767,5,[2],[⟨598883,2,[2,37,8093],[]⟩]⟩]⟩⟩,
-⟨4,⟨2777825556017,3,[2,7,313,1699,46639],[]⟩⟩,
-⟨8,⟨2760652037537,3,[2,4729],[⟨18242837,2,[2,17,43,367],[]⟩]⟩⟩,
-⟨20,⟨2675975937281,3,[2,5,29,47,389,3943],[]⟩⟩,
-⟨78,⟨2237242256497,5,[2,3,13],[⟨1195108043,2,[2],[⟨597554021,2,[2,5,7,87107],[]⟩]⟩]⟩⟩]
+theorem ok5 : chkAll 100 502 W5 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk12 : walk qs 602 data12 = true := by decide +kernel
-
-lemma rng12 : Rng 602 652 := Rng.of walk12 rfl qs_practical
-
-def data13 : List Entry := [
-⟨12,⟨2777825576497,5,[2,3,853,2267,29927],[]⟩⟩,
-⟨8,⟨2829827123777,3,[2,67,3221],[⟨204887,5,[2,11,67,139],[]⟩]⟩⟩,
-⟨276,⟨1135688870497,5,[2,3,61,173],[⟨1121017,10,[2,3,13,3593],[]⟩]⟩⟩,
-⟨2,⟨2918114646017,3,[2],[⟨1424860667,2,[2],[⟨712430333,2,[2],[⟨178107583,3,[2,3],[⟨29684597,2,[2,547,13567],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨88,⟨2237265210977,3,[2],[⟨69914537843,2,[2,19],[⟨1839856259,2,[2,61,379,39791],[]⟩]⟩]⟩⟩,
-⟨6,⟨2918114647297,7,[2,3,19469],[⟨195163,2,[2,3,11,2957],[]⟩]⟩⟩,
-⟨84,⟨2296368747457,13,[2,3,7,19,887],[⟨101383,3,[2,3,61,277],[]⟩]⟩⟩,
-⟨364,⟨842398777697,3,[2,7,1109],[⟨3391081,17,[2,3,5,7,11,367],[]⟩]⟩⟩,
-⟨28,⟨2777826170417,3,[2,11,193,911,89767],[]⟩⟩,
-⟨84,⟨2341466955697,5,[2,3,11,79],[⟨5103103,3,[2,3,23,36979],[]⟩]⟩⟩,
-⟨2,⟨3045168091697,3,[2,113],[⟨1684274387,2,[2,53],[⟨15889381,10,[2,3,5,13,1567],[]⟩]⟩]⟩⟩,
-⟨6,⟨3026768338417,7,[2,3,31,547],[⟨3718681,33,[2,3,5,7,19,233],[]⟩]⟩⟩,
-⟨78,⟨2433640135057,11,[2,3,13,2659],[⟨1466741,3,[2,5,11,59,113],[]⟩]⟩⟩,
-⟨28,⟨2864898759857,3,[2,7,79,101,233,13759],[]⟩⟩,
-⟨72,⟨2512508650417,5,[2,3,6793],[⟨2568523,3,[2,3,11,38917],[]⟩]⟩⟩,
-⟨32,⟨2864899193777,3,[2,23,4243],[⟨1834799,7,[2,7,83,1579],[]⟩]⟩⟩,
-⟨32,⟨2882556449057,3,[2],[⟨90079889033,3,[2,7,31],[⟨51889337,3,[2,463,14009],[]⟩]⟩]⟩⟩,
-⟨18,⟨3026768442097,5,[2,3,7,84223],[⟨106957,5,[2,3,2971],[]⟩]⟩⟩,
-⟨42,⟨2829830231377,5,[2,3,1033],[⟨2113757,2,[2,317,1667],[]⟩]⟩⟩,
-⟨140,⟨2080904804801,3,[2,5,37,3163,11113],[]⟩⟩,
-⟨24,⟨3026768668897,10,[2,3,7,1871],[⟨2407333,2,[2,3,83,2417],[]⟩]⟩⟩,
-⟨42,⟨2882558512177,10,[2,3,7,19],[⟨451528589,10,[2,7,61,167,1583],[]⟩]⟩⟩,
-⟨256,⟨1421063826257,3,[2],[⟨154417,10,[2,3,3217],[]⟩,⟨575173,2,[2,3,13,1229],[]⟩]⟩⟩,
-⟨42,⟨2918117757697,5,[2,3,293],[⟨12968029,10,[2,3],[⟨360223,5,[2,3,60037],[]⟩]⟩]⟩⟩,
-⟨30,⟨3045168901681,17,[2,3,5,113],[⟨112284989,2,[2,23],[⟨1220489,3,[2,41,61],[]⟩]⟩]⟩⟩,
-⟨64,⟨2760668810657,3,[2,66191],[⟨1303363,17,[2,3,19,37,103],[]⟩]⟩⟩,
-⟨48,⟨2918119954417,10,[2,3],[⟨60794165717,2,[2,227],[⟨66953927,5,[2,13,577,4463],[]⟩]⟩]⟩⟩,
-⟨56,⟨2864907979697,3,[2,7,26539],[⟨963847,3,[2,3,13,1373],[]⟩]⟩⟩,
-⟨308,⟨1229142547697,3,[2,7],[⟨10974487033,15,[2,3,197],[⟨773723,2,[2,283,1367],[]⟩]⟩]⟩⟩,
-⟨42,⟨3026771448817,5,[2,3,19,47,367],[⟨192407,5,[2,17,5659],[]⟩]⟩⟩,
-⟨66,⟨2829846094417,5,[2,3,11,73],[⟨2719207,5,[2,3,7,3083],[]⟩]⟩⟩,
-⟨4,⟨3431093087297,3,[2,7],[⟨1094098561,14,[2,3,5],[⟨569843,2,[2,7,13,31,101],[]⟩]⟩]⟩⟩,
-⟨40,⟨3100873503041,6,[2,5,43,4057,55547],[]⟩⟩,
-⟨72,⟨2829853993537,10,[2,3,139,313,12547],[]⟩⟩,
-⟨308,⟨1285829119457,3,[2,7],[⟨5740308569,3,[2,25609,28019],[]⟩]⟩⟩,
-⟨96,⟨2659362006097,5,[2,3],[⟨18467791709,2,[2,947],[⟨4875341,3,[2,5,43,5669],[]⟩]⟩]⟩⟩,
-⟨144,⟨2296748942017,5,[2,3,19,4201],[⟨149867,2,[2,74933],[]⟩]⟩⟩,
-⟨56,⟨3045177926177,3,[2,73,5081],[⟨256561,13,[2,3,5,1069],[]⟩]⟩⟩,
-⟨96,⟨2709693930577,5,[2,3,29],[⟨1946619203,2,[2,11,43],[⟨187067,2,[2,11,773],[]⟩]⟩]⟩⟩,
-⟨20,⟨3431093247041,3,[2,5,37,241,433,2777],[]⟩⟩,
-⟨392,⟨988095715457,3,[2],[⟨7719497777,3,[2,317],[⟨1521983,5,[2,7,11,9883],[]⟩]⟩]⟩⟩,
-⟨12,⟨3553711367377,5,[2,3,2053,2689,13411],[]⟩⟩,
-⟨84,⟨2882605187617,10,[2,3,7,11,241,367,4409],[]⟩⟩,
-⟨88,⟨2864958114737,3,[2,23081],[⟨7757891,2,[2,5,7,19,307],[]⟩]⟩⟩,
-⟨64,⟨3100887720257,3,[2],[⟨48451370629,2,[2,3,373,389,27827],[]⟩]⟩⟩,
-⟨162,⟨2297007707857,5,[2,3],[⟨47854327247,5,[2,11],[⟨2175196693,5,[2,3,157],[⟨1154563,5,[2,3,337,571],[]⟩]⟩]⟩]⟩⟩,
-⟨224,⟨1882819511057,3,[2,11,23,239,1307,1489],[]⟩⟩,
-⟨16,⟨3637263145457,3,[2],[⟨227328946591,6,[2,3,5,1487],[⟨5095919,11,[2],[⟨2547959,7,[2,7],[⟨181997,2,[2,173,263],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨348,⟨1234809548017,5,[2,3,11],[⟨2338654447,17,[2,3,31],[⟨4191137,3,[2],[⟨130973,2,[2,137,239],[]⟩]⟩]⟩]⟩⟩,
-⟨104,⟨2829944105537,3,[2],[⟨144073,5,[2,3,23,29],[]⟩,⟨306913,5,[2,3,23,139],[]⟩]⟩⟩]
+def W6 : ℕ := 354559846733524731589482224451175829009515642950072090794810601632838705971761857717410584857597358392837126413633377925136343448151513805761922232816030855437950133223191288948560855020674023643294288370612275319123321195865650395851550369567221999971098777686911876249641122305814796843968717140764339003239310354602369472813450211984841483234807709201120330589498077526408991954464973139744233134058524989163774880841794450481870325495606915190377090544591670776720994136610634039934296077447405061541753554543735823031986861189183743134182126721018621616306209372333509334123698386370953286197553006129879944126631266331610663021048536104839053483642419666979507755728840160490146237007268909005418884088397449889776072728592805183073821619722169875238332588576639020807878513942720707637678165771382897555859919558977700072759190064835087473370751453060552133213047038485405529226553879754995910030562504380592357960449395322000600708652048073652732450185069324051511432793883891066929147084446515819159724408437218055124563720896844103033289215815231441672746195027003818614762323803120918220816247401425957642026806216346857175460742477479726178863301399067834216434635408474170851504735914213406745780026266343598506753225278580785349782569964397916480557597177250184819599935485496679464359606276653152696827828720062944682921032703052544151201963113616122616131300863637412692214822475202714298817291418615759505074892240756687996271959393684952498267508598808279178486730157869832622757399660739294815186849869911351013823190237673750196240728759064056416585727003777840935041566273459823434773741954851147759377337729775793642187164604032159253147914618274019385303306213624135704794969448093634745544023683560941657611889669824986447785711444579237369546599332649827686634746605392841799374649024549325276963580685241231534025126901545455191460657993875729907451666988703564363712915106663595735417156897091899034368866040817776653511410738596832545766778033675084408404576510839070458116341359604902149288353440467117172494927186191907463000379813008388629384556518887199711986301522210849230775961859485412622311459737267069036364149806330182183793136203714284066026610019362563978408086044089904342329814784584771151978914996696934220831969191339683734985668690397171640780164728956352935232824341372426496614442414539436258170687737748713689902323927285828125501753436059185435895891967451400190660882332181466237123948313913760042656982297688150216089494998823468447566325157131939854200739482165453360670179295605521353096446519350503588647648650456618969716360005351114216078868216315983164866729382238271905122504502779844429697803341372071251069508006866974455720247549640054199192773351187381913843060765536825560347568815731536023813618229611528381619857045632048581009457310093815557048374184832940407097012538063996026777315018589917547941241790413171204061191834535794817196961758509984541362306208096379515635616230227813307008454901596300121462026455501651774328259065585596686800572160069755376172833466408330398393744367257091260302808746045828826917776944827925014149729313510286651864140998732949335787820055321117898078310354070152928015802223305912526255776490103880240308537413455439938725377625385267326681698640933548565870910637910228725477125110653989678012940821835965713665810666848054831205628861669353680846137845634107635102210410367411331039380939938885796137586688966597111314903417884320635471786685803481164648143652367903647351265337283016648582928190032277322450445089011805780667908571692382482887173689503712418740066253148856417889042880038233524344119622132164379374021920522988156756179625495381001241983828726329372051028942279568083637407235852264722537486118391591650654838134249304701005525784178620716308373202983496045461553446407492511529374706437057281709816458637135750802232479959049227734829582616558037692732052662573886560396158045556904269052194155941090439164322369172717012333827143076946468496046232789947151007951937383390193234247672802555779857845179583656879285335057829134275727598427104457228956117571702410458306696337345051110953087480245032991100848973703549024195803669034954402790165452273654407446975720648835004648000678080788517434782544706548132255309849725645883367855573641305110265629241204207666831619427064720016138505592597008836871862747764568767431082545770157212806759075207721433654513983940697464338117505493048680864089572964558779464493654498284688416716813947123582095270324468830045874644870256939094268289919557176383889433109823666166234451258179869434048426328875336607659019348707069667480211029236447626229721772216740006517151877428915582983620316013130091974156611010138025212282488124482452499236116793128512081675086841244527909125564052753013293903739479204212806894471977493922561364927729410598126129245440846520038369987110483956263443541033271872489556299174159318693920827052084959507361178270011082201119441349647647532854027808353245477039496078079895507868843372537869584653316000363545831809749215049562607485587007639854735546841501451346264821001803328392665117890028858035191170595335673655670066251894160070980394856285649134955632773876921377464404572524171277340770173069502992478182373188805933496048607982220245342488298859445573041845400445181312400551168332871112924126781459088212093694613296098101253287308827279276531512400139561290131699295102858807246046275782067092121452834939654476793838734464147066380362096990764229630359232857033275775427284359208836068327063056413435329242398161809065395169101834
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk13 : walk qs 652 data13 = true := by decide +kernel
-
-lemma rng13 : Rng 652 702 := Rng.of walk13 rfl qs_practical
-
-def data14 : List Entry := [
-⟨96,⟨2918199580657,5,[2,3,163],[⟨372980519,7,[2,1213],[⟨153743,5,[2,76871],[]⟩]⟩]⟩⟩,
-⟨104,⟨2865015131057,3,[2,13],[⟨13774111207,3,[2,3],[⟨2295685201,7,[2,3,5,23,83177],[]⟩]⟩]⟩⟩,
-⟨8,⟨3830635758497,3,[2,29,103],[⟨40076119,6,[2,3,31,71821],[]⟩]⟩⟩,
-⟨120,⟨2760859393441,11,[2,3,5],[⟨5751790403,2,[2,1171],[⟨2455931,2,[2,5],[⟨245593,7,[2,3,379],[]⟩]⟩]⟩]⟩⟩,
-⟨260,⟨1759667449601,3,[2,5,619],[⟨444181,2,[2,3,5,11,673],[]⟩]⟩⟩,
-⟨40,⟨3553713906641,6,[2,5,797],[⟨55735789,2,[2,3,281,16529],[]⟩]⟩⟩,
-⟨54,⟨3431101590097,7,[2,3,37,12433],[⟨155387,2,[2,7,11,1009],[]⟩]⟩⟩,
-⟨56,⟨3431102921537,3,[2,283],[⟨189438103,3,[2,3,7,89,1877],[]⟩]⟩⟩,
-⟨736,⟨511046543537,3,[2,193],[⟨165494347,3,[2,3,3491,7901],[]⟩]⟩⟩,
-⟨12,⟨3941340669697,5,[2,3,79,181],[⟨358903,3,[2,3,127,157],[]⟩]⟩⟩,
-⟨440,⟨971195391521,3,[2,5,5153],[⟨1177949,2,[2,181,1627],[]⟩]⟩⟩,
-⟨2,⟨4100337455057,3,[2,47,23447],[⟨232549,2,[2,3,19379],[]⟩]⟩⟩,
-⟨108,⟨3026904386017,5,[2,3,7],[⟨4504322003,2,[2],[⟨2252161001,7,[2,5],[⟨2252161,11,[2,3,5,17,23],[]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨3830636564401,14,[2,3,5,3547],[⟨899971,2,[2,3,5,131,229],[]⟩]⟩⟩,
-⟨112,⟨3026925689057,3,[2,7901],[⟨11972083,2,[2,3,41,1187],[]⟩]⟩⟩,
-⟨66,⟨3492017553457,5,[2,3,191,9439,13451],[]⟩⟩,
-⟨108,⟨3101006991937,15,[2,3,7,29,71],[⟨1120591,12,[2,3,5,12451],[]⟩]⟩⟩,
-⟨4,⟨4216817073377,3,[2,19,443,2903,5393],[]⟩⟩,
-⟨16,⟨4100337520577,3,[2,11,45137],[⟨129037,2,[2,3,10753],[]⟩]⟩⟩,
-⟨8,⟨4216817077217,3,[2],[⟨131775533663,5,[2,307],[⟨214618133,2,[2,17,101,31249],[]⟩]⟩]⟩⟩,
-⟨16,⟨4146635861777,3,[2,26863],[⟨9647647,3,[2,3],[⟨1607941,2,[2,3,5,8933],[]⟩]⟩]⟩⟩,
-⟨12,⟨4216817093857,10,[2,3,2777],[⟨15817493,2,[2],[⟨3954373,5,[2,3,229,1439],[]⟩]⟩]⟩⟩,
-⟨20,⟨4146635956241,3,[2,5,59,6947],[⟨126461,2,[2,5,6323],[]⟩]⟩⟩,
-⟨2,⟨4384036128497,3,[2,199],[⟨1376895769,11,[2,3],[⟨57370657,10,[2,3,7,59,1447],[]⟩]⟩]⟩⟩,
-⟨18,⟨4216817178097,5,[2,3,211,263],[⟨1583089,11,[2,3,13,43,59],[]⟩]⟩⟩,
-⟨24,⟨4169931777457,5,[2,3,26083],[⟨3330659,2,[2,191,8719],[]⟩]⟩⟩,
-⟨28,⟨4146636410897,3,[2,7,443,613],[⟨136337,3,[2,8521],[]⟩]⟩⟩,
-⟨84,⟨3553761133777,5,[2,3,7],[⟨215850409,7,[2,3,1759,5113],[]⟩]⟩⟩,
-⟨162,⟨2830515867217,7,[2,3,3923],[⟨556727,5,[2],[⟨278363,2,[2,7,59,337],[]⟩]⟩]⟩⟩,
-⟨88,⟨3553771316177,3,[2,67],[⟨3315085183,3,[2,3],[⟨184171399,6,[2,3],[⟨30695233,15,[2,3],[⟨159871,6,[2,3,5,73],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨4531282800017,3,[2,7,643],[⟨8988643,2,[2,3,13,107,359],[]⟩]⟩⟩,
-⟨12,⟨4457203462417,7,[2,3,241],[⟨385304587,3,[2,3,151],[⟨425281,7,[2,3,5,443],[]⟩]⟩]⟩⟩,
-⟨100,⟨3492098578721,3,[2,5,47],[⟨464374811,2,[2,5,6079,7639],[]⟩]⟩⟩,
-⟨30,⟨4287886269841,13,[2,3,5,73,593],[⟨137573,2,[2,163,211],[]⟩]⟩⟩,
-⟨168,⟨2883351994657,10,[2,3,7,37],[⟨115964929,13,[2,3,12583],[]⟩]⟩⟩,
-⟨20,⟨4457203601681,11,[2,5,29,5153],[⟨372833,3,[2,61,191],[]⟩]⟩⟩,
-⟨16,⟨4531282865297,3,[2,11,3581],[⟨7189591,6,[2,3,5,47,5099],[]⟩]⟩⟩,
-⟨6,⟨4682207874577,11,[2,3,31],[⟨3146645077,2,[2,3,967],[⟨271169,3,[2,19,223],[]⟩]⟩]⟩⟩,
-⟨28,⟨4432713985457,3,[2,37,109,127],[⟨540901,2,[2,3,5,601],[]⟩]⟩⟩,
-⟨30,⟨4432714180801,17,[2,3,5],[⟨923482121,3,[2,5,11,73,28751],[]⟩]⟩⟩,
-⟨2,⟨4810832476337,3,[2,1039],[⟨289390789,2,[2,3,83,96851],[]⟩]⟩⟩,
-⟨56,⟨4169941280177,3,[2,7,90679],[⟨410587,2,[2,3,11,6221],[]⟩]⟩⟩,
-⟨6,⟨4810832477617,10,[2,3,11,2207],[⟨375311,41,[2,5,13,2887],[]⟩]⟩⟩,
-⟨6,⟨4836872106817,5,[2,3,83,199],[⟨1525219,2,[2,3,233,1091],[]⟩]⟩⟩,
-⟨32,⟨4531283848337,3,[2,7,23,29,61],[⟨994369,11,[2,3,5179],[]⟩]⟩⟩,
-⟨4,⟨4915625528897,3,[2,2447],[⟨31388087,5,[2,17],[⟨923179,3,[2,3,251,613],[]⟩]⟩]⟩⟩,
-⟨36,⟨4531284479377,5,[2,3,29],[⟨13396021,6,[2,3,5,11,20297],[]⟩]⟩⟩,
-⟨8,⟨4915625532737,3,[2,37,25733,80669],[]⟩⟩,
-⟨72,⟨4146662670097,5,[2,3,307],[⟨281396761,33,[2,3,5],[⟨2344973,2,[2,7,89,941],[]⟩]⟩]⟩⟩,
-⟨2,⟨5049013494017,3,[2],[⟨19722708961,17,[2,3,5,3181,12917],[]⟩]⟩⟩]
+theorem ok6 : chkAll 100 602 W6 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk14 : walk qs 702 data14 = true := by decide +kernel
-
-lemma rng14 : Rng 702 752 := Rng.of walk14 rfl qs_practical
-
-def data15 : List Entry := [
-⟨80,⟨4100378415041,3,[2,5],[⟨12813682547,2,[2,7,167],[⟨5480617,10,[2,3],[⟨228359,19,[2,13,8783],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨4968659465137,5,[2,3,51803],[⟨666073,5,[2,3,11,29],[]⟩]⟩⟩,
-⟨8,⟨5049013498097,3,[2],[⟨315563343631,3,[2,3,5,43],[⟨244622747,2,[2,83],[⟨1473631,3,[2,3,5,49121],[]⟩]⟩]⟩]⟩⟩,
-⟨260,⟨2438172880001,3,[2,5,11,13,67,3181],[]⟩⟩,
-⟨84,⟨4146685583377,10,[2,3,7,139,313,419,677],[]⟩⟩,
-⟨42,⟨4682210984977,13,[2,3,7,19,107],[⟨979211,2,[2,5,181,541],[]⟩]⟩⟩,
-⟨64,⟨4432730148017,3,[2,33581],[⟨8250071,7,[2,5],[⟨825007,3,[2,3,7,13,1511],[]⟩]⟩]⟩⟩,
-⟨78,⟨4287922474897,5,[2,3,23,113,3121,3671],[]⟩⟩,
-⟨32,⟨4889269395137,3,[2,7,29],[⟨53761319,29,[2,13,227,9109],[]⟩]⟩⟩,
-⟨308,⟨2173925912657,3,[2,683],[⟨198931727,5,[2,7,467,30427],[]⟩]⟩⟩,
-⟨12,⟨5212641521377,5,[2,3,31,331],[⟨587969,3,[2,9187],[]⟩]⟩⟩,
-⟨36,⟨4915627208257,7,[2,3,877,1381,21139],[]⟩⟩,
-⟨104,⟨4100454440897,3,[2,11,2207],[⟨2639107,7,[2,3],[⟨146617,10,[2,3,41,149],[]⟩]⟩]⟩⟩,
-⟨6,⟨5380214783137,5,[2,3,131],[⟨427816061,2,[2,5,7],[⟨436547,2,[2,11,19843],[]⟩]⟩]⟩⟩,
-⟨8,⟨5380214785937,3,[2],[⟨336263424121,23,[2,3,5,13],[⟨71851159,3,[2,3],[⟨1330577,3,[2,13,6397],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨4457244401681,6,[2,5,7],[⟨7959365003,2,[2,24071],[⟨165331,11,[2,3,5,11,167],[]⟩]⟩]⟩⟩,
-⟨42,⟨4968662556097,5,[2,3,19,1279],[⟨354971,2,[2,5,7,11,461],[]⟩]⟩⟩,
-⟨156,⟨3637855320817,10,[2,3],[⟨75788652517,2,[2,3,13921],[⟨453683,2,[2,19,11939],[]⟩]⟩]⟩⟩,
-⟨28,⟨5212642115297,3,[2,7,11,2417],[⟨875267,2,[2,7,101,619],[]⟩]⟩⟩,
-⟨42,⟨5049016605697,5,[2,3,7,137,1201,1427],[]⟩⟩,
-⟨12,⟨5494153190257,10,[2,3,149],[⟨256066051,2,[2,3,5],[⟨1707107,2,[2,17,23,37,59],[]⟩]⟩]⟩⟩,
-⟨364,⟨1962913437137,3,[2,151],[⟨812464171,7,[2,3,5,7,17],[⟨227581,6,[2,3,5,3793],[]⟩]⟩]⟩⟩,
-⟨66,⟨4810851451057,13,[2,3,7,73,241],[⟨813847,5,[2,3,11,19,59],[]⟩]⟩⟩,
-⟨18,⟨5494153274497,5,[2,3,89],[⟨53586857,3,[2,17,349,1129],[]⟩]⟩⟩,
-⟨80,⟨4682248833281,3,[2,5,19,29],[⟨6638851,2,[2,3,5,14753],[]⟩]⟩⟩,
-⟨30,⟨5380215591841,7,[2,3,5,157,607],[⟨117617,3,[2,7351],[]⟩]⟩⟩,
-⟨32,⟨5380215830417,3,[2,7],[⟨48037641343,3,[2,3],[⟨8006273557,2,[2,3,17,223],[⟨175993,5,[2,3,7333],[]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨5757125162897,3,[2,137],[⟨2626425713,3,[2,241],[⟨681127,3,[2,3,61,1861],[]⟩]⟩]⟩⟩,
-⟨6,⟨5816822653777,5,[2,3],[⟨121183805287,5,[2,3],[⟨6732433627,2,[2,3],[⟨1122072271,6,[2,3,5,11],[⟨3400219,3,[2,3,139,151],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨5494153979521,19,[2,3,5,10601,89977],[]⟩⟩,
-⟨40,⟨5380217341841,15,[2,5,11,71],[⟨86111033,3,[2,7,107,2053],[]⟩]⟩⟩,
-⟨42,⟨5380217893537,5,[2,3],[⟨56043936391,3,[2,3,5,13],[⟨143702401,11,[2,3,5,14969],[]⟩]⟩]⟩⟩,
-⟨78,⟨4915662543697,15,[2,3,271,5417,69761],[]⟩⟩,
-⟨16,⟨5816822718017,3,[2,3167],[⟨28698407,5,[2,11,89,14657],[]⟩]⟩⟩,
-⟨60,⟨5212654460641,7,[2,3,5,11],[⟨109693907,2,[2,7],[⟨7835279,7,[2,11,29,12281],[]⟩]⟩]⟩⟩,
-⟨80,⟨4968700404401,3,[2,5,19,367],[⟨1781407,3,[2,3,11,2999],[]⟩]⟩⟩,
-⟨4,⟨6091226377937,3,[2,7,71,73,151,69491],[]⟩⟩,
-⟨84,⟨4968709231537,5,[2,3,59],[⟨584829241,7,[2,3,5,17,43,59,113],[]⟩]⟩⟩,
-⟨8,⟨6091226381777,3,[2,37,257,4793,8353],[]⟩⟩,
-⟨208,⟨3555583120337,3,[2,13,47,233],[⟨1560967,3,[2,3,11,67,353],[]⟩]⟩⟩,
-⟨16,⟨6029426294657,3,[2],[⟨47104892927,11,[2,7,13],[⟨258818093,2,[2,13],[⟨382867,3,[2,3,11,5801],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨5757126838417,5,[2,3,11789],[⟨3391301,3,[2,5,11,3083],[]⟩]⟩⟩,
-⟨280,⟨2924261206001,3,[2,5,331],[⟨4417313,3,[2],[⟨138041,3,[2,5,7,17,29],[]⟩]⟩]⟩⟩,
-⟨6,⟨6279479681617,5,[2,3],[⟨43607497789,10,[2,3,59],[⟨20530837,2,[2,3,79,7219],[]⟩]⟩]⟩⟩,
-⟨108,⟨4837008154417,7,[2,3],[⟨100771003217,3,[2,13,137,1571,2251],[]⟩]⟩⟩,
-⟨40,⟨5816825212481,3,[2,5,3889],[⟨4674101,2,[2,5,43,1087],[]⟩]⟩⟩,
-⟨24,⟨6091226709457,11,[2,3,7,31],[⟨18864361,11,[2,3,5,17467],[]⟩]⟩⟩,
-⟨108,⟨4915761577537,5,[2,3],[⟨25602924883,3,[2,3,60521,70507],[]⟩]⟩⟩,
-⟨56,⟨5668451795297,3,[2],[⟨177139118603,2,[2,37],[⟨2393771873,3,[2],[⟨74805371,6,[2,5,661,11317],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨6504586067537,3,[2],[⟨406536629221,2,[2,3,5,383],[⟨5896963,2,[2,3,89,409],[]⟩]⟩]⟩⟩]
+def W7 : ℕ := 713299074935365207116736993411850724904700285705536852055854664871947085290640814886626349675579301313823529293199790931274058755912559742581043154127155091016126906011588268487931452103541901642558970389748342817591589229878270669043787290722971114027785754857681374584090176612105296094438069334355519564576431399760880166116751577319004281632512342008545730452267917818362033693294342467488676373715825658811463835596974463385007043940451282048929628553200758634648399524265382919665086035088388484784127564816586513257830620653707425870148259309032003675864878293310571159148818605639546765211543749785361333215827141828064989127456682126887798399191207331199964639326890340059753162472582947224868684947287140710108635234349902336623867420981347823158233057923599484033319672094340310536894425297538931986541748156654980424084814657071201165351192589432951708925668989411919225895246954539613576437065117367334711843986155263843417478035929263335958598086825295834132664930530095060904109211090497283939973084779107130558516108687448034974194120296539875172738265104694803285762747068424641161399767114481466134770270158673494274780244512759853673411354376148852216946860714463181425328462523827447791379127382796856156436180103591488695974755843552282505489354223051055339793960122938495743308959679560072926786425300230337294879108099706144894926562692158204641454706436830758341125261594080466488439064552062914462479831760253602353894938992918073980774363070816015346072856634097588370512905797731108817104888837618996641219279736262669014925940153265788495059528738326207736922641428835494386191152617870359427471332839614016621695927361501700596280943527552724030986778876818408195217599873856239718989870806753261074416483854571926848650870701322516747919455076907548834994759083486384844682540253658218386866337785951532807616209622316796305796487400047593674425024319002893292124890130922213247673491543609380022488947817042946711891713497601538837231294252658470906215426699970969440339809908027410041732383689540578409060997188127746282528445528278594835693683332629020417758138835360564420616552720685477827528557780185656585023037331138529707568253219670596400639703866003529809695272971302745713583461474849940318647698308553340839979894121879537342369573098137049638020841239949983074932447374042391303277337408391915613692978034292790916998432284504451545194186992887182771865623081570177491591381418377512996503647554320321848040303207670927965795932755640718774517881301384050261207942498611745402459395592032837588403078098025950529264628036158759379065149960818610501010676255854263864760521697680134824390830731170916252673779493380226842304330560756924055531729930102898040383995061965302376915905565170306602734923034727654226153147190778111815903589769126946898416839735960837132945255381061067842733387548271870962709897494676796342176779102374115708322576161614961415955800759676925464796298539683942277745317056561847198391591092374210262550801594010737048656890000637625877596330732914424493198167764779608495483452491950295096509661605039699023413363831774041677666765148664508164226408111910593905167456171309702219431131992224090190430369136695981995676736131190888244873142503818306718929363388103887955907732872021318259685178404940881038944336214060257171776516402133907031500488338295129761453266377826703700282696565298956759662532544255997352106574929958586085516311713571054143440149534547292303226203932070669698713647992372043060281810118277879866469524220032184555964881823428793997723168224172519310437134786141067485469594500904250629003052418495623364480886638590197282743389135724314262329223536024276105806212648046143863079956230645923595781411180687767683143811630468172080456201700546113177598210204042422948192933658131931349126704380894116988997138356072335272147304623124924988225553896462017668115482701792543241440713726353137781919867615898343327475481253281326470395070737366711671662533109292334564744094666341199091066241654875253484450646770839182435214348822616346720810796116101051250408183941376454579060766118787264241130317115792684623418317919792539747744100223476832524838301664211721480065220413686426806664051308084757809233538922028129838705520578023971662908188911208731177453357691653829102534339431889962312494693810007565156658801275769794468094666095603220451590482789874090018378050742857103990511900385565515769558854438031464214428121083509605398410470826328331473073583767233541060756193602267938239588869208515202322418821776314725477463237050482988612699915754259818089363496089093105778551251874182262284619864857901468480944185132489712574878287402812240066982560503099611362910367784231179420138430406005471687658630329509258419695311111396438869807747959477249293755748346795428036853683992072195436752228471047272623564727860512355785317817070538156383491769210372397600069092124887456243949451637253153595547820870552746159787154110087129287891205238418613925500986317843853142401482042256763007362395992911957889795636712190715403923998990581688493778249471746434872666524116134402756795174677401291253537395873267720202199114717440729799137739121888685618925877636489482683729152414881653994111326100651781177555037534321522218966346806072822043962096303994420266996740232437430266522684227474978413187048272603786367717862284079295008100653544909103699389608465955156756873138550509460044588305146828947132634103253620114808047621283527502206552090712789813949002854463484630437889729646031621396083669922441148619837386227457561508500999608784265
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk15 : walk qs 752 data15 = true := by decide +kernel
-
-lemma rng15 : Rng 752 802 := Rng.of walk15 rfl qs_practical
-
-def data16 : List Entry := [
-⟨36,⟨6029427908737,5,[2,3,269],[⟨6485599,3,[2,3,7,51473],[]⟩]⟩⟩,
-⟨176,⟨4170890958257,5,[2,11],[⟨23698244081,3,[2,5,7,101],[⟨418993,20,[2,3,7,29,43],[]⟩]⟩]⟩⟩,
-⟨24,⟨6279480012097,5,[2,3,1621],[⟨6725401,13,[2,3,5,11,1019],[]⟩]⟩⟩,
-⟨8,⟨6569999370497,3,[2,1489],[⟨17235769,7,[2,3,11,65287],[]⟩]⟩⟩,
-⟨28,⟨6279480294977,3,[2,7,37],[⟨378829651,3,[2,3,5],[⟨2525531,2,[2,5,7,109,331],[]⟩]⟩]⟩⟩,
-⟨324,⟨2771671994017,5,[2,3,59,5867,83407],[]⟩⟩,
-⟨2,⟨6769201929377,3,[2,3407],[⟨62089099,2,[2,3,23],[⟨449921,3,[2,5,19,37],[]⟩]⟩]⟩⟩,
-⟨16,⟨6569999431937,3,[2,7993],[⟨3210817,10,[2,3,7,2389],[]⟩]⟩⟩,
-⟨6,⟨6769201930657,7,[2,3,11,19,241],[⟨1399919,11,[2,13,23,2341],[]⟩]⟩⟩,
-⟨42,⟨6216253795777,5,[2,3],[⟨152423,5,[2,17,4483],[]⟩,⟨212411,2,[2,5,11,1931],[]⟩]⟩⟩,
-⟨2,⟨6904497224897,3,[2,19],[⟨5678040481,29,[2,3,5,7],[⟨1689893,2,[2,241,1753],[]⟩]⟩]⟩⟩,
-⟨12,⟨6769201950097,5,[2,3],[⟨141025040627,2,[2,56087],[⟨1257199,3,[2,3],[⟨209533,2,[2,3,19,919],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨6029439189121,33,[2,3,5,71,643,7643],[]⟩⟩,
-⟨308,⟨3054167270177,10,[2,11,23,631,739,809],[]⟩⟩,
-⟨30,⟨6570000176401,11,[2,3,5,179],[⟨10195531,2,[2,3,5,29,11719],[]⟩]⟩⟩,
-⟨20,⟨6769202089361,3,[2,5,23,223],[⟨16497373,2,[2,3,97,14173],[]⟩]⟩⟩,
-⟨8,⟨7007291946737,3,[2,29,179,1901,44381],[]⟩⟩,
-⟨150,⟨4889774596561,17,[2,3,5,7],[⟨2910580117,2,[2,3,4451,54493],[]⟩]⟩⟩,
-⟨32,⟨6669043886177,3,[2,7,109,167],[⟨1635583,3,[2,3,13,1613],[]⟩]⟩⟩,
-⟨28,⟨6769202544017,3,[2,11,3023],[⟨12722917,6,[2,3,71,109,137],[]⟩]⟩⟩,
-⟨16,⟨7007292008177,3,[2,137,149],[⟨21454747,3,[2,3,37,96643],[]⟩]⟩⟩,
-⟨198,⟨4385573082097,5,[2,3],[⟨91366105877,2,[2,38287],[⟨596587,2,[2,3,99431],[]⟩]⟩]⟩⟩,
-⟨368,⟨2694315437057,3,[2,29,1283,70717],[]⟩⟩,
-⟨48,⟨6570004674817,5,[2,3,11,431,54679],[]⟩⟩,
-⟨42,⟨6702307943857,5,[2,3,7,93407],[⟨213553,5,[2,3,1483],[]⟩]⟩⟩,
-⟨16,⟨7181161958897,3,[2,4549],[⟨98664019,3,[2,3],[⟨16444003,2,[2,3],[⟨2740667,2,[2,89,173],[]⟩]⟩]⟩]⟩⟩,
-⟨162,⟨4969348191937,5,[2,3,113],[⟨76348147,2,[2,3,7,71,25603],[]⟩]⟩⟩,
-⟨20,⟨7181162053361,3,[2,5,8963],[⟨10015009,17,[2,3],[⟨104323,5,[2,3,17387],[]⟩]⟩]⟩⟩,
-⟨208,⟨4434585144497,5,[2,13],[⟨1640009299,2,[2,3],[⟨273334883,2,[2,139,281,3499],[]⟩]⟩]⟩⟩,
-⟨150,⟨5213147750641,7,[2,3,5,1051,1319,1741],[]⟩⟩,
-⟨56,⟨6669052672097,3,[2],[⟨208407896003,2,[2,7433],[⟨14019097,10,[2,3,7,13,131],[]⟩]⟩]⟩⟩,
-⟨512,⟨1836047766017,3,[2],[⟨3586030793,3,[2],[⟨448253849,3,[2,7,827,9679],[]⟩]⟩]⟩⟩,
-⟨30,⟨7181162703361,35,[2,3,5,353],[⟨882953,3,[2,7,15767],[]⟩]⟩⟩,
-⟨56,⟨6769211763857,3,[2,43,73],[⟨134780419,2,[2,3,37,157,1289],[]⟩]⟩⟩,
-⟨2,⟨7759350084737,3,[2,47123],[⟨1286419,3,[2,3,7,109,281],[]⟩]⟩⟩,
-⟨54,⟨6870493490977,10,[2,3],[⟨2650653353,3,[2,59],[⟨5615791,6,[2,3,5],[⟨187193,3,[2,23399],[]⟩]⟩]⟩]⟩⟩,
-⟨378,⟨2850242957137,10,[2,3,23,83,349,3301],[]⟩⟩,
-⟨196,⟨4812308265377,3,[2,31],[⟨4851117203,2,[2,19,167,293,2609],[]⟩]⟩⟩,
-⟨108,⟨6091362426577,5,[2,3,7,73,149],[⟨1666733,2,[2,41,10163],[]⟩]⟩⟩,
-⟨128,⟨5817091087937,3,[2,47],[⟨1933873367,5,[2],[⟨966936683,2,[2,1667],[⟨290023,3,[2,3,48337],[]⟩]⟩]⟩]⟩⟩,
-⟨64,⟨6870501765137,3,[2],[⟨429406360321,31,[2,3,5,7,1907,8377],[]⟩]⟩⟩,
-⟨84,⟨6570049153537,5,[2,3,11,3917,33091],[]⟩⟩,
-⟨60,⟨7007304902641,11,[2,3,5,7],[⟨4171014823,3,[2,3,13,733,72953],[]⟩]⟩⟩,
-⟨32,⟨7538589479777,3,[2,3617],[⟨65131579,2,[2,3],[⟨3618421,2,[2,3,5,13,4639],[]⟩]⟩]⟩⟩,
-⟨78,⟨6769238944417,5,[2,3,13,89,3917,15559],[]⟩⟩,
-⟨72,⟨6904524098737,5,[2,3,11,2129],[⟨227489,3,[2,7109],[]⟩]⟩⟩,
-⟨2,⟨8215383330017,3,[2],[⟨256730729063,5,[2,83],[⟨1546570657,5,[2,3,31,311,557],[]⟩]⟩]⟩⟩,
-⟨60,⟨7181174853361,13,[2,3,5,151,467],[⟨141439,3,[2,3,11,2143],[]⟩]⟩⟩,
-⟨2,⟨8293299876497,3,[2,19],[⟨130981,6,[2,3,5,37,59],[]⟩,⟨208279,11,[2,3,7,19,29],[]⟩]⟩⟩,
-⟨8,⟨8215383334097,3,[2,31,37,4153],[⟨107791,3,[2,3,5,3593],[]⟩]⟩⟩]
+theorem ok7 : chkAll 100 702 W7 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk16 : walk qs 802 data16 = true := by decide +kernel
-
-lemma rng16 : Rng 802 852 := Rng.of walk16 rfl qs_practical
-
-def data17 : List Entry := [
-⟨144,⟨5907667873057,5,[2,3],[⟨61538207011,2,[2,3,5,7,17,71,107,2269],[]⟩]⟩⟩,
-⟨48,⟨7538593739617,5,[2,3,73],[⟨358570859,2,[2,769],[⟨233141,2,[2,5,11657],[]⟩]⟩]⟩⟩,
-⟨100,⟨6669142837601,6,[2,5,157],[⟨53098271,7,[2,5,79,67213],[]⟩]⟩⟩,
-⟨90,⟨6870550597921,7,[2,3,5,197],[⟨2691041,3,[2,5,11,139],[]⟩]⟩⟩,
-⟨12,⟨8332465353937,5,[2,3,89,12301],[⟨158563,2,[2,3,23,383],[]⟩]⟩⟩,
-⟨220,⟨4971002004401,3,[2,5,829],[⟨14990959,3,[2,3,499,1669],[]⟩]⟩⟩,
-⟨48,⟨7722229382737,5,[2,3,11,691],[⟨21165607,3,[2,3,7,11,15271],[]⟩]⟩⟩,
-⟨20,⟨8293300036481,3,[2,5,179],[⟨72392633,3,[2,13],[⟨696083,2,[2,17,59,347],[]⟩]⟩]⟩⟩,
-⟨20,⟨8332465493201,3,[2,5,23,1667],[⟨543313,5,[2,3,7,11],[]⟩]⟩⟩,
-⟨28,⟨8215383944657,5,[2,7,45139],[⟨1625017,10,[2,3,67709],[]⟩]⟩⟩,
-⟨56,⟨7722233908817,5,[2,7,127],[⟨77557387,2,[2,3],[⟨12926231,13,[2,5,23,43,1307],[]⟩]⟩]⟩⟩,
-⟨32,⟨8215384378577,3,[2,19],[⟨112181,2,[2,5,71,79],[]⟩,⟨240899,6,[2,7,17207],[]⟩]⟩⟩,
-⟨30,⟨8293300686481,11,[2,3,5],[⟨34555419527,5,[2],[⟨17277709763,2,[2,47],[⟨183805423,5,[2,3,29],[⟨1056353,3,[2,11,3001],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨8813351876737,5,[2,3,11,23,43],[⟨191791,15,[2,3,5,2131],[]⟩]⟩⟩,
-⟨740,⟨1264348850561,3,[2,5],[⟨1975545079,12,[2,3,13,17,47,31699],[]⟩]⟩⟩,
-⟨126,⟨6669294884977,10,[2,3,89],[⟨1561164533,2,[2,37,1663,6343],[]⟩]⟩⟩,
-⟨126,⟨6702556879537,10,[2,3,7],[⟨19948085951,19,[2,5,13],[⟨30689363,2,[2,11,233,5987],[]⟩]⟩]⟩⟩,
-⟨4,⟨9019744817777,3,[2,7,11,47,9677,16097],[]⟩⟩,
-⟨160,⟨6216906044081,3,[2,5,3389],[⟨22930459,2,[2,3,173,22091],[]⟩]⟩⟩,
-⟨132,⟨6702608427937,5,[2,3,167],[⟨418076873,3,[2,137,349,1093],[]⟩]⟩⟩,
-⟨2,⟨9187452028577,3,[2,139],[⟨2065524287,5,[2,7,5867,25147],[]⟩]⟩⟩,
-⟨12,⟨9019744838257,5,[2,3],[⟨187911350797,5,[2,3,13],[⟨92658457,10,[2,3,11],[⟨116993,3,[2,457],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨9187452029857,5,[2,3,359,3727,71527],[]⟩⟩,
-⟨8,⟨9187452032657,3,[2,769],[⟨746704489,7,[2,3],[⟨31112687,5,[2,11,17,41,2029],[]⟩]⟩]⟩⟩,
-⟨84,⟨7722273861457,5,[2,3,7,11],[⟨27134543,5,[2,37],[⟨366683,2,[2,139,1319],[]⟩]⟩]⟩⟩,
-⟨30,⟨8813352685441,7,[2,3,5,1153],[⟨3981169,17,[2,3,27647],[]⟩]⟩⟩,
-⟨2,⟨9443384314097,3,[2,57287],[⟨10302713,3,[2,7,19,23,421],[]⟩]⟩⟩,
-⟨88,⟨7759410054257,5,[2,7,1229,6857,8221],[]⟩⟩,
-⟨180,⟨6217300444081,7,[2,3,5,11,40823,57689],[]⟩⟩,
-⟨2,⟨9573337234577,3,[2],[⟨658219,3,[2,3,11,9973],[]⟩,⟨909019,2,[2,3,11,4591],[]⟩]⟩⟩,
-⟨64,⟨8332482110417,3,[2],[⟨520780131901,2,[2,3,5,7,37],[⟨2234149,14,[2,3,7,26597],[]⟩]⟩]⟩⟩,
-⟨24,⟨9187452360337,5,[2,3],[⟨400313,3,[2,11,4549],[]⟩,⟨478139,2,[2],[⟨239069,2,[2,59,1013],[]⟩]⟩]⟩⟩,
-⟨20,⟨9314759096081,3,[2,5,29,37,43,227,11117],[]⟩⟩,
-⟨160,⟨6702960192161,3,[2,5],[⟨41893501201,14,[2,3,5,17],[⟨2053603,3,[2,3],[⟨114089,3,[2,13,1097],[]⟩]⟩]⟩]⟩⟩,
-⟨162,⟨6702993579697,5,[2,3,22859],[⟨6109003,2,[2,3],[⟨339389,10,[2,7,17,23,31],[]⟩]⟩]⟩⟩,
-⟨32,⟨9187453077137,3,[2,1523],[⟨377029427,2,[2,19],[⟨9921827,2,[2],[⟨4960913,3,[2,11,71,397],[]⟩]⟩]⟩]⟩⟩,
-⟨108,⟨7722360123217,5,[2,3],[⟨140411,2,[2,5,19,739],[]⟩,⟨1145797,6,[2,3,95483],[]⟩]⟩⟩,
-⟨78,⟨8332502348257,7,[2,3,181],[⟨479540881,11,[2,3,5,7,13,563],[]⟩]⟩⟩,
-⟨112,⟨7722381426257,3,[2,7,59],[⟨166948751,7,[2,5],[⟨133559,17,[2,43,1553],[]⟩]⟩]⟩⟩,
-⟨84,⟨8293349663617,10,[2,3,4139],[⟨5217991,3,[2,3,5],[⟨173933,3,[2,11,59,67],[]⟩]⟩]⟩⟩,
-⟨60,⟨8813364835441,7,[2,3,5,11,15013],[⟨222367,3,[2,3,37061],[]⟩]⟩⟩,
-⟨64,⟨8772518886497,3,[2,20483],[⟨13383841,57,[2,3,5,27883],[]⟩]⟩⟩,
-⟨180,⟨6670092597601,7,[2,3,5,397],[⟨7000517,2,[2],[⟨1750129,7,[2,3,19,101],[]⟩]⟩]⟩⟩,
-⟨240,⟨5760442918801,11,[2,3,5,1373],[⟨1165421,2,[2,5,58271],[]⟩]⟩⟩,
-⟨128,⟨7648640329217,3,[2,26951],[⟨554293,5,[2,3,89,173],[]⟩]⟩⟩,
-⟨6,⟨10197605571457,11,[2,3,12853],[⟨2066153,3,[2,11,53,443],[]⟩]⟩⟩,
-⟨36,⟨9573338914177,7,[2,3,16301],[⟨1529389,6,[2,3,7,17],[]⟩]⟩⟩,
-⟨88,⟨8530437473297,3,[2,67,647],[⟨12299069,2,[2,347,8861],[]⟩]⟩⟩,
-⟨162,⟨7181850640897,10,[2,3,191,257,31751],[]⟩⟩,
-⟨12,⟨10243334692177,5,[2,3,419],[⟨509314573,2,[2,3,13,563,1933],[]⟩]⟩⟩]
+def W8 : ℕ := 2312969940058269703377263429874832925736396505280109300208339481374463794030153067626199535724598307018538967402754090912450042329131067666254453503093766681653821546603305651349122825545629379421400993785953408161804066967309037986172604006758607304492214100033426938624860098022239767751097588801965626524188813023298182831889403702617506875114592625360293803831777483958029212159851318438613345087249891058558519790773158576633885636926097742825300896657332603247600020026563724282100235799067533042057436837817882144493787124115182241290146340370903176650314400016999350278476850330080712510196225864051855726990164962329892846610422429788165731395943804934668655477940195710021876684208555238586649801116115831174423996155070094408835191978636907184341310590998647503214245076852948445906500637167670718649242707019116850923973242331493011435093146190453875747305897411935845297658543770548688344661216327682547424823660400723989905638041172200556599961730689949009418051411683852426217463518546117903530738952963325755701117160418766225250365792638968310415414880860612430982070808455965756463415712907973833507091639956861973187082234201600991929507423291177262369891201886415077519887822192039718350301957695308122968784861326027258443957722983049325108751972834858628435486875081533533079893931271116544921385150814794149476305601717565672948370866685428780320332851812589650163822479700947734709724854425155541152930468145834077815085575844338701739516370294807282556567904734382644243746922486555714046695637196135776319585332741132959313787520312705601585852384636579435870662774119723249241291752492598347350644187353711937450345057788729817874372616223408067034353934302767736680284263990830860825432770829164414335509187627479567226920891339761261697299281986739685008296383663195405483639291089114000381768473040357273534589071502585300057581626587665106663432149463330322817408734553918972265592627272105445360299679652961289671475145819775369114250274050630322507021628500206029401340020146013575360439821768142789979591479168431720939624367091524844112284108004275468961361714986662016328525565458643578056811995740020319602982777272141000041157027750076947059907686717505958440144155898638573643161550545667111124799065904954921700247179317312714724689566766238220718705502234969167359945169598528388518643166758934094909535215738508112632354764596230446679881639067477719860012845874821563518396982562410216632024203928270710385286295463615362744421799113647047695677740926704489081650868127169373389742990343622995188624675198883536579993255717153020308062364598314738793913910803712340116489995004077583707483335807721625722975869209757204816702120108839023610534611608183411382068554132874002142300639842443422487159502019866567239535388290400238087771743307696314080504911094802679347857223124596843589751435952217758184017268206846449349280888214470927654591185404017898405735828650852225406817508953772211854229053076712206893886718377070742863150278963677206275727910401384325073038061315006995724436963000169739784168884714796838004387318413497984474314133830916067490012319809281036950096743090479121436506517643417887310061774115115327664233684663125335051822869682243168500101658793746469213095882149997989430176994710551052606686327144683505762883558317656183736469214116975124312259880157586565060266640818757679073470126852979502312857841307439493225784347953654973831729013846121654411490282315379826343327488269147115293122200297395574590368315566126206695557888109304116859179537645216360999978189162188098546275641242594342621721804508751500917727004967958570749447421675118422849792983062106407465243367168992736361091620905393612347564675750264581402710548910921215231343509775177914844911084794902685246499992173068752742751163220277927442458698346509897545267203130683912489436492608239000628803814459301859213389523391965750402139117443668753783629510285760154240518086842678072756366001946977245961646698877061451982259692948004208166628720130993400893896564890482567022092022613339287084170815226522151408674474662969276378190539006320095950259410043617826626500995098200578163404013968531037620974419710496128824460273998520784666549666539572184035498017862469835911272927671368761011468472786207757654436137410858746277485242356934265376706551258511113780584344161617739462544806588015970227834479267182122374739981990236423502418134879677735059274228410002039669740121664487946002106322532439665790646087904178066872311470344318545558253307974542867272313651274670163188167438867123843445582275439506419051695480744124850388988646740956752670094849596994913388569771835246943566924004944058007290825928996957580200774859588213669516063797174449665336037778225932129062089649441481972742608811129134874525335835290716305890787386180328928064264166252004638859213237276771423812439138781096455623199650238748753337324697617444553970272720215708607657979030556503180903718167522155649480460283160230536813284372891456084831889364106093232996913798024015003723121560166273344379322653601149263816982190085746223344839494450548946161314355231539851464385299999572453481295885081130554840126061538961376579898413965214142436876586329050991298560090215580104135477166058184969940035230403791077565805771574981414994270519421074056253717377456155684497300044170465895365616928426064117446102284849304573681984106685934213913470222744953313076099913790644694503100723582909673396605753497899431694647664248522794201188891464951055908533381199851854447547437028908793222246558754371156671109981496764902820604415859975649479835859114104615795259352231217426298573774881805395734820621693404564022332323131556261345824981952852439227128398690299237604491266922708019230246611330900052083162931660638893025077787620136155370402028702206707039994777154495223809781527952076997359140463751251956615873438098727098752140201952870396172388642644265487279629320
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk17 : walk qs 852 data17 = true := by decide +kernel
-
-lemma rng17 : Rng 852 902 := Rng.of walk17 rfl qs_practical
-
-def data18 : List Entry := [
-⟨304,⟨5057554211057,3,[2,43,53,113,349,3517],[]⟩⟩,
-⟨64,⟨9187468805777,3,[2],[⟨155137,13,[2,3,101],[]⟩,⟨3701353,11,[2,3,19,8117],[]⟩]⟩⟩,
-⟨18,⟨10243334776417,5,[2,3,7],[⟨121963,2,[2,3,20327],[]⟩,⟨124981,2,[2,3,5,2083],[]⟩]⟩⟩,
-⟨56,⟨9443394148577,3,[2,31,1033],[⟨9215441,15,[2,5,13,8861],[]⟩]⟩⟩,
-⟨78,⟨9019781832577,5,[2,3,29,83],[⟨9758627,2,[2],[⟨4879313,3,[2,23,13259],[]⟩]⟩]⟩⟩,
-⟨2,⟨10756569837857,3,[2,19,23],[⟨769205509,6,[2,3],[⟨64100459,2,[2,101,223,1423],[]⟩]⟩]⟩⟩,
-⟨32,⟨10106607918497,3,[2,9521],[⟨33172093,5,[2,3,43,2381],[]⟩]⟩⟩,
-⟨28,⟨10243335286097,3,[2,11,641,1747,51973],[]⟩⟩,
-⟨18,⟨10520947552177,7,[2,3,2237],[⟨32660767,3,[2,3],[⟨604829,2,[2,7,21601],[]⟩]⟩]⟩⟩,
-⟨112,⟨8530534855697,3,[2,7],[⟨76165489783,3,[2,3,23,127],[⟨482873,3,[2,13,4643],[]⟩]⟩]⟩⟩,
-⟨156,⟨7722816315217,5,[2,3,241,18077,36931],[]⟩⟩,
-⟨84,⟨9187501815697,11,[2,3],[⟨330041,11,[2,5,37,223],[]⟩,⟨579947,2,[2],[⟨289973,2,[2,72493],[]⟩]⟩]⟩⟩,
-⟨200,⟨7008891942641,3,[2,5,7],[⟨12515878469,2,[2],[⟨3128969617,5,[2,3,29,691,3253],[]⟩]⟩]⟩⟩,
-⟨132,⟨8293603472257,5,[2,3,241,907,98807],[]⟩⟩,
-⟨30,⟨10520948257201,11,[2,3,5,19,11113,13841],[]⟩⟩,
-⟨56,⟨9971262271937,3,[2,7,8039],[⟨2768663,5,[2,13],[⟨106487,5,[2,37,1439],[]⟩]⟩]⟩⟩,
-⟨4,⟨11239665258977,3,[2,7,11,521],[⟨8755379,2,[2,881,4969],[]⟩]⟩⟩,
-⟨48,⟨10243339979857,5,[2,3,283],[⟨754073909,2,[2,7,2767,9733],[]⟩]⟩⟩,
-⟨140,⟨8332849493201,3,[2,5,641],[⟨32499413,3,[2,11],[⟨738623,5,[2,23,16057],[]⟩]⟩]⟩⟩,
-⟨88,⟨9443444283617,3,[2,7,83,1201],[⟨422923,2,[2,3,70487],[]⟩]⟩⟩,
-⟨32,⟨10756570886417,3,[2,43,163],[⟨95917489,7,[2,3,227,8803],[]⟩]⟩⟩,
-⟨644,⟨2252526594497,3,[2],[⟨35195728039,3,[2,3],[⟨5865954673,5,[2,3,2383,51283],[]⟩]⟩]⟩⟩,
-⟨88,⟨9573397204097,3,[2,11],[⟨6799287787,2,[2,3,79,163,88003],[]⟩]⟩⟩,
-⟨476,⟨3605048030417,3,[2,7,17],[⟨38640971,2,[2,5],[⟨3864097,15,[2,3,13417],[]⟩]⟩]⟩⟩,
-⟨20,⟨11239665418721,3,[2,5,10247],[⟨6855461,2,[2,5,127,2699],[]⟩]⟩⟩,
-⟨120,⟨9019952177521,21,[2,3,5,239],[⟨157251607,3,[2,3,967,27103],[]⟩]⟩⟩,
-⟨78,⟨9971289452497,11,[2,3,983],[⟨211327769,3,[2,457,57803],[]⟩]⟩⟩,
-⟨104,⟨9443501299937,3,[2,11],[⟨26828128693,2,[2,3,9067,27397],[]⟩]⟩⟩,
-⟨100,⟨9573437234561,3,[2,5,37],[⟨404283667,5,[2,3],[⟨67380611,2,[2,5,11,47,13033],[]⟩]⟩]⟩⟩,
-⟨72,⟨10243361545297,5,[2,3,11],[⟨19400305957,2,[2,3,17,9413,10103],[]⟩]⟩⟩,
-⟨16,⟨11637711430817,3,[2,25229],[⟨14415097,5,[2,3,349,1721],[]⟩]⟩⟩,
-⟨132,⟨9020048413297,5,[2,3,643],[⟨292251439,7,[2,3],[⟨16236191,11,[2,5,17,95507],[]⟩]⟩]⟩⟩,
-⟨6,⟨11994592350337,17,[2,3,23,17159,79147],[]⟩⟩,
-⟨2,⟨12150027804737,3,[2,47],[⟨4039237967,5,[2,23,367],[⟨239263,3,[2,3,39877],[]⟩]⟩]⟩⟩,
-⟨4,⟨12150027804977,3,[2,97],[⟨7828626163,3,[2,3,7,239],[⟨779899,3,[2,3,7,31,599],[]⟩]⟩]⟩⟩,
-⟨272,⟨6575472998657,3,[2,101],[⟨254311301,2,[2,5],[⟨2543113,5,[2,3,11,13,19],[]⟩]⟩]⟩⟩,
-⟨8,⟨12150027808817,3,[2,37,32341],[⟨634603,2,[2,3],[⟨105767,5,[2,52883],[]⟩]⟩]⟩⟩,
-⟨264,⟨6774059461777,15,[2,3,283],[⟨498679289,3,[2],[⟨62334911,7,[2,5,11],[⟨566681,3,[2,5,31,457],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨12412437950657,3,[2,421,16249,28351],[]⟩⟩,
-⟨8,⟨12306969084737,3,[2,197,997],[⟨979061,7,[2,5,48953],[]⟩]⟩⟩,
-⟨36,⟨11637713044897,5,[2,3,29],[⟨4180213019,2,[2],[⟨2090106509,2,[2,7,23,73,1933],[]⟩]⟩]⟩⟩,
-⟨6,⟨12465425872177,5,[2,3,19,311],[⟨43949293,2,[2,3],[⟨3662441,3,[2,5,19,61,79],[]⟩]⟩]⟩⟩,
-⟨56,⟨11239675093217,3,[2,23,173,331],[⟨266687,7,[2,7,43,443],[]⟩]⟩⟩,
-⟨28,⟨11994592963697,3,[2,7,37,61],[⟨6778567,3,[2,3,41843],[]⟩]⟩⟩,
-⟨12,⟨12465425891617,5,[2,3,449],[⟨289194179,2,[2,7,13,43,5279],[]⟩]⟩⟩,
-⟨160,⟨9020400177521,3,[2,5,19,151,5981,6571],[]⟩⟩,
-⟨64,⟨11239682035937,3,[2,31,317],[⟨1152979,7,[2,3,59,3257],[]⟩]⟩⟩,
-⟨30,⟨12150028614721,17,[2,3,5,593],[⟨21342799,3,[2,3,79,5003],[]⟩]⟩⟩,
-⟨272,⟨7012765574897,3,[2],[⟨438297848431,7,[2,3,5,13,61,467,39451],[]⟩]⟩⟩,
-⟨30,⟨12254488220881,41,[2,3,5,43,751],[⟨527053,2,[2,3,167,263],[]⟩]⟩⟩]
+theorem ok8 : chkAll 100 802 W8 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk18 : walk qs 902 data18 = true := by decide +kernel
-
-lemma rng18 : Rng 902 952 := Rng.of walk18 rfl qs_practical
-
-def data19 : List Entry := [
-⟨2,⟨13059557667617,3,[2,271,21863,68881],[]⟩⟩,
-⟨28,⟨12412438565297,3,[2,7,11],[⟨10075031303,5,[2,7,199,1697,2131],[]⟩]⟩⟩,
-⟨28,⟨12465426485537,3,[2,37,103,853],[⟨119831,19,[2,5,23,521],[]⟩]⟩⟩,
-⟨32,⟨12412438999217,5,[2,29,71,787],[⟨478747,3,[2,3,26597],[]⟩]⟩⟩,
-⟨32,⟨12465426919457,5,[2,7,19,251,269,6197],[]⟩⟩,
-⟨36,⟨12412439630257,5,[2,3,23,29],[⟨387694891,3,[2,3,5,11,11867],[]⟩]⟩⟩,
-⟨84,⟨11239715045857,5,[2,3,11],[⟨10643669551,3,[2,3,5],[⟨23652599,11,[2,331,35729],[]⟩]⟩]⟩⟩,
-⟨16,⟨13059557733137,3,[2,137],[⟨5957827433,3,[2],[⟨744728429,2,[2,41,1237,3671],[]⟩]⟩]⟩⟩,
-⟨12,⟨13225215969937,10,[2,3,587,1409],[⟨111043,2,[2,3,31,199],[]⟩]⟩⟩,
-⟨144,⟨9971682419137,10,[2,3,1933],[⟨26868001,7,[2,3,5,2239],[]⟩]⟩⟩,
-⟨56,⟨12150037639217,3,[2],[⟨759377352451,2,[2,3,5,79],[⟨64082477,2,[2],[⟨16020619,2,[2,3,163,16381],[]⟩]⟩]⟩]⟩⟩,
-⟨192,⟨9021103772017,10,[2,3,7,47],[⟨571245173,2,[2,269],[⟨530897,3,[2,33181],[]⟩]⟩]⟩⟩,
-⟨48,⟨12465431179297,7,[2,3],[⟨129848241451,3,[2,3,5,17,31,131,12539],[]⟩]⟩⟩,
-⟨56,⟨12306978915137,3,[2,10079],[⟨19078931,2,[2,5,13,17,89,97],[]⟩]⟩⟩,
-⟨84,⟨11637761152417,15,[2,3,7,19,29,59,67,7951],[]⟩⟩,
-⟨2,⟨13903658595137,3,[2,587],[⟨370093127,5,[2,13,67],[⟨212453,2,[2,53113],[]⟩]⟩]⟩⟩,
-⟨104,⟨11239782244577,3,[2],[⟨351243195143,5,[2,7],[⟨25088799653,2,[2,7,191,1297,3617],[]⟩]⟩]⟩⟩,
-⟨24,⟨13392445597537,5,[2,3,39541],[⟨3528101,2,[2,5,35281],[]⟩]⟩⟩,
-⟨32,⟨13225216997777,3,[2,7],[⟨118082294623,5,[2,3,131,269],[⟨186161,3,[2,5,13,179],[]⟩]⟩]⟩⟩,
-⟨80,⟨11994633309041,3,[2,5,107,12641],[⟨110849,3,[2,433],[]⟩]⟩⟩,
-⟨36,⟨13225217628817,7,[2,3,109,3433],[⟨245437,2,[2,3,113,181],[]⟩]⟩⟩,
-⟨192,⟨9444743268577,5,[2,3,7,11,31],[⟨5888009,3,[2,7],[⟨105143,5,[2,52571],[]⟩]⟩]⟩⟩,
-⟨160,⟨10198260930161,7,[2,5],[⟨127478261627,2,[2,2441],[⟨26111893,5,[2,3],[⟨2175991,3,[2,3,5,72533],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨13961350112657,3,[2],[⟨872584382041,19,[2,3,5,7,317,367,8929],[]⟩]⟩⟩,
-⟨120,⟨11239872618721,7,[2,3,5],[⟨23416401289,11,[2,3,7,47],[⟨2965603,2,[2,3],[⟨494267,2,[2,19,13007],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨13961350207121,3,[2,5,83,1361],[⟨1544903,5,[2],[⟨772451,2,[2,5,7,2207],[]⟩]⟩]⟩⟩,
-⟨78,⟨12412474965697,5,[2,3,13,1223],[⟨4066187,2,[2],[⟨2033093,2,[2],[⟨508273,5,[2,3,10589],[]⟩]⟩]⟩]⟩⟩,
-⟨204,⟨9445116205537,5,[2,3,11,3821],[⟨212801,3,[2,5,7,19],[]⟩]⟩⟩,
-⟨88,⟨12254547380417,3,[2,11,3733],[⟨4663013,2,[2,41,28433],[]⟩]⟩⟩,
-⟨150,⟨10757076087841,7,[2,3,5,19,101,131,239,373],[]⟩⟩,
-⟨90,⟨12307034690641,14,[2,3,5],[⟨105541,2,[2,3,5,1759],[]⟩,⟨161957,2,[2,19,2131],[]⟩]⟩⟩,
-⟨64,⟨13059574444817,3,[2,41593],[⟨19624057,5,[2,3],[⟨817669,6,[2,3,67,113],[]⟩]⟩]⟩⟩,
-⟨36,⟨13903660274737,5,[2,3,359],[⟨806851223,5,[2],[⟨403425611,2,[2,5,7,373,15451],[]⟩]⟩]⟩⟩,
-⟨18,⟨14488688677777,5,[2,3],[⟨301847680787,2,[2,173,1543],[⟨565387,2,[2,3,17,23,241],[]⟩]⟩]⟩⟩,
-⟨160,⟨10757225197841,3,[2,5,11],[⟨12224119543,3,[2,3,15809],[⟨128873,3,[2,89,181],[]⟩]⟩]⟩⟩,
-⟨60,⟨13392458225761,7,[2,3,5,409],[⟨68217493,5,[2,3,7,37,47,467],[]⟩]⟩⟩,
-⟨128,⟨11637979800737,3,[2,73,347],[⟨14357383,5,[2,3,13,23,53,151],[]⟩]⟩⟩,
-⟨28,⟨14429370171857,3,[2,6553],[⟨137621797,5,[2,3,13,37,113,211],[]⟩]⟩⟩,
-⟨66,⟨13392464240497,5,[2,3,11],[⟨25364515607,5,[2,233],[⟨54430291,3,[2,3,5],[⟨604781,2,[2,5,11,2749],[]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨14488689382801,19,[2,3,5,14887],[⟨811037,2,[2,17,11927],[]⟩]⟩⟩,
-⟨104,⟨12465542856737,3,[2,2819],[⟨138186667,2,[2,3,2347,3271],[]⟩]⟩⟩,
-⟨84,⟨13059607454737,10,[2,3,173,1471],[⟨1069129,7,[2,3,31,479],[]⟩]⟩⟩,
-⟨156,⟨11240257499617,5,[2,3,83,4729],[⟨298303,3,[2,3,83,599],[]⟩]⟩⟩,
-⟨2,⟨15588038452577,3,[2,47,173,3919,15287],[]⟩⟩,
-⟨84,⟨13225265736337,5,[2,3,47],[⟨1954087727,5,[2,3761],[⟨259783,17,[2,3,29,1493],[]⟩]⟩]⟩⟩,
-⟨104,⟨12733031744897,3,[2,79],[⟨1259200133,3,[2,17,37,43,103,113],[]⟩]⟩⟩,
-⟨88,⟨13225275918737,3,[2,7],[⟨118082820703,3,[2,3,7,11,15749,16229],[]⟩]⟩⟩,
-⟨24,⟨15153339399217,5,[2,3],[⟨315694570817,3,[2],[⟨4932727669,2,[2,3,11,37,61,5519],[]⟩]⟩]⟩⟩,
-⟨12,⟨15588038473297,7,[2,3],[⟨472349,2,[2,263,449],[]⟩,⟨687523,2,[2,3,11,947],[]⟩]⟩⟩,
-⟨112,⟨12733072110977,5,[2,7,23,6581,93887],[]⟩⟩]
+def W9 : ℕ := 294326136380424030269494115986513731282297357715089651157467804847726880371040084176471209924282837316566068772765114639429227306563330339609176107772121457257313869514909227900921123283513517606531801294154804969098828377587324097933767623273278577195084485633399526305352660041451282962685257202613162903295776389079844853615163647176294809530474170260305957211907396347647427292977665602542985781943061728153940038462579818973814239569480448146421101741037299463823306352843840467223866027974176596788305977723665506435349081376916415925964362067936450438629054111398650807074848438784712167210033243400089180744982480204150912814664430969912646494582352697688057816647280926858100313562576391706703456628527175638038182038196373691493941240562629927386609888960817438292882224151510817027940738421731301917235509504997119563540728039614333492814382501727036961916923726882367728519989443552243236797448621690028745791716769004251707765912097969182859395914518717603017445741498074737893245497933222317363004456510036015190191761805532542866260665067528995404093080304293065989923202956182369496048542181095815208716258526226531789239149774288650990386214303730752753798142778744224228157209684164349766303819772820046927227672554500207777817396458154571250030124906131648728046389821618750214753759720773891943416472478817044226666403931091998829301576005871308297632435296261103358933146165374501719178977137996183859599352387536126328918800402438735516461729826795096772777737173093220231081806391465167854690960124024104427342921593436393806534238194706922928933675245623311517613563357511603104366925337993487450381660183538107029293858147511333792633393911530377873167608930902314603340635359870808706779144775394018133164737063479226364762768791683746804429180564688717247890618815099379202035622818886920429137809555804248791836065857786978650355600727604975939473066823567151639920457686693239733623819747723708621827046159815659695873754468942314749515986197358389390995458403330112471662547897073471481751102495320335255418432191885410949570974873398695914663656436765636625044547667721596757377283178752933598802689123756030037531065915299362093636776079895806863165354894562406911624788044837341748212958043364767226533840807228465946939392685871981247724500189742402675951272963857222581047169365350132945781320545266347837036904869588377375607444214103841321009995737421056315755236440611923990438930886419297000870882464339119868879251988812897528622721370496121242514679985111812912928464880381720166120310294013603699493790559799223782621879117009490440596962406295608591509348241842144360980966229176693433137716621598941129842764912128627135260594726450210125724784738639970561394376998647556821526215728783223425621622242598072465640887475508310590437734229614884017792050806536085204371501395102269669543760655551801572609461802486226608241443577419285408117990945568990135426023605102250881065370948960983764035162222529431137862522705168229026676397714517817585555768164571003099675666035097422553627675294960600035540143651682725829232700989834098764272538471534255717910016389765093601143920176934535064451508251377811957653499892572272983687417215751764553551011367312246221922800810976491946936932026296683917268729026235144347931748590045187047314429012347040032845056645626886464587728929177903775503916439828739739596671232768885652935489637204785879157969878536310503865352575218491274187857849957369166649019370041797644817897175063424505526343909933540019601438311198948457874129076891526236773502800571495310799811090896182682026152536768778729558464200911542073683808634554961985559208082669423160081011343323449984978174482005812004995373402799248516080477134774546730658030047029448520070073134895243332284022790008058491607929854455900836397540053881433105181677632693776714941655243952385088345379301566178667590461996076721803873600508766447598803972000413658595973627404133357299472660421131134819063877692684747182648846253936263837706733062946586478563759945575034063389669910233934557856823067561313282023068831968934770034153874697771032789268092605537372505600289221652003200514631043480375638193435074712107381642722335273774262586927900232766718606284434818309846672369540751581994881696948637855147997591685091385978526256894752226178080009437070706110111749889256109865256046123330260529820092574324382848569916151277297999580017680520050080755419222278744070178879413698269683843364885299177056159914106954218601225180587617794845176365215449793826633838541693760656326933909860229979205386002225038144798407823838123595600017061284191397450470955575954221860394844316365559482052546276000252441667919090017111275210909662486284356327659228428041984259057736414504133852492042959359949278748155915581372156049459092963250701124261161995275536489928912315280222213628499907007123666490421852434127187177076423785864184529013163817433116176593930815569369121109080833872447061849775936987893231923381688073968944575870553068352859588961895108320445502401058582394594442273084089301467184168014203436614321453851797366846381629747511256875669252030268386926850387581693650977721060843729715975559000702447378441805971490653106881142949689667624218456173412777577910405309679834194508130714650217198783991502801198085268588135165100310502592276172746129746529793113591829114087747444034083693233254224413598962556531867831330766699736294698966724347890644243098202116215212645532922050626775968085848844881277736006979247927770780352308898893711573620228103169260391547839757793115874834487874643415877709356781074117346627689642176534048473734525733474497507523645659710743310557055762557563557554670317640204521956045365056370908513418085716602429219883707331266424432512219482760387833253258170807098054878698057812518666329930645537282381169347593
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk19 : walk qs 952 data19 = true := by decide +kernel
-
-lemma rng19 : Rng 952 1002 := Rng.of walk19 rfl qs_practical
-
-def data20 : List Entry := [
-⟨6,⟨15904215785377,5,[2,3,19],[⟨968824061,2,[2,5,19,701,3637],[]⟩]⟩⟩,
-⟨6,⟨15968023993297,5,[2,3,23,61],[⟨26345701,30,[2,3,5,73,401],[]⟩]⟩⟩,
-⟨4,⟨16096216216337,3,[2,19,739,3229,22189],[]⟩⟩,
-⟨16,⟨15777173323937,3,[2,191,33377,77339],[]⟩⟩,
-⟨24,⟨15588038784337,5,[2,3],[⟨104959,3,[2,3,7,17],[]⟩,⟨3094073,3,[2,439,881],[]⟩]⟩⟩,
-⟨2,⟨16354914662657,3,[2,1103],[⟨57920567,5,[2,11,1321,1993],[]⟩]⟩⟩,
-⟨36,⟨15338511786097,5,[2,3],[⟨106517442959,7,[2],[⟨53258721479,17,[2,23,22111,52363],[]⟩]⟩]⟩⟩,
-⟨144,⟨12307399062337,5,[2,3,7,599],[⟨5095877,2,[2,19,3529],[]⟩]⟩⟩,
-⟨2,⟨16550975387537,3,[2,31],[⟨33368901991,6,[2,3,5,59],[⟨18852487,5,[2,3,419,7499],[]⟩]⟩]⟩⟩,
-⟨120,⟨13059765027601,7,[2,3,5],[⟨10883137523,2,[2,59,229],[⟨402751,3,[2,3,5,179],[]⟩]⟩]⟩⟩,
-⟨6,⟨16550975388817,5,[2,3,11,47],[⟨222315917,3,[2,67],[⟨829537,5,[2,3,8641],[]⟩]⟩]⟩⟩,
-⟨8,⟨16550975391617,3,[2,103,977],[⟨1284937,7,[2,3,37,1447],[]⟩]⟩⟩,
-⟨16,⟨16354914728177,3,[2],[⟨1022182170511,3,[2,3,5,449,8117,9349],[]⟩]⟩⟩,
-⟨42,⟨15588041564257,5,[2,3,7,19],[⟨1220867917,6,[2,3,31,83,39541],[]⟩]⟩⟩,
-⟨4,⟨16881653995697,3,[2,7,47,5197],[⟨617087,5,[2,31,37,269],[]⟩]⟩⟩,
-⟨16,⟨16550975453057,3,[2,11],[⟨11754954157,2,[2,3,11],[⟨89052683,2,[2,4423,10067],[]⟩]⟩]⟩⟩,
-⟨18,⟨16550975492497,11,[2,3],[⟨156157,6,[2,3,7,11,13],[]⟩,⟨736037,2,[2,7,97,271],[]⟩]⟩⟩,
-⟨160,⟨12413093310641,3,[2,5,11,19,113],[⟨6569999,7,[2],[⟨3284999,7,[2,23,71413],[]⟩]⟩]⟩⟩,
-⟨36,⟨16096217895697,5,[2,3,71191],[⟨4710397,2,[2,3,37,103],[]⟩]⟩⟩,
-⟨30,⟨16354915472641,26,[2,3,5],[⟨4259092571,2,[2,5,37],[⟨11511061,2,[2,3,5,11,107,163],[]⟩]⟩]⟩⟩,
-⟨32,⟨16354915711217,5,[2,23,277],[⟨160442981,2,[2,5,31],[⟨258779,2,[2,13,37,269],[]⟩]⟩]⟩⟩,
-⟨16,⟨16948379884817,3,[2,347,359],[⟨8503237,2,[2,3,7,41,823],[]⟩]⟩⟩,
-⟨18,⟨16948379924257,7,[2,3,11,89],[⟨180332609,3,[2,47,59951],[]⟩]⟩⟩,
-⟨32,⟨16550976436097,3,[2,66403],[⟨1947269,2,[2],[⟨486817,10,[2,3,11,461],[]⟩]⟩]⟩⟩,
-⟨54,⟨15904224287137,5,[2,3],[⟨18407666999,7,[2,7,197],[⟨6674281,7,[2,3,5,55619],[]⟩]⟩]⟩⟩,
-⟨24,⟨16948380151057,7,[2,3,1987],[⟨177700681,19,[2,3,5,31,15923],[]⟩]⟩⟩,
-⟨224,⟨11242182889697,3,[2,11,751],[⟨42527323,2,[2,3,23,97,353],[]⟩]⟩⟩,
-⟨28,⟨16948380433937,5,[2,7,28309],[⟨5345467,3,[2,3,7,137,929],[]⟩]⟩⟩,
-⟨6,⟨17764614907777,5,[2,3,11,439,461,2309],[]⟩⟩,
-⟨32,⟨16948380867857,3,[2],[⟨1059273804241,53,[2,3,5],[⟨490404539,2,[2,13,857,1693],[]⟩]⟩]⟩⟩,
-⟨24,⟨17284981197217,5,[2,3,43,46727,89611],[]⟩⟩,
-⟨234,⟨11242663478257,5,[2,3,7,43],[⟨778146697,5,[2,3,457,7883],[]⟩]⟩⟩,
-⟨28,⟨17284981480097,3,[2,11,101,109],[⟨4460447,5,[2,73,137,223],[]⟩]⟩⟩,
-⟨162,⟨13225904696737,5,[2,3],[⟨45923280197,2,[2,47,2557,95531],[]⟩]⟩⟩,
-⟨18,⟨17764615011457,5,[2,3],[⟨5140224251,7,[2,5,7],[⟨2937271,7,[2,3,5,7,71,197],[]⟩]⟩]⟩⟩,
-⟨4,⟨18324914739377,3,[2,7,229,349],[⟨292459,10,[2,3,79,617],[]⟩]⟩⟩,
-⟨48,⟨16881659303857,5,[2,3],[⟨351701235497,3,[2,13],[⟨3381742649,3,[2,41,59],[⟨174749,3,[2,7,79],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨16550988347521,7,[2,3,5,11,31],[⟨8426497,5,[2,3,13,211],[]⟩]⟩⟩,
-⟨100,⟨15338610106481,3,[2,5],[⟨191732626331,2,[2,5,7,31,67,79,16693],[]⟩]⟩⟩,
-⟨12,⟨18324914759857,5,[2,3,31,233],[⟨17618213,2,[2],[⟨4404553,5,[2,3],[⟨183523,2,[2,3,73,419],[]⟩]⟩]⟩]⟩⟩,
-⟨84,⟨15968073779137,10,[2,3,19],[⟨486357023,5,[2,19,79],[⟨162011,2,[2,5,17,953],[]⟩]⟩]⟩⟩,
-⟨2,⟨18825957754337,3,[2,1069],[⟨550337867,2,[2,13,67,431,733],[]⟩]⟩⟩,
-⟨48,⟨17284986173857,7,[2,3],[⟨180051939311,19,[2,5,37],[⟨486626863,3,[2,3],[⟨81104477,2,[2,173],[⟨117203,2,[2,58601],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨72,⟨16551002261377,7,[2,3,11,7013,16931],[]⟩⟩,
-⟨112,⟨15338667458417,3,[2,389],[⟨2464438859,2,[2,7,5897,29851],[]⟩]⟩⟩,
-⟨54,⟨17284989368497,5,[2,3],[⟨360103945177,5,[2,3,31,197],[⟨818969,3,[2,167,613],[]⟩]⟩]⟩⟩,
-⟨32,⟨18113273177537,3,[2,139,211,229,42139],[]⟩⟩,
-⟨16,⟨18753758640257,3,[2],[⟨137737,5,[2,3,1913],[]⟩,⟨1063721,3,[2,5,7,29,131],[]⟩]⟩⟩,
-⟨30,⟨18324915549121,19,[2,3,5,113,131,229,1877],[]⟩⟩,
-⟨48,⟨17764620214897,5,[2,3,23,43,613,67829],[]⟩⟩]
+theorem ok9 : chkAll 100 902 W9 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk20 : walk qs 1002 data20 = true := by decide +kernel
-
-lemma rng20 : Rng 1002 1052 := Rng.of walk20 rfl qs_practical
-
-def data21 : List Entry := [
-⟨64,⟨17284997642657,3,[2],[⟨540156176333,2,[2,541,9239,27017],[]⟩]⟩⟩,
-⟨6,⟨19411082452897,5,[2,3,199],[⟨1016074249,26,[2,3,7,19],[⟨318319,3,[2,3,7,11,13,53],[]⟩]⟩]⟩⟩,
-⟨228,⟨12468128207137,5,[2,3,7],[⟨2650537459,2,[2,3,43,47,149,163],[]⟩]⟩⟩,
-⟨320,⟨10253820431441,3,[2,5],[⟨128172755393,3,[2,11],[⟨182063573,2,[2,109],[⟨417577,5,[2,3,127,137],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨19411082472337,5,[2,3,397],[⟨1018633631,7,[2,5,7],[⟨14551909,2,[2,3,7,191,907],[]⟩]⟩]⟩⟩,
-⟨96,⟨16551060322177,7,[2,3],[⟨14367239863,5,[2,3],[⟨2394539977,5,[2,3,29,283,12157],[]⟩]⟩]⟩⟩,
-⟨2,⟨19934162223377,3,[2],[⟨1245885138961,13,[2,3,5,7,11,151],[⟨446477,2,[2,23,211],[]⟩]⟩]⟩⟩,
-⟨90,⟨16881719605441,7,[2,3,5,47,8887,42101],[]⟩⟩,
-⟨20,⟨19411082611601,3,[2,5,83],[⟨584671163,2,[2,73],[⟨4004597,2,[2,491,2039],[]⟩]⟩]⟩⟩,
-⟨512,⟨6771024308897,3,[2,593],[⟨356820421,10,[2,3,5,11,131,4127],[]⟩]⟩⟩,
-⟨60,⟨18113285088961,14,[2,3,5],[⟨18868005301,2,[2,3,5,53,59,20113],[]⟩]⟩⟩,
-⟨36,⟨19043808173857,5,[2,3,71,1873],[⟨497239,3,[2,3,7,11839],[]⟩]⟩⟩,
-⟨176,⟨14489648085377,3,[2],[⟨113200375667,2,[2,7],[⟨8085741119,7,[2,7,13,19,41,107],[]⟩]⟩]⟩⟩,
-⟨60,⟨18324927699121,19,[2,3,5,7,19001],[⟨191353,5,[2,3,7,17,67],[]⟩]⟩⟩,
-⟨120,⟨16355122022641,11,[2,3,5,137,359,859,1613],[]⟩⟩,
-⟨80,⟨17764655866481,3,[2,5,53],[⟨4189777327,6,[2,3,7,43,9547],[]⟩]⟩⟩,
-⟨6,⟨20544834436177,10,[2,3],[⟨428017384087,3,[2,3,23,163],[⟨19028069,2,[2,229,20773],[]⟩]⟩]⟩⟩,
-⟨84,⟨17764664693617,11,[2,3,313],[⟨131379901,2,[2,3,5,131,3343],[]⟩]⟩⟩,
-⟨8,⟨20622143232017,3,[2],[⟨1288883952001,11,[2,3,5],[⟨8950583,5,[2],[⟨4475291,2,[2,5,311,1439],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨20544834455617,7,[2,3,229],[⟨467267887,3,[2,3,503,17203],[]⟩]⟩⟩,
-⟨60,⟨18825970714321,38,[2,3,5,7,11,23,2897,15289],[]⟩⟩,
-⟨196,⟨14430845346257,3,[2,2437,2999],[⟨123407,5,[2,61703],[]⟩]⟩⟩,
-⟨4,⟨21090587817857,3,[2,163],[⟨1010860229,2,[2,7,71,499,1019],[]⟩]⟩⟩,
-⟨60,⟨19043819454241,11,[2,3,5,7],[⟨1889267803,2,[2,3],[⟨314877967,3,[2,3,13,463,8719],[]⟩]⟩]⟩⟩,
-⟨140,⟨16355298822641,3,[2,5],[⟨204441235283,2,[2],[⟨220933,5,[2,3,17,19],[]⟩,⟨462677,2,[2,103,1123],[]⟩]⟩]⟩⟩,
-⟨12,⟨21011965042897,5,[2,3,89],[⟨1639510381,2,[2,3,5,19,23,1097],[]⟩]⟩⟩,
-⟨144,⟨16355344644337,5,[2,3,967],[⟨352364371,2,[2,3,5,23,421,1213],[]⟩]⟩⟩,
-⟨20,⟨20855379259361,3,[2,5,2503],[⟨52075957,2,[2,3,23],[⟨188681,3,[2,5,53,89],[]⟩]⟩]⟩⟩,
-⟨90,⟨18324980349121,11,[2,3,5,61],[⟨104308859,2,[2,109],[⟨478481,3,[2,5,5981],[]⟩]⟩]⟩⟩,
-⟨20,⟨21011965182161,6,[2,5],[⟨434923,2,[2,3,173,419],[]⟩,⟨603899,2,[2],[⟨301949,2,[2,19,29,137],[]⟩]⟩]⟩⟩,
-⟨32,⟨20622144276497,5,[2,7,8831],[⟨20849993,3,[2,19,229,599],[]⟩]⟩⟩,
-⟨364,⟨10538502637217,3,[2,4201],[⟨78392813,2,[2],[⟨19598203,2,[2,3,13,61,1373],[]⟩]⟩]⟩⟩,
-⟨104,⟨18113389114817,3,[2],[⟨283021704919,3,[2,3],[⟨15723428051,2,[2,5,11],[⟨28588051,2,[2,3,5,17,37,101],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨21487016662817,3,[2],[⟨671469270713,3,[2,71],[⟨1182164209,13,[2,3,37],[⟨665633,3,[2,11,31,61],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨21487016702257,10,[2,3,7,107,151],[⟨565429,2,[2,3,47119],[]⟩]⟩⟩,
-⟨36,⟨20855380778977,5,[2,3,29,21227],[⟨352907,2,[2,19,37,251],[]⟩]⟩⟩,
-⟨196,⟨15339985895537,3,[2,719,911],[⟨1463719,11,[2,3],[⟨243953,3,[2,79,193],[]⟩]⟩]⟩⟩,
-⟨24,⟨21487016929057,5,[2,3,7,79,1279],[⟨316453,6,[2,3,26371],[]⟩]⟩⟩,
-⟨42,⟨20855382211057,10,[2,3],[⟨434487129397,6,[2,3],[⟨36207260783,11,[2,7,11,13499,17417],[]⟩]⟩]⟩⟩,
-⟨40,⟨21011967582161,6,[2,5,19,23,1327],[⟨452923,2,[2,3,19,29,137],[]⟩]⟩⟩,
-⟨4,⟨22543893337937,3,[2],[⟨1408993333621,2,[2,3,5,4673],[⟨5025299,2,[2],[⟨2512649,3,[2,89,3529],[]⟩]⟩]⟩]⟩⟩,
-⟨24,⟨21808162478017,5,[2,3],[⟨12620464397,2,[2,43],[⟨73374793,5,[2,3],[⟨3057283,3,[2,3,31,5479],[]⟩]⟩]⟩]⟩⟩,
-⟨320,⟨12160513564721,13,[2,5,31,43,421,439,617],[]⟩⟩,
-⟨28,⟨21808162760897,3,[2],[⟨340752543139,3,[2,3,7],[⟨2704385263,5,[2,3,17],[⟨26513581,19,[2,3,5,163,2711],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨22543893358417,5,[2,3,1223],[⟨128008843,12,[2,3,13,29,56591],[]⟩]⟩⟩,
-⟨176,⟨16551934900097,3,[2],[⟨129311991407,5,[2,13],[⟨4973538131,7,[2,5,11],[⟨45213983,5,[2,11,17,53,2281],[]⟩]⟩]⟩]⟩⟩,
-⟨84,⟨19858846642177,5,[2,3],[⟨1616117077,5,[2,3,7,433,4937],[]⟩]⟩⟩,
-⟨54,⟨21090596320657,5,[2,3,97],[⟨1509922417,5,[2,3,41,311,2467],[]⟩]⟩⟩,
-⟨200,⟨15969623992001,3,[2,5,7],[⟨285171857,3,[2],[⟨17823241,11,[2,3,5,5501],[]⟩]⟩]⟩⟩,
-⟨64,⟨20855395876577,3,[2,31,43,347],[⟨1408993,5,[2,3,13,1129],[]⟩]⟩⟩]
+def W10 : ℕ := 2996253448412871918544836960871492424843296837002469237229607372461710978007447246544161105049179709678862705976004277869496489297345863998028807754864574619930960094737702592082616875825967569042611121334826530658365741288425378096959083800015799221258879667476654672196850021252106532659381596354509015779831398803140386658360358291732677181131069356117409202635617101666670147359243952564935859479324508766382858746288943652687954683470235503867146738706350987065581617947172844775664119158247806327643039847151563875451766271542128279047244687609274071050886111127764973626208236893227001383288344003548506248295977323370817195970369641486756188731418197813420361494389625164277752942169076470967956115458831733999013329280112633661270743885396481328500502104695547581193949645345603870060292202163483946563476658077303501841875731176883095469524711808890525797788934890317224177302316471565078194084433244443569713329464813794991039381921367663119430776827014904192359975932288825789793882180277045190144794474604844249302889103623715012387592414824817016044478161748085505091562306980711675625393941933416071905221038002766152971804751252691797830341713717703148782184622683132794144108735821897517157188909887432464695189676469404557674986061571357550125008693919701746099869176341061751176374672463691751201501244315059842054700977607861092362169678221530044854989639616188112705148624948744478214417340451104484831707666293930175056896399599656188518799764951595038571826610240528505148156295295884793454812631622213008006337169961739465218850822590548822224908498421129578075433568374030828418717713961202393328147641391929186381318217572803892588753885323998026054908495682931567296303270728878943742382895438169616938853035159537191685966525533504871596188489967043472917726200738779096015872095224844896709666056845530410125819831316956745335559035000868412489703849830008971670459986852027905694781430473764541637153263981926426641891889084257894421764058162687404483808724795482710405830961441426483527712671392703610580013829176514890418865200227702690851845562582960828842234736346011178291229671137502803704250922372649004833428524950889615673920577113040699621377186910294163319478971016389731295821494547959131748362865008617912274030296711115755564104626754972577204214354512284364808432888302230948482976439895627529179805766356229795988573869878088351900834460890398289344908785371005403311654516323908104581596437679638159651090310079030325936491624134387986008387136444197295611925729086698106518161255917855948839135101457447035268859400564322008818118683542076387506248874621428475360167125480466411473892388930236676351201963386978906089064118776634242494133966736041876667929250305076574186102644803102849919185991183323025764448579949271986866586169531979659764819423951364521649871925231729257162994482082930054179585618344971456625477155130662523977538824713401967595225978093127139252084388523145846696954483816337729315343396560058877618007036148995338404086588966789106962536128832731725633514993608400940218172730488134917198415510295763879322649678710644464993084238432336900590434122479572616136781958606009625864630188187486692109982136802690520103032918683505496026796730863443884164842681829666205548336046174272341925974162471717070857275713061106397069158131270440552452963666095498404278146561597058524195517540656594169286606429339155696225736829206365891939128526649363546163429059300835086362590399271964703990083549975156528022469585230605912432572309333533367448328320694461504145317397667751104001532807253442816996038924904821759777735546994176773926884484766132381943571188002972766249160906551307754582897625341681133998368667768879437110563164345362072167242835032419903956738877192170893146796505765878866296953920609992929051250492985766331797798198968087000668950515819368301727299349875015645107617850493925867212125279761084649236555666812402948608824341582857839047239522883876511061555551849041617859278497434937870082997665745459259136552982666193206077537334451725450562158825643132307280331488998036438584611201093845702121152774247060884338654572819302219597025449491405322747622060266348530372441810226089327089773884452853675693553800366160635143207067163470756308895291769378027217360257313223085998854603193519344602108963802875305225186190214071725149824944006475406854597716153104472964007460142330337171520951808393102708393192894575762521918681363498952210657342819455229164881807290205910720178400911814245689993460926238648757186115343474410957754279909774156099780397737611001156927712301384046382212484434172585798331871886003881093349519092809870233085616952916736020075761469863272137160245590138586581457313455172639462763564993954633511469510296824776189190555998516227321314317057119843316125954172147208282238794932367288022993516870056235298039957452957345946575156238619974822020546026612544572259771182935911072498018467739871434904365099010263437554830259853642242888009398256657668714561023502107097670886667304503282778842772330557227570842591294429997677659352055713062598006840981426044658687477052903003132880676925725228007030395455047675643367415727028139400060636661367744591356299016706425322749183208836333194289581152464533909258605874601409891692706959702110294184681792083767050022171029528065574947433240078571099130627997756558514547003431605502829947499811054502439178176673801300061101152307368712316810057805797131331219986919523459283881681347150146627946641873311682337313294010371890097100650514578500804176825672742605221126687083456503922576412327899932483867654440694319467676486447734106888212777253955113066050532948746637607093699080850471424566506479062966983391078233566770916344349767892455927431094302478697298483901290584028228185174583903793315689167212079730609035
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk21 : walk qs 1052 data21 = true := by decide +kernel
-
-lemma rng21 : Rng 1052 1102 := Rng.of walk21 rfl qs_practical
-
-def data22 : List Entry := [
-⟨270,⟨13966664457121,7,[2,3,5,37,2851],[⟨275837,2,[2,11,6269],[]⟩]⟩⟩,
-⟨64,⟨21011981799377,3,[2,31],[⟨42362866531,10,[2,3,5,67,1423,4937],[]⟩]⟩⟩,
-⟨4,⟨23553637597937,3,[2,47,487],[⟨64314839,7,[2,7,59,77863],[]⟩]⟩⟩,
-⟨48,⟨21808167454657,5,[2,3,11,43],[⟨26681749,7,[2,3,23,277,349],[]⟩]⟩⟩,
-⟨260,⟨14493258332801,3,[2,5,13,733],[⟨475301,2,[2,5,7,97],[]⟩]⟩⟩,
-⟨72,⟨21011991896017,5,[2,3,11,397],[⟨33413467,2,[2,3,17],[⟨327583,3,[2,3,18199],[]⟩]⟩]⟩⟩,
-⟨198,⟨16552512341137,5,[2,3,103,179],[⟨6234637,2,[2,3],[⟨519553,5,[2,3,11,41],[]⟩]⟩]⟩⟩,
-⟨4,⟨23984223122417,3,[2,32917],[⟨45539203,2,[2,3],[⟨7589867,2,[2,1193,3181],[]⟩]⟩]⟩⟩,
-⟨12,⟨23725170001537,10,[2,3,151],[⟨409167529,19,[2,3,7,11],[⟨221411,2,[2,5,7,3163],[]⟩]⟩]⟩⟩,
-⟨8,⟨23984223126257,3,[2,31,89],[⟨543317849,3,[2],[⟨67914731,2,[2,5,13,53,9857],[]⟩]⟩]⟩⟩,
-⟨160,⟨18113927488961,3,[2,5],[⟨56606023403,2,[2,1453],[⟨19479017,3,[2,317,7681],[]⟩]⟩]⟩⟩,
-⟨72,⟨21487043471137,5,[2,3,227],[⟨986006033,3,[2,11,29],[⟨193183,3,[2,3,11,2927],[]⟩]⟩]⟩⟩,
-⟨90,⟨20855444709361,14,[2,3,5,29],[⟨2996471941,6,[2,3,5,7,11,59,10993],[]⟩]⟩⟩,
-⟨176,⟨17765574419057,3,[2,31,293,2141,57097],[]⟩⟩,
-⟨28,⟨23553638212337,3,[2,101,28087],[⟨518933,2,[2],[⟨129733,2,[2,3,19,569],[]⟩]⟩]⟩⟩,
-⟨360,⟨12323765240641,11,[2,3,5,7,59,2749,3769],[]⟩⟩,
-⟨56,⟨22543903172177,3,[2],[⟨713501,3,[2,5,1427],[]⟩,⟨1974761,3,[2,5,49369],[]⟩]⟩⟩,
-⟨100,⟨20855479099361,3,[2,5,37],[⟨3522884983,3,[2,3],[⟨587147497,11,[2,3,13,17,23,4813],[]⟩]⟩]⟩⟩,
-⟨32,⟨23725171029377,3,[2,107],[⟨1732270081,7,[2,3,5,17,31,107],[]⟩]⟩⟩,
-⟨80,⟨21808203106241,3,[2,5,10169],[⟨6701803,2,[2,3,941,1187],[]⟩]⟩⟩,
-⟨4,⟨25131382160897,3,[2,11],[⟨4462248253,2,[2,3,7,11,31],[⟨155783,5,[2,11,73,97],[]⟩]⟩]⟩⟩,
-⟨162,⟨18826646501857,10,[2,3,47,19919],[⟨209477,2,[2,52369],[]⟩]⟩⟩,
-⟨220,⟨16883996555441,3,[2,5,7],[⟨30149993849,3,[2,13,149,829,2347],[]⟩]⟩⟩,
-⟨36,⟨23984224801777,5,[2,3,29],[⟨1914449617,5,[2,3,29,113,4057],[]⟩]⟩⟩,
-⟨72,⟨22543920211537,5,[2,3,127,137],[⟨8997931,2,[2,3,5,17,5881],[]⟩]⟩⟩,
-⟨2,⟨25674499134017,3,[2,137],[⟨2928204737,3,[2,2683,17053],[]⟩]⟩⟩,
-⟨156,⟨19411674692497,7,[2,3,73,113],[⟨49025323,3,[2,3,31,103,853],[]⟩]⟩⟩,
-⟨228,⟨16951082155537,7,[2,3,1997],[⟨176839031,13,[2,5],[⟨17683903,3,[2,3,197,4987],[]⟩]⟩]⟩⟩,
-⟨16,⟨25311454105937,3,[2,349],[⟨4532853529,11,[2,3,7],[⟨2997919,3,[2,3,7,11,103],[]⟩]⟩]⟩⟩,
-⟨24,⟨25041707712337,5,[2,3,7],[⟨74528892001,13,[2,3,5,367,5641],[]⟩]⟩⟩,
-⟨56,⟨23725179815297,3,[2],[⟨106531,3,[2,3,5,53,67],[]⟩,⟨1739897,3,[2,79,2753],[]⟩]⟩⟩,
-⟨104,⟨21808279132097,3,[2,45377],[⟨7509407,5,[2,311,12073],[]⟩]⟩⟩,
-⟨24,⟨25311454372177,5,[2,3,7,3449],[⟨21841609,7,[2,3,31,947],[]⟩]⟩⟩,
-⟨2,⟨26412291425537,3,[2,19,3691,77431],[]⟩⟩,
-⟨2,⟨26505620986337,5,[2,47,6691],[⟨2633899,3,[2,3],[⟨438983,5,[2],[⟨219491,2,[2,5,47,467],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨26412291426817,5,[2,3],[⟨212290151,13,[2,5,29],[⟨146407,5,[2,3,13,1877],[]⟩]⟩]⟩⟩,
-⟨2,⟨26693021907857,3,[2,79,5573],[⟨3789323,2,[2,19,99719],[]⟩]⟩⟩,
-⟨8,⟨26505620990417,3,[2,29,6389],[⟨8941021,7,[2,3,5,11,19,23,31],[]⟩]⟩⟩,
-⟨42,⟨25041710492257,5,[2,3,241,883],[⟨1225787,2,[2,769,797],[]⟩]⟩⟩,
-⟨200,⟨18755358574721,6,[2,5],[⟨129917,2,[2,32479],[]⟩,⟨225569,3,[2,7,19,53],[]⟩]⟩⟩,
-⟨256,⟨16885948962737,5,[2,7,23,31,4871,43411],[]⟩⟩,
-⟨72,⟨23984249996017,5,[2,3],[⟨55519097213,2,[2,19,29],[⟨25190153,3,[2,13,23,10531],[]⟩]⟩]⟩⟩,
-⟨84,⟨23553687384817,5,[2,3,503],[⟨975550339,2,[2,3,7,17],[⟨151813,2,[2,3,4217],[]⟩]⟩]⟩⟩,
-⟨160,⟨20545489794881,3,[2,5,113],[⟨568182793,7,[2,3,61,163,2381],[]⟩]⟩⟩,
-⟨192,⟨19412441406097,5,[2,3,997,1597],[⟨254003,2,[2,7,18143],[]⟩]⟩⟩,
-⟨6,⟨27356759877457,5,[2,3],[⟨189977499149,2,[2,37,53],[⟨24219467,2,[2,29],[⟨417577,5,[2,3,127,137],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨27644976106817,3,[2,19,953],[⟨23855567,5,[2,7,311,5479],[]⟩]⟩⟩,
-⟨16,⟨27070803233057,3,[2,11,11933],[⟨6444791,13,[2,5,11,41,1429],[]⟩]⟩⟩,
-⟨12,⟨27356759896897,17,[2,3],[⟨47494374821,3,[2,5],[⟨2374718741,2,[2,5,199],[⟨596663,5,[2,11,37,733],[]⟩]⟩]⟩]⟩⟩,
-⟨220,⟨18756101134721,6,[2,5,59333],[⟨493931,2,[2,5,49393],[]⟩]⟩⟩]
+theorem ok10 : chkAll 100 1002 W10 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk22 : walk qs 1102 data22 = true := by decide +kernel
-
-lemma rng22 : Rng 1102 1152 := Rng.of walk22 rfl qs_practical
-
-def data23 : List Entry := [
-⟨64,⟨25131398937857,3,[2,113,5107],[⟨170111,13,[2,5,17011],[]⟩]⟩⟩,
-⟨176,⟨20545793947457,3,[2],[⟨321028030429,6,[2,3,7,97,5701,6911],[]⟩]⟩⟩,
-⟨128,⟨22544161773137,3,[2],[⟨1409010110821,6,[2,3,5,13,229],[⟨876479,7,[2,101,4339],[]⟩]⟩]⟩⟩,
-⟨42,⟨26412294537217,5,[2,3,7,78977],[]⟩⟩,
-⟨24,⟨27356760207937,7,[2,3],[⟨47494375361,3,[2,5],[⟨148419923,2,[2,7],[⟨1514489,3,[2],[⟨189311,13,[2,5,11,1721],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨23984323122161,3,[2,5,47,1231],[⟨5181811,10,[2,3,5,53,3259],[]⟩]⟩⟩,
-⟨28,⟨27356760490817,3,[2,59,61],[⟨118768931,2,[2,5,7,101,107,157],[]⟩]⟩⟩,
-⟨228,⟨19046508830497,13,[2,3,7,19],[⟨497245949,2,[2,29,449,9547],[]⟩]⟩⟩,
-⟨308,⟨16363913841137,3,[2,23],[⟨44467157177,3,[2,13,17],[⟨25151107,2,[2,3,31],[⟨135221,2,[2,5,6761],[]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨24333020331281,3,[2,5,293,383],[⟨2710439,7,[2],[⟨1355219,2,[2,101,6709],[]⟩]⟩]⟩⟩,
-⟨12,⟨28523300820577,10,[2,3,1033,3089,93113],[]⟩⟩,
-⟨272,⟨17770088538737,3,[2,17],[⟨65331207863,5,[2,349,1481,63199],[]⟩]⟩⟩,
-⟨60,⟨26412304385521,7,[2,3,5,23,71,137,6073],[]⟩⟩,
-⟨32,⟨27838382460257,3,[2,19,241],[⟨189986777,5,[2,7,19],[⟨178559,19,[2,73,1223],[]⟩]⟩]⟩⟩,
-⟨128,⟨23553906033137,3,[2],[⟨205949,2,[2,51487],[]⟩,⟨7147979,2,[2,29,251,491],[]⟩]⟩⟩,
-⟨60,⟨26693034867841,7,[2,3,5,11,14753,85669],[]⟩⟩,
-⟨84,⟨25674548921137,5,[2,3,173],[⟨1030609703,5,[2,41,47],[⟨267413,2,[2,66853],[]⟩]⟩]⟩⟩,
-⟨40,⟨27838383971681,3,[2,5],[⟨173989899823,5,[2,3,29,139],[⟨248063,5,[2,31,4001],[]⟩]⟩]⟩⟩,
-⟨28,⟨28523301414497,3,[2,7,101,1579],[⟨798451,2,[2,3,5,5323],[]⟩]⟩⟩,
-⟨32,⟨28424690701937,3,[2],[⟨1776543168871,3,[2,3,5,83761],[⟨235663,5,[2,3,7,31,181],[]⟩]⟩]⟩⟩,
-⟨2,⟨30033479838977,3,[2,15737],[⟨7454933,2,[2,61,30553],[]⟩]⟩⟩,
-⟨208,⟨20857250873057,3,[2,13,12973],[⟨3864767,5,[2,73,103,257],[]⟩]⟩⟩,
-⟨96,⟨25674584068657,7,[2,3,139],[⟨1282703041,29,[2,3,5,17,41,71],[]⟩]⟩⟩,
-⟨16,⟨29625040731857,3,[2,2861],[⟨647174081,3,[2,5,7,43,6719],[]⟩]⟩⟩,
-⟨4,⟨30342569711537,3,[2,53,66191],[⟨540577,10,[2,3,1877],[]⟩]⟩⟩,
-⟨20,⟨29625040826321,3,[2,5,41579],[⟨8906251,2,[2,3,5,19],[]⟩]⟩⟩,
-⟨352,⟨16111568417297,5,[2,11,269,16091,21149],[]⟩⟩,
-⟨196,⟨21809637935297,3,[2,83,1831],[⟨2242343,5,[2,19,59009],[]⟩]⟩⟩,
-⟨12,⟨30342569732017,15,[2,3,199,42793,74231],[]⟩⟩,
-⟨220,⟨21014307582161,3,[2,5,47,157,1087,32749],[]⟩⟩,
-⟨12,⟨30549950915137,5,[2,3,101,3449],[⟨456767,5,[2],[⟨228383,5,[2,7,11,1483],[]⟩]⟩]⟩⟩,
-⟨54,⟨28523309302897,7,[2,3],[⟨594235610477,2,[2,11867],[⟨12518657,3,[2,79,619],[]⟩]⟩]⟩⟩,
-⟨224,⟨21093105448577,3,[2,7,29,15061,53899],[]⟩⟩,
-⟨88,⟨27070863137057,3,[2,103,1627],[⟨5048093,2,[2,7],[⟨180289,11,[2,3,313],[]⟩]⟩]⟩⟩,
-⟨132,⟨25131685756417,5,[2,3,733,1609,13873],[]⟩⟩,
-⟨2,⟨31602847532897,3,[2],[⟨344959,3,[2,3,57493],[]⟩,⟨2862917,2,[2,7,59,1733],[]⟩]⟩⟩,
-⟨66,⟨28424708628097,10,[2,3,11,239,2909,9679],[]⟩⟩,
-⟨126,⟨25674751181377,10,[2,3,11],[⟨4052201891,6,[2,5,11,31,37,32117],[]⟩]⟩⟩,
-⟨8,⟨31602847536977,3,[2,19,29,137],[⟨26165803,2,[2,3,13],[⟨335459,2,[2],[⟨167729,3,[2,11,953],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨31923957716897,3,[2,7],[⟨142517668379,2,[2],[⟨71258834189,2,[2,13331],[⟨1336337,3,[2,17],[]⟩]⟩]⟩]⟩⟩,
-⟨42,⟨30033482950657,5,[2,3,827],[⟨1970279,11,[2,127,7757],[]⟩]⟩⟩,
-⟨2,⟨32247508758737,3,[2],[⟨2015469297421,6,[2,3,5,149,157,397,3617],[]⟩]⟩⟩,
-⟨4,⟨32247508758977,5,[2,7,19,7187],[⟨527129,3,[2,7,9413],[]⟩]⟩⟩,
-⟨12,⟨31923957737377,5,[2,3],[⟨36949025159,7,[2,75329],[⟨245251,3,[2,3,5,109],[]⟩]⟩]⟩⟩,
-⟨140,⟨25674883294001,3,[2,5],[⟨12837441647,5,[2,109,1231,47837],[]⟩]⟩⟩,
-⟨36,⟨30863015271217,5,[2,3,29,419,1709,10321],[]⟩⟩,
-⟨18,⟨31923957821617,5,[2,3,7,151,337],[⟨207457,11,[2,3,2161],[]⟩]⟩⟩,
-⟨20,⟨31923957876641,3,[2,5,311,389],[⟨1649251,2,[2,3,5,733],[]⟩]⟩⟩,
-⟨42,⟨30863016703297,5,[2,3],[⟨53581626221,2,[2,5,37],[⟨72407603,2,[2,139,181,1439],[]⟩]⟩]⟩⟩,
-⟨60,⟨30033492798961,19,[2,3,5,7],[⟨5959026349,7,[2,3,11],[⟨45144139,17,[2,3,13,311,1861],[]⟩]⟩]⟩⟩]
+def W11 : ℕ := 12457745614018807630367877002736774761563327604261024855241057990899695579155535392329306754276922584391291233214710750334073114061227017371341636519289334609985701401937284828181751876308948989115417941505916508980511671600646625688436994041752022671901339711420271425042256565407807858748911301676017203116226244917311540594726950905904869631096662976261360510743285057337147574264972102148654534135549527324715529278940891400606277746586383720513659245276011177237751322060966702221797555940407792089392806618699360684552864876248487801394058671384662143319718689240884188558532523083660016831396136026184583441045815782755254115642240283255321259299626897504352670640832276993656561154497475802990472841445225978720598896589125516278311743272642074466058065068725663800856364456326124851414413872657183628375363383166510715921813171245367992716623352252096898144786238793107578037188694991670183869054770743159866157387288502711252997632793022785757587434966729756975384106251050091067334327951519913647510391473711328418675173409881712488204621342971470962950093393849959342864645849418793547610315849367113812008065231815501402274247275524602086618583160123970983350834769363357401031561636879339468357933662679606848730946101178261278103719467406966535167571000648388885711343469474614859408282297175884068639288170196837268046840287058824020837178875185219063873643656772255586549989825793651662431986779592527788772697701829996662323902566003474799471630112475430447293659875283723124529008711274764353423867704552610003348137636730801028638282241404022979481074638079874408039895997812364392376490780735727296137279528799862920724485188631291873496429324167677632648329434591696837971745004442925069817710009465119285426762337578619717585282414899543303713781732072533876307792770376095265247745893004955726828624715223510404255277086693131559996460661011154333376489708585566238802878535937067323403658964944806870916237258426678182982491228497964674399972337881141355837563538798080491282858762233048467858985566376305725251142277948837660429197388007188804047352953565659073052738293492789853164918143049226472367488990842176270516433149244441911446179112976723224147099661958082670410276595922753385983346038428695202924982963781584010361617096216860185858880139727958339318041851478110213339103269041222835771247965585235267466859675436696185217641526828022965335623183918717550605170434431723095633765740331829089102466411272571124349350892090742363942697262696640965286693849859701148113047435958591882275306426789331116650419257556880248895853775301133095876025061291941257197520284484778799430051304209640489828916417344432255021204712621995788708527577093193633786985709613749439135336335142898030768563481717395142911973842640340869834410863024638436568915452985018199021524015342814094442904134258562021544569103293673426870469342800226633832529913125305844569936624685333595731568657868872250045077678529681632693561324501307418035160289712578974497786704835211852370477945636953869488200603312155063566622891800672439511116126644337100794988144236926135568713641679095638311689850392229130136032943160773799626954105280390266977933588724689327483631203428832299404020025941632059691667710856329137471486239181012044648903666173176381762435050580849771855991577116747817511171518092006830267536145403129492509534116866826347584808385851083138457781265567287233692670025583399159263542835523637903506861351666826858196518869656068777029402799845247616000941402891677815066069055797336389057388266931143215916924570879944626373017896523931107498972880050454310647060537452665106032417221033141619590412708018377350863055647766370398107520780194107607727453589951017312876358475729758600704104031458910068230560832976860222492067309451502549011823460802256586016735224114913794238155778273207977243848041740565225121558286454829636213284201785859665339759093447929581129591632688811179767873422500926864392746971596132830446468819394148258740857549403472968865403656570200523728049874687057536669136197208467958282971084913527450244309393718528560676604113895533460346420195479052700210914036788966925664518142535033400029663565314577785653579401033690766838363973679725827212426839548624640275831492811422919160006151441235642542136328192871860662227254848564733715170425321425958772216359240666862547128409305803409820397218291069784853971328023452149977995413330477836599442363377404901901291119617989266594418147837126327651459424941067240390569677519155379415978278159795585571356973740962741743345890609529596319476133223048309557212311792811808500572603228963299932374308275416195519838433667998620120738433239934802501571687814752977310989080350607713962992634576100821065877442987091889365168355933794302215881308112520676627174227650466346065563379348662458004318650369003155388720042490238098469337617340563407196896906397640851049049948540617068889021249744529068696408333216640258648684383125562574938432446071431538148945858218860392386347474347524474808666399835260100939668181671625132880093759024009183981040275086823497976576726921919041644252991625192066115235139741658372876608549586777659297249409937375278255166780884142979600496959538428509162669557966743684654361075296994329245921635162457523896053694235238673278209936854011863157308764520340411831863921133777860674644755283415266288265176260548597217137801904998625491990946935279392129107586534263411721864339817166664550126496355449218014407318667792084967879798477230393019138594177244696175719429491934707198794211474984595681903741942441208347268998883238346396062188225576644688281665778397070781456567558205031417668941348521398056629546835667907812916215286115790457522307076909003888266997834649764322875345302359580935344196714510685012643016028076311103603996379616995695293664517676948623526871224806941781339192642059
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk23 : walk qs 1152 data23 = true := by decide +kernel
-
-lemma rng23 : Rng 1152 1202 := Rng.of walk23 rfl qs_practical
-
-def data24 : List Entry := [
-⟨20,⟨32247508918721,6,[2,5,83],[⟨1214138137,5,[2,3,97],[⟨521537,3,[2,29,281],[]⟩]⟩]⟩⟩,
-⟨24,⟨32139386775697,5,[2,3,71,8269,16063],[]⟩⟩,
-⟨66,⟨30033498813697,5,[2,3,7],[⟨1862196107,2,[2,97],[⟨9598949,3,[2,17],[⟨141161,3,[2,5,3529],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨32573513157041,3,[2,5,23,307],[⟨57664483,3,[2,3],[⟨9610747,2,[2,3,17,59,1597],[]⟩]⟩]⟩⟩,
-⟨12,⟨33122338571137,10,[2,3,26053],[⟨3310793,3,[2],[⟨413849,3,[2,17,179],[]⟩]⟩]⟩⟩,
-⟨272,⟨21017438654417,3,[2,17,8317],[⟨9290609,3,[2],[⟨580663,3,[2,3,10753],[]⟩]⟩]⟩⟩,
-⟨4,⟨33790050552497,3,[2,7,53,4283],[⟨1329067,2,[2,3,47,1571],[]⟩]⟩⟩,
-⟨28,⟨32573513611697,3,[2,3343],[⟨608987317,2,[2,3,7,19,73,5227],[]⟩]⟩⟩,
-⟨48,⟨31602852841297,5,[2,3,11],[⟨59853887957,2,[2,563],[⟨26578103,5,[2,607,21893],[]⟩]⟩]⟩⟩,
-⟨4,⟨34127667088577,3,[2],[⟨533244798259,2,[2,3,17,23],[⟨227299573,2,[2,3,41],[⟨153997,2,[2,3,41,313],[]⟩]⟩]⟩]⟩⟩,
-⟨66,⟨30863032566337,5,[2,3,73],[⟨733995257,3,[2],[⟨91749407,5,[2,7,307,21347],[]⟩]⟩]⟩⟩,
-⟨8,⟨34127667092417,3,[2,19,1429,2389,8221],[]⟩⟩,
-⟨16,⟨33790050617777,3,[2,52813],[⟨39987847,5,[2,3,23,96589],[]⟩]⟩⟩,
-⟨48,⟨32139391752337,10,[2,3,11,31,619],[⟨3172133,2,[2,17,46649],[]⟩]⟩⟩,
-⟨8,⟨34467807327137,3,[2],[⟨1077118978973,2,[2,37,1907],[⟨3816377,3,[2],[⟨477047,5,[2,97,2459],[]⟩]⟩]⟩]⟩⟩,
-⟨220,⟨23986565682161,3,[2,5,1123],[⟨266992049,3,[2],[⟨16687003,2,[2,3,619,4493],[]⟩]⟩]⟩⟩,
-⟨18,⟨34127667193297,5,[2,3],[⟨710993066527,3,[2,3,29,541],[⟨839221,10,[2,3,5,71,197],[]⟩]⟩]⟩⟩,
-⟨56,⟨32139396278417,3,[2,7],[⟨286958895343,3,[2,3,7,6211],[⟨1100041,13,[2,3,5,89,103],[]⟩]⟩]⟩⟩,
-⟨2,⟨35271352782977,3,[2,1487,2087,88793],[]⟩⟩,
-⟨4,⟨35271352783217,3,[2,11,271],[⟨739503371,2,[2,5,19],[⟨3892123,2,[2,3,13,16633],[]⟩]⟩]⟩⟩,
-⟨132,⟨28523604395617,15,[2,3,11,983],[⟨27478117,2,[2,3,84809],[]⟩]⟩⟩,
-⟨104,⟨30033596824817,3,[2,13,43],[⟨3357960289,11,[2,3,19,73,25219],[]⟩]⟩⟩,
-⟨24,⟨34467807654817,10,[2,3,389,673,733,1871],[]⟩⟩,
-⟨8,⟨35503495831457,3,[2,89231],[⟨12433843,2,[2,3,113,6113],[]⟩]⟩⟩,
-⟨112,⟨29931133940177,3,[2,7,52951],[⟨5046973,2,[2,3,7,60083],[]⟩]⟩⟩,
-⟨54,⟨33122347053457,5,[2,3,31],[⟨22259641837,2,[2,3],[⟨1854970153,15,[2,3,7,19,29,691],[]⟩]⟩]⟩⟩,
-⟨66,⟨32573531971777,5,[2,3,23,251],[⟨29387461,2,[2,3,5],[⟨489791,7,[2,5,7,6997],[]⟩]⟩]⟩⟩,
-⟨160,⟨27839036771681,3,[2,5,421],[⟨413287363,2,[2,3,43],[⟨533963,2,[2,11,13,1867],[]⟩]⟩]⟩⟩,
-⟨36,⟨34467809002657,5,[2,3,5741,6737,9283],[]⟩⟩,
-⟨24,⟨35271353114737,5,[2,3,113],[⟨6502830589,6,[2,3,839],[⟨215297,3,[2,29],[]⟩]⟩]⟩⟩,
-⟨16,⟨35853856686017,3,[2],[⟨261673,7,[2,3,10903],[]⟩,⟨2140903,5,[2,3,83,1433],[]⟩]⟩⟩,
-⟨6,⟨36562351117057,5,[2,3,23,359],[⟨5765681,3,[2,5,97,743],[]⟩]⟩⟩,
-⟨84,⟨32247558545857,10,[2,3,67],[⟨2506806479,7,[2,11,23,397,12479],[]⟩]⟩⟩,
-⟨88,⟨32139446413457,3,[2],[⟨2008715400841,11,[2,3,5],[⟨16739295007,7,[2,3,7],[⟨398554643,2,[2,47,719,5897],[]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨35503496637361,17,[2,3,5,79],[⟨1872547291,2,[2,3,5],[⟨20806081,11,[2,3,5,21673],[]⟩]⟩]⟩⟩,
-⟨126,⟨30342821758657,10,[2,3,11,47419],[⟨302977,7,[2,3,263],[]⟩]⟩⟩,
-⟨64,⟨33790067329457,3,[2,59,401],[⟨89263249,7,[2,3],[⟨1859651,2,[2,5,13,2861],[]⟩]⟩]⟩⟩,
-⟨18,⟨36562351220737,5,[2,3,11,113],[⟨4787533,5,[2,3,97,457],[]⟩]⟩⟩,
-⟨80,⟨33122379510401,3,[2,5,29,53],[⟨6734381,2,[2,5,17,29,683],[]⟩]⟩⟩,
-⟨320,⟨21818647906241,3,[2,5],[⟨68183274707,2,[2],[⟨34091637353,3,[2,401],[⟨10627069,7,[2,3],[⟨885589,6,[2,3,11,6709],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨126,⟨30863265638977,5,[2,3,503],[⟨106524967,5,[2,3,919,19319],[]⟩]⟩⟩,
-⟨264,⟨24337777863697,10,[2,3,11,293,347],[⟨453367,3,[2,3,89,283],[]⟩]⟩⟩,
-⟨28,⟨36562351730417,3,[2],[⟨2285146983151,12,[2,3,5,19,659,1669],[]⟩]⟩⟩,
-⟨12,⟨37644716130577,5,[2,3,521],[⟨1505306947,2,[2,3,11,13],[⟨1754437,5,[2,3],[⟨146203,2,[2,3,7,59],[]⟩]⟩]⟩]⟩⟩,
-⟨140,⟨30550335054401,3,[2,5,7,37],[⟨10531693,5,[2,3,31,9437],[]⟩]⟩⟩,
-⟨20,⟨37402141361441,3,[2,5,79,283],[⟨10455937,5,[2,3,73,373],[]⟩]⟩⟩,
-⟨252,⟨25315486798417,5,[2,3,439],[⟨1201380353,3,[2],[⟨1173223,3,[2,3,65179],[]⟩]⟩]⟩⟩,
-⟨24,⟨37402141533217,5,[2,3],[⟨389605640971,3,[2,3,5,7,13,167],[⟨122081,3,[2,5,7,109],[]⟩]⟩]⟩⟩,
-⟨32,⟨37040480364497,3,[2,7],[⟨6749358667,2,[2,3,17],[⟨66170183,5,[2,13,31,53,1549],[]⟩]⟩]⟩⟩,
-⟨60,⟨35503508787361,17,[2,3,5,83,191],[⟨4665719,7,[2,17,41,3347],[]⟩]⟩⟩]
+theorem ok11 : chkAll 100 1102 W11 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk24 : walk qs 1202 data24 = true := by decide +kernel
-
-lemma rng24 : Rng 1202 1252 := Rng.of walk24 rfl qs_practical
-
-def data25 : List Entry := [
-⟨120,⟨32247716118721,14,[2,3,5],[⟨33591370957,2,[2,3,11,13,53,33577],[]⟩]⟩⟩,
-⟨728,⟨10252135477697,3,[2,7,29],[⟨789111413,2,[2,12251,16103],[]⟩]⟩⟩,
-⟨4,⟨39250337770337,5,[2,7,11,859],[⟨18544261,13,[2,3,5,7,67,659],[]⟩]⟩⟩,
-⟨272,⟨25047181012817,3,[2,89,101,10303,16903],[]⟩⟩,
-⟨128,⟨32247777194177,3,[2,23],[⟨128173,5,[2,3,11,971],[]⟩,⟨170921,3,[2,5,4273],[]⟩]⟩⟩,
-⟨90,⟨34467872933041,13,[2,3,5,131,379],[⟨2892629,2,[2],[⟨723157,5,[2,3,7,8609],[]⟩]⟩]⟩⟩,
-⟨12,⟨39250337790817,7,[2,3,31],[⟨4396319197,2,[2,3,211],[⟨1736303,5,[2],[⟨868151,7,[2,5,97,179],[]⟩]⟩]⟩]⟩⟩,
-⟨208,⟨28426561427057,3,[2,13,563,8971,27059],[]⟩⟩,
-⟨16,⟨39250337835617,3,[2],[⟨155153,3,[2,9697],[]⟩,⟨7905571,3,[2,3,5],[⟨263519,7,[2],[⟨131759,11,[2,11,53,113],[]⟩]⟩]⟩]⟩⟩,
-⟨48,⟨37402146509857,5,[2,3],[⟨389605692811,3,[2,3,5,17,349],[⟨2188919,13,[2,739,1481],[]⟩]⟩]⟩⟩,
-⟨392,⟨20645755852817,3,[2],[⟨1290359740801,14,[2,3,5,13,41],[⟨252181,6,[2,3,5,467],[]⟩]⟩]⟩⟩,
-⟨4,⟨40391630304737,3,[2],[⟨1262238447023,5,[2,7,257],[⟨350816689,7,[2,3,1439,1693],[]⟩]⟩]⟩⟩,
-⟨128,⟨33122606985857,3,[2,47,73,149],[⟨506183,5,[2,73,3467],[]⟩]⟩⟩,
-⟨220,⟨28427032213361,3,[2,5,11,23],[⟨1404497639,17,[2,2467],[⟨284657,3,[2,17791],[]⟩]⟩]⟩⟩,
-⟨280,⟨25680645694001,3,[2,5,11],[⟨1167302077,2,[2,3,17],[⟨5722069,13,[2,3,11,67,647],[]⟩]⟩]⟩⟩,
-⟨30,⟨39250338580081,7,[2,3,5,73,1801],[⟨414643,2,[2,3,29,2383],[]⟩]⟩⟩,
-⟨112,⟨34467964674977,6,[2,7,65543],[⟨2347693,2,[2,3,31,6311],[]⟩]⟩⟩,
-⟨60,⟨37644729069841,7,[2,3,5],[⟨161717,2,[2,40429],[]⟩,⟨969923,2,[2,89,5449],[]⟩]⟩⟩,
-⟨272,⟨26417765057777,3,[2],[⟨1651110316111,6,[2,3,5],[⟨6115223393,3,[2,47],[⟨4065973,6,[2,3,79,4289],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨40391630464481,3,[2,5,43,271],[⟨21663751,12,[2,3,5,53,109],[]⟩]⟩⟩,
-⟨132,⟨33790354148017,7,[2,3,613,773],[⟨495211,13,[2,3,5,17,971],[]⟩]⟩⟩,
-⟨6,⟨41557633004737,7,[2,3,557,5279,8179],[]⟩⟩,
-⟨80,⟨37040520275921,13,[2,5,7],[⟨66143786207,5,[2,29],[⟨1140410107,3,[2,3,11],[⟨5759647,3,[2,3],[⟨959941,2,[2,3,5,5333],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨126,⟨34468059370417,10,[2,3,7,47],[⟨2182627873,5,[2,3,23],[⟨329503,3,[2,3,54917],[]⟩]⟩]⟩⟩,
-⟨440,⟨19896277815041,6,[2,5,11,163],[⟨8669251,3,[2,3,5,3853],[]⟩]⟩⟩,
-⟨340,⟨23997586482161,3,[2,5,101],[⟨2969998327,3,[2,3,23,373,2137],[]⟩]⟩⟩,
-⟨108,⟨35853992669377,19,[2,3,7,73],[⟨121813141,2,[2,3,5,167,12157],[]⟩]⟩⟩,
-⟨18,⟨41557633108417,5,[2,3,28657],[⟨839221,10,[2,3,5,71,197],[]⟩]⟩⟩,
-⟨16,⟨41820136054337,3,[2,2339],[⟨279367091,6,[2,5,179],[⟨156071,11,[2,5,15607],[]⟩]⟩]⟩⟩,
-⟨144,⟨34128097070017,5,[2,3,19,23,8677,46877],[]⟩⟩,
-⟨24,⟨41557633335217,11,[2,3],[⟨96198225313,13,[2,3,7,17],[⟨1202959,6,[2,3,22277],[]⟩]⟩]⟩⟩,
-⟨8,⟨42748699990097,3,[2],[⟨2671793749381,19,[2,3,5,7,59],[⟨107820571,11,[2,3,5,11,13,41,613],[]⟩]⟩]⟩⟩,
-⟨16,⟨42348870840737,3,[2],[⟨1323402213773,2,[2],[⟨330850553443,3,[2,3],[⟨55141758907,2,[2,3,13,127],[⟨5566501,6,[2,3,5,1237],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨42348870880177,15,[2,3,7,617],[⟨29182289,3,[2,647,2819],[]⟩]⟩⟩,
-⟨40,⟨41036338893521,3,[2,5,43,57259],[⟨208337,3,[2,29,449],[]⟩]⟩⟩,
-⟨16,⟨42748700051537,3,[2,43],[⟨214673,3,[2,13417],[]⟩,⟨289439,13,[2],[⟨144719,11,[2,7,10337],[]⟩]⟩]⟩⟩,
-⟨18,⟨42748700090977,14,[2,3,11],[⟨13493907857,3,[2,11,13,227,25981],[]⟩]⟩⟩,
-⟨56,⟨40391640138977,3,[2,7,23,991],[⟨7911193,5,[2,3,37,59,151],[]⟩]⟩⟩,
-⟨132,⟨35854160216257,7,[2,3,59,541],[⟨1950149,2,[2,31,15727],[]⟩]⟩⟩,
-⟨24,⟨42748700317777,5,[2,3,12739],[⟨23303711,7,[2,5,37,62983],[]⟩]⟩⟩,
-⟨200,⟨32249108758721,3,[2,5,7],[⟨14396923553,5,[2,11,17,67,149,241],[]⟩]⟩⟩,
-⟨42,⟨41820139100497,15,[2,3,191,3407],[⟨1338871,6,[2,3,5,13,3433],[]⟩]⟩⟩,
-⟨8,⟨44239006844177,3,[2,12109],[⟨228337429,6,[2,3,11],[⟨1729829,2,[2],[⟨432457,5,[2,3,37,487],[]⟩]⟩]⟩]⟩⟩,
-⟨256,⟨29629335633617,3,[2,113,19813],[⟨827129,3,[2],[⟨103391,7,[2,5,7,211],[]⟩]⟩]⟩⟩,
-⟨198,⟨32793755103217,10,[2,3,4729],[⟨48156991,12,[2,3,5,7,43,5333],[]⟩]⟩⟩,
-⟨72,⟨40391657178337,5,[2,3],[⟨144751,15,[2,3,5,193],[]⟩,⟨968897,3,[2,15139],[]⟩]⟩⟩,
-⟨224,⟨31605365163857,5,[2,11,23,29],[⟨269229293,2,[2,149,557,811],[]⟩]⟩⟩,
-⟨18,⟨44239006945057,5,[2,3,7,11],[⟨5984714143,3,[2,3,11],[⟨30225829,11,[2,3,139,18121],[]⟩]⟩]⟩⟩,
-⟨140,⟨36562735275761,6,[2,5,37,47713],[⟨258887,5,[2],[⟨129443,2,[2,61,1061],[]⟩]⟩]⟩⟩,
-⟨8,⟨45207455879297,3,[2,89],[⟨3968351113,5,[2,3,11,743,20231],[]⟩]⟩⟩]
+def W12 : ℕ := 5188017101001319485089333729225755218251020141609286131725938674328524765968402730904178668478517345107204971147426627037591786148232085437259114578331342584151234029114829098748442769906230241157397458136666303295942099491789744160239838191530022703102951200981348484382828858544271063751793616490698035322220606298253733297720430350652521688439846851112053288754438960640238563288416768117962020974292304216807043831858667706892733384815857069259635808157518651303161080943594595333741313962921318213440551473185850034082107719489161468666510174430714167174721220658194522398499256614632938006735537059518924916690702982277822267706925270760600548448580186481494947301171353917046980402162508898690045821692655796619929580748854218781936459831553059015382543184783573165572542303055790213885346356491498121020253626389233325110585034960694531122165496135978251306666099932762495613551091514470581169467831886851209537573765964634434179729378001244031604940418658134977391776157348934137516947138145582511445502211829281465771158772011418692725747620788871222125674543398132673943605135298066280018072707775071753487402912671291913865209750242100007251467290059746845577631338374601497006967350943670267258582075116310925337620542387243384431211697532338671804982153727990115451679403094036007114945712887538824746126139731323090150545213450147169574100278143183480564628301293071661857957584304950116935618059673342687922640232717287647621375335494615588909853063654096302898747959227899360292901201328706127651457375585383722083254062624645426465504691200289935946695306402799469791396648697154860193403129879816439013178532541331363006245131220427129658195807615736347459856157053469919609196099514176487881819769059058505889257832122489544598085090809548696303408690931705375633540924249764684602441017767952546444364173556244404711259885792924703832558516667490521598276774192179321008478343614800502446490513351019884269573235855942480853359043045896496019664198215899016080235209928991557160389146302133316263536624737458973048904324374756713542487313631210811421502627154955439456247346752864518188574419500702792135355273301973748300304253043156234101517528745048004747079924801610994219346310926729284702900354288576981057969199925344818640317147508033569176326822165064170975312039294513813803480996855790707702642675590097953243068632241028429855249562794186870751518148033069932141641801859269104421749750588474976161490672241378037807199623808435653857125979774605945335967228265056953353013755517384699883883777915830439679993736588624789304646320818286552063783423876673197526285764497527090495929681258889143430755757827777372202408646687195379989456184688401670196605146687122569148642582051347630274967163167796536352123644843539945029649412406130913186130225091288395879214340677861115554587626840729280451459207826244402010254750861146169290899600684842755258557823793545682619386016641711562451928550489343281840205707488233359934335467008874054158971506061393920945623407669642813697880545211558130433513442632914282821432809254067874476277461092473063000611726682392887817185204947876208356234878035521306678983229375378773833612602317031458586968455201609114546079670075176462571328875010470514605212158955146396368392974627869002289497550843342712826299306646894849124091525634593614388621384685644163000137390853582069343303440482028150359107868298178441884470451051130754360717236098607294242288833097105399194163871946142320966400573903386657577412510817746743187672079771951996476166269504832752996141233251658941829773173361018899666232859235474785281197475686327618584096374366568752622900457472494615773849949274557628673997508191909872946763064175918784829158433526051704353554187563764728668971018505386942777422907003119426089486681548361029642660700634613722277679099332360385884195088426050617242311772549634112787911283131648860480045249835972575560481485528591830894967199256471396622552419924878404617086093492119851537344895516910639404687534288779247558116737870478335654530022432168163159969020579194590464026876639696925068551634669822686862401973207184350556209160556145381425470159616253320999977003112367759650474742728530154072533419395915735607991798711743748546781677581368178249687832390749464553276204469492937940158784927786162591246761136341582016641059997229608914758181005436290225256000894099727919660980812058231745173624105416637830274999801225464404671581693106390115260648134429463795058109900935905376120329404714550179387701286911406246621742550394772064972775438726936522720231060083876267562172516670759710622510935933552717897559117399253866239463630974084730328853055511909553014733311518525533400264195677635597603984465287545965622534561855783040791147797885556054971282359956367692617069481264331315244006480041143577235753586112030030220988304276738169974767767260289687696145716023681603936137671295730738670692959334213386049775936091164695510420636913873234109298053948145427515636699863058450511506942596181572597276921667894245201105518008772296926564268325544418016756759005984177064493490801953183722660656810920101913882473127145531340379749379174028722922201408334668543235945393968964687507289487391880380913847149208187065404032288372470067536884260307731234679042831828056029133740623061282276312243748348342397894851918616271313639531553148303697032493922755254593159611485295883463608788923435084894892848034444835889941814326634463161220827867635057435997307114396725532851375375509446934789044524168180300375704764148971340724844424808342594672950651488081024528244513235150303218149358527289047247261516612799211904396562152327144969903343478411682187563818339604559148905985875780374472984588122837853048542610748933312648256934607298705963550017799527769091671562345247837438468824742938701060464171897367492284008740767874524896244247813765884440945197906820397448241080783712469362411971565209665428424308897408430680161646479084900870329506232543029668418993365302589212560939145910264580699159345022199901494475475491281258911898053165283420619913822416848795677322827804640036834461679951921952971026402985868389195897425718253325119618891393443514236755972785307118240186183990421243574992079522802849971086644102912511618852045332608471510130445508912213397051747796571834714978486350849472049268035098732563178974974643363678927266375253529854421507691090377737
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk25 : walk qs 1252 data25 = true := by decide +kernel
-
-lemma rng25 : Rng 1252 1302 := Rng.of walk25 rfl qs_practical
-
-def data26 : List Entry := [
-⟨60,⟨41820148948801,7,[2,3,5,23,151,271,9257],[]⟩⟩,
-⟨216,⟨32575689779377,5,[2,3],[⟨678660203737,5,[2,3,41,6217,36979],[]⟩]⟩⟩,
-⟨56,⟨42348880609697,3,[2],[⟨1323402519053,2,[2,127],[⟨2605123069,2,[2,3,31,1069,6551],[]⟩]⟩]⟩⟩,
-⟨88,⟨40391690274017,3,[2],[⟨446921,3,[2,5,11173],[]⟩,⟨2824303,3,[2,3,13,36209],[]⟩]⟩⟩,
-⟨2,⟨46333628948177,3,[2,19,347,499],[⟨880223,7,[2,7,62873],[]⟩]⟩⟩,
-⟨220,⟨32794560709601,6,[2,5],[⟨40993200887,5,[2,11,17,23],[⟨4765543,5,[2,3,17,19,2459],[]⟩]⟩]⟩⟩,
-⟨72,⟨41820162862657,5,[2,3],[⟨217813348243,3,[2,3,7],[⟨192075263,5,[2],[⟨96037631,7,[2,5,13,56827],[]⟩]⟩]⟩]⟩⟩,
-⟨78,⟨41557670018497,7,[2,3,397,1151,52631],[]⟩⟩,
-⟨28,⟨45068142399617,3,[2,7,2557],[⟨19671203,2,[2],[⟨9835601,3,[2,5,67,367],[]⟩]⟩]⟩⟩,
-⟨42,⟨44239009951777,5,[2,3,79],[⟨5833202789,2,[2,7,149,757,1847],[]⟩]⟩⟩,
-⟨6,⟨46904541020017,5,[2,3],[⟨977177937917,2,[2],[⟨244294484479,6,[2,3,11,1123],[⟨3296021,2,[2,5,7,13,1811],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨47191967469137,3,[2,7],[⟨421356852403,2,[2,3],[⟨70226142067,2,[2,3,541,907,7951],[]⟩]⟩]⟩⟩,
-⟨84,⟨41820185775937,5,[2,3,29,19469],[⟨385783,5,[2,3,113,569],[]⟩]⟩⟩,
-⟨36,⟨45207457554817,5,[2,3],[⟨4360287187,2,[2,3,257],[⟨104729,12,[2,13,19,53],[]⟩]⟩]⟩⟩,
-⟨280,⟨30556097454401,3,[2,5,7,61],[⟨6389281,7,[2,3,5,17,29],[]⟩]⟩⟩,
-⟨12,⟨47191967489617,7,[2,3],[⟨983165989367,5,[2,11,317,1291],[⟨109199,19,[2,71,769],[]⟩]⟩]⟩⟩,
-⟨42,⟨45207458986897,5,[2,3],[⟨11627432867,2,[2,7,491,887,1907],[]⟩]⟩⟩,
-⟨16,⟨47191967534417,3,[2,8419],[⟨350338279,3,[2,3,17,131,157,167],[]⟩]⟩⟩,
-⟨6,⟨48062176772017,10,[2,3,11,1483],[⟨5580019,2,[2,3,41,7561],[]⟩]⟩⟩,
-⟨24,⟨46904541350497,10,[2,3,127,58907,65309],[]⟩⟩,
-⟨304,⟨29939517305297,3,[2,31,1657],[⟨36428443,2,[2,3],[⟨6071407,3,[2,3,11,67,1373],[]⟩]⟩]⟩⟩,
-⟨12,⟨48062176791457,5,[2,3,50221],[⟨9968891,11,[2,5,23,89,487],[]⟩]⟩⟩,
-⟨308,⟨29939975766737,3,[2,7],[⟨269923,5,[2,3,44987],[]⟩,⟨990361,43,[2,3,5,7,131],[]⟩]⟩⟩,
-⟨40,⟨46333631508161,3,[2,5,19,293],[⟨26009089,11,[2,3,7,41,59],[]⟩]⟩⟩,
-⟨210,⟨35505440637361,11,[2,3,5,23],[⟨6432145043,2,[2,10529],[⟨305449,17,[2,3,11,13,89],[]⟩]⟩]⟩⟩,
-⟨132,⟨40391933900257,5,[2,3],[⟨140249770487,5,[2,7,59],[⟨24256273,5,[2,3],[⟨505339,2,[2,3,84223],[]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨49092569682977,3,[2,31,37,563],[⟨2375713,5,[2,3,73,113],[]⟩]⟩⟩,
-⟨24,⟨48062177102497,5,[2,3],[⟨187877,2,[2,13,3613],[]⟩,⟨2664763,3,[2,3],[⟨444127,3,[2,3,74021],[]⟩]⟩]⟩⟩,
-⟨392,⟨26435904050417,3,[2,7,163,4363],[⟨331897,5,[2,3,13829],[]⟩]⟩⟩,
-⟨104,⟨42748816971857,3,[2,1933],[⟨1382204377,5,[2,3,7],[⟨2742469,2,[2,3],[⟨228539,2,[2],[⟨114269,2,[2,7,11,53],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨49988873419217,3,[2,5009],[⟨623738189,2,[2,7243,21529],[]⟩]⟩⟩,
-⟨2,⟨50290350881777,3,[2],[⟨3143146930111,3,[2,3,5,11,37],[⟨709157,3,[2,7,19,31,43],[]⟩]⟩]⟩⟩,
-⟨128,⟨41557901438897,3,[2,23],[⟨112929079997,2,[2,2833],[⟨9965503,5,[2,3,17,29,1123],[]⟩]⟩]⟩⟩,
-⟨112,⟨42748857337937,3,[2,347],[⟨7699722143,5,[2,7,67,113,72643],[]⟩]⟩⟩,
-⟨78,⟨45207492890257,5,[2,3,2027],[⟨5736281,3,[2,5,11,13037],[]⟩]⟩⟩,
-⟨392,⟨27094415792417,3,[2,7],[⟨221723,2,[2,59,1879],[]⟩,⟨545533,6,[2,3,13,269],[]⟩]⟩⟩,
-⟨16,⟨49988873484497,3,[2,137],[⟨22805143013,2,[2,4337],[⟨1314569,3,[2],[⟨164321,3,[2,5,13,79],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨49838644163201,3,[2,5,1231],[⟨12651971,2,[2,5],[⟨1265197,5,[2,3,59,1787],[]⟩]⟩]⟩⟩,
-⟨140,⟨41558017163441,3,[2,5,131,6343],[⟨625171,2,[2,3,5,7,13,229],[]⟩]⟩⟩,
-⟨18,⟨50290350986737,5,[2,3,7],[⟨49891221217,7,[2,3,113],[⟨511013,2,[2,43,2971],[]⟩]⟩]⟩⟩,
-⟨24,⟨49988873750737,7,[2,3,6709],[⟨155229523,2,[2,3,7,439,8419],[]⟩]⟩⟩,
-⟨352,⟨29640392867537,5,[2,11,1733,3847,25261],[]⟩⟩,
-⟨28,⟨49988874033617,3,[2,7,61,2633],[⟨2778911,7,[2,5],[⟨277891,2,[2,3,5,59,157],[]⟩]⟩]⟩⟩,
-⟨30,⟨49988874228961,7,[2,3,5,83],[⟨1254740819,2,[2,37],[⟨16955957,2,[2],[⟨4238989,2,[2,3,13,29,937],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨52127952361217,3,[2,19,1307],[⟨8199767,5,[2],[⟨4099883,2,[2],[⟨2049941,2,[2,5],[⟨102497,3,[2,3203],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨50290351691761,14,[2,3,5,71],[⟨983770573,2,[2,3,359],[⟨228359,19,[2,13,8783],[]⟩]⟩]⟩⟩,
-⟨12,⟨51818243903857,13,[2,3,421],[⟨854748019,2,[2,3],[⟨15828667,2,[2,3,7,17,3167],[]⟩]⟩]⟩⟩,
-⟨340,⟨30876376951601,3,[2,5,229],[⟨337078351,14,[2,3,5,7,15287],[]⟩]⟩⟩,
-⟨16,⟨51818243948657,3,[2,997],[⟨3248385403,2,[2,3,197,271,10141],[]⟩]⟩⟩,
-⟨18,⟨51818243988097,5,[2,3,67,1429],[⟨469811,2,[2,5,11,4271],[]⟩]⟩⟩]
+theorem ok12 : chkAll 100 1202 W12 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk26 : walk qs 1302 data26 = true := by decide +kernel
-
-lemma rng26 : Rng 1302 1352 := Rng.of walk26 rfl qs_practical
-
-def data27 : List Entry := [
-⟨32,⟨50897395694657,3,[2,7,43,6869],[⟨384641,3,[2,5,601],[]⟩]⟩⟩,
-⟨88,⟨46904600988257,3,[2,11],[⟨133251707353,5,[2,3,37,109,571,2411],[]⟩]⟩⟩,
-⟨36,⟨50897396325697,7,[2,3,109,419],[⟨5804353,5,[2,3,3359],[]⟩]⟩⟩,
-⟨680,⟨17162193579281,3,[2,5],[⟨214527419741,2,[2,5,16493],[⟨650359,3,[2,3,36131],[]⟩]⟩]⟩⟩,
-⟨4,⟨53697370967057,3,[2,71],[⟨47268812471,29,[2,5,11,109],[⟨3942353,5,[2,53,4649],[]⟩]⟩]⟩⟩,
-⟨42,⟨50897397757777,5,[2,3,19],[⟨55808550173,2,[2,31,149,631,4787],[]⟩]⟩⟩,
-⟨28,⟨52127952975617,3,[2,7],[⟨29089259473,5,[2,3,7,13,139,47911],[]⟩]⟩⟩,
-⟨24,⟨52595115889777,5,[2,3,929,14723,80111],[]⟩⟩,
-⟨6,⟨54175031817457,5,[2,3,11,61,211],[⟨7971737,3,[2,271,3677],[]⟩]⟩⟩,
-⟨340,⟨32152749803921,3,[2,5,17,19,29],[⟨42906947,2,[2,17],[⟨1261969,19,[2,3,61,431],[]⟩]⟩]⟩⟩,
-⟨132,⟨45068445380737,19,[2,3,431],[⟨10085567,5,[2],[⟨5042783,7,[2,43,191,307],[]⟩]⟩]⟩⟩,
-⟨6,⟨54655872348817,7,[2,3,19,307],[⟨65070233,3,[2],[⟨8133779,2,[2,181,22469],[]⟩]⟩]⟩⟩,
-⟨28,⟨53065412343857,3,[2,11,233,1201],[⟨1077457,7,[2,3,22447],[]⟩]⟩⟩,
-⟨208,⟨40393502078177,3,[2,13],[⟨97099764611,6,[2,5],[⟨9709976461,6,[2,3,5,4211,38431],[]⟩]⟩]⟩⟩,
-⟨272,⟨36567824748017,3,[2,31,461],[⟨159925061,10,[2,5,139,57527],[]⟩]⟩⟩,
-⟨644,⟨19215812443937,3,[2,1117,20149,26681],[]⟩⟩,
-⟨16,⟨54655872413057,3,[2,3907],[⟨109290761,3,[2,5],[⟨2732269,6,[2,3,7,11,2957],[]⟩]⟩]⟩⟩,
-⟨8,⟨55464377452577,5,[2,29,37,271],[⟨5960671,3,[2,3,5],[⟨198689,3,[2,7,887],[]⟩]⟩]⟩⟩,
-⟨20,⟨54655872507521,3,[2,5,29,10163],[⟨289759,3,[2,3,7,6899],[]⟩]⟩⟩,
-⟨84,⟨49838693790337,10,[2,3,11,241],[⟨48958229,2,[2,11,97,11471],[]⟩]⟩⟩,
-⟨56,⟨52127962195457,3,[2,7,43,12809,26407],[]⟩⟩,
-⟨112,⟨48062334122657,3,[2,7],[⟨214563991619,2,[2,113,223],[⟨4257391,3,[2,3,5,191,743],[]⟩]⟩]⟩⟩,
-⟨16,⟨55627148871857,3,[2,389,1367],[⟨6538057,5,[2,3,7,38917],[]⟩]⟩⟩,
-⟨30,⟨54655873157521,7,[2,3,5,997],[⟨76139353,5,[2,3],[⟨117499,2,[2,3,19583],[]⟩]⟩]⟩⟩,
-⟨40,⟨54015461489441,3,[2,5,11,19],[⟨146844991,3,[2,3,5],[⟨1631611,2,[2,3,5,6043],[]⟩]⟩]⟩⟩,
-⟨24,⟨55464377780257,5,[2,3,28517],[⟨20259983,5,[2,73,193,719],[]⟩]⟩⟩,
-⟨56,⟨53065421563697,3,[2,773,7001],[⟨612847,3,[2,3,13,97],[]⟩]⟩⟩,
-⟨16,⟨56446386178097,3,[2],[⟨3527899136131,2,[2,3,5],[⟨117596637871,3,[2,3,5,19,37,347,16069],[]⟩]⟩]⟩⟩,
-⟨28,⟨55627149420977,5,[2,7],[⟨496670976973,5,[2,3],[⟨13796416027,2,[2,3,431],[⟨1778347,5,[2,3,31,3187],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨56446386272561,3,[2,5,79,2719],[⟨3284807,5,[2,7],[⟨234629,2,[2,58657],[]⟩]⟩]⟩⟩,
-⟨260,⟨39254907530081,3,[2,5,11,31,67],[⟨10738529,3,[2],[⟨335579,2,[2,19,8831],[]⟩]⟩]⟩⟩,
-⟨12,⟨57441377442817,5,[2,3],[⟨230844013,14,[2,3,7,103,26681],[]⟩]⟩⟩,
-⟨18,⟨57108264218977,5,[2,3,24197],[⟨24584773,2,[2,3,457,4483],[]⟩]⟩⟩,
-⟨16,⟨57441377487617,3,[2],[⟨224380380811,2,[2,3,5,17],[⟨439961531,7,[2,5,17,19,67,107],[]⟩]⟩]⟩⟩,
-⟨40,⟨55627151366321,3,[2,5,2273],[⟨305912623,3,[2,3],[⟨50985437,2,[2,19,157,4273],[]⟩]⟩]⟩⟩,
-⟨60,⟨54175044776161,38,[2,3,5,7,11,557],[⟨2631553,13,[2,3,7,11,89],[]⟩]⟩⟩,
-⟨224,⟨42351388406177,3,[2,23,71,491,1031,1601],[]⟩⟩,
-⟨48,⟨55464382756897,5,[2,3,37,1811],[⟨8622293,2,[2,7],[⟨307939,2,[2,3,17,3019],[]⟩]⟩]⟩⟩,
-⟨12,⟨58618761272257,5,[2,3,31,89,839],[⟨131893,2,[2,3,29,379],[]⟩]⟩⟩,
-⟨32,⟨57108265162577,3,[2,269],[⟨13268648969,3,[2,2393],[⟨693097,7,[2,3,28879],[]⟩]⟩]⟩⟩,
-⟨30,⟨57441378232081,29,[2,3,5,73],[⟨13492253,2,[2,79,42697],[]⟩]⟩⟩,
-⟨18,⟨58618761356497,5,[2,3,11,79],[⟨17788877,2,[2,7],[⟨635317,5,[2,3,11,4813],[]⟩]⟩]⟩⟩,
-⟨320,⟨37050965075921,3,[2,5,23],[⟨20136394063,6,[2,3,23,43],[⟨1131131,6,[2,5,7,11,13,113],[]⟩]⟩]⟩⟩,
-⟨156,⟨48062769011617,5,[2,3,19,419,5749,10939],[]⟩⟩,
-⟨24,⟨58618761583297,5,[2,3,163,8677],[⟨215863,3,[2,3,35977],[]⟩]⟩⟩,
-⟨16,⟨59470764234977,3,[2],[⟨1858461382343,5,[2],[⟨929230691171,2,[2,5],[⟨92923069117,2,[2,3,62201],[⟨124493,2,[2,31123],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨60679130082017,3,[2],[⟨1896222815063,5,[2],[⟨948111407531,2,[2,5,7,23,353],[⟨1668241,17,[2,3,5,7,331],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨56446395947057,3,[2],[⟨3527899746691,2,[2,3,5,11,107,3221,31019],[]⟩]⟩⟩,
-⟨2,⟨61202599057697,3,[2,167,503],[⟨22768553,3,[2,769,3701],[]⟩]⟩⟩,
-⟨12,⟨60505388968177,15,[2,3,587],[⟨715802917,2,[2,3],[⟨59650243,2,[2,3,523,19009],[]⟩]⟩]⟩⟩]
+def W13 : ℕ := 89809618761338669930688422762646275126830614968049731292214927149466517786215645711314412020804697569986341397848892144453490746677861413096458002050995552256214952005952899197539730864893049540128333049133571150217527873235937708329995628989355800345715832898930437139762326400637997003230584979308352123081065962802538313748575597676205419686320463977203459923703707160064038904627850420708433994642686407811060893594334067701531668411107592712601277614451997922885465528817098473354654505842612398731683451949424119647742727607206677150082517774946961953914284505405380706611481601174241150315486045115109221228812318932163456183255476910936277966731199721833015673860613491449540836483777263079939285510222849041071635129734428254017880950954846762150846793923182827824160978868298222319757926834417974214587347045853063328332761353793268887216436270535245538681380971208682859127530297923517161473704659480736801027551938274884185555161929145946326452108172240836226090676540528730975558672815071486681206261300643582173349306759376484144802521746428021150395769951699466523276620499375592646219013807298894471563180693834733773935529674687604938488618889730112589641442194512009831093428821734390564467618697016417249274402871599717087249068226699688966009302008557542001429137900217004209762526693891364554412135699185940256935406544556596679171842181971557520952562760913677684843590678313385230328164737856186208513388413645490028387724950021308864933484601962658064658922157973870703141253892470413209851826575651636717265385298503490711450674103340941894658620966902578774179415619198573989533345615961863122786740115348010511710981889161987712214663410577947460730742362152830726544226958449834320769835668029107366077932886135461990426564407350213539543769983014384752993954964226772907234464763823482136888416145023959599430496369762611249137818810899945531853226166284950024163460646474720539495518679437521870451980487025122107918823172889485442990708983816778718291186701547899988610966741289187438284554060323832608594980722847387399501844325158207197371520980163266804141149238479903976676245268795236655128076471283312285892910381338091617798021968119592510963371703826147383711623991205928117004963348823747484238850593578660561429694692358861547514129640907252032563930422202964917777852234392262394949518648782873751796685372453856615252092074582269686617661151029306063971870700661874675223647965686471928360768282705346528795818571564565892240242715421927556266004751412715131443542507603122804514178447492024127929267414326333553440885048140192068585155347671213046218923315372861420737893660720768863522959883271816841420844622022372177392714880460422441384149057207483777869116527900096173504393404841776642624631963957214065037125761734529810254759482026688722631176111780037828472646949686340645312045299338890551180704558239733546716733103207348944990942402714933354848024264750684392925925339252269353096581335972144607423879942665575333524193806635626298288934490856794475368771717144590504084927024991158735656758215170362380500301321250898560403212723738995339259216173758479002708733359872455000226200454954677489056664746099151610897827584681096276807139034649543604340285880971556119998646317938083982177523706804063658088817659609000908739720669671874541353832936260068960268690773226836152700670065656626917602440883515493071099283805993899740962449077463227098352424460554918246269384763709203562510388276375137268739634074852052851824484035152264113813195539507804175733538515520252490091964890018558515925971300352213432159040765651414072890057099387462807568354824239844612892313509673650499073908679019219051196351560799983575757717814108162834662658290960338045632057892064357934872132502703258784485962932006453513452927064897194130039186040645279116914583744895536087946589531172763071117019061226307133533987946381536213140917014740662955139758311435619672659984446448371320320014686651478596136479537417433400094210356327167503065196824725376291532153201845668836697820465649181245286228981335358110303262792381938384285761916519484205069071624307324338804338462906472960407238435437754302760768594215400057733775402895840679430321824271136312426763648857721456785853243341669054302127080314558457092990540496611058229707249852333877181513574779843906455793876538139572440945565553279800615409086456691544419167435931616849658385172916514500704066560711654280244462137613476450056865567336406711394083778788685363183971325217184248989067701339720392900670553917863639935173850639238145931087164523233698392958697320871780921812628654748862173441390333918494191041699341239828169584013721041751034250315666512306550739218435946205667739352045964908047571021885055927769347519454307782627632016665901165965785871665469447147958539395457504006449917636702698717749615544413193890850786808069710900096887440449405789537024951767347007484416291181897650847623609627861413479034960155159170739344263198388502949533959550278757207626003639583746559412641422760149130393325374513940891228536041301038101766324509454423106487330173962119354672099262884810928713888587566335906175977777029712334156815069056059484575644016403847194064996520073574842280140474362533099609010255936606415495785008805789196524188585838295241463971108411899765138712244367923966317434218974370717271495315379148994075464540880829166580799156348473187214091736670100851440220101578682578486249897696050052898063901373618255951883682465860874435161719673819629762987192734882878599547949903044181877129772954715625014045457728046986299654243039842426594758662039413855651774852358520739456530071227916859310466371957310779788669721698120844200465760930561085093330701955182701044246512824264772242872671105691250331849651839343294457095031933768043412876702561146827124544076946311603569750602644953147745794980491076843658504687615888432526669204758108134702162633537067631420720926029520889050690555432912385611171233879567041947489860477926333151043612637576343334262175823327650706176602400455345297267500910553728336146232727845590548825283097122957060345518191534258469047205468281002255616425622510354330821493202886406
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk27 : walk qs 1352 data27 = true := by decide +kernel
-
-lemma rng27 : Rng 1352 1402 := Rng.of walk27 rfl qs_practical
-
-def data28 : List Entry := [
-⟨140,⟨50290735041761,3,[2,5],[⟨314317094011,3,[2,3,5,1109,1447,6529],[]⟩]⟩⟩,
-⟨28,⟨59470764784097,3,[2,65171],[⟨28516693,2,[2,3],[⟨2376391,3,[2,3,5,113,701],[]⟩]⟩]⟩⟩,
-⟨18,⟨60505389052417,5,[2,3,7,11,4259,40039],[]⟩⟩,
-⟨32,⟨59470765218017,3,[2,109,88589],[⟨192463,3,[2,3,32077],[]⟩]⟩⟩,
-⟨8,⟨61729447666577,3,[2,37],[⟨104272715653,5,[2,3,7,17,263],[⟨277643,2,[2],[⟨138821,2,[2,5,11,631],[]⟩]⟩]⟩]⟩⟩,
-⟨126,⟨52128204408337,13,[2,3,7,277],[⟨560084713,7,[2,3,11,47,45139],[]⟩]⟩⟩,
-⟨168,⟨49093366273057,5,[2,3,7],[⟨1159612771,2,[2,3,5],[⟨38653759,3,[2,3,11,13,15017],[]⟩]⟩]⟩⟩,
-⟨340,⟨37658079469841,3,[2,5,691,7307,93229],[]⟩⟩,
-⟨78,⟨56446423127617,10,[2,3,89,4783],[⟨690629,2,[2],[⟨172657,15,[2,3,11,109],[]⟩]⟩]⟩⟩,
-⟨54,⟨58618769754577,5,[2,3,37],[⟨33006064051,2,[2,3,5,631],[⟨116239,6,[2,3,19373],[]⟩]⟩]⟩⟩,
-⟨364,⟨36579906305777,3,[2],[⟨2286244144111,7,[2,3,5,83,173,509,10427],[]⟩]⟩⟩,
-⟨28,⟨61202599672337,3,[2,79561],[⟨48078361,13,[2,3,5,11,19,71],[]⟩]⟩⟩,
-⟨276,⟨42354673558177,13,[2,3,7],[⟨9003969719,17,[2,11299],[⟨398441,3,[2,5,7,1423],[]⟩]⟩]⟩⟩,
-⟨40,⟨60505391507441,3,[2,5,11,43],[⟨1598979691,15,[2,3,5,7,11,31,827],[]⟩]⟩⟩,
-⟨28,⟨61729448277137,3,[2],[⟨3858090517321,7,[2,3,5,13,41941,58967],[]⟩]⟩⟩,
-⟨360,⟨37418937361441,7,[2,3,5,449],[⟨173621647,3,[2,3,11,17,51581],[]⟩]⟩⟩,
-⟨32,⟨61729448711057,3,[2,7],[⟨551155792063,3,[2,3,62213],[⟨1476529,11,[2,3,19,1619],[]⟩]⟩]⟩⟩,
-⟨4,⟨64414894240577,3,[2,11],[⟨8318039029,2,[2,3,13,29,881,2087],[]⟩]⟩⟩,
-⟨120,⟨54656079707521,14,[2,3,5,19,347],[⟨1439239,3,[2,3],[⟨239873,3,[2,937],[]⟩]⟩]⟩⟩,
-⟨220,⟨47194310028881,3,[2,5,7,6473],[⟨13019551,15,[2,3,5,29,41,73],[]⟩]⟩⟩,
-⟨6,⟨64779462949057,5,[2,3,2423],[⟨139245991,6,[2,3,5,13,307,1163],[]⟩]⟩⟩,
-⟨54,⟨60679138584817,5,[2,3,67,1201],[⟨5236717,2,[2,3,281,1553],[]⟩]⟩⟩,
-⟨80,⟨58618802211521,3,[2,5,661],[⟨277131251,2,[2,5,11,29,139],[]⟩]⟩⟩,
-⟨6,⟨65329214858497,5,[2,3,14087],[⟨2012827,2,[2,3,103,3257],[]⟩]⟩⟩,
-⟨48,⟨61729452970897,5,[2,3,37],[⟨104513,3,[2,23,71],[]⟩,⟨332567,5,[2,13,12791],[]⟩]⟩⟩,
-⟨56,⟨61202608892177,3,[2,23,433],[⟨384091079,7,[2,7],[⟨27435077,2,[2,17,313,1289],[]⟩]⟩]⟩⟩,
-⟨12,⟨65329214877937,7,[2,3,89,18731],[⟨272141,3,[2,5,11,1237],[]⟩]⟩⟩,
-⟨20,⟨64779463107761,3,[2,5,199,701],[⟨5804653,2,[2,3,7,19,3637],[]⟩]⟩⟩,
-⟨8,⟨66067651500497,3,[2],[⟨1141067,2,[2,47,61,199],[]⟩,⟨3618743,5,[2,41,44131],[]⟩]⟩⟩,
-⟨18,⟨65329214962177,14,[2,3,11,541],[⟨216577,5,[2,3,47],[]⟩]⟩⟩,
-⟨66,⟨61202618032417,5,[2,3,7,59,103,127,199,593],[]⟩⟩,
-⟨4,⟨66999479873297,3,[2,19,47,65599,71483],[]⟩⟩,
-⟨78,⟨60505425962497,15,[2,3,857],[⟨15321491,2,[2,5,709,2161],[]⟩]⟩⟩,
-⟨8,⟨66999479877137,3,[2],[⟨1058423,7,[2,37,14303],[]⟩,⟨3956327,5,[2,11],[⟨179833,5,[2,3,59,127],[]⟩]⟩]⟩⟩,
-⟨28,⟨65329215471857,3,[2,7,1423],[⟨58558033,5,[2,3,13,10427],[]⟩]⟩⟩,
-⟨30,⟨65329215667201,7,[2,3,5],[⟨283546943,5,[2,7],[⟨20253353,3,[2,7,397,911],[]⟩]⟩]⟩⟩,
-⟨84,⟨60679179868897,5,[2,3,59],[⟨3571044013,2,[2,3,5717,17351],[]⟩]⟩⟩,
-⟨20,⟨66625573837601,3,[2,5,37,47,4271,11213],[]⟩⟩,
-⟨60,⟨63151023351121,17,[2,3,5,23,31],[⟨369045251,11,[2,5,7,227,929],[]⟩]⟩⟩,
-⟨24,⟨66625574009377,7,[2,3,58393],[⟨11885267,2,[2,47,227,557],[]⟩]⟩⟩,
-⟨64,⟨63151027168337,3,[2,31,101,191],[⟨6600001,13,[2,3,5,11],[]⟩]⟩⟩,
-⟨306,⟨44247774540577,5,[2,3],[⟨428663,7,[2,13,16487],[]⟩,⟨1075237,2,[2,3,89603],[]⟩]⟩⟩,
-⟨120,⟨58618968611521,7,[2,3,5,37,30097,54833],[]⟩⟩,
-⟨160,⟨55465032808481,3,[2,5,103],[⟨3365596651,12,[2,3,5,13],[⟨1725947,2,[2],[⟨862973,3,[2,11,1783],[]⟩]⟩]⟩]⟩⟩,
-⟨48,⟨65329220165617,19,[2,3,11],[⟨201203,2,[2,29,3469],[]⟩,⟨204983,5,[2,113,907],[]⟩]⟩⟩,
-⟨60,⟨64414907200321,7,[2,3,5,599,1867,59999],[]⟩⟩,
-⟨364,⟨41053891523537,3,[2,97,37871],[⟨698483,2,[2],[⟨349241,3,[2,5,8731],[]⟩]⟩]⟩⟩,
-⟨240,⟨49841961763201,19,[2,3,5,383],[⟨13555799,11,[2,1051,6449],[]⟩]⟩⟩,
-⟨12,⟨69468374304097,5,[2,3,18307],[⟨39527443,2,[2,3],[⟨2195969,3,[2,4289],[]⟩]⟩]⟩⟩,
-⟨104,⟨61202716043537,3,[2,1459],[⟨2621775019,2,[2,3],[⟨436962503,5,[2,41],[⟨129971,2,[2,5,41,317],[]⟩]⟩]⟩]⟩⟩]
+theorem ok13 : chkAll 100 1302 W13 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk28 : walk qs 1402 data28 = true := by decide +kernel
-
-lemma rng28 : Rng 1402 1452 := Rng.of walk28 rfl qs_practical
-
-def data29 : List Entry := [
-⟨24,⟨68701569958657,5,[2,3,797],[⟨37413287,5,[2,89],[⟨210187,3,[2,3,11677],[]⟩]⟩]⟩⟩,
-⟨8,⟨70435885830977,3,[2,29],[⟨37950369521,6,[2,5,7,739,91703],[]⟩]⟩⟩,
-⟨260,⟨49097139438881,3,[2,5,13],[⟨23604393961,29,[2,3,5,7,2677,3499],[]⟩]⟩⟩,
-⟨30,⟨68701570436881,13,[2,3,5,3527],[⟨27053827,2,[2,3],[⟨4508971,2,[2,3,5],[⟨150299,2,[2,75149],[]⟩]⟩]⟩]⟩⟩,
-⟨54,⟨66625582180657,5,[2,3,37],[⟨37514404381,2,[2,3,5,23],[⟨27184351,3,[2,3,5,127,1427],[]⟩]⟩]⟩⟩,
-⟨160,⟨57442032782081,3,[2,5],[⟨44876588111,19,[2,5,19],[⟨236192569,11,[2,3,127,77491],[]⟩]⟩]⟩⟩,
-⟨72,⟨65329241731057,5,[2,3,1187],[⟨382203277,5,[2,3,7,13],[⟨350003,2,[2,139,1259],[]⟩]⟩]⟩⟩,
-⟨204,⟨54176763707617,5,[2,3,11],[⟨192743,5,[2,11,8761],[]⟩,⟨266177,3,[2,4159],[]⟩]⟩⟩,
-⟨32,⟨69468375331937,3,[2,7],[⟨310126675589,2,[2,59],[⟨1314096083,2,[2,13,29,43,40531],[]⟩]⟩]⟩⟩,
-⟨18,⟨71021222558257,5,[2,3,2143],[⟨690438079,6,[2,3,11,137,25453],[]⟩]⟩⟩,
-⟨36,⟨69468375962977,5,[2,3,3167],[⟨228490343,5,[2],[⟨114245171,6,[2,5,13,431,2039],[]⟩]⟩]⟩⟩,
-⟨64,⟨66999496650257,3,[2,149],[⟨28103815709,2,[2],[⟨7025953927,3,[2,3],[⟨1170992321,3,[2,5],[⟨3659351,13,[2,5,163,449],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨84,⟨65329264644337,5,[2,3,7,11,67],[⟨12562663,3,[2,3,7,113,2647],[]⟩]⟩⟩,
-⟨126,⟨61729699709857,5,[2,3,997],[⟨644952563,2,[2,17,89,131,1627],[]⟩]⟩⟩,
-⟨4,⟨73399126194497,3,[2,269,337,3061,4133],[]⟩⟩,
-⟨696,⟨25276366241617,5,[2,3,7,263,461],[⟨620467,2,[2,3,7,11,17,79],[]⟩]⟩⟩,
-⟨78,⟨66625610692657,5,[2,3,59197],[⟨23447701,2,[2,3,5,26053],[]⟩]⟩⟩,
-⟨320,⟨46915026778721,6,[2,5,8521],[⟨34411327,3,[2,3],[⟨5735221,2,[2,3,5,61,1567],[]⟩]⟩]⟩⟩,
-⟨12,⟨73399126214977,5,[2,3,151,28433,89041],[]⟩⟩,
-⟨24,⟨72401192346097,7,[2,3,10039],[⟨5564809,7,[2,3,25763],[]⟩]⟩⟩,
-⟨176,⟨58619720764097,3,[2,37,79],[⟨313353793,5,[2,3,17,10667],[]⟩]⟩⟩,
-⟨66,⟨68701588601617,5,[2,3,83,3307],[⟨1738169,3,[2],[⟨217271,13,[2,5,21727],[]⟩]⟩]⟩⟩,
-⟨128,⟨63151278826577,3,[2,2269,2999],[⟨580031,7,[2,5,11,5273],[]⟩]⟩⟩,
-⟨40,⟨71610202282961,3,[2,5,11,45361],[⟨1793947,2,[2,3,7,11,353],[]⟩]⟩⟩,
-⟨100,⟨66067751496401,3,[2,5,499,5849,56591],[]⟩⟩,
-⟨120,⟨64415101600321,29,[2,3,5,19,137,347,74287],[]⟩⟩,
-⟨2,⟨76042045003697,3,[2,83],[⟨128431,6,[2,3,5,1427],[]⟩,⟨445847,5,[2,29,7687],[]⟩]⟩⟩,
-⟨54,⟨71021230956337,5,[2,3,1669,1907],[⟨464879,7,[2],[⟨232439,7,[2,23,31,163],[]⟩]⟩]⟩⟩,
-⟨42,⟨72401195126017,5,[2,3,47],[⟨74288723,2,[2,53],[⟨700837,2,[2,3,58403],[]⟩]⟩]⟩⟩,
-⟨340,⟨47205330828881,6,[2,5,7,47],[⟨1793515609,13,[2,3],[⟨2767771,2,[2,3,5,17,67],[]⟩]⟩]⟩⟩,
-⟨144,⟨63151440372817,7,[2,3],[⟨1315655007767,5,[2,11,23],[⟨2600108711,7,[2,5,433],[⟨600487,3,[2,3,41,2441],[]⟩]⟩]⟩]⟩⟩,
-⟨104,⟨66999596858897,3,[2,13,22907],[⟨14061791,7,[2,5,521,2699],[]⟩]⟩⟩,
-⟨308,⟨49997872597457,3,[2,7,61,151],[⟨48464833,5,[2,3,13,19417],[]⟩]⟩⟩,
-⟨42,⟨73399129305937,10,[2,3,7],[⟨218449789601,6,[2,5,7,71],[⟨549421,2,[2,3,5,9157],[]⟩]⟩]⟩⟩,
-⟨252,⟨54659905105537,5,[2,3,29,193,293,28933],[]⟩⟩,
-⟨176,⟨61203558570257,3,[2,31],[⟨123394271311,6,[2,3,5],[⟨1371047459,2,[2,11],[⟨62320339,11,[2,3],[⟨3462241,7,[2,3,5,7213],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨77077320058897,5,[2,3,4211],[⟨381329257,10,[2,3,7,11],[⟨206347,2,[2,3,7,17],[]⟩]⟩]⟩⟩,
-⟨360,⟨46921337178721,17,[2,3,5,23893],[⟨4091273,3,[2],[⟨511409,3,[2,31963],[]⟩]⟩]⟩⟩,
-⟨100,⟨68701669626881,3,[2,5,83],[⟨161666203,3,[2,3,2857,9431],[]⟩]⟩⟩,
-⟨18,⟨77077320143137,5,[2,3],[⟨802888751491,2,[2,3,5,7,19,43],[⟨4679657,3,[2,563,1039],[]⟩]⟩]⟩⟩,
-⟨20,⟨77077320198161,3,[2,5],[⟨131519,13,[2,19,3461],[]⟩,⟨7325683,12,[2,3,7,13,13417],[]⟩]⟩⟩,
-⟨272,⟨54180505448417,3,[2,1181,9601],[⟨149323,2,[2,3,41,607],[]⟩]⟩⟩,
-⟨18,⟨77703537536497,5,[2,3,191,8419],[⟨111857,3,[2,6991],[]⟩]⟩⟩,
-⟨72,⟨72401218888177,10,[2,3],[⟨6207237559,15,[2,3,41,223,37717],[]⟩]⟩⟩,
-⟨272,⟨54661345979777,3,[2,17,19],[⟨1322110729,31,[2,3],[⟨6120883,2,[2,3],[⟨340049,3,[2,53,401],[]⟩]⟩]⟩]⟩⟩,
-⟨24,⟨77703537763297,7,[2,3,4297],[⟨20929637,2,[2,7,13,4423],[]⟩]⟩⟩,
-⟨42,⟨76042048115377,5,[2,3,7,19],[⟨3970449463,6,[2,3,7,43],[⟨2198477,2,[2,7,78517],[]⟩]⟩]⟩⟩,
-⟨140,⟨66625957837601,11,[2,5,7,62011],[⟨191861,3,[2,5,53,181],[]⟩]⟩⟩,
-⟨28,⟨77913122653937,3,[2,37,173,271,967,2903],[]⟩⟩,
-⟨104,⟨70436002812737,3,[2,11],[⟨100051140359,7,[2,13,43,83,82939],[]⟩]⟩⟩]
+def W14 : ℕ := 28166824787435012402643326688582066428471846024574745335471633401892145218496406720156643632564512161242665561932882686135597539747549549403437193039733246750947271021846970566577500315681494093536895371880198922582129152868915539969918532089767408792853693070422905514017703608244289969966174861545758267997256735899657097151422052367352401994957231482070728972479445785483130437775126869135919149694168390108874232362483449762224802803276641664807541418368655622806770819320659133724376998752773041828805170208864174817641549367037603212712021272245404270167708714339020773424697962483745234179952190392751703964719032935164948817227678659262880996356625242296217198278365703531122586168786765315668844741657863550118964756350951154076930666200139862634432707114679188411067810936662613353897794218108613033361709643476613109313328800354462407890495351813751797038897088331618322741907422098783355369169260492670170853892731364282536225942172629516856106382233521671139629819486297235127762340850786562218588068864829877979061836153809728586789334123057133507242297040928839753598542019639918439016170038607747920930573646716534630373353195467333398855132065121163975854636881246798582341787282024327897195438279189312382629408893739407481278103338353472360213937097948123669991310253566058584003582008419991041249451771834090119702600848053021907874661893389938562485403949168291305795557315611800214279413060960304149657165114549388767729651289168984321407312566775227168983609172770436906603787868720446352466973499390003221188687699002300295998320116240225612927776001517979462584701354720182922262676314627609306725996343656851091917949004021531246139968939611228501973016268595281394057560258426312632527086378672586524870145747527116300739402924554307149295961036383085124523061170161302115356962852320900880908907273101905065417214663358065197043727796095928284780299412786365152978201691034617604849587984275006357627603770239153737243889028906424738714440348656357239392993558228582462427842086548853413873147790871399842268065926166349150662351439464370649138392770627917545418574350427896645036340673088335076860551343836867124081143131594205762357571707338414915709375397831482537689427213747716280153794660907811433035186127801544252766354622970473756255852473377585036446030101079903810160837112423904810460508945787414162063608074621376337420800958587220190959268317395890389867845670819010873664493901046214572157423191332370816871521311038372529327071326554593183715205149677799809381372257826859338328142194834353096947289939458760569136183791305384444396016702757635116065576083811272053588798529573098843863825388209667712208075416260178517849751576995891817886121396297000693989091225115642293785583942778763352995688752599990135075858137364922781709934831287772960730280763220538179043465967046458568789623773597735316165266925448484425522060288185611197755603118630598954452634352678416593201491210534282637546566957123083073139253432411275498835916457020543058552214923090858351795308718520357923307280783075721760476110847887207996268979185195485097819880228628727306066172699920334578163982006029532739179433348563752407987061147719912722406172836682644412176943981421971960983427707223991220190417695291123048045485779541592592357459375146396517002151542876534375902001252101308104875141706548587502263361135882744262223714074847199199418965825602358873773077515862368502923842137712816628141905739148966315452552822300291578062602326767687895794598801398706467064127414578544559608806924732816488628785938512815764974099050825130704613638655195473832830864153321719134752491447134214221889445829419465188174507323320784300320439313162781046211572082136508217857278563871607472204896770735842579155559689975127682786908351408326686361142597578555899470161933403677210280832284312603623549823822638253538799069232935684880323672150330492225298067903763510142907922485709642251489980526865920634306209022364123531782316979907035131314661158874318471833678307867616746353517424348128863652731848970578424857130532939633384348922971084873853699944932564624386945568561187399223705783340036243401288297609555168756834468475639586412800066241819657596682644359329795387670143217722011954820580747460964786592270860647803447413877540761927721746145370132383457528677858200144901947864324781915377337673386586026423983179469162543215412521347314048203036144480257681822233613922909980793754129257017277821681110105953542800770158289879203864724113559241682774884695697130345728208178466046812897071510171379488526148149574229082745241042385907735442466851983239942818489594571851685612366497297561635414003595858413770944010695269267764829081233779489892854232104564872573798612835675089133786374576445179365579791998819172968161575444168568596903992650819074326017432304375742821327316045327731454762248076046425332086814260671067206575290887508213918983691574860164578475643827163282627788624037040503028376377094467821873010050925936096574584540701603118892468582337114729221184464366000351650048974485478932584137630108626985211198926513336261714815377192164232232912645424306569006917978744569835858245514650296907009869836872567456262591459199623981015727858436864837630990213503736444037002076451881181422600211914593951977201684802087401012165133591231169048090309250930895065819852807051119967677292513001566485655013652447640573763240997647489478876783080548883064976585912380441127352282914495623228920633893327213492838676120437379206091149741933208037026875669529088676754193117744003699399815108449403576434419527065635561981109177306721600174736897709223705624856631242901572225303097400130680453012925193201675318716100034285215379430534803689425452569063200408287446835088760470303937702499658364886645543538077862916536181495454529194167063731933539829265408769377084354840554321906685422947707591375532648497949462414481149887839203613138907692991354556810281455762559710542836554262696942442549439381786139549908880450016455906960740871332832675849774486857110430751090426792673483818681913443418375301237922994602086337548914830618332414021051251075679938064620049359409170517777867297809854327252065354757732332009369909821694644490080151676467387027202824
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk29 : walk qs 1452 data29 = true := by decide +kernel
-
-lemma rng29 : Rng 1452 1502 := Rng.of walk29 rfl qs_practical
-
-def data30 : List Entry := [
-⟨340,⟨50303714241761,11,[2,5,7,10601],[⟨4236773,2,[2,19,107,521],[]⟩]⟩⟩,
-⟨42,⟨77077323149857,5,[2,3],[⟨290033,3,[2,18127],[]⟩,⟨2768267,2,[2,37,37409],[]⟩]⟩⟩,
-⟨128,⟨68701838062337,3,[2,137,13463],[⟨145501,10,[2,3,5,97],[]⟩]⟩⟩,
-⟨260,⟨57112833874001,3,[2,5,46757],[⟨610741,2,[2,3,5,13,29],[]⟩]⟩⟩,
-⟨42,⟨77703540543217,10,[2,3,7,107,10009,23993],[]⟩⟩,
-⟨162,⟨66068340243937,7,[2,3],[⟨688211877541,7,[2,3,5,11,17,607],[⟨101051,2,[2,5,43,47],[]⟩]⟩]⟩⟩,
-⟨16,⟨80892054053537,5,[2,11,38861],[⟨5913563,2,[2,37,157,509],[]⟩]⟩⟩,
-⟨64,⟨76042061780897,3,[2,61,71233],[⟨546881,3,[2,5,1709],[]⟩]⟩⟩,
-⟨8,⟨82194549990737,3,[2,409],[⟨12560291869,2,[2,3,139],[⟨7530151,6,[2,3,5,17,2953],[]⟩]⟩]⟩⟩,
-⟨2,⟨83071576438337,5,[2,23,6737],[⟨8376799,6,[2,3,977,1429],[]⟩]⟩⟩,
-⟨204,⟨63152742282577,10,[2,3,30269],[⟨43466323,3,[2,3,659,10993],[]⟩]⟩⟩,
-⟨6,⟨83071576439617,5,[2,3,19,32713],[⟨696109,2,[2,3,7,8287],[]⟩]⟩⟩,
-⟨320,⟨53707856726801,6,[2,5],[⟨134269641817,5,[2,3,10399],[⟨537991,3,[2,3,5,79,227],[]⟩]⟩]⟩⟩,
-⟨112,⟨72401349366257,3,[2,1063,2503],[⟨1700719,6,[2,3,137,2069],[]⟩]⟩⟩,
-⟨20,⟨82194550146641,3,[2,5],[⟨624851,6,[2,5,12497],[]⟩,⟨1644283,3,[2,3,167,547],[]⟩]⟩⟩,
-⟨176,⟨66626533190177,3,[2,37,1483,2399,15817],[]⟩⟩,
-⟨12,⟨83512712304577,5,[2,3,4639],[⟨10418003,2,[2,7,109,6827],[]⟩]⟩⟩,
-⟨36,⟨81108055691617,5,[2,3,127],[⟨6652563623,5,[2,149],[⟨22324039,3,[2,3,11,409,827],[]⟩]⟩]⟩⟩,
-⟨40,⟨80892056548001,6,[2,5],[⟨20223014137,10,[2,3,13,227],[⟨285539,2,[2,11,12979],[]⟩]⟩]⟩⟩,
-⟨144,⟨70436315808577,5,[2,3],[⟨122285270501,2,[2,5,43],[⟨5687687,5,[2,167,17029],[]⟩]⟩]⟩⟩,
-⟨6,⟨85070535711457,5,[2,3],[⟨886151413661,2,[2,5],[⟨44307570683,2,[2,157,283],[⟨498611,2,[2,5,7,17,419],[]⟩]⟩]⟩]⟩⟩,
-⟨368,⟨51374610996017,3,[2,7,11,1867],[⟨22335389,2,[2,67,83341],[]⟩]⟩⟩,
-⟨84,⟨77077369825297,5,[2,3],[⟨1605778538027,6,[2,13],[⟨4750824077,2,[2,137,839,10333],[]⟩]⟩]⟩⟩,
-⟨162,⟨69469063030897,7,[2,3,107,6043],[⟨2238277,5,[2,3,19,9817],[]⟩]⟩⟩,
-⟨88,⟨77077380007697,3,[2,2969],[⟨1622545049,3,[2],[⟨202818131,2,[2,5,131],[⟨154823,5,[2,199,389],[]⟩]⟩]⟩]⟩⟩,
-⟨300,⟨57449477422081,11,[2,3,5],[⟨15391771,12,[2,3,5],[⟨513059,2,[2,7,13,2819],[]⟩]⟩]⟩⟩,
-⟨288,⟨58625640958657,5,[2,3],[⟨305341879993,13,[2,3,571,2393,9311],[]⟩]⟩⟩,
-⟨104,⟨76042161989537,3,[2],[⟨452983,5,[2,3,17,4441],[]⟩,⟨5245931,2,[2,5],[⟨524593,5,[2,3,3643],[]⟩]⟩]⟩⟩,
-⟨40,⟨83071578998321,3,[2,5,11,16067],[⟨5875367,5,[2,7,307,1367],[]⟩]⟩⟩,
-⟨144,⟨72401621996017,7,[2,3],[⟨6207272119,11,[2,3,17,59],[⟨343817,3,[2,11,3907],[]⟩]⟩]⟩⟩,
-⟨220,⟨65331557417201,3,[2,5,23,593],[⟨11975137,5,[2,3,79,1579],[]⟩]⟩⟩,
-⟨24,⟨85519604209537,5,[2,3,7,6637],[⟨1597877,3,[2,7,149,383],[]⟩]⟩⟩,
-⟨6,⟨87791671619137,7,[2,3,19,23,977],[⟨356989,7,[2,3,71,419],[]⟩]⟩⟩,
-⟨112,⟨76455052686737,3,[2],[⟨114713,3,[2,13,1103],[]⟩,⟨41655617,3,[2],[⟨650869,6,[2,3,73,743],[]⟩]⟩]⟩⟩,
-⟨72,⟨80892080861857,5,[2,3,11],[⟨76602349301,2,[2,5,809],[⟨946877,3,[2,7,4831],[]⟩]⟩]⟩⟩,
-⟨36,⟨85070537389777,5,[2,3,29,3433],[⟨17801891,2,[2,5,17],[⟨104717,2,[2,47,557],[]⟩]⟩]⟩⟩,
-⟨368,⟨53715710626577,3,[2,1523],[⟨2204354507,2,[2,113],[⟨9753781,2,[2,3,5],[⟨162563,2,[2,81281],[]⟩]⟩]⟩]⟩⟩,
-⟨108,⟨77703673480417,5,[2,3,3407],[⟨26397067,3,[2,3],[⟨4399511,7,[2,5,79,5569],[]⟩]⟩]⟩⟩,
-⟨30,⟨86423072362801,7,[2,3,5,73,353,1093,2557],[]⟩⟩,
-⟨40,⟨85519606437761,3,[2,5,11],[⟨12147671369,3,[2,7,17,79],[⟨161521,7,[2,3,5,673],[]⟩]⟩]⟩⟩,
-⟨64,⟨83071593215537,3,[2,61,101],[⟨842716211,2,[2,5,7],[⟨1719829,2,[2,3,11,43,101],[]⟩]⟩]⟩⟩,
-⟨168,⟨72401988608497,5,[2,3],[⟨55865731951,3,[2,3,5,7,29],[⟨611557,2,[2,3,11,41,113],[]⟩]⟩]⟩⟩,
-⟨64,⟨83512729061057,3,[2,43,919,2477,13331],[]⟩⟩,
-⟨6,⟨90342914903617,5,[2,3,31,59],[⟨257264087,5,[2],[⟨128632043,5,[2,7,11,61,13693],[]⟩]⟩]⟩⟩,
-⟨2,⟨91048256370257,3,[2,47,593,2777,73523],[]⟩⟩,
-⟨140,⟨76042429163681,3,[2,5,7],[⟨176921,6,[2,5,4423],[]⟩,⟨383759,19,[2,17,11287],[]⟩]⟩⟩,
-⟨126,⟨77703789478897,10,[2,3,7,3877],[⟨6627727,3,[2,3,7,23,2287],[]⟩]⟩⟩,
-⟨8,⟨91048256374337,3,[2,17393],[⟨81793193,3,[2,13,61,12893],[]⟩]⟩⟩,
-⟨220,⟨68703912186881,3,[2,5,16097],[⟨833617,10,[2,3,7,827],[]⟩]⟩⟩,
-⟨60,⟨85519616837761,13,[2,3,5,7,1093],[⟨1940551,3,[2,3,5,17,761],[]⟩]⟩⟩]
+theorem ok14 : chkAll 100 1402 W14 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk30 : walk qs 1502 data30 = true := by decide +kernel
-
-lemma rng30 : Rng 1502 1552 := Rng.of walk30 rfl qs_practical
-
-def data31 : List Entry := [
-⟨510,⟨45275107885201,7,[2,3,5,18917,24623],[]⟩⟩,
-⟨16,⟨91048256435777,3,[2,1801],[⟨789910609,7,[2,3,883,18637],[]⟩]⟩⟩,
-⟨96,⟨82194634921297,10,[2,3],[⟨1712388227527,3,[2,3],[⟨95132679307,2,[2,3,7],[⟨2265063793,5,[2,3,29],[⟨1627201,17,[2,3,5,113],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨140,⟨77703921591521,3,[2,5,7,37,8999],[⟨208367,5,[2],[⟨104183,5,[2,13,4007],[]⟩]⟩]⟩⟩,
-⟨2,⟨93429255506177,3,[2,257],[⟨1420070153,3,[2],[⟨177508769,3,[2,29],[⟨191281,19,[2,3,5,797],[]⟩]⟩]⟩]⟩⟩,
-⟨144,⟨77703967413217,11,[2,3,23,1277],[⟨3062039,7,[2,7],[⟨218717,2,[2,54679],[]⟩]⟩]⟩⟩,
-⟨6,⟨93429255507457,5,[2,3,11],[⟨5529667111,13,[2,3,5,11],[⟨16756567,3,[2,3,67,73,571],[]⟩]⟩]⟩⟩,
-⟨220,⟨70438228386881,3,[2,5],[⟨220119463709,2,[2,19,193],[⟨15006781,2,[2,3,5,263,317],[]⟩]⟩]⟩⟩,
-⟨30,⟨91048257180241,29,[2,3,5,71,79],[⟨67635539,2,[2,47,83,8669],[]⟩]⟩⟩,
-⟨80,⟨85519644837761,3,[2,5,7,83,3019,10883],[]⟩⟩,
-⟨2,⟨94880087090897,3,[2,197],[⟨30101550473,5,[2,7,23,271,86239],[]⟩]⟩⟩,
-⟨36,⟨91048258049857,7,[2,3],[⟨474209677343,5,[2,37],[⟨6408238883,2,[2,139],[⟨23051219,2,[2,17,19,2099],[]⟩]⟩]⟩]⟩⟩,
-⟨104,⟨83512829269697,3,[2,7853],[⟨166164263,5,[2,11,37],[⟨204133,2,[2,3,17011],[]⟩]⟩]⟩⟩,
-⟨128,⟨81108322447457,3,[2,359,1663],[⟨4245499,2,[2,3,163,1447],[]⟩]⟩⟩,
-⟨112,⟨83071733790257,3,[2,1621,3109],[⟨1030219,7,[2,3,7,19,1291],[]⟩]⟩⟩,
-⟨84,⟨86423121339937,10,[2,3,4057],[⟨221898163,2,[2,3,401,92227],[]⟩]⟩⟩,
-⟨208,⟨73400997967937,3,[2,503],[⟨2280100583,5,[2,29],[⟨39312079,3,[2,3,13],[⟨504001,41,[2,3,5,7],[]⟩]⟩]⟩]⟩⟩,
-⟨48,⟨91048261678657,5,[2,3,383],[⟨1238145421,10,[2,3,5,859,24023],[]⟩]⟩⟩,
-⟨128,⟨82194818422097,3,[2,347],[⟨14804542223,5,[2,139],[⟨53253749,2,[2,3607,3691],[]⟩]⟩]⟩⟩,
-⟨32,⟨93429256554737,3,[2,109,257],[⟨208450667,2,[2,29],[⟨3593977,10,[2,3],[⟨149749,2,[2,3,12479],[]⟩]⟩]⟩]⟩⟩,
-⟨144,⟨80892483969697,15,[2,3,7],[⟨120375720193,5,[2,3,7,13,47,2819],[]⟩]⟩⟩,
-⟨8,⟨96840734515457,3,[2],[⟨279119,7,[2,7,19937],[]⟩,⟨1355279,7,[2],[⟨677639,7,[2,13,67,389],[]⟩]⟩]⟩⟩,
-⟨28,⟨94637117056577,3,[2,37,101,1361],[⟨290737,7,[2,3,673],[]⟩]⟩⟩,
-⟨28,⟨94880087705537,3,[2,7,127,197],[⟨8465003,2,[2,7,13,46511],[]⟩]⟩⟩,
-⟨84,⟨88482085094257,19,[2,3,7],[⟨263339538971,2,[2,5,3533],[⟨7453709,2,[2,53,35159],[]⟩]⟩]⟩⟩,
-⟨64,⟨91048273147457,3,[2],[⟨710027,2,[2,109,3257],[]⟩,⟨2003627,2,[2,19,52727],[]⟩]⟩⟩,
-⟨36,⟨94637118121537,5,[2,3,23,19213],[⟨1115417,3,[2,67,2081],[]⟩]⟩⟩,
-⟨36,⟨94880088770497,10,[2,3],[⟨234457,5,[2,3,9769],[]⟩,⟨2107709,2,[2,19,27733],[]⟩]⟩⟩,
-⟨280,⟨68707716186881,6,[2,5],[⟨53677903271,11,[2,5,79,163],[⟨416851,3,[2,3,5,7,397],[]⟩]⟩]⟩⟩,
-⟨40,⟨94880089650881,6,[2,5,2837],[⟨104511907,2,[2,3],[⟨5806217,3,[2,13,55829],[]⟩]⟩]⟩⟩,
-⟨224,⟨74612741704817,3,[2,7,463,13499,15227],[]⟩⟩,
-⟨28,⟨96840735126017,3,[2,7,37,4799,21739],[]⟩⟩,
-⟨84,⟨90342964689457,5,[2,3,29,11131],[⟨5830703,5,[2],[⟨2915351,23,[2,5,199,293],[]⟩]⟩]⟩⟩,
-⟨2,⟨100598673352337,3,[2,19],[⟨136099,3,[2,3,7561],[]⟩,⟨2431441,23,[2,3,5,11,307],[]⟩]⟩⟩,
-⟨2,⟨100853031438737,3,[2],[⟨6303314464921,13,[2,3,5,11,193,317,26017],[]⟩]⟩⟩,
-⟨36,⟨96840736190977,5,[2,3,23],[⟨2741189317,2,[2,3,41],[⟨5571523,3,[2,3,11,19,1481],[]⟩]⟩]⟩⟩,
-⟨96,⟨89875054352737,5,[2,3,31489],[⟨367049,3,[2,11,43,97],[]⟩]⟩⟩,
-⟨40,⟨96840737071361,3,[2,5,15749],[⟨4803913,19,[2,3,66721],[]⟩]⟩⟩,
-⟨96,⟨90342999836977,5,[2,3,167,9203],[⟨1224637,2,[2,3,7,61,239],[]⟩]⟩⟩,
-⟨60,⟨94880100050881,11,[2,3,5],[⟨136247,5,[2,11,563],[]⟩,⟨725399,11,[2,47,7717],[]⟩]⟩⟩,
-⟨2,⟨102389324175137,3,[2,3677],[⟨870183949,7,[2,3,43],[⟨1686403,2,[2,3,19,4931],[]⟩]⟩]⟩⟩,
-⟨18,⟨100598673457297,10,[2,3,7,1277],[⟨78152131,2,[2,3,5,7,19,6529],[]⟩]⟩⟩,
-⟨18,⟨100853031543697,5,[2,3,92867],[⟨7541627,2,[2],[⟨3770813,2,[2,29,32507],[]⟩]⟩]⟩⟩,
-⟨2,⟨103164019266977,3,[2,439,3023],[⟨2429269,2,[2,3,97,2087],[]⟩]⟩⟩,
-⟨54,⟨96840743014417,7,[2,3,37],[⟨54527445391,6,[2,3,5,11],[⟨165234683,2,[2,3511,23531],[]⟩]⟩]⟩⟩,
-⟨24,⟨100853031770497,5,[2,3],[⟨87546034523,2,[2,12043],[⟨3634727,5,[2,131,13873],[]⟩]⟩]⟩⟩,
-⟨352,⟨65344567058417,3,[2,67],[⟨60955752853,2,[2,3,23,67],[⟨366259,2,[2,3,61043],[]⟩]⟩]⟩⟩,
-⟨78,⟨94637153456977,5,[2,3,13,101,1129],[⟨1330031,31,[2,5,13,787],[]⟩]⟩⟩,
-⟨78,⟨94880124105937,5,[2,3,13,571],[⟨266289809,3,[2,53],[⟨314021,3,[2,5,7,2243],[]⟩]⟩]⟩⟩,
-⟨32,⟨100853032487297,3,[2,29,269],[⟨101001707,2,[2,13,907,4283],[]⟩]⟩⟩]
+def W15 : ℕ := 9784209388746290155682013541480924056306755600566837074727529286051601761798761456373726235872306856388738212995114572694505511299791327119612943179173524454522718182528742096433375909807914695844508611335927714228135491391989990546728761223403874419620295777630243183317595112804163202549373447906451702634275594764698468929105060726584080711167666990072613531377316172578446283907488643110909686953026056386757067722899769930430821508438279091948575181672519406502328275737831300584032329726945455182081629310212295697431425364813013088139447072555186216702514696108555939970249354244481155395468634537875541443183278901546586120607119620851713274120868494261645005189907883018031059362794007228816019051104862817501132326857200477028735194355945124722430636118889671322115017583688796112689164644341098806310467609034924816252325648953845583980945627830838098129478021326356999934474163439322413437999722269554842619007192580672970978531110009415045936298336783773451446842374588623568579426374189204661572448791661287428866568756188649223781024172508018665395859971667328151454298015066624066828948483099381898982931286360832318657765743450500608408328749862933272956429833067044284982676642551776308148357310599612521607791957960798703903283016914678166042959110118660385815914035999120419736468131829123267211970544247097271825401305027208585982517933924219198905411810989324668351901740358253633277196231241781775999508124374449640048812031048576946112276082228863153674169971725470606649302131878448338115806429821493347978660081262422728043990898069793933114807800157627717559812716738094724342861914312980662565820054951623851988506170473466643286612233930510074534289781600715045152261053963223121841333229756135286889706274764662161938924294925637321471409849952684498429572218014337433470736393896362206236704783803227891613127394797021944634521939216296749555880162295570449885643753940263505812771087487285304854372633776364183410183581967099748960474384382662494273635823753880337875631294037661565041753984057487446945990865905742262435577777933656446189996616302773855396704645084639109073997178026490393160263867958057336904171970263701892568860221838522303468301850568147621681824668985197024512353478397577596469169956994803642948084411338487373343865362171225553334907704767371540550483272272003391494224698038572133050401457448383963578691184377135250764400803042274778292610907688810651297823959470744612233468068019843847240029338054921993641527650478065968345286348287206523840850314986208361489012808566325890406331931631005290328323942565454878885410625489426470939769723804723983236635984915880551582195968095165626451592161866795628711381587744522009754653879699286771422325616454754700548234385668236724992368622111366926316506510351306970620255515931279350623053312849838609216639901570199590269603132791222402280183014917090681885198833039551852465503788806791889909366982158433367579146058704336321423952008738264776333560807267865875525277478753438145107174482526597027058159355719431880981944441234006227645520651993654165819665348656210580868676453879521823928160757802512028640072165123614391404439211121777692689920635708387514793892800951439067907580973595026790155373130533419536314400964705804910699876904307495969528273958810810966206238651699932855223683500032972265798134587086607008505879311924386023921783905578265923764171990477320956780631078519899325099290621065858034697645338586195636363875225602772370227229129456158441913075587754470198962850705501066381606527320738945971477024172141555516233543796978533803214225236768364031834989715286198184781562286550604188182520823946084543318407907631572912710250471536796988340948921522235697519044282534602657832265497725845674174899210059270391442659150537079922707875454890247966545866452923161557542714591561106092661004475193898514183847832914498263287104936303654999206099539148614494186779928409396598208738406968390646433956642033028198260625409622530732183442785696325214037859163230015307690492611928889732622998568913362190235152318803195414274529514506544148862340407315485100909416678111999040352576681399789575232047392936305594740965761391657068269266776886616750732922906242107056944900161768084323931170985452298783747342927395783838599392916935264767749693856624650265452021535627225627030923887831727800237992989128631025035968662715999015661411848910797709951223458047434908559704929411458500437562978703100674273311888710669594806158423611590184347122645603420578647881093571757334595240583157503357734270767871838284080444938367937694797495839321799655101733147461375382321559635382166773984857922172082251783157373572062171167492462944979141103078670558238138550074737145705664356832264002853735305909731306303705352675277005144883058911018603177278834076121944660151023700366054494283750222413404061077371613341268595945171806229393966828905338229241783183952894208951566466270817730829093362905066761756750554108355606446899227457575605182342787426765287390503819512334298261660614341501283391124075450754852849144158076481940945201890566740052230778146803363737963163370409193306862089038843107021016552068191755771157633535873264067125383261713408557194086651295536176140887890590346285391733700759271509615195927026872894862144643453914845262588318805579559554718731446080066654303578227342639573002104068944098933601798689245212093840553364752595666262674021877198619231777341286727462324876040553088082746758085857738567213026078360385889937908902268928199352632824494887791728775382281440809787004150853836497773178954435948674013759139460330108450561994685522254409213153129056708307199194080094222583012623492542680922648385491387423868793097700864775409770055373904990414260898110708799529472605941169016987418810199189806023443648853751530480721842627646656693189185925572968463564531913692928638136647379686521886495848834771050574026614652607051091494744733641780188820820826378305520293702185294347510781464578082854292030438720155272646960430427548034799443699531513425024588840702767891355587783055321759627679432960887495068231809276653734942339894113733640926715286477897460665205453083179820139851006328186749578729646362666305357619949341908470035318249021281698789151133171319680927667165455520252462193159360623648633566900781148711017141873455715498345400183370457080780902879929460956932141899333281493923121148032959441076369414988577902346760115600858261421976756084466075820671757211689860386792201437321544843065866
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk31 : walk qs 1552 data31 = true := by decide +kernel
-
-lemma rng31 : Rng 1552 1602 := Rng.of walk31 rfl qs_practical
-
-def data32 : List Entry := [
-⟨162,⟨85520292625297,5,[2,3,233,761],[⟨3349393,7,[2,3,69779],[]⟩]⟩⟩,
-⟨24,⟨102389324506897,5,[2,3,7],[⟨304730132461,6,[2,3,5,13,14437,27061],[]⟩]⟩⟩,
-⟨4,⟨105251369305937,3,[2,7,19],[⟨49460229937,5,[2,3,13],[⟨8807021,2,[2,5,17,25903],[]⟩]⟩]⟩⟩,
-⟨90,⟨94637182051921,7,[2,3,5,4373],[⟨90171871,6,[2,3,5,31,96959],[]⟩]⟩⟩,
-⟨210,⟨81109998822001,11,[2,3,5],[⟨13518333137,3,[2,7,11,127,86399],[]⟩]⟩⟩,
-⟨32,⟨102389325223697,3,[2,7,29],[⟨31523807027,2,[2,59,8377,31891],[]⟩]⟩⟩,
-⟨6,⟨106042233979057,10,[2,3,19,54869],[⟨111533,2,[2,27883],[]⟩]⟩⟩,
-⟨36,⟨102389325854737,5,[2,3,29,269,877],[⟨311791,6,[2,3,5,19,547],[]⟩]⟩⟩,
-⟨16,⟨105251369371217,3,[2],[⟨6578210585701,2,[2,3,5,13,23,1693,4813],[]⟩]⟩⟩,
-⟨100,⟨94880187090881,15,[2,5,31,103],[⟨92859563,2,[2],[⟨46429781,3,[2,5,1289,1801],[]⟩]⟩]⟩⟩,
-⟨6,⟨107103643131217,7,[2,3,241],[⟨9258613687,3,[2,3,7,41],[⟨597407,5,[2,281,1063],[]⟩]⟩]⟩⟩,
-⟨392,⟨64438506865217,3,[2,11],[⟨91531969979,2,[2,61,7177],[⟨104537,3,[2,73,179],[]⟩]⟩]⟩⟩,
-⟨40,⟨103164021826961,3,[2,5],[⟨841793,5,[2,7,1879],[]⟩,⟨1531909,6,[2,3,7,6079],[]⟩]⟩⟩,
-⟨20,⟨106042234137761,6,[2,5,43,541],[⟨28490047,3,[2,3,13],[⟨365257,5,[2,3,19,89],[]⟩]⟩]⟩⟩,
-⟨532,⟨53145514313777,3,[2,19],[⟨174820770769,11,[2,3,7],[⟨74328559,3,[2,3,401,30893],[]⟩]⟩]⟩⟩,
-⟨4,⟨108710671926737,3,[2,11,131,64747,72823],[]⟩⟩,
-⟨72,⟨100091427749617,5,[2,3],[⟨2085238078117,2,[2,3,71,2383],[⟨1027051,3,[2,3,5,41,167],[]⟩]⟩]⟩⟩,
-⟨176,⟨87792631130417,3,[2,277,2473],[⟨8010031,3,[2,3,5,7,5449],[]⟩]⟩⟩,
-⟨48,⟨103682924623777,10,[2,3,23,37,587],[⟨2162063,5,[2,7,389,397],[]⟩]⟩⟩,
-⟨72,⟨100853058312577,5,[2,3,31,977,1291,2239],[]⟩⟩,
-⟨56,⟨103164029101457,3,[2,8443],[⟨763680187,2,[2,3,19,41,107,509],[]⟩]⟩⟩,
-⟨16,⟨108710671992017,3,[2,59077],[⟨115009513,5,[2,3],[⟨4792063,3,[2,3,11,17,4271],[]⟩]⟩]⟩⟩,
-⟨56,⟨103682929149857,3,[2,7,127],[⟨28698011,6,[2,5,11,317,823],[]⟩]⟩⟩,
-⟨340,⟨71623563082961,6,[2,5,7],[⟨2610188159,23,[2,31],[⟨42099809,3,[2,53,103,241],[]⟩]⟩]⟩⟩,
-⟨60,⟨103682932275361,11,[2,3,5,31],[⟨6967938997,2,[2,3,163,191,6217],[]⟩]⟩⟩,
-⟨66,⟨103164038241697,7,[2,3,29,15139],[⟨271969,14,[2,3,2833],[]⟩]⟩⟩,
-⟨256,⟨80896348955297,3,[2,7],[⟨361144414979,2,[2,23,31,2971,85243],[]⟩]⟩⟩,
-⟨6,⟨111703782139297,5,[2,3,19,42467],[⟨1442087,5,[2],[⟨721043,2,[2,7,51503],[]⟩]⟩]⟩⟩,
-⟨6,⟨111978914477377,5,[2,3,251,3917],[⟨593209,13,[2,3,7,11,107],[]⟩]⟩⟩,
-⟨4,⟨112530703586657,3,[2,19,71,3889],[⟨670303,3,[2,3,12413],[]⟩]⟩⟩,
-⟨4,⟨112807361608817,3,[2,7,53],[⟨19003935581,2,[2,5,7,31,89363],[]⟩]⟩⟩,
-⟨56,⟨106042243812257,3,[2,239],[⟨13865356147,2,[2,3,2179],[⟨1060529,3,[2,7,17,557],[]⟩]⟩]⟩⟩,
-⟨100,⟨100598773352321,3,[2,5],[⟨157185583363,2,[2,3,17,61],[⟨8420957,2,[2,337,6247],[]⟩]⟩]⟩⟩,
-⟨16,⟨111978914541617,3,[2,997,1213],[⟨5787091,2,[2,3,5,64301],[]⟩]⟩⟩,
-⟨272,⟨80897527620257,3,[2,21503],[⟨117567211,3,[2,3,5,47,199,419],[]⟩]⟩⟩,
-⟨64,⟨106042250754977,3,[2,163,55717],[⟨364883,2,[2,7,67,389],[]⟩]⟩⟩,
-⟨4,⟨114478037712737,3,[2,53,43283],[⟨1559477,2,[2,37,41,257],[]⟩]⟩⟩,
-⟨18,⟨112807361713537,10,[2,3,7,17509],[⟨798961,13,[2,3,5,3329],[]⟩]⟩⟩,
-⟨28,⟨111703782752657,3,[2,101,1103],[⟨62668747,5,[2,3,7,41,1733],[]⟩]⟩⟩,
-⟨144,⟨96841164493057,10,[2,3,211,14639,40823],[]⟩⟩,
-⟨96,⟨103164104201617,5,[2,3,29,13693],[⟨601379,2,[2,199,1511],[]⟩]⟩⟩,
-⟨176,⟨93430215018737,3,[2,45613],[⟨128020267,2,[2,3,11,31,20857],[]⟩]⟩⟩,
-⟨30,⟨112530704396401,17,[2,3,5,317,457],[⟨215771,2,[2,5,21577],[]⟩]⟩⟩,
-⟨108,⟨102389460224017,5,[2,3,7,1423],[⟨214146547,2,[2,3,863,41357],[]⟩]⟩⟩,
-⟨100,⟨103683019315361,3,[2,5,37,34537],[⟨507109,2,[2,3,7,6037],[]⟩]⟩⟩,
-⟨112,⟨102389481527057,3,[2,223,701],[⟨40936667,2,[2],[⟨20468333,2,[2],[⟨5117083,2,[2,3],[⟨852847,3,[2,3,307,463],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨78,⟨107103680144977,5,[2,3,19],[⟨158047,5,[2,3,7,53,71],[]⟩,⟨743059,2,[2,3,41281],[]⟩]⟩⟩,
-⟨40,⟨112530706146401,3,[2,5],[⟨140663382683,2,[2],[⟨132233,3,[2,16529],[]⟩,⟨531877,5,[2,3,127,349],[]⟩]⟩]⟩⟩,
-⟨96,⟨105251454240337,13,[2,3,569,26153,49117],[]⟩⟩,
-⟨30,⟨114478038522481,11,[2,3,5,16057],[⟨29706161,3,[2,5,11,33757],[]⟩]⟩⟩]
+theorem ok15 : chkAll 100 1502 W15 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk32 : walk qs 1602 data32 = true := by decide +kernel
-
-lemma rng32 : Rng 1602 1652 := Rng.of walk32 rfl qs_practical
-
-def data33 : List Entry := [
-⟨4,⟨118448417327057,3,[2],[⟨773497,5,[2,3,3581],[]⟩,⟨9570853,5,[2,3,23,3853],[]⟩]⟩⟩,
-⟨88,⟨107103703099457,3,[2,7],[⟨239070765847,3,[2,3,11],[⟨3622284331,10,[2,3,5,7,419,5881],[]⟩]⟩]⟩⟩,
-⟨90,⟨107103708739921,7,[2,3,5,107,1279],[⟨3260911,3,[2,3,5,73,1489],[]⟩]⟩⟩,
-⟨2,⟨119601542190017,3,[2,991,38783,48623],[]⟩⟩,
-⟨192,⟨94638475396417,5,[2,3,7],[⟨70415532289,17,[2,3,101],[⟨302597,3,[2,7,101,107],[]⟩]⟩]⟩⟩,
-⟨12,⟨118735913373937,5,[2,3,89,4969],[⟨5593477,2,[2,3,7,17,3917],[]⟩]⟩⟩,
-⟨112,⟨105251526657617,3,[2],[⟨6578220416101,2,[2,3,5],[⟨21927401387,2,[2,11,7103],[⟨140321,6,[2,5,877],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨118735913418737,3,[2],[⟨279659,2,[2,67,2087],[]⟩,⟨26535869,2,[2],[⟨6633967,3,[2,3],[⟨1105661,2,[2,5,59,937],[]⟩]⟩]⟩]⟩⟩,
-⟨66,⟨111978933450817,7,[2,3,317],[⟨1839822119,7,[2,23,29,109,12653],[]⟩]⟩⟩,
-⟨100,⟨107637425775281,3,[2,5,2689,10009,49991],[]⟩⟩,
-⟨156,⟨100599265593217,10,[2,3,13,13187],[⟨509393,3,[2,13,31,79],[]⟩]⟩⟩,
-⟨66,⟨112807380583297,5,[2,3,7,113],[⟨123796553,3,[2,11,19,53,127],[]⟩]⟩⟩,
-⟨308,⟨83080575616817,3,[2,61,1297,2693,24371],[]⟩⟩,
-⟨30,⟨118448418136801,19,[2,3,5,109,233],[⟨1943281,11,[2,3,5,2699],[]⟩]⟩⟩,
-⟨24,⟨119601542521777,15,[2,3,7,31,97,167],[⟨708839,17,[2,13,137,199],[]⟩]⟩⟩,
-⟨112,⟨107637483127217,3,[2,7],[⟨585317,2,[2,41,43,83],[]⟩,⟨1641929,3,[2,17,12073],[]⟩]⟩⟩,
-⟨16,⟨121346990474657,3,[2,4937],[⟨768096709,2,[2,3,113],[⟨566443,3,[2,3,31469],[]⟩]⟩]⟩⟩,
-⟨8,⟨122816065586177,3,[2,19,31,761],[⟨267581,3,[2,5,17,787],[]⟩]⟩⟩,
-⟨20,⟨121346990569121,3,[2,5,37,6997],[⟨2929513,5,[2,3,37,3299],[]⟩]⟩⟩,
-⟨12,⟨122816065602817,7,[2,3,10733],[⟨4966513,5,[2,3,107,967],[]⟩]⟩⟩,
-⟨42,⟨118735916464897,5,[2,3],[⟨154604057897,3,[2],[⟨19325507237,2,[2,7,53,131,99409],[]⟩]⟩]⟩⟩,
-⟨256,⟨91052551337537,3,[2,28447],[⟨50012167,3,[2,3,23],[⟨362407,5,[2,3,11,17,19],[]⟩]⟩]⟩⟩,
-⟨16,⟨123111473970257,3,[2,43],[⟨178941095887,3,[2,3,7,1543],[⟨2761181,2,[2,5],[⟨138059,2,[2,69029],[]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨121346991219121,7,[2,3,5,9011],[⟨56110583,5,[2,11,691,3691],[]⟩]⟩⟩,
-⟨20,⟨123111474064721,6,[2,5],[⟨1538893425809,6,[2,19],[⟨5062149427,3,[2,3,251,523,6427],[]⟩]⟩]⟩⟩,
-⟨162,⟨103683608062897,5,[2,3,77261],[⟨27958157,2,[2,23,31,9803],[]⟩]⟩⟩,
-⟨32,⟨121933030792817,3,[2,19,191],[⟨2099976419,2,[2,1409],[⟨745201,13,[2,3,5,23],[]⟩]⟩]⟩⟩,
-⟨56,⟨118735923187697,3,[2,113],[⟨65672523887,5,[2,37],[⟨887466539,2,[2,7,17,76099],[]⟩]⟩]⟩⟩,
-⟨108,⟨111703918186897,5,[2,3,7,19,29],[⟨603361411,2,[2,3,5,461,43627],[]⟩]⟩⟩,
-⟨132,⟨108710975522257,23,[2,3,53],[⟨42732301699,2,[2,3,42403,55987],[]⟩]⟩⟩,
-⟨2,⟨127606868135057,3,[2,211],[⟨37798242931,10,[2,3,5,7,3361,17851],[]⟩]⟩⟩,
-⟨4,⟨127606868135297,3,[2,11,17609],[⟨5146793,5,[2,7,73,1259],[]⟩]⟩⟩,
-⟨20,⟨125493967563281,3,[2,5,47],[⟨33376055203,2,[2,3,7,31,37],[⟨230941,2,[2,3,5,1283],[]⟩]⟩]⟩⟩,
-⟨56,⟨120471905323457,3,[2],[⟨1882373520679,3,[2,3,7,19,23],[⟨102559307,2,[2,73,181,3881],[]⟩]⟩]⟩⟩,
-⟨42,⟨122816068693777,5,[2,3],[⟨852889365929,3,[2,37],[⟨2881382993,3,[2,37,281,17321],[]⟩]⟩]⟩⟩,
-⟨2,⟨129132336776897,3,[2,47,173],[⟨248148169,19,[2,3,67],[⟨154321,7,[2,3,5,643],[]⟩]⟩]⟩⟩,
-⟨4,⟨129132336777137,3,[2,7,11,19,97,1151,49411],[]⟩⟩,
-⟨18,⟨127303403765137,5,[2,3,173],[⟨15330371359,3,[2,3,47,199],[⟨273181,2,[2,3,5,29,157],[]⟩]⟩]⟩⟩,
-⟨6,⟨129439064283937,10,[2,3,11,37087],[⟨3305063,5,[2,37,59,757],[]⟩]⟩⟩,
-⟨160,⟨107637981135281,6,[2,5,79],[⟨17031326129,3,[2,53],[⟨20084111,11,[2,5,139,14449],[]⟩]⟩]⟩⟩,
-⟨64,⟨121347007186337,3,[2,31,61,21401,93703],[]⟩⟩,
-⟨54,⟨123111482407777,7,[2,3,433],[⟨987229619,2,[2,1019],[⟨484411,2,[2,3,5,67,241],[]⟩]⟩]⟩⟩,
-⟨28,⟨127303404274817,5,[2,7,11,37,233,40493],[]⟩⟩,
-⟨18,⟨129132336881857,5,[2,3,7,11,89,607],[⟨161683,3,[2,3,26947],[]⟩]⟩⟩,
-⟨18,⟨129439064387617,5,[2,3,43,251,857],[⟨145771,2,[2,3,5,43,113],[]⟩]⟩⟩,
-⟨2,⟨132224264252177,3,[2,211,2213],[⟨17698127,5,[2],[⟨8849063,5,[2],[⟨4424531,2,[2,5,11,19,29,73],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨127303405339777,5,[2,3,307,4721],[⟨228737,3,[2,1787],[]⟩]⟩⟩,
-⟨36,⟨127606869814657,5,[2,3,179],[⟨1856477971,3,[2,3,5,101],[⟨204233,3,[2,7,521],[]⟩]⟩]⟩⟩,
-⟨140,⟨112807745768561,3,[2,5,113,2027],[⟨6156257,3,[2],[⟨192383,5,[2,43,2237],[]⟩]⟩]⟩⟩,
-⟨30,⟨129132337586881,7,[2,3,5],[⟨134512851653,2,[2],[⟨166619,2,[2,227,367],[]⟩,⟨201827,2,[2],[⟨100913,3,[2,7,17,53],[]⟩]⟩]⟩]⟩⟩]
+def W16 : ℕ := 15901806483765047919561059187292622421770458465169481769914556224388853881815801209278041053414085669569247817981648029798010745258526901007526737296676079078659454151542835563066395355407297813783058205504312998691098326629586659562695929125051398211345530555904854371906775454943507081613281346114998263188757098651547023259038458707594715517076943956336985214922550235743749759566625536313171164027467921469827567827948134099964936944415958044290655193144792903592253836200985054449490783259641910298227987164406687947146467817562982488650573625603985828194726619957505044023340305406283029963252947213151425268667804836325573918662429738959065176048646415932776686230072629972947377336896491929670660795972064967472498209796912986459081326340541653335853012946044521489854791499308362332894046526774833125041067800390307495563411870912206523906559019579960927990977280197102711204257448068314360349275160473414582751274810033277974319384486421924744303164042011708057346726680546897877618295807621290142794906342127276809470126829056915763273252705911338871859470429532327630216456093980480755790421338569948164223202782275246368233380186885213661324117509360212783514529824556098504415474034404324894746360682362104208237969718546698749264395528863846139438142820229388241464258746701749682609273766989881849043737923683629121794229845025291075418993887491659330659237799368674994806912785854593177414523551290348124231738857186958052942013649661350215000537495528714695764714762000274465246386538166322088065930034679687339600592107728399203976591207594796540364206770284774947706293521844230395349411458840311297844571580497562770793972919881105954731243162155689137786188601563174372574216576792704664660820659971166624041140865827469234976214745211004831316648491206568945007887722312415897386056354006075915361374549825928870893113664152380583831376952479808097005028069220765316418231778197316616532296522064624352969664009971858975050591106952551083703777378980201059148988816344599149080734169974425469500443037644833594329604866681859990528260108573627848228295738709423189949691816013804917357406640928471363878434406482245219513107471085127819635227230406860857999130707220854762403672148111652559973640132573693908138012757975866636298303337922645317171825244070899049633379969050369919666787748065629944571504226709806695556097006914447713970702788459638481227055028176705406136668646985561159004917095801926659015662655302145282931405307677861569024146916096314509044162991136151629329064499928330175906177267589083184999972529962648732470590083555890679996407547466530016836003066218132691757554653955311092232262292939326822659088044582333630759897233742555265255569388252573194405332896821478670850773877414790703638755821811987528030421890130551488701756177272344690547958465062791210961405105245091024421412922857696074662301399025505316685614744761919665372209078702323439129861121904309822727688782984678960302115286750198910176666610105045637253734965602959519487746614518166458344505339021763440561440994611282342291227309475557313709357820936104346555878858416981747125092293932456784344283782787986904858500789628642899495317777504339670323505263641654592309069518221310954820275134655104616801565476593032510193717632035287710762902943261908314714847285586740755968323005590411650677437991675464101259365954614760500335999054631564156279786212773214892636927937799881131054721562942882864551694806934529139104062561740149692791384715506667133545308478759617529805917568986993133268163316957106645316440062777009284407057171430160799744906616435343292404350894949542251992538170739186424844787268930659900669874665937198112604668694974508932486713936288705627958592362112135704777367499846940854545499550050759843647774609352744556603294957382258434662262139903809640914705596734616514335789559558710491817390979556773745914120677746068828242425280191978537778973948052689318591310179351463844634983495989195099610148510474650945336703146083293715756958840061054200095738449463457961238991129192824754275622441408082630054482660214803039314217411762790012413183140329176478254718839234830978696688379195669365579475051058908179681303363107144955091387121595696026025533439093914782029165865135064331321002730953497783750218334014174230931658213507117213406111441242908147689568390941560386268369171954872060436612117836725317742134961905747815014975194711720470609530368780570598395298164013534014231000658912357584208398173671452667179086993224094246246237481238553456486968778190370552485875537051962214668076389594159539654316127632864174904504666782031117056062923688114922497952911503532834765301488492703821043514220022702720983224074888297464957758803340730706676413622331544468548621449493307274750460474613536261214466503309136664857919782241729400168522472171387229537865172911852620433785962944937639516888209357683032613804861486008648586643138193517381697659834571760221141731295674375216536896906886742755698009165502311133220091247127345740464548184490133583248580100183350180390936771779824445234865413648231950322186470398118811277898990316579862051062268474457348445903484105421673776168256793236327395709160687481186247405916344320548269551191116791512210056982143544382037392716258113910231439098734536604909251221235611815974683327806262486047387598539682671635786830809107177418640148587022845332170698572367953193652391427009740092072570082804839976231016770594890154376408486092779394069851460860541264603856991506061089515111972102561595207035988048485540085360983908214797061990032666922779962778397646512789207075682056728836844312774175217264205931924777573804956338631216052607157773687014629207994109054830202594802338463562611363903688712553467553399196343508874684260840874087430888378911239964998177827818077731687206919706757557313059941872791095016609033704933484531881361685735491289540700838101066312464306034272531758400009245363309492747221286666750504621498228471156678931998083107803174443592238611520026191259933127268537060651222817421600672381933052147618815821861350792080867822458519629560754051850744932863882785075364176571120387155017454800754178889435776200047740094670658780053818453751896272620291634553297577815973382373495169513564167000459621903692786885686705777230548012563267023156629706524940
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk33 : walk qs 1652 data33 = true := by decide +kernel
-
-lemma rng33 : Rng 1652 1702 := Rng.of walk33 rfl qs_practical
-
-def data34 : List Entry := [
-⟨32,⟨129132337825457,3,[2,7,23],[⟨117881,3,[2,5,7,421],[]⟩,⟨425251,7,[2,3,5,7],[]⟩]⟩⟩,
-⟨16,⟨131912598538577,3,[2,2861,13259],[⟨217339,2,[2,3,11,37,89],[]⟩]⟩⟩,
-⟨760,⟨49426191438881,3,[2,5,193],[⟨1600589101,10,[2,3,5,11,17,103,277],[]⟩]⟩⟩,
-⟨36,⟨129439065962257,5,[2,3,29,47,347],[⟨5701627,2,[2,3,7,37,1223],[]⟩]⟩⟩,
-⟨20,⟨132224264412161,3,[2,5,359,4297,16741],[]⟩⟩,
-⟨84,⟨122816115369217,5,[2,3,19],[⟨2805558191,13,[2,5,107],[⟨2622017,3,[2,53,773],[]⟩]⟩]⟩⟩,
-⟨42,⟨129439067394337,5,[2,3,7],[⟨192617659813,2,[2,3],[⟨16051471651,2,[2,3,5],[⟨11889979,2,[2,3],[⟨1981663,3,[2,3,19,17383],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨88,⟨122816125551617,3,[2,7],[⟨17133946087,6,[2,3],[⟨2855657681,3,[2,5,541,65981],[]⟩]⟩]⟩⟩,
-⟨48,⟨129132342085297,10,[2,3,11,191],[⟨1280465077,2,[2,3,11,389,2267],[]⟩]⟩⟩,
-⟨60,⟨127606881095041,7,[2,3,5,2447],[⟨27160571,2,[2,5,499,5443],[]⟩]⟩⟩,
-⟨32,⟨132224265300737,3,[2,7,23,42767,75013],[]⟩⟩,
-⟨36,⟨131912600152657,5,[2,3,191,577,1553,16057],[]⟩⟩,
-⟨56,⟨129132346611377,3,[2,3323],[⟨2428760657,3,[2,7],[⟨3097909,7,[2,3,11,7823],[]⟩]⟩]⟩⟩,
-⟨128,⟨118736181788657,3,[2,37,19867],[⟨10095529,7,[2,3,23,18289],[]⟩]⟩⟩,
-⟨40,⟨132224266812161,7,[2,5,43,24091,99719],[]⟩⟩,
-⟨216,⟨107105819912257,5,[2,3,11,1489,4931,6907],[]⟩⟩,
-⟨112,⟨121933187096177,3,[2,401],[⟨19004549111,7,[2,5,449,523,8093],[]⟩]⟩⟩,
-⟨30,⟨134737516117201,11,[2,3,5,157,6679],[⟨107077,2,[2,3,8923],[]⟩]⟩⟩,
-⟨96,⟨124895215505857,5,[2,3,71,307],[⟨29843369,3,[2,191,19531],[]⟩]⟩⟩,
-⟨28,⟨135689160362417,3,[2,109,16889],[⟨4606751,7,[2,5,18427],[]⟩]⟩⟩,
-⟨100,⟨124895230571201,3,[2,5],[⟨78059519107,2,[2,3,17,541,821,1723],[]⟩]⟩⟩,
-⟨84,⟨127606917922177,10,[2,3,7,11],[⟨392337287,5,[2,11],[⟨17833513,7,[2,3,149,4987],[]⟩]⟩]⟩⟩,
-⟨56,⟨132224274086657,3,[2,227],[⟨2275335113,3,[2,811],[⟨350699,2,[2],[⟨175349,2,[2,59,743],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨131912611433041,11,[2,3,5,1097,4057],[⟨123499,2,[2,3,2287],[]⟩]⟩⟩,
-⟨60,⟨132224277212161,31,[2,3,5,7,23,103],[⟨519107,2,[2,7,5297],[]⟩]⟩⟩,
-⟨416,⟨85100484089297,3,[2,13,2269],[⟨180315973,5,[2,3,107,46811],[]⟩]⟩⟩,
-⟨84,⟨129132386564017,13,[2,3,11],[⟨244568913947,5,[2,7,15919],[⟨1097381,3,[2,5,54869],[]⟩]⟩]⟩⟩,
-⟨24,⟨138897751300897,11,[2,3,7,4517],[⟨45758929,13,[2,3,53,17987],[]⟩]⟩⟩,
-⟨140,⟨121347374569121,3,[2,5,7,419,4649,55621],[]⟩⟩,
-⟨294,⟨100606144534417,5,[2,3],[⟨698653781489,3,[2,13,17,97],[⟨2036939,2,[2,113,9013],[]⟩]⟩]⟩⟩,
-⟨30,⟨138897751779121,7,[2,3,5,131,2069],[⟨2135267,5,[2,7],[⟨152519,11,[2,76259],[]⟩]⟩]⟩⟩,
-⟨8,⟨142822791824897,3,[2],[⟨278950765283,5,[2,7,17,41,139],[⟨205661,2,[2,5,7,13,113],[]⟩]⟩]⟩⟩,
-⟨60,⟨134737528267201,11,[2,3,5,103,8171,33353],[]⟩⟩,
-⟨20,⟨141505323311201,3,[2,5,37,103],[⟨46413449,3,[2,23,31,79,103],[]⟩]⟩⟩,
-⟨64,⟨134737532084417,3,[2,93407],[⟨22538717,2,[2,89,63311],[]⟩]⟩⟩,
-⟨4,⟨144816217349777,5,[2,7,19,73],[⟨932229229,2,[2,3,7,149,211,353],[]⟩]⟩⟩,
-⟨12,⟨143816914252897,5,[2,3,79,89,4903,43457],[]⟩⟩,
-⟨308,⟨100862030617217,3,[2,11,67],[⟨1069178581,2,[2,3,5],[⟨5939881,7,[2,3,5,49499],[]⟩]⟩]⟩⟩,
-⟨18,⟨143484965452417,5,[2,3,7],[⟨53379823457,3,[2,523,1231,2591],[]⟩]⟩⟩,
-⟨12,⟨144816217370257,5,[2,3,3607],[⟨836430421,2,[2,3,5,7,23,86587],[]⟩]⟩⟩,
-⟨140,⟨124895514731201,3,[2,5],[⟨78059696707,2,[2,3],[⟨1445549939,6,[2,7],[⟨103253567,5,[2,13,67,59273],[]⟩]⟩]⟩]⟩⟩,
-⟨24,⟨143484965679217,10,[2,3,7,503],[⟨848983277,2,[2,7219,29401],[]⟩]⟩⟩,
-⟨20,⟨144482539727921,6,[2,5,37,43],[⟨1135155089,3,[2,2239,31687],[]⟩]⟩⟩,
-⟨20,⟨144816217509521,3,[2,5],[⟨1810202718869,2,[2,293],[⟨1544541569,3,[2,2027,5953],[]⟩]⟩]⟩⟩,
-⟨24,⟨144482539899697,5,[2,3,563],[⟨5346452779,2,[2,3,433,1279,1609],[]⟩]⟩⟩,
-⟨80,⟨135689200707761,6,[2,5,7,29,4513],[⟨1851373,5,[2,3,51427],[]⟩]⟩⟩,
-⟨32,⟨143816915280737,5,[2,23,863],[⟨226423427,2,[2,2267,49939],[]⟩]⟩⟩,
-⟨48,⟨141505328459617,5,[2,3,11,1319],[⟨101593069,2,[2,3,241,35129],[]⟩]⟩⟩,
-⟨8,⟨148524943304657,3,[2,31,3989],[⟨75067799,7,[2,13,73,39551],[]⟩]⟩⟩,
-⟨544,⟨76542473450897,3,[2,17,61,83,7351,7561],[]⟩⟩]
+theorem ok16 : chkAll 100 1602 W16 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk34 : walk qs 1702 data34 = true := by decide +kernel
-
-lemma rng34 : Rng 1702 1752 := Rng.of walk34 rfl qs_practical
-
-def data35 : List Entry := [
-⟨42,⟨143484968459137,5,[2,3],[⟨373658772029,2,[2,83],[⟨1125478229,10,[2,7,23,839,2083],[]⟩]⟩]⟩⟩,
-⟨162,⟨124895819318737,5,[2,3],[⟨1005637,2,[2,3,181,463],[]⟩,⟨2587411,7,[2,3,5,7,37],[]⟩]⟩⟩,
-⟨8,⟨149891073490097,3,[2],[⟨871459,3,[2,3,7,20749],[]⟩,⟨10750009,11,[2,3,401,1117],[]⟩]⟩⟩,
-⟨300,⟨106050333977761,7,[2,3,5,523],[⟨422443969,7,[2,3,79,27851],[]⟩]⟩⟩,
-⟨260,⟨111708351898001,3,[2,5,11,13,19,199,5437],[]⟩⟩,
-⟨2,⟨151957912148657,3,[2,1487],[⟨6386933093,2,[2,1283],[⟨1244531,2,[2,5,7,23,773],[]⟩]⟩]⟩⟩,
-⟨66,⟨141505342125937,5,[2,3],[⟨2948027960957,2,[2,13,17],[⟨3334873259,2,[2,2731],[⟨610559,22,[2,13,23,1021],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨151957912149937,5,[2,3],[⟨351754426273,5,[2,3],[⟨3664108607,5,[2],[⟨1832054303,5,[2,13,43,233,541],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨143816924066657,3,[2,61],[⟨73676702903,5,[2,11],[⟨3348941041,7,[2,3,5,37],[⟨125711,11,[2,5,13,967],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨143484978307441,17,[2,3,5,7,11,4211],[⟨1843823,5,[2],[⟨921911,14,[2,5,11,17,29],[]⟩]⟩]⟩⟩,
-⟨12,⟨151957912169377,7,[2,3,31,55333],[⟨102533,2,[2,25633],[]⟩]⟩⟩,
-⟨64,⟨143484982124657,3,[2,821],[⟨10923034571,2,[2,5,7,479],[⟨325769,3,[2,43,947],[]⟩]⟩]⟩⟩,
-⟨36,⟨148524944980177,7,[2,3,619,4583],[⟨363577,5,[2,3,15149],[]⟩]⟩⟩,
-⟨2,⟨154746857593457,3,[2,271],[⟨35688850921,7,[2,3,5,691],[⟨143467,7,[2,3,23911],[]⟩]⟩]⟩⟩,
-⟨340,⟨103696282675361,3,[2,5,79423],[⟨8160127,5,[2,3,13,233,449],[]⟩]⟩⟩,
-⟨64,⟨144816234126737,3,[2,107,2729],[⟨30996307,2,[2,3,11,37,4231],[]⟩]⟩⟩,
-⟨8,⟨154746857597537,3,[2,67,3797],[⟨19008877,2,[2,3,1061,1493],[]⟩]⟩⟩,
-⟨8,⟨155098155657377,3,[2,997,8861],[⟨548629,2,[2,3,131,349],[]⟩]⟩⟩,
-⟨72,⟨144482566441777,5,[2,3,15427],[⟨195115931,2,[2,5,1289,15137],[]⟩]⟩⟩,
-⟨8,⟨155802545808017,3,[2,409],[⟨23808457489,14,[2,3,37],[⟨13405663,13,[2,3,83,997],[]⟩]⟩]⟩⟩,
-⟨2,⟨157218521219777,3,[2,139],[⟨17672945281,7,[2,3,5],[⟨9204659,2,[2,29,151,1051],[]⟩]⟩]⟩⟩,
-⟨28,⟨152999310980177,3,[2],[⟨9562456936261,7,[2,3,5,71],[⟨748236067,2,[2,3,1669,74719],[]⟩]⟩]⟩⟩,
-⟨8,⟨156863626283537,3,[2],[⟨640499,2,[2,293,1093],[]⟩,⟨15306779,2,[2,107,71527],[]⟩]⟩⟩,
-⟨2,⟨158286819901697,3,[2,19,293],[⟨111066623,5,[2,41],[⟨1354471,3,[2,3,5,13,23,151],[]⟩]⟩]⟩⟩,
-⟨60,⟨148524956260561,14,[2,3,5,11],[⟨1704831913,13,[2,3,7],[⟨483229,2,[2,3,31,433],[]⟩]⟩]⟩⟩,
-⟨24,⟨155098155985057,5,[2,3,241],[⟨2234586157,7,[2,3,11,3947,4289],[]⟩]⟩⟩,
-⟨56,⟨149891083320497,5,[2,7,83],[⟨16124255951,11,[2,5,11,19],[⟨1542991,12,[2,3,5,19,2707],[]⟩]⟩]⟩⟩,
-⟨28,⟨155098156267937,5,[2,7,563],[⟨175692079,3,[2,3,23,61,773],[]⟩]⟩⟩,
-⟨18,⟨157218521324737,5,[2,3],[⟨483991,7,[2,3,5,13,17,73],[]⟩,⟨1691863,6,[2,3,37,7621],[]⟩]⟩⟩,
-⟨2,⟨160439740923377,3,[2,19,23,47,1039],[⟨469891,2,[2,3,5,23,227],[]⟩]⟩⟩,
-⟨4,⟨160439740923617,10,[2,7,11,71,1249,66751],[]⟩⟩,
-⟨96,⟨144816302284177,5,[2,3],[⟨1021793,3,[2,37,863],[]⟩,⟨2952659,2,[2],[⟨1476329,3,[2,7,41,643],[]⟩]⟩]⟩⟩,
-⟨448,⟨94677398537537,3,[2],[⟨1479334352149,2,[2,3,23],[⟨1786635691,3,[2,3,5,7],[⟨8507789,2,[2,29,71,1033],[]⟩]⟩]⟩]⟩⟩,
-⟨42,⟨154746860705137,11,[2,3,7,79,239],[⟨1161551,19,[2,5,13,1787],[]⟩]⟩⟩,
-⟨30,⟨157218522029761,7,[2,3,5,61],[⟨2684742521,3,[2,5],[⟨67118563,2,[2,3,7],[⟨532687,3,[2,3,7,11,1153],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨160079404823537,3,[2,11],[⟨909542072861,2,[2,5,80149],[⟨567407,7,[2,7,40529],[]⟩]⟩]⟩⟩,
-⟨126,⟨141505575198577,10,[2,3,26821],[⟨109915097,3,[2,41],[⟨335107,2,[2,3,18617],[]⟩]⟩]⟩⟩,
-⟨6,⟨162614549666977,5,[2,3,11],[⟨153991050821,3,[2,5,4159],[⟨1851299,2,[2],[⟨925649,3,[2,57853],[]⟩]⟩]⟩]⟩⟩,
-⟨112,⟨144482696919857,3,[2,389,541,2269,18911],[]⟩⟩,
-⟨42,⟨156863629391137,5,[2,3],[⟨1633996139491,2,[2,3,5,11,13,17,139,4133],[]⟩]⟩⟩,
-⟨56,⟨154746867427937,5,[2,7,113,709],[⟨1231831,29,[2,3,5,13687],[]⟩]⟩⟩,
-⟨256,⟨122820360549377,3,[2,7,31],[⟨552726997,2,[2,3,6079,7577],[]⟩]⟩⟩,
-⟨48,⟨156863631587857,5,[2,3,409,12569],[⟨635707,2,[2,3,35317],[]⟩]⟩⟩,
-⟨90,⟨149891139096001,11,[2,3,5,1867],[⟨3345187,2,[2,3,13,3299],[]⟩]⟩⟩,
-⟨80,⟨151957953108641,3,[2,5,7],[⟨348709,6,[2,3,29059],[]⟩,⟨389083,2,[2,3,19,3413],[]⟩]⟩⟩,
-⟨144,⟨141505753132897,5,[2,3,53,5059],[⟨5497463,5,[2],[⟨2748731,6,[2,5,17,19,23,37],[]⟩]⟩]⟩⟩,
-⟨54,⟨157218529722817,5,[2,3,37],[⟨22130986729,7,[2,3,409,683,3301],[]⟩]⟩⟩,
-⟨56,⟨157218531054257,3,[2,7,1093],[⟨1284297241,7,[2,3,5],[⟨10702477,5,[2,3,41,2417],[]⟩]⟩]⟩⟩,
-⟨28,⟨162614550280337,3,[2,7,11],[⟨131992329773,2,[2,2521,2557,5119],[]⟩]⟩⟩,
-⟨30,⟨162614550475681,19,[2,3,5,61],[⟨5553775631,17,[2,5,13,109],[⟨391939,2,[2,3,65323],[]⟩]⟩]⟩⟩]
+def W17 : ℕ := 42879345877483066673158668403881974042380506843261797751316401792928744129150585040988475841855286965123106603123570722825222832331652308434056778486314263824817874846077549076807957780595142873497825773168493844909020868170153035578729577571804230105531852947256692968052239322675617215008892851024635367673914924892547772901601281493909075833734651248776880420264724518850246251391025196445051047833268761542998616104864384332322247816447228904680938313548483817949290834029260689415321025119439783758975179810869158535249568175189349584462921569175317451425764743872769712777312408083293038237385180548666673500296647017210415053138804116614539372617350983960799672569184279258590135357927306130076677417814171692469352796326287481117394271387906110879526877592935969739714333073749382473472410273771522809840257766328878603338753704223254176899223987191714168893400673836756375031330561251310359277799637651161255063817667504088300036127992189649790042403768381874284192599580566629147015243785526112838595827015645964598245405897560257658990146142346994748203107223333029497665361000335705986360849573830758873101133336546808595316580575494473470301355792223730899530647900116630275500774311840999191912635811294378418163560613396550282375528558939008886103712125997105397978314831786645335283927962226564578375508015972628169177648053001571079553409799992064926562871160101684608967273092644246785836854083215732890139621526628002117728378855790890284435293358937514952798924545274887530790599782832438901009045972084322263587103789013985170888409398868733533919936198395331947079270336476417351684565666173366758341927521073768667193620951268553482377672984131725022318199331689803555211845423157389542815912539126767755174626695152007997518906795357179446322389445109907329181377832878951922278179881043361703631477322697630848074637229818790788636417983345268751152017039930305018931500972768382842074303967346745585500934281686756889910330945967111873482062209296675952190040574620985186942401167590510201306310639488845162446074814725970743691342221260846370675973039176497735861156354031640862007685223458157249657293321860068795090780307324804346056624099523537507473237728792583409392727015534211127053638717905087693221848409830216168867399462123400031636580248905532527834782499249251076764120268980562838626586270859064284935111218035233129719711989685296871137594134650341719625651344849747984461046551017285501455827409261958472562690316737581230894778259170467979612145916395853363319026362294532892298524473714219313737413444819980296071840158851447980098390341533290194374525889416685578987461121565244152332033518660446842225441304977410938128566966673704149901304785048615534495984486896852296479885911967287972823120102975547797200585616956082071425300719436774999864179257550789616916212967851526538995486782898472834534228874938049082136154198353355071148455401414020791074352273159266133563617259412212262946249332398079428398145752319649910331741582706694325177446277421387504664466112986883987486922764351839733618563321993562337872190156942133157944456060174841656857077910689652156214549288926868237540595302946549641209068788254657396217266484368873266933492368772084441977703950182964650871943045642925585235708767649078857467316572908406830939520206796317967765399586925588155142707905357740117762587541932963963547851602990980762377510486873080942907431039833846755177606306423016578517636314547859218724351090471021655930976240062593677317659320843644608320425387588542051355245623080510288956717293015759650323761814774110044180142629479945082493493473221562721542439053368384066344069763859153712027577799188893575481809010856515389369487578607314515445511159064151870791844006490313263491258282391486225756234667747051019452175721770649129470127645208700811765260161240400364537240144782502293995771347287187688287875625096198198828655222573329633345968743722519187219416912961945241934381947774055617234289258877109886934369366491824819267999991101904168994985559770895763404548642112602502556546859161317472520219806432457381325910589778403906246207993801439546987784725014759737637749395252492478495179376159682575560941701604169719842276189883875715484451699344856922539013536898710199894186849340736041497100846424496984939423840514337022393917407496604938150645702495598013954036983264648374060704520334793649881659019481425441605287138523670673893370614422700770782369254928274852926288735418690922755690739597162039495006905712965048811581545263443136128349782889586542908110484149146171767687168064839513768923650542328566208384014991943325044694320739407348354878327743499004151635221725269381855016588176025899117875735630164896648920559911834471292900714232379110418475054366932561709119149688086988538278976052919155953586466330192586229916795799586120938951577335230866156034734903326084847931818323642805209514174794502492849393066977530963328987582189619288838971585647957704657358041940582656527866441903286449324532598262769913720951934516503960846316866312934067924459934692189046040179694655630285018691129865389052321058077197732596333561934739928359589580157546498087207567424353312896181176187577827284748037034587339904964456885324571833596922667727011464149633128249650431169319802955674372796920366978284409958919128156443482031071630284705245000540213318245626668297433815341617758460839323522037498166396172674848148677876717986279163569652600586131526511987996783734887920461524345338409770870640564135164548499144981488718729403493891208851245487946163198665884217339342183571663387342536421788688296220460159050446223256837342569587240615014727393856269208576960670941232960093871350099040896127871737508513708252863787048664806873772342318825237326450279176424579424684352286796097328471924070903377652818370217422845390638881608416336404031081593601356845767662685834357724910581628007217932104485623649190767550200923057334276343231848771291803689045014977950393064602817731093065698403387027901473905524209169797642778142496039363744400183681966796319831861292043625364946982792159516348173169017875244167520106099049910551469586508155243776302929883369076431002800280398853222093121737653692445947002858231754566386769905966772501262623499
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk35 : walk qs 1752 data35 = true := by decide +kernel
-
-lemma rng35 : Rng 1752 1802 := Rng.of walk35 rfl qs_practical
-
-def data36 : List Entry := [
-⟨104,⟨149891190471857,3,[2,593],[⟨15797975387,2,[2,109],[⟨72467777,3,[2],[⟨1132309,6,[2,3,71,443],[]⟩]⟩]⟩]⟩⟩,
-⟨72,⟨155802572677777,5,[2,3],[⟨3245886930787,2,[2,3,367],[⟨1474063093,2,[2,3,19,71,127,239],[]⟩]⟩]⟩⟩,
-⟨66,⟨157218540194497,5,[2,3,11,29,7727],[⟨332201,3,[2,5,11,151],[]⟩]⟩⟩,
-⟨2,⟨169271783181617,3,[2,499,25849],[⟨820201,11,[2,3,5,1367],[]⟩]⟩⟩,
-⟨30,⟨164443717530721,21,[2,3,5,113,211],[⟨4789541,2,[2,5,7,34211],[]⟩]⟩⟩,
-⟨80,⟨155802586763921,3,[2,5],[⟨1947532334549,2,[2,293,32749,50741],[]⟩]⟩⟩,
-⟨968,⟨49970583655457,3,[2],[⟨1561580739233,3,[2,3433],[⟨14214797,2,[2],[⟨3553699,2,[2,3,587,1009],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨164443718400337,5,[2,3,1597],[⟨715072177,5,[2,3,7,13,197,277],[]⟩]⟩⟩,
-⟨48,⟨162614554974097,10,[2,3,23,31,83,317,419,431],[]⟩⟩,
-⟨28,⟨166659037917857,3,[2,11],[⟨473463175903,5,[2,3,23],[⟨3430892579,2,[2],[⟨1715446289,3,[2],[⟨107215393,5,[2,3,73,15299],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨171156751472017,5,[2,3,211],[⟨1877707033,7,[2,3,181,313,1381],[]⟩]⟩⟩,
-⟨96,⟨155098240587937,5,[2,3],[⟨538535557597,2,[2,3,83],[⟨540698351,7,[2,5,2393,4519],[]⟩]⟩]⟩⟩,
-⟨20,⟨169271783341601,3,[2,5,3617],[⟨58498681,7,[2,3,5],[⟨487489,13,[2,3,2539],[]⟩]⟩]⟩⟩,
-⟨88,⟨157218581189297,3,[2,11,359,2953],[⟨842623,3,[2,3,11,17,751],[]⟩]⟩⟩,
-⟨198,⟨138899287922737,10,[2,3,11,31,1627],[⟨5215751,13,[2,5,31,673],[]⟩]⟩⟩,
-⟨200,⟨138899350969121,6,[2,5,7],[⟨124017277651,2,[2,3,5,7,23,29,41,617],[]⟩]⟩⟩,
-⟨42,⟨166659040414897,5,[2,3,2657],[⟨1306760761,28,[2,3,5,17],[⟨213523,2,[2,3,19,1873],[]⟩]⟩]⟩⟩,
-⟨78,⟨160439777938417,7,[2,3,19,83,17389],[⟨121889,3,[2,13,293],[]⟩]⟩⟩,
-⟨32,⟨169271784230177,3,[2,43,1607],[⟨76550893,2,[2,3,11,52721],[]⟩]⟩⟩,
-⟨100,⟨157218621219761,3,[2,5,181],[⟨10857639587,2,[2],[⟨5428819793,3,[2,11,4783,6449],[]⟩]⟩]⟩⟩,
-⟨72,⟨162614576539537,7,[2,3,11],[⟨307982152537,5,[2,3,17,89,1171,7243],[]⟩]⟩⟩,
-⟨256,⟨131916893440337,3,[2,2251],[⟨3662730271,3,[2,3,5,37,109,10091],[]⟩]⟩⟩,
-⟨16,⟨173822101339457,3,[2,8287,13219,24793],[]⟩⟩,
-⟨42,⟨169271786293297,5,[2,3,1049,55711,60343],[]⟩⟩,
-⟨280,⟨129138483336881,3,[2,5,47,80177],[⟨428369,3,[2,41,653],[]⟩]⟩⟩,
-⟨72,⟨164443743594577,5,[2,3],[⟨1141970441629,2,[2,3,1747],[⟨54472927,3,[2,3],[⟨9078821,2,[2,5,373,1217],[]⟩]⟩]⟩]⟩⟩,
-⟨294,⟨127614339317137,10,[2,3,7],[⟨379804581301,2,[2,3,5,29,71,109,5641],[]⟩]⟩⟩,
-⟨128,⟨155098424088737,3,[2,181],[⟨26778042833,3,[2,151],[⟨11083627,2,[2,3,17,29,1249],[]⟩]⟩]⟩⟩,
-⟨66,⟨166659056277937,5,[2,3,29,199],[⟨601639867,2,[2,3,73],[⟨152623,5,[2,3,61,139],[]⟩]⟩]⟩⟩,
-⟨144,⟨152999740347217,10,[2,3,7,23],[⟨860787089,3,[2,7,269,28571],[]⟩]⟩⟩,
-⟨256,⟨134741810274497,3,[2,23,83,2833],[⟨389287,3,[2,3,89],[]⟩]⟩⟩,
-⟨72,⟨166659064177057,5,[2,3,11,311],[⟨507463291,2,[2,3,5,2111,2671],[]⟩]⟩⟩,
-⟨200,⟨144484139567921,3,[2,5],[⟨1806051744599,7,[2,3671,14447,17027],[]⟩]⟩⟩,
-⟨208,⟨143486837121137,3,[2],[⟨8967927320071,3,[2,3,5,373],[⟨801423353,3,[2,29,941,3671],[]⟩]⟩]⟩⟩,
-⟨12,⟨179246068155697,17,[2,3,101,181],[⟨204271817,3,[2,7],[⟨3647711,7,[2,5,11,33161],[]⟩]⟩]⟩⟩,
-⟨30,⟨176131359369601,7,[2,3,5,10657],[⟨1721593,7,[2,3,23911],[]⟩]⟩⟩,
-⟨32,⟨176131359608177,3,[2,7,251,1063],[⟨842003,2,[2,7,137,439],[]⟩]⟩⟩,
-⟨40,⟨174973875277361,3,[2,5,1319],[⟨1658205793,5,[2,3,23,167,1499],[]⟩]⟩⟩,
-⟨56,⟨172295272359137,3,[2],[⟨5384227261223,5,[2,31,107],[⟨811610983,3,[2,3,7,13,23,43,167],[]⟩]⟩]⟩⟩,
-⟨4,⟨182799296268497,3,[2],[⟨11424956016781,6,[2,3,5,211,311],[⟨322417,5,[2,3,2239],[]⟩]⟩]⟩⟩,
-⟨60,⟨172295275484641,31,[2,3,5,7,11,401],[⟨11625109,13,[2,3,11,88069],[]⟩]⟩⟩,
-⟨8,⟨182799296272337,3,[2,31],[⟨368546968291,2,[2,3,5,23,2351],[⟨227191,3,[2,3,5,7573],[]⟩]⟩]⟩⟩,
-⟨160,⟨154747512953441,3,[2,5,11],[⟨87924723269,2,[2],[⟨21981180817,15,[2,3,7,37,71,2767],[]⟩]⟩]⟩⟩,
-⟨96,⟨166659122237857,10,[2,3,29],[⟨59863190459,2,[2,61,5857,83777],[]⟩]⟩⟩,
-⟨60,⟨173822114233921,7,[2,3,5,6091],[⟨29726597,2,[2],[⟨7431649,17,[2,3,7,11059],[]⟩]⟩]⟩⟩,
-⟨112,⟨164443874072657,3,[2],[⟨10277742129541,6,[2,3,5,139,1543],[⟨798667,2,[2,3,11,12101],[]⟩]⟩]⟩⟩,
-⟨112,⟨164811551328257,3,[2,7,11489],[⟨1000639,3,[2,3,23,2417],[]⟩]⟩⟩,
-⟨80,⟨171156792430721,3,[2,5,29,71],[⟨129884647,3,[2,3,19,607,1877],[]⟩]⟩⟩,
-⟨40,⟨179246070694961,3,[2,5,23,6529],[⟨14920561,13,[2,3,5,17,23,53],[]⟩]⟩⟩,
-⟨64,⟨174973889494577,3,[2,113,163],[⟨593727569,3,[2,7,257,20627],[]⟩]⟩⟩]
+theorem ok17 : chkAll 100 1702 W17 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk36 : walk qs 1802 data36 = true := by decide +kernel
-
-lemma rng36 : Rng 1802 1852 := Rng.of walk36 rfl qs_practical
-
-def data37 : List Entry := [
-⟨396,⟨119626133447857,5,[2,3,7,31,12583],[⟨912727,3,[2,3,50707],[]⟩]⟩⟩,
-⟨8,⟨186809002864577,3,[2],[⟨1096631,7,[2,5],[⟨109663,11,[2,3,7,373],[]⟩]⟩,⟨2661689,3,[2],[⟨332711,7,[2,5,7,97],[]⟩]⟩]⟩⟩,
-⟨48,⟨179246073443377,5,[2,3,113,38321],[⟨862369,22,[2,3,13,691],[]⟩]⟩⟩,
-⟨66,⟨176131377534337,5,[2,3,7,37],[⟨252992533,5,[2,3,13,37,53,827],[]⟩]⟩⟩,
-⟨2,⟨189246272135777,3,[2,23],[⟨257128087141,2,[2,3,5,149],[⟨9587177,3,[2],[⟨1198397,2,[2,29,10331],[]⟩]⟩]⟩]⟩⟩,
-⟨90,⟨172295328134641,7,[2,3,5,941,3833],[⟨199037,2,[2,17,2927],[]⟩]⟩⟩,
-⟨84,⟨173822151061057,10,[2,3,173],[⟨5233084991,7,[2,5,7,193,509,761],[]⟩]⟩⟩,
-⟨80,⟨174973913677361,6,[2,5,7,19],[⟨16444916699,2,[2,7,1987],[⟨591161,3,[2,5,14779],[]⟩]⟩]⟩⟩,
-⟨96,⟨172295347459297,5,[2,3,67339],[⟨26652359,13,[2,37],[⟨360167,5,[2,101,1783],[]⟩]⟩]⟩⟩,
-⟨84,⟨174973922504497,5,[2,3,89],[⟨13652771731,2,[2,3,5,13,61],[⟨573887,5,[2,17,16879],[]⟩]⟩]⟩⟩,
-⟨820,⟨71473344213281,3,[2,5,29],[⟨15403737977,6,[2,11,71,107,23041],[]⟩]⟩⟩,
-⟨54,⟨181609079993137,5,[2,3,37,1249],[⟨9096821,2,[2,5,19,37,647],[]⟩]⟩⟩,
-⟨36,⟨185599236236977,7,[2,3,29],[⟨44444261551,3,[2,3,5,13,563,40483],[]⟩]⟩⟩,
-⟨196,⟨155804021592977,3,[2,479],[⟨20329334759,13,[2],[⟨10164667379,2,[2,151,557,60427],[]⟩]⟩]⟩⟩,
-⟨30,⟨187618794964801,17,[2,3,5,19],[⟨2057223629,2,[2,5557,92551],[]⟩]⟩⟩,
-⟨56,⟨182799306102737,3,[2,43,947],[⟨6524807,5,[2],[⟨3262403,2,[2,11,13,17,61],[]⟩]⟩]⟩⟩,
-⟨128,⟨169272051617057,3,[2],[⟨5289751613033,3,[2],[⟨661218951629,2,[2,53],[⟨3118957319,7,[2,47],[⟨33180397,2,[2,3,17],[⟨162649,26,[2,3,251],[]⟩]⟩]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨194192279513777,3,[2],[⟨12137017469611,2,[2,3,5,11,613],[⟨59998109,2,[2,2273,6599],[]⟩]⟩]⟩⟩,
-⟨20,⟨191295482343521,3,[2,5,29,139,181],[⟨1638677,2,[2,13,31513],[]⟩]⟩⟩,
-⟨32,⟨189246273184337,3,[2,47779],[⟨247554199,12,[2,3,23,37,5387],[]⟩]⟩⟩,
-⟨16,⟨192946795965377,3,[2],[⟨3014793686959,3,[2,3,283],[⟨1775496871,7,[2,3,5,7,29,13883],[]⟩]⟩]⟩⟩,
-⟨18,⟨192946796004817,10,[2,3,7,89,1409,24229],[]⟩⟩,
-⟨20,⟨192946796059841,6,[2,5,3917],[⟨153933811,3,[2,3,5,17],[⟨301831,3,[2,3,5,10061],[]⟩]⟩]⟩⟩,
-⟨78,⟨181609108505137,5,[2,3,13],[⟨32337804221,2,[2,5],[⟨1616890211,2,[2,5,13,1489,8353],[]⟩]⟩]⟩⟩,
-⟨18,⟨194192279618497,5,[2,3,73,191],[⟨72539491,2,[2,3,5],[⟨2417983,3,[2,3,7,57571],[]⟩]⟩]⟩⟩,
-⟨56,⟨186809012694977,3,[2,7,67],[⟨6223647811,3,[2,3,5,17],[⟨12203231,23,[2,5,13,93871],[]⟩]⟩]⟩⟩,
-⟨16,⟨195443783240177,3,[2,127,397],[⟨242274469,6,[2,3,29,743,937],[]⟩]⟩⟩,
-⟨216,⟨157220698002097,5,[2,3,131],[⟨25003291667,2,[2],[⟨12501645833,5,[2,13,863],[⟨139291,2,[2,3,5,4643],[]⟩]⟩]⟩]⟩⟩,
-⟨260,⟨149895643246001,3,[2,5,81649],[⟨917927,5,[2],[⟨458963,2,[2,7,32783],[]⟩]⟩]⟩⟩,
-⟨88,⟨182005225252577,3,[2,11],[⟨517060299013,2,[2,3,19,37,109],[⟨562313,3,[2,70289],[]⟩]⟩]⟩⟩,
-⟨30,⟨194192280323521,29,[2,3,5],[⟨202283625337,5,[2,3,13,23],[⟨28188911,7,[2,5,67,42073],[]⟩]⟩]⟩⟩,
-⟨4,⟨200084448104897,3,[2,73],[⟨147409,7,[2,3,37,83],[]⟩,⟨290527,3,[2,3,41,1181],[]⟩]⟩⟩,
-⟨6,⟨200084448105937,5,[2,3,59,41897],[⟨562103,5,[2,127,2213],[]⟩]⟩⟩,
-⟨36,⟨194192281193137,5,[2,3,29,71,1873],[⟨1049051,2,[2,5,20981],[]⟩]⟩⟩,
-⟨4,⟨201364301903777,3,[2,11],[⟨572057675863,3,[2,3,53,571,59443],[]⟩]⟩⟩,
-⟨12,⟨200084448125377,5,[2,3],[⟨347368833551,19,[2,5,953,2557,2851],[]⟩]⟩⟩,
-⟨48,⟨192946801208257,5,[2,3,193],[⟨192848063,5,[2,11,19],[⟨461359,3,[2,3,19,71],[]⟩]⟩]⟩⟩,
-⟨16,⟨200084448170177,3,[2,43,7901],[⟨9202013,2,[2,761,3023],[]⟩]⟩⟩,
-⟨40,⟨195443785734641,3,[2,5,18133],[⟨134729351,11,[2,5,7],[⟨384941,2,[2,5,19,1013],[]⟩]⟩]⟩⟩,
-⟨12,⟨201792281161057,5,[2,3,733],[⟨2867671117,2,[2,3,5849,13619],[]⟩]⟩⟩,
-⟨532,⟨111783884722577,3,[2,11],[⟨635135708651,2,[2,5,251],[⟨50608423,3,[2,3,17,29,1901],[]⟩]⟩]⟩⟩,
-⟨84,⟨187618843941937,10,[2,3,11,19,89,2539,82763],[]⟩⟩,
-⟨204,⟨164813125867777,10,[2,3,17,571],[⟨7369267,2,[2,3,157,7823],[]⟩]⟩⟩,
-⟨196,⟨166660513092257,3,[2,19],[⟨168601,14,[2,3,5,281],[]⟩,⟨1625807,7,[2,7,13,8933],[]⟩]⟩⟩,
-⟨64,⟨192946812677057,3,[2],[⟨3014793948079,7,[2,3,11,443],[⟨11456909,2,[2,47,149,409],[]⟩]⟩]⟩⟩,
-⟨96,⟨186809087795137,5,[2,3,10093],[⟨96399881,3,[2,5],[⟨2409997,5,[2,3,229,877],[]⟩]⟩]⟩⟩,
-⟨2,⟨206981424148817,3,[2],[⟨12936339009301,2,[2,3,5,7,53,61,79,89,271],[]⟩]⟩⟩,
-⟨88,⟨189246332105297,3,[2,47],[⟨146423,5,[2,179,409],[]⟩,⟨1718701,6,[2,3,5,17,337],[]⟩]⟩⟩,
-⟨176,⟨172296222037217,3,[2,7297],[⟨737872679,11,[2,53],[⟨6961063,3,[2,3,41,28297],[]⟩]⟩]⟩⟩,
-⟨104,⟨186809119846337,5,[2,13],[⟨224530192123,3,[2,3,29],[⟨1290403403,2,[2,53],[⟨12173617,5,[2,3,7,13,929],[]⟩]⟩]⟩]⟩⟩]
+def W18 : ℕ := 383938566816980040165912788343177925587220068827275675172455375135992739443277878507174268378276912033137549300292683634703122922877549593757776820024463875001754303874329579103017839420716573280798629261333055826689229626941928731725217617010686196530292557234059689487589732780950234654210744543304021894828184081451528002599102851455564833514765468199915041476003768276618964725180041680796506941710462389891918462981280379336031667603793573388183247314679549123402808137629699277584365302472202745354621860775632109084680734688839333736473374286810092392420588796346452351963891325719911060351139920900679449370957545972994335607770666986215850835531360851894326658479980012868362153095807752170830608303924059844293712932902442659511807300352499177867298715081653224569213727215478115867375965402270222482181350771973432395051627157549126187736346375014005833987766397964828358513528752712402023016627992740301591233780190682516579228093095426081153791533096304329642086443803362119973168585115689008006310702062498820558402156701233958222569736225146895407460969332381156711986948871484482329449510331952643058802421979569625266728546403239328707459207735227929749612203356094152374962755108701835247044215437642901592339209886620232792936353839891806257385510676340071919162671732429066850111271084417868716481900933749996790234273266416493299891075981961431114226727104823373081970812118789475520130384834855897354135260358839726347669873857546010232223118177798107462862949578180381922601618309868460198848694461973372137914174783723239436125134504076266608844081377755743079490433183711036654545831731371808334992346213602812414159901031951526395629280672665084717869489536175808860891087213748174022175040201714949340882751897507681718691531431978926836231595755161452331815065149600068331079075508873199119091667744986586688975471355950414510911840274447634515808140853396771561615935416730010885829848428808464950123654165760379339546634853355961799351158764499470968203360590326572218146711152628827461664817665533605660385949165463727005269193102653164370002553315988663345474396291404576572386525429674868247097676164610544903814394731647742002369477086799030623641598875421675117434981459637252159426070937848254923342411476510302506777207113518605181392630164704920793201087801107014578091197136470993786856974889680169571048036962177298522396339364793764292614530157707018584211085771370466094994536125890084862489851859690397903340939138366162456324987210365765304208303947713760688987114984023573612506484871037462178888388565672013743344936321435956310615705907105634024352298040665097340686403495762544948545059202680559261407621100628653981553737391823083339485328130762029764524913820658437722677284110503503009562726406991607248153262966153837569856270296426257214611024352991015183976914549689673955520155584988699756523858956009298501978405399802871859436779177461437088300669729171705596034780608903250561796492778437390740456447906932211932700680715271474407204343669527708420259633328082197537887215098080561974471913468901602478789348974128596122018375856429156596556624925595434931361218668491480312993314950968531228642175873173951581925564363534208604118478324687600948754860308806599060553790325155758855500849722902020606472941653571746228754681881905994248479315263808956112007030843192923409904669927545837185905814091339949530598139376449929583482593777106244968681478395616360395310113340611674567977620530168802636540063547124299715773703016747711714625657067454416826595743418617927603181218291775722688335044033182755193264312684262882886260472704368824120676090314934255465333881155953344844420046942475254530674619939248278913289374557171315946206400149232916155403541348786617171428986621382506768890105317244641794189477669266441276438711322144632462787025582322080033596731079723587396551624296529707655491566081105743094610057820843801360584926924526050792386662542608281184462742483861189759725570877435242654968393085720900548598970506124397435228291987621499429015942828812147125706170357782035686472333859759931938677928382828621883661256422693025899757179071204836330723698685781024221225392053817900149056735213348416162688218452343951973012463385128558065040868023627827500692643747742556557727815617663904986115490866146303639130157864203256699349239384665620284726310264374303893869609481151956244000138261417009567396086650818562077315961943950253612573833096481947045779981904087832176304197198360629768883154333554021100604734339836816555146773582807702750836922176258250771761188697997991290032068877925655774301499677886670728603712049615843587672615286955979834882635099961076134760965129705272456098998418943012488431314992077291960367932184976680014116513676637159968850878943147616618529731116470084186983059139001947805113673347307494631399769716218995705600393807499495161880684513447321467967416676039354883402947920900927396663246036972023061889856519640164708603335652886127146184178491294102923500386409303521469615431992118262855732493279408915428595803144841963810724036457085577550840956654999016856011622236633760143895451225438433642436995818325561991284923649023173833795643477761982967201402852858604386308214317280769907667439955661629667360147019533994403152737965201199043308642381499612931118810948509411211098193148013031930359407422718069994612227420338760293030311482641384365587516758598955920683583675804014188574096553008961940876292516414172018047927369017205734500711436778540641722200235014787945107559512774734894068643608580083193118276964176812434989763481922696365546067818292681979540821112833884331305928754494998165189982893527274946799228442194137518463223146814955430856832572618871299376038906885038610243575438338005086447949219289531317504589817359163787685763676944416698948675793801354825744027621742489228673986311249525881355550978949218680728062216343701894977665424745596904308158656821169509169130606691284970389013271486771679862905288043430709899938511941670820002963941765766096870608244409587578370638848629288240742703294837186506263853585950626712210232190962403394743384049044915567750729994430406129112446606043336603126662228769441011757627645288435127864694535111554504968395605670475589938358845444538785798738190757029046359846897857001090277789874720001113701596983063369587265448635142028504439174204582425496750312034105148268890345638367035196709656422018644686990158147590785392689525392163193251320894131779600321428766852718442855112952390242656298038909224827041101612091108868839433
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk37 : walk qs 1852 data37 = true := by decide +kernel
-
-lemma rng37 : Rng 1852 1902 := Rng.of walk37 rfl qs_practical
-
-def data38 : List Entry := [
-⟨84,⟨191295531970657,15,[2,3,8101],[⟨245977261,6,[2,3,5],[⟨4099621,6,[2,3,5,7,43,227],[]⟩]⟩]⟩⟩,
-⟨132,⟨182005468878817,5,[2,3,11,967],[⟨19803937,5,[2,3],[⟨206291,6,[2,5,7,421],[]⟩]⟩]⟩⟩,
-⟨4,⟨209172844170737,3,[2],[⟨13073302760671,3,[2,3,5,12583],[⟨11544061,2,[2,3,5,11,17491],[]⟩]⟩]⟩⟩,
-⟨48,⟨200084453413057,5,[2,3,67,4871],[⟨1064383,3,[2,3,11,16127],[]⟩]⟩⟩,
-⟨78,⟨194192316528577,5,[2,3,383,40829,64679],[]⟩⟩,
-⟨440,⟨129476545242641,3,[2,5],[⟨1618456815533,2,[2,29,31],[⟨450071417,3,[2,29,239,8117],[]⟩]⟩]⟩⟩,
-⟨12,⟨209172844191217,5,[2,3],[⟨4357767587317,5,[2,3,11,13,113,997,22541],[]⟩]⟩⟩,
-⟨56,⟨200084457939137,3,[2,80537],[⟨38818427,2,[2,1213,16001],[]⟩]⟩⟩,
-⟨500,⟨121409490409121,3,[2,5,63059],[⟨12033323,2,[2,7],[⟨122789,2,[2,30697],[]⟩]⟩]⟩⟩,
-⟨18,⟨209172844275457,5,[2,3,43,281],[⟨22540799,7,[2,7],[⟨1610057,3,[2,7,28751],[]⟩]⟩]⟩⟩,
-⟨84,⟨195443832961777,10,[2,3,7,19],[⟨30614635489,19,[2,3],[⟨318902453,2,[2,11,23,181,1741],[]⟩]⟩]⟩⟩,
-⟨28,⟨207855915964337,3,[2,709],[⟨18322982719,3,[2,3,67,3761,12119],[]⟩]⟩⟩,
-⟨204,⟨172296994416097,5,[2,3,11,137,13381,89003],[]⟩⟩,
-⟨32,⟨207855916398257,5,[2,7],[⟨1855856396413,5,[2,3],[⟨51551566567,5,[2,3,8641],[⟨994321,19,[2,3,5,1381],[]⟩]⟩]⟩]⟩⟩,
-⟨260,⟨162619119425681,3,[2,5,163],[⟨12470791367,5,[2,11,1669],[⟨339637,2,[2,3,11,31,83],[]⟩]⟩]⟩⟩,
-⟨66,⟨201364320878257,5,[2,3,29,5711],[⟨25329763,2,[2,3,17,23,59,61],[]⟩]⟩⟩,
-⟨66,⟨201792300115057,5,[2,3,7,23],[⟨26111840077,2,[2,3,7,367,10457],[]⟩]⟩⟩,
-⟨320,⟨153009796125521,3,[2,5,3911],[⟨489036679,3,[2,3,13,43],[⟨145807,3,[2,3,19,1279],[]⟩]⟩]⟩⟩,
-⟨78,⟨200084485119697,5,[2,3,373,631],[⟨5903543,5,[2],[⟨2951771,6,[2,5,59,5003],[]⟩]⟩]⟩⟩,
-⟨132,⟨189246575731537,10,[2,3,379],[⟨3467578711,7,[2,3,5],[⟨115585957,2,[2,3,59,54419],[]⟩]⟩]⟩⟩,
-⟨20,⟨213607841938241,3,[2,5,7583],[⟨88029079,3,[2,3,53],[⟨276821,2,[2,5,13841],[]⟩]⟩]⟩⟩,
-⟨112,⟨194192436865457,3,[2,42491],[⟨285637601,6,[2,5],[⟨357047,5,[2,167,1069],[]⟩]⟩]⟩⟩,
-⟨108,⟨195443919223537,7,[2,3],[⟨134089,11,[2,3,37,151],[]⟩,⟨30366013,5,[2,3,17],[⟨148853,2,[2,11,17,199],[]⟩]⟩]⟩⟩,
-⟨56,⟨206981433983297,3,[2,7],[⟨165673,5,[2,3,13,59],[]⟩,⟨2788699,2,[2,3,11,29,31,47],[]⟩]⟩⟩,
-⟨28,⟨213607842392897,3,[2,7,6553],[⟨10394437,2,[2,3,13,23,2897],[]⟩]⟩⟩,
-⟨120,⟨194192486873521,17,[2,3,5,359],[⟨2253858947,5,[2,17,29],[⟨2285861,2,[2,5,37,3089],[]⟩]⟩]⟩⟩,
-⟨2,⟨220392106580897,3,[2,79,83],[⟨1050366529,23,[2,3,47,479],[]⟩]⟩⟩,
-⟨6,⟨219934861701697,5,[2,3],[⟨381831357121,26,[2,3,5,1699],[⟨234103,3,[2,3,11,3547],[]⟩]⟩]⟩⟩,
-⟨8,⟨219934861704497,3,[2],[⟨13745928856531,3,[2,3,5,13,131],[⟨269053217,3,[2,31,59,4597],[]⟩]⟩]⟩⟩,
-⟨28,⟨215851603002977,3,[2],[⟨6745362593843,2,[2],[⟨423559,3,[2,3,23531],[]⟩,⟨7962719,7,[2,211,18869],[]⟩]⟩]⟩⟩,
-⟨60,⟨209172857130481,7,[2,3,5,103,373,1063,21341],[]⟩⟩,
-⟨42,⟨213607844889937,19,[2,3,7],[⟨90819661943,5,[2,23],[⟨1974340477,5,[2,3,127],[⟨431833,5,[2,3,19,947],[]⟩]⟩]⟩]⟩⟩,
-⟨64,⟨209172860947697,3,[2],[⟨13073303809231,6,[2,3,5,7,1471],[⟨42320753,3,[2,17,19,431],[]⟩]⟩]⟩⟩,
-⟨6,⟨222689034628657,10,[2,3],[⟨4639354888097,3,[2,2309],[⟨62789017,10,[2,3],[⟨2616209,3,[2,7,47,71],[]⟩]⟩]⟩]⟩⟩,
-⟨198,⟨182006702236657,5,[2,3,11],[⟨38301073703,7,[2,23,181],[⟨4600177,5,[2,3,7,13691],[]⟩]⟩]⟩⟩,
-⟨40,⟨215851604948321,14,[2,5,11,43],[⟨2852161799,7,[2,37,109],[⟨353603,2,[2,23,7687],[]⟩]⟩]⟩⟩,
-⟨42,⟨215851605500017,5,[2,3,757],[⟨660048209,3,[2,89,379,1223],[]⟩]⟩⟩,
-⟨54,⟨213607850281297,7,[2,3,1249],[⟨3562981223,5,[2,5449],[⟨326939,2,[2],[⟨163469,2,[2,40867],[]⟩]⟩]⟩]⟩⟩,
-⟨208,⟨181610943263777,3,[2,13,6029],[⟨72410809,17,[2,3,23,233,563],[]⟩]⟩⟩,
-⟨4,⟨225934839014897,5,[2,11,8807],[⟨145761403,2,[2,3],[⟨24293567,7,[2,11,23,41,1171],[]⟩]⟩]⟩⟩,
-⟨80,⟨209172885130481,3,[2,5],[⟨542021,2,[2,5,41,661],[]⟩,⟨4823911,3,[2,3,5,7,13,19,31],[]⟩]⟩⟩,
-⟨368,⟨153017650025297,3,[2,7,263],[⟨5194787141,2,[2,5,229,419,2707],[]⟩]⟩⟩,
-⟨24,⟨222689034959137,7,[2,3,70199],[⟨33044309,2,[2,11],[⟨751007,5,[2,31,12113],[]⟩]⟩]⟩⟩,
-⟨8,⟨226868693994017,3,[2,3727,28211,67429],[]⟩⟩,
-⟨28,⟨222689035242017,3,[2,7,96737],[⟨10276807,3,[2,3,17,53,1901],[]⟩]⟩⟩,
-⟨40,⟨220392109140881,6,[2,5,103,271],[⟨98695997,2,[2,7],[⟨503551,6,[2,3,5,373],[]⟩]⟩]⟩⟩,
-⟨42,⟨220392109692577,10,[2,3,1123],[⟨681433999,3,[2,3,7],[⟨16224619,3,[2,3],[⟨2704103,5,[2,131,10321],[]⟩]⟩]⟩]⟩⟩,
-⟨640,⟨112698475746401,6,[2,5,43,83,467,84521],[]⟩⟩,
-⟨78,⟨213161234216737,5,[2,3,13,29,467],[⟨12611849,3,[2,839,1879],[]⟩]⟩⟩,
-⟨140,⟨200084832264641,3,[2,5],[⟨625265100827,2,[2],[⟨127747,2,[2,3,47,151],[]⟩,⟨2447279,7,[2,547,2237],[]⟩]⟩]⟩⟩]
+theorem ok18 : chkAll 100 1802 W18 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk38 : walk qs 1902 data38 = true := by decide +kernel
-
-lemma rng38 : Rng 1902 1952 := Rng.of walk38 rfl qs_practical
-
-def data39 : List Entry := [
-⟨40,⟨222689037187361,6,[2,5,19],[⟨73252972759,6,[2,3,7,43,101],[⟨401593,5,[2,3,29,577],[]⟩]⟩]⟩⟩,
-⟨16,⟨228745085776577,3,[2,107],[⟨33403195937,5,[2,11,19,41,61,1997],[]⟩]⟩⟩,
-⟨180,⟨192947845659841,7,[2,3,5,54563],[⟨136429,2,[2,3,11369],[]⟩]⟩⟩,
-⟨88,⟨213161257171217,3,[2,2459,6547],[⟨827537,3,[2,51721],[]⟩]⟩⟩,
-⟨30,⟨226868694799921,7,[2,3,5,4493],[⟨210390881,6,[2,5,7,37,5077],[]⟩]⟩⟩,
-⟨24,⟨228745086042817,5,[2,3,7,97,733,88657],[]⟩⟩,
-⟨176,⟨195444742687217,3,[2,11],[⟨1110481492541,2,[2,5,7,29],[⟨273517609,23,[2,3,7,13,17891],[]⟩]⟩]⟩⟩,
-⟨36,⟨226868695669537,7,[2,3],[⟨2363215579891,2,[2,3,5,11,17,29],[⟨14525881,7,[2,3,5,19,23,277],[]⟩]⟩]⟩⟩,
-⟨96,⟨213607926712897,5,[2,3,433],[⟨2569379411,10,[2,5,13,29,79,8627],[]⟩]⟩⟩,
-⟨4,⟨235404242866577,5,[2,7,1627],[⟨1291839949,6,[2,3,7],[⟨1708783,3,[2,3,31,9187],[]⟩]⟩]⟩⟩,
-⟨90,⟨215851667998321,7,[2,3,5,271,307],[⟨1201141,6,[2,3,5,6673],[]⟩]⟩⟩,
-⟨128,⟨207856183785137,3,[2,6203],[⟨2094311057,3,[2,17],[⟨7699673,3,[2],[⟨962459,2,[2,7,23,61],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨233009509253201,3,[2,5,23],[⟨25327120571,2,[2,5,59,101,643,661],[]⟩]⟩⟩,
-⟨6,⟨236849914626337,5,[2,3,11,31,1087],[⟨2218691,2,[2,5,127,1747],[]⟩]⟩⟩,
-⟨80,⟨219934902660401,3,[2,5],[⟨549837256651,3,[2,3,5,11,107],[⟨3114343,3,[2,3,7,11,107],[]⟩]⟩]⟩⟩,
-⟨224,⟨189248789766737,3,[2,7,29],[⟨58266253007,5,[2,13,18131],[⟨123601,17,[2,3,5,103],[]⟩]⟩]⟩⟩,
-⟨54,⟨226868702492977,5,[2,3],[⟨4726431301937,3,[2],[⟨295401956371,7,[2,3,5],[⟨9846731879,17,[2],[⟨4923365939,2,[2,5651],[⟨435619,2,[2,3,2689],[]⟩]⟩]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨226868703824417,3,[2,509,12503],[⟨1114019,2,[2,653,853],[]⟩]⟩⟩,
-⟨20,⟨235885396150721,3,[2,5],[⟨132887,5,[2,13,19,269],[]⟩,⟨5547133,2,[2,3],[⟨154087,5,[2,3,61,421],[]⟩]⟩]⟩⟩,
-⟨108,⟨215851738437217,5,[2,3,7,3821],[⟨9340427,2,[2],[⟨4670213,2,[2,31,37663],[]⟩]⟩]⟩⟩,
-⟨224,⟨191297999814497,3,[2,29],[⟨206140086007,6,[2,3,191],[⟨179877911,11,[2,5],[⟨17987791,15,[2,3,5,89,6737],[]⟩]⟩]⟩]⟩⟩,
-⟨28,⟨235404243480977,3,[2,1787,42293],[⟨194671,3,[2,3,5,7,103],[]⟩]⟩⟩,
-⟨126,⟨213161449249057,10,[2,3,7,11,43],[⟨95803243,7,[2,3],[⟨15967207,3,[2,3,98563],[]⟩]⟩]⟩⟩,
-⟨240,⟨189249589895761,7,[2,3,5,29],[⟨9063677677,5,[2,3,107],[⟨7058939,2,[2,947,3727],[]⟩]⟩]⟩⟩,
-⟨4,⟨242699289858737,3,[2],[⟨15168705616171,2,[2,3,5],[⟨18726797057,3,[2,11,79,84179],[]⟩]⟩]⟩⟩,
-⟨36,⟨235404244545937,5,[2,3],[⟨4904255094707,2,[2,11,79,27823],[⟨101419,2,[2,3,16903],[]⟩]⟩]⟩⟩,
-⟨48,⟨233009514401617,5,[2,3],[⟨1618121627789,2,[2,17],[⟨23795906291,2,[2,5,13],[⟨183045433,5,[2,3],[⟨7626893,3,[2,7,13,23,911],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨736,⟨107930760331697,3,[2,23],[⟨213799,3,[2,3,13,2741],[]⟩,⟨1371803,2,[2,271,2531],[]⟩]⟩⟩,
-⟨300,⟨179254168134961,14,[2,3,5,19],[⟨39310124591,11,[2,5,11,17],[⟨21021457,5,[2,3],[⟨437947,2,[2,3,47,1553],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨241716951572977,7,[2,3,11],[⟨50866361863,5,[2,3,29,157],[⟨1862009,3,[2],[⟨232751,14,[2,5,7,19],[]⟩]⟩]⟩]⟩⟩,
-⟨40,⟨236849917185041,3,[2,5],[⟨2960623964813,2,[2,977,3089],[⟨245251,3,[2,3,5,109],[]⟩]⟩]⟩⟩,
-⟨54,⟨233965207741297,5,[2,3,37,3083],[⟨42730187,2,[2],[⟨21365093,2,[2,7],[⟨763039,3,[2,3,42391],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨233009522053201,7,[2,3,5,1861],[⟨34779617,3,[2],[⟨1086863,5,[2,7,29,2677],[]⟩]⟩]⟩⟩,
-⟨88,⟨226868753959457,3,[2,7],[⟨1012806937319,11,[2,11,277,4547,36551],[]⟩]⟩⟩,
-⟨40,⟨238787825083121,3,[2,5,23,257,13331,37879],[]⟩⟩,
-⟨336,⟨174986618224177,13,[2,3,11],[⟨110471349889,11,[2,3,41,1283,1823],[]⟩]⟩⟩,
-⟨416,⟨160469689302497,3,[2,7,19,23,73,227,98927],[]⟩⟩,
-⟨60,⟨235404255826321,17,[2,3,5,7,349],[⟨401494501,10,[2,3,5,11,8111],[]⟩]⟩⟩,
-⟨32,⟨242699290907057,3,[2],[⟨137927,5,[2,68963],[]⟩,⟨109976333,2,[2,17,19,85121],[]⟩]⟩⟩,
-⟨64,⟨235404259643537,3,[2,1583],[⟨9294230087,5,[2],[⟨4647115043,2,[2,67],[⟨34679963,2,[2,181,95801],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨247655970259457,3,[2,11],[⟨43973006083,3,[2,3,83],[⟨88299209,3,[2,23,61,7867],[]⟩]⟩]⟩⟩,
-⟨56,⟨238302244670177,3,[2,137],[⟨54357263839,7,[2,3,19687,51131],[]⟩]⟩⟩,
-⟨208,⟨203944291440977,3,[2,61,223,1181,13007],[]⟩⟩,
-⟨72,⟨235404269740177,7,[2,3,103,127,151,257,9661],[]⟩⟩,
-⟨348,⟨176146024738417,11,[2,3,59,73,1181],[⟨721451,2,[2,5,47,307],[]⟩]⟩⟩,
-⟨140,⟨220392490740881,3,[2,5],[⟨368227,2,[2,3,2273],[]⟩,⟨7481543,5,[2,109,34319],[]⟩]⟩⟩,
-⟨6,⟨253195594719937,5,[2,3,11],[⟨119884277803,2,[2,3],[⟨19980712967,5,[2,541,3011,6133],[]⟩]⟩]⟩⟩,
-⟨90,⟨233009574703201,37,[2,3,5,29,47,719,33023],[]⟩⟩,
-⟨88,⟨233965259207777,3,[2,83,13627],[⟨6464323,5,[2,3],[⟨359129,6,[2,7,11,53],[]⟩]⟩]⟩⟩,
-⟨78,⟨236849951640097,5,[2,3,23,131,7639,35731],[]⟩⟩]
+def W19 : ℕ := 448841318508617806008685919903009901392539670116690143825311692236428285189649835044262105422775933013079699628962623241305470793878137212123252839408410410641104563892452103464102651484296129369265552098804708694612819908246810911534748126419459840341499220554997139150750103084706922884111756531918660823455652027291924231537359973941876879125326280235095084153953732698263335088730201217545553811293079865292114564732978893774293325919139831203382054295435652689829750364664956786521260413273245354954313717722967743731440402059964155161379823253956702173473964238608878178491654701290207556282953281597461398767584035673375085607161555566162698273866726095135778181551115252834013550117732060772112236947334586064100468703410705962245318379896676312059007508237811172979187211431060677794522822341292113955668273420495332898373383567790095168067765944283818343347740266506727144510812453630745695618826677504015735340507548225701833445086116954683682199632759330879918264957742533393506410902448682749663373635732680430427533763327978744552323379725297171490384766831667239449937312864746237132043930994788931050094572983176854969032632494694715055584950000737945752476422466081176595827868060241520037864940568863796034589262648448511964091408955411387942544114378188221778793695497638697229765822525616773498527577293716259065801837449804178504954501277509662826024865106797409213576409965295555174783010329776055544648537056600901540127073778371050339310792594379163092012620754798988348232311785989878890285688544706495946747778541001578921234031762928365550411740139903342748000894442295672661504518014846919720225893547897103557616180758017714187904337584288656445325863805850455995837551747624861705348824033711354292550948783133924944016295055947291992143772254567745420424138553789081452391012291675427657246794121804034379089449752091051872706728634276909367529371816723981384540734181389006108134812426449039399067223542889234037915529489234258323337996194098318618350272691728449651560892195059656467109773933529180908256447711588396272861992201691240377382460291184750980225886049968415231627824000500473044611325991092482430737364445791481518225331478471812205960854971214554245785000953467445186207848952026245718345185640193748483424461219251983486224060291437785466277502366959656852147704123339333200734971266761556996147522835554359863692176682298386519457936605575909401415275603830935084258120967850805215905011019457269486771990522256824397579899279872188998319805244402516343071039255669870168239079883193508905129718814459565189422358844575394154948573909888867633210026688099638618831280801603397774493470488012400162089752387830529929808027146191011698033167880681973769442348057254550509333209248391973552625068487294182777878836382086612644322968937375281305727140134612603199866099440344615861669896454831827636454543511972269380923985037414950158630772156753860866897694318722239886895837773422327161634051619904545446761413548843220027364809189207232325826206193972664949749471680431082537596622932926050860748095290348220808794081205085929586851514605084429516334222861997752987149744645076449901675194794203280147864920634822789066083120339683340072784439763480419388491862827520561992543861269532699306094532966832025296936397713572169247843064776538096624085426987585979671675261492619613588343354245738081785089110156041900348050012051471655309864641484843800958675299850615518491976364811569626779896966709253484418043485493302191006546828547483119094761841388291322617306618093745352192135279195282565392680665518318623192936032820790496018816594663073980927505488115424924698723585950468616787408693091696652832027889915675391933494168544841734099203482810470481290389162846924120649845725251315715288655804378868887599847439902391710087337853515766786803008380641393237847177727275167328324810076345800185487332787790053505864078195684780985398563932488961133410289415036800393725599241489846473778968648142878135178548410003525928059375071318090958525053022271944441147720680183023900366212974670237598067229476192550841797557852952978933210909433385708709840989101226196694329797556666368611559572248693841260446738259773255487767973991287037417402555955674828344319367636139805323469633560239693049329044331295186578311068553704518648605598550117694131106888862297691235070910705896814405836116505921764188805252539087232132170636450864208389800617374144122861376971034625963875785291939313242087633941076830877116593619551296489229836816934594420136036872460155691276904292246046570829172566704462590170877691445316227679215809183446762280785327130748031491443702538203366326500542365569045189274843529002931544771322099768145016199631120064729837985756410965010805891397003352296161690226774333188178097929873431016783325642703937870687611366198761681337478899157933570084817963176456967063344214258034330834894393965884832944347190309075609786939619286340295555389894964984665463379100047597894481657348559736546458987836841155080614050046714291151796730025950868920648638852095942169272647272016396675377844395225992813646949902511915907702942227150445161506726842622324006460030756395466235786741792909441734927296641671371257606995645076683510059428238540899006811982120629908776847256374844581986513723559398484342068033560490071279847818776841631155399958750082202322221770335117465094310283978625889381711421902213445319703223896780613685863475748085672609182829827358382656253363005338264870868099717232342977103081173318379738944410457151897806422699889876093749235947980129753258126301700403275158918009481874649491574008693713445719775137191617503140415729219849644578912800101037423348311609211926852174306422239182304009049557804382405172888089771428284835526424977905001442318258653097717549164503907495062293965402783521887375947370382358385558838682366918014449740384339651002427499350426033854920798919638753905012109800192260913456739906911959568560292723410922552834238804983427863150945641880551397565034498742550422643697612034564100932138648622397426304315603642720186054081606010916327378390551895783994336172444298985085787612791615291852081977595838409319312547965831737163015051304803049612932912014249422994260028017891524499759216709726681107837741961577286591690080457371096697978526034080714179791837629469242978988721005467959134468495041589924386135185245559710155100834420700757781950884967419140685508738085050800753222501530110718717402384744480512269522036885988533765150380539698388607879734830651858909186023609216999419380083748606549447045603885437382173832672617056964694507068991866406696858361016044575993315580644078996668077007776367237228705544
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk39 : walk qs 1952 data39 = true := by decide +kernel
-
-lemma rng39 : Rng 1952 2002 := Rng.of walk39 rfl qs_practical
-
-def data40 : List Entry := [
-⟨2,⟨256256096016017,3,[2,31],[⟨516645354871,3,[2,3,5,59,373],[⟨260849,6,[2,7,17,137],[]⟩]⟩]⟩⟩,
-⟨272,⟨194197753145777,3,[2,47,11383],[⟨22686611,2,[2,5,557,4073],[]⟩]⟩⟩,
-⟨336,⟨181621816996897,5,[2,3,137,563],[⟨2725369,7,[2,3],[⟨113557,5,[2,3,9463],[]⟩]⟩]⟩⟩,
-⟨308,⟨187627793333297,3,[2,761,25111],[⟨613661,2,[2,5,61,503],[]⟩]⟩⟩,
-⟨4,⟨257796709490657,3,[2,7],[⟨164411166767,7,[2,7,11,293],[⟨520529,3,[2,32533],[]⟩]⟩]⟩⟩,
-⟨24,⟨253195595050417,7,[2,3,31,743],[⟨229015249,23,[2,3,7,11,43,131],[]⟩]⟩⟩,
-⟨12,⟨256768864452817,5,[2,3,179],[⟨29884644373,5,[2,3,11,23,449,1993],[]⟩]⟩⟩,
-⟨88,⟨238302294805217,3,[2,103,719],[⟨100556959,3,[2,3,1019,16447],[]⟩]⟩⟩,
-⟨18,⟨256256096120977,5,[2,3,7],[⟨762666952741,6,[2,3,5,7,11,79],[⟨2089613,2,[2,7,37,2017],[]⟩]⟩]⟩⟩,
-⟨260,⟨200089017864641,3,[2,5],[⟨625278180827,2,[2,13,23,977],[⟨1070231,7,[2,5,7,15289],[]⟩]⟩]⟩⟩,
-⟨16,⟨257796709555937,3,[2,2879,5413],[⟨516949,2,[2,3,23,1873],[]⟩]⟩⟩,
-⟨18,⟨257796709595377,5,[2,3,7],[⟨313373,2,[2,157,499],[]⟩,⟨2448367,5,[2,3,389,1049],[]⟩]⟩⟩,
-⟨80,⟨242699330818481,3,[2,5],[⟨241567,5,[2,3,13,19,163],[]⟩,⟨12558593,3,[2,49057],[]⟩]⟩⟩,
-⟨16,⟨259344259246097,3,[2,1459],[⟨11109675259,3,[2,3,11],[⟨1700287,3,[2,3,7,40483],[]⟩]⟩]⟩⟩,
-⟨18,⟨259344259285537,7,[2,3,1637],[⟨550092181,6,[2,3,5,11,19,43867],[]⟩]⟩⟩,
-⟨6,⟨262982299460737,7,[2,3,23,59],[⟨504679247,5,[2,14029,17987],[]⟩]⟩⟩,
-⟨32,⟨256768865480657,3,[2,347],[⟨46247994503,5,[2,257,4073,22091],[]⟩]⟩⟩,
-⟨120,⟨235404450226321,11,[2,3,5,23893],[⟨41051851,3,[2,3,5,7,39097],[]⟩]⟩⟩,
-⟨12,⟨262982299480177,5,[2,3],[⟨152641,13,[2,3,5,53],[]⟩,⟨35893357,6,[2,3,19],[⟨157427,2,[2,78713],[]⟩]⟩]⟩⟩,
-⟨28,⟨259344259795217,3,[2],[⟨16209016237201,22,[2,3,5,23],[⟨587283197,2,[2,23,107,59659],[]⟩]⟩]⟩⟩,
-⟨24,⟨260898766206097,13,[2,3,59,113,5477],[⟨148853,2,[2,11,17,199],[]⟩]⟩⟩,
-⟨24,⟨261418484702257,10,[2,3,7],[⟨144763,2,[2,3,23,1049],[]⟩,⟨5374517,5,[2,7,17,1613],[]⟩]⟩⟩,
-⟨140,⟨233009893253201,3,[2,5,7],[⟨83217819019,2,[2,3,47,71,269,15451],[]⟩]⟩⟩,
-⟨28,⟨261418484985137,3,[2,101,347],[⟨466192693,6,[2,3,7,283,2179],[]⟩]⟩⟩,
-⟨2,⟨268776384148817,3,[2,6679],[⟨2515125619,2,[2,3,2111,66191],[]⟩]⟩⟩,
-⟨200,⟨220393706580881,6,[2,5,7,239],[⟨1646695357,2,[2,3],[⟨137224613,3,[2,7,17,19,15173],[]⟩]⟩]⟩⟩,
-⟨126,⟨238302486883057,5,[2,3,67],[⟨74099031991,3,[2,3,5,683],[⟨3616351,3,[2,3,5,24109],[]⟩]⟩]⟩⟩,
-⟨54,⟨256768872935137,5,[2,3],[⟨1143469,2,[2,3,23,1381],[]⟩,⟨2339089,19,[2,3,48731],[]⟩]⟩⟩,
-⟨56,⟨256768874266577,3,[2,7],[⟨2292579234523,5,[2,3,647],[⟨196855507,5,[2,3,59],[⟨185363,2,[2,92681],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨268776384169537,7,[2,3,367],[⟨141273287,7,[2,7,11,421,2179],[]⟩]⟩⟩,
-⟨12,⟨269307825201937,5,[2,3],[⟨69266415947,2,[2,7,13,23],[⟨16547161,13,[2,3,5,7,19699],[]⟩]⟩]⟩⟩,
-⟨16,⟨268776384214337,3,[2,5717],[⟨734586497,3,[2,7,283,2897],[]⟩]⟩⟩,
-⟨288,⟨203949299374417,10,[2,3,67,271],[⟨26001259,3,[2,3],[⟨4333543,5,[2,3],[⟨722257,5,[2,3,41,367],[]⟩]⟩]⟩]⟩⟩,
-⟨48,⟨261418489678897,10,[2,3,11,29921],[⟨1504297,13,[2,3,17,1229],[]⟩]⟩⟩,
-⟨160,⟨233965854598241,3,[2,5,113,619],[⟨20905637,2,[2,29],[⟨180221,2,[2,5,9011],[]⟩]⟩]⟩⟩,
-⟨84,⟨253195644505777,5,[2,3,7,677],[⟨1113084883,2,[2,3,7,13,32359],[]⟩]⟩⟩,
-⟨108,⟨247656106242817,5,[2,3,1303],[⟨247481879,7,[2,7,19,79,11777],[]⟩]⟩⟩,
-⟨56,⟨261418494204977,3,[2,43],[⟨379968741577,10,[2,3,37,673],[⟨211933,2,[2,3,7,29],[]⟩]⟩]⟩⟩,
-⟨156,⟨236850506865937,5,[2,3,359],[⟨4581602191,3,[2,3,5,11],[⟨171403,12,[2,3,7,11,53],[]⟩]⟩]⟩⟩,
-⟨24,⟨270906877975777,5,[2,3,7,2099],[⟨27437231,29,[2,5],[⟨2743723,3,[2,3],[⟨152429,2,[2,53,719],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨276831063574337,3,[2],[⟨4325485368349,6,[2,3],[⟨120152371343,5,[2,19,43,179,547,751],[]⟩]⟩]⟩⟩,
-⟨72,⟨259344286054417,10,[2,3,3359,13681,39191],[]⟩⟩,
-⟨30,⟨270906878454001,7,[2,3,5,109,409],[⟨1012789,2,[2,3,7,4019],[]⟩]⟩⟩,
-⟨640,⟨141673095311201,3,[2,5,61,23447],[⟨123817,13,[2,3,7,11,67],[]⟩]⟩⟩,
-⟨42,⟨268776387260497,10,[2,3],[⟨207389187701,2,[2,5,29,5521,12953],[]⟩]⟩⟩,
-⟨2,⟨280103101710977,3,[2,19,593],[⟨194222551,6,[2,3,5],[⟨1294817,3,[2,43,941],[]⟩]⟩]⟩⟩,
-⟨176,⟨235886355503297,3,[2,193,367],[⟨52035469,6,[2,3,37,163,719],[]⟩]⟩⟩,
-⟨78,⟨260898802889377,5,[2,3],[⟨634853,2,[2,43,3691],[]⟩,⟨4280827,2,[2,3,11,37,1753],[]⟩]⟩⟩,
-⟨8,⟨280103101715057,3,[2],[⟨17506443857191,3,[2,3,5,43,59],[⟨230015029,6,[2,3,461,41579],[]⟩]⟩]⟩⟩,
-⟨224,⟨225937356645617,3,[2,7,11,113],[⟨1622926651,14,[2,3,5,127,85193],[]⟩]⟩⟩]
+theorem ok19 : chkAll 100 1902 W19 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk40 : walk qs 2002 data40 = true := by decide +kernel
-
-lemma rng40 : Rng 2002 2052 := Rng.of walk40 rfl qs_practical
-
-def data41 : List Entry := [
-⟨54,⟨268776392651857,5,[2,3,31,2003],[⟨3339977,3,[2,131,3187],[]⟩]⟩⟩,
-⟨54,⟨269307833684257,10,[2,3,14951],[⟨6949343,5,[2,163,21317],[]⟩]⟩⟩,
-⟨56,⟨269307835015697,3,[2,173],[⟨97293292997,2,[2],[⟨119827,3,[2,3,7,317],[]⟩,⟨202987,2,[2,3,7,179],[]⟩]⟩]⟩⟩,
-⟨30,⟨276831064384081,31,[2,3,5],[⟨1153462768267,2,[2,3,23],[⟨8358425857,5,[2,3,11,47,2339],[]⟩]⟩]⟩⟩,
-⟨108,⟨256769000480977,10,[2,3],[⟨5349354176687,5,[2,13],[⟨15826491647,5,[2,7,2729],[⟨414241,19,[2,3,5,863],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨285620849903057,3,[2,23,229,12203],[⟨277741,2,[2,3,5,1543],[]⟩]⟩⟩,
-⟨66,⟨268776403123537,5,[2,3,7,11,373],[⟨7220821,2,[2,3,5,151,797],[]⟩]⟩⟩,
-⟨96,⟨261418569305137,5,[2,3,20357],[⟨267535501,2,[2,3,5,59,3023],[]⟩]⟩⟩,
-⟨20,⟨282300517003601,6,[2,5,37,47,5399,75169],[]⟩⟩,
-⟨64,⟨270906894421217,3,[2,61,191,503],[⟨1444571,6,[2,5,19,7603],[]⟩]⟩⟩,
-⟨72,⟨269307852055057,5,[2,3,23],[⟨9034750807,3,[2,3,89],[⟨16919009,3,[2],[⟨528719,7,[2],[⟨264359,7,[2,131,1009],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨104,⟨261418601356337,3,[2,10627],[⟨1537467073,11,[2,3,31,97,2663],[]⟩]⟩⟩,
-⟨16,⟨285620849968577,3,[2,347],[⟨12861169397,2,[2,11119],[⟨289171,2,[2,3,5,7,17],[]⟩]⟩]⟩⟩,
-⟨18,⟨285620850008017,5,[2,3],[⟨5950434375167,5,[2],[⟨2975217187583,5,[2,79],[⟨18830488529,3,[2,41,733,39161],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨285620850063041,6,[2,5,29],[⟨30778108843,2,[2,3,13,29,317,42923],[]⟩]⟩⟩,
-⟨6,⟨290093418273937,7,[2,3,2017,5737],[⟨522283,2,[2,3,61,1427],[]⟩]⟩⟩,
-⟨204,⟨238789554414577,7,[2,3,11,17],[⟨2418464941,10,[2,3,5],[⟨40307749,2,[2,3,13,17,15199],[]⟩]⟩]⟩⟩,
-⟨608,⟨155234807126177,3,[2,43],[⟨61014599,7,[2,17],[⟨1794547,2,[2,3,13,7669],[]⟩]⟩]⟩⟩,
-⟨88,⟨269307885150737,3,[2,197],[⟨85440318893,2,[2,167,1861,68729],[]⟩]⟩⟩,
-⟨288,⟨220398986288017,5,[2,3],[⟨1530548515889,3,[2,7,1033],[⟨13229053,2,[2,3,107,10303],[]⟩]⟩]⟩⟩,
-⟨32,⟨285620850951617,3,[2],[⟨359869,7,[2,3,29989],[]⟩,⟨12401251,3,[2,3,5,3307],[]⟩]⟩⟩,
-⟨72,⟨275205863544097,5,[2,3,83,6143],[⟨5622479,7,[2,17],[⟨165367,3,[2,3,9187],[]⟩]⟩]⟩⟩,
-⟨20,⟨290093418432641,3,[2,5,67,167,2879,14071],[]⟩⟩,
-⟨272,⟨225940312646897,3,[2,17,1709],[⟨486052027,2,[2,3,61,433,3067],[]⟩]⟩⟩,
-⟨132,⟨260899069470097,17,[2,3],[⟨1695961,26,[2,3,5,7,673],[]⟩,⟨3204907,14,[2,3,29,113,163],[]⟩]⟩⟩,
-⟨24,⟨290656160278657,5,[2,3,719],[⟨1052735861,2,[2,5,11,1471,3253],[]⟩]⟩⟩,
-⟨64,⟨280103118488177,3,[2,17599],[⟨994740889,19,[2,3,53,151,5179],[]⟩]⟩⟩,
-⟨78,⟨276831100589137,5,[2,3,19],[⟨303542873453,2,[2,7,13,19],[⟨43889947,3,[2,3,257,28463],[]⟩]⟩]⟩⟩,
-⟨80,⟨276831104534081,3,[2,5],[⟨865097201669,2,[2,7,41],[⟨15378959,7,[2,7,727,1511],[]⟩]⟩]⟩⟩,
-⟨28,⟨291784099707377,3,[2,37],[⟨492878546803,2,[2,3],[⟨27382141489,7,[2,3,13],[⟨43881637,2,[2,3,97,37699],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨299195929993217,3,[2,77417],[⟨471769,57,[2,3,11,1787],[]⟩]⟩⟩,
-⟨8,⟨298620829865297,3,[2,19,79,137,7559,12007],[]⟩⟩,
-⟨56,⟨285620859737537,3,[2],[⟨1986053,2,[2,521,953],[]⟩,⟨2247083,2,[2],[⟨1123541,3,[2,5,11,5107],[]⟩]⟩]⟩⟩,
-⟨36,⟨291784100772337,7,[2,3],[⟨128677,2,[2,3,10723],[]⟩,⟨47241041,6,[2,5,7,11,7669],[]⟩]⟩⟩,
-⟨42,⟨290656163058577,5,[2,3,7],[⟨865048104341,2,[2,5,7],[⟨6178915031,7,[2,5,17,227],[⟨160117,2,[2,3,11,1213],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨280651289477201,6,[2,5,19],[⟨36927801247,3,[2,3,7,229,997,3851],[]⟩]⟩⟩,
-⟨168,⟨257797506084577,10,[2,3,37,599,5801,20887],[]⟩⟩,
-⟨66,⟨285620868877777,7,[2,3,29],[⟨205187405803,2,[2,3,71],[⟨481660577,3,[2,139],[⟨108287,5,[2,29,1867],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨304409289234257,3,[2,197],[⟨96576551153,3,[2,10111],[⟨596977,5,[2,3,12437],[]⟩]⟩]⟩⟩,
-⟨42,⟨293482162316737,29,[2,3,47],[⟨10840800913,7,[2,3,79,1409,2029],[]⟩]⟩⟩,
-⟨24,⟨299195930324737,7,[2,3,5381],[⟨8044313,3,[2,229,4391],[]⟩]⟩⟩,
-⟨28,⟨298620830475857,3,[2,7,11551],[⟨230824813,5,[2,3],[⟨19235401,7,[2,3,5,32059],[]⟩]⟩]⟩⟩,
-⟨88,⟨282300576813137,3,[2,7,499,1361],[⟨3711377,3,[2],[⟨231961,29,[2,3,5,1933],[]⟩]⟩]⟩⟩,
-⟨30,⟨299195930802961,7,[2,3,5],[⟨138516634631,7,[2,5,11,59,811,26317],[]⟩]⟩⟩,
-⟨32,⟨299195931041537,3,[2,19,127],[⟨484348987,2,[2,3,11],[⟨2446207,3,[2,3,7,58243],[]⟩]⟩]⟩⟩,
-⟨120,⟨275206044030241,37,[2,3,5,827],[⟨693284069,2,[2],[⟨173321017,5,[2,3,11],[⟨656519,13,[2,31,10589],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨293482169039537,3,[2],[⟨18342635564971,2,[2,3,5,53,941],[⟨4086521,7,[2,5,19,283],[]⟩]⟩]⟩⟩,
-⟨208,⟨253197466492337,3,[2],[⟨15824841655771,3,[2,3,5,7,43],[⟨4528357,2,[2,3,7,31,37,47],[]⟩]⟩]⟩⟩,
-⟨40,⟨299195932552961,3,[2,5,241,379,409,6257],[]⟩⟩,
-⟨108,⟨280651384566097,5,[2,3,61,233,487],[⟨844717,2,[2,3,70393],[]⟩]⟩⟩]
+def W20 : ℕ := 319237954037450042345407368405437064099375091879869539433298241090617069693293886854065496999640770785209700989794581832143556847899183605944428807668474431374970936212605843639481544615212746569589531233559412706483869351533492285619049485394977673878108333438651160333554572916778760792019393021325599945061024786101214452832461082464464694392441764067263556443521383881442417291655883020447981416855928126573127715942735847528900605188475011280089754480838483352359407100122841251056639731648086473911306257969145263156674493395387329149557258705359925372850011088615556708553294610739887988731527540688531207421640726535866691383254086246740370973315398951096180512984089593897831727695492624598028145490980833019723138728719429557648805833649231595115291464684349011090359767755734602480647706784694779987214002931676263068124262690203910578036344398460078452510110901147793805291384849421089055000413928697156535729533320207759771284521592028727060230365478035660270957578951862347683064041730042278989705148178287368720469752292387934446942521870541020646811078900453628351083683850978172687392055857986243459868166467913454322459588879451848880528692802639049329992580532996625435242592894280922114842183624124169567119083713427795342095473913008689707627974273799239876942598430433482237069193628883325819397518026388678531314649639539491588884567202764133791995478461528530786441762265831254515568084775905899502810464951972690776619238253549190795503036702817693855151102265396684144884866615504124377783940406947655372206505748428879136594146971462478897570095494164137612052911502397499222637783940956896532536166372725891723130480422105064991316755522457936429795135583230476422233508185020624332060423875563300382651555751338125671021170563728701993003317459474806154120889882465541503084366230803423236460432810761128522905032647178913686023327825432681783396400556443677433458138941728744654572709681072644157394487357263891801604568512230830921402825350153090131011126928882281184409378863292438187138888022041713715482102299593079314043655771168871129940789035170611899292768611223597061322610232993446143297269077223734552386869654413567033950292723947083594330750409219775901024581688752331518724861241559961074535257903469190612435912549127175330162376066781208336931613705965878896792985129795328479783931075999600368827013685784166708716479380811974676363971059104342102243426192875876293868484575999650986670589293747617424205370897096068292433614247623827534526171696777431079558817355059997670170862949919103668158954875597820516444942571519370320019671311073722414954443466722314706382863242669731648546869252708625754362309904689549952820537882913110592896622495693610787926314329764770398487229506160799353595624636746370819817831634347735670638872688629087526779374983498186679540453723734332943650680367119662290136256880950994916070463169464475769602101449433574568620700782283648543352543557699227102997923091155460645637702456542382926991978078995028799672091652102152909287388826243375173162395039371702625032574996344237957784739421771501751789286807002049052127503093577780439240257306952578435247499220103585619262749752087423971599775880827527004274233002110864434593036315440209154272108443461795844962032159418472445164103234499881265485882562078039665339865104375147454663307123191146074690967834768160337627083657816789699451242985376460307885583778053956773834106433675469498233349104761249060310077924265947137008299837795546809204563730474903472939068868350329226695743197572289483448397437293943419750476164169584381426482843265850912271094337530754243524299854523722340807663659419439626974261585137690470082467744823360665368805901419779480813495633859455547211058033901497403816991436907968192688812518034312963215918824691779010754655131082798980686596493371196717429758089363449536370743503513902251373951823682586851219475141048201698520869094554531050807380679394341006113909828580651152607355961970219720546552058090354263453123694867453141881675375984332740601022105396878797142526530729599244106747324500372913954222648705611187227209038086230887803396098276537373321069959592875413882994723463294206862341066964830591589950145887083348154145911792984087822550775134457331066831931200030377129402211896888814726751159165302405179030205018786532829917875444166263408026939181402939016936567862551690260312701003319662430849915385531017672442496252847572938495431232832821989070400542889126698840078400920797648468832076676523614959905112910422279253373649941273166272953194847067806875867952479920187220076504931944983945398017030384467965748272199422973902713781282464425107522515098963598525674625634190570610708008383096138634348124867175864825193302701672301484384219527774013340273527057460222262744757947568089901581922210137481221067251777018239109700050657795419435800003215654021013567411194809362834717135393005289256302269072450175763353967496033607948940728068201011313732738534727242159164510042148288878274745899072099525424806206635369683612851070987222819448855880152634876070844218854269015626118433198966786218720548290040440561086801535115324000439520316247519894998178538083094498189938274949179462978204434122077886240593729753893716614451553389035400915879735840929701012931978239211892601792458787089883032184276387607937129802039094791217609332142016595897817120375981186974066169721382821438903061376560622907293493848746455659874641457383826657017533386499686339328328798391454335798472132701853589402596044605200507640674267063107087031357314282697377236681429081415428222970341771652372635933926423189430403814631520931575402061995186991816486768935461904271280601110375098966347676821829807162012536880738585116661929920444886133519487087638784809343843954547373203481708074660714011475647138048917270420078061609469336499824491965657405500681204786253272683868618395280648193869619777337444953375263298055577399449040130854090196938547380131109101328194671506403298810300781991628140352606496663371991800518777236505250201234610440744684653692405469987966933255876110942634236163541676699108887994511091355367601388512641143768298285260158954229701409390105542406424177279976856001364484315376039199139436164889023929315557646755356623904565323791024185616165480257206395087333015619689849768631146208607194198595537026962611782805250824835589216370939584002568555069463952021500112259258817558179856577560215455531538706371052624387733454136739699336565669107330085019383428597625412229386
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk41 : walk qs 2052 data41 = true := by decide +kernel
-
-lemma rng41 : Rng 2052 2102 := Rng.of walk41 rfl qs_practical
-
-def data42 : List Entry := [
-⟨2,⟨311466057856817,3,[2,1493],[⟨13038599207,5,[2,4793],[⟨1360171,7,[2,3,5,7,17,127],[]⟩]⟩]⟩⟩,
-⟨288,⟨235411122573457,5,[2,3,69193],[⟨70879979,2,[2,13],[⟨2726153,3,[2,11,13,2383],[]⟩]⟩]⟩⟩,
-⟨30,⟨304409290044241,13,[2,3,5],[⟨422790680617,5,[2,3],[⟨17616278359,3,[2,3,7,23],[⟨675419,2,[2,23,14683],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨297473127047777,3,[2],[⟨9296035220243,2,[2],[⟨1694197,2,[2,3,7,83],[]⟩,⟨2743493,2,[2,53,12941],[]⟩]⟩]⟩⟩,
-⟨54,⟨298620838364257,5,[2,3,78697],[⟨4391857,5,[2,3,7,4357],[]⟩]⟩⟩,
-⟨12,⟨311466057877537,5,[2,3,3709],[⟨874747399,6,[2,3,7,31,293,2293],[]⟩]⟩⟩,
-⟨196,⟨260900241663377,5,[2,7],[⟨332780920489,7,[2,3,17],[⟨271879837,2,[2,3,67],[⟨338159,17,[2],[⟨169079,11,[2,7,13,929],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨90,⟨290093483882641,7,[2,3,5,29,131],[⟨318168689,3,[2],[⟨19885543,3,[2,3],[⟨3314257,15,[2,3,11,6277],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨299195942952961,7,[2,3,5],[⟨270540313,5,[2,3,7,17,94727],[]⟩]⟩⟩,
-⟨368,⟨220410446240657,3,[2,7,233,1283],[⟨6583117,2,[2,3,29,18917],[]⟩]⟩⟩,
-⟨12,⟨314442301036177,5,[2,3],[⟨80875077427,2,[2,3,11,13],[⟨268547,2,[2,19,37,191],[]⟩]⟩]⟩⟩,
-⟨96,⟨290656244881537,5,[2,3,79,103],[⟨93021667,2,[2,3],[⟨15503611,3,[2,3,5,23,22469],[]⟩]⟩]⟩⟩,
-⟨8,⟨316838611605617,3,[2],[⟨19802413225351,3,[2,3,5,7],[⟨11087267,2,[2,379,14627],[]⟩]⟩]⟩⟩,
-⟨210,⟨260900710684321,13,[2,3,5,7],[⟨11092717291,2,[2,3,5,31,37,10399],[]⟩]⟩⟩,
-⟨210,⟨261420429180481,29,[2,3,5],[⟨454451,2,[2,5,61,149],[]⟩,⟨599213,2,[2],[⟨149803,2,[2,3,24967],[]⟩]⟩]⟩⟩,
-⟨2,⟨320458725652337,3,[2,19],[⟨150407,5,[2,157,479],[]⟩,⟨368873,3,[2,7,941],[]⟩]⟩⟩,
-⟨16,⟨316838611667057,3,[2,577],[⟨34319606983,3,[2,3],[⟨5719934497,15,[2,3,19,31],[⟨101159,7,[2,37,1367],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨316238254541921,3,[2,5],[⟨1976489090887,6,[2,3,37,367],[⟨24259139,6,[2,29,43,71,137],[]⟩]⟩]⟩⟩,
-⟨20,⟨316838611761521,3,[2,5,6581],[⟨601805599,6,[2,3],[⟨100300933,5,[2,3,37,257,293],[]⟩]⟩]⟩⟩,
-⟨12,⟨319853229903217,5,[2,3],[⟨2221202985439,3,[2,3,37643],[⟨9834511,7,[2,3,5,7,46831],[]⟩]⟩]⟩⟩,
-⟨12,⟨320458725673057,5,[2,3,179,5077],[⟨1224389,2,[2,11,27827],[]⟩]⟩⟩,
-⟨368,⟨225953178674417,3,[2,20399],[⟨692292449,3,[2],[⟨21634139,2,[2,61,383,463],[]⟩]⟩]⟩⟩,
-⟨90,⟨298620895471201,11,[2,3,5,23],[⟨601088759,13,[2,67],[⟨4485737,3,[2,23,24379],[]⟩]⟩]⟩⟩,
-⟨48,⟨311466063165217,10,[2,3,37,211],[⟨415580653,2,[2,3,23,293,571],[]⟩]⟩⟩,
-⟨112,⟨293482316556977,3,[2,163],[⟨112531563097,13,[2,3],[⟨4688815129,13,[2,3,47],[⟨4156751,7,[2,5,13,1279],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨323499109759297,5,[2,3],[⟨1684891196663,5,[2],[⟨781567,21,[2,3],[⟨130261,7,[2,3,5,13,167],[]⟩]⟩,⟨1077893,2,[2],[⟨269473,5,[2,3,7,401],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨327176069584097,3,[2],[⟨10224252174503,5,[2],[⟨5112126087251,6,[2,5,7,13,17,19,557,1249],[]⟩]⟩]⟩⟩,
-⟨28,⟨319853230497137,3,[2,7,37,79],[⟨977021011,3,[2,3,5,7],[⟨1550827,2,[2,3,3191],[]⟩]⟩]⟩⟩,
-⟨48,⟨314442306323857,7,[2,3,193,18127,23117],[]⟩⟩,
-⟨2,⟨329026259524577,3,[2,113],[⟨90991775311,3,[2,3,5,167],[⟨18162031,3,[2,3,5],[⟨605401,7,[2,3,5,1009],[]⟩]⟩]⟩]⟩⟩,
-⟨260,⟨256773434192081,3,[2,5,13],[⟨246897532877,2,[2,8893],[⟨6940783,3,[2,3,79,1627],[]⟩]⟩]⟩⟩,
-⟨54,⟨314442309518497,7,[2,3,69929],[⟨1734797,2,[2,7,53,167],[]⟩]⟩⟩,
-⟨8,⟨329026259528657,3,[2,31,19973],[⟨33212807,5,[2,11,71,1933],[]⟩]⟩⟩,
-⟨16,⟨327176069649617,3,[2,11,149,193],[⟨64643563,2,[2,3],[⟨1197103,5,[2,3,127,1571],[]⟩]⟩]⟩⟩,
-⟨192,⟨276832422528577,5,[2,3,19,1063],[⟨71388599,7,[2,31,73,15773],[]⟩]⟩⟩,
-⟨54,⟨316838620104577,5,[2,3,43,127,809],[⟨186761,6,[2,5,7,23,29],[]⟩]⟩⟩,
-⟨2,⟨333373881243857,3,[2],[⟨3219331,3,[2,3,5,239,449],[]⟩,⟨6472111,15,[2,3,5],[⟨215737,5,[2,3,89,101],[]⟩]⟩]⟩⟩,
-⟨4,⟨333373881244097,3,[2,7,11],[⟨117619,3,[2,3,19603],[]⟩,⟨575153,3,[2,103,349],[]⟩]⟩⟩,
-⟨6,⟨333373881245137,5,[2,3,19,47,32429],[⟨239831,7,[2,5,29,827],[]⟩]⟩⟩,
-⟨8,⟨333373881247937,3,[2],[⟨5208966894499,3,[2,3,19,97,701],[⟨671981,2,[2,5,33599],[]⟩]⟩]⟩⟩,
-⟨42,⟨323499112850257,5,[2,3,7,80783],[⟨11918287,3,[2,3],[⟨220709,2,[2,23,2399],[]⟩]⟩]⟩⟩,
-⟨24,⟨329644730098417,5,[2,3,599],[⟨11465106083,2,[2,43],[⟨133315187,2,[2,79,409,2063],[]⟩]⟩]⟩⟩,
-⟨4,⟨336505601240177,3,[2,19,47,193,5431,22469],[]⟩⟩,
-⟨48,⟨323499115046977,5,[2,3,11,31],[⟨4941029983,5,[2,3,7,43,1531,1787],[]⟩]⟩⟩,
-⟨90,⟨311466123466801,11,[2,3,5,6577],[⟨39464057,3,[2],[⟨4933007,5,[2,13,337,563],[]⟩]⟩]⟩⟩,
-⟨4,⟨338395192861697,3,[2,151],[⟨2188503679,3,[2,3,67,439,12401],[]⟩]⟩⟩,
-⟨78,⟨316238291396977,7,[2,3,13],[⟨537181,2,[2,3,5,7,1279],[]⟩,⟨943429,2,[2,3,29,2711],[]⟩]⟩⟩,
-⟨204,⟨280652980408657,7,[2,3,17,263,6701],[⟨195157,5,[2,3,13,139],[]⟩]⟩⟩,
-⟨140,⟨299196314152961,3,[2,5,7,907],[⟨2301023,5,[2],[⟨1150511,13,[2,5,103,1117],[]⟩]⟩]⟩⟩,
-⟨4,⟨340927013995937,3,[2,283,8741],[⟨4306891,22,[2,3,5,7,20509],[]⟩]⟩⟩]
+theorem ok20 : chkAll 100 2002 W20 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk42 : walk qs 2102 data42 = true := by decide +kernel
-
-lemma rng42 : Rng 2102 2152 := Rng.of walk42 rfl qs_practical
-
-def data43 : List Entry := [
-⟨6,⟨340927013996977,13,[2,3,11,43],[⟨15016165169,3,[2,149],[⟨6298727,5,[2,7,43,10463],[]⟩]⟩]⟩⟩,
-⟨16,⟨338395192926977,3,[2,103],[⟨12833555557,2,[2,3,137,1571,4969],[]⟩]⟩⟩,
-⟨180,⟨290094468032641,7,[2,3,5,389,1151],[⟨337453,2,[2,3,61,461],[]⟩]⟩⟩,
-⟨78,⟨320458762667377,7,[2,3,19,29,21803],[⟨185243,2,[2,23,4027],[]⟩]⟩⟩,
-⟨200,⟨285622449903041,3,[2,5,1901,2039],[⟨230273,3,[2,7,257],[]⟩]⟩⟩,
-⟨30,⟨336505602049921,7,[2,3,5],[⟨58421111467,2,[2,3,53,449],[⟨409163,2,[2,13,15737],[]⟩]⟩]⟩⟩,
-⟨42,⟨333373884355537,17,[2,3,293,1297],[⟨18276067,2,[2,3,173,5869],[]⟩]⟩⟩,
-⟨64,⟨327176086361297,3,[2,101,811],[⟨249642971,2,[2,5],[⟨24964297,20,[2,3,7,17,8741],[]⟩]⟩]⟩⟩,
-⟨162,⟨298621518608737,5,[2,3,83,113],[⟨36851131,7,[2,3,5,71,73,79],[]⟩]⟩⟩,
-⟨272,⟨268781857781057,3,[2,19],[⟨612292831,6,[2,3,5,1531,13331],[]⟩]⟩⟩,
-⟨104,⟨316838728587377,3,[2],[⟨19802420536711,6,[2,3,5,7,389],[⟨242409359,11,[2,17],[⟨7129687,5,[2,3,229,5189],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨338395194541057,5,[2,3,109],[⟨1010593447,5,[2,3],[⟨168432241,7,[2,3,5,547,1283],[]⟩]⟩]⟩⟩,
-⟨168,⟨299196726587137,5,[2,3,7,59],[⟨104810081,3,[2,5,19,23,1499],[]⟩]⟩⟩,
-⟨196,⟨291785574881777,3,[2,3373,8317],[⟨650071,6,[2,3,5,31,233],[]⟩]⟩⟩,
-⟨48,⟨336505606548337,23,[2,3,37],[⟨63157959187,2,[2,3,7],[⟨1503760933,2,[2,3,4297,9721],[]⟩]⟩]⟩⟩,
-⟨320,⟨259354744940561,6,[2,5],[⟨503707,2,[2,3,7,67,179],[]⟩,⟨6436151,21,[2,5,7,37,71],[]⟩]⟩⟩,
-⟨392,⟨241740564092897,3,[2,11],[⟨686762966173,2,[2,3],[⟨57230247181,6,[2,3,5,3319],[⟨287387,2,[2,11,13063],[]⟩]⟩]⟩]⟩⟩,
-⟨96,⟨323499194673217,5,[2,3,29,163],[⟨356439949,2,[2,3,419,70891],[]⟩]⟩⟩,
-⟨120,⟨316838818961521,14,[2,3,5,101],[⟨13070908373,2,[2,23,593],[⟨239587,2,[2,3,73,547],[]⟩]⟩]⟩⟩,
-⟨520,⟨213234313361681,3,[2,5,13],[⟨205032993617,3,[2,11,31],[⟨37579361,3,[2,5,7,13,29,89],[]⟩]⟩]⟩⟩,
-⟨132,⟨314442604611217,7,[2,3,23],[⟨1172103703,7,[2,3,7,11],[⟨2537021,2,[2,5],[⟨126851,2,[2,5,43,59],[]⟩]⟩]⟩]⟩⟩,
-⟨72,⟨333373908117697,5,[2,3],[⟨1736322438113,3,[2,43,827],[⟨1525831,3,[2,3,5,181,281],[]⟩]⟩]⟩⟩,
-⟨64,⟨336505618017137,3,[2,127,3301],[⟨50167573,2,[2,3,7,13,6563],[]⟩]⟩⟩,
-⟨90,⟨329026325134561,11,[2,3,5,12161],[⟨56366377,5,[2,3,11,23,9283],[]⟩]⟩⟩,
-⟨80,⟨332750210716481,6,[2,5,29,397,1619,55787],[]⟩⟩,
-⟨64,⟨338395209638657,3,[2,163,3187],[⟨2544571,2,[2,3,5,7,577],[]⟩]⟩⟩,
-⟨72,⟨336505628113777,7,[2,3,11,19,503],[⟨22228777,5,[2,3],[⟨102911,7,[2,5,41,251],[]⟩]⟩]⟩⟩,
-⟨18,⟨354452954445217,7,[2,3,11],[⟨113189,2,[2,28297],[]⟩,⟨988483,3,[2,3,11,17,881],[]⟩]⟩⟩,
-⟨440,⟨235922876950721,3,[2,5,181],[⟨4073254091,2,[2,5,911],[⟨447119,7,[2,7,109,293],[]⟩]⟩]⟩⟩,
-⟨12,⟨357731868288337,5,[2,3,7691],[⟨969021877,6,[2,3,101],[⟨799523,2,[2],[⟨399761,6,[2,5,19,263],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨336505642199921,6,[2,5,19,29,263],[⟨29026523,5,[2,7,241,1229],[]⟩]⟩⟩,
-⟨2,⟨362360501421377,3,[2,79],[⟨71669402971,2,[2,3,5,11,251],[⟨865259,2,[2,89,4861],[]⟩]⟩]⟩⟩,
-⟨84,⟨336505651027057,5,[2,3,7,29,691],[⟨16659263,5,[2,83],[⟨100357,2,[2,3,8363],[]⟩]⟩]⟩⟩,
-⟨6,⟨362360501422657,7,[2,3,11,61],[⟨2812659133,6,[2,3,1279],[⟨183259,2,[2,3,10181],[]⟩]⟩]⟩⟩,
-⟨88,⟨336505661209457,3,[2],[⟨21031603825591,7,[2,3,5,1259],[⟨185611189,2,[2,3,7,107,193],[]⟩]⟩]⟩⟩,
-⟨100,⟨333373981243841,3,[2,5,47,59],[⟨375691919,7,[2,7],[⟨3833591,11,[2,5,523,733],[]⟩]⟩]⟩⟩,
-⟨48,⟨350548075647457,5,[2,3,59,113],[⟨547703983,3,[2,3,7],[⟨4346857,5,[2,3,60373],[]⟩]⟩]⟩⟩,
-⟨644,⟨194364285463217,3,[2,11],[⟨1104342531041,3,[2,5,7,251],[⟨3928367,5,[2,13],[⟨151091,2,[2,5,29,521],[]⟩]⟩]⟩]⟩⟩,
-⟨96,⟨336505686174577,5,[2,3],[⟨263951,7,[2,5,5279],[]⟩,⟨8853329,3,[2,11,17,269],[]⟩]⟩⟩,
-⟨18,⟨362360501526337,13,[2,3,337],[⟨5600279759,7,[2],[⟨2800139879,11,[2],[⟨1400069939,2,[2,23,43,197,3593],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨350548080173537,3,[2,7,227,419],[⟨16453553,3,[2,17,241,251],[]⟩]⟩⟩,
-⟨48,⟨353799891274177,10,[2,3,113],[⟨5435716127,5,[2],[⟨2717858063,5,[2],[⟨1358929031,11,[2,5,137,151,6569],[]⟩]⟩]⟩]⟩⟩,
-⟨90,⟨340927079605681,11,[2,3,5,271],[⟨5241806267,2,[2,59,571,77797],[]⟩]⟩⟩,
-⟨620,⟨201940044500321,3,[2,5,7,137,829],[⟨1587557,2,[2,137,2897],[]⟩]⟩⟩,
-⟨108,⟨336505737288817,7,[2,3],[⟨2336845397839,6,[2,3,7,17903],[⟨3107813,3,[2,31,71,353],[]⟩]⟩]⟩⟩,
-⟨2,⟨371752372136177,3,[2],[⟨23234523258511,11,[2,3,5,29,61,401,439,829],[]⟩]⟩⟩,
-⟨368,⟨263000639119217,3,[2,17783],[⟨924340097,3,[2,137,52711],[]⟩]⟩⟩,
-⟨144,⟨327176499565777,5,[2,3,7,23,227],[⟨186504421,2,[2,3,5,37,84011],[]⟩]⟩⟩,
-⟨2,⟨373788436964897,3,[2],[⟨11680888655153,3,[2],[⟨730055540947,2,[2,3,41,307,359,26927],[]⟩]⟩]⟩⟩,
-⟨28,⟨365694063365297,3,[2],[⟨22855878960331,2,[2,3,5,13],[⟨126011,2,[2,5,12601],[]⟩,⟨465077,2,[2],[⟨116269,6,[2,3,9689],[]⟩]⟩]⟩]⟩⟩]
+def W21 : ℕ := 654114819118091391103491364861088726089014652726615391526698358389081920478421130030333298916818574209561394564530703257581350077065624682774079888336861748911940406610872444849578384250048860946161560400133282991093662634653191696983333824045532621464015037902166139221528958418984423504903848931851478227730419076388279565522558348317020047140498100400539571376590172167412764575746225904973461715294693981658427033387125064631494234513265089553152334698407591513603809215093904983394210361504242138489336230064355352660378592536295974832299001217232736172484838044274531223497538998918345545677491423469552811270017224019120974287614253916754455560871322028458312580245031425960798425382360209395315114753719845276649570133471077837240774792725594235398472227383324526797754681070221246514172313480847430866741296646589479136014287014303511657232200117873823961326683457645356882097168407919687800905736811547770314790590781132705546684833305421337933716833263950505568300810929497445830712354917546917573763824390204287059365671770419247471029758939020147933033050817258010655435100169891510343916786895320677813822499646981301372882984241012652547629890257581618792318611000911770424810060807803737295447428523146731102538833918805965385676911104112539633738447613909145706172590983176936988773056744092511490767559940313953169141271509274738325638001909669497705929589088183697939975275545343874666589443751999513526494737157031961522568045628488009439385938285842898003277448472588592178652161553695903360118479199085020588886549823217967638928912040082334735715092945442373670847408803631664476387473782157051413043239776211605321585288227043145137315846477045634277755040171963727509788251730041916075899928576467307013816845627272469767885410692890211085828330622094496432379204318504002459269624753133254649575736590997391584550823618081215990999251296339255317904578346728459558381548039590923344471942706644116193189146921335190572116653818388632829174145988493448146665997955969981038912672149723318992327963023193233349349241912107784412519924048280717193900713028176704505769090168603275569036172217471713744625261853696355518923235822410092292903872032316870100647707935304030040687785141320494662260088688162595646042242302698391878106670667873689037558076579160404768129285084116361585143825419771519240277421186879251030474147466119977972533446831837504236027069928857643170450332168612424932470492476785021941887738589585154579483481955982729001834230085835056510268539032147561114201737057600459483798578280483089553171422919890081480634067377952239490034557802021641062664726539669058146744368391891351502485901966944921659449763457540486312834195615010628765318159382521123265418521151900638715798785743367613943961472213696944837626925034903991297244313164154975406808374945465785090324662013037622098154764959594675802423609616607443314058976440297415739327593737770255477156308576792761164598837194216847919812464171714815053282740689357346287879724363022855748313640285742326776137752131605052673729819252478437483308176044893327314822050034049345631112371170328889763427904332235745204069086529013837994632389616773818117763173658794712663949240555435239043130005941892559955305061654702691351268579581356875061880933190961652154646344629640030398161840782469011061035400454969446137352821798651651468640183280025766633708334300523119693312971071797191418822974276886481535311603323689552861894919752881618329142666474245144836049415652735581529432188436004938531144331820847848827592413818175810742754017412207203388230794379022567822493934278086156440951220372807389503415274826985625062633140568784556310485381074486265117964704062527758801302658791225935257544444908007306561212558579230052147733503052171172875442405462169810497212674936052576184149319856362598316264382746737951220160421076158594016169124396997923970972372115941151683260590181839531554381035054719489648732812038538210273051467398333922384859299636848485016867959461485246504105844252455187363685543823125373883009260696294261318025727923229762231112039440460351475929753960949341923925556993328792603141516557590172718156468080618658382044848697919389796253033903320759205411961497605830437318757100101201301394296668200222394459508847241961190082415314725988574119266234381864166873608070668416552471662138096093141991016847758401653799275430277425648931715010438665332610472103634136531093589642023702349557882177089679562384536124151032876575398714306644508494805806701651416284240134911389627767579809927756797530786572459887700691138393516185959859239919064285114698123071464814928989343931505850205516601741175157323406411078978493580312610507562153969250932227549124744803861928705036783514604921000118518192005269073800197891634048786768864452569870888903090196814667077886216709309076192627475116779535579631136855694860527443043421514813345656821492647947013477263781225784408978453708103781405769865938884190243656167474793882352736315876609298696137966450681517408134699894059692788596537673322878353658637357015322602816442018913084542456651536075137130334295199842774888817392875002592731270399809463184262237851912141669173981735402314119879149802964196631011850862228430086245735871144412459679791612462931867406132958230787524599770564514816334742952442879155777179532869630194343441446220003620882940881082148139027007618228350454853855198909047082827733728982120800233210578189867638664459808677245725414070987969349576987054985546334361072315403904349294813881609526016218672292690968485013378771011901005448839137443786889048657984926397829711981105117037156048486125814383609161564139903526485679375162755086816583417629847963749416232546444174711793347562498512803762406634422815163756846187011348349307887094005900287691260358562389502939635229630658602741790836972469131274428515665465226663756826230628837746629369906780080943998603750526492261861812294247616291221886315177576785205949660146589582456414630048740308533228874061282867918230120849106101200679634388743154975115827189991253235194577487945534150227281822271095484474678997189928719096631037943265346995877309639256188349782265250724235849489010452784593622372544385118887437218624090762480281077539232298280061133823579300567942837415556850343906064249544374400103005675661890010701102024921571097589976602418669013124131047293819422939759251530112045069
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk43 : walk qs 2152 data43 = true := by decide +kernel
-
-lemma rng43 : Rng 2152 2202 := Rng.of walk43 rfl qs_practical
-
-def data44 : List Entry := [
-⟨6,⟨373788436966177,5,[2,3],[⟨3893629551731,2,[2,5,283,821,967,1733],[]⟩]⟩⟩,
-⟨144,⟨329645159748337,7,[2,3,11597,16649,35569],[]⟩⟩,
-⟨196,⟨314443776804497,3,[2,6247],[⟨3145947823,5,[2,3],[⟨19419431,11,[2,5,107,18149],[]⟩]⟩]⟩⟩,
-⟨120,⟨338395400221441,7,[2,3,5,109,283],[⟨2856803,2,[2,13,19,5783],[]⟩]⟩⟩,
-⟨54,⟨360371344438657,5,[2,3,181],[⟨1728300263,5,[2,13,47],[⟨1414321,7,[2,3,5,71,83],[]⟩]⟩]⟩⟩,
-⟨16,⟨373788437030417,3,[2],[⟨23361777314401,13,[2,3,5,7],[⟨198654569,3,[2,7],[⟨3547403,2,[2,41,43261],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨373788437069857,5,[2,3,173,8431],[⟨2669497,5,[2,3],[⟨111229,2,[2,3,13,23,31],[]⟩]⟩]⟩⟩,
-⟨8,⟨377885645801057,3,[2,157,557],[⟨135037867,2,[2,3],[⟨22506311,17,[2,5,31,79,919],[]⟩]⟩]⟩⟩,
-⟨80,⟨354452995300241,3,[2,5,677],[⟨6544553089,11,[2,3],[⟨17043107,2,[2,2083,4091],[]⟩]⟩]⟩⟩,
-⟨30,⟨371752372946161,19,[2,3,5,18911],[⟨27302773,20,[2,3,7,19,17107],[]⟩]⟩⟩,
-⟨60,⟨362360514381361,28,[2,3,5,11,733],[⟨187254803,2,[2,7,3343,4001],[]⟩]⟩⟩,
-⟨728,⟨187089885900737,3,[2,7,13,197],[⟨163065737,3,[2,53],[⟨384589,2,[2,3,1187],[]⟩]⟩]⟩⟩,
-⟨4,⟨382708191059297,3,[2,3923],[⟨3048593161,14,[2,3,5],[⟨25404943,3,[2,3],[⟨4234157,2,[2,17,71,877],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨365694072585137,3,[2,73],[⟨313094240227,17,[2,3,1423,2087,5857],[]⟩]⟩⟩,
-⟨160,⟨332750825116481,3,[2,5,19,461,467],[⟨254213,2,[2,7,1297],[]⟩]⟩⟩,
-⟨306,⟨290102185973137,7,[2,3,17,389,6991],[⟨130729,29,[2,3,13,419],[]⟩]⟩⟩,
-⟨162,⟨333374569991377,5,[2,3,113,167,941],[⟨391117,2,[2,3,11,2963],[]⟩]⟩⟩,
-⟨28,⟨377885646411617,3,[2,7],[⟨240998498987,2,[2,7,47,191],[⟨273941,2,[2,5,13697],[]⟩]⟩]⟩⟩,
-⟨48,⟨371752377444577,5,[2,3],[⟨1290806866127,5,[2,89,523],[⟨13865629,6,[2,3,7,23581],[]⟩]⟩]⟩⟩,
-⟨104,⟨353800002951617,3,[2,13,397],[⟨1071134479,6,[2,3,149],[⟨399379,7,[2,3,7,37,257],[]⟩]⟩]⟩⟩,
-⟨224,⟨316841129232497,3,[2,11,47,373],[⟨102688591,6,[2,3,5,827,4139],[]⟩]⟩⟩,
-⟨54,⟨371752380639217,10,[2,3,43],[⟨60037529173,7,[2,3,461,641,16931],[]⟩]⟩⟩,
-⟨150,⟨340927520245681,7,[2,3,5,1031],[⟨1377818947,2,[2,3,7,311,5023],[]⟩]⟩⟩,
-⟨40,⟨377885648356961,3,[2,5,113],[⟨20900754887,10,[2,11,61],[⟨15574333,5,[2,3,211,6151],[]⟩]⟩]⟩⟩,
-⟨78,⟨365694099765697,5,[2,3,13],[⟨5426372563,12,[2,3,13,17],[⟨4092287,5,[2,11],[⟨186013,5,[2,3,5167],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨391082621605777,5,[2,3,31,163],[⟨537473093,2,[2,13,383,26987],[]⟩]⟩⟩,
-⟨196,⟨329027735313617,3,[2,113],[⟨181984366877,2,[2,13],[⟨3499699363,2,[2,3],[⟨583283227,2,[2,3,17,373,15331],[]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨360371435935601,6,[2,5,37,103],[⟨236402149,2,[2,3,601,32779],[]⟩]⟩⟩,
-⟨8,⟨392491609586897,3,[2,313,2393],[⟨32750909,2,[2,17,19,25349],[]⟩]⟩⟩,
-⟨20,⟨388976256955361,3,[2,5,241],[⟨10087558531,2,[2,3,5,7,809,59377],[]⟩]⟩⟩,
-⟨66,⟨373788455939617,7,[2,3,73,211,251,449,2243],[]⟩⟩,
-⟨288,⟨304416168941377,5,[2,3],[⟨528500293301,10,[2,5,7],[⟨755000419,10,[2,3,283],[⟨444641,3,[2,5,7,397],[]⟩]⟩]⟩]⟩⟩,
-⟨368,⟨282318856503377,5,[2,7,11,59,89],[⟨43640243,2,[2,37,277,2129],[]⟩]⟩⟩,
-⟨60,⟨377885658756961,7,[2,3,5],[⟨262420596359,11,[2,23,14821],[⟨384913,30,[2,3,11],[]⟩]⟩]⟩⟩,
-⟨80,⟨371752413096161,3,[2,5],[⟨2323452581851,2,[2,3,5],[⟨15489683879,13,[2],[⟨7744841939,2,[2],[⟨3872420969,3,[2,13,3571,10427],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨200,⟨333375481243841,3,[2,5,7,239],[⟨622712719,13,[2,3,23,179,2801],[]⟩]⟩⟩,
-⟨18,⟨394612225897777,7,[2,3],[⟨8221088039537,3,[2],[⟨513818002471,3,[2,3,5,67,4391,58217],[]⟩]⟩]⟩⟩,
-⟨20,⟨394612225952801,6,[2,5,587,13259,63377],[]⟩⟩,
-⟨32,⟨391082622653057,3,[2,61],[⟨139571,2,[2,5,17,821],[]⟩,⟨358867,3,[2,3,19937],[]⟩]⟩⟩,
-⟨30,⟨392491610392801,7,[2,3,5,43,37993],[⟨100103,5,[2,50051],[]⟩]⟩⟩,
-⟨20,⟨396741423780161,3,[2,5,29],[⟨42752308597,2,[2,3,53,5113,13147],[]⟩]⟩⟩,
-⟨128,⟨360371604371057,3,[2],[⟨243137,3,[2,29,131],[]⟩,⟨92635943,5,[2,7,61,67,1619],[]⟩]⟩⟩,
-⟨6,⟨403180738169617,5,[2,3,11,31],[⟨2736917143,3,[2,3,17,89],[⟨301489,7,[2,3,11,571],[]⟩]⟩]⟩⟩,
-⟨32,⟨394612226841377,3,[2,29,17291],[⟨24592487,5,[2,31,103,3851],[]⟩]⟩⟩,
-⟨28,⟨396741424234817,3,[2,101],[⟨61377076769,3,[2,7],[⟨274004807,5,[2,53],[⟨2584951,13,[2,3,5,19,907],[]⟩]⟩]⟩]⟩⟩,
-⟨84,⟨377885695584097,5,[2,3,7],[⟨26777614483,2,[2,3],[⟨1487645249,3,[2,17,29,47149],[]⟩]⟩]⟩⟩,
-⟨104,⟨371752489122017,3,[2,47,3319],[⟨74472991,13,[2,3,5,43,57731],[]⟩]⟩⟩,
-⟨200,⟨340928613995681,3,[2,5,941],[⟨2264403653,2,[2,7],[⟨80871559,3,[2,3,1609,8377],[]⟩]⟩]⟩⟩,
-⟨16,⟨403901025215057,3,[2,179,45433],[⟨3104063,5,[2,13,277,431],[]⟩]⟩⟩,
-⟨272,⟨319858703514737,3,[2,17,991,9521],[⟨124633,5,[2,3,577],[]⟩]⟩⟩]
+theorem ok21 : chkAll 100 2102 W21 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk44 : walk qs 2202 data44 = true := by decide +kernel
-
-lemma rng44 : Rng 2202 2252 := Rng.of walk44 rfl qs_practical
-
-def data45 : List Entry := [
-⟨40,⟨396741426180161,3,[2,5,1181,6571],[⟨159763,2,[2,3,26627],[]⟩]⟩⟩,
-⟨96,⟨377885730731617,5,[2,3],[⟨489127,3,[2,3,11,7411],[]⟩,⟨2682541,14,[2,3,5,7,2129],[]⟩]⟩⟩,
-⟨56,⟨392491619417297,3,[2,7,43,1193],[⟨68313017,3,[2,311,27457],[]⟩]⟩⟩,
-⟨832,⟨183278470334417,3,[2,41771],[⟨274231031,14,[2,5,4663,5881],[]⟩]⟩⟩,
-⟨30,⟨403180738978321,7,[2,3,5,61,131,1559,14983],[]⟩⟩,
-⟨30,⟨403901025959521,7,[2,3,5,151],[⟨619176211,2,[2,3,5,17,53,22907],[]⟩]⟩⟩,
-⟨608,⟨233146160566097,5,[2,113],[⟨128952522437,2,[2,461],[⟨69930869,2,[2,7,19],[⟨131449,14,[2,3,5477],[]⟩]⟩]⟩]⟩⟩,
-⟨54,⟨396741432123217,5,[2,3,433,19597],[⟨324689,3,[2,7,13,223],[]⟩]⟩⟩,
-⟨2,⟨416294202017537,3,[2,83],[⟨19592159357,2,[2,7,11],[⟨63610907,2,[2,17,197,9497],[]⟩]⟩]⟩⟩,
-⟨224,⟨340929531626657,3,[2,7],[⟨722713,5,[2,3,30113],[]⟩,⟨2105963,2,[2],[⟨1052981,2,[2,5,17,19,163],[]⟩]⟩]⟩⟩,
-⟨30,⟨407516948138401,21,[2,3,5,43,59,109,157,3911],[]⟩⟩,
-⟨32,⟨407516948376977,3,[2,1109],[⟨22966464629,2,[2,163,379,92941],[]⟩]⟩⟩,
-⟨368,⟨299214269652737,3,[2],[⟨925147,2,[2,3,103,499],[]⟩,⟨1263373,5,[2,3,11,17,563],[]⟩]⟩⟩,
-⟨6,⟨418510492787137,5,[2,3],[⟨2179742149933,2,[2,3,97],[⟨1872630713,3,[2,367],[⟨637817,3,[2,61,1307],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨392491650542801,7,[2,5],[⟨422927,5,[2,7,17,1777],[]⟩,⟨2320091,2,[2,5,19,12211],[]⟩]⟩⟩,
-⟨112,⟨382016603100017,3,[2,19,1549],[⟨811254721,11,[2,3,5,59,14323],[]⟩]⟩⟩,
-⟨84,⟨392491659369937,5,[2,3,7,67,79],[⟨220693357,2,[2,3,13],[⟨157189,10,[2,3,13099],[]⟩]⟩]⟩⟩,
-⟨210,⟨350550015149041,13,[2,3,5,7,23,167],[⟨54324583,5,[2,3,13,353,1973],[]⟩]⟩⟩,
-⟨280,⟨329032406084561,3,[2,5],[⟨338609,3,[2,21163],[]⟩,⟨12146473,7,[2,3,13,19,683],[]⟩]⟩⟩,
-⟨204,⟨353801617857217,5,[2,3,67,7109],[⟨1289597,2,[2,7,11,53,79],[]⟩]⟩⟩,
-⟨270,⟨333379195653841,47,[2,3,5,7,6871],[⟨4125829,6,[2,3,7,49117],[]⟩]⟩⟩,
-⟨64,⟨403180754945537,3,[2,1811],[⟨434821873,11,[2,3,31,73,4003],[]⟩]⟩⟩,
-⟨54,⟨407516955831457,5,[2,3,2243],[⟨1892540477,2,[2,73],[⟨6481303,3,[2,3],[⟨1080217,11,[2,3,1667],[]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨417031985902321,7,[2,3,5],[⟨579211091531,6,[2,5,139,4793,86939],[]⟩]⟩⟩,
-⟨2,⟨428216844946817,3,[2,107],[⟨31265832721,11,[2,3,5],[⟨130274303,5,[2,41],[⟨1588711,11,[2,3,5,52957],[]⟩]⟩]⟩]⟩⟩,
-⟨256,⟨340931308962977,3,[2,31,479],[⟨717496357,2,[2,3,17],[⟨3517139,2,[2,61,127,227],[]⟩]⟩]⟩⟩,
-⟨72,⟨403901052023377,5,[2,3,6271],[⟨149092033,5,[2,3],[⟨776521,13,[2,3,5,719],[]⟩]⟩]⟩⟩,
-⟨100,⟨394612325792801,3,[2,5,37,42923],[⟨310591,3,[2,3,5,7,17,29],[]⟩]⟩⟩,
-⟨66,⟨407516966303137,7,[2,3,2027],[⟨2094212333,2,[2,503],[⟨1040861,3,[2,5,71,733],[]⟩]⟩]⟩⟩,
-⟨48,⟨414821578382977,5,[2,3,823,18307,71699],[]⟩⟩,
-⟨56,⟨412619969510897,5,[2,7,443],[⟨1188038333,2,[2,13],[⟨22846891,2,[2,3,5,11,69233],[]⟩]⟩]⟩⟩,
-⟨48,⟨416294207325937,10,[2,3,191,28097],[⟨538697,3,[2,17,233],[]⟩]⟩⟩,
-⟨18,⟨428216845051777,5,[2,3,11,173,10333,56711],[]⟩⟩,
-⟨512,⟨270975597120737,3,[2],[⟨8467987410023,5,[2,7,877],[⟨689687849,3,[2,97],[⟨888773,2,[2],[⟨222193,7,[2,3,1543],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨435034847385377,3,[2,7,337],[⟨5762966927,5,[2],[⟨2881483463,5,[2,11,13,137,5657],[]⟩]⟩]⟩⟩,
-⟨80,⟨407516988288401,3,[2,5,1087],[⟨937251583,3,[2,3,17,31,313,947],[]⟩]⟩⟩,
-⟨464,⟨285667202270657,3,[2,3947],[⟨1130871557,2,[2],[⟨282717889,7,[2,3,17,37,2341],[]⟩]⟩]⟩⟩,
-⟨96,⟨403180823102977,5,[2,3,719,3271,12401],[]⟩⟩,
-⟨18,⟨432753201108817,10,[2,3,7],[⟨1287955955681,3,[2,5,17,12653,37423],[]⟩]⟩⟩,
-⟨20,⟨432753201163841,11,[2,5,179,10499],[⟨719597,2,[2],[⟨179899,2,[2,3,29983],[]⟩]⟩]⟩⟩,
-⟨36,⟨427464268873297,5,[2,3,19,61,823],[⟨9336311,31,[2,5,233,4007],[]⟩]⟩⟩,
-⟨18,⟨435034847490097,10,[2,3,7,113],[⟨11457934247,5,[2,11],[⟨520815193,7,[2,3,113,181,1061],[]⟩]⟩]⟩⟩,
-⟨40,⟨427464269753681,6,[2,5,19],[⟨281226493259,2,[2,19,37,43],[⟨4651601,6,[2,5,29,401],[]⟩]⟩]⟩⟩,
-⟨240,⟨357735186027601,17,[2,3,5,229,719],[⟨1810573,2,[2,3],[⟨150881,6,[2,5,23,41],[]⟩]⟩]⟩⟩,
-⟨42,⟨428216848058497,5,[2,3,7,19,74017],[⟨113279,11,[2,11,19,271],[]⟩]⟩⟩,
-⟨32,⟨432753202052417,5,[2,7,29,107],[⟨311300989,2,[2,3,101,113,2273],[]⟩]⟩⟩,
-⟨198,⟨373789973918497,7,[2,3,137],[⟨28420770523,31,[2,3],[⟨4736795087,5,[2,2953],[⟨802031,17,[2,5,139,577],[]⟩]⟩]⟩]⟩⟩,
-⟨104,⟨407517064314257,3,[2,13],[⟨150708973489,11,[2,3,47,67],[⟨997069,2,[2,3,83089],[]⟩]⟩]⟩⟩,
-⟨208,⟨371754243909857,3,[2,71,293,15569,35869],[]⟩⟩,
-⟨54,⟨427464275696737,7,[2,3],[⟨4452752871841,23,[2,3,5,7,13,17],[⟨5996489,3,[2,233,3217],[]⟩]⟩]⟩⟩]
+def W22 : ℕ := 192347944395987767490942534434324149790840611884715178912370114949237550783682888441240403916121079023917026397875364071450263182739031859753620199926375223544498396338299948852394523200240532468455282787503845921515680120393334680765085800169355052649975952021733487148765697128563972446828157897041428305629084997235281777956207555484134023316740994021464040507853364375535106502209903124221893870361371151178206140410775587026513836641286483348530336076873027983030141390409315422167347443041209606765965762193966423501230448741492008262250025641316825335904313913783083142080661970406288162704645694649122857392739173167421089113399924955860468550709169166471978127823566279499798530285303834316908085983794305108419026849094101092495425959166751048479160478324566447544604697448400753343960443855855458108228786857430159612005542894836597379036795933676487476807380418069698233289264097543809438593246444626861428444563168508394953318233581092429676405206649185782721572466052744321374905923875499951822205171160199394680148535779495138538537532398153477454108407390225146831934505484224491586313809493239847102891310582644419896365847034629228327835212011632782961445583201458313630993570372906067186636913704819864366937182985046925150065235262172427515983398905588319615468864656803150746685980875167819712629162377088390614641319697226599217321736594143574509462487596738041702894470806912111956599980426871229680658249971227206614619527672647435458606781420419533555189115152687330992578387665461048438676815618888125547191010090004589659895573240254227675656620652707709649375011191864439431025538936751515603042040452336185875596234556386084348666444166540684235794992930308880880061995515360615025519909374734274067075345078009729712457734353474997930764389556276096871774197528057626702926925468044080955955802006492872345183877843424413432601384576204659012592677734051936268550555027692539334839881567061941398942768004969933139292233274749419261322647918938392840343883440388308842766078177388870442432619581376964608083218337961894828034122538931180119558074651712388049754034467294072595311879162517582801359257637632923750511787888695202176837815676856166856403801899584654092406115911917006404444805133110753180742732713982897441866330339512822400999530002502636485377683922668817699814150313065682443053307051121479846815647659339935227579910642686226376799950994593254679078783552743943492057447125676012841910132542119106537122393401271190459265729132508990751514480524748689969336210693858792833458976214845618830567118477340560164871724290268035911203216244776101010682199094260668692629379380330592014366679955166022987658938591515594136074164960960284404568837187023651959807993056475240170758926963280490645892285133048812814747525753731723756356014718360116236845252686294170901581432278888908904296693534744169892429132176140558719826723205995907040782832903397116494901776087812372222923587141404905637126168674660940079048151989152043867473459535284612044137074488532835927970851608919430297182907391473150335968896695292263656189503055164322123401212613329281223699963975164500723335046406764860075922677396884742737961332173678988244208578095071546213727399090213561501037599950740256901559965259007389827053855438480807869430341586232433926909552332812435305372818987707561156759644680438254698807815831633997566715223148317383445168954933403652831766112599465116320404051084364686658904369835390946044005225078867686884167558240269009520315313152031698151619409183170126875849169068886029108346064518755242852518394016648133717459056435974903122684471765625158437076805194749202843851067138727905069951763443923285394000455921526749662278338235724659008306199830231105673955014717081065127121796633784896547908042260509209507331733418114343130279235408239490353674356832691914217476882780756625426470315738857958716875130003308282353270501140954793348817876088227704378549175375559207069526267142328124088159397229402827598621430839737351116673282497044369696781384396007555891901461842525915526734852023943907819003258899264295645567287455289725192920719914088541022249238625544342505419835224903387532886358528071703045858312517042769055879443683897605394849232630708472564619794791349954005760121441702405237554877560629047228434288138114202892651401763530429160526796380828972215537947159029995802191397482890923528804598501087990325525869366395591590852676317764373841109313238301307306200386025030829206499805391826019258382355623561531873428651372058153978752598595316656566856452786028014505183018897893310180384695259849190164760654338606273981490732136799933898030916124781772232311663144006870486065842267565714815603828103644009599405539607364639558040229824929516032755253704557949376785645664186249542676046037543567833044048761861051462970930300505432993724740627478283041611405088319838043775149210486458363589996044693797036572005138313246707978801405856865854671049993106089325359670857789553678602233232307632440861792604518213114279310022989890110917807906387116487589932947593783371736596422318155091128033124306724680029752892776261088822874856953278278681183487091984068039829022470172391349979390915491925662326405898078832724010691942459451074561598471512625668832881833962059509133245305931115156734431667594861023269733246020588454797208388942959583335569571233462017373296767263928969266566477787691744011601479901473849027986727464387397383052092129919934038404542672092135668117201868434353477041733498670594682041648069418757857620717240758638618036617234621753562713367503772383926767071716926201453965673047924107754490819642621088858942348141963410071874803401133012128125028289484563678239152976758871524446193256940076835578220679296913587937923916453731487300129220895869203393450309784646136449575140756275358769587898000876711467961803804193363373616707237517296554029596721538871339530128015004387739447373638890440137515389250075533757262301699738652114812702962058286542894048173903593970507163258937514533214872286946083940719772983850955945365351187430752100292969870166367629797595300785123789170101795858552338623178104348702654992073771137032733821617164206727755176422935185981673566367441850347833324121187800244199069227584394618841888240673862692173088587460229317912142747969504435930396049379162335760981399258611913182287368057502733152132586150306442534505843738824848664554144292282562825114018966158983182124754388481538660327046327517632987379027237843782836458431360332936134458957793553493263486907284392536781783711264011057227509880286794684070200855636824177948904768499050831013602987984727311165015861065610910894795586240526620366029355532206383719346876979051630478162127226646790536722600540737033059931966476888463940606272506005907098897588416880306532035020837632763229212080715090140664706056100740207373912145635469377583939447837069402216324788962524501726024075272068911707348222683025956040269847800261176656981378643574919200862848640240504060983717385099307412368778736952905824335754
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk45 : walk qs 2252 data45 = true := by decide +kernel
-
-lemma rng45 : Rng 2252 2302 := Rng.of walk45 rfl qs_practical
-
-def data46 : List Entry := [
-⟨12,⟨444251774373697,5,[2,3],[⟨257090147207,5,[2],[⟨128545073603,2,[2,11,47],[⟨124318253,2,[2,157],[⟨197959,3,[2,3,32993],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨446578710147377,3,[2,37,59,257],[⟨49749781,2,[2,3,5,109,7607],[]⟩]⟩⟩,
-⟨4,⟨448914775137137,3,[2,7,11,73,293,1607,10601],[]⟩⟩,
-⟨6,⟨448914775138177,5,[2,3,1543],[⟨757646723,6,[2,7],[⟨7731089,3,[2,271,1783],[]⟩]⟩]⟩⟩,
-⟨20,⟨444251774512961,3,[2,5,59],[⟨23530284667,2,[2,3,7,8663,21557],[]⟩]⟩⟩,
-⟨30,⟨441163353934321,17,[2,3,5,19,6709],[⟨14420383,3,[2,3,113,21269],[]⟩]⟩⟩,
-⟨108,⟨412620095725297,10,[2,3],[⟨8596251994277,2,[2],[⟨2149062998569,13,[2,3,17,19,1481],[⟨187189,2,[2,3,19,821],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨432753210838337,3,[2,61,5443],[⟨20365363,7,[2,3,739,1531],[]⟩]⟩⟩,
-⟨112,⟨412620117028337,3,[2,7,503],[⟨1046324393,3,[2],[⟨130790549,2,[2,7,163,28657],[]⟩]⟩]⟩⟩,
-⟨18,⟨448914775241857,10,[2,3,7,11],[⟨309845983,3,[2,3,101],[⟨511297,5,[2,3,2663],[]⟩]⟩]⟩⟩,
-⟨20,⟨448914775296881,3,[2,5,23,191,433],[⟨2950019,2,[2,79,18671],[]⟩]⟩⟩,
-⟨64,⟨432753217781057,3,[2,947,1619],[⟨4410253,5,[2,3,7,11,37,43],[]⟩]⟩⟩,
-⟨80,⟨427464308153681,3,[2,5,7,73],[⟨10456563311,29,[2,5,463],[⟨2258437,2,[2,3,53,67],[]⟩]⟩]⟩⟩,
-⟨640,⟨253363366878641,3,[2,5],[⟨3167042085983,5,[2,19,11261],[⟨7401049,7,[2,3,113,2729],[]⟩]⟩]⟩⟩,
-⟨28,⟨448914775751537,3,[2],[⟨28057173484471,3,[2,3,5,13,199],[⟨361514927,5,[2,97],[⟨1863479,7,[2],[⟨931739,2,[2,103,4523],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨448914775946881,7,[2,3,5,61],[⟨3832947199,3,[2,3,31,73,1289],[]⟩]⟩⟩,
-⟨272,⟨362365975053617,3,[2],[⟨22647873440851,2,[2,3,5,7,421],[⟨51233737,10,[2,3,73,29243],[]⟩]⟩]⟩⟩,
-⟨216,⟨382018622530417,5,[2,3,577,1123,1597,7691],[]⟩⟩,
-⟨72,⟨435034874258977,7,[2,3],[⟨4531613273531,10,[2,5,7],[⟨64737332479,12,[2,3,7,13],[⟨39522181,6,[2,3,5],[⟨658703,5,[2,11,79,379],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨462326070129617,5,[2,7,11,53,73,401],[⟨241877,2,[2,17,3557],[]⟩]⟩⟩,
-⟨6,⟨462326070130657,10,[2,3,83,5393],[⟨10758919,6,[2,3],[⟨1793153,3,[2,14009],[]⟩]⟩]⟩⟩,
-⟨198,⟨391084158558097,5,[2,3],[⟨1018763,2,[2,23,22147],[]⟩,⟨2665843,5,[2,3],[⟨444307,3,[2,3,74051],[]⟩]⟩]⟩⟩,
-⟨56,⟨444251784187457,5,[2,7,23,1733],[⟨24878533,6,[2,3,7,113,2621],[]⟩]⟩⟩,
-⟨192,⟨394613584747297,5,[2,3,4483,15881,57737],[]⟩⟩,
-⟨12,⟨463124215963777,10,[2,3],[⟨373453,2,[2,3,31121],[]⟩,⟨3229463,5,[2,61,103,257],[]⟩]⟩⟩,
-⟨2,⟨467934814503617,3,[2,257],[⟨28449344267,2,[2,7,2797],[⟨726527,5,[2,47,59,131],[]⟩]⟩]⟩⟩,
-⟨162,⟨407517636075937,10,[2,3,223,2423],[⟨7856279,7,[2,17],[⟨231067,5,[2,3,11,389],[]⟩]⟩]⟩⟩,
-⟨8,⟨467130457470497,3,[2],[⟨14597826795953,3,[2,421,23201,93407],[]⟩]⟩⟩,
-⟨8,⟨467934814507697,3,[2,19,3187],[⟨25420033,5,[2,3,11,17,59],[]⟩]⟩⟩,
-⟨24,⟨462326070461137,15,[2,3,7],[⟨1375970447801,3,[2,5,13,733],[⟨721991,7,[2,5,17,31,137],[]⟩]⟩]⟩⟩,
-⟨6,⟨470354119148497,7,[2,3,11,19,47,15541,64189],[]⟩⟩,
-⟨2,⟨472782792857777,3,[2,23,14843],[⟨86554999,3,[2,3],[⟨4808611,11,[2,3,5,23,101],[]⟩]⟩]⟩⟩,
-⟨4,⟨472782792858017,3,[2,19,46237],[⟨16817771,2,[2,5,71,23687],[]⟩]⟩⟩,
-⟨342,⟨350561750916337,5,[2,3,23,2647,8941,13417],[]⟩⟩,
-⟨32,⟨463124216991617,3,[2,43,311],[⟨270556939,2,[2,3,17,311,2843],[]⟩]⟩⟩,
-⟨126,⟨427464519241057,5,[2,3,11,89,10657],[⟨426787,2,[2,3,83,857],[]⟩]⟩⟩,
-⟨12,⟨472782792878497,5,[2,3,449,6491],[⟨563263,3,[2,3,7,13411],[]⟩]⟩⟩,
-⟨56,⟨455977993791377,3,[2,7,829],[⟨4911015787,2,[2,3],[⟨818502631,7,[2,3,5,11],[⟨2480311,3,[2,3,5,7,31,127],[]⟩]⟩]⟩]⟩⟩,
-⟨390,⟨338418327271441,33,[2,3,5,13,163,281],[⟨2368129,17,[2,3,7,881],[]⟩]⟩⟩,
-⟨8,⟨476851468155137,3,[2,1171,5107],[⟨311473,5,[2,3,7,103],[]⟩]⟩⟩,
-⟨4,⟨479305244227937,3,[2,7,53,997,4951,8179],[]⟩⟩,
-⟨6,⟨479305244228977,5,[2,3,11,8147],[⟨37141487,5,[2,211,283,311],[]⟩]⟩⟩,
-⟨30,⟨470354119957201,11,[2,3,5],[⟨157211,2,[2,5,79,199],[]⟩,⟨2493221,3,[2,5,17,7333],[]⟩]⟩⟩,
-⟨140,⟨428217229106801,6,[2,5,7,9949],[⟨15371869,2,[2,3],[⟨1280989,2,[2,3,29,409],[]⟩]⟩]⟩⟩,
-⟨420,⟨332781286716481,13,[2,3,5,7],[⟨49521024809,3,[2],[⟨6190128101,2,[2,5,13,211,22567],[]⟩]⟩]⟩⟩,
-⟨96,⟨446578795077937,5,[2,3],[⟨9303724897457,3,[2,11,3671],[⟨14399911,11,[2,3,5,7,19,401],[]⟩]⟩]⟩⟩,
-⟨112,⟨441163510476257,3,[2,701],[⟨19666704283,2,[2,3,137,307,77933],[]⟩]⟩⟩,
-⟨24,⟨476851468482817,5,[2,3,7,457],[⟨424709,2,[2,89,1193],[]⟩]⟩⟩,
-⟨20,⟨479305244387681,3,[2,5,67679],[⟨44262737,3,[2,7,211,1873],[]⟩]⟩⟩,
-⟨352,⟨357747220468817,3,[2,15031,19753,75307],[]⟩⟩]
+theorem ok22 : chkAll 100 2202 W22 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk46 : walk qs 2302 data46 = true := by decide +kernel
-
-lemma rng46 : Rng 2302 2352 := Rng.of walk46 rfl qs_practical
-
-def data47 : List Entry := [
-⟨156,⟨427464859434577,7,[2,3,1973],[⟨4513693819,3,[2,3,131,599,9587],[]⟩]⟩⟩,
-⟨42,⟨472782795969457,11,[2,3,7,19,39937],[⟨618119,13,[2],[⟨309059,2,[2,41,3769],[]⟩]⟩]⟩⟩,
-⟨160,⟨427464922553681,6,[2,5,11,349],[⟨1391849839,3,[2,3,29],[⟨888793,5,[2,3,29,1277],[]⟩]⟩]⟩⟩,
-⟨6,⟨489215169368977,5,[2,3],[⟨10191982695187,2,[2,3,701,2309],[⟨1049459,2,[2,43,12203],[]⟩]⟩]⟩⟩,
-⟨8,⟨489215169371777,3,[2],[⟨3821993510717,2,[2,277],[⟨3449452627,2,[2,3,17],[⟨11272721,3,[2,5],[⟨140909,2,[2,35227],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨40,⟨476851470711041,3,[2,5,50261],[⟨7412113,5,[2,3,51473],[]⟩]⟩⟩,
-⟨24,⟨484241194373137,5,[2,3,31],[⟨325430910197,3,[2,7,29],[⟨400776983,5,[2,67,809,3697],[]⟩]⟩]⟩⟩,
-⟨54,⟨472782801360817,7,[2,3],[⟨3283213898339,6,[2,11,17,631],[⟨13912277,3,[2,7,70981],[]⟩]⟩]⟩⟩,
-⟨40,⟨479305246787681,3,[2,5],[⟨2995657792423,3,[2,3],[⟨499276298737,7,[2,3,31,131],[⟨284593,5,[2,3,7,11],[]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨484241194851361,11,[2,3,5,233,433],[⟨9999463,3,[2,3,11],[⟨151507,2,[2,3,19,443],[]⟩]⟩]⟩⟩,
-⟨162,⟨432753889751377,5,[2,3,3019,26723],[⟨111751,3,[2,3,5,149],[]⟩]⟩⟩,
-⟨128,⟨446578978578737,3,[2,257],[⟨108603837203,2,[2,7,157,1091,45289],[]⟩]⟩⟩,
-⟨4,⟨497590158679697,3,[2,19,193,47017],[⟨180379,2,[2,3,11,911],[]⟩]⟩⟩,
-⟨66,⟨472782811832497,5,[2,3,11],[⟨298473997369,13,[2,3,53],[⟨234649369,7,[2,3,17],[⟨191707,2,[2,3,89,359],[]⟩]⟩]⟩]⟩⟩,
-⟨280,⟨392497756142801,3,[2,5,7,11,1399,2083,4373],[]⟩⟩,
-⟨30,⟨489215170177681,11,[2,3,5],[⟨2038396542407,7,[2,7,1091,9649,13831],[]⟩]⟩⟩,
-⟨2,⟨501817748861537,3,[2],[⟨724609,23,[2,3,17,37],[]⟩,⟨21641747,5,[2,7],[⟨1545839,7,[2,7,109,1013],[]⟩]⟩]⟩⟩,
-⟨4,⟨501817748861777,3,[2],[⟨31363609303861,10,[2,3,5,271,3361],[⟨573901,2,[2,3,5,1913],[]⟩]⟩]⟩⟩,
-⟨16,⟨497590158744977,3,[2,11,997],[⟨2835723983,5,[2,7,13,73,30491],[]⟩]⟩⟩,
-⟨224,⟨416296719648497,3,[2,29,239],[⟨3753938101,6,[2,3,5,11,23,49459],[]⟩]⟩⟩,
-⟨80,⟨472782833817761,6,[2,5,19,127,269],[⟨4552313,3,[2,41,13879],[]⟩]⟩⟩,
-⟨54,⟨484241202544417,11,[2,3,37],[⟨136329167383,5,[2,3],[⟨22721527897,5,[2,3,107,509,17383],[]⟩]⟩]⟩⟩,
-⟨18,⟨500123493465457,5,[2,3,7,4673,4799,66373],[]⟩⟩,
-⟨16,⟨501817748927057,3,[2,463],[⟨67739976907,2,[2,3,7,199,509,15923],[]⟩]⟩⟩,
-⟨108,⟨464723743436497,5,[2,3,29,1039],[⟨35702413,2,[2,3,797,3733],[]⟩]⟩⟩,
-⟨2,⟨509495229144017,3,[2],[⟨31843451821501,2,[2,3,5,11,19,89,173,733],[]⟩]⟩⟩,
-⟨392,⟨362384114046257,3,[2,167],[⟨135622797173,2,[2,79,101,1439,2953],[]⟩]⟩⟩,
-⟨36,⟨496747858120897,10,[2,3,193],[⟨13405328641,7,[2,3,5,11,59,163],[]⟩]⟩⟩,
-⟨176,⟨441164312636897,3,[2],[⟨13786384769903,5,[2,23,263,6247],[⟨182417,3,[2,13,877],[]⟩]⟩]⟩⟩,
-⟨88,⟨476851528120577,3,[2,7,3691],[⟨72094333,5,[2,3,137,43853],[]⟩]⟩⟩,
-⟨42,⟨496747859552977,10,[2,3,2377],[⟨4353771031,3,[2,3,5,7,523,809],[]⟩]⟩⟩,
-⟨144,⟨455978413938577,5,[2,3,19,23,87491],[⟨248461,2,[2,3,5,41,101],[]⟩]⟩⟩,
-⟨88,⟨479305304197217,3,[2,7],[⟨305679403187,2,[2,79,1249],[⟨1548983,5,[2],[⟨774491,2,[2,5,41,1889],[]⟩]⟩]⟩]⟩⟩,
-⟨90,⟨479305309837681,7,[2,3,5,73,139],[⟨65605777,5,[2,3,139,9833],[]⟩]⟩⟩,
-⟨20,⟨509495229304001,6,[2,5],[⟨63686903663,5,[2,19],[⟨1675971149,2,[2],[⟨418992787,2,[2,3,269,86533],[]⟩]⟩]⟩]⟩⟩,
-⟨40,⟨501817751421521,6,[2,5,21169],[⟨296316401,3,[2,5,19,127,307],[]⟩]⟩⟩,
-⟨96,⟨479305329162337,5,[2,3],[⟨1664254615147,3,[2,3,2539,4049,26981],[]⟩]⟩⟩,
-⟨48,⟨500123498668897,5,[2,3,83],[⟨62766503347,2,[2,3,47,401],[⟨555053,2,[2],[⟨138763,2,[2,3,13,593],[]⟩]⟩]⟩]⟩⟩,
-⟨256,⟨418514787753137,3,[2,1543],[⟨16952154397,2,[2,3],[⟨1412679533,2,[2,11,17],[⟨1888609,11,[2,3,103,191],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨496747869401281,34,[2,3,5,7],[⟨73920813899,2,[2,12637],[⟨2924777,3,[2,37,41,241],[]⟩]⟩]⟩⟩,
-⟨24,⟨512935573314337,5,[2,3],[⟨5343078888691,3,[2,3,5,29],[⟨6141469987,2,[2,3,1259],[⟨271003,2,[2,3,31,47],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨500123503194977,3,[2,23,31,61],[⟨359341951,6,[2,3,5,11,89,2447],[]⟩]⟩⟩,
-⟨96,⟨484241278976017,5,[2,3,29,11299],[⟨30788077,6,[2,3,11,23,10141],[]⟩]⟩⟩,
-⟨6,⟨523361201115217,5,[2,3],[⟨186733,5,[2,3,7,13,19],[]⟩,⟨58390099,2,[2,3,13,67,11173],[]⟩]⟩⟩,
-⟨112,⟨479305401579617,3,[2,199],[⟨75267808037,2,[2,41,383],[⟨1198303,5,[2,3,7,103,277],[]⟩]⟩]⟩⟩,
-⟨6,⟨525114136407457,10,[2,3,61,677,2447,18043],[]⟩⟩,
-⟨66,⟨500123512335217,5,[2,3,7,11,61],[⟨2218275461,2,[2,5,19],[⟨5837567,5,[2,7,59567],[]⟩]⟩]⟩⟩,
-⟨64,⟨501817765638737,3,[2,61,6173],[⟨83291357,2,[2],[⟨20822839,11,[2,3,61,56893],[]⟩]⟩]⟩⟩,
-⟨66,⟨501817767836257,5,[2,3,1013,1483],[⟨1159853,2,[2,53,5471],[]⟩]⟩⟩,
-⟨72,⟨500123520234337,10,[2,3,1193],[⟨4366823137,7,[2,3,13,449,7793],[]⟩]⟩⟩]
+def W23 : ℕ := 619303154891481860093143954197796401841417162934318388219069656750904871364981640931431357880622357962359856488673360382252523970848396705688847660695755813235244114805866870405617251590749634700153677268013780407043568427150958175651172346924216000783563460396168169195616024851603419978261295737757213607521508191947322451740040591403193592980838132258780371210535050095659958584224500293545377946907333271742919035537195153918689066403902476282826006685229112018558231889363477317322491527432553116590285224060489968440052906447235970477774792709615698988325295397957490281846030484769341329575797629373944574384326261930240855954774564905986370285634063923963641726817022301905049101796422674690863312362386524243929476961291046704339333993990303426588122846443340513304671431051640115356280273284608074244009568480544516104858194441624929626977697976296948574161039777499137137791063161373021170197250137421697084529020685386332225202889204471763767186796544901622702180986449147141880157222559022017904770702781051267491440521383458790217638675618081825554721396237340213958382553758826285707013771422918057429575486289442377010135256307659237514422251021713416956617848462810229440883466977456922866702927230375654376660009303068643440682943145359264477801765057596878081589690593087485566713835545840000814470664698352596186279182746811446408981694896292298182370340163815367232132776045974966911683269301247823863865332657630773745564244852376967560503299969732548892690417420853047552312735384898697488403325947937810423440782608103426116690459078795041179548022554299379710161936102121887781643299040000298014893011394471196484744707220935901912134072228463760693665250131804912004008298197253072939534750389135646163855040812055331498183554798027057379810070266869956547252979921095673749139304085317752457810905734675298096419684847917840860273513111758561819474250791865249160828330505916106497296699295264228436914694987500894866434269337887619431180315613527125304457294650301355577588940337240887505750242311219027343039041349166413003607016149890509640666228234188592391102940003239316706798833852850809506380095551720224608638015146161839346110070462056514496642103539421618900132562534854388339389468446987329544855585108753281108488360575490769325881674386103632159457052597403244693104956299244768699574807195443895483786740988433178840757055891726157162770397785332635380688198478001655647768072677052506140821553613670510850766252909069809770182293146085552990390611836726658179520524312065719003470172136782677151506065002137339868232736446181662606869254663641361474360912045800262169365698072285412407348188595319662890899659728733408144589678320302661828870739175831685288845803556468807111803490877895835244328651862156926195636279745638547414729724325607080751243121603011708684575189277427800558397704566075910862330205747355213886445806232825384170570648293490898475241075294419157331362670688422925010382563979657029079917245087607408007879739201000475936058090663456462959899259211265674189315978063614562298409570089135885318790092500320823257164059714614765475157730660914806727858045218531951254434536734801777659729919642581183022318925733396411881613278509578687172397546128898264268926173651259977110006101924003605988501831843320024112545678787034030566162094013327098120382065308838587329727568348703956154928315797861300886877969638853451457177328619012060803939881099565533496553576460286492736776379996327749627701282026349811839993262935985844040127345898145725487145246322915077398650360024640304137061089185800514356261948160952639145282867911325756545425194762390925113323046578762142647917892917695227567867678675665725706648462285111066644536027410199443392653182170898783566545399263805276362431650409511985474366569716372593161341353134958936301022056417587620610639946738664044695726065944356574717253966372061299836609752668551958083862465482910013964132894939831416350515453458861780614303293226784620027916766295733069375020087164572034527259845072354792276733555117016958932170416112640595777413445872070461259445145459790564297405083632424200765464058017405333352118979404726618902627650559462622478023339724089379516808514223470442281363559816275847624305228515372307607988616635325846778199055363769013256475503069655338699293349548717637913609234321552915843588368415215082741495310756021697142032173512623777634521532337534623901248037240621994585396429493153544921879299896600318197715634232598070460005121824583773949018496232969942935813447685916969873197185680318995828482515090187208616382010283634963424216144058005533149575444670574568821523668905766544560372636069125344846179830523945345332653749908032314358629786879220568020279723516685017350704517682364007060862435133399539863945339715184167385159616015323388167443733734754783098250393478712143074299839279932766266607432366057596332503345634525715208041692620959711688364379792726760914093368698993078457504519674015326914526447492136238551603306035308012939986242682136829808539575248042313327555471288554713841435921602301556147912090250753825981345273957102340383118302045042435256229776617579181524148513312248558815898852769219575296163920358261423335230904763712946395512266690996613976528985332799873068966589837929208450370509773876885499720773361375979636906981869740238734062726832844175287187654431043255710056109965423163483472984424116033730098711052583104800351203227783328003685917057041352252766265652052121640066837597853538971067420875645014979699884427542140352467130371587916136142212968853834895628593908032114304648922217902892093600272550341227281726463814527460145933743900192381179441910102605792893271979757025799216189625663387313098355793615686891429684652936332521173397791333973536353128727449535171719405350533346839278205104179180316776262248471887069822676058958756784798378312330790147526814417648595049199282581978588014418250050831271273984660667468427396099008429711619642093950348407814860315276422907212341998316019644584343883974535505498425397453766021330140190161493271396981970778404257766794805941730318558667694734127251686186313219288503248780329596142657893241863770902240123568574380349655447106741044656399506136568480212215065825731403825883953793950667073127767240711659357674038469148694394950024886796772154602572272909107245197893924097484393364665884312264909944211831080436294539086626741072637308293801246513305852420953959008406413417357943343208806578479162925350886561218783796967314144255136206098610373669486919977581447837406456921138683649257462226200260518118075665242178884350507193553667202462627006789924560860829558442400872554078293337355267297836676329062408212432907568577582846447842135810119631151478103069107133579
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk47 : walk qs 2352 data47 = true := by decide +kernel
-
-lemma rng47 : Rng 2352 2402 := Rng.of walk47 rfl qs_practical
-
-def data48 : List Entry := [
-⟨2,⟨531284106259217,3,[2,19,23,79,167,1021,5641],[]⟩⟩,
-⟨54,⟨509495237647057,5,[2,3,90679],[⟨13006177,5,[2,3,61,2221],[]⟩]⟩⟩,
-⟨240,⟨435038165145121,7,[2,3,5],[⟨306589,2,[2,3,29,881],[]⟩,⟨2956171,2,[2,3,5,7,2011],[]⟩]⟩⟩,
-⟨8,⟨531284106263297,3,[2,37],[⟨206813,2,[2,149,347],[]⟩,⟨271211,6,[2,5,37,733],[]⟩]⟩⟩,
-⟨108,⟨489215305416577,7,[2,3,61],[⟨20885216249,3,[2,13,37],[⟨5427551,19,[2,5,73,1487],[]⟩]⟩]⟩⟩,
-⟨54,⟨512935581485617,5,[2,3,389],[⟨27470843053,5,[2,3,131],[⟨17475091,3,[2,3,5,311,1873],[]⟩]⟩]⟩⟩,
-⟨2,⟨536615788770977,3,[2,19,23],[⟨38373554689,11,[2,3,7,59,241,251],[]⟩]⟩⟩,
-⟨24,⟨527751791508577,5,[2,3],[⟨5497414494881,3,[2,5,7,11,3659],[⟨121951,3,[2,3,5,271],[]⟩]⟩]⟩⟩,
-⟨140,⟨479305628387681,3,[2,5,37,59971],[⟨1350049,17,[2,3,7,41],[]⟩]⟩⟩,
-⟨272,⟨428222318579057,3,[2,373],[⟨71753069467,2,[2,3,13,193],[⟨1588793,3,[2],[⟨198599,7,[2,109,911],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨525114138085777,5,[2,3,71,2341],[⟨21939739,10,[2,3,109,33547],[]⟩]⟩⟩,
-⟨12,⟨536615788791697,7,[2,3,31,67,113,241],[⟨197647,3,[2,3,32941],[]⟩]⟩⟩,
-⟨40,⟨525114138966161,3,[2,5],[⟨6563926737077,2,[2],[⟨1640981684269,2,[2,3],[⟨45582824563,3,[2,3,11,1231],[⟨561047,5,[2,163,1721],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨500123593360481,3,[2,5,467],[⟨6693302909,2,[2,59],[⟨28361453,2,[2,7,19,89,599],[]⟩]⟩]⟩⟩,
-⟨30,⟨531284107069201,7,[2,3,5,73,229],[⟨26484223,3,[2,3],[⟨4414037,2,[2,11,43,2333],[]⟩]⟩]⟩⟩,
-⟨680,⟨297686930973281,3,[2,5,19,71],[⟨1379201867,2,[2,7,43],[⟨2291033,3,[2,73,3923],[]⟩]⟩]⟩⟩,
-⟨312,⟨418519968640177,5,[2,3,13],[⟨228793,10,[2,3,9533],[]⟩,⟨2931493,2,[2,3],[⟨244291,13,[2,3,5,17,479],[]⟩]⟩]⟩⟩,
-⟨48,⟨525992258807857,10,[2,3,113,877],[⟨36858599,7,[2,7,59,44623],[]⟩]⟩⟩,
-⟨80,⟨512935613942561,3,[2,5],[⟨3205847587141,6,[2,3,5,11,2377],[⟨227053,2,[2,3,7,17,53],[]⟩]⟩]⟩⟩,
-⟨42,⟨530399373332497,5,[2,3,19,43997],[⟨13218589,2,[2,3,17,21599],[]⟩]⟩⟩,
-⟨12,⟨544688429571457,7,[2,3],[⟨101797,2,[2,3,17,499],[]⟩,⟨13934197,6,[2,3,89,4349],[]⟩]⟩⟩,
-⟨28,⟨538401902387777,3,[2,7],[⟨830177,3,[2,25943],[]⟩,⟨1447631,11,[2,5],[⟨144763,2,[2,3,23,1049],[]⟩]⟩]⟩⟩,
-⟨64,⟨523361217891137,3,[2,61],[⟨134057689009,11,[2,3,37,2699,27967],[]⟩]⟩⟩,
-⟨120,⟨500123700720481,7,[2,3,5,19],[⟨109451,2,[2,5,11,199],[]⟩,⟨501029,2,[2,11,59,193],[]⟩]⟩⟩,
-⟨64,⟨525114153183377,3,[2,59],[⟨556264992779,6,[2,11,37,1861],[⟨367207,3,[2,3,7,1249],[]⟩]⟩]⟩⟩,
-⟨36,⟨538401903452737,5,[2,3,1913,2713],[⟨540307,2,[2,3,13,2309],[]⟩]⟩⟩,
-⟨42,⟨536615791882657,13,[2,3],[⟨5589747832111,7,[2,3,5,13,26083],[⟨549503,5,[2],[⟨274751,7,[2,5,7,157],[]⟩]⟩]⟩]⟩⟩,
-⟨200,⟨470355719147201,3,[2,5,419],[⟨701604593,3,[2,13,607,5557],[]⟩]⟩⟩,
-⟨72,⟨525114163280017,5,[2,3,23,269,10321,57107],[]⟩⟩,
-⟨420,⟨389007373755361,29,[2,3,5,23],[⟨35236175159,11,[2,109],[⟨161633831,13,[2,5,733,22051],[]⟩]⟩]⟩⟩,
-⟨704,⟨299441565212417,3,[2,11],[⟨139201,21,[2,3,5,29],[]⟩,⟨763901,2,[2,5,7639],[]⟩]⟩⟩,
-⟨132,⟨501818052457297,5,[2,3,179,19559],[⟨995369,6,[2,11,11311],[]⟩]⟩⟩,
-⟨54,⟨536615797274017,5,[2,3,431],[⟨12969252641,3,[2,5,53],[⟨1529393,3,[2,61,1567],[]⟩]⟩]⟩⟩,
-⟨196,⟨476852943940097,3,[2,113],[⟨8242065541,6,[2,3,5],[⟨45789253,2,[2,3],[⟨3815771,2,[2,5,7,19,151],[]⟩]⟩]⟩]⟩⟩,
-⟨150,⟨496748362691281,19,[2,3,5,7,127,32713,71171],[]⟩⟩,
-⟨42,⟨544688432662417,10,[2,3,7,223,3733],[⟨1947359,7,[2,7,31,641],[]⟩]⟩⟩,
-⟨392,⟨403924637774417,3,[2,11,43,743,1319,4951],[]⟩⟩,
-⟨220,⟨470356461707201,3,[2,5],[⟨293972788567,19,[2,3],[⟨201627427,2,[2,3,7,11,13,59,569],[]⟩]⟩]⟩⟩,
-⟨48,⟨544688434859137,5,[2,3],[⟨1418459465779,2,[2,3,23,73,233],[⟨604309,2,[2,3,50359],[]⟩]⟩]⟩⟩,
-⟨88,⟨527751851146337,3,[2],[⟨16492245348323,2,[2,31,3469,6863,11173],[]⟩]⟩⟩,
-⟨66,⟨538401920747857,7,[2,3,11,29,71],[⟨495240703,3,[2,3,11,17,193,2287],[]⟩]⟩⟩,
-⟨84,⟨531284156046337,13,[2,3,7,11,431,15193],[]⟩⟩,
-⟨100,⟨525114236406161,3,[2,5],[⟨6563927955077,2,[2],[⟨281797,5,[2,3,23,1021],[]⟩,⟨5823277,2,[2,3,373,1301],[]⟩]⟩]⟩⟩,
-⟨12,⟨565732361567377,5,[2,3,229],[⟨17155881901,13,[2,3,5],[⟨19062091,12,[2,3,5],[⟨211801,13,[2,3,5,353],[]⟩]⟩]⟩]⟩⟩,
-⟨104,⟨525114253392017,3,[2,39877],[⟨823021813,2,[2,3,199],[⟨114883,2,[2,3,41,467],[]⟩]⟩]⟩⟩,
-⟨544,⟨357819446383697,3,[2,11,37],[⟨54947703683,2,[2,43,521],[⟨1226347,3,[2,3,11,17,1093],[]⟩]⟩]⟩⟩,
-⟨6,⟨571320949188337,5,[2,3,751,7829],[⟨2024383,19,[2,3],[⟨337397,2,[2,84349],[]⟩]⟩]⟩⟩,
-⟨20,⟨565732361706641,3,[2,5],[⟨7071654521333,2,[2,19,29],[⟨3208554683,2,[2,953],[⟨1683397,2,[2,3,11,13,109],[]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨530399470220801,3,[2,5],[⟨41437458611,6,[2,5,233],[⟨17784317,2,[2,11],[⟨404189,2,[2,37,2731],[]⟩]⟩]⟩]⟩⟩,
-⟨198,⟨489216706321297,7,[2,3],[⟨10192014715027,2,[2,3,79,131,227,317,2281],[]⟩]⟩⟩]
+theorem ok23 : chkAll 100 2302 W23 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk48 : walk qs 2402 data48 = true := by decide +kernel
-
-lemma rng48 : Rng 2402 2452 := Rng.of walk48 rfl qs_practical
-
-def data49 : List Entry := [
-⟨342,⟨432766881581137,5,[2,3,19,47],[⟨10096278499,10,[2,3,311],[⟨1803551,21,[2,5,7,5153],[]⟩]⟩]⟩⟩,
-⟨16,⟨571320949252577,3,[2],[⟨17853779664143,5,[2,521],[⟨17134145551,3,[2,3,5,23],[⟨1655473,10,[2,3,7,13,379],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨562953494822497,5,[2,3,419],[⟨13995462779,2,[2,11,3659],[⟨173861,2,[2,5,8693],[]⟩]⟩]⟩⟩,
-⟨6,⟨577893185070577,7,[2,3],[⟨1146407,5,[2,149,3847],[]⟩,⟨10501891,3,[2,3,5,7,43,1163],[]⟩]⟩⟩,
-⟨40,⟨562953495702881,3,[2,5,67,761,1103,62563],[]⟩⟩,
-⟨162,⟨509495917891537,5,[2,3],[⟨1179388698823,3,[2,3,23,181,631,24943],[]⟩]⟩⟩,
-⟨156,⟨512936165223457,15,[2,3,13,269,5021],[⟨304303,3,[2,3,41,1237],[]⟩]⟩⟩,
-⟨56,⟨558344820755537,3,[2,73],[⟨478034949277,2,[2,3,32909],[⟨403499,2,[2,229,881],[]⟩]⟩]⟩⟩,
-⟨42,⟨565732364658337,5,[2,3,829],[⟨2369539793,3,[2,37,1873,2137],[]⟩]⟩⟩,
-⟨32,⟨571320950235617,3,[2,7,23,1051],[⟨105511933,2,[2,3],[⟨2930887,3,[2,3,7,3323],[]⟩]⟩]⟩⟩,
-⟨200,⟨497591758679441,7,[2,5,149,36857],[⟨1132601,3,[2,5,7,809],[]⟩]⟩⟩,
-⟨132,⟨527752094772577,5,[2,3,31,79,107],[⟨20979067,2,[2,3],[⟨3496511,7,[2,5,317,1103],[]⟩]⟩]⟩⟩,
-⟨8,⟨585473564230817,3,[2],[⟨18296048882213,2,[2],[⟨4574012220553,5,[2,3,41,1801],[⟨2581003,2,[2,3,223,643],[]⟩]⟩]⟩]⟩⟩,
-⟨380,⟨428237696306801,3,[2,5,2137],[⟨500979991,3,[2,3,5,7],[⟨2385619,3,[2,3,97,4099],[]⟩]⟩]⟩⟩,
-⟨60,⟨562953506102881,7,[2,3,5],[⟨1172819804381,2,[2,5,7,29,2851],[⟨101323,2,[2,3,13,433],[]⟩]⟩]⟩⟩,
-⟨24,⟨580727147486737,5,[2,3,967],[⟨12511357021,6,[2,3,5,53,223,5881],[]⟩]⟩⟩,
-⟨32,⟨577893186117857,3,[2,7,389,1811],[⟨3662111,13,[2,5],[⟨366211,2,[2,3,5,13,313],[]⟩]⟩]⟩⟩,
-⟨66,⟨562953512117617,5,[2,3,83,1637],[⟨86318627,2,[2,109,167,2371],[]⟩]⟩⟩,
-⟨2,⟨594090364812977,3,[2,113,683,10909,44101],[]⟩⟩,
-⟨8,⟨592167354895217,3,[2,29,257,1427],[⟨3479921,3,[2,5,43499],[]⟩]⟩⟩,
-⟨6,⟨594090364814257,5,[2,3,397],[⟨31176026701,2,[2,3,5,7,13,359,3181],[]⟩]⟩⟩,
-⟨42,⟨577893188180977,5,[2,3],[⟨12039441420437,2,[2,97],[⟨31029488197,5,[2,3,7,3853,95873],[]⟩]⟩]⟩⟩,
-⟨16,⟨591207602552657,3,[2],[⟨36950475159541,2,[2,3,5],[⟨68426805851,2,[2,5,13],[⟨105272009,3,[2,19,67,10337],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨591207602592097,10,[2,3,7,59,6553],[⟨758503,3,[2,3,42139],[]⟩]⟩⟩,
-⟨168,⟨523361997708097,10,[2,3],[⟨2725843738063,3,[2,3,19,101],[⟨236741683,2,[2,3,1697,23251],[]⟩]⟩]⟩⟩,
-⟨16,⟨594090364878497,3,[2],[⟨604727,5,[2,211,1433],[]⟩,⟨30700339,2,[2,3,67,76369],[]⟩]⟩⟩,
-⟨4,⟨600857802785057,3,[2,19],[⟨52013313953,3,[2,2399],[⟨677539,2,[2,3,12547],[]⟩]⟩]⟩⟩,
-⟨308,⟨467139456644897,3,[2,7],[⟨156119,13,[2,78059],[]⟩,⟨13358041,37,[2,3,5],[⟨111317,2,[2,17,1637],[]⟩]⟩]⟩⟩,
-⟨2,⟨603775763278817,3,[2],[⟨18867992602463,5,[2,1069],[⟨8825066699,10,[2,7,101],[⟨891601,11,[2,3,5,743],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨603775763279057,3,[2,521,1601],[⟨45240421,2,[2,3,5,269,2803],[]⟩]⟩⟩,
-⟨30,⟨592167355701121,11,[2,3,5],[⟨102806832587,2,[2,58393],[⟨880301,2,[2,5,8803],[]⟩]⟩]⟩⟩,
-⟨608,⟨360507987408497,3,[2],[⟨22531749213031,6,[2,3,5,383,13567],[⟨144541,2,[2,3,5,11,73],[]⟩]⟩]⟩⟩,
-⟨304,⟨472791333574817,3,[2,113],[⟨130749815701,10,[2,3,5,7,71],[⟨292309,2,[2,3,24359],[]⟩]⟩]⟩⟩,
-⟨108,⟨558344946969937,10,[2,3,7],[⟨20515319921,6,[2,5,19,61],[⟨221261,2,[2,5,13,23,37],[]⟩]⟩]⟩⟩,
-⟨100,⟨562953593142881,3,[2,5,83],[⟨42391083821,2,[2,5],[⟨2119554191,17,[2,5,13,23,61,11621],[]⟩]⟩]⟩⟩,
-⟨30,⟨596983657506001,33,[2,3,5,73],[⟨1362976387,2,[2,3],[⟨227162731,2,[2,3,5,31],[⟨244261,11,[2,3,5,23,59],[]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨611608956871457,3,[2,11927],[⟨1602480079,3,[2,3,17],[⟨1745621,2,[2,5,87281],[]⟩]⟩]⟩⟩,
-⟨8,⟨609643555107617,3,[2],[⟨19051361097113,3,[2,41,379],[⟨153254401,7,[2,3,5,13,307],[]⟩]⟩]⟩⟩,
-⟨6,⟨611608956872737,7,[2,3,61],[⟨104441420231,11,[2,5,7,61],[⟨24459349,2,[2,3,79,25801],[]⟩]⟩]⟩⟩,
-⟨8,⟨611608956875537,3,[2,3919],[⟨9753906559,3,[2,3,11],[⟨13435133,2,[2,431,7793],[]⟩]⟩]⟩⟩,
-⟨16,⟨608662632511457,3,[2,827,2371,2741,3539],[]⟩⟩,
-⟨12,⟨611608956892177,7,[2,3,307],[⟨41504408041,13,[2,3,5,23],[⟨15037829,2,[2,13],[⟨289189,10,[2,3,29,277],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨608662632605921,3,[2,5,59],[⟨64476973793,3,[2,7,11],[⟨339839,11,[2],[⟨169919,7,[2,7,53,229],[]⟩]⟩]⟩]⟩⟩,
-⟨176,⟨536616748283537,3,[2,197],[⟨170246430293,2,[2,31,103],[⟨13329661,2,[2,3,5],[⟨222161,3,[2,5,2777],[]⟩]⟩]⟩]⟩⟩,
-⟨208,⟨523363072887617,5,[2,13,64399],[⟨9767887,3,[2,3],[⟨1627981,10,[2,3,5,43,631],[]⟩]⟩]⟩⟩,
-⟨84,⟨580727196942097,10,[2,3,29,30103],[⟨13858721,3,[2,5,37,2341],[]⟩]⟩⟩,
-⟨448,⟨427504549289297,3,[2,1087,1553],[⟨15827771,2,[2,5,7,173,1307],[]⟩]⟩⟩,
-⟨24,⟨611608957203217,5,[2,3,7],[⟨1820264753581,6,[2,3,5,7,13],[⟨333381823,3,[2,3,97],[⟨572821,2,[2,3,5,9547],[]⟩]⟩]⟩]⟩⟩,
-⟨32,⟨608662633494497,3,[2,7,29],[⟨221047,5,[2,3,7,19,277],[]⟩,⟨423883,3,[2,3,23549],[]⟩]⟩⟩,
-⟨8,⟨621507343146497,3,[2,19,967],[⟨66068771,10,[2,5],[⟨6606877,5,[2,3,401,1373],[]⟩]⟩]⟩⟩]
+def W24 : ℕ := 110178338728970720042177916120529583369634564938984810745272083456628681092160693617229417495317275220719846256422124451246228155554247694167425424349828449287660315950725347718618374589330478182099048148542503625422793363864388356063431362493309814580332602998276264401481222966411997030435547416323191252612391308040109235996645428117980798756305447092367881502363769559477141226157887620884900366452067727880626864453899734793848828784387308621232974547189134846050774272800737811331464381782740646303630807590113862628500884078528641103765833853888570693118695678839469833152661426333898614367575404415626574833102425898010809813691826943478442707017319263108653363318749883174888021125115469743384606577529941376986946691294014174221406670325065510327629381384868420521783075117836498770809178928021699232602580503733432875603696055052439293093160301396983300897846101119205644112280983736619151552226052652472823576070024334820076863235871731040491624632677027443867563721888923939774133507940280056369256590580524491562202482555688535347522740599643953906641373532925421665416007940638079086163232198431665802027791381090521630261088547200135281490418526348344133106591715134989948413140413930443028105059857249432527252862663073306669792551128733179542201122258128728655625926252083082287858472227281943787066821689290024752916562134233317467759558536673399789101888893850316364967096664258427320152872945161284401506216165388602627752503224428495705841221435784510096634118861792802484739701520792724523199540383639854333052905444731815690336087295170624020078539909266048335797614311060485266717110061109772602037771821818548954425245311166488416538166650134324351866969928076411891359333777930250548957142137553421270673394713180428859470399969051291345759069674209526165278751805029843737853121875261693163086173841815282408033728858493664761606915103412866020036210750852353116743795258564993027999914157466361510565105976534922769091180255609405427491425219759447484568754279321244152689820874965260935898214885408652595134145053940813034861099776043559788574570250453680933643834225522786528276690191948655974931867125468860275040026857559774983981029358140487632628272421388651637414777913509412016256409661180262489825400110298594979987758718112276365718989640765045198782163904703282497452515070475963870138559595290307742175304739045836741068921799522660273372938806304052923201826860213720169760433268304384890087754258430167338040467484583262064430723475186060475037029718382751209536065134280011117169172522258972172521335787194427276534752609485008378717739830832987767410826004653899814152767383260271904800362344396019692440028033585741775562047989243240971433590937726317292156673418556104682689474384778382505933326892316986202664406224262691926860987483972410739182581996404796926611050606464030507689865474081126907506361533198002352261848066516082424815053908247272562088397038553904254304921665134065182213304874758572185194104291739385404821927377239835570428326080253686541181350815382655133770053029741336236554382362381490758813149075469464183539608930819052394290628681992114922426421504017380517338575390491886638813882074677683970126392184477020400973378643779523268314007246416609632880115882875874496550730922395770177122019214948329374756055710032465969852954211922522322949736583146381640994370769182518822930995301332746007540602347352670944326862818119867396425825361020094674644243446774298435674713293320372156770656257274385233853573409125409621490399999726086582299875243131160092295631837320045488364221949105768688662408138839469690591950304965024842126975016161924664443820268642662185624659944287383786339253924099824487637995499901907005653452253875605176599422760423851495910588560883124697701434641393529144493056673270811677985803913459204987871211578345756686699362756740842401367018295347336755437925941738574531584846419369179813885101151816676617021005099618347457545365076403709202145254342414061169436840077034998782997871450944376320949917372188295892710856650781698595320286219447005389269259732978018749252395374046203240054732834441291341210141117041320733871284725228846169482338253965450298443144869274611069170834114607949042827427584352868453622027180731700975820026172472893771993593567388723574901682975186717146841522142067173373292432575569913267733994588442038227809360890890451389882271784113096735548638821020303722124658939405414936478645239592009274666750583681850116388871817671162968259421669948495201165948244963198906945357614859170997371415107877452718889829091216159844733775216539269650103524543535633518712382125198096166585172273287558531832001411902238274747215024183569809104584161940120605343370066798038750954044227745405249443353972457816546458546905560065818727618178079605120860090163672969946707599317149751610191260995143921627963781432458854441799776082471017805466035332356433022462835542777798537171598564704118160743007815744130384625072325866539423516008306166390192735728522877422171564771404469060963503071581322685089959509317701184574193842771068564247323953257507844516327749454023694358033645767146983904251445951658745417308338973792587173716950096221962695377295370939065480554607012154186537624057970346211655666573958771852320269640161596084993245270015823037086765457383790922445324726592400225866661342516945150350080598559571040493971066658143671027320631039784466567524016261419885684082573983748820018592180398664227212346848247105154621377071727727749982296333052304002900213691149091877267409104633169363315559705564157638186800046741461680024113999502925082024604342701966180434285278582981030049384090006067568081457733913979493571410155385902824621712376191166246428898733373119864413257490886317576593941939977222717161834692829238528135961499749333111959150773524017118600151241344169839790698534191785731536051254749002045354946298461073747497268486110288926126224701039918285340164174255653068504562106411015724090077026389048502045439761249426445083206934970378427868572216400467853662062045229651996914202765133502703585528932075062174849638696720422927982204372029090821054621384293258701595104957378851725520797756271715744478060624319777344900420069757460328159067690514853812721978432536975187560039935356573068851883121284282696813471509574234274584144069155621606557527546471717069318232831089159031907482200357952694778386420208274396264047380921773993242888722811117180021493547410210128484087345358384509529428173672288833339382135584676579902213650968112514812013842473465009678292193650690099144120475259690241728633764956978071044014216766634361143682
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk49 : walk qs 2452 data49 = true := by decide +kernel
-
-lemma rng49 : Rng 2452 2502 := Rng.of walk49 rfl qs_practical
-
-def data50 : List Entry := [
-⟨66,⟨594090383787697,5,[2,3,29,131,439],[⟨7421257,10,[2,3,59,1747],[]⟩]⟩⟩,
-⟨32,⟨611608957920017,3,[2,7,2053],[⟨2659909531,2,[2,3,5,983,90197],[]⟩]⟩⟩,
-⟨304,⟨489223710084737,3,[2,11],[⟨347460021367,3,[2,3,31,4447],[⟨420073,10,[2,3,23,761],[]⟩]⟩]⟩⟩,
-⟨208,⟨531285978032897,3,[2,36109],[⟨57474199,3,[2,3],[⟨354779,2,[2,179,991],[]⟩]⟩]⟩⟩,
-⟨2,⟨629512164586577,3,[2],[⟨39344510286661,6,[2,3,5,167,313],[⟨12545041,13,[2,3,5,167,313],[]⟩]⟩]⟩⟩,
-⟨224,⟨525994771130417,5,[2,7],[⟨4696381885093,2,[2,3,53,1867],[⟨3955141,2,[2,3,5,7,43,73],[]⟩]⟩]⟩⟩,
-⟨4,⟨630518176634897,3,[2,11],[⟨325680876361,29,[2,3,5,7,61,131,599],[]⟩]⟩⟩,
-⟨18,⟨624500150084977,5,[2,3,11,113],[⟨10466950759,6,[2,3,11,643],[⟨246641,3,[2,5,3083],[]⟩]⟩]⟩⟩,
-⟨800,⟨317248211601521,3,[2,5],[⟨3965602645019,2,[2,7,43,39979],[⟨164771,2,[2,5,16477],[]⟩]⟩]⟩⟩,
-⟨64,⟨603775780056017,3,[2],[⟨123239,7,[2,43,1433],[]⟩,⟨306201659,2,[2,7,67],[⟨326441,3,[2,5,8161],[]⟩]⟩]⟩⟩,
-⟨24,⟨624500150311777,5,[2,3],[⟨6505209899081,3,[2,5,733],[⟨221869369,17,[2,3,7,41,1193],[]⟩]⟩]⟩⟩,
-⟨4,⟨635566335414737,3,[2,11,3229],[⟨1118356259,2,[2,47],[⟨11897407,3,[2,3,367,1801],[]⟩]⟩]⟩⟩,
-⟨18,⟨629512164691537,5,[2,3,7,691],[⟨2711357611,3,[2,3,5,13,29],[⟨239731,2,[2,3,5,61,131],[]⟩]⟩]⟩⟩,
-⟨36,⟨621507344822017,17,[2,3,47],[⟨17218177771,2,[2,3,5],[⟨573939259,3,[2,3,4129,23167],[]⟩]⟩]⟩⟩,
-⟨80,⟨600857843744801,6,[2,5,19,29,5153],[⟨264527,5,[2],[⟨132263,5,[2,13,5087],[]⟩]⟩]⟩⟩,
-⟨24,⟨629512164918337,5,[2,3,7,277,281],[⟨6017537,3,[2,7,23,73],[]⟩]⟩⟩,
-⟨12,⟨636579593640577,5,[2,3,601,1451,7823],[]⟩⟩,
-⟨28,⟨629512165201217,3,[2,11,733,10039,11047],[]⟩⟩,
-⟨18,⟨635566335519457,5,[2,3,11,163],[⟨12432341,2,[2,5],[⟨621617,3,[2,38851],[]⟩]⟩]⟩⟩,
-⟨2,⟨644729338693457,3,[2,28759],[⟨1401146899,10,[2,3,233,373,2687],[]⟩]⟩⟩,
-⟨112,⟨591207759839057,3,[2],[⟨36950484989941,2,[2,3,5,107],[⟨5755527257,3,[2,239],[⟨3010213,2,[2,3,83617],[]⟩]⟩]⟩]⟩⟩,
-⟨108,⟨594090500861857,5,[2,3,29,1321],[⟨5570351,13,[2,5,37,3011],[]⟩]⟩⟩,
-⟨48,⟨624500155288417,5,[2,3,11,43],[⟨13753086577,5,[2,3,41],[⟨6988357,2,[2,3,21569],[]⟩]⟩]⟩⟩,
-⟨40,⟨629512167146561,3,[2,5,71,293,3001,31511],[]⟩⟩,
-⟨108,⟨596983792744897,5,[2,3],[⟨604589,2,[2,17,523],[]⟩,⟨5142817,10,[2,3,7,2551],[]⟩]⟩⟩,
-⟨2,⟨650892809785217,3,[2,31],[⟨164035486337,3,[2,43,97,113,2719],[]⟩]⟩⟩,
-⟨392,⟨472806405482657,3,[2,7],[⟨2110742881619,6,[2,7,41,44159,83273],[]⟩]⟩⟩,
-⟨378,⟨479325660065137,11,[2,3,37,83],[⟨1083897889,11,[2,3,31],[⟨364213,2,[2,3,67,151],[]⟩]⟩]⟩⟩,
-⟨8,⟨650892809789297,3,[2],[⟨40680800611831,3,[2,3,5],[⟨452008895687,5,[2,23,233],[⟨42172877,2,[2,199,52981],[]⟩]⟩]⟩]⟩⟩,
-⟨88,⟨611609016840977,3,[2,7,11,8053],[⟨8806583,5,[2],[⟨4403291,2,[2,5],[⟨440329,13,[2,3,7,2621],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨655026269697617,3,[2],[⟨713329,26,[2,3,7,11,193],[]⟩,⟨57391669,6,[2,3,293,5441],[]⟩]⟩⟩,
-⟨72,⟨621507370016257,5,[2,3,1237],[⟨327103633,5,[2,3],[⟨2271553,5,[2,3,11831],[]⟩]⟩]⟩⟩,
-⟨8,⟨655026269701457,3,[2,3001],[⟨13641833341,2,[2,3,5,31],[⟨2444773,5,[2,3,11,18521],[]⟩]⟩]⟩⟩,
-⟨60,⟨629512177546561,17,[2,3,5,7,11,383],[⟨22235321,6,[2,5,17,19,1721],[]⟩]⟩⟩,
-⟨168,⟨577893981663457,5,[2,3,797],[⟨7552984913,5,[2,11],[⟨42914687,5,[2,283,75821],[]⟩]⟩]⟩⟩,
-⟨340,⟨501831112221521,3,[2,5],[⟨6272888902769,3,[2,31,67],[⟨188760499,2,[2,3,449,70067],[]⟩]⟩]⟩⟩,
-⟨36,⟨644729340373057,10,[2,3],[⟨1119321771481,23,[2,3,5,11,47,199,643],[]⟩]⟩⟩,
-⟨84,⟨621507392929537,5,[2,3,19,337],[⟨126386759,7,[2],[⟨63193379,2,[2,29,83,13127],[]⟩]⟩]⟩⟩,
-⟨968,⟨286498863879617,3,[2,23,173],[⟨1125042661,2,[2,3,5,7,17,53,991],[]⟩]⟩⟩,
-⟨72,⟨629512191460417,5,[2,3,11,19009],[⟨15680177,3,[2,131,7481],[]⟩]⟩⟩,
-⟨150,⟨592167861141121,13,[2,3,5,11,8969],[⟨1042043,2,[2],[⟨521021,2,[2,5,109,239],[]⟩]⟩]⟩⟩,
-⟨176,⟨580728106667537,3,[2,331],[⟨109654098691,3,[2,3,5,31],[⟨117907633,10,[2,3,31,61,433],[]⟩]⟩]⟩⟩,
-⟨78,⟨629512201601617,5,[2,3,1949],[⟨6729008483,2,[2,7],[⟨480643463,5,[2,13],[⟨18486287,7,[2,7,13],[⟨101573,2,[2,67,379],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨200,⟨571322549187041,6,[2,5,7,8059],[⟨9042409,7,[2,3,41863],[]⟩]⟩⟩,
-⟨4,⟨669648577350017,3,[2,11,97],[⟨4903120441,11,[2,3,5],[⟨13619779,22,[2,3,1229,1847],[]⟩]⟩]⟩⟩,
-⟨72,⟨635566362288337,5,[2,3,3607],[⟨135959563,2,[2,3],[⟨7553309,2,[2,7],[⟨269761,13,[2,3,5,281],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨655026271376977,7,[2,3,787],[⟨5779915567,3,[2,3,1181],[⟨815681,6,[2,5,2549],[]⟩]⟩]⟩⟩,
-⟨128,⟨609643823538977,3,[2,37,79],[⟨6517745291,2,[2,5,7,23],[⟨578327,5,[2,7,101,409],[]⟩]⟩]⟩⟩,
-⟨78,⟨635566372429537,5,[2,3],[⟨245203075783,5,[2,3,7,347,2143,2617],[]⟩]⟩⟩,
-⟨20,⟨666494822026721,3,[2,5,293],[⟨14217039719,7,[2,7,17],[⟨59735461,6,[2,3,5],[⟨995591,7,[2,5,99559],[]⟩]⟩]⟩]⟩⟩]
+theorem ok24 : chkAll 100 2402 W24 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk50 : walk qs 2502 data50 = true := by decide +kernel
-
-lemma rng50 : Rng 2502 2552 := Rng.of walk50 rfl qs_practical
-
-def data51 : List Entry := [
-⟨272,⟨544693903182977,3,[2],[⟨4255421118617,3,[2],[⟨463663,6,[2,3,25759],[]⟩,⟨1147229,2,[2,17,16871],[]⟩]⟩]⟩⟩,
-⟨24,⟨666494822198497,7,[2,3,59,997],[⟨118026187,2,[2,3],[⟨19671031,6,[2,3,5,127,1721],[]⟩]⟩]⟩⟩,
-⟨6,⟨677050860081697,5,[2,3,31,149],[⟨1526870129,3,[2,7],[⟨13632769,7,[2,3,61,97],[]⟩]⟩]⟩⟩,
-⟨2,⟨680241981939617,3,[2],[⟨21257561935613,2,[2],[⟨5314390483903,3,[2,3,20807],[⟨42568931,2,[2,5,19],[⟨224047,3,[2,3,461],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨72,⟨644729365567297,10,[2,3],[⟨1119321815221,10,[2,3,5,7,787],[⟨1128781,2,[2,3,5,6271],[]⟩]⟩]⟩⟩,
-⟨12,⟨677050860101137,10,[2,3,1619],[⟨8712307753,5,[2,3,3511],[⟨103393,5,[2,3,359],[]⟩]⟩]⟩⟩,
-⟨16,⟨675989652105137,3,[2,107],[⟨114281,6,[2,5,2857],[]⟩,⟨3455113,5,[2,3,19,7577],[]⟩]⟩⟩,
-⟨18,⟨675989652144577,10,[2,3,7,11,59,4999,22147],[]⟩⟩,
-⟨96,⟨636579678554497,11,[2,3,58573],[⟨116471,11,[2,5,19,613],[]⟩]⟩⟩,
-⟨128,⟨621507611577857,3,[2,6581],[⟨184452523,2,[2,3,41],[⟨749807,5,[2],[⟨374903,7,[2,11,17041],[]⟩]⟩]⟩]⟩⟩,
-⟨24,⟨675989652371377,15,[2,3,7,43,541,2153,40169],[]⟩⟩,
-⟨6,⟨686658053715217,10,[2,3,11,47,1193],[⟨493481,6,[2,5,13,73],[]⟩]⟩⟩,
-⟨176,⟨600858762297377,3,[2,11,18307],[⟨93242209,13,[2,3],[⟨971273,3,[2,167,727],[]⟩]⟩]⟩⟩,
-⟨78,⟨650892846800257,7,[2,3],[⟨1695033455209,7,[2,3],[⟨70626393967,3,[2,3,21211],[⟨554951,11,[2,5,11,1009],[]⟩]⟩]⟩]⟩⟩,
-⟨162,⟨609644243851057,10,[2,3,6781],[⟨208112893,2,[2,3,13],[⟨1334057,3,[2,103,1619],[]⟩]⟩]⟩⟩,
-⟨20,⟨683444371147361,3,[2,5,47,607],[⟨149725799,11,[2,4129,18131],[]⟩]⟩⟩,
-⟨96,⟨644729423628097,7,[2,3,29,263,2417,60719],[]⟩⟩,
-⟨78,⟨655026306712417,5,[2,3],[⟨512779,2,[2,3,7,29,421],[]⟩,⟨4435433,3,[2,61,149],[]⟩]⟩⟩,
-⟨32,⟨680241982988177,3,[2,7,269],[⟨22578398267,2,[2],[⟨11289199133,2,[2,1163],[⟨2426741,3,[2,5,67,1811],[]⟩]⟩]⟩]⟩⟩,
-⟨204,⟨594092096704417,7,[2,3,7019],[⟨881672509,6,[2,3,1951,12553],[]⟩]⟩⟩,
-⟨140,⟨626501734700081,3,[2,5,1279,7589],[⟨806821,2,[2,3,5,7,17,113],[]⟩]⟩⟩,
-⟨352,⟨527767143378017,3,[2,137,2417],[⟨49807547,2,[2],[⟨24903773,2,[2,101,61643],[]⟩]⟩]⟩⟩,
-⟨48,⟨675989657348017,5,[2,3,11,367,44701,78041],[]⟩⟩,
-⟨126,⟨636579845667217,5,[2,3,11],[⟨44653468411,2,[2,3,5,1867],[⟨265747,2,[2,3,13,3407],[]⟩]⟩]⟩⟩,
-⟨32,⟨686658054762497,3,[2,23,61],[⟨119487617,3,[2],[⟨933497,3,[2],[⟨116687,5,[2,41,1423],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨701805347410177,10,[2,3,19,1009],[⟨15888739,10,[2,3],[⟨2648123,2,[2],[⟨1324061,2,[2,5,239,277],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨686658055393537,7,[2,3],[⟨407273,3,[2,50909],[]⟩,⟨2195299,7,[2,3,7,19,131],[]⟩]⟩⟩,
-⟨200,⟨603777363278801,3,[2,5,83],[⟨18186065159,11,[2],[⟨9093032579,6,[2,7,19],[⟨34184333,2,[2,7,13,93913],[]⟩]⟩]⟩]⟩⟩,
-⟨40,⟨686658056273921,6,[2,5,1289],[⟨6502759,3,[2,3],[⟨1083793,5,[2,3,67,337],[]⟩]⟩]⟩⟩,
-⟨84,⟨664398565600177,5,[2,3,11,19,7669],[⟨959533,5,[2,3,7,11423],[]⟩]⟩⟩,
-⟨64,⟨675989668816817,3,[2,61,1201,11953,48247],[]⟩⟩,
-⟨12,⟨705083529542017,7,[2,3,823],[⟨2231051063,5,[2,28429,39239],[]⟩]⟩⟩,
-⟨108,⟨655026405746257,5,[2,3,1213],[⟨3750036673,5,[2,3],[⟨19531441,7,[2,3,5,27127],[]⟩]⟩]⟩⟩,
-⟨200,⟨609645155103521,3,[2,5],[⟨3810282219397,2,[2,3,37337],[⟨2834753,3,[2,44293],[]⟩]⟩]⟩⟩,
-⟨160,⟨630518831994641,3,[2,5,443,1733,2213,4639],[]⟩⟩,
-⟨6,⟨712777277057617,5,[2,3,13163],[⟨376042103,5,[2,53],[⟨3547567,3,[2,3,11,19,23,41],[]⟩]⟩]⟩⟩,
-⟨4,⟨714987009256337,3,[2,7699],[⟨5804219779,3,[2,3,7,1543,89563],[]⟩]⟩⟩,
-⟨24,⟨705083529853057,7,[2,3,109,26947],[⟨625133,2,[2,131,1193],[]⟩]⟩⟩,
-⟨12,⟨712777277077057,5,[2,3,89,281,857,57737],[]⟩⟩,
-⟨80,⟨677050901040401,11,[2,5],[⟨1692627252601,11,[2,3,5,47],[⟨1277069,2,[2,13,41,599],[]⟩]⟩]⟩⟩,
-⟨160,⟨636580248979841,3,[2,5,11],[⟨229751,11,[2,5,919],[]⟩,⟨393571,2,[2,3,5,4373],[]⟩]⟩⟩,
-⟨84,⟨677050909867537,5,[2,3,223,251,9629,26171],[]⟩⟩,
-⟨8,⟨719421883409777,3,[2,26393],[⟨1703628527,5,[2,677],[⟨1258219,2,[2,3,13,19,283],[]⟩]⟩]⟩⟩,
-⟨18,⟨714987009361057,7,[2,3,113],[⟨65909569447,3,[2,3,7,29,53,48619],[]⟩]⟩⟩,
-⟨84,⟨680242031726737,5,[2,3,19,4639],[⟨160784527,3,[2,3,7,29,101,1307],[]⟩]⟩⟩,
-⟨40,⟨705083532081281,3,[2,5,11,1427],[⟨70184941,2,[2,3,5,7],[⟨167107,3,[2,3,27851],[]⟩]⟩]⟩⟩,
-⟨28,⟨712777277670977,3,[2,7,19777],[⟨80448031,11,[2,3,5,13,29,2371],[]⟩]⟩⟩,
-⟨120,⟨664398723173041,19,[2,3,5,37],[⟨8313297337,5,[2,3],[⟨115462463,5,[2,83,349,1993],[]⟩]⟩]⟩⟩,
-⟨160,⟨644729994053441,3,[2,5,19,139,1559],[⟨489343,6,[2,3,7,61,191],[]⟩]⟩⟩,
-⟨4,⟨729475763598737,3,[2,7,11],[⟨592106950973,2,[2,29,4643],[⟨1099369,7,[2,3,15269],[]⟩]⟩]⟩⟩]
+def W25 : ℕ := 496845042331441635726177266775949132799989105309287767232682060266634660488814853364187058414501401068154048364574284667639363306877274247972423242712517736950139128147108684003913265243854107960993642077801159926089237048051460129827268925152088424461548335842934542935260121795852514833706200887571011461625671104006910588813814149098828326537469021605932624534628818091726655933257116234991613823173712161825642887596895948698777829295522822404517510470303963703083997843043696471034430902191091972918862712591222202583265814737543826389389078611090254995608529802823330782652770037195459044724151534364564318855650489938394328988527237037381421797122755236524577366690086986090608290704778151790916039990812052059529163294614223385501685544993735544933516509651484133352820758775633895577152619389368208338731633036718159521052089871170029028060120767431893089384893062766630108148267887065594761013392250115800929822714965330754031931507585703681820483368482401683454731903631962963238481165085326127085183651411395573597354421181107491456682165329125758255914624463285979431458863805357932741842965906860846655764704102631715845685482456084321278390000592568676689068233485097768075135197304455248275328918512357959203831863648530361390469447503640595448352774906754240496935494676882626818187286715081504846615646467532190670220801104015309106094120828775651776495062356580334658407822686587470585927723841425307019519293332615312378090482786543862468243893993731670395776013352246436267392667722960833118325525226633699918231122234039852922924658539586983046695396528826276052311407826120970939444745396834384184946683521954507220318471122878597701616742398992234004923938749478910890366275963265527934738179164198878507510950495098098056906030168179589254376619221150422749160140271731514735143224558462080294215850017604352997369948975712957719720524689356120961348582276583746254564629286191430614872105416020268643528079061851863833450439988409852924821885057241020023236713894415909450043588931202395786543613280729320810895511338192672506040758450876771486555317549422862317328642955081897555179675995941413264668016241421344460554508261931555552017469161825247833676875812000188222970870677512191482617052148598116004900120449395780798123279103099798276066499035488070445198459765343409320478246068744627406690445812065219767765598157100198871061511956013106726977908276055803380255296718021321996474512252222968982183769939759921976278081160484954997006467730162852062054838152034637457984359523611667538312357414181163847105849588438533301401933240930894265487271309965271745378988299360257964342112836393698318334174233042791277938735814812305939833657870452701246005590905029973948665908831420572891238296108664206236057599011503350026975552658325044196299107697442891610878924617823875169982986311876516029202477815938207883865397115072380250023120813244102102253243329613885180294674025796352764921934988773756911378368816122234683476262457693216529173592733452000808460726212321733783328291828367700268131514926021726709438847314230103158245390016685226919002416478425537781895061804394190951480029086179118970078371263657523301492759107245956308037697121469838019327351398021723230797470313694416477095850647324221783543610556482486175623975889358718418674006007976133773401347427275879573225213855649101282198191767008889556532862860434126964785088015605952181648552128643152529733076472166835976927865691192095218983058278496420890042516665579876967827981159085791041879525978317464709411857734840515591534330820562765919797772589868602748185628761291991198640544115572597457721111335534004145237034942347758475608666085544223001916266775208979323486631418775236765812693952074961383945255542020473731274036388039448003762830924658531934055912625333814723901558133513032187939290184395205991177364887690710491734744910956680752620671714807775798504626217830784802841860242938901121691765397243774069152184517673989904722049964698977406996692351725320531335832373990667052051126864988047003820724492655502523912257452413160578403628320907060677106752842235403989536556076512579391333151833354495973985015432559433883833829789049601115240579015397266340977295271015451736838485446388448271090143967035348466463569602825195840152128405457493139845905040997640986512007038590793936754723844664856885225590222061356530547664404527747344124780781937216729835757427081275109687112937001398381137341043225313663630379185988025169765169290675878458141525715350294399813798675889394352825294912021899249727386065180505733237820080009564779006676629484493508035834480269245032591085094088485351848466257133876699143809114535132235269091077822920635688221889684320332896381262697641520799054548647690529568442706917447091602862774443929307249304691259788930528983214586626167670002160121725602213366174552425925876672240254094988714534949250225035990667178120417027783258970190546375089668426389291643845672410394344190386034302758817755434382452437258219804973706758548959358914055906040910676822182632187489279170630994390036001864473471264079521707977946785547100933828115787074798110859700711112372185119001520589878112862416995234119971129076935379563511920255552517525612464310015361819090048677723350078356158811060556233091359615923303563205989801994490116212492245578904730768370639850181863952643419981081941364404648154321080897315532794564331976408662204882457291965935164685339548302101072849419137921397010536299728465310299768453921592885093812142563694619050288079782204274009926505721029543615853236383058926468315383651932085244485037034644412412740497085585554507384765848450473962245612854692676973716974339590792559944351292626228636021080666104039330205762349076554201880906522314606515069254711813974263143164799605280129542789854800975110763239085367509552741435810777932315992314019004397994598797138974812051778296138847507402409397255922700968226807399342969502433321126734250818285860220945367320756483082374528480086236075269330761160520964086671035845304238544837244037292590467479949642895989333585673207378662675374199118452467513767269181980604210140100249791043812159406734532398542541551641805322236620022832618644929235533710473915537068555201985266762306861487106728082663948617013935116604173729375370935133762796507947092646267196270310661748734915159910001046771829906406480668212427291926578955685217398637322433860427906480315586775291263090034320722925953110192090059156334604550852863662408388771936275448498226552388952966969602662760997324205550705385859342709937807870753034296425936612900160675690748602226373340521200789665833110491441520893906732442842227198505818564115265832921664104456924688388065189861393266763855769221832496531976029077904840821996816859611099436927062222014748728083414827580090719803875261391403155771435374131458450168200013278671642339581203910798738732382752466802335052238456692055457514556692168574576638146243262491091707163667837287635167481259641257977179064320902799624525437560463187984964931719
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk51 : walk qs 2552 data51 = true := by decide +kernel
-
-lemma rng51 : Rng 2552 2602 := Rng.of walk51 rfl qs_practical
-
-def data52 : List Entry := [
-⟨24,⟨719421883737457,7,[2,3,617],[⟨24291662741,3,[2,5,131,601,15427],[]⟩]⟩⟩,
-⟨196,⟨629513640375617,3,[2,29,251],[⟨1351305211,2,[2,3,5],[⟨45043507,3,[2,3,17,139,353],[]⟩]⟩]⟩⟩,
-⟨28,⟨719421884020337,3,[2,7],[⟨6423409678753,13,[2,3,11],[⟨675863813,2,[2,13],[⟨12997381,2,[2,3,5,11,47,419],[]⟩]⟩]⟩]⟩⟩,
-⟨210,⟨624502094790001,22,[2,3,5,7,43,2521,3919],[]⟩⟩,
-⟨2,⟨736236644609777,3,[2,139,68447],[⟨4836467,2,[2,17,59,2411],[]⟩]⟩⟩,
-⟨112,⟨677051017432337,3,[2,197,241,2851],[⟨312623,5,[2,67,2333],[]⟩]⟩⟩,
-⟨36,⟨719421885085297,5,[2,3],[⟨14987955939277,2,[2,3],[⟨1248996328273,10,[2,3,7,11,191],[⟨589759,3,[2,3,13,7561],[]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨736236644613857,3,[2],[⟨4576973,2,[2],[⟨1144243,5,[2,3,11,5779],[]⟩]⟩,⟨5026771,2,[2,3,5,7,79,101],[]⟩]⟩⟩,
-⟨30,⟨724994452179841,11,[2,3,5],[⟨377601277177,5,[2,3],[⟨1748154061,2,[2,3,5],[⟨9711967,10,[2,3,11],[⟨147151,3,[2,3,5,109],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨54,⟨712777285559377,5,[2,3,3109],[⟨1592101081,11,[2,3,5],[⟨4422503,7,[2,7],[⟨315893,2,[2,151,523],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨712777286890817,3,[2,7],[⟨1591020729667,2,[2,3],[⟨88390040537,3,[2,7,4217],[⟨374293,5,[2,3,37,281],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨736236644675297,3,[2,773,1523],[⟨19542857,3,[2,563,4339],[]⟩]⟩⟩,
-⟨80,⟨701805388368881,6,[2,5,887],[⟨9890154853,2,[2,3],[⟨824179571,2,[2,5],[⟨82417957,5,[2,3],[⟨6868163,2,[2,7,37,13259],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨32,⟨729475764647057,3,[2,7],[⟨591841,11,[2,3,5,137],[]⟩,⟨11004943,3,[2,3,13,10853],[]⟩]⟩⟩,
-⟨78,⟨705083566536337,11,[2,3,13,227],[⟨4977716357,2,[2,41,599,50671],[]⟩]⟩⟩,
-⟨2,⟨748753525216337,3,[2,19],[⟨2463005017159,3,[2,3,7,90011],[⟨651509,2,[2,11,13,17,67],[]⟩]⟩]⟩⟩,
-⟨2,⟨749899284035537,3,[2,113],[⟨414767303117,2,[2,53,5483],[⟨356821,10,[2,3,5,19,313],[]⟩]⟩]⟩⟩,
-⟨198,⟨644730875647057,5,[2,3,11,19,21407],[⟨1000723,2,[2,3,17,9811],[]⟩]⟩⟩,
-⟨12,⟨746465946918577,10,[2,3,79,151,193],[⟨6754721,3,[2,5,7,37,163],[]⟩]⟩⟩,
-⟨4,⟨752194746016817,3,[2],[⟨47012171626051,2,[2,3,5,251,1153],[⟨1082969,3,[2,17,7963],[]⟩]⟩]⟩⟩,
-⟨12,⟨748753525237057,5,[2,3,31,149],[⟨844286197,2,[2,3,13],[⟨5412091,10,[2,3,5,89,2027],[]⟩]⟩]⟩⟩,
-⟨36,⟨736236646289377,5,[2,3],[⟨207947,2,[2,173,601],[]⟩,⟨36880223,5,[2],[⟨18440111,7,[2,5,13,83,1709],[]⟩]⟩]⟩⟩,
-⟨80,⟨712777318016321,6,[2,5,563],[⟨3956357227,3,[2,3,15907,41453],[]⟩]⟩⟩,
-⟨12,⟨752194746037297,5,[2,3,67,991],[⟨26223949,2,[2,3,227,3209],[]⟩]⟩⟩,
-⟨72,⟨719421910279537,5,[2,3,19],[⟨788839813903,6,[2,3,7,137],[⟨137094163,2,[2,3,2617,8731],[]⟩]⟩]⟩⟩,
-⟨140,⟨683444755147361,3,[2,5,3821],[⟨1117908851,2,[2,5,1303,17159],[]⟩]⟩⟩,
-⟨88,⟨712777337025857,3,[2],[⟨534311,7,[2,5,7,17,449],[]⟩,⟨20843939,2,[2,17,167,3671],[]⟩]⟩⟩,
-⟨60,⟨729475776558481,17,[2,3,5,7],[⟨434211771761,3,[2,5,13,1277],[⟨326947,2,[2,3,29,1879],[]⟩]⟩]⟩⟩,
-⟨460,⟨530444144780801,3,[2,5,19,211],[⟨10336979,2,[2,401,12889],[]⟩]⟩⟩,
-⟨240,⟨635569653174481,29,[2,3,5],[⟨126199,3,[2,3,19,41],[]⟩,⟨777199,6,[2,3],[⟨129533,2,[2,13,47,53],[]⟩]⟩]⟩⟩,
-⟨32,⟨748753526264897,3,[2,23],[⟨508664080343,5,[2,11,431],[⟨53645231,17,[2,5,61,87943],[]⟩]⟩]⟩⟩,
-⟨28,⟨752194746631217,3,[2,7,59,2909],[⟨39130603,5,[2,3,7,43,47,461],[]⟩]⟩⟩,
-⟨40,⟨746465949457841,6,[2,5,131,179],[⟨397919927,5,[2,19,71],[⟨147487,3,[2,3,47,523],[]⟩]⟩]⟩⟩,
-⟨42,⟨746465950009537,5,[2,3,761,11353],[⟨450001,7,[2,3,5],[]⟩]⟩⟩,
-⟨100,⟨714987109256081,3,[2,5,37],[⟨241549699073,3,[2,11,29],[⟨369731,2,[2,5,36973],[]⟩]⟩]⟩⟩,
-⟨84,⟨724994501156977,15,[2,3,75833],[⟨199175189,2,[2,67,277,2683],[]⟩]⟩⟩,
-⟨156,⟨686658645954817,10,[2,3,19],[⟨47057198873,3,[2],[⟨5882149859,2,[2,13,23,199,49429],[]⟩]⟩]⟩⟩,
-⟨176,⟨677051819592977,3,[2],[⟨3821437,2,[2,3,101,1051],[]⟩,⟨11073253,5,[2,3,431,2141],[]⟩]⟩⟩,
-⟨126,⟨705083781568657,10,[2,3,7,7823],[⟨268242827,2,[2,1609,83357],[]⟩]⟩⟩,
-⟨72,⟨736236671483617,5,[2,3,491,51343],[⟨304217,3,[2,11,3457],[]⟩]⟩⟩,
-⟨2,⟨777794145659537,3,[2],[⟨48612134103721,28,[2,3,5,11,19,139],[⟨13944481,7,[2,3,5,11,19,139],[]⟩]⟩]⟩⟩,
-⟨6,⟨776616562002577,10,[2,3,71,641,6229,57073],[]⟩⟩,
-⟨56,⟨748753535050817,3,[2],[⟨2091389,2,[2,13,37,1087],[]⟩,⟨5594021,2,[2,5,17,16453],[]⟩]⟩⟩,
-⟨496,⟨527812315049057,3,[2,23,29,113,1361,6991],[]⟩⟩,
-⟨420,⟨562984610102881,11,[2,3,5,7,191],[⟨877251013,5,[2,3,11,409,16249],[]⟩]⟩⟩,
-⟨20,⟨773091833071841,3,[2,5,43,509,11083,19919],[]⟩⟩,
-⟨64,⟨748753541993537,3,[2,173,541,8753,14281],[]⟩⟩,
-⟨64,⟨749899300812737,3,[2,43,20261],[⟨13449113,3,[2,19,23,3847],[]⟩]⟩⟩,
-⟨180,⟨686659103473921,13,[2,3,5],[⟨178817474863,3,[2,3,13,37],[⟨20653439,11,[2,13],[⟨794363,2,[2],[⟨397181,2,[2,5,7,2837],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨787263092287937,3,[2,11],[⟨1118271437909,2,[2],[⟨168211,15,[2,3,5,7,89],[]⟩,⟨1662007,3,[2,3,19,61,239],[]⟩]⟩]⟩⟩]
+theorem ok25 : chkAll 100 2502 W25 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk52 : walk qs 2602 data52 = true := by decide +kernel
-
-lemma rng52 : Rng 2602 2652 := Rng.of walk52 rfl qs_practical
-
-def data53 : List Entry := [
-⟨30,⟨773091833721841,11,[2,3,5,73],[⟨14708748739,2,[2,3,17],[⟨144203419,14,[2,3,17],[⟨471253,2,[2,3,173,227],[]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨787263092291777,3,[2,19,229],[⟨2827162909,6,[2,3],[⟨78532303,3,[2,3,41],[⟨319237,2,[2,3,37,719],[]⟩]⟩]⟩]⟩⟩,
-⟨128,⟨719422151841137,3,[2,653,9293],[⟨7409599,3,[2,3,7],[⟨176419,2,[2,3,11],[]⟩]⟩]⟩⟩,
-⟨496,⟨536676312643217,3,[2,19],[⟨1765382607379,3,[2,3,13],[⟨2514790039,3,[2,3,71],[⟨5903263,5,[2,3,19,41,421],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨748753566176321,3,[2,5,1949],[⟨1200541249,7,[2,3],[⟨2084273,3,[2],[⟨130267,5,[2,3,7237],[]⟩]⟩]⟩]⟩⟩,
-⟨320,⟨621517828902401,6,[2,5],[⟨158749,2,[2,3,13229],[]⟩,⟨305867,2,[2,11,13903],[]⟩]⟩⟩,
-⟨36,⟨776616563680897,10,[2,3,61,193,7481,22963],[]⟩⟩,
-⟨80,⟨752194786976561,6,[2,5,829],[⟨11341899683,2,[2,6359],[⟨891799,3,[2,3],[⟨148633,15,[2,3,11,563],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨790836141498017,3,[2],[⟨2753759,7,[2,7,239,823],[]⟩,⟨8974507,5,[2,3],[⟨1495751,11,[2,5,31,193],[]⟩]⟩]⟩⟩,
-⟨40,⟨777794148219521,3,[2,5,113,941,1811,6311],[]⟩⟩,
-⟨20,⟨790836141592481,6,[2,5,103,283,293],[⟨578729,3,[2,72341],[]⟩]⟩⟩,
-⟨352,⟨611624309072657,3,[2,11],[⟨3475138119731,2,[2,5],[⟨347513811973,2,[2,3,71,181],[⟨2253481,11,[2,3,5,89,211],[]⟩]⟩]⟩]⟩⟩,
-⟨24,⟨790836141764257,11,[2,3,7,59,617],[⟨32328091,3,[2,3,5,41,8761],[]⟩]⟩⟩,
-⟨56,⟨773091842746337,3,[2,709],[⟨158657,3,[2,37,67],[]⟩,⟨214771,2,[2,3,5,7159],[]⟩]⟩⟩,
-⟨100,⟨748753625216321,3,[2,5,79,443,4591,14563],[]⟩⟩,
-⟨36,⟨787263093967297,5,[2,3,1973],[⟨2078220281,3,[2,5,181],[⟨287047,3,[2,3,37,431],[]⟩]⟩]⟩⟩,
-⟨234,⟨677053858299937,5,[2,3,13,13219],[⟨41040253,2,[2,3,11,37,2801],[]⟩]⟩⟩,
-⟨380,⟨603796614638801,3,[2,5,11,509],[⟨269600203,2,[2,3,857,17477],[]⟩]⟩⟩,
-⟨42,⟨787263095399377,15,[2,3,8273,31741,62459],[]⟩⟩,
-⟨132,⟨736236948205537,5,[2,3,43,283],[⟨630218989,2,[2,3,7],[⟨119089,7,[2,3,827],[]⟩]⟩]⟩⟩,
-⟨224,⟨686660571344897,3,[2,19,28283],[⟨311963,2,[2,7,22283],[]⟩]⟩⟩,
-⟨156,⟨724995043610737,5,[2,3,37],[⟨408217929961,23,[2,3,5,139],[⟨24473497,10,[2,3],[⟨1019729,3,[2,17,23,163],[]⟩]⟩]⟩]⟩⟩,
-⟨66,⟨777794164634257,5,[2,3,7,11,29,79,131,24179],[]⟩⟩,
-⟨340,⟨629525527946561,6,[2,5,7,293],[⟨959174683,2,[2,3,19,59],[⟨142607,5,[2,113,631],[]⟩]⟩]⟩⟩,
-⟨18,⟨808884167215297,7,[2,3],[⟨4212938370913,7,[2,3,29,151,673,14891],[]⟩]⟩⟩,
-⟨6,⟨817411486788577,5,[2,3],[⟨254461,2,[2,3,5,4241],[]⟩,⟨1239323,2,[2,7,88523],[]⟩]⟩⟩,
-⟨128,⟨746466215333297,3,[2,13187],[⟨3537888713,3,[2],[⟨442236089,3,[2,7,23,131,2621],[]⟩]⟩]⟩⟩,
-⟨54,⟨790836149935537,5,[2,3],[⟨1111031,19,[2,5],[⟨111103,6,[2,3,18517],[]⟩]⟩,⟨14829247,3,[2,3,751,1097],[]⟩]⟩⟩,
-⟨36,⟨802834201559857,5,[2,3,2963,13933],[⟨405143,5,[2,167,1213],[]⟩]⟩⟩,
-⟨64,⟨787263109064897,3,[2],[⟨12300986079139,2,[2,3],[⟨2050164346523,2,[2],[⟨247391,7,[2,5,11,13,173],[]⟩,⟨4143571,2,[2,3,5,59,2341],[]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨819860199527137,5,[2,3],[⟨254857,10,[2,3,7,37,41],[]⟩,⟨33509813,2,[2,7,281,4259],[]⟩]⟩⟩,
-⟨104,⟨766078499076497,3,[2,139,859],[⟨401000881,19,[2,3,5,7],[⟨238691,2,[2,5,23869],[]⟩]⟩]⟩⟩,
-⟨88,⟨776616621970817,3,[2,11],[⟨236773,6,[2,3,6577],[]⟩,⟨2329549,6,[2,3,13,109,137],[]⟩]⟩⟩,
-⟨132,⟨752195049612337,10,[2,3,11,101],[⟨1567229743,5,[2,3,13,229,9749],[]⟩]⟩⟩,
-⟨140,⟨748753909376321,3,[2,5],[⟨150901,2,[2,3,5,503],[]⟩,⟨15505901,2,[2,5,19,8161],[]⟩]⟩⟩,
-⟨112,⟨766078539442577,3,[2],[⟨111977,3,[2,13997],[]⟩,⟨427586993,5,[2,7,17,71,3163],[]⟩]⟩⟩,
-⟨72,⟨790836168306337,7,[2,3,983],[⟨8380342577,3,[2,17,2789,11047],[]⟩]⟩⟩,
-⟨96,⟨777794230594177,5,[2,3,29],[⟨69845027891,2,[2,5,11,107,1381,4297],[]⟩]⟩⟩,
-⟨812,⟨435469581895457,3,[2],[⟨13608424434233,3,[2],[⟨202393,5,[2,3,937],[]⟩,⟨8404703,5,[2,61,68891],[]⟩]⟩]⟩⟩,
-⟨48,⟨808884172418737,5,[2,3],[⟨16851753592057,5,[2,3],[⟨78017377741,17,[2,3,5,283],[⟨4594663,3,[2,3],[⟨255259,2,[2,3,29,163],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨817411488466897,5,[2,3,47,36793],[⟨121577,5,[2,7,13,167],[]⟩]⟩⟩,
-⟨272,⟨683449844619617,3,[2,17,19],[⟨66123243481,19,[2,3,5,7,2141,36767],[]⟩]⟩⟩,
-⟨6,⟨838401348537217,7,[2,3,1621],[⟨448969123,5,[2,3,7],[⟨1187749,6,[2,3,32993],[]⟩]⟩]⟩⟩,
-⟨192,⟨729477122552977,13,[2,3,7,839],[⟨2587679219,2,[2,2677],[⟨483317,2,[2],[⟨120829,2,[2,3,10069],[]⟩]⟩]⟩]⟩⟩,
-⟨368,⟨636597933279617,5,[2,7,11,127],[⟨508581793,10,[2,3,17,109,953],[]⟩]⟩⟩,
-⟨6,⟨842146992814657,5,[2,3],[⟨4386182254243,3,[2,3,47,211,229,373,863],[]⟩]⟩⟩,
-⟨392,⟨626524963164977,3,[2,353,94379],[⟨1175353,15,[2,3,48973],[]⟩]⟩⟩,
-⟨160,⟨752195401376561,3,[2,5,293,947],[⟨33886217,3,[2,7,13,89,523],[]⟩]⟩⟩,
-⟨448,⟨600898084880417,3,[2,79],[⟨237697027247,5,[2,7,2699],[⟨6290611,10,[2,3,5],[⟨209687,5,[2,59,1777],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨838401348695921,3,[2,5,52951],[⟨197919149,2,[2,7,109,64849],[]⟩]⟩⟩]
+def W26 : ℕ := 2643098848858110789231580576894615826739284550303760970391490414698711103764138047336955452077288756518746034390794637184223261135561609696912067245369971849301104897679965526008575291213870115518856686182978410701073310141733522786363120081409282757987284342276131831646046835473585557358925761903021915791173591192851151547948266569366880196994803041502508210189993872017187060326188714765806165015855558849644313683991384919571923799373657311438193042422995918792503779622669980065700036905222734990466219880376634164461040714055753504418613037577493467943821032809201594025711746512084755466888420058440508355510478274872879105754919892690498858353772696341354498366026210649287683080809158484263159406426144452657041988425740626017391054808483310353603694871536370984886903882539490836769093692502509645851468917364552156931255039591429104050303743915742042236274249819023124782049639497672960594461056484970813845296871966905353765342894050837933740881047548349639832957508505722983279448520574548125516710567055547256609174773187662940605358735910604802731617132227336134377224811490325360897732761741814032654567921371720450455982942442696681551825589701335138540430140270205969579053457544768166241300377038334556132662792413092376370615208286078393300882821882145365824509224154188172230729018581173238145904373247132546083479901835933346923964367222800052927969011977169420083844745042954269606766268430361660843846589950550689435177831110791357186319404985651431702829275909051426791313298196221431450669028346726269031138383300661233268282296965984053261263015412770943326727939483741097136169233375727300663837520470009117759571205821832379541666270027156900630376865385872787645077725982665656436156219738979996122898499316174700741848471820578379033769132410699423210895395133080813152420934871767189929494130860156326634734771218295969617101246285381343122942351881784181839363781655476765602359976142678598658327926962681839923602274161677684741836968901312229388240837592591146271740504457156066665119053660621554710195228998134812727525952966747622803248210177569154296626412083836144814064806289073943386855494956865069922687201546562134454113531871649874724593334041885101983532595294021951487926208617435049600832376808392583327306695862510714093320394259102944136254452709116520234378401186590514232298103212626159959192021633704970843745578098322170010138357285815527995126830061493395839644979633009003078728142378961993368804579254232273541433705879918378070235483148568342801004281703922202875286703714659702004773818479580535495379549807140924230096290736074916156664341221811861778928291902459983657827460572482468413460914489505539988237820799380779289968461841660418318577214525662065890629440095559781970715385947474645496935445719720465823112245095915083202251994858185304714702557397874940042466525126023028103650724647874282201243983658233186950576214847600197147358073286904457452889354293039697928958097079383526183459110851464622435755946820964194659138773116101458298231132668790945669488352360835496819899703015331750221088600572090403966958799123479637660299778486269470271365658346761806307154217619795347650169142690730575622167502228706340753734803958126904869288657133523713340844796194797329425310112426856402857991365819847409044493903672667087307989092327557008184408577830524215362554690170715188710701970783606283128600948375380145269645934557281272525185787830524962872879078682355176465384825336469394608554497381680988174489387145719018842844748547993729275687639449394950524295953188632321439787803540624158555138363544898399162395009843182075516164559571063851612021904350651560523542642935210681855986156160249056367507354123070689785512124000873377761980219456152543979493130687508744737382757628800620503257474595159739789393872134092374332417826875850008170525665511687385801913320013483197319311934916230368753950831221791214412751483631959791040096539413611301508901822443220143901818772308497522774663454392402727322910582001443476535589565311836934603622614680531380644353069052878589408228179578917877061031817796536338780527595485788955389023268024491166856217204372312471820347195722561144595508458941900158988412118848645852831015890318018048281244658153708218673001778355839093939363622850645153623134036078314378274924851594159970120724372403290373051890898929695908161214991813454310526934558316803846988933879956032517236344827075164678780418798034673828886403501188717958073635479628699125490476125852134075005016303708523699307768620090294539845576051540682011131239630918783978020269165358090018765705518045029468869893637301944151630465136812912456759315541012398110455119935709434521195820456496181104573221580285105706329092740721712461397361012665352722361149947926878971026902835064599610358715984893637426185705908257472093249802644671602322537587637080391263160720748706366038643107973203798107322605596596928754021826124746320822888184235772859304889894962124833771695388616582902231678783746933691933331849393154334765438207272834854206636037241889984214751464282928150975834120311824206331513950220271484260100545312516164807782419349528044967753367544097497863692611792107203996201136581159472652150774715190020883861280218089837424661213983434893844921595344153114590793902940656723717553616861065270014269427667860022489733075171581064510175972880228959683639028992715289841359122684999213394066325697138272220160818497303447498035063873430336654071208220973464982760643583234534925372599257699451464153050035559413252485774039195425937688860226284858234174252581941547592960838336658378737519065872724159891228130049444056183103462236063311279097693026586895547378870121239080382010474941967897560580908701573504523014435866587141396646813416062211839459021250112729555721094821226329170227547958928641748667225383141666249107185356847758921160188725625504205107697296812969004282235485403779161824678325133351765775482155400838540119797504807543233612119409184320625595646845968642813121591937866168651889769043893370363028678562904978447495550526623336230659157750886423629276600061167399769085942045327340002106706068977145819748574880006350562433959273006523291818999046508502139144310409539098657299219452800159743344513623557519830981032253100711162130038735735380848929967607405477318185031263311315525664131962518522196958048793509472583646358578421776239892455937643513563720098709406027898959131727837302800834581644362805160692690341497286928330459431788072742341244917022392650452108544217695748916340870345898711975142274661809498784815736962997814304943074931932875581715183307704669473424379342659494720805712047189954272597120969612855792750021461775746490821832793036709167093443490885644
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk53 : walk qs 2652 data53 = true := by decide +kernel
-
-lemma rng53 : Rng 2652 2702 := Rng.of walk53 rfl qs_practical
-
-def data54 : List Entry := [
-⟨56,⟨817411496621777,3,[2,7,19717],[⟨370153519,3,[2,3,7,1493,5903],[]⟩]⟩⟩,
-⟨72,⟨808884193984177,5,[2,3,23,131],[⟨243174563,2,[2,17,83,86171],[]⟩]⟩⟩,
-⟨260,⟨701809917168881,3,[2,5,13,19,367],[⟨96775739,2,[2,31,67,23297],[]⟩]⟩⟩,
-⟨220,⟨724996793929841,3,[2,5,23,467,6269],[⟨134587,2,[2,3,7477],[]⟩]⟩⟩,
-⟨18,⟨845905173738577,5,[2,3,7],[⟨359653560263,5,[2,67],[⟨2683981793,3,[2,811],[⟨103421,10,[2,5,5171],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨854723172452497,5,[2,3,23,223,42101,82463],[]⟩⟩,
-⟨364,⟨650910364975217,3,[2],[⟨418603,2,[2,3,69767],[]⟩,⟨97184917,2,[2,3,29,93089],[]⟩]⟩⟩,
-⟨156,⟨766078974331537,10,[2,3,2027],[⟨7873694441,3,[2,5,157,233,5381],[]⟩]⟩⟩,
-⟨2,⟨861063821644337,3,[2],[⟨3582653,2,[2,61,14683],[]⟩,⟨15021407,5,[2,541,13883],[]⟩]⟩⟩,
-⟨1624,⟨214811667515057,3,[2,4079,20143],[⟨163403,2,[2,81701],[]⟩]⟩⟩,
-⟨16,⟨854723172516737,3,[2,8893],[⟨750874259,2,[2,17,137],[⟨161201,3,[2,5,13,31],[]⟩]⟩]⟩⟩,
-⟨18,⟨854723172556177,5,[2,3,7,11],[⟨231256269631,7,[2,3,5,139],[⟨18485713,53,[2,3,7,6113],[]⟩]⟩]⟩⟩,
-⟨104,⟨802834316866097,3,[2,311],[⟨161341301621,2,[2,5,3967],[⟨2033543,7,[2,7],[⟨145253,2,[2,36313],[]⟩]⟩]⟩]⟩⟩,
-⟨16,⟨858523343789297,3,[2,13381],[⟨4009992451,2,[2,3,5,373,71671],[]⟩]⟩⟩,
-⟨12,⟨862336172865457,7,[2,3,443],[⟨13517935993,19,[2,3,11],[⟨5689367,5,[2,157,18119],[]⟩]⟩]⟩⟩,
-⟨40,⟨845905176193601,6,[2,5,4643],[⟨113868347,2,[2,17],[⟨3349069,2,[2,3,17,16417],[]⟩]⟩]⟩⟩,
-⟨36,⟨849675920618017,5,[2,3],[⟨625627,3,[2,3,34757],[]⟩,⟨1571897,3,[2,349,563],[]⟩]⟩⟩,
-⟨30,⟨854723173261201,11,[2,3,5,1019],[⟨698988529,11,[2,3,7,1223],[]⟩]⟩⟩,
-⟨88,⟨819860259475937,3,[2,7,1039],[⟨3522704951,17,[2,5],[⟨70454099,2,[2,11,13],[⟨246343,3,[2,3,41057],[]⟩]⟩]⟩]⟩⟩,
-⟨60,⟨838401361495921,7,[2,3,5],[⟨1164446335411,2,[2,3,5,89,179,1097,2221],[]⟩]⟩⟩,
-⟨162,⟨777794834407057,7,[2,3],[⟨16204059050147,2,[2,11],[⟨736548138643,13,[2,3],[⟨122758023107,2,[2],[⟨61379011553,3,[2,47,1613,25301],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨2,⟨877714629810017,5,[2,83,151],[⟨2188508911,14,[2,3,5,7],[⟨10421471,7,[2,5,557,1871],[]⟩]⟩]⟩⟩,
-⟨100,⟨817411586787281,3,[2,5],[⟨888361,21,[2,3,5,11,673],[]⟩,⟨11501681,3,[2,5,109,1319],[]⟩]⟩⟩,
-⟨30,⟨862336173654721,7,[2,3,5,19,59,73],[⟨3658943,5,[2,7],[⟨261353,3,[2,7,13,359],[]⟩]⟩]⟩⟩,
-⟨128,⟨802834468315697,3,[2,3593],[⟨13965253067,2,[2],[⟨6982626533,2,[2,7,37],[⟨6739987,12,[2,3,11],[⟨102121,7,[2,3,5,23,37],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨12,⟨876425295300097,5,[2,3,1433],[⟨398178217,5,[2,3,17],[⟨325309,2,[2,3,27109],[]⟩]⟩]⟩⟩,
-⟨42,⟨858523346835457,10,[2,3],[⟨139733617649,3,[2,3583],[⟨2437441,7,[2,3,5,2539],[]⟩]⟩]⟩⟩,
-⟨8,⟨881591169947297,3,[2,19,29,4639],[⟨10778077,2,[2,3,23,4339],[]⟩]⟩⟩,
-⟨60,⟨849675931898401,7,[2,3,5,1571],[⟨25039369,7,[2,3,17,2273],[]⟩]⟩⟩,
-⟨224,⟨752197263647537,3,[2,7,271],[⟨24782461243,2,[2,3,7,11,1117,48023],[]⟩]⟩⟩,
-⟨20,⟨877714629970001,3,[2,5],[⟨87771462997,2,[2,3,7,19,31],[⟨1774021,2,[2,3,5,29567],[]⟩]⟩]⟩⟩,
-⟨168,⟨787263888881857,5,[2,3,787],[⟨5210079739,10,[2,3,23,29,107],[]⟩]⟩⟩,
-⟨408,⟨655053979960657,10,[2,3,83,577,3821,24859],[]⟩⟩,
-⟨20,⟨881591170103201,3,[2,5,29,1697],[⟨22392233,3,[2,41,233,293],[]⟩]⟩⟩,
-⟨72,⟨849675945812257,5,[2,3],[⟨983421233579,2,[2,7,43],[⟨1633590089,3,[2,13,23,1291],[]⟩]⟩]⟩⟩,
-⟨36,⟨873850889898577,5,[2,3,23,71],[⟨3716110813,2,[2,3,2011],[⟨153991,13,[2,3,5,29,59],[]⟩]⟩]⟩⟩,
-⟨304,⟨714995549973137,3,[2,37,8951],[⟨134930483,2,[2,2861,23581],[]⟩]⟩⟩,
-⟨60,⟨861063834604321,7,[2,3,5,181],[⟨3303651913,29,[2,3,11,1321,9473],[]⟩]⟩⟩,
-⟨2,⟨899851746105857,3,[2],[⟨1757522941613,2,[2],[⟨439380735403,2,[2,3,7,71,677],[⟨217643,2,[2],[⟨108821,2,[2,5,5441],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨40,⟨876425297839361,6,[2,5],[⟨163223,5,[2,81611],[]⟩,⟨4194919,6,[2,3,7,13,197],[]⟩]⟩⟩,
-⟨12,⟨895915105670017,5,[2,3,449],[⟨1732080367,17,[2,3,23],[⟨181903,3,[2,3,7,61,71],[]⟩]⟩]⟩⟩,
-⟨72,⟨858523370597617,5,[2,3,137],[⟨130554040541,2,[2,5,7,11,107],[⟨792293,2,[2],[⟨198073,13,[2,3,7,131],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨869999926803617,3,[2,7,283,3259],[⟨4211147,2,[2,181,11633],[]⟩]⟩⟩,
-⟨96,⟨845905258568257,5,[2,3,79,1499],[⟨37204183,3,[2,3],[⟨2066899,3,[2,3],[⟨344483,2,[2,41,4201],[]⟩]⟩]⟩]⟩⟩,
-⟨84,⟨854723222238337,5,[2,3,11,10567],[⟨19149167,5,[2,2131,4493],[]⟩]⟩⟩,
-⟨16,⟨899851746171377,3,[2],[⟨56240734135711,3,[2,3,5,18043],[⟨103901299,2,[2,3,41],[⟨422363,2,[2,223,947],[]⟩]⟩]⟩]⟩⟩,
-⟨88,⟨854723232420737,3,[2,7,7703],[⟨123839047,3,[2,3],[⟨6879947,2,[2,61,56393],[]⟩]⟩]⟩⟩,
-⟨48,⟨881591175251617,5,[2,3,2311,5333],[⟨745117,5,[2,3,31,2003],[]⟩]⟩⟩,
-⟨80,⟨862336213804721,3,[2,5,73,337,1063],[⟨412193,3,[2,11,1171],[]⟩]⟩⟩,
-⟨270,⟨748758839626321,17,[2,3,5,73,317,2903,46441],[]⟩⟩]
+theorem ok26 : chkAll 100 2602 W26 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk54 : walk qs 2702 data54 = true := by decide +kernel
-
-lemma rng54 : Rng 2702 2752 := Rng.of walk54 rfl qs_practical
-
-def data55 : List Entry := [
-⟨32,⟨895915106697857,5,[2,7],[⟨142843607573,2,[2,1427],[⟨25025159,11,[2],[⟨12512579,2,[2,13,17,28309],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨915728181522257,3,[2,4919],[⟨11635090739,2,[2,103],[⟨56481023,5,[2,13],[⟨2172347,5,[2,11,19,5197],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨895915107328897,5,[2,3,523],[⟨1487005901,2,[2,5,1129,13171],[]⟩]⟩⟩,
-⟨78,⟨869999953984177,10,[2,3,103,3023],[⟨58210673,3,[2,13,67,4177],[]⟩]⟩⟩,
-⟨80,⟨869999957929121,3,[2,5,29],[⟨187499990933,2,[2,59],[⟨794491487,5,[2,397],[⟨1000619,2,[2,31,16139],[]⟩]⟩]⟩]⟩⟩,
-⟨72,⟨876425322153217,10,[2,3,11,127],[⟨816878171,2,[2,5,79,461,2243],[]⟩]⟩⟩,
-⟨234,⟨777797143879057,10,[2,3,7],[⟨2314872452021,2,[2,5,277],[⟨417847013,2,[2,11,17,19,29401],[]⟩]⟩]⟩⟩,
-⟨104,⟨858523460709617,3,[2,13],[⟨355867,2,[2,3,7,37,229],[]⟩,⟨11598481,13,[2,3,5,89,181],[]⟩]⟩⟩,
-⟨88,⟨869999976938657,3,[2],[⟨27187499279333,3,[2,7],[⟨138711731017,5,[2,3,53],[⟨109050103,7,[2,3,7],[⟨865477,5,[2,3,29,829],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨104,⟨861063938630177,3,[2,11621],[⟨2315484733,2,[2,3,11],[⟨17541551,22,[2,5,13,26987],[]⟩]⟩]⟩⟩,
-⟨220,⟨790838483992481,3,[2,5,7,11,3571],[⟨17975759,7,[2,139,64661],[]⟩]⟩⟩,
-⟨84,⟨876425345066497,10,[2,3,89,251],[⟨25542299,2,[2],[⟨12771149,3,[2,13,17,14447],[]⟩]⟩]⟩⟩,
-⟨8,⟨927772672532417,3,[2,103],[⟨140742213673,10,[2,3],[⟨5864258903,5,[2,17,31,43,47,2753],[]⟩]⟩]⟩⟩,
-⟨80,⟨881591210903201,12,[2,5,7],[⟨157427001947,2,[2,293,4783,56167],[]⟩]⟩⟩,
-⟨24,⟨919729901380177,5,[2,3,359,673],[⟨2937283,2,[2,3,37,101,131],[]⟩]⟩⟩,
-⟨56,⟨899851755940337,3,[2,127],[⟨442840431073,7,[2,3,13,17807,19927],[]⟩]⟩⟩,
-⟨308,⟨746474946076337,3,[2,3701],[⟨12605967071,22,[2,5,1097],[⟨1149131,6,[2,5],[⟨114913,5,[2,3,7,19],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨935868077826817,5,[2,3,19,59],[⟨1087045697,3,[2,11,163,9473],[]⟩]⟩⟩,
-⟨8,⟨935868077829617,3,[2],[⟨58491754864351,6,[2,3,5,73,4787],[⟨1115879,7,[2,73,7643],[]⟩]⟩]⟩⟩,
-⟨64,⟨899851762883057,3,[2],[⟨56240735180191,6,[2,3,5,11,6329],[⟨26927867,2,[2,7],[⟨1923419,2,[2,7],[⟨137387,2,[2,73,941],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨150,⟨845905679883601,17,[2,3,5,7,61],[⟨1650869789,2,[2],[⟨412717447,3,[2,3,31],[⟨739637,2,[2,17,73,149],[]⟩]⟩]⟩]⟩⟩,
-⟨96,⟨881591254877857,7,[2,3,29,70853],[⟨4469303,5,[2,67,33353],[]⟩]⟩⟩,
-⟨16,⟨935868077891057,3,[2,1307],[⟨44752681613,2,[2,45427],[⟨246289,11,[2,3,7,733],[]⟩]⟩]⟩⟩,
-⟨28,⟨929118246051137,3,[2,37,61],[⟨6432198757,2,[2,3,1753],[⟨305771,2,[2,5,30577],[]⟩]⟩]⟩⟩,
-⟨32,⟨927772673576897,3,[2,7,29,52769],[⟨1353277,2,[2,3,37591],[]⟩]⟩⟩,
-⟨140,⟨858523727883761,6,[2,5,43,3203],[⟨77917843,2,[2,3],[⟨1442923,5,[2,3,13,1423],[]⟩]⟩]⟩⟩,
-⟨48,⟨919729906356817,7,[2,3,59,5237],[⟨2296787,2,[2,227,5059],[]⟩]⟩⟩,
-⟨210,⟨817413431597281,37,[2,3,5,7,401],[⟨22469549,2,[2,29],[⟨193703,5,[2,96851],[]⟩]⟩]⟩⟩,
-⟨40,⟨927772675088321,3,[2,5,71443],[⟨40581857,3,[2,7,17,10657],[]⟩]⟩⟩,
-⟨54,⟨919729909551457,5,[2,3],[⟨354834070043,2,[2,2399],[⟨73954579,2,[2,3,2081,5923],[]⟩]⟩]⟩⟩,
-⟨476,⟨669699914033537,3,[2,17,97,107],[⟨29652809,3,[2,79,46919],[]⟩]⟩⟩,
-⟨88,⟨899851806075377,5,[2,7,11,11953],[⟨61105931,2,[2,5],[⟨6110593,5,[2,3,15913],[]⟩]⟩]⟩⟩,
-⟨64,⟨917060650871297,3,[2],[⟨1791134083733,2,[2,7,107,577],[⟨1036121,3,[2,5,25903],[]⟩]⟩]⟩⟩,
-⟨48,⟨929118250744897,5,[2,3,18797],[⟨257443079,11,[2,59,67,32563],[]⟩]⟩⟩,
-⟨40,⟨935868080385521,3,[2,5],[⟨167623,10,[2,3,7,13,307],[]⟩,⟨69789653,2,[2],[⟨17447413,14,[2,3,109,13339],[]⟩]⟩]⟩⟩,
-⟨4,⟨961853371365377,5,[2,7,997,2459,27367],[]⟩⟩,
-⟨126,⟨881591421990577,15,[2,3,11],[⟨1669680723467,2,[2,7,19],[⟨6276995201,3,[2,5,7],[⟨280223,5,[2],[⟨140111,11,[2,5,14011],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨464,⟨683490723354977,3,[2,251],[⟨85095956593,11,[2,3],[⟨196981381,2,[2,3,5,17,64373],[]⟩]⟩]⟩⟩,
-⟨72,⟨919729927922257,5,[2,3,11,313],[⟨206119127,5,[2,2879,35797],[]⟩]⟩⟩,
-⟨392,⟨725018063994737,3,[2,281,5801],[⟨27798391,15,[2,3,5,34319],[]⟩]⟩⟩,
-⟨260,⟨802838769640241,3,[2,5,29569],[⟨339392087,5,[2,11],[⟨15426913,5,[2,3],[⟨160697,3,[2,53,379],[]⟩]⟩]⟩]⟩⟩,
-⟨78,⟨919729938063457,7,[2,3,13,23,29,89,113,313],[]⟩⟩,
-⟨104,⟨903801462483377,3,[2,127,251],[⟨1772048543,5,[2,11,1607,50123],[]⟩]⟩⟩,
-⟨8,⟨970170556252817,3,[2,467],[⟨129840813203,2,[2,199,1481],[⟨220279,3,[2,3,36713],[]⟩]⟩]⟩⟩,
-⟨28,⟨957714890901617,3,[2,7027],[⟨8518170013,2,[2,3,11],[⟨64531591,6,[2,3,5,347,6199],[]⟩]⟩]⟩⟩,
-⟨20,⟨964619800432241,3,[2,5],[⟨12057747505403,2,[2,19,29,467,3709,6317],[]⟩]⟩⟩,
-⟨416,⟨719451831784817,3,[2,13,101],[⟨34246564727,5,[2,11,191,1499,5437],[]⟩]⟩⟩,
-⟨16,⟨970170556314257,3,[2,11,149,2687],[⟨1251667,2,[2,3,13,1783],[]⟩]⟩⟩,
-⟨128,⟨895915374084737,3,[2,367,617,2477,12479],[]⟩⟩,
-⟨20,⟨970170556408721,3,[2,5,1609,18289],[⟨412109,2,[2,269,383],[]⟩]⟩⟩]
+def W27 : ℕ := 17906689637149839075554941286122447156366637477618584626110066976750859999826560565477742726011523821513997992836102583343700046362044523522598810161772881960142760609029357495237764503871832271008309646368484145279323125316526832621222927893659523287092734833581916725366513431029673348380344786559793102229196946240232990373877853274355721988466812513184610931858448013157205309489920356341390127618344047127910584894411723828951791199734966983450550019554668815868417824759541970862801673046811716687845870145819455421132136813951344804609947088000637353543882749232458654432898814122076668872403593394302347693052668237262302883043316170217868625363790968441150734987983802494785588171881413398671309522933938346170777665621328610882751354101341325608350513498263055015454274145977777135271083055525124633819359569447438897563910112587276270837495140040968409936737611813643671720445306030423367335966922613249506549353182965291270054410352029960593562062137528766442543793048412736099851785826885764482742935162257877546651339776912005251858817991483414041236303573269895510702204000518551558202204339305069629368671547562130358138946548686838782825790950291931232411692506607780970138114489746959139544896239709815403826718397147510811133008210422830676347177823564023873649418778619227335684327715969845856390670274686853201803520213199203886824723916548858304409070946779478794607342956025304191689056236685115164894032443271747352581365594126966267143658268849719899045023182045400040781189553365851771150026001495655134677891278633746791617906797815045639998923460616675689740893342462114867712622366683518828338404629941551453130017962646559724100352750575765129015133913563249886023259981330790195287396607070663369993602441481519441704098348369571161724802430263788452087214315946086851865704829530244195369838543758640174104570829442421923001675542294978716734597788627654592710935510126685240291470749969589770541899003073150779039797557105779864011652163056275555315498163116041619740381585231925135024281283932693819356367948131309487820783154467627474744477643760285079382309496199223136353524125436849391106662357243180061460652595794183297852326679942985807890782282804343332673693124488800973056282632974009582018626025949766468454267365925080800004203864213440108694407951447028311912851083063004764791032902735964335197693304610473328670796896686851259914337926904829735963066927147177272719343202642359174297067896136222710061950078034828054678674989545280351187404364157854650220761898871107828808699224308399809145129255750205475407092105307513237728294534888736150287900913528950319663967117022785549042684332896765681264609529015050553811569495944816584660631987640122812551982800442520897515509732702211844898243395165988528625038386071751608736975307255030947354942983572817375432318241444195847121306070858731865175583986296729636272735462681710015825819766313035608539021775992851944774431224889960575235474271518806197923169450184301154442816677654049986079707188816788271532437537936881530906841394432442692708157068761349277531761461674927345860232929204428521123579532073827163230107917054046988346414168223358332112380457185858054204693697779292607642081210751286896982394702680031385153307523635530771994867461843602997167383338579587624173611178887079382639063824056159922457825280971098783334333885257727345136709285077636451984716497381904549215556390589387256801768376941745845266675050270994620887034881105768480689775799915906811213362103923688684685120173252008136670176079878737587189309849651180050560503147438291204533368046077321064052870553217088084181207043117391794040277405865762339556203767301087319420384942101080400269406195820638165639504925995357266328030910978001812452496941385801890310703174764440601090590810963984078702862785658289540553891915457484233180319777327099917394348394768428273216967737767066034536247130097075716730393137957056537718168366100252104372007572899184716388703430067305808432093789299707668505782620357217941341432457294874454582698088821104852973593830042735090953174120292957042354384808895009119509806691223358827243324022088973164514933189220391493372053529957929613195789547703792831056302448919924524413492322612072367041340039527276598244779062667959220601241942865363209360792242664136989988676503165169163653041557797049475071131251798913113698376333150220904048344906056181695475352492841847079061002736579605574165424894712481068621016488473191069609764420900833153398456363480904240976878805489347187977846486199608563808524614005726066817010724073154887177744207650242877125725103970814036904245983370931953684591077477847832166671951227318540781789946472563979136675184069597349077122092677465886583761141806300136347194267806913625275108594860133585879811714209990634812714830509286544847702024768522300364380331532780674165732225895174150541121390421165399105248913242376630801924644362318033360897398912098860555170483164327280156708859938905276805748051820831981329133184525479361980680724397726733448605795344567427934737164437429784444427258530541227763443000175637467488750270755673894897656050067949928981957072738615797467221776841946732650996671649711126933722497430152067575286637572810512997956623960730315417245181000682789087970512462432983246263461755454155259783876854698691519332826010136186700725576439458736330137578496467299615956377422767398495739337493594146463194059407433016204373397683399193743467295648644258966643519529212956225090234047379233609850327477104210312199955733152912721052018098250051474822988059771143674943394269076789757977239618845183977853633872459982164337419823987334146472990369887203758377578142032152850700046658481261985031486482888367839228091856469789711850215059819839845932013909708219054243462280314098973593780009784699862299548489065066460251253625859598902417284478841444068180445524824270113980965255108748609094603375210575076954024688823840433130485410453323055867790037104287782415712163767722741806267955342957453071641350552457778661528206440394043071925090275621945277764938598388480978308346858844042630840990938052596952901355116872740946965661770825119712653065074250666501961791692840352903065638163698306732450204846007600309760298801083607942605659440068382380090731379997863453214257406299772465813637338959211714084229391171569697757255350100262280190167920444384529414177589956544264077479011192503660058957547633446032622332309344197371222943447709373658837654851791028378186003963311021692491698009373830969436757764547684190313603761501549606599748430188827174346695395941728574149878500807547374537085095776484250772463712223589433572309745964292131937089822722664189811231117024469575241875054698049150041237859252164088436430556257935113
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk55 : walk qs 2752 data55 = true := by decide +kernel
-
-lemma rng55 : Rng 2752 2802 := Rng.of walk55 rfl qs_practical
-
-def data56 : List Entry := [
-⟨72,⟨935868104699377,5,[2,3,373,26083],[⟨2004043,2,[2,3,101,3307],[]⟩]⟩⟩,
-⟨48,⟨953589783610417,5,[2,3,2089,24971],[⟨380843,2,[2,7,11,2473],[]⟩]⟩⟩,
-⟨1088,⟨418433234949857,3,[2,7],[⟨1868005513169,3,[2,103,25303,44797],[]⟩]⟩⟩,
-⟨36,⟨964619801951857,5,[2,3,19,383],[⟨2761611361,14,[2,3,5,43,67,1997],[]⟩]⟩⟩,
-⟨54,⟨953589786805057,5,[2,3,103,337],[⟨143084713,10,[2,3],[⟨5961863,5,[2],[⟨2980931,2,[2,5],[⟨298093,5,[2,3,24841],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨196,⟨861065297433377,3,[2,7,19,137,23297,63389],[]⟩⟩,
-⟨84,⟨935868127612657,5,[2,3,7,29],[⟨96045579599,7,[2,85627],[⟨560837,2,[2,149,941],[]⟩]⟩]⟩⟩,
-⟨54,⟨957714898790017,15,[2,3],[⟨277116579511,13,[2,3,5,83,101,331,3329],[]⟩]⟩⟩,
-⟨200,⟨862337772844721,3,[2,5,31,379,9631,95261],[]⟩⟩,
-⟨120,⟨915728388882001,19,[2,3,5,71,227,599,15809],[]⟩⟩,
-⟨32,⟨977142649685537,3,[2,431,56659],[⟨1250437,6,[2,3,11,9473],[]⟩]⟩⟩,
-⟨896,⟨500768006890337,3,[2],[⟨15649000215323,2,[2],[⟨7824500107661,2,[2,5,19,29],[⟨710027233,13,[2,3,2399,3083],[]⟩]⟩]⟩]⟩⟩,
-⟨400,⟨746491546897841,3,[2,5],[⟨1623793,5,[2,3,33829],[]⟩,⟨5746511,7,[2,5,7,11,17,439],[]⟩]⟩⟩,
-⟨56,⟨964619810106737,3,[2,7,67,137,509],[⟨1843423,3,[2,3,7,43891],[]⟩]⟩⟩,
-⟨40,⟨977142651196961,3,[2,5,23],[⟨265527894347,2,[2,11,13,19,41],[⟨1191809,3,[2,9311],[]⟩]⟩]⟩⟩,
-⟨42,⟨977142651748657,5,[2,3,107],[⟨190253631571,2,[2,3,5,19],[⟨17567279,7,[2,197,44587],[]⟩]⟩]⟩⟩,
-⟨132,⟨917060937689857,5,[2,3,101,773],[⟨15294529,11,[2,3,53,167],[]⟩]⟩⟩,
-⟨200,⟨873852488218961,6,[2,5,1949],[⟨5604492613,2,[2,3,17,167,9677],[]⟩]⟩⟩,
-⟨198,⟨876426832232977,15,[2,3,23,29741],[⟨26692609,7,[2,3,8689],[]⟩]⟩⟩,
-⟨162,⟨901167526700017,7,[2,3],[⟨18774323472917,2,[2,11,31,49279],[⟨279311,7,[2,5,17,31,53],[]⟩]⟩]⟩⟩,
-⟨112,⟨935868235177457,3,[2,7,59,577],[⟨245453291,2,[2,5],[⟨24545329,11,[2,3],[⟨511361,6,[2,5,17,47],[]⟩]⟩]⟩]⟩⟩,
-⟨4,⟨1012568467616417,3,[2],[⟨31642764613013,2,[2,7,257],[⟨628181621,2,[2,5,11,17,101,1663],[]⟩]⟩]⟩⟩,
-⟨66,⟨970170575223457,5,[2,3,59,113],[⟨505271911,12,[2,3,5,11,13],[⟨117779,2,[2,58889],[]⟩]⟩]⟩⟩,
-⟨208,⟨876427167053057,3,[2,3733],[⟨917102497,5,[2,3,29],[⟨329419,2,[2,3,18301],[]⟩]⟩]⟩⟩,
-⟨4,⟨1016883383955137,3,[2,35447],[⟨448241117,2,[2,43],[⟨2606053,2,[2,3,79,2749],[]⟩]⟩]⟩⟩,
-⟨84,⟨961853421152257,15,[2,3],[⟨156551663599,3,[2,3,11,19,67,281,349],[]⟩]⟩⟩,
-⟨224,⟨870002434600097,3,[2,7,139],[⟨27942010361,3,[2,5,11,137],[⟨463537,10,[2,3,29,37],[]⟩]⟩]⟩⟩,
-⟨16,⟨1012568467681697,3,[2],[⟨31642764615053,2,[2,89,93047],[⟨955261,7,[2,3,5,29,61],[]⟩]⟩]⟩⟩,
-⟨96,⟨957714975221617,5,[2,3,211],[⟨10506790583,5,[2,19],[⟨276494489,3,[2,37,41,22783],[]⟩]⟩]⟩⟩,
-⟨2,⟨1025554573566977,3,[2],[⟨1001518138249,7,[2,3],[⟨41729922427,2,[2,3,41],[⟨169633831,6,[2,3,5,457,12373],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨1024105538720497,5,[2,3,409],[⟨52165115053,5,[2,3],[⟨4347092921,3,[2,5,23],[⟨4725101,7,[2,5,47251],[]⟩]⟩]⟩]⟩⟩,
-⟨18,⟨1016883384059857,5,[2,3,1109,15349],[⟨1244567,5,[2,79,7877],[]⟩]⟩⟩,
-⟨520,⟨701878463568881,6,[2,5,13,199,28927],[⟨117239,11,[2,11,73],[]⟩]⟩⟩,
-⟨192,⟨899853105060337,10,[2,3,7,43,71],[⟨125316281,3,[2,5],[⟨3132907,2,[2,3,7,97,769],[]⟩]⟩]⟩⟩,
-⟨48,⟨999706086769057,5,[2,3],[⟨115337,3,[2,13,1109],[]⟩,⟨90288503,5,[2,157,421,683],[]⟩]⟩⟩,
-⟨680,⟨621721156902401,3,[2,5,31,311],[⟨5038063,3,[2,3,409,2053],[]⟩]⟩⟩,
-⟨234,⟨876428293498897,5,[2,3,10091],[⟨1809426497,3,[2,107,131,2017],[]⟩]⟩⟩,
-⟨24,⟨1021212076507057,10,[2,3,7,673,1361],[⟨1106069,2,[2],[⟨276517,2,[2,3,7681],[]⟩]⟩]⟩⟩,
-⟨160,⟨927773327888321,6,[2,5,113,52711],[⟨486757,2,[2,3,4507],[]⟩]⟩⟩,
-⟨30,⟨1019767647117601,11,[2,3,5,94441],[⟨1499713,7,[2,3,73,107],[]⟩]⟩⟩,
-⟨32,⟨1019767647356177,3,[2,239,251,389],[⟨2731241,3,[2,5,68281],[]⟩]⟩⟩,
-⟨128,⟨953590046737457,3,[2,23,449],[⟨5771218933,5,[2,3,67],[⟨2392711,3,[2,3,5,79757],[]⟩]⟩]⟩⟩,
-⟨4,⟨1043063201727377,3,[2],[⟨761561,3,[2,5,79,241],[]⟩,⟨85602401,3,[2,5,13,8231],[]⟩]⟩⟩,
-⟨42,⟨1016883387066577,5,[2,3],[⟨21185070563887,3,[2,3,523],[⟨6751137847,3,[2,3,157],[⟨7166813,2,[2,331,5413],[]⟩]⟩]⟩]⟩⟩,
-⟨40,⟨1019767648867601,3,[2,5,5861,9949,43721],[]⟩⟩,
-⟨522,⟨715061256786337,5,[2,3,2687],[⟨2772070993,5,[2,3],[⟨6416831,7,[2,5,7,29,109],[]⟩]⟩]⟩⟩,
-⟨192,⟨917061993048577,7,[2,3,3301],[⟨180868091,2,[2,5,13,23,241,251],[]⟩]⟩⟩,
-⟨464,⟨749945636403137,3,[2,139],[⟨84301442941,14,[2,3,5,11,13],[⟨893213,2,[2],[⟨223303,3,[2,3,37217],[]⟩]⟩]⟩]⟩⟩,
-⟨180,⟨927773722288321,11,[2,3,5],[⟨926633,3,[2,7,16547],[]⟩,⟨1042949,2,[2,19,13723],[]⟩]⟩⟩,
-⟨48,⟨1021212081483697,5,[2,3,7237],[⟨979929607,3,[2,3,17],[⟨9607153,11,[2,3,71,2819],[]⟩]⟩]⟩⟩]
+theorem ok27 : chkAll 100 2702 W27 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk56 : walk qs 2802 data56 = true := by decide +kernel
-
-lemma rng56 : Rng 2802 2852 := Rng.of walk56 rfl qs_practical
-
-def data57 : List Entry := [
-⟨2,⟨1056341066962817,3,[2,421],[⟨19602528707,2,[2,24877],[⟨393989,2,[2,7,14071],[]⟩]⟩]⟩⟩,
-⟨4,⟨1056341066963057,3,[2,7],[⟨9431616669313,7,[2,3,293,829],[⟨101119,3,[2,3,19,887],[]⟩]⟩]⟩⟩,
-⟨150,⟨953590284552001,13,[2,3,5],[⟨140473,13,[2,3,1951],[]⟩,⟨282851,2,[2,5,5657],[]⟩]⟩⟩,
-⟨476,⟨749950620719297,3,[2],[⟨11717978448739,19,[2,3,31,17417],[⟨3617149,6,[2,3],[⟨301429,10,[2,3,2791],[]⟩]⟩]⟩]⟩⟩,
-⟨72,⟨1011133245292897,14,[2,3,11,11657],[⟨82140563,2,[2,7],[⟨838169,3,[2,17,6163],[]⟩]⟩]⟩⟩,
-⟨30,⟨1043063202537121,14,[2,3,5,69959],[⟨31061741,2,[2,5,281,5527],[]⟩]⟩⟩,
-⟨272,⟨877720103442257,3,[2,103,21467],[⟨24810041,3,[2,5],[⟨620251,7,[2,3,5,827],[]⟩]⟩]⟩⟩,
-⟨6,⟨1063772210102737,5,[2,3,1783,31793],[⟨390953,3,[2,48869],[]⟩]⟩⟩,
-⟨2,⟨1068249673759937,3,[2,199,2963],[⟨28307927,5,[2,727,19469],[]⟩]⟩⟩,
-⟨28,⟨1050424240856657,3,[2],[⟨65651515053541,11,[2,3,5,13,23,47,61,97,13159],[]⟩]⟩⟩,
-⟨54,⟨1032822835531777,5,[2,3,37,271],[⟨310463,5,[2],[⟨155231,19,[2,5,19,43],[]⟩]⟩]⟩⟩,
-⟨32,⟨1050424241290577,3,[2,29],[⟨2263845347609,6,[2,13,23767],[⟨915881,11,[2,5,7,3271],[]⟩]⟩]⟩⟩,
-⟨220,⟨919732243608401,3,[2,5,1619],[⟨1420216559,11,[2,23,2267,13619],[]⟩]⟩⟩,
-⟨40,⟨1047475167967841,11,[2,5],[⟨2464153,5,[2,3],[⟨102673,5,[2,3,23,31],[]⟩]⟩,⟨2656783,3,[2,3,103,1433],[]⟩]⟩⟩,
-⟨20,⟨1063772210261441,3,[2,5,191,541,2473,13009],[]⟩⟩,
-⟨32,⟨1056341068011377,3,[2,7,131,937],[⟨10976837,2,[2,13],[⟨211093,14,[2,3,7,359],[]⟩]⟩]⟩⟩,
-⟨18,⟨1068249673864897,7,[2,3,1993],[⟨2791671041,3,[2,5],[⟨2180993,3,[2,11,1549],[]⟩]⟩]⟩⟩,
-⟨20,⟨1068249673919921,6,[2,5],[⟨13353120923999,17,[2,31,73823],[⟨2917423,3,[2,3],[⟨162079,3,[2,3,7,17,227],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨1043063211561617,3,[2,7,67],[⟨19857280147,3,[2,3,11,41],[⟨7338241,37,[2,3,5,7,13],[]⟩]⟩]⟩⟩,
-⟨168,⟨964620596866417,5,[2,3,7,73],[⟨39327323747,2,[2,277,7727,9187],[]⟩]⟩⟩,
-⟨2,⟨1086301020364577,3,[2,443],[⟨108497,3,[2,6781],[]⟩,⟨706283,2,[2,17,20773],[]⟩]⟩⟩,
-⟨2,⟨1087815556238417,3,[2,293,331,1291],[⟨543017,3,[2,103,659],[]⟩]⟩⟩,
-⟨4,⟨1087815556238657,3,[2,7],[⟨2428159723747,2,[2,3,23,1279],[⟨13757123,2,[2,97,70913],[]⟩]⟩]⟩⟩,
-⟨60,⟨1047475178367841,13,[2,3,5,47],[⟨15476879113,5,[2,3],[⟨644869963,5,[2,3,11,151,21569],[]⟩]⟩]⟩⟩,
-⟨2,⟨1092368667102017,3,[2,79],[⟨216053929411,11,[2,3,5,11,2179],[⟨300463,7,[2,3,50077],[]⟩]⟩]⟩⟩,
-⟨312,⟨876434771133697,5,[2,3,139],[⟨8210007973,7,[2,3,227],[⟨1004651,2,[2,5,71,283],[]⟩]⟩]⟩⟩,
-⟨72,⟨1043063228600977,5,[2,3,11,3331],[⟨593064707,2,[2,13,23,47,21101],[]⟩]⟩⟩,
-⟨496,⟨766138905962897,3,[2,251],[⟨190771639931,2,[2,5],[⟨19077163993,5,[2,3],[⟨264960611,2,[2,5,233],[⟨113717,2,[2,28429],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨1025554673566961,3,[2,5,277],[⟨46279543031,13,[2,5,7,419,431,523],[]⟩]⟩⟩,
-⟨120,⟨1012568674976161,11,[2,3,5,19,103],[⟨1077934631,7,[2,5],[⟨107793463,5,[2,3,7,101,25411],[]⟩]⟩]⟩⟩,
-⟨80,⟨1043063242687121,3,[2,5],[⟨13038290533589,2,[2,163,1259],[⟨15883541,2,[2,5,619,1283],[]⟩]⟩]⟩⟩,
-⟨112,⟨1021212233527217,3,[2,877],[⟨201629,2,[2,7,19,379],[]⟩,⟨360947,2,[2],[⟨180473,3,[2,17,1327],[]⟩]⟩]⟩⟩,
-⟨66,⟨1056341085937537,10,[2,3,7,23,83,139],[⟨211571,2,[2,5,21157],[]⟩]⟩⟩,
-⟨100,⟨1032822927028721,3,[2,5,9403],[⟨1372996553,3,[2,59],[⟨2908891,14,[2,3,5,32321],[]⟩]⟩]⟩⟩,
-⟨112,⟨1025554730918897,3,[2],[⟨64097170682431,3,[2,3,5,37,67,457,50971],[]⟩]⟩⟩,
-⟨90,⟨1043063267337121,11,[2,3,5,2687],[⟨808726637,2,[2,31,71,97,947],[]⟩]⟩⟩,
-⟨272,⟨917066107726337,3,[2,101,5387],[⟨3292019,2,[2,109,15101],[]⟩]⟩⟩,
-⟨276,⟨915733984304977,5,[2,3,67493],[⟨282663259,2,[2,3,911,51713],[]⟩]⟩⟩,
-⟨128,⟨1019767914743057,3,[2,2029],[⟨31412269429,2,[2,3],[⟨2617689119,11,[2,11,29],[⟨4102961,6,[2,5,51287],[]⟩]⟩]⟩]⟩⟩,
-⟨32,⟨1092368668150577,3,[2,109],[⟨626358181279,6,[2,3,37,181],[⟨15588029,2,[2,1889,2063],[]⟩]⟩]⟩⟩,
-⟨42,⟨1086301023476257,5,[2,3,7,271],[⟨1988338721,7,[2,5],[⟨12427117,2,[2,3,13,37,2153],[]⟩]⟩]⟩⟩,
-⟨36,⟨1092368668781617,5,[2,3,577,1277,2441,12653],[]⟩⟩,
-⟨4,⟨1118440201862177,3,[2,4289,63241],[⟨128857,5,[2,3,7,13,59],[]⟩]⟩⟩,
-⟨72,⟨1068249700633777,5,[2,3,3433],[⟨6482727089,3,[2,2659],[⟨152377,5,[2,3,7,907],[]⟩]⟩]⟩⟩,
-⟨140,⟨1019768030467601,11,[2,5,641,61979,64171],[]⟩⟩,
-⟨2,⟨1124641900133777,3,[2],[⟨3406219,2,[2,3,31,18313],[]⟩,⟨20635819,2,[2,3,7],[⟨491329,13,[2,3,853],[]⟩]⟩]⟩⟩,
-⟨84,⟨1063772259888577,10,[2,3,7,173,617],[⟨7415119,6,[2,3,353,389],[]⟩]⟩⟩,
-⟨48,⟨1092368672410417,5,[2,3,1627,2377],[⟨5884523,2,[2,7],[⟨420323,2,[2,7,4289],[]⟩]⟩]⟩⟩,
-⟨368,⟨870018256628897,3,[2,5743,67699,69929],[]⟩⟩,
-⟨60,⟨1086301033324561,7,[2,3,5],[⟨1508751435173,2,[2,41,2131],[⟨4317083,2,[2,7,11,17,97],[]⟩]⟩]⟩⟩]
+def W28 : ℕ := 225038081890456169280809071452665536792689608874780715230273731127979181156508821409360839430537312846248473206502658389714133613283588304629791890079424771327478634709640789807123369658246171179091439960095618924298692072752094083678760056960847858526016685368518809670035513464573609312810166428497818050943462454076632662382559647209932499139298836742651776557732709580413767764480102091270382090385063492825772865036920980486769966111312366753735807111088154535521077776986311874367139858045399960205931871186358870238111604764054441764552600100489583773089358086132081426254137484830942329990346490956393305468788402668262423423653681953334817066231312811353613901243904486915452544719757768278370649557093800827370303857815686024949745743241333988076023982561382334240261155754184415586452288975355166093030355135573099761953995611986317523199995452308421983591262228400987236666142689778222992639799065402012510697084138675671020791544296797534192185117742810775126288151438369773381441043725813105852565422491975216717304845051391704252521869351163528227316856999101067120159358671727164906450998309639907558123784044780343150238853140863035417477813366385760233518715927618074494391266972352976523682344742536003396019062413241878677775264636468049144789556466307158271651731513070719246159237069483166774870581375327923430495443024226460573425953533186265622657976074423972563228348751418716684163301574583464452591924582127319338337953532204146910945217984291769132275347736165843224916093392266735515850121153876901024153817568309059663213810650760568440780039879744986568971822649984256130196270974461693117942958275511537438959510758205967657810548975248310256514535088798901512128545863411831009021952524085836505327990316978377787385507019725978285362807123666616677695162554628788837682810124796607747070293063267137067754768046935523740402482713708718046986596156503132913850418228354628892283791718486091176063768316516054797669542962378070614627503226221201007654556344502471962161304595197995722766441523615134234317069751686252719142417660319990062512907768180416964498179446410731490373242729172488400283160482608630093615759067669228937759561258036118797887916486448166784908439386384084895512311496253147722410447178703633808118621146041342698644166637295592290734131166807649944946849715606235394733184112294795273414081697843396885180773073822483985705948687152072002996341747342312162665855149447725369886553659414635364848818152671855569932699384329213372120696704117294027377479053564525299900955847884503084889658364727084469386136834567909372780495918366931439351727789909447751316865571298806962488431629475245069902201271433813432870142104709025798971260652145976659352092997341466991329336540274011398224246101813624772926825541554498522351528578929038496612962434349457383933512525843628745048875756787209189338939080601712955287325011453502609344269856563478289948934644346769056939911708708948339038175401578738865642074860921377247357377354545414554479104382968567050991710401553140626937435935788176568212691598942153782488852987781144351954505723724972507582749743072158280104815924491867858667490899402993795908427634741265624484008880754261083909278684999836456300617245100029732654337267459496882538993144614443269906809812432974136043442665648205993254411533135636441332529456098902487169721028632277551992018774725772151947076945577188372371805026695776880063348896139760474728263658058015238067371923505633361197931918656524179251792255457563493620509767100574236994324487961225728992910091893955663108650003238199614565259005137059929317774756851690811308746719220980202742828218902505775488023810765432871274016062233772812959173869109421466653806224016729173449088132472384240815735225240082964586895494678670909013521928651079238347149882597961759025610236004005737986161088516239871061212892135722362725107451644437942958696269152921989089990891271718348582795230737555134469800326210808114077507028380616816849376681879705080119065205272541633916978069618509543027938769847571284692221137668091804248314956343689310889531533202841966550086130703701063972151320892562520715395745600603772021899618961334208281685810160228230162028108333791052432860709492311271578829070389456446641510235700442702571923643453372674593775657157063903413383507384570530368414171896415109764309868005733619009661047278145244055666980210426647258856216123034717228628395334232288119810424994111852427197630855681711515845211294580914375439277403592510710840262268647690477774294381820643035031587492707310918738931014401264679536439606438364857300752531200382231742305804425262275296632452511048106833888522093790075227680699409728701156049411314403809764845239233314136986525681207819809157076791672105628169456219587834560355186838164287786612657477509555030910591510051072859409253233129854186165083255635468253195108745116012342958630782133494510004473245774765985862178068089262364384700860386159595362551736541172642255006718643277377100393441621159743500450863245740894976853315433548221183738463890917430917488170693733898930559612267990247980711476348568876422276037454813938065577147599341670163810638514827238670406881019106291775660077989605619315368186605160034200498720957247861546520054324603705572534854068757139177824087435199146542438664021816139051268667615763409879345524464311362386378886094225391653734811170127973800753447770283308638001444445993300327887069441747570167872464745177229494862111803292335355121392891883636919577111455618449368882114265185761514988146979837044159038757296627656727580670971857032270577631984955869984602482581686582732342651954999130272857156734741746854036454303375696165686939749204595658268687612511265300088688250242258190993947549189308892653747277722059968452145233327373713764694872089292471923479929526543763240142877996131532231289248118286425047115070210481390184684564779350668857106769812729664756735209049888657219691863099229726739252759145673036473004545514427904336296152428141127596760024655345458697944369992226942107096006142254052702819318215558719983281717849767003205695353186173843592457132639527078097678461922724233715724952884493778342374395426843270781047378596539156963056044809842917409333753046723724198150352234800236971099862693886971586126179122094468708732924465332054331478604849367849933660551918090158579631434309510674936475478272012509276869071772804400766891579778337987208319085259772654679556821074788563802331978840286520910687986592545870737767197931232024135704390772501112172497998617844693374521202677054535793594538918173979266229366001685718592311113374216770823
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk57 : walk qs 2852 data57 = true := by decide +kernel
-
-lemma rng57 : Rng 2852 2902 := Rng.of walk57 rfl qs_practical
-
-def data58 : List Entry := [
-⟨60,⟨1087815569198401,19,[2,3,5,7],[⟨10791821123,2,[2,23,31,293,1123],[]⟩]⟩⟩,
-⟨868,⟨594658012536737,3,[2],[⟨911777,3,[2,28493],[]⟩,⟨20381149,2,[2,3,19,83,359],[]⟩]⟩⟩,
-⟨16,⟨1124641900199297,3,[2],[⟨473519,7,[2,17,19,733],[]⟩,⟨18555253,2,[2,3],[⟨1546271,22,[2,5,11,14057],[]⟩]⟩]⟩⟩,
-⟨2,⟨1137122634120017,3,[2,1433],[⟨49595369597,2,[2],[⟨12398842399,3,[2,3,31,5851,11393],[]⟩]⟩]⟩⟩,
-⟨128,⟨1043063470162577,3,[2,257,5039],[⟨50340007,5,[2,3,19,61,127],[]⟩]⟩⟩,
-⟨12,⟨1132430249883937,17,[2,3],[⟨1212641,3,[2,5,11,13,53],[]⟩,⟨9727651,3,[2,3,5,21617],[]⟩]⟩⟩,
-⟨66,⟨1092368686076737,5,[2,3,29,241,4159],[⟨195733,2,[2,3,5437],[]⟩]⟩⟩,
-⟨704,⟨683690006206817,5,[2,7,67,647],[⟨70409641,23,[2,3,5,7,109,769],[]⟩]⟩⟩,
-⟨6,⟨1141829585960257,10,[2,3,131],[⟨15132389551,3,[2,3,5],[⟨100882597,5,[2,3,107,78569],[]⟩]⟩]⟩⟩,
-⟨72,⟨1092368693975857,15,[2,3,11,19,6379],[⟨17069827,3,[2,3],[⟨2844971,2,[2,5,71,4007],[]⟩]⟩]⟩⟩,
-⟨32,⟨1124641901182337,3,[2,29,71,10651],[⟨400643,2,[2,11,18211],[]⟩]⟩⟩,
-⟨24,⟨1132430250194977,5,[2,3,991],[⟨11903277941,3,[2,5,17,29,547,2207],[]⟩]⟩⟩,
-⟨6,⟨1148128234490977,5,[2,3,23,83],[⟨6264886909,2,[2,3,7],[⟨74581987,17,[2,3],[⟨12430331,6,[2,5,11,10273],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨1092368708062001,3,[2,5,19],[⟨28746544949,2,[2,11],[⟨653330567,5,[2,7],[⟨46666469,2,[2],[⟨11666617,11,[2,3,13,61,613],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨30,⟨1132430250673201,19,[2,3,5,109,283],[⟨30592663,3,[2,3,1867,2731],[]⟩]⟩⟩,
-⟨42,⟨1124641903245457,5,[2,3,983],[⟨23835238709,2,[2,31,113],[⟨1701059,2,[2],[⟨850529,3,[2,7,3797],[]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨1115348998613777,3,[2,317],[⟨321239,7,[2],[⟨160619,2,[2,80309],[]⟩]⟩,⟨684547,2,[2,3,271,421],[]⟩]⟩⟩,
-⟨100,⟨1083276793622561,3,[2,5,103,293,5347,41957],[]⟩⟩,
-⟨32,⟨1137122635168577,3,[2,7,47],[⟨54004684421,2,[2,5],[⟨2700234221,2,[2,5,79],[⟨1709009,6,[2,7,15259],[]⟩]⟩]⟩]⟩⟩,
-⟨100,⟨1086301120364561,3,[2,5,67,26591],[⟨7621681,23,[2,3,5,11,2887],[]⟩]⟩⟩,
-⟨100,⟨1087815656238401,6,[2,5,36913],[⟨18418573,2,[2,3],[⟨511627,2,[2,3,71,1201],[]⟩]⟩]⟩⟩,
-⟨2,⟨1165583914141217,3,[2,10037,11903],[⟨304883,2,[2],[⟨152441,3,[2,5,37,103],[]⟩]⟩]⟩⟩,
-⟨4,⟨1165583914141457,3,[2,349,6271],[⟨33285979,2,[2,3,11,18679],[]⟩]⟩⟩,
-⟨28,⟨1148128235104337,3,[2,4517,59221],[⟨268253,2,[2,199,337],[]⟩]⟩⟩,
-⟨140,⟨1063772594261441,6,[2,5,7],[⟨474898479581,2,[2,5,7,19,71,463,5431],[]⟩]⟩⟩,
-⟨616,⟨752338732872497,3,[2,7,11],[⟨610664555903,5,[2,31],[⟨9849428321,3,[2,5,223],[⟨276049,13,[2,3,71],[]⟩]⟩]⟩]⟩⟩,
-⟨6,⟨1170378905062897,7,[2,3,439,947],[⟨19550123,2,[2,43,59,3853],[]⟩]⟩⟩,
-⟨198,⟨1025556110520577,5,[2,3],[⟨1335359518907,5,[2,7,557],[⟨171243847,3,[2,3,19],[⟨500713,7,[2,3,31,673],[]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨1171980518112497,3,[2,29,389],[⟨6493110751,12,[2,3,5,7,83,4967],[]⟩]⟩⟩,
-⟨48,⟨1141829591267377,5,[2,3,11,23,691],[⟨45356573,2,[2,19,43,13879],[]⟩]⟩⟩,
-⟨20,⟨1165583914301201,3,[2,5],[⟨2913959785753,5,[2,3,1571],[⟨25761721,14,[2,3,5,19,11299],[]⟩]⟩]⟩⟩,
-⟨4,⟨1180013254445297,3,[2],[⟨73750828402831,3,[2,3,5,839,15107],[⟨193957,5,[2,3,7,2309],[]⟩]⟩]⟩⟩,
-⟨60,⟨1137122647080001,19,[2,3,5,7,1753],[⟨772229,2,[2],[⟨193057,5,[2,3,2011],[]⟩]⟩]⟩⟩,
-⟨2,⟨1184852673612737,3,[2],[⟨18513323025199,3,[2,3,139,149,211,277,2549],[]⟩]⟩⟩,
-⟨280,⟨977148795196961,3,[2,5,181,883],[⟨38212147,2,[2,3,7],[⟨303271,15,[2,3,5,11,919],[]⟩]⟩]⟩⟩,
-⟨204,⟨1032824558920177,5,[2,3,11,36299],[⟨665293,2,[2,3,55441],[]⟩]⟩⟩,
-⟨6,⟨1186469116317217,10,[2,3,19],[⟨216825496403,2,[2],[⟨108412748201,3,[2,5],[⟨542063741,2,[2,5,2659,10193],[]⟩]⟩]⟩]⟩⟩,
-⟨20,⟨1176795221353601,6,[2,5,37,701],[⟨14178529,11,[2,3,7,13,541],[]⟩]⟩⟩,
-⟨30,⟨1170378905871601,21,[2,3,5],[⟨325105251631,6,[2,3,5,2111],[⟨5133511,3,[2,3,5,19013],[]⟩]⟩]⟩⟩,
-⟨140,⟨1086301404524561,3,[2,5,7],[⟨1939823936651,2,[2,5],[⟨38796478733,2,[2,11,269,419,7823],[]⟩]⟩]⟩⟩,
-⟨4,⟨1194576152895137,3,[2,11,19,1103],[⟨774811,2,[2,3,5,8609],[]⟩]⟩⟩,
-⟨4,⟨1196202532718177,3,[2,47,193,55673,74021],[]⟩⟩,
-⟨198,⟨1047476702361457,5,[2,3],[⟨7274143766399,11,[2],[⟨3637071883199,23,[2,13,17,31,397],[⟨668617,5,[2,3,13,2143],[]⟩]⟩]⟩]⟩⟩,
-⟨140,⟨1092369051262001,6,[2,5,32693],[⟨16706467,2,[2,3,7,193,229],[]⟩]⟩⟩,
-⟨30,⟨1180013255255041,31,[2,3,5,73],[⟨1052380543,3,[2,3],[⟨175396757,2,[2,29],[⟨1512041,3,[2,5,103,367],[]⟩]⟩]⟩]⟩⟩,
-⟨36,⟨1176795222873217,5,[2,3],[⟨3064570892899,2,[2,3],[⟨510761815483,2,[2,3],[⟨85126969247,5,[2,11,31,61],[⟨2046223,3,[2,3,17,743],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨1144,⟨511208019061697,3,[2,11,19661],[⟨36933409,13,[2,3,14249],[]⟩]⟩⟩,
-⟨16,⟨1196202532783457,3,[2,11,8581],[⟨396026413,6,[2,3],[⟨33002201,19,[2,5,7,11,2143],[]⟩]⟩]⟩⟩,
-⟨20,⟨1194576153054881,3,[2,5],[⟨7466100956593,7,[2,3,65761],[⟨2365289,3,[2,271,1091],[]⟩]⟩]⟩⟩,
-⟨200,⟨1056342666962801,3,[2,5,7,7937],[⟨47532473,3,[2,13],[⟨457043,2,[2],[⟨228521,3,[2,5,29,197],[]⟩]⟩]⟩]⟩⟩]
+theorem ok28 : chkAll 100 2802 W28 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma walk58 : walk qs 2902 data58 = true := by decide +kernel
-
-lemma rng58 : Rng 2902 2952 := Rng.of walk58 rfl qs_practical
-
-def data59 : List Entry := [
-⟨400,⟨917086234094081,3,[2,5,79],[⟨4534643167,3,[2,3,2063],[⟨366347,2,[2,113,1621],[]⟩]⟩]⟩⟩,
-⟨78,⟨1152869331552097,5,[2,3,19,907,1933],[⟨360509,2,[2,90127],[]⟩]⟩⟩,
-⟨64,⟨1165583930918417,3,[2],[⟨288349,2,[2,3,24029],[]⟩,⟨252641749,2,[2,3,61],[⟨345139,2,[2,3,23,41,61],[]⟩]⟩]⟩⟩,
-⟨6,⟨1214202528378577,5,[2,3,11,61,1873],[⟨6709163,2,[2],[⟨3354581,2,[2,5],[⟨167729,3,[2,11,953],[]⟩]⟩]⟩]⟩⟩,
-⟨120,⟨1124642107493761,7,[2,3,5],[⟨585751097653,43,[2,3,7,16333],[⟨426941,2,[2,5,21347],[]⟩]⟩]⟩⟩,
-⟨176,⟨1083277653135137,3,[2],[⟨33852426660473,3,[2,7,163,7013],[⟨528823,7,[2,3,7,1399],[]⟩]⟩]⟩⟩,
-⟨36,⟨1194576154574497,11,[2,3,23,29,193],[⟨96662821,2,[2,3,5,79,20393],[]⟩]⟩⟩,
-⟨48,⟨1186469121624337,7,[2,3,11],[⟨749033536379,2,[2,71],[⟨5274884059,10,[2,3,37],[⟨23760739,2,[2,3,271,4871],[]⟩]⟩]⟩]⟩⟩,
-⟨80,⟨1162395490114241,3,[2,5,151,829],[⟨29018333,2,[2,7],[⟨1036369,14,[2,3,2399],[]⟩]⟩]⟩⟩,
-⟨40,⟨1196202535277921,3,[2,5],[⟨282001,17,[2,3,5,47],[]⟩,⟨26511487,3,[2,3],[⟨4418581,6,[2,3,5,73643],[]⟩]⟩]⟩⟩,
-⟨20,⟨1214202528537281,3,[2,5],[⟨3794382901679,13,[2],[⟨1897191450839,11,[2],[⟨948595725419,2,[2,11,17],[⟨2536352207,5,[2,53,1597,14983],[]⟩]⟩]⟩]⟩]⟩⟩,
-⟨56,⟨1186469126150417,3,[2,43,1471],[⟨1172344717,2,[2,3,97,113,2971],[]⟩]⟩⟩,
-⟨24,⟨1214202528709057,5,[2,3],[⟨2107990501231,6,[2,3,5,1847],[⟨38043503,5,[2,7,55457],[]⟩]⟩]⟩⟩,
-⟨6,⟨1230741742362337,5,[2,3],[⟨4273408827647,5,[2,7,31],[⟨1406652017,3,[2,7,11],[⟨163109,2,[2,11,337],[]⟩]⟩]⟩]⟩⟩,
-⟨8,⟨1230741742365137,3,[2,29,179,5701],[⟨2599231,6,[2,3,5,23,3767],[]⟩]⟩⟩,
-⟨36,⟨1209273432782497,10,[2,3,23],[⟨547678185137,3,[2,59,11159,51991],[]⟩]⟩⟩,
-⟨84,⟨1171980567895537,15,[2,3,7],[⟨1162679134817,3,[2],[⟨36333722963,2,[2],[⟨18166861481,6,[2,5,173,563,4663],[]⟩]⟩]⟩]⟩⟩,
-⟨40,⟨1209273433662881,3,[2,5,43,31393],[⟨5598907,2,[2,3],[⟨933151,3,[2,3,5,6221],[]⟩]⟩]⟩⟩,
-⟨42,⟨1209273434214577,10,[2,3,79],[⟨343561,38,[2,3,5,7,409],[]⟩,⟨928223,5,[2,487,953],[]⟩]⟩⟩,
-⟨140,⟨1132430634023201,3,[2,5],[⟨1415538292529,3,[2,17,41,1789,70951],[]⟩]⟩⟩,
-⟨304,⟨1011141759136097,3,[2,7,43,139,13187,57271],[]⟩⟩,
-⟨6,⟨1244094302303137,5,[2,3,71],[⟨20280619169,3,[2,41],[⟨15457789,2,[2,3,523,821],[]⟩]⟩]⟩⟩,
-⟨8,⟨1244094302305937,3,[2,67],[⟨1160535729763,2,[2,3,199],[⟨35998999,3,[2,3,7,31,43,643],[]⟩]⟩]⟩⟩,
-⟨512,⟨873919607695697,3,[2,167,30133],[⟨10854071,13,[2,5],[⟨1085407,3,[2,3,7,43,601],[]⟩]⟩]⟩⟩,
-⟨72,⟨1194576179768737,7,[2,3,19,2129,2357],[⟨130513,5,[2,3,2719],[]⟩]⟩⟩,
-⟨132,⟨1148128538085457,5,[2,3,23,839],[⟨1239536951,7,[2,5,853,29063],[]⟩]⟩⟩,
-⟨104,⟨1171980635094257,3,[2,13],[⟨5634522284107,5,[2,3,709],[⟨1324523339,2,[2,11867,55807],[]⟩]⟩]⟩⟩,
-⟨30,⟨1234069756800241,17,[2,3,5,4831],[⟨1064367071,11,[2,5,13],[⟨629803,2,[2,3,107,109],[]⟩]⟩]⟩⟩,
-⟨80,⟨1194576193854881,7,[2,5,19,29,53,293],[⟨872567,5,[2],[⟨436283,2,[2,7,11,2833],[]⟩]⟩]⟩⟩,
-⟨80,⟨1196202573677921,3,[2,5,131,421],[⟨135559937,3,[2],[⟨529531,3,[2,3,5,19,929],[]⟩]⟩]⟩⟩,
-⟨24,⟨1244094302633617,10,[2,3,7,241,5573,43759],[]⟩⟩,
-⟨42,⟨1230741745472737,5,[2,3,7,5869],[⟨104018909,2,[2,7,61,60901],[]⟩]⟩⟩,
-⟨100,⟨1184852773612721,3,[2,5,83,7507],[⟨23770039,6,[2,3,59,83,809],[]⟩]⟩⟩,
-⟨300,⟨1032830927028721,11,[2,3,5,97],[⟨182574443,2,[2,769],[⟨118709,2,[2,59,503],[]⟩]⟩]⟩⟩,
-⟨104,⟨1184852790598577,3,[2,11,43,3881],[⟨40340347,2,[2,3,191,35201],[]⟩]⟩⟩,
-⟨112,⟨1180013411796977,3,[2],[⟨73750838237311,3,[2,3,5,13,89,739],[⟨2875199,13,[2,1151,1249],[]⟩]⟩]⟩⟩,
-⟨132,⟨1165584217736977,5,[2,3,71,101],[⟨3386278697,3,[2,10789,39233],[]⟩]⟩⟩,
-⟨96,⟨1196202617652577,5,[2,3,271],[⟨45979497911,14,[2,5,31],[⟨148320961,14,[2,3,5],[⟨154501,17,[2,3,5,103],[]⟩]⟩]⟩]⟩⟩,
-⟨196,⟨1118441677650977,17,[2,7,349,5107],[⟨400199,7,[2,401,499],[]⟩]⟩⟩,
-⟨112,⟨1186469273667857,3,[2,389],[⟨490046521,7,[2,3,5],[⟨4083721,7,[2,3,5,34031],[]⟩]⟩]⟩⟩,
-⟨60,⟨1230741755321041,14,[2,3,5,31,163,9551,35419],[]⟩⟩,
-⟨128,⟨1176795489629057,5,[2,11,37,3469],[⟨6511669,2,[2,3,23,23593],[]⟩]⟩⟩,
-⟨90,⟨1209273496712881,7,[2,3,5,83,439,1321],[⟨104681,6,[2,5,2617],[]⟩]⟩⟩,
-⟨288,⟨1056347946669937,5,[2,3,227],[⟨96948232991,7,[2,5,7,5309],[⟨260873,3,[2,32609],[]⟩]⟩]⟩⟩,
-⟨88,⟨1214202588346817,3,[2,83],[⟨151379,2,[2,75689],[]⟩,⟨1509967,3,[2,3,149,563],[]⟩]⟩⟩,
-⟨252,⟨1086305053122577,5,[2,3,7,4603],[⟨234126349,2,[2,3],[⟨19510529,3,[2,76213],[]⟩]⟩]⟩⟩,
-⟨42,⟨1255866660239377,11,[2,3,79,263,12329],[⟨102139,3,[2,3,29,587],[]⟩]⟩⟩,
-⟨16,⟨1279661811579857,3,[2],[⟨79978863223741,2,[2,3,5,13],[⟨234769,7,[2,3,67,73],[]⟩,⟨436757,2,[2,137,797],[]⟩]⟩]⟩⟩,
-⟨72,⟨1234069782864097,5,[2,3,53681],[⟨239468221,2,[2,3,5,599,2221],[]⟩]⟩⟩]
+def W29 : ℕ := 8864432061880566969181683839553188445698443435092595341605533090649423333969017852431142537429598684496704217456982062239356246045758753226762353963129587236692935529303382682593622574304641025598921885490785765179087841435552107551648246589870636799997223583872274485255548660928147031299907821641259981112460809894567480056314883764605286614246653780898249213470830589050638153433755429795589321995094553609039842125496076573096515674195494683615672872642326118236242818062940464130085936003222891908103820359948747846808180699268923447153435280577501264758551846931500921089245759937189213948832170947088077929710397115083562729820264669053080207704559947038213150632231003901261894643466725056481891149882530683166696375863621959673690584898990449518202518151394935428534211578904976423126334387048018283231181892827415931328162657591835190242774412908551163520131700346954971200922663159310332976486928006789982469339124073696045632575516155966645564479103426547936963724200030863159929289714857852817659484199882686314637711175883632009682064149501233953206156558024778058875452954152731889872835768329191401029510751948174701853092801794698726842067230406342064844821839471028640001654736069290775360905544069719325975332990684813391102297172240380948062990951357198919755373900143213840740083936677095418881842915749779336533632684986362209228462437787087267354466150685976536436748131765938362800612801939620086246882499862530318483674575678221099759234074540593422449328090107061341634402145158948554706872570675665309491637713808325017026200535324321149264728991473733969685947988372821268882781883459641997550021246534444784179031303615609810250340659918136837388094765696955368230393603959682451255826568096776778733640719275692910560475888227215006585217045020052130051765665199421682736994040919609530455999463920393763280557254930518534179750753900386711153100156645930821887764573286845378952660935652331642835107125723506634188566735434336463157392473874499610399672995961860327473803601487016571366386353346292359000539934834464552471735038702481398675434182688681946976958611539835126911320236921498805198298361415760646874312577306808291676098913096527440242004843205448990097354853865820462425122199562512566664170729113588551723367406869927778082040876622927105253020851397533563687986557418203708907724409852544828520565828619263231974759214656946926735083546592991247933126644245517929684973230714808116333232901445312098766533934034468208886017372268826523408453460162397533917703507990396881698091064026936454835803327316742395123726747012991239946941702583282312249958366715976997176683303965062098446899015217872398522985674990520452586442082854396979245380686041204715413657842478294888472889516879029676778109916177227360227859768147439987383340658926161606732186211543604914775993134276268669416369753715752593528176334454664326673458892543504062126046726284087780938710044900609187453038260880877462286311834344576337700587105922811680283248614852413967432406903501813216539876600661808799516372814488491387314572138412234877894837726926078713929844538227681583769975690770027434563943826232585923026264352017088899822943084423506703100603631615848143571241767264310845265609310004619046424681345516012740808812366017898640767315622552407652026379072649342845670230609966510678659634551823194138967236824362116698746880994887207521052646296058633123186454518213012380020605751172377665797041248446007293147946152873420459732307028638386262931206603578668739148315578411826377390761769835955767171196904593580601534665961512043185582809035209381339802400956684741250973924815095104706140780270294440663255255020178689640467074545644718258148791104322125366756680359455166600683241597776347085538360878164800635929066999582199537610639966177279939876803241496440082893558058364595566784528717327738616978303843093620501209413872795770130785305020621016807570391027106770967764587621839628175419879536764554560052507304896586847094979204374105467354560282386009778247955379429257059266116651395624636069250770550915675882145206692594043964499389653214450985409504337782442599334386653036087706597030827603237775488976864420532009014533820910898795731666998875454868987304235703681064780880914210366447094216193013677528683840332881305226349365425947956531421626263005897043750854389904739889215626880390210496651838993722965215785201334130251606021271834205273429839715971764463742791233926797192513605782049732885059762215595659759340614669118475510126176291152843147503147442991916186155520595402272135894540357564077256768612048146949180431063149288889044804773821574984390966682479944724834947653037401475919333242231756701596171156974421240106201287113040746303280015763359754651308804422931768453870830045869740929704448609269752455648654759530227395952685629642406070730489529678991423225466284444530497758225532291818001361779316920953822357361633673102059438707691372514012355637994904728906665710094219988117191270451699217049858333490830256860753755600183614055494680415671597851773908199512291508968515402623362067798861608809144614351607000056215614430092769238623029306214997403886023106615756381552901909794715859332846762244959394310696647767728625220889810734991994981851549544387552005552825874858322635877954308529961637276278687509861847127587632594683229092910556782586182194750423839244476500912088346686127598439921131003592201866206659404796147765599792241585600998708881910757116874819051692510002264715404340887083416214420232137645922555930999046420576615011018703408903312214694457110155855552219668428954751322008834284487948390764079233932343960362580815347844729706549891187532333597234194892438010157688173236113602360683989592990589572423927568517223531392962540202130713040657753293269531743436552873882111206972998325513030551189023691276018259647794547483369275321815575117299724295084178777528719213229713806840857601349724954640185347674102973399128784662503025130314421960453503559057602572021611137000548796132920611224570986272966008121881658471447041392710895657150589536794299891611577438853639981221546257370888425822382801699192250231214143123024032628455340524516511770452835096636258085572083381565306620157968793850448537132050128618986158245469950017875482835553348313441091540560197022913411465432972678612705723261867065848189404499746181602629248280984107001540490496959627176185525598796623794932149343827974407466351407827868152837699619424417214136909763899468826282733516152754448824920431022339646167662546502445200243637438993676119107570947988305410119062114216245205632112125057166749634605528938232515863757069611873738103603567702263290452249263302361422365753500588354034364499193520619639214161027982215115810394142587000754097396465027101968035842685179119275218234862308479106160025923569587922465446572242827971790279664306791296923466874485380141805946403862010326970796282716106502
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-lemma walk59 : walk qs 2952 data59 = true := by decide +kernel
-
-lemma rng59 : Rng 2952 3001 := Rng.of walk59 rfl qs_practical
-
-lemma tot0 : Rng 2 52 := rng0
-
-lemma tot1 : Rng 2 102 := tot0.append rng1
-
-lemma tot2 : Rng 2 152 := tot1.append rng2
-
-lemma tot3 : Rng 2 202 := tot2.append rng3
-
-lemma tot4 : Rng 2 252 := tot3.append rng4
-
-lemma tot5 : Rng 2 302 := tot4.append rng5
-
-lemma tot6 : Rng 2 352 := tot5.append rng6
-
-lemma tot7 : Rng 2 402 := tot6.append rng7
-
-lemma tot8 : Rng 2 452 := tot7.append rng8
-
-lemma tot9 : Rng 2 502 := tot8.append rng9
-
-lemma tot10 : Rng 2 552 := tot9.append rng10
-
-lemma tot11 : Rng 2 602 := tot10.append rng11
-
-lemma tot12 : Rng 2 652 := tot11.append rng12
-
-lemma tot13 : Rng 2 702 := tot12.append rng13
-
-lemma tot14 : Rng 2 752 := tot13.append rng14
-
-lemma tot15 : Rng 2 802 := tot14.append rng15
-
-lemma tot16 : Rng 2 852 := tot15.append rng16
-
-lemma tot17 : Rng 2 902 := tot16.append rng17
-
-lemma tot18 : Rng 2 952 := tot17.append rng18
-
-lemma tot19 : Rng 2 1002 := tot18.append rng19
-
-lemma tot20 : Rng 2 1052 := tot19.append rng20
-
-lemma tot21 : Rng 2 1102 := tot20.append rng21
-
-lemma tot22 : Rng 2 1152 := tot21.append rng22
-
-lemma tot23 : Rng 2 1202 := tot22.append rng23
-
-lemma tot24 : Rng 2 1252 := tot23.append rng24
-
-lemma tot25 : Rng 2 1302 := tot24.append rng25
-
-lemma tot26 : Rng 2 1352 := tot25.append rng26
-
-lemma tot27 : Rng 2 1402 := tot26.append rng27
-
-lemma tot28 : Rng 2 1452 := tot27.append rng28
-
-lemma tot29 : Rng 2 1502 := tot28.append rng29
-
-lemma tot30 : Rng 2 1552 := tot29.append rng30
-
-lemma tot31 : Rng 2 1602 := tot30.append rng31
-
-lemma tot32 : Rng 2 1652 := tot31.append rng32
-
-lemma tot33 : Rng 2 1702 := tot32.append rng33
-
-lemma tot34 : Rng 2 1752 := tot33.append rng34
-
-lemma tot35 : Rng 2 1802 := tot34.append rng35
-
-lemma tot36 : Rng 2 1852 := tot35.append rng36
-
-lemma tot37 : Rng 2 1902 := tot36.append rng37
-
-lemma tot38 : Rng 2 1952 := tot37.append rng38
-
-lemma tot39 : Rng 2 2002 := tot38.append rng39
-
-lemma tot40 : Rng 2 2052 := tot39.append rng40
-
-lemma tot41 : Rng 2 2102 := tot40.append rng41
-
-lemma tot42 : Rng 2 2152 := tot41.append rng42
-
-lemma tot43 : Rng 2 2202 := tot42.append rng43
-
-lemma tot44 : Rng 2 2252 := tot43.append rng44
-
-lemma tot45 : Rng 2 2302 := tot44.append rng45
-
-lemma tot46 : Rng 2 2352 := tot45.append rng46
-
-lemma tot47 : Rng 2 2402 := tot46.append rng47
-
-lemma tot48 : Rng 2 2452 := tot47.append rng48
-
-lemma tot49 : Rng 2 2502 := tot48.append rng49
-
-lemma tot50 : Rng 2 2552 := tot49.append rng50
-
-lemma tot51 : Rng 2 2602 := tot50.append rng51
-
-lemma tot52 : Rng 2 2652 := tot51.append rng52
-
-lemma tot53 : Rng 2 2702 := tot52.append rng53
-
-lemma tot54 : Rng 2 2752 := tot53.append rng54
-
-lemma tot55 : Rng 2 2802 := tot54.append rng55
-
-lemma tot56 : Rng 2 2852 := tot55.append rng56
-
-lemma tot57 : Rng 2 2902 := tot56.append rng57
-
-lemma tot58 : Rng 2 2952 := tot57.append rng58
+theorem ok29 : chkAll 99 2902 W29 = true := by decide +kernel
 
-lemma tot59 : Rng 2 3001 := tot58.append rng59
+theorem all (m : ℕ) (h1 : 1 < m) (h2 : m ≤ 3000) : ∃ t : ℕ × ℕ, P m t.1 t.2 := by
+  by_cases c0 : m < 102
+  · exact chkAll_sound 100 2 W0 ok0 m (by omega) (by omega)
+  by_cases c1 : m < 202
+  · exact chkAll_sound 100 102 W1 ok1 m (by omega) (by omega)
+  by_cases c2 : m < 302
+  · exact chkAll_sound 100 202 W2 ok2 m (by omega) (by omega)
+  by_cases c3 : m < 402
+  · exact chkAll_sound 100 302 W3 ok3 m (by omega) (by omega)
+  by_cases c4 : m < 502
+  · exact chkAll_sound 100 402 W4 ok4 m (by omega) (by omega)
+  by_cases c5 : m < 602
+  · exact chkAll_sound 100 502 W5 ok5 m (by omega) (by omega)
+  by_cases c6 : m < 702
+  · exact chkAll_sound 100 602 W6 ok6 m (by omega) (by omega)
+  by_cases c7 : m < 802
+  · exact chkAll_sound 100 702 W7 ok7 m (by omega) (by omega)
+  by_cases c8 : m < 902
+  · exact chkAll_sound 100 802 W8 ok8 m (by omega) (by omega)
+  by_cases c9 : m < 1002
+  · exact chkAll_sound 100 902 W9 ok9 m (by omega) (by omega)
+  by_cases c10 : m < 1102
+  · exact chkAll_sound 100 1002 W10 ok10 m (by omega) (by omega)
+  by_cases c11 : m < 1202
+  · exact chkAll_sound 100 1102 W11 ok11 m (by omega) (by omega)
+  by_cases c12 : m < 1302
+  · exact chkAll_sound 100 1202 W12 ok12 m (by omega) (by omega)
+  by_cases c13 : m < 1402
+  · exact chkAll_sound 100 1302 W13 ok13 m (by omega) (by omega)
+  by_cases c14 : m < 1502
+  · exact chkAll_sound 100 1402 W14 ok14 m (by omega) (by omega)
+  by_cases c15 : m < 1602
+  · exact chkAll_sound 100 1502 W15 ok15 m (by omega) (by omega)
+  by_cases c16 : m < 1702
+  · exact chkAll_sound 100 1602 W16 ok16 m (by omega) (by omega)
+  by_cases c17 : m < 1802
+  · exact chkAll_sound 100 1702 W17 ok17 m (by omega) (by omega)
+  by_cases c18 : m < 1902
+  · exact chkAll_sound 100 1802 W18 ok18 m (by omega) (by omega)
+  by_cases c19 : m < 2002
+  · exact chkAll_sound 100 1902 W19 ok19 m (by omega) (by omega)
+  by_cases c20 : m < 2102
+  · exact chkAll_sound 100 2002 W20 ok20 m (by omega) (by omega)
+  by_cases c21 : m < 2202
+  · exact chkAll_sound 100 2102 W21 ok21 m (by omega) (by omega)
+  by_cases c22 : m < 2302
+  · exact chkAll_sound 100 2202 W22 ok22 m (by omega) (by omega)
+  by_cases c23 : m < 2402
+  · exact chkAll_sound 100 2302 W23 ok23 m (by omega) (by omega)
+  by_cases c24 : m < 2502
+  · exact chkAll_sound 100 2402 W24 ok24 m (by omega) (by omega)
+  by_cases c25 : m < 2602
+  · exact chkAll_sound 100 2502 W25 ok25 m (by omega) (by omega)
+  by_cases c26 : m < 2702
+  · exact chkAll_sound 100 2602 W26 ok26 m (by omega) (by omega)
+  by_cases c27 : m < 2802
+  · exact chkAll_sound 100 2702 W27 ok27 m (by omega) (by omega)
+  by_cases c28 : m < 2902
+  · exact chkAll_sound 100 2802 W28 ok28 m (by omega) (by omega)
+  exact chkAll_sound 99 2902 W29 ok29 m (by omega) (by omega)
 
-end OMA.A209254Step
+end A209254Step
 
-theorem OMA.solution : OMA.R_oeis_a209254_R1.H1 :=
-  fun n h1 h2 => OMA.A209254Step.tot59 n (by omega) (by omega)
+open OMA.S_oeis_a209254 A209254Step in
+theorem OMA.solution : OMA.R_oeis_a209254_R1.H1 := by
+  intro n h1 h2
+  unfold a
+  rw [Set.ncard_pos (fin n)]
+  exact all n h1 h2

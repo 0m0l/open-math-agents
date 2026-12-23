@@ -1,374 +1,213 @@
 import OMAStatements.S_mo_90540
 
-/-!
-Read the rows from bottom to top, each from left to right. The move
-`x z y ↔ z x y` for `x ≤ y < z` preserves decreasing subsequence lengths in
-any context: the only extra decreasing pair, `z x`, can be replaced by `z y`.
-Likewise, `y x z ↔ y z x` for `x < y ≤ z` allows replacing the extra pair
-`z x` by `y x`. In each case the new pair fits between the same neighboring
-entries of the subsequence. Singles and all other decreasing pairs are shared.
-
-When inserting a letter bumps an entry, slide the incoming letter left to
-the bump position using the second move, then slide the bumped letter left
-past the preceding entries using the first move. Thus the old row followed by
-the incoming letter is equivalent to the bumped letter followed by the new
-row. If nothing is bumped, the letter is simply appended. Applying this
-down the rows shows that the input and final row reading have the same
-attainable lengths.
-
-A decreasing subsequence of the reading uses at most one entry per row
-because each row is weakly increasing. For two neighboring rows, if the
-lower head stays put then the upper head can only decrease. If the lower
-head changes or is newly created, its value is the letter bumped from the
-upper row, strictly greater than the incoming letter and hence the new upper
-head. Thus the first column read from bottom to top attains the bound.
--/
-
-open scoped List
-
-namespace OMA.S_mo_90540
-
-universe u
-variable {α : Type u} [LinearOrder α]
-
-private abbrev Decreasing (w : List α) := w.Pairwise (fun a b => b < a)
-
-private def HasLength (w : List α) (n : Nat) : Prop :=
-  ∃ s, s <+ w ∧ Decreasing s ∧ s.length = n
-
-private def DecEquiv (w v : List α) : Prop :=
-  ∀ l r : List α, ∀ n : Nat, HasLength (l ++ w ++ r) n ↔ HasLength (l ++ v ++ r) n
-
-private theorem DecEquiv.refl (w : List α) : DecEquiv w w :=
-  fun _ _ _ => Iff.rfl
-
-private theorem DecEquiv.symm {w v : List α} (h : DecEquiv w v) : DecEquiv v w :=
-  fun l r n => (h l r n).symm
-
-private theorem DecEquiv.trans {w v z : List α} (h : DecEquiv w v) (k : DecEquiv v z) :
-    DecEquiv w z := fun l r n => (h l r n).trans (k l r n)
-
-private theorem DecEquiv.left {w v : List α} (h : DecEquiv w v) (l : List α) :
-    DecEquiv (l ++ w) (l ++ v) := by
-  intro a b n
-  simpa only [List.append_assoc] using h (a ++ l) b n
-
-private theorem DecEquiv.right {w v : List α} (h : DecEquiv w v) (r : List α) :
-    DecEquiv (w ++ r) (v ++ r) := by
-  intro a b n
-  simpa only [List.append_assoc] using h a (r ++ b) n
-
-private theorem DecEquiv.lengths {w v : List α} (h : DecEquiv w v) (n : Nat) :
-    HasLength w n ↔ HasLength v n := by simpa using h [] [] n
-
-private theorem contextual {w v : List α}
-    (move : ∀ a b s, s <+ w → Decreasing (a ++ s ++ b) →
-      ∃ t, t <+ v ∧ Decreasing (a ++ t ++ b) ∧ t.length = s.length)
-    (l r : List α) (n : Nat) :
-    HasLength (l ++ w ++ r) n → HasLength (l ++ v ++ r) n := by
-  rintro ⟨s, hs, hd, hn⟩
-  obtain ⟨p, b, rfl, hp, hb⟩ := List.sublist_append_iff.mp hs
-  obtain ⟨a, m, rfl, ha, hm⟩ := List.sublist_append_iff.mp hp
-  obtain ⟨t, ht, hdt, heq⟩ := move a b m hm hd
-  exact ⟨a ++ t ++ b, (ha.append ht).append hb, hdt, by simpa [heq] using hn⟩
-
-omit [LinearOrder α] in
-private theorem tripleSublist {s : List α} {a b c : α} :
-    s <+ [a,b,c] ↔
-      s = [] ∨ s = [a] ∨ s = [b] ∨ s = [c] ∨
-        s = [a,b] ∨ s = [a,c] ∨ s = [b,c] ∨ s = [a,b,c] := by
-  simp only [List.sublist_cons_iff, List.sublist_nil]
-  aesop
-
-private theorem middlePair {a b : α} {p r : List α}
-    (h : Decreasing (p ++ [a,b] ++ r)) : b < a := by
-  have h' := (List.pairwise_append.mp (List.pairwise_append.mp h).1).2.1
-  exact List.rel_of_pairwise_cons h' (by simp)
-
-private theorem replacePair {a b a' b' : α} {p r : List α}
-    (h : Decreasing (p ++ [a,b] ++ r)) (ha : a' ≤ a) (hb : b ≤ b')
-    (hab : b' < a') : Decreasing (p ++ [a',b'] ++ r) := by
-  obtain ⟨hp, hr, hpr⟩ := List.pairwise_append.mp h
-  obtain ⟨hp, _, hpm⟩ := List.pairwise_append.mp hp
-  refine List.pairwise_append.mpr
-    ⟨List.pairwise_append.mpr ⟨hp, by simpa using hab, ?_⟩, hr, ?_⟩
-  · intro x hx y hy
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
-    have hxa := lt_of_le_of_lt ha (hpm x hx a (by simp))
-    rcases hy with rfl | rfl
-    · exact hxa
-    · exact lt_trans hab hxa
-  · intro x hx y hy
-    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with hx | rfl | rfl
-    · exact hpr x (List.mem_append_left _ hx) y hy
-    · exact lt_trans (lt_of_lt_of_le (hpr b (by simp) y hy) hb) hab
-    · exact lt_of_lt_of_le (hpr b (by simp) y hy) hb
-
-private theorem moveA {x y z : α} (hxy : x ≤ y) (hyz : y < z) :
-    DecEquiv [x,z,y] [z,x,y] := by
-  have hxz := lt_of_le_of_lt hxy hyz
-  intro p r n
-  constructor
-  · apply contextual _ p r n
-    intro a b s hs hd
-    rcases tripleSublist.mp hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+open OMA.S_mo_90540 List
+namespace OMA.P_mo_90540
+variable {α : Type*} [LinearOrder α]
+def dec (s : List α) := s.Pairwise (fun a b => b < a)
+def can (w : List α) (n : ℕ) := ∃ s, s <+ w ∧ dec s ∧ s.length = n
+def rel (v w : List α) := ∀ p q n, can (p ++ v ++ q) n ↔ can (p ++ w ++ q) n
+lemma rr (v : List α) : rel v v := fun _ _ _ => Iff.rfl
+lemma rt {v w z : List α} (h : rel v w) (g : rel w z) : rel v z :=
+  fun p q n => (h p q n).trans (g p q n)
+lemma rp {v w : List α} (h : rel v w) (a b : List α) : rel (a ++ v ++ b) (a ++ w ++ b) := by
+  intro p q n
+  simpa only [append_assoc] using h (p ++ a) (b ++ q) n
+lemma localRel {v w : List α}
+    (H : ∀ s, s <+ v → dec s → ∀ p q : List α,
+      (∀ a ∈ p, ∀ b ∈ s, b < a) → (∀ a ∈ s, ∀ b ∈ q, b < a) →
+      ∃ t, t <+ w ∧ dec t ∧ t.length = s.length ∧
+        (∀ a ∈ p, ∀ b ∈ t, b < a) ∧ (∀ a ∈ t, ∀ b ∈ q, b < a)) :
+    ∀ p q n, can (p ++ v ++ q) n → can (p ++ w ++ q) n := by
+  rintro p q n ⟨s, hs, hd, hn⟩
+  obtain ⟨u, z, rfl, hu, hz⟩ := sublist_append_iff.mp hs
+  obtain ⟨a, b, rfl, ha, hb⟩ := sublist_append_iff.mp hu
+  simp only [dec, pairwise_append, mem_append, or_imp, forall_and] at hd
+  obtain ⟨t, ht, hdt, hlen, h1, h2⟩ := H b hb hd.1.2.1 a z hd.1.2.2 hd.2.2.2
+  exact ⟨a ++ t ++ z, (ha.append ht).append hz, by
+    simp only [dec, pairwise_append, mem_append, or_imp, forall_and] at *
+    exact ⟨⟨hd.1.1, hdt, h1⟩, hd.2.1, hd.2.2.1, h2⟩, by simpa [hlen] using hn⟩
+lemma sub3 {a b c : α} {s : List α} (h : s <+ [a,b,c]) :
+    s = [] ∨ s = [a] ∨ s = [b] ∨ s = [c] ∨
+    s = [a,b] ∨ s = [a,c] ∨ s = [b,c] ∨ s = [a,b,c] := by
+  simp only [sublist_cons_iff, sublist_nil] at h
+  grind
+set_option maxHeartbeats 1000000 in
+lemma k1 {a b c : α} (h : a ≤ b) (g : b < c) : rel [a,c,b] [c,a,b] := by
+  intro p q n
+  constructor <;> apply localRel <;> intro s hs hd u v hu hv
+  all_goals
+    rcases sub3 hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    all_goals simp only [dec, pairwise_cons, Pairwise.nil, mem_cons, mem_nil_iff, or_false, forall_const, IsEmpty.forall_iff, and_true, false_implies, forall_eq_or_imp, forall_eq] at hd hu hv
     all_goals first
-      | refine ⟨_, tripleSublist.mpr ?_, hd, rfl⟩
-        simp
-        done
-      | have he := middlePair hd
-        exact (not_lt_of_ge (le_of_lt hxz) he).elim
-      | have he := middlePair hd
-        exact (not_lt_of_ge hxy he).elim
-      | have he : z < x := List.rel_of_pairwise_cons
-          (List.pairwise_append.mp (List.pairwise_append.mp hd).1).2.1 (by simp)
-        exact (not_lt_of_ge (le_of_lt hxz) he).elim
-  · apply contextual _ p r n
-    intro a b s hs hd
-    rcases tripleSublist.mp hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      | contradiction
+      | exact ⟨_, hs, by simpa [dec] using hd, rfl, by simpa using hu, by simpa using hv⟩
+      | exact ⟨[], by simp, by simp [dec], rfl, by simp, by simp⟩
+      | exact ⟨[a], by simp [sublist_cons_iff], by simp [dec], rfl, by simpa using hu, by simpa using hv⟩
+      | exact ⟨[b], by simp [sublist_cons_iff], by simp [dec], rfl, by simpa using hu, by simpa using hv⟩
+      | exact ⟨[c], by simp [sublist_cons_iff], by simp [dec], rfl, by simpa using hu, by simpa using hv⟩
+      | exact ⟨[c,b], by simp [sublist_cons_iff], by simp [dec,g], rfl, by simp; grind, by simp; grind⟩
+      | exfalso; grind
+set_option maxHeartbeats 1000000 in
+lemma k2 {a b c : α} (h : a < b) (g : b ≤ c) : rel [b,c,a] [b,a,c] := by
+  intro p q n
+  constructor <;> apply localRel <;> intro s hs hd u v hu hv
+  all_goals
+    rcases sub3 hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    all_goals simp only [dec, pairwise_cons, Pairwise.nil, mem_cons, mem_nil_iff, or_false, forall_const, IsEmpty.forall_iff, and_true, false_implies, forall_eq_or_imp, forall_eq] at hd hu hv
     all_goals first
-      | refine ⟨_, tripleSublist.mpr ?_, hd, rfl⟩
-        simp
-        done
-      | exact ⟨[z,y], tripleSublist.mpr (by simp), replacePair hd le_rfl hxy hyz, rfl⟩
-      | have he := middlePair hd
-        exact (not_lt_of_ge hxy he).elim
-      | have he : y < x := List.rel_of_pairwise_cons
-          (List.pairwise_cons.mp (List.pairwise_append.mp (List.pairwise_append.mp hd).1).2.1).2
-          (by simp)
-        exact (not_lt_of_ge hxy he).elim
-
-private theorem moveB {x y z : α} (hxy : x < y) (hyz : y ≤ z) :
-    DecEquiv [y,x,z] [y,z,x] := by
-  have hxz := lt_of_lt_of_le hxy hyz
-  intro p r n
-  constructor
-  · apply contextual _ p r n
-    intro a b s hs hd
-    rcases tripleSublist.mp hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals first
-      | refine ⟨_, tripleSublist.mpr ?_, hd, rfl⟩
-        simp
-        done
-      | have he := middlePair hd
-        exact (not_lt_of_ge (le_of_lt hxz) he).elim
-      | have he : z < x := List.rel_of_pairwise_cons
-          (List.pairwise_cons.mp (List.pairwise_append.mp (List.pairwise_append.mp hd).1).2.1).2
-          (by simp)
-        exact (not_lt_of_ge (le_of_lt hxz) he).elim
-  · apply contextual _ p r n
-    intro a b s hs hd
-    rcases tripleSublist.mp hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals first
-      | refine ⟨_, tripleSublist.mpr ?_, hd, rfl⟩
-        simp
-        done
-      | exact ⟨[y,x], tripleSublist.mpr (by simp), replacePair hd hyz le_rfl hxy, rfl⟩
-      | have he : z < y := List.rel_of_pairwise_cons
-          (List.pairwise_append.mp (List.pairwise_append.mp hd).1).2.1 (by simp)
-        exact (not_lt_of_ge hyz he).elim
-
-private theorem slideIncoming {x y : α} {r : List α} (hxy : x < y)
-    (h : (y :: r).Pairwise (· ≤ ·)) :
-    DecEquiv (y :: (r ++ [x])) (y :: x :: r) := by
-  induction r generalizing y with
-  | nil => exact DecEquiv.refl _
-  | cons z r ih =>
-    have hyz := List.rel_of_pairwise_cons h (by simp : z ∈ z :: r)
-    have hz := ih (lt_of_lt_of_le hxy hyz) (List.Pairwise.of_cons h)
-    exact (hz.left [y]).trans ((moveB hxy hyz).symm.right r)
-
-private theorem bumpHead (x : α) (r : List α) :
-    (bump x r).1.first = (r.head?).elim x (min x) := by
-  cases r with
-  | nil => rfl
-  | cons a r =>
-    by_cases h : x < a
-    · simp [bump, h, min_eq_left (le_of_lt h)]
-    · simp [bump, h, min_eq_right (le_of_not_gt h)]
-
-private theorem bumpGreater (x y : α) (r : List α) (h : (bump x r).2 = some y) :
-    x < y := by
-  induction r with
-  | nil => simp [bump] at h
-  | cons a r ih =>
-    by_cases ha : x < a
-    · have he : a = y := by simpa [bump, ha] using h
-      rwa [← he]
-    · exact ih (by simpa [bump, ha] using h)
-
-private theorem bumpMem {x z : α} {r : List α} (h : z ∈ (bump x r).1.word) :
-    z = x ∨ z ∈ r := by
-  induction r with
-  | nil => simpa [bump, Row.word] using h
-  | cons a r ih =>
-    by_cases ha : x < a
-    · simpa [bump, ha, Row.word] using Or.imp_right (List.mem_cons_of_mem a)
-        (show z = x ∨ z ∈ r from by simpa [bump, ha, Row.word] using h)
-    · have h' : z = a ∨ z ∈ (bump x r).1.word := by
-        simpa [bump, ha, Row.word] using h
-      rcases h' with rfl | h'
-      · exact Or.inr (by simp)
-      · exact (ih h').imp_right (List.mem_cons_of_mem a)
-
-private theorem bumpSorted (x : α) {r : List α} (h : r.Pairwise (· ≤ ·)) :
-    (bump x r).1.word.Pairwise (· ≤ ·) := by
-  induction r with
-  | nil => simp [bump, Row.word]
-  | cons a r ih =>
-    obtain ⟨ha, hr⟩ := List.pairwise_cons.mp h
-    by_cases hxa : x < a
-    · simp only [bump, if_pos hxa, Row.word, List.pairwise_cons]
-      exact ⟨fun b hb => le_trans (le_of_lt hxa) (ha b hb), hr⟩
-    · rw [bump, if_neg hxa]
-      change (a :: (bump x r).1.word).Pairwise (· ≤ ·)
-      refine List.pairwise_cons.mpr ⟨fun b hb => ?_, ih hr⟩
-      rcases bumpMem (r := r) (x := x) hb with rfl | hm
-      · exact le_of_not_gt hxa
-      · exact ha b hm
-
-private theorem rowEquiv (x : α) {r : List α} (h : r.Pairwise (· ≤ ·)) :
-    DecEquiv (r ++ [x]) ((bump x r).2.toList ++ (bump x r).1.word) := by
-  induction r with
-  | nil => exact DecEquiv.refl _
-  | cons a r ih =>
-    obtain ⟨ha, hr⟩ := List.pairwise_cons.mp h
-    by_cases hxa : x < a
-    · simpa [bump, hxa, Row.word] using slideIncoming hxa h
-    · have he := (ih hr).left [a]
-      rcases hb : (bump x r).2 with _ | b
-      · simpa [bump, hxa, hb, Row.word] using he
-      · let c := (bump x r).1.first
-        have hac : a ≤ c := by
-          rcases bumpMem (x := x) (r := r) (z := c) (by simp [c, Row.word]) with h' | h'
-          · exact h' ▸ le_of_not_gt hxa
-          · exact ha c h'
-        have hcb : c < b := by
-          apply lt_of_le_of_lt _ (bumpGreater x b r hb)
-          rw [show c = (bump x r).1.first from rfl, bumpHead]
-          cases r <;> simp [Option.elim]
-        have hm := (moveA hac hcb).right (bump x r).1.rest
-        have he' : DecEquiv ((a :: r) ++ [x]) (a :: b :: (bump x r).1.word) := by
-          simpa [hb] using he
-        simpa [bump, hxa, hb, Row.word, c] using he'.trans hm
-
-private def reading : List (Row α) → List α
+      | contradiction
+      | exact ⟨[], by simp, by simp [dec], rfl, by simp, by simp⟩
+      | exact ⟨[a], by simp [sublist_cons_iff], by simp [dec], rfl, by simpa using hu, by simpa using hv⟩
+      | exact ⟨[b], by simp [sublist_cons_iff], by simp [dec], rfl, by simpa using hu, by simpa using hv⟩
+      | exact ⟨[c], by simp [sublist_cons_iff], by simp [dec], rfl, by simpa using hu, by simpa using hv⟩
+      | exact ⟨[b,a], by simp [sublist_cons_iff], by simp [dec,h], rfl, by simp; grind, by simp; grind⟩
+      | exfalso; grind
+lemma shift (x b : α) (r : List α) (h : x < b) (hs : (b::r).Pairwise (· ≤ ·)) :
+    rel ((b::r) ++ [x]) (b::x::r) := by
+  induction r generalizing b with
+  | nil => exact rr _
+  | cons c r ih =>
+    rw [pairwise_cons] at hs
+    have bc := hs.1 c (by simp)
+    apply rt (by simpa using rp (ih c (h.trans_le bc) hs.2) [b] [])
+    simpa using rp (k2 h bc) [] r
+lemma bumpFacts (x : α) (l : List α) (h : l.Pairwise (· ≤ ·)) :
+    let (r,y) := bump x l
+    r.word.Pairwise (· ≤ ·) ∧ r.first ≤ x ∧
+    (∀ z, z ≤ x → (∀ a ∈ l, z ≤ a) → ∀ a ∈ r.word, z ≤ a) ∧
+    (∀ b, y = some b → x < b) ∧ rel (l ++ [x]) (y.toList ++ r.word) := by
+  induction l with
+  | nil => simp [bump, Row.word, rr]
+  | cons a l ih =>
+    rw [pairwise_cons] at h
+    by_cases xa : x < a
+    · simp only [bump, if_pos xa]
+      change _ ∧ _ ∧ _ ∧ _ ∧ _
+      refine ⟨pairwise_cons.mpr ⟨fun b hb => xa.le.trans (h.1 b hb), h.2⟩, le_rfl, ?_, ?_, ?_⟩
+      · simp [Row.word]; grind
+      · simp [xa]
+      · exact shift x a l xa (pairwise_cons.mpr h)
+    · have ax := le_of_not_gt xa
+      specialize ih h.2
+      cases e : bump x l with
+      | mk r y =>
+        simp only [bump, if_neg xa, e]
+        rw [e] at ih
+        obtain ⟨hs, hx, hl, hy, hr⟩ := ih
+        have lo : ∀ b ∈ r.word, a ≤ b := hl a ax h.1
+        cases y with
+        | none =>
+          refine ⟨pairwise_cons.mpr ⟨lo, hs⟩, ax, ?_, by simp, ?_⟩
+          · simp [Row.word]; intro z hz za zl; exact ⟨za, by simpa [Row.word] using hl z hz zl⟩
+          · simpa [Row.word] using rp hr [a] []
+        | some b =>
+          have xb := hy b rfl
+          have ar : a ≤ r.first := lo _ (by simp [Row.word])
+          refine ⟨pairwise_cons.mpr ⟨lo, hs⟩, ax, ?_, ?_, ?_⟩
+          · simp [Row.word]; intro z hz za zl; exact ⟨za, by simpa [Row.word] using hl z hz zl⟩
+          · simpa using hy
+          · apply rt (by simpa using rp hr [a] [])
+            simpa [Row.word] using rp (k1 ar (hx.trans_lt xb)) [] r.rest
+def readRows : List (Row α) → List α
   | [] => []
-  | r :: t => reading t ++ r.word
-
-private def Valid (p : α → Prop) : List (Row α) → Prop
-  | [] => True
-  | r :: t => p r.first ∧ r.word.Pairwise (· ≤ ·) ∧ Valid (fun b => r.first < b) t
-
-private theorem validMono {p q : α → Prop} {t : List (Row α)}
-    (h : Valid p t) (hp : ∀ a, p a → q a) : Valid q t := by
-  cases t with
-  | nil => trivial
-  | cons r t => exact ⟨hp _ h.1, h.2⟩
-
-private theorem insertValid {p : α → Prop} {t : List (Row α)} (h : Valid p t)
-    (x : α) (hx : p x) : Valid p (insert x t) := by
-  induction t generalizing p x with
-  | nil => exact ⟨hx, by simp [Row.word], trivial⟩
+  | r::t => readRows t ++ r.word
+def inv (t : List (Row α)) :=
+  (∀ r ∈ t, r.word.Pairwise (· ≤ ·)) ∧ (t.map Row.first).Pairwise (· < ·)
+lemma ins (x : α) (t : List (Row α)) (h : inv t) :
+    inv (OMA.S_mo_90540.insert x t) ∧
+    (∀ z, z < x → (∀ r ∈ t, z < r.first) → ∀ r ∈ OMA.S_mo_90540.insert x t, z < r.first) ∧
+    rel (readRows t ++ [x]) (readRows (OMA.S_mo_90540.insert x t)) := by
+  induction t generalizing x with
+  | nil => simp [OMA.S_mo_90540.insert, inv, Row.word, readRows, rr]
   | cons r t ih =>
-    let r' := (bump x r.word).1
-    have hmin : r'.first = min x r.first := by
-      simpa [r', Row.word, Option.elim] using bumpHead x r.word
-    have hle : r'.first ≤ r.first := hmin ▸ min_le_right _ _
-    have hp : p r'.first := by
-      rw [hmin]
-      rcases le_total x r.first with h' | h'
-      · rwa [min_eq_left h']
-      · rw [min_eq_right h']; exact h.1
-    have ht := validMono h.2.2 (fun a ha => lt_of_le_of_lt hle ha)
-    have hs := bumpSorted x h.2.1
-    cases hb : (bump x r.word).2 with
-    | none =>
-      simpa [insert, hb, Valid, r'] using And.intro hp (And.intro hs ht)
-    | some b =>
-      have hlt : r'.first < b :=
-        lt_of_le_of_lt (hmin ▸ min_le_left _ _) (bumpGreater x b r.word hb)
-      have htail := ih ht b hlt
-      simpa [insert, hb, Valid, r'] using And.intro hp (And.intro hs htail)
-
-private theorem insertReading {p : α → Prop} {t : List (Row α)} (h : Valid p t) (x : α) :
-    DecEquiv (reading t ++ [x]) (reading (insert x t)) := by
-  induction t generalizing p x with
-  | nil => exact DecEquiv.refl _
+    simp only [inv, mem_cons, forall_eq_or_imp, map_cons, pairwise_cons, mem_map, exists_imp, and_imp, forall_apply_eq_imp_iff₂] at h
+    obtain ⟨⟨hs, ht⟩, hc, hd⟩ := h
+    have H := bumpFacts x r.word hs
+    cases e : bump x r.word with
+    | mk s y =>
+      rw [e] at H
+      obtain ⟨ss, sx, lo, byx, br⟩ := H
+      have sf : s.first ≤ r.first := by
+        cases r with
+        | mk a l =>
+          by_cases hxa : x < a
+          · simp [Row.word, bump, hxa] at e; rw [← e.1]; exact hxa.le
+          · simp [Row.word, bump, hxa] at e
+            rw [← e.1]
+      have sz : ∀ z, z < x → z < r.first → z < s.first := by
+        intro z zx zr
+        by_contra! hzs
+        have zz := lo (min x r.first) (min_le_left ..) (by
+          intro a ha; cases r with | mk a' l => simp [Row.word] at ha hs; rcases ha with rfl|ha; exact min_le_right ..; exact (min_le_right ..).trans (hs.1 _ ha))
+        have := zz s.first (by simp [Row.word])
+        exact (not_le_of_gt (lt_min zx zr)) (this.trans hzs)
+      rw [OMA.S_mo_90540.insert,e]
+      cases y with
+      | none =>
+        refine ⟨?_, ?_, ?_⟩
+        · simp [inv,ss,ht,hd]; exact ⟨ht, fun a ha => sf.trans_lt (hc a ha)⟩
+        · simp; exact fun z zx zr zt => ⟨sz z zx zr, zt⟩
+        · simpa [readRows, append_assoc] using rp br (readRows t) []
+      | some b =>
+        have xb := byx b rfl
+        obtain ⟨hi, hz, hr⟩ := ih b ⟨ht,hd⟩
+        refine ⟨?_, ?_, ?_⟩
+        · simp [inv, ss, hi.1, hi.2]; exact ⟨hi.1, hz s.first (sx.trans_lt xb) (fun a ha => sf.trans_lt (hc a ha))⟩
+        · simp; exact fun z zx zr zt => ⟨sz z zx zr, hz z (zx.trans xb) zt⟩
+        · apply rt (by simpa [readRows, append_assoc] using rp br (readRows t) [])
+          simpa [readRows, append_assoc] using rp hr [] s.word
+lemma readMax (t : List (Row α)) (h : inv t) :
+    (∀ s, s <+ readRows t → dec s → s.length ≤ t.length) ∧
+    can (readRows t) t.length := by
+  induction t with
+  | nil => simp [readRows, can, dec]
   | cons r t ih =>
-    have he := (rowEquiv x h.2.1).left (reading t)
-    cases hb : (bump x r.word).2 with
-    | none => simpa [insert, hb, reading, List.append_assoc] using he
-    | some b =>
-      have hm := (ih h.2.2 b).right (bump x r.word).1.word
-      have he' : DecEquiv (reading (r :: t) ++ [x])
-          ((reading t ++ [b]) ++ (bump x r.word).1.word) := by
-        simpa [hb, reading, List.append_assoc] using he
-      simpa [insert, hb, reading] using he'.trans hm
-
-private theorem foldReading (w : List α) (t : List (Row α))
-    (h : Valid (fun _ => True) t) :
-    Valid (fun _ => True) (w.foldl (fun t x => insert x t) t) ∧
-    DecEquiv (reading t ++ w) (reading (w.foldl (fun t x => insert x t) t)) := by
-  induction w generalizing t with
-  | nil => simpa using And.intro h (DecEquiv.refl (reading t))
-  | cons x w ih =>
-    obtain ⟨hv, he⟩ := ih (insert x t) (insertValid h x trivial)
-    refine ⟨hv, ?_⟩
-    simpa [List.append_assoc] using ((insertReading h x).right w).trans he
-
-private theorem rowBound {r s : List α} (hr : r.Pairwise (· ≤ ·))
-    (hs : s <+ r) (hd : Decreasing s) : s.length ≤ 1 := by
-  cases s with
-  | nil => simp
-  | cons a s =>
-    cases s with
-    | nil => simp
-    | cons b s =>
-      have hle := List.rel_of_pairwise_cons (hr.sublist hs) (by simp : b ∈ b :: s)
-      exact (not_lt_of_ge hle (List.rel_of_pairwise_cons hd (by simp))).elim
-
-private theorem readingBound {p : α → Prop} {t : List (Row α)} (h : Valid p t)
-    {s : List α} (hs : s <+ reading t) (hd : Decreasing s) :
-    s.length ≤ t.length := by
-  induction t generalizing p s with
-  | nil => simpa [reading] using hs.length_le
-  | cons r t ih =>
-    obtain ⟨a, b, rfl, ha, hb⟩ := List.sublist_append_iff.mp hs
-    have hsplit := List.pairwise_append.mp hd
-    have h₁ := ih h.2.2 ha hsplit.1
-    have h₂ := rowBound h.2.1 hb hsplit.2.1
-    simp only [List.length_append, List.length_cons]
-    omega
-
-private theorem firstColumn {p : α → Prop} {t : List (Row α)} (h : Valid p t)
-    (hp : ∀ a b, p a → a < b → p b) :
-    ∃ s, s <+ reading t ∧ Decreasing s ∧ s.length = t.length ∧ ∀ b ∈ s, p b := by
-  induction t generalizing p with
-  | nil => exact ⟨[], by simp [reading], by simp, rfl, by simp⟩
-  | cons r t ih =>
-    obtain ⟨s, hs, hd, hn, hmem⟩ := ih h.2.2 (fun _ _ => lt_trans)
-    refine ⟨s ++ [r.first], hs.append (by simp [Row.word]), ?_, by simp [hn], ?_⟩
-    · exact List.pairwise_append.mpr ⟨hd, by simp, by simpa using hmem⟩
-    · intro b hb
-      simp only [List.mem_append, List.mem_singleton] at hb
-      rcases hb with hb | rfl
-      · exact hp _ _ h.1 (hmem b hb)
-      · exact h.1
-
-end OMA.S_mo_90540
-
-open OMA.S_mo_90540 in
+    obtain ⟨hs, hc⟩ := h
+    have hc0 := hc
+    simp only [map_cons, pairwise_cons, mem_map, exists_imp, forall_apply_eq_imp_iff₂] at hc
+    have ht := ih ⟨fun a ha => hs a (by simp [ha]), hc.2⟩
+    constructor
+    · intro s hsub hd
+      obtain ⟨a,b,rfl,ha,hb⟩ := sublist_append_iff.mp hsub
+      have hbd := (pairwise_append.mp hd).2.1
+      have hbs := (hs r (by simp)).sublist hb
+      have bl : b.length ≤ 1 := by
+        cases b with
+        | nil => simp
+        | cons c l => cases l with
+          | nil => simp
+          | cons d l =>
+            have h1 := (pairwise_cons.mp hbd).1 d (by simp)
+            have h2 := (pairwise_cons.mp hbs).1 d (by simp)
+            exact False.elim ((not_lt_of_ge h2) h1)
+      have := ht.1 a ha (pairwise_append.mp hd).1
+      simp; omega
+    · have aux : ∀ t : List (Row α), (t.map Row.first).reverse <+ readRows t := by
+        intro t
+        induction t with
+        | nil => simp [readRows]
+        | cons r t ih => simpa [readRows, Row.word] using ih.append (show [r.first] <+ r.word by simp [Row.word])
+      refine ⟨((r::t).map Row.first).reverse, aux _, ?_, by simp⟩
+      exact List.pairwise_reverse.mpr (by simpa using hc0)
+lemma fold (w : List α) : inv (tableau w) ∧ rel w (readRows (tableau w)) := by
+  induction w using List.reverseRecOn with
+  | nil => simp [tableau, inv, readRows, rr]
+  | append_singleton w x ih =>
+    have H := ins x (tableau w) ih.1
+    simp only [tableau, foldl_append, foldl_cons, foldl_nil] at H ⊢
+    refine ⟨H.1, rt ?_ H.2.2⟩
+    simpa [tableau] using rp ih.2 [] [x]
+end OMA.P_mo_90540
+open OMA.P_mo_90540
 theorem OMA.solution : type_of% @OMA.S_mo_90540.main := by
   intro α _ w
-  have h := foldReading w [] trivial
-  have he : DecEquiv w (reading (tableau w)) := by
-    simpa [reading, tableau] using h.2
+  have h := fold w
+  have m := readMax _ h.1
+  have eq := h.2 [] []
+  simp at eq
   constructor
   · intro s hs hd
-    obtain ⟨s', hs', hd', hlen⟩ := (he.lengths s.length).mp ⟨s, hs, hd, rfl⟩
-    rw [← hlen]
-    exact readingBound h.1 hs' hd'
-  · obtain ⟨s, hs, hd, hn, _⟩ := firstColumn h.1 (by simp)
-    exact (he.lengths (tableau w).length).mpr ⟨s, hs, hd, hn⟩
+    obtain ⟨t, ht, hdt, hl⟩ := (eq s.length).mp ⟨s,hs,hd,rfl⟩
+    rw [← hl]
+    exact m.1 t ht hdt
+  · exact (eq _).mpr m.2

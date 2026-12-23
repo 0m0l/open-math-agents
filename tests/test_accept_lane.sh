@@ -200,6 +200,13 @@ claim "406:proofs/f-6.lean:theorem f"
 lane ACCEPT_LANE_RECEIPT_KEYS='{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}'; st=$?
 [[ $st == 0 && ! -e $MOCK_SITE/accepts.log ]] || fail "4: an unpinned key's receipt sent"
 [[ $(jq -r .reason <<< "$(reports 406)") == "accept lane: receipt refused here (unknown_key)" ]] || fail "4: unknown key: $(reports 406)"
+# the variable blank: the committed list tools/receipt_keys.json (every box's key; the mock's is not in it): refused too
+reset
+claim "407:proofs/f-7.lean:theorem f"
+lane ACCEPT_LANE_RECEIPT_KEYS=; st=$?
+[[ $st == 0 && ! -e $MOCK_SITE/accepts.log ]] || fail "4: blank keys: an unlisted key's receipt sent ($st)"
+[[ $(jq -r .reason <<< "$(reports 407)") == "accept lane: receipt refused here (unknown_key)" ]] || fail "4: blank keys: $(reports 407)"
+grep -q 'pinned receipt key(s) (.*748a0fabf475b93f' "$fx/out" || fail "4: blank keys: not the committed list: $(grep pinned "$fx/out")"
 (( FAILS == f0 )) && ok "4 forged, other-seq, expired, unsigned and unpinned receipts never reach accept"
 
 # --- 5 the kill switch; the accept off ---------------------------------------------------------------------------
@@ -421,6 +428,8 @@ grep -q "could not sync main" "$fx/out" || fail "16: the sync fault not logged"
 ! grep -q "lts-hzlane-1\|$MOCK_LF_SECRET" "$fx/out" || fail "16: the gateway key in the log"
 # Q8: ids looked up as sent, never parsed; the order key from receipt time and place in the claim, not from seq
 [[ $(jq -c '[.files[] | .order % 1000]' "$MOCK_LF/posts.log") == "[0,1]" ]] || fail "16: order $(jq -c '[.files[].order]' "$MOCK_LF/posts.log")"
+# (Julian 20 Dec: the lane's orders sit above every receipt-time order, so it only takes slots nobody else wants)
+[[ $(jq -c '[.files[] | .order >= 9000000000000000 and .order < 9007199254740992] | all' "$MOCK_LF/posts.log") == true ]] || fail "16: order not last: $(jq -c '[.files[].order]' "$MOCK_LF/posts.log")"
 # Q6: /v1/health down (unsigned liveness) changes nothing; the claim is sized by the signed capacity's top-level room (3)
 # (room 3 is queued_all 117 in the mock: idle-only off here, case 22 has it on)
 reset

@@ -16,7 +16,9 @@
 #     bytes, no receipt: no row, never an accept, recorded as unverified (its code) and not sent again; heads not one
 #     new file, already decided, or closed: not sent
 #   4b the receipt's env_commit: a main newer than base/'s (base/ shallow, not fetched there): fetched and verified, a
-#     row; one unknown to main or one before base's: unverified, no row, recorded, not sent again
+#     row; one unknown to main or one before base's: unverified, no row, recorded, not sent again; main read 1000 deep
+#     by default; no path found: the log tells "not in the fetched window", "history cut by the fetched window" (too
+#     shallow) and "both present, not descendant" apart (ids only)
 #   5 batches of at most 20 files (MERGER_HZ1_BATCH=40 clamped; the key capped at 20 open in the mock), oldest first;
 #     within /v1/capacity's room (no room, or a 429: nothing sent, exit 4: asked again later, never an error)
 #   6 hz1 unreachable (no answer) and a batch hz1 lost (404): no row, no recorded verdict, exit 2 / tried again later
@@ -27,7 +29,21 @@
 #     one file's bytes: one sent); a head whose path or bytes hz1 accepted for a pull request still open is not sent
 #     again (that one closed: the next oldest is); a path on main and a file importing a merged module main does not
 #     hold are not sent (one whose import is on main is; the prerequisite merged: it is); each left to check-proof,
-#     counted in the summary, never a file's text in the log
+#     counted in the summary, never a file's text in the log; the first missing import named (a module name only); an
+#     import oma_stage.lean can never stage (A.B.C, a key no file name maps to): skip.tsv once, never held again
+#  10 main's modules indexed by the rule of tools/oma_stage.lean, read from its own text (prefixes, hidden and non-.lean
+#     files, direct children only, each non-ASCII-alphanumeric character as _, a shared key left out) on representative
+#     file names; the header's import names mapped to the same keys
+#  11 hz1/held.tsv rewritten at the start of a pass: its last hour (the hold, if longer), well-formed rows only
+#  12 top-up (MERGER_HZ1_TOPUP, on by default): while a pass's first batch runs, the capacity asked at most every
+#     MERGER_HZ1_TOPUP_SECONDS (a proxy in front of the mock sets queued_all and free_slots): free_slots > 0 or
+#     queued_all < 2 -> a small batch of the next oldest vetted heads (at most 4; order after the first batch's; the
+#     same claim, -p2, -p3, ...; receipts verified, rows, tries, results as for the first; a head decided meanwhile left
+#     out); queued_all >= 2 and free_slots == 0 -> none; the merger's unanswered files never over 20 (the key's cap);
+#     stopped: every batch in flight cancelled (a TERM: by the pass; a KILL: hz1/inflight lists them all, `cancel`,
+#     and an earlier version's one-id file still read); MERGER_HZ1_TOPUP=0: one batch a pass, as before
+#  13 a repeat-timeout fault from hz1 ("timeout (repeat: ..."): recorded as the code repeat_timeout (never hz1's text);
+#     its bytes held for 6 h whatever the pull request (held.tsv, the log, the summary), then sent again
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -254,6 +270,8 @@ merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
 [[ ! -s $fx/rows && ! -e $R/batch ]] && grep -q '#41 proofs/p41.lean: accept with a receipt refused here (env_unknown)' "$fx/err" &&
   jq -e '.hz1 == "unverified" and .receipt == "env_unknown" and .env_commit == ("e" * 40)' "$R/hz1/results.jsonl" > /dev/null ||
   fail "4b: unknown env_commit: $(cat "$fx/err" "$fx/rows")"
+grep -q "env_commit eeeeeeeeeeee not placed against oma ${MAIN:0:12}: env not in the fetched window (depth 1000, or not on main)" "$fx/err" ||
+  fail "4b: the gap not told: $(cat "$fx/err")"
 merger_hz1_py pass > /dev/null 2>&1; rc=$?
 [[ $rc == 3 && $(posts) == 1 ]] || fail "4b: env_unknown sent again (rc $rc, $(posts) POSTs)"
 fresh 4c; H42=$(pr 42 1 proofs/p42.lean='theorem p42 : True := trivial')
@@ -271,6 +289,25 @@ load hz1 "$MERGER_SECRET"
 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
 [[ ! -s $fx/rows && ! -e $R/batch ]] && jq -e '.hz1 == "unverified" and .receipt == "env_before_base"' "$R/hz1/results.jsonl" > /dev/null ||
   fail "4b: older env_commit, shallow base/: $(cat "$fx/err" "$fx/rows")"
+# a main that is not after base's, both read whole: a real non-descendant, said so
+fresh 4d; H45=$(pr 45 1 proofs/p45.lean='theorem p45 : True := trivial')
+X=$(G -C "$W" commit-tree "$(G -C "$W" rev-parse "$MAIN^{tree}")" -m unrelated); G -C "$W" push -q "$O" "$X:refs/heads/side"
+printf '%s' "$X" > "$MOCK_LF/env"
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows ]] && jq -e '.hz1 == "unverified" and .receipt == "env_unknown"' "$R/hz1/results.jsonl" > /dev/null &&
+  grep -q "env_commit ${X:0:12} not placed against oma ${MAIN:0:12}: both present, not descendant$" "$fx/err" ||
+  fail "4b: unrelated env_commit: $(cat "$fx/err" "$fx/rows")"
+# a newer main past the window (MERGER_HZ1_ENV_DEPTH 10, main 15 ahead of base's): too shallow, said so
+fresh 4e; H46=$(pr 46 1 proofs/p46.lean='theorem p46 : True := trivial'); shallow_base
+NEW=$(main_moves 15); printf '%s' "$NEW" > "$MOCK_LF/env"
+load hz1 "$MERGER_SECRET"
+MERGER_HZ1_ENV_DEPTH=10 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows ]] && jq -e '.hz1 == "unverified" and .receipt == "env_unknown"' "$R/hz1/results.jsonl" > /dev/null &&
+  grep -q "env_commit ${NEW:0:12} not placed against oma ${MAIN:0:12}: both present, history cut by the fetched window (too shallow: depth 10)" "$fx/err" ||
+  fail "4b: too shallow: $(cat "$fx/err" "$fx/rows")"
+! grep -qiE 'theorem|trivial' "$fx/err" || fail "4b: a file's text in the log"
+grep -q '"MERGER_HZ1_ENV_DEPTH", 1000, 10, 5000' "$here/tools/merger_hz1.py" || fail "4b: the depth's default is not 1000"
 rm -f "$MOCK_LF/env"
 ok "4b a receipt from a newer main: fetched and verified; from a main before base's, or unknown: unverified, recorded, not sent again"
 
@@ -352,6 +389,8 @@ H97=$(pr 97 1 statements/a.lean='theorem a2 : True := trivial')     # (a path on
 H99=$(pr 99 1 proofs/p99.lean=$'import OMAStatements.S_missing\n\ntheorem OMA.solution : True := trivial')
 H100=$(pr 100 1 proofs/p100.lean=$'-- import OMAStatements.S_missing\n/- import OMAReductions.R_none -/\nimport OMAStatements.«S_a»\nimport Mathlib\n\ntheorem OMA.solution : True := trivial')
 H101=$(pr 101 1 proofs/p101.lean=$'import Mathlib\nimport OMAReductions.R_missing_R1\n\ntheorem OMA.solution : True := trivial')
+H102=$(pr 102 1 proofs/p102.lean=$'import OMAStatements.S_a.sub\n\ntheorem OMA.solution : True := trivial')   # (never stageable)
+H103=$(pr 103 1 proofs/p103.lean=$'import OMAStatements.«S_a-b»\n\ntheorem OMA.solution : True := trivial')   # (no file maps to it)
 load hz1 "$MERGER_SECRET"
 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 [[ $rc == 0 && $(posts) == 1 ]] && jq -e '([.files[].id] | sort) == ["s100","s90","s95"]' "$MOCK_LF/posts.log" > /dev/null ||
@@ -360,7 +399,9 @@ merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 [[ $(awk -F'\t' '{print $2 ":" $4}' "$R/hz1/held.tsv" | sort -n | tr '\n' ' ') == "91:duplicate 92:duplicate 93:duplicate 94:duplicate 96:duplicate 99:prerequisite 101:prerequisite " ]] ||
   fail "9: held $(cat "$R/hz1/held.tsv" 2>/dev/null)"
 grep -qP "^97\t$H97\tpath on main$" "$R/hz1/skip.tsv" || fail "9: #97 (path on main) $(cat "$R/hz1/skip.tsv" 2>/dev/null)"
-grep -q 'held back, left to check-proof: duplicate 5, prerequisite 2' "$fx/err" || fail "9: not logged: $(cat "$fx/err")"
+grep -q 'held back, left to check-proof: duplicate 5, prerequisite 2 (first missing import: OMAStatements.S_missing)$' "$fx/err" || fail "9: not logged: $(cat "$fx/err")"
+grep -qP "^102\t$H102\timport not stageable$" "$R/hz1/skip.tsv" && grep -qP "^103\t$H103\timport not stageable$" "$R/hz1/skip.tsv" ||
+  fail "9: not stageable: $(cat "$R/hz1/skip.tsv")"
 ! grep -qE 'theorem|sorry' "$fx/err" "$R/hz1/held.tsv" || fail "9: a file's text in the log"
 # across passes (no hold: looked at at once): #90 and #95 accepted, still open: their bytes and paths are not sent again
 MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
@@ -379,10 +420,241 @@ G -C "$W" add -A; G -C "$W" commit -qm missing; G -C "$W" push -q "$O" HEAD:refs
 MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
 [[ $rc == 0 && $(posts) == 3 ]] && jq -se '.[2].files | map(.id) == ["s99"]' "$MOCK_LF/posts.log" > /dev/null ||
   fail "9: after the prerequisite merged: $(jq -sc '.[2].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+grep -q '(first missing import: OMAReductions.R_missing_R1)$' "$fx/err" || fail "9: the missing import: $(cat "$fx/err")"
+[[ $(grep -c 'import not stageable' "$R/hz1/skip.tsv") == 2 ]] && ! grep -qP '^\d+\t10[23]\t' "$R/hz1/held.tsv" ||
+  fail "9: a head not stageable looked at again: $(cat "$R/hz1/skip.tsv")"
 GITHUB_STEP_SUMMARY="$fx/summary9.md" merger_hz1_summary > /dev/null
-grep -q 'hz1 slots saved, heads left to check-proof: duplicate 5, prerequisite not on main 2, path on main 1' "$fx/summary9.md" ||
+grep -q 'hz1 slots saved, heads left to check-proof: duplicate 5, prerequisite not on main 2, repeat timeout 0 (held in the last hour), path on main 1, import not stageable 2' "$fx/summary9.md" ||
   fail "9: summary: $(cat "$fx/summary9.md")"
 ok "9 hz1's slots: duplicates (oldest only, across passes too), paths on main, prerequisites not on main: left to check-proof"
+
+# --- 10: the prerequisite index against tools/oma_stage.lean's own rule ---------------------------------------------------
+fresh 10
+mkdir -p "$fx/m10/statements/sub" "$fx/m10/reductions"
+for f in foo-bar a.b "x'y" $'\xc3\xa9t\xc3\xa9' 'with space' 9lives .hidden dup-a dup_a S_ sub/deep; do printf 'x\n' > "$fx/m10/statements/$f.lean"; done
+mkdir -p "$fx/m10/statements/dir.lean"; printf 'x\n' > "$fx/m10/statements/dir.lean/inner.lean"; printf 'x\n' > "$fx/m10/statements/README.md"
+for f in r-1 'R+2' 'Mixed.Case_3'; do printf 'x\n' > "$fx/m10/reductions/$f.lean"; done
+G init -q "$fx/m10"; G -C "$fx/m10" add -A; G -C "$fx/m10" commit -qm fixture
+ROOT="$fx/r10" python3 -I - "$here/tools/oma_stage.lean" "$R/base/tools/merger_hz1.py" "$fx/m10" > "$fx/out10" 2>&1 <<'PY' || fail "10: $(cat "$fx/out10")"
+import importlib.util, os, re, subprocess, sys
+lean = open(sys.argv[1], encoding="utf-8").read()
+# oma_stage.lean's rule, from its own text: a change there fails here until merger_hz1.py follows it
+need = [r'#\["ls-tree", "-z", "--name-only", "HEAD", "--", directory \+\+ "/"\]',
+        r'if name\.startsWith "\." \|\| !name\.endsWith "\.lean" then\s+continue',
+        r'let stem := \(name\.dropEnd 5\)\.toString',
+        r"let key := modulePrefix \+\+ stem\.map \(fun c => if c\.isAlphanum then c else '_'\)",
+        r'index := index\.insert key \(if index\.contains key then none else some \(FilePath\.mk path\)\)',
+        r'let some \(some source\) := index\[key\]\?']
+for n in need:
+    assert re.search(n, lean), "oma_stage.lean's rule changed: " + n
+libs = dict((m[0], (m[1], m[2])) for m in re.findall(
+    r'\| \.str \(\.str \.anonymous "(\w+)"\) module => some \("\1", "(\w+)", "(\w+)", module\)', lean))
+spec = importlib.util.spec_from_file_location("m", sys.argv[2]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+assert libs == m.OMA_LIBS, (libs, m.OMA_LIBS)
+# the same rule written out from Lean's definitions (Char.isAlphanum: ASCII letters and digits only), applied to the
+# fixture's ls-tree as oma_stage.lean lists it (the directory's own entries, not recursive)
+alnum = lambda c: "A" <= c <= "Z" or "a" <= c <= "z" or "0" <= c <= "9"
+want = {}
+for lib, (directory, prefix) in libs.items():
+    ls = subprocess.run(["git", "-C", sys.argv[3], "ls-tree", "-z", "--name-only", "HEAD", "--", directory + "/"],
+                        capture_output=True, check=True).stdout.decode().split("\0")
+    index = {}
+    for path in ls:
+        name = path.rsplit("/", 1)[-1]
+        if not path or name.startswith(".") or not name.endswith(".lean"):
+            continue
+        key = prefix + "".join(c if alnum(c) else "_" for c in name[:-5])
+        index[key] = None if key in index else path
+    want[lib] = {k for k, v in index.items() if v is not None}
+cfg = m.Cfg(); cfg.base = sys.argv[3]
+got = m.main_modules(cfg, "HEAD")
+assert got == want, (got, want)
+assert want["OMAStatements"] == {"S_foo_bar", "S_a_b", "S_x_y", "S__t_", "S_with_space", "S_9lives", "S_S_", "S_dir"}, want
+assert want["OMAReductions"] == {"R_r_1", "R_R_2", "R_Mixed_Case_3"}, want
+# the header's names: Lean's Name components (\u00ab\u00bb quoted), the key as staged; a name never staged: None
+imp = m.oma_imports("import OMAStatements.S_foo_bar\nimport OMAStatements.\u00abS_a_b\u00bb\nimport OMAReductions.R_R_2\n"
+                    "import OMAStatements.S_a.sub\nimport OMAStatements.\u00abS_foo-bar\u00bb\nimport OMAReductions.S_x_y\n"
+                    "import OMAStatements\nimport Mathlib\n")
+assert imp == [("OMAStatements", "S_foo_bar"), ("OMAStatements", "S_a_b"), ("OMAReductions", "R_R_2"),
+               ("OMAStatements", None), ("OMAStatements", None), ("OMAReductions", None), ("OMAStatements", None)], imp
+assert all(k in got[lib] for lib, k in imp[:3])
+assert "S_dup_a" not in got["OMAStatements"]   # (two files, one key: oma_stage.lean has no unique source)
+print("ok")
+PY
+[[ $(cat "$fx/out10") == ok ]] && ok "10 the prerequisite index follows tools/oma_stage.lean's rule (read from its text) on representative names"
+
+# --- 11: held.tsv pruned ---------------------------------------------------------------------------------------------
+fresh 11; load hz1 "$MERGER_SECRET"; mkdir -p "$R/hz1"; now=$(date -u +%s); hx=$(printf 'a%.0s' $(seq 40))
+printf '%s\t7\t%s\tduplicate\tproofs/old.lean\n%s\t8\t%s\tprerequisite\tproofs/mid.lean\n%s\t9\t%s\tduplicate\tproofs/new.lean\njunk\n%s\t9\t%s\ttheorem x\tproofs/new.lean\n%s\t9\tzz\tduplicate\tproofs/new.lean\n' \
+  $((now - 7300)) "$hx" $((now - 5000)) "$hx" $((now - 60)) "$hx" $((now - 60)) "$hx" $((now - 60)) > "$R/hz1/held.tsv"
+merger_hz1_py pass > /dev/null 2>&1; rc=$?
+[[ $rc == 3 && $(cut -f2 "$R/hz1/held.tsv" | tr '\n' ' ') == "9 " ]] && ! ls -a "$R/hz1" | grep -q '^\.tmp' ||
+  fail "11: held.tsv not pruned to the hour (rc $rc): $(cat "$R/hz1/held.tsv")"
+printf '%s\t8\t%s\tprerequisite\tproofs/mid.lean\n' $((now - 5000)) "$hx" >> "$R/hz1/held.tsv"
+MERGER_HZ1_HOLD_SECONDS=7200 merger_hz1_py pass > /dev/null 2>&1
+[[ $(cut -f2 "$R/hz1/held.tsv" | tr '\n' ' ') == "9 8 " ]] || fail "11: a hold longer than the hour cut short: $(cat "$R/hz1/held.tsv")"
+ok "11 held.tsv: its last hour (or the hold), well-formed rows only, rewritten at a pass's start"
+
+# --- 12: top-up ------------------------------------------------------------------------------------------------------
+# a proxy in front of the mock: every request passed through as is (signed, so it must not change); GET /v1/capacity's
+# answer merged with $MOCK_LF/capover (JSON) when it exists: the mock's own free_slots is always 10
+cat > "$fx/capproxy.py" <<'PY'
+import http.client, json, os, sys, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+UP, D = int(sys.argv[1]), os.environ["MOCK_LF"]
+class P(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+    def go(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(n) if n else None
+        hd = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection", "content-length")}
+        c = http.client.HTTPConnection("127.0.0.1", UP, timeout=120)
+        c.request(self.command, self.path, body=body, headers=hd)
+        r = c.getresponse(); out = r.read(); st = r.status
+        if self.command == "GET" and urllib.parse.urlparse(self.path).path == "/v1/capacity" and st == 200:
+            try:
+                over = json.load(open(os.path.join(D, "capover")))
+                out = json.dumps(dict(json.loads(out), **over)).encode()
+            except FileNotFoundError:
+                pass
+        self.send_response(st)
+        for k in ("Retry-After", "Content-Type"):
+            if r.getheader(k):
+                self.send_header(k, r.getheader(k))
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        try:
+            self.wfile.write(out)
+        except (BrokenPipeError, ConnectionResetError):   # (a pass killed mid-request)
+            pass
+    do_GET = do_POST = do_DELETE = go
+srv = ThreadingHTTPServer(("127.0.0.1", 0), P)
+open(sys.argv[2] + ".tmp", "w").write(str(srv.server_address[1])); os.replace(sys.argv[2] + ".tmp", sys.argv[2])
+srv.serve_forever()
+PY
+python3 -I "$fx/capproxy.py" "$LPORT" "$fx/px.port" & CAPPX=$!
+trap 'kill $MOCKLF $CAPPX 2>/dev/null; rm -rf "$fx"' EXIT
+for _ in $(seq 1 100); do [[ -s $fx/px.port ]] && break; sleep 0.05; done
+PPORT=$(cat "$fx/px.port" 2>/dev/null); [[ $PPORT =~ ^[0-9]+$ ]] || fail "12: the proxy did not start"
+ids() { jq -sc --argjson i "$1" '.[$i].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null; }
+orders() { jq -sc --argjson i "$1" '.[$i].files | map(.order)' "$MOCK_LF/posts.log" 2>/dev/null; }
+seqids() { local n o=""; for n in $(seq "$1" "$2"); do o+="\"s$n\","; done; printf '[%s]' "${o%,}"; }
+caps() { jq -s 'map(select(.path | startswith("/v1/capacity"))) | length' "$MOCK_LF/calls.log"; }
+deleted() { jq -sr 'map(select(.method == "DELETE") | .path | split("?")[0] | split("/")[-1]) | sort | join(" ")' "$MOCK_LF/calls.log"; }
+# topup_case <case> <first pr> <last pr> <stragglers: the first n> <capover JSON> [<rooms>]: the origin, the merger
+# pointed at the proxy (no key caps in the mock: its count of a key's open jobs spans cases, an earlier case's straggler
+# would take this one's room; the 20 open are checked from the merger's own counts, 12d)
+topup_case() {
+  local n c
+  fresh "$1"
+  for n in $(seq "$2" "$3"); do c=trivial; (( n < $2 + $4 )) && c='by straggler'; pr "$n" 1 "proofs/t$n.lean=theorem t$n : True := $c" > /dev/null; done
+  printf '%s' "$5" > "$MOCK_LF/capover"
+  [[ -z ${6:-} ]] || printf '%s\n' "$6" > "$MOCK_LF/rooms"
+  load hz1 "$MERGER_SECRET"; MERGER_HZ1_URL="http://127.0.0.1:$PPORT"
+}
+# 12a free_slots > 0 (queued_all 5): 26 heads, the first batch 20 (one straggler, 8 s), top-ups of 4 then 2 from the
+# 6 vetted heads left, oldest first, each followed: every file answered, its receipt verified, a row, a try
+topup_case 12a 120 145 1 '{"free_slots": 3, "queued_all": 5}'; echo 8 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+cb=$(jq -sr '.[0].client_batch_id' "$MOCK_LF/posts.log"); cb=${cb%-p1}
+[[ $rc == 0 && $(posts) == 3 && $(ids 0) == "$(seqids 120 139)" && $(ids 1) == "$(seqids 140 143)" && $(ids 2) == "$(seqids 144 145)" ]] ||
+  fail "12a: rc $rc, posts $(posts): $(ids 0) $(ids 1) $(ids 2) $(cat "$fx/err")"
+[[ $(orders 1) == "[20,21,22,23]" && $(orders 2) == "[24,25]" ]] && jq -se --arg c "$cb" '[.[].client_batch_id] == [$c+"-p1", $c+"-p2", $c+"-p3"]' "$MOCK_LF/posts.log" > /dev/null &&
+  jq -se --arg m "$MAIN" 'all(.[]; .oma_commit == $m)' "$MOCK_LF/posts.log" > /dev/null || fail "12a: orders, claim or main: $(jq -sc 'map([.client_batch_id, (.files|map(.order))])' "$MOCK_LF/posts.log")"
+[[ $(wc -l < "$fx/rows") == 26 && $(wc -l < "$R/hz1/tries.tsv") == 26 && ! -e $R/hz1/inflight ]] ||
+  fail "12a: rows $(wc -l < "$fx/rows"), tries $(wc -l < "$R/hz1/tries.tsv" 2>/dev/null)"
+jq -se 'length == 26 and all(.[]; .hz1 == "accepted" and .receipt == "ok") and (map(.batch_id) | unique | length) == 3' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "12a: results $(jq -sc 'map([.pr, .hz1, .receipt, .batch_id])' "$R/hz1/results.jsonl" 2>/dev/null)"
+[[ $(grep -c 'top-up: batch ' "$fx/err") == 2 ]] && grep -q 'and 2 top-up batches (6 files): accepted 26; 26 rows$' "$fx/err" &&
+  ! grep -qE 'theorem|trivial' "$fx/err" || fail "12a: the log: $(cat "$fx/err")"
+ok "12a top-up: free_slots > 0 -> the next oldest vetted heads sent in small batches, each verified as the first"
+# 12b queued_all < 2 with no free slot: a top-up (the first batch one file: the room 1)
+topup_case 12b 150 152 1 '{"free_slots": 0, "queued_all": 1}' 1; echo 6 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 && $(ids 0) == '["s150"]' && $(ids 1) == '["s151","s152"]' && $(wc -l < "$fx/rows") == 3 ]] ||
+  fail "12b: rc $rc, posts $(posts): $(ids 0) $(ids 1) $(cat "$fx/err")"
+# a spare head decided meanwhile (check-proof's done marker, made at the first POST): not in the top-up
+topup_case 12b 150 152 1 '{"free_slots": 0, "queued_all": 1}' 1; echo 6 > "$MOCK_LF/delay"
+printf 'touch %q' "$R/done/pr.151.$(G -C "$O" rev-parse refs/pull/151/head)" > "$MOCK_LF/onpost"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 && $(ids 1) == '["s152"]' && $(wc -l < "$fx/rows") == 2 ]] || fail "12b: a decided head in a top-up: $(ids 1) $(cat "$fx/err")"
+ok "12b top-up: queued_all < 2 -> sent (a head decided meanwhile left out)"
+# 12c queued_all >= 2 and free_slots == 0: the site lanes keep first claim, no top-up; the capacity not asked more
+# often than every MERGER_HZ1_TOPUP_SECONDS
+topup_case 12c 150 152 1 '{"free_slots": 0, "queued_all": 2}' 1; echo 7 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+nc=$(caps)
+[[ $rc == 0 && $(posts) == 1 && $(wc -l < "$fx/rows") == 1 && $(wc -l < "$R/hz1/tries.tsv") == 1 ]] && (( nc >= 2 && nc <= 5 )) &&
+  ! grep -q 'top-up' "$fx/err" || fail "12c: rc $rc, posts $(posts), capacity asked $nc times: $(cat "$fx/err")"
+topup_case 12c 150 152 1 '{"free_slots": 0, "queued_all": 9}' 1; echo 4 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > /dev/null 2>&1
+[[ $(posts) == 1 ]] || fail "12c: a top-up with queued_all 9 and no free slot"
+ok "12c top-up: queued_all >= 2 and free_slots == 0 -> none (lanes first), the capacity asked sparingly"
+# 12d the key's 20 open: 17 stragglers in the first batch -> top-ups of 3 at most (17 + 3 = 20); every top-up's files
+# and the merger's unanswered ones before it within 20 (its log: counts only)
+topup_case 12d 160 199 17 '{"free_slots": 3, "queued_all": 0}'; echo 9 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) -ge 3 && $(ids 0) == "$(seqids 160 179)" ]] &&
+  jq -se '.[1:] | all(.[]; (.files | length) <= 3)' "$MOCK_LF/posts.log" > /dev/null &&
+  [[ $(wc -l < "$fx/rows") == $(jq -s 'map(.files | length) | add' "$MOCK_LF/posts.log") ]] ||
+  fail "12d: rc $rc, posts $(jq -sc 'map(.files | length)' "$MOCK_LF/posts.log")"
+grep -oP 'top-up: batch \S+ \(\S+\): \K[0-9]+ files \(open before [0-9]+' "$fx/err" | sed -E 's/ files \(open before / /' > "$fx/opens"
+[[ $(wc -l < "$fx/opens") == $(( $(posts) - 1 )) ]] || fail "12d: top-ups not logged: $(cat "$fx/err")"
+while read -r n o; do (( n + o <= 20 && o >= 17 )) || fail "12d: a top-up of $n with $o open"; done < "$fx/opens"
+ok "12d top-up: the merger's unanswered files never over the key's 20"
+# 12e stopped while a batch and its top-up run: a TERM cancels both; a KILL leaves hz1/inflight naming both, and
+# `cancel` (the next pass's start does the same) cancels both; an earlier version's one-id file still read
+for how in TERM KILL; do
+  topup_case "12e$how" 210 211 2 '{"free_slots": 3, "queued_all": 0}' 1; echo 30 > "$MOCK_LF/delay"
+  ( MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err" ) & bg=$!
+  for _ in $(seq 1 100); do [[ $(posts) == 2 ]] && break; sleep 0.2; done
+  [[ $(posts) == 2 ]] || fail "12e: no top-up sent ($how): $(cat "$fx/err")"
+  sleep 0.5; inf=(); mapfile -t inf < "$R/hz1/inflight" 2>/dev/null
+  [[ ${#inf[@]} == 2 && ${inf[0]} != "${inf[1]}" ]] || fail "12e: hz1/inflight does not name both batches ($how): ${inf[*]:-}"
+  pkill "-$how" -f "$R/base/tools/merger_hz1.py pass"; wait "$bg" 2>/dev/null
+  if [[ $how == KILL ]]; then
+    [[ -s $R/hz1/inflight && -z $(deleted) ]] || fail "12e: hz1/inflight gone, or a batch cancelled, after a KILL"
+    merger_hz1_py cancel 2>> "$fx/err"
+  fi
+  want=$(printf '%s\n' "${inf[@]:-}" | sort | tr '\n' ' '); want=${want% }
+  [[ -n ${inf[0]:-} && $(deleted) == "$want" && ! -e $R/hz1/inflight && ! -s $fx/rows ]] || fail "12e: cancelled '$(deleted)', in flight '$want' ($how)"
+done
+printf 'b_oldform' > "$R/hz1/inflight"; merger_hz1_py cancel 2> /dev/null
+[[ " $(deleted) " == *" b_oldform "* && ! -e $R/hz1/inflight ]] || fail "12e: an earlier version's inflight: $(deleted)"
+ok "12e stopped: every batch in flight cancelled (TERM by the pass; KILL by cancel from hz1/inflight)"
+# 12f MERGER_HZ1_TOPUP=0: as before, one batch a pass, the capacity asked once
+topup_case 12f 120 145 1 '{"free_slots": 3, "queued_all": 0}'; echo 5 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP=0 MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 && $(ids 0) == "$(seqids 120 139)" && $(caps) == 1 && $(wc -l < "$fx/rows") == 20 && $(wc -l < "$R/hz1/tries.tsv") == 20 ]] &&
+  ! grep -q 'top-up' "$fx/err" || fail "12f: rc $rc, posts $(posts), capacity $(caps): $(cat "$fx/err")"
+ok "12f MERGER_HZ1_TOPUP=0: one batch a pass, as before"
+
+# --- 13: a repeat-timeout fault holds its bytes for 6 h, whatever the pull request -----------------------------------
+fresh 13
+H300=$(pr 300 1 proofs/r.lean='theorem r : True := repeatslow')
+H301=$(pr 301 1 proofs/r2.lean='theorem r : True := repeatslow')
+H302=$(pr 302 1 proofs/r3.lean='theorem r3 : True := trivial')
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 ]] && jq -se '.[0].files | map(.id) == ["s300","s302"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "13: first pass: $(jq -sc '.[0].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+jq -se --arg h "$H300" 'map(select(.pr == 300)) | length == 1 and .[0].hz1 == "fault" and .[0].receipt == "repeat_timeout" and .[0].head == $h' \
+  "$R/hz1/results.jsonl" > /dev/null || fail "13: #300 not recorded as repeat_timeout: $(cat "$R/hz1/results.jsonl")"
+# the next pass: #301 (the same bytes, another pull request and path) is held, never sent; hz1's text in no file here
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 1 ]] && grep -qP "^\d+\t301\t$H301\trepeat_timeout\tproofs/r2.lean$" "$R/hz1/held.tsv" ||
+  fail "13: #301 sent or not held (rc $rc, $(posts) POSTs): $(cat "$R/hz1/held.tsv" 2>/dev/null) $(cat "$fx/err")"
+grep -q 'held back, left to check-proof: repeat_timeout 1$' "$fx/err" || fail "13: not logged: $(cat "$fx/err")"
+! grep -rqs 'earlier timeouts' "$fx/err" "$R/hz1" || fail "13: hz1's text kept here"
+GITHUB_STEP_SUMMARY="$fx/summary13.md" merger_hz1_summary > /dev/null
+grep -q 'prerequisite not on main 0, repeat timeout 1 (held in the last hour)' "$fx/summary13.md" || fail "13: summary: $(cat "$fx/summary13.md")"
+# 6 h later (the fault's row older than 6 h): #301 is sent
+jq -c '.t -= 21700' "$R/hz1/results.jsonl" > "$fx/res13" && mv "$fx/res13" "$R/hz1/results.jsonl"
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 ]] && jq -se '.[1].files | map(.id) == ["s301"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "13: after 6 h: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+ok "13 a repeat-timeout fault: its bytes held for 6 h (any pull request), then sent again; hz1's text never kept"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"

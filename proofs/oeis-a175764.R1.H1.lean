@@ -67,34 +67,7 @@ theorem conjecture_one (n : ℕ) (hn : 29 < n)
     · interval_cases r <;> first | (norm_num at hr; done) |
         exact notp (by norm_num) (by intro s hs; interval_cases s <;> simp <;> omega)
 
-theorem cs : f 13 = 173 ∧ f 173 = 37 ∧ f 37 = 1373 ∧ f 1373 = 1217 ∧ f 1217 = 97 ∧
-    f 97 = 9413 ∧ f 9413 = 89 ∧ f 89 = 5 := by
-  simp only [f_eq]; norm_num
-
-/-- Second conjecture: a(n) = 9 for n mod 130 in {3,23,55,75,107,127}. -/
-theorem conjecture_nine (n : ℕ)
-    (hc : n % 130 = 3 ∨ n % 130 = 23 ∨ n % 130 = 55 ∨ n % 130 = 75 ∨ n % 130 = 107 ∨
-      n % 130 = 127) :
-    IsLeast {t : ℕ | Target (f^[t] n)} 9 := by
-  have hfn : f n = 13 := by
-    rw [f_eq]
-    refine minFac_eq_of (by norm_num) (Nat.dvd_of_mod_eq_zero ?_) fun r hr hr13 => ?_
-    · rw [sq4_mod]
-      rcases (by omega : n % 13 = 3 ∨ n % 13 = 10) with h | h <;> simp [h]
-    · interval_cases r <;> first | (norm_num at hr; done) |
-        exact notp (by norm_num) (by intro s hs; interval_cases s <;> simp <;> omega)
-  obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8⟩ := cs
-  refine ⟨by simp [Function.iterate_succ_apply', hfn, c1, c2, c3, c4, c5, c6, c7, c8, Target],
-    fun t ht => ?_⟩
-  by_contra! hlt
-  interval_cases t <;> simp [Function.iterate_succ_apply', hfn, c1, c2, c3, c4, c5, c6, c7,
-    Target] at ht <;> omega
-
 end OMA.S_oeis_a175764
 
-theorem A3H.anc : type_of% @OMA.S_oeis_a175764.main :=
-  ⟨fun n hn hc => OMA.S_oeis_a175764.conjecture_one n hn hc,
-    fun n hc => OMA.S_oeis_a175764.conjecture_nine n hc⟩
-
 theorem OMA.solution : OMA.R_oeis_a175764_R1.H1 :=
-  A3H.anc.1
+  OMA.S_oeis_a175764.conjecture_one

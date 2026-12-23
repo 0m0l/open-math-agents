@@ -1,118 +1,62 @@
 import OMAStatements.S_mo_369026
 import Mathlib.Data.Int.Interval
+import Mathlib.Data.Set.Finite.Lattice
 
-open OMA.S_mo_369026
+namespace FiniteLex
+
+variable {L : Type} [LinearOrder L]
+
+private lemma interval {u v : L ×ₗ ℤ} (h : u ≤ v) :
+    (Set.Icc u v).Finite ↔ (ofLex u).1 = (ofLex v).1 := by
+  obtain ⟨⟨a, i⟩, rfl⟩ := toLex.surjective u
+  obtain ⟨⟨b, j⟩, rfl⟩ := toLex.surjective v
+  change _ ↔ a = b
+  constructor
+  · intro hf
+    rcases Prod.Lex.toLex_le_toLex.mp h with hab | ⟨hab, _⟩
+    · obtain ⟨m, hm⟩ := (hf.image (fun w => (ofLex w).2)).bddAbove
+      let k := max i m + 1
+      have hk : toLex (a, k) ∈ Set.Icc (toLex (a, i)) (toLex (b, j)) :=
+        ⟨Prod.Lex.toLex_le_toLex.mpr (.inr ⟨rfl, show i ≤ k by unfold k; omega⟩),
+         Prod.Lex.toLex_le_toLex.mpr (.inl hab)⟩
+      have : k ≤ m := hm ⟨_, hk, rfl⟩
+      unfold k at this
+      omega
+    · exact hab
+  · rintro rfl
+    apply ((Set.finite_Icc i j).image (fun n => toLex (a, n))).subset
+    intro w
+    obtain ⟨⟨c, k⟩, rfl⟩ := toLex.surjective w
+    simp only [Set.mem_Icc, Prod.Lex.toLex_le_toLex]
+    rintro ⟨hl, hr⟩
+    have hac : a = c := le_antisymm (hl.elim LT.lt.le (fun e => e.1.le))
+      (hr.elim LT.lt.le (fun e => e.1.le))
+    subst c
+    exact ⟨k, ⟨(hl.resolve_left (lt_irrefl a)).2, (hr.resolve_left (lt_irrefl a)).2⟩, rfl⟩
+
+end FiniteLex
 
 theorem OMA.solution : type_of% @OMA.S_mo_369026.main := by
-  intro L _
+  intro L inst
   constructor
   · intro u
+    obtain ⟨⟨a, i⟩, rfl⟩ := toLex.surjective u
     constructor
-    · refine ⟨toLex ((ofLex u).1, (ofLex u).2 + 1), ?_, ?_⟩
-      · rw [Prod.Lex.lt_iff]
-        exact Or.inr ⟨rfl, by simp⟩
-      · intro w hw
-        rw [Prod.Lex.lt_iff] at hw
-        rw [Prod.Lex.le_iff]
-        simp only [ofLex_toLex]
-        rcases hw with hlt | ⟨heq, hlt⟩
-        · exact Or.inl hlt
-        · exact Or.inr ⟨heq, by omega⟩
-    · refine ⟨toLex ((ofLex u).1, (ofLex u).2 - 1), ?_, ?_⟩
-      · rw [Prod.Lex.lt_iff]
-        exact Or.inr ⟨rfl, by simp⟩
-      · intro w hw
-        rw [Prod.Lex.lt_iff] at hw
-        rw [Prod.Lex.le_iff]
-        simp only [ofLex_toLex]
-        rcases hw with hlt | ⟨heq, hlt⟩
-        · exact Or.inl hlt
-        · exact Or.inr ⟨heq, by omega⟩
+    · refine ⟨toLex (a, i + 1), Prod.Lex.toLex_lt_toLex.mpr
+        (.inr ⟨rfl, show i < i + 1 by omega⟩), ?_⟩
+      intro w hw
+      obtain ⟨⟨b, j⟩, rfl⟩ := toLex.surjective w
+      simp only [Prod.Lex.toLex_lt_toLex] at hw
+      apply Prod.Lex.toLex_le_toLex.mpr
+      exact hw.imp_right fun h => ⟨h.1, Int.add_one_le_of_lt h.2⟩
+    · refine ⟨toLex (a, i - 1), Prod.Lex.toLex_lt_toLex.mpr
+        (.inr ⟨rfl, show i - 1 < i by omega⟩), ?_⟩
+      intro w hw
+      obtain ⟨⟨b, j⟩, rfl⟩ := toLex.surjective w
+      simp only [Prod.Lex.toLex_lt_toLex] at hw
+      apply Prod.Lex.toLex_le_toLex.mpr
+      exact hw.imp_right fun h => ⟨h.1, Int.le_sub_one_of_lt h.2⟩
   · intro u v
-    constructor
-    · intro hfin
-      by_contra hne
-      have hinf : ∀ (a b : L ×ₗ ℤ), (ofLex a).1 < (ofLex b).1 →
-          (Set.Icc a b).Infinite := by
-        intro a b hab
-        refine Set.infinite_of_injective_forall_mem
-          (f := fun t : ℕ => toLex ((ofLex a).1, (ofLex a).2 + (t : ℤ))) ?_ ?_
-        · intro t₁ t₂ ht
-          have h2 : (ofLex a).2 + (t₁ : ℤ) = (ofLex a).2 + (t₂ : ℤ) :=
-            congrArg (fun p => (ofLex p).2) ht
-          omega
-        · intro t
-          refine ⟨?_, ?_⟩
-          · rw [Prod.Lex.le_iff]
-            simp only [ofLex_toLex]
-            exact Or.inr ⟨trivial, by omega⟩
-          · rw [Prod.Lex.le_iff]
-            simp only [ofLex_toLex]
-            exact Or.inl hab
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hle : u ≤ v := Prod.Lex.le_iff.mpr (Or.inl hlt)
-        rw [min_eq_left hle, max_eq_right hle] at hfin
-        exact hinf u v hlt hfin
-      · have hle : v ≤ u := Prod.Lex.le_iff.mpr (Or.inl hgt)
-        rw [min_eq_right hle, max_eq_left hle] at hfin
-        exact hinf v u hgt hfin
-    · intro hxy
-      set x := (ofLex u).1
-      set m := (ofLex u).2
-      set n := (ofLex v).2
-      have hsub : Set.Icc (min u v) (max u v) ⊆
-          (fun k : ℤ => toLex (x, k)) '' Set.Icc (min m n) (max m n) := by
-        intro w ⟨hlo, hhi⟩
-        have hlo' : toLex (x, min m n) ≤ w := by
-          rcases le_total m n with hmn | hmn
-          · have huv : u ≤ v := Prod.Lex.le_iff.mpr (Or.inr ⟨hxy, hmn⟩)
-            rw [min_eq_left hmn]
-            rw [min_eq_left huv] at hlo
-            have hu : toLex (x, m) = u := by
-              apply ofLex.injective
-              simp [x, m]
-            rwa [hu]
-          · have hvu : v ≤ u := Prod.Lex.le_iff.mpr (Or.inr ⟨hxy.symm, hmn⟩)
-            rw [min_eq_right hmn]
-            rw [min_eq_right hvu] at hlo
-            have hv : toLex (x, n) = v := by
-              apply ofLex.injective
-              simp [x, n, hxy]
-            rwa [hv]
-        have hhi' : w ≤ toLex (x, max m n) := by
-          rcases le_total m n with hmn | hmn
-          · have huv : u ≤ v := Prod.Lex.le_iff.mpr (Or.inr ⟨hxy, hmn⟩)
-            rw [max_eq_right hmn]
-            rw [max_eq_right huv] at hhi
-            have hv : toLex (x, n) = v := by
-              apply ofLex.injective
-              simp [x, n, hxy]
-            rwa [hv]
-          · have hvu : v ≤ u := Prod.Lex.le_iff.mpr (Or.inr ⟨hxy.symm, hmn⟩)
-            rw [max_eq_left hmn]
-            rw [max_eq_left hvu] at hhi
-            have hu : toLex (x, m) = u := by
-              apply ofLex.injective
-              simp [x, m]
-            rwa [hu]
-        rw [Prod.Lex.le_iff] at hlo' hhi'
-        simp only [ofLex_toLex] at hlo' hhi'
-        have hxw : x = (ofLex w).1 := by
-          rcases hlo' with h1 | ⟨h1, _⟩
-          · rcases hhi' with h2 | ⟨h2, _⟩
-            · exact absurd (lt_trans h1 h2) (lt_irrefl x)
-            · rw [h2] at h1
-              exact absurd h1 (lt_irrefl x)
-          · exact h1
-        refine ⟨(ofLex w).2, ⟨?_, ?_⟩, ?_⟩
-        · rcases hlo' with h1 | ⟨_, h2⟩
-          · rw [← hxw] at h1
-            exact absurd h1 (lt_irrefl x)
-          · exact h2
-        · rcases hhi' with h1 | ⟨_, h2⟩
-          · rw [← hxw] at h1
-            exact absurd h1 (lt_irrefl x)
-          · exact h2
-        · apply ofLex.injective
-          simp [hxw]
-      exact ((Set.finite_Icc (min m n) (max m n)).image _).subset hsub
+    rcases le_total u v with h | h
+    · rw [min_eq_left h, max_eq_right h, FiniteLex.interval h]
+    · rw [min_eq_right h, max_eq_left h, FiniteLex.interval h, eq_comm]

@@ -1,63 +1,62 @@
 import OMAStatements.S_mo_49479
+import Mathlib.Tactic.FinCases
 
-private def unip {R : Type} [CommRing R] (a : R) : Matrix.SpecialLinearGroup (Fin 2) R :=
+namespace Unipotent49479
+
+variable {R : Type} [CommRing R]
+
+def U (a : R) : Matrix.SpecialLinearGroup (Fin 2) R :=
   ⟨!![1, a; 0, 1], by simp [Matrix.det_fin_two]⟩
 
-private lemma unip_mul {R : Type} [CommRing R] (a b : R) :
-    unip a * unip b = unip (a + b) := by
-  apply Subtype.ext
-  change ((unip a : Matrix (Fin 2) (Fin 2) R) * (unip b : Matrix (Fin 2) (Fin 2) R)) =
-    (unip (a + b) : Matrix (Fin 2) (Fin 2) R)
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [unip, Matrix.mul_apply, Fin.sum_univ_two, add_comm]
+lemma inj : Function.Injective (U (R := R)) := by
+  intro a b h
+  exact congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) R => M 0 1) h
 
-private lemma unip_zero {R : Type} [CommRing R] : unip (0 : R) = 1 := by
+lemma zero : U (0 : R) = 1 := by
+  apply Subtype.ext
+  change (!![1, 0; 0, 1] : Matrix (Fin 2) (Fin 2) R) = 1
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [unip]
+  fin_cases i <;> fin_cases j <;> simp
+
+lemma add (a b : R) : U (a + b) = U a * U b := by
+  apply Subtype.ext
+  change (!![1, a + b; 0, 1] : Matrix (Fin 2) (Fin 2) R) =
+    !![1, a; 0, 1] * !![1, b; 0, 1]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, add_comm]
+
+def phi : Multiplicative R →* Matrix.SpecialLinearGroup (Fin 2) R where
+  toFun x := U x.toAdd
+  map_one' := zero
+  map_mul' x y := add x.toAdd y.toAdd
+
+end Unipotent49479
+
+open Unipotent49479
 
 theorem OMA.solution : type_of% @OMA.S_mo_49479.main := by
   constructor
   · intro R _
-    let φ : Multiplicative R →* Matrix.SpecialLinearGroup (Fin 2) R := {
-      toFun := fun x => unip (Multiplicative.toAdd x)
-      map_one' := unip_zero
-      map_mul' := fun x y => (unip_mul (Multiplicative.toAdd x) (Multiplicative.toAdd y)).symm
-    }
-    refine ⟨φ, ?_, fun _ => rfl, ?_⟩
-    · intro x y hxy
-      have h01 : ((φ x : Matrix (Fin 2) (Fin 2) R) 0 1) = ((φ y : Matrix (Fin 2) (Fin 2) R) 0 1) :=
-        congrArg (fun M : Matrix.SpecialLinearGroup (Fin 2) R => (M : Matrix (Fin 2) (Fin 2) R) 0 1) hxy
-      simp only [φ, unip] at h01
-      exact Multiplicative.toAdd.injective h01
+    refine ⟨phi, ?_, fun _ => rfl, ?_⟩
+    · intro x y h
+      have he : x.toAdd = y.toAdd := inj h
+      exact congrArg Multiplicative.ofAdd he
     · intro a n
-      have hpow : φ (Multiplicative.ofAdd a) ^ n = φ (Multiplicative.ofAdd ((n : R) * a)) := by
-        rw [← map_pow]
-        congr 1
-        induction n with
-        | zero => simp
-        | succ n ih =>
-          rw [pow_succ, ih, ← ofAdd_add, Nat.cast_succ, add_mul, one_mul]
-      rw [hpow]
+      rw [← map_pow]
+      change !![1, (Multiplicative.ofAdd a ^ n).toAdd; 0, 1] = _
+      rw [toAdd_pow, nsmul_eq_mul]
       rfl
   · intro G R _ _ ψ
     constructor
-    · rintro ⟨ρ, hρ⟩
+    · rintro ⟨ρ, h⟩
+      have e (g : G) : ρ g = U (ψ g) := Subtype.ext (h g)
       constructor
-      · have h1 := congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M 0 1)
-          ((hρ 1).symm.trans (by rw [map_one]))
-        simpa using h1
-      · intro g h
-        have hmul : (ρ (g * h) : Matrix (Fin 2) (Fin 2) R) =
-            (ρ g : Matrix (Fin 2) (Fin 2) R) * (ρ h : Matrix (Fin 2) (Fin 2) R) := by
-          rw [map_mul]
-          exact Matrix.SpecialLinearGroup.coe_mul (ρ g) (ρ h)
-        rw [hρ (g * h), hρ g, hρ h] at hmul
-        have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M 0 1) hmul
-        simpa [Matrix.mul_apply, Fin.sum_univ_two, add_comm] using h01
-    · rintro ⟨h1, hmul⟩
-      refine ⟨{
-        toFun := fun g => unip (ψ g)
-        map_one' := by rw [h1]; exact unip_zero
-        map_mul' := fun g h => by rw [hmul g h, unip_mul]
-      }, fun _ => rfl⟩
+      · apply inj
+        rw [← e, map_one, Unipotent49479.zero]
+      · intro g k
+        apply inj
+        rw [← e, map_mul, e, e, Unipotent49479.add]
+    · rintro ⟨h1, hm⟩
+      refine ⟨{ toFun := fun g => U (ψ g)
+                map_one' := by rw [h1, Unipotent49479.zero]
+                map_mul' := fun g k => by rw [hm, Unipotent49479.add] }, fun _ => rfl⟩

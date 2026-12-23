@@ -104,6 +104,7 @@ class GroupCommitsTest(unittest.TestCase):
         for request in self.req.iterdir():
             request.unlink()
         script = functions + '''
+proved_ahead() { :; }   # (nothing proved meanwhile: tests/test_git_merge_proved_ahead.sh)
 G="git -C base"; MAXCHAIN=60; RACE="non-fast-forward"; MYREPO=$(git -C base rev-parse --absolute-git-dir)
 ID=(-c user.name=fixture -c user.email=fixture@example.test)
 lead

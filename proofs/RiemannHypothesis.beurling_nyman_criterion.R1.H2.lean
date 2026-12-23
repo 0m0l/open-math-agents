@@ -372,62 +372,16 @@ private lemma q8 (s : ℂ)
     (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
     Tendsto (q5 s) atTop
       (nhds (∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1))) := by
-  have heq : q5 s = fun M : ℕ =>
-      ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) := by
-    ext M
-    exact (q21 M s hs_pos hs_ne_one).symm
-  rw [heq]
-  have hsub : (fun M : ℕ => ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1,
-      (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) = fun M : ℕ =>
-      (∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) -
-      (∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) := by
-    ext M
-    have h0 : (0 : ℝ) ≤ 1 / ((M : ℝ) + 1) := by positivity
-    have h1 : 1 / ((M : ℝ) + 1) ≤ (1 : ℝ) := div_le_one_of_le₀ (by linarith) (by positivity)
-    have hint := q4 s hs_pos
-    have hsplit : ∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
-        (∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) +
-        (∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) := by
-      rw [(Ioc_union_Ioc_eq_Ioc h0 h1).symm]
-      exact setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-        (hint.mono_set (Ioc_subset_Ioc_right h1)) (hint.mono_set (Ioc_subset_Ioc_left h0))
-    linear_combination -hsplit
-  have hnorm_le : ∀ M : ℕ,
-      ‖∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
-        ((M : ℝ) + 1) ^ (-s.re) / s.re := fun M => by
-    have h0 : (0 : ℝ) ≤ 1 / ((M : ℝ) + 1) := by positivity
-    have h1 : 1 / ((M : ℝ) + 1) ≤ (1 : ℝ) := div_le_one_of_le₀ (by linarith) (by positivity)
-    have hint_fn := (q4 s hs_pos).mono_set (Ioc_subset_Ioc_right h1)
-    have hint_rpow : IntegrableOn (fun x : ℝ => x ^ (s.re - 1))
-        (Ioc (0 : ℝ) (1 / ((M : ℝ) + 1))) := by
-      rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le h0]
-      exact intervalIntegral.intervalIntegrable_rpow' (by linarith : (-1 : ℝ) < s.re - 1)
-    have hle_int : ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)),
-        ‖(q1 x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
-        ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), x ^ (s.re - 1) := by
-      refine setIntegral_mono_on hint_fn.norm hint_rpow measurableSet_Ioc fun x hx => ?_
-      rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx.1, Complex.sub_re, Complex.one_re]
-      exact (mul_le_mul_of_nonneg_right (q18 x)
-        (Real.rpow_nonneg hx.1.le _)).trans (one_mul _).le
-    have hval : ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), x ^ (s.re - 1) =
-        ((M : ℝ) + 1) ^ (-s.re) / s.re := by
-      rw [← intervalIntegral.integral_of_le h0,
-        integral_rpow (Or.inl (by linarith : (-1 : ℝ) < s.re - 1))]
-      have hs1 : s.re - 1 + 1 = s.re := by ring
-      rw [hs1, Real.zero_rpow hs_pos.ne', sub_zero, one_div,
-        Real.inv_rpow (by positivity), Real.rpow_neg (by positivity)]
-    exact (norm_integral_le_integral_norm _).trans (hle_int.trans hval.le)
-  have ht_zero : Tendsto (fun M : ℕ =>
-      ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1))
-      atTop (nhds 0) := by
-    have hm : Tendsto (fun M : ℕ => (M : ℝ) + 1) atTop atTop :=
-      tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
-    have ht : Tendsto (fun M : ℕ => ((M : ℝ) + 1) ^ (-s.re) / s.re) atTop (nhds (0 / s.re)) :=
-      ((tendsto_rpow_neg_atTop hs_pos).comp hm).div_const s.re
-    rw [zero_div] at ht
-    exact squeeze_zero_norm hnorm_le ht
-  rw [hsub]
-  simpa using tendsto_const_nhds.sub ht_zero
+  have hU : ⋃ M : ℕ, Ioc (1 / ((M : ℝ) + 1)) 1 = Ioc 0 1 := by
+    ext x
+    simp only [mem_iUnion, mem_Ioc]
+    exact ⟨fun ⟨M, h⟩ => ⟨Nat.one_div_pos_of_nat.trans h.1, h.2⟩,
+      fun h => (exists_nat_one_div_lt h.1).imp fun M hM => ⟨hM, h.2⟩⟩
+  have h := tendsto_setIntegral_of_monotone (s := fun M : ℕ => Ioc (1 / ((M : ℝ) + 1)) 1)
+    (fun _ => measurableSet_Ioc) (fun a b h => Ioc_subset_Ioc_left (Nat.one_div_le_one_div h))
+    (hU ▸ q4 s hs_pos)
+  rw [hU] at h
+  exact h.congr fun M => q21 M s hs_pos hs_ne_one
 
 private lemma q12 (s : ℂ)
     (_hs_ne_zero : s ≠ 0) (hs_ne_one : s ≠ 1) (M : ℕ) :
@@ -649,24 +603,9 @@ private lemma q23 :
   exact (h_diff_Uδ.differentiableAt
     (hUδ_open.mem_nhds ⟨by dsimp [δ]; linarith [hs.1], hs.2⟩)).differentiableWithinAt
 
-private lemma q30 (f : ℂ →ₗ[ℝ] ℝ) (r : ℝ) : Convex ℝ {s : ℂ | r < f s} := by
-  intro x hx y hy a b ha hb hab
-  simp only [Set.mem_ofPred_eq, map_add, map_smul, smul_eq_mul] at hx hy ⊢
-  by_cases ha0 : 0 < a
-  · calc r = a * r + b * r := by rw [← add_mul, hab, one_mul]
-      _ < a * f x + b * f y := add_lt_add_of_lt_of_le
-          (mul_lt_mul_of_pos_left hx ha0) (mul_le_mul_of_nonneg_left hy.le hb)
-  · have ha0' : a = 0 := le_antisymm (not_lt.mp ha0) ha
-    have hb1 : b = 1 := by linarith
-    rw [ha0', hb1]
-    linarith
-
-private lemma q39 (f : ℂ →ₗ[ℝ] ℝ) (r : ℝ) : Convex ℝ {s : ℂ | f s < r} := by
-  simpa [neg_lt_neg_iff] using q30 (-f) (-r)
-
 /-- Critical-strip series continuation of the Riemann zeta function: for `0 < s.re` and `s ≠ 1`,
 `riemannZeta s = s / (s - 1) - s * ∑' n : ℕ, q3 s (n + 1)`. -/
-theorem q20 (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
+theorem q20 (s : ℂ) (hs : 0 < s.re ∧ s.re < 1) :
     riemannZeta s = s / (s - 1) - s * ∑' n : ℕ, q3 s (n + 1) := by
   let S : Set ℂ := {z : ℂ | 0 < z.re ∧ z ≠ 1}
   let F : ℂ → ℂ := fun z =>
@@ -692,57 +631,38 @@ theorem q20 (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
     field_simp [hz_ne]
     ring
   let U_top : Set ℂ := {z : ℂ | 0 < z.re} ∩ {z : ℂ | 0 < z.im}
-  let U_bot : Set ℂ := {z : ℂ | 0 < z.re} ∩ {z : ℂ | z.im < 0}
   let U_left : Set ℂ := {z : ℂ | 0 < z.re} ∩ {z : ℂ | z.re < 1}
-  have hre0 : Convex ℝ {z : ℂ | 0 < z.re} := q30 Complex.reLm 0
-  have hright_open : IsOpen {z : ℂ | 1 < z.re} := isOpen_lt continuous_const Complex.continuous_re
-  have htop_open : IsOpen U_top :=
-    (isOpen_lt continuous_const Complex.continuous_re).inter
-      (isOpen_lt continuous_const Complex.continuous_im)
   have hU_top_sub : U_top ⊆ S := fun z ⟨hz_re, hz_im⟩ =>
-    ⟨hz_re, fun h1 => by subst h1; simp at hz_im⟩
-  have hU_bot_sub : U_bot ⊆ S := fun z ⟨hz_re, hz_im⟩ =>
     ⟨hz_re, fun h1 => by subst h1; simp at hz_im⟩
   have hU_left_sub : U_left ⊆ S := fun z ⟨hz_re, hz_lt⟩ =>
     ⟨hz_re, fun h1 => by subst h1; simp at hz_lt⟩
   have hzero_top : Set.EqOn F 0 U_top := by
     refine (hF_ana.mono hU_top_sub).eqOn_of_preconnected_of_eventuallyEq
-      analyticOnNhd_const (hre0.inter (q30 Complex.imLm 0)).isPreconnected
+      analyticOnNhd_const ((convex_halfSpace_re_gt 0).inter (convex_halfSpace_im_gt 0)).isPreconnected
       (z₀ := (2 : ℂ) + Complex.I) (by simp [U_top]) ?_
     exact Filter.eventuallyEq_iff_exists_mem.mpr
-      ⟨{z : ℂ | 1 < z.re}, hright_open.mem_nhds (by simp), fun z hz => hF_gt_one z hz⟩
-  have hzero_bot : Set.EqOn F 0 U_bot := by
-    refine (hF_ana.mono hU_bot_sub).eqOn_of_preconnected_of_eventuallyEq
-      analyticOnNhd_const (hre0.inter (q39 Complex.imLm 0)).isPreconnected
-      (z₀ := (2 : ℂ) - Complex.I) (by simp [U_bot]) ?_
-    exact Filter.eventuallyEq_iff_exists_mem.mpr
-      ⟨{z : ℂ | 1 < z.re}, hright_open.mem_nhds (by simp), fun z hz => hF_gt_one z hz⟩
-  have hzero_left : Set.EqOn F 0 U_left := by
-    refine (hF_ana.mono hU_left_sub).eqOn_of_preconnected_of_eventuallyEq
-      analyticOnNhd_const (hre0.inter (q39 Complex.reLm 1)).isPreconnected
-      (z₀ := (1 / 2 : ℂ) + Complex.I) (by simp [U_left]; norm_num) ?_
-    exact Filter.eventuallyEq_iff_exists_mem.mpr
-      ⟨U_top, htop_open.mem_nhds (by simp [U_top]), fun z hz => hzero_top hz⟩
+      ⟨{z : ℂ | 1 < z.re}, (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp),
+        fun z hz => hF_gt_one z hz⟩
   have hFs : F s = 0 := by
-    rcases lt_trichotomy s.re 1 with hlt | heq | hgt
-    · exact hzero_left ⟨hs_pos, hlt⟩
-    · have him : s.im ≠ 0 := fun h0 => hs_ne_one (Complex.ext heq h0)
-      rcases lt_or_gt_of_ne him with hneg | hpos
-      · exact hzero_bot ⟨hs_pos, hneg⟩
-      · exact hzero_top ⟨hs_pos, hpos⟩
-    · exact hF_gt_one s hgt
+    refine (hF_ana.mono hU_left_sub).eqOn_of_preconnected_of_eventuallyEq
+      analyticOnNhd_const ((convex_halfSpace_re_gt 0).inter (convex_halfSpace_re_lt 1)).isPreconnected
+      (z₀ := (1 / 2 : ℂ) + Complex.I) (by simp [U_left]; norm_num) ?_ hs
+    exact Filter.eventuallyEq_iff_exists_mem.mpr
+      ⟨U_top, ((isOpen_lt continuous_const Complex.continuous_re).inter
+        (isOpen_lt continuous_const Complex.continuous_im)).mem_nhds (by simp [U_top]),
+        fun z hz => hzero_top hz⟩
   have h_eq := sub_eq_zero.mp hFs
   rw [h_eq]
   ring
 
 /-- Titchmarsh (1986, Eq. 2.1.5): for `0 < s.re` and `s ≠ 1`,
 `∫ x in Ioc 0 1, ({1 / x} : ℂ) * x ^ (s - 1) = 1 / (s - 1) - riemannZeta s / s`. -/
-theorem q29 (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
+theorem q29 (s : ℂ) (hs : 0 < s.re ∧ s.re < 1) (hs_ne_one : s ≠ 1) :
     ∫ x in Set.Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
       1 / (s - 1) - riemannZeta s / s := by
-  have hs_ne : s ≠ 0 := fun h => by rw [h] at hs_pos; simp at hs_pos
-  rw [← q6 s hs_pos hs_ne_one,
-    q20 s hs_pos hs_ne_one]
+  have hs_ne : s ≠ 0 := fun h => by rw [h] at hs; simp at hs
+  rw [← q6 s hs.1 hs_ne_one,
+    q20 s hs]
   field_simp [hs_ne]
   ring
 
@@ -775,7 +695,7 @@ lemma q26 (k : ℝ) (hk : 1 ≤ k) (s : ℂ)
       ring
     have hmellin : ∫ x in Ioi (0 : ℝ), (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
         -(riemannZeta s / s) := by
-      rw [q38 s hs.1 hs.2, q29 s hs.1 hs_ne_one,
+      rw [q38 s hs.1 hs.2, q29 s hs hs_ne_one,
         q41 s hs.2]
       ring
     rw [hcongr, hmellin] at hscale

@@ -39,7 +39,8 @@ Verdicts by content: rejectme -> rejected (a Lean error line in the log), slowpo
 slowbuild -> fault timed_out in phase build, flaky -> fault, lintbad -> fault "lint: ...", noparity -> accepted without
 the parity fields, sorrywarn -> accepted with a sorry warning in its log, silent -> accepted but no job event (only GET
 /v1/batches/{id} has it), slowcut -> fault timed_out in phase lean with Lean's limit cut to 900 s (the build used the
-rest), lockwait -> fault timed_out in phase build waiting for the module build lock (Lean never ran), noverdict -> a
+rest), repeatslow -> hz1's repeat-timeout fault ("timeout (repeat: 3 earlier timeouts ..."),
+lockwait -> fault timed_out in phase build waiting for the module build lock (Lean never ran), noverdict -> a
 job cancelled before it started (verdict null, reason "cancelled", as lts-api's DELETE), leaseexp -> a queued job
 cancelled by its batch's lease (verdict null, reason "lease expired", as expire_leases), cancelrun -> a running job
 cancelled (a batch DELETE: started, verdict null, no event), ranempty -> a job that ran and failed with a null verdict,
@@ -187,6 +188,9 @@ def result0(content, commit, path):
         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
     if "slowpoke" in content:
         return {"verdict": "fault", "reason": "timeout: Lean over 1780 s", "timed_out": True, "timeout_s": 1780, "timeout_phase": "lean", "env_commit": env}
+    if "repeatslow" in content:   # (hz1's own repeat-timeout fault: the same bytes timed out before within 6 h)
+        return {"verdict": "fault", "reason": "timeout (repeat: 3 earlier timeouts on this input within 6 h)", "timed_out": True,
+                "env_commit": env}
     if "slowcut" in content:
         return {"verdict": "fault", "reason": "timeout: Lean over 900 s", "timed_out": True, "timeout_s": 900, "timeout_phase": "lean", "env_commit": env}
     if "noverdict" in content or "cancelrun" in content:

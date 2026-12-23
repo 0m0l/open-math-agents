@@ -1,1304 +1,1146 @@
 import OMAReductions.R_Erdos713_erdos_713_parts_i_R1_H1_R1_H2_R1_H1_R1_H3_R1_H4_R1_H4_R1_H2_R2
 
-/-!
-The complete tripartite three-witness expansion has the sharp upper
-coefficient one half at exponent five thirds. A cubic codegree estimate
-makes the rich triples dense on one macroscopic set. Three consecutive
-coordinate duplications count tripartite boxes. Removing repeated branch
-coordinates and separating witnesses produces the forbidden expansion.
--/
+/- Credit: Astra 6.3 Medium.
 
-open SimpleGraph Finset Filter
-open scoped Classical Topology
+For a tripartite triple system with three private subdivision vertices
+per triple, the leading constant in the upper bound is 1/2. We first
+supply the private-witness and degree-truncation lemmas used here.
 
-namespace E713Band
+The main argument starts at TriGrid. Dense ordered triples yield many
+complete tripartite grids. Projecting a grid to its prescribed colours
+gives many labelled copies, even after discarding repeated coordinates.
+Thus triples with at least three but fewer than T common neighbours are
+sparse globally, while those with at least T are sparse in every large
+vertex set. Apply the latter estimate INSIDE each pairwise neighbourhood.
 
-/-- Excess average degree in a capped graph gives a linear-sized set whose
-degrees exceed the critical scale by half the original margin. -/
-lemma high_vertices (η Λ : ℝ) (he : 0<η) (hc : 0<Λ) :
-    ∃ R : ℕ, 0<R ∧ ∀ (n : ℕ), 0<n → ∀ G : SimpleGraph (Fin n),
-      (∀ v, (G.degree v : ℝ) ≤ Λ*(n:ℝ)^(2/3:ℝ)) →
-      (1+η)*(n:ℝ)^(5/3:ℝ) < 2*(G.edgeFinset.card:ℝ) →
-      ∃ A : Finset (Fin n), n ≤ R*A.card ∧
-        ∀ v ∈ A, (1+η/2)*(n:ℝ)^(2/3:ℝ) ≤ (G.degree v:ℝ) := by
-  let R := ⌈2*Λ/η⌉₊+1
-  refine ⟨R,by dsimp [R]; omega,?_⟩
-  intro n hn G cap dense
-  let z := (n:ℝ)^(2/3:ℝ)
-  let a := 1+η/2
-  let A := univ.filter (fun v => a*z ≤ (G.degree v:ℝ))
-  have hz : 0<z := Real.rpow_pos_of_pos (Nat.cast_pos.mpr hn) _
-  have ha : 0<a := by dsimp [a]; positivity
-  have p : (n:ℝ)^(5/3:ℝ) = (n:ℝ)*z := by
-    dsimp [z]
-    rw [show (5/3:ℝ)=1+2/3 by norm_num,Real.rpow_add (Nat.cast_pos.mpr hn),Real.rpow_one]
-  have hand : ∑ v, (G.degree v:ℝ) = 2*(G.edgeFinset.card:ℝ) := by exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  have upper : ∑ v, (G.degree v:ℝ) ≤ (n:ℝ)*(a*z)+(A.card:ℝ)*(Λ*z) := by
-    calc _ ≤ ∑ v, (a*z + if v ∈ A then Λ*z else 0) := by
-           apply sum_le_sum
-           intro v _
-           by_cases h : v ∈ A
-           · rw [if_pos h]
-             linarith only [cap v,mul_nonneg ha.le hz.le]
-           · rw [if_neg h,add_zero]
-             exact le_of_not_ge (fun hh => h (mem_filter.mpr ⟨mem_univ _,hh⟩))
-         _ = _ := by rw [sum_add_distrib,← sum_filter]; simp
-  have key : (n:ℝ)*(η/2) ≤ (A.card:ℝ)*Λ := by
-    apply le_of_mul_le_mul_right (a := z) _ hz
-    rw [p,← hand] at dense
-    dsimp only [a] at upper
-    linarith only [dense,upper]
-  have rb : 2*Λ/η ≤ (R:ℝ) := by
-    have u := Nat.le_ceil (2*Λ/η)
-    dsimp only [R]
-    push_cast
-    linarith
-  have hR := (div_le_iff₀ he).mp rb
-  have mult := mul_le_mul_of_nonneg_right hR (Nat.cast_nonneg (α:=ℝ) A.card)
-  have norm : (n:ℝ) ≤ (R:ℝ)*A.card := by
-    apply le_of_mul_le_mul_right (a := η) _ he
-    linarith only [key,mult]
-  exact ⟨A,by exact_mod_cast norm,fun _ h => (mem_filter.mp h).2⟩
+For each vertex a, the sum of cubes of its off-diagonal codegrees counts
+triples in its neighbourhood, weighted by their other common neighbours.
+The excess of this sum over d(a)^3 is negligible on average. A row-wise
+power-mean estimate with a separate positive error term then retains the
+constant even for very irregular degrees. -/
 
-/-- Truncate the signed second moment at M; only positive triples have
-positive weight below the cutoff. -/
-lemma local_weight {I : Type} [DecidableEq I] (X Y : Finset I) (sub : X ⊆ Y) (c : I → ℕ) (M : ℕ) :
-    (∑ t ∈ X, (c t:ℝ)*((c t:ℝ)-2)) ≤
-      (M:ℝ)^2*((X.filter (fun t => 3 ≤ c t)).card:ℝ) +
-      ∑ t ∈ Y.filter (fun t => M < c t), (c t:ℝ)^2 := by
-  have each (t) : (c t:ℝ)*((c t:ℝ)-2) ≤
-      (if 3 ≤ c t then (M:ℝ)^2 else 0) + (if M<c t then (c t:ℝ)^2 else 0) := by
-    by_cases high : M < c t
-    · rw [if_pos high]
-      split_ifs <;> nlinarith only [Nat.cast_nonneg (α:=ℝ) (c t),sq_nonneg (M:ℝ)]
-    · rw [if_neg high,add_zero]
-      by_cases pos : 3 ≤ c t
-      · rw [if_pos pos]
-        have h : (c t:ℝ) ≤ M := by exact_mod_cast le_of_not_gt high
-        nlinarith only [pow_le_pow_left₀ (Nat.cast_nonneg _) h 2,Nat.cast_nonneg (α:=ℝ) (c t)]
-      · rw [if_neg pos]
-        have h : (c t:ℝ) ≤ 2 := by exact_mod_cast (by omega : c t ≤ 2)
-        exact mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (sub_nonpos.mpr h)
-  have sm := sum_le_sum (s := X) (fun t _ => each t)
-  rw [sum_add_distrib,← sum_filter,← sum_filter,sum_const,nsmul_eq_mul,mul_comm] at sm
-  apply sm.trans
-  exact add_le_add le_rfl (sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ sub) (fun _ _ _ => sq_nonneg _))
+/- Credit: Astra 6.3 Medium.
+Call a tuple spoiled at (e,i) if i is outside e and the i-th vertex
+equals or sees a common neighbour of e. Forgetting coordinate i
+leaves at most L closed neighbourhoods for its value. A union bound
+therefore gives an unspoiled tuple. Its common-neighbour sets are
+disjoint from the tuple and from one another, since two distinct
+triples differ on some coordinate. -/
 
-end E713Band
+open Finset SimpleGraph
+open scoped Classical
 
-namespace E713TripleMoment
+namespace TripleChoice
 
-/-- A clique of heavy triples has enough unused common neighbors to realize
-the expansion, by the finite marriage theorem. -/
-private lemma heavy_embed {s : ℕ} {V : Type} [Fintype V] (G : SimpleGraph V)
-    (P : Finset (Fin s) → Prop) (f : Fin s ↪ V)
-    (h : ∀ e, P e → s+2^s*3 ≤ (univ.filter (fun w => ∀ i ∈ e, G.Adj (f i) w)).card) :
-    (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // P e} × Fin 3)) =>
+lemma bound {α β : Type} [Fintype β] (U : Finset α) (F : β → Finset α)
+    (m : ℕ) (cover : ∀ a ∈ U, ∃ b, a ∈ F b) (limit : ∀ b, (F b).card ≤ m) :
+    U.card ≤ Fintype.card β * m := by
+  have s : U ⊆ univ.biUnion F := by
+    intro a h
+    obtain ⟨b,x⟩ := cover a h
+    exact mem_biUnion.mpr ⟨b,mem_univ _,x⟩
+  have t := sum_le_sum (s:=univ) (fun b _ => limit b)
+  exact (card_le_card s).trans (card_biUnion_le.trans (by simpa using t))
+
+variable {s n : ℕ} (G : SimpleGraph (Fin n))
+
+noncomputable def W (f : Fin s → Fin n) (e : Finset (Fin s)) :=
+  univ.filter (fun w => ∀ i ∈ e, G.Adj (f i) w)
+
+def spoiled (e : Finset (Fin s)) (i : Fin s) (f : Fin s → Fin n) :=
+  i ∉ e ∧ ∃ w ∈ W G f e, f i = w ∨ G.Adj (f i) w
+
+lemma count {D L : ℕ} (d : ∀ v, G.degree v ≤ D)
+    (e : Finset (Fin s)) (i : Fin s) (U : Finset (Fin s → Fin n))
+    (bad : ∀ f ∈ U, spoiled G e i f ∧ (W G f e).card ≤ L) :
+    U.card ≤ n^(s-1) * (L*(D+1)) := by
+  let I := {j : Fin s // j ≠ i}
+  let rest (f : Fin s → Fin n) (j : I) := f j.val
+  let F (b : I → Fin n) := U.filter fun f => rest f = b
+  have sz : Fintype.card (I → Fin n) = n^(s-1) := by
+    rw [Fintype.card_fun,Fintype.card_fin]
+    simp [I]
+  rw [←sz]
+  refine bound U F _ (fun f m => ⟨rest f,mem_filter.mpr ⟨m,rfl⟩⟩) ?_
+  intro b
+  by_cases h : (F b).Nonempty
+  · obtain ⟨g,hg⟩ := h
+    obtain ⟨gu,gb⟩ := mem_filter.mp hg
+    let A (w) := insert w (G.neighborFinset w)
+    have cap : ((W G g e).biUnion A).card ≤ L * (D+1) := by
+      have le (w) (_ : w ∈ W G g e) : (A w).card ≤ D+1 := by
+        exact (card_insert_le _ _).trans (Nat.add_le_add_right
+          ((G.card_neighborFinset_eq_degree w).le.trans (d w)) _)
+      apply card_biUnion_le.trans
+      apply (sum_le_sum le).trans
+      simpa using Nat.mul_le_mul_right (D+1) (bad g gu).2
+    apply le_trans _ cap
+    apply card_le_card_of_injOn (fun f : Fin s → Fin n => f i)
+    · intro f hf
+      obtain ⟨fu,fb⟩ := mem_filter.mp hf
+      obtain ⟨ie,w,hw,a⟩ := (bad f fu).1
+      have gw : w ∈ W G g e := by
+        refine mem_filter.mpr ⟨mem_univ _,?_⟩
+        intro j m
+        have ne : j ≠ i := fun q => ie (q ▸ m)
+        have same : g j = f j := congrFun (gb.trans fb.symm) ⟨j,ne⟩
+        rw [same]
+        exact (mem_filter.mp hw).2 j m
+      exact mem_biUnion.mpr ⟨w,gw,mem_insert.mpr (a.imp_right fun x =>
+        (G.mem_neighborFinset _ _).mpr x.symm)⟩
+    · intro f hf g' hg' eq
+      funext j
+      by_cases q : j = i
+      · subst j; exact eq
+      exact congrFun ((mem_filter.mp hf).2.trans (mem_filter.mp hg').2.symm) ⟨j,q⟩
+  · simp [not_nonempty_iff_eq_empty.mp h]
+
+end TripleChoice
+
+open TripleChoice
+
+lemma privateWitness : ∀ (s n : ℕ) (G : SimpleGraph (Fin n)) (P : Finset (Fin s) → Prop),
+    (∀ e, P e → e.card = 3) → ∀ D L : ℕ, (∀ v, G.degree v ≤ D) → ∀ U : Finset (Fin s → Fin n),
+    (∀ f ∈ U, Function.Injective f ∧ ∀ e, P e →
+      let W := univ.filter (fun w => ∀ i ∈ e, G.Adj (f i) w)
+      3 ≤ W.card ∧ W.card ≤ L) →
+    (2^s*s)*n^(s-1)*(L*(D+1)) < U.card → (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // P e} × Fin 3)) =>
       ∃ i e k, a = Sum.inl i ∧ b = Sum.inr (e,k) ∧ i ∈ e.val)) ⊑ G := by
-  let I := {e : Finset (Fin s) // P e} × Fin 3
-  let W (x : I) := univ.filter (fun w => ∀ i ∈ x.1.val, G.Adj (f i) w)
-  let B := univ.image f
-  let τ (x : I) := W x \ B
-  have hI : Fintype.card I ≤ 2^s*3 := by
-    dsimp only [I]
-    rw [Fintype.card_prod,Fintype.card_fin]
-    apply Nat.mul_le_mul_right
-    simpa using (Fintype.card_subtype_le P)
-  have hB : B.card ≤ s := by simpa [B] using (card_image_le (s := univ) (f := f))
-  have size (x : I) : Fintype.card I ≤ (τ x).card := by
-    have high : s+2^s*3 ≤ (W x).card := h _ x.1.property
-    have gap := le_card_sdiff B (W x)
-    dsimp only [τ]
-    omega
-  obtain ⟨g,ginj,mem⟩ := (all_card_le_biUnion_card_iff_exists_injective τ).mp (by
-    intro X
-    rcases X.eq_empty_or_nonempty with rfl | ⟨x,hx⟩
-    · simp
-    · exact (card_le_univ X).trans ((size x).trans (card_le_card (subset_biUnion_of_mem τ hx))))
-  have inc (x : I) (i) (hi : i ∈ x.1.val) : G.Adj (f i) (g x) :=
-    (mem_filter.mp (Finset.mem_sdiff.mp (mem x)).1).2 i hi
-  have sep (i) (x : I) : f i ≠ g x :=
-    fun eq => (Finset.mem_sdiff.mp (mem x)).2 (mem_image.mpr ⟨i,mem_univ _,eq⟩)
-  let map := Sum.elim (fun i => f i) g
-  have one : Function.Injective map := by
-    rintro (i|x) (j|y) h
-    · exact congrArg Sum.inl (f.injective h)
-    · exact (sep i y h).elim
-    · exact (sep j x h.symm).elim
-    · exact congrArg Sum.inr (ginj h)
-  refine ⟨⟨⟨map,?_⟩,one⟩⟩
-  intro a b adj
-  rcases adj.2 with ⟨i,e,k,rfl,rfl,hi⟩ | ⟨i,e,k,rfl,rfl,hi⟩
-  · exact inc (e,k) i hi
-  · exact (inc (e,k) i hi).symm
-
-/-- If every r-subset contains a light triple, at least one in r choose
-three of all triples is light. Small ground sets contribute the additive term. -/
-private lemma cover_count {V : Type} (A : Finset V) (r : ℕ) (hr : 3 ≤ r)
-    (L : Finset V → Prop)
-    (cover : ∀ X ∈ A.powersetCard r, ∃ T ∈ X.powersetCard 3, L T) :
-    A.card.choose 3 ≤ r.choose 3 * ((A.powersetCard 3).filter L).card + r^3 := by
-  by_cases hA : r ≤ A.card
-  · let B := (A.powersetCard 3).filter L
-    let Z (T : Finset V) := (A.powersetCard r).filter (T ⊆ ·)
-    have sub : A.powersetCard r ⊆ B.biUnion Z := by
-      intro X hx
-      obtain ⟨T,ht,l⟩ := cover X hx
-      have hh := mem_powersetCard.mp ht
-      exact mem_biUnion.mpr ⟨T,mem_filter.mpr ⟨mem_powersetCard.mpr
-        ⟨hh.1.trans (mem_powersetCard.mp hx).1,hh.2⟩,l⟩,mem_filter.mpr ⟨hx,hh.1⟩⟩
-    have rel (T) (h : T ∈ B) : (Z T).card = (A.card-3).choose (r-3) := by
-      obtain ⟨hT,cT⟩ := mem_powersetCard.mp (mem_filter.mp h).1
-      simpa [Z,cT] using card_filter_powersetCard_subset T A r hT (by omega)
-    have count : A.card.choose r ≤ B.card * (A.card-3).choose (r-3) := by
-      calc _ = (A.powersetCard r).card := (card_powersetCard ..).symm
-           _ ≤ (B.biUnion Z).card := card_le_card sub
-           _ ≤ ∑ T ∈ B, (Z T).card := card_biUnion_le
-           _ = _ := by rw [sum_congr rfl rel]; simp
-    have pos : 0 < (A.card-3).choose (r-3) := Nat.choose_pos (by omega)
-    have eq := Nat.choose_mul (n := A.card) hr
-    have mult := Nat.mul_le_mul_right (r.choose 3) count
-    have bd : A.card.choose 3 * (A.card-3).choose (r-3) ≤
-        (r.choose 3*B.card)*(A.card-3).choose (r-3) := by
-      rw [← eq]
-      simpa only [mul_comm,mul_left_comm,mul_assoc] using mult
-    exact (Nat.le_of_mul_le_mul_right bd pos).trans (Nat.le_add_right _ _)
-  · exact (Nat.choose_le_pow A.card 3).trans ((Nat.pow_le_pow_left (by omega : A.card ≤ r) 3).trans
-      (Nat.le_add_left _ _))
-
-private lemma cube_le_choose (d : ℕ) : d^3 ≤ 48*(d.choose 3+1) := by
-  have h1 := Nat.choose_succ_right_eq d 1
-  have h2 := Nat.choose_succ_right_eq d 2
-  simp only [Nat.choose_one_right] at h1
-  by_cases h : 4 ≤ d
-  · obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le h
-    simp at h1 h2 ⊢
-    rw [show 4+k-2=2+k by omega] at h2
-    have mult := congrArg (fun w : ℕ => w*(2+k)) h1
-    nlinarith only [mult,h2,Nat.zero_le k,Nat.zero_le (k^2),Nat.zero_le (k^3)]
-  · interval_cases d <;> decide
-
-/-- Every three-witness expansion of a fixed three-uniform family has a
-cubic degree moment bound uniform in the order of its free hosts. -/
-lemma cubic {s : ℕ} (P : Finset (Fin s) → Prop) (trip : ∀ e, P e → e.card = 3) :
-    ∃ C : ℕ, ∀ (V : Type) [Fintype V] (G : SimpleGraph V),
-      (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // P e} × Fin 3)) =>
-        ∃ i e k, a = Sum.inl i ∧ b = Sum.inr (e,k) ∧ i ∈ e.val)).Free G →
-      ∑ v, (G.degree v)^3 ≤ C*(Fintype.card V)^3 := by
-  let r := max s 3
-  let M := s+2^s*3
-  refine ⟨48*(r.choose 3*M+r^3+1),?_⟩
-  intro V _ G free
-  let W (T : Finset V) := univ.filter (fun v => ∀ u ∈ T, G.Adj u v)
-  let L (T : Finset V) := (W T).card < M
-  have cover (X : Finset V) (hX : X.card = r) : ∃ T ∈ X.powersetCard 3, L T := by
-    by_contra! allHigh
-    have hsize : Fintype.card (Fin s) ≤ Fintype.card X := by simpa [hX,r] using le_max_left s 3
-    let inc := (Function.Embedding.nonempty_of_card_le hsize).some
-    let f : Fin s ↪ V := inc.trans (Function.Embedding.subtype (fun v => v ∈ X))
-    apply free
-    apply heavy_embed G P f
-    intro e he
-    let T := e.map f
-    have hT : T ∈ X.powersetCard 3 := mem_powersetCard.mpr ⟨by
-      intro v hv
-      obtain ⟨i,_,rfl⟩ := mem_map.mp hv
-      exact (inc i).property,by simp [T,trip _ he]⟩
-    have low := allHigh T hT
-    change ¬ (W T).card < M at low
-    have eq : W T = univ.filter (fun w => ∀ i ∈ e, G.Adj (f i) w) := by
-      ext w
-      simp [W,T]
-    simpa only [eq] using le_of_not_gt low
-  let all := univ.powersetCard 3 |>.filter L
-  let lights (v : V) := ((G.neighborFinset v).powersetCard 3).filter L
-  have hlight : ∑ v, (lights v).card ≤ M*(Fintype.card V)^3 := by
-    have eq (v) : lights v = all.filter (fun T => v ∈ W T) := by
-      ext T
-      simp only [lights,all,W,mem_filter,mem_powersetCard,subset_univ,true_and,mem_univ]
-      constructor
-      · rintro ⟨⟨ss,ht⟩,l⟩
-        exact ⟨⟨ht,l⟩,fun u hu => ((G.mem_neighborFinset _ _).mp (ss hu)).symm⟩
-      · rintro ⟨⟨ht,l⟩,mem⟩
-        exact ⟨⟨fun u hu => (G.mem_neighborFinset _ _).mpr (mem u hu).symm,ht⟩,l⟩
-    calc _ = ∑ v, ∑ T ∈ all, if v ∈ W T then 1 else 0 := by simp only [eq,card_filter]
-         _ = ∑ T ∈ all, (W T).card := by rw [sum_comm]; simp
-         _ ≤ ∑ _T ∈ all, M := sum_le_sum (fun T h => ((mem_filter.mp h).2 : L T).le)
-         _ ≤ _ := by
-           have sz : all.card ≤ (Fintype.card V)^3 := (card_filter_le ..).trans (by simp [Nat.choose_le_pow])
-           simpa [mul_comm] using Nat.mul_le_mul_right M sz
-  have pieces (v : V) : (G.degree v)^3 ≤ 48*(r.choose 3*(lights v).card+r^3+1) := by
-    have cnt := cover_count (G.neighborFinset v) r (le_max_right ..) L
-      (fun X hx => cover X (mem_powersetCard.mp hx).2)
-    rw [card_neighborFinset_eq_degree] at cnt
-    convert! (cube_le_choose _).trans (Nat.mul_le_mul_left 48 (Nat.add_le_add_right cnt 1)) using 1 <;> congr!
-  have n3 : Fintype.card V ≤ (Fintype.card V)^3 := Nat.le_self_pow (by decide) _
-  calc _ ≤ ∑ v, 48*(r.choose 3*(lights v).card+r^3+1) := sum_le_sum (fun v _ => pieces v)
-       _ = 48*(r.choose 3*(∑ v, (lights v).card)+(r^3+1)*Fintype.card V) := by
-         simp only [← mul_sum,sum_add_distrib,sum_const,card_univ,nsmul_eq_mul,Nat.cast_id]
-         ring
-       _ ≤ 48*(r.choose 3*(M*(Fintype.card V)^3)+(r^3+1)*(Fintype.card V)^3) :=
-         Nat.mul_le_mul_left _ (Nat.add_le_add (Nat.mul_le_mul_left _ hlight) (Nat.mul_le_mul_left _ n3))
-       _ = _ := by ring
-
-end E713TripleMoment
-open SimpleGraph Finset Filter
-open scoped Classical Topology
-
-namespace E713TripleMoment
-
-/-- Delete every edge incident to a high-degree vertex and count each deleted
-edge at a high endpoint. -/
-private lemma trim {V : Type} [Fintype V] (G : SimpleGraph V) (δ : ℝ) (hδ : 0 ≤ δ) :
-    ∃ H : SimpleGraph V, H ≤ G ∧ (∀ v, (H.degree v : ℝ) ≤ δ) ∧
-      G.edgeFinset.card ≤ H.edgeFinset.card +
-        ∑ v ∈ univ.filter (fun v => δ < (G.degree v : ℝ)), G.degree v := by
-  let X := univ.filter (fun v => δ < (G.degree v : ℝ))
-  let E := X.biUnion (fun v => G.incidenceFinset v)
-  let H := G.deleteEdges E
-  have sub : H ≤ G := G.deleteEdges_le _
-  refine ⟨H,sub,?_,?_⟩
-  · intro v
-    by_cases hv : v ∈ X
-    · have h0 : H.degree v = 0 := (H.degree_eq_zero v).mpr (by
-        intro u adj
-        have pair := deleteEdges_adj.mp adj
-        apply pair.2
-        apply mem_biUnion.mpr
-        refine ⟨v,hv,?_⟩
-        simp [mk'_mem_incidenceSet_iff,pair.1])
-      convert! (show ((H.degree v : ℕ) : ℝ) ≤ δ by rw [h0]; simpa using hδ) using 1 <;> congr!
-    · have lo : (G.degree v : ℝ) ≤ δ := le_of_not_gt (fun h => hv (mem_filter.mpr ⟨mem_univ _,h⟩))
-      convert! (Nat.cast_le.mpr (H.degree_le_of_le (v := v) sub)).trans lo using 1 <;> congr!
-  · have hE : E.card ≤ ∑ v ∈ X, G.degree v := by
-      calc E.card ≤ ∑ v ∈ X, (G.incidenceFinset v).card := card_biUnion_le
-           _ = _ := by simp
-    have h := le_card_sdiff E G.edgeFinset
-    have eq : H.edgeFinset = G.edgeFinset \ E := G.edgeFinset_deleteEdges E
-    have goal : G.edgeFinset.card ≤ H.edgeFinset.card + ∑ v ∈ X, G.degree v := by rw [eq]; omega
-    convert! goal using 1 <;> congr!
-
-lemma cap_of_cubic (C : ℕ) (η : ℝ) (he : 0 < η) :
-    ∃ Λ : ℝ, 0 < Λ ∧ ∀ (n : ℕ) (G : SimpleGraph (Fin n)),
-      (∑ v, (G.degree v)^3) ≤ C*n^3 →
-      ∃ H : SimpleGraph (Fin n), H ≤ G ∧ (∀ v, (H.degree v : ℝ) ≤ Λ*(n:ℝ)^(2/3:ℝ)) ∧
-        2*(G.edgeFinset.card : ℝ) ≤ 2*(H.edgeFinset.card : ℝ)+η*(n:ℝ)^(5/3:ℝ) := by
-  let Λ := 1+2*(C:ℝ)/η
-  have hΛ : 1 ≤ Λ := by dsimp [Λ]; linarith only [div_nonneg (show 0 ≤ 2*(C:ℝ) by positivity) he.le]
-  have hΛ0 : 0 < Λ := zero_lt_one.trans_le hΛ
-  refine ⟨Λ,hΛ0,?_⟩
-  intro n G moment
-  by_cases hn : n = 0
-  · subst n
-    exact ⟨G,le_rfl,fun v => Fin.elim0 v,by simp⟩
-  let z := (n:ℝ)^(1/3:ℝ)
-  have hz : 0 < z := Real.rpow_pos_of_pos (Nat.cast_pos.mpr (by omega)) _
-  have z3 : z^3 = n := by
-    dsimp [z]; rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]; norm_num
-  have z2 : z^2 = (n:ℝ)^(2/3:ℝ) := by
-    dsimp [z]; rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]; norm_num
-  have z5 : z^5 = (n:ℝ)^(5/3:ℝ) := by
-    dsimp [z]; rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]; norm_num
-  let δ := Λ*z^2
-  have hδ : 0 < δ := mul_pos hΛ0 (sq_pos_of_pos hz)
-  let X := univ.filter (fun v => δ < (G.degree v : ℝ))
-  let S : ℝ := ∑ v ∈ X, (G.degree v : ℝ)
-  have high : δ^2*S ≤ (C:ℝ)*(n:ℝ)^3 := by
-    calc δ^2*S = ∑ v ∈ X, δ^2*(G.degree v:ℝ) := mul_sum ..
-         _ ≤ ∑ v ∈ X, (G.degree v:ℝ)^3 := by
-           apply sum_le_sum
-           intro v hv
-           have inc := pow_le_pow_left₀ hδ.le ((mem_filter.mp hv).2.le) 2
-           simpa only [pow_succ] using mul_le_mul_of_nonneg_right inc (Nat.cast_nonneg (G.degree v))
-         _ ≤ ∑ v, (G.degree v:ℝ)^3 :=
-           sum_le_sum_of_subset_of_nonneg (subset_univ _) (fun _ _ _ => by positivity)
-         _ ≤ _ := by exact_mod_cast moment
-  have lc : 2*(C:ℝ) ≤ η*Λ^2 := by
-    have eq : η*Λ = η+2*(C:ℝ) := by dsimp only [Λ]; field_simp <;> ring
-    have lt := mul_le_mul_of_nonneg_left (show Λ ≤ Λ^2 by nlinarith only [mul_nonneg hΛ0.le (sub_nonneg.mpr hΛ)]) he.le
-    linarith only [eq,lt,he]
-  have loss : 2*S ≤ η*z^5 := by
-    apply le_of_mul_le_mul_left (a := δ^2) _ (sq_pos_of_pos hδ)
-    have h := mul_le_mul_of_nonneg_right lc (pow_nonneg hz.le 9)
-    rw [← z3] at high
-    dsimp only [δ] at high ⊢
-    nlinarith only [h,high]
-  obtain ⟨H,sub,hd,hcount⟩ := trim G δ hδ.le
-  refine ⟨H,sub,fun v => (hd v).trans_eq (by rw [← z2]),?_⟩
-  have ed : (G.edgeFinset.card:ℝ) ≤ H.edgeFinset.card+S := by
-    dsimp only [S,X]
-    exact_mod_cast hcount
-  rw [← z5]
-  linarith only [ed,loss]
-
-end E713TripleMoment
-
-
-namespace E713TripleMoment
-
-/-- A set of at least s vertices in a free host must contain a light
-triple. Otherwise Hall's theorem supplies the complete expansion. -/
-lemma light_in {s : ℕ} {V : Type} [Fintype V] (G : SimpleGraph V)
-    (free : (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // e.card=3} × Fin 3)) =>
-      ∃ i e k, a=Sum.inl i ∧ b=Sum.inr (e,k) ∧ i ∈ e.val)).Free G)
-    (X : Finset V) (hX : s ≤ X.card) :
-    ∃ T ∈ X.powersetCard 3, (univ.filter (fun v => ∀ u ∈ T, G.Adj u v)).card < s+2^s*3 := by
-  by_contra! allHigh
-  have hsize : Fintype.card (Fin s) ≤ Fintype.card X := by simpa using hX
-  let inc := (Function.Embedding.nonempty_of_card_le hsize).some
-  let f : Fin s ↪ V := inc.trans (Function.Embedding.subtype (fun v => v ∈ X))
-  apply free
-  apply heavy_embed G (fun e => e.card=3) f
-  intro e he
-  let T := e.map f
-  have hT : T ∈ X.powersetCard 3 := mem_powersetCard.mpr ⟨by
-    intro v hv
-    obtain ⟨i,_,rfl⟩ := mem_map.mp hv
-    exact (inc i).property,by simp [T,he]⟩
-  have h := allHigh T hT
-  simpa only [T,forall_mem_map] using h
-
-lemma swap_nbrs {V : Type} [Fintype V] (G : SimpleGraph V) (A B : Finset V) :
-    let W := fun T : Finset V => univ.filter (fun v => ∀ u ∈ T, G.Adj u v)
-    A ⊆ W B ↔ B ⊆ W A := by
-  intro W
-  have part (S T : Finset V) (h : S ⊆ W T) : T ⊆ W S := by
-    intro v hv
-    exact mem_filter.mpr ⟨mem_univ _,fun u hu => ((mem_filter.mp (h hu)).2 v hv).symm⟩
-  exact ⟨part _ _,part _ _⟩
-
-/-- The cubic moment of all triple codegrees is O(n³), even without a
-degree cap. Count light triples inside common neighborhoods and interchange
-the two triples. -/
-lemma cubic_codegree (s : ℕ) : ∃ C : ℕ, ∀ (n : ℕ) (G : SimpleGraph (Fin n)),
-    (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // e.card=3} × Fin 3)) =>
-      ∃ i e k, a=Sum.inl i ∧ b=Sum.inr (e,k) ∧ i ∈ e.val)).Free G →
-    let W := fun T : Finset (Fin n) => univ.filter (fun v => ∀ u ∈ T, G.Adj u v)
-    ∑ T ∈ univ.powersetCard 3, (W T).card^3 ≤ C*n^3 := by
-  let r := max s 3
-  let M := s+2^s*3
-  refine ⟨48*(r.choose 3*M^3+r^3+1),?_⟩
-  intro n G free W
-  let L (T : Finset (Fin n)) := (W T).card < M
-  let Y := (univ : Finset (Fin n)).powersetCard 3
-  let S := Y.filter L
-  let inside (T) := ((W T).powersetCard 3).filter L
-  have swap (A B : Finset (Fin n)) (h : A ⊆ W B) : B ⊆ W A := by
-    intro v hv
-    exact mem_filter.mpr ⟨mem_univ _,fun u hu => ((mem_filter.mp (h hu)).2 v hv).symm⟩
-  have eq (T) : inside T = S.filter (fun Q => T ⊆ W Q) := by
-    ext Q
-    simp only [inside,S,Y,mem_filter,mem_powersetCard,subset_univ,true_and]
-    exact ⟨fun h => ⟨⟨h.1.2,h.2⟩,swap Q T h.1.1⟩,
-      fun h => ⟨⟨swap T Q h.2,h.1.1⟩,h.1.2⟩⟩
-  have ground (Q) : Y.filter (fun T => T ⊆ W Q) = (W Q).powersetCard 3 := by
-    ext T
-    simp [Y,and_comm]
-  have sum : ∑ T ∈ Y, (inside T).card ≤ M^3*n^3 := by
-    calc _ = ∑ T ∈ Y, ∑ Q ∈ S, if T ⊆ W Q then 1 else 0 := by simp only [eq,card_filter]
-         _ = ∑ Q ∈ S, (Y.filter (fun T => T ⊆ W Q)).card := by rw [sum_comm]; simp only [card_filter]
-         _ ≤ ∑ _Q ∈ S, M^3 := by
-           apply sum_le_sum
-           intro Q h
-           rw [ground,card_powersetCard]
-           exact (Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left ((mem_filter.mp h).2 : L Q).le 3)
-         _ ≤ _ := by
-           have cardS : S.card ≤ n^3 := (card_filter_le ..).trans (by simp [Y,Nat.choose_le_pow])
-           simpa only [sum_const,nsmul_eq_mul,Nat.cast_id,mul_comm (S.card)] using Nat.mul_le_mul_left (M^3) cardS
-  have yN : Y.card ≤ n^3 := by simp [Y,Nat.choose_le_pow]
-  have bound (T) : (W T).card^3 ≤ 48*(r.choose 3*(inside T).card+r^3+1) := by
-    have h := cover_count (W T) r (le_max_right ..) L (fun X hx => by
-      obtain ⟨Q,mem,low⟩ := light_in G free X ((le_max_left ..).trans (mem_powersetCard.mp hx).2.ge)
-      refine ⟨Q,mem,?_⟩
-      dsimp only [L,W,M]
-      convert! low using 1 <;> congr!)
-    convert! (cube_le_choose _).trans (Nat.mul_le_mul_left 48 (Nat.add_le_add_right h 1)) using 1 <;> congr!
-  calc _ ≤ ∑ T ∈ Y, 48*(r.choose 3*(inside T).card+r^3+1) := sum_le_sum (fun T _ => bound T)
-       _ = 48*(r.choose 3*(∑ T ∈ Y,(inside T).card)+(r^3+1)*Y.card) := by
-         simp only [← mul_sum,sum_add_distrib,sum_const,nsmul_eq_mul,Nat.cast_id]
-         ring
-       _ ≤ 48*(r.choose 3*(M^3*n^3)+(r^3+1)*n^3) :=
-         Nat.mul_le_mul_left _ (Nat.add_le_add (Nat.mul_le_mul_left _ sum) (Nat.mul_le_mul_left _ yN))
-       _ = _ := by ring
-
-end E713TripleMoment
-
-open SimpleGraph Finset Filter
-open scoped Classical Topology
-
-namespace E713Triple
-
-/-- Fixing every branch coordinate except i leaves at most b choices for i. -/
-private lemma fiber_count {s : ℕ} {V : Type} [Fintype V] (i : Fin s)
-    (U : Finset (Fin s → V)) (B : ({j : Fin s // j ≠ i} → V) → Finset V) (b : ℕ)
-    (size : ∀ z, (B z).card ≤ b)
-    (cover : ∀ f ∈ U, f i ∈ B (fun j => f j.val)) :
-    U.card ≤ (Fintype.card V)^(s-1)*b := by
-  let φ := Equiv.funSplitAt i V
-  let C (z : {j : Fin s // j ≠ i} → V) := (B z).image (fun v => φ.symm (v,z))
-  have hs : U ⊆ univ.biUnion C := by
-    intro f hf
-    refine mem_biUnion.mpr ⟨fun j => f j.val, mem_univ _, mem_image.mpr ⟨f i,cover f hf,?_⟩⟩
-    exact φ.symm_apply_apply f
-  have bd (z) : (C z).card ≤ b := card_image_le.trans (size z)
-  have hn : Fintype.card {j : Fin s // j ≠ i} = s-1 := by simp
-  calc U.card ≤ (univ.biUnion C).card := card_le_card hs
-       _ ≤ ∑ z, (C z).card := card_biUnion_le
-       _ ≤ ∑ _z : {j : Fin s // j ≠ i} → V, b := sum_le_sum (fun z _ => bd z)
-       _ = _ := by simp [hn]
-
-/-- An unintended incidence with a witness restricts an extra coordinate to
-the common neighborhood itself or to a neighbor of one of its vertices. -/
-private lemma one_bad {s : ℕ} {V : Type} [Fintype V] (G : SimpleGraph V)
-    (e : Finset (Fin s)) (i : Fin s) (hi : i ∉ e) (L D : ℕ)
-    (maxdeg : ∀ v, G.degree v ≤ D) :
-    let W := fun (f : Fin s → V) => univ.filter (fun w => ∀ j ∈ e, G.Adj (f j) w)
-    (univ.filter (fun f : Fin s → V => (W f).card ≤ L ∧
-      (f i ∈ W f ∨ ∃ w ∈ W f, G.Adj w (f i)))).card ≤
-      (Fintype.card V)^(s-1)*(L*(D+1)) := by
-  intro W
-  let T (z : {j : Fin s // j ≠ i} → V) := univ.filter (fun w =>
-    ∀ (j : Fin s) (hj : j ∈ e), G.Adj (z ⟨j,fun eq => hi (eq ▸ hj)⟩) w)
-  let B (z : {j : Fin s // j ≠ i} → V) := if (T z).card ≤ L
-    then T z ∪ (T z).biUnion (fun v => G.neighborFinset v) else ∅
-  apply fiber_count i _ B
-  · intro z
-    dsimp only [B]
-    split_ifs with hz
-    · calc _ ≤ (T z).card + ((T z).biUnion (fun v => G.neighborFinset v)).card := card_union_le _ _
-           _ ≤ (T z).card + ∑ v ∈ T z, (G.neighborFinset v).card :=
-             Nat.add_le_add_left card_biUnion_le _
-           _ ≤ (T z).card + ∑ _v ∈ T z, D :=
-             Nat.add_le_add_left (sum_le_sum (fun v _ => by simpa using maxdeg v)) _
-           _ = (T z).card * (D+1) := by simp [Nat.mul_add,add_comm]
-           _ ≤ _ := Nat.mul_le_mul_right _ hz
-    · simp
-  · intro f hf
-    obtain ⟨hl,h⟩ := (mem_filter.mp hf).2
-    have eq : T (fun j => f j.val) = W f := rfl
-    dsimp only [B]
-    rw [eq,if_pos hl]
-    rcases h with h | ⟨v,hv,adj⟩
-    · exact mem_union_left _ h
-    · exact mem_union_right _ (mem_biUnion.mpr ⟨v,hv,(G.mem_neighborFinset _ _).mpr adj⟩)
-
-/-- Separate three private witnesses on each triple. The proof applies to
-any family of three-element sets, including those which overlap in a pair. -/
-lemma private_witnesses {s : ℕ} {V : Type} [Fintype V] (G : SimpleGraph V)
-    (P : Finset (Fin s) → Prop) (triple : ∀ e, P e → e.card = 3)
-    (D L : ℕ) (maxdeg : ∀ v, G.degree v ≤ D) (U : Finset (Fin s → V)) :
-    let W := fun (f : Fin s → V) (e : Finset (Fin s)) =>
-      univ.filter (fun w => ∀ i ∈ e, G.Adj (f i) w)
-    (∀ f ∈ U, Function.Injective f ∧ ∀ e, P e → 3 ≤ (W f e).card ∧ (W f e).card ≤ L) →
-    (2^s*s)*(Fintype.card V)^(s-1)*(L*(D+1)) < U.card →
-    (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // P e} × Fin 3)) =>
-      ∃ i e k, a = Sum.inl i ∧ b = Sum.inr (e,k) ∧ i ∈ e.val)) ⊑ G := by
-  intro W good many
-  let bad (e : Finset (Fin s)) (i : Fin s) := if i ∈ e then ∅ else
-    univ.filter (fun f : Fin s → V => (W f e).card ≤ L ∧
-      (f i ∈ W f e ∨ ∃ w ∈ W f e, G.Adj w (f i)))
-  let E := (univ : Finset (Finset (Fin s))).filter P
-  let allBad := E.biUnion (fun e => univ.biUnion (bad e))
-  have bound (e i) : (bad e i).card ≤ (Fintype.card V)^(s-1)*(L*(D+1)) := by
-    dsimp only [bad]
-    split_ifs with hi
-    · simp
-    · exact one_bad G e i hi L D maxdeg
-  have hE : E.card ≤ 2^s := by simpa using (card_le_univ E)
-  have total : allBad.card ≤ (2^s*s)*(Fintype.card V)^(s-1)*(L*(D+1)) := by
-    calc _ ≤ ∑ e ∈ E, (univ.biUnion (bad e)).card := card_biUnion_le
-         _ ≤ ∑ e ∈ E, ∑ i, (bad e i).card := sum_le_sum (fun _ _ => card_biUnion_le)
-         _ ≤ ∑ _e ∈ E, ∑ _i : Fin s, (Fintype.card V)^(s-1)*(L*(D+1)) :=
-           sum_le_sum (fun e _ => sum_le_sum (fun i _ => bound e i))
-         _ = E.card*(s*((Fintype.card V)^(s-1)*(L*(D+1)))) := by simp
-         _ ≤ _ := by simpa only [mul_assoc] using Nat.mul_le_mul_right (s*((Fintype.card V)^(s-1)*(L*(D+1)))) hE
-  obtain ⟨f,hf,nobad⟩ : ∃ f ∈ U, f ∉ allBad := by
-    by_contra! h
-    exact (not_lt_of_ge (card_le_card h)) (total.trans_lt many)
-  obtain ⟨inj,counts⟩ := good f hf
-  have clean (e : {e : Finset (Fin s) // P e}) (i) (out : i ∉ e.val) (w) (hw : w ∈ W f e.val) :
-      f i ≠ w ∧ ¬ G.Adj w (f i) := by
-    have no : f ∉ bad e.val i := fun h => nobad (mem_biUnion.mpr
-      ⟨e.val,mem_filter.mpr ⟨mem_univ _,e.property⟩,mem_biUnion.mpr ⟨i,mem_univ _,h⟩⟩)
-    dsimp only [bad] at no
-    rw [if_neg out] at no
-    have ban : ¬(f i ∈ W f e.val ∨ ∃ v ∈ W f e.val, G.Adj v (f i)) :=
-      fun h => no (mem_filter.mpr ⟨mem_univ _,(counts e.val e.property).2,h⟩)
-    exact ⟨fun eq => ban (Or.inl (eq ▸ hw)),fun adj => ban (Or.inr ⟨w,hw,adj⟩)⟩
-  have choose (e : {e : Finset (Fin s) // P e}) : Nonempty (Fin 3 ↪ ↥(W f e.val)) := by
-    apply Function.Embedding.nonempty_of_card_le
-    simpa using (counts e.val e.property).1
-  let g (e : {e : Finset (Fin s) // P e}) := (choose e).some
-  have incid (e : {e : Finset (Fin s) // P e}) (k : Fin 3) (i) (hi : i ∈ e.val) :
-      G.Adj (f i) (g e k).val := (mem_filter.mp (g e k).property).2 i hi
-  have apart (e : {e : Finset (Fin s) // P e}) (k : Fin 3) (i) : f i ≠ (g e k).val := by
-    by_cases hi : i ∈ e.val
-    · exact (incid e k i hi).ne
-    · exact (clean e i hi _ (g e k).property).1
-  have sep (e e' : {e : Finset (Fin s) // P e}) (k k' : Fin 3)
-      (eq : (g e k).val = (g e' k').val) : e = e' := by
-    apply Subtype.ext
-    apply eq_of_subset_of_card_le _ (le_of_eq ((triple _ e'.property).trans (triple _ e.property).symm))
-    intro i hi
-    by_contra out
-    have adj := (incid e k i hi).symm
-    rw [eq] at adj
-    exact (clean e' i out _ (g e' k').property).2 adj
-  let map := Sum.elim f (fun (p : {e : Finset (Fin s) // P e} × Fin 3) => (g p.1 p.2).val)
-  have one : Function.Injective map := by
-    rintro (i|⟨e,k⟩) (j|⟨e',k'⟩) h
+  intro s n G P triple D L deg U good large
+  have clean : ∃ f ∈ U, ∀ e, P e → ∀ i, ¬ spoiled G e i f := by
+    by_contra! all
+    let F (p : Finset (Fin s) × Fin s) := U.filter fun f => P p.1 ∧ spoiled G p.1 p.2 f
+    have cap (p) : (F p).card ≤ n^(s-1)*(L*(D+1)) := by
+      refine count G deg p.1 p.2 _ ?_
+      intro f m
+      obtain ⟨a,b,c⟩ := mem_filter.mp m
+      exact ⟨c,((good f a).2 _ b).2⟩
+    have u := bound U F _ (by
+      intro f m
+      obtain ⟨e,p,i,q⟩ := all f m
+      exact ⟨(e,i),mem_filter.mpr ⟨m,p,q⟩⟩) cap
+    apply (not_le_of_gt large)
+    simpa [mul_assoc] using u
+  obtain ⟨f,m,ok⟩ := clean
+  obtain ⟨inj,options⟩ := good f m
+  let T := {e : Finset (Fin s) // P e}
+  have many (e : T) : Fintype.card (Fin 3) ≤ Fintype.card (W G f e.val) := by
+    rw [Fintype.card_fin,Fintype.card_coe]
+    exact (options _ e.property).1
+  let pick (e : T) := (Function.Embedding.nonempty_of_card_le (many e)).some
+  let a (e : T) (k : Fin 3) := (pick e k).val
+  have hit (e : T) (k : Fin 3) (i) (h : i ∈ e.val) : G.Adj (f i) (a e k) :=
+    (mem_filter.mp (pick e k).property).2 i h
+  have apart (i) (e : T) (k) : f i ≠ a e k := by
+    intro eq
+    by_cases ie : i ∈ e.val
+    · exact (hit e k i ie).ne eq
+    exact ok _ e.property i ⟨ie,_,(pick e k).property,.inl eq⟩
+  let p : Fin s ⊕ (T × Fin 3) → Fin n := Sum.elim f (fun x => a x.1 x.2)
+  refine ⟨⟨⟨p,?_⟩,?_⟩⟩
+  · intro x y h
+    rw [fromRel_adj] at h
+    rcases h.2 with ⟨i,e,k,rfl,rfl,t⟩|⟨i,e,k,rfl,rfl,t⟩
+    · exact hit e k i t
+    · exact (hit e k i t).symm
+  · rintro (i|⟨e,k⟩) (j|⟨b,l⟩) h
     · exact congrArg Sum.inl (inj h)
-    · exact (apart e' k' i h).elim
-    · exact (apart e k j h.symm).elim
-    · obtain rfl := sep e e' k k' h
-      exact congrArg (fun l => Sum.inr (e,l)) ((g e).injective (Subtype.ext h))
-  refine ⟨⟨⟨map,?_⟩,one⟩⟩
-  intro u v adj
-  rcases adj.2 with ⟨i,e,k,rfl,rfl,hi⟩ | ⟨i,e,k,rfl,rfl,hi⟩
-  · exact incid e k i hi
-  · exact (incid e k i hi).symm
+    · exact False.elim (apart i b l h)
+    · exact False.elim (apart j e k h.symm)
+    · change a e k = a b l at h
+      have sub : e.val ⊆ b.val := by
+        intro i hi
+        by_contra n
+        exact ok _ b.property i ⟨n,_,(pick b l).property,.inr (show G.Adj (f i) (a b l) by rw [←h]; exact hit e k i hi)⟩
+      have eq : e = b := Subtype.ext (eq_of_subset_of_card_le sub
+        (by rw [triple _ b.property,triple _ e.property]))
+      subst b
+      have kl := (pick e).injective (Subtype.ext (show (pick e k).val = (pick e l).val from h))
+      rw [kl]
 
-end E713Triple
 
-namespace E713TripleCount
+/- Credit: Astra 6.3 Medium.
+Use dependent random choice on the set of high-degree vertices.
+A common neighbourhood of three samples has many triples with
+small common neighbourhoods, or Hall's theorem embeds the forbidden
+expansion. We count triples by assigning each branch vertex its own
+bucket. Samples with replacement convert the estimate into a cubic
+moment bound. This controls the total degree of high-degree vertices. -/
 
-/-- Fix a witness. The three coordinates on its triple must lie among its
-neighbors, while all remaining coordinates are arbitrary. -/
-private lemma at_witness {s n : ℕ} (G : SimpleGraph (Fin n)) (e : Finset (Fin s))
-    (he : e.card = 3) (v : Fin n) :
-    (univ.filter (fun f : Fin s → Fin n => ∀ i ∈ e, G.Adj (f i) v)).card =
-      (G.degree v)^3*n^(s-3) := by
-  let N (i : Fin s) := if i ∈ e then G.neighborFinset v else univ
-  have eq : univ.filter (fun f : Fin s → Fin n => ∀ i ∈ e, G.Adj (f i) v) = Fintype.piFinset N := by
-    ext f
-    simp only [mem_filter,mem_univ,true_and,Fintype.mem_piFinset]
-    constructor
-    · intro h i
-      by_cases hi : i ∈ e
-      · simpa [N,hi] using (h i hi).symm
-      · simp [N,hi]
-    · intro h i hi
-      have hi' : G.Adj v (f i) := by simpa [N,hi] using h i
-      exact hi'.symm
-  rw [eq,Fintype.card_piFinset]
-  have per (i : Fin s) : (N i).card = if i ∈ e then G.degree v else n := by
-    by_cases h : i ∈ e <;> simp [N,h]
-  simp_rw [per]
-  rw [prod_ite,filter_mem_eq_inter,← sdiff_eq_filter]
-  simp [card_sdiff_of_subset (subset_univ e),he]
+open Finset SimpleGraph
+open scoped Classical
 
-private lemma tuple_mass {s n : ℕ} (G : SimpleGraph (Fin n)) (e : Finset (Fin s)) (he : e.card = 3) :
-    (∑ f : Fin s → Fin n, (univ.filter (fun v => ∀ i ∈ e, G.Adj (f i) v)).card) =
-      n^(s-3)*∑ v, (G.degree v)^3 := by
-  simp only [card_filter]
-  rw [sum_comm,mul_sum]
-  apply sum_congr rfl
-  intro v _
-  rw [← card_filter,mul_comm]
-  exact at_witness G e he v
+namespace Truncate
 
-/-- A positive density of copies with at least three witnesses per triple
-retains half its density after imposing a fixed upper codegree cutoff. -/
-lemma bounded_tuples (s k C : ℕ) :
-    ∃ L : ℕ, ∀ (n : ℕ) (G : SimpleGraph (Fin n)) (P : Finset (Fin s) → Prop),
-      (∀ e, P e → e.card = 3) → (∑ v, (G.degree v)^3) ≤ C*n^3 →
-      ∀ U : Finset (Fin s → Fin n), n^s ≤ k*U.card →
-      (∀ f ∈ U, Function.Injective f ∧ ∀ e, P e →
-        3 ≤ (univ.filter (fun v => ∀ i ∈ e, G.Adj (f i) v)).card) →
-      ∃ A : Finset (Fin s → Fin n), n^s ≤ (2*k)*A.card ∧
-        ∀ f ∈ A, Function.Injective f ∧
-          ∀ e, P e → let W := univ.filter (fun v => ∀ i ∈ e, G.Adj (f i) v)
-                     3 ≤ W.card ∧ W.card ≤ L := by
-  let M := 2^s*C
-  let L := 2*k*M+1
-  refine ⟨L,?_⟩
-  intro n G P trip mom U many good
-  let E := (univ : Finset (Finset (Fin s))).filter P
-  let W (f : Fin s → Fin n) (e : Finset (Fin s)) := univ.filter (fun v => ∀ i ∈ e, G.Adj (f i) v)
-  let bad (e : Finset (Fin s)) := univ.filter (fun f : Fin s → Fin n => L < (W f e).card)
-  let union := E.biUnion bad
-  have each (e) (he : e ∈ E) : L*(bad e).card ≤ C*n^s := by
-    have t := trip e (mem_filter.mp he).2
-    have se : 3 ≤ s := by simpa [t] using card_le_univ e
-    calc _ = ∑ _f ∈ bad e, L := by simp [mul_comm]
-         _ ≤ ∑ f ∈ bad e, (W f e).card := sum_le_sum (fun f hf => ((mem_filter.mp hf).2 : L < (W f e).card).le)
-         _ ≤ ∑ f, (W f e).card := sum_le_sum_of_subset_of_nonneg (subset_univ _) (by simp)
-         _ = n^(s-3)*∑ v, (G.degree v)^3 := tuple_mass G e t
-         _ ≤ n^(s-3)*(C*n^3) := Nat.mul_le_mul_left _ mom
-         _ = _ := by calc _ = C*(n^(s-3)*n^3) := by ring
-                     _ = _ := by rw [← pow_add,Nat.sub_add_cancel se]
-  have mass : L*union.card ≤ M*n^s := by
-    calc _ ≤ L*∑ e ∈ E, (bad e).card := Nat.mul_le_mul_left _ card_biUnion_le
-         _ = ∑ e ∈ E, L*(bad e).card := mul_sum ..
-         _ ≤ ∑ _e ∈ E, C*n^s := sum_le_sum each
-         _ ≤ _ := by
-           have cardE : E.card ≤ 2^s := by simpa using card_le_univ E
-           simpa only [sum_const,nsmul_eq_mul,Nat.cast_id,M,mul_assoc] using Nat.mul_le_mul_right (C*n^s) cardE
-  let A := U \ union
-  have cut : 2*k*union.card ≤ n^s := by
-    by_cases h : 0<M
-    · refine Nat.le_of_mul_le_mul_right ?_ h
-      calc _ ≤ L*union.card := by
-             dsimp only [L]
-             rw [add_mul]; nlinarith only [Nat.zero_le union.card]
-           _ ≤ M*n^s := mass
-           _ = _ := mul_comm ..
-    · have zero : M=0 := by omega
-      simp [L,zero] at mass
-      simp [mass]
-  refine ⟨A,?_,?_⟩
-  · have parts : U.card ≤ A.card+union.card := by
-      have := le_card_sdiff union U
-      dsimp only [A]
+variable {s n : ℕ}
+
+abbrev Roles (P : Finset (Fin s) → Prop) := {e : Finset (Fin s) // P e} × Fin 3
+
+noncomputable def threshold (P : Finset (Fin s) → Prop) := s + Fintype.card (Roles P)
+
+noncomputable def pattern (P : Finset (Fin s) → Prop) :=
+  SimpleGraph.fromRel (fun (a b : Fin s ⊕ Roles P) =>
+    ∃ i e k, a = Sum.inl i ∧ b = Sum.inr (e,k) ∧ i ∈ e.val)
+
+noncomputable def common (G : SimpleGraph (Fin n)) (z : Fin 3 → Fin n) :=
+  univ.filter fun x => ∀ i, G.Adj (z i) x
+
+noncomputable def bad (G : SimpleGraph (Fin n)) (T : ℕ) (Y : Finset (Fin n)) :=
+  univ.filter fun z : Fin 3 → Fin n => (∀ i, z i ∈ Y) ∧ (common G z).card < T
+
+lemma missing (G : SimpleGraph (Fin n)) (P : Finset (Fin s) → Prop)
+    (h : (pattern P).Free G) (f : Fin s → Fin n) (inj : Function.Injective f) :
+    ∃ e, P e ∧ (univ.filter fun w => ∀ i ∈ e, G.Adj (f i) w).card < threshold P := by
+  by_contra! all
+  let U := univ.image f
+  let N (r : Roles P) := (univ.filter fun w => ∀ i ∈ r.1.val, G.Adj (f i) w) \ U
+  have hall : ∀ S : Finset (Roles P), S.card ≤ (S.biUnion N).card := by
+    intro S
+    by_cases a : S.Nonempty
+    · obtain ⟨v,m⟩ := a
+      apply le_trans (card_le_univ S)
+      apply le_trans _ (card_le_card (subset_biUnion_of_mem N m))
+      let W := univ.filter fun w => ∀ i ∈ v.1.val, G.Adj (f i) w
+      have bound : s + Fintype.card (Roles P) ≤ W.card := all v.1.val v.1.property
+      have u : U.card ≤ s := by simpa using (card_image_le (s:=univ) (f:=f))
+      have t := card_le_card (show W ⊆ W ∪ U from subset_union_left)
+      rw [←card_sdiff_add_card] at t
+      change _ ≤ (W \ U).card
       omega
-    have times := Nat.mul_le_mul_left k parts
-    nlinarith only [times,many,cut]
-  · intro f hf
-    obtain ⟨hU,hout⟩ := Finset.mem_sdiff.mp hf
-    obtain ⟨inj,low⟩ := good f hU
-    refine ⟨inj,fun e he => ⟨low e he,?_⟩⟩
-    exact le_of_not_gt (fun hh => hout (mem_biUnion.mpr ⟨e,mem_filter.mpr ⟨mem_univ _,he⟩,
-      mem_filter.mpr ⟨mem_univ _,hh⟩⟩))
+    · simp [not_nonempty_iff_eq_empty.mp a]
+  obtain ⟨g,j,p⟩ := (all_card_le_biUnion_card_iff_exists_injective N).mp hall
+  have dis (i : Fin s) (r : Roles P) : f i ≠ g r := fun eq =>
+    (mem_sdiff.mp (p r)).2 (mem_image.mpr ⟨i,mem_univ _,eq⟩)
+  apply h
+  refine ⟨⟨⟨Sum.elim f g,?_⟩,?_⟩⟩
+  · intro a b d
+    rcases (fromRel_adj _ _ _).mp d |>.2 with ⟨i,e,k,rfl,rfl,t⟩|⟨i,e,k,rfl,rfl,t⟩
+    · exact (mem_filter.mp (mem_sdiff.mp (p (e,k))).1).2 i t
+    · exact ((mem_filter.mp (mem_sdiff.mp (p (e,k))).1).2 i t).symm
+  · rintro (a|a) (b|b) eq
+    · exact congrArg Sum.inl (inj eq)
+    · exact False.elim (dis a b eq)
+    · exact False.elim (dis b a eq.symm)
+    · exact congrArg Sum.inr (j eq)
 
-lemma cap_moment (Λ : ℝ) (hΛ : 0<Λ) (n : ℕ) (G : SimpleGraph (Fin n))
-    (hd : ∀ v, (G.degree v:ℝ) ≤ Λ*(n:ℝ)^(2/3:ℝ)) :
-    (∑ v, (G.degree v)^3) ≤ ⌈Λ^3⌉₊*n^3 := by
-  have powN : ((n:ℝ)^(2/3:ℝ))^3=(n:ℝ)^2 := by
-    rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]
-    norm_num
-  have per (v) : (G.degree v:ℝ)^3 ≤ (⌈Λ^3⌉₊:ℝ)*(n:ℝ)^2 := by
-    have h := pow_le_pow_left₀ (Nat.cast_nonneg _) (hd v) 3
-    rw [mul_pow,powN] at h
-    exact h.trans (mul_le_mul_of_nonneg_right (Nat.le_ceil _) (sq_nonneg _))
-  have sum := sum_le_sum (fun v (_ : v ∈ (univ : Finset (Fin n))) => per v)
-  simp only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul] at sum
-  have total : (∑ v, (G.degree v:ℝ)^3) ≤ (⌈Λ^3⌉₊:ℝ)*(n:ℝ)^3 := by linarith only [sum]
-  exact_mod_cast total
+lemma bucket (G : SimpleGraph (Fin n)) (P : Finset (Fin s) → Prop)
+    (tr : ∀ e, P e → e.card = 3) (h : (pattern P).Free G)
+    (Y : Finset (Fin n)) (q : ℕ) (pos : 0 < q) (fit : s*q ≤ Y.card) :
+    q^3 ≤ 2^s * (bad G (threshold P) Y).card := by
+  have sz : Fintype.card (Fin s × Fin q) ≤ Fintype.card Y := by simpa using fit
+  let j := (Function.Embedding.nonempty_of_card_le sz).some
+  let f (z : Fin s → Fin q) (i : Fin s) := (j (i,z i)).val
+  have inj (z) : Function.Injective (f z) := by
+    intro i k eq
+    exact congrArg Prod.fst (j.injective (Subtype.ext eq))
+  let A (e : Finset (Fin s)) := univ.filter fun z : Fin s → Fin q =>
+    P e ∧ (univ.filter fun w => ∀ i ∈ e, G.Adj (f z i) w).card < threshold P
+  have cover : univ ⊆ univ.biUnion A := by
+    intro z _
+    obtain ⟨e,m,b⟩ := missing G P h (f z) (inj z)
+    exact mem_biUnion.mpr ⟨e,mem_univ _,mem_filter.mpr ⟨mem_univ _,m,b⟩⟩
+  have low : 3 ≤ s := by
+    obtain ⟨e,m,_⟩ := missing G P h (f (fun _ => ⟨0,pos⟩)) (inj _)
+    simpa [tr e m] using card_le_univ e
+  let B := bad G (threshold P) Y
+  have cap (e : Finset (Fin s)) (_ : e ∈ univ) : (A e).card ≤ B.card*q^(s-3) := by
+    by_cases m : P e
+    · let b : Fin 3 ≃ e := Fintype.equivOfCardEq (by simp [tr e m])
+      let F (z : Fin s → Fin q) := ((fun i : Fin 3 => f z (b i).val),
+        (fun i : ↥(univ \ e : Finset (Fin s)) => z i.val))
+      have im : Set.MapsTo F ↑(A e) ↑(B ×ˢ (univ : Finset (↥(univ \ e : Finset (Fin s)) → Fin q))) := by
+        intro z hz
+        refine mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _,fun i => (j _).property,?_⟩,mem_univ _⟩
+        apply lt_of_le_of_lt _ (mem_filter.mp hz).2.2
+        apply card_le_card
+        intro w hw
+        refine mem_filter.mpr ⟨mem_univ _,?_⟩
+        intro i mi
+        obtain ⟨k,eq⟩ := b.surjective ⟨i,mi⟩
+        have a := (mem_filter.mp hw).2 k
+        change G.Adj (f z (b k).val) w at a
+        rwa [eq] at a
+      have on : Set.InjOn F ↑(A e) := by
+        intro z _ t _ eq
+        funext i
+        by_cases ie : i ∈ e
+        · obtain ⟨k,p⟩ := b.surjective ⟨i,ie⟩
+          have d : f z (b k).val = f t (b k).val := congrFun (congrArg Prod.fst eq) k
+          rw [p] at d
+          exact congrArg Prod.snd (j.injective (Subtype.ext d))
+        exact congrFun (congrArg Prod.snd eq) ⟨i,mem_sdiff.mpr ⟨mem_univ _,ie⟩⟩
+      have l := card_le_card_of_injOn F im on
+      simpa [Fintype.card_fun,card_sdiff_of_subset (subset_univ e),tr e m] using l
+    · simp [A,m]
+  have g := (card_le_card cover).trans (card_biUnion_le.trans (sum_le_sum cap))
+  simp only [card_univ,Fintype.card_fun,Fintype.card_fin,sum_const,smul_eq_mul,
+    Fintype.card_finset] at g
+  apply le_of_mul_le_mul_right _ (pow_pos pos (s-3))
+  rw [←pow_add,Nat.add_sub_of_le low,mul_assoc]
+  exact g
 
-end E713TripleCount
 
-namespace E713Incidence
+lemma linear (G : SimpleGraph (Fin n)) (P : Finset (Fin s) → Prop)
+    (tr : ∀ e, P e → e.card = 3) (h : (pattern P).Free G)
+    (Y : Finset (Fin n)) (M : ℕ) (pos : 0 < M) :
+    M * Y.card ≤ (s+1)*M^2 + 2*(s+1)*2^s*(bad G (threshold P) Y).card := by
+  let q := Y.card / (s+1)
+  have a : (s+1)*q ≤ Y.card := Nat.mul_div_le _ _
+  have b : Y.card < (s+1)*(q+1) := by
+    rw [mul_add,mul_one]
+    have m := Nat.mod_lt Y.card (show 0 < s+1 by omega)
+    have g := Nat.mod_add_div Y.card (s+1)
+    unfold q
+    omega
+  by_cases l : q < M
+  · have d : Y.card ≤ (s+1)*M := b.le.trans (Nat.mul_le_mul_left _ l)
+    apply le_add_right
+    calc
+      M * Y.card ≤ M*((s+1)*M) := Nat.mul_le_mul_left _ d
+      _ = _ := by ring
+  · have z : 0 < q := by omega
+    have r := bucket G P tr h Y q z (by nlinarith)
+    apply le_add_left
+    calc
+      M * Y.card ≤ q*((s+1)*(2*q)) :=
+        Nat.mul_le_mul (by omega) (b.le.trans (Nat.mul_le_mul_left _ (by omega)))
+      _ = 2*(s+1)*q^2 := by ring
+      _ ≤ 2*(s+1)*q^3 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right z (by decide))
+      _ ≤ _ := by rw [mul_assoc (2*(s+1))]; exact Nat.mul_le_mul_left _ r
 
-private lemma swap_card {I J : Type} (A : Finset I) (B : Finset J) (p : I → J → Prop) :
-    ∑ i ∈ A, (B.filter (p i)).card = ∑ j ∈ B, (A.filter (fun i => p i j)).card := by
+noncomputable def samples (X : Finset (Fin n)) :=
+  Fintype.piFinset (fun _ : Fin 3 => X)
+
+lemma sample_card (X : Finset (Fin n)) : (samples X).card = X.card^3 := by
+  simp [samples,Fintype.card_piFinset]
+
+lemma sample_mass (G : SimpleGraph (Fin n)) (X : Finset (Fin n)) :
+    (∑ z ∈ samples X, (common G z).card) =
+    ∑ i, (X.filter (G.Adj i)).card ^ 3 := by
+  unfold common
   simp only [card_filter]
-  exact sum_comm
-
-set_option maxHeartbeats 1500000 in
-/-- Count rooted triples and triples with two different roots in either order. -/
-lemma double_triples {I V : Type} [Fintype I] (X : Finset V) (S : I → Finset V) (sub : ∀ i, S i ⊆ X) :
-    let E := X.powersetCard 3
-    let W := fun T : Finset V => univ.filter (fun i => T ⊆ S i)
-    let m := fun i j => if i=j then 0 else (S i ∩ S j).card
-    (∑ T ∈ E, (W T).card) = ∑ i, (S i).card.choose 3 ∧
-    (∑ T ∈ E, (W T).card^2) = (∑ i, ∑ j, (m i j).choose 3) + ∑ i, (S i).card.choose 3 := by
-  intro E W m
-  have restrict (B : Finset V) (ss : B ⊆ X) : E.filter (· ⊆ B) = B.powersetCard 3 := by
-    ext t
-    simp only [E,mem_filter,mem_powersetCard]
-    exact ⟨fun h => ⟨h.2,h.1.2⟩,fun h => ⟨⟨h.1.trans ss,h.2⟩,h.1⟩⟩
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro i _
+  rw [←card_filter,←card_filter,←sample_card]
+  congr 1
+  ext z
+  simp only [samples,mem_filter,Fintype.mem_piFinset]
   constructor
-  · calc _ = ∑ i, (E.filter (· ⊆ S i)).card := by
-           convert! swap_card E (univ : Finset I) (fun (t : Finset V) i => t ⊆ S i) using 1 <;> congr!
-         _ = _ := sum_congr rfl (fun i _ => by rw [restrict _ (sub i),card_powersetCard])
-  · have prod (T : Finset V) : ((W T) ×ˢ (W T)) = univ.filter (fun ij : I × I => T ⊆ S ij.1 ∩ S ij.2) := by
-      ext p
-      simp only [W,mem_product,mem_univ,mem_filter,true_and,subset_inter_iff]
-    have diag (i) : ∑ j, ((S i ∩ S j).card).choose 3 = (∑ j, (m i j).choose 3)+(S i).card.choose 3 := by
-      have term (j) : ((S i ∩ S j).card).choose 3 = (m i j).choose 3 + if i=j then (S i).card.choose 3 else 0 := by
-        by_cases h : i=j
-        · subst j; simp [m]
-        · simp [m,h]
-      simp_rw [term,sum_add_distrib]
-      simp
-    calc _ = ∑ T ∈ E, (univ.filter (fun ij : I × I => T ⊆ S ij.1 ∩ S ij.2)).card := by
-           apply sum_congr rfl
-           intro T _
-           rw [← prod,card_product,sq]
-         _ = ∑ ij : I × I, (E.filter (· ⊆ S ij.1 ∩ S ij.2)).card := by
-           convert! swap_card E (univ : Finset (I × I)) (fun (t : Finset V) ij => t ⊆ S ij.1 ∩ S ij.2) using 1 <;> congr!
-         _ = ∑ i, ∑ j, ((S i ∩ S j).card).choose 3 := by
-           rw [Fintype.sum_prod_type]
-           apply sum_congr rfl
-           intro i _
-           apply sum_congr rfl
-           intro j _
-           rw [restrict _ (inter_subset_left.trans (sub i)),card_powersetCard]
-         _ = _ := by simp_rw [diag,sum_add_distrib]
+  · exact fun h j => ⟨h.1 j,(h.2 j).symm⟩
+  · exact fun h => ⟨fun j => (h j).1,fun j => (h j).2.symm⟩
 
-/-- The first moment of row degrees and of off-diagonal common-row counts. -/
-lemma row_sums {n : ℕ} (G : SimpleGraph (Fin n)) (X : Finset (Fin n)) :
-    let S := fun i => X ∩ G.neighborFinset i
-    let m := fun i j => if i=j then 0 else (S i ∩ S j).card
-    (∑ i, (S i).card) = ∑ x ∈ X, G.degree x ∧
-    ∀ i, (∑ j, m i j) + (S i).card = ∑ x ∈ S i, G.degree x := by
-  intro S m
-  have count (A : Finset (Fin n)) : (∑ j, (A ∩ G.neighborFinset j).card) = ∑ x ∈ A, G.degree x := by
-    have eq (j) : A ∩ G.neighborFinset j = A.filter (fun v => G.Adj v j) := by
-      ext v
-      simp only [mem_inter,mem_neighborFinset,mem_filter,G.adj_comm]
-    simp_rw [eq]
-    rw [swap_card]
-    apply sum_congr rfl
-    intro x _
-    have eq' : univ.filter (fun i => G.Adj x i) = G.neighborFinset x := by ext i; simp
-    rw [eq',card_neighborFinset_eq_degree]
-  refine ⟨count X,?_⟩
-  intro i
-  rw [← count]
-  have term (j) : (S i ∩ G.neighborFinset j).card = m i j+ if i=j then (S i).card else 0 := by
-    by_cases h : i=j
-    · subst j; simp [m,S,inter_assoc]
-    · have eq : S i ∩ S j = S i ∩ G.neighborFinset j := by
-        dsimp only [S]; ext v; simp [and_assoc,and_left_comm]
-      simp [m,h,eq]
-  simp_rw [term,sum_add_distrib]
+lemma count_bad (G : SimpleGraph (Fin n)) (X : Finset (Fin n)) (T : ℕ) :
+    (∑ z ∈ samples X, (bad G T (common G z)).card) ≤ n^3*T^3 := by
+  unfold bad
+  simp only [card_filter]
+  rw [sum_comm]
+  have f : n^3 * T^3 = ∑ _ : Fin 3 → Fin n, T^3 := by simp
+  rw [f]
+  apply sum_le_sum
+  intro b _
+  rw [←card_filter]
+  by_cases t : (common G b).card < T
+  · apply le_trans _ (Nat.pow_le_pow_left t.le 3)
+    rw [←sample_card]
+    apply card_le_card
+    intro z m
+    apply Fintype.mem_piFinset.mpr
+    intro j
+    refine mem_filter.mpr ⟨mem_univ _,fun i => ?_⟩
+    exact ((mem_filter.mp ((mem_filter.mp m).2.1 i)).2 j).symm
+  · simp [t]
+
+lemma moments (G : SimpleGraph (Fin n)) (P : Finset (Fin s) → Prop)
+    (tr : ∀ e, P e → e.card = 3) (h : (pattern P).Free G)
+    (X : Finset (Fin n)) (M : ℕ) (pos : 0 < M) :
+    M * (∑ i, (X.filter (G.Adj i)).card ^ 3) ≤
+      X.card^3*((s+1)*M^2) + 2*(s+1)*2^s*(n^3*(threshold P)^3) := by
+  have t := sum_le_sum (s:=samples X) (fun z _ => linear G P tr h (common G z) M pos)
+  rw [←mul_sum,sample_mass,sum_add_distrib,sum_const,smul_eq_mul,sample_card,←mul_sum] at t
+  exact t.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (count_bad G X (threshold P))) _)
+
+end Truncate
+
+
+namespace Truncate
+
+variable {n s : ℕ}
+
+lemma cube_sum (d : Fin n → ℕ) :
+    (∑ i, d i)^3 ≤ n^2 * ∑ i, (d i)^3 := by
+  have h := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg univ (f:=fun i => (d i : ℝ))
+    (show (1 : ℝ) ≤ 3 by norm_num) (fun i _ => by positivity)
+  rw [card_univ,Fintype.card_fin,show (3:ℝ) - 1 = 2 by norm_num] at h
+  norm_num [Real.rpow_ofNat] at h
+  exact_mod_cast h
+
+lemma compare (e m v a b k L η : ℝ) (_e0 : 0 ≤ e) (m0 : 0 ≤ m) (v0 : 0 ≤ v)
+    (a0 : 0 ≤ a) (k0 : 0 < k) (η0 : 0 < η) (defL : L = 2*a*k+1)
+    (small : 16*b ≤ k*η^3)
+    (lower : m * (L * v^(2/3:ℝ)) ≤ e)
+    (upper : k * e^3 ≤ a*k^2*m^3*v^2 + b*v^5) :
+    2*e ≤ η*v^(5/3:ℝ) := by
+  have two : (v^(2/3:ℝ))^3 = v^2 := by
+    rw [← Real.rpow_mul_natCast v0]
+    norm_num
+  have five : (v^(5/3:ℝ))^3 = v^5 := by
+    rw [← Real.rpow_mul_natCast v0]
+    norm_num
+  have l0 : 0 < L := by rw [defL]; positivity
+  have lp : 2*a*k ≤ L^3 := by
+    have t : 1 ≤ L := by nlinarith
+    exact le_trans (by nlinarith : 2*a*k ≤ L) (le_self_pow₀ t (by decide : 3 ≠ 0))
+  have left : 2 * (a*k^2*m^3*v^2) ≤ k*e^3 := by
+    calc
+      _ = k * (m^3 * (2*a*k * v^2)) := by ring
+      _ ≤ k * (m^3 * (L^3 * v^2)) := by gcongr
+      _ = k * (m * (L * v^(2/3:ℝ)))^3 := by rw [mul_pow,mul_pow,two]
+      _ ≤ _ := by gcongr
+  by_contra! bad
+  have right : 16*(b*v^5) < 8*(k*e^3) := by
+    calc
+      _ = (16*b)*v^5 := by ring
+      _ ≤ k*η^3*v^5 := by gcongr
+      _ = k*(η*v^(5/3:ℝ))^3 := by rw [mul_pow,five]; ring
+      _ < k*(2*e)^3 := by gcongr
+      _ = _ := by ring
+  linarith only [left,right,upper]
+
+lemma swap (G : SimpleGraph (Fin n)) (X : Finset (Fin n)) :
+    (∑ i, (X.filter (G.Adj i)).card) = ∑ i ∈ X, G.degree i := by
+  simp only [card_filter]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro i _
+  simp_rw [show ∀ j, G.Adj j i ↔ G.Adj i j from fun j => G.adj_comm j i]
+  rw [←card_filter,←G.card_neighborFinset_eq_degree]
+  congr 1
+  ext j
   simp
 
-end E713Incidence
+lemma delete (G : SimpleGraph (Fin n)) (X : Finset (Fin n)) :
+    ∃ H : SimpleGraph (Fin n), H ≤ G ∧ (∀ i ∈ X, H.degree i = 0) ∧
+      (∀ i, H.degree i ≤ G.degree i) ∧
+      2*G.edgeFinset.card ≤ 2*H.edgeFinset.card + 2*(∑ i ∈ X, G.degree i) := by
+  obtain ⟨H,adj⟩ : ∃ H : SimpleGraph (Fin n), ∀ i j,
+      H.Adj i j ↔ G.Adj i j ∧ i ∉ X ∧ j ∉ X := by
+    refine ⟨SimpleGraph.fromRel (fun i j => G.Adj i j ∧ i ∉ X ∧ j ∉ X),?_⟩
+    intro i j
+    rw [fromRel_adj]
+    exact ⟨fun e => e.2.elim id (fun a => ⟨a.1.symm,a.2.2,a.2.1⟩),
+      fun a => ⟨a.1.ne,.inl a⟩⟩
+  have le : H ≤ G := fun i j e => ((adj i j).mp e).1
+  refine ⟨H,le,?_,?_,?_⟩
+  · intro i m
+    rw [←H.card_neighborFinset_eq_degree,card_eq_zero]
+    ext j
+    simp [adj,m]
+  · intro i
+    rw [←H.card_neighborFinset_eq_degree,←G.card_neighborFinset_eq_degree]
+    exact card_le_card fun j a => (G.mem_neighborFinset _ _).mpr
+      (le ((H.mem_neighborFinset _ _).mp a))
+  · have bound (i : Fin n) (_ : i ∈ univ) : G.degree i ≤
+        H.degree i + (X.filter (G.Adj i)).card + (if i ∈ X then G.degree i else 0) := by
+      by_cases m : i ∈ X
+      · simp [m]
+      simp only [if_neg m,add_zero]
+      rw [←G.card_neighborFinset_eq_degree,←H.card_neighborFinset_eq_degree]
+      apply le_trans _ (card_union_le _ _)
+      apply card_le_card
+      intro j b
+      have e := (G.mem_neighborFinset _ _).mp b
+      by_cases q : j ∈ X
+      · exact mem_union_right _ (mem_filter.mpr ⟨q,e⟩)
+      exact mem_union_left _ ((H.mem_neighborFinset _ _).mpr ((adj _ _).mpr ⟨e,m,q⟩))
+    have a := sum_le_sum bound
+    rw [sum_add_distrib,sum_add_distrib,swap,←sum_filter,filter_mem_eq_inter,univ_inter,
+      G.sum_degrees_eq_twice_card_edges,H.sum_degrees_eq_twice_card_edges] at a
+    omega
 
-namespace E713Incidence
+end Truncate
 
-private lemma choose_three (d : ℕ) :
-    6*(d.choose 3 : ℝ) = (d:ℝ)*((d:ℝ)-1)*((d:ℝ)-2) := by
-  by_cases hd : 2 ≤ d
-  · have h := Nat.descFactorial_eq_factorial_mul_choose d 3
-    change (d-2)*((d-1)*(d*1)) = 6*d.choose 3 at h
-    have hr : ((d:ℝ)-2)*(((d:ℝ)-1)*((d:ℝ)*1))=6*(d.choose 3:ℝ) := by
-      have hc := congrArg (fun t : ℕ => (t:ℝ)) h
-      simpa only [Nat.cast_mul,Nat.cast_sub hd,Nat.cast_sub (by omega : 1 ≤ d),Nat.cast_ofNat,Nat.cast_one] using hc
-    linarith only [hr]
-  · interval_cases d <;> norm_num [Nat.choose]
 
-lemma choose_le_cube (d : ℕ) : 6*(d.choose 3:ℝ) ≤ (d:ℝ)^3 := by
-  rw [choose_three]
-  by_cases hd : d=0
-  · simp [hd]
-  · have h : (1:ℝ) ≤ d := by exact_mod_cast (by omega : 1 ≤ d)
-    nlinarith only [mul_nonneg (Nat.cast_nonneg (α := ℝ) d) (sub_nonneg.mpr h),h]
+open Truncate
 
-lemma cube_lower (θ : ℝ) (ht : 0<θ) : ∃ B : ℝ, 0<B ∧
-    ∀ d : ℕ, (1-θ)*(d:ℝ)^3-B ≤ 6*(d.choose 3:ℝ) := by
-  let B := (3/θ)^3+1
-  have hB : 0<B := by dsimp [B]; positivity
-  refine ⟨B,hB,?_⟩
-  intro d
-  by_cases h : 3/θ ≤ d
-  · have h' := (div_le_iff₀ ht).mp h
-    rw [choose_three]
-    nlinarith only [mul_le_mul_of_nonneg_right h' (sq_nonneg (d:ℝ)),hB,Nat.cast_nonneg (α := ℝ) d]
-  · have upper := pow_le_pow_left₀ (Nat.cast_nonneg (α := ℝ) d) (le_of_not_ge h) 3
-    have pos : 0 ≤ θ*(d:ℝ)^3 := by positivity
-    dsimp only [B]
-    linarith only [upper,pos,Nat.cast_nonneg (α := ℝ) (d.choose 3)]
+lemma degreeCut : ∀ (s : ℕ) (P : Finset (Fin s) → Prop), (∀ e, P e → e.card=3) →
+    ∀ η : ℝ, 0<η → ∃ Λ : ℝ, 0<Λ ∧ ∀ (n : ℕ) (G : SimpleGraph (Fin n)),
+    (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // P e} × Fin 3)) =>
+      ∃ i e k, a = Sum.inl i ∧ b = Sum.inr (e,k) ∧ i ∈ e.val)).Free G →
+    ∃ H : SimpleGraph (Fin n), H ≤ G ∧ (∀ v, (H.degree v : ℝ) ≤ Λ*(n : ℝ)^(2/3 : ℝ)) ∧
+      2*(G.edgeFinset.card : ℝ) ≤ 2*(H.edgeFinset.card : ℝ) + η*(n : ℝ)^(5/3 : ℝ) := by
+  intro s P tr η η0
+  let A := s+1
+  let B := 2*A*2^s*(threshold P)^3
+  obtain ⟨M,m⟩ := exists_nat_gt (16*(B:ℝ)/η^3)
+  have mp : 0 < M := by
+    have pos : (0:ℝ) < M := lt_of_le_of_lt (by positivity) m
+    exact_mod_cast pos
+  let L : ℝ := 2*A*(M:ℝ)+1
+  refine ⟨L,by unfold L; positivity,?_⟩
+  intro n G h
+  let X := univ.filter fun i => L*(n:ℝ)^(2/3:ℝ) < G.degree i
+  obtain ⟨H,sub,zero,deg,cut⟩ := Truncate.delete G X
+  refine ⟨H,sub,?_,?_⟩
+  · intro i
+    by_cases a : i ∈ X
+    · rw [zero i a,Nat.cast_zero]
+      unfold L
+      positivity
+    exact le_trans (Nat.cast_le.mpr (deg i))
+      (le_of_not_gt fun b => a (mem_filter.mpr ⟨mem_univ _,b⟩))
+  let e := ∑ i ∈ X, G.degree i
+  have lower : (X.card:ℝ) * (L*(n:ℝ)^(2/3:ℝ)) ≤ e := by
+    have t := sum_le_sum (s:=X) (fun i mi => ((mem_filter.mp mi).2).le)
+    simpa [e] using t
+  have upper : M * e^3 ≤ A*M^2*X.card^3*n^2 + B*n^5 := by
+    have d := cube_sum (fun i => (X.filter (G.Adj i)).card)
+    rw [swap G X] at d
+    calc
+      _ ≤ M * (n^2 * ∑ i, (X.filter (G.Adj i)).card^3) := Nat.mul_le_mul_left _ d
+      _ = n^2 * (M * ∑ i, (X.filter (G.Adj i)).card^3) := by ring
+      _ ≤ _ := (Nat.mul_le_mul_left (n^2) (moments G P tr h X M mp)).trans (by unfold B A; exact le_of_eq (by ring))
+  have answer := compare (e:ℝ) X.card n A B M L η (by positivity) (by positivity)
+    (by positivity) (by positivity) (by positivity) η0 rfl
+    (le_of_lt ((div_lt_iff₀ (by positivity)).mp m)) lower (by exact_mod_cast upper)
+  have old : 2*(G.edgeFinset.card:ℝ) ≤ 2*(H.edgeFinset.card:ℝ) + 2*(e:ℝ) := by
+    unfold e
+    exact_mod_cast cut
+  exact old.trans (add_le_add_right answer _)
 
-/-- Hölder at exponent three, with the common n^(2/3) degree scale cancelled. -/
-lemma cubic_rows {n : ℕ} (hn : 0<n) (z : ℝ) (hz : 0<z) (h3 : z^3=n)
-    (b D : ℝ) (hb : 0≤b) (hD : 0≤D) (f : Fin n → ℕ)
-    (mass : b*z^2*D ≤ ∑ j, (f j:ℝ)) : b^3*D^3 ≤ ∑ j, (f j:ℝ)^3 := by
-  have ho : (∑ j, (f j:ℝ))^3 ≤ (n:ℝ)^2*∑ j, (f j:ℝ)^3 := by
-    have h := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg (f := fun j => (f j:ℝ)) univ
-      (by norm_num : (1:ℝ) ≤ 3) (fun j _ => Nat.cast_nonneg _)
-    norm_num at h
-    exact h
-  have hpow := (pow_le_pow_left₀ (mul_nonneg (mul_nonneg hb (sq_nonneg _)) hD) mass 3).trans ho
-  apply le_of_mul_le_mul_left (a := (n:ℝ)^2) _ (by positivity)
-  calc (n:ℝ)^2*(b^3*D^3) = (b*z^2*D)^3 := by rw [← h3]; ring
-       _ ≤ _ := hpow
 
-end E713Incidence
+open SimpleGraph Finset Filter
+open scoped Classical
 
-namespace E713Incidence
+namespace TriGrid
 
-set_option maxHeartbeats 1500000 in
-/-- The off-diagonal second factorial moment of common-neighbor counts has
-a positive excess on any set of sufficiently high-degree vertices. Its error
-is quadratic in the host order and is independent of the size of the set. -/
-lemma weighted_excess (a : ℝ) (ha : 1<a) :
-    ∃ d B : ℝ, 0<d ∧ 0≤B ∧ ∀ᶠ n : ℕ in atTop, ∀ (G : SimpleGraph (Fin n)) (X : Finset (Fin n)),
-      (∀ x ∈ X, a*(n:ℝ)^(2/3:ℝ) ≤ (G.degree x:ℝ)) →
-      let c := fun T : Finset (Fin n) => ((univ.filter (fun w => ∀ u ∈ T, G.Adj u w)).card : ℝ)
-      d*(X.card.choose 3:ℝ) ≤ (∑ T ∈ X.powersetCard 3, c T*(c T-2)) + B*(n:ℝ)^2 := by
-  let b := (1+a)/2
-  have b1 : 1<b := by dsimp only [b]; linarith
-  have ba : b<a := by dsimp only [b]; linarith
-  have bp : 0<b := zero_lt_one.trans b1
-  have b3 : 1<b^3 := one_lt_pow₀ b1 (by decide)
-  let d := (b^3-1)/2
-  have hd : 0<d := by dsimp [d]; linarith
-  let θ := d/b^3
-  have ht : 0<θ := div_pos hd (pow_pos bp 3)
-  have coeff : (1-θ)*b^3=1+d := by
-    dsimp only [θ,d]
-    field_simp
+variable {A B C : Type} [Fintype A] [Fintype B] [Fintype C]
+
+noncomputable def hits (R : A → B → C → Prop) :=
+  ∑ a, ∑ b, ∑ c, if R a b c then 1 else 0
+
+lemma rotate (R : A → B → C → Prop) :
+    hits R = hits (fun b c a => R a b c) := by
+  unfold hits
+  rw [sum_comm]
+  exact sum_congr rfl fun _ _ => sum_comm
+
+def rise (s j : ℕ) := (2*j)^s * (2*j)
+
+lemma expand (s j : ℕ) (jp : 0 < j) (R : A → B → C → Prop)
+    (h : Fintype.card A * Fintype.card B * Fintype.card C ≤ j * hits R) :
+    Fintype.card (Fin s → A) * Fintype.card B * Fintype.card C ≤
+      rise s j * hits (fun (f : Fin s → A) b c => ∀ i : Fin s, R (f i) b c) := by
+  let m := Fintype.card A
+  let N (p : B × C) := univ.filter fun a => R a p.1 p.2
+  let S := univ.filter fun p => m ≤ 2*j*(N p).card
+  have e : hits R = ∑ p, (N p).card := by
+    rw [rotate]
+    simp only [N,hits,card_filter,Fintype.sum_prod_type]
+  have g : hits (fun (f : Fin s → A) b c => ∀ i, R (f i) b c) =
+      ∑ p, (N p).card^s := by
+    rw [rotate]
+    unfold hits
+    rw [Fintype.sum_prod_type]
+    apply sum_congr rfl
+    intro b _
+    apply sum_congr rfl
+    intro c _
+    dsimp only
+    have eq : univ.filter (fun f : Fin s → A => ∀ i, R (f i) b c) =
+        Fintype.piFinset (fun _ : Fin s => N (b,c)) := by ext; simp [N]
+    trans (univ.filter (fun f : Fin s → A => ∀ i, R (f i) b c)).card
+    · rw [card_filter]; apply sum_congr rfl; intro t _; split_ifs <;> rfl
+    rw [eq,Fintype.card_piFinset]
+    simp
+  rw [g,Fintype.card_fun,Fintype.card_fin]
+  have bound (p) (_ : p ∈ univ) :
+      2*j*(N p).card ≤ m + (if p ∈ S then 2*j*m else 0) := by
+    by_cases t : p ∈ S
+    · rw [if_pos t]
+      exact le_add_left (Nat.mul_le_mul_left _ (card_le_univ _))
+    · rw [if_neg t,add_zero]
+      exact le_of_not_ge fun r => t (mem_filter.mpr ⟨mem_univ _,r⟩)
+  have b := sum_le_sum bound
+  rw [←mul_sum,←e,sum_add_distrib,sum_const,smul_eq_mul,card_univ,Fintype.card_prod,
+    ←sum_filter,filter_mem_eq_inter,univ_inter,sum_const,smul_eq_mul] at b
+  have cnt : Fintype.card B * Fintype.card C ≤ 2*j*S.card := by
+    by_cases a : m = 0
+    · have z : S = univ := by ext; simp [S,a]
+      rw [z,card_univ,Fintype.card_prod]
+      exact Nat.le_mul_of_pos_left _ (by omega)
+    apply le_of_mul_le_mul_left _ (Nat.pos_of_ne_zero a)
+    change m * _ * _ ≤ _ at h
+    nlinarith only [h,b]
+  have lower : S.card*m^s ≤ (2*j)^s * ∑ p, (N p).card^s := by
+    have sum := sum_le_sum (s:=S) (fun p u => Nat.pow_le_pow_left (mem_filter.mp u).2 s)
+    simp only [sum_const,smul_eq_mul,mul_pow,←mul_sum] at sum
+    rw [←mul_pow] at sum
+    exact sum.trans (Nat.mul_le_mul_left _ (sum_le_sum_of_subset (subset_univ _)))
+  calc
+    _ = (Fintype.card B * Fintype.card C) * m^s := by unfold m; ring
+    _ ≤ 2*j*S.card*m^s := Nat.mul_le_mul_right _ cnt
+    _ = 2*j*(S.card*m^s) := by ring
+    _ ≤ _ := (Nat.mul_le_mul_left _ lower).trans (le_of_eq (by unfold rise; ring))
+
+
+def cost (s j : ℕ) := rise s (rise s (rise s j))
+
+variable {s : ℕ}
+
+abbrev Grid (s : ℕ) (A : Type) := (Fin s → A) × (Fin s → A) × (Fin s → A)
+
+noncomputable def boxes (s : ℕ) (R : A → A → A → Prop) :=
+  univ.filter (fun p : Grid s A => ∀ i j k, R (p.1 i) (p.2.1 j) (p.2.2 k))
+
+lemma boxes_many (s j : ℕ) (jp : 0 < j) (R : A → A → A → Prop)
+    (h : Fintype.card A ^ 3 ≤ j * hits R) :
+    (Fintype.card A ^ s)^3 ≤ cost s j * (boxes s R).card := by
+  have r := expand s j jp R (by simpa only [pow_succ,pow_zero,one_mul] using h)
+  rw [rotate] at r
+  rw [mul_assoc,mul_comm (Fintype.card (Fin s → A))] at r
+  have t := expand s _ (by unfold rise; positivity) _ r
+  rw [rotate] at t
+  rw [mul_assoc,mul_comm (Fintype.card (Fin s → A))] at t
+  have a := expand s _ (by unfold rise; positivity) _ t
+  rw [rotate] at a
+  have eq : (boxes s R).card =
+      hits (fun (x y z : Fin s → A) => ∀ k j i, R (x i) (y j) (z k)) := by
+    simp only [boxes,card_filter,Fintype.sum_prod_type,hits]
+    apply sum_congr rfl; intro x _
+    apply sum_congr rfl; intro y _
+    apply sum_congr rfl; intro z _
+    simp only [show (∀ i j k, R (x i) (y j) (z k)) ↔
+      (∀ k j i, R (x i) (y j) (z k)) from
+        ⟨fun b k j i => b i j k,fun b i j k => b k j i⟩]
+    split_ifs <;> rfl
+  rw [eq]
+  simpa only [Fintype.card_fun,Fintype.card_fin,pow_succ,pow_zero,one_mul,cost] using a
+
+def fst (b : Fin s → Fin 3) (p : Grid s A) (i : Fin s) :=
+  if b i = 0 then p.1 i else if b i = 1 then p.2.1 i else p.2.2 i
+
+def snd (b : Fin s → Fin 3) (p : Grid s A) (i : Fin s) :=
+  if b i = 0 then p.2.1 i else p.1 i
+
+def thd (b : Fin s → Fin 3) (p : Grid s A) (i : Fin s) :=
+  if b i = 0 ∨ b i = 1 then p.2.2 i else p.2.1 i
+
+noncomputable def chosen (b : Fin s → Fin 3) (R : A → A → A → Prop) :=
+  univ.filter fun f : Fin s → A => ∀ i j k, b i = 0 → b j = 1 → b k = 2 → R (f i) (f j) (f k)
+
+lemma projected (b : Fin s → Fin 3) (j : ℕ) (jp : 0 < j) (R : A → A → A → Prop)
+    (ap : 0 < Fintype.card A) (h : Fintype.card A ^ 3 ≤ j * hits R) :
+    Fintype.card A ^ s ≤ cost s j * (chosen b R).card := by
+  let f (p : Grid s A) := (fst b p,snd b p,thd b p)
+  have inj : Function.Injective f := by
+    rintro ⟨x,y,z⟩ ⟨u,v,w⟩ e
+    have t (i : Fin s) : x i = u i ∧ y i = v i ∧ z i = w i := by
+      have a := congrFun (congrArg Prod.fst e) i
+      have d := congrFun (congrArg (fun p => p.2.1) e) i
+      have g := congrFun (congrArg (fun p => p.2.2) e) i
+      simp only [f,fst,snd,thd] at a d g
+      grind
+    exact Prod.ext (funext fun i => (t i).1)
+      (Prod.ext (funext fun i => (t i).2.1) (funext fun i => (t i).2.2))
+  have sub : Set.MapsTo f ↑(boxes s R) ↑((chosen b R) ×ˢ
+      (univ : Finset ((Fin s → A) × (Fin s → A)))) := by
+    intro x m
+    refine mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _,?_⟩,mem_univ _⟩
+    intro i l k hi hl hk
+    simpa [f,fst,hi,hl,hk] using (mem_filter.mp m).2 i l k
+  have r := (boxes_many s j jp R h).trans (Nat.mul_le_mul_left _ (card_le_card_of_injOn f sub inj.injOn))
+  rw [card_product,card_univ,Fintype.card_prod,Fintype.card_fun,Fintype.card_fin] at r
+  apply le_of_mul_le_mul_right _ (pow_pos (pow_pos ap s) 2)
+  rwa [←pow_succ',mul_assoc,pow_two (Fintype.card A ^ s)]
+
+end TriGrid
+
+namespace TriGrid
+
+variable {s : ℕ} {A : Type} [Fintype A]
+
+lemma duplicates (U : Finset (Fin s → A)) (bad : ∀ f ∈ U, ¬Function.Injective f) :
+    U.card ≤ s^2 * Fintype.card A^(s-1) := by
+  let F (p : Fin s × Fin s) := U.filter fun f => p.1 ≠ p.2 ∧ f p.1 = f p.2
+  rw [show s^2 = Fintype.card (Fin s × Fin s) by simp [pow_two]]
+  apply TripleChoice.bound U F
+  · intro f m
+    have a := bad f m
+    unfold Function.Injective at a
+    push Not at a
+    obtain ⟨i,l,e,n⟩ := a
+    exact ⟨(i,l),mem_filter.mpr ⟨m,n,e⟩⟩
+  rintro ⟨i,l⟩
+  let I := {x : Fin s // x ≠ i}
+  have t : Fintype.card (I → A) = Fintype.card A^(s-1) := by
+    rw [Fintype.card_fun]
+    simp [I]
+  rw [t.symm,←card_univ]
+  refine card_le_card_of_injOn (fun (f : Fin s → A) (x : I) => f x.val)
+    (fun _ _ => mem_univ _) ?_
+  intro f a g d e
+  obtain ⟨_,ne,eq⟩ := mem_filter.mp a
+  funext x
+  by_cases u : x = i
+  · subst x
+    exact eq.trans ((congrFun e ⟨l,Ne.symm ne⟩).trans (mem_filter.mp d).2.2.symm)
+  exact congrFun e ⟨x,u⟩
+
+noncomputable def embeddings (b : Fin s → Fin 3) (R : A → A → A → Prop) :=
+  (chosen b R).filter Function.Injective
+
+lemma mem_embeddings {b : Fin s → Fin 3} {R : A → A → A → Prop} {f : Fin s → A}
+    (a : f ∈ embeddings b R) : f ∈ chosen b R ∧ Function.Injective f := mem_filter.mp a
+
+lemma sparse (b : Fin s → Fin 3) (j : ℕ) (jp : 0 < j) (R : A → A → A → Prop)
+    (sp : 0 < s) (M : ℕ)
+    (little : (embeddings b R).card ≤ M * Fintype.card A^(s-1))
+    (large : cost s j * (s^2+M) < Fintype.card A) :
+    j * hits R ≤ Fintype.card A ^ 3 := by
+  by_contra! fail
+  have p : 0 < Fintype.card A := Nat.zero_lt_of_lt large
+  have u := projected b j jp R p fail.le
+  have e := duplicates ((chosen b R).filter fun f => ¬ Function.Injective f)
+    (fun _ a => (mem_filter.mp a).2)
+  have v : (chosen b R).card ≤ (s^2+M) * Fintype.card A^(s-1) := by
+    rw [add_mul,← card_filter_add_card_filter_not (s:=chosen b R) Function.Injective,add_comm]
+    exact Nat.add_le_add e little
+  have x := u.trans (Nat.mul_le_mul_left _ v)
+  rw [←mul_assoc] at x
+  have l := lt_of_le_of_lt x (Nat.mul_lt_mul_of_pos_right large (pow_pos p (s-1)))
+  rw [←pow_succ',Nat.sub_add_cancel sp] at l
+  exact lt_irrefl _ l
+
+end TriGrid
+
+
+namespace Sharp
+open TriGrid Truncate
+
+variable {s n : ℕ}
+
+def rainbow (b : Fin s → Fin 3) (e : Finset (Fin s)) :=
+  e.card = 3 ∧ ∃ i j k, b i = 0 ∧ b j = 1 ∧ b k = 2 ∧ e = {i,j,k}
+
+noncomputable def region (G : SimpleGraph (Fin n)) (p : ℕ → Prop) (Y : Finset (Fin n)) :=
+  (samples Y).filter fun z => p (common G z).card
+
+lemma region_bound (b : Fin s → Fin 3) (sp : 0 < s) (G : SimpleGraph (Fin n))
+    (p : ℕ → Prop) (Y : Finset (Fin n)) (j : ℕ) (jp : 0 < j) (M : ℕ)
+    (large : cost s j * (s^2+M) < Y.card)
+    (few : ∀ U : Finset (Fin s → Fin n), (∀ f ∈ U, Function.Injective f ∧
+      ∀ e, rainbow b e → p (W G f e).card) → U.card ≤ M * Y.card^(s-1)) :
+    j * (region G p Y).card ≤ Y.card^3 := by
+  let R (x y z : Y) := p (common G ![x.val,y.val,z.val]).card
+  have cY : Fintype.card Y = Y.card := Fintype.card_coe _
+  have small : (embeddings b R).card ≤ M * Fintype.card Y^(s-1) := by
+    let π (f : Fin s → Y) (i) := (f i).val
+    have inj : Function.Injective π := by
+      intro f g h
+      exact funext fun i => Subtype.ext (congrFun h i)
+    rw [cY,←card_image_of_injective (embeddings b R) inj]
+    apply few
+    intro g a
+    obtain ⟨f,m,rfl⟩ := mem_image.mp a
+    obtain ⟨c,t⟩ := mem_embeddings m
+    refine ⟨Subtype.val_injective.comp t,?_⟩
+    rintro _ ⟨_,i,l,k,hi,hl,hk,rfl⟩
+    have e : W G (π f) {i,l,k} = common G ![(f i).val,(f l).val,(f k).val] := by
+      ext w
+      simp [W,common,π,Fin.forall_fin_succ]
+    rw [e]
+    exact (mem_filter.mp c).2 i l k hi hl hk
+  have up := sparse b j jp R sp M small (by rw [cY]; exact large)
+  rw [cY] at up
+  apply le_trans _ up
+  apply Nat.mul_le_mul_left
+  let Z := univ.filter fun t : Y × Y × Y => R t.1 t.2.1 t.2.2
+  have eq : Z.card = hits R := by simp only [Z,hits,card_filter,Fintype.sum_prod_type]
+  rw [←eq]
+  obtain ⟨a,ma⟩ := card_pos.mp (Nat.zero_lt_of_lt large)
+  let ι (x : Fin n) : Y := if h : x ∈ Y then ⟨x,h⟩ else ⟨a,ma⟩
+  let φ (z : Fin 3 → Fin n) := (ι (z 0),ι (z 1),ι (z 2))
+  let ψ (t : Y × Y × Y) := ![t.1.val,t.2.1.val,t.2.2.val]
+  have inv (z) (m : z ∈ region G p Y) : ψ (φ z) = z := by
+    have w : ∀ i, z i ∈ Y := Fintype.mem_piFinset.mp (mem_filter.mp m).1
+    funext i
+    fin_cases i <;> simp [ψ,φ,ι,w]
+  apply card_le_card_of_injOn φ
+  · intro z m
+    refine mem_filter.mpr ⟨mem_univ _,?_⟩
+    change p (common G (ψ (φ z))).card
+    rw [inv z m]
+    exact (mem_filter.mp m).2
+  · intro z m t u h
+    exact (inv z m).symm.trans ((congrArg ψ h).trans (inv t u))
+
+
+def heavy (T w : ℕ) := T ≤ w
+def middle (T w : ℕ) := 3 ≤ w ∧ w < T
+
+def K (s j : ℕ) := j * (cost s j * s^2)^3
+def L (s j T : ℕ) := cost s j * (s^2 + 2^s*s*T)
+
+lemma high (b : Fin s → Fin 3) (sp : 0 < s) (G : SimpleGraph (Fin n))
+    (h : (pattern (rainbow b)).Free G) (j : ℕ) (jp : 0 < j) (Y : Finset (Fin n)) :
+    j * (region G (heavy (threshold (rainbow b))) Y).card ≤ Y.card^3 + K s j := by
+  by_cases w : cost s j * s^2 < Y.card
+  · apply le_add_right
+    apply region_bound b sp G _ Y j jp 0 (by simpa using w)
+    intro U a
+    by_cases t : U.Nonempty
+    · obtain ⟨f,m⟩ := t
+      obtain ⟨i,u,z⟩ := missing G _ h f (a _ m).1
+      exact False.elim ((not_lt.mpr ((a _ m).2 i u)) z)
+    · simp [not_nonempty_iff_eq_empty.mp t]
+  · apply le_add_left
+    apply Nat.mul_le_mul_left
+    apply (card_le_card (filter_subset _ _)).trans
+    rw [sample_card]
+    exact Nat.pow_le_pow_left (le_of_not_gt w) _
+
+lemma medium (b : Fin s → Fin 3) (sp : 0 < s) (G : SimpleGraph (Fin n))
+    (h : (pattern (rainbow b)).Free G) (j : ℕ) (jp : 0 < j) (D : ℕ)
+    (deg : ∀ v, G.degree v ≤ D) (large : L s j (threshold (rainbow b)) * (D+1) < n) :
+    j * (region G (middle (threshold (rainbow b))) univ).card ≤ n^3 := by
+  let T := threshold (rainbow b)
+  let M := 2^s*s*T*(D+1)
+  have size : (univ : Finset (Fin n)).card = n := by simp
+  have big : cost s j * (s^2+M) < (univ : Finset (Fin n)).card := by
+    rw [size]
+    apply lt_of_le_of_lt _ large
+    change _ ≤ cost s j * (s^2+2^s*s*T) * (D+1)
+    rw [mul_assoc,add_mul]
+    exact Nat.mul_le_mul_left _ (Nat.add_le_add_right (Nat.le_mul_of_pos_right _ (by omega)) _)
+  refine le_trans (region_bound b sp G _ univ j jp M big ?_) (by rw [size])
+  intro U a
+  rw [size]
+  by_contra! full
+  apply h
+  apply privateWitness s n G _ (fun _ r => r.1) D T deg U
+  · intro f m
+    exact ⟨(a f m).1,fun e u => ⟨((a f m).2 e u).1,((a f m).2 e u).2.le⟩⟩
+  · apply lt_of_eq_of_lt _ full
+    unfold M
     ring
-  have ht1 : 0 ≤ 1-θ := nonneg_of_mul_nonneg_left (by rw [coeff]; positivity) (pow_pos bp 3)
-  obtain ⟨B,hB,choose⟩ := cube_lower θ ht
-  refine ⟨d,B,hd,hB.le,?_⟩
-  let z (n : ℕ) := (n:ℝ)^(1/3:ℝ)
-  have top : Tendsto z atTop atTop :=
-    (tendsto_rpow_atTop (by norm_num : (0:ℝ)<1/3)).comp tendsto_natCast_atTop_atTop
-  filter_upwards [top.eventually_ge_atTop 1,top.eventually_ge_atTop (1/(a-b)),eventually_gt_atTop 0]
-    with n z1 zn hn
-  intro G X high c
-  have hz : 0<z n := zero_lt_one.trans_le z1
-  have z2 : (z n)^2=(n:ℝ)^(2/3:ℝ) := by
-    dsimp only [z]; rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]; norm_num
-  have z3 : (z n)^3=n := by
-    dsimp only [z]; rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]; norm_num
-  have deg (x) (hx : x ∈ X) : b*(z n)^2+1 ≤ (G.degree x:ℝ) := by
-    have hi := high x hx
-    rw [← z2] at hi
-    have big := (div_le_iff₀ (sub_pos.mpr ba)).mp zn
-    have zle : z n ≤ (z n)^2 := by nlinarith only [mul_nonneg hz.le (sub_nonneg.mpr z1)]
-    have more := mul_le_mul_of_nonneg_left zle (sub_nonneg.mpr ba.le)
-    linarith only [hi,big,more]
-  let S := fun i => X ∩ G.neighborFinset i
-  let m := fun i j => if i=j then 0 else (S i ∩ S j).card
-  let D := fun i => (S i).card
-  have rows := row_sums G X
-  have root (i) : b*(z n)^2*(D i:ℝ) ≤ ∑ j, (m i j:ℝ) := by
-    have eq : (∑ j, (m i j:ℝ)) + (D i:ℝ) = ∑ x ∈ S i, (G.degree x:ℝ) := by exact_mod_cast rows.2 i
-    have h := sum_le_sum (s := S i) (fun x hx => deg x (mem_inter.mp hx).1)
-    simp only [sum_const,nsmul_eq_mul] at h
-    change (D i:ℝ)*(b*(z n)^2+1) ≤ _ at h
-    linarith only [eq,h]
-  have all : b*(z n)^2*(X.card:ℝ) ≤ ∑ i, (D i:ℝ) := by
-    have eq : (∑ i, (D i:ℝ)) = ∑ x ∈ X, (G.degree x:ℝ) := by exact_mod_cast rows.1
-    have h := sum_le_sum (s := X) (fun x hx => deg x hx)
-    simp only [sum_const,nsmul_eq_mul] at h
-    linarith only [eq,h,Nat.cast_nonneg (α:=ℝ) X.card]
-  let DS := ∑ i, (D i:ℝ)^3
-  let MS := ∑ i, ∑ j, (m i j:ℝ)^3
-  have dsum : b^3*(X.card:ℝ)^3 ≤ DS := cubic_rows hn (z n) hz z3 b X.card bp.le (by positivity) D all
-  have msum : b^3*DS ≤ MS := by
-    dsimp only [DS,MS]
-    rw [mul_sum]
-    exact sum_le_sum (fun i _ => cubic_rows hn (z n) hz z3 b (D i) bp.le (by positivity) (m i) (root i))
-  let DC := ∑ i, ((D i).choose 3:ℝ)
-  let MC := ∑ i, ∑ j, ((m i j).choose 3:ℝ)
-  have dCH : 6*DC ≤ DS := by
-    dsimp only [DS,DC]
-    rw [mul_sum]
-    exact sum_le_sum (fun i _ => choose_le_cube (D i))
-  have mCH : (1-θ)*MS-B*(n:ℝ)^2 ≤ 6*MC := by
-    have h := sum_le_sum (s := (univ : Finset (Fin n))) (fun i _ =>
-      sum_le_sum (s := (univ : Finset (Fin n))) (fun j _ => choose (m i j)))
-    simp only [sum_sub_distrib,← mul_sum,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul] at h
-    dsimp only [MS,MC]
-    linarith only [h]
-  let E := X.powersetCard 3
-  let W := fun T : Finset (Fin n) => univ.filter (fun w => T ⊆ S w)
-  have val (T) (h : T ∈ E) : ((W T).card:ℝ)=c T := by
-    have xx := (mem_powersetCard.mp h).1
-    congr 2
-    ext v
-    simp only [W,S,mem_filter,mem_univ,true_and]
-    exact ⟨fun ss u hu => ((G.mem_neighborFinset _ _).mp (mem_inter.mp (ss hu)).2).symm,
-      fun mem u hu => mem_inter.mpr ⟨xx hu,(G.mem_neighborFinset _ _).mpr (mem u hu).symm⟩⟩
-  have ids := double_triples X S (fun _ => inter_subset_left)
-  have first : ∑ T ∈ E, c T = DC := by
-    rw [← sum_congr rfl val]
-    dsimp only [DC,D]
-    have natId : (∑ x ∈ E, (W x).card) = ∑ i, (S i).card.choose 3 := by
-      convert! ids.1 using 1 <;> congr!
-    exact_mod_cast natId
-  have second : ∑ T ∈ E, (c T)^2 = MC+DC := by
-    rw [← sum_congr rfl (fun T h => congrArg (fun x : ℝ => x^2) (val T h))]
-    dsimp only [MC,DC,D]
-    have natId : (∑ x ∈ E, (W x).card^2) = (∑ i, ∑ j, (m i j).choose 3) + ∑ i, (S i).card.choose 3 := by
-      convert! ids.2 using 1 <;> congr!
-    exact_mod_cast natId
-  have weight : ∑ T ∈ E, c T*(c T-2) = MC-DC := by
-    simp_rw [mul_sub,← sq,sum_sub_distrib,← sum_mul,first,second]
-    ring
-  have mcLower := mul_le_mul_of_nonneg_left msum ht1
-  rw [←mul_assoc,coeff] at mcLower
-  have d2 : (X.card:ℝ)^3 ≤ DS  := by
-    have t := mul_nonneg (sub_nonneg.mpr b3.le) (pow_nonneg (Nat.cast_nonneg (α:=ℝ) X.card) 3)
-    linarith only [t,dsum]
-  have gap := mul_le_mul_of_nonneg_left ((choose_le_cube X.card).trans d2) hd.le
-  change _ ≤ (∑ T ∈ E, _)+_
-  rw [weight]
-  nlinarith only [mcLower,mCH,dCH,gap,mul_nonneg hB.le (sq_nonneg (n:ℝ))]
 
-end E713Incidence
 
-namespace E713Box
+variable (G : SimpleGraph (Fin n))
 
-/-- A single macroscopic degree set needs only the global cubic moment.
-Its size is fixed before the codegree cutoff is chosen. -/
-lemma rich_density (s : ℕ) (η Λ : ℝ) (he : 0<η) (hc : 0<Λ) :
-    ∃ j : ℕ, ∀ᶠ n : ℕ in atTop, ∀ G : SimpleGraph (Fin n),
-    (SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // e.card=3} × Fin 3)) =>
-      ∃ i e k, a=Sum.inl i ∧ b=Sum.inr (e,k) ∧ i ∈ e.val)).Free G →
-    (∀ v, (G.degree v : ℝ) ≤ Λ*(n:ℝ)^(2/3:ℝ)) →
-    (1+η)*(n:ℝ)^(5/3:ℝ) < 2*(G.edgeFinset.card:ℝ) →
-    n^3 ≤ j*((univ.powersetCard 3).filter (fun T : Finset (Fin n) =>
-        3 ≤ (univ.filter (fun w => ∀ u ∈ T, G.Adj u w)).card)).card := by
-  obtain ⟨C,cubic⟩ := E713TripleMoment.cubic_codegree s
-  obtain ⟨R,hR,select⟩ := E713Band.high_vertices η Λ he hc
-  obtain ⟨d,B,hd,hB,weighted⟩ := E713Incidence.weighted_excess (1+η/2) (by linarith)
-  let r := (R:ℝ)^3
-  have hr : 0<r := pow_pos (Nat.cast_pos.mpr hR) _
-  let t := d/(48*r)
-  have ht : 0<t := div_pos hd (by positivity)
-  have td : t*(r*48)=d := by dsimp [t]; field_simp
-  let M := ⌈4*(C:ℝ)/t⌉₊+1
-  have hm : 0 < M := by dsimp [M]; omega
-  have ct : 4*(C:ℝ) ≤ t*M := by
-    have h := Nat.le_ceil (4*(C:ℝ)/t)
-    have g : 4*(C:ℝ)/t ≤ (M:ℝ) := h.trans (by dsimp only [M]; push_cast; linarith)
-    linarith only [(div_le_iff₀ ht).mp g]
-  let k := ⌈2*(M:ℝ)^2/t⌉₊
-  refine ⟨k,?_⟩
-  filter_upwards [weighted,eventually_ge_atTop (⌈4*(B+d)/t⌉₊),eventually_gt_atTop 0] with n gap large hn
-  intro G free cap dense
-  obtain ⟨A,hA,degs⟩ := select n hn G cap dense
-  let c (T : Finset (Fin n)) := (univ.filter (fun w => ∀ u ∈ T, G.Adj u w)).card
-  let Y := (univ : Finset (Fin n)).powersetCard 3
-  let E := Y.filter (fun T => 3 ≤ c T)
-  let H := Y.filter (fun T => M<c T)
-  have moment := cubic n G free
-  change ∑ T ∈ Y, c T^3 ≤ C*n^3 at moment
-  have realMom : ∑ T ∈ Y, (c T:ℝ)^3 ≤ (C:ℝ)*(n:ℝ)^3 := by exact_mod_cast moment
-  have heavy : (M:ℝ)*(∑ T ∈ H, (c T:ℝ)^2) ≤ (C:ℝ)*(n:ℝ)^3 := by
-    rw [mul_sum]
-    refine (sum_le_sum (g:=fun T => (c T:ℝ)^3) ?_).trans ((sum_le_sum_of_subset_of_nonneg (show H ⊆ Y from filter_subset _ _) (fun T _ _ => by positivity)).trans realMom)
-    intro T hT
-    have cmp : (M:ℝ) ≤ c T := by exact_mod_cast ((mem_filter.mp hT).2 : M<c T).le
-    nlinarith only [mul_le_mul_of_nonneg_right cmp (sq_nonneg (c T:ℝ))]
-  have tail : 4*(∑ T ∈ H, (c T:ℝ)^2) ≤ t*(n:ℝ)^3 := by
-    apply le_of_mul_le_mul_left (a:=(M:ℝ)) _ (Nat.cast_pos.mpr hm)
-    nlinarith only [heavy,mul_le_mul_of_nonneg_right ct (show 0 ≤ (n:ℝ)^3 by positivity)]
-  have mass := E713Band.local_weight (A.powersetCard 3) Y (powersetCard_mono (subset_univ _)) c M
-  have incl : ((A.powersetCard 3).filter (fun T => 3 ≤ c T)).card ≤ E.card :=
-    card_le_card (filter_subset_filter _ (powersetCard_mono (subset_univ _)))
-  have mm := mul_le_mul_of_nonneg_left (show (((A.powersetCard 3).filter (fun T => 3 ≤ c T)).card:ℝ) ≤ E.card by exact_mod_cast incl) (sq_nonneg (M:ℝ))
-  have wt := gap G A degs
-  change d*(A.card.choose 3:ℝ) ≤ (∑ T ∈ A.powersetCard 3, (c T:ℝ)*((c T:ℝ)-2))+B*(n:ℝ)^2 at wt
-  have cube : (A.card:ℝ)^3 ≤ 48*((A.card.choose 3:ℝ)+1) := by
-    exact_mod_cast E713TripleMoment.cube_le_choose A.card
-  have ac : (n:ℝ) ≤ (R:ℝ)*A.card := by exact_mod_cast hA
-  have n3 := pow_le_pow_left₀ (Nat.cast_nonneg _) ac 3
-  rw [mul_pow] at n3
-  have lower : t*(n:ℝ)^3 ≤ d*(A.card.choose 3:ℝ)+d := by
-    calc _ ≤ t*(r*(A.card:ℝ)^3) := mul_le_mul_of_nonneg_left n3 ht.le
-         _ ≤ t*(r*(48*((A.card.choose 3:ℝ)+1))) := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left cube hr.le) ht.le
-         _ = _ := by nlinarith only [congrArg (fun x : ℝ => x*(A.card.choose 3:ℝ)) td,td]
-  have grow : 4*(B+d)/t ≤ (n:ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast large)
-  have posN : (1:ℝ) ≤ n := by exact_mod_cast hn
-  have error : 4*(B*(n:ℝ)^2+d) ≤ t*(n:ℝ)^3 := by
-    have g := (div_le_iff₀ ht).mp grow
-    nlinarith only [mul_le_mul_of_nonneg_right g (sq_nonneg (n:ℝ)),mul_le_mul_of_nonneg_left (one_le_pow₀ posN (n:=2)) hd.le]
-  change _ ≤ (M:ℝ)^2*_+∑ T ∈ H, (c T:ℝ)^2 at mass
-  have final : t*(n:ℝ)^3 ≤ (2*(M:ℝ)^2)*(E.card:ℝ) := by linarith only [lower,wt,mass,mm,tail,error]
-  have ceil := (div_le_iff₀ ht).mp (Nat.le_ceil (2*(M:ℝ)^2/t))
-  change _ ≤ (k:ℝ)*t at ceil
-  have result : (n:ℝ)^3 ≤ (k:ℝ)*E.card := by
-    apply le_of_mul_le_mul_left (a:=t) _ ht
-    nlinarith only [final,mul_le_mul_of_nonneg_right ceil (Nat.cast_nonneg (α:=ℝ) E.card)]
-  exact_mod_cast result
+noncomputable def sectionN (a c : Fin n) := (G.neighborFinset a).filter (G.Adj c)
+noncomputable def off (a c : Fin n) := if a = c then 0 else (sectionN G a c).card
+noncomputable def energy (a : Fin n) := ∑ c, (off G a c)^3
+noncomputable def excess (a : Fin n) := energy G a - (G.degree a)^3
 
-end E713Box
+lemma diagonal (a : Fin n) (k : ℕ) (kp : 0 < k) :
+    (∑ c, (off G a c)^k) + (G.degree a)^k = ∑ c, (sectionN G a c).card^k := by
+  have h : (sectionN G a a) = G.neighborFinset a := by ext x; simp [sectionN]
+  have t : (G.degree a)^k = ∑ c, if a = c then (G.degree a)^k else 0 := by simp
+  rw [t,← sum_add_distrib]
+  apply sum_congr rfl
+  intro c _
+  by_cases u : a = c
+  · subst c
+    simp [off,h,zero_pow (ne_of_gt kp)]
+  · simp [off,u]
 
-namespace E713Box
+lemma belongs (X : Finset (Fin n)) (p : ℕ → Prop) (z) :
+    z ∈ region G p X ↔ (∀ i, z i ∈ X) ∧ p (common G z).card := by
+  unfold region samples
+  rw [mem_filter,Fintype.mem_piFinset]
 
-/-- Duplicating a coordinate preserves a positive fraction of all tuples.
-At least a fixed fraction of the fibers have half the original density. -/
-lemma replicate_coord {X Y I : Type} [Fintype X] [Fintype Y] [Fintype I] [Nonempty Y]
-    (P : X → Y → Prop) (k : ℕ)
-    (many : Fintype.card X * Fintype.card Y ≤ k*∑ x, ∑ y, if P x y then 1 else 0) :
-    Fintype.card X * Fintype.card (I → Y) ≤
-      (2*k)^(Fintype.card I+1)*∑ x, ∑ f : I → Y, if ∀ i, P x (f i) then 1 else 0 := by
-  let m := Fintype.card Y
-  let q := Fintype.card I
-  let d (x : X) := (univ.filter (P x)).card
-  let A := univ.filter (fun x => m ≤ 2*k*d x)
-  have sumd : (∑ x, d x) = ∑ x, ∑ y, if P x y then 1 else 0 := by simp only [d,card_filter]
-  rw [← sumd] at many
-  have hm : 0 < m := Fintype.card_pos
-  have lim (x) : d x ≤ m := card_le_univ _
-  have singles (x) : 2*k*d x ≤ m + if x ∈ A then 2*k*m else 0 := by
-    by_cases h : x ∈ A
-    · rw [if_pos h]; have := Nat.mul_le_mul_left (2*k) (lim x); omega
-    · rw [if_neg h,add_zero]
-      exact le_of_not_ge (fun hh => h (mem_filter.mpr ⟨mem_univ _,hh⟩))
-  have upper := sum_le_sum (s:=univ) (fun x _ => singles x)
-  rw [← mul_sum,sum_add_distrib,← sum_filter] at upper
-  simp only [sum_const,card_univ,nsmul_eq_mul,filter_mem_eq_inter,univ_inter] at upper
-  have manyA : Fintype.card X ≤ A.card*(2*k) := by
-    apply Nat.le_of_mul_le_mul_right _ hm
-    dsimp only [m] at upper ⊢
-    nlinarith only [many,upper]
-  have power : ∀ x, (∑ f : I → Y, if ∀ i, P x (f i) then 1 else 0) = (d x)^q := by
-    intro x
-    rw [← card_filter]
-    have eq : univ.filter (fun f : I → Y => ∀ i, P x (f i)) =
-        Fintype.piFinset (fun _ : I => univ.filter (P x)) := by ext f; simp
-    rw [eq,Fintype.card_piFinset]; simp [d,q]
-  simp_rw [power]
-  rw [Fintype.card_fun]
-  change Fintype.card X*m^q ≤ (2*k)^(q+1)*∑ x, d x^q
-  calc _ ≤ A.card*(2*k)*m^q := Nat.mul_le_mul_right _ manyA
-       _ = (2*k)*(∑ _x ∈ A, m^q) := by simp; ring
-       _ ≤ (2*k)*(∑ x ∈ A, (2*k*d x)^q) := by
-           apply Nat.mul_le_mul_left; apply sum_le_sum; intro x hx
-           exact Nat.pow_le_pow_left (mem_filter.mp hx).2 _
-       _ = (2*k)^(q+1)*(∑ x ∈ A, d x^q) := by simp_rw [mul_pow,← mul_sum]; rw [pow_succ]; ring
-       _ ≤ _ := Nat.mul_le_mul_left _ (sum_le_sum_of_subset_of_nonneg (subset_univ _) (by simp))
+lemma mass (X : Finset (Fin n)) (p : ℕ → Prop) :
+    (∑ c, (region G p (X.filter (G.Adj c))).card) =
+      ∑ z ∈ region G p X, (common G z).card := by
+  have e (c : Fin n) : region G p (X.filter (G.Adj c)) =
+      (region G p X).filter fun z => c ∈ common G z := by
+    ext z
+    rw [mem_filter,belongs,belongs]
+    simp only [mem_filter, common, mem_univ, true_and]
+    constructor
+    · exact fun h => ⟨⟨fun i => (h.1 i).1,h.2⟩,fun i => (h.1 i).2.symm⟩
+    · exact fun h => ⟨fun i => ⟨h.1.1 i,(h.2 i).symm⟩,h.1.2⟩
+  simp_rw [e]
+  simp only [card_filter]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro z _
+  simp
 
-lemma replicate_last {X Y V I : Type} [Fintype X] [Fintype Y] [Fintype V] [Fintype I] [Nonempty V]
-    (P : X → Y → V → Prop) (k : ℕ)
-    (many : Fintype.card X * Fintype.card Y * Fintype.card V ≤ k*∑ x, ∑ y, ∑ v, if P x y v then 1 else 0) :
-    Fintype.card X * Fintype.card Y * Fintype.card (I → V) ≤
-      (2*k)^(Fintype.card I+1)*∑ x, ∑ y, ∑ f : I → V, if ∀ i, P x y (f i) then 1 else 0 := by
-  have m := replicate_coord (I:=I) (fun p : X×Y => P p.1 p.2) k
-  simpa only [Fintype.card_prod,Fintype.sum_prod_type] using m (by simpa only [Fintype.card_prod,Fintype.sum_prod_type] using many)
+lemma row (a : Fin n) (T : ℕ) :
+    energy G a ≤ (G.degree a)^3 + T * (region G (middle T) (G.neighborFinset a)).card +
+      ∑ c, (region G (heavy T) (sectionN G a c)).card := by
+  let X := G.neighborFinset a
+  have e : energy G a + (G.degree a)^3 =
+      ∑ z ∈ samples X, (common G z).card :=
+    (diagonal G a 3 (by decide)).trans (sample_mass G X).symm
+  have u (z) (_ : z ∈ samples X) : (common G z).card ≤
+      2 + (if middle T (common G z).card then T else 0) +
+        (if heavy T (common G z).card then (common G z).card else 0) := by
+    unfold heavy middle
+    split_ifs <;> omega
+  have v := sum_le_sum u
+  rw [←e,sum_add_distrib,sum_add_distrib,←sum_filter,←sum_filter,
+    sum_const,sum_const,smul_eq_mul,smul_eq_mul,sample_card] at v
+  change _ ≤ _ + _ + ∑ z ∈ region G (heavy T) X, (common G z).card at v
+  rw [←mass,show X.card = G.degree a from G.card_neighborFinset_eq_degree a] at v
+  change _ ≤ _ + (region G (middle T) X).card*T +
+    ∑ c, (region G (heavy T) (sectionN G a c)).card at v
+  change _ ≤ _ + T*(region G (middle T) X).card + _
+  rw [mul_comm T]
+  omega
 
-lemma rotate {X Y Z : Type} [Fintype X] [Fintype Y] [Fintype Z] (f : X → Y → Z → ℕ) :
-    (∑ x, ∑ y, ∑ z, f x y z) = ∑ y, ∑ z, ∑ x, f x y z := by
-  rw [sum_comm]; apply sum_congr rfl; intro y _; rw [sum_comm]
+lemma local_sum (b : Fin s → Fin 3) (sp : 0 < s)
+    (h : (pattern (rainbow b)).Free G) (j : ℕ) (a : Fin n) :
+    j * excess G a ≤ 2 * (G.degree a)^3 +
+      (j+1)*(threshold (rainbow b)) *
+      (region G (middle (threshold (rainbow b))) (G.neighborFinset a)).card +
+      n*K s (j+1) := by
+  let T := threshold (rainbow b)
+  have u := sum_le_sum (s:=univ)
+    (fun c _ => high b sp G h (j+1) (by omega) (sectionN G a c))
+  rw [←mul_sum,sum_add_distrib,sum_const,card_univ,Fintype.card_fin,
+    smul_eq_mul,←diagonal G a 3 (by decide)] at u
+  change _ ≤ energy G a + _ + _ at u
+  have t := Nat.mul_le_mul_left (j+1) (row G a (threshold (rainbow b)))
+  unfold excess
+  by_cases z : energy G a ≤ (G.degree a)^3
+  · simp [Nat.sub_eq_zero_of_le z]
+  rw [Nat.mul_sub]
+  apply Nat.sub_le_of_le_add
+  nlinarith only [u,t]
 
-private lemma clone_rotate {X Y V I : Type} [Fintype X] [Fintype Y] [Fintype V] [Fintype I] [Nonempty V]
-    (P : X → Y → V → Prop) (k : ℕ)
-    (many : Fintype.card X * Fintype.card Y * Fintype.card V ≤ k*∑ x, ∑ y, ∑ v, if P x y v then 1 else 0) :
-    Fintype.card Y * Fintype.card (I → V) * Fintype.card X ≤
-    (2*k)^(Fintype.card I+1)*∑ y, ∑ f : I → V, ∑ x, @ite ℕ (∀ i, P x y (f i)) (Classical.propDecidable _) 1 0 := by
-  have raw := replicate_last (I:=I) P k many
-  rw [rotate] at raw
-  calc _ = Fintype.card X*Fintype.card Y*Fintype.card (I→V) := by ring
-       _ ≤ _ := raw
-       _ = _ := by
-         apply congrArg ((2*k)^(Fintype.card I+1)*·)
-         apply sum_congr rfl; intro y _; apply sum_congr rfl; intro f _
-         apply sum_congr rfl; intro x _
-         by_cases h : ∀ i, P x y (f i) <;> simp only [h,if_true,if_false]
+lemma global_sum (b : Fin s → Fin 3) (sp : 0 < s)
+    (h : (pattern (rainbow b)).Free G) (j D : ℕ) (deg : ∀ v, G.degree v ≤ D)
+    (large : L s (j+1) (threshold (rainbow b)) * (D+1) < n) :
+    j * (∑ a, excess G a) ≤ 2 * (∑ a, (G.degree a)^3) +
+      (threshold (rainbow b))^2*n^3 + n^2*K s (j+1) := by
+  let T := threshold (rainbow b)
+  have u := sum_le_sum (s:=univ) (fun a _ => local_sum G b sp h j a)
+  rw [←mul_sum,sum_add_distrib,sum_add_distrib,←mul_sum,←mul_sum,
+    sum_const,card_univ,Fintype.card_fin,smul_eq_mul] at u
+  have sub (c : Fin n) : univ.filter (G.Adj c) = G.neighborFinset c := by ext; simp
+  have m := mass G univ (middle T)
+  simp_rw [sub] at m
+  have l := sum_le_sum (s:=region G (middle T) univ)
+    (fun z r => ((belongs G _ _ z).mp r).2.2.le)
+  rw [←m,sum_const,smul_eq_mul] at l
+  have r := medium b sp G h (j+1) (by omega) D deg large
+  apply u.trans
+  rw [pow_two n,mul_assoc n]
+  apply Nat.add_le_add_right
+  apply Nat.add_le_add_left
+  calc
+    _ ≤ (j+1)*T*((region G (middle T) univ).card*T) := Nat.mul_le_mul_left _ l
+    _ = T^2*((j+1)*(region G (middle T) univ).card) := by ring
+    _ ≤ _ := Nat.mul_le_mul_left _ r
 
-/-- Three consecutive coordinate duplications count the complete tripartite box. -/
-lemma boxes {I J K : Type} [Fintype I] [Fintype J] [Fintype K] (k : ℕ) :
-    ∃ h : ℕ, ∀ (V : Type) [Fintype V] [Nonempty V] (P : V → V → V → Prop),
-      (Fintype.card V^3 ≤ k*∑ x, ∑ y, ∑ z, if P x y z then 1 else 0) →
-      Fintype.card (I→V)*Fintype.card (J→V)*Fintype.card (K→V) ≤
-      h*∑ f : I→V, ∑ g : J→V, ∑ l : K→V, if ∀ i j k, P (f i) (g j) (l k) then 1 else 0 := by
-  let a := (2*k)^(Fintype.card K+1)
-  let b := (2*a)^(Fintype.card I+1)
-  let h := (2*b)^(Fintype.card J+1)
-  refine ⟨h,?_⟩
-  intro V _ _ P start
-  have one := clone_rotate (I:=K) P k (by simpa [pow_succ] using start)
-  have two := clone_rotate (I:=I) (fun y (l : K→V) x => ∀ k, P x y (l k)) a one
-  have three := clone_rotate (I:=J) (fun (l : K→V) (f : I→V) y => ∀ i k, P (f i) y (l k)) b two
-  refine le_trans three (le_of_eq ?_)
-  apply congrArg (h*·)
-  apply sum_congr rfl; intro f _; apply sum_congr rfl; intro g _; apply sum_congr rfl; intro l _
-  by_cases cond : ∀ i j k, P (f i) (g j) (l k)
-  · have hh : ∀ j i k, P (f i) (g j) (l k) := fun j i => cond i j
-    rw [if_pos hh,if_pos cond]
-  · have hh : ¬ ∀ j i k, P (f i) (g j) (l k) := fun ok => cond (fun i j => ok j i)
-    simp only [cond,hh,if_false]
+lemma degree_identity :
+    (∑ a, ∑ c, off G a c) + (∑ a, G.degree a) = ∑ a, (G.degree a)^2 := by
+  have each (a : Fin n) : (∑ c, off G a c) + G.degree a =
+      ∑ i ∈ G.neighborFinset a, G.degree i := by
+    simpa only [pow_one,sectionN] using
+      (diagonal G a 1 (by decide)).trans (by simpa only [pow_one,sectionN] using swap G (G.neighborFinset a))
+  rw [←sum_add_distrib]
+  simp_rw [each]
+  have filt (a : Fin n) : G.neighborFinset a = univ.filter fun i => G.Adj i a := by
+    ext i
+    simp [G.adj_comm a i]
+  simp_rw [filt,sum_filter]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro i _
+  rw [←sum_filter,sum_const,smul_eq_mul,pow_two]
+  have e : univ.filter (G.Adj i) = G.neighborFinset i := by ext; simp
+  rw [e,G.card_neighborFinset_eq_degree]
 
-end E713Box
 
-namespace E713Box
+noncomputable def err (x : ℝ) (a : Fin n) :=
+  max 0 (((∑ c, off G a c) : ℕ) - x^2*G.degree a : ℝ)
 
-/-- Unpack the three tuples using the colour of each branch. -/
-lemma rainbow_tuples (s : ℕ) (b : Fin s→Fin 3) (k : ℕ) :
-    ∃ h : ℕ, ∀ (n : ℕ), 0<n → ∀ E : Finset (Finset (Fin n)), E ⊆ univ.powersetCard 3 →
-      n^3 ≤ k*E.card → ∃ U : Finset (Fin s→Fin n), n^s ≤ h*U.card ∧ ∀ f ∈ U,
-        ∀ i j l, b i=0 → b j=1 → b l=2 → {f i,f j,f l} ∈ E := by
-  let I := {i : Fin s // b i=0}
-  let J := {i : Fin s // b i=1}
-  let K := {i : Fin s // b i=2}
-  letI : DecidableEq I := fun _ _ => Classical.propDecidable _
-  letI : DecidableEq J := fun _ _ => Classical.propDecidable _
-  letI : DecidableEq K := fun _ _ => Classical.propDecidable _
-  obtain ⟨h,box⟩ := boxes (I:=I) (J:=J) (K:=K) k
-  refine ⟨h,?_⟩
-  intro n hn E uniform many
-  let V := Fin n
-  have : Nonempty V := ⟨⟨0,hn⟩⟩
-  let P (x y z : V) := {x,y,z} ∈ E
-  let triples := (univ : Finset (V×V×V)).filter (fun t => P t.1 t.2.1 t.2.2)
-  have hit : E ⊆ triples.image (fun t => {t.1,t.2.1,t.2.2}) := by
-    intro e he
-    obtain ⟨x,y,z,_,_,_,rfl⟩ := card_eq_three.mp (mem_powersetCard.mp (uniform he)).2
-    exact mem_image.mpr ⟨⟨x,y,z⟩,mem_filter.mpr ⟨mem_univ _,he⟩,rfl⟩
-  have starts : Fintype.card V^3 ≤ k*∑ x, ∑ y, ∑ z, if P x y z then 1 else 0 := by
-    have cmp := many.trans (Nat.mul_le_mul_left k ((card_le_card hit).trans card_image_le))
-    simpa only [triples,card_filter,Fintype.sum_prod_type,V,Fintype.card_fin] using cmp
-  have mass := box V P (starts.trans (le_of_eq (by
-    apply congrArg (k*·)
-    apply sum_congr rfl; intro x _; apply sum_congr rfl; intro y _; apply sum_congr rfl; intro z _
-    by_cases v : P x y z <;> simp only [v,if_true,if_false])))
-  let T := (I→V) × (J→V) × (K→V)
-  let map (u : T) (i : Fin s) : V := if h0 : b i=0 then u.1 ⟨i,h0⟩ else
-    if h1 : b i=1 then u.2.1 ⟨i,h1⟩ else u.2.2 ⟨i,by have := (b i).isLt; omega⟩
-  have z0 (u : T) (i : I) : map u i.val = u.1 i := by simp [map,i.property]
-  have z1 (u : T) (i : J) : map u i.val = u.2.1 i := by simp [map,i.property]
-  have z2 (u : T) (i : K) : map u i.val = u.2.2 i := by simp [map,i.property]
-  let φ : T ≃ (Fin s→V) :=
-    { toFun := map
-      invFun := fun f => (fun i => f i.val,fun j => f j.val,fun l => f l.val)
-      left_inv := fun t => Prod.ext (funext (z0 t)) (Prod.ext (funext (z1 t)) (funext (z2 t)))
-      right_inv := by intro f; funext i; dsimp only [map]; split <;> simp_all }
-  have total : n^s = Fintype.card (I→V)*Fintype.card (J→V)*Fintype.card (K→V) := by
-    simpa only [T,V,Fintype.card_fun,Fintype.card_fin,Fintype.card_prod,mul_assoc] using (Fintype.card_congr φ).symm
-  let U := (univ : Finset T).filter (fun t => ∀ (i:I) (j:J) (l:K), P (t.1 i) (t.2.1 j) (t.2.2 l))
-  have count : U.card = ∑ f : I→V, ∑ g : J→V, ∑ l : K→V, if ∀ i j a, P (f i) (g j) (l a) then 1 else 0 := by
-    simp only [U,T,card_filter,Fintype.sum_prod_type]
-  refine ⟨U.image φ,?_,?_⟩
-  · rw [card_image_of_injective _ φ.injective,total,count]
-    refine mass.trans (le_of_eq ?_)
-    apply congrArg (h*·)
-    apply sum_congr rfl; intro f _; apply sum_congr rfl; intro g _; apply sum_congr rfl; intro l _
-    by_cases a : ∀ i j k, P (f i) (g j) (l k)
-    · rw [if_pos a,if_pos a]
-    · rw [if_neg a,if_neg a]
-  · intro f hf i j l hi hj hl
-    obtain ⟨u,hu,rfl⟩ := mem_image.mp hf
-    change {map u i,map u j,map u l} ∈ E
-    have good := (mem_filter.mp hu).2 (⟨i,hi⟩:I) (⟨j,hj⟩:J) (⟨l,hl⟩:K)
-    simpa only [← z0,← z1,← z2,P] using good
+lemma row_err (x : ℝ) (eq : x^3 = (n:ℝ)) (a : Fin n) :
+    (err G x a)^3 ≤ (n:ℝ)^2 * excess G a := by
+  let u := (∑ c, off G a c : ℕ)
+  let v := x^2 * G.degree a
+  have vn : 0 ≤ v := by unfold v; positivity
+  have bound : (u:ℝ)^3 ≤ (n:ℝ)^2 * ((excess G a:ℝ) + (G.degree a:ℝ)^3) := by
+    have e : energy G a ≤ excess G a + (G.degree a)^3 := by unfold excess; omega
+    exact_mod_cast (cube_sum (off G a)).trans (Nat.mul_le_mul_left _ e)
+  have ve : v^3 = (n:ℝ)^2 * (G.degree a:ℝ)^3 := by unfold v; rw [←eq]; ring
+  change (max 0 ((u:ℝ) - v))^3 ≤ _
+  rcases le_total (u:ℝ) v with l|l
+  · rw [max_eq_left (sub_nonpos.mpr l),zero_pow (by decide : 3 ≠ 0)]
+    positivity
+  rw [max_eq_right (sub_nonneg.mpr l)]
+  nlinarith only [bound,ve,mul_nonneg (mul_nonneg (show (0:ℝ) ≤ u by positivity) vn) (sub_nonneg.mpr l)]
 
-end E713Box
+lemma err_total (x δ : ℝ) (xp : 0 < x) (dp : 0 < δ) (eq : x^3 = (n:ℝ))
+    (bound : ((∑ a, excess G a : ℕ):ℝ) ≤ δ^3*(n:ℝ)^3) :
+    (∑ a, err G x a) ≤ δ*x^7 := by
+  have t := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg univ
+    (f:=err G x) (show (1 : ℝ) ≤ 3 by norm_num) (fun i _ => le_max_left _ _)
+  rw [card_univ,Fintype.card_fin,show (3:ℝ) - 1 = 2 by norm_num] at t
+  norm_num [Real.rpow_ofNat] at t
+  have u := sum_le_sum (s:=univ) (fun a _ => row_err G x eq a)
+  rw [←mul_sum,←Nat.cast_sum] at u
+  by_contra! bad
+  apply (not_lt.mpr (t.trans (mul_le_mul_of_nonneg_left u (sq_nonneg _))))
+  calc
+    _ ≤ (n:ℝ)^2 * ((n:ℝ)^2 * (δ^3*(n:ℝ)^3)) := by gcongr
+    _ = (δ*x^7)^3 := by rw [←eq]; ring
+    _ < _ := by gcongr
 
-namespace E713Box
+lemma quadratic :
+    ((∑ a, G.degree a : ℕ):ℝ)^2 ≤ (n:ℝ)*((∑ a, (G.degree a)^2 : ℕ):ℝ) := by
+  have h := Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg univ
+    (f:=fun i => (G.degree i:ℝ)) (show (1 : ℝ) ≤ 2 by norm_num) (fun i _ => by positivity)
+  rw [card_univ,Fintype.card_fin,show (2:ℝ) - 1 = 1 by norm_num] at h
+  norm_num [Real.rpow_ofNat] at h
+  simpa using h
 
-/-- Noninjective tuples have two equal coordinates, so their count is
-smaller by one power of the host order. -/
-lemma noninjective (s n : ℕ) :
-    (univ.filter (fun f : Fin s→Fin n => ¬ Function.Injective f)).card ≤ s*s*n^(s-1) := by
-  let bad (i : Fin s) := univ.filter (fun f : Fin s→Fin n => ∃ j : {j : Fin s // j≠i}, f i=f j.val)
-  have each (i) : (bad i).card ≤ n^(s-1)*s := by
-    have count := E713Triple.fiber_count i (bad i) (fun z => univ.image z) s (fun z => by
-      exact card_image_le.trans (by simp)) (by
-      intro f hf
-      obtain ⟨j,h⟩ := (mem_filter.mp hf).2
-      exact mem_image.mpr ⟨j,mem_univ _,h.symm⟩)
-    simpa only [Fintype.card_fin] using count
-  have cover : univ.filter (fun f : Fin s→Fin n => ¬ Function.Injective f) ⊆ univ.biUnion bad := by
-    intro f hf
-    have notinj := (mem_filter.mp hf).2
-    simp only [Function.Injective,not_forall] at notinj
-    obtain ⟨i,j,e,ne⟩ := notinj
-    exact mem_biUnion.mpr ⟨i,mem_univ _,mem_filter.mpr ⟨mem_univ _,⟨⟨j,Ne.symm ne⟩,e⟩⟩⟩
-  calc _ ≤ _ := card_le_card cover
-       _ ≤ ∑ i, (bad i).card := card_biUnion_le
-       _ ≤ ∑ _i : Fin s, n^(s-1)*s := sum_le_sum (fun i _ => each i)
-       _ = _ := by simp [mul_comm,mul_left_comm,mul_assoc]
+lemma finish (x δ : ℝ) (xp : 0 < x) (dp : 0 < δ) (eq : x^3 = (n:ℝ))
+    (big : 1 ≤ δ*x^2) (bound : ((∑ a, excess G a : ℕ):ℝ) ≤ δ^3*(n:ℝ)^3) :
+    2*(G.edgeFinset.card:ℝ) ≤ (1 + 2*δ)*x^5 := by
+  let S := ((∑ a, G.degree a : ℕ):ℝ)
+  have e : S = 2*(G.edgeFinset.card:ℝ) := by
+    unfold S
+    rw [G.sum_degrees_eq_twice_card_edges]
+    norm_cast
+  rw [←e]
+  have r (a : Fin n) (_ : a ∈ univ) :
+      ((∑ c, off G a c : ℕ):ℝ) ≤ x^2*(G.degree a:ℝ) + err G x a :=
+    sub_le_iff_le_add'.mp (le_max_right _ _)
+  have u := sum_le_sum r
+  rw [sum_add_distrib,←mul_sum,←Nat.cast_sum,←Nat.cast_sum] at u
+  have t : S^2 ≤ (n:ℝ)*(x^2*S + δ*x^7 + S) := by
+    apply (quadratic G).trans
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    rw [←degree_identity,Nat.cast_add]
+    exact add_le_add_left (u.trans (add_le_add_right (err_total G x δ xp dp eq bound) _)) _
+  by_contra! v
+  have sp : 0 < S := lt_trans (by positivity) v
+  have f : x^5 ≤ S := le_trans (le_mul_of_one_le_left (by positivity) (by linarith)) v.le
+  have d : δ*x^7 ≤ δ*x^2*S := by
+    rw [show δ*x^7 = δ*x^2*x^5 by ring]
+    exact mul_le_mul_of_nonneg_left f (by positivity)
+  have w : S ≤ δ*x^2*S := le_mul_of_one_le_left sp.le big
+  apply not_lt.mpr t
+  calc
+    _ ≤ (n:ℝ)*(x^2*S + δ*x^2*S + δ*x^2*S) := by gcongr
+    _ = ((1+2*δ)*x^5)*S := by rw [←eq];ring
+    _ < _ := by rw [sq S]; exact mul_lt_mul_of_pos_right v sp
 
-lemma injective_part (s h : ℕ) : ∀ᶠ n : ℕ in atTop,
-    ∀ U : Finset (Fin s→Fin n), n^s ≤ h*U.card →
-    n^s ≤ 2*h*(U.filter Function.Injective).card := by
-  filter_upwards [eventually_ge_atTop (2*h*s*s)] with n hn
-  intro U size
-  have split := card_filter_add_card_filter_not (fun f : Fin s→Fin n => Function.Injective f) (s:=U)
-  have bad := (card_le_card (filter_subset_filter (fun f : Fin s→Fin n => ¬ Function.Injective f) (subset_univ U))).trans (noninjective s n)
-  have low : 2*h*(U.filter (fun f => ¬Function.Injective f)).card ≤ n^s := by
-    cases s with
-    | zero =>
-      simp only [Nat.zero_mul,Nat.le_zero] at bad
-      rw [bad]; simp
-    | succ s =>
-      have bound := Nat.mul_le_mul_left (2*h) bad
-      have mul := Nat.mul_le_mul_right (n^s) hn
-      simpa only [Nat.succ_sub_one,pow_succ,mul_comm,mul_left_comm,mul_assoc] using
-        bound.trans (by simpa only [Nat.succ_sub_one,mul_assoc] using mul)
-  nlinarith only [size,low,congrArg (h*·) split]
+lemma budget (b : Fin s → Fin 3) (sp : 0 < s)
+    (h : (pattern (rainbow b)).Free G) (j D : ℕ) (deg : ∀ v, G.degree v ≤ D)
+    (large : L s (j+1) (threshold (rainbow b)) * (D+1) < n)
+    (Λ x δ : ℝ) (eq : x^3 = (n:ℝ)) (cap : ∀ v, (G.degree v:ℝ) ≤ Λ*x^2)
+    (jp : 0 < j) (kp : K s (j+1) ≤ n)
+    (enough : 2*Λ^3 + (threshold (rainbow b):ℝ)^2 + 1 ≤ j*δ^3) :
+    ((∑ a, excess G a : ℕ):ℝ) ≤ δ^3*(n:ℝ)^3 := by
+  have t : (j:ℝ)*((∑ a, excess G a : ℕ):ℝ) ≤ 2*((∑ a, (G.degree a)^3 : ℕ):ℝ) +
+      (threshold (rainbow b):ℝ)^2*(n:ℝ)^3 + (n:ℝ)^2*K s (j+1) := by
+    exact_mod_cast global_sum G b sp h j D deg large
+  have small : ((∑ a, (G.degree a)^3 : ℕ):ℝ) ≤ Λ^3*(n:ℝ)^3 := by
+    push_cast
+    apply le_trans (sum_le_sum (s:=univ) (fun a _ => pow_le_pow_left₀
+      (show (0:ℝ) ≤ G.degree a by positivity) (cap a) 3))
+    rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,←eq]
+    exact le_of_eq (by ring)
+  apply le_of_mul_le_mul_left _ (show (0:ℝ)<j by positivity)
+  calc
+    _ ≤ _ := t
+    _ ≤ 2*(Λ^3*(n:ℝ)^3) + (threshold (rainbow b):ℝ)^2*(n:ℝ)^3 +
+      (n:ℝ)^2*n := by gcongr
+    _ = (2*Λ^3 + (threshold (rainbow b):ℝ)^2 + 1)*(n:ℝ)^3 := by ring
+    _ ≤ j*δ^3*(n:ℝ)^3 := by gcongr
+    _ = _ := by ring
 
-end E713Box
+lemma eventually_size (Λ δ : ℝ) (lp : 0 < Λ) (dp : 0 < δ) (B : ℕ) :
+    ∀ᶠ n : ℕ in atTop, ∃ x : ℝ, 0 < x ∧ x^3 = (n:ℝ) ∧
+      (n:ℝ)^(2/3:ℝ) = x^2 ∧ (n:ℝ)^(5/3:ℝ) = x^5 ∧ 1 ≤ δ*x^2 ∧
+      B * (⌈Λ*x^2⌉₊ + 1) < n := by
+  let R := (B:ℝ)*(Λ+2)+1/δ+1
+  obtain ⟨k,m⟩ := exists_nat_gt (R^3)
+  filter_upwards [eventually_ge_atTop k] with n kn
+  let x := (n:ℝ)^(1/3:ℝ)
+  have eq : x^3 = (n:ℝ) := by
+    unfold x
+    rw [←Real.rpow_mul_natCast (by positivity : (0:ℝ) ≤ n)]
+    norm_num
+  have xn : 0 ≤ x := by unfold x; positivity
+  have t : R < x := by
+    by_contra! h
+    have e := pow_le_pow_left₀ xn h 3
+    rw [eq] at e
+    exact (not_lt.mpr (Nat.cast_le.mpr kn)) (lt_of_le_of_lt e m)
+  unfold R at t
+  have x1 : 1 ≤ x := by linarith [show (0:ℝ) ≤ B*(Λ+2) by positivity,show 0 ≤ 1/δ by positivity]
+  have xp : 0 < x := by linarith
+  have xx : x ≤ x^2 := by nlinarith
+  refine ⟨x,xp,eq,?_,?_,?_,?_⟩
+  · unfold x
+    rw [←Real.rpow_mul_natCast (by positivity : (0:ℝ) ≤ n)]
+    norm_num
+  · unfold x
+    rw [←Real.rpow_mul_natCast (by positivity : (0:ℝ) ≤ n)]
+    norm_num
+  · rw [mul_comm δ]
+    apply (div_le_iff₀ dp).mp
+    linarith [show (0:ℝ) ≤ B*(Λ+2) by positivity]
+  · have q := Nat.ceil_lt_add_one (show 0 ≤ Λ*x^2 by positivity)
+    have e : (B:ℝ)*((⌈Λ*x^2⌉₊:ℝ)+1) < n := by
+      calc
+        _ ≤ (B:ℝ)*((Λ+2)*x^2) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+        _ = (B:ℝ)*(Λ+2)*x^2 := by ring
+        _ < x*x^2 := mul_lt_mul_of_pos_right (by linarith [show 0 < 1/δ by positivity]) (by positivity)
+        _ = _ := by rw [←eq];ring
+    exact_mod_cast e
 
-namespace E713Box
+end Sharp
 
-lemma plentiful (s : ℕ) (b : Fin s → Fin 3) (η Λ : ℝ) (he : 0<η) (hc : 0<Λ) :
-    ∃ j : ℕ, ∀ᶠ n : ℕ in atTop, ∀ G : SimpleGraph (Fin n),
-    (SimpleGraph.fromRel (fun (a z : Fin s ⊕ ({e : Finset (Fin s) // e.card=3} × Fin 3)) =>
-      ∃ i e k, a=Sum.inl i ∧ z=Sum.inr (e,k) ∧ i ∈ e.val)).Free G →
-    (∀ v, (G.degree v : ℝ) ≤ Λ*(n : ℝ)^(2/3 : ℝ)) →
-    (1+η)*(n : ℝ)^(5/3 : ℝ) < 2*(G.edgeFinset.card : ℝ) →
-    ∃ U : Finset (Fin s → Fin n), n^s ≤ j*U.card ∧ ∀ f ∈ U, Function.Injective f ∧
-      ∀ e : Finset (Fin s), (e.card=3 ∧ ∃ i j k, b i=0 ∧ b j=1 ∧ b k=2 ∧ e={i,j,k}) →
-        3 ≤ (univ.filter (fun w => ∀ i ∈ e, G.Adj (f i) w)).card := by
-  obtain ⟨k,rich⟩ := rich_density s η Λ he hc
-  obtain ⟨h,boxes⟩ := rainbow_tuples s b k
-  refine ⟨2*h,?_⟩
-  filter_upwards [rich,injective_part s h,eventually_gt_atTop 0] with n many count hn
-  intro G free cap dense
-  let E := (univ.powersetCard 3).filter (fun T : Finset (Fin n) =>
-        3 ≤ (univ.filter (fun w => ∀ u ∈ T, G.Adj u w)).card)
-  obtain ⟨U,size,good⟩ := boxes n hn E (filter_subset ..) (many G free cap dense)
-  refine ⟨U.filter Function.Injective,count U size,?_⟩
-  intro f hf
-  obtain ⟨hU,inj⟩ := mem_filter.mp hf
-  refine ⟨inj,?_⟩
-  rintro e ⟨_,i,j,k,hi,hj,hk,rfl⟩
-  have g := (mem_filter.mp (good f hU i j k hi hj hk)).2
-  simpa using g
 
-end E713Box
+open Sharp
 
-set_option maxHeartbeats 1200000 in
+set_option maxHeartbeats 650000 in
 theorem OMA.solution : OMA.R_Erdos713_erdos_713_parts_i_R1_H1_R1_H2_R1_H1_R1_H3_R1_H4_R1_H4_R1_H2_R2.H1 := by
-  intro s b ε he
-  let P := fun e : Finset (Fin s) => e.card=3 ∧ ∃ i j k, b i=0 ∧ b j=1 ∧ b k=2 ∧ e={i,j,k}
-  have trip (e) (h : P e) : e.card=3 := h.1
-  obtain ⟨C₀,bound⟩ := E713TripleMoment.cubic P trip
-  obtain ⟨Λ,hΛ,trim⟩ := E713TripleMoment.cap_of_cubic C₀ (ε/2) (by positivity)
-  have density := E713Box.plentiful s b (ε/2) Λ (by positivity) hΛ
-  obtain ⟨j,many⟩ := density
-  obtain ⟨L,thin⟩ := E713TripleCount.bounded_tuples s j ⌈Λ^3⌉₊
-  let k := 2*j
-  let C := 2^s*s*L*k
-  let z (n : ℕ) := (n:ℝ)^(1/3:ℝ)
-  have top : Tendsto z atTop atTop :=
-    (tendsto_rpow_atTop (by norm_num : (0:ℝ)<1/3)).comp tendsto_natCast_atTop_atTop
-  filter_upwards [many,top.eventually_ge_atTop 1,top.eventually_gt_atTop ((C:ℝ)*(Λ+2)),eventually_ge_atTop 1]
-    with n hn z1 zC n1
-  let D := ⌈Λ*(z n)^2⌉₊
-  have z2 : (z n)^2 = (n:ℝ)^(2/3:ℝ) := by
-    dsimp only [z]; rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]; norm_num
-  have z3 : (z n)^3 = (n:ℝ) := by
-    dsimp only [z]; rw [← Real.rpow_natCast,← Real.rpow_mul (by positivity)]; norm_num
-  have cut : C*(D+1)<n := by
-    have capD := (Nat.ceil_lt_add_one (by positivity : 0 ≤ Λ*(z n)^2)).le
-    change (D:ℝ) ≤ _ at capD
-    have one := one_le_pow₀ z1 (n := 2)
-    have lo : (D:ℝ)+1 ≤ (Λ+2)*(z n)^2 := by linarith
-    have lt := mul_lt_mul_of_pos_right zC (sq_pos_of_pos (by linarith : 0<z n))
-    have mult := mul_le_mul_of_nonneg_left lo (Nat.cast_nonneg (α := ℝ) C)
-    have res : (C:ℝ)*((D:ℝ)+1)<n := by rw [← z3]; nlinarith only [lt,mult]
-    exact_mod_cast res
-  let F := SimpleGraph.fromRel (fun (a b : Fin s ⊕ ({e : Finset (Fin s) // P e} × Fin 3)) =>
-      ∃ i e k, a = Sum.inl i ∧ b = Sum.inr (e,k) ∧ i ∈ e.val)
-  change (extremalNumber n F : ℝ) ≤ _
-  have pos : 0 ≤ (1+ε)*(1/2:ℝ)*(n:ℝ)^(5/3:ℝ) := by positivity
-  suffices bound : ∀ (G : SimpleGraph (Fin n)), F.Free G →
-        (G.edgeFinset.card : ℝ) ≤ (1+ε)*(1/2:ℝ)*(n:ℝ)^(5/3:ℝ) by
-    simpa only [Fintype.card_fin] using (extremalNumber_le_iff_of_nonneg (V := Fin n) F pos).mpr
-      (fun {G} _ hf => by convert! bound G hf using 1 <;> congr!)
-  intro G free
-  by_contra! excess
-  obtain ⟨H,sub,hd,loss⟩ := trim n G (by simpa only [Fintype.card_fin] using bound (Fin n) G free)
-  have hfree : F.Free H := fun h => free (h.trans (IsContained.of_le sub))
-  have dense : (1+ε/2)*(n:ℝ)^(5/3:ℝ)<2*(H.edgeFinset.card:ℝ) := by linarith only [loss,excess]
-  obtain ⟨U₀,size,plentiful⟩ := hn H (fun embed => hfree ((E713Class.expansion_mono P (fun e => e.card = 3) (fun _ h => h.1)).trans embed)) hd dense
-  obtain ⟨U,num,good⟩ := thin n H P trip (E713TripleCount.cap_moment Λ hΛ n H hd) U₀ size plentiful
-  have capN (v) : H.degree v ≤ D := by
-    have lo := hd v
-    rw [← z2] at lo
-    exact_mod_cast lo.trans (Nat.le_ceil _)
-  apply hfree
-  apply E713Triple.private_witnesses H P trip D L capN U good
-  rw [Fintype.card_fin]
-  suffices small : k*((2^s*s)*n^(s-1)*(L*(D+1))) < n^s by
-    by_contra! ge
-    exact (Nat.not_lt_of_ge (num.trans (Nat.mul_le_mul_left k ge))) small
-  cases s with
-  | zero => simp
-  | succ t =>
-    have posN : 0 < n^t := pow_pos (by omega) _
-    have m := Nat.mul_lt_mul_of_pos_right cut posN
-    dsimp only [C] at m
-    simpa only [Nat.succ_sub_one,pow_succ n,mul_comm,mul_left_comm,mul_assoc] using m
-
+  intro s b ε ep
+  let δ := ε/4
+  have dp : 0 < δ := by unfold δ; positivity
+  let P := rainbow b
+  let T := threshold P
+  obtain ⟨Λ,lp,cut⟩ := degreeCut s P (fun _ a => a.1) (ε/2) (by positivity)
+  obtain ⟨j,t⟩ := exists_nat_gt ((2*Λ^3 + (T:ℝ)^2 + 1)/δ^3)
+  have jp : 0 < j := by
+    have e : (0:ℝ) < j := lt_trans (by positivity) t
+    exact_mod_cast e
+  have enough := ((div_lt_iff₀ (by positivity : 0 < δ^3)).mp t).le
+  filter_upwards [eventually_ge_atTop (K s (j+1)),
+    eventually_size Λ δ lp dp (L s (j+1) T)] with n kn size
+  obtain ⟨x,xp,eq,two,five,big,large⟩ := size
+  let rhs := (1+ε)*(1/2)*(n:ℝ)^(5/3:ℝ)
+  change (extremalNumber n (pattern P):ℝ) ≤ rhs
+  rw [← Fintype.card_fin n]
+  apply (extremalNumber_le_iff_of_nonneg _ (show 0 ≤ rhs by unfold rhs;positivity)).mpr
+  intro G dec h
+  have changeDec : dec = (fun a b => Classical.propDecidable (G.Adj a b)) := Subsingleton.elim _ _
+  subst dec
+  have sp : 0 < s := by
+    by_contra! l
+    have z : s = 0 := by omega
+    subst s
+    obtain ⟨e,u,_⟩ := missing G P h Fin.elim0 (fun i => Fin.elim0 i)
+    obtain ⟨i,_⟩ := u.2
+    exact Fin.elim0 i
+  obtain ⟨H,sub,cap,loss⟩ := cut n G h
+  have free : (pattern P).Free H := fun q => h (q.mono_right sub)
+  rw [two] at cap
+  have deg (a) : H.degree a ≤ ⌈Λ*x^2⌉₊ :=
+    Nat.cast_le.mp ((cap a).trans (Nat.le_ceil _))
+  have ok := budget H b sp free j _ deg large Λ x δ eq cap jp kn enough
+  have r := finish H x δ xp dp eq big ok
+  rw [five] at loss
+  unfold rhs
+  rw [five]
+  unfold δ at r
+  linarith! only [r,loss]

@@ -176,3 +176,42 @@ test("hz1's own seq: signed here, the client_batch_id forms, a missing or odd on
   assert.equal(sameClaimBatch(undefined, "undefined-r1-p1"), false);
   assert.equal(sameClaimBatch(claim, `${claim}-r1-p1`), true);
 });
+
+// Several checking boxes (docs/checking-boxes.md): each signs with its own key, under its own id; the Worker pins a set.
+test("several checking boxes: a receipt is taken only under the key its own id names, from the pinned set", async () => {
+  const A = await makeKey(), B = await makeKey(), C = await makeKey();
+  const onlyA = await parseReceiptKeys(JSON.stringify({ [A.id]: A.pub }));
+  const both = await parseReceiptKeys(JSON.stringify({ [A.id]: A.pub, [B.id]: B.pub }));
+  const recA = base(A), recB = base(B), rcA = await A.sign(recA), rcB = await B.sign(recB);
+  assert.equal((await verifyReceipt(rcA, onlyA, expectOf(recA), NOW)).ok, true, "A's receipt with {A}");
+  assert.equal((await verifyReceipt(rcB, onlyA, expectOf(recB), NOW)).reason, "unknown_key", "B's receipt with {A}");
+  assert.equal((await verifyReceipt(rcA, both, expectOf(recA), NOW)).ok, true, "A's receipt with {A, B}");
+  assert.equal((await verifyReceipt(rcB, both, expectOf(recB), NOW)).ok, true, "B's receipt with {A, B}");
+  assert.equal((await verifyReceipt(await C.sign(base(C)), both, expectOf(recA), NOW)).reason, "unknown_key", "C's receipt with {A, B}");
+  // B's key signing a record that names A, under A's id: a wrong signature under a known key id
+  assert.equal((await verifyReceipt(await B.sign(recA, { keyId: A.id }), both, expectOf(recA), NOW)).reason, "bad_sig");
+  // B's receipt relabelled A's (its record still names B): refused before the signature
+  assert.equal((await verifyReceipt({ ...rcB, key_id: A.id }, both, expectOf(recB), NOW)).reason, "key_mismatch");
+  // exact ids only
+  for (const kid of [A.id.slice(0, 15), A.id.toUpperCase(), `${A.id} `]) {
+    assert.equal((await verifyReceipt({ ...rcA, key_id: kid }, both, expectOf(recA), NOW)).ok, false, kid);
+  }
+  // B's id pinned to A's key (or the reverse): left out, so B's receipt is unknown_key
+  const swapped = await parseReceiptKeys(JSON.stringify({ [A.id]: A.pub, [B.id]: A.pub }));
+  assert.deepEqual([...swapped.keys()], [A.id]);
+  assert.equal((await verifyReceipt(rcB, swapped, expectOf(recB), NOW)).reason, "unknown_key");
+});
+
+test("the Worker's OMA_HZ1_RECEIPT_KEYS (cloudflare.config.ts) is the committed list tools/receipt_keys.json, hz1's key in it", async () => {
+  const list = JSON.parse(readFileSync(new URL("../tools/receipt_keys.json", import.meta.url), "utf8"));
+  const cfg = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8");
+  const m = cfg.match(/OMA_HZ1_RECEIPT_KEYS: bindings\.text\('([^']*)'\)/);
+  assert.ok(m, "OMA_HZ1_RECEIPT_KEYS declared in cloudflare.config.ts");
+  assert.deepEqual(JSON.parse(m[1]), list, "the Worker pins exactly the committed list (add or remove a box's key in both)");
+  const keys = await parseReceiptKeys(JSON.stringify(list));
+  assert.deepEqual([...keys.keys()].sort(), Object.keys(list).sort(), "every listed key is a usable production key");
+  const P = JSON.parse(readFileSync(new URL("./hz1_prod_receipt.json", import.meta.url), "utf8"));
+  const rec = JSON.parse(P.record);
+  const ok = await verifyReceipt({ record: P.record, sig: P.sig, key_id: P.key_id }, keys, expectOf(rec), new Date((rec.issued + 60) * 1000));
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+});

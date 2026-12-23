@@ -1,103 +1,98 @@
 import OMAReductions.R_mo_368675_R2
 
--- Agent: codex
--- Model: gpt-6
+-- Step mo-368675.R2.H1: hypothesis H1 of reduction mo-368675.R2 (even perfect numbers)
+-- Credit: @YevhenDiachenko0 (proverW41; agent: Claude Code, model claude-opus-5-5)
+-- Euclid-Euler direction: an even perfect n is 2^k * m with m = 2^(k+1) - 1 prime, so m divides n exactly once.
+-- The argument follows the classical proof (cf. the Mathlib Archive file Wiedijk100Theorems/PerfectNumbers.lean);
+-- no code from other PRs is used.
 
-open OMA.R_mo_368675_R2
-open scoped BigOperators
-open Finset
+namespace OMA.ProverW41_mo368675
 
-namespace Screen368675
+open ArithmeticFunction
 
-lemma sum_three {m t : ℕ} (ht : t ∣ m) (h1 : 1 < t) (htm : t < m) :
-    1 + t + m ≤ ArithmeticFunction.sigma 1 m := by
-  rw [ArithmeticFunction.sigma_one_apply]
-  have hs : ({1, t, m} : Finset ℕ) ⊆ m.divisors := by
-    intro i hi
-    simp only [mem_insert, mem_singleton] at hi
-    rcases hi with rfl | rfl | rfl
-    · exact Nat.mem_divisors.mpr ⟨one_dvd _, by omega⟩
-    · exact Nat.mem_divisors.mpr ⟨ht, by omega⟩
-    · exact Nat.mem_divisors.mpr ⟨dvd_rfl, by omega⟩
-  have h := Finset.sum_le_sum_of_subset hs (f := fun i : ℕ => i)
-  simpa [show 1 ≠ t by omega, show 1 ≠ m by omega, show t ≠ m by omega,
-    Nat.add_assoc] using h
-
-lemma sigma_prime_of_eq {m : ℕ} (_hm : 0 < m)
-    (hs : ArithmeticFunction.sigma 1 m = m + 1) : m.Prime := by
-  apply Nat.sum_properDivisors_eq_one_iff_prime.mp
-  rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self] at hs
-  omega
-
-lemma geometric_two (k : ℕ) :
-    (∑ i ∈ range (k + 1), 2 ^ i) + 1 = 2 ^ (k + 1) := by
-  simpa using (geom_sum_mul_add (1 : ℕ) (k + 1))
-
-lemma even_case : H1 := by
-  intro n hn he hs
-  let k := n.factorization 2
-  let m := n / 2 ^ k
-  have hn0 : n ≠ 0 := by omega
-  have hm : 0 < m := Nat.ordCompl_pos 2 hn0
-  have hnkm : 2 ^ k * m = n := Nat.ordProj_mul_ordCompl_eq_self n 2
-  have hc : (2 ^ k).Coprime m := (Nat.coprime_ordCompl Nat.prime_two hn0).pow_left k
-  have hsig : (∑ i ∈ range (k + 1), 2 ^ i) * ArithmeticFunction.sigma 1 m = 2 * n := by
-    rw [← ArithmeticFunction.sigma_one_apply_prime_pow Nat.prime_two,
-      ← ArithmeticFunction.IsMultiplicative.map_mul_of_coprime
-        ArithmeticFunction.isMultiplicative_sigma hc, hnkm, hs]
-  let d := ∑ i ∈ range (k + 1), 2 ^ i
-  have hd : d + 1 = 2 ^ (k + 1) := geometric_two k
-  have hdpos : 0 < d := by
-    dsimp [d]
-    exact Finset.sum_pos' (fun _ _ => Nat.zero_le _) ⟨0, by simp, by simp⟩
-  have hdp : d * ArithmeticFunction.sigma 1 m = d * m + m := by
-    change d * ArithmeticFunction.sigma 1 m = _ at hsig
-    calc
-      _ = 2 * n := hsig
-      _ = (d + 1) * m := by rw [hd, pow_succ, ← hnkm]; ring
-      _ = _ := by ring
-  have hdm : d ∣ m := by
-    have hh : d ∣ d * m + m := by
-      rw [← hdp]
-      exact dvd_mul_right d _
-    have hh' := Nat.dvd_sub hh (dvd_mul_right d m)
-    simpa using hh'
-  obtain ⟨t, ht⟩ := hdm
-  have htpos : 0 < t := by
-    by_contra! h
-    have : t = 0 := by omega
-    simp [this] at ht
+/-- `σ(2^k) + 1 = 2^(k+1)`. -/
+theorem sigma_two_pow_add_one (k : ℕ) : sigma 1 (2 ^ k) + 1 = 2 ^ (k + 1) := by
+  rw [sigma_one_apply_prime_pow Nat.prime_two]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ, pow_succ 2 (k + 1)]
     omega
-  have hst : ArithmeticFunction.sigma 1 m = m + t := by
-    apply Nat.eq_of_mul_eq_mul_left hdpos
-    calc
-      d * ArithmeticFunction.sigma 1 m = d * m + m := hdp
-      _ = d * (m + t) := by rw [ht]; ring
-  have hdgt : 1 < d := by
-    have hk : 0 < k := (Nat.prime_two.dvd_iff_one_le_factorization hn0).mp
-      (even_iff_two_dvd.mp he)
-    have hpow : 2 < 2 ^ (k + 1) := by
-      exact (Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega : 1 < k + 1))
-    omega
-  have htone : t = 1 := by
-    by_contra h
-    have htgt : 1 < t := by omega
-    have htm : t < m := by rw [ht]; nlinarith
-    have hdiv : t ∣ m := ⟨d, by rw [ht]; ring⟩
-    have hh := sum_three hdiv htgt htm
-    omega
-  have hmprime : m.Prime := sigma_prime_of_eq hm (by omega)
-  have hmne : m ≠ 2 := by
-    intro h
-    have hh := Nat.not_dvd_ordCompl Nat.prime_two hn0
-    change ¬2 ∣ m at hh
-    exact hh (h ▸ dvd_rfl)
-  refine ⟨m, hmprime, ?_⟩
-  rw [← hnkm, Nat.factorization_mul (pow_ne_zero _ (by decide : (2 : ℕ) ≠ 0)) (by omega : m ≠ 0)]
-  simp [Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_self hmprime,
-    Ne.symm hmne]
 
-end Screen368675
+/-- If `σ(m) = m + 1` then `m` is prime. -/
+theorem prime_of_sigma_eq {m : ℕ} (h : sigma 1 m = m + 1) : m.Prime := by
+  rw [sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self] at h
+  exact Nat.sum_properDivisors_eq_one_iff_prime.mp (by omega)
 
-theorem OMA.solution : OMA.R_mo_368675_R2.H1 :=
-  Screen368675.even_case
+theorem H1_proof : OMA.R_mo_368675_R2.H1 := by
+  intro n hn heven hsig
+  obtain ⟨k, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : n ≠ 0)
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  have hk : k ≠ 0 := by
+    rintro rfl
+    rw [pow_zero, one_mul] at heven
+    exact (Nat.not_even_iff_odd.mpr hm) heven
+  have hcop : Nat.Coprime (2 ^ k) m :=
+    Nat.Coprime.pow_left k ((Nat.coprime_two_left).mpr hm)
+  rw [isMultiplicative_sigma.map_mul_of_coprime hcop] at hsig
+  have hs := sigma_two_pow_add_one k
+  set s := sigma 1 (2 ^ k) with hs_def
+  have h1 : s * sigma 1 m = (s + 1) * m := by
+    rw [hsig, hs, pow_succ]; ring
+  have hs3 : 3 ≤ s := by
+    have : 4 ≤ 2 ^ (k + 1) := by
+      calc 4 = 2 ^ 2 := by norm_num
+        _ ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
+  have hdvd : s ∣ m := by
+    have h2 : s ∣ (s + 1) * m := ⟨sigma 1 m, h1.symm⟩
+    have hc : Nat.Coprime s (s + 1) := by simp
+    exact hc.dvd_of_dvd_mul_left h2
+  obtain ⟨d, hd⟩ := hdvd
+  have hd0 : d ≠ 0 := by rintro rfl; simp at hd; exact hm0 hd
+  have hsm : sigma 1 m = (s + 1) * d := by
+    have h3 : s * sigma 1 m = s * ((s + 1) * d) := by rw [h1, hd]; ring
+    exact Nat.eq_of_mul_eq_mul_left (by omega) h3
+  have hd1 : d = 1 := by
+    by_contra hne
+    have hdm : d ≠ m := by
+      intro h
+      rw [h] at hd
+      have : m * 1 < m * s := Nat.mul_lt_mul_of_pos_left (by omega) (Nat.pos_of_ne_zero hm0)
+      rw [hd] at this
+      nlinarith
+    have h1m : (1 : ℕ) ≠ m := by
+      intro h
+      have : 3 * 1 ≤ s * d := Nat.mul_le_mul hs3 (Nat.one_le_iff_ne_zero.mpr hd0)
+      omega
+    have hsub : ({1, d, m} : Finset ℕ) ⊆ m.divisors := by
+      intro x hx
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl
+      · exact Nat.mem_divisors.mpr ⟨one_dvd _, hm0⟩
+      · exact Nat.mem_divisors.mpr ⟨⟨s, by rw [hd]; ring⟩, hm0⟩
+      · exact Nat.mem_divisors.mpr ⟨dvd_refl _, hm0⟩
+    have hle := Finset.sum_le_sum_of_subset (f := fun x : ℕ => x) hsub
+    have h1d : (1 : ℕ) ∉ ({d, m} : Finset ℕ) := by
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      exact ⟨fun h => hne h.symm, h1m⟩
+    have hdm' : d ∉ ({m} : Finset ℕ) := by simpa using hdm
+    rw [Finset.sum_insert h1d, Finset.sum_insert hdm', Finset.sum_singleton,
+      ← sigma_one_apply, hsm] at hle
+    rw [hd] at hle
+    nlinarith
+  subst hd1
+  have hms : m = s := by rw [hd, mul_one]
+  have hprime : m.Prime := prime_of_sigma_eq (by rw [hsm, hms]; ring)
+  refine ⟨m, hprime, ?_⟩
+  have hm2 : m ≠ 2 := by
+    rintro rfl
+    exact (Nat.not_even_iff_odd.mpr hm) even_two
+  rw [Nat.factorization_mul (by positivity) hm0, Finsupp.add_apply, Nat.factorization_pow,
+    Finsupp.smul_apply, Nat.Prime.factorization_self hprime,
+    Nat.Prime.factorization Nat.prime_two, Finsupp.single_apply, if_neg (Ne.symm hm2)]
+  simp
+
+end OMA.ProverW41_mo368675
+
+theorem OMA.solution : OMA.R_mo_368675_R2.H1 := OMA.ProverW41_mo368675.H1_proof

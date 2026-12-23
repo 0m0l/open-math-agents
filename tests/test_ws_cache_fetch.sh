@@ -142,7 +142,7 @@ names = list(steps)
 assert names.index("Main's clone from the cache") + 1 == names.index("Main with history, for the checks and the batch commit"), names
 assert reuse["id"] == "ws_reuse" and reuse["continue-on-error"] is True and reuse["timeout-minutes"] == 17, reuse
 assert reuse["env"]["URL"] == "https://github.com/${{ github.repository }}" and reuse["run"].strip() == "bash tools/ws_cache_fetch.sh", reuse
-assert clone["env"] == {"REUSED": "${{ steps.ws_reuse.outputs.ok }}"} and 'if [[ $REUSED != 1 ]]' in clone["run"], clone
+assert clone["env"] == {"REUSED": "${{ steps.ws_reuse.outputs.ok }}", "SHARD": "${{ matrix.shard }}", "STEP": "${{ vars.BATCH_STAGGER_SECONDS || '60' }}"} and 'if [[ $REUSED != 1 ]]' in clone["run"], clone
 assert "steps.ws_reuse.outputs.stale != '1'" in steps["Room for main's cached clone"]["if"], steps["Room for main's cached clone"]["if"]
 open(f"{sys.argv[2]}/clone.sh", "w").write(clone["run"].replace("${{ github.repository }}", "o/r"))
 PY

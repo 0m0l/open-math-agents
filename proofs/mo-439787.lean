@@ -84,125 +84,30 @@ private theorem edgeSymm {i j : X} (h : edge V i j) : edge V j i := by
   obtain ⟨hn,c,he,hs⟩ := h
   exact ⟨hn.symm,c,he.symm, fun k hk h' => he ▸ hs k h' hk⟩
 
-private theorem lin0 (c : Point 4) : dot c (V 0) = c 0 * (-3 : ℝ) + (c 1 * (2 : ℝ) + (c 2 * (3 : ℝ) + c 3 * (-1 : ℝ))) := by
-  have h0 : ZV 0 0 = -3 := by decide +kernel
-  have h1 : ZV 0 1 = 2 := by decide +kernel
-  have h2 : ZV 0 2 = 3 := by decide +kernel
-  have h3 : ZV 0 3 = -1 := by decide +kernel
+private theorem lin (c : Point 4) (i : X) : dot c (V i) =
+    c 0 * (ZV i 0 : ℝ) + (c 1 * (ZV i 1 : ℝ) + (c 2 * (ZV i 2 : ℝ) + c 3 * (ZV i 3 : ℝ))) := by
   simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 0 0 : ℝ) + (c 1 * (ZV 0 1 : ℝ) + (c 2 * (ZV 0 2 : ℝ) + c 3 * (ZV 0 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin1 (c : Point 4) : dot c (V 1) = c 0 * (-3 : ℝ) + (c 1 * (0 : ℝ) + (c 2 * (-2 : ℝ) + c 3 * (0 : ℝ))) := by
-  have h0 : ZV 1 0 = -3 := by decide +kernel
-  have h1 : ZV 1 1 = 0 := by decide +kernel
-  have h2 : ZV 1 2 = -2 := by decide +kernel
-  have h3 : ZV 1 3 = 0 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 1 0 : ℝ) + (c 1 * (ZV 1 1 : ℝ) + (c 2 * (ZV 1 2 : ℝ) + c 3 * (ZV 1 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin2 (c : Point 4) : dot c (V 2) = c 0 * (-3 : ℝ) + (c 1 * (1 : ℝ) + (c 2 * (-2 : ℝ) + c 3 * (-3 : ℝ))) := by
-  have h0 : ZV 2 0 = -3 := by decide +kernel
-  have h1 : ZV 2 1 = 1 := by decide +kernel
-  have h2 : ZV 2 2 = -2 := by decide +kernel
-  have h3 : ZV 2 3 = -3 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 2 0 : ℝ) + (c 1 * (ZV 2 1 : ℝ) + (c 2 * (ZV 2 2 : ℝ) + c 3 * (ZV 2 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin3 (c : Point 4) : dot c (V 3) = c 0 * (0 : ℝ) + (c 1 * (1 : ℝ) + (c 2 * (-3 : ℝ) + c 3 * (-1 : ℝ))) := by
-  have h0 : ZV 3 0 = 0 := by decide +kernel
-  have h1 : ZV 3 1 = 1 := by decide +kernel
-  have h2 : ZV 3 2 = -3 := by decide +kernel
-  have h3 : ZV 3 3 = -1 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 3 0 : ℝ) + (c 1 * (ZV 3 1 : ℝ) + (c 2 * (ZV 3 2 : ℝ) + c 3 * (ZV 3 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin4 (c : Point 4) : dot c (V 4) = c 0 * (2 : ℝ) + (c 1 * (-2 : ℝ) + (c 2 * (2 : ℝ) + c 3 * (0 : ℝ))) := by
-  have h0 : ZV 4 0 = 2 := by decide +kernel
-  have h1 : ZV 4 1 = -2 := by decide +kernel
-  have h2 : ZV 4 2 = 2 := by decide +kernel
-  have h3 : ZV 4 3 = 0 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 4 0 : ℝ) + (c 1 * (ZV 4 1 : ℝ) + (c 2 * (ZV 4 2 : ℝ) + c 3 * (ZV 4 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin5 (c : Point 4) : dot c (V 5) = c 0 * (3 : ℝ) + (c 1 * (-2 : ℝ) + (c 2 * (-3 : ℝ) + c 3 * (1 : ℝ))) := by
-  have h0 : ZV 5 0 = 3 := by decide +kernel
-  have h1 : ZV 5 1 = -2 := by decide +kernel
-  have h2 : ZV 5 2 = -3 := by decide +kernel
-  have h3 : ZV 5 3 = 1 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 5 0 : ℝ) + (c 1 * (ZV 5 1 : ℝ) + (c 2 * (ZV 5 2 : ℝ) + c 3 * (ZV 5 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin6 (c : Point 4) : dot c (V 6) = c 0 * (3 : ℝ) + (c 1 * (0 : ℝ) + (c 2 * (2 : ℝ) + c 3 * (0 : ℝ))) := by
-  have h0 : ZV 6 0 = 3 := by decide +kernel
-  have h1 : ZV 6 1 = 0 := by decide +kernel
-  have h2 : ZV 6 2 = 2 := by decide +kernel
-  have h3 : ZV 6 3 = 0 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 6 0 : ℝ) + (c 1 * (ZV 6 1 : ℝ) + (c 2 * (ZV 6 2 : ℝ) + c 3 * (ZV 6 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin7 (c : Point 4) : dot c (V 7) = c 0 * (3 : ℝ) + (c 1 * (-1 : ℝ) + (c 2 * (2 : ℝ) + c 3 * (3 : ℝ))) := by
-  have h0 : ZV 7 0 = 3 := by decide +kernel
-  have h1 : ZV 7 1 = -1 := by decide +kernel
-  have h2 : ZV 7 2 = 2 := by decide +kernel
-  have h3 : ZV 7 3 = 3 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 7 0 : ℝ) + (c 1 * (ZV 7 1 : ℝ) + (c 2 * (ZV 7 2 : ℝ) + c 3 * (ZV 7 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin8 (c : Point 4) : dot c (V 8) = c 0 * (0 : ℝ) + (c 1 * (-1 : ℝ) + (c 2 * (3 : ℝ) + c 3 * (1 : ℝ))) := by
-  have h0 : ZV 8 0 = 0 := by decide +kernel
-  have h1 : ZV 8 1 = -1 := by decide +kernel
-  have h2 : ZV 8 2 = 3 := by decide +kernel
-  have h3 : ZV 8 3 = 1 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 8 0 : ℝ) + (c 1 * (ZV 8 1 : ℝ) + (c 2 * (ZV 8 2 : ℝ) + c 3 * (ZV 8 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
-
-private theorem lin9 (c : Point 4) : dot c (V 9) = c 0 * (-2 : ℝ) + (c 1 * (2 : ℝ) + (c 2 * (-2 : ℝ) + c 3 * (0 : ℝ))) := by
-  have h0 : ZV 9 0 = -2 := by decide +kernel
-  have h1 : ZV 9 1 = 2 := by decide +kernel
-  have h2 : ZV 9 2 = -2 := by decide +kernel
-  have h3 : ZV 9 3 = 0 := by decide +kernel
-  simp only [dot, V, Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  change c 0 * (ZV 9 0 : ℝ) + (c 1 * (ZV 9 1 : ℝ) + (c 2 * (ZV 9 2 : ℝ) + c 3 * (ZV 9 3 : ℝ))) = _
-  rw [h0, h1, h2, h3]
-  norm_num
+  rfl
 
 private theorem ne0_5 : ¬ edge V 0 5 := by
   rintro ⟨_,c,he,hs⟩
   have h1 := hs 1 (by decide) (by decide)
   have h6 := hs 6 (by decide) (by decide)
-  simp only [lin0, lin5, lin1, lin6] at he h1 h6
+  simp [lin, ZV] at he h1 h6
   linarith only [he, h1, h6]
 
 private theorem ne1_6 : ¬ edge V 1 6 := by
   rintro ⟨_,c,he,hs⟩
   have h0 := hs 0 (by decide) (by decide)
   have h5 := hs 5 (by decide) (by decide)
-  simp only [lin1, lin6, lin0, lin5] at he h0 h5
+  simp [lin, ZV] at he h0 h5
   linarith only [he, h0, h5]
 
 private theorem ne2_7 : ¬ edge V 2 7 := by
   rintro ⟨_,c,he,hs⟩
   have h0 := hs 0 (by decide) (by decide)
   have h5 := hs 5 (by decide) (by decide)
-  simp only [lin2, lin7, lin0, lin5] at he h0 h5
+  simp [lin, ZV] at he h0 h5
   linarith only [he, h0, h5]
 
 private theorem ne3_4 : ¬ edge V 3 4 := by
@@ -211,21 +116,21 @@ private theorem ne3_4 : ¬ edge V 3 4 := by
   have h2 := hs 2 (by decide) (by decide)
   have h5 := hs 5 (by decide) (by decide)
   have h6 := hs 6 (by decide) (by decide)
-  simp only [lin3, lin4, lin0, lin2, lin5, lin6] at he h0 h2 h5 h6
+  simp [lin, ZV] at he h0 h2 h5 h6
   linarith only [he, h0, h2, h5, h6]
 
 private theorem ne3_8 : ¬ edge V 3 8 := by
   rintro ⟨_,c,he,hs⟩
   have h0 := hs 0 (by decide) (by decide)
   have h5 := hs 5 (by decide) (by decide)
-  simp only [lin3, lin8, lin0, lin5] at he h0 h5
+  simp [lin, ZV] at he h0 h5
   linarith only [he, h0, h5]
 
 private theorem ne4_9 : ¬ edge V 4 9 := by
   rintro ⟨_,c,he,hs⟩
   have h0 := hs 0 (by decide) (by decide)
   have h5 := hs 5 (by decide) (by decide)
-  simp only [lin4, lin9, lin0, lin5] at he h0 h5
+  simp [lin, ZV] at he h0 h5
   linarith only [he, h0, h5]
 
 private theorem ne8_9 : ¬ edge V 8 9 := by
@@ -234,7 +139,7 @@ private theorem ne8_9 : ¬ edge V 8 9 := by
   have h1 := hs 1 (by decide) (by decide)
   have h2 := hs 2 (by decide) (by decide)
   have h7 := hs 7 (by decide) (by decide)
-  simp only [lin8, lin9, lin0, lin1, lin2, lin7] at he h0 h1 h2 h7
+  simp [lin, ZV] at he h0 h1 h2 h7
   linarith only [he, h0, h1, h2, h7]
 
 private theorem nonedgeCases : ∀ i j : X, i < j → edgeB i j = false →

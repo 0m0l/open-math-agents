@@ -46,9 +46,7 @@ lemma avoid {A : Type*} (f : ℕ × ℝ → A) (p : ℕ → X)
     ∀ᶠ n in atTop, ∀ a, p n = some a → f a ∉ S := by
   have hv (v : A) : ∀ᶠ n in atTop, ∀ a, p n = some a → f a ≠ v := by
     by_cases he : ∃ i a, p i = some a ∧ f a = v
-    · obtain ⟨i, a, hi, hv⟩ := he
-      filter_upwards [eventually_gt_atTop i] with j hj b hb
-      exact hv ▸ h i j a b hj hi hb |>.symm
+    · aesop
     · exact Eventually.of_forall fun n a ha hv => he ⟨n, a, ha, hv⟩
   filter_upwards [(eventually_all_finite hS).2 (fun v _ => hv v)] with n hn a ha hm
   exact hn (f a) hm a ha rfl
@@ -64,7 +62,7 @@ lemma w : IsWSpace X := by
       simp
     · intro p hp
       rw [nh, update_of_ne (by simp), tendsto_pure]
-      exact Eventually.of_forall fun n => by simpa using hp n
+      simp_all
   | none =>
     let σ (n : ℕ) (h : Fin n → X) :=
       B (range (fun i => ((h i).getD (0,0)).1))ᶜ
@@ -92,7 +90,7 @@ lemma w : IsWSpace X := by
       filter_upwards [e₁, e₂] with n h₁ h₂
       apply hsub
       intro a ha
-      exact ⟨by simpa using h₁ a ha, by simpa using h₂ a ha⟩
+      grind
 
 lemma pseudo : HasCountablePseudocharacter X := by
   classical
@@ -138,9 +136,7 @@ lemma notFirst : ¬ FirstCountableTopology X := by
     exact not_countable_univ (hc.mono fun r _ => hh r)
   obtain ⟨n, hn⟩ := hu.mem_iff.1 (memB univ {r}ᶜ univ_mem (finite_singleton _).compl_mem_cofinite)
   obtain ⟨k, hk⟩ : (s n).Nonempty := Filter.nonempty_of_mem (hs n)
-  have hrt : r ∈ t n := by
-    by_contra hrt
-    exact hr (mem_iUnion.2 ⟨n, hrt⟩)
+  have hrt : r ∈ t n := by simp_all
   have hb : some (k,r) ∈ B (s n) (t n) := by simp [B, hk, hrt]
   exact (hn (hsub n hb) (k,r) rfl).2 rfl
 

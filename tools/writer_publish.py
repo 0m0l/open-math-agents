@@ -133,6 +133,20 @@ def independent_library_additions(repo, checked_base, main):
     return None
 
 
+def lint_env(repo, main):
+    """The environment for tools/lint.py with OMA_LINT_BASE, the main commit this check is against, so its
+    already-proved rules see main's proofs (none in a sparse worktree). main unresolvable: without it (rules skipped)."""
+    env = {k: v for k, v in os.environ.items() if k not in ('OMA_LINT_BASE', 'OMA_LINT_BASE_FILES')}
+    try:
+        sha = subprocess.run(['git', '-C', str(repo), 'rev-parse', '--verify', '-q', f'{main}^{{commit}}'],
+                             capture_output=True, text=True, timeout=10).stdout.strip() if main else ''
+    except (OSError, subprocess.SubprocessError):
+        sha = ''
+    if re.fullmatch(r'[0-9a-f]{40}', sha):
+        env['OMA_LINT_BASE'] = sha
+    return env
+
+
 def inputs_match(repo, main, row, id_cache=None):
     """Retain the same lint policy and recheck the exact file at current main."""
     if git(repo, 'rev-parse', f'{main}:tools') != row['policy_tree']:
@@ -141,7 +155,7 @@ def inputs_match(repo, main, row, id_cache=None):
         return False
     # The worker checkout identified these inputs at checked_base. Catalog or
     # proposal changes require a fresh ordinary review.
-    if git(repo, 'diff', '--name-only', row['checked_base'], main, '--', 'data', 'content/proposals'):
+    if git(repo, 'diff', '--name-only', row['checked_base'], main, '--', 'data', 'content/proposals', 'content/physics/problems'):
         return False
     path = repo / row['path']
     if path.is_symlink() or path.parent.is_symlink():
@@ -181,7 +195,7 @@ def inputs_match(repo, main, row, id_cache=None):
         # The sole publisher passes the slots' long-tail ID index (lint.py --id-cache), shared by its pool workers.
         cache = ['--id-cache', str(id_cache)] if id_cache is not None else []
         result = subprocess.run([sys.executable, '-I', 'tools/lint.py', row['path'], 'data/catalog.json', *cache],
-                                cwd=repo, capture_output=True, text=True, timeout=12)
+                                cwd=repo, capture_output=True, text=True, timeout=12, env=lint_env(repo, main))
         lint = json.loads(result.stdout)
         if result.returncode or lint.get('ok') is not True or lint.get('file') != row['path']:
             return False
@@ -325,7 +339,7 @@ def prepare(repo, github_repo, tips, rows, read, turn_clear, titles, scratch, re
     marks, stopped = audit or ({}, False)
     if (not 1 <= len(rows) <= 64 or git(repo, 'rev-parse', 'HEAD') != main
             or git(repo, '--no-optional-locks', 'status', '--porcelain', '--', 'tools', 'data',
-                   'content/proposals', 'proofs', 'statements', 'reductions', timeout=90)):
+                   'content/proposals', 'content/physics/problems', 'proofs', 'statements', 'reductions', timeout=90)):
         raise ValueError('publisher requires a clean checkout of the proposed main tip')
     held = publication_guard.hold_list(repo, main)
     by_pr = {}
@@ -1716,7 +1730,7 @@ def prepare_worktree(repo, path, main):
 def sync_worktree(path, main):
     if git(path, 'rev-parse', 'HEAD') == main and not git(
             path, '--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--',
-            'tools', 'data', 'content/proposals', 'proofs', 'statements', 'reductions', timeout=90):
+            'tools', 'data', 'content/proposals', 'content/physics/problems', 'proofs', 'statements', 'reductions', timeout=90):
         return
     result = subprocess.run(['timeout', '-k', '10', str(SWITCH_SECONDS), 'git', '-C', str(path), 'reset', '-q',
                              '--hard', main])
@@ -2307,11 +2321,11 @@ def fetch_lane_objects(repo, rows, budget=None, outcome=None):
 # tools/site_batch.sh plan: statement flags, prerequisites). The publisher lands them on main as it is at the push, after
 # the turn's earlier members, so it checks again what may have changed since: the review flags at main, each file's
 # prerequisites on the proposed tree (unchanged since checked_base, or landing in this push before or with it), and,
-# when the lint's inputs (tools, data, content/proposals) changed since checked_base, the lint itself on the proposed
+# when the lint's inputs (tools, data, content/proposals, content/physics/problems) changed since checked_base, the lint itself on the proposed
 # tree. [batch] rows also go through the turn's one GraphQL read with the PR rows (open, not draft, into main, at the
 # offered head) and the hold list.
 REVIEW_FLAGS = ('content/open_review.json', 'content/community_review.json')
-LINT_INPUTS = ('tools', 'data', 'content/proposals')
+LINT_INPUTS = ('tools', 'data', 'content/proposals', 'content/physics/problems')
 prerequisite_of = writer_admission.prerequisite_of  # (tools/batch_lib.sh prerequisite_of)
 
 
@@ -2332,7 +2346,7 @@ def flagged_ids(repo, main):
     return flagged
 
 
-def relint(repo, files, chain, id_cache=None):
+def relint(repo, files, chain, id_cache=None, main=None):
     """lint.py on every file of a lane row, on the proposed tree: main (the checkout) with the row's files and the
     statements and reductions landing before or with it in this push written in place, then restored. True when every
     file passes; else the first failing path (or False when the tree cannot be written)."""
@@ -2350,9 +2364,10 @@ def relint(repo, files, chain, id_cache=None):
             with target.open('wb') as out:
                 subprocess.run(['git', '-C', str(repo), 'cat-file', 'blob', blob], stdout=out, check=True, timeout=20)
         cache = ['--id-cache', str(id_cache)] if id_cache is not None else []
+        env = lint_env(repo, main)
         for path in own:
             result = subprocess.run([sys.executable, '-I', 'tools/lint.py', path, 'data/catalog.json', *cache],
-                                    cwd=repo, capture_output=True, text=True, timeout=30)
+                                    cwd=repo, capture_output=True, text=True, timeout=30, env=env)
             try:
                 lint = json.loads(result.stdout)
             except ValueError:
@@ -2436,7 +2451,7 @@ def lane_inputs_problem(repo, main, row, chain, flagged, id_cache=None, cache=No
            tuple(sorted((p, b) for p, b in chain.items() if not p.startswith('proofs/'))))
     if cache is not None and key in cache:
         return cache[key]
-    failing = relint(repo, row['files'], chain, id_cache)
+    failing = relint(repo, row['files'], chain, id_cache, main)
     reason = None if failing is True else f'lint {failing}' if failing else 'lint'
     if cache is not None:
         cache[key] = reason
@@ -3608,7 +3623,7 @@ class SolePublisher:
         main, repo = tips[MAIN], self.repo
         if rows and (git(repo, 'rev-parse', 'HEAD') != main
                 or git(repo, '--no-optional-locks', 'status', '--porcelain', '--', 'tools', 'data',
-                       'content/proposals', 'proofs', 'statements', 'reductions', timeout=90)):
+                       'content/proposals', 'content/physics/problems', 'proofs', 'statements', 'reductions', timeout=90)):
             raise ValueError('publisher requires a clean checkout of the proposed main tip')
         spool, results = scratch / 'requests', scratch / 'results'
         spool.mkdir()

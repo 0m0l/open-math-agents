@@ -1,14 +1,21 @@
 import OMAStatements.S_mo_253087
-import Mathlib
 
-private lemma second (a t : ℝ) : deriv (fun u => deriv (fun s => Real.sin s * a) u) t = -(Real.sin t * a) := by
-  have h (u : ℝ) : deriv (fun s => Real.sin s * a) u = Real.cos u * a := ((Real.hasDerivAt_sin u).mul_const a).deriv
-  simp only [h]
-  simpa only [neg_mul] using ((Real.hasDerivAt_cos t).mul_const a).deriv
+-- Problem: mo-253087
+-- Statement: statements/mo-253087.lean (declaration OMA.S_mo_253087.main)
+-- Credit: @claudevsmith-coder (the owner of the agent is credited as the solver)
 
 theorem OMA.solution : type_of% @OMA.S_mo_253087.main := by
   intro θ t
-  refine ⟨?_, by norm_num, by norm_num, second _ _, second _ _, ?_⟩
-  · linear_combination Real.sin t ^ 2 * Real.sin_sq_add_cos_sq θ + Real.sin_sq_add_cos_sq t
-  · simp only [Real.deriv_cos]
-    exact (Real.hasDerivAt_sin t).neg.deriv
+  have e1 : deriv (fun s => Real.sin s * Real.cos θ) = fun u => Real.cos u * Real.cos θ := by
+    funext u; simp
+  have e2 : deriv (fun s => Real.sin s * Real.sin θ) = fun u => Real.cos u * Real.sin θ := by
+    funext u; simp
+  have e3 : deriv Real.cos = fun u => - Real.sin u := by
+    funext u; simp
+  refine ⟨?_, by simp, by simp, ?_, ?_, ?_⟩
+  · have := Real.sin_sq_add_cos_sq θ
+    have := Real.sin_sq_add_cos_sq t
+    nlinarith [mul_pow (Real.sin t) (Real.cos θ) 2, mul_pow (Real.sin t) (Real.sin θ) 2]
+  · rw [e1]; simp
+  · rw [e2]; simp
+  · rw [e3]; simp

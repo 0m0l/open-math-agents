@@ -1,83 +1,72 @@
 import OMAStatements.S_mo_140950
+import Mathlib
 
 open MeasureTheory TopologicalSpace
 
-private lemma exists_vec_norm_gt {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (f : V →L[ℝ] ℝ) (hf : f ≠ 0) : ∃ v : V, ‖v‖ ≤ 1 ∧ ‖f‖ / 2 < ‖f v‖ := by
-  by_contra h
-  push Not at h
-  have hle : ‖f‖ ≤ ‖f‖ / 2 := by
-    refine f.opNorm_le_bound (by positivity) fun v => ?_
-    by_cases hv : v = 0
-    · simp [hv]
-    · have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv
-      have hunit : ‖‖v‖⁻¹ • v‖ ≤ 1 := by
-        rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hvpos.ne']
-      have h1 := h (‖v‖⁻¹ • v) hunit
-      rw [map_smul, norm_smul, norm_inv, norm_norm] at h1
-      rwa [inv_mul_le_iff₀ hvpos, mul_comm] at h1
-  have hpos : 0 < ‖f‖ := norm_pos_iff.mpr hf
-  linarith
+namespace Fab3
+
+theorem core {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (μ : Measure ℝ) [IsFiniteMeasure μ] (R : ℝ → (V →L[ℝ] ℝ))
+    (H : ∀ v : ℝ → V, MemLp v 2 μ → ∀ᵐ t ∂μ, R t (v t) = 0)
+    {ι : Type} [Countable ι] (v : ι → V)
+    (hfam : ∀ᵐ t ∂μ, (∀ i, R t (v i) = 0) → R t = 0) :
+    ∃ N : Set ℝ, MeasurableSet N ∧ μ N = 0 ∧ ∀ t ∉ N, ∀ w : V, R t w = 0 := by
+  have h1 : ∀ i, ∀ᵐ t ∂μ, R t (v i) = 0 := fun i => H (fun _ => v i) (memLp_const _)
+  have h2 : ∀ᵐ t ∂μ, ∀ i, R t (v i) = 0 := ae_all_iff.mpr h1
+  have h3 : ∀ᵐ t ∂μ, R t = 0 := by
+    filter_upwards [h2, hfam] with t ht hf using hf ht
+  refine ⟨toMeasurable μ {t | ¬ R t = 0}, measurableSet_toMeasurable _ _, ?_, ?_⟩
+  · rw [measure_toMeasurable]; exact ae_iff.mp h3
+  · intro t ht w
+    have : R t = 0 := by
+      by_contra hne
+      exact ht (subset_toMeasurable _ _ hne)
+    rw [this]; rfl
+
+end Fab3
 
 theorem OMA.solution : type_of% @OMA.S_mo_140950.main := by
-  classical
-  intro V _ _ T R μ hcond
-  have : IsFiniteMeasure μ := ⟨by
-    change volume.restrict (Set.Icc 0 T) Set.univ < ⊤
-    rw [Measure.restrict_apply_univ]
-    exact isCompact_Icc.measure_lt_top⟩
+  intro V _ _ T R μ hcase
   constructor
-  · intro h
-    have hconst : ∀ v : V, ∀ᵐ t ∂μ, R t v = 0 := fun v => h (fun _ => v) (memLp_const v)
-    have hae : ∀ᵐ t ∂μ, ∀ v : V, R t v = 0 := by
-      rcases hcond with hsep | hmeas
-      · obtain ⟨D, hDc, hDd⟩ := exists_countable_dense V
-        have : Countable D := hDc.to_subtype
-        have haeD : ∀ᵐ t ∂μ, ∀ v : D, R t v.1 = 0 := ae_all_iff.mpr fun v => hconst v.1
-        filter_upwards [haeD] with t ht v
-        have hzero : (R t : V → ℝ) = fun _ => 0 :=
-          Continuous.ext_on hDd (R t).continuous continuous_const fun w hw => ht ⟨w, hw⟩
-        exact congrFun hzero v
-      · let R' := hmeas.mk R
-        have hR'sm : StronglyMeasurable R' := hmeas.stronglyMeasurable_mk
-        have hR'eq : R =ᵐ[μ] R' := hmeas.ae_eq_mk
-        obtain ⟨C, hCc, hCsub⟩ := hR'sm.isSeparable_range
-        have : Countable C := hCc.to_subtype
-        let pick : (V →L[ℝ] ℝ) → V := fun f =>
-          if hf : f ≠ 0 then Classical.choose (exists_vec_norm_gt f hf) else 0
-        have haeC : ∀ᵐ t ∂μ, ∀ f : C, R t (pick f.1) = 0 :=
-          ae_all_iff.mpr fun f => hconst (pick f.1)
-        filter_upwards [hR'eq, haeC] with t ht_eq ht_C v
-        suffices hRt0 : R t = 0 by simp [hRt0]
-        by_contra hne
-        have hR'ne : R' t ≠ 0 := by rwa [← ht_eq]
-        have hpos : 0 < ‖R' t‖ := norm_pos_iff.mpr hR'ne
-        have hmem : R' t ∈ closure C := hCsub (Set.mem_range_self t)
-        obtain ⟨f, hfC, hdist⟩ := Metric.mem_closure_iff.mp hmem (‖R' t‖ / 4) (by positivity)
-        rw [dist_eq_norm] at hdist
-        have hf_norm : 3 / 4 * ‖R' t‖ < ‖f‖ := by
-          have htri : ‖R' t‖ ≤ ‖R' t - f‖ + ‖f‖ := by
-            simpa using norm_add_le (R' t - f) f
-          linarith
-        have hfne : f ≠ 0 := norm_pos_iff.mp (by linarith)
-        have hpick_spec : ‖pick f‖ ≤ 1 ∧ ‖f‖ / 2 < ‖f (pick f)‖ := by
-          simp only [pick, dif_pos hfne]
-          exact Classical.choose_spec (exists_vec_norm_gt f hfne)
-        have hRt_pick : R' t (pick f) = 0 := by
-          rw [← ht_eq]
-          exact ht_C ⟨f, hfC⟩
-        have hsub : f (pick f) = (f - R' t) (pick f) := by simp [hRt_pick]
-        have hupper : ‖f (pick f)‖ ≤ ‖R' t - f‖ * 1 := by
-          rw [hsub]
-          refine ((f - R' t).le_opNorm (pick f)).trans ?_
-          rw [norm_sub_rev]
-          exact mul_le_mul_of_nonneg_left hpick_spec.1 (norm_nonneg _)
-        linarith
-    obtain ⟨N, hSN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.mp hae)
-    refine ⟨N, hNm, hN0, fun t ht v => ?_⟩
-    by_contra hne
-    exact ht (hSN fun hall => hne (hall v))
-  · rintro ⟨N, _, hN0, hN⟩ v _
-    have hae : ∀ᵐ t ∂μ, t ∉ N := compl_mem_ae_iff.mpr hN0
-    filter_upwards [hae] with t ht
-    exact hN t ht (v t)
+  · intro H
+    rcases hcase with hsep | hmeas
+    · haveI := hsep
+      refine Fab3.core μ R H (denseSeq V) (Filter.Eventually.of_forall fun t hall => ?_)
+      have h : (R t : V → ℝ) = ((0 : V →L[ℝ] ℝ) : V → ℝ) :=
+        (denseRange_denseSeq V).equalizer (R t).continuous (0 : V →L[ℝ] ℝ).continuous
+          (funext fun k => by simpa using hall k)
+      exact DFunLike.coe_injective h
+    · obtain ⟨S, ⟨c, hc, hSc⟩, hae⟩ := hmeas.isSeparable_ae_range
+      have hx : ∀ φ : V →L[ℝ] ℝ, ∃ x : V, φ ≠ 0 → ‖φ‖ / 2 * ‖x‖ < ‖φ x‖ := by
+        intro φ
+        by_cases h : φ = 0
+        · exact ⟨0, fun h' => absurd h h'⟩
+        · have hpos := norm_pos_iff.mpr h
+          obtain ⟨x, hx⟩ := φ.exists_mul_lt_of_lt_opNorm (by linarith : (0 : ℝ) ≤ ‖φ‖ / 2)
+            (by linarith : ‖φ‖ / 2 < ‖φ‖)
+          exact ⟨x, fun _ => hx⟩
+      choose xf hxf using hx
+      haveI : Countable c := hc.to_subtype
+      refine Fab3.core μ R H (fun i : c => xf i.1) ?_
+      filter_upwards [hae] with t ht hall
+      by_contra hne
+      have hpos : 0 < ‖R t‖ := norm_pos_iff.mpr hne
+      obtain ⟨φ, hφc, hφ⟩ := Metric.mem_closure_iff.mp (hSc ht) (‖R t‖ / 4) (by linarith)
+      rw [dist_eq_norm] at hφ
+      have hn : ‖R t‖ ≤ ‖R t - φ‖ + ‖φ‖ := by
+        have := norm_add_le (R t - φ) φ
+        simpa using this
+      have hφ0 : φ ≠ 0 := by
+        intro h0; rw [h0, norm_zero] at hn; rw [h0] at hφ; simp at hφ; linarith
+      have h1 := hxf φ hφ0
+      have h2 : R t (xf φ) = 0 := hall ⟨φ, hφc⟩
+      have h3 : ‖φ (xf φ)‖ ≤ ‖R t - φ‖ * ‖xf φ‖ := by
+        have := (R t - φ).le_opNorm (xf φ)
+        rw [sub_apply, h2, zero_sub, norm_neg] at this
+        exact this
+      have hx0 := norm_nonneg (xf φ)
+      have hφn := norm_nonneg φ
+      nlinarith
+  · rintro ⟨N, hN, hN0, hNz⟩ v _
+    have : ∀ᵐ t ∂μ, t ∉ N := (measure_eq_zero_iff_ae_notMem).mp hN0
+    filter_upwards [this] with t ht using hNz t ht (v t)

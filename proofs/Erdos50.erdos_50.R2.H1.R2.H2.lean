@@ -1,30 +1,34 @@
 import OMAReductions.R_Erdos50_erdos_50_R2_H1_R2
 
--- Step Erdos50.erdos_50.R2.H1.R2.H2
--- r = the product of the distinct primes of d is squarefree, divides d, and by Euler's product
--- formula φ(r)/r = ∏(p-1)/∏p = φ(d)/d.
-open UniqueFactorizationMonoid in
+open UniqueFactorizationMonoid
+
+-- Step Erdos50.erdos_50.R2.H1.R2.H2: hypothesis H2 of reduction Erdos50.erdos_50.R2.H1.R2
+-- Credit: @Asynonymous
+-- The squarefree kernel r = radical d of d has the same prime factors and hence the same
+-- totient ratio.
 
 theorem OMA.solution : OMA.R_Erdos50_erdos_50_R2_H1_R2.H2 := by
   intro d hd
-  set r := ∏ p ∈ d.primeFactors, p with hr
-  have hsq : Squarefree r := by
-    have := squarefree_radical (a := d)
-    rwa [Nat.radical_eq_prod_primeFactors] at this
-  have hr0 : 0 < r := Finset.prod_pos fun p hp => (Nat.prime_of_mem_primeFactors hp).pos
-  have hrd : r ≤ d := Nat.le_of_dvd hd (Nat.prod_primeFactors_dvd d)
-  refine ⟨r, hsq, hr0, hrd, ?_⟩
-  have e1 := Nat.totient_mul_prod_primeFactors d
-  have e2 := Nat.totient_mul_prod_primeFactors r
-  rw [Nat.primeFactors_prod_primeFactors] at e2
-  rw [← hr] at e1 e2
-  -- e2 : φ r * r = r * Q ; e1 : φ d * r = d * Q
-  have e1' : (Nat.totient d : ℝ) * r = d * (∏ p ∈ d.primeFactors, (p - 1) : ℕ) := by exact_mod_cast e1
-  have e2' : (Nat.totient r : ℝ) * r = r * (∏ p ∈ d.primeFactors, (p - 1) : ℕ) := by exact_mod_cast e2
-  have hrR : (0:ℝ) < r := by exact_mod_cast hr0
-  have hdR : (0:ℝ) < d := by exact_mod_cast hd
-  rw [div_eq_div_iff hrR.ne' hdR.ne']
-  have : (Nat.totient r : ℝ) = (∏ p ∈ d.primeFactors, (p - 1) : ℕ) := by
-    have h := e2'; rw [mul_comm (r:ℝ) _] at h; exact mul_right_cancel₀ hrR.ne' h
-  rw [this]
-  nlinarith [e1']
+  let r : ℕ := radical d
+  have hr : r = radical d := rfl
+  refine ⟨r, ?_, ?_, ?_, ?_⟩
+  · rw [hr]
+    exact UniqueFactorizationMonoid.squarefree_radical
+  · rw [hr]
+    exact Nat.radical_pos d
+  · rw [hr, Nat.radical_le_self_iff]
+    exact hd.ne'
+  · have hpf : r.primeFactors = d.primeFactors := by
+      rw [hr]
+      exact Nat.primeFactors_radical d
+    have hdQ : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne'
+    have hrQ : (r : ℚ) ≠ 0 := by
+      rw [hr]
+      exact_mod_cast (Nat.radical_pos d).ne'
+    have hq : (Nat.totient r : ℚ) / (r : ℚ) = (Nat.totient d : ℚ) / (d : ℚ) := by
+      rw [Nat.totient_eq_mul_prod_factors, Nat.totient_eq_mul_prod_factors, hpf]
+      field_simp
+    have hqR : (((Nat.totient r : ℚ) / (r : ℚ) : ℚ) : ℝ) =
+        (((Nat.totient d : ℚ) / (d : ℚ) : ℚ) : ℝ) := by
+      exact_mod_cast hq
+    simpa using hqR

@@ -1,90 +1,92 @@
 import OMAStatements.S_mo_383213
 import Mathlib
-open OMA.S_mo_383213 MvPolynomial
-private abbrev MatG (n : ℕ) := Matrix.GeneralLinearGroup (Fin n) ℚ
-private noncomputable def entryDiff {n} (a b : MatG n) (i j : Fin n) : MvPolynomial (Fin n × Fin n) ℚ :=
-  (∑ k, X (i,k) * C (a.val k j)) - ∑ k, C (b.val i k) * X (k,j)
-private lemma entryTest {n} (a b g : MatG n) :
-    (∀ i j, eval (fun ij : Fin n × Fin n => g.val ij.1 ij.2) (entryDiff a b i j) = 0) ↔ g*a = b*g := by
-  simp only [entryDiff, map_sub, map_sum, map_mul, eval_X, eval_C, sub_eq_zero]
-  constructor
-  · intro h; apply Units.ext; apply Matrix.ext; exact h
-  · intro h i j; exact congrArg (fun u : MatG n => u.val i j) h
-private lemma normAlg {n} (K : Subgroup (MatG n)) [Finite K] : IsAlgebraicOverQ (Subgroup.normalizer (K : Set (MatG n))) := by
+
+namespace OMA.P_mo_383213
+
+open OMA.S_mo_383213
+
+private abbrev RatGL (n : ℕ) := Matrix.GeneralLinearGroup (Fin n) ℚ
+private abbrev Entry (n : ℕ) := Fin n × Fin n
+
+private def evaluate {n : ℕ} (g : RatGL n) : MvPolynomial (Entry n) ℚ →+* ℚ :=
+  MvPolynomial.eval fun ij => (g : Matrix (Fin n) (Fin n) ℚ) ij.1 ij.2
+
+private noncomputable def conjugacyEntry {n : ℕ} (a b : RatGL n) (ij : Entry n) :
+    MvPolynomial (Entry n) ℚ :=
+  (∑ k : Fin n, MvPolynomial.X (ij.1, k) * MvPolynomial.C (a.val k ij.2)) -
+    (∑ k : Fin n, MvPolynomial.C (b.val ij.1 k) * MvPolynomial.X (k, ij.2))
+
+private theorem conjugacy_iff {n : ℕ} (g a b : RatGL n) :
+    g * a = b * g ↔ ∀ ij, evaluate g (conjugacyEntry a b ij) = 0 := by
+  rw [Matrix.GeneralLinearGroup.ext_iff]
+  simp only [evaluate, conjugacyEntry, map_sub, map_sum, map_mul, MvPolynomial.eval_X,
+    MvPolynomial.eval_C, sub_eq_zero, Matrix.GeneralLinearGroup.coe_mul, Matrix.mul_apply]
+  exact ⟨fun h ij => h ij.1 ij.2, fun h i j => h (i, j)⟩
+
+-- For each a in the finite subgroup, take the products obtained by choosing one entry
+-- equation from g * a = b * g for each b. All products vanish iff one b works.
+private theorem algebraic_normalizer {n : ℕ} (H : Subgroup (RatGL n)) [Finite H] :
+    IsAlgebraicOverQ (Subgroup.normalizer (H : Set (RatGL n))) := by
   classical
-  letI := Fintype.ofFinite K
-  let e := fun (g : MatG n) (ij : Fin n × Fin n) => g.val ij.1 ij.2
-  let t := fun (a : K) (f : K → Fin n × Fin n) => ∏ b : K, entryDiff a b (f b).1 (f b).2
-  refine ⟨{p | ∃ a f, p = t a f}, ?_⟩
-  intro g
-  change _ ↔ ∀ p, (∃ a f, p = t a f) → eval (e g) p = 0
-  constructor
-  · intro hg p hp
-    obtain ⟨a,f,rfl⟩ := hp
-    have hb := ((Subgroup.mem_normalizer_iff.mp hg) a).mp a.property
-    let b : K := ⟨_,hb⟩
-    have h : g*a.val = b.val*g := by simp [b, mul_assoc]
-    simp only [t, map_prod]
-    apply Finset.prod_eq_zero (i := b) (f := fun c : K => eval (e g) (entryDiff a c (f c).1 (f c).2)) (Finset.mem_univ b)
-    change eval (fun ij : Fin n × Fin n => g.val ij.1 ij.2) (entryDiff a.val b.val (f b).1 (f b).2) = 0
-    exact (entryTest (n := n) a.val b.val g).2 h (f b).1 (f b).2
-  · intro hp
-    have hh (a : K) : ∃ b : K, g*a.val = b.val*g := by
-      by_contra! hn
-      have hn' (b : K) := mt (entryTest a b g).mp (hn b)
-      push_neg at hn'
-      choose i j hij using hn'
-      let f := fun b => (i b,j b)
-      have hz := hp _ ⟨a,f,rfl⟩
-      simp only [t, map_prod, Finset.prod_eq_zero_iff] at hz
-      obtain ⟨b,_,hb⟩ := hz
-      exact hij b hb
-    choose F hF using hh
-    have hi : Function.Injective F := by
-      intro a b h; apply Subtype.ext; apply mul_left_cancel (a := g); rw [hF,hF,h]
-    have hs := Finite.surjective_of_injective hi
-    intro a
-    constructor
-    · intro ha; have he := congrArg (· * g⁻¹) (hF ⟨a,ha⟩); simp only [mul_inv_cancel_right] at he; rw [he]; exact (F ⟨a,ha⟩).property
-    · intro ha; obtain ⟨b,hb⟩ := hs ⟨_,ha⟩; have h := hF b; rw [hb] at h; change g*b.val = g*a*g⁻¹*g at h; simp [mul_assoc] at h; exact h ▸ b.property
-private lemma intersectAlg {n} {A B : Subgroup (MatG n)} (a : IsAlgebraicOverQ A) (b : IsAlgebraicOverQ B) : IsAlgebraicOverQ (A ⊓ B) := by
-  obtain ⟨S,hS⟩ := a; obtain ⟨T,hT⟩ := b
-  exact ⟨S ∪ T, fun g => by simp only [Subgroup.mem_inf,hS,hT, Set.mem_union]; grind⟩
-private lemma restrictIndex {D : Type} [Group D] (A B N : Subgroup D) (h : A.relIndex B ≠ 0) : (A ⊓ N).relIndex (B ⊓ N) ≠ 0 := by
-  classical
-  apply Subgroup.relIndex_inf_ne_zero
-  · haveI : (A.subgroupOf B).FiniteIndex := ⟨h⟩
-    let f := Subgroup.inclusion (inf_le_left : B ⊓ N ≤ B)
-    let T := A.subgroupOf B
-    change (T.comap f).index ≠ 0
-    let φ : ((B ⊓ N : Subgroup D) ⧸ T.comap f) → (B ⧸ T) := fun x => (f x.out : B)
-    haveI := Finite.of_injective φ (by
-      intro x y hh
-      have h1 : (f x.out)⁻¹ * f y.out ∈ T := QuotientGroup.eq.mp hh
-      have h2 : x.out⁻¹ * y.out ∈ T.comap f := by simpa only [Subgroup.mem_comap, map_inv,map_mul] using h1
-      have he := QuotientGroup.eq.mpr h2
-      simpa only [Quotient.out_eq] using he)
-    exact Subgroup.index_ne_zero_of_finite
-  · simp [Subgroup.relIndex_eq_one.mpr (inf_le_right : B ⊓ N ≤ N)]
+  letI := Fintype.ofFinite H
+  let p (a : H) (f : H → Entry n) := ∏ b : H, conjugacyEntry a.val b.val (f b)
+  refine ⟨{q | ∃ a f, q = p a f}, fun g => ⟨?_, ?_⟩⟩
+  · rintro hg q ⟨a, f, rfl⟩
+    have hm := (Subgroup.mem_normalizer_iff.mp hg a.val).mp a.property
+    let b : H := ⟨g * a.val * g⁻¹, hm⟩
+    have hb : g * a.val = b.val * g := by simp [b, mul_assoc]
+    change evaluate g (p a f) = 0
+    rw [show p a f = ∏ k : H, conjugacyEntry a.val k.val (f k) from rfl, map_prod]
+    exact Finset.prod_eq_zero (Finset.mem_univ b) ((conjugacy_iff g a.val b.val).mp hb (f b))
+  · intro hg
+    apply Subgroup.mem_normalizer_fintype
+    intro a ha
+    let a' : H := ⟨a, ha⟩
+    by_contra hab
+    have hf (b : H) : ∃ ij, evaluate g (conjugacyEntry a b.val ij) ≠ 0 := by
+      by_contra h
+      push Not at h
+      have he := (conjugacy_iff g a b.val).mpr h
+      apply hab
+      simpa [he, mul_assoc] using b.property
+    choose f hf using hf
+    have hz : evaluate g (p a' f) = 0 := hg _ ⟨a', f, rfl⟩
+    rw [show p a' f = ∏ b : H, conjugacyEntry a'.val b.val (f b) from rfl, map_prod] at hz
+    exact (Finset.prod_ne_zero_iff.mpr (fun b _ => hf b)) hz
+
+private theorem algebraic_inf {n : ℕ} {G K : Subgroup (RatGL n)}
+    (hG : IsAlgebraicOverQ G) (hK : IsAlgebraicOverQ K) : IsAlgebraicOverQ (G ⊓ K) := by
+  obtain ⟨S, hS⟩ := hG
+  obtain ⟨T, hT⟩ := hK
+  refine ⟨S ∪ T, fun g => ?_⟩
+  simp [Subgroup.mem_inf, hS, hT, Set.mem_union, or_imp, forall_and]
+
+end OMA.P_mo_383213
+
+open OMA.S_mo_383213 OMA.P_mo_383213
+
 theorem OMA.solution : type_of% @OMA.S_mo_383213.main := by
-  classical
-  intro Γ _ ⟨n,G,hG,i,hi,hle,hc⟩ H hfin
-  let K := H.map i
-  haveI : Finite K := Finite.of_surjective (i.subgroupMap H) (MonoidHom.subgroupMap_surjective i H)
-  let N := Subgroup.normalizer (K : Set (MatG n))
-  let M := Subgroup.normalizer (H : Set Γ)
-  have hm : N.comap i = M := by
-    ext x
-    change i x ∈ Subgroup.normalizer (H.map i : Set _) ↔ x ∈ Subgroup.normalizer (H : Set _)
-    simp only [Subgroup.mem_normalizer_iff]
-    constructor
-    · intro h y; have hh := h (i y); simpa only [← map_inv, ← map_mul, Subgroup.mem_map_iff_mem hi] using hh
-    · intro h y; constructor
-      · rintro ⟨a,ha,rfl⟩; exact ⟨_, (h a).mp ha, by simp⟩
-      · rintro ⟨a,ha,he⟩
-        have hy : i (x⁻¹*a*x) = y := by simp [he,mul_assoc]
-        refine ⟨_,(h (x⁻¹*a*x)).mpr (by simpa [mul_assoc] using ha),hy⟩
-  have hr : (i.comp M.subtype).range = i.range ⊓ N := by rw [MonoidHom.range_comp,Subgroup.range_subtype,← hm,Subgroup.map_comap_eq]
-  refine ⟨n,G ⊓ N,intersectAlg hG (normAlg K),i.comp M.subtype,hi.comp Subtype.val_injective,?_,?_⟩
-  · rw [hr]; exact inf_le_inf_right _ hle
-  · rw [hr, inf_right_comm G]; exact ⟨restrictIndex _ _ _ hc.1,restrictIndex _ _ _ hc.2⟩
+  intro Γ _ hΓ H hH
+  obtain ⟨n, G, hG, ι, hι, hιG, hc⟩ := hΓ
+  let K := H.map ι
+  let M := Subgroup.normalizer (K : Set (Matrix.GeneralLinearGroup (Fin n) ℚ))
+  let N := Subgroup.normalizer (H : Set Γ)
+  let j := ι.comp N.subtype
+  letI : Finite K := Finite.of_surjective
+    (fun h : H => (⟨ι h.val, Subgroup.mem_map.mpr ⟨h.val, h.property, rfl⟩⟩ : K))
+    (by rintro ⟨_, h⟩; obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp h; exact ⟨⟨x, hx⟩, rfl⟩)
+  have hn : M.comap ι = N := by
+    change (Subgroup.normalizer (↑(H.map ι) : Set _)).comap ι =
+      Subgroup.normalizer (H : Set Γ)
+    rw [Subgroup.comap_normalizer_eq_of_le_range (Subgroup.map_le_range ι H),
+      Subgroup.comap_map_eq_self_of_injective hι]
+  have hj : j.range = ι.range ⊓ M := by
+    rw [MonoidHom.range_comp, Subgroup.range_subtype, ← hn, Subgroup.map_comap_eq]
+  have hc' : (ι.range ⊓ M).Commensurable ((G ⊓ intPoints n) ⊓ M) :=
+    ⟨Subgroup.relIndex_inter_ne_zero hc.1 M, Subgroup.relIndex_inter_ne_zero hc.2 M⟩
+  refine ⟨n, G ⊓ M, algebraic_inf hG (algebraic_normalizer K), j,
+    hι.comp N.subtype_injective, ?_, ?_⟩
+  · rw [hj]
+    exact inf_le_inf_right _ hιG
+  · rw [hj, inf_right_comm G M]
+    exact hc'

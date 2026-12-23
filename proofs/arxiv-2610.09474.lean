@@ -7,6 +7,7 @@ open Polynomial Algebra
 -- for a unique integer polynomial p, and z = p(α) gets the color p(1) mod 2; each step ±αⁿ
 -- changes p(1) by ±1. This (2, 1)-coloring and the edge 0 1 give χ = χc = 2.
 
+namespace OMA.Proof_arxiv_2610_09474
 
 open OMA.S_arxiv_2610_09474
 
@@ -29,34 +30,26 @@ theorem pol_spec (α : ℂ) (z : adjoin ℤ ({α} : Set ℂ)) :
 noncomputable def par (α : ℂ) (z : adjoin ℤ ({α} : Set ℂ)) : ZMod 2 :=
   (((pol α z).eval 1 : ℤ) : ZMod 2)
 
-theorem z2a (x : ZMod 2) : x - 1 = x + 1 := by revert x; decide
-theorem z2b (x : ZMod 2) : x = x + 1 + 1 := by revert x; decide
+theorem z2 (x y : ZMod 2) (h : x = y + 1) : y = x + 1 := by revert x y; decide
+
+theorem stp (p q : Polynomial ℤ) (n : ℕ) (h : q = p + X ^ n ∨ q = p - X ^ n) :
+    (((q.eval 1 : ℤ)) : ZMod 2) = ((p.eval 1 : ℤ) : ZMod 2) + 1 := by
+  rcases h with rfl | rfl <;> simp
+  generalize ((p.eval 1 : ℤ) : ZMod 2) = x
+  revert x; decide
 
 theorem par_step (α : ℂ) (hα : Transcendental ℤ α) (u v : adjoin ℤ ({α} : Set ℂ))
     (h : (monCay α).Adj u v) : par α v = par α u + 1 := by
   have hinj := transcendental_iff_injective.1 hα
   obtain ⟨-, ⟨n, hn⟩ | ⟨n, hn⟩⟩ := h
-  · rcases hn with hn | hn
-    · have : pol α v = pol α u + X ^ n := by
-        apply hinj; simp [pol_spec, ← hn]
-      simp only [par, this, eval_add, eval_pow, eval_X, one_pow,
-        Int.cast_add, Int.cast_one]
-    · have : pol α v = pol α u - X ^ n := by
-        apply hinj; simp [pol_spec, sub_eq_add_neg, ← hn]
-      simp only [par, this, eval_sub, eval_pow, eval_X, one_pow,
-        Int.cast_sub, Int.cast_one]
-      exact z2a _
-  · rcases hn with hn | hn
-    · have : pol α u = pol α v + X ^ n := by
-        apply hinj; simp [pol_spec, ← hn]
-      simp only [par, this, eval_add, eval_pow, eval_X, one_pow,
-        Int.cast_add, Int.cast_one]
-      exact z2b _
-    · have : pol α u = pol α v - X ^ n := by
-        apply hinj; simp [pol_spec, sub_eq_add_neg, ← hn]
-      simp only [par, this, eval_sub, eval_pow, eval_X, one_pow,
-        Int.cast_sub, Int.cast_one]
-      rw [z2a, ← z2b]
+  · refine stp _ _ n ?_
+    rcases hn with hn | hn
+    · left; apply hinj; simp [pol_spec, ← hn]
+    · right; apply hinj; simp [pol_spec, sub_eq_add_neg, ← hn]
+  · refine z2 _ _ (stp _ _ n ?_)
+    rcases hn with hn | hn
+    · left; apply hinj; simp [pol_spec, ← hn]
+    · right; apply hinj; simp [pol_spec, sub_eq_add_neg, ← hn]
 
 theorem par_ne (α : ℂ) (hα : Transcendental ℤ α) (u v : adjoin ℤ ({α} : Set ℂ))
     (h : (monCay α).Adj u v) : par α u - par α v = 1 := by
@@ -65,7 +58,8 @@ theorem par_ne (α : ℂ) (hα : Transcendental ℤ α) (u v : adjoin ℤ ({α} 
 theorem adj01 (α : ℂ) : (monCay α).Adj 0 1 := by
   refine ⟨by simp, Or.inl ⟨0, Or.inl (by simp)⟩⟩
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2610_09474.main := by
+theorem main_proof : ∀ α : ℂ, Transcendental ℤ α → ‖α‖ = 1 →
+    (monCay α).chromaticNumber = 2 ∧ circularChromaticNumber (monCay α) = 2 := by
   intro α hα _
   refine ⟨?_, ?_⟩
   · rw [SimpleGraph.chromaticNumber_eq_two_iff]
@@ -88,3 +82,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2610_09474.main := by
       have hpq : 2 * q ≤ p := by omega
       rw [le_div_iff₀ (by exact_mod_cast hq)]
       exact_mod_cast hpq
+
+end OMA.Proof_arxiv_2610_09474
+
+open OMA.Proof_arxiv_2610_09474 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2610_09474.main := main_proof

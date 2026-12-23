@@ -55,6 +55,10 @@ case "\$*" in
     [[ ! -e "$T/pullsfail.\$p" ]] || exit 1
     jq --argjson p "\$p" --argjson pp "\$pp" '.[(\$p - 1) * \$pp : \$p * \$pp]' "$T/pulls.json" | jq -r "\${!#}" || exit 1
     [[ ! -e "$T/pulls.swap" ]] || mv -f "$T/pulls.swap" "$T/pulls.json" ;;
+  *"/git/matching-refs/tags/oma-open-batches/map "*)
+    echo x >> "$T/maprefs"; [[ ! -e "$T/mapfail" ]] || exit 1
+    git -C "$T/origin.git" for-each-ref --format='%(objectname) %(refname)' 'refs/tags/oma-open-batches/map/' |
+      jq -Rn '[inputs | split(" ") | {ref: .[1], object: {sha: .[0]}}]' | jq -r "\${!#}" ;;
   *) jq -r "\${!#}" "$T/updated.json" ;;
 esac
 SH
@@ -296,6 +300,11 @@ r=$(WS=$T/ws1 open_blocker_first "$T/m14l" proofs/x.lean 101 2>/dev/null); rc=$?
 # still holds (its new head, already fetched: no other fetch)
 ( cd "$T/src"; git checkout -q p101; git rm -q proofs/x.lean; echo y > proofs/a.lean; git add -A; git commit -q --amend -m "pr 101 again"; git checkout -q main )
 git -C "$T/origin.git" fetch -q "$T/src" "+p101:refs/pull/101/head"
+# (first with the main it was pushed on: it may be on a newer main, whose own changes its files would not show: 2)
+cp "$T/m14" "$T/m14n"; cp "$T/m14.tagged" "$T/m14n.tagged"; for p in proofs/x.lean proofs/a.lean; do
+  r=$(WS=$T/ws2 open_blocker_first "$T/m14n" $p 101 2>/dev/null); rc=$?; [[ $rc == 2 && $r == 101 ]] || fail "14c: on main's last commit, $p: rc $rc '$r', want 2"
+done
+( cd "$T/src"; git commit -q --allow-empty -m "main moves on" ); git -C "$T/origin.git" fetch -q "$T/src" main:main
 map "$T/ws2" "$T/m14c" || fail "14c: map failed: $(cat "$T/m14c.log")"
 grep -q $'^proofs/x.lean\t101\t' "$T/m14c" || fail "14c: the shared head not stale here: $(files "$T/m14c")"
 b0=$(byname)
@@ -398,20 +407,59 @@ printf '401\tproofs/s1.lean\n402\tproofs/s2.lean\n404\tproofs/s4.lean\n' > "$T/q
 echo proofs/s1.lean > "$T/need18"
 cat > "$T/bin/git" <<SH
 #!/usr/bin/env bash
+# Only the hung process can confirm that timeout sent TERM. Exiting 124 alone must fail.
+hang18() {
+  trap 'echo "\$1" > "$T/term18"; exit 0' TERM
+  sleep 200
+}
 case " \$* " in
   *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
   *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
   *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
-    [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && sleep 200
-    [[ -e "$T/hang405" && " \$* " == *"refs/pull/405/head:"* ]] && exec sleep 200
-    [[ -e "$T/hang401one" && " \$* " == *"refs/pull/401/head:"* && " \$* " != *"refs/pull/998/"* ]] && exec sleep 200 ;;
-  *" merge-base "*) [[ -e "$T/slowmb" ]] && exec sleep 200 ;;
+    [[ -e "$T/refuse18" ]] && { echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; }
+    [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && hang18 401
+    [[ -e "$T/hang405" && " \$* " == *"refs/pull/405/head:"* ]] && hang18 405
+    [[ -e "$T/hang401one" && " \$* " == *"refs/pull/401/head:"* && " \$* " != *"refs/pull/998/"* ]] && hang18 solo401 ;;
+  *" merge-base "*) [[ -e "$T/slowmb" ]] && hang18 merge-base ;;
 esac
 exec $rg "\$@"
 SH
 map18() {  # $1 ws, $2 out, $3 queue: build_open_paths for a site claim (the paths of $T/need18)
   WS=$1 BATCH_MAP_KEEP=$1.keep build_open_paths "$3" "$2" "$T/need18" 2> "$2.log"
 }
+# $4 is the expected operation and timeout in seconds. Simulate 20 s of setup, then charge
+# the requested timeout while a real timeout stops the hung git after 1 s. Files
+# carry the clock and the observed call out of command substitutions (notably merge-base).
+timed_map18() (
+  local clock18=$2.clock calls18=$2.calls start18
+  unset BATCH_MAP_LS_SECONDS BATCH_HEADS_SHARE_FETCH_SECONDS  # exercise the default caps
+  : > "$calls18"
+  start18=$(date +%s)
+  date() {
+    if [[ ${1:-} != +%s ]]; then command date "$@"
+    elif [[ -s $clock18 ]]; then cat "$clock18"
+    else echo "$start18"; echo $(( start18 + 20 )) > "$clock18"; fi
+  }
+  timeout() {
+    local seconds rc
+    local -a opts=()
+    case " $* " in
+      *" merge-base "*) [[ -e $T/slowmb ]] ;;
+      *" fetch "*"refs/pull/401/head:"*) [[ -e $T/hang18 || ( -e $T/hang401one && $* != *refs/pull/998/* ) ]] ;;
+      *" fetch "*"refs/pull/405/head:"*) [[ -e $T/hang405 ]] ;;
+      *) false ;;
+    esac || { command timeout "$@"; return; }
+    if [[ $1 == -k ]]; then opts=("$1" "$2"); shift 2; fi
+    seconds=$1; shift
+    : > "$T/term18"
+    command timeout "${opts[@]}" 1 "$@"; rc=$?
+    echo "$(<"$T/term18") $seconds $rc" >> "$calls18"
+    echo $(( $(<"$clock18") + seconds )) > "$clock18"
+    return "$rc"
+  }
+  map18 "$1" "$2" "$3" || return 1
+  [[ $(<"$calls18") == "$4 124" ]] || { echo "expected one timeout ($4 124), got $(<"$calls18")" >&2; return 1; }
+)
 clear_tags; put_heads "$(now)"; noupd; rm -f "$T/byname.args"; f0=$(full)
 mkws "$T/ws18"
 map18 "$T/ws18" "$T/m18" "$T/q18" || fail "18: map failed: $(cat "$T/m18.log")"
@@ -444,9 +492,9 @@ SITE_HEADS_READ_SECONDS=0 map18 "$T/ws18c" "$T/m18c" "$T/q18" || fail "18c: map 
 # its description lists (tools/site_batch.sh .missing); a warning
 printf '401\tproofs/s1.lean\n402\tproofs/s2.lean\n403\tproofs/s3.lean\n404\tproofs/s4.lean\n' > "$T/q18d.paths"; cp "$T/q18" "$T/q18d"
 clear_tags; put_heads "$(now)"; touch "$T/hang18"; f0=$(full); mkws "$T/ws18d"; s0=$(now)
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18d" "$T/m18d" "$T/q18d" || fail "18d: map failed: $(cat "$T/m18d.log")"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18d" "$T/m18d" "$T/q18d" "401 40" || fail "18d: map failed: $(cat "$T/m18d.log")"
 rm -f "$T/hang18"; e18=$(( $(now) - s0 ))
-(( e18 <= 75 )) || fail "18d: $e18 s for a 60 s deadline"
+(( e18 <= 16 )) || fail "18d: $e18 s with a 1 s hang"
 [[ $(full) == "$f0" ]] || fail "18d: listed here ($(( $(full) - f0 )))"
 [[ ! -s $T/m18d && $(sort -n "$T/m18d.missing" | tr '\n' ' ') == "401 402 403 404 " && -e $T/m18d.partial ]] ||
   fail "18d: map $(files "$T/m18d"), missing $(cat "$T/m18d.missing" | tr '\n' ' ')"
@@ -519,8 +567,8 @@ grep -q "0 read again by name (new or updated since)" "$T/m18f.log" || fail "18f
 printf '%s\n' "401 eve 2026-12-05T00:00:00Z" "405 ivy 2026-12-05T00:00:04Z" > "$T/q18g"; printf '401\tproofs/s1.lean\n405\tproofs/s5.lean\n' > "$T/q18g.paths"
 clear_tags; put_heads_list "$(now)" "$h401	refs/pull/401/head" "$v1	refs/pull/405/head"; noupd; pulls_sha "405:$(now):$v2" > "$T/pulls.json"
 touch "$T/hang18" "$T/hang405"; mkws "$T/ws18g"; s0=$(now)
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18g" "$T/m18g" "$T/q18g" || fail "18g: map failed: $(cat "$T/m18g.log")"
-rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18g: $e18 s for a 60 s deadline"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18g" "$T/m18g" "$T/q18g" "405 40" || fail "18g: map failed: $(cat "$T/m18g.log")"
+rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 21 )) || fail "18g: $e18 s with a 1 s hang"
 [[ $(sort -n "$T/m18g.missing" | tr '\n' ' ') == "401 405 " && $(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ') == "405 " ]] ||
   fail "18g: missing '$(cat "$T/m18g.missing" | tr '\n' ' ')', moved '$(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ')'"
 # 18g2. the moved batch not the last unread one: #401 pushed since the shared heads (its head.sha not the one they
@@ -528,7 +576,7 @@ rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail 
 # pipefail when the last unread batch was not moved, and the whole map failed)
 clear_tags; put_heads_list "$(now)" "$v1	refs/pull/401/head" "$v2	refs/pull/405/head"; noupd; pulls_sha "401:$(now):$h401" > "$T/pulls.json"
 touch "$T/hang18" "$T/hang405"; mkws "$T/ws18g2"
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18g2" "$T/m18g2" "$T/q18g" || fail "18g2: map failed (the moved batch not the last unread): $(cat "$T/m18g2.log")"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18g2" "$T/m18g2" "$T/q18g" "401 40" || fail "18g2: map failed (the moved batch not the last unread): $(cat "$T/m18g2.log")"
 rm -f "$T/hang18" "$T/hang405"
 [[ $(tail -1 "$T/m18g2.missing") != 401 ]] || fail "18g2: #401 the last unread batch, the case not tested: '$(cat "$T/m18g2.missing" | tr '\n' ' ')'"
 [[ $(sort -n "$T/m18g2.missing" | tr '\n' ' ') == "401 405 " && $(cat "$T/m18g2.moved" 2>/dev/null | tr '\n' ' ') == "401 " ]] ||
@@ -538,8 +586,8 @@ rm -f "$T/hang18" "$T/hang405"
 # each merge-base hangs, the claim's map still ends by SITE_HEADS_READ_SECONDS (60), every batch unread (was: 60 s each)
 clear_tags; put_heads_list "$(now)" "$h401	refs/pull/401/head" "$h402	refs/pull/402/head" "$h403	refs/pull/403/head" "$h404	refs/pull/404/head"
 noupd; rm -f "$T/byname.args"; mkws "$T/ws18h"; touch "$T/slowmb"; s0=$(now)
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18h" "$T/m18h" "$T/q18" || fail "18h: map failed: $(cat "$T/m18h.log")"
-rm -f "$T/slowmb"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18h: $e18 s for a 60 s deadline (the heads read past it)"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18h" "$T/m18h" "$T/q18" "merge-base 40" || fail "18h: map failed: $(cat "$T/m18h.log")"
+rm -f "$T/slowmb"; e18=$(( $(now) - s0 )); (( e18 <= 21 )) || fail "18h: $e18 s with a 1 s hang (the heads read past it)"
 [[ $(sort -n "$T/m18h.missing" | tr '\n' ' ') == "401 402 403 404 " && -e $T/m18h.partial ]] || fail "18h: missing '$(cat "$T/m18h.missing" | tr '\n' ' ')'"
 [[ $(head -1 "$T/byname.args" | grep -oE 'refs/pull/[0-9]+/head:' | sort | tr '\n' ' ') == "refs/pull/401/head: refs/pull/403/head: " ]] ||
   fail "18h: the first fetch mixes the claim's batches with the others: $(head -1 "$T/byname.args")"
@@ -548,10 +596,80 @@ rm -f "$T/slowmb"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18h: $e18 s 
 git -C "$T/origin.git" update-ref -d refs/pull/998/head 2>/dev/null
 printf '%s\n' "998 dan 2026-12-05T00:00:00Z" "401 eve 2026-12-05T00:00:01Z" > "$T/q18i"; printf '401\tproofs/s1.lean\n' > "$T/q18i.paths"
 clear_tags; put_heads_list "$(now)" "$h402	refs/pull/402/head"; noupd; touch "$T/hang401one"; f0=$(full); mkws "$T/ws18i"
-SITE_HEADS_READ_SECONDS=120 map18 "$T/ws18i" "$T/m18i" "$T/q18i" || fail "18i: map failed: $(cat "$T/m18i.log")"
+SITE_HEADS_READ_SECONDS=120 timed_map18 "$T/ws18i" "$T/m18i" "$T/q18i" "solo401 60" || fail "18i: map failed: $(cat "$T/m18i.log")"
 rm -f "$T/hang401one"
 [[ $(full) == "$f0" ]] || fail "18i: listed here after a fetch one at a time timed out ($(( $(full) - f0 )))"
 grep -qx 401 "$T/m18i.missing" && grep -qx 998 "$T/m18i.nohead" || fail "18i: missing '$(cat "$T/m18i.missing" | tr '\n' ' ')', nohead '$(cat "$T/m18i.nohead" | tr '\n' ' ')'"
+
+# 18j. (22 Dec) GitHub refuses the fetch by name (HTTP 429) of #405, pushed since the shared heads, and of #401, new since:
+# both left unread, holding any file, whatever their descriptions list, and the pause kept; not every head listed here
+# (was: one more listing of ~290,000 refs, then the heads asked for again). The next map: nothing asked for by name, and
+# no listing; the loop's map (no needed paths) the same. The pause over: read
+printf '%s\n' "401 eve 2026-12-05T00:00:00Z" "405 ivy 2026-12-05T00:00:04Z" > "$T/q18j"; printf '401\tproofs/s1.lean\n405\tproofs/s5.lean\n' > "$T/q18j.paths"
+clear_tags; put_heads_list "$(now)" "$v1	refs/pull/405/head"; noupd; pulls_sha "405:$(now):$v2" > "$T/pulls.json"
+touch "$T/refuse18"; rm -f "$T/byname.args"; f0=$(full); mkws "$T/ws18j"
+un18j() { [[ $(sort -n "$1.missing" | tr '\n' ' ') == "401 405 " && $(tr '\n' ' ' < "$1.moved") == "401 405 " && -e $1.partial ]]; }
+map18 "$T/ws18j" "$T/m18j" "$T/q18j" || fail "18j: map failed: $(cat "$T/m18j.log")"
+[[ $(full) == "$f0" && $(grep -c . "$T/byname.args") == 1 ]] || fail "18j: after the refusal: $(( $(full) - f0 )) listings, $(grep -c . "$T/byname.args") fetches (want 0 and 1)"
+un18j "$T/m18j" || fail "18j: missing '$(tr '\n' ' ' < "$T/m18j.missing")', any file '$(tr '\n' ' ' < "$T/m18j.moved")'"
+(( $(_map_cooldown "$T/ws18j.keep") > 0 )) || fail "18j: no pause kept"
+rm -f "$T/refuse18" "$T/byname.args"
+map18 "$T/ws18j" "$T/m18j2" "$T/q18j" && un18j "$T/m18j2" || fail "18j(2): missing '$(tr '\n' ' ' < "$T/m18j2.missing")'"
+WS=$T/ws18j BATCH_MAP_KEEP=$T/ws18j.keep build_open_paths "$T/q18j" "$T/m18j3" 2> "$T/m18j3.log" && un18j "$T/m18j3" || fail "18j(3): missing '$(tr '\n' ' ' < "$T/m18j3.missing")'"
+[[ $(full) == "$f0" && ! -e $T/byname.args ]] || fail "18j: during the pause: $(( $(full) - f0 )) listings, fetches: $(cat "$T/byname.args" 2>/dev/null)"
+printf 'oma-throttled 1 %s\n' "$(( $(now) - 301 ))" > "$T/ws18j.keep/.throttled"
+map18 "$T/ws18j" "$T/m18j4" "$T/q18j" && [[ ! -s $T/m18j4.missing && ! -s $T/m18j4.moved && ! -e $T/m18j4.partial ]] || fail "18j(4): the pause over: missing '$(tr '\n' ' ' < "$T/m18j4.missing")'"
+# 19. the whole map shared (_open_map_publish: refs/tags/oma-open-batches/map/<at>), when the newest one (one REST read, at
+# most once in BATCH_MAP_SHARE_SECONDS for a job) is over that old and few batches were not read
+mtags() { git -C "$T/origin.git" for-each-ref --format='%(refname)' 'refs/tags/oma-open-batches/map/' | sed 's#.*/##'; }
+mfile() { git -C "$T/origin.git" cat-file blob "refs/tags/oma-open-batches/map/$1:$2"; }
+anew() { rm -f "$T/ws2.keep/.map-shared"; }   # (another job: its kept store has no mark)
+asked() { [[ -f $T/maprefs ]] && wc -l < "$T/maprefs" || echo 0; }
+clear_maps() { for r in $(mtags); do git -C "$T/origin.git" update-ref -d "refs/tags/oma-open-batches/map/$r"; done; }
+noupd; clear_tags; clear_maps; printf '101 alice 2026-12-01T00:00:00Z\n205 bob 2026-12-02T00:00:00Z\n999 eve 2026-12-02T00:00:00Z\n' > "$T/q19"
+t0=$(now); anew; l0=$(tagls); BATCH_HEADS_SHARE=0 map "$T/ws2" "$T/m19" "$T/q19" || fail "19: map failed: $(cat "$T/m19.log")"
+at=$(mtags); [[ $at =~ ^[0-9]{10}$ ]] && (( at >= t0 && at <= $(now) )) || fail "19: map tags '$at': $(cat "$T/m19.log")"
+[[ $(mfile "$at" files | sort) == "$(cut -f1,2 "$T/m19" | awk -F'\t' '{ print $2 "\t" $1 }' | sort)" ]] || fail "19: files: $(mfile "$at" files)"
+[[ $(mfile "$at" read) == "101 $(git -C "$T/origin.git" rev-parse refs/pull/101/head)
+205 $(git -C "$T/origin.git" rev-parse refs/pull/205/head)" ]] || fail "19: read: $(mfile "$at" read)"
+[[ $(mfile "$at" nohead) == 999 ]] || fail "19: nohead: $(mfile "$at" nohead)"
+[[ $(mfile "$at" meta) == "map at $at read 2 nohead 1 files $(wc -l < "$T/m19")" ]] || fail "19: meta: $(mfile "$at" meta)"
+[[ $(tagls) == "$l0" ]] || fail "19: $(( $(tagls) - l0 )) more reads of the tags"
+ls "$T"/m19.share.* 2>/dev/null | grep -q . && fail "19: temporary files left"
+# 19b. a young one there: none shared; an old one: shared
+anew; map "$T/ws2" "$T/m19b" "$T/q19" || fail "19b: map failed"
+[[ $(mtags) == "$at" ]] || fail "19b: shared again: $(mtags | tr '\n' ' ')"
+# (nor by this job's next claims, which don't ask GitHub again)
+a0=$(asked); map "$T/ws2" "$T/m19b" "$T/q19"; [[ $(mtags) == "$at" && $(asked) == "$a0" ]] || fail "19b: next claim: $(mtags | tr '\n' ' '), asked $(( $(asked) - a0 ))"
+c=$(git -C "$T/origin.git" rev-parse "refs/tags/oma-open-batches/map/$at"); clear_maps
+git -C "$T/origin.git" update-ref "refs/tags/oma-open-batches/map/$(( $(now) - 2000 ))" "$c"
+anew; map "$T/ws2" "$T/m19c" "$T/q19" || fail "19c: map failed"
+[[ $(mtags | wc -l) == 2 ]] || fail "19c: not shared after an old one: $(mtags | tr '\n' ' ')"
+# 19d. not shared: the map tags not read, the switch off, a clock off GitHub's, the heads not listed, too many not read
+none() { [[ -z $(mtags) ]] || fail "$1: shared: $(mtags | tr '\n' ' ')"; clear_maps; }
+clear_maps; anew; touch "$T/mapfail"; map "$T/ws2" "$T/m19d" "$T/q19" || fail "19d: map failed"; rm "$T/mapfail"; none "19d, tags not read"
+anew; BATCH_MAP_SHARE=0 map "$T/ws2" "$T/m19d" "$T/q19"; none "19d, BATCH_MAP_SHARE=0"
+# (the heads not shared, as today: the map is)
+anew; BATCH_HEADS_SHARE=0 map "$T/ws2" "$T/m19d" "$T/q19"; [[ $(mtags | wc -l) == 1 ]] || fail "19d: BATCH_HEADS_SHARE=0: not shared"; clear_maps
+anew; touch "$T/clockbad"; map "$T/ws2" "$T/m19d" "$T/q19"; none "19d, clock"; rm -f "$T/clockbad"
+# (called on a finished map: how many not read, and none of them, nor one with no head, among those read)
+anew; for f in "" .heads .nohead; do cp "$T/m19$f" "$T/m19e$f"; done; echo 205 > "$T/m19e.missing"
+WS=$T/ws2 BATCH_MAP_SHARE_MISSING=0 _open_map_publish "$T/m19e" "$T/q19" "$(now)" 2>/dev/null || fail "19e: not 0"; none "19e, too many not read"
+WS=$T/ws2 BATCH_MAP_KEEP=$T/ws2.keep _open_map_publish "$T/m19e" "$T/q19" "$(now)" 2>/dev/null || fail "19e: not 0"
+at=$(mtags); [[ $(mfile "$at" read | cut -d' ' -f1) == 101 && $(mfile "$at" files) == "101	proofs/"* && $(mfile "$at" files | grep -c '^205') == 0 ]] ||
+  fail "19e: read '$(mfile "$at" read)' files '$(mfile "$at" files)'"
+# 19f. a push that fails: the map stands
+clear_maps; WS=$T/nowhere _open_map_publish "$T/m19e" "$T/q19" "$(now)" 2>/dev/null || fail "19f: not 0"
+# 19g. pruning: map tags over BATCH_LIST_SHARE_KEEP old deleted, the newest kept however old
+clear_maps; a19=$(( $(now) - 9000 )); for x in "$a19" "$(( a19 - 100 ))"; do git -C "$T/origin.git" update-ref "refs/tags/oma-open-batches/map/$x" "$c"; done
+WS=$T/ws1 _sob_prune 2>/dev/null; [[ $(mtags) == "$a19" ]] || fail "19g: map tags left: $(mtags | tr '\n' ' ')"
+git -C "$T/origin.git" update-ref "refs/tags/oma-open-batches/map/$(( $(now) - 60 ))" "$c"
+WS=$T/ws1 _sob_prune 2>/dev/null; [[ $(mtags | wc -l) == 1 && $(mtags) != "$a19" ]] || fail "19g: map tags left: $(mtags | tr '\n' ' ')"
+clear_maps
+# 19h. how long the push may last: 30 s in a site claim (build_open_paths' hdl), 120 s elsewhere
+( _sob_push() { echo "$SOB_PUSH_SECONDS" >> "$T/secs"; }; hdl=0; anew; WS=$T/ws2 _open_map_publish "$T/m19e" "$T/q19" "$(now)"; hdl=5; anew
+  rm -f "$T/ws2/.git/oma-open-map/.map-shared"; WS=$T/ws2 _open_map_publish "$T/m19e" "$T/q19" "$(now)" ) 2>/dev/null
+[[ $(tr '\n' ' ' < "$T/secs") == "120 30 " ]] || fail "19h: push limits $(tr '\n' ' ' < "$T/secs")"
 
 if (( FAILS )); then echo "$FAILS failures"; exit 1; fi
 echo "ok: shared open-batch heads"

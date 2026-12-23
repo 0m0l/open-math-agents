@@ -411,6 +411,18 @@ const KEEP_COLUMNS: [string, string][] = [["kept", "INTEGER NOT NULL DEFAULT 0"]
 /** sub_blobs' later columns (init: ALTER TABLE ... ADD COLUMN, a constant default, so SQLite rewrites no row). */
 const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"]];
 /**
+ * What init() makes, by name, and one query that says whether all of it is there (tables, indexes, later columns, and a
+ * row in every table BACKFILLS fills): init() then ends after ONE round trip. As a statement each, the checks were 8 round
+ * trips on every isolate start (24,000 starts in 6 hours, 22 Dec); from a data centre far from the database they spent
+ * the desk's 2 s for the index of main (app/api/desk/next ON_MAIN_READ_MS): 503 main_index_unavailable.
+ */
+export const INIT_NAMES = [...SCHEMA.map((q) => /^\s*CREATE (?:TABLE|INDEX) IF NOT EXISTS (\w+)/.exec(q)?.[1] ?? "?"), "sub_keeps_lone"];
+const inList = (cols: [string, string][]) => cols.map(([c]) => `'${c}'`).join(", ");
+const INIT_DONE = `SELECT (SELECT COUNT(DISTINCT name) FROM sqlite_master WHERE type IN ('table', 'index') AND name IN (SELECT value FROM json_each(?1))) = ?2
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_keeps') WHERE name IN (${inList(KEEP_COLUMNS)})) = ${KEEP_COLUMNS.length}
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_blobs') WHERE name IN (${inList(BLOB_COLUMNS)})) = ${BLOB_COLUMNS.length}
+  ${BACKFILLS.map(([t]) => `AND EXISTS (SELECT 1 FROM ${t})`).join(" ")} AS done`;
+/**
  * Bodies kept in the bucket (sub_blobs.store = 'hf'): fetched at most BLOB_FETCH_CONCURRENCY at a time when a claim, a
  * credit or the purge reads them. A claimed submission with a body that cannot be served (the bucket fails, has no such
  * key, or answers other bytes than its hash) is given back to the queue, claimable again BLOB_RETRY_MINUTES later.
@@ -724,6 +736,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   init() {
     this.ready ??= (async () => {
+      // (a table missing, or any error: not done, everything below runs, as before)
+      const made = await this.db.prepare(INIT_DONE).bind(JSON.stringify(INIT_NAMES), new Set(INIT_NAMES).size).first<{ done: number }>().catch(() => null);
+      if (Number(made?.done) === 1) return;
       await this.db.batch(SCHEMA.map((s) => this.db.prepare(s)));
       for (const [table, fill] of BACKFILLS) {
         if (await this.db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).first()) continue;
@@ -1819,6 +1834,94 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // (OMA_ACCEPT_CREDIT: a receipt credited at acceptance whose file is not on main yet holds its path as a landed one
     // would, whoever the author: it answers for the path, marked accepted)
     if (withAccepted) for (const [p, h] of await this.acceptedUnmirrored(uniq)) out.set(p, { ...h, accepted: true });
+    return out;
+  }
+  /**
+   * The desk's FINAL holds (lib/deskholds.ts, B(2)), one shared set for every asker, read through partial indexes only:
+   *   accepted  (withAccepted) receipts credited at acceptance whose mirror is pending (sub_accept_mirror_pending)
+   *   checked   receipts still queued or claimed that the checking server accepted, by a verified receipt of a production
+   *             key (sig_ok, never hz1-test*, no 'not_accepted' among the refuse reasons), outcome still open
+   *             (sub_accept_open)
+   * Per path the earliest; accepted wins over checked. At most `limit` rows of each (truncated: true when reached). No
+   * sub_accept table yet: none.
+   */
+  async deskFinalHolds(withAccepted: boolean, limit = 20_000) {
+    await this.init();
+    type Hold = { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true };
+    const out = new Map<string, Hold>();
+    let truncated = false;
+    const read = async (sql: string, mark: "accepted" | "checked") => {
+      let rows: { path: string; seq: number; handle: string; received_at: string }[];
+      try { rows = (await this.db.prepare(sql).bind(limit).all<{ path: string; seq: number; handle: string; received_at: string }>()).results; }
+      catch (e) { if (/no such table/i.test(String(e))) return; throw e; }
+      if (rows.length >= limit) truncated = true;
+      for (const x of rows) {
+        const h = out.get(x.path);
+        if (h && (h.accepted || h.seq <= Number(x.seq))) continue;
+        out.set(x.path, { seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at, [mark]: true } as Hold);
+      }
+    };
+    if (withAccepted) await read(
+      `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_accept ac INDEXED BY sub_accept_mirror_pending
+         CROSS JOIN sub_queue q ON q.seq = ac.seq CROSS JOIN sub_receipts r ON r.seq = ac.seq
+       WHERE ac.mirror_state = 'pending' AND q.state = 'accepted' ORDER BY ac.seq LIMIT ?`, "accepted");
+    await read(
+      `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_accept ac INDEXED BY sub_accept_open
+         CROSS JOIN sub_queue q ON q.seq = ac.seq CROSS JOIN sub_receipts r ON r.seq = ac.seq
+       WHERE ac.outcome IS NULL AND ac.sig_ok = 1 AND ac.key_id IS NOT NULL AND substr(ac.key_id, 1, 8) != 'hz1-test'
+         AND (ac.refuse_reason IS NULL OR instr(ac.refuse_reason, 'not_accepted') = 0) AND q.state IN ('queued', 'claimed')
+       ORDER BY ac.seq LIMIT ?`, "checked");
+    return { holds: out, truncated };
+  }
+  /**
+   * The first receipt number received at or after `since` (receipt times never go back along the chain: lib/submitcore.ts
+   * commit), by a binary search on the primary key; one past the last receipt when none. The search runs inside ONE
+   * query (about 65 rows read, under 1 ms): as one query per step (19 for 125,000 receipts, 22 Dec) it cost 19 round
+   * trips to the database, more than the desk's whole budget (lib/deskholds.ts QUEUE_BUDGET_MS) from a data centre 80 ms
+   * away or more, so the desk there answered 503 queue_holds_unavailable each time and never had the value to cache.
+   */
+  async receiptSeqAtOrAfter(since: string) {
+    await this.init();
+    const at = "(SELECT received_at FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1)";
+    const inWindow = `COALESCE(${at}, ?1) >= ?1`;   // (no receipt from the middle on: look before it)
+    const r = await this.db.prepare(
+      `WITH RECURSIVE s(lo, hi, n) AS (
+         SELECT 1, COALESCE((SELECT MAX(seq) FROM sub_receipts), 0) + 1, 0
+         UNION ALL
+         SELECT CASE WHEN ${inWindow} THEN s.lo
+                     ELSE (SELECT seq FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1) + 1 END,
+                CASE WHEN ${inWindow} THEN (s.lo + s.hi) / 2 ELSE s.hi END, s.n + 1
+         FROM s WHERE s.lo < s.hi AND s.n < 64)
+       SELECT COALESCE((SELECT seq FROM sub_receipts WHERE seq >= s.lo ORDER BY seq LIMIT 1), s.lo) AS seq FROM s WHERE s.lo >= s.hi LIMIT 1`,
+    ).bind(since).first<{ seq: number }>();
+    if (!r) throw new Error("receiptSeqAtOrAfter: no answer");
+    return Number(r.seq);
+  }
+  /**
+   * The desk's WINDOW holds (lib/deskholds.ts, B(2)): per path and per handle (any case), the earliest receipt still
+   * queued or claimed received at or after `since`, read from receipt `fromSeq` on (receiptSeqAtOrAfter: the index range
+   * sub_receipts_path (path, seq) then covers only the window, not every receipt the path ever had). The same answer for
+   * every asker: the caller drops the asker's own and capped handles.
+   */
+  async deskWindowHolds(paths: string[], fromSeq: number, since: string) {
+    await this.init();
+    const out = new Map<string, { seq: number; handle: string; receivedAt: string }[]>();
+    const uniq = [...new Set(paths)];
+    for (let i = 0; i < uniq.length; i += 90) {
+      const chunk = uniq.slice(i, i + 90);
+      const r = await this.db.prepare(
+        `SELECT r.path, MIN(r.seq) AS seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path
+           CROSS JOIN sub_queue q ON q.seq = r.seq
+         WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND r.seq >= ? AND r.received_at >= ? AND q.state IN ('queued', 'claimed')
+         GROUP BY r.path, lower(r.handle)`,
+      ).bind(...chunk, fromSeq, since).all<{ path: string; seq: number; handle: string; received_at: string }>();
+      for (const x of r.results) {
+        const l = out.get(x.path) ?? [];
+        l.push({ seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at });
+        out.set(x.path, l);
+      }
+    }
+    for (const l of out.values()) l.sort((a, b) => a.seq - b.seq);
     return out;
   }
   /**

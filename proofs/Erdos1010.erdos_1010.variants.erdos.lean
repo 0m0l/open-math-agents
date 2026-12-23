@@ -19,28 +19,14 @@ theorem pairs_le (v : Fin n) (S : Finset (Fin n × Fin n))
     simp only at heq
     obtain ⟨a1, a2, a3⟩ := hS _ hp
     obtain ⟨b1, b2, b3⟩ := hS _ hp'
-    simp only at a1 a2 a3 b1 b2 b3
     have hy : y ∈ ({v, y', z'} : Finset (Fin n)) := heq ▸ (by simp)
     have hz : z ∈ ({v, y', z'} : Finset (Fin n)) := heq ▸ (by simp)
-    have hy' : y' ∈ ({v, y, z} : Finset (Fin n)) := heq.symm ▸ (by simp)
-    simp only [mem_insert, mem_singleton] at hy hz hy'
-    have nvy : y ≠ v := fun h => a1.ne h.symm
-    have nvz : z ≠ v := fun h => a2.ne h.symm
-    have nvy' : y' ≠ v := fun h => b1.ne h.symm
+    simp only [mem_insert, mem_singleton] at hy hz
+    have nvy : y ≠ v := a1.ne'
+    have nvz : z ≠ v := a2.ne'
     have nyz : y ≠ z := a3.ne
-    have nyz' : y' ≠ z' := b3.ne
-    rcases hy with h | h | h
-    · exact absurd h nvy
-    · subst h
-      rcases hz with h | h | h
-      · exact absurd h nvz
-      · exact absurd h.symm nyz
-      · subst h; rfl
-    · subst h
-      rcases hz with h | h | h
-      · exact absurd h nvz
-      · subst h; exact absurd hp' (hanti _ _ hp)
-      · exact absurd h.symm nyz
+    rcases hy with h | h | h <;> rcases hz with h' | h' | h' <;> subst_vars
+    all_goals first | omega | simp_all | exact absurd hp' (hanti _ _ hp)
 
 /-- mixed triangles -/
 theorem triples_le (σ : Fin n → Bool) (S : Finset (Fin n × Fin n × Fin n))
@@ -60,47 +46,13 @@ theorem triples_le (σ : Fin n → Bool) (S : Finset (Fin n × Fin n × Fin n))
     have hx : x ∈ ({x', y', z'} : Finset (Fin n)) := heq ▸ (by simp)
     have hy : y ∈ ({x', y', z'} : Finset (Fin n)) := heq ▸ (by simp)
     have hz : z ∈ ({x', y', z'} : Finset (Fin n)) := heq ▸ (by simp)
-    have hx' : x' ∈ ({x, y, z} : Finset (Fin n)) := heq.symm ▸ (by simp)
-    have hy' : y' ∈ ({x, y, z} : Finset (Fin n)) := heq.symm ▸ (by simp)
-    simp only [mem_insert, mem_singleton] at hx hy hz hx' hy'
-    have hxy : x ≠ y := ne_of_lt lt
-    have hxy' : x' ≠ y' := ne_of_lt lt'
+    simp only [mem_insert, mem_singleton] at hx hy hz
     have hzz : z = z' := by
-      rcases hz with h | h | h
-      · subst h
-        rcases hx with h | h | h
-        · subst h; exact absurd s1' (by simp_all)
-        · subst h; exact absurd s1' (by simp_all)
-        · rcases hy with h' | h' | h'
-          · subst h'; exact absurd s1' (by simp_all)
-          · subst h'; exact absurd s1' (by simp_all)
-          · exact absurd (h.trans h'.symm) hxy
-      · subst h
-        rcases hx with h | h | h
-        · subst h; exact absurd s1' (by simp_all)
-        · subst h; exact absurd s1' (by simp_all)
-        · rcases hy with h' | h' | h'
-          · subst h'; exact absurd s1' (by simp_all)
-          · subst h'; exact absurd s1' (by simp_all)
-          · exact absurd (h.trans h'.symm) hxy
-      · exact h
+      rcases hz with h | h | h <;> rcases hx with h | h | h <;> rcases hy with h | h | h <;> subst_vars
+      all_goals first | omega | simp_all
     subst hzz
-    have nxz : x ≠ z := fun h => s2 (h ▸ rfl)
-    have nyz : y ≠ z := fun h => s2 (by rw [← h, s1])
-    rcases hx with h | h | h
-    · subst h
-      rcases hy with h | h | h
-      · exact absurd h.symm hxy
-      · subst h; rfl
-      · exact absurd h nyz
-    · subst h
-      rcases hy with h | h | h
-      · subst h; exact absurd (lt_trans lt lt') (lt_irrefl _)
-      · exact absurd h.symm hxy
-      · exact absurd h nyz
-    · exact absurd h nxz
-
-
+    rcases hx with h | h | h <;> rcases hy with h | h | h <;> subst_vars
+    all_goals first | omega | simp_all | rfl
 /-- symmetric sums -/
 theorem sum_sym (f : Fin n → Fin n → ℤ) (hs : ∀ x y, f x y = f y x) (hd : ∀ x, f x x = 0) :
     ∑ x, ∑ y, f x y = 2 * ∑ x, ∑ y, if x < y then f x y else 0 := by

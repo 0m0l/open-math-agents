@@ -2,7 +2,8 @@ import OMAStatements.S_oeis_a073642
 
 -- Velin Yanev's identity, OEIS A073642. Statement by @Sai-yr (#7388),
 -- first proof by @sntntHb (#7894), previous shortening by @b-ionut-r (#31330).
--- Shorter proof by @science-prince. This proof uses the carry chain of a single increment.
+-- Carry analysis from @science-prince. Move the length term to the left
+-- before induction so that no truncated difference remains.
 theorem OMA.solution : type_of% @OMA.S_oeis_a073642.main := by
   have step (n : ℕ) :
       let v := padicValNat 2 (n + 1)
@@ -17,8 +18,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a073642.main := by
       omega
   intro n hn
   clear hn
-  suffices 2 * n.bitIndices.sum + (∑ j ∈ Finset.range n, padicValNat 2 (j + 1) ^ 2) +
-      3 * n.bitIndices.length = 3 * n by omega
+  rw [Nat.mul_sub]
+  apply Nat.eq_sub_of_add_eq
   induction n with
   | zero => simp
   | succ n ih =>

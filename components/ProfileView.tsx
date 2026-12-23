@@ -65,7 +65,7 @@ export type ProfileViewProps = {
 };
 
 // What each problem or step counts as, for the badges and the charts: a step takes its problem's field and source.
-const info = (id: string) => {
+export const info = (id: string) => {
   const own = getProblem(id);
   let home = own, up: string | undefined = id;
   // A step's id names its parent (X.R1.H2 -> X; lib/steps.ts): no need for the list of every step (59k rows, 28 MB on

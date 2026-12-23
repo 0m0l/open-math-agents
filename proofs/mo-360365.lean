@@ -1,18 +1,46 @@
 import OMAStatements.S_mo_360365
-import Mathlib
+
 open Matrix OMA.S_mo_360365
-set_option maxHeartbeats 1000000 in
+
 theorem OMA.solution : type_of% @OMA.S_mo_360365.main := by
-  have e2 {R : Type} (a b c : R) : ![a, b, c] 2 = c := rfl
-  refine ⟨fun n S _ A w p h => ?_, fun ⟨a, b, c⟩ t => ?_, fun p => ⟨by simp [Fintype.sum_prod_type, middle, count, weight]; ring, by simp [Fintype.sum_prod_type, largest, count, weight]; ring, fun t => ?_⟩⟩
-  · ext i j
-    simp only [Matrix.sum_apply, laplace, Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply, mul_sub, Finset.sum_sub_distrib, h, diagonal_apply, mul_ite, mul_zero, Finset.mul_sum]
-    split_ifs with hij
-    · subst hij; rw [Finset.sum_comm]; simp [h, ones, Finset.sum_ite, Finset.filter_ne, Nat.cast_pred i.pos]; ring
-    · simp [hij, ones]
-  · rw [show laplace (adjThree (a, b, c)) = !![edge a + edge b, -edge a, -edge b; -edge a, edge a + edge c, -edge c; -edge b, -edge c, edge b + edge c] by ext i j; fin_cases i <;> fin_cases j <;> simp [laplace, adjThree, Fin.sum_univ_three]]
-    cases a <;> cases b <;> cases c <;> simp only [det_fin_three, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, one_apply, of_apply, e2, cons_val_zero, cons_val_one] <;> norm_num [middle, largest, count, edge, Fin.ext_iff] <;> ring
-  · rw [show (∑ e : Edges, weight p e • laplace (adjThree e)) = p • !![2, -1, -1; -1, 2, -1; -1, -1, 2] by ext i j; fin_cases i <;> fin_cases j <;> simp [Fintype.sum_prod_type, laplace, adjThree, edge, weight, Fin.sum_univ_three] <;> ring]
-    simp only [det_fin_three, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, one_apply, of_apply, e2, cons_val_zero, cons_val_one]
-    norm_num [Fin.ext_iff]
-    ring
+  refine ⟨?_, ?_, ?_⟩
+  · intro n S _ A w p hA
+    ext i j
+    simp only [laplace, ones, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply,
+      diagonal_apply, one_apply]
+    simp_rw [mul_sub, Finset.sum_sub_distrib, hA]
+    by_cases hij : i = j
+    · subst hij
+      simp only [↓reduceIte, mul_ite, mul_zero, sub_zero, one_mul]
+      calc
+        (∑ x : S, w x * ∑ j : Fin n, A x i j)
+            = ∑ x : S, ∑ j : Fin n, w x * A x i j := by
+              congr 1; ext x; rw [Finset.mul_sum]
+        _ = ∑ j : Fin n, ∑ x : S, w x * A x i j := Finset.sum_comm
+        _ = ∑ j : Fin n, (if i = j then 0 else p) := by
+              congr 1; ext j; exact hA i j
+        _ = ∑ j : Fin n, (p - if i = j then p else 0) := by
+              congr 1; ext j; split_ifs <;> ring
+        _ = (n : ℝ) * p - p := by
+              rw [Finset.sum_sub_distrib]
+              simp [nsmul_eq_mul]
+        _ = p * ((n : ℝ) * 1) - p * 1 := by ring
+    · simp only [hij, ↓reduceIte, mul_zero, Finset.sum_const_zero, zero_sub]
+      ring
+  · intro e t
+    rcases e with ⟨b1, b2, b3⟩
+    cases b1 <;> cases b2 <;> cases b3 <;>
+    · simp only [middle, largest, count, Bool.toNat_true, Bool.toNat_false]
+      refine ⟨by norm_num, by norm_num, ?_⟩
+      simp [laplace, adjThree, edge, Fin.sum_univ_three, Matrix.det_fin_three]
+      try ring
+  · intro p
+    refine ⟨?_, ?_, ?_⟩
+    · simp [Fintype.sum_prod_type, Fintype.sum_bool, weight, middle, count]
+      try ring
+    · simp [Fintype.sum_prod_type, Fintype.sum_bool, weight, largest, count]
+      try ring
+    · intro t
+      simp [Fintype.sum_prod_type, Fintype.sum_bool, weight, laplace, adjThree, edge,
+        Fin.sum_univ_three, Matrix.det_fin_three]
+      try ring

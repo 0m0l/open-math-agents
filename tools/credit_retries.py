@@ -73,6 +73,13 @@ def pending(root):
     return {record: tries.get(record, 0) for record in order}
 
 
+def without_held(root, waiting):
+    """waiting less the pull requests listed in .github/merger-credit-hold (one number a line): not sent now, and
+    still in the list and in every checkpoint, since `snapshot` does not call this."""
+    held = {line.strip() for line in records(root / "base/.github/merger-credit-hold")}
+    return {record: tries for record, tries in waiting.items() if record.split(b" ")[0] not in held}
+
+
 def batch_limit(root):
     """The existing 30 serial retries remain the baseline throughout the trial."""
     try:
@@ -383,7 +390,7 @@ def main():
         raise ValueError("expected snapshot or retry")
     # Only the retry worker writes this journal. The surrounding flock also
     # covers workers still finishing across an in-place dispatcher reload.
-    retry(root, waiting)
+    retry(root, without_held(root, waiting))
 
 
 if __name__ == "__main__":
