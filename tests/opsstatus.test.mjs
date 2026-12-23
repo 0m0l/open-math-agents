@@ -168,10 +168,17 @@ test("the collector: one sample per five minutes, merges counted once, one alert
     assert.equal(posts.length, 2);
     assert.match(posts[1].content, /Pull request merger is working again, 10 minutes after the alert/);
     assert.equal(n("h:2026-12-23T17", "pr"), 1);
+    // the website route: stopped, then landing again while the sample is being read
+    db.exec("DELETE FROM sub_queue WHERE state = 'landed' AND landed_at > '2026-12-23T16:00:00Z'");
+    await run(T("17:10:00"));
+    assert.match(posts[2].content, /Website submission lanes looks stopped/);
+    land("2026-12-23T17:15:20Z");
+    files["vlog.txt"] = VLOG; Date.now = () => T("17:15:30"); await runOpsSample(T("17:15:00"));
+    assert.match(posts[3].content, /Website landing is working again/);
     globalThis.__counts = null; files = {};
-    Date.now = () => T("17:10:00"); globalThis.fetch = async () => new Response("", { status: 429 });
-    const bad = await runOpsSample(T("17:10:00"));
+    Date.now = () => T("17:20:00"); globalThis.fetch = async () => new Response("", { status: 429 });
+    const bad = await runOpsSample(T("17:20:00"));
     assert.deepEqual([bad.merger, bad.site], [null, null], "GitHub and D1 refusing: unknown, and no alert");
-    assert.equal(posts.length, 2);
+    assert.equal(posts.length, 4);
   } finally { [globalThis.fetch, Date.now] = real; console.error = err; }
 });

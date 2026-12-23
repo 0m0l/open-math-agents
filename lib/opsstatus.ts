@@ -122,7 +122,8 @@ async function sendAlerts(db: D1Like, s: Sample): Promise<void> {
     if (!(ALERTED as readonly string[]).includes(c.key)) continue;
     const open = Number((await getState(db, `alert:${c.key}`)) || 0) || null;
     const last = c.key === "site" ? s.site?.lastLandedAt : s.merger?.lastMergeAt;
-    const a = alertFor(c, open, s.at, SITE, last ?? null);
+    // (the clock now, not the sample's start: a file that landed while the sample was read is still a landing)
+    const a = alertFor(c, open, Math.max(s.at, Date.now()), SITE, last ?? null);
     if (!a) continue;
     // (the address is a secret: a failure is logged without it)
     const sent = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10_000),
