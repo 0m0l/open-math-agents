@@ -511,8 +511,8 @@ for c in "900 20 60 21 20" "900 100 60 21 39" "900 100 60 5 39" "900 100 60 30 3
   plan "$ON" "$ON" WORKERS="$wn" MAX="$mx" RUNNERS="$rn" RESERVE="$rs"
   [[ $(po on) == 1 && $(po workers) == "$(jq -nc --argjson n "$want" '[range($n)]')" && $(po max | tail -1) == "$want" ]] || fail "G9 cap ($c): on $(po on), max $(po max | tail -1), $(po workers | cut -c1-40)"
 done
-# (throughput step 2) the reserve's floor grows by one for each site lane past two (SITE_LANE_COUNT, 1..6)
-for c in "6 21 35" "6 30 30" "4 21 37" "junk 21 39" "9 21 35" "1 21 39"; do
+# (throughput step 2) the reserve's floor grows by one for each site lane past two (SITE_LANE_COUNT, 1..7)
+for c in "6 21 35" "7 21 34" "6 30 30" "4 21 37" "junk 21 39" "9 21 35" "1 21 39"; do
   read -r ln rs want <<< "$c"
   plan "$ON" "$ON" WORKERS=900 MAX=100 RUNNERS=60 RESERVE="$rs" LANE_COUNT="$ln"
   [[ $(po on) == 1 && $(po max | tail -1) == "$want" ]] || fail "G9 lanes ($c): on $(po on), max $(po max | tail -1)"

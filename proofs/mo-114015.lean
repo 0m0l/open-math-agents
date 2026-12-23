@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_114015
 import Mathlib
+-- Credit: @pankajarm
 -- ID: mo-114015
 -- UTC: 2026-12-22T20:17:11Z
 -- Local statement commit: dd47db77a65d4d2d1896695635c7600c7d580758

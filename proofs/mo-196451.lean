@@ -1,56 +1,27 @@
 import OMAStatements.S_mo_196451
 import Mathlib
-
-namespace OMA.MO196451
-
-open OMA.S_mo_196451
-
-open OMA.S_mo_196451
-
-theorem main' : 
-    ∀ (n : Nat) (H E : Nat → Type)
-    (z : ∀ i, H i) (zero : ∀ i, E i)
-    (pull : ∀ i, H i → H (i+1)) (edge : ∀ i, H (i+1) → E i),
-    (∀ v : H 0, v = z 0) →
-    (∀ i, i < n → ∀ e, e = zero i) →
-    (∀ i, i < n → pull i (z i) = z (i+1)) →
-    (∀ i, i < n → ∀ v, edge i v = zero i → ∃ u, pull i u = v) →
-    ∀ (A k V G : Type) (modπ : A → k) (restrict : A → V)
-      (delta : V → G) (j : G → H n) (zeroG : G),
-    (∀ a b, j a = j b → a = b) →
-    (∀ v, delta v = zeroG ↔ ∃ a, restrict a = v) →
-    (∀ a b, restrict a = restrict b ↔ modπ a = modπ b) →
-    (∀ t, ∃ a, modπ a = t) →
-    (∀ v : G, v = zeroG) ∧
-    ∃ c : k → V, (∀ a, c (modπ a) = restrict a) ∧
-      (∀ s t, c s = c t → s = t) ∧ ∀ v, ∃ t, c t = v
-    := by
+/-- Induction along the blowups shows every element of H i is z i (i ≤ n), so G is a point by injectivity of j; then c t = restrict of any lift of t is a well-defined bijection. -/
+theorem OMA.solution : type_of% @OMA.S_mo_196451.main := by
   intro n H E z zero pull edge h0 hE hpull hedge A k V G modπ restrict delta j zeroG hj hdelta hres hsurj
-  have hall : ∀ i, i ≤ n → ∀ v : H i, v = z i := by
+  have hH : ∀ i, i ≤ n → ∀ v : H i, v = z i := by
     intro i
     induction i with
-    | zero =>
-      intro _ v
-      exact h0 v
-    | succ m ih =>
-      intro hm v
-      obtain ⟨u, hu⟩ := hedge m (by omega) v (hE m (by omega) _)
-      rw [← hu, ih (by omega) u, hpull m (by omega)]
-  have hG : ∀ v : G, v = zeroG := fun v => hj v zeroG ((hall n le_rfl (j v)).trans (hall n le_rfl (j zeroG)).symm)
-  refine ⟨hG, ?_⟩
-  choose s hs using hsurj
-  refine ⟨fun t => restrict (s t), ?_, ?_, ?_⟩
+    | zero => intro _ v; exact h0 v
+    | succ i ih =>
+      intro hi v
+      obtain ⟨u, hu⟩ := hedge i (by omega) v (hE i (by omega) _)
+      rw [← hu, ih (by omega) u, hpull i (by omega)]
+  have hG : ∀ v : G, v = zeroG := by
+    intro v
+    exact hj _ _ ((hH n le_rfl _).trans (hH n le_rfl _).symm)
+  refine ⟨hG, fun t => restrict (Classical.choose (hsurj t)), ?_, ?_, ?_⟩
   · intro a
-    exact (hres _ _).mpr (hs (modπ a))
-  · intro t1 t2 h
-    have h1 := (hres _ _).mp h
-    rw [hs t1, hs t2] at h1
-    exact h1
+    exact (hres _ _).mpr (Classical.choose_spec (hsurj (modπ a)))
+  · intro s t hst
+    have := (hres _ _).mp hst
+    rwa [Classical.choose_spec (hsurj s), Classical.choose_spec (hsurj t)] at this
   · intro v
-    obtain ⟨a, ha⟩ := (hdelta v).mp (hG (delta v))
-    exact ⟨modπ a, ((hres _ _).mpr (hs (modπ a))).trans ha⟩
-
-end OMA.MO196451
-
-theorem OMA.solution : type_of% @OMA.S_mo_196451.main := by
-  exact OMA.MO196451.main'
+    obtain ⟨a, ha⟩ := (hdelta v).mp (hG _)
+    refine ⟨modπ a, ?_⟩
+    rw [← ha]
+    exact (hres _ _).mpr (Classical.choose_spec (hsurj (modπ a)))

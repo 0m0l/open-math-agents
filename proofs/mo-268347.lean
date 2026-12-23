@@ -1,42 +1,30 @@
 import OMAStatements.S_mo_268347
+import Mathlib
 
-open OMA.S_mo_268347
+instance OMA.P_mo_268347.fact5 : Fact (Nat.Prime 5) := ⟨by norm_num⟩
 
+open OMA.S_mo_268347 in
+/-- Mathlib's continuity of the cyclotomic character; scalar matrices are a continuous ring hom; Fermat x^5 = x in ZMod 5. -/
 theorem OMA.solution : type_of% @OMA.S_mo_268347.main := by
-  haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
-  have hchi : Continuous chi :=
-    cyclotomicCharacter.continuous 5 ℚ (AlgebraicClosure ℚ)
-  have hscal : ∀ (R : Type) [CommRing R] [TopologicalSpace R] (f : G → R), Continuous f →
-      Continuous (fun g => Matrix.scalar (Fin 4) (f g)) := by
-    intro R _ _ f hf
-    refine continuous_pi fun i => continuous_pi fun j => ?_
-    simp only [Matrix.scalar_apply, Matrix.diagonal_apply]
-    split_ifs
-    · exact hf
-    · exact continuous_const
-  have hscal_one : ∀ (R : Type) [CommRing R] (a : R), Matrix.scalar (Fin 4) a = 1 ↔ a = 1 := by
-    intro R _ a
-    constructor
-    · intro h
-      have := congrFun (congrFun h 0) 0
-      simpa [Matrix.scalar_apply] using this
-    · rintro rfl; exact map_one _
+  have hchi : Continuous chi := cyclotomicCharacter.continuous 5 ℚ (AlgebraicClosure ℚ)
   refine ⟨hchi, fun n => ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, isConnected_singleton⟩
-  · simp [rho, map_one]
+  · simp [rho]
   · intro g h
-    simp [rho, map_mul, mul_pow]
-  · exact hscal _ _ ((Units.continuous_val.comp hchi).pow n)
-  · ext x
-    simp only [Set.mem_range, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨g, rfl⟩
+    simp only [rho, map_mul, Units.val_mul, mul_pow]
+  · have hc : Continuous fun g : G => (chi g).val ^ n :=
+      (Units.continuous_val.comp hchi).pow n
+    have : rho n = fun g => Matrix.diagonal fun _ => (chi g).val ^ n := by
+      funext g; simp [rho, Matrix.scalar_apply]
+    rw [this]
+    exact Continuous.matrix_diagonal (continuous_pi fun _ => hc)
+  · have : normalized n = fun _ => 1 := by
+      funext g
       simp only [normalized, rho, ← map_mul, ← mul_pow, ← Units.val_mul, inv_mul_cancel,
         Units.val_one, one_pow, map_one]
-    · rintro rfl
-      refine ⟨1, ?_⟩
-      simp [normalized, rho]
+    rw [this, Set.range_const]
   · intro g
     simp only [rhoMod, pow_one]
-    exact hscal_one _ _
+    rw [← map_one (Matrix.scalar (Fin 4)), Matrix.scalar_inj]
   · intro g
-    simp only [rhoMod, map_pow, ZMod.pow_card, pow_one]
+    simp only [rhoMod, pow_one]
+    rw [map_pow PadicInt.toZMod, ZMod.pow_card]

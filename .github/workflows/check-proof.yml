@@ -23,15 +23,15 @@ jobs:
     # An empty setting never suppresses a job. Another head of this PR follows the usual route.
     if: vars.OMA_CHECK_PROOF != 'off' && !contains(vars.BATCH_HF_HOLD || '', format('|{0}@{1}|', github.event.pull_request.number, github.event.pull_request.head.sha)) && !startsWith(github.event.pull_request.title, '[infra]') && !startsWith(github.event.pull_request.title, '[batch]')
     runs-on: ubuntu-latest
-    # Above every limit inside (15 min of waiting for GitHub + 20 min to build the imports + 30 min for the proof +
-    # ~10 min of setup), so a slow proof always ends with a verdict: a job killed by this limit counts as cancelled and
-    # would get none.
-    timeout-minutes: 80
+    # Above every limit inside (15 min of waiting for GitHub + ~6 min for Lean's saved copy + ~20 min to install Lean
+    # without one + 20 min to build the imports + 30 min for the proof), so a slow proof always ends with a verdict: a
+    # job killed by this limit counts as cancelled and would get none.
+    timeout-minutes: 100
     outputs:
       verdict: ${{ steps.verdict.outcome }}
     env:
       # Where warm-lean-cache.yml (trusted, on main) builds the toolchain, Mathlib and formal-conjectures, and where they
-      # are restored: the same fixed paths on both sides, outside the workspace.
+      # are unpacked: the same fixed paths on both sides, outside the workspace.
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
     steps:
@@ -149,56 +149,27 @@ jobs:
             sleep $((i * 20 + RANDOM % 20))
           done
           git checkout -q FETCH_HEAD
+      # As warm-lean-cache.yml saved it on main: an artifact of its run there. Its SHA-256 is compared with the one GitHub
+      # keeps of it before it is read; it is unpacked into a new folder while every file and link in it is checked, and
+      # moved into place only when all of it was good. Any other outcome: Lean is installed.
       - name: Saved Lean copy
         if: steps.lint.outputs.ok == '1'
         id: lean
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" lean "$BASE_REF"
-      # Read-only: the cache is filled on main by warm-lean-cache.yml, which every pull request can read. A cache saved
-      # from a pull request is visible to that pull request only (and a pull request could poison it), so none is saved.
-      - uses: actions/cache/restore@v4
-        if: steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'
-        id: cache
-        with:
-          path: |
-            /mnt/oma/elan
-            /mnt/oma/fc/.lake
-          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
-      - name: Saved Lean copy, second read
-        if: steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'
-        id: lean2
-        shell: /usr/bin/bash -euo pipefail {0}
-        env:
-          PATH: /usr/bin:/bin
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          export HOME=/nonexistent LC_ALL=C
-          code=000
-          /usr/bin/sleep 10
-          for wait in 5 15 30 60 120 0; do
-            answer=$(/usr/bin/curl -q -sS --max-time 60 -K - -H "Accept: application/vnd.github+json" -w '\n%{http_code}' \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/caches?ref=${GITHUB_REF//\//%2F}&per_page=100" \
-              <<< "header = \"Authorization: Bearer $GH_TOKEN\"") || answer=000
-            code=${answer##*$'\n'}
-            if [ "$code" = 200 ]; then break; fi
-            echo "HTTP $code"
-            /usr/bin/sleep "$wait"
-          done
-          [ "$code" = 200 ] || { echo "::error::No verdict from this run: saved Lean copy, list REFUSED (HTTP $code)"; exit 1; }
-          /usr/bin/jq -e '.total_count == (.actions_caches | length)
-            and all(.actions_caches[].key; test("^(lean-|check-)"; "i") | not)' <<< "${answer%$'\n'*}" > /dev/null ||
-            { echo "::error::No verdict from this run: saved Lean copy"; exit 1; }
+          COMMIT: ${{ steps.fc.outputs.commit }}
+        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" lean "$COMMIT"
       - name: Lean toolchain and Mathlib cache
         if: steps.lint.outputs.ok == '1'
         env:
-          HIT: ${{ steps.cache.outputs.cache-hit }}
+          HIT: ${{ steps.lean.outputs.saved }}
         run: |
           echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
           # The restored tree is complete (the warm job refuses to save one that would need building): nothing to fetch.
-          if [ "$HIT" = true ]; then echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
-          # No cache yet for this pin (just changed): install and download, as the warm job does.
+          # Either way Lean must start here: later, a Lean that can't start would look like a proof that doesn't compile.
+          starts() { cd "$OMA_FC" && "$ELAN_HOME/bin/lake" env lean --version; }
+          if [ "$HIT" = 1 ]; then starts; echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
+          # No copy of this pin yet (just changed): install and download, as the warm job does.
           # Downloads from GitHub and Azure fail now and then (504s): retry each one before giving up.
           retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
           if [ ! -x "$ELAN_HOME/bin/lake" ]; then
@@ -206,6 +177,7 @@ jobs:
             retry sh /tmp/elan-init.sh -y --default-toolchain none
           fi
           cd "$OMA_FC" && retry "$ELAN_HOME/bin/lake" exe cache get
+          starts
       - name: Compile and audit axioms
         if: steps.lint.outputs.ok == '1'
         env:
@@ -216,14 +188,14 @@ jobs:
           tools/check.sh "$FILE" verdict.json || true
       - name: Record PR number
         # Also after a failed setup step, so the contributor always gets a verdict (a fault is re-run automatically).
-        if: ${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}
+        if: ${{ !cancelled() }}
         run: |
           echo "${{ github.event.pull_request.number }}" > pr.txt
           [ -f verdict.json ] || echo '{"verdict":"fault","reason":"checker produced no verdict: this check could not finish its setup. The submission is checked again automatically"}' > verdict.json
           python3 -I -c 'import json;d=json.load(open("verdict.json"));print(d["verdict"], "-", d["reason"])'
       - uses: actions/upload-artifact@v4
         id: verdict
-        if: ${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}
+        if: ${{ !cancelled() }}
         with:
           name: verdict
           path: |
@@ -231,7 +203,7 @@ jobs:
             pr.txt
       - name: Fail unless accepted
         # A green run means accepted (the merger then needs no artifact download); anything else is red on the PR.
-        if: ${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}
+        if: ${{ !cancelled() }}
         run: python3 -I -c 'import json,sys; sys.exit(0 if json.load(open("verdict.json")).get("verdict") == "accepted" else 1)'
   # A check that ended without a verdict: a fault, so that it is checked again automatically.
   no-verdict:

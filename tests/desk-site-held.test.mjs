@@ -61,7 +61,8 @@ const STUBS = {
     export const getElsewhereReports = async () => ({}), getLiveMap = async () => globalThis.__deskStub.crowd ?? new Map();
     export const getStats = async () => { const d = globalThis.__deskStub.statsDelay; if (d) await new Promise((r) => setTimeout(r, d));
       return { solved: globalThis.__deskStub.solved }; };
-    export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].concat(globalThis.__deskStub.moreSteps ?? []).filter((s) => !id || s.id === id);`,
+    export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].concat(globalThis.__deskStub.moreSteps ?? []).filter((s) => !id || s.id === id);
+    export const getStepRows = async () => getSteps();`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), deadEnds = async () => { const d = globalThis.__deskStub.deadEndsDelay; if (d) await new Promise((r) => setTimeout(r, d)); return []; };
     // claims: every claim made (id, when it started); claimDelay: ms one takes; heldClaims: the first n are problems the handle holds
     export const claimTeam = async (id) => { const S = globalThis.__deskStub; S.claims.push({ id, at: Date.now() });

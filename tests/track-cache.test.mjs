@@ -5,17 +5,17 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
 // /track renders as dynamic (no s-maxage), and every lookup reads the ledger, the PR lists and the receipts. The Worker
-// keeps one copy per URL for a minute and never serves it past that (worker/entry.ts: ROUTE_TTL, SEARCH_ONLY, NO_STALE).
+// keeps one copy per URL for a minute and never serves it past that (worker/entry.ts: ROUTE_TTL, SEARCH_ONLY, noStale).
 const source = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8");
 
-function worker(stored, renderHeaders = {}) {
+function worker(stored, renderHeaders = {}, status = 200) {
   const renders = [];
   const writes = [];
   const queued = [];
   const module = { exports: {} };
   const handler = { fetch: req => {
     renders.push(req.url);
-    return new Response("lookup", { headers: { "Content-Type": "text/html", "Cache-Control": "private, no-store", ...renderHeaders } });
+    return new Response("lookup", { status, headers: { "Content-Type": "text/html", "Cache-Control": "private, no-store", ...renderHeaders } });
   }};
   const cache = {
     async match(req) {
@@ -36,8 +36,8 @@ function worker(stored, renderHeaders = {}) {
       throw new Error("Unexpected worker dependency: " + specifier);
     },
   });
-  const fetch = async (url, ua = "Mozilla/5.0") => {
-    const res = await module.exports.default.fetch(new Request(url, { headers: { "User-Agent": ua } }), {}, { waitUntil: p => queued.push(p) });
+  const fetch = async (url, ua = "Mozilla/5.0", headers = {}) => {
+    const res = await module.exports.default.fetch(new Request(url, { headers: { "User-Agent": ua, ...headers } }), {}, { waitUntil: p => queued.push(p) });
     const text = await res.text();
     await Promise.all(queued.splice(0));
     return { res, text };
@@ -85,5 +85,44 @@ test("live and feed have bounded stale windows, including crawler requests", asy
     await w.fetch("https://lefttosolve.com/live", ua);
     await w.fetch("https://lefttosolve.com/feed", ua);
     assert.deepEqual(w.writes.map(x => x.cacheControl), ["public, max-age=120", "public, max-age=300"]);
+  }
+});
+
+test("physics pages are kept like biology's: a first render (no-store) is stored for the data centre", async () => {
+  for (const path of ["/physics", "/physics/verify", "/physics/p/some-problem", "/biology/p/some-problem"]) {
+    const w = worker(new Map(), { "x-vinext-cache": "MISS" });
+    await w.fetch("https://lefttosolve.com" + path);
+    const second = await w.fetch("https://lefttosolve.com" + path);
+    assert.equal(w.renders.length, 1, path);
+    assert.equal(second.res.headers.get("x-page-cache"), "HIT", path);
+  }
+});
+
+test("the physics brief sends the s-maxage without which the Worker never stores a text answer", () => {
+  const route = readFileSync(new URL("../app/physics/p/[id]/agent.txt/route.ts", import.meta.url), "utf8");
+  assert.match(route, /physicsBrief\(.*"Cache-Control": "[^"]*s-maxage=300/);
+});
+
+test("physics pages, navigations and text briefs expire after five minutes, even for crawlers", async () => {
+  for (const ua of ["Mozilla/5.0", "GPTBot/1.0"]) {
+    for (const [suffix, request, response] of [
+      ["", {}, { "Cache-Control": "public, s-maxage=86400" }],
+      ["?_rsc=x", { RSC: "1" }, { "Content-Type": "text/x-component" }],
+      ["/agent.txt", {}, { "Content-Type": "text/plain", "Cache-Control": "public, max-age=300, s-maxage=300" }],
+    ]) {
+      const url = "https://lefttosolve.com/physics/p/some-problem" + suffix;
+      const stored = new Map();
+      const w = worker(stored, response);
+      await w.fetch(url, ua, request);
+      assert.equal((await w.fetch(url, ua, request)).res.headers.get("x-page-cache"), "HIT");
+      assert.equal(w.writes[0].cacheControl, "public, max-age=300");
+      assert.ok(Math.abs(w.writes[0].until - Date.now() - 300_000) < 5000);
+      for (const entry of stored.values()) entry.headers["x-page-cache-fresh-until"] = String(Date.now() - 1);
+      const removed = worker(stored, response, 404);
+      const again = await removed.fetch(url, ua, request);
+      assert.equal(again.res.status, 404);
+      assert.equal(again.res.headers.get("x-page-cache"), null);
+      assert.equal(removed.writes.length, 0);
+    }
   }
 });

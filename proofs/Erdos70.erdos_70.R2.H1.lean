@@ -19,32 +19,16 @@ We test both the individual vertices of the first block and U itself. This
 controls the two possible orders of mixed limits independently. Finally the
 supremum of the filters lets us alternate the two blocks in a single recursion.
 -/
-open Set Filter Ordinal Cardinal OMA.Erdos70Lane
-open scoped Cardinal
 namespace OMA.Jones
+open Set Filter Ordinal Cardinal OMA.Erdos70Lane
 
 abbrev I := (aleph.{0} 1).ord.ToType
 lemma initial (i : I) : (Iic i).Countable := by
-  rw [← Iio_insert]
-  apply Set.Countable.insert
-  apply Cardinal.mk_le_aleph0_iff.mp
-  apply Cardinal.lt_aleph_one_iff.mp
-  simpa [I] using (Cardinal.mk_Iio_lt i (by simp [I]))
+  simpa [← le_aleph0_iff_set_countable, ← lt_aleph_one_iff] using mk_Iic_lt i (by simp) (by simp)
 
-lemma unc : ¬ (univ : Set I).Countable := by
-  intro h
-  have e := Cardinal.mk_le_aleph0_iff.mpr h
-  rw [Cardinal.mk_univ] at e
-  exact (lt_irrefl (aleph.{0} 1) (by simpa [I] using Cardinal.lt_aleph_one_iff.mpr e))
+lemma unc : ¬ (univ : Set I).Countable := by simp [← le_aleph0_iff_set_countable]
 
-lemma least {s : Set I} (h : s.Nonempty) : ∃ a ∈ s, ∀ i < a, i ∉ s :=
-  ⟨wellFounded_lt.min s h, wellFounded_lt.min_mem s h, fun _i hi hi' =>
-    wellFounded_lt.not_lt_min s hi' hi⟩
-
-noncomputable local instance : OrderBot I := by
-  have h : (univ : Set I).Nonempty := nonempty_iff_ne_empty.mpr fun e => unc (e ▸ countable_empty)
-  exact { bot := (least h).choose
-          bot_le := fun i => not_lt.mp fun l => (least h).choose_spec.2 i l (mem_univ _) }
+noncomputable local instance : OrderBot I := @WellFoundedLT.toOrderBot I _ (nonempty_ord_toType (aleph_pos 1).ne') _
 
 /-- A small set misses the closure points of a countable-valued function. -/
 def Small (S : Set I) := ∃ F : I → Set I, (∀ i, (F i).Countable) ∧
@@ -56,7 +40,6 @@ lemma Small.mono {S T : Set I} (h : Small T) (s : S ⊆ T) : Small S :=
 
 lemma Small.diag {E : I → Set I} (h : ∀ i, Small (E i)) :
     Small {z | ∃ i < z, z ∈ E i} := by
-  unfold Small at h
   choose F c k using h
   refine ⟨fun i => ⋃ a ∈ Iic i, ⋃ b ∈ Iic i, F a b,
     fun i => (initial i).biUnion fun a _ => (initial i).biUnion fun b _ => c a b, ?_⟩
@@ -69,7 +52,6 @@ lemma Small.diag {E : I → Set I} (h : ∀ i, Small (E i)) :
 lemma Small.all {α : Type} {A : Set α} (ca : A.Countable) {E : α → Set I}
     (h : ∀ i ∈ A, Small (E i)) : Small (⋃ i ∈ A, E i) := by
   have := ca.to_subtype
-  unfold Small at h
   choose F c k using fun i : A => h i i.2
   refine ⟨fun j => ⋃ i : A, F i j, fun j => countable_iUnion fun i => c i j, ?_⟩
   intro z hz
@@ -78,44 +60,22 @@ lemma Small.all {α : Type} {A : Set α} (ca : A.Countable) {E : α → Set I}
   exact ⟨j,hj,fun s => bad fun _ x => s (mem_iUnion.mpr ⟨⟨i,hi⟩,x⟩)⟩
 
 lemma Small.union {A B : Set I} (a : Small A) (b : Small B) : Small (A ∪ B) := by
-  obtain ⟨F,c,k⟩ := a
-  obtain ⟨G,d,l⟩ := b
-  refine ⟨fun i => F i ∪ G i, fun i => (c i).union (d i), ?_⟩
-  rintro z (hz|hz)
-  · obtain ⟨i,h,n⟩ := k z hz
-    exact ⟨i,h,fun s => n (subset_union_left.trans s)⟩
-  · obtain ⟨i,h,n⟩ := l z hz
-    exact ⟨i,h,fun s => n (subset_union_right.trans s)⟩
+  simpa using Small.all (toFinite {A, B}).countable (E := id) (by simp [a, b])
 
 lemma smallCnt {s : Set I} (h : s.Countable) : Small s :=
   ⟨fun _ => s, fun _ => h, fun z hz => ⟨⊥, Or.inl rfl, fun e => lt_irrefl z (e hz)⟩⟩
 
 lemma largeUniv : ¬ Small univ := by
   rintro ⟨F,c,k⟩
-  let B : ℕ → Set I := Nat.rec {⊥} fun _ s => s ∪ ⋃ i ∈ s, (Iic i ∪ F i)
-  have ct (n) : (B n).Countable := by
-    induction n with
-    | zero => exact countable_singleton _
-    | succ n ih => exact ih.union (ih.biUnion fun i _ => (initial i).union (c i))
-  let D := ⋃ n, B n
-  have d : D.Countable := countable_iUnion ct
-  let L := ⋃ i ∈ D, Iic i
-  have l : L.Countable := d.biUnion fun i _ => initial i
-  obtain ⟨z,hz,minz⟩ := least (show (Lᶜ).Nonempty from
-    nonempty_iff_ne_empty.mpr fun h => unc (l.mono fun x _ => Classical.byContradiction fun hx => show x ∈ (∅ : Set I) from h ▸ (show x ∈ Lᶜ from hx)))
-  obtain ⟨i,hi,bad⟩ := k z (mem_univ _)
-  have di : i ∈ D := by
-    rcases hi with e|e
-    · exact mem_iUnion.mpr ⟨0,e⟩
-    obtain ⟨a,ha,ia⟩ := mem_iUnion₂.mp (show i ∈ L from not_not.mp (minz i e))
-    obtain ⟨n,hn⟩ := mem_iUnion.mp ha
-    exact mem_iUnion.mpr ⟨n+1, Or.inr (mem_biUnion hn (Or.inl ia))⟩
-  obtain ⟨n,hn⟩ := mem_iUnion.mp di
-  apply bad
-  intro y hy
-  by_contra h
-  have dy : y ∈ D := mem_iUnion.mpr ⟨n+1, Or.inr (mem_biUnion hn (Or.inr hy))⟩
-  exact hz (mem_biUnion dy (mem_Iic.mpr (not_lt.mp h)))
+  let B : ℕ → Set I := Nat.rec {⊥} fun _ s => ⋃ i ∈ s, (Iic i ∪ F i)
+  have m (n) {i} (h : i ∈ B n) : Iic i ∪ F i ⊆ ⋃ n, B n := fun _ e => mem_iUnion.2 ⟨n+1, mem_biUnion h e⟩
+  have ct : ∀ n, (B n).Countable := Nat.rec (countable_singleton _) fun n ih => ih.biUnion fun i _ => (initial i).union (c i)
+  obtain ⟨z,hz,minz⟩ := wellFounded_lt.has_min _ (nonempty_compl.2 fun h => unc (h ▸ countable_iUnion ct))
+  obtain ⟨i,hi,bad⟩ := k z trivial
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (show i ∈ ⋃ n, B n from hi.elim (fun e => mem_iUnion.2 ⟨0, e⟩) fun e => not_not.1 fun h => minz i h e)
+  refine bad fun y hy => not_not.1 fun h => ?_
+  obtain ⟨l, hl⟩ := mem_iUnion.1 (m n hn (Or.inr hy))
+  exact hz (m l hl (Or.inl (mem_Iic.2 (not_lt.1 h))))
 
 abbrev Colour := I → I → I → Prop
 
@@ -260,13 +220,9 @@ lemma liftRich (nr : ¬ Seed r S (fun _ _ => True)) (k : ℕ) :
   induction k with
   | zero =>
     intro T _ ht
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr (show T ≠ ∅ from
-      fun e => ht (smallCnt (e ▸ countable_empty)))
-    obtain ⟨U, le⟩ := Ultrafilter.exists_le (pure x : Filter I)
-    refine ⟨U, {x}, ∅, countable_singleton _, smallCnt countable_empty,
-      le (by simp), le (by simpa using hx), ?_⟩
-    intro X _ Z _
-    exact ⟨∅, by simp, rfl, by simp [Blue], by simp [Link]⟩
+    obtain ⟨x, hx, -⟩ := not_subset.1 fun s => ht ((smallCnt countable_empty).mono s)
+    exact ⟨pure x, {x}, ∅, countable_singleton _, smallCnt countable_empty, rfl, hx,
+      fun _ _ _ _ => ⟨∅, by simp [Blue, Link]⟩⟩
   | succ k prev =>
     intro T ts big
     have choices (W : Set I) :
@@ -378,11 +334,8 @@ lemma addVertex {T : Set I} {X : Ultrafilter I} (sub : T ⊆ S) (xs : S ∈ X)
   obtain ⟨A,at',hc,bl,p⟩ := h
 
   have links : ∀ᶠ x in X, ∀ y ∈ A, ∀ z ∈ A, y < z → ¬ r x y z := by
-    refine A.finite_toSet.eventually_all.mpr fun y hy =>
-      A.finite_toSet.eventually_all.mpr fun z hz => ?_
-    by_cases e : y < z
-    · exact (p y hy z hz e).2.mono fun _ t _ => t.2.2.2.2
-    · exact Eventually.of_forall fun _ h' => (e h').elim
+    simp only [eventually_all_finset, eventually_imp_distrib_left]
+    exact fun y hy z hz e => (p y hy z hz e).2.mono fun _ t => t.2.2.2.2
   have lower : ∀ᶠ x in X, ∀ y ∈ A, x < y ∧ G x y :=
     A.finite_toSet.eventually_all.mpr fun y hy => good y (at' hy)
   obtain ⟨x,hx,l,k⟩ := ((eventually_mem_set.mpr xs).and (lower.and links)).exists
@@ -570,13 +523,6 @@ lemma limitRed (hb : ¬ HasBlue r n univ) (U : Ultrafilter I)
 
 def Red (r : Colour) := ∃ s : Set I, typeLT s = ω * 2 + 1 ∧ s.Triplewise r
 
-local instance : IsWellOrder (ℕ ⊕ₗ ℕ) (· < ·) :=
-  inferInstanceAs (IsWellOrder (ℕ ⊕ ℕ) (Sum.Lex (· < · : ℕ → ℕ → Prop) (· < · : ℕ → ℕ → Prop)))
-
-local instance : IsWellOrder ((ℕ ⊕ₗ ℕ) ⊕ₗ Fin 1) (· < ·) :=
-  inferInstanceAs (IsWellOrder ((ℕ ⊕ₗ ℕ) ⊕ Fin 1)
-    (Sum.Lex (· < · : (ℕ ⊕ₗ ℕ) → _ → Prop) (· < · : Fin 1 → _ → Prop)))
-
 lemma rows (sym : Sym r) (L : Filter I) (P : Set I) (z : I)
     (freq : ∃ᶠ x in L, x ∈ P ∧ x < z)
     (freq' : ∃ᶠ x in L, (∀ a ∈ P, a < x) ∧ x ∉ P ∧ x < z)
@@ -621,20 +567,8 @@ lemma rows (sym : Sym r) (L : Filter I) (P : Set I) (z : I)
     · exact (Sum.Lex.not_inr_lt_inl l).elim
     · exact ((Sum.Lex.inr_lt_inr_iff.mp l).ne (Subsingleton.elim i j)).elim
   refine ⟨range g, ?_, ?_⟩
-  · have e : typeLT (range g) = typeLT ((ℕ ⊕ₗ ℕ) ⊕ₗ Fin 1) :=
-      by
-        let emb : (· < · : ((ℕ ⊕ₗ ℕ) ⊕ₗ Fin 1) → _ → Prop) ↪r (· < · : range g → _ → Prop) :=
-          { toFun := fun x => ⟨g x,mem_range_self _⟩
-            inj' := fun _ _ e => gm.injective (congrArg Subtype.val e)
-            map_rel_iff' := gm.lt_iff_lt }
-        exact Ordinal.type_eq.mpr ⟨(RelIso.ofSurjective emb (fun ⟨_,x,hx⟩ =>
-          ⟨x,Subtype.ext hx⟩)).symm⟩
-    rw [e]
-    change type (Sum.Lex (· < · : (ℕ ⊕ₗ ℕ) → _ → Prop) (· < · : Fin 1 → _ → Prop)) = _
-    rw [type_sum_lex,type_fin, Nat.cast_one,Ordinal.mul_two]
-    congr 1
-    change type (Sum.Lex (· < · : ℕ → ℕ → Prop) (· < · : ℕ → ℕ → Prop)) = _
-    rw [type_sum_lex,type_nat_lt]
+  · rw [← @RelIso.ordinalType_congr _ _ (Sum.Lex (Sum.Lex (· < ·) (· < ·)) (· < ·)) _ _ _ (gm.orderIso g).toRelIsoLT]
+    simp [Ordinal.mul_two]
   · have all : Triplewise (fun i j k => r (f i) (f j) (f k)) :=
       sortedTriplewise _ (fun _ _ _ a b c => sym _ _ _ (inj.ne a) (inj.ne b) (inj.ne c)) q
     have sub : range g ⊆ insert z (range f) := by

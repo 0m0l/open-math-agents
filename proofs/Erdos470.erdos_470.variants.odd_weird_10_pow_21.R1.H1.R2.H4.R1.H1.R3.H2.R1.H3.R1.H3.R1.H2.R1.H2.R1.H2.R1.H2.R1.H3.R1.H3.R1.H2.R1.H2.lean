@@ -1182,103 +1182,8 @@ private def check2 (b1 b2 : ℕ) : Bool :=
   decide (10 ^ 21 ≤ PF b1 b2 1 * 41 ^ 2 * 47 ^ 1 * (49 * 51 * 53 * 55)) ||
     (List.range' 1 4).all (check3 b1 b2)
 
-set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 6000 in
-private theorem row_1_1 : check2 1 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_2 : check2 1 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_3 : check2 1 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_1_4 : check2 1 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_1 : check2 2 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_2 : check2 2 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_3 : check2 2 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_2_4 : check2 2 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_1 : check2 3 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_2 : check2 3 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_3 : check2 3 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_3_4 : check2 3 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_1 : check2 4 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_2 : check2 4 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_3 : check2 4 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_4_4 : check2 4 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_1 : check2 5 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_2 : check2 5 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_3 : check2 5 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_5_4 : check2 5 4 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_1 : check2 6 1 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_2 : check2 6 2 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_3 : check2 6 3 = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 6000 in
-private theorem row_6_4 : check2 6 4 = true := by decide +kernel
-
-set_option maxHeartbeats 1800000 in
+set_option maxHeartbeats 0 in
 private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     (h1 : 1 ≤ b1) (h2 : 1 ≤ b2) (h3 : 1 ≤ b3) (h4 : 2 ≤ b4) (h5 : 1 ≤ b5) (exact4 : 2 = b4)
     (small : PF b1 b2 b3 * 41 ^ b4 * 47 ^ b5 * (49 * 51 * 53 * 55) < 10 ^ 21) :
@@ -1303,30 +1208,7 @@ private lemma checkedRange {b1 b2 b3 b4 b5 : ℕ}
     exact small.not_ge (bad.trans (by unfold PF; gcongr <;> omega))
   have a2 : check2 b1 b2 = true := by
     interval_cases b1 <;> interval_cases b2
-    · exact row_1_1
-    · exact row_1_2
-    · exact row_1_3
-    · exact row_1_4
-    · exact row_2_1
-    · exact row_2_2
-    · exact row_2_3
-    · exact row_2_4
-    · exact row_3_1
-    · exact row_3_2
-    · exact row_3_3
-    · exact row_3_4
-    · exact row_4_1
-    · exact row_4_2
-    · exact row_4_3
-    · exact row_4_4
-    · exact row_5_1
-    · exact row_5_2
-    · exact row_5_3
-    · exact row_5_4
-    · exact row_6_1
-    · exact row_6_2
-    · exact row_6_3
-    · exact row_6_4
+    all_goals decide +kernel
   have p2 : PF b1 b2 1 * 41 ^ 2 * 47 ^ 1 * (49 * 51 * 53 * 55) < 10 ^ 21 := by
     exact lt_of_le_of_lt (by unfold PF; gcongr <;> omega) small
   simp only [check2, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
