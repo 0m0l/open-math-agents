@@ -1,948 +1,775 @@
 import OMAStatements.S_mo_279010
 
--- Crux: For every universe u, every L : LoopRepresentative (bar H₂.{u}),
--- and every f : pullback (L.adjoint twisting) (bundleProj A₂) ⟶ asGroups A₂,
---   edgeValue (f.app (deg 1)
---     ((pullbackInclusion A₂ (L.adjoint twisting)).app (deg 1) edgeOne)) = 0.
--- H₂ is constant C₂, A₂ is its simplicial nerve, and twisting is the product
--- of the three ordered edge labels in the iterated bar. The normalized
--- potential of edgeOne takes values 0 and 1 on the two positions.
-
-namespace OMA.Mo279010
-
 open CategoryTheory CategoryTheory.Limits Opposite Simplicial
 open OMA.S_mo_279010
 
+namespace OMA.Mo279010
+
 universe u
 
-abbrev F₂ := ULift.{u} (ZMod 2)
-abbrev C₂ := Multiplicative F₂.{u}
+abbrev D := ZMod 2
+abbrev V (n : SimplexCategory) := Fin (n.len + 1)
 
-abbrev ord (n : ℕ) := SimplexCategory.mk n
-abbrev deg (n : ℕ) := op (ord n)
+def labels (n : SimplexCategory) : AddSubgroup (V n → D) where
+  carrier := {f | f 0 = 0}
+  zero_mem' := rfl
+  add_mem' := by intro a b ha hb; change a 0 + b 0 = 0; rw [ha, hb, add_zero]
+  neg_mem' := by intro a ha; change -a 0 = 0; rw [ha, neg_zero]
 
-abbrev H₂ : SGrp.{u} := (Functor.const _).obj (GrpCat.of C₂.{u})
+abbrev T (n : SimplexCategory) := ULift.{u} (Multiplicative (labels n))
 
-def potentials (n : SimplexCategory) : Subgroup (Fin (n.len + 1) → C₂.{u}) where
-  carrier := {x | x 0 = 1}
-  one_mem' := rfl
-  mul_mem' := by
-    intro x y hx hy
-    change x 0 * y 0 = 1
-    rw [show x 0 = 1 from hx, show y 0 = 1 from hy, mul_one]
-  inv_mem' := by
-    intro x hx
-    change (x 0)⁻¹ = 1
-    rw [show x 0 = 1 from hx, inv_one]
+def val {n : SimplexCategory} (x : T.{u} n) (i : V n) : D := x.down.toAdd.val i
 
-def potentialRestrict {m n : SimplexCategory} (f : m ⟶ n) :
-    potentials n →* potentials m where
-  toFun x := ⟨fun i => (x.val (f.toOrderHom 0))⁻¹ * x.val (f.toOrderHom i),
-    inv_mul_cancel _⟩
-  map_one' := by
-    apply Subtype.ext
-    funext i
-    exact inv_mul_cancel (1 : C₂)
+def mk {n : SimplexCategory} (f : V n → D) : T.{u} n :=
+  ULift.up (Multiplicative.ofAdd ⟨fun i => f i - f 0, sub_self _⟩)
+
+theorem val_zero {n} (x : T.{u} n) : val x 0 = 0 := x.down.toAdd.property
+theorem val_one {n} (i : V n) : val (1 : T.{u} n) i = 0 := rfl
+theorem val_mul {n} (x y : T.{u} n) (i : V n) : val (x * y) i = val x i + val y i := rfl
+theorem val_inv {n} (x : T.{u} n) (i : V n) : val x⁻¹ i = -val x i := rfl
+theorem val_mk {n} (f : V n → D) (i : V n) : val (mk f) i = f i - f 0 := rfl
+
+theorem val_ext {n} {x y : T.{u} n} (h : ∀ i, val x i = val y i) : x = y :=
+  ULift.ext _ _ (Subtype.ext (funext h))
+
+def restrict {n m : SimplexCategory} (f : n ⟶ m) : T.{u} m →* T.{u} n where
+  toFun x := mk fun i => val x (f.toOrderHom i)
+  map_one' := by apply val_ext; intro i; simp [val_mk, val_one]
   map_mul' x y := by
-    apply Subtype.ext
-    funext i
-    change (_ * _ : C₂)⁻¹ * (_ * _) = (_⁻¹ * _) * (_⁻¹ * _)
-    rw [mul_inv, mul_mul_mul_comm]
+    apply val_ext
+    intro i
+    change val x _ + val y _ - (val x _ + val y _) =
+      (val x _ - val x _) + (val y _ - val y _)
+    ring
 
-abbrev A₂ : SAb.{u} where
-  obj n := CommGrpCat.of (potentials n.unop)
-  map f := CommGrpCat.ofHom (potentialRestrict f.unop)
+def A : SAb.{u} where
+  obj n := CommGrpCat.of (T.{u} n.unop)
+  map f := CommGrpCat.ofHom (restrict f.unop)
   map_id n := by
-    apply CommGrpCat.hom_ext
-    apply MonoidHom.ext
-    intro x
-    apply Subtype.ext
-    funext i
-    change (x.val ((𝟙 n.unop : n.unop ⟶ n.unop).toOrderHom 0))⁻¹ *
-      x.val ((𝟙 n.unop : n.unop ⟶ n.unop).toOrderHom i) = x.val i
-    simp [SimplexCategory.id_toOrderHom, show x.val 0 = 1 from x.property]
-  map_comp f g := by
-    apply CommGrpCat.hom_ext
-    apply MonoidHom.ext
-    intro x
-    apply Subtype.ext
-    funext i
-    change (_ : C₂)⁻¹ * _ = (_ * _)⁻¹ * (_ * _)
-    simp only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left]
-    rfl
-
-def value {n : SimplexCategory} (x : potentials n) (i : Fin (n.len + 1)) : F₂ :=
-  Multiplicative.toAdd (x.val i)
-
-@[simp] lemma value_zero {n : SimplexCategory} (x : potentials n) : value x 0 = 0 :=
-  congrArg Multiplicative.toAdd x.property
-
-@[simp] lemma value_mul {n : SimplexCategory} (x y : potentials n) (i : Fin (n.len + 1)) :
-    value (x * y) i = value x i + value y i := rfl
-
-@[simp] lemma value_inv {n : SimplexCategory} (x : potentials n) (i : Fin (n.len + 1)) :
-    value x⁻¹ i = -value x i := rfl
-
-@[simp] lemma value_one {n : SimplexCategory} (i : Fin (n.len + 1)) :
-    value (1 : potentials n) i = 0 := rfl
-
-lemma value_restrict {m n : SimplexCategory} (f : m ⟶ n) (x : potentials n)
-    (i : Fin (m.len + 1)) :
-    value (potentialRestrict f x) i =
-      -value x (f.toOrderHom 0) + value x (f.toOrderHom i) := rfl
-
-def mkPotential {n : SimplexCategory} (v : Fin (n.len + 1) → F₂.{u})
-    (hv : v 0 = 0) : potentials n :=
-  ⟨fun i => Multiplicative.ofAdd (v i), congrArg Multiplicative.ofAdd hv⟩
-
-lemma potential_ext {n : SimplexCategory} {x y : potentials n}
-    (h : ∀ i, value x i = value y i) : x = y :=
-  Subtype.ext (funext h)
-
-def edgeValue (x : potentials (ord 1)) : F₂ :=
-  value x 1
-
-def edgeOne : potentials (ord 1) :=
-  mkPotential (Fin.cases 0 (fun _ => 1)) rfl
-
-@[simp] lemma edgeOne_value : edgeValue edgeOne = 1 := rfl
-
-lemma potential_at_zero (x : potentials.{u} (ord 0)) : x = 1 := by
-  apply potential_ext
-  intro i
-  fin_cases i
-  exact value_zero x
-
-def pairMap {n : SimplexCategory} (a b : Fin (n.len + 1)) (h : a ≤ b) :
-    ord 1 ⟶ n :=
-  SimplexCategory.Hom.mk ⟨Fin.cases a (fun _ => b), by
-    intro i j hij
-    fin_cases i <;> fin_cases j
-    · exact le_rfl
-    · exact h
-    · exact False.elim ((by decide : ¬ (1 : Fin 2) ≤ 0) hij)
-    · exact le_rfl⟩
-
-def edgeAt {n : SimplexCategory} (x : BarSimplex H₂.{u} n)
-    (a b : Fin (n.len + 1)) (h : a ≤ b) : F₂.{u} :=
-  Multiplicative.toAdd (x.val (ord 0) ⟨SimplexCategory.const _ _ b, a, b, h, le_rfl⟩)
-
-lemma edge_at_tail {n p : SimplexCategory} (x : BarSimplex H₂.{u} n)
-    (α : p ⟶ n) (a b : Fin (n.len + 1)) (h : a ≤ b) (hb : b ≤ α.toOrderHom 0) :
-    Multiplicative.toAdd (x.val p ⟨α, a, b, h, hb⟩) = edgeAt x a b h := by
-  have ht := x.property.naturality (SimplexCategory.const (ord 0) p 0) α a b h hb
-  have h0 := x.property.naturality (SimplexCategory.const (ord 0) (ord 1) 0)
-    (pairMap b (α.toOrderHom 0) hb) a b h (by exact le_rfl)
-  have h1 := x.property.naturality (SimplexCategory.const (ord 0) (ord 1) 1)
-    (pairMap b (α.toOrderHom 0) hb) a b h (by exact le_rfl)
-  change x.val p _ = x.val (ord 0) _ at ht
-  change x.val (ord 1) _ = x.val (ord 0) _ at h0 h1
-  exact congrArg Multiplicative.toAdd (ht.trans (h1.symm.trans h0))
-
-@[simp] lemma edgeAt_diag {n : SimplexCategory} (x : BarSimplex H₂.{u} n)
-    (a : Fin (n.len + 1)) : edgeAt x a a le_rfl = 0 :=
-  congrArg Multiplicative.toAdd (x.property.identity _ _ _ _)
-
-lemma edgeAt_add {n : SimplexCategory} (x : BarSimplex H₂.{u} n)
-    (a b c : Fin (n.len + 1)) (hab : a ≤ b) (hbc : b ≤ c) :
-    edgeAt x a b hab + edgeAt x b c hbc = edgeAt x a c (hab.trans hbc) := by
-  let α := SimplexCategory.const (ord 0) n c
-  have h₁ := edge_at_tail x α a b hab hbc
-  have h₂ := edge_at_tail x α b c hbc le_rfl
-  have h₃ := edge_at_tail x α a c (hab.trans hbc) le_rfl
-  rw [← h₁, ← h₂, ← h₃]
-  exact congrArg Multiplicative.toAdd (x.property.composition (ord 0) α a b c hab hbc le_rfl)
-
-lemma edgeAt_restrict {m n : SimplexCategory} (f : m ⟶ n)
-    (x : BarSimplex H₂.{u} n) (a b : Fin (m.len + 1)) (hab : a ≤ b) :
-    edgeAt (barRestrict f x) a b hab =
-      edgeAt x (f.toOrderHom a) (f.toOrderHom b) (f.toOrderHom.monotone hab) :=
-  edge_at_tail x _ _ _ _ _
-
-def word {n : SimplexCategory} (v : Fin (n.len + 1) → F₂.{u}) :
-    BarSimplex H₂.{u} n :=
-  ⟨fun _ i => Multiplicative.ofAdd (-v i.left + v i.right),
-    ⟨fun _ _ a _ => neg_add_cancel (v a),
-      fun _ _ a b c _ _ _ => by
-        change (-v a + v b) + (-v b + v c) = -v a + v c
-        abel,
-      fun _ _ _ _ _ _ => rfl⟩⟩
-
-def alternating (n : ℕ) : BarSimplex H₂.{u} (ord n) :=
-  word (fun i => (i.val : F₂))
-
--- The product of three edge labels defines the twisting map.
-def innerTwist {n p q : SimplexCategory} (x : BarSimplex H₂.{u} n)
-    (i : EdgeIndex n p) (j : EdgeIndex p q) : potentials.{u} q :=
-  mkPotential (fun k => edgeAt x i.left i.right i.ordered *
-    edgeAt x (i.tail.toOrderHom j.left) (i.tail.toOrderHom j.right)
-      (i.tail.toOrderHom.monotone j.ordered) *
-    edgeAt x (i.tail.toOrderHom (j.tail.toOrderHom 0))
-      (i.tail.toOrderHom (j.tail.toOrderHom k))
-      (i.tail.toOrderHom.monotone (j.tail.toOrderHom.monotone (Fin.zero_le _))))
-    (by rw [edgeAt_diag, mul_zero])
-
-lemma innerTwist_nat {n p q r : SimplexCategory} (x : BarSimplex H₂.{u} n)
-    (i : EdgeIndex n p) (j : EdgeIndex p q) (f : r ⟶ q) :
-    potentialRestrict f (innerTwist x i j) =
-      innerTwist x i ⟨f ≫ j.tail, j.left, j.right, j.ordered,
-        j.beforeTail.trans (j.tail.toOrderHom.monotone (Fin.zero_le _))⟩ := by
-  apply potential_ext
-  intro k
-  rw [value_restrict]
-  let s (k : Fin (q.len + 1)) := i.tail.toOrderHom (j.tail.toOrderHom k)
-  let v := edgeAt x i.left i.right i.ordered *
-    edgeAt x (i.tail.toOrderHom j.left) (i.tail.toOrderHom j.right)
-      (i.tail.toOrderHom.monotone j.ordered)
-  change -(v * edgeAt x (s 0) (s (f.toOrderHom 0)) _) +
-    v * edgeAt x (s 0) (s (f.toOrderHom k)) _ =
-    v * edgeAt x (s (f.toOrderHom 0)) (s (f.toOrderHom k)) _
-  have hh := edgeAt_add x (s 0) (s (f.toOrderHom 0)) (s (f.toOrderHom k))
-    (i.tail.toOrderHom.monotone (j.tail.toOrderHom.monotone (Fin.zero_le _)))
-    (i.tail.toOrderHom.monotone (j.tail.toOrderHom.monotone
-      (f.toOrderHom.monotone (Fin.zero_le _))))
-  rw [← hh]
-  ring
-
-def middleTwist {n p : SimplexCategory} (x : BarSimplex H₂.{u} n)
-    (i : EdgeIndex n p) : barSubgroup A₂.{u} p :=
-  ⟨fun q j => innerTwist x i j,
-    ⟨by
-      intro q α a ha
-      apply potential_ext
-      intro k
-      change _ = 0
-      dsimp [innerTwist, value, mkPotential]
-      rw [edgeAt_diag, mul_zero, zero_mul],
-    by
-      intro q α a b c hab hbc hc
-      apply potential_ext
-      intro k
-      rw [value_mul]
-      dsimp [innerTwist, value, mkPotential]
-      rw [← edgeAt_add x _ _ _ (i.tail.toOrderHom.monotone hab)
-        (i.tail.toOrderHom.monotone hbc)]
-      ring,
-    fun θ α a b hab hb => innerTwist_nat x i ⟨α, a, b, hab, hb⟩ θ⟩⟩
-
-def twistingAt {n : SimplexCategory} (x : BarSimplex H₂.{u} n) :
-    BarSimplex (asGroups (barAb A₂)) n :=
-  ⟨fun p i => middleTwist x i,
-    ⟨by
-      intro p α a ha
-      apply Subtype.ext
-      funext q j
-      apply potential_ext
-      intro k
-      change _ = 0
-      dsimp [middleTwist, innerTwist, value, mkPotential]
-      rw [edgeAt_diag, zero_mul, zero_mul],
-    by
-      intro p α a b c hab hbc hc
-      apply Subtype.ext
-      funext q j
-      apply potential_ext
-      intro k
-      change value (_ * _) k = _
-      rw [value_mul]
-      dsimp [middleTwist, innerTwist, value, mkPotential]
-      rw [← edgeAt_add x a b c hab hbc]
-      ring,
-    by
-      intros
-      rfl⟩⟩
-
-def twisting : bar H₂.{u} ⟶ bar (asGroups (barAb A₂)) where
-  app _ := ↾twistingAt
-  naturality := by
-    intro n m f
     apply ConcreteCategory.hom_ext
     intro x
-    change BarSimplex H₂ n.unop at x
+    apply val_ext
+    intro i
+    simp [restrict, SimplexCategory.id_toOrderHom, val_mk, val_zero]
+  map_comp f g := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply val_ext
+    intro i
+    change val x (f.unop.toOrderHom (g.unop.toOrderHom i)) -
+      val x (f.unop.toOrderHom (g.unop.toOrderHom 0)) =
+      (val x (f.unop.toOrderHom (g.unop.toOrderHom i)) - val x (f.unop.toOrderHom 0)) -
+      (val x (f.unop.toOrderHom (g.unop.toOrderHom 0)) - val x (f.unop.toOrderHom 0))
+    abel
+
+abbrev H : SGrp.{u} := (Functor.const _).obj (GrpCat.of (ULift.{u} (Multiplicative D)))
+
+def point {n : SimplexCategory} (a : V n) : SimplexCategory.mk 0 ⟶ n :=
+  SimplexCategory.Hom.mk (OrderHom.const _ a)
+
+def pair {n : SimplexCategory} (a b : V n) (h : a ≤ b) : SimplexCategory.mk 1 ⟶ n :=
+  SimplexCategory.Hom.mk
+    ⟨fun i => if i = 0 then a else b, by
+      intro i j hij
+      fin_cases i <;> fin_cases j <;> simp_all⟩
+
+def edge {n} (x : BarSimplex H.{u} n) (a b : V n) (h : a ≤ b) : D :=
+  (x.1 _ ⟨point b, a, b, h, le_rfl⟩).down.toAdd
+
+theorem edge_at {n p} (x : BarSimplex H.{u} n) (α : p ⟶ n)
+    (a b : V n) (h : a ≤ b) (hb : b ≤ α.toOrderHom 0) :
+    (x.1 p ⟨α, a, b, h, hb⟩).down.toAdd = edge x a b h := by
+  let β := pair b (α.toOrderHom 0) hb
+  have h₀ := x.2.naturality (point (0 : V (SimplexCategory.mk 1))) β a b h (by
+    change b ≤ if (0 : Fin 2) = 0 then b else α.toOrderHom 0
+    simp)
+  have h₁ := x.2.naturality (point (1 : V (SimplexCategory.mk 1))) β a b h (by
+    change b ≤ if (0 : Fin 2) = 0 then b else α.toOrderHom 0
+    simp)
+  have hα := x.2.naturality (point (0 : V p)) α a b h hb
+  exact congrArg (fun z : ULift.{u} (Multiplicative D) => z.down.toAdd)
+    (hα.trans (h₁.symm.trans h₀))
+
+theorem edge_id {n} (x : BarSimplex H.{u} n) (a : V n) : edge x a a le_rfl = 0 :=
+  congrArg (fun z : ULift.{u} (Multiplicative D) => z.down.toAdd)
+    (x.2.identity _ (point a) a le_rfl)
+
+theorem edge_add {n} (x : BarSimplex H.{u} n) (a b c : V n) (h : a ≤ b) (k : b ≤ c) :
+    edge x a b h + edge x b c k = edge x a c (h.trans k) := by
+  rw [← edge_at x (point c) a b h k]
+  exact congrArg (fun z : ULift.{u} (Multiplicative D) => z.down.toAdd)
+    (x.2.composition _ (point c) a b c h k le_rfl)
+
+def simplex {n : SimplexCategory} (v : V n → D) : BarSimplex H.{u} n :=
+  ⟨fun _ i => ULift.up (Multiplicative.ofAdd (v i.right - v i.left)), by
+    constructor
+    · intro p α a ha
+      exact ULift.ext _ _ (sub_self (v a))
+    · intro p α a b c hab hbc hc
+      apply ULift.ext
+      change (v b - v a) + (v c - v b) = v c - v a
+      abel
+    · intros
+      rfl⟩
+
+
+def inner {n p : SimplexCategory} (x : BarSimplex H.{u} n) (i : EdgeIndex n p) :
+    barSubgroup A.{u} p := by
+  refine ⟨fun q j => mk (fun k => edge x i.left i.right i.ordered *
+    edge x (i.tail.toOrderHom j.left) (i.tail.toOrderHom j.right)
+      (i.tail.toOrderHom.monotone j.ordered) *
+    edge x (i.tail.toOrderHom (j.tail.toOrderHom 0))
+      (i.tail.toOrderHom (j.tail.toOrderHom k))
+      ((j.tail ≫ i.tail).toOrderHom.monotone (Fin.zero_le k))), ?_⟩
+  constructor
+  · intro q β a ha
+    apply val_ext
+    intro k
+    change val (mk _) k = val (1 : T.{u} q) k
+    simp [edge_id, val_mk, val_one]
+  · intro q β a b c hab hbc hc
+    change (mk _ * mk _ : T.{u} q) = mk _
+    apply val_ext
+    intro k
+    change val (mk _) k + val (mk _) k = val (mk _) k
+    simp only [val_mk, edge_id, mul_zero, sub_zero]
+    rw [← edge_add x _ (i.tail.toOrderHom b) _ (i.tail.toOrderHom.monotone hab)
+      (i.tail.toOrderHom.monotone hbc)]
+    ring
+  · intro q r θ β a b hab hb
+    apply val_ext
+    intro k
+    change val (restrict θ (mk _)) k = val (mk _) k
+    simp only [restrict, MonoidHom.coe_mk, OneHom.coe_mk, val_mk, edge_id,
+      mul_zero, sub_zero, SimplexCategory.comp_toOrderHom, OrderHom.comp_coe,
+      Function.comp_apply]
+    have h := edge_add x (i.tail.toOrderHom (β.toOrderHom 0))
+      (i.tail.toOrderHom (β.toOrderHom (θ.toOrderHom 0)))
+      (i.tail.toOrderHom (β.toOrderHom (θ.toOrderHom k)))
+      ((β ≫ i.tail).toOrderHom.monotone (Fin.zero_le _))
+      ((θ ≫ β ≫ i.tail).toOrderHom.monotone (Fin.zero_le _))
+    rw [← h]
+    ring
+
+def outer {n : SimplexCategory} (x : BarSimplex H.{u} n) :
+    BarSimplex (asGroups (barAb A.{u})) n := by
+  refine ⟨fun p i => inner x i, ?_⟩
+  constructor
+  · intro p α a ha
+    apply Subtype.ext
+    funext q j
+    apply val_ext
+    intro k
+    change val (mk _) k = val (1 : T.{u} q) k
+    simp [edge_id, val_mk, val_one]
+  · intro p α a b c hab hbc hc
+    apply Subtype.ext
+    funext q j
+    apply val_ext
+    intro k
+    change val (mk _ * mk _) k = val (mk _) k
+    simp only [val_mul, val_mk, edge_id, mul_zero, sub_zero]
+    rw [← edge_add x _ b _ hab hbc]
+    ring
+  · intro p q θ α a b hab hb
+    rfl
+
+def w : bar H.{u} ⟶ bar (asGroups (barAb A.{u})) where
+  app n := ↾outer
+  naturality n m f := by
+    apply ConcreteCategory.hom_ext
+    intro x
     apply Subtype.ext
     funext p i
     apply Subtype.ext
     funext q j
-    apply potential_ext
-    intro k
-    change value (innerTwist (barRestrict f.unop x) i j) k =
-      value (innerTwist x (i.map f.unop) j) k
-    dsimp [innerTwist, mkPotential, value, EdgeIndex.map, SimplexCategory.comp_toOrderHom]
-    have h₀ := edgeAt_restrict f.unop x i.left i.right i.ordered
-    have h₁ := edgeAt_restrict f.unop x (i.tail.toOrderHom j.left)
-      (i.tail.toOrderHom j.right) (i.tail.toOrderHom.monotone j.ordered)
-    have h₂ := edgeAt_restrict f.unop x (i.tail.toOrderHom (j.tail.toOrderHom 0))
-      (i.tail.toOrderHom (j.tail.toOrderHom k))
-      (i.tail.toOrderHom.monotone (j.tail.toOrderHom.monotone (Fin.zero_le _)))
-    exact congrArg₂ (· * ·) (congrArg₂ (· * ·) h₀ h₁) h₂
+    rfl
 
-lemma map_app_natural {F G : SGrp.{u}} (f : F ⟶ G) {m n : SimplexCategoryᵒᵖ}
-    (d : m ⟶ n) (x : F.obj m) :
-    f.app n (F.map d x) = G.map d (f.app m x) :=
-  ConcreteCategory.congr_hom (f.naturality d) x
+theorem trivial₀ (x : T.{u} (SimplexCategory.mk 0)) : x = 1 := by
+  apply val_ext
+  intro i
+  fin_cases i
+  exact val_zero x
 
-def τIndex (n : ℕ) : EdgeIndex (ord (n + 1)) (ord n) :=
-  ⟨SimplexCategory.δ 0, 0, 1, by exact Fin.zero_le _, by exact le_rfl⟩
+def gen : T.{u} (SimplexCategory.mk 1) := mk fun i => if i = 0 then 0 else 1
 
-def unitAt (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategory}
-    (x : BarSimplex H₂.{u} n) : BarSimplex L.group n :=
-  L.unit.app (op n) x
+theorem gen_val : val gen.{u} 1 = 1 := by decide
 
-lemma unitAt_restrict (L : LoopRepresentative (bar H₂.{u}))
-    {m n : SimplexCategory} (f : m ⟶ n) (x : BarSimplex H₂.{u} n) :
-    unitAt L (barRestrict f x) = barRestrict f (unitAt L x) :=
-  ConcreteCategory.congr_hom (L.unit.naturality f.op) x
 
-def τ (L : LoopRepresentative (bar H₂.{u})) {n : ℕ}
-    (x : BarSimplex H₂.{u} (ord (n + 1))) : L.group.obj (deg n) :=
-  (unitAt L x).val (ord n) (τIndex n)
+def collapse (p : SimplexCategory) : p ⟶ SimplexCategory.mk 0 :=
+  SimplexCategory.Hom.mk (OrderHom.const _ 0)
 
-noncomputable abbrev adj (L : LoopRepresentative (bar H₂.{u})) := L.adjoint twisting
-
-lemma adj_τ (L : LoopRepresentative (bar H₂.{u})) {n : ℕ}
-    (x : BarSimplex H₂.{u} (ord (n + 1))) :
-    (adj L).app (deg n) (τ L x) = middleTwist x (τIndex n) := by
-  have h : L.unit ≫ barMap (adj L) = twisting :=
-    Classical.choose_spec (L.universal _ twisting).exists
-  exact congrArg (fun z : BarSimplex (asGroups (barAb A₂)) (ord (n + 1)) =>
-    z.val _ (τIndex n)) (ConcreteCategory.congr_hom (NatTrans.congr_app h (deg (n + 1))) x)
-
--- The degreewise section normalizes the vertex label at zero.
-def liftBar {n : SimplexCategory} (x : barSubgroup A₂.{u} n) : bundleSubgroup A₂ n :=
-  ⟨fun p i => x.val p ⟨i.tail, 0, i.vertex, Fin.zero_le _, i.beforeTail⟩,
-    fun θ α a ha => x.property.naturality θ α 0 a (Fin.zero_le _) ha⟩
-
-@[simp] lemma liftBar_inv {n : SimplexCategory} (x : barSubgroup A₂.{u} n) :
-    liftBar x⁻¹ = (liftBar x)⁻¹ := rfl
-
-lemma bundleEdges_liftBar {n : SimplexCategory} (x : barSubgroup A₂.{u} n) :
-    bundleEdges (liftBar x) = x := by
+theorem bar_trivial₁ (x : barSubgroup A.{u} (SimplexCategory.mk 1)) : x = 1 := by
   apply Subtype.ext
   funext p i
-  change (x.val p ⟨i.tail, 0, i.left, _, _⟩ : potentials p)⁻¹ *
-    x.val p ⟨i.tail, 0, i.right, _, _⟩ = x.val p i
-  apply inv_mul_eq_iff_eq_mul.mpr
-  exact (x.property.composition p i.tail 0 i.left i.right
-    (Fin.zero_le _) i.ordered i.beforeTail).symm
+  obtain ⟨α, a, b, hab, hb⟩ := i
+  by_cases h : a = b
+  · subst b
+    exact x.2.identity _ _ _ _
+  · have hb' : b = 1 := by
+      fin_cases a <;> fin_cases b <;> simp_all
+    subst b
+    have hc : α = collapse p ≫ point (1 : Fin 2) := by
+      ext k
+      exact le_antisymm (Fin.le_last _) (hb.trans (α.toOrderHom.monotone (Fin.zero_le k)))
+    subst α
+    rw [← x.2.naturality (collapse p) (point (1 : Fin 2)) a 1 hab le_rfl]
+    change restrict (collapse p) (x.1 _ _) = (1 : T.{u} p)
+    rw [trivial₀ (x.1 _ _), map_one]
 
-def bundleConst {n : SimplexCategory} (a : potentials.{u} n) :
-    bundleSubgroup A₂ n := (bundleInclusion A₂).app (op n) a
+def bundleLift {n} (x : barSubgroup A.{u} n) : bundleSubgroup A.{u} n :=
+  ⟨fun p i => x.1 p ⟨i.tail, 0, i.vertex, Fin.zero_le _, i.beforeTail⟩, by
+    intro p q θ α a ha
+    exact x.2.naturality θ α 0 a (Fin.zero_le _) ha⟩
 
-lemma bundleConst_one {n : SimplexCategory} : bundleConst (1 : potentials.{u} n) = 1 :=
-  ((bundleInclusion A₂).app (op n)).hom.map_one
-
-lemma liftBar_restrict {m n : SimplexCategory} (f : m ⟶ n) (x : barSubgroup A₂.{u} n) :
-    bundleRestrict f (liftBar x) =
-      bundleConst (x.val m ⟨f, 0, f.toOrderHom 0, Fin.zero_le _, le_rfl⟩) *
-      liftBar (barAbRestrict A₂ f x) := by
+theorem bundleLift_edges {n} (x : barSubgroup A.{u} n) : bundleEdges (bundleLift x) = x := by
   apply Subtype.ext
   funext p i
-  change x.val p ⟨i.tail ≫ f, 0, f.toOrderHom i.vertex, _, _⟩ =
-    potentialRestrict i.tail (x.val m ⟨f, 0, f.toOrderHom 0, _, _⟩) *
-      x.val p ⟨i.tail ≫ f, f.toOrderHom 0, f.toOrderHom i.vertex, _, _⟩
-  have h := x.property.naturality i.tail f 0 (f.toOrderHom 0) (Fin.zero_le _) le_rfl
-  change potentialRestrict i.tail _ = _ at h
-  rw [h]
-  exact (x.property.composition p (i.tail ≫ f) 0 (f.toOrderHom 0) (f.toOrderHom i.vertex)
-    (Fin.zero_le _) (f.toOrderHom.monotone (Fin.zero_le _))
-    (f.toOrderHom.monotone i.beforeTail)).symm
+  obtain ⟨α, a, b, hab, hb⟩ := i
+  change (x.1 p ⟨α, 0, a, Fin.zero_le _, hab.trans hb⟩)⁻¹ *
+    x.1 p ⟨α, 0, b, Fin.zero_le _, hb⟩ = x.1 p ⟨α, a, b, hab, hb⟩
+  rw [← x.2.composition p α 0 a b (Fin.zero_le _) hab hb, inv_mul_cancel_left]
 
-lemma edges_congr {n p : SimplexCategory} {i j : EdgeIndex n p}
-    (ht : i.tail = j.tail) (ha : i.left = j.left) (hb : i.right = j.right) : i = j := by
-  cases i
-  cases j
-  cases ht
-  cases ha
-  cases hb
-  rfl
-
-lemma liftBar_restrict_fixed {m n : SimplexCategory} (f : m ⟶ n)
-    (hf : f.toOrderHom 0 = 0) (x : barSubgroup A₂.{u} n) :
-    bundleRestrict f (liftBar x) = liftBar (barAbRestrict A₂ f x) := by
-  rw [liftBar_restrict]
-  have h : x.val m ⟨f, 0, f.toOrderHom 0, Fin.zero_le _, le_rfl⟩ = 1 := by
-    have he : (⟨f, 0, f.toOrderHom 0, Fin.zero_le _, le_rfl⟩ : EdgeIndex n m) =
-        ⟨f, 0, 0, le_rfl, Fin.zero_le _⟩ := by
-      exact edges_congr rfl rfl hf
-    rw [he]
-    exact x.property.identity _ _ _ _
-  rw [h, bundleConst_one, one_mul]
-
-noncomputable def pbIso {F G T : SGrp.{u}} (f : F ⟶ T) (g : G ⟶ T)
-    (n : SimplexCategoryᵒᵖ) :
-    (forget GrpCat).obj ((pullback f g).obj n) ≅
-      Types.PullbackObj ((forget GrpCat).map (f.app n)) ((forget GrpCat).map (g.app n)) :=
-  (forget GrpCat).mapIso (pullbackObjIso f g n) ≪≫
-    PreservesPullback.iso (forget GrpCat) (f.app n) (g.app n) ≪≫
-    Types.pullbackIsoPullback _ _
-
-lemma pbIso_fst {F G T : SGrp.{u}} (f : F ⟶ T) (g : G ⟶ T)
-    (n : SimplexCategoryᵒᵖ) (x : (pullback f g).obj n) :
-    ((pbIso f g n).hom x).val.1 = (pullback.fst f g).app n x := by
-  let α := (forget GrpCat).mapIso (pullbackObjIso f g n)
-  let β := PreservesPullback.iso (forget GrpCat) (f.app n) (g.app n)
-  change ((Types.pullbackIsoPullback _ _).hom (β.hom (α.hom x))).val.1 = _
-  rw [Types.pullbackIsoPullback_hom_fst]
-  have h := ConcreteCategory.congr_hom (PreservesPullback.iso_hom_fst
-    (forget GrpCat) (f.app n) (g.app n)) (α.hom x)
-  refine h.trans ?_
-  exact ConcreteCategory.congr_hom (pullbackObjIso_hom_comp_fst f g n) x
-
-lemma pbIso_snd {F G T : SGrp.{u}} (f : F ⟶ T) (g : G ⟶ T)
-    (n : SimplexCategoryᵒᵖ) (x : (pullback f g).obj n) :
-    ((pbIso f g n).hom x).val.2 = (pullback.snd f g).app n x := by
-  let α := (forget GrpCat).mapIso (pullbackObjIso f g n)
-  let β := PreservesPullback.iso (forget GrpCat) (f.app n) (g.app n)
-  change ((Types.pullbackIsoPullback _ _).hom (β.hom (α.hom x))).val.2 = _
-  rw [Types.pullbackIsoPullback_hom_snd]
-  have h := ConcreteCategory.congr_hom (PreservesPullback.iso_hom_snd
-    (forget GrpCat) (f.app n) (g.app n)) (α.hom x)
-  refine h.trans ?_
-  exact ConcreteCategory.congr_hom (pullbackObjIso_hom_comp_snd f g n) x
-
-noncomputable abbrev P (L : LoopRepresentative (bar H₂.{u})) := pullback (adj L) (bundleProj A₂)
-
-noncomputable abbrev pr₁ (L : LoopRepresentative (bar H₂.{u})) := pullback.fst (adj L) (bundleProj A₂)
-noncomputable abbrev pr₂ (L : LoopRepresentative (bar H₂.{u})) := pullback.snd (adj L) (bundleProj A₂)
-noncomputable abbrev inc (L : LoopRepresentative (bar H₂.{u})) := pullbackInclusion A₂ (adj L)
-
-lemma pbExt (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategoryᵒᵖ}
-    {x y : (P L).obj n} (h₁ : (pr₁ L).app n x = (pr₁ L).app n y)
-    (h₂ : (pr₂ L).app n x = (pr₂ L).app n y) : x = y := by
-  apply (ConcreteCategory.bijective_of_isIso (pbIso (adj L) (bundleProj A₂) n).hom).injective
-  apply Subtype.ext
-  exact Prod.ext (by rwa [pbIso_fst, pbIso_fst]) (by rwa [pbIso_snd, pbIso_snd])
-
-noncomputable def liftAt (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategoryᵒᵖ}
-    (x : L.group.obj n) : (P L).obj n :=
-  (pbIso (adj L) (bundleProj A₂) n).inv
-    ⟨(x, liftBar ((adj L).app n x)), (bundleEdges_liftBar _).symm⟩
-
-@[simp] lemma liftAt_fst (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategoryᵒᵖ}
-    (x : L.group.obj n) : (pr₁ L).app n (liftAt L x) = x := by
-  rw [← pbIso_fst]
-  exact congrArg (fun z => z.val.1)
-    (ConcreteCategory.congr_hom (pbIso (adj L) (bundleProj A₂) n).inv_hom_id _)
-
-@[simp] lemma liftAt_snd (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategoryᵒᵖ}
-    (x : L.group.obj n) : (pr₂ L).app n (liftAt L x) = liftBar ((adj L).app n x) := by
-  rw [← pbIso_snd]
-  exact congrArg (fun z => z.val.2)
-    (ConcreteCategory.congr_hom (pbIso (adj L) (bundleProj A₂) n).inv_hom_id _)
-
-@[simp] lemma inc_fst (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategoryᵒᵖ}
-    (x : (asGroups A₂).obj n) : (pr₁ L).app n ((inc L).app n x) = 1 :=
-  ConcreteCategory.congr_hom (NatTrans.congr_app (pullback.lift_fst _ _ _) n) x
-
-@[simp] lemma inc_snd (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategoryᵒᵖ}
-    (x : (asGroups A₂).obj n) :
-    (pr₂ L).app n ((inc L).app n x) = (bundleInclusion A₂).app n x :=
-  ConcreteCategory.congr_hom (NatTrans.congr_app (pullback.lift_snd _ _ _) n) x
-
-lemma liftAt_inv (L : LoopRepresentative (bar H₂.{u})) {n : SimplexCategoryᵒᵖ}
-    (x : L.group.obj n) : liftAt L x⁻¹ = (liftAt L x)⁻¹ := by
-  apply pbExt L
-  · simp
-  · let y : barSubgroup A₂ n.unop := (adj L).app n x
-    have hy : (adj L).app n x⁻¹ = y⁻¹ := ((adj L).app n).hom.map_inv x
-    have hl : (pr₂ L).app n (liftAt L x⁻¹) = (liftBar y)⁻¹ :=
-      (liftAt_snd L x⁻¹).trans
-        ((congrArg (liftBar (n := n.unop)) hy).trans (liftBar_inv y))
-    have hr : (pr₂ L).app n ((liftAt L x)⁻¹) = (liftBar y)⁻¹ :=
-      (((pr₂ L).app n).hom.map_inv (liftAt L x)).trans
-        (congrArg (fun z : (bundleTotal A₂).obj n => z⁻¹) (liftAt_snd L x))
-    exact hl.trans hr.symm
-
-lemma liftAt_restrict (L : LoopRepresentative (bar H₂.{u})) {m n : SimplexCategory}
-    (f : m ⟶ n) (x : L.group.obj (op n)) :
-    (P L).map f.op (liftAt L x) =
-      (inc L).app (op m)
-        (((adj L).app (op n) x).val m ⟨f, 0, f.toOrderHom 0, Fin.zero_le _, le_rfl⟩) *
-      liftAt L (L.group.map f.op x) := by
-  apply pbExt L
-  · rw [map_app_natural, map_mul, liftAt_fst, inc_fst, liftAt_fst, one_mul]
-  · rw [map_app_natural, map_mul, liftAt_snd, inc_snd, liftAt_snd, map_app_natural]
-    exact liftBar_restrict f _
-
-lemma liftAt_restrict_fixed (L : LoopRepresentative (bar H₂.{u})) {m n : SimplexCategory}
-    (f : m ⟶ n) (hf : f.toOrderHom 0 = 0) (x : L.group.obj (op n)) :
-    (P L).map f.op (liftAt L x) = liftAt L (L.group.map f.op x) := by
-  apply pbExt L
-  · rw [map_app_natural, liftAt_fst, liftAt_fst]
-  · rw [map_app_natural, liftAt_snd, liftAt_snd, map_app_natural]
-    exact liftBar_restrict_fixed f hf _
-
-abbrev face (n : ℕ) (i : Fin (n + 2)) : ord n ⟶ ord (n + 1) := SimplexCategory.δ i
-abbrev degen (n : ℕ) (i : Fin (n + 1)) : ord (n + 1) ⟶ ord n := SimplexCategory.σ i
-
-lemma word_restrict_ext {m n : SimplexCategory} (d : m ⟶ n)
-    (v : Fin (n.len + 1) → F₂.{u}) (w : Fin (m.len + 1) → F₂.{u})
-    (h : ∀ a b, -v (d.toOrderHom a) + v (d.toOrderHom b) = -w a + w b) :
-    barRestrict d (word v) = word w := by
+theorem bundle₁ (z : bundleSubgroup A.{u} (SimplexCategory.mk 1)) :
+    z = (bundleInclusion A.{u}).app _ (z.1 _ ⟨𝟙 _, 0, Fin.zero_le _⟩) := by
   apply Subtype.ext
   funext p i
-  exact h i.left i.right
+  obtain ⟨α, a, ha⟩ := i
+  change z.1 p ⟨α, a, ha⟩ = A.{u}.map α.op (z.1 _ ⟨𝟙 _, 0, Fin.zero_le _⟩)
+  rw [z.2 α (𝟙 _) 0 (Fin.zero_le _)]
+  simp only [Category.comp_id]
+  have h := congrArg (fun x : barSubgroup A.{u} (SimplexCategory.mk 1) =>
+    x.1 p ⟨α, 0, a, Fin.zero_le _, ha⟩) (bar_trivial₁ (bundleEdges z))
+  change (z.1 p ⟨α, 0, Fin.zero_le _⟩)⁻¹ * z.1 p ⟨α, a, ha⟩ = 1 at h
+  exact (inv_mul_eq_one.mp h).symm
 
-lemma alt_face_zero : barRestrict (face 2 0) (alternating.{u} 3) = alternating 2 := by
-  apply word_restrict_ext
-  intro a b
-  fin_cases a <;> fin_cases b <;> decide
+section Split
 
-lemma alt_face_one : barRestrict (face 2 1) (alternating.{u} 3) =
-    barRestrict (degen 1 0) (alternating 1) := by
-  apply Subtype.ext
-  funext p e
-  have hh (a b : Fin 3) :
-      -((face 2 1).toOrderHom a).val + (((face 2 1).toOrderHom b).val : F₂.{u}) =
-      -((degen 1 0).toOrderHom a).val + (((degen 1 0).toOrderHom b).val : F₂.{u}) := by
-    fin_cases a <;> fin_cases b <;> decide
-  exact hh e.left e.right
+variable {E : SGrp.{u}} {i : asGroups A.{u} ⟶ E} {p : E ⟶ H.{u}}
+  (he : degreewiseCentral i p)
 
-lemma alt_face_two : barRestrict (face 2 2) (alternating.{u} 3) =
-    barRestrict (degen 1 1) (alternating 1) := by
-  apply Subtype.ext
-  funext p e
-  have hh (a b : Fin 3) :
-      -((face 2 2).toOrderHom a).val + (((face 2 2).toOrderHom b).val : F₂.{u}) =
-      -((degen 1 1).toOrderHom a).val + (((degen 1 1).toOrderHom b).val : F₂.{u}) := by
-    fin_cases a <;> fin_cases b <;> decide
-  exact hh e.left e.right
-
-lemma alt_face_three : barRestrict (face 2 3) (alternating.{u} 3) = alternating 2 := by
-  apply word_restrict_ext
-  intro a b
-  fin_cases a <;> fin_cases b <;> decide
-
-lemma τ_restrict (L : LoopRepresentative (bar H₂.{u})) {m n : ℕ}
-    (d : ord (m + 1) ⟶ ord n) (x : BarSimplex H₂.{u} (ord n)) :
-    τ L (barRestrict d x) = (unitAt L x).val (ord m) ((τIndex m).map d) :=
-  congrArg (fun s : BarSimplex L.group (ord (m + 1)) => s.val _ (τIndex m))
-    (unitAt_restrict L d x)
-
-lemma τ_degen_zero (L : LoopRepresentative (bar H₂.{u})) :
-    τ L (barRestrict (degen 1 0) (alternating 1)) = 1 := by
-  rw [τ_restrict]
-  exact (unitAt L (alternating 1)).property.identity _ _ _ _
-
-lemma τ_degen_one (L : LoopRepresentative (bar H₂.{u})) :
-    τ L (barRestrict (degen 1 1) (alternating 1)) =
-      L.group.map (degen 0 0).op (τ L (alternating 1)) := by
-  rw [τ_restrict]
-  have h := (unitAt L (alternating 1)).property.naturality
-    (degen 0 0) (face 0 0) 0 1 (Fin.zero_le _) le_rfl
-  change L.group.map (degen 0 0).op (τ L (alternating 1)) = _ at h
-  rw [h]
-  apply congrArg ((unitAt L (alternating 1)).val (ord 1))
-  apply edges_congr
-  · apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext i
-    fin_cases i <;> rfl
-  · rfl
-  · rfl
-
-lemma τ_face_zero (L : LoopRepresentative (bar H₂.{u})) :
-    L.group.map (face 1 0).op (τ L (alternating 3)) = (τ L (alternating 2))⁻¹ := by
-  let U := unitAt L (alternating 3)
-  let t : ord 1 ⟶ ord 3 := face 1 0 ≫ face 2 0
-  have ht₀ : t = face 1 0 ≫ face 2 1 := by
-    apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext i
-    fin_cases i <;> rfl
-  have h := U.property.naturality (face 1 0) (face 2 0) 0 1 (Fin.zero_le _) le_rfl
-  have hc := U.property.composition (ord 1) t 0 1 2
-    (by decide) (by decide) (by decide)
-  have hv := τ_restrict L (face 2 0) (alternating 3)
-  rw [alt_face_zero] at hv
-  have hw := τ_restrict L (face 2 1) (alternating 3)
-  rw [alt_face_one, τ_degen_zero] at hw
-  have hv' : U.val (ord 1) ⟨t, 1, 2, by decide, by decide⟩ = τ L (alternating 2) := hv.symm
-  have hw' : U.val (ord 1) ⟨t, 0, 2, by decide, by decide⟩ = 1 := by
-    rw [hw]
-    apply congrArg (U.val (ord 1))
-    exact edges_congr ht₀ rfl rfl
-  change L.group.map (face 1 0).op (τ L (alternating 3)) =
-    U.val (ord 1) ⟨t, 0, 1, by decide, by decide⟩ at h
-  rw [h]
-  apply eq_inv_of_mul_eq_one_left
-  rw [← hv']
-  exact hc.trans hw'
-
-lemma τ_face_positive (L : LoopRepresentative (bar H₂.{u})) (i : Fin 2) :
-    L.group.map (face 1 i.succ).op (τ L (alternating 3)) =
-      τ L (barRestrict (face 2 i.succ.succ) (alternating 3)) := by
-  rw [τ_restrict]
-  have h := (unitAt L (alternating 3)).property.naturality
-    (face 1 i.succ) (face 2 0) 0 1 (Fin.zero_le _) le_rfl
-  change L.group.map (face 1 i.succ).op (τ L (alternating 3)) = _ at h
-  rw [h]
-  apply congrArg ((unitAt L (alternating 3)).val (ord 1))
-  apply edges_congr
-  · apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext j
-    fin_cases i <;> fin_cases j <;> rfl
-  · fin_cases i <;> rfl
-  · fin_cases i <;> rfl
-
-lemma twist_edge_one :
-    (middleTwist (alternating.{u} 3) (τIndex 2)).val (ord 1) (τIndex 1) =
-      edgeOne := by
-  apply potential_ext
-  intro j
-  fin_cases j
-  · simp
-  · decide
-
-lemma lift_face_zero (L : LoopRepresentative (bar H₂.{u})) :
-    (P L).map (face 1 0).op (liftAt L (τ L (alternating 3))) =
-      (inc L).app (deg 1) edgeOne * (liftAt L (τ L (alternating 2)))⁻¹ := by
-  rw [liftAt_restrict, τ_face_zero, liftAt_inv, adj_τ]
-  exact congrArg (fun x => (inc L).app (deg 1) x * (liftAt L (τ L (alternating 2)))⁻¹)
-    twist_edge_one
-
-lemma lift_face_one (L : LoopRepresentative (bar H₂.{u})) :
-    (P L).map (face 1 1).op (liftAt L (τ L (alternating 3))) =
-      (P L).map (degen 0 0).op (liftAt L (τ L (alternating 1))) := by
-  have h := τ_face_positive L 0
-  change L.group.map (face 1 1).op (τ L (alternating 3)) =
-    τ L (barRestrict (face 2 2) (alternating 3)) at h
-  rw [liftAt_restrict_fixed L _ (by rfl), liftAt_restrict_fixed L _ (by rfl),
-    h, alt_face_two, τ_degen_one]
-
-lemma lift_face_two (L : LoopRepresentative (bar H₂.{u})) :
-    (P L).map (face 1 2).op (liftAt L (τ L (alternating 3))) =
-      liftAt L (τ L (alternating 2)) := by
-  have h := τ_face_positive L 1
-  change L.group.map (face 1 2).op (τ L (alternating 3)) =
-    τ L (barRestrict (face 2 3) (alternating 3)) at h
-  rw [liftAt_restrict_fixed L _ (by rfl), h, alt_face_three]
-
-lemma face_sum (x : potentials (ord 2)) :
-    edgeValue (potentialRestrict (face 1 0) x) +
-      edgeValue (potentialRestrict (face 1 2) x) =
-        edgeValue (potentialRestrict (face 1 1) x) := by
-  change (-value x 1 + value x 2) + (-value x 0 + value x 1) = -value x 0 + value x 2
-  abel
-
-lemma edge_obstruction (L : LoopRepresentative (bar H₂.{u})) (f : P L ⟶ asGroups A₂) :
-    edgeValue (f.app (deg 1) ((inc L).app (deg 1) edgeOne)) = 0 := by
-  have h := face_sum (f.app (deg 2) (liftAt L (τ L (alternating 3))))
-  change edgeValue ((asGroups A₂).map (face 1 0).op _) +
-    edgeValue ((asGroups A₂).map (face 1 2).op _) =
-      edgeValue ((asGroups A₂).map (face 1 1).op _) at h
-  rw [← map_app_natural, ← map_app_natural, ← map_app_natural,
-    lift_face_zero, lift_face_one, lift_face_two, map_mul, map_inv,
-    map_app_natural, potential_at_zero (f.app (deg 0) _), map_one] at h
-  let a := edgeValue (f.app (deg 1) ((inc L).app (deg 1) edgeOne))
-  let b := edgeValue (f.app (deg 1) (liftAt L (τ L (alternating 2))))
-  change a + -b + b = 0 at h
-  rw [add_assoc, neg_add_cancel, add_zero] at h
-  exact h
-
--- A strict central extension over a constant group splits in this example.
-lemma ker_at_zero {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) :
-    Function.Bijective (p.app (deg 0)) := by
-  refine ⟨?_, (hc _).2.1⟩
+include he in
+theorem p_inj₀ : Function.Injective (p.app (op (SimplexCategory.mk 0))) := by
   intro x y h
-  have hk : x * y⁻¹ ∈ (p.app (deg 0)).hom.ker := by
-    change p.app (deg 0) (x * y⁻¹) = 1
+  have hk : x * y⁻¹ ∈ (p.app _).hom.ker := by
+    change (p.app _) (x * y⁻¹) = 1
     rw [map_mul, map_inv, h, mul_inv_cancel]
-  rw [← (hc _).2.2.1] at hk
+  rw [← (he (op (SimplexCategory.mk 0))).2.2.1] at hk
   obtain ⟨a, ha⟩ := hk
-  change i.app (deg 0) a = x * y⁻¹ at ha
-  rw [potential_at_zero a, map_one] at ha
+  change i.app _ a = _ at ha
+  have ha₀ : a = (1 : (asGroups A.{u}).obj (op (SimplexCategory.mk 0))) := trivial₀ a
+  rw [ha₀, map_one] at ha
   exact mul_inv_eq_one.mp ha.symm
 
-def zeroArrow (n : SimplexCategory) : n ⟶ ord 0 := SimplexCategory.const _ _ 0
+theorem collapse_comp {n m : SimplexCategory} (f : n ⟶ m) :
+    f ≫ collapse m = collapse n := by ext k; rfl
 
-lemma to_zero_unique {n : SimplexCategory} (f g : n ⟶ ord 0) : f = g := by
-  apply SimplexCategory.Hom.ext
-  apply OrderHom.ext
-  funext j
-  exact @Subsingleton.elim (Fin 1) inferInstance _ _
 
-noncomputable def splitSection {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) : H₂ ⟶ E where
-  app n := GrpCat.ofHom ((E.map (zeroArrow n.unop).op).hom.comp
-    (MulEquiv.ofBijective (p.app (deg 0)).hom (ker_at_zero hc)).symm.toMonoidHom)
-  naturality := by
-    intro m n f
-    apply ConcreteCategory.hom_ext
-    intro x
-    let y := (MulEquiv.ofBijective (p.app (deg 0)).hom (ker_at_zero hc)).symm x
-    change E.map (zeroArrow n.unop).op y = E.map f (E.map (zeroArrow m.unop).op y)
-    rw [← GrpCat.comp_apply, ← E.map_comp]
-    have he : (zeroArrow n.unop).op = (zeroArrow m.unop).op ≫ f := by
+noncomputable def splitSection : H.{u} ⟶ E where
+  app n := GrpCat.ofHom (MulEquiv.ofBijective (p.app (op (SimplexCategory.mk 0))).hom
+    ⟨p_inj₀ he, (he _).2.1⟩).symm.toMonoidHom ≫ E.map (collapse n.unop).op
+  naturality n m f := by
+    change _ = (_ ≫ E.map (collapse n.unop).op) ≫ E.map f
+    rw [Category.assoc, ← E.map_comp]
+    have hf : (collapse n.unop).op ≫ f = (collapse m.unop).op := by
       apply Quiver.Hom.unop_inj
-      exact to_zero_unique _ _
-    rw [he]
+      exact collapse_comp f.unop
+    rw [hf]
+    rfl
 
-lemma splitSection_spec {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) (n : SimplexCategoryᵒᵖ) (x : H₂.obj n) :
-    p.app n ((splitSection hc).app n x) = x := by
-  let e := MulEquiv.ofBijective (p.app (deg 0)).hom (ker_at_zero hc)
-  change p.app n (E.map (zeroArrow n.unop).op (e.symm x)) = x
-  rw [map_app_natural]
-  exact e.apply_symm_apply x
+theorem section_app (n : SimplexCategoryᵒᵖ) (x : H.{u}.obj n) :
+    p.app n ((splitSection he).app n x) = x := by
+  let c := (collapse n.unop).op
+  have hh := ConcreteCategory.congr_hom (p.naturality c)
+    ((MulEquiv.ofBijective (p.app (op (SimplexCategory.mk 0))).hom
+      ⟨p_inj₀ he, (he _).2.1⟩).symm x)
+  let eqv := MulEquiv.ofBijective (p.app (op (SimplexCategory.mk 0))).hom
+    ⟨p_inj₀ he, (he _).2.1⟩
+  exact hh.trans (eqv.apply_symm_apply x)
 
-def kerPart {E : SGrp.{u}} (p : E ⟶ H₂) (s : H₂ ⟶ E)
-    {n : SimplexCategoryᵒᵖ} (x : E.obj n) : E.obj n :=
-  x * (s.app n (p.app n x))⁻¹
+include he in
+theorem p_i (n : SimplexCategoryᵒᵖ) (x : (asGroups A.{u}).obj n) :
+    p.app n (i.app n x) = 1 := by
+  have h : i.app n x ∈ (i.app n).hom.range := ⟨x, rfl⟩
+  rw [(he n).2.2.1] at h
+  exact h
 
-lemma kerPart_range {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) {n : SimplexCategoryᵒᵖ} (x : E.obj n) :
-    kerPart p (splitSection hc) x ∈ (i.app n).hom.range := by
-  rw [(hc n).2.2.1]
-  change p.app n (x * ((splitSection hc).app n (p.app n x))⁻¹) = 1
-  rw [map_mul, map_inv, splitSection_spec hc, mul_inv_cancel]
+noncomputable def splitEquiv (n : SimplexCategoryᵒᵖ) :
+    (asGroups A.{u}).obj n × H.{u}.obj n ≃* E.obj n := by
+  let F : (asGroups A.{u}).obj n × H.{u}.obj n →* E.obj n :=
+    { toFun := fun x => i.app n x.1 * (splitSection he).app n x.2
+      map_one' := by change i.app n 1 * (splitSection he).app n 1 = 1; simp
+      map_mul' := by
+        intro x y
+        change i.app n (x.1 * y.1) * (splitSection he).app n (x.2 * y.2) = _
+        rw [map_mul, map_mul]
+        have c := Subgroup.mem_center_iff.mp
+          ((he n).2.2.2 (show i.app n y.1 ∈ (i.app n).hom.range from ⟨y.1, rfl⟩))
+          ((splitSection he).app n x.2)
+        change _ = (i.app n x.1 * (splitSection he).app n x.2) *
+          (i.app n y.1 * (splitSection he).app n y.2)
+        simpa only [mul_assoc] using congrArg (fun z => i.app n x.1 * (z * (splitSection he).app n y.2)) c.symm }
+  have hF (x : (asGroups A.{u}).obj n × H.{u}.obj n) : p.app n (F x) = x.2 := by
+    change p.app n (_ * _) = _
+    rw [map_mul, p_i he, section_app, one_mul]
+  apply MulEquiv.ofBijective F
+  constructor
+  · intro x y h
+    have hh : x.2 = y.2 := (hF x).symm.trans ((congrArg (p.app n) h).trans (hF y))
+    apply Prod.ext _ hh
+    apply (he n).1
+    change i.app n x.1 * (splitSection he).app n x.2 =
+      i.app n y.1 * (splitSection he).app n y.2 at h
+    rw [hh] at h
+    exact mul_right_cancel h
+  · intro z
+    let h := p.app n z
+    have hk : z * ((splitSection he).app n h)⁻¹ ∈ (p.app n).hom.ker := by
+      change p.app n (_ * _⁻¹) = 1
+      rw [map_mul, map_inv, section_app, mul_inv_cancel]
+    rw [← (he n).2.2.1] at hk
+    obtain ⟨a, ha⟩ := hk
+    exact ⟨(a, h), by change i.app n a * _ = z; rw [ha, inv_mul_cancel_right]⟩
 
-noncomputable def retractionAt {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) {n : SimplexCategoryᵒᵖ} (x : E.obj n) :
-    (asGroups A₂).obj n :=
-  Classical.choose (kerPart_range hc x)
+theorem splitEquiv_apply (n) (x : (asGroups A.{u}).obj n × H.{u}.obj n) :
+    splitEquiv he n x = i.app n x.1 * (splitSection he).app n x.2 := rfl
 
-lemma retractionAt_spec {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) {n : SimplexCategoryᵒᵖ} (x : E.obj n) :
-    i.app n (retractionAt hc x) = kerPart p (splitSection hc) x :=
-  Classical.choose_spec (kerPart_range hc x)
-
-noncomputable def retraction {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) : E ⟶ asGroups A₂ where
-  app n := GrpCat.ofHom
-    { toFun := retractionAt hc
-      map_one' := by
-        apply (hc n).1
-        rw [retractionAt_spec, map_one]
-        change (1 : E.obj n) * (((splitSection hc).app n).hom ((p.app n).hom 1))⁻¹ = 1
-        rw [(p.app n).hom.map_one, ((splitSection hc).app n).hom.map_one, inv_one, mul_one]
-      map_mul' x y := by
-        apply (hc n).1
-        rw [map_mul, retractionAt_spec, retractionAt_spec, retractionAt_spec]
-        let s := splitSection hc
-        have h : kerPart p s y ∈ Subgroup.center (E.obj n) :=
-          (hc n).2.2.2 (kerPart_range hc y)
-        let b := (s.app n (p.app n x))⁻¹
-        have hb : kerPart p s y * b = b * kerPart p s y :=
-          (Subgroup.mem_center_iff.mp h b).symm
-        change (x * y) * (s.app n (p.app n (x * y)))⁻¹ = (x * b) * kerPart p s y
-        rw [map_mul, map_mul, mul_inv_rev, mul_assoc, ← mul_assoc y]
-        change x * (kerPart p s y * b) = (x * b) * kerPart p s y
-        rw [hb, mul_assoc] }
-  naturality := by
-    intro m n f
+noncomputable def retract : E ⟶ asGroups A.{u} where
+  app n := GrpCat.ofHom ((MonoidHom.fst _ _).comp (splitEquiv he n).symm.toMonoidHom)
+  naturality n m f := by
     apply ConcreteCategory.hom_ext
     intro x
-    change retractionAt hc (E.map f x) = (asGroups A₂).map f (retractionAt hc x)
-    apply (hc n).1
-    rw [retractionAt_spec, map_app_natural, retractionAt_spec]
-    unfold kerPart
-    rw [map_mul, map_inv, ← map_app_natural, ← map_app_natural]
+    let y := (splitEquiv he n).symm x
+    have h : (splitEquiv he m).symm (E.map f x) = ((asGroups A.{u}).map f y.1, y.2) := by
+      apply (splitEquiv he m).injective
+      rw [MulEquiv.apply_symm_apply, splitEquiv_apply]
+      have h₁ := ConcreteCategory.congr_hom (i.naturality f) y.1
+      have h₂ := ConcreteCategory.congr_hom ((splitSection he).naturality f) y.2
+      change i.app m ((asGroups A.{u}).map f y.1) = E.map f (i.app n y.1) at h₁
+      change (splitSection he).app m y.2 = E.map f ((splitSection he).app n y.2) at h₂
+      rw [h₁, h₂, ← map_mul, ← splitEquiv_apply, MulEquiv.apply_symm_apply]
+    exact congrArg Prod.fst h
 
-lemma retraction_spec {E : SGrp.{u}} {i : asGroups A₂.{u} ⟶ E} {p : E ⟶ H₂}
-    (hc : degreewiseCentral i p) : i ≫ retraction hc = 𝟙 _ := by
-  apply NatTrans.ext
-  funext n
-  apply ConcreteCategory.hom_ext
-  intro x
-  change retractionAt hc (i.app n x) = x
-  apply (hc n).1
-  rw [retractionAt_spec]
-  have h : p.app n (i.app n x) = 1 := by
-    change i.app n x ∈ (p.app n).hom.ker
-    rw [← (hc n).2.2.1]
-    exact ⟨x, rfl⟩
-  change (p.app n).hom (i.app n x) = 1 at h
-  change (i.app n x) * (((splitSection hc).app n).hom ((p.app n).hom (i.app n x)))⁻¹ =
-    i.app n x
-  rw [h, ((splitSection hc).app n).hom.map_one, inv_one, mul_one]
+theorem retract_i (n : SimplexCategoryᵒᵖ) (x : (asGroups A.{u}).obj n) :
+    (retract he).app n (i.app n x) = x := by
+  change ((splitEquiv he n).symm (i.app n x)).1 = x
+  have h : (splitEquiv he n).symm (i.app n x) = (x, 1) := by
+    apply (splitEquiv he n).injective
+    rw [MulEquiv.apply_symm_apply, splitEquiv_apply, map_one, mul_one]
+  exact congrArg Prod.fst h
 
-open MonoidalCategory
+end Split
 
-abbrev I : SSet.{u} := SSet.stdSimplex.obj (ord 1)
+section Pairs
 
-structure Cylinder {X Y : SSet.{u}} (f g : X ⟶ Y) where
-  h : X ⊗ I ⟶ Y
-  left : SSet.ι₀ ≫ h = f
-  right : SSet.ι₁ ≫ h = g
+variable {B : SGrp.{u}} (g : B ⟶ asGroups (barAb A.{u}))
 
-def Cylinder.ofHomotopy {X Y : SSet.{u}} {f g : X ⟶ Y} (h : SSet.Homotopy f g) :
-    Cylinder f g :=
-  ⟨h.h, h.h₀, h.h₁⟩
+def pairs (n : SimplexCategoryᵒᵖ) : Subgroup (B.obj n × (bundleTotal A.{u}).obj n) where
+  carrier := {x | g.app n x.1 = (bundleProj A.{u}).app n x.2}
+  one_mem' := by change g.app n 1 = (bundleProj A.{u}).app n 1; simp
+  mul_mem' := by
+    intro x y hx hy
+    change g.app n x.1 = (bundleProj A.{u}).app n x.2 at hx
+    change g.app n y.1 = (bundleProj A.{u}).app n y.2 at hy
+    change g.app n (x.1 * y.1) = (bundleProj A.{u}).app n (x.2 * y.2)
+    rw [map_mul, map_mul, hx, hy]
+  inv_mem' := by
+    intro x hx
+    change g.app n x.1 = (bundleProj A.{u}).app n x.2 at hx
+    change g.app n x.1⁻¹ = (bundleProj A.{u}).app n x.2⁻¹
+    rw [map_inv, map_inv, hx]
 
-lemma endpoint_natural {X Y : SSet.{u}} (k : X ⟶ Y) :
-    SSet.ι₀ ≫ (k ▷ I) = k ≫ SSet.ι₀ ∧ SSet.ι₁ ≫ (k ▷ I) = k ≫ SSet.ι₁ := by
-  constructor <;> apply NatTrans.ext <;> funext n <;> rfl
+def pairsMapHom {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) : pairs g n →* pairs g m where
+  toFun x := ⟨(B.map f x.1.1, (bundleTotal A.{u}).map f x.1.2), by
+    change g.app m (B.map f x.1.1) = (bundleProj A.{u}).app m ((bundleTotal A.{u}).map f x.1.2)
+    have h₁ := ConcreteCategory.congr_hom (g.naturality f) x.1.1
+    have h₂ := ConcreteCategory.congr_hom ((bundleProj A.{u}).naturality f) x.1.2
+    exact h₁.trans ((congrArg ((asGroups (barAb A.{u})).map f) x.2).trans h₂.symm)⟩
+  map_one' := by apply Subtype.ext; exact Prod.ext (map_one _) (map_one _)
+  map_mul' x y := by apply Subtype.ext; exact Prod.ext (map_mul _ _ _) (map_mul _ _ _)
 
-def Cylinder.pre {X Y Z : SSet.{u}} {f g : Y ⟶ Z} (h : Cylinder f g) (k : X ⟶ Y) :
-    Cylinder (k ≫ f) (k ≫ g) where
-  h := (k ▷ I) ≫ h.h
-  left := by rw [← Category.assoc, (endpoint_natural k).1, Category.assoc, h.left]
-  right := by rw [← Category.assoc, (endpoint_natural k).2, Category.assoc, h.right]
+def P : SGrp.{u} where
+  obj n := GrpCat.of (pairs g n)
+  map f := GrpCat.ofHom (pairsMapHom g f)
+  map_id n := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    apply Prod.ext
+    · exact ConcreteCategory.congr_hom (B.map_id n) x.1.1
+    · exact ConcreteCategory.congr_hom ((bundleTotal A.{u}).map_id n) x.1.2
+  map_comp f k := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    apply Prod.ext
+    · exact ConcreteCategory.congr_hom (B.map_comp f k) x.1.1
+    · exact ConcreteCategory.congr_hom ((bundleTotal A.{u}).map_comp f k) x.1.2
 
-def Cylinder.post {X Y Z : SSet.{u}} {f g : X ⟶ Y} (h : Cylinder f g) (k : Y ⟶ Z) :
-    Cylinder (f ≫ k) (g ≫ k) where
-  h := h.h ≫ k
-  left := by rw [← Category.assoc, h.left]
-  right := by rw [← Category.assoc, h.right]
+def pFst : P g ⟶ B where
+  app n := GrpCat.ofHom ((MonoidHom.fst _ _).comp (pairs g n).subtype)
+  naturality _ _ _ := rfl
 
-abbrev nerveA : SSet.{u} := underlying (asGroups A₂)
+def pSnd : P g ⟶ bundleTotal A.{u} where
+  app n := GrpCat.ofHom ((MonoidHom.snd _ _).comp (pairs g n).subtype)
+  naturality _ _ _ := rfl
 
--- Maps into the nerve up to cylinder homotopy detect the fiber edge.
-def mapsToA (X : SSet.{u}) :=
-  Quot (fun f g : X ⟶ nerveA => Nonempty (Cylinder f g))
+noncomputable def pMap : P g ⟶ pullback g (bundleProj A.{u}) :=
+  pullback.lift (pFst g) (pSnd g) (by
+    ext n : 1
+    apply ConcreteCategory.hom_ext
+    intro x
+    exact x.2)
 
-def onMaps {X Y : SSet.{u}} (f : X ⟶ Y) : mapsToA Y → mapsToA X :=
-  Quot.lift (fun h => Quot.mk _ (f ≫ h))
-    (fun _ _ ⟨e⟩ => Quot.sound ⟨e.pre f⟩)
+def pInc : asGroups A.{u} ⟶ P g where
+  app n := GrpCat.ofHom
+    { toFun := fun x => ⟨(1, (bundleInclusion A.{u}).app n x), by
+        change g.app n 1 = bundleEdges ((bundleInclusion A.{u}).app n x)
+        rw [map_one]
+        symm
+        apply Subtype.ext
+        funext q j
+        exact inv_mul_cancel _⟩
+      map_one' := by apply Subtype.ext; exact Prod.ext rfl (map_one _)
+      map_mul' a b := by apply Subtype.ext; exact Prod.ext (one_mul _).symm (map_mul _ _ _) }
+  naturality n m f := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    exact Prod.ext (map_one _).symm (ConcreteCategory.congr_hom ((bundleInclusion A.{u}).naturality f) x)
 
-def detect : SGrp.{u} ⥤ (Type u)ᵒᵖ where
-  obj X := op (mapsToA (underlying X))
-  map f := (↾onMaps (Functor.whiskerRight f (forget GrpCat))).op
+theorem pInc_pMap : pInc g ≫ pMap g = pullbackInclusion A.{u} g := by
+  apply pullback.hom_ext <;> simp only [pMap, pullbackInclusion, Category.assoc,
+    pullback.lift_fst, pullback.lift_snd] <;> rfl
+
+def plift {n : SimplexCategoryᵒᵖ} (x : B.obj n) : (P g).obj n :=
+  ⟨(x, bundleLift (g.app n x)), bundleLift_edges _ |>.symm⟩
+
+def plift₁ (x : B.obj (op (SimplexCategory.mk 1))) :
+    (P g).obj (op (SimplexCategory.mk 1)) :=
+  ⟨(x, 1), by
+    change g.app _ x = (bundleProj A.{u}).app (op (SimplexCategory.mk 1)) 1
+    exact (bar_trivial₁ _).trans (map_one ((bundleProj A.{u}).app _).hom).symm⟩
+
+def plift₁Hom : B.obj (op (SimplexCategory.mk 1)) →*
+    (P g).obj (op (SimplexCategory.mk 1)) where
+  toFun := plift₁ g
+  map_one' := rfl
+  map_mul' _ _ := by apply Subtype.ext; exact Prod.ext rfl (one_mul _).symm
+
+theorem face_plift {n : SimplexCategory} (f : SimplexCategory.mk 1 ⟶ n)
+    (x : B.obj (op n)) :
+    (P g).map f.op (plift g x) =
+    plift₁ g (B.map f.op x) * (pInc g).app _ (bundleLift (g.app (op n) x) |>.1 _
+      ⟨f, f.toOrderHom 0, le_rfl⟩) := by
+  apply Subtype.ext
+  apply Prod.ext
+  · exact (mul_one _).symm
+  · change bundleRestrict f (bundleLift (g.app _ x)) =
+      1 * (bundleInclusion A.{u}).app _ _
+    have h := bundle₁ (bundleRestrict f (bundleLift (g.app _ x)))
+    refine h.trans (Eq.trans (congrArg ((bundleInclusion A.{u}).app _) ?_)
+      (one_mul (M := bundleSubgroup A.{u} (SimplexCategory.mk 1)) _).symm)
+    simp only [bundleRestrict, MonoidHom.coe_mk, OneHom.coe_mk, Category.id_comp]
+
+end Pairs
+
+abbrev N (n : ℕ) := SimplexCategory.mk n
+abbrev O (n : ℕ) := op (N n)
+abbrev d (j : Fin 3) : N 1 ⟶ N 2 := SimplexCategory.δ j
+abbrev dt (j : Fin 4) : N 2 ⟶ N 3 := SimplexCategory.δ j
+
+def parity {n : SimplexCategory} (k : V n) : D := if k.val % 2 = 0 then 0 else 1
+
+def x₁ : BarSimplex H.{u} (N 1) := simplex parity
+def x₂ : BarSimplex H.{u} (N 2) := simplex parity
+def x₃ : BarSimplex H.{u} (N 3) := simplex parity
+
+theorem simplex_ext {n : SimplexCategory} {v z : V n → D}
+    (h : ∀ a b, v b - v a = z b - z a) : simplex.{u} v = simplex.{u} z := by
+  apply Subtype.ext
+  funext p j
+  exact ULift.ext _ _ (h j.left j.right)
+
+theorem face₀ : barRestrict (dt 0) x₃.{u} = x₂.{u} := by
+  apply Subtype.ext
+  funext p j
+  obtain ⟨α, a, b, hab, hb⟩ := j
+  apply ULift.ext
+  change parity ((dt 0).toOrderHom b) - parity ((dt 0).toOrderHom a) = parity b - parity a
+  fin_cases a <;> fin_cases b <;> decide
+
+theorem face₃ : barRestrict (dt 3) x₃.{u} = x₂.{u} := by
+  apply Subtype.ext
+  funext p j
+  obtain ⟨α, a, b, hab, hb⟩ := j
+  apply ULift.ext
+  change parity ((dt 3).toOrderHom b) - parity ((dt 3).toOrderHom a) = parity b - parity a
+  fin_cases a <;> fin_cases b <;> decide
+
+theorem face₁ : barRestrict (dt 1) x₃.{u} = barRestrict (SimplexCategory.σ (0 : Fin 2)) x₁.{u} := by
+  apply Subtype.ext
+  funext p j
+  obtain ⟨α, a, b, hab, hb⟩ := j
+  apply ULift.ext
+  change parity ((dt 1).toOrderHom b) - parity ((dt 1).toOrderHom a) = parity ((SimplexCategory.σ (0 : Fin 2)).toOrderHom b) - parity ((SimplexCategory.σ (0 : Fin 2)).toOrderHom a)
+  fin_cases a <;> fin_cases b <;> decide
+
+theorem face₂ : barRestrict (dt 2) x₃.{u} = barRestrict (SimplexCategory.σ (1 : Fin 2)) x₁.{u} := by
+  apply Subtype.ext
+  funext p j
+  obtain ⟨α, a, b, hab, hb⟩ := j
+  apply ULift.ext
+  change parity ((dt 2).toOrderHom b) - parity ((dt 2).toOrderHom a) = parity ((SimplexCategory.σ (1 : Fin 2)).toOrderHom b) - parity ((SimplexCategory.σ (1 : Fin 2)).toOrderHom a)
+  fin_cases a <;> fin_cases b <;> decide
+
+def y (L : LoopRepresentative (bar H.{u})) : L.group.obj (O 2) :=
+  (L.unit.app (O 3) x₃).1 _ ⟨dt 0, 0, 1, by decide, by decide⟩
+
+def t (L : LoopRepresentative (bar H.{u})) (x : BarSimplex H.{u} (N 2)) :
+    L.group.obj (O 1) :=
+  (L.unit.app (O 2) x).1 _ ⟨d 0, 0, 1, by decide, by decide⟩
+
+theorem unit_nat (L : LoopRepresentative (bar H.{u})) {n m : SimplexCategory}
+    (f : n ⟶ m) (x : BarSimplex H.{u} m) :
+    L.unit.app (op n) (barRestrict f x) = barRestrict f (L.unit.app (op m) x) :=
+  ConcreteCategory.congr_hom (L.unit.naturality f.op) x
+
+theorem y_face₀ (L : LoopRepresentative (bar H.{u})) :
+    L.group.map (d 0).op (y L) =
+      t L (barRestrict (dt 1) x₃) * (t L x₂)⁻¹ := by
+  rw [← face₀, t, t, unit_nat, unit_nat]
+  let z := L.unit.app (O 3) x₃
+  have hn := z.2.naturality (d 0) (dt 0) 0 1 (by decide) (by decide)
+  change L.group.map (d 0).op (y L) = _
+  refine hn.trans ?_
+  have hc := z.2.composition (N 1) (d 0 ≫ dt 0) 0 1 2 (by decide) (by decide) (by decide)
+  have ht : d 0 ≫ dt 1 = d 0 ≫ dt 0 := by
+    ext k
+    fin_cases k <;> rfl
+  change _ = z.1 _ ⟨d 0 ≫ dt 1, 0, 2, by decide, by decide⟩ *
+    (z.1 _ ⟨d 0 ≫ dt 0, 1, 2, by decide, by decide⟩)⁻¹
+  convert (eq_mul_inv_of_mul_eq hc) using 2
+  exact congrArg (z.1 _) (by congr 1)
+
+theorem y_face₁ (L : LoopRepresentative (bar H.{u})) :
+    L.group.map (d 1).op (y L) = t L (barRestrict (dt 2) x₃) := by
+  rw [t, unit_nat]
+  have he : d 1 ≫ dt 0 = d 0 ≫ dt 2 := by ext k; fin_cases k <;> rfl
+  let z := L.unit.app (O 3) x₃
+  have hn := z.2.naturality (d 1) (dt 0) 0 1 (by decide) (by decide)
+  refine hn.trans ?_
+  change z.1 _ _ = z.1 _ ⟨d 0 ≫ dt 2, 0, 1, by decide, by decide⟩
+  exact congrArg (z.1 _) (by congr 1)
+
+theorem y_face₂ (L : LoopRepresentative (bar H.{u})) :
+    L.group.map (d 2).op (y L) = t L x₂ := by
+  rw [← face₃, t, unit_nat]
+  have he : d 2 ≫ dt 0 = d 0 ≫ dt 3 := by ext k; fin_cases k <;> rfl
+  let z := L.unit.app (O 3) x₃
+  have hn := z.2.naturality (d 2) (dt 0) 0 1 (by decide) (by decide)
+  refine hn.trans ?_
+  change z.1 _ _ = z.1 _ ⟨d 0 ≫ dt 3, 0, 1, by decide, by decide⟩
+  exact congrArg (z.1 _) (by congr 1)
+
+theorem t_deg₀ (L : LoopRepresentative (bar H.{u})) :
+    t L (barRestrict (dt 1) x₃) = 1 := by
+  rw [face₁, t, unit_nat]
+  exact (L.unit.app (O 1) x₁).2.identity _ _ 0 (by decide)
+
+theorem t_deg₁ (L : LoopRepresentative (bar H.{u})) :
+    t L (barRestrict (dt 2) x₃) =
+      L.group.map (collapse (N 1)).op
+        ((L.unit.app (O 1) x₁).1 _ ⟨point 1, 0, 1, by decide, by decide⟩) := by
+  rw [face₂, t, unit_nat]
+  symm
+  have he : collapse (N 1) ≫ point (1 : Fin 2) = d 0 ≫ SimplexCategory.σ (1 : Fin 2) := by
+    ext k
+    fin_cases k <;> rfl
+  let z := L.unit.app (O 1) x₁
+  refine (z.2.naturality (collapse (N 1)) (point 1) 0 1 (by decide) (by decide)).trans ?_
+  change z.1 _ _ = z.1 _ ⟨d 0 ≫ SimplexCategory.σ (1 : Fin 2), 0, 1, by decide, by decide⟩
+  exact congrArg (z.1 _) (by congr 1)
+
+theorem face_sum (z : T.{u} (N 2)) :
+    val (restrict (d 0) z) 1 + val (restrict (d 2) z) 1 = val (restrict (d 1) z) 1 := by
+  change (val z 2 - val z 1) + (val z 1 - val z 0) = val z 2 - val z 0
+  abel
+
+theorem coeff₀ (L : LoopRepresentative (bar H.{u})) :
+    (bundleLift ((L.adjoint w).app (O 2) (y L))).1 (N 1)
+      ⟨d 0, 1, by decide⟩ = gen.{u} := by
+  let g := L.adjoint w
+  have hg : L.unit ≫ barMap g = w := (L.universal _ w).exists.choose_spec
+  have hh := ConcreteCategory.congr_hom (NatTrans.congr_app hg (O 3)) x₃
+  have hh' := congrArg (fun z : BarSimplex (asGroups (barAb A.{u})) (N 3) =>
+     (z.1 (N 2) ⟨dt 0, 0, 1, by decide, by decide⟩).1 (N 1)
+        ⟨d 0, 0, 1, by decide, by decide⟩) hh
+  change _ = gen.{u}
+  refine hh'.trans ?_
+  apply val_ext
+  intro k
+  fin_cases k <;> decide
+
+theorem obstruction (L : LoopRepresentative (bar H.{u}))
+    (F : P (L.adjoint w) ⟶ asGroups A.{u}) :
+    val (F.app (O 1) ((pInc (L.adjoint w)).app (O 1) gen)) 1 = 0 := by
+  let g := L.adjoint w
+  let ψ : L.group.obj (O 1) →* T.{u} (N 1) := (F.app (O 1)).hom.comp (plift₁Hom g)
+  have hn (j : Fin 3) :
+      val (restrict (d j) (F.app (O 2) (plift g (y L)))) 1 =
+        val (ψ (L.group.map (d j).op (y L))) 1 +
+          val (F.app (O 1) ((pInc g).app (O 1)
+            ((bundleLift (g.app (O 2) (y L))).1 _
+              ⟨d j, (d j).toOrderHom 0, le_rfl⟩))) 1 := by
+    have hh := ConcreteCategory.congr_hom (F.naturality (d j).op) (plift g (y L))
+    change F.app (O 1) ((P g).map (d j).op (plift g (y L))) =
+      restrict (d j) (F.app (O 2) (plift g (y L))) at hh
+    rw [← hh, face_plift, map_mul]
+    rfl
+  have hzero (j : Fin 3) (hj : (d j).toOrderHom 0 = 0) :
+      (bundleLift (g.app (O 2) (y L))).1 (N 1)
+        ⟨d j, (d j).toOrderHom 0, le_rfl⟩ = (1 : T.{u} (N 1)) := by
+    simp only [hj]
+    exact (g.app (O 2) (y L)).2.identity _ _ _ _
+  have hdeg : ψ (t L (barRestrict (dt 2) x₃)) = 1 := by
+    rw [t_deg₁]
+    let a := (L.unit.app (O 1) x₁).1 (N 0) ⟨point 1, 0, 1, by decide, by decide⟩
+    have hh := ConcreteCategory.congr_hom (F.naturality (collapse (N 1)).op) (plift g a)
+    have hmap : (P g).map (collapse (N 1)).op (plift g a) =
+        plift₁ g (L.group.map (collapse (N 1)).op a) := by
+      apply Subtype.ext
+      apply Prod.ext
+      · rfl
+      · apply Subtype.ext
+        funext q j
+        exact (g.app (O 0) a).2.identity _ _ _ _
+    change F.app (O 1) _ = restrict (collapse (N 1)) (F.app (O 0) (plift g a)) at hh
+    erw [hmap] at hh
+    exact hh.trans (by rw [trivial₀ (F.app (O 0) (plift g a)), map_one])
+  have hs := face_sum (F.app (O 2) (plift g (y L)))
+  rw [hn 0, hn 2, hn 1, y_face₀, y_face₁, y_face₂, t_deg₀, hdeg, one_mul, map_inv] at hs
+  have h0 : (bundleLift (g.app (O 2) (y L))).1 (N 1)
+      ⟨d 0, (d 0).toOrderHom 0, le_rfl⟩ = gen := coeff₀ L
+  erw [h0, hzero 1 rfl, hzero 2 rfl] at hs
+  change -val (ψ (t L x₂)) 1 + val (F.app (O 1) ((pInc g).app (O 1) gen)) 1 +
+    (val (ψ (t L x₂)) 1 + val (F.app (O 1) ((pInc g).app (O 1) 1)) 1) =
+    val (1 : T.{u} (N 1)) 1 + val (F.app (O 1) ((pInc g).app (O 1) 1)) 1 at hs
+  simp only [val_one] at hs
+  linear_combination hs
+
+abbrev goalSet : SSet.{u} := underlying (asGroups A.{u})
+
+def Homotopic {X : SSet.{u}} (f g : X ⟶ goalSet.{u}) : Prop :=
+  Nonempty (SimplicialObject.Homotopy f g)
+
+abbrev Classes (X : SSet.{u}) := Quot (@Homotopic.{u} X)
+
+def pre {X Y : SSet.{u}} (f : X ⟶ Y) : Classes Y → Classes X :=
+  Quot.map (fun g => f ≫ g) (fun _ _ ⟨h⟩ => ⟨h.precomp f⟩)
+
+def forgetMap {X Y : SGrp.{u}} (f : X ⟶ Y) : underlying X ⟶ underlying Y :=
+  Functor.whiskerRight f (forget GrpCat)
+
+def detector : SGrp.{u} ⥤ (Type u)ᵒᵖ where
+  obj X := op (Classes (underlying X))
+  map f := (↾pre (forgetMap f)).op
   map_id X := by
     apply Quiver.Hom.unop_inj
     apply ConcreteCategory.hom_ext
-    intro x
-    induction x using Quot.ind with
-    | mk g => exact congrArg (Quot.mk _) (Category.id_comp g)
+    intro a
+    refine Quot.inductionOn a ?_
+    intro k
+    change Quot.mk _ (_ ≫ k) = Quot.mk _ k
+    congr 1
   map_comp f g := by
     apply Quiver.Hom.unop_inj
     apply ConcreteCategory.hom_ext
-    intro x
-    induction x using Quot.ind with
-    | mk k =>
-      let F := (Functor.whiskeringRight SimplexCategoryᵒᵖ GrpCat.{u} (Type u)).obj (forget GrpCat)
-      change Quot.mk _ (F.map (f ≫ g) ≫ k) = Quot.mk _ (F.map f ≫ F.map g ≫ k)
-      rw [F.map_comp, Category.assoc]
+    intro a
+    refine Quot.inductionOn a ?_
+    intro k
+    change Quot.mk _ ((forgetMap (f ≫ g)) ≫ k) =
+      Quot.mk _ (forgetMap f ≫ forgetMap g ≫ k)
+    congr 1
 
-lemma detect_inverts : weakEquivalences.IsInvertedBy (detect.{u}) := by
+theorem pre_inverse {X Y : SSet.{u}} {f : X ⟶ Y} {g : Y ⟶ X}
+    (h : SSet.Homotopy (f ≫ g) (𝟙 X)) (k : Classes X) :
+    pre f (pre g k) = k := by
+  refine Quot.inductionOn k ?_
+  intro a
+  change Quot.mk _ (f ≫ g ≫ a) = Quot.mk _ a
+  rw [← Category.assoc, ← Category.id_comp a]
+  exact Quot.sound ⟨h.toSimplicialObjectHomotopy.postcomp a⟩
+
+theorem detector_inv : weakEquivalences.IsInvertedBy detector.{u} := by
   intro X Y f hf
-  obtain ⟨v, ⟨h₀⟩, ⟨h₁⟩⟩ := hf
-  apply (isIso_op_iff _).2
-  let g := Functor.whiskerRight f (forget GrpCat)
-  let inv : mapsToA (underlying X) ⟶ mapsToA (underlying Y) := ↾onMaps v
-  have hi : (↾onMaps g : mapsToA (underlying Y) ⟶ mapsToA (underlying X)) ≫ inv = 𝟙 _ := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    induction x using Quot.ind with
-    | mk k =>
-      change Quot.mk _ (v ≫ g ≫ k) = Quot.mk _ k
-      rw [← Category.assoc, ← Category.id_comp k]
-      exact Quot.sound ⟨(Cylinder.ofHomotopy h₁).post k⟩
-  have hj : inv ≫ (↾onMaps g : mapsToA (underlying Y) ⟶ mapsToA (underlying X)) = 𝟙 _ := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    induction x using Quot.ind with
-    | mk k =>
-      change Quot.mk _ (g ≫ v ≫ k) = Quot.mk _ k
-      rw [← Category.assoc, ← Category.id_comp k]
-      exact Quot.sound ⟨(Cylinder.ofHomotopy h₀).post k⟩
-  let e : mapsToA (underlying Y) ≅ mapsToA (underlying X) := ⟨↾onMaps g, inv, hi, hj⟩
-  exact e.isIso_hom
+  obtain ⟨g, ⟨h₁⟩, ⟨h₂⟩⟩ := hf
+  let e : Classes (underlying Y) ≃ Classes (underlying X) :=
+    ⟨pre (forgetMap f), pre g, pre_inverse h₂, pre_inverse h₁⟩
+  let i : Classes (underlying Y) ≅ Classes (underlying X) := e.toIso
+  exact i.op.isIso_hom
 
-lemma detect_eq {X Y : SGrp.{u}} {f g : X ⟶ Y}
+def evalLoop (f : goalSet.{u} ⟶ goalSet.{u}) : D := val (f.app (O 1) gen) 1
+
+theorem eval_homotopic {f g : goalSet.{u} ⟶ goalSet.{u}} (h : SimplicialObject.Homotopy f g) :
+    evalLoop f = evalLoop g := by
+  let a := h.h (0 : Fin 2) gen
+  let b := h.h (1 : Fin 2) gen
+  have ha := ConcreteCategory.congr_hom (h.h_zero_comp_δ_zero 1) gen
+  have hb := ConcreteCategory.congr_hom (h.h_last_comp_δ_last 1) gen
+  have hc := ConcreteCategory.congr_hom (h.h_succ_comp_δ_castSucc_succ (0 : Fin 1)) gen
+  have hd := ConcreteCategory.congr_hom (h.h_succ_comp_δ_castSucc_of_lt (0 : Fin 2)
+    (0 : Fin 1) (by decide)) gen
+  have he := ConcreteCategory.congr_hom (h.h_castSucc_comp_δ_succ_of_lt (1 : Fin 2)
+    (0 : Fin 1) (by decide)) gen
+  change restrict (d 0) a = g.app (O 1) gen at ha
+  change restrict (d 2) b = f.app (O 1) gen at hb
+  change restrict (d 1) b = restrict (d 1) a at hc
+  change restrict (d 0) b = h.h (0 : Fin 1) (restrict (SimplexCategory.δ (0 : Fin 2)) gen) at hd
+  change restrict (d 2) a = h.h (0 : Fin 1) (restrict (SimplexCategory.δ (1 : Fin 2)) gen) at he
+  rw [trivial₀ (restrict _ gen)] at hd he
+  have h₀ := face_sum a
+  have h₁ := face_sum b
+  rw [ha, he, ← hc] at h₀
+  rw [hd, hb] at h₁
+  unfold evalLoop
+  linear_combination h₁ - h₀
+
+def evalClass : Classes goalSet.{u} → D :=
+  Quot.lift evalLoop (fun _ _ ⟨h⟩ => eval_homotopic h)
+
+theorem eval_of_Q_eq {f g : asGroups A.{u} ⟶ asGroups A.{u}}
     (h : weakEquivalences.Q.map f = weakEquivalences.Q.map g) :
-    detect.map f = detect.map g := by
-  let F := Localization.lift detect detect_inverts weakEquivalences.Q
-  let η := Localization.fac detect detect_inverts weakEquivalences.Q
-  apply (cancel_epi (η.hom.app X)).mp
-  rw [← η.hom.naturality f, ← η.hom.naturality g]
-  exact congrArg (fun k => F.map k ≫ η.hom.app Y) h
-
-def intervalSimplex {n : ℕ} (f : ord n ⟶ ord 1) : I.obj (deg n) :=
-  SSet.stdSimplex.objEquiv.symm f
-
-lemma interval_eq {n : ℕ} (a b : I.{u}.obj (deg n))
-    (h : ∀ i, (SSet.stdSimplex.objEquiv a).toOrderHom i =
-      (SSet.stdSimplex.objEquiv b).toOrderHom i) : a = b := by
-  apply SSet.stdSimplex.objEquiv.injective
-  apply SimplexCategory.Hom.ext
-  exact OrderHom.ext _ _ (funext h)
-
-lemma square_eval {f g : nerveA.{u} ⟶ nerveA} (h : Cylinder f g) :
-    edgeValue (f.app (deg 1) edgeOne) = edgeValue (g.app (deg 1) edgeOne) := by
-  let t₀ : (nerveA.{u} ⊗ I.{u}).obj (deg 2) :=
-    (potentialRestrict (degen 1 1) edgeOne, intervalSimplex (degen 1 0))
-  let t₁ : (nerveA.{u} ⊗ I.{u}).obj (deg 2) :=
-    (potentialRestrict (degen 1 0) edgeOne, intervalSimplex (degen 1 1))
-  have bottom : (nerveA.{u} ⊗ I.{u}).map (face 1 2).op t₀ = SSet.ι₀.app (deg 1) edgeOne := by
-    apply Prod.ext
-    · apply potential_ext
-      intro i
-      fin_cases i <;> decide
-    · apply interval_eq
-      intro i
-      fin_cases i <;> rfl
-  have top : (nerveA.{u} ⊗ I.{u}).map (face 1 0).op t₁ = SSet.ι₁.app (deg 1) edgeOne := by
-    apply Prod.ext
-    · apply potential_ext
-      intro i
-      fin_cases i <;> decide
-    · apply interval_eq
-      intro i
-      fin_cases i <;> rfl
-  have diag : (nerveA.{u} ⊗ I.{u}).map (face 1 1).op t₀ =
-      (nerveA.{u} ⊗ I.{u}).map (face 1 1).op t₁ := by
-    apply Prod.ext
-    · apply potential_ext
-      intro i
-      fin_cases i <;> decide
-    · apply interval_eq
-      intro i
-      fin_cases i <;> rfl
-  have side : (nerveA.{u} ⊗ I.{u}).map (face 1 0).op t₀ =
-      (nerveA.{u} ⊗ I.{u}).map (face 1 2).op t₁ := by
-    apply Prod.ext
-    · apply potential_ext
-      intro i
-      fin_cases i <;> decide
-    · apply interval_eq
-      intro i
-      fin_cases i <;> rfl
-  have h₀ := face_sum (h.h.app (deg 2) t₀)
-  have h₁ := face_sum (h.h.app (deg 2) t₁)
-  change edgeValue (nerveA.map (face 1 0).op _) + edgeValue (nerveA.map (face 1 2).op _) =
-    edgeValue (nerveA.map (face 1 1).op _) at h₀ h₁
-  simp only [← NatTrans.naturality_apply, bottom, top, side, diag] at h₀ h₁
-  have hl := ConcreteCategory.congr_hom (NatTrans.congr_app h.left (deg 1)) edgeOne
-  have hr := ConcreteCategory.congr_hom (NatTrans.congr_app h.right (deg 1)) edgeOne
-  change h.h.app (deg 1) (SSet.ι₀.app (deg 1) edgeOne) = f.app (deg 1) edgeOne at hl
-  change h.h.app (deg 1) (SSet.ι₁.app (deg 1) edgeOne) = g.app (deg 1) edgeOne at hr
-  rw [hl] at h₀
-  rw [hr] at h₁
-  rw [add_comm] at h₁
-  exact add_left_cancel (h₀.trans h₁.symm)
-
-def evalClass : mapsToA nerveA.{u} → F₂.{u} :=
-  Quot.lift (fun f => edgeValue (f.app (deg 1) edgeOne)) (fun _ _ ⟨h⟩ => square_eval h)
-
-lemma localized_edge {f g : asGroups A₂.{u} ⟶ asGroups A₂}
-    (h : weakEquivalences.Q.map f = weakEquivalences.Q.map g) :
-    edgeValue (f.app (deg 1) edgeOne) = edgeValue (g.app (deg 1) edgeOne) := by
-  let x : mapsToA nerveA.{u} := Quot.mk _ (𝟙 nerveA)
-  have hh := congrArg evalClass
-    (ConcreteCategory.congr_hom (congrArg Quiver.Hom.unop (detect_eq h)) x)
-  change edgeValue ((Functor.whiskerRight f (forget GrpCat) ≫ 𝟙 nerveA).app (deg 1) edgeOne) =
-    edgeValue ((Functor.whiskerRight g (forget GrpCat) ≫ 𝟙 nerveA).app (deg 1) edgeOne) at hh
-  rw [Category.comp_id, Category.comp_id] at hh
-  exact hh
+    evalLoop (forgetMap f) = evalLoop (forgetMap g) := by
+  let F := Localization.Construction.lift detector.{u} detector_inv.{u}
+  have h' := congrArg (fun m => F.map m) h
+  have hf : weakEquivalences.Q ⋙ F = detector.{u} :=
+    Localization.Construction.fac detector.{u} detector_inv.{u}
+  change (weakEquivalences.Q ⋙ F).map f = (weakEquivalences.Q ⋙ F).map g at h'
+  rw [hf] at h'
+  have hu := ConcreteCategory.congr_hom (congrArg Quiver.Hom.unop h')
+    (Quot.mk Homotopic (𝟙 goalSet.{u}))
+  have hr := congrArg evalClass hu
+  change evalLoop (forgetMap f ≫ 𝟙 _) = evalLoop (forgetMap g ≫ 𝟙 _) at hr
+  simpa only [Category.comp_id] using hr
 
 end OMA.Mo279010
 
-open OMA.Mo279010 OMA.S_mo_279010 CategoryTheory
+open OMA.Mo279010
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_279010.main) := by
-  intro claim
-  obtain ⟨L, E, i, p, r, e, hc, _, he, _⟩ := claim A₂ H₂ twisting
-  let f := e ≫ retraction hc
-  have hq : weakEquivalences.Q.map (inc L ≫ f) =
-      weakEquivalences.Q.map (𝟙 (asGroups A₂)) := by
-    change weakEquivalences.Q.map (inc L ≫ e ≫ retraction hc) = _
-    rw [← retraction_spec hc, ← Category.assoc, Functor.map_comp _ (inc L ≫ e),
-      Functor.map_comp _ i, he]
-  have h := localized_edge hq
-  change edgeValue (f.app (deg 1) ((inc L).app (deg 1) edgeOne)) = 1 at h
-  rw [edge_obstruction L f] at h
-  exact zero_ne_one h
+  intro h
+  obtain ⟨L, E, i, p, r, e, hcent, hr, hinc, hp⟩ := h A H w
+  let g := L.adjoint w
+  let F : P g ⟶ asGroups A := pMap g ≫ e ≫ retract hcent
+  have hQ : weakEquivalences.Q.map (pInc g ≫ F) =
+      weakEquivalences.Q.map (i ≫ retract hcent) := by
+    change weakEquivalences.Q.map (pInc g ≫ pMap g ≫ e ≫ retract hcent) = _
+    rw [← Category.assoc (pInc g) (pMap g), pInc_pMap,
+      ← Category.assoc (pullbackInclusion A g) e, Functor.map_comp, hinc, ← Functor.map_comp]
+  have hh := eval_of_Q_eq hQ
+  change val (F.app (O 1) ((pInc g).app (O 1) gen)) 1 =
+    val ((retract hcent).app (O 1) (i.app (O 1) gen)) 1 at hh
+  have hri := retract_i hcent (O 1) (gen : (asGroups A).obj (O 1))
+  rw [obstruction L F, hri, gen_val] at hh
+  exact zero_ne_one hh

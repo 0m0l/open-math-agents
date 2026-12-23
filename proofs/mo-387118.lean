@@ -1,276 +1,171 @@
 import OMAStatements.S_mo_387118
 
-namespace OMA.P_mo_387118
-
 open OMA.S_mo_387118
-open Filter MeasureTheory
-open scoped Topology ENNReal
+open Filter Set MeasureTheory Metric
+open scoped Topology ENNReal InnerProductSpace
+namespace OMA.P_mo_387118
 
 variable {E H : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-private structure NormalChart (E H : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (a : ℝ) where
-  manifold : Set H
-  normal : H → H → Prop
-  chart : E → H
-  nu : H
-  tangent : E →L[ℝ] H
-  tangent_bound : ∀ x, ‖tangent x‖ ≤ ‖x‖
-  chart_deriv : HasStrictFDerivAt chart tangent 0
-  chart_valid : ∀ᶠ x in 𝓝 (0 : E),
-    chart x ∈ manifold ∧ ∀ w, (normalMap chart (x, w)).1 = 0 → normal (chart x) w
-  normal_base : normalMap chart (0, nu) = (0, nu)
-  shape : E →L[ℝ] (E →L[ℝ] ℝ)
-  curvature : ∀ x, a * ‖x‖ ≤ ‖shape x‖
-  lin : (E × H) ≃L[ℝ] ((E →L[ℝ] ℝ) × H)
-  lin_apply : ∀ x w, lin (x, w) = (shape x + (innerSL ℝ w).comp tangent, w)
-  normal_deriv : HasStrictFDerivAt (normalMap chart) (lin : (E × H) →L[ℝ] _) (0, nu)
-
-variable [CompleteSpace E] [CompleteSpace H] in
-private theorem candidate_bound {a : ℝ} (ha : 0 < a) (C : NormalChart E H a) :
-    ∃ δ₀ > 0, ∀ w : H, dist w C.nu < δ₀ →
-      ∃ q ∈ C.manifold, C.normal q w ∧ dist q (C.chart 0) ≤ (2 / a) * dist w C.nu := by
-  let j : H →L[ℝ] (E →L[ℝ] ℝ) × H :=
-    (0 : H →L[ℝ] (E →L[ℝ] ℝ)).prod (ContinuousLinearMap.id ℝ H)
-  let s : (E × H) →L[ℝ] E := ContinuousLinearMap.fst ℝ E H
-  let I := C.normal_deriv.localInverse (normalMap C.chart) C.lin (0, C.nu)
-  have hj (w : H) : j w = (0, w) := rfl
-  have hjb : j C.nu = normalMap C.chart (0, C.nu) := by rw [hj, C.normal_base]
-  have hIbase : I (j C.nu) = (0, C.nu) := by
-    rw [hjb]
-    exact C.normal_deriv.localInverse_apply_image
-  let x (w : H) : E := s (I (j w))
-  have hxbase : x C.nu = 0 := by
-    change (I (j C.nu)).1 = 0
-    rw [hIbase]
-  have hI := C.normal_deriv.to_localInverse
-  have hdiffI : HasStrictFDerivAt I (C.lin.symm : _ →L[ℝ] _) (j C.nu) := by
-    rwa [hjb]
-  let L : H →L[ℝ] E := s.comp ((C.lin.symm : _ →L[ℝ] _).comp j)
-  have hxd : HasStrictFDerivAt x L C.nu :=
-    s.hasStrictFDerivAt.comp C.nu (hdiffI.comp C.nu j.hasStrictFDerivAt)
-  let P : H → H := fun w => C.chart (x w)
-  let DP := C.tangent.comp L
-  have hC : HasStrictFDerivAt C.chart C.tangent (x C.nu) := by
-    rw [hxbase]
-    exact C.chart_deriv
-  have hPD : HasStrictFDerivAt P DP C.nu := hC.comp C.nu hxd
-  have hDP : ‖DP‖ ≤ 1 / a := by
-    apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    intro v
-    obtain ⟨u, w, hpair⟩ : ∃ u w, C.lin.symm (j v) = (u, w) := by
-      exact ⟨_, _, Prod.eta _ |>.symm⟩
-    have hlin : C.lin (u,w) = j v := by
-      rw [← hpair, ContinuousLinearEquiv.apply_symm_apply]
-    rw [C.lin_apply, hj] at hlin
-    have hw : w = v := congrArg Prod.snd hlin
-    have hz : C.shape u + (innerSL ℝ v).comp C.tangent = 0 := by
-      rw [← hw]
-      exact congrArg Prod.fst hlin
-    have hshape : ‖C.shape u‖ ≤ ‖v‖ := by
-      have heq : C.shape u = - (innerSL ℝ v).comp C.tangent := eq_neg_of_add_eq_zero_left hz
-      rw [heq, norm_neg]
-      apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
-      intro y
-      rw [ContinuousLinearMap.comp_apply]
-      have hv : ‖innerSL ℝ v‖ ≤ ‖v‖ := by
-        calc
-          _ ≤ ‖innerSL ℝ‖ * ‖v‖ := (innerSL ℝ).le_opNorm v
-          _ ≤ 1 * ‖v‖ := mul_le_mul_of_nonneg_right (norm_innerSL_le ℝ) (norm_nonneg _)
-          _ = _ := one_mul _
-      exact ((innerSL ℝ v).le_opNorm (C.tangent y)).trans
-        (mul_le_mul hv (C.tangent_bound y) (norm_nonneg _) (norm_nonneg _))
-    have hLu : L v = u := by
-      change (C.lin.symm (j v)).1 = u
-      rw [hpair]
-    change ‖C.tangent (L v)‖ ≤ 1 / a * ‖v‖
-    rw [hLu]
-    have hu : ‖u‖ ≤ ‖v‖ / a :=
-      (le_div_iff₀ ha).2 (by simpa only [mul_comm] using (C.curvature u).trans hshape)
-    calc
-      _ ≤ ‖v‖ / a := (C.tangent_bound u).trans hu
-      _ = _ := by ring
-  let K : NNReal := ⟨2 / a, by positivity⟩
-  have hK : ‖DP‖₊ < K := by
-    change ‖DP‖ < 2 / a
-    exact hDP.trans_lt (div_lt_div_of_pos_right (by norm_num) ha)
-  obtain ⟨S, hS, hLip⟩ := hPD.exists_lipschitzOnWith_of_nnnorm_lt K hK
-  have hRight := C.normal_deriv.eventually_right_inverse
-  have hjt : Tendsto j (𝓝 C.nu) (𝓝 (normalMap C.chart (0, C.nu))) := by
-    rw [← hjb]
-    exact j.continuous.continuousAt
-  have hEq : ∀ᶠ w in 𝓝 C.nu, normalMap C.chart (I (j w)) = (0, w) := by
-    filter_upwards [hjt.eventually hRight] with w h
-    simpa only [hj] using h
-  have hxt : Tendsto x (𝓝 C.nu) (𝓝 0) := by
-    rw [← hxbase]
-    exact hxd.continuousAt
-  have hSe : ∀ᶠ w in 𝓝 C.nu, w ∈ S := hS
-  have hAll := hSe.and (hEq.and (hxt.eventually C.chart_valid))
-  obtain ⟨r, hr, hsub⟩ := Metric.eventually_nhds_iff.mp hAll
-  refine ⟨r, hr, fun w hw => ?_⟩
-  obtain ⟨hwS, hEqw, hM, hN⟩ := hsub hw
-  refine ⟨P w, hM, ?_, ?_⟩
-  · apply hN
-    have hsecond : (I (j w)).2 = w := congrArg Prod.snd hEqw
-    have hpair : I (j w) = (x w, w) := Prod.ext rfl hsecond
-    rw [← hpair, hEqw]
-  · have h := hLip.dist_le_mul w hwS C.nu (mem_of_mem_nhds hS)
-    have hcoe : (K : ℝ) = 2 / a := rfl
-    simpa only [P, hxbase, hcoe] using h
-
-private theorem graph_chart_valid (C : LocalGraph E H) :
-    ∀ᶠ x in 𝓝 (0 : E), C.chart x ∈ C.manifold ∧
-      ∀ w, normalCovector C.chart w x = 0 → IsNormalAt C.manifold (C.chart x) w := by
-  have hs : ContDiffAt ℝ 2 C.chart 0 := mem_of_mem_nhds C.smooth
-  have hc : ContinuousAt C.chart 0 := hs.continuousAt
-  have hgraph := hc.tendsto.eventually (eventually_eventually_nhds.mpr C.graph_at)
-  filter_upwards [C.chart_mem, C.project_chart, C.smooth, hgraph] with x hx hproj hsm hrec
-  refine ⟨hx, fun w hn curve velocity hcurve hmem hvel => ?_⟩
-  have hcoords : HasFDerivAt (fun t => C.projection (curve t - C.chart 0))
-      (C.projection.comp velocity) 0 :=
-    C.projection.hasFDerivAt.comp 0 (hvel.sub_const _)
-  have hzero : C.projection (curve 0 - C.chart 0) = x := by rwa [hcurve]
-  have hchart : HasFDerivAt C.chart (fderiv ℝ C.chart x)
-      (C.projection (curve 0 - C.chart 0)) := by
-    rw [hzero]
-    exact (hsm.differentiableAt (by decide)).hasFDerivAt
-  have hrec_at : ∀ᶠ r in 𝓝 (curve 0),
-      r ∈ C.manifold → C.chart (C.projection (r - C.chart 0)) = r := by rwa [hcurve]
-  have hrec_curve := hvel.continuousAt.tendsto.eventually hrec_at
-  have heq : (fun t => C.chart (C.projection (curve t - C.chart 0))) =ᶠ[𝓝 (0 : ℝ)] curve := by
-    filter_upwards [hrec_curve, hmem] with t ht htm
-    exact ht htm
-  have hD : HasFDerivAt curve ((fderiv ℝ C.chart x).comp (C.projection.comp velocity)) 0 :=
-    (hchart.comp 0 hcoords).congr_of_eventuallyEq heq.symm
-  rw [hvel.unique hD]
-  exact DFunLike.congr_fun hn (C.projection (velocity 1))
-
-private theorem graph_normal_base (C : LocalGraph E H) (ν : H)
-    (hn : IsNormalAt C.manifold (C.chart 0) ν) :
-    normalMap C.chart (0, ν) = (0, ν) := by
-  have hs : ContDiffAt ℝ 2 C.chart 0 := mem_of_mem_nhds C.smooth
-  have hchart : HasFDerivAt C.chart (fderiv ℝ C.chart 0) 0 :=
-    (hs.differentiableAt (by decide)).hasFDerivAt
-  change (normalCovector C.chart ν 0, ν) = (0, ν)
-  congr 1
-  ext u
-  let line : ℝ →L[ℝ] E := (ContinuousLinearMap.id ℝ ℝ).smulRight u
-  have hz : line 0 = 0 := map_zero line
-  have hline : Tendsto line (𝓝 0) (𝓝 (0 : E)) := by
-    rw [← hz]
-    exact line.continuous.continuousAt
-  have hD : HasFDerivAt (C.chart ∘ line) ((fderiv ℝ C.chart 0).comp line) 0 := by
-    have h : HasFDerivAt C.chart (fderiv ℝ C.chart 0) (line 0) := by rwa [hz]
-    exact h.comp 0 line.hasFDerivAt
-  have hu := hn (C.chart ∘ line) _ (by simp [hz]) (hline.eventually C.chart_mem) hD
-  simpa [normalCovector, line] using hu
-
-variable [CompleteSpace E] [CompleteSpace H] in
-private noncomputable def normalChartOfGraph [FiniteDimensional ℝ E]
-    (C : LocalGraph E H) (ν : H) {a : ℝ} (ha : 0 < a)
+lemma normal_zero (C : LocalGraph E H) (ν : H)
     (hn : IsNormalAt C.manifold (C.chart 0) ν)
-    (hc : ∀ u : E, a * ‖u‖ ^ 2 ≤ secondFundamentalForm C.chart ν u u) :
-    NormalChart E H a := by
-  let T := fderiv ℝ C.chart 0
-  let A := secondFundamentalForm C.chart ν
-  let X := fderiv ℝ (fderiv ℝ C.chart) 0
-  let B : H →L[ℝ] (E →L[ℝ] H) →L[ℝ] E →L[ℝ] ℝ :=
-    (ContinuousLinearMap.compL ℝ E H ℝ).comp (innerSL ℝ)
-  let F := ContinuousLinearMap.fst ℝ E H
-  let S := ContinuousLinearMap.snd ℝ E H
-  have hC : ContDiffAt ℝ 2 C.chart 0 := mem_of_mem_nhds C.smooth
-  have hX : HasStrictFDerivAt (fderiv ℝ C.chart) X 0 :=
-    (hC.fderiv_right (m := 1) (by decide)).hasStrictFDerivAt (by decide)
-  have hCov : HasFDerivAt (normalCovector C.chart ν) ((B ν).comp X) 0 :=
-    (B ν).hasFDerivAt.comp 0 hX.hasFDerivAt
-  have hA : A = (B ν).comp X := hCov.fderiv
-  let J := (A.comp F + (B.flip T).comp S).prod S
-  have hJ (x : E) (w : H) : J (x, w) = (A x + (innerSL ℝ w).comp T, w) := rfl
-  have hDX : HasStrictFDerivAt (fun z : E × H => fderiv ℝ C.chart z.1)
-      (X.comp F) (0, ν) := hX.comp (0, ν) F.hasStrictFDerivAt
-  have hDJ : HasStrictFDerivAt (normalMap C.chart) J (0, ν) := by
-    have hB := B.hasStrictFDerivAt_of_bilinear (S.hasStrictFDerivAt (x := (0, ν))) hDX
-    have hfirst : HasStrictFDerivAt
-        (fun z : E × H => normalCovector C.chart z.2 z.1)
-        (((B ν).comp X).comp F + (B.flip T).comp S) (0, ν) := hB
-    rw [← hA] at hfirst
-    exact hfirst.prodMk (S.hasStrictFDerivAt (x := (0, ν)))
-  have hbound (u : E) : a * ‖u‖ ≤ ‖A u‖ := by
-    by_cases hu : u = 0
-    · simp [hu]
-    have hpos := norm_pos_iff.mpr hu
-    have hmul : (a * ‖u‖) * ‖u‖ ≤ ‖A u‖ * ‖u‖ := calc
-      (a * ‖u‖) * ‖u‖ = a * ‖u‖ ^ 2 := by ring
-      _ ≤ A u u := hc u
-      _ ≤ |A u u| := le_abs_self _
-      _ ≤ ‖A u‖ * ‖u‖ := by simpa only [Real.norm_eq_abs] using (A u).le_opNorm u
-    by_contra! hlt
-    exact (not_lt_of_ge hmul) (mul_lt_mul_of_pos_right hlt hpos)
-  have hAinj : Function.Injective A := by
-    intro u v huv
-    by_contra hne
-    have hzero : A (u - v) = 0 := by rw [map_sub, huv, sub_self]
-    have hz := hbound (u - v)
-    rw [hzero, norm_zero] at hz
-    exact (not_lt_of_ge hz) (mul_pos ha (norm_pos_iff.mpr (sub_ne_zero.mpr hne)))
-  have hdim : Module.finrank ℝ E = Module.finrank ℝ (E →L[ℝ] ℝ) :=
-    (InnerProductSpace.toDual ℝ E).toLinearEquiv.finrank_eq
-  let eA := LinearEquiv.ofInjectiveOfFinrankEq A.toLinearMap hAinj hdim
-  have hAsurj : Function.Surjective A := eA.surjective
-  have hJinj : Function.Injective J := by
-    rintro ⟨u, w⟩ ⟨v, z⟩ h
-    rw [hJ, hJ] at h
-    have hw : w = z := congrArg Prod.snd h
-    subst z
-    exact Prod.ext (hAinj (add_right_cancel (congrArg Prod.fst h))) rfl
-  have hJsurj : Function.Surjective J := by
-    rintro ⟨f, w⟩
-    obtain ⟨u, hu⟩ := hAsurj (f - (innerSL ℝ w).comp T)
-    exact ⟨(u,w), by rw [hJ, hu, sub_add_cancel]⟩
-  let eJ := ContinuousLinearEquiv.ofBijective J
-    (LinearMap.ker_eq_bot.mpr hJinj) (LinearMap.range_eq_top.mpr hJsurj)
-  exact {
-    manifold := C.manifold
-    normal := IsNormalAt C.manifold
-    chart := C.chart
-    nu := ν
-    tangent := T
-    tangent_bound := fun u => (C.tangent_norm u).le
-    chart_deriv := hC.hasStrictFDerivAt (by decide)
-    chart_valid := graph_chart_valid C
-    normal_base := graph_normal_base C ν hn
-    shape := A
-    curvature := hbound
-    lin := eJ
-    lin_apply := hJ
-    normal_deriv := by rw [ContinuousLinearEquiv.coe_ofBijective]; exact hDJ
-  }
+    (hd : DifferentiableAt ℝ C.chart 0) :
+    normalCovector C.chart ν 0 = 0 := by
+  ext u
+  let L : ℝ →L[ℝ] E := (ContinuousLinearMap.id ℝ ℝ).smulRight u
+  have hL : L 0 = 0 := map_zero _
+  have hD := hd.hasFDerivAt
+  rw [← hL] at hD
+  have hcurve := hD.comp 0 L.hasFDerivAt
+  have hm : ∀ᶠ t in 𝓝 (0 : ℝ), C.chart (L t) ∈ C.manifold := by
+    have hT : Tendsto L (𝓝 0) (𝓝 (0:E)) := by
+      simpa only [hL] using (L.continuous.continuousAt (x := (0:ℝ))).tendsto
+    exact hT.eventually C.chart_mem
+  have h := hn (C.chart ∘ L) ((fderiv ℝ C.chart 0).comp L)
+    (by simp [hL]) hm (by simpa only [hL] using hcurve)
+  simpa [normalCovector, L] using h
+
+lemma normal_of_zero (C : LocalGraph E H) (w : H) (x : E)
+    (hd : DifferentiableAt ℝ C.chart x)
+    (hp : C.projection (C.chart x - C.chart 0) = x)
+    (hg : ∀ᶠ q in 𝓝 (C.chart x),
+      q ∈ C.manifold → C.chart (C.projection (q - C.chart 0)) = q)
+    (hz : normalCovector C.chart w x = 0) :
+    IsNormalAt C.manifold (C.chart x) w := by
+  intro curve v hc hm hv
+  have hproj := C.projection.hasFDerivAt.comp 0 (hv.sub_const (C.chart 0))
+  have hpx : C.projection (curve 0 - C.chart 0) = x := by rw [hc, hp]
+  have hd' := hd.hasFDerivAt
+  rw [← hpx] at hd'
+  have hcomp := hd'.comp 0 hproj
+  have he : curve =ᶠ[𝓝 0] (fun t => C.chart (C.projection (curve t - C.chart 0))) := by
+    have hg' := hv.continuousAt.tendsto.eventually (by simpa [hc] using hg)
+    filter_upwards [hm, hg'] with t ht hg''
+    simpa only [map_sub] using (hg'' ht).symm
+  have hv' := hcomp.congr_of_eventuallyEq he
+  have heq : (fderiv ℝ C.chart x).comp (C.projection.comp v) = v := by
+    simpa only [hpx] using hv'.unique hv
+  rw [← heq]
+  have h := congrArg (fun l : E →L[ℝ] ℝ => l (C.projection (v 1))) hz
+  simpa [normalCovector] using h
 
 end OMA.P_mo_387118
 
-open OMA.S_mo_387118 Filter MeasureTheory
-open scoped ENNReal
+open OMA.P_mo_387118
 
 theorem OMA.solution : type_of% @OMA.S_mo_387118.main := by
-  intro E H _ _ _ _ _ _ _ _ G ν a b _ hn ha _ hc
-  let C := OMA.P_mo_387118.normalChartOfGraph G ν ha hn (fun u => (hc u).1)
-  obtain ⟨r, hr, h⟩ := OMA.P_mo_387118.candidate_bound ha C
-  refine ⟨r, hr, ?_⟩
-  intro δ hδ hδr μ _ closest hclosest
+  intro E H _ _ _ _ _ _ _ _ C ν a b hcompact hn ha hab hcurv
+  classical
+  have hs := C.smooth.self_of_nhds
+  have hd : DifferentiableAt ℝ C.chart 0 := hs.differentiableAt (by norm_num)
+  have hz := normal_zero C ν hn hd
+  have hfd : ContDiffAt ℝ 1 (fderiv ℝ C.chart) 0 := hs.fderiv_right (by norm_num)
+  have hnd : DifferentiableAt ℝ (normalCovector C.chart ν) 0 := by
+    exact ((ContinuousLinearMap.compL ℝ E H ℝ (innerSL ℝ ν)).differentiableAt.comp 0
+      (hfd.differentiableAt (by norm_num)))
+  have hco : ∀ᶠ x : E in 𝓝 0,
+      ‖normalCovector C.chart ν x - secondFundamentalForm C.chart ν x‖ ≤
+        (a / 4) * ‖x‖ := by
+    simpa [hz, secondFundamentalForm] using hnd.hasFDerivAt.isLittleO.def (show 0 < a / 4 by positivity)
+  have hchart : ∀ᶠ x : E in 𝓝 0, ‖C.chart x - C.chart 0‖ ≤ (9/8 : ℝ) * ‖x‖ := by
+    filter_upwards [hd.hasFDerivAt.isLittleO.def (show (0:ℝ) < 1/8 by norm_num)] with x hx
+    simp only [sub_zero] at hx
+    have h := norm_le_norm_add_norm_sub' (C.chart x - C.chart 0) (fderiv ℝ C.chart 0 x)
+    rw [C.tangent_norm] at h
+    linarith
+  have hfdnorm : ∀ᶠ x : E in 𝓝 0, ‖fderiv ℝ C.chart x - fderiv ℝ C.chart 0‖ < (1/8 : ℝ) := by
+    have hh : ContinuousAt (fun x : E => ‖fderiv ℝ C.chart x - fderiv ℝ C.chart 0‖) 0 :=
+      (hfd.continuousAt.sub continuousAt_const).norm
+    have hh' : ‖fderiv ℝ C.chart 0 - fderiv ℝ C.chart 0‖ < (1/8 : ℝ) := by norm_num
+    exact hh.tendsto.eventually (gt_mem_nhds hh')
+  have hgraph : ∀ᶠ x : E in 𝓝 0, ∀ᶠ q in 𝓝 (C.chart x),
+      q ∈ C.manifold → C.chart (C.projection (q - C.chart 0)) = q := by
+    exact hd.continuousAt.tendsto.eventually (eventually_mem_nhds_iff.mpr C.graph_at)
+  have hall := C.smooth.and (C.chart_mem.and (C.project_chart.and
+    (hgraph.and (hco.and (hchart.and hfdnorm)))))
+  obtain ⟨r, hr, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hall
+  refine ⟨4 * a * r / 7, by positivity, ?_⟩
+  intro δ hδ hδr μ _ closest hμ
+  have hpoint : ∀ e : H, ‖e‖ = 1 →
+      ∃ q, q ∈ C.manifold ∧ IsNormalAt C.manifold q (ν + δ • e) ∧
+        dist q (C.chart 0) ≤ 2 * δ / a := by
+    intro e he
+    let w := ν + δ • e
+    let R := 7 * δ / (4 * a)
+    have hR : 0 < R := by dsimp [R]; positivity
+    have hRr : R < r := by
+      dsimp [R]
+      apply (div_lt_iff₀ (by positivity : 0 < 4*a)).2
+      linarith
+    have hb : closedBall (0:E) R ⊆ closedBall 0 r := closedBall_subset_closedBall hRr.le
+    let f : E → ℝ := fun x => innerSL ℝ w (C.chart x)
+    have hdiff : ∀ x ∈ closedBall (0:E) R, DifferentiableAt ℝ C.chart x :=
+      fun x hx => (hball (hb hx)).1.differentiableAt (by norm_num)
+    obtain ⟨x, hx, hmin⟩ := (isCompact_closedBall (0:E) R).exists_isMinOn
+      ⟨0, mem_closedBall_self hR.le⟩
+      (show ContinuousOn f (closedBall 0 R) from
+        fun y hy => ((innerSL ℝ w).continuous.continuousAt.comp (hdiff y hy).continuousAt).continuousWithinAt)
+    obtain ⟨_, hm, hp, hg, hco', hchart', hfd'⟩ := hball (hb hx)
+    have hderiv : HasFDerivAt f (normalCovector C.chart w x) x :=
+      (innerSL ℝ w).hasFDerivAt.comp x (hdiff x hx).hasFDerivAt
+    have ht : -x ∈ posTangentConeAt (closedBall (0:E) R) x := by
+      simpa using sub_mem_posTangentConeAt_of_segment_subset
+        ((convex_closedBall (0:E) R).segment_subset hx (mem_closedBall_self hR.le))
+    have hnneg := hmin.localize.hasFDerivWithinAt_nonneg hderiv.hasFDerivWithinAt ht
+    rw [map_neg] at hnneg
+    have hbound := ContinuousLinearMap.le_opNorm
+      (normalCovector C.chart ν x - secondFundamentalForm C.chart ν x) x
+    have hbound' := mul_le_mul_of_nonneg_right hco' (norm_nonneg x)
+    have hc := (hcurv x).1
+    have hc' : (3*a/4) * ‖x‖^2 ≤ normalCovector C.chart ν x x := by
+      simp only [ContinuousLinearMap.sub_apply, Real.norm_eq_abs] at hbound
+      have hh := neg_le_of_abs_le (hbound.trans hbound')
+      nlinarith
+    have hu := ContinuousLinearMap.le_opNorm (fderiv ℝ C.chart x - fderiv ℝ C.chart 0) x
+    have hu' := norm_le_norm_add_norm_sub' (fderiv ℝ C.chart x x) (fderiv ℝ C.chart 0 x)
+    rw [C.tangent_norm] at hu'
+    have hxder : ‖fderiv ℝ C.chart x x‖ ≤ (9/8 : ℝ) * ‖x‖ := by
+      simp only [ContinuousLinearMap.sub_apply] at hu
+      have hh := mul_le_mul_of_nonneg_right hfd'.le (norm_nonneg x)
+      linarith
+    have hinner := abs_real_inner_le_norm e (fderiv ℝ C.chart x x)
+    rw [he, one_mul] at hinner
+    have hw : normalCovector C.chart w x x =
+        normalCovector C.chart ν x x + δ * ⟪e, fderiv ℝ C.chart x x⟫_ℝ := by
+      simp [normalCovector, w, innerSL_apply_apply, inner_add_left, real_inner_smul_left]
+    have hbnd : (3*a/4) * ‖x‖^2 ≤ δ * ((9/8 : ℝ) * ‖x‖) := by
+      have hh := mul_le_mul_of_nonneg_left (neg_le_of_abs_le (hinner.trans hxder)) hδ.le
+      rw [hw] at hnneg
+      linarith
+    have hxr : ‖x‖ < R := by
+      have hle : ‖x‖ ≤ R := by simpa [mem_closedBall, dist_zero_right] using hx
+      by_contra! hnlt
+      have heq : ‖x‖ = R := le_antisymm hle hnlt
+      have hpos : 0 < ‖x‖ := heq.symm ▸ hR
+      have hh : (3*a/4) * ‖x‖ ≤ δ * (9/8) := by
+        apply le_of_mul_le_mul_right _ hpos
+        nlinarith [hbnd]
+      rw [heq] at hh
+      dsimp [R] at hh
+      field_simp at hh
+      nlinarith
+    have hlocal : IsLocalMin f x := hmin.isLocalMin
+      (mem_of_superset (isOpen_ball.mem_nhds (by simpa [mem_ball, dist_zero_right] using hxr))
+        ball_subset_closedBall)
+    have hwzero := hlocal.hasFDerivAt_eq_zero hderiv
+    refine ⟨C.chart x, hm, normal_of_zero C w x (hdiff x hx) hp hg hwzero, ?_⟩
+    rw [dist_eq_norm]
+    apply hchart'.trans
+    have hh := mul_le_mul_of_nonneg_left hxr.le (by norm_num : (0:ℝ) ≤ 9/8)
+    apply hh.trans
+    dsimp [R]
+    field_simp
+    nlinarith
   calc
     _ ≤ ∫⁻ _, ENNReal.ofReal (2 * δ / a) ∂μ := by
       apply lintegral_mono_ae
-      filter_upwards [hclosest] with e he
-      have hd : dist (C.nu + δ • e) C.nu = δ := by
-        rw [dist_eq_norm]
-        simp [norm_smul, Real.norm_eq_abs, abs_of_pos hδ, he.1]
-      obtain ⟨q, hq, hn, hqdist⟩ := h (C.nu + δ • e) (by rw [hd]; exact hδr)
-      apply ENNReal.ofReal_le_ofReal
-      have hcompare := he.2.2.2 q hq hn
-      calc
-        _ ≤ dist q (C.chart 0) := hcompare
-        _ ≤ (2 / a) * dist (C.nu + δ • e) C.nu := hqdist
-        _ = _ := by rw [hd]; ring
-    _ = _ := by simp
+      filter_upwards [hμ] with e he
+      obtain ⟨q, hq, hqn, hqd⟩ := hpoint e he.1
+      exact ENNReal.ofReal_le_ofReal ((he.2.2.2 q hq hqn).trans hqd)
+    _ = _ := by simp [lintegral_const]

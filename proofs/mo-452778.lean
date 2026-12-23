@@ -1,30 +1,30 @@
 import OMAStatements.S_mo_452778
 
-open OMA.S_mo_452778 Quiver
+open OMA.S_mo_452778
+open Quiver
 
-private theorem pathCombination_apply {K : Type*} [Field K] {V : Type*} [Quiver V]
-    {ι : Type*} (M : ι → PathRep K V) (S : Set ι) {x y : V}
-    (c : Quiver.Path x y →₀ K) (i : S) :
-    Finsupp.linearCombination K (PathColumn M S) c i = BlockAction (M i) c := by
-  simp only [Finsupp.linearCombination_apply, BlockAction, PathColumn, Finsupp.sum,
-    Finset.sum_apply, Pi.smul_apply]
+namespace OMA.P_mo_452778
 
-private theorem representationAction_eq_zero {K : Type*} [Field K] {V : Type*}
-    [Quiver V] [Fintype V] (M : PathRep K V) (a : PathCoefficients K V) :
-    RepresentationAction M a = 0 ↔ ∀ x y, BlockAction M (a x y) = 0 := by
+universe u v w q i
+
+variable {K : Type u} [Field K] {V : Type v} [Quiver.{q} V] [Fintype V]
+variable {ι : Type i}
+
+lemma rep_zero (A : PathRep K V) (a : PathCoefficients K V) :
+    RepresentationAction A a = 0 ↔ ∀ x y, BlockAction A (a x y) = 0 := by
   classical
   constructor
   · intro h x y
     apply LinearMap.ext
     intro z
-    let w : ∀ v : V, M.space v := Pi.single x z
-    have hz := congrArg (fun f : Module.End K (∀ v : V, M.space v) => f w y) h
-    have hsum : (∑ v : V, BlockAction M (a v y) (w v)) = 0 := by
-      simpa [RepresentationAction, LinearMap.sum_apply] using hz
-    rw [Finset.sum_eq_single x] at hsum
-    · simpa [w] using hsum
-    · intro v _ hv
-      simp [w, Pi.single_eq_of_ne hv]
+    have he := congrArg (fun f : Module.End K (∀ x, A.space x) => f (Pi.single x z) y) h
+    simp only [RepresentationAction, LinearMap.coe_mk, AddHom.coe_mk,
+      LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+      LinearMap.zero_apply, Pi.zero_apply] at he
+    rw [Finset.sum_eq_single x] at he
+    · simpa using he
+    · intro b _ hb
+      rw [Pi.single_eq_of_ne hb, map_zero]
     · simp
   · intro h
     apply LinearMap.ext
@@ -32,152 +32,143 @@ private theorem representationAction_eq_zero {K : Type*} [Field K] {V : Type*}
     funext y
     simp [RepresentationAction, h]
 
-private theorem faithful_iff_blocks {K : Type*} [Field K] {V : Type*}
-    [Quiver V] [Fintype V] {ι : Type*} (M : ι → PathRep K V) (S : Set ι) :
-    Faithful M S ↔ ∀ x y : V, LinearIndependent K (PathColumn M S (x := x) (y := y)) := by
+lemma faithful_blocks (M : ι → PathRep K V) (S : Set ι) :
+    Faithful M S ↔ ∀ (x y : V) (c : Path x y →₀ K),
+      (∀ i ∈ S, BlockAction (M i) c = 0) → c = 0 := by
   classical
-  have actionZero (a : PathCoefficients K V) :
-      (LinearMap.pi fun i : S => RepresentationAction (M i)) a = 0 ↔
-        ∀ (i : S) x y, BlockAction (M i) (a x y) = 0 := by
-    constructor
-    · intro h i
-      exact (representationAction_eq_zero (M i) a).mp (congrFun h i)
-    · intro h
-      funext i
-      exact (representationAction_eq_zero (M i) a).mpr (h i)
   unfold Faithful
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   constructor
-  · intro h x y
-    rw [linearIndependent_iff]
-    intro c hc
+  · intro h x y c hc
     let a : PathCoefficients K V := Pi.single x (Pi.single y c)
     have ha : (LinearMap.pi fun i : S => RepresentationAction (M i)) a = 0 := by
-      apply (actionZero a).mpr
-      intro i x' y'
-      by_cases hx : x' = x
-      · subst x'
-        by_cases hy : y' = y
-        · subst y'
-          simpa [a, pathCombination_apply] using congrFun hc i
-        · simp [a, Pi.single_eq_of_ne hy]
-      · simp [a, Pi.single_eq_of_ne hx]
-    simpa [a] using congrArg (fun b : PathCoefficients K V => b x y) (h a ha)
+      funext i
+      apply (rep_zero _ _).2
+      intro b d
+      by_cases hb : b = x
+      · subst b
+        by_cases hd : d = y
+        · subst d
+          simpa [a] using hc i i.property
+        · simp [a, Pi.single_eq_of_ne hd]
+      · simp [a, Pi.single_eq_of_ne hb]
+    have hh := congrFun (congrFun (h a ha) x) y
+    simpa [a] using hh
   · intro h a ha
     funext x y
-    apply (linearIndependent_iff.mp (h x y)) (a x y)
+    apply h x y
+    intro i hi
+    apply (rep_zero (M i) a).1
+    exact congrFun ha ⟨i, hi⟩
+
+lemma rank_blocks (M : ι → PathRep K V) (S : Set ι) :
+    FullSourceSinkRank M S ↔ ∀ (x y : V), IsSource x → IsSink y →
+      ∀ c : Path x y →₀ K, (∀ i ∈ S, BlockAction (M i) c = 0) → c = 0 := by
+  unfold FullSourceSinkRank
+  simp only [linearIndependent_iff_injective_finsuppLinearCombination,
+    ← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  have hh (x y : V) (c : Path x y →₀ K) (i : S) :
+      Finsupp.linearCombination K (PathColumn M S) c i = BlockAction (M i) c := by
+    simp [Finsupp.linearCombination_apply, Finsupp.sum, BlockAction, PathColumn]
+  constructor
+  · intro h x y hx hy c hc
+    apply h x y hx hy c
     funext i
-    rw [pathCombination_apply, Pi.zero_apply]
-    exact (actionZero a).mp ha i x y
+    exact (hh x y c i).trans (hc i i.property)
+  · intro h x y hx hy c hc
+    apply h x y hx hy c
+    intro i hi
+    exact (hh x y c ⟨i, hi⟩).symm.trans (congrFun hc ⟨i, hi⟩)
 
-private theorem sourcePath {V : Type*} [Quiver V] {N : ℕ}
-    (height : V → Fin (N + 1)) (increases : ∀ {x y}, (x ⟶ y) → height x < height y)
-    (x : V) : ∃ s, IsSource s ∧ Nonempty (Quiver.Path s x) := by
+lemma extend_zero (A : PathRep K V) {s x y t : V}
+    (p : Path s x) (q : Path y t) (c : Path x y →₀ K)
+    (h : BlockAction A c = 0) :
+    BlockAction A (Finsupp.mapDomain (fun r => (p.comp r).comp q) c) = 0 := by
+  apply LinearMap.ext
+  intro z
+  have hz := congrArg (fun f : A.space x →ₗ[K] A.space y => A.action q (f (A.action p z))) h
+  rw [BlockAction, Finsupp.linearCombination_mapDomain]
+  simpa [BlockAction, Finsupp.linearCombination_apply,
+    Finsupp.sum, Function.comp_def, A.compose, LinearMap.sum_apply, map_sum, map_smul]
+    using hz
+
+lemma source_path {N : ℕ} (height : V → Fin (N+1))
+    (inc : ∀ {x y}, (x ⟶ y) → height x < height y) (x : V) :
+    ∃ s, IsSource s ∧ Nonempty (Path s x) := by
   classical
-  refine (measure (fun z : V => (height z).val)).wf.induction
-    (C := fun z => ∃ s, IsSource s ∧ Nonempty (Quiver.Path s z)) x ?_
-  intro x ih
-  by_cases hx : IsSource x
-  · exact ⟨x, hx, ⟨Quiver.Path.nil⟩⟩
-  · unfold IsSource at hx
-    push Not at hx
-    obtain ⟨y, ⟨e⟩⟩ := hx
-    obtain ⟨s, hs, ⟨p⟩⟩ := ih y (increases e)
-    exact ⟨s, hs, ⟨p.cons e⟩⟩
+  induction n : (height x).val using Nat.strong_induction_on generalizing x with
+  | h n ih =>
+    by_cases hx : IsSource x
+    · exact ⟨x, hx, ⟨Path.nil⟩⟩
+    · unfold IsSource at hx
+      push_neg at hx
+      obtain ⟨y, hy⟩ := hx
+      let e : y ⟶ x := Classical.choice hy
+      obtain ⟨s, hs, ⟨p⟩⟩ := ih (height y).val (by have := inc e; omega) y rfl
+      exact ⟨s, hs, ⟨p.cons e⟩⟩
 
-private theorem sinkPath {V : Type*} [Quiver V] {N : ℕ}
-    (height : V → Fin (N + 1)) (increases : ∀ {x y}, (x ⟶ y) → height x < height y)
-    (x : V) : ∃ t, IsSink t ∧ Nonempty (Quiver.Path x t) := by
+lemma sink_path {N : ℕ} (height : V → Fin (N+1))
+    (inc : ∀ {x y}, (x ⟶ y) → height x < height y) (x : V) :
+    ∃ t, IsSink t ∧ Nonempty (Path x t) := by
   classical
-  refine (measure (fun z : V => N - (height z).val)).wf.induction
-    (C := fun z => ∃ t, IsSink t ∧ Nonempty (Quiver.Path z t)) x ?_
-  intro x ih
-  by_cases hx : IsSink x
-  · exact ⟨x, hx, ⟨Quiver.Path.nil⟩⟩
-  · unfold IsSink at hx
-    push Not at hx
-    obtain ⟨y, ⟨e⟩⟩ := hx
-    have hstep : N - (height y).val < N - (height x).val := by
-      have hxy : (height x).val < (height y).val := increases e
-      have hyN := (height y).isLt
-      omega
-    obtain ⟨t, ht, ⟨p⟩⟩ := ih y hstep
-    exact ⟨t, ht, ⟨e.toPath.comp p⟩⟩
+  induction n : N - (height x).val using Nat.strong_induction_on generalizing x with
+  | h n ih =>
+    by_cases hx : IsSink x
+    · exact ⟨x, hx, ⟨Path.nil⟩⟩
+    · unfold IsSink at hx
+      push_neg at hx
+      obtain ⟨y, hy⟩ := hx
+      let e : x ⟶ y := Classical.choice hy
+      obtain ⟨t, ht, ⟨p⟩⟩ := ih (N - (height y).val) (by
+        have h := inc e
+        have hb := (height y).isLt
+        omega) y rfl
+      exact ⟨t, ht, ⟨e.toPath.comp p⟩⟩
 
-private theorem rankCriterion {K : Type*} [Field K] {V : Type*} [Quiver V] [Fintype V]
-    {ι : Type*} {N : ℕ} (height : V → Fin (N + 1))
-    (increases : ∀ {x y}, (x ⟶ y) → height x < height y)
+lemma faithful_rank {N : ℕ} (height : V → Fin (N+1))
+    (inc : ∀ {x y}, (x ⟶ y) → height x < height y)
     (M : ι → PathRep K V) (S : Set ι) :
     Faithful M S ↔ FullSourceSinkRank M S := by
-  rw [faithful_iff_blocks]
+  rw [faithful_blocks, rank_blocks]
   constructor
-  · exact fun h x y _ _ => h x y
-  · intro full x y
-    obtain ⟨s, hs, ⟨before⟩⟩ := sourcePath height increases x
-    obtain ⟨t, ht, ⟨suffix⟩⟩ := sinkPath height increases y
-    let pad : Quiver.Path x y → Quiver.Path s t := fun p => (before.comp p).comp suffix
-    have hpad : Function.Injective pad :=
-      suffix.comp_injective_left.comp before.comp_injective_right
-    let extend :
-        (∀ i : S, (M i).space x →ₗ[K] (M i).space y) →ₗ[K]
-          (∀ i : S, (M i).space s →ₗ[K] (M i).space t) :=
-      { toFun := fun D i =>
-          ((M i).action suffix).comp ((D i).comp ((M i).action before))
-        map_add' := by
-          intro D E
-          funext i
-          ext m
-          simp
-        map_smul' := by
-          intro c D
-          funext i
-          ext m
-          simp }
-    apply LinearIndependent.of_comp extend
-    have heq : extend ∘ PathColumn M S = PathColumn M S ∘ pad := by
-      funext p i
-      change _ = (M i).action ((before.comp p).comp suffix)
-      rw [(M i).compose, (M i).compose]
-      rfl
-    rw [heq]
-    exact (full s t hs ht).comp pad hpad
+  · intro h x y _ _ c hc
+    exact h x y c hc
+  · intro h x y c hc
+    obtain ⟨s, hs, ⟨p⟩⟩ := source_path height inc x
+    obtain ⟨t, ht, ⟨q⟩⟩ := sink_path height inc y
+    have inj : Function.Injective (fun r : Path x y => (p.comp r).comp q) :=
+      q.comp_injective_left.comp p.comp_injective_right
+    apply Finsupp.mapDomain_injective inj
+    rw [Finsupp.mapDomain_zero]
+    exact h s t hs ht _ fun i hi => extend_zero _ p q c (hc i hi)
 
-private theorem privateWitness_iff {K : Type*} [Field K] {V : Type*} [Quiver V]
-    {ι : Type*} (M : ι → PathRep K V) (S : Set ι) (i : ι)
-    (hfull : FullSourceSinkRank M S) :
-    (¬ FullSourceSinkRank M (S \ {i})) ↔ PrivateWitness M S i := by
-  classical
-  constructor
-  · intro h
-    unfold FullSourceSinkRank at h
-    push Not at h
-    obtain ⟨x, y, hx, hy, hn⟩ := h
-    obtain ⟨c, hc, hne⟩ := not_linearIndependent_iff_linearCombination.mp hn
-    have hother (j : ι) (hj : j ∈ S) (hji : j ≠ i) : BlockAction (M j) c = 0 := by
-      let k : ↥(S \ {i}) := ⟨j, hj, by simpa using hji⟩
-      simpa [pathCombination_apply, k] using congrFun hc k
-    refine ⟨x, y, hx, hy, c, ?_, hother⟩
-    intro hi
-    apply hne
-    apply (linearIndependent_iff.mp (hfull x y hx hy)) c
-    funext j
-    rw [pathCombination_apply, Pi.zero_apply]
-    by_cases hj : (j : ι) = i
-    · exact (congrArg (fun k : ι => BlockAction (M k) c = 0) hj).mpr hi
-    · exact hother j j.property hj
-  · rintro ⟨x, y, hx, hy, c, hne, hother⟩ h
-    apply hne
-    suffices c = 0 by simp [this]
-    apply (linearIndependent_iff.mp (h x y hx hy)) c
-    funext ⟨j, hj⟩
-    rw [pathCombination_apply, Pi.zero_apply]
-    exact hother j hj.1 (by simpa using hj.2)
+end OMA.P_mo_452778
+
+open OMA.P_mo_452778
 
 theorem OMA.solution : type_of% @OMA.S_mo_452778.main := by
-  intro K _ V _ _ ι N height increases M S
-  simp only [rankCriterion height increases M]
+  classical
+  intro K _ V _ _ ι N height inc M S
+  rw [faithful_rank height inc M S]
   constructor
-  · rintro ⟨hfull, hminimal⟩
-    exact ⟨hfull, fun i hi => (privateWitness_iff M S i hfull).mp (hminimal i hi)⟩
-  · rintro ⟨hfull, hprivate⟩
-    exact ⟨hfull, fun i hi => (privateWitness_iff M S i hfull).mpr (hprivate i hi)⟩
+  · rintro ⟨h, hd⟩
+    refine ⟨h, fun i hi => ?_⟩
+    have hh := hd i hi
+    rw [faithful_rank height inc, rank_blocks] at hh
+    push_neg at hh
+    obtain ⟨x, y, hx, hy, c, hc, hn⟩ := hh
+    refine ⟨x, y, hx, hy, c, ?_, fun j hj hjn => hc j ⟨hj, hjn⟩⟩
+    intro hz
+    apply hn
+    apply (rank_blocks M S).1 h x y hx hy c
+    intro j hj
+    by_cases e : j = i
+    · subst j
+      exact hz
+    · exact hc j ⟨hj, e⟩
+  · rintro ⟨h, hp⟩
+    refine ⟨h, fun i hi hd => ?_⟩
+    obtain ⟨x, y, hx, hy, c, hc, hn⟩ := hp i hi
+    apply hc
+    rw [(faithful_blocks M (S \ {i})).1 hd x y c
+      (fun j hj => hn j hj.1 hj.2), map_zero]

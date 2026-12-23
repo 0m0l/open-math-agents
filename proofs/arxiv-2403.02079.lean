@@ -94,19 +94,8 @@ lemma collisionBlock_eq (b : Bool) :
 lemma collisionBlock_exp (b : Bool) :
     NormedSpace.exp (collisionBlock b) = 1 := by
   rw [collisionBlock_eq]
-  calc
-    NormedSpace.exp (collisionHom b fullTurn) =
-        collisionHom b (NormedSpace.exp fullTurn) := by
-      symm
-      first
-      | exact NormedSpace.map_exp (collisionHom b) (collisionHom_continuous b) fullTurn
-      | rw [NormedSpace.exp_eq_tsum (𝔸 := ℂ × ℝ) ℚ,
-            NormedSpace.exp_eq_tsum (𝔸 := Matrix CollisionIndex CollisionIndex ℝ) ℚ]
-        refine ((NormedSpace.expSeries_summable' (𝕂 := ℚ) fullTurn).hasSum.map
-          (collisionHom b) (collisionHom_continuous b)).tsum_eq.symm.trans ?_
-        dsimp only [Function.comp_def]
-        simp_rw [map_inv_natCast_smul (collisionHom b) ℚ ℚ, map_pow]
-    _ = 1 := by rw [fullTurn_exp, map_one]
+  exact (NormedSpace.map_exp (collisionHom b) (collisionHom_continuous b) fullTurn).symm.trans
+    (by rw [fullTurn_exp, map_one])
 
 lemma collision_frames (X : Matrix CollisionIndex (Fin 2) ℝ) :
     NormedSpace.exp (collisionBlock false) * X *
