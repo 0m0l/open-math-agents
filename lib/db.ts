@@ -1102,6 +1102,19 @@ export async function isActive(id: string): Promise<boolean> {
  * plain call (api), and one uncached call with its own timeout (rpc). */
 export { api as deskCall, rpc as deskRpc };
 
+/** One read for one person's own page (lib/work.ts), kept out of the breaker both ways: its failures never count towards the
+ * pause that stops everyone's claims and writes, and while the desk is paused or being probed it does not ask at all. */
+export async function deskAside<T>(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<T> {
+  const b = BREAKERS.main;
+  await coloBreaker(b);
+  if (b.streak > 0 || Date.now() < Math.max(b.reads, b.writes)) throw new DeskUnavailable();
+  try {
+    return await rpcOnce<T>(fn, args, timeoutMs);
+  } catch (e) {
+    throw new DeskUnavailable(e);
+  }
+}
+
 /** One transaction per backing desk. Never route a biology write into the mathematics desk. */
 export async function commitCredits(writes: CreditWrite[]): Promise<CreditResult[]> {
   const results: CreditResult[] = new Array(writes.length);

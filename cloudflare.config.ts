@@ -45,6 +45,9 @@ export default defineConfig({
       // Accounts made of an identifier and a password (docs/auth-setup.md): "1" switches them on, and only while the
       // secret SESSION_SECRET is set and 030 and 038 are applied. "0": no form, and the routes answer 404.
       AUTH_PASSWORDS: bindings.text("0"),
+      // A signed-in person's own page (app/account/work and its file, app/account/export): "1" switches it on, and only while
+      // login itself is on and 042 is applied. "0": both answer 404 and /account has no link to them.
+      ACCOUNT_WORK: bindings.text("0"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
