@@ -1,9 +1,7 @@
 import OMAStatements.S_oeis_a333299
-import Mathlib
-
 namespace A333299Aux
 
-open OMA.S_oeis_a333299 in
+open OMA.S_oeis_a333299
 lemma run_none (l : List Move) : run l none = none := by
   induction l with
   | nil => rfl
@@ -11,18 +9,15 @@ lemma run_none (l : List Move) : run l none = none := by
     show run l (next none m) = none
     exact ih
 
-open OMA.S_oeis_a333299 in
 lemma ofFn_cons' (k : ℕ) (m : Move) (w : Fin k → Move) :
     List.ofFn (Fin.cons (α := fun _ => Move) m w) = m :: List.ofFn w := by
   rw [List.ofFn_succ]
   simp only [Fin.cons_zero, Fin.cons_succ]
 
-open OMA.S_oeis_a333299 in
-open Classical in
+open Classical
 noncomputable def F (k : ℕ) (s : State) : ℚ :=
   ∑ w : Fin k → Move, if run (List.ofFn w) s ≠ none then 1 else 0
 
-open OMA.S_oeis_a333299 in
 lemma sum_cons_split (k : ℕ) (g : (Fin (k + 1) → Move) → ℚ) :
     ∑ x, g x = ∑ m : Move, ∑ w : Fin k → Move, g (Fin.cons (α := fun _ => Move) m w) := by
   calc ∑ x, g x
@@ -31,7 +26,6 @@ lemma sum_cons_split (k : ℕ) (g : (Fin (k + 1) → Move) → ℚ) :
     _ = ∑ m : Move, ∑ w : Fin k → Move, g (Fin.cons (α := fun _ => Move) m w) :=
         Fintype.sum_prod_type _
 
-open OMA.S_oeis_a333299 in
 lemma F_succ (k : ℕ) (s : State) : F (k + 1) s = ∑ m : Move, F k (next s m) := by
   unfold F
   rw [sum_cons_split]
@@ -40,26 +34,22 @@ lemma F_succ (k : ℕ) (s : State) : F (k + 1) s = ∑ m : Move, F k (next s m) 
   rw [ofFn_cons']
   rfl
 
-open OMA.S_oeis_a333299 in
 lemma F_none (k : ℕ) : F k none = 0 := by
   unfold F
   refine Finset.sum_eq_zero (fun w _ => ?_)
   exact if_neg (fun h => h (run_none _))
 
-open OMA.S_oeis_a333299 in
 lemma F_zero (t : Move) : F 0 (some t) = 1 := by
   unfold F
   rw [Fintype.sum_unique]
   exact if_pos (by rw [List.ofFn_zero]; exact Option.some_ne_none t)
 
-open OMA.S_oeis_a333299 in
 def cnt : ℕ → State → ℕ
   | 0, none => 0
   | 0, some _ => 1
   | _ + 1, none => 0
   | k + 1, some t => ∑ m : Move, cnt k (next (some t) m)
 
-open OMA.S_oeis_a333299 in
 lemma F_eq (k : ℕ) : ∀ s : State, F k s = (cnt k s : ℚ) := by
   induction k with
   | zero =>
@@ -83,7 +73,6 @@ lemma F_eq (k : ℕ) : ∀ s : State, F k s = (cnt k s : ℚ) := by
       rw [Nat.cast_sum]
       exact Finset.sum_congr rfl (fun m _ => ih _)
 
-open OMA.S_oeis_a333299 in
 lemma vec_rec (h : ℕ) : ∀ s : State, cnt (h + 4) s
     = 8 * cnt (h + 3) s + 12 * cnt (h + 2) s + 8 * cnt (h + 1) s + 2 * cnt h s := by
   induction h with
@@ -101,7 +90,6 @@ lemma vec_rec (h : ℕ) : ∀ s : State, cnt (h + 4) s
       simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl (fun m _ => ih _)
 
-open OMA.S_oeis_a333299 in
 lemma a_succ (k : ℕ) : a (k + 1) = ((∑ m : Move, cnt k (some m) : ℕ) : ℚ) := by
   unfold a
   rw [sum_cons_split, Nat.cast_sum]
@@ -112,18 +100,15 @@ lemma a_succ (k : ℕ) : a (k + 1) = ((∑ m : Move, cnt k (some m) : ℕ) : ℚ
   rw [ofFn_cons']
   exact if_congr Iff.rfl rfl rfl
 
-open OMA.S_oeis_a333299 in
 lemma a_zero : a 0 = 1 := by
   unfold a
   rw [Fintype.sum_unique]
   exact if_pos (by rw [List.ofFn_zero]; exact True.intro)
 
-open OMA.S_oeis_a333299 in
 lemma tot_vals : (∑ m : Move, cnt 0 (some m)) = 12 ∧ (∑ m : Move, cnt 1 (some m)) = 114 ∧
     (∑ m : Move, cnt 2 (some m)) = 1068 ∧ (∑ m : Move, cnt 3 (some m)) = 10011 := by
   decide +kernel
 
-open OMA.S_oeis_a333299 in
 lemma a_vals : a 1 = 12 ∧ a 2 = 114 ∧ a 3 = 1068 ∧ a 4 = 10011 := by
   obtain ⟨t0, t1, t2, t3⟩ := tot_vals
   have h1 := a_succ 0
@@ -140,7 +125,6 @@ lemma a_vals : a 1 = 12 ∧ a 2 = 114 ∧ a 3 = 1068 ∧ a 4 = 10011 := by
   · rw [h3]; norm_num
   · rw [h4]; norm_num
 
-open OMA.S_oeis_a333299 in
 lemma a_rec (h : ℕ) : a (h + 5) = 8 * a (h + 4) + 12 * a (h + 3) + 8 * a (h + 2) + 2 * a (h + 1) := by
   have e5 := a_succ (h + 4)
   have e4 := a_succ (h + 3)
@@ -157,7 +141,7 @@ lemma a_rec (h : ℕ) : a (h + 5) = 8 * a (h + 4) + 12 * a (h + 3) + 8 * a (h + 
 
 end A333299Aux
 
-open OMA.S_oeis_a333299 PowerSeries in
+open OMA.S_oeis_a333299 PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a333299.main := by
   obtain ⟨v1, v2, v3, v4⟩ := A333299Aux.a_vals
   have v0 := A333299Aux.a_zero

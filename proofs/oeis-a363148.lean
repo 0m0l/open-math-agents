@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a363148
 import Mathlib
-
 namespace A363148Binary
 open OMA.S_oeis_a363148
 theorem classNumber_le (D : ℕ) : classNumber D ≤ 3*D := by
@@ -11,16 +10,6 @@ theorem classNumber_le (D : ℕ) : classNumber D ≤ 3*D := by
   have hs := Nat.sqrt_le' D
   have h := Nat.sqrt_le_self D
   nlinarith only [hs,h]
-
-theorem bounds_of_reduced {D a : ℕ} {b : ℤ} (hf : isReduced D a b) :
-    1 ≤ a ∧ a ≤ Nat.sqrt D ∧ b.natAbs ≤ Nat.sqrt D := by
-  obtain ⟨c,ha,hb,hac,heq,-,-⟩ := hf
-  have hb' : ((b.natAbs:ℕ):ℤ)^2 ≤ (a:ℤ)^2 := by exact_mod_cast Nat.pow_le_pow_left hb 2
-  have hab : (b:ℤ)^2 ≤ (a:ℤ)^2 := by simpa [Int.natCast_natAbs, sq_abs] using hb'
-  have hc : (a:ℤ) ≤ (c:ℤ) := by exact_mod_cast hac
-  have hs : (a:ℤ)^2 ≤ D := by nlinarith [mul_nonneg (show 0 ≤ (a:ℤ) by positivity) (sub_nonneg.mpr hc), sq_nonneg (a:ℤ)]
-  have hfin : a ≤ Nat.sqrt D := Nat.le_sqrt.mpr (by simpa [← pow_two] using (show a^2 ≤ D by exact_mod_cast hs))
-  exact ⟨ha,hfin,hb.trans hfin⟩
 
 end A363148Binary
 
@@ -215,21 +204,6 @@ theorem no_power_asymptotic_of_error_of_gap {S A B : Set ℕ} (hAS : A ⊆ S) (h
   · intro i hi j hj
     linarith [hgap i hi.1 j hj.1, hi.2.1, hj.2.2]
 
-/-- Vanishing additive errors preserve lower and upper bounds and a fixed gap. -/
-theorem no_power_asymptotic_of_error {S A B : Set ℕ} (hAS : A ⊆ S) (hBS : B ⊆ S)
-    (hA : A.Infinite) (hB : B.Infinite) (f g : ℕ → ℝ)
-    (a l u low high : ℝ) (hl : 0 < l) (hsep : low < high)
-    (hbound : ∀ᶠ n in atTop ⊓ 𝓟 S, l ≤ g n ∧ g n ≤ u)
-    (hhigh : ∀ i ∈ A, high ≤ g i) (hlow : ∀ j ∈ B, g j ≤ low)
-    (herror : Tendsto (fun n : ℕ => f n / (n : ℝ) ^ a - g n) (atTop ⊓ 𝓟 S) (𝓝 0)) :
-    ¬ ∃ d c : ℝ, 0 < c ∧
-      Tendsto (fun n : ℕ => f n / (c * (n : ℝ) ^ d)) (atTop ⊓ 𝓟 S) (𝓝 1) := by
-  refine no_power_asymptotic_of_error_of_gap hAS hBS hA hB f g a l u (high - low)
-    hl (sub_pos.mpr hsep) hbound ?_ herror
-  intro i hi j hj
-  linarith [hhigh i hi, hlow j hj]
-
-
 end A363148Limits
 
 namespace A363148Correction
@@ -337,7 +311,6 @@ theorem normalized {g e : ℕ → ℝ} (he : ∀ p : ℕ, 1 ≤ p → |e p| ≤ 
         _ = (p:ℝ) ^ (-(1/2):ℝ) := by rw [← Real.rpow_sub hpos]; congr 1; norm_num
 
 end A363148Error
-open Filter Topology
 open OMA.S_oeis_a363148
 
 namespace A363148Solution

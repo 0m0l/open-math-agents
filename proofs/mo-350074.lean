@@ -4,18 +4,18 @@ open MeasureTheory Set Real
 open scoped Topology
 
 private noncomputable def gFun (t : ℝ) : ℝ :=
-  t / ((|t| + 2) ^ 2 * (Real.log (|t| + 2)) ^ 2)
+  t / ((|t| + 2) ^ 2 * (log (|t| + 2)) ^ 2)
 
 private lemma gFun_continuous : Continuous gFun := by
   refine continuous_id.div ?_ (fun t => ?_)
   · exact ((continuous_abs.add continuous_const).pow 2).mul
-      ((Real.continuousOn_log.comp_continuous (continuous_abs.add continuous_const)
+      ((continuousOn_log.comp_continuous (continuous_abs.add continuous_const)
         (fun t => by
           change |t| + 2 ∈ ({0} : Set ℝ)ᶜ
           simp only [mem_compl_iff, mem_singleton_iff]
           linarith [abs_nonneg t])).pow 2)
   · have h2 : 2 ≤ |t| + 2 := by linarith [abs_nonneg t]
-    have hlog : 0 < Real.log (|t| + 2) := Real.log_pos (by linarith)
+    have hlog : 0 < log (|t| + 2) := log_pos (by linarith)
     positivity
 
 private lemma gFun_odd (t : ℝ) : gFun (-t) = -gFun t := by
@@ -23,69 +23,69 @@ private lemma gFun_odd (t : ℝ) : gFun (-t) = -gFun t := by
 
 private lemma gFun_nonneg_of_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ gFun t := by
   unfold gFun
-  have hlog : 0 ≤ Real.log (|t| + 2) := Real.log_nonneg (by linarith [abs_nonneg t])
+  have hlog : 0 ≤ log (|t| + 2) := log_nonneg (by linarith [abs_nonneg t])
   positivity
 
 private lemma gFun_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) :
-    gFun t ≤ 1 / ((t + 2) * (Real.log (t + 2)) ^ 2) := by
+    gFun t ≤ 1 / ((t + 2) * (log (t + 2)) ^ 2) := by
   unfold gFun
   rw [abs_of_nonneg ht]
   have hpos1 : 0 < t + 2 := by linarith
-  have hlog : 0 < Real.log (t + 2) := Real.log_pos (by linarith)
+  have hlog : 0 < log (t + 2) := log_pos (by linarith)
   have h1 : t ≤ t + 2 := by linarith
   calc
-    t / ((t + 2) ^ 2 * Real.log (t + 2) ^ 2)
-      ≤ (t + 2) / ((t + 2) ^ 2 * Real.log (t + 2) ^ 2) := by
+    t / ((t + 2) ^ 2 * log (t + 2) ^ 2)
+      ≤ (t + 2) / ((t + 2) ^ 2 * log (t + 2) ^ 2) := by
         gcongr
-    _ = 1 / ((t + 2) * Real.log (t + 2) ^ 2) := by
+    _ = 1 / ((t + 2) * log (t + 2) ^ 2) := by
         field_simp
 
 private lemma gFun_integrableOn_Ioi : IntegrableOn gFun (Ioi 0) volume := by
-  refine integrableOn_Ioi_of_intervalIntegral_norm_bounded (Real.log 2)⁻¹ 0
+  refine integrableOn_Ioi_of_intervalIntegral_norm_bounded (log 2)⁻¹ 0
     (fun b => gFun_continuous.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
     Filter.tendsto_id ?_
   filter_upwards [Filter.eventually_ge_atTop (0 : ℝ)] with b hb
   dsimp only [id_eq]
   have hderiv : ∀ t ∈ uIcc 0 b,
-      HasDerivAt (fun x => -(Real.log (x + 2))⁻¹)
-        (1 / ((t + 2) * (Real.log (t + 2)) ^ 2)) t := by
+      HasDerivAt (fun x => -(log (x + 2))⁻¹)
+        (1 / ((t + 2) * (log (t + 2)) ^ 2)) t := by
     intro t ht
     have ht0 : 0 ≤ t := (uIcc_of_le hb ▸ ht).1
     have ht2 : t + 2 ≠ 0 := by linarith
-    have hlog_ne : Real.log (t + 2) ≠ 0 := (Real.log_pos (by linarith)).ne'
-    have h1 : HasDerivAt (fun x => Real.log (x + 2)) (1 / (t + 2)) t := by
-      have hcomp := (Real.hasDerivAt_log ht2).comp t ((hasDerivAt_id t).add_const 2)
-      change HasDerivAt (fun x => Real.log (x + 2)) ((t + 2)⁻¹ * 1) t at hcomp
+    have hlog_ne : log (t + 2) ≠ 0 := (log_pos (by linarith)).ne'
+    have h1 : HasDerivAt (fun x => log (x + 2)) (1 / (t + 2)) t := by
+      have hcomp := (hasDerivAt_log ht2).comp t ((hasDerivAt_id t).add_const 2)
+      change HasDerivAt (fun x => log (x + 2)) ((t + 2)⁻¹ * 1) t at hcomp
       simpa [one_div] using hcomp
     have h2 := (h1.inv hlog_ne).neg
-    change HasDerivAt (fun x => -(Real.log (x + 2))⁻¹)
-      (-(-(1 / (t + 2)) / Real.log (t + 2) ^ 2)) t at h2
+    change HasDerivAt (fun x => -(log (x + 2))⁻¹)
+      (-(-(1 / (t + 2)) / log (t + 2) ^ 2)) t at h2
     exact h2.congr_deriv (by rw [neg_div, neg_neg, div_div])
-  have hint_ub : IntervalIntegrable (fun t => 1 / ((t + 2) * (Real.log (t + 2)) ^ 2))
+  have hint_ub : IntervalIntegrable (fun t => 1 / ((t + 2) * (log (t + 2)) ^ 2))
       volume 0 b := by
     refine ContinuousOn.intervalIntegrable ?_
     intro t ht
     have ht0 : 0 ≤ t := (uIcc_of_le hb ▸ ht).1
-    have hlog_ne : Real.log (t + 2) ≠ 0 := (Real.log_pos (by linarith)).ne'
-    have hg_cont : ContinuousAt (fun x : ℝ => (x + 2) * Real.log (x + 2) ^ 2) t :=
+    have hlog_ne : log (t + 2) ≠ 0 := (log_pos (by linarith)).ne'
+    have hg_cont : ContinuousAt (fun x : ℝ => (x + 2) * log (x + 2) ^ 2) t :=
       (continuousAt_id.add continuousAt_const).mul
         ((((continuousAt_id : ContinuousAt id t).add continuousAt_const).log
           (by simp only [Pi.add_apply, id_eq]; linarith)).pow 2)
     exact (continuousAt_const.div hg_cont (mul_ne_zero (by linarith) (pow_ne_zero 2 hlog_ne)))
       |>.continuousWithinAt
   have hbound : ∫ t in (0 : ℝ)..b, ‖gFun t‖ ≤
-      ∫ t in (0 : ℝ)..b, 1 / ((t + 2) * (Real.log (t + 2)) ^ 2) := by
+      ∫ t in (0 : ℝ)..b, 1 / ((t + 2) * (log (t + 2)) ^ 2) := by
     refine intervalIntegral.integral_mono_on hb
       (gFun_continuous.norm.intervalIntegrable 0 b) hint_ub fun t ht => ?_
-    rw [Real.norm_of_nonneg (gFun_nonneg_of_nonneg ht.1)]
+    rw [norm_of_nonneg (gFun_nonneg_of_nonneg ht.1)]
     exact gFun_le_of_nonneg ht.1
-  have heval : ∫ t in (0 : ℝ)..b, 1 / ((t + 2) * (Real.log (t + 2)) ^ 2) =
-      -(Real.log (b + 2))⁻¹ - -(Real.log (0 + 2))⁻¹ :=
+  have heval : ∫ t in (0 : ℝ)..b, 1 / ((t + 2) * (log (t + 2)) ^ 2) =
+      -(log (b + 2))⁻¹ - -(log (0 + 2))⁻¹ :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint_ub
-  have hlogb : 0 ≤ (Real.log (b + 2))⁻¹ :=
-    inv_nonneg.mpr (Real.log_nonneg (by linarith))
+  have hlogb : 0 ≤ (log (b + 2))⁻¹ :=
+    inv_nonneg.mpr (log_nonneg (by linarith))
   rw [heval, zero_add] at hbound
-  change ∫ t in (0 : ℝ)..b, ‖gFun t‖ ≤ -(Real.log (b + 2))⁻¹ - -(Real.log 2)⁻¹ at hbound
+  change ∫ t in (0 : ℝ)..b, ‖gFun t‖ ≤ -(log (b + 2))⁻¹ - -(log 2)⁻¹ at hbound
   linarith
 
 private lemma gFun_integrable : Integrable gFun volume := by
@@ -101,7 +101,7 @@ private lemma gFun_integrable : Integrable gFun volume := by
     exact h1.neg
   have hunion : IntegrableOn gFun (Iio 0 ∪ Ioi 0) volume := hIio.union gFun_integrableOn_Ioi
   have hzero : IntegrableOn gFun {0} volume := by
-    rw [IntegrableOn, Measure.restrict_eq_zero.mpr Real.volume_singleton]
+    rw [IntegrableOn, Measure.restrict_eq_zero.mpr volume_singleton]
     exact integrable_zero_measure
   have huniv : Iio (0 : ℝ) ∪ Ioi 0 ∪ {0} = univ := by
     ext t
@@ -111,11 +111,11 @@ private lemma gFun_integrable : Integrable gFun volume := by
   exact hunion.union hzero
 
 private noncomputable def etaFun (M t : ℝ) : ℝ :=
-  t * Real.smoothTransition t * Real.smoothTransition (2 - t / M)
+  t * smoothTransition t * smoothTransition (2 - t / M)
 
 private lemma etaFun_contDiff (M : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (etaFun M) := by
-  refine (contDiff_id.mul Real.smoothTransition.contDiff).mul ?_
-  exact Real.smoothTransition.contDiff.comp
+  refine (contDiff_id.mul smoothTransition.contDiff).mul ?_
+  exact smoothTransition.contDiff.comp
     (contDiff_const.sub (contDiff_id.div_const M))
 
 private lemma etaFun_compactSupport {M : ℝ} (hM : 1 ≤ M) : HasCompactSupport (etaFun M) := by
@@ -127,46 +127,46 @@ private lemma etaFun_compactSupport {M : ℝ} (hM : 1 ≤ M) : HasCompactSupport
   rw [mem_Icc, not_and_or, not_le, not_le] at hnot
   unfold etaFun
   rcases hnot with ht0 | htM
-  · rw [Real.smoothTransition.zero_of_nonpos ht0.le, mul_zero, zero_mul]
+  · rw [smoothTransition.zero_of_nonpos ht0.le, mul_zero, zero_mul]
   · have hle : 2 - t / M ≤ 0 := by
       have : 2 < t / M := (lt_div_iff₀ (by linarith)).2 htM
       linarith
-    rw [Real.smoothTransition.zero_of_nonpos hle, mul_zero]
+    rw [smoothTransition.zero_of_nonpos hle, mul_zero]
 
 private lemma etaFun_nonneg (M t : ℝ) : 0 ≤ etaFun M t := by
   unfold etaFun
   by_cases ht : t ≤ 0
-  · rw [Real.smoothTransition.zero_of_nonpos ht, mul_zero, zero_mul]
+  · rw [smoothTransition.zero_of_nonpos ht, mul_zero, zero_mul]
   · push Not at ht
-    exact mul_nonneg (mul_nonneg ht.le (Real.smoothTransition.nonneg t))
-      (Real.smoothTransition.nonneg (2 - t / M))
+    exact mul_nonneg (mul_nonneg ht.le (smoothTransition.nonneg t))
+      (smoothTransition.nonneg (2 - t / M))
 
 private lemma etaFun_eq_self {M t : ℝ} (hM : 1 ≤ M) (ht1 : 1 ≤ t) (htM : t ≤ M) :
     etaFun M t = t := by
   unfold etaFun
-  rw [Real.smoothTransition.one_of_one_le ht1]
+  rw [smoothTransition.one_of_one_le ht1]
   have h2 : 1 ≤ 2 - t / M := by
     have : t / M ≤ 1 := (div_le_one (by linarith)).2 htM
     linarith
-  rw [Real.smoothTransition.one_of_one_le h2, mul_one, mul_one]
+  rw [smoothTransition.one_of_one_le h2, mul_one, mul_one]
 
 private lemma smoothTransition_deriv_bound :
-    ∃ C0 : ℝ, 0 ≤ C0 ∧ (∀ u, |deriv Real.smoothTransition u| ≤ C0) ∧
-      (∀ u, u ∉ Icc 0 1 → deriv Real.smoothTransition u = 0) := by
-  have hcont : Continuous (deriv Real.smoothTransition) :=
-    (Real.smoothTransition.contDiff (n := 1)).continuous_deriv (by decide)
+    ∃ C0 : ℝ, 0 ≤ C0 ∧ (∀ u, |deriv smoothTransition u| ≤ C0) ∧
+      (∀ u, u ∉ Icc 0 1 → deriv smoothTransition u = 0) := by
+  have hcont : Continuous (deriv smoothTransition) :=
+    (smoothTransition.contDiff (n := 1)).continuous_deriv (by decide)
   obtain ⟨C0, hC0⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont.continuousOn
-  have hout : ∀ u : ℝ, u ∉ Icc 0 1 → deriv Real.smoothTransition u = 0 := by
+  have hout : ∀ u : ℝ, u ∉ Icc 0 1 → deriv smoothTransition u = 0 := by
     intro u hu
     rw [mem_Icc, not_and_or, not_le, not_le] at hu
     rcases hu with hu0 | hu1
-    · have hev : Real.smoothTransition =ᶠ[𝓝 u] fun _ => 0 := by
+    · have hev : smoothTransition =ᶠ[𝓝 u] fun _ => 0 := by
         filter_upwards [Iio_mem_nhds hu0] with x hx
-        exact Real.smoothTransition.zero_of_nonpos hx.le
+        exact smoothTransition.zero_of_nonpos hx.le
       rw [hev.deriv_eq, deriv_const]
-    · have hev : Real.smoothTransition =ᶠ[𝓝 u] fun _ => 1 := by
+    · have hev : smoothTransition =ᶠ[𝓝 u] fun _ => 1 := by
         filter_upwards [Ioi_mem_nhds hu1] with x hx
-        exact Real.smoothTransition.one_of_one_le hx.le
+        exact smoothTransition.one_of_one_le hx.le
       rw [hev.deriv_eq, deriv_const]
   refine ⟨max C0 0, le_max_right _ _, fun u => ?_, hout⟩
   by_cases hu : u ∈ Icc 0 1
@@ -176,19 +176,19 @@ private lemma smoothTransition_deriv_bound :
 
 private lemma etaFun_hasDerivAt (M t : ℝ) :
     HasDerivAt (etaFun M)
-      ((1 * Real.smoothTransition t + t * deriv Real.smoothTransition t) *
-          Real.smoothTransition (2 - t / M) +
-        (t * Real.smoothTransition t) *
-          (deriv Real.smoothTransition (2 - t / M) * (-(1 / M)))) t := by
-  have hs1 : HasDerivAt Real.smoothTransition (deriv Real.smoothTransition t) t :=
-    ((Real.smoothTransition.contDiff (n := 1)).differentiable (by decide) t).hasDerivAt
-  have hs2 : HasDerivAt (fun x => Real.smoothTransition (2 - x / M))
-      (deriv Real.smoothTransition (2 - t / M) * (-(1 / M))) t := by
+      ((1 * smoothTransition t + t * deriv smoothTransition t) *
+          smoothTransition (2 - t / M) +
+        (t * smoothTransition t) *
+          (deriv smoothTransition (2 - t / M) * (-(1 / M)))) t := by
+  have hs1 : HasDerivAt smoothTransition (deriv smoothTransition t) t :=
+    ((smoothTransition.contDiff (n := 1)).differentiable (by decide) t).hasDerivAt
+  have hs2 : HasDerivAt (fun x => smoothTransition (2 - x / M))
+      (deriv smoothTransition (2 - t / M) * (-(1 / M))) t := by
     have hlin : HasDerivAt (fun x => 2 - x / M) (-(1 / M)) t := by
       have h0 := (hasDerivAt_const t (2 : ℝ)).sub ((hasDerivAt_id t).div_const M)
       change HasDerivAt (fun x => 2 - x / M) (0 - 1 / M) t at h0
       simpa using h0
-    exact (((Real.smoothTransition.contDiff (n := 1)).differentiable
+    exact (((smoothTransition.contDiff (n := 1)).differentiable
       (by decide) (2 - t / M)).hasDerivAt).comp t hlin
   exact ((hasDerivAt_id t).mul hs1).mul hs2
 
@@ -197,17 +197,17 @@ private lemma etaFun_deriv_bound :
   obtain ⟨C0, hC0_nonneg, hC0_le, hC0_out⟩ := smoothTransition_deriv_bound
   refine ⟨1 + 3 * C0, by linarith, fun M hM t => ?_⟩
   rw [(etaFun_hasDerivAt M t).deriv]
-  have hs_le : ∀ u, |Real.smoothTransition u| ≤ 1 := fun u => by
-    rw [abs_of_nonneg (Real.smoothTransition.nonneg u)]
-    exact Real.smoothTransition.le_one u
-  have hterm1 : |Real.smoothTransition t * Real.smoothTransition (2 - t / M)| ≤ 1 := by
+  have hs_le : ∀ u, |smoothTransition u| ≤ 1 := fun u => by
+    rw [abs_of_nonneg (smoothTransition.nonneg u)]
+    exact smoothTransition.le_one u
+  have hterm1 : |smoothTransition t * smoothTransition (2 - t / M)| ≤ 1 := by
     rw [abs_mul]
     exact mul_le_one₀ (hs_le t) (abs_nonneg _) (hs_le _)
-  have hterm2 : |t * deriv Real.smoothTransition t * Real.smoothTransition (2 - t / M)| ≤ C0 := by
+  have hterm2 : |t * deriv smoothTransition t * smoothTransition (2 - t / M)| ≤ C0 := by
     by_cases ht : t ∈ Icc 0 1
     · calc
-        |t * deriv Real.smoothTransition t * Real.smoothTransition (2 - t / M)|
-          = |t| * |deriv Real.smoothTransition t| * |Real.smoothTransition (2 - t / M)| := by
+        |t * deriv smoothTransition t * smoothTransition (2 - t / M)|
+          = |t| * |deriv smoothTransition t| * |smoothTransition (2 - t / M)| := by
             simp [abs_mul]
         _ ≤ 1 * C0 * 1 := by
             gcongr
@@ -218,7 +218,7 @@ private lemma etaFun_deriv_bound :
     · rw [hC0_out t ht, mul_zero, zero_mul, abs_zero]
       exact hC0_nonneg
   have hterm3 :
-      |t * Real.smoothTransition t * (deriv Real.smoothTransition (2 - t / M) * (-(1 / M)))| ≤
+      |t * smoothTransition t * (deriv smoothTransition (2 - t / M) * (-(1 / M)))| ≤
         2 * C0 := by
     by_cases hu : 2 - t / M ∈ Icc 0 1
     · have hdiv : |t / M| ≤ 2 := by
@@ -227,8 +227,8 @@ private lemma etaFun_deriv_bound :
         rw [abs_of_nonneg (by linarith)]
         exact h2
       calc
-        |t * Real.smoothTransition t * (deriv Real.smoothTransition (2 - t / M) * (-(1 / M)))|
-          = |t / M| * |Real.smoothTransition t| * |deriv Real.smoothTransition (2 - t / M)| := by
+        |t * smoothTransition t * (deriv smoothTransition (2 - t / M) * (-(1 / M)))|
+          = |t / M| * |smoothTransition t| * |deriv smoothTransition (2 - t / M)| := by
             simp only [abs_mul, abs_neg, abs_div, abs_one]
             ring
         _ ≤ 2 * 1 * C0 := by
@@ -239,21 +239,21 @@ private lemma etaFun_deriv_bound :
     · rw [hC0_out _ hu, zero_mul, mul_zero, abs_zero]
       linarith
   have hsplit :
-      (1 * Real.smoothTransition t + t * deriv Real.smoothTransition t) *
-          Real.smoothTransition (2 - t / M) +
-        t * Real.smoothTransition t * (deriv Real.smoothTransition (2 - t / M) * (-(1 / M))) =
-      Real.smoothTransition t * Real.smoothTransition (2 - t / M) +
-        t * deriv Real.smoothTransition t * Real.smoothTransition (2 - t / M) +
-        t * Real.smoothTransition t * (deriv Real.smoothTransition (2 - t / M) * (-(1 / M))) := by
+      (1 * smoothTransition t + t * deriv smoothTransition t) *
+          smoothTransition (2 - t / M) +
+        t * smoothTransition t * (deriv smoothTransition (2 - t / M) * (-(1 / M))) =
+      smoothTransition t * smoothTransition (2 - t / M) +
+        t * deriv smoothTransition t * smoothTransition (2 - t / M) +
+        t * smoothTransition t * (deriv smoothTransition (2 - t / M) * (-(1 / M))) := by
     ring
   rw [hsplit]
   have htri1 := abs_add_le
-    (Real.smoothTransition t * Real.smoothTransition (2 - t / M) +
-      t * deriv Real.smoothTransition t * Real.smoothTransition (2 - t / M))
-    (t * Real.smoothTransition t * (deriv Real.smoothTransition (2 - t / M) * (-(1 / M))))
+    (smoothTransition t * smoothTransition (2 - t / M) +
+      t * deriv smoothTransition t * smoothTransition (2 - t / M))
+    (t * smoothTransition t * (deriv smoothTransition (2 - t / M) * (-(1 / M))))
   have htri2 := abs_add_le
-    (Real.smoothTransition t * Real.smoothTransition (2 - t / M))
-    (t * deriv Real.smoothTransition t * Real.smoothTransition (2 - t / M))
+    (smoothTransition t * smoothTransition (2 - t / M))
+    (t * deriv smoothTransition t * smoothTransition (2 - t / M))
   linarith
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_350074.main) := by
@@ -283,10 +283,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_350074.main) := by
   have hk3 : (3 : ℕ) ≤ k := by
     have : (3 : ℝ) < k := by linarith
     exact_mod_cast this.le
-  let M : ℝ := Real.exp k
+  let M : ℝ := exp k
   have hM4 : 4 ≤ M := by
     have h2k : (1 : ℝ) + k + (k : ℝ) ^ 2 / 2 ≤ M :=
-      Real.quadratic_le_exp_of_nonneg (Nat.cast_nonneg k)
+      quadratic_le_exp_of_nonneg (Nat.cast_nonneg k)
     nlinarith [show (3 : ℝ) ≤ k from by exact_mod_cast hk3]
   have hM1 : 1 ≤ M := by linarith
   let ψ : (Fin 1 → ℝ) → ℝ := fun x => etaFun M (x 0)
@@ -323,15 +323,15 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_350074.main) := by
         refine (hX 0).bdd_mul (c := C) ?_ (Filter.Eventually.of_forall fun x => ?_)
         · exact ((etaFun_contDiff M).continuous_deriv (by simp)).comp
             (continuous_apply 0) |>.aestronglyMeasurable
-        · simpa only [Real.norm_eq_abs] using hC M hM1 (x 0)
+        · simpa only [norm_eq_abs] using hC M hM1 (x 0)
       simpa only [mul_comm] using h1
     calc
       |∫ x, X x 0 * deriv (etaFun M) (x 0)|
-        = ‖∫ x, X x 0 * deriv (etaFun M) (x 0)‖ := (Real.norm_eq_abs _).symm
+        = ‖∫ x, X x 0 * deriv (etaFun M) (x 0)‖ := (norm_eq_abs _).symm
       _ ≤ ∫ x, ‖X x 0 * deriv (etaFun M) (x 0)‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ x, C * ‖X x 0‖ := by
           refine integral_mono hint_prod.norm ((hX 0).norm.const_mul C) fun x => ?_
-          rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, mul_comm]
+          rw [norm_mul, norm_eq_abs, norm_eq_abs, mul_comm]
           exact mul_le_mul_of_nonneg_right (hC M hM1 (x 0)) (abs_nonneg _)
       _ = B := integral_const_mul C _
   have hLHS_1d : ∫ x, f x * ψ x = ∫ t, gFun t * etaFun M t := by
@@ -342,26 +342,26 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_350074.main) := by
   have hint_prod_1d : Integrable (fun t => gFun t * etaFun M t) volume := by
     have hbd : ∀ t : ℝ, ‖etaFun M t‖ ≤ 2 * M := by
       intro t
-      rw [Real.norm_eq_abs, abs_of_nonneg (etaFun_nonneg M t)]
+      rw [norm_eq_abs, abs_of_nonneg (etaFun_nonneg M t)]
       by_cases ht0 : t ≤ 0
       · unfold etaFun
-        rw [Real.smoothTransition.zero_of_nonpos ht0, mul_zero, zero_mul]
+        rw [smoothTransition.zero_of_nonpos ht0, mul_zero, zero_mul]
         linarith
       · by_cases htM : 2 * M < t
         · unfold etaFun
           have hle : 2 - t / M ≤ 0 := by
             have : 2 < t / M := (lt_div_iff₀ (by linarith)).2 htM
             linarith
-          rw [Real.smoothTransition.zero_of_nonpos hle, mul_zero]
+          rw [smoothTransition.zero_of_nonpos hle, mul_zero]
           linarith
         · push Not at ht0 htM
           unfold etaFun
-          have h1 : t * Real.smoothTransition t ≤ t * 1 :=
-            mul_le_mul_of_nonneg_left (Real.smoothTransition.le_one _) ht0.le
-          have h2 : t * Real.smoothTransition t * Real.smoothTransition (2 - t / M) ≤
+          have h1 : t * smoothTransition t ≤ t * 1 :=
+            mul_le_mul_of_nonneg_left (smoothTransition.le_one _) ht0.le
+          have h2 : t * smoothTransition t * smoothTransition (2 - t / M) ≤
               t * 1 * 1 :=
-            mul_le_mul h1 (Real.smoothTransition.le_one _)
-              (Real.smoothTransition.nonneg _) (by positivity)
+            mul_le_mul h1 (smoothTransition.le_one _)
+              (smoothTransition.nonneg _) (by positivity)
           linarith
     have h1 : Integrable (fun t => etaFun M t * gFun t) volume :=
       gFun_integrable.bdd_mul ((etaFun_contDiff M).continuous.aestronglyMeasurable)
@@ -371,14 +371,14 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_350074.main) := by
     intro t
     by_cases ht : t ≤ 0
     · unfold etaFun
-      rw [Real.smoothTransition.zero_of_nonpos ht, mul_zero, zero_mul, mul_zero]
+      rw [smoothTransition.zero_of_nonpos ht, mul_zero, zero_mul, mul_zero]
     · exact mul_nonneg (gFun_nonneg_of_nonneg (le_of_not_ge ht)) (etaFun_nonneg M t)
-  have hLHS_lb : M / (8 * (Real.log (M + 2)) ^ 2) ≤ ∫ t, gFun t * etaFun M t := by
+  have hLHS_lb : M / (8 * (log (M + 2)) ^ 2) ≤ ∫ t, gFun t * etaFun M t := by
     have hset : ∫ t in Ioc (M / 2) M, gFun t * etaFun M t ≤ ∫ t, gFun t * etaFun M t :=
       setIntegral_le_integral hint_prod_1d (Filter.Eventually.of_forall hnonneg_1d)
-    have hconst : M / (8 * (Real.log (M + 2)) ^ 2) =
-        ∫ _ in Ioc (M / 2) M, (1 / (4 * (Real.log (M + 2)) ^ 2) : ℝ) := by
-      rw [setIntegral_const, Real.volume_real_Ioc_of_le (by linarith), smul_eq_mul]
+    have hconst : M / (8 * (log (M + 2)) ^ 2) =
+        ∫ _ in Ioc (M / 2) M, (1 / (4 * (log (M + 2)) ^ 2) : ℝ) := by
+      rw [setIntegral_const, volume_real_Ioc_of_le (by linarith), smul_eq_mul]
       ring
     rw [hconst]
     refine le_trans (setIntegral_mono_on (integrableOn_const (hs := measure_Ioc_lt_top.ne))
@@ -389,41 +389,41 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_350074.main) := by
     rw [etaFun_eq_self hM1 ht1 htM]
     unfold gFun
     rw [abs_of_nonneg (by linarith)]
-    have hlogt : 0 < Real.log (t + 2) := Real.log_pos (by linarith)
-    have hlogM : Real.log (t + 2) ≤ Real.log (M + 2) :=
-      Real.log_le_log (by linarith) (by linarith)
+    have hlogt : 0 < log (t + 2) := log_pos (by linarith)
+    have hlogM : log (t + 2) ≤ log (M + 2) :=
+      log_le_log (by linarith) (by linarith)
     have hfrac : (1 / 4 : ℝ) ≤ (t / (t + 2)) ^ 2 := by
       have : (1 / 2 : ℝ) ≤ t / (t + 2) := by
         rw [le_div_iff₀ (by linarith)]
         linarith
       nlinarith
-    have hstep_mid : 1 / (4 * Real.log (t + 2) ^ 2) = (1 / 4 : ℝ) / Real.log (t + 2) ^ 2 := by
+    have hstep_mid : 1 / (4 * log (t + 2) ^ 2) = (1 / 4 : ℝ) / log (t + 2) ^ 2 := by
       ring
     calc
-      1 / (4 * Real.log (M + 2) ^ 2)
-        ≤ 1 / (4 * Real.log (t + 2) ^ 2) := by gcongr
-      _ = (1 / 4 : ℝ) / Real.log (t + 2) ^ 2 := hstep_mid
-      _ ≤ (t / (t + 2)) ^ 2 / Real.log (t + 2) ^ 2 := by gcongr
-      _ = t / ((t + 2) ^ 2 * Real.log (t + 2) ^ 2) * t := by
+      1 / (4 * log (M + 2) ^ 2)
+        ≤ 1 / (4 * log (t + 2) ^ 2) := by gcongr
+      _ = (1 / 4 : ℝ) / log (t + 2) ^ 2 := hstep_mid
+      _ ≤ (t / (t + 2)) ^ 2 / log (t + 2) ^ 2 := by gcongr
+      _ = t / ((t + 2) ^ 2 * log (t + 2) ^ 2) * t := by
           rw [div_pow, div_div]
           ring
-  have hlog_ub : Real.log (M + 2) ≤ (k : ℝ) + 1 := by
+  have hlog_ub : log (M + 2) ≤ (k : ℝ) + 1 := by
     have hle : M + 2 ≤ 2 * M := by linarith
-    have h1 : Real.log (M + 2) ≤ Real.log (2 * M) := Real.log_le_log (by linarith) hle
-    have h2 : Real.log (2 * M) = Real.log 2 + Real.log M :=
-      Real.log_mul (by norm_num) (Real.exp_pos k).ne'
-    have hlog2 : Real.log 2 ≤ 1 := by
-      rw [Real.log_le_iff_le_exp (by norm_num)]
-      linarith [Real.add_one_lt_exp (by norm_num : (1 : ℝ) ≠ 0)]
-    have hlogM : Real.log M = k := Real.log_exp k
+    have h1 : log (M + 2) ≤ log (2 * M) := log_le_log (by linarith) hle
+    have h2 : log (2 * M) = log 2 + log M :=
+      log_mul (by norm_num) (exp_pos k).ne'
+    have hlog2 : log 2 ≤ 1 := by
+      rw [log_le_iff_le_exp (by norm_num)]
+      linarith [add_one_lt_exp (by norm_num : (1 : ℝ) ≠ 0)]
+    have hlogM : log M = k := log_exp k
     linarith
   have hk_pow : (k : ℝ) ^ 3 / 6 ≤ M := by
-    have := Real.pow_div_factorial_le_exp (k : ℝ) (Nat.cast_nonneg k) 3
+    have := pow_div_factorial_le_exp (k : ℝ) (Nat.cast_nonneg k) 3
     simpa [Nat.factorial] using this
-  have hlog_pos : 0 < Real.log (M + 2) := Real.log_pos (by linarith)
-  have hM_big : B < M / (8 * (Real.log (M + 2)) ^ 2) := by
-    have hden : 8 * (Real.log (M + 2)) ^ 2 ≤ 8 * ((k : ℝ) + 1) ^ 2 := by nlinarith
-    have hstep1 : M / (8 * ((k : ℝ) + 1) ^ 2) ≤ M / (8 * (Real.log (M + 2)) ^ 2) :=
+  have hlog_pos : 0 < log (M + 2) := log_pos (by linarith)
+  have hM_big : B < M / (8 * (log (M + 2)) ^ 2) := by
+    have hden : 8 * (log (M + 2)) ^ 2 ≤ 8 * ((k : ℝ) + 1) ^ 2 := by nlinarith
+    have hstep1 : M / (8 * ((k : ℝ) + 1) ^ 2) ≤ M / (8 * (log (M + 2)) ^ 2) :=
       div_le_div_of_nonneg_left (by linarith) (by positivity) hden
     have hstep2 : ((k : ℝ) ^ 3 / 6) / (8 * ((k : ℝ) + 1) ^ 2) ≤ M / (8 * ((k : ℝ) + 1) ^ 2) :=
       div_le_div_of_nonneg_right hk_pow (by positivity)
