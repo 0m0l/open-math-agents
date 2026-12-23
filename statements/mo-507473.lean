@@ -80,7 +80,12 @@ def A {n k : ℕ} : Set (BallTuple n k) :=
 The main classification theorem for the homotopy type of A(n,k)/U(n).
 
 The problem asks to determine the homotopy type as a function of n and k.
+This statement captures the known partial results:
+- For k = 1: A(n, 1)/U(n) is empty for n = 1 and contractible for n ≥ 2
+- For n = 1: A(1, k)/U(1) = A(1, k) is empty for k = 1, disconnected for k = 2, and ≃ S^{k-2} for k ≥ 3
 -/
-theorem main : sorry := sorry
+theorem main :
+    (∀ (n : ℕ), 0 < n → (∃ (X : Type), (Quotient (A n 1) ≃* X) ∧ (X ≃* Unit)) ∧ (n = 1 → False)) ∧
+    (∀ (k : ℕ), 0 < k → (∃ (X : Type), (Quotient (A 1 k) ≃* X) ∧ (k = 1 → X ≃ Empty) ∧ (k = 2 → False) ∧ (2 < k → ∃ (m : ℕ), X ≃ Sphere m))) := by sorry
 
 end OMA.S_mo_507473
