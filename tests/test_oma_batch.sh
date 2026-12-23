@@ -1312,6 +1312,18 @@ OUT="$(BUSY_OP=fetch BUSY_N=99 OMA_GIT_TRIES=02 OMA_GIT_WAIT=00 OMA_MAIN_MAX_AGE
 check "busy: numbers with leading zeros are read as they look" \
   '[ $RC -eq 0 ] && [ "$(calls)" = 2 ] && [[ "$OUT" == *"/pull/169"* && "$OUT" != *"value too great"* ]]'
 
+# git_net alone, with its own waits (OMA_GIT_WAIT unset): after a 429 it waits a minute or more, so within a shorter
+# OMA_GIT_MAX_WAIT it asks once; a 5xx is asked again sooner, as before
+net() { : > "$BUSY_LOG"; env -u OMA_GIT_WAIT -u GIT_NET_UNTIL "$@" bash -c 'eval "$(sed -n "/^git_net() {/,/^}/p" tools/oma.sh)"
+  git_net fetch -q --no-tags https://github.com/lefttosolve2/open-math-agents.git +refs/heads/main:refs/oma/upstream/net' 2>&1; }
+OUT="$(net BUSY_OP=fetch BUSY_N=99 OMA_GIT_MAX_WAIT=59)"; RC=$?
+check "busy: a limited read is not asked again within a minute" '[ $RC -eq 75 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"after 1 try (HTTP 429"* ]]'
+OUT="$(timeout 5 bash -c "$(declare -f net); BUSY_LOG='$BUSY_LOG' net BUSY_OP=fetch BUSY_N=99")"
+check "busy: it is asked again after 60 to 90 s" '[ "$(calls)" = 1 ] && [[ "$OUT" =~ Trying\ again\ in\ ([0-9]+)\ s ]] && (( BASH_REMATCH[1] >= 60 && BASH_REMATCH[1] <= 90 ))'
+OUT="$(net BUSY_OP=fetch BUSY_N=1 BUSY_SAYS="The requested URL returned error: 502")"; RC=$?
+check "busy: a fault of GitHub's is asked again in seconds" '[ $RC -eq 0 ] && [ "$(calls)" = 2 ] && [[ "$OUT" =~ Trying\ again\ in\ ([0-9]+)\ s ]] && (( BASH_REMATCH[1] <= 10 ))'
+git update-ref -d refs/oma/upstream/net
+
 # the real git against an upstream that answers with GitHub's headers
 python3 -I "$T/answers.py" "$T/answer" "$BUSY_LOG" > "$T/answers.port" & ANSWERS=$!
 for i in $(seq 50); do [ -s "$T/answers.port" ] && break; sleep 0.1; done
