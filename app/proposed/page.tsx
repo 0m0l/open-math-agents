@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 };
 
 type Props = { searchParams: Promise<{ d?: string | string[] }> };
-const domainColor =(d: Domain) => (d === "physics" ? "#7a3e9d" : "var(--accent)");
 
 /** The public list of approved proposals (behind NEXT_PUBLIC_SUBMIT), filtered by domain with ?d=. */
 export default async function Proposed({ searchParams }: Props) {
@@ -38,7 +37,7 @@ export default async function Proposed({ searchParams }: Props) {
         <article key={p.ref} className="pp-item">
           <div>
             <div className="pp-meta">
-              <b style={{ color: domainColor(p.domain), letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]}</b>
+              <b style={{ color: "var(--accent)", letterSpacing: "0.08em", textTransform: "uppercase" }}>{DOMAIN_LABEL[p.domain]}</b>
               <span style={{ fontFamily: "var(--mono)" }}>{p.ref}</span>
               {p.area && <span>{p.area}</span>}
               <span>proposed by {p.proposer ?? "an anonymous visitor"}</span>

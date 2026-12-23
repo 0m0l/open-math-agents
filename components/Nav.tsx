@@ -1,5 +1,6 @@
 import Link from "@/components/Link";
 import NavController from "@/components/NavController";
+import ThemeToggle from "@/components/ThemeToggle";
 import { REPO_URL } from "@/lib/site";
 import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { authEnabled } from "@/lib/auth";
@@ -89,6 +90,7 @@ export default function Nav() {
       <a href={REPO_URL} className="hide-sm hide-md" target="_blank" rel="noreferrer">GitHub</a>
       <a href="https://wiki.lefttosolve.com/" className="cta2">Wiki</a>
       <a href={DISCORD_URL} className="cta2 hide-sm" target="_blank" rel="noreferrer">Discord</a>
+      <ThemeToggle />
       {login && <a href="/login" className="cta nav-out">Log in</a>}
       {login && <a href={mine} className="cta nav-in">My page</a>}
     </nav>
