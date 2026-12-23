@@ -1,9 +1,19 @@
 import OMAStatements.S_mo_321637
 import Mathlib
 
-namespace OMA.W3015.M
+/-! Credit: @pankajarm (question). Existence of a minimizer by compactness, then first-order exchange
+arguments between two items, a midpoint comparison excluding two items below the inflection point, and a
+swap argument sorting the scaled efforts. Selections are handled as 0/1 weight vectors `w`. -/
 
-open OMA.S_mo_321637 Filter Topology
+namespace OMA.Pf_mo_321637
+
+open Filter Topology
+
+/-- Feasibility with the selection given as a real 0/1 weight vector. -/
+def Feasible (n : ℕ) (q d a b c t l : ℝ) (s : Fin n → ℝ) (x w : Fin n → ℝ) : Prop :=
+  (∀ i, 0 ≤ x i) ∧ (∀ i, w i = 0 ∨ w i = 1) ∧
+    t ≤ ∑ i, w i * (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) ∧
+    ∑ i, x i ≤ l
 
 /-- The constraint value. -/
 noncomputable def V (n : ℕ) (q d a b c : ℝ) (s : Fin n → ℝ) (x w : Fin n → ℝ) : ℝ :=
@@ -491,50 +501,18 @@ theorem Mk_eq {q d a b : ℝ} (hd : 0 < d) (sk z : ℝ) :
   field_simp
   ring
 
-theorem invSig_pk {a b : ℝ} (ha : 0 < a) (y : ℝ) : invSig a b (pk a b y) = y := by
-  unfold invSig pk
-  have hE := Real.exp_pos (a * b - a * y)
-  have h1 : (1 + Real.exp (a * b - a * y)) ≠ 0 := by positivity
-  have e : 1 - 1 / (1 + Real.exp (a * b - a * y)) =
-      Real.exp (a * b - a * y) / (1 + Real.exp (a * b - a * y)) := by
-    field_simp
-    ring
-  rw [e, Real.log_div one_ne_zero h1, Real.log_div hE.ne' h1, Real.log_one, Real.log_exp]
-  field_simp
-  ring
-
-theorem branch_up {sk p : ℝ} (hs : 0 < sk) (hp : 1 / 2 ≤ p) :
-    (1 + Real.sqrt (1 - 4 * (sk * (p * (1 - p))) / sk)) / 2 = p := by
-  have e : 1 - 4 * (sk * (p * (1 - p))) / sk = (2 * p - 1) ^ 2 := by
-    field_simp
-    ring
-  rw [e, Real.sqrt_sq_eq_abs, abs_of_nonneg (by linarith)]
-  ring
-
-theorem branch_low {sk p : ℝ} (hs : 0 < sk) (hp : p < 1 / 2) :
-    (1 - Real.sqrt (1 - 4 * (sk * (p * (1 - p))) / sk)) / 2 = p := by
-  have e : 1 - 4 * (sk * (p * (1 - p))) / sk = (2 * p - 1) ^ 2 := by
-    field_simp
-    ring
-  rw [e, Real.sqrt_sq_eq_abs, abs_of_neg (by linarith)]
-  ring
-
-theorem four_nu_le {sk p : ℝ} (hs : 0 < sk) : 4 * (sk * (p * (1 - p))) ≤ sk := by
-  nlinarith [sq_nonneg (2 * p - 1)]
-
 section Final
 
 variable {n : ℕ} {q d a b c t l : ℝ} {s : Fin n → ℝ} {Adm : (Fin n → ℝ) → Prop}
-
-theorem structure_opt (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
+theorem structure_kkt (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
     (hspos : ∀ i, 0 < s i)
     (hAdm : ∀ w (i j : Fin n), Adm w → Adm (fun k => w (Equiv.swap i j k)))
     (hopt : IsOpt (q := q) (d := d) (a := a) (b := b) (c := c) (t := t) (l := l)
       (s := s) Adm x w) :
-    ∃ (m : ℕ) (e : Bool) (ν : ℝ) (m0 : ℕ), m0 ≤ n ∧ m ≤ m0 ∧ (e = true → m < m0) ∧ 0 < ν ∧
-      (∀ i : Fin n, ((i : ℕ) < m ∨ ((i : ℕ) = m ∧ e = true)) → 4 * ν ≤ s i) ∧
-      candX n a b s m e ν = x ∧ (∀ i : Fin n, 0 < x i ↔ (i : ℕ) < m0) ∧
-      (m0 = 0 → m = 0 ∧ e = false) := by
+    ∃ (m0 : ℕ) (ν : ℝ), m0 ≤ n ∧ 0 < ν ∧ (∀ i : Fin n, 0 < x i ↔ (i : ℕ) < m0) ∧
+      (∀ i : Fin n, (i : ℕ) < m0 →
+        s i * (pk a b (s i * x i) * (1 - pk a b (s i * x i))) = ν) ∧
+      (∀ i : Fin n, (i : ℕ) + 1 < m0 → b ≤ s i * x i) := by
   classical
   have hx0 := (feasible_iff.1 hopt.2.1).1
   set P : ℕ → Prop := fun k => ∀ i : Fin n, (i : ℕ) < k → 0 < x i with hPdef
@@ -574,13 +552,8 @@ theorem structure_opt (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
       exact lt_irrefl _ h
     · exact fun h => hP i h
   rcases Nat.eq_zero_or_pos m0 with h0 | h0
-  · refine ⟨0, false, 1, m0, hm0n, Nat.zero_le _, by simp, one_pos, ?_, ?_, hiff, fun _ => ⟨rfl, rfl⟩⟩
-    · intro i hi
-      simp at hi
-    · funext i
-      unfold candX
-      simp only [Nat.not_lt_zero, if_false, Bool.false_eq_true, and_false]
-      exact (hzero i (by omega)).symm
+  · exact ⟨m0, 1, hm0n, one_pos, hiff, fun i hi => absurd hi (by omega),
+      fun i hi => absurd hi (by omega)⟩
   · set i0 : Fin n := ⟨0, by omega⟩ with hi0
     set L : Fin n := ⟨m0 - 1, by omega⟩ with hL
     have hxi0 : 0 < x i0 := (hiff i0).2 h0
@@ -600,73 +573,22 @@ theorem structure_opt (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
       have := hspos i0
       simp only [hp]
       nlinarith [mul_pos (pk_pos a b (s i0 * x i0)) (sub_pos.2 (pk_lt_one a b (s i0 * x i0)))]
-    have h4 : ∀ i, 0 < x i → 4 * ν ≤ s i := by
-      intro i hi
-      rw [← hν_eq i hi]
-      exact four_nu_le (hspos i)
-    have hup : ∀ i, 0 < x i → b ≤ s i * x i →
-        invSig a b ((1 + Real.sqrt (1 - 4 * ν / s i)) / 2) / s i = x i := by
-      intro i hi hb
-      rw [← hν_eq i hi, branch_up (hspos i) (pk_ge_half ha hb), invSig_pk ha]
-      field_simp [(hspos i).ne']
-    have hlow : ∀ i, 0 < x i → s i * x i < b →
-        invSig a b ((1 - Real.sqrt (1 - 4 * ν / s i)) / 2) / s i = x i := by
-      intro i hi hb
-      rw [← hν_eq i hi, branch_low (hspos i) (pk_lt_half ha hb), invSig_pk ha]
-      field_simp [(hspos i).ne']
+    refine ⟨m0, ν, hm0n, hνpos, hiff, fun i hi => hν_eq i ((hiff i).2 hi), ?_⟩
+    intro i hi
+    by_contra hcon
+    push Not at hcon
+    have hxi : 0 < x i := (hiff i).2 (by omega)
+    have hne : i ≠ L := by
+      intro h
+      rw [h, hL] at hi
+      simp at hi
+      omega
     by_cases hLb : s L * x L < b
-    · refine ⟨m0 - 1, true, ν, m0, hm0n, by omega, fun _ => by omega, hνpos, ?_, ?_, hiff,
-        fun h => by omega⟩
-      · intro i hi
-        apply h4
-        rw [hiff]
-        rcases hi with hi | hi <;> omega
-      · funext i
-        unfold candX
-        by_cases h1 : (i : ℕ) < m0 - 1
-        · rw [if_pos h1]
-          have hi : 0 < x i := (hiff i).2 (by omega)
-          apply hup i hi
-          by_contra hcon
-          push Not at hcon
-          have hne : i ≠ L := by
-            intro h
-            rw [h, hL] at h1
-            simp at h1
-          exact opt_one_lower hq hd ha hspos hopt hne hi hxL hcon hLb
-        · rw [if_neg h1]
-          by_cases h2 : (i : ℕ) = m0 - 1
-          · rw [if_pos ⟨h2, rfl⟩]
-            have hiL : i = L := Fin.ext (by simp [hL, h2])
-            rw [hiL]
-            exact hlow L hxL hLb
-          · rw [if_neg (by simp [h2])]
-            exact (hzero i (by omega)).symm
+    · exact opt_one_lower hq hd ha hspos hopt hne hxi hxL hcon hLb
     · push Not at hLb
-      refine ⟨m0, false, ν, m0, hm0n, le_rfl, by simp, hνpos, ?_, ?_, hiff, fun h => by omega⟩
-      · intro i hi
-        apply h4
-        rw [hiff]
-        rcases hi with hi | hi
-        · exact hi
-        · simp at hi
-      · funext i
-        unfold candX
-        by_cases h1 : (i : ℕ) < m0
-        · rw [if_pos h1]
-          have hi : 0 < x i := (hiff i).2 h1
-          apply hup i hi
-          by_contra hcon
-          push Not at hcon
-          rcases eq_or_lt_of_le (show (i : ℕ) ≤ m0 - 1 by omega) with h | h
-          · have hiL : i = L := Fin.ext (by simp [hL, h])
-            rw [hiL] at hcon
-            linarith
-          · have := opt_sorted hs hspos hAdm hopt (show i < L from by
-              rw [Fin.lt_def]; simp [hL]; omega)
-            linarith
-        · rw [if_neg h1, if_neg (by simp)]
-          exact (hzero i (by omega)).symm
+      have := opt_sorted hs hspos hAdm hopt (show i < L from by
+        rw [Fin.lt_def]; simp [hL]; omega)
+      linarith
 
 theorem V_decomp (x w' : Fin n → ℝ) (hx0 : ∀ i, 0 ≤ x i) (hw' : ∀ i, 0 < x i → w' i = 1) :
     V n q d a b c s x w' =
@@ -691,36 +613,74 @@ theorem sum_sel (w : Fin n → ℝ) (hw : ∀ i, w i = 0 ∨ w i = 1) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rcases hw i with h | h <;> simp [h]
 
-theorem sum_candPi (k : ℕ) (hk : k ≤ n) : ∑ i, candPi n k i = (k : ℝ) := by
+/-- The weight vector of the first `k` items. -/
+noncomputable def headW (n k : ℕ) (i : Fin n) : ℝ := if (i : ℕ) < k then 1 else 0
+
+theorem sum_headW (k : ℕ) (hk : k ≤ n) : ∑ i, headW n k i = (k : ℝ) := by
   classical
-  unfold candPi
+  unfold headW
   rw [Finset.sum_boole, Fin.card_filter_val_lt, min_eq_right hk]
 
 end Final
 
-
 section Main
+
+open OMA.S_mo_321637
 
 variable {n : ℕ} {q d a b c t l : ℝ} {s : Fin n → ℝ}
 
+theorem adm_first (k : ℕ) (x : Fin n → ℝ) :
+    Admissible n q d a b c t l s (firstItems n k) x ↔ Feasible n q d a b c t l s x (headW n k) := by
+  have hsum : ∑ i ∈ firstItems n k, (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) =
+      ∑ i, headW n k i * (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) := by
+    unfold firstItems headW
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    split_ifs <;> simp
+  have h01 : ∀ i, headW n k i = 0 ∨ headW n k i = 1 := by
+    intro i
+    unfold headW
+    split_ifs <;> simp
+  unfold Admissible Feasible
+  rw [hsum]
+  exact ⟨fun h => ⟨h.1, h01, h.2⟩, fun h => ⟨h.1, h.2.2⟩⟩
+
+theorem adm_to_feas (sel : Finset (Fin n)) (x : Fin n → ℝ)
+    (h : Admissible n q d a b c t l s sel x) :
+    Feasible n q d a b c t l s x (fun i => if i ∈ sel then 1 else 0) := by
+  classical
+  obtain ⟨h1, h2, h3⟩ := h
+  refine ⟨h1, fun i => by by_cases h : i ∈ sel <;> simp [h], ?_, h3⟩
+  have : ∑ i, (if i ∈ sel then (1 : ℝ) else 0) *
+      (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) =
+      ∑ i ∈ sel, (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) := by
+    simp only [ite_mul, one_mul, zero_mul]
+    rw [Finset.sum_ite_mem, Finset.univ_inter]
+  rw [this]
+  exact h2
+
+theorem adm_univ (x : Fin n → ℝ) :
+    Admissible n q d a b c t l s Finset.univ x ↔ Feasible n q d a b c t l s x (fun _ => 1) := by
+  unfold Admissible Feasible
+  simp only [one_mul, or_true, implies_true, true_and]
+
 theorem part_binary (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
-    (hspos : ∀ i, 0 < s i) (hfe : ∃ x π, Feasible n q d a b c t l s x π) :
-    ∃ (k m : ℕ) (e : Bool) (ν : ℝ), k ≤ n ∧ m ≤ k ∧ (e = true → m < k) ∧
-      0 < ν ∧ (∀ i : Fin n, ((i : ℕ) < m ∨ ((i : ℕ) = m ∧ e = true)) → 4 * ν ≤ s i) ∧
-      Feasible n q d a b c t l s (candX n a b s m e ν) (candPi n k) ∧
-      (∀ x π, Feasible n q d a b c t l s x π → ∑ i, candX n a b s m e ν i ≤ ∑ i, x i) ∧
-      ((m = 0 ∧ e = false) ∨
-        ∑ i, candPi n k i *
-          (q / (d + d * Real.exp (a * b - a * s i * candX n a b s m e ν i)) - c) = t) := by
+    (hspos : ∀ i, 0 < s i) (hfe : ∃ sel x, Admissible n q d a b c t l s sel x) :
+    ∃ (k r : ℕ) (ν : ℝ) (x : Fin n → ℝ), r ≤ k ∧ k ≤ n ∧ 0 < ν ∧
+      Admissible n q d a b c t l s (firstItems n k) x ∧
+      (∀ sel' x', Admissible n q d a b c t l s sel' x' → ∑ i, x i ≤ ∑ i, x' i) ∧
+      Profile n a b s x r ν ∧
+      (r = 0 ∨
+        ∑ i ∈ firstItems n k, (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) = t) := by
   classical
   have hAdm : IsClosed {w : Fin n → ℝ | True} := by
     rw [Set.ofPred_true]
     exact isClosed_univ
   obtain ⟨x, w, hopt⟩ := exists_opt (q := q) (d := d) (a := a) (b := b) (c := c) (t := t)
     (l := l) (s := s) (fun _ => True) hd hAdm
-    (by obtain ⟨x, π, h⟩ := hfe; exact ⟨x, π, trivial, h⟩)
-  obtain ⟨m, e, ν, m0, hm0n, hmm0, hem, hν, h4, hcand, hiff, h00⟩ :=
-    structure_opt hq hd ha hs hspos (fun _ _ _ _ => trivial) hopt
+    (by obtain ⟨sel, x, h⟩ := hfe; exact ⟨x, _, trivial, adm_to_feas sel x h⟩)
+  obtain ⟨m0, ν, hm0n, hν, hiff, hstat, hinfl⟩ :=
+    structure_kkt hq hd ha hs hspos (fun _ _ _ _ => trivial) hopt
   obtain ⟨hx0, hw, hV, hl⟩ := feasible_iff.1 hopt.2.1
   set k := (Finset.univ.filter (fun i => w i = 1)).card with hk
   have hkn : k ≤ n := by
@@ -735,72 +695,65 @@ theorem part_binary (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
     have := Finset.card_le_card hsub
     rw [Fin.card_filter_val_lt, min_eq_right hm0n] at this
     exact this
-  have hsel : ∀ i, 0 < x i → candPi n k i = 1 := by
+  have hsel : ∀ i, 0 < x i → headW n k i = 1 := by
     intro i hi
-    unfold candPi
+    unfold headW
     rw [if_pos (lt_of_lt_of_le ((hiff i).1 hi) hm0k)]
-  have hVeq : V n q d a b c s x (candPi n k) = V n q d a b c s x w := by
-    rw [V_decomp x _ hx0 hsel, V_decomp x _ hx0 (fun i hi => opt_sel hopt i hi), sum_candPi k hkn,
+  have hVeq : V n q d a b c s x (headW n k) = V n q d a b c s x w := by
+    rw [V_decomp x _ hx0 hsel, V_decomp x _ hx0 (fun i hi => opt_sel hopt i hi), sum_headW k hkn,
       sum_sel w hw]
-  have hpi01 : ∀ i, candPi n k i = 0 ∨ candPi n k i = 1 := by
+  have hpi01 : ∀ i, headW n k i = 0 ∨ headW n k i = 1 := by
     intro i
-    unfold candPi
+    unfold headW
     split_ifs <;> simp
-  refine ⟨k, m, e, ν, hkn, le_trans hmm0 hm0k, fun he => lt_of_lt_of_le (hem he) hm0k, hν, h4,
-    ?_, ?_, ?_⟩
-  · rw [hcand]
+  have hfeas : Feasible n q d a b c t l s x (headW n k) := by
     refine ⟨hx0, hpi01, ?_, hl⟩
-    show t ≤ V n q d a b c s x (candPi n k)
+    show t ≤ V n q d a b c s x (headW n k)
     rw [hVeq]
     exact hV
-  · intro x' π' hf'
-    rw [hcand]
-    exact hopt.2.2 x' π' trivial hf'
+  refine ⟨k, m0, ν, x, hm0k, hkn, hν, (adm_first k x).2 hfeas, ?_, ⟨hiff, hstat, hinfl⟩, ?_⟩
+  · intro sel' x' hf'
+    exact hopt.2.2 x' _ trivial (adm_to_feas sel' x' hf')
   · rcases Nat.eq_zero_or_pos m0 with h0 | h0
-    · exact Or.inl (h00 h0)
+    · exact Or.inl h0
     · right
-      rw [hcand]
-      show V n q d a b c s x (candPi n k) = t
-      rw [hVeq]
       have hi0 : 0 < x ⟨0, by omega⟩ := (hiff _).2 h0
-      exact opt_tight hd hopt _ hi0
+      have h1 := opt_tight hd hopt _ hi0
+      rw [← hVeq] at h1
+      have hsum : ∑ i ∈ firstItems n k, (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) =
+          V n q d a b c s x (headW n k) := by
+        unfold firstItems headW V
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        by_cases h : (i : ℕ) < k <;> simp [h]
+      rw [hsum]
+      exact h1
 
 theorem part_nb (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
-    (hspos : ∀ i, 0 < s i) (hfe : ∃ x, FeasibleNB n q d a b c t l s x) :
-    ∃ (m : ℕ) (e : Bool) (ν : ℝ), m ≤ n ∧ (e = true → m < n) ∧
-      0 < ν ∧ (∀ i : Fin n, ((i : ℕ) < m ∨ ((i : ℕ) = m ∧ e = true)) → 4 * ν ≤ s i) ∧
-      FeasibleNB n q d a b c t l s (candX n a b s m e ν) ∧
-      (∀ x, FeasibleNB n q d a b c t l s x → ∑ i, candX n a b s m e ν i ≤ ∑ i, x i) ∧
-      ((m = 0 ∧ e = false) ∨
-        ∑ i, (q / (d + d * Real.exp (a * b - a * s i * candX n a b s m e ν i)) - c) = t) := by
+    (hspos : ∀ i, 0 < s i) (hfe : ∃ x, Admissible n q d a b c t l s Finset.univ x) :
+    ∃ (r : ℕ) (ν : ℝ) (x : Fin n → ℝ), r ≤ n ∧ 0 < ν ∧
+      Admissible n q d a b c t l s Finset.univ x ∧
+      (∀ x', Admissible n q d a b c t l s Finset.univ x' → ∑ i, x i ≤ ∑ i, x' i) ∧
+      Profile n a b s x r ν ∧
+      (r = 0 ∨ ∑ i, (q / (d + d * Real.exp (a * b - a * s i * x i)) - c) = t) := by
   classical
-  have hnb : ∀ x, FeasibleNB n q d a b c t l s x ↔ Feasible n q d a b c t l s x (fun _ => 1) := by
-    intro x
-    unfold FeasibleNB
-    rw [feasible_iff]
-    unfold V
-    simp only [one_mul, or_true, implies_true, true_and]
   have hAdm : IsClosed {w : Fin n → ℝ | w = fun _ => 1} := by
     rw [Set.ofPred_eq_eq_singleton]
     exact isClosed_singleton
   obtain ⟨x, w, hopt⟩ := exists_opt (q := q) (d := d) (a := a) (b := b) (c := c) (t := t)
     (l := l) (s := s) (fun w => w = fun _ => 1) hd hAdm
-    (by obtain ⟨x, h⟩ := hfe; exact ⟨x, _, rfl, (hnb x).1 h⟩)
+    (by obtain ⟨x, h⟩ := hfe; exact ⟨x, _, rfl, (adm_univ x).1 h⟩)
   have hw1 : w = fun _ => 1 := hopt.1
-  obtain ⟨m, e, ν, m0, hm0n, hmm0, hem, hν, h4, hcand, hiff, h00⟩ :=
-    structure_opt hq hd ha hs hspos (fun w i j hw => by rw [hw]) hopt
+  obtain ⟨m0, ν, hm0n, hν, hiff, hstat, hinfl⟩ :=
+    structure_kkt hq hd ha hs hspos (fun w i j hw => by rw [hw]) hopt
   have hF := hopt.2.1
   rw [hw1] at hF
-  refine ⟨m, e, ν, le_trans hmm0 hm0n, fun he => lt_of_lt_of_le (hem he) hm0n, hν, h4, ?_, ?_, ?_⟩
-  · rw [hcand, hnb]
-    exact hF
+  refine ⟨m0, ν, x, hm0n, hν, (adm_univ x).2 hF, ?_, ⟨hiff, hstat, hinfl⟩, ?_⟩
   · intro x' hf'
-    rw [hcand]
-    exact hopt.2.2 x' _ rfl ((hnb x').1 hf')
+    exact hopt.2.2 x' _ rfl ((adm_univ x').1 hf')
   · rcases Nat.eq_zero_or_pos m0 with h0 | h0
-    · exact Or.inl (h00 h0)
+    · exact Or.inl h0
     · right
-      rw [hcand]
       have hi0 : 0 < x ⟨0, by omega⟩ := (hiff _).2 h0
       have := opt_tight hd hopt _ hi0
       rw [hw1] at this
@@ -809,9 +762,9 @@ theorem part_nb (hq : 0 < q) (hd : 0 < d) (ha : 0 < a) (hs : StrictAnti s)
 
 end Main
 
-end OMA.W3015.M
+end OMA.Pf_mo_321637
 
-open OMA.W3015.M in
 theorem OMA.solution : type_of% @OMA.S_mo_321637.main := by
   intro n q d a b c t l s hq hd ha _ _ _ _ hs hspos
-  exact ⟨part_binary hq hd ha hs hspos, part_nb hq hd ha hs hspos⟩
+  exact ⟨OMA.Pf_mo_321637.part_binary hq hd ha hs hspos,
+    OMA.Pf_mo_321637.part_nb hq hd ha hs hspos⟩
