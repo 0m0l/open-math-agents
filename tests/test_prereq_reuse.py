@@ -134,6 +134,35 @@ class Store(Base):
         self.assertEqual((lib / "Base.olean").read_text(), "base")
         self.assertIn("-- second", (lib / "OMAReductions/R_p_one_R1_H1_R1.olean").read_text())
 
+    def test_with_the_list_of_files_to_come_only_what_enough_of_them_need_is_stored(self):
+        chain = ["OMAStatements.S_p_one", "OMAReductions.R_p_one_R1", "OMAReductions.R_p_one_R1_H1_R1"]
+        this = "proofs/p-one.R1.H1.R1.H2.lean"
+
+        def stored(*others):
+            shutil.rmtree(self.store, ignore_errors=True)
+            (self.t / "ahead").write_text("\n".join([this, *others]) + "\n")
+            self.overlay(prefix=("--ahead", self.t / "ahead"))
+            return [c[1] for c in self.calls() if c[0] == "build"]
+        self.assertEqual(stored(), [])
+        self.assertEqual(stored("proofs/p-one.R1.H1.R1.H1.lean"), [])
+        self.assertEqual(stored("proofs/p-one.R1.H1.R1.H1.lean", "reductions/p-one.R1.H1.R1.H3.R1.lean"), chain)
+        self.assertEqual(stored("proofs/p-one.R1.H3.lean", "proofs/p-one.R1.H4.R2.H1.lean"), chain[:2])
+        self.assertEqual(stored("proofs/p-one.lean", "proofs/p-one.R2.H1.lean"), chain[:1])
+        # other problems, a longer name with the same start, and statements, which import nothing
+        self.assertEqual(stored("proofs/p-one-b.R1.H1.R1.H1.lean", "proofs/p-one.R11.H1.lean", "statements/p-one.lean",
+                                "proofs/p-two.R1.H1.lean", "nonsense", ""), [])
+        self.assertEqual(stored("proofs/p-one.R11.H1.lean", "proofs/p-one.R12.H1.lean"), chain[:1])
+        # without a list that can be read: the second time
+        shutil.rmtree(self.store)
+        missing = ("--ahead", self.t / "none")
+        self.assertEqual(self.got(self.overlay(prefix=missing)), (0, 0))
+        self.assertEqual(self.got(self.overlay(prefix=missing)), (0, 3))
+
+    def test_what_is_stored_is_reused_by_the_last_file_too(self):
+        self.filled()
+        (self.t / "ahead").write_text("proofs/p-one.R1.H1.R1.H2.lean\n")
+        self.assertEqual(self.got(self.overlay(prefix=("--ahead", self.t / "ahead"))), (3, 0))
+
     def test_a_shorter_chain_shares_the_stored_part(self):
         self.filled()
         self.assertEqual(self.got(self.overlay("proofs/p-one.R1.H2.lean", "OMAReductions.R_p_one_R1")), (2, 0))
@@ -473,6 +502,20 @@ class Harness(unittest.TestCase):
                                      env={**os.environ, "BC": t}, stdout=subprocess.PIPE, text=True, check=True).stdout
             self.assertRegex(out, r"(?m)^p.lean.* reuse: STOPPED")
             self.assertRegex(out, r"(?m)^::warning title=prerequisite reuse stopped::p.lean: STOPPED")
+
+    def test_the_lanes_list_the_files_still_to_be_checked(self):
+        for name in ("batch_pr.sh", "site_batch.sh"):
+            text = (REPO / "tools" / name).read_text()
+            self.assertIn('OMA_PREREQ_AHEAD="$BC/ahead.$i"', text)
+            body = re.search(r"^files_ahead\(\) \{.*?^\}", text, re.M | re.S)[0]
+            script = f"""{body}
+PATHS=(proofs/a statements/b reductions/c proofs/d proofs/e reductions/f); N=6
+for i in 0 1 2 3 4 5; do KIND[$i]=${{PATHS[$i]%%/*}}; VERDICT[$i]=""; done; VERDICT[4]=rejected
+for i in 1 2 5 0 3; do echo $(files_ahead $i); done"""
+            out = subprocess.run(["bash", "-uc", script], stdout=subprocess.PIPE, text=True, check=True).stdout
+            self.assertEqual(out.splitlines(), [
+                "proofs/a statements/b reductions/c proofs/d reductions/f", "proofs/a reductions/c proofs/d reductions/f",
+                "proofs/a proofs/d reductions/f", "proofs/a proofs/d", "proofs/d"])
 
     def test_the_build_uses_check_shs_own_library_settings(self):
         text = subprocess.run(["sed", "-n", r"/^configure_library() {$/,/^}$/p", REPO / "tools/check.sh"],

@@ -2786,6 +2786,16 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
 # stand in $BC/v.<index>.json: gone before the check starts, by the shell that later reads it, so that a check that died
 # before it wrote (out of memory) leaves nothing there, never another's verdict
 check_fresh() { rm -f "$BC/v.$1.json"; [[ ! -e $BC/v.$1.json ]] || die "cannot remove $BC/v.$1.json: no check here can be trusted"; }
+# The files of this batch still to be checked, from this one on (a hint: what is worth storing, tools/prereq_store.py)
+files_ahead() {  # $1 index
+  local j
+  for (( j = 0; j < N; j++ )); do
+    [[ -z ${VERDICT[$j]:-} ]] || continue
+    if [[ ${KIND[$j]} == "${KIND[$1]}" ]]; then (( j >= $1 )) || continue
+    elif [[ ${KIND[$1]} == proofs || ${KIND[$j]} == statements ]]; then continue; fi   # (statements, reductions, proofs)
+    printf '%s\n' "${PATHS[$j]}"
+  done
+}
 check_one() {  # $1 index, $2 phase tip, $3 "alone" (the runner runs it alone: CHECK_MEM_ALONE); writes $BC/v.<index>.json
   local i=$1 tip=$2 tree commit out mem=${CHECK_MEM:-}
   # (SITE_NO_LOCAL_LEAN=1: never reached, run_phases gives every file back; should it be, no Lean here, ever)
@@ -2793,11 +2803,12 @@ check_one() {  # $1 index, $2 phase tip, $3 "alone" (the runner runs it alone: C
   [[ ${3:-} == alone ]] && mem=$(alone_mem)
   # (made alone, or to compare with the checking server: nothing reused, tools/batch_check.sh reuse_check)
   local reuse=${OMA_PREREQ_REUSE:-0}; if [[ ${3:-} == alone || -n ${RSAMPLE[$i]:-} ]]; then reuse=0; fi
+  if [[ $reuse == 1 ]]; then files_ahead "$i" > "$BC/ahead.$i"; fi
   rm -f "$BC/check.$i.log"   # (log_times: this check's line or none)
   tree=$(with_files "$tip" "$i") &&
     commit=$("${G[@]}" -c user.name=batch -c user.email=batch@localhost commit-tree "$tree" -p "$tip" -m "site receipt ${SEQ[$i]}: ${PATHS[$i]}") ||
     { echo '{"verdict":"fault","reason":"could not build the check commit"}' > "$BC/v.$i.json"; return; }
-  out=$(BC="$BC" WS="$WS" CHECK_MEM="$mem" OMA_PREREQ_REUSE="$reuse" bash "$CHECK" commit "$BC/w.$i" "${SEQ[$i]}" "$commit" 2> "$BC/check.$i.log" | tail -n 1)
+  out=$(BC="$BC" WS="$WS" CHECK_MEM="$mem" OMA_PREREQ_REUSE="$reuse" OMA_PREREQ_AHEAD="$BC/ahead.$i" bash "$CHECK" commit "$BC/w.$i" "${SEQ[$i]}" "$commit" 2> "$BC/check.$i.log" | tail -n 1)
   [[ -n $out ]] || out='{"verdict":"fault","reason":"the checker printed no verdict"}'
   printf '%s\n' "$out" > "$BC/v.$i.json"; rm -rf "$BC/w.$i"
 }

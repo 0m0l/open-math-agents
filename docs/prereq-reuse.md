@@ -11,8 +11,10 @@ compiled files on the runner for the length of the job and mounts them, read-onl
 the same ones. `tools/check.sh` is unchanged (so the checking servers' parity with it holds), and it still runs
 `lake build`, the statement guard, the compile and the axiom audit on every file.
 
-`tools/prereq_store.py` keeps the store. A module is compiled for it the second time a check needs it: most are needed
-once, and storing one costs about 13 s more than compiling it.
+`tools/prereq_store.py` keeps the store. Storing a module costs about 25 s (its own sandbox, then the replay) and saves
+about 9 s at each use, so it is stored only when at least 3 files of the batch or claim, this one included, still need it.
+The lanes write that list from the file names (`files_ahead`); it decides what is worth storing and nothing else. The
+shards of `batch-check.yml` have no such list and store a module the second time a check needs it.
 
 ## Why a stored module can be trusted
 
@@ -47,7 +49,7 @@ One line after each file's times, for example
 
 ```
 check reuse: {"modules": 7, "reused": 6, "built": 1, "why": "", "seconds": 21.40}
-check reuse: none: {"modules": 1, "reused": 0, "built": 0, "why": "needed for the first time", "seconds": 0.14}
+check reuse: none: {"modules": 1, "reused": 0, "built": 0, "why": "too few files left that need it", "seconds": 0.14}
 ```
 
 `seconds` is spent before the check and is not in its `wall`.

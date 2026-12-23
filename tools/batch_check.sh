@@ -351,6 +351,8 @@ sandbox() {  # $1 work dir, $2 require-cap: only inside a memory cap
 #                      since tools/batch_pr.sh and tools/site_lane.sh start a new BC for each batch or claim)
 #   OMA_PREREQ_AUDIT   percent of checks that also run in full, whose full verdict is the one given (default 5)
 #   OMA_PREREQ_FILL    seconds one check may spend compiling what the store lacks (default 200), taken off its 3400
+#   OMA_PREREQ_AHEAD   a file naming the files the job still has to check, this one included: a prerequisite is stored
+#                      when at least 3 of them need it (without it: the second time a check needs it)
 # A verdict that reuse could have spoiled is never given: whatever is not accepted is checked again in full, now or, with
 # too little time left, as a check with no verdict, which is made again in full. Two checks of one file that disagree stop reuse for the job.
 # A check made alone (a second try, a last attempt) reuses nothing.
@@ -381,7 +383,8 @@ reuse_check() {  # as lean_check
   [[ ${2:-} != require-cap ]] || fill=0   # (a small lane: a prerequisite killed at its cap says nothing about the module)
   memory_cap
   if [[ ${2:-} == require-cap && ${#CAP[@]} == 0 ]]; then return 1; fi
-  if ! note=$(python3 -I "$W/root/tools/prereq_store.py" overlay "$W" "$store" --seconds "$fill" -- "${CAP[@]}" 2> "$W/reuse.err"); then
+  if ! note=$(python3 -I "$W/root/tools/prereq_store.py" overlay "$W" "$store" --seconds "$fill" \
+      ${OMA_PREREQ_AHEAD:+--ahead "$OMA_PREREQ_AHEAD"} -- "${CAP[@]}" 2> "$W/reuse.err"); then
     printf 'none: %s\n' "${note:-$(tail -c 300 "$W/reuse.err" | LC_ALL=C tr -c '[:print:]' ' ')}" > "$W/reuse.note"
     rm -rf "$W/reuse"
     LEAN_LIMIT=$(( REUSE_LIMIT - (SECONDS - began) )) lean_check "$@"; return

@@ -55,6 +55,8 @@ MAX_FILE = 512 * 1024 * 1024
 MAX_CHAIN = 200
 MAX_STORE = 4 * 1024 ** 3  # bytes of modules kept; past it the least recently used go
 FAILED_FOR = 3600  # seconds before a module that could not be stored is tried again
+# Storing a module costs about 25 s and saves about 9 s at every use, this one included.
+WORTH_STORING = 3
 LIBRARIES = {"OMAStatements": "statements", "OMAReductions": "reductions"}
 BASE = {"Init", "Std", "Lean", "Lake", "Mathlib", "Batteries", "Aesop", "Qq", "FormalConjecturesUtil",
         "FormalConjecturesForMathlib"}
@@ -126,7 +128,8 @@ class Chain:
         lint = json.loads((work / "lint.json").read_text(encoding="utf-8"))
         if lint.get("ok") is not True or not isinstance(lint.get("imports"), str):
             raise Unsure("no lint result")
-        self.sources = self.merged(lint["file"])
+        self.submission = lint["file"]
+        self.sources = self.merged(self.submission)
         self.env = environment(self.root, fc)
         self.modules = {}
         self.visit(lint["imports"], ())
@@ -143,6 +146,27 @@ class Chain:
                 if folder == source and name.endswith(".lean"):
                     module = library[3] + "_" + re.sub(r"[^A-Za-z0-9]", "_", name[:-5])
                     found[f"{library}.{module}"] = self.root / line
+        return found
+
+    def ahead(self, paths):
+        """Module -> how many of these files would import it, by their names. A guess that only decides what is worth
+        storing."""
+        def root(stem):
+            return re.sub(r"(?:\.R\d{1,2}(?:\.H\d{1,2})?)+$", "", stem)
+        stems = [path.split("/", 1)[1][:-5] for path in paths if "/" in path and path.endswith(".lean")
+                 and not path.startswith("statements/")]
+        problem = root(self.submission.split("/", 1)[1][:-5])
+        found = {}
+        for module in self.modules:
+            path = self.sources.get(module)
+            if path is None:  # the problem's own file in formal-conjectures
+                found[module] = sum(root(stem) == problem for stem in stems)
+                continue
+            stem = path.name[:-5]
+            if path.parent.name == "statements":
+                found[module] = sum(root(other) == stem for other in stems)
+            else:
+                found[module] = sum(other.startswith(stem + ".H") for other in stems)
         return found
 
     def visit(self, module, above):
@@ -385,7 +409,7 @@ class Store:
             link(path, target / name)
 
 
-def overlay(work, store_path, seconds, prefix):
+def overlay(work, store_path, seconds, prefix, ahead=None):
     started = time.monotonic()
     fc = Path(os.environ["OMA_FC"])
     shutil.rmtree(work / "reuse", ignore_errors=True)
@@ -395,6 +419,7 @@ def overlay(work, store_path, seconds, prefix):
         chain = Chain(work, fc)
         store = Store(store_path, work, fc, prefix, seconds)
         result["modules"] = len(chain.modules)
+        coming = chain.ahead(ahead) if ahead is not None else None
         stored = set()
         for module, info in chain.modules.items():  # dependencies first
             before = store.wanted_before(info["key"])
@@ -403,7 +428,10 @@ def overlay(work, store_path, seconds, prefix):
             try:
                 found = store.read(module, info["key"])
                 built = False
-                if not found and not before:
+                if not found and coming is not None and coming[module] < WORTH_STORING:
+                    result["why"] = "too few files left that need it"
+                    continue
+                if not found and coming is None and not before:
                     result["why"] = "needed for the first time"
                     continue
                 if not found:
@@ -441,6 +469,7 @@ def main():
     over.add_argument("work", type=Path)
     over.add_argument("store", type=Path)
     over.add_argument("--seconds", type=int, default=200)
+    over.add_argument("--ahead", type=Path)  # the files this job still has to check, this one included
     take = commands.add_parser("harvest")
     take.add_argument("module")
     take.add_argument("build", type=Path)
@@ -449,7 +478,12 @@ def main():
     if args.command == "harvest":
         harvest(args.module, args.build, args.out)
         return 0
-    return overlay(args.work.resolve(), args.store.resolve(), args.seconds, prefix)
+    ahead = None
+    try:
+        ahead = args.ahead.read_text(encoding="utf-8").splitlines() if args.ahead else None
+    except (OSError, ValueError):
+        pass
+    return overlay(args.work.resolve(), args.store.resolve(), args.seconds, prefix, ahead)
 
 
 if __name__ == "__main__":
