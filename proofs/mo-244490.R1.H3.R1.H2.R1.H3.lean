@@ -1,36 +1,17 @@
 import OMAReductions.R_mo_244490_R1_H3_R1_H2_R1
-import Mathlib
 
 -- Credit: @bigdegenenergy
 
-/-!
-Each placement is one natural number: bits 0..63 are the occupied box cells and bit `64 + i`
-names the piece. A legal assembly is then an exact cover of 77 bits. A kernel-checked
-branching certificate shows that the pinned exact cover has only the two listed solutions.
--/
+/-! Each placement occupies box cells and names one piece. The bit-set checker
+proves that every exact cover satisfying the pins is one of the two listed assemblies. -/
 
 namespace OMA.P_mo_244490_R1_H3_R1_H2_R1_H3
 
 open OMA.S_mo_244490 (Cell Rotation box pieces move)
 
-/-! ### The exact cover certificate -/
-
-inductive Cert where
-  | nil : Cert
-  | node (k : Nat) (child sib : Cert) : Cert
-
 def hasBit (k p : Nat) : Bool := !(Nat.beq (Nat.land (Nat.shiftRight p k) 1) 0)
 
-def compat (p q : Nat) : Bool := Nat.beq q p || Nat.beq (Nat.land q p) 0
-
 def mem (S : List Nat) (p : Nat) : Bool := S.any fun q => Nat.beq q p
-
-def go (S : List (List Nat)) : Cert → List Nat → List Nat → Bool
-  | .nil, L, ps => ps.isEmpty || S.any (fun s => L.all (mem s))
-  | .node _ _ _, _, [] => true
-  | .node k c s, L, p :: ps =>
-      Nat.blt k 77 &&
-        (go S c (L.filter (compat p)) ((L.filter (compat p)).filter (hasBit k)) && go S s L ps)
 
 theorem hasBit_iff (k p : Nat) : hasBit k p = true ↔ p.testBit k = true := by
   have h : Nat.land (Nat.shiftRight p k) 1 = (p >>> k) % 2 := Nat.and_one_is_mod _
@@ -40,45 +21,6 @@ theorem hasBit_iff (k p : Nat) : hasBit k p = true ↔ p.testBit k = true := by
 
 theorem mem_iff (S : List Nat) (p : Nat) : mem S p = true ↔ p ∈ S := by
   simp [mem]
-
-theorem go_sound (S : List (List Nat)) (m : Fin 13 → Nat)
-    (hd : ∀ i j, i ≠ j → Nat.land (m i) (m j) = 0)
-    (hc : ∀ k, k < 77 → ∃ i, (m i).testBit k = true) :
-    ∀ (t : Cert) (L ps : List Nat), go S t L ps = true →
-      (∀ i, m i ∈ L) → (∃ i, m i ∈ ps) → ∃ s ∈ S, ∀ i, m i ∈ s := by
-  intro t
-  induction t with
-  | nil =>
-    rintro L ps h hL ⟨i, hi⟩
-    cases ps with
-    | nil => simp at hi
-    | cons p ps =>
-      have h' : S.any (fun s => L.all (mem s)) = true := by
-        rw [go, List.isEmpty_cons, Bool.false_or] at h
-        exact h
-      obtain ⟨s, hs, h2⟩ := List.any_eq_true.1 h'
-      exact ⟨s, hs, fun j => (mem_iff s _).1 (List.all_eq_true.1 h2 _ (hL j))⟩
-  | node k c s ihc ihs =>
-    rintro L ps h hL ⟨i, hi⟩
-    cases ps with
-    | nil => simp at hi
-    | cons p ps =>
-      rw [go, Bool.and_eq_true, Bool.and_eq_true] at h
-      obtain ⟨hk, h1, h2⟩ := h
-      rcases List.mem_cons.1 hi with hp | hp
-      · have hL' : ∀ j, m j ∈ L.filter (compat p) := by
-          intro j
-          refine List.mem_filter.2 ⟨hL j, ?_⟩
-          by_cases hj : j = i
-          · subst hj
-            simp [compat, hp]
-          · have := hd j i hj
-            rw [hp] at this
-            simp only [compat, this]
-            exact Bool.or_true _
-        obtain ⟨j, hj⟩ := hc k (by simpa using hk)
-        exact ihc _ _ h1 hL' ⟨j, List.mem_filter.2 ⟨hL' j, (hasBit_iff _ _).2 hj⟩⟩
-      · exact ihs _ _ h2 hL ⟨i, hp⟩
 
 /-! ### Data -/
 
@@ -540,1465 +482,4595 @@ def SOLS : Fin 2 → List Nat :=
 4722366486168196878592, 9454533044819053248512, 18889465935877801772032,
 37778931862957174292620, 75557863725914324664321] ]
 
-def cert : Cert :=
-  (.node 49 (.node 76 (.node 48 (.node 8 (.node 60 (.node 32 (.node 63 (.node 21 (.node 59 (.node
-35 .nil .nil) (.node 2 .nil .nil)) (.node 21 (.node 47 (.node 26 (.node 2 .nil .nil) .nil)
-(.node 74 .nil .nil)) (.node 42 .nil (.node 50 (.node 2 (.node 19 .nil .nil) (.node 2 .nil
-(.node 51 .nil (.node 2 .nil (.node 34 (.node 7 .nil (.node 19 (.node 42 .nil .nil) (.node 2
-.nil (.node 3 (.node 15 .nil .nil) .nil)))) .nil))))) (.node 15 (.node 21 .nil (.node 3 .nil
-.nil)) .nil))))) (.node 63 (.node 31 (.node 13 (.node 7 .nil .nil) (.node 13 .nil .nil)) (.node
-47 (.node 13 .nil (.node 13 (.node 26 (.node 34 .nil (.node 2 .nil .nil)) (.node 2 (.node 19
-.nil (.node 3 .nil .nil)) .nil)) .nil)) (.node 54 .nil (.node 31 (.node 13 .nil (.node 13 (.node
-64 .nil .nil) .nil)) (.node 51 (.node 50 (.node 2 .nil .nil) (.node 2 .nil (.node 2 .nil (.node
-34 (.node 19 (.node 38 .nil .nil) (.node 2 .nil (.node 38 .nil (.node 2 .nil (.node 64 .nil
-.nil))))) (.node 50 .nil (.node 2 (.node 35 .nil (.node 7 .nil (.node 10 (.node 19 .nil .nil)
-(.node 3 .nil .nil)))) (.node 34 (.node 13 (.node 10 .nil (.node 10 .nil .nil)) (.node 2 .nil
-(.node 21 (.node 3 (.node 15 (.node 0 .nil .nil) .nil) .nil) .nil))) .nil))))))) (.node 15
-(.node 10 (.node 2 .nil (.node 21 .nil .nil)) (.node 10 .nil .nil)) (.node 50 (.node 2 (.node 51
-.nil .nil) (.node 2 .nil (.node 51 .nil (.node 2 (.node 7 .nil .nil) .nil)))) .nil))))))) (.node
-2 (.node 18 .nil (.node 3 .nil (.node 18 (.node 50 .nil .nil) (.node 50 (.node 19 .nil (.node 14
-.nil .nil)) (.node 3 .nil .nil))))) (.node 63 (.node 59 .nil (.node 47 (.node 14 (.node 2 .nil
-.nil) .nil) (.node 59 .nil (.node 47 (.node 14 (.node 7 .nil .nil) .nil) (.node 14 (.node 31
-.nil .nil) (.node 15 (.node 2 .nil .nil) (.node 51 (.node 59 .nil (.node 59 .nil .nil))
-.nil))))))) (.node 29 (.node 15 (.node 31 .nil (.node 47 .nil (.node 47 .nil (.node 31 .nil
-(.node 63 (.node 50 .nil .nil) (.node 21 .nil .nil)))))) .nil) (.node 2 (.node 7 .nil (.node 50
-.nil .nil)) (.node 50 (.node 35 .nil (.node 63 .nil .nil)) .nil))))))) (.node 32 (.node 63
-(.node 21 (.node 10 .nil (.node 13 .nil .nil)) (.node 13 (.node 15 (.node 7 .nil (.node 21 .nil
-.nil)) .nil) (.node 54 .nil (.node 54 (.node 51 .nil (.node 13 (.node 21 .nil (.node 2 .nil
-(.node 34 (.node 2 .nil .nil) .nil))) .nil)) (.node 59 (.node 50 .nil (.node 54 .nil .nil))
-(.node 21 (.node 13 .nil (.node 13 .nil (.node 13 .nil .nil))) (.node 69 (.node 3 .nil (.node 3
-.nil (.node 14 .nil .nil))) (.node 50 (.node 2 (.node 19 .nil .nil) (.node 2 .nil (.node 34
-(.node 2 .nil (.node 3 .nil .nil)) .nil))) (.node 30 (.node 29 (.node 7 .nil .nil) (.node 13
-.nil .nil)) .nil))))))))) (.node 63 (.node 59 (.node 35 .nil .nil) (.node 3 (.node 15 (.node 14
-.nil .nil) (.node 7 .nil (.node 14 .nil .nil))) (.node 59 (.node 35 .nil .nil) (.node 3 (.node
-15 (.node 14 .nil .nil) (.node 15 .nil (.node 50 .nil .nil))) (.node 3 (.node 7 .nil (.node 50
-.nil .nil)) (.node 50 (.node 3 .nil (.node 3 (.node 37 .nil (.node 37 .nil (.node 14 .nil
-.nil))) .nil)) (.node 15 (.node 3 .nil (.node 29 .nil .nil)) (.node 50 .nil .nil)))))))) (.node
-13 (.node 29 (.node 10 .nil (.node 10 .nil (.node 63 .nil .nil))) (.node 29 (.node 10 .nil
-(.node 10 .nil .nil)) (.node 14 (.node 15 .nil (.node 63 (.node 21 .nil (.node 21 .nil .nil))
-(.node 10 .nil .nil))) (.node 21 .nil (.node 29 (.node 2 .nil .nil) (.node 29 .nil (.node 30
-(.node 15 .nil (.node 2 (.node 11 .nil (.node 3 .nil .nil)) .nil)) (.node 14 (.node 47 .nil
-.nil) .nil)))))))) (.node 2 (.node 50 .nil .nil) (.node 50 (.node 63 (.node 2 (.node 11 .nil
-.nil) (.node 13 (.node 2 .nil .nil) .nil)) .nil) .nil))))) .nil)) (.node 28 (.node 32 (.node 63
-(.node 59 (.node 35 .nil .nil) (.node 21 (.node 14 .nil (.node 25 .nil .nil)) (.node 46 .nil
-(.node 42 (.node 14 .nil .nil) (.node 50 (.node 34 (.node 2 .nil .nil) (.node 2 (.node 19 .nil
-.nil) (.node 34 (.node 19 .nil (.node 2 .nil (.node 3 .nil .nil))) .nil))) (.node 30 (.node 10
-(.node 2 .nil .nil) .nil) (.node 54 (.node 2 (.node 14 (.node 11 .nil .nil) .nil) (.node 51 .nil
-(.node 3 (.node 7 .nil (.node 15 .nil (.node 2 .nil (.node 15 .nil .nil)))) .nil))) (.node 59
-(.node 35 .nil (.node 51 .nil (.node 54 .nil .nil))) (.node 14 (.node 21 .nil (.node 3 (.node 10
-.nil .nil) (.node 25 .nil (.node 47 (.node 10 .nil .nil) (.node 21 .nil .nil))))) (.node 54
-(.node 2 (.node 15 .nil .nil) (.node 43 .nil (.node 35 .nil (.node 51 .nil (.node 50 .nil
-.nil))))) .nil)))))))))) (.node 63 (.node 59 (.node 54 .nil (.node 21 .nil .nil)) (.node 47
-(.node 31 .nil (.node 14 (.node 2 .nil .nil) (.node 14 (.node 2 .nil (.node 25 .nil .nil))
-(.node 21 .nil .nil)))) (.node 59 (.node 54 .nil .nil) (.node 46 .nil (.node 46 (.node 31 .nil
-(.node 10 .nil .nil)) (.node 50 (.node 34 .nil (.node 19 .nil (.node 46 (.node 14 .nil (.node 25
-.nil (.node 15 .nil .nil))) (.node 51 .nil (.node 35 (.node 43 .nil (.node 14 .nil (.node 2 .nil
-.nil))) (.node 34 (.node 2 .nil (.node 3 (.node 14 .nil .nil) .nil)) .nil)))))) (.node 30 .nil
-(.node 51 (.node 50 (.node 2 .nil (.node 2 .nil .nil)) (.node 3 (.node 14 .nil .nil) (.node 54
-.nil (.node 50 (.node 2 (.node 11 .nil .nil) (.node 18 .nil .nil)) (.node 54 .nil (.node 54 .nil
-(.node 50 .nil (.node 50 .nil (.node 14 (.node 2 .nil (.node 3 .nil (.node 25 .nil .nil)))
-(.node 14 (.node 2 .nil (.node 3 (.node 19 .nil .nil) (.node 25 .nil .nil))) (.node 14 (.node 2
-.nil (.node 3 .nil (.node 25 .nil .nil))) .nil))))))))))) (.node 50 (.node 3 (.node 34 .nil
-.nil) (.node 2 (.node 19 .nil .nil) .nil)) (.node 59 (.node 51 (.node 19 .nil (.node 18 .nil
-.nil)) (.node 64 (.node 10 .nil .nil) (.node 54 (.node 25 .nil .nil) (.node 50 (.node 2 .nil
-.nil) .nil)))) .nil)))))))))) (.node 63 (.node 59 (.node 54 (.node 21 .nil .nil) (.node 21 .nil
-(.node 2 (.node 7 .nil (.node 21 .nil .nil)) .nil))) (.node 47 (.node 31 .nil (.node 55 (.node
-35 .nil .nil) (.node 14 (.node 21 .nil (.node 2 .nil .nil)) (.node 10 .nil (.node 14 (.node 10
-.nil (.node 2 .nil .nil)) (.node 21 .nil (.node 10 .nil (.node 10 .nil .nil)))))))) (.node 59
-(.node 35 (.node 21 .nil .nil) (.node 18 .nil (.node 50 .nil .nil))) (.node 21 (.node 2 .nil
-(.node 2 .nil (.node 14 .nil (.node 55 .nil (.node 2 .nil .nil))))) (.node 59 (.node 54 .nil
-.nil) (.node 46 (.node 14 .nil (.node 14 (.node 15 .nil .nil) (.node 2 .nil (.node 50 .nil
-(.node 14 .nil .nil))))) (.node 14 .nil (.node 51 (.node 21 (.node 14 .nil (.node 2 .nil (.node
-19 .nil .nil))) (.node 50 (.node 21 .nil (.node 21 .nil (.node 2 (.node 11 .nil .nil) (.node 34
-.nil .nil)))) (.node 3 (.node 21 .nil .nil) (.node 50 (.node 21 .nil (.node 21 .nil (.node 69
-.nil .nil))) (.node 54 .nil (.node 54 .nil (.node 50 .nil (.node 50 .nil (.node 2 (.node 14 .nil
-(.node 15 .nil (.node 14 .nil .nil))) (.node 3 (.node 7 .nil (.node 15 .nil (.node 2 .nil (.node
-69 (.node 14 .nil .nil) .nil)))) (.node 2 (.node 14 .nil (.node 15 .nil (.node 3 .nil .nil)))
-.nil))))))))))) (.node 50 (.node 3 (.node 21 .nil .nil) .nil) (.node 59 (.node 21 (.node 2 .nil
-.nil) (.node 21 (.node 2 .nil (.node 7 .nil (.node 2 .nil .nil))) (.node 54 (.node 42 .nil
-(.node 21 .nil .nil)) (.node 21 .nil (.node 54 (.node 2 .nil .nil) (.node 14 (.node 10 .nil
-(.node 2 .nil .nil)) .nil)))))) (.node 14 (.node 21 .nil (.node 21 .nil (.node 31 (.node 2 .nil
-.nil) (.node 11 .nil .nil)))) (.node 14 (.node 21 .nil (.node 21 .nil (.node 31 (.node 10 .nil
-.nil) (.node 11 .nil (.node 15 .nil .nil))))) .nil)))))))))))) (.node 2 (.node 15 (.node 10 .nil
-(.node 50 (.node 19 .nil .nil) (.node 14 .nil .nil))) (.node 50 .nil .nil)) (.node 50 (.node 3
-(.node 14 (.node 11 .nil (.node 37 .nil (.node 21 .nil .nil))) .nil) (.node 63 .nil .nil))
-.nil))))) .nil) (.node 32 (.node 60 (.node 63 (.node 59 (.node 50 .nil (.node 35 .nil .nil))
-(.node 31 (.node 10 (.node 3 .nil .nil) (.node 10 .nil (.node 10 .nil (.node 10 .nil (.node 25
-(.node 74 .nil .nil) (.node 25 (.node 74 .nil .nil) .nil)))))) (.node 21 (.node 2 .nil (.node 47
-.nil .nil)) (.node 15 .nil (.node 29 (.node 10 .nil (.node 15 .nil .nil)) (.node 45 (.node 15
-.nil (.node 31 (.node 10 .nil .nil) .nil)) (.node 45 (.node 42 .nil (.node 15 (.node 2 .nil
-.nil) .nil)) (.node 45 (.node 10 (.node 21 .nil .nil) .nil) (.node 45 (.node 10 .nil .nil)
-.nil))))))))) (.node 28 (.node 61 (.node 15 (.node 3 .nil .nil) (.node 47 (.node 26 .nil .nil)
-(.node 59 (.node 34 .nil (.node 54 .nil (.node 50 .nil .nil))) (.node 47 (.node 2 (.node 10 .nil
-.nil) .nil) .nil)))) .nil) (.node 45 .nil (.node 61 (.node 45 .nil (.node 45 (.node 15 .nil
-.nil) (.node 62 (.node 54 (.node 21 .nil .nil) (.node 15 (.node 2 (.node 3 .nil .nil) (.node 2
-.nil .nil)) .nil)) (.node 62 .nil (.node 45 .nil .nil))))) .nil)))) (.node 60 (.node 28 .nil
-(.node 28 .nil (.node 28 (.node 41 (.node 3 .nil .nil) (.node 41 .nil .nil)) (.node 44 (.node 3
-(.node 19 .nil (.node 7 (.node 15 .nil .nil) (.node 7 (.node 15 .nil .nil) (.node 19 .nil (.node
-7 .nil .nil))))) .nil) (.node 44 (.node 28 (.node 3 .nil .nil) (.node 28 .nil (.node 45 .nil
-(.node 45 .nil (.node 29 .nil .nil))))) (.node 3 (.node 19 (.node 15 (.node 55 .nil .nil) .nil)
-(.node 7 (.node 35 .nil .nil) (.node 7 (.node 15 .nil .nil) (.node 19 (.node 55 .nil .nil)
-(.node 7 .nil (.node 19 (.node 50 .nil (.node 50 .nil (.node 37 .nil .nil))) (.node 10 .nil
-.nil))))))) (.node 28 (.node 3 (.node 7 .nil (.node 10 .nil .nil)) (.node 61 (.node 63 (.node 3
-.nil (.node 3 .nil .nil)) (.node 3 (.node 19 .nil (.node 7 .nil (.node 7 .nil .nil))) .nil))
-.nil)) .nil))))))) (.node 60 (.node 28 .nil (.node 28 .nil (.node 44 (.node 50 (.node 54 .nil
-(.node 62 .nil (.node 51 .nil .nil))) .nil) (.node 41 (.node 15 (.node 31 .nil (.node 47 .nil
-(.node 31 (.node 46 .nil .nil) (.node 2 (.node 7 .nil .nil) (.node 2 (.node 22 (.node 19 .nil
-.nil) .nil) .nil))))) (.node 61 .nil (.node 61 .nil (.node 2 (.node 10 .nil (.node 10 .nil
-(.node 7 .nil .nil))) .nil)))) (.node 61 (.node 46 .nil .nil) .nil))))) (.node 60 (.node 28 .nil
-(.node 28 .nil (.node 29 (.node 21 .nil (.node 31 (.node 45 .nil .nil) (.node 10 (.node 46 .nil
-(.node 15 .nil .nil)) (.node 45 (.node 15 .nil (.node 63 .nil .nil)) (.node 63 (.node 15 (.node
-59 (.node 2 .nil .nil) .nil) (.node 47 .nil (.node 59 (.node 50 .nil .nil) (.node 51 (.node 34
-.nil .nil) .nil)))) (.node 63 (.node 15 (.node 2 (.node 7 .nil (.node 55 .nil (.node 3 .nil
-.nil))) .nil) (.node 51 (.node 34 .nil .nil) .nil)) (.node 10 (.node 15 .nil (.node 15 .nil
-(.node 15 .nil (.node 63 (.node 2 (.node 7 .nil (.node 55 .nil (.node 3 .nil .nil))) (.node 2
-(.node 3 .nil .nil) .nil)) (.node 31 (.node 63 .nil .nil) .nil))))) .nil))))))) (.node 61 (.node
-45 .nil (.node 45 (.node 15 .nil .nil) (.node 62 .nil (.node 45 .nil .nil)))) .nil)))) (.node 2
-(.node 18 (.node 35 .nil .nil) (.node 3 .nil (.node 18 .nil (.node 50 (.node 19 .nil .nil)
-(.node 3 .nil .nil))))) (.node 60 (.node 28 .nil (.node 28 .nil (.node 51 (.node 55 (.node 3
-(.node 15 .nil (.node 15 .nil (.node 2 .nil .nil))) .nil) (.node 35 (.node 2 (.node 10 .nil
-.nil) (.node 2 (.node 15 (.node 10 .nil .nil) .nil) .nil)) (.node 55 (.node 15 (.node 2 .nil
-.nil) .nil) (.node 35 (.node 2 .nil (.node 2 .nil .nil)) (.node 2 .nil (.node 2 (.node 15 .nil
-.nil) (.node 35 (.node 3 .nil (.node 15 .nil (.node 2 .nil .nil))) (.node 63 (.node 15 (.node 31
-.nil (.node 2 .nil (.node 2 .nil .nil))) .nil) .nil)))))))) (.node 28 (.node 41 (.node 51 (.node
-61 .nil .nil) .nil) (.node 41 .nil .nil)) (.node 61 (.node 15 (.node 51 .nil (.node 51 .nil
-(.node 45 .nil (.node 3 (.node 51 .nil (.node 18 .nil .nil)) .nil)))) (.node 51 (.node 19 (.node
-2 .nil (.node 2 .nil .nil)) (.node 15 (.node 2 .nil .nil) .nil)) (.node 51 (.node 38 .nil (.node
-38 (.node 59 .nil .nil) (.node 3 (.node 15 .nil .nil) (.node 62 (.node 63 .nil (.node 15 (.node
-3 .nil .nil) (.node 46 .nil .nil))) (.node 63 .nil (.node 2 .nil .nil)))))) (.node 62 (.node 51
-(.node 15 .nil .nil) (.node 41 (.node 2 .nil .nil) .nil)) (.node 62 .nil (.node 2 (.node 21 .nil
-(.node 10 (.node 21 .nil .nil) .nil)) (.node 45 .nil .nil))))))) (.node 28 (.node 61 (.node 46
-.nil (.node 51 (.node 15 .nil .nil) .nil)) (.node 61 (.node 46 (.node 15 .nil (.node 10 .nil
-.nil)) (.node 51 (.node 18 .nil .nil) .nil)) .nil)) .nil)))))) (.node 2 (.node 15 (.node 23 .nil
-(.node 60 .nil (.node 10 .nil .nil))) (.node 7 (.node 10 (.node 60 .nil .nil) .nil) .nil))
-(.node 50 (.node 2 (.node 3 (.node 10 .nil .nil) (.node 15 (.node 55 .nil (.node 55 .nil (.node
-22 (.node 60 .nil .nil) .nil))) (.node 60 (.node 28 .nil (.node 28 .nil (.node 21 (.node 10 .nil
-(.node 10 .nil (.node 10 .nil .nil))) (.node 44 .nil (.node 37 .nil .nil))))) .nil))) (.node 35
-(.node 15 (.node 2 .nil .nil) .nil) .nil)) .nil)))))))) (.node 60 (.node 61 (.node 13 (.node 32
-(.node 10 (.node 7 .nil (.node 21 .nil .nil)) (.node 10 (.node 2 .nil (.node 2 .nil (.node 2
-.nil .nil))) .nil)) (.node 15 (.node 7 (.node 19 .nil .nil) (.node 59 (.node 2 .nil .nil) .nil))
-.nil)) (.node 13 (.node 31 (.node 32 .nil .nil) (.node 32 (.node 54 (.node 2 .nil .nil) (.node
-21 .nil (.node 2 (.node 41 .nil .nil) .nil))) .nil)) (.node 13 (.node 32 (.node 31 (.node 10
-.nil .nil) (.node 31 .nil .nil)) (.node 32 (.node 50 (.node 2 .nil .nil) (.node 50 (.node 3 .nil
-.nil) .nil)) .nil)) .nil))) (.node 44 .nil (.node 44 (.node 32 (.node 13 (.node 21 .nil .nil)
-.nil) (.node 32 (.node 13 (.node 50 (.node 3 .nil (.node 38 .nil .nil)) .nil) .nil) .nil))
-.nil))) (.node 28 (.node 60 .nil (.node 32 (.node 45 (.node 63 (.node 31 .nil (.node 31 (.node
-10 .nil (.node 10 .nil (.node 10 .nil .nil))) (.node 10 (.node 3 .nil (.node 2 .nil .nil))
-.nil))) (.node 21 .nil (.node 63 .nil (.node 63 .nil (.node 63 (.node 15 .nil (.node 15 .nil
-(.node 15 .nil .nil))) (.node 14 (.node 30 .nil (.node 11 .nil (.node 21 .nil (.node 3 .nil
-.nil)))) (.node 63 .nil (.node 54 (.node 2 .nil (.node 35 (.node 2 .nil .nil) (.node 55 .nil
-(.node 2 (.node 15 .nil (.node 51 .nil .nil)) (.node 51 .nil .nil))))) (.node 63 (.node 14 .nil
-(.node 14 .nil .nil)) .nil))))))))) (.node 45 (.node 15 (.node 10 .nil (.node 63 (.node 2 (.node
-21 .nil .nil) (.node 43 .nil (.node 70 (.node 26 .nil (.node 21 .nil .nil)) (.node 2 (.node 23
-.nil .nil) .nil)))) .nil)) (.node 14 (.node 31 .nil (.node 31 .nil (.node 10 (.node 2 .nil
-(.node 21 .nil (.node 2 (.node 21 .nil .nil) .nil))) (.node 15 .nil .nil)))) (.node 21 .nil
-(.node 63 (.node 15 (.node 3 .nil .nil) .nil) (.node 63 .nil (.node 15 (.node 31 .nil (.node 47
-.nil (.node 21 .nil .nil))) (.node 63 (.node 31 .nil .nil) (.node 14 (.node 21 .nil (.node 21
-.nil (.node 15 .nil (.node 31 (.node 7 .nil .nil) (.node 31 (.node 2 .nil .nil) (.node 10 (.node
-15 .nil (.node 15 .nil (.node 31 .nil .nil))) .nil)))))) .nil)))))))) (.node 21 (.node 2 (.node
-14 (.node 18 .nil .nil) (.node 3 .nil (.node 18 .nil .nil))) .nil) (.node 2 (.node 21 (.node 3
-(.node 35 .nil (.node 14 .nil .nil)) .nil) (.node 21 (.node 51 .nil (.node 3 .nil (.node 51
-(.node 3 .nil (.node 3 .nil .nil)) .nil))) (.node 15 (.node 63 (.node 31 .nil .nil) (.node 10
-(.node 21 .nil .nil) (.node 10 .nil (.node 30 (.node 31 .nil .nil) (.node 45 .nil .nil)))))
-(.node 3 (.node 19 .nil (.node 7 .nil .nil)) (.node 51 (.node 37 (.node 11 .nil .nil) .nil)
-(.node 21 (.node 51 .nil (.node 51 .nil (.node 51 .nil (.node 14 (.node 10 .nil .nil) .nil))))
-(.node 3 .nil (.node 35 (.node 21 (.node 10 .nil (.node 10 .nil (.node 10 .nil .nil))) .nil)
-.nil)))))))) (.node 2 (.node 50 (.node 15 (.node 10 .nil (.node 10 .nil .nil)) (.node 19 .nil
-(.node 19 (.node 10 .nil .nil) .nil))) (.node 7 .nil (.node 50 .nil .nil))) (.node 50 (.node 3
-(.node 15 (.node 21 .nil (.node 10 .nil (.node 55 .nil .nil))) (.node 2 .nil .nil)) (.node 35
-.nil (.node 63 (.node 14 (.node 15 (.node 19 .nil .nil) .nil) (.node 14 .nil .nil)) .nil)))
-.nil)))))) (.node 60 .nil (.node 60 (.node 32 (.node 21 .nil (.node 50 (.node 3 .nil (.node 63
-.nil .nil)) .nil)) .nil) (.node 60 .nil .nil))))) (.node 60 (.node 13 (.node 31 (.node 63 .nil
-(.node 59 .nil (.node 63 .nil .nil))) (.node 44 (.node 32 (.node 21 .nil .nil) (.node 32 (.node
-2 (.node 38 .nil .nil) (.node 2 (.node 18 .nil .nil) .nil)) .nil)) (.node 44 (.node 32 (.node 21
-.nil (.node 2 (.node 7 .nil .nil) .nil)) (.node 32 (.node 63 .nil .nil) (.node 32 (.node 26 .nil
-(.node 63 (.node 59 .nil .nil) .nil)) .nil))) .nil))) (.node 61 (.node 13 (.node 32 (.node 10
-(.node 21 .nil .nil) (.node 10 .nil (.node 2 (.node 7 .nil .nil) .nil))) (.node 15 (.node 7
-(.node 2 .nil .nil) (.node 32 (.node 21 .nil .nil) .nil)) .nil)) (.node 13 (.node 31 (.node 7
-(.node 2 .nil .nil) .nil) (.node 32 (.node 47 (.node 15 .nil .nil) (.node 41 (.node 15 .nil
-.nil) (.node 41 .nil .nil))) (.node 32 (.node 47 (.node 2 .nil .nil) (.node 21 .nil (.node 47
-(.node 51 .nil .nil) .nil))) .nil))) (.node 13 (.node 31 (.node 3 .nil .nil) (.node 32 (.node 21
-(.node 2 .nil .nil) (.node 3 (.node 26 (.node 35 .nil .nil) (.node 10 .nil .nil)) (.node 41 .nil
-.nil))) .nil)) (.node 13 (.node 47 (.node 10 (.node 21 .nil .nil) .nil) (.node 32 (.node 42
-(.node 21 .nil (.node 21 .nil .nil)) (.node 21 .nil (.node 51 (.node 2 .nil (.node 2 (.node 10
-.nil .nil) .nil)) .nil))) (.node 31 .nil (.node 32 (.node 21 (.node 11 .nil (.node 15 .nil
-.nil)) (.node 15 (.node 3 .nil .nil) .nil)) .nil)))) .nil)))) (.node 61 (.node 13 (.node 10
-(.node 30 .nil (.node 32 .nil (.node 30 .nil .nil))) (.node 32 (.node 21 .nil (.node 2 (.node 18
-.nil .nil) .nil)) (.node 32 (.node 54 (.node 34 .nil (.node 51 (.node 2 .nil .nil) (.node 69
-(.node 19 .nil .nil) (.node 51 .nil (.node 21 .nil (.node 50 (.node 2 .nil .nil) .nil))))))
-(.node 21 .nil (.node 41 (.node 51 .nil (.node 43 .nil (.node 7 .nil .nil))) (.node 2 (.node 7
-.nil (.node 7 .nil .nil)) (.node 41 .nil .nil))))) .nil))) (.node 13 (.node 10 (.node 32 .nil
-(.node 31 .nil (.node 30 (.node 2 .nil .nil) .nil))) (.node 32 (.node 21 .nil (.node 2 (.node 18
-.nil .nil) .nil)) (.node 47 (.node 26 .nil (.node 30 .nil .nil)) (.node 32 (.node 31 (.node 11
-.nil .nil) (.node 21 .nil (.node 41 (.node 51 .nil (.node 2 (.node 19 .nil .nil) (.node 18 .nil
-.nil))) (.node 50 (.node 2 .nil .nil) (.node 41 .nil .nil))))) .nil)))) (.node 13 (.node 31
-(.node 10 .nil (.node 3 (.node 10 .nil (.node 10 .nil .nil)) (.node 30 .nil .nil))) (.node 10
-(.node 2 (.node 50 .nil .nil) (.node 31 .nil .nil)) (.node 30 (.node 21 .nil (.node 21 .nil
-.nil)) (.node 31 (.node 7 .nil (.node 26 .nil (.node 59 .nil (.node 54 .nil .nil)))) .nil))))
-(.node 13 (.node 47 (.node 10 .nil .nil) (.node 32 (.node 30 (.node 10 .nil (.node 21 .nil
-.nil)) (.node 21 .nil (.node 41 (.node 51 .nil (.node 2 .nil .nil)) .nil))) (.node 47 .nil
-(.node 47 (.node 7 (.node 19 .nil .nil) (.node 11 .nil .nil)) .nil)))) .nil)))) (.node 44 .nil
-(.node 44 (.node 32 (.node 13 (.node 21 .nil (.node 30 .nil (.node 3 (.node 11 .nil (.node 7
-.nil (.node 7 .nil (.node 7 (.node 26 .nil .nil) .nil)))) .nil))) (.node 21 .nil .nil)) (.node
-32 (.node 13 (.node 50 (.node 38 .nil .nil) (.node 30 (.node 3 (.node 11 .nil .nil) .nil) (.node
-3 (.node 11 .nil (.node 7 .nil (.node 7 .nil (.node 11 .nil (.node 11 .nil (.node 22 .nil
-.nil)))))) .nil))) (.node 2 (.node 38 .nil .nil) (.node 50 (.node 2 .nil .nil) .nil))) .nil))
-(.node 32 (.node 61 (.node 13 (.node 10 .nil (.node 63 (.node 3 .nil .nil) .nil)) (.node 13
-(.node 10 .nil (.node 15 (.node 3 .nil .nil) .nil)) (.node 13 (.node 21 (.node 3 .nil .nil)
-.nil) (.node 13 (.node 15 (.node 3 .nil .nil) (.node 10 (.node 15 (.node 21 .nil .nil) (.node 3
-.nil .nil)) (.node 31 (.node 3 .nil .nil) .nil))) (.node 13 (.node 10 .nil .nil) .nil)))))
-(.node 13 (.node 61 (.node 21 .nil .nil) (.node 61 .nil (.node 2 (.node 7 .nil .nil) (.node 61
-(.node 46 .nil .nil) .nil)))) (.node 21 .nil (.node 2 (.node 21 .nil (.node 21 .nil (.node 13
-(.node 10 .nil (.node 63 .nil (.node 15 .nil (.node 61 (.node 38 .nil (.node 69 .nil .nil))
-.nil)))) (.node 21 .nil (.node 51 (.node 7 (.node 18 .nil .nil) .nil) .nil))))) .nil))))
-.nil)))))) .nil)))))) (.node 2 (.node 52 (.node 50 (.node 55 (.node 60 (.node 61 (.node 15 .nil
-.nil) (.node 62 .nil (.node 8 (.node 28 .nil (.node 28 .nil .nil)) (.node 22 (.node 31 .nil
-.nil) (.node 22 (.node 24 .nil (.node 10 (.node 31 .nil .nil) (.node 15 .nil (.node 43 (.node 8
-.nil .nil) (.node 10 .nil .nil))))) (.node 61 (.node 15 (.node 22 .nil .nil) (.node 15 .nil
-(.node 10 (.node 8 .nil .nil) .nil))) (.node 8 (.node 10 (.node 12 .nil (.node 31 .nil .nil))
-(.node 24 .nil (.node 15 (.node 28 .nil .nil) (.node 13 .nil .nil)))) (.node 44 (.node 12 .nil
-(.node 8 .nil .nil)) .nil)))))))) (.node 15 (.node 10 (.node 8 .nil (.node 23 .nil .nil)) (.node
-39 (.node 10 .nil .nil) (.node 22 .nil (.node 60 (.node 8 .nil (.node 8 (.node 61 .nil .nil)
-(.node 72 (.node 23 .nil (.node 8 .nil .nil)) (.node 8 (.node 23 .nil .nil) (.node 39 .nil
-.nil))))) .nil)))) (.node 60 (.node 15 (.node 22 .nil (.node 14 (.node 22 .nil .nil) (.node 22
-.nil .nil))) (.node 24 (.node 13 (.node 10 .nil (.node 45 (.node 22 .nil .nil) .nil)) .nil)
-(.node 67 (.node 10 .nil (.node 12 (.node 10 .nil .nil) (.node 8 (.node 10 .nil .nil) (.node 10
-.nil (.node 12 .nil .nil))))) .nil))) (.node 39 (.node 10 (.node 15 .nil .nil) (.node 15 (.node
-10 .nil (.node 8 (.node 46 .nil (.node 12 .nil .nil)) .nil)) .nil)) (.node 59 .nil (.node 15
-(.node 8 (.node 10 .nil (.node 12 .nil .nil)) (.node 43 (.node 10 .nil (.node 10 .nil (.node 10
-(.node 45 .nil (.node 8 .nil .nil)) .nil))) (.node 43 .nil (.node 10 (.node 44 .nil (.node 31
-.nil .nil)) (.node 63 (.node 60 (.node 40 .nil .nil) (.node 61 .nil .nil)) (.node 43 (.node 30
-(.node 40 .nil (.node 40 .nil .nil)) .nil) (.node 43 .nil (.node 31 (.node 43 (.node 8 .nil
-.nil) (.node 63 .nil (.node 8 (.node 12 .nil .nil) (.node 43 .nil .nil)))) (.node 43 (.node 12
-.nil (.node 8 (.node 12 (.node 44 .nil .nil) .nil) .nil)) (.node 43 (.node 46 .nil (.node 8
-(.node 12 .nil .nil) .nil)) .nil)))))))))) (.node 10 (.node 15 .nil (.node 31 (.node 43 .nil
-(.node 43 .nil .nil)) (.node 43 (.node 15 .nil .nil) (.node 13 (.node 8 .nil .nil) .nil))))
-(.node 39 .nil (.node 62 (.node 15 (.node 31 .nil (.node 31 .nil (.node 22 .nil (.node 22 .nil
-.nil)))) (.node 60 .nil (.node 39 .nil .nil))) .nil))))))))) (.node 19 .nil (.node 35 .nil
-(.node 19 (.node 54 (.node 10 (.node 12 .nil (.node 31 .nil .nil)) .nil) .nil) (.node 19 .nil
-(.node 19 (.node 10 (.node 13 (.node 60 .nil .nil) (.node 55 (.node 43 (.node 8 .nil .nil)
-(.node 8 .nil .nil)) (.node 13 (.node 29 .nil .nil) (.node 12 (.node 15 (.node 74 .nil .nil)
-.nil) (.node 31 (.node 29 (.node 8 .nil (.node 8 .nil .nil)) (.node 29 (.node 8 .nil .nil)
-(.node 8 .nil .nil))) .nil))))) .nil) (.node 51 .nil .nil))))))) (.node 8 (.node 28 .nil (.node
-60 (.node 28 (.node 10 .nil .nil) (.node 10 .nil .nil)) (.node 60 (.node 13 (.node 10 (.node 21
-.nil .nil) (.node 15 (.node 19 .nil .nil) .nil)) (.node 45 (.node 21 .nil .nil) .nil)) (.node 28
-.nil (.node 60 (.node 13 (.node 15 .nil .nil) (.node 62 (.node 13 .nil .nil) (.node 13 (.node 10
-(.node 19 .nil .nil) (.node 15 .nil (.node 10 .nil (.node 21 (.node 19 .nil (.node 19 .nil
-(.node 19 .nil .nil))) .nil)))) (.node 10 (.node 13 .nil (.node 26 (.node 21 .nil (.node 19 .nil
-.nil)) .nil)) .nil)))) .nil))))) (.node 19 (.node 35 (.node 59 (.node 31 (.node 10 (.node 8 .nil
-.nil) .nil) (.node 47 (.node 10 (.node 8 .nil (.node 8 .nil .nil)) (.node 13 (.node 25 .nil
-(.node 12 .nil .nil)) (.node 15 .nil (.node 41 (.node 8 .nil .nil) .nil)))) (.node 31 (.node 10
-.nil .nil) .nil))) .nil) (.node 23 .nil (.node 50 .nil (.node 23 (.node 55 .nil (.node 15 (.node
-31 (.node 10 .nil .nil) (.node 47 (.node 14 .nil .nil) (.node 31 .nil (.node 38 .nil (.node 38
-.nil (.node 31 (.node 43 .nil (.node 43 .nil (.node 38 .nil (.node 38 .nil .nil)))) (.node 8
-(.node 43 (.node 47 .nil .nil) (.node 13 .nil (.node 25 (.node 28 .nil (.node 44 .nil .nil))
-(.node 12 .nil (.node 12 (.node 38 .nil .nil) .nil))))) (.node 14 (.node 25 .nil (.node 12 .nil
-(.node 25 (.node 28 .nil (.node 28 .nil .nil)) .nil))) .nil)))))))) (.node 38 .nil (.node 59
-(.node 60 (.node 40 (.node 25 .nil .nil) (.node 8 (.node 12 .nil .nil) .nil)) (.node 62 (.node
-15 (.node 13 .nil (.node 13 .nil .nil)) .nil) (.node 15 (.node 31 .nil .nil) (.node 15 (.node 31
-.nil (.node 60 (.node 8 .nil (.node 10 .nil .nil)) .nil)) .nil)))) (.node 10 (.node 15 .nil
-(.node 15 .nil (.node 8 (.node 43 (.node 25 .nil .nil) (.node 12 .nil .nil)) .nil))) (.node 38
-.nil .nil)))))) (.node 35 .nil (.node 50 .nil .nil)))))) (.node 8 (.node 44 .nil (.node 15
-(.node 50 (.node 10 .nil (.node 55 .nil (.node 19 .nil (.node 19 (.node 10 .nil .nil) .nil))))
-(.node 44 .nil (.node 10 .nil (.node 10 .nil .nil)))) (.node 60 (.node 44 (.node 10 (.node 63
-(.node 19 .nil .nil) .nil) .nil) (.node 44 .nil (.node 44 .nil (.node 15 (.node 74 (.node 10
-.nil .nil) (.node 10 .nil (.node 61 (.node 19 (.node 30 .nil .nil) (.node 50 (.node 21 .nil
-.nil) .nil)) (.node 14 (.node 10 .nil .nil) (.node 10 .nil .nil))))) .nil)))) .nil))) (.node 60
-(.node 40 (.node 15 (.node 25 .nil .nil) .nil) (.node 40 (.node 8 .nil (.node 15 (.node 10
-(.node 21 .nil .nil) (.node 14 (.node 21 .nil (.node 25 .nil .nil)) (.node 10 .nil (.node 25
-.nil (.node 14 .nil .nil))))) .nil)) (.node 15 (.node 63 (.node 19 .nil (.node 31 .nil .nil))
-(.node 8 (.node 25 .nil (.node 12 .nil .nil)) .nil)) (.node 24 .nil (.node 15 (.node 8 (.node 10
-.nil (.node 10 .nil .nil)) (.node 8 (.node 10 .nil (.node 28 .nil .nil)) (.node 63 (.node 19
-.nil (.node 51 .nil .nil)) (.node 63 .nil (.node 10 (.node 8 .nil .nil) (.node 12 (.node 28 .nil
-(.node 24 .nil .nil)) (.node 8 .nil (.node 8 .nil .nil)))))))) .nil))))) (.node 50 (.node 55
-(.node 59 (.node 43 .nil (.node 60 (.node 41 (.node 8 .nil .nil) (.node 46 .nil (.node 67 (.node
-47 .nil (.node 15 .nil (.node 12 .nil .nil))) .nil))) (.node 63 .nil (.node 15 (.node 31 .nil
-(.node 31 .nil .nil)) .nil)))) (.node 43 (.node 15 .nil (.node 15 .nil (.node 15 .nil .nil)))
-(.node 43 (.node 10 (.node 12 .nil (.node 8 (.node 12 .nil .nil) .nil)) .nil) (.node 39 (.node
-15 .nil (.node 15 .nil (.node 10 (.node 12 .nil (.node 31 .nil .nil)) .nil))) (.node 39 (.node
-10 (.node 8 .nil .nil) .nil) (.node 59 (.node 63 .nil (.node 8 (.node 10 .nil .nil) .nil))
-(.node 39 (.node 8 (.node 10 .nil .nil) .nil) .nil))))))) (.node 19 .nil (.node 54 .nil (.node
-19 .nil (.node 19 (.node 10 (.node 25 .nil (.node 43 (.node 55 .nil .nil) (.node 12 .nil (.node
-8 (.node 12 .nil (.node 12 .nil .nil)) .nil)))) (.node 21 .nil .nil)) (.node 51 .nil .nil))))))
-(.node 60 (.node 61 (.node 15 (.node 10 .nil (.node 12 (.node 28 .nil .nil) .nil)) (.node 8
-(.node 28 .nil (.node 12 .nil (.node 10 .nil (.node 28 .nil .nil)))) (.node 8 (.node 12 .nil
-(.node 10 .nil (.node 15 .nil .nil))) .nil))) (.node 62 (.node 44 (.node 59 .nil .nil) .nil)
-(.node 15 (.node 12 (.node 46 .nil .nil) (.node 8 .nil .nil)) (.node 63 (.node 31 (.node 8 .nil
-.nil) (.node 45 .nil (.node 19 (.node 55 .nil .nil) (.node 15 .nil (.node 35 .nil (.node 50
-(.node 43 .nil .nil) (.node 15 (.node 10 .nil (.node 8 .nil (.node 10 .nil .nil))) .nil)))))))
-(.node 15 (.node 8 .nil (.node 63 (.node 19 .nil .nil) (.node 8 (.node 44 .nil .nil) .nil)))
-(.node 8 (.node 10 .nil (.node 12 .nil (.node 28 .nil .nil))) (.node 62 (.node 15 (.node 8 .nil
-.nil) .nil) (.node 8 (.node 10 .nil .nil) (.node 8 .nil .nil))))))))) .nil))))))) (.node 7
-(.node 52 (.node 35 (.node 50 .nil (.node 54 (.node 31 (.node 60 .nil (.node 10 .nil .nil))
-.nil) (.node 55 (.node 63 (.node 10 .nil (.node 60 .nil .nil)) (.node 10 (.node 8 .nil (.node 8
-(.node 24 .nil .nil) .nil)) (.node 31 .nil .nil))) (.node 51 .nil .nil)))) (.node 8 (.node 60
-.nil (.node 60 (.node 31 (.node 21 .nil .nil) .nil) .nil)) (.node 8 (.node 10 .nil (.node 10
-.nil (.node 60 .nil (.node 60 (.node 28 .nil (.node 28 .nil (.node 25 .nil (.node 10 (.node 31
-(.node 45 .nil .nil) .nil) .nil)))) (.node 10 (.node 40 (.node 31 .nil .nil) (.node 24 .nil
-.nil)) (.node 60 .nil (.node 12 .nil (.node 50 (.node 35 .nil (.node 10 (.node 28 (.node 31 .nil
-.nil) .nil) .nil)) (.node 24 (.node 10 .nil (.node 10 .nil .nil)) .nil))))))))) (.node 8 .nil
-(.node 60 .nil (.node 35 (.node 54 .nil (.node 55 (.node 63 (.node 10 .nil (.node 10 .nil (.node
-60 .nil .nil))) (.node 43 .nil .nil)) (.node 51 .nil .nil))) (.node 10 (.node 21 (.node 8 .nil
-.nil) (.node 31 (.node 63 .nil (.node 21 .nil .nil)) (.node 8 .nil (.node 8 (.node 24 .nil .nil)
-.nil)))) .nil))))))) (.node 52 (.node 35 (.node 50 .nil (.node 54 .nil (.node 55 (.node 63
-(.node 60 (.node 40 .nil .nil) (.node 10 .nil .nil)) .nil) (.node 51 .nil .nil)))) (.node 60
-(.node 8 (.node 28 .nil (.node 13 .nil .nil)) (.node 8 .nil .nil)) (.node 50 (.node 35 .nil
-(.node 55 (.node 63 (.node 14 (.node 8 .nil .nil) (.node 10 .nil .nil)) .nil) (.node 54 .nil
-(.node 51 (.node 63 (.node 14 (.node 8 .nil .nil) (.node 10 .nil .nil)) .nil) (.node 55 (.node
-43 (.node 60 (.node 29 .nil .nil) (.node 8 (.node 13 .nil (.node 25 (.node 41 .nil .nil) (.node
-12 .nil (.node 41 .nil .nil)))) (.node 46 .nil (.node 10 (.node 8 .nil (.node 8 .nil .nil))
-(.node 10 (.node 8 .nil .nil) .nil))))) (.node 39 .nil .nil)) (.node 55 (.node 38 .nil .nil)
-(.node 35 .nil (.node 35 .nil (.node 51 .nil .nil))))))))) (.node 8 (.node 60 (.node 61 (.node
-10 (.node 21 .nil .nil) .nil) (.node 44 .nil (.node 10 .nil (.node 61 .nil .nil)))) (.node 60
-(.node 41 .nil (.node 61 (.node 10 .nil .nil) .nil)) .nil)) (.node 60 .nil (.node 35 (.node 54
-.nil (.node 55 .nil (.node 51 .nil .nil))) (.node 60 (.node 61 .nil (.node 44 .nil (.node 61
-.nil (.node 44 (.node 8 .nil .nil) (.node 8 (.node 10 .nil (.node 50 (.node 35 .nil .nil) .nil))
-(.node 8 .nil .nil)))))) .nil))))))) (.node 52 (.node 50 (.node 35 .nil (.node 54 (.node 15
-(.node 22 .nil .nil) .nil) (.node 15 (.node 55 (.node 62 .nil .nil) (.node 22 .nil (.node 55
-(.node 43 (.node 8 .nil (.node 12 .nil .nil)) .nil) (.node 43 .nil .nil)))) (.node 51 .nil
-.nil)))) (.node 8 (.node 60 .nil (.node 60 (.node 15 .nil .nil) .nil)) (.node 60 (.node 15 .nil
-.nil) (.node 35 (.node 54 .nil (.node 55 (.node 15 .nil (.node 43 (.node 15 .nil .nil) (.node 43
-.nil .nil))) (.node 51 .nil .nil))) (.node 15 (.node 12 (.node 24 .nil .nil) (.node 59 (.node 60
-.nil .nil) (.node 60 (.node 8 .nil .nil) (.node 8 .nil .nil)))) .nil))))) (.node 52 (.node 50
-(.node 35 .nil (.node 55 (.node 43 (.node 10 .nil .nil) (.node 31 (.node 43 .nil .nil) (.node 63
-(.node 60 .nil .nil) .nil))) (.node 51 .nil .nil))) (.node 60 (.node 8 .nil .nil) (.node 10
-(.node 8 (.node 13 .nil .nil) (.node 31 (.node 62 (.node 41 .nil .nil) (.node 46 (.node 8 .nil
-.nil) (.node 40 (.node 8 .nil .nil) .nil))) (.node 31 (.node 46 .nil (.node 63 .nil (.node 35
-.nil (.node 59 .nil .nil)))) (.node 8 .nil (.node 50 (.node 35 .nil .nil) .nil))))) (.node 8
-(.node 10 (.node 60 .nil .nil) .nil) (.node 60 .nil (.node 35 (.node 10 (.node 21 .nil (.node 21
-.nil .nil)) (.node 51 .nil .nil)) .nil)))))) (.node 52 (.node 22 .nil (.node 8 (.node 60 .nil
-(.node 28 .nil (.node 13 (.node 30 (.node 22 (.node 35 .nil .nil) .nil) (.node 15 .nil .nil))
-.nil))) (.node 15 (.node 13 (.node 8 .nil (.node 41 .nil (.node 8 .nil .nil))) (.node 14 (.node
-8 .nil .nil) (.node 12 (.node 25 .nil .nil) (.node 63 (.node 70 (.node 8 .nil .nil) (.node 43
-.nil (.node 60 .nil (.node 35 .nil .nil)))) (.node 50 (.node 55 .nil .nil) (.node 62 (.node 43
-.nil .nil) (.node 8 (.node 13 .nil .nil) (.node 59 (.node 60 (.node 30 .nil (.node 64 .nil
-.nil)) (.node 60 (.node 40 .nil .nil) (.node 35 .nil .nil))) .nil)))))))) (.node 8 (.node 15
-(.node 59 .nil (.node 29 .nil .nil)) (.node 60 (.node 14 (.node 41 .nil .nil) .nil) .nil))
-(.node 60 (.node 14 .nil .nil) .nil))))) (.node 50 (.node 35 (.node 54 .nil (.node 54 .nil
-.nil)) (.node 55 (.node 15 (.node 13 (.node 52 .nil .nil) (.node 13 (.node 8 .nil .nil) (.node
-54 (.node 52 .nil (.node 8 .nil .nil)) .nil))) (.node 54 (.node 52 .nil (.node 52 .nil (.node 15
-(.node 21 .nil .nil) (.node 15 (.node 13 .nil .nil) .nil)))) (.node 52 (.node 8 (.node 28 .nil
-.nil) (.node 41 .nil .nil)) (.node 52 (.node 8 (.node 12 (.node 14 .nil (.node 13 .nil .nil))
-(.node 15 (.node 12 .nil .nil) (.node 13 .nil (.node 41 (.node 14 .nil .nil) .nil)))) (.node 8
-.nil (.node 8 .nil (.node 8 (.node 21 .nil .nil) .nil)))) .nil)))) (.node 52 .nil .nil)))
-.nil)))))) (.node 51 (.node 50 (.node 23 (.node 52 (.node 8 (.node 14 .nil .nil) (.node 60 .nil
-(.node 15 (.node 21 .nil .nil) .nil))) .nil) (.node 52 (.node 60 (.node 62 .nil .nil) (.node 60
-.nil (.node 63 .nil .nil))) (.node 23 (.node 52 (.node 8 (.node 14 .nil (.node 13 .nil .nil))
-(.node 8 (.node 14 .nil .nil) (.node 63 (.node 15 .nil .nil) (.node 37 .nil .nil)))) .nil)
-(.node 52 .nil .nil)))) (.node 50 .nil (.node 52 (.node 8 (.node 28 .nil (.node 28 .nil (.node
-21 (.node 55 (.node 23 .nil (.node 60 .nil .nil)) .nil) .nil))) (.node 8 (.node 44 .nil (.node
-21 (.node 60 (.node 63 .nil (.node 14 .nil .nil)) (.node 60 (.node 14 .nil .nil) .nil)) .nil))
-(.node 60 (.node 55 (.node 63 .nil (.node 63 .nil .nil)) (.node 37 (.node 8 .nil .nil) .nil))
-(.node 40 (.node 21 .nil (.node 8 .nil (.node 8 .nil .nil))) .nil)))) (.node 50 (.node 52 (.node
-8 (.node 28 .nil (.node 28 .nil (.node 37 (.node 60 .nil (.node 62 .nil (.node 60 .nil .nil)))
-.nil))) (.node 8 (.node 37 .nil (.node 60 (.node 37 .nil (.node 44 .nil .nil)) .nil)) (.node 40
-(.node 44 .nil (.node 8 .nil (.node 8 .nil .nil))) .nil))) .nil) .nil)))) (.node 19 (.node 50
-(.node 52 (.node 60 (.node 44 .nil (.node 8 .nil .nil)) (.node 60 .nil (.node 60 (.node 40 .nil
-.nil) .nil))) (.node 22 (.node 8 (.node 36 .nil (.node 10 .nil .nil)) (.node 12 (.node 8 .nil
-(.node 36 .nil .nil)) (.node 52 (.node 8 .nil .nil) .nil))) (.node 52 (.node 8 (.node 28 .nil
-(.node 28 (.node 60 .nil .nil) (.node 28 .nil (.node 37 (.node 45 .nil (.node 67 (.node 10 .nil
-.nil) (.node 60 .nil .nil))) .nil)))) (.node 8 (.node 44 .nil (.node 60 (.node 37 (.node 10 .nil
-.nil) (.node 44 .nil (.node 44 .nil (.node 29 .nil .nil)))) (.node 60 (.node 44 .nil (.node 14
-.nil .nil)) .nil))) (.node 60 .nil .nil))) .nil))) (.node 52 (.node 55 (.node 43 (.node 11 .nil
-(.node 22 (.node 10 (.node 8 .nil .nil) (.node 10 .nil (.node 14 (.node 46 .nil (.node 8 .nil
-.nil)) .nil))) (.node 11 .nil (.node 62 .nil (.node 22 .nil (.node 22 .nil (.node 15 (.node 12
-(.node 10 .nil .nil) .nil) .nil))))))) (.node 60 (.node 8 (.node 40 .nil (.node 28 .nil (.node
-12 .nil (.node 28 .nil .nil)))) (.node 43 (.node 15 .nil (.node 15 .nil (.node 10 .nil (.node 10
-.nil .nil)))) (.node 22 (.node 12 (.node 41 .nil .nil) .nil) .nil))) (.node 63 (.node 60 .nil
-(.node 11 .nil .nil)) (.node 22 .nil .nil)))) (.node 8 (.node 60 .nil (.node 28 .nil (.node 60
-(.node 13 .nil (.node 21 .nil .nil)) .nil))) (.node 55 (.node 63 (.node 60 .nil (.node 11 .nil
-.nil)) (.node 60 (.node 61 .nil (.node 62 .nil (.node 38 .nil (.node 8 (.node 15 .nil (.node 11
-(.node 14 .nil .nil) .nil)) (.node 8 .nil (.node 61 (.node 38 .nil (.node 38 .nil .nil)) (.node
-8 (.node 10 .nil (.node 15 (.node 10 .nil .nil) .nil)) (.node 62 (.node 27 .nil .nil)
-.nil)))))))) (.node 60 (.node 38 (.node 41 .nil (.node 8 .nil (.node 40 .nil .nil))) (.node 38
-.nil (.node 38 (.node 27 .nil (.node 46 .nil (.node 43 (.node 24 .nil .nil) (.node 41 (.node 8
-.nil .nil) .nil)))) .nil))) (.node 11 (.node 38 (.node 63 .nil .nil) (.node 15 .nil (.node 63
-(.node 14 .nil (.node 38 .nil .nil)) .nil))) (.node 11 (.node 12 (.node 60 .nil (.node 10 (.node
-60 (.node 31 .nil .nil) .nil) .nil)) (.node 8 (.node 24 .nil .nil) (.node 63 (.node 44 .nil
-.nil) .nil))) .nil))))) (.node 8 (.node 60 (.node 61 (.node 15 (.node 10 .nil .nil) (.node 15
-(.node 10 .nil (.node 21 .nil (.node 11 .nil .nil))) .nil)) (.node 44 .nil (.node 11 (.node 10
-.nil (.node 21 .nil .nil)) .nil))) (.node 60 (.node 21 (.node 15 .nil .nil) (.node 37 .nil
-.nil)) .nil)) (.node 60 (.node 63 (.node 11 .nil .nil) .nil) (.node 55 (.node 63 (.node 60 .nil
-(.node 21 (.node 8 .nil .nil) (.node 11 .nil .nil))) (.node 43 (.node 21 .nil (.node 8 .nil
-(.node 10 (.node 8 .nil .nil) .nil))) (.node 60 (.node 8 (.node 12 .nil (.node 12 .nil (.node 28
-.nil .nil))) (.node 40 (.node 8 .nil (.node 12 .nil .nil)) (.node 12 (.node 8 (.node 21 .nil
-.nil) (.node 11 .nil (.node 15 (.node 11 (.node 21 .nil .nil) .nil) (.node 11 .nil (.node 11
-.nil (.node 8 .nil .nil)))))) .nil))) (.node 63 (.node 66 (.node 8 .nil .nil) (.node 60 .nil
-(.node 11 .nil .nil))) (.node 11 (.node 15 .nil (.node 8 (.node 12 .nil .nil) .nil)) .nil)))))
-.nil)))))) .nil)) (.node 50 (.node 19 (.node 51 .nil (.node 52 (.node 60 (.node 8 (.node 21 .nil
-(.node 13 .nil .nil)) (.node 8 .nil .nil)) (.node 60 .nil (.node 60 (.node 40 .nil (.node 21
-.nil (.node 8 (.node 15 .nil .nil) .nil))) .nil))) .nil)) (.node 52 (.node 55 (.node 39 (.node
-62 (.node 41 (.node 11 .nil .nil) .nil) (.node 15 (.node 46 (.node 8 .nil .nil) (.node 67 (.node
-60 .nil .nil) .nil)) (.node 27 .nil (.node 11 (.node 10 .nil .nil) .nil)))) (.node 60 (.node 8
-(.node 28 .nil (.node 28 .nil (.node 28 .nil (.node 12 .nil .nil)))) (.node 39 (.node 11 .nil
-(.node 11 .nil (.node 13 .nil .nil))) (.node 8 (.node 24 (.node 10 .nil .nil) (.node 13 (.node
-45 .nil (.node 10 .nil (.node 11 .nil .nil))) .nil)) (.node 8 (.node 12 (.node 29 .nil .nil)
-(.node 12 .nil (.node 24 .nil (.node 30 (.node 39 .nil (.node 15 (.node 10 .nil .nil) .nil))
-.nil)))) .nil)))) (.node 59 (.node 47 (.node 11 .nil .nil) (.node 11 (.node 12 (.node 10 (.node
-28 (.node 0 .nil .nil) .nil) .nil) .nil) .nil)) (.node 39 .nil (.node 39 .nil (.node 60 (.node
-61 .nil (.node 61 .nil (.node 29 (.node 10 .nil (.node 10 .nil (.node 8 .nil (.node 8 .nil
-.nil)))) (.node 67 (.node 43 .nil (.node 15 .nil .nil)) (.node 61 (.node 13 .nil .nil) (.node 61
-.nil .nil)))))) (.node 59 .nil (.node 39 .nil (.node 39 (.node 11 .nil (.node 15 (.node 31 .nil
-(.node 31 .nil .nil)) (.node 8 (.node 11 .nil .nil) .nil))) .nil))))))))) (.node 8 (.node 60
-.nil (.node 60 .nil .nil)) (.node 8 (.node 60 (.node 61 (.node 15 (.node 10 .nil (.node 10 .nil
-.nil)) (.node 15 (.node 10 .nil (.node 10 .nil (.node 25 .nil .nil))) (.node 10 .nil .nil)))
-(.node 44 .nil (.node 29 (.node 10 (.node 37 .nil .nil) .nil) (.node 21 (.node 10 .nil .nil)
-.nil)))) .nil) (.node 60 (.node 8 (.node 12 .nil (.node 12 .nil (.node 15 (.node 47 .nil .nil)
-.nil))) .nil) (.node 8 (.node 21 .nil (.node 21 .nil (.node 40 (.node 21 .nil .nil) (.node 40
-(.node 21 .nil (.node 60 .nil (.node 41 (.node 11 .nil (.node 21 .nil .nil)) .nil))) (.node 60
-.nil (.node 11 (.node 10 (.node 15 .nil .nil) (.node 21 .nil (.node 10 .nil (.node 55 (.node 15
-(.node 26 .nil (.node 21 .nil .nil)) (.node 41 (.node 28 .nil (.node 14 .nil .nil)) .nil))
-(.node 10 (.node 15 .nil .nil) .nil))))) (.node 60 (.node 12 .nil (.node 12 (.node 14 (.node 10
-.nil .nil) .nil) (.node 12 (.node 21 .nil .nil) .nil))) (.node 21 .nil .nil)))))))) (.node 8
-(.node 21 .nil (.node 37 (.node 55 .nil .nil) (.node 10 (.node 11 .nil (.node 37 .nil .nil))
-.nil))) .nil)))))) (.node 19 (.node 54 .nil .nil) (.node 19 .nil (.node 52 .nil .nil))))) (.node
-50 (.node 51 (.node 35 .nil .nil) (.node 35 (.node 54 .nil (.node 54 .nil .nil)) (.node 52
-(.node 54 (.node 7 (.node 31 (.node 10 .nil (.node 10 (.node 8 .nil .nil) (.node 10 .nil (.node
-10 .nil .nil)))) (.node 15 (.node 26 .nil (.node 8 (.node 12 .nil (.node 24 .nil .nil)) .nil))
-(.node 8 (.node 70 (.node 62 .nil .nil) (.node 24 .nil .nil)) (.node 27 .nil (.node 31 (.node 62
-.nil (.node 29 .nil (.node 8 .nil .nil))) .nil))))) .nil) (.node 8 (.node 28 .nil (.node 28
-(.node 54 .nil .nil) .nil)) (.node 8 (.node 44 .nil (.node 7 (.node 59 (.node 54 .nil .nil)
-(.node 10 .nil (.node 26 (.node 60 (.node 21 .nil .nil) (.node 54 .nil (.node 21 .nil .nil)))
-.nil))) .nil)) (.node 60 (.node 59 (.node 31 (.node 8 .nil .nil) .nil) (.node 38 (.node 59 .nil
-.nil) .nil)) (.node 8 (.node 21 .nil (.node 40 .nil (.node 21 .nil .nil))) (.node 54 .nil
-.nil)))))) (.node 52 .nil .nil)))) .nil)))))) (.node 52 .nil (.node 52 .nil (.node 52 (.node 8
-(.node 60 .nil (.node 60 .nil (.node 28 .nil (.node 60 (.node 45 .nil (.node 13 (.node 62 (.node
-31 (.node 2 .nil .nil) (.node 10 (.node 2 .nil (.node 2 .nil (.node 21 .nil .nil))) (.node 31
-.nil .nil))) (.node 62 (.node 51 (.node 2 .nil (.node 2 .nil (.node 21 .nil (.node 2 .nil
-.nil)))) (.node 2 (.node 21 .nil (.node 10 .nil (.node 7 .nil (.node 21 .nil .nil)))) .nil))
-(.node 62 (.node 47 .nil .nil) .nil))) .nil)) .nil)))) (.node 8 (.node 60 (.node 61 (.node 15
-(.node 10 (.node 2 .nil (.node 21 .nil (.node 21 .nil .nil))) (.node 10 (.node 21 .nil (.node 21
-.nil .nil)) (.node 10 .nil (.node 10 .nil (.node 3 (.node 25 (.node 26 .nil .nil) (.node 2 .nil
-(.node 21 .nil (.node 21 .nil (.node 21 .nil (.node 21 .nil .nil)))))) .nil))))) (.node 15
-(.node 47 (.node 11 .nil .nil) (.node 31 .nil (.node 31 .nil (.node 10 .nil (.node 10 .nil
-(.node 25 (.node 7 .nil (.node 2 .nil (.node 21 .nil (.node 2 .nil (.node 21 .nil (.node 2 .nil
-(.node 2 (.node 50 .nil .nil) .nil))))))) (.node 31 (.node 69 (.node 50 .nil .nil) .nil) (.node
-47 (.node 2 .nil (.node 2 (.node 7 .nil .nil) .nil)) (.node 47 (.node 2 .nil .nil) .nil)))))))))
-(.node 47 (.node 3 (.node 2 .nil (.node 21 (.node 10 .nil .nil) (.node 2 .nil (.node 10 .nil
-(.node 10 .nil .nil))))) (.node 11 .nil (.node 15 .nil (.node 10 .nil .nil)))) .nil))) (.node 44
-.nil (.node 61 (.node 29 (.node 10 .nil (.node 10 .nil (.node 2 (.node 10 .nil (.node 3 .nil
-.nil)) .nil))) (.node 29 (.node 21 .nil (.node 10 (.node 43 .nil .nil) (.node 2 (.node 10 .nil
-(.node 3 .nil .nil)) .nil))) (.node 29 (.node 10 .nil (.node 2 .nil (.node 10 .nil .nil)))
-.nil))) .nil))) (.node 60 (.node 44 .nil (.node 61 (.node 14 (.node 15 .nil (.node 3 (.node 21
-.nil (.node 10 .nil (.node 2 .nil .nil))) (.node 15 (.node 21 .nil .nil) (.node 2 (.node 21
-(.node 23 .nil (.node 34 .nil .nil)) (.node 21 .nil (.node 11 .nil (.node 21 .nil .nil))))
-(.node 15 .nil .nil))))) (.node 14 (.node 15 .nil (.node 51 (.node 21 .nil (.node 2 .nil (.node
-50 .nil (.node 21 .nil (.node 3 (.node 2 .nil (.node 7 .nil .nil)) .nil))))) (.node 31 .nil
-(.node 15 (.node 21 .nil .nil) (.node 47 .nil (.node 2 (.node 19 (.node 18 .nil .nil) (.node 21
-.nil (.node 34 .nil (.node 21 .nil .nil)))) (.node 15 .nil .nil))))))) (.node 14 (.node 21 .nil
-(.node 31 .nil .nil)) .nil))) (.node 61 (.node 14 (.node 21 .nil (.node 3 (.node 10 .nil (.node
-2 .nil .nil)) (.node 10 (.node 2 .nil (.node 2 (.node 3 .nil .nil) .nil)) (.node 10 (.node 21
-.nil (.node 21 .nil .nil)) (.node 15 .nil .nil))))) (.node 14 (.node 21 .nil (.node 3 (.node 10
-.nil (.node 2 .nil .nil)) (.node 54 .nil (.node 47 (.node 50 .nil .nil) (.node 43 .nil (.node 15
-.nil .nil)))))) (.node 14 (.node 21 .nil (.node 3 .nil (.node 2 .nil .nil))) .nil))) .nil)))
-.nil)) (.node 60 (.node 12 (.node 24 (.node 21 .nil (.node 2 (.node 15 (.node 10 .nil .nil)
-(.node 19 (.node 54 .nil .nil) .nil)) (.node 62 (.node 50 .nil .nil) .nil))) (.node 62 (.node 51
-(.node 3 (.node 15 .nil .nil) (.node 2 .nil (.node 50 .nil (.node 2 (.node 3 .nil (.node 10
-(.node 3 .nil .nil) .nil)) .nil)))) (.node 15 (.node 3 (.node 19 .nil .nil) (.node 7 (.node 25
-.nil (.node 21 .nil .nil)) .nil)) (.node 15 (.node 59 .nil (.node 7 (.node 2 .nil .nil) (.node
-10 .nil (.node 3 (.node 50 .nil (.node 23 .nil .nil)) .nil)))) (.node 47 (.node 30 (.node 21
-.nil (.node 21 .nil (.node 67 (.node 2 .nil .nil) .nil))) (.node 15 .nil (.node 15 .nil (.node 2
-(.node 21 .nil (.node 10 .nil (.node 7 .nil .nil))) .nil)))) .nil)))) (.node 8 .nil (.node 62
-(.node 51 (.node 74 (.node 2 .nil .nil) (.node 2 .nil (.node 2 .nil (.node 50 .nil (.node 2 .nil
-.nil))))) (.node 15 (.node 3 (.node 10 .nil (.node 10 .nil .nil)) (.node 21 .nil (.node 10
-(.node 2 .nil (.node 2 .nil (.node 2 .nil .nil))) (.node 30 .nil .nil)))) (.node 47 (.node 3
-(.node 10 .nil (.node 51 .nil (.node 2 .nil .nil))) .nil) .nil))) .nil)))) (.node 45 (.node 8
-(.node 2 (.node 10 .nil (.node 50 (.node 10 (.node 19 .nil .nil) (.node 51 .nil .nil)) (.node 10
-(.node 15 .nil .nil) (.node 3 .nil .nil)))) .nil) (.node 12 .nil (.node 8 (.node 2 (.node 10
-.nil (.node 21 .nil (.node 34 .nil (.node 21 .nil .nil)))) .nil) .nil))) (.node 62 (.node 8
-(.node 12 .nil (.node 29 (.node 21 .nil (.node 2 .nil (.node 10 .nil .nil))) (.node 29 .nil
-(.node 51 (.node 31 (.node 3 .nil .nil) (.node 2 .nil (.node 2 .nil (.node 50 .nil (.node 2 .nil
-.nil))))) (.node 24 .nil (.node 13 (.node 31 (.node 2 .nil .nil) (.node 51 (.node 2 .nil (.node
-2 .nil (.node 50 .nil (.node 2 .nil .nil)))) (.node 47 .nil .nil))) (.node 12 .nil .nil)))))))
-(.node 15 (.node 8 (.node 10 (.node 2 .nil (.node 2 .nil (.node 21 .nil .nil))) .nil) (.node 3
-(.node 50 .nil (.node 19 .nil .nil)) (.node 8 .nil (.node 21 (.node 2 .nil .nil) (.node 11
-(.node 66 .nil (.node 2 .nil (.node 3 .nil .nil))) .nil))))) (.node 47 (.node 3 (.node 51 (.node
-12 .nil .nil) (.node 51 (.node 8 .nil (.node 8 .nil .nil)) (.node 2 .nil (.node 8 .nil (.node 8
-.nil .nil))))) (.node 12 (.node 2 (.node 21 .nil (.node 10 .nil (.node 11 .nil (.node 21 .nil
-.nil)))) .nil) .nil)) (.node 8 (.node 12 .nil (.node 15 (.node 59 .nil (.node 10 .nil (.node 31
-.nil .nil))) .nil)) (.node 8 (.node 12 .nil (.node 29 (.node 21 .nil (.node 26 .nil (.node 10
-.nil .nil))) .nil)) .nil))))) (.node 8 (.node 2 (.node 21 .nil (.node 50 (.node 3 .nil (.node 62
-(.node 21 .nil .nil) (.node 51 .nil .nil))) (.node 21 .nil (.node 15 (.node 63 (.node 51 .nil
-.nil) (.node 46 .nil .nil)) (.node 50 (.node 55 (.node 7 .nil (.node 62 (.node 21 .nil .nil)
-(.node 63 .nil .nil))) (.node 51 .nil .nil)) (.node 21 .nil (.node 21 .nil (.node 15 (.node 19
-.nil (.node 11 (.node 21 .nil .nil) (.node 31 (.node 62 .nil .nil) (.node 11 (.node 34 .nil
-.nil) .nil)))) (.node 3 .nil (.node 21 .nil (.node 21 .nil (.node 21 .nil (.node 21 .nil
-.nil))))))))))))) .nil) .nil)))) (.node 60 (.node 8 (.node 12 .nil (.node 12 .nil (.node 28
-(.node 10 (.node 2 (.node 15 (.node 43 .nil .nil) .nil) (.node 15 .nil (.node 31 (.node 42 .nil
-(.node 59 .nil (.node 42 .nil .nil))) (.node 2 (.node 15 .nil .nil) (.node 7 .nil .nil)))))
-(.node 21 .nil (.node 2 (.node 18 (.node 50 .nil .nil) (.node 15 (.node 19 .nil .nil) (.node 3
-.nil .nil))) .nil))) (.node 28 .nil (.node 28 .nil (.node 24 .nil (.node 28 .nil (.node 12 .nil
-(.node 12 .nil (.node 24 .nil .nil)))))))))) .nil) .nil)))) (.node 32 (.node 50 (.node 3 (.node
-54 (.node 22 (.node 8 .nil (.node 8 .nil (.node 8 .nil (.node 8 .nil .nil)))) (.node 59 (.node
-60 .nil .nil) (.node 39 .nil .nil))) .nil) (.node 54 .nil (.node 54 (.node 3 (.node 7 (.node 15
-(.node 12 .nil (.node 12 .nil .nil)) .nil) .nil) .nil) (.node 35 .nil (.node 3 (.node 19 .nil
-(.node 55 (.node 7 (.node 15 (.node 21 .nil .nil) .nil) .nil) (.node 7 (.node 55 (.node 8 (.node
-12 .nil .nil) (.node 43 .nil .nil)) (.node 10 .nil .nil)) (.node 55 (.node 23 (.node 21 .nil
-(.node 15 .nil (.node 15 .nil .nil))) (.node 15 (.node 13 (.node 21 .nil .nil) (.node 63 .nil
-.nil)) (.node 15 (.node 23 .nil (.node 23 .nil .nil)) (.node 23 .nil (.node 8 (.node 15 .nil
-(.node 40 .nil (.node 12 (.node 14 .nil (.node 14 .nil (.node 15 .nil .nil))) .nil))) (.node 43
-(.node 12 (.node 14 .nil (.node 13 .nil (.node 8 .nil .nil))) (.node 8 .nil (.node 40 .nil
-.nil))) .nil)))))) (.node 55 (.node 7 (.node 15 (.node 62 .nil (.node 63 .nil .nil)) .nil)
-(.node 7 (.node 63 (.node 14 .nil (.node 14 .nil (.node 42 .nil .nil))) .nil) (.node 7 (.node 15
-.nil .nil) (.node 7 (.node 8 (.node 25 (.node 15 .nil .nil) (.node 12 .nil .nil)) .nil) .nil))))
-(.node 19 (.node 55 (.node 63 (.node 15 .nil .nil) (.node 27 .nil .nil)) .nil) .nil)))))) (.node
-51 .nil .nil)))))) (.node 2 (.node 50 (.node 19 .nil (.node 19 .nil (.node 19 .nil .nil)))
-(.node 50 .nil .nil)) .nil)) (.node 50 (.node 2 (.node 3 (.node 39 .nil .nil) (.node 54 (.node
-59 (.node 8 (.node 12 .nil (.node 27 .nil (.node 52 .nil (.node 10 .nil .nil)))) .nil) (.node 59
-(.node 15 (.node 37 (.node 12 .nil .nil) .nil) .nil) (.node 39 .nil .nil))) (.node 54 (.node 39
-.nil (.node 59 (.node 10 (.node 15 .nil (.node 31 .nil .nil)) .nil) (.node 39 .nil .nil)))
-(.node 54 (.node 39 .nil (.node 59 (.node 15 (.node 61 .nil .nil) .nil) .nil)) .nil)))) (.node
-52 (.node 8 (.node 60 .nil (.node 28 .nil (.node 60 (.node 13 (.node 3 (.node 21 .nil .nil)
-(.node 55 .nil .nil)) (.node 62 (.node 2 (.node 21 .nil (.node 21 .nil .nil)) (.node 3 .nil
-.nil)) .nil)) .nil))) (.node 18 (.node 8 (.node 40 (.node 12 .nil (.node 12 .nil (.node 28
-(.node 45 .nil (.node 11 (.node 29 (.node 42 .nil .nil) .nil) .nil)) (.node 12 (.node 29 .nil
-.nil) .nil)))) (.node 60 (.node 28 (.node 61 (.node 11 .nil .nil) .nil) (.node 44 .nil (.node 12
-(.node 29 .nil .nil) (.node 44 .nil (.node 12 .nil .nil))))) (.node 40 (.node 12 .nil (.node 60
-(.node 11 (.node 30 .nil .nil) (.node 45 .nil .nil)) (.node 12 .nil (.node 41 (.node 10 .nil
-(.node 11 .nil .nil)) (.node 41 .nil .nil))))) (.node 10 (.node 39 .nil (.node 12 .nil (.node 40
-(.node 12 .nil .nil) .nil))) (.node 60 (.node 40 (.node 29 .nil .nil) .nil) (.node 40 (.node 11
-(.node 15 .nil (.node 55 .nil .nil)) (.node 28 .nil (.node 10 (.node 26 .nil .nil) (.node 61
-(.node 63 .nil (.node 30 .nil (.node 47 (.node 10 .nil .nil) (.node 15 (.node 10 .nil .nil)
-.nil)))) .nil)))) (.node 13 (.node 60 (.node 55 .nil .nil) .nil) (.node 55 (.node 59 .nil (.node
-39 .nil (.node 15 (.node 28 .nil (.node 10 (.node 25 (.node 44 .nil .nil) (.node 14 .nil .nil))
-(.node 28 .nil (.node 10 .nil .nil)))) (.node 60 (.node 28 .nil (.node 28 .nil (.node 28 .nil
-.nil))) (.node 59 .nil (.node 39 .nil (.node 10 .nil (.node 43 (.node 11 .nil (.node 11 .nil
-(.node 10 .nil (.node 10 .nil (.node 10 .nil .nil))))) .nil)))))))) (.node 60 (.node 12 .nil
-(.node 12 .nil (.node 44 .nil .nil))) (.node 12 (.node 44 .nil (.node 60 .nil (.node 44 .nil
-(.node 44 .nil (.node 10 (.node 41 .nil .nil) .nil))))) .nil)))))))))) .nil) (.node 8 (.node 2
-(.node 21 (.node 60 (.node 3 (.node 14 .nil .nil) .nil) .nil) (.node 18 (.node 10 .nil .nil)
-(.node 21 (.node 44 .nil (.node 14 .nil .nil)) (.node 18 (.node 11 .nil .nil) .nil)))) .nil)
-(.node 60 (.node 12 (.node 62 (.node 66 (.node 2 .nil (.node 2 .nil (.node 37 .nil (.node 67
-.nil .nil)))) (.node 37 .nil (.node 37 .nil .nil))) (.node 8 (.node 37 .nil .nil) (.node 62
-(.node 2 (.node 14 .nil .nil) (.node 2 .nil .nil)) .nil))) (.node 63 (.node 55 .nil (.node 55
-.nil (.node 39 .nil (.node 55 .nil (.node 55 .nil (.node 37 .nil .nil)))))) (.node 62 (.node 2
-(.node 37 .nil (.node 8 (.node 12 .nil (.node 37 .nil .nil)) (.node 8 (.node 12 .nil (.node 15
-.nil .nil)) (.node 18 .nil (.node 8 (.node 12 .nil (.node 37 .nil .nil)) (.node 3 .nil
-.nil)))))) (.node 55 (.node 2 .nil .nil) (.node 59 .nil (.node 8 (.node 12 .nil (.node 37 .nil
-.nil)) .nil)))) .nil))) (.node 60 (.node 2 (.node 37 (.node 8 .nil .nil) (.node 21 (.node 8 .nil
-(.node 8 .nil (.node 8 .nil .nil))) (.node 63 .nil (.node 12 (.node 28 (.node 10 .nil .nil)
-(.node 8 .nil (.node 8 .nil .nil))) (.node 12 (.node 37 (.node 11 .nil .nil) (.node 8 .nil
-(.node 8 .nil .nil))) (.node 18 .nil (.node 12 (.node 28 (.node 63 .nil .nil) (.node 8 .nil
-(.node 8 .nil .nil))) (.node 3 .nil .nil)))))))) .nil) (.node 37 (.node 2 .nil (.node 8 (.node
-24 .nil .nil) (.node 8 .nil .nil))) .nil)))))) (.node 54 .nil (.node 54 .nil (.node 51 .nil
-(.node 2 (.node 3 (.node 19 .nil (.node 19 .nil .nil)) (.node 3 (.node 19 .nil (.node 19 .nil
-(.node 21 (.node 52 .nil .nil) .nil))) (.node 19 (.node 23 .nil (.node 18 .nil (.node 23 .nil
-(.node 18 .nil (.node 18 .nil (.node 23 .nil .nil)))))) (.node 52 (.node 8 (.node 60 .nil .nil)
-(.node 19 (.node 55 (.node 8 (.node 24 .nil .nil) (.node 42 .nil .nil)) (.node 55 .nil (.node 8
-(.node 24 .nil (.node 10 (.node 12 .nil .nil) .nil)) .nil))) (.node 8 .nil (.node 60 (.node 62
-(.node 12 .nil .nil) (.node 8 (.node 12 .nil (.node 12 .nil (.node 15 (.node 19 .nil .nil)
-.nil))) (.node 62 (.node 12 .nil .nil) .nil))) (.node 60 (.node 12 (.node 15 (.node 19 .nil
-.nil) (.node 8 .nil (.node 8 .nil .nil))) .nil) (.node 8 (.node 10 .nil (.node 37 (.node 24 .nil
-.nil) .nil)) .nil)))))) (.node 18 (.node 7 (.node 8 (.node 21 .nil (.node 15 .nil .nil)) (.node
-10 .nil .nil)) (.node 8 (.node 52 (.node 37 .nil .nil) (.node 52 (.node 60 .nil .nil) .nil))
-(.node 21 .nil (.node 55 (.node 7 (.node 15 .nil .nil) (.node 7 (.node 47 (.node 15 .nil .nil)
-.nil) .nil)) .nil)))) (.node 19 (.node 11 (.node 10 .nil (.node 10 (.node 52 .nil .nil) (.node
-15 .nil .nil))) (.node 55 .nil (.node 55 (.node 7 (.node 15 .nil .nil) (.node 7 (.node 47 (.node
-15 .nil .nil) .nil) .nil)) .nil))) (.node 3 .nil .nil))))))) (.node 51 .nil .nil))))))) (.node
-52 .nil (.node 2 (.node 50 (.node 3 (.node 39 .nil .nil) (.node 3 (.node 23 .nil (.node 39
-(.node 11 (.node 10 (.node 30 .nil (.node 13 .nil .nil)) (.node 15 .nil (.node 47 (.node 14 .nil
-(.node 14 .nil .nil)) .nil))) .nil) (.node 55 (.node 27 (.node 15 .nil (.node 10 .nil .nil))
-(.node 60 (.node 11 (.node 27 .nil (.node 13 .nil .nil)) (.node 47 (.node 10 .nil (.node 8 .nil
-(.node 11 .nil .nil))) (.node 21 (.node 8 .nil .nil) (.node 21 (.node 8 .nil (.node 41 .nil
-.nil)) .nil)))) .nil)) .nil))) (.node 54 .nil (.node 54 .nil (.node 3 (.node 19 .nil (.node 19
-.nil (.node 55 (.node 7 (.node 15 .nil .nil) (.node 7 (.node 15 (.node 47 .nil .nil) (.node 10
-(.node 8 (.node 21 .nil .nil) .nil) .nil)) (.node 7 (.node 10 .nil (.node 10 (.node 8 (.node 21
-.nil .nil) .nil) (.node 15 (.node 21 .nil .nil) .nil))) .nil))) (.node 55 (.node 23 (.node 15
-(.node 13 .nil (.node 13 .nil .nil)) .nil) (.node 23 (.node 15 .nil (.node 21 (.node 14 .nil
-(.node 13 .nil .nil)) (.node 43 .nil .nil))) (.node 23 .nil (.node 23 .nil (.node 23 (.node 13
-.nil .nil) .nil))))) .nil)))) (.node 51 .nil .nil)))))) (.node 50 (.node 3 (.node 39 .nil (.node
-54 (.node 39 .nil .nil) .nil)) (.node 3 (.node 55 (.node 43 .nil (.node 60 (.node 43 (.node 11
-.nil .nil) (.node 21 (.node 8 .nil (.node 8 .nil (.node 8 .nil .nil))) (.node 36 (.node 26 .nil
-(.node 21 .nil .nil)) .nil))) .nil)) (.node 23 .nil (.node 55 (.node 62 (.node 60 .nil (.node 60
-.nil (.node 46 .nil (.node 60 .nil (.node 27 .nil .nil))))) (.node 60 (.node 8 (.node 28 .nil
-(.node 28 .nil (.node 11 (.node 10 .nil .nil) .nil))) (.node 47 (.node 11 .nil .nil) (.node 47
-(.node 10 .nil (.node 8 (.node 10 .nil .nil) (.node 11 .nil (.node 74 (.node 11 .nil (.node 11
-.nil (.node 8 .nil .nil))) (.node 11 .nil (.node 8 .nil (.node 8 .nil .nil))))))) (.node 36
-(.node 26 .nil (.node 21 .nil .nil)) .nil)))) .nil)) .nil))) (.node 54 .nil (.node 54 .nil
-(.node 3 (.node 19 .nil (.node 7 (.node 55 (.node 31 (.node 10 .nil .nil) .nil) (.node 55 (.node
-10 (.node 21 .nil (.node 8 (.node 21 .nil .nil) (.node 8 .nil .nil))) .nil) (.node 55 (.node 47
-.nil .nil) .nil))) (.node 7 (.node 10 .nil (.node 43 .nil (.node 10 .nil .nil))) (.node 19 .nil
-(.node 55 (.node 23 .nil (.node 43 (.node 23 .nil .nil) (.node 60 (.node 8 (.node 28 .nil .nil)
-(.node 13 (.node 8 .nil .nil) (.node 36 (.node 12 .nil (.node 8 .nil .nil)) (.node 8 .nil (.node
-36 .nil .nil))))) (.node 23 .nil (.node 23 .nil (.node 43 (.node 47 .nil (.node 23 .nil (.node
-23 (.node 8 (.node 21 .nil .nil) (.node 13 .nil .nil)) (.node 47 .nil .nil)))) .nil))))))
-.nil))))) (.node 51 .nil .nil)))))) (.node 3 (.node 19 (.node 50 .nil (.node 55 (.node 43 .nil
-(.node 43 (.node 10 .nil (.node 60 .nil .nil)) (.node 11 (.node 10 .nil .nil) .nil))) .nil))
-(.node 35 (.node 7 (.node 10 .nil (.node 43 .nil (.node 15 (.node 43 .nil (.node 21 (.node 8
-.nil (.node 8 .nil .nil)) .nil)) (.node 10 (.node 8 .nil .nil) .nil)))) (.node 50 .nil .nil))
-(.node 50 (.node 54 (.node 59 (.node 15 .nil (.node 60 .nil (.node 63 .nil (.node 10 (.node 8
-.nil (.node 27 .nil .nil)) .nil)))) (.node 59 (.node 60 .nil (.node 63 .nil (.node 8 (.node 10
-.nil .nil) .nil))) .nil)) (.node 23 (.node 63 (.node 62 .nil (.node 8 (.node 12 .nil (.node 21
-.nil .nil)) .nil)) (.node 10 .nil (.node 63 .nil .nil))) (.node 55 (.node 23 .nil (.node 23 .nil
-(.node 23 (.node 47 .nil .nil) .nil))) (.node 54 .nil .nil)))) (.node 19 (.node 23 .nil (.node
-39 (.node 55 (.node 15 (.node 10 .nil (.node 31 .nil .nil)) .nil) (.node 54 (.node 10 (.node 31
-.nil .nil) .nil) (.node 54 .nil (.node 54 .nil .nil)))) (.node 35 .nil (.node 23 (.node 55 .nil
-.nil) (.node 35 .nil .nil))))) (.node 50 .nil (.node 19 (.node 50 .nil (.node 39 (.node 55 .nil
-(.node 59 (.node 11 (.node 13 .nil (.node 21 .nil .nil)) .nil) (.node 11 (.node 10 (.node 30
-.nil (.node 13 .nil .nil)) (.node 15 .nil (.node 47 (.node 14 .nil (.node 14 .nil .nil)) .nil)))
-.nil))) .nil)) (.node 50 (.node 55 (.node 7 (.node 62 (.node 21 .nil (.node 21 .nil (.node 46
-.nil (.node 14 .nil (.node 21 (.node 8 .nil .nil) (.node 36 .nil .nil)))))) .nil) (.node 7
-(.node 27 .nil (.node 60 (.node 8 (.node 14 .nil (.node 21 .nil .nil)) (.node 21 .nil (.node 8
-(.node 21 .nil .nil) (.node 8 (.node 12 .nil (.node 14 .nil .nil)) .nil)))) .nil)) (.node 7
-(.node 10 .nil (.node 27 .nil (.node 47 (.node 25 .nil (.node 13 (.node 8 .nil .nil) .nil))
-.nil))) .nil))) .nil) (.node 50 (.node 35 .nil (.node 54 (.node 23 .nil .nil) (.node 51 (.node
-23 .nil .nil) (.node 8 (.node 12 (.node 15 (.node 23 .nil .nil) (.node 25 .nil (.node 21 .nil
-.nil))) (.node 36 .nil (.node 12 .nil (.node 36 .nil (.node 21 .nil (.node 36 .nil (.node 21
-(.node 36 .nil .nil) .nil))))))) (.node 55 (.node 23 .nil (.node 23 .nil (.node 23 (.node 47
-(.node 14 .nil (.node 8 .nil .nil)) (.node 15 .nil (.node 43 .nil .nil))) (.node 23 .nil (.node
-23 (.node 47 .nil (.node 13 .nil .nil)) .nil))))) (.node 35 .nil (.node 35 .nil (.node 51 .nil
-.nil)))))))) (.node 50 (.node 55 (.node 63 (.node 46 .nil (.node 8 (.node 12 .nil (.node 10 .nil
-.nil)) .nil)) (.node 43 .nil (.node 43 (.node 10 .nil (.node 47 .nil (.node 31 .nil .nil)))
-(.node 27 (.node 15 .nil (.node 10 .nil .nil)) .nil)))) .nil) .nil))))))))) (.node 50 (.node 3
-(.node 11 (.node 10 .nil (.node 15 .nil (.node 55 (.node 8 (.node 60 .nil (.node 21 .nil .nil))
-.nil) .nil))) (.node 23 (.node 21 .nil .nil) (.node 11 (.node 10 .nil (.node 15 .nil (.node 55
-(.node 21 (.node 13 .nil (.node 8 .nil .nil)) (.node 59 (.node 46 .nil .nil) .nil)) .nil)))
-(.node 55 (.node 11 (.node 15 .nil (.node 10 .nil .nil)) (.node 21 (.node 38 .nil (.node 60
-(.node 24 .nil (.node 8 .nil .nil)) (.node 8 (.node 10 .nil .nil) (.node 36 .nil .nil)))) .nil))
-(.node 21 (.node 60 (.node 8 .nil (.node 8 .nil .nil)) (.node 8 .nil (.node 8 .nil .nil)))
-.nil))))) (.node 35 (.node 10 (.node 15 .nil (.node 8 (.node 12 .nil (.node 21 (.node 27 .nil
-.nil) (.node 21 (.node 60 .nil .nil) .nil))) (.node 59 (.node 21 .nil (.node 60 (.node 8 .nil
-.nil) .nil)) (.node 15 .nil .nil)))) .nil) (.node 3 (.node 19 .nil (.node 35 .nil (.node 10
-(.node 13 .nil (.node 27 (.node 54 .nil .nil) (.node 63 (.node 31 .nil (.node 31 .nil (.node 23
-.nil .nil))) (.node 23 (.node 21 .nil (.node 47 .nil .nil)) (.node 15 .nil .nil))))) .nil)))
-(.node 54 (.node 3 (.node 23 .nil .nil) (.node 3 (.node 19 .nil (.node 19 .nil (.node 21 (.node
-8 .nil .nil) .nil))) .nil)) (.node 51 (.node 3 (.node 23 .nil .nil) .nil) (.node 21 (.node 60
-(.node 8 (.node 28 .nil .nil) (.node 8 .nil .nil)) (.node 3 (.node 19 .nil (.node 8 (.node 74
-(.node 7 .nil .nil) (.node 10 .nil .nil)) (.node 8 (.node 74 (.node 60 .nil .nil) (.node 74
-(.node 23 (.node 14 (.node 44 .nil (.node 45 .nil .nil)) .nil) .nil) .nil)) .nil))) (.node 8
-(.node 24 .nil .nil) (.node 8 (.node 12 .nil (.node 60 (.node 61 (.node 42 .nil .nil) (.node 29
-(.node 13 .nil (.node 10 .nil (.node 3 .nil .nil))) .nil)) (.node 12 .nil .nil))) .nil))))
-(.node 3 (.node 19 .nil (.node 19 .nil (.node 21 (.node 8 (.node 10 .nil .nil) (.node 38 .nil
-(.node 55 (.node 7 (.node 15 .nil .nil) (.node 7 (.node 47 .nil (.node 8 .nil .nil)) (.node 24
-.nil .nil))) .nil))) (.node 21 (.node 8 (.node 44 .nil (.node 12 .nil .nil)) (.node 38 .nil
-(.node 8 .nil (.node 8 (.node 12 .nil (.node 14 .nil (.node 42 .nil .nil))) .nil)))) .nil))))
-(.node 21 (.node 60 (.node 8 (.node 28 .nil .nil) (.node 8 .nil .nil)) (.node 3 (.node 23 .nil
-(.node 35 .nil .nil)) (.node 8 (.node 24 .nil .nil) (.node 8 (.node 12 .nil (.node 60 (.node 3
-(.node 11 .nil .nil) (.node 3 (.node 19 .nil .nil) .nil)) (.node 12 .nil .nil))) .nil)))) (.node
-54 .nil (.node 51 .nil .nil)))))))))) (.node 50 (.node 18 (.node 23 .nil (.node 23 (.node 62
-(.node 47 (.node 13 (.node 26 .nil .nil) .nil) (.node 47 (.node 10 .nil (.node 10 .nil (.node 69
-(.node 8 .nil (.node 37 .nil (.node 8 .nil (.node 21 .nil .nil)))) (.node 21 (.node 8 .nil .nil)
-.nil)))) (.node 47 (.node 69 (.node 8 .nil (.node 37 .nil .nil)) .nil) (.node 60 .nil (.node 60
-.nil (.node 47 .nil (.node 8 (.node 21 .nil .nil) (.node 61 .nil .nil)))))))) (.node 59 .nil
-.nil)) .nil)) (.node 51 (.node 18 .nil (.node 18 .nil (.node 18 (.node 39 (.node 10 .nil (.node
-31 (.node 10 .nil .nil) .nil)) .nil) (.node 18 .nil (.node 10 (.node 22 .nil (.node 39 .nil
-(.node 31 (.node 63 (.node 46 .nil .nil) (.node 59 .nil (.node 59 .nil (.node 59 .nil .nil))))
-(.node 15 (.node 22 .nil (.node 30 .nil .nil)) (.node 13 .nil .nil))))) .nil))))) (.node 18
-(.node 23 .nil (.node 23 (.node 63 (.node 31 .nil (.node 31 .nil .nil)) (.node 10 (.node 12
-(.node 21 .nil .nil) (.node 62 (.node 30 .nil (.node 60 .nil (.node 8 (.node 21 .nil .nil)
-(.node 8 (.node 21 .nil (.node 21 .nil (.node 21 .nil (.node 13 .nil (.node 12 .nil .nil)))))
-(.node 64 (.node 12 .nil (.node 8 .nil (.node 21 .nil (.node 21 .nil (.node 21 .nil (.node 21
-(.node 8 .nil .nil) .nil)))))) (.node 61 (.node 8 .nil .nil) (.node 37 .nil (.node 37 .nil
-.nil)))))))) (.node 31 (.node 61 (.node 8 .nil .nil) .nil) (.node 15 (.node 12 .nil .nil) (.node
-13 .nil .nil))))) .nil)) .nil)) (.node 18 (.node 8 (.node 36 .nil (.node 60 (.node 13 .nil
-(.node 37 (.node 39 .nil (.node 38 .nil (.node 39 .nil (.node 38 .nil .nil)))) (.node 63 .nil
-(.node 28 .nil (.node 28 .nil .nil))))) (.node 10 (.node 15 .nil .nil) (.node 36 (.node 63 .nil
-.nil) (.node 10 (.node 36 .nil (.node 37 (.node 15 .nil (.node 28 .nil .nil)) (.node 39 (.node
-15 .nil .nil) (.node 15 (.node 26 .nil .nil) .nil)))) (.node 12 .nil .nil)))))) (.node 10 (.node
-15 (.node 55 .nil .nil) (.node 8 (.node 36 .nil (.node 21 (.node 29 .nil .nil) (.node 21 (.node
-36 .nil .nil) .nil))) .nil)) (.node 23 (.node 43 (.node 21 (.node 74 .nil .nil) (.node 14 .nil
-(.node 15 .nil (.node 15 .nil .nil)))) (.node 55 .nil (.node 55 .nil .nil))) (.node 8 (.node 10
-.nil .nil) (.node 8 (.node 10 (.node 15 .nil .nil) .nil) (.node 55 (.node 15 (.node 39 (.node 61
-.nil (.node 10 .nil .nil)) (.node 62 (.node 39 .nil .nil) (.node 62 .nil (.node 39 .nil .nil))))
-(.node 39 (.node 37 (.node 45 (.node 10 .nil (.node 47 .nil .nil)) (.node 10 .nil .nil)) (.node
-15 (.node 25 .nil (.node 14 .nil .nil)) (.node 37 (.node 67 (.node 8 .nil (.node 10 .nil (.node
-8 .nil .nil))) (.node 10 .nil .nil)) (.node 37 .nil .nil)))) (.node 39 .nil (.node 59 (.node 15
-(.node 60 .nil .nil) (.node 15 (.node 61 .nil (.node 61 .nil .nil)) .nil)) (.node 59 .nil
-.nil))))) (.node 10 (.node 15 (.node 23 .nil .nil) (.node 15 (.node 23 .nil (.node 30 .nil
-(.node 55 (.node 61 .nil (.node 23 .nil .nil)) .nil))) (.node 13 (.node 8 .nil .nil) .nil)))
-(.node 10 (.node 15 (.node 55 .nil .nil) (.node 21 (.node 30 .nil (.node 30 .nil .nil)) (.node
-13 (.node 8 .nil .nil) .nil))) .nil)))))))) (.node 35 (.node 54 .nil .nil) (.node 18 (.node 51
-.nil .nil) (.node 35 (.node 54 .nil (.node 54 .nil (.node 54 .nil (.node 18 .nil (.node 23 .nil
-(.node 18 .nil (.node 23 .nil (.node 19 .nil (.node 54 .nil (.node 19 .nil (.node 18 .nil
-.nil))))))))))) (.node 54 (.node 19 (.node 23 .nil (.node 18 .nil (.node 23 .nil (.node 18 .nil
-(.node 18 .nil (.node 23 .nil .nil)))))) .nil) (.node 51 .nil (.node 18 (.node 19 .nil (.node 23
-(.node 10 (.node 13 .nil (.node 43 .nil (.node 61 .nil (.node 31 (.node 43 (.node 28 .nil .nil)
-(.node 62 .nil (.node 8 (.node 37 .nil .nil) .nil))) .nil)))) (.node 55 .nil (.node 55 .nil
-.nil))) (.node 19 .nil (.node 8 (.node 10 .nil (.node 10 .nil .nil)) (.node 23 (.node 55 .nil
-(.node 8 (.node 12 (.node 30 .nil (.node 15 (.node 37 .nil .nil) .nil)) (.node 60 (.node 28 .nil
-(.node 28 .nil (.node 43 (.node 74 .nil .nil) (.node 37 .nil .nil)))) (.node 12 .nil (.node 36
-.nil (.node 28 .nil (.node 36 .nil (.node 15 (.node 10 .nil .nil) (.node 36 .nil .nil))))))))
-(.node 55 .nil .nil))) (.node 8 (.node 28 (.node 10 (.node 15 .nil .nil) .nil) (.node 19 (.node
-59 .nil (.node 15 (.node 10 .nil (.node 10 .nil .nil)) .nil)) .nil)) (.node 21 (.node 23 (.node
-8 (.node 12 (.node 10 .nil .nil) (.node 10 .nil .nil)) .nil) (.node 8 (.node 10 .nil .nil)
-(.node 8 (.node 12 .nil (.node 10 .nil .nil)) .nil))) (.node 10 (.node 13 (.node 74 .nil .nil)
-(.node 8 (.node 12 .nil (.node 37 (.node 44 .nil .nil) .nil)) .nil)) (.node 19 .nil (.node 10
-(.node 13 .nil (.node 43 (.node 55 .nil .nil) (.node 8 (.node 12 .nil (.node 21 (.node 28 .nil
-(.node 28 .nil (.node 28 .nil .nil))) (.node 36 .nil (.node 12 .nil .nil)))) .nil)))
-.nil)))))))))) (.node 55 (.node 15 (.node 13 (.node 62 .nil .nil) (.node 13 (.node 60 (.node 43
-.nil .nil) .nil) (.node 61 .nil (.node 8 (.node 10 .nil (.node 60 (.node 28 .nil .nil) (.node 36
-.nil .nil))) (.node 10 .nil (.node 43 .nil (.node 12 (.node 8 .nil (.node 61 .nil (.node 19
-(.node 23 .nil (.node 18 .nil (.node 23 .nil (.node 18 .nil (.node 23 .nil .nil))))) (.node 18
-.nil (.node 8 .nil (.node 60 .nil (.node 36 (.node 19 .nil (.node 43 .nil .nil)) .nil)))))))
-.nil))))))) (.node 19 (.node 23 .nil (.node 18 .nil (.node 23 .nil (.node 18 .nil (.node 18 .nil
-(.node 23 .nil (.node 23 .nil .nil))))))) (.node 63 (.node 61 .nil (.node 15 (.node 10 .nil
-(.node 13 .nil (.node 12 (.node 28 .nil (.node 18 .nil (.node 28 .nil .nil))) .nil))) (.node 15
-.nil .nil))) (.node 15 (.node 61 .nil (.node 43 (.node 19 .nil (.node 61 .nil (.node 10 .nil
-.nil))) (.node 31 .nil (.node 61 .nil (.node 31 .nil .nil))))) .nil)))) (.node 35 (.node 18 .nil
-.nil) (.node 54 .nil (.node 51 .nil .nil)))))))))))))) (.node 50 (.node 35 (.node 39 (.node 59
-(.node 60 .nil .nil) (.node 43 (.node 60 (.node 8 .nil .nil) (.node 10 .nil (.node 10 .nil
-.nil))) (.node 59 .nil .nil))) (.node 39 (.node 23 .nil (.node 43 (.node 62 .nil (.node 62 .nil
-(.node 63 .nil .nil))) (.node 62 (.node 61 (.node 21 .nil .nil) (.node 60 .nil (.node 46 (.node
-10 .nil .nil) (.node 60 .nil (.node 15 (.node 60 (.node 8 .nil .nil) .nil) .nil))))) (.node 63
-.nil (.node 15 .nil .nil))))) (.node 19 .nil (.node 51 .nil (.node 19 .nil (.node 51 .nil (.node
-51 .nil .nil))))))) (.node 10 (.node 8 .nil (.node 15 (.node 39 .nil (.node 43 .nil (.node 51
-(.node 39 .nil .nil) .nil))) (.node 15 (.node 47 .nil (.node 27 .nil (.node 43 .nil .nil)))
-(.node 8 (.node 12 .nil (.node 60 (.node 28 .nil (.node 28 .nil (.node 75 .nil (.node 28 .nil
-.nil)))) (.node 60 .nil (.node 36 .nil (.node 60 (.node 36 (.node 21 .nil .nil) (.node 28 .nil
-.nil)) (.node 24 (.node 35 (.node 22 .nil (.node 62 (.node 22 .nil .nil) (.node 19 (.node 41
-(.node 31 .nil .nil) .nil) (.node 51 .nil .nil)))) .nil) .nil)))))) (.node 8 (.node 12 .nil
-(.node 28 (.node 41 .nil (.node 15 (.node 19 .nil (.node 21 .nil (.node 63 .nil .nil))) .nil))
-(.node 24 .nil (.node 36 .nil .nil)))) (.node 13 (.node 8 .nil .nil) (.node 51 (.node 19 .nil
-(.node 19 .nil (.node 23 (.node 22 (.node 8 (.node 13 .nil .nil) (.node 12 (.node 36 .nil .nil)
-(.node 12 .nil .nil))) (.node 43 (.node 13 .nil .nil) (.node 63 .nil .nil))) (.node 19 .nil
-.nil)))) (.node 15 .nil .nil)))))))) (.node 10 (.node 8 (.node 21 .nil (.node 21 .nil .nil))
-(.node 15 (.node 39 (.node 51 .nil .nil) (.node 23 .nil .nil)) (.node 15 (.node 47 .nil (.node
-19 .nil (.node 23 .nil .nil))) (.node 8 (.node 12 .nil (.node 36 .nil (.node 21 .nil (.node 60
-.nil (.node 36 .nil (.node 21 (.node 28 .nil (.node 36 .nil .nil)) (.node 21 (.node 24 .nil
-(.node 24 (.node 42 (.node 51 .nil .nil) .nil) .nil)) .nil))))))) (.node 21 (.node 8 (.node 12
-.nil .nil) (.node 8 (.node 12 .nil .nil) .nil)) (.node 13 (.node 8 .nil .nil) (.node 51 (.node
-19 .nil (.node 19 .nil (.node 23 (.node 63 .nil .nil) (.node 19 .nil .nil)))) (.node 15 .nil
-.nil)))))))) (.node 60 (.node 8 (.node 10 (.node 15 (.node 21 (.node 28 (.node 41 .nil .nil)
-(.node 28 .nil .nil)) (.node 28 .nil .nil)) (.node 28 (.node 41 .nil (.node 41 .nil .nil))
-(.node 15 (.node 59 .nil (.node 25 .nil .nil)) (.node 28 (.node 61 .nil (.node 54 (.node 41 .nil
-.nil) (.node 25 .nil .nil))) .nil)))) (.node 28 .nil (.node 13 (.node 63 (.node 10 .nil (.node
-10 (.node 41 .nil (.node 30 .nil (.node 41 .nil .nil))) .nil)) (.node 15 .nil (.node 10 (.node
-15 .nil .nil) (.node 26 (.node 54 (.node 37 .nil (.node 61 .nil .nil)) (.node 27 (.node 21 .nil
-.nil) (.node 27 .nil (.node 31 (.node 42 .nil (.node 41 .nil .nil)) .nil)))) .nil)))) .nil)))
-(.node 61 (.node 15 (.node 12 (.node 8 .nil (.node 28 .nil (.node 28 .nil .nil))) (.node 13 .nil
-(.node 10 .nil .nil))) (.node 54 (.node 22 .nil (.node 39 (.node 47 .nil .nil) (.node 28 (.node
-8 .nil (.node 8 .nil (.node 8 .nil .nil))) (.node 43 (.node 10 .nil (.node 10 .nil (.node 10
-.nil .nil))) .nil)))) .nil)) (.node 62 (.node 15 (.node 12 (.node 8 (.node 26 (.node 21 .nil
-.nil) (.node 41 .nil .nil)) (.node 8 .nil (.node 28 .nil .nil))) .nil) (.node 59 .nil (.node 39
-(.node 37 .nil (.node 54 .nil .nil)) .nil))) (.node 13 (.node 15 (.node 14 (.node 40 .nil (.node
-22 .nil .nil)) .nil) (.node 15 (.node 8 (.node 21 (.node 22 .nil .nil) (.node 59 .nil .nil))
-.nil) .nil)) (.node 12 (.node 8 (.node 36 (.node 21 .nil .nil) (.node 10 (.node 40 (.node 21
-.nil .nil) .nil) (.node 10 (.node 63 .nil .nil) .nil))) (.node 8 (.node 45 .nil (.node 10 (.node
-43 .nil .nil) (.node 10 (.node 63 .nil .nil) .nil))) (.node 63 (.node 59 (.node 37 (.node 15
-.nil (.node 67 .nil .nil)) .nil) (.node 13 (.node 21 .nil (.node 29 .nil (.node 15 (.node 21
-.nil .nil) (.node 15 (.node 21 .nil .nil) (.node 14 .nil (.node 10 .nil .nil)))))) (.node 55
-(.node 22 (.node 15 .nil (.node 15 .nil (.node 10 .nil .nil))) (.node 21 .nil .nil)) (.node 13
-(.node 15 .nil .nil) (.node 13 (.node 29 (.node 31 .nil .nil) (.node 29 .nil (.node 15 (.node 21
-.nil .nil) (.node 25 .nil (.node 14 .nil (.node 10 .nil (.node 10 .nil (.node 14 .nil
-.nil)))))))) (.node 10 (.node 31 .nil (.node 15 (.node 41 .nil .nil) (.node 13 .nil .nil)))
-(.node 67 (.node 15 (.node 10 .nil (.node 25 (.node 37 .nil (.node 37 .nil .nil)) .nil)) (.node
-10 .nil (.node 15 (.node 13 .nil .nil) (.node 21 (.node 10 .nil .nil) (.node 10 .nil (.node 64
-(.node 13 .nil (.node 10 .nil (.node 21 .nil (.node 10 .nil (.node 13 .nil (.node 13 .nil (.node
-14 .nil .nil))))))) (.node 13 .nil (.node 37 .nil (.node 13 (.node 14 .nil (.node 21 .nil (.node
-21 .nil (.node 21 .nil (.node 14 .nil (.node 10 .nil .nil)))))) (.node 21 (.node 15 .nil (.node
-10 .nil (.node 37 .nil (.node 13 .nil (.node 22 .nil (.node 25 .nil (.node 27 .nil .nil)))))))
-.nil)))))))))) (.node 59 (.node 54 .nil (.node 39 .nil .nil)) (.node 15 (.node 13 .nil (.node 47
-.nil (.node 10 (.node 37 .nil .nil) .nil))) (.node 15 (.node 37 (.node 10 .nil .nil) (.node 13
-.nil (.node 41 (.node 29 .nil .nil) .nil))) .nil)))))))))) (.node 8 (.node 36 (.node 21 .nil
-.nil) (.node 40 (.node 21 .nil .nil) (.node 40 .nil .nil))) (.node 15 (.node 59 (.node 36 (.node
-10 .nil .nil) (.node 10 (.node 29 .nil (.node 29 .nil .nil)) .nil)) (.node 63 (.node 24 .nil
-.nil) .nil)) (.node 36 (.node 55 (.node 59 (.node 69 .nil .nil) (.node 39 .nil (.node 59 .nil
-(.node 39 .nil .nil)))) .nil) (.node 40 (.node 36 .nil (.node 10 (.node 21 .nil (.node 14 .nil
-.nil)) (.node 36 .nil (.node 36 .nil (.node 36 .nil (.node 15 (.node 29 .nil .nil) (.node 45
-(.node 10 .nil (.node 10 .nil .nil)) (.node 21 .nil .nil)))))))) (.node 15 (.node 59 (.node 21
-(.node 25 .nil .nil) .nil) (.node 40 (.node 14 .nil (.node 10 .nil .nil)) (.node 36 (.node 40
-(.node 22 .nil .nil) (.node 21 .nil (.node 40 .nil .nil))) (.node 36 (.node 45 .nil (.node 40
-.nil .nil)) (.node 63 .nil .nil))))) (.node 24 (.node 36 .nil .nil) (.node 13 (.node 15 .nil
-(.node 15 .nil (.node 15 (.node 10 .nil .nil) (.node 26 (.node 21 .nil (.node 27 .nil (.node 54
-(.node 36 .nil (.node 36 (.node 38 .nil (.node 37 .nil (.node 37 .nil (.node 38 .nil .nil))))
-.nil)) (.node 21 .nil (.node 31 .nil .nil))))) .nil)))) (.node 8 .nil .nil))))))))))) (.node 63
-(.node 15 (.node 59 .nil .nil) (.node 47 .nil (.node 15 .nil (.node 15 (.node 12 (.node 44
-(.node 21 .nil (.node 13 .nil (.node 13 .nil .nil))) (.node 8 .nil (.node 28 .nil (.node 8 .nil
-(.node 28 .nil (.node 28 .nil (.node 13 .nil (.node 8 .nil (.node 13 .nil .nil))))))))) (.node
-31 .nil (.node 27 .nil (.node 12 (.node 8 .nil (.node 22 (.node 13 .nil (.node 43 .nil .nil))
-(.node 8 .nil .nil))) (.node 43 (.node 39 .nil (.node 37 .nil .nil)) (.node 10 .nil .nil))))))
-.nil)))) (.node 61 (.node 15 (.node 13 .nil .nil) (.node 13 (.node 15 .nil (.node 15 .nil (.node
-8 .nil .nil))) (.node 12 (.node 28 .nil .nil) .nil))) (.node 62 (.node 15 .nil (.node 15 .nil
-(.node 15 (.node 44 (.node 8 .nil (.node 8 .nil .nil)) .nil) .nil))) (.node 61 (.node 15 (.node
-59 (.node 13 .nil .nil) .nil) (.node 15 (.node 47 .nil (.node 31 (.node 54 .nil .nil) (.node 27
-(.node 54 (.node 13 .nil .nil) .nil) (.node 12 (.node 8 .nil (.node 13 .nil .nil)) (.node 14
-.nil (.node 10 .nil .nil)))))) .nil)) (.node 13 (.node 15 (.node 8 (.node 10 .nil (.node 10 .nil
-.nil)) (.node 8 (.node 62 .nil .nil) .nil)) (.node 12 (.node 8 .nil (.node 28 .nil .nil)) (.node
-8 (.node 10 (.node 62 .nil .nil) (.node 36 (.node 22 (.node 10 .nil .nil) .nil) .nil)) (.node 28
-.nil (.node 15 (.node 27 .nil (.node 62 .nil .nil)) (.node 8 .nil .nil)))))) (.node 8 (.node 21
-(.node 54 .nil (.node 10 (.node 12 (.node 27 .nil .nil) (.node 59 (.node 13 (.node 28 .nil .nil)
-.nil) (.node 15 .nil .nil))) .nil)) (.node 21 (.node 10 .nil (.node 12 (.node 47 .nil (.node 43
-.nil (.node 28 .nil .nil))) (.node 10 .nil (.node 12 (.node 28 .nil (.node 13 (.node 10 .nil
-.nil) (.node 28 .nil .nil))) .nil)))) (.node 41 (.node 12 .nil .nil) (.node 21 (.node 10 .nil
-(.node 10 (.node 14 .nil .nil) (.node 10 .nil (.node 54 .nil (.node 10 .nil (.node 10 (.node 59
-.nil (.node 14 .nil .nil)) .nil)))))) (.node 28 .nil (.node 24 .nil (.node 28 .nil (.node 12
-.nil (.node 12 .nil (.node 24 .nil .nil)))))))))) (.node 8 (.node 44 .nil (.node 12 .nil (.node
-28 .nil .nil))) (.node 36 (.node 22 (.node 61 .nil (.node 41 .nil (.node 10 (.node 39 .nil
-(.node 12 .nil .nil)) (.node 10 .nil (.node 10 .nil .nil))))) (.node 61 .nil (.node 61 (.node 15
-(.node 8 .nil (.node 8 .nil .nil)) (.node 54 (.node 69 (.node 8 .nil .nil) .nil) .nil)) (.node 8
-(.node 29 .nil .nil) (.node 8 (.node 29 .nil .nil) .nil))))) (.node 36 (.node 8 (.node 22 .nil
-(.node 10 (.node 12 (.node 42 .nil .nil) .nil) (.node 24 (.node 10 .nil .nil) .nil))) (.node 54
-(.node 8 .nil .nil) .nil)) (.node 36 (.node 8 (.node 22 .nil (.node 10 (.node 12 .nil .nil)
-(.node 44 .nil .nil))) (.node 54 (.node 8 .nil .nil) .nil)) .nil))))))))))))))) (.node 51 (.node
-19 .nil (.node 19 .nil (.node 55 (.node 39 .nil (.node 59 (.node 60 (.node 15 (.node 37 .nil
-.nil) .nil) (.node 15 (.node 61 .nil (.node 26 (.node 12 .nil .nil) .nil)) .nil)) (.node 59 .nil
-.nil))) (.node 23 (.node 10 .nil (.node 39 .nil (.node 10 .nil (.node 39 .nil (.node 10 (.node
-13 .nil (.node 8 (.node 12 .nil (.node 36 .nil .nil)) .nil)) (.node 63 (.node 62 .nil (.node 47
-.nil (.node 62 (.node 14 .nil .nil) (.node 47 (.node 10 .nil .nil) (.node 61 .nil (.node 47 .nil
-(.node 10 (.node 8 (.node 29 .nil .nil) (.node 36 .nil (.node 8 .nil (.node 61 .nil .nil))))
-.nil))))))) (.node 60 (.node 37 (.node 8 .nil (.node 8 (.node 28 .nil .nil) .nil)) (.node 61
-.nil (.node 62 .nil (.node 61 (.node 12 .nil .nil) (.node 62 .nil (.node 61 (.node 62 .nil
-(.node 62 .nil (.node 42 .nil (.node 8 .nil (.node 8 .nil .nil))))) (.node 62 .nil (.node 36
-(.node 61 .nil (.node 10 .nil .nil)) (.node 36 .nil (.node 36 .nil .nil)))))))))) (.node 15 .nil
-(.node 39 .nil (.node 10 (.node 15 .nil (.node 43 (.node 25 .nil .nil) .nil)) (.node 10 (.node
-15 .nil (.node 27 (.node 25 (.node 29 .nil .nil) .nil) .nil)) .nil))))))))))) (.node 19 .nil
-(.node 19 .nil (.node 19 .nil (.node 19 .nil (.node 19 .nil (.node 19 (.node 55 .nil .nil)
-.nil)))))))))) (.node 51 (.node 39 (.node 63 .nil (.node 15 (.node 31 .nil (.node 62 .nil (.node
-62 (.node 21 .nil .nil) (.node 31 .nil (.node 10 .nil (.node 31 .nil (.node 8 (.node 21 .nil
-(.node 21 (.node 13 .nil (.node 13 .nil (.node 42 .nil .nil))) (.node 30 .nil (.node 62 .nil
-.nil)))) (.node 14 (.node 60 .nil (.node 21 .nil .nil)) .nil)))))))) (.node 63 (.node 62 .nil
-(.node 47 .nil (.node 62 .nil (.node 47 .nil (.node 47 .nil .nil))))) (.node 62 .nil (.node 60
-(.node 37 (.node 8 .nil .nil) (.node 8 (.node 10 .nil .nil) .nil)) (.node 63 (.node 15 (.node 8
-(.node 21 .nil .nil) .nil) (.node 15 (.node 13 .nil (.node 13 .nil .nil)) (.node 15 (.node 13
-.nil .nil) (.node 15 .nil .nil)))) .nil)))))) (.node 19 .nil (.node 19 .nil (.node 19 .nil
-.nil)))) (.node 35 (.node 54 .nil (.node 54 .nil (.node 54 .nil (.node 39 .nil (.node 54 .nil
-.nil))))) (.node 54 (.node 19 (.node 43 (.node 10 (.node 25 .nil .nil) .nil) (.node 22 .nil
-(.node 10 (.node 27 .nil (.node 31 .nil .nil)) (.node 8 (.node 37 (.node 12 .nil (.node 10
-(.node 12 .nil .nil) .nil)) (.node 36 .nil (.node 24 .nil .nil))) (.node 43 (.node 8 (.node 36
-.nil (.node 42 (.node 15 .nil .nil) .nil)) (.node 27 .nil (.node 10 .nil .nil))) .nil))))) .nil)
-(.node 51 (.node 19 (.node 10 (.node 8 (.node 74 .nil .nil) (.node 15 .nil (.node 15 .nil (.node
-25 (.node 12 .nil (.node 31 .nil (.node 31 .nil .nil))) .nil)))) (.node 21 (.node 63 .nil (.node
-60 .nil (.node 42 .nil .nil))) (.node 8 (.node 37 (.node 12 .nil .nil) (.node 24 .nil (.node 10
-.nil (.node 36 .nil .nil)))) (.node 10 (.node 36 .nil (.node 36 .nil (.node 36 .nil (.node 8
-.nil (.node 13 .nil (.node 26 (.node 36 .nil (.node 12 (.node 31 .nil .nil) (.node 8 .nil
-.nil))) (.node 15 .nil .nil))))))) .nil)))) .nil) (.node 19 (.node 10 (.node 8 (.node 36 .nil
-(.node 37 (.node 27 (.node 15 .nil (.node 39 .nil .nil)) .nil) .nil)) (.node 15 (.node 55 (.node
-69 (.node 44 .nil .nil) .nil) .nil) (.node 13 (.node 8 (.node 15 (.node 27 .nil .nil) .nil)
-.nil) (.node 8 (.node 36 .nil (.node 12 (.node 37 .nil (.node 29 .nil .nil)) (.node 60 (.node 29
-(.node 25 .nil .nil) (.node 25 .nil (.node 28 .nil .nil))) (.node 24 .nil (.node 36 .nil
-.nil))))) .nil)))) (.node 59 (.node 15 (.node 61 .nil .nil) (.node 60 (.node 13 .nil .nil)
-.nil)) (.node 22 .nil (.node 39 .nil (.node 21 (.node 8 (.node 44 .nil (.node 10 .nil .nil))
-(.node 10 (.node 29 .nil .nil) (.node 8 (.node 12 .nil (.node 10 (.node 29 .nil .nil) .nil))
-.nil))) (.node 55 .nil (.node 8 (.node 12 (.node 10 .nil (.node 44 .nil (.node 37 .nil .nil)))
-(.node 36 .nil (.node 24 .nil (.node 10 (.node 24 (.node 36 .nil .nil) (.node 36 .nil .nil))
-(.node 36 .nil .nil))))) (.node 8 (.node 12 (.node 15 .nil (.node 60 .nil (.node 37 .nil .nil)))
-(.node 21 .nil (.node 36 .nil (.node 37 (.node 12 (.node 10 .nil (.node 10 .nil .nil)) (.node 21
-(.node 10 (.node 15 (.node 29 .nil .nil) .nil) (.node 10 .nil .nil)) .nil)) (.node 10 .nil
-(.node 36 (.node 60 .nil .nil) (.node 21 (.node 36 .nil .nil) (.node 15 (.node 62 .nil .nil)
-(.node 36 .nil (.node 12 (.node 44 .nil (.node 15 .nil (.node 60 .nil (.node 36 .nil .nil))))
-.nil)))))))))) (.node 8 (.node 12 (.node 10 .nil (.node 44 .nil (.node 44 .nil .nil))) (.node 10
-(.node 13 .nil (.node 60 (.node 12 .nil .nil) .nil)) (.node 36 .nil (.node 10 (.node 13 .nil
-(.node 26 (.node 39 .nil .nil) .nil)) (.node 55 (.node 59 (.node 41 .nil .nil) (.node 39 .nil
-(.node 39 (.node 26 (.node 15 .nil .nil) (.node 60 .nil (.node 27 .nil .nil))) (.node 60 (.node
-28 .nil (.node 13 .nil .nil)) (.node 59 (.node 41 .nil .nil) (.node 39 .nil (.node 59 .nil
-.nil))))))) (.node 10 (.node 13 .nil (.node 41 (.node 12 .nil (.node 29 .nil .nil)) .nil))
-(.node 15 (.node 55 .nil (.node 28 .nil (.node 55 (.node 47 .nil .nil) .nil))) (.node 36 .nil
-(.node 36 .nil .nil))))))))) (.node 55 (.node 43 (.node 15 (.node 21 .nil (.node 21 .nil .nil))
-(.node 21 .nil (.node 15 .nil .nil))) (.node 60 (.node 8 (.node 10 .nil .nil) (.node 15 (.node
-13 .nil .nil) (.node 13 (.node 15 .nil .nil) (.node 15 (.node 42 (.node 10 .nil .nil) .nil)
-(.node 15 .nil (.node 43 (.node 8 .nil (.node 10 (.node 8 .nil .nil) (.node 8 .nil .nil)))
-.nil)))))) (.node 15 (.node 63 .nil (.node 63 (.node 10 .nil .nil) (.node 63 .nil (.node 63
-(.node 13 .nil .nil) .nil)))) .nil))) .nil)))))))))) (.node 19 (.node 10 (.node 8 (.node 36 .nil
-(.node 38 (.node 55 (.node 15 .nil .nil) .nil) .nil)) (.node 15 .nil (.node 15 .nil (.node 27
-(.node 25 (.node 47 .nil (.node 63 .nil (.node 63 .nil .nil))) (.node 38 .nil (.node 25 .nil
-(.node 55 .nil .nil)))) .nil)))) (.node 55 (.node 63 (.node 15 .nil (.node 15 .nil .nil)) .nil)
-(.node 55 .nil (.node 10 (.node 8 (.node 21 .nil .nil) (.node 15 .nil (.node 13 .nil (.node 21
-(.node 29 .nil (.node 29 .nil (.node 29 .nil .nil))) .nil)))) (.node 8 (.node 12 (.node 10 .nil
-(.node 44 .nil (.node 44 .nil .nil))) (.node 36 .nil (.node 24 (.node 36 .nil .nil) (.node 15
-(.node 29 .nil .nil) (.node 36 (.node 10 (.node 60 .nil .nil) .nil) .nil))))) (.node 55 (.node
-63 (.node 60 .nil (.node 31 .nil (.node 15 .nil .nil))) (.node 15 (.node 13 (.node 10 .nil .nil)
-(.node 61 .nil (.node 61 .nil (.node 38 .nil (.node 27 (.node 25 .nil .nil) .nil))))) (.node 60
-(.node 8 (.node 10 .nil .nil) (.node 15 (.node 43 .nil (.node 13 .nil .nil)) (.node 13 .nil
-(.node 13 .nil (.node 36 .nil .nil))))) (.node 63 (.node 15 .nil (.node 60 (.node 28 .nil .nil)
-(.node 15 .nil .nil))) (.node 15 (.node 47 .nil (.node 63 .nil (.node 63 .nil (.node 38 .nil
-(.node 25 (.node 47 .nil (.node 26 .nil (.node 63 .nil .nil))) .nil))))) .nil))))) .nil))))))
-(.node 35 (.node 10 (.node 22 (.node 8 .nil .nil) (.node 15 .nil (.node 22 (.node 8 (.node 60
-.nil .nil) (.node 8 .nil (.node 12 .nil .nil))) .nil))) .nil) (.node 54 .nil (.node 51 .nil
-.nil)))))))))))))) (.node 7 (.node 18 (.node 35 (.node 50 .nil (.node 55 (.node 63 (.node 21
-(.node 12 .nil .nil) .nil) .nil) (.node 51 .nil .nil))) (.node 35 .nil (.node 8 (.node 60 .nil
-.nil) (.node 50 .nil (.node 10 .nil (.node 50 (.node 54 .nil .nil) .nil)))))) (.node 18 (.node
-35 (.node 50 .nil (.node 55 .nil (.node 51 .nil .nil))) (.node 35 .nil (.node 8 (.node 60 .nil
-(.node 10 .nil .nil)) (.node 50 .nil (.node 35 (.node 50 .nil (.node 55 .nil (.node 51 .nil
-.nil))) (.node 54 .nil .nil)))))) (.node 15 (.node 12 (.node 60 .nil (.node 60 (.node 45 (.node
-47 .nil (.node 21 (.node 18 .nil .nil) .nil)) .nil) (.node 60 .nil (.node 36 .nil .nil))))
-(.node 35 (.node 18 .nil (.node 18 .nil .nil)) (.node 61 (.node 8 .nil (.node 12 (.node 8 .nil
-.nil) .nil)) (.node 12 (.node 60 .nil (.node 28 (.node 36 (.node 18 .nil .nil) .nil) .nil))
-(.node 18 (.node 26 .nil (.node 50 (.node 35 .nil (.node 55 (.node 47 (.node 12 .nil .nil) .nil)
-(.node 51 .nil .nil))) (.node 50 (.node 26 .nil .nil) .nil))) .nil))))) (.node 18 .nil .nil))))
-(.node 3 (.node 50 (.node 10 (.node 8 (.node 40 .nil .nil) (.node 15 .nil (.node 31 (.node 63
-.nil (.node 63 .nil (.node 60 (.node 67 .nil .nil) (.node 61 .nil .nil)))) (.node 15 (.node 59
-.nil .nil) (.node 13 .nil .nil))))) (.node 23 .nil (.node 23 .nil .nil))) (.node 23 .nil (.node
-50 (.node 7 (.node 10 .nil (.node 55 (.node 10 (.node 8 .nil .nil) .nil) (.node 10 (.node 8
-(.node 21 .nil .nil) .nil) .nil))) .nil) (.node 19 (.node 50 .nil (.node 55 (.node 11 (.node 10
-.nil .nil) (.node 11 (.node 10 .nil (.node 15 .nil (.node 14 (.node 12 .nil (.node 8 .nil .nil))
-.nil))) .nil)) .nil)) .nil)))) (.node 51 (.node 50 (.node 18 .nil (.node 18 (.node 7 (.node 10
-(.node 8 .nil .nil) .nil) .nil) (.node 18 .nil (.node 18 .nil .nil)))) (.node 18 .nil .nil))
-(.node 50 (.node 51 (.node 19 .nil (.node 19 .nil (.node 11 (.node 10 .nil (.node 10 (.node 8
-.nil .nil) (.node 15 .nil (.node 43 .nil .nil)))) (.node 10 (.node 8 (.node 21 .nil (.node 21
-.nil .nil)) (.node 23 .nil (.node 63 .nil (.node 13 .nil (.node 15 (.node 39 .nil (.node 43 .nil
-.nil)) (.node 11 .nil (.node 13 (.node 74 .nil (.node 12 .nil .nil)) (.node 23 .nil (.node 11
-(.node 43 (.node 62 .nil (.node 25 (.node 41 .nil .nil) (.node 62 .nil .nil))) (.node 23 .nil
-(.node 39 .nil (.node 31 .nil .nil)))) .nil))))))))) (.node 19 .nil (.node 19 .nil (.node 19
-.nil .nil))))))) (.node 54 (.node 55 (.node 39 (.node 61 .nil (.node 60 (.node 61 .nil (.node 62
-.nil (.node 40 .nil (.node 8 (.node 10 .nil .nil) (.node 10 (.node 45 .nil (.node 8 .nil .nil))
-(.node 8 .nil (.node 61 (.node 10 .nil .nil) .nil))))))) (.node 60 (.node 11 .nil .nil) (.node
-11 .nil (.node 11 (.node 8 .nil (.node 8 .nil .nil)) .nil))))) (.node 60 (.node 8 (.node 12 .nil
-(.node 13 .nil (.node 28 .nil (.node 12 (.node 41 .nil .nil) .nil)))) (.node 8 (.node 28 .nil
-(.node 13 .nil (.node 28 .nil (.node 29 .nil .nil)))) (.node 40 .nil (.node 8 (.node 10 .nil
-.nil) (.node 8 (.node 12 (.node 29 .nil .nil) (.node 41 .nil (.node 41 .nil (.node 24 (.node 10
-.nil .nil) .nil)))) .nil))))) (.node 59 (.node 47 .nil (.node 47 (.node 11 (.node 41 .nil .nil)
-(.node 11 .nil .nil)) .nil)) (.node 39 .nil (.node 59 (.node 15 (.node 60 .nil .nil) (.node 60
-(.node 74 .nil (.node 8 .nil (.node 8 .nil .nil))) .nil)) (.node 39 .nil (.node 59 (.node 11
-.nil .nil) (.node 61 (.node 60 .nil (.node 12 (.node 8 (.node 15 .nil .nil) (.node 10 .nil
-(.node 14 .nil .nil))) (.node 8 (.node 12 .nil .nil) (.node 60 .nil .nil)))) (.node 59 .nil
-.nil))))))))) (.node 55 (.node 43 (.node 10 (.node 8 .nil (.node 8 .nil (.node 8 .nil (.node 60
-.nil .nil)))) (.node 11 .nil (.node 15 (.node 60 .nil (.node 26 .nil .nil)) (.node 60 .nil
-(.node 11 .nil (.node 61 .nil (.node 10 (.node 11 .nil .nil) .nil))))))) (.node 60 (.node 36
-(.node 28 .nil (.node 8 (.node 13 .nil .nil) (.node 8 .nil .nil))) (.node 36 (.node 8 .nil
-(.node 8 .nil .nil)) (.node 8 (.node 15 .nil .nil) (.node 36 .nil (.node 36 .nil .nil)))))
-(.node 63 (.node 60 (.node 8 (.node 15 .nil .nil) (.node 11 .nil .nil)) (.node 27 (.node 61 .nil
-.nil) .nil)) (.node 11 (.node 63 (.node 36 .nil .nil) (.node 8 (.node 25 .nil (.node 36 .nil
-(.node 36 .nil .nil))) (.node 15 .nil .nil))) (.node 36 (.node 8 (.node 60 (.node 13 .nil .nil)
-(.node 60 .nil .nil)) (.node 8 .nil (.node 60 (.node 13 .nil (.node 28 .nil (.node 28 .nil
-.nil))) (.node 8 (.node 10 .nil .nil) .nil)))) .nil))))) (.node 10 (.node 13 .nil (.node 11 .nil
-(.node 39 .nil (.node 11 .nil .nil)))) (.node 10 (.node 11 .nil (.node 31 .nil .nil)) (.node 36
-(.node 12 (.node 44 (.node 60 .nil .nil) (.node 44 .nil (.node 11 (.node 39 .nil (.node 59
-(.node 25 .nil .nil) (.node 25 (.node 27 .nil .nil) .nil))) .nil))) (.node 8 (.node 59 .nil
-(.node 12 .nil (.node 10 .nil .nil))) (.node 8 (.node 28 .nil (.node 28 (.node 63 (.node 10 .nil
-(.node 25 .nil .nil)) .nil) .nil)) (.node 8 (.node 60 (.node 13 (.node 10 .nil .nil) (.node 59
-.nil .nil)) (.node 60 (.node 41 .nil .nil) .nil)) (.node 60 .nil (.node 60 (.node 28 .nil (.node
-28 .nil (.node 13 (.node 10 (.node 31 .nil .nil) (.node 25 .nil .nil)) (.node 63 (.node 59 .nil
-(.node 59 (.node 10 .nil .nil) (.node 11 (.node 10 .nil (.node 46 .nil (.node 13 .nil (.node 14
-(.node 25 .nil .nil) .nil)))) (.node 10 .nil (.node 39 .nil (.node 59 (.node 11 (.node 13 .nil
-.nil) (.node 13 .nil (.node 10 .nil .nil))) (.node 39 .nil (.node 30 .nil .nil)))))))) (.node 44
-.nil (.node 44 (.node 14 .nil (.node 14 .nil .nil)) (.node 28 .nil .nil))))))) (.node 8 (.node
-10 (.node 39 .nil (.node 11 (.node 47 .nil .nil) .nil)) (.node 12 .nil (.node 14 .nil (.node 10
-(.node 11 .nil .nil) .nil)))) (.node 8 (.node 10 .nil .nil) (.node 60 (.node 12 .nil .nil)
-(.node 60 .nil (.node 8 (.node 28 .nil (.node 28 (.node 60 .nil (.node 60 .nil .nil)) .nil))
-.nil))))))))))) (.node 55 (.node 31 .nil (.node 31 .nil (.node 39 .nil (.node 39 (.node 47 .nil
-(.node 11 .nil .nil)) (.node 11 .nil (.node 39 .nil .nil)))))) (.node 36 .nil (.node 55 (.node
-60 (.node 8 (.node 15 .nil .nil) (.node 15 (.node 37 .nil .nil) (.node 13 .nil (.node 14 .nil
-(.node 8 (.node 11 .nil (.node 11 .nil (.node 11 .nil .nil))) (.node 36 (.node 10 .nil .nil)
-.nil)))))) .nil) (.node 8 (.node 12 .nil (.node 21 .nil (.node 37 (.node 21 .nil (.node 14 .nil
-(.node 14 .nil (.node 41 .nil .nil)))) (.node 36 (.node 10 (.node 21 .nil .nil) (.node 37 .nil
-.nil)) (.node 36 .nil (.node 10 (.node 26 .nil .nil) .nil)))))) (.node 11 (.node 39 (.node 15
-.nil .nil) (.node 21 .nil (.node 39 .nil (.node 39 .nil (.node 63 (.node 13 .nil .nil) .nil)))))
-(.node 60 (.node 8 .nil (.node 61 (.node 13 .nil .nil) (.node 36 (.node 37 (.node 21 .nil (.node
-11 .nil .nil)) (.node 8 .nil .nil)) (.node 8 .nil .nil)))) (.node 8 (.node 12 (.node 62 .nil
-(.node 62 .nil (.node 44 .nil (.node 11 (.node 21 .nil (.node 37 (.node 21 .nil .nil) .nil))
-.nil)))) (.node 21 (.node 10 (.node 11 .nil .nil) .nil) (.node 36 .nil (.node 21 (.node 38 .nil
-.nil) (.node 60 (.node 28 .nil (.node 28 .nil (.node 13 (.node 31 .nil (.node 38 .nil .nil))
-(.node 21 (.node 10 .nil (.node 37 (.node 11 .nil (.node 10 .nil .nil)) (.node 10 .nil (.node 15
-(.node 11 .nil (.node 11 .nil .nil)) (.node 13 (.node 10 .nil (.node 26 (.node 31 .nil .nil)
-.nil)) (.node 11 (.node 43 .nil (.node 10 .nil .nil)) (.node 11 .nil (.node 13 .nil (.node 10
-(.node 13 .nil .nil) .nil))))))))) (.node 31 (.node 15 (.node 10 .nil .nil) (.node 11 (.node 13
-.nil .nil) (.node 10 .nil (.node 10 .nil .nil)))) (.node 28 .nil (.node 44 .nil (.node 39 (.node
-21 .nil (.node 11 (.node 13 .nil .nil) .nil)) (.node 38 (.node 11 (.node 10 .nil .nil) .nil)
-.nil))))))))) (.node 21 (.node 38 .nil (.node 40 (.node 10 .nil .nil) .nil)) (.node 10 (.node 21
-(.node 28 .nil .nil) .nil) (.node 12 .nil (.node 36 .nil (.node 15 (.node 11 (.node 14 .nil
-(.node 14 .nil .nil)) (.node 28 (.node 10 .nil (.node 14 (.node 10 .nil (.node 10 .nil .nil))
-.nil)) .nil)) (.node 60 (.node 12 .nil .nil) (.node 21 (.node 36 .nil (.node 10 .nil .nil))
-.nil)))))))))))) (.node 55 (.node 11 (.node 21 .nil (.node 63 .nil (.node 15 .nil .nil))) (.node
-43 (.node 11 .nil (.node 8 (.node 10 .nil (.node 10 .nil (.node 10 .nil (.node 10 .nil .nil))))
-(.node 11 (.node 13 .nil .nil) .nil))) (.node 60 (.node 8 (.node 14 .nil (.node 28 .nil .nil))
-(.node 21 (.node 10 (.node 15 .nil .nil) (.node 10 .nil (.node 11 .nil .nil))) (.node 46 (.node
-21 (.node 8 .nil .nil) .nil) (.node 31 (.node 10 .nil (.node 11 (.node 13 .nil .nil) (.node 10
-.nil .nil))) (.node 21 .nil .nil))))) (.node 63 (.node 61 .nil (.node 15 (.node 46 .nil .nil)
-(.node 11 (.node 45 .nil .nil) .nil))) (.node 11 (.node 21 .nil (.node 15 .nil .nil)) (.node 43
-(.node 11 .nil (.node 10 .nil (.node 8 (.node 12 .nil (.node 21 .nil (.node 15 (.node 28 .nil
-(.node 13 .nil .nil)) .nil))) .nil))) .nil)))))) .nil))))))))))))) (.node 8 (.node 12 (.node 60
-(.node 44 .nil .nil) (.node 60 .nil (.node 44 .nil (.node 44 .nil .nil)))) (.node 21 (.node 36
-(.node 23 (.node 31 .nil .nil) (.node 60 .nil .nil)) (.node 11 (.node 10 .nil .nil) .nil))
-(.node 36 .nil (.node 21 (.node 36 (.node 60 (.node 13 (.node 11 .nil .nil) .nil) (.node 60 .nil
-.nil)) (.node 10 (.node 13 .nil (.node 26 .nil .nil)) .nil)) (.node 60 (.node 28 .nil (.node 28
-.nil (.node 13 .nil (.node 55 (.node 23 .nil (.node 63 .nil (.node 23 .nil (.node 63 .nil (.node
-21 (.node 10 .nil (.node 13 .nil (.node 11 .nil .nil))) (.node 11 (.node 10 .nil .nil) (.node 59
-.nil (.node 59 (.node 15 .nil .nil) .nil)))))))) (.node 44 (.node 28 .nil (.node 15 (.node 10
-.nil (.node 21 .nil (.node 10 .nil .nil))) (.node 13 (.node 28 .nil .nil) (.node 13 .nil
-.nil)))) (.node 28 .nil (.node 44 .nil (.node 61 (.node 59 .nil (.node 38 (.node 11 (.node 10
-.nil .nil) (.node 11 (.node 13 .nil .nil) .nil)) .nil)) (.node 28 .nil .nil))))))))) (.node 21
-(.node 10 (.node 13 .nil (.node 11 (.node 41 (.node 12 .nil .nil) .nil) .nil)) (.node 36 .nil
-(.node 36 (.node 60 .nil .nil) (.node 40 (.node 12 .nil (.node 10 (.node 23 .nil (.node 60 .nil
-.nil)) (.node 60 .nil .nil))) .nil)))) (.node 10 (.node 31 .nil .nil) (.node 60 (.node 36 (.node
-13 .nil .nil) .nil) (.node 60 (.node 28 (.node 61 .nil (.node 21 (.node 10 .nil (.node 15 .nil
-.nil)) .nil)) (.node 28 (.node 10 .nil .nil) (.node 62 (.node 15 .nil .nil) (.node 24 (.node 36
-.nil (.node 29 (.node 21 .nil .nil) (.node 36 .nil (.node 36 .nil (.node 36 .nil (.node 36 .nil
-.nil)))))) (.node 36 (.node 28 .nil .nil) (.node 21 (.node 10 .nil (.node 29 (.node 15 .nil
-(.node 36 .nil .nil)) (.node 10 .nil (.node 40 .nil .nil)))) (.node 24 (.node 29 .nil .nil)
-.nil))))))) (.node 36 (.node 60 (.node 13 .nil (.node 13 .nil .nil)) .nil) (.node 12 (.node 44
-.nil (.node 60 .nil (.node 60 .nil (.node 36 .nil (.node 44 .nil .nil))))) .nil)))))))))))
-(.node 19 .nil (.node 19 (.node 35 .nil (.node 11 (.node 10 .nil (.node 63 .nil (.node 15 .nil
-.nil))) (.node 39 (.node 54 .nil (.node 63 (.node 15 .nil (.node 15 (.node 13 .nil (.node 31
-.nil .nil)) (.node 15 (.node 10 .nil (.node 10 .nil (.node 29 (.node 8 .nil (.node 12 .nil
-.nil)) .nil))) (.node 15 .nil (.node 61 (.node 8 .nil .nil) (.node 10 (.node 13 (.node 12 .nil
-.nil) .nil) (.node 10 (.node 15 .nil .nil) .nil))))))) (.node 54 .nil (.node 54 .nil (.node 54
-.nil (.node 54 .nil (.node 10 (.node 21 .nil (.node 21 .nil (.node 8 (.node 21 .nil (.node 36
-.nil .nil)) (.node 15 .nil (.node 8 (.node 44 (.node 15 .nil .nil) .nil) (.node 12 .nil (.node 8
-(.node 26 (.node 12 .nil .nil) (.node 21 .nil (.node 21 .nil (.node 36 .nil .nil)))) .nil)))))))
-.nil))))))) (.node 11 (.node 35 (.node 54 .nil (.node 21 .nil (.node 21 .nil .nil))) .nil)
-(.node 35 .nil .nil))))) .nil))))) (.node 19 (.node 51 .nil (.node 50 (.node 39 (.node 11 (.node
-47 .nil .nil) (.node 63 (.node 31 .nil (.node 31 .nil (.node 10 .nil (.node 10 (.node 8 .nil
-.nil) (.node 62 .nil .nil))))) (.node 15 (.node 31 .nil (.node 47 .nil (.node 46 .nil (.node 31
-.nil (.node 26 (.node 21 .nil .nil) .nil))))) (.node 63 .nil (.node 11 (.node 21 .nil (.node 21
-.nil (.node 10 (.node 13 .nil (.node 31 .nil .nil)) (.node 8 (.node 28 .nil (.node 28 .nil
-(.node 10 .nil .nil))) (.node 8 (.node 28 .nil (.node 21 .nil .nil)) .nil))))) .nil))))) (.node
-22 (.node 8 (.node 36 .nil (.node 10 (.node 15 .nil .nil) .nil)) (.node 12 (.node 15 .nil (.node
-36 .nil .nil)) (.node 12 (.node 60 (.node 14 .nil .nil) (.node 8 .nil (.node 36 .nil .nil)))
-(.node 37 (.node 8 .nil (.node 36 .nil .nil)) .nil)))) (.node 10 (.node 8 (.node 21 (.node 60
-(.node 11 .nil .nil) .nil) (.node 21 .nil (.node 21 .nil .nil))) (.node 63 (.node 31 .nil (.node
-31 .nil (.node 15 .nil (.node 15 .nil (.node 31 .nil .nil))))) (.node 63 .nil (.node 13 .nil
-(.node 15 (.node 47 .nil .nil) (.node 11 .nil (.node 11 (.node 15 .nil (.node 31 .nil .nil))
-(.node 39 .nil (.node 11 (.node 63 (.node 47 .nil (.node 8 .nil .nil)) (.node 31 .nil .nil))
-.nil))))))))) (.node 39 (.node 15 (.node 63 .nil (.node 47 .nil (.node 10 .nil (.node 47 .nil
-(.node 63 (.node 47 .nil (.node 61 .nil (.node 37 .nil .nil))) .nil))))) (.node 37 (.node 62
-(.node 8 (.node 11 .nil .nil) .nil) .nil) (.node 11 (.node 37 (.node 74 (.node 8 .nil .nil)
-.nil) (.node 37 (.node 8 (.node 12 .nil (.node 14 .nil .nil)) .nil) (.node 14 .nil (.node 31
-(.node 14 .nil (.node 8 (.node 36 .nil (.node 12 .nil .nil)) .nil)) (.node 15 .nil .nil)))))
-(.node 11 (.node 47 (.node 62 .nil (.node 61 .nil (.node 37 .nil .nil))) (.node 37 (.node 8
-(.node 12 .nil (.node 14 .nil .nil)) .nil) (.node 47 .nil .nil))) (.node 61 .nil (.node 63
-(.node 31 .nil (.node 31 .nil (.node 31 .nil (.node 31 .nil (.node 10 .nil (.node 37 .nil
-.nil)))))) (.node 37 (.node 8 (.node 11 .nil (.node 10 .nil .nil)) .nil) (.node 11 (.node 27
-.nil .nil) (.node 15 .nil (.node 11 (.node 27 (.node 14 .nil .nil) (.node 10 (.node 13 .nil
-(.node 31 .nil .nil)) (.node 27 (.node 14 .nil .nil) (.node 37 (.node 8 .nil .nil) (.node 37
-(.node 8 .nil .nil) (.node 27 (.node 14 .nil .nil) (.node 10 (.node 31 .nil .nil) .nil)))))))
-(.node 37 .nil (.node 11 (.node 37 (.node 8 (.node 12 .nil (.node 14 .nil .nil)) .nil) (.node 14
-.nil (.node 15 .nil .nil))) .nil)))))))))))) .nil)))) (.node 51 .nil (.node 51 (.node 50 .nil
-.nil) (.node 50 (.node 51 .nil .nil) (.node 8 (.node 12 (.node 60 (.node 44 .nil .nil) (.node 60
-.nil (.node 44 .nil (.node 44 .nil .nil)))) (.node 21 (.node 37 (.node 11 (.node 59 .nil (.node
-10 .nil .nil)) (.node 11 (.node 10 .nil (.node 10 .nil .nil)) .nil)) (.node 22 .nil (.node 22
-.nil .nil))) (.node 36 .nil (.node 21 (.node 10 (.node 11 (.node 39 .nil .nil) .nil) (.node 74
-(.node 12 .nil .nil) (.node 36 (.node 60 (.node 13 (.node 11 .nil .nil) .nil) (.node 60 .nil
-.nil)) (.node 11 (.node 10 (.node 36 (.node 13 .nil .nil) .nil) .nil) (.node 10 (.node 31 .nil
-.nil) (.node 10 (.node 15 (.node 12 .nil .nil) .nil) .nil)))))) (.node 60 (.node 28 .nil (.node
-28 .nil (.node 13 .nil (.node 55 (.node 21 (.node 10 (.node 13 .nil .nil) (.node 59 .nil (.node
-11 (.node 10 .nil .nil) (.node 59 (.node 10 .nil .nil) .nil)))) (.node 59 .nil (.node 63 .nil
-(.node 37 (.node 59 (.node 10 .nil .nil) (.node 59 .nil (.node 11 (.node 31 .nil .nil) (.node 26
-(.node 10 (.node 11 .nil .nil) .nil) .nil)))) (.node 59 .nil (.node 63 .nil (.node 59 (.node 21
-.nil (.node 11 .nil (.node 11 .nil .nil))) (.node 11 (.node 10 .nil .nil) (.node 59 .nil
-.nil))))))))) (.node 15 (.node 47 .nil (.node 28 .nil (.node 31 .nil (.node 59 .nil .nil))))
-(.node 28 .nil (.node 44 .nil (.node 61 (.node 59 .nil (.node 37 (.node 28 .nil (.node 41 .nil
-.nil)) .nil)) (.node 28 .nil .nil))))))))) (.node 22 (.node 21 .nil (.node 59 (.node 10 .nil
-(.node 41 .nil .nil)) (.node 21 .nil .nil))) (.node 10 (.node 31 .nil .nil) (.node 60 (.node 15
-(.node 47 .nil (.node 31 .nil .nil)) .nil) (.node 10 (.node 11 (.node 15 .nil (.node 36 .nil
-(.node 21 (.node 40 .nil .nil) .nil))) (.node 21 (.node 36 (.node 38 .nil .nil) (.node 40 .nil
-.nil)) (.node 12 (.node 13 .nil .nil) (.node 11 (.node 55 (.node 12 (.node 21 .nil .nil) .nil)
-(.node 12 (.node 31 .nil .nil) .nil)) .nil)))) (.node 15 (.node 55 .nil (.node 61 (.node 62 .nil
-.nil) (.node 55 (.node 47 (.node 11 .nil (.node 11 .nil .nil)) .nil) (.node 55 (.node 10 (.node
-21 .nil (.node 60 (.node 29 .nil (.node 21 .nil .nil)) (.node 21 .nil (.node 21 (.node 24 .nil
-.nil) .nil)))) (.node 31 (.node 37 .nil .nil) .nil)) (.node 59 (.node 39 .nil (.node 31 .nil
-.nil)) .nil))))) (.node 36 (.node 60 (.node 13 .nil (.node 13 .nil .nil)) .nil) (.node 12 (.node
-44 .nil (.node 60 .nil (.node 60 .nil (.node 36 .nil (.node 44 .nil .nil))))) .nil))))))))))))
-.nil)))))) (.node 3 .nil (.node 18 (.node 51 .nil (.node 50 (.node 10 (.node 8 (.node 36 .nil
-(.node 36 .nil .nil)) (.node 59 (.node 31 (.node 12 (.node 21 .nil (.node 8 .nil .nil)) .nil)
-.nil) (.node 15 (.node 31 .nil .nil) (.node 13 .nil (.node 15 (.node 27 .nil .nil) (.node 11
-.nil (.node 11 (.node 59 .nil .nil) .nil))))))) .nil) .nil)) (.node 50 (.node 19 (.node 51 .nil
-(.node 7 (.node 39 .nil (.node 39 .nil (.node 10 (.node 8 .nil .nil) (.node 39 (.node 31 .nil
-(.node 31 (.node 21 .nil (.node 25 (.node 41 .nil (.node 21 .nil .nil)) (.node 14 .nil (.node 41
-(.node 28 .nil .nil) .nil)))) .nil)) .nil)))) (.node 51 .nil .nil))) (.node 7 (.node 59 (.node
-39 (.node 15 (.node 26 .nil .nil) (.node 47 .nil (.node 15 .nil .nil))) (.node 15 (.node 61 .nil
-(.node 61 .nil (.node 47 .nil (.node 47 .nil (.node 26 (.node 21 (.node 29 .nil .nil) (.node 8
-.nil .nil)) .nil))))) (.node 15 (.node 29 .nil .nil) .nil))) (.node 8 (.node 12 .nil (.node 10
-.nil (.node 10 .nil (.node 60 (.node 28 .nil (.node 28 .nil (.node 28 .nil (.node 44 .nil (.node
-61 .nil (.node 28 .nil .nil)))))) (.node 10 .nil (.node 10 .nil (.node 60 .nil (.node 36 .nil
-(.node 12 .nil .nil))))))))) (.node 55 (.node 59 (.node 27 .nil (.node 27 .nil (.node 63 .nil
-(.node 10 (.node 8 (.node 36 .nil .nil) .nil) (.node 60 (.node 8 .nil .nil) .nil))))) (.node 59
-(.node 21 .nil (.node 10 .nil (.node 60 (.node 8 .nil .nil) .nil))) (.node 10 (.node 39 .nil
-.nil) (.node 8 (.node 12 (.node 60 .nil (.node 37 .nil .nil)) (.node 21 .nil (.node 21 .nil
-(.node 60 (.node 13 .nil (.node 13 .nil (.node 13 .nil (.node 44 .nil (.node 13 .nil .nil)))))
-(.node 27 .nil (.node 27 (.node 21 .nil (.node 21 .nil (.node 24 (.node 21 .nil .nil) .nil)))
-(.node 36 .nil (.node 21 (.node 27 .nil (.node 12 .nil .nil)) .nil)))))))) .nil)))) (.node 15
-(.node 12 (.node 60 .nil (.node 28 (.node 21 (.node 25 .nil (.node 42 .nil .nil)) .nil) (.node
-60 .nil (.node 36 .nil .nil)))) (.node 55 .nil (.node 61 (.node 8 .nil .nil) (.node 12 (.node 60
-.nil (.node 21 (.node 25 .nil .nil) .nil)) (.node 8 (.node 12 .nil (.node 12 .nil (.node 21
-(.node 26 .nil .nil) (.node 21 (.node 26 .nil .nil) .nil)))) (.node 55 (.node 12 (.node 26
-(.node 37 .nil .nil) (.node 21 .nil (.node 36 .nil .nil))) (.node 43 (.node 8 (.node 24 .nil
-.nil) (.node 25 .nil .nil)) (.node 43 .nil (.node 12 (.node 8 (.node 21 .nil (.node 43 .nil
-.nil)) (.node 21 .nil (.node 26 (.node 43 .nil .nil) (.node 69 .nil .nil)))) .nil)))) .nil))))))
-(.node 55 (.node 15 (.node 13 (.node 10 .nil .nil) (.node 13 (.node 8 .nil (.node 60 .nil .nil))
-(.node 39 (.node 13 (.node 10 .nil .nil) .nil) (.node 12 (.node 26 (.node 37 .nil .nil) (.node
-21 .nil (.node 36 .nil .nil))) .nil)))) (.node 59 (.node 63 (.node 36 .nil .nil) (.node 63 .nil
-(.node 15 (.node 13 .nil (.node 29 .nil .nil)) .nil))) (.node 59 (.node 43 (.node 15 .nil .nil)
-.nil) (.node 15 (.node 13 (.node 10 .nil .nil) (.node 61 .nil (.node 61 .nil (.node 43 .nil
-(.node 12 (.node 8 (.node 21 .nil (.node 43 .nil .nil)) (.node 21 .nil (.node 26 (.node 43 .nil
-.nil) (.node 69 .nil .nil)))) .nil))))) .nil)))) (.node 55 (.node 39 (.node 10 (.node 8 .nil
-(.node 8 .nil (.node 26 .nil .nil))) (.node 60 (.node 8 (.node 10 .nil .nil) (.node 8 (.node 10
-.nil .nil) .nil)) (.node 15 .nil .nil))) (.node 59 (.node 42 (.node 15 .nil .nil) .nil) (.node 8
-(.node 12 (.node 10 .nil (.node 10 .nil .nil)) (.node 21 .nil (.node 36 .nil (.node 21 .nil
-(.node 15 .nil (.node 36 (.node 10 (.node 31 .nil .nil) .nil) (.node 21 (.node 12 .nil .nil)
-.nil))))))) .nil))) (.node 39 (.node 55 .nil (.node 59 (.node 15 (.node 46 .nil .nil) .nil)
-(.node 59 .nil (.node 8 (.node 10 (.node 12 .nil .nil) (.node 21 .nil (.node 38 .nil (.node 10
-.nil .nil)))) .nil)))) (.node 55 (.node 8 (.node 26 (.node 39 .nil (.node 60 .nil .nil)) (.node
-21 (.node 36 .nil .nil) (.node 21 (.node 36 .nil .nil) (.node 26 (.node 13 (.node 39 .nil .nil)
-(.node 39 .nil (.node 39 .nil (.node 13 .nil (.node 60 .nil .nil))))) (.node 39 (.node 36 (.node
-12 .nil .nil) .nil) (.node 21 (.node 36 .nil (.node 12 .nil .nil)) (.node 60 .nil (.node 24
-(.node 29 (.node 36 .nil .nil) (.node 26 .nil (.node 39 .nil (.node 36 .nil (.node 21 .nil
-.nil))))) (.node 36 .nil .nil))))))))) (.node 60 (.node 8 (.node 26 .nil .nil) (.node 13 (.node
-21 (.node 28 .nil .nil) (.node 31 .nil .nil)) (.node 13 .nil (.node 14 .nil (.node 38 (.node 14
-.nil .nil) (.node 8 (.node 21 .nil (.node 21 .nil (.node 21 .nil (.node 21 .nil .nil))))
-.nil)))))) (.node 63 (.node 39 .nil (.node 14 (.node 38 .nil (.node 21 (.node 37 .nil .nil)
-.nil)) (.node 14 (.node 21 .nil .nil) (.node 39 (.node 14 .nil .nil) .nil)))) (.node 59 (.node 8
-(.node 24 .nil (.node 24 (.node 25 .nil .nil) .nil)) (.node 8 (.node 44 (.node 12 .nil .nil)
-(.node 24 .nil (.node 41 (.node 29 .nil .nil) (.node 36 .nil .nil)))) (.node 8 (.node 44 .nil
-(.node 25 .nil .nil)) (.node 43 .nil (.node 43 (.node 26 .nil .nil) .nil))))) (.node 59 (.node
-60 (.node 8 .nil (.node 12 .nil .nil)) .nil) (.node 43 (.node 21 .nil (.node 59 .nil .nil))
-(.node 8 (.node 26 (.node 60 .nil (.node 44 .nil .nil)) (.node 21 .nil (.node 36 .nil (.node 21
-.nil (.node 26 (.node 13 (.node 43 .nil .nil) (.node 14 (.node 37 .nil (.node 28 .nil .nil))
-(.node 31 .nil .nil))) (.node 21 (.node 38 .nil .nil) (.node 31 (.node 43 .nil .nil) (.node 36
-(.node 43 .nil .nil) .nil)))))))) (.node 59 .nil .nil)))))))) .nil)))))))) (.node 19 .nil
-.nil))) (.node 3 (.node 51 .nil .nil) (.node 18 .nil .nil)))))))))))))))) (.node 36 (.node 12
-(.node 60 (.node 44 .nil .nil) (.node 44 .nil (.node 44 .nil (.node 44 .nil (.node 60 (.node 44
-(.node 29 .nil .nil) (.node 61 (.node 46 (.node 21 .nil (.node 15 .nil .nil)) (.node 2 (.node 15
-(.node 41 .nil .nil) (.node 54 .nil (.node 51 (.node 18 .nil .nil) (.node 3 .nil (.node 19
-(.node 21 .nil .nil) (.node 51 .nil (.node 21 (.node 50 .nil .nil) .nil))))))) (.node 25 (.node
-51 .nil (.node 27 .nil (.node 11 .nil .nil))) .nil))) (.node 44 .nil (.node 29 (.node 61 (.node
-15 .nil .nil) (.node 2 (.node 15 (.node 23 .nil .nil) (.node 18 .nil .nil)) .nil)) (.node 44
-.nil (.node 41 (.node 61 (.node 21 (.node 50 .nil .nil) .nil) .nil) (.node 44 .nil .nil)))))))
-(.node 60 (.node 44 (.node 14 (.node 63 .nil (.node 31 .nil (.node 63 (.node 11 .nil (.node 2
-(.node 3 .nil .nil) .nil)) (.node 63 .nil .nil)))) .nil) (.node 44 .nil (.node 61 (.node 14
-(.node 15 (.node 41 .nil .nil) (.node 15 (.node 7 (.node 19 .nil .nil) .nil) (.node 10 (.node 7
-.nil (.node 2 .nil .nil)) (.node 3 (.node 41 (.node 10 .nil .nil) (.node 2 .nil (.node 2 .nil
-.nil))) (.node 41 .nil .nil))))) (.node 14 (.node 15 (.node 31 .nil (.node 41 .nil .nil)) (.node
-15 (.node 31 .nil (.node 47 .nil (.node 67 .nil .nil))) (.node 41 (.node 10 .nil (.node 54 .nil
-(.node 50 .nil (.node 54 .nil .nil)))) (.node 31 .nil (.node 41 (.node 43 (.node 2 .nil .nil)
-(.node 51 (.node 54 .nil .nil) (.node 50 .nil (.node 54 .nil (.node 22 (.node 54 .nil .nil)
-.nil))))) (.node 31 (.node 3 (.node 10 .nil .nil) .nil) (.node 41 .nil .nil))))))) (.node 14
-(.node 41 .nil (.node 2 (.node 7 .nil (.node 50 .nil .nil)) (.node 31 .nil .nil))) .nil)))
-(.node 41 .nil (.node 41 .nil .nil))))) (.node 60 (.node 29 (.node 41 .nil .nil) (.node 41 .nil
-(.node 44 .nil .nil))) .nil))))))) (.node 60 (.node 8 (.node 13 (.node 61 (.node 46 .nil .nil)
-(.node 61 .nil .nil)) (.node 12 .nil (.node 61 (.node 15 (.node 63 .nil (.node 63 (.node 3 .nil
-.nil) .nil)) (.node 46 .nil .nil)) .nil))) (.node 8 (.node 12 .nil (.node 2 (.node 10 (.node 29
-.nil .nil) (.node 21 (.node 10 (.node 29 .nil .nil) (.node 19 .nil (.node 50 .nil .nil))) (.node
-34 (.node 21 .nil (.node 21 .nil (.node 54 .nil .nil))) (.node 3 .nil (.node 19 (.node 21 .nil
-(.node 34 .nil .nil)) (.node 51 (.node 3 .nil .nil) (.node 21 .nil .nil))))))) (.node 21 .nil
-(.node 24 (.node 29 .nil (.node 21 .nil .nil)) (.node 2 (.node 21 .nil (.node 15 .nil (.node 50
-(.node 10 (.node 7 .nil (.node 21 (.node 29 .nil (.node 25 .nil .nil)) (.node 7 .nil (.node 21
-.nil (.node 7 .nil (.node 7 .nil .nil)))))) (.node 19 .nil (.node 54 .nil .nil))) (.node 10
-(.node 21 .nil (.node 15 .nil (.node 21 .nil (.node 15 .nil (.node 15 .nil .nil))))) (.node 7
-.nil (.node 50 (.node 21 .nil (.node 54 (.node 39 (.node 10 .nil .nil) (.node 10 .nil (.node 38
-.nil .nil))) (.node 10 (.node 15 .nil (.node 29 .nil .nil)) (.node 10 (.node 15 .nil (.node 11
-.nil .nil)) (.node 54 .nil .nil))))) (.node 54 (.node 50 (.node 3 .nil .nil) .nil) (.node 10
-(.node 3 .nil .nil) (.node 51 (.node 18 .nil .nil) (.node 50 (.node 3 .nil (.node 54 .nil .nil))
-.nil)))))))))) .nil))))) (.node 8 (.node 28 (.node 63 (.node 31 .nil (.node 15 (.node 7 (.node 2
-.nil .nil) .nil) (.node 31 (.node 2 .nil .nil) (.node 31 (.node 10 .nil (.node 10 .nil .nil))
-(.node 21 .nil .nil))))) .nil) (.node 21 .nil (.node 44 .nil .nil))) (.node 8 (.node 29 (.node
-10 (.node 2 (.node 15 .nil .nil) (.node 26 .nil (.node 26 .nil .nil))) (.node 21 .nil (.node 10
-(.node 7 (.node 46 .nil .nil) .nil) (.node 62 (.node 2 .nil (.node 2 .nil .nil)) .nil)))) .nil)
-(.node 8 (.node 29 .nil .nil) (.node 24 .nil .nil)))))) (.node 8 (.node 28 .nil (.node 28 (.node
-21 .nil (.node 61 .nil (.node 2 (.node 41 (.node 61 (.node 3 (.node 10 .nil .nil) .nil) (.node
-46 (.node 31 .nil (.node 3 .nil .nil)) .nil)) (.node 15 (.node 23 (.node 35 .nil .nil) (.node 61
-(.node 10 .nil .nil) (.node 10 .nil (.node 10 .nil .nil)))) (.node 50 (.node 10 (.node 41 .nil
-(.node 41 .nil (.node 7 .nil (.node 41 .nil (.node 26 .nil .nil))))) (.node 19 .nil (.node 54
-.nil (.node 19 .nil .nil)))) (.node 10 (.node 15 (.node 74 .nil .nil) (.node 34 .nil (.node 41
-.nil (.node 15 .nil .nil)))) (.node 7 (.node 10 (.node 18 .nil (.node 41 .nil .nil)) (.node 18
-(.node 51 .nil .nil) .nil)) (.node 50 (.node 74 (.node 15 .nil .nil) (.node 54 (.node 10 .nil
-(.node 10 .nil .nil)) (.node 19 .nil (.node 19 .nil .nil)))) (.node 50 (.node 54 .nil .nil)
-(.node 3 .nil (.node 15 (.node 10 .nil (.node 10 .nil (.node 27 (.node 63 .nil .nil) (.node 10
-.nil .nil)))) (.node 50 (.node 3 (.node 10 .nil .nil) .nil) .nil)))))))))) (.node 2 (.node 41
-(.node 15 .nil (.node 3 .nil (.node 3 (.node 50 .nil .nil) .nil))) (.node 21 (.node 10 .nil
-.nil) (.node 21 .nil (.node 15 (.node 63 (.node 46 .nil .nil) (.node 46 .nil (.node 10 (.node 21
-.nil .nil) .nil))) (.node 50 (.node 46 (.node 7 (.node 21 .nil .nil) (.node 7 .nil (.node 21
-(.node 7 .nil (.node 10 .nil .nil)) (.node 25 .nil (.node 59 .nil .nil))))) (.node 19 .nil
-(.node 54 .nil (.node 19 .nil .nil)))) (.node 15 (.node 63 (.node 21 .nil .nil) (.node 41 (.node
-10 .nil .nil) (.node 41 (.node 10 .nil .nil) .nil))) (.node 7 (.node 63 (.node 18 .nil .nil)
-(.node 25 .nil .nil)) (.node 50 (.node 41 .nil (.node 21 (.node 10 .nil (.node 54 .nil (.node 10
-.nil (.node 10 .nil .nil)))) (.node 10 (.node 15 (.node 19 .nil (.node 74 .nil .nil)) (.node 51
-.nil (.node 46 (.node 25 .nil .nil) (.node 25 .nil .nil)))) (.node 15 .nil (.node 21 (.node 10
-.nil .nil) (.node 19 .nil .nil)))))) (.node 50 (.node 54 .nil .nil) (.node 21 .nil (.node 3 .nil
-(.node 15 (.node 41 .nil (.node 10 .nil (.node 41 .nil (.node 46 .nil .nil)))) (.node 50 (.node
-10 (.node 3 .nil .nil) (.node 51 (.node 3 .nil .nil) .nil)) (.node 21 (.node 3 .nil (.node 3
-(.node 10 .nil .nil) .nil)) .nil)))))))))))))) .nil)))) (.node 13 (.node 61 (.node 10 (.node 2
-(.node 50 (.node 31 .nil .nil) (.node 50 .nil .nil)) (.node 2 .nil (.node 2 (.node 22 .nil .nil)
-(.node 46 .nil (.node 31 (.node 62 .nil .nil) (.node 31 (.node 46 .nil (.node 2 .nil .nil))
-.nil)))))) (.node 45 (.node 63 .nil (.node 63 .nil (.node 63 (.node 25 .nil .nil) (.node 63
-(.node 3 (.node 2 .nil .nil) .nil) .nil)))) (.node 62 (.node 2 (.node 3 .nil (.node 21 (.node 10
-.nil .nil) (.node 10 .nil (.node 3 .nil .nil)))) .nil) (.node 62 .nil (.node 46 .nil (.node 45
-.nil (.node 31 (.node 10 .nil (.node 10 .nil (.node 10 .nil .nil))) (.node 2 (.node 10 (.node 3
-.nil .nil) (.node 10 .nil (.node 10 .nil (.node 54 (.node 23 (.node 10 .nil .nil) .nil) (.node
-51 .nil (.node 54 .nil (.node 3 .nil .nil))))))) .nil)))))))) (.node 61 (.node 62 (.node 63
-(.node 10 (.node 2 .nil .nil) .nil) (.node 46 (.node 7 .nil (.node 10 (.node 2 .nil .nil) .nil))
-(.node 51 (.node 7 (.node 2 .nil .nil) (.node 3 .nil (.node 11 (.node 19 .nil .nil) (.node 54
-.nil (.node 3 (.node 10 .nil .nil) .nil))))) (.node 63 (.node 51 (.node 2 .nil .nil) .nil)
-.nil)))) (.node 46 .nil (.node 45 .nil (.node 46 (.node 41 (.node 2 .nil .nil) (.node 2 (.node
-10 .nil .nil) (.node 43 .nil (.node 41 .nil (.node 50 (.node 2 .nil .nil) (.node 10 (.node 2
-(.node 35 .nil .nil) (.node 2 .nil .nil)) (.node 10 (.node 2 .nil .nil) (.node 10 (.node 27 .nil
-.nil) .nil)))))))) .nil)))) (.node 15 (.node 61 (.node 45 .nil (.node 46 (.node 2 .nil (.node 21
-(.node 2 .nil .nil) (.node 2 (.node 18 .nil .nil) .nil))) .nil)) (.node 61 .nil (.node 3 (.node
-21 .nil (.node 2 .nil (.node 21 .nil .nil))) (.node 61 (.node 21 (.node 46 .nil (.node 34 .nil
-.nil)) (.node 62 .nil (.node 46 (.node 3 .nil (.node 41 .nil .nil)) .nil))) (.node 46 .nil
-(.node 21 .nil .nil)))))) (.node 10 (.node 2 (.node 7 .nil .nil) (.node 21 .nil (.node 2 (.node
-7 .nil .nil) (.node 2 .nil (.node 21 .nil .nil))))) (.node 41 (.node 62 (.node 2 (.node 35 .nil
-.nil) (.node 46 .nil .nil)) (.node 61 (.node 2 (.node 7 .nil (.node 21 .nil .nil)) .nil) (.node
-61 .nil .nil))) .nil))))) .nil))) (.node 8 (.node 60 (.node 29 (.node 10 .nil .nil) (.node 13
-(.node 15 (.node 46 .nil (.node 21 .nil (.node 62 (.node 43 .nil .nil) .nil))) (.node 10 .nil
-(.node 10 (.node 62 .nil (.node 2 (.node 21 .nil (.node 21 .nil .nil)) .nil)) .nil))) (.node 45
-(.node 13 .nil (.node 13 (.node 63 (.node 21 (.node 2 .nil .nil) (.node 70 (.node 19 (.node 21
-.nil .nil) (.node 2 .nil (.node 2 .nil .nil))) (.node 21 .nil .nil))) .nil) (.node 13 (.node 15
-.nil .nil) (.node 2 (.node 15 .nil (.node 21 .nil (.node 34 .nil (.node 21 .nil .nil))))
-.nil)))) .nil))) (.node 60 (.node 13 (.node 62 (.node 7 .nil .nil) (.node 21 .nil (.node 30
-(.node 10 .nil (.node 2 .nil .nil)) (.node 62 (.node 31 (.node 11 .nil (.node 2 .nil .nil))
-(.node 31 .nil (.node 11 (.node 43 .nil (.node 43 .nil (.node 26 (.node 19 .nil (.node 19 .nil
-.nil)) (.node 2 .nil (.node 26 .nil .nil))))) (.node 31 .nil .nil)))) .nil)))) (.node 13 (.node
-10 (.node 21 .nil (.node 21 .nil .nil)) (.node 46 (.node 62 .nil (.node 47 .nil (.node 59 .nil
-.nil))) .nil)) .nil)) (.node 60 (.node 41 .nil (.node 41 .nil .nil)) (.node 60 (.node 13 (.node
-15 (.node 62 .nil (.node 41 .nil (.node 21 .nil .nil))) (.node 10 .nil (.node 62 (.node 59 .nil
-.nil) .nil))) (.node 41 (.node 10 (.node 2 .nil (.node 2 (.node 21 .nil .nil) (.node 2 (.node 3
-.nil .nil) .nil))) .nil) .nil)) (.node 21 .nil .nil))))) (.node 60 .nil (.node 8 .nil (.node 60
-(.node 61 (.node 12 (.node 15 (.node 59 .nil (.node 21 .nil (.node 31 .nil .nil))) .nil) (.node
-12 (.node 8 .nil (.node 13 .nil .nil)) .nil)) (.node 8 (.node 12 .nil (.node 12 .nil (.node 13
-(.node 14 (.node 10 .nil (.node 15 .nil .nil)) (.node 10 .nil (.node 10 .nil (.node 29 .nil
-(.node 29 .nil .nil))))) (.node 12 .nil (.node 24 (.node 63 (.node 31 .nil (.node 31 (.node 26
-(.node 2 .nil .nil) .nil) (.node 31 (.node 10 .nil .nil) (.node 51 (.node 2 .nil .nil) (.node 15
-.nil (.node 50 (.node 34 (.node 10 .nil .nil) (.node 2 (.node 10 .nil .nil) (.node 18 .nil
-.nil))) .nil)))))) (.node 21 .nil (.node 21 .nil (.node 29 .nil .nil)))) (.node 63 (.node 59
-(.node 3 (.node 15 (.node 2 (.node 21 .nil .nil) .nil) .nil) .nil) (.node 47 (.node 15 .nil
-(.node 15 (.node 7 (.node 2 .nil .nil) .nil) .nil)) (.node 59 (.node 3 (.node 15 .nil (.node 15
-(.node 2 (.node 21 .nil .nil) .nil) .nil)) .nil) (.node 47 (.node 15 .nil (.node 15 (.node 7
-(.node 2 .nil .nil) .nil) .nil)) (.node 59 (.node 50 .nil .nil) (.node 29 (.node 15 .nil (.node
-15 .nil (.node 10 .nil .nil))) (.node 29 .nil (.node 54 (.node 2 .nil .nil) (.node 47 .nil
-(.node 51 (.node 29 (.node 19 (.node 2 .nil (.node 10 .nil .nil)) (.node 7 .nil .nil)) (.node 29
-(.node 42 (.node 10 .nil .nil) (.node 3 (.node 7 .nil .nil) .nil)) (.node 3 (.node 15 .nil
-(.node 2 .nil (.node 15 (.node 21 .nil .nil) .nil))) (.node 18 (.node 29 .nil .nil) (.node 2
-(.node 21 .nil (.node 15 .nil .nil)) (.node 50 .nil .nil)))))) .nil)))))))))) .nil)))))) (.node
-8 (.node 62 (.node 15 (.node 3 .nil (.node 10 .nil (.node 31 .nil .nil))) (.node 29 (.node 31
-.nil .nil) .nil)) .nil) (.node 8 (.node 29 .nil .nil) (.node 24 .nil .nil))))) (.node 60 (.node
-28 .nil (.node 28 .nil (.node 13 (.node 15 (.node 61 (.node 21 .nil (.node 47 (.node 21 (.node 2
-.nil .nil) .nil) (.node 41 .nil (.node 47 (.node 21 (.node 25 .nil .nil) (.node 2 .nil .nil))
-.nil)))) (.node 2 (.node 21 (.node 19 .nil .nil) (.node 21 (.node 18 .nil (.node 54 .nil .nil))
-(.node 3 .nil (.node 3 .nil .nil)))) (.node 46 .nil (.node 21 (.node 26 .nil .nil) (.node 45
-(.node 41 (.node 3 (.node 2 .nil .nil) (.node 26 .nil .nil)) .nil) .nil))))) (.node 61 (.node 31
-(.node 7 (.node 2 .nil .nil) (.node 62 .nil (.node 10 (.node 2 .nil .nil) (.node 62 .nil
-.nil)))) (.node 63 (.node 45 .nil .nil) (.node 31 .nil (.node 31 (.node 41 .nil .nil) (.node 41
-.nil (.node 31 (.node 46 .nil (.node 46 (.node 21 .nil (.node 10 .nil .nil)) (.node 55 .nil
-.nil))) (.node 31 (.node 3 (.node 51 .nil (.node 35 .nil (.node 2 .nil .nil))) .nil) .nil)))))))
-(.node 41 (.node 62 (.node 2 (.node 3 .nil (.node 3 .nil .nil)) (.node 46 .nil (.node 59 .nil
-(.node 15 (.node 64 .nil .nil) .nil)))) (.node 61 (.node 15 (.node 3 .nil .nil) .nil) (.node 61
-.nil (.node 46 (.node 3 .nil (.node 2 (.node 21 .nil (.node 21 .nil .nil)) (.node 15 .nil
-.nil))) .nil)))) (.node 61 (.node 62 (.node 63 (.node 10 (.node 3 .nil .nil) .nil) (.node 43
-(.node 2 .nil (.node 47 .nil .nil)) (.node 59 .nil (.node 47 .nil (.node 43 .nil .nil)))))
-(.node 62 .nil (.node 46 .nil (.node 45 .nil (.node 45 (.node 46 .nil (.node 21 .nil (.node 41
-(.node 21 .nil .nil) .nil))) (.node 2 (.node 21 .nil (.node 21 .nil (.node 21 .nil (.node 54
-(.node 7 .nil .nil) (.node 10 (.node 41 .nil (.node 21 .nil (.node 21 .nil (.node 21 .nil
-.nil)))) (.node 11 (.node 41 .nil (.node 21 (.node 42 .nil (.node 42 .nil .nil)) (.node 25 .nil
-.nil))) (.node 3 .nil (.node 3 .nil .nil)))))))) .nil)))))) .nil)))) (.node 2 (.node 3 (.node 39
-(.node 50 .nil (.node 19 .nil .nil)) (.node 35 (.node 50 .nil .nil) (.node 50 (.node 54 .nil
-(.node 54 .nil (.node 51 .nil .nil))) (.node 34 (.node 50 .nil (.node 51 .nil (.node 50 .nil
-(.node 35 .nil .nil)))) .nil)))) (.node 3 (.node 19 (.node 34 .nil (.node 34 .nil .nil)) (.node
-35 (.node 50 .nil .nil) (.node 7 (.node 10 (.node 21 .nil .nil) (.node 10 .nil .nil)) (.node 50
-(.node 54 .nil (.node 54 .nil (.node 51 .nil .nil))) (.node 21 (.node 15 (.node 10 .nil .nil)
-(.node 10 .nil (.node 41 .nil .nil))) (.node 34 (.node 50 .nil (.node 51 .nil (.node 50 .nil
-(.node 35 .nil .nil)))) (.node 21 (.node 15 (.node 27 .nil (.node 14 .nil .nil)) (.node 15
-(.node 30 .nil (.node 41 .nil .nil)) (.node 13 .nil .nil))) .nil))))))) (.node 21 .nil (.node 15
-(.node 13 .nil (.node 13 (.node 41 .nil .nil) (.node 13 .nil (.node 13 (.node 14 (.node 47 .nil
-.nil) (.node 10 (.node 34 (.node 19 .nil (.node 23 .nil .nil)) (.node 23 .nil (.node 41 .nil
-.nil))) (.node 41 .nil .nil))) (.node 31 (.node 63 .nil (.node 63 .nil (.node 41 .nil (.node 59
-.nil (.node 10 .nil (.node 45 (.node 10 .nil .nil) .nil)))))) (.node 10 .nil (.node 63 (.node 13
-(.node 30 .nil (.node 30 .nil (.node 21 (.node 46 .nil .nil) .nil))) (.node 50 (.node 19 .nil
-.nil) .nil)) (.node 63 (.node 35 (.node 50 .nil .nil) .nil) (.node 45 .nil (.node 10 .nil (.node
-13 (.node 30 (.node 31 .nil .nil) (.node 45 .nil (.node 31 .nil (.node 41 .nil .nil)))) (.node
-63 (.node 10 (.node 34 .nil (.node 74 .nil (.node 21 .nil .nil))) (.node 35 .nil .nil)) (.node
-31 (.node 63 .nil (.node 63 .nil (.node 46 (.node 63 .nil .nil) (.node 63 .nil (.node 41 (.node
-26 .nil .nil) .nil))))) .nil))))))))))))) (.node 50 (.node 55 (.node 59 .nil (.node 63 .nil
-(.node 59 (.node 7 (.node 13 (.node 10 .nil .nil) (.node 11 .nil .nil)) .nil) (.node 63 .nil
-(.node 59 .nil (.node 63 (.node 21 (.node 26 .nil (.node 42 .nil .nil)) (.node 13 (.node 7 .nil
-.nil) (.node 42 .nil (.node 7 (.node 45 .nil (.node 21 (.node 13 .nil .nil) .nil)) (.node 7
-(.node 15 .nil (.node 45 .nil (.node 27 .nil .nil))) .nil))))) (.node 21 (.node 59 (.node 7 .nil
-.nil) .nil) (.node 63 (.node 13 (.node 21 .nil .nil) (.node 13 .nil .nil)) (.node 13 (.node 45
-.nil (.node 15 (.node 39 .nil (.node 30 .nil .nil)) (.node 7 .nil (.node 7 (.node 15 .nil (.node
-11 .nil (.node 39 .nil (.node 15 .nil .nil)))) (.node 45 (.node 26 (.node 7 .nil .nil) (.node 7
-.nil .nil)) (.node 21 (.node 10 .nil .nil) .nil)))))) .nil))))))))) (.node 19 .nil (.node 54
-.nil (.node 54 (.node 19 (.node 25 (.node 7 .nil (.node 7 .nil .nil)) (.node 21 .nil (.node 7
-.nil (.node 21 (.node 14 (.node 15 .nil .nil) (.node 10 .nil (.node 10 .nil (.node 10 .nil
-.nil)))) .nil)))) .nil) (.node 19 .nil .nil))))) (.node 50 (.node 51 (.node 19 .nil (.node 19
-.nil (.node 21 (.node 10 .nil (.node 23 .nil (.node 13 (.node 10 .nil .nil) .nil))) (.node 19
-(.node 63 (.node 10 .nil .nil) .nil) .nil)))) (.node 51 (.node 19 .nil (.node 19 .nil (.node 10
-(.node 15 .nil (.node 15 .nil (.node 15 .nil .nil))) .nil))) (.node 10 (.node 15 (.node 21 .nil
-.nil) (.node 13 (.node 15 .nil .nil) (.node 21 .nil (.node 21 (.node 29 .nil (.node 41 .nil
-.nil)) .nil)))) (.node 10 (.node 13 (.node 45 .nil .nil) (.node 15 (.node 41 .nil .nil) (.node
-41 .nil (.node 41 (.node 25 .nil (.node 29 .nil .nil)) .nil)))) (.node 51 (.node 19 .nil (.node
-59 .nil (.node 35 (.node 22 .nil .nil) .nil))) (.node 34 (.node 54 (.node 43 .nil .nil) (.node
-10 (.node 13 .nil (.node 21 .nil (.node 21 (.node 27 .nil (.node 41 .nil .nil)) .nil))) (.node
-22 (.node 41 .nil .nil) (.node 54 (.node 39 (.node 15 (.node 21 .nil .nil) .nil) (.node 59 .nil
-.nil)) (.node 21 .nil (.node 39 .nil (.node 54 (.node 43 (.node 13 .nil .nil) .nil) (.node 55
-(.node 63 .nil (.node 63 .nil (.node 10 (.node 13 .nil .nil) (.node 15 (.node 13 .nil .nil)
-.nil)))) (.node 55 (.node 63 .nil (.node 63 .nil (.node 15 (.node 13 .nil .nil) .nil)))
-.nil))))))))) (.node 34 (.node 19 .nil (.node 51 .nil (.node 55 (.node 23 .nil (.node 63 .nil
-(.node 10 (.node 13 .nil .nil) (.node 13 (.node 14 .nil (.node 67 .nil .nil)) .nil)))) .nil)))
-(.node 54 (.node 19 .nil (.node 35 .nil (.node 13 (.node 15 .nil (.node 14 .nil (.node 15 .nil
-(.node 14 .nil (.node 10 .nil (.node 45 .nil (.node 10 .nil .nil))))))) (.node 35 .nil .nil))))
-(.node 34 (.node 19 .nil (.node 55 (.node 63 .nil (.node 63 .nil (.node 10 (.node 15 .nil .nil)
-(.node 10 (.node 13 .nil .nil) (.node 13 (.node 10 .nil .nil) .nil))))) .nil)) (.node 63 (.node
-13 (.node 41 (.node 10 .nil .nil) (.node 10 .nil (.node 19 (.node 10 .nil .nil) .nil))) (.node
-13 (.node 45 .nil .nil) (.node 19 .nil .nil))) (.node 19 (.node 34 .nil (.node 21 .nil .nil))
-(.node 34 (.node 19 .nil (.node 19 .nil .nil)) (.node 19 .nil (.node 35 (.node 54 .nil (.node 54
-.nil (.node 10 (.node 15 .nil (.node 29 .nil .nil)) (.node 19 .nil .nil)))) .nil))))))))))))))
-(.node 7 (.node 15 (.node 45 (.node 47 .nil .nil) (.node 21 (.node 35 .nil (.node 34 (.node 35
-.nil .nil) .nil)) (.node 21 .nil (.node 63 .nil .nil)))) (.node 13 (.node 10 (.node 18 .nil
-.nil) (.node 10 .nil .nil)) (.node 18 (.node 34 .nil (.node 54 .nil (.node 51 .nil .nil)))
-.nil))) (.node 50 (.node 51 (.node 19 .nil (.node 19 .nil .nil)) (.node 51 (.node 19 .nil (.node
-19 .nil (.node 19 .nil .nil))) (.node 54 (.node 55 (.node 63 .nil (.node 63 (.node 10 .nil .nil)
-(.node 15 (.node 10 .nil (.node 29 (.node 31 .nil .nil) .nil)) .nil))) (.node 63 .nil (.node 22
-(.node 41 .nil .nil) (.node 63 (.node 55 .nil (.node 55 .nil (.node 11 .nil .nil))) (.node 10
-(.node 39 .nil (.node 21 .nil (.node 14 .nil (.node 67 (.node 11 .nil .nil) .nil)))) (.node 39
-(.node 15 (.node 13 .nil (.node 21 .nil (.node 26 .nil .nil))) (.node 43 (.node 15 .nil (.node
-22 .nil .nil)) (.node 11 (.node 10 .nil (.node 13 .nil .nil)) (.node 11 (.node 13 .nil .nil)
-(.node 21 (.node 10 .nil (.node 10 .nil (.node 10 .nil .nil))) (.node 11 (.node 10 .nil (.node
-10 .nil .nil)) (.node 11 .nil (.node 11 .nil .nil)))))))) (.node 11 (.node 55 .nil (.node 55
-(.node 59 .nil .nil) (.node 39 .nil (.node 13 .nil (.node 39 .nil .nil))))) (.node 11 (.node 10
-.nil .nil) (.node 59 .nil (.node 21 (.node 10 .nil (.node 63 (.node 10 .nil .nil) (.node 15 .nil
-(.node 11 .nil (.node 10 (.node 13 .nil (.node 39 .nil .nil)) .nil))))) (.node 39 (.node 41
-(.node 15 .nil (.node 13 .nil .nil)) (.node 11 (.node 21 .nil .nil) (.node 11 (.node 21 .nil
-.nil) (.node 11 (.node 21 .nil .nil) (.node 11 .nil (.node 11 (.node 21 .nil .nil) .nil))))))
-(.node 55 (.node 63 .nil (.node 63 .nil (.node 15 (.node 11 .nil .nil) .nil))) .nil))))))))))))
-(.node 51 (.node 19 .nil (.node 19 .nil (.node 19 .nil (.node 19 .nil (.node 19 (.node 41 .nil
-.nil) (.node 19 (.node 35 .nil (.node 11 .nil .nil)) .nil)))))) (.node 51 (.node 19 .nil (.node
-19 .nil .nil)) (.node 35 (.node 19 .nil (.node 54 .nil (.node 19 .nil .nil))) (.node 19 (.node
-55 (.node 38 .nil .nil) (.node 21 .nil .nil)) (.node 21 (.node 10 .nil (.node 19 (.node 35 .nil
-(.node 63 (.node 10 .nil .nil) (.node 55 .nil (.node 11 .nil .nil)))) (.node 10 (.node 15 .nil
-(.node 13 .nil .nil)) (.node 10 (.node 13 .nil (.node 29 (.node 31 .nil .nil) .nil)) (.node 11
-(.node 10 .nil .nil) (.node 13 (.node 45 .nil (.node 45 .nil (.node 45 .nil .nil))) .nil))))))
-(.node 19 .nil .nil))))))))) (.node 50 (.node 3 (.node 22 (.node 41 .nil .nil) .nil) (.node 54
-.nil .nil)) (.node 3 (.node 7 (.node 74 .nil (.node 10 .nil .nil)) (.node 50 (.node 54 .nil
-(.node 51 .nil .nil)) (.node 50 (.node 51 .nil .nil) (.node 23 .nil .nil)))) (.node 51 (.node 54
-.nil (.node 18 .nil (.node 18 .nil (.node 54 (.node 41 (.node 43 (.node 7 .nil .nil) (.node 21
-.nil .nil)) (.node 63 (.node 7 .nil .nil) (.node 63 .nil (.node 21 .nil (.node 7 (.node 21
-(.node 15 .nil .nil) .nil) .nil))))) (.node 50 (.node 18 .nil (.node 18 .nil (.node 38 .nil
-.nil))) (.node 54 (.node 63 (.node 7 (.node 10 .nil .nil) (.node 45 .nil (.node 21 .nil (.node 7
-(.node 15 .nil (.node 10 .nil .nil)) .nil)))) (.node 18 .nil (.node 63 (.node 7 .nil .nil)
-(.node 63 .nil (.node 18 .nil (.node 18 .nil .nil)))))) .nil)))))) (.node 21 (.node 45 (.node 14
-.nil (.node 38 .nil (.node 10 .nil (.node 63 .nil (.node 15 (.node 7 .nil (.node 7 .nil (.node
-31 .nil (.node 63 .nil .nil)))) (.node 50 (.node 34 .nil (.node 14 .nil (.node 19 .nil .nil)))
-(.node 10 (.node 7 .nil (.node 14 .nil .nil)) .nil))))))) (.node 10 (.node 7 .nil (.node 7 .nil
-(.node 30 (.node 31 .nil (.node 19 .nil (.node 50 (.node 45 .nil .nil) .nil))) .nil))) (.node 13
-(.node 15 (.node 45 .nil .nil) .nil) .nil))) (.node 3 .nil (.node 35 (.node 18 (.node 50 (.node
-54 .nil .nil) .nil) (.node 19 .nil (.node 18 (.node 50 (.node 54 .nil .nil) .nil) (.node 55
-(.node 63 .nil (.node 63 .nil (.node 18 .nil .nil))) (.node 50 (.node 18 .nil (.node 18 .nil
-(.node 18 .nil .nil))) (.node 50 (.node 54 .nil (.node 34 .nil (.node 54 .nil (.node 34 .nil
-(.node 54 .nil (.node 34 .nil .nil)))))) (.node 19 .nil .nil))))))) (.node 51 (.node 50 .nil
-(.node 3 (.node 54 .nil (.node 19 .nil (.node 19 .nil .nil))) .nil)) (.node 3 (.node 35 .nil
-(.node 35 .nil (.node 10 (.node 15 .nil (.node 15 .nil (.node 15 .nil .nil))) (.node 35 .nil
-(.node 50 (.node 35 .nil (.node 35 (.node 54 .nil .nil) .nil)) .nil))))) .nil))))))))))))))))
-(.node 44 (.node 45 (.node 63 (.node 31 (.node 10 .nil (.node 10 .nil .nil)) (.node 15 .nil
-.nil)) (.node 63 (.node 15 .nil .nil) (.node 15 (.node 31 .nil (.node 11 (.node 2 .nil .nil)
-(.node 21 .nil (.node 21 .nil .nil)))) (.node 31 (.node 63 (.node 7 (.node 2 .nil .nil) .nil)
-.nil) (.node 15 (.node 63 .nil .nil) .nil))))) (.node 28 (.node 63 (.node 13 (.node 10 .nil
-(.node 10 (.node 3 .nil .nil) .nil)) .nil) .nil) (.node 28 .nil (.node 13 (.node 15 (.node 45
-.nil (.node 41 .nil (.node 2 (.node 45 .nil (.node 3 .nil .nil)) .nil))) (.node 10 (.node 2
-(.node 7 .nil .nil) (.node 2 (.node 7 .nil .nil) (.node 2 .nil .nil))) (.node 41 .nil .nil)))
-.nil)))) (.node 28 .nil (.node 44 (.node 62 (.node 13 (.node 47 (.node 31 .nil (.node 3 (.node 2
-.nil .nil) .nil)) (.node 51 (.node 2 .nil (.node 41 .nil (.node 3 .nil (.node 54 .nil .nil))))
-(.node 7 .nil (.node 41 .nil .nil)))) (.node 13 (.node 31 .nil .nil) (.node 13 (.node 10 (.node
-2 .nil (.node 2 .nil (.node 41 .nil .nil))) (.node 41 .nil .nil)) .nil))) .nil) (.node 61 (.node
-28 (.node 41 .nil (.node 21 .nil (.node 13 .nil (.node 13 (.node 41 .nil .nil) (.node 41 .nil
-.nil))))) (.node 28 (.node 41 .nil (.node 21 .nil (.node 13 .nil (.node 13 (.node 41 .nil .nil)
-(.node 41 .nil .nil))))) (.node 28 (.node 41 .nil (.node 21 .nil (.node 21 .nil (.node 41 .nil
-(.node 41 .nil .nil))))) (.node 28 (.node 41 .nil (.node 21 .nil (.node 21 .nil (.node 13 .nil
-(.node 41 .nil .nil))))) .nil)))) (.node 44 (.node 45 (.node 10 (.node 2 .nil .nil) .nil) (.node
-28 .nil (.node 45 (.node 10 (.node 2 .nil .nil) .nil) (.node 13 .nil (.node 41 .nil (.node 41
-.nil .nil)))))) (.node 28 .nil (.node 13 (.node 61 (.node 45 (.node 15 (.node 2 .nil .nil)
-(.node 15 (.node 43 .nil .nil) (.node 15 .nil .nil))) (.node 47 (.node 62 .nil .nil) (.node 45
-(.node 21 .nil .nil) (.node 15 (.node 47 .nil (.node 47 .nil (.node 41 .nil (.node 41 .nil
-(.node 47 (.node 21 .nil (.node 2 .nil .nil)) .nil))))) .nil)))) (.node 2 (.node 10 .nil (.node
-21 .nil (.node 50 (.node 21 (.node 10 .nil (.node 10 .nil .nil)) (.node 19 .nil (.node 54 .nil
-.nil))) (.node 51 (.node 41 (.node 55 .nil .nil) (.node 21 .nil (.node 35 (.node 18 .nil (.node
-10 .nil .nil)) (.node 21 (.node 10 .nil .nil) .nil)))) (.node 3 (.node 10 .nil .nil) (.node 10
-.nil (.node 51 (.node 54 .nil (.node 18 .nil .nil)) (.node 3 .nil .nil)))))))) (.node 61 (.node
-62 (.node 10 (.node 2 .nil .nil) (.node 51 (.node 2 .nil .nil) .nil)) (.node 41 .nil (.node 10
-(.node 41 .nil (.node 27 .nil .nil)) (.node 2 (.node 21 .nil (.node 21 .nil (.node 30 (.node 21
-.nil (.node 41 .nil (.node 21 .nil (.node 10 .nil (.node 10 .nil .nil))))) (.node 54 (.node 55
-.nil .nil) (.node 19 (.node 10 .nil (.node 51 .nil (.node 51 .nil (.node 41 .nil (.node 55
-(.node 34 .nil .nil) (.node 21 .nil (.node 23 .nil .nil))))))) (.node 7 .nil (.node 50 (.node 19
-.nil (.node 21 .nil (.node 11 (.node 10 .nil .nil) (.node 30 (.node 11 .nil .nil) .nil))))
-(.node 54 .nil (.node 21 .nil .nil))))))))) .nil)))) (.node 15 (.node 3 (.node 21 .nil (.node 2
-.nil (.node 2 .nil (.node 51 (.node 18 .nil (.node 18 .nil .nil)) .nil)))) (.node 61 (.node 41
-.nil (.node 45 .nil (.node 30 (.node 2 (.node 23 .nil .nil) (.node 41 .nil (.node 21 .nil
-.nil))) .nil))) (.node 61 .nil (.node 41 .nil (.node 21 .nil (.node 61 (.node 2 (.node 3 .nil
-(.node 45 .nil (.node 3 .nil (.node 23 .nil .nil)))) (.node 46 .nil (.node 41 .nil (.node 2
-(.node 21 .nil (.node 3 .nil (.node 46 (.node 26 .nil .nil) (.node 3 .nil .nil)))) .nil))))
-.nil)))))) (.node 61 (.node 15 (.node 7 (.node 2 .nil (.node 10 .nil .nil)) (.node 41 .nil
-(.node 41 .nil (.node 2 (.node 3 .nil (.node 45 .nil (.node 3 .nil (.node 23 .nil .nil))))
-.nil)))) (.node 46 .nil (.node 41 .nil (.node 15 (.node 7 (.node 2 .nil (.node 10 .nil .nil))
-(.node 2 (.node 3 .nil (.node 21 .nil (.node 3 .nil .nil))) (.node 41 .nil (.node 41 .nil (.node
-2 (.node 21 .nil (.node 3 .nil (.node 46 (.node 26 .nil .nil) (.node 3 .nil .nil)))) .nil)))))
-.nil)))) (.node 41 .nil (.node 2 (.node 10 .nil (.node 3 (.node 7 .nil .nil) (.node 10 .nil
-(.node 50 (.node 35 .nil .nil) (.node 51 .nil (.node 21 .nil .nil)))))) (.node 41 (.node 30 .nil
-(.node 61 .nil .nil)) (.node 61 (.node 45 (.node 46 .nil (.node 41 .nil (.node 46 .nil (.node 41
-.nil (.node 21 .nil (.node 46 .nil (.node 46 .nil (.node 41 .nil .nil)))))))) (.node 51 (.node
-19 (.node 2 .nil (.node 2 .nil (.node 21 .nil (.node 21 .nil .nil)))) (.node 11 (.node 19 .nil
-.nil) (.node 3 (.node 21 (.node 26 .nil (.node 34 (.node 43 .nil .nil) .nil)) (.node 2 (.node 21
-.nil .nil) (.node 11 (.node 21 .nil (.node 45 .nil .nil)) .nil))) (.node 21 .nil (.node 54 .nil
-(.node 21 (.node 2 .nil (.node 2 .nil (.node 2 .nil (.node 2 (.node 7 .nil .nil) .nil)))) (.node
-41 (.node 67 (.node 21 .nil .nil) .nil) (.node 21 .nil .nil)))))))) (.node 45 (.node 63 (.node
-21 (.node 19 .nil .nil) .nil) (.node 63 .nil (.node 63 (.node 11 (.node 19 .nil .nil) (.node 2
-.nil .nil)) .nil))) (.node 62 .nil (.node 46 .nil (.node 41 .nil (.node 45 (.node 46 .nil (.node
-21 .nil (.node 41 .nil .nil))) (.node 2 (.node 21 .nil (.node 41 .nil (.node 21 .nil (.node 31
-(.node 35 .nil .nil) (.node 54 (.node 46 (.node 55 .nil .nil) .nil) (.node 31 (.node 51 .nil
-(.node 19 .nil (.node 54 (.node 34 .nil .nil) (.node 66 .nil (.node 21 .nil .nil))))) (.node 7
-.nil (.node 50 (.node 21 .nil (.node 41 .nil (.node 66 (.node 26 .nil .nil) (.node 26 (.node 31
-.nil .nil) .nil)))) (.node 46 .nil .nil))))))))) .nil)))))))) .nil))))))))) .nil)))))))))))
-(.node 60 (.node 45 (.node 8 (.node 13 (.node 15 (.node 47 .nil .nil) (.node 10 .nil .nil))
-(.node 15 (.node 31 .nil (.node 47 .nil (.node 31 .nil (.node 47 .nil (.node 10 .nil (.node 31
-.nil .nil)))))) .nil)) .nil) (.node 8 (.node 12 .nil (.node 45 (.node 13 .nil (.node 13 .nil
-(.node 13 (.node 15 .nil .nil) (.node 2 (.node 15 .nil (.node 21 .nil (.node 34 .nil (.node 21
-.nil .nil)))) .nil)))) (.node 24 (.node 14 (.node 63 (.node 10 (.node 2 .nil .nil) .nil) (.node
-10 .nil (.node 10 (.node 2 .nil .nil) (.node 15 .nil .nil)))) (.node 2 (.node 10 .nil (.node 34
-(.node 38 .nil .nil) (.node 19 .nil .nil))) (.node 2 (.node 15 .nil (.node 21 .nil (.node 34
-.nil (.node 21 .nil .nil)))) .nil))) (.node 21 .nil (.node 45 (.node 24 .nil .nil) (.node 45
-(.node 15 .nil (.node 15 .nil (.node 10 (.node 15 .nil (.node 7 .nil (.node 51 .nil (.node 26
-(.node 2 (.node 50 .nil .nil) .nil) .nil)))) .nil))) .nil)))))) (.node 8 (.node 28 .nil (.node
-21 .nil (.node 28 .nil .nil))) (.node 8 (.node 62 (.node 14 (.node 21 .nil (.node 2 (.node 10
-.nil (.node 3 .nil .nil)) .nil)) (.node 47 (.node 3 (.node 51 .nil (.node 2 .nil .nil)) .nil)
-.nil)) (.node 45 (.node 62 .nil .nil) .nil)) (.node 8 (.node 29 (.node 15 (.node 31 .nil (.node
-47 .nil (.node 31 .nil (.node 47 .nil (.node 10 .nil (.node 2 (.node 21 .nil (.node 50 .nil
-(.node 21 .nil .nil))) (.node 31 (.node 67 (.node 2 .nil .nil) (.node 51 (.node 3 (.node 21 .nil
-.nil) (.node 2 .nil (.node 2 .nil .nil))) .nil)) .nil))))))) .nil) .nil) (.node 8 (.node 28 .nil
-.nil) (.node 24 .nil .nil))))))) (.node 8 (.node 12 .nil (.node 44 (.node 24 (.node 2 (.node 34
-(.node 14 .nil .nil) (.node 14 .nil .nil)) .nil) .nil) (.node 10 (.node 3 .nil (.node 3 (.node
-50 .nil .nil) (.node 2 (.node 7 .nil (.node 50 .nil (.node 50 .nil (.node 38 (.node 24 .nil
-.nil) .nil)))) (.node 2 (.node 50 .nil (.node 3 .nil .nil)) .nil)))) (.node 10 (.node 3 .nil
-(.node 2 (.node 35 .nil .nil) (.node 2 (.node 50 .nil (.node 3 .nil (.node 3 .nil .nil))) (.node
-2 (.node 3 .nil (.node 51 (.node 18 .nil .nil) .nil)) .nil)))) (.node 44 .nil .nil))))) (.node 8
-(.node 60 (.node 29 .nil .nil) (.node 10 (.node 7 (.node 2 .nil .nil) (.node 7 .nil (.node 2
-(.node 21 .nil (.node 21 .nil (.node 50 .nil (.node 21 .nil .nil)))) (.node 2 (.node 3 (.node 21
-.nil (.node 35 .nil .nil)) (.node 21 .nil (.node 21 (.node 19 .nil (.node 19 .nil .nil)) (.node
-3 .nil .nil)))) .nil)))) (.node 60 (.node 41 .nil .nil) .nil))) (.node 60 (.node 12 (.node 45
-(.node 63 (.node 50 (.node 2 .nil .nil) .nil) (.node 54 (.node 2 .nil (.node 50 (.node 2 .nil
-.nil) .nil)) (.node 59 (.node 15 (.node 31 .nil .nil) .nil) (.node 63 .nil (.node 15 .nil
-.nil))))) .nil) (.node 12 (.node 62 (.node 51 (.node 3 .nil (.node 2 .nil .nil)) (.node 15
-(.node 51 .nil .nil) .nil)) .nil) .nil)) (.node 60 .nil (.node 60 (.node 12 (.node 8 (.node 15
-(.node 31 .nil (.node 11 (.node 19 .nil .nil) (.node 11 (.node 19 .nil .nil) (.node 31 .nil
-(.node 63 .nil (.node 21 .nil .nil)))))) (.node 15 (.node 31 .nil (.node 11 (.node 19 (.node 21
-(.node 26 .nil .nil) .nil) .nil) (.node 11 (.node 19 .nil .nil) (.node 31 .nil (.node 21 .nil
-.nil))))) (.node 41 .nil (.node 21 .nil .nil)))) (.node 8 (.node 28 .nil .nil) (.node 28 .nil
-(.node 8 .nil .nil)))) (.node 12 (.node 8 (.node 2 (.node 34 .nil (.node 21 .nil .nil)) (.node 2
-.nil .nil)) (.node 28 (.node 41 .nil (.node 41 .nil (.node 21 .nil .nil))) .nil)) .nil)) (.node
-8 (.node 12 (.node 28 .nil (.node 28 .nil (.node 62 (.node 13 (.node 10 .nil (.node 30 .nil
-(.node 7 .nil (.node 47 (.node 11 .nil (.node 31 .nil .nil)) .nil)))) (.node 42 (.node 21 .nil
-.nil) (.node 30 (.node 11 (.node 2 (.node 21 .nil .nil) (.node 3 (.node 19 .nil .nil) (.node 2
-.nil (.node 34 (.node 54 .nil (.node 19 .nil .nil)) .nil)))) .nil) .nil))) (.node 45 .nil (.node
-28 .nil (.node 2 (.node 50 (.node 21 .nil (.node 3 .nil (.node 54 .nil .nil))) (.node 21 .nil
-(.node 50 (.node 21 .nil (.node 35 .nil .nil)) (.node 7 (.node 21 (.node 18 .nil (.node 18 .nil
-.nil)) .nil) (.node 50 (.node 21 .nil (.node 21 (.node 11 .nil .nil) .nil)) (.node 21 (.node 3
-.nil .nil) (.node 18 (.node 38 (.node 29 .nil .nil) (.node 51 .nil (.node 34 .nil .nil))) (.node
-21 .nil .nil)))))))) .nil)))))) (.node 12 (.node 28 .nil (.node 13 (.node 10 (.node 21 .nil
-(.node 2 .nil (.node 2 (.node 21 .nil .nil) .nil))) (.node 46 (.node 10 (.node 21 .nil (.node 2
-.nil (.node 7 .nil (.node 2 .nil .nil)))) .nil) (.node 62 (.node 7 .nil .nil) .nil))) (.node 28
-.nil (.node 45 .nil (.node 28 .nil (.node 2 (.node 21 .nil (.node 50 (.node 21 .nil (.node 21
-.nil (.node 35 .nil .nil))) (.node 7 (.node 45 (.node 29 .nil .nil) .nil) (.node 50 (.node 21
-.nil (.node 21 .nil (.node 35 (.node 21 (.node 62 .nil .nil) .nil) .nil))) (.node 50 (.node 54
-.nil .nil) (.node 21 .nil (.node 51 (.node 11 (.node 34 (.node 18 .nil .nil) (.node 45 .nil
-.nil)) (.node 18 .nil .nil)) (.node 21 .nil .nil)))))))) (.node 28 (.node 45 .nil .nil) (.node
-13 (.node 10 .nil (.node 45 .nil (.node 10 .nil .nil))) .nil)))))))) (.node 41 (.node 28 .nil
-(.node 12 .nil (.node 12 (.node 62 .nil .nil) (.node 12 .nil (.node 62 .nil .nil))))) (.node 12
-(.node 62 (.node 13 (.node 10 .nil .nil) (.node 10 (.node 3 .nil .nil) .nil)) (.node 28 .nil
-.nil)) (.node 2 (.node 21 .nil (.node 21 .nil (.node 10 (.node 13 .nil (.node 28 (.node 21
-(.node 23 .nil (.node 19 .nil (.node 18 .nil .nil))) .nil) .nil)) (.node 50 (.node 41 .nil .nil)
-(.node 51 (.node 7 (.node 18 .nil (.node 28 .nil .nil)) .nil) (.node 21 .nil .nil)))))) (.node
-12 .nil (.node 28 (.node 10 (.node 7 .nil (.node 62 .nil (.node 2 (.node 41 .nil (.node 41 .nil
-.nil)) (.node 15 .nil (.node 14 (.node 41 .nil .nil) .nil))))) (.node 2 (.node 41 .nil (.node 15
-(.node 23 .nil (.node 10 .nil .nil)) (.node 50 (.node 54 .nil .nil) (.node 51 (.node 7 .nil
-.nil) .nil)))) (.node 21 .nil (.node 41 .nil (.node 14 (.node 41 .nil (.node 30 (.node 41 .nil
-.nil) .nil)) .nil))))) (.node 21 .nil (.node 28 (.node 10 (.node 7 (.node 23 .nil .nil) (.node 3
-(.node 22 .nil .nil) (.node 29 (.node 31 (.node 59 .nil (.node 2 (.node 22 .nil .nil) .nil))
-(.node 31 .nil (.node 2 .nil .nil))) .nil))) (.node 24 .nil (.node 29 (.node 63 (.node 31 (.node
-10 .nil .nil) (.node 31 .nil (.node 10 (.node 26 .nil .nil) (.node 2 (.node 10 .nil .nil)
-.nil)))) (.node 62 .nil (.node 41 .nil .nil))) (.node 21 .nil (.node 24 (.node 15 (.node 63 .nil
-(.node 63 (.node 3 (.node 21 .nil (.node 2 .nil .nil)) (.node 21 .nil .nil)) (.node 63 .nil
-(.node 47 .nil (.node 31 (.node 42 (.node 2 .nil (.node 2 .nil .nil)) .nil) (.node 31 (.node 69
-.nil .nil) (.node 63 (.node 51 .nil .nil) .nil))))))) (.node 21 .nil (.node 21 .nil (.node 10
-(.node 15 .nil (.node 15 .nil .nil)) .nil)))) (.node 21 .nil (.node 24 .nil (.node 41 .nil
-.nil)))))))) .nil))))))))) (.node 8 (.node 28 .nil (.node 60 (.node 28 .nil (.node 45 .nil
-.nil)) (.node 60 (.node 45 .nil .nil) .nil))) .nil)))))))))))))))) (.node 32 .nil
-.nil))))))))))) .nil) .nil) .nil)
+/-! The live placements and the pending placements for a column are bit sets.
+The certificate names the placement tried next and the column used in its child.
+At a cut, the checker verifies both bit sets before using the saved proof. -/
+
+def frc {α : Type} (n : Nat) (k : Nat → α) : α :=
+  Nat.rec (motive := fun _ => α) (k 0) (fun m _ => k (Nat.succ m)) n
+
+theorem frc_eq {α : Type} (n : Nat) (k : Nat → α) : frc n k = k n := by
+  cases n <;> rfl
+
+def bit (n : Nat) : Nat := Nat.shiftLeft 1 n
+
+theorem bit_tb (n k : Nat) : (bit n).testBit k = (n == k) := by
+  have h : bit n = 2 ^ n := Nat.one_shiftLeft n
+  rw [h, Nat.testBit_two_pow]
+  rfl
+
+def field (w n T : Nat) : Nat :=
+  Nat.mod (Nat.shiftRight T (Nat.mul w n)) (Nat.pow 2 w)
+
+def NN : Nat := 1568
+
+def rowTable (b : Nat) : Nat :=
+  cond (Nat.beq b 0) 0x80a532542820294a9112180a4e992a360293668c8a80a4d19302a0293464c0880a132548860284870c0880a0e1828320283050608809d19b2e1e0273e6cb8b809cd97262e027365c983809cd970e0e0272e4c5878098f1a2c2a026345890a8098d16240a0262e58a878090e18282202430508088090c1420020234448882808cd97261e02326488828089093240a02226488838088911060a02126488828084911200a0212444800807cf1a325a01f3668c968078e9b345a01e3a64c158078d9a325e01e3668c958078d9a2c5601e3464c158078d192e5a01d3868c958074d9a325a01d3464c168074d19305201d3464a948074c982c5601c3464c15806cd162a4a01b2e58a928068c972c4a01a3254a118068b962a4e01a2e58a918068b96244601a2c54a118068b15264a0193058a918064b962a4a0192c54a128064b1528420192c548908064a9424460182c54a11 (
+  cond (Nat.beq b 1) 0x80bd5aa529a02f566cb8b80bcf9e3a3a02f3e6cb8b80b96ab549a02e5aa542580b969f3c3a02e5a74e0d80b95aa529e02e56a94a580b95aa4c9602e54a542580b95294e9a02e5468b0a80b8f9e3a3e02e3e78e8d80b8f9e1c3602e3c74e0d80b8f1d1e3a02e3c68b0a80b562a529602d5878e8d80b55aa529a02d54a542680b5529509202d54a52a480b54a84c9602d3e78e8e80b4f1d383a02d3c74e0c80b4f1d1a3202d3a7070d80b1529509602c5060a0880b0f1d383602c3860a0880ad5264a8a02b5468c8a80ad3a64a8a02b4e7cd8b80ad397261e02b3e6cb8f80acf9b2e1e02b3e6c58780acd9a322a02b365c98780acd971e2e02a529d32280a94a5488602a526cd0a80a93a64a8e02a4e992a180a93a6448602a4c9522180a9325468a02a4c78d0a80a8f1a2c3a02a3668c8b80a8d19162a02a345870a80a54264a860294e992a280a5325488a0294c95220 (
+  cond (Nat.beq b 2) 0x80f9eaf5c7a03e7ab561d80f97ae5a7e03e5eb969d80f97ae3c7603e5cb561d80f972d3e7a03e5ca931a80f5e2e5a7603d5eb969e80f572d587a03d5cb561c80f572d3a7203d5ab0f1d80f56a94a6603c5cb561d80f1628486203b6ebd59b80edba7465e03b5ead39f80ed7ab4e5e03b5eacd9780ed5aa526a03b569d19780ed5a73e6e0376c9929680dd9ab4e5e0375ead39b80dd5a7466e037569d19380dd5a72e4e0374e9929680dd3a3365e03664a931680d972a4c6a036549911a80d9526444a0365498b1280d93a64a5e0364e9929580d93a62c560364c9521580d93252e5a0364c88d1680d1828485203458a121880d14244062034509101080d142428420344c9521580d12203052033648909280cd5a7465e033468909280c9526445a032468909380c91a24246032468891180c91214046032448499280c14244052030448501180bd72a529a02f5c78e8e (
+  cond (Nat.beq b 3) 0x84bd5a74c9612f569cf8f84bd5a72e1e12f3e3c70d84bcf8f161e12e5ab152684b96ac509212e5ab0f0e84b96ac383212e54992a484b95263c3a12e3c3868c84b54a74c9612d5294e8d84b4e8f1c3612c50992a484b1424383212c383868c84ad5294e8e12b54a52a184ad529362e12b4e8d12184ad3a3362e12b4e8c98384acd8b0e0e12a52a132284a94a8488212a52a0d0a84a94a8302212a4c890a084a9322342a12a4c8890284a52a3448612848890a084a122030221284880800849d3252e1e1272e3c587848d121260e123262c38384890a0240a1224280800847cf1d365e11f3c74c95847cd972c5611e3a70d168478e9c305211e3458a948474c972c5611c3058a94846cd192e4e11b3464a91846cb93244611a3260b128468c98284211a2c488908464a9324461182848890843c70d161e0ba72e1ab180fdf2e5a7a03f76ad39b80fd7ae5a7a03f5ead39b (
+  cond (Nat.beq b 4) 0x869d19b2e2e1a7365c78b86992972c1e1a64468b0a8698d161c2a1a44060a088690c1418221a32e4c5878689093240e1a242448008685012220a1a12444182867cf1a325619f3668b158678e9b345e19e3a64c148678d192a5219d3868c968674d192e5a19c3260b15866cd162a4619b2e589118668c972c4e19a3254a108668b1522421993058a928664b15264a1982a50911863868b141e13f7cf5db784fdf3d5e7e13f7cf569d84fddb75e7e13f76dd39784fd79f3c7613f5e7cd9784f9ebc5c7a13e7af161c84f971e3a7213e5c78d1684f569f3c7613d5a74c9584f161e3a7213c5870c1484edbb3566e13b6ecd19384ed59b346613b566cb9384dd39f365e1374e5cb1584d931e345a1364c58a9484d121c30521344858a9484cd19b2e4e133464c91184c911a2c4a132444889084c10182842130404889084bd72d569e12f5cb54a584bd72d3e3e12f5cb4e8d (
+  cond (Nat.beq b 5) 0x86f5e2e5a7a1bd5cb4f9e86f56a932561bc5ab0f1d86f162830521bb6ebd59f86edba7464e1bb56a8d1986ed5a72e4e1b76c9929586dd9ab4e6e1b7569cf9b86dd3a62c561b664a931a86d95263c6a1b64c94a9486d182848621b45090e1886d12a42c561b3648909186cd3a3365e1b3468891186c9322345a1b2448489086c122030521b0428091186bd72a52961af5c78e8d86bd5aa4c961af566cb8786bcf9e1c361af3e6c58786b96ab549e1ae5aa542486b969f3c3e1ae5a74e0c86b95294a921ae3c7468c86b562a529a1ad5878e8e86b55294e9a1ad3c7478e86b14a84c961ac3a7070d86ad5264a861ab4e9912186ad39f363e1ab4e5c98386acd970e0e1aa529d32386a94a548821aa526cd0b86a949930221aa4c950a086a931e343a1aa4c5890286a54264a8a1a95068c8a86a5325468a1a94a74c8d86a4d19162a1a84a9112186a121c30321a84850800 (
+  cond (Nat.beq b 6) 0x8ab8f1d38322ad58a53258ab561d1c362ad56a94a78ab4f9e3a3e2ac54a54268ab0f1d383a2ab54991218aad3a64a862ab4e6c78b8aad3970e0e2ab365c9838aa94a6468a2aa52950a08aa949a162a2aa4c952208aa931a1c2a2aa3464c088aa8d16240a2a950951218aa53a64a8e2a93668c8b8aa1325488a2a848606088aa0d19302a2a830508008a9d197161e2a73e6cb8f8a98f1a2c3a2a53a64a8d8a94b962a1e2a43860a0c8a8cd97262e2a242481828a88d16242a2a224448008a84992220e2a030508088a80911200a29f3c68b158a7cd9a325629e3a68b968a78e992a5229e3464c148a74e192c5629d3668c978a70d19305a29b34589118a6cb962a4629a32589928a68c95224229a2c54a108a64c1524462992e58a938a60b15284a2090c1420186fdf2e5a761bf76ad39786fd7ae3c761bf5eacd9786f9eaf5c7e1be7ab561c86f972d3a721be5ca8d16 (
+  cond (Nat.beq b 7) 0x8c80c98284231f3c74c8f8c7cf1b2e1e31e3a70c0e8c78d19302231e345cb0e8c74c962a3631d1e3868b8c70c15283231c1c3460a8c6cd192a2e31b345c9838c6c587060a31a3260a0a8c68c96240a31a2c4c90a8c60a1120223172c548878c5891120022bf7cb8f1d8afddab365e2bf5eb969d8afd7ab4e5e2be7ab8f9e8af9ead3a722be5cb561c8af972a4c5a2bd78b4f1d8af57ae5a7e2bd5aa52958af172d587a2bc58a12148aedbab3e6e2bb6e9cb938aed5aa52662bb569d1938addb262c562b7669cd978add7ab4e7e2b74e992958ad9926345a2b65ca931e8ad932548522b46090c148ad162848722b44c952168acd92224462b3569d19b8acd1a242462b2549911a8ac912140422b050910188ac1121404a2af5ca93258abd71e1c362af56a94a58abd59b161e2af3e78e8d8abcf9b2e1e2ae5aa93a68ab96a94a922ae5a7878e8ab969d1a322ae54a5424 (
+  cond (Nat.beq b 8) 0x8ccd9232e4e3334a8d1218cc95aa4c8a33248890a08cc14a8488232f5cb549f8cbd72b4e5e32f5c7870a8cbd5aa526632f567c78e8cbcf9b2e5a32e5ab141e8cb96aa4c5a32e54a54188cb95274c7a32e547870d8cb951a162a32e3c68b158cb56294a5632d58706088cb54a64a7632d527468c8cb4f9e3a6e32d3a64a948cb1425487232c3c74e1a8cad5294a6e32b549d1938cad51b1e2e32b4e992958cad39b162a32b3a6cd198cacd97264a32a52a121a8ca94a6444a32a526870a8ca9325485232a4c8d11a8ca8e1a326232a34589118ca542542463294a890998ca4d9a325e32932548908ca122140623283464c168c9d325425e3274c5c5878c9d1a24246327325cb158c992a4405a32644850108c99112060a3263e78d168c98c162a523253c74c958c94b962a4e3243a70c148c90b15284a323444c3838c8ca9324463223668b128c88a1222423213464a91 (
+  cond (Nat.beq b 9) 0x8e890a028423a24264a918e88d97264a3a22c54a128e88907060a3a14060a108e84d1624463a032548908e7cf1d1e2e39f3c6cb8e8e7cf0f161e39f3668c8f8e78e9c302239e3a7070a8e78e9a2c3639e3464c0e8e78d172c1e39e345878e8e74e192a3239d325470d8e74c8f1c3639c305068c8e70c0e1a3239b34645878e6cd17262a39b342c3838e6cb962a2e39b2e4c1828e6c78e1a2e39a32606088e68b15282a39a2c4c9038e68b12162a39a1c3460a8e64c1522223992a488828e5cb150e0e39726488878e58a942002392161c1828cfdf3b6e9e33f7cb8f1a8cfddaf3e7a33f5ead3a68cf9ead3a6633e5ca93258cf5e2c386233d5eb96ab8cf56a94a9233c5cb562a8cedbab366a33b5aad5298ced5a7468a3376c9cd978cddb262c4a337669cb968cdd4a74c963366498b158cd9922264a3365eb95268cd94264a9233460808908cd16ac50923344c95222 (
+  cond (Nat.beq b 10) 0x8ead3972c563ab3e78e9b8eacd9a2c4a3ab363c70b8ea94a848523aa52a0e188ea94a8345a3aa52991198ea949a2c4a3aa4e98b878ea9325486a3aa4c94d0a8ea9323444e3aa4c88d9a8ea932224463aa4c58a948ea8f1d386a3aa3464a918ea8d0f162a3aa343868a8ea542542623a95094c088ea54192a463a94a890928ea52a134663a94a848908ea529b34663a93260a108ea4c972c563a848850118ea122032623a84868c988ea0c162a523a74c950918e9d32532563a74c94b938e9d322240a3a74c78d168e9d1a2425e3a74688b878e9d19324463a73668c978e9cb8b141e3a64a910108e992a430523a64a90b128e9929d32563a646889838e99121405a3a644488908e98f9b2e5a3a63464c168e9522020023a54870c148e95121240a3a5425cb158e94f1a2c563a52a4c9118e910162a523a43a64a948e90a1222423a34484a918e8d11a2c4a3a32e58a93 (
+  cond (Nat.beq b 11) 0x8ed122242823b44864a948ed121422423b364a93228ecd3a64a8e3b3465cb138ec95a7468a3b24c952228ec9117264a3b24458a928ec14a542823b040548908ebd72d52663af5cb4f9b8ebd72b4e7a3af5cacf0e8ebd72a342a3af5c7cd978ebd5aa527e3af56a8f8f8ebd5a72e5a3af566cd198ebcf9e345a3af3e3c70a8eb96ac50623ae5ab0f1a8eb96aa4c763ae5aa8e8d8eb969e345a3ae56a8d8b8eb9529507a3ae54a4f0e8eb95274c5e3ae5498f9e8eb95262c563ae5468c988eb8f1d32563ae3c3858a8eb56294a723ad58a4e0c8eb562830223ad5874c958eb5529342a3ad52a0e8d8eb54a64a5a3ad5294f1d8eb54a52a523ad527cf1d8eb4e9c30523ad3a6cd198eb4e8d18223ac50952158eb14243a723ac5078e9c8eb0e1a32623ab54a52958ead5293a663ab54a4d978ead527466a3ab549cd0a8ead51b2e4e3ab4e9929b8ead3a6362e3ab4e8c992 (
+  cond (Nat.beq b 12) 0x9080b12224241f3c74d8d907cd972c3e41e3a70d0c9078d162a3a41e1c346089074d9a322e41d3254a0d9070d19302a41b3458902906cb93242e41a3260b089068b12222a41930508009064b962a1e4171e385879054992220e4142444802904c58a0e0e3bf7cf57ab8efdf3b6eba3bf7ced71e8efdf2f569e3bf76dd3a68efddab54a63bf5eb95268efd79f3c6a3be7af172a8ef9eae549a3be5cb54a58ef971e3a663be5c78d9a8ef5e2d52963bd5ab14248ef56ab54a63bd5a74e188ef569d34663bc58a94a88ef161c32623bb6ed959b8eedbb3468a3bb6e9d3258eed7ae5aae3bb56a93228eed59f3c6e3bb566cd168eddb334c5a3b76cc91128eddb2e549a3b766c93978edd9a344863b756a94a78edd39b345e3b74e5cb128ed99b2464e3b664890a08ed97ab4e9a3b654a54268ed931b2e5a3b64c68c968ed93162a463b64c589928ed18264a923b45aa52a4 (
+  cond (Nat.beq b 13) 0x90d15264a924336488b1290cd5aa4e8e43254a532290c1322428242f5cb559d90bd72a4c5a42f5c7c78b90bd5a74c7e42f566c58a90bcf9e3a6642e5ab151c90b96a94a5642e5a7870a90b95264a7a42e547878e90b8f1d386242e3c68b9690b5628485242d56a949b90b54a5487642d527470d90b4e992c5642c54a541a90b141c1a3242c3860a9490ad5294e6642b549911290ad51b161e42b546870a90ad3a3446e42b3668c9590a94a84c6242a529509190a9322426a42a4c6858a90a8d19305242a345899290a54244042429506060890a53a64a5e4294a8501990a4f9b3466429325491190a1325485a4283c68c9890a0c1422424274c95195909d3170e0e427464c182909cf9e365e4272e58a9190992a444524263c74d169098b15284242546890939094e9c3256425365cb159091121404a4243458a94908cd9a2e4e4223464b129084c982a464212e4c911 (
+  cond (Nat.beq b 14) 0x928d11b2e4e4a3345899292890a02c4a4a24268b129288c9524464a14064a919284c1422424a12e58a919280b15284249f3c74d8b927cf1a2c3e49f365c78e927cd8f1c3649e3a70d0a9278e9c182249e3a64a8e9278d161c3649e343868c927878e161e49d3860a0d9274d9a323649d325468c9270d19303249b3464b87926cd191e2e49b345890b926cb93240a49b2e4c58a9268c981c2a49a325488a9268b12060a49a16283839260b1528224981c34608925cb15260e4972c54587925cb0f161e4962a50902924c9110e0e493242c38390fdf3d76b643f7cbcf9b90fddb76cbe43f76acd9a90fd7ae5aa643e7ab8f1a90f972d58a243e5ca93a690f5e2d3a6643d5aa532590f16284a9243b6ecd92b90edba72e5a43b56a94a590ddb272e4e4376c98d1690dd9a3264a4375eb95a790dd3a64a864366498b9690d992224464365cb552690d932548824346090a94 (
+  cond (Nat.beq b 15) 0x92ad3a3444a4ab4e8cd9a92ad39b34664ab365cb1592acd8e162a4aa52a131692a94a83c6a4aa52a0c1492a94a5426a4aa5294d0a92a94992a464aa4e98d0a92a932242464aa4c88d1992a9322264a4aa4c68c9892a8d9a2e4e4aa3458a9492a8d0f1c2a4aa342c50792a542440664a95060a1092a53a64a664a94a8501092a52a132624a94a8491192a52972c564a93e78e9992a4d192c4a4a84c9521892a12a430224a8488089092a12162a524a83c74e1892a0c982a464a83034608929d325464e4a74c94d97929d3252a464a74c8c983929d3222e1e4a74c7cd97929d1a2240a4a7465cb15929cf1a2e5a4a72e4c911929cb87060a4a64a9111292992a4345a4a64a90a1092992a2240a4a64a78d1692991162a524a63a64b159298b1222424a54874c9592951a242564a5424c9119294e182a524a53668c95929112140524a440488909290d1930524a34484b93 (
+  cond (Nat.beq b 16) 0x92d93172c4e4b64c5891192d182242824b454a542492d121930524b44854a1192cd92b4e8e4b354991a292cd196264a4b2529512192c91172c4a4b2445491192c132548824b04054a1092bd72d566e4af5cb4e9992bd72b362e4af5ca931f92bd72a3e3e4af5c78d1692bd5aa342a4af569d31692bd5a73e7a4af567cf1d92bcf9b34664af3e3c58a92b96ac546a4ae5ab0e1892b96aa342a4ae5aa529e92b96a93c3a4ae5a74c9592b95aa3c3a4ae549929592b95263c764ae5498b9692b951e3a724ae3e78d9792b8f1a32624ae3c3c70b92b562848764ad58a0e8d92b561c30524ad56a949d92b55293a364ad52a0c0892b54a548524ad5294e9c92b54a52c564ad526cd1992b4f1d345a4ad3a3868a92b152950724ac52a0e0c92b14242a524ac5068c9892b0e9c32564ab54a539792ad5293e6e4ab54a4c9592ad5272e1e4ab549911b92ad526362e4ab5468b12 (
+  cond (Nat.beq b 17) 0x9494c962a465253254a119494b1528465243054a10948cb93240e5222c4c9119488b13240a5222c488829484a92224251f3c74d0e947cd9a2e2e51e3a70c8d9478d9a322a51e3668b0a9478d192c2a51e1e3868a9470c98282251b3464b0a946cb96261e51b1e2c5079458992220a4bf7cf5dab92fdf3d5aa64bf7ced59b92fdf2e549a4bf76ddb2692fddb75eba4bf76bd72d92fd7ab54a64bf5e7cd9a92f9ebc58a24be7ab54a592f97ae569e4be5ca94a892f971f3c6e4be5c78d1992f5e2c50924bd5cb552692f569e3a6a4bd5a74c9892f16ac52964bc5874e1992edbb64c5a4bb6ecd92292edbb356aa4bb6ead52992ed5a74c964bb5678d9a92ed59b2e5a4b76ccd19392ddb324e5e4b76cbd5a792dd9b2444a4b7669d32592dd72a4e9a4b74e8d12192dd39a2e5a4b74e5c99292d99b24c5a4b664992a492d96a94c964b64c890a092d931b345a4b64c64b15 (
+  cond (Nat.beq b 18) 0x94d12a440525334e8d11394c932344865324c8d11294c9322424a530488501094bd72d547a52f56a939b94bcf9e363e52e5ab149d94b95aa526a52e56a931a94b95294c6a52e3e78e9a94b8f9e343a52e3c74d0e94b5529506652d54a529994b54a84a6652d3c74e1994b4f1d323652d3a70c8d94b14a8486252c3a70c0c94ad5294c6a52b4e9919794acf9b345e52b3e6cd0b94acd9a2e2e52a52a129994a93a64a5a52a4e9911694a9325445a52a3c6cd1994a8f1b345a52a3c6cd0a94a8f1a325a52a3c68c8a94a8d9a325a52a3668b0a94a8d192c2a5294c9521594a532542565294a9109594a4e9a32625293a68c9594a4e9930565293464c1594a12a440525283864c1494a0e1930225283260a08949d325445a527365cb13949cd972c1e5272e5898794992a4425652646890929498d172c56526345cb129498d162a4a5262e58a92949512140465253258a94 (
+  cond (Nat.beq b 19) 0x9678d8e162a59e346470d9678d0f1c2e59e343c58a9674e19182259d38606889674d191c3659d346470a9674d191a2a59d343868a9674c981a3259d32606889674c98182259d323868a9674c8d182259d30346089670c981a3259b345c507966cd16161e59b343c70b966cd0f1c2a59b2e5858a9668c8e1a2a59a2e5858a9668b96161e59a2e585079668b8b141e59a2c2c5079664c0d18225972c4c182965cb120e0e5972c48382965cb12060a5972c2c507965cb07060a5972648382965c907060a59626483839658907060a53f5eb959f94f97ae5aaa53e5eb951e94f972d547a53d5cb562994f572d527653d5ab149d94f16ac507253b6ed99a794ed7ab549e53b5ead51b94ed5aa4e6e537569d32394dd5a74c5e5374e9919794d95274c96536549d32294d95274c5a53654992a294d95264a5a5364e992a294d93a6445a5364c9511694d142548825345095214 (
+  cond (Nat.beq b 20) 0x96991172c4e5a6445c99296991162a465a6445491196990962a465a64258911969522128465a54884a10969522122425a54880a9196952202a425a54880890969521930565a54864c14969521522425a5485089096951212c565a54484b1296951212a4a5a54458a92969511524465a54280a9496950a02a425a54280a1096950962a4a5a54258911969509528425a54250890969501528425a5405489096910a02a525a44280a9196910a028465a44254a11969109422425a44054a11969101522425a3445cb13968d1172c4a5a24258a9296890962a465a14054a119685015284259f3c6c70b967cf1b1c2a59f3c6c58a967cf1a1e2e59f3c6878a967cf1a162a59f3c3c58a967cf0e162a59f366878e967cd9a1e2a59f366870a967cd8f1c2a59f363858a967cd0f1c2a59f343c58a9678e9a1a2a59e3a6470a9678d9a1e3a59e366878b9678d9a1c2e59e363c70b (
+  cond (Nat.beq b 21) 0x96a54252a525a95090c9596a542432525a95090a9496a541d38665a95074e1896a54192a525a95060a9496a532534665a94c94d1696a5325325a5a94c68c9696a53192c565a94a90c9896a52a432525a94a90c1496a529a325a5a94a68b1596a529930525a94a60a9496a521930525a94864a9496a12a432625a84a90c9596a12a430565a84a64c1596a12982a525a84864c1596a12192a525a74c8cb13969d3232c4a5a74c8c992969d3222e4e5a74c88b92969d322264a5a74c6cd17969d31b345a5a74c5c992969d316264a5a74688b96969d1a22e4a5a74688b12969d1972c4a5a74658992969d1172c4a5a7445c99296992a22a4a5a64a88a9196992a224465a64a84b1296992a12c465a64a84911969929a325a5a64a68c95969929624465a64a5491196991a22e5a5a64688b9396991a22c4e5a6465cb139699196264a5a64484b1596991212c465a64484a91 (
+  cond (Nat.beq b 22) 0x96b55293c765ad54a4f1a96b55293a6a5ad5478e9a96b551d34665ad52a0e9c96b54a83a625ad52a0e1896b549e3a6a5ad5278d1996b549d38625ad5270c9896b541d38625ad5074c9896b14a83a725ac52a0e9996b14a838665ac5274e1996b149c32625ac5074e1996b141d32625ab549cd1796ad527345a5ab549cb9696ad526365e5ab5498d9696ad5262e5a5ab547cf1b96ad51f3c6a5ab546cb9696ad51a2e5a5ab4e98d9a96ad3a6365a5ab4e98d1696ad39b345a5ab4e68b9696ad31b345a5ab4c6cb9696a94a6325a5aa5298c9596a94a62c565aa5294d1696a94a534565aa5294b1596a949e3a6a5aa5278e9996a949a2c565aa5264b1596a93a6366a5aa4e98d9796a93a6345e5aa4e6cd1796a939a2e5a5aa4c94d1996a932534565aa4c94c9596a931b345e5aa4c6cb9696a931a32565aa4c64b1596a929a32565aa4a68b1596a542530565a95094c14 (
+  cond (Nat.beq b 23) 0x96dd9b24e8a5b766c932296dd9a74c8a5b766991a296dd9274c8a5b7649d1a296d99b24e9a5b666c93a396d99b24c8e5b6669d32396d99a6468a5b6649d32396d9927468a5b664992a196d992544865b4609522196d182542825b3649d32396cd9274c8a5af5cacf1b96bd72b3c6a5af5cacd9a96bd72a3e6e5af5ca8f9a96bd72a366a5af5c7cd9a96bd71e366a5af56a8f9e96bd5aa3e6a5af56a8f1a96bd59f3c6a5af5678d9a96bd51f3c6a5af547cd9a96b96aa3a6a5ae5aa8e9996b96aa34665ae5aa4f1a96b96a93c665ae5aa4d1996b969e34665ae5a74d1996b95aa3e7a5ae56a8f9b96b95aa3c6e5ae567cf1b96b959e366a5ae54a4f1d96b95293c665ae54a4e9996b951f3c6e5ae547cd9a96b951e3a665ae5474d1996b949e3a665ae5278d1996b562938665ad58a4e1896b562932625ad58a0e9996b56283a625ad58a0c9896b561d32625ad5870c98 (
+  cond (Nat.beq b 24) 0x130a1120025bf7ced72b96fdf3b5caa5bf7ced5aa96fdf2f56aa5bf7cb95aa96fddaf5caa5bf76b95aa96f9eae54a65be7ab552996f9daf5cae5be76b95aa96f5e2d52a25bd78b14a896edbb656aa5bb6ed95a696edbb6549a5bb6ead52696edbaa4e9a5bb6cad52696edb2b4e9a5b76ccd32396ddb334c8a5b76ccd1a296ddb324e8e5b76cc93a296ddb32468a5b76cad52796ddb2b549a5b76c9d1a296ddb26468a5b766c93a6 0))))))))))))))))))))))))
+
+def colTable (b : Nat) : Nat :=
+  cond (Nat.beq b 0) 0x60f37e0000000000000000000300000030000000000000000000000000080000100000820000000021011b0000000000000800008000000320000000000000000000000000000040000001200000082081400d000000000000000001001020084000000000a0002000220000000000000005000080002100000800000000280000800d00002000000000000000000000000000b40000002310800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006ae00000000000000000000000800000000000000000000000000000000000000010200000000000323000000000000000000c0000000a0000000000000000000000000000000000000010000080000510900000000000000000008100018000000000000003000004800000000000000000180000090000000000000000001800300000000000000000000000000000000000000000600180000000000000000000000000000000000000000000000000000000000000000000000000000000000000005ba00000000000000000000000300080000000000000000000000000000000000002220000000002204000000000000000000400000404000000000000000000000000000000000000800020008000010110000000000000000000800000a0000000000000000200042000000000000000000010000300000000000000000000100800000000000000000000000000000000000000000216e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000008000000000002000000000000000000000000002000000000000000004010000000000000000000000100400000000000000000000010400000000000000000000000000000000000000000020100000000 (
+  cond (Nat.beq b 1) 0x35acd300018000000000000800000000000000001100000000000000020400100000000002000000000000038208008000000010100000000000020010000000000000000110000000000100020000000000000b048080000000000400008000000004100000000000004084000100000000000000000204200004000000000000002580200000400002000000000000000000002200000420000000000000000000000000000000000000000000000000000000000000000000000000000000000000018379be3441a000000000000030000000000000041000000000000000000028100100008002000000000000019e0084000000000050404000000000c010000000000000001010104000000100010000000000000455a084000000001410000100000001540000000000204220080080000000000000002015002000800000800000000113240000000002000000000000000012200a01900000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000002046f782080000000000000c00000000000011000000000000000000000048100000000000100000000008dc0040000000000004800000000045000000000000000000001000102000000010000000000000021e084000000000010400000000000340000000000242200000040000000000000012041000100000000800000001101640000000002000000000000000000101c403200000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000082b8008000000000000010000000000000000000000000000000000000004000000000010000000000246004000000000000080010000001400000000000000000000000100200000000000000000000000260440000000000014000000000000c00000000000028000010100000000000000001400000202000000000000000090c000000000000000000000000000000000060000000000c000000000000000000000000000000000000000000000000000000000000000000000000000000016e147b00035b0400000000000001800000000002010000000000000008040010000020800100000000000004020d119000000014000081000000002212000000000000000000404000002100020000020000000a00168810000000000800a00010000012800000000008000420420800000000000000100001008c10000080000000008000a80050000200000000000000000500000000112006000190000000000000000000000000000000000000000000000000000000000000000000000000000000deff091c44f70400000000000000015800000000f500000000000000008480000100008503000000000000004001d00000000004400041000000000882000000000000000810004200010001030000020000000040082c0000000010080021000000000450000000000000002808020000000000000000000004818000008000000000000001200000000000000000000000000041000040841301800c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c1b000800000000000000000000300000008000000000000000000000040000000000021000000000020000c0000000000000000100000004100000000000000000000000802000000004000000000000080004200000000000100000000000080080000000000000004100040000000000000000000800060000000000000000000008200000000000000000000000000000005000000005400c0000000000 (
+  cond (Nat.beq b 2) 0x5a6140078c000000000d5ac00d0c000000006000000000045e7f8000c000000006800000734082020000000a0c080200000140000481000802004de00018110013038000a10000040000080b0492023000000004c2004804800800000488040000813602101204080b00c000500822000008023408024104a004400002000300032804484500080080400018000e10226005001c200200000000c28a80000002d22822008005000000000e60000003f108008806e2000000000000000000000000000000366fed308540078c0060b786abeac00d0c007800000000025d7e60000ac00000003ab800f3da7066800002080a3c0a014001000a0011400402880189e0071a08042bc0009104200420004081654a85a00000006043c04400a0820080000a28100088404b1a31202c0238a00034000284000010466a406036020088400000000200a214bd601000822000000010038047ee00100748000000000000dc5000000004144b0020000041000000000900000f000e2b2effd0000000000000000000000000000000001b3033ed30855f800030505386abeaf59e00000000000000000000000000000007700adf080000000000001041400014000829010204020a2100db00d810404b400000100080241001112d20902800000000008405000002842110080014208a00201f5510030223a00004000006104001043a902a04004090000000000000601a8be002049200000000000000c99f000405400000000000019d0800000000001c040000000000000000000200010001747ddff8000000000000000000000000000000000000001b3033c28000000000305053af06000000000000000000001800000000000d00170008000000000000c04000000220200010044008000482a02801000840000010000204008020a10010440000000000060000000000280000801001080080438940004020200000000000100080002628084800100300000000000410430120008010080000000010601811000101c200000000000034240000000000008a008000000005000000000c00e00000c111b000000000000000000000000000000000000000000000005a6140078c000000004000000000000041400000040000000000005000e0028000000404080800000000000000002800009040041c00000302300028000000000040041090020a0000000020404800000000000090008000010810041200000910400002080000010800000980011000050000000001000008800440002800000000100000180022000050300000001000300288000000006000001100000000000840000000d00f40000088000000000000000000000000000000000000000000000000366fed308540078c003000000000000039e000000180000000000005c0f8008000000084040b00000000000018002004800252244780000620700008840000010041000258068c0000001040400c0000000000001208201000884424a3a0000019500022000000000a100082e0003200000020800000020007a014a00000004400000010000b00470000001d00000000100800dc0000000000c00145000000000000000000000617f0000e2b28000000000000000000000000000000000000000000000000001b3033ed30855f8c0000000000000000000000000000000000002e580080000000000441000000000000000280041220402440f0000040200000800000000401210038008c000000000082010000000000000000242444080404c4300000034000004000000000190800b0000e00000028000000000001a01a800000015400000000000700c900000015000000000000019c000000000000000e400000000000000000000015f000017478000000000000000000000000000000000000000000000000000000001b3033c282000000000000000000000040000000000000010800000000000000004000000000000000005010000420402800000000000000000000002020200800440000000000020100000000000000000005000104808850000000200000400000000001010028000a00000002000000000401600300000000100000000010040018000000070000000001040034000000000000180000000000000000000000006030000000c (
+  cond (Nat.beq b 3) 0x35ac03430000000001800000000000000000000000000000000001fffc0000000000100000000860030000000000060000420000000000063c0040000200000001000400000007800000040000001a000000020200060000020000800000004730040010000400000000000200000f00000002000000460020000000400600001088200006008000010018000084410000320020000000c0002b080800258000000003800002200108000000000320380100170000000100000c0000000000000000000183786afab00d0c00018000c0000000000000000000000000000001fe03ff000000000600000028718007c000000005f00003201000000001306af00200002000010400810000067e000000400000027c000000424005c000423000800000003024b4c050400400080000400008000efc0000060000001134240000005007c001112004002448a00000801700020d002001225400200000b80002ba02000013000000037000a8a640000000000012203f41e2000018000008000bf800000000000000000000030414e1abeaf5800000c00000c0000000000000000000000000000300fff0000000c000000451d00000e000000500000034000000001010128d93080000000104000050000471c000000800004208e00000004805300000218000000000000300855ec804000800000020010008e38000008000000000f41000001405300149000000042aa000004006c00a210000010155000100003600122e0000100060000003680005c8d0000000000012103641f2000000020000000307e00000000000000000000000000c1053af000000000000c0000000000000000000000000000000c00800000020000000015000000600000108000004000000000001008210c8000000000400000200006120000000000001080c00000008010800000120000000000000003008e000400800000000400000c260000020000000010c00200004010c000c00008000082000001000a0006000040001010000200005000063008000080c0000006400000180000000000000100400d30000000018008000041000000000000000016e1401e3000000000d5ac00d0c0000000001800000000000000001c1f0f80007c00000060000180003873000600002c71042001800200028080040040267800800004400010805809f0005000000040100b0020204862600001010c0820000444040000404e7004002000402000205001f8000024000020022b8020000420380800840100a000500410808580100030080500029000c0060c00100b820000000a8000283805000044988000000050000000017e4040103e00806e20c0000000000000000defedc2150078c0060b786abeac00d0c00018000c000000000000039cee73c07bf000000000003f00b87f8d0038006e400412010082000018a80200610162d5f008000890125024cbcf00140100000041053c24041c1ad8002108040810000086481020423022b4f0a1044010820213c1c7c04020000000c041572404050c370000008040000002e48821d770010106020000001248180eeb80010220800000001200053700010002003010000000041000040841f01c00e000effdbf8000000000000000001bc0cfb70855f800030505386abeaf5800000c00000c0000000000104bbe8208000000000000fc044e8f7001c01ac00011400001080100810200419020250a98200005120c010f8c000080000020022108740086039600020a0000104008040018404280010042bb2042101041113904300800000080010102744101ca260000200000000000448400be6c0021000000000008580009f36000420000000000000010b680000200000000000000000000040800603c000000ddff307e00000000000000000000006f033c28000000000305053af000000000000c000000000000043980080000000000000300000b700010008000010000000800001002240100010104867000002202001208c000000000008040890600020094000012000000000000801080820004000c1380081400040906042002000000040000020c02409884800000101000000041c104120a000800c0800000080206011050001008200000000820024640000080000006200000000000500000000dc00e00111b0041 (
+  cond (Nat.beq b 4) 0x28d5af5860000000000000000701f000f80000000007fffc00000000000000000000000000000001bf984100004300000f0000000000800237c00200060000000048e01002000ffe00000000000000010a60208000220081f0000000030000405c800a02080080000037804000007fe000000000000000900d80020200160003c000000002005701001010e008300000004002b8080080874000c00000004000c008e00827000c000005000039bf838008000088000003813804003f0000000000000001fe0b7af4600000000000000000e1cf80e7f000f80007fe03fffffc000000000000000000000000001ffc381800c3806008fc000000c00422063fc108440070000006041f02040fc1fe0000000000000141369a820010b0898e0000000148005280fe19000020e0080006017f00007c1ff00000000000001402d9200a08042c033e000000002009e4441045898a0800000000004f020802ac47a038000000000030008469004708000000010000417ff04202882803200a013f0f8200f00000000000000000000007800000000000000000000070070f80e7f3e00003ff0003fffffc0000000000000000000002778000600680708883e000000100820418004800044003800000c003e60e01f1f00000000000006422800a080040c909c0000000048040000309200000020e110400300de0701e0fc00000000000048089400028a408c22180000000040124050840851a060000000000412028082824b42000000000000004804d1000880000000002004103604000047008608a00b60fc200000000000000000000000001000000000000000000000000000070070f980000000003ff0003f80000000000000000000003840002000050808010000000080000101c08000000820200000008078001c10e000000000000200380002800020808300000000040000003e10000000000180008200007001c0c38000000000000800b180000804808206000000001003c100900010301000000000000e080480020070600000000000c00024180207000000000008000004fe008000000c00000840343000e0000000000000005a615f840000000000000000000000000000000000701f000f800000000060000000000000000001400700000400000004008000000000041000380000000000000c000000009300081c000000000000080200000020001410800000000008022000e0000000000002100080000038100070000000000000800c0000010040080180000000010018000000808208000000002000c0000004020810000000004030000002700830000000000210c80000dc00000000000002200002001c00000000000000366fc2a200000000000000000000000000000000000e1cf80e7f000f80007800000000000000000015c780000018000084207000000001009042170000000000004800e000000a12889b8000000000000085800001220000924000000000091210093c0000000000000010e01000b01c206f8000000000008217000000024409816000000000002e800010812007000000000001700000400a410c00000000000c000000447c2c0000000000000181017f4000000000a010a064000013800000000000000000007800000000000000000000000000000000000000070070f80e7f3e1e0000000000000000000002c000000003000c200800000000001042040000000000000008801c0000000c93700000000000020080000006040012300000000000021008020000000000000000009c442008304c6000000000000005000000000ca9001000000000000a800018410004800000000001140000c040400f000000000000000001404c2c0000000000000000015b40000000000009c08c200002700000000000000000000800000000000000000000000000000000000000000000070070f98600000000000000000000284000000000080020000000000000004200c000000000000000009010000000c248000000000000208000000024000208000000000000100803000000000000000000006001088208500000000000004180000000008300080000000000038000005000006000000000000c00000240004200000000000300000002470c00000000000000003202c00000000000000018000000000000000 (
+  cond (Nat.beq b 5) 0xa20000000001fffc00000000000000000000000000000000000000000000000000000000000000001c0c00003800000000000000000003c800010000003ffc0000000000000000000000000000000000068004007e00000000000000000126000200080000fff00000000000000000000000000000000000031001007e000000000000000000608020007e000000000000000380400003f0000000000000002b000000ff800000000000003b8405c1000000003f000000000000000000000000000000067b0000000001fe03fffff000000000000000000000000000000000000000000000000000000000001f80000027f000000000000000000b0f40002000003f03fff000000000000000000000000000000000f0044071fc0000000000000000c5f00208000000fc0fffc00000000000000000000000000000000454010071fc000000000000000156a0040061f80000000000000abc0000030fc000000000000000b00000f07f000000000000abff90000200000030ffff00000000000000000000000000000480000000000003fc000fffffc000000000000000000000000000000000000000000000000000000be00000240fc000000000000000211078000080003003f00fff000000000000000000000000000008ac004041c3e000000000000000004f8200001000c00f803ffe0000000000000000000000000000009d00204183f0000000000000004de0000001e7800000000000086f0000000f3c000000000000100c0000f078e00000000000a76ff0000000000000f000fff0000000000000000000000000004000000000000000000ff0003f8000000000000000000000000000000000000000000000000000016000000400300000000000000000208c000000000003000e00f8000000000000000000000000000022000001021c0000000000000000046000000000000c003c01e0000000000000000000000000000024002001030c00000000000000043000800006600000000000004180000000330000000000000043000000781c00000000000443580000004000000000c00f000000000000000000000005d33581800001c1f003e0000000007fffc00000000000000000000000000000000000000000000000100f800013000f80000000000000508800f900002028f008010007ff800000000000000000000000010144024c0103f0000000000001280213c108002033c04000001fff000000000000000000000000011380022c0003f8000000000000a00b201018011f000000000005005b0000c800f800000000000000b0008e0003f800000000500005fbe00000800c8e002000ffe000000000000000000003fd2f0180000039cf839fc00f80007fe03fffffc000000000000000000000000000000000000000000e0e3e00338c087ff80000000000088440c020011006828f818087f07fff000000000000000000000010404b213113cfc000000000000d8241090401000b037f02001f80ffff000000000000000000000045010208f80387f0000000000002020404511150fe00000000001010600288a887f0000000000000000000460387f00000000010002007c00020288fc0bc08c01fff0000000000000000000cc0000000000000701c3e0e7f3e00003ff0003fffffc0000000000000000000000000000000000001c00000068e284007f0000000002094084000810400006001fcc7007e00ff800000000000000000008440010081d20c3f0000000000084a400104100282003033f01c00f800ff80000000000000000000090800c842c2070f000000000000420000109540e1c0000000000200000204aa078f80000000000000004000c387880000000000202000000000284d80be08001c00ffc00000000000000000c0000000000000000001c070f980000000003ff0003f800000000000000000000000000000000000200030000a2040000f00000000002480000001000000000c40f0007000c07f0000000000000000002200000002180830e000000000000440000400000008200901c000e000e0780000000000000000000000a08140080408c00000000000100081001040013c0000000000800c000402000c70000000000000000020180787000000000008000000f8008041001a0c000000803c0000000000000 (
+  cond (Nat.beq b 6) 0x3e7fffc000000000000000000000000000000000000000000000000000000000000000000000000011c00000000000000000000000060003c7fc0000000000000000000000000000000000000000000201be000000000000000000000090001c3fc00000000000000000000000000000000000000000000802780000000000000000000000000cf0000000000000000000000067800000000000000000004c00cc00000000000000000000000607f800000000000000000000000000000000000000000039ffe03fe00000000000000000000000000000000000000000000000000000000000000000000000103fc0000000000000000000000400020703fc0000000000000000000000000000000000000000020031e000000000000000000000000010383fc00000000000000000000000000000000000000000000067800000000000000000000000008e000000000000000000000004700000000000000000000000030000000000000000000000000407ff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000018000000000000000000000000000000000000000000000000000000000000000000000000003800000000000000000000000000000003c000000000000000000000000000000000000000000000180000000000000000000000000000003e00000000000000000000000000000000000000000000007000000000000000000000000001c000000000000000000000000e000000000000000000000000c00000000000000000000000000000fe0000000000000000000000000000000000000000701f3e0600000000000000000000000000000000000000000000000000000000000000000000001000040000000000000000000000000184c20038000000000000000000000000000000000000000001080600000000000000000000000008262001c0000000000000000000000000000000000000000000100c0000000000000000000000004038000000000000000000000201c000000000000000000000c030000000000000000000000002000001c0000000000000000000000000000000000000000e1cf9e6000000000000000000000000000000000000000000000000000000000000000000000000000380000000000000000000000001028300270000000000000000000000000000000000000000010185000000000000000000000000001430013c000000000000000000000000000000000000000000060b00000000000000000000000008260000000000000000000000413000000000000000000000000c0000000000000000000000000400013f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001800000000000000000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000200c0000000000000000000000000000000000000000000108000000000000000000000000000002003000000000000000000000000000000000000000000004080000000000000000000000001018000000000000000000000080c00000000000000000000000300000000000000000000000000008000c00000000000000000000000000000000 (
+  cond (Nat.beq b 7) 0x7f000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000007fc00000000000000000000000000000000000000000000000000f80000000000000000000000001fe000000000000000000000000000000000000000000000000000f00000000000000000000000001e000000000000000000000000f0000000000000000000000007f0000000000000000000000f0000000000000000000000000000000000000000000000007cf0000000000000000000000000000000000000000000000000000000000000000000000000000000e00000000000000000000000000783f0000000000000000000000000000000000000000000000000c70000000000000000000000001e1f00000000000000000000000000000000000000000000000000cc00000000000000000000000011e000000000000000000000008f0000000000000000000000070f0000000000000000000008ff000000000000000000000000000000000000000000000000cc0000000000000000000000000000000000000000000000000000000000000000000000000000001c00000000000000000000000006030f00000000000000000000000000000000000000000000000084c000000000000000000000001018f80000000000000000000000000000000000000000000000000b800000000000000000000000019c00000000000000000000000ce000000000000000000000070cc000000000000000000000c0fe00000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000208c0000000000000000000000000000000000000000000000000a000000000000000000000000010860000000000000000000000000000000000000000000000000240000000000000000000000000130000000000000000000000009800000000000000000000000c30000000000000000000000081800000000000000000000000000000000000000000007333f8000000000000000000000000000000000000000000000000000000000000000000000000000001e000000000000000000000000570003f8000000000000000000000000000000000000000000000b01c00000000000000000000000d8001fc0000000000000000000000000000000000000000000000a03800000000000000000000000800f00000000000000000000040078000000000000000000004c00f0000000000000000000400007f800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000 (
+  cond (Nat.beq b 8) 0x1fffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffe00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001ffffffffffffffffffffffffe0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fffffffffffffffffffffffff800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007ffffffffffffffffffffffe0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fffffffffffffffffffffffffffffffffffffffffffffffff (
+  cond (Nat.beq b 9) 0x800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001fffffffffffffffffffffffffff800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007ffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffe00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 0)))))))))
+
+def columns (p : Nat) : Nat := field 42 (p % 64) (rowTable (p / 64))
+def pos (d i : Nat) : Nat := field 7 i d
+
+def six (f : Nat → Nat) (d : Nat) : Nat :=
+  f (pos d 0) ||| (f (pos d 1) ||| (f (pos d 2) |||
+    (f (pos d 3) ||| (f (pos d 4) ||| f (pos d 5)))))
+
+def row (p : Nat) : Nat := frc (columns p) (six bit)
+def col (c : Nat) : Nat := field NN (c % 8) (colTable (c / 8))
+def conflicts (p : Nat) : Nat := frc (columns p) (six col)
+def setOf (ps : List Nat) : Nat := ps.foldr (fun p r => bit p ||| r) 0
+def allRows : Nat := Nat.sub (bit NN) 1
+
+def erase (E M : Nat) : Nat := E ^^^ (E &&& M)
+def keep (E p : Nat) : Nat := erase E (erase (conflicts p) (bit p))
+
+theorem erase_tb (E M k : Nat) :
+    (erase E M).testBit k = (E.testBit k && !(M.testBit k)) := by
+  simp only [erase, Nat.testBit_xor, Nat.testBit_and]
+  cases E.testBit k <;> cases M.testBit k <;> rfl
+
+theorem row_test (p k : Nat) :
+    (row p).testBit k = true ↔ ∃ j < 6, pos (columns p) j = k := by
+  simp only [row, frc_eq, six, Nat.testBit_or, bit_tb, Bool.or_eq_true, beq_iff_eq]
+  constructor
+  · rintro (h | h | h | h | h | h)
+    · exact ⟨0, by decide, h⟩
+    · exact ⟨1, by decide, h⟩
+    · exact ⟨2, by decide, h⟩
+    · exact ⟨3, by decide, h⟩
+    · exact ⟨4, by decide, h⟩
+    · exact ⟨5, by decide, h⟩
+  · rintro ⟨j, hj, h⟩
+    interval_cases j <;> simp_all
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_rows_ok : {_u : Unit // (List.range NN).map row = L0} := ⟨(), by decide +kernel⟩
+
+theorem rows_ok : (List.range NN).map row = L0 := checked_rows_ok.2
+
+def fieldOK (p c : Nat) : Bool := Nat.blt c 77 && hasBit p (col c)
+
+def fieldsOK (p : Nat) : Bool :=
+  frc (columns p) fun d =>
+    fieldOK p (pos d 0) && fieldOK p (pos d 1) && fieldOK p (pos d 2) &&
+    fieldOK p (pos d 3) && fieldOK p (pos d 4) && fieldOK p (pos d 5)
+
+def allB (f : Nat → Bool) (n : Nat) : Bool :=
+  Nat.rec (motive := fun _ => Bool) true (fun m r => cond (f m) r false) n
+
+theorem allB_all {f : Nat → Bool} {n : Nat} (h : allB f n = true) : ∀ k < n, f k = true := by
+  induction n with
+  | zero => intro k hk; omega
+  | succ n ih =>
+    have h' : cond (f n) (allB f n) false = true := h
+    cases hf : f n with
+    | false => rw [hf] at h'; cases h'
+    | true =>
+      rw [hf] at h'
+      intro k hk
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hk with h1 | rfl
+      · exact ih h' k h1
+      · exact hf
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_fields_ok : {_u : Unit // allB fieldsOK NN = true} := ⟨(), by decide +kernel⟩
+
+theorem fields_ok : allB fieldsOK NN = true := checked_fields_ok.2
+
+theorem row_field (p j : Nat) (hj : j < 6) (hp : p < NN) :
+    pos (columns p) j < 77 ∧ (col (pos (columns p) j)).testBit p = true := by
+  have h := allB_all fields_ok p hp
+  simp only [fieldsOK, frc_eq, Bool.and_eq_true, fieldOK, Nat.blt_eq, hasBit_iff] at h
+  interval_cases j <;> tauto
+
+theorem row_pos_lt (p j : Nat) (hj : j < 6) (hp : p < NN) :
+    pos (columns p) j < 77 := (row_field p j hj hp).1
+
+theorem col_complete {c p : Nat} (hp : p < NN) (h : (row p).testBit c = true) :
+    (col c).testBit p = true := by
+  obtain ⟨j, hj, rfl⟩ := (row_test p c).1 h
+  exact (row_field p j hj hp).2
+
+
+theorem row_mem {m : Nat} (h : m ∈ L0) : ∃ p < NN, row p = m := by
+  rw [← rows_ok] at h
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 h
+  exact ⟨p, List.mem_range.1 hp, rfl⟩
+
+theorem lowOnes_tb (n p : Nat) (hp : p < n) :
+    (Nat.sub (bit n) 1).testBit p = true := by
+  have h : bit n = 2 ^ n := Nat.one_shiftLeft n
+  change (bit n - 1).testBit p = true
+  rw [h, Nat.testBit_two_pow_sub_one]
+  exact decide_eq_true hp
+
+theorem allRows_tb {p : Nat} (hp : p < NN) : allRows.testBit p = true :=
+  lowOnes_tb NN p hp
+
+theorem setOf_tb (ps : List Nat) (p : Nat) : (setOf ps).testBit p = true ↔ p ∈ ps := by
+  induction ps with
+  | nil => simp [setOf]
+  | cons q qs ih =>
+    change (bit q ||| setOf qs).testBit p = true ↔ p ∈ q :: qs
+    simp only [Nat.testBit_or, bit_tb, Bool.or_eq_true, beq_iff_eq, ih, List.mem_cons]
+    exact or_congr eq_comm Iff.rfl
+
+
+def colRowOK (c p : Nat) : Bool := Nat.blt p NN && hasBit c (row p)
+
+def ColOK (c : Nat) : Prop :=
+  ∃ ps : List Nat, Nat.beq (col c) (setOf ps) = true ∧ ps.all (colRowOK c) = true
+
+def members0 : List Nat :=
+  [32, 41, 214, 220, 310, 320, 412, 422, 493, 601, 651, 818, 1567]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck0 : {_u : Unit //
+    (Nat.beq (col 0) (setOf members0) && members0.all (colRowOK 0)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_0 : ColOK 0 :=
+  ⟨members0, by simpa only [Bool.and_eq_true] using columnCheck0.2⟩
+
+def members1 : List Nat :=
+  [392]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck1 : {_u : Unit //
+    (Nat.beq (col 1) (setOf members1) && members1.all (colRowOK 1)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_1 : ColOK 1 :=
+  ⟨members1, by simpa only [Bool.and_eq_true] using columnCheck1.2⟩
+
+def members2 : List Nat :=
+  [33, 34, 35, 37, 38, 40, 45, 215, 224, 308, 309, 328, 409, 414, 429, 497, 499, 523, 600, 604, 612,
+  635, 649, 667, 814, 822, 846, 922, 929, 933, 973, 977, 981, 1131, 1144, 1145, 1241, 1243, 1244,
+  1245, 1247, 1248, 1250]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck2 : {_u : Unit //
+    (Nat.beq (col 2) (setOf members2) && members2.all (colRowOK 2)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_2 : ColOK 2 :=
+  ⟨members2, by simpa only [Bool.and_eq_true] using columnCheck2.2⟩
+
+def members3 : List Nat :=
+  [35, 36, 49, 50, 216, 217, 231, 232, 308, 311, 335, 336, 411, 414, 436, 437, 499, 500, 516, 523,
+  600, 603, 608, 612, 614, 635, 656, 813, 815, 846, 847, 920, 921, 925, 928, 929, 977, 984, 1147,
+  1241, 1242, 1243, 1245, 1247, 1249, 1250]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck3 : {_u : Unit //
+    (Nat.beq (col 3) (setOf members3) && members3.all (colRowOK 3)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_3 : ColOK 3 :=
+  ⟨members3, by simpa only [Bool.and_eq_true] using columnCheck3.2⟩
+
+def members4 : List Nat :=
+  [392]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck4 : {_u : Unit //
+    (Nat.beq (col 4) (setOf members4) && members4.all (colRowOK 4)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_4 : ColOK 4 :=
+  ⟨members4, by simpa only [Bool.and_eq_true] using columnCheck4.2⟩
+
+def members5 : List Nat :=
+  [392]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck5 : {_u : Unit //
+    (Nat.beq (col 5) (setOf members5) && members5.all (colRowOK 5)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_5 : ColOK 5 :=
+  ⟨members5, by simpa only [Bool.and_eq_true] using columnCheck5.2⟩
+
+def members6 : List Nat :=
+  [392]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck6 : {_u : Unit //
+    (Nat.beq (col 6) (setOf members6) && members6.all (colRowOK 6)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_6 : ColOK 6 :=
+  ⟨members6, by simpa only [Bool.and_eq_true] using columnCheck6.2⟩
+
+def members7 : List Nat :=
+  [39, 44, 48, 49, 53, 82, 84, 85, 87, 197, 216, 218, 219, 231, 251, 253, 291, 312, 317, 335, 352,
+  354, 417, 421, 437, 453, 455, 494, 499, 509, 516, 528, 600, 602, 603, 614, 616, 623, 629, 635,
+  661, 664, 694, 813, 816, 817, 847, 867, 920, 921, 923, 924, 928, 936, 941, 977, 983, 1004, 1027,
+  1132, 1133, 1160, 1161, 1241, 1242, 1243, 1244, 1245, 1246, 1248, 1249, 1252, 1253, 1254, 1255,
+  1261, 1262]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck7 : {_u : Unit //
+    (Nat.beq (col 7) (setOf members7) && members7.all (colRowOK 7)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_7 : ColOK 7 :=
+  ⟨members7, by simpa only [Bool.and_eq_true] using columnCheck7.2⟩
+
+def members8 : List Nat :=
+  [42, 43, 54, 56, 58, 92, 94, 221, 227, 313, 314, 331, 410, 424, 430, 495, 507, 556, 605, 610, 627,
+  682, 717, 727, 820, 826, 856, 926, 927, 945, 988, 993, 1042, 1135, 1164, 1165, 1251, 1264, 1265,
+  1267, 1268, 1274, 1275]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck8 : {_u : Unit //
+    (Nat.beq (col 8) (setOf members8) && members8.all (colRowOK 8)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_8 : ColOK 8 :=
+  ⟨members8, by simpa only [Bool.and_eq_true] using columnCheck8.2⟩
+
+def members9 : List Nat :=
+  [392]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck9 : {_u : Unit //
+    (Nat.beq (col 9) (setOf members9) && members9.all (colRowOK 9)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_9 : ColOK 9 :=
+  ⟨members9, by simpa only [Bool.and_eq_true] using columnCheck9.2⟩
+
+def members10 : List Nat :=
+  [46, 47, 59, 60, 68, 69, 72, 78, 83, 90, 108, 114, 225, 228, 291, 315, 316, 323, 326, 413, 423,
+  431, 433, 496, 498, 502, 540, 545, 559, 568, 606, 607, 609, 615, 626, 661, 684, 685, 692, 708,
+  725, 730, 744, 751, 813, 819, 823, 860, 866, 882, 886, 928, 930, 931, 932, 946, 1004, 1005, 1012,
+  1014, 1019, 1036, 1059, 1062, 1067, 1132, 1134, 1136, 1137, 1138, 1139, 1175, 1176, 1178, 1180,
+  1246, 1252, 1253, 1254, 1256, 1257, 1258, 1259, 1262, 1266, 1270, 1271, 1272, 1276, 1279, 1284,
+  1285, 1286, 1287, 1288, 1289, 1290, 1291, 1293, 1294, 1295, 1296, 1298, 1299]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck10 : {_u : Unit //
+    (Nat.beq (col 10) (setOf members10) && members10.all (colRowOK 10)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_10 : ColOK 10 :=
+  ⟨members10, by simpa only [Bool.and_eq_true] using columnCheck10.2⟩
+
+def members11 : List Nat :=
+  [48, 51, 52, 69, 70, 81, 84, 88, 124, 126, 197, 216, 218, 231, 233, 235, 251, 291, 312, 318, 319,
+  323, 332, 352, 415, 421, 426, 433, 438, 455, 499, 501, 504, 528, 545, 547, 559, 600, 607, 611,
+  613, 614, 616, 629, 631, 661, 685, 700, 705, 730, 738, 813, 816, 821, 825, 860, 867, 886, 888,
+  920, 923, 924, 928, 932, 934, 935, 941, 950, 1004, 1019, 1025, 1048, 1062, 1071, 1132, 1141, 1187,
+  1188, 1246, 1252, 1253, 1255, 1256, 1258, 1260, 1261, 1276, 1277, 1279, 1280, 1281, 1282, 1286,
+  1288, 1293, 1294, 1295, 1297, 1298, 1300]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck11 : {_u : Unit //
+    (Nat.beq (col 11) (setOf members11) && members11.all (colRowOK 11)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_11 : ColOK 11 :=
+  ⟨members11, by simpa only [Bool.and_eq_true] using columnCheck11.2⟩
+
+def members12 : List Nat :=
+  [54, 55, 97, 98, 238, 239, 244, 247, 313, 321, 346, 348, 416, 424, 447, 449, 502, 503, 554, 556,
+  606, 610, 617, 618, 621, 717, 728, 826, 828, 856, 871, 926, 937, 938, 942, 945, 988, 1034, 1192,
+  1251, 1263, 1264, 1265, 1267, 1269, 1275]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck12 : {_u : Unit //
+    (Nat.beq (col 12) (setOf members12) && members12.all (colRowOK 12)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_12 : ColOK 12 :=
+  ⟨members12, by simpa only [Bool.and_eq_true] using columnCheck12.2⟩
+
+def members13 : List Nat :=
+  [61, 93, 96, 97, 106, 110, 111, 112, 120, 197, 238, 241, 242, 244, 252, 256, 291, 324, 340, 346,
+  353, 356, 418, 445, 449, 454, 457, 502, 504, 505, 554, 560, 606, 611, 617, 618, 619, 620, 625,
+  684, 717, 724, 740, 824, 826, 830, 871, 874, 926, 938, 939, 940, 942, 943, 947, 988, 1036, 1043,
+  1046, 1136, 1140, 1194, 1195, 1251, 1257, 1263, 1264, 1265, 1266, 1268, 1269, 1270, 1271, 1273,
+  1274, 1278, 1285]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck13 : {_u : Unit //
+    (Nat.beq (col 13) (setOf members13) && members13.all (colRowOK 13)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_13 : ColOK 13 :=
+  ⟨members13, by simpa only [Bool.and_eq_true] using columnCheck13.2⟩
+
+def members14 : List Nat :=
+  [68, 71, 96, 99, 100, 109, 111, 121, 125, 128, 197, 238, 241, 244, 245, 248, 252, 291, 315, 329,
+  340, 342, 344, 353, 419, 431, 441, 445, 450, 457, 502, 504, 506, 508, 540, 560, 566, 568, 606,
+  611, 617, 619, 620, 622, 624, 626, 630, 684, 700, 730, 736, 744, 752, 816, 826, 827, 866, 874,
+  880, 882, 926, 931, 941, 942, 943, 944, 947, 948, 1005, 1019, 1036, 1048, 1055, 1057, 1136, 1142,
+  1200, 1201, 1257, 1259, 1260, 1266, 1270, 1272, 1273, 1277, 1278, 1279, 1280, 1281, 1283, 1284,
+  1287, 1288, 1289, 1290, 1292, 1293, 1299, 1300]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck14 : {_u : Unit //
+    (Nat.beq (col 14) (setOf members14) && members14.all (colRowOK 14)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_14 : ColOK 14 :=
+  ⟨members14, by simpa only [Bool.and_eq_true] using columnCheck14.2⟩
+
+def members15 : List Nat :=
+  [81, 86, 109, 113, 197, 218, 241, 251, 252, 254, 257, 318, 337, 342, 349, 420, 438, 443, 450, 504,
+  510, 547, 566, 611, 619, 622, 628, 629, 631, 685, 700, 744, 748, 816, 829, 880, 888, 923, 935,
+  941, 947, 948, 949, 1005, 1048, 1062, 1069, 1132, 1136, 1207, 1259, 1260, 1276, 1277, 1280, 1282,
+  1283, 1286, 1287, 1289, 1291, 1292, 1294, 1296, 1297]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck15 : {_u : Unit //
+    (Nat.beq (col 15) (setOf members15) && members15.all (colRowOK 15)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_15 : ColOK 15 :=
+  ⟨members15, by simpa only [Bool.and_eq_true] using columnCheck15.2⟩
+
+def members16 : List Nat :=
+  [2, 3, 32, 33, 41, 42, 143, 144, 198, 200, 201, 214, 220, 260, 261, 262, 295, 296, 310, 320, 360,
+  396, 397, 409, 410, 412, 422, 461, 493, 495, 511, 513, 524, 532, 578, 601, 632, 634, 639, 643,
+  651, 654, 660, 676, 678, 756, 765, 814, 818, 831, 841, 849, 857, 951, 953, 962, 969, 974, 992,
+  1000, 1002, 1074, 1143, 1148, 1210, 1301, 1307, 1309, 1314, 1315, 1316, 1317, 1320, 1321, 1328,
+  1329, 1332, 1333, 1335, 1336, 1567]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck16 : {_u : Unit //
+    (Nat.beq (col 16) (setOf members16) && members16.all (colRowOK 16)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_16 : ColOK 16 :=
+  ⟨members16, by simpa only [Bool.and_eq_true] using columnCheck16.2⟩
+
+def members17 : List Nat :=
+  [0, 1, 2, 6, 8, 9, 10, 12, 32, 33, 34, 35, 36, 38, 40, 130, 133, 134, 135, 198, 199, 200, 203,
+  204, 260, 262, 264, 292, 295, 298, 299, 308, 309, 310, 358, 360, 362, 364, 395, 397, 399, 400,
+  409, 411, 412, 463, 465, 493, 494, 495, 512, 513, 515, 527, 532, 535, 536, 578, 602, 604, 605,
+  632, 633, 638, 642, 643, 646, 654, 663, 670, 674, 678, 681, 686, 689, 756, 765, 771, 814, 815,
+  819, 831, 832, 833, 844, 849, 852, 862, 899, 921, 930, 952, 953, 954, 955, 962, 966, 969, 978,
+  985, 989, 992, 998, 1011, 1013, 1076, 1082, 1086, 1131, 1143, 1144, 1146, 1149, 1150, 1151, 1153,
+  1302, 1303, 1307, 1308, 1309, 1310, 1311, 1312, 1314, 1316, 1318, 1323, 1328, 1329, 1332, 1334,
+  1335, 1337, 1338, 1339, 1340, 1341, 1344, 1345, 1352, 1353, 1356, 1357, 1359, 1360, 1567]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck17 : {_u : Unit //
+    (Nat.beq (col 17) (setOf members17) && members17.all (colRowOK 17)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_17 : ColOK 17 :=
+  ⟨members17, by simpa only [Bool.and_eq_true] using columnCheck17.2⟩
+
+def members18 : List Nat :=
+  [1, 4, 5, 7, 9, 13, 14, 15, 32, 33, 34, 35, 36, 37, 38, 40, 45, 46, 132, 134, 138, 140, 154, 155,
+  198, 199, 200, 202, 203, 215, 224, 260, 262, 263, 264, 292, 293, 294, 298, 308, 309, 311, 328,
+  358, 362, 393, 395, 398, 400, 409, 411, 412, 413, 414, 429, 459, 465, 493, 496, 497, 513, 514,
+  515, 517, 523, 536, 541, 543, 581, 585, 600, 602, 604, 607, 608, 633, 635, 636, 637, 641, 643,
+  646, 649, 654, 658, 663, 667, 680, 689, 695, 701, 704, 758, 759, 770, 778, 784, 814, 815, 819,
+  821, 822, 831, 832, 834, 837, 852, 858, 868, 894, 899, 903, 920, 921, 922, 929, 933, 934, 955,
+  956, 957, 958, 962, 966, 969, 973, 976, 978, 981, 995, 998, 1009, 1023, 1024, 1076, 1077, 1079,
+  1086, 1094, 1099, 1131, 1143, 1144, 1145, 1146, 1147, 1154, 1155, 1156, 1158, 1211, 1212, 1241,
+  1242, 1243, 1244, 1247, 1248, 1249, 1304, 1305, 1318, 1319, 1323, 1324, 1325, 1326, 1338, 1340,
+  1342, 1347, 1352, 1353, 1356, 1358, 1359, 1361, 1362, 1363, 1364, 1365, 1366, 1367, 1369, 1370,
+  1373, 1374, 1376, 1377]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck18 : {_u : Unit //
+    (Nat.beq (col 18) (setOf members18) && members18.all (colRowOK 18)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_18 : ColOK 18 :=
+  ⟨members18, by simpa only [Bool.and_eq_true] using columnCheck18.2⟩
+
+def members19 : List Nat :=
+  [7, 11, 34, 36, 37, 38, 39, 48, 50, 51, 82, 87, 132, 136, 161, 162, 199, 203, 205, 216, 217, 232,
+  264, 265, 272, 274, 293, 297, 311, 312, 336, 375, 377, 394, 398, 411, 415, 436, 476, 478, 496,
+  500, 515, 516, 519, 543, 548, 575, 581, 602, 608, 612, 615, 637, 640, 646, 656, 663, 668, 691,
+  704, 707, 759, 762, 770, 777, 813, 815, 821, 832, 835, 840, 846, 858, 903, 905, 920, 921, 925,
+  932, 933, 958, 959, 960, 966, 978, 984, 987, 1007, 1009, 1079, 1087, 1094, 1102, 1131, 1133, 1145,
+  1146, 1147, 1160, 1162, 1214, 1242, 1244, 1250, 1306, 1342, 1343, 1347, 1348, 1349, 1350, 1362,
+  1364, 1369, 1370, 1373, 1375, 1376, 1378]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck19 : {_u : Unit //
+    (Nat.beq (col 19) (setOf members19) && members19.all (colRowOK 19)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_19 : ColOK 19 :=
+  ⟨members19, by simpa only [Bool.and_eq_true] using columnCheck19.2⟩
+
+def members20 : List Nat :=
+  [0, 1, 3, 4, 8, 12, 18, 19, 41, 42, 43, 54, 55, 92, 94, 131, 141, 143, 147, 198, 201, 206, 208,
+  209, 261, 266, 267, 268, 276, 292, 296, 303, 304, 313, 314, 320, 359, 368, 379, 393, 396, 404,
+  405, 410, 416, 422, 468, 469, 480, 495, 498, 503, 511, 513, 517, 518, 521, 539, 552, 601, 609,
+  618, 634, 636, 639, 643, 644, 645, 650, 659, 671, 676, 688, 699, 719, 721, 765, 766, 814, 818,
+  824, 836, 841, 843, 849, 859, 870, 877, 896, 922, 927, 940, 951, 953, 961, 963, 965, 971, 974,
+  991, 1002, 1006, 1016, 1033, 1041, 1045, 1074, 1082, 1083, 1135, 1148, 1149, 1150, 1152, 1164,
+  1166, 1167, 1215, 1216, 1301, 1302, 1308, 1309, 1310, 1311, 1313, 1315, 1316, 1317, 1320, 1322,
+  1328, 1330, 1336, 1337, 1379, 1381, 1386, 1387, 1388, 1389, 1392, 1393, 1400, 1401, 1404, 1405,
+  1407, 1408, 1567]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck20 : {_u : Unit //
+    (Nat.beq (col 20) (setOf members20) && members20.all (colRowOK 20)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_20 : ColOK 20 :=
+  ⟨members20, by simpa only [Bool.and_eq_true] using columnCheck20.2⟩
+
+def members21 : List Nat :=
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 22, 24, 25, 26, 28, 44, 61, 142, 150,
+  151, 152, 199, 204, 206, 207, 208, 211, 212, 266, 268, 270, 278, 292, 293, 294, 295, 296, 299,
+  300, 303, 306, 307, 365, 368, 371, 374, 381, 393, 394, 395, 396, 397, 399, 403, 405, 407, 408,
+  417, 418, 472, 475, 482, 494, 501, 503, 505, 512, 515, 517, 519, 520, 521, 526, 532, 546, 552,
+  557, 558, 582, 601, 603, 604, 605, 609, 613, 620, 621, 632, 636, 638, 640, 642, 644, 645, 646,
+  647, 648, 657, 669, 671, 675, 681, 686, 688, 703, 712, 716, 721, 726, 731, 733, 756, 758, 766,
+  771, 815, 817, 824, 827, 833, 836, 838, 839, 841, 844, 848, 852, 864, 870, 873, 883, 896, 922,
+  924, 925, 927, 930, 938, 944, 951, 952, 954, 955, 964, 965, 967, 968, 970, 971, 980, 985, 989,
+  991, 997, 1006, 1013, 1020, 1028, 1031, 1033, 1039, 1054, 1056, 1074, 1076, 1082, 1088, 1143,
+  1148, 1149, 1150, 1151, 1152, 1154, 1155, 1157, 1159, 1168, 1169, 1170, 1172, 1173, 1174, 1301,
+  1302, 1303, 1304, 1307, 1308, 1310, 1312, 1313, 1314, 1315, 1317, 1319, 1321, 1322, 1323, 1324,
+  1325, 1327, 1329, 1331, 1333, 1334, 1339, 1340, 1341, 1344, 1346, 1352, 1354, 1360, 1361, 1379,
+  1380, 1381, 1382, 1383, 1384, 1386, 1388, 1390, 1395, 1400, 1401, 1404, 1406, 1407, 1409, 1410,
+  1411, 1412, 1413, 1416, 1417, 1424, 1425, 1428, 1429, 1431, 1432]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck21 : {_u : Unit //
+    (Nat.beq (col 21) (setOf members21) && members21.all (colRowOK 21)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_21 : ColOK 21 :=
+  ⟨members21, by simpa only [Bool.and_eq_true] using columnCheck21.2⟩
+
+def members22 : List Nat :=
+  [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 20, 21, 23, 25, 29, 30, 31, 44, 45, 46, 47,
+  68, 71, 108, 114, 137, 148, 149, 151, 154, 158, 160, 166, 200, 202, 206, 207, 208, 210, 211, 263,
+  266, 268, 269, 270, 280, 293, 294, 295, 297, 298, 299, 300, 301, 302, 306, 315, 316, 317, 328,
+  361, 365, 371, 384, 393, 394, 396, 398, 399, 400, 401, 403, 406, 408, 413, 417, 419, 429, 466,
+  471, 475, 485, 493, 494, 496, 497, 505, 506, 514, 517, 519, 521, 522, 525, 526, 530, 536, 558,
+  563, 565, 582, 584, 585, 601, 603, 607, 608, 609, 613, 622, 623, 625, 633, 636, 640, 641, 645,
+  647, 648, 652, 653, 655, 658, 666, 671, 675, 688, 695, 697, 701, 703, 723, 733, 739, 745, 747,
+  758, 762, 770, 771, 772, 773, 778, 785, 786, 817, 819, 820, 822, 827, 829, 831, 834, 836, 838,
+  841, 842, 844, 851, 858, 873, 878, 889, 894, 900, 904, 907, 922, 923, 924, 925, 927, 929, 934,
+  943, 949, 951, 952, 956, 957, 958, 969, 970, 971, 972, 975, 979, 980, 991, 995, 997, 1006, 1018,
+  1020, 1024, 1037, 1039, 1052, 1066, 1068, 1077, 1079, 1086, 1087, 1088, 1089, 1093, 1095, 1103,
+  1109, 1131, 1133, 1134, 1137, 1138, 1144, 1145, 1146, 1149, 1151, 1152, 1154, 1155, 1156, 1157,
+  1160, 1161, 1162, 1163, 1175, 1176, 1177, 1179, 1181, 1183, 1184, 1185, 1218, 1219, 1221, 1223,
+  1241, 1242, 1245, 1246, 1247, 1248, 1249, 1250, 1252, 1254, 1255, 1256, 1258, 1261, 1303, 1304,
+  1305, 1306, 1318, 1319, 1324, 1326, 1327, 1338, 1339, 1341, 1343, 1345, 1346, 1347, 1348, 1349,
+  1351, 1353, 1355, 1357, 1358, 1363, 1364, 1365, 1366, 1368, 1369, 1371, 1377, 1378, 1390, 1391,
+  1395, 1396, 1397, 1398, 1410, 1412, 1414, 1419, 1424, 1425, 1428, 1430, 1431, 1433, 1434, 1435,
+  1436, 1437, 1438, 1439, 1441, 1442, 1445, 1446, 1448, 1449]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck22 : {_u : Unit //
+    (Nat.beq (col 22) (setOf members22) && members22.all (colRowOK 22)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_22 : ColOK 22 :=
+  ⟨members22, by simpa only [Bool.and_eq_true] using columnCheck22.2⟩
+
+def members23 : List Nat :=
+  [5, 9, 10, 11, 13, 14, 23, 27, 39, 44, 48, 49, 50, 51, 52, 53, 81, 82, 85, 86, 87, 124, 126, 139,
+  149, 153, 159, 161, 165, 168, 170, 171, 173, 203, 205, 207, 211, 213, 218, 219, 253, 265, 270,
+  271, 272, 284, 286, 297, 298, 301, 305, 312, 317, 318, 319, 335, 336, 354, 363, 375, 388, 390,
+  394, 399, 402, 406, 415, 417, 420, 421, 436, 437, 453, 474, 478, 489, 491, 494, 500, 506, 509,
+  519, 526, 528, 529, 533, 543, 565, 569, 575, 584, 586, 602, 603, 612, 613, 615, 623, 630, 637,
+  640, 648, 653, 661, 662, 664, 665, 668, 675, 694, 703, 707, 710, 735, 747, 750, 759, 762, 773,
+  778, 779, 782, 816, 817, 821, 829, 832, 835, 838, 844, 845, 847, 855, 878, 900, 905, 907, 923,
+  924, 925, 932, 933, 936, 948, 952, 959, 960, 977, 978, 979, 980, 982, 983, 986, 997, 1007, 1020,
+  1027, 1030, 1050, 1052, 1077, 1087, 1094, 1095, 1101, 1103, 1133, 1141, 1147, 1154, 1156, 1157,
+  1160, 1161, 1162, 1187, 1189, 1190, 1226, 1227, 1243, 1244, 1245, 1246, 1247, 1248, 1249, 1250,
+  1253, 1254, 1255, 1256, 1258, 1262, 1305, 1306, 1342, 1343, 1348, 1350, 1351, 1362, 1363, 1365,
+  1367, 1368, 1370, 1372, 1374, 1375, 1414, 1415, 1419, 1420, 1421, 1422, 1434, 1436, 1441, 1442,
+  1445, 1447, 1448, 1450]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck23 : {_u : Unit //
+    (Nat.beq (col 23) (setOf members23) && members23.all (colRowOK 23)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_23 : ColOK 23 :=
+  ⟨members23, by simpa only [Bool.and_eq_true] using columnCheck23.2⟩
+
+def members24 : List Nat :=
+  [0, 6, 16, 17, 19, 20, 24, 28, 41, 42, 43, 54, 55, 56, 58, 59, 92, 94, 141, 145, 146, 175, 198,
+  201, 202, 206, 209, 221, 227, 261, 267, 276, 292, 294, 300, 304, 313, 314, 321, 331, 359, 366,
+  367, 379, 393, 395, 401, 404, 410, 416, 422, 423, 424, 430, 460, 468, 495, 498, 503, 507, 508,
+  511, 518, 521, 530, 531, 537, 562, 593, 605, 610, 617, 618, 624, 627, 634, 650, 652, 659, 671,
+  672, 673, 676, 682, 683, 698, 713, 719, 727, 732, 743, 793, 796, 818, 820, 823, 833, 849, 850,
+  856, 859, 863, 870, 879, 926, 927, 931, 937, 940, 953, 961, 965, 988, 989, 990, 993, 994, 999,
+  1002, 1008, 1016, 1032, 1042, 1045, 1049, 1060, 1083, 1112, 1135, 1148, 1164, 1165, 1166, 1168,
+  1169, 1171, 1192, 1193, 1251, 1263, 1264, 1267, 1268, 1269, 1274, 1330, 1331, 1380, 1381, 1382,
+  1383, 1385, 1387, 1388, 1389, 1392, 1394, 1400, 1402, 1408, 1409, 1451, 1453, 1458, 1459, 1460,
+  1461, 1464, 1465, 1472, 1473, 1474, 1475, 1477, 1478]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck24 : {_u : Unit //
+    (Nat.beq (col 24) (setOf members24) && members24.all (colRowOK 24)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_24 : ColOK 24 :=
+  ⟨members24, by simpa only [Bool.and_eq_true] using columnCheck24.2⟩
+
+def members25 : List Nat :=
+  [1, 2, 3, 4, 5, 6, 12, 13, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 30, 31, 58, 59, 60, 61,
+  69, 70, 83, 90, 177, 199, 201, 202, 204, 205, 207, 212, 273, 278, 293, 294, 296, 297, 300, 301,
+  302, 303, 304, 307, 323, 324, 326, 331, 376, 381, 394, 395, 397, 398, 401, 402, 403, 404, 405,
+  407, 418, 423, 426, 430, 477, 497, 498, 501, 505, 507, 510, 511, 512, 520, 526, 530, 532, 533,
+  534, 537, 544, 552, 567, 595, 604, 605, 610, 616, 619, 620, 621, 624, 628, 632, 638, 644, 652,
+  657, 662, 669, 672, 673, 675, 676, 677, 679, 681, 686, 696, 711, 713, 718, 726, 731, 732, 746,
+  755, 766, 772, 793, 795, 801, 817, 818, 820, 823, 824, 825, 833, 834, 839, 850, 852, 853, 854,
+  859, 864, 869, 873, 885, 911, 930, 931, 935, 936, 937, 938, 939, 944, 954, 955, 961, 964, 968,
+  970, 989, 995, 996, 999, 1001, 1003, 1008, 1010, 1013, 1021, 1028, 1031, 1032, 1038, 1049, 1056,
+  1063, 1072, 1083, 1088, 1110, 1112, 1116, 1134, 1135, 1137, 1139, 1140, 1150, 1151, 1152, 1164,
+  1165, 1166, 1168, 1169, 1170, 1171, 1175, 1177, 1178, 1179, 1182, 1186, 1194, 1195, 1196, 1197,
+  1198, 1199, 1251, 1257, 1263, 1265, 1266, 1267, 1268, 1269, 1271, 1272, 1273, 1275, 1278, 1284,
+  1330, 1331, 1354, 1355, 1379, 1380, 1382, 1384, 1385, 1386, 1387, 1389, 1391, 1393, 1394, 1395,
+  1396, 1397, 1399, 1401, 1403, 1405, 1406, 1411, 1412, 1413, 1416, 1418, 1424, 1426, 1432, 1433,
+  1451, 1452, 1453, 1454, 1455, 1456, 1458, 1460, 1462, 1467, 1472, 1473, 1474, 1476, 1477, 1479,
+  1480, 1481, 1482, 1483, 1486, 1487, 1494, 1495, 1496, 1497, 1499, 1500]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck25 : {_u : Unit //
+    (Nat.beq (col 25) (setOf members25) && members25.all (colRowOK 25)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_25 : ColOK 25 :=
+  ⟨members25, by simpa only [Bool.and_eq_true] using columnCheck25.2⟩
+
+def members26 : List Nat :=
+  [7, 8, 9, 10, 11, 12, 13, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 45, 46, 47,
+  58, 59, 60, 68, 69, 70, 71, 72, 78, 83, 90, 108, 114, 148, 156, 157, 169, 184, 200, 201, 202, 204,
+  205, 208, 210, 225, 228, 263, 269, 273, 280, 295, 296, 297, 299, 301, 302, 303, 305, 306, 307,
+  315, 316, 323, 326, 329, 332, 361, 369, 370, 376, 384, 396, 397, 398, 400, 401, 402, 404, 406,
+  407, 408, 413, 419, 423, 426, 429, 430, 431, 433, 462, 471, 496, 497, 498, 500, 501, 506, 507,
+  512, 514, 522, 530, 533, 536, 537, 538, 540, 542, 544, 550, 558, 559, 589, 598, 606, 607, 608,
+  609, 610, 614, 615, 616, 622, 623, 624, 625, 628, 633, 641, 647, 652, 662, 666, 672, 677, 679,
+  684, 685, 686, 687, 690, 692, 693, 695, 697, 701, 708, 709, 713, 718, 725, 732, 739, 742, 745,
+  746, 751, 772, 779, 786, 795, 800, 805, 819, 820, 822, 823, 825, 827, 828, 834, 835, 836, 842,
+  850, 853, 858, 859, 860, 861, 864, 866, 872, 878, 904, 914, 916, 928, 929, 930, 931, 934, 935,
+  936, 937, 939, 942, 943, 946, 949, 956, 958, 961, 964, 972, 975, 979, 995, 1004, 1005, 1006, 1007,
+  1008, 1010, 1012, 1014, 1015, 1017, 1021, 1022, 1024, 1032, 1037, 1038, 1049, 1059, 1061, 1063,
+  1067, 1068, 1089, 1095, 1104, 1113, 1116, 1122, 1134, 1137, 1138, 1139, 1141, 1142, 1155, 1156,
+  1157, 1168, 1170, 1171, 1175, 1176, 1177, 1178, 1179, 1180, 1181, 1182, 1187, 1188, 1189, 1191,
+  1200, 1201, 1202, 1203, 1204, 1205, 1252, 1253, 1254, 1255, 1256, 1257, 1259, 1260, 1261, 1262,
+  1270, 1271, 1272, 1273, 1276, 1277, 1278, 1281, 1282, 1283, 1285, 1286, 1287, 1290, 1291, 1292,
+  1295, 1296, 1297, 1354, 1355, 1371, 1372, 1390, 1391, 1396, 1398, 1399, 1410, 1411, 1413, 1415,
+  1417, 1418, 1419, 1420, 1421, 1423, 1425, 1427, 1429, 1430, 1435, 1436, 1437, 1438, 1440, 1441,
+  1443, 1449, 1450, 1462, 1463, 1467, 1468, 1469, 1470, 1480, 1482, 1484, 1489, 1494, 1495, 1496,
+  1498, 1499, 1501, 1502, 1503, 1504, 1505, 1506, 1507, 1509, 1510, 1511, 1512, 1514, 1515]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck26 : {_u : Unit //
+    (Nat.beq (col 26) (setOf members26) && members26.all (colRowOK 26)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_26 : ColOK 26 :=
+  ⟨members26, by simpa only [Bool.and_eq_true] using columnCheck26.2⟩
+
+def members27 : List Nat :=
+  [14, 15, 21, 25, 26, 27, 29, 30, 39, 49, 50, 51, 52, 53, 60, 70, 78, 81, 82, 83, 84, 85, 86, 88,
+  124, 126, 159, 163, 164, 167, 170, 174, 192, 194, 203, 204, 205, 211, 213, 231, 233, 235, 265,
+  271, 272, 273, 275, 284, 298, 299, 305, 306, 318, 319, 332, 335, 337, 352, 354, 363, 372, 373,
+  388, 399, 400, 402, 407, 415, 420, 426, 436, 438, 453, 455, 464, 474, 479, 491, 499, 500, 501,
+  509, 514, 533, 543, 544, 545, 547, 549, 553, 565, 586, 589, 611, 612, 613, 614, 615, 616, 628,
+  630, 637, 653, 662, 677, 690, 700, 701, 702, 705, 706, 707, 710, 718, 738, 746, 750, 754, 773,
+  779, 786, 787, 792, 800, 821, 822, 825, 829, 830, 835, 838, 845, 853, 864, 865, 867, 876, 886,
+  916, 918, 932, 933, 934, 935, 936, 939, 947, 948, 950, 959, 964, 982, 986, 1007, 1019, 1020, 1021,
+  1022, 1025, 1026, 1029, 1038, 1050, 1063, 1071, 1073, 1089, 1103, 1104, 1117, 1122, 1128, 1132,
+  1133, 1134, 1138, 1139, 1141, 1161, 1162, 1176, 1177, 1180, 1181, 1182, 1187, 1188, 1189, 1207,
+  1208, 1229, 1230, 1258, 1259, 1260, 1261, 1262, 1279, 1280, 1281, 1282, 1283, 1288, 1289, 1290,
+  1291, 1292, 1298, 1299, 1300, 1371, 1372, 1414, 1415, 1420, 1422, 1423, 1434, 1435, 1437, 1439,
+  1440, 1442, 1444, 1446, 1447, 1484, 1485, 1489, 1490, 1491, 1492, 1502, 1504, 1509, 1510, 1511,
+  1513, 1514, 1516]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck27 : {_u : Unit //
+    (Nat.beq (col 27) (setOf members27) && members27.all (colRowOK 27)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_27 : ColOK 27 :=
+  ⟨members27, by simpa only [Bool.and_eq_true] using columnCheck27.2⟩
+
+def members28 : List Nat :=
+  [16, 22, 43, 55, 56, 92, 93, 96, 98, 99, 110, 120, 179, 180, 206, 209, 210, 238, 239, 247, 267,
+  276, 277, 281, 282, 300, 302, 321, 340, 348, 366, 385, 386, 401, 403, 416, 441, 447, 467, 486,
+  487, 502, 503, 508, 518, 537, 550, 551, 556, 593, 617, 618, 621, 626, 627, 650, 687, 698, 713,
+  714, 715, 719, 728, 729, 793, 796, 823, 828, 839, 870, 871, 879, 884, 937, 940, 945, 946, 965,
+  990, 1031, 1034, 1035, 1040, 1045, 1051, 1060, 1110, 1135, 1140, 1165, 1166, 1192, 1194, 1196,
+  1233, 1263, 1274, 1275, 1402, 1403, 1452, 1453, 1454, 1455, 1457, 1459, 1460, 1461, 1464, 1466,
+  1472, 1478, 1479]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck28 : {_u : Unit //
+    (Nat.beq (col 28) (setOf members28) && members28.all (colRowOK 28)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_28 : ColOK 28 :=
+  ⟨members28, by simpa only [Bool.and_eq_true] using columnCheck28.2⟩
+
+def members29 : List Nat :=
+  [17, 18, 19, 20, 21, 22, 28, 29, 61, 93, 96, 97, 98, 99, 100, 106, 109, 110, 112, 113, 120, 125,
+  128, 176, 178, 179, 183, 186, 187, 188, 190, 207, 209, 210, 212, 213, 241, 242, 256, 277, 278,
+  279, 281, 285, 288, 301, 302, 304, 305, 324, 340, 342, 344, 346, 348, 356, 380, 385, 389, 391,
+  402, 403, 405, 406, 418, 441, 443, 445, 447, 449, 454, 484, 487, 490, 492, 504, 505, 508, 510,
+  518, 520, 544, 550, 552, 553, 554, 555, 595, 619, 620, 621, 625, 626, 627, 631, 644, 657, 687,
+  702, 711, 714, 715, 717, 718, 719, 720, 722, 724, 726, 731, 740, 741, 795, 796, 801, 824, 825,
+  828, 830, 839, 842, 873, 874, 875, 879, 885, 890, 911, 938, 939, 940, 944, 945, 946, 950, 968,
+  970, 990, 996, 1031, 1036, 1037, 1040, 1043, 1044, 1046, 1047, 1051, 1053, 1056, 1064, 1072, 1110,
+  1112, 1113, 1140, 1142, 1169, 1170, 1171, 1192, 1194, 1195, 1196, 1200, 1202, 1206, 1234, 1235,
+  1264, 1265, 1266, 1267, 1268, 1269, 1270, 1271, 1272, 1273, 1274, 1275, 1284, 1285, 1402, 1403,
+  1426, 1427, 1451, 1452, 1454, 1456, 1457, 1458, 1459, 1461, 1463, 1465, 1466, 1467, 1468, 1469,
+  1471, 1473, 1475, 1476, 1481, 1482, 1483, 1486, 1488, 1494, 1500, 1501]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck29 : {_u : Unit //
+    (Nat.beq (col 29) (setOf members29) && members29.all (colRowOK 29)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_29 : ColOK 29 :=
+  ⟨members29, by simpa only [Bool.and_eq_true] using columnCheck29.2⟩
+
+def members30 : List Nat :=
+  [23, 24, 25, 26, 27, 28, 29, 31, 47, 71, 72, 93, 97, 98, 99, 100, 106, 108, 109, 110, 111, 112,
+  113, 121, 125, 128, 178, 181, 182, 185, 187, 191, 193, 195, 208, 209, 210, 212, 213, 244, 245,
+  248, 269, 277, 279, 280, 281, 283, 285, 303, 304, 305, 307, 329, 342, 344, 346, 349, 353, 356,
+  369, 380, 382, 383, 389, 404, 405, 406, 408, 419, 441, 443, 447, 450, 454, 457, 470, 481, 484,
+  488, 492, 506, 507, 508, 509, 510, 520, 522, 550, 553, 558, 560, 561, 564, 568, 597, 598, 622,
+  623, 624, 625, 626, 627, 629, 630, 631, 647, 666, 687, 702, 714, 720, 722, 730, 731, 734, 736,
+  737, 739, 742, 745, 752, 753, 787, 800, 801, 805, 810, 826, 827, 828, 830, 842, 845, 850, 878,
+  879, 880, 881, 882, 885, 914, 941, 942, 943, 944, 945, 946, 949, 950, 972, 979, 990, 996, 1017,
+  1037, 1048, 1049, 1050, 1051, 1053, 1055, 1057, 1058, 1064, 1065, 1068, 1104, 1113, 1116, 1117,
+  1136, 1137, 1138, 1139, 1140, 1142, 1178, 1179, 1180, 1181, 1182, 1195, 1196, 1200, 1201, 1202,
+  1207, 1209, 1237, 1238, 1276, 1277, 1278, 1279, 1280, 1281, 1282, 1283, 1284, 1285, 1293, 1294,
+  1295, 1296, 1297, 1298, 1299, 1300, 1426, 1427, 1443, 1444, 1462, 1463, 1468, 1470, 1471, 1480,
+  1481, 1483, 1485, 1487, 1488, 1489, 1490, 1491, 1493, 1495, 1497, 1498, 1503, 1504, 1505, 1506,
+  1508, 1509, 1515, 1516]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck30 : {_u : Unit //
+    (Nat.beq (col 30) (setOf members30) && members30.all (colRowOK 30)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_30 : ColOK 30 :=
+  ⟨members30, by simpa only [Bool.and_eq_true] using columnCheck30.2⟩
+
+def members31 : List Nat :=
+  [30, 31, 52, 84, 85, 86, 88, 100, 111, 112, 113, 121, 124, 125, 167, 172, 185, 189, 211, 212, 213,
+  251, 252, 254, 257, 271, 279, 284, 285, 287, 289, 306, 307, 337, 349, 352, 353, 372, 378, 382,
+  387, 407, 408, 420, 443, 453, 454, 473, 479, 483, 488, 509, 510, 522, 553, 565, 566, 570, 597,
+  628, 629, 630, 631, 653, 702, 720, 734, 744, 745, 748, 749, 750, 754, 787, 805, 829, 830, 845,
+  853, 885, 887, 888, 918, 947, 948, 949, 950, 982, 996, 1029, 1050, 1062, 1063, 1064, 1065, 1069,
+  1070, 1117, 1122, 1141, 1142, 1188, 1189, 1201, 1202, 1207, 1240, 1286, 1287, 1288, 1289, 1290,
+  1291, 1292, 1293, 1294, 1295, 1296, 1297, 1298, 1299, 1300, 1443, 1444, 1484, 1485, 1490, 1492,
+  1493, 1502, 1503, 1505, 1507, 1508, 1510, 1512, 1513]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck31 : {_u : Unit //
+    (Nat.beq (col 31) (setOf members31) && members31.all (colRowOK 31)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_31 : ColOK 31 :=
+  ⟨members31, by simpa only [Bool.and_eq_true] using columnCheck31.2⟩
+
+def members32 : List Nat :=
+  [63, 64, 130, 131, 133, 141, 144, 145, 214, 215, 220, 221, 222, 226, 229, 260, 261, 309, 314, 330,
+  333, 358, 359, 409, 410, 432, 434, 459, 460, 461, 511, 524, 525, 531, 571, 572, 578, 632, 634,
+  639, 645, 651, 655, 660, 673, 674, 756, 757, 767, 776, 831, 837, 854, 857, 891, 897, 951, 954,
+  957, 962, 963, 992, 1000, 1003, 1074, 1075, 1085, 1090, 1153, 1167, 1210, 1215, 1217, 1301, 1302,
+  1307, 1308, 1311, 1312, 1313, 1314, 1315, 1320, 1321, 1322, 1332, 1333, 1334, 1519]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck32 : {_u : Unit //
+    (Nat.beq (col 32) (setOf members32) && members32.all (colRowOK 32)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_32 : ColOK 32 :=
+  ⟨members32, by simpa only [Bool.and_eq_true] using columnCheck32.2⟩
+
+def members33 : List Nat :=
+  [32, 33, 34, 37, 57, 62, 63, 67, 74, 75, 76, 79, 130, 132, 133, 135, 136, 138, 140, 214, 215, 217,
+  222, 223, 226, 234, 236, 308, 309, 310, 311, 322, 330, 338, 339, 358, 360, 364, 411, 414, 428,
+  434, 439, 440, 459, 461, 463, 512, 524, 527, 529, 531, 534, 535, 572, 574, 633, 634, 638, 639,
+  642, 648, 649, 655, 665, 670, 674, 678, 679, 680, 683, 757, 767, 776, 781, 832, 833, 837, 840,
+  854, 861, 862, 891, 901, 952, 953, 954, 956, 957, 960, 963, 966, 967, 998, 999, 1000, 1011, 1015,
+  1078, 1085, 1090, 1096, 1143, 1153, 1158, 1159, 1172, 1173, 1210, 1211, 1213, 1301, 1302, 1303,
+  1304, 1309, 1310, 1311, 1312, 1313, 1316, 1317, 1318, 1319, 1320, 1321, 1322, 1325, 1326, 1327,
+  1335, 1336, 1337, 1338, 1339, 1344, 1345, 1346, 1356, 1357, 1358, 1519, 1520, 1521, 1522]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck33 : {_u : Unit //
+    (Nat.beq (col 33) (setOf members33) && members33.all (colRowOK 33)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_33 : ColOK 33 :=
+  ⟨members33, by simpa only [Bool.and_eq_true] using columnCheck33.2⟩
+
+def members34 : List Nat :=
+  [35, 36, 37, 40, 62, 65, 66, 73, 75, 80, 89, 91, 130, 132, 133, 134, 135, 136, 137, 138, 140, 148,
+  155, 156, 214, 215, 217, 222, 223, 224, 225, 226, 230, 234, 262, 263, 310, 311, 316, 322, 325,
+  327, 338, 360, 361, 362, 364, 412, 413, 414, 425, 428, 435, 440, 459, 461, 462, 463, 465, 513,
+  514, 516, 523, 524, 527, 534, 538, 541, 572, 573, 574, 576, 581, 587, 635, 636, 637, 638, 639,
+  641, 642, 649, 654, 655, 656, 664, 665, 667, 680, 689, 690, 691, 696, 758, 759, 760, 761, 764,
+  767, 776, 781, 784, 788, 791, 834, 837, 840, 843, 861, 865, 868, 891, 892, 894, 899, 955, 956,
+  957, 959, 960, 963, 967, 971, 973, 976, 981, 983, 1009, 1010, 1011, 1023, 1026, 1076, 1077, 1078,
+  1080, 1085, 1090, 1096, 1099, 1108, 1144, 1145, 1146, 1153, 1158, 1163, 1183, 1184, 1211, 1212,
+  1213, 1214, 1218, 1219, 1220, 1222, 1224, 1303, 1304, 1305, 1306, 1323, 1324, 1325, 1326, 1327,
+  1340, 1341, 1342, 1343, 1344, 1345, 1346, 1349, 1350, 1351, 1359, 1360, 1361, 1362, 1363, 1366,
+  1367, 1368, 1373, 1374, 1375, 1517, 1521, 1523, 1525, 1530, 1531, 1532, 1533, 1534, 1535, 1537,
+  1538, 1541, 1542, 1544, 1545]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck34 : {_u : Unit //
+    (Nat.beq (col 34) (setOf members34) && members34.all (colRowOK 34)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_34 : ColOK 34 :=
+  ⟨members34, by simpa only [Bool.and_eq_true] using columnCheck34.2⟩
+
+def members35 : List Nat :=
+  [38, 39, 40, 53, 73, 77, 134, 135, 136, 138, 139, 159, 162, 163, 168, 173, 216, 217, 223, 232,
+  233, 234, 237, 264, 265, 274, 312, 319, 325, 334, 362, 363, 377, 415, 421, 427, 435, 463, 464,
+  476, 515, 516, 527, 538, 548, 574, 575, 587, 640, 641, 642, 656, 663, 664, 665, 691, 704, 709,
+  761, 762, 763, 777, 781, 791, 835, 840, 846, 848, 865, 893, 903, 958, 959, 960, 967, 980, 981,
+  984, 987, 1022, 1023, 1079, 1080, 1081, 1096, 1102, 1147, 1158, 1190, 1212, 1213, 1214, 1226,
+  1228, 1305, 1306, 1347, 1348, 1349, 1350, 1351, 1364, 1365, 1366, 1367, 1368, 1376, 1377, 1378,
+  1518, 1523, 1524, 1525, 1526, 1527, 1528, 1530, 1532, 1537, 1538, 1541, 1543, 1544, 1546]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck35 : {_u : Unit //
+    (Nat.beq (col 35) (setOf members35) && members35.all (colRowOK 35)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_35 : ColOK 35 :=
+  ⟨members35, by simpa only [Bool.and_eq_true] using columnCheck35.2⟩
+
+def members36 : List Nat :=
+  [41, 42, 43, 56, 57, 62, 64, 65, 74, 79, 102, 103, 131, 141, 142, 143, 144, 145, 146, 147, 150,
+  175, 220, 221, 222, 229, 239, 240, 246, 249, 266, 267, 313, 314, 320, 321, 322, 333, 347, 350,
+  359, 365, 366, 367, 416, 424, 425, 432, 448, 451, 460, 466, 467, 468, 469, 480, 517, 518, 525,
+  531, 539, 542, 551, 571, 572, 576, 577, 579, 591, 643, 644, 645, 650, 651, 658, 659, 660, 672,
+  673, 674, 693, 699, 715, 716, 760, 765, 766, 767, 768, 769, 798, 836, 837, 843, 851, 857, 875,
+  877, 895, 896, 897, 909, 961, 962, 963, 968, 974, 975, 976, 991, 992, 993, 994, 1003, 1033, 1041,
+  1047, 1075, 1082, 1083, 1084, 1092, 1115, 1148, 1159, 1167, 1172, 1174, 1193, 1210, 1215, 1216,
+  1217, 1307, 1308, 1309, 1310, 1311, 1312, 1313, 1328, 1329, 1330, 1331, 1332, 1333, 1334, 1335,
+  1336, 1337, 1379, 1380, 1383, 1384, 1385, 1386, 1387, 1392, 1393, 1394, 1404, 1405, 1406, 1520]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck36 : {_u : Unit //
+    (Nat.beq (col 36) (setOf members36) && members36.all (colRowOK 36)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_36 : ColOK 36 :=
+  ⟨members36, by simpa only [Bool.and_eq_true] using columnCheck36.2⟩
+
+def members37 : List Nat :=
+  [57, 62, 63, 64, 65, 66, 67, 73, 74, 76, 77, 79, 89, 91, 95, 101, 102, 107, 116, 117, 118, 122,
+  142, 149, 150, 152, 153, 160, 166, 177, 219, 223, 236, 240, 242, 243, 246, 255, 258, 317, 322,
+  324, 325, 327, 330, 333, 339, 341, 347, 355, 357, 365, 368, 374, 417, 418, 425, 427, 428, 432,
+  434, 439, 446, 451, 456, 458, 466, 469, 472, 482, 519, 520, 525, 529, 534, 535, 539, 546, 549,
+  551, 555, 557, 574, 576, 579, 583, 591, 594, 646, 647, 648, 649, 650, 651, 657, 658, 659, 660,
+  668, 669, 670, 677, 678, 679, 680, 682, 683, 692, 693, 706, 712, 716, 721, 722, 723, 729, 757,
+  760, 763, 768, 769, 790, 799, 802, 838, 839, 840, 843, 848, 851, 854, 855, 862, 875, 881, 883,
+  895, 897, 901, 906, 909, 910, 964, 965, 966, 967, 968, 972, 973, 974, 975, 976, 985, 986, 987,
+  993, 994, 997, 998, 999, 1000, 1001, 1014, 1015, 1039, 1040, 1041, 1054, 1058, 1075, 1078, 1091,
+  1092, 1098, 1105, 1111, 1120, 1149, 1150, 1151, 1152, 1153, 1159, 1163, 1167, 1172, 1173, 1174,
+  1183, 1185, 1186, 1197, 1198, 1215, 1216, 1217, 1218, 1220, 1221, 1222, 1225, 1314, 1315, 1316,
+  1317, 1318, 1319, 1320, 1321, 1322, 1323, 1324, 1325, 1326, 1327, 1328, 1329, 1330, 1331, 1332,
+  1333, 1334, 1335, 1336, 1337, 1352, 1353, 1354, 1355, 1356, 1357, 1358, 1359, 1360, 1361, 1381,
+  1382, 1383, 1384, 1385, 1388, 1389, 1390, 1391, 1392, 1393, 1394, 1397, 1398, 1399, 1407, 1408,
+  1409, 1410, 1411, 1416, 1417, 1418, 1428, 1429, 1430, 1519, 1520, 1521, 1522]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck37 : {_u : Unit //
+    (Nat.beq (col 37) (setOf members37) && members37.all (colRowOK 37)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_37 : ColOK 37 :=
+  ⟨members37, by simpa only [Bool.and_eq_true] using columnCheck37.2⟩
+
+def members38 : List Nat :=
+  [44, 45, 46, 47, 57, 63, 64, 65, 66, 67, 72, 73, 74, 75, 76, 77, 80, 89, 91, 101, 104, 105, 115,
+  117, 123, 127, 129, 137, 142, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 160, 166,
+  184, 219, 224, 225, 226, 230, 240, 243, 245, 246, 250, 255, 268, 269, 315, 316, 317, 325, 327,
+  328, 329, 330, 334, 338, 339, 341, 343, 345, 355, 361, 368, 369, 370, 371, 374, 419, 425, 427,
+  431, 432, 435, 439, 440, 442, 446, 452, 458, 462, 466, 469, 470, 471, 472, 475, 485, 521, 522,
+  523, 524, 525, 528, 529, 538, 539, 541, 546, 555, 561, 563, 573, 576, 579, 580, 582, 583, 585,
+  594, 596, 652, 653, 654, 655, 656, 657, 658, 659, 660, 666, 667, 668, 669, 670, 688, 689, 690,
+  691, 692, 693, 694, 696, 705, 706, 723, 733, 734, 735, 741, 760, 763, 764, 769, 770, 771, 772,
+  773, 774, 775, 783, 785, 788, 790, 803, 806, 808, 841, 842, 843, 847, 848, 851, 855, 860, 861,
+  863, 868, 881, 887, 889, 891, 892, 895, 897, 898, 900, 901, 904, 910, 912, 969, 970, 971, 972,
+  973, 974, 975, 976, 982, 983, 984, 985, 986, 987, 994, 1001, 1008, 1009, 1010, 1011, 1012, 1018,
+  1025, 1026, 1052, 1053, 1054, 1066, 1070, 1075, 1080, 1086, 1087, 1088, 1089, 1090, 1091, 1092,
+  1093, 1097, 1098, 1105, 1109, 1114, 1126, 1127, 1154, 1155, 1156, 1157, 1158, 1159, 1163, 1173,
+  1174, 1183, 1184, 1185, 1190, 1191, 1203, 1204, 1211, 1212, 1213, 1218, 1219, 1220, 1221, 1222,
+  1223, 1224, 1225, 1226, 1227, 1228, 1338, 1339, 1340, 1341, 1342, 1343, 1344, 1345, 1346, 1347,
+  1348, 1349, 1350, 1351, 1352, 1353, 1354, 1355, 1356, 1357, 1358, 1359, 1360, 1361, 1369, 1370,
+  1371, 1372, 1373, 1374, 1375, 1376, 1377, 1378, 1395, 1396, 1397, 1398, 1399, 1412, 1413, 1414,
+  1415, 1416, 1417, 1418, 1421, 1422, 1423, 1431, 1432, 1433, 1434, 1435, 1438, 1439, 1440, 1445,
+  1446, 1447, 1517, 1518, 1522, 1524, 1525, 1526, 1527, 1529, 1531, 1532, 1533, 1534, 1536, 1537,
+  1539, 1545, 1546, 1547, 1548, 1549, 1550, 1551, 1552]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck38 : {_u : Unit //
+    (Nat.beq (col 38) (setOf members38) && members38.all (colRowOK 38)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_38 : ColOK 38 :=
+  ⟨members38, by simpa only [Bool.and_eq_true] using columnCheck38.2⟩
+
+def members39 : List Nat :=
+  [48, 49, 50, 51, 52, 53, 66, 75, 76, 77, 80, 87, 88, 89, 115, 119, 139, 151, 152, 153, 159, 160,
+  161, 162, 163, 164, 165, 167, 168, 171, 172, 173, 192, 194, 218, 219, 232, 233, 234, 237, 243,
+  253, 254, 255, 259, 270, 271, 286, 318, 319, 334, 336, 337, 338, 343, 351, 363, 371, 372, 373,
+  375, 377, 390, 420, 421, 427, 437, 438, 439, 444, 452, 464, 472, 473, 474, 476, 478, 489, 526,
+  527, 528, 529, 545, 546, 548, 561, 569, 583, 584, 586, 587, 596, 599, 661, 662, 663, 664, 665,
+  666, 667, 668, 669, 670, 694, 703, 704, 705, 706, 708, 709, 735, 747, 753, 761, 763, 775, 778,
+  779, 780, 782, 790, 808, 809, 844, 845, 846, 847, 848, 855, 865, 869, 887, 893, 901, 902, 905,
+  907, 912, 977, 978, 979, 980, 981, 982, 983, 984, 985, 986, 987, 1001, 1012, 1021, 1022, 1023,
+  1027, 1030, 1065, 1066, 1081, 1094, 1095, 1096, 1097, 1098, 1100, 1101, 1105, 1119, 1160, 1161,
+  1162, 1163, 1184, 1185, 1190, 1208, 1214, 1219, 1220, 1223, 1224, 1225, 1226, 1227, 1228, 1229,
+  1231, 1232, 1362, 1363, 1364, 1365, 1366, 1367, 1368, 1369, 1370, 1371, 1372, 1373, 1374, 1375,
+  1376, 1377, 1378, 1419, 1420, 1421, 1422, 1423, 1436, 1437, 1438, 1439, 1440, 1448, 1449, 1450,
+  1517, 1518, 1523, 1524, 1526, 1528, 1529, 1530, 1531, 1533, 1535, 1536, 1538, 1540, 1542, 1543,
+  1547, 1549]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck39 : {_u : Unit //
+    (Nat.beq (col 39) (setOf members39) && members39.all (colRowOK 39)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_39 : ColOK 39 :=
+  ⟨members39, by simpa only [Bool.and_eq_true] using columnCheck39.2⟩
+
+def members40 : List Nat :=
+  [54, 55, 56, 57, 67, 94, 95, 101, 103, 104, 116, 122, 131, 143, 144, 145, 146, 147, 175, 220, 221,
+  222, 227, 228, 229, 230, 239, 240, 249, 320, 321, 322, 326, 327, 341, 350, 366, 367, 379, 422,
+  423, 424, 425, 428, 442, 448, 460, 467, 480, 530, 531, 535, 542, 551, 562, 564, 571, 577, 579,
+  671, 672, 673, 674, 681, 682, 683, 697, 698, 699, 714, 715, 716, 724, 727, 737, 743, 774, 794,
+  798, 849, 850, 851, 856, 857, 863, 871, 872, 877, 909, 913, 988, 989, 990, 991, 992, 993, 994,
+  1002, 1003, 1016, 1017, 1018, 1032, 1033, 1034, 1035, 1042, 1046, 1047, 1084, 1115, 1118, 1121,
+  1164, 1165, 1166, 1167, 1186, 1193, 1197, 1199, 1216, 1217, 1233, 1379, 1380, 1381, 1382, 1383,
+  1384, 1385, 1400, 1401, 1402, 1403, 1404, 1405, 1406, 1407, 1408, 1409, 1451, 1452, 1455, 1456,
+  1457, 1458, 1459, 1464, 1465, 1466, 1474, 1475, 1476, 1554, 1555]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck40 : {_u : Unit //
+    (Nat.beq (col 40) (setOf members40) && members40.all (colRowOK 40)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_40 : ColOK 40 :=
+  ⟨members40, by simpa only [Bool.and_eq_true] using columnCheck40.2⟩
+
+def members41 : List Nat :=
+  [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 78, 79, 80, 95, 101, 102, 103, 104, 105, 107, 115, 116,
+  118, 119, 122, 127, 129, 169, 177, 223, 227, 228, 229, 230, 235, 236, 237, 242, 243, 258, 323,
+  324, 325, 326, 327, 331, 332, 333, 334, 341, 343, 345, 347, 350, 357, 381, 426, 427, 428, 433,
+  434, 435, 442, 444, 446, 448, 451, 456, 477, 482, 532, 533, 534, 535, 540, 541, 542, 549, 554,
+  555, 557, 562, 567, 570, 571, 583, 588, 591, 675, 676, 677, 678, 679, 680, 681, 682, 683, 695,
+  696, 697, 698, 699, 710, 711, 712, 720, 721, 722, 723, 724, 725, 728, 729, 736, 737, 749, 755,
+  757, 768, 774, 780, 794, 797, 799, 802, 807, 852, 853, 854, 855, 856, 857, 862, 863, 869, 872,
+  874, 875, 876, 883, 892, 906, 910, 915, 995, 996, 997, 998, 999, 1000, 1001, 1002, 1003, 1013,
+  1014, 1015, 1016, 1017, 1018, 1028, 1029, 1030, 1034, 1035, 1038, 1039, 1040, 1041, 1042, 1043,
+  1044, 1057, 1058, 1078, 1084, 1091, 1106, 1111, 1118, 1120, 1123, 1129, 1168, 1169, 1170, 1171,
+  1172, 1173, 1174, 1186, 1191, 1193, 1197, 1198, 1199, 1203, 1205, 1206, 1234, 1235, 1236, 1386,
+  1387, 1388, 1389, 1390, 1391, 1392, 1393, 1394, 1395, 1396, 1397, 1398, 1399, 1400, 1401, 1402,
+  1403, 1404, 1405, 1406, 1407, 1408, 1409, 1424, 1425, 1426, 1427, 1428, 1429, 1430, 1431, 1432,
+  1433, 1453, 1454, 1455, 1456, 1457, 1460, 1461, 1462, 1463, 1464, 1465, 1466, 1469, 1470, 1471,
+  1477, 1478, 1479, 1480, 1481, 1486, 1487, 1488, 1496, 1497, 1498, 1554, 1555, 1558, 1559]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck41 : {_u : Unit //
+    (Nat.beq (col 41) (setOf members41) && members41.all (colRowOK 41)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_41 : ColOK 41 :=
+  ⟨members41, by simpa only [Bool.and_eq_true] using columnCheck41.2⟩
+
+def members42 : List Nat :=
+  [68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 90, 91, 95, 102, 103, 104, 105, 107, 114,
+  115, 116, 117, 118, 119, 123, 127, 129, 137, 154, 155, 156, 157, 158, 169, 184, 224, 225, 226,
+  227, 228, 229, 230, 235, 236, 237, 245, 246, 250, 328, 329, 330, 331, 332, 333, 334, 339, 343,
+  345, 347, 351, 355, 357, 369, 370, 376, 384, 429, 430, 431, 432, 433, 434, 435, 440, 442, 444,
+  448, 452, 456, 458, 462, 470, 477, 485, 536, 537, 538, 539, 540, 541, 542, 547, 548, 549, 559,
+  560, 561, 562, 563, 567, 573, 580, 588, 590, 594, 684, 685, 686, 687, 688, 689, 690, 691, 692,
+  693, 694, 695, 696, 697, 698, 699, 707, 708, 709, 710, 711, 712, 725, 732, 733, 734, 735, 736,
+  737, 738, 740, 741, 748, 749, 751, 764, 774, 780, 783, 788, 794, 797, 803, 804, 806, 807, 858,
+  859, 860, 861, 862, 863, 866, 867, 868, 869, 872, 876, 880, 881, 884, 889, 892, 893, 895, 898,
+  906, 912, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017,
+  1018, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1035, 1043, 1044, 1051, 1052, 1053, 1054, 1055,
+  1059, 1061, 1067, 1069, 1070, 1080, 1084, 1097, 1106, 1107, 1114, 1118, 1123, 1127, 1175, 1176,
+  1177, 1178, 1179, 1180, 1181, 1182, 1183, 1184, 1185, 1186, 1191, 1198, 1199, 1203, 1204, 1205,
+  1208, 1209, 1221, 1222, 1223, 1224, 1225, 1229, 1230, 1231, 1237, 1238, 1239, 1410, 1411, 1412,
+  1413, 1414, 1415, 1416, 1417, 1418, 1419, 1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428,
+  1429, 1430, 1431, 1432, 1433, 1441, 1442, 1443, 1444, 1445, 1446, 1447, 1448, 1449, 1450, 1467,
+  1468, 1469, 1470, 1471, 1482, 1483, 1484, 1485, 1486, 1487, 1488, 1491, 1492, 1493, 1499, 1500,
+  1501, 1502, 1503, 1506, 1507, 1508, 1511, 1512, 1513, 1539, 1540, 1548, 1549, 1550, 1551, 1553,
+  1556, 1558, 1559, 1560, 1561, 1562, 1563, 1564, 1565]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck42 : {_u : Unit //
+    (Nat.beq (col 42) (setOf members42) && members42.all (colRowOK 42)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_42 : ColOK 42 :=
+  ⟨members42, by simpa only [Bool.and_eq_true] using columnCheck42.2⟩
+
+def members43 : List Nat :=
+  [81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 105, 117, 118, 119, 123, 126, 127, 139, 161, 162,
+  163, 164, 165, 167, 168, 169, 170, 171, 172, 174, 192, 194, 231, 232, 233, 234, 235, 236, 237,
+  253, 254, 255, 259, 272, 273, 275, 335, 336, 337, 338, 339, 351, 354, 355, 372, 373, 375, 376,
+  378, 388, 390, 436, 437, 438, 439, 440, 444, 455, 456, 464, 473, 476, 477, 479, 489, 491, 543,
+  544, 545, 546, 547, 548, 549, 566, 567, 569, 573, 587, 588, 589, 592, 596, 700, 701, 702, 703,
+  704, 705, 706, 707, 708, 709, 710, 711, 712, 738, 746, 747, 748, 749, 752, 753, 761, 775, 780,
+  786, 787, 788, 789, 792, 797, 807, 809, 812, 864, 865, 866, 867, 868, 869, 876, 886, 887, 890,
+  893, 902, 906, 908, 916, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030,
+  1044, 1055, 1064, 1065, 1066, 1067, 1071, 1073, 1081, 1100, 1103, 1104, 1105, 1106, 1107, 1119,
+  1123, 1128, 1130, 1187, 1188, 1189, 1190, 1191, 1204, 1205, 1208, 1227, 1228, 1229, 1230, 1231,
+  1240, 1434, 1435, 1436, 1437, 1438, 1439, 1440, 1441, 1442, 1443, 1444, 1445, 1446, 1447, 1448,
+  1449, 1450, 1489, 1490, 1491, 1492, 1493, 1504, 1505, 1506, 1507, 1508, 1514, 1515, 1516, 1539,
+  1540, 1547, 1548, 1550, 1552, 1553, 1556, 1557, 1560, 1562, 1563, 1564, 1566]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck43 : {_u : Unit //
+    (Nat.beq (col 43) (setOf members43) && members43.all (colRowOK 43)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_43 : ColOK 43 :=
+  ⟨members43, by simpa only [Bool.and_eq_true] using columnCheck43.2⟩
+
+def members44 : List Nat :=
+  [92, 93, 94, 95, 106, 107, 146, 175, 176, 178, 180, 181, 186, 190, 238, 239, 240, 247, 248, 249,
+  250, 276, 277, 282, 340, 341, 344, 345, 379, 380, 386, 441, 442, 445, 446, 467, 480, 481, 486,
+  550, 551, 556, 557, 564, 577, 590, 593, 713, 714, 715, 716, 726, 727, 728, 729, 742, 743, 793,
+  794, 798, 870, 871, 872, 877, 884, 909, 913, 1031, 1032, 1033, 1034, 1035, 1045, 1046, 1047, 1060,
+  1061, 1110, 1111, 1115, 1121, 1192, 1193, 1206, 1233, 1234, 1236, 1451, 1452, 1453, 1454, 1455,
+  1456, 1457, 1472, 1473, 1474, 1475, 1476, 1477, 1478, 1479, 1554]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck44 : {_u : Unit //
+    (Nat.beq (col 44) (setOf members44) && members44.all (colRowOK 44)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_44 : ColOK 44 :=
+  ⟨members44, by simpa only [Bool.and_eq_true] using columnCheck44.2⟩
+
+def members45 : List Nat :=
+  [96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 120, 121, 122, 123, 176, 177, 178, 179,
+  180, 181, 182, 183, 185, 186, 188, 189, 190, 193, 195, 241, 242, 243, 247, 248, 249, 250, 256,
+  257, 258, 259, 278, 279, 288, 342, 343, 344, 345, 348, 349, 350, 351, 380, 381, 382, 383, 385,
+  386, 391, 443, 444, 445, 446, 449, 450, 451, 452, 481, 482, 483, 484, 486, 487, 490, 552, 553,
+  554, 555, 556, 557, 563, 564, 570, 577, 588, 590, 591, 592, 595, 717, 718, 719, 720, 721, 722,
+  723, 724, 725, 726, 727, 728, 729, 739, 740, 741, 742, 743, 754, 755, 768, 789, 795, 796, 797,
+  798, 799, 802, 873, 874, 875, 876, 877, 882, 883, 884, 890, 898, 910, 911, 913, 915, 919, 1036,
+  1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1056, 1057, 1058, 1059, 1060,
+  1061, 1072, 1073, 1091, 1111, 1112, 1113, 1114, 1120, 1124, 1129, 1194, 1195, 1196, 1197, 1198,
+  1199, 1206, 1209, 1233, 1234, 1235, 1236, 1237, 1239, 1458, 1459, 1460, 1461, 1462, 1463, 1464,
+  1465, 1466, 1467, 1468, 1469, 1470, 1471, 1472, 1473, 1474, 1475, 1476, 1477, 1478, 1479, 1494,
+  1495, 1496, 1497, 1498, 1499, 1500, 1501, 1555, 1558]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck45 : {_u : Unit //
+    (Nat.beq (col 45) (setOf members45) && members45.all (colRowOK 45)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_45 : ColOK 45 :=
+  ⟨members45, by simpa only [Bool.and_eq_true] using columnCheck45.2⟩
+
+def members46 : List Nat :=
+  [108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 128, 129, 157,
+  176, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 191, 193, 195, 244, 245, 246, 247,
+  248, 249, 250, 256, 257, 258, 259, 280, 281, 283, 346, 347, 348, 349, 350, 351, 356, 357, 382,
+  383, 384, 385, 387, 389, 391, 447, 448, 449, 450, 451, 452, 457, 458, 470, 481, 483, 485, 486,
+  488, 490, 492, 558, 559, 560, 561, 562, 563, 564, 568, 569, 570, 580, 590, 592, 594, 598, 730,
+  731, 732, 733, 734, 735, 736, 737, 738, 739, 740, 741, 742, 743, 750, 751, 752, 753, 754, 755,
+  783, 789, 800, 801, 802, 803, 804, 806, 810, 811, 878, 879, 880, 881, 882, 883, 884, 888, 889,
+  890, 898, 902, 912, 913, 914, 915, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057,
+  1058, 1059, 1060, 1061, 1068, 1069, 1070, 1071, 1072, 1073, 1097, 1114, 1116, 1117, 1118, 1119,
+  1124, 1125, 1127, 1200, 1201, 1202, 1203, 1204, 1205, 1206, 1209, 1235, 1236, 1237, 1238, 1239,
+  1240, 1480, 1481, 1482, 1483, 1484, 1485, 1486, 1487, 1488, 1489, 1490, 1491, 1492, 1493, 1494,
+  1495, 1496, 1497, 1498, 1499, 1500, 1501, 1509, 1510, 1511, 1512, 1513, 1514, 1515, 1516, 1556,
+  1557, 1559, 1560, 1561, 1562, 1565, 1566]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck46 : {_u : Unit //
+    (Nat.beq (col 46) (setOf members46) && members46.all (colRowOK 46)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_46 : ColOK 46 :=
+  ⟨members46, by simpa only [Bool.and_eq_true] using columnCheck46.2⟩
+
+def members47 : List Nat :=
+  [124, 125, 126, 127, 128, 129, 164, 170, 171, 172, 174, 182, 187, 188, 189, 191, 192, 193, 251,
+  252, 253, 254, 255, 256, 257, 258, 259, 284, 285, 287, 289, 352, 353, 354, 355, 356, 357, 378,
+  387, 388, 389, 453, 454, 455, 456, 457, 458, 473, 483, 489, 490, 565, 566, 567, 568, 569, 570,
+  580, 592, 596, 597, 744, 745, 746, 747, 748, 749, 750, 751, 752, 753, 754, 755, 775, 789, 805,
+  806, 809, 812, 885, 886, 887, 888, 889, 890, 902, 915, 917, 918, 1062, 1063, 1064, 1065, 1066,
+  1067, 1068, 1069, 1070, 1071, 1072, 1073, 1100, 1119, 1122, 1123, 1124, 1125, 1207, 1208, 1209,
+  1230, 1231, 1238, 1239, 1240, 1502, 1503, 1504, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512,
+  1513, 1514, 1515, 1516, 1557, 1561, 1563]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck47 : {_u : Unit //
+    (Nat.beq (col 47) (setOf members47) && members47.all (colRowOK 47)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_47 : ColOK 47 :=
+  ⟨members47, by simpa only [Bool.and_eq_true] using columnCheck47.2⟩
+
+def members48 : List Nat :=
+  [130, 131, 147, 260, 261, 358, 359, 367, 459, 460, 468, 571, 578, 756, 757, 769, 891, 896, 1074,
+  1075, 1085, 1210, 1519, 1520]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck48 : {_u : Unit //
+    (Nat.beq (col 48) (setOf members48) && members48.all (colRowOK 48)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_48 : ColOK 48 :=
+  ⟨members48, by simpa only [Bool.and_eq_true] using columnCheck48.2⟩
+
+def members49 : List Nat :=
+  [196]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck49 : {_u : Unit //
+    (Nat.beq (col 49) (setOf members49) && members49.all (colRowOK 49)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_49 : ColOK 49 :=
+  ⟨members49, by simpa only [Bool.and_eq_true] using columnCheck49.2⟩
+
+def members50 : List Nat :=
+  [132, 133, 134, 135, 136, 137, 140, 158, 262, 263, 360, 361, 364, 370, 461, 462, 465, 471, 572,
+  573, 575, 581, 582, 758, 759, 760, 761, 764, 776, 777, 782, 784, 892, 894, 899, 900, 908, 1076,
+  1077, 1078, 1081, 1092, 1093, 1099, 1101, 1108, 1211, 1212, 1213, 1517, 1518, 1521, 1522, 1523,
+  1524, 1527, 1528, 1529, 1530, 1531, 1534, 1535, 1536, 1541, 1542, 1543]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck50 : {_u : Unit //
+    (Nat.beq (col 50) (setOf members50) && members50.all (colRowOK 50)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_50 : ColOK 50 :=
+  ⟨members50, by simpa only [Bool.and_eq_true] using columnCheck50.2⟩
+
+def members51 : List Nat :=
+  [138, 139, 140, 165, 264, 265, 274, 275, 362, 363, 364, 373, 463, 464, 465, 474, 574, 575, 584,
+  762, 763, 764, 777, 781, 782, 785, 791, 893, 894, 903, 908, 1079, 1080, 1081, 1093, 1098, 1099,
+  1102, 1107, 1108, 1214, 1232, 1517, 1518, 1525, 1526, 1527, 1528, 1529, 1532, 1533, 1534, 1535,
+  1536, 1544, 1545, 1546]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck51 : {_u : Unit //
+    (Nat.beq (col 51) (setOf members51) && members51.all (colRowOK 51)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_51 : ColOK 51 :=
+  ⟨members51, by simpa only [Bool.and_eq_true] using columnCheck51.2⟩
+
+def members52 : List Nat :=
+  [141, 142, 143, 144, 145, 146, 147, 266, 267, 365, 366, 367, 466, 467, 468, 576, 577, 578, 765,
+  766, 767, 768, 769, 895, 896, 1082, 1083, 1084, 1085, 1215, 1216, 1217, 1519, 1520]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck52 : {_u : Unit //
+    (Nat.beq (col 52) (setOf members52) && members52.all (colRowOK 52)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_52 : ColOK 52 :=
+  ⟨members52, by simpa only [Bool.and_eq_true] using columnCheck52.2⟩
+
+def members53 : List Nat :=
+  [196]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck53 : {_u : Unit //
+    (Nat.beq (col 53) (setOf members53) && members53.all (colRowOK 53)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_53 : ColOK 53 :=
+  ⟨members53, by simpa only [Bool.and_eq_true] using columnCheck53.2⟩
+
+def members54 : List Nat :=
+  [148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 166, 268, 269, 368, 369, 370, 374, 469,
+  470, 471, 475, 579, 580, 581, 582, 585, 586, 770, 771, 772, 773, 774, 775, 776, 777, 783, 784,
+  785, 792, 897, 898, 899, 900, 904, 905, 917, 1086, 1087, 1088, 1089, 1090, 1091, 1092, 1093, 1100,
+  1101, 1102, 1109, 1126, 1218, 1219, 1220, 1221, 1222, 1223, 1224, 1225, 1232, 1521, 1522, 1523,
+  1524, 1525, 1526, 1527, 1528, 1529, 1537, 1538, 1539, 1540, 1541, 1542, 1543, 1544, 1545, 1546,
+  1547, 1548, 1551, 1552, 1553]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck54 : {_u : Unit //
+    (Nat.beq (col 54) (setOf members54) && members54.all (colRowOK 54)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_54 : ColOK 54 :=
+  ⟨members54, by simpa only [Bool.and_eq_true] using columnCheck54.2⟩
+
+def members55 : List Nat :=
+  [159, 160, 161, 162, 163, 164, 165, 166, 173, 174, 270, 271, 274, 275, 286, 287, 290, 371, 372,
+  373, 374, 377, 378, 472, 473, 474, 475, 478, 479, 583, 584, 585, 586, 589, 599, 778, 779, 780,
+  781, 782, 783, 784, 785, 790, 791, 792, 808, 811, 901, 902, 903, 904, 905, 907, 908, 917, 1094,
+  1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1106, 1107, 1108, 1109, 1125, 1126, 1226, 1227,
+  1228, 1232, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537, 1538, 1539, 1540, 1541, 1542, 1543,
+  1544, 1545, 1546, 1549, 1550, 1551, 1552, 1553]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck55 : {_u : Unit //
+    (Nat.beq (col 55) (setOf members55) && members55.all (colRowOK 55)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_55 : ColOK 55 :=
+  ⟨members55, by simpa only [Bool.and_eq_true] using columnCheck55.2⟩
+
+def members56 : List Nat :=
+  [196]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck56 : {_u : Unit //
+    (Nat.beq (col 56) (setOf members56) && members56.all (colRowOK 56)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_56 : ColOK 56 :=
+  ⟨members56, by simpa only [Bool.and_eq_true] using columnCheck56.2⟩
+
+def members57 : List Nat :=
+  [196]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck57 : {_u : Unit //
+    (Nat.beq (col 57) (setOf members57) && members57.all (colRowOK 57)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_57 : ColOK 57 :=
+  ⟨members57, by simpa only [Bool.and_eq_true] using columnCheck57.2⟩
+
+def members58 : List Nat :=
+  [196]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck58 : {_u : Unit //
+    (Nat.beq (col 58) (setOf members58) && members58.all (colRowOK 58)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_58 : ColOK 58 :=
+  ⟨members58, by simpa only [Bool.and_eq_true] using columnCheck58.2⟩
+
+def members59 : List Nat :=
+  [167, 168, 169, 170, 171, 172, 173, 174, 194, 272, 273, 274, 275, 286, 287, 290, 375, 376, 377,
+  378, 390, 476, 477, 478, 479, 491, 587, 588, 589, 597, 599, 786, 787, 788, 789, 790, 791, 792,
+  807, 808, 810, 811, 906, 907, 908, 916, 917, 919, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1124,
+  1125, 1126, 1128, 1130, 1229, 1230, 1231, 1232, 1547, 1548, 1549, 1550, 1551, 1552, 1553, 1556,
+  1557, 1560, 1561, 1564, 1565, 1566]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck59 : {_u : Unit //
+    (Nat.beq (col 59) (setOf members59) && members59.all (colRowOK 59)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_59 : ColOK 59 :=
+  ⟨members59, by simpa only [Bool.and_eq_true] using columnCheck59.2⟩
+
+def members60 : List Nat :=
+  [175, 176, 183, 276, 277, 282, 283, 379, 380, 383, 480, 481, 484, 590, 593, 793, 794, 799, 804,
+  909, 911, 1110, 1111, 1115, 1121, 1233, 1554, 1555]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck60 : {_u : Unit //
+    (Nat.beq (col 60) (setOf members60) && members60.all (colRowOK 60)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_60 : ColOK 60 :=
+  ⟨members60, by simpa only [Bool.and_eq_true] using columnCheck60.2⟩
+
+def members61 : List Nat :=
+  [177, 178, 179, 180, 181, 182, 183, 190, 191, 278, 279, 282, 283, 288, 289, 290, 381, 382, 383,
+  386, 387, 482, 483, 484, 487, 488, 591, 592, 593, 595, 795, 796, 797, 798, 799, 803, 804, 812,
+  910, 911, 914, 919, 1112, 1113, 1114, 1115, 1120, 1121, 1129, 1130, 1234, 1235, 1236, 1554, 1555,
+  1558, 1559]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck61 : {_u : Unit //
+    (Nat.beq (col 61) (setOf members61) && members61.all (colRowOK 61)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_61 : ColOK 61 :=
+  ⟨members61, by simpa only [Bool.and_eq_true] using columnCheck61.2⟩
+
+def members62 : List Nat :=
+  [184, 185, 186, 187, 188, 189, 190, 191, 195, 280, 281, 282, 283, 288, 289, 290, 384, 385, 386,
+  387, 391, 485, 486, 487, 488, 492, 594, 595, 598, 599, 800, 801, 802, 803, 804, 809, 810, 811,
+  812, 912, 913, 914, 918, 919, 1116, 1117, 1118, 1119, 1120, 1121, 1127, 1128, 1129, 1130, 1237,
+  1238, 1239, 1556, 1557, 1558, 1559, 1562, 1563, 1564, 1565, 1566]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck62 : {_u : Unit //
+    (Nat.beq (col 62) (setOf members62) && members62.all (colRowOK 62)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_62 : ColOK 62 :=
+  ⟨members62, by simpa only [Bool.and_eq_true] using columnCheck62.2⟩
+
+def members63 : List Nat :=
+  [192, 193, 194, 195, 284, 285, 286, 287, 288, 289, 290, 388, 389, 390, 391, 489, 490, 491, 492,
+  596, 597, 598, 599, 805, 806, 807, 808, 809, 810, 811, 812, 915, 916, 917, 918, 919, 1122, 1123,
+  1124, 1125, 1126, 1127, 1128, 1129, 1130, 1240, 1560, 1561, 1562, 1563, 1564, 1565, 1566]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck63 : {_u : Unit //
+    (Nat.beq (col 63) (setOf members63) && members63.all (colRowOK 63)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_63 : ColOK 63 :=
+  ⟨members63, by simpa only [Bool.and_eq_true] using columnCheck63.2⟩
+
+def members64 : List Nat :=
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+  27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+  51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74,
+  75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98,
+  99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118,
+  119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137,
+  138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156,
+  157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175,
+  176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194,
+  195]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck64 : {_u : Unit //
+    (Nat.beq (col 64) (setOf members64) && members64.all (colRowOK 64)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_64 : ColOK 64 :=
+  ⟨members64, by simpa only [Bool.and_eq_true] using columnCheck64.2⟩
+
+def members65 : List Nat :=
+  [196]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck65 : {_u : Unit //
+    (Nat.beq (col 65) (setOf members65) && members65.all (colRowOK 65)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_65 : ColOK 65 :=
+  ⟨members65, by simpa only [Bool.and_eq_true] using columnCheck65.2⟩
+
+def members66 : List Nat :=
+  [197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215,
+  216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234,
+  235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253,
+  254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272,
+  273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck66 : {_u : Unit //
+    (Nat.beq (col 66) (setOf members66) && members66.all (colRowOK 66)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_66 : ColOK 66 :=
+  ⟨members66, by simpa only [Bool.and_eq_true] using columnCheck66.2⟩
+
+def members67 : List Nat :=
+  [291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309,
+  310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328,
+  329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347,
+  348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366,
+  367, 368, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 379, 380, 381, 382, 383, 384, 385,
+  386, 387, 388, 389, 390, 391]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck67 : {_u : Unit //
+    (Nat.beq (col 67) (setOf members67) && members67.all (colRowOK 67)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_67 : ColOK 67 :=
+  ⟨members67, by simpa only [Bool.and_eq_true] using columnCheck67.2⟩
+
+def members68 : List Nat :=
+  [392]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck68 : {_u : Unit //
+    (Nat.beq (col 68) (setOf members68) && members68.all (colRowOK 68)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_68 : ColOK 68 :=
+  ⟨members68, by simpa only [Bool.and_eq_true] using columnCheck68.2⟩
+
+def members69 : List Nat :=
+  [393, 394, 395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411,
+  412, 413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430,
+  431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449,
+  450, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468,
+  469, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 480, 481, 482, 483, 484, 485, 486, 487,
+  488, 489, 490, 491, 492]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck69 : {_u : Unit //
+    (Nat.beq (col 69) (setOf members69) && members69.all (colRowOK 69)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_69 : ColOK 69 :=
+  ⟨members69, by simpa only [Bool.and_eq_true] using columnCheck69.2⟩
+
+def members70 : List Nat :=
+  [493, 494, 495, 496, 497, 498, 499, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511,
+  512, 513, 514, 515, 516, 517, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530,
+  531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 542, 543, 544, 545, 546, 547, 548, 549,
+  550, 551, 552, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, 567, 568,
+  569, 570, 571, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581, 582, 583, 584, 585, 586, 587,
+  588, 589, 590, 591, 592, 593, 594, 595, 596, 597, 598, 599]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck70 : {_u : Unit //
+    (Nat.beq (col 70) (setOf members70) && members70.all (colRowOK 70)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_70 : ColOK 70 :=
+  ⟨members70, by simpa only [Bool.and_eq_true] using columnCheck70.2⟩
+
+def members71 : List Nat :=
+  [600, 601, 602, 603, 604, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 616, 617, 618,
+  619, 620, 621, 622, 623, 624, 625, 626, 627, 628, 629, 630, 631, 632, 633, 634, 635, 636, 637,
+  638, 639, 640, 641, 642, 643, 644, 645, 646, 647, 648, 649, 650, 651, 652, 653, 654, 655, 656,
+  657, 658, 659, 660, 661, 662, 663, 664, 665, 666, 667, 668, 669, 670, 671, 672, 673, 674, 675,
+  676, 677, 678, 679, 680, 681, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 692, 693, 694,
+  695, 696, 697, 698, 699, 700, 701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 711, 712, 713,
+  714, 715, 716, 717, 718, 719, 720, 721, 722, 723, 724, 725, 726, 727, 728, 729, 730, 731, 732,
+  733, 734, 735, 736, 737, 738, 739, 740, 741, 742, 743, 744, 745, 746, 747, 748, 749, 750, 751,
+  752, 753, 754, 755, 756, 757, 758, 759, 760, 761, 762, 763, 764, 765, 766, 767, 768, 769, 770,
+  771, 772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 782, 783, 784, 785, 786, 787, 788, 789,
+  790, 791, 792, 793, 794, 795, 796, 797, 798, 799, 800, 801, 802, 803, 804, 805, 806, 807, 808,
+  809, 810, 811, 812]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck71 : {_u : Unit //
+    (Nat.beq (col 71) (setOf members71) && members71.all (colRowOK 71)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_71 : ColOK 71 :=
+  ⟨members71, by simpa only [Bool.and_eq_true] using columnCheck71.2⟩
+
+def members72 : List Nat :=
+  [813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 828, 829, 830, 831,
+  832, 833, 834, 835, 836, 837, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 849, 850,
+  851, 852, 853, 854, 855, 856, 857, 858, 859, 860, 861, 862, 863, 864, 865, 866, 867, 868, 869,
+  870, 871, 872, 873, 874, 875, 876, 877, 878, 879, 880, 881, 882, 883, 884, 885, 886, 887, 888,
+  889, 890, 891, 892, 893, 894, 895, 896, 897, 898, 899, 900, 901, 902, 903, 904, 905, 906, 907,
+  908, 909, 910, 911, 912, 913, 914, 915, 916, 917, 918, 919]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck72 : {_u : Unit //
+    (Nat.beq (col 72) (setOf members72) && members72.all (colRowOK 72)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_72 : ColOK 72 :=
+  ⟨members72, by simpa only [Bool.and_eq_true] using columnCheck72.2⟩
+
+def members73 : List Nat :=
+  [920, 921, 922, 923, 924, 925, 926, 927, 928, 929, 930, 931, 932, 933, 934, 935, 936, 937, 938,
+  939, 940, 941, 942, 943, 944, 945, 946, 947, 948, 949, 950, 951, 952, 953, 954, 955, 956, 957,
+  958, 959, 960, 961, 962, 963, 964, 965, 966, 967, 968, 969, 970, 971, 972, 973, 974, 975, 976,
+  977, 978, 979, 980, 981, 982, 983, 984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995,
+  996, 997, 998, 999, 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012,
+  1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028,
+  1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044,
+  1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060,
+  1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073, 1074, 1075, 1076,
+  1077, 1078, 1079, 1080, 1081, 1082, 1083, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091, 1092,
+  1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108,
+  1109, 1110, 1111, 1112, 1113, 1114, 1115, 1116, 1117, 1118, 1119, 1120, 1121, 1122, 1123, 1124,
+  1125, 1126, 1127, 1128, 1129, 1130]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck73 : {_u : Unit //
+    (Nat.beq (col 73) (setOf members73) && members73.all (colRowOK 73)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_73 : ColOK 73 :=
+  ⟨members73, by simpa only [Bool.and_eq_true] using columnCheck73.2⟩
+
+def members74 : List Nat :=
+  [1131, 1132, 1133, 1134, 1135, 1136, 1137, 1138, 1139, 1140, 1141, 1142, 1143, 1144, 1145, 1146,
+  1147, 1148, 1149, 1150, 1151, 1152, 1153, 1154, 1155, 1156, 1157, 1158, 1159, 1160, 1161, 1162,
+  1163, 1164, 1165, 1166, 1167, 1168, 1169, 1170, 1171, 1172, 1173, 1174, 1175, 1176, 1177, 1178,
+  1179, 1180, 1181, 1182, 1183, 1184, 1185, 1186, 1187, 1188, 1189, 1190, 1191, 1192, 1193, 1194,
+  1195, 1196, 1197, 1198, 1199, 1200, 1201, 1202, 1203, 1204, 1205, 1206, 1207, 1208, 1209, 1210,
+  1211, 1212, 1213, 1214, 1215, 1216, 1217, 1218, 1219, 1220, 1221, 1222, 1223, 1224, 1225, 1226,
+  1227, 1228, 1229, 1230, 1231, 1232, 1233, 1234, 1235, 1236, 1237, 1238, 1239, 1240]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck74 : {_u : Unit //
+    (Nat.beq (col 74) (setOf members74) && members74.all (colRowOK 74)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_74 : ColOK 74 :=
+  ⟨members74, by simpa only [Bool.and_eq_true] using columnCheck74.2⟩
+
+def members75 : List Nat :=
+  [1241, 1242, 1243, 1244, 1245, 1246, 1247, 1248, 1249, 1250, 1251, 1252, 1253, 1254, 1255, 1256,
+  1257, 1258, 1259, 1260, 1261, 1262, 1263, 1264, 1265, 1266, 1267, 1268, 1269, 1270, 1271, 1272,
+  1273, 1274, 1275, 1276, 1277, 1278, 1279, 1280, 1281, 1282, 1283, 1284, 1285, 1286, 1287, 1288,
+  1289, 1290, 1291, 1292, 1293, 1294, 1295, 1296, 1297, 1298, 1299, 1300, 1301, 1302, 1303, 1304,
+  1305, 1306, 1307, 1308, 1309, 1310, 1311, 1312, 1313, 1314, 1315, 1316, 1317, 1318, 1319, 1320,
+  1321, 1322, 1323, 1324, 1325, 1326, 1327, 1328, 1329, 1330, 1331, 1332, 1333, 1334, 1335, 1336,
+  1337, 1338, 1339, 1340, 1341, 1342, 1343, 1344, 1345, 1346, 1347, 1348, 1349, 1350, 1351, 1352,
+  1353, 1354, 1355, 1356, 1357, 1358, 1359, 1360, 1361, 1362, 1363, 1364, 1365, 1366, 1367, 1368,
+  1369, 1370, 1371, 1372, 1373, 1374, 1375, 1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383, 1384,
+  1385, 1386, 1387, 1388, 1389, 1390, 1391, 1392, 1393, 1394, 1395, 1396, 1397, 1398, 1399, 1400,
+  1401, 1402, 1403, 1404, 1405, 1406, 1407, 1408, 1409, 1410, 1411, 1412, 1413, 1414, 1415, 1416,
+  1417, 1418, 1419, 1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428, 1429, 1430, 1431, 1432,
+  1433, 1434, 1435, 1436, 1437, 1438, 1439, 1440, 1441, 1442, 1443, 1444, 1445, 1446, 1447, 1448,
+  1449, 1450, 1451, 1452, 1453, 1454, 1455, 1456, 1457, 1458, 1459, 1460, 1461, 1462, 1463, 1464,
+  1465, 1466, 1467, 1468, 1469, 1470, 1471, 1472, 1473, 1474, 1475, 1476, 1477, 1478, 1479, 1480,
+  1481, 1482, 1483, 1484, 1485, 1486, 1487, 1488, 1489, 1490, 1491, 1492, 1493, 1494, 1495, 1496,
+  1497, 1498, 1499, 1500, 1501, 1502, 1503, 1504, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1512,
+  1513, 1514, 1515, 1516, 1517, 1518, 1519, 1520, 1521, 1522, 1523, 1524, 1525, 1526, 1527, 1528,
+  1529, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537, 1538, 1539, 1540, 1541, 1542, 1543, 1544,
+  1545, 1546, 1547, 1548, 1549, 1550, 1551, 1552, 1553, 1554, 1555, 1556, 1557, 1558, 1559, 1560,
+  1561, 1562, 1563, 1564, 1565, 1566]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck75 : {_u : Unit //
+    (Nat.beq (col 75) (setOf members75) && members75.all (colRowOK 75)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_75 : ColOK 75 :=
+  ⟨members75, by simpa only [Bool.and_eq_true] using columnCheck75.2⟩
+
+def members76 : List Nat :=
+  [1567]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def columnCheck76 : {_u : Unit //
+    (Nat.beq (col 76) (setOf members76) && members76.all (colRowOK 76)) = true} :=
+  ⟨(), by decide +kernel⟩
+
+theorem col_ok_76 : ColOK 76 :=
+  ⟨members76, by simpa only [Bool.and_eq_true] using columnCheck76.2⟩
+
+theorem col_ok (c : Nat) (hc : c < 77) : ColOK c := by
+  interval_cases c
+  · exact col_ok_0
+  · exact col_ok_1
+  · exact col_ok_2
+  · exact col_ok_3
+  · exact col_ok_4
+  · exact col_ok_5
+  · exact col_ok_6
+  · exact col_ok_7
+  · exact col_ok_8
+  · exact col_ok_9
+  · exact col_ok_10
+  · exact col_ok_11
+  · exact col_ok_12
+  · exact col_ok_13
+  · exact col_ok_14
+  · exact col_ok_15
+  · exact col_ok_16
+  · exact col_ok_17
+  · exact col_ok_18
+  · exact col_ok_19
+  · exact col_ok_20
+  · exact col_ok_21
+  · exact col_ok_22
+  · exact col_ok_23
+  · exact col_ok_24
+  · exact col_ok_25
+  · exact col_ok_26
+  · exact col_ok_27
+  · exact col_ok_28
+  · exact col_ok_29
+  · exact col_ok_30
+  · exact col_ok_31
+  · exact col_ok_32
+  · exact col_ok_33
+  · exact col_ok_34
+  · exact col_ok_35
+  · exact col_ok_36
+  · exact col_ok_37
+  · exact col_ok_38
+  · exact col_ok_39
+  · exact col_ok_40
+  · exact col_ok_41
+  · exact col_ok_42
+  · exact col_ok_43
+  · exact col_ok_44
+  · exact col_ok_45
+  · exact col_ok_46
+  · exact col_ok_47
+  · exact col_ok_48
+  · exact col_ok_49
+  · exact col_ok_50
+  · exact col_ok_51
+  · exact col_ok_52
+  · exact col_ok_53
+  · exact col_ok_54
+  · exact col_ok_55
+  · exact col_ok_56
+  · exact col_ok_57
+  · exact col_ok_58
+  · exact col_ok_59
+  · exact col_ok_60
+  · exact col_ok_61
+  · exact col_ok_62
+  · exact col_ok_63
+  · exact col_ok_64
+  · exact col_ok_65
+  · exact col_ok_66
+  · exact col_ok_67
+  · exact col_ok_68
+  · exact col_ok_69
+  · exact col_ok_70
+  · exact col_ok_71
+  · exact col_ok_72
+  · exact col_ok_73
+  · exact col_ok_74
+  · exact col_ok_75
+  · exact col_ok_76
+
+
+theorem col_sound {c p : Nat} (hc : c < 77) (h : (col c).testBit p = true) :
+    p < NN ∧ (row p).testBit c = true := by
+  obtain ⟨ps, heq, hall⟩ := col_ok c hc
+  have heq' : col c = setOf ps := Nat.eq_of_beq_eq_true heq
+  rw [heq'] at h
+  have h' := List.all_eq_true.1 hall p ((setOf_tb _ _).1 h)
+  rw [colRowOK, Bool.and_eq_true, Nat.blt_eq, hasBit_iff] at h'
+  exact h'
+
+def solRows : Fin 2 → List Nat := ![[86, 196, 283, 367, 392, 434, 556, 620, 917, 928, 1145, 1518, 1567], [142, 196, 282, 372, 392, 459, 504, 777, 856, 1124, 1178, 1245, 1567]]
+def solMask : Fin 2 → Nat := ![0x80000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000010020000000000000000000000000000000000000000000000000000000000000000000000000100000000000000010000000000000000000000000000004000000000100000080000000000000000000080000000000000000000010000000000000000000000000004000000000000000000000, 0x80000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000004000000000000100000000000000000000000000000000000000000000000000000000000000000010000000000000000000200000000000000000000000000000000000000000000000000000000000000000001000000000008000000000000000100001000000000000000000000040000000000000000000010000000000000400000000000000000000000000000000000]
+
+theorem sol_mask_ok (e : Fin 2) : solMask e = setOf (solRows e) := by
+  fin_cases e <;> decide +kernel
+
+theorem sol_rows_ok (e : Fin 2) : SOLS e = (solRows e).map row := by
+  fin_cases e <;> decide +kernel
+
+
+theorem keep_tb {E p q : Nat} (hp : p < NN) (hE : E.testBit q = true)
+    (h : q = p ∨ ∀ k, (row p).testBit k = true → (row q).testBit k ≠ true) :
+    (keep E p).testBit q = true := by
+  rw [keep, erase_tb, erase_tb, hE, bit_tb]
+  rcases h with rfl | h
+  · simp
+  · have hc : (conflicts p).testBit q = false := by
+      rw [← Bool.not_eq_true]
+      simp only [conflicts, frc_eq, six, Nat.testBit_or, Bool.or_eq_true]
+      have conflict (j : Nat) (hj : j < 6) (hb : (col (pos (columns p) j)).testBit q = true) : False := by
+        have hc : pos (columns p) j < 77 := by
+          exact row_pos_lt p j hj hp
+        exact h _ ((row_test _ _).2 ⟨j, hj, rfl⟩) (col_sound hc hb).2
+      rintro (h0 | h1 | h2 | h3 | h4 | h5)
+      · exact conflict 0 (by decide) h0
+      · exact conflict 1 (by decide) h1
+      · exact conflict 2 (by decide) h2
+      · exact conflict 3 (by decide) h3
+      · exact conflict 4 (by decide) h4
+      · exact conflict 5 (by decide) h5
+    simp [hc]
+
+inductive Cert where
+  | nil
+  | node (k p : Nat) (child sibling : Cert)
+  | cut (i : Nat)
+
+def tab (j A B : Nat) (next : Nat → Nat → Nat → Bool) (i E x : Nat) : Bool :=
+  cond (Nat.beq i j) (Nat.beq E A && Nat.beq x B) (next i E x)
+
+def emptyTab (_ _ _ : Nat) : Bool := false
+def subSet (E S : Nat) : Bool := Nat.beq (E &&& S) E
+
+def go (saved : Nat → Nat → Nat → Bool) : Cert → Nat → Nat → Bool
+  | .nil, E, x => Nat.beq x 0 || (subSet E (solMask 0) || subSet E (solMask 1))
+  | .cut j, E, x => saved j E x
+  | .node k p child sibling, E, x =>
+      Nat.blt k 77 &&
+        (frc (keep E p) (fun A => go saved child A (A &&& col k)) &&
+          go saved sibling E (erase x (bit p)))
+
+def Run (E x : Nat) : Prop :=
+  ∀ r : Fin 13 → Nat,
+    (∀ i, r i < NN) →
+    (∀ i j, i ≠ j → Nat.land (row (r i)) (row (r j)) = 0) →
+    (∀ k, k < 77 → ∃ i, (row (r i)).testBit k = true) →
+    (∀ i, E.testBit (r i) = true) →
+    (∃ i, x.testBit (r i) = true) →
+    ∃ e : Fin 2, ∀ i, row (r i) ∈ SOLS e
+
+def Good (saved : Nat → Nat → Nat → Bool) : Prop :=
+  ∀ i E x, saved i E x = true → Run E x
+
+theorem empty_good : Good emptyTab := by
+  intro i E x h
+  cases h
+
+theorem tab_good {saved : Nat → Nat → Nat → Bool} (h : Good saved)
+    (j : Nat) {A B : Nat} (hRun : Run A B) : Good (tab j A B saved) := by
+  intro i E x hcheck
+  by_cases hij : i = j
+  · have h' : E = A ∧ x = B := by simpa [tab, hij] using hcheck
+    rw [h'.1, h'.2]
+    exact hRun
+  · exact h i E x (by simpa [tab, hij] using hcheck)
+
+theorem finish {E : Nat} (e : Fin 2) (h : subSet E (solMask e) = true)
+    {r : Fin 13 → Nat} (hE : ∀ i, E.testBit (r i) = true) :
+    ∃ e : Fin 2, ∀ i, row (r i) ∈ SOLS e := by
+  refine ⟨e, fun i => ?_⟩
+  have heq : E &&& solMask e = E := by simpa [subSet] using h
+  have hbit := congrArg (fun n => n.testBit (r i)) heq
+  rw [Nat.testBit_and, hE i, Bool.true_and, sol_mask_ok] at hbit
+  rw [sol_rows_ok]
+  exact List.mem_map.2 ⟨r i, (setOf_tb _ _).1 hbit, rfl⟩
+
+theorem go_sound {saved : Nat → Nat → Nat → Bool} (hs : Good saved) :
+    ∀ (t : Cert) (E x : Nat), go saved t E x = true → Run E x := by
+  intro t
+  induction t with
+  | nil =>
+    intro E x h r hr hd hc hE hx
+    change (Nat.beq x 0 || (subSet E (solMask 0) || subSet E (solMask 1))) = true at h
+    simp only [Bool.or_eq_true] at h
+    rcases h with hz | h | h
+    · have hz' : x = 0 := Nat.eq_of_beq_eq_true hz
+      obtain ⟨i, hi⟩ := hx
+      rw [hz', Nat.zero_testBit] at hi
+      cases hi
+    · exact finish 0 h hE
+    · exact finish 1 h hE
+  | cut j => exact fun E x h => hs j E x h
+  | node k p child sibling ihc ihs =>
+    intro E x h r hr hd hc hE hx
+    simp only [go, Bool.and_eq_true, frc_eq] at h
+    obtain ⟨hk, hchild, hsib⟩ := h
+    obtain ⟨i, hi⟩ := hx
+    by_cases eqp : r i = p
+    · have hA : ∀ j, (keep E p).testBit (r j) = true := by
+        intro j
+        apply keep_tb (eqp ▸ hr i) (hE j)
+        by_cases hj : j = i
+        · exact Or.inl (hj ▸ eqp)
+        · right
+          intro b hb hb'
+          have dis := congrArg (fun n => n.testBit b) (hd i j (Ne.symm hj))
+          change ((row (r i)) &&& (row (r j))).testBit b = (0 : Nat).testBit b at dis
+          rw [Nat.testBit_and, Nat.zero_testBit] at dis
+          rw [eqp, hb, hb'] at dis
+          cases dis
+      have hk' : k < 77 := by simpa using hk
+      obtain ⟨j, hj⟩ := hc k hk'
+      refine ihc _ _ hchild r hr hd hc hA ⟨j, ?_⟩
+      rw [Nat.testBit_and, hA j, Bool.true_and]
+      exact col_complete (hr j) hj
+    · refine ihs _ _ hsib r hr hd hc hE ⟨i, ?_⟩
+      rw [erase_tb, hi, bit_tb]
+      simp [Ne.symm eqp]
+
+def A0 : Nat := 0xffb3fffffffe7fffc03fff00000007fffffffffc00f8c007fffe4cfcc000f080071ffffff3c47ff7ff41fffc79bf00fbffa40f7c0a6f75ecb03fffe783e0ffc0f500007ff8d6b2380dfa3491f079a9f339751ff073e3403f34e1e54c6a633ffb01dfffb41ec3ff05ec0001fff1dc31a83f63a38328f2d9f989000000000010000000000000001b20ffc147e001feac3ee1c44500000080000000000000000006f90fe280f8203f878fb8a03589007fffffb01f13f0efb0000fff7bf4b03ff0a0eea0e8a0
+def B0 : Nat := 0x1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C0 : Cert :=
+  (.node 32 804 (.node 63 63 (.node 21 284 (.node 10 827 .nil (.node 13 944 .nil .nil)) (.node 13 285
+  (.node 15 1257 (.node 7 438 .nil (.node 21 923 .nil .nil)) .nil) (.node 54 286 .nil (.node 54 287
+  (.node 51 1523 .nil (.node 13 1528 (.node 21 939 .nil (.node 2 943 .nil (.node 34 1136 (.node 2 834
+  .nil .nil) .nil))) .nil)) (.node 59 489 (.node 50 274 .nil (.node 54 1108 .nil .nil)) (.node 21 491
+  (.node 13 212 .nil (.node 13 827 .nil (.node 13 944 .nil .nil))) (.node 69 916 (.node 3 394 .nil
+  (.node 3 421 .nil (.node 14 454 .nil .nil))) (.node 50 917 (.node 2 263 (.node 19 977 .nil .nil)
+  (.node 2 1077 .nil (.node 34 1081 (.node 2 413 .nil (.node 3 1145 .nil .nil)) .nil))) (.node 30 1122
+  (.node 29 1136 (.node 7 207 .nil .nil) (.node 13 1284 .nil .nil)) .nil))))))))) (.node 63 215 (.node
+  59 192 (.node 35 1109 .nil .nil) (.node 3 194 (.node 15 813 (.node 14 949 .nil .nil) (.node 7 925
+  .nil (.node 14 928 .nil .nil))) (.node 59 489 (.node 35 1109 .nil .nil) (.node 3 491 (.node 15 813
+  (.node 14 949 .nil .nil) (.node 15 928 .nil (.node 50 984 .nil .nil))) (.node 3 916 (.node 7 925
+  .nil (.node 50 984 .nil .nil)) (.node 50 917 (.node 3 1081 .nil (.node 3 1518 (.node 37 436 .nil
+  (.node 37 925 .nil (.node 14 928 .nil .nil))) .nil)) (.node 15 1122 (.node 3 816 .nil (.node 29 1136
+  .nil .nil)) (.node 50 1126 .nil .nil)))))))) (.node 13 854 (.node 29 197 (.node 10 29 .nil (.node 10
+  406 .nil (.node 63 1064 .nil .nil))) (.node 29 252 (.node 10 29 .nil (.node 10 406 .nil .nil))
+  (.node 14 454 (.node 15 1019 .nil (.node 63 1259 (.node 21 286 .nil (.node 21 1126 .nil .nil))
+  (.node 10 1260 .nil .nil))) (.node 21 943 .nil (.node 29 947 (.node 2 406 .nil .nil) (.node 29 1136
+  .nil (.node 30 1270 (.node 15 1065 .nil (.node 2 1207 (.node 11 977 .nil (.node 3 981 .nil .nil))
+  .nil)) (.node 14 1285 (.node 47 948 .nil .nil) .nil)))))))) (.node 2 957 (.node 50 846 .nil .nil)
+  (.node 50 1090 (.node 63 908 (.node 2 284 (.node 11 1241 .nil .nil) (.node 13 285 (.node 2 1257 .nil
+  .nil) .nil)) .nil) .nil))))) .nil)
+
+def O0 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass0 : {_u : Unit // go O0 C0 A0 B0 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass0 : go O0 C0 A0 B0 = true := checked_pass0.2
+
+theorem runCert0 : Run A0 B0 :=
+  go_sound empty_good _ _ _ pass0
+
+def A1 : Nat := 0x8303fffffffe7fffc03eb100000007fffff3fffc00f8c007fffe4cfcc000f080071fffcfb0007df7ff01fffc79ba00fbffa00f7c0a2e706c003fffe783e0fec0d500007ff8d6b2280dfa3091f03021f339301ff073c3403f34e1e14c2863200000000000000000000000200000000000000000000000000000302ff0e3e2c03eb4634c94243b0a00ffc145a001feac3ae180450000008000000000000000000004000000000000000000001500007fffffb01f12d0ec10000fff7bf4903ff0a0ce80e8a0
+def B1 : Nat := 0x400000000000000000000000000000000200000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C1 : Cert :=
+  (.node 63 854 (.node 59 192 (.node 54 1108 (.node 21 470 .nil .nil) (.node 21 1109 .nil (.node 2
+  1551 (.node 7 929 .nil (.node 21 1145 .nil .nil)) .nil))) (.node 47 194 (.node 31 568 .nil (.node 55
+  580 (.node 35 1099 .nil .nil) (.node 14 1062 (.node 21 419 .nil (.node 2 506 .nil .nil)) (.node 10
+  1068 .nil (.node 14 1069 (.node 10 419 .nil (.node 2 506 .nil .nil)) (.node 21 1070 .nil (.node 10
+  1503 .nil (.node 10 1512 .nil .nil)))))))) (.node 59 489 (.node 35 1108 (.node 21 1347 .nil .nil)
+  (.node 18 1109 .nil (.node 50 1551 .nil .nil))) (.node 21 491 (.node 2 7 .nil (.node 2 151 .nil
+  (.node 14 558 .nil (.node 55 582 .nil (.node 2 1155 .nil .nil))))) (.node 59 596 (.node 54 1108 .nil
+  .nil) (.node 46 597 (.node 14 114 .nil (.node 14 157 (.node 15 1019 .nil .nil) (.node 2 1052 .nil
+  (.node 50 1097 .nil (.node 14 1204 .nil .nil))))) (.node 14 1122 .nil (.node 51 1125 (.node 21 139
+  (.node 14 408 .nil (.node 2 582 .nil (.node 19 1155 .nil .nil))) (.node 50 464 (.node 21 137 .nil
+  (.node 21 158 .nil (.node 2 581 (.node 11 1245 .nil .nil) (.node 34 582 .nil .nil)))) (.node 3 575
+  (.node 21 1241 .nil .nil) (.node 50 1214 (.node 21 158 .nil (.node 21 471 .nil (.node 69 582 .nil
+  .nil))) (.node 54 1517 .nil (.node 54 1518 .nil (.node 50 1525 .nil (.node 50 1526 .nil (.node 2
+  1527 (.node 14 429 .nil (.node 15 499 .nil (.node 14 1145 .nil .nil))) (.node 3 1528 (.node 7 436
+  .nil (.node 15 499 .nil (.node 2 500 .nil (.node 69 523 (.node 14 408 .nil .nil) .nil)))) (.node 2
+  1529 (.node 14 429 .nil (.node 15 499 .nil (.node 3 1145 .nil .nil))) .nil))))))))))) (.node 50 1126
+  (.node 3 575 (.node 21 1241 .nil .nil) .nil) (.node 59 1240 (.node 21 173 (.node 2 582 .nil .nil)
+  (.node 21 478 (.node 2 15 .nil (.node 7 25 .nil (.node 2 582 .nil .nil))) (.node 54 1108 (.node 42
+  151 .nil (.node 21 154 .nil .nil)) (.node 21 1109 .nil (.node 54 1549 (.node 2 581 .nil .nil) (.node
+  14 1551 (.node 10 506 .nil (.node 2 941 .nil .nil)) .nil)))))) (.node 14 1560 (.node 21 419 .nil
+  (.node 21 506 .nil (.node 31 941 (.node 2 565 .nil .nil) (.node 11 948 .nil .nil)))) (.node 14 1561
+  (.node 21 419 .nil (.node 21 506 .nil (.node 31 941 (.node 10 1189 .nil .nil) (.node 11 948 .nil
+  (.node 15 1019 .nil .nil))))) .nil)))))))))))) (.node 2 957 (.node 15 499 (.node 10 880 .nil (.node
+  50 1287 (.node 19 908 .nil .nil) (.node 14 1296 .nil .nil))) (.node 50 846 .nil .nil)) (.node 50
+  1090 (.node 3 575 (.node 14 1241 (.node 11 866 .nil (.node 37 880 .nil (.node 21 1201 .nil .nil)))
+  .nil) (.node 63 908 .nil .nil)) .nil)))
+
+def O1 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass1 : {_u : Unit // go O1 C1 A1 B1 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass1 : go O1 C1 A1 B1 = true := checked_pass1.2
+
+theorem runCert1 : Run A1 B1 :=
+  go_sound empty_good _ _ _ pass1
+
+def A2 : Nat := 0xfff3fffffffe67c879505480280047e7fff3fffc00f8c007fffe4cfcc000f08007000840000065f7ff9dfffc797840fb83a40f7c0a2077fd84feffef83e3ece95011c0fff0d692280df22491f00001f339000000000000000000000004001bdca9f7ffb41eccfc24a26841ffa1dc21a83b63a303281001f1899d7ff0e6a8a83fa4634894003b0eecff8145b051fe2c32e08c4500000080000000000000000007d44fc28eec083f878f88a015759b7fffffb01f12d8ec0a000fff7a64903f70a04060e8a0
+def B2 : Nat := 0x400000000000000000000000000000000200000000000000000000000000000000000000000000100000000000000000000000000000080000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000
+
+def C2 : Cert :=
+  (.node 60 226 (.node 28 176 .nil (.node 28 183 .nil (.node 44 799 (.node 50 1031 (.node 54 575 .nil
+  (.node 62 1528 .nil (.node 51 1543 .nil .nil))) .nil) (.node 41 1110 (.node 15 482 (.node 31 81 .nil
+  (.node 47 86 .nil (.node 31 1132 (.node 46 172 .nil .nil) (.node 2 1286 (.node 7 612 .nil .nil)
+  (.node 2 1291 (.node 22 600 (.node 19 584 .nil .nil) .nil) .nil))))) (.node 61 570 .nil (.node 61
+  802 .nil (.node 2 1390 (.node 10 499 .nil (.node 10 600 .nil (.node 7 612 .nil .nil))) .nil))))
+  (.node 61 1111 (.node 46 812 .nil .nil) .nil))))) (.node 60 434 (.node 28 176 .nil (.node 28 183
+  .nil (.node 29 282 (.node 21 21 .nil (.node 31 544 (.node 45 1062 .nil .nil) (.node 10 718 (.node 46
+  1062 .nil (.node 15 1246 .nil .nil)) (.node 45 970 (.node 15 754 .nil (.node 63 789 .nil .nil))
+  (.node 63 1056 (.node 15 192 (.node 59 1286 (.node 2 791 .nil .nil) .nil) (.node 47 194 .nil (.node
+  59 596 (.node 50 791 .nil .nil) (.node 51 808 (.node 34 575 .nil .nil) .nil)))) (.node 63 1072
+  (.node 15 194 (.node 2 1286 (.node 7 523 .nil (.node 55 635 .nil (.node 3 1145 .nil .nil))) .nil)
+  (.node 51 808 (.node 34 575 .nil .nil) .nil)) (.node 10 1494 (.node 15 545 .nil (.node 15 661 .nil
+  (.node 15 932 .nil (.node 63 1062 (.node 2 194 (.node 7 523 .nil (.node 55 635 .nil (.node 3 1145
+  .nil .nil))) (.node 2 808 (.node 3 1145 .nil .nil) .nil)) (.node 31 1132 (.node 63 172 .nil .nil)
+  .nil))))) .nil))))))) (.node 61 1110 (.node 45 289 .nil (.node 45 290 (.node 15 754 .nil .nil)
+  (.node 62 592 .nil (.node 45 812 .nil .nil)))) .nil)))) (.node 2 655 (.node 18 499 (.node 35 1094
+  .nil .nil) (.node 3 933 .nil (.node 18 977 .nil (.node 50 1243 (.node 19 1081 .nil .nil) (.node 3
+  1244 .nil .nil))))) (.node 60 776 (.node 28 176 .nil (.node 28 183 .nil (.node 51 282 (.node 55 139
+  (.node 3 1125 (.node 15 499 .nil (.node 15 1241 .nil (.node 2 1242 .nil .nil))) .nil) (.node 35 165
+  (.node 2 958 (.node 10 499 .nil .nil) (.node 2 1347 (.node 15 499 (.node 10 1069 .nil .nil) .nil)
+  .nil)) (.node 55 464 (.node 15 1125 (.node 2 1286 .nil .nil) .nil) (.node 35 474 (.node 2 958 .nil
+  (.node 2 1347 .nil .nil)) (.node 2 584 .nil (.node 2 1079 (.node 15 499 .nil .nil) (.node 35 1098
+  (.node 3 39 .nil (.node 15 415 .nil (.node 2 1147 .nil .nil))) (.node 63 1107 (.node 15 490 (.node
+  31 1132 .nil (.node 2 1286 .nil (.node 2 1291 .nil .nil))) .nil) .nil)))))))) (.node 28 590 (.node
+  41 22 (.node 51 427 (.node 61 275 .nil .nil) .nil) (.node 41 403 .nil .nil)) (.node 61 1110 (.node
+  15 289 (.node 51 81 .nil (.node 51 438 .nil (.node 45 547 .nil (.node 3 1132 (.node 51 1247 .nil
+  (.node 18 1250 .nil .nil)) .nil)))) (.node 51 290 (.node 19 139 (.node 2 496 .nil (.node 2 1242 .nil
+  .nil)) (.node 15 464 (.node 2 1286 .nil .nil) .nil)) (.node 51 482 (.node 38 139 .nil (.node 38 165
+  (.node 59 1347 .nil .nil) (.node 3 265 (.node 15 1241 .nil .nil) (.node 62 274 (.node 63 184 .nil
+  (.node 15 1562 (.node 3 1132 .nil .nil) (.node 46 1563 .nil .nil))) (.node 63 275 .nil (.node 2 584
+  .nil .nil)))))) (.node 62 483 (.node 51 599 (.node 15 265 .nil .nil) (.node 41 1564 (.node 2 583
+  .nil .nil) .nil)) (.node 62 592 .nil (.node 2 1558 (.node 21 45 .nil (.node 10 499 (.node 21 46 .nil
+  .nil) .nil)) (.node 45 1559 .nil .nil))))))) (.node 28 1111 (.node 61 22 (.node 46 289 .nil (.node
+  51 290 (.node 15 464 .nil .nil) .nil)) (.node 61 403 (.node 46 289 (.node 15 559 .nil (.node 10 1204
+  .nil .nil)) (.node 51 290 (.node 18 139 .nil .nil) .nil)) .nil)) .nil)))))) (.node 2 957 (.node 15
+  499 (.node 23 254 .nil (.node 60 257 .nil (.node 10 748 .nil .nil))) (.node 7 612 (.node 10 251
+  (.node 60 90 .nil .nil) .nil) .nil)) (.node 50 1090 (.node 2 575 (.node 3 429 (.node 10 231 .nil
+  .nil) (.node 15 600 (.node 55 254 .nil (.node 55 257 .nil (.node 22 1291 (.node 60 403 .nil .nil)
+  .nil))) (.node 60 1241 (.node 28 176 .nil (.node 28 183 .nil (.node 21 282 (.node 10 407 .nil (.node
+  10 712 .nil (.node 10 1170 .nil .nil))) (.node 44 799 .nil (.node 37 804 .nil .nil))))) .nil)))
+  (.node 35 782 (.node 15 216 (.node 2 1291 .nil .nil) .nil) .nil)) .nil))))))
+
+def O2 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass2 : {_u : Unit // go O2 C2 A2 B2 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass2 : go O2 C2 A2 B2 = true := checked_pass2.2
+
+theorem runCert2 : Run A2 B2 :=
+  go_sound empty_good _ _ _ pass2
+
+def A3 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000800000001f1fffc7bba00fbb1200f7c0a2537fda4bfffee83e2fe6ed500806fd8d2b0200dfa3081f038a07339fd5ff473cf501e3481e14828613ffda1ffffa41ec7fb4de428017fb0dc31001f21a3832860c0f989f57ff0e76be03eb4030c9424190b2edfc147b451fea83ae1000100000080000000000000000006d90de28efd283f878f88003fa3607fffffb01f12daec9a000bf77b94803ff0a00200c880
+def B3 : Nat := 0x80000000000000000000000000000000000000000000000000000000000000000000000000001080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C3 : Cert :=
+  (.node 44 799 .nil (.node 44 804 (.node 32 446 (.node 13 215 (.node 21 943 .nil (.node 30 947 .nil
+  (.node 3 1136 (.node 11 49 .nil (.node 7 50 .nil (.node 7 500 .nil (.node 7 925 (.node 26 84 .nil
+  .nil) .nil)))) .nil))) (.node 21 957 .nil .nil)) (.node 32 557 (.node 13 215 (.node 50 943 (.node 38
+  908 .nil .nil) (.node 30 947 (.node 3 47 (.node 11 437 .nil .nil) .nil) (.node 3 1136 (.node 11 49
+  .nil (.node 7 50 .nil (.node 7 436 .nil (.node 11 437 .nil (.node 11 847 .nil (.node 22 984 .nil
+  .nil)))))) .nil))) (.node 2 957 (.node 38 846 .nil .nil) (.node 50 1090 (.node 2 908 .nil .nil)
+  .nil))) .nil)) (.node 32 1111 (.node 61 215 (.node 13 191 (.node 10 611 .nil (.node 63 684 (.node 3
+  491 .nil .nil) .nil)) (.node 13 488 (.node 10 611 .nil (.node 15 684 (.node 3 81 .nil .nil) .nil))
+  (.node 13 803 (.node 21 1136 (.node 3 11 .nil .nil) .nil) (.node 13 812 (.node 15 111 (.node 3 1132
+  .nil .nil) (.node 10 560 (.node 15 813 (.node 21 420 .nil .nil) (.node 3 1132 .nil .nil)) (.node 31
+  1136 (.node 3 52 .nil .nil) .nil))) (.node 13 914 (.node 10 611 .nil .nil) .nil))))) (.node 13 226
+  (.node 61 111 (.node 21 812 .nil .nil) (.node 61 457 .nil (.node 2 611 (.node 7 846 .nil .nil)
+  (.node 61 1136 (.node 46 812 .nil .nil) .nil)))) (.node 21 655 .nil (.node 2 776 (.node 21 45 .nil
+  (.node 21 429 .nil (.node 13 499 (.node 10 111 .nil (.node 63 252 .nil (.node 15 457 .nil (.node 61
+  1136 (.node 38 289 .nil (.node 69 290 .nil .nil)) .nil)))) (.node 21 822 .nil (.node 51 846 (.node 7
+  275 (.node 18 44 .nil .nil) .nil) .nil))))) .nil)))) .nil)))
+
+def O3 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass3 : {_u : Unit // go O3 C3 A3 B3 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass3 : go O3 C3 A3 B3 = true := checked_pass3.2
+
+theorem runCert3 : Run A3 B3 :=
+  go_sound empty_good _ _ _ pass3
+
+def A4 : Nat := 0xfff3fffffffe7fffffffff80f8c047fffffffffc00f8c007fffe4cfcc000f080071ffffffbc67ff7fffdfffc7bff5cfbffa40f7c0a7f77fdb6ffffef83e3ffeffd19f0fff8d6b2380dfa3491f07fedf339fddff477ff563f34e1e5cc7e633fffa9ffffb41ecfff7def6d61fff1dcb1a83f63a38328f6f9f9c9fd7ff0e7ebfe7fb4634d94677b1ffeffc147f6fbfeac3ee1cc4500000080000000000000000007ffefe28ffdbe7f878fbca03fffff7fffffb01f13fbeffe1f2fff7bf4b03ff0a0eee0e8a0
+def B4 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C4 : Cert :=
+  (.node 60 1275 (.node 13 283 (.node 31 611 (.node 63 172 .nil (.node 59 473 .nil (.node 63 887 .nil
+  .nil))) (.node 44 684 (.node 32 446 (.node 21 957 .nil .nil) (.node 32 557 (.node 2 957 (.node 38
+  846 .nil .nil) (.node 2 1090 (.node 18 846 .nil .nil) .nil)) .nil)) (.node 44 947 (.node 32 107
+  (.node 21 655 .nil (.node 2 776 (.node 7 846 .nil .nil) .nil)) (.node 32 446 (.node 63 776 .nil
+  .nil) (.node 32 557 (.node 26 655 .nil (.node 63 776 (.node 59 489 .nil .nil) .nil)) .nil))) .nil)))
+  (.node 61 481 (.node 13 289 (.node 32 611 (.node 10 63 (.node 21 496 .nil .nil) (.node 10 957 .nil
+  (.node 2 1090 (.node 7 846 .nil .nil) .nil))) (.node 15 684 (.node 7 81 (.node 2 516 .nil .nil)
+  (.node 32 923 (.node 21 63 .nil .nil) .nil)) .nil)) (.node 13 290 (.node 31 611 (.node 7 887 (.node
+  2 516 .nil .nil) .nil) (.node 32 684 (.node 47 63 (.node 15 565 .nil .nil) (.node 41 957 (.node 15
+  855 .nil .nil) (.node 41 1090 .nil .nil))) (.node 32 947 (.node 47 63 (.node 2 747 .nil .nil) (.node
+  21 655 .nil (.node 47 776 (.node 51 127 .nil .nil) .nil))) .nil))) (.node 13 812 (.node 31 197
+  (.node 3 982 .nil .nil) (.node 32 947 (.node 21 63 (.node 2 270 .nil .nil) (.node 3 215 (.node 26
+  813 (.node 35 1157 .nil .nil) (.node 10 847 .nil .nil)) (.node 41 226 .nil .nil))) .nil)) (.node 13
+  1130 (.node 47 197 (.node 10 565 (.node 21 692 .nil .nil) .nil) (.node 32 252 (.node 42 63 (.node 21
+  858 .nil (.node 21 1176 .nil .nil)) (.node 21 655 .nil (.node 51 776 (.node 2 584 .nil (.node 2 903
+  (.node 10 499 .nil .nil) .nil)) .nil))) (.node 31 611 .nil (.node 32 684 (.node 21 63 (.node 11 211
+  .nil (.node 15 270 .nil .nil)) (.node 15 215 (.node 3 829 .nil .nil) .nil)) .nil)))) .nil)))) (.node
+  61 590 (.node 13 289 (.node 10 611 (.node 30 46 .nil (.node 32 47 .nil (.node 30 413 .nil .nil)))
+  (.node 32 943 (.node 21 63 .nil (.node 2 776 (.node 18 846 .nil .nil) .nil)) (.node 32 1136 (.node
+  54 63 (.node 34 777 .nil (.node 51 784 (.node 2 464 .nil .nil) (.node 69 792 (.node 19 421 .nil
+  .nil) (.node 51 905 .nil (.node 21 1101 .nil (.node 50 1102 (.node 2 758 .nil .nil) .nil))))))
+  (.node 21 655 .nil (.node 41 776 (.node 51 427 .nil (.node 43 855 .nil (.node 7 997 .nil .nil)))
+  (.node 2 957 (.node 7 612 .nil (.node 7 846 .nil .nil)) (.node 41 1090 .nil .nil))))) .nil))) (.node
+  13 290 (.node 10 611 (.node 32 46 .nil (.node 31 47 .nil (.node 30 413 (.node 2 1065 .nil .nil)
+  .nil))) (.node 32 943 (.node 21 63 .nil (.node 2 776 (.node 18 846 .nil .nil) .nil)) (.node 47 947
+  (.node 26 747 .nil (.node 30 775 .nil .nil)) (.node 32 1136 (.node 31 63 (.node 11 453 .nil .nil)
+  (.node 21 655 .nil (.node 41 776 (.node 51 427 .nil (.node 2 855 (.node 19 929 .nil .nil) (.node 18
+  997 .nil .nil))) (.node 50 957 (.node 2 777 .nil .nil) (.node 41 1090 .nil .nil))))) .nil)))) (.node
+  13 812 (.node 31 197 (.node 10 408 .nil (.node 3 845 (.node 10 414 .nil (.node 10 929 .nil .nil))
+  (.node 30 982 .nil .nil))) (.node 10 943 (.node 2 813 (.node 50 215 .nil .nil) (.node 31 1132 .nil
+  .nil)) (.node 30 947 (.node 21 47 .nil (.node 21 269 .nil .nil)) (.node 31 1136 (.node 7 52 .nil
+  (.node 26 211 .nil (.node 59 271 .nil (.node 54 982 .nil .nil)))) .nil)))) (.node 13 1130 (.node 47
+  197 (.node 10 745 .nil .nil) (.node 32 252 (.node 30 63 (.node 10 623 .nil (.node 21 1138 .nil
+  .nil)) (.node 21 655 .nil (.node 41 776 (.node 51 427 .nil (.node 2 855 .nil .nil)) .nil))) (.node
+  47 611 .nil (.node 47 1136 (.node 7 124 (.node 19 635 .nil .nil) (.node 11 453 .nil .nil)) .nil))))
+  .nil)))) (.cut 3)))) .nil)
+
+def O4 : Nat → Nat → Nat → Bool := (tab 3 A3 B3 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass4 : {_u : Unit // go O4 C4 A4 B4 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass4 : go O4 C4 A4 B4 = true := checked_pass4.2
+
+theorem runCert4 : Run A4 B4 :=
+  go_sound (tab_good empty_good 3 runCert3) _ _ _ pass4
+
+def A5 : Nat := 0xfff3fffffffe7fffffffff80f8c047fffffffffc00f8c007fffe4cfcc000f080071ffffffbc67ff7fffdfffc7bff5cfbffa40f7c0a7f77fdb6ffffef83e3ffeffd19f0fff8d6b2380dfa3491f07fedf339fddff477ff563f34e1e5cc7e633fffa9ffffb41ecfff7def6d61fff1dcb1a83f63a38328f6f9f9c9fd7ff0e7ebfe7fb4634d94677b1ffeffc147f6fbfeac3ee1cc4500000080000000000000000007ffefe28ffdbe7f878fbca03fffff7fffffb01f13fbeffe1f2fff7bf4b03ff0a0eee0e8a0
+def B5 : Nat := 0x8020000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C5 : Cert :=
+  (.node 60 945 (.node 61 590 (.node 13 289 (.node 32 611 (.node 10 63 (.node 7 413 .nil (.node 21
+  1254 .nil .nil)) (.node 10 854 (.node 2 46 .nil (.node 2 413 .nil (.node 2 1254 .nil .nil))) .nil))
+  (.node 15 1257 (.node 7 81 (.node 19 635 .nil .nil) (.node 59 438 (.node 2 791 .nil .nil) .nil))
+  .nil)) (.node 13 290 (.node 31 611 (.node 32 887 .nil .nil) (.node 32 1257 (.node 54 63 (.node 2 777
+  .nil .nil) (.node 21 655 .nil (.node 2 776 (.node 41 846 .nil .nil) .nil))) .nil)) (.node 13 812
+  (.node 32 197 (.node 31 63 (.node 10 407 .nil .nil) (.node 31 854 .nil .nil)) (.node 32 1257 (.node
+  50 63 (.node 2 894 .nil .nil) (.node 50 215 (.node 3 900 .nil .nil) .nil)) .nil)) .nil))) (.node 44
+  799 .nil (.node 44 804 (.node 32 446 (.node 13 215 (.node 21 1257 .nil .nil) .nil) (.node 32 557
+  (.node 13 215 (.node 50 1257 (.node 3 900 .nil (.node 38 908 .nil .nil)) .nil) .nil) .nil)) .nil)))
+  (.node 28 1265 (.node 60 180 .nil (.node 32 282 (.node 45 63 (.node 63 450 (.node 31 916 .nil (.node
+  31 917 (.node 10 1141 .nil (.node 10 1188 .nil (.node 10 1189 .nil .nil))) (.node 10 1122 (.node 3
+  661 .nil (.node 2 813 .nil .nil)) .nil))) (.node 21 739 .nil (.node 63 754 .nil (.node 63 789 .nil
+  (.node 63 882 (.node 15 489 .nil (.node 15 491 .nil (.node 15 1122 .nil .nil))) (.node 14 1059
+  (.node 30 566 .nil (.node 11 630 .nil (.node 21 700 .nil (.node 3 816 .nil .nil)))) (.node 63 1073
+  .nil (.node 54 1124 (.node 2 581 .nil (.node 35 586 (.node 2 641 .nil .nil) (.node 55 777 .nil
+  (.node 2 784 (.node 15 499 .nil (.node 51 846 .nil .nil)) (.node 51 905 .nil .nil))))) (.node 63
+  1209 (.node 14 491 .nil (.node 14 916 .nil .nil)) .nil))))))))) (.node 45 434 (.node 15 121 (.node
+  10 923 .nil (.node 63 1132 (.node 2 596 (.node 21 929 .nil .nil) (.node 43 808 .nil (.node 70 917
+  (.node 26 523 .nil (.node 21 575 .nil .nil)) (.node 2 1126 (.node 23 846 .nil .nil) .nil)))) .nil))
+  (.node 14 193 (.node 31 700 .nil (.node 31 816 .nil (.node 10 948 (.node 2 496 .nil (.node 21 607
+  .nil (.node 2 813 (.node 21 667 .nil .nil) .nil))) (.node 15 1019 .nil .nil)))) (.node 21 739 .nil
+  (.node 63 754 (.node 15 1126 (.node 3 816 .nil .nil) .nil) (.node 63 789 .nil (.node 15 882 (.node
+  31 81 .nil (.node 47 86 .nil (.node 21 923 .nil .nil))) (.node 63 1073 (.node 31 808 .nil .nil)
+  (.node 14 1124 (.node 21 506 .nil (.node 21 622 .nil (.node 15 630 .nil (.node 31 700 (.node 7 522
+  .nil .nil) (.node 31 816 (.node 2 522 .nil .nil) (.node 10 827 (.node 15 545 .nil (.node 15 661 .nil
+  (.node 31 1132 .nil .nil))) .nil)))))) .nil)))))))) (.node 21 655 (.node 2 883 (.node 14 499 (.node
+  18 1005 .nil .nil) (.node 3 933 .nil (.node 18 977 .nil .nil))) .nil) (.node 2 776 (.node 21 45
+  (.node 3 883 (.node 35 436 .nil (.node 14 437 .nil .nil)) .nil) (.node 21 429 (.node 51 546 .nil
+  (.node 3 848 .nil (.node 51 883 (.node 3 139 .nil (.node 3 165 .nil .nil)) .nil))) (.node 15 499
+  (.node 63 450 (.node 31 1123 .nil .nil) (.node 10 880 (.node 21 46 .nil .nil) (.node 10 949 .nil
+  (.node 30 1005 (.node 31 193 .nil .nil) (.node 45 1069 .nil .nil))))) (.node 3 822 (.node 19 437
+  .nil (.node 7 984 .nil .nil)) (.node 51 846 (.node 37 1107 (.node 11 417 .nil .nil) .nil) (.node 21
+  929 (.node 51 472 .nil (.node 51 546 .nil (.node 51 848 .nil (.node 14 883 (.node 10 566 .nil .nil)
+  .nil)))) (.node 3 933 .nil (.node 35 977 (.node 21 903 (.node 10 25 .nil (.node 10 408 .nil (.node
+  10 558 .nil .nil))) .nil) .nil)))))))) (.node 2 957 (.node 50 499 (.node 15 777 (.node 10 450 .nil
+  (.node 10 880 .nil .nil)) (.node 19 782 .nil (.node 19 908 (.node 10 668 .nil .nil) .nil))) (.node 7
+  612 .nil (.node 50 846 .nil .nil))) (.node 50 1090 (.node 3 575 (.node 15 600 (.node 21 450 .nil
+  (.node 10 880 .nil (.node 55 1207 .nil .nil))) (.node 2 614 .nil .nil)) (.node 35 782 .nil (.node 63
+  908 (.node 14 193 (.node 15 540 (.node 19 420 .nil .nil) .nil) (.node 14 805 .nil .nil)) .nil)))
+  .nil)))))) (.node 60 486 .nil (.node 60 729 (.node 32 283 (.node 21 957 .nil (.node 50 1090 (.node 3
+  575 .nil (.node 63 908 .nil .nil)) .nil)) .nil) (.node 60 884 .nil .nil))))) (.cut 4)))
+
+def O5 : Nat → Nat → Nat → Bool := (tab 4 A4 B4 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass5 : {_u : Unit // go O5 C5 A5 B5 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass5 : go O5 C5 A5 B5 = true := checked_pass5.2
+
+theorem runCert5 : Run A5 B5 :=
+  go_sound (tab_good empty_good 4 runCert4) _ _ _ pass5
+
+def A6 : Nat := 0xfff3fffffffe7fffffffff80f8c047fffffffffc00f8c007fffe4cfcc000f080071ffffffbc67ff7fffdfffc7bff5cfbffa40f7c0a7f77fdb6ffffef83e3ffeffd19f0fff8d6b2380dfa3491f07fedf339fddff477ff563f34e1e5cc7e633fffa9ffffb41ecfff7def6d61fff1dcb1a83f63a38328f6f9f9c9fd7ff0e7ebfe7fb4634d94677b1ffeffc147f6fbfeac3ee1cc4500000080000000000000000007ffefe28ffdbe7f878fbca03fffff7fffffb01f13fbeffe1f2fff7bf4b03ff0a0eee0e8a0
+def B6 : Nat := 0x8020000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C6 : Cert :=
+  (.node 32 826 (.node 60 63 (.node 63 282 (.node 59 489 (.node 50 791 .nil (.node 35 1108 .nil .nil))
+  (.node 31 490 (.node 10 628 (.node 3 1246 .nil .nil) (.node 10 1141 .nil (.node 10 1188 .nil (.node
+  10 1189 .nil (.node 25 1286 (.node 74 526 .nil .nil) (.node 25 1291 (.node 74 526 .nil .nil)
+  .nil)))))) (.node 21 491 (.node 2 758 .nil (.node 47 1056 .nil .nil)) (.node 15 1122 .nil (.node 29
+  1124 (.node 10 402 .nil (.node 15 544 .nil .nil)) (.node 45 1125 (.node 15 718 .nil (.node 31 1467
+  (.node 10 420 .nil .nil) .nil)) (.node 45 1240 (.node 42 718 .nil (.node 15 1467 (.node 2 923 .nil
+  .nil) .nil)) (.node 45 1560 (.node 10 718 (.node 21 1062 .nil .nil) .nil) (.node 45 1561 (.node 10
+  718 .nil .nil) .nil))))))))) (.node 28 590 (.node 61 403 (.node 15 289 (.node 3 1132 .nil .nil)
+  (.node 47 290 (.node 26 1062 .nil .nil) (.node 59 812 (.node 34 274 .nil (.node 54 1108 .nil (.node
+  50 1232 .nil .nil))) (.node 47 1130 (.node 2 251 (.node 10 612 .nil .nil) .nil) .nil)))) .nil)
+  (.node 45 804 .nil (.node 61 1110 (.node 45 289 .nil (.node 45 290 (.node 15 754 .nil .nil) (.node
+  62 483 (.node 54 599 (.node 21 777 .nil .nil) (.node 15 1564 (.node 2 218 (.node 3 1145 .nil .nil)
+  (.node 2 1132 .nil .nil)) .nil)) (.node 62 592 .nil (.node 45 812 .nil .nil))))) .nil)))) (.node 60
+  215 (.node 28 176 .nil (.node 28 183 .nil (.node 28 590 (.node 41 22 (.node 3 427 .nil .nil) (.node
+  41 403 .nil .nil)) (.node 44 799 (.node 3 1031 (.node 19 49 .nil (.node 7 50 (.node 15 1252 .nil
+  .nil) (.node 7 436 (.node 15 1252 .nil .nil) (.node 19 437 .nil (.node 7 500 .nil .nil))))) .nil)
+  (.node 44 804 (.node 28 446 (.node 3 22 .nil .nil) (.node 28 557 .nil (.node 45 1031 .nil (.node 45
+  1454 .nil (.node 29 1479 .nil .nil))))) (.node 3 1110 (.node 19 49 (.node 15 777 (.node 55 1286 .nil
+  .nil) .nil) (.node 7 50 (.node 35 1252 .nil .nil) (.node 7 436 (.node 15 1252 .nil .nil) (.node 19
+  437 (.node 55 777 .nil .nil) (.node 7 500 .nil (.node 19 603 (.node 50 162 .nil (.node 50 476 .nil
+  (.node 37 548 .nil .nil))) (.node 10 614 .nil .nil))))))) (.node 28 1111 (.node 3 22 (.node 7 436
+  .nil (.node 10 437 .nil .nil)) (.node 61 403 (.node 63 803 (.node 3 192 .nil (.node 3 194 .nil
+  .nil)) (.node 3 812 (.node 19 49 .nil (.node 7 50 .nil (.node 7 500 .nil .nil))) .nil)) .nil))
+  .nil))))))) (.cut 2))) (.cut 5))
+
+def O6 : Nat → Nat → Nat → Bool := (tab 5 A5 B5 (tab 2 A2 B2 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass6 : {_u : Unit // go O6 C6 A6 B6 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass6 : go O6 C6 A6 B6 = true := checked_pass6.2
+
+theorem runCert6 : Run A6 B6 :=
+  go_sound (tab_good (tab_good empty_good 2 runCert2) 5 runCert5) _ _ _ pass6
+
+def A7 : Nat := 0xfff3fffffffe7fffffffff80f8c047fffffffffc00f8c007fffe4cfcc000f080071ffffffbc67ff7fffdfffc7bff5cfbffa40f7c0a7f77fdb6ffffef83e3ffeffd19f0fff8d6b2380dfa3491f07fedf339fddff477ff563f34e1e5cc7e633fffa9ffffb41ecfff7def6d61fff1dcb1a83f63a38328f6f9f9c9fd7ff0e7ebfe7fb4634d94677b1ffeffc147f6fbfeac3ee1cc4500000080000000000000000007ffefe28ffdbe7f878fbca03fffff7fffffb01f13fbeffe1f2fff7bf4b03ff0a0eee0e8a0
+def B7 : Nat := 0x8020000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000400000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C7 : Cert :=
+  (.node 28 717 (.node 32 282 (.node 63 63 (.node 59 489 (.node 35 1108 .nil .nil) (.node 21 491
+  (.node 14 558 .nil (.node 25 827 .nil .nil)) (.node 46 597 .nil (.node 42 916 (.node 14 1069 .nil
+  .nil) (.node 50 917 (.node 34 575 (.node 2 413 .nil .nil) (.node 2 1077 (.node 19 499 .nil .nil)
+  (.node 34 1081 (.node 19 413 .nil (.node 2 514 .nil (.node 3 1145 .nil .nil))) .nil))) (.node 30
+  1122 (.node 10 880 (.node 2 1246 .nil .nil) .nil) (.node 54 1125 (.node 2 581 (.node 14 1245 (.node
+  11 866 .nil .nil) .nil) (.node 51 1523 .nil (.node 3 1528 (.node 7 436 .nil (.node 15 499 .nil
+  (.node 2 500 .nil (.node 15 813 .nil .nil)))) .nil))) (.node 59 1240 (.node 35 478 .nil (.node 51
+  907 .nil (.node 54 1108 .nil .nil))) (.node 14 1560 (.node 21 506 .nil (.node 3 816 (.node 10 929
+  .nil .nil) (.node 25 827 .nil (.node 47 941 (.node 10 565 .nil .nil) (.node 21 948 .nil .nil)))))
+  (.node 54 1561 (.node 2 581 (.node 15 977 .nil .nil) (.node 43 586 .nil (.node 35 905 .nil (.node 51
+  1101 .nil (.node 50 1102 .nil .nil))))) .nil)))))))))) (.node 63 434 (.node 59 192 (.node 54 1108
+  .nil (.node 21 1109 .nil .nil)) (.node 47 194 (.node 31 568 .nil (.node 14 888 (.node 2 506 .nil
+  .nil) (.node 14 1062 (.node 2 506 .nil (.node 25 827 .nil .nil)) (.node 21 1068 .nil .nil)))) (.node
+  59 596 (.node 54 1108 .nil .nil) (.node 46 597 .nil (.node 46 916 (.node 31 568 .nil (.node 10 1048
+  .nil .nil)) (.node 50 917 (.node 34 575 .nil (.node 19 1077 .nil (.node 46 1081 (.node 14 108 .nil
+  (.node 25 558 .nil (.node 15 1201 .nil .nil))) (.node 51 1212 .nil (.node 35 1517 (.node 43 39 .nil
+  (.node 14 958 .nil (.node 2 1147 .nil .nil))) (.node 34 1518 (.node 2 514 .nil (.node 3 1145 (.node
+  14 928 .nil .nil) .nil)) .nil)))))) (.node 30 1122 .nil (.node 51 1125 (.node 50 139 (.node 2 581
+  .nil (.node 2 582 .nil .nil)) (.node 3 575 (.node 14 1241 .nil .nil) (.node 54 894 .nil (.node 50
+  1214 (.node 2 582 (.node 11 1243 .nil .nil) (.node 18 900 .nil .nil)) (.node 54 1517 .nil (.node 54
+  1518 .nil (.node 50 1525 .nil (.node 50 1526 .nil (.node 14 1527 (.node 2 506 .nil (.node 3 816 .nil
+  (.node 25 827 .nil .nil))) (.node 14 1528 (.node 2 506 .nil (.node 3 816 (.node 19 523 .nil .nil)
+  (.node 25 827 .nil .nil))) (.node 14 1529 (.node 2 506 .nil (.node 3 816 .nil (.node 25 827 .nil
+  .nil))) .nil))))))))))) (.node 50 1126 (.node 3 575 (.node 34 1241 .nil .nil) (.node 2 894 (.node 19
+  499 .nil .nil) .nil)) (.node 59 1240 (.node 51 173 (.node 19 894 .nil (.node 18 1093 .nil .nil))
+  (.node 64 907 (.node 10 26 .nil .nil) (.node 54 1108 (.node 25 151 .nil .nil) (.node 50 1109 (.node
+  2 575 .nil .nil) .nil)))) .nil)))))))))) (.cut 1))) .nil) (.cut 6))
+
+def O7 : Nat → Nat → Nat → Bool := (tab 6 A6 B6 (tab 1 A1 B1 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass7 : {_u : Unit // go O7 C7 A7 B7 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass7 : go O7 C7 A7 B7 = true := checked_pass7.2
+
+theorem runCert7 : Run A7 B7 :=
+  go_sound (tab_good (tab_good empty_good 1 runCert1) 6 runCert6) _ _ _ pass7
+
+def A8 : Nat := 0xfffffc9903d0491ebfe1cfffffffff2a53ff2f3e4cfcc3d400000c1000080000000100b04fff820801ff9ea0027fffc60ccf2020005306fbdfee76b992017f3ffaddbdd006512236581895000027c60840afff54a6bfcfa4818d04801c901ffefe62d2d10c0bbbfbfbfd3fb08630940934021081000f7a04400000000000000000000000000800000000080000000000000001eff7ce603afff04a5208087207efe4600fd7ffe0180014801affffbb6763e44803afffffffa40021902d00800091d30800
+def B8 : Nat := 0x10000000000000000000000000000000000000000000000080000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C8 : Cert :=
+  (.node 8 366 (.node 44 717 .nil (.node 15 826 (.node 50 254 (.node 10 158 .nil (.node 55 777 .nil
+  (.node 19 1093 .nil (.node 19 1527 (.node 10 11 .nil .nil) .nil)))) (.node 44 257 .nil (.node 10 748
+  .nil (.node 10 1069 .nil .nil)))) (.node 60 1265 (.node 44 283 (.node 10 107 (.node 63 744 (.node 19
+  1126 .nil .nil) .nil) .nil) (.node 44 799 .nil (.node 44 804 .nil (.node 15 1111 (.node 74 254
+  (.node 10 1157 .nil .nil) (.node 10 622 .nil (.node 61 744 (.node 19 290 (.node 30 11 .nil .nil)
+  (.node 50 914 (.node 21 158 .nil .nil) .nil)) (.node 14 748 (.node 10 827 .nil .nil) (.node 10 880
+  .nil .nil))))) .nil)))) .nil))) (.node 60 768 (.node 40 277 (.node 15 988 (.node 25 1287 .nil .nil)
+  .nil) (.node 40 282 (.node 8 850 .nil (.node 15 988 (.node 10 109 (.node 21 1175 .nil .nil) (.node
+  14 113 (.node 21 315 .nil (.node 25 866 .nil .nil)) (.node 10 880 .nil (.node 25 1287 .nil (.node 14
+  1296 .nil .nil))))) .nil)) (.node 15 283 (.node 63 1005 (.node 19 390 .nil (.node 31 917 .nil .nil))
+  (.node 8 1287 (.node 25 988 .nil (.node 12 1165 .nil .nil)) .nil)) (.node 24 1110 .nil (.node 15
+  1121 (.node 8 109 (.node 10 820 .nil (.node 10 1251 .nil .nil)) (.node 8 113 (.node 10 820 .nil
+  (.node 28 1251 .nil .nil)) (.node 63 252 (.node 19 390 .nil (.node 51 1560 .nil .nil)) (.node 63 254
+  .nil (.node 10 880 (.node 8 1271 .nil .nil) (.node 12 1136 (.node 28 1267 .nil (.node 24 1275 .nil
+  .nil)) (.node 8 1287 .nil (.node 8 1296 .nil .nil)))))))) .nil))))) (.node 50 895 (.node 55 777
+  (.node 59 270 (.node 43 1124 .nil (.node 60 1130 (.node 41 176 (.node 8 326 .nil .nil) (.node 46 380
+  .nil (.node 67 1233 (.node 47 346 .nil (.node 15 353 .nil (.node 12 356 .nil .nil))) .nil))) (.node
+  63 1557 .nil (.node 15 1566 (.node 31 342 .nil (.node 31 1136 .nil .nil)) .nil)))) (.node 43 286
+  (.node 15 1064 .nil (.node 15 1505 .nil (.node 15 1515 .nil .nil))) (.node 43 287 (.node 10 1436
+  (.node 12 1036 .nil (.node 8 1136 (.node 12 1042 .nil .nil) .nil)) .nil) (.node 39 290 (.node 15 979
+  .nil (.node 15 1065 .nil (.node 10 1436 (.node 12 1036 .nil (.node 31 1136 .nil .nil)) .nil)))
+  (.node 39 378 (.node 10 979 (.node 8 1266 .nil .nil) .nil) (.node 59 1095 (.node 63 1557 .nil (.node
+  8 1566 (.node 10 1165 .nil .nil) .nil)) (.node 39 1125 (.node 8 1436 (.node 10 1165 .nil .nil) .nil)
+  .nil))))))) (.node 19 782 .nil (.node 54 1081 .nil (.node 19 1101 .nil (.node 19 1528 (.node 10 11
+  (.node 25 626 .nil (.node 43 744 (.node 55 1130 .nil .nil) (.node 12 1036 .nil (.node 8 1136 (.node
+  12 727 .nil (.node 12 1042 .nil .nil)) .nil)))) (.node 21 297 .nil .nil)) (.node 51 1543 .nil
+  .nil)))))) (.node 60 1084 (.node 61 176 (.node 15 289 (.node 10 622 .nil (.node 12 1136 (.node 28
+  610 .nil .nil) .nil)) (.node 8 290 (.node 28 610 .nil (.node 12 820 .nil (.node 10 826 .nil (.node
+  28 1251 .nil .nil)))) (.node 8 812 (.node 12 820 .nil (.node 10 826 .nil (.node 15 1251 .nil .nil)))
+  .nil))) (.node 62 183 (.node 44 809 (.node 59 238 .nil .nil) .nil) (.node 15 277 (.node 12 744
+  (.node 46 1251 .nil .nil) (.node 8 1287 .nil .nil)) (.node 63 282 (.node 31 193 (.node 8 1287 .nil
+  .nil) (.node 45 389 .nil (.node 19 390 (.node 55 777 .nil .nil) (.node 15 805 .nil (.node 35 808
+  .nil (.node 50 917 (.node 43 1518 .nil .nil) (.node 15 1240 (.node 10 342 .nil (.node 8 619 .nil
+  (.node 10 622 .nil .nil))) .nil))))))) (.node 15 283 (.node 8 619 .nil (.node 63 744 (.node 19 390
+  .nil .nil) (.node 8 1287 (.node 44 717 .nil .nil) .nil))) (.node 8 380 (.node 10 610 .nil (.node 12
+  820 .nil (.node 28 1251 .nil .nil))) (.node 62 383 (.node 15 809 (.node 8 1287 .nil .nil) .nil)
+  (.node 8 793 (.node 10 826 .nil .nil) (.node 8 911 .nil .nil))))))))) .nil))))
+
+def O8 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass8 : {_u : Unit // go O8 C8 A8 B8 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass8 : go O8 C8 A8 B8 = true := checked_pass8.2
+
+theorem runCert8 : Run A8 B8 :=
+  go_sound empty_good _ _ _ pass8
+
+def A9 : Nat := 0xfffffc9903d0491ebfe1cfffffffff2a53ff2f3e4cfcc3d400000c1000080000000100b04fff820801ff9ea0027fffc60ccf2020005306fbdfee76b992017f3ffaddbdd006512236581895000027c60840afff54a6bfcfa4818d04801c901ffefe62d2d10c0bbbfbfbfd3fb08630940934021081000f7a04400000000000000000000000000800000000080000000000000001eff7ce603afff04a5208087207efe4600fd7ffe0180014801affffbb6763e44803afffffffa40021902d00800091d30800
+def B9 : Nat := 0x10000000000000000000000000000000000000000000000080000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000
+
+def C9 : Cert :=
+  (.node 8 146 (.node 28 717 .nil (.node 60 826 (.node 28 799 (.node 10 302 .nil .nil) (.node 10 804
+  .nil .nil)) (.node 60 945 (.node 13 799 (.node 10 252 (.node 21 1175 .nil .nil) (.node 15 1257
+  (.node 19 254 .nil .nil) .nil)) (.node 45 804 (.node 21 243 .nil .nil) .nil)) (.node 28 1265 .nil
+  (.node 60 1275 (.node 13 283 (.node 15 684 .nil .nil) (.node 62 383 (.node 13 809 .nil .nil) (.node
+  13 799 (.node 10 252 (.node 19 1012 .nil .nil) (.node 15 353 .nil (.node 10 943 .nil (.node 21 1136
+  (.node 19 270 .nil (.node 19 371 .nil (.node 19 980 .nil .nil))) .nil)))) (.node 10 804 (.node 13
+  315 .nil (.node 26 1136 (.node 21 904 .nil (.node 19 1095 .nil .nil)) .nil)) .nil)))) .nil)))))
+  (.node 19 365 (.node 35 161 (.node 59 1527 (.node 31 810 (.node 10 252 (.node 8 823 .nil .nil) .nil)
+  (.node 47 919 (.node 10 252 (.node 8 946 .nil (.node 8 1178 .nil .nil)) (.node 13 744 (.node 25 988
+  .nil (.node 12 1140 .nil .nil)) (.node 15 751 .nil (.node 41 1069 (.node 8 1171 .nil .nil) .nil))))
+  (.node 31 1124 (.node 10 1142 .nil .nil) .nil))) .nil) (.node 23 162 .nil (.node 50 274 .nil (.node
+  23 777 (.node 55 171 .nil (.node 15 286 (.node 31 109 (.node 10 1507 .nil .nil) (.node 47 113 (.node
+  14 1067 .nil .nil) (.node 31 880 .nil (.node 38 1005 .nil (.node 38 1069 .nil (.node 31 1136 (.node
+  43 189 .nil (.node 43 1070 .nil (.node 38 1507 .nil (.node 38 1512 .nil .nil)))) (.node 8 1287
+  (.node 43 856 (.node 47 123 .nil .nil) (.node 13 945 .nil (.node 25 988 (.node 28 911 .nil (.node 44
+  1196 .nil .nil)) (.node 12 1042 .nil (.node 12 1165 (.node 38 97 .nil .nil) .nil))))) (.node 14 1296
+  (.node 25 96 .nil (.node 12 874 .nil (.node 25 926 (.node 28 911 .nil (.node 28 1199 .nil .nil))
+  .nil))) .nil)))))))) (.node 38 1030 .nil (.node 59 1227 (.node 60 919 (.node 40 277 (.node 25 988
+  .nil .nil) (.node 8 1110 (.node 12 227 .nil .nil) .nil)) (.node 62 1124 (.node 15 282 (.node 13 1287
+  .nil (.node 13 1296 .nil .nil)) .nil) (.node 15 1561 (.node 31 241 .nil .nil) (.node 15 1565 (.node
+  31 241 .nil (.node 60 252 (.node 8 911 .nil (.node 10 1110 .nil .nil)) .nil)) .nil)))) (.node 10
+  1421 (.node 15 882 .nil (.node 15 1036 .nil (.node 8 1136 (.node 43 856 (.node 25 1130 .nil .nil)
+  (.node 12 1042 .nil .nil)) .nil))) (.node 38 1450 .nil .nil)))))) (.node 35 905 .nil (.node 50 1102
+  .nil .nil)))))) (.cut 8)))
+
+def O9 : Nat → Nat → Nat → Bool := (tab 8 A8 B8 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass9 : {_u : Unit // go O9 C9 A9 B9 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass9 : go O9 C9 A9 B9 = true := checked_pass9.2
+
+theorem runCert9 : Run A9 B9 :=
+  go_sound (tab_good empty_good 8 runCert8) _ _ _ pass9
+
+def A10 : Nat := 0xfffffc9903d0491ebfe1cffffffffa0843ff073e4cfcc3d000000c00000800000003e0f07fff821801ff92a0027fff860ccf2000005306fbdfee163912017f7febddbd9006513216500095000027e60840aff544a7bf8fa4910d04801c90000000000000000000000000000000000000000000000000001000ffd0da05dffcc4520405005b4000000000080000000000000001aff54e603afff04a5a0808500fafe0200fdfffe0180014003affff924161c44003afffffffa40021b02d00800091530000
+def B10 : Nat := 0x10000000000000000000000000000000000000000000000000000000000000100000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C10 : Cert :=
+  (.node 52 291 (.node 50 142 (.node 35 908 .nil (.node 54 1081 (.node 15 917 (.node 22 510 .nil .nil)
+  .nil) (.node 15 1528 (.node 55 257 (.node 62 1106 .nil .nil) (.node 22 510 .nil (.node 55 949 (.node
+  43 290 (.node 8 567 .nil (.node 12 890 .nil .nil)) .nil) (.node 43 1069 .nil .nil)))) (.node 51 1543
+  .nil .nil)))) (.node 8 146 (.node 60 945 .nil (.node 60 1275 (.node 15 283 .nil .nil) .nil)) (.node
+  60 577 (.node 15 283 .nil .nil) (.node 35 895 (.node 54 1081 .nil (.node 55 1528 (.node 15 287 .nil
+  (.node 43 290 (.node 15 1064 .nil .nil) (.node 43 1125 .nil .nil))) (.node 51 1543 .nil .nil)))
+  (.node 15 1084 (.node 12 113 (.node 24 556 .nil .nil) (.node 59 254 (.node 60 919 .nil .nil) (.node
+  60 257 (.node 8 593 .nil .nil) (.node 8 510 .nil .nil)))) .nil))))) (.node 52 941 (.node 50 142
+  (.node 35 908 .nil (.node 55 1528 (.node 43 287 (.node 10 1205 .nil .nil) (.node 31 290 (.node 43
+  570 .nil .nil) (.node 63 378 (.node 60 288 .nil .nil) .nil))) (.node 51 1543 .nil .nil))) (.node 60
+  146 (.node 8 911 .nil .nil) (.node 10 365 (.node 8 59 (.node 13 556 .nil .nil) (.node 31 90 (.node
+  62 287 (.node 41 913 .nil .nil) (.node 46 289 (.node 8 1206 .nil .nil) (.node 40 570 (.node 8 871
+  .nil .nil) .nil))) (.node 31 228 (.node 46 172 .nil (.node 63 189 .nil (.node 35 887 .nil (.node 59
+  1240 .nil .nil)))) (.node 8 823 .nil (.node 50 1271 (.node 35 908 .nil .nil) .nil))))) (.node 8 366
+  (.node 10 1265 (.node 60 114 .nil .nil) .nil) (.node 60 577 .nil (.node 35 895 (.node 10 1528 (.node
+  21 59 .nil (.node 21 326 .nil .nil)) (.node 51 1543 .nil .nil)) .nil)))))) (.node 52 1004 (.node 22
+  142 .nil (.node 8 146 (.node 60 826 .nil (.node 28 1265 .nil (.node 13 1275 (.node 30 252 (.node 22
+  383 (.node 35 582 .nil .nil) .nil) (.node 15 353 .nil .nil)) .nil))) (.node 15 365 (.node 13 109
+  (.node 8 871 .nil (.node 41 1251 .nil (.node 8 1263 .nil .nil))) (.node 14 113 (.node 8 238 .nil
+  .nil) (.node 12 241 (.node 25 856 .nil .nil) (.node 63 252 (.node 70 195 (.node 8 593 .nil .nil)
+  (.node 43 599 .nil (.node 60 919 .nil (.node 35 1566 .nil .nil)))) (.node 50 254 (.node 55 1527 .nil
+  .nil) (.node 62 257 (.node 43 599 .nil .nil) (.node 8 510 (.node 13 856 .nil .nil) (.node 59 566
+  (.node 60 290 (.node 30 176 .nil (.node 64 1233 .nil .nil)) (.node 60 919 (.node 40 277 .nil .nil)
+  (.node 35 1232 .nil .nil))) .nil)))))))) (.node 8 366 (.node 15 826 (.node 59 254 .nil (.node 29 257
+  .nil .nil)) (.node 60 1265 (.node 14 283 (.node 41 566 .nil .nil) .nil) .nil)) (.node 60 577 (.node
+  14 283 .nil .nil) .nil))))) (.node 50 1252 (.node 35 908 (.node 54 77 .nil (.node 54 334 .nil .nil))
+  (.node 55 1081 (.node 15 287 (.node 13 109 (.node 52 871 .nil .nil) (.node 13 342 (.node 8 871 .nil
+  .nil) (.node 54 880 (.node 52 150 .nil (.node 8 579 .nil .nil)) .nil))) (.node 54 290 (.node 52 150
+  .nil (.node 52 579 .nil (.node 15 580 (.node 21 342 .nil .nil) (.node 15 898 (.node 13 510 .nil
+  .nil) .nil)))) (.node 52 374 (.node 8 146 (.node 28 826 .nil .nil) (.node 41 577 .nil .nil)) (.node
+  52 917 (.node 8 142 (.node 12 227 (.node 14 346 .nil (.node 13 348 .nil .nil)) (.node 15 331 (.node
+  12 241 .nil .nil) (.node 13 556 .nil (.node 41 1165 (.node 14 554 .nil .nil) .nil)))) (.node 8 146
+  .nil (.node 8 366 .nil (.node 8 577 (.node 21 331 .nil .nil) .nil)))) .nil)))) (.node 52 1092 .nil
+  .nil))) .nil))))
+
+def O10 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass10 : {_u : Unit // go O10 C10 A10 B10 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass10 : go O10 C10 A10 B10 = true := checked_pass10.2
+
+theorem runCert10 : Run A10 B10 :=
+  go_sound empty_good _ _ _ pass10
+
+def A11 : Nat := 0xffffd40800801ffffffffffffffff8580bff073e4cfcc3d000000c0000080000001fffffffff9a0801fe402002ffff947fcf2000005f400000000000000000000000000000000000000200000000000000fef504877f9f85912c04805e901cffff2e8251000db7ff7ffd7f805630b42100021080009f7a0c406ff05a05ddfee9520405005b6000000000080000000000000001aff546603a7f701a5a080c5007afee200717f7c8180014001affffc24060444003af77ffffa40841f03d008000f7730000
+def B11 : Nat := 0x200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C11 : Cert :=
+  (.node 52 777 (.node 55 142 (.node 43 287 (.node 11 544 .nil (.node 22 547 (.node 10 302 (.node 8
+  882 .nil .nil) (.node 10 820 .nil (.node 14 1137 (.node 46 340 .nil (.node 8 874 .nil .nil)) .nil)))
+  (.node 11 866 .nil (.node 62 876 .nil (.node 22 1205 .nil (.node 22 1489 .nil (.node 15 1491 (.node
+  12 504 (.node 10 856 .nil .nil) .nil) .nil))))))) (.node 60 290 (.node 8 380 (.node 40 820 .nil
+  (.node 28 856 .nil (.node 12 1165 .nil (.node 28 1251 .nil .nil)))) (.node 43 590 (.node 15 886 .nil
+  (.node 15 1188 .nil (.node 10 1504 .nil (.node 10 1505 .nil .nil)))) (.node 22 1233 (.node 12 820
+  (.node 41 346 .nil .nil) .nil) .nil))) (.node 63 378 (.node 60 288 .nil (.node 11 598 .nil .nil))
+  (.node 22 589 .nil .nil)))) (.node 8 146 (.node 60 826 .nil (.node 28 1265 .nil (.node 60 1275
+  (.node 13 283 .nil (.node 21 383 .nil .nil)) .nil))) (.node 55 365 (.node 63 174 (.node 60 288 .nil
+  (.node 11 598 .nil .nil)) (.node 60 287 (.node 61 176 .nil (.node 62 183 .nil (.node 38 590 .nil
+  (.node 8 593 (.node 15 826 .nil (.node 11 1265 (.node 14 860 .nil .nil) .nil)) (.node 8 911 .nil
+  (.node 61 1233 (.node 38 914 .nil (.node 38 1559 .nil .nil)) (.node 8 1554 (.node 10 507 .nil (.node
+  15 826 (.node 10 547 .nil .nil) .nil)) (.node 62 1555 (.node 27 184 .nil .nil) .nil)))))))) (.node
+  60 290 (.node 38 176 (.node 41 860 .nil (.node 8 863 .nil (.node 40 1191 .nil .nil))) (.node 38 590
+  .nil (.node 38 1233 (.node 27 72 .nil (.node 46 127 .nil (.node 43 129 (.node 24 544 .nil .nil)
+  (.node 41 860 (.node 8 1481 .nil .nil) .nil)))) .nil))) (.node 11 589 (.node 38 888 (.node 63 104
+  .nil .nil) (.node 15 1293 .nil (.node 63 1294 (.node 14 288 .nil (.node 38 915 .nil .nil)) .nil)))
+  (.node 11 1550 (.node 12 504 (.node 60 247 .nil (.node 10 856 (.node 60 1139 (.node 31 282 .nil
+  .nil) .nil) .nil)) (.node 8 825 (.node 24 556 .nil .nil) (.node 63 888 (.node 44 288 .nil .nil)
+  .nil))) .nil))))) (.node 8 366 (.node 60 826 (.node 61 176 (.node 15 289 (.node 10 547 .nil .nil)
+  (.node 15 290 (.node 10 547 .nil (.node 21 1286 .nil (.node 11 1291 .nil .nil))) .nil)) (.node 44
+  183 .nil (.node 11 590 (.node 10 1188 .nil (.node 21 1286 .nil .nil)) .nil))) (.node 60 1265 (.node
+  21 283 (.node 15 557 .nil .nil) (.node 37 590 .nil .nil)) .nil)) (.node 60 577 (.node 63 283 (.node
+  11 916 .nil .nil) .nil) (.node 55 895 (.node 63 174 (.node 60 288 .nil (.node 21 391 (.node 8 1168
+  .nil .nil) (.node 11 598 .nil .nil))) (.node 43 287 (.node 21 83 .nil (.node 8 544 .nil (.node 10
+  1489 (.node 8 502 .nil .nil) .nil))) (.node 60 290 (.node 8 176 (.node 12 507 .nil (.node 12 1165
+  .nil (.node 28 1251 .nil .nil))) (.node 40 380 (.node 8 530 .nil (.node 12 1165 .nil .nil)) (.node
+  12 1233 (.node 8 346 (.node 21 58 .nil .nil) (.node 11 1251 .nil (.node 15 1264 (.node 11 566 (.node
+  21 323 .nil .nil) .nil) (.node 11 1265 .nil (.node 11 1267 .nil (.node 8 1269 .nil .nil))))))
+  .nil))) (.node 63 378 (.node 66 195 (.node 8 238 .nil .nil) (.node 60 288 .nil (.node 11 598 .nil
+  .nil))) (.node 11 589 (.node 15 1293 .nil (.node 8 1294 (.node 12 1165 .nil .nil) .nil)) .nil)))))
+  .nil)))))) .nil)
+
+def O11 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass11 : {_u : Unit // go O11 C11 A11 B11 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass11 : go O11 C11 A11 B11 = true := checked_pass11.2
+
+theorem runCert11 : Run A11 B11 :=
+  go_sound empty_good _ _ _ pass11
+
+def A12 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d418000c1000080000001ffffffffffffc61fffea003fffffe7fcf2720007f77ffffeff6bb9203ffffffddfdfa7e51b2365d5a9510007fef9978ffff54a7ffdfad91ade4c87e933fffff6edaf10c0ffffffffd7ffed670b4293462308100fffbfc48fff5da87fffeff522545807f7800000000080000000000000001fff7fe683ffff3da5ae90e720fffefe20fffffeb980d3ca03fffffffffe3e44803ffffffffa5fe61f03d3f9080fff30800
+def B12 : Nat := 0x4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C12 : Cert :=
+  (.node 50 1250 (.node 51 370 (.node 35 275 .nil .nil) (.node 35 908 (.node 54 77 .nil (.node 54 334
+  .nil .nil)) (.node 52 1081 (.node 54 142 (.node 7 917 (.node 31 197 (.node 10 382 .nil (.node 10 553
+  (.node 8 326 .nil .nil) (.node 10 720 .nil (.node 10 1202 .nil .nil)))) (.node 15 291 (.node 26 510
+  .nil (.node 8 628 (.node 12 227 .nil (.node 24 556 .nil .nil)) .nil)) (.node 8 616 (.node 70 227
+  (.node 62 502 .nil .nil) (.node 24 556 .nil .nil)) (.node 27 629 .nil (.node 31 1132 (.node 62 279
+  .nil (.node 29 382 .nil (.node 8 720 .nil .nil))) .nil))))) .nil) (.node 8 146 (.node 28 717 .nil
+  (.node 28 826 (.node 54 385 .nil .nil) .nil)) (.node 8 366 (.node 44 717 .nil (.node 7 826 (.node 59
+  251 (.node 54 811 .nil .nil) (.node 10 616 .nil (.node 26 1132 (.node 60 157 (.node 21 799 .nil
+  .nil) (.node 54 184 .nil (.node 21 795 .nil .nil))) .nil))) .nil)) (.node 60 577 (.node 59 283
+  (.node 31 917 (.node 8 628 .nil .nil) .nil) (.node 38 804 (.node 59 374 .nil .nil) .nil)) (.node 8
+  768 (.node 21 507 .nil (.node 40 826 .nil (.node 21 1165 .nil .nil))) (.node 54 895 .nil .nil))))))
+  (.node 52 1092 .nil .nil)))) .nil)
+
+def O12 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass12 : {_u : Unit // go O12 C12 A12 B12 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass12 : go O12 C12 A12 B12 = true := checked_pass12.2
+
+theorem runCert12 : Run A12 B12 :=
+  go_sound empty_good _ _ _ pass12
+
+def A13 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d418000c1000080000001ffffffffffffc61fffea003fffffe7fcf2720007f77ffffeff6bb9203ffffffddfdfa7e51b2365d5a9510007fef9978ffff54a7ffdfad91ade4c87e933fffff6edaf10c0ffffffffd7ffed670b4293462308100fffbfc48fff5da87fffeff522545807f7800000000080000000000000001fff7fe683ffff3da5ae90e720fffefe20fffffeb980d3ca03fffffffffe3e44803ffffffffa5fe61f03d3f9080fff30800
+def B13 : Nat := 0x4200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C13 : Cert :=
+  (.node 50 1245 (.node 19 370 (.node 51 162 .nil (.node 52 274 (.node 60 146 (.node 8 799 (.node 21
+  826 .nil (.node 13 945 .nil .nil)) (.node 8 911 .nil .nil)) (.node 60 577 .nil (.node 60 768 (.node
+  40 593 .nil (.node 21 1110 .nil (.node 8 1121 (.node 15 826 .nil .nil) .nil))) .nil))) .nil)) (.node
+  52 777 (.node 55 142 (.node 39 287 (.node 62 351 (.node 41 1121 (.node 11 1171 .nil .nil) .nil)
+  (.node 15 545 (.node 46 342 (.node 8 1118 .nil .nil) (.node 67 880 (.node 60 386 .nil .nil) .nil))
+  (.node 27 869 .nil (.node 11 1021 (.node 10 504 .nil .nil) .nil)))) (.node 60 290 (.node 8 380
+  (.node 28 856 .nil (.node 28 926 .nil (.node 28 988 .nil (.node 12 1165 .nil .nil)))) (.node 39 590
+  (.node 11 337 .nil (.node 11 1021 .nil (.node 13 1065 .nil .nil))) (.node 8 1110 (.node 24 826
+  (.node 10 562 .nil .nil) (.node 13 856 (.node 45 353 .nil (.node 10 560 .nil (.node 11 1136 .nil
+  .nil))) .nil)) (.node 8 1233 (.node 12 331 (.node 29 942 .nil .nil) (.node 12 507 .nil (.node 24 826
+  .nil (.node 30 926 (.node 39 510 .nil (.node 15 885 (.node 10 547 .nil .nil) .nil)) .nil))))
+  .nil)))) (.node 59 372 (.node 47 919 (.node 11 568 .nil .nil) (.node 11 1124 (.node 12 504 (.node 10
+  856 (.node 28 1178 (.node 0 282 .nil .nil) .nil) .nil) .nil) .nil)) (.node 39 378 .nil (.node 39 589
+  .nil (.node 60 599 (.node 61 277 .nil (.node 61 380 .nil (.node 29 383 (.node 10 825 .nil (.node 10
+  939 .nil (.node 8 1171 .nil (.node 8 1192 .nil .nil)))) (.node 67 911 (.node 43 332 .nil (.node 15
+  353 .nil .nil)) (.node 61 1110 (.node 13 382 .nil .nil) (.node 61 1233 .nil .nil)))))) (.node 59 902
+  .nil (.node 39 1106 .nil (.node 39 1125 (.node 11 337 .nil (.node 15 545 (.node 31 241 .nil (.node
+  31 342 .nil .nil)) (.node 8 869 (.node 11 556 .nil .nil) .nil))) .nil))))))))) (.node 8 146 (.node
+  60 826 .nil (.node 60 945 .nil .nil)) (.node 8 366 (.node 60 826 (.node 61 176 (.node 15 289 (.node
+  10 547 .nil (.node 10 935 .nil .nil)) (.node 15 290 (.node 10 547 .nil (.node 10 935 .nil (.node 25
+  1062 .nil .nil))) (.node 10 1130 .nil .nil))) (.node 44 183 .nil (.node 29 590 (.node 10 1170 (.node
+  37 1062 .nil .nil) .nil) (.node 21 1111 (.node 10 501 .nil .nil) .nil)))) .nil) (.node 60 577 (.node
+  8 283 (.node 12 58 .nil (.node 12 331 .nil (.node 15 926 (.node 47 337 .nil .nil) .nil))) .nil)
+  (.node 8 895 (.node 21 58 .nil (.node 21 507 .nil (.node 40 556 (.node 21 326 .nil .nil) (.node 40
+  926 (.node 21 326 .nil (.node 60 564 .nil (.node 41 1233 (.node 11 60 .nil (.node 21 323 .nil .nil))
+  .nil))) (.node 60 945 .nil (.node 11 988 (.node 10 88 (.node 15 568 .nil .nil) (.node 21 323 .nil
+  (.node 10 501 .nil (.node 55 545 (.node 15 287 (.node 26 109 .nil (.node 21 342 .nil .nil)) (.node
+  41 290 (.node 28 1170 .nil (.node 14 1206 .nil .nil)) .nil)) (.node 10 1188 (.node 15 568 .nil .nil)
+  .nil))))) (.node 60 1042 (.node 12 277 .nil (.node 12 282 (.node 14 346 (.node 10 566 .nil .nil)
+  .nil) (.node 12 283 (.node 21 502 .nil .nil) .nil))) (.node 21 1165 .nil .nil)))))))) (.node 8 1084
+  (.node 21 507 .nil (.node 37 556 (.node 55 255 .nil .nil) (.node 10 826 (.node 11 83 .nil (.node 37
+  545 .nil .nil)) .nil))) .nil)))))) (.node 19 908 (.node 54 987 .nil .nil) (.node 19 1081 .nil (.node
+  52 1092 .nil .nil))))) (.cut 12))
+
+def O13 : Nat → Nat → Nat → Bool := (tab 12 A12 B12 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass13 : {_u : Unit // go O13 C13 A13 B13 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass13 : go O13 C13 A13 B13 = true := checked_pass13.2
+
+theorem runCert13 : Run A13 B13 :=
+  go_sound (tab_good empty_good 12 runCert12) _ _ _ pass13
+
+def A14 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d418000c1000080000001ffffffffffffc61fffea003fffffe7fcf2720007f77ffffeff6bb9203ffffffddfdfa7e51b2365d5a9510007fef9978ffff54a7ffdfad91ade4c87e933fffff6edaf10c0ffffffffd7ffed670b4293462308100fffbfc48fff5da87fffeff522545807f7800000000080000000000000001fff7fe683ffff3da5ae90e720fffefe20fffffeb980d3ca03fffffffffe3e44803ffffffffa5fe61f03d3f9080fff30800
+def B14 : Nat := 0x4200000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C14 : Cert :=
+  (.node 51 846 (.node 50 275 (.node 23 158 (.node 52 1253 (.node 8 366 (.node 14 717 .nil .nil)
+  (.node 60 577 .nil (.node 15 768 (.node 21 510 .nil .nil) .nil))) .nil) (.node 52 370 (.node 60 146
+  (.node 62 799 .nil .nil) (.node 60 577 .nil (.node 63 768 .nil .nil))) (.node 23 582 (.node 52 1253
+  (.node 8 146 (.node 14 717 .nil (.node 13 945 .nil .nil)) (.node 8 366 (.node 14 717 .nil .nil)
+  (.node 63 768 (.node 15 389 .nil .nil) (.node 37 1084 .nil .nil)))) .nil) (.node 52 1092 .nil
+  .nil)))) (.node 50 785 .nil (.node 52 1093 (.node 8 146 (.node 28 717 .nil (.node 28 1265 .nil
+  (.node 21 1275 (.node 55 712 (.node 23 287 .nil (.node 60 290 .nil .nil)) .nil) .nil))) (.node 8 366
+  (.node 44 717 .nil (.node 21 1265 (.node 60 557 (.node 63 283 .nil (.node 14 804 .nil .nil)) (.node
+  60 712 (.node 14 283 .nil .nil) .nil)) .nil)) (.node 60 577 (.node 55 283 (.node 63 174 .nil (.node
+  63 378 .nil .nil)) (.node 37 804 (.node 8 324 .nil .nil) .nil)) (.node 40 768 (.node 21 1165 .nil
+  (.node 8 1451 .nil (.node 8 1452 .nil .nil))) .nil)))) (.node 50 1107 (.node 52 582 (.node 8 146
+  (.node 28 717 .nil (.node 28 1265 .nil (.node 37 1275 (.node 60 258 .nil (.node 62 799 .nil (.node
+  60 802 .nil .nil))) .nil))) (.node 8 366 (.node 37 717 .nil (.node 60 1265 (.node 37 283 .nil (.node
+  44 799 .nil .nil)) .nil)) (.node 40 768 (.node 44 1165 .nil (.node 8 1451 .nil (.node 8 1452 .nil
+  .nil))) .nil))) .nil) .nil)))) (.node 19 977 (.node 50 274 (.node 52 158 (.node 60 366 (.node 44 799
+  .nil (.node 8 911 .nil .nil)) (.node 60 577 .nil (.node 60 768 (.node 40 593 .nil .nil) .nil)))
+  (.node 22 370 (.node 8 17 (.node 36 556 .nil (.node 10 826 .nil .nil)) (.node 12 505 (.node 8 728
+  .nil (.node 36 856 .nil .nil)) (.node 52 873 (.node 8 146 .nil .nil) .nil))) (.node 52 582 (.node 8
+  146 (.node 28 717 .nil (.node 28 826 (.node 60 385 .nil .nil) (.node 28 1265 .nil (.node 37 1275
+  (.node 45 357 .nil (.node 67 799 (.node 10 353 .nil .nil) (.node 60 802 .nil .nil))) .nil)))) (.node
+  8 366 (.node 44 717 .nil (.node 60 826 (.node 37 176 (.node 10 677 .nil .nil) (.node 44 183 .nil
+  (.node 44 799 .nil (.node 29 804 .nil .nil)))) (.node 60 1265 (.node 44 799 .nil (.node 14 804 .nil
+  .nil)) .nil))) (.node 60 768 .nil .nil))) .nil))) (.cut 11)) (.cut 13)))
+
+def O14 : Nat → Nat → Nat → Bool := (tab 13 A13 B13 (tab 11 A11 B11 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass14 : {_u : Unit // go O14 C14 A14 B14 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass14 : go O14 C14 A14 B14 = true := checked_pass14.2
+
+theorem runCert14 : Run A14 B14 :=
+  go_sound (tab_good (tab_good empty_good 11 runCert11) 13 runCert13) _ _ _ pass14
+
+def A15 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d418000c1000080000001ffffffffffffc61fffea003fffffe7fcf2720007f77ffffeff6bb9203ffffffddfdfa7e51b2365d5a9510007fef9978ffff54a7ffdfad91ade4c87e933fffff6edaf10c0ffffffffd7ffed670b4293462308100fffbfc48fff5da87fffeff522545807f7800000000080000000000000001fff7fe683ffff3da5ae90e720fffefe20fffffeb980d3ca03fffffffffe3e44803ffffffffa5fe61f03d3f9080fff30800
+def B15 : Nat := 0x4200000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000040000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C15 : Cert :=
+  (.node 7 612 (.node 52 197 (.node 35 142 (.node 50 893 .nil (.node 54 1081 (.node 31 917 (.node 60
+  382 .nil (.node 10 1202 .nil .nil)) .nil) (.node 55 1528 (.node 63 378 (.node 10 598 .nil (.node 60
+  1129 .nil .nil)) (.node 10 1106 (.node 8 823 .nil (.node 8 1137 (.node 24 556 .nil .nil) .nil))
+  (.node 31 1125 .nil .nil))) (.node 51 1543 .nil .nil)))) (.node 8 146 (.node 60 945 .nil (.node 60
+  1275 (.node 31 383 (.node 21 887 .nil .nil) .nil) .nil)) (.node 8 365 (.node 10 58 .nil (.node 10
+  507 .nil (.node 60 556 .nil (.node 60 856 (.node 28 176 .nil (.node 28 183 .nil (.node 25 590 .nil
+  (.node 10 1110 (.node 31 72 (.node 45 1240 .nil .nil) .nil) .nil)))) (.node 10 945 (.node 40 59
+  (.node 31 913 .nil .nil) (.node 24 90 .nil .nil)) (.node 60 1042 .nil (.node 12 1165 .nil (.node 50
+  1267 (.node 35 908 .nil (.node 10 1081 (.node 28 72 (.node 31 1233 .nil .nil) .nil) .nil)) (.node 24
+  1275 (.node 10 562 .nil (.node 10 863 .nil .nil)) .nil))))))))) (.node 8 366 .nil (.node 60 577 .nil
+  (.node 35 895 (.node 54 1081 .nil (.node 55 1528 (.node 63 378 (.node 10 195 .nil (.node 10 598 .nil
+  (.node 60 1129 .nil .nil))) (.node 43 1125 .nil .nil)) (.node 51 1543 .nil .nil))) (.node 10 1084
+  (.node 21 47 (.node 8 839 .nil .nil) (.node 31 108 (.node 63 378 .nil (.node 21 887 .nil .nil))
+  (.node 8 823 .nil (.node 8 1137 (.node 24 556 .nil .nil) .nil)))) .nil))))))) (.node 52 251 (.node
+  35 142 (.node 50 893 .nil (.node 54 1081 .nil (.node 55 1528 (.node 63 1106 (.node 60 391 (.node 40
+  593 .nil .nil) (.node 10 598 .nil .nil)) .nil) (.node 51 1543 .nil .nil)))) (.node 60 146 (.node 8
+  383 (.node 28 1265 .nil (.node 13 1275 .nil .nil)) (.node 8 911 .nil .nil)) (.node 50 365 (.node 35
+  908 .nil (.node 55 1081 (.node 63 1551 (.node 14 195 (.node 8 502 .nil .nil) (.node 10 598 .nil
+  .nil)) .nil) (.node 54 1518 .nil (.node 51 1524 (.node 63 1107 (.node 14 195 (.node 8 502 .nil .nil)
+  (.node 10 598 .nil .nil)) .nil) (.node 55 1527 (.node 43 599 (.node 60 90 (.node 29 1233 .nil .nil)
+  (.node 8 866 (.node 13 945 .nil (.node 25 988 (.node 41 1196 .nil .nil) (.node 12 1042 .nil (.node
+  41 1165 .nil .nil)))) (.node 46 1044 .nil (.node 10 1055 (.node 8 59 .nil (.node 8 823 .nil .nil))
+  (.node 10 1205 (.node 8 1036 .nil .nil) .nil))))) (.node 39 1106 .nil .nil)) (.node 55 1528 (.node
+  38 1106 .nil .nil) (.node 35 1529 .nil (.node 35 1536 .nil (.node 51 1543 .nil .nil))))))))) (.node
+  8 366 (.node 60 826 (.node 61 176 (.node 10 1130 (.node 21 1175 .nil .nil) .nil) (.node 44 183 .nil
+  (.node 10 590 .nil (.node 61 1111 .nil .nil)))) (.node 60 1265 (.node 41 590 .nil (.node 61 1111
+  (.node 10 914 .nil .nil) .nil)) .nil)) (.node 60 577 .nil (.node 35 895 (.node 54 1081 .nil (.node
+  55 1528 .nil (.node 51 1543 .nil .nil))) (.node 60 1084 (.node 61 176 .nil (.node 44 183 .nil (.node
+  61 380 .nil (.node 44 383 (.node 8 1192 .nil .nil) (.node 8 593 (.node 10 826 .nil (.node 50 1265
+  (.node 35 908 .nil .nil) .nil)) (.node 8 911 .nil .nil)))))) .nil))))))) (.cut 10))) (.cut 14))
+
+def O15 : Nat → Nat → Nat → Bool := (tab 14 A14 B14 (tab 10 A10 B10 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass15 : {_u : Unit // go O15 C15 A15 B15 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass15 : go O15 C15 A15 B15 = true := checked_pass15.2
+
+theorem runCert15 : Run A15 B15 :=
+  go_sound (tab_good (tab_good empty_good 10 runCert10) 14 runCert14) _ _ _ pass15
+
+def A16 : Nat := 0xff33fffffff87ffff8fe3c1f180c1ffffc00f8f000000017fffc00f8c0000000061fffffffffffffffe3fd8853971d797f80273c0a7f75f6bf79fae383a3fff9bfc0318ff817b00051fa0400c07feffb79f79bd467f5c29f1404e40c7ef3200000000000002000000000000000000000000000000000000000fb6f72a37bd25b86054c147f7b1ffadec942f6aa70e1b8a1ce45ffd7be4a17b5538302d90e726fffefe28b7fb2c383053ca43ffffdfdbefc940a017b07f41f25fe01f0013ff080fff3e8a0
+def B16 : Nat := 0x2000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C16 : Cert :=
+  (.node 60 577 (.node 8 283 (.node 12 430 .nil (.node 12 820 .nil (.node 28 926 (.node 10 22 (.node 2
+  813 (.node 15 328 (.node 43 420 .nil .nil) .nil) (.node 15 886 .nil (.node 31 1132 (.node 42 378
+  .nil (.node 59 473 .nil (.node 42 887 .nil .nil))) (.node 2 1246 (.node 15 846 .nil .nil) (.node 7
+  1258 .nil .nil))))) (.node 21 302 .nil (.node 2 403 (.node 18 846 (.node 50 155 .nil .nil) (.node 15
+  1243 (.node 19 337 .nil .nil) (.node 3 1244 .nil .nil))) .nil))) (.node 28 1251 .nil (.node 28 1264
+  .nil (.node 24 1265 .nil (.node 28 1267 .nil (.node 12 1268 .nil (.node 12 1274 .nil (.node 24 1275
+  .nil .nil)))))))))) .nil) .nil)
+
+def O16 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass16 : {_u : Unit // go O16 C16 A16 B16 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass16 : go O16 C16 A16 B16 = true := checked_pass16.2
+
+theorem runCert16 : Run A16 B16 :=
+  go_sound empty_good _ _ _ pass16
+
+def A17 : Nat := 0xff33fffffff87ffff8fe3c1f180c1ffffc00f8f000000017fffc00f8c0000000061fffffffffffffffe3fd8853971d797f80273c0a7f75f6bf79fae383a3fff9bfc0318ff817b00051fa0400c07feffb79f79bd467f5c29f1404e40c7ef3200000000000002000000000000000000000000000000000000000fb6f72a37bd25b86054c147f7b1ffadec942f6aa70e1b8a1ce45ffd7be4a17b5538302d90e726fffefe28b7fb2c383053ca43ffffdfdbefc940a017b07f41f25fe01f0013ff080fff3e8a0
+def B17 : Nat := 0x2000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C17 : Cert :=
+  (.node 60 467 (.node 12 183 (.node 24 826 (.node 21 202 .nil (.node 2 294 (.node 15 499 (.node 10
+  254 .nil .nil) (.node 19 977 (.node 54 274 .nil .nil) .nil)) (.node 62 1008 (.node 50 599 .nil .nil)
+  .nil))) (.node 62 926 (.node 51 599 (.node 3 265 (.node 15 1241 .nil .nil) (.node 2 894 .nil (.node
+  50 1525 .nil (.node 2 1527 (.node 3 822 .nil (.node 10 1145 (.node 3 886 .nil .nil) .nil)) .nil))))
+  (.node 15 918 (.node 3 218 (.node 19 523 .nil .nil) (.node 7 1276 (.node 25 516 .nil (.node 21 1160
+  .nil .nil)) .nil)) (.node 15 1563 (.node 59 218 .nil (.node 7 318 (.node 2 516 .nil .nil) (.node 10
+  829 .nil (.node 3 1132 (.node 50 523 .nil (.node 23 846 .nil .nil)) .nil)))) (.node 47 1564 (.node
+  30 251 (.node 21 1137 .nil (.node 21 1138 .nil (.node 67 1139 (.node 2 371 .nil .nil) .nil))) (.node
+  15 352 .nil (.node 15 565 .nil (.node 2 1207 (.node 21 497 .nil (.node 10 523 .nil (.node 7 846 .nil
+  .nil))) .nil)))) .nil)))) (.node 8 942 .nil (.node 62 1251 (.node 51 599 (.node 74 265 (.node 2 1155
+  .nil .nil) (.node 2 894 .nil (.node 2 1079 .nil (.node 50 1080 .nil (.node 2 1093 .nil .nil)))))
+  (.node 15 918 (.node 3 218 (.node 10 523 .nil (.node 10 929 .nil .nil)) (.node 21 923 .nil (.node 10
+  941 (.node 2 225 .nil (.node 2 316 .nil (.node 2 496 .nil .nil))) (.node 30 1005 .nil .nil))))
+  (.node 47 1128 (.node 3 251 (.node 10 523 .nil (.node 51 846 .nil (.node 2 1147 .nil .nil))) .nil)
+  .nil))) .nil)))) (.node 45 283 (.node 8 873 (.node 2 926 (.node 10 499 .nil (.node 50 523 (.node 10
+  1528 (.node 19 1132 .nil .nil) (.node 51 1543 .nil .nil)) (.node 10 1243 (.node 15 545 .nil .nil)
+  (.node 3 1244 .nil .nil)))) .nil) (.node 12 1036 .nil (.node 8 1467 (.node 2 926 (.node 10 499 .nil
+  (.node 21 523 .nil (.node 34 846 .nil (.node 21 1145 .nil .nil)))) .nil) .nil))) (.node 62 383
+  (.node 8 599 (.node 12 820 .nil (.node 29 926 (.node 21 21 .nil (.node 2 207 .nil (.node 10 825 .nil
+  .nil))) (.node 29 1251 .nil (.node 51 1264 (.node 31 265 (.node 3 1062 .nil .nil) (.node 2 894 .nil
+  (.node 2 1079 .nil (.node 50 1080 .nil (.node 2 1093 .nil .nil))))) (.node 24 1265 .nil (.node 13
+  1267 (.node 31 197 (.node 2 1189 .nil .nil) (.node 51 252 (.node 2 894 .nil (.node 2 1079 .nil
+  (.node 50 1080 .nil (.node 2 1093 .nil .nil)))) (.node 47 947 .nil .nil))) (.node 12 1268 .nil
+  .nil))))))) (.node 15 918 (.node 8 197 (.node 10 1267 (.node 2 46 .nil (.node 2 496 .nil (.node 21
+  1012 .nil .nil))) .nil) (.node 3 218 (.node 50 523 .nil (.node 19 929 .nil .nil)) (.node 8 504 .nil
+  (.node 21 923 (.node 2 1413 .nil .nil) (.node 11 1005 (.node 66 48 .nil (.node 2 216 .nil (.node 3
+  528 .nil .nil))) .nil))))) (.node 47 1128 (.node 3 251 (.node 51 523 (.node 12 1528 .nil .nil)
+  (.node 51 846 (.node 8 1534 .nil (.node 8 1545 .nil .nil)) (.node 2 1147 .nil (.node 8 1247 .nil
+  (.node 8 1250 .nil .nil))))) (.node 12 252 (.node 2 1267 (.node 21 45 .nil (.node 10 523 .nil (.node
+  11 846 .nil (.node 21 1145 .nil .nil)))) .nil) .nil)) (.node 8 1563 (.node 12 820 .nil (.node 15 926
+  (.node 59 218 .nil (.node 10 829 .nil (.node 31 1132 .nil .nil))) .nil)) (.node 8 1564 (.node 12 820
+  .nil (.node 29 926 (.node 21 21 .nil (.node 26 207 .nil (.node 10 825 .nil .nil))) .nil)) .nil)))))
+  (.node 8 911 (.node 2 926 (.node 21 45 .nil (.node 50 224 (.node 3 575 .nil (.node 62 1528 (.node 21
+  598 .nil .nil) (.node 51 1543 .nil .nil))) (.node 21 328 .nil (.node 15 499 (.node 63 254 (.node 51
+  1565 .nil .nil) (.node 46 1296 .nil .nil)) (.node 50 523 (.node 55 1528 (.node 7 174 .nil (.node 62
+  287 (.node 21 384 .nil .nil) (.node 63 378 .nil .nil))) (.node 51 1543 .nil .nil)) (.node 21 1145
+  .nil (.node 21 1241 .nil (.node 15 1243 (.node 19 254 .nil (.node 11 337 (.node 21 559 .nil .nil)
+  (.node 31 547 (.node 62 287 .nil .nil) (.node 11 1207 (.node 34 559 .nil .nil) .nil)))) (.node 3
+  1244 .nil (.node 21 1245 .nil (.node 21 1247 .nil (.node 21 1248 .nil (.node 21 1250 .nil
+  .nil))))))))))))) .nil) .nil)))) (.cut 16))
+
+def O17 : Nat → Nat → Nat → Bool := (tab 16 A16 B16 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass17 : {_u : Unit // go O17 C17 A17 B17 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass17 : go O17 C17 A17 B17 = true := checked_pass17.2
+
+theorem runCert17 : Run A17 B17 :=
+  go_sound (tab_good empty_good 16 runCert16) _ _ _ pass17
+
+def A18 : Nat := 0xfffe009001001fffffffffffffffff1e307f180e4c04c3d00030000000080000001fffffffffffffffffe00003e7ff3c7f8f2700087f773ffbcdf0c01283bbff8fddfdf97a40b03a501a0110407feffb79000000080000000000000000001eb7ff2c5e01040fffdf1ff57ff9f680b4290060008100fffbfdc9ebf50287f5f6fbd22441807f7b1fdef60903efba7265b681ce45fff7b06837fd53985ac10e726fffefc20f7b96eb98053ca43ffeffffbe8004080177d7fcdfa5fe40f03d3f0080fff3e8a0
+def B18 : Nat := 0x80010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200002000000000000000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C18 : Cert :=
+  (.node 54 782 .nil (.node 54 1081 .nil (.node 51 1101 .nil (.node 2 1528 (.node 3 429 (.node 19 231
+  .nil (.node 19 335 .nil .nil)) (.node 3 497 (.node 19 231 .nil (.node 19 335 .nil (.node 21 436
+  (.node 52 716 .nil .nil) .nil))) (.node 19 499 (.node 23 7 .nil (.node 18 11 .nil (.node 23 293 .nil
+  (.node 18 297 .nil (.node 18 394 .nil (.node 23 398 .nil .nil)))))) (.node 52 600 (.node 8 146
+  (.node 60 945 .nil .nil) (.node 19 365 (.node 55 205 (.node 8 1106 (.node 24 556 .nil .nil) (.node
+  42 1125 .nil .nil)) (.node 55 272 .nil (.node 8 1007 (.node 24 556 .nil (.node 10 1165 (.node 12 568
+  .nil .nil) .nil)) .nil))) (.node 8 366 .nil (.node 60 467 (.node 62 183 (.node 12 1128 .nil .nil)
+  (.node 8 283 (.node 12 58 .nil (.node 12 331 .nil (.node 15 926 (.node 19 86 .nil .nil) .nil)))
+  (.node 62 383 (.node 12 1128 .nil .nil) .nil))) (.node 60 577 (.node 12 283 (.node 15 926 (.node 19
+  86 .nil .nil) (.node 8 937 .nil (.node 8 938 .nil .nil))) .nil) (.node 8 1084 (.node 10 507 .nil
+  (.node 37 556 (.node 24 418 .nil .nil) .nil)) .nil)))))) (.node 18 612 (.node 7 202 (.node 8 291
+  (.node 21 556 .nil (.node 15 945 .nil .nil)) (.node 10 941 .nil .nil)) (.node 8 294 (.node 52 556
+  (.node 37 1084 .nil .nil) (.node 52 945 (.node 60 577 .nil .nil) .nil)) (.node 21 995 .nil (.node 55
+  1024 (.node 7 287 (.node 15 291 .nil .nil) (.node 7 290 (.node 47 291 (.node 15 570 .nil .nil) .nil)
+  .nil)) .nil)))) (.node 19 929 (.node 11 82 (.node 10 504 .nil (.node 10 631 (.node 52 502 .nil .nil)
+  (.node 15 730 .nil .nil))) (.node 55 272 .nil (.node 55 707 (.node 7 287 (.node 15 291 .nil .nil)
+  (.node 7 290 (.node 47 291 (.node 15 570 .nil .nil) .nil) .nil)) .nil))) (.node 3 933 .nil
+  .nil))))))) (.node 51 1543 .nil .nil)))))
+
+def O18 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass18 : {_u : Unit // go O18 C18 A18 B18 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass18 : go O18 C18 A18 B18 = true := checked_pass18.2
+
+theorem runCert18 : Run A18 B18 :=
+  go_sound empty_good _ _ _ pass18
+
+def A19 : Nat := 0xfffe009001001fffffffffffffffff1e307f180e4c04c3d00030000000080000001fffffffffffffffffe00003e7ff3c7f8f2700087f773ffbcdf0c01283bbff8fddfdf97a40b03a501a0110407feffb79000000080000000000000000001eb7ff2c5e01040fffdf1ff57ff9f680b4290060008100fffbfdc9ebf50287f5f6fbd22441807f7b1fdef60903efba7265b681ce45fff7b06837fd53985ac10e726fffefc20f7b96eb98053ca43ffeffffbe8004080177d7fcdfa5fe40f03d3f0080fff3e8a0
+def B19 : Nat := 0x80010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200002000000000000000000000000000000000000000000000000000000000000000000000000004200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C19 : Cert :=
+  (.node 52 777 (.node 8 146 (.node 60 945 .nil (.node 28 1265 .nil (.node 60 1275 (.node 13 283
+  (.node 3 291 (.node 21 929 .nil .nil) (.node 55 947 .nil .nil)) (.node 62 383 (.node 2 599 (.node 21
+  429 .nil (.node 21 929 .nil .nil)) (.node 3 1128 .nil .nil)) .nil)) .nil))) (.node 18 365 (.node 8
+  1243 (.node 40 58 (.node 12 564 .nil (.node 12 1046 .nil (.node 28 1121 (.node 45 447 .nil (.node 11
+  502 (.node 29 438 (.node 42 285 .nil .nil) .nil) .nil)) (.node 12 1233 (.node 29 244 .nil .nil)
+  .nil)))) (.node 60 227 (.node 28 176 (.node 61 502 (.node 11 1130 .nil .nil) .nil) (.node 44 183
+  .nil (.node 12 481 (.node 29 502 .nil .nil) (.node 44 484 .nil (.node 12 1110 .nil .nil))))) (.node
+  40 430 (.node 12 564 .nil (.node 60 1034 (.node 11 183 (.node 30 545 .nil .nil) (.node 45 283 .nil
+  .nil)) (.node 12 1046 .nil (.node 41 1121 (.node 10 554 .nil (.node 11 570 .nil .nil)) (.node 41
+  1233 .nil .nil))))) (.node 10 507 (.node 39 1019 .nil (.node 12 1036 .nil (.node 40 1062 (.node 12
+  1233 .nil .nil) .nil))) (.node 60 556 (.node 40 283 (.node 29 423 .nil .nil) .nil) (.node 40 926
+  (.node 11 228 (.node 15 88 .nil (.node 55 438 .nil .nil)) (.node 28 564 .nil (.node 10 1199 (.node
+  26 545 .nil .nil) (.node 61 1233 (.node 63 191 .nil (.node 30 289 .nil (.node 47 290 (.node 10 567
+  .nil .nil) (.node 15 488 (.node 10 547 .nil .nil) .nil)))) .nil)))) (.node 13 945 (.node 60 252
+  (.node 55 590 .nil .nil) .nil) (.node 55 988 (.node 59 164 .nil (.node 39 174 .nil (.node 15 287
+  (.node 28 109 .nil (.node 10 438 (.node 25 540 (.node 44 1196 .nil .nil) (.node 14 1178 .nil .nil))
+  (.node 28 450 .nil (.node 10 547 .nil .nil)))) (.node 60 290 (.node 28 176 .nil (.node 28 481 .nil
+  (.node 28 590 .nil .nil))) (.node 59 473 .nil (.node 39 479 .nil (.node 10 589 .nil (.node 43 599
+  (.node 11 83 .nil (.node 11 90 .nil (.node 10 235 .nil (.node 10 1188 .nil (.node 10 1205 .nil
+  .nil))))) .nil)))))))) (.node 60 1042 (.node 12 277 .nil (.node 12 282 .nil (.node 44 283 .nil
+  .nil))) (.node 12 1165 (.node 44 97 .nil (.node 60 244 .nil (.node 44 449 .nil (.node 44 554 .nil
+  (.node 10 942 (.node 41 545 .nil .nil) .nil))))) .nil)))))))))) .nil) (.node 8 366 (.node 2 1265
+  (.node 21 429 (.node 60 557 (.node 3 283 (.node 14 49 .nil .nil) .nil) .nil) (.node 18 499 (.node 10
+  1024 .nil .nil) (.node 21 929 (.node 44 482 .nil (.node 14 557 .nil .nil)) (.node 18 977 (.node 11
+  15 .nil .nil) .nil)))) .nil) (.node 60 467 (.node 12 183 (.node 62 926 (.node 66 599 (.node 2 211
+  .nil (.node 2 231 .nil (.node 37 235 .nil (.node 67 251 .nil .nil)))) (.node 37 1563 .nil (.node 37
+  1564 .nil .nil))) (.node 8 942 (.node 37 331 .nil .nil) (.node 62 1251 (.node 2 599 (.node 14 929
+  .nil .nil) (.node 2 1128 .nil .nil)) .nil))) (.node 63 283 (.node 55 192 .nil (.node 55 194 .nil
+  (.node 39 388 .nil (.node 55 390 .nil (.node 55 1122 .nil (.node 37 1123 .nil .nil)))))) (.node 62
+  383 (.node 2 599 (.node 37 929 .nil (.node 8 1241 (.node 12 58 .nil (.node 37 926 .nil .nil)) (.node
+  8 1243 (.node 12 58 .nil (.node 15 926 .nil .nil)) (.node 18 1245 .nil (.node 8 1247 (.node 12 58
+  .nil (.node 37 926 .nil .nil)) (.node 3 1248 .nil .nil)))))) (.node 55 1128 (.node 2 270 .nil .nil)
+  (.node 59 1563 .nil (.node 8 1564 (.node 12 58 .nil (.node 37 926 .nil .nil)) .nil)))) .nil)))
+  (.node 60 577 (.node 2 283 (.node 37 429 (.node 8 324 .nil .nil) (.node 21 929 (.node 8 61 .nil
+  (.node 8 418 .nil (.node 8 1169 .nil .nil))) (.node 63 977 .nil (.node 12 1241 (.node 28 926 (.node
+  10 22 .nil .nil) (.node 8 937 .nil (.node 8 938 .nil .nil))) (.node 12 1243 (.node 37 926 (.node 11
+  456 .nil .nil) (.node 8 937 .nil (.node 8 938 .nil .nil))) (.node 18 1245 .nil (.node 12 1247 (.node
+  28 926 (.node 63 22 .nil .nil) (.node 8 937 .nil (.node 8 938 .nil .nil))) (.node 3 1248 .nil
+  .nil)))))))) .nil) (.node 37 1084 (.node 2 417 .nil (.node 8 418 (.node 24 556 .nil .nil) (.node 8
+  520 .nil .nil))) .nil)))))) (.cut 18))
+
+def O19 : Nat → Nat → Nat → Bool := (tab 18 A18 B18 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass19 : {_u : Unit // go O19 C19 A19 B19 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass19 : go O19 C19 A19 B19 = true := checked_pass19.2
+
+theorem runCert19 : Run A19 B19 :=
+  go_sound (tab_good empty_good 18 runCert18) _ _ _ pass19
+
+def A20 : Nat := 0xfffffc9903d0491ebfe1cfffffffff2a53ff2f3e4cfcc3d706300c1800080000000100b04fff820801ff9ea0027fffc60ccf203c0053000000000000200000000000000000000000000000000000000000afffd426bfcfa4858d04801c901ffefe62d6d40c0bbbfbfbfd3fb186b0940934061081000f7a04400000000000000000000000000817fe7bc0075ffe00c98c014a45eff7ce003afff04a5208087267efe4600fd7ffe0180014841affffbb6767e00803afffffffa40021902d00c00091d328a0
+def B20 : Nat := 0x81039040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C20 : Cert :=
+  (.node 35 782 (.node 54 1347 .nil .nil) (.node 18 900 (.node 51 704 .nil .nil) (.node 35 908 (.node
+  54 77 .nil (.node 54 334 .nil (.node 54 427 .nil (.node 18 640 .nil (.node 23 1347 .nil (.node 18
+  1348 .nil (.node 23 1364 .nil (.node 19 1365 .nil (.node 54 1376 .nil (.node 19 1377 .nil (.node 18
+  1378 .nil .nil))))))))))) (.node 54 1518 (.node 19 917 (.node 23 7 .nil (.node 18 11 .nil (.node 23
+  293 .nil (.node 18 297 .nil (.node 18 394 .nil (.node 23 398 .nil .nil)))))) .nil) (.node 51 1524
+  .nil (.node 18 1527 (.node 19 5 .nil (.node 23 7 (.node 10 286 (.node 13 626 .nil (.node 43 744 .nil
+  (.node 61 882 .nil (.node 31 1136 (.node 43 387 (.node 28 711 .nil .nil) (.node 62 483 .nil (.node 8
+  749 (.node 37 424 .nil .nil) .nil))) .nil)))) (.node 55 390 .nil (.node 55 489 .nil .nil))) (.node
+  19 13 .nil (.node 8 202 (.node 10 717 .nil (.node 10 826 .nil .nil)) (.node 23 293 (.node 55 171
+  .nil (.node 8 286 (.node 12 56 (.node 30 449 .nil (.node 15 606 (.node 37 443 .nil .nil) .nil))
+  (.node 60 424 (.node 28 176 .nil (.node 28 183 .nil (.node 43 799 (.node 74 866 .nil .nil) (.node 37
+  804 .nil .nil)))) (.node 12 627 .nil (.node 36 682 .nil (.node 28 717 .nil (.node 36 727 .nil (.node
+  15 826 (.node 10 748 .nil .nil) (.node 36 856 .nil .nil)))))))) (.node 55 489 .nil .nil))) (.node 8
+  294 (.node 28 717 (.node 10 282 (.node 15 866 .nil .nil) .nil) (.node 19 826 (.node 59 161 .nil
+  (.node 15 478 (.node 10 257 .nil (.node 10 748 .nil .nil)) .nil)) .nil)) (.node 21 398 (.node 23 712
+  (.node 8 286 (.node 12 56 (.node 10 346 .nil .nil) (.node 10 826 .nil .nil)) .nil) (.node 8 716
+  (.node 10 826 .nil .nil) (.node 8 883 (.node 12 56 .nil (.node 10 627 .nil .nil)) .nil))) (.node 10
+  695 (.node 13 882 (.node 74 418 .nil .nil) (.node 8 1136 (.node 12 56 .nil (.node 37 424 (.node 44
+  839 .nil .nil) .nil)) .nil)) (.node 19 778 .nil (.node 10 858 (.node 13 626 .nil (.node 43 744
+  (.node 55 390 .nil .nil) (.node 8 1136 (.node 12 56 .nil (.node 21 424 (.node 28 278 .nil (.node 28
+  381 .nil (.node 28 726 .nil .nil))) (.node 36 682 .nil (.node 12 727 .nil .nil)))) .nil)))
+  .nil)))))))))) (.node 55 1528 (.node 15 287 (.node 13 109 (.node 62 871 .nil .nil) (.node 13 342
+  (.node 60 871 (.node 43 804 .nil .nil) .nil) (.node 61 450 .nil (.node 8 619 (.node 10 56 .nil
+  (.node 60 424 (.node 28 383 .nil .nil) (.node 36 856 .nil .nil))) (.node 10 622 .nil (.node 43 880
+  .nil (.node 12 1136 (.node 8 321 .nil (.node 61 348 .nil (.node 19 424 (.node 23 7 .nil (.node 18 11
+  .nil (.node 23 293 .nil (.node 18 297 .nil (.node 23 858 .nil .nil))))) (.node 18 610 .nil (.node 8
+  621 .nil (.node 60 728 .nil (.node 36 856 (.node 19 658 .nil (.node 43 693 .nil .nil)) .nil)))))))
+  .nil))))))) (.node 19 290 (.node 23 7 .nil (.node 18 11 .nil (.node 23 293 .nil (.node 18 297 .nil
+  (.node 18 394 .nil (.node 23 398 .nil (.node 23 858 .nil .nil))))))) (.node 63 378 (.node 61 195
+  .nil (.node 15 288 (.node 10 622 .nil (.node 13 880 .nil (.node 12 1136 (.node 28 424 .nil (.node 18
+  610 .nil (.node 28 856 .nil .nil))) .nil))) (.node 15 492 .nil .nil))) (.node 15 811 (.node 61 241
+  .nil (.node 43 252 (.node 19 90 .nil (.node 61 105 .nil (.node 10 1191 .nil .nil))) (.node 31 342
+  .nil (.node 61 443 .nil (.node 31 1136 .nil .nil))))) .nil)))) (.node 35 1529 (.node 18 640 .nil
+  .nil) (.node 54 1536 .nil (.node 51 1543 .nil .nil))))))))))
+
+def O20 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass20 : {_u : Unit // go O20 C20 A20 B20 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass20 : go O20 C20 A20 B20 = true := checked_pass20.2
+
+theorem runCert20 : Run A20 B20 :=
+  go_sound empty_good _ _ _ pass20
+
+def A21 : Nat := 0x8303f81800001fffffffff00fac40259ebff873e40fcc3d008000c000008000000091eb843ff0a080100e2a003bfe8867fcf0000004f40000000000020000000000000000000000000000000000000000038054406af1e25812c04004c10000000000000000000000000000000000000000000000000000001000000800000000000000000000400ab40075f1800c18c01800120055a003aecc20a50080c0000040000000000000000000017000052d121c00003aeffb3f2040841903c008000f7320000
+def B21 : Nat := 0x2b0008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C21 : Cert :=
+  (.node 8 449 (.node 36 58 (.node 21 851 .nil .nil) (.node 40 331 (.node 21 851 .nil .nil) (.node 40
+  820 .nil .nil))) (.node 15 826 (.node 59 337 (.node 36 1551 (.node 10 451 .nil .nil) (.node 10 1561
+  (.node 29 59 .nil (.node 29 423 .nil .nil)) .nil)) (.node 63 1291 (.node 24 490 .nil .nil) .nil))
+  (.node 36 856 (.node 55 150 (.node 59 372 (.node 69 1561 .nil .nil) (.node 39 378 .nil (.node 59 473
+  .nil (.node 39 479 .nil .nil)))) .nil) (.node 40 1251 (.node 36 101 .nil (.node 10 103 (.node 21 315
+  .nil (.node 14 1138 .nil .nil)) (.node 36 104 .nil (.node 36 116 .nil (.node 36 122 .nil (.node 15
+  350 (.node 29 1207 .nil .nil) (.node 45 448 (.node 10 100 .nil (.node 10 342 .nil .nil)) (.node 21
+  851 .nil .nil)))))))) (.node 15 1264 (.node 59 337 (.node 21 917 (.node 25 1174 .nil .nil) .nil)
+  (.node 40 349 (.node 14 851 .nil (.node 10 1186 .nil .nil)) (.node 36 450 (.node 40 150 (.node 22
+  326 .nil .nil) (.node 21 851 .nil (.node 40 1174 .nil .nil))) (.node 36 880 (.node 45 150 .nil
+  (.node 40 1174 .nil .nil)) (.node 63 1207 .nil .nil))))) (.node 24 1265 (.node 36 863 .nil .nil)
+  (.node 13 1267 (.node 15 111 .nil (.node 15 353 .nil (.node 15 457 (.node 10 337 .nil .nil) (.node
+  26 1136 (.node 21 157 .nil (.node 27 169 .nil (.node 54 306 (.node 36 898 .nil (.node 36 917 (.node
+  38 102 .nil (.node 37 103 .nil (.node 37 448 .nil (.node 38 451 .nil .nil)))) .nil)) (.node 21 904
+  .nil (.node 31 916 .nil .nil))))) .nil)))) (.node 8 1269 .nil .nil))))))))
+
+def O21 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass21 : {_u : Unit // go O21 C21 A21 B21 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass21 : go O21 C21 A21 B21 = true := checked_pass21.2
+
+theorem runCert21 : Run A21 B21 :=
+  go_sound empty_good _ _ _ pass21
+
+def A22 : Nat := 0xfffff81800001ffffffffffffffffa59ebff873e4cfcc3d008000c000008000000091eb84fff8a0801fee2a003ffff867fcf2000005f400000000000200000000000000000000000000000000000000000ffe54406bf9fa5812c04805c900000000000000000000000000000000000000000000000000000010000008000000000000000000015feab40075ffe00c18c018a01aff55a003afff20a52080c5007afe2200fd7ffc0180014001fffffd2d121c00003afffffffa40841903d008000f7730000
+def B22 : Nat := 0xc0000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012000000000000000000000000900000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000
+
+def C22 : Cert :=
+  (.node 63 283 (.node 15 192 (.node 59 1287 .nil .nil) (.node 47 194 .nil (.node 15 916 .nil (.node
+  15 917 (.node 12 337 (.node 44 424 (.node 21 107 .nil (.node 13 1454 .nil (.node 13 1479 .nil
+  .nil))) (.node 8 1192 .nil (.node 28 1251 .nil (.node 8 1263 .nil (.node 28 1264 .nil (.node 28 1265
+  .nil (.node 13 1267 .nil (.node 8 1269 .nil (.node 13 1275 .nil .nil))))))))) (.node 31 1259 .nil
+  (.node 27 1287 .nil (.node 12 1289 (.node 8 321 .nil (.node 22 424 (.node 13 302 .nil (.node 43 1185
+  .nil .nil)) (.node 8 1192 .nil .nil))) (.node 43 1291 (.node 39 105 .nil (.node 37 444 .nil .nil))
+  (.node 10 1292 .nil .nil)))))) .nil)))) (.node 61 380 (.node 15 289 (.node 13 1259 .nil .nil) (.node
+  13 290 (.node 15 1251 .nil (.node 15 1257 .nil (.node 8 1263 .nil .nil))) (.node 12 1559 (.node 28
+  424 .nil .nil) .nil))) (.node 62 383 (.node 15 918 .nil (.node 15 1563 .nil (.node 15 1564 (.node 44
+  252 (.node 8 1192 .nil (.node 8 1193 .nil .nil)) .nil) .nil))) (.node 61 481 (.node 15 289 (.node 59
+  1259 (.node 13 906 .nil .nil) .nil) (.node 15 290 (.node 47 337 .nil (.node 31 1259 (.node 54 887
+  .nil .nil) (.node 27 1287 (.node 54 1208 (.node 13 150 .nil .nil) .nil) (.node 12 1289 (.node 8 321
+  .nil (.node 13 856 .nil .nil)) (.node 14 1291 .nil (.node 10 1292 .nil .nil)))))) .nil)) (.node 13
+  484 (.node 15 238 (.node 8 337 (.node 10 58 .nil (.node 10 820 .nil .nil)) (.node 8 1291 (.node 62
+  331 .nil .nil) .nil)) (.node 12 252 (.node 8 321 .nil (.node 28 856 .nil .nil)) (.node 8 871 (.node
+  10 58 (.node 62 1289 .nil .nil) (.node 36 331 (.node 22 150 (.node 10 1437 .nil .nil) .nil) .nil))
+  (.node 28 1251 .nil (.node 15 1257 (.node 27 254 .nil (.node 62 337 .nil .nil)) (.node 8 1263 .nil
+  .nil)))))) (.node 8 909 (.node 21 58 (.node 54 371 .nil (.node 10 475 (.node 12 1136 (.node 27 348
+  .nil .nil) (.node 59 1289 (.node 13 1231 (.node 28 346 .nil .nil) .nil) (.node 15 1299 .nil .nil)))
+  .nil)) (.node 21 331 (.node 10 25 .nil (.node 12 151 (.node 47 244 .nil (.node 43 447 .nil (.node 28
+  449 .nil .nil))) (.node 10 408 .nil (.node 12 475 (.node 28 97 .nil (.node 13 98 (.node 10 252 .nil
+  .nil) (.node 28 244 .nil .nil))) .nil)))) (.node 41 430 (.node 12 1235 .nil .nil) (.node 21 1251
+  (.node 10 25 .nil (.node 10 151 (.node 14 1180 .nil .nil) (.node 10 306 .nil (.node 54 371 .nil
+  (.node 10 408 .nil (.node 10 475 (.node 59 78 .nil (.node 14 1180 .nil .nil)) .nil)))))) (.node 28
+  1264 .nil (.node 24 1265 .nil (.node 28 1267 .nil (.node 12 1268 .nil (.node 12 1274 .nil (.node 24
+  1275 .nil .nil)))))))))) (.node 8 911 (.node 44 56 .nil (.node 12 227 .nil (.node 28 424 .nil
+  .nil))) (.node 36 1233 (.node 22 150 (.node 61 280 .nil (.node 41 384 .nil (.node 10 820 (.node 39
+  1289 .nil (.node 12 1299 .nil .nil)) (.node 10 1437 .nil (.node 10 1449 .nil .nil))))) (.node 61 246
+  .nil (.node 61 347 (.node 15 289 (.node 8 1259 .nil (.node 8 1283 .nil .nil)) (.node 54 290 (.node
+  69 151 (.node 8 454 .nil .nil) .nil) .nil)) (.node 8 1331 (.node 29 826 .nil .nil) (.node 8 1394
+  (.node 29 826 .nil .nil) .nil))))) (.node 36 1554 (.node 8 150 (.node 22 430 .nil (.node 10 820
+  (.node 12 1136 (.node 42 348 .nil .nil) .nil) (.node 24 826 (.node 10 401 .nil .nil) .nil))) (.node
+  54 246 (.node 8 917 .nil .nil) .nil)) (.node 36 1555 (.node 8 150 (.node 22 430 .nil (.node 10 820
+  (.node 12 1136 .nil .nil) (.node 44 826 .nil .nil))) (.node 54 246 (.node 8 917 .nil .nil) .nil))
+  .nil))))))))))
+
+def O22 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass22 : {_u : Unit // go O22 C22 A22 B22 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass22 : go O22 C22 A22 B22 = true := checked_pass22.2
+
+theorem runCert22 : Run A22 B22 :=
+  go_sound empty_good _ _ _ pass22
+
+def A23 : Nat := 0x8000000000800000000000000000000000000000000000000000000000000000000000000000000001fee00003e7ff247f8f2400005f400000000000200000000000000000000000000000000000000000deac40043ddfa5012420c07c90000000000000000000000000000000000000000000000000000001ebf00007f576e1522441805e401fdee200034fba00419401ce05fff5900032fd520852000e7207ffe3c00f5396c018003ca01ffeffde920000000127d7fcdfa44840903d000000fff30800
+def B23 : Nat := 0x400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000400000000000000000000400008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C23 : Cert :=
+  (.node 55 375 .nil (.node 8 394 (.node 12 56 (.node 10 244 .nil (.node 44 346 .nil (.node 37 554
+  .nil .nil))) (.node 36 227 .nil (.node 24 556 .nil (.node 10 826 (.node 24 78 (.node 36 593 .nil
+  .nil) (.node 36 228 .nil .nil)) (.node 36 856 .nil .nil))))) (.node 8 478 (.node 12 56 (.node 15 244
+  .nil (.node 60 346 .nil (.node 37 554 .nil .nil))) (.node 21 58 .nil (.node 36 227 .nil (.node 37
+  331 (.node 12 551 (.node 10 97 .nil (.node 10 244 .nil .nil)) (.node 21 909 (.node 10 25 (.node 15
+  502 (.node 29 257 .nil .nil) .nil) (.node 10 558 .nil .nil)) .nil)) (.node 10 507 .nil (.node 36 556
+  (.node 60 347 .nil .nil) (.node 21 820 (.node 36 557 .nil .nil) (.node 15 826 (.node 62 257 .nil
+  .nil) (.node 36 856 .nil (.node 12 1165 (.node 44 97 .nil (.node 15 244 .nil (.node 60 346 .nil
+  (.node 36 554 .nil .nil)))) .nil)))))))))) (.node 8 519 (.node 12 56 (.node 10 244 .nil (.node 44
+  346 .nil (.node 44 449 .nil .nil))) (.node 10 58 (.node 13 882 .nil (.node 60 1136 (.node 12 282
+  .nil .nil) .nil)) (.node 36 227 .nil (.node 10 331 (.node 13 882 .nil (.node 26 1136 (.node 39 916
+  .nil .nil) .nil)) (.node 55 424 (.node 59 164 (.node 41 919 .nil .nil) (.node 39 174 .nil (.node 39
+  287 (.node 26 119 (.node 15 1139 .nil .nil) (.node 60 351 .nil (.node 27 869 .nil .nil))) (.node 60
+  290 (.node 28 176 .nil (.node 13 380 .nil .nil)) (.node 59 372 (.node 41 919 .nil .nil) (.node 39
+  378 .nil (.node 59 902 .nil .nil))))))) (.node 10 430 (.node 13 882 .nil (.node 41 1136 (.node 12
+  350 .nil (.node 29 915 .nil .nil)) .nil)) (.node 15 826 (.node 55 254 .nil (.node 28 257 .nil (.node
+  55 337 (.node 47 290 .nil .nil) .nil))) (.node 36 856 .nil (.node 36 1165 .nil .nil))))))))) (.node
+  55 1162 (.node 43 287 (.node 15 90 (.node 21 342 .nil (.node 21 450 .nil .nil)) (.node 21 118 .nil
+  (.node 15 866 .nil .nil))) (.node 60 290 (.node 8 175 (.node 10 826 .nil .nil) (.node 15 176 (.node
+  13 566 .nil .nil) (.node 13 380 (.node 15 502 .nil .nil) (.node 15 481 (.node 42 566 (.node 10 331
+  .nil .nil) .nil) (.node 15 590 .nil (.node 43 909 (.node 8 90 .nil (.node 10 566 (.node 8 59 .nil
+  .nil) (.node 8 567 .nil .nil))) .nil)))))) (.node 15 378 (.node 63 109 .nil (.node 63 241 (.node 10
+  598 .nil .nil) (.node 63 450 .nil (.node 63 880 (.node 13 288 .nil .nil) .nil)))) .nil))) .nil)))))
+
+def O23 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass23 : {_u : Unit // go O23 C23 A23 B23 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass23 : go O23 C23 A23 B23 = true := checked_pass23.2
+
+theorem runCert23 : Run A23 B23 :=
+  go_sound empty_good _ _ _ pass23
+
+def A24 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d418000c100008000000091eb84fff8a0801fffea003ffffe67fcf2420005f400000000000200000000000000000000000000000000000000000ffff5426bfdfa581ad24c87c90000000000000000000000000000000000000000000000000000001fff5d887ff7ef5522445805e401ffeffc1075ffe00c99c01ce05fff7fe083afff24a52080e7207ffefe20fd7ffe018003ca01fffffffffe3e00803afffffffa44861903d008000fff30800
+def B24 : Nat := 0x81039040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C24 : Cert :=
+  (.node 35 908 (.node 54 77 .nil (.node 54 334 .nil (.node 54 427 .nil (.node 39 1348 .nil (.node 54
+  1378 .nil .nil))))) (.node 54 1518 (.node 19 917 (.node 43 11 (.node 10 549 (.node 25 1136 .nil
+  .nil) .nil) (.node 22 205 .nil (.node 10 297 (.node 27 502 .nil (.node 31 1136 .nil .nil)) (.node 8
+  394 (.node 37 56 (.node 12 242 .nil (.node 10 549 (.node 12 1136 .nil .nil) .nil)) (.node 36 227
+  .nil (.node 24 556 .nil .nil))) (.node 43 519 (.node 8 83 (.node 36 227 .nil (.node 42 424 (.node 15
+  1237 .nil .nil) .nil)) (.node 27 90 .nil (.node 10 1205 .nil .nil))) .nil))))) .nil) (.node 51 1524
+  (.node 19 275 (.node 10 11 (.node 8 502 (.node 74 331 .nil .nil) (.node 15 568 .nil (.node 15 882
+  .nil (.node 25 1136 (.node 12 331 .nil (.node 31 595 .nil (.node 31 911 .nil .nil))) .nil)))) (.node
+  21 297 (.node 63 482 .nil (.node 60 557 .nil (.node 42 883 .nil .nil))) (.node 8 394 (.node 37 56
+  (.node 12 357 .nil .nil) (.node 24 556 .nil (.node 10 826 .nil (.node 36 856 .nil .nil)))) (.node 10
+  519 (.node 36 59 .nil (.node 36 326 .nil (.node 36 423 .nil (.node 8 823 .nil (.node 13 882 .nil
+  (.node 26 1136 (.node 36 58 .nil (.node 12 430 (.node 31 348 .nil .nil) (.node 8 872 .nil .nil)))
+  (.node 15 1178 .nil .nil))))))) .nil)))) .nil) (.node 19 1527 (.node 10 11 (.node 8 502 (.node 36
+  227 .nil (.node 37 331 (.node 27 909 (.node 15 479 .nil (.node 39 1207 .nil .nil)) .nil) .nil))
+  (.node 15 568 (.node 55 337 (.node 69 290 (.node 44 424 .nil .nil) .nil) .nil) (.node 13 882 (.node
+  8 324 (.node 15 424 (.node 27 254 .nil .nil) .nil) .nil) (.node 8 1136 (.node 36 227 .nil (.node 12
+  331 (.node 37 239 .nil (.node 29 247 .nil .nil)) (.node 60 424 (.node 29 282 (.node 25 890 .nil
+  .nil) (.node 25 590 .nil (.node 28 911 .nil .nil))) (.node 24 556 .nil (.node 36 856 .nil .nil)))))
+  .nil)))) (.node 59 161 (.node 15 597 (.node 61 241 .nil .nil) (.node 60 919 (.node 13 277 .nil .nil)
+  .nil)) (.node 22 205 .nil (.node 39 272 .nil (.node 21 297 (.node 8 482 (.node 44 56 .nil (.node 10
+  826 .nil .nil)) (.node 10 557 (.node 29 1136 .nil .nil) (.node 8 883 (.node 12 56 .nil (.node 10 424
+  (.node 29 1136 .nil .nil) .nil)) .nil))) (.cut 23)))))) (.node 19 1528 (.node 10 11 (.node 8 502
+  (.node 36 227 .nil (.node 38 331 (.node 55 240 (.node 15 479 .nil .nil) .nil) .nil)) (.node 15 568
+  .nil (.node 15 882 .nil (.node 27 1136 (.node 25 479 (.node 47 331 .nil (.node 63 595 .nil (.node 63
+  911 .nil .nil))) (.node 38 549 .nil (.node 25 876 .nil (.node 55 918 .nil .nil)))) .nil)))) (.node
+  55 205 (.node 63 378 (.node 15 195 .nil (.node 15 492 .nil .nil)) .nil) (.node 55 272 .nil (.node 10
+  297 (.node 8 502 (.node 21 227 .nil .nil) (.node 15 568 .nil (.node 13 882 .nil (.node 21 1136
+  (.node 29 482 .nil (.node 29 557 .nil (.node 29 883 .nil .nil))) .nil)))) (.node 8 394 (.node 12 56
+  (.node 10 244 .nil (.node 44 346 .nil (.node 44 554 .nil .nil))) (.node 36 227 .nil (.node 24 556
+  (.node 36 863 .nil .nil) (.node 15 826 (.node 29 257 .nil .nil) (.node 36 856 (.node 10 246 (.node
+  60 1136 .nil .nil) .nil) .nil))))) (.node 55 519 (.node 63 174 (.node 60 288 .nil (.node 31 391 .nil
+  (.node 15 492 .nil .nil))) (.node 15 287 (.node 13 109 (.node 10 871 .nil .nil) (.node 61 342 .nil
+  (.node 61 450 .nil (.node 38 880 .nil (.node 27 1136 (.node 25 876 .nil .nil) .nil))))) (.node 60
+  290 (.node 8 175 (.node 10 826 .nil .nil) (.node 15 176 (.node 43 1136 .nil (.node 13 1207 .nil
+  .nil)) (.node 13 380 .nil (.node 13 481 .nil (.node 36 1233 .nil .nil))))) (.node 63 378 (.node 15
+  195 .nil (.node 60 288 (.node 28 175 .nil .nil) (.node 15 492 .nil .nil))) (.node 15 479 (.node 47
+  109 .nil (.node 63 241 .nil (.node 63 342 .nil (.node 38 880 .nil (.node 25 1136 (.node 47 58 .nil
+  (.node 26 331 .nil (.node 63 911 .nil .nil))) .nil))))) .nil))))) .nil)))))) (.node 35 1529 (.node
+  10 835 (.node 22 502 (.node 8 17 .nil .nil) (.node 15 568 .nil (.node 22 1136 (.node 8 17 (.node 60
+  556 .nil .nil) (.node 8 300 .nil (.node 12 403 .nil .nil))) .nil))) .nil) (.node 54 1536 .nil (.node
+  51 1543 .nil .nil))))))))
+
+def O24 : Nat → Nat → Nat → Bool := (tab 23 A23 B23 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass24 : {_u : Unit // go O24 C24 A24 B24 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass24 : go O24 C24 A24 B24 = true := checked_pass24.2
+
+theorem runCert24 : Run A24 B24 :=
+  go_sound (tab_good empty_good 23 runCert23) _ _ _ pass24
+
+def A25 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d418000c100008000000091eb84fff8a0801fffea003ffffe67fcf2420005f400000000000200000000000000000000000000000000000000000ffff5426bfdfa581ad24c87c90000000000000000000000000000000000000000000000000000001fff5d887ff7ef5522445805e401ffeffc1075ffe00c99c01ce05fff7fe083afff24a52080e7207ffefe20fd7ffe018003ca01fffffffffe3e00803afffffffa44861903d008000fff30800
+def B25 : Nat := 0x81039040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C25 : Cert :=
+  (.node 51 582 (.node 19 139 .nil (.node 19 165 .nil (.node 55 265 (.node 39 378 .nil (.node 59 473
+  (.node 60 919 (.node 15 175 (.node 37 1136 .nil .nil) .nil) (.node 15 1565 (.node 61 342 .nil (.node
+  26 1136 (.node 12 58 .nil .nil) .nil)) .nil)) (.node 59 902 .nil .nil))) (.node 23 274 (.node 10 27
+  .nil (.node 39 86 .nil (.node 10 305 .nil (.node 39 388 .nil (.node 10 402 (.node 13 882 .nil (.node
+  8 1136 (.node 12 56 .nil (.node 36 856 .nil .nil)) .nil)) (.node 63 420 (.node 62 193 .nil (.node 47
+  195 .nil (.node 62 389 (.node 14 1558 .nil .nil) (.node 47 391 (.node 10 1506 .nil .nil) (.node 61
+  915 .nil (.node 47 1562 .nil (.node 10 1563 (.node 8 59 (.node 29 826 .nil .nil) (.node 36 326 .nil
+  (.node 8 823 .nil (.node 61 882 .nil .nil)))) .nil))))))) (.node 60 489 (.node 37 175 (.node 8 324
+  .nil (.node 8 1198 (.node 28 826 .nil .nil) .nil)) (.node 61 176 .nil (.node 62 183 .nil (.node 61
+  380 (.node 12 1559 .nil .nil) (.node 62 383 .nil (.node 61 909 (.node 62 179 .nil (.node 62 382 .nil
+  (.node 42 1235 .nil (.node 8 1558 .nil (.node 8 1559 .nil .nil))))) (.node 62 911 .nil (.node 36
+  1233 (.node 61 347 .nil (.node 10 1394 .nil .nil)) (.node 36 1554 .nil (.node 36 1555 .nil
+  .nil)))))))))) (.node 15 845 .nil (.node 39 1189 .nil (.node 10 1420 (.node 15 882 .nil (.node 43
+  1136 (.node 25 890 .nil .nil) .nil)) (.node 10 1450 (.node 15 882 .nil (.node 27 1136 (.node 25 918
+  (.node 29 177 .nil .nil) .nil) .nil)) .nil))))))))))) (.node 19 275 .nil (.node 19 363 .nil (.node
+  19 373 .nil (.node 19 464 .nil (.node 19 474 .nil (.node 19 893 (.node 55 205 .nil .nil)
+  .nil)))))))))) (.node 51 900 (.node 39 274 (.node 63 119 .nil (.node 15 192 (.node 31 342 .nil
+  (.node 62 349 .nil (.node 62 443 (.node 21 1559 .nil .nil) (.node 31 450 .nil (.node 10 510 .nil
+  (.node 31 1136 .nil (.node 8 1287 (.node 21 331 .nil (.node 21 424 (.node 13 381 .nil (.node 13 520
+  .nil (.node 42 557 .nil .nil))) (.node 30 556 .nil (.node 62 1165 .nil .nil)))) (.node 14 1296
+  (.node 60 340 .nil (.node 21 445 .nil .nil)) .nil)))))))) (.node 63 337 (.node 62 193 .nil (.node 47
+  195 .nil (.node 62 490 .nil (.node 47 492 .nil (.node 47 598 .nil .nil))))) (.node 62 351 .nil
+  (.node 60 444 (.node 37 175 (.node 8 520 .nil .nil) (.node 8 593 (.node 10 1265 .nil .nil) .nil))
+  (.node 63 1208 (.node 15 195 (.node 8 1287 (.node 21 424 .nil .nil) .nil) (.node 15 391 (.node 13
+  1287 .nil (.node 13 1296 .nil .nil)) (.node 15 492 (.node 13 1287 .nil .nil) (.node 15 598 .nil
+  .nil)))) .nil)))))) (.node 19 275 .nil (.node 19 373 .nil (.node 19 464 .nil .nil)))) (.cut 24)))
+
+def O25 : Nat → Nat → Nat → Bool := (tab 24 A24 B24 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass25 : {_u : Unit // go O25 C25 A25 B25 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass25 : go O25 C25 A25 B25 = true := checked_pass25.2
+
+theorem runCert25 : Run A25 B25 :=
+  go_sound (tab_good empty_good 24 runCert24) _ _ _ pass25
+
+def A26 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d418000c100008000000091eb84fff8a0801fffea003ffffe67fcf2420005f400000000000200000000000000000000000000000000000000000ffff5426bfdfa581ad24c87c90000000000000000000000000000000000000000000000000000001fff5d887ff7ef5522445805e401ffeffc1075ffe00c99c01ce05fff7fe083afff24a52080e7207ffefe20fd7ffe018003ca01fffffffffe3e00803afffffffa44861903d008000fff30800
+def B26 : Nat := 0x81039040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101000000000000000000000000000000000000000000000000000000000000000000000000000000040800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C26 : Cert :=
+  (.node 60 575 (.node 8 175 (.node 10 826 (.node 15 1134 (.node 21 254 (.node 28 374 (.node 41 487
+  .nil .nil) (.node 28 482 .nil .nil)) (.node 28 257 .nil .nil)) (.node 28 1175 (.node 41 385 .nil
+  (.node 41 487 .nil .nil)) (.node 15 1176 (.node 59 254 .nil (.node 25 257 .nil .nil)) (.node 28 1291
+  (.node 61 385 .nil (.node 54 403 (.node 41 1225 .nil .nil) (.node 25 487 .nil .nil))) .nil))))
+  (.node 28 1265 .nil (.node 13 1275 (.node 63 252 (.node 10 916 .nil (.node 10 919 (.node 41 1138
+  .nil (.node 30 1176 .nil (.node 41 1180 .nil .nil))) .nil)) (.node 15 353 .nil (.node 10 457 (.node
+  15 1176 .nil .nil) (.node 26 1136 (.node 54 306 (.node 37 898 .nil (.node 61 917 .nil .nil)) (.node
+  27 384 (.node 21 479 .nil .nil) (.node 27 904 .nil (.node 31 916 (.node 42 387 .nil (.node 41 483
+  .nil .nil)) .nil)))) .nil)))) .nil))) (.node 61 176 (.node 15 289 (.node 12 1136 (.node 8 321 .nil
+  (.node 28 424 .nil (.node 28 856 .nil .nil))) (.node 13 1259 .nil (.node 10 1283 .nil .nil))) (.node
+  54 290 (.node 22 369 .nil (.node 39 1221 (.node 47 337 .nil .nil) (.node 28 1223 (.node 8 321 .nil
+  (.node 8 823 .nil (.node 8 1263 .nil .nil))) (.node 43 1225 (.node 10 864 .nil (.node 10 1504 .nil
+  (.node 10 1505 .nil .nil))) .nil)))) .nil)) (.node 62 183 (.node 15 918 (.node 12 1136 (.node 8 239
+  (.node 26 331 (.node 21 1438 .nil .nil) (.node 41 430 .nil .nil)) (.node 8 321 .nil (.node 28 424
+  .nil .nil))) .nil) (.node 59 1563 .nil (.node 39 1564 (.node 37 371 .nil (.node 54 472 .nil .nil))
+  .nil))) (.node 13 277 (.node 15 1251 (.node 14 337 (.node 40 68 .nil (.node 22 431 .nil .nil)) .nil)
+  (.node 15 1257 (.node 8 337 (.node 21 424 (.node 22 883 .nil .nil) (.node 59 856 .nil .nil)) .nil)
+  .nil)) (.node 12 282 (.node 8 97 (.node 36 331 (.node 21 851 .nil .nil) (.node 10 430 (.node 40 1289
+  (.node 21 851 .nil .nil) .nil) (.node 10 820 (.node 63 1289 .nil .nil) .nil))) (.node 8 346 (.node
+  45 58 .nil (.node 10 430 (.node 43 1289 .nil .nil) (.node 10 820 (.node 63 1289 .nil .nil) .nil)))
+  (.node 63 424 (.node 59 192 (.node 37 1551 (.node 15 324 .nil (.node 67 883 .nil .nil)) .nil) (.node
+  13 193 (.node 21 324 .nil (.node 29 1257 .nil (.node 15 1266 (.node 21 337 .nil .nil) (.node 15 1270
+  (.node 21 337 .nil .nil) (.node 14 1271 .nil (.node 10 1273 .nil .nil)))))) (.node 55 194 (.node 22
+  374 (.node 15 1137 .nil (.node 15 1175 .nil (.node 10 1179 .nil .nil))) (.node 21 904 .nil .nil))
+  (.node 13 389 (.node 15 1257 .nil .nil) (.node 13 915 (.node 29 1136 (.node 31 21 .nil .nil) (.node
+  29 1257 .nil (.node 15 1266 (.node 21 337 .nil .nil) (.node 25 1270 .nil (.node 14 1271 .nil (.node
+  10 1273 .nil (.node 10 1278 .nil (.node 14 1285 .nil .nil)))))))) (.node 10 916 (.node 31 1136 .nil
+  (.node 15 1266 (.node 41 349 .nil .nil) (.node 13 1284 .nil .nil))) (.node 67 917 (.node 15 306
+  (.node 10 109 .nil (.node 25 1136 (.node 37 1486 .nil (.node 37 1500 .nil .nil)) .nil)) (.node 10
+  307 .nil (.node 15 315 (.node 13 113 .nil .nil) (.node 21 324 (.node 10 25 .nil .nil) (.node 10 329
+  .nil (.node 64 337 (.node 13 47 .nil (.node 10 61 .nil (.node 21 68 .nil (.node 10 71 .nil (.node 13
+  72 .nil (.node 13 108 .nil (.node 14 114 .nil .nil))))))) (.node 13 342 .nil (.node 37 343 .nil
+  (.node 13 349 (.node 14 61 .nil (.node 21 1257 .nil (.node 21 1266 .nil (.node 21 1270 .nil (.node
+  14 1271 .nil (.node 10 1273 .nil .nil)))))) (.node 21 351 (.node 15 25 .nil (.node 10 26 .nil (.node
+  37 61 .nil (.node 13 1170 .nil (.node 22 1354 .nil (.node 25 1390 .nil (.node 27 1395 .nil
+  .nil))))))) .nil)))))))))) (.node 59 1240 (.node 54 1549 .nil (.node 39 1551 .nil .nil)) (.node 15
+  1560 (.node 13 342 .nil (.node 47 1136 .nil (.node 10 1207 (.node 37 315 .nil .nil) .nil))) (.node
+  15 1561 (.node 37 337 (.node 10 166 .nil .nil) (.node 13 342 .nil (.node 41 1136 (.node 29 853 .nil
+  .nil) .nil))) .nil)))))))))) (.cut 21)))) (.cut 22)))))) (.cut 25))
+
+def O26 : Nat → Nat → Nat → Bool := (tab 25 A25 B25 (tab 22 A22 B22 (tab 21 A21 B21 emptyTab)))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass26 : {_u : Unit // go O26 C26 A26 B26 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass26 : go O26 C26 A26 B26 = true := checked_pass26.2
+
+theorem runCert26 : Run A26 B26 :=
+  go_sound (tab_good (tab_good (tab_good empty_good 21 runCert21) 22 runCert22) 25 runCert25) _ _ _ pass26
+
+def A27 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000000000003fee20003ffff94544f20000059000000000000200000000000000000000000000000000000000000ffe44405ff9da59124008056801fffff6890c0000fb5f75ff57f965430b42120020000009d3a0c400000008000000000000000000015dea340075ffe42c584008001aef552003afff21a5a00080007aee2000fd7ffc8180010001fffffd29021400003affbefffa50841603d00000015410000
+def B27 : Nat := 0x20000000000000000000000000000000000000000000000000000000000000000000000000000200004000000000000000000000000010080c0000000000000000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C27 : Cert :=
+  (.node 55 470 (.node 31 164 .nil (.node 31 174 .nil (.node 39 287 .nil (.node 39 290 (.node 47 88
+  .nil (.node 11 337 .nil .nil)) (.node 11 372 .nil (.node 39 378 .nil .nil)))))) (.node 36 774 .nil
+  (.node 55 775 (.node 60 290 (.node 8 175 (.node 15 826 .nil .nil) (.node 15 176 (.node 37 1136 .nil
+  .nil) (.node 13 380 .nil (.node 14 481 .nil (.node 8 909 (.node 11 58 .nil (.node 11 331 .nil (.node
+  11 430 .nil .nil))) (.node 36 1233 (.node 10 347 .nil .nil) .nil)))))) .nil) (.node 8 783 (.node 12
+  56 .nil (.node 21 58 .nil (.node 37 424 (.node 21 177 .nil (.node 14 242 .nil (.node 14 324 .nil
+  (.node 41 839 .nil .nil)))) (.node 36 826 (.node 10 175 (.node 21 323 .nil .nil) (.node 37 1193 .nil
+  .nil)) (.node 36 856 .nil (.node 10 1165 (.node 26 886 .nil .nil) .nil)))))) (.node 11 792 (.node 39
+  69 (.node 15 243 .nil .nil) (.node 21 323 .nil (.node 39 433 .nil (.node 39 860 .nil (.node 63 888
+  (.node 13 288 .nil .nil) .nil))))) (.node 60 898 (.node 8 175 .nil (.node 61 277 (.node 13 812 .nil
+  .nil) (.node 36 282 (.node 37 424 (.node 21 324 .nil (.node 11 677 .nil .nil)) (.node 8 672 .nil
+  .nil)) (.node 8 793 .nil .nil)))) (.node 8 917 (.node 12 56 (.node 62 244 .nil (.node 62 346 .nil
+  (.node 44 449 .nil (.node 11 606 (.node 21 235 .nil (.node 37 438 (.node 21 1198 .nil .nil) .nil))
+  .nil)))) (.node 21 58 (.node 10 716 (.node 11 1136 .nil .nil) .nil) (.node 36 227 .nil (.node 21 331
+  (.node 38 716 .nil .nil) (.node 60 424 (.node 28 176 .nil (.node 28 183 .nil (.node 13 277 (.node 31
+  611 .nil (.node 38 684 .nil .nil)) (.node 21 282 (.node 10 26 .nil (.node 37 61 (.node 11 692 .nil
+  (.node 10 706 .nil .nil)) (.node 10 307 .nil (.node 15 620 (.node 11 337 .nil (.node 11 349 .nil
+  .nil)) (.node 13 657 (.node 10 111 .nil (.node 26 1136 (.node 31 332 .nil .nil) .nil)) (.node 11 669
+  (.node 43 332 .nil (.node 10 1188 .nil .nil)) (.node 11 712 .nil (.node 13 731 .nil (.node 10 1170
+  (.node 13 730 .nil .nil) .nil))))))))) (.node 31 283 (.node 15 88 (.node 10 619 .nil .nil) (.node 11
+  337 (.node 13 69 .nil .nil) (.node 10 628 .nil (.node 10 1188 .nil .nil)))) (.node 28 380 .nil
+  (.node 44 383 .nil (.node 39 799 (.node 21 88 .nil (.node 11 337 (.node 13 69 .nil .nil) .nil))
+  (.node 38 804 (.node 11 243 (.node 10 1188 .nil .nil) .nil) .nil))))))))) (.node 21 430 (.node 38
+  716 .nil (.node 40 1174 (.node 10 714 .nil .nil) .nil)) (.node 10 610 (.node 21 1136 (.node 28 482
+  .nil .nil) .nil) (.node 12 627 .nil (.node 36 682 .nil (.node 15 717 (.node 11 337 (.node 14 69 .nil
+  (.node 14 433 .nil .nil)) (.node 28 438 (.node 10 16 .nil (.node 14 282 (.node 10 329 .nil (.node 10
+  1201 .nil .nil)) .nil)) .nil)) (.node 60 727 (.node 12 283 .nil .nil) (.node 21 1165 (.node 36 482
+  .nil (.node 10 712 .nil .nil)) .nil)))))))))))) (.node 55 1225 (.node 11 174 (.node 21 323 .nil
+  (.node 63 631 .nil (.node 15 730 .nil .nil))) (.node 43 287 (.node 11 83 .nil (.node 8 700 (.node 10
+  56 .nil (.node 10 58 .nil (.node 10 424 .nil (.node 10 856 .nil .nil)))) (.node 11 864 (.node 13 730
+  .nil .nil) .nil))) (.node 60 290 (.node 8 175 (.node 14 717 .nil (.node 28 826 .nil .nil)) (.node 21
+  176 (.node 10 307 (.node 15 886 .nil .nil) (.node 10 407 .nil (.node 11 864 .nil .nil))) (.node 46
+  380 (.node 21 888 (.node 8 16 .nil .nil) .nil) (.node 31 481 (.node 10 628 .nil (.node 11 744 (.node
+  13 825 .nil .nil) (.node 10 853 .nil .nil))) (.node 21 793 .nil .nil))))) (.node 63 378 (.node 61
+  195 .nil (.node 15 288 (.node 46 611 .nil .nil) (.node 11 492 (.node 45 611 .nil .nil) .nil)))
+  (.node 11 479 (.node 21 323 .nil (.node 15 730 .nil .nil)) (.node 43 811 (.node 11 83 .nil (.node 10
+  864 .nil (.node 8 886 (.node 12 56 .nil (.node 21 58 .nil (.node 15 424 (.node 28 241 .nil (.node 13
+  342 .nil .nil)) .nil))) .nil))) .nil)))))) .nil))))))))
+
+def O27 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass27 : {_u : Unit // go O27 C27 A27 B27 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass27 : go O27 C27 A27 B27 = true := checked_pass27.2
+
+theorem runCert27 : Run A27 B27 :=
+  go_sound empty_good _ _ _ pass27
+
+def A28 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000000000003fee20003ffff94544f20000059000000000000200000000000000000000000000000000000000000ffe44405ff9da59124008056801fffff6890c0000fb5f75ff57f965430b42120020000009d3a0c400000008000000000000000000015dea340075ffe42c584008001aef552003afff21a5a00080007aee2000fd7ffc8180010001fffffd29021400003affbefffa50841603d00000015410000
+def B28 : Nat := 0x20000000000000000000000000000000000000000000000000000000000000000000000000000200004000000000000000000000000010080c0000000000000000000000000000000000000000000000000000000000000000000000000004000000000000000000000004200000000000000000000000000000000000000000000000000002100000000000000000000000000000000000000
+
+def C28 : Cert :=
+  (.node 55 152 (.node 43 287 (.node 10 700 (.node 8 326 .nil (.node 8 423 .nil (.node 8 823 .nil
+  (.node 60 1178 .nil .nil)))) (.node 11 711 .nil (.node 15 738 (.node 60 342 .nil (.node 26 1136 .nil
+  .nil)) (.node 60 797 .nil (.node 11 866 .nil (.node 61 876 .nil (.node 10 1205 (.node 11 626 .nil
+  .nil) .nil))))))) (.node 60 290 (.node 36 380 (.node 28 424 .nil (.node 8 448 (.node 13 610 .nil
+  .nil) (.node 8 672 .nil .nil))) (.node 36 481 (.node 8 321 .nil (.node 8 672 .nil .nil)) (.node 8
+  793 (.node 15 826 .nil .nil) (.node 36 794 .nil (.node 36 1233 .nil .nil))))) (.node 63 378 (.node
+  60 288 (.node 8 793 (.node 15 826 .nil .nil) (.node 11 794 .nil .nil)) (.node 27 492 (.node 61 611
+  .nil .nil) .nil)) (.node 11 479 (.node 63 323 (.node 36 288 .nil .nil) (.node 8 685 (.node 25 826
+  .nil (.node 36 856 .nil (.node 36 1165 .nil .nil))) (.node 15 730 .nil .nil))) (.node 36 811 (.node
+  8 239 (.node 60 331 (.node 13 484 .nil .nil) (.node 60 430 .nil .nil)) (.node 8 321 .nil (.node 60
+  424 (.node 13 277 .nil (.node 28 380 .nil (.node 28 911 .nil .nil))) (.node 8 1193 (.node 10 826
+  .nil .nil) .nil)))) .nil))))) (.node 10 157 (.node 13 626 .nil (.node 11 744 .nil (.node 39 886 .nil
+  (.node 11 1136 .nil .nil)))) (.node 10 369 (.node 11 744 .nil (.node 31 886 .nil .nil)) (.node 36
+  374 (.node 12 56 (.node 44 244 (.node 60 1234 .nil .nil) (.node 44 449 .nil (.node 11 606 (.node 39
+  235 .nil (.node 59 438 (.node 25 919 .nil .nil) (.node 25 888 (.node 27 477 .nil .nil) .nil)))
+  .nil))) (.node 8 103 (.node 59 610 .nil (.node 12 627 .nil (.node 10 826 .nil .nil))) (.node 8 175
+  (.node 28 717 .nil (.node 28 826 (.node 63 487 (.node 10 807 .nil (.node 25 1240 .nil .nil)) .nil)
+  .nil)) (.node 8 239 (.node 60 58 (.node 13 484 (.node 10 611 .nil .nil) (.node 59 804 .nil .nil))
+  (.node 60 430 (.node 41 183 .nil .nil) .nil)) (.node 60 249 .nil (.node 60 424 (.node 28 176 .nil
+  (.node 28 183 .nil (.node 13 277 (.node 10 611 (.node 31 90 .nil .nil) (.node 25 684 .nil .nil))
+  (.node 63 282 (.node 59 192 .nil (.node 59 193 (.node 10 1229 .nil .nil) (.node 11 194 (.node 10 631
+  .nil (.node 46 685 .nil (.node 13 730 .nil (.node 14 888 (.node 25 684 .nil .nil) .nil)))) (.node 10
+  805 .nil (.node 39 807 .nil (.node 59 915 (.node 11 167 (.node 13 685 .nil .nil) (.node 13 787 .nil
+  (.node 10 1229 .nil .nil))) (.node 39 916 .nil (.node 30 1240 .nil .nil)))))))) (.node 44 283 .nil
+  (.node 44 804 (.node 14 93 .nil (.node 14 106 .nil .nil)) (.node 28 911 .nil .nil))))))) (.node 8
+  448 (.node 10 610 (.node 39 886 .nil (.node 11 1136 (.node 47 88 .nil .nil) .nil)) (.node 12 627
+  .nil (.node 14 717 .nil (.node 10 826 (.node 11 83 .nil .nil) .nil)))) (.node 8 672 (.node 10 826
+  .nil .nil) (.node 60 715 (.node 12 283 .nil .nil) (.node 60 798 .nil (.node 8 1193 (.node 28 717
+  .nil (.node 28 826 (.node 60 179 .nil (.node 60 487 .nil .nil)) .nil)) .nil))))))))))) (.cut 27)))))
+
+def O28 : Nat → Nat → Nat → Bool := (tab 27 A27 B27 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass28 : {_u : Unit // go O28 C28 A28 B28 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass28 : go O28 C28 A28 B28 = true := checked_pass28.2
+
+theorem runCert28 : Run A28 B28 :=
+  go_sound (tab_good empty_good 27 runCert27) _ _ _ pass28
+
+def A29 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000000000003fffe0003fffffc544f20000079000000000000200000000000000000000000000000000000000000fff64425ff9da591a5208856801fffff68dac0080ff5f7dff57ffe5430b4213042000000dd3a8c40fff49887d7beff5220010059601fdef741075ffe42cd94808401fef7f6083afff25a5ac00a0007feef820fd7ffea180030201fffffffbea3400803fffbefffa54a61603d1800001d410000
+def B29 : Nat := 0x100000000000000000000000000000004200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C29 : Cert :=
+  (.node 8 777 (.node 12 56 (.node 60 244 (.node 44 911 .nil .nil) (.node 60 346 .nil (.node 44 449
+  .nil (.node 44 554 .nil .nil)))) (.node 21 58 (.node 36 472 (.node 23 239 (.node 31 388 .nil .nil)
+  (.node 60 249 .nil .nil)) (.node 11 546 (.node 10 888 .nil .nil) .nil)) (.node 36 227 .nil (.node 21
+  331 (.node 36 472 (.node 60 239 (.node 13 183 (.node 11 1136 .nil .nil) .nil) (.node 60 249 .nil
+  .nil)) (.node 10 546 (.node 13 882 .nil (.node 26 1136 .nil .nil)) .nil)) (.node 60 424 (.node 28
+  176 .nil (.node 28 183 .nil (.node 13 277 .nil (.node 55 282 (.node 23 164 .nil (.node 63 174 .nil
+  (.node 23 372 .nil (.node 63 378 .nil (.node 21 583 (.node 10 26 .nil (.node 13 307 .nil (.node 11
+  864 .nil .nil))) (.node 11 589 (.node 10 888 .nil .nil) (.node 59 902 .nil (.node 59 1227 (.node 15
+  597 .nil .nil) .nil)))))))) (.node 44 283 (.node 28 107 .nil (.node 15 340 (.node 10 81 .nil (.node
+  21 86 .nil (.node 10 547 .nil .nil))) (.node 13 345 (.node 28 504 .nil .nil) (.node 13 557 .nil
+  .nil)))) (.node 28 380 .nil (.node 44 383 .nil (.node 61 590 (.node 59 289 .nil (.node 38 290 (.node
+  11 855 (.node 10 1188 .nil .nil) (.node 11 887 (.node 13 323 .nil .nil) .nil)) .nil)) (.node 28 911
+  .nil .nil))))))))) (.node 21 430 (.node 10 546 (.node 13 882 .nil (.node 11 1136 (.node 41 124
+  (.node 12 350 .nil .nil) .nil) .nil)) (.node 36 557 .nil (.node 36 883 (.node 60 239 .nil .nil)
+  (.node 40 1174 (.node 12 564 .nil (.node 10 871 (.node 23 545 .nil (.node 60 568 .nil .nil)) (.node
+  60 913 .nil .nil))) .nil)))) (.node 10 507 (.node 31 886 .nil .nil) (.node 60 556 (.node 36 283
+  (.node 13 1174 .nil .nil) .nil) (.node 60 826 (.node 28 175 (.node 61 385 .nil (.node 21 487 (.node
+  10 501 .nil (.node 15 546 .nil .nil)) .nil)) (.node 28 176 (.node 10 537 .nil .nil) (.node 62 183
+  (.node 15 599 .nil .nil) (.node 24 282 (.node 36 59 .nil (.node 29 423 (.node 21 555 .nil .nil)
+  (.node 36 562 .nil (.node 36 1168 .nil (.node 36 1169 .nil (.node 36 1171 .nil .nil)))))) (.node 36
+  590 (.node 28 1174 .nil .nil) (.node 21 593 (.node 10 407 .nil (.node 29 472 (.node 15 188 .nil
+  (.node 36 391 .nil .nil)) (.node 10 1170 .nil (.node 40 1174 .nil .nil)))) (.node 24 1233 (.node 29
+  59 .nil .nil) .nil))))))) (.node 36 856 (.node 60 246 (.node 13 380 .nil (.node 13 484 .nil .nil))
+  .nil) (.node 12 1165 (.node 44 97 .nil (.node 60 244 .nil (.node 60 346 .nil (.node 36 449 .nil
+  (.node 44 554 .nil .nil))))) .nil))))))))))) (.node 19 782 .nil (.node 19 908 (.node 35 51 .nil
+  (.node 11 205 (.node 10 504 .nil (.node 63 631 .nil (.node 15 730 .nil .nil))) (.node 39 415 (.node
+  54 115 .nil (.node 63 152 (.node 15 285 .nil (.node 15 288 (.node 13 744 .nil (.node 31 1136 .nil
+  .nil)) (.node 15 289 (.node 10 342 .nil (.node 10 619 .nil (.node 29 1136 (.node 8 348 .nil (.node
+  12 715 .nil .nil)) .nil))) (.node 15 389 .nil (.node 61 391 (.node 8 593 .nil .nil) (.node 10 598
+  (.node 13 744 (.node 12 1194 .nil .nil) .nil) (.node 10 805 (.node 15 502 .nil .nil) .nil)))))))
+  (.node 54 243 .nil (.node 54 343 .nil (.node 54 561 .nil (.node 54 669 .nil (.node 10 1225 (.node 21
+  59 .nil (.node 21 326 .nil (.node 8 502 (.node 21 58 .nil (.node 36 727 .nil .nil)) (.node 15 568
+  .nil (.node 8 606 (.node 44 56 (.node 15 380 .nil .nil) .nil) (.node 12 626 .nil (.node 8 744 (.node
+  26 56 (.node 12 598 .nil .nil) (.node 21 58 .nil (.node 21 507 .nil (.node 36 556 .nil .nil))))
+  .nil))))))) .nil))))))) (.node 11 615 (.node 35 504 (.node 54 77 .nil (.node 21 334 .nil (.node 21
+  427 .nil .nil))) .nil) (.node 35 668 .nil .nil))))) .nil)))
+
+def O29 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass29 : {_u : Unit // go O29 C29 A29 B29 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass29 : go O29 C29 A29 B29 = true := checked_pass29.2
+
+theorem runCert29 : Run A29 B29 :=
+  go_sound empty_good _ _ _ pass29
+
+def A30 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000000000009fff2a003ffff967fcf2000005f400000000000200000000000000000000000000000000000000000fff54427ff9fa5912d04805e901fffff6e92d0080fb7ff7ffd7fb65630b42124021080009f7a0c40fff0d805dffeff520405005b6015febbc1075ffe42cd8c018a01aff77e003afff25a5a080c5007afee200fd7ffea180014001fffffd2dd61c00003afffffffa50861f03d008000f7730000
+def B30 : Nat := 0x200000000000000000000000000000000000000000000000000000000100000000000000000100000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C30 : Cert :=
+  (.node 51 377 .nil (.node 51 476 (.node 50 785 .nil .nil) (.node 50 548 (.node 51 471 .nil .nil)
+  (.node 8 777 (.node 12 56 (.node 60 244 (.node 44 911 .nil .nil) (.node 60 346 .nil (.node 44 449
+  .nil (.node 44 554 .nil .nil)))) (.node 21 58 (.node 37 371 (.node 11 551 (.node 59 886 .nil (.node
+  10 888 .nil .nil)) (.node 11 909 (.node 10 504 .nil (.node 10 547 .nil .nil)) .nil)) (.node 22 472
+  .nil (.node 22 546 .nil .nil))) (.node 36 227 .nil (.node 21 331 (.node 10 25 (.node 11 502 (.node
+  39 888 .nil .nil) .nil) (.node 74 408 (.node 12 1233 .nil .nil) (.node 36 472 (.node 60 239 (.node
+  13 183 (.node 11 1136 .nil .nil) .nil) (.node 60 249 .nil .nil)) (.node 11 546 (.node 10 888 (.node
+  36 1138 (.node 13 239 .nil .nil) .nil) .nil) (.node 10 558 (.node 31 886 .nil .nil) (.node 10 827
+  (.node 15 545 (.node 12 257 .nil .nil) .nil) .nil)))))) (.node 60 424 (.node 28 176 .nil (.node 28
+  183 .nil (.node 13 277 .nil (.node 55 282 (.node 21 160 (.node 10 307 (.node 13 886 .nil .nil)
+  (.node 59 501 .nil (.node 11 864 (.node 10 504 .nil .nil) (.node 59 1170 (.node 10 597 .nil .nil)
+  .nil)))) (.node 59 164 .nil (.node 63 174 .nil (.node 37 371 (.node 59 118 (.node 10 597 .nil .nil)
+  (.node 59 549 .nil (.node 11 906 (.node 31 504 .nil .nil) (.node 26 1198 (.node 10 916 (.node 11 568
+  .nil .nil) .nil) .nil)))) (.node 59 372 .nil (.node 63 378 .nil (.node 59 583 (.node 21 376 .nil
+  (.node 11 916 .nil (.node 11 1230 .nil .nil))) (.node 11 589 (.node 10 888 .nil .nil) (.node 59 902
+  .nil .nil))))))))) (.node 15 283 (.node 47 337 .nil (.node 28 504 .nil (.node 31 547 .nil (.node 59
+  566 .nil .nil)))) (.node 28 380 .nil (.node 44 383 .nil (.node 61 590 (.node 59 289 .nil (.node 37
+  290 (.node 28 324 .nil (.node 41 839 .nil .nil)) .nil)) (.node 28 911 .nil .nil))))))))) (.node 22
+  430 (.node 21 160 .nil (.node 59 371 (.node 10 597 .nil (.node 41 919 .nil .nil)) (.node 21 851 .nil
+  .nil))) (.node 10 507 (.node 31 886 .nil .nil) (.node 60 556 (.node 15 283 (.node 47 337 .nil (.node
+  31 438 .nil .nil)) .nil) (.node 10 820 (.node 11 502 (.node 15 88 .nil (.node 36 235 .nil (.node 21
+  438 (.node 40 1174 .nil .nil) .nil))) (.node 21 545 (.node 36 482 (.node 38 239 .nil .nil) (.node 40
+  1174 .nil .nil)) (.node 12 568 (.node 13 239 .nil .nil) (.node 11 1136 (.node 55 88 (.node 12 290
+  (.node 21 348 .nil .nil) .nil) (.node 12 235 (.node 31 348 .nil .nil) .nil)) .nil)))) (.node 15 826
+  (.node 55 254 .nil (.node 61 257 (.node 62 593 .nil .nil) (.node 55 337 (.node 47 290 (.node 11 129
+  .nil (.node 11 458 .nil .nil)) .nil) (.node 55 438 (.node 10 287 (.node 21 59 .nil (.node 60 114
+  (.node 29 593 .nil (.node 21 1233 .nil .nil)) (.node 21 326 .nil (.node 21 1175 (.node 24 557 .nil
+  .nil) .nil)))) (.node 31 290 (.node 37 570 .nil .nil) .nil)) (.node 59 547 (.node 39 287 .nil (.node
+  31 290 .nil .nil)) .nil))))) (.node 36 856 (.node 60 246 (.node 13 380 .nil (.node 13 484 .nil
+  .nil)) .nil) (.node 12 1165 (.node 44 97 .nil (.node 60 244 .nil (.node 60 346 .nil (.node 36 449
+  .nil (.node 44 554 .nil .nil))))) .nil)))))))))))) .nil))))
+
+def O30 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass30 : {_u : Unit // go O30 C30 A30 B30 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass30 : go O30 C30 A30 B30 = true := checked_pass30.2
+
+theorem runCert30 : Run A30 B30 :=
+  go_sound empty_good _ _ _ pass30
+
+def A31 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000000000081fee00003ffff94544f20000059100000000000200000000000000000000000000000000000000000dfe44005ff9dad912400805680000000000200000000000000000000000000000000000000000000fff08005d7beef52000100596015dea30007dffe42c584008001aef510003bfff21a5a0008000faee2000fdfffc8180010003fffffd29000000003affbefffa51841603d00000015410000
+def B31 : Nat := 0x10000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C31 : Cert :=
+  (.node 39 867 (.node 55 243 .nil (.node 59 472 (.node 15 597 (.node 46 241 .nil .nil) .nil) (.node
+  59 583 .nil (.node 8 599 (.node 10 56 (.node 12 1136 .nil .nil) (.node 21 58 .nil (.node 38 424 .nil
+  (.node 10 1165 .nil .nil)))) .nil)))) (.node 55 1132 (.node 8 287 (.node 26 56 (.node 39 329 .nil
+  (.node 60 914 .nil .nil)) (.node 21 58 (.node 36 546 .nil .nil) (.node 21 331 (.node 36 546 .nil
+  .nil) (.node 26 424 (.node 13 22 (.node 39 560 .nil .nil) (.node 39 184 .nil (.node 39 329 .nil
+  (.node 13 550 .nil (.node 60 914 .nil .nil))))) (.node 39 430 (.node 36 546 (.node 12 350 .nil .nil)
+  .nil) (.node 21 507 (.node 36 482 .nil (.node 12 883 .nil .nil)) (.node 60 556 .nil (.node 24 826
+  (.node 29 16 (.node 36 555 .nil .nil) (.node 26 175 .nil (.node 39 537 .nil (.node 36 562 .nil
+  (.node 21 593 .nil .nil))))) (.node 36 856 .nil .nil))))))))) (.node 60 290 (.node 8 175 (.node 26
+  826 .nil .nil) (.node 13 176 (.node 21 353 (.node 28 546 .nil .nil) (.node 31 826 .nil .nil)) (.node
+  13 380 .nil (.node 14 481 .nil (.node 38 590 (.node 14 887 .nil .nil) (.node 8 909 (.node 21 58 .nil
+  (.node 21 331 .nil (.node 21 430 .nil (.node 21 507 .nil .nil)))) .nil)))))) (.node 63 378 (.node 39
+  195 .nil (.node 14 288 (.node 38 560 .nil (.node 21 826 (.node 37 16 .nil .nil) .nil)) (.node 14 492
+  (.node 21 238 .nil .nil) (.node 39 598 (.node 14 243 .nil .nil) .nil)))) (.node 59 472 (.node 8 169
+  (.node 24 556 .nil (.node 24 826 (.node 25 593 .nil .nil) .nil)) (.node 8 376 (.node 44 56 (.node 12
+  248 .nil .nil) (.node 24 556 .nil (.node 41 826 (.node 29 570 .nil .nil) (.node 36 856 .nil .nil))))
+  (.node 8 588 (.node 44 56 .nil (.node 25 826 .nil .nil)) (.node 43 597 .nil (.node 43 919 (.node 26
+  567 .nil .nil) .nil))))) (.node 59 473 (.node 60 919 (.node 8 175 .nil (.node 12 277 .nil .nil))
+  .nil) (.node 43 583 (.node 21 376 .nil (.node 59 890 .nil .nil)) (.node 8 599 (.node 26 56 (.node 60
+  307 .nil (.node 44 329 .nil .nil)) (.node 21 58 .nil (.node 36 227 .nil (.node 21 331 .nil (.node 26
+  424 (.node 13 22 (.node 43 353 .nil .nil) (.node 14 307 (.node 37 96 .nil (.node 28 874 .nil .nil))
+  (.node 31 329 .nil .nil))) (.node 21 430 (.node 38 883 .nil .nil) (.node 31 826 (.node 43 483 .nil
+  .nil) (.node 36 856 (.node 43 246 .nil .nil) .nil)))))))) (.node 59 902 .nil .nil)))))))) .nil))
+
+def O31 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass31 : {_u : Unit // go O31 C31 A31 B31 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass31 : go O31 C31 A31 B31 = true := checked_pass31.2
+
+theorem runCert31 : Run A31 B31 :=
+  go_sound empty_good _ _ _ pass31
+
+def A32 : Nat := 0x8000000000000000000000000000000000000000000000000000000000000000000000000000000081fee00003ffff94544f20000059100000000000200000000000000000000000000000000000000000dfe44005ff9dad912400805680000000000200000000000000000000000000000000000000000000fff08005d7beef52000100596015dea30007dffe42c584008001aef510003bfff21a5a0008000faee2000fdfffc8180010003fffffd29000000003affbefffa51841603d00000015410000
+def B32 : Nat := 0x10000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000000000000000000000010000000000000008000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C32 : Cert :=
+  (.node 15 291 (.node 12 113 (.node 60 239 .nil (.node 28 424 (.node 21 282 (.node 25 546 .nil (.node
+  42 864 .nil .nil)) .nil) (.node 60 556 .nil (.node 36 856 .nil .nil)))) (.node 55 254 .nil (.node 61
+  257 (.node 8 593 .nil .nil) (.node 12 443 (.node 60 239 .nil (.node 21 856 (.node 25 546 .nil .nil)
+  .nil)) (.node 8 510 (.node 12 56 .nil (.node 12 227 .nil (.node 21 424 (.node 26 883 .nil .nil)
+  (.node 21 856 (.node 26 472 .nil .nil) .nil)))) (.node 55 1207 (.node 12 290 (.node 26 424 (.node 37
+  22 .nil .nil) (.node 21 556 .nil (.node 36 856 .nil .nil))) (.node 43 472 (.node 8 169 (.node 24 556
+  .nil .nil) (.node 25 588 .nil .nil)) (.node 43 583 .nil (.node 12 599 (.node 8 239 (.node 21 58 .nil
+  (.node 43 430 .nil .nil)) (.node 21 247 .nil (.node 26 424 (.node 43 22 .nil .nil) (.node 69 856
+  .nil .nil)))) .nil)))) .nil)))))) (.node 55 352 (.node 15 290 (.node 13 109 (.node 10 871 .nil .nil)
+  (.node 13 450 (.node 8 61 .nil (.node 60 871 .nil .nil)) (.node 39 880 (.node 13 546 (.node 10 1194
+  .nil .nil) .nil) (.node 12 1136 (.node 26 424 (.node 37 22 .nil .nil) (.node 21 556 .nil (.node 36
+  856 .nil .nil))) .nil)))) (.node 59 472 (.node 63 169 (.node 36 288 .nil .nil) (.node 63 588 .nil
+  (.node 15 919 (.node 13 109 .nil (.node 29 1136 .nil .nil)) .nil))) (.node 59 583 (.node 43 919
+  (.node 15 90 .nil .nil) .nil) (.node 15 599 (.node 13 109 (.node 10 871 .nil .nil) (.node 61 241
+  .nil (.node 61 450 .nil (.node 43 880 .nil (.node 12 1136 (.node 8 239 (.node 21 58 .nil (.node 43
+  430 .nil .nil)) (.node 21 247 .nil (.node 26 424 (.node 43 22 .nil .nil) (.node 69 856 .nil .nil))))
+  .nil))))) .nil)))) (.node 55 455 (.node 39 290 (.node 10 115 (.node 8 502 .nil (.node 8 823 .nil
+  (.node 26 1136 .nil .nil))) (.node 60 343 (.node 8 175 (.node 10 826 .nil .nil) (.node 8 909 (.node
+  10 507 .nil .nil) .nil)) (.node 15 561 .nil .nil))) (.node 59 583 (.node 42 919 (.node 15 1178 .nil
+  .nil) .nil) (.node 8 599 (.node 12 56 (.node 10 244 .nil (.node 10 346 .nil .nil)) (.node 21 58 .nil
+  (.node 36 227 .nil (.node 21 331 .nil (.node 15 826 .nil (.node 36 856 (.node 10 246 (.node 31 1136
+  .nil .nil) .nil) (.node 21 1165 (.node 12 883 .nil .nil) .nil))))))) .nil))) (.cut 31))))
+
+def O32 : Nat → Nat → Nat → Bool := (tab 31 A31 B31 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass32 : {_u : Unit // go O32 C32 A32 B32 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass32 : go O32 C32 A32 B32 = true := checked_pass32.2
+
+theorem runCert32 : Run A32 B32 :=
+  go_sound (tab_good empty_good 31 runCert31) _ _ _ pass32
+
+def A33 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B33 : Nat := 0x5b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C33 : Cert :=
+  (.node 3 1244 .nil (.node 18 1245 (.node 51 704 .nil (.node 50 903 (.node 10 370 (.node 8 502 (.node
+  36 682 .nil (.node 36 727 .nil .nil)) (.node 59 545 (.node 31 810 (.node 12 252 (.node 21 424 .nil
+  (.node 8 1192 .nil .nil)) .nil) .nil) (.node 15 568 (.node 31 438 .nil .nil) (.node 13 626 .nil
+  (.node 15 730 (.node 27 254 .nil .nil) (.node 11 744 .nil (.node 11 1136 (.node 59 88 .nil .nil)
+  .nil))))))) .nil) .nil)) (.node 50 1247 (.node 19 370 (.node 51 162 .nil (.node 7 274 (.node 39 84
+  .nil (.node 39 455 .nil (.node 10 629 (.node 8 502 .nil .nil) (.node 39 1132 (.node 31 753 .nil
+  (.node 31 809 (.node 21 100 .nil (.node 25 111 (.node 41 839 .nil (.node 21 911 .nil .nil)) (.node
+  14 112 .nil (.node 41 121 (.node 28 856 .nil .nil) .nil)))) .nil)) .nil)))) (.node 51 476 .nil
+  .nil))) (.node 7 777 (.node 59 84 (.node 39 290 (.node 15 343 (.node 26 1136 .nil .nil) (.node 47
+  452 .nil (.node 15 561 .nil .nil))) (.node 15 599 (.node 61 241 .nil (.node 61 342 .nil (.node 47
+  450 .nil (.node 47 880 .nil (.node 26 1136 (.node 21 430 (.node 29 883 .nil .nil) (.node 8 872 .nil
+  .nil)) .nil))))) (.node 15 919 (.node 29 1136 .nil .nil) .nil))) (.node 8 197 (.node 12 56 .nil
+  (.node 10 58 .nil (.node 10 331 .nil (.node 60 424 (.node 28 176 .nil (.node 28 183 .nil (.node 28
+  380 .nil (.node 44 383 .nil (.node 61 590 .nil (.node 28 911 .nil .nil)))))) (.node 10 430 .nil
+  (.node 10 507 .nil (.node 60 556 .nil (.node 36 856 .nil (.node 12 1165 .nil .nil))))))))) (.node 55
+  251 (.node 59 472 (.node 27 169 .nil (.node 27 376 .nil (.node 63 588 .nil (.node 10 916 (.node 8
+  502 (.node 36 331 .nil .nil) .nil) (.node 60 919 (.node 8 175 .nil .nil) .nil))))) (.node 59 583
+  (.node 21 376 .nil (.node 10 916 .nil (.node 60 919 (.node 8 175 .nil .nil) .nil))) (.node 10 589
+  (.node 39 882 .nil .nil) (.node 8 599 (.node 12 56 (.node 60 346 .nil (.node 37 449 .nil .nil))
+  (.node 21 58 .nil (.node 21 331 .nil (.node 60 424 (.node 13 176 .nil (.node 13 183 .nil (.node 13
+  380 .nil (.node 44 383 .nil (.node 13 911 .nil .nil))))) (.node 27 430 .nil (.node 27 826 (.node 21
+  60 .nil (.node 21 78 .nil (.node 24 83 (.node 21 1193 .nil .nil) .nil))) (.node 36 856 .nil (.node
+  21 1165 (.node 27 482 .nil (.node 12 883 .nil .nil)) .nil)))))))) .nil)))) (.cut 32)))) (.node 19
+  908 .nil .nil))) (.node 3 1248 (.node 51 232 .nil .nil) (.node 18 1250 .nil .nil)))))
+
+def O33 : Nat → Nat → Nat → Bool := (tab 32 A32 B32 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass33 : {_u : Unit // go O33 C33 A33 B33 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass33 : go O33 C33 A33 B33 = true := checked_pass33.2
+
+theorem runCert33 : Run A33 B33 :=
+  go_sound (tab_good empty_good 32 runCert32) _ _ _ pass33
+
+def A34 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B34 : Nat := 0x5b80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C34 : Cert :=
+  (.node 19 1243 (.node 51 162 .nil (.node 50 274 (.node 39 158 (.node 11 337 (.node 47 730 .nil .nil)
+  (.node 63 438 (.node 31 389 .nil (.node 31 391 .nil (.node 10 598 .nil (.node 10 805 (.node 8 502
+  .nil .nil) (.node 62 915 .nil .nil))))) (.node 15 545 (.node 31 342 .nil (.node 47 349 .nil (.node
+  46 443 .nil (.node 31 450 .nil (.node 26 619 (.node 21 914 .nil .nil) .nil))))) (.node 63 753 .nil
+  (.node 11 809 (.node 21 323 .nil (.node 21 426 .nil (.node 10 501 (.node 13 882 .nil (.node 31 1136
+  .nil .nil)) (.node 8 504 (.node 28 424 .nil (.node 28 856 .nil (.node 10 1165 .nil .nil))) (.node 8
+  825 (.node 28 424 .nil (.node 21 556 .nil .nil)) .nil))))) .nil))))) (.node 22 370 (.node 8 17
+  (.node 36 556 .nil (.node 10 826 (.node 15 545 .nil .nil) .nil)) (.node 12 403 (.node 15 826 .nil
+  (.node 36 856 .nil .nil)) (.node 12 505 (.node 60 424 (.node 14 799 .nil .nil) (.node 8 728 .nil
+  (.node 36 856 .nil .nil))) (.node 37 873 (.node 8 551 .nil (.node 36 682 .nil .nil)) .nil)))) (.node
+  10 471 (.node 8 502 (.node 21 331 (.node 60 716 (.node 11 183 .nil .nil) .nil) (.node 21 682 .nil
+  (.node 21 727 .nil .nil))) (.node 63 545 (.node 31 193 .nil (.node 31 195 .nil (.node 15 389 .nil
+  (.node 15 391 .nil (.node 31 915 .nil .nil))))) (.node 63 568 .nil (.node 13 626 .nil (.node 15 730
+  (.node 47 337 .nil .nil) (.node 11 744 .nil (.node 11 882 (.node 15 88 .nil (.node 31 547 .nil
+  .nil)) (.node 39 886 .nil (.node 11 1136 (.node 63 88 (.node 47 391 .nil (.node 8 915 .nil .nil))
+  (.node 31 738 .nil .nil)) .nil))))))))) (.node 39 582 (.node 15 88 (.node 63 342 .nil (.node 47 450
+  .nil (.node 10 619 .nil (.node 47 880 .nil (.node 63 1136 (.node 47 391 .nil (.node 61 490 .nil
+  (.node 37 915 .nil .nil))) .nil))))) (.node 37 119 (.node 62 909 (.node 8 487 (.node 11 610 .nil
+  .nil) .nil) .nil) (.node 11 192 (.node 37 323 (.node 74 909 (.node 8 1237 .nil .nil) .nil) (.node 37
+  433 (.node 8 909 (.node 12 627 .nil (.node 14 717 .nil .nil)) .nil) (.node 14 631 .nil (.node 31 685
+  (.node 14 382 .nil (.node 8 488 (.node 36 856 .nil (.node 12 1165 .nil .nil)) .nil)) (.node 15 730
+  .nil .nil))))) (.node 11 337 (.node 47 69 (.node 62 457 .nil (.node 61 490 .nil (.node 37 915 .nil
+  .nil))) (.node 37 433 (.node 8 909 (.node 12 627 .nil (.node 14 717 .nil .nil)) .nil) (.node 47 730
+  .nil .nil))) (.node 61 351 .nil (.node 63 438 (.node 31 193 .nil (.node 31 195 .nil (.node 31 389
+  .nil (.node 31 391 .nil (.node 10 805 .nil (.node 37 915 .nil .nil)))))) (.node 37 444 (.node 8 909
+  (.node 11 610 .nil (.node 10 627 .nil .nil)) .nil) (.node 11 708 (.node 27 888 .nil .nil) (.node 15
+  753 .nil (.node 11 809 (.node 27 69 (.node 14 830 .nil .nil) (.node 10 70 (.node 13 882 .nil (.node
+  31 1136 .nil .nil)) (.node 27 323 (.node 14 830 .nil .nil) (.node 37 332 (.node 8 909 .nil .nil)
+  (.node 37 426 (.node 8 909 .nil .nil) (.node 27 433 (.node 14 830 .nil .nil) (.node 10 825 (.node 31
+  1136 .nil .nil) .nil))))))) (.node 37 869 .nil (.node 11 1208 (.node 37 323 (.node 8 909 (.node 12
+  627 .nil (.node 14 717 .nil .nil)) .nil) (.node 14 631 .nil (.node 15 730 .nil .nil)))
+  .nil)))))))))))) .nil)))) (.cut 30))) (.cut 33))
+
+def O34 : Nat → Nat → Nat → Bool := (tab 33 A33 B33 (tab 30 A30 B30 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass34 : {_u : Unit // go O34 C34 A34 B34 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass34 : go O34 C34 A34 B34 = true := checked_pass34.2
+
+theorem runCert34 : Run A34 B34 :=
+  go_sound (tab_good (tab_good empty_good 30 runCert30) 33 runCert33) _ _ _ pass34
+
+def A35 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B35 : Nat := 0x5ba0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C35 : Cert :=
+  (.node 50 1241 (.node 51 370 (.node 19 139 .nil (.node 19 165 .nil (.node 11 265 (.node 10 504 .nil
+  (.node 10 631 (.node 8 502 .nil .nil) (.node 15 730 .nil (.node 43 888 .nil .nil)))) (.node 10 274
+  (.node 8 502 (.node 21 682 .nil (.node 21 727 .nil .nil)) (.node 23 545 .nil (.node 63 568 .nil
+  (.node 13 626 .nil (.node 15 730 (.node 39 86 .nil (.node 43 420 .nil .nil)) (.node 11 744 .nil
+  (.node 13 882 (.node 74 61 .nil (.node 12 418 .nil .nil)) (.node 23 886 .nil (.node 11 1136 (.node
+  43 52 (.node 62 592 .nil (.node 25 812 (.node 41 839 .nil .nil) (.node 62 890 .nil .nil))) (.node 23
+  88 .nil (.node 39 124 .nil (.node 31 126 .nil .nil)))) .nil))))))))) (.node 19 275 .nil (.node 19
+  464 .nil (.node 19 474 .nil .nil))))))) (.node 54 575 (.node 55 150 (.node 39 287 (.node 61 351 .nil
+  (.node 60 438 (.node 61 380 .nil (.node 62 383 .nil (.node 40 793 .nil (.node 8 794 (.node 10 826
+  .nil .nil) (.node 10 804 (.node 45 326 .nil (.node 8 823 .nil .nil)) (.node 8 911 .nil (.node 61
+  1233 (.node 10 914 .nil .nil) .nil))))))) (.node 60 444 (.node 11 793 .nil .nil) (.node 11 708 .nil
+  (.node 11 869 (.node 8 611 .nil (.node 8 730 .nil .nil)) .nil))))) (.node 60 290 (.node 8 380 (.node
+  12 430 .nil (.node 13 610 .nil (.node 28 856 .nil (.node 12 1165 (.node 41 606 .nil .nil) .nil))))
+  (.node 8 481 (.node 28 331 .nil (.node 13 610 .nil (.node 28 856 .nil (.node 29 1165 .nil .nil))))
+  (.node 40 793 .nil (.node 8 794 (.node 10 826 .nil .nil) (.node 8 1233 (.node 12 331 (.node 29 606
+  .nil .nil) (.node 41 430 .nil (.node 41 610 .nil (.node 24 826 (.node 10 732 .nil .nil) .nil))))
+  .nil))))) (.node 59 372 (.node 47 810 .nil (.node 47 919 (.node 11 457 (.node 41 685 .nil .nil)
+  (.node 11 751 .nil .nil)) .nil)) (.node 39 378 .nil (.node 59 473 (.node 15 810 (.node 60 241 .nil
+  .nil) (.node 60 919 (.node 74 277 .nil (.node 8 793 .nil (.node 8 794 .nil .nil))) .nil)) (.node 39
+  479 .nil (.node 59 780 (.node 11 919 .nil .nil) (.node 61 811 (.node 60 279 .nil (.node 12 484
+  (.node 8 238 (.node 15 331 .nil .nil) (.node 10 856 .nil (.node 14 871 .nil .nil))) (.node 8 911
+  (.node 12 227 .nil .nil) (.node 60 1234 .nil .nil)))) (.node 59 902 .nil .nil))))))))) (.cut 28))
+  (.cut 29))) (.cut 34))
+
+def O35 : Nat → Nat → Nat → Bool := (tab 34 A34 B34 (tab 29 A29 B29 (tab 28 A28 B28 emptyTab)))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass35 : {_u : Unit // go O35 C35 A35 B35 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass35 : go O35 C35 A35 B35 = true := checked_pass35.2
+
+theorem runCert35 : Run A35 B35 :=
+  go_sound (tab_good (tab_good (tab_good empty_good 28 runCert28) 29 runCert29) 34 runCert34) _ _ _ pass35
+
+def A36 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B36 : Nat := 0x5ba0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000040000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C36 : Cert :=
+  (.node 7 612 (.node 18 197 (.node 35 46 (.node 50 893 .nil (.node 55 1528 (.node 63 378 (.node 21
+  492 (.node 12 557 .nil .nil) .nil) .nil) (.node 51 1543 .nil .nil))) (.node 35 154 .nil (.node 8 294
+  (.node 60 556 .nil .nil) (.node 50 585 .nil (.node 10 1155 .nil (.node 50 1377 (.node 54 908 .nil
+  .nil) .nil)))))) (.node 18 251 (.node 35 46 (.node 50 893 .nil (.node 55 1528 .nil (.node 51 1543
+  .nil .nil))) (.node 35 154 .nil (.node 8 294 (.node 60 556 .nil (.node 10 826 .nil .nil)) (.node 50
+  585 .nil (.node 35 1155 (.node 50 893 .nil (.node 55 1528 .nil (.node 51 1543 .nil .nil))) (.node 54
+  1377 .nil .nil)))))) (.node 15 291 (.node 12 113 (.node 60 239 .nil (.node 60 424 (.node 45 282
+  (.node 47 588 .nil (.node 21 1198 (.node 18 582 .nil .nil) .nil)) .nil) (.node 60 556 .nil (.node 36
+  856 .nil .nil)))) (.node 35 254 (.node 18 1527 .nil (.node 18 1546 .nil .nil)) (.node 61 257 (.node
+  8 593 .nil (.node 12 1554 (.node 8 828 .nil .nil) .nil)) (.node 12 443 (.node 60 239 .nil (.node 28
+  856 (.node 36 282 (.node 18 150 .nil .nil) .nil) .nil)) (.node 18 510 (.node 26 154 .nil (.node 50
+  1155 (.node 35 908 .nil (.node 55 1528 (.node 47 290 (.node 12 456 .nil .nil) .nil) (.node 51 1543
+  .nil .nil))) (.node 50 1377 (.node 26 908 .nil .nil) .nil))) .nil))))) (.node 18 1252 .nil .nil))))
+  (.node 3 822 (.node 50 216 (.node 10 782 (.node 8 502 (.node 40 331 .nil .nil) (.node 15 568 .nil
+  (.node 31 1136 (.node 63 189 .nil (.node 63 387 .nil (.node 60 483 (.node 67 175 .nil .nil) (.node
+  61 570 .nil .nil)))) (.node 15 1266 (.node 59 349 .nil .nil) (.node 13 1284 .nil .nil))))) (.node 23
+  1529 .nil (.node 23 1536 .nil .nil))) (.node 23 232 .nil (.node 50 336 (.node 7 1527 (.node 10 197
+  .nil (.node 55 251 (.node 10 811 (.node 8 502 .nil .nil) .nil) (.node 10 629 (.node 8 502 (.node 21
+  227 .nil .nil) .nil) .nil))) .nil) (.node 19 437 (.node 50 274 .nil (.node 55 777 (.node 11 287
+  (.node 10 504 .nil .nil) (.node 11 290 (.node 10 504 .nil (.node 15 1293 .nil (.node 14 1294 (.node
+  12 96 .nil (.node 8 340 .nil .nil)) .nil))) .nil)) .nil)) .nil)))) (.node 51 846 (.node 50 275
+  (.node 18 158 .nil (.node 18 370 (.node 7 5 (.node 10 629 (.node 8 502 .nil .nil) .nil) .nil) (.node
+  18 471 .nil (.node 18 582 .nil .nil)))) (.node 18 785 .nil .nil)) (.cut 35))))
+
+def O36 : Nat → Nat → Nat → Bool := (tab 35 A35 B35 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass36 : {_u : Unit // go O36 C36 A36 B36 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass36 : go O36 C36 A36 B36 = true := checked_pass36.2
+
+theorem runCert36 : Run A36 B36 :=
+  go_sound (tab_good empty_good 35 runCert35) _ _ _ pass36
+
+def A37 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B37 : Nat := 0x5ba0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000040000000000000000000000000000000000000000000000000001001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C37 : Cert :=
+  (.node 50 600 (.node 35 158 (.node 39 265 (.node 59 473 (.node 60 919 .nil .nil) (.node 43 599
+  (.node 60 890 (.node 8 1554 .nil .nil) (.node 10 1505 .nil (.node 10 1515 .nil .nil))) (.node 59 902
+  .nil .nil))) (.node 39 274 (.node 23 337 .nil (.node 43 420 (.node 62 592 .nil (.node 62 890 .nil
+  (.node 63 1515 .nil .nil))) (.node 62 489 (.node 61 385 (.node 21 1554 .nil .nil) (.node 60 386 .nil
+  (.node 46 595 (.node 10 1201 .nil .nil) (.node 60 913 .nil (.node 15 914 (.node 60 1289 (.node 8
+  1233 .nil .nil) .nil) .nil))))) (.node 63 569 .nil (.node 15 845 .nil .nil))))) (.node 19 363 .nil
+  (.node 51 377 .nil (.node 19 464 .nil (.node 51 476 .nil (.node 51 835 .nil .nil))))))) (.node 10
+  370 (.node 8 502 .nil (.node 15 568 (.node 39 86 .nil (.node 43 420 .nil (.node 51 829 (.node 39 274
+  .nil .nil) .nil))) (.node 15 882 (.node 47 86 .nil (.node 27 254 .nil (.node 43 420 .nil .nil)))
+  (.node 8 1136 (.node 12 56 .nil (.node 60 424 (.node 28 176 .nil (.node 28 183 .nil (.node 75 282
+  .nil (.node 28 911 .nil .nil)))) (.node 60 556 .nil (.node 36 856 .nil (.node 60 1267 (.node 36 282
+  (.node 21 451 .nil .nil) (.node 28 909 .nil .nil)) (.node 24 1275 (.node 35 175 (.node 22 265 .nil
+  (.node 62 274 (.node 22 918 .nil .nil) (.node 19 464 (.node 41 519 (.node 31 915 .nil .nil) .nil)
+  (.node 51 476 .nil .nil)))) .nil) .nil)))))) (.node 8 1266 (.node 12 56 .nil (.node 28 424 (.node 41
+  180 .nil (.node 15 282 (.node 19 86 .nil (.node 21 829 .nil (.node 63 1207 .nil .nil))) .nil))
+  (.node 24 556 .nil (.node 36 856 .nil .nil)))) (.node 13 1284 (.node 8 871 .nil .nil) (.node 51 1289
+  (.node 19 139 .nil (.node 19 165 .nil (.node 23 274 (.node 22 489 (.node 8 17 (.node 13 556 .nil
+  .nil) (.node 12 505 (.node 36 856 .nil .nil) (.node 12 873 .nil .nil))) (.node 43 526 (.node 13 890
+  .nil .nil) (.node 63 569 .nil .nil))) (.node 19 584 .nil .nil)))) (.node 15 1299 .nil .nil))))))))
+  (.node 10 471 (.node 8 502 (.node 21 227 .nil (.node 21 331 .nil .nil)) (.node 15 568 (.node 39 86
+  (.node 51 377 .nil .nil) (.node 23 337 .nil .nil)) (.node 15 882 (.node 47 86 .nil (.node 19 254
+  .nil (.node 23 337 .nil .nil))) (.node 8 1136 (.node 12 56 .nil (.node 36 227 .nil (.node 21 331
+  .nil (.node 60 556 .nil (.node 36 856 .nil (.node 21 1267 (.node 28 557 .nil (.node 36 883 .nil
+  .nil)) (.node 21 1275 (.node 24 557 .nil (.node 24 883 (.node 42 175 (.node 51 548 .nil .nil) .nil)
+  .nil)) .nil))))))) (.node 21 1266 (.node 8 557 (.node 12 56 .nil .nil) (.node 8 883 (.node 12 56
+  .nil .nil) .nil)) (.node 13 1284 (.node 8 871 .nil .nil) (.node 51 1289 (.node 19 139 .nil (.node 19
+  165 .nil (.node 23 274 (.node 63 569 .nil .nil) (.node 19 893 .nil .nil)))) (.node 15 1299 .nil
+  .nil)))))))) (.cut 26)))) (.cut 36))
+
+def O37 : Nat → Nat → Nat → Bool := (tab 36 A36 B36 (tab 26 A26 B26 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass37 : {_u : Unit // go O37 C37 A37 B37 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass37 : go O37 C37 A37 B37 = true := checked_pass37.2
+
+theorem runCert37 : Run A37 B37 :=
+  go_sound (tab_good (tab_good empty_good 26 runCert26) 36 runCert36) _ _ _ pass37
+
+def A38 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B38 : Nat := 0x5ba0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000040000000000000000000000000000000000000000000000000001001000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C38 : Cert :=
+  (.node 50 499 (.node 18 158 (.node 23 704 .nil (.node 23 903 (.node 62 390 (.node 47 281 (.node 13
+  744 (.node 26 1251 .nil .nil) .nil) (.node 47 282 (.node 10 454 .nil (.node 10 457 .nil (.node 69
+  744 (.node 8 418 .nil (.node 37 424 .nil (.node 8 449 .nil (.node 21 451 .nil .nil)))) (.node 21 755
+  (.node 8 1383 .nil .nil) .nil)))) (.node 47 283 (.node 69 744 (.node 8 418 .nil (.node 37 424 .nil
+  .nil)) .nil) (.node 60 486 .nil (.node 60 487 .nil (.node 47 488 .nil (.node 8 801 (.node 21 424
+  .nil .nil) (.node 61 802 .nil .nil)))))))) (.node 59 489 .nil .nil)) .nil)) (.node 51 370 (.node 18
+  139 .nil (.node 18 165 .nil (.node 18 274 (.node 39 5 (.node 10 753 .nil (.node 31 809 (.node 10 443
+  .nil .nil) .nil)) .nil) (.node 18 762 .nil (.node 10 903 (.node 22 626 .nil (.node 39 744 .nil
+  (.node 31 1136 (.node 63 172 (.node 46 288 .nil .nil) (.node 59 189 .nil (.node 59 289 .nil (.node
+  59 483 .nil .nil)))) (.node 15 1266 (.node 22 254 .nil (.node 30 257 .nil .nil)) (.node 13 1284 .nil
+  .nil))))) .nil))))) (.node 18 471 (.node 23 704 .nil (.node 23 903 (.node 63 171 (.node 31 288 .nil
+  (.node 31 391 .nil .nil)) (.node 10 390 (.node 12 626 (.node 21 1251 .nil .nil) (.node 62 744 (.node
+  30 186 .nil (.node 60 190 .nil (.node 8 281 (.node 21 1251 .nil .nil) (.node 8 282 (.node 21 1251
+  .nil (.node 21 1264 .nil (.node 21 1265 .nil (.node 13 1267 .nil (.node 12 1268 .nil .nil)))))
+  (.node 64 283 (.node 12 56 .nil (.node 8 61 .nil (.node 21 95 .nil (.node 21 102 .nil (.node 21 103
+  .nil (.node 21 107 (.node 8 1380 .nil .nil) .nil)))))) (.node 61 1237 (.node 8 1554 .nil .nil)
+  (.node 37 1558 .nil (.node 37 1559 .nil .nil)))))))) (.node 31 1136 (.node 61 189 (.node 8 1554 .nil
+  .nil) .nil) (.node 15 1266 (.node 12 257 .nil .nil) (.node 13 1284 .nil .nil))))) .nil)) .nil))
+  (.node 18 777 (.node 8 5 (.node 36 227 .nil (.node 60 424 (.node 13 277 .nil (.node 37 282 (.node 39
+  355 .nil (.node 38 357 .nil (.node 39 881 .nil (.node 38 906 .nil .nil)))) (.node 63 283 .nil (.node
+  28 380 .nil (.node 28 383 .nil .nil))))) (.node 10 826 (.node 15 228 .nil .nil) (.node 36 856 (.node
+  63 246 .nil .nil) (.node 10 1264 (.node 36 228 .nil (.node 37 431 (.node 15 258 .nil (.node 28 909
+  .nil .nil)) (.node 39 866 (.node 15 243 .nil .nil) (.node 15 882 (.node 26 254 .nil .nil) .nil))))
+  (.node 12 1274 .nil .nil)))))) (.node 10 13 (.node 15 882 (.node 55 254 .nil .nil) (.node 8 1136
+  (.node 36 227 .nil (.node 21 424 (.node 29 883 .nil .nil) (.node 21 856 (.node 36 472 .nil .nil)
+  .nil))) .nil)) (.node 23 46 (.node 43 286 (.node 21 456 (.node 74 1380 .nil .nil) (.node 14 890 .nil
+  (.node 15 1493 .nil (.node 15 1508 .nil .nil)))) (.node 55 390 .nil (.node 55 489 .nil .nil)))
+  (.node 8 202 (.node 10 826 .nil .nil) (.node 8 294 (.node 10 826 (.node 15 228 .nil .nil) .nil)
+  (.node 55 1154 (.node 15 287 (.node 39 109 (.node 61 444 .nil (.node 10 869 .nil .nil)) (.node 62
+  342 (.node 39 1559 .nil .nil) (.node 62 450 .nil (.node 39 880 .nil .nil)))) (.node 39 290 (.node 37
+  119 (.node 45 909 (.node 10 342 .nil (.node 47 443 .nil .nil)) (.node 10 1385 .nil .nil)) (.node 15
+  351 (.node 25 1287 .nil (.node 14 1296 .nil .nil)) (.node 37 444 (.node 67 909 (.node 8 346 .nil
+  (.node 10 353 .nil (.node 8 356 .nil .nil))) (.node 10 1385 .nil .nil)) (.node 37 869 .nil .nil))))
+  (.node 39 378 .nil (.node 59 473 (.node 15 919 (.node 60 109 .nil .nil) (.node 15 1565 (.node 61 241
+  .nil (.node 61 342 .nil .nil)) .nil)) (.node 59 902 .nil .nil))))) (.node 10 1155 (.node 15 882
+  (.node 23 254 .nil .nil) (.node 15 1266 (.node 23 254 .nil (.node 30 257 .nil (.node 55 349 (.node
+  61 286 .nil (.node 23 290 .nil .nil)) .nil))) (.node 13 1284 (.node 8 871 .nil .nil) .nil))) (.node
+  10 1156 (.node 15 882 (.node 55 254 .nil .nil) (.node 21 1266 (.node 30 482 .nil (.node 30 883 .nil
+  .nil)) (.node 13 1284 (.node 8 871 .nil .nil) .nil))) .nil)))))))) (.cut 20))))) (.cut 37))
+
+def O38 : Nat → Nat → Nat → Bool := (tab 37 A37 B37 (tab 20 A20 B20 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass38 : {_u : Unit // go O38 C38 A38 B38 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass38 : go O38 C38 A38 B38 = true := checked_pass38.2
+
+theorem runCert38 : Run A38 B38 :=
+  go_sound (tab_good (tab_good empty_good 20 runCert20) 37 runCert37) _ _ _ pass38
+
+def A39 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B39 : Nat := 0x5ba00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000400000000000000000000000000000000000000000000000000010010000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C39 : Cert :=
+  (.node 50 497 (.node 3 777 (.node 11 49 (.node 10 888 .nil (.node 15 1293 .nil (.node 55 1294 (.node
+  8 290 (.node 60 424 .nil (.node 21 856 .nil .nil)) .nil) .nil))) (.node 23 231 (.node 21 855 .nil
+  .nil) (.node 11 335 (.node 10 888 .nil (.node 15 1293 .nil (.node 55 1294 (.node 21 290 (.node 13
+  883 .nil (.node 8 1174 .nil .nil)) (.node 59 472 (.node 46 919 .nil .nil) .nil)) .nil))) (.node 55
+  437 (.node 11 287 (.node 15 1279 .nil (.node 10 1280 .nil .nil)) (.node 21 290 (.node 38 883 .nil
+  (.node 60 1174 (.node 24 176 .nil (.node 8 380 .nil .nil)) (.node 8 1383 (.node 10 826 .nil .nil)
+  (.node 36 1409 .nil .nil)))) .nil)) (.node 21 847 (.node 60 482 (.node 8 175 .nil (.node 8 277 .nil
+  .nil)) (.node 8 1383 .nil (.node 8 1409 .nil .nil))) .nil))))) (.node 35 782 (.node 10 216 (.node 15
+  882 .nil (.node 8 1136 (.node 12 56 .nil (.node 21 424 (.node 27 883 .nil .nil) (.node 21 856 (.node
+  60 150 .nil .nil) .nil))) (.node 59 1289 (.node 21 906 .nil (.node 60 919 (.node 8 175 .nil .nil)
+  .nil)) (.node 15 1299 .nil .nil)))) .nil) (.node 3 908 (.node 19 49 .nil (.node 35 50 .nil (.node 10
+  216 (.node 13 626 .nil (.node 27 744 (.node 54 1422 .nil .nil) (.node 63 1136 (.node 31 391 .nil
+  (.node 31 490 .nil (.node 23 806 .nil .nil))) (.node 23 1289 (.node 21 153 .nil (.node 47 735 .nil
+  .nil)) (.node 15 1299 .nil .nil))))) .nil))) (.node 54 1518 (.node 3 792 (.node 23 813 .nil .nil)
+  (.node 3 917 (.node 19 231 .nil (.node 19 335 .nil (.node 21 436 (.node 8 716 .nil .nil) .nil)))
+  .nil)) (.node 51 1524 (.node 3 275 (.node 23 813 .nil .nil) .nil) (.node 21 1527 (.node 60 482
+  (.node 8 175 (.node 28 826 .nil .nil) (.node 8 277 .nil .nil)) (.node 3 712 (.node 19 49 .nil (.node
+  8 50 (.node 74 424 (.node 7 1136 .nil .nil) (.node 10 826 .nil .nil)) (.node 8 813 (.node 74 56
+  (.node 60 1207 .nil .nil) (.node 74 424 (.node 23 1207 (.node 14 286 (.node 44 96 .nil (.node 45 340
+  .nil .nil)) .nil) .nil) .nil)) .nil))) (.node 8 716 (.node 24 826 .nil .nil) (.node 8 883 (.node 12
+  56 .nil (.node 60 424 (.node 61 277 (.node 42 812 .nil .nil) (.node 29 282 (.node 13 125 .nil (.node
+  10 631 .nil (.node 3 702 .nil .nil))) .nil)) (.node 12 627 .nil .nil))) .nil)))) (.node 3 1528
+  (.node 19 231 .nil (.node 19 335 .nil (.node 21 436 (.node 8 716 (.node 10 826 .nil .nil) (.node 38
+  883 .nil (.node 55 1174 (.node 7 287 (.node 15 291 .nil .nil) (.node 7 290 (.node 47 291 .nil (.node
+  8 629 .nil .nil)) (.node 24 811 .nil .nil))) .nil))) (.node 21 813 (.node 8 482 (.node 44 56 .nil
+  (.node 12 627 .nil .nil)) (.node 38 712 .nil (.node 8 716 .nil (.node 8 1174 (.node 12 627 .nil
+  (.node 14 717 .nil (.node 42 727 .nil .nil))) .nil)))) .nil)))) (.node 21 1529 (.node 60 482 (.node
+  8 175 (.node 28 826 .nil .nil) (.node 8 277 .nil .nil)) (.node 3 712 (.node 23 216 .nil (.node 35
+  813 .nil .nil)) (.node 8 716 (.node 24 826 .nil .nil) (.node 8 883 (.node 12 56 .nil (.node 60 424
+  (.node 3 277 (.node 11 335 .nil .nil) (.node 3 282 (.node 19 335 .nil .nil) .nil)) (.node 12 627
+  .nil .nil))) .nil)))) (.node 54 1536 .nil (.node 51 1543 .nil .nil)))))))))) (.cut 38))
+
+def O39 : Nat → Nat → Nat → Bool := (tab 38 A38 B38 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass39 : {_u : Unit // go O39 C39 A39 B39 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass39 : go O39 C39 A39 B39 = true := checked_pass39.2
+
+theorem runCert39 : Run A39 B39 :=
+  go_sound (tab_good empty_good 38 runCert38) _ _ _ pass39
+
+def A40 : Nat := 0xfffffc9903d05ffffffffffffffffffffffffffe4cfcc3d71e300c1800080000001ffffffffffffffffffea003fffffe7fcf273c087f700000000000200000000000000000000000000000000000000000ffffd427ffdfad95ade4c87ef33fffff6edef40c0ffffffffd7ffff6f0b4293466308100fffbfdc9fff7d887fffeffd22545807f7b1ffeffc107fffe72edbe81ce45fff7fe083ffff3db5ae90e726fffefe20fffffeb980d3ca43fffffffffe7e00803ffffffffa5fe61f03d3ff080fff3e8a0
+def B40 : Nat := 0x5ba00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000400000000000000000000000000000000000000000000000000010010000000000000000000000000a0000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C40 : Cert :=
+  (.node 3 429 (.node 19 49 (.node 50 274 .nil (.node 55 777 (.node 43 287 .nil (.node 43 290 (.node
+  10 566 .nil (.node 60 890 .nil .nil)) (.node 11 378 (.node 10 504 .nil .nil) .nil))) .nil)) (.node
+  35 50 (.node 7 1527 (.node 10 197 .nil (.node 43 251 .nil (.node 15 291 (.node 43 257 .nil (.node 21
+  510 (.node 8 716 .nil (.node 8 883 .nil .nil)) .nil)) (.node 10 629 (.node 8 502 .nil .nil) .nil))))
+  (.node 50 1546 .nil .nil)) (.node 50 216 (.node 54 782 (.node 59 150 (.node 15 597 .nil (.node 60
+  919 .nil (.node 63 1557 .nil (.node 10 1566 (.node 8 502 .nil (.node 27 1136 .nil .nil)) .nil))))
+  (.node 59 579 (.node 60 919 .nil (.node 63 1557 .nil (.node 8 1566 (.node 10 826 .nil .nil) .nil)))
+  .nil)) (.node 23 908 (.node 63 153 (.node 62 389 .nil (.node 8 391 (.node 12 1165 .nil (.node 21
+  1251 .nil .nil)) .nil)) (.node 10 630 .nil (.node 63 750 .nil .nil))) (.node 55 1529 (.node 23 174
+  .nil (.node 23 378 .nil (.node 23 811 (.node 47 86 .nil .nil) .nil))) (.node 54 1536 .nil .nil))))
+  (.node 19 231 (.node 23 377 .nil (.node 39 575 (.node 55 152 (.node 15 811 (.node 10 342 .nil (.node
+  31 1136 .nil .nil)) .nil) (.node 54 669 (.node 10 917 (.node 31 1136 .nil .nil) .nil) (.node 54 790
+  .nil (.node 54 808 .nil .nil)))) (.node 35 668 .nil (.node 23 777 (.node 55 855 .nil .nil) (.node 35
+  905 .nil .nil))))) (.node 50 232 .nil (.node 19 335 (.node 50 274 .nil (.node 39 777 (.node 55 243
+  .nil (.node 59 583 (.node 11 919 (.node 13 1293 .nil (.node 21 1294 .nil .nil)) .nil) (.node 11 599
+  (.node 10 888 (.node 30 1266 .nil (.node 13 1284 .nil .nil)) (.node 15 1293 .nil (.node 47 1294
+  (.node 14 256 .nil (.node 14 258 .nil .nil)) .nil))) .nil))) .nil)) (.node 50 336 (.node 55 1527
+  (.node 7 287 (.node 62 1132 (.node 21 186 .nil (.node 21 190 .nil (.node 46 595 .nil (.node 14 801
+  .nil (.node 21 802 (.node 8 28 .nil .nil) (.node 36 913 .nil .nil)))))) .nil) (.node 7 290 (.node 27
+  629 .nil (.node 60 1132 (.node 8 175 (.node 14 717 .nil (.node 21 826 .nil .nil)) (.node 21 176 .nil
+  (.node 8 793 (.node 21 826 .nil .nil) (.node 8 909 (.node 12 627 .nil (.node 14 717 .nil .nil))
+  .nil)))) .nil)) (.node 7 811 (.node 10 197 .nil (.node 27 251 .nil (.node 47 1132 (.node 25 125 .nil
+  (.node 13 885 (.node 8 238 .nil .nil) .nil)) .nil))) .nil))) .nil) (.node 50 813 (.node 35 782 .nil
+  (.node 54 1518 (.node 23 792 .nil .nil) (.node 51 1524 (.node 23 275 .nil .nil) (.node 8 1527 (.node
+  12 56 (.node 15 244 (.node 23 337 .nil .nil) (.node 25 346 .nil (.node 21 554 .nil .nil))) (.node 36
+  556 .nil (.node 12 627 .nil (.node 36 682 .nil (.node 21 717 .nil (.node 36 727 .nil (.node 21 1165
+  (.node 36 557 .nil .nil) .nil))))))) (.node 55 1528 (.node 23 174 .nil (.node 23 287 .nil (.node 23
+  290 (.node 47 86 (.node 14 356 .nil (.node 8 755 .nil .nil)) (.node 15 630 .nil (.node 43 750 .nil
+  .nil))) (.node 23 378 .nil (.node 23 811 (.node 47 86 .nil (.node 13 213 .nil .nil)) .nil)))))
+  (.node 35 1529 .nil (.node 35 1536 .nil (.node 51 1543 .nil .nil)))))))) (.node 50 847 (.node 55 777
+  (.node 63 174 (.node 46 288 .nil (.node 8 391 (.node 12 1165 .nil (.node 10 1251 .nil .nil)) .nil))
+  (.node 43 287 .nil (.node 43 290 (.node 10 566 .nil (.node 47 1490 .nil (.node 31 1516 .nil .nil)))
+  (.node 27 378 (.node 15 1279 .nil (.node 10 1280 .nil .nil)) .nil)))) .nil) .nil))))))))) (.cut 39))
+
+def O40 : Nat → Nat → Nat → Bool := (tab 39 A39 B39 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass40 : {_u : Unit // go O40 C40 A40 B40 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass40 : go O40 C40 A40 B40 = true := checked_pass40.2
+
+theorem runCert40 : Run A40 B40 :=
+  go_sound (tab_good empty_good 39 runCert39) _ _ _ pass40
+
+def A41 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001e9fd8853bf1cf97f84073c0a7f77fcb63dfae383a3ffcbbd18707ff816b01801fa0400c07fedf339fd1bd477e5563f1420e40c7e633feb29bfdeb416cfff3dec2160fbf1ccb0080d61200328f6f9f9c9f93f70a7ebc61bb4214c14677b1fa8fec142f6987aa438a1cc45fb67be0a17b4c3d308d90e622ff3cfe28b78322b83053ca030000080000000000000000000000000000000000000000000
+def B41 : Nat := 0x200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C41 : Cert :=
+  (.node 13 945 (.node 61 197 (.node 10 381 (.node 2 413 (.node 50 612 (.node 31 908 .nil .nil) (.node
+  50 846 .nil .nil)) (.node 2 496 .nil (.node 2 615 (.node 22 523 .nil .nil) (.node 46 708 .nil (.node
+  31 751 (.node 62 479 .nil .nil) (.node 31 1176 (.node 46 473 .nil (.node 2 887 .nil .nil))
+  .nil)))))) (.node 45 387 (.node 63 444 .nil (.node 63 588 .nil (.node 63 725 (.node 25 491 .nil
+  .nil) (.node 63 876 (.node 3 808 (.node 2 1147 .nil .nil) .nil) .nil)))) (.node 62 483 (.node 2 599
+  (.node 3 328 .nil (.node 21 612 (.node 10 1155 .nil .nil) (.node 10 822 .nil (.node 3 1145 .nil
+  .nil)))) .nil) (.node 62 592 .nil (.node 46 797 .nil (.node 45 803 .nil (.node 31 812 (.node 10 306
+  .nil (.node 10 407 .nil (.node 10 853 .nil .nil))) (.node 2 919 (.node 10 328 (.node 3 615 .nil
+  .nil) (.node 10 429 .nil (.node 10 497 .nil (.node 54 523 (.node 23 777 (.node 10 1189 .nil .nil)
+  .nil) (.node 51 612 .nil (.node 54 667 .nil (.node 3 1145 .nil .nil))))))) .nil)))))))) (.node 61
+  252 (.node 62 381 (.node 63 485 (.node 10 916 (.node 2 661 .nil .nil) .nil) (.node 46 599 (.node 7
+  738 .nil (.node 10 1204 (.node 2 813 .nil .nil) .nil)) (.node 51 811 (.node 7 464 (.node 2 813 .nil
+  .nil) (.node 3 575 .nil (.node 11 893 (.node 19 499 .nil .nil) (.node 54 894 .nil (.node 3 1214
+  (.node 10 499 .nil .nil) .nil))))) (.node 63 912 (.node 51 491 (.node 2 777 .nil .nil) .nil)
+  .nil)))) (.node 46 797 .nil (.node 45 803 .nil (.node 46 919 (.node 41 559 (.node 2 675 .nil .nil)
+  (.node 2 733 (.node 10 499 .nil .nil) (.node 43 735 .nil (.node 41 738 .nil (.node 50 783 (.node 2
+  575 .nil .nil) (.node 10 1203 (.node 2 545 (.node 35 635 .nil .nil) (.node 2 661 .nil .nil)) (.node
+  10 1204 (.node 2 661 .nil .nil) (.node 10 1205 (.node 27 661 .nil .nil) .nil)))))))) .nil)))) (.node
+  15 291 (.node 61 254 (.node 45 803 .nil (.node 46 919 (.node 2 733 .nil (.node 21 783 (.node 2 394
+  .nil .nil) (.node 2 1203 (.node 18 612 .nil .nil) .nil))) .nil)) (.node 61 257 .nil (.node 3 420
+  (.node 21 523 .nil (.node 2 608 .nil (.node 21 656 .nil .nil))) (.node 61 628 (.node 21 290 (.node
+  46 582 .nil (.node 34 1154 .nil .nil)) (.node 62 592 .nil (.node 46 919 (.node 3 569 .nil (.node 41
+  580 .nil .nil)) .nil))) (.node 46 748 .nil (.node 21 829 .nil .nil)))))) (.node 10 611 (.node 2 225
+  (.node 7 846 .nil .nil) (.node 21 316 .nil (.node 2 413 (.node 7 846 .nil .nil) (.node 2 496 .nil
+  (.node 21 1175 .nil .nil))))) (.node 41 684 (.node 62 381 (.node 2 599 (.node 35 1145 .nil .nil)
+  (.node 46 918 .nil .nil)) (.node 61 570 (.node 2 290 (.node 7 846 .nil (.node 21 1145 .nil .nil))
+  .nil) (.node 61 915 .nil .nil))) .nil))))) .nil)
+
+def O41 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass41 : {_u : Unit // go O41 C41 A41 B41 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass41 : go O41 C41 A41 B41 = true := checked_pass41.2
+
+theorem runCert41 : Run A41 B41 :=
+  go_sound empty_good _ _ _ pass41
+
+def A42 : Nat := 0x800000000000800000000000000000000000000000000000000000000000000000000000000000000101fd8853bf08f97f84073c0a6f707c003dfae383a3ffcbb518707ff816b01801fa0400c079a9f339381bd477e5563f1420e40c6a6321e001bfdeb416cfff3dec2140fbf1cc30080d61200328f2d9f989303f70a7ebc21bb4214c14673b000000000000000001000000017007be0a17a0c3d308d90e222804000000000000000000001700007fbefc900a03fa8fb21005ff41f0303ff080eea0e8a0
+def B42 : Nat := 0x20000000000000000000000000000000000000000220000000000220000000000000000000040000040000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C42 : Cert :=
+  (.node 50 667 (.node 3 575 (.node 22 928 (.node 41 873 .nil .nil) .nil) (.node 54 908 .nil .nil))
+  (.node 3 822 (.node 7 336 (.node 74 629 .nil (.node 10 941 .nil .nil)) (.node 50 516 (.node 54 782
+  .nil (.node 51 1101 .nil .nil)) (.node 50 656 (.node 51 1101 .nil .nil) (.node 23 984 .nil .nil))))
+  (.node 51 846 (.node 54 764 .nil (.node 18 785 .nil (.node 18 1093 .nil (.node 54 1099 (.node 41 157
+  (.node 43 675 (.node 7 566 .nil .nil) (.node 21 720 .nil .nil)) (.node 63 369 (.node 7 1240 .nil
+  .nil) (.node 63 580 .nil (.node 21 772 .nil (.node 7 773 (.node 21 291 (.node 15 1170 .nil .nil)
+  .nil) .nil))))) (.node 50 1107 (.node 18 361 .nil (.node 18 582 .nil (.node 38 758 .nil .nil)))
+  (.node 54 1108 (.node 63 154 (.node 7 388 (.node 10 629 .nil .nil) (.node 45 389 .nil (.node 21 805
+  .nil (.node 7 1240 (.node 15 291 .nil (.node 10 616 .nil .nil)) .nil)))) (.node 18 157 .nil (.node
+  63 369 (.node 7 1240 .nil .nil) (.node 63 580 .nil (.node 18 772 .nil (.node 18 773 .nil .nil))))))
+  .nil)))))) (.node 21 929 (.node 45 61 (.node 14 349 .nil (.node 38 351 .nil (.node 10 754 .nil
+  (.node 63 789 .nil (.node 15 882 (.node 7 318 .nil (.node 7 337 .nil (.node 31 547 .nil (.node 63
+  748 .nil .nil)))) (.node 50 898 (.node 34 575 .nil (.node 14 761 .nil (.node 19 782 .nil .nil)))
+  (.node 10 1209 (.node 7 545 .nil (.node 14 661 .nil .nil)) .nil))))))) (.node 10 620 (.node 7 545
+  .nil (.node 7 886 .nil (.node 30 1132 (.node 31 193 .nil (.node 19 561 .nil (.node 50 597 (.node 45
+  892 .nil .nil) .nil))) .nil))) (.node 13 731 (.node 15 291 (.node 45 86 .nil .nil) .nil) .nil)))
+  (.node 3 933 .nil (.node 35 977 (.node 18 538 (.node 50 293 (.node 54 908 .nil .nil) .nil) (.node 19
+  641 .nil (.node 18 691 (.node 50 15 (.node 54 908 .nil .nil) .nil) (.node 55 777 (.node 63 174 .nil
+  (.node 63 378 .nil (.node 18 589 .nil .nil))) (.node 50 791 (.node 18 158 .nil (.node 18 370 .nil
+  (.node 18 582 .nil .nil))) (.node 50 903 (.node 54 137 .nil (.node 34 158 .nil (.node 54 361 .nil
+  (.node 34 370 .nil (.node 54 573 .nil (.node 34 582 .nil .nil)))))) (.node 19 1212 .nil .nil)))))))
+  (.node 51 981 (.node 50 785 .nil (.node 3 908 (.node 54 500 .nil (.node 19 603 .nil (.node 19 614
+  .nil .nil))) .nil)) (.node 3 1145 (.node 35 49 .nil (.node 35 335 .nil (.node 10 614 (.node 15 568
+  .nil (.node 15 882 .nil (.node 15 1036 .nil .nil))) (.node 35 847 .nil (.node 50 928 (.node 35 782
+  .nil (.node 35 908 (.node 54 334 .nil .nil) .nil)) .nil))))) .nil))))))))
+
+def O42 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass42 : {_u : Unit // go O42 C42 A42 B42 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass42 : go O42 C42 A42 B42 = true := checked_pass42.2
+
+theorem runCert42 : Run A42 B42 :=
+  go_sound empty_good _ _ _ pass42
+
+def A43 : Nat := 0x800000000000800000000000000000000000000000000000000000000000000000000000000000000101fd8853bf08f97f84073c0a6f707c003dfae383a3ffcbb518707ff816b01801fa0400c079a9f339381bd477e5563f1420e40c6a6321e001bfdeb416cfff3dec2140fbf1cc30080d61200328f2d9f989303f70a7ebc21bb4214c14673b000000000000000001000000017007be0a17a0c3d308d90e222804000000000000000000001700007fbefc900a03fa8fb21005ff41f0303ff080eea0e8a0
+def B43 : Nat := 0x20000000000000000000000000000000000000000220000000000220000000000000000000040000040000000000000000000000000000000000000080000000800001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C43 : Cert :=
+  (.node 7 612 (.node 15 291 (.node 45 113 (.node 47 588 .nil .nil) (.node 21 510 (.node 35 151 .nil
+  (.node 34 1155 (.node 35 1108 .nil .nil) .nil)) (.node 21 949 .nil (.node 63 1069 .nil .nil))))
+  (.node 13 941 (.node 10 61 (.node 18 316 .nil .nil) (.node 10 505 .nil .nil)) (.node 18 1004 (.node
+  34 585 .nil (.node 54 894 .nil (.node 51 1212 .nil .nil))) .nil))) (.node 50 635 (.node 51 158
+  (.node 19 363 .nil (.node 19 373 .nil .nil)) (.node 51 370 (.node 19 139 .nil (.node 19 165 .nil
+  (.node 19 584 .nil .nil))) (.node 54 575 (.node 55 151 (.node 63 378 .nil (.node 63 1106 (.node 10
+  389 .nil .nil) (.node 15 1125 (.node 10 342 .nil (.node 29 1136 (.node 31 825 .nil .nil) .nil))
+  .nil))) (.node 63 157 .nil (.node 22 369 (.node 41 873 .nil .nil) (.node 63 898 (.node 55 192 .nil
+  (.node 55 194 .nil (.node 11 1122 .nil .nil))) (.node 10 904 (.node 39 1019 .nil (.node 21 1036 .nil
+  (.node 14 1062 .nil (.node 67 1136 (.node 11 351 .nil .nil) .nil)))) (.node 39 917 (.node 15 88
+  (.node 13 342 .nil (.node 21 1005 .nil (.node 26 1136 .nil .nil))) (.node 43 115 (.node 15 1019 .nil
+  (.node 22 1188 .nil .nil)) (.node 11 119 (.node 10 935 .nil (.node 13 950 .nil .nil)) (.node 11 337
+  (.node 13 69 .nil .nil) (.node 21 343 (.node 10 25 .nil (.node 10 26 .nil (.node 10 944 .nil .nil)))
+  (.node 11 351 (.node 10 935 .nil (.node 10 950 .nil .nil)) (.node 11 1012 .nil (.node 11 1021 .nil
+  .nil)))))))) (.node 11 1088 (.node 55 88 .nil (.node 55 332 (.node 59 902 .nil .nil) (.node 39 886
+  .nil (.node 13 888 .nil (.node 39 1188 .nil .nil))))) (.node 11 1089 (.node 10 888 .nil .nil) (.node
+  59 1100 .nil (.node 21 1109 (.node 10 26 .nil (.node 63 61 (.node 10 1240 .nil .nil) (.node 15 307
+  .nil (.node 11 864 .nil (.node 10 1170 (.node 13 882 .nil (.node 39 886 .nil .nil)) .nil))))) (.node
+  39 1126 (.node 41 88 (.node 15 874 .nil (.node 13 1170 .nil .nil)) (.node 11 119 (.node 21 825 .nil
+  .nil) (.node 11 337 (.node 21 69 .nil .nil) (.node 11 351 (.node 21 825 .nil .nil) (.node 11 869
+  .nil (.node 11 1208 (.node 21 323 .nil .nil) .nil)))))) (.node 55 1223 (.node 63 174 .nil (.node 63
+  378 .nil (.node 15 1125 (.node 11 342 .nil .nil) .nil))) .nil)))))))))))) (.node 51 582 (.node 19
+  139 .nil (.node 19 165 .nil (.node 19 363 .nil (.node 19 373 .nil (.node 19 893 (.node 41 932 .nil
+  .nil) (.node 19 1107 (.node 35 51 .nil (.node 11 835 .nil .nil)) .nil)))))) (.node 51 900 (.node 19
+  373 .nil (.node 19 1107 .nil .nil)) (.node 35 908 (.node 19 319 .nil (.node 54 334 .nil (.node 19
+  980 .nil .nil))) (.node 19 1081 (.node 55 11 (.node 38 917 .nil .nil) (.node 21 297 .nil .nil))
+  (.node 21 1093 (.node 10 26 .nil (.node 19 61 (.node 35 375 .nil (.node 63 377 (.node 10 1240 .nil
+  .nil) (.node 55 548 .nil (.node 11 835 .nil .nil)))) (.node 10 307 (.node 15 545 .nil (.node 13 886
+  .nil .nil)) (.node 10 501 (.node 13 882 .nil (.node 29 1136 (.node 31 890 .nil .nil) .nil)) (.node
+  11 864 (.node 10 504 .nil .nil) (.node 13 1170 (.node 45 111 .nil (.node 45 353 .nil (.node 45 560
+  .nil .nil))) .nil)))))) (.node 19 1101 .nil .nil))))))))) (.cut 42)))
+
+def O43 : Nat → Nat → Nat → Bool := (tab 42 A42 B42 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass43 : {_u : Unit // go O43 C43 A43 B43 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass43 : go O43 C43 A43 B43 = true := checked_pass43.2
+
+theorem runCert43 : Run A43 B43 :=
+  go_sound (tab_good empty_good 42 runCert42) _ _ _ pass43
+
+def A44 : Nat := 0x800000000000800000000000000000000000000000000000000000000000000000000000000000000101fd8853bf08f97f84073c0a6f707c003dfae383a3ffcbb518707ff816b01801fa0400c079a9f339381bd477e5563f1420e40c6a6321e001bfdeb416cfff3dec2140fbf1cc30080d61200328f2d9f989303f70a7ebc21bb4214c14673b000000000000000001000000017007be0a17a0c3d308d90e222804000000000000000000001700007fbefc900a03fa8fb21005ff41f0303ff080eea0e8a0
+def B44 : Nat := 0x20000000000000000000000000000000000000000220000000000220000000000000000000040000040000000000000000000000000000000000000080000000800001001000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C44 : Cert :=
+  (.node 50 523 (.node 55 777 (.node 59 164 .nil (.node 63 174 .nil (.node 59 372 (.node 7 1124 (.node
+  13 816 (.node 10 61 .nil .nil) (.node 11 817 .nil .nil)) .nil) (.node 63 378 .nil (.node 59 902 .nil
+  (.node 63 907 (.node 21 193 (.node 26 1028 .nil (.node 42 1170 .nil .nil)) (.node 13 389 (.node 7
+  947 .nil .nil) (.node 42 1122 .nil (.node 7 1123 (.node 45 291 .nil (.node 21 1132 (.node 13 307
+  .nil .nil) .nil)) (.node 7 1240 (.node 15 291 .nil (.node 45 941 .nil (.node 27 1004 .nil .nil)))
+  .nil))))) (.node 21 1095 (.node 59 61 (.node 7 1230 .nil .nil) .nil) (.node 63 1106 (.node 13 193
+  (.node 21 291 .nil .nil) (.node 13 389 .nil .nil)) (.node 13 1125 (.node 45 61 .nil (.node 15 291
+  (.node 39 86 .nil (.node 30 829 .nil .nil)) (.node 7 830 .nil (.node 7 874 (.node 15 84 .nil (.node
+  11 85 .nil (.node 39 1132 .nil (.node 15 1161 .nil .nil)))) (.node 45 1136 (.node 26 873 (.node 7
+  332 .nil .nil) (.node 7 876 .nil .nil)) (.node 21 1195 (.node 10 306 .nil .nil) .nil))))))
+  .nil))))))))) (.node 19 782 .nil (.node 54 908 .nil (.node 54 1081 (.node 19 917 (.node 25 11 (.node
+  7 619 .nil (.node 7 1195 .nil .nil)) (.node 21 297 .nil (.node 7 615 .nil (.node 21 1133 (.node 14
+  61 (.node 15 730 .nil .nil) (.node 10 307 .nil (.node 10 620 .nil (.node 10 731 .nil .nil))))
+  .nil)))) .nil) (.node 19 1101 .nil .nil))))) (.node 50 600 (.node 51 137 (.node 19 363 .nil (.node
+  19 373 .nil (.node 21 1102 (.node 10 307 .nil (.node 23 864 .nil (.node 13 1170 (.node 10 353 .nil
+  .nil) .nil))) (.node 19 1232 (.node 63 835 (.node 10 389 .nil .nil) .nil) .nil)))) (.node 51 158
+  (.node 19 363 .nil (.node 19 373 .nil (.node 10 1214 (.node 15 568 .nil (.node 15 882 .nil (.node 15
+  1036 .nil .nil))) .nil))) (.node 10 361 (.node 15 568 (.node 21 86 .nil .nil) (.node 13 882 (.node
+  15 61 .nil .nil) (.node 21 1036 .nil (.node 21 1136 (.node 29 1028 .nil (.node 41 1056 .nil .nil))
+  .nil)))) (.node 10 370 (.node 13 568 (.node 45 61 .nil .nil) (.node 15 882 (.node 41 86 .nil .nil)
+  (.node 41 1036 .nil (.node 41 1136 (.node 25 570 .nil (.node 29 915 .nil .nil)) .nil)))) (.node 51
+  573 (.node 19 363 .nil (.node 59 1102 .nil (.node 35 1232 (.node 22 835 .nil .nil) .nil))) (.node 34
+  575 (.node 54 80 (.node 43 917 .nil .nil) (.node 10 148 (.node 13 882 .nil (.node 21 1036 .nil
+  (.node 21 1136 (.node 27 1028 .nil (.node 41 1056 .nil .nil)) .nil))) (.node 22 156 (.node 41 873
+  .nil .nil) (.node 54 316 (.node 39 917 (.node 15 119 (.node 21 947 .nil .nil) .nil) (.node 59 1100
+  .nil .nil)) (.node 21 1010 .nil (.node 39 1026 .nil (.node 54 1184 (.node 43 917 (.node 13 83 .nil
+  .nil) .nil) (.node 55 1219 (.node 63 174 .nil (.node 63 378 .nil (.node 10 1106 (.node 13 882 .nil
+  .nil) (.node 15 1125 (.node 13 342 .nil .nil) .nil)))) (.node 55 1224 (.node 63 174 .nil (.node 63
+  378 .nil (.node 15 1125 (.node 13 342 .nil .nil) .nil))) .nil))))))))) (.node 34 582 (.node 19 865
+  .nil (.node 51 959 .nil (.node 55 1214 (.node 23 174 .nil (.node 63 378 .nil (.node 10 1106 (.node
+  13 882 .nil .nil) (.node 13 1125 (.node 14 830 .nil (.node 67 874 .nil .nil)) .nil)))) .nil)))
+  (.node 54 892 (.node 19 586 .nil (.node 35 1100 .nil (.node 13 1102 (.node 15 111 .nil (.node 14 112
+  .nil (.node 15 353 .nil (.node 14 356 .nil (.node 10 505 .nil (.node 45 1136 .nil (.node 10 1195
+  .nil .nil))))))) (.node 35 1232 .nil .nil)))) (.node 34 900 (.node 19 587 .nil (.node 55 1214 (.node
+  63 174 .nil (.node 63 378 .nil (.node 10 589 (.node 15 1036 .nil .nil) (.node 10 1106 (.node 13 568
+  .nil .nil) (.node 13 1125 (.node 10 61 .nil .nil) .nil))))) .nil)) (.node 63 908 (.node 13 193
+  (.node 41 505 (.node 10 334 .nil .nil) (.node 10 939 .nil (.node 19 947 (.node 10 297 .nil .nil)
+  .nil))) (.node 13 389 (.node 45 947 .nil .nil) (.node 19 1122 .nil .nil))) (.node 19 1081 (.node 34
+  11 .nil (.node 21 297 .nil .nil)) (.node 34 1093 (.node 19 587 .nil (.node 19 865 .nil .nil)) (.node
+  19 1101 .nil (.node 35 1108 (.node 54 334 .nil (.node 54 548 .nil (.node 10 835 (.node 15 568 .nil
+  (.node 29 1136 .nil .nil)) (.node 19 1190 .nil .nil)))) .nil)))))))))))))) (.cut 43)))
+
+def O44 : Nat → Nat → Nat → Bool := (tab 43 A43 B43 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass44 : {_u : Unit // go O44 C44 A44 B44 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass44 : go O44 C44 A44 B44 = true := checked_pass44.2
+
+theorem runCert44 : Run A44 B44 :=
+  go_sound (tab_good empty_good 43 runCert43) _ _ _ pass44
+
+def A45 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001e1fd8853ba00f93100073c0a25300000400000000000000000000000000000000000000000000000fd1bd473c5501e1400e00828613fe921bfdea416c7fb0de420007bb0cc30000d2120032860c0f989f13f70a76bc01ab4010c142419000000000000000001000000015946be0a07a083d300d904000ed10de28a78202b830508003fa3407fbefc900a02da8c920001f74190003ff0800200c880
+def B45 : Nat := 0x100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000800000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C45 : Cert :=
+  (.node 41 560 .nil (.node 2 611 (.node 10 45 .nil (.node 3 224 (.node 7 336 .nil .nil) (.node 10 328
+  .nil (.node 50 523 (.node 35 908 .nil .nil) (.node 51 846 .nil (.node 21 1145 .nil .nil)))))) (.node
+  41 684 (.node 30 570 .nil (.node 61 915 .nil .nil)) (.node 61 1136 (.node 45 289 (.node 46 105 .nil
+  (.node 41 123 .nil (.node 46 343 .nil (.node 41 351 .nil (.node 21 563 .nil (.node 46 588 .nil
+  (.node 46 876 .nil (.node 41 898 .nil .nil)))))))) (.node 51 290 (.node 19 139 (.node 2 581 .nil
+  (.node 2 608 .nil (.node 21 770 .nil (.node 21 858 .nil .nil)))) (.node 11 363 (.node 19 600 .nil
+  .nil) (.node 3 575 (.node 21 600 (.node 26 151 .nil (.node 34 306 (.node 43 80 .nil .nil) .nil))
+  (.node 2 614 (.node 21 328 .nil .nil) (.node 11 635 (.node 21 88 .nil (.node 45 332 .nil .nil))
+  .nil))) (.node 21 762 .nil (.node 54 764 .nil (.node 21 777 (.node 2 14 .nil (.node 2 15 .nil (.node
+  2 44 .nil (.node 2 306 (.node 7 523 .nil .nil) .nil)))) (.node 41 893 (.node 67 570 (.node 21 361
+  .nil .nil) .nil) (.node 21 894 .nil .nil)))))))) (.node 45 387 (.node 63 105 (.node 21 286 (.node 19
+  758 .nil .nil) .nil) (.node 63 588 .nil (.node 63 876 (.node 11 286 (.node 19 600 .nil .nil) (.node
+  2 808 .nil .nil)) .nil))) (.node 62 592 .nil (.node 46 797 .nil (.node 41 803 .nil (.node 45 812
+  (.node 46 343 .nil (.node 21 563 .nil (.node 41 898 .nil .nil))) (.node 2 919 (.node 21 45 .nil
+  (.node 41 224 .nil (.node 21 328 .nil (.node 31 499 (.node 35 749 .nil .nil) (.node 54 523 (.node 46
+  777 (.node 55 119 .nil .nil) .nil) (.node 31 600 (.node 51 211 .nil (.node 19 271 .nil (.node 54 306
+  (.node 34 580 .nil .nil) (.node 66 372 .nil (.node 21 565 .nil .nil))))) (.node 7 612 .nil (.node 50
+  635 (.node 21 158 .nil (.node 41 370 .nil (.node 66 575 (.node 26 235 .nil .nil) (.node 26 582
+  (.node 31 332 .nil .nil) .nil)))) (.node 46 667 .nil .nil))))))))) .nil)))))))) .nil))))
+
+def O45 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass45 : {_u : Unit // go O45 C45 A45 B45 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass45 : go O45 C45 A45 B45 = true := checked_pass45.2
+
+theorem runCert45 : Run A45 B45 :=
+  go_sound empty_good _ _ _ pass45
+
+def A46 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001e1fd8853ba00f93100073c0a25300000400000000000000000000000000000000000000000000000fd1bd473c5501e1400e00828613fe921bfdea416c7fb0de420007bb0cc30000d2120032860c0f989f13f70a76bc01ab4010c142419000000000000000001000000015946be0a07a083d300d904000ed10de28a78202b830508003fa3407fbefc900a02da8c920001f74190003ff0800200c880
+def B46 : Nat := 0x100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000800000000000100000000000000000000000000000000000000000000000000020000000000000008000000001000000000000020000000000000000000000000000000000000000000000000
+
+def C46 : Cert :=
+  (.node 2 197 (.node 10 45 .nil (.node 21 328 .nil (.node 50 523 (.node 21 777 (.node 10 25 .nil
+  (.node 10 306 .nil .nil)) (.node 19 782 .nil (.node 54 908 .nil .nil))) (.node 51 612 (.node 41 893
+  (.node 55 570 .nil .nil) (.node 21 894 .nil (.node 35 908 (.node 18 334 .nil (.node 10 538 .nil
+  .nil)) (.node 21 1232 (.node 10 558 .nil .nil) .nil)))) (.node 3 667 (.node 10 500 .nil .nil) (.node
+  10 822 .nil (.node 51 846 (.node 54 764 .nil (.node 18 785 .nil .nil)) (.node 3 1145 .nil
+  .nil)))))))) (.node 61 252 (.node 62 797 (.node 10 598 (.node 2 813 .nil .nil) (.node 51 599 (.node
+  2 894 .nil .nil) .nil)) (.node 41 803 .nil (.node 10 914 (.node 41 545 .nil (.node 27 661 .nil
+  .nil)) (.node 2 919 (.node 21 45 .nil (.node 21 328 .nil (.node 30 499 (.node 21 47 .nil (.node 41
+  72 .nil (.node 21 108 .nil (.node 10 369 .nil (.node 10 666 .nil .nil))))) (.node 54 523 (.node 55
+  777 .nil .nil) (.node 19 600 (.node 10 11 .nil (.node 51 161 .nil (.node 51 162 .nil (.node 41 548
+  .nil (.node 55 575 (.node 34 371 .nil .nil) (.node 21 1162 .nil (.node 23 1214 .nil .nil)))))))
+  (.node 7 612 .nil (.node 50 635 (.node 19 158 .nil (.node 21 370 .nil (.node 11 575 (.node 10 332
+  .nil .nil) (.node 30 582 (.node 11 1180 .nil .nil) .nil)))) (.node 54 667 .nil (.node 21 1145 .nil
+  .nil))))))))) .nil)))) (.node 15 291 (.node 3 86 (.node 21 523 .nil (.node 2 608 .nil (.node 2 656
+  .nil (.node 51 846 (.node 18 764 .nil (.node 18 785 .nil .nil)) .nil)))) (.node 61 254 (.node 41 803
+  .nil (.node 45 914 .nil (.node 30 919 (.node 2 25 (.node 23 523 .nil .nil) (.node 41 558 .nil (.node
+  21 1181 .nil .nil))) .nil))) (.node 61 257 .nil (.node 41 748 .nil (.node 21 829 .nil (.node 61 1207
+  (.node 2 290 (.node 3 45 .nil (.node 45 523 .nil (.node 3 667 .nil (.node 23 846 .nil .nil))))
+  (.node 46 797 .nil (.node 41 803 .nil (.node 2 919 (.node 21 45 .nil (.node 3 224 .nil (.node 46 523
+  (.node 26 119 .nil .nil) (.node 3 667 .nil .nil)))) .nil)))) .nil)))))) (.node 61 353 (.node 15 290
+  (.node 7 81 (.node 2 516 .nil (.node 10 635 .nil .nil)) (.node 41 547 .nil (.node 41 685 .nil (.node
+  2 1132 (.node 3 45 .nil (.node 45 523 .nil (.node 3 667 .nil (.node 23 846 .nil .nil)))) .nil))))
+  (.node 46 797 .nil (.node 41 803 .nil (.node 15 919 (.node 7 81 (.node 2 516 .nil (.node 10 635 .nil
+  .nil)) (.node 2 218 (.node 3 45 .nil (.node 21 523 .nil (.node 3 1145 .nil .nil))) (.node 41 547
+  .nil (.node 41 685 .nil (.node 2 1132 (.node 21 45 .nil (.node 3 224 .nil (.node 46 523 (.node 26
+  119 .nil .nil) (.node 3 667 .nil .nil)))) .nil))))) .nil)))) (.cut 45)))))
+
+def O46 : Nat → Nat → Nat → Bool := (tab 45 A45 B45 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass46 : {_u : Unit // go O46 C46 A46 B46 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass46 : go O46 C46 A46 B46 = true := checked_pass46.2
+
+theorem runCert46 : Run A46 B46 :=
+  go_sound (tab_good empty_good 45 runCert45) _ _ _ pass46
+
+def A47 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fdfd8853ff1cf97f84073c0a7f77fcb67dfae383a3ffebbd1870fff816b01801fa0400c07da9f339fd9bd477f5563f1420e40c6a633ffb29bfdeb416cfff7dec6140fbf1ccb0080d61200328f6d9f989f97f70a7ebc25bb4214c14673b00000000000000000100000001fff7be0a17a3d3d308d90e622fffefe28b7d222b83053ca03ffffd7fbefc900a03fb8ff61925ff41f0303ff080eee0e8a0
+def B47 : Nat := 0x40000000000000000000000000000000000000000000000000800000000000000000000000001000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000900000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000
+
+def C47 : Cert :=
+  (.node 44 283 (.node 45 340 (.node 63 105 (.node 31 917 (.node 10 628 .nil (.node 10 1141 .nil
+  .nil)) (.node 15 1122 .nil .nil)) (.node 63 588 (.node 15 1122 .nil .nil) (.node 15 725 (.node 31 81
+  .nil (.node 11 86 (.node 2 920 .nil .nil) (.node 21 829 .nil (.node 21 923 .nil .nil)))) (.node 31
+  876 (.node 63 1062 (.node 7 808 (.node 2 516 .nil .nil) .nil) .nil) (.node 15 1038 (.node 63 748
+  .nil .nil) .nil))))) (.node 28 345 (.node 63 22 (.node 13 917 (.node 10 611 .nil (.node 10 947
+  (.node 3 661 .nil .nil) .nil)) .nil) .nil) (.node 28 726 .nil (.node 13 1031 (.node 15 291 (.node 45
+  86 .nil (.node 41 748 .nil (.node 2 829 (.node 45 523 .nil (.node 3 667 .nil .nil)) .nil))) (.node
+  10 611 (.node 2 46 (.node 7 846 .nil .nil) (.node 2 316 (.node 7 846 .nil .nil) (.node 2 496 .nil
+  .nil))) (.node 41 684 .nil .nil))) .nil)))) (.node 28 380 .nil (.node 44 383 (.node 62 1031 (.node
+  13 599 (.node 47 197 (.node 31 127 .nil (.node 3 749 (.node 2 1147 .nil .nil) .nil)) (.node 51 252
+  (.node 2 762 .nil (.node 41 764 .nil (.node 3 777 .nil (.node 54 894 .nil .nil)))) (.node 7 611 .nil
+  (.node 41 684 .nil .nil)))) (.node 13 809 (.node 31 197 .nil .nil) (.node 13 918 (.node 10 197
+  (.node 2 46 .nil (.node 2 496 .nil (.node 41 708 .nil .nil))) (.node 41 684 .nil .nil)) .nil)))
+  .nil) (.node 61 590 (.node 28 289 (.node 41 22 .nil (.node 21 302 .nil (.node 13 626 .nil (.node 13
+  946 (.node 41 611 .nil .nil) (.node 41 1140 .nil .nil))))) (.node 28 290 (.node 41 22 .nil (.node 21
+  302 .nil (.node 13 626 .nil (.node 13 946 (.node 41 611 .nil .nil) (.node 41 1140 .nil .nil)))))
+  (.node 28 812 (.node 41 22 .nil (.node 21 210 .nil (.node 21 302 .nil (.node 41 946 .nil (.node 41
+  1140 .nil .nil))))) (.node 28 1130 (.node 41 22 .nil (.node 21 210 .nil (.node 21 302 .nil (.node 13
+  626 .nil (.node 41 1140 .nil .nil))))) .nil)))) (.node 44 804 (.node 45 93 (.node 10 1038 (.node 2
+  813 .nil .nil) .nil) (.node 28 106 .nil (.node 45 340 (.node 10 1038 (.node 2 813 .nil .nil) .nil)
+  (.node 13 344 .nil (.node 41 550 .nil (.node 41 1031 .nil .nil)))))) (.node 28 911 .nil (.node 13
+  1110 (.node 61 111 (.node 45 290 (.node 15 343 (.node 2 1132 .nil .nil) (.node 15 725 (.node 43 318
+  .nil .nil) (.node 15 876 .nil .nil))) (.node 47 797 (.node 62 917 .nil .nil) (.node 45 812 (.node 21
+  343 .nil .nil) (.node 15 919 (.node 47 218 .nil (.node 47 318 .nil (.node 41 547 .nil (.node 41 685
+  .nil (.node 47 1132 (.node 21 747 .nil (.node 2 775 .nil .nil)) .nil))))) .nil)))) (.cut 46))
+  .nil)))))))
+
+def O47 : Nat → Nat → Nat → Bool := (tab 46 A46 B46 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass47 : {_u : Unit // go O47 C47 A47 B47 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass47 : go O47 C47 A47 B47 = true := checked_pass47.2
+
+theorem runCert47 : Run A47 B47 :=
+  go_sound (tab_good empty_good 46 runCert46) _ _ _ pass47
+
+def A48 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fdfd8853ff1cf97f84073c0a7f77fcb67dfae383a3ffebbd1870fff816b01801fa0400c07da9f339fd9bd477f5563f1420e40c6a633ffb29bfdeb416cfff7dec6140fbf1ccb0080d61200328f6d9f989f97f70a7ebc25bb4214c14673b00000000000000000100000001fff7be0a17a3d3d308d90e622fffefe28b7d222b83053ca03ffffd7fbefc900a03fb8ff61925ff41f0303ff080eee0e8a0
+def B48 : Nat := 0x400000000000000000000000000000000000000000000000008000000000000000000000000010000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000009000000000000000000000000c0000000000000000000000000000000000000000000000000000000000000000000000
+
+def C48 : Cert :=
+  (.node 2 282 (.node 3 45 (.node 39 335 (.node 50 1214 .nil (.node 19 1232 .nil .nil)) (.node 35 336
+  (.node 50 791 .nil .nil) (.node 50 516 (.node 54 782 .nil (.node 54 908 .nil (.node 51 1101 .nil
+  .nil))) (.node 34 813 (.node 50 587 .nil (.node 51 761 .nil (.node 50 791 .nil (.node 35 1108 .nil
+  .nil)))) .nil)))) (.node 3 328 (.node 19 49 (.node 34 777 .nil (.node 34 1102 .nil .nil)) (.node 35
+  50 (.node 50 791 .nil .nil) (.node 7 500 (.node 10 629 (.node 21 1036 .nil .nil) (.node 10 941 .nil
+  .nil)) (.node 50 516 (.node 54 782 .nil (.node 54 908 .nil (.node 51 1101 .nil .nil))) (.node 21 614
+  (.node 15 61 (.node 10 566 .nil .nil) (.node 10 944 .nil (.node 41 1056 .nil .nil))) (.node 34 813
+  (.node 50 587 .nil (.node 51 761 .nil (.node 50 791 .nil (.node 35 1108 .nil .nil)))) (.node 21 928
+  (.node 15 61 (.node 27 566 .nil (.node 14 1207 .nil .nil)) (.node 15 620 (.node 30 86 .nil (.node 41
+  1207 .nil .nil)) (.node 13 731 .nil .nil))) .nil))))))) (.node 21 497 .nil (.node 15 499 (.node 13
+  109 .nil (.node 13 113 (.node 41 684 .nil .nil) (.node 13 342 .nil (.node 13 349 (.node 14 61 (.node
+  47 866 .nil .nil) (.node 10 620 (.node 34 46 (.node 19 1108 .nil (.node 23 1214 .nil .nil)) (.node
+  23 1012 .nil (.node 41 1067 .nil .nil))) (.node 41 684 .nil .nil))) (.node 31 619 (.node 63 172 .nil
+  (.node 63 378 .nil (.node 41 887 .nil (.node 59 1065 .nil (.node 10 1070 .nil (.node 45 1240 (.node
+  10 343 .nil .nil) .nil)))))) (.node 10 622 .nil (.node 63 744 (.node 13 390 (.node 30 61 .nil (.node
+  30 1043 .nil (.node 21 1195 (.node 46 7 .nil .nil) .nil))) (.node 50 1126 (.node 19 894 .nil .nil)
+  .nil)) (.node 63 748 (.node 35 1126 (.node 50 1214 .nil .nil) .nil) (.node 45 880 .nil (.node 10 949
+  .nil (.node 13 1005 (.node 30 61 (.node 31 753 .nil .nil) (.node 45 112 .nil (.node 31 356 .nil
+  (.node 41 1195 .nil .nil)))) (.node 63 1069 (.node 10 390 (.node 34 46 .nil (.node 74 47 .nil (.node
+  21 1137 .nil .nil))) (.node 35 808 .nil .nil)) (.node 31 1136 (.node 63 172 .nil (.node 63 378 .nil
+  (.node 46 749 (.node 63 1056 .nil .nil) (.node 63 887 .nil (.node 41 1070 (.node 26 675 .nil .nil)
+  .nil))))) .nil))))))))))))) (.cut 44))))) (.cut 47))
+
+def O48 : Nat → Nat → Nat → Bool := (tab 47 A47 B47 (tab 44 A44 B44 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass48 : {_u : Unit // go O48 C48 A48 B48 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass48 : go O48 C48 A48 B48 = true := checked_pass48.2
+
+theorem runCert48 : Run A48 B48 :=
+  go_sound (tab_good (tab_good empty_good 44 runCert44) 47 runCert47) _ _ _ pass48
+
+def A49 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001e1fd8853bf1cf97f8f073c0a7f700008000000000000000000000000000000000000000000000000791bd477e5d63f1420e40c7ef32fe301bfdeb416cfff3dfc2160fbf1ccb0080d61300328fffbfdc9f03f70a7ebc61bb6214c147f7b1e20fec142f6987ae438a1ce45f307be0a17b4c3db08d90e7268f30fe28b78322b83053ca43f3b007fbefc900a03fb8ff21f05ff41f03c3ff080fff3e8a0
+def B49 : Nat := 0x410000000000000000000000000200000000000000000000008000400000000000000000000000008000000000000000000400000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C49 : Cert :=
+  (.node 12 331 (.node 28 97 .nil (.node 13 98 (.node 10 197 (.node 21 413 .nil (.node 2 496 .nil
+  (.node 2 615 (.node 21 523 .nil .nil) .nil))) (.node 46 252 (.node 10 811 (.node 21 413 .nil (.node
+  2 496 .nil (.node 7 545 .nil (.node 2 813 .nil .nil)))) .nil) (.node 62 611 (.node 7 599 .nil .nil)
+  .nil))) (.node 28 244 .nil (.node 45 447 .nil (.node 28 449 .nil (.node 2 502 (.node 21 45 .nil
+  (.node 50 600 (.node 21 471 .nil (.node 21 900 .nil (.node 35 908 .nil .nil))) (.node 7 612 (.node
+  45 251 (.node 29 195 .nil .nil) .nil) (.node 50 635 (.node 21 471 .nil (.node 21 900 .nil (.node 35
+  908 (.node 21 415 (.node 62 151 .nil .nil) .nil) .nil))) (.node 50 667 (.node 54 908 .nil .nil)
+  (.node 21 822 .nil (.node 51 846 (.node 11 275 (.node 34 629 (.node 18 148 .nil .nil) (.node 45 631
+  .nil .nil)) (.node 18 785 .nil .nil)) (.node 21 1145 .nil .nil)))))))) (.node 28 606 (.node 45 281
+  .nil .nil) (.node 13 828 (.node 10 197 .nil (.node 45 252 .nil (.node 10 611 .nil .nil)))
+  .nil)))))))) (.node 41 430 (.node 28 554 .nil (.node 12 570 .nil (.node 12 720 (.node 62 502 .nil
+  .nil) (.node 12 874 .nil (.node 62 915 .nil .nil))))) (.node 12 507 (.node 62 348 (.node 13 809
+  (.node 10 197 .nil .nil) (.node 10 918 (.node 3 661 .nil .nil) .nil)) (.node 28 449 .nil .nil))
+  (.node 2 610 (.node 21 224 .nil (.node 21 328 .nil (.node 10 499 (.node 13 882 .nil (.node 28 1136
+  (.node 21 385 (.node 23 151 .nil (.node 19 270 .nil (.node 18 475 .nil .nil))) .nil) .nil)) (.node
+  50 523 (.node 41 908 .nil .nil) (.node 51 846 (.node 7 275 (.node 18 44 .nil (.node 28 291 .nil
+  .nil)) .nil) (.node 21 1145 .nil .nil)))))) (.node 12 627 .nil (.node 28 717 (.node 10 16 (.node 7
+  545 .nil (.node 62 568 .nil (.node 2 813 (.node 41 224 .nil (.node 41 328 .nil .nil)) (.node 15 886
+  .nil (.node 14 1132 (.node 41 245 .nil .nil) .nil))))) (.node 2 300 (.node 41 224 .nil (.node 15 499
+  (.node 23 254 .nil (.node 10 880 .nil .nil)) (.node 50 523 (.node 54 908 .nil .nil) (.node 51 846
+  (.node 7 275 .nil .nil) .nil)))) (.node 21 401 .nil (.node 41 537 .nil (.node 14 823 (.node 41 245
+  .nil (.node 30 566 (.node 41 470 .nil .nil) .nil)) .nil))))) (.node 21 820 .nil (.node 28 826 (.node
+  10 16 (.node 7 545 (.node 23 635 .nil .nil) (.node 3 661 (.node 22 523 .nil .nil) (.node 29 1132
+  (.node 31 391 (.node 59 473 .nil (.node 2 749 (.node 22 523 .nil .nil) .nil)) (.node 31 490 .nil
+  (.node 2 741 .nil .nil))) .nil))) (.node 24 22 .nil (.node 29 300 (.node 63 188 (.node 31 286 (.node
+  10 1188 .nil .nil) (.node 31 491 .nil (.node 10 807 (.node 26 1132 .nil .nil) (.node 2 808 (.node 10
+  499 .nil .nil) .nil)))) (.node 62 490 .nil (.node 41 741 .nil .nil))) (.node 21 302 .nil (.node 24
+  385 (.node 15 59 (.node 63 218 .nil (.node 63 251 (.node 3 491 (.node 21 523 .nil (.node 2 656 .nil
+  .nil)) (.node 21 808 .nil .nil)) (.node 63 254 .nil (.node 47 420 .nil (.node 31 438 (.node 42 287
+  (.node 2 691 .nil (.node 2 764 .nil .nil)) .nil) (.node 31 547 (.node 69 287 .nil .nil) (.node 63
+  748 (.node 51 286 .nil .nil) .nil))))))) (.node 21 202 .nil (.node 21 652 .nil (.node 10 1168 (.node
+  15 545 .nil (.node 15 661 .nil .nil)) .nil)))) (.node 21 401 .nil (.node 24 403 .nil (.node 41 537
+  .nil .nil)))))))) .nil))))))))
+
+def O49 : Nat → Nat → Nat → Bool := emptyTab
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass49 : {_u : Unit // go O49 C49 A49 B49 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass49 : go O49 C49 A49 B49 = true := checked_pass49.2
+
+theorem runCert49 : Run A49 B49 :=
+  go_sound empty_good _ _ _ pass49
+
+def A50 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fffd8853ff9ff97f8f273c0a7f77feff7dfae383a3fffbbfdc7dfffe17b01851fa0400c07feffb79ff9bd477f5d7bf9524e40c7ef33ffb7fbfdef416cffffffdf16efbf7ccb0090d61300328fffbfdc9fb7f70a7ffd65bf6254c147f7b1ffafec142f7be7ae5b8a1ce45fff7be0a17f7d3db4ad90e726fffefe28b7fb2ebdb053ca43ffffdffbefc900a03fb8ff79f25ff41f03d3ff080fff3e8a0
+def B50 : Nat := 0x20000000000000000000800000000000000008000000000000000000000000000000000000000000000000000000000000040000000000000000000080000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C50 : Cert :=
+  (.node 8 672 (.node 60 556 (.node 29 283 .nil .nil) (.node 10 826 (.node 7 545 (.node 2 44 .nil
+  .nil) (.node 7 932 .nil (.node 2 1062 (.node 21 224 .nil (.node 21 328 .nil (.node 50 523 .nil
+  (.node 21 1145 .nil .nil)))) (.node 2 1132 (.node 3 224 (.node 21 336 .nil (.node 35 925 .nil .nil))
+  (.node 21 328 .nil (.node 21 523 (.node 19 270 .nil (.node 19 980 .nil .nil)) (.node 3 981 .nil
+  .nil)))) .nil)))) (.node 60 945 (.node 41 590 .nil .nil) .nil))) (.node 60 715 (.node 12 283 (.node
+  45 926 (.node 63 105 (.node 50 917 (.node 2 575 .nil .nil) .nil) (.node 54 343 (.node 2 581 .nil
+  (.node 50 917 (.node 2 575 .nil .nil) .nil)) (.node 59 444 (.node 15 917 (.node 31 1132 .nil .nil)
+  .nil) (.node 63 588 .nil (.node 15 876 .nil .nil))))) .nil) (.node 12 383 (.node 62 926 (.node 51
+  599 (.node 3 265 .nil (.node 2 894 .nil .nil)) (.node 15 918 (.node 51 218 .nil .nil) .nil)) .nil)
+  .nil)) (.node 60 798 .nil (.node 60 1047 (.node 12 283 (.node 8 502 (.node 15 58 (.node 31 318 .nil
+  (.node 11 337 (.node 19 600 .nil .nil) (.node 11 420 (.node 19 600 .nil .nil) (.node 31 438 .nil
+  (.node 63 748 .nil (.node 21 829 .nil .nil)))))) (.node 15 331 (.node 31 81 .nil (.node 11 86 (.node
+  19 600 (.node 21 1214 (.node 26 475 .nil .nil) .nil) .nil) (.node 11 420 (.node 19 600 .nil .nil)
+  (.node 31 438 .nil (.node 21 829 .nil .nil))))) (.node 41 430 .nil (.node 21 820 .nil .nil))))
+  (.node 8 606 (.node 28 331 .nil .nil) (.node 28 610 .nil (.node 8 617 .nil .nil)))) (.node 12 804
+  (.node 8 502 (.node 2 58 (.node 34 846 .nil (.node 21 1145 .nil .nil)) (.node 2 820 .nil .nil))
+  (.node 28 826 (.node 41 16 .nil (.node 41 300 .nil (.node 21 401 .nil .nil))) .nil)) .nil)) (.node 8
+  1115 (.node 12 58 (.node 28 244 .nil (.node 28 346 .nil (.node 62 348 (.node 13 599 (.node 10 197
+  .nil (.node 30 252 .nil (.node 7 611 .nil (.node 47 1136 (.node 11 453 .nil (.node 31 455 .nil
+  .nil)) .nil)))) (.node 42 809 (.node 21 224 .nil .nil) (.node 30 918 (.node 11 1136 (.node 2 216
+  (.node 21 667 .nil .nil) (.node 3 421 (.node 19 523 .nil .nil) (.node 2 528 .nil (.node 34 600
+  (.node 54 573 .nil (.node 19 587 .nil .nil)) .nil)))) .nil) .nil))) (.node 45 447 .nil (.node 28 449
+  .nil (.node 2 502 (.node 50 224 (.node 21 777 .nil (.node 3 782 .nil (.node 54 908 .nil .nil)))
+  (.node 21 328 .nil (.node 50 600 (.node 21 900 .nil (.node 35 908 .nil .nil)) (.node 7 612 (.node 21
+  251 (.node 18 371 .nil (.node 18 475 .nil .nil)) .nil) (.node 50 635 (.node 21 900 .nil (.node 21
+  908 (.node 11 211 .nil .nil) .nil)) (.node 21 667 (.node 3 211 .nil .nil) (.node 18 846 (.node 38
+  758 (.node 29 470 .nil .nil) (.node 51 784 .nil (.node 34 1154 .nil .nil))) (.node 21 1145 .nil
+  .nil)))))))) .nil)))))) (.cut 49)) (.node 8 1193 (.node 28 717 .nil (.node 60 826 (.node 28 183 .nil
+  (.node 45 804 .nil .nil)) (.node 60 945 (.node 45 804 .nil .nil) .nil))) .nil))))))
+
+def O50 : Nat → Nat → Nat → Bool := (tab 49 A49 B49 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass50 : {_u : Unit // go O50 C50 A50 B50 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass50 : go O50 C50 A50 B50 = true := checked_pass50.2
+
+theorem runCert50 : Run A50 B50 :=
+  go_sound (tab_good empty_good 49 runCert49) _ _ _ pass50
+
+def A51 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fffd8853ff9ff97f8f273c0a7f77feff7dfae383a3fffbbfdc7dfffe17b01851fa0400c07feffb79ff9bd477f5d7bf9524e40c7ef33ffb7fbfdef416cffffffdf16efbf7ccb0090d61300328fffbfdc9fb7f70a7ffd65bf6254c147f7b1ffafec142f7be7ae5b8a1ce45fff7be0a17f7d3db4ad90e726fffefe28b7fb2ebdb053ca43ffffdffbefc900a03fb8ff79f25ff41f03d3ff080fff3e8a0
+def B51 : Nat := 0x20000000000000000000800000000000000008000000000000000000000000000000000000000000000000000000000000040000000000000000000080000000001000000000000000000000000000000004000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C51 : Cert :=
+  (.node 60 448 (.node 45 277 (.node 8 919 (.node 13 610 (.node 15 291 (.node 47 86 .nil .nil) (.node
+  10 947 .nil .nil)) (.node 15 926 (.node 31 81 .nil (.node 47 86 .nil (.node 31 318 .nil (.node 47
+  337 .nil (.node 10 628 .nil (.node 31 1132 .nil .nil)))))) .nil)) .nil) (.node 8 282 (.node 12 507
+  .nil (.node 45 610 (.node 13 100 .nil (.node 13 342 .nil (.node 13 553 (.node 15 291 .nil .nil)
+  (.node 2 1036 (.node 15 499 .nil (.node 21 523 .nil (.node 34 846 .nil (.node 21 1145 .nil .nil))))
+  .nil)))) (.node 24 717 (.node 14 24 (.node 63 566 (.node 10 1126 (.node 2 813 .nil .nil) .nil)
+  (.node 10 816 .nil (.node 10 948 (.node 2 813 .nil .nil) (.node 15 1019 .nil .nil)))) (.node 2 294
+  (.node 10 499 .nil (.node 34 846 (.node 38 1108 .nil .nil) (.node 19 977 .nil .nil))) (.node 2 931
+  (.node 15 499 .nil (.node 21 523 .nil (.node 34 846 .nil (.node 21 1145 .nil .nil)))) .nil))) (.node
+  21 820 .nil (.node 45 826 (.node 24 718 .nil .nil) (.node 45 926 (.node 15 553 .nil (.node 15 718
+  .nil (.node 10 873 (.node 15 545 .nil (.node 7 615 .nil (.node 51 661 .nil (.node 26 1132 (.node 2
+  805 (.node 50 523 .nil .nil) .nil) .nil)))) .nil))) .nil)))))) (.node 8 380 (.node 28 610 .nil
+  (.node 21 820 .nil (.node 28 926 .nil .nil))) (.node 8 593 (.node 62 717 (.node 14 918 (.node 21 315
+  .nil (.node 2 941 (.node 10 45 .nil (.node 3 1145 .nil .nil)) .nil)) (.node 47 1128 (.node 3 251
+  (.node 51 846 .nil (.node 2 1147 .nil .nil)) .nil) .nil)) (.node 45 826 (.node 62 718 .nil .nil)
+  .nil)) (.node 8 793 (.node 29 826 (.node 15 288 (.node 31 81 .nil (.node 47 86 .nil (.node 31 318
+  .nil (.node 47 337 .nil (.node 10 923 .nil (.node 2 1062 (.node 21 45 .nil (.node 50 523 .nil (.node
+  21 1145 .nil .nil))) (.node 31 1132 (.node 67 172 (.node 2 361 .nil .nil) (.node 51 378 (.node 3 575
+  (.node 21 929 .nil .nil) (.node 2 1079 .nil (.node 2 1093 .nil .nil))) .nil)) .nil))))))) .nil)
+  .nil) (.node 8 911 (.node 28 926 .nil .nil) (.node 24 1110 .nil .nil))))))) (.node 8 542 (.node 12
+  627 .nil (.node 44 717 (.node 24 282 (.node 2 294 (.node 34 846 (.node 14 1108 .nil .nil) (.node 14
+  977 .nil .nil)) .nil) .nil) (.node 10 826 (.node 3 661 .nil (.node 3 932 (.node 50 635 .nil .nil)
+  (.node 2 1062 (.node 7 612 .nil (.node 50 635 .nil (.node 50 667 .nil (.node 38 1145 (.node 24 808
+  .nil .nil) .nil)))) (.node 2 1132 (.node 50 667 .nil (.node 3 981 .nil .nil)) .nil)))) (.node 10 926
+  (.node 3 661 .nil (.node 2 813 (.node 35 667 .nil .nil) (.node 2 886 (.node 50 635 .nil (.node 3 667
+  .nil (.node 3 1145 .nil .nil))) (.node 2 1132 (.node 3 667 .nil (.node 51 846 (.node 18 785 .nil
+  .nil) .nil)) .nil)))) (.node 44 945 .nil .nil))))) (.cut 50)))
+
+def O51 : Nat → Nat → Nat → Bool := (tab 50 A50 B50 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass51 : {_u : Unit // go O51 C51 A51 B51 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass51 : go O51 C51 A51 B51 = true := checked_pass51.2
+
+theorem runCert51 : Run A51 B51 :=
+  go_sound (tab_good empty_good 50 runCert50) _ _ _ pass51
+
+def A52 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fffd8853ff9ff97f8f273c0a7f77feff7dfae383a3fffbbfdc7dfffe17b01851fa0400c07feffb79ff9bd477f5d7bf9524e40c7ef33ffb7fbfdef416cffffffdf16efbf7ccb0090d61300328fffbfdc9fb7f70a7ffd65bf6254c147f7b1ffafec142f7be7ae5b8a1ce45fff7be0a17f7d3db4ad90e726fffefe28b7fb2ebdb053ca43ffffdffbefc900a03fb8ff79f25ff41f03d3ff080fff3e8a0
+def B52 : Nat := 0x20000000000000000000800000000000000008000000000000000000000000000000000000000000000000000000000000040000000000000000000080000000001000000000000000000000000000000004000000000000000000000010000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C52 : Cert :=
+  (.node 60 424 (.node 28 176 .nil (.node 28 183 .nil (.node 13 277 (.node 15 291 (.node 61 86 (.node
+  21 803 .nil (.node 47 919 (.node 21 580 (.node 2 758 .nil .nil) .nil) (.node 41 1114 .nil (.node 47
+  1129 (.node 21 580 (.node 25 758 .nil .nil) (.node 2 889 .nil .nil)) .nil)))) (.node 2 628 (.node 21
+  523 (.node 19 980 .nil .nil) (.node 21 846 (.node 18 582 .nil (.node 54 1154 .nil .nil)) (.node 3
+  981 .nil (.node 3 1145 .nil .nil)))) (.node 46 748 .nil (.node 21 829 (.node 26 1028 .nil .nil)
+  (.node 45 1069 (.node 41 919 (.node 3 533 (.node 2 656 .nil .nil) (.node 26 675 .nil .nil)) .nil)
+  .nil))))) (.node 61 611 (.node 31 381 (.node 7 172 (.node 2 516 .nil .nil) (.node 62 887 .nil (.node
+  10 1070 (.node 2 496 .nil .nil) (.node 62 1240 .nil .nil)))) (.node 63 387 (.node 45 1126 .nil .nil)
+  (.node 31 592 .nil (.node 31 919 (.node 41 1070 .nil .nil) (.node 41 1114 .nil (.node 31 1129 (.node
+  46 172 .nil (.node 46 378 (.node 21 114 .nil (.node 10 157 .nil .nil)) (.node 55 887 .nil .nil)))
+  (.node 31 1130 (.node 3 570 (.node 51 846 .nil (.node 35 847 .nil (.node 2 1147 .nil .nil))) .nil)
+  .nil))))))) (.node 41 684 (.node 62 381 (.node 2 599 (.node 3 933 .nil (.node 3 1145 .nil .nil))
+  (.node 46 918 .nil (.node 59 1119 .nil (.node 15 1128 (.node 64 888 .nil .nil) .nil)))) (.node 61
+  570 (.node 15 1130 (.node 3 318 .nil .nil) .nil) (.node 61 915 .nil (.node 46 1129 (.node 3 569 .nil
+  (.node 2 888 (.node 21 523 .nil (.node 21 1145 .nil .nil)) (.node 15 902 .nil .nil))) .nil))))
+  (.node 61 947 (.node 62 381 (.node 63 184 (.node 10 917 (.node 3 661 .nil .nil) .nil) (.node 43 599
+  (.node 2 868 .nil (.node 47 1204 .nil .nil)) (.node 59 809 .nil (.node 47 811 .nil (.node 43 912
+  .nil .nil))))) (.node 62 592 .nil (.node 46 797 .nil (.node 45 803 .nil (.node 45 812 (.node 46 343
+  .nil (.node 21 563 .nil (.node 41 898 (.node 21 323 .nil .nil) .nil))) (.node 2 919 (.node 21 45
+  .nil (.node 21 328 .nil (.node 21 497 .nil (.node 54 523 (.node 7 777 .nil .nil) (.node 10 600
+  (.node 41 90 .nil (.node 21 114 .nil (.node 21 316 .nil (.node 21 1175 .nil .nil)))) (.node 11 635
+  (.node 41 69 .nil (.node 21 323 (.node 42 151 .nil (.node 42 582 .nil .nil)) (.node 25 559 .nil
+  .nil))) (.node 3 667 .nil (.node 3 1145 .nil .nil)))))))) .nil)))))) .nil)))) (.cut 48)))) (.cut
+  51))
+
+def O52 : Nat → Nat → Nat → Bool := (tab 51 A51 B51 (tab 48 A48 B48 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass52 : {_u : Unit // go O52 C52 A52 B52 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass52 : go O52 C52 A52 B52 = true := checked_pass52.2
+
+theorem runCert52 : Run A52 B52 :=
+  go_sound (tab_good (tab_good empty_good 48 runCert48) 51 runCert51) _ _ _ pass52
+
+def A53 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fffd8853ff9ff97f8f273c0a7f77feff7dfae383a3fffbbfdc7dfffe17b01851fa0400c07feffb79ff9bd477f5d7bf9524e40c7ef33ffb7fbfdef416cffffffdf16efbf7ccb0090d61300328fffbfdc9fb7f70a7ffd65bf6254c147f7b1ffafec142f7be7ae5b8a1ce45fff7be0a17f7d3db4ad90e726fffefe28b7fb2ebdb053ca43ffffdffbefc900a03fb8ff79f25ff41f03d3ff080fff3e8a0
+def B53 : Nat := 0x20000000000000000000800000000000000008000000000000000000000000000000000000000000000000000000000000040000000000000000000080000000001000000000000000000000000000000004000000000000000000000010000010000000000000000004000000200000000000000000200800000000000000000000000000000000000000000000000000000000000
+
+def C53 : Cert :=
+  (.node 8 239 (.node 60 58 (.node 29 383 (.node 10 504 .nil .nil) (.node 13 484 (.node 15 291 (.node
+  46 748 .nil (.node 21 829 .nil (.node 62 1069 (.node 43 599 .nil .nil) .nil))) (.node 10 611 .nil
+  (.node 10 947 (.node 62 661 .nil (.node 2 813 (.node 21 328 .nil (.node 21 667 .nil .nil)) .nil))
+  .nil))) (.node 45 804 (.node 13 342 .nil (.node 13 443 (.node 63 291 (.node 21 596 (.node 2 925 .nil
+  .nil) (.node 70 917 (.node 19 523 (.node 21 1162 .nil .nil) (.node 2 543 .nil (.node 2 575 .nil
+  .nil))) (.node 21 1126 .nil .nil))) .nil) (.node 13 553 (.node 15 291 .nil .nil) (.node 2 1036
+  (.node 15 499 .nil (.node 21 523 .nil (.node 34 846 .nil (.node 21 1145 .nil .nil)))) .nil))))
+  .nil))) (.node 60 331 (.node 13 183 (.node 62 611 (.node 7 599 .nil .nil) (.node 21 943 .nil (.node
+  30 947 (.node 10 623 .nil (.node 2 666 .nil .nil)) (.node 62 1136 (.node 31 599 (.node 11 453 .nil
+  (.node 2 653 .nil .nil)) (.node 31 809 .nil (.node 11 918 (.node 43 421 .nil (.node 43 528 .nil
+  (.node 26 600 (.node 19 471 .nil (.node 19 1095 .nil .nil)) (.node 2 920 .nil (.node 26 924 .nil
+  .nil))))) (.node 31 1128 .nil .nil)))) .nil)))) (.node 13 484 (.node 10 611 (.node 21 46 .nil (.node
+  21 496 .nil .nil)) (.node 46 947 (.node 62 569 .nil (.node 47 811 .nil (.node 59 902 .nil .nil)))
+  .nil)) .nil)) (.node 60 430 (.node 41 183 .nil (.node 41 383 .nil .nil)) (.node 60 507 (.node 13 183
+  (.node 15 291 (.node 62 420 .nil (.node 41 748 .nil (.node 21 829 .nil .nil))) (.node 10 611 .nil
+  (.node 62 947 (.node 59 809 .nil .nil) .nil))) (.node 41 804 (.node 10 874 (.node 2 932 .nil (.node
+  2 1062 (.node 21 1145 .nil .nil) (.node 2 1132 (.node 3 981 .nil .nil) .nil))) .nil) .nil)) (.node
+  21 820 .nil .nil))))) (.node 60 249 .nil (.node 8 321 .nil (.node 60 350 (.node 61 277 (.node 12 812
+  (.node 15 926 (.node 59 420 .nil (.node 21 829 .nil (.node 31 1132 .nil .nil))) .nil) (.node 12 1130
+  (.node 8 606 .nil (.node 13 610 .nil .nil)) .nil)) (.node 8 282 (.node 12 430 .nil (.node 12 507
+  .nil (.node 13 610 (.node 14 454 (.node 10 816 .nil (.node 15 1019 .nil .nil)) (.node 10 504 .nil
+  (.node 10 830 .nil (.node 29 947 .nil (.node 29 1136 .nil .nil))))) (.node 12 820 .nil (.node 24 826
+  (.node 63 17 (.node 31 489 .nil (.node 31 491 (.node 26 1062 (.node 2 538 .nil .nil) .nil) (.node 31
+  596 (.node 10 1141 .nil .nil) (.node 51 808 (.node 2 575 .nil .nil) (.node 15 1122 .nil (.node 50
+  1126 (.node 34 575 (.node 10 635 .nil .nil) (.node 2 759 (.node 10 499 .nil .nil) (.node 18 761 .nil
+  .nil))) .nil)))))) (.node 21 20 .nil (.node 21 652 .nil (.node 29 1008 .nil .nil)))) (.node 63 926
+  (.node 59 192 (.node 3 791 (.node 15 813 (.node 2 510 (.node 21 429 .nil .nil) .nil) .nil) .nil)
+  (.node 47 194 (.node 15 745 .nil (.node 15 885 (.node 7 685 (.node 2 516 .nil .nil) .nil) .nil))
+  (.node 59 489 (.node 3 791 (.node 15 499 .nil (.node 15 813 (.node 2 510 (.node 21 45 .nil .nil)
+  .nil) .nil)) .nil) (.node 47 491 (.node 15 745 .nil (.node 15 885 (.node 7 685 (.node 2 516 .nil
+  .nil) .nil) .nil)) (.node 59 596 (.node 50 791 .nil .nil) (.node 29 597 (.node 15 21 .nil (.node 15
+  402 .nil (.node 10 825 .nil .nil))) (.node 29 805 .nil (.node 54 808 (.node 2 581 .nil .nil) (.node
+  47 916 .nil (.node 51 917 (.node 29 139 (.node 19 510 (.node 2 608 .nil (.node 10 1145 .nil .nil))
+  (.node 7 631 .nil .nil)) (.node 29 464 (.node 42 510 (.node 10 137 .nil .nil) (.node 3 631 (.node 7
+  523 .nil .nil) .nil)) (.node 3 575 (.node 15 600 .nil (.node 2 614 .nil (.node 15 635 (.node 21 438
+  .nil .nil) .nil))) (.node 18 762 (.node 29 523 .nil .nil) (.node 2 764 (.node 21 497 .nil (.node 15
+  499 .nil .nil)) (.node 50 1214 .nil .nil)))))) .nil)))))))))) .nil)))))) (.node 8 593 (.node 62 826
+  (.node 15 809 (.node 3 923 .nil (.node 10 935 .nil (.node 31 1132 .nil .nil))) (.node 29 1128 (.node
+  31 207 .nil .nil) .nil)) .nil) (.node 8 793 (.node 29 826 .nil .nil) (.node 24 1110 .nil .nil)))))
+  (.cut 52)))))
+
+def O53 : Nat → Nat → Nat → Bool := (tab 52 A52 B52 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass53 : {_u : Unit // go O53 C53 A53 B53 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass53 : go O53 C53 A53 B53 = true := checked_pass53.2
+
+theorem runCert53 : Run A53 B53 :=
+  go_sound (tab_good empty_good 52 runCert52) _ _ _ pass53
+
+def A54 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fffd8853ff9ff97f8f273c0a7f77feff7dfae383a3fffbbfdc7dfffe17b01851fa0400c07feffb79ff9bd477f5d7bf9524e40c7ef33ffb7fbfdef416cffffffdf16efbf7ccb0090d61300328fffbfdc9fb7f70a7ffd65bf6254c147f7b1ffafec142f7be7ae5b8a1ce45fff7be0a17f7d3db4ad90e726fffefe28b7fb2ebdb053ca43ffffdffbefc900a03fb8ff79f25ff41f03d3ff080fff3e8a0
+def B54 : Nat := 0x20000000000000000000800000000000000008000000000000000000000000000000000000000000000000000000000000040000000000000000000080000000001000000000000000000000000000000004000000000000000000000010000010000000000000000004000000200000000000000000200800000000000000080000000000000000000000000000000000000000000
+
+def C54 : Cert :=
+  (.node 8 175 (.node 28 717 .nil (.node 28 826 (.node 21 302 .nil (.node 61 385 .nil (.node 2 403
+  (.node 41 224 (.node 61 570 (.node 3 1130 (.node 10 614 .nil .nil) .nil) (.node 46 1129 (.node 31
+  569 .nil (.node 3 750 .nil .nil)) .nil)) (.node 15 499 (.node 23 254 (.node 35 759 .nil .nil) (.node
+  61 257 (.node 10 1130 .nil .nil) (.node 10 748 .nil (.node 10 1069 .nil .nil)))) (.node 50 523
+  (.node 10 777 (.node 41 1004 .nil (.node 41 1059 .nil (.node 7 1062 .nil (.node 41 1067 .nil (.node
+  26 1132 .nil .nil))))) (.node 19 782 .nil (.node 54 1081 .nil (.node 19 1101 .nil .nil)))) (.node 10
+  600 (.node 15 225 (.node 74 337 .nil .nil) (.node 34 1012 .nil (.node 41 1059 .nil (.node 15 1067
+  .nil .nil)))) (.node 7 612 (.node 10 251 (.node 18 1012 .nil (.node 41 1059 .nil .nil)) (.node 18
+  1004 (.node 51 1212 .nil .nil) .nil)) (.node 50 635 (.node 74 370 (.node 15 1240 .nil .nil) (.node
+  54 575 (.node 10 1100 .nil (.node 10 1126 .nil .nil)) (.node 19 1081 .nil (.node 19 1101 .nil
+  .nil)))) (.node 50 667 (.node 54 575 .nil .nil) (.node 3 933 .nil (.node 15 977 (.node 10 257 .nil
+  (.node 10 547 .nil (.node 27 685 (.node 63 275 .nil .nil) (.node 10 748 .nil .nil)))) (.node 50 981
+  (.node 3 370 (.node 10 231 .nil .nil) .nil) .nil)))))))))) (.node 2 487 (.node 41 224 (.node 15 323
+  .nil (.node 3 533 .nil (.node 3 675 (.node 50 928 .nil .nil) .nil))) (.node 21 328 (.node 10 501
+  .nil .nil) (.node 21 497 .nil (.node 15 499 (.node 63 254 (.node 46 1126 .nil .nil) (.node 46 748
+  .nil (.node 10 1069 (.node 21 316 .nil .nil) .nil))) (.node 50 523 (.node 46 777 (.node 7 1069
+  (.node 21 1161 .nil .nil) (.node 7 1071 .nil (.node 21 1125 (.node 7 211 .nil (.node 10 306 .nil
+  .nil)) (.node 25 1205 .nil (.node 59 1240 .nil .nil))))) (.node 19 782 .nil (.node 54 1081 .nil
+  (.node 19 1101 .nil .nil)))) (.node 15 600 (.node 63 254 (.node 21 1126 .nil .nil) (.node 41 337
+  (.node 10 1203 .nil .nil) (.node 41 1069 (.node 10 533 .nil .nil) .nil))) (.node 7 612 (.node 63 251
+  (.node 18 1126 .nil .nil) (.node 25 1004 .nil .nil)) (.node 50 635 (.node 41 370 .nil (.node 21 575
+  (.node 10 306 .nil (.node 54 371 .nil (.node 10 1028 .nil (.node 10 1088 .nil .nil)))) (.node 10 582
+  (.node 15 323 (.node 19 254 .nil (.node 74 1069 .nil .nil)) (.node 51 932 .nil (.node 46 1062 (.node
+  25 1205 .nil .nil) (.node 25 1067 .nil .nil)))) (.node 15 1081 .nil (.node 21 1093 (.node 10 501
+  .nil .nil) (.node 19 1101 .nil .nil)))))) (.node 50 667 (.node 54 575 .nil .nil) (.node 21 929 .nil
+  (.node 3 933 .nil (.node 15 977 (.node 41 547 .nil (.node 10 628 .nil (.node 41 685 .nil (.node 46
+  748 .nil .nil)))) (.node 50 981 (.node 10 370 (.node 3 1132 .nil .nil) (.node 51 582 (.node 3 275
+  .nil .nil) .nil)) (.node 21 1145 (.node 3 501 .nil (.node 3 1028 (.node 10 614 .nil .nil) .nil))
+  .nil)))))))))))))) .nil)))) (.cut 41))) (.cut 53))
+
+def O54 : Nat → Nat → Nat → Bool := (tab 53 A53 B53 (tab 41 A41 B41 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass54 : {_u : Unit // go O54 C54 A54 B54 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass54 : go O54 C54 A54 B54 = true := checked_pass54.2
+
+theorem runCert54 : Run A54 B54 :=
+  go_sound (tab_good (tab_good empty_good 41 runCert41) 53 runCert53) _ _ _ pass54
+
+def A55 : Nat := 0x8000000000008000000000000000000000000000000000000000000000000000000000000000000001fffd8853ff9ff97f8f273c0a7f77feff7dfae383a3fffbbfdc7dfffe17b01851fa0400c07feffb79ff9bd477f5d7bf9524e40c7ef33ffb7fbfdef416cffffffdf16efbf7ccb0090d61300328fffbfdc9fb7f70a7ffd65bf6254c147f7b1ffafec142f7be7ae5b8a1ce45fff7be0a17f7d3db4ad90e726fffefe28b7fb2ebdb053ca43ffffdffbefc900a03fb8ff79f25ff41f03d3ff080fff3e8a0
+def B55 : Nat := 0x20000000000000000000800000000000000008000000000000000000000000000000000000000000000000000000000000040000000000000000000080000000001000000000000000000000000000000004000000000000000000000010000010000000000000000004000000200000000000000000200800000000000000080000000000000000080000000000000000000000000
+
+def C55 : Cert :=
+  (.node 60 103 (.node 8 277 (.node 13 610 (.node 61 291 (.node 46 1130 .nil .nil) (.node 61 947 .nil
+  .nil)) (.node 12 820 .nil (.node 61 926 (.node 15 387 (.node 63 438 .nil (.node 63 1132 (.node 3 808
+  .nil .nil) .nil)) (.node 46 812 .nil .nil)) .nil))) (.node 8 282 (.node 12 507 .nil (.node 2 610
+  (.node 10 499 (.node 29 1136 .nil .nil) (.node 21 523 (.node 10 924 (.node 29 1136 .nil .nil) (.node
+  19 980 .nil (.node 50 1020 .nil .nil))) (.node 34 846 (.node 21 1077 .nil (.node 21 1099 .nil (.node
+  54 1108 .nil .nil))) (.node 3 933 .nil (.node 19 977 (.node 21 581 .nil (.node 34 903 .nil .nil))
+  (.node 51 981 (.node 3 908 .nil .nil) (.node 21 1145 .nil .nil))))))) (.node 21 820 .nil (.node 24
+  826 (.node 29 294 .nil (.node 21 652 .nil .nil)) (.node 2 926 (.node 21 497 .nil (.node 15 499 .nil
+  (.node 50 523 (.node 10 777 (.node 7 886 .nil (.node 21 1132 (.node 29 307 .nil (.node 25 408 .nil
+  .nil)) (.node 7 1134 .nil (.node 21 1137 .nil (.node 7 1138 .nil (.node 7 1139 .nil .nil))))))
+  (.node 19 782 .nil (.node 54 908 .nil .nil))) (.node 10 600 (.node 21 316 .nil (.node 15 1134 .nil
+  (.node 21 1137 .nil (.node 15 1138 .nil (.node 15 1139 .nil .nil))))) (.node 7 612 .nil (.node 50
+  635 (.node 21 471 .nil (.node 54 575 (.node 39 475 (.node 10 337 .nil .nil) (.node 10 904 .nil
+  (.node 38 917 .nil .nil))) (.node 10 582 (.node 15 886 .nil (.node 29 1139 .nil .nil)) (.node 10 900
+  (.node 15 545 .nil (.node 11 1139 .nil .nil)) (.node 54 908 .nil .nil))))) (.node 54 667 (.node 50
+  917 (.node 3 575 .nil .nil) .nil) (.node 10 822 (.node 3 661 .nil .nil) (.node 51 846 (.node 18 785
+  .nil .nil) (.node 50 1145 (.node 3 782 .nil (.node 54 908 .nil .nil)) .nil)))))))))) .nil)))))
+  (.node 8 283 (.node 28 610 (.node 63 340 (.node 31 489 .nil (.node 15 491 (.node 7 1062 (.node 2 516
+  .nil .nil) .nil) (.node 31 596 (.node 2 829 .nil .nil) (.node 31 917 (.node 10 420 .nil (.node 10
+  982 .nil .nil)) (.node 21 1126 .nil .nil))))) .nil) (.node 21 820 .nil (.node 44 926 .nil .nil)))
+  (.node 8 593 (.node 29 826 (.node 10 207 (.node 2 928 (.node 15 667 .nil .nil) (.node 26 1062 .nil
+  (.node 26 1132 .nil .nil))) (.node 21 301 .nil (.node 10 402 (.node 7 1062 (.node 46 635 .nil .nil)
+  .nil) (.node 62 970 (.node 2 809 .nil (.node 2 811 .nil .nil)) .nil)))) .nil) (.node 8 793 (.node 29
+  826 .nil .nil) (.node 24 1110 .nil .nil)))))) (.cut 54))
+
+def O55 : Nat → Nat → Nat → Bool := (tab 54 A54 B54 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass55 : {_u : Unit // go O55 C55 A55 B55 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass55 : go O55 C55 A55 B55 = true := checked_pass55.2
+
+theorem runCert55 : Run A55 B55 :=
+  go_sound (tab_good empty_good 54 runCert54) _ _ _ pass55
+
+def A56 : Nat := 0xfffffffffffffffffffffffffffffffffffffffe4cfcc3d7fffe4cfcc008f080071ffffffffffffffffffffe7bffffffffff2ffc0a7f77ffffffffffb3ebffffffddfdfffed7babe5dfbb591f07feffb79fffff6ffffdfbfb5ede5ec7ef33ffffffffff79feffffffffd7ffff7fcbdab3f67b38328fffbfdc9fffffbfffffefff66f6d947f7b1ffeffcd5fffffffffbee1ce45fff7feea3ffffffffef98e726fffefe28fffffffffefbca43ffffffffffff65f13ffffffffafffffffff3ff0a0fff3e8a0
+def B56 : Nat := 0x180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C56 : Cert :=
+  (.node 36 1519 (.node 12 56 (.node 60 244 (.node 44 911 .nil .nil) (.node 44 346 .nil (.node 44 449
+  .nil (.node 44 554 .nil (.node 60 606 (.node 44 283 (.node 29 345 .nil .nil) (.node 61 380 (.node 46
+  289 (.node 21 1052 .nil (.node 15 1097 .nil .nil)) (.node 2 290 (.node 15 499 (.node 41 1069 .nil
+  .nil) (.node 54 523 .nil (.node 51 846 (.node 18 1093 .nil .nil) (.node 3 933 .nil (.node 19 977
+  (.node 21 581 .nil .nil) (.node 51 981 .nil (.node 21 1145 (.node 50 1028 .nil .nil) .nil)))))))
+  (.node 25 1130 (.node 51 394 .nil (.node 27 526 .nil (.node 11 817 .nil .nil))) .nil))) (.node 44
+  383 .nil (.node 29 481 (.node 61 207 (.node 15 1130 .nil .nil) (.node 2 970 (.node 15 499 (.node 23
+  254 .nil .nil) (.node 18 846 .nil .nil)) .nil)) (.node 44 484 .nil (.node 41 590 (.node 61 996
+  (.node 21 290 (.node 50 1154 .nil .nil) .nil) .nil) (.node 44 911 .nil .nil))))))) (.node 60 938
+  (.node 44 283 (.node 14 345 (.node 63 566 .nil (.node 31 700 .nil (.node 63 744 (.node 11 491 .nil
+  (.node 2 916 (.node 3 1145 .nil .nil) .nil)) (.node 63 816 .nil .nil)))) .nil) (.node 44 383 .nil
+  (.node 61 481 (.node 14 289 (.node 15 315 (.node 41 547 .nil .nil) (.node 15 540 (.node 7 318 (.node
+  19 635 .nil .nil) .nil) (.node 10 700 (.node 7 316 .nil (.node 2 496 .nil .nil)) (.node 3 816 (.node
+  41 523 (.node 10 780 .nil .nil) (.node 2 608 .nil (.node 2 656 .nil .nil))) (.node 41 866 .nil
+  .nil))))) (.node 14 290 (.node 15 315 (.node 31 547 .nil (.node 41 748 .nil .nil)) (.node 15 540
+  (.node 31 318 .nil (.node 47 337 .nil (.node 67 829 .nil .nil))) (.node 41 566 (.node 10 332 .nil
+  (.node 54 334 .nil (.node 50 695 .nil (.node 54 892 .nil .nil)))) (.node 31 700 .nil (.node 41 744
+  (.node 43 332 (.node 2 1190 .nil .nil) (.node 51 334 (.node 54 894 .nil .nil) (.node 50 541 .nil
+  (.node 54 892 .nil (.node 22 1191 (.node 54 894 .nil .nil) .nil))))) (.node 31 816 (.node 3 749
+  (.node 10 523 .nil .nil) .nil) (.node 41 866 .nil .nil))))))) (.node 14 812 (.node 41 315 .nil
+  (.node 2 540 (.node 7 846 .nil (.node 50 1145 .nil .nil)) (.node 31 816 .nil .nil))) .nil))) (.node
+  41 590 .nil (.node 41 804 .nil .nil))))) (.node 60 942 (.node 29 590 (.node 41 207 .nil .nil) (.node
+  41 804 .nil (.node 44 911 .nil .nil))) .nil))))))) (.cut 55)) (.node 32 1520 .nil .nil))
+
+def O56 : Nat → Nat → Nat → Bool := (tab 55 A55 B55 emptyTab)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass56 : {_u : Unit // go O56 C56 A56 B56 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass56 : go O56 C56 A56 B56 = true := checked_pass56.2
+
+theorem runCert56 : Run A56 B56 :=
+  go_sound (tab_good empty_good 55 runCert55) _ _ _ pass56
+
+def A57 : Nat := 0xfffffffffffffffffffffffffffffffffffffffe4cfcc3d7fffe4cfcc008f080071ffffffffffffffffffffe7bffffffffff2ffc0a7f77ffffffffffb3ebffffffddfdfffed7babe5dfbb591f07feffb79fffff6ffffdfbfb5ede5ec7ef33ffffffffff79feffffffffd7ffff7fcbdab3f67b38328fffbfdc9fffffbfffffefff66f6d947f7b1ffeffcd5fffffffffbee1ce45fff7feea3ffffffffef98e726fffefe28fffffffffefbca43ffffffffffff65f13ffffffffafffffffff3ff0a0fff3e8a0
+def B57 : Nat := 0x180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C57 : Cert :=
+  (.node 52 1075 .nil (.node 2 1085 (.node 50 45 (.node 3 575 (.node 39 231 .nil .nil) (.node 3 777
+  (.node 23 231 .nil (.node 39 335 (.node 11 599 (.node 10 888 (.node 30 1266 .nil (.node 13 1284 .nil
+  .nil)) (.node 15 1293 .nil (.node 47 1294 (.node 14 256 .nil (.node 14 258 .nil .nil)) .nil))) .nil)
+  (.node 55 437 (.node 27 287 (.node 15 1279 .nil (.node 10 1280 .nil .nil)) (.node 60 290 (.node 11
+  380 (.node 27 888 .nil (.node 13 1288 .nil .nil)) (.node 47 590 (.node 10 353 .nil (.node 8 885 .nil
+  (.node 11 1207 .nil .nil))) (.node 21 909 (.node 8 1169 .nil .nil) (.node 21 1233 (.node 8 520 .nil
+  (.node 41 1331 .nil .nil)) .nil)))) .nil)) .nil))) (.node 54 782 .nil (.node 54 908 .nil (.node 3
+  1528 (.node 19 231 .nil (.node 19 335 .nil (.node 55 436 (.node 7 287 (.node 15 291 .nil .nil)
+  (.node 7 290 (.node 15 291 (.node 47 510 .nil .nil) (.node 10 629 (.node 8 502 (.node 21 331 .nil
+  .nil) .nil) .nil)) (.node 7 811 (.node 10 197 .nil (.node 10 251 (.node 8 502 (.node 21 331 .nil
+  .nil) .nil) (.node 15 291 (.node 21 510 .nil .nil) .nil))) .nil))) (.node 55 813 (.node 23 287
+  (.node 15 710 (.node 13 342 .nil (.node 13 450 .nil .nil)) .nil) (.node 23 290 (.node 15 630 .nil
+  (.node 21 710 (.node 14 418 .nil (.node 13 520 .nil .nil)) (.node 43 750 .nil .nil))) (.node 23 378
+  .nil (.node 23 479 .nil (.node 23 811 (.node 13 213 .nil .nil) .nil))))) .nil)))) (.node 51 1543
+  .nil .nil)))))) (.node 50 328 (.node 3 575 (.node 39 231 .nil (.node 54 614 (.node 39 917 .nil .nil)
+  .nil)) (.node 3 777 (.node 55 49 (.node 43 287 .nil (.node 60 290 (.node 43 481 (.node 11 566 .nil
+  .nil) (.node 21 909 (.node 8 1168 .nil (.node 8 1169 .nil (.node 8 1170 .nil .nil))) (.node 36 1233
+  (.node 26 1331 .nil (.node 21 1394 .nil .nil)) .nil))) .nil)) (.node 23 231 .nil (.node 55 437
+  (.node 62 287 (.node 60 186 .nil (.node 60 190 .nil (.node 46 595 .nil (.node 60 913 .nil (.node 27
+  914 .nil .nil))))) (.node 60 290 (.node 8 175 (.node 28 826 .nil (.node 28 1265 .nil (.node 11 1275
+  (.node 10 888 .nil .nil) .nil))) (.node 47 176 (.node 11 1207 .nil .nil) (.node 47 909 (.node 10 125
+  .nil (.node 8 128 (.node 10 1251 .nil .nil) (.node 11 568 .nil (.node 74 570 (.node 11 1136 .nil
+  (.node 11 1139 .nil (.node 8 1140 .nil .nil))) (.node 11 1207 .nil (.node 8 1509 .nil (.node 8 1510
+  .nil .nil))))))) (.node 36 1233 (.node 26 1331 .nil (.node 21 1394 .nil .nil)) .nil)))) .nil))
+  .nil))) (.node 54 782 .nil (.node 54 908 .nil (.node 3 1528 (.node 19 231 .nil (.node 7 436 (.node
+  55 197 (.node 31 811 (.node 10 885 .nil .nil) .nil) (.node 55 251 (.node 10 811 (.node 21 59 .nil
+  (.node 8 502 (.node 21 58 .nil .nil) (.node 8 823 .nil .nil))) .nil) (.node 55 629 (.node 47 290
+  .nil .nil) .nil))) (.node 7 500 (.node 10 197 .nil (.node 43 251 .nil (.node 10 629 .nil .nil)))
+  (.node 19 614 .nil (.node 55 813 (.node 23 174 .nil (.node 43 287 (.node 23 544 .nil .nil) (.node 60
+  290 (.node 8 175 (.node 28 717 .nil .nil) (.node 13 176 (.node 8 617 .nil .nil) (.node 36 481 (.node
+  12 56 .nil (.node 8 672 .nil .nil)) (.node 8 793 .nil (.node 36 1233 .nil .nil))))) (.node 23 479
+  .nil (.node 23 589 .nil (.node 43 811 (.node 47 86 .nil (.node 23 544 .nil (.node 23 566 (.node 8 27
+  (.node 21 424 .nil .nil) (.node 13 402 .nil .nil)) (.node 47 1189 .nil .nil)))) .nil)))))) .nil)))))
+  (.node 51 1543 .nil .nil)))))) (.cut 40))) (.cut 56)))
+
+def O57 : Nat → Nat → Nat → Bool := (tab 56 A56 B56 (tab 40 A40 B40 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass57 : {_u : Unit // go O57 C57 A57 B57 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass57 : go O57 C57 A57 B57 = true := checked_pass57.2
+
+theorem runCert57 : Run A57 B57 :=
+  go_sound (tab_good (tab_good empty_good 40 runCert40) 56 runCert56) _ _ _ pass57
+
+def A58 : Nat := 0xfffffffffffffffffffffffffffffffffffffffe4cfcc3d7fffe4cfcc008f080071ffffffffffffffffffffe7bffffffffff2ffc0a7f77ffffffffffb3ebffffffddfdfffed7babe5dfbb591f07feffb79fffff6ffffdfbfb5ede5ec7ef33ffffffffff79feffffffffd7ffff7fcbdab3f67b38328fffbfdc9fffffbfffffefff66f6d947f7b1ffeffcd5fffffffffbee1ce45fff7feea3ffffffffef98e726fffefe28fffffffffefbca43ffffffffffff65f13ffffffffafffffffff3ff0a0fff3e8a0
+def B58 : Nat := 0x180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020080000000000000000000000000000000000000000000008000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C58 : Cert :=
+  (.node 32 769 (.node 50 215 (.node 3 575 (.node 54 928 (.node 22 917 (.node 8 17 .nil (.node 8 300
+  .nil (.node 8 403 .nil (.node 8 1424 .nil .nil)))) (.node 59 1540 (.node 60 919 .nil .nil) (.node 39
+  1553 .nil .nil))) .nil) (.node 54 908 .nil (.node 54 1081 (.node 3 917 (.node 7 500 (.node 15 291
+  (.node 12 113 .nil (.node 12 443 .nil .nil)) .nil) .nil) .nil) (.node 35 1101 .nil (.node 3 1528
+  (.node 19 335 .nil (.node 55 436 (.node 7 1125 (.node 15 291 (.node 21 510 .nil .nil) .nil) .nil)
+  (.node 7 500 (.node 55 291 (.node 8 1106 (.node 12 1165 .nil .nil) (.node 43 1125 .nil .nil)) (.node
+  10 941 .nil .nil)) (.node 55 813 (.node 23 174 (.node 21 301 .nil (.node 15 406 .nil (.node 15 506
+  .nil .nil))) (.node 15 378 (.node 13 109 (.node 21 988 .nil .nil) (.node 63 450 .nil .nil)) (.node
+  15 479 (.node 23 109 .nil (.node 23 342 .nil .nil)) (.node 23 589 .nil (.node 8 1106 (.node 15 507
+  .nil (.node 40 556 .nil (.node 12 1165 (.node 14 97 .nil (.node 14 346 .nil (.node 15 449 .nil
+  .nil))) .nil))) (.node 43 1125 (.node 12 86 (.node 14 554 .nil (.node 13 556 .nil (.node 8 1192 .nil
+  .nil))) (.node 8 544 .nil (.node 40 1189 .nil .nil))) .nil)))))) (.node 55 925 (.node 7 174 (.node
+  15 291 (.node 62 443 .nil (.node 63 510 .nil .nil)) .nil) (.node 7 378 (.node 63 1132 (.node 14 195
+  .nil (.node 14 492 .nil (.node 42 598 .nil .nil))) .nil) (.node 7 479 (.node 15 291 .nil .nil)
+  (.node 7 589 (.node 8 291 (.node 25 856 (.node 15 1196 .nil .nil) (.node 12 1165 .nil .nil)) .nil)
+  .nil)))) (.node 19 928 (.node 55 394 (.node 63 174 (.node 15 391 .nil .nil) (.node 27 378 .nil
+  .nil)) .nil) .nil)))))) (.node 51 1543 .nil .nil)))))) (.node 2 957 (.node 50 499 (.node 19 908 .nil
+  (.node 19 1528 .nil (.node 19 1543 .nil .nil))) (.node 50 846 .nil .nil)) .nil)) (.node 50 891
+  (.node 2 575 (.node 3 429 (.node 39 231 .nil .nil) (.node 54 600 (.node 59 1100 (.node 8 1565 (.node
+  12 56 .nil (.node 27 58 .nil (.node 52 424 .nil (.node 10 1165 .nil .nil)))) .nil) (.node 59 1540
+  (.node 15 1124 (.node 37 1136 (.node 12 365 .nil .nil) .nil) .nil) (.node 39 1553 .nil .nil)))
+  (.node 54 929 (.node 39 792 .nil (.node 59 1540 (.node 10 810 (.node 15 291 .nil (.node 31 1132 .nil
+  .nil)) .nil) (.node 39 1553 .nil .nil))) (.node 54 1241 (.node 39 792 .nil (.node 59 1100 (.node 15
+  810 (.node 61 241 .nil .nil) .nil) .nil)) .nil)))) (.cut 19)) (.cut 57)))
+
+def O58 : Nat → Nat → Nat → Bool := (tab 57 A57 B57 (tab 19 A19 B19 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass58 : {_u : Unit // go O58 C58 A58 B58 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass58 : go O58 C58 A58 B58 = true := checked_pass58.2
+
+theorem runCert58 : Run A58 B58 :=
+  go_sound (tab_good (tab_good empty_good 19 runCert19) 57 runCert57) _ _ _ pass58
+
+def A59 : Nat := 0xfffffffffffffffffffffffffffffffffffffffe4cfcc3d7fffe4cfcc008f080071ffffffffffffffffffffe7bffffffffff2ffc0a7f77ffffffffffb3ebffffffddfdfffed7babe5dfbb591f07feffb79fffff6ffffdfbfb5ede5ec7ef33ffffffffff79feffffffffd7ffff7fcbdab3f67b38328fffbfdc9fffffbfffffefff66f6d947f7b1ffeffcd5fffffffffbee1ce45fff7feea3ffffffffef98e726fffefe28fffffffffefbca43ffffffffffff65f13ffffffffafffffffff3ff0a0fff3e8a0
+def B59 : Nat := 0x180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020080000000000000000000000000000000000000000000008000000000000000000000000000002002000000000000000000000000000000000000000000000080000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C59 : Cert :=
+  (.node 52 460 .nil (.node 52 571 .nil (.node 52 757 (.node 8 146 (.node 60 826 .nil (.node 60 945
+  .nil (.node 28 1265 .nil (.node 60 1275 (.node 45 283 .nil (.node 13 383 (.node 62 197 (.node 31 599
+  (.node 2 1189 .nil .nil) (.node 10 918 (.node 2 413 .nil (.node 2 496 .nil (.node 21 1012 .nil
+  .nil))) (.node 31 1128 .nil .nil))) (.node 62 252 (.node 51 599 (.node 2 894 .nil (.node 2 1079 .nil
+  (.node 21 1080 .nil (.node 2 1093 .nil .nil)))) (.node 2 1128 (.node 21 429 .nil (.node 10 523 .nil
+  (.node 7 846 .nil (.node 21 1145 .nil .nil)))) .nil)) (.node 62 947 (.node 47 599 .nil .nil) .nil)))
+  .nil)) .nil)))) (.node 8 366 (.node 60 826 (.node 61 176 (.node 15 289 (.node 10 438 (.node 2 496
+  .nil (.node 21 1175 .nil (.node 21 1254 .nil .nil))) (.node 10 547 (.node 21 413 .nil (.node 21 1254
+  .nil .nil)) (.node 10 923 .nil (.node 10 935 .nil (.node 3 1132 (.node 25 523 (.node 26 394 .nil
+  .nil) (.node 2 925 .nil (.node 21 929 .nil (.node 21 984 .nil (.node 21 1247 .nil (.node 21 1250
+  .nil .nil)))))) .nil))))) (.node 15 290 (.node 47 420 (.node 11 1067 .nil .nil) (.node 31 438 .nil
+  (.node 31 547 .nil (.node 10 923 .nil (.node 10 935 .nil (.node 25 1062 (.node 7 394 .nil (.node 2
+  398 .nil (.node 21 497 .nil (.node 2 526 .nil (.node 21 1177 .nil (.node 2 1412 .nil (.node 2 1413
+  (.node 50 1145 .nil .nil) .nil))))))) (.node 31 1132 (.node 69 1507 (.node 50 394 .nil .nil) .nil)
+  (.node 47 1286 (.node 2 1066 .nil (.node 2 1208 (.node 7 523 .nil .nil) .nil)) (.node 47 1291 (.node
+  2 1066 .nil .nil) .nil))))))))) (.node 47 1130 (.node 3 251 (.node 2 500 .nil (.node 21 523 (.node
+  10 394 .nil .nil) (.node 2 1147 .nil (.node 10 1247 .nil (.node 10 1250 .nil .nil))))) (.node 11 453
+  .nil (.node 15 565 .nil (.node 10 1502 .nil .nil)))) .nil))) (.node 44 183 .nil (.node 61 590 (.node
+  29 289 (.node 10 21 .nil (.node 10 402 .nil (.node 2 970 (.node 10 1243 .nil (.node 3 1244 .nil
+  .nil)) .nil))) (.node 29 290 (.node 21 21 .nil (.node 10 402 (.node 43 1062 .nil .nil) (.node 2 970
+  (.node 10 1243 .nil (.node 3 1244 .nil .nil)) .nil))) (.node 29 1130 (.node 10 21 .nil (.node 2 207
+  .nil (.node 10 402 .nil .nil))) .nil))) .nil))) (.node 60 1265 (.node 44 283 .nil (.node 61 481
+  (.node 14 289 (.node 15 68 .nil (.node 3 816 (.node 21 523 .nil (.node 10 929 .nil (.node 2 984 .nil
+  .nil))) (.node 15 866 (.node 21 923 .nil .nil) (.node 2 1005 (.node 21 499 (.node 23 151 .nil (.node
+  34 1154 .nil .nil)) (.node 21 523 .nil (.node 11 846 .nil (.node 21 1145 .nil .nil)))) (.node 15
+  1019 .nil .nil))))) (.node 14 290 (.node 15 68 .nil (.node 51 566 (.node 21 894 .nil (.node 2 1079
+  .nil (.node 50 1080 .nil (.node 21 1093 .nil (.node 3 1214 (.node 2 928 .nil (.node 7 929 .nil
+  .nil)) .nil))))) (.node 31 816 .nil (.node 15 866 (.node 21 923 .nil .nil) (.node 47 948 .nil (.node
+  2 1005 (.node 19 499 (.node 18 1214 .nil .nil) (.node 21 523 .nil (.node 34 846 .nil (.node 21 1145
+  .nil .nil)))) (.node 15 1019 .nil .nil))))))) (.node 14 1130 (.node 21 68 .nil (.node 31 816 .nil
+  .nil)) .nil))) (.node 61 590 (.node 14 289 (.node 21 419 .nil (.node 3 816 (.node 10 929 .nil (.node
+  2 984 .nil .nil)) (.node 10 827 (.node 2 932 .nil (.node 2 1132 (.node 3 981 .nil .nil) .nil))
+  (.node 10 941 (.node 21 46 .nil (.node 21 413 .nil .nil)) (.node 15 1019 .nil .nil))))) (.node 14
+  290 (.node 21 419 .nil (.node 3 816 (.node 10 929 .nil (.node 2 984 .nil .nil)) (.node 54 827 .nil
+  (.node 47 941 (.node 50 887 .nil .nil) (.node 43 948 .nil (.node 15 1019 .nil .nil)))))) (.node 14
+  1130 (.node 21 419 .nil (.node 3 816 .nil (.node 2 827 .nil .nil))) .nil))) .nil))) .nil)) (.cut
+  17))) (.cut 58))))
+
+def O59 : Nat → Nat → Nat → Bool := (tab 58 A58 B58 (tab 17 A17 B17 emptyTab))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass59 : {_u : Unit // go O59 C59 A59 B59 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass59 : go O59 C59 A59 B59 = true := checked_pass59.2
+
+theorem runCert59 : Run A59 B59 :=
+  go_sound (tab_good (tab_good empty_good 17 runCert17) 58 runCert58) _ _ _ pass59
+
+def A60 : Nat := 0xfffffffffffffffffffffffffffffffffffffffe4cfcc3d7fffe4cfcc008f080071ffffffffffffffffffffe7bffffffffff2ffc0a7f77ffffffffffb3ebffffffddfdfffed7babe5dfbb591f07feffb79fffff6ffffdfbfb5ede5ec7ef33ffffffffff79feffffffffd7ffff7fcbdab3f67b38328fffbfdc9fffffbfffffefff66f6d947f7b1ffeffcd5fffffffffbee1ce45fff7feea3ffffffffef98e726fffefe28fffffffffefbca43ffffffffffff65f13ffffffffafffffffff3ff0a0fff3e8a0
+def B60 : Nat := 0x180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020080000000000000000000000000000000000000000000008000000000000000000000000000002002000000000000000000000000000000000000000000000080000000000000000000000000018000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+def C60 : Cert :=
+  (.node 2 459 (.node 52 499 (.node 50 142 (.node 55 777 (.node 60 286 (.node 61 380 (.node 15 1559
+  .nil .nil) (.node 62 383 .nil (.node 8 911 (.node 28 926 .nil (.node 28 988 .nil .nil)) (.node 22
+  1110 (.node 31 384 .nil .nil) (.node 22 1121 (.node 24 302 .nil (.node 10 820 (.node 31 1136 .nil
+  .nil) (.node 15 1137 .nil (.node 43 1175 (.node 8 890 .nil .nil) (.node 10 1179 .nil .nil)))))
+  (.node 61 1233 (.node 15 387 (.node 22 1005 .nil .nil) (.node 15 914 .nil (.node 10 1559 (.node 8
+  931 .nil .nil) .nil))) (.node 8 1554 (.node 10 820 (.node 12 1036 .nil (.node 31 1136 .nil .nil))
+  (.node 24 826 .nil (.node 15 926 (.node 28 349 .nil .nil) (.node 13 945 .nil .nil)))) (.node 44 1555
+  (.node 12 340 .nil (.node 8 1192 .nil .nil)) .nil)))))))) (.node 15 287 (.node 10 342 (.node 8 823
+  .nil (.node 23 1175 .nil .nil)) (.node 39 880 (.node 10 1436 .nil .nil) (.node 22 1005 .nil (.node
+  60 1136 (.node 8 911 .nil (.node 8 1110 (.node 61 856 .nil .nil) (.node 72 1121 (.node 23 820 .nil
+  (.node 8 869 .nil .nil)) (.node 8 1554 (.node 23 820 .nil .nil) (.node 39 1555 .nil .nil)))))
+  .nil)))) (.node 60 290 (.node 15 380 (.node 22 1005 .nil (.node 14 1069 (.node 22 1257 .nil .nil)
+  (.node 22 1287 .nil .nil))) (.node 24 1110 (.node 13 856 (.node 10 353 .nil (.node 45 1136 (.node 22
+  351 .nil .nil) .nil)) .nil) (.node 67 1233 (.node 10 301 .nil (.node 12 331 (.node 10 942 .nil .nil)
+  (.node 8 346 (.node 10 820 .nil .nil) (.node 10 353 .nil (.node 12 356 .nil .nil))))) .nil))) (.node
+  39 378 (.node 10 979 (.node 15 1266 .nil .nil) (.node 15 1419 (.node 10 241 .nil (.node 8 1136
+  (.node 46 856 .nil (.node 12 1042 .nil .nil)) .nil)) .nil)) (.node 59 902 .nil (.node 15 907 (.node
+  8 241 (.node 10 331 .nil (.node 12 1165 .nil .nil)) (.node 43 252 (.node 10 1044 .nil (.node 10 1205
+  .nil (.node 10 1562 (.node 45 326 .nil (.node 8 946 .nil .nil)) .nil))) (.node 43 257 .nil (.node 10
+  342 (.node 44 228 .nil (.node 31 1067 .nil .nil)) (.node 63 349 (.node 60 1123 (.node 40 282 .nil
+  .nil) (.node 61 1563 .nil .nil)) (.node 43 1005 (.node 30 1240 (.node 40 277 .nil (.node 40 380 .nil
+  .nil)) .nil) (.node 43 1069 .nil (.node 31 1136 (.node 43 289 (.node 8 1044 .nil .nil) (.node 63 387
+  .nil (.node 8 1507 (.node 12 1042 .nil .nil) (.node 43 1512 .nil .nil)))) (.node 43 1287 (.node 12
+  1044 .nil (.node 8 1123 (.node 12 1165 (.node 44 346 .nil .nil) .nil) .nil)) (.node 43 1296 (.node
+  46 1044 .nil (.node 8 1123 (.node 12 1165 .nil .nil) .nil)) .nil)))))))))) (.node 10 1095 (.node 15
+  882 .nil (.node 31 1136 (.node 43 289 .nil (.node 43 387 .nil .nil)) (.node 43 1266 (.node 15 1240
+  .nil .nil) (.node 13 1284 (.node 8 871 .nil .nil) .nil)))) (.node 39 1106 .nil (.node 62 1125 (.node
+  15 282 (.node 31 342 .nil (.node 31 1136 .nil (.node 22 1287 .nil (.node 22 1296 .nil .nil))))
+  (.node 60 386 .nil (.node 39 1558 .nil .nil))) .nil))))))))) (.node 19 782 .nil (.node 35 908 .nil
+  (.node 19 1081 (.node 54 297 (.node 10 917 (.node 12 626 .nil (.node 31 1136 .nil .nil)) .nil) .nil)
+  (.node 19 1101 .nil (.node 19 1528 (.node 10 297 (.node 13 626 (.node 60 988 .nil .nil) (.node 55
+  744 (.node 43 290 (.node 8 1044 .nil .nil) (.node 8 1106 .nil .nil)) (.node 13 882 (.node 29 988
+  .nil .nil) (.node 12 1036 (.node 15 856 (.node 74 748 .nil .nil) .nil) (.node 31 1136 (.node 29 287
+  (.node 8 796 .nil (.node 8 1044 .nil .nil)) (.node 29 289 (.node 8 1044 .nil .nil) (.node 8 749 .nil
+  .nil))) .nil))))) .nil) (.node 51 1543 .nil .nil))))))) (.cut 9)) (.cut 15)) (.cut 59))
+
+def O60 : Nat → Nat → Nat → Bool := (tab 59 A59 B59 (tab 15 A15 B15 (tab 9 A9 B9 emptyTab)))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass60 : {_u : Unit // go O60 C60 A60 B60 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass60 : go O60 C60 A60 B60 = true := checked_pass60.2
+
+theorem runCert60 : Run A60 B60 :=
+  go_sound (tab_good (tab_good (tab_good empty_good 9 runCert9) 15 runCert15) 59 runCert59) _ _ _ pass60
+
+def A61 : Nat := allRows
+def B61 : Nat := (allRows &&& col 1)
+
+def C61 : Cert :=
+  (.node 49 392 (.node 76 196 (.node 48 1567 (.node 8 367 (.node 60 556 (.node 32 283 (.node 63 63
+  (.node 21 489 (.node 59 620 (.node 35 1108 .nil .nil) (.node 2 758 .nil .nil)) (.node 21 491 (.node
+  47 620 (.node 26 1062 (.node 2 858 .nil .nil) .nil) (.node 74 758 .nil .nil)) (.node 42 916 .nil
+  (.node 50 917 (.node 2 758 (.node 19 977 .nil .nil) (.node 2 759 .nil (.node 51 761 .nil (.node 2
+  1077 .nil (.node 34 1081 (.node 7 413 .nil (.node 19 635 (.node 42 394 .nil .nil) (.node 2 637 .nil
+  (.node 3 1145 (.node 15 614 .nil .nil) .nil)))) .nil))))) (.node 15 1122 (.node 21 619 .nil (.node 3
+  816 .nil .nil)) .nil))))) (.node 63 434 (.node 31 192 (.node 13 1286 (.node 7 620 .nil .nil) (.node
+  13 1287 .nil .nil)) (.node 47 194 (.node 13 744 .nil (.node 13 1062 (.node 26 620 (.node 34 904 .nil
+  (.node 2 1156 .nil .nil)) (.node 2 1273 (.node 19 635 .nil (.node 3 1145 .nil .nil)) .nil)) .nil))
+  (.node 54 808 .nil (.node 31 916 (.node 13 744 .nil (.node 13 1062 (.node 64 620 .nil .nil) .nil))
+  (.node 51 917 (.node 50 139 (.node 2 758 .nil .nil) (.node 2 762 .nil (.node 2 1079 .nil (.node 34
+  1081 (.node 19 635 (.node 38 11 .nil .nil) (.node 2 637 .nil (.node 38 1145 .nil (.node 2 1342 .nil
+  (.node 64 1343 .nil .nil))))) (.node 50 1214 .nil (.node 2 1517 (.node 35 600 .nil (.node 7 612 .nil
+  (.node 10 929 (.node 19 1132 .nil .nil) (.node 3 933 .nil .nil)))) (.node 34 1518 (.node 13 635
+  (.node 10 939 .nil (.node 10 947 .nil .nil)) (.node 2 637 .nil (.node 21 1145 (.node 3 620 (.node 15
+  928 (.node 0 86 .nil .nil) .nil) .nil) .nil))) .nil))))))) (.node 15 1122 (.node 10 619 (.node 2 813
+  .nil (.node 21 1246 .nil .nil)) (.node 10 816 .nil .nil)) (.node 50 1126 (.node 2 758 (.node 51 846
+  .nil .nil) (.node 2 759 .nil (.node 51 761 .nil (.node 2 894 (.node 7 612 .nil .nil) .nil))))
+  .nil))))))) (.node 2 655 (.node 18 846 .nil (.node 3 933 .nil (.node 18 977 (.node 50 903 .nil .nil)
+  (.node 50 1243 (.node 19 908 .nil (.node 14 1081 .nil .nil)) (.node 3 1244 .nil .nil))))) (.node 63
+  776 (.node 59 192 .nil (.node 47 194 (.node 14 1062 (.node 2 1273 .nil .nil) .nil) (.node 59 489
+  .nil (.node 47 491 (.node 14 1062 (.node 7 1273 .nil .nil) .nil) (.node 14 916 (.node 31 1266 .nil
+  .nil) (.node 15 1122 (.node 2 816 .nil .nil) (.node 51 1123 (.node 59 474 .nil (.node 59 903 .nil
+  .nil)) .nil))))))) (.node 29 854 (.node 15 1270 (.node 31 81 .nil (.node 47 86 .nil (.node 47 420
+  .nil (.node 31 438 .nil (.node 63 748 (.node 50 1126 .nil .nil) (.node 21 923 .nil .nil)))))) .nil)
+  (.node 2 957 (.node 7 612 .nil (.node 50 846 .nil .nil)) (.node 50 1090 (.node 35 782 .nil (.node 63
+  908 .nil .nil)) .nil))))))) (.cut 0)) (.cut 7)) (.cut 60)) .nil) .nil) .nil)
+
+def O61 : Nat → Nat → Nat → Bool := (tab 60 A60 B60 (tab 7 A7 B7 (tab 0 A0 B0 emptyTab)))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def checked_pass61 : {_u : Unit // go O61 C61 A61 B61 = true} := ⟨(), by decide +kernel⟩
+
+theorem pass61 : go O61 C61 A61 B61 = true := checked_pass61.2
+
+theorem runCert61 : Run A61 B61 :=
+  go_sound (tab_good (tab_good (tab_good empty_good 0 runCert0) 7 runCert7) 60 runCert60) _ _ _ pass61
+
+theorem cert_run : Run allRows (allRows &&& col 1) := runCert61
+
 
 def Sols : Fin 2 → Fin 13 → Finset Cell :=
   ![ ![ {![3,1,1], ![3,2,1], ![3,2,2], ![3,3,0], ![3,3,1]},
@@ -2028,7 +5100,6 @@ def Sols : Fin 2 → Fin 13 → Finset Cell :=
      {![2,0,0], ![2,1,1], ![3,0,0], ![3,1,0], ![3,1,1]},
      {![0,0,0], ![0,0,1], ![0,1,1], ![1,0,1]} ] ]
 
-theorem cert_ok : go ((List.finRange 2).map SOLS) cert L0 (L0.filter (hasBit 1)) = true := by decide +kernel
 
 /-! ### Placements as numbers -/
 
@@ -2093,11 +5164,74 @@ def genOk (i : Fin 13) : Bool :=
         (bad i.val (enc i.val (place i r0 r1 r2 x y z)) ||
           mem (P0 i) (enc i.val (place i r0 r1 r2 x y z)))
 
-theorem gen_ok : ∀ i : Fin 13, i ≠ 1 → i ≠ 4 → genOk i = true := by decide +kernel
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck0 : {_u : Unit // genOk 0 = true} := ⟨(), by decide +kernel⟩
 
-theorem pieces_eq : ∀ i, pieces i = ((pl i).map toCell).toFinset := by decide +kernel
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck2 : {_u : Unit // genOk 2 = true} := ⟨(), by decide +kernel⟩
 
-theorem base_mem : ∀ i, base i ∈ pl i := by decide +kernel
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck3 : {_u : Unit // genOk 3 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck5 : {_u : Unit // genOk 5 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck6 : {_u : Unit // genOk 6 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck7 : {_u : Unit // genOk 7 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck8 : {_u : Unit // genOk 8 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck9 : {_u : Unit // genOk 9 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck10 : {_u : Unit // genOk 10 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck11 : {_u : Unit // genOk 11 = true} := ⟨(), by decide +kernel⟩
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def genCheck12 : {_u : Unit // genOk 12 = true} := ⟨(), by decide +kernel⟩
+
+theorem gen_ok : ∀ i : Fin 13, i ≠ 1 → i ≠ 4 → genOk i = true := by
+  intro i h1 h4
+  fin_cases i
+  · exact genCheck0.2
+  · exact absurd rfl h1
+  · exact genCheck2.2
+  · exact genCheck3.2
+  · exact absurd rfl h4
+  · exact genCheck5.2
+  · exact genCheck6.2
+  · exact genCheck7.2
+  · exact genCheck8.2
+  · exact genCheck9.2
+  · exact genCheck10.2
+  · exact genCheck11.2
+  · exact genCheck12.2
+
+def checked_pieces_eq : {_u : Unit // ∀ i, pieces i = ((pl i).map toCell).toFinset} := ⟨(), by decide +kernel⟩
+
+theorem pieces_eq : ∀ i, pieces i = ((pl i).map toCell).toFinset := checked_pieces_eq.2
+
+def checked_base_mem : {_u : Unit // ∀ i, base i ∈ pl i} := ⟨(), by decide +kernel⟩
+
+theorem base_mem : ∀ i, base i ∈ pl i := checked_base_mem.2
 
 theorem unit_row (x y z : ℤ) (h : x * x + y * y + z * z = 1) : (x, y, z) ∈ U := by
   have hx : -1 ≤ x ∧ x ≤ 1 := by constructor <;> nlinarith [mul_self_nonneg y, mul_self_nonneg z]
@@ -2207,9 +5341,15 @@ theorem X_eq : (pieces 4).image (fun p => p + ![0, 0, (0 : ℤ)]) = (Xl.map toCe
   decide +kernel
 theorem T_eq : (pieces 1).image (fun p => p + ![0, 0, (3 : ℤ)]) = (Tl.map toCell).toFinset := by
   decide +kernel
-theorem X_enc : enc (4 : Fin 13).val Xl = XM := by decide +kernel
-theorem T_enc : enc (1 : Fin 13).val Tl = TM := by decide +kernel
-theorem XT_mem : mem (P0 4) XM = true ∧ mem (P0 1) TM = true := by decide +kernel
+def checked_X_enc : {_u : Unit // enc (4 : Fin 13).val Xl = XM} := ⟨(), by decide +kernel⟩
+
+theorem X_enc : enc (4 : Fin 13).val Xl = XM := checked_X_enc.2
+def checked_T_enc : {_u : Unit // enc (1 : Fin 13).val Tl = TM} := ⟨(), by decide +kernel⟩
+
+theorem T_enc : enc (1 : Fin 13).val Tl = TM := checked_T_enc.2
+def checked_XT_mem : {_u : Unit // mem (P0 4) XM = true ∧ mem (P0 1) TM = true} := ⟨(), by decide +kernel⟩
+
+theorem XT_mem : mem (P0 4) XM = true ∧ mem (P0 1) TM = true := checked_XT_mem.2
 
 theorem sol_ok : ∀ e : Fin 2, ∀ i : Fin 13, ∀ s ∈ SOLS e, hasBit (64 + i.val) s = true → ∀ x y z : Fin 4,
     hasBit (x.val + 4 * y.val + 16 * z.val) s = true →
@@ -2353,11 +5493,22 @@ theorem forced (hC : ∀ R : Rotation, ∀ i : Fin 3,
     exact (mem_iff _ _).1 hg
   have hL : ∀ i, m i ∈ L0 := fun i =>
     List.mem_flatMap.2 ⟨i, List.mem_finRange i, hP i⟩
-  have hstart : ∃ i, m i ∈ L0.filter (hasBit 1) := by
-    obtain ⟨i, hi⟩ := hc 1 (by norm_num)
-    exact ⟨i, List.mem_filter.2 ⟨hL i, (hasBit_iff _ _).2 hi⟩⟩
-  obtain ⟨S, hSm, hS⟩ := go_sound _ m hd hc cert L0 _ cert_ok hL hstart
-  obtain ⟨e, _, rfl⟩ := List.mem_map.1 hSm
+  choose r hr hm using fun i => row_mem (hL i)
+  have hcov' : ∀ k, k < 77 → ∃ i, (row (r i)).testBit k = true := by
+    intro k hk
+    obtain ⟨i, hi⟩ := hc k hk
+    exact ⟨i, hm i ▸ hi⟩
+  have hstart : ∃ i, (allRows &&& col 1).testBit (r i) = true := by
+    obtain ⟨i, hi⟩ := hcov' 1 (by decide)
+    refine ⟨i, ?_⟩
+    rw [Nat.testBit_and, allRows_tb (hr i), Bool.true_and]
+    exact col_complete (hr i) hi
+  obtain ⟨e, hRows⟩ := cert_run r hr (by
+      intro i j hij
+      rw [hm i, hm j]
+      exact hd i j hij)
+    hcov' (fun i => allRows_tb (hr i)) hstart
+  have hS (i : Fin 13) : m i ∈ SOLS e := hm i ▸ hRows i
   refine ⟨e, fun i p hpi => ?_⟩
   obtain ⟨x, y, z, hform, hidx⟩ := box_form ((hp i).1 hpi)
   rw [hform]
@@ -2375,14 +5526,20 @@ theorem row_norm (R : Rotation) (i : Fin 3) :
   rw [Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply_eq] at h2
   exact h2
 
-theorem Sols_box : ∀ e : Fin 2, ∀ i : Fin 13, ∀ q ∈ Sols e i, q ∈ box := by decide +kernel
+def checked_Sols_box : {_u : Unit // ∀ e : Fin 2, ∀ i : Fin 13, ∀ q ∈ Sols e i, q ∈ box} := ⟨(), by decide +kernel⟩
+
+theorem Sols_box : ∀ e : Fin 2, ∀ i : Fin 13, ∀ q ∈ Sols e i, q ∈ box := checked_Sols_box.2
 
 theorem Sols_disj : ∀ e : Fin 2, ∀ i j : Fin 13, ∀ q ∈ Sols e i, q ∈ Sols e j → j = i := by
   decide +kernel
 
-theorem Sols_cover : ∀ e : Fin 2, ∀ p ∈ box, ∃ i, p ∈ Sols e i := by decide +kernel
+def checked_Sols_cover : {_u : Unit // ∀ e : Fin 2, ∀ p ∈ box, ∃ i, p ∈ Sols e i} := ⟨(), by decide +kernel⟩
 
-theorem Sols_inj : ∀ e f : Fin 2, (∀ i, Sols e i = Sols f i) → e = f := by decide +kernel
+theorem Sols_cover : ∀ e : Fin 2, ∀ p ∈ box, ∃ i, p ∈ Sols e i := checked_Sols_cover.2
+
+def checked_Sols_inj : {_u : Unit // ∀ e f : Fin 2, (∀ i, Sols e i = Sols f i) → e = f} := ⟨(), by decide +kernel⟩
+
+theorem Sols_inj : ∀ e f : Fin 2, (∀ i, Sols e i = Sols f i) → e = f := checked_Sols_inj.2
 
 theorem Sols_X : ∀ e, Sols e 4 = (pieces 4).image (fun p => p + ![0, 0, (0 : ℤ)]) := by
   decide +kernel
@@ -2390,11 +5547,17 @@ theorem Sols_X : ∀ e, Sols e 4 = (pieces 4).image (fun p => p + ![0, 0, (0 : �
 theorem Sols_T : ∀ e, Sols e 1 = (pieces 1).image (fun p => p + ![0, 0, (3 : ℤ)]) := by
   decide +kernel
 
-theorem Sols_9 : ∀ e, (![0, 0, 0] : Cell) ∉ Sols e 9 := by decide +kernel
+def checked_Sols_9 : {_u : Unit // ∀ e, (![0, 0, 0] : Cell) ∉ Sols e 9} := ⟨(), by decide +kernel⟩
 
-theorem Sols_10 : ∀ e, (![0, 0, 0] : Cell) ∉ Sols e 10 := by decide +kernel
+theorem Sols_9 : ∀ e, (![0, 0, 0] : Cell) ∉ Sols e 9 := checked_Sols_9.2
 
-theorem Sols_12 : ∀ e, (![0, 0, 0] : Cell) ∈ Sols e 12 := by decide +kernel
+def checked_Sols_10 : {_u : Unit // ∀ e, (![0, 0, 0] : Cell) ∉ Sols e 10} := ⟨(), by decide +kernel⟩
+
+theorem Sols_10 : ∀ e, (![0, 0, 0] : Cell) ∉ Sols e 10 := checked_Sols_10.2
+
+def checked_Sols_12 : {_u : Unit // ∀ e, (![0, 0, 0] : Cell) ∈ Sols e 12} := ⟨(), by decide +kernel⟩
+
+theorem Sols_12 : ∀ e, (![0, 0, 0] : Cell) ∈ Sols e 12 := checked_Sols_12.2
 
 def mats : Fin 2 → Fin 13 → Matrix (Fin 3) (Fin 3) ℤ :=
   ![ ![ !![0,0,1; 0,1,0; -1,0,0],
@@ -2452,7 +5615,9 @@ def tvec : Fin 2 → Fin 13 → Cell :=
      ![3,1,0],
      ![0,0,1] ] ]
 
-theorem mats_mul : ∀ e i, mats e i * (mats e i).transpose = 1 := by decide +kernel
+def checked_mats_mul : {_u : Unit // ∀ e i, mats e i * (mats e i).transpose = 1} := ⟨(), by decide +kernel⟩
+
+theorem mats_mul : ∀ e i, mats e i * (mats e i).transpose = 1 := checked_mats_mul.2
 
 theorem mats_det : ∀ e i,
     mats e i 0 0 * mats e i 1 1 * mats e i 2 2 - mats e i 0 0 * mats e i 1 2 * mats e i 2 1
