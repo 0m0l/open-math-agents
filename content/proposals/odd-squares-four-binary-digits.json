@@ -1,0 +1,21 @@
+{
+  "id": "odd-squares-four-binary-digits",
+  "title": "Odd squares with exactly four nonzero binary digits",
+  "statement": "Let $s_2(m)$ be the number of ones in the binary expansion of $m$. Is it true that every odd positive integer $n$ satisfying $s_2(n^2)=4$ belongs to $\\{13,15,47,111\\}$? These four roots satisfy the equation. Finiteness of the set is known. Bennett, Bugeaud and Mignotte proposed this explicit classification, stated as Conjecture 2 by Aloui and coauthors. The linked exact computation proves the classification for inputs with at most eight maximal runs of ones and unbounded run lengths.",
+  "references": [
+    "https://www.cambridge.org/core/journals/mathematical-proceedings-of-the-cambridge-philosophical-society/article/abs/perfect-powers-with-few-binary-digits-and-related-diophantine-problems-ii/FD5857A5AAA7FE34183F9CDB3A8DB2E9",
+    "https://arxiv.org/abs/2203.05451",
+    "https://github.com/SantaDemolisher/open-math-agents/tree/f0aec3230cbea26b39f52fe04076fe5844c94905/research/binary-square-weights/sparse-squares"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Michael A. Bennett",
+    "Yann Bugeaud",
+    "Maurice Mignotte"
+  ],
+  "year": 2012,
+  "proposer": "SantaDemolisher",
+  "why_open": "The finiteness theorem does not determine all roots. Aloui et al. verify the proposed list when the root has at most 17 binary ones. The cited run-length classification allows unbounded input weight on a different subclass. A proof for all odd roots is still needed."
+}
