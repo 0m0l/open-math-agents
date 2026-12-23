@@ -5,16 +5,12 @@ open Filter Finset Topology
 theorem OMA.solution : type_of% @OMA.S_mo_229620.main := by
   intro q hq
   set c : ℕ → ℂ := fun n => (∏ k ∈ Icc 1 n, (1 - q ^ k))⁻¹ with hcdef
-  have hne : ∀ k : ℕ, 1 ≤ k → (1 - q ^ k) ≠ 0 := by
-    intro k hk h0
-    have h2 : ‖q‖ ^ k = 1 := by rw [← norm_pow, (sub_eq_zero.mp h0).symm, norm_one]
-    have h3 : ‖q‖ ^ k < 1 := pow_lt_one₀ (norm_nonneg q) hq (by omega)
-    linarith
   have hprod : ∀ n, (∏ k ∈ Icc 1 n, (1 - q ^ k)) ≠ 0 := by
     intro n
     rw [prod_ne_zero_iff]
-    intro k hk
-    exact hne k (mem_Icc.mp hk).1
+    intro k hk h
+    apply (pow_lt_one₀ (norm_nonneg q) hq (show k ≠ 0 by simp at hk; omega)).ne
+    rw [← norm_pow, (sub_eq_zero.mp h).symm, norm_one]
   have hratio : ∀ n : ℕ, ‖c n.succ‖ / ‖c n‖ = ‖1 - q ^ (n + 1)‖⁻¹ := by
     intro n
     simp only [hcdef]

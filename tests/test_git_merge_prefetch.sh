@@ -263,6 +263,7 @@ PYTHON
   fi
   echo 180 > "$work/base/.github/merger-push-gap"
   sed 's|/tmp/oma-|"$STATE"/oma-|g' "$root/tools/git_merge.sh" > "$work/writer.sh"
+  cp "$root/tools/proved_ahead.py" "$work/"; mkdir -p "$work/../data"; cp "$root/data/twins.json" "$work/../data/"
   echo 1900000000 > "$STATE/clock"; cp "$STATE/clock" "$STATE/oma-last-group-push"
   rc=0
   (cd "$work" || exit 1

@@ -7,64 +7,56 @@ import Mathlib
 namespace TriangularWalkProof
 
 open Set OMA.S_oeis_a383442
-open private dec_injective triangularStep triangularStep_iff verified_trace state22 WalkState
+open private dec_injective triangularStep triangularStep_iff verified_trace state22 WalkState recorded_appears
   from OMAReductions.R_oeis_a383442_R1_H1_R1
 
-private def rank (neg : Bool) (r : ℕ) : ℕ := 2*r - (if neg then 0 else 1)
-private def radius (i : ℕ) : ℕ := (i+1)/2
-private def negative (i : ℕ) : Bool := i%2 == 0
+def rank (neg : Bool) (r : ℕ) : ℕ := 2*r - (if neg then 0 else 1)
+def radius (i : ℕ) : ℕ := (i+1)/2
+def negative (i : ℕ) : Bool := i%2 == 0
 
-private theorem index (i : ℕ) (hi : 0 < i) : rank (negative i) (radius i) = i := by
+theorem index (i : ℕ) (hi : 0 < i) : rank (negative i) (radius i) = i := by
   simp only [rank, negative, radius, beq_iff_eq]
   split <;> omega
 
-private theorem radius_rank (s : Bool) {r : ℕ} (hr : 0 < r) :
+theorem radius_rank (s : Bool) {r : ℕ} (hr : 0 < r) :
     radius (rank s r) = r := by cases s <;> simp [radius, rank] <;> omega
 
-private theorem negative_rank (s : Bool) {r : ℕ} (hr : 0 < r) :
+theorem negative_rank (s : Bool) {r : ℕ} (hr : 0 < r) :
     negative (rank s r) = s := by cases s <;> simp [negative, rank]; omega
 
-private theorem rank_pos (s : Bool) {r : ℕ} (hr : 0 < r) : 0 < rank s r := by
+theorem rank_pos (s : Bool) {r : ℕ} (hr : 0 < r) : 0 < rank s r := by
   cases s <;> simp [rank] <;> omega
 
-private theorem decode_rank (s : Bool) {r : ℕ} (hr : 0 < r) :
+theorem decode_rank (s : Bool) {r : ℕ} (hr : 0 < r) :
     dec (rank s r) = if s then -(r : ℤ) else r := by
   cases s <;> simp [rank, dec, show (2*r-1)%2=1 by omega]; omega
 
-private def dist (x y : ℕ) : ℕ := ((y : ℤ) - x).natAbs
+def dist (x y : ℕ) : ℕ := ((y : ℤ) - x).natAbs
 
-private theorem dist_same (s : Bool) {x y : ℕ} (hx : 0 < x) (hy : 0 < y) :
+theorem dist_same (s : Bool) {x y : ℕ} (hx : 0 < x) (hy : 0 < y) :
     (dec (rank s y) - dec (rank s x)).natAbs = dist x y := by
   rw [decode_rank s hx, decode_rank s hy]
-  cases s
-  · rfl
-  · simp only [if_true, dist]
-    rw [show -(y : ℤ) - - (x : ℤ) = -((y : ℤ) - x) by ring, Int.natAbs_neg]
+  cases s <;> simp [dist]
+  omega
 
-private theorem dist_other (s : Bool) {x y : ℕ} (hx : 0 < x) (hy : 0 < y) :
+theorem dist_other (s : Bool) {x y : ℕ} (hx : 0 < x) (hy : 0 < y) :
     (dec (rank (!s) y) - dec (rank s x)).natAbs = x+y := by
   rw [decode_rank s hx, decode_rank (!s) hy]
-  cases s
-  · change (-(y : ℤ) - x).natAbs = x+y
-    rw [show -(y : ℤ) - x = -((x+y : ℕ) : ℤ) by push_cast; ring]
-    rw [Int.natAbs_neg, Int.natAbs_natCast]
-  · change ((y : ℤ) - - (x : ℤ)).natAbs = x+y
-    rw [show (y : ℤ) - - (x : ℤ) = ((x+y : ℕ) : ℤ) by push_cast; ring]
-    rw [Int.natAbs_natCast]
+  cases s <;> simp <;> omega
 
-private def tr (k : ℕ) : ℕ := k*(k+1)/2
+def tr (k : ℕ) : ℕ := k*(k+1)/2
 
-private theorem tr_succ (k : ℕ) : tr (k+1) = tr k+(k+1) := by
+theorem tr_succ (k : ℕ) : tr (k+1) = tr k+(k+1) := by
   unfold tr
   rw [show (k+1)*(k+1+1) = k*(k+1)+2*(k+1) by ring]
   omega
 
-private theorem tr_mono : StrictMono tr :=
+theorem tr_mono : StrictMono tr :=
   strictMono_nat_of_lt_succ fun k => by rw [tr_succ]; omega
 
-private theorem tr_mem {k : ℕ} (hk : 0 < k) : tr k ∈ Tri := ⟨k, hk, rfl⟩
+theorem tr_mem {k : ℕ} (hk : 0 < k) : tr k ∈ Tri := ⟨k, hk, rfl⟩
 
-private theorem tr_unique {k d : ℕ} (hd : d ∈ Tri)
+theorem tr_unique {k d : ℕ} (hd : d ∈ Tri)
     (lo : ∀ j, j < k → tr j < d) (hi : d < tr (k+1)) : d = tr k := by
   obtain ⟨j, _, rfl⟩ := hd
   change tr j = tr k
@@ -74,19 +66,16 @@ private theorem tr_unique {k d : ℕ} (hd : d ∈ Tri)
     congr 1
     omega
 
-private def used (n i : ℕ) : Prop := dec i ∈ H Tri n
+def used (n i : ℕ) : Prop := dec i ∈ H Tri n
 
-private theorem used_zero (n : ℕ) : used n 0 := by
+theorem used_zero (n : ℕ) : used n 0 := by
   induction n with
   | zero => simp [used, dec, H]
-  | succ n ih =>
-    unfold used at *
-    rw [H]
-    exact List.mem_cons_of_mem _ ih
+  | succ n ih => exact List.mem_cons_of_mem _ ih
 
-private def allowed (i j : ℕ) : Prop := (dec j-dec i).natAbs ∈ Tri
+def allowed (i j : ℕ) : Prop := (dec j-dec i).natAbs ∈ Tri
 
-private theorem move {n i j : ℕ} (head : a n = dec i) (fresh : ¬used n j)
+theorem move {n i j : ℕ} (head : a n = dec i) (fresh : ¬used n j)
     (pass : allowed i j) (first : ∀ k < j, allowed i k → used n k) :
     a (n+1) = dec j ∧ ∀ k, used (n+1) k ↔ k=j ∨ used n k := by
   let E : Set ℕ := {k | ¬used n k ∧ allowed i k}
@@ -105,47 +94,31 @@ private theorem move {n i j : ℕ} (head : a n = dec i) (fresh : ¬used n j)
   intro k
   simp [used,heq,dec_injective.eq_iff]
 
-private theorem history_hit (n : ℕ) {m : ℤ} (hm : m ∈ H Tri n) : ∃ k, a k = m := by
-  induction n with
-  | zero =>
-    have h : m=0 := by simpa [H] using hm
-    exact ⟨0, by simp [a,H,h]⟩
-  | succ n ih =>
-    rw [H,List.mem_cons] at hm
-    rcases hm with he | hp
-    · exact ⟨n+1,by simpa [a,H] using he.symm⟩
-    · exact ih hp
-
-private def lane (n : ℕ) (s : Bool) (f : ℕ) (U : Set ℕ) : Prop :=
+def lane (n : ℕ) (s : Bool) (f : ℕ) (U : Set ℕ) : Prop :=
   ∀ r, 0 < r → (used n (rank s r) ↔ r < f ∨ r ∈ U)
 
-private def filled (n : ℕ) (s : Bool) (f : ℕ) : Prop :=
+def filled (n : ℕ) (s : Bool) (f : ℕ) : Prop :=
   ∀ r, 0 < r → r < f → used n (rank s r)
 
-private theorem lane_fill {n s f U} (h : lane n s f U) : filled n s f :=
+theorem lane_fill {n s f U} (h : lane n s f U) : filled n s f :=
   fun r hr hrf => (h r hr).2 (Or.inl hrf)
 
-private def tail (f p : ℕ) : Set ℕ := {r | f < r ∧ r ≤ f+p}
+def tail (f p : ℕ) : Set ℕ := {r | f < r ∧ r ≤ f+p}
 
-private theorem rank_eq {s t : Bool} {x y : ℕ} (hx : 0 < x) (hy : 0 < y) :
+theorem rank_eq {s t : Bool} {x y : ℕ} (hx : 0 < x) (hy : 0 < y) :
     rank s x = rank t y ↔ s=t ∧ x=y := by
-  constructor
-  · intro h
-    exact ⟨by simpa [negative_rank _ hx, negative_rank _ hy] using congrArg negative h,
-      by simpa [radius_rank _ hx, radius_rank _ hy] using congrArg radius h⟩
-  · rintro ⟨rfl,rfl⟩
-    rfl
+  cases s <;> cases t <;> simp [rank] <;> omega
 
 
-private structure Model where
+structure Model where
   head : ℕ
   seen : Finset ℕ
 deriving DecidableEq
 
-private def possible (adj : ℕ → ℕ → Bool) (st : Model) (i : ℕ) : Bool :=
+def possible (adj : ℕ → ℕ → Bool) (st : Model) (i : ℕ) : Bool :=
   adj st.head i && !(decide (i ∈ st.seen))
 
-private def run (adj : ℕ → ℕ → Bool) (done : Model → Bool) (cap : ℕ) :
+def run (adj : ℕ → ℕ → Bool) (done : Model → Bool) (cap : ℕ) :
     ℕ → Model → Option Model
   | 0, st => if done st then some st else none
   | k+1, st => if done st then some st else
@@ -153,28 +126,26 @@ private def run (adj : ℕ → ℕ → Bool) (done : Model → Bool) (cap : ℕ)
     | none => none
     | some i => run adj done cap k ⟨i, insert i st.seen⟩
 
-private def represents (n : ℕ) (enc : ℕ → ℕ) (bg : Set ℕ) (st : Model) : Prop :=
+def represents (n : ℕ) (enc : ℕ → ℕ) (bg : Set ℕ) (st : Model) : Prop :=
   a n = dec (enc st.head) ∧ ∀ j, used n j ↔ j ∈ bg ∨ ∃ u ∈ st.seen, enc u = j
 
-private def fits (enc : ℕ → ℕ) (bg : Set ℕ) (adj : ℕ → ℕ → Bool) (x y : ℕ) : Prop :=
+def fits (enc : ℕ → ℕ) (bg : Set ℕ) (adj : ℕ → ℕ → Bool) (x y : ℕ) : Prop :=
   (adj x y = true → enc y ∉ bg ∧ allowed (enc x) (enc y)) ∧
   ∀ j < enc y, allowed (enc x) j → j ∈ bg ∨ ∃ u < y, enc u = j ∧ adj x u = true
 
-private theorem run_sound {enc bg adj done cap fuel st fin n}
+theorem run_sound {enc bg adj done cap fuel st fin n}
     (model : represents n enc bg st) (inj : Function.Injective enc) (hx : st.head < cap)
     (valid : ∀ st y, done st = false → st.head < cap → y < cap → fits enc bg adj st.head y)
     (hrun : run adj done cap fuel st = some fin) :
     ∃ m, represents m enc bg fin := by
   induction fuel generalizing st n with
   | zero =>
-    by_cases h : done st = true
-    · have eq : st=fin := by simpa [run,h] using hrun
-      exact ⟨n,eq ▸ model⟩
-    · simp [run,h] at hrun
+    by_cases h : done st = true <;> simp [run,h] at hrun
+    exact ⟨n,hrun ▸ model⟩
   | succ fuel ih =>
     by_cases hf : done st = true
-    · have eq : st=fin := by simpa [run,hf] using hrun
-      exact ⟨n,eq ▸ model⟩
+    · simp [run,hf] at hrun
+      exact ⟨n,hrun ▸ model⟩
     · cases hfind : (List.range cap).find? (possible adj st) with
       | none => simp [run,hf,hfind] at hrun
       | some y =>
@@ -197,34 +168,26 @@ private theorem run_sound {enc bg adj done cap fuel st fin n}
           rw [model.2]
           rcases fit.2 j hj hp with h | ⟨u,hu,rfl,ha⟩
           · exact Or.inl h
-          · refine Or.inr ⟨u, ?_, rfl⟩
-            have test := least u hu
-            simpa [possible, ha] using test
+          · exact Or.inr ⟨u, by simpa [possible, ha] using least u hu, rfl⟩
         obtain ⟨head,seen⟩ := move model.1 hfresh hpass hfirst
         have next : represents (n+1) enc bg ⟨y,insert y st.seen⟩ := by
           refine ⟨head, fun j => ?_⟩
           rw [seen, model.2 j]
           simp only [Finset.mem_insert]
-          constructor
-          · rintro (rfl | hb' | ⟨u,hu,rfl⟩)
-            · exact Or.inr ⟨y,Or.inl rfl,rfl⟩
-            · exact Or.inl hb'
-            · exact Or.inr ⟨u,Or.inr hu,rfl⟩
-          · rintro (hb' | ⟨u,(rfl | hu),rfl⟩)
-            · exact Or.inr (Or.inl hb')
-            · exact Or.inl rfl
-            · exact Or.inr (Or.inr ⟨u,hu,rfl⟩)
+          aesop
         exact ih next hcap (by simpa [run,hf,hfind] using hrun)
 
-private theorem dist_up {x y : ℕ} (h : x ≤ y) : dist x y = y-x := by
+theorem dist_up {x y : ℕ} (h : x ≤ y) : dist x y = y-x := by
   unfold dist
-  rw [show (y : ℤ)-x = ((y-x : ℕ) : ℤ) by omega, Int.natAbs_natCast]
+  omega
 
-private theorem dist_down {x y : ℕ} (h : y ≤ x) : dist x y = x-y := by
+theorem dist_down {x y : ℕ} (h : y ≤ x) : dist x y = x-y := by
   unfold dist
-  rw [show (y : ℤ)-x = -((x-y : ℕ) : ℤ) by omega, Int.natAbs_neg, Int.natAbs_natCast]
+  omega
 
-private theorem same_step {n s x y f U g V}
+theorem flip_ne (s : Bool) : (!s) ≠ s := by cases s <;> decide
+
+theorem same_step {n s x y f U g V}
     (head : a n = dec (rank s x)) (hx : 0 < x) (hy : 0 < y)
     (same : lane n s f U) (other : lane n (!s) g V)
     (fresh : ¬(y < f ∨ y ∈ U)) (how : dist x y ∈ Tri)
@@ -241,7 +204,7 @@ private theorem same_step {n s x y f U g V}
     · rw [h] at hj hp ⊢
       have hlt : radius j < y := by unfold rank at hj; omega
       exact (same _ rpos).2 (less _ rpos hlt (by simpa [allowed,dist_same s hx rpos] using hp))
-    · have h' : negative j = !s := by cases s <;> cases hn : negative j <;> simp_all
+    · have h' := Bool.eq_not_of_ne h
       rw [h'] at hj hp ⊢
       have hle : radius j ≤ y := by cases s <;> simp [rank] at hj <;> omega
       exact (other _ rpos).2
@@ -251,20 +214,19 @@ private theorem same_step {n s x y f U g V}
   refine ⟨hl, ?_, ?_⟩
   · intro r hr
     rw [hu,rank_eq hr hy,same r hr]
-    simp only [true_and, Set.mem_insert_iff]
+    simp only [true_and, mem_insert_iff]
     tauto
   · intro r hr
     rw [hu,rank_eq hr hy,other r hr]
-    have hn : (!s) ≠ s := by cases s <;> decide
-    simp [hn]
+    simp
 
-private theorem lane_change {n s f U g V} (h : lane n s f U)
+theorem lane_change {n s f U g V} (h : lane n s f U)
     (he : ∀ r, r < f ∨ r ∈ U ↔ r < g ∨ r ∈ V) : lane n s g V :=
   fun r hr => (h r hr).trans (he r)
 
 -- Without a sign change, a filled prefix advances by one step of length 1,
 -- or by visiting the next two magnitudes in reverse order with steps of lengths 3 and 1.
-private theorem sweep {L f d n s U g V} (hf : 3 ≤ f) (hfL : f ≤ L+1)
+theorem sweep {L f d n s U g V} (hf : 3 ≤ f) (hfL : f ≤ L+1)
     (hd : d=1 ∨ d=2) (head : a n = dec (rank s (f-d)))
     (hs : lane n s f U) (ho : lane n (!s) g V)
     (far : ∀ r ∈ U, L < r)
@@ -285,9 +247,8 @@ private theorem sweep {L f d n s U g V} (hf : 3 ≤ f) (hfL : f ≤ L+1)
     exact ⟨m,F,hF,hF',by omega,hm,hms,hmo⟩
   · have hdist : dist (f-2) (f+1) ∈ Tri := by rw [dist_up (by omega),show f+1-(f-2)=3 by omega]; exact tr_mem (k:=2) (by decide)
     have two : (2 : ℕ) ∉ Tri := by
-      intro h
-      have hh := tr_unique (k:=2) h (by intro j hj; exact lt_of_le_of_lt (tr_mono.monotone (show j≤1 by omega)) (by decide)) (by decide)
-      norm_num [tr] at hh
+      rw [← triangularStep_iff]
+      decide +kernel
     obtain ⟨h,byes,bother⟩ := same_step head (by omega) (by omega) hs ho
       (by simp [clear (f+1) (by omega)]) hdist (by
         intro r _ hlt htri
@@ -310,24 +271,24 @@ private theorem sweep {L f d n s U g V} (hf : 3 ≤ f) (hfL : f ≤ L+1)
 termination_by L-f
 decreasing_by all_goals omega
 
-private def oneBg (n : ℕ) (s : Bool) (b : ℕ) (U : Set ℕ) : Set ℕ :=
+def oneBg (n : ℕ) (s : Bool) (b : ℕ) (U : Set ℕ) : Set ℕ :=
   {j | j=0 ∨ if negative j=s then radius j < b ∨ radius j ∈ U else used n j}
 
-private def translate (b : ℕ) (seen : Finset ℕ) : Set ℕ :=
+def translate (b : ℕ) (seen : Finset ℕ) : Set ℕ :=
   (fun i => b+i) '' (seen : Set ℕ)
 
-private theorem one_model {n m s b U st} (hb : 0<b) :
+theorem one_model {n m s b U st} (hb : 0<b) :
     represents m (fun i => rank s (b+i)) (oneBg n s b U) st ↔
       a m = dec (rank s (b+st.head)) ∧ lane m s b (U ∪ translate b st.seen) ∧
         ∀ r, 0<r → (used m (rank (!s) r) ↔ used n (rank (!s) r)) := by
-  have hnot : (!s) ≠ s := by cases s <;> decide
+  have hnot := flip_ne s
   have rke (r u : ℕ) (hr : 0<r) (t : Bool) :
       rank s (b+u)=rank t r ↔ s=t ∧ b+u=r := rank_eq (by omega) hr
   have same (r : ℕ) (hr : 0<r) :
       (rank s r ∈ oneBg n s b U ∨ ∃ u∈st.seen, rank s (b+u)=rank s r) ↔
         r < b ∨ r ∈ U ∪ translate b st.seen := by
     simp [oneBg,ne_of_gt (rank_pos s hr),negative_rank _ hr,radius_rank _ hr,
-      rke r _ hr,translate,Set.mem_image]
+      rke r _ hr,translate,mem_image]
     tauto
   have other (r : ℕ) (hr : 0<r) :
       (rank (!s) r ∈ oneBg n s b U ∨ ∃ u∈st.seen, rank s (b+u)=rank (!s) r) ↔
@@ -348,19 +309,19 @@ private theorem one_model {n m s b U st} (hb : 0<b) :
     by_cases hsg : negative j=s
     · rw [hsg]
       exact (hs _ hp).trans (same _ hp).symm
-    · have e : negative j= !s := by cases s <;> cases h : negative j <;> simp_all
+    · have e := Bool.eq_not_of_ne hsg
       rw [e]
       exact (ho _ hp).trans (other _ hp).symm
 
-private def oneAdj (x y : ℕ) : Bool := triangularStep (dist x y)
+def oneAdj (x y : ℕ) : Bool := triangularStep (dist x y)
 
-private theorem dist_shift (b x y : ℕ) : dist (b+x) (b+y) = dist x y := by
+theorem dist_shift (b x y : ℕ) : dist (b+x) (b+y) = dist x y := by
   unfold dist
   congr 1
   push_cast
   ring
 
-private theorem one_run {n s b U g V st fin cap fuel done}
+theorem one_run {n s b U g V st fin cap fuel done}
     (hb : 0<b) (hx : st.head<cap) (hf : ∀ r∈U, b+cap ≤ r) (hg : b+cap ≤ g)
     (head : a n = dec (rank s (b+st.head))) (hs : lane n s b (U ∪ translate b st.seen))
     (ho : lane n (!s) g V) (runEq : run oneAdj done cap fuel st = some fin) :
@@ -395,29 +356,29 @@ private theorem one_run {n s b U g V st fin cap fuel done}
           refine Or.inr ⟨u,by omega,by change rank s (b+u)=_; rw [eu],?_⟩
           simpa [oneAdj,triangularStep_iff,← dist_shift b st.head u,eu,
             allowed,dist_same s (hp _) hr] using hd
-      · have opp : negative j = !s := by cases s <;> cases h : negative j <;> simp_all
+      · have opp := Bool.eq_not_of_ne hsg
         rw [opp] at hj ⊢
         have hle : radius j ≤ b+y := by cases s <;> simp [rank] at hj <;> omega
         exact Or.inl (by
           simp [oneBg,rank_pos (!s) hr |>.ne',negative_rank _ hr,
             lane_fill ho _ hr (show radius j < g by omega),
-            show (!s) ≠ s by cases s <;> decide])
+            flip_ne s])
 
   obtain ⟨m,hm⟩ := run_sound init encInj hx (fun st y _ => fit st y) runEq
   obtain ⟨mh,ms,mo⟩ := (one_model hb).1 hm
   exact ⟨m,mh,ms,fun r hr => (mo r hr).trans (ho r hr)⟩
 
-private def clean (st : Model) : Bool :=
+def clean (st : Model) : Bool :=
   decide (st.seen = Finset.range st.seen.card ∧
     (st.head+1=st.seen.card ∨ st.head+2=st.seen.card))
 
-private def bottomStart (p x : ℕ) : Model :=
+def bottomStart (p x : ℕ) : Model :=
   ⟨x, insert x ((Finset.range p).image (·+1))⟩
 
-private def obstacleStart (x d : ℕ) : Model :=
+def obstacleStart (x d : ℕ) : Model :=
   ⟨2-d, insert x (Finset.range 2)⟩
 
-private def oneOutput (cap low : ℕ) (r : Option Model) : Prop :=
+def oneOutput (cap low : ℕ) (r : Option Model) : Prop :=
   match r with
   | none => False
   | some st =>
@@ -425,47 +386,38 @@ private def oneOutput (cap low : ℕ) (r : Option Model) : Prop :=
     (st.head+1=st.seen.card ∨ st.head+2=st.seen.card) ∧
     low < st.seen.card ∧ st.seen.card ≤ cap
 
-private instance (cap low : ℕ) (r : Option Model) : Decidable (oneOutput cap low r) := by
+instance (cap low : ℕ) (r : Option Model) : Decidable (oneOutput cap low r) := by
   cases r <;> unfold oneOutput <;> infer_instance
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 20000 in
-private theorem bottom_cert :
+theorem bottom_cert :
     ∀ (p : Fin 3) (x : Fin 18), (¬ (0 < x.val ∧ x.val ≤ p.val)) →
       oneOutput (x.val+8) x.val
         (run oneAdj clean (x.val+8) 25 (bottomStart p.val x.val)) := by decide +kernel
 
-set_option maxHeartbeats 3000000 in
-private theorem obstacle_cert :
+theorem obstacle_cert :
     ∀ (x : Fin 2) (d : Fin 2),
       oneOutput (x.val+10) (x.val+2)
         (run oneAdj clean (x.val+10) 15 (obstacleStart (x.val+2) (d.val+1))) := by decide +kernel
 
-private theorem oneOutput_cases {cap low r} (h : oneOutput cap low r) :
+theorem oneOutput_cases {cap low r} (h : oneOutput cap low r) :
     ∃ F d, (d=1 ∨ d=2) ∧ d ≤ F ∧ low < F ∧ F ≤ cap ∧
       r = some ⟨F-d,Finset.range F⟩ := by
   cases r with
-  | none => exact False.elim h
+  | none => exact h.elim
   | some st =>
     obtain ⟨hs,hd,hl,hc⟩ := h
-    obtain ⟨d,hd,he⟩ : ∃ d : ℕ, (d=1 ∨ d=2) ∧ st.head+d=st.seen.card := by
-      rcases hd with h1 | h2
-      · exact ⟨1,Or.inl rfl,h1⟩
-      · exact ⟨2,Or.inr rfl,h2⟩
+    obtain ⟨d,hd,he⟩ : ∃ d : ℕ, (d=1 ∨ d=2) ∧ st.head+d=st.seen.card :=
+      hd.elim (⟨1,.inl rfl,·⟩) (⟨2,.inr rfl,·⟩)
     refine ⟨st.seen.card,d,hd,by omega,hl,hc,congrArg some ?_⟩
     have hh : st.seen.card-d=st.head := by omega
     rw [hh,← hs]
 
-private theorem translate_range (b F r : ℕ) :
+theorem translate_range (b F r : ℕ) :
     r ∈ translate b (Finset.range F) ↔ b ≤ r ∧ r < b+F := by
-  simp only [translate,Set.mem_image,Finset.mem_coe,Finset.mem_range]
-  constructor
-  · rintro ⟨u,hu,rfl⟩
-    omega
-  · intro h
-    exact ⟨r-b,by omega,by omega⟩
+  simp only [translate,mem_image,Finset.mem_coe,Finset.mem_range]
+  exact ⟨fun ⟨u,hu,e⟩ => by omega, fun h => ⟨r-b,by omega,by omega⟩⟩
 
-private theorem bottom {n s b p x g V U} (hb : 3≤b) (hp : p<3) (hx : x<18)
+theorem bottom {n s b p x g V U} (hb : 3≤b) (hp : p<3) (hx : x<18)
     (hfree : ¬ (0<x ∧ x≤p)) (hfar : ∀ r∈U, b+x+8 ≤ r) (hg : b+x+8 ≤ g)
     (head : a n = dec (rank s (b+x))) (hs : lane n s b (U ∪ insert (b+x) (tail b p)))
     (ho : lane n (!s) g V) :
@@ -476,9 +428,9 @@ private theorem bottom {n s b p x g V U} (hb : 3≤b) (hp : p<3) (hx : x<18)
   change F ≤ x+8 at hc
   have he : translate b (bottomStart p x).seen = insert (b+x) (tail b p) := by
     ext r
-    simp only [bottomStart,translate,Finset.coe_insert,Set.image_insert_eq,Set.mem_insert_iff]
+    simp only [bottomStart,translate,Finset.coe_insert,image_insert_eq,mem_insert_iff]
     apply or_congr_right
-    simp only [Finset.coe_image,Finset.coe_range,Set.mem_image,Set.mem_Iio,tail,Set.mem_ofPred_eq]
+    simp only [Finset.coe_image,Finset.coe_range,mem_image,mem_Iio,tail,mem_ofPred_eq]
     constructor
     · rintro ⟨_,⟨u,hu,rfl⟩,rfl⟩
       omega
@@ -491,9 +443,9 @@ private theorem bottom {n s b p x g V U} (hb : 3≤b) (hp : p<3) (hx : x<18)
   refine ⟨m,b+F,d,by omega,by omega,hd,?_,lane_change ms ?_,mo⟩
   · simpa [show b+(F-d)=b+F-d by omega] using h
   · intro r
-    by_cases h : r ∈ U <;> (simp [Set.mem_union,translate_range,h]; all_goals omega)
+    by_cases h : r ∈ U <;> (simp [mem_union,translate_range,h]; all_goals omega)
 
-private theorem obstacle {n s f o d g V U} (hf : 3≤f)
+theorem obstacle {n s f o d g V U} (hf : 3≤f)
     (hfo : f ≤ o ∧ o ≤ f+1) (hd : d=1 ∨ d=2)
     (hfar : ∀ r∈U, o+8 ≤ r) (hg : o+8 ≤ g)
     (head : a n = dec (rank s (f-d))) (hs : lane n s f (insert o U))
@@ -505,13 +457,12 @@ private theorem obstacle {n s f o d g V U} (hf : 3≤f)
   have hx : x=o-f+2 := by dsimp [x,b]; omega
   have hd' : d-1+1=d := by omega
   have he := obstacle_cert ⟨o-f,by omega⟩ ⟨d-1,by omega⟩
-  change oneOutput (o-f+10) (o-f+2) _ at he
   rw [show o-f+10=x+8 by omega,← hx,hd'] at he
   obtain ⟨F,D,hD,hDF,hl,hc,hr⟩ := oneOutput_cases he
   have hs' : lane n s b (U ∪ translate b (obstacleStart x d).seen) := lane_change hs (by
     intro r
-    simp only [obstacleStart,translate,Finset.coe_insert,Set.image_insert_eq,Set.mem_union,
-      Set.mem_insert_iff]
+    simp only [obstacleStart,translate,Finset.coe_insert,image_insert_eq,mem_union,
+      mem_insert_iff]
     have h : r∈(fun i : ℕ => b+i) '' (Finset.range 2 : Finset ℕ) ↔ b ≤ r ∧ r < b+2 :=
       translate_range b 2 r
     rw [h]
@@ -527,11 +478,11 @@ private theorem obstacle {n s f o d g V U} (hf : 3≤f)
   refine ⟨m,b+F,D,by omega,by omega,hD,?_,lane_change ms ?_,mo⟩
   · simpa [show b+(F-D)=b+F-D by omega] using h
   · intro r
-    by_cases h : r ∈ U <;> (simp [Set.mem_union,translate_range,h]; all_goals omega)
+    by_cases h : r ∈ U <;> (simp [mem_union,translate_range,h]; all_goals omega)
 
 -- A landing far above the first unused position can descend by at least 15.
 -- The visited positions left by these descents are therefore separated by at least 15.
-private theorem descend_step {n s f p x g V U}
+theorem descend_step {n s f p x g V U}
     (hf : 0 < f) (hlarge : f+p+16 ≤ x) (hopp : x-15 < g)
     (hu : ∀ r∈U, x ≤ r)
     (head : a n = dec (rank s x))
@@ -544,10 +495,9 @@ private theorem descend_step {n s f p x g V U}
   have candidate : rank s (x-15) ∈ E := by
     refine ⟨?_,?_⟩
     · rw [hs _ hp]
-      rintro (h | h | h)
+      rintro (h | ⟨h, h'⟩ | h)
       · omega
-      · change f < x-15 ∧ x-15 ≤ f+p at h
-        omega
+      · omega
       · have := hu _ h
         omega
     · unfold allowed
@@ -567,7 +517,7 @@ private theorem descend_step {n s f p x g V U}
     cases s <;> cases hj : negative j <;> simp [rank,hj] at h <;> omega
   have jsg : negative j=s := by
     by_contra h
-    have h' : negative j= !s := by cases s <;> cases hj : negative j <;> simp_all
+    have h' := Bool.eq_not_of_ne h
     apply jmem.1
     rw [← ji,h']
     exact lane_fill ho _ yr (by omega)
@@ -581,22 +531,22 @@ private theorem descend_step {n s f p x g V U}
   refine ⟨radius j,by omega,by omega,fun he => fresh (Or.inr (Or.inl he)),by rwa [ji], ?_,?_⟩
   · intro r hr
     rw [hm,← ji,rank_eq hr yr,hs r hr]
-    simp only [true_and,Set.mem_union,Set.mem_insert_iff,radius_rank _ yr]
+    simp only [true_and,mem_union,mem_insert_iff,radius_rank _ yr]
     tauto
   · intro r hr
     rw [hm,← ji,rank_eq hr yr,ho r hr]
-    simp [show (!s) ≠ s by cases s <;> decide]
+    simp
 
-private def pile (B : ℕ) (os : List ℕ) : Set ℕ := {r | r=B ∨ r ∈ os}
+def pile (B : ℕ) (os : List ℕ) : Set ℕ := {r | r=B ∨ r ∈ os}
 
-private theorem pile_cons (B x : ℕ) (os : List ℕ) :
+theorem pile_cons (B x : ℕ) (os : List ℕ) :
     pile B (x::os) = insert x (pile B os) := by
   ext r
-  simp only [pile,Set.mem_ofPred_eq,List.mem_cons,Set.mem_insert_iff]
+  simp only [pile,mem_ofPred_eq,List.mem_cons,mem_insert_iff]
   tauto
 
 -- On the return toward the crossing window, each separated position is passed locally.
-private theorem tidy {B c g s V} (os : List ℕ) {n f d : ℕ} (hc : 20 ≤ c)
+theorem tidy {B c g s V} (os : List ℕ) {n f d : ℕ} (hc : 20 ≤ c)
     (hB : c-1 ≤ B ∧ B ≤ c+2) (hg : c ≤ g)
     (hOS : os.Pairwise (fun i j => i+15 ≤ j)) (hhi : ∀ o∈os, o+15 ≤ B)
     (hf : 3≤f) (hfmax : f ≤ c-5) (hlo : ∀ o∈os, f≤o)
@@ -638,7 +588,7 @@ private theorem tidy {B c g s V} (os : List ℕ) {n f d : ℕ} (hc : 20 ≤ c)
     exact ih hOS.2 (fun r hr => hhi r (by simp [hr])) (by omega) (by omega)
       (fun r hr => by have := hgap r (Or.inr hr); omega) hD hk hs'' ho''
 
-private theorem drain_low {c B g s V f p} {n x : ℕ} (hc : 20 ≤ c)
+theorem drain_low {c B g s V f p} {n x : ℕ} (hc : 20 ≤ c)
     (hf : 3 ≤ f) (hp : p < 3) (hB : c-1 ≤ B ∧ B ≤ c+2) (hg : c ≤ g)
     (os : List ℕ) (hOS : os.Pairwise (fun i j => i+15 ≤ j))
     (hhi : ∀ o∈os, o+15 ≤ B) (hlo : ∀ o∈os, x+15≤o)
@@ -661,18 +611,11 @@ private theorem drain_low {c B g s V f p} {n x : ℕ} (hc : 20 ≤ c)
           omega) head hs ho
     rw [← pile_cons] at hs'
     exact drain_low hc hf hp hB hg (x::os) (List.pairwise_cons.mpr ⟨hlo,hOS⟩)
-      (fun o ho' => by
-        rcases List.mem_cons.mp ho' with rfl | h
-        · exact hxB
-        · exact hhi _ h)
-      (fun o ho' => by
-        rcases List.mem_cons.mp ho' with rfl | h
-        · omega
-        · have := high o (Or.inr h)
-          omega)
+      (List.forall_mem_cons.2 ⟨hxB,hhi⟩)
+      (List.forall_mem_cons.2 ⟨by omega,fun o h => by have := high o (.inr h); omega⟩)
       hy (by omega) hyf hm hs' ho'
   · have hs' : lane n s f (pile B os ∪ insert (f+(x-f)) (tail f p)) :=
-      lane_change hs (by intro r; rw [show f+(x-f)=x by omega]; simp only [Set.mem_union,Set.mem_insert_iff]; tauto)
+      lane_change hs (by intro r; rw [show f+(x-f)=x by omega]; simp only [mem_union,mem_insert_iff]; tauto)
     obtain ⟨m,G,D,hG,hG',hD,hm,hs'',ho''⟩ :=
       bottom hf hp (x:=x-f) (by omega) (by omega)
         (fun r hr => by have := high r hr; omega) (by omega)
@@ -681,57 +624,50 @@ private theorem drain_low {c B g s V f p} {n x : ℕ} (hc : 20 ≤ c)
       (fun o ho' => by have := hlo o ho'; omega) hD hm hs'' ho''
 termination_by x
 
-private theorem drain {c B g s V f p n} (hc : 20≤c) (hf : 3≤f) (hp : p<3)
+theorem drain {c B g s V f p n} (hc : 20≤c) (hf : 3≤f) (hp : p<3)
     (hB : c-1≤B ∧ B≤c+2) (hg : c≤g) (hd : f+p+16 ≤ B)
     (head : a n=dec (rank s B))
     (hs : lane n s f (tail f p ∪ {B})) (ho : lane n (!s) g V) :
     ∃ m F D, c-6 ≤ F ∧ F ≤ c-5 ∧ (D=1 ∨ D=2) ∧
       a m=dec (rank s (F-D)) ∧ lane m s F {B} ∧ lane m (!s) g V := by
   obtain ⟨y,hy,hy',hyf,hm,hs',ho'⟩ := descend_step (by omega) hd (by omega)
-    (fun r hr => le_of_eq (Set.mem_singleton_iff.mp hr).symm) head hs ho
+    (fun r hr => le_of_eq (mem_singleton_iff.mp hr).symm) head hs ho
   exact drain_low hc hf hp hB hg [] (by simp) (by simp) (by simp) hy hy' hyf hm
     (lane_change hs' (by simp [pile])) ho'
 
 -- In a window about half a triangular number, only that triangular number can cross signs.
-private def center (k : ℕ) : ℕ := tr k / 2
-private def parity (k : ℕ) : ℕ := tr k % 2
+def center (k : ℕ) : ℕ := tr k / 2
+def parity (k : ℕ) : ℕ := tr k % 2
 
-private theorem center_eq (k : ℕ) : 2*center k+parity k=tr k := by
+theorem center_eq (k : ℕ) : 2*center k+parity k=tr k := by
   unfold center parity
   omega
 
-private theorem parity_lt (k : ℕ) : parity k < 2 := Nat.mod_lt _ (by decide)
+theorem parity_lt (k : ℕ) : parity k < 2 := Nat.mod_lt _ (by decide)
 
-private def slot (s : Bool) (x : ℕ) : ℕ := 2*x + (if s then 1 else 0)
-private def side (i : ℕ) : Bool := i%2 == 1
-private def enc (b i : ℕ) : ℕ := 2*b-1+i
+def slot (s : Bool) (x : ℕ) : ℕ := 2*x + (if s then 1 else 0)
+def side (i : ℕ) : Bool := i%2 == 1
+def enc (b i : ℕ) : ℕ := 2*b-1+i
 
-private theorem slot_side (s : Bool) (x : ℕ) : side (slot s x)=s := by cases s <;> simp [side,slot]
-private theorem slot_div (s : Bool) (x : ℕ) : slot s x / 2=x := by unfold slot; split <;> omega
-private theorem slot_self (i : ℕ) : slot (side i) (i/2)=i := by
+theorem slot_self (i : ℕ) : slot (side i) (i/2)=i := by
   simp only [slot,side,beq_iff_eq]
   split <;> omega
 
-private theorem slot_eq {s t x y} : slot s x = slot t y ↔ s=t ∧ x=y := by
-  constructor
-  · intro h
-    exact ⟨by simpa only [slot_side] using congrArg side h,
-      by simpa only [slot_div] using congrArg (· / 2 : ℕ → ℕ) h⟩
-  · rintro ⟨rfl,rfl⟩
-    rfl
+theorem slot_eq {s t x y} : slot s x = slot t y ↔ s=t ∧ x=y := by
+  cases s <;> cases t <;> simp [slot] <;> omega
 
-private theorem enc_slot {b : ℕ} (hb : 0<b) (s : Bool) (x : ℕ) :
+theorem enc_slot {b : ℕ} (hb : 0<b) (s : Bool) (x : ℕ) :
     enc b (slot s x) = rank s (b+x) := by cases s <;> simp [enc,slot,rank] <;> omega
 
-private theorem enc_side {b : ℕ} (hb : 0<b) (i : ℕ) :
+theorem enc_side {b : ℕ} (hb : 0<b) (i : ℕ) :
     enc b i = rank (side i) (b+i/2) := by rw [← enc_slot hb,slot_self]
 
-private def shellAdj (t x y : ℕ) : Bool :=
+def shellAdj (t x y : ℕ) : Bool :=
   if side x=side y then oneAdj (x/2) (y/2) else decide (x/2+y/2=t)
 
-private def shellBg (n b : ℕ) : Set ℕ := {j | j<enc b 0 ∧ used n j}
+def shellBg (n b : ℕ) : Set ℕ := {j | j<enc b 0 ∧ used n j}
 
-private theorem shell_view {n m b st} (hb : 0<b) :
+theorem shell_view {n m b st} (hb : 0<b) :
     represents m (enc b) (shellBg n b) st ↔
       a m=dec (enc b st.head) ∧ ∀ s r, 0<r →
         (used m (rank s r) ↔ if r<b then used n (rank s r) else slot s (r-b)∈st.seen) := by
@@ -740,7 +676,7 @@ private theorem shell_view {n m b st} (hb : 0<b) :
         if r<b then used n (rank s r) else slot s (r-b)∈st.seen := by
     by_cases h : r<b
     · have hlt : rank s r < enc b 0 := by cases s <;> simp [rank,enc] <;> omega
-      simp only [h,if_true,shellBg,Set.mem_ofPred_eq,hlt,true_and,or_iff_left_iff_imp]
+      simp only [h,if_true,shellBg,mem_ofPred_eq,hlt,true_and,or_iff_left_iff_imp]
       rintro ⟨u,_,e⟩
       unfold enc at e hlt
       omega
@@ -761,10 +697,16 @@ private theorem shell_view {n m b st} (hb : 0<b) :
       rw [← index j (by omega)]
       exact (hs _ _ hpos).trans (hre _ hpos).symm
 
-private theorem tr_prev {j k : ℕ} (hj : j<k) : tr j ≤ tr (k-1) :=
+theorem tr_prev {j k : ℕ} (hj : j<k) : tr j ≤ tr (k-1) :=
   tr_mono.monotone (by omega)
 
-private theorem shell_run {k n b cap fuel st fin done} (hk : 45≤k)
+theorem center_ge {k : ℕ} (hk : 45≤k) : 517≤center k := by
+  have h := tr_mono.monotone hk
+  change 1035 ≤ tr k at h
+  unfold center
+  omega
+
+theorem shell_run {k n b cap fuel st fin done} (hk : 45≤k)
     (hb : b=center k-8) (hcap : cap≤48) (hx : st.head<cap)
     (hsmall : ∀ st, done st=false → st.head<cap → ∀ j<enc b 0,
       allowed (enc b st.head) j → used n j)
@@ -776,10 +718,7 @@ private theorem shell_run {k n b cap fuel st fin done} (hk : 45≤k)
   have htr := tr_succ k
   have hpr : tr k = tr (k-1)+k := by
     simpa [show k-1+1=k by omega] using tr_succ (k-1)
-  have hc : 40≤center k := by
-    have hh := tr_mono.monotone (show 45≤k from hk)
-    change 1035 ≤ tr k at hh
-    omega
+  have hc := center_ge hk
   have hb' : 0<b := by omega
   have legal (x y : ℕ) (hx : x<cap) (hy : y<cap) :
       shellAdj (16+parity k) x y=true ↔ allowed (enc b x) (enc b y) := by
@@ -790,7 +729,7 @@ private theorem shell_run {k n b cap fuel st fin done} (hk : 45≤k)
     by_cases he : side x=side y
     · rw [if_pos he,← he,dist_same _ px py,dist_shift]
       exact triangularStep_iff
-    · have e : side y= !(side x) := by cases hx : side x <;> cases hy : side y <;> simp_all
+    · have e := Bool.eq_not_of_ne (Ne.symm he)
       rw [if_neg he,e,dist_other _ px py,decide_eq_true_eq]
       constructor
       · intro h
@@ -814,10 +753,10 @@ private theorem shell_run {k n b cap fuel st fin done} (hk : 45≤k)
       rw [← eq] at h
       exact Or.inr ⟨u,hu,eq,(legal _ _ hx (by omega)).2 h⟩
 
-private def mask (s : Bool) (f p : ℕ) : Finset ℕ :=
+def mask (s : Bool) (f p : ℕ) : Finset ℕ :=
   (((Finset.range (f+p+1)).erase f).image (slot s))
 
-private theorem mask_mem (s t : Bool) (r f p : ℕ) :
+theorem mask_mem (s t : Bool) (r f p : ℕ) :
     slot t r ∈ mask s f p ↔ t=s ∧ (r < f ∨ f<r ∧ r≤f+p) := by
   simp only [mask,Finset.mem_image,Finset.mem_erase,Finset.mem_range,slot_eq]
   constructor
@@ -826,23 +765,23 @@ private theorem mask_mem (s t : Bool) (r f p : ℕ) :
   · rintro ⟨rfl,h⟩
     exact ⟨r,⟨by omega,by omega⟩,rfl,rfl⟩
 
-private def frontier (st : Model) (s : Bool) : ℕ :=
+def frontier (st : Model) (s : Bool) : ℕ :=
   ((List.range 24).find? fun r => decide (slot s r ∉ st.seen)).getD 24
 
-private def tailSize (st : Model) (s : Bool) (f : ℕ) : ℕ :=
+def tailSize (st : Model) (s : Bool) (f : ℕ) : ℕ :=
   if slot s (f+2) ∈ st.seen then 2 else if slot s (f+1) ∈ st.seen then 1 else 0
 
-private def firstStart (s : Bool) (F D : ℕ) : Model :=
+def firstStart (s : Bool) (F D : ℕ) : Model :=
   ⟨slot s (F-D), mask s F 0⟩
 
-private def firstDone (s : Bool) (st : Model) : Bool := side st.head != s
+def firstDone (s : Bool) (st : Model) : Bool := side st.head != s
 
-private def crossCase (e : ℕ) (s : Bool) (g p z : ℕ) : Bool :=
+def crossCase (e : ℕ) (s : Bool) (g p z : ℕ) : Bool :=
   if e=0 then [(9,0,8),(8,1,7),(9,0,9)].contains (g,p,z)
   else if s then [(9,0,9),(8,1,8),(9,0,10)].contains (g,p,z)
   else [(10,0,8),(10,0,9),(9,1,7)].contains (g,p,z)
 
-private def firstOutput (e : ℕ) (s : Bool) (result : Option Model) : Prop :=
+def firstOutput (e : ℕ) (s : Bool) (result : Option Model) : Prop :=
   match result with
   | none => False
   | some st =>
@@ -852,20 +791,18 @@ private def firstOutput (e : ℕ) (s : Bool) (result : Option Model) : Prop :=
     8≤g ∧ g≤10 ∧ p<2 ∧ 7≤z ∧ z≤10 ∧ st.head=slot (!s) z ∧ crossCase e s g p z = true ∧
       st.seen=insert (slot (!s) z) (mask s g p)
 
-private instance (e : ℕ) (s : Bool) (r : Option Model) : Decidable (firstOutput e s r) := by
+instance (e : ℕ) (s : Bool) (r : Option Model) : Decidable (firstOutput e s r) := by
   cases r <;> unfold firstOutput <;> infer_instance
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 18000 in
-private theorem first_cert :
+theorem first_cert :
     ∀ (e : Fin 2) (s : Bool) (f d : Fin 2), firstOutput e.val s
       (run (shellAdj (16+e.val)) (firstDone s) 34 12 (firstStart s (f.val+2) (d.val+1))) := by
   decide +kernel
 
-private def lastStart (s : Bool) (F D G P B : ℕ) : Model :=
+def lastStart (s : Bool) (F D G P B : ℕ) : Model :=
   ⟨slot s (F-D), insert (slot s B) (mask s F 0 ∪ mask (!s) G P)⟩
 
-private def lastDone (st : Model) : Bool :=
+def lastDone (st : Model) : Bool :=
   if st.head/2 < 13 then false else
   let s := side st.head
   let f := frontier st s
@@ -873,7 +810,7 @@ private def lastDone (st : Model) : Bool :=
     st.seen.filter (fun i => side i=s) = mask s f 0 ∧
     (st.head = slot s (f-1) ∨ st.head = slot s (f-2)))
 
-private def lastOutput (result : Option Model) : Prop :=
+def lastOutput (result : Option Model) : Prop :=
   match result with
   | none => False
   | some st =>
@@ -885,43 +822,33 @@ private def lastOutput (result : Option Model) : Prop :=
       (st.head=slot s (f-1) ∨ st.head=slot s (f-2)) ∧
       st.seen=mask s f 0 ∪ mask (!s) g p
 
-private instance (r : Option Model) : Decidable (lastOutput r) := by
+instance (r : Option Model) : Decidable (lastOutput r) := by
   cases r <;> unfold lastOutput <;> infer_instance
 
-private def LastCases (e : ℕ) (s : Bool) (g p B : ℕ) : Prop :=
+def LastCases (e : ℕ) (s : Bool) (g p B : ℕ) : Prop :=
   ∀ (f d : Fin 2), lastOutput (run (shellAdj (16+e)) lastDone 32 30
     (lastStart s (f.val+2) (d.val+1) g p B))
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 18000 in
-private theorem last_cert (e : ℕ) (he : e<2) (s : Bool) (g p B : ℕ)
+theorem last_cert (e : ℕ) (he : e<2) (s : Bool) (g p B : ℕ)
     (h : crossCase e (!s) g p B = true) : LastCases e s g p B := by
   rcases (show e=0 ∨ e=1 by omega) with rfl | rfl <;> cases s <;>
     simp [crossCase] at h <;>
     rcases h with ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩ <;>
     unfold LastCases <;> decide +kernel
 
-private theorem signs (s t : Bool) : t=s ∨ t= !s := by cases s <;> cases t <;> decide
+theorem signs (s t : Bool) : t=s ∨ t= !s := by cases s <;> cases t <;> decide
 
-private theorem flip_ne (s : Bool) : (!s) ≠ s := by cases s <;> decide
-
-private theorem center_ge {k : ℕ} (hk : 45≤k) : 517≤center k := by
-  have h := tr_mono.monotone hk
-  change 1035 ≤ tr k at h
-  unfold center
-  omega
-
-private theorem next_gap {k : ℕ} (hk : 45≤k) : center k+23≤center (k+1) := by
+theorem next_gap {k : ℕ} (hk : 45≤k) : center k+23≤center (k+1) := by
   have h := tr_succ k
   unfold center
   omega
 
-private def Finished (k : ℕ) : Prop :=
+def Finished (k : ℕ) : Prop :=
   ∃ (n : ℕ) (s : Bool) (f g p d : ℕ), center k+7≤f ∧ f≤center k+12 ∧ center k-1≤g ∧
     g+p≤center k+6 ∧ p<3 ∧ (d=1 ∨ d=2) ∧ a n=dec (rank s (f-d)) ∧
     lane n s f ∅ ∧ lane n (!s) g (tail g p)
 
-private theorem read_mask {n m b st s F P} (hb : 0<b)
+theorem read_mask {n m b st s F P} (hb : 0<b)
     (hrep : represents m (enc b) (shellBg n b) st) (lo : filled n s b)
     (bits : ∀ r, slot s r∈st.seen ↔ r<F ∨ F<r ∧ r≤F+P) :
     lane m s (b+F) (tail (b+F) P) := by
@@ -929,10 +856,10 @@ private theorem read_mask {n m b st s F P} (hb : 0<b)
   rw [(shell_view hb).1 hrep |>.2 s r hr]
   by_cases h : r<b
   · simp [h,lo r hr h,show r<b+F by omega]
-  · simp only [h,if_false,bits,tail,Set.mem_ofPred_eq]
+  · simp only [h,if_false,bits,tail,mem_ofPred_eq]
     omega
 
-private theorem finish_shell {k n s f d g p B} (hk : 45≤k)
+theorem finish_shell {k n s f d g p B} (hk : 45≤k)
     (hf : center k-6≤f ∧ f≤center k-5) (hg : center k≤g ∧ g≤center k+2)
     (hB : center k-1≤B ∧ B≤center k+2) (hp : p<2) (hd : d=1 ∨ d=2)
     (hcase : crossCase (parity k) (!s) (g-(center k-8)) p (B-(center k-8)) = true)
@@ -947,12 +874,9 @@ private theorem finish_shell {k n s f d g p B} (hk : 45≤k)
   have hd' : d-1+1=d := by omega
   have test := last_cert (parity k) (parity_lt _) s (g-b) p (B-b) hcase
     ⟨f-b-2,by dsimp [b] at *; omega⟩ ⟨d-1,by omega⟩
-  change lastOutput (run (shellAdj (16+parity k)) lastDone 32 30
-    (lastStart s (f-b-2+2) (d-1+1) (g-b) p (B-b))) at test
   rw [hf',hd'] at test
-  change lastOutput (run (shellAdj (16+parity k)) lastDone 32 30 st) at test
   cases hrun : run (shellAdj (16+parity k)) lastDone 32 30 st with
-  | none => rw [hrun] at test; exact False.elim test
+  | none => rw [hrun] at test; exact test.elim
   | some fin =>
     rw [hrun] at test
     let t := side fin.head
@@ -993,8 +917,9 @@ private theorem finish_shell {k n s f d g p B} (hk : 45≤k)
         exact low _ _ rpos hR
     have hst : st.head<32 := by
       change slot s (f-b-d)<32
-      have hB : f-b-d≤3 := by dsimp [b] at *; omega
-      cases s <;> simp [slot] <;> omega
+      unfold slot
+      dsimp [b] at *
+      split <;> omega
     obtain ⟨m,hm⟩ := shell_run hk (b:=b) rfl (by decide : 32≤48) hst
       (fun _ _ _ i hi _ => small i hi) hstart hrun
     have hplain : lane m t (b+F) (tail (b+F) 0) := read_mask hb hm (low t) (by
@@ -1003,17 +928,15 @@ private theorem finish_shell {k n s f d g p B} (hk : 45≤k)
     have hout : lane m (!t) (b+G) (tail (b+G) P) := read_mask hb hm (low (!t)) (by
       intro r
       simp [hseen,mask_mem])
-    obtain ⟨D,hD,hh⟩ : ∃ D : ℕ, (D=1 ∨ D=2) ∧ fin.head=slot t (F-D) := by
-      rcases hhead with h | h
-      · exact ⟨1,Or.inl rfl,h⟩
-      · exact ⟨2,Or.inr rfl,h⟩
+    obtain ⟨D,hD,hh⟩ : ∃ D : ℕ, (D=1 ∨ D=2) ∧ fin.head=slot t (F-D) :=
+      hhead.elim (⟨1,.inl rfl,·⟩) (⟨2,.inr rfl,·⟩)
     refine ⟨m,t,b+F,b+G,P,D,?_,?_,?_,?_,hP,hD,?_,lane_change hplain ?_,hout⟩
     all_goals try (dsimp [b,c] at *; omega)
     · rw [hm.1,hh,enc_slot hb,show b+(F-D)=b+F-D by omega]
     · intro r
       simp [tail]
 
-private theorem enter_shell {k n s f d g p} (hk : 46≤k)
+theorem enter_shell {k n s f d g p} (hk : 46≤k)
     (hf : center k-6≤f ∧ f≤center k-5)
     (hg : center (k-1)-1≤g) (hg' : g+p≤center (k-1)+6) (hp : p<3)
     (hd : d=1 ∨ d=2) (head : a n=dec (rank s (f-d)))
@@ -1035,12 +958,9 @@ private theorem enter_shell {k n s f d g p} (hk : 46≤k)
   have hd' : d-1+1=d := by omega
   have test := first_cert ⟨parity k,parity_lt _⟩ s
     ⟨f-b-2,by dsimp [b] at *; omega⟩ ⟨d-1,by omega⟩
-  change firstOutput (parity k) s (run (shellAdj (16+parity k)) (firstDone s) 34 12
-    (firstStart s (f-b-2+2) (d-1+1))) at test
   rw [hf',hd'] at test
-  change firstOutput (parity k) s (run (shellAdj (16+parity k)) (firstDone s) 34 12 st) at test
   cases hrun : run (shellAdj (16+parity k)) (firstDone s) 34 12 st with
-  | none => rw [hrun] at test; exact False.elim test
+  | none => rw [hrun] at test; exact test.elim
   | some fin =>
     rw [hrun] at test
     let G := frontier fin s
@@ -1094,8 +1014,9 @@ private theorem enter_shell {k n s f d g p} (hk : 46≤k)
         omega
     have hst : st.head<34 := by
       change slot s (f-b-d)<34
-      have hB : f-b-d≤3 := by dsimp [b] at *; omega
-      cases s <;> simp [slot] <;> omega
+      unfold slot
+      dsimp [b] at *
+      split <;> omega
     obtain ⟨m,hm⟩ := shell_run (show 45≤k by omega) (b:=b) rfl (by decide : 34≤48)
       hst small hstart hrun
     have old : lane m s (b+G) (tail (b+G) P) := read_mask hb hm low (by
@@ -1105,11 +1026,10 @@ private theorem enter_shell {k n s f d g p} (hk : 46≤k)
       intro r hr
       rw [(shell_view hb).1 hm |>.2 (!s) r hr]
       by_cases h : r<b
-      · simp only [h,if_true,ho r hr,Set.mem_union,Set.mem_singleton_iff]
+      · simp only [h,if_true,ho r hr,mem_union,mem_singleton_iff]
         have ne : r≠b+Z := by omega
         simp [ne]
-      · simp only [h,if_false,hseen,Finset.mem_insert,mask_mem,slot_eq,flip_ne,true_and,
-          false_and,or_false,Set.mem_union,tail,Set.mem_ofPred_eq,Set.mem_singleton_iff]
+      · simp [h,hseen,mask_mem,slot_eq,tail]
         dsimp [b,c] at *
         omega
     have after : a m=dec (rank (!s) (b+Z)) := by rw [hm.1,hhead,enc_slot hb]
@@ -1122,7 +1042,7 @@ private theorem enter_shell {k n s f d g p} (hk : 46≤k)
     exact finish_shell (by omega : 45≤k) ⟨hF,hF'⟩ (by constructor <;> dsimp [b] <;> omega)
       (by constructor <;> dsimp [b] <;> omega) hP hD (by simpa [b,c] using hcase) hj hjs hjo
 
-private theorem finished_next {k : ℕ} (hk : 45≤k) (done : Finished k) : Finished (k+1) := by
+theorem finished_next {k : ℕ} (hk : 45≤k) (done : Finished k) : Finished (k+1) := by
   obtain ⟨n,s,f,g,p,d,hf,hf',hg,hgp,hp,hd,head,hs,ho⟩ := done
   have gap := next_gap hk
   have hc := center_ge hk
@@ -1144,46 +1064,29 @@ private theorem finished_next {k : ℕ} (hk : 45≤k) (done : Finished k) : Fini
   exact enter_shell (k:=k+1) (by omega) ⟨hF,by omega⟩
     (by simpa using hg) (by simpa using hgp) hp hd hm hms hmo
 
-private def bitMask (indices : List ℕ) : ℕ :=
-  indices.foldr (fun i mask => 2^i ||| mask) 0
-
-private theorem bitMask_test (indices : List ℕ) (i : ℕ) :
-    (bitMask indices).testBit i = true ↔ i∈indices := by
-  induction indices with
-  | nil => simp [bitMask]
-  | cons j rest ih =>
-    change ((2^j ||| bitMask rest).testBit i = true) ↔ _
-    rw [Nat.testBit_lor,Bool.or_eq_true,Nat.testBit_two_pow,decide_eq_true_eq,ih,List.mem_cons]
-    tauto
-
 -- The initial trace covers both signs through 504, then the positive side through 518
 -- together with the negative position -517.
-private theorem initial_bits (i : ℕ) :
+theorem initial_bits (i : ℕ) :
     used 1023 i ↔ i≤1008 ∨ (i≤1035 ∧ i%2=1) ∨ i=1034 := by
-  let extra := (List.range 14).map (fun j => 1009+2*j)
-  have he : i ∈ extra ↔ 1009 ≤ i ∧ i ≤ 1035 ∧ i % 2 = 1 := by
-    dsimp [extra]
-    simp only [List.mem_map,List.mem_range]
-    constructor
-    · rintro ⟨j,hj,rfl⟩
-      omega
-    · intro hi
-      exact ⟨(i-1009)/2,by omega,by omega⟩
-  have mask : WalkState.used state22 = ((2 : ℕ)^1009-1) ||| bitMask (1034::extra) := by
-    decide +kernel
-  unfold used
-  rw [← verified_trace.2 i,mask,Nat.testBit_lor,Bool.or_eq_true,
-    Nat.testBit_two_pow_sub_one,decide_eq_true_eq,bitMask_test,List.mem_cons,he]
-  omega
+  rw [used, ← verified_trace.2 i]
+  if h : i < 1036 then
+    rw [(by decide +kernel : ∀ i < 1036, (WalkState.used state22).testBit i =
+      decide (i≤1008 ∨ (i≤1035 ∧ i%2=1) ∨ i=1034)) i h]
+    exact decide_eq_true_iff
+  else
+    have : WalkState.used state22 < 2^i := (by decide +kernel : WalkState.used state22 < 2^1036).trans_le
+      (Nat.pow_le_pow_right (by omega) (by omega))
+    simp only [Nat.testBit_lt_two_pow this, Bool.false_eq_true, false_iff]
+    omega
 
-private theorem initial : Finished 45 := by
+theorem initial : Finished 45 := by
   have pos : lane 1023 false 519 ∅ := by
     intro r hr
     simp [rank,initial_bits]
     omega
   have neg : lane 1023 true 505 {517} := by
     intro r hr
-    simp only [rank,if_true,Nat.sub_zero,Set.mem_singleton_iff,initial_bits]
+    simp [rank,initial_bits]
     omega
   have head : a 1023=dec (rank true (505-1)) := verified_trace.1.symm
   obtain ⟨m,F,hF,hF',hmono,hm,hms,hmo⟩ :=
@@ -1195,26 +1098,20 @@ private theorem initial : Finished 45 := by
   exact finish_shell (k:=45) (by decide) (by omega) (by omega) (by omega)
     (p:=0) (by decide) (Or.inl rfl) (by decide) hm hms hmo'
 
-private theorem all_stages {k : ℕ} (hk : 45≤k) : Finished k := by
+theorem all_stages {k : ℕ} (hk : 45≤k) : Finished k := by
   induction k, hk using Nat.le_induction with
   | base => exact initial
   | succ k hk ih => exact finished_next hk ih
 
-private theorem positive_appears {m : ℤ} (hm : 0 < m) : ∃ n : ℕ, a n = m := by
-  let r := m.toNat
-  have eq : (r:ℤ)=m := Int.toNat_of_nonneg hm.le
+theorem positive_appears {m : ℤ} (hm : 0 < m) : ∃ n : ℕ, a n = m := by
+  obtain ⟨r, rfl⟩ := Int.eq_ofNat_of_zero_le hm.le
   have rp : 0<r := by omega
   let k := r+46
   have hk : 45≤k := by dsimp [k]; omega
   have hr : r < center k-1 := by
-    have lb : ∀ j : ℕ, j ≤ tr j := by
-      intro j
-      induction j with
-      | zero => decide
-      | succ j ih => rw [tr_succ]; omega
     have h := tr_succ (k-1)
     rw [show k-1+1=k by omega] at h
-    have hr := lb (k-1)
+    have hr := tr_mono.id_le (k-1)
     unfold center
     dsimp [k] at *
     omega
@@ -1225,21 +1122,10 @@ private theorem positive_appears {m : ℤ} (hm : 0 < m) : ∃ n : ℕ, a n = m :
     · exact lane_fill ho _ rp (by omega)
   unfold used at hitt
   rw [decode_rank false rp] at hitt
-  exact history_hit n (by simpa [eq] using hitt)
+  exact recorded_appears n (by simpa using hitt)
 
 end TriangularWalkProof
 
-private theorem cofinite_zero32 : OMA.R_oeis_a383442_R1_H1_R1.H1 := by
-  refine Set.finite_empty.subset ?_
-  intro m hm
-  obtain ⟨n, hn⟩ := TriangularWalkProof.positive_appears (m := m) (by have h := hm.1; omega)
-  exact (hm.2.2 n hn).elim
-
-private theorem triangolari : OMA.R_oeis_a383442_R1.H1 :=
-  TriangularTailCoverage.triangular_from_power_tail 5 504 cofinite_zero32
-
 theorem OMA.solution : OMA.R_oeis_a383442_R1_H1_R1.H2 := by
-  refine Set.finite_empty.subset ?_
-  intro m hm
-  obtain ⟨n, hn⟩ := triangolari m
-  exact (hm.2.2 n hn).elim
+  exact Set.finite_empty.subset fun m ⟨h, _, hm⟩ =>
+    (hm _ (TriangularWalkProof.positive_appears (by omega)).choose_spec).elim

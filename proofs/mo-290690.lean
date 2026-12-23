@@ -1,42 +1,42 @@
 import OMAStatements.S_mo_290690
-namespace OMA.P_mo_290690
+import Mathlib
+
 open OMA.S_mo_290690
 
-lemma bad (t : ℂ) (ht : t ≠ 0) : (![t, 0, 1] : OMA.S_mo_290690.Coordinates) ∉ goodCycles := by
-  intro hg
-  apply hg
-  refine ⟨![![0, t⁻¹, 0], ![0, t⁻¹, 1]], affineIndependent_of_ne ℂ ?_, ?_⟩
-  · intro h
-    have := congrFun h 2
-    simp at this
-  · rintro _ ⟨i, rfl⟩
-    fin_cases i <;> simp [support, divisor, ht]
+private noncomputable def family (t : ℂ) : Coordinates := ![t, 0, 1]
 
-lemma good : (![0, 0, 1] : Coordinates) ∈ goodCycles := by
+-- The special plane is disjoint from the divisor.
+private theorem special : family 0 ∈ goodCycles := by
   rintro ⟨p, -, hp⟩
-  obtain ⟨h1, h2⟩ := hp ⟨0, rfl⟩
-  simp only [support, divisor, Set.mem_setOf_eq] at h1 h2
-  rw [h2] at h1
-  simp at h1
+  obtain ⟨he, hz⟩ := hp (show p 0 ∈ Set.range p from ⟨0, rfl⟩)
+  change p 0 0 = 0 at hz
+  change p 0 0 + 0 * p 0 1 + 0 * p 0 2 = 1 at he
+  simp [hz] at he
 
-end OMA.P_mo_290690
+-- Each other plane intersects it in a whole line.
+private theorem general (t : ℂ) (ht : t ≠ 0) : family t ∈ goodCyclesᶜ := by
+  intro h
+  let x : Coordinates := ![0, t⁻¹, 0]
+  let y : Coordinates := ![0, t⁻¹, 1]
+  have hxy : x ≠ y := fun e => zero_ne_one (α := ℂ) (congrFun e 2)
+  apply h
+  refine ⟨![x, y], affineIndependent_of_ne ℂ hxy, ?_⟩
+  rintro _ ⟨i, rfl⟩
+  fin_cases i <;> simp [support, divisor, family, x, y, ht]
 
-/-- The good locus is {b = c = 0, d ≠ 0}; any polynomial vanishing on (t,0,1) for t ≠ 0 vanishes at (0,0,1) by continuity, so it is not Zariski open. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_290690.main) := by
-  rintro ⟨eqs, h⟩
-  have hmem : (![0, 0, 1] : OMA.S_mo_290690.Coordinates) ∈ OMA.S_mo_290690.goodCyclesᶜ := by
-    rw [h]
-    intro f hf
-    have hc : Continuous (fun t : ℂ => MvPolynomial.eval (![t, 0, 1] : OMA.S_mo_290690.Coordinates) f) :=
-      (MvPolynomial.continuous_eval f).comp (by fun_prop)
-    have hz : ∀ t : ℂ, t ≠ 0 → MvPolynomial.eval (![t, 0, 1] : OMA.S_mo_290690.Coordinates) f = 0 := by
-      intro t ht
-      have h' : (![t, 0, 1] : OMA.S_mo_290690.Coordinates) ∈ OMA.S_mo_290690.goodCyclesᶜ := OMA.P_mo_290690.bad t ht
-      rw [h] at h'
-      exact h' f hf
-    have hlim := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := ({0}ᶜ : Set ℂ)))
-    have hev : (fun t : ℂ => MvPolynomial.eval (![t, 0, 1] : OMA.S_mo_290690.Coordinates) f)
-        =ᶠ[nhdsWithin 0 {0}ᶜ] fun _ => 0 :=
-      eventually_nhdsWithin_of_forall fun t ht => hz t ht
-    exact tendsto_nhds_unique hlim (tendsto_const_nhds.congr' hev.symm)
-  exact hmem OMA.P_mo_290690.good
+  rintro ⟨S, hS⟩
+  apply (show family 0 ∉ goodCyclesᶜ from fun h => h special)
+  rw [hS]
+  intro f hf
+  have hc : Continuous family := by
+    apply continuous_pi
+    intro i
+    fin_cases i <;> simp [family] <;> fun_prop
+  have hclosed : IsClosed {t | MvPolynomial.eval (family t) f = 0} :=
+    isClosed_eq ((MvPolynomial.continuous_eval f).comp hc) continuous_const
+  apply closure_minimal _ hclosed ((dense_compl_singleton (0 : ℂ)) 0)
+  intro t ht
+  have h := general t ht
+  rw [hS] at h
+  exact h f hf

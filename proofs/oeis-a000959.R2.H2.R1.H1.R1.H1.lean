@@ -1,1276 +1,722 @@
 import OMAReductions.R_oeis_a000959_R2_H2_R1_H1_R1
 import Mathlib
 
-/-!
-# Lucky numbers and the first 65536 incoming diagonals
+/-
+# Lucky-number differences on the first 65536 diagonals
 
-For each i we exhibit a depth m at most min(i,128) at which the specified
-entry is at most two. The maximum depth in these certificates is 90.
+-- Credit: @William7743
+-- Agent: Codex
 
-A sieve block packs consecutive values into base 2^20. For a step deleting
-every d-th entry, lift the endpoints to the previous stage, recurse once
-on that block and cut out the deleted fields. The initial arithmetic
-progression has a closed form. The cap bounds every field to prevent carries.
+H1 of the finite split by @Wineondili. The lucky sieve and difference
+sequence are those of @Dugongue. The initial-strip method is related
+to @teamwong111's proof through depth 4143 in board note 1012298.
 
-First certify the 5982 sieve strides by successive extensions. The next
-stride is 65551, beyond the last required index plus one. Each check then
-recreates its part of the sieve and tests the proposed depths by ordinary
-absolute differences. No external table of lucky numbers is assumed.
+A candidate list supplies the first 6144 halved pivot offsets. It is
+checked against the survivor-rank recursion itself. Each entry is
+large enough that applying the remaining guessed stages does not change
+its rank. Induction therefore recovers the exact original sieve stages.
+The last checked pivot exceeds the largest index needed here.
 
-The sequence is Eric Desbiaux's modification from https://oeis.org/A000959.
-The earlier window proof in proofs/oeis-a000959.R1.H2.R1.H1.lean suggested
-the use of reversed strides. Here the block calculation, stride verification
-and depth certificates are separate kernel-checked algorithms.
+Ranks are processed in disjoint 64-bit fields. Integer multiplication
+by an upward rounded reciprocal implements simultaneous division.
+A mask checks the input bound at each step. Failure returns zero,
+which is absorbing and cannot satisfy a successful certificate.
+After adjusting the third term, the differences are evaluated using
+fieldwise signed offsets and clipping. The two checks verify column
+one through depth 128 and columns 1 through 65536 at depth 95.
+For index i the witness m is min(i,94).
+
+The hexadecimal numeral below is candidate data only. All of its
+required properties are proved by the kernel.
 -/
 
-namespace LuckyDiagonal
-
+namespace Lucky
 open OMA.S_oeis_a000959
 
-def radix : ℕ := 1048576
+def pack (w : ℕ) (f : ℕ → ℕ) : ℕ :=
+  Nat.rec (motive:=fun _ => ℕ) 0 (fun i r => r + (f i <<< (64*i))) w
 
-def powB (k : ℕ) : ℕ := 1 <<< (20*k)
+def Fits (w a : ℕ) (f : ℕ → ℕ) : Prop := ∀ i<w, f i<2^a
 
-def read (x i : ℕ) : ℕ := x / powB i % radix
+def fill (w a : ℕ) : ℕ := pack w (fun _ => a)
+def ones (w d : ℕ) := fill w (2^d-1)
+def read (x i : ℕ) := x / 2^(64*i) % 2^64
 
-def geom (n : ℕ) := (powB n - 1) / (radix - 1)
+lemma cut {w b : ℕ} {f : ℕ → ℕ} (ok : Fits (w+1) b f) :
+    Fits w b f := fun i hi => ok _ (by omega)
 
-def odds (l n : ℕ) :=
-  (powB n * (2*(l+n)+1) - (2*l+1) - 2*radix*geom n) / (radix-1)
+lemma widen {w b c : ℕ} {f : ℕ → ℕ} (ok : Fits w b f) (le : b ≤ c) :
+    Fits w c f := fun i hi => (ok i hi).trans_le (Nat.pow_le_pow_right (by decide) le)
 
-def cut (w : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | _, x, 0 => x
-  | a, x, k+1 => x % powB a + powB a * cut w w (x / powB (a+1)) k
+lemma pack_step (w : ℕ) (f : ℕ → ℕ) :
+    pack (w+1) f=pack w f + 2^(64*w)*f w := by
+  change pack w f + (f w <<< (64*w)) = _
+  rw [Nat.shiftLeft_eq,mul_comm (f w)]
 
-def block : List ℕ → ℕ → ℕ → ℕ
-  | [], l, n => odds l n
-  | d :: ds, l, n =>
-    let w := d-1
-    let r := l%w
-    let k := (r+n)/w
-    cut w (w-r) (block ds (l+l/w) (n+k)) k
-
-lemma pow_eq (n : ℕ) : powB n = radix ^ n := by
-  rw [powB, Nat.shiftLeft_eq, one_mul, pow_mul]
-  rfl
-
-lemma Bpos (n : ℕ) : 0 < powB n := by
-  rw [pow_eq]; exact pow_pos (by decide) _
-
-lemma Badd (i j : ℕ) : powB (i+j) = powB i * powB j := by
-  simp only [pow_eq, pow_add]
-
-lemma Bsucc (i : ℕ) : powB (i+1) = powB i * radix := by
-  simp only [pow_eq, pow_succ]
-
-lemma low (a x y i : ℕ) (h : i < a) :
-    read (x % powB a + powB a * y) i = read x i := by
-  have hdiv : powB (i+1) ∣ powB a := by
-    rw [pow_eq,pow_eq]; exact pow_dvd_pow _ h
-  unfold read
-  rw [← Nat.mod_mul_right_div_self, ← Bsucc, ← Nat.mod_mul_right_div_self x,
-    ← Bsucc, ← Nat.mod_mod_of_dvd _ hdiv, Nat.add_mul_mod_self_left,
-    Nat.mod_mod, Nat.mod_mod_of_dvd _ hdiv]
-
-lemma high (a x y j : ℕ) :
-    read (x % powB a + powB a * y) (a+j) = read y j := by
-  unfold read
-  rw [Badd, ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (Bpos a),
-    Nat.div_eq_of_lt (Nat.mod_lt x (Bpos a)), zero_add]
-
-lemma offset (a x j : ℕ) : read (x / powB a) j = read x (a+j) := by
-  unfold read; rw [Nat.div_div_eq_div_mul, Badd]
-
-/-- Drop a field after each run of w fields, starting r fields into a run. -/
-lemma cut_ok (w k : ℕ) (hw : 0 < w) (x r i : ℕ) (hr : r < w)
-    (hk : (r+i)/w ≤ k) :
-    read (cut w (w-r) x k) i = read x (i+(r+i)/w) := by
-  induction k generalizing x r i with
-  | zero => rw [cut, Nat.eq_zero_of_le_zero hk, add_zero]
-  | succ k ih =>
-    rw [cut]
-    by_cases h : i < w-r
-    · rw [low _ _ _ _ h, Nat.div_eq_of_lt (show r+i < w by omega), add_zero]
-    · let j := i - (w-r)
-      have hj : i = (w-r)+j := by dsimp [j]; omega
-      have he : (r+i)/w = (0+j)/w + 1 := by
-        rw [Nat.div_eq_sub_div hw (by omega : w ≤ r+i)]
-        rw [show r+i-w=0+j by omega]
-      rw [he] at hk
-      have h1 := ih (x / powB (w-r+1)) 0 j hw (by omega)
-      rw [Nat.sub_zero] at h1
-      rw [he, hj, high, h1, offset]
-      congr 1
-      omega
-
-lemma geom_aux (n : ℕ) : geom n * (radix-1) + 1 = powB n ∧
-    geom (n+1) = 1 + radix * geom n := by
-  have h (n : ℕ) (x : ℕ) (e : x * (radix-1) + 1 = powB n) : geom n = x := by
-    unfold geom
-    rw [← e, Nat.add_sub_cancel, Nat.mul_div_left _ (by decide : 0 < radix-1)]
-  have e (n : ℕ) (hn : geom n * (radix-1) + 1 = powB n) :
-      (1+radix*geom n)*(radix-1)+1 = powB (n+1) := by
-    rw [Bsucc, ← hn]
-    unfold radix; norm_num; ring
-  have g : geom n * (radix-1) + 1 = powB n := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [h _ _ (e n ih)]; exact e n ih
-  exact ⟨g, h _ _ (e n g)⟩
-
-lemma odds_step (l n : ℕ) : odds l (n+1) = (2*l+1) + radix * odds (l+1) n := by
-  have solve (l n v : ℕ) (h : powB n * (2*(l+n)+1) =
-      (2*l+1) + 2*radix*geom n + v*(radix-1)) : odds l n = v := by
-    unfold odds
-    rw [h, Nat.sub_sub, Nat.add_sub_cancel_left, Nat.mul_div_left _ (by decide : 0 < radix-1)]
-  have e (l n : ℕ) (ih : powB n * (2*(l+1+n)+1) =
-      (2*(l+1)+1) + 2*radix*geom n + odds (l+1) n*(radix-1)) :
-      powB (n+1) * (2*(l+(n+1))+1) = (2*l+1) + 2*radix*geom (n+1) +
-        ((2*l+1) + radix * odds (l+1) n)*(radix-1) := by
-    rw [Bsucc, show l+(n+1)=l+1+n by omega, mul_comm (powB n), mul_assoc, ih, (geom_aux n).2]
-    unfold radix; norm_num; ring
-  have h : powB n * (2*(l+1+n)+1) =
-      (2*(l+1)+1) + 2*radix*geom n + odds (l+1) n*(radix-1) := by
-    induction n generalizing l with
-    | zero =>
-      rw [show geom 0 = 0 by rfl, show powB 0 = 1 by rfl, show odds (l+1) 0 = 0 by
-        apply solve; rw [show geom 0 = 0 by rfl, show powB 0 = 1 by rfl]; ring]
-      ring
-    | succ n ih =>
-      have hn := e (l+1) n (ih (l+1))
-      rw [solve _ _ _ hn]
-      exact hn
-  exact solve _ _ _ (e l n h)
-
-lemma odds_ok (l n i : ℕ) (hi : i < n) (hb : 2*(l+i)+1 < radix) :
-    read (odds l n) i = 2*(l+i)+1 := by
-  induction i generalizing l n with
-  | zero =>
-    cases n with
-    | zero => omega
-    | succ k =>
-      rw [odds_step, read, show powB 0=1 by rfl, Nat.div_one, Nat.add_mul_mod_self_left]
-      exact Nat.mod_eq_of_lt hb
+lemma pack_sum (w : ℕ) (f g : ℕ → ℕ) :
+    pack w f + pack w g = pack w (fun i => f i + g i) := by
+  induction w with
+  | zero => rfl
   | succ i ih =>
-    cases n with
-    | zero => omega
-    | succ k =>
-      have eq : l+(i+1)=l+1+i := by omega
-      rw [eq] at hb ⊢
-      rw [odds_step, show 2*l+1 = (2*l+1)%powB 1 by
-           symm; exact Nat.mod_eq_of_lt (show 2*l+1 < radix by omega),
-        show i+1=1+i by omega]
-      exact (high 1 _ _ i).trans (ih _ k (by omega) hb)
+    simp only [pack_step]
+    rw [←ih]
+    ring
 
-/-- The strides are stored newest first. -/
-def strides : ℕ → List ℕ
-  | 0 => []
-  | t+1 => s t (t+1) :: strides t
+lemma pack_mul (w : ℕ) (f : ℕ → ℕ) (z : ℕ) :
+    pack w f * z = pack w (fun i => f i*z) := by
+  induction w with
+  | zero => exact zero_mul _
+  | succ i ih =>
+    simp only [pack_step,add_mul,ih,mul_assoc]
 
-def cap : List ℕ → ℕ → ℕ
-  | [], h => 2*h+1
-  | d::ds, h => cap ds (h+h/(d-1))
+lemma pack_congr {w : ℕ} {f g : ℕ → ℕ} (h : ∀ i<w,f i=g i) :
+    pack w f=pack w g := by
+  induction w with
+  | zero => rfl
+  | succ i ih =>
+    rw [pack_step,pack_step,ih (fun j hj => h j (by omega)),h i (by omega)]
 
-lemma s_lower (t j : ℕ) : 2*j+1 ≤ s t j := by
-  induction t generalizing j with
-  | zero => exact le_rfl
-  | succ t ih =>
-    rw [s]
-    exact le_trans (by gcongr; exact Nat.le_add_right _ _ : 2*j+1 ≤ 2*(j+j/(s t (t+1)-1))+1) (ih _)
+lemma pack_bound {w : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f) :
+    pack w f < 2^(64*w) := by
+  induction w with
+  | zero => exact Nat.zero_lt_succ _
+  | succ i ih =>
+    have t := ok i (by omega)
+    rw [pack_step,mul_add 64 i 1,mul_one,pow_add]
+    refine lt_of_lt_of_le (Nat.add_lt_add_right (ih (cut ok)) _) ?_
+    rw [show 2^(64*i)+2^(64*i)*f i=2^(64*i)*(f i+1) by ring]
+    exact Nat.mul_le_mul_left _ t
 
-lemma s_mono (t : ℕ) : Monotone (s t) := by
-  induction t with
-  | zero => intro i j h; simp only [s]; omega
-  | succ t ih =>
-    intro i j h
-    rw [s, s]
-    exact ih (Nat.add_le_add h (Nat.div_le_div_right h))
+lemma low_part {x y k i : ℕ} (lo : x<2^k) (hi : i<k) :
+    (x+2^k*y).testBit i = x.testBit i := by
+  have h := Nat.testBit_mod_two_pow (x+2^k*y) k i
+  rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt lo,decide_eq_true hi,Bool.true_and] at h
+  exact h.symm
 
-lemma stable (t i : ℕ) (h : i+1 < s t (t+1)) (u : ℕ) (hu : t ≤ u) :
-    s u i = s t i := by
-  have hinc : Monotone (fun k => s k (k+1)) := by
-    apply monotone_nat_of_le_succ
-    intro k
-    change s k (k+1) ≤ s (k+1) (k+1+1)
-    rw [s]
-    exact s_mono k (Nat.le_trans (Nat.le_succ _) (Nat.le_add_right _ _))
-  induction u, hu using Nat.le_induction with
-  | base => rfl
-  | succ k hk ih =>
-    have hk' : i < s k (k+1)-1 := by
-      have h1 : s t (t+1) ≤ s k (k+1) := hinc hk
-      omega
-    rw [s, Nat.div_eq_of_lt hk', Nat.add_zero, ih]
+lemma high_part {x y k i : ℕ} (lo : x<2^k) (hi : k ≤ i) :
+    (x+2^k*y).testBit i = y.testBit (i-k) := by
+  conv_lhs => arg 2;rw [←Nat.sub_add_cancel hi]
+  rw [Nat.testBit_add,Nat.add_mul_div_left _ _ (by positivity),
+    Nat.div_eq_of_lt lo,zero_add]
 
-lemma final_stage (t i : ℕ) (h : i+1 < s t (t+1)) : lucky i = s t i := by
-  unfold lucky
-  rcases le_total t i with he|he
-  · exact stable _ _ h _ he
-  · have h1 := s_lower i (i+1)
-    exact (stable i i (by omega) t he).symm
-
-lemma split_div (l w j : ℕ) (hw : 0 < w) :
-    (l+j)/w = l/w + (l%w+j)/w := by
-  calc
-    _ = (l%w+j+w*(l/w))/w := by rw [add_right_comm, Nat.mod_add_div]
-    _ = _ := by rw [Nat.add_mul_div_left _ _ hw, add_comm]
-
-lemma cap_mono (ds : List ℕ) : Monotone (cap ds) := by
-  induction ds with
-  | nil => intro i j h; simp only [cap]; omega
-  | cons d ds ih =>
-    intro i j h
-    rw [cap, cap]
-    exact ih (Nat.add_le_add h (Nat.div_le_div_right h))
-
-/-- Read any one entry of the packed block at the corresponding sieve index. -/
-lemma block_ok (t l n i : ℕ) (hi : i < n) (hb : cap (strides t) (l+n) < radix) :
-    read (block (strides t) l n) i = s t (l+i) := by
-  induction t generalizing l n i with
-  | zero =>
-    rw [strides, cap] at hb
-    rw [strides, block, s]
-    exact odds_ok _ _ _ hi (by omega)
-  | succ t ih =>
-    let w := s t (t+1)-1
-    have hw : 0 < w := by have := s_lower t (t+1); unfold w; omega
-    have hk : (l%w+i)/w ≤ (l%w+n)/w := Nat.div_le_div_right (by omega)
-    rw [strides, cap] at hb
-    change cap (strides t) (l+n+(l+n)/w) < radix at hb
-    rw [split_div l w n hw] at hb
-    rw [strides, block, s]
-    change read (cut w (w-l%w) (block (strides t) (l+l/w) (n+(l%w+n)/w)) ((l%w+n)/w)) i =
-      s t (l+i+(l+i)/w)
-    rw [cut_ok w _ hw _ _ _ (Nat.mod_lt _ hw) hk, ih _ _ _ (by omega) (by
-      rw [show l+l/w+(n+(l%w+n)/w)=l+n+(l/w+(l%w+n)/w) by omega]; exact hb)]
-    rw [split_div l w i hw]
-    congr 1
-    omega
-
-def matchesBlock (p : ℕ) : ℕ → List ℕ → Bool
-  | 0, [] => true
-  | j+1, x::xs => (read p j == x) && matchesBlock p j xs
-  | _, _ => false
-
-lemma grow_aux (n : ℕ) (p k : ℕ) (xs : List ℕ) (hk : k ≤ n+1)
-    (hm : matchesBlock p k xs = true)
-    (hr : ∀ j, j < k → read p j = s n (n+1+j)) :
-    xs ++ strides n = strides (n+k) := by
-  induction k generalizing xs with
-  | zero =>
-    cases xs with
-    | nil => rfl
-    | cons => simp [matchesBlock] at hm
+lemma pack_bit {w i j : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f) (iw : i<w) (jl : j<64) :
+    (pack w f).testBit (64*i+j)=(f i).testBit j := by
+  induction w with
+  | zero => omega
   | succ k ih =>
-    cases xs with
-    | nil => simp [matchesBlock] at hm
-    | cons x xs =>
-      rw [matchesBlock, Bool.and_eq_true, beq_iff_eq] at hm
-      rw [List.cons_append, Nat.add_succ, strides, ih xs (by omega) hm.2
-        (fun j h => hr j (by omega))]
-      have hn := s_lower n (n+1)
-      rw [← hm.1, hr k (by omega), show n+1+k=n+k+1 by omega,
-        stable n (n+k+1) (by omega) (n+k) (by omega)]
+    have h := pack_bound (cut ok)
+    rw [pack_step]
+    rcases (show i<k ∨ i=k by omega) with sm|e
+    · rw [low_part h (by omega)]
+      exact ih (cut ok) sm
+    · subst i
+      rw [high_part h (by omega),Nat.add_sub_cancel_left]
 
-lemma grow (ds : List ℕ) (n k : ℕ) (xs : List ℕ) (hd : ds = strides n)
-    (hk : k ≤ n+1) (hb : cap ds (n+1+k) < radix)
-    (hh : matchesBlock (block ds (n+1) k) k xs = true) :
-    xs ++ ds = strides (n+k) := by
-  subst ds
-  exact grow_aux n _ _ _ hk hh fun j h => block_ok n _ k j h hb
+lemma finish_bit {w i : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f) (hi : 64*w ≤ i) :
+    (pack w f).testBit i=false :=
+  Nat.testBit_lt_two_pow ((pack_bound ok).trans_le (Nat.pow_le_pow_right (by decide) hi))
 
-def val (l p i : ℕ) : ℕ := if l+i=2 then 5 else read p i
+lemma read_pack {w i : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f) (hi : i<w) :
+    read (pack w f) i=f i := by
+  apply Nat.eq_of_testBit_eq
+  intro j
+  unfold read
+  rw [Nat.testBit_mod_two_pow,Nat.testBit_div_two_pow]
+  by_cases jl : j<64
+  · rw [decide_eq_true jl,Bool.true_and,add_comm,pack_bit ok hi jl]
+  · rw [decide_eq_false jl,Bool.false_and,Nat.testBit_lt_two_pow
+      ((ok _ hi).trans_le (Nat.pow_le_pow_right (by decide) (by omega : 64 ≤ j)))]
 
-def dia (l p : ℕ) : ℕ → ℕ → ℕ
-  | 0, i => val l p i
-  | r+1, i => (dia l p r (i+1) - dia l p r i) + (dia l p r i - dia l p r (i+1))
-
-def run (l p : ℕ) : ℕ → ℕ → ℕ → Bool
-  | _, _, 0 => true
-  | j, h, k+1 =>
-    let m := h%128
-    decide (m≤j ∧ dia l p (m+1) (j-m) ≤ 2) && run l p (j+1) (h/128) k
-
-def verify (ds : List ℕ) (l j c h : ℕ) : Bool := run l (block ds l (j+c+1)) j h c
-
-def Hit (i : ℕ) : Prop :=
-  ∃ m ≤ min i 128, gilbreath (b 2) (1+m) (i+1-m) ≤ 2
-
-lemma dia_ok (l p n : ℕ) (hl : 0 < l) (hp : ∀ i, i < n → read p i = lucky (l+i))
-    (r i : ℕ) (hi : i+r < n) :
-    gilbreath (b 2) r (l+i) = (dia l p r i : ℤ) := by
-  induction r generalizing i with
-  | zero =>
-    rw [gilbreath, dia, val, b, hp i (by omega)]
-    simp only [show l+i ≠ 0 by omega, ↓reduceIte]
-    split <;> simp
-  | succ r ih =>
-    rw [gilbreath, Nat.add_assoc, ih (i+1) (by omega), ih i (by omega), dia, abs_eq_max_neg]
+lemma extract {w d t : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f) (sum : t+d ≤ 64) :
+    ((pack w f >>> t) &&& ones w d) = pack w (fun i => f i / 2^t % 2^d) := by
+  let g := fun i => f i / 2^t % 2^d
+  have bound : 2^d ≤ (2:ℕ)^64 := Nat.pow_le_pow_right (by decide) (by omega)
+  have size : Fits w 64 g := fun i _ => (Nat.mod_lt _ (by positivity : 0<2^d)).trans_le bound
+  have one : Fits w 64 (fun _ => 2^d-1) := by
+    intro _ _
+    have : (0:ℕ) < 2^d := by positivity
+    change 2^d-1 < 2^64
     omega
-
-lemma run_sound (l p n : ℕ) (hl : 0 < l) (hp : ∀ i, i < n → read p i = lucky (l+i))
-    (j h c : ℕ) (hb : j+c+1 ≤ n) (hr : run l p j h c = true) :
-    ∀ i, l+j ≤ i+1 → i+1 < l+j+c → Hit i := by
-  induction c generalizing j h with
-  | zero => intro i lo hi; omega
-  | succ c ih =>
-    intro i lo hi
-    simp only [run, Bool.and_eq_true, decide_eq_true_eq] at hr
-    by_cases he : i+1=l+j
-    · let m := h%128
-      have hm : m ≤ j := hr.1.1
-      have hd : dia l p (m+1) (j-m) ≤ 2 := hr.1.2
-      have h128 : m < 128 := Nat.mod_lt h (by decide)
-      refine ⟨m, by omega, ?_⟩
-      rw [show i+1-m = l+(j-m) by omega, Nat.add_comm 1 m,
-        dia_ok l p n hl hp (m+1) (j-m) (by omega)]
-      omega
-    · exact ih (j+1) (h/128) (by omega) hr.2 i (by omega) (by omega)
-
-lemma verify_sound {ds : List ℕ} (hs : ds = strides 5982)
-    (hc : cap ds 65538 < radix) (he : 65538 < s 5982 5983)
-    {l j c h : ℕ} (test : verify ds l j c h = true)
-    (hl : 0 < l) (hb : l+(j+c+1) ≤ 65538) :
-    ∀ i, l+j ≤ i+1 → i+1 < l+j+c → Hit i := by
-  have hp : ∀ i, i < j+c+1 → read (block ds l (j+c+1)) i = lucky (l+i) := by
-    intro i hi
-    have bound := lt_of_le_of_lt (cap_mono ds hb) hc
-    rw [hs] at bound ⊢
-    rw [block_ok _ _ _ _ hi bound, final_stage 5982 (l+i) (show l+i+1 < s 5982 5983 by omega)]
-  exact run_sound l _ _ hl hp j h c le_rfl test
-
-def ds0 : List ℕ := []
-lemma known0 : ds0 = strides 0 := by rfl
-
-def part1 : List ℕ :=
-  [3]
-
-def ds1 := part1 ++ ds0
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known1 : ds1 = strides 1 :=
-  grow ds0 0 1 part1 known0 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part3 : List ℕ :=
-  [9, 7]
-
-def ds3 := part3 ++ ds1
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known3 : ds3 = strides 3 :=
-  grow ds1 1 2 part3 known1 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part7 : List ℕ :=
-  [25, 21, 15, 13]
-
-def ds7 := part7 ++ ds3
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known7 : ds7 = strides 7 :=
-  grow ds3 3 4 part7 known3 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part15 : List ℕ :=
-  [67, 63, 51, 49, 43, 37, 33, 31]
-
-def ds15 := part15 ++ ds7
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known15 : ds15 = strides 15 :=
-  grow ds7 7 8 part15 known7 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part31 : List ℕ :=
-  [151, 141, 135, 133, 129, 127, 115, 111, 105, 99, 93, 87, 79, 75, 73, 69]
-
-def ds31 := part31 ++ ds15
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known31 : ds31 = strides 31 :=
-  grow ds15 15 16 part31 known15 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part63 : List ℕ :=
-  [349, 339, 331, 327, 321, 319, 307, 303, 297, 289, 285, 283, 273, 267, 261, 259,
-   241, 237, 235, 231, 223, 219, 211, 205, 201, 195, 193, 189, 171, 169, 163, 159]
-
-def ds63 := part63 ++ ds31
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known63 : ds63 = strides 63 :=
-  grow ds31 31 32 part63 known31 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part127 : List ℕ :=
-  [805, 801, 787, 781, 777, 769, 745, 741, 739, 735, 729, 727, 723, 717, 699, 693,
-   685, 679, 673, 655, 651, 645, 643, 639, 631, 621, 619, 615, 613, 601, 591, 583,
-   579, 577, 559, 553, 541, 537, 535, 529, 519, 517, 511, 495, 489, 487, 483, 477,
-   475, 463, 451, 433, 429, 427, 421, 415, 409, 399, 393, 391, 385, 367, 361, 357]
-
-def ds127 := part127 ++ ds63
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known127 : ds127 = strides 127 :=
-  grow ds63 63 64 part127 known63 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part255 : List ℕ :=
-  [1831, 1827, 1819, 1809, 1801, 1797, 1777, 1773, 1771, 1767, 1765, 1749, 1737, 1731, 1723, 1711,
-   1705, 1701, 1693, 1675, 1663, 1659, 1645, 1641, 1639, 1611, 1599, 1597, 1587, 1585, 1579, 1575,
-   1567, 1563, 1545, 1543, 1533, 1519, 1503, 1501, 1497, 1495, 1491, 1485, 1473, 1471, 1459, 1455,
-   1441, 1435, 1419, 1417, 1401, 1395, 1389, 1387, 1369, 1365, 1357, 1339, 1329, 1323, 1309, 1303,
-   1291, 1285, 1281, 1275, 1263, 1261, 1251, 1249, 1245, 1233, 1231, 1219, 1209, 1203, 1201, 1197,
-   1189, 1183, 1179, 1167, 1155, 1147, 1123, 1117, 1107, 1105, 1101, 1095, 1093, 1087, 1057, 1053,
-   1041, 1039, 1029, 1023, 1021, 1011, 1009, 997, 993, 991, 981, 979, 975, 961, 957, 937,
-   933, 931, 927, 925, 903, 897, 895, 885, 883, 873, 867, 855, 841, 831, 823, 819]
-
-def ds255 := part255 ++ ds127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known255 : ds255 = strides 255 :=
-  grow ds127 127 128 part255 known127 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part511 : List ℕ :=
-  [4069, 4063, 4045, 4041, 4035, 4033, 4023, 4015, 4003, 3999, 3991, 3981, 3975, 3969, 3955, 3951,
-   3943, 3931, 3915, 3909, 3897, 3891, 3889, 3879, 3873, 3865, 3849, 3847, 3843, 3811, 3795, 3793,
-   3789, 3781, 3771, 3763, 3753, 3747, 3727, 3721, 3717, 3709, 3697, 3687, 3685, 3675, 3669, 3663,
-   3661, 3655, 3633, 3625, 3621, 3613, 3607, 3603, 3597, 3595, 3579, 3571, 3565, 3559, 3507, 3499,
-   3495, 3489, 3487, 3481, 3477, 3465, 3453, 3451, 3439, 3433, 3427, 3411, 3409, 3405, 3403, 3381,
-   3363, 3355, 3351, 3339, 3325, 3313, 3307, 3301, 3297, 3289, 3261, 3259, 3243, 3235, 3229, 3223,
-   3213, 3199, 3187, 3183, 3175, 3171, 3163, 3153, 3133, 3123, 3121, 3111, 3109, 3099, 3097, 3091,
-   3075, 3073, 3055, 3049, 3039, 3037, 3031, 3027, 3007, 3003, 2983, 2977, 2973, 2971, 2961, 2953,
-   2943, 2923, 2913, 2905, 2901, 2899, 2887, 2877, 2851, 2845, 2841, 2835, 2827, 2823, 2821, 2817,
-   2815, 2797, 2787, 2785, 2781, 2773, 2763, 2755, 2725, 2715, 2697, 2689, 2671, 2667, 2661, 2653,
-   2649, 2647, 2635, 2625, 2607, 2599, 2593, 2589, 2587, 2575, 2571, 2563, 2557, 2545, 2527, 2523,
-   2511, 2505, 2493, 2491, 2479, 2473, 2467, 2461, 2445, 2439, 2427, 2419, 2415, 2409, 2407, 2403,
-   2395, 2379, 2365, 2355, 2343, 2335, 2323, 2317, 2311, 2301, 2283, 2281, 2277, 2271, 2257, 2253,
-   2251, 2239, 2221, 2217, 2215, 2211, 2209, 2187, 2173, 2163, 2133, 2127, 2125, 2121, 2115, 2113,
-   2095, 2085, 2083, 2079, 2067, 2065, 2059, 2053, 2031, 2023, 2019, 2001, 1995, 1987, 1983, 1977,
-   1965, 1963, 1959, 1945, 1941, 1933, 1923, 1921, 1915, 1899, 1893, 1879, 1869, 1857, 1839, 1833]
-
-def ds511 := part511 ++ ds255
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known511 : ds511 = strides 511 :=
-  grow ds255 255 256 part511 known255 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part895 : List ℕ :=
-  [7755, 7737, 7717, 7711, 7701, 7689, 7687, 7677, 7645, 7639, 7633, 7629, 7609, 7603, 7593, 7591,
-   7585, 7575, 7567, 7563, 7551, 7549, 7533, 7531, 7507, 7503, 7501, 7489, 7471, 7459, 7447, 7443,
-   7437, 7435, 7419, 7405, 7401, 7395, 7377, 7371, 7359, 7357, 7345, 7341, 7339, 7333, 7321, 7311,
-   7299, 7293, 7279, 7249, 7245, 7237, 7233, 7231, 7215, 7207, 7197, 7195, 7191, 7183, 7173, 7171,
-   7167, 7153, 7135, 7129, 7111, 7101, 7087, 7081, 7077, 7069, 7047, 7045, 7041, 7035, 7009, 7003,
-   6999, 6985, 6981, 6951, 6937, 6933, 6931, 6921, 6915, 6909, 6891, 6883, 6871, 6867, 6849, 6841,
-   6789, 6787, 6783, 6765, 6763, 6757, 6753, 6747, 6745, 6741, 6733, 6723, 6715, 6693, 6687, 6679,
-   6669, 6667, 6663, 6661, 6631, 6625, 6621, 6601, 6573, 6567, 6559, 6553, 6541, 6535, 6531, 6523,
-   6505, 6501, 6477, 6475, 6471, 6463, 6447, 6435, 6433, 6427, 6415, 6411, 6399, 6385, 6379, 6373,
-   6369, 6367, 6363, 6355, 6351, 6345, 6331, 6309, 6301, 6279, 6273, 6271, 6253, 6249, 6243, 6237,
-   6229, 6211, 6195, 6177, 6175, 6163, 6159, 6147, 6141, 6123, 6115, 6111, 6093, 6079, 6061, 6055,
-   6049, 6031, 6019, 6009, 5997, 5991, 5977, 5973, 5971, 5967, 5965, 5959, 5923, 5913, 5911, 5905,
-   5901, 5893, 5889, 5883, 5869, 5851, 5839, 5833, 5827, 5817, 5809, 5803, 5769, 5767, 5763, 5755,
-   5737, 5719, 5713, 5707, 5701, 5691, 5679, 5673, 5671, 5661, 5655, 5649, 5641, 5637, 5617, 5613,
-   5599, 5593, 5589, 5587, 5577, 5569, 5559, 5551, 5547, 5527, 5515, 5503, 5491, 5487, 5473, 5463,
-   5455, 5449, 5433, 5427, 5419, 5409, 5385, 5379, 5377, 5371, 5343, 5341, 5335, 5325, 5299, 5295,
-   5293, 5283, 5277, 5259, 5253, 5235, 5233, 5229, 5217, 5211, 5191, 5181, 5179, 5169, 5157, 5151,
-   5149, 5139, 5137, 5127, 5103, 5089, 5053, 5049, 5043, 5041, 5029, 5019, 5007, 5001, 4999, 4993,
-   4989, 4987, 4977, 4969, 4965, 4963, 4951, 4929, 4893, 4887, 4881, 4867, 4863, 4851, 4843, 4839,
-   4837, 4833, 4819, 4813, 4809, 4801, 4797, 4773, 4767, 4761, 4741, 4725, 4717, 4713, 4699, 4695,
-   4675, 4671, 4663, 4653, 4647, 4645, 4629, 4623, 4621, 4611, 4609, 4587, 4573, 4569, 4567, 4561,
-   4551, 4539, 4521, 4519, 4509, 4495, 4485, 4483, 4465, 4461, 4455, 4443, 4441, 4431, 4413, 4399,
-   4389, 4383, 4377, 4363, 4335, 4329, 4321, 4315, 4287, 4285, 4269, 4263, 4257, 4255, 4251, 4237,
-   4227, 4207, 4203, 4201, 4195, 4189, 4179, 4173, 4165, 4161, 4131, 4129, 4107, 4105, 4095, 4081]
-
-def ds895 := part895 ++ ds511
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known895 : ds895 = strides 895 :=
-  grow ds511 511 384 part895 known511 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part1279 : List ℕ :=
-  [11643, 11641, 11629, 11623, 11617, 11599, 11583, 11581, 11577, 11541, 11539, 11535, 11529, 11521, 11491, 11487,
-   11479, 11475, 11439, 11437, 11427, 11425, 11419, 11407, 11395, 11391, 11389, 11377, 11373, 11371, 11343, 11341,
-   11323, 11301, 11289, 11283, 11269, 11263, 11259, 11247, 11245, 11239, 11227, 11223, 11217, 11205, 11197, 11193,
-   11181, 11173, 11163, 11157, 11137, 11113, 11097, 11091, 11089, 11077, 11073, 11059, 11055, 11047, 11017, 11011,
-   11005, 10977, 10975, 10965, 10953, 10945, 10923, 10921, 10911, 10909, 10903, 10891, 10881, 10873, 10849, 10843,
-   10809, 10797, 10789, 10785, 10773, 10759, 10755, 10753, 10747, 10731, 10725, 10723, 10683, 10671, 10659, 10653,
-   10651, 10635, 10609, 10605, 10599, 10597, 10587, 10585, 10575, 10569, 10563, 10555, 10533, 10531, 10525, 10509,
-   10507, 10501, 10471, 10461, 10459, 10443, 10441, 10431, 10417, 10411, 10399, 10387, 10365, 10363, 10341, 10321,
-   10317, 10315, 10311, 10291, 10279, 10275, 10261, 10255, 10239, 10221, 10197, 10195, 10191, 10173, 10153, 10149,
-   10147, 10143, 10131, 10125, 10117, 10111, 10095, 10089, 10087, 10083, 10071, 10069, 10059, 10051, 10041, 10017,
-   10009, 10003, 9999, 9997, 9987, 9985, 9979, 9961, 9957, 9937, 9927, 9915, 9895, 9883, 9841, 9837,
-   9813, 9811, 9807, 9801, 9795, 9789, 9787, 9775, 9753, 9751, 9733, 9727, 9703, 9691, 9687, 9675,
-   9663, 9661, 9649, 9643, 9631, 9625, 9621, 9613, 9567, 9561, 9555, 9549, 9547, 9543, 9537, 9535,
-   9501, 9487, 9483, 9481, 9475, 9471, 9457, 9451, 9441, 9429, 9423, 9421, 9409, 9403, 9399, 9387,
-   9373, 9349, 9339, 9331, 9315, 9303, 9291, 9285, 9277, 9273, 9267, 9253, 9249, 9235, 9231, 9223,
-   9213, 9211, 9181, 9177, 9151, 9145, 9139, 9135, 9123, 9121, 9117, 9115, 9085, 9081, 9075, 9073,
-   9063, 9061, 9033, 9031, 9009, 8997, 8995, 8989, 8979, 8977, 8961, 8955, 8947, 8937, 8931, 8913,
-   8895, 8871, 8869, 8841, 8835, 8833, 8829, 8827, 8809, 8805, 8793, 8787, 8773, 8769, 8757, 8719,
-   8683, 8673, 8661, 8655, 8647, 8641, 8637, 8635, 8617, 8611, 8605, 8601, 8589, 8583, 8577, 8575,
-   8553, 8551, 8539, 8535, 8515, 8493, 8487, 8479, 8475, 8473, 8467, 8449, 8445, 8421, 8413, 8409,
-   8379, 8367, 8365, 8359, 8347, 8331, 8325, 8299, 8289, 8283, 8269, 8263, 8257, 8253, 8233, 8227,
-   8223, 8221, 8193, 8191, 8175, 8173, 8169, 8161, 8151, 8139, 8131, 8127, 8109, 8107, 8089, 8085,
-   8073, 8071, 8047, 8037, 8013, 8007, 8005, 8001, 7971, 7969, 7963, 7951, 7947, 7939, 7929, 7921,
-   7917, 7909, 7899, 7897, 7885, 7881, 7855, 7837, 7833, 7827, 7813, 7803, 7801, 7795, 7791, 7779]
-
-def ds1279 := part1279 ++ ds895
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known1279 : ds1279 = strides 1279 :=
-  grow ds895 895 384 part1279 known895 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part1663 : List ℕ :=
-  [15609, 15597, 15585, 15577, 15573, 15567, 15547, 15543, 15531, 15523, 15519, 15511, 15489, 15487, 15481, 15471,
-   15469, 15457, 15445, 15417, 15397, 15385, 15381, 15379, 15355, 15333, 15313, 15301, 15291, 15271, 15261, 15259,
-   15255, 15247, 15237, 15235, 15231, 15229, 15217, 15213, 15205, 15193, 15189, 15187, 15183, 15175, 15169, 15165,
-   15141, 15133, 15129, 15121, 15109, 15103, 15081, 15073, 15069, 15063, 15057, 15049, 15031, 15025, 15009, 15007,
-   15003, 14997, 14977, 14973, 14947, 14943, 14935, 14931, 14923, 14919, 14905, 14899, 14883, 14881, 14875, 14841,
-   14817, 14797, 14793, 14785, 14779, 14775, 14755, 14751, 14749, 14731, 14721, 14715, 14713, 14691, 14689, 14667,
-   14661, 14625, 14607, 14601, 14599, 14595, 14587, 14565, 14541, 14539, 14523, 14521, 14505, 14493, 14491, 14473,
-   14461, 14457, 14449, 14443, 14439, 14437, 14427, 14419, 14407, 14395, 14367, 14353, 14349, 14347, 14331, 14317,
-   14313, 14307, 14293, 14287, 14281, 14253, 14247, 14245, 14229, 14217, 14211, 14209, 14205, 14199, 14185, 14181,
-   14179, 14163, 14137, 14119, 14115, 14113, 14095, 14091, 14079, 14073, 14059, 14053, 14049, 14041, 14037, 14035,
-   14031, 14017, 14007, 13995, 13957, 13953, 13947, 13929, 13897, 13893, 13873, 13861, 13851, 13849, 13833, 13831,
-   13821, 13803, 13801, 13759, 13743, 13741, 13737, 13725, 13723, 13707, 13695, 13693, 13681, 13677, 13657, 13633,
-   13609, 13599, 13587, 13581, 13575, 13567, 13551, 13537, 13533, 13531, 13527, 13519, 13515, 13513, 13489, 13485,
-   13473, 13465, 13443, 13441, 13419, 13387, 13371, 13363, 13359, 13347, 13345, 13335, 13327, 13323, 13317, 13309,
-   13293, 13285, 13281, 13279, 13273, 13267, 13245, 13243, 13219, 13215, 13209, 13203, 13179, 13177, 13167, 13141,
-   13135, 13129, 13125, 13119, 13117, 13113, 13083, 13077, 13063, 13057, 13053, 13029, 13027, 13021, 13011, 13009,
-   12999, 12991, 12969, 12961, 12957, 12951, 12937, 12925, 12907, 12903, 12885, 12877, 12867, 12861, 12819, 12813,
-   12801, 12799, 12781, 12777, 12763, 12759, 12741, 12735, 12729, 12711, 12709, 12699, 12679, 12673, 12651, 12649,
-   12645, 12631, 12621, 12609, 12607, 12589, 12579, 12567, 12553, 12547, 12543, 12519, 12499, 12495, 12487, 12481,
-   12457, 12435, 12427, 12417, 12411, 12399, 12391, 12379, 12373, 12363, 12357, 12337, 12333, 12321, 12319, 12315,
-   12307, 12301, 12295, 12285, 12267, 12265, 12243, 12237, 12223, 12207, 12201, 12193, 12165, 12163, 12159, 12151,
-   12141, 12139, 12133, 12121, 12117, 12103, 12097, 12079, 12069, 12063, 12057, 12049, 12025, 12015, 12007, 11995,
-   11991, 11961, 11959, 11953, 11943, 11929, 11923, 11911, 11887, 11877, 11865, 11853, 11847, 11845, 11835, 11833,
-   11827, 11823, 11815, 11811, 11803, 11797, 11781, 11769, 11731, 11725, 11721, 11707, 11679, 11677, 11667, 11659]
-
-def ds1663 := part1663 ++ ds1279
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known1663 : ds1663 = strides 1663 :=
-  grow ds1279 1279 384 part1663 known1279 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part2047 : List ℕ :=
-  [19767, 19755, 19735, 19731, 19725, 19723, 19719, 19711, 19707, 19705, 19693, 19687, 19659, 19657, 19629, 19627,
-   19615, 19609, 19603, 19581, 19579, 19551, 19543, 19533, 19521, 19503, 19479, 19477, 19467, 19455, 19435, 19417,
-   19411, 19405, 19395, 19389, 19371, 19365, 19363, 19357, 19351, 19347, 19341, 19333, 19329, 19327, 19323, 19309,
-   19285, 19269, 19263, 19261, 19237, 19225, 19207, 19197, 19195, 19173, 19161, 19159, 19155, 19153, 19131, 19125,
-   19119, 19113, 19081, 19051, 19033, 19017, 19015, 19009, 18987, 18979, 18975, 18969, 18967, 18951, 18943, 18937,
-   18915, 18879, 18873, 18871, 18853, 18849, 18837, 18825, 18819, 18817, 18787, 18783, 18777, 18775, 18765, 18759,
-   18757, 18747, 18745, 18723, 18717, 18715, 18693, 18681, 18661, 18655, 18639, 18633, 18621, 18619, 18615, 18597,
-   18591, 18589, 18543, 18535, 18523, 18513, 18501, 18495, 18493, 18475, 18469, 18465, 18459, 18451, 18445, 18441,
-   18409, 18403, 18399, 18397, 18381, 18375, 18333, 18315, 18303, 18295, 18285, 18283, 18279, 18261, 18253, 18237,
-   18211, 18207, 18195, 18189, 18187, 18181, 18175, 18169, 18153, 18151, 18147, 18145, 18127, 18123, 18087, 18085,
-   18067, 18055, 18049, 18043, 18025, 18019, 18007, 18001, 17997, 17991, 17977, 17965, 17947, 17943, 17935, 17925,
-   17913, 17893, 17883, 17875, 17851, 17829, 17811, 17797, 17787, 17781, 17775, 17769, 17767, 17749, 17737, 17733,
-   17725, 17713, 17703, 17695, 17689, 17677, 17671, 17625, 17619, 17589, 17581, 17565, 17563, 17547, 17545, 17535,
-   17527, 17517, 17497, 17485, 17473, 17467, 17463, 17455, 17433, 17431, 17409, 17401, 17391, 17389, 17367, 17359,
-   17355, 17341, 17335, 17329, 17313, 17305, 17287, 17283, 17253, 17251, 17229, 17223, 17221, 17215, 17211, 17209,
-   17181, 17173, 17157, 17151, 17127, 17125, 17119, 17115, 17103, 17085, 17083, 17061, 17053, 17047, 17035, 17019,
-   17017, 17011, 17001, 16995, 16981, 16971, 16969, 16959, 16957, 16953, 16947, 16939, 16933, 16921, 16917, 16915,
-   16893, 16867, 16863, 16845, 16827, 16825, 16795, 16791, 16773, 16771, 16765, 16747, 16725, 16707, 16701, 16677,
-   16665, 16657, 16639, 16635, 16621, 16617, 16615, 16611, 16591, 16573, 16557, 16539, 16521, 16507, 16491, 16479,
-   16473, 16467, 16449, 16447, 16431, 16429, 16417, 16413, 16395, 16393, 16389, 16387, 16381, 16365, 16359, 16353,
-   16341, 16333, 16329, 16309, 16297, 16287, 16279, 16275, 16267, 16255, 16245, 16237, 16227, 16213, 16203, 16197,
-   16195, 16191, 16153, 16135, 16101, 16095, 16081, 16077, 16057, 16053, 16047, 16045, 16023, 16009, 16003, 15993,
-   15981, 15975, 15969, 15955, 15939, 15927, 15919, 15907, 15901, 15891, 15883, 15879, 15855, 15847, 15843, 15835,
-   15819, 15817, 15805, 15793, 15783, 15771, 15763, 15735, 15717, 15697, 15693, 15675, 15673, 15661, 15655, 15645]
-
-def ds2047 := part2047 ++ ds1663
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known2047 : ds2047 = strides 2047 :=
-  grow ds1663 1663 384 part2047 known1663 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part2431 : List ℕ :=
-  [23973, 23971, 23965, 23961, 23955, 23953, 23943, 23929, 23925, 23919, 23913, 23893, 23889, 23881, 23857, 23851,
-   23835, 23829, 23815, 23805, 23799, 23781, 23775, 23767, 23721, 23709, 23701, 23689, 23677, 23671, 23649, 23613,
-   23607, 23577, 23571, 23569, 23565, 23563, 23551, 23533, 23529, 23523, 23515, 23499, 23479, 23469, 23457, 23451,
-   23449, 23445, 23427, 23421, 23419, 23397, 23377, 23373, 23365, 23361, 23355, 23353, 23343, 23341, 23323, 23311,
-   23295, 23293, 23271, 23269, 23205, 23199, 23193, 23191, 23173, 23169, 23163, 23145, 23137, 23109, 23101, 23095,
-   23089, 23083, 23067, 23061, 23041, 23037, 23031, 23007, 22999, 22987, 22981, 22975, 22969, 22965, 22957, 22953,
-   22947, 22941, 22921, 22911, 22893, 22885, 22881, 22879, 22869, 22855, 22851, 22843, 22839, 22827, 22807, 22795,
-   22791, 22789, 22779, 22743, 22711, 22701, 22689, 22687, 22683, 22651, 22629, 22627, 22617, 22603, 22597, 22591,
-   22587, 22585, 22569, 22555, 22533, 22527, 22525, 22521, 22507, 22503, 22479, 22473, 22471, 22461, 22437, 22431,
-   22417, 22411, 22401, 22399, 22381, 22377, 22371, 22369, 22339, 22333, 22327, 22305, 22281, 22269, 22231, 22227,
-   22225, 22197, 22185, 22177, 22167, 22165, 22155, 22147, 22125, 22119, 22113, 22099, 22095, 22093, 22087, 22075,
-   22039, 22035, 22017, 22009, 21993, 21987, 21967, 21957, 21933, 21931, 21927, 21925, 21915, 21913, 21897, 21891,
-   21885, 21867, 21847, 21841, 21819, 21787, 21771, 21759, 21757, 21751, 21739, 21735, 21721, 21717, 21709, 21703,
-   21693, 21687, 21663, 21655, 21621, 21615, 21613, 21609, 21597, 21591, 21571, 21567, 21549, 21537, 21531, 21529,
-   21505, 21499, 21475, 21471, 21469, 21453, 21451, 21445, 21433, 21421, 21411, 21409, 21405, 21381, 21373, 21345,
-   21337, 21331, 21327, 21315, 21309, 21307, 21255, 21253, 21231, 21223, 21211, 21205, 21199, 21193, 21189, 21177,
-   21175, 21169, 21153, 21147, 21139, 21129, 21115, 21111, 21075, 21073, 21055, 21051, 21049, 21043, 21027, 21021,
-   21015, 21013, 20991, 20965, 20959, 20953, 20941, 20937, 20923, 20905, 20899, 20889, 20887, 20875, 20859, 20845,
-   20839, 20835, 20833, 20823, 20821, 20811, 20805, 20797, 20793, 20773, 20769, 20763, 20757, 20739, 20733, 20731,
-   20713, 20697, 20679, 20665, 20649, 20613, 20611, 20605, 20587, 20583, 20581, 20563, 20551, 20539, 20511, 20509,
-   20487, 20485, 20475, 20461, 20455, 20449, 20445, 20425, 20403, 20397, 20385, 20379, 20371, 20359, 20355, 20353,
-   20349, 20341, 20319, 20307, 20295, 20271, 20257, 20253, 20227, 20215, 20203, 20197, 20185, 20181, 20169, 20151,
-   20149, 20133, 20121, 20103, 20101, 20089, 20085, 20077, 20071, 20067, 20043, 20017, 20013, 20005, 19993, 19981,
-   19963, 19939, 19929, 19921, 19917, 19893, 19875, 19869, 19861, 19851, 19825, 19807, 19791, 19783, 19773, 19771]
-
-def ds2431 := part2431 ++ ds2047
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known2431 : ds2431 = strides 2431 :=
-  grow ds2047 2047 384 part2431 known2047 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part2815 : List ℕ :=
-  [28311, 28293, 28245, 28239, 28233, 28203, 28195, 28191, 28167, 28161, 28141, 28131, 28129, 28123, 28119, 28105,
-   28101, 28089, 28087, 28083, 28071, 28069, 28039, 28027, 28023, 28021, 27975, 27963, 27961, 27951, 27915, 27913,
-   27879, 27871, 27859, 27855, 27847, 27831, 27829, 27813, 27807, 27805, 27793, 27783, 27765, 27757, 27751, 27741,
-   27711, 27705, 27693, 27691, 27667, 27663, 27639, 27603, 27597, 27595, 27585, 27561, 27541, 27531, 27511, 27501,
-   27493, 27489, 27483, 27477, 27475, 27469, 27457, 27453, 27435, 27427, 27417, 27415, 27409, 27393, 27387, 27363,
-   27357, 27349, 27333, 27331, 27325, 27321, 27315, 27309, 27301, 27283, 27271, 27265, 27237, 27217, 27207, 27205,
-   27201, 27199, 27195, 27189, 27157, 27141, 27105, 27097, 27093, 27091, 27079, 27075, 27063, 27061, 27039, 27037,
-   27033, 27031, 27027, 27013, 27009, 27007, 27001, 26997, 26943, 26935, 26925, 26923, 26913, 26907, 26905, 26893,
-   26883, 26881, 26847, 26845, 26841, 26805, 26797, 26781, 26757, 26755, 26749, 26733, 26727, 26721, 26719, 26703,
-   26697, 26695, 26683, 26665, 26659, 26655, 26649, 26641, 26629, 26617, 26599, 26595, 26565, 26553, 26547, 26533,
-   26529, 26523, 26505, 26467, 26445, 26431, 26413, 26409, 26397, 26385, 26365, 26359, 26347, 26343, 26319, 26313,
-   26301, 26295, 26293, 26281, 26263, 26251, 26229, 26221, 26217, 26215, 26209, 26179, 26169, 26167, 26155, 26149,
-   26119, 26115, 26107, 26103, 26085, 26071, 26041, 26035, 26025, 26011, 26007, 26005, 25987, 25977, 25971, 25963,
-   25959, 25939, 25929, 25923, 25917, 25909, 25893, 25875, 25861, 25855, 25845, 25837, 25833, 25821, 25819, 25815,
-   25803, 25773, 25771, 25759, 25753, 25737, 25687, 25677, 25671, 25657, 25647, 25645, 25623, 25621, 25611, 25593,
-   25591, 25581, 25569, 25567, 25561, 25549, 25525, 25503, 25497, 25489, 25483, 25477, 25461, 25455, 25441, 25431,
-   25425, 25413, 25389, 25377, 25347, 25341, 25335, 25317, 25309, 25293, 25287, 25285, 25263, 25255, 25237, 25225,
-   25215, 25213, 25201, 25189, 25185, 25171, 25167, 25159, 25153, 25147, 25129, 25119, 25117, 25107, 25099, 25095,
-   25063, 25057, 25033, 25021, 25017, 25015, 24991, 24985, 24963, 24957, 24951, 24933, 24909, 24907, 24895, 24877,
-   24873, 24865, 24855, 24843, 24831, 24829, 24811, 24805, 24789, 24783, 24771, 24763, 24759, 24741, 24739, 24733,
-   24729, 24727, 24711, 24709, 24669, 24663, 24649, 24645, 24643, 24639, 24637, 24633, 24619, 24603, 24591, 24585,
-   24573, 24571, 24531, 24523, 24499, 24481, 24451, 24447, 24429, 24423, 24405, 24403, 24397, 24387, 24381, 24363,
-   24343, 24333, 24331, 24327, 24321, 24309, 24301, 24289, 24285, 24277, 24261, 24255, 24247, 24237, 24217, 24213,
-   24183, 24181, 24151, 24145, 24133, 24129, 24121, 24117, 24073, 24069, 24037, 24033, 24025, 24015, 24013, 23991]
-
-def ds2815 := part2815 ++ ds2431
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known2815 : ds2815 = strides 2815 :=
-  grow ds2431 2431 384 part2815 known2431 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part3199 : List ℕ :=
-  [32637, 32635, 32613, 32607, 32605, 32595, 32593, 32577, 32571, 32563, 32545, 32539, 32533, 32509, 32481, 32467,
-   32457, 32455, 32433, 32419, 32407, 32403, 32397, 32391, 32385, 32373, 32329, 32325, 32311, 32287, 32277, 32271,
-   32269, 32265, 32247, 32245, 32229, 32223, 32197, 32179, 32173, 32145, 32133, 32121, 32119, 32115, 32101, 32097,
-   32079, 32077, 32055, 32053, 32041, 32019, 32013, 32011, 32005, 31989, 31977, 31975, 31971, 31965, 31953, 31945,
-   31927, 31903, 31893, 31887, 31879, 31869, 31863, 31849, 31839, 31815, 31807, 31801, 31789, 31773, 31765, 31755,
-   31737, 31723, 31713, 31701, 31699, 31681, 31641, 31639, 31633, 31617, 31611, 31573, 31545, 31531, 31515, 31491,
-   31489, 31453, 31449, 31437, 31429, 31425, 31411, 31405, 31395, 31389, 31387, 31383, 31381, 31363, 31341, 31335,
-   31315, 31311, 31303, 31293, 31263, 31261, 31255, 31251, 31249, 31239, 31237, 31231, 31221, 31207, 31191, 31189,
-   31147, 31143, 31137, 31135, 31107, 31095, 31093, 31081, 31071, 31069, 31051, 31039, 31033, 31029, 31021, 31003,
-   30999, 30997, 30969, 30949, 30945, 30943, 30919, 30915, 30901, 30885, 30877, 30873, 30871, 30861, 30849, 30837,
-   30817, 30807, 30793, 30789, 30777, 30775, 30765, 30753, 30747, 30727, 30687, 30681, 30651, 30643, 30601, 30589,
-   30567, 30565, 30559, 30547, 30543, 30541, 30537, 30529, 30523, 30505, 30499, 30495, 30477, 30475, 30471, 30465,
-   30439, 30429, 30411, 30409, 30397, 30387, 30373, 30369, 30367, 30337, 30327, 30313, 30303, 30291, 30289, 30273,
-   30265, 30261, 30253, 30243, 30241, 30231, 30229, 30225, 30207, 30181, 30163, 30159, 30121, 30115, 30103, 30087,
-   30075, 30073, 30067, 30061, 30021, 30013, 29995, 29989, 29973, 29971, 29959, 29949, 29925, 29913, 29905, 29893,
-   29877, 29865, 29851, 29847, 29845, 29829, 29815, 29805, 29791, 29787, 29781, 29779, 29757, 29751, 29721, 29715,
-   29709, 29697, 29689, 29677, 29665, 29661, 29659, 29653, 29625, 29623, 29613, 29611, 29599, 29595, 29589, 29577,
-   29563, 29535, 29533, 29521, 29517, 29515, 29497, 29493, 29487, 29485, 29473, 29467, 29457, 29451, 29437, 29413,
-   29391, 29371, 29349, 29341, 29329, 29319, 29317, 29311, 29295, 29287, 29283, 29281, 29253, 29239, 29205, 29203,
-   29193, 29185, 29175, 29157, 29149, 29143, 29137, 29127, 29121, 29113, 29095, 29091, 29089, 29065, 29055, 29049,
-   29035, 29031, 29025, 29005, 28995, 28993, 28989, 28987, 28969, 28963, 28951, 28933, 28923, 28921, 28905, 28891,
-   28887, 28869, 28867, 28857, 28855, 28843, 28837, 28827, 28825, 28815, 28803, 28801, 28797, 28791, 28771, 28765,
-   28759, 28735, 28707, 28701, 28689, 28677, 28639, 28633, 28605, 28593, 28581, 28569, 28563, 28525, 28513, 28509,
-   28483, 28467, 28459, 28437, 28435, 28429, 28417, 28405, 28393, 28375, 28365, 28359, 28351, 28339, 28329, 28321]
-
-def ds3199 := part3199 ++ ds2815
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known3199 : ds3199 = strides 3199 :=
-  grow ds2815 2815 384 part3199 known2815 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part3583 : List ℕ :=
-  [37023, 37015, 37011, 36997, 36993, 36987, 36963, 36955, 36943, 36907, 36903, 36897, 36891, 36877, 36855, 36837,
-   36829, 36825, 36823, 36805, 36763, 36759, 36741, 36733, 36721, 36715, 36691, 36687, 36681, 36679, 36675, 36673,
-   36669, 36633, 36619, 36615, 36613, 36609, 36603, 36583, 36573, 36561, 36549, 36547, 36541, 36529, 36513, 36501,
-   36499, 36487, 36481, 36469, 36451, 36429, 36427, 36423, 36417, 36415, 36405, 36381, 36375, 36373, 36361, 36351,
-   36331, 36325, 36319, 36309, 36297, 36277, 36273, 36261, 36255, 36249, 36231, 36213, 36205, 36187, 36175, 36169,
-   36165, 36151, 36147, 36135, 36129, 36115, 36099, 36087, 36085, 36067, 36051, 36043, 36039, 36037, 36025, 36003,
-   35973, 35965, 35959, 35943, 35941, 35919, 35917, 35913, 35881, 35871, 35859, 35847, 35833, 35817, 35799, 35743,
-   35721, 35713, 35709, 35707, 35703, 35701, 35683, 35673, 35643, 35625, 35611, 35607, 35601, 35587, 35577, 35563,
-   35557, 35547, 35539, 35511, 35485, 35481, 35461, 35457, 35451, 35449, 35443, 35427, 35421, 35419, 35413, 35409,
-   35395, 35391, 35349, 35343, 35331, 35329, 35317, 35301, 35287, 35233, 35223, 35221, 35205, 35203, 35197, 35175,
-   35169, 35167, 35155, 35145, 35137, 35127, 35113, 35103, 35091, 35077, 35071, 35061, 35041, 35035, 35011, 34995,
-   34971, 34965, 34957, 34951, 34917, 34915, 34909, 34891, 34887, 34885, 34875, 34873, 34821, 34813, 34809, 34807,
-   34785, 34777, 34767, 34761, 34755, 34737, 34725, 34723, 34719, 34717, 34713, 34687, 34653, 34641, 34639, 34623,
-   34621, 34617, 34603, 34599, 34573, 34569, 34557, 34513, 34507, 34503, 34497, 34491, 34485, 34473, 34461, 34453,
-   34449, 34435, 34423, 34401, 34399, 34387, 34377, 34365, 34359, 34357, 34323, 34321, 34305, 34293, 34281, 34261,
-   34257, 34233, 34213, 34209, 34201, 34197, 34191, 34183, 34171, 34161, 34131, 34129, 34125, 34113, 34107, 34105,
-   34099, 34093, 34065, 34053, 34027, 34021, 34005, 34003, 33993, 33991, 33987, 33979, 33973, 33961, 33949, 33943,
-   33925, 33909, 33907, 33897, 33895, 33885, 33861, 33855, 33843, 33837, 33835, 33813, 33805, 33781, 33769, 33757,
-   33721, 33717, 33705, 33687, 33673, 33657, 33645, 33633, 33615, 33603, 33601, 33595, 33567, 33561, 33549, 33541,
-   33537, 33525, 33495, 33475, 33465, 33463, 33445, 33439, 33435, 33433, 33423, 33411, 33381, 33379, 33375, 33363,
-   33349, 33337, 33333, 33327, 33313, 33309, 33297, 33289, 33273, 33249, 33247, 33237, 33217, 33211, 33205, 33189,
-   33183, 33181, 33169, 33153, 33151, 33141, 33121, 33117, 33109, 33105, 33091, 33079, 33067, 33045, 33033, 33027,
-   33021, 33019, 32997, 32985, 32973, 32961, 32937, 32923, 32919, 32917, 32889, 32875, 32869, 32865, 32853, 32845,
-   32833, 32829, 32827, 32803, 32793, 32775, 32769, 32761, 32745, 32731, 32727, 32713, 32683, 32665, 32643, 32641]
-
-def ds3583 := part3583 ++ ds3199
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known3583 : ds3583 = strides 3583 :=
-  grow ds3199 3199 384 part3583 known3199 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part3967 : List ℕ :=
-  [41503, 41485, 41475, 41469, 41463, 41439, 41425, 41421, 41401, 41395, 41383, 41373, 41365, 41349, 41341, 41331,
-   41319, 41313, 41307, 41295, 41287, 41281, 41277, 41247, 41245, 41235, 41191, 41185, 41181, 41161, 41151, 41121,
-   41119, 41107, 41101, 41089, 41055, 41043, 41029, 41025, 41023, 41013, 40999, 40993, 40983, 40981, 40963, 40933,
-   40929, 40923, 40921, 40911, 40879, 40861, 40855, 40849, 40837, 40831, 40825, 40815, 40803, 40797, 40767, 40765,
-   40761, 40753, 40747, 40743, 40729, 40713, 40707, 40701, 40671, 40665, 40609, 40603, 40597, 40593, 40561, 40555,
-   40521, 40515, 40479, 40477, 40471, 40459, 40455, 40453, 40449, 40447, 40407, 40405, 40399, 40393, 40389, 40369,
-   40353, 40351, 40335, 40333, 40323, 40321, 40309, 40287, 40273, 40257, 40249, 40231, 40225, 40215, 40207, 40201,
-   40197, 40195, 40167, 40165, 40161, 40153, 40147, 40141, 40117, 40101, 40083, 40069, 40059, 40041, 40029, 40005,
-   39987, 39979, 39967, 39957, 39955, 39945, 39931, 39909, 39903, 39891, 39889, 39883, 39865, 39861, 39849, 39841,
-   39837, 39831, 39825, 39801, 39795, 39783, 39769, 39753, 39741, 39733, 39721, 39711, 39705, 39693, 39673, 39649,
-   39643, 39637, 39633, 39627, 39615, 39609, 39607, 39589, 39585, 39579, 39573, 39571, 39567, 39553, 39513, 39507,
-   39481, 39475, 39463, 39451, 39441, 39417, 39411, 39387, 39367, 39361, 39355, 39345, 39321, 39315, 39301, 39295,
-   39285, 39283, 39271, 39265, 39249, 39235, 39193, 39177, 39171, 39159, 39139, 39135, 39123, 39115, 39093, 39073,
-   39067, 39061, 39045, 39043, 39007, 38989, 38985, 38967, 38949, 38943, 38925, 38923, 38917, 38913, 38875, 38871,
-   38853, 38851, 38839, 38821, 38815, 38811, 38799, 38797, 38791, 38787, 38779, 38775, 38769, 38757, 38751, 38749,
-   38737, 38731, 38713, 38707, 38695, 38685, 38661, 38653, 38629, 38625, 38623, 38611, 38599, 38581, 38563, 38559,
-   38535, 38527, 38503, 38481, 38473, 38467, 38461, 38455, 38439, 38433, 38421, 38409, 38401, 38397, 38391, 38389,
-   38355, 38353, 38341, 38325, 38319, 38313, 38307, 38305, 38271, 38265, 38247, 38245, 38221, 38209, 38185, 38167,
-   38149, 38145, 38131, 38121, 38119, 38097, 38067, 38059, 38041, 38037, 38035, 38031, 38001, 37989, 37969, 37963,
-   37959, 37957, 37941, 37939, 37909, 37905, 37893, 37855, 37851, 37845, 37833, 37815, 37813, 37809, 37801, 37789,
-   37753, 37749, 37747, 37737, 37729, 37723, 37705, 37695, 37689, 37683, 37663, 37635, 37621, 37599, 37597, 37585,
-   37569, 37549, 37533, 37531, 37527, 37521, 37509, 37507, 37495, 37491, 37467, 37455, 37447, 37437, 37435, 37395,
-   37393, 37389, 37383, 37371, 37365, 37345, 37339, 37317, 37287, 37285, 37279, 37267, 37263, 37255, 37239, 37219,
-   37215, 37203, 37195, 37185, 37161, 37129, 37117, 37095, 37089, 37087, 37081, 37077, 37075, 37069, 37051, 37047]
-
-def ds3967 := part3967 ++ ds3583
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known3967 : ds3967 = strides 3967 :=
-  grow ds3583 3583 384 part3967 known3583 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part4351 : List ℕ :=
-  [46027, 46023, 46021, 46015, 45991, 45981, 45975, 45973, 45957, 45951, 45939, 45927, 45919, 45907, 45897, 45877,
-   45843, 45831, 45813, 45811, 45801, 45789, 45769, 45763, 45745, 45739, 45723, 45721, 45717, 45709, 45685, 45681,
-   45625, 45621, 45619, 45613, 45603, 45591, 45555, 45541, 45535, 45529, 45519, 45507, 45489, 45469, 45459, 45435,
-   45429, 45403, 45393, 45381, 45375, 45373, 45363, 45351, 45349, 45343, 45331, 45327, 45307, 45303, 45279, 45277,
-   45271, 45267, 45241, 45235, 45201, 45183, 45181, 45175, 45171, 45159, 45145, 45139, 45133, 45121, 45111, 45109,
-   45081, 45069, 45057, 45051, 45013, 44995, 44983, 44961, 44955, 44953, 44931, 44929, 44923, 44911, 44893, 44889,
-   44869, 44863, 44805, 44775, 44761, 44751, 44731, 44721, 44703, 44697, 44691, 44673, 44659, 44655, 44649, 44641,
-   44637, 44635, 44625, 44595, 44571, 44563, 44551, 44547, 44545, 44541, 44515, 44511, 44503, 44499, 44487, 44485,
-   44451, 44421, 44419, 44415, 44401, 44395, 44389, 44385, 44383, 44361, 44355, 44353, 44341, 44319, 44313, 44311,
-   44295, 44293, 44259, 44241, 44239, 44229, 44197, 44187, 44175, 44163, 44155, 44149, 44145, 44109, 44059, 44049,
-   44037, 44025, 44023, 44007, 43995, 43983, 43981, 43977, 43975, 43965, 43957, 43953, 43933, 43923, 43899, 43891,
-   43879, 43873, 43863, 43857, 43839, 43833, 43831, 43819, 43815, 43797, 43789, 43771, 43747, 43743, 43735, 43729,
-   43711, 43695, 43681, 43669, 43639, 43633, 43621, 43597, 43579, 43557, 43549, 43545, 43543, 43533, 43519, 43515,
-   43513, 43507, 43495, 43491, 43483, 43479, 43461, 43459, 43443, 43441, 43429, 43423, 43419, 43413, 43407, 43381,
-   43347, 43345, 43333, 43329, 43315, 43303, 43285, 43269, 43255, 43251, 43239, 43233, 43231, 43227, 43225, 43209,
-   43207, 43201, 43191, 43185, 43167, 43159, 43135, 43129, 43077, 43071, 43039, 43035, 43029, 43021, 43015, 42979,
-   42975, 42967, 42955, 42949, 42933, 42913, 42907, 42903, 42895, 42885, 42883, 42873, 42865, 42853, 42849, 42847,
-   42829, 42813, 42789, 42781, 42759, 42751, 42739, 42727, 42715, 42705, 42693, 42675, 42663, 42661, 42657, 42651,
-   42643, 42625, 42619, 42609, 42591, 42577, 42567, 42561, 42559, 42555, 42547, 42525, 42517, 42511, 42499, 42495,
-   42471, 42469, 42451, 42447, 42435, 42421, 42405, 42403, 42391, 42381, 42373, 42367, 42361, 42309, 42303, 42279,
-   42243, 42235, 42231, 42211, 42201, 42193, 42189, 42169, 42163, 42153, 42129, 42117, 42109, 42091, 42073, 42063,
-   42055, 42051, 42033, 42025, 42009, 42003, 41989, 41961, 41949, 41947, 41943, 41937, 41925, 41905, 41869, 41853,
-   41847, 41845, 41823, 41805, 41803, 41799, 41793, 41791, 41781, 41779, 41743, 41731, 41727, 41721, 41715, 41707,
-   41697, 41691, 41677, 41667, 41655, 41653, 41635, 41631, 41613, 41595, 41563, 41551, 41541, 41539, 41529, 41527]
-
-def ds4351 := part4351 ++ ds3967
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known4351 : ds4351 = strides 4351 :=
-  grow ds3967 3967 384 part4351 known3967 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part4735 : List ℕ :=
-  [50529, 50527, 50517, 50499, 50469, 50463, 50449, 50445, 50431, 50421, 50415, 50407, 50383, 50371, 50367, 50341,
-   50325, 50323, 50319, 50317, 50287, 50275, 50257, 50247, 50227, 50217, 50203, 50181, 50179, 50169, 50161, 50151,
-   50139, 50119, 50109, 50101, 50095, 50085, 50059, 50053, 50025, 50023, 50007, 50001, 49981, 49971, 49959, 49927,
-   49921, 49917, 49869, 49863, 49857, 49855, 49845, 49839, 49833, 49825, 49821, 49819, 49807, 49795, 49779, 49759,
-   49753, 49743, 49731, 49723, 49719, 49717, 49713, 49689, 49681, 49675, 49635, 49633, 49627, 49623, 49617, 49615,
-   49585, 49567, 49563, 49561, 49527, 49525, 49507, 49503, 49497, 49489, 49479, 49471, 49447, 49437, 49435, 49399,
-   49395, 49377, 49375, 49371, 49363, 49359, 49341, 49329, 49315, 49309, 49279, 49275, 49249, 49219, 49213, 49209,
-   49207, 49203, 49165, 49155, 49149, 49147, 49141, 49123, 49119, 49113, 49111, 49101, 49099, 49081, 49059, 49045,
-   49021, 49015, 48999, 48967, 48963, 48961, 48955, 48943, 48925, 48921, 48919, 48913, 48897, 48895, 48879, 48849,
-   48847, 48837, 48831, 48817, 48799, 48777, 48753, 48751, 48741, 48729, 48721, 48703, 48691, 48687, 48681, 48679,
-   48669, 48657, 48645, 48639, 48615, 48585, 48583, 48559, 48541, 48535, 48501, 48499, 48481, 48451, 48447, 48439,
-   48415, 48399, 48385, 48375, 48373, 48369, 48355, 48351, 48345, 48343, 48307, 48279, 48259, 48249, 48243, 48231,
-   48229, 48205, 48195, 48187, 48177, 48157, 48135, 48133, 48117, 48115, 48103, 48099, 48091, 48081, 48069, 48061,
-   48049, 48027, 48019, 48015, 48007, 47989, 47965, 47959, 47949, 47947, 47923, 47913, 47911, 47901, 47895, 47889,
-   47865, 47847, 47841, 47833, 47823, 47799, 47775, 47757, 47745, 47743, 47739, 47727, 47715, 47703, 47697, 47683,
-   47677, 47665, 47631, 47629, 47613, 47611, 47607, 47581, 47575, 47571, 47565, 47523, 47505, 47487, 47463, 47461,
-   47449, 47443, 47439, 47427, 47425, 47421, 47419, 47385, 47383, 47379, 47361, 47349, 47335, 47329, 47319, 47313,
-   47287, 47281, 47271, 47265, 47235, 47233, 47229, 47221, 47193, 47179, 47167, 47157, 47155, 47127, 47125, 47115,
-   47109, 47107, 47103, 47073, 47071, 47065, 47047, 47029, 47005, 47001, 46999, 46987, 46965, 46951, 46947, 46939,
-   46923, 46915, 46887, 46879, 46875, 46861, 46855, 46845, 46839, 46815, 46813, 46801, 46797, 46795, 46791, 46759,
-   46755, 46749, 46737, 46735, 46717, 46713, 46707, 46705, 46695, 46687, 46683, 46671, 46653, 46651, 46641, 46629,
-   46599, 46587, 46557, 46549, 46543, 46531, 46527, 46519, 46503, 46497, 46465, 46461, 46405, 46401, 46399, 46389,
-   46377, 46369, 46341, 46339, 46329, 46327, 46311, 46309, 46279, 46263, 46257, 46255, 46245, 46243, 46231, 46227,
-   46221, 46213, 46203, 46201, 46195, 46167, 46141, 46137, 46131, 46129, 46101, 46095, 46087, 46069, 46065, 46035]
-
-def ds4735 := part4735 ++ ds4351
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known4735 : ds4735 = strides 4735 :=
-  grow ds4351 4351 384 part4735 known4351 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part5119 : List ℕ :=
-  [55053, 55047, 55045, 55035, 55033, 55029, 55023, 55009, 55005, 54991, 54961, 54949, 54943, 54939, 54921, 54915,
-   54909, 54879, 54855, 54853, 54841, 54823, 54819, 54801, 54783, 54781, 54777, 54753, 54747, 54735, 54733, 54729,
-   54721, 54717, 54687, 54673, 54655, 54645, 54637, 54627, 54625, 54621, 54603, 54591, 54589, 54583, 54547, 54543,
-   54537, 54525, 54517, 54487, 54483, 54481, 54475, 54469, 54465, 54463, 54447, 54445, 54423, 54403, 54373, 54369,
-   54339, 54327, 54319, 54309, 54285, 54279, 54277, 54273, 54265, 54259, 54247, 54231, 54229, 54223, 54189, 54169,
-   54163, 54153, 54147, 54141, 54133, 54129, 54103, 54087, 54075, 54069, 54063, 54043, 54007, 54001, 53991, 53971,
-   53953, 53949, 53941, 53907, 53901, 53881, 53875, 53871, 53865, 53851, 53839, 53827, 53823, 53817, 53815, 53811,
-   53781, 53773, 53751, 53749, 53745, 53719, 53701, 53697, 53659, 53629, 53623, 53619, 53595, 53593, 53581, 53575,
-   53563, 53559, 53557, 53533, 53521, 53517, 53499, 53493, 53491, 53475, 53473, 53467, 53457, 53455, 53409, 53407,
-   53391, 53385, 53361, 53343, 53341, 53329, 53323, 53319, 53307, 53305, 53301, 53287, 53271, 53265, 53245, 53241,
-   53239, 53235, 53205, 53155, 53145, 53113, 53079, 53067, 53059, 53053, 53005, 52993, 52975, 52963, 52957, 52953,
-   52951, 52935, 52921, 52903, 52891, 52887, 52879, 52867, 52863, 52861, 52857, 52849, 52845, 52831, 52807, 52785,
-   52765, 52755, 52753, 52737, 52731, 52719, 52701, 52689, 52683, 52677, 52671, 52659, 52641, 52635, 52627, 52621,
-   52617, 52611, 52575, 52573, 52567, 52555, 52549, 52545, 52531, 52503, 52491, 52485, 52479, 52467, 52465, 52449,
-   52441, 52437, 52429, 52425, 52387, 52369, 52365, 52357, 52353, 52339, 52327, 52321, 52291, 52281, 52279, 52275,
-   52261, 52251, 52249, 52243, 52227, 52219, 52189, 52185, 52179, 52167, 52165, 52149, 52113, 52101, 52089, 52083,
-   52081, 52071, 52063, 52059, 52045, 52041, 52039, 51979, 51963, 51955, 51937, 51921, 51913, 51903, 51871, 51865,
-   51861, 51859, 51855, 51837, 51835, 51793, 51777, 51759, 51753, 51747, 51733, 51729, 51703, 51681, 51675, 51673,
-   51651, 51649, 51609, 51603, 51601, 51597, 51583, 51579, 51571, 51567, 51559, 51549, 51547, 51543, 51475, 51459,
-   51453, 51421, 51417, 51411, 51399, 51397, 51393, 51379, 51355, 51349, 51325, 51319, 51303, 51289, 51283, 51271,
-   51255, 51253, 51229, 51207, 51189, 51187, 51169, 51165, 51163, 51159, 51157, 51141, 51139, 51135, 51127, 51105,
-   51099, 51093, 51085, 51073, 51067, 51039, 51019, 51013, 51009, 51001, 50991, 50983, 50937, 50935, 50929, 50917,
-   50907, 50905, 50893, 50889, 50887, 50877, 50871, 50845, 50779, 50767, 50763, 50757, 50751, 50739, 50725, 50719,
-   50697, 50695, 50685, 50677, 50673, 50653, 50643, 50637, 50631, 50625, 50599, 50595, 50575, 50563, 50559, 50551]
-
-def ds5119 := part5119 ++ ds4735
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known5119 : ds5119 = strides 5119 :=
-  grow ds4735 4735 384 part5119 known4735 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part5503 : List ℕ :=
-  [59697, 59695, 59665, 59661, 59653, 59649, 59635, 59631, 59605, 59601, 59599, 59587, 59583, 59581, 59547, 59535,
-   59521, 59517, 59503, 59481, 59479, 59473, 59457, 59445, 59443, 59439, 59413, 59409, 59401, 59391, 59383, 59353,
-   59329, 59325, 59287, 59283, 59271, 59263, 59257, 59245, 59235, 59233, 59191, 59149, 59145, 59143, 59127, 59125,
-   59097, 59095, 59083, 59079, 59055, 59043, 59041, 59037, 59019, 59005, 58999, 58989, 58977, 58971, 58969, 58915,
-   58905, 58897, 58893, 58875, 58867, 58851, 58849, 58845, 58833, 58815, 58795, 58785, 58779, 58753, 58741, 58737,
-   58719, 58701, 58699, 58695, 58689, 58687, 58663, 58645, 58641, 58639, 58635, 58615, 58605, 58561, 58557, 58549,
-   58527, 58519, 58509, 58507, 58479, 58467, 58465, 58455, 58447, 58443, 58435, 58423, 58417, 58393, 58389, 58387,
-   58383, 58351, 58339, 58327, 58323, 58317, 58311, 58287, 58263, 58261, 58243, 58237, 58233, 58227, 58203, 58197,
-   58183, 58171, 58161, 58159, 58137, 58135, 58117, 58087, 58077, 58075, 58059, 58047, 58023, 58011, 58009, 58003,
-   57997, 57967, 57951, 57949, 57945, 57907, 57897, 57889, 57879, 57877, 57841, 57825, 57823, 57819, 57805, 57801,
-   57777, 57757, 57739, 57729, 57717, 57715, 57699, 57691, 57687, 57679, 57667, 57657, 57633, 57625, 57619, 57613,
-   57607, 57603, 57591, 57561, 57541, 57525, 57523, 57507, 57505, 57499, 57489, 57441, 57429, 57417, 57405, 57397,
-   57361, 57355, 57345, 57343, 57333, 57313, 57309, 57303, 57301, 57291, 57277, 57267, 57259, 57249, 57241, 57229,
-   57225, 57217, 57153, 57145, 57115, 57111, 57109, 57081, 57061, 57049, 57045, 57027, 57025, 57021, 56989, 56959,
-   56955, 56943, 56935, 56931, 56899, 56895, 56869, 56847, 56841, 56839, 56817, 56799, 56797, 56787, 56779, 56775,
-   56755, 56751, 56731, 56725, 56721, 56703, 56685, 56679, 56673, 56661, 56649, 56637, 56589, 56565, 56563, 56547,
-   56535, 56533, 56527, 56523, 56517, 56499, 56497, 56479, 56469, 56463, 56461, 56449, 56439, 56437, 56409, 56397,
-   56385, 56377, 56359, 56347, 56323, 56313, 56311, 56307, 56289, 56283, 56275, 56271, 56269, 56265, 56263, 56251,
-   56209, 56205, 56203, 56187, 56185, 56181, 56139, 56125, 56119, 56115, 56103, 56091, 56085, 56083, 56077, 56071,
-   56059, 56029, 56011, 55975, 55953, 55951, 55935, 55929, 55911, 55903, 55885, 55869, 55867, 55863, 55831, 55825,
-   55819, 55809, 55803, 55801, 55765, 55747, 55741, 55735, 55729, 55713, 55707, 55705, 55693, 55681, 55671, 55665,
-   55641, 55639, 55633, 55621, 55617, 55609, 55603, 55573, 55569, 55555, 55539, 55515, 55509, 55507, 55503, 55489,
-   55485, 55477, 55425, 55423, 55387, 55377, 55369, 55351, 55335, 55317, 55303, 55293, 55281, 55255, 55243, 55237,
-   55219, 55197, 55195, 55191, 55179, 55167, 55159, 55141, 55131, 55129, 55107, 55095, 55093, 55087, 55075, 55063]
-
-def ds5503 := part5503 ++ ds5119
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known5503 : ds5503 = strides 5503 :=
-  grow ds5119 5119 384 part5503 known5119 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part5887 : List ℕ :=
-  [64357, 64347, 64345, 64333, 64329, 64327, 64275, 64267, 64251, 64239, 64221, 64213, 64209, 64207, 64203, 64197,
-   64189, 64185, 64179, 64159, 64147, 64137, 64123, 64071, 64059, 64051, 64039, 64023, 64021, 64015, 63997, 63957,
-   63945, 63925, 63915, 63903, 63895, 63889, 63865, 63855, 63843, 63835, 63829, 63801, 63789, 63781, 63777, 63765,
-   63763, 63747, 63741, 63729, 63727, 63703, 63699, 63681, 63661, 63651, 63645, 63637, 63613, 63609, 63583, 63553,
-   63549, 63547, 63535, 63505, 63495, 63489, 63487, 63483, 63475, 63471, 63457, 63447, 63411, 63409, 63387, 63379,
-   63339, 63325, 63321, 63319, 63307, 63303, 63283, 63267, 63265, 63255, 63243, 63231, 63223, 63219, 63195, 63193,
-   63181, 63177, 63171, 63163, 63151, 63133, 63127, 63115, 63111, 63087, 63085, 63069, 63063, 63037, 63033, 63025,
-   62991, 62985, 62983, 62979, 62961, 62943, 62941, 62929, 62923, 62919, 62911, 62907, 62877, 62863, 62821, 62817,
-   62815, 62811, 62803, 62797, 62781, 62769, 62733, 62721, 62719, 62701, 62673, 62671, 62659, 62643, 62635, 62629,
-   62625, 62623, 62613, 62607, 62605, 62583, 62551, 62547, 62533, 62529, 62527, 62517, 62509, 62503, 62499, 62485,
-   62475, 62467, 62449, 62425, 62421, 62403, 62379, 62359, 62349, 62323, 62299, 62295, 62293, 62287, 62265, 62245,
-   62227, 62215, 62197, 62193, 62191, 62173, 62167, 62163, 62155, 62151, 62149, 62143, 62109, 62107, 62097, 62079,
-   62077, 62071, 62067, 62047, 62037, 62025, 62017, 62005, 61999, 61977, 61971, 61953, 61935, 61917, 61915, 61911,
-   61881, 61875, 61857, 61833, 61825, 61813, 61809, 61791, 61785, 61773, 61723, 61719, 61707, 61699, 61687, 61683,
-   61663, 61635, 61617, 61615, 61597, 61585, 61581, 61563, 61557, 61551, 61525, 61513, 61503, 61477, 61455, 61437,
-   61425, 61405, 61399, 61393, 61383, 61377, 61363, 61335, 61329, 61309, 61305, 61299, 61269, 61257, 61243, 61237,
-   61207, 61197, 61189, 61183, 61173, 61165, 61155, 61153, 61131, 61123, 61119, 61101, 61089, 61077, 61069, 61057,
-   61017, 61015, 60997, 60993, 60975, 60973, 60955, 60937, 60927, 60925, 60921, 60913, 60909, 60895, 60891, 60889,
-   60867, 60861, 60843, 60825, 60817, 60801, 60787, 60783, 60763, 60757, 60747, 60745, 60711, 60705, 60675, 60657,
-   60655, 60639, 60637, 60631, 60619, 60615, 60613, 60595, 60589, 60567, 60559, 60555, 60547, 60535, 60531, 60529,
-   60513, 60505, 60489, 60483, 60469, 60465, 60433, 60403, 60385, 60369, 60355, 60339, 60337, 60325, 60313, 60307,
-   60301, 60259, 60231, 60229, 60219, 60217, 60187, 60177, 60175, 60157, 60151, 60147, 60145, 60133, 60117, 60109,
-   60105, 60085, 60075, 60063, 60061, 60055, 60051, 60045, 60043, 60031, 60007, 60001, 59997, 59943, 59923, 59919,
-   59917, 59913, 59893, 59871, 59865, 59863, 59823, 59803, 59791, 59761, 59745, 59739, 59737, 59727, 59725, 59707]
-
-def ds5887 := part5887 ++ ds5503
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known5887 : ds5887 = strides 5887 :=
-  grow ds5503 5503 384 part5887 known5503 (by decide) (by decide +kernel) (by decide +kernel)
-
-def part5982 : List ℕ :=
-  [65529, 65521, 65503, 65499, 65493, 65481, 65479, 65457, 65439, 65431, 65427, 65397, 65385, 65367, 65353, 65343,
-   65341, 65299, 65289, 65281, 65259, 65241, 65235, 65217, 65197, 65187, 65175, 65173, 65163, 65145, 65143, 65125,
-   65121, 65109, 65101, 65091, 65049, 65037, 65029, 65025, 64995, 64977, 64969, 64963, 64959, 64933, 64923, 64921,
-   64905, 64903, 64897, 64891, 64881, 64861, 64857, 64851, 64843, 64837, 64833, 64831, 64819, 64813, 64801, 64789,
-   64785, 64723, 64711, 64705, 64671, 64659, 64647, 64629, 64623, 64609, 64599, 64597, 64579, 64575, 64561, 64545,
-   64537, 64533, 64521, 64503, 64501, 64497, 64495, 64455, 64449, 64441, 64435, 64387, 64377, 64375, 64369]
-
-def ds5982 := part5982 ++ ds5887
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma known5982 : ds5982 = strides 5982 :=
-  grow ds5887 5887 95 part5982 known5887 (by decide) (by decide +kernel) (by decide +kernel)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma capacity : cap ds5982 65538 < radix := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma next_stride : 65538 < OMA.S_oeis_a000959.s 5982 5983 := by
-  have hc : cap (strides 5982) (5983+1) < radix := by
-    rw [← known5982]
-    exact lt_of_le_of_lt (cap_mono ds5982 (by decide : 5983+1 ≤ 65538)) capacity
-  have he : read (block ds5982 5983 1) 0 = 65551 := by decide +kernel
-  rw [known5982, block_ok 5982 5983 1 0 (by omega) hc] at he
-  change OMA.S_oeis_a000959.s 5982 5983 = 65551 at he
+  apply Nat.eq_of_testBit_eq
+  intro k
+  unfold ones fill
+  rw [Nat.testBit_and,Nat.testBit_shiftRight]
+  by_cases small : k<64*w
+  · let i := k/64
+    let j := k%64
+    have hi : i<w := by unfold i;omega
+    have hj : j<64 := Nat.mod_lt _ (by decide)
+    rw [show k=64*i+j by unfold i j;omega,pack_bit one hi hj,pack_bit size hi hj]
+    unfold g
+    rw [Nat.testBit_two_pow_sub_one,Nat.testBit_mod_two_pow,Nat.testBit_div_two_pow]
+    by_cases e : j<d
+    · rw [decide_eq_true e,Bool.true_and,Bool.and_true,
+        show t+(64*i+j)=64*i+(j+t) by omega,pack_bit ok hi (by omega)]
+    · simp [e]
+  · rw [finish_bit one (by omega),finish_bit size (by omega),Bool.and_false]
+
+/- Exact scalar division on packed survivor ranks. -/
+
+def reciprocal (d : ℕ) := (2^40+d-1)/d
+
+lemma recip_bounds {d : ℕ} (pos : 0<d) :
+    2^40 ≤ reciprocal d*d ∧ reciprocal d*d<2^40+d ∧ reciprocal d≤2^40 := by
+  have e : 2^40+d-1<(reciprocal d+1)*d :=
+    (Nat.div_lt_iff_lt_mul pos).mp (Nat.lt_succ_self _)
+  have u : reciprocal d*d ≤ 2^40+d-1 := Nat.div_mul_le_self _ _
+  rw [add_mul,one_mul] at e
+  refine ⟨by omega,by omega,?_⟩
+  apply Nat.le_of_lt_succ
+  apply (Nat.div_lt_iff_lt_mul pos).mpr
+  rw [Nat.succ_mul]
+  have h := Nat.le_mul_of_pos_right (2^40) pos
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check0 : verify ds5982 1 0 2048 4653857887221502475394767201310328832709566586688312947769492414052617713582711969486283663108137482554952479747996142255820487569083588544230799916433828099203158884393484741479777528680545388737048537343756567729091187408685957297203160705542591165644275018895639754210875008138341611119755832579053236322402061689250865890999791143267708229505032003894969273220756631900670084405839361742927464320063824745747336820446985654084103113282537398422884088416665250700264513950091197793908516469897679105284413865128764871620554869996229503361888790632304176622782347522732509068060426252608220861691802942260997365828016124073405234744666410661188262446040567827932853141283497255194703066652839984052137749027443648772967494075365061570217823755378287692405571710858771929957671960146348517020812443788754352898840389900796834766098582320172057170059679557876720936740582971332902177858305274350348360543380440339903931931053355980653727039768335211572821157604747629001780157123598097644461393297486416014373313797407045622755338489455129811703242115617968075918195387685203486706438087104252163307725690358766871155507994297955091703232295653017606101235769630775435416749456009951315327878955810573136024710084870858087529667586072984912444698211536764107183317210552170059141097021027237060529787365798672510458081418016776965718566716887778208698516523782333456240582740471931511407108026844584157334252423118510204330481065830987755798306775435172423149565861396765132308244966692287563643327342127003686338197589155998812304902051765022233089449836465264230002578513146894498550280700372253425454189097637970007860593824886311944644647327824944879374086143499754072016351580907511108719289304507972952408310195644594959191393869150180052243284755722498966576995918346531981653432352044626965390917831357117090348739164022097238890207125627668984458464307884057230886499949859243313578675632358178266276711338533031312268965952796842869898522140629211314155305537594909942294008494799842387362780320325837298610832582095479310614282782609776919110388730429161045911937461763746952212436112946082055402443546963544530135941490083524942033798516489368089378247101184497820068452008012253730788899530122394894972819787140702990898973545920211165053927259755827940218551071314594083032270057455242301156031057363058582049104495745421126780557177520567470510681582445809951753353926975714943518265994801251520966034308948663967892871853631651408646939766379283036725219734895221808093758189599321382119286563602270938710777057782859418013434493520766432240963827086763125182347185774503760217443957185782359969330538537490793899824093767296814760703195584002329994573004716249910939932264089723376552099532584649523572721192023332436909403356973584268998030984026523074955238239637636133688516013969853447842871925862319881625375793934920804898449604244830867705908574728788600444919358124400677260306388420432755370959544841665228619743101374316974880917101858059363239527526906497633004089686083446151940613930895529116781827404657238522366330126554601026306364177028730452935303746520740018309863665021905343296819856342227327600178943435991368646382977578397540783477671291185209510394253122997018692744668541891670084770098233628508202090021447312867132507410507672369883670586107855783353260530605957372064256887804241830916373207481606234766399396742737686598183417690419791257579190000685209469320468758521920865897003143120966577475546314782334731420607086717875452278210097206564227422181451304692925760900791249477842607858450697672834154448845074426104081722487640393709096503556739683867813146317338044951858820286427928609744505161360552383982960866503305711686246000873951921667683993014442963761580775953269808068783905542048242423949680630529623493433345609600554614202697897176200251854374683612233692382732956026546691225736812420088426505769287907491138939852578437406879131526226781888065949257060015172352412935122244916261238500012788633006452422911808769555416668229787942963133429462137413476645442713133939628895501917959154593763226926182653790645727456544382047896157106108548187190190592179480156390980995035461724202715041515682158584604381196180112941819778337978731662444364654259653149241425503528552241963815981303388464743813557992047462043053848809513243890068499862499901568 = true := by decide +kernel
-
-lemma hit0 (i : ℕ) (lo : 0 ≤ i) (hi : i < 2048) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check0 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check2048 : verify ds5982 1921 128 2048 7482456401074877912481553219003213412004575778445105229154015860558352266033349181380151528112448481073989071928495910593740612099971539211133624290125873721138625335546245292358505713181954598996526865873926612455900255221566205078633409182619950361211944515183202970373110374109278344647741363373499296324240653080315251469909141167645452081541122314127933025641454688023649964438351395629025570398748729075432608322620679409102226945192715151120661879301536681968378524797186082059840533111663896737207349908851715344296506089481460270656220380179901606550790820199584371322459809278768728617449374840819411865236949828581284043059895113437727695165517603190176375360662970188518493129206627976842805297714612008185439746927244309902499108356663321871166079433253560216792314478434354959775958059290418420152496821353604841228485286081406076540060596162713063739284798046692639484565956907536287047334285789061600623696531462598288759700909571388911256247438439032198713063215780018532560987486354303988165088889348619557004320360211780394721784182767925939176476367096293952990034034573630598357143204918799013197043592528394495268107104319163733203990528589183913731392167048580785281098870850291010286171789392212512649064721566210999391719619729036240389078747214056541334388194270447846805768256141659797974993806077863822223855838195855572644352578355071385679941326495144825352076938916980964441508793819415652609368123620897139831741102912713997095176909860010597359253128412440520550814188331376879768493829087502336357699882367428038829485726443064571946607302137634077057494319107691407775065888889493633013174691854664898994219350404926155755427970804954461851308892299274636638914992836462164102719506179267124766815578477286042859265279075713733384335083476729375837063283217246389623267565287015701735792987089125448584113685743763664644414610700533789197466470839966584155955893127279329114632954258733944232890749123869387885164694013306333703252379474637889655952163726396760446924377376345835229335843981262494898711984211529548439736586496008490276234874646216519878677681354869903208073897815955105576896012336536292555315361115960489796198333181477650456488343508921722622639079329603607947825037652924444981260268808200393529958564573696652943717151013979320743364023592136468643706267138436209386772586938635246715420100546013995529195327581173319384762141379946479849143514816568668170682715502637531374342578168699527195336861586365550518111168220779023238093839513422203141558986632292681234092246934255551884706487600135602200143108518912008429761335599659666355469655078706960483662777158038533419971708272918303622971955307627277329295016635577478231791808126326696590833252618381750621611244700382887980992939119713992897034346810880300395611236992836122699945079197138833995904341755650954286657202218472046213720315461232729316261566053735514944843172612457065384241742766261154940728044953495638336904252855328471338870402785693958426088245804848558736209822681706618838874656040746338507512174462649627696125434062501069830468479918734463737521435112950335742742189695755588560394634283741135152915337426271813379947759307144651040549067106384595792217899002653576516802340545628824857371210352679333699896437940151207310027771403539039473852901012860403722398938587783962800728033297685578482135926136156026818940386783235778714396171140038912030919883352251671387178829963825055173836378306965743862383787915796580042071923813365098731405842146347174505743042000113697358301830305334351623184973017655170225485864217423156421362348950665955496284416512936835217850479183197337222841394519899724335705784336283209267305059228835347362826714451612175479166197888960963426368430171130083557308096426424622440108469044474505963667702900335305271277558550126968120896908902036735705575265289725261610381098980704796787602074132872620858378894479916787062702047763704827974217644315483479084954220629112523796542092083657203593355362573631854230518909260291579786892415028216169254239213461978390947062445652535531623913355907706668574027775282441006777049390265643804328672697733324127221334992484426613245711398080141961910902933815571033052507061095044824188309340542687040153331597901217903058023375913880073788044042214446414204025013407544856391581586066972602599512714821763 = true := by decide +kernel
-
-lemma hit2048 (i : ℕ) (lo : 2048 ≤ i) (hi : i < 4096) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check2048 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check4096 : verify ds5982 3969 128 2048 292178932998235827304302062448667107164416428702522257691055919771719565520248316175970726069152545192887894671809430836640819739685257801502156486562165272195059576364719909265059774907741245260077223267605723208928424790448380982995341204670650110502984881433655719911859887793174599591189174835593939751013427575273617025010715708165822561649535897513690500437268630178152533990037100024760594242845348593407145796255072031569101333460688399271797630479887447547475938894704070387392819610616612906617295411268766761632255089599553196533703221558467693871002501998514150214052849257250659320630520504144407986145862990047397353215166706242653030250281486609461932924027346463621253310606431011734261351030988542949792442330390318885367595565934582061280983718382184388204380585703471356602178276581530271815547967595346278563129364714159777542054924152237792328214371653880218975000781335514243519039579954300699953524844743584192112827480431485956533327548190791123538602830702310481008012897631904561752997186647125161093286322452583902753747344782146184679177555747274074019310757809231705270414811066906333972935916347786663053813563471606316025011290957477772817363474511918725536178203659483779425225482425997539135982960006153743602952375463687957098750537861375381756440673997510777548880075163474385469140573067951080088835983988493191722796882271948575532054419968855413515515426841330280821850992191466992106836331488048577218485118937168896701540229573750596761982822546604348359357407898448361288630298945196379509584176795683640868405056146753207928188431016689340477825037257790136058496578910864853164108608988631035668108450002258642547423499273529478204537941446272394958717780011192297868654051235412262200100858199536171537495307667791121322458374658316961298245149844811496809475543371198353441802110653412286722146109913425713254029696817392729136503533819711820363218851130572978431215701360551243341061523873252948835635267872567928914012514706750466240569318569348092809556225363640217160562259100345836182553223160903842947125872772685415227537334742528708464734633566215413995753042908590844735305882223800160944871074304786844463056020129922970573326643774664920255383645852275860627443775118458423634800983212126456532387213249425648732108343320753694651942518702693111129764218701902808900684589148228223199365483496690628665439471371698337438576780990465846106180293788809289662587639041616592542921007083908232224265375424552068726267957224410712711573500696889199411319136164054888774677290949983342760796293580567756310346331424645239320506719291584618451065398059918647465115672182311476412831206680888324381451454928105478706467393569401463716959103416048891370368399861324342225992194829793153833985342388762321864983827882748695596529481322793059320420309543895402347543819853183099703012532396320430777065406965981865541514823102317792866560350255378915538387493106356769890519640126416817507420030165363679308418407002064899382800961750804973425000276920003838387290524818334295264564259726523470665643439872461539802752111858571943551557917537820283887912621251751420361460464638058457402275480100889023910373736385440274027138710300694570467793177831739627099664671249323174231453028990027158826295033220063270563298221444411465358722887866637176129567014497449725572210208180960114304829669497067743320774849580876111425505354989414214912020249204644009212351946690915065122156578073032301079332688835712684453236808628772424106102010885948043508284702067859482726228669014504305208075607583582824251079409802162570618510955012817907848317733760904195599358782476610409358884215875966547128364212605855491410797054815117363842372107761250486852725094254900943652960441230491290761378088644985112670488793638710651725316032358982647920256898787936600741040489654808689626670288479366753020530794065778840055480945523309978481043469740263929117366414757924114063924982498222261566093441553922593891012678240498024373076494645143586295854457878175477583002478723178360499470522597769846606348134965892126189199224972962543030322024418516656537783133570014238194160392959645617010974759944870623677973180117604853966314144909915724286348259063047896247996944307869692257406095417248239220444107607760769219081383227628678441462324278819710488245127636003893886174512562306 = true := by decide +kernel
-
-lemma hit4096 (i : ℕ) (lo : 4096 ≤ i) (hi : i < 6144) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check4096 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check6144 : verify ds5982 6017 128 2048 301130209394255027964520276056489003346793605432225384162640322595462958438369729100094040987614743992778523626549858049889135948591899916876373053506640931226828923937062069902691534954121022374703287795766021446107687397822332780357262930663661437433449729300749884097172948279202495340092167111651567818879394121012423283941866577098616721101838825419068716134535338812953493999250734982569401541594571743811290929995237416536284744027777619960470487652237621092954532109533240292887036184131953065271424405139283919095693197722718185833446074346752364056356770859316727436032289390255312442097246580799235947759125766572831532661805134281334715811195616406628383314551066122661867969087894686473374269709515585645909820926228195810065945575887517227604749967465266848516391493014398516768023712722622850315097818872111041992769346498599656611341923608878791289055189208392889659446963050183150297132648658921870696853589996975829772320435382313546451977774041525103611258034578413930969480729199259281625140268123582972099929820961875188069305437801000528448636598624395500440318086480089784762666389787925753813894565538945583921132848029282693527990858589553689811727227587477139075258835597605180952074747787922699701815053278535241164487705925218396680980931870139133834396811917667708361556908303140216822380331245895948714849759632514332731228275796367792109057782895950568595388394636731288985362627699600856714406890172504222304733408195277333289438764285265143256504604786199088916319589892261449737346142217109149275197346487957622711795717810913506640056249149322102005261017532248139278392982199119562295959295837054834579070220203836421740019117501825254025981087383621303861494122979859350630023379214045146094993624772418759509859064410459171713134971821304320103885409533347611354337628158211649540659887641119594201123953242303784869119747773968926921501130137472595124142487592149367802770043039269171739563598456490768713119401750905969795917377994830956898471315607040645074133249428605970224182910220809748728870525205255892467257069442493726853959762259117358631735297534406699826967555150898224449196546587085165150682519277908198564494618938513680090717266517236228199932044726128116306356798618642972767956003485668268271620980937210627677109864814768626798497906462925296855064886363769387789860863095114383055154488688270861746714183319656531794004489260087910480721278074563254689525320051650595766086383670618258116569647356793130005268957110055045573489424939583342739999414429258876322480401844153878081744750659612003696362938971674011636998243810750189139830733026093152892266693069871893420478987480301380706823539420730287872300676616204818179826699919189410463653844788872768165370542725117414472145977701039916755072908873626534646726198806375504224895502241436265353606714688479184449278968342016658060927439829536225753049784752998138669776153880968311166502078165850404564983475492474624162220445659569631090190880914405315762630899531444302181305513921522326732289619766563443041272874483488856606522152965176734692169676277636732751943208630156649738790140430760812180274453454996516873051735914819002989520047945912793156293512249711876490056467108500064440281631883982024935194437325431636697466178353476762490990272071267720161381300952838893260556641621089106659693923294943213191621726321758191475741068720919283672687063699323995187070804964765595430322462551999064409680201962547186957845435642960377489112571293178387091242372477159733953711211498152191891836459017673060280657379079343390987206687559950151262681155045486536460712545677901926261044519230158738187583980105229887789232024846753910981705925970550476361292961148032575491885866205089184187647818674464302059148840424546556517480838776273450265004733075881615938030649677818904536888267719593996679989998247764003059494255802582413259006347971376898676938946472604379070039484455627622370494065275068908418575706729679187969223617354391505282537141379220562017770141053498371319424881770864555557160113954954871873344600808912887382331959279094706870924544665663334859588077639985317889423645408823168117662282719035084109008362907104758348790650713258969967719194632441528666473383951280545397925074168728538422249831845661983087402108279223659386891074338438847792953487447481498123016916238595 = true := by decide +kernel
-
-lemma hit6144 (i : ℕ) (lo : 6144 ≤ i) (hi : i < 8192) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check6144 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check8192 : verify ds5982 8065 128 2048 2024560875837905528839287148925949098091522826691566778172971383663254048335333972972303143711230632089367943174356626450437650698522462371313138673029088358984211610186177312353289347999353002822462192247682942540943384391933206034707324623606925849804273820053143386215587024880106803249569576977298026829015786348483657356062927870872832997146644410500725405275763662148588210445132128999323503903736492365981687996466978457496063578535865441543638768422656782158705153052390549510044596672199010322958662293428710203634933535607080926550488355642615618689787512157250366015661817607903452661018652705753416104253496799167341016447323270451596027421718014382403611135731395995048155329756064597459809181988576519596487673620901497349942551891366570319362522239188055551941047719831778704191823428047659496904676249352124425825077632096849542965630751833730809768795580808821085348958469680863993350599641151859700366273989439625776351449570428966046639269433907236262472279842018045784672963243193809550800051498485758254476578700929668940624420203884995872113003699648543267450147884119156740205333184551860597883333844336148496905549081681458793901793250317190099292138859992082657149768908135764387891340927606715128706971651392935597934052996771676225418846847105214477063524439610682787488807884635847028542155824256012685481382917174184886177260505417424063227144858947795858809867403182537844766091718671846381627943207174082883736317790018253010056151630447936036364463287767555102666194843934718248105593580686063945065757424209535719200776885412552767065281073731377503594808508705958956050106320150087682318906503741992512933554688796838911485843895178362077953954972725776656622473171442142158949411827821702938030299967234949767161712889633762752514043414691735710115752159600938727617210642631468777808180888680477264731485086039895669764442331882241269102146725724750949053463967643562276741624807643602812336629354603102200104832520468536226334800886811056445124199033468852491306220036854581858845869329665685568469684633925374789920998706696408139607926844145342864962061479275748491598090132827671831380297698781922315719232499562852044637405639573006475203423575200665700605043883606320435244836988057621999646631198705032397791367701471312427889622363551928927962079750272689171191774933817846197744899891830552233513158132822321653925976487523153448268480332214911726119608857345069633696112366815555110880076512205801017016087678838520003890445380721669482023565559515214466792679736539928766944176595682379189566623818796772309594734068066019962567056465916553055878946500974415751400511269863882282483236821866619071137519886159188370045415480467466413919617019093474296247301241022311593694390130115227894493072246243289456318815935759491701819520523297690902121977371682396344318597530036658380691682993514549738755700533989226247841682990912385969991579854739322057550765869001190453412480531153518494748749643966417177790165665719457270866756088425461316069562106037024646884323169858224240826832254110373939003832588307678367778948906219809075037448580904256695714072599951312748648278979691068460283485600000821221469602059914857397957194688426002562608669425071170497159188624434403339462366878456798105987063940347314353732425147764860175987525920914767415564036681172766642982059561322193523152060653005992579156254192439637589049279793479675933300755327479196593685186286273365628463493791605557425674038193185625053054346700218644722764526958189948027245284654125374001560571208256309119663884063650720111919866634567475208360407986522141810072242915921188678549025703984134776686962051299061259801913796688446789565536576702553444217267557366460614878425755030392255139658699802046582913417332800046156201164013002278749209628909916703453753977917094620928508003829784216761321043721639746757726202848190308202309286528123537391127854726825310846333228131132466351732194070716970476695002774741310029345477915672620028656540514836997877812690366788286303597845645883154524213023094000893937949086141745809623499980303281133096905730167699438168579368502448616197588214376963721800586242787680513709953376457962679640472520041518332093682038116940268927473702098327433805751332256786831719751129529869750578037506782814169575393215233163508080031553610855836054559924313669763 = true := by decide +kernel
-
-lemma hit8192 (i : ℕ) (lo : 8192 ≤ i) (hi : i < 10240) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check8192 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check10240 : verify ds5982 10113 128 2048 579737198057431491975022531708094198799862394490546989073999162642079936342470540182355364822121567977295022284543470165036106227410371275506202599617938730347041164561031622905715934029967050075157929684995720922653164194796065903199414401417174321038250663069378540081372500080546574977584431625039654105316084975265335849926965737909478919321545992533461091853811828375458155264634731953469131180061329454345403675353372686698835894042624423277275690837077136888643288199794569303714410946346090322297743766596543922455988044379516276076285624889538932552484222942377874038027360767363971956234725354481440763854062313854736207025127929979748736595553216071480367331707526677800661249733129500813413196709130479852644328173618940297979563408909654465781376592957824212247448809777873574375927782910794956763378469791707058767963682702522954540387713881362462149736064809619551413583096934901332433896354678174631010301705803878853198403108136593596790091877586133351247221356191618035974396999331848167122012426745063252434762481613160671918790523758351130122088072697803159249279699269144798745665394540394132296757508903664795483178593437446307835563486453392161142470121326656104626983041645565194622301242501107808018500651050168991090061913396598778105408993576503352921438690528235193857508939074472053165872148234767168854561711471273403192400935317816734924558616252525574820032331357412690838437459099409269159889721358025008916227809655387525756242827803315089285314428529568888212671149364034531782728899291197534160548064643697449873374983036059711072302434799776796493373837437992689243143081574058252520859578133575988902403771791465132599444217327660496745542320098635384949460192578768709934099769897887336269967504306521203253020117838000871477652585305206926183395047554026077996753438473382927981347738731085819107846146519270302093044845403385298041905410556614133207636842189455263310813249561568523911798308429129592692240044342443592172091677098971191810209621119986790225919878481479838544606639976360737020959680734520763592697374546499823023733649180592527550197992910926395857959281645335876187900946919123030846292352045530063815105726863872261882697302915298230583903825349886953155078327573150170497932626556978254233379505652850190826861781909137325259585231631245369266103219634525700283526226749594240968856954997969578577065648113733079633505817552995934938699475314426424292686625295098714124907411020490835118518778698022153262315937029162800484276082358878975775602318125993102752648370564882295537628818274141876194355478704948873201512453237584484041009631715048398901001406634099993477689157506359717102446251541497378184944058874090721838798934865182016891761529418617545328530026106367963158198416562527128214414797572675173746377368467495271170184443056466802942611230976869581573161399446806212934882568649138766962090018866149315061121354829485837443391206421124517742748764832014973823469349291480066019401406376758417842299092626753389445986323295342914808769948868992020049271151832361419891159802584039055412948259045543989907811191845558361308297795101918148891323850568477850879637784549312700108206209061356819333146793964091451261923904415666672217048167661585065583310245872779937582713266755052326509249433652385127441165684742775577356432542854618549206957453928367909047882887075486077577248792753726108224188359186657224179292501648049089608786870428483233254477587971307483574509758399401637024935300989556393651219137227903145205792976313296176592224080367673598873293052283858735347423620419316838830834877858866768372265212383289863851281071792586143287201721880975034228981143280650319235014130878783253790384518790649686122021880994509721162122160288723210806536368331207381739142560774989462568193401360280916060753147976243925777495605813781995664570189328995443292139587346119511710433435103402182527329792682834702763901628065600376748084507810233480798531926841433251161014878859843079021049459048430578002617326322720509841366251993965263348522674242848175658067375192013751432684304621980118400704635762756043537096668889119156069005921930025191704700084647600967287790604574269035539366541852114061181091584468864211234792198903201448324269165903574411419880335050475345899279919048943307519835923521919793260774893633733969425638461833476 = true := by decide +kernel
-
-lemma hit10240 (i : ℕ) (lo : 10240 ≤ i) (hi : i < 12288) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check10240 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check12288 : verify ds5982 12161 128 2048 2017834632736137606300085561107175119249667766743921287632306333557404793583468628771376438076029765409024591779433812416991318927897038675833951981469753368691126735253737412152291163581772175751483930120821173833347552805633650569317994732024125612043403946199913928264872738476443298815331910964975202328183797101308615472027325677452056309340303391266791952302222362332370470522892236192039202052005871760979074623553448199355995984524037355150354254462603365400595489186844903292942132335091359293062251870449871616205425371073023070182565783680506085328011838960333911606470832908002241414142542269809081333262715676053313735301005631981857594924132110997330003246260982493614300581918705827889246113529351358036109680827523116743307252341116406344892738211259576292415594380396105670157486468796236546022172118023717012127351144659257468151018951606977249178818321598683526243567953601025133504592019798738742024780546718192817856439999692001083959767486181890916452961472882566110521588639274729169815918706545847670432171704744787778219087991981622306189167276005761236413188856799475246885267607778404646095295277801753870693330594547033808492769735928996591235950462160200461922440922598617947091528095421411681443681655422084637002932805740496659602880749023450911750013352276834918424561881196344575464615302014739936315057473548081807948752940589304061420755491522994686300981794087030743747396996606413784736369586021840039464125687997471148337720445567392238575542408395851365569620083683933066244549332348707333357867814054074792711182047521965307906107600449736925996809278447083623423230671834017568678365130482979303535747594984432384114644444855233721753899068609729724811612107283538990058690316262630498979901319310565998980657549181503669260380254600590988014165363973799425063127456102018489451146375562250625869628566182350175156188153664930976944999491985827596221471977806437093186143063184262632225329673795546657872926901759071236084391498482983070443271462543348828120606699030363385672815120155562849655511715726241655183539662577968464357681701978744944677046953768350404141514624005052815865141484126399594603838448556536435383519458502786534220371581446742026296764675429642751764742555291582532023837032595801805509341108888625888192212414179696874898244956549877028625686400006322353043546642717445419600276802829545232440217893027286465087214508995685901401186495879283565994179633024236256381911191840579061563032298806400290321542932243349320547806839102164581922160581957512907449333307619001224777228967500778724442388447041306073002534673610263879861446817649966483288982883516175983096972822139323449621379089892605480586789834078166146926177673885307252042548536804447163194666124715154745372364831464191091154795313170103674114476126851462980950990018552226607854689347751604334742142369224129565411194400847908969941557341852117627395164361214937194203408668988134281350737387008777008852421658794841218286382670613040613816926442515977185066835759119535150295015351646909116645802844891121189699527643221841883460486198925328595461484635792082968812945640954766242035028693522789810989733979799425304053592159202784193214606863461186442738657972674218100693446155071043799461905379758074105381982120129262348332050222337488165057409037449840252333333763714765273093154423758188912045437343993008868981455372871980451608757787658993303258600989287040550007859901418028396564510683343928003922950159820136071102508507439148419824666614193706235984973264169459012358666704711068700181999350949806846301071017637282937413977095742277806130301778361965435680753679313141034770256424722426469976415899897576097984127989923963887292727686650946780001811744531828187376376620155736852938602231235403744270956870658574244254249738510883595516280988347043173128694242744033120669234775829214667150071901789771045919008159027743953212083587286288232163020076972141506301305717718942930062725463567324554857003429363430055654893428713669324369507943026043309778502128497937165788192451521958195122723847702849635227855235718656527239367734348377095918583567441489237161759174531126604418826893743841267487404101464611702327100575218113521728481044250446351818584955544510917631783962055312585354488397023398725847687310838394494880638334619323921242492381789075813740646632538368 = true := by decide +kernel
-
-lemma hit12288 (i : ℕ) (lo : 12288 ≤ i) (hi : i < 14336) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check12288 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check14336 : verify ds5982 14209 128 2048 2020099842949418431197880636513517067518095153269135679723194375915891949693714709472442083303010343747189602529305615029152289452734549889000812414377125956076104539602652268123590349428320749176237968734014342871220056766202634708595094428192433375419573469418574036842168505507104827734885813806193913577443833959785123406366732176055220456932995475081266656838252361394765837734100564678405681831438962009670696847389708602150614636311842349065890461567622835131625667344782247167449392487969569263060212307438073182898028968554197708663682737012148912545723189096552690037032377883259999737532110519747540904038169219781694859659834950442549715809024959619517496224095084985347210854239965674413748818678406299570163688927567455879010006218588811780310361497081143911072358807870187137626411325892065123316086600992013716281260480379751707557537618636841465125414566441555487763956619131665236602680726134579697505810837680704069640825719294517025375470032702190472012986118326404413113773806790284514207288312121219102530000277168550469785243137780001378612017504707570461951691670530165048061641712754907032555710058682090836021471620720851086877150314415110283529290151618441357423086196303463337671722997797738560170698808733710347686111835272107035800286489255164930371708812124461645160424083324156920248718908090832621582091116636978845317579054399435692409612179528754130578378334364095692503003011559052072928176045532134591777070718726009483562755263591287983495901375203970976043947923129940136719997267992512042942106536027465513970811662417400096860196870938347037061484584691282430084740456086742222111132308328001227800445114543332046364952686938470872801994696878936656791612770003843557196570839364007011530098975457298849145096178004998825702368964721086134386429711653816164358998865201627790981294923015100832080022733843873783091044007338247940362617676762295654657232567770792075893405215627676249899619121939682302063043302752854210181001249744774724573935786350208062201856550243594346681727595358391818622024060658313320017365301810533904513871857681258037769441860206347308530934788215504916586572984961711230679703188755122108756587383404015800346088169073435277938274168046887291931224414965639847019111780798683018760492796900606369984702706134641893456287322194320208538202550572744554452286385579429577840113245120697439065167568699715027314956338459349420681255427997378151917635821572018364418526619679300855527159349263845070641532465592045020649571716667838142408976325521271130727052094167958461483179281823890349796274517743326475646052581744373145911066624397568901789985356222233119784063746549293468671296651305889547121539355137679931452476645652829584745958644204400742373231605347966328571001477413275182202375830561728404330992102257972182125702474148615749458882154631106712641339412296091983029273302695558026325975059201978630300800727953629089438792476120262494119174590862596820913524267998650868728180547041880792503333861384933136708788395657543587020826416770283993033337543711687668914581048380466348426539414457367001568462005242041469098742905579466306598149718676598788508183088515553885155013695798021354240441875316423907578968092077426279055584983310956330286503879819254792162955686123256906954355169244228978633604683336352010532074256247856310307546923674408617122095288429896833940869692197139166094577562331425727943042869634745208008420260738548049119471516497892910104190031883981036379618904320491340588578948226951607671172448967834680158758313490291268350786348759603293304008750628640154332102970338175643062740133830442720885928992187220428979367444920710102432323492720366994621573101856330615045935163104792096789538840087424086912623388689698078709215112874186767473642618583582369685964271014493949794311875975849011914238273529629253677908751335707289581544321399821234761159290821631720995982600678466057720633512825436206464515720817408025065189858224855244412544456334793921201304689727983995551421055148727152355743435842198225164584229996699321519103604841539745309463729372210282363329097493428910694876794870407224033791172025696208079482929641829144457478878657249336358106914998430516698340433181350281332865249056069648524856114573463783811989682746482976884712589007392325249773313712630114694683265867498993448423318962946 = true := by decide +kernel
-
-lemma hit14336 (i : ℕ) (lo : 14336 ≤ i) (hi : i < 16384) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check14336 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check16384 : verify ds5982 16257 128 2048 4599286267122704738653172920229742889340983468625926305643335330846120788108706175065492177384655826095294929808778729788332690214023617631725366074606658203916005861517970768387865196143551470264429130095344561758011003084021798592231524069431028504281016929225639845307540473285146669418034400328218445882311703413293512759028578444438636798678425883504205538690997191754989777308540911262455860210087186164824249589875796248314911899004075552726240190761971485259713855519613165651172350280642091392060493828564489723107200365443818360535341068342002935276911020502524681284157927707024190992068272335337847702723040006764817358002340298170665312074225790230023654880855898246436596578049886230448754874870464605961703833328897510057922175994698609942748813277139267601281601820107732946047364708896565352169543289271723613684942983398276366209326424133041101035518241771510589226761468168536199054528257426941079073944188156707352796225584655071070581927757900496341345480007520574356664850176462985710874079474123318710023052086116479543346282500986582423922634697393573614855263637098241374283469029860980095568485773822970388976524339021987893988391374984679331569865040783044729564957403986352792425733289911798657725280136707459474173569584830453892175109324494668126899256372935774817618847467886481553767040773128712684577330545510352695281480553268592933951985746990051185549590710673971468348834548275338897600214594788349938098089995669377750710364864749839510173586662981614577748640145471917460536815391962522283457257661724721246994969447923528193405969222854644251992567722132923905171178780954997605951104746044786144505249413494627564541997793148487699428216517065501885455842750555949927294323093554812017843018243544801095835126772080538077003762580497146872768616711457305627146165422513120106375130086095933080591775324791210879482902437514320365237876420205784658097060636353512629269478412086257439358205278202739573479704181688970447608626250726136314332283055706787748060072088658165755151316918768434667075843241445657427827284224711327028117676621930001014347157333164186450175658860005710867419413496237093640009147621142942408491293592666394044805874826308762821344785706681029432426042095066192512720646633872330034067997328814575059377538251959329417528210736441447749192653028139196632849217692884852623671203018129944788183611157122667266057408957826622804628848012677533057720308463713015447601656496553539623082648982718736809679778818687663734841059022503612590195983744028980631210823897969804552689697245639881441731271722270190569897583593740802419188603719418634249581155093606771574663808573604439120444362106800458639260592928408096048670211959517118318699381297209175499724417545267009844905030564407993087249143999973057670401920787382955846568798938847840752737008451833369921117156110357233003790774390029122789388949474295966252050790385604166793193944287971777676408828157345161508946081654448347579598086897845302018658542277084325671783812125558243180145497329683286815127706301371819875579458969317400322116927176444738167883484251154026029152764934871184763664153655144822558852510924786125167672623684884590390613392436129478691878056071605783904039471381130765987244410128048300020557187333588735287084119383515197650740095005400658056025016889027463341825421123531853821296799000459294762595019864375325699795778464840464949369620829990373524024417650301883201660762756273205631280509756868948688980350778164258478617010223893546003198015338875340685145313937918200522978649511135466565520983623351408803140690348066558895561150739506468047203395468300950717457562260707490521566634987525113055687238000132788611472989742703727354788833949841624421291582285110341899535682986801478505185488237799085799719420248607516516033757147554530025672043828148526830142168287443281128050342505007610586636252339753969344605194186401859506307555243341350381508225766516733630302578928133576592834820320475445690857967357516383861051297602267816240796288827586306610263920746751044320155178840277662462054894278982694116538164863087360208669316517504494030846802648058262284727007396477471547134492291051652310398174900426159852681540506853285554688598464555621219913277199744705055737397308001141529068279833577880431916412384333571908166306107035180520406211707654 = true := by decide +kernel
-
-lemma hit16384 (i : ℕ) (lo : 16384 ≤ i) (hi : i < 18432) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check16384 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check18432 : verify ds5982 18305 128 2048 1440345364794646725329081617164401678264259728874737500183412568931236709564110759414564221018818195244201695574858062745245222174382107710838850021734758101014859825882934645167879129283018238941503482542438504041761065145096186849634616496174161158165610095478624388779392603811290431852455580535583293396242969717759479878770263909553845100990724969915333447319091721259437630978382684287977713072825002300199847437043376488005299343357225073039696678750423712043631612967132270345191695983258757172767569742100314084269457111260106521651718255670080694658367748735047433898767613311796962575504755203332023975160112846491413047128145615676430095911480320715681330199341991085430140041438497106589244752355793734335956807920534447307740215598957891821113706536546400753931330725150529337115596128557345643141864948761614945611927206499795526383965064687615952950374841069292921591389219135348725663330830441396119024493979691603069185757824184834345330248450814223486891833487652437504233019605286209276903153851288892838754735134939612727948991001057996570701871041987987206671996250838241801476813179626624272187096495144788105729416209044239078839637055164318982112055493188700058779119534750080064539754799332732028824716141011003957049794590278439621702747785335674891745242823952401169846005228343840109971431543112325219416556622835994149775024544439830140367465274800075556872998741813535023349022297090818141716190609600631297238690518391753900004694725904361855272403020834679121916712620673776442525571216387629562059795027554181393840312094379084838080123270179993410849846288100822373012811323254749563688709947071910029862851848906280128181371071538388879924080794126984889567878053885217566869968397168487385232130391547777895607817823918592697088267404769663218371981519432410727879626849026276161995582899216275961050057734854341807689945232582410244527515205831591880155594714860035332839455647948694248962642503632604563297703033451171033300109314594163406455367010830651558328526418462074267802547796412094523659225278606151980041883399499066709381216506959578796077210473030621407851524176785806472808387212689458021613380645120698863702941623737259733430860099662716757008297862288223085934068465161119132375499708061248127073678596589240266815220537323272403953699462006593996858325523572474420832439621400822304984350710204755541646784263203789581573518904181087811853352343086396528142539049994361982654882200437252914940750788676188721720239165881428776053843269744990968952653424862431625952610896263669630889841382576986945105701516041586855771091967334570180119238178734699379399305964259167079700278382834227833373372612371858686884685004017126177372870374811457676478876999441482941993890007840157620127651863397852439360182484325086539217816238386373319865996573446552564711070604899429262219645443332022312734876505213446590026467100325587883355400867425080657703839201472892784831677386069277336929135830268474858771507041378597999529828069233864595012881621646347347807012277750505373379203597233305747285779431046940610550048543003867665779709274742653941245635471179995960141726435652954596792577786936608961926946883924097583032080249493277444951902756818143588331958112148897211891520431042556613140044359589149164632800943479506731417507244950280991661314223087599351873794742014607701747890205114430959374246676930989334716572131708929502288219554169540550124503327917143812525451744917902661824026074748608757371398269767356321122426047536958842536640693964863384110801721879293161165984402945173614399803629989151347873491561145507559212231686963065076630031810475814471980168997780195871847148645303557227935566224063310412998102318506247727187699095404122021583437131623460662203816140866142425350816609650902380387628402573468118664372685936927260524093863065763488266848794248183408738549285469175040035113019951102851444538175961302243745412785097112265948953383428309214749788185740673443211691388924598661830126506879444848231370687011897468289307779329665920624176999808513249326899020831134422390594092406578182781821149520492850605334194185615473793696883992086698686789640086491824863629342355111635229118347974076499743384185669608011092024535286186798369253812490189679190481323720120660150342341011293282120979075824170197942588263159012278486986406248711 = true := by decide +kernel
-
-lemma hit18432 (i : ℕ) (lo : 18432 ≤ i) (hi : i < 20480) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check18432 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check20480 : verify ds5982 20353 128 2048 582036842220645941278018003219711118293789384677511916995186565918512180575588796177009594005377652120431035967270523723967358177344318472000174658058951522854382913086016935908233385172135405300932963635923965852065392372110999719975988531934807801158796722886839859630679224127302981061741352339822179571752546028303803987864832079158660089942191075975396036074904970597889413790737752131582929195313720265727144500056339059765297490960485239655641012973109989916431540676942363872868683392016563799934776682095499592549250339183458106999536946359460334793822669236973552090829193199894090981106109726224257391015173836011499610153918185522699505490911020559360536799566538856827187520859957441168323065314274583863709098071653749697012871901175499502138975575722959131741600550174586930242149856656032833629424527256807060545054877811679873218525594801057755666011224887878747674913235783644813905030000538128585000944507432913389577713026601344547269687370650645042350589638699881342698272725296719013966708273047880915059058896583849869469079564947905932153099730041661740570117265149014456894767148433400577136688773363742844043062334204780883642226684395403800236915911217127507875072190027474609659514888267681105121146827942039813044117722352931699542859242393629785293512923995294988308653468468162734539107402028323561203427802481015143398804910775021956414320897401217942043868462914833847943683459648630305735357127381262351899915420359767558909687518747380935438872612542431000612587791048875347921508045642797596232110164074062958949946779552326417805341264781585238247719107790758397606853126637318773984455887932676023249688125861659848037080299485581308074288000509435577834470383356945100187650910283107802042125881678972070618024195804317167290321340002111871670766746318256210394387733426251218767420460341190204040973647069093237413696431194269569003144760812852672758251999940278475932801813082700501759179731319441967979603945701917480075447221828444459112724402316125378761477930339280494401375521318483683694040201175602708590258613308243643932801605665416703067385598882496875616136971110645807519212766536939577337659210253573233677134188017170433345970289647033910441824843637446957585526258558563363646815295827539989994322556265725554121304673165147340566268163606378945262607278872492884703994951337746049335304070593919246294974011535030873755061348653884616654389114100992034304735155635706971880163282115751597788200107901540186220854979965719465317778048342204937974312913643426759561400326345569150969492579114767842735321082227975947507271541873709589306835840418958223224382690746990460258410311206931060636034225571165513267204120588214350875398236337163357842763213304216551608995168828117534116626178113068357343539917833344956949708399083202027228967704710300705108355860120729054964491065019660702396003532453467352731645844503214407046570518922011104347921413631804164386205980849315088502998154849701361342422833592700999724990689148328010289611938544434570661248640941843232935926254773082974933873181719171515187069591513616445978458149266868773851920870846427444955109615696102593314083109074161526092303611236147019968791522685604957116507685003337366251432821094295530018826128298740266683184923824827428395534743665555149069412201050141659301529502180344395112361988518900292702294897281507150193837554274093691921412365521440175264954229663677281889567896889283443385875900782925929064467222893912884787039312252904662441888506517457570157420986048505025083678706708801414279129530311705784332735259882830908632191940075221518367686483400311454075647730189360064340953263849788798722289179724717349257303007074374539227092279753018590610731443912989509041091510315868143065116322771660917771182680355189872534004684201090477053208425955286559294822223586542684732689204543201120481433924371865483180484837358011156261159739461258687279626167026434548968738823954627024251157418948830987466714625823150897928771539509326294733970236672411914781837037320610653715999488364735475134275003994720475798171815621611467412441271153848860745335929645241252363354312054254115457728193367499410492107941634273434573419443706391647389808490606285094003176336670552841786089162528883685535687543629370470727688316492264962231206513212304755879392288674570891213486908522626 = true := by decide +kernel
-
-lemma hit20480 (i : ℕ) (lo : 20480 ≤ i) (hi : i < 22528) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check20480 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check22528 : verify ds5982 22401 128 2048 303341937608905518719310423372634387941186180375291849326535727017133873130886905063209581797660015513029365069840885993252329957949653875510234212109319432964109092829716082494209416064622661257918085690085513939668293134198721713321098231570590705466551170347904129460265087381959504038092776994761736769532928721414981274148257460147717668435272487506891533757163174635253682433522057421169741780866125130424725122921017250004810561120625960411654970532272334256105546350401521083869220904106152421851422615902429147345673029521219908160142749984961332907113944038832231326955532069401777845187485743664251656916292185928999014050574166579741800890969093454331902808435139703509359542741333760880636678268332761170560005623217368367998504347155890832798190947102892667925936800560592308512817960076367147305915579076236788459689205931479987925438591565280670614699711284253727785565000297533938313252462063895461742697793567873663451308637621557729904443319530647174624314330859678169817353902540021712567845335525804676133358325874491655277716947396097894829995016740147449217597761748603565892276092640196441168454379566111370630270994228034543714991234623212958442609701114536038886755777512366821912555137532335221863062241902687657370568034102907822353966077458896601811280784615240063418001840819496074614371131789555868205264455490974970766278844652720382008327473120607127641170197947337276213505811598033610126512251488913314704685465289546553180009850321834272389460824593535115839085735696042231455179524638843890041327900374898537711612245641208975752561663117512414626844741733406203183025578267595095100520956341753774744177156773468139163102691238097751343966705173577340353693852156719090480539102712260162734414179027273933316900557132095726024635416105945985855187847318949731178774926494876748581864886331051745747081252855848319486946740583243727155829824435537189723206958591982174171463681731683873247938393311924245033792359671486930749380454757508820375099118766357066157569423971508090287418409884709035990153920091391286076168410135266442885687832489821517275085014363427902478127876851944288611989597320676972465369222474640520452284416775042347081934927590960181152360145044925113212849324855806193373942928036570188364114699818533671696806038424853158665127865387440296394259602372000533641351200643499081182606193404894831622940522656024092951436721399225453899951601661572617956647793771207217199288256451120552710598265500380375302826965799953693667143741180651539085040685905662712159953482127490349627015848845987942344246671455320908158122137654845174750174923669588071692879504777023541313286769014148909468809677968938090870260544558252191137027214158464915565428108705230263745693188816508822827142012738541782636284093162958396086397047431816470002317001821680133564532097796042734563858370702327304705643074186595371729319093997996021788383579759052497730810043717230943441767474822400643980900548082043019627783024364367833104731147756394762627225423466069128901433599918537953282405486102576842159959874242259321013019106430076913208969316887340192277573392208054053911379582999091501314062571246263712920671956193695205331917085183024598074610778499485529806101976814161361142967800034436378702517008603810794839464084281913932716955434019792367481884963075811749822681342084876411069523304581336974198095916763507602925978312969782774099025645726274497242148856680437378097381862705355460909135021777141125945109505509364625908177779722838723778775131675390051902393836839916200886824294291290651883920008742639626443692886301119517264398381715651517692403738302593998958161200052985978563445706720046167986329165771269321030627036420518415601020593847238265990384341634048168752581938096040457476681646432772874033670242793838806142870625047832376238100648288778188444120244358797878309257234244191592342746206282290457652620666339561655776924688174269541617716071582204392567459460840707727140615331264355748874412308582388999471675740986918831000457151395831519199322087400882247279468019568247953766316621433416322755157111909519199536437070484968880704516515869571493476944204757567588472957949005506320457560879883289767519246769233681259601192233825387086055022898050225608909039300092142982426011950055969300293092956793881988611856052449818359598423805558786 = true := by decide +kernel
-
-lemma hit22528 (i : ℕ) (lo : 22528 ≤ i) (hi : i < 24576) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check22528 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check24576 : verify ds5982 24449 128 2048 3165985426961281609169855438437626031951410990243894392837548987795406566182760791082977701950371274804023475292289069790430995300913493853071219389057302171935066378534246900580619543495326234426603769618033797069483624340903513223888963274401544685396764675467226421540577755817011952970900731324833613435445946386649599122962942096586109678241571757905382932017306925375882898793489527369881966974533920340189640358973517304297110745199159793860738194529129481487935006987339492840419221005925425134753800459237471210883256953616422997753687783571270992275280394266724904385807526612988693244600970639903374973251242080350640761264262003476166353754286250040648387336318990922229857867341308039829627244552196432488885833704798832136904137909573647479739016786650697811814149328643854986062263178476207569725538847890495937646847030984102625305450513564870796337049546370537404628044090558153217844276757928401455710457220741256736680025394256304637397703908363877949455907676362691227413664738049391373482777184048112375159003843850697176522871956422206148669302562854828710879141089972422186507320844184779233641075940967800186175229349113316131432113210213656642776896315919874513956982159217707037486380839140724940470567918436641928679306729751261962183133892811228481692350939858860567125614333243649937014016510696279802470119300413981573399316937082952573218129359400980658411619284291965224453668589354984779918356197778059997608826800125452180508756976989512907592075106809073335286966628869501556759433089996397056201458447695527664672802280686010100859422755345478313871329039928471727522204371939107185990744865612305209695824967637979572737395356278945934569885382835245047253125933834725679492617771780910854087226237265571778959050908491489623807596161519567552656292220073662061659178719392981840676830394644065639351081030359316715821477184955173559203890721371776170618487424535362362774871824115153704868112146342147138802869100122104662756060510434965675536566676727474685260636004368798056707762346085055466850974550289498894480516976437927809397831648150673595518144953059294477641843426954698677195500524359881615649329072231652787946927766515093667833840668931076977325513883986764701492779511895805648980117281023343911948259879302787138041896925564759857455288082493900007782587229319570298911335179317198007611711211797817645410250872279525757113546094173591170143551487603534751934263146155555460673169960186119682451791490047147919784063262210127599396280357718580304220181995224195347787737531392211454968742610784294499506241895107073973983962484397670273771286442156513622585626984018840314004657267345067585282830414115853033083582958513207613157284385198518572509238753940222608606006414878831162036044216181276944929060737875396709447470031776688285088865869014789689130451372666833401748809963945699431106047312823414810115076229911917900979609807968984672231020313310404246323643269155110349000987740364488507544605635660631829069655854474454123121772313812143400109057242097033639402652626886676557326904910192703994009024776425183400316542532498382543217461128244527944786841774558390040547393710095787475514209615942283472859889453788519725957893415741809906630411599763303503552872907854556798970231727251583685367779733289825954666893757526474956662692464666109589333995616350462640770120873539170797384984717355953983973847179847852507408579844677029823087847314355887618634111217103626391034363739933005451356885185079907877743414609526747452955820967530836386897521091924187766724754051932579650167658444199232831942373468205069596405869300186010360469022438226324382823058365808942142285334480668458784903986081028014798286617174162325882203458437850198769456766621776658784656758804621391502648006795518472055297965397885150081839741882800402787505253459355357108962184017126986287867628614993187484607571372927004628546925910068207286158537745760571640220464135112903528088532347274531131901705860114908288973698599965470652468673877486696455563596816927343885570132360191642346296787245690022406995920477198615482099154166820108414562232499403232697670409842238104863736608100955534704174853009906746279035590457146876654992960703682934972756589678199870989159249944682881620554768179811711748687341095571000470307247255193400991799448168248009708235417450463622 = true := by decide +kernel
-
-lemma hit24576 (i : ℕ) (lo : 24576 ≤ i) (hi : i < 26624) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check24576 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check26624 : verify ds5982 26497 128 2048 1159439162837483497511211688721865398418200855439267417355977225451414530254031580080758844673193206833997216853200007014375173558618423033493617198662570011091220540941243923780144081305937809699923618936695325544303430555670686993550774994827540059667911388660582645633134142211566459331634285239256188944481676468761696338256501802398428905087162246546469334857063727316546174075211135592238460933738173082989746019751954761212282118770129598448357729941294955145415102978872816007727215663107140174835795693488577462027972774629554332498913615514890051872610618467235762706510376404574551000408191238371043199857303153587839677464085348129017134486431948497468353767170310748329443668945202164387589847539567050817666534043844821160848105248237724091041519104562536327671861339820878261273286384087613464280337792235131964655244993874388273699489201648393241549452673119652297150537001174768179461532269935052711483262305230428249211033817367896491693225100084476563414257937996462792711634975454029231317421864212987937716771837327938469334439130161437747872046039155725200801893386844778826703900383161079957337103725251795472990813050067166308932375400317327972357620751932640468828839303535124235522906072746720533254694834544678670086709614886189991330026543509663123029867103604686198721933795622284669584146074358780526967293394717832754393122625509955944796971610806970076645431540703764922016964521645135640342332831350431065507270869564821819646545865973817265663175693922778422196962971046206505243852918459800217369140617581339093195199976995050229551424159852627915023258970666725193775972356189305319131764356106129192236381529995584294711086049216245339302791045640604478865746787621556263727210068686768067237718860351342688621754401331754703407129159442656245607252429513791021596201289323996067517432432022455566937750884026963183101136727387793156755401519937739189307742435531218999807337526964315798108604005709535389778787637046702972542721220098615132724934904371672824695250266127770273230013854529183398242236967215003640626731238999828329638635929570462943687966911730651660869303905767460898171865748453973080998094122557303878302119941358399414352128870266425248998764478297173762560810967863966752772902703581435165209285479532154661721402850439593702052346248815133972806724702282827434683562728994796893821411273977566011902751381238396488789700524822730633809680680385730908548386120332260317279129452936674200076877635758379395341663734093317085139561192005771990962798313267033206476542565012172529961815820981247511274358643735919965429435251655382320222190770302883526746436113367275262052647743863198483839204237498379198281625956493632923964613908430130567878457715978956134148893247164472677459905175291490085277691844030018334936252083166234884844825519332908645193005437803967004099851896954656401451593071577365418597125425824191045205608630048997727145824855358365201621395394941006874673803550915423908594553282127889590648420952624133406305907903902626158212456264214753791757596780180107335818331432273789251483261380610740744287239369710712290233142694360616184565120635000703059580079638463548128660664244391593876320648129067878944313966043403076842949041572239897341003242981411758913055200687545080486727764569168881312239362269871655013872846071735383051162208430500132238910741330828232857138054680776382449543726185189693850592088057682872884734158929968270196401128609070172340267522990737406110397670225917754221282938327636392358740123557842343889733849029570416579105883002783986872509201102532413806785589738539086102613006648370446654571031613026481677274374645189170887542781959408460383194264092474775683379879164993690062501982228272915504308474768817927306535297725706330804171471022186419783776927544705019614110324452308411303362169988416550859863022015899297230778352339118061288421495533998216995297219110924917077094843882681221796452382144376935902962062887317203403290657812653814975635105565436031359516917072802912038899231893530458240608089043523179821212147337065269409154572575105728757639873034914126311313132816024036943926582403632692358416284445488530647959453432299415708394172772218929029391186409140869785807478352640372173004002792231398832695329939871493355359936236395162382853050080464947699534740857483328805830837324104328 = true := by decide +kernel
-
-lemma hit26624 (i : ℕ) (lo : 26624 ≤ i) (hi : i < 28672) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check26624 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check28672 : verify ds5982 28545 128 2048 590971652830729579112170056754547590001163537096973817398670488721969427168720609105483402040096314619549583893107180826226569510271363305914684328201114682174057423322780221408492112020983245140088490332050898069917469629365914855578354690974180957478768740438622988105063462682268089846151248827771078885349299398672043428880601189511702967409687285191946322917876592593905488573192012744976495246940046030011714433954239099201631254932283987264911825351866539246410625045818724457220815354038296635246879232586721486586429288116905303548118127085747459674834309234373897234953250730221974695480803323462504407969259619898443407275108398210092949099728335585635374403201989053219704302856065879409197046016306482080095823622300396250638650132412459773651514990515695774176678879707446556490351096240540575753167407187995408631859383107717439879905122673530252940703596906470297591325238975161583956501562033478448104555119799730651644053380528856143897890959580620427898239659266676122195688920273499714593895107842191131606827509396261170532797911700582113607304110716387483649671815292511704605535875250766307216442737657747853335821448539868253957993168558725310100455995276111561903320917503970659098426814815942750197070619845460753564960383126701116928999500656316290848497992144988889481764391559686826406808031378952226737198505783899306230473012397979297109349409007846095015568713574330495351482954660153526430230850246670449880754063404547270050370506444134929135991700112721880160795791373576622941732258952910012440913751413927627939030267112376578863502698591885946839255157939565017632023850111530409023959346277977720480487204097387439540913971780755624123611892315070321820166443155786032816009953814831107194720390597590506642020093781232526464331164725053631211414551020749869761693041549448335630190641763767277404260280268683318729178624473039766278513846395125495810569910768213928873012340623829474770898843615398202081309412567194012675666034527818765764719462423594373938780368695941304524218768805933839079728257417610270176739898375607819808458559476029721265828743706591054881879316494783255411707849339311983051912374527128587201804899582593906480903139477083317213140139070149383696239736157916432556246824458261820311614010280704060134549540405194669920494304794867631930364015732324494256716148343682250719925067512603355007238577335538427267597755107551334527894355547386450139859922643413112376615461359973783699144371292199409621079830428084763155580832706397279688186290368641826416032933729980035203128240340709637772099219992425483096940118031934212178804854996385668709041253529889360283388193952997355731970159067854747309455870928604809650417578721735864117943027881217154273687680600892462677422280986634036277898818768819178645468369976758775280849816047574693345352814796918127547029485674620316377783030866076817680115198458962629189103938428453538786462037614155356417188064236534315507333727737165151364335926490232970312026450640738991983200853670349707702181874109128735137850368537982362207188204481283602967563833790346790035915783300037373738099538085329256330850584758380846076878602744019921546178551518130738185949492968881167761756796663834432323136081272428608069722245726957245976730568100665379095790593978099573680877704590478380551857976625918235127028378498726041036428383206683582179872264490406047014033869605330993040126708361256146228591281601022147144735423189148266087760609858710744760945349474313416242229710614349143781538255067637209179027679139530490189668268954151947841806358753488147353770656951810011365650859428838576656659052397220181018508125339711214489062369263225172635168080690505735524312226650407421045782759715968127079516747256432491169410021408804282079098784599497763426620673384033431895474246021672106399114170156706324054935972388284886046392963293570528810643690499896756565210075235871853017173169064202933243821044167687153789512517980460988356514972239576977949072367987547257655348530994831923207881689569289618519338627512920771165537315774502202490523718248231161836532027109905539206396431628178736419845468435980573520908784622574846602722026587167934021578309755028766809539438478397590591468333990059722110146925873452933551924683097631901885598989229758434767499487803664348733537095385037641969083741258113 = true := by decide +kernel
-
-lemma hit28672 (i : ℕ) (lo : 28672 ≤ i) (hi : i < 30720) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check28672 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check30720 : verify ds5982 30593 128 2048 1159508685277654074668758042798115674017927154974611424770231677413771681915547530346404661261874571854519782784675855354472142446028589656334368956075861635683901450028701408867131310542767580901870017547308819298241635568020244602346181090255953774117521877095200084905572236277048635927213840028308032270737291981063918419728113101730916947987406679222004303935894248771479347187265927357373647947443184576391232649991652562367537927675356320934659552187477982444011362031231519914268139178289399327044119719761967005371353828653920973607381874184953877683127973970307801217052675248488159752498464842364121209361278649103023699064447391239735289177580752451409418946351470409709692698398729018370848562454308504635690560420272924199308890929972768954830369131327209994551665023311416523956382601774858560766875245718926723072827098784000313815157276550859640463364469696750488281964802530371297726418510257417936303787124069030926067298796361206099506067070198542013839185100797406888585547196402792119336181980285391808244337160187807769031385337239331768334240115590463646205339911877610726333750775726757588744911042436594810183615414674680382479977105806518439898317986348342419287236757980853924897235501229109266406317400885558664349661542909652572295723338706911117296552879292076496756155288278275159593260476452448079555502217017304133393483970293462828053441100661981326354465087874093573478265392372951260934798033515441025056319280379011086249452237758043677859586894451884435290127533971236438886753279234213923088509420558613418788766080168695154220124896505808565490828792299563480234212357580415346917261094123727900440677358783121600489096858904588436770323797958744126335646634031028952325710924253932597445804580410274172435404705220435702843913396199343918217598524545417903028779954701590148826880053858046145568727815290945588039162938932495535259352539525227494187861146736986427867872362416482383763185093382280510447996276829743978406397654161706702394597190377985499959350696629216230541552557201226768156414817464378468068481407717898841467656696650521871023857462290605117091023039114878183426272204471586662106848693517157056265458400045790918481303185682256837941092957654237386528340541544629727683932553995513942311846730704641039910077961222206329651579816485390941571700470477402012633949213139518926907922232220826617238743894128430420386095013958693071585946709963017248570457752333937544366273200724100410704991418498382067051881351115123171907466912744496328761106786879835673020911220371973048047281462372553279739743749416817722018371749337956322332152029486020414304772151659393304151921017942426952686503661570390595554896142968702624737167339694671363961337536057045170091399435111449463847285513878315844478827904983937084929531472782909281869174453136868540439888946400611236693036690757395508085412475367467431008431389234279440173960005315922767965454525299420314701216808673843444624641205927364293139566842152818107676943078029670569264390216918300976250347143310231516049651733352950505524509335848540882953791703791741401871773615268887760719719681649576783557450812961274285986493840925372597970811318523448530007671911069053929360319152174336614455708904022126801603775097117196765305148601971097590780328948800188782767409298042956701321385508763345468383809029644083102738938609353589155994762399100404240399621313616273509422722222536523028147721653409336390881202356076517443250195760246404783520814085290830954636815421970520279988560051196835753930086353566865281477498322403330301895925958182986678798542789070452627062548616157394265266954118277003594089776010479739662761935745958518322267893380704353598246473196668580769586053514176018541224823188671273374128333493756567441708741074075178217731601190561807287608438333891995503406412937173333228076269686919799600097688704670493987578443110428912087347434721516371981654372565216664849766539662998414317617966092333258259826152107054549706328366683662455711809370771996477833946589411213905374935153907068794262755158173905160164708117076749674539187532226440914542594071656112258362991953680267020226582658981659456812785393812409408514224325832875043929852339661201000667666460006502419027316171344150738262264641303748954702764160206451860888415092672046678797989605792382280506795599601877895 = true := by decide +kernel
-
-lemma hit30720 (i : ℕ) (lo : 30720 ≤ i) (hi : i < 32768) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check30720 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check32768 : verify ds5982 32641 128 2048 296671236952303294684569768119360300445812876118538715857445306791674267484064036647028816751844330900556066545672533495897354611005189821920949455105772853083134504294212576498930099102230230123615193867874669843124586196567608868814034227729803199753609450275471222351741140429955189674464522999125230764853718660205160362228441776348666767167717340453390543806830639271341971456140703532308348266953685778300264876773858703573966114353067362307858160924741894465803049621753975654520490830557975933125025785947770712581636921073216064373762885874094753689811980529120889603516969199132622342165097663740581257575175083024493963920425525677438003544181078893370827118156747136966496208736902244728037330246338537912459914106433021578989991143589212867062005614917743085343562787396628708452903867035971596261663615898683487319036460371739377865178551877259697969573698708427842867568585092331949041607427773720648034478185037328347876693260417344517557520295536872115480244013409725957600832712413134218389208075713996616016592612701317859628858157622255173756497133607626716679197804256813022362120975864815479086638307409869805729693596352337632318790005157268340982266582580251267716501031997395791920654745400411605372837917410793673471507552865836097689611730445864872950509386263747510739620105184179461590485804367018196209380050292296669940549244065152042586172711721959965275056509861603489695764367901943247878535352458086278461825861176540779687291242747784758168281184760410370554508431710798589143822616701737669305408645548631705202799588447340351256626918718426999216649264968783656037219233982338053148679520025953037169815030146688572228862684442400811868432228657050144932894071038835193022574399545473945372187276556379518327144782471167539206717873200222235564663517216038992124891968632407493166660731798415016693497183788736263181120066053217993015252778510714492953592797022022884241683446401096529005198042522578162390840278305770781871320371528075452390588334120211943772112012568734195647286227423249349827200323475423829139454869132900235443437810749778490776712685609723357281593797323957985375112949228529433741472258501397431839913040779772345251062585954442054931014357324446500682179597587332871119086357292653440611344863803876766856212691111775441120649439695182995621006839440511444138564703448362708782398346298058562125927224403969733826696576287342325685699762631142762578121394939589455237505466469206392881049911504021697632982085391738512282040797169300963508941839400447126525845195447951645481093451422750164999405871925393384935937336674131049792613613734906769532100334522637328714215410197732034201473267894799171677935568699606492563576443590254463678941652859273893009193967213434104177260367088780374707064188734587327462365818255888734137237140068420170345313335336708649029242466713215824198185084066175727141425030801288554869592490320866363730061226049608295538023300572238873019640085193323787774824610079954294725809699048787673218105270307145474543138431803814072510934523512890217027800421161802083313457254929562163049903900355814200202418649005442090962592828600169234379399079504365768649048806751906921890209231362948687010063977480555711214231798881880326267093866597000824651243144652791501468294715536279074010862528977607920925388705954405731241163291954257890580354766554790974629990193847534715634915779012726768682236257458108361412856257743230749667712801763809119829251506555649272716983271615947562346954046851894275196115068282457837039185593912230579174215669801813740092846228884704777657980804459366198618342555400777311924205053351020873482308415802195264418159056976025191899026908250366785738634277456760952841054547599096210621336469905763497319080621909522794792326633218812172228569687285993013921703148975028967371955936590809514038706042034131752152542472058514709697976275575532709827916390718239902042801240315579578832983460183185671572346540156768767183291247043574991616099752931871479394432287206951782332974757550802941781941109535072018089341615524405901033527381198759760464794419797612763579705119003134297113784041989376486003717358688938726239925209697316480908621171286654663146326315346958612921534085804645510743175727469688494371993461469146542575512575714491816854616933173772318951098718728837240847760629989509 = true := by decide +kernel
-
-lemma hit32768 (i : ℕ) (lo : 32768 ≤ i) (hi : i < 34816) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check32768 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check34816 : verify ds5982 34689 128 2048 865226916805830053072561255665800614003253416700063100409617033962048784974229276494350547091517143944377230823536966947238429037404592079985639084557613544832562148409346741518839751609746927115826091169089648100620731751183815565140886675320550819508056496631235173916273313315441059529257807399355865636336343577107707355029707651069142417918660864820418093638417392848249146774695654801332636398371696514956649117596366531228925360286560198958063195791050353349390515359984858026048469259912425748700437875557958904042525213217007131986038700540654603442488556894126594807901727144898368444895554539509631168960512834010012857620984044221161424934251268371363427737672174862048719142380965129574384884640303604624500122433851809059580867838086386912585164418422355945869719176217769879000004754598026736551809347849182942219299927035381680593523076793305636098209239925659310008168945105900696283746030277246760230422426454796955224472675573880862959841041269692625562913860568792125704141255425795771546790672293206024674985677874469576293108632354323359627279977096406311906203476766424302208261306452056407830449380594266441190973889989288458539455241985414831345373536961143968151523743919013252452375084903484184770823672138690410610811582125835117422307837033382935897242405867771614082292033040766445254279199258439963066733518698367055454276154117868713405511370464168742707233593037652873469536955051340751104617191290443088594951897087183307201299385588405450289483441295079486365744929559552032880805657834657562792961315654029292600430211112297797298281595253059585195131667790398786464425966098093135328627322054470942755676449469341975371092199936808853760158540131492553574771158738901605800023825115466641889503075026632786359583714174135011371257671977430711029382671789763461511983005150598138188397783696204065387082518870935203482526400898054197272626884100334688430242694473568242054759014067098699843575871454023133282556980363508247583408347561015217897138813241194942892137715468408459520081284802601575367723243104606904645482382716878247782061035300490087434293371221056073511921320702832573005438364342192901929731515665404631262866163684142918724923303456691903971631070844924379210323524564260029262080324401162587273322690152198014762876721355536480116175345005599298956048064996370947211377225646865485651488328791616232300180717256086123441140108925180782679624402815366802338219138400710936451466818789816168389076093740428115044696721064661469450693841856913621671987004502876365850572617203469790999274513444639744490355993809507217192631281868617247678764819478650096382657569069835055009330466399259426894692313199234109206663715151521486072715052459216745265841080608455515678528563571576909863125149253923916391726533202789572962540653627858034712442932798690794592344119869947079504822630863346008589483870591271536316532439268207685299670080758682622533888026537960304253254454733916509273579340909847188241025734935004980603147177481479184025549783528282250969472909879108273544953537148026059408235235762262176901396743633518652154230165896391423321270174307280597563357944753088422796753432515105939743323271290043174630885373730667325699632407525550092393296033198194719009183770625966141996142287345571048651515739181747650925278237164248570152831331524042453622791461359107093307738807233451647475412709291240181575178365194504177992769401324074399333739035058578919491196823760942406373396616559190828786387733029256824812392649912893182652138270933810383627921654849817624307617759363754711627776677594039107494930033903273415923656348430513165471638102483730141831457196275197100130028662964942619207904567271948383064643177710427942077792168335852723920358757596503856783611959883029732642787639266659179043772305281136668854201977834566996955201020900613613422235095387030114072681491425695642855885809751752771835416099540889650033818154533609980166427514152815607198688730174332269549587037090694760877183956662441599621166439776095798576954378772744119985770531400844416957537297447329452762148862193423920168968483011761279152305426421695553835284289731280676191300652033368534541821529411295524686403013218700440244003203257926828329189585005658715205981794538060277898206655285972697918845869662303882123545908507067052651181664824801578728335268185216 = true := by decide +kernel
-
-lemma hit34816 (i : ℕ) (lo : 34816 ≤ i) (hi : i < 36864) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check34816 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check36864 : verify ds5982 36737 128 2048 2020117954585169377818809738652212985495645971959339140407629826897785191292605698585356379017606641206401612696551753877761165754625068804475632407103031212478880358118482806425026920029870595964737389057280620808862412240199290750148538331359526507969987666456995522144446617660478158670026469908832615336413644556626452423013823481856346399891729216570756965944557275176477039615735257801620230935701218102149935414154634907005535837714568672302615497347180492619752365458686847043701389365768095882719848218132952882659191076360923529530689532423597441012937375662781545313233157725317626818917304917625700684375803853392611411148937697601196910652489913350952800444181198753074806696017610684185741026092152433359004106731645550731575651457646171857913728506575615184648688321864987670953404685329625045311985918631093288271422106061619058026717919484443484648911182721070229957726573520820454589607139885698103585477127334392621703371829186484165181662633504895232948540169909356587882816696117030730468333420753896774221540550816500465008261123666467022059092960115271386215246203365661714032255380723008481587293934623591189834002393108954402862650323021127855094292016721455296991930612702637737508186743509651148604301512804874875206298482259472092000038069437120595287049374449872802353587229973759945543049642287936101740223019991932028064421607243900340428478452932724827127642702440726533388943411846745317652421277838310737255751176645413131500033835417818449029045585502069767112134129507575510290954863847414241262141482415521857326286490143368038686235642781464564356690184335180935257932421265106217094330895917142887377592890370974681690168974336611133232614344348045090344164393447755647760019228143915382444273280069976921136606814887251498591923519020702870384257203670868029540821059594727949066031887527385887072710949062819704804482260808177901397286105211810223983174447384621807049450361845038796772639250981646520844629670416262992579876770307857223711677334426607630214163943390768183831107915968255979477094495544546612051453785936428650831216016205508937127025287843313322948150959777602774099122542522166728425154738787395494832029710177582577198139664848214514364965143801609353611043595033153207462716628313195510424857375939581919648876458705107047034362537500256628191712082416255089652659679038534103411320493934802979963415844973501874362293084238945696279565267324616130852938850670162011006518190882607170866725530637170896532515653656667610421136226665249327596205029971911269572597962428868110706596038898502872747468601912159511474662177645334075736287723000606296664610816936624892481006341693755371520305334775493783065024389518915807137581954534862865504634712514634340384714603002548583681664995475109168241224581536372451757502053128948208002428863596105671257113808596781292330381360030601730823341792985889704666512608690883040983207228273799438546208043118396208444189523522849054906650599607580619167458875546161419878955112030180147836835987687083868858197398950847462775736838461254594359414214373580974960053583572760007198965655930861246877092036204081058052827715388460346298452134885810364499981523857339406952498864252966925672326479462547170930005824384801617763137228589542438527523766408955143149326177751972412431169039920168978571878485931740273220502710047491026745660563076402407843576437006079396917324937258790869936277430588908668676575560587103229056850254800407722782134504471295639055604083014771740495818733790399694664828157521456274906151152474768503311577017078735827875553304546775105995873013850909805587167978578118521849944328801424552345759178188547659442174486937517751259978881100256437060969009091877173727643592295288397802395208267640665882740189086550483769941863535795174400736243838963154023007804377437605988145390802871378904191968707120774382378607611343827325636003660654109528224446382043948333518196309986397699297215776431042749896663245552084334578399890137467442015777854961442848141911987798016535305915836029895171001447233296781321147769886680914211455045335065272596641450066010844702793246671525511989653156932369147342058479233281151097045422907526951413713398466507330883707946082294562771223016119800621048046454536727039564993521333076167908494730705283649668537498575162080275512725317656598327267241788290 = true := by decide +kernel
-
-lemma hit36864 (i : ℕ) (lo : 36864 ≤ i) (hi : i < 38912) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check36864 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check38912 : verify ds5982 38785 128 2048 2325617582282075086933183500114399965891766086482060500429781726415948464131079331471986272941204578929201907565519549183422804664288104445335442103875955509309588823864566503252055133529999182170930374645860694665176855228959013709663297249965995518040041150686309072640672419193982669003767352485726228829386214167836272957237486481321390349998988628842073798879720455765537115001642807675442540975181577050467303464525335337666107510297283062450967645196983474501037362446121331088205617971827695738434737226147627794935621202583639979461469248585964000609540594210365293528419689428827750716668173878145997311734626905343151422015173788183666233003365256002639213808189764950847047523271699813454364043696643738374601990092486315476641232540501961080586748565403511044908442581027470975863372553282060148165387073044920627759060659682862268320630423713201843830976807010543795765881083899751586067194522982681901248525516671549764580144506658405717977507965331570650934302847815508004774954050170993171181435110449797488458633507896140224966561661236290736584987777125480020414223797203080993395016235903083852101725634177821496547001107322385171354147432079888981723731545564587604700775442446545780091293667490355080800753202770896505745805295848563885841888503907795765231584275729141586779327001041008351386148957302051670912408191052456543115635762758753042545162899288244962432973504608760212345263854938090238500242512873168810404332853666539689844620660177653465072769406560994964110435032484588932759838621754697345406885595652442852536811678385941641257945191365889489502060720785005561681416414425531960921607004751284811894956119944767255665016220529128536571284111440589657103357446328395625374183017183218873715892202028783947958271692693068510509111476433266936650090445608131675062918140764197969012220784728694749094196673716860387118067567912005275283777392549504695674089076311861270273371316014420014804505742807387144099843948002331909149255528642877292272009492507422623343030614396132994299573251019888896502721445110378796477221447108895938374623995503538461605328407807638323535985553307097955321938648905026242761817827125966332050484441985156296539164271461218757405769429847954787826625211507804625282156554508147834569249985994366418473989540606154096987907823645101451402806472651880984852050640844769001825683211589228663359035227157057979665155198530469238712135656564791509667469320141036589696174163350225316054992405474813254994018678801818580072364974513261084991365188591681219409820856885476132264744053637589937971517326912339952489131812512117834887978347560987246400785651572092186820111978127533539065417018948716772774622027141661936684318715035274663850591276972851899710548045364706049051981665372444153757721865364743888991964591764354576099448051991947552296788186884785567691162685848025842675720039576237947911163594292853290033694519709417465643321153047409163501391958158204172265688984602347455176410370054704640493292970260950364967031331553317531586896945937342340272824942901714158203621615753800679427119283490291056378129031326225421656997159559096588246296208958925165722107094256217046491452314314185261564241662766348677870406655520414353616531857869274885235794198835181366163434420534168210552074360605094391173771272259583249468401893405030863067968264776489052265431764886200384129318901904668923168390425282785838903540413772760855783095361911018268877337229049071040199556078164448724357769392939985544928461419977324129930115497099960635801248485685422158827955160205970650434820661076731576739833137462055497764826604836567296888471494956822164269083763555206568060568352312562313691830699431732901834956638848256441316294719053796818031054924713798153255705344947190522841055403939012818391633712560830818053530108311122496026573114501006433911618686142321326146031216925844028250789522853103580942993824087857160100961659796216781363808958861189860771298533569585021165077643668530623648389951558789855716562612707532757076900879307019190767023611103644990548792626662848360625238493688047398510996793330326617815880164428497168969767565800918259970057588524287186222369559765283764102048253442122502085665904994935582144867061079693416391595212078166723660471608425834526800016012778310413879201348872986027643200844542223987735942465127428 = true := by decide +kernel
-
-lemma hit38912 (i : ℕ) (lo : 38912 ≤ i) (hi : i < 40960) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check38912 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check40960 : verify ds5982 40833 128 2048 298900790636383965442011424885929944993307199171937215240677499248006765427468892904278299436452504131958802778033934485331834669971725267149332125274914360551588717332359221364113349324816432404495805034555711958338472784907421625661564231591627629150155918928462933129302937697914017451756800970786147491174134497544710975766242580570761372217823836727651776439477131569434009805651804050218474392676518891210827883167659793177759897023971836725388542140174240800329861586259000407662062575047091933210964369112212558176322971719507565546971383511717116227208975177464829139728362673040256078355736978769836569329020564713412514454447658535777674848175229022826634676211479631343147517068256109906498923558483428644226920838209315132970488873434682662763368865623534015449086211868035480597520921839574985711549372723139623215947742424060580628136340103854976861866257149752254938307163634473568131271284457725505647871706216240601018057585964853616708955732854225322909823291256344333575977706712487303473239046574037673999181920517382046398050413512285942106276286623427123468156758203125381398020376587109828348671907903346900542685345369867396814006632363821354551735157617155688088807706879843658960875064201717735292246932208154665290637250159375639206676176285826815528503741177020087142012726274911600552397841070204794615866428719656323653857120882861497296844440373595051883814861403591566238421394562777858645513549552885143007505064854106898832912175459842657794634888948001821928774885011406314041784603250404819979512251700153827320542649079224614436706347310597381960464481948309820234854850664621082937041616077947381122476071687363159614807251461595366140314047357955438907191721245843795894389278097572175948707401833316762561634217266245909217489534760156546075166884358814484568535172232594913453405034972770621643153572184282173318767724668310954489108786596457535221959853606206635433890716397628980387010017581571219102945924838394845755049435087968636956089882932629027994735676608446906104858061456031043351465705732534061049438231335727193333699171269740243333459131575835690864609352767412267366758361933507824697421880097140521035865267380897724981612402499890236563761966021113642338910208369953910858056915269063822407719585889918812315130772436275181667654455026035357147770911749303376436114736124693484274381525497569040796981273461698901064824466986552339392164055623698881484591962691395462088209286054813685109961664716386486361025653397817111601875357564444135274065713487110297365273028496437117578774851837194708953665529801754715773017850037453247286044194995159515331589848527947599134734104866592717543708790123216627695542792533139761414234653571512614249720776159690671902168335924981801847335254630929959917289077151146476327178431816021353403221464060916418232150443646793089202473990217324475723072582737590529950868861014111647689552469486260265538502296566580225442173635990638516972658117476221026910088239170197485809087296441850766342165182263963010644214309477226811919447782024060706016415874605057984181911751607778388097337767131491243629611259409419145514422701911680256893624268015709204104432420079015164696743744111504688171122751345629729006541209718184997853190837006804070262926504215873281286476711336740369576718210284263131068933410804618432494739102680197770086228938532107817600285683200636866942168315500397437862743476638182342059741264341413589675957790286347717499190628779575692475715670743385541989714202951725474306831739601547811356566292445222015516238052234246507187891279053505345280944074588404553561614577857178785070532695107594522586253287565969856771895272385180906784637302434682408100559939969565225577792850100665912516468749472895287997628350527891470995315590460588205702254004100773566245688745170439838806330064336799177384622035079079576606920298612324468860514018159738201057787223580316501195238482570008021917000791127897501173092103160638088188636125888612608598292387927951895856689779235262217507238024483975948672695440757806710800482750094277178480641139898256581225052823238127142356208336127007626914895383380413524772146459849500810940297238453244400669892554074275042038144274077266435710823706882983824451294990283862429333939964372756346717791229200066524766713175531663830967731124943530250379655077019905 = true := by decide +kernel
-
-lemma hit40960 (i : ℕ) (lo : 40960 ≤ i) (hi : i < 43008) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check40960 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check43008 : verify ds5982 42881 128 2048 577525341228415964577902499368160443923527378206070431438503257344130886527321161027629637486958526189762238809545193719888739909879867624019378464916576389246294714686143071030365112985891949581825651135241723943919348505897657223252859465157410674827056159592993810005664132606025359316032842353901175583358500146629124250991221323737630774859028598409176293226755342433420528580242281170674901587655057936934579409717900667147042493289211708944826287721367181038008572941985708207225039945723154087740491242358298156385267365273902080249412573468589721051192573531661494135364436147373271295626976223601965520095435985067567791851789859302144028387005571969333501771513199070023876734672621864501470886801268653272699954068569312563310582384132878688112440949874754565469063806013443180462986499299841583147750565373102396125942637615847741019253036446903322130235212921033062466034059269748386097126560376149142696621192727972496159150961021215397897872222518217060849090694120340341944147426146833652444345530096713612097143698006428179230308946088171531012116875368728899502296678145126260939286884930395815113844579266077799688750799877119984245739996741391698030772856886736717583120819263647246601903267336634702985101113703690502015397367585317005790240167257860994354080095473686775703615377590113133919252920520938772865314783393173490388422365681755276795875927458938232954472818273110066811731936215037736104299448847901522119522793919213443670016286340777634865560565754511717153268598173243546339427446880142358636037663326814506672324972088412441753781509184059759334908269934736209246367752421103071346787422188648139669509986619261681903486371283708680459461561265755992243822265087576701212350850995792584732015659947515966287175758988836703095120651334023889809917805693570423139282962949127707872146300298307045071012029183534666088368587915971331310569900170140049767361248853924731978181820302700690879894968795901715456134385238647144400898383367302401079359795441215408845293115966801506121090978583815304451418811944656603304827593978473260324805727599474542485584748071651634807024877203494159769307916631775557008838221971759547215464475470440999856182154593893056992751688186993509953227267281161940753032445229547916765542577251718885021176883200128252117069740482494217832927269355086912276525325269550236429733782752248705249154644403466558012348066483168917110929664544480405637438063622839582460648964777134521861738163952494472414026598426421865223168725287438057025396899657310302679073321958864210504975068850232968641841468303309514546098483429952639538413134923992130399600377911011254974412037938024730286276259858154546230272128403920592253114884676545178319629236852586628750260894802486760326348420276146319390902825222700129334412468919513701183979010813662804362869443220510854217044254752434313219170468849274990990181449465054602580947019879736391312076835683233359279876476233708358399820390425766915608806397757129683352245626407071534990410242996603094338624128310670372886439474187478572203756483848908130741503381759845656694496896766202113105872001377128401677374669238016452202164581256471725068627560480403855803860062661189223098213800120131109425688919275132476024511519669680148443094016919437600019587834266764812170896341861017375325861745236188517826281964484529412367394160794482087377673575714718862967105032537574894898531949009233650219148300890139649792946754421625655066103240946911564727750144475918196214755326024295716925746436396395631191208835592230380207290361579886857810833086089876443008810913811410689100743477181194278211953275700732749905564224354255210180693624923359753688973499329485278296465066617194607526161834778091662234883851031782715413239036688967698342874869122337000144739938362962724872725914807920783838846537291051757924080754571495682025492389905116351198819375428762735745770323623750399253843203951025107469281428690941355288634678582437117814667603726635950269329602520718639835162557607450062057773211622727658669482975076694219437539483124158386906430536665095751105535732695602492615938408976734609878992619309457342359440231042217264401084217852509692167198562898468038266217084281815770529870480538077589605927562219609381346448427903523410143074201964438463306839248850066008019717724366525574268642928967685 = true := by decide +kernel
-
-lemma hit43008 (i : ℕ) (lo : 43008 ≤ i) (hi : i < 45056) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check43008 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check45056 : verify ds5982 44929 128 2048 289947596337052120942816898783828757460830572523586853087660663259582910665248344907113815695227826324253983352813913105862640887278733288609553791176168412118880166808598835335008445360775422410802053530980425433082758059635169536557562290307537866795043844043439233927903590864230694835524692880485222187450156458508437354921977440310221466540980379100131446885882131792674856976528302857638918631307315068758274984842308292928770087781840132934324409560783357131750054031318132053165853760234279013237580586547895098611990312130445908935238481680461036614080009835185837669007811316876167645566368828164628699478748695130890229674895810097178562592289279732412358394176156309449247727053700005627746113000925541877010134451578499312214715042322541238452961278841211668981792155441450347862989591407314291266307092902611504340096599948862841436454221485262713995716684355906643813567364245280360965540045622591230050894146199970463926070975357729248270102162917694225258479876466105180566839898508976778711565828698032378631278371357977542120056554107732899229080504789520567365895213917119695206559722338697552840154334942176853993543380241246804564611857198812974845191981603730808923731955903454537868577841268405260163371776067272506079820118810410722895590430161649856799681301731668220371589407721200041103550651759322481932027199878186173947896757028238743089301474836817989276409672656447875571593761332187665126828820263626769069906444014724681116367462276476507106122898724540911903204343083654892627625169223436738517181298997493043034913811981608902498658146333434769365660609028118306199107206062565240927682712272986961144618347905227722373085956803739157895938701838500890189207030266397037605776225502114220389507682797015833622075743172453417726259093660803060949172365374282383634333109963066603299352601369326723481545394988919188154264973089948427180562837906272157122190621992252338973489094882273980666298281442323304509470923011711849506859747202481330920298432000905314647143641811667288757717440647867967797899895123132334091303302737899895666429694490602389137787133448647926493456913697441940682460460310587515161626348327855717945003557645268467275423052327261417491797965667749274529382380013629190938332858379537683507172711047636194750553728667312970405752446024399664180112542505168585880342085426505030880736326139064170867798288108437272011244282140506243948976955545305755854815191458462149741176631822546773803230058897856109416089123094344175653914558406932046398292367988840143000147975422489188015804467857692401653364243144500333581630522488846931624982067112433013878190903409531096972784734006350466948289314984449288907286321151710662689292950206753030374347879088209821123134588914505669532336959101262820836665496885369419497608656886365511716107988100593445196465847783281002777643473466229952806807982438187467178998020957178083587745341670122261219016446500237667991071764381860883531874614820930577007474330844636266517886076183005725210574327490059464422303975064010168449795104750045324953731897282214668618766325435425836511988522037727762813626378356844365565994495061267704918907900905528492447273002125281782545429238581313894048116628238241242439370119419808318120114067801125726173567703943363194785450187889659561593560997694430602380768429241211511174024912438244594604427386096195306695351713000627469122570347663948192398935766842134674417486653540801903301939269980918446070653632682840031925066761446638162428216704343521588082459874227496976237125874771065396107185481075051978271118714381668928653462133896563504997762714220366639335834915993671688337321138765080828909632282954421624532898180058799068374645321889192496410262278997100386215395410365702653085213882500857114914976951187568902711329250663686787373186042237710740530721750407697754154490846779950130239761020033687438867942972056222508163002989224079719900644836952064232279375294774544727590966942094146832000242836903211450117064598614262690648250635116357122013260901483673226480195012641672081036171152751318613882229964130342740917517123122311634202942039414901069233340842544550137020415392318966923850226137491950687485762294357347140244038674761888291573674292739312334731903789009547949994178707128136882597167368078183828014839060476042845592906702450604335323479715906435 = true := by decide +kernel
-
-lemma hit45056 (i : ℕ) (lo : 45056 ≤ i) (hi : i < 47104) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check45056 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check47104 : verify ds5982 46977 128 2048 1159455748625274286673852482131748157080136072736091638590602457784299692102902950757602937548894913495139745114496892792259424220443038087261983519838399600051255743635565079662988030436480145542729521657798416369855658013576749089391736571695224731649526286609605477994312519221831227502800668711486364944472398253199479873286019853578098118785980107905941680010618946819367075700231461082357304711177137326763762638868808710735193745435653758470067631098415659283227588560962409692188924037853567866825268336044948175430402818187413659292752732098504689134062917176954993322653347937210446359350669436107007939375591915162753410943476583434670966395814147843988286705833553603223509918820456938456813310080392065620649950650428189876655673900793956887641312332333525009030375577155401371809346246967481432432845584413128180130174384824456246203330098201202930988099623636782981485164706353042882086423184671386314260068843969987321643886565554694204182766011141498768238862505844687462895388941499413066323150098823197790937654823579516946334582875212831025301812602317628496077592147530656840998726940753773230934723424734919476200897469498397553434424868937349969970394259764711931005085741605360995746290829337307952205078693699636018498477453813739821650808602924646912762742886773136625349179228480364066883608122965184876054476770722103902296944105516755639972299688933940529829042185343386136681006497924450612366853019371357372771117541001769554610501472420244894492813622030767543088880824168028269183767517309116723711289908789810870357878123417448427335308708394013790866771488157081130461743135639637900355027162806220341604045252045168928369683137377718526918596683407729033683309290684743808003876026815241854214250653074228111926307080223039197170046571659247655688984934971634630304276519831001063784155610844362638427758456976703273604315139961896355489335711380385159451827261226262858796584118352997330452009692559190236860858820689181262320371019595603127484356337930654528204334513247655584870578273176799150285742410184006454491085384973166245244433265329678812740461129420556324814182400088704675435097656840819121792291395892029777424594173960690142659017869508065816094223012134462505699681403240992735146279532549153429329697577989768118715209521877808221594971558405171028643295755716856333232356637956623287116567646021313804314411245235381400946767432352631990869648616193576730094997091585704878020470481241338770521971181973622605360202474713082369630763042876448273172841059292530866307309161769768529206795065269417908774431294150145637210356456792918884601563112030723914509013352346023047163824757255905941139427650993805397940634356133488553536466734897077054093145009249312342028492358139850256092071382015055490014335930175241228684764306590009967080874664473582386331922720705624318430276276104226679972456257162750681629188956256537422888662887192933695488895349185042370806795387249405804992394698117212039793618320970872774130798132714790555749265003689747590796576458208723864659658106344018498338103107079269960787814348278128621905599239308672835016159287721257512380490538906234870172447636989991066451951812134270890936746793651604252069170149922949905849232257846083388250953851061270855819573183783296795275433281897250380745986788027485832009924617121730550900150903288301575191442832490293657161504922727535003680833243286472389705927529291956308034930384972549491488127342801779795796461034748445010506589892361738856323820898608387687000257039599148787872751512966431866021439378623164650740746929665510557675794274771786209075674550840774475373551011296647967622026440488735557404539615126404368734179823548849661045583881583996471057115671036514180374236394826836909878503710616709398252893365282459317145089485124944234768131895369095329145929652162966991268514991816455097842965640836347561343334362788440230206823271657660959799427134682073377773141608222397665813824643648622029143035225505564694216552922326502841228672222067674929854708435497399508685762403551816797786147299178678100598054604547716299333158237520040596782337677295256396647832006209942301821609396982847051338017941599911272225139544428580551636977055929294720332649680028777589384864974425661140853831176530027878092281026111370423266224266353788489060611060016448918153186259288709 = true := by decide +kernel
-
-lemma hit47104 (i : ℕ) (lo : 47104 ≤ i) (hi : i < 49152) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check47104 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check49152 : verify ds5982 49025 128 2048 593253880655797469905655677715079074916180079850277943795365786569408667703408149026847236754119952179791740044629974818546987416326765084163700514801356419859763171492976823469734457718829164326393841208908269402656125027559785837920264787702171842802396319823420078838107627376305906441169054877343981412185535302617704733969326767680506931546552045697801265653537041620678883439838209196057580078746832055726446498190340937349140986584619420382852446531468642291484401352161133210798015139993287047469030120344249628656551043924157004080456260149946784965977367678777520353294517384794083028510829795325693762375110030487168775234026012244169616085832594340927743573898227446318086579723851251026585582058695009056632186524449096168659721319692247264651088230902794423962400200604151520664880960567333640292588675295531084072661969445951267272243748022716048139953609686652013914022505163194929419096382818483036849615574919350382603372153783137050510972324039631968939488321437300866274612023277498615308233585193833729422341228433317755804696331109937810418126862592742686730634548594106611510735992217010938550060102849629402088519818126075482746203179757456847915388981588306812829529855270270953841656234339696023832947519955621904113337305403896859760329734068077139830929651737462361549095460543094418445094108028225538385943238593561525505790584817410235422658329292418148261856472618967632889420320925619034973177612188574197585309747729995314683509037921073314961918044207995054388523426970449760149647938410167861177679677076916151474077138696573621906527819927958567615855400643215849051696234582261547942322016050195659927092720388458957158324965370359581920583132180783539644487853765871699767299573203041297742237757423121392219253416664586538396032609450035226263129650224681998920797135426642886332782270712930417280575773394695419551861113346326668268559485012257375080315012871159158920219658929313281430188140543142539353248870241480143688984482610489139040819140474479400486524761294580944779980348092514168287876997063475992366492535140531967980703111072322544669280372829807757229140674497608075778470677152125639112320169493919366579358375194944044870913199388369935915273030054214500311790841152617815921514742707361123022690663541442414337004313140883540108278632515464607330910775479667041567762319904877021571576546607427323405511095304993295412605513766762202847652159596201940949529595688980346008368244846070757954567004918045403705895033822311673321274903434073843044067703080429125100966129145055069908423893842843021407113779929346046576608957268240317881197992794796041323191815497166123475992337542144923800314906855575523794623291941445211792670066462500163450740397975108821385349439957308307855627731115453003346175355545104130191448708716818679894979272776499877646039574790386320240085225291013948379080785185391432902686927819003870116753540082883928605682759494150411438887814577730259806823724313748658996461412739066640453443061435796452681125276137238999472837157844229658910098459713289770517101394417980275669920932806894453247612585552991835139397666965165858691561155964711929834922972425090721010776395384608541554838868426308407197318381900100327203645313760652331930357443484273069130982208815013168403708527640184532709789273168292560408302412698445590817044964160941075987408377081475542199759422701076413203270151417741751579248543712451999881242411717719678631089648734140850626141907905131412794372660280127414692281660415638462541627737806563835328916109313506995848054601233831182823862205155766194625263296385756532820465597967459772344187551095954754812262914704444740977850474325475223602478197018258824964522789009705526949245190412540450033173420567734118186075046803074283395154850404526906871456442037074182297672265265972744189090811429830577283242803753806760771508382973339458813174529889891745331995292897060883276245073244107954218350595970096011267220016610850014884450561062879648182989237633503722445272518651145377464997509585041649656121964773738142042681398662035718502340879918940145968654714206354991445797756282851211701156880967118404113119250673284467209803213046009595145990046767240993543045787996251617544370560182404294955794502644992992110273074773862918329754684607024312921005929006546622355257877644488791199035915501698 = true := by decide +kernel
-
-lemma hit49152 (i : ℕ) (lo : 49152 ≤ i) (hi : i < 51200) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check49152 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check51200 : verify ds5982 51073 128 2048 878567086105027969061942446472969148425524054206860125300250942590143923178368337590229199295239239572036694609796168417445037955065820811865248240781019151684138322884027024118024797615697461815812856237137469034233790183841928258354657463569223351883494308808744922953220285920447154870358068884901441552575845261590705729348363538389182363851545832583510800159462996213462043412677851773565141215744871453322546726848252102663526859952948619391789552498577690698904001492411749071393805355896509906356299115855864652457268981728577155952907419730310214666130664552209214077873642046735885218430629243514732676675577354268364478090188977677681057074463924950044456856863094911189690458260669963359964061294625302381942694693557467109976726064834425097567606469767934623938348036936556982978845485953238997519541191226339026321072788527051668208659890441767068744451587071963318665089207820121632522189415389528508796448821087514446106530982392016680414302120911360666639113414268924856113328539393347282989779822022894720387414715223968873765546828204223651111200960442791594004754195768775801727478173589157202059508338114701642989916594233231897322078442727993166306120964995619426764730779431990443494215796503127201949352634372276603858491017666027303234424820465662021532802402720823317121092130680949090497554219932884828905664426617210176446642452954167504015015993818655008951706617193983030984843625421627778160634518989946882493785928917793655523326861140379181304522451294744959627895991516633740624302740628397553476723632688462313748987804851588214399817508157595303074077033408557213003206848984154379363212665256492650335255537153322507793097188617863971291422122266032079049932880161569042967834754541187082263586887503545383005619376088092670835180777477115721990515996323860992940630246975319066374736713074224757122462794544299436152720738966469801284458128817189654695572895017698886578755583095447480785509677482549823833730686386321903994027631013918706357662123660185400776727575663644753162749541867490488182206205769398514095462607339099710720653440704552851872180112273405548983859221977504492138569560410447856547013881978048951553106980780445496283678542143728602848000876370789558738593045469509966808100484237570586505235356484120597300197531579469148064436976771976535534683019573239997513337496727113328046247754610641397092904928771604123905970968486768075883497045897673676074950904199920508129081753005855321609339043847534617798242842721393225813604184213303279606491636476321181727604879744486445278592621110780592709858122251177396631585174756430094410507000892181465499221771719484741453145999530333072290055871195119592367175544319095290536218258072404298211120948470997695787001418835462248791826966683862387351730209797882429621286000818185418338171188982736723943907978050472843259677662734701549708840157924705350123128780806984425776875371130470246422313072284117310682041584277361954531191251313417557016069078731514243684037242445111007680651268220059448926308225598147155097819745650740744003581510581712379934415701633850398046121175133387478062525691811783491199027686311636956058744741213005328089056009357110921497136661348213653567536757095031664434471383315885992931523817443707069877936300457347873823279853517809365253921185886798189513767467622841644502682174803994015577040573932106403982075057302071608196345205628055351951919925190313767854507255621425102042947975651476508942582607263185142469203395495585989362556475650581748355165477668812521442811784687423896828626874949521759254681625161861756350694058711289350733573800863759546213154668669639058604610067678656725730330431637905457519267876872470418989863121676276473909941341833372133218151214541690920922727149756321930997532295335679073751011658109124112186759112164723375885197878468645613803147114289087870976429879576039844876192276580522777722510717945938356111113992549565419996726703585864543206158714807804031679070561142377075150905620334161052772260642141061838182728524132545005959535264553839688232001774555994477432191940493140450047779580407242279790786897733718547046730745916997799920383303874391469272057000570957628958307437170807214101826769001045107054023581357792519505489751049917018579422960265952901549631965610626849657851803162240718333604442539017486675639374217220 = true := by decide +kernel
-
-lemma hit51200 (i : ℕ) (lo : 51200 ≤ i) (hi : i < 53248) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check51200 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check53248 : verify ds5982 53121 128 2048 586637893049480245624000396803089552269087655542681276913773690046491739230954622251185274107412841235824348014575063384618064327765375037248167535621441086162426814782553360455528950197142925639711385190445088781176671738230294245150123382775031871817384404342301093200715788887106597245308446968047602214031522310170891397163335278177901779806499576873291280574028999355318384812740461761233504850956780072141276625428646429324966522786090476037619990190776297118108777345249421330245114371126656352279972072336638614711136296877279789530657759252060114393276644457893004755818100593450567628659467710853885975171759629250584209375257760455731125861513824062667326535779519800348909462918383023106774478217568614442547889221059759553828187178624792436023804725953862111518700743238080477263400289019501278746638555086993819221483196232922827177686049671887884484350655960160954142045908071123725314130260297903342557648526361893339709410303770578831288362475459167961034110483241504470009378003981310994560100942162036262162684880554886553679777973167921227050240093802140958799389853447968968299183853343738197967359680026575985480342509160448930504848594674219624165668200806322176714731714624775145402734803678872802804456278922333309387669896386865144389734276865504723069390197466871803719830492918672575942122745377299331837761029139960548587775156834515491726581317905293149670502840710114698816995138631160203765777343138838999157780665774767243251323941628875002854557782422608292510753145185254232943771574888627365493891431564226524046572985995478837781539199223939590168278821501770376203790713276767448975222206662572414539793137460382194993528580175428165524809615096261964914766395965430771525804067885424228028414430433568205164594112031689183038672355341387761805222792060452527970252688951570844629826988467926291176224610814479351849684524574502770824496161172761443078335734235116282159206126904209090543566594930941307484973879162710027991336678087302599154528750781954424566240263853409439469431064379190532107281985700527436472858493837112751189657447816393962750028980376428173171145111266889485635693710574339028556986051689335720657301972718663949773444052801687110483308494517006896825065239653629815450905013444919822813720434624045090862472998656040557849903282232030762815688598826424447394482811230141510443474205005895574443977868801093334438554969578437462548513563496663231248437572081635806474781079777057593713756930053636700697041931224471421466245138241691137035336540793913523663493669144748908631980512970060768256345373293685442689978651229758154677895421417819590875813111740819173582346904103414416500812860305898114154663207071882109818410057265510550860158734304099864251001411165193070627299901711991245504702073247291889953443052022194477644133890295296021979727110552266768429418472896107722111952709081420705956475670934271371457506164295784156165730875757754585562019155011291276590553233489268334460000292473837998926462412217623046106410815873564885975703587680259895981151879571714920198912187259881069576818586899310379928623410977695935875055246120415998508569936213684832573491980123926595794711391476968897786492942761163283237345572985678469979404513587572735821519988466290410934060140865719668646621082660701045686507948082555980210727133641127071994881285940142446059849020361571123792057094109297479230740554997253950832859644427324548585687625563334006772990665598891209801098558679161536103268996793430362031085692910832290337713776048333460828451731769144121240015854762715945593045768125397309279218057144558723977798602298846580116264707232193312321901408149852926971998323055466996976630013768197495389860309754324440878279010038649486874129012292210131162889024126650166355806663754731070469983152747634037799558636971508417156644710278502289177358346783669765558181333376363283431469036444399788630400627680126933911313550132360286169350741797440152473259360846380994181036699740298819373415925950611535498931548928288211246926176137564780870570976265180218739662560833605229312350996515142996672077313021215451049159490195217083825271196728689776768419444996925723008265338312718394925365009152967764779305198169885215299568845647081496353144661115593939178888692956351818942518927120107163279983740305926217766004306768332068371702640329093 = true := by decide +kernel
-
-lemma hit53248 (i : ℕ) (lo : 53248 ≤ i) (hi : i < 55296) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check53248 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check55296 : verify ds5982 55169 128 2048 294459104754484489668543344846063084009165883510913874183433520380154079237314861185414384829311440826736792272386418061647200093269402272415288911920299389528841326091154175634442372648004698289550416738432277600372148303257557981199234481312068545249995043650962595002255449134493770315347385516302599383109258149977587959614856186032522263190458819365750960903152349757003151256881223865377147027558519330699309909481539035309145319038341521614234528862609466919192943573108408681676360376836553289876918393395656256371471405090244229232163765676556214379533291919204166497427239442717946386856300535865723912316157421753436437525776946258767225382898528377119146325909817465748162767708008279090021179114058606190962339159647748788164746268303587211150439466118528152648615387520659689187335652958291694646545442586321522342482657774314735925733986850742715652148321510290419921066912078116931282312985262169684005201499084538074588670613918054553952043255787385138112172676675614096439492842038228695713687084654330459326166067429720193027912025246098325322450171874087008974748702202021551070451903712444349743052135070898937640562683457197857535332223873173219170765692243342319263002400202702381971999623361306426971095127456651150650094875596079410215938713490030361356426519473799939286365924632174022515516512053361503419717812284188719104473130561200699207082535707295074366587231537393868328992125747510378340217517675013941536081280542615153157186986614515224621099262483499991857113046147725268128203163013429301369680767297401597671867095330400377171585075662515678486103900951495556493927025511563542181465780634081639800108483789196543984616257428530038184493586667944857020539472374143460510135076552865499620289878579614521800745917326999429010114039996043314191771079093356780503730058130709042641663465125534641629625908263222679383334388521596662216435178737824243039559185158742007745481393581161876530302705797332648234679612100814540957475484477048410618806997767335368346951791171767268559923360433734405654555940037413441959753881966669876973899821320532789778662300693358686205800145671130066757215367223800909810096939535590774521254057120355953987407069756630898629728284310579748567079885744945268112749294898123411765643538484601939763635593762718576367819910250628940941786637401445052589467579386542048497332452151847546424621581334246545960585093205944664793342647362997110988849062433404198338949037176983558710789462504069122544690912225691456713917894146884868592227992939005663369673110844977724600078527815152212351686855864381893424377507750587372463290410957715301722593779386880225629933179762600561565718780979242068629230595098850770703214398214491666616610376934434697590487870106277126731963666166741289031001671198400002930758470081946582853263528219816228799554449557731094159326040677715481019096521480616808162129036252942439117230962629408471394566867567929692825580356494961048381612820146626392347133952822674253171288086789186247861435816677832470408556781609015255882712621548882182889762852029493991829978132797420579278923816797149855848540266530417028180855549019961623703827504582362530275549625389182251547455790660240077385428826634959355932205968040951557038745481330570163925223759200991698362038249233485712765021229262688762689662432406852433933999247527872038547589216112179060226407585068788682325151729784213797726537887918307267351407108890760901161905608899055285544941173945156169244079341055039218665424224109880216438565994542308071657278053139865470992163292823322470857922864585699663064827797949398721272724526175857880864416794847218418408730043479441925939044657519842016163996459978302278867794311102355224515898470330192611961549964907391996768992934865267153380608187329852027539368279788981726197410531548503866903941314531608570807899527868118411965516695415111910625521895695757948081101813007474659978430659930854235009965627005662790347972912291909406250634472982277557826771786646855599324972774275929189020304406819872150009932853346024897441922551134489264316801167233190434453693102822005151336548974740962010863872761956966777943266843211600609310943574819239903593018519781032125126557023890092086289709445629950908042424161201131563048588951622641643680757859069873469235694342981394555096554459861415992842380678038402 = true := by decide +kernel
-
-lemma hit55296 (i : ℕ) (lo : 55296 ≤ i) (hi : i < 57344) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check55296 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check57344 : verify ds5982 57217 128 2048 1150504060763200917332717017401419172826122541493429578826498426636537060325489994004387686511078842363804315327121797000155164896725128557007100567849683377694601066179829447542276285946732450047002434286034464243385381957181450465413334878697228761548848146236861342186404110636273500112662443987680244169879994499935133856042911929489998056092122939432762629548588936350158751313116596182588528603507917177839778047022915827157098302280375540255006221505787282378598452907158811781449203061521797619094853453162989664496403620963934886988206679102556927518217903808344748205524802335295484531445408979756415344807678991580931937299954333776633021113484163973621692266087025475832519916043178668990517057266747532931746816879306742143989782781682465020582175901514752446805954291930973416282469587409906062535463284898453391877876032249712022316050743984905027453147856626816608595691099086236584315514721485555193345643503656539213378765849746722968712067616846429117686040242056209702906171811315175107098925967288029099494546284145332377206192933400301572899330321426745141929664566215199077317220130567364139334851440853324182305080607826434779038021224860492263115243218010228787065303981314151845397416454948955247766547571796117238833157381700085315710963457350452851066123662010183060728573968115797217153797610401290767475379866257695268767033142768302825245841464077476167545683847985022785903739198877088586052681013285512744235439781898329329191879611842287196167639289621796013890823657773072210017995036001638017073566431138176480200617639147753364748062838300089996592469744027605236384799549891960615647991740386994544689478833644092971867998747217436783449753012445096030813520467252818708133055910792498675514134730296665996044447520243696123206988993767941287057859537712475504211299705043450360449663488446541975958759017800856169761211877399475122762168095200583174491330283227339868972951581683390546602916810067029384395499972296189592559598600552058337037164991671704815609862021983993827098713247691744446852261021299311346958817938621186473395985063575825144229047203791588876810820628448314610606509890328589822294434434607305631312978555886766104376830569424558849566068838170645057935415508635878808080192783379966313334394185793101465024877644795463853932346774018150748868302874357955508075461381899070366895971840568646364684290294861220379986447646888917777171462862866248734712705209507448752163970021670598203857106789308989421742519476335110193194355910057990533330325624789822094923596560633346325633847031946803437050033210181715882561686498748759551746250986811796769791345818663693056227045498203176018727132771656027681162132686274809545456159869396737564527657478074580005092684284590776130459189797733333216172122626976289015508652773628360685433798001228259540019698414707158610022146062752689570115975649017185100999245396085342736635904799506494958875803409422680674883034394366228369452917060727787433199827036837931220715521640960107706666464839331594023583260882177046242990245275639811460945074399148093271631161321491056926384692408873855733849769257475089502576720712925670903672718349488311942135346895266507212645655563469977949851848195485947565495966049961309821140263255980987075763658650986127331160050895962750598794960589526080872759777777428424459703892239800427582696454736315924187237645543172097619736211772454153779926847972172165368779898008042921323802764816779275751729823886579878133354409583279164706570261290420931770310214162793914762734087873615803328363356140725104115915737863258947439898535061269670360385559712174975916867305969255854480923600076720084078428390399640882408878081817775720583719623381773663781725996041291227007793438470458669010219099007355829860268753798626661032127232655777685442860070121866760644303277383925894105477704471054678742550902915685308445027931214757563143446989722406565056764958061654163344006570781618068638279432661097119502466104052679773124392755460391257299860718682520615965623105321289746234333501096039819389810608742997312896359414877115678563033954230647702761755876251721455649880492400306024266455785157130827100440812008350870494185946349553760099317881616023660593414472927933653378570820282900452414387788503676175741497475054156696367325044480852065768151532594140875101271206413075077 = true := by decide +kernel
-
-lemma hit57344 (i : ℕ) (lo : 57344 ≤ i) (hi : i < 59392) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check57344 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check59392 : verify ds5982 59265 128 2048 2615512369443038120165027170882181057530943720936770757541647701503540768652000086239925613495520503335708359804802518424453321678698458239568263717511407290143128992058458151170260330993822665139061292218493563199061757405007616982658878412251649767693827021999079443216678632557018392532320782943027653537719100713728470838055612154613830993451450240319617241219799192218963494239512191366552263535712603097209456961060999474031390464525969821670572603070522239948743943888735164163985869377422468534222142352420256061700044790904066558148195247213559935209919789376835617170949677831517830178927082880889369959945019241528362959735828472358369027181463063084471450554948908743113287426933121642391639824262522894315591161772421300952714600835192686109280831465822261283725995631491973538400836827122261056123683116504022423557254876236915932395724532258110948342516987548941634384174168958716579774663164146781250762205368550949580806039301741355916817582104067792536057814884357649352496488236025157059340324827752685304363551435648581483981035125978206047456130405772555356515571093539557120767263284588143579573741794085984424519140164722150341342927239145532994125090531266893182053244029662399691741888152105203365033989996591483451967614893982403546340749467898710571881216038529630547916034059782438994099253692243244877744750327669316615815655529232467558886919511931096943487537133605750556199749092427303371533048438486928754464942756263302359376318945094620067187495388326342806586625259476682258693179916124724390056526368204869874128704550536560898431945999168912045931109444191159414149874008327353446781835462756283787490854947148249597902104695393290012008209537824685182589355980194139843948962597713152512561952416369908386801329612012235602893386540178560251286247223342412158876971523174383869664072882940298983857781220070512916439638743047714072157278076648362524529356341227040137888056106431552201864291524072412257559779562259563719805479030270739472280455834475943823980224905969193633962009360459615889865629614387798322653002557961292208497040577588350566429579045451921593177885688853971553474773374422351592596207708563617134630281686043843033642423445669853829652305928501764970747748549040305209500015883977235754520605053790973126454769152679734743355369151240117789544692040517282311278505803296651004260241180520489138012089060813723859438167405044099553119418337768514849347432297681454772466577049754824501555793186209832970583052259006520890566927841211859041349570459622382628320240301454041834344296096135403696133330332479224004051252398852387301443533790068154904125972397315373782335137794589710969961683320277530522663543161753289301199336821295664286109615747732381399569994042793831765931845932991582498968245892479807049217267566941084451740373614489385564767020117147424140947685476695652316100163837233681996688702143305037811533424369037488804104798966216595056978912636328820183164921306255572092541553269194234254501462009183754711247574135421771307986278982661783842919433325288550566163154388536503349880117005178534869221914760927792601232188853648058150506737596841449337061853662696066794605402711574163368444126479263880567970058044890645290449832583362527492551171023967075584763030508222716540947849438473878621574386457873259224960590684505375712261201350731314349279609341430516844071200894433378380174299229259779939837454182097507016336997603820848693773385953993482380510487813313909096028835566030815029886887721290080997658129697067314422671773745559993854085130679954050235137639742528089186045902488592908588875006760813450133161644532353610321402537166215327635682028133664588555372249528226612550410942495707563195386846881313406613336567327294082261067030613757385843006492641043276189288882218105846607154688896638541976533133608752898642876682282529653850408772701068112156449283182618800872837856972891841548091432367208519187036947991097314856560588935762930695882005748465750669636322905541643531182218439019299794241237699827431898820620027680495839817026227713637906014901239809025049357467033047238465135345855301843229140368347304353871235623729250376461278164173052903925117499349431994545891678311841690510360013264074980521935713158034425592787905394884809710580531301612418452997079403891211279869760788406713229648218466386688 = true := by decide +kernel
-
-lemma hit59392 (i : ℕ) (lo : 59392 ≤ i) (hi : i < 61440) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check59392 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check61440 : verify ds5982 61313 128 2048 584248565002955299808647259453285695162988559349704886162996582780776972852652177385465309492769261201773323137776784311675716041965453504713184247182622007054065727494612715244875604920088854694537664069691030939097317464617608195742581899069383032393288503975806826025845111056941558533490274430999955107450066369290297433295691541958935221192862362888044966139600067995170493616025097567213369651169200048120339696328463445827750852487852425472513220428688677692383143307483469030679364282103054620485191870256607213115614652976683185843374963447991804488103807426006176952740060651880052750434900739944247324738393881409444781061759582060402560414549927538399279931909650550152301571630122587055407644304609470778526409904626653799695455092179680350404792692506443985505768788652625471093905800924519384041391804052629905349036444408664806657721409210288888368280114351748213554410335707479950317606018204484961660991046167722690874468732549255267535276548200125511499505725633101550352656349609318840741138666608483421360434785420868895641766023681900026980897187452630755373669729072580868340017476004810188063384745784390550177580183106411865915553866961405597399947140749877108486220309224337803659956165428333439150414937172632506005643291737953686321879976225873970029783412578575745110159779784778785293788592121547690232574105512871466807767614081065328539763476866081251591389318911485563748332372766843658609526053691819176275676215621235800096555569605102854512299309182462865885163931908804435859724960530211168062449437273998207827049775861455834137502638412962407952836581180456264005102953395818928766922116896300756109897654156422451703097088036823887187733221992258782764219868199270927443541032832023550901958141004535173609035225997175226882862068327445487775331592861108831283561513854000027368661882860146437519098283611217228988910673908486241247125565258309290286886241746125891274126165605316050353552188544981935949413859905370064086645271288996724263309407815406790601038817430881805538290741221644851450738281749606768678943029121317902969798193269101139371199012815336913160391870802851210139457086811264289839338961775500512604534744991471698583174072749720535251360880359182515377999172323108615977040713626355193565352207387277550784459151912206383467058301176895133407513867668027738985287006772287054719660425276105874510484304216433156592110121649751764414334665813966574517856071945316726814571124531727373439352404763613301501622721063355697821575788555598334832726900143282097805373646328927958464294583762665158819471012071301504428578789473857844226259890903925672205632912149309119445721219921036683978095770763853242345195702860737775538093735760946738631924199397706723815131840270436188725646669769750433449132057409620891079389940657258925025156874854870072089620115358264031775803238470439935514956561611360888986156889123801455422915583056627417551337724633062053977603473297368923121425369553213222046037682862140005043657758284247407307644221668184067316405676450718350903488371868462450583835737195994288536118096235642925682738969897395073352647682056652724318730830184145261896088432815690267662722604954179383992170874495069738317060730245307280754627846499411342465824568722015904593238803486482072026661604411975319534655780330782859808636635518492907654436905726764453547082137515905335477459604537895060263516453671378637588382635088869918595210304722679296002084855599143550757982244254854030513530096438478733418029763862963116972705157527590877497818397277032557468549206551990411527231022794669144665456179296784274193373729212535193312899852789534120391381304999809869966956201904511540244311163201807628391909797122594027886327515972431988477236574100001444408604727845800816070178324735705595920290949520072415740769500554929124961957354506523120125943931797767483753634958835708560259497558389794229026531636042904877415820579375826859819952916468180849917297924285141789257951578929509145435188560686990670153349204402665348112176184939995200028407594346809249812412728073650090565409117585990931921300231401166441413400171942318778086478750652810686330357304209473309433382260853966330075843050338390140340523455868849765733456187944250523676031637087474858139034273062842304178100448560066714062701069484366564756042011902436774071543546331392 = true := by decide +kernel
-
-lemma hit61440 (i : ℕ) (lo : 61440 ≤ i) (hi : i < 63488) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check61440 (by decide) (by decide)
-    i (by omega) (by omega)
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
-lemma check63488 : verify ds5982 63361 128 2048 1438151065682751101573474829208612703479064924646481742225701490171231957837698960198275545745266003563876952936003141900373163458850336134355725646618010927197455690893915221239537643157014888008485996375869202936578670661580957626442889349821656621561364135809662804881221787926645610269837181421513872406011539186613004142610990250082649040956189811582031755937263253032681460291933553782100450601488086505740009145821070552442917544070504102864845398347439336512894136464030671323902910764446342458404695251598285517490410049344030504192744531638805944395387094789614705069861617620056682463944484989393090318942489851938842622935471316796674997328492353259333800215182581763776808688343541115530703650906828660889708242540243626873735798353923267130526210933219324803011359418792722861222764569869938337448653374853592584060895772115976974483627014735343392601160212806806807498177725267849840887127466809819859744634853731550551733741021601551651329007282513392908025305152671544711816511041208509834084373494540079179008248737972088115747235743768028055127333917874639127773932760352514995636293339184325530463446086224560875672553429281884968724342363616543598351662817946237400560866617110698021831440174922771141505593830305288654074246729333998346750487200717261487890712427912455054940237664208156398904360941725957720031601705842396988116180520278859089581207991187569115125409358165822935298827643109151117278186221029808358253686099995342803949591836098233754818255669176445868478014245797857817869672653052736324416448664344254459376579191141448892613783712280050656099267426573339715712264882244769112241606562815784475718491939833620972648745335237456908218655378285389612919972329220885619031861232971327836870499496350496718495856906288718620987878457451945102260056494473933101588962170379118354947078164948817099252342452185916324856704514501575050113768592758424193349479498758008240787065222525022580862831212775397014284993218171845248007853542627589367006505508424782514571333470723875364651098712552507855756685750878206191734147708926719684397572066723397159980359282998369303774670458661566084762676320698023233934006925125881731045667968936640785827705345358621672986058162339224852028187368607494514985736939175361008863087301376794414554534641791842566063495281224669371062246707501915637839178627351257564451472659526299278997107366505566998851774664647625206627422773071224454074217762960701270400983090387118977249061938916042542380484977736954245503750801642151539728867105149514188435343552520093731847810175250775009484588438300252828436085422795558174182443993105365183054755632162862069455390100024917955309271935183755366828383804800169827152254380996703595738932013368435696534983898019590607995256020578870191658549947883384081418206250398166499940800064969167472064440622555018875046501469346545252268014393368842003033164708797579175169989826931043227744866621044076494042792679115685671140310763301772737025262604130381095852848930130518424178222660529102238051138333439120481494406139577069590381531640732788176571428225373930105193970260026932135330230761877522062440338668909720846019197928134637227142456779409955697315594048430001132132243606682465954519800191791462745055056505667759284205575781949011591275182688075447558460372501027527380342107154668639417786901448531751162531466559924637170416455508699859726096366305595990101608922002333893935263922178748279759349109873446005979152649640603609997474211113498993993776267404331346622360498200998942093972687726121148713171923326388413661079698397223857919339844392058289820124581175886634933353497996387951081699288868722030810910235926521892588544359015217555059653701333355341182497753181786827481328990514808627019864860720405174758196043728165485034386620919727544177033861657201552430844596208409030938483879172755505410808483834099378363317609565607735364839422256964215668286806160619818304495514018415239418876403357852713494741708080898127823176269488509049670299760720091170973175512526182454528343811420844982505072287991804622723457573050500627523237325567825349446576698976227612707194613347483873552680868280402828012421396445265380904845971267341958030467063193196775837113538726635211223778373035869554001570913839932781963238508913756490483921635908065992638581002708491265593375449008914819 = true := by decide +kernel
-
-lemma hit63488 (i : ℕ) (lo : 63488 ≤ i) (hi : i < 65536) : Hit i := by
-  exact verify_sound known5982 capacity next_stride check63488 (by decide) (by decide)
-    i (by omega) (by omega)
-
-end LuckyDiagonal
-
-open LuckyDiagonal in
-theorem OMA.solution : OMA.R_oeis_a000959_R2_H2_R1_H1_R1.H1 := by
+theorem exact_division {d x : ℕ} (pos : 0<d) (size : d ≤ 2^20) (small : x<2^20) :
+    x*reciprocal d / 2^40=x/d := by
+  obtain ⟨a,b,_⟩ := recip_bounds pos
+  have e : x<(x/d+1)*d := (Nat.div_lt_iff_lt_mul pos).mp (Nat.lt_succ_self _)
+  have error : x*d<2^40 := lt_of_le_of_lt (Nat.mul_le_mul_right d
+    (show x≤2^20-1 by omega)) (lt_of_le_of_lt (Nat.mul_le_mul_left _ size) (by decide))
+  apply Nat.div_eq_of_lt_le
+  · calc
+      x/d*2^40 ≤ x/d*(reciprocal d*d) := Nat.mul_le_mul_left _ a
+      _ = x/d*d*reciprocal d := by ring
+      _ ≤ x*reciprocal d := Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)
+  · apply Nat.lt_of_mul_lt_mul_right (a:=d)
+    calc
+      x*reciprocal d*d = x*(reciprocal d*d) := by ring
+      _ ≤ x*(2^40+d) := Nat.mul_le_mul_left _ b.le
+      _ < (x+1)*2^40 := by rw [mul_add,add_mul,one_mul];omega
+      _ ≤ ((x/d+1)*d)*2^40 := Nat.mul_le_mul_right _ e
+      _ = _ := by ring
+
+def lift (w d x : ℕ) : ℕ :=
+  if (x &&& ones w 20).beq x then
+    x+(((x*reciprocal d) >>> 40) &&& ones w 20)
+  else 0
+
+lemma fits_of_mask {w : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f)
+    (eq : pack w f &&& ones w 20 = pack w f) : Fits w 20 f := by
+  have h := extract (t:=0) (d:=20) ok (by decide)
+  simp only [Nat.shiftRight_zero,pow_zero,Nat.div_one,eq] at h
+  have fit : Fits w 64 (fun i => f i % 2^20) :=
+    fun i _ => (Nat.mod_lt (f i) (by decide : 0<2^20)).trans (by decide : 2^20<2^64)
   intro i hi
-  by_cases h2048 : i < 2048
-  · exact hit0 i (by omega) h2048
-  by_cases h4096 : i < 4096
-  · exact hit2048 i (by omega) h4096
-  by_cases h6144 : i < 6144
-  · exact hit4096 i (by omega) h6144
-  by_cases h8192 : i < 8192
-  · exact hit6144 i (by omega) h8192
-  by_cases h10240 : i < 10240
-  · exact hit8192 i (by omega) h10240
-  by_cases h12288 : i < 12288
-  · exact hit10240 i (by omega) h12288
-  by_cases h14336 : i < 14336
-  · exact hit12288 i (by omega) h14336
-  by_cases h16384 : i < 16384
-  · exact hit14336 i (by omega) h16384
-  by_cases h18432 : i < 18432
-  · exact hit16384 i (by omega) h18432
-  by_cases h20480 : i < 20480
-  · exact hit18432 i (by omega) h20480
-  by_cases h22528 : i < 22528
-  · exact hit20480 i (by omega) h22528
-  by_cases h24576 : i < 24576
-  · exact hit22528 i (by omega) h24576
-  by_cases h26624 : i < 26624
-  · exact hit24576 i (by omega) h26624
-  by_cases h28672 : i < 28672
-  · exact hit26624 i (by omega) h28672
-  by_cases h30720 : i < 30720
-  · exact hit28672 i (by omega) h30720
-  by_cases h32768 : i < 32768
-  · exact hit30720 i (by omega) h32768
-  by_cases h34816 : i < 34816
-  · exact hit32768 i (by omega) h34816
-  by_cases h36864 : i < 36864
-  · exact hit34816 i (by omega) h36864
-  by_cases h38912 : i < 38912
-  · exact hit36864 i (by omega) h38912
-  by_cases h40960 : i < 40960
-  · exact hit38912 i (by omega) h40960
-  by_cases h43008 : i < 43008
-  · exact hit40960 i (by omega) h43008
-  by_cases h45056 : i < 45056
-  · exact hit43008 i (by omega) h45056
-  by_cases h47104 : i < 47104
-  · exact hit45056 i (by omega) h47104
-  by_cases h49152 : i < 49152
-  · exact hit47104 i (by omega) h49152
-  by_cases h51200 : i < 51200
-  · exact hit49152 i (by omega) h51200
-  by_cases h53248 : i < 53248
-  · exact hit51200 i (by omega) h53248
-  by_cases h55296 : i < 55296
-  · exact hit53248 i (by omega) h55296
-  by_cases h57344 : i < 57344
-  · exact hit55296 i (by omega) h57344
-  by_cases h59392 : i < 59392
-  · exact hit57344 i (by omega) h59392
-  by_cases h61440 : i < 61440
-  · exact hit59392 i (by omega) h61440
-  by_cases h63488 : i < 63488
-  · exact hit61440 i (by omega) h63488
-  exact hit63488 i (by omega) hi
+  rw [←read_pack ok hi,h,read_pack fit hi]
+  exact Nat.mod_lt _ (by decide)
+
+lemma lift_zero (w d : ℕ) : lift w d 0=0 := by simp [lift]
+
+theorem lift_correct {w d : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f)
+    (nonzero : lift w d (pack w f)≠0) (pos : 0<d) (size : d≤2^20) :
+    lift w d (pack w f) = pack w (fun i => f i+f i/d) ∧
+    Fits w 21 (fun i => f i+f i/d) := by
+  have e : pack w f &&& ones w 20 = pack w f := by
+    by_contra bad
+    apply nonzero
+    simp only [lift,Nat.beq_eq,if_neg bad]
+  have sm := fits_of_mask ok e
+  have wide : Fits w 64 (fun i => f i*reciprocal d) := by
+    intro i hi
+    have xm := sm i hi
+    have m := (recip_bounds pos).2.2
+    exact lt_of_le_of_lt (Nat.mul_le_mul xm.le m) (by decide)
+  constructor
+  · simp only [lift,Nat.beq_eq,if_pos e,pack_mul]
+    rw [extract wide (by decide),pack_sum]
+    apply pack_congr
+    intro i hi
+    rw [exact_division pos size (sm i hi),Nat.mod_eq_of_lt ((Nat.div_le_self (f i) d).trans_lt (sm i hi))]
+  · intro i hi
+    have t := sm i hi
+    have b := Nat.div_le_self (f i) d
+    change f i+f i/d<2^21
+    omega
+
+def rank (D : ℕ → ℕ) : ℕ → ℕ → ℕ :=
+  Nat.rec (motive:=fun _=>ℕ → ℕ) (fun x => x)
+    (fun k g x => g (x+x/D k))
+
+def run (w : ℕ) (D : ℕ → ℕ) : ℕ → ℕ → ℕ :=
+  Nat.rec (motive:=fun _=>ℕ → ℕ) (fun x => x)
+    (fun k g x => g (lift w (D k) x))
+
+lemma run_zero (w : ℕ) (D : ℕ → ℕ) (n : ℕ) : run w D n 0=0 := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    change run w D k (lift w (D k) 0)=0
+    rw [lift_zero,ih]
+
+theorem run_correct {w n : ℕ} {D f : ℕ → ℕ}
+    (bound : ∀ k<n,0<D k ∧ D k≤2^20) (ok : Fits w 21 f)
+    (nz : run w D n (pack w f)≠0) :
+    run w D n (pack w f) = pack w (fun i => rank D n (f i)) ∧
+    Fits w 21 (fun i => rank D n (f i)) := by
+  induction n generalizing f with
+  | zero => exact ⟨rfl,ok⟩
+  | succ k ih =>
+    change run w D k (lift w (D k) (pack w f))≠0 at nz
+    have h : lift w (D k) (pack w f)≠0 := by
+      intro e
+      rw [e,run_zero] at nz
+      contradiction
+    obtain ⟨lo,hi⟩ := bound k (by omega)
+    obtain ⟨e,p⟩ := lift_correct (widen ok (by decide : 21≤64)) h lo hi
+    rw [e] at nz
+    change run w D k (lift w (D k) (pack w f)) = _ ∧ _
+    rw [e]
+    exact ih (fun i l => bound i (by omega)) p nz
+
+/- Recovery of sieve stages from checked pivots. -/
+
+lemma stable_rank {D : ℕ → ℕ} (n : ℕ) (i : ℕ) (stop : ℕ)
+    (lo : stop≤n) (all : ∀ j,stop≤j → j<n → i<D j) :
+    rank D n i=rank D stop i := by
+  induction n,lo using Nat.le_induction with
+  | base => rfl
+  | succ n hn ih =>
+    change rank D n (i+i/D n)=_
+    rw [Nat.div_eq_of_lt (all n hn (by omega)),add_zero]
+    exact ih (fun j l u => all _ l (by omega))
+
+lemma s_mono (n : ℕ) : StrictMono (s n) := by
+  induction n with
+  | zero =>
+    intro i j h
+    rw [s,s];omega
+  | succ n ih =>
+    intro i j h
+    rw [s,s]
+    exact ih (Nat.add_lt_add_of_lt_of_le h (Nat.div_le_div_right h.le))
+
+lemma s_increases (n x : ℕ) : s n x ≤ s (n+1) x := by
+  rw [s.eq_2]
+  exact (s_mono _).monotone (Nat.le_add_right x _)
+
+lemma s_lower (n x : ℕ) : 2*x+1 ≤ s n x := by
+  induction n with
+  | zero => simp [s]
+  | succ n ih => exact ih.trans (s_increases n x)
+
+lemma s_stable {n i m : ℕ} (lo : n ≤ m) (done : i < s n (n+1)-1) :
+    s m i=s n i := by
+  have inc : Monotone (fun j => s j (j+1)) := by
+    apply monotone_nat_of_le_succ
+    intro j
+    exact (s_increases j _).trans ((s_mono _).monotone (by omega))
+  induction m,lo using Nat.le_induction with
+  | base => rfl
+  | succ j hj ih =>
+    have h : s n (n+1) ≤ s j (j+1) := inc hj
+    rw [s.eq_2,Nat.div_eq_of_lt (by omega : i < s j (j+1)-1),add_zero,ih]
+
+lemma stop_lucky {n cap : ℕ} (endpt : cap < s n n) {i : ℕ} (hi : i≤cap) :
+    lucky i=s n i := by
+  unfold lucky
+  rcases le_total i n with h|h
+  · have b := s_lower i (i+1)
+    exact (s_stable h (by omega : i < s i (i+1)-1)).symm
+  · have b : s n n < s n (n+1) := s_mono n (Nat.lt_succ_self n)
+    exact s_stable h (by omega)
+
+theorem pivot_induction {P : ℕ → ℕ} {N : ℕ}
+    (large : ∀ k<N,k+1≤P k)
+    (check : ∀ k<N,rank (fun j => 2*P j) N (k+1)=P k) :
+    ∀ n≤N,∀ i,s n i=2*rank (fun j => 2*P j) n i+1 := by
+  intro n
+  induction n with
+  | zero => intro _ i;rw [s];rfl
+  | succ k ih =>
+    intro le i
+    have early : rank (fun j => 2*P j) N (k+1)=rank (fun j => 2*P j) k (k+1) := by
+      apply stable_rank _ _ _ (by omega)
+      intro j a b
+      have := large j b
+      change k+1<2*P j
+      omega
+    have e : s k (k+1)=2*P k+1 := by
+      rw [ih (by omega),←early,check _ le]
+    rw [s.eq_2,e,Nat.add_sub_cancel,ih (by omega)]
+    rfl
+
+def calculated (P : ℕ → ℕ) (n w l : ℕ) :=
+  run w (fun k => 2*P k) n (pack w (fun i => l+i))
+
+theorem calculated_sound {P : ℕ → ℕ} {n w l : ℕ}
+    (bd : ∀ k<n, k+1≤P k ∧ P k<65536) (cap : l+w≤2^21)
+    (nz : calculated P n w l≠0) :
+    calculated P n w l = pack w (fun i => rank (fun k => 2*P k) n (l+i)) ∧
+      Fits w 21 (fun i => rank (fun k => 2*P k) n (l+i)) := by
+  refine run_correct (fun k hk => ?_) ?_ nz
+  · have := bd k hk
+    change 0 < 2*P k ∧ 2*P k ≤ 2^20
+    omega
+  · intro i hi
+    change l+i < 2^21
+    omega
+
+def pivot_test (P : ℕ → ℕ) (n w l : ℕ) : Bool :=
+  let v := calculated P n w (l+1)
+  Nat.ble 1 v && Nat.beq v (pack w (fun i => P (l+i)))
+
+theorem pivot_test_sound {P : ℕ → ℕ} {n w l : ℕ}
+    (bd : ∀ k<n, k+1≤P k ∧ P k<65536) (cap : l+w≤n) (num : n<2^21)
+    (test : pivot_test P n w l=true) {k : ℕ} (le : l≤k) (lt : k<l+w) :
+    rank (fun i=>2*P i) n (k+1)=P k := by
+  simp only [pivot_test,Bool.and_eq_true,Nat.ble_eq,Nat.beq_eq] at test
+  obtain ⟨e,b⟩ := calculated_sound (w:=w) (l:=l+1) bd (by omega)
+    (Nat.ne_of_gt test.1)
+  have bp : Fits w 64 (fun i => P (l+i)) := by
+    intro i hi
+    exact lt_trans (bd _ (by omega : l+i<n)).2 (by decide)
+  obtain ⟨i,rfl⟩ : ∃ i,k=l+i := ⟨k-l,by omega⟩
+  have hi : i<w := by omega
+  have a := read_pack (widen b (by decide : 21≤64)) hi
+  rw [←e,test.2,read_pack bp hi,show l+1+i=l+i+1 by omega] at a
+  exact a.symm
+
+/- Checking the proposed pivots. -/
+
+def checkRange (f : ℕ → Bool) (h : ℕ) : ℕ → Bool :=
+  Nat.rec (motive:=fun _ => ℕ → Bool) f
+    (fun _ r i => r (i*2) && r (i*2+1)) h
+
+lemma checkRange_sound {f : ℕ → Bool} {h i j : ℕ} (ok : checkRange f h i=true)
+    (lo : i*2^h ≤ j) (hi : j < (i+1)*2^h) : f j=true := by
+  induction h generalizing i with
+  | zero =>
+    simp at lo hi
+    have : i=j := by omega
+    subst i
+    exact ok
+  | succ h ih =>
+    change (checkRange f h (i*2) && checkRange f h (i*2+1))=true at ok
+    rw [Bool.and_eq_true] at ok
+    rw [pow_succ',←mul_assoc] at lo hi
+    by_cases cut : j<(i*2+1)*2^h
+    · exact ih ok.1 lo cut
+    · exact ih ok.2 (by omega) (by rw [show i*2+1+1=(i+1)*2 by omega];exact hi)
+
+def packedPivots : ℕ := 0x83bb83b983b083ad83ac838f838b8385838383828380836e836b836a836583568355834f834c83448343833d833a832b8323831d831c831a831683118310830182fc82fb82f882e782e482e382e182dd82d482cf82c682bf82bd82b482b182ad82a8829c829882868283827d826e825d825982548251824882478245823982368235823282308226821a82178209820882068202820081ff81fc81fa81f781f081ea81df81dc81d681d281c781c681c081bd81a981a0819981968191818a817c8179816d816a8169816781648163815d8155814c81488145813d81398137812e8125811e811b810c810a810681048103810080fb80fa80f780e980e380e080dc80ca80c780bc80b980b680ad80ac80a480a08097808b8085808280808079806e806d80688065805e8058804f804d804980468043803e803a802e801f801d800d800880077ffc7ff87fef7fed7fea7fe47fe37fd87fcf7fcb7fc97fba7fb47fab7fa47f9f7f9e7f897f847f807f757f6c7f697f607f567f517f4b7f4a7f457f3c7f3b7f327f307f2a7f267f217f0c7f067f027f007ef17ee87ee47ee17edf7ed27ecd7ecc7ec47ec37ec07ebd7eb87eae7eac7ea97ea57ea27ea07e9f7e997e967e907e8a7e887e697e637e607e4f7e497e437e3a7e377e307e2b7e2a7e217e1f7e187e107e0c7e0a7e047dfb7dfa7df87df77de37de07ddc7dd97dc17dbc7dbb7db87db27dad7dac7da67da47da37d897d857d7d7d777d6e7d6a7d687d677d657d627d5e7d5c7d597d4f7d497d447d3d7d237d1d7d197d137d0b7d0a7d077cfe7cea7ce47cda7cd57ccf7ccb7cc87cbc7cb77cb17cad7caa7c9c7c967c927c907c8a7c897c817c7e7c787c777c6b7c697c607c567c517c4e7c4a7c3e7c3c7c2f7c207c1e7c1d7c177c087c037c007bff7bfd7bf97bf77bf07beb7bd97bd87bcd7bc97bb57bae7bac7bab7ba57ba37b997b917b907b8b7b857b7f7b7b7b797b6d7b6c7b667b647b617b5d7b577b4e7b4b7b457b437b377b367b2e7b2b7b1e7b1c7b187b077b047b037b017af87aef7aee7ae87ae57ae37adf7add7ace7ac77ab27ab07aaf7aad7aa97aa67a9e7a987a867a807a7f7a767a687a677a617a597a557a527a507a4f7a4a7a477a467a3b7a2b7a297a227a207a1f7a1a7a167a137a117a0a7a057a0179f879ec79ea79e179d579cb79c679b979ad79ab79aa79a7799c799279897983797a79787977796e796b7969796579637962795f794e794d7948793f793e793b7939792f792a79247920791a7917790c7909790078f778ee78ed78eb78dc78d978d078c478c078ba78b878af78ac78a6788d788b78857881787b7879786f786178587857784e78487846783d783a7837782a7824781f7812780777fe77f877ee77eb77e877e377e077d977cb77c877be77bc77b977aa77a4779d779a778b77867782777f777a77767771777077657761775f77567750774a77467740772c772b7722772077177716770d770476ff76fe76fc76f876f676ef76ed76ec76e176de76d576cc76c876c076b976b776ad76aa76a576a476937690768176787677766f766e766b76657663766276597656764b764776457641763b763976387630762c76247621761a7618760875f975f075e875e175d975d875d275cc75c975c675b175a375a2759d759c758d75887587757e757b757975787572756a75667564755a7555754f754e754b754975467545753f75337530752e7513750975077506750474fa74ef74ec74eb74d774cd74c774b874b074ad74ac74a774a6749d74987497748874867482748074797477746a746874677461745f745e744d74477440743e7437742c742b74287420741a74197417740a7408740473ff73fb73ec73e073de73cb73c973c373bf73bc73b673b173b0739b738673847383737b737a736c736b73657363735773517350734e7345733e733b73367330732d732c7311730c7308730672fd72f972f172f072ee72e872df72d572d072cd72c072ba72b872af72a672a572a372a0729f7293728a728872877285727b72767260725e725a724f724b72467245723772317230722b722772257221721b7218720c720a7209720771f771f171eb71e971e671e371d771cb71ca71c171be71bc71b971ad71aa71a3719d71987197718c718b71827173716e716d7165715f7153714d714c714971467137712f712e712c711971147110710b710a70f870f070ef70ed70e670e470d870ce70c570c070ba70b970b170ad70ab70a770a1709c7090708c7089708670837081707b706c7062705a705970517050704d70487030702a7024701e701a7008700570006fff6ffa6ff06fee6feb6fea6fe56fde6fd96fd56fd06fcc6fc66fc46fc06fa06f9c6f8d6f8b6f8a6f7c6f726f6c6f6a6f616f606f5e6f4e6f3f6f3d6f376f336f316f216f1f6f126f076f046f036ef86eef6eee6ee96ee56ee36ed96ed76ecd6eca6ec86ebf6eb66eb36eb06eaa6ea46e9e6e866e7a6e796e716e6b6e6a6e676e656e626e596e586e4f6e4a6e476e466e406e3b6e3a6e2c6e266e206e1c6e136e0d6e016dfc6dfb6df96df06ded6de96de76de66de46de36ddd6dc86dc66dc56dbd6dbc6dba6da56d9e6d9b6d996d936d8d6d8a6d896d866d836d7d6d6e6d656d536d486d476d3f6d3c6d336d2f6d266d1e6d1d6d1b6d0b6d086d056d006cfd6cfc6cea6ce16cde6cdb6cd86cd06ccd6ccc6cc66cc06cbb6cb86cac6cab6ca86ca26ca06c9c6c996c8a6c886c816c796c6d6c6a6c696c676c606c5e6c5a6c406c3f6c2d6c286c246c1b6c136c0a6c036bfe6bf86beb6be56be26bd96bce6bcd6bcb6bc56bbf6bbb6bb26bad6bac6ba16b9b6b9a6b976b916b8b6b866b836b826b7d6b7c6b7a6b776b706b6e6b676b586b526b4f6b4d6b446b416b3e6b2f6b236b226b1c6b136b116b086aff6afe6afc6af06aed6ae76ae66ae46ae06ade6acf6ac86abf6aba6ab66ab16ab06aae6aa56a9f6a9e6a9b6a896a876a846a7e6a7a6a6b6a696a686a656a626a606a5f6a576a566a4b6a416a326a306a216a1b6a176a126a066a036a026a0069fc69f969f369eb69ea69e769d669cc69c969c469c169be69ba69b869ab69a3699d699a6997698d697b6978697369696960695e695a69496946693c693969376934692d69276921691f691c691b6919690a690668fb68fa68f868eb68e268e068cd68be68bb68b968ad68ac68a668a3689d689b689a688e68886886687d687a687968716870686d686868676850684f684768446838682f682e682868256823681d681c681a6813680b680867fe67fc67fb67f967ea67d167cc67bc67ab67a567a1679e6786678067776771676e676c676b6763675c6753674d674b67476741673f673e673c67386736672f67236718670e67096708670066fd66f766ee66e866e566e266df66d966d066cd66c966c666c466c166af66ae66ab66a566a266a06699668b66856682667f667966786670666c666a66666664665166486646664266406639663366306621661c661b66196612660d660c6609660165fd65ee65ec65e965e365e265da65c865c265bc65b965b865b365af65ad65a665a465a36585657d6579657065686564655f654f654c654a65496547653e653d65286520651765146511650a650864fb64f064ed64ec64e164e064cc64c964c864c664bf64bd64b964b764b364ae64ad64ab64896481647e646e646c64696463646264606459644d644a643e643b6433642c64296423641b641a640e640363fa63f963f063ee63ed63eb63ea63e263e163df63db63d063cd63ca63c663c063bd63af63a563a263a0639c63976393637c637b63786372636d636c636663646363635e635b634e632d632763256322631f63196312630f6304630362fe62fa62f862ee62e962e662e362e062d362d162c762c162bf62bb62b062af62aa62a16292628f62886286627f627a6277627362676261625f6252624a624962476246623762316228622362196214620d6202620161fc61f861f361ed61e361de61da61d761d261c561c261b461b361ab61a8619e6199619361836180617e616661636160615f615a615761546150614e614d614761416139612f612c61276121611d611b611a6118610c6108610560f160f060ed60eb60e860e760d860cf60cd60cc60bb60ba60b160af60ac60a860a3609f6093608e608d607b60796070606f606d60696067605e60586051604e603f603d60306021601e601c601b6019600660015ffe5ffd5ffa5ff15fef5fec5feb5fe65fe55fdc5fd15fca5fbe5fbb5fb35fa35fa15fa05f9d5f975f8e5f8c5f8b5f885f805f7f5f775f685f675f625f5f5f585f4f5f445f385f375f325f2c5f285f1f5f195f175f145f135f0e5f085f025eff5ef35ee45ee35ed75ece5ecb5eba5eb95eb05ea15e9f5e9b5e8f5e875e805e7b5e7a5e785e715e6f5e6c5e6b5e595e4b5e415e3c5e395e335e325e265e215e1d5e185e0e5e035e025dfa5df95df35df15ded5de85de25dde5dd85dcd5dc95dc75dc35dba5dae5dab5da65da55d995d945d935d8e5d8b5d885d7c5d735d705d6c5d675d5b5d4f5d465d405d3f5d3d5d375d315d2b5d285d215d1e5d185d075d065cfe5cfd5cfb5cee5ceb5ce95ce65cd15cc85cbf5cb35cb25cac5ca95ca75ca15ca05c9e5c9d5c8c5c8b5c895c805c7a5c735c705c6b5c685c5b5c585c535c505c415c405c3e5c3a5c2c5c255c1f5c1a5c195c0b5c0a5c055c025c015bff5bf05bef5bec5be35bda5bce5bcc5bcb5bc55bba5bb35bb15bad5ba55ba15b935b8f5b8d5b865b835b7e5b7b5b6f5b6e5b685b665b655b635b535b515b4e5b485b475b3e5b3c5b395b385b335b2f5b2d5b275b1e5b1d5b185b125b035afd5aee5aea5ae75ae15adf5adb5ad35ad05ac05abe5aa25aa05a9f5a9a5a945a905a825a815a7c5a7b5a735a725a635a5b5a585a575a525a515a4b5a495a465a425a3d5a3c5a395a2b5a1e5a1c5a195a185a0a5a075a0359fa59f859e959e559e359e259df59d359ce59cb59ca59c259bf59b959b359af59a959a4599a59895983597a59795974596e5964596159585955594d594c594a5946593a5938591c591a591959165911590b58f958f258ef58ec58e758e158d858ce58c958bd58ba58ad58a858a2589f589e589958935892588f58895887587d587b586f586e586b5869585c58595848583f583e583b58395833582c582958265820581b581a580c5806580057fd57ea57e157db57d057cd57cc57c157c057bd57b757ae57ac57a2579f57825773576c5767575d5758574f574c574957405739573757345730572e572d57285719570d570957035701570056fe56f156ef56eb56e956e356e256d156c256c156bf56b856b556b256b056af56a456a156a0569a568f568c568b5683568256715668566756625652564d56475641563d563a56385626560d5608560255fc55fb55f355ed55e755e655e455e355de55da55d855ce55c955bd55b955b355b055ab55a8559f559c559b55955593558a5586557d5571556f556b5568555f55575550554a553b553855325526551d5512550e550c550b550654ff54fd54fc54f954f354f154ed54eb54e254e154d954d854d254cf54cd54ca54c754ba54a954a854a254a054995493548a5482547b547954735470546f546d546c546454635460545b5458544f544b543f543c5422541f540f540d540a5406540353f153ef53eb53e553e253da53d053cd53cb53c753c253c153bc53b853b253b053af53a6539e5392538e5383537f53795373536d536853625359535353525350534d53495340533d5338532f532853235320531f531d5319530e530a5307530152ff52f352f252e952e752e152da52d252d152cb52c652c252bf52bc52a2529f52935281527d527b5271526c52685266525c5259525452485242523e5235522c52275223522152185214520c5209520251f451ee51ed51eb51e851e251d851c651be51bb51ba51af51a651a551a351a0519f519a519951875181517f517c517951755170516d51665161515b515a5151514f5146513d512d512751225121511c511b510f5106510150fe50fb50ef50e850e650dc50d950d350ce50ca50c250be50b950b350b050ad50a750a350a0509e508f508e508950735070506e5064505f5050504f504950465040502f502950225020501f501a50135010500b500a50014ff24ff04fed4fec4fe74fd74fce4fcb4fc84fc24fbf4fbc4fb74fb14fae4f9f4f9e4f9c4f984f954f934f8c4f844f814f7e4f6f4f6c4f504f4d4f4a4f484f384f354f244f214f0f4f0e4f0b4f054f034f024f004eff4eeb4eea4ee74ee44ee24ed84ed04ecf4ec74ec64ec14ec04eba4eaf4ea84ea04e9c4e934e904e8b4e874e844e824e814e734e724e704e6c4e694e664e5a4e524e494e424e3d4e344e2e4e224e194e154e0f4e0a4e094e044dfd4df24def4de94de84de54ddc4dda4dd44dd04dce4dcb4dc84dbc4db94db34dac4da44d9e4d9a4d944d8f4d8c4d864d7c4d704d6d4d6a4d684d654d5f4d5c4d5b4d524d504d4d4d4a4d494d474d404d2c4d294d1c4d194d134d0d4d084cfc4cf94ced4ce34ce04cdd4cd84ccc4cc94cc24cbf4cba4cb94cb34cb04ca84ca14c8c4c844c814c7b4c714c6f4c694c654c5a4c504c4d4c4a4c424c414c2f4c264c244c1b4c124c0f4c064c054c024c004bed4beb4be24be14bdb4bd24bcf4bcd4bc74bc64bc34bc14bbd4bbb4bb84bb24baf4bae4ba84ba54b9c4b994b934b8e4b824b7e4b724b704b6f4b694b634b5a4b514b4f4b434b3f4b334b284b244b214b1e4b1b4b134b104b0a4b044b004afe4afb4afa4ae94ae84ae24ada4ad74ad44ad14ad04abf4abc4ab34ab24aa64aa04a944a8b4a824a804a794a744a734a684a594a554a4c4a4a4a494a474a384a324a284a254a234a224a1a4a194a0a4a084a0249ef49ed49ea49e449db49da49d849d449ce49bc49ba49b949b449b049ad49a4499f499c4999498f4981497a496f496e496849604956494e494d494b494849424941493b4939492d49274923491e491d490949084906490348fd48fa48f048ed48e248d348d248cf48c948c748c348bb48b148af48a948a548a048944884487e48734870486f486c486a48694866485d485b484f484b484948424840483d4831482d4827481548134810480d480647fb47f247ee47ec47eb47e247cd47cb47c247be47b847b547a947a747a447a347a147a0479e478c4785478347824780477d4773476e476847624761475e47584750474a474947434740473a47314726472547234720471f471a470e470b470a470446ff46f546f246ef46ea46e446da46d846d246cf46cc46c346ba46b646ad46a746a446a2469b46994693469046894681467b467a46714669466546634662465c46514642463e463b463346324627462646244614460f4609460345fc45f445eb45cf45c445c045be45bd45bb45ba45b145ac459d4594458d458b45884581457c45754572456d4569455b454e454c45424540453d453c45394531452e452d452a45284521451f450a45074501450044fa44f244eb44d044cb44ca44c244c144be44b344b044af44a944a444a0449b4494448f44894482447f447a4470446d44614459444d444a4446444344324431442e442544234422441d441c440243fe43fc43fb43f043ec43e743e443e143d843d243d143cf43ce43cc43bf43ae43a843a7439f439e439c4395439343864384437e4368436543634360435d435a4354434e434a43484341433b4330432f43294324431e431b431a43094308430042fa42f442ea42e842dc42d242d042cc42ca42c742c342bd42b842a942a842a642a0429d429c429942964288428242754272426a4269426442634261425d425a4254424e424b4242423a423942344233422e4222421f421942164215420a420641fa41f441ee41dc41da41d441cb41c441bc41b641b041a741a141a0419d418f418c418641824180417a416b4161415c415b4152414f414d414c4147414141324131412f41294122411c411a41174110410e4108410440fc40f040ef40ea40e040dd40da40d240cf40ce40c840c040bf40ba40b040ae40aa40a840a1409b4095408a40844081407e407d4072406c406640604054404d404b404a403c403540324030402a40264020401e401d4011400c400340003ffc3ff43fed3feb3fe43fd53fcc3fc13fc03fbe3fbd3fb23faf3fae3fa93fa83fa03f9d3f993f903f8d3f8a3f7e3f703f693f643f633f583f513f4b3f493f463f433f403f3a3f243f223f1b3f0f3f0a3f073f063f043efb3efa3ef23eef3ee23ed93ed63ec83ec23ebc3ebb3eb93eb23eb03ea73ea63e9b3e9a3e943e893e863e853e823e7a3e743e733e713e6e3e683e643e5b3e4f3e4a3e473e433e3e3e3b3e343e2f3e233e1f3e1c3e163e0e3e0a3e053dfc3df53df03dea3de93de03dcc3dcb3dc83dc03dbd3daa3d9c3d953d8d3d813d803d6e3d6c3d663d623d603d593d563d513d4e3d4d3d4b3d4a3d413d363d333d293d273d233d1e3d0f3d0e3d0b3d093d083d033d023cff3cfa3cf33ceb3cea3cd53cd33cd03ccf3cc13cbb3cba3cb43caf3cae3ca53c9f3c9c3c9a3c963c8d3c8b3c8a3c7c3c723c703c6f3c633c613c5a3c523c4e3c4c3c4b3c463c403c3a3c303c2b3c243c223c1c3c1b3c163c103c0d3c033bef3bec3bdd3bd93bc43bbe3bb33bb23baf3ba93ba73ba63ba43ba03b9d3b943b913b8f3b863b853b833b803b733b6e3b653b643b5e3b593b523b503b4f3b403b3b3b343b2f3b293b283b203b1c3b1a3b163b113b103b0b3b0a3b083aff3af23ae93ae73ad43ad13acb3ac33abd3abc3ab93ab63aa23a9e3a953a923a8a3a893a833a7e3a723a6c3a683a623a5a3a543a4d3a4b3a4a3a423a3b3a363a2f3a2d3a2a3a293a1e3a1b3a0c3a093a063a0039fc39f639f039ee39ed39ea39dc39db39d639d539cf39cd39ca39c439bd39af39ae39a839a639a5399c399a399739963990398d39883985397e39723967395d3952394e394839433942393f39373933393139303922391b390a39093904390038fb38f238ee38eb38e838e338e038dc38d338d138d038c438bf38bc38b538b338b038a638a138a0389e389d38943891388b3882387d387c3874386d386b38623861385c385b38553852384d384c384738413840383e383b3831382e382b381f3811380e3808380237ef37ec37de37d837d237cc37c937b637b037ae37a137993795378a378937863780377a3774376b37663763375f375937543750374b3742372a3727372437153711370f3703370036f636f136f036ed36eb36e436e236dc36db36d936d336d236c336bd36bb36ba36a3369d369c3697368536843673366f366936673663365b365a3652364f364e36483643363a36363633362e361f361c361636153609360735fb35e935e635e535e035d435ca35c535bb35b635b235b035ad35aa35a935a635a0359e35953591358c358b35883580357d3571356e356a35623561355e355c35593556355235493543354035323528352335223520351f351d351a350a350234f034ec34ea34e934e334e134db34da34cf34ce34cc34cb34c934c234c034bf34bc34ba349f349b349634953490348d348c348634813480346f346e346c345a3456344e34423441343e343634333430342f342734243423341d34143411340f340c3408340233fc33f333f133e233dc33d933d233d033cd33c433b133a6339f33963394338e3388337e337b3375337333673364335e335b335a3354334b3345333a33363334333333303321331c331b331533123303330132fd32fb32f232eb32dc32d932d432cd32cb32ca32c132bc32b932b532b332a932a432a1329e329a329232893282327f327a32763274326e326d326b326532563255324f324c3244322b32263223321c32173216320b320a320531fc31fb31f631f031ef31ec31e631da31cf31cc31c831c531c231ba31b731b031ab31a831a2319631903181317e317b3172316e31663163316231573153314a3144313f313e3138313231303129312731233120311d3114310f310e31093105310330f330f030e430de30dc30db30cf30cc30c130be30bb30b230a630a5309f309630943090308b3085307f307e30753072306a30673061305d305b30523051304e304c304b30433042302e302b302430223021301f301e301c3015300d300730042ffe2ffd2fe92fe52fd92fd02fc12fbf2fb62fb32faa2fa92fa62fa12f9e2f952f8b2f862f852f832f802f7a2f762f702f6e2f6a2f622f5f2f5b2f562f4c2f4a2f3b2f3a2f2b2f282f222f202f1c2f1a2f042f022ef22ef02eec2ee72ee62edb2ed22ed12ece2ecc2ec92ec82ec32ebc2eba2eb72eb42eaa2ea82ea42e982e952e8d2e8a2e832e7e2e7b2e722e6f2e6b2e542e4e2e4a2e442e3e2e3b2e302e1e2e1b2e0c2e092e082e062e052dff2df62df42df12ded2de52ddb2dd62dd02dcd2dcc2dca2dc12dbe2dbd2db22da82da62da22da02d9d2d9c2d972d962d8d2d872d7f2d7e2d732d722d522d4f2d4c2d4b2d422d402d3d2d342d302d222d1e2d1b2d182d152d0d2d0a2d002cfe2cfb2cef2ceb2ce52ce22cdf2cdc2cda2cd62cd42cd12cce2cc42cbf2cb62cb22cb02caf2caa2ca32ca12c9d2c9b2c952c8b2c852c832c822c7d2c6b2c5b2c562c502c4f2c4d2c3d2c322c312c2c2c252c222c1f2c1d2c1c2c142c0d2c022bff2bfe2bfc2bf52bf32be72be42be32bde2bd22bcf2bc82bc52bc02bbf2bb62bb42bb12bb02ba12b9e2b9b2b902b842b7e2b6b2b692b682b5a2b542b502b4b2b4a2b452b412b362b332b302b292b272b262b232b1d2b0b2b092b002afc2af42af12ae72ae22ad62ad52ad32ad22acd2acc2ac42ac12abe2ab52aab2aa82a9d2a8d2a852a7f2a7e2a7b2a752a732a6c2a6a2a662a632a5e2a5b2a4f2a4b2a3a2a372a362a342a2e2a2b2a212a1f2a162a102a0d2a0c2a0029fd29f129ef29ee29e629e529e229dc29d629d129d029ce29c229be29b029ac29a929a729a1299e299d2983298229772973296d296a296729642962295c295b29582950294d29492944293d293b29292928291f291d291c29192911290e290b290a28ff28f228ef28ec28e628e428dd28d428d128cc28cb28c528bd28b628b328b128b028ab28aa28a528a2289e289c28922890288d288a2881287e287d2874286c2863285c285428422841283e28352833283228292823281d280f280e2803280227fd27f627f327f027ee27e427d927d627d027cd27c927c327c127c027be27ba27af27a927a327972790278e2781277b27752772276c276a2764275b275a2752274c27432742273c273a2736273327312725271827162712270c270626fd26f126ec26e826e626da26d126ce26ca26c526b826af26a726a3269e269d269b2695268b2689268626852683267f267d267c267626732665266426562655264f264c2649263e263d262f262b262626202617260b260a260525ff25f525ec25e925e625e125de25d525d225d125ce25cb25c925c625c225c025bf25bd25b625aa25a2259f259e2592258c2583257e257d2572256c256b25692568255d255a2557255425442535252c25242523252025152511250f250c250b250324ff24fc24f124df24dc24db24d224d024ca24c424c124c024b124af24ac24ab24a624a324a2249d249c2491248e248d2482247c2472246f24672464245e245d245b2452244f244e24372433242d24282422241f241e241524122410240d24092406240423f423f123ef23ee23e623e323ce23c523bf23bb23b623b523b323aa23a6239e2391238f2389238623852382237f237c23742373237123702367236523532352234923432340233d23342331232b232823262323231c2316230d230b2307230222fc22f222ed22e922dd22d222c922c222bd22ba22b722b422b322aa22a422a2229e22982293228f228c22862283226c2269225a2256224e224d22452244223f223b2236222c22262220221d221b2217220c220b220021fc21f721f621eb21e721e521de21db21d821d021cc21c321c121b221b121a621a321a2219f219d219c218e218a2182217f21732172216f216d2167215e215d2152214e214b2145213d213c213921342131212a21252124211f211e211c211921152112210c210a210920fe20f120ef20e620dd20dc20cd20cb20c220c120be20b520aa20a1209e2092208c2088207f207d20762074207320712067205e2056204d2044203d2035202f202c20292020201f201720162010200e20052004200220011ffe1ff61ff31ff01fea1fe61fe41fda1fd41fcf1fcb1fc91fc51fbf1fba1fb61fb11faa1fa51fa21fa11f9f1f8c1f831f721f6f1f681f661f5c1f5a1f571f561f4b1f441f411f3c1f361f331f301f291f211f1b1f171f111f0e1f091f051f031ef71ef31ef11eed1ee51ee41ede1ed81ed31ecd1ec91ebb1eb21ea81ea61e9d1e9c1e961e931e8e1e7c1e761e701e6c1e6a1e671e5d1e5b1e551e511e4f1e4b1e401e3f1e3c1e371e361e301e2a1e1c1e121e0c1e0a1e091dfd1df21de81de21ddd1dd31dce1dcd1dcb1dc71dc21dc11dbf1dbe1db81db61db21dac1daa1da91da71da31da01d9e1d921d8e1d8c1d881d821d7f1d741d701d6e1d6b1d681d641d5b1d581d501d4f1d4d1d4a1d401d3e1d311d2f1d2b1d291d251d231d1c1d191d111d101d0d1cfc1cf01ce61ce41ce01cdd1cdb1cd11ccf1cce1cc51cc01cbd1cbc1cb11cb01ca51ca21c901c871c841c831c811c7d1c721c661c651c5d1c5c1c541c4e1c4d1c441c3e1c3c1c381c351c331c321c2d1c291c231c1d1c0f1c081c061c051bfd1bf61bf41bf11bea1be71be41bd61bd31bd21bca1bc41bc11bc01bbe1bbb1bb41bb21bb11ba91b9c1b931b911b901b871b851b7f1b7c1b751b721b701b6c1b6a1b691b671b601b5b1b551b421b401b3d1b341b241b221b181b121b0d1b0c1b041b031afe1af51af41adf1ad71ad61ad41ace1acd1ac51abf1abe1ab81ab61aac1aa01a941a8f1a891a861a831a7f1a771a701a6e1a6d1a6b1a671a651a641a581a561a501a4c1a411a401a351a251a1d1a191a171a111a101a0b1a071a051a0219fe19f619f219f019ef19ec19e919de19dd19d119cf19cc19c919bd19bc19b719aa19a719a419a2199f199e199c198d198a19831980197e19721971196e196919681963195f19541950194e194b1944193e19351933192a19261921191e19091906190018ff18f618f418ed18eb18e218df18dc18d318d218cd18c318c018b518b418b218ab18a618a0189f18961891188b18841881187f187318691867186318601854184918451840183d18371833182d182a18251822181818161810180f180d18091806180317fe17f517f417e917e617df17d717d417d017c217c117bf17bb17b617b517b217ac17aa17a317a017971792178f178c1788177c17771773176d176b175c175b17581753174c1749174317371732172c172617231722171d171c1719171717131711170d170a170216fc16e916e616e416dd16cf16ce16c916c516bd16bc16b616b316b016a7169f169e169c168a16891687168416801671166f166b16691657165616511650164d16471641163f163e16381636163516271626161d1612160c1609160215ff15fd15f715f615f315ed15eb15e815e215de15dc15d615d215cd15ca15c015b415ac15a915a815a215a015991597159315841581157e1570156f156a1564156015551554154f154e154b15451540153c1530152d151c151615121510150a15031501150014fd14f514f214f114dd14d714d114ce14cd14c514b814b614b314b214ad14ac14a714a414a1149d14921491148e1486148514821473146e146d14651464145f14581455144f1449143e143d14321428142614251423141914131411140a140713ff13f613ea13e913e713de13d413d213d113cf13c913c613c213bf13b713b413b313b113ab13aa13a513a1139c1390138c13891387138613811380137d1374137213681363135d1353134d13381336132a1329132713241321131e131d1317130c130b130212ff12f312ed12eb12e512df12de12d812d512cf12cc12ca12c612af12ac12a912a612a512a312a0129f128e1287128512841281127f127812751270126a126712661260125d125b1255124e1242123d12391231122b12251222121e121c12191212121012091207120311fe11fd11ee11ec11df11dc11d911d711d111d011ce11cd11be11bc11b911b811b311b211a411a3119811921191118e118911881180117d1179117411711168115f11531152114411411140113e113d11341132112c112911221120111a110710f510f010ea10e710e310e010de10dd10d410d110ce10cc10c610c310c010bf10b410b310ad10ab10a110961093108f108d108c10891080107e1072106e106c105d105710561053104d1045104210351030102d102610231020101e10141011100f100e10000fff0ff70ff60ff40ff00feb0fe50fe10fdf0fd60fd50fcc0fca0fc40fc30fb70fb20fa60fa30fa20fa00f910f900f8d0f870f850f810f7c0f780f760f720f6d0f6c0f660f640f570f4e0f4c0f490f420f3d0f3c0f390f370f310f250f1c0f120f0f0f0a0f040f030efe0eee0eeb0ee80ee60edc0ed90ed40ed30ed00ecb0ec70ec50ebf0ebe0eb60eb50ea90ea70ea60ea00e970e910e8b0e890e860e850e7d0e760e740e710e680e650e5f0e5e0e580e560e550e520e4c0e470e410e3e0e370e280e260e220e200e1f0e170e130e0e0e0d0e0b0e070e020e010dff0df80def0dec0de30dde0dd70dd40dd20dce0dc30dc20dc00dbd0db00dad0dab0da40da20d930d8c0d8a0d890d840d810d7e0d750d710d6b0d690d600d5c0d420d410d3f0d360d350d320d300d2d0d2c0d2a0d260d210d1d0d120d0f0d0b0d060d050d030d020cf30cf00cee0ce40cd60cd30ccf0ccc0cc60cc30cc10cbd0cb40cb20ca60ca50ca30c9f0c970c910c900c8d0c870c850c7f0c780c750c720c700c6f0c6d0c690c670c640c5d0c520c4e0c430c400c3f0c360c340c310c2e0c2a0c210c190c100c0f0c090c070c010bfe0bf50bf10bef0be60bdf0bd60bd30bd00bc70bc10bbc0bb60bb30bac0baa0ba90ba70ba60ba30b910b8c0b8b0b880b860b820b800b7d0b760b6d0b670b640b610b5c0b580b550b440b430b410b3d0b340b2b0b280b250b220b1d0b170b140b130b0e0b0b0b080b040b020af80af60aef0aec0aea0ae90ae40ae00adb0ad70ad50acb0ac50abf0ab90ab70ab00aab0aa70aa40a9c0a990a950a900a840a810a800a7d0a6f0a6e0a6b0a660a590a570a560a510a4e0a450a420a390a380a360a300a2d0a230a1e0a1d0a180a120a0f0a0e0a090a080a0309f709f009de09dc09d909d809d209cd09c709c409c309c009be09bd09b809b409b209b109ab09a0098e098b09880981097f097909750973097209700969096609640960095e0952094f094c0942093a09360934092d092b0921091f091b091609130912090a090709060901090008f508ee08ec08eb08e808e308dd08d408d308ce08c708c208c108b808b608b308ad08ac08a7089e08970892088f088c0885087708740870086d085f085e085608530850084f084d084608410837083508340831082e0829082608220820081108100805080407ff07f807f207ef07e607e407e107e007db07d707d107cf07cb07c607c307c007b907b707b307ad07a507a2079c0799079807930790078c07840783078107710769076807660762075d075907540751074707440742073e073807330732072d072a072707260723071807140712070e070b07090706070506fd06f906f606f306d906d506d306d006cf06cc06ca06c406be06bd06b706b406b106a906a806a606a5069a0691068d068b0685067e0678067506720670066c065e065d06550651064e064b0646063f0639063706330631062d0628061e0619061806130612060d060c06090601060005f705f405ef05ee05eb05e905df05dd05d305d005ce05cd05c805c405bf05b505b005ac05aa05a905a3059e0591058e058c05890585058305820580057f057605710570056e056a056505610552054d05440540053705350532052e052c052b05250520051705130510050e050d05070505050104fe04f804ef04ed04e704e404de04dd04d704d404d104ce04c604c304bd04b904b704b404b304b104ad04a5049e04990493048f048904860483047e047504740472046f046804660465045f045604540453045104500445043e0439042a04270426042404210420041704120411040f040904080405040203f703f303f103e803e503e103df03dc03d603d503d303cc03ca03c603c103c003bd03b503b203ab03a603a00397039403930391038d03880384038203780376037503730372036a03640361035d035703540352034e0345033f033d0336033403330325031f031e0319031803150313030f030d0304030302fe02f702ef02ee02ec02eb02e902e602e002df02d902d702d002cd02c502c402bc02b902b602b502ac02aa02a6029d02980295028e028b028502820280027d0277027602710270026e026802670261025c0259025802560252024f024d02470241023d0231022e02290228022602230222021f0210020e02080207020201ff01fe01f901f801f201f001ef01ea01e901e701e001de01d401d201d101cf01ce01c301c001bf01ba01b901b401b101ab01a4019f019b0199019201900189018601840180017401720171016f016c016b01690166015d015a0156015301500147014501420141013f013b0136013501330132012c012701230121012001170114010e010c010b01080103010200ff00f700f400f300f100ee00ed00e700e100d800d600d500d200cf00cc00c700c400c300c000b700b400b200ae00a900a500a300a0009f0099009700940090008e008d00880085008200810078007600750073006f006d00690066006400610060005e005500540051004f004b0046004300420040003f0039003700340031002e002b00270025002400220021001f00190018001500120010000f000c000a00070006000400030001
+
+def pivot (i : ℕ) := (packedPivots >>> (16*i))%65536
+
+set_option maxRecDepth 28000 in
+set_option maxHeartbeats 64000000 in
+lemma pivot_lower : checkRange (fun i => Nat.ble (i+1) (pivot i)) 12 0=true ∧
+    checkRange (fun i => Nat.ble (i+1) (pivot i)) 11 2=true := by
+  constructor <;> decide +kernel
+
+theorem pivot_bounds (i : ℕ) (h : i<6144) : i+1≤pivot i ∧ pivot i<65536 := by
+  have v : (i+1).ble (pivot i)=true := by
+    by_cases b : i<4096
+    · exact checkRange_sound (j:=i) pivot_lower.1 (by omega) (by omega)
+    · exact checkRange_sound (j:=i) pivot_lower.2 (by omega) (by omega)
+  rw [Nat.ble_eq] at v
+  exact ⟨v,Nat.mod_lt _ (by decide)⟩
+
+set_option maxRecDepth 28000 in
+set_option maxHeartbeats 64000000 in
+lemma pivot_cases :
+    pivot_test pivot 6144 2048 0=true ∧
+    pivot_test pivot 6144 2048 2048=true ∧
+    pivot_test pivot 6144 2048 4096=true := by
+  exact ⟨by decide +kernel,by decide +kernel,by decide +kernel⟩
+
+theorem exact_pivots (k : ℕ) (hk : k<6144) :
+    rank (fun j => 2*pivot j) 6144 (k+1)=pivot k := by
+  rcases pivot_cases with ⟨a,b,c⟩
+  by_cases e : k<2048
+  · exact pivot_test_sound pivot_bounds (by decide) (by decide) a (by omega) (by omega)
+  by_cases l : k<4096
+  · exact pivot_test_sound pivot_bounds (by decide) (by decide) b (by omega) (by omega)
+  exact pivot_test_sound pivot_bounds (by decide) (by decide) c (by omega) (by omega)
+
+theorem fixed_stage (i : ℕ) :
+    s 6144 i=2*rank (fun j => 2*pivot j) 6144 i+1 :=
+  pivot_induction (fun k hk => (pivot_bounds k hk).1) exact_pivots 6144 (by decide) i
+
+theorem fixed_lucky (i : ℕ) (hi : i≤67000) :
+    lucky i=2*rank (fun j => 2*pivot j) 6144 i+1 := by
+  have endpt : 67000 < s 6144 6144 := by
+    rw [fixed_stage]
+    have eq : rank (fun j => 2*pivot j) 6144 6144=pivot 6143 := exact_pivots 6143 (by decide)
+    rw [eq]
+    decide +kernel
+  rw [stop_lucky endpt hi,fixed_stage]
+
+/- Simultaneous absolute differences. -/
+
+lemma pack_and {w : ℕ} {f g : ℕ → ℕ} (lf : Fits w 64 f) (lg : Fits w 64 g) :
+    pack w f &&& pack w g = pack w (fun i => f i &&& g i) := by
+  have bound : Fits w 64 (fun i => f i &&& g i) :=
+    fun i hi => Nat.and_lt_two_pow _ (lg i hi)
+  apply Nat.eq_of_testBit_eq
+  intro k
+  rw [Nat.testBit_and]
+  by_cases e : k<64*w
+  · have q : k/64 < w := by omega
+    have r : k%64 < 64 := by omega
+    rw [show k=64*(k/64)+k%64 by omega,pack_bit lf q r,pack_bit lg q r,
+      pack_bit bound q r,Nat.testBit_and]
+  · rw [finish_bit lf (by omega),finish_bit bound (by omega),Bool.false_and]
+
+def tail (w : ℕ) (f : ℕ → ℕ) (i : ℕ) := if i+1<w then f (i+1) else 0
+
+lemma tail_ok {w d : ℕ} {f : ℕ → ℕ} (ok : Fits w d f) : Fits w d (tail w f) := by
+  intro i _
+  unfold tail
+  split
+  · exact ok _ (by omega)
+  · exact Nat.two_pow_pos _
+
+lemma pack_shift {w : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f) :
+    pack w f >>> 64 = pack w (tail w f) := by
+  apply Nat.eq_of_testBit_eq
+  intro k
+  rw [Nat.testBit_shiftRight]
+  by_cases e : k<64*w
+  · have q : k/64 < w := by omega
+    have r : k%64 < 64 := by omega
+    rw [show k=64*(k/64)+k%64 by omega,pack_bit (tail_ok ok) q r,
+      show 64+(64*(k/64)+k%64)=64*(k/64+1)+k%64 by omega]
+    unfold tail
+    split
+    · exact pack_bit ok (by omega) r
+    · rw [finish_bit ok (by omega),Nat.zero_testBit]
+  · rw [finish_bit ok (by omega),finish_bit (tail_ok ok) (by omega)]
+
+lemma field_sub {w : ℕ} {f g : ℕ → ℕ} (ok : Fits w 21 g) :
+    fill w (2^21)+pack w f-pack w g = pack w (fun i => 2^21+f i-g i) := by
+  unfold fill
+  rw [pack_sum]
+  have eq : pack w (fun i => 2^21+f i)=pack w (fun i => 2^21+f i-g i)+pack w g := by
+    rw [pack_sum]
+    apply pack_congr
+    intro i hi
+    have := ok i hi
+    exact (Nat.sub_add_cancel (by omega)).symm
+  rw [eq,Nat.add_sub_cancel]
+
+def positive (w z : ℕ) :=
+  z &&& (((z >>> 21) &&& ones w 1)*(2^21-1))
+
+lemma positive_sub {a b : ℕ} (ha : a<2^21) (hb : b<2^21) :
+    (2^21+a-b) &&& (((2^21+a-b)/2^21%2^1)*(2^21-1))=a-b := by
+  rcases le_or_gt b a with le|lt
+  · rw [show (2^21+a-b)/2^21%2^1=1 by omega,one_mul,
+      Nat.and_two_pow_sub_one_eq_mod]
+    omega
+  · rw [show (2^21+a-b)/2^21%2^1=0 by omega,zero_mul,Nat.and_zero]
+    omega
+
+theorem clipped {w : ℕ} {f g : ℕ → ℕ} (lf : Fits w 21 f) (lg : Fits w 21 g) :
+    positive w (fill w (2^21)+pack w f-pack w g) =
+      pack w (fun i => f i-g i) := by
+  let H := fun i => 2^21+f i-g i
+  have fit : Fits w 64 H := by
+    intro i hi
+    have := lf i hi
+    unfold H
+    omega
+  have size : Fits w 64 (fun i => H i / 2^21 % 2^1 * (2^21-1)) := by
+    intro i _
+    change H i / 2^21 % 2^1 * (2^21-1)<2^64
+    omega
+  rw [field_sub lg,positive,extract fit (by decide),pack_mul,pack_and fit size]
+  exact pack_congr (fun i hi => positive_sub (lf i hi) (lg i hi))
+
+def diff (w x : ℕ) : ℕ :=
+  let y := x >>> 64
+  let m := fill w (2^21)
+  positive w (m+x-y) + positive w (m+y-x)
+
+def adjacent (w : ℕ) (f : ℕ → ℕ) (i : ℕ) := Nat.dist (f i) (tail w f i)
+
+theorem diff_correct {w : ℕ} {f : ℕ → ℕ} (ok : Fits w 21 f) :
+    diff w (pack w f) = pack w (adjacent w f) ∧ Fits w 21 (adjacent w f) := by
+  constructor
+  · unfold diff
+    rw [pack_shift (widen ok (by decide : 21≤64))]
+    dsimp only
+    rw [clipped ok (tail_ok ok),clipped (tail_ok ok) ok,pack_sum]
+    apply pack_congr
+    intro i _
+    rw [adjacent,Nat.dist_eq_max_sub_min]
+    omega
+  · intro i hi
+    have l := ok i hi
+    have r := tail_ok ok i hi
+    rw [adjacent,Nat.dist_eq_max_sub_min]
+    omega
+
+/- Relating a packed triangle to the given sequence. -/
+
+def raw (i : ℕ) := rank (fun j => 2*pivot j) 6144 i
+def modified (i : ℕ) := if i=2 then 2 else raw i
+def bits (w l : ℕ) := calculated pivot 6144 w l
+def patched (w l : ℕ) :=
+  bits w l - pack w (fun i => if l+i=2 then 1 else 0)
+
+def rows (w z : ℕ) (n : ℕ) := Nat.rec (motive:=fun _=>ℕ) z (fun _ q => diff w q) n
+
+def row (w l : ℕ) : ℕ → ℕ → ℕ :=
+  Nat.rec (motive:=fun _=>ℕ → ℕ) (fun i => modified (l+i))
+    (fun _ f => adjacent w f)
+
+lemma raw_two : raw 2=3 := by
+  have h := fixed_lucky 2 (by decide)
+  have e : lucky 2=7 := by decide +kernel
+  unfold raw
+  omega
+
+lemma reencode {i : ℕ} (p : 0 < i) (lt : i ≤ 67000) :
+    b 2 i = 2*(modified i : ℤ)+1 := by
+  by_cases e : i=2
+  · subst i;decide +kernel
+  rw [b,if_neg p.ne',if_neg e,modified,if_neg e,fixed_lucky _ lt,raw]
+  push_cast
+  rfl
+
+theorem initial_correct {w l : ℕ} (limit : l+w≤67001) (nz : bits w l≠0) :
+    patched w l=pack w (row w l 0) ∧ Fits w 21 (row w l 0) := by
+  obtain ⟨e,h⟩ := calculated_sound (w:=w) (l:=l) pivot_bounds (by omega) nz
+  have get (i : ℕ) (hi : i<w) : raw (l+i)<2^21 := h i hi
+  constructor
+  · have j : bits w l=pack w (row w l 0)+pack w (fun i => if l+i=2 then 1 else 0) := by
+      rw [bits,e,pack_sum]
+      apply pack_congr
+      intro i _
+      change raw (l+i)=modified (l+i)+(if l+i=2 then 1 else 0)
+      by_cases a : l+i=2
+      · simp [a,modified,raw_two]
+      · simp [modified,a]
+    rw [patched,j,Nat.add_sub_cancel]
+  · intro i hi
+    change modified (l+i)<2^21
+    unfold modified
+    split
+    · decide
+    · exact get i hi
+
+theorem rows_correct {w l : ℕ} (limit : l+w≤67001) (nz : bits w l≠0) (n : ℕ) :
+    rows w (patched w l) n=pack w (row w l n) ∧ Fits w 21 (row w l n) := by
+  induction n with
+  | zero => exact initial_correct limit nz
+  | succ n ih =>
+    change diff w (rows w (patched w l) n)=_ ∧ _
+    rw [ih.1]
+    exact diff_correct ih.2
+
+lemma row_step {w l i : ℕ} (t : ℕ) (lt : i+1<w) :
+    row w l (t+1) i = Nat.dist (row w l t i) (row w l t (i+1)) := by
+  change Nat.dist (row w l t i) (tail w (row w l t) i)=_
+  rw [tail,if_pos lt]
+
+lemma integer_diff (a c : ℕ) :
+    |(2*(c:ℤ)+1)-(2*(a:ℤ)+1)| = 2*(Nat.dist a c : ℤ) := by
+  rw [Nat.dist_eq_max_sub_min]
+  rcases le_total a c with h|h
+  · rw [abs_of_nonneg (by omega)]
+    omega
+  · rw [abs_of_nonpos (by omega)]
+    omega
+
+theorem gilbreath_window {w l : ℕ} (lo : 0<l) (limit : l+w≤67001)
+    (n i : ℕ) (hi : i+(n+1)<w) :
+    gilbreath (b 2) (n+1) (l+i)=2*(row w l (n+1) i : ℤ) := by
+  induction n generalizing i with
+  | zero =>
+    rw [gilbreath,gilbreath,gilbreath,show l+i+1=l+(i+1) by omega,
+      reencode (i:=l+(i+1)) (by omega) (by omega),reencode (i:=l+i) (by omega) (by omega),
+      row_step _ (by omega)]
+    exact integer_diff _ _
+  | succ n ih =>
+    rw [gilbreath,show l+i+1=l+(i+1) by omega,ih (i+1) (by omega),ih i (by omega),
+      row_step (n+1) (by omega)]
+    simpa only [add_sub_add_right_eq_sub] using
+      integer_diff (row w l (n+1) i) (row w l (n+1) (i+1))
+
+/- Covering the required diagonals. -/
+
+lemma first_fields {w n : ℕ} {f : ℕ → ℕ} (ok : Fits w 64 f) (le : n≤w) :
+    pack w f % 2^(64*n)=pack n f := by
+  induction w,le using Nat.le_induction with
+  | base => exact Nat.mod_eq_of_lt (pack_bound ok)
+  | succ w hw ih =>
+    rw [pack_step]
+    have eq : 2^(64*w)=2^(64*n)*2^(64*(w-n)) := by
+      rw [←pow_add,←mul_add, Nat.add_sub_of_le hw]
+    rw [eq,mul_assoc,Nat.add_mul_mod_self_left]
+    exact ih (cut ok)
+
+def stripe (l : ℕ) : Bool :=
+  let w := 2143
+  let field := rows w (patched w l) 95 % 2^(64*2048)
+  Nat.ble 1 (bits w l) && Nat.beq (field &&& ones 2048 1) field
+
+theorem stripe_sound {l : ℕ} (test : stripe l=true) (lo : 0<l) (limit : l+2143≤67001)
+    (i : ℕ) (hi : i<2048) :
+    gilbreath (b 2) 95 (l+i) ≤ 2 := by
+  simp only [stripe,Bool.and_eq_true,Nat.ble_eq,Nat.beq_eq] at test
+  obtain ⟨e,fit⟩ := rows_correct limit (Nat.ne_of_gt test.1) 95
+  have a := test.2
+  have bnd := widen fit (by decide : 21≤64)
+  have shrunk : Fits 2048 64 (row 2143 l 95) := fun j hj => bnd j (by omega)
+  rw [e,first_fields bnd (by decide : 2048≤2143)] at a
+  have z := extract (t:=0) (d:=1) shrunk (by decide)
+  simp only [Nat.shiftRight_zero,pow_zero,Nat.div_one,a] at z
+  have bit : Fits 2048 64 (fun j => row 2143 l 95 j % 2^1) :=
+    fun j _ => (Nat.mod_lt _ (by decide : 0<2^1)).trans (by decide : 2^1<2^64)
+  have eq := read_pack shrunk hi
+  rw [z,read_pack bit hi] at eq
+  rw [gilbreath_window lo limit 94 i (by omega)]
+  change 2*(row 2143 l 95 i : ℤ)≤2
+  omega
+
+def front : Bool :=
+  Nat.ble 1 (bits 129 1) &&
+  checkRange (fun i => Nat.ble (read (rows 129 (patched 129 1) (i+1)) 0) 1) 7 0
+
+theorem front_sound (ok : front=true) (i : ℕ) (hi : i<128) :
+    gilbreath (b 2) (i+1) 1 ≤ 2 := by
+  simp only [front,Bool.and_eq_true,Nat.ble_eq] at ok
+  have e := checkRange_sound (j:=i) ok.2 (by omega) (by omega)
+  obtain ⟨a,fit⟩ := rows_correct (by decide : 1+129≤67001) (Nat.ne_of_gt ok.1) (i+1)
+  rw [a,read_pack (widen fit (by decide : 21≤64)) (by decide : 0<129),Nat.ble_eq] at e
+  have g := gilbreath_window (by decide : 0<1) (by decide : 1+129≤67001) i 0 (by omega)
+  change gilbreath (b 2) (i+1) 1 = 2*(row 129 1 (i+1) 0 : ℤ) at g
+  rw [g]
+  omega
+
+theorem coverage (init : front=true) (blocks : ∀ k<32,stripe (1+2048*k)=true) :
+    OMA.R_oeis_a000959_R2_H2_R1_H1_R1.H1 := by
+  intro i hi
+  by_cases sm : i<94
+  · refine ⟨i,by omega,?_⟩
+    rw [show 1+i=i+1 by omega,show i+1-i=1 by omega]
+    exact front_sound init i (by omega)
+  let k := (i-94)/2048
+  let j := (i-94)%2048
+  have small : k<32 := by unfold k;omega
+  have offset : j<2048 := Nat.mod_lt _ (by decide)
+  have c := stripe_sound (blocks k small) (by omega) (by omega) j offset
+  refine ⟨94,by omega,?_⟩
+  rw [show i+1-94=1+2048*k+j by unfold k j;omega]
+  exact c
+
+set_option maxRecDepth 28000 in
+set_option maxHeartbeats 100000000 in
+theorem origin : front=true := by decide +kernel
+
+set_option maxRecDepth 28000 in
+set_option maxHeartbeats 500000000 in
+theorem interior (k : ℕ) (h : k<32) : stripe (1+2048*k)=true := by
+  interval_cases k <;> decide +kernel
+
+end Lucky
+
+theorem OMA.solution : OMA.R_oeis_a000959_R2_H2_R1_H1_R1.H1 := by
+  exact Lucky.coverage Lucky.origin Lucky.interior
