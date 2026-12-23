@@ -1,58 +1,48 @@
 import OMAStatements.S_mo_191476
+import Mathlib
 
-open OMA.S_mo_191476
 open CategoryTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_191476.main := by
-  classical
-  intro C _ A _ G H i p hi hp hex
+  intro C _ A _ G H i p _ _ _
   constructor
   · rintro ⟨s, hs⟩ x
-    exact ⟨s.app x, congrArg (fun t : H ⟶ H => t.app x) hs, fun ℓ => s.naturality ℓ⟩
+    refine ⟨s.app x, ?_, fun ℓ => ?_⟩
+    · have := congrArg (fun t => t.app x) hs
+      simpa using this
+    · exact s.naturality ℓ
   · intro h
-    let R : Setoid C :=
-      { r := fun x y => Nonempty (x ⟶ y)
-        iseqv := ⟨fun x => ⟨𝟙 x⟩, fun ⟨f⟩ => ⟨Groupoid.inv f⟩,
-          fun ⟨f⟩ ⟨g⟩ => ⟨f ≫ g⟩⟩ }
-    let q : C → Quotient R := Quotient.mk R
-    let r (x : C) : C := (q x).out
-    have hr (x : C) : Nonempty (r x ⟶ x) :=
-      Quotient.exact (Quotient.out_eq (q x))
-    let t (x : C) : r x ⟶ x := Classical.choice (hr x)
-    let σ (x : C) : H.obj x ⟶ G.obj x := Classical.choose (h x)
-    have hs (x : C) : σ x ≫ p.app x = 𝟙 (H.obj x) :=
-      (Classical.choose_spec (h x)).1
-    have hl (x : C) (ℓ : x ⟶ x) : H.map ℓ ≫ σ x = σ x ≫ G.map ℓ :=
-      (Classical.choose_spec (h x)).2 ℓ
-    have naturality (x y b b' : C) (k : x ⟶ y) (f : b ⟶ x) (g : b' ⟶ y)
-        (e : b = b') :
-        H.map k ≫ (H.map (Groupoid.inv g) ≫ σ b' ≫ G.map g) =
-          (H.map (Groupoid.inv f) ≫ σ b ≫ G.map f) ≫ G.map k := by
-      subst b'
-      let ℓ : b ⟶ b := f ≫ k ≫ Groupoid.inv g
-      have eh : H.map k ≫ H.map (Groupoid.inv g) =
-          H.map (Groupoid.inv f) ≫ H.map ℓ := by
-        rw [← H.map_comp, ← H.map_comp]
-        simp [ℓ]
-      have eg : G.map ℓ ≫ G.map g = G.map f ≫ G.map k := by
-        rw [← G.map_comp, ← G.map_comp]
-        simp [ℓ, Category.assoc]
-      calc
-        _ = H.map (Groupoid.inv f) ≫ (H.map ℓ ≫ σ b) ≫ G.map g := by
-          simp only [← Category.assoc, ← eh]
-        _ = H.map (Groupoid.inv f) ≫ (σ b ≫ G.map ℓ) ≫ G.map g := by
-          rw [hl]
-        _ = _ := by simp only [Category.assoc, eg]
-    let s : H ⟶ G :=
-      { app := fun x => H.map (Groupoid.inv (t x)) ≫ σ (r x) ≫ G.map (t x)
-        naturality := by
-          intro x y k
-          have e : q x = q y := Quotient.sound ⟨k⟩
-          exact naturality x y (r x) (r y) k (t x) (t y) (congrArg Quotient.out e) }
-    refine ⟨s, ?_⟩
-    apply NatTrans.ext
-    funext x
-    change (H.map (Groupoid.inv (t x)) ≫ σ (r x) ≫ G.map (t x)) ≫ p.app x =
-      𝟙 (H.obj x)
-    rw [Category.assoc, Category.assoc, p.naturality, ← Category.assoc (σ (r x)),
-      hs, Category.id_comp, ← H.map_comp, Groupoid.inv_comp, H.map_id]
+    choose σ hσ1 hσ2 using h
+    let r : Setoid C :=
+      ⟨fun x y => Nonempty (x ⟶ y),
+        ⟨fun x => ⟨𝟙 x⟩, fun ⟨f⟩ => ⟨inv f⟩, fun ⟨f⟩ ⟨g⟩ => ⟨f ≫ g⟩⟩⟩
+    let rep : C → C := fun x => (Quotient.mk r x).out
+    have hrep : ∀ x, Nonempty (rep x ⟶ x) := fun x => Quotient.mk_out (s := r) x
+    let γ : ∀ x, rep x ⟶ x := fun x => (hrep x).some
+    have hrepeq : ∀ {x y : C} (f : x ⟶ y), rep x = rep y := fun {x y} f =>
+      congrArg Quotient.out (Quotient.sound (s := r) ⟨f⟩)
+    have key : ∀ (b x y : C) (g : b ⟶ x) (g' : b ⟶ y) (f : x ⟶ y),
+        H.map f ≫ H.map (inv g') ≫ σ b ≫ G.map g' =
+          (H.map (inv g) ≫ σ b ≫ G.map g) ≫ G.map f := by
+      intro b x y g g' f
+      have hl := hσ2 b (g ≫ f ≫ inv g')
+      calc H.map f ≫ H.map (inv g') ≫ σ b ≫ G.map g'
+          = H.map (inv g) ≫ (H.map (g ≫ f ≫ inv g') ≫ σ b) ≫ G.map g' := by simp
+        _ = H.map (inv g) ≫ (σ b ≫ G.map (g ≫ f ≫ inv g')) ≫ G.map g' := by rw [hl]
+        _ = (H.map (inv g) ≫ σ b ≫ G.map g) ≫ G.map f := by simp
+    have key' : ∀ (b b' x y : C) (_ : b = b') (g : b ⟶ x) (g' : b' ⟶ y) (f : x ⟶ y),
+        H.map f ≫ H.map (inv g') ≫ σ b' ≫ G.map g' =
+          (H.map (inv g) ≫ σ b ≫ G.map g) ≫ G.map f := by
+      intro b b' x y hb
+      subst hb
+      exact key b x y
+    refine ⟨{ app := fun x => H.map (inv (γ x)) ≫ σ (rep x) ≫ G.map (γ x)
+              naturality := fun x y f => key' (rep x) (rep y) x y (hrepeq f) (γ x) (γ y) f }, ?_⟩
+    ext x : 2
+    have h1 := hσ1 (rep x)
+    have h2 := p.naturality (γ x)
+    show (H.map (inv (γ x)) ≫ σ (rep x) ≫ G.map (γ x)) ≫ p.app x = 𝟙 (H.obj x)
+    calc (H.map (inv (γ x)) ≫ σ (rep x) ≫ G.map (γ x)) ≫ p.app x
+        = H.map (inv (γ x)) ≫ (σ (rep x) ≫ p.app (rep x)) ≫ H.map (γ x) := by
+          simp only [Category.assoc, h2]
+      _ = 𝟙 (H.obj x) := by rw [h1]; simp

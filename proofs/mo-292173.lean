@@ -1,46 +1,49 @@
 import OMAStatements.S_mo_292173
-import Mathlib
 
-namespace OMA.P292173
+/- References:
+David Ben-Zvi, comment on Geometric interpretation of a formula for the induced character, 2018, https://mathoverflow.net/questions/292173
+-/
 
-lemma trace_pi_eq {ι F : Type*} [Field F] [Fintype ι] [DecidableEq ι] {V : ι → Type*}
-    [∀ i, AddCommGroup (V i)] [∀ i, Module F (V i)] [∀ i, FiniteDimensional F (V i)]
-    (T : Module.End F (∀ i, V i)) :
-    LinearMap.trace F (∀ i, V i) T =
-      ∑ i, LinearMap.trace F (V i) ((LinearMap.proj i) ∘ₗ T ∘ₗ (LinearMap.single F V i)) := by
-  have hT' : T = ∑ i, (T ∘ₗ LinearMap.single F V i) ∘ₗ LinearMap.proj i := by
-    apply LinearMap.ext
-    intro x
-    rw [LinearMap.sum_apply]
-    simp only [LinearMap.comp_apply, LinearMap.coe_proj, Function.eval, LinearMap.coe_single]
-    rw [← map_sum, Finset.univ_sum_single]
-  conv_lhs => rw [hT']
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [LinearMap.trace_comp_comm']
+open scoped BigOperators
 
-lemma aux {X F : Type*} [Field F] [DecidableEq X] {V : X → Type*}
-    [∀ x, AddCommGroup (V x)] [∀ x, Module F (V x)]
-    (x y : X) (hy : y = x) (φ : V y →ₗ[F] V x) (v : V x) :
-    φ (Pi.single x v y) =
-      (φ.comp (cast (congrArg (fun y' => V x →ₗ[F] V y') hy.symm) LinearMap.id)) v := by
-  subst hy
-  simp
-
-end OMA.P292173
-
-open OMA.P292173 in
 theorem OMA.solution : type_of% @OMA.S_mo_292173.main := by
-  intro F G X _ _ _ _ _ V _ _ _ g stalk T hT
-  rw [trace_pi_eq]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  split_ifs with hx
-  · congr 1
-    ext v
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_single, LinearMap.coe_proj,
-      Function.eval, hT]
-    exact aux x (g⁻¹ • x) hx (stalk x) v
-  · have h0 : (LinearMap.proj x) ∘ₗ T ∘ₗ (LinearMap.single F V x) = 0 := by
-      ext v
-      simp [hT, Pi.single_eq_of_ne hx]
-    rw [h0, map_zero]
+  intro F G X _ _ _ _ _ V _ _ _ g stalk T sectionAction
+  have hsingle (x y : X) (h : y = x) (v : V x) :
+      Pi.single x v y =
+        (cast (congrArg (fun z => V x →ₗ[F] V z) h.symm)
+          (LinearMap.id : V x →ₗ[F] V x)) v := by
+    subst y
+    simp
+  have hdecomp (s : ∀ x, V x) : (∑ x : X, Pi.single x (s x)) = s := by
+    funext y
+    rw [Finset.sum_apply, Finset.sum_eq_single y]
+    · exact Pi.single_eq_same y (s y)
+    · intro x _ hxy
+      exact Pi.single_eq_of_ne hxy.symm (s x)
+    · simp
+  have hT : T = ∑ x : X, (T.comp (LinearMap.single F V x)).comp (LinearMap.proj x) := by
+    apply LinearMap.ext
+    intro s
+    simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.single_apply]
+    change T s = ∑ x : X, T (Pi.single x (s x))
+    rw [← map_sum, hdecomp]
+  calc
+    _ = ∑ x : X, LinearMap.trace F (V x)
+          ((LinearMap.proj x).comp (T.comp (LinearMap.single F V x))) := by
+      conv_lhs => rw [hT, map_sum]
+      exact Finset.sum_congr rfl (fun x _ => LinearMap.trace_comp_comm' _ _)
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro x _
+      by_cases hx : g⁻¹ • x = x
+      · rw [dif_pos hx]
+        congr 1
+        ext v : 1
+        change T (Pi.single x v) x = _
+        rw [sectionAction, hsingle x _ hx]
+        rfl
+      · rw [dif_neg hx, ← map_zero (LinearMap.trace F (V x))]
+        congr 1
+        ext v : 1
+        change T (Pi.single x v) x = 0
+        rw [sectionAction, Pi.single_eq_of_ne hx, map_zero]
