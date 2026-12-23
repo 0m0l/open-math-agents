@@ -1,5 +1,11 @@
 import OMAStatements.S_mo_295554
 
+-- Credit: @zaileron (#195271), original Lean proof and statement.
+-- Source: https://mathoverflow.net/questions/295554
+-- Questions 1 and 3, for real Banach spaces.
+-- This version retains the ℓ¹ argument and uses disjoint blocks near the tail
+-- norm of the operator for the c₀ argument.
+
 namespace OMA.S_mo_295554.Aux
 
 open Filter Topology Metric
@@ -50,7 +56,7 @@ lemma gh {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   have hx2 : ∀ x'' ∈ t', δ ≤ ‖T x - T x''‖ := by
     intro x'' hx''
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     exact hx (Set.mem_biUnion (Set.mem_image_of_mem T hx'')
       (by rw [mem_ball, dist_eq_norm]; exact hlt))
   have hφx : φ x ∈ ⋃ y ∈ φ '' t', ball y ε := hcov' ⟨x, hxB, rfl⟩
@@ -72,7 +78,7 @@ lemma ss_of_compact {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [Co
   intro M hM hinf hbd
   obtain ⟨c, hc, hb⟩ := hbd
   apply hinf
-  haveI : CompleteSpace M := hM.completeSpace_coe
+  have : CompleteSpace M := hM.completeSpace_coe
   let f : M →L[ℝ] Y := T.comp M.subtypeL
   have hanti : AntilipschitzWith ⟨c⁻¹, inv_nonneg.2 hc.le⟩ f := by
     refine f.antilipschitz_of_bound fun x => ?_
@@ -100,7 +106,7 @@ lemma scs_of_compact {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [C
     (T : X →L[ℝ] Y) (hT : IsCompactOperator T) : StrictlyCosingular T := by
   intro N hN hinf hsurj
   apply hinf
-  haveI : IsClosed (N : Set Y) := hN
+  have : IsClosed (N : Set Y) := hN
   let S : X →L[ℝ] Y ⧸ N := N.mkQL.comp T
   have hS : IsCompactOperator S := hT.clm_comp N.mkQL
   have hSs : Function.Surjective S := hsurj
@@ -156,198 +162,6 @@ lemma surj_of_approx {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [C
     simpa using this
   exact tendsto_nhds_unique h1.tendsto_sum_nat h2
 
-/-- Finitely many norm-one functionals almost norm a finite-dimensional subspace. -/
-lemma norming {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    (E : Submodule ℝ Y) [FiniteDimensional ℝ E] (ε : ℝ) (hε : 0 < ε) :
-    ∃ S : Finset (Y →L[ℝ] ℝ), (∀ f ∈ S, ‖f‖ ≤ 1) ∧ ∀ e ∈ E, ∃ f ∈ S, (1 - ε) * ‖e‖ ≤ f e := by
-  classical
-  let K : Set Y := (Subtype.val : E → Y) '' sphere (0 : E) 1
-  have hK : IsCompact K := (isCompact_sphere 0 1).image continuous_subtype_val
-  let U : {f : Y →L[ℝ] ℝ // ‖f‖ ≤ 1} → Set Y := fun f => {y | 1 - ε < f.1 y}
-  have hU : ∀ i, IsOpen (U i) := fun i => isOpen_lt continuous_const i.1.continuous
-  have hcover : K ⊆ ⋃ i, U i := by
-    rintro _ ⟨y, hy, rfl⟩
-    have hy1 : ‖(y : Y)‖ = 1 := mem_sphere_zero_iff_norm.1 hy
-    obtain ⟨g, hg1, hgy⟩ := exists_dual_vector ℝ (y : Y) (by rw [hy1]; norm_num)
-    refine Set.mem_iUnion.2 ⟨⟨g, hg1.le⟩, ?_⟩
-    show 1 - ε < g y
-    have hgy1 : g (y : Y) = 1 := by rw [hgy, hy1] <;> simp
-    rw [hgy1]
-    linarith
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU hcover
-  refine ⟨insert 0 (t.image Subtype.val), ?_, ?_⟩
-  · intro f hf
-    rw [Finset.mem_insert, Finset.mem_image] at hf
-    rcases hf with rfl | ⟨i, -, rfl⟩
-    · simp
-    · exact i.2
-  · intro e he
-    by_cases he0 : e = 0
-    · exact ⟨0, Finset.mem_insert_self _ _, by simp [he0]⟩
-    have hpos : 0 < ‖e‖ := norm_pos_iff.2 he0
-    have hne : ‖e‖ ≠ 0 := hpos.ne'
-    have hmem : ‖e‖⁻¹ • e ∈ K := by
-      refine ⟨⟨‖e‖⁻¹ • e, E.smul_mem _ he⟩, ?_, rfl⟩
-      have : ‖‖e‖⁻¹ • e‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hne]
-      rw [mem_sphere_zero_iff_norm]
-      exact this
-    obtain ⟨i, hi, hiU⟩ := Set.mem_iUnion₂.1 (ht hmem)
-    refine ⟨i.1, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hi), ?_⟩
-    have h1 : 1 - ε < ‖e‖⁻¹ * i.1 e := by
-      have : 1 - ε < i.1 (‖e‖⁻¹ • e) := hiU
-      rwa [map_smul, smul_eq_mul] at this
-    have h2 := mul_lt_mul_of_pos_left h1 hpos
-    rw [← mul_assoc, mul_inv_cancel₀ hne, one_mul] at h2
-    linarith
-
-/-- Mazur's lemma for a weakly null sequence bounded away from zero. -/
-lemma mazur {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    (w : ℕ → Y) (η : ℝ) (hη : 0 < η) (hw : ∀ j, η ≤ ‖w j‖)
-    (hweak : ∀ f : Y →L[ℝ] ℝ, Tendsto (fun j => f (w j)) atTop (𝓝 0))
-    (E : Submodule ℝ Y) [FiniteDimensional ℝ E] (ε : ℝ) (hε : 0 < ε) (N : ℕ) :
-    ∃ n, N ≤ n ∧ ∀ e ∈ E, ∀ t : ℝ, (1 - ε) * ‖e‖ ≤ ‖e + t • w n‖ := by
-  obtain ⟨S, hS1, hSE⟩ := norming E (ε / 2) (by positivity)
-  have hpos : 0 < ε * η / 4 := by positivity
-  have hev : ∀ᶠ j in atTop, N ≤ j ∧ ∀ f ∈ S, |f (w j)| < ε * η / 4 := by
-    refine (eventually_ge_atTop N).and ?_
-    rw [Filter.eventually_all_finset]
-    intro f _
-    filter_upwards [Metric.tendsto_nhds.1 (hweak f) _ hpos] with j hj
-    simpa [Real.dist_eq] using hj
-  obtain ⟨n, hnN, hn⟩ := hev.exists
-  refine ⟨n, hnN, fun e he t => ?_⟩
-  obtain ⟨f, hfS, hfe⟩ := hSE e he
-  have hf1 := hS1 f hfS
-  have hfw := hn f hfS
-  have hwn := hw n
-  have hεe : 0 ≤ ε * ‖e‖ := mul_nonneg hε.le (norm_nonneg e)
-  by_cases ht : 2 * ‖e‖ ≤ |t| * η
-  · have h1 : ‖t • w n‖ ≤ ‖e + t • w n‖ + ‖e‖ := by
-      calc ‖t • w n‖ = ‖(e + t • w n) - e‖ := by rw [add_sub_cancel_left]
-        _ ≤ _ := norm_sub_le _ _
-    rw [norm_smul, Real.norm_eq_abs] at h1
-    have : |t| * η ≤ |t| * ‖w n‖ := mul_le_mul_of_nonneg_left hwn (abs_nonneg t)
-    nlinarith
-  · push_neg at ht
-    have h2 : f (e + t • w n) ≤ ‖e + t • w n‖ := by
-      calc f (e + t • w n) ≤ |f (e + t • w n)| := le_abs_self _
-        _ = ‖f (e + t • w n)‖ := (Real.norm_eq_abs _).symm
-        _ ≤ ‖f‖ * ‖e + t • w n‖ := f.le_opNorm _
-        _ ≤ 1 * ‖e + t • w n‖ := by gcongr
-        _ = _ := one_mul _
-    rw [map_add, map_smul, smul_eq_mul] at h2
-    have h3 : |t * f (w n)| ≤ ε * ‖e‖ / 2 := by
-      rw [abs_mul]
-      calc |t| * |f (w n)| ≤ |t| * (ε * η / 4) := mul_le_mul_of_nonneg_left hfw.le (abs_nonneg t)
-        _ = (|t| * η) * (ε / 4) := by ring
-        _ ≤ (2 * ‖e‖) * (ε / 4) := mul_le_mul_of_nonneg_right ht.le (by positivity)
-        _ = ε * ‖e‖ / 2 := by ring
-    have h4 := neg_abs_le (t * f (w n))
-    nlinarith
-
-/-- The recursion that picks a basic subsequence. -/
-def stAux (g : ℕ → ℕ → Finset ℕ → ℕ) : ℕ → Finset ℕ × ℕ
-  | 0 => (∅, 0)
-  | k + 1 => (insert (g k (stAux g k).2 (stAux g k).1) (stAux g k).1,
-      g k (stAux g k).2 (stAux g k).1 + 1)
-
-/-- A weakly null sequence bounded away from zero has a basic subsequence. -/
-lemma basic_subseq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    (w : ℕ → Y) (η : ℝ) (hη : 0 < η) (hw : ∀ j, η ≤ ‖w j‖)
-    (hweak : ∀ f : Y →L[ℝ] ℝ, Tendsto (fun j => f (w j)) atTop (𝓝 0)) :
-    ∃ n : ℕ → ℕ, StrictMono n ∧ ∀ (m : ℕ) (a : ℕ → ℝ) (k : ℕ), k < m →
-      |a k| * η ≤ 4 * ‖∑ i ∈ Finset.range m, a i • w (n i)‖ := by
-  classical
-  have H : ∀ (k N : ℕ) (s : Finset ℕ), ∃ n, N ≤ n ∧
-      ∀ e ∈ Submodule.span ℝ (w '' (s : Set ℕ)), ∀ t : ℝ,
-        (1 - (1 / 2 : ℝ) ^ (k + 2)) * ‖e‖ ≤ ‖e + t • w n‖ := by
-    intro k N s
-    haveI : FiniteDimensional ℝ (Submodule.span ℝ (w '' (s : Set ℕ))) :=
-      FiniteDimensional.span_of_finite ℝ (s.finite_toSet.image w)
-    exact mazur w η hη hw hweak _ _ (by positivity) N
-  choose g hgN hg using H
-  obtain ⟨n, hn⟩ : ∃ n : ℕ → ℕ, ∀ k, n k = g k (stAux g k).2 (stAux g k).1 := ⟨_, fun k => rfl⟩
-  have hst1 : ∀ k, (stAux g k).1 = (Finset.range k).image n := by
-    intro k
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      show insert (g k (stAux g k).2 (stAux g k).1) (stAux g k).1 = _
-      rw [← hn, ih, Finset.range_add_one, Finset.image_insert]
-  have hst2 : ∀ k, (stAux g (k + 1)).2 = n k + 1 := fun k => by rw [hn]; rfl
-  have hmono : StrictMono n := by
-    apply strictMono_nat_of_lt_succ
-    intro k
-    have := hgN (k + 1) (stAux g (k + 1)).2 (stAux g (k + 1)).1
-    rw [← hn (k + 1)] at this
-    rw [hst2] at this
-    omega
-  refine ⟨n, hmono, fun m a k hkm => ?_⟩
-  obtain ⟨P, hP⟩ : ∃ P : ℕ → Y, ∀ j, P j = ∑ i ∈ Finset.range j, a i • w (n i) :=
-    ⟨_, fun j => rfl⟩
-  have hPsucc : ∀ j, P (j + 1) = P j + a j • w (n j) := fun j => by
-    rw [hP, hP, Finset.sum_range_succ]
-  have hPmem : ∀ j, P j ∈ Submodule.span ℝ (w '' ((stAux g j).1 : Set ℕ)) := by
-    intro j
-    rw [hst1, hP]
-    apply Submodule.sum_mem
-    intro i hi
-    apply Submodule.smul_mem
-    apply Submodule.subset_span
-    exact ⟨n i, Finset.mem_coe.2 (Finset.mem_image_of_mem n hi), rfl⟩
-  have hstep : ∀ j, (1 - (1 / 2 : ℝ) ^ (j + 2)) * ‖P j‖ ≤ ‖P (j + 1)‖ := by
-    intro j
-    rw [hPsucc, hn j]
-    exact hg j _ _ (P j) (hPmem j) (a j)
-  have hchain : ∀ k j, k ≤ j → (1 / 2 + (1 / 2 : ℝ) ^ (j + 1)) * ‖P k‖ ≤ ‖P j‖ := by
-    intro k j hkj
-    induction j, hkj using Nat.le_induction with
-    | base =>
-      have : (1 / 2 : ℝ) ^ (k + 1) ≤ 1 / 2 := by
-        calc (1 / 2 : ℝ) ^ (k + 1) ≤ (1 / 2) ^ 1 :=
-              pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-          _ = 1 / 2 := by norm_num
-      nlinarith [norm_nonneg (P k)]
-    | succ j hkj ih =>
-      have h1 := hstep j
-      have hq0 : (0 : ℝ) ≤ (1 / 2) ^ (j + 2) := by positivity
-      have hq1 : (1 / 2 : ℝ) ^ (j + 2) ≤ 1 / 4 := by
-        calc (1 / 2 : ℝ) ^ (j + 2) ≤ (1 / 2) ^ 2 :=
-              pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-          _ = 1 / 4 := by norm_num
-      have hrel : (1 / 2 : ℝ) ^ (j + 1) = 2 * (1 / 2) ^ (j + 2) := by ring
-      rw [hrel] at ih
-      have e1 : (1 - (1 / 2 : ℝ) ^ (j + 2)) * ((1 / 2 + 2 * (1 / 2) ^ (j + 2)) * ‖P k‖)
-          ≤ (1 - (1 / 2 : ℝ) ^ (j + 2)) * ‖P j‖ :=
-        mul_le_mul_of_nonneg_left ih (by linarith)
-      have e2 : 0 ≤ (1 / 2 : ℝ) ^ (j + 2) * (1 / 2 - 2 * (1 / 2) ^ (j + 2)) * ‖P k‖ :=
-        mul_nonneg (mul_nonneg hq0 (by linarith)) (norm_nonneg _)
-      have hfin : (1 / 2 : ℝ) ^ (j + 1 + 1) = (1 / 2) ^ (j + 2) := rfl
-      rw [hfin]
-      nlinarith
-  have hk1 : ‖P k‖ ≤ 2 * ‖P m‖ := by
-    have := hchain k m hkm.le
-    have : 0 ≤ (1 / 2 : ℝ) ^ (m + 1) * ‖P k‖ := by positivity
-    nlinarith
-  have hk2 : ‖P (k + 1)‖ ≤ 2 * ‖P m‖ := by
-    have := hchain (k + 1) m hkm
-    have : 0 ≤ (1 / 2 : ℝ) ^ (m + 1) * ‖P (k + 1)‖ := by positivity
-    nlinarith
-  have hdiff : |a k| * ‖w (n k)‖ ≤ ‖P (k + 1)‖ + ‖P k‖ := by
-    have : a k • w (n k) = P (k + 1) - P k := by rw [hPsucc]; abel
-    rw [← Real.norm_eq_abs, ← norm_smul, this]
-    exact norm_sub_le _ _
-  have hwk := hw (n k)
-  have : |a k| * η ≤ |a k| * ‖w (n k)‖ := mul_le_mul_of_nonneg_left hwk (abs_nonneg _)
-  rw [← hP m]
-  linarith
-
-end OMA.S_mo_295554.Aux
-
-namespace OMA.S_mo_295554.Aux
-
-open Filter Topology Metric
-
 /-! ### The space `l_1(Γ)` -/
 
 section L1
@@ -358,7 +172,7 @@ lemma l1_hasSum {Γ : Type*} (f : lp (fun _ : Γ => ℝ) 1) : HasSum (fun i => |
 
 lemma l1_sum_le {Γ : Type*} (f : lp (fun _ : Γ => ℝ) 1) (s : Finset Γ) :
     ∑ i ∈ s, |f i| ≤ ‖f‖ :=
-  sum_le_hasSum s (fun i _ => abs_nonneg _) (l1_hasSum f)
+  sum_le_hasSum s (fun _ _ => abs_nonneg _) (l1_hasSum f)
 
 lemma l1_tail {Γ : Type*} (f : lp (fun _ : Γ => ℝ) 1) (ε : ℝ) (hε : 0 < ε) (F : Finset Γ) :
     ∃ G : Finset Γ, F ⊆ G ∧ ‖f‖ - ε ≤ ∑ i ∈ G, |f i| := by
@@ -636,10 +450,12 @@ section C0
 
 variable {Γ : Type*} [TopologicalSpace Γ] [DiscreteTopology Γ]
 
+omit [DiscreteTopology Γ] in
 lemma c0_apply_le (x : ZeroAtInftyContinuousMap Γ ℝ) (i : Γ) : |x i| ≤ ‖x‖ := by
   rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, ← Real.norm_eq_abs]
   exact x.toBCF.norm_coe_le_norm i
 
+omit [DiscreteTopology Γ] in
 lemma c0_norm_le (x : ZeroAtInftyContinuousMap Γ ℝ) (C : ℝ) (hC : 0 ≤ C)
     (h : ∀ i, |x i| ≤ C) : ‖x‖ ≤ C := by
   rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
@@ -658,6 +474,7 @@ noncomputable def ev0 (i : Γ) : ZeroAtInftyContinuousMap Γ ℝ →L[ℝ] ℝ :
       rw [one_mul, Real.norm_eq_abs]
       exact c0_apply_le x i)
 
+omit [DiscreteTopology Γ] in
 lemma ev0_apply (i : Γ) (x : ZeroAtInftyContinuousMap Γ ℝ) : ev0 i x = x i := rfl
 
 lemma c0_finite (x : ZeroAtInftyContinuousMap Γ ℝ) (ε : ℝ) (hε : 0 < ε) :
@@ -710,223 +527,184 @@ lemma c0_not_iso (hΓ : ∀ f : Γ → (ℕ → ℝ), ¬ Function.Injective f) :
   by_contra hne
   simp [delta0_apply, hne] at h2
 
-/-- The heart of property I for `c_0(Γ)`. -/
-lemma c0_core {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    (T : ZeroAtInftyContinuousMap Γ ℝ →L[ℝ] Y) (δ : ℝ) (hδ : 0 < δ)
-    (u : ℕ → ZeroAtInftyContinuousMap Γ ℝ) (D : ℕ → Finset Γ) (ε : ℕ → ℝ)
-    (hu2 : ∀ j, ‖u j‖ ≤ 2) (huδ : ∀ j, δ ≤ ‖T (u j)‖)
-    (hD : ∀ j i, i ∉ D j → |u j i| ≤ ε j)
-    (hDdisj : ∀ l j, l ≠ j → Disjoint (D l) (D j))
-    (hεs : ∀ s : Finset ℕ, ∑ j ∈ s, ε j ≤ 1) (hε0 : ∀ j, 0 ≤ ε j) :
-    ¬ StrictlySingular T := by
-  classical
-  -- the `u j` are almost disjoint
-  have h3 : ∀ (s : Finset ℕ) (i : Γ), ∑ j ∈ s, |u j i| ≤ 3 := by
-    intro s i
-    have hcard : (s.filter (fun j => i ∈ D j)).card ≤ 1 := by
-      rw [Finset.card_le_one]
-      intro a ha b hb
-      by_contra hab
-      rw [Finset.mem_filter] at ha hb
-      exact Finset.disjoint_left.1 (hDdisj a b hab) ha.2 hb.2
-    have hle : ∀ j ∈ s, |u j i| ≤ ε j + (if i ∈ D j then 2 else 0) := by
-      intro j _
-      split_ifs with h
-      · have := (c0_apply_le (u j) i).trans (hu2 j)
-        linarith [hε0 j]
-      · simpa using hD j i h
-    calc ∑ j ∈ s, |u j i| ≤ ∑ j ∈ s, (ε j + (if i ∈ D j then 2 else 0)) := Finset.sum_le_sum hle
-      _ = ∑ j ∈ s, ε j + ∑ j ∈ s, (if i ∈ D j then (2 : ℝ) else 0) := Finset.sum_add_distrib
-      _ = ∑ j ∈ s, ε j + (s.filter (fun j => i ∈ D j)).card * 2 := by
-          rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const_zero, add_zero, nsmul_eq_mul]
-      _ ≤ 1 + 1 * 2 := by
-          have hc : ((s.filter (fun j => i ∈ D j)).card : ℝ) ≤ 1 := by exact_mod_cast hcard
-          have := hεs s
-          nlinarith
-      _ = 3 := by norm_num
-  -- the images `T (u j)` form a weakly null sequence
-  have hweak : ∀ f : Y →L[ℝ] ℝ, Tendsto (fun j => f (T (u j))) atTop (𝓝 0) := by
-    intro f
-    have hbd : ∀ N, ∑ j ∈ Finset.range N, |f (T (u j))| ≤ ‖f‖ * ‖T‖ * 3 := by
-      intro N
-      obtain ⟨x, hx⟩ : ∃ x : ZeroAtInftyContinuousMap Γ ℝ,
-          x = ∑ j ∈ Finset.range N, (if 0 ≤ f (T (u j)) then (1 : ℝ) else -1) • u j :=
-        ⟨_, rfl⟩
-      have hxi : ∀ i, x i = ∑ j ∈ Finset.range N,
-          (if 0 ≤ f (T (u j)) then (1 : ℝ) else -1) * u j i := by
-        intro i
-        rw [← ev0_apply, hx, map_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [map_smul, ev0_apply, smul_eq_mul]
-      have hxn : ‖x‖ ≤ 3 := by
-        apply c0_norm_le x 3 (by norm_num)
-        intro i
-        rw [hxi]
-        calc |∑ j ∈ Finset.range N, (if 0 ≤ f (T (u j)) then (1 : ℝ) else -1) * u j i|
-            ≤ ∑ j ∈ Finset.range N, |(if 0 ≤ f (T (u j)) then (1 : ℝ) else -1) * u j i| :=
-              Finset.abs_sum_le_sum_abs _ _
-          _ = ∑ j ∈ Finset.range N, |u j i| := by
-              refine Finset.sum_congr rfl fun j _ => ?_
-              rw [abs_mul, abs_sg, one_mul]
-          _ ≤ 3 := h3 _ i
-      have hfx : f (T x) = ∑ j ∈ Finset.range N, |f (T (u j))| := by
-        rw [hx, map_sum, map_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [map_smul, map_smul, smul_eq_mul, sg_mul]
-      calc ∑ j ∈ Finset.range N, |f (T (u j))| = f (T x) := hfx.symm
-        _ ≤ |f (T x)| := le_abs_self _
-        _ = ‖f (T x)‖ := (Real.norm_eq_abs _).symm
-        _ ≤ ‖f‖ * ‖T x‖ := f.le_opNorm _
-        _ ≤ ‖f‖ * (‖T‖ * ‖x‖) := by gcongr; exact T.le_opNorm x
-        _ ≤ ‖f‖ * (‖T‖ * 3) := by gcongr
-        _ = ‖f‖ * ‖T‖ * 3 := by ring
-    have hs : Summable (fun j => |f (T (u j))|) :=
-      summable_of_sum_range_le (fun j => abs_nonneg _) hbd
-    exact squeeze_zero_norm (fun j => le_of_eq (Real.norm_eq_abs _)) hs.tendsto_atTop_zero
-  obtain ⟨n, hn, hbasic⟩ := basic_subseq (fun j => T (u j)) δ hδ huδ hweak
-  -- the bound on finite combinations
-  have hspan : ∀ c : ℕ →₀ ℝ, (∀ k, |c k| * δ ≤ 4 * ‖T (c.sum fun k a => a • u (n k))‖) ∧
-      δ / 12 * ‖c.sum fun k a => a • u (n k)‖ ≤ ‖T (c.sum fun k a => a • u (n k))‖ := by
-    intro c
-    obtain ⟨m, hm⟩ : ∃ m, c.support ⊆ Finset.range m :=
-      ⟨c.support.sup id + 1, fun k hk =>
-        Finset.mem_range.2 (Nat.lt_succ_of_le (Finset.le_sup (f := id) hk))⟩
-    have hx : (c.sum fun k a => a • u (n k)) = ∑ k ∈ Finset.range m, c k • u (n k) := by
-      rw [Finsupp.sum]
-      exact Finset.sum_subset hm fun k _ hk => by rw [Finsupp.notMem_support_iff.1 hk, zero_smul]
-    obtain ⟨x, hxdef⟩ : ∃ x, x = c.sum fun k a => a • u (n k) := ⟨_, rfl⟩
-    rw [← hxdef]
-    rw [← hxdef] at hx
-    have hTx : T x = ∑ k ∈ Finset.range m, c k • T (u (n k)) := by
-      rw [hx, map_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [map_smul]
-    have hk : ∀ k, |c k| * δ ≤ 4 * ‖T x‖ := by
-      intro k
-      by_cases hkm : k < m
-      · rw [hTx]; exact hbasic m c k hkm
-      · have : c k = 0 := Finsupp.notMem_support_iff.1 fun h => hkm (Finset.mem_range.1 (hm h))
-        rw [this, abs_zero, zero_mul]
-        positivity
-    refine ⟨hk, ?_⟩
-    have hck : ∀ k, |c k| ≤ 4 / δ * ‖T x‖ := fun k => by
-      rw [div_mul_eq_mul_div, le_div_iff₀ hδ]
-      linarith [hk k]
-    have hxn : ‖x‖ ≤ 12 / δ * ‖T x‖ := by
-      apply c0_norm_le x _ (by positivity)
-      intro i
-      have hxi : x i = ∑ k ∈ Finset.range m, c k * u (n k) i := by
-        rw [← ev0_apply, hx, map_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [map_smul, ev0_apply, smul_eq_mul]
-      rw [hxi]
-      have himg : ∑ k ∈ Finset.range m, |u (n k) i| =
-          ∑ j ∈ (Finset.range m).image n, |u j i| :=
-        (Finset.sum_image (f := fun j => |u j i|) (g := n)
-          (fun a _ b _ h => hn.injective h)).symm
-      calc |∑ k ∈ Finset.range m, c k * u (n k) i|
-          ≤ ∑ k ∈ Finset.range m, |c k * u (n k) i| := Finset.abs_sum_le_sum_abs _ _
-        _ = ∑ k ∈ Finset.range m, |c k| * |u (n k) i| :=
-            Finset.sum_congr rfl fun k _ => abs_mul _ _
-        _ ≤ ∑ k ∈ Finset.range m, 4 / δ * ‖T x‖ * |u (n k) i| :=
-            Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_right (hck k) (abs_nonneg _)
-        _ = 4 / δ * ‖T x‖ * ∑ k ∈ Finset.range m, |u (n k) i| := by rw [Finset.mul_sum]
-        _ ≤ 4 / δ * ‖T x‖ * 3 := by
-            apply mul_le_mul_of_nonneg_left _ (by positivity)
-            rw [himg]
-            exact h3 _ i
-        _ = 12 / δ * ‖T x‖ := by ring
-    calc δ / 12 * ‖x‖ ≤ δ / 12 * (12 / δ * ‖T x‖) :=
-          mul_le_mul_of_nonneg_left hxn (by positivity)
-      _ = ‖T x‖ := by field_simp
-  intro hss
-  apply hss (Submodule.span ℝ (Set.range fun k => u (n k))).topologicalClosure
-    (Submodule.isClosed_topologicalClosure _)
-  · intro hfd
-    have hli : LinearIndependent ℝ (fun k => u (n k)) := by
-      rw [linearIndependent_iff]
-      intro c hc
-      simp only [Finsupp.linearCombination_apply] at hc
-      ext k
-      have h1 := (hspan c).1 k
-      rw [hc, map_zero, norm_zero, mul_zero] at h1
-      have h2 : |c k| * δ ≥ 0 := by positivity
-      have h3 : |c k| = 0 := by
-        by_contra hne
-        have : 0 < |c k| := lt_of_le_of_ne (abs_nonneg _) (Ne.symm hne)
-        have : 0 < |c k| * δ := mul_pos this hδ
-        linarith
-      simpa using h3
-    let S := (Submodule.span ℝ (Set.range fun k => u (n k))).topologicalClosure
-    let v : ℕ → S := fun k => ⟨u (n k), Submodule.le_topologicalClosure _
-      (Submodule.subset_span ⟨k, rfl⟩)⟩
-    have hv : LinearIndependent ℝ v := LinearIndependent.of_comp S.subtype hli
-    exact Module.Finite.not_linearIndependent_of_infinite v hv
-  · refine ⟨δ / 12, by positivity, fun x hx => ?_⟩
-    have hcl : ((Submodule.span ℝ (Set.range fun k => u (n k))).topologicalClosure :
-        Set (ZeroAtInftyContinuousMap Γ ℝ)) ⊆ {x | δ / 12 * ‖x‖ ≤ ‖T x‖} := by
-      rw [Submodule.topologicalClosure_coe]
-      apply closure_minimal
-      · intro x hx
-        obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hx
-        exact (hspan c).2
-      · exact isClosed_le (continuous_const.mul continuous_norm)
-          (continuous_norm.comp T.continuous)
-    exact hcl hx
+/-- A finite block supported outside F. -/
+def block (F : Finset Γ) (x : ZeroAtInftyContinuousMap Γ ℝ) : Prop :=
+  ∃ D : Finset Γ, ∀ i, x i ≠ 0 → i ∈ D ∧ i ∉ F
 
-/-- Property I for `c_0(Γ)`: a non-compact operator from it is not strictly singular. -/
+/-- The infimum of the operator norms on tails is positive. Thus on a
+sufficiently late tail, one can repeatedly find finite blocks attaining
+more than half the common upper bound. -/
+lemma c0_tail {Γ : Type} [TopologicalSpace Γ] [DiscreteTopology Γ]
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+    (T : ZeroAtInftyContinuousMap Γ ℝ →L[ℝ] Y) (hT : ¬ IsCompactOperator T) :
+    ∃ m > (0 : ℝ), ∃ F : Finset Γ,
+      (∀ x, block F x → ‖T x‖ ≤ 5 * m * ‖x‖) ∧
+      ∀ G : Finset Γ, ∃ x, block G x ∧ 3 * m * ‖x‖ < ‖T x‖ := by
+  classical
+  let S : Set ℝ := {c | 0 ≤ c ∧ ∃ F : Finset Γ, ∀ x, block F x → ‖T x‖ ≤ c * ‖x‖}
+  have hS : S.Nonempty := ⟨‖T‖, T.opNorm_nonneg, ∅, fun x _ => T.le_opNorm x⟩
+  obtain ⟨δ, hδ, hgh⟩ := gh T hT
+  have hl : ∀ c ∈ S, δ / 4 ≤ c := by
+    rintro c ⟨hc, F, hF⟩
+    -- Choose a vector small on F, then discard all small coordinates.
+    let ε := δ / 2 / (‖T‖ + 1)
+    have hε : 0 < ε := by unfold ε; positivity
+    let φ : ZeroAtInftyContinuousMap Γ ℝ →L[ℝ] (F → ℝ) :=
+      ContinuousLinearMap.pi fun i : F => ev0 (i : Γ)
+    obtain ⟨u, hu, hTu, hφ⟩ := hgh F φ ε hε
+    let D := (c0_finite u ε hε).toFinset
+    let v := ∑ i ∈ D, u i • delta0 i
+    have hv (i : Γ) : v i = if i ∈ D then u i else 0 := by
+      rw [← ev0_apply, show v = ∑ i ∈ D, u i • delta0 i from rfl, map_sum]
+      simp only [map_smul, ev0_apply, delta0_apply,
+        smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
+    have hvb : block F v := by
+      refine ⟨D, fun i hi => ?_⟩
+      have hiD : i ∈ D := by by_contra h; simp [hv, h] at hi
+      refine ⟨hiD, fun hiF => ?_⟩
+      have h1 := norm_le_pi_norm (φ u) ⟨i, hiF⟩
+      have h2 : ‖φ u ⟨i, hiF⟩‖ = |u i| := Real.norm_eq_abs _
+      have h3 : ε ≤ |u i| := (c0_finite u ε hε).mem_toFinset.mp hiD
+      linarith
+    have hv2 : ‖v‖ ≤ 2 := by
+      refine c0_norm_le v _ (by norm_num) fun i => ?_
+      rw [hv]
+      split_ifs
+      · exact (c0_apply_le u i).trans hu
+      · norm_num
+    have huv : ‖u - v‖ ≤ ε := by
+      refine c0_norm_le _ _ hε.le fun i => ?_
+      rw [ZeroAtInftyContinuousMap.sub_apply, hv]
+      split_ifs with h
+      · simpa using hε.le
+      · have hi : ¬ ε ≤ |u i| := fun he => h ((c0_finite u ε hε).mem_toFinset.mpr he)
+        simpa using (not_le.mp hi).le
+    have hdiff := (T.le_opNorm (u - v)).trans (mul_le_mul_of_nonneg_left huv (norm_nonneg T))
+    rw [map_sub] at hdiff
+    have he : ε * (‖T‖ + 1) = δ / 2 := div_mul_cancel₀ _ (by positivity)
+    have hTv := (hF v hvb).trans (mul_le_mul_of_nonneg_left hv2 hc)
+    linarith [norm_sub_norm_le (T u) (T v)]
+  have hp : 0 < sInf S := lt_of_lt_of_le (by positivity : 0 < δ / 4) (le_csInf hS hl)
+  let m := sInf S / 4
+  have hm : 0 < m := by unfold m; positivity
+  obtain ⟨c, ⟨_, F, hF⟩, hc⟩ :=
+    exists_lt_of_csInf_lt hS (show sInf S < 5 * m by unfold m; linarith)
+  refine ⟨m, hm, F, fun x hx =>
+    (hF x hx).trans (mul_le_mul_of_nonneg_right hc.le (norm_nonneg _)), ?_⟩
+  intro G
+  by_contra! h
+  have hu := csInf_le (show BddBelow S from ⟨δ / 4, hl⟩)
+    (show 3 * m ∈ S from ⟨by positivity, G, h⟩)
+  unfold m at hu
+  linarith
+
+/-- A noncompact operator on c₀ is bounded below on the closed span of a
+sequence of disjoint blocks. -/
 lemma c0_not_ss {Γ : Type} [TopologicalSpace Γ] [DiscreteTopology Γ]
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
     (T : ZeroAtInftyContinuousMap Γ ℝ →L[ℝ] Y) (hT : ¬ IsCompactOperator T) :
     ¬ StrictlySingular T := by
   classical
-  obtain ⟨δ, hδ, hgh⟩ := gh T hT
-  have hstep : ∀ (F : Finset Γ) (j : ℕ), ∃ u : ZeroAtInftyContinuousMap Γ ℝ,
-      ‖u‖ ≤ 2 ∧ δ ≤ ‖T u‖ ∧ ∀ i ∈ F, |u i| < 1 / 2 / 2 ^ j := by
-    intro F j
-    let φ : ZeroAtInftyContinuousMap Γ ℝ →L[ℝ] (F → ℝ) :=
-      ContinuousLinearMap.pi fun i : F => ev0 (i : Γ)
-    obtain ⟨u, hu2, huδ, huφ⟩ := hgh F φ (1 / 2 / 2 ^ j) (by positivity)
-    refine ⟨u, hu2, huδ, fun i hi => ?_⟩
-    have h1 := norm_le_pi_norm (φ u) ⟨i, hi⟩
-    have h2 : ‖φ u ⟨i, hi⟩‖ = |u i| := Real.norm_eq_abs _
-    linarith
-  choose U hU2 hUδ hUF using hstep
-  have hfin : ∀ F j, {i | 1 / 2 / 2 ^ j ≤ |U F j i|}.Finite := fun F j =>
-    c0_finite _ _ (by positivity)
-  obtain ⟨F, hF0, hFs⟩ : ∃ F : ℕ → Finset Γ, F 0 = ∅ ∧
-      ∀ j, F (j + 1) = F j ∪ (hfin (F j) j).toFinset :=
-    ⟨fun j => Nat.rec (motive := fun _ => Finset Γ) ∅
-      (fun j Fj => Fj ∪ (hfin Fj j).toFinset) j, rfl, fun j => rfl⟩
-  have hFmono : Monotone F := monotone_nat_of_le_succ fun j => by
-    rw [hFs]; exact Finset.subset_union_left
-  apply c0_core T δ hδ (fun j => U (F j) j) (fun j => (hfin (F j) j).toFinset)
-    (fun j => 1 / 2 / 2 ^ j)
-  · exact fun j => hU2 _ _
-  · exact fun j => hUδ _ _
-  · intro j i hi
-    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_le] at hi
-    exact hi.le
-  · have key : ∀ l j, l < j →
-        Disjoint (hfin (F l) l).toFinset (hfin (F j) j).toFinset := by
-      intro l j hlj
-      rw [Finset.disjoint_left]
-      intro i hil hij
-      have h1 : i ∈ F j := by
-        apply hFmono (Nat.succ_le_of_lt hlj)
-        rw [hFs]
-        exact Finset.mem_union_right _ hil
-      have h2 := hUF (F j) j i h1
-      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hij
-      linarith
-    intro l j hne
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact key l j h
-    · exact (key j l h).symm
-  · intro s
-    exact sum_le_hasSum s (fun j _ => by positivity) (hasSum_geometric_two' 1)
-  · intro j
-    positivity
+  obtain ⟨m, hm, F, hF, hstep⟩ := c0_tail T hT
+  choose U hU hlarge using hstep
+  unfold block at hU
+  choose D hD using hU
+  let G : ℕ → Finset Γ := fun n => (fun s => s ∪ D s)^[n] F
+  have hG (n : ℕ) : G (n + 1) = G n ∪ D (G n) := Function.iterate_succ_apply' _ _ _
+  have hmono : Monotone G := monotone_nat_of_le_succ fun n => by
+    rw [hG]; exact Finset.subset_union_left
+  let u (n : ℕ) := U (G n)
+  have hsep {j k : ℕ} (h : j < k) (i : Γ) (hj : u j i ≠ 0) (hk : u k i ≠ 0) : False := by
+    apply (hD (G k) i hk).2
+    apply hmono (Nat.succ_le_of_lt h)
+    rw [hG]
+    exact Finset.mem_union_right _ (hD (G j) i hj).1
+  have hdis {j k : ℕ} (h : j ≠ k) (i : Γ) (hj : u j i ≠ 0) : u k i = 0 := by
+    by_contra hk
+    exact (lt_or_gt_of_ne h).elim (fun l => hsep l i hj hk) (fun l => hsep l i hk hj)
+  have hpick (s : Finset ℕ) (a : ℕ → ℝ) {j : ℕ} (hj : j ∈ s) (i : Γ) (hi : u j i ≠ 0) :
+      (∑ k ∈ s, a k • u k) i = (a j • u j) i := by
+    rw [← ev0_apply, map_sum, Finset.sum_eq_single_of_mem j hj, ev0_apply]
+    intro k _ hkj
+    rw [map_smul, ev0_apply, hdis hkj.symm i hi, smul_zero]
+  let M := (Submodule.span ℝ (Set.range u)).topologicalClosure
+  intro hss
+  apply hss M (Submodule.isClosed_topologicalClosure _)
+  · intro hfd
+    have hli : LinearIndependent ℝ u := by
+      rw [linearIndependent_iff']
+      intro s a ha j hj
+      have hne : ∃ i, u j i ≠ 0 := by
+        by_contra! h
+        have hz : U (G j) = 0 := DFunLike.ext _ _ fun i => h i
+        have hlt := hlarge (G j)
+        rw [hz, map_zero, norm_zero, norm_zero, mul_zero] at hlt
+        exact lt_irrefl _ hlt
+      obtain ⟨i, hi⟩ := hne
+      have hv := hpick s a hj i hi
+      rw [ha] at hv
+      change (0 : ℝ) = a j * u j i at hv
+      exact (mul_eq_zero.mp hv.symm).resolve_right hi
+    let v : ℕ → M := fun j => ⟨u j, Submodule.le_topologicalClosure _
+      (Submodule.subset_span ⟨j, rfl⟩)⟩
+    have hv : LinearIndependent ℝ v := LinearIndependent.of_comp M.subtype hli
+    exact Module.Finite.not_linearIndependent_of_infinite v hv
+  · refine ⟨m, hm, ?_⟩
+    change (M : Set (ZeroAtInftyContinuousMap Γ ℝ)) ⊆ {x | m * ‖x‖ ≤ ‖T x‖}
+    unfold M
+    rw [Submodule.topologicalClosure_coe]
+    refine closure_minimal ?_ (isClosed_le (continuous_const.mul continuous_norm)
+      (continuous_norm.comp T.continuous))
+    intro x hx
+    obtain ⟨a, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hx
+    let s := a.support
+    let v (j : ℕ) := a j • u j
+    let x := ∑ j ∈ s, v j
+    change m * ‖x‖ ≤ ‖T x‖
+    rcases s.eq_empty_or_nonempty with hs | hs
+    · simp [x, hs]
+    obtain ⟨k, hk, hmax⟩ := s.exists_max_image (fun j => ‖v j‖) hs
+    -- The norm is the largest block norm. Reflect all other blocks so
+    -- that x + z isolates twice this block without increasing the norm.
+    let z := (2 : ℝ) • v k - x
+    have hsame (i : Γ) : |z i| = |x i| := by
+      change |2 * (a k * u k i) - x i| = |x i|
+      by_cases h : u k i = 0
+      · simp [h]
+      · have he : x i = a k * u k i := hpick s a hk i h
+        rw [he, two_mul, add_sub_cancel_right]
+    have hact (i : Γ) (hi : x i ≠ 0) : ∃ j ∈ s, u j i ≠ 0 := by
+      by_contra! h
+      apply hi
+      change (∑ j ∈ s, a j • u j) i = 0
+      rw [← ev0_apply, map_sum]
+      exact Finset.sum_eq_zero fun j hj => by rw [map_smul, ev0_apply, h j hj, smul_zero]
+    have hxle : ‖x‖ ≤ ‖v k‖ := by
+      refine c0_norm_le _ _ (norm_nonneg _) fun i => ?_
+      by_cases hi : x i = 0
+      · simp [hi]
+      obtain ⟨j, hj, hij⟩ := hact i hi
+      have he : x i = v j i := hpick s a hj i hij
+      rw [he]
+      exact (c0_apply_le _ _).trans (hmax j hj)
+    have hzb : block F z := by
+      refine ⟨s.biUnion (fun j => D (G j)), fun i hi => ?_⟩
+      have hxi : x i ≠ 0 := fun h => hi (abs_eq_zero.mp (by rw [hsame, h, abs_zero]))
+      obtain ⟨j, hj, hij⟩ := hact i hxi
+      obtain ⟨h1, h2⟩ := hD (G j) i hij
+      exact ⟨Finset.mem_biUnion.mpr ⟨j, hj, h1⟩, fun hiF => h2 (hmono (Nat.zero_le j) hiF)⟩
+    have hzx : ‖z‖ ≤ ‖x‖ := c0_norm_le _ _ (norm_nonneg _) fun i =>
+      (hsame i).le.trans (c0_apply_le x i)
+    have hz := (hF z hzb).trans (mul_le_mul_of_nonneg_left hzx (by positivity))
+    have hlow : 3 * m * ‖v k‖ ≤ ‖T (v k)‖ := by
+      unfold v
+      rw [map_smul, norm_smul, norm_smul, mul_left_comm]
+      exact mul_le_mul_of_nonneg_left (hlarge (G k)).le (norm_nonneg _)
+    have he : T x + T z = (2 : ℝ) • T (v k) := by
+      rw [← map_add, show x + z = (2 : ℝ) • v k by unfold z; abel, map_smul]
+    have hsum := norm_add_le (T x) (T z)
+    rw [he, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] at hsum
+    linarith only [hsum, hz, hlow, mul_le_mul_of_nonneg_left hxle hm.le]
 
 end C0
 
@@ -940,9 +718,9 @@ lemma big_infinite : Infinite (Set (ℕ → ℝ)) :=
 end OMA.S_mo_295554.Aux
 
 theorem OMA.solution : type_of% @OMA.S_mo_295554.main := by
-  letI : TopologicalSpace (Set (ℕ → ℝ)) := ⊥
-  haveI : DiscreteTopology (Set (ℕ → ℝ)) := ⟨rfl⟩
-  haveI : Infinite (Set (ℕ → ℝ)) := OMA.S_mo_295554.Aux.big_infinite
+  let : TopologicalSpace (Set (ℕ → ℝ)) := ⊥
+  have : DiscreteTopology (Set (ℕ → ℝ)) := ⟨rfl⟩
+  have : Infinite (Set (ℕ → ℝ)) := OMA.S_mo_295554.Aux.big_infinite
   refine ⟨⟨ZeroAtInftyContinuousMap (Set (ℕ → ℝ)) ℝ, inferInstance, inferInstance, inferInstance,
     OMA.S_mo_295554.Aux.c0_not_fd,
     OMA.S_mo_295554.Aux.c0_not_iso OMA.S_mo_295554.Aux.big_not_inj, ?_⟩,

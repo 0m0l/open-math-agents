@@ -1,7681 +1,6802 @@
 import OMAStatements.S_arxiv_1905_08203
 
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal
-noncomputable section
 namespace OMA.S_arxiv_1905_08203
 
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
+open MeasureTheory
+open scoped BigOperators ContDiff
 
-def crit (n : ℕ) := ENNReal.ofReal (criticalPower n + 1)
+noncomputable def dualPower (n : ℕ) : ℝ := (criticalPower n + 1) / criticalPower n
 
-lemma power_gt_one (hn : 3 ≤ n) : 1 < criticalPower n := by
-  have : (3 : ℝ) ≤ n := by exact_mod_cast hn
+noncomputable def lpSize {n : ℕ} (r : ℝ) (u : Space n → ℝ) : ℝ :=
+  (eLpNorm u (ENNReal.ofReal r) volume).toReal
+
+noncomputable def dirichlet {n : ℕ} (g h : Space n → Space n) : ℝ :=
+  ∫ x, ∑ j, g x j * h x j
+
+noncomputable def sourceTerm {n : ℕ} (u : Space n → ℝ) (x : Space n) : ℝ :=
+  u x * Real.rpow |u x| (criticalPower n - 1)
+
+noncomputable def dilationCoord {n : ℕ} (z : Space n) (s : ℝ) (x : Space n) : ℝ :=
+  (s ^ 2 * squaredDistance x z - 1) / (1 + s ^ 2 * squaredDistance x z)
+
+noncomputable def tangentMode {n : ℕ} (z : Space n) (s : ℝ) (b : Space n) (t : ℝ)
+    (x : Space n) : ℝ :=
+  bubble z s x * ((∑ j, b j * (2 * s * (x j - z j) /
+    (1 + s ^ 2 * squaredDistance x z))) + t * dilationCoord z s x)
+
+noncomputable def modeSize {n : ℕ} (b : Space n) (t : ℝ) : ℝ :=
+  Real.sqrt ((∑ j, (b j) ^ 2) + t ^ 2)
+
+noncomputable def potential {n : ℕ} (z : Space n) (s : ℝ)
+    (w v : Space n → ℝ) : ℝ :=
+  ∫ x, Real.rpow (bubble z s x) (criticalPower n - 1) * w x * v x
+
+def NormalAt {n : ℕ} (z : Space n) (s : ℝ) (h : Space n → Space n) : Prop :=
+  ∀ (b : Space n) (t : ℝ), dirichlet h (partialDeriv (tangentMode z s b t)) = 0
+
+def ProbeBound {n : ℕ} (z : Space n) (s : ℝ) (w : Space n → ℝ)
+    (h : Space n → Space n) (A : ℝ) : Prop :=
+  ∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+    gradientNorm k ≤ 1 → (∀ x, |v x| ≤ bubble z s x) →
+    |dirichlet h k - criticalPower n * potential z s w v| ≤ A
+
+noncomputable def pairSize {n : ℕ} (z y : Space n) (s t : ℝ) : ℝ :=
+  Real.rpow (s / t + t / s + s * t * squaredDistance z y) (-((n : ℝ) - 2) / 2)
+
+noncomputable def pairMass {n : ℕ} (z y : Space n) (s t : ℝ) : ℝ :=
+  ∫ x, Real.rpow (bubble z s x) (criticalPower n) * bubble y t x
+
+noncomputable def pairMoment {n : ℕ} (z y : Space n) (s t : ℝ) : ℝ :=
+  ∫ x, Real.rpow (bubble z s x) (criticalPower n) * bubble y t x * dilationCoord z s x
+
+noncomputable def overlap {n : ℕ} (z y : Space n) (s t : ℝ) (x : Space n) : ℝ :=
+  Real.rpow (bubble z s x) (criticalPower n - 1) * bubble y t x
+
+noncomputable def interactionWeight {n m : ℕ} (z : Fin m → Space n)
+    (s : Fin m → ℝ) (i j : Fin m) : ℝ :=
+  if i = j then 0 else pairSize (z i) (z j) (s i) (s j)
+
+noncomputable def interactionMoment {n m : ℕ} (z : Fin m → Space n)
+    (s : Fin m → ℝ) (i j : Fin m) : ℝ :=
+  if i = j then 0 else pairMoment (z i) (z j) (s i) (s j)
+
+noncomputable def totalWeight {n m : ℕ} (z : Fin m → Space n) (s : Fin m → ℝ) : ℝ :=
+  ∑ i, ∑ j, interactionWeight z s i j
+
+noncomputable def remainderFun {n m : ℕ} (u : Space n → ℝ) (z : Fin m → Space n)
+    (s : Fin m → ℝ) (x : Space n) : ℝ :=
+  u x - ∑ i, bubble (z i) (s i) x
+
+noncomputable def remainderGrad {n m : ℕ} (g : Space n → Space n) (z : Fin m → Space n)
+    (s : Fin m → ℝ) (x : Space n) (j : Fin n) : ℝ :=
+  g x j - ∑ i, bubbleGradient (z i) (s i) x j
+
+def EnergyEstimates (n : ℕ) : Prop :=
+  ∃ S : ℝ, 0 < S ∧
+    ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
+      (∀ ε : ℝ, 0 < ε → ∃ φ : Space n → ℝ, IsTest φ ∧
+        lpSize (criticalPower n + 1) (u - φ) < ε ∧ gradientNorm (g - partialDeriv φ) < ε) ∧
+      lpSize (criticalPower n + 1) u ≤ S * gradientNorm g ∧
+      0 ≤ residualNorm u g ∧
+      ∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+        |dirichlet g k - ∫ x, sourceTerm u x * v x| ≤ residualNorm u g * gradientNorm k
+
+def ProfileEstimates (n : ℕ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+      HasWeakGradient (bubble z s) (bubbleGradient z s) ∧
+      lpSize (criticalPower n + 1) (bubble z s) ≤ C ∧
+      (∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+        dirichlet (bubbleGradient z s) k =
+          ∫ x, Real.rpow (bubble z s x) (criticalPower n) * v x) ∧
+      ∀ (b : Space n) (t : ℝ),
+        let T := tangentMode z s b t
+        HasWeakGradient T (partialDeriv T) ∧
+        (∀ x, |T x| ≤ C * modeSize b t * bubble z s x) ∧
+        gradientNorm (partialDeriv T) ≤ C * modeSize b t ∧
+        modeSize b t ≤ C * gradientNorm (partialDeriv T) ∧
+        ∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+          dirichlet k (partialDeriv T) = criticalPower n * potential z s v T
+
+def SpectralEstimate (n : ℕ) : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∃ L : ℝ, 0 < L ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+    ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h → NormalAt z s h →
+    ∀ A : ℝ, 0 ≤ A → ProbeBound z s w h A →
+      potential z s w w ≤ L * A ^ 2 + ε * gradientNorm h ^ 2
+
+def PairEstimates (n : ℕ) : Prop :=
+  ∃ b B : ℝ, 0 < b ∧ 0 < B ∧
+    ∀ (z y : Space n) (s t : ℝ), 0 < s → 0 < t →
+      let q := pairSize z y s t
+      b * q ≤ pairMass z y s t ∧ pairMass z y s t ≤ B * q ∧
+      MemLp (overlap z y s t) (ENNReal.ofReal (dualPower n)) volume ∧
+      lpSize (dualPower n) (overlap z y s t) ≤ B * q ∧
+      -(B * q) ≤ pairMoment z y s t ∧
+      (t ≤ s → q ≤ b → b * q ≤ pairMoment z y s t)
+
+section
+open Filter Topology
+open scoped ENNReal NNReal
+
+variable {n : ℕ}
+
+-- Exponents and smooth compact tests.
+private theorem enCrit (hn : 3 ≤ n) : 1 < criticalPower n := by
+  have h : (3 : ℝ) ≤ n := by exact_mod_cast hn
   unfold criticalPower
   rw [lt_div_iff₀ (by linarith : 0 < (n : ℝ) - 2)]
   linarith
 
-lemma grad_nonneg (g : Space n → Space n) : 0 ≤ gradientNorm g :=
-  Real.sqrt_nonneg _
+private theorem enExp (hn : 3 ≤ n) :
+    1 ≤ ENNReal.ofReal (criticalPower n + 1) := by
+  exact ENNReal.one_le_ofReal.mpr (by linarith [enCrit hn])
 
-lemma test_mem (hφ : IsTest φ) (p : ℝ≥0∞) : MemLp φ p volume :=
-  hφ.1.continuous.memLp_of_hasCompactSupport hφ.2
+private theorem enPos (hn : 3 ≤ n) : 0 < criticalPower n + 1 := by
+  linarith [enCrit hn]
 
-lemma test_dmem (hφ : IsTest φ) (i : Fin n) :
-    MemLp (fun x => partialDeriv φ x i) 2 volume := by
+private theorem enDim (hn : 3 ≤ n) :
+    1 / (criticalPower n + 1) = 1 / (2 : ℝ) - 1 / (n : ℝ) := by
+  have h : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have h1 : (n : ℝ) - 2 ≠ 0 := by linarith
+  have h2 : (n : ℝ) ≠ 0 := by linarith
+  have hc := enPos hn
+  unfold criticalPower at *
+  have hh : (n : ℝ) + 2 + ((n : ℝ) - 2) ≠ 0 := by linarith
+  field_simp
+  ring
+
+private theorem enAnyPartial {f : Space n → ℝ} (hf : IsTest f) (i : Fin n)
+    (p : ℝ≥0∞) :
+    MemLp (fun x => partialDeriv f x i) p volume := by
   let e : Space n := fun j => if j = i then 1 else 0
-  exact ((hφ.1.continuous_fderiv (by simp)).clm_apply (continuous_const (y := e))).memLp_of_hasCompactSupport
-    ((hφ.2.fderiv ℝ).comp_left (g := fun L : Space n →L[ℝ] ℝ => L e) rfl)
+  have hc : Continuous (fun x => fderiv ℝ f x e) :=
+    (hf.1.continuous_fderiv (by simp)).clm_apply continuous_const
+  exact hc.memLp_of_hasCompactSupport (hf.2.fderiv_apply ℝ e)
 
-lemma component_le (hg : ∀ i, MemLp (fun x => g x i) 2 volume) (i : Fin n) :
-    lpNorm (fun x => g x i) 2 volume ≤ gradientNorm g := by
-  rw [lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) (hg i).1]
-  simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, Real.rpow_two, sq_abs,
-    ← one_div, ← Real.sqrt_eq_rpow]
-  apply Real.sqrt_le_sqrt
-  apply integral_mono (hg i).integrable_sq
-    (integrable_finsetSum _ fun j _ => (hg j).integrable_sq)
-  intro x
-  exact Finset.single_le_sum (f := fun j => g x j ^ 2) (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+private theorem enPartial {f : Space n → ℝ} (hf : IsTest f) (i : Fin n) :
+    MemLp (fun x => partialDeriv f x i) 2 volume :=
+  enAnyPartial hf i 2
 
-lemma linear_coord_bound (L : Space n →L[ℝ] ℝ) :
-    ‖L‖ ≤ ∑ i : Fin n, |L (fun j => if j = i then 1 else 0)| := by
-  let e : Fin n → Space n := fun i j => if j = i then 1 else 0
-  refine L.opNorm_le_bound (by positivity) fun y => ?_
+private theorem enScale {f : Space n → ℝ} (hf : IsTest f) (c : ℝ) :
+    IsTest (fun x => c * f x) ∧ partialDeriv (fun x => c * f x) =
+      fun x i => c * partialDeriv f x i := by
+  refine ⟨⟨contDiff_const.mul hf.1, hf.2.mul_left⟩, ?_⟩
+  funext x i
+  unfold partialDeriv
+  have hd := (hf.1.differentiable (by simp) x).hasFDerivAt.const_mul c
+  rw [show fderiv ℝ (fun y => c * f y) x = _ from hd.fderiv]
+  simp
+
+private theorem enScaleGrad (k : Space n → Space n) {c : ℝ} (hc : 0 ≤ c) :
+    gradientNorm (fun x i => c * k x i) = c * gradientNorm k := by
+  unfold gradientNorm
+  simp only [mul_pow, ← Finset.mul_sum, integral_const_mul,
+    Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc]
+
+private theorem enResNN (u : Space n → ℝ) (g : Space n → Space n) :
+    0 ≤ residualNorm u g := by
+  apply Real.sSup_nonneg
+  rintro r ⟨φ, -, -, rfl⟩
+  exact abs_nonneg _
+
+-- The domain of the derivative carries the sup norm. Expand its argument in coordinates.
+private theorem enOp (f : Space n → ℝ) (x : Space n) :
+    ‖fderiv ℝ f x‖ ≤ ∑ i, |partialDeriv f x i| := by
+  let e := fun i : Fin n => fun j : Fin n => if j = i then (1 : ℝ) else 0
+  apply ContinuousLinearMap.opNorm_le_bound _ (Finset.sum_nonneg fun i _ => abs_nonneg _)
+  intro y
   have hy : ∑ i, y i • e i = y := by
     ext j
     simp [Finset.sum_apply, e]
   calc
-    ‖L y‖ = ‖L (∑ i, y i • e i)‖ := by rw [hy]
-    _ ≤ ∑ i, ‖L (y i • e i)‖ := by rw [map_sum]; apply norm_sum_le
+    _ = ‖fderiv ℝ f x (∑ i, y i • e i)‖ := by rw [hy]
+    _ ≤ ∑ i, ‖y i • fderiv ℝ f x (e i)‖ := by
+      rw [map_sum]
+      simp only [map_smul]
+      exact norm_sum_le _ _
     _ ≤ _ := by
       rw [Finset.sum_mul]
       refine Finset.sum_le_sum fun i _ => ?_
-      rw [map_smul, norm_smul, mul_comm, Real.norm_eq_abs (L (e i))]
-      exact mul_le_mul_of_nonneg_left (norm_le_pi_norm y i) (abs_nonneg _)
+      rw [norm_smul, mul_comm]
+      exact mul_le_mul_of_nonneg_left (norm_le_pi_norm y i) (norm_nonneg _)
 
-lemma derivative_bound (hφ : IsTest φ) :
-    lpNorm (fderiv ℝ φ) 2 volume ≤ n * gradientNorm (partialDeriv φ) := by
-  let F : Fin n → Space n → ℝ := fun i x => |partialDeriv φ x i|
-  have hF : ∀ i ∈ Finset.univ, MemLp (F i) 2 volume := fun i _ => (test_dmem hφ i).abs
-  refine (lpNorm_mono_real (memLp_finsetSum' _ hF) ?_).trans
-    ((lpNorm_sum_le hF (by norm_num)).trans ?_)
-  · intro x
-    rw [Finset.sum_apply]
-    exact linear_coord_bound _
-  · have h : ∀ i, lpNorm (F i) 2 volume ≤ gradientNorm (partialDeriv φ) := by
-      intro i
-      have eq : lpNorm (F i) 2 volume = lpNorm (fun x => partialDeriv φ x i) 2 volume := by
-        rw [lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) (hF i (by simp)).1,
-          lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) (test_dmem hφ i).1]
-        simp [F]
-      rw [eq]
-      exact component_le (test_dmem hφ) i
-    simpa using Finset.sum_le_sum (s := Finset.univ) (fun i _ => h i)
+-- Use MemLp before converting the extended norm in an estimate.
+private noncomputable def enSize (p : ℝ≥0∞) (u : Space n → ℝ) : ℝ :=
+  (eLpNorm u p volume).toReal
 
-def sobConst (n : ℕ) : ℝ :=
-  (SNormLESNormFDerivOfEqConst ℝ (volume : Measure (Space n)) 2 : ℝ) * n + 1
+private theorem enNN {p : ℝ≥0∞} (u : Space n → ℝ) : 0 ≤ enSize p u :=
+  ENNReal.toReal_nonneg
 
-lemma sobConst_pos (n : ℕ) : 0 < sobConst n := by
-  unfold sobConst
-  positivity
+private theorem enTriangle {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {u v : Space n → ℝ} (hu : MemLp u p volume) (hv : MemLp v p volume) :
+    enSize p (u + v) ≤ enSize p u + enSize p v := by
+  unfold enSize
+  have a := hu.eLpNorm_ne_top
+  have b := hv.eLpNorm_ne_top
+  rw [← ENNReal.toReal_add a b]
+  exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨a,b⟩)
+    (eLpNorm_add_le hu.1 hv.1 hp)
 
-lemma test_sobolev (hn : 3 ≤ n) (hφ : IsTest φ) :
-    lpNorm φ (crit n) volume ≤ sobConst n * gradientNorm (partialDeriv φ) := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hq : 0 < criticalPower n + 1 := by linarith [power_gt_one hn]
+private theorem enNormLim {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {u : Space n → ℝ} {v : ℕ → Space n → ℝ} (hu : MemLp u p volume)
+    (hv : ∀ l, MemLp (v l) p volume)
+    (hd : Tendsto (fun l => enSize p (u - v l)) atTop (𝓝 0)) :
+    Tendsto (fun l => enSize p (v l)) atTop (𝓝 (enSize p u)) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.mpr ?_
+  refine squeeze_zero (fun _ => norm_nonneg _) ?_ hd
+  intro l
+  have h₁ := enTriangle hp (hu.sub (hv l)) (hv l)
+  have h₂ := enTriangle hp (hv l |>.sub hu) hu
+  have he : enSize p (v l - u) = enSize p (u - v l) := by
+    unfold enSize
+    rw [← neg_sub, eLpNorm_neg]
+  rw [sub_add_cancel] at h₁
+  rw [sub_add_cancel, he] at h₂
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> linarith
+
+private theorem enSizeLp {p : ℝ≥0∞} {f : Space n → ℝ} (h : MemLp f p volume) :
+    enSize p f = lpNorm f p volume := by
+  simp [enSize, lpNorm, h.1]
+
+set_option maxHeartbeats 1200000 in
+private theorem enMul {p q r : ℝ≥0∞} [ENNReal.HolderTriple q p r]
+    {u v : Space n → ℝ} (hu : MemLp u q volume) (hv : MemLp v p volume) :
+    enSize r (u * v) ≤ enSize q u * enSize p v := by
+  unfold enSize
+  rw [← ENNReal.toReal_mul]
+  have ht := eLpNorm_smul_le_mul_eLpNorm (r := r) (p := q) (q := p)
+    (f := v) (φ := u) hv.1 hu.1
+  have hmul : u • v = u * v := by
+    funext x
+    exact smul_eq_mul (u x) (v x)
+  rw [hmul] at ht
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top hu.eLpNorm_ne_top hv.eLpNorm_ne_top) ht
+
+private theorem enPair {p q : ℝ≥0∞} [ENNReal.HolderTriple q p 1]
+    {u v : Space n → ℝ} (hu : MemLp u q volume) (hv : MemLp v p volume) :
+    |∫ x, u x * v x| ≤ enSize q u * enSize p v := by
+  rw [← Real.norm_eq_abs]
+  apply (norm_integral_le_integral_norm _).trans
+  have hi : AEStronglyMeasurable (fun x => u x * v x) volume :=
+    (hu.integrable_mul hv).aestronglyMeasurable
+  rw [integral_norm_eq_lintegral_enorm hi]
+  have h := enMul (r := 1) hu hv
+  unfold enSize at h
+  rw [eLpNorm_one_eq_lintegral_enorm] at h
+  exact h
+
+private theorem enPairLim {p q : ℝ≥0∞} [ENNReal.HolderTriple q p 1]
+    {u v : Space n → ℝ} {w : ℕ → Space n → ℝ} (hu : MemLp u q volume)
+    (hv : MemLp v p volume) (hw : ∀ l, MemLp (w l) p volume)
+    (hd : Tendsto (fun l => enSize p (v - w l)) atTop (𝓝 0)) :
+    Tendsto (fun l => ∫ x, u x * w l x) atTop (𝓝 (∫ x, u x * v x)) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.mpr ?_
+  have h := hd.const_mul (enSize q u)
+  rw [mul_zero] at h
+  refine squeeze_zero (fun _ => norm_nonneg _) (fun l => ?_) h
+  have h1 := enPair hu (hv.sub (hw l))
+  have hi : Integrable (fun x => u x * v x) volume := hu.integrable_mul hv
+  have hj : Integrable (fun x => u x * w l x) volume := hu.integrable_mul (hw l)
+  simp only [Pi.sub_apply, mul_sub, integral_sub hi hj] at h1
+  rw [norm_sub_rev, Real.norm_eq_abs]
+  exact h1
+
+-- The exact finite sum of squared coordinate norms preserves the residual coefficient.
+private theorem enGradForm {g : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume) :
+    gradientNorm g = Real.sqrt (∑ i, enSize 2 (fun x => g x i) ^ 2) := by
+  unfold gradientNorm
+  rw [integral_finsetSum _ (fun i _ => (hg i).integrable_sq)]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have he : 0 ≤ ∫ x, (g x i) ^ 2 := integral_nonneg fun _ => sq_nonneg _
+  rw [enSizeLp (hg i), lpNorm_eq_integral_norm_rpow_toReal (by norm_num)
+    (by norm_num) (hg i).1]
+  have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
+  rw [h2]
+  have hes : (∫ x, (g x i) ^ 2) = (Real.sqrt (∫ x, (g x i) ^ 2)) ^ 2 :=
+    (Real.sq_sqrt he).symm
+  simpa only [Real.rpow_two, Real.norm_eq_abs, sq_abs, Real.sqrt_eq_rpow, one_div] using hes
+
+private theorem enCoord {g : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume) (i : Fin n) :
+    enSize 2 (fun x => g x i) ≤ gradientNorm g := by
+  rw [enGradForm hg]
+  apply Real.le_sqrt_of_sq_le
+  exact Finset.single_le_sum (f := fun j => enSize 2 (fun x => g x j) ^ 2)
+    (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+
+private theorem enGradLim {g : Space n → Space n} {k : ℕ → Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (hk : ∀ l i, MemLp (fun x => k l x i) 2 volume)
+    (hd : ∀ i, Tendsto (fun l => enSize 2 (fun x => g x i - k l x i)) atTop (𝓝 0)) :
+    Tendsto (fun l => gradientNorm (k l)) atTop (𝓝 (gradientNorm g)) ∧
+    Tendsto (fun l => gradientNorm (g - k l)) atTop (𝓝 0) := by
+  constructor
+  · simp only [enGradForm hg, enGradForm (hk _)]
+    exact (tendsto_finsetSum _ fun i _ =>
+      (enNormLim (by norm_num : (1 : ℝ≥0∞) ≤ 2) (hg i) (fun l => hk l i) (hd i)).pow 2).sqrt
+  · have ht := (tendsto_finsetSum Finset.univ fun i _ => (hd i).pow 2).sqrt
+    have hm (l i) : MemLp (fun x => (g - k l) x i) 2 volume := (hg i).sub (hk l i)
+    simpa only [enGradForm (hm _), Pi.sub_apply, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, Finset.sum_const_zero, Real.sqrt_zero] using ht
+
+private theorem enIntGrad {g k : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (hk : ∀ i, MemLp (fun x => k x i) 2 volume) :
+    Integrable (fun x => ∑ i, g x i * k x i) volume := by
+  exact integrable_finsetSum _ fun i _ => (hg i).integrable_mul (hk i)
+
+private theorem enDirForm {g k : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (hk : ∀ i, MemLp (fun x => k x i) 2 volume) :
+    dirichlet g k = ∑ i, ∫ x, g x i * k x i :=
+  integral_finsetSum _ fun i _ => (hg i).integrable_mul (hk i)
+
+private theorem enDirLe {g k : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (hk : ∀ i, MemLp (fun x => k x i) 2 volume) :
+    |dirichlet g k| ≤ (∑ i, enSize 2 (fun x => g x i)) * gradientNorm k := by
+  rw [enDirForm hg hk, Finset.sum_mul]
+  apply (Finset.abs_sum_le_sum_abs _ _).trans
+  refine Finset.sum_le_sum fun i _ => ?_
+  exact (enPair (hg i) (hk i)).trans
+    (mul_le_mul_of_nonneg_left (enCoord hk i) (enNN _))
+
+private noncomputable def enVal (u : Space n → ℝ) (g : Space n → Space n)
+    (φ : Space n → ℝ) : ℝ :=
+  |dirichlet g (partialDeriv φ) - ∫ x, sourceTerm u x * φ x|
+
+private theorem enValScale (u : Space n → ℝ) (g : Space n → Space n)
+    {φ : Space n → ℝ} (hφ : IsTest φ) {c : ℝ} (hc : 0 ≤ c) :
+    enVal u g (fun x => c * φ x) = c * enVal u g φ := by
+  unfold enVal dirichlet
+  rw [(enScale hφ c).2]
+  simp only [mul_left_comm (g _ _) c, mul_left_comm (sourceTerm u _) c,
+    ← Finset.mul_sum, integral_const_mul, ← mul_sub, abs_mul, abs_of_nonneg hc]
+
+private def enValues (u : Space n → ℝ) (g : Space n → Space n) : Set ℝ :=
+  {r | ∃ φ : Space n → ℝ, IsTest φ ∧
+    gradientNorm (partialDeriv φ) ≤ 1 ∧ r = |∫ x,
+      -(∑ i, g x i * partialDeriv φ x i) +
+        u x * Real.rpow (|u x|) (criticalPower n - 1) * φ x|}
+
+private theorem enValEq {q : ℝ≥0∞}
+    [ENNReal.HolderTriple q (ENNReal.ofReal (criticalPower n + 1)) 1]
+    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g)
+    (hs : MemLp (sourceTerm u) q volume) {φ : Space n → ℝ} (hφ : IsTest φ) :
+    |∫ x, -(∑ i, g x i * partialDeriv φ x i) +
+        u x * Real.rpow (|u x|) (criticalPower n - 1) * φ x| = enVal u g φ := by
+  have hp : MemLp φ (ENNReal.ofReal (criticalPower n + 1)) volume :=
+    hφ.1.continuous.memLp_of_hasCompactSupport hφ.2
+  have hi : Integrable (fun x => sourceTerm u x * φ x) volume := hs.integrable_mul hp
+  have hj : Integrable (fun x => -(∑ i, g x i * partialDeriv φ x i)) volume :=
+    (enIntGrad hu.2.1 (enPartial hφ)).neg
+  change |∫ x, -(∑ i, g x i * partialDeriv φ x i) + sourceTerm u x * φ x| = _
+  unfold enVal dirichlet
+  rw [integral_add hj hi, integral_neg, neg_add_eq_sub, abs_sub_comm]
+
+private theorem enBdd {q : ℝ≥0∞}
+    [ENNReal.HolderTriple q (ENNReal.ofReal (criticalPower n + 1)) 1]
+    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g)
+    (hs : MemLp (sourceTerm u) q volume) {S : ℝ} (hS : 0 < S)
+    (hsob : ∀ φ : Space n → ℝ, IsTest φ →
+      lpSize (criticalPower n + 1) φ ≤ S * gradientNorm (partialDeriv φ)) :
+    BddAbove (enValues u g) := by
+  refine ⟨(∑ i, enSize 2 (fun x => g x i)) + enSize q (sourceTerm u) * S, ?_⟩
+  rintro r ⟨φ, hφ, hk, rfl⟩
+  rw [enValEq hu hs hφ]
+  unfold enVal
+  apply (abs_sub _ _).trans
+  apply add_le_add
+  · exact (enDirLe hu.2.1 (enPartial hφ)).trans
+      (mul_le_of_le_one_right (Finset.sum_nonneg fun i _ => enNN _) hk)
+  · have hp : MemLp φ (ENNReal.ofReal (criticalPower n + 1)) volume :=
+      hφ.1.continuous.memLp_of_hasCompactSupport hφ.2
+    exact (enPair hs hp).trans (mul_le_mul_of_nonneg_left
+      ((hsob φ hφ).trans (mul_le_of_le_one_right hS.le hk)) (enNN _))
+
+-- Divide by any t strictly above the gradient norm, then take the right limit.
+private theorem enTestBound {q : ℝ≥0∞}
+    [ENNReal.HolderTriple q (ENNReal.ofReal (criticalPower n + 1)) 1]
+    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g)
+    (hs : MemLp (sourceTerm u) q volume) (hb : BddAbove (enValues u g))
+    {φ : Space n → ℝ} (hφ : IsTest φ) :
+    enVal u g φ ≤ residualNorm u g * gradientNorm (partialDeriv φ) := by
+  let G := gradientNorm (partialDeriv φ)
+  have hG : 0 ≤ G := Real.sqrt_nonneg _
+  have h (t : ℝ) (ht : G < t) : enVal u g φ ≤ residualNorm u g * t := by
+    have ht' := hG.trans_lt ht
+    have hc := (inv_pos.mpr ht').le
+    rw [mul_comm _ t, ← inv_mul_le_iff₀ ht']
+    rw [← enValScale u g hφ hc]
+    apply le_csSup hb
+    refine ⟨fun x => t⁻¹ * φ x, (enScale hφ _).1, ?_, (enValEq hu hs (enScale hφ _).1).symm⟩
+    rw [(enScale hφ _).2, enScaleGrad _ hc, inv_mul_le_iff₀ ht', mul_one]
+    exact ht.le
+  have ht : Tendsto (fun t : ℝ => residualNorm u g * t) (𝓝[>] G)
+      (𝓝 (residualNorm u g * G)) :=
+    (tendsto_id.mono_left nhdsWithin_le_nhds).const_mul _
+  exact ge_of_tendsto ht (eventually_mem_nhdsWithin.mono fun t htt => h t htt)
+
+-- Componentwise approximation suffices for all four conclusions.
+private def enApprox (u : Space n → ℝ) (g : Space n → Space n) : Prop :=
+  ∃ φ : ℕ → Space n → ℝ, (∀ l, IsTest (φ l)) ∧
+    Tendsto (fun l => enSize (ENNReal.ofReal (criticalPower n + 1)) (u - φ l)) atTop (𝓝 0) ∧
+    ∀ i, Tendsto (fun l => enSize 2 (fun x => g x i - partialDeriv (φ l) x i)) atTop (𝓝 0)
+
+private theorem enFromApprox (hn : 3 ≤ n)
+    {q : ℝ≥0∞} [ENNReal.HolderTriple q (ENNReal.ofReal (criticalPower n + 1)) 1]
+    (hsource : ∀ u : Space n → ℝ, MemLp u (ENNReal.ofReal (criticalPower n + 1)) volume →
+      MemLp (sourceTerm u) q volume)
+    {S : ℝ} (hS : 0 < S)
+    (hsob : ∀ φ : Space n → ℝ, IsTest φ →
+      lpSize (criticalPower n + 1) φ ≤ S * gradientNorm (partialDeriv φ))
+    (ha : ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g → enApprox u g) :
+    EnergyEstimates n := by
+  refine ⟨S, hS, ?_⟩
+  intro u g hu
+  obtain ⟨φ, hφ, hv, hk⟩ := ha u g hu
+  have hgm := enGradLim (k := fun l => partialDeriv (φ l)) hu.2.1
+    (fun l => enPartial (hφ l)) hk
+  refine ⟨?_, ?_, enResNN u g, ?_⟩
+  · intro ε hε
+    obtain ⟨l, hl, hl'⟩ := ((hv.eventually (gt_mem_nhds hε)).and
+      (hgm.2.eventually (gt_mem_nhds hε))).exists
+    exact ⟨φ l, hφ l, hl, hl'⟩
+  · have hm := enNormLim (enExp hn) hu.1 (v := φ)
+      (fun l => (hφ l).1.continuous.memLp_of_hasCompactSupport (hφ l).2) hv
+    exact le_of_tendsto_of_tendsto hm (hgm.1.const_mul S)
+      (Eventually.of_forall fun l => hsob _ (hφ l))
+  · intro v k hvk
+    obtain ⟨ψ, hψ, hw, hj⟩ := ha v k hvk
+    have hs := hsource u hu.1
+    have hb := enBdd hu hs hS hsob
+    have hpm (l) := enPartial (hψ l)
+    have hmk := enGradLim (k := fun l => partialDeriv (ψ l)) hvk.2.1 hpm hj
+    have hpair := enPairLim hs hvk.1 (w := ψ)
+      (fun l => (hψ l).1.continuous.memLp_of_hasCompactSupport (hψ l).2) hw
+    have hdir : Tendsto (fun l => dirichlet g (partialDeriv (ψ l))) atTop
+        (𝓝 (dirichlet g k)) := by
+      simp only [enDirForm hu.2.1 hvk.2.1, enDirForm hu.2.1 (hpm _)]
+      exact tendsto_finsetSum _ fun i _ => enPairLim (hu.2.1 i) (hvk.2.1 i)
+        (w := fun l x => partialDeriv (ψ l) x i) (fun l => hpm l i) (hj i)
+    exact le_of_tendsto_of_tendsto (hdir.sub hpair).abs (hmk.1.const_mul _)
+      (Eventually.of_forall fun l => enTestBound hu hs hb (hψ l))
+
+-- Approximate first by a smooth function and then by one of compact support.
+private def enSpace (u : Space n → ℝ) (g : Space n → Space n) : Prop :=
+  MemLp u (ENNReal.ofReal (criticalPower n + 1)) volume ∧
+    ∀ i, MemLp (fun x => g x i) 2 volume
+
+private def enNear (u v : Space n → ℝ) (g k : Space n → Space n) (ε : ℝ) : Prop :=
+  enSize (ENNReal.ofReal (criticalPower n + 1)) (u - v) < ε ∧
+    ∀ i, enSize 2 (fun x => g x i - k x i) < ε
+
+private theorem enNearTri (hn : 3 ≤ n) {u v w : Space n → ℝ} {g k j : Space n → Space n}
+    (hu : enSpace u g) (hv : enSpace v k) (hw : enSpace w j) {ε : ℝ}
+    (h₁ : enNear u v g k (ε / 2)) (h₂ : enNear v w k j (ε / 2)) :
+    enNear u w g j ε := by
+  have aux {p : ℝ≥0∞} (hp : 1 ≤ p) {a b c : Space n → ℝ}
+      (ha : MemLp a p volume) (hb : MemLp b p volume) (hc : MemLp c p volume)
+      (h : enSize p (a - b) < ε / 2) (h' : enSize p (b - c) < ε / 2) :
+      enSize p (a - c) < ε := by
+    have ht := enTriangle hp (ha.sub hb) (hb.sub hc)
+    rw [sub_add_sub_cancel] at ht
+    exact lt_of_le_of_lt ht ((add_lt_add h h').trans_eq (add_halves _))
+  exact ⟨aux (enExp hn) hu.1 hv.1 hw.1 h₁.1 h₂.1,
+    fun i => aux (by norm_num) (hu.2 i) (hv.2 i) (hw.2 i) (h₁.2 i) (h₂.2 i)⟩
+
+private theorem enBuild (hn : 3 ≤ n) {u : Space n → ℝ} {g : Space n → Space n}
+    (hu : HasWeakGradient u g)
+    (hmoll : ∀ ε : ℝ, 0 < ε → ∃ f : Space n → ℝ, ContDiff ℝ ∞ f ∧
+      enSpace f (partialDeriv f) ∧ enNear u f g (partialDeriv f) ε)
+    (hcut : ∀ f : Space n → ℝ, ContDiff ℝ ∞ f → enSpace f (partialDeriv f) →
+      ∀ ε : ℝ, 0 < ε → ∃ φ : Space n → ℝ, IsTest φ ∧
+        enNear f φ (partialDeriv f) (partialDeriv φ) ε) :
+    enApprox u g := by
+  have h (l : ℕ) : ∃ φ : Space n → ℝ, IsTest φ ∧
+      enNear u φ g (partialDeriv φ) (1 / ((l : ℝ) + 1)) := by
+    have hpos : 0 < 1 / ((l : ℝ) + 1) / 2 := by positivity
+    obtain ⟨f, hf, hfm, hnear⟩ := hmoll _ hpos
+    obtain ⟨φ, hφ, hd⟩ := hcut f hf hfm _ hpos
+    have hp : enSpace φ (partialDeriv φ) :=
+      ⟨hφ.1.continuous.memLp_of_hasCompactSupport hφ.2, enPartial hφ⟩
+    exact ⟨φ, hφ, enNearTri hn ⟨hu.1, hu.2.1⟩ hfm hp hnear hd⟩
+  choose φ hφ hnear using h
+  have ht : Tendsto (fun l : ℕ => (1 : ℝ) / ((l : ℝ) + 1)) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  exact ⟨φ, hφ, squeeze_zero (fun _ => enNN _) (fun l => (hnear l).1.le) ht,
+    fun i => squeeze_zero (fun _ => enNN _) (fun l => ((hnear l).2 i).le) ht⟩
+
+-- Convert the two real exponent identities to the HolderTriple instances.
+private theorem enTriple {p q r : ℝ} (hp : 0 < p) (hq : 0 < q) (hr : 0 < r)
+    (he : 1 / p + 1 / q = 1 / r) :
+    ENNReal.HolderTriple (ENNReal.ofReal p) (ENNReal.ofReal q) (ENNReal.ofReal r) := by
+  apply ENNReal.HolderTriple.of_toReal
+  rw [ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal hq.le, ENNReal.toReal_ofReal hr.le]
+  have h := Real.HolderTriple.of_pos hp hq
+  simp only [one_div] at he
+  rw [he, inv_inv] at h
+  exact h
+
+private theorem enDualPos (hn : 3 ≤ n) : 0 < dualPower n :=
+  div_pos (enPos hn) (lt_trans zero_lt_one (enCrit hn))
+
+private theorem enDual (hn : 3 ≤ n) :
+    ENNReal.HolderTriple (ENNReal.ofReal (dualPower n))
+      (ENNReal.ofReal (criticalPower n + 1)) 1 := by
+  have h := enCrit hn
+  have he : 1 / dualPower n + 1 / (criticalPower n + 1) = 1 / 1 := by
+    have hp : 0 < criticalPower n := by linarith
+    unfold dualPower
+    rw [one_div, inv_div, ← add_div, div_self (enPos hn).ne', div_one]
+  simpa using enTriple (enDualPos hn) (enPos hn) zero_lt_one he
+
+private theorem enCutTriple (hn : 3 ≤ n) :
+    ENNReal.HolderTriple (ENNReal.ofReal (n : ℝ))
+      (ENNReal.ofReal (criticalPower n + 1)) 2 := by
+  have h : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have he : 1 / (n : ℝ) + 1 / (criticalPower n + 1) = 1 / (2 : ℝ) := by
+    rw [enDim hn]
+    ring
+  simpa using enTriple (by linarith : 0 < (n : ℝ)) (enPos hn) (by norm_num) he
+
+private theorem enSourceNorm (hn : 3 ≤ n) (u : Space n → ℝ) (x : Space n) :
+    ‖sourceTerm u x‖ = ‖u x‖ ^ criticalPower n := by
+  change ‖u x * |u x| ^ (criticalPower n - 1)‖ = _
+  simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
+  rcases eq_or_lt_of_le (abs_nonneg (u x)) with hz|hz
+  · rw [← hz, zero_mul, Real.zero_rpow (by linarith [enCrit hn] : criticalPower n ≠ 0)]
+  · calc
+      _ = |u x| ^ (1 : ℝ) * |u x| ^ (criticalPower n - 1) := by rw [Real.rpow_one]
+      _ = _ := by rw [← Real.rpow_add hz, show 1 + (criticalPower n - 1) = criticalPower n by ring]
+
+private theorem enSourceLp (hn : 3 ≤ n) (u : Space n → ℝ)
+    (hu : MemLp u (ENNReal.ofReal (criticalPower n + 1)) volume) :
+    MemLp (sourceTerm u) (ENNReal.ofReal (dualPower n)) volume := by
+  have hm : AEStronglyMeasurable (sourceTerm u) volume := by
+    have h := hu.1.aemeasurable
+    change AEStronglyMeasurable (fun x => u x * |u x| ^ (criticalPower n - 1)) volume
+    exact (h.mul (h.norm.pow_const (criticalPower n - 1))).aestronglyMeasurable
+  have hc : 0 < criticalPower n := lt_trans zero_lt_one (enCrit hn)
+  have h := hu.norm_rpow_div (ENNReal.ofReal (criticalPower n))
+  rw [ENNReal.toReal_ofReal hc.le, ← ENNReal.ofReal_div_of_pos hc] at h
+  exact h.mono' hm (Eventually.of_forall fun x => (enSourceNorm hn u x).le)
+
+-- Dilation, product and reflection identities for the specified partial derivatives.
+private theorem enScaleTest {χ : Space n → ℝ} (hχ : IsTest χ)
+    {t : ℝ} (ht : 0 < t) :
+    IsTest (fun x : Space n => χ (t • x)) ∧
+    ∀ x i, partialDeriv (fun y : Space n => χ (t • y)) x i =
+      t * partialDeriv χ (t • x) i := by
+  let L : Space n →L[ℝ] Space n := t • ContinuousLinearMap.id ℝ (Space n)
+  have hL (x : Space n) : HasFDerivAt (fun y : Space n => t • y) L x :=
+    L.hasFDerivAt
+  refine ⟨⟨hχ.1.comp L.contDiff, ?_⟩, ?_⟩
+  · have hh : IsCompact ((fun x : Space n => t⁻¹ • x) '' tsupport χ) :=
+      (show IsCompact (tsupport χ) from hχ.2).image (by fun_prop)
+    unfold HasCompactSupport
+    apply hh.of_isClosed_subset (isClosed_tsupport _)
+    unfold tsupport
+    refine closure_minimal ?_ hh.isClosed
+    intro x hx
+    exact ⟨t • x, (show Function.support χ ⊆ tsupport χ from subset_closure) hx, inv_smul_smul₀ ht.ne' x⟩
+  · intro x i
+    have h := (hχ.1.differentiable (by simp) (t • x)).hasFDerivAt.comp x (hL x)
+    unfold partialDeriv
+    rw [show fderiv ℝ (fun y : Space n => χ (t • y)) x = _ from h.fderiv]
+    simp [L]
+
+private theorem enProduct {χ f : Space n → ℝ} (hχ : IsTest χ)
+    (hf : ContDiff ℝ ∞ f) :
+    IsTest (fun x => χ x * f x) ∧
+      ∀ x i, partialDeriv (fun y => χ y * f y) x i =
+        χ x * partialDeriv f x i + partialDeriv χ x i * f x := by
+  refine ⟨⟨hχ.1.mul hf, hχ.2.mul_right⟩, ?_⟩
+  intro x i
+  have h := (hχ.1.differentiable (by simp) x).hasFDerivAt.mul
+    (hf.differentiable (by simp) x).hasFDerivAt
+  unfold partialDeriv
+  rw [show fderiv ℝ (fun y => χ y * f y) x = _ from h.fderiv]
+  simp [mul_comm]
+
+private theorem enKernelTest {χ : Space n → ℝ} (hχ : IsTest χ) (x : Space n) :
+    IsTest (fun y => χ (x - y)) ∧ ∀ y i,
+      partialDeriv (fun z => χ (x - z)) y i = -partialDeriv χ (x - y) i := by
+  refine ⟨⟨hχ.1.comp (contDiff_const.sub contDiff_id), ?_⟩, ?_⟩
+  · have hh : IsCompact ((fun y => x - y) '' tsupport χ) :=
+      (show IsCompact (tsupport χ) from hχ.2).image (continuous_const.sub continuous_id)
+    unfold HasCompactSupport
+    apply hh.of_isClosed_subset (isClosed_tsupport _)
+    unfold tsupport
+    refine closure_minimal ?_ hh.isClosed
+    intro y hy
+    exact ⟨x - y, (show Function.support χ ⊆ tsupport χ from subset_closure) hy, sub_sub_cancel x y⟩
+  · intro y i
+    have hc : HasFDerivAt (fun _ : Space n => x) (0 : Space n →L[ℝ] Space n) y := by
+      exact hasFDerivAt_const x y
+    have hg : HasFDerivAt (fun z : Space n => x - z)
+        (0 - ContinuousLinearMap.id ℝ (Space n)) y :=
+      hc.sub (ContinuousLinearMap.id ℝ (Space n)).hasFDerivAt
+    have h := (hχ.1.differentiable (by simp) (x - y)).hasFDerivAt.comp y hg
+    unfold partialDeriv
+    rw [show fderiv ℝ (fun z => χ (x - z)) y = _ from h.fderiv]
+    simp
+
+private theorem enKernelGrad {u : Space n → ℝ} {g : Space n → Space n}
+    (hu : HasWeakGradient u g) {χ : Space n → ℝ} (hχ : IsTest χ) (x : Space n)
+    (i : Fin n) :
+    (∫ y, u y * partialDeriv χ (x - y) i) = ∫ y, g y i * χ (x - y) := by
+  obtain ⟨ht, hd⟩ := enKernelTest hχ x
+  have he := hu.2.2 _ ht i
+  simp only [hd, mul_neg, integral_neg, neg_inj] at he
+  exact he
+
+-- The L² norm of the derivative is at most n times gradientNorm.
+private theorem enOpLp {φ : Space n → ℝ} (hφ : IsTest φ) :
+    (eLpNorm (fderiv ℝ φ) 2 volume).toReal ≤ (n : ℝ) * gradientNorm (partialDeriv φ) := by
+  classical
+  let f := fun i : Fin n => fun x => |partialDeriv φ x i|
+  have hm (i) : MemLp (f i) 2 volume := (enPartial hφ i).abs
+  have hp (s : Finset (Fin n)) : MemLp (∑ i ∈ s, f i) 2 volume ∧
+      enSize 2 (∑ i ∈ s, f i) ≤ ∑ i ∈ s, enSize 2 (f i) := by
+    induction s using Finset.induction_on with
+    | empty =>
+      simp only [Finset.sum_empty]
+      exact ⟨MemLp.zero, by simp [enSize]⟩
+    | @insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha]
+      exact ⟨(hm a).add ih.1, (enTriangle (by norm_num) (hm a) ih.1).trans
+        (add_le_add le_rfl ih.2)⟩
+  refine le_trans (b := enSize 2 (∑ i, f i)) ?_ ?_
+  · apply ENNReal.toReal_mono (hp Finset.univ).1.eLpNorm_ne_top
+    apply eLpNorm_mono
+    intro x
+    rw [Finset.sum_apply, Real.norm_eq_abs, abs_of_nonneg
+      (Finset.sum_nonneg fun i _ => abs_nonneg _)]
+    exact enOp _ _
+  · apply (hp Finset.univ).2.trans
+    calc
+      _ ≤ ∑ _i : Fin n, gradientNorm (partialDeriv φ) := by
+        apply Finset.sum_le_sum
+        intro i _
+        have he : enSize 2 (f i) = enSize 2 (fun x => partialDeriv φ x i) := by
+          unfold enSize
+          have hd : f i = fun x => ‖partialDeriv φ x i‖ := by simp [f]
+          rw [hd, eLpNorm_norm]
+        rw [he]
+        exact enCoord (enPartial hφ) i
+      _ = _ := by simp
+
+private theorem enSmooth (hn : 3 ≤ n) :
+    ∃ S : ℝ, 0 < S ∧ ∀ φ : Space n → ℝ, IsTest φ →
+      lpSize (criticalPower n + 1) φ ≤ S * gradientNorm (partialDeriv φ) := by
+  let μ : Measure (Space n) := volume
+  let C := SNormLESNormFDerivOfEqConst ℝ μ (2 : ℝ≥0)
+  have hC : 0 ≤ (C : ℝ) := by positivity
+  refine ⟨(C : ℝ) * n + 1, by positivity, ?_⟩
+  intro φ hφ
   have hdim : Module.finrank ℝ (Space n) = n := by simp [Space]
-  have heq : ((Real.toNNReal (criticalPower n + 1) : ℝ))⁻¹ =
-      (((2 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) - (Module.finrank ℝ (Space n) : ℝ)⁻¹ := by
-    rw [Real.coe_toNNReal _ hq.le, hdim, NNReal.coe_inv, NNReal.coe_ofNat]
-    have hd : 0 < (n : ℝ) - 2 := by linarith
-    have hnp : 0 < (n : ℝ) := by linarith
-    unfold criticalPower at *
+  have hpos : 0 < Module.finrank ℝ (Space n) := by rw [hdim]; omega
+  let r : ℝ≥0 := ⟨criticalPower n + 1, (enPos hn).le⟩
+  have hr : ENNReal.ofReal (criticalPower n + 1) = (r : ℝ≥0∞) := by
+    change ENNReal.ofReal (r : ℝ) = _
+    simp
+  have he : eLpNorm φ r μ ≤ (C : ℝ≥0∞) * eLpNorm (fderiv ℝ φ) 2 μ := by
+    have h := eLpNorm_le_eLpNorm_fderiv_of_eq μ (hφ.1.of_le (by simp)) hφ.2
+      (p := 2) (p' := r) (by norm_num) hpos (by
+        have hr' : (r : ℝ) = criticalPower n + 1 := rfl
+        rw [hr']
+        simpa [hdim, one_div] using enDim hn)
+    simpa [C] using h
+  have hm : MemLp (fderiv ℝ φ) 2 μ :=
+    (hφ.1.continuous_fderiv (by simp)).memLp_of_hasCompactSupport (hφ.2.fderiv ℝ)
+  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hm.eLpNorm_ne_top) he
+  rw [ENNReal.toReal_mul, ENNReal.coe_toReal] at h
+  unfold lpSize
+  rw [hr]
+  apply h.trans
+  have hk := mul_le_mul_of_nonneg_left (enOpLp hφ) hC
+  rw [← mul_assoc] at hk
+  exact hk.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
+    (Real.sqrt_nonneg _))
+
+private theorem enReduce (hn : 3 ≤ n)
+    (ha : ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g → enApprox u g) :
+    EnergyEstimates n := by
+  obtain ⟨S, hS, h⟩ := enSmooth hn
+  let _ := enDual hn
+  exact enFromApprox hn (enSourceLp hn) hS h ha
+
+-- Reflect the smooth kernel in the weak gradient identity.
+private noncomputable def enConv (u χ : Space n → ℝ) : Space n → ℝ :=
+  convolution u χ (ContinuousLinearMap.mul ℝ ℝ) volume
+
+private theorem enMollGrad (hn : 3 ≤ n) {u : Space n → ℝ} {g : Space n → Space n}
+    (hu : HasWeakGradient u g) {χ : Space n → ℝ} (hχ : IsTest χ) :
+    ContDiff ℝ ∞ (enConv u χ) ∧
+      partialDeriv (enConv u χ) = fun x i => enConv (fun y => g y i) χ x := by
+  have hl := hu.1.locallyIntegrable (enExp hn)
+  let M := ContinuousLinearMap.mul ℝ ℝ
+  have hχ' : ContDiff ℝ 1 χ := hχ.1.of_le (by simp)
+  refine ⟨hχ.2.contDiff_convolution_right M hl hχ.1, ?_⟩
+  funext x i
+  have hf := hχ.2.hasFDerivAt_convolution_right M hl hχ' x
+  unfold enConv partialDeriv
+  rw [hf.fderiv, convolution_precompR_apply M hl (hχ.2.fderiv ℝ)
+    (hχ.1.continuous_fderiv (by simp))]
+  exact enKernelGrad hu hχ x i
+
+private def enSmoothing (n : ℕ) : Prop :=
+  ∃ χ : ℕ → Space n → ℝ, (∀ l, IsTest (χ l)) ∧
+    ∀ (p : ℝ≥0∞), 1 ≤ p → p ≠ ⊤ →
+    ∀ a : Space n → ℝ, MemLp a p volume →
+      (∀ l, MemLp (enConv a (χ l)) p volume) ∧
+      Tendsto (fun l => enSize p (a - enConv a (χ l))) atTop (𝓝 0)
+
+private theorem enMoll (hn : 3 ≤ n) (hs : enSmoothing n)
+    {u : Space n → ℝ} {g : Space n → Space n}
+    (hu : HasWeakGradient u g) (ε : ℝ) (hε : 0 < ε) :
+    ∃ f : Space n → ℝ, ContDiff ℝ ∞ f ∧
+      enSpace f (partialDeriv f) ∧ enNear u f g (partialDeriv f) ε := by
+  obtain ⟨χ, hχ, ha⟩ := hs
+  have hr := ha _ (enExp hn) ENNReal.ofReal_ne_top u hu.1
+  have hg (i : Fin n) := ha 2 (by norm_num) (by norm_num) (fun x => g x i) (hu.2.1 i)
+  have h : ∀ᶠ l in atTop, ∀ i, enSize 2 ((fun y => g y i) -
+      enConv (fun y => g y i) (χ l)) < ε :=
+    eventually_all.mpr fun i => (hg i).2.eventually (gt_mem_nhds hε)
+  obtain ⟨l, hl, hl'⟩ := ((hr.2.eventually (gt_mem_nhds hε)).and h).exists
+  obtain ⟨hf, he⟩ := enMollGrad hn hu (hχ l)
+  refine ⟨enConv u (χ l), hf, ?_⟩
+  rw [he]
+  exact ⟨⟨hr.1 l, fun i => (hg i).1 l⟩, hl, hl'⟩
+
+-- A bound on each derivative in Lⁿ is invariant under dilation.
+private def enCutoffs (n : ℕ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ K : Set (Space n), IsCompact K →
+    ∃ χ : Space n → ℝ, IsTest χ ∧ (∀ x, 0 ≤ χ x ∧ χ x ≤ 1) ∧
+      (∀ x ∈ K, χ x = 1 ∧ ∀ i, partialDeriv χ x i = 0) ∧
+      ∀ i, MemLp (fun x => partialDeriv χ x i) (ENNReal.ofReal (n : ℝ)) volume ∧
+        enSize (ENNReal.ofReal (n : ℝ)) (fun x => partialDeriv χ x i) ≤ C
+
+private theorem enTrunc {p : ℝ≥0∞} (hp : p ≠ ⊤) {f : Space n → ℝ}
+    (hf : MemLp f p volume) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ a : Space n → ℝ, HasCompactSupport a ∧ MemLp (f - a) p volume ∧ enSize p (f - a) ≤ δ := by
+  obtain ⟨a, ha, he, _, hm⟩ := hf.exists_hasCompactSupport_eLpNorm_sub_le hp
+    (ENNReal.ofReal_pos.mpr hδ).ne'
+  refine ⟨a, ha, hf.sub hm, ?_⟩
+  simpa only [enSize, ENNReal.toReal_ofReal hδ.le] using
+    ENNReal.toReal_mono ENNReal.ofReal_ne_top he
+
+private theorem enTail {p : ℝ≥0∞} {f a χ : Space n → ℝ}
+    (hf : MemLp f p volume) (hfa : MemLp (f - a) p volume)
+    (hχ : IsTest χ) (hχb : ∀ x, 0 ≤ χ x ∧ χ x ≤ 1)
+    (h : ∀ x ∈ tsupport a, χ x = 1) :
+    MemLp (f - χ * f) p volume ∧ enSize p (f - χ * f) ≤ enSize p (f - a) := by
+  have hb (x : Space n) : ‖(f - χ * f) x‖ ≤ ‖(f - a) x‖ := by
+    simp only [Pi.sub_apply, Pi.mul_apply, Real.norm_eq_abs]
+    by_cases hx : a x = 0
+    · rw [hx, sub_zero, ← one_sub_mul, abs_mul, abs_of_nonneg (sub_nonneg.mpr (hχb x).2)]
+      exact mul_le_of_le_one_left (abs_nonneg _) (sub_le_self _ (hχb x).1)
+    · have hm : x ∈ tsupport a := (show Function.support a ⊆ tsupport a from subset_closure) hx
+      rw [h x hm, one_mul, sub_self, abs_zero]
+      exact abs_nonneg _
+  have hm : AEStronglyMeasurable (f - χ * f) volume :=
+    hf.1.sub (hχ.1.continuous.aestronglyMeasurable.mul hf.1)
+  exact ⟨hfa.mono hm (Eventually.of_forall hb),
+    ENNReal.toReal_mono hfa.eLpNorm_ne_top (eLpNorm_mono hb)⟩
+
+private theorem enCut (hn : 3 ≤ n) (hcut : enCutoffs n) (f : Space n → ℝ)
+    (hf : ContDiff ℝ ∞ f) (hm : enSpace f (partialDeriv f)) (ε : ℝ) (hε : 0 < ε) :
+    ∃ φ : Space n → ℝ, IsTest φ ∧ enNear f φ (partialDeriv f) (partialDeriv φ) ε := by
+  obtain ⟨C, hC, hχs⟩ := hcut
+  let δ := ε / (C + 2)
+  have hδ : 0 < δ := by unfold δ; positivity
+  have he : δ + C * δ < ε := by
+    have hi : (C + 2) * δ = ε := by unfold δ; field_simp
+    nlinarith
+  obtain ⟨a, ha, hm₁, ha'⟩ := enTrunc ENNReal.ofReal_ne_top hm.1 hδ
+  choose b hb hm₂ hb' using fun i => enTrunc (by norm_num) (hm.2 i) hδ
+  have hk : IsCompact (tsupport a ∪ ⋃ i, tsupport (b i)) :=
+    IsCompact.union ha (isCompact_iUnion (fun i => hb i))
+  obtain ⟨χ, ht, hχb, hχ, hs⟩ := hχs _ hk
+  obtain ⟨hw, hd⟩ := enProduct ht hf
+  refine ⟨fun x => χ x * f x, hw, ?_, ?_⟩
+  · have ht' := (enTail hm.1 hm₁ ht hχb fun x hx => (hχ x (Or.inl hx)).1).2
+    exact ht'.trans_lt (ha'.trans_lt (lt_of_le_of_lt
+      (le_add_of_nonneg_right (mul_nonneg hC.le hδ.le)) he))
+  · intro i
+    let k := fun x => partialDeriv f x i
+    let d := fun x => partialDeriv χ x i
+    have htail := enTail (hm.2 i) (hm₂ i) ht hχb
+      (fun x hx => (hχ x (Or.inr (Set.mem_iUnion.mpr ⟨i, hx⟩))).1)
+    have hw' : (fun x => partialDeriv f x i -
+        partialDeriv (fun y => χ y * f y) x i) = (k - χ * k) + d * (a - f) := by
+      funext x
+      simp only [hd, Pi.add_apply, Pi.mul_apply, Pi.sub_apply, d, k]
+      by_cases hx : a x = 0
+      · rw [hx]; ring
+      · have hx' : x ∈ tsupport a := (show Function.support a ⊆ tsupport a from subset_closure) hx
+        rw [(hχ x (Or.inl hx')).2 i]; ring
+    let _ := enCutTriple hn
+    have hm₃ : MemLp (a - f) (ENNReal.ofReal (criticalPower n + 1)) volume := by
+      rw [← neg_sub]
+      exact hm₁.neg
+    have h₃ : enSize (ENNReal.ofReal (criticalPower n + 1)) (a - f) ≤ δ := by
+      unfold enSize
+      rw [← neg_sub, eLpNorm_neg]
+      exact ha'
+    rw [hw']
+    have hmul : MemLp (d * (a - f)) 2 volume := hm₃.mul (hs i).1
+    refine lt_of_le_of_lt (enTriangle (by norm_num) htail.1 hmul) ?_
+    apply lt_of_le_of_lt _ he
+    apply add_le_add (htail.2.trans (hb' i))
+    exact (enMul (r := 2) (hs i).1 hm₃).trans
+      (mul_le_mul (hs i).2 h₃ (enNN _) hC.le)
+
+private theorem enTwoInputs (hn : 3 ≤ n) (hcut : enCutoffs n) (hs : enSmoothing n) :
+    EnergyEstimates n := by
+  exact enReduce hn fun _ _ hu => enBuild hn hu (enMoll hn hs hu) (enCut hn hcut)
+
+-- Push forward volume by the dilation to cancel the nth power of the chain rule factor.
+private theorem enScaleInt (a : Space n → ℝ) (ha : Continuous a)
+    {t : ℝ} (ht : 0 < t) :
+    (∫ x : Space n, ‖t * a (t • x)‖ ^ n) = ∫ x, ‖a x‖ ^ n := by
+  let L := fun x : Space n => t • x
+  let μ : Measure (Space n) := volume
+  have hl : Measurable L := by
+    have hh : Continuous L := by unfold L; fun_prop
+    exact hh.measurable
+  have he : Measure.map L μ = ENNReal.ofReal (t⁻¹ ^ n) • μ := by
+    ext s hs
+    rw [Measure.map_apply hl hs, Measure.smul_apply, smul_eq_mul]
+    have hpre : L ⁻¹' s = (fun x : Space n => t⁻¹ • x) '' s := by
+      ext x
+      constructor
+      · intro hx
+        exact ⟨L x, hx, inv_smul_smul₀ ht.ne' x⟩
+      · rintro ⟨y, hy, rfl⟩
+        change t • (t⁻¹ • y) ∈ s
+        rwa [smul_inv_smul₀ ht.ne']
+    rw [hpre]
+    have hdim : Module.finrank ℝ (Space n) = n := by simp [Space]
+    have hh := Measure.addHaar_smul μ t⁻¹ s
+    rw [hdim, abs_of_pos (by positivity : 0 < t⁻¹ ^ n)] at hh
+    exact hh
+  let F := fun x => ‖a x‖ ^ n
+  have hF : Continuous F := ha.norm.pow _
+  have hm : (∫ x, F (L x) ∂μ) = (t⁻¹ ^ n) * (∫ x, F x ∂μ) := by
+    rw [← integral_map hl.aemeasurable hF.aestronglyMeasurable, he, integral_smul_measure,
+      ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
+  simp only [norm_mul, Real.norm_eq_abs t, abs_of_pos ht, mul_pow, integral_const_mul]
+  change t ^ n * (∫ x, F (L x) ∂μ) = ∫ x, F x ∂μ
+  rw [hm, ← mul_assoc, inv_pow, mul_inv_cancel₀ (pow_ne_zero n ht.ne'), one_mul]
+
+private theorem enScaleSize (hn : 3 ≤ n) {χ : Space n → ℝ} (hχ : IsTest χ)
+    {t : ℝ} (ht : 0 < t) (i : Fin n) :
+    enSize (ENNReal.ofReal (n : ℝ))
+      (fun x => partialDeriv (fun y => χ (t • y)) x i) =
+      enSize (ENNReal.ofReal (n : ℝ)) (fun x => partialDeriv χ x i) := by
+  have h : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn' : 0 < (n : ℝ) := by linarith
+  have hp := (ENNReal.ofReal_pos.mpr hn').ne'
+  have hm := enAnyPartial hχ i (ENNReal.ofReal (n : ℝ))
+  have hs := enAnyPartial (enScaleTest hχ ht).1 i (ENNReal.ofReal (n : ℝ))
+  have hc : Continuous (fun x => partialDeriv χ x i) :=
+    (hχ.1.continuous_fderiv (by simp)).clm_apply continuous_const
+  rw [enSizeLp hs, enSizeLp hm, lpNorm_eq_integral_norm_rpow_toReal hp
+    ENNReal.ofReal_ne_top hs.1, lpNorm_eq_integral_norm_rpow_toReal hp
+    ENNReal.ofReal_ne_top hm.1]
+  simp only [ENNReal.toReal_ofReal hn'.le, Real.rpow_natCast, (enScaleTest hχ ht).2]
+  exact congrArg (fun z : ℝ => z ^ (n : ℝ)⁻¹) (enScaleInt _ hc ht)
+
+private theorem enCutExists (hn : 3 ≤ n) : enCutoffs n := by
+  let χ : ContDiffBump (0 : Space n) := ⟨1, 2, by norm_num, by norm_num⟩
+  have ht : IsTest (χ : Space n → ℝ) := ⟨χ.contDiff, χ.hasCompactSupport⟩
+  let A := fun i => enSize (ENNReal.ofReal (n : ℝ)) (fun x => partialDeriv χ x i)
+  have ha (i) : 0 ≤ A i := enNN _
+  have hp : 0 ≤ ∑ i, A i := Finset.sum_nonneg fun i _ => ha i
+  refine ⟨(∑ i, A i) + 1, by positivity, ?_⟩
+  intro K hK
+  obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
+  let t := (|R| + 1)⁻¹
+  have htp : 0 < t := by unfold t; positivity
+  obtain ⟨hs, hd⟩ := enScaleTest ht htp
+  refine ⟨_, hs, ?_, ?_, ?_⟩
+  · intro x
+    exact ⟨χ.nonneg, χ.le_one⟩
+  · intro x hx
+    have hball : t • x ∈ Metric.ball (0 : Space n) χ.rIn := by
+      change dist (t • x) 0 < 1
+      rw [dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_pos htp]
+      unfold t
+      rw [inv_mul_lt_iff₀ (by positivity : 0 < |R| + 1), mul_one]
+      exact lt_of_le_of_lt ((hR x hx).trans (le_abs_self _)) (lt_add_one _)
+    have he : (χ : Space n → ℝ) =ᶠ[𝓝 (t • x)] fun _ => (1 : ℝ) := by
+      filter_upwards [Metric.isOpen_ball.mem_nhds hball] with y hy
+      exact χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hy)
+    refine ⟨he.eq_of_nhds, ?_⟩
+    intro i
+    rw [hd]
+    unfold partialDeriv
+    rw [he.fderiv_eq]
+    simp
+  · intro i
+    refine ⟨enAnyPartial hs i _, ?_⟩
+    rw [enScaleSize hn ht htp]
+    exact le_trans (Finset.single_le_sum (f := A) (fun j _ => ha j) (Finset.mem_univ i))
+      (le_add_of_nonneg_right zero_le_one)
+
+private theorem enOnlySmoothing (hn : 3 ≤ n) (hs : enSmoothing n) :
+    EnergyEstimates n :=
+  enTwoInputs hn (enCutExists hn) hs
+
+-- Integrate m^(p-1) a ≤ m^p + a^p with m half the norm of the average.
+set_option maxHeartbeats 1200000 in
+private theorem enAvgPow {p : ℝ} (hp : 1 ≤ p)
+    {χ u : Space n → ℝ} (hχ : IsTest χ) (hpos : ∀ y, 0 ≤ χ y)
+    (hmass : (∫ y, χ y) = 1) (hu : MemLp (fun y => ‖u y‖ ^ p) 1 volume)
+    (x : Space n) :
+    (‖enConv u χ x‖ / 2) ^ p ≤ enConv (fun y => ‖u y‖ ^ p) χ x := by
+  let w := fun y => χ (x - y)
+  have hw (y) : 0 ≤ w y := hpos _
+  have hw' : (∫ y, w y) = 1 := by
+    have he : enConv (fun _ => 1) χ x = ∫ y, w y := by
+      simp [enConv, convolution_mul, w]
+    rw [← he, enConv, convolution_mul_swap]
+    simpa using hmass
+  have hm : MemLp w ⊤ volume :=
+    (enKernelTest hχ x).1.1.continuous.memLp_of_hasCompactSupport (enKernelTest hχ x).1.2
+  have hi : Integrable w volume :=
+    (enKernelTest hχ x).1.1.continuous.integrable_of_hasCompactSupport (enKernelTest hχ x).1.2
+  have hi' : Integrable (fun y => ‖u y‖ ^ p * w y) volume := hu.integrable_mul hm
+  unfold enConv
+  rw [convolution_mul, convolution_mul]
+  change (‖∫ y, u y * w y‖ / 2) ^ p ≤ ∫ y, ‖u y‖ ^ p * w y
+  by_cases ht : Integrable (fun y => u y * w y) volume
+  · let m := ‖∫ y, u y * w y‖ / 2
+    have hm0 : 0 ≤ m := by unfold m; positivity
+    have hp0 : 0 < p := by linarith
+    have hpow (a : ℝ) (ha : 0 ≤ a) : a ^ p = a ^ (p - 1) * a := by
+      rcases ha.eq_or_lt with hz|hz
+      · rw [← hz, Real.zero_rpow hp0.ne', mul_zero]
+      · calc
+          _ = a ^ ((p - 1) + 1) := by rw [sub_add_cancel]
+          _ = _ := by rw [Real.rpow_add hz, Real.rpow_one]
+    have hy (a : ℝ) (ha : 0 ≤ a) : m ^ (p - 1) * a ≤ m ^ p + a ^ p := by
+      rcases le_total a m with ham|ham
+      · apply le_add_of_le_of_nonneg _ (Real.rpow_nonneg ha _)
+        rw [hpow m hm0]
+        exact mul_le_mul_of_nonneg_left ham (Real.rpow_nonneg hm0 _)
+      · apply le_add_of_nonneg_of_le (Real.rpow_nonneg hm0 _) _
+        rw [hpow a ha]
+        exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hm0 ham (by linarith)) ha
+    have hb : m ^ (p - 1) * ‖∫ y, u y * w y‖ ≤ m ^ p + ∫ y, ‖u y‖ ^ p * w y := by
+      calc
+        _ ≤ m ^ (p - 1) * ∫ y, ‖u y * w y‖ :=
+          mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _)
+            (Real.rpow_nonneg hm0 _)
+        _ = ∫ y, m ^ (p - 1) * ‖u y * w y‖ := (integral_const_mul _ _).symm
+        _ ≤ ∫ y, m ^ p * w y + ‖u y‖ ^ p * w y := by
+          have hleft : Integrable (fun y => m ^ (p - 1) * ‖u y * w y‖) volume :=
+            ht.norm.const_mul _
+          have hright : Integrable (fun y => m ^ p * w y + ‖u y‖ ^ p * w y) volume :=
+            (hi.const_mul (m ^ p)).add hi'
+          apply integral_mono hleft hright
+          intro y
+          change m ^ (p - 1) * ‖u y * w y‖ ≤ m ^ p * w y + ‖u y‖ ^ p * w y
+          rw [norm_mul, Real.norm_of_nonneg (hw y), ← mul_assoc, ← add_mul]
+          exact mul_le_mul_of_nonneg_right (hy _ (norm_nonneg _)) (hw y)
+        _ = _ := by
+          have h1 : Integrable (fun y => m ^ p * w y) volume := hi.const_mul _
+          rw [integral_add h1 hi', integral_const_mul, hw', mul_one]
+    have hm2 : ‖∫ y, u y * w y‖ = 2 * m := by unfold m; ring
+    rw [hm2, hpow m hm0] at hb
+    change m ^ p ≤ _
+    rw [hpow m hm0]
+    linarith only [hb]
+  · rw [integral_undef ht, norm_zero, zero_div, Real.zero_rpow (by linarith : p ≠ 0)]
+    exact integral_nonneg fun y => mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (hw y)
+
+-- Subtract the moving bound and add its limit. This preserves the integral.
+-- The positive part is dominated by a fixed integrable function.
+set_option maxHeartbeats 1200000 in
+private theorem enDomLimit {α : Type} [MeasurableSpace α] {μ : Measure α}
+    {a b : α → ℝ} {c d : ℕ → α → ℝ}
+    (ha : Integrable a μ) (hb : Integrable b μ)
+    (hc : ∀ l, Integrable (c l) μ) (hd : ∀ l, Integrable (d l) μ)
+    (hnn : ∀ x, 0 ≤ a x + b x) (h0 : ∀ l x, 0 ≤ d l x)
+    (hle : ∀ l x, d l x ≤ a x + c l x)
+    (he : ∀ l, (∫ x, c l x ∂μ) = ∫ x, b x ∂μ)
+    (htc : ∀ᵐ x ∂μ, Tendsto (fun l => c l x) atTop (𝓝 (b x)))
+    (htd : ∀ᵐ x ∂μ, Tendsto (fun l => d l x) atTop (𝓝 0)) :
+    Tendsto (fun l => ∫ x, d l x ∂μ) atTop (𝓝 0) := by
+  let H := fun l x => max (d l x + b x - c l x) 0
+  have hm (l) : AEStronglyMeasurable (H l) μ := by
+    have h := (((hd l).1.add hb.1).sub (hc l).1)
+    exact h.sup aestronglyMeasurable_const
+  have hu (l) : ∀ᵐ x ∂μ, ‖H l x‖ ≤ a x + b x := by
+    refine Eventually.of_forall fun x => ?_
+    rw [Real.norm_of_nonneg (show 0 ≤ H l x from le_max_right _ _)]
+    exact max_le (by linarith only [hle l x]) (hnn x)
+  have ht : ∀ᵐ x ∂μ, Tendsto (fun l => H l x) atTop (𝓝 ((fun _ => (0 : ℝ)) x)) := by
+    filter_upwards [htc, htd] with x hx hy
+    have h₁ : Tendsto (fun _ : ℕ => b x) atTop (𝓝 (b x)) := tendsto_const_nhds
+    have h₂ : Tendsto (fun _ : ℕ => (0 : ℝ)) atTop (𝓝 0) := tendsto_const_nhds
+    simpa [H] using (((hy.add h₁).sub hx).max h₂)
+  have hl := tendsto_integral_of_dominated_convergence (F := H) (f := fun _ => 0)
+    (fun x => a x + b x) hm (ha.add hb) hu ht
+  simp only [integral_zero] at hl
+  refine squeeze_zero (fun l => integral_nonneg (h0 l)) (fun l => ?_) hl
+  have hi : Integrable (H l) μ := (ha.add hb).mono' (hm l) (hu l)
+  have h1 : Integrable (fun x => d l x + b x) μ := (hd l).add hb
+  calc
+    _ = ∫ x, d l x + b x - c l x ∂μ := by
+      rw [integral_sub h1 (hc l), integral_add (hd l) hb, he, add_sub_cancel_right]
+    _ ≤ _ := integral_mono (h1.sub (hc l)) hi (fun x => le_max_left _ _)
+
+-- The same sequence of bumps gives a.e. convergence for each locally integrable function.
+set_option maxHeartbeats 1200000 in
+private theorem enKernelSeq (n : ℕ) :
+    ∃ χ : ℕ → Space n → ℝ, (∀ l, IsTest (χ l)) ∧
+      (∀ l x, 0 ≤ χ l x) ∧ (∀ l, (∫ y, χ l y) = 1) ∧
+      ∀ f : Space n → ℝ, LocallyIntegrable f volume →
+        ∀ᵐ x, Tendsto (fun l => enConv f (χ l) x) atTop (𝓝 (f x)) := by
+  let t := fun l : ℕ => 1 / ((l : ℝ) + 1)
+  have ht (l) : 0 < t l := by unfold t; positivity
+  let ψ := fun l => (⟨t l, 2 * t l, ht l, by linarith [ht l]⟩ : ContDiffBump (0 : Space n))
+  let χ := fun l => (ψ l).normed volume
+  refine ⟨χ, ?_, ?_, ?_, ?_⟩
+  · intro l
+    exact ⟨(ψ l).contDiff_normed, (ψ l).hasCompactSupport_normed⟩
+  · intro l x
+    exact (ψ l).nonneg_normed x
+  · intro l
+    exact (ψ l).integral_normed
+  · intro f hf
+    have hl : Tendsto t atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+    have hψ : Tendsto (fun l => (ψ l).rOut) atTop (𝓝 0) := by
+      simpa only [mul_zero] using hl.const_mul 2
+    have hb : ∀ᶠ l in atTop, (ψ l).rOut ≤ 2 * (ψ l).rIn :=
+      Eventually.of_forall fun _ => le_rfl
+    have he := ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+      (φ := ψ) hψ hb hf
+    have hfun (x : Space n) : (fun l => enConv f (χ l) x) =
+        (fun l => convolution ((ψ l).normed volume) f
+          (ContinuousLinearMap.lsmul ℝ ℝ) volume x) := by
+      funext l
+      calc
+        _ = ∫ y, f (x - y) * χ l y := convolution_mul_swap
+        _ = ∫ y, χ l y • f (x - y) :=
+          integral_congr_ae (Eventually.of_forall fun y => mul_comm _ _)
+        _ = _ := convolution_lsmul.symm
+    filter_upwards [he] with x hx
+    rw [hfun x]
+    exact hx
+
+set_option maxHeartbeats 1200000 in
+private theorem enAvgMem {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ⊤)
+    {χ u : Space n → ℝ} (hχ : IsTest χ) (hpos : ∀ y, 0 ≤ χ y)
+    (hmass : (∫ y, χ y) = 1) (hu : MemLp u p volume) :
+    MemLp (enConv u χ) p volume := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp1 : 1 ≤ p.toReal := by
+    simpa using ENNReal.toReal_mono hp' hp
+  have hpr : 0 < p.toReal := zero_lt_one.trans_le hp1
+  let F := fun x => ‖u x‖ ^ p.toReal
+  have hF : MemLp F 1 volume := hu.norm_rpow hp0 hp'
+  have hχi : Integrable χ volume := hχ.1.continuous.integrable_of_hasCompactSupport hχ.2
+  have hi : Integrable (enConv F χ) volume :=
+    (hu.integrable_norm_rpow hp0 hp').integrable_convolution (ContinuousLinearMap.mul ℝ ℝ) hχi
+  have h1 : MemLp (enConv F χ) 1 volume := memLp_one_iff_integrable.mpr hi
+  have h2 := (h1.norm_rpow_div p⁻¹).const_mul (2 : ℝ)
+  rw [one_div, inv_inv, ENNReal.toReal_inv] at h2
+  have hc : ContDiff ℝ ∞ (enConv u χ) :=
+    hχ.2.contDiff_convolution_right (n := ⊤) (ContinuousLinearMap.mul ℝ ℝ)
+      (hu.locallyIntegrable hp) hχ.1
+  apply h2.mono' hc.continuous.aestronglyMeasurable
+  refine Eventually.of_forall fun x => ?_
+  have he : (‖enConv u χ x‖ / 2) ^ p.toReal ≤ enConv F χ x :=
+    enAvgPow (u := u) hp1 hχ hpos hmass hF x
+  have hz : 0 ≤ ‖enConv u χ x‖ / 2 := by positivity
+  have hm := Real.rpow_le_rpow (Real.rpow_nonneg hz _)
+    (he.trans (le_abs_self _)) (inv_nonneg.mpr hpr.le)
+  rw [← Real.rpow_mul hz, mul_inv_cancel₀ hpr.ne', Real.rpow_one] at hm
+  change ‖enConv u χ x‖ ≤ 2 * ‖enConv F χ x‖ ^ p.toReal⁻¹
+  rw [Real.norm_eq_abs (enConv F χ x)]
+  linarith only [hm]
+
+set_option maxHeartbeats 1200000 in
+private theorem enDiffPow {p : ℝ} (hp : 0 ≤ p) {a b c : ℝ}
+    (h : (‖b‖ / 2) ^ p ≤ c) :
+    ‖a - b‖ ^ p ≤ (2 : ℝ) ^ p * ‖a‖ ^ p + ((2 : ℝ) ^ p * 2 ^ p) * c := by
+  have h2 := Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 2) p
+  have hb : ‖b‖ ^ p ≤ (2 : ℝ) ^ p * c := by
+    have he := mul_le_mul_of_nonneg_left h h2
+    rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (by positivity : 0 ≤ ‖b‖ / 2),
+      show 2 * (‖b‖ / 2) = ‖b‖ by ring] at he
+    exact he
+  have he : ‖a - b‖ ≤ 2 * max ‖a‖ ‖b‖ := by
+    apply (norm_sub_le _ _).trans
+    linarith [le_max_left ‖a‖ ‖b‖, le_max_right ‖a‖ ‖b‖]
+  rw [mul_assoc, ← mul_add]
+  apply (Real.rpow_le_rpow (norm_nonneg _) he hp).trans
+  rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (by positivity : 0 ≤ max ‖a‖ ‖b‖)]
+  apply mul_le_mul_of_nonneg_left _ h2
+  rcases le_total ‖a‖ ‖b‖ with h'|h'
+  · rw [max_eq_right h']
+    exact hb.trans (le_add_of_nonneg_left (Real.rpow_nonneg (norm_nonneg _) _))
+  · rw [max_eq_left h']
+    exact le_add_of_nonneg_right ((Real.rpow_nonneg (norm_nonneg _) _).trans hb)
+
+set_option maxHeartbeats 1200000 in
+private theorem enPowZero {z : ℕ → ℝ} (hz : Tendsto z atTop (𝓝 0))
+    {p : ℝ} (hp : 0 < p) : Tendsto (fun l => z l ^ p) atTop (𝓝 0) := by
+  have h : Tendsto (fun l => z l ^ p) atTop (𝓝 ((0 : ℝ) ^ p)) := by
+    exact (Real.continuousAt_rpow_const 0 p (Or.inr hp.le)).tendsto.comp hz
+  rwa [Real.zero_rpow hp.ne'] at h
+
+-- Apply the almost everywhere theorem both to u and to its integrable power.
+set_option maxHeartbeats 1200000 in
+private theorem enSmoothSeq (_hn : 3 ≤ n) : enSmoothing n := by
+  obtain ⟨χ, ht, hpos, hmass, he⟩ := enKernelSeq n
+  refine ⟨χ, ht, ?_⟩
+  intro p hp hp' u hu
+  have hv (l) := enAvgMem hp hp' (ht l) (hpos l) (hmass l) hu
+  refine ⟨hv, ?_⟩
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
+  have hpr := zero_lt_one.trans_le hp1
+  let F := fun x => ‖u x‖ ^ p.toReal
+  let G := fun l => enConv F (χ l)
+  let D := fun l x => ‖(u - enConv u (χ l)) x‖ ^ p.toReal
+  let K := (2 : ℝ) ^ p.toReal
+  have hK : 0 ≤ K := Real.rpow_nonneg (by norm_num) _
+  have hF : Integrable F volume := hu.integrable_norm_rpow hp0 hp'
+  have hχi (l) : Integrable (χ l) volume :=
+    (ht l).1.continuous.integrable_of_hasCompactSupport (ht l).2
+  have hG (l) : Integrable (G l) volume :=
+    hF.integrable_convolution (ContinuousLinearMap.mul ℝ ℝ) (hχi l)
+  have hD (l) : Integrable (D l) volume :=
+    (hu.sub (hv l)).integrable_norm_rpow hp0 hp'
+  have hlim : Tendsto (fun l => ∫ x, D l x) atTop (𝓝 0) := by
+    refine enDomLimit (a := fun x => K * F x) (b := fun x => K * K * F x)
+      (c := fun l x => K * K * G l x) (d := D)
+      (hF.const_mul _) (hF.const_mul _) (fun l => (hG l).const_mul _) hD ?_ ?_ ?_ ?_ ?_ ?_
+    · intro x
+      have hf : 0 ≤ F x := Real.rpow_nonneg (norm_nonneg _) _
+      exact add_nonneg (mul_nonneg hK hf) (mul_nonneg (mul_nonneg hK hK) hf)
+    · intro l x
+      exact Real.rpow_nonneg (norm_nonneg _) _
+    · intro l x
+      exact enDiffPow (a := u x) (b := enConv u (χ l) x) hpr.le
+        (enAvgPow (u := u) hp1 (ht l) (hpos l) (hmass l) (hu.norm_rpow hp0 hp') x)
+    · intro l
+      have hi : (∫ x, G l x) = ∫ x, F x := by
+        unfold G enConv
+        rw [integral_convolution (ContinuousLinearMap.mul ℝ ℝ) hF (hχi l), hmass]
+        change (∫ x, F x) * 1 = _
+        exact mul_one _
+      rw [integral_const_mul, integral_const_mul, hi]
+    · filter_upwards [he F hF.locallyIntegrable] with x hx
+      exact hx.const_mul _
+    · filter_upwards [he u (hu.locallyIntegrable hp)] with x hx
+      have hz : Tendsto (fun l => ‖u x - enConv u (χ l) x‖) atTop (𝓝 0) := by
+        have hu' : Tendsto (fun _ : ℕ => u x) atTop (𝓝 (u x)) := tendsto_const_nhds
+        simpa only [sub_self, norm_zero] using (hu'.sub hx).norm
+      exact enPowZero hz hpr
+  have hs (l : ℕ) : enSize p (u - enConv u (χ l)) = (∫ x, D l x) ^ p.toReal⁻¹ := by
+    rw [enSizeLp (hu.sub (hv l)), lpNorm_eq_integral_norm_rpow_toReal hp0 hp'
+      (hu.sub (hv l)).1]
+  simp only [hs]
+  exact enPowZero hlim (inv_pos.mpr hpr)
+
+end
+
+theorem energyEstimates (n : ℕ) (hn : 3 ≤ n) (hn' : n ≤ 5) :
+    EnergyEstimates n := by
+  exact enOnlySmoothing hn (enSmoothSeq hn)
+
+section BubbleCalculus
+
+variable {n : ℕ}
+
+private def obE (i : Fin n) : Space n := fun j => if j = i then 1 else 0
+
+private def ObD (x : Space n) (i : Fin n) (f : Space n → ℝ) (v : ℝ) : Prop :=
+  DifferentiableAt ℝ f x ∧ HasDerivAt (fun r : ℝ => f (x + r • obE i)) v 0
+
+variable {x : Space n} {i : Fin n} {f g : Space n → ℝ} {u v : ℝ}
+
+private theorem ObD.val (hf : ObD x i f u) : partialDeriv f x i = u := by
+  have hv : HasDerivAt (fun r : ℝ => x + r • obE i) (obE i) 0 := by
+    simpa using (((hasDerivAt_id' (0 : ℝ)).smul_const (obE i)).const_add x)
+  have hd : HasFDerivAt f (fderiv ℝ f x) ((fun r : ℝ => x + r • obE i) 0) := by
+    simpa using hf.1.hasFDerivAt
+  exact (hd.comp_hasDerivAt (0 : ℝ) hv).unique hf.2
+
+private theorem obConst (x : Space n) (i : Fin n) (c : ℝ) :
+    ObD x i (fun _ => c) 0 :=
+  ⟨differentiableAt_const _, hasDerivAt_const _ _⟩
+
+private theorem obVar (x : Space n) (i j : Fin n) :
+    ObD x i (fun w => w j) (if j = i then 1 else 0) := by
+  refine ⟨by fun_prop, ?_⟩
+  simpa [obE, smul_eq_mul] using
+    (((hasDerivAt_id' (0 : ℝ)).mul_const (obE i j)).const_add (x j))
+
+private theorem ObD.plus (a : ObD x i f u) (b : ObD x i g v) :
+    ObD x i (fun w => f w + g w) (u + v) :=
+  ⟨a.1.add b.1, a.2.add b.2⟩
+
+private theorem ObD.minus (a : ObD x i f u) (b : ObD x i g v) :
+    ObD x i (fun w => f w - g w) (u - v) :=
+  ⟨a.1.sub b.1, a.2.sub b.2⟩
+
+private theorem ObD.prod (a : ObD x i f u) (b : ObD x i g v) :
+    ObD x i (fun w => f w * g w) (u * g x + f x * v) := by
+  refine ⟨a.1.mul b.1, ?_⟩
+  simpa using! a.2.mul b.2
+
+private theorem ObD.quot (a : ObD x i f u) (b : ObD x i g v) (h : g x ≠ 0) :
+    ObD x i (fun w => f w / g w) ((u * g x - f x * v) / g x ^ 2) := by
+  refine ⟨?_, ?_⟩
+  · simp only [div_eq_mul_inv]
+    exact a.1.mul ((hasDerivAt_inv h).differentiableAt.comp x b.1)
+  simpa using! a.2.div b.2 (by simpa using h)
+
+private theorem ObD.pow (a : ObD x i f u) (k : ℕ) :
+    ObD x i (fun w => f w ^ k) ((k : ℝ) * f x ^ (k - 1) * u) := by
+  refine ⟨a.1.pow k, ?_⟩
+  simpa using! a.2.pow k
+
+private theorem ObD.rpow (a : ObD x i f u) (e : ℝ) (h : 0 < f x) :
+    ObD x i (fun w => (f w) ^ e) (u * e * (f x) ^ (e - 1)) := by
+  refine ⟨a.1.rpow_const (Or.inl h.ne'), ?_⟩
+  simpa [mul_assoc, mul_comm, mul_left_comm] using!
+    a.2.rpow_const (p := e) (Or.inl (by simpa using h.ne'))
+
+private theorem obSum {F : Fin n → Space n → ℝ} {V : Fin n → ℝ}
+    (h : ∀ j, ObD x i (F j) (V j)) :
+    ObD x i (fun w => ∑ j, F j w) (∑ j, V j) := by
+  classical
+  suffices ∀ S : Finset (Fin n), ObD x i (fun w => ∑ j ∈ S, F j w) (∑ j ∈ S, V j) from
+    this Finset.univ
+  intro S
+  induction S using Finset.induction_on with
+  | empty => simpa using obConst x i 0
+  | @insert a S ha ih => simpa [ha] using (h a).plus ih
+
+private noncomputable def obY (z : Space n) (s : ℝ) (j : Fin n) (x : Space n) : ℝ :=
+  s * (x j - z j)
+
+private noncomputable def obR (z : Space n) (s : ℝ) (x : Space n) : ℝ :=
+  ∑ j, obY z s j x ^ 2
+
+private noncomputable def obD (z : Space n) (s : ℝ) (x : Space n) : ℝ :=
+  s / (1 + obR z s x)
+
+private noncomputable def obQ (z : Space n) (s : ℝ) (b : Space n) (t : ℝ)
+    (x : Space n) : ℝ := (∑ j, b j * obY z s j x) - t
+
+private noncomputable def obX (z : Space n) (s : ℝ) (b : Space n) (t : ℝ)
+    (x : Space n) : ℝ := t + 2 / s * obD z s x * obQ z s b t x
+
+private noncomputable def obB (z : Space n) (s : ℝ) (b : Space n) (t : ℝ)
+    (j : Fin n) (x : Space n) : ℝ :=
+  b j - obY z s j x * (obX z s b t x - t)
+
+variable {z : Space n} {s : ℝ} {b : Space n} {t : ℝ}
+
+private theorem obR_val : obR z s x = s ^ 2 * squaredDistance x z := by
+  simp only [obR, obY, squaredDistance, mul_pow, Finset.mul_sum]
+
+private theorem obRp (z x : Space n) (s : ℝ) : 0 < 1 + obR z s x :=
+  add_pos_of_pos_of_nonneg one_pos (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+
+private theorem obDp (hs : 0 < s) (z x : Space n) : 0 < obD z s x :=
+  div_pos hs (obRp z x s)
+
+private theorem obYd (z x : Space n) (s : ℝ) (i j : Fin n) :
+    ObD x i (obY z s j) (if j = i then s else 0) := by
+  simpa [obY, mul_ite] using!
+    (obConst x i s).prod ((obVar x i j).minus (obConst x i (z j)))
+
+private theorem obRd (z x : Space n) (s : ℝ) (i : Fin n) :
+    ObD x i (obR z s) (2 * obY z s i x * s) := by
+  simpa [obR, mul_ite] using! obSum (fun j => (obYd z x s i j).pow 2)
+
+private theorem obDd (z x : Space n) (s : ℝ) (i : Fin n) :
+    ObD x i (obD z s) (-2 * obY z s i x * obD z s x ^ 2) := by
+  convert (obConst x i s).quot ((obConst x i 1).plus (obRd z x s i)) (obRp z x s).ne' using 1
+  · rfl
+  · unfold obD
+    have hp := obRp z x s
     field_simp
     ring
-  have h := eLpNorm_le_eLpNorm_fderiv_of_eq volume
-    (hφ.1.of_le (m := 1) (by simp)) hφ.2 (by norm_num : (1 : ℝ≥0) ≤ 2)
-    (by rw [hdim]; omega) heq
-  have hd : MemLp (fderiv ℝ φ) 2 volume :=
-    (hφ.1.continuous_fderiv (by simp)).memLp_of_hasCompactSupport (hφ.2.fderiv ℝ)
-  rw [ENNReal.coe_ofNat, NNReal.coe_ofNat] at h
-  have hr := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hd.2.ne) h
-  rw [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eLpNorm hd.1,
-    toReal_eLpNorm (test_mem hφ (crit n)).1] at hr
-  refine hr.trans ?_
-  unfold sobConst
-  rw [add_mul, mul_assoc]
-  exact le_add_of_le_of_nonneg (mul_le_mul_of_nonneg_left (derivative_bound hφ)
-    (by positivity)) (by rw [one_mul]; exact grad_nonneg _)
 
-lemma pairing_le {p q : ℝ≥0∞} [p.HolderTriple q 1]
-    (hu : MemLp u p volume) (hv : MemLp v q volume) :
-    |∫ x, u x * v x| ≤ lpNorm u p volume * lpNorm v q volume := by
-  have he : eLpNorm (u * v) 1 volume ≤ eLpNorm u p volume * eLpNorm v q volume :=
-    eLpNorm_smul_le_mul_eLpNorm (p := p) (q := q) (r := 1) (f := v) (φ := u) hv.1 hu.1
-  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top hu.2.ne hv.2.ne) he
-  rw [ENNReal.toReal_mul, toReal_eLpNorm hu.1, toReal_eLpNorm hv.1,
-    toReal_eLpNorm (hu.integrable_mul hv).1,
-    lpNorm_one_eq_integral_norm (hu.integrable_mul hv).1] at h
-  rw [← Real.norm_eq_abs]
-  exact (norm_integral_le_integral_norm _).trans h
+private theorem obXd (hs : 0 < s) (z x b : Space n) (t : ℝ) (i : Fin n) :
+    ObD x i (obX z s b t) (2 * obD z s x * obB z s b t i x) := by
+  have hq : ObD x i (obQ z s b t) (b i * s) := by
+    simpa [obQ, mul_ite] using!
+      (obSum (fun j => (obConst x i (b j)).prod (obYd z x s i j))).minus (obConst x i t)
+  convert (obConst x i t).plus (((obConst x i (2 / s)).prod (obDd z x s i)).prod hq) using 1
+  · rfl
+  · unfold obB obX
+    field_simp
+    ring
 
-def dualCrit (n : ℕ) := ENNReal.ofReal ((criticalPower n + 1) / criticalPower n)
+private theorem obBd (hs : 0 < s) (z x b : Space n) (t : ℝ) (i : Fin n) :
+    ObD x i (obB z s b t i)
+      (-(s * (obX z s b t x - t) + obY z s i x * (2 * obD z s x * obB z s b t i x))) := by
+  simpa [obB] using! (obConst x i (b i)).minus
+    ((obYd z x s i i).prod ((obXd hs z x b t i).minus (obConst x i t)))
 
-lemma dual_holder (hn : 3 ≤ n) : (dualCrit n).HolderTriple (crit n) 1 := by
-  have hp := power_gt_one hn
-  apply ENNReal.HolderTriple.of_toReal
-  unfold dualCrit crit
-  rw [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity),
-    ENNReal.toReal_one]
-  apply Real.holderConjugate_iff.mpr
-  constructor
-  · rw [lt_div_iff₀ (by linarith)]
-    linarith
-  · field_simp
+private noncomputable def obC (n : ℕ) : ℝ :=
+  ((n : ℝ) * ((n : ℝ) - 2)) ^ (((n : ℝ) - 2) / 4)
 
-def source (u : Space n → ℝ) (x : Space n) :=
-  u x * |u x| ^ (criticalPower n - 1)
-
-lemma source_mem (hn : 3 ≤ n) (hu : MemLp u (crit n) volume) :
-    MemLp (source u) (dualCrit n) volume := by
-  have hp := power_gt_one hn
-  have h := hu.norm_rpow_div (ENNReal.ofReal (criticalPower n))
-  rw [ENNReal.toReal_ofReal (by linarith), crit, ← ENNReal.ofReal_div_of_pos (by linarith)] at h
-  have hm : AEStronglyMeasurable (source u) volume := by
-    unfold source
-    have := hu.1.aemeasurable
-    apply AEMeasurable.aestronglyMeasurable
-    fun_prop
-  refine h.mono hm (Eventually.of_forall fun x => ?_)
-  simp only [source, norm_mul, Real.norm_eq_abs, abs_of_nonneg
-    (Real.rpow_nonneg (abs_nonneg _) _)]
-  rcases eq_or_ne (u x) 0 with hx | hx
-  · simp [hx, Real.rpow_nonneg]
-  · rw [Real.rpow_sub (abs_pos.mpr hx), Real.rpow_one, mul_div_cancel₀ _ (abs_ne_zero.mpr hx)]
-
-end OMA.S_arxiv_1905_08203
-end
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-def action (u : Space n → ℝ) (g : Space n → Space n)
-    (v : Space n → ℝ) (h : Space n → Space n) : ℝ :=
-  ∫ x, -(∑ i, g x i * h x i) + source u x * v x
-
-def residualSet (u : Space n → ℝ) (g : Space n → Space n) : Set ℝ :=
-  {r | ∃ φ, IsTest φ ∧ gradientNorm (partialDeriv φ) ≤ 1 ∧
-    r = |action u g φ (partialDeriv φ)|}
-
-lemma zero_mem_residualSet (u : Space n → ℝ) (g : Space n → Space n) :
-    0 ∈ residualSet u g := by
-  refine ⟨fun _ => 0, ⟨contDiff_const, ?_⟩, ?_, ?_⟩
-  · exact HasCompactSupport.zero
-  · simp [gradientNorm, partialDeriv]
-  · simp [action, partialDeriv]
-
-lemma action_eq (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (hv : MemLp v (crit n) volume) (hh : ∀ i, MemLp (fun x => h x i) 2 volume) :
-    action u g v h = -(∑ i, ∫ x, g x i * h x i) + ∫ x, source u x * v x := by
-  have := dual_holder hn
-  have hi : ∀ i ∈ Finset.univ, Integrable (fun x => g x i * h x i) volume :=
-    fun i _ => (hu.2.1 i).integrable_mul (hh i)
-  unfold action
-  have ha : Integrable (fun x => -(∑ i, g x i * h x i)) volume := (integrable_finsetSum _ hi).neg
-  have hb : Integrable (fun x => source u x * v x) volume := (source_mem hn hu.1).integrable_mul hv
-  rw [integral_add ha hb, integral_neg, integral_finsetSum _ hi]
-
-lemma action_le (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (hv : MemLp v (crit n) volume) (hh : ∀ i, MemLp (fun x => h x i) 2 volume) :
-    |action u g v h| ≤ n * gradientNorm g * gradientNorm h +
-      lpNorm (source u) (dualCrit n) volume * lpNorm v (crit n) volume := by
-  have := dual_holder hn
-  rw [action_eq hn hu hv hh]
-  refine (abs_add_le _ _).trans (add_le_add ?_ (pairing_le (source_mem hn hu.1) hv))
-  rw [abs_neg]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  have b : ∀ i, |∫ x, g x i * h x i| ≤ gradientNorm g * gradientNorm h := by
-    intro i
-    exact (pairing_le (hu.2.1 i) (hh i)).trans
-      (mul_le_mul (component_le hu.2.1 i) (component_le hh i) lpNorm_nonneg (grad_nonneg _))
-  simpa [mul_assoc] using Finset.sum_le_sum (s := Finset.univ) fun i _ => b i
-
-lemma test_action_le (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hφ : IsTest φ) :
-    |action u g φ (partialDeriv φ)| ≤
-      (n * gradientNorm g + lpNorm (source u) (dualCrit n) volume * sobConst n) *
-        gradientNorm (partialDeriv φ) := by
-  rw [add_mul, mul_assoc (lpNorm _ _ _)]
-  exact (action_le hn hu (test_mem hφ _) (test_dmem hφ)).trans
-    (add_le_add le_rfl (mul_le_mul_of_nonneg_left (test_sobolev hn hφ) lpNorm_nonneg))
-
-lemma residual_bdd (hn : 3 ≤ n) (hu : HasWeakGradient u g) :
-    BddAbove (residualSet u g) := by
-  refine ⟨n * gradientNorm g + lpNorm (source u) (dualCrit n) volume * sobConst n, ?_⟩
-  rintro r ⟨φ, hφ, hb, rfl⟩
-  exact (test_action_le hn hu hφ).trans (mul_le_of_le_one_right
-    (add_nonneg (mul_nonneg (Nat.cast_nonneg _) (grad_nonneg _))
-      (mul_nonneg lpNorm_nonneg (sobConst_pos _).le)) hb)
-
-lemma residual_nonneg (hn : 3 ≤ n) (hu : HasWeakGradient u g) :
-    0 ≤ residualNorm u g :=
-  le_csSup (residual_bdd hn hu) (zero_mem_residualSet u g)
-
-lemma unit_action_le (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hφ : IsTest φ)
-    (hb : gradientNorm (partialDeriv φ) ≤ 1) :
-    |action u g φ (partialDeriv φ)| ≤ residualNorm u g :=
-  le_csSup (residual_bdd hn hu) ⟨φ, hφ, hb, rfl⟩
-
-lemma grad_smul (c : ℝ) (g : Space n → Space n) :
-    gradientNorm (c • g) = |c| * gradientNorm g := by
-  simp only [gradientNorm, Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum,
-    integral_const_mul, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
-
-lemma action_smul (u : Space n → ℝ) (g : Space n → Space n) (v : Space n → ℝ)
-    (h : Space n → Space n) (c : ℝ) :
-    action u g (c • v) (c • h) = c * action u g v h := by
-  unfold action
-  rw [← integral_const_mul]
-  apply integral_congr_ae
-  refine Eventually.of_forall fun x => ?_
-  simp only [Pi.smul_apply, smul_eq_mul, mul_add, mul_neg, Finset.mul_sum]
-  simp only [mul_left_comm c]
-
-lemma residual_on_test (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hφ : IsTest φ) :
-    |action u g φ (partialDeriv φ)| ≤ residualNorm u g * gradientNorm (partialDeriv φ) := by
-  rcases (grad_nonneg (partialDeriv φ)).eq_or_lt with h0 | hpos
-  · refine (test_action_le hn hu hφ).trans ?_
-    rw [← h0, mul_zero, mul_zero]
-  let c := (gradientNorm (partialDeriv φ))⁻¹
-  have hc : 0 < c := inv_pos.mpr hpos
-  have ht : IsTest (c • φ) := by
-    exact ⟨contDiff_const.smul hφ.1, hφ.2.comp_left (g := fun t => c * t) (mul_zero _)⟩
-  have hd : partialDeriv (c • φ) = c • partialDeriv φ := by
-    ext x i
-    unfold partialDeriv
-    rw [fderiv_const_smul (hφ.1.differentiable (by simp) x)]
-    rfl
-  have hb : gradientNorm (partialDeriv (c • φ)) ≤ 1 := by
-    rw [hd, grad_smul, abs_of_pos hc, inv_mul_cancel₀ hpos.ne']
-  have hh := unit_action_le hn hu ht hb
-  rw [hd, action_smul, abs_mul, abs_of_pos hc] at hh
-  rw [mul_comm (residualNorm _ _)]
-  exact (inv_mul_le_iff₀ hpos).mp hh
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s : ℝ} {z x : Space n}
-
-lemma dist_sq_nonneg (x z : Space n) : 0 ≤ squaredDistance x z :=
-  Finset.sum_nonneg fun _ _ => sq_nonneg _
-
-def denom (z : Space n) (s : ℝ) (x : Space n) :=
-  1 + s ^ 2 * squaredDistance x z
-
-lemma denom_pos (z : Space n) (s : ℝ) (x : Space n) : 0 < denom z s x :=
-  add_pos_of_pos_of_nonneg one_pos (mul_nonneg (sq_nonneg _) (dist_sq_nonneg _ _))
-
-lemma bubble_pos (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) : 0 < bubble z s x := by
+private theorem obN (hn : 3 ≤ n) : 0 < (n : ℝ) - 2 := by
   have h : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  exact mul_pos (Real.rpow_pos_of_pos (mul_pos (by linarith) (by linarith)) _)
-    (Real.rpow_pos_of_pos (div_pos hs (denom_pos z s x)) _)
+  linarith
 
-lemma denom_smooth (z : Space n) (s : ℝ) : ContDiff ℝ ∞ (denom z s) := by
-  unfold denom squaredDistance
-  fun_prop
+private theorem obCp (hn : 3 ≤ n) : 0 < obC n :=
+  Real.rpow_pos_of_pos (mul_pos (by exact_mod_cast (show 0 < n by omega)) (obN hn)) _
 
-lemma bubble_smooth (hs : 0 < s) (z : Space n) : ContDiff ℝ ∞ (bubble z s) := by
-  refine contDiff_const.mul ?_
-  exact (contDiff_const.div (denom_smooth z s) (fun x => (denom_pos z s x).ne')).rpow_const_of_ne
-    (fun x => (div_pos hs (denom_pos z s x)).ne')
+private theorem obU_val (z x : Space n) (s : ℝ) :
+    bubble z s x = obC n * (obD z s x) ^ (((n : ℝ) - 2) / 2) := by
+  rw [obD, obR_val]
+  rfl
 
-lemma grad_smooth (hs : 0 < s) (z : Space n) (i : Fin n) :
-    ContDiff ℝ ∞ (fun x => bubbleGradient z s x i) := by
-  refine ContDiff.div (ContDiff.mul ?_ (bubble_smooth hs z)) (denom_smooth z s)
-    (fun x => (denom_pos z s x).ne')
-  fun_prop
+private theorem obUp (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
+    0 < bubble z s x := by
+  rw [obU_val]
+  exact mul_pos (obCp hn) (Real.rpow_pos_of_pos (obDp hs z x) _)
 
-def axis (i : Fin n) : Space n := fun j => if j = i then 1 else 0
-
-def lineAt (x : Space n) (i : Fin n) (t : ℝ) := x + t • axis i
-
-lemma line_zero (x : Space n) (i : Fin n) : lineAt x i 0 = x := by simp [lineAt]
-
-lemma along_axis (hf : DifferentiableAt ℝ u x) (i : Fin n) :
-    HasDerivAt (fun t => u (lineAt x i t)) (partialDeriv u x i) 0 := by
-  have hl : HasDerivAt (lineAt x i) (axis i) 0 := by
-    simpa only [one_smul] using! (((hasDerivAt_id' (0 : ℝ)).smul_const (axis i)).const_add x)
-  have h : DifferentiableAt ℝ u (lineAt x i 0) := by rwa [line_zero]
-  have hd := h.hasFDerivAt.comp_hasDerivAt 0 hl
-  rw [line_zero] at hd
-  exact hd
-
-lemma denom_deriv (x z : Space n) (s : ℝ) (i : Fin n) :
-    HasDerivAt (fun t => denom z s (lineAt x i t)) (s ^ 2 * (2 * (x i - z i))) 0 := by
-  have hj (j : Fin n) : HasDerivAt (fun t => (lineAt x i t j - z j) ^ 2)
-      (2 * (x j - z j) * axis i j) 0 := by
-    simpa [lineAt] using!
-      (((((hasDerivAt_id' (0 : ℝ)).mul_const (axis i j)).const_add (x j)).sub_const (z j)).pow 2)
-  have h := HasDerivAt.fun_sum (u := Finset.univ) (fun j _ => hj j)
-  have he : ∑ j, 2 * (x j - z j) * axis i j = 2 * (x i - z i) := by simp [axis]
-  rw [he] at h
-  exact (h.const_mul (s ^ 2)).const_add 1
-
-lemma bubble_deriv (hs : 0 < s) (x z : Space n) (i : Fin n) :
-    HasDerivAt (fun t => bubble z s (lineAt x i t)) (bubbleGradient z s x i) 0 := by
-  have hd := denom_deriv x z s i
-  have hp := denom_pos z s x
-  have hr := (hasDerivAt_const (0 : ℝ) s).fun_div hd (by rw [line_zero]; exact hp.ne')
-  have ha := hr.rpow_const (p := ((n : ℝ) - 2) / 2)
-    (Or.inl (by rw [line_zero]; exact (div_pos hs hp).ne'))
-  have hb := ha.const_mul (((n : ℝ) * (n - 2)) ^ (((n : ℝ) - 2) / 4))
-  rw [line_zero, Real.rpow_sub_one (div_pos hs hp).ne'] at hb
-  convert! hb using 1
-  unfold bubbleGradient bubble
-  simp only [Real.rpow_eq_pow]
-  unfold denom at *
-  field_simp
-  ring
-
-lemma bubble_partial (hs : 0 < s) (z : Space n) :
-    partialDeriv (bubble z s) = bubbleGradient z s := by
-  ext x i
-  exact (along_axis ((bubble_smooth hs z).differentiable (by simp) x) i).unique
-    (bubble_deriv hs x z i)
-end OMA.S_arxiv_1905_08203
-end
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s : ℝ} {z x : Space n}
-
-lemma bubble_power (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
-    bubble z s x ^ criticalPower n =
-      n * ((n : ℝ) - 2) * s ^ 2 * bubble z s x / denom z s x ^ 2 := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn2 : 0 < (n : ℝ) - 2 := by linarith
-  have ha : 0 < (n : ℝ) * (n - 2) := mul_pos (by linarith) hn2
-  have hb := div_pos hs (denom_pos z s x)
+private theorem obWeight (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
+    (bubble z s x) ^ (criticalPower n - 1) =
+      (n : ℝ) * ((n : ℝ) - 2) * obD z s x ^ 2 := by
+  have hp := obN hn
+  have hd := obDp hs z x
+  have hn0 : 0 < (n : ℝ) := by linarith
+  rw [obU_val, Real.mul_rpow (obCp hn).le (Real.rpow_nonneg hd.le _), obC,
+    ← Real.rpow_mul (mul_pos hn0 hp).le, ← Real.rpow_mul hd.le]
   have he : ((n : ℝ) - 2) / 4 * (criticalPower n - 1) = 1 := by
     unfold criticalPower
     field_simp
     ring
-  have hf : ((n : ℝ) - 2) / 2 * (criticalPower n - 1) = 2 := by
-    linarith
-  have hpow : bubble z s x ^ (criticalPower n - 1) =
-      ((n : ℝ) * (n - 2)) * (s / denom z s x) ^ 2 := by
-    unfold bubble
-    simp only [Real.rpow_eq_pow]
-    unfold denom at hb ⊢
-    rw [Real.mul_rpow (Real.rpow_nonneg ha.le _) (Real.rpow_nonneg hb.le _),
-      ← Real.rpow_mul ha.le, ← Real.rpow_mul hb.le, he, hf, Real.rpow_one, Real.rpow_two]
-  conv_lhs => rw [← sub_add_cancel (criticalPower n) 1, Real.rpow_add
-    (bubble_pos hn hs z x), hpow, Real.rpow_one]
-  rw [div_pow]
-  ring
+  rw [he, Real.rpow_one, show ((n : ℝ) - 2) / 2 * (criticalPower n - 1) = 2 by
+    linear_combination 2 * he]
+  norm_num [Real.rpow_two]
 
-lemma bubble_second (hs : 0 < s) (z x : Space n) (i : Fin n) :
-    partialDeriv (fun y => bubbleGradient z s y i) x i =
-      -((n : ℝ) - 2) * s ^ 2 * bubble z s x / denom z s x +
-      n * ((n : ℝ) - 2) * s ^ 4 * bubble z s x / denom z s x ^ 2 * (x i - z i) ^ 2 := by
-  have hl : HasDerivAt (fun t => lineAt x i t i - z i) 1 0 := by
-    simpa [lineAt, axis] using (((hasDerivAt_id' (0 : ℝ)).const_add (x i)).sub_const (z i))
-  have hp := denom_pos z s x
-  have hd := (((hl.const_mul (-((n : ℝ) - 2) * s ^ 2)).fun_mul
-    (bubble_deriv hs x z i)).fun_div (denom_deriv x z s i) (by rw [line_zero]; exact hp.ne'))
-  rw [line_zero] at hd
-  refine (along_axis ((grad_smooth hs z i).differentiable (by simp) x) i).unique ?_
-  convert! hd using 1
-  unfold bubbleGradient denom at *
+private theorem obUd (hs : 0 < s) (z x : Space n) (i : Fin n) :
+    ObD x i (bubble z s) (-((n : ℝ) - 2) * obY z s i x * obD z s x * bubble z s x) := by
+  have hd := obDp hs z x
+  have hf : bubble z s = fun w => obC n * (obD z s w) ^ (((n : ℝ) - 2) / 2) :=
+    funext fun w => obU_val z w s
+  rw [hf]
+  convert (obConst x i (obC n)).prod
+    ((obDd z x s i).rpow (((n : ℝ) - 2) / 2) hd) using 1
+  rw [Real.rpow_sub_one hd.ne']
   field_simp
   ring
 
-lemma bubble_laplacian (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
-    ∑ i, partialDeriv (fun y => bubbleGradient z s y i) x i =
-      -(bubble z s x ^ criticalPower n) := by
-  simp only [bubble_second hs, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, bubble_power hn hs]
-  have hp := denom_pos z s x
-  unfold denom at *
-  unfold squaredDistance at *
+private theorem obGrad (hs : 0 < s) (z : Space n) :
+    partialDeriv (bubble z s) = bubbleGradient z s := by
+  funext x i
+  rw [(obUd hs z x i).val, bubbleGradient, obY, obD, obR_val]
+  ring
+
+private theorem obXid (hs : 0 < s) (z x b : Space n) (t : ℝ) :
+    (1 + obR z s x) * (obX z s b t x - t) = 2 * obQ z s b t x := by
+  have hp := obRp z x s
+  unfold obX obD
   field_simp
   ring
 
-lemma partial_cont (hφ : IsTest φ) (i : Fin n) :
-    Continuous (fun x => partialDeriv φ x i) :=
-  (hφ.1.continuous_fderiv (by simp)).clm_apply (continuous_const (y := axis i))
-
-lemma partial_compact (hφ : IsTest φ) (i : Fin n) :
-    HasCompactSupport (fun x => partialDeriv φ x i) :=
-  (hφ.2.fderiv ℝ).comp_left (g := fun L : Space n →L[ℝ] ℝ => L (axis i)) rfl
-
-lemma parts_test (hu : ContDiff ℝ 1 u) (hφ : IsTest φ) (i : Fin n) :
-    (∫ x, u x * partialDeriv φ x i) = -(∫ x, partialDeriv u x i * φ x) := by
-  have hc : Continuous (fun x => partialDeriv u x i) :=
-    (hu.continuous_fderiv one_ne_zero).clm_apply (continuous_const (y := axis i))
-  exact integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-    (v := axis i) (f := u) (g := φ)
-    ((hc.mul hφ.1.continuous).integrable_of_hasCompactSupport hφ.2.mul_left)
-    ((hu.continuous.mul (partial_cont hφ i)).integrable_of_hasCompactSupport
-      (partial_compact hφ i).mul_left)
-    ((hu.continuous.mul hφ.1.continuous).integrable_of_hasCompactSupport hφ.2.mul_left)
-    (fun x _ => hu.differentiable one_ne_zero x) (fun x _ => hφ.1.differentiable (by simp) x)
-
-lemma bubble_weak_eq (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (hφ : IsTest φ) :
-    (∫ x, ∑ i, bubbleGradient z s x i * partialDeriv φ x i) =
-      ∫ x, bubble z s x ^ criticalPower n * φ x := by
-  have ha (i : Fin n) (_ : i ∈ Finset.univ) :
-      Integrable (fun x => bubbleGradient z s x i * partialDeriv φ x i) volume :=
-    ((grad_smooth hs z i).continuous.mul (partial_cont hφ i)).integrable_of_hasCompactSupport
-      (partial_compact hφ i).mul_left
-  have hb (i : Fin n) (_ : i ∈ Finset.univ) :
-      Integrable (fun x => partialDeriv (fun y => bubbleGradient z s y i) x i * φ x) volume :=
-    ((((grad_smooth hs z i).continuous_fderiv (by simp)).clm_apply
-      (continuous_const (y := axis i))).mul hφ.1.continuous).integrable_of_hasCompactSupport
-      hφ.2.mul_left
-  rw [integral_finsetSum _ ha]
-  have hi (i : Fin n) := parts_test ((grad_smooth hs z i).of_le (m := 1) (by simp)) hφ i
-  simp_rw [hi]
-  rw [Finset.sum_neg_distrib, ← integral_finsetSum _ hb, ← integral_neg]
-  apply integral_congr_ae
-  exact Eventually.of_forall fun x => by simp only [← Finset.sum_mul, bubble_laplacian hn hs, neg_mul,
-    neg_neg]
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s : ℝ}
-
-lemma coord_sq_le (x z : Space n) (i : Fin n) :
-    (x i - z i) ^ 2 ≤ squaredDistance x z :=
-  Finset.single_le_sum (f := fun j => (x j - z j) ^ 2)
-    (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
-
-lemma norm_sq_le (x z : Space n) : ‖x - z‖ ^ 2 ≤ squaredDistance x z := by
-  rw [← Real.le_sqrt (norm_nonneg _) (dist_sq_nonneg _ _),
-    pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)]
-  intro i
-  rw [Real.le_sqrt (norm_nonneg _) (dist_sq_nonneg _ _), Pi.sub_apply, Real.norm_eq_abs, sq_abs]
-  exact coord_sq_le _ _ _
-
-lemma denom_integrable (hs : 0 < s) (z : Space n) {a : ℝ} (ha : (n : ℝ) < 2 * a) :
-    Integrable (fun x => denom z s x ^ (-a)) volume := by
-  have ha' : 0 < a := by linarith [Nat.cast_nonneg (α := ℝ) n]
-  have ht : Integrable (fun x : Space n => (1 + ‖x‖ ^ 2) ^ (-a)) volume := by
-    have hd : (Module.finrank ℝ (Space n) : ℝ) < 2 * a := by simpa [Space] using ha
-    simpa only [show -(2 * a) / 2 = -a by ring] using
-      (integrable_rpow_neg_one_add_norm_sq (μ := volume) hd)
-  let c := min 1 (s ^ 2)
-  have hc : 0 < c := lt_min one_pos (by positivity)
-  refine ((ht.comp_add_right (-z)).const_mul (c ^ (-a))).mono' ?_ (Eventually.of_forall fun x => ?_)
-  · exact ((denom_smooth z s).continuous.rpow_const
-      (fun x => Or.inl (denom_pos z s x).ne')).aestronglyMeasurable
-  rw [Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos (denom_pos z s x) _),
-    ← sub_eq_add_neg, ← Real.mul_rpow hc.le (by positivity)]
-  apply Real.rpow_le_rpow_of_nonpos (by positivity) _ (by linarith)
-  rw [mul_add, mul_one]
-  exact add_le_add (min_le_left _ _) (mul_le_mul (min_le_right _ _) (norm_sq_le x z)
-    (sq_nonneg _) (sq_nonneg _))
-
-lemma bubble_factor (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (a : ℝ) :
-    bubble z s x ^ a = bubble z s z ^ a *
-      denom z s x ^ (-(((n : ℝ) - 2) / 2 * a)) := by
-  have hp := denom_pos z s x
-  have hd : denom z s z = 1 := by simp [denom, squaredDistance]
-  have he : bubble z s x = bubble z s z * denom z s x ^ (-(((n : ℝ) - 2) / 2)) := by
-    unfold bubble
-    simp only [Real.rpow_eq_pow]
-    unfold denom at hd hp ⊢
-    rw [hd, div_one, Real.div_rpow hs.le hp.le, Real.rpow_neg hp.le]
-    ring
-  rw [he, Real.mul_rpow (bubble_pos hn hs z z).le (Real.rpow_nonneg hp.le _),
-    ← Real.rpow_mul hp.le, neg_mul]
-
-lemma bubble_mem (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    MemLp (bubble z s) (crit n) volume := by
-  have hp := power_gt_one hn
-  have hq : 0 < criticalPower n + 1 := by linarith
-  rw [crit, ← integrable_norm_rpow_iff (bubble_smooth hs z).continuous.aestronglyMeasurable
-    (by positivity) ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hq.le]
-  have he : ((n : ℝ) - 2) / 2 * (criticalPower n + 1) = n := by
-    have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-    have hn2 : 0 < (n : ℝ) - 2 := by linarith
-    unfold criticalPower
-    field_simp
-    ring
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  refine ((denom_integrable hs z (a := n) (by linarith)).const_mul
-    (bubble z s z ^ (criticalPower n + 1))).congr (Eventually.of_forall fun x => ?_)
-  dsimp only
-  rw [Real.norm_eq_abs, abs_of_pos (bubble_pos hn hs z x),
-    bubble_factor hn hs z x (criticalPower n + 1), he]
-
-lemma bubble_grad_mem (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (i : Fin n) :
-    MemLp (fun x => bubbleGradient z s x i) 2 volume := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  rw [memLp_two_iff_integrable_sq (grad_smooth hs z i).continuous.aestronglyMeasurable]
-  refine ((denom_integrable hs z (a := (n : ℝ) - 1) (by linarith)).const_mul
-    (((n : ℝ) - 2) ^ 2 * s ^ 2 * bubble z s z ^ 2)).mono'
-    ((grad_smooth hs z i).continuous.pow 2).aestronglyMeasurable (Eventually.of_forall fun x => ?_)
-  have hp := denom_pos z s x
-  have hd : s ^ 2 * (x i - z i) ^ 2 ≤ denom z s x :=
-    le_trans (mul_le_mul_of_nonneg_left (coord_sq_le x z i) (sq_nonneg s))
-      (le_add_of_nonneg_left one_pos.le)
-  have he := bubble_factor hn hs z x 2
-  rw [Real.rpow_two, Real.rpow_two, show -(((n : ℝ) - 2) / 2 * 2) =
-    -((n : ℝ) - 1) + 1 by ring, Real.rpow_add hp, Real.rpow_one] at he
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-  change (-((n : ℝ) - 2) * s ^ 2 * (x i - z i) * bubble z s x / denom z s x) ^ 2 ≤ _
-  rw [div_pow, mul_pow, he]
-  apply (div_le_iff₀ (by positivity)).mpr
-  have h := mul_le_mul_of_nonneg_left hd
-    (show 0 ≤ ((n : ℝ) - 2) ^ 2 * s ^ 2 * bubble z s z ^ 2 *
-      denom z s x ^ (-((n : ℝ) - 1)) * denom z s x by positivity)
-  convert! h using 1 <;> ring
-
-lemma bubble_weak (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    HasWeakGradient (bubble z s) (bubbleGradient z s) := by
-  refine ⟨bubble_mem hn hs z, bubble_grad_mem hn hs z, fun φ hφ i => ?_⟩
-  rw [← bubble_partial hs]
-  exact parts_test ((bubble_smooth hs z).of_le (by simp)) hφ i
-
-lemma source_bubble (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
-    source (bubble z s) x = bubble z s x ^ criticalPower n := by
-  have hp := bubble_pos hn hs z x
-  rw [source, abs_of_pos hp, Real.rpow_sub_one hp.ne', mul_div_cancel₀ _ hp.ne']
-
-lemma interaction_integrable (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
-    (hv : MemLp v (crit n) volume) :
-    Integrable (fun x => bubble z s x ^ criticalPower n * v x) volume := by
-  have := dual_holder hn
-  simp_rw [← source_bubble hn hs]
-  exact (source_mem hn (bubble_mem hn hs z)).integrable_mul hv
-
-lemma bubble_action_zero (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (hφ : IsTest φ) :
-    action (bubble z s) (bubbleGradient z s) φ (partialDeriv φ) = 0 := by
-  have ha (i : Fin n) (_ : i ∈ Finset.univ) :
-      Integrable (fun x => bubbleGradient z s x i * partialDeriv φ x i) volume :=
-    (bubble_grad_mem hn hs z i).integrable_mul (test_dmem hφ i)
-  rw [action_eq hn (bubble_weak hn hs z) (test_mem hφ _) (test_dmem hφ),
-    ← integral_finsetSum _ ha, bubble_weak_eq hn hs z hφ]
-  simp_rw [source_bubble hn hs, neg_add_cancel]
-
-lemma bubble_residual_zero (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    residualNorm (bubble z s) (bubbleGradient z s) = 0 := by
-  have he : residualSet (bubble z s) (bubbleGradient z s) = {0} := by
-    apply Set.eq_singleton_iff_unique_mem.mpr
-    refine ⟨zero_mem_residualSet _ _, ?_⟩
-    rintro r ⟨φ, hφ, _, rfl⟩
-    rw [bubble_action_zero hn hs z hφ, abs_zero]
-  change sSup (residualSet _ _) = _
-  rw [he, csSup_singleton]
-
-end OMA.S_arxiv_1905_08203
-end
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-def components (g : Space n → Space n) : EuclideanSpace ℝ (Fin n) :=
-  WithLp.toLp 2 (fun i => lpNorm (fun x => g x i) 2 volume)
-
-lemma components_norm (hg : ∀ i, MemLp (fun x => g x i) 2 volume) :
-    ‖components g‖ = gradientNorm g := by
-  rw [EuclideanSpace.norm_eq, gradientNorm, integral_finsetSum _
-    (f := fun i x => g x i ^ 2) (fun i _ => (hg i).integrable_sq)]
+private theorem obTan (hs : 0 < s) (z b : Space n) (t : ℝ) :
+    tangentMode z s b t = fun x => bubble z s x * obX z s b t x := by
+  funext x
+  unfold tangentMode dilationCoord
+  rw [← obR_val]
   congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  change ‖lpNorm (fun x => g x i) 2 volume‖ ^ 2 = _
-  rw [Real.norm_eq_abs, sq_abs, lpNorm_eq_integral_norm_rpow_toReal
-    (by norm_num) (by simp) (hg i).1]
-  simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, Real.rpow_two, sq_abs,
-    ← one_div, ← Real.sqrt_eq_rpow]
-  exact Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)
+  have hp := obRp z x s
+  have h := obXid hs z x b t
+  unfold obQ obY at h
+  have he : (∑ j, b j * (2 * s * (x j - z j) / (1 + obR z s x))) =
+      2 * (∑ j, b j * (s * (x j - z j))) / (1 + obR z s x) := by
+    rw [Finset.mul_sum, Finset.sum_div]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [he, ← mul_div_assoc, ← add_div, div_eq_iff hp.ne']
+  linear_combination -h
 
-lemma grad_triangle (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
-    (hh : ∀ i, MemLp (fun x => h x i) 2 volume) :
-    gradientNorm (g + h) ≤ gradientNorm g + gradientNorm h := by
-  rw [← components_norm hg, ← components_norm hh,
-    ← components_norm (g := g + h) (fun i => (hg i).add (hh i))]
-  refine le_trans ?_ (norm_add_le (components g) (components h))
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
-  apply Real.sqrt_le_sqrt
-  apply Finset.sum_le_sum
-  intro i _
-  rw [PiLp.add_apply, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
-  exact pow_le_pow_left₀ lpNorm_nonneg
-    (lpNorm_add_le (hg i) (g := fun x => h x i) (by norm_num)) _
+private theorem obM2 (b : Space n) (t : ℝ) :
+    modeSize b t ^ 2 = (∑ j, b j ^ 2) + t ^ 2 :=
+  Real.sq_sqrt (add_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) (sq_nonneg _))
 
-lemma grad_dist (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
-    (hh : ∀ i, MemLp (fun x => h x i) 2 volume) :
-    gradientNorm g ≤ gradientNorm h + gradientNorm (g - h) := by
-  simpa using grad_triangle (h := g - h) hh (fun i => (hg i).sub (hh i))
+private theorem obB2 (hs : 0 < s) (z x b : Space n) (t : ℝ) :
+    (∑ j, obB z s b t j x ^ 2) = modeSize b t ^ 2 - obX z s b t x ^ 2 := by
+  have he : ∀ j, obB z s b t j x ^ 2 = b j ^ 2 -
+      b j * obY z s j x * (2 * (obX z s b t x - t)) +
+      obY z s j x ^ 2 * (obX z s b t x - t) ^ 2 := fun j => by unfold obB; ring
+  simp only [he, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul, obM2]
+  have h := obXid hs z x b t
+  unfold obR obQ at h
+  linear_combination (obX z s b t x - t) * h
 
-lemma action_sub (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h)
-    (hφ : IsTest φ) :
-    action u g (v - φ) (h - partialDeriv φ) =
-      action u g v h - action u g φ (partialDeriv φ) := by
-  have := dual_holder hn
-  have h1 (i : Fin n) : (∫ x, g x i * (h - partialDeriv φ) x i) =
-      (∫ x, g x i * h x i) - ∫ x, g x i * partialDeriv φ x i := by
-    have a : Integrable (fun x => g x i * h x i) volume :=
-      (hu.2.1 i).integrable_mul (hv.2.1 i)
-    have b : Integrable (fun x => g x i * partialDeriv φ x i) volume :=
-      (hu.2.1 i).integrable_mul (test_dmem hφ i)
-    simp only [Pi.sub_apply, mul_sub, integral_sub a b]
-  have a : Integrable (fun x => source u x * v x) volume :=
-    (source_mem hn hu.1).integrable_mul (show MemLp v (crit n) volume from hv.1)
-  have b : Integrable (fun x => source u x * φ x) volume :=
-    (source_mem hn hu.1).integrable_mul (test_mem hφ (crit n))
-  rw [action_eq (h := h - partialDeriv φ) hn hu (hv.1.sub (test_mem hφ _)) (fun i => (hv.2.1 i).sub (test_dmem hφ i)),
-    action_eq hn hu hv.1 hv.2.1, action_eq hn hu (test_mem hφ _) (test_dmem hφ)]
-  simp only [h1, Finset.sum_sub_distrib]
-  simp only [Pi.sub_apply, mul_sub, integral_sub a b]
-  ring
+private theorem obYB (hs : 0 < s) (z x b : Space n) (t : ℝ) :
+    2 * (∑ j, obY z s j x * obB z s b t j x) =
+      2 * t + (1 - obR z s x) * (obX z s b t x - t) := by
+  have he : ∀ j, obY z s j x * obB z s b t j x = b j * obY z s j x -
+      obY z s j x ^ 2 * (obX z s b t x - t) := fun j => by unfold obB; ring
+  simp only [he, Finset.sum_sub_distrib, ← Finset.sum_mul]
+  have h := obXid hs z x b t
+  unfold obR obQ at *
+  linear_combination -h
 
-def Approximable (v : Space n → ℝ) (h : Space n → Space n) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ φ, IsTest φ ∧ gradientNorm (h - partialDeriv φ) ≤ ε ∧
-    lpNorm (v - φ) (crit n) volume ≤ ε
+private theorem obXle (hs : 0 < s) (z x b : Space n) (t : ℝ) :
+    |obX z s b t x| ≤ modeSize b t := by
+  have hu : 0 ≤ ∑ j, obB z s b t j x ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  rw [obB2 hs] at hu
+  apply le_of_sq_le_sq _ (Real.sqrt_nonneg _)
+  rw [sq_abs]
+  exact sub_nonneg.mp hu
 
-lemma small_error {a b C : ℝ} (h : ∀ ε : ℝ, 0 < ε → a ≤ b + C * ε) : a ≤ b := by
-  by_contra! he
-  have hp : 0 < |C| + 1 := by positivity
-  let ε := (a - b) / (|C| + 1)
-  have hε : 0 < ε := div_pos (by linarith) hp
-  have ht : (|C| + 1) * ε = a - b := mul_div_cancel₀ _ hp.ne'
-  linarith [h ε hε, mul_le_mul_of_nonneg_right (le_abs_self C) hε.le]
+private theorem obTle (hn : 3 ≤ n) (hs : 0 < s) (z x b : Space n) (t : ℝ) :
+    |tangentMode z s b t x| ≤ modeSize b t * bubble z s x := by
+  rw [obTan hs, abs_mul, abs_of_pos (obUp hn hs z x), mul_comm]
+  exact mul_le_mul_of_nonneg_right (obXle hs z x b t) (obUp hn hs z x).le
 
-lemma sobolev_of_approx (hn : 3 ≤ n) (hv : HasWeakGradient v h) (hd : Approximable v h) :
-    lpNorm v (crit n) volume ≤ sobConst n * gradientNorm h := by
-  apply small_error (C := sobConst n + 1)
-  intro ε hε
-  obtain ⟨φ, hφ, hg, hf⟩ := hd ε hε
-  have hc : 1 ≤ crit n := by
-    unfold crit
-    rw [ENNReal.one_le_ofReal]
-    linarith [power_gt_one hn]
-  have hi := lpNorm_le_lpNorm_add_lpNorm_sub' (f := v) (test_mem hφ _) hc
-  have hgrad : gradientNorm (partialDeriv φ) ≤ gradientNorm h + ε := by
-    have he : gradientNorm (partialDeriv φ - h) = gradientNorm (h - partialDeriv φ) := by
-      simp only [gradientNorm, Pi.sub_apply, sub_sq_comm]
-    exact (grad_dist (test_dmem hφ) hv.2.1).trans (by rw [he]; gcongr)
-  linarith [test_sobolev hn hφ, mul_le_mul_of_nonneg_left hgrad (sobConst_pos n).le]
+private theorem ObD.comp {F : ℝ → ℝ} (a : ObD x i f u) (b : HasDerivAt F v (f x)) :
+    ObD x i (fun w => F (f w)) (v * u) := by
+  refine ⟨b.differentiableAt.comp x a.1, ?_⟩
+  have h : HasDerivAt F v ((fun r : ℝ => f (x + r • obE i)) 0) := by simpa using b
+  exact h.comp 0 a.2
 
-lemma residual_of_approx (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h)
-    (hd : Approximable v h) :
-    |action u g v h| ≤ residualNorm u g * gradientNorm h := by
-  apply small_error (C := n * gradientNorm g + lpNorm (source u) (dualCrit n) volume +
-    residualNorm u g)
-  intro ε hε
-  obtain ⟨φ, hφ, hg, hf⟩ := hd ε hε
-  have hr := action_le (h := h - partialDeriv φ) hn hu (hv.1.sub (test_mem hφ _))
-    (fun i => (hv.2.1 i).sub (test_dmem hφ i))
-  rw [action_sub hn hu hv hφ] at hr
-  have hgrad : gradientNorm (partialDeriv φ) ≤ gradientNorm h + ε := by
-    have he : gradientNorm (partialDeriv φ - h) = gradientNorm (h - partialDeriv φ) := by
-      simp only [gradientNorm, Pi.sub_apply, sub_sq_comm]
-    exact (grad_dist (test_dmem hφ) hv.2.1).trans (by rw [he]; gcongr)
-  linarith [abs_sub_abs_le_abs_sub (action u g v h) (action u g φ (partialDeriv φ)),
-    residual_on_test hn hu hφ, mul_le_mul_of_nonneg_left hgrad (residual_nonneg hn hu),
-    mul_le_mul_of_nonneg_left hg (mul_nonneg (Nat.cast_nonneg (α := ℝ) n) (grad_nonneg g)),
-    mul_le_mul_of_nonneg_left hf (lpNorm_nonneg (f := source u) (p := dualCrit n) (μ := volume))]
+private noncomputable def obLift (z : Space n) (s : ℝ) (b : Space n) (t : ℝ)
+    (F : ℝ → ℝ) (x : Space n) : ℝ := bubble z s x * F (obX z s b t x)
 
-end OMA.S_arxiv_1905_08203
-end
+private noncomputable def obG (z : Space n) (s : ℝ) (b : Space n) (t : ℝ)
+    (F G : ℝ → ℝ) (i : Fin n) (x : Space n) : ℝ :=
+  bubble z s x * obD z s x * (-((n : ℝ) - 2) * obY z s i x * F (obX z s b t x) +
+    2 * obB z s b t i x * G (obX z s b t x))
 
-open MeasureTheory Filter Topology
-open scoped ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
+private noncomputable def obH (z : Space n) (s : ℝ) (b : Space n) (t : ℝ)
+    (F G H : ℝ → ℝ) (i : Fin n) (x : Space n) : ℝ :=
+  bubble z s x * obD z s x ^ 2 *
+    (((n : ℝ) - 2) * ((n : ℝ) * obY z s i x ^ 2 - (1 + obR z s x)) * F (obX z s b t x) -
+      2 * ((1 + obR z s x) * (obX z s b t x - t) +
+        2 * (n : ℝ) * (obY z s i x * obB z s b t i x)) * G (obX z s b t x) +
+      4 * obB z s b t i x ^ 2 * H (obX z s b t x))
 
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
+private noncomputable def obL (n : ℕ) (M : ℝ) (F G H : ℝ → ℝ) (r : ℝ) : ℝ :=
+  (n : ℝ) * ((n : ℝ) - 2) * F r + 4 * (n : ℝ) * r * G r - 4 * (M ^ 2 - r ^ 2) * H r
 
-def trim (t : ℝ) := t * Real.smoothTransition (t - 1)
+variable {F G H : ℝ → ℝ}
 
-lemma trim_smooth : ContDiff ℝ ∞ trim := by
-  unfold trim
+private theorem obLiftD (hs : 0 < s) (z x b : Space n) (t : ℝ) (i : Fin n)
+    (hF : ∀ r, HasDerivAt F (G r) r) :
+    ObD x i (obLift z s b t F) (obG z s b t F G i x) := by
+  convert (obUd hs z x i).prod ((obXd hs z x b t i).comp (hF _)) using 1
+  · rfl
+  · unfold obG
+    ring
+
+set_option maxHeartbeats 800000 in
+private theorem obGD (hs : 0 < s) (z x b : Space n) (t : ℝ) (i : Fin n)
+    (hF : ∀ r, HasDerivAt F (G r) r) (hG : ∀ r, HasDerivAt G (H r) r) :
+    ObD x i (obG z s b t F G i) (obH z s b t F G H i x) := by
+  have hy : ObD x i (obY z s i) s := by simpa using obYd z x s i i
+  have h1 := ((obConst x i (-((n : ℝ) - 2))).prod hy).prod
+    ((obXd hs z x b t i).comp (hF _))
+  have h2 := ((obConst x i 2).prod (obBd hs z x b t i)).prod
+    ((obXd hs z x b t i).comp (hG _))
+  convert ((obUd hs z x i).prod (obDd z x s i)).prod (h1.plus h2) using 1
+  · rfl
+  unfold obH
+  have hd : (1 + obR z s x) * obD z s x = s :=
+    by unfold obD; have := obRp z x s; field_simp
+  linear_combination (bubble z s x * obD z s x *
+    (-((n : ℝ) - 2) * F (obX z s b t x) - 2 * (obX z s b t x - t) * G (obX z s b t x))) * hd
+
+set_option maxHeartbeats 500000 in
+private theorem obLap (hs : 0 < s) (z x b : Space n) (t : ℝ) (F G H : ℝ → ℝ) :
+    (∑ i, obH z s b t F G H i x) =
+      -(bubble z s x * obD z s x ^ 2 * obL n (modeSize b t) F G H (obX z s b t x)) := by
+  have h := obYB hs z x b t
+  unfold obH obL
+  simp only [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    ← Finset.sum_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  rw [obB2 hs]
+  have hr : (∑ j, obY z s j x ^ 2) = obR z s x := rfl
+  rw [hr]
+  linear_combination (-2 * (n : ℝ) * bubble z s x * obD z s x ^ 2 * G (obX z s b t x)) * h
+
+private theorem obXc (_hs : 0 < s) (z b : Space n) (t : ℝ) :
+    Continuous (obX z s b t) := by
+  unfold obX obQ obD obR obY
+  have he : ∀ x : Space n, 1 + (∑ j, (s * (x j - z j)) ^ 2) ≠ 0 :=
+    fun x => (obRp z x s).ne'
+  fun_prop (disch := first | exact _hs.ne' | apply he)
+
+private theorem obUc (_hn : 3 ≤ n) (hs : 0 < s) (z : Space n) : Continuous (bubble z s) := by
+  have hc : Continuous (obD z s) :=
+    continuous_const.div (by unfold obR obY; fun_prop) fun x => (obRp z x s).ne'
+  rw [show bubble z s = _ from funext (fun x => obU_val z x s)]
+  exact continuous_const.mul (hc.rpow_const (fun x => Or.inl (obDp hs z x).ne'))
+
+private theorem obDc (z : Space n) (s : ℝ) : Continuous (obD z s) := by
+  exact continuous_const.div (by unfold obR obY; fun_prop) fun x => (obRp z x s).ne'
+
+private theorem obHc (hn : 3 ≤ n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (i : Fin n) (hF : Continuous F) (hG : Continuous G) (hH : Continuous H) :
+    Continuous (obH z s b t F G H i) := by
+  have hx := obXc hs z b t
+  have hu := obUc hn hs z
+  have hd := obDc z s
+  unfold obH obB obR obY
   fun_prop
 
-lemma trim_large {t : ℝ} (ht : 2 < t) : trim t = t ∧ deriv trim t = 1 := by
-  have he : trim =ᶠ[𝓝 t] id := by
-    filter_upwards [lt_mem_nhds ht] with x hx
-    change 2 < x at hx
-    rw [trim, Real.smoothTransition.one_of_one_le (by linarith), mul_one, id_eq]
-  exact ⟨he.eq_of_nhds, he.deriv_eq.trans (deriv_id _)⟩
-
-lemma trim_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 ≤ t → |1 - deriv trim t| ≤ C := by
-  have hc : Continuous (fun t => |1 - deriv trim t|) :=
-    (continuous_const.sub (trim_smooth.continuous_deriv (by simp))).abs
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 2)).bddAbove_image hc.continuousOn
-  refine ⟨max C 0, le_max_right _ _, fun t ht => ?_⟩
-  rcases le_or_gt t 2 with h | h
-  · exact (hC (Set.mem_image_of_mem _ ⟨ht, h⟩)).trans (le_max_left _ _)
-  · rw [(trim_large h).2, sub_self, abs_zero]
-    exact le_max_right _ _
-
-def cut (k : ℕ) (u : Space n → ℝ) (x : Space n) : ℝ :=
-  ((k : ℝ) + 1)⁻¹ * trim (((k : ℝ) + 1) * u x)
-
-lemma cut_test (hu : ContDiff ℝ ∞ u) (hz : Tendsto u (cocompact (Space n)) (𝓝 0)) (k : ℕ) :
-    IsTest (cut k u) := by
-  refine ⟨contDiff_const.mul (trim_smooth.comp (contDiff_const.mul hu)), ?_⟩
-  rw [hasCompactSupport_iff_eventuallyEq, Filter.coclosedCompact_eq_cocompact]
-  have ht := hz.const_mul ((k : ℝ) + 1)
-  rw [mul_zero] at ht
-  filter_upwards [ht.eventually (gt_mem_nhds zero_lt_one)] with x hx
-  change (k + 1 : ℝ) * u x < 1 at hx
-  simp [cut, trim, Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr hx.le)]
-
-lemma cut_partial (hu : ContDiff ℝ ∞ u) (k : ℕ) (x : Space n) (i : Fin n) :
-    partialDeriv (cut k u) x i = deriv trim (((k : ℝ) + 1) * u x) * partialDeriv u x i := by
-  have hc : ContDiff ℝ ∞ (cut k u) :=
-    contDiff_const.mul (trim_smooth.comp (contDiff_const.mul hu))
-  have hl := (along_axis (hu.differentiable (by simp) x) i).const_mul ((k : ℝ) + 1)
-  have hd := ((trim_smooth.differentiable (by simp) _).hasDerivAt.comp 0 hl).const_mul
-    ((k : ℝ) + 1)⁻¹
-  rw [line_zero] at hd
-  refine (along_axis (hc.differentiable (by simp) x) i).unique ?_
-  convert! hd using 1
-  field_simp
-
-lemma cut_eventually (hp : ∀ x, 0 < u x) (x : Space n) :
-    ∀ᶠ k : ℕ in atTop, cut k u x = u x ∧ deriv trim (((k : ℝ) + 1) * u x) = 1 := by
-  have ht := (tendsto_atTop_add_const_right atTop (1 : ℝ)
-    tendsto_natCast_atTop_atTop).atTop_mul_const (hp x)
-  filter_upwards [ht.eventually (eventually_gt_atTop 2)] with k hk
-  refine ⟨?_, (trim_large hk).2⟩
-  unfold cut
-  rw [(trim_large hk).1, inv_mul_cancel_left₀ (by positivity)]
-
-lemma cut_lp (hn : 3 ≤ n) (hu : ContDiff ℝ ∞ u) (hp : ∀ x, 0 < u x)
-    (hm : MemLp u (crit n) volume) :
-    Tendsto (fun k => lpNorm (u - cut k u) (crit n) volume) atTop (𝓝 0) := by
-  have hq : 0 < criticalPower n + 1 := by linarith [power_gt_one hn]
-  have h0 : crit n ≠ 0 := by unfold crit; positivity
-  have ht : crit n ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hr : 0 < (crit n).toReal := ENNReal.toReal_pos h0 ht
-  have hc (k : ℕ) : Continuous (u - cut k u) :=
-    hu.continuous.sub (continuous_const.mul (trim_smooth.continuous.comp
-      (continuous_const.mul hu.continuous)))
-  have hi : Tendsto (fun k => ∫ x, ‖(u - cut k u) x‖ ^ (crit n).toReal) atTop (𝓝 0) := by
-    rw [← integral_zero (μ := (volume : Measure (Space n))) (G := ℝ)]
-    refine tendsto_integral_of_dominated_convergence (fun x => ‖u x‖ ^ (crit n).toReal)
-      (fun k => ((hc k).norm.rpow_const (fun _ => Or.inr hr.le)).aestronglyMeasurable)
-      ((integrable_norm_rpow_iff hm.1 h0 ht).mpr hm) (fun k => Eventually.of_forall fun x => ?_)
-      (Eventually.of_forall fun x => ?_)
-    · rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-      apply Real.rpow_le_rpow (norm_nonneg _) _ hr.le
-      have he : cut k u x = u x * Real.smoothTransition (((k : ℝ) + 1) * u x - 1) := by
-        unfold cut trim
-        field_simp
-      rw [Pi.sub_apply, he, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (hp x), abs_le]
-      have h := mul_le_of_le_one_right (hp x).le
-        (Real.smoothTransition.le_one (((k : ℝ) + 1) * u x - 1))
-      have h' := mul_nonneg (hp x).le
-        (Real.smoothTransition.nonneg (((k : ℝ) + 1) * u x - 1))
-      constructor <;> linarith [hp x]
-    · apply tendsto_const_nhds.congr'
-      filter_upwards [cut_eventually hp x] with k hk
-      simp [hk.1, Real.zero_rpow hr.ne']
-  exact (hi.rpow_const_nhds_zero (inv_pos.mpr hr)).congr
-    (fun k => (lpNorm_eq_integral_norm_rpow_toReal h0 ht (hc k).aestronglyMeasurable).symm)
-
-lemma cut_grad (hu : ContDiff ℝ ∞ u) (hp : ∀ x, 0 < u x)
-    (hg : ∀ i, MemLp (fun x => partialDeriv u x i) 2 volume) :
-    Tendsto (fun k => gradientNorm (partialDeriv u - partialDeriv (cut k u))) atTop (𝓝 0) := by
-  obtain ⟨C, _, hC⟩ := trim_bound
-  let F := fun k x => ∑ i, ((partialDeriv u - partialDeriv (cut k u)) x i) ^ 2
-  have hf (k : ℕ) (x : Space n) : F k x =
-      (1 - deriv trim (((k : ℝ) + 1) * u x)) ^ 2 * ∑ i, partialDeriv u x i ^ 2 := by
-    simp only [F, Pi.sub_apply, cut_partial hu, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  have hb : Integrable (fun x => ∑ i, partialDeriv u x i ^ 2) volume :=
-    integrable_finsetSum _ fun i _ => (hg i).integrable_sq
-  have hi : Tendsto (fun k => ∫ x, F k x) atTop (𝓝 0) := by
-    rw [← integral_zero (μ := (volume : Measure (Space n))) (G := ℝ)]
-    refine tendsto_integral_of_dominated_convergence _ (fun k => ?_) (hb.const_mul (C ^ 2))
-      (fun k => Eventually.of_forall fun x => ?_) (Eventually.of_forall fun x => ?_)
-    · simp_rw [funext (hf k)]
-      exact ((continuous_const.sub ((trim_smooth.continuous_deriv (by simp)).comp
-        (continuous_const.mul hu.continuous))).pow 2).aestronglyMeasurable.mul hb.1
-    · rw [Real.norm_eq_abs, hf, abs_of_nonneg (by positivity)]
-      exact mul_le_mul_of_nonneg_right (sq_le_sq.mpr ((hC _ (by have := hp x; positivity)).trans
-        (le_abs_self C))) (by positivity)
-    · apply tendsto_const_nhds.congr'
-      filter_upwards [cut_eventually hp x] with k hk
-      simp [hf, hk.2]
-  simpa only [Real.sqrt_zero] using! hi.sqrt
-
-lemma smooth_approx (hn : 3 ≤ n) (hu : ContDiff ℝ ∞ u) (hp : ∀ x, 0 < u x)
-    (hz : Tendsto u (cocompact (Space n)) (𝓝 0)) (hw : HasWeakGradient u (partialDeriv u)) :
-    Approximable u (partialDeriv u) := by
-  intro ε hε
-  obtain ⟨k, hk, hk'⟩ := (((cut_grad hu hp hw.2.1).eventually (gt_mem_nhds hε)).and
-    ((cut_lp hn hu hp hw.1).eventually (gt_mem_nhds hε))).exists
-  exact ⟨cut k u, cut_test hu hz k, le_of_lt hk, le_of_lt hk'⟩
-
-end OMA.S_arxiv_1905_08203
-end
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s t : ℝ}
-
-lemma bubble_decay (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    Tendsto (bubble z s) (cocompact (Space n)) (𝓝 0) := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hd : Tendsto (fun x => squaredDistance x z) (cocompact _) atTop := by
-    refine tendsto_atTop_mono (fun x => ?_)
-      ((tendsto_pow_atTop (by decide : 2 ≠ 0)).comp (tendsto_dist_right_cocompact_atTop z))
-    simp only [Function.comp_apply, dist_eq_norm]
-    exact norm_sq_le x z
-  have hq : Tendsto (denom z s) (cocompact _) atTop :=
-    tendsto_atTop_add_const_left _ _ (hd.const_mul_atTop (sq_pos_of_pos hs))
-  have hr := (tendsto_rpow_neg_atTop (show 0 < ((n : ℝ) - 2) / 2 by linarith)).comp hq
-  have h := hr.const_mul (bubble z s z)
-  rw [mul_zero] at h
-  refine h.congr fun x => ?_
-  simpa only [Real.rpow_one, mul_one] using! (bubble_factor hn hs z x 1).symm
-
-lemma bubble_approx (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    Approximable (bubble z s) (bubbleGradient z s) := by
-  rw [← bubble_partial hs]
-  apply smooth_approx hn (bubble_smooth hs z) (bubble_pos hn hs z) (bubble_decay hn hs z)
-  rw [bubble_partial hs]
-  exact bubble_weak hn hs z
-
-def overlap (z : Space n) (s : ℝ) (w : Space n) (t : ℝ) : ℝ :=
-  ∫ x, bubble z s x ^ criticalPower n * bubble w t x
-
-lemma overlap_gradient (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    overlap z s w t = ∑ i, ∫ x, bubbleGradient z s x i * bubbleGradient w t x i := by
-  have h := residual_of_approx hn (bubble_weak hn hs z) (bubble_weak hn ht w)
-    (bubble_approx hn ht w)
-  rw [bubble_residual_zero hn hs, zero_mul, abs_nonpos_iff,
-    action_eq hn (bubble_weak hn hs z) (bubble_mem hn ht w) (bubble_grad_mem hn ht w)] at h
-  simp_rw [source_bubble hn hs] at h
-  unfold overlap
+private theorem obPp (hn : 3 ≤ n) : 1 < criticalPower n := by
+  rw [criticalPower, lt_div_iff₀ (obN hn)]
   linarith
 
-lemma overlap_symm (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    overlap z s w t = overlap w t z s := by
-  rw [overlap_gradient hn hs ht, overlap_gradient hn ht hs]
-  exact Finset.sum_congr rfl fun i _ => integral_congr_ae
-    (Eventually.of_forall fun _ => mul_comm _ _)
-
-lemma overlap_pos (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    0 < overlap z s w t := by
-  have hp (x : Space n) : 0 < bubble z s x ^ criticalPower n * bubble w t x :=
-    mul_pos (Real.rpow_pos_of_pos (bubble_pos hn hs z x) _) (bubble_pos hn ht w x)
-  exact integral_pos_of_integrable_nonneg_nonzero
-    (((bubble_smooth hs z).continuous.rpow_const
-      (fun x => Or.inl (bubble_pos hn hs z x).ne')).mul (bubble_smooth ht w).continuous)
-    (interaction_integrable hn hs z (bubble_mem hn ht w)) (fun x => (hp x).le) (hp z).ne'
-
-lemma bubble_rescale (hs : 0 < s) (z x : Space n) :
-    bubble z s x = s ^ (((n : ℝ) - 2) / 2) * bubble 0 1 (s • (x - z)) := by
-  have hd : squaredDistance (s • (x - z)) 0 = s ^ 2 * squaredDistance x z := by
-    simp [squaredDistance, mul_pow, Finset.mul_sum]
-  have hp := denom_pos z s x
-  unfold denom at hp
-  unfold bubble
-  simp only [Real.rpow_eq_pow, hd, one_pow, one_mul, Real.div_rpow hs.le hp.le,
-    Real.div_rpow zero_le_one hp.le, Real.one_rpow]
-  ring
-
-lemma scale_mass (hs : 0 < s) (z : Space n) (f : Space n → ℝ) :
-    (∫ x, s ^ n * f (s • (x - z))) = ∫ x, f x := by
-  rw [integral_const_mul]
-  simp_rw [sub_eq_add_neg]
-  rw [integral_add_right_eq_self (fun y => f (s • y)) (-z),
-    Measure.integral_comp_smul_of_nonneg volume f s (hR := hs.le), smul_eq_mul]
-  simp [Space, hs.ne']
-
-lemma overlap_diag (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    overlap z s z s = overlap (0 : Space n) 1 0 1 := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have he : ((n : ℝ) - 2) / 2 * criticalPower n + ((n : ℝ) - 2) / 2 = n := by
-    have : 0 < (n : ℝ) - 2 := by linarith
-    unfold criticalPower
-    field_simp
-    ring
-  unfold overlap
-  rw [← scale_mass hs z (fun x => bubble 0 1 x ^ criticalPower n * bubble 0 1 x)]
-  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  dsimp only
-  have hh : s ^ n = s ^ (((n : ℝ) - 2) / 2 * criticalPower n) * s ^ (((n : ℝ) - 2) / 2) := by
-    rw [← Real.rpow_add hs, he, Real.rpow_natCast]
-  rw [bubble_rescale hs z x, Real.mul_rpow (by positivity)
-    (bubble_pos hn one_pos _ _).le, ← Real.rpow_mul hs.le, hh]
-  ring
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s t δ : ℝ}
-
-def separation (z : Space n) (s : ℝ) (w : Space n) (t : ℝ) :=
-  s / t + t / s + s * t * squaredDistance z w
-
-def weight (z : Space n) (s : ℝ) (w : Space n) (t : ℝ) :=
-  separation z s w t ^ (-(((n : ℝ) - 2) / 2))
-
-lemma sep_pos (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    0 < separation z s w t := by
-  have := dist_sq_nonneg z w
-  unfold separation
-  positivity
-
-lemma sqdist_symm (z w : Space n) : squaredDistance z w = squaredDistance w z :=
-  Finset.sum_congr rfl fun _ _ => sub_sq_comm _ _
-
-lemma sep_symm (z w : Space n) (s t : ℝ) : separation z s w t = separation w t z s := by
-  unfold separation
-  rw [sqdist_symm z w]
-  ring
-
-lemma dist_double (x z w : Space n) :
-    squaredDistance z w ≤ 2 * (squaredDistance x z + squaredDistance x w) := by
-  unfold squaredDistance
-  rw [← Finset.sum_add_distrib, Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ => by nlinarith [sq_nonneg (2 * x i - z i - w i)]
-
-lemma sep_split (hs : 0 < s) (ht : 0 < t) (x z w : Space n) :
-    separation z s w t ≤ 2 * (s / t * denom w t x + t / s * denom z s x) := by
-  have h := mul_le_mul_of_nonneg_left (dist_double x z w) (mul_pos hs ht).le
-  unfold separation denom
-  field_simp
-  nlinarith [mul_le_mul_of_nonneg_left h (mul_pos hs ht).le, sq_nonneg s, sq_nonneg t]
-
-lemma sep_lower (hs : 0 < s) (ht : 0 < t) (x z w : Space n) :
-    s / t * denom w t x ≤ 2 * separation z s w t * denom z s x := by
-  have ha := dist_sq_nonneg z w
-  have hb := dist_sq_nonneg x z
-  have hc := dist_double z x w
-  rw [sqdist_symm z x] at hc
-  have he : s / t * denom w t x = s / t + s * t * squaredDistance x w := by
-    unfold denom
-    field_simp
-  rw [he]
-  have h1 : s / t + s * t * squaredDistance z w ≤ separation z s w t := by
-    unfold separation
-    linarith [div_pos ht hs]
-  have h2 : t / s ≤ separation z s w t := by
-    unfold separation
-    linarith [div_pos hs ht, mul_nonneg (mul_pos hs ht).le ha]
-  have h3 : t / s * (s ^ 2 * squaredDistance x z) = s * t * squaredDistance x z := by
-    field_simp
-  have h4 := mul_le_mul_of_nonneg_right h2 (mul_nonneg (sq_nonneg s) hb)
-  rw [h3] at h4
-  unfold denom
-  linarith [div_pos hs ht, mul_le_mul_of_nonneg_left hc (mul_pos hs ht).le]
-
-lemma sep_of_interacting {z : Fin m → Space n} {a : Fin m → ℝ} (ha : ∀ i, 0 < a i)
-    (hd : 0 < δ) (hi : Interacting δ z a) {i j : Fin m} (hne : i ≠ j) :
-    1 / δ ≤ separation (z i) (a i) (z j) (a j) := by
-  have h := hi i j hne
-  have h1 := div_pos (ha i) (ha j)
-  have h2 := div_pos (ha j) (ha i)
-  have h3 := mul_nonneg (mul_pos (ha i) (ha j)).le (dist_sq_nonneg (z i) (z j))
-  unfold separation
-  rcases h with h | h | h
-  · have : 1 / δ ≤ a j / a i := (div_le_div_iff₀ hd (ha i)).mpr (by linarith)
-    linarith
-  · have : 1 / δ ≤ a i / a j := (div_le_div_iff₀ hd (ha j)).mpr (by linarith)
-    linarith
-  · have : 1 / δ ≤ a i * a j * squaredDistance (z i) (z j) :=
-      (div_le_iff₀ hd).mpr (by linarith)
-    linarith
-
-lemma interacting_of_sep {z : Fin m → Space n} {a : Fin m → ℝ} (ha : ∀ i, 0 < a i)
-    (hd : 0 < δ) (hi : ∀ i j, i ≠ j → 3 / δ ≤ separation (z i) (a i) (z j) (a j)) :
-    Interacting δ z a := by
-  intro i j hij
-  by_contra! hf
-  have h1 : a j / a i < 1 / δ := (div_lt_div_iff₀ (ha i) hd).mpr (by linarith [hf.1])
-  have h2 : a i / a j < 1 / δ := (div_lt_div_iff₀ (ha j) hd).mpr (by linarith [hf.2.1])
-  have h3 : a i * a j * squaredDistance (z i) (z j) < 1 / δ :=
-    (lt_div_iff₀ hd).mpr (by linarith [hf.2.2])
-  have h := hi i j hij
-  unfold separation at h
-  linarith [show 3 / δ = 3 * (1 / δ) by ring]
-
-end OMA.S_arxiv_1905_08203
-end
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s t : ℝ}
-
-def amp (n : ℕ) : ℝ := ((n : ℝ) * (n - 2)) ^ (((n : ℝ) - 2) / 4)
-
-def halfDim (n : ℕ) : ℝ := ((n : ℝ) - 2) / 2
-
-lemma half_pos (hn : 3 ≤ n) : 0 < halfDim n := by
-  have : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  unfold halfDim
-  linarith
-
-lemma amp_pos (hn : 3 ≤ n) : 0 < amp n := by
-  have : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  exact Real.rpow_pos_of_pos (mul_pos (by linarith) (by linarith)) _
-
-lemma bubble_repr (z x : Space n) (s : ℝ) :
-    bubble z s x = amp n * (s / denom z s x) ^ halfDim n := rfl
-
-lemma bubble_center (z : Space n) (s : ℝ) : bubble z s z = amp n * s ^ halfDim n := by
-  simp [bubble_repr, denom, squaredDistance]
-
-lemma bubble_cmp (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w x : Space n)
-    (h : t / s * denom z s x ≥ s / t * denom w t x) (hst : t ≤ s) :
-    bubble z s x ≤ bubble w t x := by
-  have h1 := denom_pos z s x
-  have h2 := denom_pos w t x
-  rw [bubble_repr, bubble_repr]
-  apply mul_le_mul_of_nonneg_left _ (amp_pos hn).le
-  apply Real.rpow_le_rpow (by positivity) _ (half_pos hn).le
-  rw [div_le_div_iff₀ h1 h2]
-  have ha := mul_le_mul_of_nonneg_right ((div_le_one hs).mpr hst) h1.le
-  have hc : s / t * denom w t x ≤ denom z s x := by linarith
-  field_simp at hc
-  linarith
-
-lemma bubble_upper (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w x : Space n)
-    (h : separation z s w t ≤ 4 * (s / t * denom w t x)) :
-    bubble w t x ≤ 4 ^ halfDim n * weight z s w t * bubble z s z := by
-  have hd := denom_pos w t x
-  have hp := sep_pos hs ht z w
-  have ha : t / denom w t x ≤ 4 * (separation z s w t)⁻¹ * s := by
-    field_simp at h ⊢
-    linarith
-  rw [bubble_repr, bubble_center]
-  unfold weight
-  change _ ≤ 4 ^ halfDim n * separation z s w t ^ (-halfDim n) * _
-  rw [Real.rpow_neg hp.le]
-  have hb := Real.rpow_le_rpow (div_pos ht hd).le ha (half_pos hn).le
-  rw [Real.mul_rpow (by positivity) hs.le, Real.mul_rpow (by norm_num) (by positivity),
-    Real.inv_rpow hp.le] at hb
-  exact (mul_le_mul_of_nonneg_left hb (amp_pos hn).le).trans_eq (by ring)
-
-lemma bubble_lower (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w x : Space n) :
-    (2 : ℝ) ^ (-halfDim n) * weight z s w t * bubble z s x ≤ bubble w t x := by
-  have hs' := denom_pos z s x
-  have ht' := denom_pos w t x
-  have hp := sep_pos hs ht z w
-  have ha : 2⁻¹ * (separation z s w t)⁻¹ * (s / denom z s x) ≤ t / denom w t x := by
-    have h := sep_lower hs ht x z w
-    field_simp at h ⊢
-    linarith
-  rw [bubble_repr, bubble_repr]
-  change _ * separation z s w t ^ (-halfDim n) * _ ≤ _
-  rw [Real.rpow_neg hp.le, Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2)]
-  have hb := Real.rpow_le_rpow (by positivity) ha (half_pos hn).le
-  rw [Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity)
-    (by positivity), Real.inv_rpow hp.le, Real.inv_rpow (by norm_num : (0 : ℝ) ≤ 2)] at hb
-  exact le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left hb (amp_pos hn).le)
-
-def peakDensity (z : Space n) (s : ℝ) (x : Space n) :=
-  bubble z s x ^ criticalPower n * bubble z s z
-
-lemma peak_nonneg (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
-    0 ≤ peakDensity z s x :=
-  mul_nonneg (Real.rpow_nonneg (bubble_pos hn hs z x).le _) (bubble_pos hn hs z z).le
-
-lemma density_bound (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (hst : t ≤ s)
-    (z w x : Space n) :
-    bubble z s x ^ criticalPower n * bubble w t x ≤
-      4 ^ halfDim n * weight z s w t * (peakDensity z s x + peakDensity w t x) := by
-  have h1 := bubble_pos hn hs z x
-  have h2 := bubble_pos hn ht w x
-  have h3 := sep_pos hs ht z w
-  have h4 : 0 ≤ 4 ^ halfDim n * weight z s w t := by unfold weight; positivity
-  by_cases h : separation z s w t ≤ 4 * (s / t * denom w t x)
-  · refine le_trans ?_ (mul_le_mul_of_nonneg_left
-      (le_add_of_nonneg_right (peak_nonneg hn ht w x)) h4)
-    unfold peakDensity
-    rw [mul_left_comm _ _ (bubble z s z)]
-    exact mul_le_mul_of_nonneg_left (bubble_upper hn hs ht z w x h) (by positivity)
-  · have hc := sep_split hs ht x z w
-    have hd := bubble_cmp hn hs ht z w x (by linarith) hst
-    have he := bubble_upper hn ht hs w z x (by rw [sep_symm]; linarith)
-    have hf : weight w t z s = weight z s w t := by unfold weight; rw [sep_symm]
-    rw [hf] at he
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left
-      (le_add_of_nonneg_left (peak_nonneg hn hs z x)) h4)
-    have hm := Real.rpow_le_rpow h1.le hd (sub_nonneg.mpr (power_gt_one hn).le)
-    have hh : bubble z s x ^ criticalPower n * bubble w t x ≤
-        bubble w t x ^ criticalPower n * bubble z s x := by
-      rw [Real.rpow_sub_one h1.ne', Real.rpow_sub_one h2.ne'] at hm
-      exact (div_le_div_iff₀ h1 h2).mp hm
-    refine hh.trans ?_
-    unfold peakDensity
-    rw [mul_left_comm _ _ (bubble w t w)]
-    exact mul_le_mul_of_nonneg_left he (by positivity)
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s t : ℝ}
-
-def peakMass (n : ℕ) := ∫ x, peakDensity (0 : Space n) 1 x
-
-lemma peak_integrable (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    Integrable (peakDensity z s) volume := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have he : ((n : ℝ) - 2) / 2 * criticalPower n = (n + 2 : ℝ) / 2 := by
-    have : 0 < (n : ℝ) - 2 := by linarith
-    unfold criticalPower
-    field_simp
-  refine (((denom_integrable hs z (a := (n + 2 : ℝ) / 2) (by linarith)).const_mul
-    (bubble z s z ^ criticalPower n)).mul_const (bubble z s z)).congr
-    (Eventually.of_forall fun x => ?_)
-  dsimp only [peakDensity]
-  rw [bubble_factor hn hs z x, he]
-
-lemma peakMass_pos (hn : 3 ≤ n) : 0 < peakMass n := by
-  refine integral_pos_of_integrable_nonneg_nonzero
-    (((bubble_smooth one_pos (0 : Space n)).continuous.rpow_const
-      (fun x => Or.inl (bubble_pos hn one_pos _ x).ne')).mul continuous_const)
-    (peak_integrable hn one_pos 0) (peak_nonneg hn one_pos 0) (x := 0) ?_
-  exact (mul_pos (Real.rpow_pos_of_pos (bubble_pos hn one_pos 0 0) _)
-    (bubble_pos hn one_pos 0 0)).ne'
-
-lemma peak_scale (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    (∫ x, peakDensity z s x) = peakMass n := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have he : ((n : ℝ) - 2) / 2 * criticalPower n + ((n : ℝ) - 2) / 2 = n := by
-    have : 0 < (n : ℝ) - 2 := by linarith
-    unfold criticalPower
-    field_simp
-    ring
-  have hh : s ^ n = s ^ (((n : ℝ) - 2) / 2 * criticalPower n) * s ^ (((n : ℝ) - 2) / 2) := by
-    rw [← Real.rpow_add hs, he, Real.rpow_natCast]
-  unfold peakMass
-  rw [← scale_mass hs z (peakDensity 0 1)]
-  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  dsimp only [peakDensity]
-  rw [bubble_rescale hs z x, bubble_rescale hs z z, sub_self, smul_zero,
-    Real.mul_rpow (by positivity) (bubble_pos hn one_pos _ _).le, ← Real.rpow_mul hs.le, hh]
-  ring
-
-lemma overlap_upper_ordered (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (hst : t ≤ s)
-    (z w : Space n) :
-    overlap z s w t ≤ 4 ^ halfDim n * (2 * peakMass n) * weight z s w t := by
-  have ha := peak_integrable hn hs z
-  have hb := peak_integrable hn ht w
-  have hi : Integrable (fun x => 4 ^ halfDim n * weight z s w t *
-      (peakDensity z s x + peakDensity w t x)) volume := (ha.add hb).const_mul _
-  refine (integral_mono (interaction_integrable hn hs z (bubble_mem hn ht w)) hi
-    (density_bound hn hs ht hst z w)).trans_eq ?_
-  rw [integral_const_mul, integral_add ha hb, peak_scale hn hs, peak_scale hn ht]
-  ring
-
-lemma overlap_upper (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    overlap z s w t ≤ 4 ^ halfDim n * (2 * peakMass n) * weight z s w t := by
-  rcases le_total t s with h | h
-  · exact overlap_upper_ordered hn hs ht h z w
-  · have he : weight z s w t = weight w t z s := by unfold weight; rw [sep_symm]
-    rw [overlap_symm hn hs ht, he]
-    exact overlap_upper_ordered hn ht hs h w z
-
-lemma overlap_lower (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    (2 : ℝ) ^ (-halfDim n) * overlap (0 : Space n) 1 0 1 * weight z s w t ≤
-      overlap z s w t := by
-  have hi := interaction_integrable hn hs z (bubble_mem hn hs z)
-  have ha : Integrable (fun x => (2 : ℝ) ^ (-halfDim n) * weight z s w t *
-      (bubble z s x ^ criticalPower n * bubble z s x)) volume := hi.const_mul _
-  refine le_trans (le_of_eq ?_) (integral_mono ha
-    (interaction_integrable hn hs z (bubble_mem hn ht w)) ?_)
-  · rw [integral_const_mul, ← overlap_diag hn hs z]
-    unfold overlap
-    ring
-  · intro x
-    dsimp only
-    rw [mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (bubble_lower hn hs ht z w x)
-      (Real.rpow_nonneg (bubble_pos hn hs z x).le _)
-
-lemma overlap_comparable (hn : 3 ≤ n) :
-    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (z w : Space n) (s t : ℝ), 0 < s → 0 < t →
-      c * weight z s w t ≤ overlap z s w t ∧ overlap z s w t ≤ C * weight z s w t := by
-  have hm := peakMass_pos hn
-  exact ⟨_, _, mul_pos (Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) _)
-    (overlap_pos hn one_pos one_pos 0 0), mul_pos
-      (Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 4) _) (mul_pos two_pos hm),
-    fun z w _ _ hs ht => ⟨overlap_lower hn hs ht z w, overlap_upper hn hs ht z w⟩⟩
-
-end OMA.S_arxiv_1905_08203
-end
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s t : ℝ}
-
-def scaleMode (z : Space n) (s : ℝ) (x : Space n) :=
-  halfDim n * (2 / denom z s x - 1) * bubble z s x
-
-lemma denom_one (z : Space n) (s : ℝ) (x : Space n) : 1 ≤ denom z s x :=
-  le_add_of_nonneg_right (mul_nonneg (sq_nonneg _) (dist_sq_nonneg _ _))
-
-lemma scale_derivative (hs : 0 < s) (z x : Space n) :
-    HasDerivAt (fun r => bubble z r x) (scaleMode z s x / s) s := by
-  have hd : HasDerivAt (fun r => denom z r x) (2 * s * squaredDistance x z) s := by
-    simpa only [Nat.cast_ofNat, Nat.reduceSub, pow_one, mul_one] using!
-      ((((hasDerivAt_id' s).pow 2).mul_const (squaredDistance x z)).const_add 1)
-  have hp := denom_pos z s x
-  have hr := (hasDerivAt_id' s).fun_div hd hp.ne'
-  have hb := (hr.rpow_const (p := halfDim n) (Or.inl (div_pos hs hp).ne')).const_mul (amp n)
-  rw [Real.rpow_sub_one (div_pos hs hp).ne'] at hb
-  convert! hb using 1
-  rw [scaleMode, bubble_repr]
-  unfold denom at *
+private theorem obExp (hn : 3 ≤ n) :
+    ((n : ℝ) - 2) / 2 * (criticalPower n + 1) = n := by
+  unfold criticalPower
+  have hp := obN hn
   field_simp
   ring
 
-lemma scale_abs (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
-    |scaleMode z s x| ≤ halfDim n * bubble z s x := by
-  have h := denom_one z s x
-  have hp := denom_pos z s x
-  have hu := bubble_pos hn hs z x
-  have ha := half_pos hn
-  have h1 : 2 / denom z s x ≤ 2 := by rw [div_le_iff₀ hp]; linarith
-  have h2 : 0 < 2 / denom z s x := by positivity
-  rw [scaleMode, abs_mul, abs_mul, abs_of_pos ha, abs_of_pos hu]
-  exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right ha.le (abs_le.mpr
-    ⟨by linarith, by linarith⟩)) hu.le
+private noncomputable def obMass (n : ℕ) : ℝ :=
+  ∫ x : Space n, (bubble 0 1 x) ^ (criticalPower n + 1)
 
-lemma scale_integrable (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    Integrable (fun x => bubble w t x ^ criticalPower n * scaleMode z s x) volume := by
-  refine ((interaction_integrable hn ht w (bubble_mem hn hs z)).const_mul
-    (halfDim n)).mono' ?_ (Eventually.of_forall fun x => ?_)
-  · have hc : Continuous (scaleMode z s) :=
-      (continuous_const.mul ((continuous_const.div (denom_smooth z s).continuous
-        (fun x => (denom_pos z s x).ne')).sub continuous_const)).mul (bubble_smooth hs z).continuous
-    exact (((bubble_smooth ht w).continuous.rpow_const
-      (fun x => Or.inl (bubble_pos hn ht w x).ne')).mul hc).aestronglyMeasurable
-  · have hp := Real.rpow_pos_of_pos (bubble_pos hn ht w x) (criticalPower n)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos hp, mul_left_comm (halfDim n)]
-    exact mul_le_mul_of_nonneg_left (scale_abs hn hs z x) hp.le
+private theorem obPower (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
+    (bubble z s x) ^ (criticalPower n + 1) =
+      (obC n) ^ (criticalPower n + 1) * obD z s x ^ n := by
+  have hd := obDp hs z x
+  rw [obU_val, Real.mul_rpow (obCp hn).le (Real.rpow_nonneg hd.le _),
+    ← Real.rpow_mul hd.le, obExp hn, Real.rpow_natCast]
 
-lemma near_power (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (hst : t ≤ s)
-    (z w x : Space n) (hsep : 128 ≤ separation z s w t) (hd : denom z s x ≤ 8) :
-    bubble w t x ^ (criticalPower n - 1) ≤
-      (1 / 8 : ℝ) * bubble z s x ^ (criticalPower n - 1) := by
-  have h1 := sep_split hs ht x z w
-  have h2 := mul_le_of_le_one_left (denom_pos z s x).le ((div_le_one hs).mpr hst)
-  have h3 : 4 * (t / denom w t x) ≤ s / denom z s x := by
-    have hp := denom_pos w t x
-    have hq := denom_pos z s x
-    have h : 4 * denom z s x ≤ s / t * denom w t x := by linarith
-    field_simp at h ⊢
-    linarith
-  have hp := bubble_pos hn hs z x
-  have hq := bubble_pos hn ht w x
-  have hp' := bubble_power hn hs z x
-  have hq' := bubble_power hn ht w x
-  rw [Real.rpow_sub_one hq.ne', Real.rpow_sub_one hp.ne', hp', hq']
-  have hd1 := denom_pos z s x
-  have hd2 := denom_pos w t x
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have he : (t / denom w t x) ^ 2 ≤ 1 / 8 * (s / denom z s x) ^ 2 := by
-    nlinarith [pow_le_pow_left₀ (by positivity) h3 2, sq_nonneg (t / denom w t x)]
-  have ha := mul_le_mul_of_nonneg_left he (show 0 ≤ (n : ℝ) * (n - 2) from
-    mul_nonneg (by positivity) (by linarith))
-  convert! ha using 1 <;> field_simp
-
-lemma scale_pointwise (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (hst : t ≤ s)
-    (z w x : Space n) (hsep : 128 ≤ separation z s w t) :
-    bubble w t x ^ criticalPower n * scaleMode z s x ≤
-      halfDim n * ((1 / 4 : ℝ) * (bubble z s x ^ criticalPower n * bubble w t x) -
-        (3 / 4 : ℝ) * (bubble w t x ^ criticalPower n * bubble z s x)) := by
-  have h1 := bubble_pos hn hs z x
-  have h2 := bubble_pos hn ht w x
-  have h3 := denom_pos z s x
-  have hp := Real.rpow_pos_of_pos h1 (criticalPower n)
-  have hq := Real.rpow_pos_of_pos h2 (criticalPower n)
-  have he : 2 / denom z s x * (bubble w t x ^ criticalPower n * bubble z s x) ≤
-      1 / 4 * (bubble z s x ^ criticalPower n * bubble w t x) +
-      1 / 4 * (bubble w t x ^ criticalPower n * bubble z s x) := by
-    rcases le_total (denom z s x) 8 with hd | hd
-    · have hh := near_power hn hs ht hst z w x hsep hd
-      rw [Real.rpow_sub_one h1.ne', Real.rpow_sub_one h2.ne'] at hh
-      field_simp at hh
-      have hc : 2 / denom z s x ≤ 2 := by rw [div_le_iff₀ h3]; linarith [denom_one z s x]
-      linarith [mul_le_mul_of_nonneg_right hc (mul_pos hq h1).le, mul_pos hq h1]
-    · have hc : 2 / denom z s x ≤ 1 / 4 := by rw [div_le_iff₀ h3]; linarith
-      linarith [mul_le_mul_of_nonneg_right hc (mul_pos hq h1).le, mul_pos hp h2]
-  unfold scaleMode
-  linarith [mul_le_mul_of_nonneg_left he (half_pos hn).le]
-
-lemma scale_overlap_negative (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (hst : t ≤ s)
-    (z w : Space n) (hsep : 128 ≤ separation z s w t) :
-    (∫ x, bubble w t x ^ criticalPower n * scaleMode z s x) ≤
-      -(halfDim n / 2) * overlap z s w t := by
-  have hi := interaction_integrable hn hs z (bubble_mem hn ht w)
-  have hj := interaction_integrable hn ht w (bubble_mem hn hs z)
-  have hh := integral_mono (scale_integrable hn hs ht z w)
-    (((hi.const_mul (1 / 4 : ℝ)).sub (hj.const_mul (3 / 4 : ℝ))).const_mul (halfDim n))
-    (scale_pointwise hn hs ht hst z w · hsep)
-  simp only [Pi.sub_apply] at hh
-  rw [integral_const_mul, integral_sub (hi.const_mul _) (hj.const_mul _),
-    integral_const_mul, integral_const_mul] at hh
-  have he := overlap_symm hn hs ht z w
-  unfold overlap at he ⊢
-  rw [← he] at hh
-  linarith
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s t : ℝ}
-
-lemma nearby_bound (hn : 3 ≤ n) (hs : 0 < s) (ht : s / 2 < t) (ht' : t < 2 * s)
-    (z x : Space n) :
-    bubble z t x ≤ (8 : ℝ) ^ halfDim n * bubble z s x := by
-  have hp : 0 < t := by linarith
-  have hd := denom_pos z s x
-  have he := denom_pos z t x
-  have hc : denom z s x ≤ 4 * denom z t x := by
-    unfold denom
-    have ha : s ^ 2 ≤ 4 * t ^ 2 := by nlinarith
-    linarith [mul_le_mul_of_nonneg_right ha (dist_sq_nonneg x z)]
-  have hh : t / denom z t x ≤ 8 * (s / denom z s x) := by
-    field_simp
-    linarith [mul_le_mul_of_nonneg_right ht'.le hd.le, mul_le_mul_of_nonneg_left hc hs.le]
-  have h := Real.rpow_le_rpow (div_pos hp he).le hh (half_pos hn).le
-  rw [Real.mul_rpow (by norm_num) (div_pos hs hd).le] at h
-  rw [bubble_repr, bubble_repr, mul_left_comm (8 ^ halfDim n)]
-  exact mul_le_mul_of_nonneg_left h (amp_pos hn).le
-
-lemma overlap_derivative (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    HasDerivAt (fun r => overlap w t z r)
-      ((∫ x, bubble w t x ^ criticalPower n * scaleMode z s x) / s) s := by
-  let F := fun r x => bubble w t x ^ criticalPower n * bubble z r x
-  let G := fun r x => bubble w t x ^ criticalPower n * scaleMode z r x / r
-  let C := 2 * halfDim n * (8 : ℝ) ^ halfDim n / s
-  have hi := interaction_integrable hn ht w (bubble_mem hn hs z)
-  have hh : Set.Ioo (s / 2) (2 * s) ∈ 𝓝 s := Ioo_mem_nhds (by linarith) (by linarith)
-  have hm : ∀ᶠ r in 𝓝 s, AEStronglyMeasurable (F r) volume := by
-    filter_upwards [lt_mem_nhds hs] with r hr
-    exact (interaction_integrable hn ht w (bubble_mem hn hr z)).1
-  have hG : AEStronglyMeasurable (G s) volume := ((scale_integrable hn hs ht z w).div_const s).1
-  have hbound : ∀ᵐ x ∂volume, ∀ r ∈ Set.Ioo (s / 2) (2 * s), ‖G r x‖ ≤ C * F s x := by
-    refine Eventually.of_forall fun x r hr => ?_
-    have hp : 0 < r := by linarith [hr.1]
-    have ha := Real.rpow_pos_of_pos (bubble_pos hn ht w x) (criticalPower n)
-    have hb := half_pos hn
-    have hv := bubble_pos hn hs z x
-    have hc : |scaleMode z r x| ≤ halfDim n * ((8 : ℝ) ^ halfDim n * bubble z s x) :=
-      (scale_abs hn hp z x).trans (mul_le_mul_of_nonneg_left
-        (nearby_bound hn hs hr.1 hr.2 z x) hb.le)
-    have hd : 1 / r ≤ 2 / s := (div_le_div_iff₀ hp hs).mpr (by linarith [hr.1])
-    unfold F G C
-    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_pos ha, abs_of_pos hp]
-    have hu := mul_le_mul_of_nonneg_left (mul_le_mul hc hd (by positivity) (by positivity)) ha.le
-    convert! hu using 1 <;> ring
-  have hdiff : ∀ᵐ x ∂volume, ∀ r ∈ Set.Ioo (s / 2) (2 * s), HasDerivAt (F · x) (G r x) r := by
-    refine Eventually.of_forall fun x r hr => ?_
-    have hp : 0 < r := by linarith [hr.1]
-    unfold F G
-    rw [mul_div_assoc]
-    exact (scale_derivative hp z x).const_mul _
-  have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F := F) (F' := G) hh hm hi hG hbound (hi.const_mul C) hdiff).2
-  unfold G at h
-  rw [integral_div] at h
-  exact h
-
-lemma overlap_max (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    overlap z s w t ≤ overlap z s z s := by
-  have h : 2 * overlap z s w t ≤ overlap z s z s + overlap w t w t := by
-    rw [overlap_gradient hn hs ht, overlap_gradient hn hs hs, overlap_gradient hn ht ht,
-      Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun i _ => ?_
-    have hi := bubble_grad_mem hn hs z i
-    have hj := bubble_grad_mem hn ht w i
-    have ha : Integrable (fun x => bubbleGradient z s x i * bubbleGradient z s x i) volume :=
-      hi.integrable_mul hi
-    have hb : Integrable (fun x => bubbleGradient w t x i * bubbleGradient w t x i) volume :=
-      hj.integrable_mul hj
-    rw [← integral_add ha hb, ← integral_const_mul]
-    apply integral_mono ((hi.integrable_mul hj).const_mul 2) (ha.add hb)
-    intro x
-    simp only [Pi.mul_apply, Pi.add_apply]
-    nlinarith [sq_nonneg (bubbleGradient z s x i - bubbleGradient w t x i)]
-  rw [overlap_diag hn ht, ← overlap_diag hn hs z] at h
-  linarith
-
-lemma scale_self (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    (∫ x, bubble z s x ^ criticalPower n * scaleMode z s x) = 0 := by
-  have hm : IsLocalMax (fun r => overlap z s z r) s := by
-    filter_upwards [lt_mem_nhds hs] with r hr
-    exact overlap_max hn hs hr z z
-  exact (div_eq_zero_iff.mp ((overlap_derivative hn hs hs z z).deriv.symm.trans
-    hm.deriv_eq_zero)).resolve_right hs.ne'
-
-end OMA.S_arxiv_1905_08203
-end
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-def scalePair (z : Space n) (s : ℝ) (w : Space n) (t : ℝ) :=
-  ∫ x, bubble w t x ^ criticalPower n * scaleMode z s x
-
-lemma scalePair_bound (hn : 3 ≤ n) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    |scalePair z s w t| ≤ halfDim n * overlap w t z s := by
-  unfold scalePair overlap
-  rw [← Real.norm_eq_abs, ← integral_const_mul]
-  refine (norm_integral_le_integral_norm _).trans (integral_mono
-    (scale_integrable hn hs ht z w).norm
-    ((interaction_integrable hn ht w (bubble_mem hn hs z)).const_mul _) ?_)
-  intro x
-  dsimp only
-  have hp := Real.rpow_pos_of_pos (bubble_pos hn ht w x) (criticalPower n)
-  rw [Real.norm_eq_abs, abs_mul, abs_of_pos hp, mul_left_comm (halfDim n)]
-  exact mul_le_mul_of_nonneg_left (scale_abs hn hs z x) hp.le
-
-def priority (s : Fin m → ℝ) (i : Fin m) : ℝ :=
-  4 ^ (Finset.univ.filter fun j => s j < s i).card
-
-lemma priority_bounds (s : Fin m → ℝ) (i : Fin m) : 1 ≤ priority s i ∧ priority s i ≤ 4 ^ m := by
-  unfold priority
-  refine ⟨one_le_pow₀ (by norm_num), pow_le_pow_right₀ (by norm_num) ?_⟩
-  exact (Finset.card_filter_le _ _).trans (by simp)
-
-lemma priority_order {s : Fin m → ℝ} {i j : Fin m} (h : s j < s i) :
-    4 * priority s j ≤ priority s i := by
-  have hs : (Finset.univ.filter fun k => s k < s j) ⊂
-      (Finset.univ.filter fun k => s k < s i) := by
-    constructor
-    · intro k hk
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ k, lt_trans (Finset.mem_filter.mp hk).2 h⟩
-    · intro hf
-      have hj := hf (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)
-      exact lt_irrefl _ (Finset.mem_filter.mp hj).2
-  unfold priority
-  rw [mul_comm, ← pow_succ]
-  exact pow_le_pow_right₀ (by norm_num) (Finset.card_lt_card hs)
-
-def weightedPair (z : Fin m → Space n) (s : Fin m → ℝ) (i j : Fin m) : ℝ :=
-  priority s i * scalePair (z i) (s i) (z j) (s j)
-
-lemma ordered_force (hn : 3 ≤ n) {s : Fin m → ℝ} (hs : ∀ i, 0 < s i)
-    (z : Fin m → Space n) {i j : Fin m} (h : s j ≤ s i)
-    (hd : 128 ≤ separation (z i) (s i) (z j) (s j)) :
-    halfDim n / 4 * overlap (z i) (s i) (z j) (s j) ≤
-      -(weightedPair z s i j + weightedPair z s j i) := by
-  have ha := (priority_bounds s i).1
-  have hb := (priority_bounds s j).1
-  have hp := mul_pos (half_pos hn) (overlap_pos hn (hs i) (hs j) (z i) (z j))
-  have hi : scalePair (z i) (s i) (z j) (s j) ≤
-      -(halfDim n / 2) * overlap (z i) (s i) (z j) (s j) :=
-    scale_overlap_negative hn (hs i) (hs j) h _ _ hd
-  have hu := mul_le_mul_of_nonneg_left hi (show 0 ≤ priority s i by linarith)
-  have hw := mul_le_mul_of_nonneg_right ha hp.le
-  unfold weightedPair
-  rcases h.eq_or_lt with he | hl
-  · have hj : scalePair (z j) (s j) (z i) (s i) ≤
-        -(halfDim n / 2) * overlap (z j) (s j) (z i) (s i) :=
-      scale_overlap_negative hn (hs j) (hs i) he.ge _ _ (by rw [sep_symm]; exact hd)
-    rw [overlap_symm hn (hs j) (hs i)] at hj
-    linarith [mul_le_mul_of_nonneg_left hj (show 0 ≤ priority s j by linarith),
-      mul_le_mul_of_nonneg_right hb hp.le]
-  · have hj := (le_abs_self _).trans (scalePair_bound hn (hs j) (hs i) (z j) (z i))
-    linarith [mul_le_mul_of_nonneg_left hj (show 0 ≤ priority s j by linarith),
-      mul_le_mul_of_nonneg_right (priority_order hl) hp.le]
-
-def scaleSum (z : Fin m → Space n) (s : Fin m → ℝ) (i : Fin m) :=
-  ∑ j, if i = j then 0 else scalePair (z i) (s i) (z j) (s j)
-
-def force (z : Fin m → Space n) (s : Fin m → ℝ) (i j : Fin m) :=
-  if i = j then 0 else -weightedPair z s i j
-
-lemma force_sum (z : Fin m → Space n) (s : Fin m → ℝ) (i : Fin m) :
-    ∑ j, force z s i j = -(priority s i * scaleSum z s i) := by
-  unfold scaleSum
-  rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  by_cases h : i = j <;> simp [force, weightedPair, h]
-
-lemma force_le (hn : 3 ≤ n) {s : Fin m → ℝ} (hs : ∀ i, 0 < s i)
-    (z : Fin m → Space n) {i j : Fin m} (hne : i ≠ j)
-    (hd : 128 ≤ separation (z i) (s i) (z j) (s j)) :
-    halfDim n / 4 * overlap (z i) (s i) (z j) (s j) ≤ force z s i j + force z s j i := by
-  rw [force, force, if_neg hne, if_neg (Ne.symm hne), ← neg_add]
-  rcases le_total (s j) (s i) with h | h
-  · exact ordered_force hn hs z h hd
-  · rw [overlap_symm hn (hs i) (hs j), add_comm]
-    exact ordered_force hn hs z h (by rw [sep_symm]; exact hd)
-
-lemma pair_from_scale_tests (hn : 3 ≤ n) {s : Fin m → ℝ} (hs : ∀ i, 0 < s i)
-    (z : Fin m → Space n) (hd : Interacting (1 / 128) z s)
-    {R : ℝ} (hr : 0 ≤ R) (ht : ∀ i, |scaleSum z s i| ≤ R) {i j : Fin m} (hne : i ≠ j) :
-    overlap (z i) (s i) (z j) (s j) ≤ (8 * m * 4 ^ m / halfDim n) * R := by
-  have hsep (a b : Fin m) (hab : a ≠ b) : 128 ≤ separation (z a) (s a) (z b) (s b) := by
-    simpa using sep_of_interacting hs (by norm_num) hd hab
-  let F := fun a b => force z s a b + force z s b a
-  have hp (a b : Fin m) : 0 ≤ F a b := by
-    by_cases h : a = b
-    · simp [F, force, h]
-    · exact (mul_pos (div_pos (half_pos hn) (by norm_num))
-        (overlap_pos hn (hs a) (hs b) (z a) (z b))).le.trans (force_le hn hs z h (hsep a b h))
-  have h1 : F i j ≤ ∑ a, ∑ b, F a b :=
-    le_trans (Finset.single_le_sum (f := F i) (fun b _ => hp i b) (Finset.mem_univ j))
-      (Finset.single_le_sum (f := fun a => ∑ b, F a b)
-        (fun a _ => Finset.sum_nonneg fun b _ => hp a b) (Finset.mem_univ i))
-  have h2 : ∑ a, ∑ b, F a b = 2 * ∑ a, ∑ b, force z s a b := by
-    simp only [F, Finset.sum_add_distrib, two_mul]
-    congr 1
-    rw [Finset.sum_comm]
-  have h3 : ∑ a, ∑ b, force z s a b ≤ m * (4 ^ m * R) := by
-    have haux (a : Fin m) : ∑ b, force z s a b ≤ 4 ^ m * R := by
-      rw [force_sum, ← mul_neg]
-      have hw := priority_bounds s a
-      exact mul_le_mul_of_nonneg_left ((neg_le_abs _).trans (ht a))
-        (by linarith : 0 ≤ priority s a) |>.trans (mul_le_mul_of_nonneg_right hw.2 hr)
-    simpa using Finset.sum_le_sum (s := Finset.univ) (fun a _ => haux a)
-  rw [h2] at h1
-  have h4 := (force_le hn hs z hne (hsep i j hne)).trans h1
-  rw [div_mul_eq_mul_div, le_div_iff₀ (half_pos hn)]
-  linarith
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory
-open scoped InnerProductSpace
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n k : ℕ}
-
-def modeEigenvalue (n k : ℕ) : ℝ :=
-  (k * ((k : ℝ) + n - 1) + n * ((n : ℝ) - 2) / 4) / (n * ((n : ℝ) - 2) / 4)
-
-lemma mode_zero (hn : 3 ≤ n) : modeEigenvalue n 0 = 1 := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h : 0 < (n : ℝ) * (n - 2) / 4 := by nlinarith
-  simp [modeEigenvalue, h.ne']
-
-lemma mode_one (hn : 3 ≤ n) : modeEigenvalue n 1 = criticalPower n := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h : 0 < (n : ℝ) - 2 := by linarith
-  have h' : 0 < (n : ℝ) := by linarith
-  unfold modeEigenvalue criticalPower
-  rw [Nat.cast_one]
-  field_simp
-  ring
-
-lemma mode_high (hn : 3 ≤ n) (hk : 2 ≤ k) :
-    ((n : ℝ) + 4) / n * criticalPower n ≤ modeEigenvalue n k := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
-  have h : 0 < (n : ℝ) - 2 := by linarith
-  have h' : 0 < (n : ℝ) := by linarith
-  unfold modeEigenvalue criticalPower
-  field_simp
-  nlinarith [mul_nonneg (sub_nonneg.mpr hk') (show 0 ≤ (k : ℝ) + n + 1 by positivity)]
-
-section Modes
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-lemma orthogonal_norm_sq (f : Fin k → E) (hf : ∀ i j, i ≠ j → ⟪f i, f j⟫_ℝ = 0) :
-    ‖∑ i, f i‖ ^ 2 = ∑ i, ‖f i‖ ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, sum_inner]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [inner_sum, Finset.sum_eq_single i, real_inner_self_eq_norm_sq]
-  · exact fun j _ hj => hf i j (Ne.symm hj)
-  · simp
-
-lemma finite_modes (x : E) (y : F) (f : Fin k → E) (w : Fin k → F) (l : Fin k → ℝ)
-    {L : ℝ} (hL : 0 < L) (hl : ∀ i, L ≤ l i)
-    (hf : ∀ i j, i ≠ j → ⟪f i, f j⟫_ℝ = 0)
-    (hw : ∀ i j, i ≠ j → ⟪w i, w j⟫_ℝ = 0)
-    (hdiag : ∀ i, ‖f i‖ ^ 2 = l i * ‖w i‖ ^ 2)
-    (hpair : ∀ i, ⟪x, f i⟫_ℝ = l i * ⟪y, w i⟫_ℝ) :
-    L * ‖y‖ ^ 2 ≤ ‖x‖ ^ 2 + L * ‖y - ∑ i, w i‖ ^ 2 := by
-  let u := fun i => (L / l i) • f i
-  have hp (i) := lt_of_lt_of_le hL (hl i)
-  have hu (i j) (h : i ≠ j) : ⟪u i, u j⟫_ℝ = 0 := by
-    simp [u, real_inner_smul_left, real_inner_smul_right, hf i j h]
-  have hb (i) : ‖u i‖ ^ 2 ≤ L * ‖w i‖ ^ 2 := by
-    rw [show u i = (L / l i) • f i from rfl, norm_smul, mul_pow, Real.norm_eq_abs,
-      sq_abs, hdiag]
-    have hi := hp i
-    have he : (L / l i) ^ 2 * (l i * ‖w i‖ ^ 2) = (L / l i) * (L * ‖w i‖ ^ 2) := by
-      field_simp
-    rw [he]
-    exact mul_le_of_le_one_left (by positivity) ((div_le_one hi).mpr (hl i))
-  have h1 : ‖∑ i, u i‖ ^ 2 ≤ L * ‖∑ i, w i‖ ^ 2 := by
-    rw [orthogonal_norm_sq u hu, orthogonal_norm_sq w hw, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ => hb i
-  have h2 : ⟪x, ∑ i, u i⟫_ℝ = L * ⟪y, ∑ i, w i⟫_ℝ := by
-    rw [inner_sum, inner_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    unfold u
-    rw [real_inner_smul_right, hpair, ← mul_assoc, div_mul_cancel₀ _ (hp i).ne']
-  have h3 := sq_nonneg ‖x - ∑ i, u i‖
-  rw [norm_sub_sq_real, h2] at h3
-  rw [norm_sub_sq_real]
-  linarith
-
-def HighModes (n : ℕ) (x : E) (y : F) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ (k : ℕ) (f : Fin k → E) (w : Fin k → F) (d : Fin k → ℕ),
-    (∀ i, 2 ≤ d i) ∧
-    (∀ i j, i ≠ j → ⟪f i, f j⟫_ℝ = 0) ∧ (∀ i j, i ≠ j → ⟪w i, w j⟫_ℝ = 0) ∧
-    (∀ i, ‖f i‖ ^ 2 = modeEigenvalue n (d i) * ‖w i‖ ^ 2) ∧
-    (∀ i, ⟪x, f i⟫_ℝ = modeEigenvalue n (d i) * ⟪y, w i⟫_ℝ) ∧
-    ‖y - ∑ i, w i‖ ^ 2 ≤ ε
-
-lemma high_mode_gap (hn : 3 ≤ n) (x : E) (y : F) (h : HighModes n x y) :
-    4 / ((n : ℝ) + 4) * ‖x‖ ^ 2 ≤ ‖x‖ ^ 2 - criticalPower n * ‖y‖ ^ 2 := by
-  let L := ((n : ℝ) + 4) / n * criticalPower n
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hp : 0 < criticalPower n := by linarith [power_gt_one hn]
-  have hL : 0 < L := by unfold L; positivity
-  have hb : L * ‖y‖ ^ 2 ≤ ‖x‖ ^ 2 := by
-    apply small_error (C := L)
-    intro ε hε
-    obtain ⟨k, f, w, d, hd, hf, hw, hdiag, hpair, he⟩ := h ε hε
-    exact (finite_modes x y f w (fun i => modeEigenvalue n (d i)) hL
-      (fun i => mode_high hn (hd i)) hf hw hdiag hpair).trans
-      (add_le_add le_rfl (mul_le_mul_of_nonneg_left he hL.le))
-  unfold L at hb
+private theorem obKernel (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
+    bubble z s x * obD z s x ^ 2 * bubble z s x =
+      (bubble z s x) ^ (criticalPower n + 1) / ((n : ℝ) * ((n : ℝ) - 2)) := by
+  have hu := obUp hn hs z x
+  have hp := obN hn
   have hn0 : 0 < (n : ℝ) := by linarith
-  field_simp at hb ⊢
-  linarith
-end Modes
+  rw [show criticalPower n + 1 = criticalPower n - 1 + 2 by ring,
+    Real.rpow_add hu, obWeight hn hs, Real.rpow_two]
+  field_simp
 
-abbrev GradSpace (n : ℕ) :=
-  PiLp 2 (fun _ : Fin n => Lp ℝ 2 (volume : Measure (Space n)))
+private theorem obTransform (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (a : ℝ) :
+    (bubble z s x) ^ (criticalPower n + 1) * (a + obR z s x) =
+      s ^ n * ((bubble (0 : Space n) 1 (s • (x - z))) ^ (criticalPower n + 1) *
+        (a + obR 0 1 (s • (x - z)))) := by
+  have h : obR (0 : Space n) 1 (s • (x - z)) = obR z s x := by
+    simp [obR, obY, smul_eq_mul]
+  rw [obPower hn hs, obPower hn one_pos]
+  unfold obD
+  rw [h, div_pow, div_pow, one_pow]
+  ring
 
-def gradVector {g : Space n → Space n} (hg : ∀ i, MemLp (fun x => g x i) 2 volume) :
-    GradSpace n :=
-  WithLp.toLp 2 (fun i => (hg i).toLp _)
+private theorem obRlarge (x : Space n) : ‖x‖ ^ 2 ≤ obR 0 1 x := by
+  have h : 0 ≤ obR 0 1 x := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  rw [← Real.le_sqrt (norm_nonneg x) h]
+  refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr fun i => ?_
+  rw [Real.norm_eq_abs, Real.le_sqrt (abs_nonneg _) h, sq_abs]
+  simpa [obR, obY] using (Finset.single_le_sum (f := fun j => obY 0 1 j x ^ 2)
+    (fun j _ => sq_nonneg _) (Finset.mem_univ i))
 
-lemma gradVector_norm {g : Space n → Space n} (hg : ∀ i, MemLp (fun x => g x i) 2 volume) :
-    ‖gradVector hg‖ = gradientNorm g := by
-  rw [← components_norm hg, EuclideanSpace.norm_eq, PiLp.norm_eq_of_L2]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ‖(hg i).toLp _‖ ^ 2 = ‖lpNorm (fun x => g x i) 2 volume‖ ^ 2
-  rw [Lp.norm_toLp, toReal_eLpNorm (hg i).1, Real.norm_eq_abs, abs_of_nonneg lpNorm_nonneg]
+private theorem obWeighted0 (hn : 3 ≤ n) :
+    Integrable (fun x : Space n =>
+      (bubble 0 1 x) ^ (criticalPower n + 1) * (1 + obR 0 1 x)) volume := by
+  have hn0 := obN hn
+  have hd : (Module.finrank ℝ (Space n) : ℝ) < 2 * ((n : ℝ) - 1) := by
+    simp [Space]
+    linarith
+  have hu := obUc hn one_pos (0 : Space n)
+  have hi := integrable_rpow_neg_one_add_norm_sq (E := Space n) (μ := volume) hd
+  refine (hi.const_mul ((obC n) ^ (criticalPower n + 1))).mono' ?_ ?_
+  · have hf : Continuous (fun x : Space n =>
+        (bubble 0 1 x) ^ (criticalPower n + 1) * (1 + obR 0 1 x)) := by
+      exact (hu.rpow_const (fun x => Or.inl (obUp hn one_pos 0 x).ne')).mul
+        (by unfold obR obY; fun_prop)
+    exact hf.aestronglyMeasurable
+  · filter_upwards with x
+    have hr := obRp 0 x 1
+    have hu0 := obUp hn one_pos 0 x
+    rw [Real.norm_eq_abs, abs_of_pos (mul_pos (Real.rpow_pos_of_pos hu0 _) hr), obPower hn one_pos,
+      mul_assoc]
+    apply mul_le_mul_of_nonneg_left _ (Real.rpow_nonneg (obCp hn).le _)
+    have he : obD 0 1 x ^ n * (1 + obR 0 1 x) =
+        (1 + obR 0 1 x) ^ (-(2 * ((n : ℝ) - 1)) / 2) := by
+      rw [show -(2 * ((n : ℝ) - 1)) / 2 = -(n : ℝ) + 1 by ring,
+        Real.rpow_add hr, Real.rpow_neg hr.le, Real.rpow_one, Real.rpow_natCast]
+      simp [obD]
+    rw [he]
+    exact Real.rpow_le_rpow_of_nonpos (by positivity)
+      (add_le_add le_rfl (obRlarge x)) (by linarith)
 
-lemma gap_of_high_modes (hn : 3 ≤ n) {g : Space n → Space n}
-    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
-    {v : Space n → ℝ} (hv : MemLp v 2 volume)
-    (hm : HighModes n (gradVector hg) (hv.toLp v)) :
-    4 / ((n : ℝ) + 4) * gradientNorm g ^ 2 ≤
-      gradientNorm g ^ 2 - criticalPower n * ∫ x, v x ^ 2 := by
-  have h := high_mode_gap hn _ _ hm
-  rw [gradVector_norm, Lp.norm_toLp, toReal_eLpNorm hv.1,
-    lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) hv.1] at h
-  simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, Real.rpow_two, sq_abs,
-    ← one_div, ← Real.sqrt_eq_rpow, Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)] at h
-  exact h
+private theorem obTestPd {φ : Space n → ℝ} (hφ : IsTest φ) (i : Fin n) :
+    Continuous (fun x => partialDeriv φ x i) ∧ HasCompactSupport (fun x => partialDeriv φ x i) := by
+  have hd := hφ.1.continuous_fderiv (by simp)
+  exact ⟨hd.clm_apply continuous_const, hφ.2.fderiv_apply (𝕜 := ℝ) (obE i)⟩
 
-lemma bubble_gap_of_modes (hn : 3 ≤ n) {s : ℝ} (hs : 0 < s) (z : Space n)
-    {v : Space n → ℝ} {g : Space n → Space n} (hw : HasWeakGradient v g)
-    (hv : MemLp (fun x => Real.sqrt (bubble z s x ^ (criticalPower n - 1)) * v x) 2 volume)
-    (hm : HighModes n (gradVector hw.2.1) (hv.toLp _)) :
-    4 / ((n : ℝ) + 4) * gradientNorm g ^ 2 ≤ gradientNorm g ^ 2 -
-      criticalPower n * ∫ x, bubble z s x ^ (criticalPower n - 1) * v x ^ 2 := by
-  have he (x : Space n) : (Real.sqrt (bubble z s x ^ (criticalPower n - 1)) * v x) ^ 2 =
-      bubble z s x ^ (criticalPower n - 1) * v x ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (Real.rpow_nonneg (bubble_pos hn hs z x).le _)]
-  have h := gap_of_high_modes hn hw.2.1 hv hm
-  simp_rw [he] at h
-  exact h
+private theorem obIBP {φ : Space n → ℝ} (hφ : IsTest φ) (i : Fin n)
+    (hf : Differentiable ℝ f) (hg : Continuous g) (hfg : ∀ x, ObD x i f (g x)) :
+    (∫ x, f x * partialDeriv φ x i) = -(∫ x, g x * φ x) := by
+  have h1 : Integrable (fun x => f x * partialDeriv φ x i) volume :=
+    (hf.continuous.mul (obTestPd hφ i).1).integrable_of_hasCompactSupport
+      ((obTestPd hφ i).2.mul_left)
+  have h2 : Integrable (fun x => g x * φ x) volume :=
+    (hg.mul hφ.1.continuous).integrable_of_hasCompactSupport hφ.2.mul_left
+  have h3 : Integrable (fun x => f x * φ x) volume :=
+    (hf.continuous.mul hφ.1.continuous).integrable_of_hasCompactSupport hφ.2.mul_left
+  have he : g = fun x => fderiv ℝ f x (obE i) := funext fun x => (hfg x).val.symm
+  rw [he] at h2 ⊢
+  exact integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (f := f) (g := φ) (v := obE i) h2 h1 h3
+    (fun x _ => hf x) (fun x _ => hφ.1.differentiable (by simp) x)
 
-end OMA.S_arxiv_1905_08203
-end
+private theorem obWeak (hn : 3 ≤ n)
+    (hf : MemLp f (ENNReal.ofReal (criticalPower n + 1)) volume)
+    {k : Space n → Space n} (hk : ∀ i, MemLp (fun x => k x i) 2 volume)
+    (hc : ∀ i, Continuous (fun x => k x i)) (hd : ∀ x i, ObD x i f (k x i)) :
+    HasWeakGradient f k := by
+  obtain ⟨i⟩ : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  exact ⟨hf, hk, fun _ hφ j => obIBP hφ j (fun x => (hd x i).1)
+    (hc j) (fun x => hd x j)⟩
 
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
+private theorem obGreenTest (hn : 3 ≤ n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (hF : ∀ r, HasDerivAt F (G r) r) (hG : ∀ r, HasDerivAt G (H r) r) (hH : Continuous H)
+    {φ : Space n → ℝ} (hφ : IsTest φ) :
+    dirichlet (partialDeriv (obLift z s b t F)) (partialDeriv φ) =
+      ∫ x, (bubble z s x * obD z s x ^ 2 * obL n (modeSize b t) F G H (obX z s b t x)) * φ x := by
+  have hg (i) : Differentiable ℝ (obG z s b t F G i) :=
+    fun x => (obGD hs z x b t i hF hG).1
+  have hh (i) := obHc hn hs z b t i
+    (continuous_iff_continuousAt.mpr fun x => (hF x).continuousAt)
+    (continuous_iff_continuousAt.mpr fun x => (hG x).continuousAt) hH
+  have hd : partialDeriv (obLift z s b t F) = fun x i => obG z s b t F G i x :=
+    funext fun x => funext fun i => (obLiftD hs z x b t i hF).val
+  have hi (i : Fin n) (_ : i ∈ Finset.univ) :
+      Integrable (fun x => obG z s b t F G i x * partialDeriv φ x i) volume :=
+    ((hg i).continuous.mul (obTestPd hφ i).1).integrable_of_hasCompactSupport
+      (obTestPd hφ i).2.mul_left
+  have hj (i : Fin n) (_ : i ∈ Finset.univ) :
+      Integrable (fun x => obH z s b t F G H i x * φ x) volume :=
+    ((hh i).mul hφ.1.continuous).integrable_of_hasCompactSupport hφ.2.mul_left
+  unfold dirichlet
+  rw [hd, integral_finsetSum _ hi]
+  have ht (i) := obIBP hφ i (hg i) (hh i) (fun x => obGD hs z x b t i hF hG)
+  simp only [ht, Finset.sum_neg_distrib, ← integral_finsetSum _ hj, ← Finset.sum_mul,
+    obLap hs, neg_mul, integral_neg, neg_neg]
 
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
+private theorem obGsBound (hn : 3 ≤ n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (i : Fin n) (x : Space n) {C : ℝ}
+    (hF : |F (obX z s b t x)| ≤ C) (hG : |G (obX z s b t x)| ≤ C) :
+    obG z s b t F G i x ^ 2 ≤
+      (2 * (((n : ℝ) - 2) ^ 2 + 4 * modeSize b t ^ 2) * C ^ 2 / ((n : ℝ) * ((n : ℝ) - 2))) *
+      ((bubble z s x) ^ (criticalPower n + 1) * (1 + obR z s x)) := by
+  have hy : obY z s i x ^ 2 ≤ obR z s x :=
+    Finset.single_le_sum (f := fun j => obY z s j x ^ 2)
+      (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
+  have hr : 0 ≤ obR z s x := (sq_nonneg _).trans hy
+  have hb : obB z s b t i x ^ 2 ≤ modeSize b t ^ 2 := by
+    apply (Finset.single_le_sum (f := fun j => obB z s b t j x ^ 2)
+      (fun _ _ => sq_nonneg _) (Finset.mem_univ i)).trans
+    rw [obB2 hs]
+    exact sub_le_self _ (sq_nonneg _)
+  have hf2 : F (obX z s b t x) ^ 2 ≤ C ^ 2 := by
+    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hF 2
+  have hg2 : G (obX z s b t x) ^ 2 ≤ C ^ 2 := by
+    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hG 2
+  let a := -((n : ℝ) - 2) * obY z s i x * F (obX z s b t x)
+  let e := 2 * obB z s b t i x * G (obX z s b t x)
+  have ha : a ^ 2 ≤ ((n : ℝ) - 2) ^ 2 * (1 + obR z s x) * C ^ 2 := by
+    unfold a
+    rw [mul_pow, mul_pow, neg_sq]
+    exact mul_le_mul (mul_le_mul_of_nonneg_left (hy.trans (le_add_of_nonneg_left one_pos.le))
+      (sq_nonneg _)) hf2 (sq_nonneg _) (by positivity)
+  have he : e ^ 2 ≤ 4 * modeSize b t ^ 2 * (1 + obR z s x) * C ^ 2 := by
+    unfold e
+    rw [mul_pow, mul_pow, show (2 : ℝ) ^ 2 = 4 by norm_num]
+    exact mul_le_mul ((mul_le_mul_of_nonneg_left hb (by norm_num : (0 : ℝ) ≤ 4)).trans
+      (le_mul_of_one_le_right (by positivity) (by linarith))) hg2 (sq_nonneg _) (by positivity)
+  have hadd : (a + e) ^ 2 ≤ 2 * (((n : ℝ) - 2) ^ 2 + 4 * modeSize b t ^ 2) * C ^ 2 *
+      (1 + obR z s x) := by linear_combination 2 * ha + 2 * he + sq_nonneg (a - e)
+  calc
+    _ = (bubble z s x * obD z s x ^ 2 * bubble z s x) * (a + e) ^ 2 := by
+      unfold obG a e
+      ring
+    _ ≤ (bubble z s x * obD z s x ^ 2 * bubble z s x) * _ :=
+      mul_le_mul_of_nonneg_left hadd (by have := obUp hn hs z x; positivity)
+    _ = _ := by rw [obKernel hn hs]; ring
 
-def totalPair (z : Fin m → Space n) (s : Fin m → ℝ) :=
-  ∑ i, ∑ j, if i = j then 0 else overlap (z i) (s i) (z j) (s j)
+private theorem obLiftWeak (hn : 3 ≤ n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (hF : ∀ r, HasDerivAt F (G r) r) (hG : ∀ r, HasDerivAt G (H r) r)
+    (hu : MemLp (bubble z s) (ENNReal.ofReal (criticalPower n + 1)) volume)
+    (hi : Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1) *
+      (1 + obR z s x)) volume)
+    {C : ℝ} (hf : ∀ r : ℝ, |r| ≤ modeSize b t → |F r| ≤ C)
+    (hg : ∀ r : ℝ, |r| ≤ modeSize b t → |G r| ≤ C) :
+    HasWeakGradient (obLift z s b t F) (partialDeriv (obLift z s b t F)) := by
+  have hd : partialDeriv (obLift z s b t F) = fun x i => obG z s b t F G i x :=
+    funext fun x => funext fun i => (obLiftD hs z x b t i hF).val
+  rw [hd]
+  have hgc (i) : Continuous (obG z s b t F G i) :=
+    continuous_iff_continuousAt.mpr fun x => (obGD hs z x b t i hF hG).1.continuousAt
+  obtain ⟨j⟩ : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  have hlc : Continuous (obLift z s b t F) :=
+    continuous_iff_continuousAt.mpr fun x => (obLiftD hs z x b t j hF).1.continuousAt
+  refine obWeak hn ?_ ?_ hgc (fun x i => obLiftD hs z x b t i hF)
+  · refine (hu.const_mul C).mono' hlc.aestronglyMeasurable ?_
+    filter_upwards with x
+    rw [Real.norm_eq_abs, obLift, abs_mul, abs_of_pos (obUp hn hs z x), mul_comm]
+    exact mul_le_mul_of_nonneg_right (hf _ (obXle hs z x b t)) (obUp hn hs z x).le
+  · intro i
+    rw [memLp_two_iff_integrable_sq (hgc i).aestronglyMeasurable]
+    refine (hi.const_mul (2 * (((n : ℝ) - 2) ^ 2 + 4 * modeSize b t ^ 2) * C ^ 2 /
+      ((n : ℝ) * ((n : ℝ) - 2)))).mono' ((hgc i).pow 2).aestronglyMeasurable ?_
+    filter_upwards with x
+    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    exact obGsBound hn hs z b t i x (hf _ (obXle hs z x b t)) (hg _ (obXle hs z x b t))
 
-lemma totalPair_nonneg (hn : 3 ≤ n) {s : Fin m → ℝ} (hs : ∀ i, 0 < s i)
-    (z : Fin m → Space n) : 0 ≤ totalPair z s := by
-  refine Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => ?_
-  split
-  · exact le_rfl
-  · exact (overlap_pos hn (hs i) (hs j) _ _).le
+private def ObLaw (z : Space n) (s : ℝ) (b : Space n) (t : ℝ) (F G H : ℝ → ℝ) : Prop :=
+  let T := obLift z s b t F
+  HasWeakGradient T (partialDeriv T) ∧
+    ∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+      dirichlet (partialDeriv T) k =
+        ∫ x, (bubble z s x * obD z s x ^ 2 * obL n (modeSize b t) F G H (obX z s b t x)) * v x
 
-lemma le_totalPair (hn : 3 ≤ n) {s : Fin m → ℝ} (hs : ∀ i, 0 < s i)
-    (z : Fin m → Space n) {i j : Fin m} (hij : i ≠ j) :
-    overlap (z i) (s i) (z j) (s j) ≤ totalPair z s := by
-  let F := fun a b => if a = b then 0 else overlap (z a) (s a) (z b) (s b)
-  have h (a b : Fin m) : 0 ≤ F a b := by
-    unfold F
-    split
-    · exact le_rfl
-    · exact (overlap_pos hn (hs a) (hs b) _ _).le
-  have he : F i j = overlap (z i) (s i) (z j) (s j) := if_neg hij
-  rw [← he]
-  exact le_trans (Finset.single_le_sum (f := F i) (fun b _ => h i b) (Finset.mem_univ j))
-    (Finset.single_le_sum (f := fun a => ∑ b, F a b)
-      (fun a _ => Finset.sum_nonneg fun b _ => h a b) (Finset.mem_univ i))
+private def ObLaws (n : ℕ) : Prop :=
+  ∀ (z : Space n) (s : ℝ), 0 < s →
+    partialDeriv (bubble z s) = bubbleGradient z s ∧
+    ∀ (b : Space n) (t : ℝ),
+    ObLaw z s b t (fun _ => 1) (fun _ => 0) (fun _ => 0) ∧
+    ObLaw z s b t (fun r => r) (fun _ => 1) (fun _ => 0) ∧
+    ObLaw z s b t (fun r => r ^ 2) (fun r => 2 * r) (fun _ => 2)
 
-def scaleCost (n m : ℕ) : ℝ := 1 + m * (m * (8 * m * 4 ^ m / halfDim n))
+private theorem obDirSwap (g h : Space n → Space n) : dirichlet g h = dirichlet h g := by
+  unfold dirichlet
+  simp only [mul_comm]
 
-lemma scaleCost_pos (hn : 3 ≤ n) (m : ℕ) : 0 < scaleCost n m := by
-  have := half_pos hn
-  unfold scaleCost
-  positivity
-
-lemma totalPair_bound (hn : 3 ≤ n) {s : Fin m → ℝ} (hs : ∀ i, 0 < s i)
-    (z : Fin m → Space n) (hd : Interacting (1 / 128) z s)
-    {R : ℝ} (hr : 0 ≤ R) (ht : ∀ i, |scaleSum z s i| ≤ R) :
-    totalPair z s ≤ scaleCost n m * R := by
-  have := half_pos hn
-  have h (i j : Fin m) : (if i = j then 0 else overlap (z i) (s i) (z j) (s j)) ≤
-      (8 * m * 4 ^ m / halfDim n) * R := by
-    split
-    · positivity
-    · exact pair_from_scale_tests hn hs z hd hr ht ‹i ≠ j›
-  have hi := Finset.sum_le_sum (s := Finset.univ) (fun i _ =>
-    Finset.sum_le_sum (s := Finset.univ) (fun j _ => h i j))
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hi
-  unfold totalPair scaleCost
-  linarith
-
-def tolerance (A K : ℝ) := 1 / (2 * (A + 1) * K)
-
-def finalConst (A K B : ℝ) := 2 * (A + (A + 1) * K * B)
-
-lemma absorb {E Q R A K B : ℝ} (ha : 0 < A) (hk : 0 < K)
-    (he : E ≤ A * (R + Q)) (hq : Q ≤ K * (B * R + tolerance A K * (E + Q))) :
-    E + Q ≤ finalConst A K B * R := by
-  have hc : (A + 1) * K * tolerance A K = 1 / 2 := by
-    unfold tolerance
-    field_simp
-  have h := mul_le_mul_of_nonneg_left hq (show 0 ≤ A + 1 by positivity)
-  unfold finalConst
-  linarith [congrArg (fun c => c * (E + Q)) hc]
-
-lemma close_estimate (hn : 3 ≤ n) {s : Fin m → ℝ} (hs : ∀ i, 0 < s i)
-    (z : Fin m → Space n) (hd : Interacting (1 / 128) z s)
-    {E R A B : ℝ} (ha : 0 < A) (hb : 0 < B) (hr : 0 ≤ R) (he0 : 0 ≤ E)
-    (he : E ≤ A * (R + totalPair z s))
-    (ht : ∀ i, |scaleSum z s i| ≤ B * R +
-      tolerance A (scaleCost n m) * (E + totalPair z s)) :
-    E ≤ finalConst A (scaleCost n m) B * R ∧
-      ∀ i j, i ≠ j → overlap (z i) (s i) (z j) (s j) ≤ finalConst A (scaleCost n m) B * R := by
-  have hk := scaleCost_pos hn m
-  have hq := totalPair_nonneg hn hs z
-  have hh := totalPair_bound hn hs z hd (by unfold tolerance; positivity) ht
-  have h := absorb ha hk he hh
-  exact ⟨le_trans (le_add_of_nonneg_right hq) h, fun _ _ hij =>
-    (le_totalPair hn hs z hij).trans ((le_add_of_nonneg_left he0).trans h)⟩
-
-def TestedEstimates (n m : ℕ) : Prop :=
-  ∃ A : ℝ, 0 < A ∧ ∀ η : ℝ, 0 < η → ∃ δ B : ℝ, 0 < δ ∧ 0 < B ∧
-    ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-    ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) →
-      Interacting δ z s → gradientError g z s ≤ δ →
-      ∃ (w : Fin m → Space n) (t : Fin m → ℝ), (∀ i, 0 < t i) ∧
-        Interacting (1 / 128) w t ∧
-        gradientError g w t ≤ A * (residualNorm u g + totalPair w t) ∧
-        ∀ i, |scaleSum w t i| ≤ B * residualNorm u g +
-          η * (gradientError g w t + totalPair w t)
-
-lemma stability_of_tests (hn : 3 ≤ n) (h : TestedEstimates n m) :
-    ∃ δ C : ℝ, 0 < δ ∧ 0 < C ∧
-      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-        ∀ (z : Fin m → Space n) (s : Fin m → ℝ),
-          (∀ i, 0 < s i) → Interacting δ z s → gradientError g z s ≤ δ →
-          ∃ (newCenter : Fin m → Space n) (newScale : Fin m → ℝ),
-            let bound := C * residualNorm u g
-            (∀ i, 0 < newScale i) ∧ gradientError g newCenter newScale ≤ bound ∧
-            ∀ i j, i ≠ j →
-              (∫ x, Real.rpow (bubble (newCenter i) (newScale i) x) (criticalPower n) *
-                bubble (newCenter j) (newScale j) x) ≤ bound := by
-  obtain ⟨A, ha, hA⟩ := h
-  have hk := scaleCost_pos hn m
-  obtain ⟨δ, B, hδ, hb, hB⟩ := hA (tolerance A (scaleCost n m)) (by unfold tolerance; positivity)
-  refine ⟨δ, finalConst A (scaleCost n m) B, hδ, by unfold finalConst; positivity, ?_⟩
-  intro u g hu z s hs hd he
-  obtain ⟨w, t, ht, hw, h1, h2⟩ := hB u g hu z s hs hd he
-  exact ⟨w, t, ht, close_estimate hn ht w hw ha hb (residual_nonneg hn hu)
-    (grad_nonneg _) h1 h2⟩
-
-lemma one_bubble_no_pairs (z : Fin 1 → Space n) (s : Fin 1 → ℝ) :
-    totalPair z s = 0 ∧ ∀ i, scaleSum z s i = 0 := by
-  simp [totalPair, scaleSum]
-
-lemma exact_one_bubble (hn : 3 ≤ n) (hu : HasWeakGradient u g) (z : Fin 1 → Space n)
-    (s : Fin 1 → ℝ) (hs : ∀ i, 0 < s i) (he : gradientError g z s = 0)
-    {C : ℝ} (hc : 0 < C) :
-    ∃ (w : Fin 1 → Space n) (t : Fin 1 → ℝ), (∀ i, 0 < t i) ∧
-      gradientError g w t ≤ C * residualNorm u g ∧
-      ∀ i j, i ≠ j → overlap (w i) (t i) (w j) (t j) ≤ C * residualNorm u g := by
-  exact ⟨z, s, hs, he.le.trans (mul_nonneg hc.le (residual_nonneg hn hu)),
-    fun i j hij => (hij (Subsingleton.elim i j)).elim⟩
-
-lemma bubble_grad_norm (hn : 3 ≤ n) {s : ℝ} (hs : 0 < s) (z : Space n) :
-    gradientNorm (bubbleGradient z s) = Real.sqrt (overlap (0 : Space n) 1 0 1) := by
-  rw [← overlap_diag hn hs z, overlap_gradient hn hs hs, gradientNorm,
-    integral_finsetSum _ (f := fun i x => bubbleGradient z s x i ^ 2)
-      (fun i _ => (bubble_grad_mem hn hs z i).integrable_sq)]
+private theorem obDirSelf (g : Space n → Space n) :
+    gradientNorm g ^ 2 = dirichlet g g := by
+  unfold gradientNorm dirichlet
+  rw [Real.sq_sqrt (integral_nonneg (fun x => Finset.sum_nonneg (fun _ _ => sq_nonneg _)))]
   simp only [sq]
 
-lemma grad_sum_bound (f : Fin m → Space n → Space n)
-    (hf : ∀ i j, MemLp (fun x => f i x j) 2 volume) (I : Finset (Fin m)) :
-    gradientNorm (∑ i ∈ I, f i) ≤ ∑ i ∈ I, gradientNorm (f i) := by
-  induction I using Finset.induction_on with
-  | empty => simp [gradientNorm]
-  | @insert i I hi ih =>
-    have hh : ∀ j, MemLp (fun x => (∑ k ∈ I, f k) x j) 2 volume := by
-      intro j
-      simp only [Finset.sum_apply]
-      exact memLp_finsetSum _ (f := fun k x => f k x j) (fun k _ => hf k j)
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact (grad_triangle (hf i) hh).trans (add_le_add le_rfl ih)
-
-lemma remove_coefficients (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i) :
-    gradientError g z s ≤ gradientNorm (g - ∑ i, c i • bubbleGradient (z i) (s i)) +
-      (∑ i, |c i - 1|) * Real.sqrt (overlap (0 : Space n) 1 0 1) := by
-  let f := fun i => bubbleGradient (z i) (s i)
-  have hf (a : Fin m → ℝ) (i : Fin m) (j : Fin n) :
-      MemLp (fun x => (a i • f i) x j) 2 volume :=
-    (bubble_grad_mem hn (hs i) (z i) j).const_smul (a i)
-  have hg : ∀ j, MemLp (fun x => (g - ∑ i, c i • f i) x j) 2 volume := by
-    intro j
-    simp only [Pi.sub_apply, Finset.sum_apply]
-    exact (hu.2.1 j).sub (memLp_finsetSum _ (f := fun i x => (c i • f i) x j)
-      (fun i _ => hf c i j))
-  have hh : ∀ j, MemLp (fun x => (∑ i, (c i - 1) • f i) x j) 2 volume := by
-    intro j
-    simp only [Finset.sum_apply]
-    exact memLp_finsetSum _ (f := fun i x => ((c i - 1) • f i) x j)
-      (fun i _ => hf (fun k => c k - 1) i j)
-  have he : (fun x j => g x j - ∑ i, f i x j) =
-      (g - ∑ i, c i • f i) + ∑ i, (c i - 1) • f i := by
-    ext x j
-    simp only [Pi.add_apply, Pi.sub_apply, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, sub_mul, one_mul, Finset.sum_sub_distrib]
-    ring
-  change gradientNorm (fun x j => g x j - ∑ i, f i x j) ≤ _
-  rw [he]
-  refine (grad_triangle hg hh).trans (add_le_add le_rfl ?_)
-  refine (grad_sum_bound (fun i => (c i - 1) • f i) (hf (fun i => c i - 1)) _).trans_eq ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  unfold f
-  rw [grad_smul, bubble_grad_norm hn (hs i)]
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-lemma weak_test_lhs (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hφ : IsTest φ) (i : Fin n) :
-    Integrable (fun x => u x * partialDeriv φ x i) volume := by
-  have := dual_holder hn
-  have hi : MemLp (fun x => partialDeriv φ x i) (dualCrit n) volume :=
-    (partial_cont hφ i).memLp_of_hasCompactSupport (partial_compact hφ i)
-  exact (show MemLp u (crit n) volume from hu.1).integrable_mul hi
-
-lemma weak_test_rhs (hu : HasWeakGradient u g) (hφ : IsTest φ) (i : Fin n) :
-    Integrable (fun x => g x i * φ x) volume :=
-  (hu.2.1 i).integrable_mul (test_mem hφ 2)
-
-lemma weak_add (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) :
-    HasWeakGradient (u + v) (g + h) := by
-  refine ⟨hu.1.add hv.1, fun i => (hu.2.1 i).add (hv.2.1 i), fun ψ hψ i => ?_⟩
-  simp only [Pi.add_apply, add_mul, integral_add (weak_test_lhs hn hu hψ i)
-    (weak_test_lhs hn hv hψ i), integral_add (weak_test_rhs hu hψ i) (weak_test_rhs hv hψ i),
-    hu.2.2 ψ hψ i, hv.2.2 ψ hψ i, neg_add]
-
-lemma weak_smul (hu : HasWeakGradient u g) (c : ℝ) :
-    HasWeakGradient (c • u) (c • g) := by
-  refine ⟨hu.1.const_smul c, fun i => (hu.2.1 i).const_smul c, fun ψ hψ i => ?_⟩
-  simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul, hu.2.2 ψ hψ i, mul_neg]
-
-lemma weak_sub (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) :
-    HasWeakGradient (u - v) (g - h) := by
-  simpa only [neg_one_smul, sub_eq_add_neg] using weak_add hn hu (weak_smul hv (-1))
-
-lemma weak_zero (n : ℕ) :
-    HasWeakGradient (0 : Space n → ℝ) (0 : Space n → Space n) := by
-  exact ⟨MemLp.zero, fun _ => MemLp.zero', fun _ _ _ => by simp⟩
-
-lemma weak_sum (hn : 3 ≤ n) (f : Fin m → Space n → ℝ) (G : Fin m → Space n → Space n)
-    (hf : ∀ i, HasWeakGradient (f i) (G i)) (I : Finset (Fin m)) :
-    HasWeakGradient (∑ i ∈ I, f i) (∑ i ∈ I, G i) := by
-  induction I using Finset.induction_on with
-  | empty => simpa using weak_zero n
-  | insert i I hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact weak_add hn (hf i) ih
-
-lemma remainder_weak (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i) :
-    HasWeakGradient (u - ∑ i, c i • bubble (z i) (s i))
-      (g - ∑ i, c i • bubbleGradient (z i) (s i)) :=
-  weak_sub hn hu (weak_sum hn _ _ (fun i => weak_smul (bubble_weak hn (hs i) (z i)) (c i)) _)
-
-lemma partial_smul (hφ : IsTest φ) (c : ℝ) :
-    partialDeriv (c • φ) = c • partialDeriv φ := by
-  ext x i
-  unfold partialDeriv
-  rw [fderiv_const_smul (hφ.1.differentiable (by simp) x)]
-  rfl
-
-lemma partial_add (hu : IsTest u) (hv : IsTest v) :
-    partialDeriv (u + v) = partialDeriv u + partialDeriv v := by
-  ext x i
-  unfold partialDeriv
-  rw [fderiv_add (hu.1.differentiable (by simp) x) (hv.1.differentiable (by simp) x)]
-  rfl
-
-lemma approx_smul (hu : Approximable u g) (c : ℝ) : Approximable (c • u) (c • g) := by
-  intro ε hε
-  have hc : 0 < |c| + 1 := by positivity
-  obtain ⟨ψ, hψ, h1, h2⟩ := hu (ε / (|c| + 1)) (by positivity)
-  have hle : |c| * (ε / (|c| + 1)) ≤ ε := by
-    rw [← mul_div_assoc, div_le_iff₀ hc]
-    linarith
-  refine ⟨c • ψ, ⟨contDiff_const.smul hψ.1, hψ.2.comp_left (g := fun t => c * t)
-    (mul_zero _)⟩, ?_, ?_⟩
-  · rw [partial_smul hψ, ← smul_sub, grad_smul]
-    exact (mul_le_mul_of_nonneg_left h1 (abs_nonneg _)).trans hle
-  · rw [← smul_sub, lpNorm_const_smul]
-    exact (mul_le_mul_of_nonneg_left h2 (abs_nonneg c)).trans hle
-
-lemma approx_add (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h)
-    (ha : Approximable u g) (hb : Approximable v h) : Approximable (u + v) (g + h) := by
-  intro ε hε
-  obtain ⟨ψ, hψ, h1, h2⟩ := ha (ε / 2) (by positivity)
-  obtain ⟨χ, hχ, h3, h4⟩ := hb (ε / 2) (by positivity)
-  refine ⟨ψ + χ, ⟨hψ.1.add hχ.1, hψ.2.add hχ.2⟩, ?_, ?_⟩
-  · rw [partial_add hψ hχ, add_sub_add_comm]
-    have hh := grad_triangle (g := g - partialDeriv ψ) (h := h - partialDeriv χ)
-      (fun i => (hu.2.1 i).sub (test_dmem hψ i)) (fun i => (hv.2.1 i).sub (test_dmem hχ i))
-    exact hh.trans (by linarith)
-  · have hc : 1 ≤ crit n := by
-      unfold crit
-      rw [ENNReal.one_le_ofReal]
-      linarith [power_gt_one hn]
-    rw [add_sub_add_comm]
-    exact (lpNorm_add_le (g := v - χ) ((show MemLp u (crit n) volume from hu.1).sub
-      (test_mem hψ _)) hc).trans (by linarith)
-
-lemma approx_zero (n : ℕ) : Approximable (0 : Space n → ℝ) (0 : Space n → Space n) := by
-  intro ε hε
-  refine ⟨fun _ => 0, ⟨contDiff_const, HasCompactSupport.zero⟩, ?_, ?_⟩
-  · simp [gradientNorm, partialDeriv, hε.le]
-  · change lpNorm ((0 : Space n → ℝ) - 0) _ _ ≤ _
-    simpa using hε.le
-
-lemma approx_sum (hn : 3 ≤ n) (f : Fin m → Space n → ℝ) (G : Fin m → Space n → Space n)
-    (hf : ∀ i, HasWeakGradient (f i) (G i)) (ha : ∀ i, Approximable (f i) (G i))
-    (I : Finset (Fin m)) : Approximable (∑ i ∈ I, f i) (∑ i ∈ I, G i) := by
-  induction I using Finset.induction_on with
-  | empty => simpa using approx_zero n
-  | insert i I hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact approx_add hn (hf i) (weak_sum hn f G hf I) (ha i) ih
-
-lemma approx_sub (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h)
-    (ha : Approximable u g) (hb : Approximable v h) : Approximable (u - v) (g - h) := by
-  simpa only [neg_one_smul, sub_eq_add_neg] using
-    approx_add hn hu (weak_smul hv (-1)) ha (approx_smul hb (-1))
-
-lemma remainder_approx (hn : 3 ≤ n) (hu : HasWeakGradient u g) (ha : Approximable u g)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i) :
-    Approximable (u - ∑ i, c i • bubble (z i) (s i))
-      (g - ∑ i, c i • bubbleGradient (z i) (s i)) := by
-  have hw (i : Fin m) := weak_smul (bubble_weak hn (hs i) (z i)) (c i)
-  have hb (i : Fin m) := approx_smul (bubble_approx hn (hs i) (z i)) (c i)
-  exact approx_sub hn hu (weak_sum hn _ _ hw _) ha (approx_sum hn _ _ hw hb _)
-
-lemma residual_on_bubble (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    {s : ℝ} (hs : 0 < s) (z : Space n) :
-    |action u g (bubble z s) (bubbleGradient z s)| ≤
-      residualNorm u g * Real.sqrt (overlap (0 : Space n) 1 0 1) := by
-  rw [← bubble_grad_norm hn hs z]
-  exact residual_of_approx hn hu (bubble_weak hn hs z) (bubble_approx hn hs z)
-
-lemma remainder_sobolev (hn : 3 ≤ n) (hu : HasWeakGradient u g) (ha : Approximable u g)
-    (z : Fin m → Space n) (s : Fin m → ℝ) (hs : ∀ i, 0 < s i) :
-    lpNorm (u - ∑ i, bubble (z i) (s i)) (crit n) volume ≤
-      sobConst n * gradientError g z s := by
-  have h := sobolev_of_approx hn (remainder_weak hn hu z s (fun _ => 1) hs)
-    (remainder_approx hn hu ha z s (fun _ => 1) hs)
-  have he : gradientError g z s = gradientNorm (g - ∑ i, bubbleGradient (z i) (s i)) := by
-    unfold gradientError
-    congr 1
-    ext x j
-    simp [Finset.sum_apply]
-  rw [he]
-  simpa only [one_smul] using h
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u : Space n → ℝ} {g : Space n → Space n} {s : ℝ}
-
-def core (z : Space n) (s : ℝ) (x : Space n) := bubble z s x / denom z s x
-
-def coreFactor (n : ℕ) : ℝ := (n : ℝ) / (n - 2)
-
-lemma coreFactor_pos (hn : 3 ≤ n) : 0 < coreFactor n := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  exact div_pos (by positivity) (by linarith)
-
-lemma core_pos (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) : 0 < core z s x :=
-  div_pos (bubble_pos hn hs z x) (denom_pos z s x)
-
-lemma core_le (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) : core z s x ≤ bubble z s x :=
-  div_le_self (bubble_pos hn hs z x).le (denom_one z s x)
-
-lemma core_smooth (hs : 0 < s) (z : Space n) : ContDiff ℝ ∞ (core z s) :=
-  (bubble_smooth hs z).div (denom_smooth z s) (fun x => (denom_pos z s x).ne')
-
-lemma core_gradient (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (i : Fin n) :
-    partialDeriv (core z s) x i = coreFactor n * bubbleGradient z s x i / denom z s x := by
-  have hd := denom_pos z s x
-  have h := (bubble_deriv hs x z i).fun_div (denom_deriv x z s i)
-    (by rw [line_zero]; exact hd.ne')
-  rw [line_zero] at h
-  refine (along_axis ((core_smooth hs z).differentiable (by simp) x) i).unique ?_
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hc : 0 < (n : ℝ) - 2 := by linarith
-  convert! h using 1
-  unfold bubbleGradient coreFactor
-  unfold denom at *
-  field_simp
-  ring
-
-lemma core_gradient_le (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (i : Fin n) :
-    |partialDeriv (core z s) x i| ≤ |coreFactor n * bubbleGradient z s x i| := by
-  rw [core_gradient hn hs, abs_div, abs_of_pos (denom_pos z s x)]
-  exact div_le_self (abs_nonneg _) (denom_one z s x)
-
-lemma core_weak (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    HasWeakGradient (core z s) (partialDeriv (core z s)) := by
-  have hc := core_smooth hs z
-  refine ⟨(bubble_mem hn hs z).mono hc.continuous.aestronglyMeasurable ?_, ?_,
-    fun _ hφ i => parts_test (hc.of_le (by simp)) hφ i⟩
-  · refine Eventually.of_forall fun x => ?_
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (core_pos hn hs z x),
-      abs_of_pos (bubble_pos hn hs z x)]
-    exact core_le hn hs z x
-  · intro i
-    have h : Continuous (fun x => partialDeriv (core z s) x i) :=
-      (hc.continuous_fderiv (by simp)).clm_apply (continuous_const (y := axis i))
-    exact ((bubble_grad_mem hn hs z i).const_smul (coreFactor n)).mono h.aestronglyMeasurable
-      (Eventually.of_forall fun x => core_gradient_le hn hs z x i)
-
-lemma core_approx (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    Approximable (core z s) (partialDeriv (core z s)) := by
-  refine smooth_approx hn (core_smooth hs z) (core_pos hn hs z) ?_ (core_weak hn hs z)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (bubble_decay hn hs z) (fun x => (core_pos hn hs z x).le) (core_le hn hs z)
-
-lemma core_energy (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    gradientNorm (partialDeriv (core z s)) ≤ coreFactor n * gradientNorm (bubbleGradient z s) := by
-  rw [← abs_of_pos (coreFactor_pos hn), ← grad_smul]
-  apply Real.sqrt_le_sqrt
-  have h := core_weak hn hs z
-  refine integral_mono
-    (integrable_finsetSum _ (f := fun i x => partialDeriv (core z s) x i ^ 2)
-      (fun i _ => (h.2.1 i).integrable_sq))
-    (integrable_finsetSum _ (f := fun i x => ((coreFactor n • bubbleGradient z s) x i) ^ 2)
-      (fun i _ => ((bubble_grad_mem hn hs z i).const_smul (coreFactor n)).integrable_sq)) ?_
-  intro x
-  exact Finset.sum_le_sum fun i _ => sq_le_sq.mpr (core_gradient_le hn hs z x i)
-
-def scaleGrad (z : Space n) (s : ℝ) :=
-  halfDim n • ((2 : ℝ) • partialDeriv (core z s) - bubbleGradient z s)
-
-lemma scaleMode_core (z : Space n) (s : ℝ) :
-    scaleMode z s = halfDim n • ((2 : ℝ) • core z s - bubble z s) := by
-  ext x
-  simp only [Pi.smul_apply, Pi.sub_apply, scaleMode, core, smul_eq_mul]
-  ring
-
-lemma scale_weak (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    HasWeakGradient (scaleMode z s) (scaleGrad z s) := by
-  rw [scaleMode_core]
-  exact weak_smul (weak_sub hn (weak_smul (core_weak hn hs z) 2) (bubble_weak hn hs z)) _
-
-lemma scale_approx (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    Approximable (scaleMode z s) (scaleGrad z s) := by
-  rw [scaleMode_core]
-  exact approx_smul (approx_sub hn (weak_smul (core_weak hn hs z) 2) (bubble_weak hn hs z)
-    (approx_smul (core_approx hn hs z) 2) (bubble_approx hn hs z)) _
-
-def scaleCostNorm (n : ℕ) :=
-  halfDim n * (2 * coreFactor n + 1) * Real.sqrt (overlap (0 : Space n) 1 0 1)
-
-lemma scale_energy (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    gradientNorm (scaleGrad z s) ≤ scaleCostNorm n := by
-  have ha := (weak_smul (core_weak hn hs z) 2).2.1
-  have hb := (weak_smul (bubble_weak hn hs z) (-1)).2.1
-  have h := grad_triangle (g := (2 : ℝ) • partialDeriv (core z s))
-    (h := (-1 : ℝ) • bubbleGradient z s) ha hb
-  rw [grad_smul, grad_smul, neg_one_smul, ← sub_eq_add_neg, abs_neg, abs_one,
-    one_mul, abs_of_pos (two_pos : (0 : ℝ) < 2)] at h
-  rw [scaleGrad, grad_smul, abs_of_pos (half_pos hn), scaleCostNorm, ← bubble_grad_norm hn hs z,
-    mul_assoc]
-  exact mul_le_mul_of_nonneg_left (h.trans (by linarith [core_energy hn hs z])) (half_pos hn).le
-
-lemma residual_on_scale (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (hs : 0 < s) (z : Space n) :
-    |action u g (scaleMode z s) (scaleGrad z s)| ≤ residualNorm u g * scaleCostNorm n :=
-  (residual_of_approx hn hu (scale_weak hn hs z) (scale_approx hn hs z)).trans
-    (mul_le_mul_of_nonneg_left (scale_energy hn hs z) (residual_nonneg hn hu))
-
-lemma scale_pair_grad (hn : 3 ≤ n) (hs : 0 < s) {t : ℝ} (ht : 0 < t) (z w : Space n) :
-    scalePair z s w t = ∑ i, ∫ x, bubbleGradient w t x i * scaleGrad z s x i := by
-  have h := residual_on_scale hn (bubble_weak hn ht w) hs z
-  rw [bubble_residual_zero hn ht, zero_mul, abs_nonpos_iff,
-    action_eq hn (bubble_weak hn ht w) (scale_weak hn hs z).1 (scale_weak hn hs z).2.1] at h
-  simp_rw [source_bubble hn ht] at h
-  unfold scalePair
-  linarith
-
-lemma scale_orthogonal (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    ∑ i, ∫ x, bubbleGradient z s x i * scaleGrad z s x i = 0 := by
-  rw [← scale_pair_grad hn hs hs]
-  exact scale_self hn hs z
-
-lemma scale_interaction (hn : 3 ≤ n) (hs : 0 < s) {t : ℝ} (ht : 0 < t)
-    (hst : t ≤ s) (z w : Space n) (hd : 128 ≤ separation z s w t) :
-    ∑ i, ∫ x, bubbleGradient w t x i * scaleGrad z s x i ≤
-      -(halfDim n / 2) * overlap z s w t := by
-  rw [← scale_pair_grad hn hs ht]
-  exact scale_overlap_negative hn hs ht hst z w hd
-
-lemma scaleCostNorm_pos (hn : 3 ≤ n) : 0 < scaleCostNorm n := by
-  have := half_pos hn
-  have := coreFactor_pos hn
-  have := overlap_pos hn one_pos one_pos (0 : Space n) 0
-  unfold scaleCostNorm
-  positivity
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-def profile (z : Fin m → Space n) (s c : Fin m → ℝ) :=
-  ∑ i, c i • bubble (z i) (s i)
-
-def profileGrad (z : Fin m → Space n) (s c : Fin m → ℝ) :=
-  ∑ i, c i • bubbleGradient (z i) (s i)
-
-lemma profile_weak (hn : 3 ≤ n) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) : HasWeakGradient (profile z s c) (profileGrad z s c) :=
-  weak_sum hn _ _ (fun i => weak_smul (bubble_weak hn (hs i) (z i)) (c i)) _
-
-lemma power_ge_two (hn : 3 ≤ n) (hn' : n ≤ 5) : 2 ≤ criticalPower n := by
-  have h1 : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h2 : (n : ℝ) ≤ 5 := by exact_mod_cast hn'
-  unfold criticalPower
-  rw [le_div_iff₀ (by linarith : 0 < (n : ℝ) - 2)]
-  linarith
-
-lemma weighted_excess {p : ℝ} (hp : 2 ≤ p) (a c : Fin m → ℝ)
-    (ha : ∀ i, 0 < a i) (hc : ∀ i, 1 ≤ c i) (j : Fin m) :
-    a j * ((∑ i, c i * a i) ^ (p - 1) - (a j) ^ (p - 1)) ≤
-      (∑ i, c i * a i) * |∑ i, c i * a i| ^ (p - 1) - ∑ i, c i * (a i ^ p) := by
-  let S := ∑ i, c i * a i
-  have hb (i) : a i ≤ c i * a i := le_mul_of_one_le_left (ha i).le (hc i)
-  have he (i) : a i ≤ S := (hb i).trans
-    (Finset.single_le_sum (f := fun k => c k * a k) (fun k _ => (ha k).le.trans (hb k))
-      (Finset.mem_univ i))
-  have hf (i) : 0 ≤ S ^ (p - 1) - a i ^ (p - 1) :=
-    sub_nonneg.mpr (Real.rpow_le_rpow (ha i).le (he i) (by linarith))
-  let F := fun i => c i * a i * (S ^ (p - 1) - a i ^ (p - 1))
-  have h : ∑ i, F i = S * |S| ^ (p - 1) - ∑ i, c i * (a i ^ p) := by
-    have h1 (i) : F i = c i * a i * S ^ (p - 1) - c i * a i ^ p := by
-      unfold F
-      rw [mul_sub, mul_assoc (c i) (a i) (a i ^ (p - 1)), Real.rpow_sub_one (ha i).ne',
-        mul_div_cancel₀ _ (ha i).ne']
-    simp_rw [h1]
-    rw [Finset.sum_sub_distrib, ← Finset.sum_mul, abs_of_pos ((ha j).trans_le (he j))]
-  refine le_trans (mul_le_mul_of_nonneg_right (hb j) (hf j)) ?_
-  exact (Finset.single_le_sum (f := F)
-    (fun k _ => mul_nonneg ((ha k).le.trans (hb k)) (hf k)) (Finset.mem_univ j)).trans_eq h
-
-lemma weighted_cross {p : ℝ} (hp : 2 ≤ p) (a c : Fin m → ℝ)
-    (ha : ∀ i, 0 < a i) (hc : ∀ i, 1 ≤ c i) {i j : Fin m} (hij : i ≠ j) :
-    a i ^ (p - 1) * a j ≤
-      (∑ i, c i * a i) * |∑ i, c i * a i| ^ (p - 1) - ∑ i, c i * (a i ^ p) := by
-  have hb (k) : a k ≤ c k * a k := le_mul_of_one_le_left (ha k).le (hc k)
-  have hm : a i + a j ≤ ∑ k, c k * a k := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-    exact add_le_add (hb i) ((hb j).trans (Finset.single_le_sum (f := fun k => c k * a k)
-      (fun k _ => (ha k).le.trans (hb k)) (Finset.mem_erase.mpr ⟨Ne.symm hij, Finset.mem_univ _⟩)))
-  have h1 := (Real.add_rpow_le_rpow_add (ha i).le (ha j).le
-    (by linarith : 1 ≤ p - 1)).trans
-      (Real.rpow_le_rpow (add_pos (ha i) (ha j)).le hm (by linarith))
-  rw [mul_comm]
-  exact (mul_le_mul_of_nonneg_left (le_sub_iff_add_le.mpr h1) (ha j).le).trans
-    (weighted_excess hp a c ha hc j)
-
-lemma weighted_amplitude {p : ℝ} (hp : 2 ≤ p) (a c : Fin m → ℝ)
-    (ha : ∀ i, 0 < a i) (hc : ∀ i, 1 ≤ c i) (j : Fin m) :
-    (c j - 1) * a j ^ p ≤
-      (∑ i, c i * a i) * |∑ i, c i * a i| ^ (p - 1) - ∑ i, c i * (a i ^ p) := by
-  have h0 (i) := mul_nonneg (zero_le_one.trans (hc i)) (ha i).le
-  have h1 : c j * a j ≤ ∑ i, c i * a i :=
-    Finset.single_le_sum (f := fun i => c i * a i) (fun i _ => h0 i) (Finset.mem_univ j)
-  have h2 := Real.rpow_le_rpow (h0 j) h1 (by linarith : 0 ≤ p - 1)
-  rw [Real.mul_rpow (zero_le_one.trans (hc j)) (ha j).le] at h2
-  have h3 : c j ≤ c j ^ (p - 1) := by
-    simpa using Real.rpow_le_rpow_of_exponent_le (hc j) (by linarith : 1 ≤ p - 1)
-  have h4 := (mul_le_mul_of_nonneg_right h3 (Real.rpow_nonneg (ha j).le (p - 1))).trans h2
-  refine le_trans ?_ (weighted_excess hp a c ha hc j)
-  have h5 : a j * a j ^ (p - 1) = a j ^ p := by
-    rw [Real.rpow_sub_one (ha j).ne', mul_div_cancel₀ _ (ha j).ne']
-  rw [← h5]
-  linarith [mul_le_mul_of_nonneg_left h4 (ha j).le]
-
-def excess (z : Fin m → Space n) (s c : Fin m → ℝ) (x : Space n) :=
-  source (profile z s c) x - ∑ i, c i * bubble (z i) (s i) x ^ criticalPower n
-
-lemma gradient_sum_pair (hn : 3 ≤ n) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) (i : Fin m) :
-    (∑ j, ∫ x, profileGrad z s c x j * bubbleGradient (z i) (s i) x j) =
-      ∑ k, c k * overlap (z k) (s k) (z i) (s i) := by
-  have he (j : Fin n) : (∫ x, profileGrad z s c x j * bubbleGradient (z i) (s i) x j) =
-      ∑ k, c k * ∫ x, bubbleGradient (z k) (s k) x j * bubbleGradient (z i) (s i) x j := by
-    have h (k : Fin m) (_ : k ∈ Finset.univ) :
-        Integrable (fun x => c k * (bubbleGradient (z k) (s k) x j *
-          bubbleGradient (z i) (s i) x j)) volume :=
-      ((bubble_grad_mem hn (hs k) (z k) j).integrable_mul
-        (bubble_grad_mem hn (hs i) (z i) j)).const_mul _
-    simp only [profileGrad, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul,
-      mul_assoc, integral_finsetSum _ h, integral_const_mul]
-  simp_rw [he]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [overlap_gradient hn (hs k) (hs i), Finset.mul_sum]
-
-lemma excess_integrable (hn : 3 ≤ n) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) (i : Fin m) :
-    Integrable (fun x => excess z s c x * bubble (z i) (s i) x) volume ∧
-    (∫ x, excess z s c x * bubble (z i) (s i) x) =
-      action (profile z s c) (profileGrad z s c) (bubble (z i) (s i))
-        (bubbleGradient (z i) (s i)) := by
-  have := dual_holder hn
-  have hw := profile_weak hn z s c hs
-  have ha : Integrable (fun x => source (profile z s c) x * bubble (z i) (s i) x) volume :=
-    (source_mem hn hw.1).integrable_mul (bubble_mem hn (hs i) (z i))
-  have hb (k : Fin m) (_ : k ∈ Finset.univ) :
-      Integrable (fun x => c k * (bubble (z k) (s k) x ^ criticalPower n *
-        bubble (z i) (s i) x)) volume :=
-    (interaction_integrable hn (hs k) (z k) (bubble_mem hn (hs i) (z i))).const_mul _
-  simp only [excess, sub_mul, Finset.sum_mul, mul_assoc]
-  refine ⟨ha.sub (integrable_finsetSum _ hb), ?_⟩
-  rw [integral_sub ha (integrable_finsetSum _ hb), integral_finsetSum _ hb,
-    action_eq hn hw (bubble_mem hn (hs i) (z i)) (bubble_grad_mem hn (hs i) (z i)),
-    gradient_sum_pair hn z s c hs]
-  simp only [integral_const_mul, overlap, sub_eq_add_neg, add_comm]
-
-lemma excess_le (hn : 3 ≤ n) (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i)
-    (i : Fin m) :
-    (∫ x, excess z s c x * bubble (z i) (s i) x) ≤
-      residualNorm (profile z s c) (profileGrad z s c) * Real.sqrt (overlap (0 : Space n) 1 0 1) := by
-  rw [(excess_integrable hn z s c hs i).2]
-  exact (le_abs_self _).trans (residual_on_bubble hn (profile_weak hn z s c hs) (hs i) (z i))
-
-lemma positive_cross (hn : 3 ≤ n) (hn' : n ≤ 5) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) (hc : ∀ i, 1 ≤ c i) {i j : Fin m} (hij : i ≠ j) :
-    overlap (z i) (s i) (z j) (s j) ≤
-      residualNorm (profile z s c) (profileGrad z s c) * Real.sqrt (overlap (0 : Space n) 1 0 1) := by
-  refine le_trans ?_ (excess_le hn z s c hs i)
-  apply integral_mono (interaction_integrable hn (hs i) (z i) (bubble_mem hn (hs j) (z j)))
-    (excess_integrable hn z s c hs i).1
-  intro x
-  have h1 (k) := bubble_pos hn (hs k) (z k) x
-  have h : bubble (z i) (s i) x ^ (criticalPower n - 1) * bubble (z j) (s j) x ≤
-      excess z s c x := by
-    simpa only [excess, source, profile, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using
-      weighted_cross (power_ge_two hn hn') (fun k => bubble (z k) (s k) x) c h1 hc hij
-  have he := mul_le_mul_of_nonneg_right h (h1 i).le
-  rw [Real.rpow_sub_one (h1 i).ne', mul_right_comm, div_mul_cancel₀ _ (h1 i).ne'] at he
-  exact he
-
-lemma positive_coefficient (hn : 3 ≤ n) (hn' : n ≤ 5) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) (hc : ∀ i, 1 ≤ c i) (i : Fin m) :
-    |c i - 1| * Real.sqrt (overlap (0 : Space n) 1 0 1) ≤
-      residualNorm (profile z s c) (profileGrad z s c) := by
-  have hp := overlap_pos hn one_pos one_pos (0 : Space n) 0
-  have he : (c i - 1) * overlap (z i) (s i) (z i) (s i) ≤
-      residualNorm (profile z s c) (profileGrad z s c) * Real.sqrt (overlap (0 : Space n) 1 0 1) := by
-    refine le_trans ?_ (excess_le hn z s c hs i)
-    unfold overlap
-    rw [← integral_const_mul]
-    apply integral_mono ((interaction_integrable hn (hs i) (z i)
-      (bubble_mem hn (hs i) (z i))).const_mul _) (excess_integrable hn z s c hs i).1
-    intro x
-    have h1 (k) := bubble_pos hn (hs k) (z k) x
-    have h : (c i - 1) * bubble (z i) (s i) x ^ criticalPower n ≤ excess z s c x := by
-      simpa only [excess, source, profile, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using
-        weighted_amplitude (power_ge_two hn hn') (fun k => bubble (z k) (s k) x) c h1 hc i
-    dsimp only
-    rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right h (h1 i).le
-  rw [overlap_diag hn (hs i)] at he
-  apply le_of_mul_le_mul_right _ (Real.sqrt_pos.mpr hp)
-  rw [abs_of_nonneg (sub_nonneg.mpr (hc i)), mul_assoc, ← sq, Real.sq_sqrt hp.le]
-  exact he
-
-lemma positive_gradient_error (hn : 3 ≤ n) (hn' : n ≤ 5) (z : Fin m → Space n)
-    (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i) (hc : ∀ i, 1 ≤ c i) :
-    gradientError (profileGrad z s c) z s ≤
-      m * residualNorm (profile z s c) (profileGrad z s c) := by
-  have he := remove_coefficients hn (profile_weak hn z s c hs) z s c hs
-  have hzero : gradientNorm (profileGrad z s c - ∑ i, c i • bubbleGradient (z i) (s i)) = 0 := by
-    simp [profileGrad, gradientNorm]
-  rw [hzero, zero_add, Finset.sum_mul] at he
-  have hsum := Finset.sum_le_sum (s := Finset.univ) (fun i _ =>
-    positive_coefficient hn hn' z s c hs hc i)
-  exact he.trans (by simpa using hsum)
-
-lemma positive_profile_stability (hn : 3 ≤ n) (hn' : n ≤ 5) (m : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (z : Fin m → Space n) (s c : Fin m → ℝ),
-      (∀ i, 0 < s i) → (∀ i, 1 ≤ c i) →
-      let bound := C * residualNorm (profile z s c) (profileGrad z s c)
-      gradientError (profileGrad z s c) z s ≤ bound ∧
-        ∀ i j, i ≠ j → overlap (z i) (s i) (z j) (s j) ≤ bound := by
-  let M := Real.sqrt (overlap (0 : Space n) 1 0 1)
-  have hp : 0 < M := Real.sqrt_pos.mpr (overlap_pos hn one_pos one_pos _ _)
-  refine ⟨m + M, by positivity, ?_⟩
-  intro z s c hs hc
-  have hr := residual_nonneg hn (profile_weak hn z s c hs)
-  constructor
-  · exact (positive_gradient_error hn hn' z s c hs hc).trans
-      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hp.le) hr)
-  · intro i j hij
-    refine (positive_cross hn hn' z s c hs hc hij).trans ?_
-    rw [mul_comm (residualNorm _ _)]
-    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (Nat.cast_nonneg _)) hr
-
-lemma residual_congr (hu : u =ᵐ[volume] v) (hg : g =ᵐ[volume] h) :
-    residualNorm u g = residualNorm v h := by
-  have he (φ : Space n → ℝ) : action u g φ (partialDeriv φ) = action v h φ (partialDeriv φ) := by
-    unfold action source
-    apply integral_congr_ae
-    filter_upwards [hu, hg] with x hx hy
-    simp only [hx, hy]
-  change sSup (residualSet u g) = sSup (residualSet v h)
-  simp only [residualSet, he]
-
-lemma gradientError_congr (hg : g =ᵐ[volume] h) (z : Fin m → Space n) (s : Fin m → ℝ) :
-    gradientError g z s = gradientError h z s := by
-  unfold gradientError gradientNorm
-  apply congrArg Real.sqrt
+private theorem obUEq (hn : 3 ≤ n) (hl : ObLaws n) (hs : 0 < s) (z : Space n) :
+    HasWeakGradient (bubble z s) (bubbleGradient z s) ∧
+      ∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+        dirichlet (bubbleGradient z s) k = ∫ x, (bubble z s x) ^ (criticalPower n) * v x := by
+  have h := ((hl z s hs).2 0 0).1
+  have hf : obLift z s 0 0 (fun _ => 1) = bubble z s := by
+    funext x
+    simp [obLift]
+  dsimp only [ObLaw] at h
+  rw [hf, (hl z s hs).1] at h
+  refine ⟨h.1, fun v k hv => ?_⟩
+  rw [h.2 v k hv]
   apply integral_congr_ae
-  filter_upwards [hg] with x hx
-  simp only [hx]
+  filter_upwards with x
+  rw [show (bubble z s x) ^ (criticalPower n) =
+    (bubble z s x) ^ (criticalPower n - 1) * bubble z s x by
+      rw [← Real.rpow_add_one (obUp hn hs z x).ne', sub_add_cancel], obWeight hn hs]
+  unfold obL
+  ring
 
-lemma positive_family (hn : 3 ≤ n) (hn' : n ≤ 5) (m : ℕ) :
-    ∃ C : ℝ, 0 < C ∧
-      ∀ (u : Space n → ℝ) (g : Space n → Space n)
-        (z : Fin m → Space n) (s c : Fin m → ℝ),
-        (∀ i, 0 < s i) → (∀ i, 1 ≤ c i) → u =ᵐ[volume] profile z s c →
-        g =ᵐ[volume] profileGrad z s c →
-        ∃ (newCenter : Fin m → Space n) (newScale : Fin m → ℝ),
-          let bound := C * residualNorm u g
-          (∀ i, 0 < newScale i) ∧ gradientError g newCenter newScale ≤ bound ∧
-          ∀ i j, i ≠ j →
-            (∫ x, Real.rpow (bubble (newCenter i) (newScale i) x) (criticalPower n) *
-              bubble (newCenter j) (newScale j) x) ≤ bound := by
-  obtain ⟨C, hC, h⟩ := positive_profile_stability hn hn' m
-  refine ⟨C, hC, ?_⟩
-  intro u g z s c hs hc hu hg
-  refine ⟨z, s, hs, ?_⟩
-  rw [residual_congr hu hg, gradientError_congr hg]
-  exact h z s c hs hc
+private theorem obPot (z : Space n) (s : ℝ) (w v : Space n → ℝ) :
+    potential z s w v = ∫ x, (bubble z s x) ^ (criticalPower n - 1) * w x * v x := rfl
 
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-lemma crit_ge (hn : 3 ≤ n) : 1 ≤ crit n := by
-  rw [crit, ENNReal.one_le_ofReal]
-  linarith [power_gt_one hn]
-
-lemma crit_holder (hn : 3 ≤ n) : (crit n).HolderTriple (n : ℝ≥0∞) 2 := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hp := power_gt_one hn
-  apply ENNReal.HolderTriple.of_toReal
-  rw [crit, ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_natCast, ENNReal.toReal_ofNat]
-  refine ⟨?_, by linarith, by linarith⟩
-  have h1 : 0 < (n : ℝ) - 2 := by linarith
-  have h2 : 0 < (n : ℝ) := by linarith
-  rw [criticalPower, div_add_one (by linarith : (n : ℝ) - 2 ≠ 0), inv_div]
+private theorem obTEq (hn : 3 ≤ n) (hl : ObLaws n) (hs : 0 < s) (z b : Space n) (t : ℝ) :
+    let T := tangentMode z s b t
+    HasWeakGradient T (partialDeriv T) ∧
+      ∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+        dirichlet k (partialDeriv T) = criticalPower n * potential z s v T := by
+  have h := ((hl z s hs).2 b t).2.1
+  have ht : tangentMode z s b t = obLift z s b t (fun r => r) := obTan hs z b t
+  rw [ht]
+  refine ⟨h.1, fun v k hv => ?_⟩
+  rw [obDirSwap, h.2 v k hv, obPot, ← integral_const_mul]
+  apply integral_congr_ae
+  filter_upwards with x
+  rw [obWeight hn hs]
+  have hp := obN hn
+  unfold obL criticalPower obLift
   field_simp
   ring
 
-def productGrad (φ u : Space n → ℝ) (g : Space n → Space n) (x : Space n) (i : Fin n) :=
-  φ x * g x i + u x * partialDeriv φ x i
+private theorem obXsqInt (hn : 3 ≤ n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (hu : Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume) :
+    Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1) * obX z s b t x ^ 2)
+      volume := by
+  refine (hu.mul_const (modeSize b t ^ 2)).mono'
+    (hu.aestronglyMeasurable.mul ((obXc hs z b t).pow 2).aestronglyMeasurable) ?_
+  filter_upwards with x
+  have hp := Real.rpow_pos_of_pos (obUp hn hs z x) (criticalPower n + 1)
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hp.le (sq_nonneg _))]
+  apply mul_le_mul_of_nonneg_left _ hp.le
+  simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (obXle hs z x b t) 2
 
-lemma pd_mul (ha : IsTest φ) (hb : IsTest v) (x : Space n) (i : Fin n) :
-    partialDeriv (φ * v) x i = partialDeriv φ x i * v x + φ x * partialDeriv v x i := by
-  have h := (along_axis (ha.1.differentiable (by simp) x) i).mul
-    (along_axis (hb.1.differentiable (by simp) x) i)
-  rw [line_zero] at h
-  exact (along_axis ((ha.1.mul hb.1).differentiable (by simp) x) i).unique h
-
-lemma weak_cutoff (hn : 3 ≤ n) (hu : HasWeakGradient u g) (ha : IsTest φ) :
-    HasWeakGradient (φ * u) (productGrad φ u g) := by
-  have := crit_holder hn
-  have hm : MemLp u (crit n) volume := hu.1
-  have ht := test_mem ha ⊤
-  have hd (i : Fin n) : MemLp (fun x => u x * partialDeriv φ x i) 2 volume :=
-    ((partial_cont ha i).memLp_of_hasCompactSupport (p := (n : ℝ≥0∞))
-      (partial_compact ha i)).mul' hm
-  have hg (i : Fin n) : MemLp (fun x => φ x * g x i) 2 volume := (hu.2.1 i).mul' ht
-  have hv : MemLp (φ * u) (crit n) volume := hm.mul ht
-  refine ⟨hv, fun i => (hg i).add (hd i), fun ψ hψ i => ?_⟩
-  have hi : Integrable (fun x => u x * partialDeriv φ x i * ψ x) volume := (hd i).integrable_mul (test_mem hψ 2)
-  have hj : Integrable (fun x => φ x * g x i * ψ x) volume := (hg i).integrable_mul (test_mem hψ 2)
-  have hk : Integrable (fun x => (φ * u) x * partialDeriv ψ x i) volume := by
-    have := dual_holder hn
-    exact hv.integrable_mul ((partial_cont hψ i).memLp_of_hasCompactSupport
-      (p := dualCrit n) (partial_compact hψ i))
-  have he := hu.2.2 (φ * ψ) ⟨ha.1.mul hψ.1, ha.2.mul_right⟩ i
-  have hl (x : Space n) : u x * partialDeriv (φ * ψ) x i =
-      u x * partialDeriv φ x i * ψ x + (φ * u) x * partialDeriv ψ x i := by
-    rw [pd_mul ha hψ, Pi.mul_apply]
+private theorem obSecond (hn : 3 ≤ n) (hl : ObLaws n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (hu : Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume) :
+    (∫ x, (bubble z s x) ^ (criticalPower n + 1) * obX z s b t x ^ 2) =
+      (∫ x, (bubble z s x) ^ (criticalPower n + 1)) / ((n : ℝ) + 1) * modeSize b t ^ 2 := by
+  let T := obLift z s b t (fun r => r ^ 2)
+  let M := modeSize b t
+  let D := (n : ℝ) * ((n : ℝ) - 2)
+  let A := (D + 8 * ((n : ℝ) + 1)) / D
+  let B := 8 * M ^ 2 / D
+  let p := fun x => (bubble z s x) ^ (criticalPower n + 1)
+  let r := fun x => p x * obX z s b t x ^ 2
+  have hd : 0 < D := mul_pos (by exact_mod_cast (show 0 < n by omega)) (obN hn)
+  have hq := ((hl z s hs).2 b t).2.2
+  obtain ⟨hw, he⟩ := obUEq hn hl hs z
+  have h1 : dirichlet (bubbleGradient z s) (partialDeriv T) = ∫ x, r x := by
+    rw [he T _ hq.1]
+    apply integral_congr_ae
+    filter_upwards with x
+    dsimp [r, p, T, obLift]
+    rw [Real.rpow_add_one (obUp hn hs z x).ne']
     ring
-  have hr (x : Space n) : g x i * (φ * ψ) x = φ x * g x i * ψ x := by
-    rw [Pi.mul_apply]
+  have h2 : dirichlet (partialDeriv T) (bubbleGradient z s) =
+      A * (∫ x, r x) - B * (∫ x, p x) := by
+    rw [hq.2 _ _ hw, ← integral_const_mul, ← integral_const_mul,
+      ← integral_sub ((obXsqInt hn hs z b t hu).const_mul A) (hu.const_mul B)]
+    apply integral_congr_ae
+    filter_upwards with x
+    rw [mul_right_comm _ _ (bubble z s x), obKernel hn hs]
+    dsimp [A, B, r, p, M, D, obL]
     ring
-  simp_rw [hl, hr] at he
-  rw [integral_add hi hk] at he
-  simp only [productGrad, add_mul, integral_add hj hi]
-  linarith
-
-def shrink (k : ℕ) : ℝ := 1 / ((k : ℝ) + 1)
-
-lemma shrink_pos (k : ℕ) : 0 < shrink k := by unfold shrink; positivity
-
-lemma shrink_zero : Tendsto shrink atTop (𝓝 0) :=
-  tendsto_one_div_add_atTop_nhds_zero_nat
-
-def unitCut (n : ℕ) : ContDiffBump (0 : Space n) := ⟨1, 2, by norm_num, by norm_num⟩
-
-def window (n k : ℕ) (x : Space n) := unitCut n (shrink k • x)
-
-lemma window_test (n k : ℕ) : IsTest (window n k) :=
-  ⟨(unitCut n).contDiff.comp (by fun_prop),
-    (unitCut n).hasCompactSupport.comp_homeomorph
-      (Homeomorph.smulOfNeZero (shrink k) (shrink_pos k).ne')⟩
-
-lemma window_pd (k : ℕ) (x : Space n) (i : Fin n) :
-    partialDeriv (window n k) x i =
-      shrink k * partialDeriv (unitCut n) (shrink k • x) i := by
-  have hd := ((show ContDiff ℝ ∞ (unitCut n) from (unitCut n).contDiff).differentiable (by simp) (shrink k • x)).hasFDerivAt
-  have hl := (hasFDerivAt_id (𝕜 := ℝ) x).const_smul (shrink k)
-  unfold partialDeriv
-  rw [show fderiv ℝ (window n k) x = _ from (hd.comp x hl).fderiv]
-  simp
-
-lemma window_norm (hn : 3 ≤ n) (k : ℕ) (i : Fin n) :
-    lpNorm (fun x => partialDeriv (window n k) x i) n volume =
-      lpNorm (fun x => partialDeriv (unitCut n) x i) n volume := by
-  have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  have ht : (n : ℝ≥0∞) ≠ ⊤ := by simp
-  have hb : IsTest (unitCut n) := ⟨(unitCut n).contDiff, (unitCut n).hasCompactSupport⟩
-  rw [lpNorm_eq_integral_norm_rpow_toReal hn0 ht (partial_cont (window_test n k) i).aestronglyMeasurable,
-    lpNorm_eq_integral_norm_rpow_toReal hn0 ht (partial_cont hb i).aestronglyMeasurable]
-  simp only [ENNReal.toReal_natCast, Real.rpow_natCast, window_pd, norm_mul, mul_pow,
-    Real.norm_of_nonneg (shrink_pos k).le]
-  simpa only [sub_zero] using congrArg (fun a : ℝ => a ^ (n : ℝ)⁻¹)
-    (scale_mass (shrink_pos k) (0 : Space n) (fun x => ‖partialDeriv (unitCut n) x i‖ ^ n))
-
-lemma lp_vanish {p : ℝ≥0∞} (hp : 1 ≤ p) (ht : p ≠ ⊤)
-    {f : ℕ → Space n → ℝ} (hu : MemLp u p volume)
-    (hf : ∀ k, AEStronglyMeasurable (f k) volume)
-    (hb : ∀ k x, ‖f k x‖ ≤ ‖u x‖)
-    (hz : ∀ x, ∀ᶠ k in atTop, f k x = 0) :
-    Tendsto (fun k => lpNorm (f k) p volume) atTop (𝓝 0) := by
-  have h0 := (zero_lt_one.trans_le hp).ne'
-  have hr := ENNReal.toReal_pos h0 ht
-  have hi : Tendsto (fun k => ∫ x, ‖f k x‖ ^ p.toReal) atTop (𝓝 0) := by
-    rw [← integral_zero (μ := (volume : Measure (Space n))) (G := ℝ)]
-    refine tendsto_integral_of_dominated_convergence _ (fun k => ((hf k).norm.aemeasurable.pow_const _).aestronglyMeasurable)
-      (hu.integrable_norm_rpow h0 ht) (fun k => Eventually.of_forall fun x => ?_)
-      (Eventually.of_forall fun x => ?_)
-    · rw [Real.norm_of_nonneg (by positivity)]
-      exact Real.rpow_le_rpow (norm_nonneg _) (hb k x) hr.le
-    · apply tendsto_const_nhds.congr'
-      filter_upwards [hz x] with k hk
-      simp [hk, Real.zero_rpow hr.ne']
-  exact (hi.rpow_const_nhds_zero (inv_pos.mpr hr)).congr
-    (fun k => (lpNorm_eq_integral_norm_rpow_toReal h0 ht (hf k)).symm)
-
-lemma shrink_eventually (x : Space n) :
-    ∀ᶠ k in atTop, shrink k • x ∈ Metric.ball (0 : Space n) 1 := by
-  have h := shrink_zero.smul_const x
-  rw [zero_smul] at h
-  exact h.eventually (Metric.ball_mem_nhds _ zero_lt_one)
-
-lemma window_lp {p : ℝ≥0∞} (hp : 1 ≤ p) (ht : p ≠ ⊤) (hu : MemLp u p volume) :
-    Tendsto (fun k => lpNorm (u - window n k * u) p volume) atTop (𝓝 0) := by
-  refine lp_vanish hp ht hu (fun k => hu.1.sub
-    ((window_test n k).1.continuous.aestronglyMeasurable.mul hu.1)) (fun k x => ?_) (fun x => ?_)
-  · simp only [Pi.sub_apply, Pi.mul_apply, ← one_sub_mul, norm_mul]
-    apply mul_le_of_le_one_left (norm_nonneg _)
-    unfold window
-    rw [Real.norm_of_nonneg (sub_nonneg.mpr (unitCut n).le_one)]
-    exact sub_le_self _ (unitCut n).nonneg
-  · filter_upwards [shrink_eventually x] with k hk
-    have he : window n k x = 1 := (unitCut n).one_of_mem_closedBall (Metric.ball_subset_closedBall hk)
-    simp [he]
-
-def outerPart (k : ℕ) (u : Space n → ℝ) :=
-  {x : Space n | 1 ≤ ‖shrink k • x‖}.indicator u
-
-lemma outer_mem (_hn : 3 ≤ n) (hu : HasWeakGradient u g) (k : ℕ) :
-    MemLp (outerPart k u) (crit n) volume :=
-  hu.1.indicator (measurableSet_le measurable_const (by fun_prop))
-
-lemma outer_lp (hn : 3 ≤ n) (hu : HasWeakGradient u g) :
-    Tendsto (fun k => lpNorm (outerPart k u) (crit n) volume) atTop (𝓝 0) := by
-  refine lp_vanish (crit_ge hn) ENNReal.ofReal_ne_top hu.1
-    (fun k => (outer_mem hn hu k).1) (fun k x => ?_) (fun x => ?_)
-  · simp only [outerPart, Set.indicator]
-    split <;> simp
-  · filter_upwards [shrink_eventually x] with k hk
-    simp only [Metric.mem_ball, dist_zero_right] at hk
-    simp [outerPart, hk.not_ge]
-
-lemma window_cross (hn : 3 ≤ n) (hu : HasWeakGradient u g) (i : Fin n) :
-    Tendsto (fun k => lpNorm (fun x => u x * partialDeriv (window n k) x i) 2 volume)
-      atTop (𝓝 0) := by
-  have := crit_holder hn
-  have he (k : ℕ) : (fun x => u x * partialDeriv (window n k) x i) =
-      outerPart k u * (fun x => partialDeriv (window n k) x i) := by
-    ext x
-    by_cases hx : 1 ≤ ‖shrink k • x‖
-    · simp [outerPart, hx]
-    have ha : (unitCut n : Space n → ℝ) =ᶠ[𝓝 (shrink k • x)] 1 :=
-      (unitCut n).eventuallyEq_one_of_mem_ball (by simpa [unitCut] using lt_of_not_ge hx)
-    rw [Pi.mul_apply, window_pd, partialDeriv, ha.fderiv_eq]
-    simp
-  have ht := (outer_lp hn hu).mul_const
-    (lpNorm (fun x => partialDeriv (unitCut n) x i) n volume)
-  rw [zero_mul] at ht
-  refine squeeze_zero (fun _ => lpNorm_nonneg) (fun k => ?_) ht
-  rw [he, ← window_norm hn k i]
-  have hf := outer_mem hn hu k
-  have hd : MemLp (fun x => partialDeriv (window n k) x i) n volume :=
-    (partial_cont (window_test n k) i).memLp_of_hasCompactSupport (partial_compact (window_test n k) i)
-  have hh := ENNReal.toReal_mono (ENNReal.mul_ne_top hf.2.ne hd.2.ne)
-    (eLpNorm_smul_le_mul_eLpNorm (p := crit n) (q := n) (r := 2) hd.1 hf.1)
-  rw [ENNReal.toReal_mul, toReal_eLpNorm hf.1, toReal_eLpNorm hd.1] at hh
-  rw [← toReal_eLpNorm (hd.mul (r := 2) hf).1]
-  exact hh
-
-lemma gradient_limit {G : ℕ → Space n → Space n}
-    (hm : ∀ k i, MemLp (fun x => G k x i) 2 volume)
-    (ht : ∀ i, Tendsto (fun k => lpNorm (fun x => G k x i) 2 volume) atTop (𝓝 0)) :
-    Tendsto (fun k => gradientNorm (G k)) atTop (𝓝 0) := by
-  have he (k : ℕ) : gradientNorm (G k) =
-      Real.sqrt (∑ i, lpNorm (fun x => G k x i) 2 volume ^ 2) := by
-    rw [gradientNorm, integral_finsetSum _ (fun i _ => (hm k i).integrable_sq)]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) (hm k i).1]
-    simp only [ENNReal.toReal_ofNat, Real.norm_eq_abs, Real.rpow_two, sq_abs,
-      ← one_div, ← Real.sqrt_eq_rpow, Real.sq_sqrt (integral_nonneg fun x => sq_nonneg _)]
-  simp_rw [he]
-  simpa using (tendsto_finsetSum Finset.univ fun i _ => (ht i).pow 2).sqrt
-
-lemma window_gradient (hn : 3 ≤ n) (hu : HasWeakGradient u g) :
-    Tendsto (fun k => gradientNorm (g - productGrad (window n k) u g)) atTop (𝓝 0) := by
-  refine gradient_limit (G := fun k => g - productGrad (window n k) u g)
-    (fun k i => (hu.2.1 i).sub ((weak_cutoff hn hu (window_test n k)).2.1 i)) fun i => ?_
-  have ht := (window_lp (by norm_num) (by simp) (hu.2.1 i)).add (window_cross hn hu i)
-  rw [add_zero] at ht
-  refine squeeze_zero (fun _ => lpNorm_nonneg) (fun k => ?_) ht
-  simp only [Pi.sub_apply, productGrad, ← sub_sub]
-  have hm : MemLp ((fun x => g x i) - window n k * (fun x => g x i)) 2 volume :=
-    (hu.2.1 i).sub ((hu.2.1 i).mul (test_mem (window_test n k) ⊤))
-  exact lpNorm_sub_le (g := fun x => u x * partialDeriv (window n k) x i) hm (by norm_num)
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-open scoped Convolution
-open ContinuousLinearMap
-
-def kernel (n k : ℕ) : ContDiffBump (0 : Space n) :=
-  ⟨(1 / ((k : ℝ) + 1)) / 2, 1 / ((k : ℝ) + 1), by positivity,
-    half_lt_self (by positivity)⟩
-
-def mollify (k : ℕ) (u : Space n → ℝ) :=
-  (kernel n k).normed volume ⋆[lsmul ℝ ℝ, volume] u
-
-lemma mollify_ae (hu : LocallyIntegrable u volume) :
-    ∀ᵐ x ∂volume, Tendsto (fun k => mollify k u x) atTop (𝓝 (u x)) := by
-  apply ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
-    (φ := kernel n) (K := 2) tendsto_one_div_add_atTop_nhds_zero_nat _ hu
-  exact Eventually.of_forall fun k => by simp [kernel]; linarith
-
-lemma mollify_test (hu : LocallyIntegrable u volume) (hc : HasCompactSupport u) (k : ℕ) :
-    IsTest (mollify k u) := by
-  have hb : HasCompactSupport ((kernel n k).normed volume) :=
-    (kernel n k).hasCompactSupport_normed
-  exact ⟨hb.contDiff_convolution_left _ (kernel n k).contDiff_normed hu, hb.convolution _ hc⟩
-
-lemma mollify_swap (k : ℕ) (u : Space n → ℝ) :
-    mollify k u = u ⋆[lsmul ℝ ℝ, volume] (kernel n k).normed volume := by
-  ext x
-  rw [mollify, convolution_eq_swap, convolution_def]
-  simp only [lsmul_apply, smul_eq_mul, mul_comm]
-
-lemma mollify_pd (hu : HasWeakGradient u g) (hc : 1 ≤ crit n) (k : ℕ) (i : Fin n) :
-    (fun x => partialDeriv (mollify k u) x i) = mollify k (fun y => g y i) := by
-  let b := (kernel n k).normed (volume : Measure (Space n))
-  have hb : IsTest b := ⟨(kernel n k).contDiff_normed, (kernel n k).hasCompactSupport_normed⟩
-  have hi := hu.1.locallyIntegrable hc
-  ext x
-  have ht : IsTest (fun y => b (x - y)) :=
-    ⟨hb.1.comp (contDiff_const.sub contDiff_id), hb.2.comp_homeomorph (Homeomorph.subLeft x)⟩
-  have he (y : Space n) : partialDeriv (fun t => b (x - t)) y i =
-      -partialDeriv b (x - y) i := by
-    have hd := (hb.1.differentiable (by simp) (x - y)).hasFDerivAt.comp y
-      ((hasFDerivAt_const (𝕜 := ℝ) x y).sub (hasFDerivAt_id y))
-    unfold partialDeriv
-    rw [show fderiv ℝ (fun t => b (x - t)) y = _ from hd.fderiv]
-    simp
-  have hh := hu.2.2 _ ht i
-  simp only [he, mul_neg, integral_neg, neg_inj] at hh
-  rw [mollify_swap, mollify_swap, partialDeriv,
-    (hb.2.hasFDerivAt_convolution_right (lsmul ℝ ℝ) hi (hb.1.of_le (by simp)) x).fderiv,
-    convolution_precompR_apply _ hi (hb.2.fderiv ℝ) (hb.1.continuous_fderiv (by simp))]
-  exact hh
-
-lemma weighted_power {p : ℝ} (hp : 1 ≤ p) (w f : Space n → ℝ)
-    (hw : ∀ t, 0 ≤ w t) (hi : Integrable w volume) (h1 : ∫ t, w t = 1)
-    (hf : Integrable (fun t => w t * f t) volume)
-    (hg : Integrable (fun t => w t * ‖f t‖ ^ p) volume) :
-    ‖∫ t, w t * f t‖ ^ p ≤ ∫ t, w t * ‖f t‖ ^ p := by
-  let a := ∫ t, w t * ‖f t‖
-  have hm : Integrable (fun t => w t * ‖f t‖) volume := by
-    simpa only [norm_mul, Real.norm_of_nonneg (hw _)] using hf.norm
-  have ha : ‖∫ t, w t * f t‖ ≤ a := by
-    simpa only [norm_mul, Real.norm_of_nonneg (hw _)] using norm_integral_le_integral_norm
-      (μ := volume) (fun t => w t * f t)
-  have hp0 : 0 < p := by linarith
-  refine (Real.rpow_le_rpow (norm_nonneg _) ha hp0.le).trans ?_
-  rcases (le_trans (norm_nonneg _) ha).eq_or_lt with h | h
-  · rw [← h, Real.zero_rpow hp0.ne']
-    exact integral_nonneg fun t => mul_nonneg (hw t) (by positivity)
-  have he (t : Space n) : (1 - p) * w t + (p / a) * (w t * ‖f t‖) ≤
-      (a ^ p)⁻¹ * (w t * ‖f t‖ ^ p) := by
-    have hj := one_add_mul_self_le_rpow_one_add
-      (s := ‖f t‖ / a - 1) (by linarith [div_nonneg (norm_nonneg (f t)) h.le]) hp
-    rw [add_sub_cancel, Real.div_rpow (norm_nonneg _) h.le] at hj
-    convert! mul_le_mul_of_nonneg_left hj (hw t) using 1 <;> ring
-  have hj := integral_mono ((hi.const_mul (1 - p)).add (hm.const_mul (p / a)))
-    (hg.const_mul (a ^ p)⁻¹) he
-  simp only [Pi.add_apply] at hj
-  rw [integral_add (hi.const_mul _) (hm.const_mul _), integral_const_mul, integral_const_mul,
-    integral_const_mul, h1, show (∫ t, w t * ‖f t‖) = a from rfl, div_mul_cancel₀ _ h.ne',
-    inv_mul_eq_div, le_div_iff₀ (Real.rpow_pos_of_pos h _)] at hj
-  linarith
-
-lemma mollify_power {p : ℝ} (hp : 1 ≤ p) (hu : LocallyIntegrable u volume)
-    (hv : Integrable (fun x => ‖u x‖ ^ p) volume) (k : ℕ) (x : Space n) :
-    ‖mollify k u x‖ ^ p ≤ mollify k (fun y => ‖u y‖ ^ p) x := by
-  have hb : HasCompactSupport ((kernel n k).normed volume) :=
-    (kernel n k).hasCompactSupport_normed
-  exact weighted_power hp ((kernel n k).normed volume) (fun t => u (x - t))
-    (kernel n k).nonneg_normed (kernel n k).integrable_normed (kernel n k).integral_normed
-    (hb.convolutionExists_left (lsmul ℝ ℝ) (kernel n k).continuous_normed hu x)
-    (hb.convolutionExists_left (lsmul ℝ ℝ) (kernel n k).continuous_normed hv.locallyIntegrable x)
-
-lemma moving_bound {B F : ℕ → Space n → ℝ} (hu : Integrable u volume)
-    (hu0 : ∀ x, 0 ≤ u x) (hb : ∀ k, Integrable (B k) volume)
-    (he : ∀ k, ∫ x, B k x = ∫ x, u x)
-    (ht : ∀ᵐ x ∂volume, Tendsto (fun k => B k x) atTop (𝓝 (u x)))
-    (hf : ∀ k, AEStronglyMeasurable (F k) volume)
-    (hle : ∀ k x, 0 ≤ F k x ∧ F k x ≤ B k x)
-    (hz : ∀ᵐ x ∂volume, Tendsto (fun k => F k x) atTop (𝓝 0)) :
-    Tendsto (fun k => ∫ x, F k x) atTop (𝓝 0) := by
-  let G := fun k x => min (u x) (B k x - F k x)
-  have hg (k : ℕ) : AEStronglyMeasurable (G k) volume :=
-    (hu.1.aemeasurable.min ((hb k).1.sub (hf k)).aemeasurable).aestronglyMeasurable
-  have hle' (k : ℕ) (x : Space n) : ‖G k x‖ ≤ u x := by
-    rw [Real.norm_of_nonneg (le_min (hu0 x) (sub_nonneg.mpr (hle k x).2))]
-    exact min_le_left _ _
-  have hl : Tendsto (fun k => ∫ x, G k x) atTop (𝓝 (∫ x, u x)) := by
-    refine tendsto_integral_of_dominated_convergence u hg hu
-      (fun k => Eventually.of_forall (hle' k)) ?_
-    filter_upwards [ht, hz] with x hx hy
-    simpa only [sub_zero, min_self] using
-      (tendsto_const_nhds (x := u x)).min (hx.sub hy)
-  have hc := (tendsto_const_nhds (x := ∫ x, u x)).sub hl
-  rw [sub_self] at hc
-  refine squeeze_zero (fun k => integral_nonneg fun x => (hle k x).1) (fun k => ?_) hc
-  have hi := hu.mono' (hg k) (Eventually.of_forall (hle' k))
-  rw [← he k, ← integral_sub (hb k) hi]
-  refine integral_mono_of_nonneg (Eventually.of_forall fun x => (hle k x).1) ((hb k).sub hi)
-    (Eventually.of_forall fun x => ?_)
-  exact le_sub_comm.mpr (min_le_right _ _)
-
-lemma sub_power_bound (a b : ℝ) {p : ℝ} (hp : 0 < p) :
-    ‖a - b‖ ^ p ≤ (2 : ℝ) ^ p * (‖a‖ ^ p + ‖b‖ ^ p) := by
-  have hh : ‖a - b‖ ≤ 2 * max ‖a‖ ‖b‖ := by
-    rw [two_mul]
-    exact (norm_sub_le a b).trans (add_le_add (le_max_left _ _) (le_max_right _ _))
-  refine (Real.rpow_le_rpow (norm_nonneg _) hh hp.le).trans ?_
-  rw [Real.mul_rpow (by norm_num) (by positivity)]
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  rcases le_total ‖a‖ ‖b‖ with h | h
-  · rw [max_eq_right h]
-    exact le_add_of_nonneg_left (by positivity)
-  · rw [max_eq_left h]
-    exact le_add_of_nonneg_right (by positivity)
-
-lemma mollify_lp {p : ℝ≥0∞} (hp : 1 ≤ p) (ht : p ≠ ⊤)
-    (hu : MemLp u p volume) (hc : HasCompactSupport u) :
-    Tendsto (fun k => lpNorm (u - mollify k u) p volume) atTop (𝓝 0) := by
-  have h0 := (zero_lt_one.trans_le hp).ne'
-  have hr := ENNReal.toReal_pos h0 ht
-  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono ht hp
-  let v := fun x => ‖u x‖ ^ p.toReal
-  let C := (2 : ℝ) ^ p.toReal
-  have hv : Integrable v volume := hu.integrable_norm_rpow h0 ht
-  have hi := hu.locallyIntegrable hp
-  have hm (k : ℕ) : Integrable (mollify k v) volume :=
-    (kernel n k).integrable_normed.integrable_convolution (lsmul ℝ ℝ) hv
-  have he (k : ℕ) : ∫ x, mollify k v x = ∫ x, v x := by
-    rw [mollify, integral_convolution _ (kernel n k).integrable_normed hv,
-      (kernel n k).integral_normed, lsmul_apply, one_smul]
-  have hd k := hu.sub (test_mem (mollify_test hi hc k) p)
-  have hl : Tendsto (fun k => ∫ x, ‖(u - mollify k u) x‖ ^ p.toReal) atTop (𝓝 0) := by
-    refine moving_bound (u := fun x => C * (v x + v x))
-      (B := fun k x => C * (v x + mollify k v x)) ((hv.add hv).const_mul _)
-      (fun x => by unfold C v; positivity) (fun k => (hv.add (hm k)).const_mul _) (fun k => ?_)
-      ?_ (fun k => ((hd k).integrable_norm_rpow h0 ht).1) (fun k x => ?_) ?_
-    · rw [integral_const_mul, integral_const_mul, integral_add hv (hm k), integral_add hv hv, he]
-    · filter_upwards [mollify_ae hv.locallyIntegrable] with x hx
-      exact (tendsto_const_nhds.add hx).const_mul _
-    · refine ⟨by positivity, (sub_power_bound (u x) (mollify k u x) hr).trans ?_⟩
-      exact mul_le_mul_of_nonneg_left (add_le_add le_rfl (mollify_power hr1 hi hv k x))
-        (by positivity)
-    · filter_upwards [mollify_ae hi] with x hx
-      have hh := ((tendsto_const_nhds (x := u x)).sub hx).norm
-      rw [sub_self, norm_zero] at hh
-      exact hh.rpow_const_nhds_zero hr
-  exact (hl.rpow_const_nhds_zero (inv_pos.mpr hr)).congr
-    (fun k => (lpNorm_eq_integral_norm_rpow_toReal h0 ht (hd k).1).symm)
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-lemma compact_approx (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hc : HasCompactSupport u)
-    (hg : ∀ i, HasCompactSupport (fun x => g x i)) : Approximable u g := by
-  have ht (k : ℕ) := mollify_test (hu.1.locallyIntegrable (crit_ge hn)) hc k
-  have hlim : Tendsto (fun k => gradientNorm (g - partialDeriv (mollify k u))) atTop (𝓝 0) := by
-    refine gradient_limit (G := fun k => g - partialDeriv (mollify k u))
-      (fun k i => (hu.2.1 i).sub (test_dmem (ht k) i)) fun i => ?_
-    refine (mollify_lp (by norm_num) (by simp) (hu.2.1 i) (hg i)).congr fun k => ?_
-    rw [← mollify_pd hu (crit_ge hn)]
-    rfl
-  have hl := mollify_lp (crit_ge hn) ENNReal.ofReal_ne_top hu.1 hc
-  intro ε hε
-  obtain ⟨k, hk, hk'⟩ := ((hlim.eventually (gt_mem_nhds hε)).and
-    (hl.eventually (gt_mem_nhds hε))).exists
-  exact ⟨_, ht k, le_of_lt hk, le_of_lt hk'⟩
-
-lemma weak_approx (hn : 3 ≤ n) (hu : HasWeakGradient u g) : Approximable u g := by
-  intro ε hε
-  have hc := crit_ge hn
-  have hl := window_lp hc ENNReal.ofReal_ne_top hu.1
-  have he : 0 < ε / 2 := by positivity
-  obtain ⟨k, hk, hk'⟩ := (((window_gradient hn hu).eventually (gt_mem_nhds he)).and
-    (hl.eventually (gt_mem_nhds he))).exists
-  have ht := window_test n k
-  have hw := weak_cutoff hn hu ht
-  have hg (i : Fin n) : HasCompactSupport (fun x => productGrad (window n k) u g x i) := by
-    exact (ht.2.mul_right (f' := fun x => g x i)).add ((partial_compact ht i).mul_left (f := u))
-  obtain ⟨ψ, hψ, h1, h2⟩ := compact_approx hn hw ht.2.mul_right hg _ he
-  refine ⟨ψ, hψ, ?_, ?_⟩
-  · let G := productGrad (window n k) u g
-    have hh := grad_triangle (g := g - G) (h := G - partialDeriv ψ)
-      (fun i => (hu.2.1 i).sub (hw.2.1 i)) (fun i => (hw.2.1 i).sub (test_dmem hψ i))
-    rw [sub_add_sub_cancel] at hh
-    exact hh.trans ((add_le_add (le_of_lt hk) h1).trans_eq (add_halves ε))
-  · exact (lpNorm_sub_le_lpNorm_sub_add_lpNorm_sub (h := ψ) hu.1 hw.1 hc).trans
-      ((add_le_add (le_of_lt hk') h2).trans_eq (add_halves ε))
-
-lemma weak_sobolev (hn : 3 ≤ n) (hu : HasWeakGradient u g) :
-    lpNorm u (crit n) volume ≤ sobConst n * gradientNorm g :=
-  sobolev_of_approx hn hu (weak_approx hn hu)
-
-lemma weak_residual (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) :
-    |action u g v h| ≤ residualNorm u g * gradientNorm h :=
-  residual_of_approx hn hu hv (weak_approx hn hv)
-
-lemma weak_remainder_sobolev {m : ℕ} (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s : Fin m → ℝ) (hs : ∀ i, 0 < s i) :
-    lpNorm (u - ∑ i, bubble (z i) (s i)) (crit n) volume ≤
-      sobConst n * gradientError g z s :=
-  remainder_sobolev hn hu (weak_approx hn hu) z s hs
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-lemma subcritical_dual (hn : 3 ≤ n) (h5 : n ≤ 5) :
-    1 < criticalPower n - 1 ∧ 1 ≤ dualCrit n ∧
-    2 * halfDim n * (dualCrit n).toReal < n ∧ (n : ℝ) < 4 * (dualCrit n).toReal ∧
-    (2 + halfDim n) * (dualCrit n).toReal = n := by
-  have h : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h' : (n : ℝ) ≤ 5 := by exact_mod_cast h5
-  have hp := power_gt_one hn
-  have h2 : 0 < (n : ℝ) - 2 := by linarith
-  have he : (dualCrit n).toReal = 2 * n / (n + 2 : ℝ) := by
-    rw [dualCrit, ENNReal.toReal_ofReal (by positivity), criticalPower]
-    field_simp
-    ring
-  rw [he]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [lt_sub_iff_add_lt, criticalPower, lt_div_iff₀ h2]
-    linarith
-  · rw [dualCrit, ENNReal.one_le_ofReal, le_div_iff₀ (by linarith)]
-    linarith
-  · unfold halfDim
-    field_simp
-    nlinarith
-  · field_simp
-    nlinarith
-  · unfold halfDim
-    field_simp
-    ring
-
-def localSing (x : Space n) := (Metric.ball (0 : Space n) 1).indicator
-  (fun y => ‖y‖ ^ (-(2 * halfDim n))) x
-
-def dualProfile (x : Space n) := (1 + ‖x‖ ^ 2) ^ (-(2 : ℝ)) + localSing x
-
-lemma localSing_nonneg (x : Space n) : 0 ≤ localSing x := by
-  unfold localSing
-  exact Set.indicator_nonneg (fun y _ => by positivity) x
-
-lemma dualProfile_nonneg (x : Space n) : 0 ≤ dualProfile x :=
-  add_nonneg (by positivity) (localSing_nonneg x)
-
-lemma dualProfile_meas (n : ℕ) : Measurable (dualProfile (n := n)) := by
-  exact Measurable.add (by fun_prop) (Measurable.indicator (by fun_prop) measurableSet_ball)
-
-lemma dualProfile_mem (hn : 3 ≤ n) (h5 : n ≤ 5) :
-    MemLp (dualProfile (n := n)) (dualCrit n) volume := by
-  obtain ⟨_, hp, hsmall, hlarge, _⟩ := subcritical_dual hn h5
-  have h0 := (zero_lt_one.trans_le hp).ne'
-  have ht : dualCrit n ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hd : Module.finrank ℝ (Space n) = n := by simp [Space]
-  have hi : MemLp (fun x : Space n => (1 + ‖x‖ ^ 2) ^ (-(2 : ℝ))) (dualCrit n) volume := by
-    have hdim : (Module.finrank ℝ (Space n) : ℝ) < 4 * (dualCrit n).toReal := by rwa [hd]
-    rw [← integrable_norm_rpow_iff (by apply Measurable.aestronglyMeasurable; fun_prop) h0 ht]
-    have he : -(4 * (dualCrit n).toReal) / 2 = -(2 : ℝ) * (dualCrit n).toReal := by ring
-    refine (integrable_rpow_neg_one_add_norm_sq (μ := volume) hdim).congr
-      (Eventually.of_forall fun x => ?_)
-    dsimp only
-    rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_mul (by positivity), he]
-  refine hi.add (g := localSing) ?_
-  let f := fun y : Space n => ‖y‖ ^ (-(2 * halfDim n))
-  have hf : Measurable f := by unfold f; fun_prop
-  change MemLp ((Metric.ball (0 : Space n) 1).indicator f) _ _
-  rw [memLp_indicator_iff_restrict measurableSet_ball,
-    ← integrable_norm_rpow_iff hf.aestronglyMeasurable h0 ht]
-  refine integrableOn_ball_of_norm_le_rpow (C := 1) (by rw [hd]; omega)
-    (α := 2 * halfDim n * (dualCrit n).toReal) (by rwa [hd]) (Eventually.of_forall fun x => ?_)
-    (by apply Measurable.aestronglyMeasurable; unfold f; fun_prop)
-  dsimp only [f]
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _), Real.norm_of_nonneg (by positivity),
-    ← Real.rpow_mul (norm_nonneg _), neg_mul, one_mul]
-
-def scaleDual (z : Space n) (s : ℝ) (x : Space n) :=
-  s ^ (2 + halfDim n) * dualProfile (s • (x - z))
-
-lemma scaleDual_norm (hn : 3 ≤ n) (h5 : n ≤ 5) {s : ℝ} (hs : 0 < s) (z : Space n) :
-    MemLp (scaleDual z s) (dualCrit n) volume ∧
-    lpNorm (scaleDual z s) (dualCrit n) volume =
-      lpNorm (dualProfile (n := n)) (dualCrit n) volume := by
-  obtain ⟨_, hp, _, _, hc⟩ := subcritical_dual hn h5
-  have h0 := (zero_lt_one.trans_le hp).ne'
-  have ht : dualCrit n ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hm : AEStronglyMeasurable (scaleDual z s) volume :=
-    (measurable_const.mul ((dualProfile_meas n).comp (show Measurable (fun x => s • (x - z)) by fun_prop))).aestronglyMeasurable
-  have hf := dualProfile_mem hn h5
-  let f := fun y : Space n => ‖dualProfile y‖ ^ (dualCrit n).toReal
-  have he (x : Space n) : ‖scaleDual z s x‖ ^ (dualCrit n).toReal = s ^ n * f (s • (x - z)) := by
-    rw [scaleDual, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg hs.le _),
-      Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul hs.le, hc, Real.rpow_natCast]
-  constructor
-  · rw [← integrable_norm_rpow_iff hm h0 ht]
-    simp_rw [he, sub_eq_add_neg]
-    exact (((hf.integrable_norm_rpow h0 ht).comp_smul hs.ne').comp_add_right (-z)).const_mul _
-  · rw [lpNorm_eq_integral_norm_rpow_toReal h0 ht hm, lpNorm_eq_integral_norm_rpow_toReal h0 ht hf.1]
-    simp_rw [he, scale_mass hs z f]
-    rfl
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s t : ℝ}
-
-lemma dual_tail (x : Space n) :
-    1 / (1 + ‖x‖ ^ 2) ^ 2 ≤ dualProfile x := by
-  rw [dualProfile, Real.rpow_neg (by positivity), Real.rpow_two, one_div]
-  exact le_add_of_nonneg_right (localSing_nonneg _)
-
-lemma dual_point (hn : 3 ≤ n) (h5 : n ≤ 5) {D R : ℝ} (x y : Space n)
-    (hy : y ≠ 0) (hd : 1 + ‖x‖ ^ 2 ≤ D) (hr : 0 < R)
-    (he : R ≤ 4 ∨ R * ‖y‖ ^ 2 ≤ 4 * D) :
-    R ^ halfDim n / D ^ 2 ≤
-      4 ^ halfDim n * (dualProfile x + 4 * dualProfile y) := by
-  have hd1 : 1 ≤ D := by linarith [sq_nonneg ‖x‖]
-  have hd0 : 0 < D := by linarith
-  have ha := half_pos hn
-  have ha2 : halfDim n ≤ 2 := by
-    have : (n : ℝ) ≤ 5 := by exact_mod_cast h5
-    unfold halfDim
-    linarith
-  have hx := dualProfile_nonneg x
-  have hy0 := dualProfile_nonneg y
-  rcases le_or_gt R 4 with h | h
-  · have hh : 1 / D ^ 2 ≤ dualProfile x :=
-      (one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ (by positivity) hd 2)).trans
-        (dual_tail x)
-    rw [div_eq_mul_one_div]
-    exact mul_le_mul (Real.rpow_le_rpow hr.le h ha.le)
-      (hh.trans (le_add_of_nonneg_right (by positivity))) (by positivity) (by positivity)
-  have hp := norm_pos_iff.mpr hy
-  have hR : R ≤ 4 * D / ‖y‖ ^ 2 := (le_div_iff₀ (by positivity)).mpr (he.resolve_left h.not_ge)
-  have hh : 1 ≤ D / ‖y‖ ^ 2 := by
-    rw [le_div_iff₀ (by positivity)]
-    nlinarith [mul_lt_mul_of_pos_right h (sq_pos_of_pos hp), he.resolve_left h.not_ge]
-  rw [mul_div_assoc] at hR
-  refine (div_le_div_of_nonneg_right (Real.rpow_le_rpow hr.le hR ha.le)
-    (sq_nonneg _)).trans ?_
-  rw [Real.mul_rpow (by norm_num) (by positivity), mul_div_assoc]
-  refine mul_le_mul_of_nonneg_left (le_trans ?_ (le_add_of_nonneg_left hx)) (by positivity)
-  rcases lt_or_ge ‖y‖ 1 with h1 | h1
-  · have hl : ‖y‖ ^ (-(2 * halfDim n)) ≤ dualProfile y := by
-      unfold dualProfile localSing
-      rw [Set.indicator_of_mem (show y ∈ Metric.ball (0 : Space n) 1 by simpa using h1)]
-      exact le_add_of_nonneg_left (by positivity)
-    refine le_trans ?_ (hl.trans (by linarith))
-    rw [Real.div_rpow hd0.le (by positivity), ← Real.rpow_two ‖y‖, ← Real.rpow_mul hp.le,
-      Real.rpow_neg hp.le, div_right_comm, ← one_div]
-    exact div_le_div_of_nonneg_right ((div_le_one (by positivity)).mpr
-      ((Real.rpow_le_rpow_of_exponent_le hd1 ha2).trans_eq (Real.rpow_two _))) (by positivity)
-  · refine (div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le hh ha2)
-      (sq_nonneg _)).trans ?_
-    rw [Real.rpow_two, div_pow, div_right_comm, div_self (by positivity : D ^ 2 ≠ 0)]
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left (dual_tail y) (by norm_num : (0 : ℝ) ≤ 4))
-    rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [show 1 ≤ ‖y‖ ^ 2 by nlinarith,
-      pow_le_pow_left₀ (by positivity : (0 : ℝ) ≤ 1 + ‖y‖ ^ 2)
-        (show 1 + ‖y‖ ^ 2 ≤ 2 * ‖y‖ ^ 2 by nlinarith) 2]
-
-def mix (z : Space n) (s : ℝ) (w : Space n) (t : ℝ) (x : Space n) :=
-  bubble z s x ^ (criticalPower n - 1) * bubble w t x
-
-def mixConst (n : ℕ) := n * ((n : ℝ) - 2) * amp n * 4 ^ halfDim n
-
-lemma mixConst_pos (hn : 3 ≤ n) : 0 < mixConst n := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h := amp_pos hn
-  have h2 : 0 < (n : ℝ) - 2 := by linarith
-  unfold mixConst
-  positivity
-
-lemma mix_point (hn : 3 ≤ n) (h5 : n ≤ 5) (hs : 0 < s) (ht : 0 < t)
-    (z w x : Space n) (hx : x ≠ w) :
-    ‖mix z s w t x‖ ≤ mixConst n * weight z s w t *
-      (scaleDual z s x + 4 * scaleDual w s x) := by
-  let D := denom z s x
-  let T := denom w t x
-  let H := separation z s w t
-  let R := H * t / (T * s)
-  have hd : 0 < D := denom_pos z s x
-  have ht' : 0 < T := denom_pos w t x
-  have hh : 0 < H := sep_pos hs ht z w
-  have hr : 0 < R := by unfold R; positivity
-  have ha : 1 + ‖s • (x - z)‖ ^ 2 ≤ D := by
-    rw [norm_smul, mul_pow, Real.norm_of_nonneg hs.le]
-    exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (norm_sq_le x z) (sq_nonneg _))
-  have hb : R ≤ 4 ∨ R * ‖s • (x - w)‖ ^ 2 ≤ 4 * D := by
-    by_cases h : H ≤ 4 * (s / t * T)
-    · left
-      unfold R
-      field_simp at h ⊢
-      linarith
-    right
-    have hc : H ≤ 4 * (t / s * D) := by
-      have h' : H ≤ 2 * (s / t * T + t / s * D) := sep_split hs ht x z w
-      linarith
-    have h1 : t ^ 2 * ‖x - w‖ ^ 2 ≤ T :=
-      (mul_le_mul_of_nonneg_left (norm_sq_le x w) (sq_nonneg t)).trans
-        (le_add_of_nonneg_left one_pos.le)
-    rw [norm_smul, mul_pow, Real.norm_of_nonneg hs.le]
-    unfold R
-    field_simp at hc ⊢
-    nlinarith [mul_le_mul_of_nonneg_right hc (show 0 ≤ t * ‖x - w‖ ^ 2 by positivity),
-      mul_le_mul_of_nonneg_left h1 hd.le]
-  have hm := dual_point hn h5 _ _ (smul_ne_zero hs.ne' (sub_ne_zero.mpr hx)) ha hr hb
-  have he : bubble w t x = amp n * weight z s w t * s ^ halfDim n * R ^ halfDim n := by
-    have he' : t / T = H⁻¹ * s * R := by unfold R; field_simp
-    change amp n * (t / T) ^ halfDim n = amp n * H ^ (-halfDim n) * _ * _
-    rw [he', Real.mul_rpow (by positivity) hr.le, Real.mul_rpow (by positivity) hs.le,
-      Real.inv_rpow hh.le, Real.rpow_neg hh.le]
-    ring
-  have hz := bubble_pos hn hs z x
-  have hw := bubble_pos hn ht w x
-  have hk : 0 ≤ n * ((n : ℝ) - 2) * amp n * weight z s w t * s ^ (2 + halfDim n) := by
-    have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-    have : 0 < (n : ℝ) - 2 := by linarith
-    have := amp_pos hn
-    have := sep_pos hs ht z w
-    unfold weight
-    positivity
-  refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left hm hk).trans_eq ?_)
-  · rw [mix, Real.norm_of_nonneg (by positivity), Real.rpow_sub_one hz.ne',
-      bubble_power hn hs, he, Real.rpow_add hs, Real.rpow_two]
-    have hd' := denom_pos z s x
-    unfold D
-    field_simp
-  · unfold mixConst scaleDual
-    ring
-lemma mix_norm (hn : 3 ≤ n) (h5 : n ≤ 5) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    MemLp (mix z s w t) (dualCrit n) volume ∧
-    lpNorm (mix z s w t) (dualCrit n) volume ≤
-      mixConst n * weight z s w t * (5 * lpNorm (dualProfile (n := n)) (dualCrit n) volume) := by
-  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  obtain ⟨hf, hf'⟩ := scaleDual_norm hn h5 hs z
-  obtain ⟨hg, hg'⟩ := scaleDual_norm hn h5 hs w
-  let C := mixConst n * weight z s w t
-  let F := scaleDual z s + (4 : ℝ) • scaleDual w s
-  have hc : 0 ≤ C := mul_nonneg (mixConst_pos hn).le
-    (Real.rpow_nonneg (sep_pos hs ht z w).le _)
-  have hb : MemLp (C • F) (dualCrit n) volume :=
-    (hf.add (hg.const_smul (4 : ℝ))).const_smul C
-  have ha : ∀ᵐ x ∂volume, ‖mix z s w t x‖ ≤ (C • F) x := by
-    filter_upwards [volume.ae_ne w] with x hx
-    exact mix_point hn h5 hs ht z w x hx
-  have hm : AEStronglyMeasurable (mix z s w t) volume :=
-    (((bubble_smooth hs z).continuous.rpow_const (fun x => Or.inl (bubble_pos hn hs z x).ne')).mul
-      (bubble_smooth ht w).continuous).aestronglyMeasurable
-  refine ⟨hb.mono' hm ha, ?_⟩
-  have hh := ENNReal.toReal_mono hb.2.ne (eLpNorm_mono_ae_real ha)
-  rw [toReal_eLpNorm hm, toReal_eLpNorm hb.1, lpNorm_const_smul] at hh
-  change lpNorm (mix z s w t) (dualCrit n) volume ≤ ‖C‖ * lpNorm F (dualCrit n) volume at hh
-  rw [Real.norm_of_nonneg hc] at hh
-  refine hh.trans (mul_le_mul_of_nonneg_left ?_ hc)
-  refine (lpNorm_add_le (g := (4 : ℝ) • scaleDual w s) hf (subcritical_dual hn h5).2.1).trans ?_
-  rw [lpNorm_const_smul, hf', hg']
-  change _ + ‖(4 : ℝ)‖ * lpNorm (dualProfile (n := n)) (dualCrit n) volume ≤ _
-  rw [Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)]
-  linarith
-
-lemma mix_le_overlap (hn : 3 ≤ n) (h5 : n ≤ 5) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (z w : Space n) (s t : ℝ), 0 < s → 0 < t →
-      lpNorm (mix z s w t) (dualCrit n) volume ≤ C * overlap z s w t := by
-  obtain ⟨c, _, hc, _, hb⟩ := overlap_comparable hn
-  let K := mixConst n * (5 * lpNorm (dualProfile (n := n)) (dualCrit n) volume)
-  have hk : 0 ≤ K := mul_nonneg (mixConst_pos hn).le (mul_nonneg (by norm_num) lpNorm_nonneg)
-  refine ⟨K / c + 1, by positivity, fun z w s t hs ht => ?_⟩
-  refine (mix_norm hn h5 hs ht z w).2.trans ?_
-  have hh := mul_le_mul_of_nonneg_left (hb z w s t hs ht).1 (div_nonneg hk hc.le)
-  rw [← mul_assoc, div_mul_cancel₀ _ hc.ne'] at hh
-  change mixConst n * weight z s w t * _ ≤ _
-  rw [mul_right_comm]
-  exact hh.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right one_pos.le)
-    (overlap_pos hn hs ht z w).le)
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {m : ℕ} {a b p : ℝ}
-
-lemma power_tangent (hp : 1 < p) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    a ^ p + p * a ^ (p - 1) * (b - a) ≤ b ^ p := by
-  rcases ha.eq_or_lt with h | h
-  · rw [← h, Real.zero_rpow (by linarith : p ≠ 0),
-      Real.zero_rpow (by linarith : p - 1 ≠ 0), mul_zero, zero_mul, add_zero]
-    positivity
-  have hh := one_add_mul_self_le_rpow_one_add (s := b / a - 1)
-    (by linarith [div_nonneg hb h.le]) hp.le
-  rw [add_sub_cancel, Real.div_rpow hb h.le, le_div_iff₀ (by positivity)] at hh
-  rw [Real.rpow_sub_one h.ne']
-  exact le_trans (le_of_eq (by field_simp)) hh
-
-lemma power_diff (hp : 1 < p) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    |b ^ p - a ^ p| ≤ p * (max a b) ^ (p - 1) * |b - a| := by
-  rcases le_total a b with h | h
-  · rw [max_eq_right h, abs_of_nonneg (sub_nonneg.mpr h),
-      abs_of_nonneg (sub_nonneg.mpr (Real.rpow_le_rpow ha h (by linarith : 0 ≤ p)))]
-    linarith [power_tangent hp hb ha]
-  · rw [max_eq_left h, abs_of_nonpos (sub_nonpos.mpr h),
-      abs_of_nonpos (sub_nonpos.mpr (Real.rpow_le_rpow hb h (by linarith : 0 ≤ p)))]
-    linarith [power_tangent hp ha hb]
-
-lemma taylor_nonneg (hp : 2 < p) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    |b ^ p - a ^ p - p * a ^ (p - 1) * (b - a)| ≤
-      p * (p - 1) * (max a b) ^ (p - 2) * (b - a) ^ 2 := by
-  have hp' : 1 < p := by linarith
-  have h := power_tangent hp' ha hb
-  have hj := power_tangent hp' hb ha
-  rw [abs_of_nonneg (by linarith : 0 ≤ b ^ p - a ^ p - p * a ^ (p - 1) * (b - a))]
-  have he := power_diff (show 1 < p - 1 by linarith) ha hb
-  rw [show p - 1 - 1 = p - 2 by ring] at he
-  have hk := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right he (abs_nonneg (b - a)))
-    (show 0 ≤ p by linarith)
-  have hh := mul_le_mul_of_nonneg_left (le_abs_self ((b ^ (p - 1) - a ^ (p - 1)) * (b - a)))
-    (show 0 ≤ p by linarith)
-  rw [abs_mul] at hh
-  nlinarith only [hj, hh, hk, congrArg
-    (fun r => p * (p - 1) * (max a b) ^ (p - 2) * r) (sq_abs (b - a))]
-
-def taylorConst (p : ℝ) := p * (p - 1) * 2 ^ (p - 2) + (p + 2)
-
-lemma taylor_signed (hp : 2 < p) (ha : 0 ≤ a) (r : ℝ) :
-    |(a + r) * |a + r| ^ (p - 1) - a ^ p - p * a ^ (p - 1) * r| ≤
-      taylorConst p * (a ^ (p - 2) * r ^ 2 + |r| ^ p) := by
-  have hp0 : 0 < p := by linarith
-  have hp1 : 0 < p - 1 := by linarith
-  have hp2 : 0 < p - 2 := by linarith
-  have ha' : 0 ≤ a ^ (p - 2) * r ^ 2 := by positivity
-  have hb : 0 ≤ |r| ^ p := by positivity
-  have hf : 0 ≤ p * (p - 1) * 2 ^ (p - 2) := by positivity
-  have hmul (y : ℝ) (hy : 0 ≤ y) : y * y ^ (p - 1) = y ^ p := by
-    rcases hy.eq_or_lt with h | h
-    · rw [← h, zero_mul, Real.zero_rpow hp0.ne']
-    rw [Real.rpow_sub_one h.ne', mul_div_cancel₀ _ h.ne']
-  rcases le_or_gt 0 (a + r) with h | h
-  · rw [abs_of_nonneg h, hmul _ h]
-    have ht := taylor_nonneg hp ha h
-    rw [add_sub_cancel_left] at ht
-    refine ht.trans ?_
-    have hmx : max a (a + r) ≤ 2 * max a |r| := by
-      rw [two_mul]
-      exact max_le (by linarith [le_max_left a |r|])
-        (add_le_add (le_max_left _ _) ((le_abs_self r).trans (le_max_right _ _)))
-    have hpow := Real.rpow_le_rpow (ha.trans (le_max_left _ _)) hmx hp2.le
-    rw [Real.mul_rpow (by norm_num) (ha.trans (le_max_left _ _))] at hpow
-    have hs : (max a |r|) ^ (p - 2) * r ^ 2 ≤ a ^ (p - 2) * r ^ 2 + |r| ^ p := by
-      rcases le_total |r| a with h' | h'
-      · rw [max_eq_left h']
-        exact le_add_of_nonneg_right hb
-      rw [max_eq_right h']
-      refine le_trans (le_of_eq ?_) (le_add_of_nonneg_left ha')
-      rw [← sq_abs r, ← Real.rpow_two, ← Real.rpow_add_of_nonneg (abs_nonneg _)
-        hp2.le (by norm_num), sub_add_cancel]
-    have hc := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow
-      (mul_nonneg hp0.le hp1.le)) (sq_nonneg r)
-    unfold taylorConst
-    linarith only [hc, mul_le_mul_of_nonneg_left hs hf,
-      mul_nonneg (show 0 ≤ p + 2 by linarith) (add_nonneg ha' hb)]
-  · have h1 : |a + r| ≤ |r| := by rw [abs_of_neg h]; linarith [neg_le_abs r]
-    have h2 : a ≤ |r| := by linarith [neg_le_abs r]
-    have h3 := Real.rpow_le_rpow (abs_nonneg _) h1 hp0.le
-    have h4 := Real.rpow_le_rpow ha h2 hp0.le
-    have h5 := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow ha h2 hp1.le) (abs_nonneg r)) hp0.le
-    rw [mul_comm (|r| ^ (p - 1)), hmul _ (abs_nonneg _)] at h5
-    refine (abs_sub _ _).trans ((add_le_add (abs_sub _ _) le_rfl).trans ?_)
-    rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _), hmul _ (abs_nonneg _),
-      abs_of_nonneg (Real.rpow_nonneg ha p), abs_mul,
-      abs_of_nonneg (mul_nonneg hp0.le (Real.rpow_nonneg ha _))]
-    unfold taylorConst
-    linarith only [h3, h4, h5, mul_nonneg hf (add_nonneg ha' hb),
-      mul_nonneg (show 0 ≤ p + 2 by linarith) ha']
-
-def nonlinearCost (p : ℝ) (m : ℕ) := p * (m : ℝ) ^ (p - 1) * 2 ^ p
-
-lemma sum_power_error (hp : 1 < p) (hm : 0 < m) (a c : Fin m → ℝ)
-    (ha : ∀ i, 0 < a i) (hc : ∀ i, 0 < c i) (hc' : ∀ i, c i ≤ 2) :
-    |(∑ i, c i * a i) ^ p - ∑ i, (c i * a i) ^ p| ≤ nonlinearCost p m *
-      ∑ i, ∑ j, if i = j then 0 else a i ^ (p - 1) * a j := by
-  let b := fun i => c i * a i
-  let S := ∑ i, b i
-  have hb (i) : 0 < b i := mul_pos (hc i) (ha i)
-  have hi (i) : b i ≤ S := Finset.single_le_sum (fun j _ => (hb j).le) (Finset.mem_univ i)
-  obtain ⟨i, hi', hmax⟩ := Finset.exists_max_image Finset.univ b
-    ⟨⟨0, hm⟩, Finset.mem_univ _⟩
-  have hs := (hb i).trans_le (hi i)
-  have h0 : 0 < p := by linarith
-  have h1 : 0 < p - 1 := by linarith
-  have hle : ∑ j, b j ^ p ≤ S ^ p := by
-    calc
-      _ ≤ ∑ j, b j * S ^ (p - 1) := by
-        refine Finset.sum_le_sum fun j _ => ?_
-        have h := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (hb j).le (hi j) h1.le) (hb j).le
-        rwa [Real.rpow_sub_one (hb j).ne', mul_div_cancel₀ _ (hb j).ne'] at h
-      _ = _ := by rw [← Finset.sum_mul, Real.rpow_sub_one hs.ne']; exact mul_div_cancel₀ _ hs.ne'
-  have hu : S ≤ m * b i := by
-    simpa [S] using Finset.sum_le_sum (s := Finset.univ) hmax
-  have hh := Real.rpow_le_rpow hs.le hu h1.le
-  rw [Real.mul_rpow (by positivity) (hb i).le] at hh
-  let F (j k : Fin m) := if j = k then 0 else a j ^ (p - 1) * a k
-  have hF (j k) : 0 ≤ F j k := by
-    unfold F
-    split
-    · exact le_rfl
-    exact mul_nonneg (Real.rpow_nonneg (ha j).le _) (ha k).le
-  have hK : 0 ≤ nonlinearCost p m := by unfold nonlinearCost; positivity
-  change |S ^ p - ∑ j, b j ^ p| ≤ nonlinearCost p m * ∑ j, ∑ k, F j k
-  rw [abs_of_nonneg (sub_nonneg.mpr hle)]
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left (Finset.single_le_sum
-    (f := fun j => ∑ k, F j k) (fun j _ => Finset.sum_nonneg fun k _ => hF j k) hi') hK)
-  have ht := power_tangent hp hs.le (hb i).le
-  have hj : b i ^ p ≤ ∑ j, b j ^ p := Finset.single_le_sum
-    (fun j _ => Real.rpow_nonneg (hb j).le p) hi'
-  refine le_trans (show S ^ p - ∑ j, b j ^ p ≤ p * S ^ (p - 1) * (S - b i) by linarith) ?_
-  refine le_trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hh h0.le)
-    (sub_nonneg.mpr (hi i))) ?_
-  have he : S - b i = ∑ j, (b j - if i = j then b j else 0) := by
-    simp [Finset.sum_sub_distrib, S]
-  rw [he, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_le_sum fun j _ => ?_
-  by_cases hij : i = j
-  · simp [hij, F]
-  simp only [F, if_neg hij, sub_zero]
-  have hk : c i ^ (p - 1) * c j ≤ (2 : ℝ) ^ p := by
-    have h := mul_le_mul (Real.rpow_le_rpow (hc i).le (hc' i) h1.le) (hc' j)
-      (hc j).le (by positivity)
-    rwa [Real.rpow_sub_one (by norm_num : (2 : ℝ) ≠ 0), div_mul_cancel₀ _ (by norm_num)] at h
-  unfold b nonlinearCost
-  rw [Real.mul_rpow (hc i).le (ha i).le]
-  have := ha i
-  have := ha j
-  convert! mul_le_mul_of_nonneg_left hk
-    (show 0 ≤ p * (m : ℝ) ^ (p - 1) * a i ^ (p - 1) * a j by positivity) using 1 <;> ring
-
-
-def interactionError (z : Fin m → Space n) (s c : Fin m → ℝ) (x : Space n) :=
-  profile z s c x ^ criticalPower n - ∑ i, (c i * bubble (z i) (s i) x) ^ criticalPower n
-
-lemma interaction_bound (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (z : Fin m → Space n) (s c : Fin m → ℝ),
-      (∀ i, 0 < s i) → (∀ i, 0 < c i) → (∀ i, c i ≤ 2) →
-      MemLp (interactionError z s c) (dualCrit n) volume ∧
-      lpNorm (interactionError z s c) (dualCrit n) volume ≤ C * totalPair z s := by
-  obtain ⟨B, hb, hB⟩ := mix_le_overlap hn h5
-  have hp := power_gt_one hn
-  have hq := (subcritical_dual hn h5).2.1
-  let K := nonlinearCost (criticalPower n) m
-  have hk : 0 < K := by
-    have : 0 < criticalPower n := by linarith
-    unfold K nonlinearCost
-    positivity
-  refine ⟨K * B, mul_pos hk hb, fun z s c hs hc hc' => ?_⟩
-  let f (i j : Fin m) : Space n → ℝ := if i = j then 0 else mix (z i) (s i) (z j) (s j)
-  let G (i : Fin m) := ∑ j, f i j
-  have hf (i j : Fin m) : MemLp (f i j) (dualCrit n) volume := by
-    unfold f
-    split
-    · exact MemLp.zero
-    exact (mix_norm hn h5 (hs i) (hs j) _ _).1
-  have hg (i : Fin m) : MemLp (G i) (dualCrit n) volume :=
-    memLp_finsetSum' _ fun j _ => hf i j
-  have ht : MemLp (K • ∑ i, G i) (dualCrit n) volume :=
-    (memLp_finsetSum' _ (fun i _ => hg i)).const_smul K
-  have hmaj (x : Space n) : ‖interactionError z s c x‖ ≤ (K • ∑ i, G i) x := by
-    simpa only [interactionError, profile, Real.norm_eq_abs, Pi.smul_apply, smul_eq_mul,
-      Finset.sum_apply, K, G, f, ite_apply, Pi.zero_apply, mix] using
-      (sum_power_error hp hm (fun i => bubble (z i) (s i) x) c
-        (fun i => bubble_pos hn (hs i) _ _) hc hc')
-  have hmeas : AEStronglyMeasurable (interactionError z s c) volume := by
-    have hu : ∀ i, Measurable (bubble (z i) (s i)) :=
-      fun i => (bubble_smooth (hs i) _).continuous.measurable
-    apply Measurable.aestronglyMeasurable
-    unfold interactionError profile
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    fun_prop
-  refine ⟨ht.mono' hmeas (Eventually.of_forall hmaj), (lpNorm_mono_real ht hmaj).trans ?_⟩
-  rw [lpNorm_const_smul, mul_assoc]
-  change ‖K‖ * _ ≤ K * _
-  rw [Real.norm_of_nonneg hk.le]
-  refine mul_le_mul_of_nonneg_left ((lpNorm_sum_le (fun i _ => hg i) hq).trans ?_) hk.le
-  rw [totalPair, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ => (lpNorm_sum_le (fun j _ => hf i j) hq).trans ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun j _ => ?_
-  unfold f
-  split
-  · simp
-  · exact hB _ _ _ _ (hs i) (hs j)
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {s : ℝ}
-
-def coordD (i : Fin n) (u : Space n → ℝ) (x : Space n) := partialDeriv u x i
-
-lemma coord_smooth (hu : ContDiff ℝ ∞ u) (i : Fin n) : ContDiff ℝ ∞ (coordD i u) :=
-  (hu.fderiv_right (m := ∞) (by simp)).clm_apply (contDiff_const (c := axis i))
-
-lemma coord_neg (hu : ContDiff ℝ ∞ u) (i : Fin n) : coordD i (-u) = -coordD i u := by
-  ext x
-  exact (along_axis (hu.neg.differentiable (by simp) x) i).unique
-    (along_axis (hu.differentiable (by simp) x) i).neg
-
-lemma coord_comm (hu : ContDiff ℝ ∞ u) (i j : Fin n) :
-    coordD i (coordD j u) = coordD j (coordD i u) := by
-  ext x
-  have hd := (hu.fderiv_right (m := 1) (by exact WithTop.coe_le_coe.mpr le_top)).differentiable one_ne_zero x
-  have he (a b : Fin n) : coordD a (coordD b u) x =
-      fderiv ℝ (fderiv ℝ u) x (axis a) (axis b) := by
-    change fderiv ℝ (fun y => fderiv ℝ u y (axis b)) x (axis a) = _
-    rw [fderiv_clm_apply hd (differentiableAt_const _)]
-    simp
-  rw [he, he]
-  exact (hu.contDiffAt.isSymmSndFDerivAt (by simp; exact WithTop.coe_le_coe.mpr le_top)).eq _ _
-
-def lap (u : Space n → ℝ) (x : Space n) := ∑ i, coordD i (coordD i u) x
-
-lemma lap_comm (hu : ContDiff ℝ ∞ u) (j : Fin n) : lap (coordD j u) = coordD j (lap u) := by
-  have hd i := coord_smooth (coord_smooth hu i) i
-  have hl : ContDiff ℝ ∞ (lap u) := ContDiff.sum (fun i _ => hd i)
-  ext x
-  have he := HasDerivAt.fun_sum (u := Finset.univ)
-    (fun i _ => along_axis ((hd i).differentiable (by simp) x) j)
-  have hh := (along_axis (hl.differentiable (by simp) x) j).unique he
-  refine Eq.trans ?_ hh.symm
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [coord_comm hu i j, coord_comm (coord_smooth hu i) i j]
-  rfl
-
-def translation (z : Space n) (s : ℝ) (i : Fin n) := -coordD i (bubble z s)
-
-lemma translation_eq (hs : 0 < s) (z x : Space n) (i : Fin n) :
-    translation z s i x = -bubbleGradient z s x i := by
-  rw [translation, Pi.neg_apply, coordD, bubble_partial hs]
-
-lemma translation_deriv (hs : 0 < s) (z x : Space n) (i : Fin n) :
-    HasDerivAt (fun t => bubble (lineAt z i t) s x) (translation z s i x) 0 := by
-  have he (t : ℝ) : bubble (lineAt z i t) s x = bubble z s (lineAt x i (-t)) := by
-    have hd : squaredDistance x (lineAt z i t) = squaredDistance (lineAt x i (-t)) z := by
-      unfold squaredDistance
-      refine Finset.sum_congr rfl fun j _ => ?_
-      simp only [lineAt, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    rw [bubble, bubble, hd]
-  simp_rw [he]
-  rw [translation_eq hs]
-  have hd : HasDerivAt (fun t => bubble z s (lineAt x i t)) (bubbleGradient z s x i) (- (0 : ℝ)) :=
-    by rw [neg_zero]; exact bubble_deriv hs x z i
-  simpa [Function.comp_def] using! hd.comp (0 : ℝ) (hasDerivAt_id' (0 : ℝ)).neg
-
-lemma translation_lap (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (j : Fin n) :
-    lap (translation z s j) x =
-      -(criticalPower n * bubble z s x ^ (criticalPower n - 1) * translation z s j x) := by
-  have h := bubble_smooth hs z
-  have hb : lap (bubble z s) = -(fun y => bubble z s y ^ criticalPower n) := by
-    ext y
-    have he (i : Fin n) : coordD i (bubble z s) = fun t => bubbleGradient z s t i := by
-      ext t
-      rw [coordD, bubble_partial hs]
-    simp only [lap, he, Pi.neg_apply]
-    exact bubble_laplacian hn hs z y
-  have ht : lap (translation z s j) = -(coordD j (lap (bubble z s))) := by
-    rw [← lap_comm h]
-    ext y
-    simp only [translation, lap, coord_neg (coord_smooth h j),
-      coord_neg (coord_smooth (coord_smooth h j) _), Pi.neg_apply, Finset.sum_neg_distrib]
-  have hc : ContDiff ℝ ∞ (fun y => bubble z s y ^ criticalPower n) :=
-    h.rpow_const_of_ne (fun y => (bubble_pos hn hs z y).ne')
-  have hd := (bubble_deriv hs x z j).rpow_const (p := criticalPower n)
-    (Or.inr (power_gt_one hn).le)
-  rw [line_zero] at hd
-  have he := (along_axis (hc.differentiable (by simp) x) j).unique hd
-  rw [ht, hb, coord_neg hc, neg_neg, coordD, he, translation_eq hs]
-  ring
-
-def mirror (z : Space n) (i : Fin n) (x : Space n) (j : Fin n) :=
-  if i = j then 2 * z j - x j else x j
-
-lemma mirror_integral (z : Space n) (i : Fin n) (u : Space n → ℝ) :
-    ∫ x, u (mirror z i x) = ∫ x, u x := by
-  have hm : MeasurePreserving (mirror z i) volume volume := by
-    refine measurePreserving_pi (fun _ => volume) (fun _ => volume)
-      (f := fun j t => if i = j then 2 * z j - t else t) fun j => ?_
-    by_cases h : i = j
-    · simpa only [if_pos h] using! (volume : Measure ℝ).measurePreserving_sub_left (2 * z j)
-    · simpa only [if_neg h] using! MeasurePreserving.id (volume : Measure ℝ)
-  have hi : Function.LeftInverse (mirror z i) (mirror z i) := by
-    intro x
-    ext j
-    by_cases h : i = j <;> simp [mirror, h]
-  let e : Space n ≃ᵐ Space n := ⟨⟨_, _, hi, hi⟩, hm.measurable, hm.measurable⟩
-  exact hm.integral_comp e.measurableEmbedding u
-
-lemma mirror_bubble (z x : Space n) (s : ℝ) (i : Fin n) :
-    bubble z s (mirror z i x) = bubble z s x ∧ denom z s (mirror z i x) = denom z s x := by
-  have he : squaredDistance (mirror z i x) z = squaredDistance x z := by
-    unfold squaredDistance
-    refine Finset.sum_congr rfl fun j _ => ?_
-    by_cases h : i = j <;> simp only [mirror, h, if_true, if_false]
-    ring
-  simp [denom, bubble, he]
-
-lemma translation_odd (_hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (i : Fin n)
-    (hv : ∀ x, v (mirror z i x) = v x) :
-    (∫ x, bubble z s x ^ (criticalPower n - 1) * translation z s i x * v x) = 0 := by
-  let f := fun x => bubble z s x ^ (criticalPower n - 1) * translation z s i x * v x
-  have he (x) : f (mirror z i x) = -f x := by
-    obtain ⟨hb, hd⟩ := mirror_bubble z x s i
-    simp only [f, hv, translation_eq hs, bubbleGradient, hb]
-    unfold denom at hd
-    rw [hd, mirror, if_pos rfl]
-    ring
-  have hh := mirror_integral z i f
-  simp_rw [he, integral_neg] at hh
-  change ∫ x, f x = 0
-  linarith
-
-lemma translation_orthogonal (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (i : Fin n) :
-    (∫ x, bubble z s x ^ (criticalPower n - 1) * translation z s i x * bubble z s x) = 0 ∧
-    (∫ x, bubble z s x ^ (criticalPower n - 1) * translation z s i x * scaleMode z s x) = 0 ∧
-    ∀ j, i ≠ j →
-      (∫ x, bubble z s x ^ (criticalPower n - 1) * translation z s i x * translation z s j x) = 0 := by
-  refine ⟨translation_odd hn hs z i (fun x => (mirror_bubble z x s i).1),
-    translation_odd hn hs z i (fun x => ?_), fun j hij => translation_odd hn hs z i (fun x => ?_)⟩
-  · obtain ⟨hb, hd⟩ := mirror_bubble z x s i
-    simp only [scaleMode, hb, hd]
-  · obtain ⟨hb, hd⟩ := mirror_bubble z x s i
-    unfold denom at hd
-    simp only [translation_eq hs, bubbleGradient, hb, hd]
-    rw [mirror, if_neg hij]
-
-
-lemma translation_smooth (hs : 0 < s) (z : Space n) (j : Fin n) :
-    ContDiff ℝ ∞ (translation z s j) :=
-  (coord_smooth (bubble_smooth hs z) j).neg
-
-lemma translation_bound (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (j : Fin n) :
-    ‖translation z s j x‖ ≤ ((n : ℝ) - 2) * s * bubble z s x := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h2 : 0 < (n : ℝ) - 2 := by linarith
-  have hd := denom_pos z s x
-  have hb := bubble_pos hn hs z x
-  have hq := mul_le_mul_of_nonneg_left (coord_sq_le x z j) (sq_nonneg s)
-  have h : s * |x j - z j| ≤ denom z s x := by
-    unfold denom
-    nlinarith [sq_nonneg (s * |x j - z j| - 1), sq_abs (x j - z j),
-      show (s * |x j - z j|) ^ 2 = s ^ 2 * (x j - z j) ^ 2 by rw [mul_pow, sq_abs]]
-  rw [translation_eq hs, norm_neg, Real.norm_eq_abs]
-  change |-((n : ℝ) - 2) * s ^ 2 * (x j - z j) * bubble z s x / denom z s x| ≤ _
-  rw [abs_div, abs_of_pos hd, div_le_iff₀ hd, abs_mul, abs_mul, abs_mul, abs_neg,
-    abs_of_pos h2, abs_of_nonneg (sq_nonneg _), abs_of_pos hb]
-  convert! mul_le_mul_of_nonneg_left h
-    (show 0 ≤ ((n : ℝ) - 2) * s * bubble z s x by positivity) using 1
-  ring
-
-lemma translation_partial (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (j i : Fin n) :
-    partialDeriv (translation z s j) x i =
-      ((n : ℝ) - 2) * s ^ 2 * core z s x *
-        (axis i j - n * (s ^ 2 * (x i - z i) * (x j - z j) / denom z s x)) := by
-  have he (y) : translation z s j y =
-      ((n : ℝ) - 2) * s ^ 2 * ((y j - z j) * core z s y) := by
-    rw [translation_eq hs, bubbleGradient, core]
-    unfold denom
-    ring
-  have hl : HasDerivAt (fun t => lineAt x i t j - z j) (axis i j) 0 := by
-    simpa [lineAt] using!
-      ((((hasDerivAt_id' (0 : ℝ)).mul_const (axis i j)).const_add (x j)).sub_const (z j))
-  have hd := (hl.mul (along_axis ((core_smooth hs z).differentiable (by simp) x) i)).const_mul
-    (((n : ℝ) - 2) * s ^ 2)
-  rw [line_zero, core_gradient hn hs] at hd
-  refine (along_axis ((translation_smooth hs z j).differentiable (by simp) x) i).unique ?_
-  simp_rw [he]
-  have h := denom_pos z s x
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h2 : 0 < (n : ℝ) - 2 := by linarith
-  convert! hd using 1
-  unfold core coreFactor bubbleGradient
-  unfold denom at *
+  rw [obDirSwap, h1] at h2
+  change (∫ x, r x) = (∫ x, p x) / ((n : ℝ) + 1) * M ^ 2
+  dsimp only [A, B] at h2
+  field_simp at h2
   field_simp
-  ring
-
-lemma core_ltwo (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) : MemLp (core z s) 2 volume := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  rw [memLp_two_iff_integrable_sq (core_smooth hs z).continuous.aestronglyMeasurable]
-  refine ((denom_integrable hs z (a := n) (by linarith)).const_mul (bubble z s z ^ 2)).congr
-    (Eventually.of_forall fun x => ?_)
-  have hd := denom_pos z s x
-  have he := bubble_factor hn hs z x 2
-  rw [Real.rpow_two, Real.rpow_two, show -(((n : ℝ) - 2) / 2 * 2) =
-    -(n : ℝ) + 2 by ring, Real.rpow_add hd, Real.rpow_two] at he
-  dsimp only [core]
-  rw [div_pow, he]
-  field_simp
-
-lemma translation_weak (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (j : Fin n) :
-    HasWeakGradient (translation z s j) (partialDeriv (translation z s j)) := by
-  have h := translation_smooth hs z j
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h2 : 0 < (n : ℝ) - 2 := by linarith
-  refine ⟨((bubble_mem hn hs z).const_smul (((n : ℝ) - 2) * s)).mono'
-    h.continuous.aestronglyMeasurable (Eventually.of_forall fun x => translation_bound hn hs z x j),
-    fun i => ?_, fun _ hφ i => parts_test (h.of_le (by simp)) hφ i⟩
-  refine ((core_ltwo hn hs z).const_smul (((n : ℝ) - 2) * s ^ 2 * (1 + n))).mono'
-    (coord_smooth h i).continuous.aestronglyMeasurable (Eventually.of_forall fun x => ?_)
-  have hd := denom_pos z s x
-  have hc := core_pos hn hs z x
-  have hb : |s ^ 2 * (x i - z i) * (x j - z j) / denom z s x| ≤ 1 := by
-    rw [abs_div, abs_of_pos hd, div_le_one hd, abs_le]
-    have hq := coord_sq_le x z j
-    have hr := coord_sq_le x z i
-    unfold denom
-    constructor
-    · nlinarith [mul_le_mul_of_nonneg_left
-        (show -(x i - z i) * (x j - z j) ≤ squaredDistance x z by
-          nlinarith [sq_nonneg (x i - z i + (x j - z j))]) (sq_nonneg s)]
-    · nlinarith [mul_le_mul_of_nonneg_left
-        (show (x i - z i) * (x j - z j) ≤ squaredDistance x z by
-          nlinarith [sq_nonneg (x i - z i - (x j - z j))]) (sq_nonneg s)]
-  have ha : |axis i j| ≤ 1 := by unfold axis; split <;> norm_num
-  rw [translation_partial hn hs, Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity :
-    0 < ((n : ℝ) - 2) * s ^ 2 * core z s x), Pi.smul_apply, smul_eq_mul, mul_right_comm _ (1 + _)]
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  refine (abs_sub _ _).trans (add_le_add ha ?_)
-  rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg n)]
-  exact mul_le_of_le_one_right (Nat.cast_nonneg n) hb
-
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-open scoped InnerProductSpace
-
-variable {s : ℝ} {z : Space n} {k : ℕ}
-
-def weighted (z : Space n) (s : ℝ) (u : Space n → ℝ) (x : Space n) :=
-  Real.sqrt (bubble z s x ^ (criticalPower n - 1)) * u x
-
-lemma weighted_mem (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (hu : MemLp u (crit n) volume) :
-    MemLp (weighted z s u) 2 volume := by
-  have := crit_holder hn
-  have hp := power_gt_one hn
-  have hq : 0 < (criticalPower n - 1) / 2 := by linarith
-  have hm := (bubble_mem hn hs z).norm_rpow_div (ENNReal.ofReal ((criticalPower n - 1) / 2))
-  have he : (criticalPower n + 1) / ((criticalPower n - 1) / 2) = n := by
-    have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-    have h2 : 0 < (n : ℝ) - 2 := by linarith
-    rw [div_eq_iff hq.ne']
-    unfold criticalPower
-    field_simp
-    ring
-  rw [ENNReal.toReal_ofReal hq.le, crit, ← ENNReal.ofReal_div_of_pos hq, he,
-    ENNReal.ofReal_natCast] at hm
-  have he' (x : Space n) : weighted z s u x = u x *
-      ‖bubble z s x‖ ^ ((criticalPower n - 1) / 2) := by
-    rw [weighted, Real.sqrt_eq_rpow, ← Real.rpow_mul (bubble_pos hn hs z x).le,
-      Real.norm_of_nonneg (bubble_pos hn hs z x).le, mul_comm, mul_one_div]
-  rw [funext he']
-  exact hm.mul' hu
-
-lemma inner_mem {u v : Space n → ℝ} (hu : MemLp u 2 volume) (hv : MemLp v 2 volume) :
-    ⟪hu.toLp _, hv.toLp _⟫_ℝ = ∫ x, u x * v x := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hu.coeFn_toLp, hv.coeFn_toLp] with x hx hy
-  simp [hx, hy, mul_comm]
-
-lemma gradient_inner (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) :
-    ⟪gradVector hu.2.1, gradVector hv.2.1⟫_ℝ = ∑ i, ∫ x, g x i * h x i := by
-  rw [PiLp.inner_apply]
-  exact Finset.sum_congr rfl fun i _ => inner_mem (hu.2.1 i) (hv.2.1 i)
-
-lemma weighted_inner (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
-    (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) :
-    ⟪(weighted_mem hn hs z hu.1).toLp _, (weighted_mem hn hs z hv.1).toLp _⟫_ℝ =
-      ∫ x, bubble z s x ^ (criticalPower n - 1) * u x * v x := by
-  rw [inner_mem]
-  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  change weighted z s u x * weighted z s v x = _
-  unfold weighted
-  rw [mul_mul_mul_comm, ← sq, Real.sq_sqrt (Real.rpow_nonneg (bubble_pos hn hs z x).le _)]
-  ring
-
-lemma lap_test (hu : ContDiff ℝ ∞ u) (hφ : IsTest φ) :
-    (∑ i, ∫ x, partialDeriv u x i * partialDeriv φ x i) = ∫ x, -lap u x * φ x := by
-  have hi (i : Fin n) := parts_test ((coord_smooth hu i).of_le (m := 1) (by simp)) hφ i
-  have hh (i : Fin n) (_ : i ∈ Finset.univ) :
-      Integrable (fun x => coordD i (coordD i u) x * φ x) volume :=
-    (((coord_smooth (coord_smooth hu i) i).continuous.mul hφ.1.continuous).integrable_of_hasCompactSupport hφ.2.mul_left)
-  change (∑ i, ∫ x, coordD i u x * partialDeriv φ x i) = _
-  simp_rw [hi, Finset.sum_neg_distrib]
-  simp only [lap, neg_mul, Finset.sum_mul, integral_neg, integral_finsetSum _ hh]
-  rfl
-
-lemma lap_pair (hn : 3 ≤ n) (hu : ContDiff ℝ ∞ u)
-    (hw : HasWeakGradient u (partialDeriv u)) (hv : HasWeakGradient v h)
-    (hm : MemLp (fun x => -lap u x) (dualCrit n) volume) :
-    (∑ i, ∫ x, partialDeriv u x i * h x i) = ∫ x, -lap u x * v x := by
-  have := dual_holder hn
-  apply sub_eq_zero.mp
-  apply abs_eq_zero.mp
-  apply le_antisymm _ (abs_nonneg _)
-  apply small_error (C := n * gradientNorm (partialDeriv u) +
-    lpNorm (fun x => -lap u x) (dualCrit n) volume)
-  intro ε hε
-  obtain ⟨ψ, hψ, h1, h2⟩ := weak_approx hn hv ε hε
-  have he (i : Fin n) : (∫ x, partialDeriv u x i * h x i) -
-      (∫ x, partialDeriv u x i * partialDeriv ψ x i) =
-      ∫ x, partialDeriv u x i * (h - partialDeriv ψ) x i := by
-    have a : Integrable (fun x => partialDeriv u x i * h x i) volume :=
-      (hw.2.1 i).integrable_mul (hv.2.1 i)
-    have b : Integrable (fun x => partialDeriv u x i * partialDeriv ψ x i) volume :=
-      (hw.2.1 i).integrable_mul (test_dmem hψ i)
-    simp only [Pi.sub_apply, mul_sub, integral_sub a b]
-  have hh : (∫ x, -lap u x * v x) - (∫ x, -lap u x * ψ x) =
-      ∫ x, -lap u x * (v - ψ) x := by
-    have a : Integrable (fun x => -lap u x * v x) volume := hm.integrable_mul
-      (show MemLp v (crit n) volume from hv.1)
-    have b : Integrable (fun x => -lap u x * ψ x) volume := hm.integrable_mul (test_mem hψ (crit n))
-    simp only [Pi.sub_apply, mul_sub, integral_sub a b]
-  have hg (i) : MemLp (fun x => (h - partialDeriv ψ) x i) 2 volume :=
-    (hv.2.1 i).sub (test_dmem hψ i)
-  rw [← sub_sub_sub_cancel_right _ _ (∫ x, -lap u x * ψ x), hh, ← lap_test hu hψ,
-    ← Finset.sum_sub_distrib, zero_add, add_mul]
-  simp_rw [he]
-  refine (abs_sub _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans ?_)
-    ((pairing_le (q := crit n) hm (hv.1.sub (test_mem hψ _))).trans (mul_le_mul_of_nonneg_left h2 lpNorm_nonneg)))
-  have hi (i) := (pairing_le (hw.2.1 i) (hg i)).trans (mul_le_mul (component_le hw.2.1 i)
-    ((component_le hg i).trans h1) lpNorm_nonneg (grad_nonneg _))
-  simpa [mul_assoc] using Finset.sum_le_sum (s := Finset.univ) fun i _ => hi i
-
-
-lemma weighted_source (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
-    (hu : MemLp u (crit n) volume) :
-    MemLp (fun x => bubble z s x ^ (criticalPower n - 1) * u x) (dualCrit n) volume := by
-  have hp := power_gt_one hn
-  have hq : 0 < criticalPower n - 1 := by linarith
-  have hm := (bubble_mem hn hs z).norm_rpow_div (ENNReal.ofReal (criticalPower n - 1))
-  let q := ENNReal.ofReal ((criticalPower n + 1) / (criticalPower n - 1))
-  rw [ENNReal.toReal_ofReal hq.le, crit, ← ENNReal.ofReal_div_of_pos hq] at hm
-  have : q.HolderTriple (crit n) (dualCrit n) := by
-    apply ENNReal.HolderTriple.of_toReal
-    unfold q crit dualCrit
-    rw [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity),
-      ENNReal.toReal_ofReal (by positivity)]
-    refine ⟨?_, by positivity, by positivity⟩
-    field_simp
-    ring
-  simp_rw [Real.norm_of_nonneg (bubble_pos hn hs z _).le] at hm
-  exact hu.mul' (show MemLp _ q volume from hm)
-
-def Eigenfunction (z : Space n) (s L : ℝ) (u : Space n → ℝ) : Prop :=
-  ContDiff ℝ ∞ u ∧ HasWeakGradient u (partialDeriv u) ∧
-    ∀ x, lap u x = -(L * bubble z s x ^ (criticalPower n - 1) * u x)
-
-lemma eigen_inner (hn : 3 ≤ n) (hs : 0 < s) {L : ℝ}
-    (hu : Eigenfunction z s L u) (hv : HasWeakGradient v h) :
-    ⟪gradVector hu.2.1.2.1, gradVector hv.2.1⟫_ℝ =
-      L * ⟪(weighted_mem hn hs z hu.2.1.1).toLp _, (weighted_mem hn hs z hv.1).toLp _⟫_ℝ := by
-  have he (x) : -lap u x = L * (bubble z s x ^ (criticalPower n - 1) * u x) := by
-    rw [hu.2.2, neg_neg, mul_assoc]
-  have hm : MemLp (fun x => -lap u x) (dualCrit n) volume := by
-    simp_rw [he]
-    exact (weighted_source hn hs z hu.2.1.1).const_smul L
-  rw [gradient_inner hu.2.1 hv, lap_pair hn hu.1 hu.2.1 hv hm,
-    weighted_inner hn hs z hu.2.1 hv, ← integral_const_mul]
-  exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; rw [he, mul_assoc L])
-
-lemma translation_eigen (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (i : Fin n) :
-    Eigenfunction z s (criticalPower n) (translation z s i) :=
-  ⟨translation_smooth hs z i, translation_weak hn hs z i, fun x => translation_lap hn hs z x i⟩
-
-lemma translation_energy_orthogonal (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (i : Fin n) :
-    (∑ j, ∫ x, partialDeriv (translation z s i) x j * bubbleGradient z s x j) = 0 ∧
-    (∑ j, ∫ x, partialDeriv (translation z s i) x j * scaleGrad z s x j) = 0 ∧
-    ∀ l, i ≠ l →
-      (∑ j, ∫ x, partialDeriv (translation z s i) x j * partialDeriv (translation z s l) x j) = 0 := by
-  have ht := translation_eigen hn hs z i
-  have he {f : Space n → ℝ} {F : Space n → Space n} (hf : HasWeakGradient f F)
-      (h0 : (∫ x, bubble z s x ^ (criticalPower n - 1) * translation z s i x * f x) = 0) :
-      (∑ j, ∫ x, partialDeriv (translation z s i) x j * F x j) = 0 := by
-    rw [← gradient_inner ht.2.1 hf, eigen_inner hn hs ht hf, weighted_inner hn hs z ht.2.1 hf,
-      h0, mul_zero]
-  obtain ⟨h1, h2, h3⟩ := translation_orthogonal hn hs z i
-  exact ⟨he (bubble_weak hn hs z) h1, he (scale_weak hn hs z) h2,
-    fun l hl => he (translation_weak hn hs z l) (h3 _ hl)⟩
-
-lemma eigen_distinct (hn : 3 ≤ n) {a b : ℕ} (hab : a ≠ b) :
-    modeEigenvalue n a ≠ modeEigenvalue n b := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hh : (n : ℝ) * (n - 2) / 4 ≠ 0 := by nlinarith
-  have ha : (a : ℝ) ≠ b := by exact_mod_cast hab
-  have hb : 0 < (a : ℝ) + b + n - 1 := by
-    linarith [Nat.cast_nonneg (α := ℝ) a, Nat.cast_nonneg (α := ℝ) b]
-  intro he
-  unfold modeEigenvalue at he
-  have hc := (div_left_inj' hh).mp he
-  exact (mul_ne_zero (sub_ne_zero.mpr ha) hb.ne') (by linarith)
-
-lemma highModes_of_expansion (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
-    (hu : HasWeakGradient u g)
-    (hd : ∀ ε : ℝ, 0 < ε → ∃ (m : ℕ) (d : Fin m → ℕ) (F : Fin m → Space n → ℝ)
-      (hf : ∀ i, Eigenfunction z s (modeEigenvalue n (d i)) (F i)),
-      Function.Injective d ∧ (∀ i, 2 ≤ d i) ∧
-      ‖(weighted_mem hn hs z hu.1).toLp _ -
-        ∑ i, (weighted_mem hn hs z (hf i).2.1.1).toLp _‖ ^ 2 ≤ ε) :
-    HighModes n (gradVector hu.2.1) ((weighted_mem hn hs z hu.1).toLp _) := by
-  intro ε hε
-  obtain ⟨m, d, F, hf, hinj, h2, herr⟩ := hd ε hε
-  let G := fun i => gradVector (hf i).2.1.2.1
-  let W := fun i => (weighted_mem hn hs z (hf i).2.1.1).toLp _
-  have hij (i j) : ⟪G i, G j⟫_ℝ = modeEigenvalue n (d i) * ⟪W i, W j⟫_ℝ :=
-    eigen_inner hn hs (hf i) (hf j).2.1
-  have hw (i j) (hne : i ≠ j) : ⟪W i, W j⟫_ℝ = 0 := by
-    have hji := hij j i
-    rw [real_inner_comm, real_inner_comm (W i)] at hji
-    exact (mul_eq_zero.mp (show (modeEigenvalue n (d i) - modeEigenvalue n (d j)) *
-      ⟪W i, W j⟫_ℝ = 0 by rw [sub_mul, ← hij, ← hji, sub_self])).resolve_left
-        (sub_ne_zero.mpr (eigen_distinct hn (hinj.ne hne)))
-  refine ⟨m, G, W, d, h2, fun i j hne => ?_, hw, fun i => ?_, fun i => ?_, herr⟩
-  · rw [hij, hw i j hne, mul_zero]
-  · simpa only [real_inner_self_eq_norm_sq] using hij i i
-  · rw [real_inner_comm, real_inner_comm (W i)]
-    exact eigen_inner hn hs (hf i) hu
-
-
-lemma core_second (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (i : Fin n) :
-    coordD i (coordD i (core z s)) x =
-      -(n : ℝ) * s ^ 2 * bubble z s x / denom z s x ^ 2 +
-      n * ((n : ℝ) + 2) * s ^ 4 * bubble z s x / denom z s x ^ 3 * (x i - z i) ^ 2 := by
-  have hd := denom_pos z s x
-  have h := ((along_axis ((grad_smooth hs z i).differentiable (by simp) x) i).const_mul
-    (coreFactor n)).fun_div (denom_deriv x z s i) (by rw [line_zero]; exact hd.ne')
-  rw [line_zero, bubble_second hs] at h
-  have he : coordD i (core z s) = fun y => coreFactor n * bubbleGradient z s y i / denom z s y :=
-    funext fun y => core_gradient hn hs z y i
-  refine (along_axis ((coord_smooth (core_smooth hs z) i).differentiable (by simp) x) i).unique ?_
-  rw [he]
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hc : 0 < (n : ℝ) - 2 := by linarith
-  convert! h using 1
-  unfold coreFactor bubbleGradient
-  unfold denom at *
-  field_simp
-  ring
-
-lemma scale_partial (hs : 0 < s) (z : Space n) :
-    partialDeriv (scaleMode z s) = scaleGrad z s := by
-  rw [scaleMode_core, scaleGrad, ← bubble_partial hs]
-  ext x i
-  have hc := (core_smooth hs z).differentiable (by simp) x
-  have hb := (bubble_smooth hs z).differentiable (by simp) x
-  unfold partialDeriv
-  rw [fderiv_const_smul ((hc.const_smul (2 : ℝ)).sub hb), fderiv_sub (hc.const_smul (2 : ℝ)) hb,
-    fderiv_const_smul hc]
-  rfl
-
-lemma scale_eigen (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    Eigenfunction z s (criticalPower n) (scaleMode z s) := by
-  have hc := core_smooth hs z
-  have hb := bubble_smooth hs z
-  have h : ContDiff ℝ ∞ (scaleMode z s) := by
-    rw [scaleMode_core]
-    exact (hc.const_smul (2 : ℝ) |>.sub hb).const_smul (halfDim n)
-  refine ⟨h, by rw [scale_partial hs]; exact scale_weak hn hs z, fun x => ?_⟩
-  have he (i : Fin n) : coordD i (coordD i (scaleMode z s)) x =
-      halfDim n * (2 * coordD i (coordD i (core z s)) x -
-      partialDeriv (fun y => bubbleGradient z s y i) x i) := by
-    have hi : coordD i (scaleMode z s) = fun y => halfDim n *
-        (2 * coordD i (core z s) y - bubbleGradient z s y i) := by
-      ext y
-      rw [coordD, scale_partial hs]
-      rfl
-    have hd := (along_axis ((coord_smooth hc i).differentiable (by simp) x) i).const_mul 2
-    refine (along_axis ((coord_smooth h i).differentiable (by simp) x) i).unique ?_
-    rw [hi]
-    exact (hd.sub (along_axis ((grad_smooth hs z i).differentiable (by simp) x) i)).const_mul _
-  rw [lap]
-  simp_rw [he]
-  rw [← Finset.mul_sum, Finset.sum_sub_distrib, ← Finset.mul_sum, bubble_laplacian hn hs]
-  simp only [core_second hn hs, Finset.sum_add_distrib, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
-  rw [Real.rpow_sub_one (bubble_pos hn hs z x).ne', bubble_power hn hs, scaleMode]
-  have hd := denom_pos z s x
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h2 : 0 < (n : ℝ) - 2 := by linarith
-  have ht := bubble_pos hn hs z x
-  unfold criticalPower denom squaredDistance at *
-  field_simp
-  ring
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-open scoped InnerProductSpace
-
-variable {m : ℕ} {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-lemma almost_orthogonal_sum (a : Fin m → E) (b : Fin m → ℝ)
-    (hd : ∀ i, ‖a i‖ ^ 2 ≤ b i) (R : Fin m → Fin m → ℝ)
-    (hc : ∀ i j, i ≠ j → ⟪a i, a j⟫_ℝ ≤ R i j) :
-    ‖∑ i, a i‖ ^ 2 ≤ ∑ i, b i + ∑ i, ∑ j, if i = j then 0 else R i j := by
-  rw [← real_inner_self_eq_norm_sq, sum_inner, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [inner_sum, ← show (∑ j : Fin m, if i = j then b i else 0) = b i by simp,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun j _ => ?_
-  by_cases h : i = j
-  · simpa [h, real_inner_self_eq_norm_sq] using hd j
-  · simpa [h] using hc i j h
-
-lemma aggregate_modes (x : E) (y w : Fin m → F) (a : Fin m → E) {L : ℝ}
-    (hd : ∀ i, ‖a i‖ ^ 2 ≤ L * ‖w i‖ ^ 2)
-    (hp : ∀ i, ⟪x, a i⟫_ℝ = L * ⟪y i, w i⟫_ℝ)
-    (R : Fin m → Fin m → ℝ) (hc : ∀ i j, i ≠ j → ⟪a i, a j⟫_ℝ ≤ R i j) :
-    L * ∑ i, ‖y i‖ ^ 2 ≤ ‖x‖ ^ 2 + (∑ i, ∑ j, if i = j then 0 else R i j) +
-      L * ∑ i, ‖y i - w i‖ ^ 2 := by
-  have h1 := almost_orthogonal_sum a _ hd R hc
-  have h2 := sq_nonneg ‖x - ∑ i, a i‖
-  rw [norm_sub_sq_real, inner_sum] at h2
-  simp_rw [hp] at h2
-  simp only [norm_sub_sq_real, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-    at h1 h2 ⊢
   linarith
 
-lemma multi_gap (hn : 3 ≤ n) (x : E) (y : Fin m → F) (z : Fin m → Space n) (s : Fin m → ℝ)
-    {K : ℝ} (hq : K * totalPair z s ≤ 1 / (n : ℝ))
-    (hm : ∃ (a : Fin m → E) (w : Fin m → F),
-      (∀ i, ‖a i‖ ^ 2 ≤ (((n : ℝ) + 4) / n * criticalPower n) * ‖w i‖ ^ 2) ∧
-      (∀ i, ⟪x, a i⟫_ℝ = (((n : ℝ) + 4) / n * criticalPower n) * ⟪y i, w i⟫_ℝ) ∧
-      (∀ i j, i ≠ j → ⟪a i, a j⟫_ℝ ≤ K * ‖x‖ ^ 2 * overlap (z i) (s i) (z j) (s j)) ∧
-      (((n : ℝ) + 4) / n * criticalPower n) * (∑ i, ‖y i - w i‖ ^ 2) ≤ ‖x‖ ^ 2 / n) :
-    2 / ((n : ℝ) + 4) * ‖x‖ ^ 2 ≤ ‖x‖ ^ 2 - criticalPower n * ∑ i, ‖y i‖ ^ 2 := by
-  obtain ⟨a, w, hd, hp, hc, ht⟩ := hm
-  have ha := aggregate_modes x y w a hd hp _ hc
-  have he : (∑ i, ∑ j, if i = j then 0 else K * ‖x‖ ^ 2 * overlap (z i) (s i) (z j) (s j)) =
-      K * ‖x‖ ^ 2 * totalPair z s := by
-    simp only [totalPair, Finset.mul_sum, mul_ite, mul_zero]
-  rw [he] at ha
-  have hb := mul_le_mul_of_nonneg_right hq (sq_nonneg ‖x‖)
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h0 : (0 : ℝ) < n := by linarith
-  field_simp at ha ht hb ⊢
-  linarith
-
-lemma totalPair_small (hn : 3 ≤ n) (m : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ (z : Fin m → Space n) (s : Fin m → ℝ),
-      (∀ i, 0 < s i) → Interacting δ z s → totalPair z s < ε := by
-  obtain ⟨_, C, _, hc, hC⟩ := overlap_comparable hn
-  have ht := (((tendsto_rpow_neg_atTop (half_pos hn)).const_mul C).const_mul
-    (m : ℝ)).const_mul (m : ℝ)
-  simp only [mul_zero] at ht
-  obtain ⟨T, hT, hb⟩ := ((eventually_gt_atTop (0 : ℝ)).and
-    (ht.eventually (gt_mem_nhds hε))).exists
-  refine ⟨1 / T, by positivity, fun z s hs hd => ?_⟩
-  have he (i j : Fin m) : (if i = j then 0 else overlap (z i) (s i) (z j) (s j)) ≤
-      C * T ^ (-halfDim n) := by
-    split
-    · positivity
-    rename_i hij
-    have h := sep_of_interacting hs (by positivity) hd hij
-    rw [one_div_one_div] at h
-    exact (hC _ _ _ _ (hs i) (hs j)).2.trans (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow_of_nonpos hT h (neg_nonpos.mpr (half_pos hn).le)) hc.le)
-  have hh := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
-    Finset.sum_le_sum (s := Finset.univ) fun j _ => he i j
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hh
-  exact hh.trans_lt hb
-
-
-def gapLevel (n : ℕ) := ((n : ℝ) + 4) / n * criticalPower n
-
-lemma gapLevel_pos (hn : 3 ≤ n) : 0 < gapLevel n := by
-  have : 0 < criticalPower n := by linarith [power_gt_one hn]
-  unfold gapLevel
-  positivity
-
-def LocalProjection (n : ℕ) (z : Space n) (s C : ℝ) (u : Space n → ℝ)
-    (g : Space n → Space n) (v a : Space n → ℝ) (m : ℕ) : Prop :=
-  HasWeakGradient v (partialDeriv v) ∧ HasWeakGradient a (partialDeriv a) ∧
-  ContDiff ℝ ∞ a ∧
-  (∀ x, -lap a x = gapLevel n * (bubble z s x ^ (criticalPower n - 1) * v x)) ∧
-  (∀ x, |v x| ≤ C * gradientNorm g * bubble z s x) ∧
-  (∀ x, |a x| ≤ C * gradientNorm g * bubble z s x) ∧
-  gradientNorm (partialDeriv a) ^ 2 ≤ gapLevel n * (∫ x, bubble z s x ^ (criticalPower n - 1) * v x ^ 2) ∧
-  gapLevel n * (∫ x, bubble z s x ^ (criticalPower n - 1) * (u x - v x) ^ 2) ≤
-    gradientNorm g ^ 2 / (n * (m : ℝ))
-
-lemma projection_pair (hn : 3 ≤ n) {s C : ℝ} (hs : 0 < s) {z : Space n}
-    {a : Space n → ℝ} (ha : LocalProjection n z s C u g v a m) (hφ : HasWeakGradient φ h) :
-    ⟪gradVector ha.2.1.2.1, gradVector hφ.2.1⟫_ℝ =
-      gapLevel n * (∫ x, bubble z s x ^ (criticalPower n - 1) * v x * φ x) := by
-  have he := ha.2.2.2.1
-  have hm : MemLp (fun x => -lap a x) (dualCrit n) volume := by
-    simp_rw [he]
-    exact (weighted_source hn hs z ha.1.1).const_smul (gapLevel n)
-  rw [gradient_inner ha.2.1 hφ, lap_pair hn ha.2.2.1 ha.2.1 hφ hm, ← integral_const_mul]
-  exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; rw [he, mul_assoc (gapLevel n)])
-
-lemma projection_cross (hn : 3 ≤ n) {s t C : ℝ} (hs : 0 < s) (ht : 0 < t) {z w : Space n}
-    {a b : Space n → ℝ} (ha : LocalProjection n z s C u g v a m)
-    (hb : LocalProjection n w t C u g φ b m) :
-    ⟪gradVector ha.2.1.2.1, gradVector hb.2.1.2.1⟫_ℝ ≤
-      (gapLevel n * C ^ 2) * gradientNorm g ^ 2 * overlap z s w t := by
-  rw [projection_pair hn hs ha hb.2.1]
-  have hi := interaction_integrable hn hs z (bubble_mem hn ht w)
-  have hx : |∫ x, bubble z s x ^ (criticalPower n - 1) * v x * b x| ≤
-      (C * gradientNorm g) ^ 2 * overlap z s w t := by
-    rw [← Real.norm_eq_abs, overlap, ← integral_const_mul]
-    refine (norm_integral_le_integral_norm _).trans
-      (integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _)
-      (hi.const_mul _) (Eventually.of_forall fun x => ?_))
-    have hz := bubble_pos hn hs z x
-    have ht' := ha.2.2.2.2.1 x
-    have hb' := hb.2.2.2.2.2.1 x
-    dsimp only
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (Real.rpow_nonneg hz.le _)]
-    have h1 := mul_le_mul ht' hb' (abs_nonneg _) ((abs_nonneg _).trans ht')
-    have h2 := mul_le_mul_of_nonneg_left h1
-      (Real.rpow_nonneg hz.le (criticalPower n - 1))
-    rw [Real.rpow_sub_one hz.ne'] at h2 ⊢
-    convert! h2 using 1 <;> field_simp
-  exact (mul_le_mul_of_nonneg_left ((le_abs_self _).trans hx)
-    (gapLevel_pos hn).le).trans_eq (by ring)
-
-lemma weighted_distance (hn : 3 ≤ n) {s : ℝ} (hs : 0 < s) (z : Space n)
-    (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) :
-    ‖(weighted_mem hn hs z hu.1).toLp _ - (weighted_mem hn hs z hv.1).toLp _‖ ^ 2 =
-      ∫ x, bubble z s x ^ (criticalPower n - 1) * (u x - v x) ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_sub ((weighted_mem hn hs z hu.1).toLp _)
-    ((weighted_mem hn hs z hv.1).toLp _), (weighted_mem hn hs z hu.1).coeFn_toLp,
-    (weighted_mem hn hs z hv.1).coeFn_toLp] with x hx ha hb
-  simp only [hx, Pi.sub_apply, ha, hb, weighted, Real.inner_apply, ← mul_sub, ← sq, mul_pow,
-    Real.sq_sqrt (Real.rpow_nonneg (bubble_pos hn hs z x).le _)]
-
-lemma projected_gap (hn : 3 ≤ n) (hm : 0 < m) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s : Fin m → ℝ) (hs : ∀ i, 0 < s i)
-    {C : ℝ} (hq : gapLevel n * C ^ 2 * totalPair z s ≤ 1 / (n : ℝ))
-    (hp : ∀ i, ∃ v a, LocalProjection n (z i) (s i) C u g v a m) :
-    2 / ((n : ℝ) + 4) * gradientNorm g ^ 2 ≤ gradientNorm g ^ 2 -
-      criticalPower n * ∑ i, ∫ x, bubble (z i) (s i) x ^ (criticalPower n - 1) * u x ^ 2 := by
-  choose v a ha using hp
-  let y := fun i => (weighted_mem hn (hs i) (z i) hu.1).toLp _
-  let w := fun i => (weighted_mem hn (hs i) (z i) (ha i).1.1).toLp _
-  let A := fun i => gradVector (ha i).2.1.2.1
-  have he (i) : ‖y i‖ ^ 2 =
-      ∫ x, bubble (z i) (s i) x ^ (criticalPower n - 1) * u x ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, weighted_inner hn (hs i) _ hu hu]
-    simp only [sq, mul_assoc]
-  simp_rw [← he, ← gradVector_norm hu.2.1]
-  apply multi_gap hn _ y z s hq
-  refine ⟨A, w, fun i => ?_, fun i => ?_, fun i j _ => ?_, ?_⟩
-  · rw [← real_inner_self_eq_norm_sq (x := w i), weighted_inner hn (hs i) _ (ha i).1 (ha i).1]
-    unfold A
-    rw [gradVector_norm]
-    simpa only [sq, mul_assoc, gapLevel] using (ha i).2.2.2.2.2.2.1
-  · rw [real_inner_comm, projection_pair hn (hs i) (ha i) hu, real_inner_comm (w i),
-      weighted_inner hn (hs i) _ (ha i).1 hu]
-    rfl
-  · rw [gradVector_norm]
-    exact projection_cross hn (hs i) (hs j) (ha i) (ha j)
-  · have ht (i) : gapLevel n * ‖y i - w i‖ ^ 2 ≤ gradientNorm g ^ 2 / (n * (m : ℝ)) := by
-      rw [weighted_distance hn (hs i) _ hu (ha i).1]
-      exact (ha i).2.2.2.2.2.2.2
-    rw [gradVector_norm, Finset.mul_sum]
-    refine (Finset.sum_le_sum fun i _ => ht i).trans_eq ?_
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    field_simp
-
-lemma projected_gap_uniform (hn : 3 ≤ n) (hm : 0 < m) (C : ℝ) (hc : 0 < C) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ (z : Fin m → Space n) (s : Fin m → ℝ),
-      (∀ i, 0 < s i) → Interacting δ z s →
-      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-      (∀ i, ∃ v a, LocalProjection n (z i) (s i) C u g v a m) →
-      2 / ((n : ℝ) + 4) * gradientNorm g ^ 2 ≤ gradientNorm g ^ 2 -
-        criticalPower n * ∑ i, ∫ x, bubble (z i) (s i) x ^ (criticalPower n - 1) * u x ^ 2 := by
-  have hL := gapLevel_pos hn
-  obtain ⟨δ, hδ, hd⟩ := totalPair_small hn m
-    (ε := 1 / (n : ℝ) / (gapLevel n * C ^ 2)) (by positivity)
-  refine ⟨δ, hδ, fun z s hs hi _ _ hu hp => projected_gap hn hm hu z s hs ?_ hp⟩
-  rw [mul_comm]
-  exact (le_div_iff₀ (by positivity)).mp (hd z s hs hi).le
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {m : ℕ}
-
-lemma weak_bubble_pair (hn : 3 ≤ n) (hv : HasWeakGradient v h) {s : ℝ} (hs : 0 < s)
-    (z : Space n) : (∑ i, ∫ x, bubbleGradient z s x i * h x i) =
-    ∫ x, bubble z s x ^ criticalPower n * v x := by
-  have he := weak_residual hn (bubble_weak hn hs z) hv
-  rw [bubble_residual_zero hn hs, zero_mul, abs_nonpos_iff,
-    action_eq hn (bubble_weak hn hs z) hv.1 hv.2.1] at he
-  simp_rw [source_bubble hn hs] at he
-  linarith
-
-lemma orthogonal_energy (hn : 3 ≤ n) (hv : HasWeakGradient v h)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i)
-    (ho : ∀ i, (∫ x, bubble (z i) (s i) x ^ criticalPower n * v x) = 0) :
-    (∑ j, ∫ x, (h + profileGrad z s c) x j * h x j) = gradientNorm h ^ 2 := by
-  have hh (j : Fin n) : Integrable (fun x => h x j ^ 2) volume := (hv.2.1 j).integrable_sq
-  have he (j : Fin n) : (∫ x, (h + profileGrad z s c) x j * h x j) =
-      (∫ x, h x j ^ 2) + ∑ i, c i * ∫ x, bubbleGradient (z i) (s i) x j * h x j := by
-    have hi (i : Fin m) (_ : i ∈ Finset.univ) : Integrable
-        (fun x => c i * (bubbleGradient (z i) (s i) x j * h x j)) volume :=
-      ((bubble_grad_mem hn (hs i) (z i) j).integrable_mul (hv.2.1 j)).const_mul _
-    simp only [profileGrad, Pi.add_apply, add_mul, ← sq, Finset.sum_apply,
-      Pi.smul_apply, smul_eq_mul, Finset.sum_mul, mul_assoc, integral_add (hh j)
-      (integrable_finsetSum _ hi), integral_finsetSum _ hi, integral_const_mul]
-  simp_rw [he]
-  rw [Finset.sum_add_distrib, Finset.sum_comm,
-    gradientNorm, Real.sq_sqrt (integral_nonneg fun x => Finset.sum_nonneg fun _ _ => sq_nonneg _),
-    integral_finsetSum _ (fun i _ => hh i)]
-  simp_rw [← Finset.mul_sum, weak_bubble_pair hn hv (hs _) _, ho, mul_zero, Finset.sum_const_zero,
-    add_zero]
-
-lemma interaction_pair (hn : 3 ≤ n) (hv : HasWeakGradient v h)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i) (hc : ∀ i, 0 < c i)
-    (ho : ∀ i, (∫ x, bubble (z i) (s i) x ^ criticalPower n * v x) = 0) :
-    (∫ x, source (profile z s c) x * v x) = ∫ x, interactionError z s c x * v x := by
-  have := dual_holder hn
-  have h1 : Integrable (fun x => source (profile z s c) x * v x) volume :=
-    (source_mem hn (profile_weak hn z s c hs).1).integrable_mul
-      (show MemLp v (crit n) volume from hv.1)
-  have h2 (i : Fin m) (_ : i ∈ Finset.univ) : Integrable (fun x =>
-      c i ^ criticalPower n * (bubble (z i) (s i) x ^ criticalPower n * v x)) volume :=
-    (interaction_integrable hn (hs i) _ hv.1).const_mul _
-  have he (x) : interactionError z s c x * v x = source (profile z s c) x * v x -
-      ∑ i, c i ^ criticalPower n * (bubble (z i) (s i) x ^ criticalPower n * v x) := by
-    have hp : 0 ≤ profile z s c x := by
-      simp only [profile, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      exact Finset.sum_nonneg fun i _ => mul_nonneg (hc i).le (bubble_pos hn (hs i) _ _).le
-    have hh : source (profile z s c) x = profile z s c x ^ criticalPower n := by
-      rw [source, abs_of_nonneg hp]
-      rcases hp.eq_or_lt with h0 | h0
-      · rw [← h0, zero_mul, Real.zero_rpow (by linarith [power_gt_one hn] : criticalPower n ≠ 0)]
-      rw [Real.rpow_sub_one h0.ne', mul_div_cancel₀ _ h0.ne']
-    rw [hh, interactionError, sub_mul, Finset.sum_mul]
-    simp only [Real.mul_rpow (hc _).le (bubble_pos hn (hs _) _ _).le, mul_assoc]
-  simp_rw [he]
-  rw [integral_sub h1 (integrable_finsetSum _ h2), integral_finsetSum _ h2]
-  simp only [integral_const_mul, ho, mul_zero, Finset.sum_const_zero, sub_zero]
-
-
-lemma rho_test (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) {γ : ℝ} (hγ : 0 < γ) :
-    ∃ A : ℝ, 0 < A ∧ ∀ (z : Fin m → Space n) (s c : Fin m → ℝ),
-      (∀ i, 0 < s i) → (∀ i, 0 < c i) → (∀ i, c i ≤ 2) →
-      ∀ (v : Space n → ℝ) (h : Space n → Space n), HasWeakGradient v h →
-      (∀ i, (∫ x, bubble (z i) (s i) x ^ criticalPower n * v x) = 0) →
-      ∀ M : ℝ, γ * gradientNorm h ^ 2 ≤ gradientNorm h ^ 2 - M →
-      (∫ x, (source (v + profile z s c) x - source (profile z s c) x) * v x) ≤
-        M + γ / 2 * gradientNorm h ^ 2 →
-      gradientNorm h ≤ A * (residualNorm (v + profile z s c) (h + profileGrad z s c) +
-        totalPair z s) := by
-  obtain ⟨C, hc, hC⟩ := interaction_bound hn h5 hm
-  have hs0 := sobConst_pos n
-  refine ⟨(1 + C * sobConst n) / (γ / 2), by positivity,
-    fun z s c hs hc0 hc2 v h hv ho M hgap hrem => ?_⟩
-  have := dual_holder hn
-  have hw := profile_weak hn z s c hs
-  have hu := weak_add hn hv hw
-  have hv' : MemLp v (crit n) volume := hv.1
-  have hi : Integrable (fun x => source (v + profile z s c) x * v x) volume :=
-    (source_mem hn hu.1).integrable_mul hv'
-  have hj : Integrable (fun x => source (profile z s c) x * v x) volume :=
-    (source_mem hn hw.1).integrable_mul hv'
-  simp_rw [sub_mul, integral_sub hi hj, interaction_pair hn hv z s c hs hc0 ho] at hrem
-  obtain ⟨he, he'⟩ := hC z s c hs hc0 hc2
-  have hh := (pairing_le he hv').trans
-    (mul_le_mul he' (weak_sobolev hn hv) lpNorm_nonneg
-      (mul_nonneg hc.le (totalPair_nonneg hn hs z)))
-  have hr := weak_residual hn hu hv
-  rw [action_eq hn hu hv.1 hv.2.1, orthogonal_energy hn hv z s c hs ho] at hr
-  have hr0 := residual_nonneg hn hu
-  have hq := totalPair_nonneg hn hs z
-  rcases (grad_nonneg h).eq_or_lt with hz | hz
-  · rw [← hz]
-    positivity
-  apply le_of_mul_le_mul_right _ hz
-  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-  linarith only [hrem, hgap, (abs_le.mp hh).2, (abs_le.mp hr).1,
-    mul_nonneg hq hz.le, mul_nonneg (mul_nonneg (mul_nonneg hc.le hs0.le) hr0) hz.le]
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {m : ℕ}
-
-lemma source_abs (hn : 3 ≤ n) (u : Space n → ℝ) (x : Space n) :
-    |source u x| = |u x| ^ criticalPower n := by
-  rw [source, abs_mul, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
-  by_cases hx : u x = 0
-  · simp [hx, Real.zero_rpow (by linarith [power_gt_one hn] : criticalPower n ≠ 0)]
-  rw [Real.rpow_sub_one (abs_ne_zero.mpr hx), mul_div_cancel₀ _ (abs_ne_zero.mpr hx)]
-
-lemma source_norm (hn : 3 ≤ n) (hu : HasWeakGradient u g) :
-    lpNorm (source u) (dualCrit n) volume = lpNorm u (crit n) volume ^ criticalPower n := by
-  have hp := power_gt_one hn
-  have hq : 0 < criticalPower n := by linarith
-  have he : dualCrit n * ENNReal.ofReal (criticalPower n) = crit n := by
-    rw [dualCrit, ← ENNReal.ofReal_mul (by positivity), div_mul_cancel₀ _ hq.ne', crit]
-  have hh : eLpNorm (source u) (dualCrit n) volume =
-      eLpNorm (fun x => ‖u x‖ ^ criticalPower n) (dualCrit n) volume := by
-    apply eLpNorm_congr_norm_ae
-    exact Eventually.of_forall fun x => by
-      simp only [Real.norm_eq_abs, source_abs hn, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
-  rw [← toReal_eLpNorm (source_mem hn hu.1).1, hh, eLpNorm_norm_rpow u hq, he,
-    ← ENNReal.toReal_rpow, toReal_eLpNorm hu.1.1]
-
-lemma source_change_point (hn : 3 ≤ n) (u v φ : Space n → ℝ) (x : Space n)
-    (ha : 0 < v x) (hb : 0 ≤ φ x) (hc : φ x ≤ 2 * v x) :
-    ‖(source u x - source v x) * φ x‖ ≤ 2 * criticalPower n *
-      ((|source u x| + |source v x|) * |u x - v x|) := by
-  let p := criticalPower n
-  have hp : 1 < p := power_gt_one hn
-  have hp' : 0 < p := by linarith
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hb, source_abs hn, source_abs hn, abs_of_pos ha]
-  refine (mul_le_mul_of_nonneg_left hc (abs_nonneg _)).trans ?_
-  have he (f : Space n → ℝ) (hf : 0 ≤ f x) : source f x = f x ^ p := by
-    rw [← abs_of_nonneg (show 0 ≤ source f x from mul_nonneg hf
-      (Real.rpow_nonneg (abs_nonneg _) _)), source_abs hn, abs_of_nonneg hf]
-  rcases le_or_gt 0 (u x) with h | h
-  · rw [he u h, he v ha.le, abs_of_nonneg h]
-    refine (mul_le_mul_of_nonneg_right (power_diff hp ha.le h) (by positivity : 0 ≤ 2 * v x)).trans ?_
-    have hm := ha.trans_le (le_max_left (v x) (u x))
-    have hh := mul_le_mul_of_nonneg_left (le_max_left (v x) (u x))
-      (Real.rpow_nonneg hm.le (p - 1))
-    rw [Real.rpow_sub_one hm.ne', div_mul_cancel₀ _ hm.ne'] at hh
-    have hj : (max (v x) (u x)) ^ p ≤ u x ^ p + v x ^ p := by
-      rcases le_total (v x) (u x) with h' | h'
-      · rw [max_eq_right h']; exact le_add_of_nonneg_right (by positivity)
-      · rw [max_eq_left h']; exact le_add_of_nonneg_left (by positivity)
-    rw [Real.rpow_sub_one hm.ne']
-    convert! mul_le_mul_of_nonneg_left (hh.trans hj)
-      (show 0 ≤ 2 * p * |u x - v x| by positivity) using 1 <;> unfold p <;> ring
-  · have hh : 2 * v x ≤ 2 * p * |u x - v x| := by
-      rw [abs_of_neg (by linarith : u x - v x < 0)]
-      nlinarith
-    refine (mul_le_mul_of_nonneg_right (abs_sub _ _) (by positivity : 0 ≤ 2 * v x)).trans ?_
-    rw [source_abs hn, source_abs hn, abs_of_pos ha, mul_left_comm (2 * criticalPower n)]
-    exact mul_le_mul_of_nonneg_left hh (by positivity)
-
-lemma source_change (hn : 3 ≤ n) (hu : HasWeakGradient u g) (hv : HasWeakGradient v h)
-    (φ : Space n → ℝ) (ha : ∀ x, 0 < v x) (hb : ∀ x, 0 ≤ φ x) (hc : ∀ x, φ x ≤ 2 * v x) :
-    |∫ x, (source u x - source v x) * φ x| ≤ 2 * criticalPower n *
-      ((lpNorm u (crit n) volume ^ criticalPower n + lpNorm v (crit n) volume ^ criticalPower n) *
-        lpNorm (u - v) (crit n) volume) := by
-  have := dual_holder hn
-  have hp : 0 < criticalPower n := by linarith [power_gt_one hn]
-  have hr : MemLp (u - v) (crit n) volume := hu.1.sub hv.1
-  have hi (a : Space n → ℝ) (b : Space n → Space n) (hw : HasWeakGradient a b) :
-      Integrable (fun x => |source a x| * |u x - v x|) volume :=
-    (source_mem hn hw.1).norm.integrable_mul hr.norm
-  have hj (a : Space n → ℝ) (b : Space n → Space n) (hw : HasWeakGradient a b) :
-      (∫ x, |source a x| * |u x - v x|) ≤ lpNorm a (crit n) volume ^ criticalPower n *
-        lpNorm (u - v) (crit n) volume := by
-    have hh := pairing_le (source_mem hn hw.1).norm hr.norm
-    rw [lpNorm_norm (source_mem hn hw.1).1, lpNorm_norm hr.1, source_norm hn hw] at hh
-    exact (le_abs_self _).trans hh
-  have hm : Integrable (fun x => (|source u x| + |source v x|) * |u x - v x|) volume := by
-    simp_rw [add_mul]
-    exact (hi u g hu).add (hi v h hv)
-  rw [← Real.norm_eq_abs]
-  refine (norm_integral_le_integral_norm _).trans ((integral_mono_of_nonneg
-    (Eventually.of_forall fun _ => norm_nonneg _) (hm.const_mul (2 * criticalPower n))
-    (Eventually.of_forall fun x => source_change_point hn u v φ x (ha x) (hb x) (hc x))).trans ?_)
-  rw [integral_const_mul]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  simp_rw [add_mul, integral_add (hi u g hu) (hi v h hv)]
-  exact add_le_add (hj u g hu) (hj v h hv)
-
-
-lemma amplitude_diag (hn : 3 ≤ n) (h5 : n ≤ 5) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) (hc : ∀ i, 1 / 2 ≤ c i) (hc' : ∀ i, c i ≤ 2) (i : Fin m) :
-    |c i - 1| / 2 * overlap (0 : Space n) 1 0 1 ≤
-      |∑ j, (c j ^ criticalPower n - c j) * overlap (z j) (s j) (z i) (s i)| +
-      m * ((2 ^ criticalPower n + 2) * totalPair z s) := by
-  let p := criticalPower n
-  have hp : 2 ≤ p := power_ge_two hn h5
-  have ha (k) : 0 < c k := by linarith [hc k]
-  have h0 : |c i - 1| ≤ |c i ^ (p - 1) - 1| := by
-    rcases le_total 1 (c i) with h | h
-    · rw [abs_of_nonneg (sub_nonneg.mpr h)]
-      have h' := Real.rpow_le_rpow_of_exponent_le h (show (1 : ℝ) ≤ p - 1 by linarith)
-      rw [Real.rpow_one] at h'
-      exact (sub_le_sub h' le_rfl).trans (le_abs_self _)
-    · have h' := Real.rpow_le_rpow_of_exponent_ge (ha i) h (show (1 : ℝ) ≤ p - 1 by linarith)
-      rw [Real.rpow_one] at h'
-      rw [abs_of_nonpos (sub_nonpos.mpr h)]
-      exact le_trans (by linarith : -(c i - 1) ≤ -(c i ^ (p - 1) - 1)) (neg_le_abs _)
-  have hb : |c i - 1| / 2 ≤ |c i ^ p - c i| := by
-    have h := mul_le_mul (hc i) h0 (abs_nonneg _) (ha i).le
-    have he : c i * |c i ^ (p - 1) - 1| = |c i * (c i ^ (p - 1) - 1)| := by
-      rw [abs_mul, abs_of_pos (ha i)]
-    rw [he, mul_sub, Real.rpow_sub_one (ha i).ne',
-      mul_div_cancel₀ _ (ha i).ne', mul_one] at h
-    linarith
-  let F (j : Fin m) := (c j ^ p - c j) * overlap (z j) (s j) (z i) (s i)
-  have hh (j : Fin m) : |(if i = j then F i else 0) - F j| ≤
-      (2 ^ p + 2) * totalPair z s := by
-    by_cases h : i = j
-    · rw [if_pos h, h, sub_self, abs_zero]
-      exact mul_nonneg (by positivity) (totalPair_nonneg hn hs z)
-    unfold F
-    rw [if_neg h, zero_sub, abs_neg, abs_mul, abs_of_pos (overlap_pos hn (hs j) (hs i) _ _)]
-    apply mul_le_mul _ (le_totalPair hn hs z (Ne.symm h)) (overlap_pos hn (hs j) (hs i) _ _).le
-      (by positivity)
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg (Real.rpow_nonneg (ha j).le _), abs_of_pos (ha j)]
-    exact add_le_add (Real.rpow_le_rpow (ha j).le (hc' j) (by linarith)) (hc' j)
-  have ht := (Finset.abs_sum_le_sum_abs _ _).trans
-    (Finset.sum_le_sum (s := Finset.univ) (fun j _ => hh j))
-  simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at ht
-  have he : |F i| = |c i ^ p - c i| * overlap (0 : Space n) 1 0 1 := by
-    unfold F
-    rw [abs_mul, overlap_diag hn (hs i), abs_of_pos (overlap_pos hn one_pos one_pos 0 0)]
-  refine le_trans (mul_le_mul_of_nonneg_right hb (overlap_pos hn one_pos one_pos 0 0).le) ?_
-  rw [← he]
-  change |F i| ≤ |∑ j, F j| + _
-  linarith [abs_sub_abs_le_abs_sub (F i) (∑ j, F j)]
-
-
-lemma amplitude_identity (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i) (hc : ∀ i, 0 < c i)
-    (hi : MemLp (interactionError z s c) (dualCrit n) volume)
-    (i : Fin m) (ho : (∫ x, bubble (z i) (s i) x ^ criticalPower n *
-      (u - profile z s c) x) = 0) :
-    (∑ j, (c j ^ criticalPower n - c j) * overlap (z j) (s j) (z i) (s i)) =
-      action u g (bubble (z i) (s i)) (bubbleGradient (z i) (s i)) -
-      (∫ x, (source u x - source (profile z s c) x) * bubble (z i) (s i) x) -
-      (∫ x, interactionError z s c x * bubble (z i) (s i) x) := by
-  have := dual_holder hn
-  let b := bubble (z i) (s i)
-  let d := bubbleGradient (z i) (s i)
-  have hv := profile_weak hn z s c hs
-  have hb := bubble_mem hn (hs i) (z i)
-  have h1 : Integrable (fun x => source u x * b x) volume := (source_mem hn hu.1).integrable_mul hb
-  have h2 : Integrable (fun x => source (profile z s c) x * b x) volume :=
-    (source_mem hn hv.1).integrable_mul hb
-  have h3 (j : Fin m) (_ : j ∈ Finset.univ) :
-      Integrable (fun x => c j ^ criticalPower n *
-        (bubble (z j) (s j) x ^ criticalPower n * b x)) volume :=
-    (interaction_integrable hn (hs j) _ hb).const_mul _
-  have h4 : Integrable (fun x => interactionError z s c x * b x) volume := hi.integrable_mul hb
-  have he : (∫ x, source (profile z s c) x * b x) =
-      (∫ x, interactionError z s c x * b x) +
-        ∑ j, c j ^ criticalPower n * overlap (z j) (s j) (z i) (s i) := by
-    have ht (x) : source (profile z s c) x * b x =
-        interactionError z s c x * b x + ∑ j, c j ^ criticalPower n *
-          (bubble (z j) (s j) x ^ criticalPower n * b x) := by
-      have h : 0 < profile z s c x := by
-        simp only [profile, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        exact Finset.sum_pos (fun j _ => mul_pos (hc j) (bubble_pos hn (hs j) _ _))
-          ⟨i, Finset.mem_univ i⟩
-      simp only [source, abs_of_pos h, Real.rpow_sub_one h.ne', mul_div_cancel₀ _ h.ne',
-        interactionError, Real.mul_rpow (hc _).le (bubble_pos hn (hs _) _ _).le,
-        sub_mul, Finset.sum_mul, mul_assoc, sub_add_cancel]
-    simp_rw [ht]
-    rw [integral_add h4 (integrable_finsetSum _ h3), integral_finsetSum _ h3]
-    simp only [integral_const_mul, overlap, b]
-  have hg : (∑ j, ∫ x, g x j * d x j) =
-      ∑ j, c j * overlap (z j) (s j) (z i) (s i) := by
-    have ht := (weak_bubble_pair hn (weak_sub hn hu hv) (hs i) (z i)).trans ho
-    have hj (j : Fin n) : (∫ x, d x j * (g - profileGrad z s c) x j) =
-        (∫ x, g x j * d x j) - ∫ x, profileGrad z s c x j * d x j := by
-      have h1' : Integrable (fun x => g x j * d x j) volume :=
-        (hu.2.1 j).integrable_mul (bubble_grad_mem hn (hs i) (z i) j)
-      have h2' : Integrable (fun x => profileGrad z s c x j * d x j) volume :=
-        (hv.2.1 j).integrable_mul (bubble_grad_mem hn (hs i) (z i) j)
-      simp only [Pi.sub_apply, mul_comm (d _ _), sub_mul, integral_sub h1' h2']
-    change (∑ j, ∫ x, d x j * (g - profileGrad z s c) x j) = 0 at ht
-    simp_rw [hj] at ht
-    rw [Finset.sum_sub_distrib, sub_eq_zero] at ht
-    exact ht.trans (gradient_sum_pair hn z s c hs i)
-  change _ = action u g b d - (∫ x, (source u x - source (profile z s c) x) * b x) -
-    (∫ x, interactionError z s c x * b x)
-  rw [action_eq (v := b) (h := d) hn hu hb (bubble_grad_mem hn (hs i) (z i))]
-  simp only [sub_mul, integral_sub h1 h2, hg, he, Finset.sum_sub_distrib]
-  ring
-
-
-def massRoot (n : ℕ) := Real.sqrt (overlap (0 : Space n) 1 0 1)
-
-def profileBound (n m : ℕ) := sobConst n * (1 + m * (2 * massRoot n))
-
-lemma profile_bound (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i)
-    (hc : ∀ i, 0 < c i) (hc' : ∀ i, c i ≤ 2)
-    (hr : gradientNorm (g - profileGrad z s c) ≤ 1) :
-    lpNorm u (crit n) volume ≤ profileBound n m ∧
-    lpNorm (profile z s c) (crit n) volume ≤ profileBound n m := by
-  have hv := profile_weak hn z s c hs
-  have he : gradientNorm (profileGrad z s c) ≤ m * (2 * massRoot n) := by
-    refine (grad_sum_bound (fun i => c i • bubbleGradient (z i) (s i))
-      (fun i j => (bubble_grad_mem hn (hs i) _ j).const_smul (c i)) _).trans ?_
-    have hh (i) : gradientNorm (c i • bubbleGradient (z i) (s i)) ≤ 2 * massRoot n := by
-      rw [grad_smul, abs_of_pos (hc i), bubble_grad_norm hn (hs i)]
-      exact mul_le_mul_of_nonneg_right (hc' i) (Real.sqrt_nonneg _)
-    simpa using Finset.sum_le_sum (s := Finset.univ) fun i _ => hh i
-  exact ⟨(weak_sobolev hn hu).trans (mul_le_mul_of_nonneg_left
-    ((grad_dist hu.2.1 hv.2.1).trans (by linarith)) (sobConst_pos n).le),
-    (weak_sobolev hn hv).trans (mul_le_mul_of_nonneg_left (by linarith) (sobConst_pos n).le)⟩
-
-lemma amplitude_test (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) :
-    ∃ A : ℝ, 0 < A ∧ ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-    ∀ (z : Fin m → Space n) (s c : Fin m → ℝ),
-      (∀ i, 0 < s i) → (∀ i, 1 / 2 ≤ c i) → (∀ i, c i ≤ 2) →
-      gradientNorm (g - profileGrad z s c) ≤ 1 →
-      ∀ i, (∫ x, bubble (z i) (s i) x ^ criticalPower n * (u - profile z s c) x) = 0 →
-        |c i - 1| ≤ A * (residualNorm u g + totalPair z s + gradientNorm (g - profileGrad z s c)) := by
-  obtain ⟨B, hb, hB⟩ := interaction_bound hn h5 hm
-  have hM := overlap_pos hn one_pos one_pos (0 : Space n) 0
-  have hL : 0 < massRoot n := Real.sqrt_pos.mpr hM
-  have hS := sobConst_pos n
-  have hP : 0 < profileBound n m := by unfold profileBound; positivity
-  have hp : 0 < criticalPower n := by linarith [power_gt_one hn]
-  let D := 2 * criticalPower n * (2 * profileBound n m ^ criticalPower n) * sobConst n
-  let J := B * (sobConst n * massRoot n) + m * (2 ^ criticalPower n + 2)
-  have hd : 0 < D := by unfold D; positivity
-  have hj : 0 < J := by unfold J; positivity
-  refine ⟨(massRoot n + D + J) / (overlap (0 : Space n) 1 0 1 / 2), by positivity,
-    fun u g hu z s c hs hc hc' hr i ho => ?_⟩
-  have hc0 (j) : 0 < c j := by linarith [hc j]
-  have hv := profile_weak hn z s c hs
-  obtain ⟨h1, h2⟩ := profile_bound hn hu z s c hs hc0 hc' hr
-  have hi (x) : bubble (z i) (s i) x ≤ 2 * profile z s c x := by
-    have ht : c i * bubble (z i) (s i) x ≤ profile z s c x := by
-      simp only [profile, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      exact Finset.single_le_sum (f := fun j => c j * bubble (z j) (s j) x)
-        (fun j _ => mul_nonneg (hc0 j).le (bubble_pos hn (hs j) _ _).le) (Finset.mem_univ i)
-    linarith [mul_le_mul_of_nonneg_right (hc i) (bubble_pos hn (hs i) (z i) x).le]
-  have hw := weak_sobolev hn (weak_sub hn hu hv)
-  have hh := source_change hn hu hv (bubble (z i) (s i))
-    (fun x => by linarith [hi x, bubble_pos hn (hs i) (z i) x])
-    (fun x => (bubble_pos hn (hs i) _ x).le) hi
-  have hdiff := hh.trans (mul_le_mul_of_nonneg_left
-    (mul_le_mul (add_le_add (Real.rpow_le_rpow lpNorm_nonneg h1 hp.le)
-      (Real.rpow_le_rpow lpNorm_nonneg h2 hp.le)) hw lpNorm_nonneg (by positivity)) (by positivity))
-  obtain ⟨he, he'⟩ := hB z s c hs hc0 hc'
-  have := dual_holder hn
-  have hR := residual_on_bubble hn hu (hs i) (z i)
-  have hq := totalPair_nonneg hn hs z
-  have hbu := weak_sobolev hn (bubble_weak hn (hs i) (z i))
-  rw [bubble_grad_norm hn (hs i)] at hbu
-  have hpair := (pairing_le he (bubble_mem hn (hs i) (z i))).trans
-    (mul_le_mul he' hbu lpNorm_nonneg (mul_nonneg hb.le hq))
-  have ht := amplitude_diag hn h5 z s c hs hc hc' i
-  rw [amplitude_identity hn hu z s c hs hc0 he i ho] at ht
-  have hsum := ht.trans (add_le_add ((abs_sub _ _).trans
-    (add_le_add ((abs_sub _ _).trans (add_le_add hR hdiff)) hpair)) le_rfl)
-  have heq : |c i - 1| * (overlap (0 : Space n) 1 0 1 / 2) ≤
-      massRoot n * residualNorm u g + D * gradientNorm (g - profileGrad z s c) +
-        J * totalPair z s := by
-    unfold D J massRoot
-    linarith only [hsum]
-  have h0 := residual_nonneg hn hu
-  have h3 := grad_nonneg (g - profileGrad z s c)
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-  refine heq.trans ?_
-  linarith only [mul_nonneg hL.le (add_nonneg hq h3), mul_nonneg hd.le (add_nonneg h0 hq),
-    mul_nonneg hj.le (add_nonneg h0 h3)]
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-variable {m : ℕ}
-
-def linearMass (z : Fin m → Space n) (s : Fin m → ℝ) (v : Space n → ℝ) :=
-  criticalPower n * ∑ i, ∫ x, bubble (z i) (s i) x ^ (criticalPower n - 1) * v x ^ 2
-
-def ProjectionData (C : ℝ) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (u : Space n → ℝ) (g : Space n → Space n) : Prop :=
-  let v := u - profile z s c
-  let h := g - profileGrad z s c
-  (∀ i, 1 / 2 ≤ c i) ∧ (∀ i, c i ≤ 2) ∧ gradientNorm h ≤ 1 ∧
-  (∀ i, (∫ x, bubble (z i) (s i) x ^ criticalPower n * v x) = 0) ∧
-  (∀ i, ∃ w a, LocalProjection n (z i) (s i) C v h w a m) ∧
-  (∫ x, (source u x - source (profile z s c) x) * v x) ≤
-    linearMass z s v + (2 / ((n : ℝ) + 4)) / 2 * gradientNorm h ^ 2
-
-lemma gradient_from_tests (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) {C : ℝ} (hc : 0 < C) :
-    ∃ A δ : ℝ, 0 < A ∧ 0 < δ ∧
-      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-      ∀ (z : Fin m → Space n) (s c : Fin m → ℝ),
-        (∀ i, 0 < s i) → Interacting δ z s → ProjectionData C z s c u g →
-        gradientError g z s ≤ A * (residualNorm u g + totalPair z s) := by
-  obtain ⟨δ, hδ, hd⟩ := projected_gap_uniform hn hm C hc
-  obtain ⟨K, hk, hK⟩ := rho_test hn h5 hm (γ := 2 / ((n : ℝ) + 4)) (by positivity)
-  obtain ⟨B, hb, hB⟩ := amplitude_test hn h5 hm
-  have hM : 0 < massRoot n := Real.sqrt_pos.mpr (overlap_pos hn one_pos one_pos _ _)
-  refine ⟨K + m * B * (1 + K) * massRoot n, δ, by positivity, hδ, ?_⟩
-  intro u g hu z s c hs hi hp
-  obtain ⟨ha, ha', hr, ho, hv, hf⟩ := hp
-  have ha0 (i) : 0 < c i := by linarith [ha i]
-  have hw := weak_sub hn hu (profile_weak hn z s c hs)
-  have hg := hd z s hs hi _ _ hw hv
-  have he := hK z s c hs ha0 ha' _ _ hw ho (linearMass z s (u - profile z s c)) hg
-  rw [sub_add_cancel, sub_add_cancel] at he
-  specialize he hf
-  have hsum := Finset.sum_le_sum (s := Finset.univ) fun i _ => hB u g hu z s c hs ha ha' hr i (ho i)
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-  have hsum' := hsum.trans (mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left (add_le_add le_rfl he) hb.le) (Nat.cast_nonneg m))
-  have hbound := (remove_coefficients hn hu z s c hs).trans (add_le_add he
-    (mul_le_mul_of_nonneg_right hsum' hM.le))
-  exact hbound.trans_eq (by unfold massRoot; ring)
-
-
-def scaleDefect (z : Fin m → Space n) (s : Fin m → ℝ) (u : Space n → ℝ) (i : Fin m)
-    (x : Space n) :=
-  source u x - (∑ j, bubble (z j) (s j) x ^ criticalPower n) -
-    criticalPower n * (bubble (z i) (s i) x ^ (criticalPower n - 1) *
-      (u x - bubble (z i) (s i) x))
-
-lemma scale_linear_pair (hn : 3 ≤ n) {s : ℝ} (hs : 0 < s) (z : Space n)
-    (hu : HasWeakGradient u g) :
-    (∫ x, criticalPower n * (bubble z s x ^ (criticalPower n - 1) *
-      (u x - bubble z s x)) * scaleMode z s x) =
-      ∑ j, ∫ x, g x j * scaleGrad z s x j := by
-  have ht := scale_eigen hn hs z
-  have hh := eigen_inner hn hs ht hu
-  rw [real_inner_comm, gradient_inner hu ht.2.1, weighted_inner hn hs z ht.2.1 hu,
-    scale_partial hs, ← integral_const_mul] at hh
-  have hi : Integrable (fun x => criticalPower n *
-      (bubble z s x ^ (criticalPower n - 1) * scaleMode z s x * u x)) volume := by
-    have := dual_holder hn
-    exact ((weighted_source hn hs z ht.2.1.1).integrable_mul
-      (show MemLp u (crit n) volume from hu.1)).const_mul _
-  have he (x) : criticalPower n * (bubble z s x ^ (criticalPower n - 1) *
-      (u x - bubble z s x)) * scaleMode z s x =
-      criticalPower n * (bubble z s x ^ (criticalPower n - 1) * scaleMode z s x * u x) -
-        criticalPower n * (bubble z s x ^ criticalPower n * scaleMode z s x) := by
-    have hp := bubble_pos hn hs z x
-    rw [Real.rpow_sub_one hp.ne']
-    field_simp
-  simp_rw [he]
-  rw [integral_sub hi ((scale_integrable hn hs hs z z).const_mul _), ← hh,
-    integral_const_mul, scale_self hn hs, mul_zero, sub_zero]
-
-lemma scale_defect_identity (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s : Fin m → ℝ) (hs : ∀ i, 0 < s i) (i : Fin m) :
-    (∫ x, scaleDefect z s u i x * scaleMode (z i) (s i) x) =
-      action u g (scaleMode (z i) (s i)) (scaleGrad (z i) (s i)) - scaleSum z s i := by
-  have := dual_holder hn
-  have ht := scale_weak hn (hs i) (z i)
-  have hm : MemLp (scaleMode (z i) (s i)) (crit n) volume := ht.1
-  have hi : Integrable (fun x => source u x * scaleMode (z i) (s i) x) volume :=
-    (source_mem hn hu.1).integrable_mul hm
-  have hj (j : Fin m) (_ : j ∈ Finset.univ) :=
-    scale_integrable hn (hs i) (hs j) (z i) (z j)
-  have hk : Integrable (fun x => criticalPower n *
-      (bubble (z i) (s i) x ^ (criticalPower n - 1) * (u x - bubble (z i) (s i) x)) *
-      scaleMode (z i) (s i) x) volume :=
-    ((weighted_source hn (hs i) (z i) (hu.1.sub (bubble_mem hn (hs i) (z i)))).const_smul
-      (criticalPower n)).integrable_mul hm
-  have he : scaleSum z s i = ∑ j, scalePair (z i) (s i) (z j) (s j) := by
-    refine Finset.sum_congr rfl fun j _ => ?_
-    split
-    · subst j
-      exact (scale_self hn (hs i) (z i)).symm
-    · rfl
-  have hl : Integrable (fun x => source u x * scaleMode (z i) (s i) x -
-      ∑ j, bubble (z j) (s j) x ^ criticalPower n * scaleMode (z i) (s i) x) volume :=
-    hi.sub (integrable_finsetSum _ hj)
-  simp only [scaleDefect, sub_mul, Finset.sum_mul]
-  rw [integral_sub hl hk, integral_sub hi (integrable_finsetSum _ hj), integral_finsetSum _ hj,
-    scale_linear_pair hn (hs i) _ hu, action_eq hn hu ht.1 ht.2.1, he]
-  unfold scalePair
-  ring
-
-lemma scale_test (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s : Fin m → ℝ) (hs : ∀ i, 0 < s i) (i : Fin m) :
-    |scaleSum z s i| ≤ scaleCostNorm n * residualNorm u g +
-      |∫ x, scaleDefect z s u i x * scaleMode (z i) (s i) x| := by
-  rw [scale_defect_identity hn hu z s hs, mul_comm (scaleCostNorm n)]
-  linarith [residual_on_scale hn hu (hs i) (z i), abs_sub_abs_le_abs_sub (scaleSum z s i)
-    (action u g (scaleMode (z i) (s i)) (scaleGrad (z i) (s i))),
-    abs_sub_comm (scaleSum z s i) (action u g (scaleMode (z i) (s i)) (scaleGrad (z i) (s i)))]
-
-def ProjectedEstimates (n m : ℕ) : Prop :=
-  ∃ C : ℝ, 0 < C ∧ ∀ δ' η : ℝ, 0 < δ' → 0 < η → ∃ δ : ℝ, 0 < δ ∧
-    ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-    ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) →
-      Interacting δ z s → gradientError g z s ≤ δ →
-      ∃ (w : Fin m → Space n) (t c : Fin m → ℝ), (∀ i, 0 < t i) ∧
-        Interacting δ' w t ∧ Interacting (1 / 128) w t ∧ ProjectionData C w t c u g ∧
-        ∀ i, |∫ x, scaleDefect w t u i x * scaleMode (w i) (t i) x| ≤
-          η * (gradientError g w t + totalPair w t)
-
-lemma tested_of_projections (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) (h : ProjectedEstimates n m) :
-    TestedEstimates n m := by
-  obtain ⟨C, hc, hC⟩ := h
-  obtain ⟨A, δ', ha, hd, hA⟩ := gradient_from_tests hn h5 hm hc
-  refine ⟨A, ha, fun η hη => ?_⟩
-  obtain ⟨δ, hδ, hB⟩ := hC δ' η hd hη
-  refine ⟨δ, scaleCostNorm n, hδ, scaleCostNorm_pos hn, fun u g hu z s hs hi he => ?_⟩
-  obtain ⟨w, t, c, ht, hi', hw, hp, hh⟩ := hB u g hu z s hs hi he
-  exact ⟨w, t, ht, hw, hA u g hu w t c ht hi' hp, fun i =>
-    (scale_test hn hu w t ht i).trans (add_le_add le_rfl (hh i))⟩
-
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n : ℕ} {u v φ : Space n → ℝ} {g h : Space n → Space n}
-
-lemma mixed_split {p a b r : ℝ} (hp : 2 < p) (ha : 0 < a) (hb : 0 < b) (hr : 0 < r) :
-    a ^ (p - 1) * b ^ 2 ≤ r ^ (p - 2) * (b ^ p * a) +
-      (r ^ ((p - 1) / p))⁻¹ * (a ^ (p - 1) * b) ^ ((p + 1) / p) := by
-  have hp0 : 0 < p := by linarith
-  have hp1 : 0 < p - 1 := by linarith
-  rcases le_total (a / b) r with h | h
-  · refine le_trans ?_ (le_add_of_nonneg_right (by positivity))
-    have he : (a / b) ^ (p - 2) * (b ^ p * a) = a ^ (p - 1) * b ^ 2 := by
-      rw [Real.div_rpow ha.le hb.le, Real.rpow_sub ha, Real.rpow_sub hb,
-        Real.rpow_two, Real.rpow_two, Real.rpow_sub_one ha.ne']
-      field_simp
-    exact he.ge.trans (mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow (by positivity) h (by linarith)) (by positivity))
-  refine le_trans ?_ (le_add_of_nonneg_left (by positivity))
-  rw [inv_mul_eq_div, le_div_iff₀ (by positivity)]
-  refine (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hr.le h (by positivity :
-    0 ≤ (p - 1) / p)) (by positivity : 0 ≤ a ^ (p - 1) * b ^ 2)).trans_eq ?_
-  rw [Real.div_rpow ha.le hb.le, Real.mul_rpow (by positivity) hb.le,
-    ← Real.rpow_mul ha.le, show (p - 1) * ((p + 1) / p) = p - 1 + (p - 1) / p by field_simp,
-    show (p + 1) / p = 2 - (p - 1) / p by field_simp; ring,
-    Real.rpow_add ha, Real.rpow_sub hb, Real.rpow_two]
-  ring
-
-lemma mix_integral_bound (hn : 3 ≤ n) (h5 : n ≤ 5) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (z w : Space n) (s t : ℝ), 0 < s → 0 < t →
-      (∫ x, ‖mix z s w t x‖ ^ (dualCrit n).toReal) ≤
-        C * overlap z s w t ^ (dualCrit n).toReal := by
-  obtain ⟨K, hk, hK⟩ := mix_le_overlap hn h5
-  have h0 := (zero_lt_one.trans_le (subcritical_dual hn h5).2.1).ne'
-  have ht : dualCrit n ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hr := ENNReal.toReal_pos h0 ht
-  refine ⟨K ^ (dualCrit n).toReal, by positivity, fun z w s t hs ht' => ?_⟩
-  have hm := (mix_norm hn h5 hs ht' z w).1
-  have hh := Real.rpow_le_rpow lpNorm_nonneg (hK z w s t hs ht') hr.le
-  rwa [lpNorm_eq_integral_norm_rpow_toReal h0 ht hm.1,
-    Real.rpow_inv_rpow (integral_nonneg fun _ => by positivity) hr.ne',
-    Real.mul_rpow hk.le (overlap_pos hn hs ht' z w).le] at hh
-
-lemma mixed_moment_small (hn : 3 ≤ n) (h5 : n ≤ 5) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ (z w : Space n) (s t : ℝ), 0 < s → 0 < t → overlap z s w t ≤ δ →
-      (∫ x, bubble z s x ^ (criticalPower n - 1) * bubble w t x ^ 2) ≤
-        ε * overlap z s w t := by
-  obtain ⟨C, hc, hC⟩ := mix_integral_bound hn h5
-  let p := criticalPower n
-  let q := (dualCrit n).toReal
-  have hp : 2 < p := by linarith [(subcritical_dual hn h5).1]
-  have hq : q = (p + 1) / p := ENNReal.toReal_ofReal
-    (div_nonneg (by linarith) (by linarith : 0 ≤ p))
-  have hq1 : 1 < q := by rw [hq, lt_div_iff₀ (by linarith)]; linarith
-  let r := (ε / 2) ^ (p - 2)⁻¹
-  have hr : 0 < r := by unfold r; positivity
-  let K := (r ^ ((p - 1) / p))⁻¹
-  have hk : 0 < K := by unfold K; positivity
-  let δ := (ε / 2 / (K * C)) ^ (q - 1)⁻¹
-  have hd : 0 < δ := by unfold δ; positivity
-  refine ⟨δ, hd, fun z w s t hs ht ho => ?_⟩
-  have hm := (mix_norm hn h5 hs ht z w).1
-  have hi := hm.integrable_norm_rpow (zero_lt_one.trans_le (subcritical_dual hn h5).2.1).ne'
-    ENNReal.ofReal_ne_top
-  have hj := interaction_integrable hn ht w (bubble_mem hn hs z)
-  have h1 : r ^ (p - 2) = ε / 2 := Real.rpow_inv_rpow (by positivity) (by linarith)
-  have hb (x) : bubble z s x ^ (p - 1) * bubble w t x ^ 2 ≤
-      ε / 2 * (bubble w t x ^ p * bubble z s x) + K * ‖mix z s w t x‖ ^ q := by
-    have ha := bubble_pos hn hs z x
-    have hb := bubble_pos hn ht w x
-    rw [mix, Real.norm_of_nonneg (by positivity), hq, ← h1]
-    exact mixed_split hp ha hb hr
-  have h2 := integral_mono_of_nonneg (Eventually.of_forall fun x =>
-    mul_nonneg (Real.rpow_nonneg (bubble_pos hn hs z x).le (p - 1))
-      (sq_nonneg (bubble w t x))) ((hj.const_mul (ε / 2)).add (hi.const_mul K))
-        (Eventually.of_forall hb)
-  simp only [Pi.add_apply] at h2
-  rw [integral_add (hj.const_mul _) (hi.const_mul _), integral_const_mul, integral_const_mul] at h2
-  change _ ≤ ε / 2 * overlap w t z s + K * _ at h2
-  rw [overlap_symm hn ht hs] at h2
-  have hpos := overlap_pos hn hs ht z w
-  have he := Real.rpow_le_rpow hpos.le ho (show 0 ≤ q - 1 by linarith)
-  rw [Real.rpow_sub_one hpos.ne', show δ ^ (q - 1) = ε / 2 / (K * C) from
-    Real.rpow_inv_rpow (by positivity) (by linarith)] at he
-  have hh := (div_le_div_iff₀ hpos (mul_pos hk hc)).mp he
-  refine h2.trans ?_
-  change ε / 2 * overlap z s w t + K * (∫ x, ‖mix z s w t x‖ ^ q) ≤ _
-  have hh' := mul_le_mul_of_nonneg_left (hC z w s t hs ht) hk.le
-  unfold q at *
-  linarith only [hh, hh']
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-def moment (p : ℝ) (a : Fin m → ℝ) :=
-  ∑ i, ∑ j, if i = j then 0 else a i ^ (p - 1) * a j ^ 2
-
-def peaks (z : Fin m → Space n) (s : Fin m → ℝ) (x : Space n) (i : Fin m) :=
-  bubble (z i) (s i) x
-
-lemma moment_small (hn : 3 ≤ n) (h5 : n ≤ 5) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ (z : Fin m → Space n) (s : Fin m → ℝ),
-      (∀ i, 0 < s i) → totalPair z s ≤ δ →
-      Integrable (fun x => moment (criticalPower n) (peaks z s x)) volume ∧
-      (∫ x, moment (criticalPower n) (peaks z s x)) ≤ ε * totalPair z s := by
-  obtain ⟨δ, hd, hb⟩ := mixed_moment_small hn h5 hε
-  refine ⟨δ, hd, fun z s hs hq => ?_⟩
-  have := dual_holder hn
-  let f (i j : Fin m) (x : Space n) := if i = j then (0 : ℝ) else
-    peaks z s x i ^ (criticalPower n - 1) * peaks z s x j ^ 2
-  have hf (i j) : Integrable (f i j) volume := by
-    by_cases h : i = j
-    · simp [f, h]
-    have h' := bubble_mem hn (hs j) (z j)
-    have hi := (weighted_source hn (hs i) (z i) h').integrable_mul h'
-    simp only [f, if_neg h, peaks, sq, ← mul_assoc]
-    exact hi
-  have hg (i) := integrable_finsetSum Finset.univ (fun j _ => hf i j)
-  refine ⟨integrable_finsetSum Finset.univ (fun i _ => hg i), ?_⟩
-  change (∫ x, ∑ i, ∑ j, f i j x) ≤ _
-  rw [integral_finsetSum _ (fun i _ => hg i), totalPair, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [integral_finsetSum _ (fun j _ => hf i j), Finset.mul_sum]
-  refine Finset.sum_le_sum fun j _ => ?_
-  by_cases h : i = j
-  · simp [f, h]
-  simp only [f, if_neg h, peaks]
-  exact hb _ _ _ _ (hs i) (hs j) ((le_totalPair hn hs z h).trans hq)
-
-structure Peak (p : ℝ) (a : Fin m → ℝ) (k : Fin m) (b : ℝ) : Prop where
-  pos : ∀ i, 0 < a i
-  nonneg : 0 ≤ b
-  le : b ≤ a k
-  other : ∀ j, j ≠ k → a j ≤ b
-  bound : a k ^ (p - 1) * b ^ 2 ≤ moment p a
-
-lemma find_peak (p : ℝ) (hm : 0 < m) (a : Fin m → ℝ) (ha : ∀ i, 0 < a i) :
-    ∃ k b, Peak p a k b := by
-  have he : (Finset.univ : Finset (Fin m)).Nonempty := ⟨⟨0, hm⟩, Finset.mem_univ _⟩
-  obtain ⟨k, _, hk⟩ := Finset.exists_max_image _ a he
-  let d (j) := if k = j then 0 else a j
-  obtain ⟨l, _, hl⟩ := Finset.exists_max_image _ d he
-  let F (i j) := if i = j then (0 : ℝ) else a i ^ (p - 1) * a j ^ 2
-  have hf (i j) : 0 ≤ F i j := by
-    unfold F
-    split
-    · exact le_rfl
-    exact mul_nonneg (Real.rpow_nonneg (ha i).le _) (sq_nonneg _)
-  refine ⟨k, d l, ha, ?_, ?_, fun j hj => ?_, ?_⟩
-  · exact ite_nonneg le_rfl (ha l).le
-  · unfold d
-    split
-    · exact (ha k).le
-    · exact hk l (Finset.mem_univ _)
-  · simpa only [d, if_neg (Ne.symm hj)] using hl j (Finset.mem_univ _)
-  · have h : a k ^ (p - 1) * d l ^ 2 = F k l := by
-      by_cases e : k = l <;> simp [d, F, e]
-    rw [h]
-    exact (Finset.single_le_sum (f := F k) (fun j _ => hf k j) (Finset.mem_univ l)).trans
-      (Finset.single_le_sum (f := fun i => ∑ j, F i j)
-        (fun i _ => Finset.sum_nonneg fun j _ => hf i j) (Finset.mem_univ k))
-
-variable {a : Fin m → ℝ} {k : Fin m} {b F : ℝ}
-
-lemma Peak.maximal (h : Peak p a k b) (i) : a i ≤ a k := by
-  by_cases e : i = k
-  · exact e ▸ le_rfl
-  exact (h.other i e).trans h.le
-
-lemma Peak.sum (h : Peak p a k b) :
-    a k ≤ ∑ i, a i ∧ ∑ i, a i ≤ a k + m * b ∧ ∑ i, a i ≤ m * a k := by
-  have hh (i) : a i ≤ (if i = k then a k else 0) + b := by
-    split
-    · subst i; exact le_add_of_nonneg_right h.nonneg
-    · rw [zero_add]; exact h.other i ‹_›
-  refine ⟨Finset.single_le_sum (fun i _ => (h.pos i).le) (Finset.mem_univ k), ?_, ?_⟩
-  · simpa [Finset.sum_add_distrib] using Finset.sum_le_sum (s := Finset.univ) (fun i _ => hh i)
-  · simpa using Finset.sum_le_sum (s := Finset.univ) (fun i _ => h.maximal i)
-
-lemma Peak.split (h : Peak p a k b) (hp : 2 < p) (hf : 0 < F) {r : ℝ} (hr : 0 < r) :
-    b * F ^ p ≤ r * F ^ (p + 1) + (r⁻¹) ^ p * moment p a := by
-  have hb := h.nonneg
-  have ha := h.pos k
-  have hm := (show 0 ≤ a k ^ (p - 1) * b ^ 2 by positivity).trans h.bound
-  rcases le_total b (r * F) with hl | hl
-  · refine (mul_le_mul_of_nonneg_right hl (by positivity : 0 ≤ F ^ p)).trans ?_
-    rw [Real.rpow_add_one hf.ne', mul_assoc, mul_comm F]
-    exact le_add_of_nonneg_right (by positivity)
-  refine le_trans ?_ (le_add_of_nonneg_left (by positivity))
-  have ht : F ≤ r⁻¹ * b := (le_inv_mul_iff₀ hr).mpr hl
-  refine (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hf.le ht (by linarith : 0 ≤ p)) hb).trans ?_
-  rw [Real.mul_rpow (by positivity) hb, mul_left_comm]
-  refine mul_le_mul_of_nonneg_left (le_trans ?_ h.bound) (by positivity)
-  have hb' : 0 < b := (mul_pos hr hf).trans_le hl
-  have he := mul_le_mul_of_nonneg_right
-    (Real.rpow_le_rpow hb h.le (by linarith : 0 ≤ p - 1)) (sq_nonneg b)
-  exact le_trans (le_of_eq (by rw [Real.rpow_sub_one hb'.ne']; field_simp)) he
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-def envelopeCost (n m : ℕ) := (profileBound n m + sobConst n) ^ (criticalPower n + 1)
-
-lemma envelope (hn : 3 ≤ n) (z : Fin m → Space n) (s : Fin m → ℝ) (hs : ∀ i, 0 < s i)
-    {v : Space n → ℝ} {d : ℝ} (hd : 0 ≤ d) (hv : MemLp v (crit n) volume)
-    (hl : lpNorm v (crit n) volume ≤ sobConst n * d) :
-    ∃ F : Space n → ℝ, Integrable (fun x => F x ^ (criticalPower n + 1)) volume ∧
-      (∫ x, F x ^ (criticalPower n + 1)) ≤ envelopeCost n m ∧
-      ∀ᵐ x ∂volume, 2 * ∑ i, peaks z s x i ≤ F x ∧ |v x| ≤ d * F x := by
-  let w := profile z s (fun _ => 2)
-  have hw := profile_weak hn z s (fun _ => 2) hs
-  have hw' : MemLp w (crit n) volume := hw.1
-  have hb : lpNorm w (crit n) volume ≤ profileBound n m :=
-    (profile_bound hn hw z s _ hs (fun _ => by norm_num) (fun _ => le_rfl)
-      (by simp [gradientNorm])).2
-  have he (x) : w x = 2 * ∑ i, peaks z s x i := by
-    simp [w, profile, peaks, Finset.mul_sum]
-  have hw0 (x) : 0 ≤ w x := by
-    rw [he]
-    exact mul_nonneg (by norm_num) (Finset.sum_nonneg fun i _ => (bubble_pos hn (hs i) _ _).le)
-  let t := d⁻¹ • v
-  let F := w + (fun x => ‖t x‖)
-  have ht : MemLp t (crit n) volume := hv.const_smul _
-  have hf : MemLp F (crit n) volume := hw'.add ht.norm
-  have hf0 (x) : 0 ≤ F x := add_nonneg (hw0 x) (norm_nonneg _)
-  have hc := crit_ge hn
-  have h0 := (zero_lt_one.trans_le hc).ne'
-  have htop : crit n ≠ ⊤ := ENNReal.ofReal_ne_top
-  have hp := ENNReal.toReal_pos h0 htop
-  have hq : (crit n).toReal = criticalPower n + 1 :=
-    ENNReal.toReal_ofReal (by linarith [power_gt_one hn])
-  have hi := hf.integrable_norm_rpow h0 htop
-  have hs0 := sobConst_pos n
-  have ht' : lpNorm t (crit n) volume ≤ sobConst n := by
-    rw [show t = d⁻¹ • v from rfl, lpNorm_const_smul]
-    change ‖d⁻¹‖ * lpNorm v (crit n) volume ≤ sobConst n
-    rw [Real.norm_of_nonneg (by positivity : 0 ≤ d⁻¹)]
-    rcases hd.eq_or_lt with h | h
-    · simp [← h, hs0.le]
-    rw [inv_mul_le_iff₀ h, mul_comm]
-    exact hl
-  have hle : lpNorm F (crit n) volume ≤ profileBound n m + sobConst n := by
-    refine (lpNorm_add_le hw' hc).trans (add_le_add hb ?_)
-    rwa [lpNorm_norm ht.1]
-  have hh := Real.rpow_le_rpow lpNorm_nonneg hle hp.le
-  rw [lpNorm_eq_integral_norm_rpow_toReal h0 htop hf.1,
-    Real.rpow_inv_rpow (integral_nonneg fun _ => by positivity) hp.ne'] at hh
-  simp_rw [hq, Real.norm_of_nonneg (hf0 _)] at hh hi
-  refine ⟨F, hi, hh, ?_⟩
-  have hv' : ∀ᵐ x ∂volume, |v x| ≤ d * ‖t x‖ := by
-    rcases hd.eq_or_lt with h | h
-    · rw [← h, mul_zero] at hl
-      filter_upwards [(lpNorm_eq_zero hv h0).mp (le_antisymm hl lpNorm_nonneg)] with x hx
-      simp [hx, ← h]
-    exact Eventually.of_forall fun x => by
-      simp [t, abs_of_pos h, h.ne']
-  filter_upwards [hv'] with x hx
-  exact ⟨(he x).symm.le.trans (le_add_of_nonneg_right (norm_nonneg _)),
-    hx.trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (hw0 x)) hd)⟩
-
-lemma envelope_estimate (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) {η L : ℝ}
-    (hη : 0 < η) (hL : 0 < L) (K : ℝ → ℝ) (hk : ∀ r, 0 < r → 0 < K r) :
-    ∃ r δ : ℝ, 0 < r ∧ r ≤ 1 ∧ 0 < δ ∧
-      ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) → totalPair z s ≤ δ →
-      ∀ (v G : Space n → ℝ) (d D J : ℝ), 0 ≤ d → 0 ≤ D → 0 ≤ J →
-        MemLp v (crit n) volume → lpNorm v (crit n) volume ≤ sobConst n * d →
-        (∀ x F, 2 * ∑ i, peaks z s x i ≤ F → |v x| ≤ d * F →
-          |G x| ≤ D * (L * r * F ^ (criticalPower n + 1)) +
-            ((D + J) * K r) * moment (criticalPower n) (peaks z s x)) →
-        |∫ x, G x| ≤ η * (D + J * totalPair z s) := by
-  have hb : 0 < envelopeCost n m := by
-    have := sobConst_pos n
-    unfold envelopeCost profileBound massRoot
-    positivity
-  let r := min 1 (η / 2 / (L * envelopeCost n m))
-  have hr : 0 < r := by unfold r; positivity
-  have hl : L * r * envelopeCost n m ≤ η / 2 := by
-    have he := (le_div_iff₀ (mul_pos hL hb)).mp (min_le_right 1 (η / 2 / (L * envelopeCost n m)))
-    unfold r
-    linarith only [he]
-  have hkr := hk r hr
-  obtain ⟨δ, hd, hδ⟩ := moment_small (m := m) hn h5
-    (show 0 < η / 2 / K r by positivity)
-  refine ⟨r, min 1 δ, hr, min_le_left _ _, by positivity, ?_⟩
-  intro z s hs hq v G d D J hd' hD hJ hv hv' hG
-  obtain ⟨F, hi, he, hf⟩ := envelope hn z s hs hd' hv hv'
-  obtain ⟨hj, hj'⟩ := hδ z s hs (hq.trans (min_le_right _ _))
-  have hm' := (hi.const_mul (L * r)).const_mul D
-  have hn' := hj.const_mul ((D + J) * K r)
-  have hu := norm_integral_le_of_norm_le (f := G) (hm'.add hn') (by
-    filter_upwards [hf] with x hx
-    rw [Real.norm_eq_abs]
-    exact hG x (F x) hx.1 hx.2)
-  simp only [Real.norm_eq_abs, Pi.add_apply] at hu
-  rw [integral_add hm' hn', integral_const_mul, integral_const_mul, integral_const_mul] at hu
-  refine hu.trans ((add_le_add (mul_le_mul_of_nonneg_left
-    ((mul_le_mul_of_nonneg_left he (mul_pos hL hr).le).trans hl) hD)
-      (mul_le_mul_of_nonneg_left hj' (by positivity : 0 ≤ (D + J) * K r))).trans ?_)
-  have hq' := hq.trans (min_le_left _ _)
-  have hq0 := totalPair_nonneg hn hs z
-  rw [← mul_assoc ((D + J) * K r), mul_assoc (D + J), mul_div_cancel₀ _ hkr.ne']
-  linarith only [mul_le_mul_of_nonneg_left hq' (mul_nonneg hη.le hD),
-    mul_nonneg (mul_nonneg hη.le hJ) hq0]
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-variable {a : Fin m → ℝ} {k : Fin m} {b F d r P v : ℝ}
-
-def slopeCost (p : ℝ) := p * (p - 1)
-
-def lossCost (p : ℝ) (m : ℕ) := 2 * taylorConst p + slopeCost p * (1 + m)
-
-lemma taylor_pos (hp : 2 < p) : 0 < taylorConst p := by
-  have hp0 : 0 < p := by linarith
-  have hp1 : 0 < p - 1 := by linarith
-  unfold taylorConst
-  positivity
-
-lemma slope_pos (hp : 2 < p) : 0 < slopeCost p :=
-  mul_pos (by linarith) (by linarith)
-
-lemma loss_pos (hp : 2 < p) (m : ℕ) : 0 < lossCost p m := by
-  have := slope_pos hp
-  have := taylor_pos hp
-  unfold lossCost
-  positivity
-
-lemma power_two (hf : 0 < F) (p : ℝ) : F ^ (p - 2) * F ^ 2 = F ^ p := by
-  rw [← Real.rpow_two, ← Real.rpow_add hf, sub_add_cancel]
-
-lemma taylor_scaled (hp : 2 < p) (hf : 0 < F) (hP : 0 ≤ P) (hPF : P ≤ F)
-    (_hd : 0 ≤ d) (hd' : d ≤ 1) (hv : |v| ≤ d * F) :
-    |(P + v) * |P + v| ^ (p - 1) - P ^ p - p * P ^ (p - 1) * v| ≤
-      2 * taylorConst p * d ^ 2 * F ^ p := by
-  have hv' := hv.trans (mul_le_of_le_one_left hf.le hd')
-  have h1 := Real.rpow_le_rpow hP hPF (by linarith : 0 ≤ p - 2)
-  have h2 := Real.rpow_le_rpow (abs_nonneg v) hv' (by linarith : 0 ≤ p - 2)
-  have h3 := pow_le_pow_left₀ (abs_nonneg v) hv 2
-  have he : |v| ^ (p - 2) * |v| ^ 2 = |v| ^ p := by
-    rw [← Real.rpow_two, ← Real.rpow_add_of_nonneg (abs_nonneg _) (by linarith)
-      (by norm_num), sub_add_cancel]
-  have hu : F ^ (p - 2) * (d * F) ^ 2 = d ^ 2 * F ^ p := by
-    rw [mul_pow, mul_left_comm, power_two hf]
-  have hh := mul_le_mul h2 h3 (sq_nonneg _) (by positivity)
-  rw [hu, he] at hh
-  rw [sq_abs] at h3
-  have hj := mul_le_mul h1 h3 (sq_nonneg _) (by positivity)
-  rw [hu] at hj
-  refine (taylor_signed hp hP v).trans ?_
-  exact (mul_le_mul_of_nonneg_left (add_le_add hj hh) (taylor_pos hp).le).trans_eq (by ring)
-
-lemma slope_bound (hp : 2 < p) {A X : ℝ} (ha : 0 ≤ A) (ha' : A ≤ F)
-    (hP : 0 ≤ P) (hP' : P ≤ F) (hx : P - A ≤ X) (hx' : 0 ≤ X) :
-    p * (P ^ (p - 1) - A ^ (p - 1)) ≤ slopeCost p * F ^ (p - 2) * X := by
-  have h0 : 0 < p := by linarith
-  have h1 : 0 < p - 1 := by linarith
-  rcases le_total P A with h | h
-  · have hf := ha.trans ha'
-    have := slope_pos hp
-    exact (mul_nonpos_of_nonneg_of_nonpos h0.le
-      (sub_nonpos.mpr (Real.rpow_le_rpow hP h h1.le))).trans (by positivity)
-  have hh := power_diff (show 1 < p - 1 by linarith) ha hP
-  rw [abs_of_nonneg (sub_nonneg.mpr h), show p - 1 - 1 = p - 2 by ring] at hh
-  have hb := Real.rpow_le_rpow (ha.trans (le_max_left _ _)) (max_le ha' hP')
-    (show 0 ≤ p - 2 by linarith)
-  have hf := ha.trans ha'
-  unfold slopeCost
-  rw [mul_assoc p, mul_assoc p]
-  exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans (hh.trans
-    (mul_le_mul (mul_le_mul_of_nonneg_left hb h1.le) hx (sub_nonneg.mpr h)
-      (by positivity)))) h0.le
-
-lemma Peak.projection (h : Peak p a k b) (hp : 2 < p) (hr : 0 < r) (hr' : r ≤ 1)
-    (hd : 0 ≤ d) (hdr : d ≤ r) (hf : 2 * ∑ i, a i ≤ F) (hv : |v| ≤ d * F)
-    (hP : 0 < P) (hP' : P ≤ (1 + r) * ∑ i, a i) :
-    ((P + v) * |P + v| ^ (p - 1) - P ^ p) * v -
-      p * ∑ i, a i ^ (p - 1) * v ^ 2 ≤
-      d ^ 2 * (lossCost p m * r * F ^ (p + 1)) +
-        ((d ^ 2 + 0) * (slopeCost p * m * (r⁻¹) ^ p)) * moment p a := by
-  obtain ⟨hk, hw, _⟩ := h.sum
-  have hs := (h.pos k).trans_le hk
-  have hf0 : 0 < F := by linarith
-  have hpf : P ≤ F := hP'.trans ((mul_le_mul_of_nonneg_right (by linarith : 1 + r ≤ 2)
-    hs.le).trans hf)
-  have hT := taylor_scaled hp hf0 hP.le hpf hd (hdr.trans hr') hv
-  have ht := (le_abs_self _).trans ((abs_mul _ v).le.trans
-    (mul_le_mul hT hv (abs_nonneg _) (by have := taylor_pos hp; positivity)))
-  have ht' := mul_le_mul_of_nonneg_right hdr
-    (show 0 ≤ 2 * taylorConst p * d ^ 2 * F ^ p * F by have := taylor_pos hp; positivity)
-  have hb := h.nonneg
-  have hx : P - a k ≤ r * F + m * b := by
-    linarith only [hP', hw, mul_le_mul_of_nonneg_left (show ∑ i, a i ≤ F by linarith) hr.le]
-  have hu := slope_bound hp (h.pos k).le (by linarith : a k ≤ F) hP.le hpf hx (by positivity)
-  have hs' := slope_pos hp
-  have hv2 := pow_le_pow_left₀ (abs_nonneg v) hv 2
-  rw [sq_abs] at hv2
-  have hu' := mul_le_mul hu hv2 (sq_nonneg v) (by positivity)
-  rw [mul_pow, show slopeCost p * F ^ (p - 2) * (r * F + m * b) * (d ^ 2 * F ^ 2) =
-    slopeCost p * (r * F + m * b) * d ^ 2 * F ^ p by rw [← power_two hf0 p]; ring] at hu'
-  have hz := mul_le_mul_of_nonneg_left (h.split hp hf0 hr)
-    (show 0 ≤ d ^ 2 * slopeCost p * m by positivity)
-  have hi := mul_le_mul_of_nonneg_left (Finset.single_le_sum
-    (f := fun i => a i ^ (p - 1) * v ^ 2)
-    (fun i _ => mul_nonneg (Real.rpow_nonneg (h.pos i).le _) (sq_nonneg _))
-    (Finset.mem_univ k)) (show 0 ≤ p by linarith)
-  unfold lossCost
-  rw [Real.rpow_add_one hf0.ne'] at hz ⊢
-  linarith only [ht, ht', hu', hz, hi]
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-lemma projection_loss (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) {η : ℝ} (hη : 0 < η) :
-    ∃ r δ : ℝ, 0 < r ∧ r ≤ 1 ∧ 0 < δ ∧
-      ∀ (z : Fin m → Space n) (s c : Fin m → ℝ), (∀ i, 0 < s i) → totalPair z s ≤ δ →
-      (∀ i, 0 < c i) → (∀ i, c i ≤ 1 + r) →
-      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-        gradientNorm (g - profileGrad z s c) ≤ r →
-        let v := u - profile z s c
-        (∫ x, (source u x - source (profile z s c) x) * v x) ≤
-          linearMass z s v + η * gradientNorm (g - profileGrad z s c) ^ 2 := by
-  let p := criticalPower n
-  have hp : 2 < p := by linarith [(subcritical_dual hn h5).1]
-  have hsl := slope_pos hp
-  obtain ⟨r, δ, hr, hr', hd, hB⟩ := envelope_estimate hn h5 hm hη (loss_pos hp m)
-    (fun r => slopeCost p * m * (r⁻¹) ^ p) (fun _ _ => by positivity)
-  refine ⟨r, δ, hr, hr', hd, ?_⟩
-  intro z s c hs hq hc hc' u g hu he v
-  let d := gradientNorm (g - profileGrad z s c)
-  let A (x) := (source u x - source (profile z s c) x) * v x
-  let B (i) (x) := peaks z s x i ^ (p - 1) * v x ^ 2
-  let G (x) := A x - p * ∑ i, B i x
-  have hw := profile_weak hn z s c hs
-  have hv := weak_sub hn hu hw
-  have hv' : MemLp v (crit n) volume := hv.1
-  have := dual_holder hn
-  have hi : Integrable A volume :=
-    ((source_mem hn hu.1).sub (source_mem hn hw.1)).integrable_mul hv'
-  have hj (i) (_ : i ∈ Finset.univ) : Integrable (B i) volume := by
-    simp only [B, peaks, sq, ← mul_assoc]
-    exact (weighted_source hn (hs i) _ hv').integrable_mul hv'
-  have ht := (integrable_finsetSum _ hj).const_mul p
-  have hg : Integrable G volume := hi.sub ht
-  have hb := hB z s hs hq v (fun x => max (G x) 0) d (d ^ 2) 0
-    (grad_nonneg _) (sq_nonneg _) le_rfl hv' (weak_sobolev hn hv)
-  have hpoint (x : Space n) (F : ℝ) (hf : 2 * ∑ i, peaks z s x i ≤ F)
-      (hx : |v x| ≤ d * F) :
-      |max (G x) 0| ≤ d ^ 2 * (lossCost p m * r * F ^ (p + 1)) +
-        ((d ^ 2 + 0) * (slopeCost p * m * (r⁻¹) ^ p)) * moment p (peaks z s x) := by
-    have ha (i) : 0 < peaks z s x i := bubble_pos hn (hs i) _ _
-    obtain ⟨k, b, hk⟩ := find_peak p hm _ ha
-    have hP : 0 < profile z s c x := by
-      simp only [profile, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      exact Finset.sum_pos (fun i _ => mul_pos (hc i) (ha i)) ⟨k, Finset.mem_univ _⟩
-    have hP' : profile z s c x ≤ (1 + r) * ∑ i, peaks z s x i := by
-      simp only [profile, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hc' i) (ha i).le
-    have hf' : 0 < F := by linarith [hk.sum.1, ha k]
-    have hm' := (mul_nonneg (Real.rpow_nonneg (ha k).le (p - 1)) (sq_nonneg b)).trans hk.bound
-    have hl := loss_pos hp m
-    rw [abs_of_nonneg (le_max_right _ _)]
-    refine max_le ?_ (by positivity)
-    have hh := hk.projection hp hr hr' (grad_nonneg _) he hf hx hP hP'
-    rw [show profile z s c x + v x = u x by simp [v]] at hh
-    have hpow : source (profile z s c) x = profile z s c x ^ p := by
-      rw [source, abs_of_pos hP, Real.rpow_sub_one hP.ne', mul_div_cancel₀ _ hP.ne']
-    unfold G A B
-    rw [hpow]
-    exact hh
-  specialize hb hpoint
-  rw [zero_mul, add_zero] at hb
-  have hpG : Integrable (fun x => max (G x) 0) volume := hg.sup (integrable_zero _ _ _)
-  have hh := (integral_mono hg hpG (fun x => le_max_left _ _)).trans
-    ((le_abs_self _).trans hb)
-  change (∫ x, A x - p * ∑ i, B i x) ≤ _ at hh
-  rw [integral_sub hi ht, integral_const_mul, integral_finsetSum _ hj] at hh
-  exact sub_le_iff_le_add'.mp hh
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-variable {a : Fin m → ℝ} {k : Fin m} {b F d r v : ℝ}
-
-def pureCost (p : ℝ) (m : ℕ) :=
-  slopeCost p * (m : ℝ) ^ (p - 2) * m ^ 2 + m + p * m
-
-lemma Peak.lower (h : Peak p a k b) (hp : 2 < p) {j : Fin m} (hj : j ≠ k) :
-    a j ^ p ≤ a k ^ (p - 2) * b ^ 2 := by
-  rw [← power_two (h.pos j) p]
-  exact mul_le_mul (Real.rpow_le_rpow (h.pos j).le (h.maximal j) (by linarith))
-    (pow_le_pow_left₀ (h.pos j).le (h.other j hj) _) (sq_nonneg _)
-    (Real.rpow_nonneg (h.pos k).le _)
-
-lemma Peak.omitted (h : Peak p a k b) (hp : 2 < p) :
-    |∑ i, a i ^ p - a k ^ p| ≤ m * (a k ^ (p - 2) * b ^ 2) := by
-  rw [abs_of_nonneg (sub_nonneg.mpr (Finset.single_le_sum
-    (fun i _ => Real.rpow_nonneg (h.pos i).le p) (Finset.mem_univ k)))]
-  have he (i) : a i ^ p ≤ (if i = k then a k ^ p else 0) + a k ^ (p - 2) * b ^ 2 := by
-    split
-    · subst i
-      exact le_add_of_nonneg_right (mul_nonneg (Real.rpow_nonneg (h.pos k).le _) (sq_nonneg _))
-    · rw [zero_add]; exact h.lower hp ‹_›
-  exact sub_le_iff_le_add'.mpr (by
-    simpa [Finset.sum_add_distrib] using Finset.sum_le_sum (s := Finset.univ) fun i _ => he i)
-
-lemma Peak.linear (h : Peak p a k b) (hp : 2 < p) (i : Fin m) :
-    |a k ^ (p - 1) * ((∑ j, a j) - a k) - a i ^ (p - 1) * ((∑ j, a j) - a i)| *
-      a i ≤ m * moment p a := by
-  have ha := h.pos k
-  have hi := h.pos i
-  have hb := h.nonneg
-  have ht := (show 0 ≤ a k ^ (p - 1) * b ^ 2 by positivity).trans h.bound
-  by_cases e : i = k
-  · rw [e, sub_self, abs_zero, zero_mul]; positivity
-  obtain ⟨hl, hw, hs⟩ := h.sum
-  have h1 := mul_le_mul_of_nonneg_left
-    (mul_le_mul (sub_le_iff_le_add'.mpr hw) (h.other i e) hi.le (by positivity : 0 ≤ m * b))
-    (Real.rpow_nonneg ha.le (p - 1))
-  have h2 := mul_le_mul (h.lower hp e) ((sub_le_self _ hi.le).trans hs)
-    (sub_nonneg.mpr ((h.maximal i).trans hl)) (by positivity)
-  have h3 := mul_le_mul_of_nonneg_left h.bound (Nat.cast_nonneg m)
-  have he : a k ^ (p - 2) * a k = a k ^ (p - 1) := by
-    rw [← Real.rpow_add_one ha.ne', show p - 2 + 1 = p - 1 by ring]
-  have hx (x : ℝ) : |x| * a i = |x * a i| := by rw [abs_mul, abs_of_pos hi]
-  rw [hx, sub_mul, mul_right_comm _ _ (a i),
-    mul_right_comm (a i ^ (p - 1)), Real.rpow_sub_one hi.ne', div_mul_cancel₀ _ hi.ne']
-  apply abs_le.mpr
-  rw [← he] at h3
-  constructor
-  · linarith only [h2, h3, mul_nonneg (mul_nonneg (Real.rpow_nonneg ha.le (p - 1)) hi.le)
-      (sub_nonneg.mpr hl)]
-  · linarith only [h1, mul_le_mul_of_nonneg_left h.bound (Nat.cast_nonneg m),
-      mul_nonneg (Real.rpow_nonneg hi.le p) (sub_nonneg.mpr ((h.maximal i).trans hl))]
-
-lemma Peak.pure (h : Peak p a k b) (hp : 2 < p) (i : Fin m) :
-    |(∑ j, a j) ^ p - (∑ j, a j ^ p) - p * (a i ^ (p - 1) * ((∑ j, a j) - a i))| *
-      a i ≤ pureCost p m * moment p a := by
-  let S := ∑ j, a j
-  let A := a k
-  have ha : 0 < A := h.pos k
-  obtain ⟨hl, hw, hs⟩ := h.sum
-  have hs0 : 0 < S := ha.trans_le hl
-  have h0 : 0 < p := by linarith
-  have hc := slope_pos hp
-  have h1 := taylor_nonneg hp ha.le hs0.le
-  rw [max_eq_right hl] at h1
-  have h2 := Real.rpow_le_rpow hs0.le hs (show 0 ≤ p - 2 by linarith)
-  rw [Real.mul_rpow (Nat.cast_nonneg _) ha.le] at h2
-  have h3 := pow_le_pow_left₀ (sub_nonneg.mpr hl) (sub_le_iff_le_add'.mpr hw) 2
-  have hh := mul_le_mul (mul_le_mul_of_nonneg_left h2 hc.le) h3 (sq_nonneg _) (by positivity)
-  have he : A ^ (p - 2) * A = A ^ (p - 1) := by
-    rw [← Real.rpow_add_one ha.ne', show p - 2 + 1 = p - 1 by ring]
-  have h4 := mul_le_mul (h1.trans hh) (h.maximal i) (h.pos i).le (by positivity)
-  have h5 := mul_le_mul (h.omitted hp) (h.maximal i) (h.pos i).le (by positivity)
-  have h6 := mul_le_mul_of_nonneg_left (h.linear hp i) h0.le
-  let T := S ^ p - A ^ p - p * A ^ (p - 1) * (S - A)
-  let W := (∑ j, a j ^ p) - A ^ p
-  let Z := A ^ (p - 1) * (S - A) - a i ^ (p - 1) * (S - a i)
-  have hu := (abs_add_le (T - W) (p * Z)).trans (add_le_add (abs_sub T W) le_rfl)
-  rw [abs_mul, abs_of_pos h0] at hu
-  have ht := mul_le_mul_of_nonneg_right hu (h.pos i).le
-  change |S ^ p - (∑ j, a j ^ p) - p * (a i ^ (p - 1) * (S - a i))| * a i ≤ _
-  rw [show S ^ p - (∑ j, a j ^ p) - p * (a i ^ (p - 1) * (S - a i)) =
-    T - W + p * Z by unfold T W Z; ring]
-  refine ht.trans ?_
-  have hb := mul_le_mul_of_nonneg_left h.bound
-    (show 0 ≤ slopeCost p * (m : ℝ) ^ (p - 2) * m ^ 2 + m by positivity)
-  change _ * (A ^ (p - 1) * b ^ 2) ≤ _ at hb
-  rw [← he] at hb
-  unfold T W Z A S
-  unfold pureCost
-  simp only [A, S, slopeCost] at h4 h5 hb
-  unfold slopeCost
-  linarith only [h4, h5, h6, hb]
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-variable {a : Fin m → ℝ} {k : Fin m} {b F d r v : ℝ}
-
-lemma Peak.cross (h : Peak p a k b) (hp : 2 < p) (i : Fin m)
-    (hf : 2 * ∑ j, a j ≤ F) (hd : 0 ≤ d) (hv : |v| ≤ d * F) :
-    |p * ((∑ j, a j) ^ (p - 1) - a i ^ (p - 1)) * v| * a i ≤
-      d * slopeCost p * m * (b * F ^ p) := by
-  let S := ∑ j, a j
-  obtain ⟨hl, hw, hs⟩ := h.sum
-  have hi := h.pos i
-  have hk := h.pos k
-  have hb := h.nonneg
-  have hsi : a i ≤ S := (h.maximal i).trans hl
-  have hs0 := hi.trans_le hsi
-  have hsf : S ≤ F := by change 2 * S ≤ F at hf; linarith
-  have hf0 := hs0.trans_le hsf
-  have h0 : 0 < p := by linarith
-  have hc := slope_pos hp
-  have ht : (S - a i) * a i ≤ m * b * F := by
-    by_cases e : i = k
-    · subst i
-      exact mul_le_mul (sub_le_iff_le_add'.mpr hw) (hl.trans hsf) hk.le (by positivity)
-    have he := mul_le_mul ((sub_le_self S hi.le).trans hs) (h.other i e) hi.le (by positivity)
-    exact he.trans ((le_of_eq (by ring : (m : ℝ) * a k * b = m * b * a k)).trans
-      (mul_le_mul_of_nonneg_left (hl.trans hsf) (by positivity)))
-  have hh := slope_bound hp hi.le (hsi.trans hsf) hs0.le hsf le_rfl (sub_nonneg.mpr hsi)
-  have hz := mul_nonneg h0.le (sub_nonneg.mpr
-    (Real.rpow_le_rpow hi.le hsi (show 0 ≤ p - 1 by linarith)))
-  rw [abs_mul, abs_of_nonneg hz]
-  have h1 := mul_le_mul_of_nonneg_right (mul_le_mul hh hv (abs_nonneg _)
-    (mul_nonneg (by positivity) (sub_nonneg.mpr hsi))) hi.le
-  have h2 := mul_le_mul_of_nonneg_left ht
-    (show 0 ≤ slopeCost p * F ^ (p - 2) * (d * F) by positivity)
-  refine h1.trans ?_
-  rw [← power_two hf0 p]
-  linarith only [h2]
-
-def scaleK (p : ℝ) (m : ℕ) (r : ℝ) :=
-  pureCost p m + slopeCost p * m * (r⁻¹) ^ p
-
-lemma pure_pos (hp : 2 < p) (hm : 0 < m) : 0 < pureCost p m := by
-  have := slope_pos hp
-  have h0 : 0 < p := by linarith
-  unfold pureCost
-  positivity
-
-lemma Peak.defect (h : Peak p a k b) (hp : 2 < p) (hm : 0 < m) (hr : 0 < r) (hr' : r ≤ 1)
-    (hd : 0 ≤ d) (hdr : d ≤ r) (hf : 2 * ∑ j, a j ≤ F) (hv : |v| ≤ d * F)
-    (i : Fin m) {w H : ℝ} (hH : 0 < H) (hw : |w| ≤ H * a i) :
-    let S := ∑ j, a j
-    |((S + v) * |S + v| ^ (p - 1) - (∑ j, a j ^ p) -
-      p * (a i ^ (p - 1) * (S + v - a i))) * w| ≤
-      d * (H * lossCost p m * r * F ^ (p + 1)) + ((d + 1) * (H * scaleK p m r)) * moment p a := by
-  intro S
-  have hs : 0 < S := (h.pos k).trans_le h.sum.1
-  have hsf : S ≤ F := by change 2 * S ≤ F at hf; linarith
-  have hf0 := hs.trans_le hsf
-  have hi := h.pos i
-  have hc := slope_pos hp
-  have ht := taylor_pos hp
-  have hm0 := (mul_nonneg (Real.rpow_nonneg (h.pos k).le (p - 1)) (sq_nonneg b)).trans h.bound
-  let T := (S + v) * |S + v| ^ (p - 1) - S ^ p - p * S ^ (p - 1) * v
-  let W := S ^ p - (∑ j, a j ^ p) - p * (a i ^ (p - 1) * (S - a i))
-  let Z := p * (S ^ (p - 1) - a i ^ (p - 1)) * v
-  have h1 : |T| * a i ≤ 2 * taylorConst p * d ^ 2 * F ^ p * F :=
-    mul_le_mul (taylor_scaled hp hf0 hs.le hsf hd (hdr.trans hr') hv)
-      (((h.maximal i).trans h.sum.1).trans hsf) hi.le (by positivity)
-  have h2 : |W| * a i ≤ pureCost p m * moment p a := h.pure hp i
-  have h3 : |Z| * a i ≤ d * slopeCost p * m * (b * F ^ p) := h.cross hp i hf hd hv
-  have h4 := h3.trans (mul_le_mul_of_nonneg_left (h.split hp hf0 hr) (by positivity))
-  rw [show (S + v) * |S + v| ^ (p - 1) - (∑ j, a j ^ p) -
-    p * (a i ^ (p - 1) * (S + v - a i)) = T + W + Z by unfold T W Z; ring, abs_mul]
-  refine (mul_le_mul ((abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl))
-    hw (abs_nonneg _) (by positivity)).trans ?_
-  rw [mul_left_comm]
-  rw [add_mul, add_mul]
-  refine (mul_le_mul_of_nonneg_left (add_le_add (add_le_add h1 h2) h4) hH.le).trans ?_
-  have hu := mul_le_mul_of_nonneg_right hdr
-    (show 0 ≤ H * 2 * taylorConst p * d * F ^ p * F by positivity)
-  have hpure := pure_pos hp hm
-  unfold lossCost scaleK
-  simp only [Real.rpow_add_one hf0.ne']
-  linarith only [hu, show 0 ≤ H * d * pureCost p m * moment p a by positivity,
-    show 0 ≤ H * slopeCost p * m * (r⁻¹) ^ p * moment p a by positivity,
-    show 0 ≤ d * H * slopeCost p * r * F ^ p * F by positivity]
-
-lemma scale_remainder (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m) {η : ℝ} (hη : 0 < η) :
-    ∃ r δ : ℝ, 0 < r ∧ 0 < δ ∧
-      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-      ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) → totalPair z s ≤ δ →
-      gradientError g z s ≤ r → ∀ i,
-        |∫ x, scaleDefect z s u i x * scaleMode (z i) (s i) x| ≤
-          η * (gradientError g z s + totalPair z s) := by
-  have hp : 2 < criticalPower n := by linarith [(subcritical_dual hn h5).1]
-  have hH := half_pos hn
-  have hsl := slope_pos hp
-  have hpure := pure_pos hp hm
-  obtain ⟨r, δ, hr, hr', hd, hB⟩ := envelope_estimate hn h5 hm hη
-    (mul_pos hH (loss_pos hp m)) (fun r => halfDim n * scaleK (criticalPower n) m r)
-    (fun _ _ => by unfold scaleK; positivity)
-  refine ⟨r, δ, hr, hd, ?_⟩
-  intro u g hu z s hs hq he i
-  let v := u - ∑ j, bubble (z j) (s j)
-  have hv : MemLp v (crit n) volume :=
-    hu.1.sub (memLp_finsetSum' _ fun j _ => bubble_mem hn (hs j) _)
-  have h0 : 0 ≤ gradientError g z s := grad_nonneg _
-  have hh := hB z s hs hq v (fun x => scaleDefect z s u i x * scaleMode (z i) (s i) x)
-    _ _ 1 h0 h0 zero_le_one hv (weak_remainder_sobolev hn hu z s hs)
-  rw [one_mul] at hh
-  apply hh
-  intro x F hf hx
-  obtain ⟨k, b, hk⟩ := find_peak (criticalPower n) hm (peaks z s x)
-    (fun j => bubble_pos hn (hs j) _ _)
-  have ht := hk.defect hp hm hr hr' h0 he hf hx i hH (scale_abs hn (hs i) _ x)
-  dsimp only at ht
-  rw [show (∑ j, peaks z s x j) + v x = u x by simp [v, peaks]] at ht
-  exact ht
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-def orthogonalAt (z : Space n) (s : ℝ) (v : Space n → ℝ) : Prop :=
-  (∫ x, bubble z s x ^ criticalPower n * v x) = 0 ∧
-  (∫ x, bubble z s x ^ (criticalPower n - 1) * scaleMode z s x * v x) = 0 ∧
-  ∀ j, (∫ x, bubble z s x ^ (criticalPower n - 1) * translation z s j x * v x) = 0
-
-def SingleProjection (n m : ℕ) : Prop :=
-  ∃ C : ℝ, 0 < C ∧ ∀ (z : Space n) (s : ℝ), 0 < s →
-    ∀ (v : Space n → ℝ) (h : Space n → Space n), HasWeakGradient v h →
-    orthogonalAt z s v → ∃ w a, LocalProjection n z s C v h w a m
-
-def SelectParameters (n m : ℕ) : Prop :=
-  ∀ r : ℝ, 0 < r → ∃ δ T : ℝ, 0 < δ ∧ 2 < T ∧
-    ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-    ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) →
-      Interacting δ z s → gradientError g z s ≤ δ →
-      ∃ (w : Fin m → Space n) (t c : Fin m → ℝ), (∀ i, 0 < t i) ∧
-        (∀ i, separation (z i) (s i) (w i) (t i) ≤ T) ∧
-        (∀ i, |c i - 1| ≤ r) ∧ gradientNorm (g - profileGrad w t c) ≤ r ∧
-        ∀ i, orthogonalAt (w i) (t i) (u - profile w t c)
-
-lemma sep_half {s t r : ℝ} (hs : 0 < s) (ht : 0 < t) (hr : 0 < r)
-    (z w y : Space n) :
-    s / r * denom y r w ≤ separation z s w t * separation w t y r := by
-  have he : s / r * denom y r w = s / t * (t / r + t * r * squaredDistance w y) := by
-    unfold denom
-    field_simp
-  have ha := dist_sq_nonneg z w
-  have hb := dist_sq_nonneg w y
-  rw [he]
-  refine mul_le_mul ?_ ?_ (by positivity) (sep_pos hs ht _ _).le
-  · unfold separation; linarith [div_pos ht hs, mul_nonneg (mul_pos hs ht).le ha]
-  · unfold separation; linarith [div_pos hr ht]
-
-lemma sep_triangle {s t r : ℝ} (hs : 0 < s) (ht : 0 < t) (hr : 0 < r)
-    (z w y : Space n) :
-    separation z s y r ≤ 4 * separation z s w t * separation w t y r := by
-  have h := sep_half hr ht hs y w z
-  rw [sep_symm y w, sep_symm w z, mul_comm (separation w t y r)] at h
-  linarith only [h, sep_half hs ht hr z w y, sep_split hs hr w z y]
-
-lemma sep_move {s t r : ℝ} (hs : 0 < s) (ht : 0 < t) (hr : 0 < r)
-    {z w : Space n} (y : Space n) {T : ℝ}
-    (h : separation z s w t ≤ T) :
-    separation z s y r ≤ 4 * T * separation w t y r := by
-  exact (sep_triangle hs ht hr _ _ _).trans (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left h (by norm_num : (0 : ℝ) ≤ 4)) (sep_pos ht hr _ _).le)
-
-lemma sep_both {z w : Fin m → Space n} {s t : Fin m → ℝ} {T : ℝ}
-    (hs : ∀ i, 0 < s i) (ht : ∀ i, 0 < t i) (hT : 2 < T)
-    (h : ∀ i, separation (z i) (s i) (w i) (t i) ≤ T) (i j : Fin m) :
-    separation (z i) (s i) (z j) (s j) ≤ (4 * T) ^ 2 * separation (w i) (t i) (w j) (t j) := by
-  have h1 := sep_move (hs i) (ht i) (hs j) (z j) (h i)
-  have h2 := sep_move (hs j) (ht j) (ht i) (w i) (h j)
-  rw [sep_symm (z j) (w i), sep_symm (w j) (w i)] at h2
-  rw [sq, mul_assoc (4 * T) (4 * T)]
-  exact h1.trans (mul_le_mul_of_nonneg_left h2 (by linarith))
-
-lemma sep_transfer {z w : Fin m → Space n} {s t : Fin m → ℝ} {δ T : ℝ}
-    (hs : ∀ i, 0 < s i) (ht : ∀ i, 0 < t i) (hT : 2 < T)
-    (h : ∀ i, separation (z i) (s i) (w i) (t i) ≤ T)
-    (hd : 0 < δ) (hi : Interacting δ z s) {ε : ℝ} (he : 0 < ε)
-    (hle : δ ≤ ε / (3 * (4 * T) ^ 2)) :
-    Interacting ε w t := by
-  have hT' : 0 < T := by linarith
-  apply interacting_of_sep ht he
-  intro i j hij
-  have h1 := (sep_of_interacting hs hd hi hij).trans (sep_both hs ht hT h i j)
-  apply le_of_mul_le_mul_left _ (by positivity : 0 < (4 * T) ^ 2)
-  refine le_trans ?_ h1
-  rw [← mul_div_assoc, div_le_div_iff₀ he hd]
-  linarith only [(le_div_iff₀ (by positivity)).mp hle]
-
-lemma projected_of_selection (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m)
-    (hL : SingleProjection n m) (hS : SelectParameters n m) : ProjectedEstimates n m := by
-  obtain ⟨C, hc, hC⟩ := hL
-  refine ⟨C, hc, ?_⟩
-  intro δ' η hd' hη
-  obtain ⟨r, q, hr, hr', hq, hl⟩ := projection_loss hn h5 hm
-    (show 0 < (2 / ((n : ℝ) + 4)) / 2 by positivity)
-  obtain ⟨e, q', he, hq', hb⟩ := scale_remainder hn h5 hm hη
-  obtain ⟨ε, hε, ha⟩ := totalPair_small hn m (lt_min hq hq')
-  have hM : 0 < massRoot n := Real.sqrt_pos.mpr (overlap_pos hn one_pos one_pos _ _)
-  let R := min (1 / 2) (min r (e / (1 + m * massRoot n)))
-  have hR : 0 < R := by unfold R; positivity
-  obtain ⟨δ, T, hd, hT, hδ⟩ := hS R hR
-  have hT0 : 0 < T := by linarith
-  let K := 3 * (4 * T) ^ 2
-  have hK : 0 < K := by unfold K; positivity
-  let d := min δ (min (δ' / K) (min ((1 / 128) / K) (ε / K)))
-  have hd0 : 0 < d := by unfold d; positivity
-  refine ⟨d, hd0, ?_⟩
-  intro u g hu z s hs hi hg
-  have hdd : d ≤ δ := min_le_left _ _
-  have hi' : Interacting δ z s := by
-    intro i j hij
-    rcases hi i j hij with h | h | h
-    · exact Or.inl (h.trans (mul_le_mul_of_nonneg_right hdd (hs j).le))
-    · exact Or.inr (Or.inl (h.trans (mul_le_mul_of_nonneg_right hdd (hs i).le)))
-    exact Or.inr (Or.inr (h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right hdd (hs i).le) (hs j).le) (dist_sq_nonneg _ _))))
-  obtain ⟨w, t, c, ht, hw, hco, hv, ho⟩ := hδ u g hu z s hs hi' (hg.trans hdd)
-  have htr := @sep_transfer n m z w s t d T hs ht hT hw hd0 hi
-  have hd1 := min_le_right δ (min (δ' / K) (min ((1 / 128) / K) (ε / K)))
-  obtain ⟨h1, h2, h3⟩ := (show d ≤ δ' / K ∧ d ≤ (1 / 128) / K ∧ d ≤ ε / K from
-    by simpa only [le_min_iff] using hd1)
-  have hQ := ha w t ht (htr hε h3)
-  obtain ⟨h4, h5', h6⟩ := (show R ≤ 1 / 2 ∧ R ≤ r ∧ R ≤ e / (1 + m * massRoot n) from
-    ⟨min_le_left _ _, (min_le_right _ _).trans (min_le_left _ _),
-      (min_le_right _ _).trans (min_le_right _ _)⟩)
-  have hc1 (i) : 1 / 2 ≤ c i := by linarith [(abs_le.mp (hco i)).1]
-  have hc2 (i) : c i ≤ 1 + r := by linarith [(abs_le.mp (hco i)).2]
-  have hv' := weak_sub hn hu (profile_weak hn w t c ht)
-  refine ⟨w, t, c, ht, htr hd' h1, htr (by norm_num) h2, ?_, ?_⟩
-  · exact ⟨hc1, fun i => by linarith [hc2 i], hv.trans (h5'.trans hr'), fun i => (ho i).1,
-      fun i => hC _ _ (ht i) _ _ hv' (ho i),
-      hl w t c ht (hQ.le.trans (min_le_left _ _)) (fun i => by linarith [hc1 i])
-        hc2 u g hu (hv.trans h5')⟩
-  apply hb u g hu w t ht (hQ.le.trans (min_le_right _ _))
-  have hsum : ∑ i, |c i - 1| ≤ m * R := by
-    simpa using Finset.sum_le_sum (s := Finset.univ) fun i _ => hco i
-  have ht' := (remove_coefficients hn hu w t c ht).trans
-    (add_le_add hv (mul_le_mul_of_nonneg_right hsum hM.le))
-  change gradientError g w t ≤ R + m * R * massRoot n at ht'
-  exact ht'.trans (by linarith only [(le_div_iff₀ (by positivity)).mp h6])
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-open scoped InnerProductSpace
-
-lemma mode_cutoff (hn : 3 ≤ n) (m : ℕ) :
-    ∃ N : ℕ, 2 ≤ N ∧ ∀ k, N ≤ k →
-      n * (m : ℝ) * gapLevel n ≤ modeEigenvalue n k := by
-  let D := (n : ℝ) * (n - 2) / 4
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hd : 0 < D := by unfold D; nlinarith
-  obtain ⟨N, hN⟩ := exists_nat_gt (n * (m : ℝ) * gapLevel n * D)
-  refine ⟨max 2 N, le_max_left _ _, fun k hk => ?_⟩
-  have hk' : (N : ℝ) ≤ k := by exact_mod_cast (le_max_right _ _).trans hk
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg _
-  change _ ≤ (_ + D) / D
-  rw [le_div_iff₀ hd]
-  nlinarith
-
-variable {u v a : Space n → ℝ} {g h : Space n → Space n} {s : ℝ} {z : Space n}
-
-def TailExpansion (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
-    (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) (N : ℕ) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ (l : ℕ) (d : Fin l → ℕ) (F : Fin l → Space n → ℝ)
-    (hf : ∀ i, Eigenfunction z s (modeEigenvalue n (d i)) (F i)),
-    Function.Injective d ∧ (∀ i, N ≤ d i) ∧
-    (∀ i, (∫ x, bubble z s x ^ (criticalPower n - 1) * F i x * v x) = 0) ∧
-    ‖(weighted_mem hn hs z hu.1).toLp _ - (weighted_mem hn hs z hv.1).toLp _ -
-        ∑ i, (weighted_mem hn hs z (hf i).2.1.1).toLp _‖ ^ 2 ≤ ε
-
-lemma tail_estimate (hn : 3 ≤ n) (hm : 0 < m) (hs : 0 < s)
-    (hu : HasWeakGradient u g) (hv : HasWeakGradient v h) {N : ℕ}
-    (hN : ∀ k, N ≤ k → n * (m : ℝ) * gapLevel n ≤ modeEigenvalue n k)
-    (hd : TailExpansion hn hs z hu hv N) :
-    gapLevel n * (∫ x, bubble z s x ^ (criticalPower n - 1) * (u x - v x) ^ 2) ≤
-      gradientNorm g ^ 2 / (n * (m : ℝ)) := by
-  let L := n * (m : ℝ) * gapLevel n
-  have hn0 : 0 < n := by omega
-  have hL : 0 < L := mul_pos (by positivity) (gapLevel_pos hn)
-  rw [← weighted_distance hn hs z hu hv, ← gradVector_norm hu.2.1, le_div_iff₀ (by positivity),
-    mul_comm _ ((n : ℝ) * m), ← mul_assoc]
-  apply small_error (C := L)
-  intro ε hε
-  obtain ⟨l, d, F, hf, hinj, h2, ho, herr⟩ := hd ε hε
-  let G := fun i => gradVector (hf i).2.1.2.1
-  let W := fun i => (weighted_mem hn hs z (hf i).2.1.1).toLp _
-  have hij (i j) : ⟪G i, G j⟫_ℝ = modeEigenvalue n (d i) * ⟪W i, W j⟫_ℝ :=
-    eigen_inner hn hs (hf i) (hf j).2.1
-  have hw (i j) (hne : i ≠ j) : ⟪W i, W j⟫_ℝ = 0 := by
-    have hji := hij j i
-    rw [real_inner_comm, real_inner_comm (W i)] at hji
-    exact (mul_eq_zero.mp (show (modeEigenvalue n (d i) - modeEigenvalue n (d j)) *
-      ⟪W i, W j⟫_ℝ = 0 by rw [sub_mul, ← hij, ← hji, sub_self])).resolve_left
-        (sub_ne_zero.mpr (eigen_distinct hn (hinj.ne hne)))
-  refine (finite_modes (gradVector hu.2.1)
-    ((weighted_mem hn hs z hu.1).toLp _ - (weighted_mem hn hs z hv.1).toLp _)
-    G W (fun i => modeEigenvalue n (d i)) hL (fun i => hN _ (h2 i)) ?_ hw ?_ ?_).trans
-    (add_le_add le_rfl (mul_le_mul_of_nonneg_left herr hL.le))
-  · intro i j hne
-    rw [hij, hw i j hne, mul_zero]
-  · intro i
-    simpa only [real_inner_self_eq_norm_sq] using hij i i
-  · intro i
-    have he : ⟪W i, (weighted_mem hn hs z hv.1).toLp _⟫_ℝ = 0 :=
-      (weighted_inner hn hs z (hf i).2.1 hv).trans (ho i)
-    rw [real_inner_comm, real_inner_comm (W i), inner_sub_right, he, sub_zero]
-    exact eigen_inner hn hs (hf i) hu
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-open scoped InnerProductSpace
-variable {l : ℕ} {s : ℝ} {z : Space n} {u v : Space n → ℝ}
-
-lemma smooth_sum (f : Fin l → Space n → ℝ) (c : Fin l → ℝ)
-    (h : ∀ j, ContDiff ℝ ∞ (f j)) : ContDiff ℝ ∞ (∑ j, c j • f j) := by
-  rw [show (∑ j, c j • f j) = fun x => ∑ j, c j * f j x by ext; simp]
-  exact ContDiff.sum fun j _ => contDiff_const.mul (h j)
-
-lemma coord_sum (i : Fin n) (f : Fin l → Space n → ℝ) (c : Fin l → ℝ)
-    (h : ∀ j, ContDiff ℝ ∞ (f j)) :
-    coordD i (∑ j, c j • f j) = ∑ j, c j • coordD i (f j) := by
-  have hc : ContDiff ℝ ∞ (∑ j, c j • f j) := smooth_sum f c h
-  ext x
-  rw [Finset.sum_apply]
-  have he := HasDerivAt.fun_sum (u := Finset.univ)
-    (fun j _ => (along_axis ((h j).differentiable (by simp) x) i).const_mul (c j))
-  have ht := along_axis (hc.differentiable (by simp) x) i
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at ht
-  exact ht.unique he
-
-lemma sum_modes (hn : 3 ≤ n) {f : Fin l → Space n → ℝ} {d : Fin l → ℕ}
-    (hf : ∀ j, Eigenfunction z s (modeEigenvalue n (d j)) (f j)) (c : Fin l → ℝ) :
-    let V := ∑ j, c j • f j
-    ContDiff ℝ ∞ V ∧ HasWeakGradient V (partialDeriv V) ∧
-    ∀ x, -lap V x = ∑ j, c j * (modeEigenvalue n (d j) *
-      bubble z s x ^ (criticalPower n - 1) * f j x) := by
-  intro V
-  have hd (j) := (hf j).1
-  have h1 (i) := coord_sum i f c hd
-  have he : partialDeriv V = ∑ j, c j • partialDeriv (f j) := by
-    ext x i
-    have ht := congrFun (h1 i) x
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, coordD] at ht ⊢
-    exact ht
-  refine ⟨smooth_sum f c hd, ?_, fun x => ?_⟩
-  · rw [he]
-    exact weak_sum hn _ _ (fun j => weak_smul (hf j).2.1 (c j)) _
-  have hh (i) : coordD i (coordD i V) x = ∑ j, c j * coordD i (coordD i (f j)) x := by
-    unfold V
-    rw [h1, coord_sum i _ c (fun j => coord_smooth (hd j) i)]
-    simp [Finset.sum_apply]
-  rw [lap]
-  simp_rw [hh]
-  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [← Finset.mul_sum]
-  change -(c j * lap (f j) x) = _
-  rw [(hf j).2.2, mul_neg, neg_neg]
-
-lemma mode_pair_zero (hn : 3 ≤ n) (hs : 0 < s) {a b : ℕ} (hab : a ≠ b)
-    (hu : Eigenfunction z s (modeEigenvalue n a) u)
-    (hv : Eigenfunction z s (modeEigenvalue n b) v) :
-    (∫ x, bubble z s x ^ (criticalPower n - 1) * u x * v x) = 0 := by
-  have h1 := eigen_inner hn hs hu hv.2.1
-  have h2 := eigen_inner hn hs hv hu.2.1
-  rw [real_inner_comm, real_inner_comm (weighted_mem hn hs z hu.2.1.1 |>.toLp _)] at h2
-  rw [← weighted_inner hn hs z hu.2.1 hv.2.1]
-  apply (mul_eq_zero.mp (show (modeEigenvalue n a - modeEigenvalue n b) *
-    ⟪(weighted_mem hn hs z hu.2.1.1).toLp _, (weighted_mem hn hs z hv.2.1.1).toLp _⟫_ℝ = 0 by
-      rw [sub_mul, ← h1, ← h2, sub_self])).resolve_left (sub_ne_zero.mpr (eigen_distinct hn hab))
-
-lemma mode_sum_pair (hn : 3 ≤ n) (hs : 0 < s) {f : Fin l → Space n → ℝ} {d : Fin l → ℕ}
-    (hf : ∀ j, Eigenfunction z s (modeEigenvalue n (d j)) (f j)) (c : Fin l → ℝ)
-    (hv : MemLp v (crit n) volume) :
-    (∫ x, bubble z s x ^ (criticalPower n - 1) * (∑ j, c j • f j) x * v x) =
-      ∑ j, c j * ∫ x, bubble z s x ^ (criticalPower n - 1) * f j x * v x := by
-  have := dual_holder hn
-  have hi (j) (_ : j ∈ Finset.univ) : Integrable (fun x => c j *
-      (bubble z s x ^ (criticalPower n - 1) * f j x * v x)) volume :=
-    ((weighted_source hn hs z (hf j).2.1.1).integrable_mul hv).const_mul _
-  simp_rw [← integral_const_mul]
-  rw [← integral_finsetSum _ hi]
-  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-  exact Finset.sum_congr rfl fun j _ => by ring
-
-lemma mode_sum_diagonal (hn : 3 ≤ n) (hs : 0 < s) {f : Fin l → Space n → ℝ} {d : Fin l → ℕ}
-    (hf : ∀ j, Eigenfunction z s (modeEigenvalue n (d j)) (f j)) (hd : Function.Injective d)
-    (c b : Fin l → ℝ) :
-    (∫ x, bubble z s x ^ (criticalPower n - 1) * (∑ j, c j • f j) x * (∑ j, b j • f j) x) =
-      ∑ j, c j * (b j * ∫ x, bubble z s x ^ (criticalPower n - 1) * f j x * f j x) := by
-  rw [mode_sum_pair hn hs hf c (sum_modes hn hf b).2.1.1]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  simp_rw [mul_right_comm _ (f j _) ((∑ i, b i • f i) _)]
-  rw [mode_sum_pair hn hs hf b (hf j).2.1.1, Finset.sum_eq_single j]
-  · intro i _ hij
-    rw [mode_pair_zero hn hs (hd.ne hij) (hf i) (hf j), mul_zero]
-  · simp
-
-def lowSum (f : Fin l → Space n → ℝ) := ∑ j, (1 : ℝ) • f j
-
-lemma finite_projection (hn : 3 ≤ n) (hm : 0 < m) (hs : 0 < s)
-    {g : Space n → Space n} (hu : HasWeakGradient u g) {N : ℕ}
-    (hN : ∀ k, N ≤ k → n * (m : ℝ) * gapLevel n ≤ modeEigenvalue n k)
-    {f : Fin l → Space n → ℝ} {d : Fin l → ℕ}
-    (hf : ∀ j, Eigenfunction z s (modeEigenvalue n (d j)) (f j)) (hd : Function.Injective d)
-    (h2 : ∀ j, 2 ≤ d j) {C : ℝ}
-    (hb : ∀ x, ∑ j, |f j x| ≤ C * gradientNorm g * bubble z s x)
-    (ht : TailExpansion hn hs z hu (sum_modes hn hf (fun _ => 1)).2.1 N) :
-    ∃ a, LocalProjection n z s C u g (lowSum f) a m := by
-  let c (j) := gapLevel n / modeEigenvalue n (d j)
-  let a := ∑ j, c j • f j
-  let w := lowSum f
-  have hL := gapLevel_pos hn
-  have hl (j) : gapLevel n ≤ modeEigenvalue n (d j) := mode_high hn (h2 j)
-  have hp (j) := hL.trans_le (hl j)
-  have hc (j) : 0 < c j := div_pos hL (hp j)
-  have hc' (j) : c j ≤ 1 := (div_le_one (hp j)).mpr (hl j)
-  obtain ⟨ha, ha', hΔ⟩ := sum_modes hn hf c
-  have hw := (sum_modes hn hf (fun _ => 1)).2.1
-  have he (x) : -lap a x = gapLevel n * (bubble z s x ^ (criticalPower n - 1) * w x) := by
-    rw [hΔ x]
-    simp only [w, lowSum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, one_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have := hp j
-    unfold c
-    field_simp
-  refine ⟨a, hw, ha', ha, he, fun x => ?_, fun x => ?_, ?_, tail_estimate hn hm hs hu hw hN ht⟩
-  · simp only [lowSum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, one_mul]
-    exact (Finset.abs_sum_le_sum_abs _ _).trans (hb x)
-  · simp only [a, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun j _ => ?_).trans (hb x))
-    rw [abs_mul, abs_of_pos (hc j)]
-    exact mul_le_of_le_one_left (abs_nonneg _) (hc' j)
-  have hi : MemLp (fun x => -lap a x) (dualCrit n) volume := by
-    simp_rw [he]
-    exact (weighted_source hn hs z hw.1).const_smul (gapLevel n)
-  have hE : gradientNorm (partialDeriv a) ^ 2 =
-      gapLevel n * ∫ x, bubble z s x ^ (criticalPower n - 1) * w x * a x := by
-    rw [← gradVector_norm ha'.2.1, ← real_inner_self_eq_norm_sq, gradient_inner ha' ha',
-      lap_pair hn ha ha' ha' hi, ← integral_const_mul]
-    exact integral_congr_ae (Eventually.of_forall fun x => by dsimp only; rw [he, mul_assoc (gapLevel n)])
-  rw [hE]
-  refine mul_le_mul_of_nonneg_left ?_ hL.le
-  simp only [sq, ← mul_assoc, w, lowSum, a]
-  rw [mode_sum_diagonal hn hs hf hd, mode_sum_diagonal hn hs hf hd]
-  refine Finset.sum_le_sum fun j _ => ?_
-  simp only [one_mul]
-  refine mul_le_of_le_one_left (integral_nonneg fun x => ?_) (hc' j)
-  rw [mul_assoc, ← sq]
-  exact mul_nonneg (Real.rpow_nonneg (bubble_pos hn hs z x).le _) (sq_nonneg _)
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-def ModeExpansion (n : ℕ) (hn : 3 ≤ n) : Prop :=
-  ∀ N : ℕ, 2 ≤ N → ∃ C : ℝ, 0 < C ∧
-    ∀ (z : Space n) (s : ℝ) (hs : 0 < s) (u : Space n → ℝ) (g : Space n → Space n)
-      (hu : HasWeakGradient u g), orthogonalAt z s u →
-      ∃ (l : ℕ) (d : Fin l → ℕ) (f : Fin l → Space n → ℝ)
-        (hf : ∀ j, Eigenfunction z s (modeEigenvalue n (d j)) (f j)),
-        Function.Injective d ∧ (∀ j, 2 ≤ d j) ∧
-        (∀ x, ∑ j, |f j x| ≤ C * gradientNorm g * bubble z s x) ∧
-        TailExpansion hn hs z hu (sum_modes hn hf (fun _ => 1)).2.1 N
-
-lemma single_of_expansion (hn : 3 ≤ n) (hm : 0 < m) (h : ModeExpansion n hn) :
-    SingleProjection n m := by
-  obtain ⟨N, h2, hN⟩ := mode_cutoff hn m
-  obtain ⟨C, hc, hC⟩ := h N h2
-  refine ⟨C, hc, fun z s hs u g hu ho => ?_⟩
-  obtain ⟨l, d, f, hf, hd, hlow, hb, ht⟩ := hC z s hs u g hu ho
-  exact ⟨lowSum f, finite_projection hn hm hs hu hN hf hd hlow hb ht⟩
-
-lemma projected_of_expansion (hn : 3 ≤ n) (h5 : n ≤ 5) (hm : 0 < m)
-    (h : ModeExpansion n hn) (hS : SelectParameters n m) : ProjectedEstimates n m :=
-  projected_of_selection hn h5 hm (single_of_expansion hn hm h) hS
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-variable {s : ℝ} {v : Space n → ℝ}
-
-def score (v : Space n → ℝ) (z : Space n) (s : ℝ) :=
-  ∫ x, bubble z s x ^ criticalPower n * v x
-
-lemma nearby_center (hn : 3 ≤ n) (hs : 0 < s) (z w x : Space n)
-    (hw : separation w s z s ≤ 4) :
-    bubble w s x ≤ 8 ^ halfDim n * bubble z s x := by
-  have hd := denom_pos z s x
-  have he := denom_pos w s x
-  have hh := (sep_lower hs hs x w z).trans (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left hw (by norm_num : (0 : ℝ) ≤ 2)) he.le)
-  rw [div_self hs.ne', one_mul] at hh
-  have hu : s / denom w s x ≤ 8 * (s / denom z s x) := by
-    field_simp
-    linarith only [hh]
-  have ht := Real.rpow_le_rpow (div_pos hs he).le hu (half_pos hn).le
-  rw [Real.mul_rpow (by norm_num) (div_pos hs hd).le] at ht
-  rw [bubble_repr, bubble_repr, mul_left_comm (8 ^ halfDim n)]
-  exact mul_le_mul_of_nonneg_left ht (amp_pos hn).le
-
-lemma score_deriv (hn : 3 ≤ n) (hv : MemLp v (crit n) volume)
-    (Z : ℝ → Space n) (S : ℝ → ℝ) (D : ℝ → Space n → ℝ)
-    {r C : ℝ} (hc : 0 < C) {I : Set ℝ} (hI : I ∈ 𝓝 r)
-    (hs : ∀ t ∈ I, 0 < S t)
-    (hd : ∀ t ∈ I, ∀ x, HasDerivAt (fun q => bubble (Z q) (S q) x) (D t x) t)
-    (hm : MemLp (D r) (crit n) volume)
-    (hb : ∀ t ∈ I, ∀ x, |D t x| ≤ C * bubble (Z t) (S t) x)
-    (hu : ∀ t ∈ I, ∀ x, bubble (Z t) (S t) x ≤
-      8 ^ halfDim n * bubble (Z r) (S r) x) :
-    HasDerivAt (fun t => score v (Z t) (S t))
-      (criticalPower n * ∫ x, bubble (Z r) (S r) x ^ (criticalPower n - 1) * D r x * v x) r := by
-  have hr := hs r (mem_of_mem_nhds hI)
-  let p := criticalPower n
-  have hp : 0 < p := by linarith [power_gt_one hn]
-  let U := fun t => bubble (Z t) (S t)
-  let F := fun t x => U t x ^ p * v x
-  let G := fun t x => p * (U t x ^ (p - 1) * D t x * v x)
-  let B := p * C * (8 ^ halfDim n) ^ p
-  have hf (t) (ht : t ∈ I) : Integrable (F t) volume :=
-    interaction_integrable hn (hs t ht) _ hv
-  have hmeas : ∀ᶠ t in 𝓝 r, AEStronglyMeasurable (F t) volume := by
-    filter_upwards [hI] with t ht using (hf t ht).1
-  have := dual_holder hn
-  have hg : Integrable (G r) volume :=
-    ((weighted_source hn hr (Z r) hm).integrable_mul hv).const_mul p
-  have hh : ∀ᵐ x ∂volume, ∀ t ∈ I, ‖G t x‖ ≤ B * ‖F r x‖ := by
-    refine Eventually.of_forall fun x t ht => ?_
-    have h1 : 0 < U t x := bubble_pos hn (hs t ht) _ _
-    have h2 : 0 < U r x := bubble_pos hn hr _ _
-    have h3 := Real.rpow_le_rpow h1.le (hu t ht x) hp.le
-    rw [Real.mul_rpow (by positivity) h2.le] at h3
-    have h4 := mul_le_mul_of_nonneg_left (hb t ht x) (Real.rpow_nonneg h1.le (p - 1))
-    change _ ≤ U t x ^ (p - 1) * (C * U t x) at h4
-    rw [mul_left_comm, Real.rpow_sub_one h1.ne', div_mul_cancel₀ _ h1.ne'] at h4
-    unfold G B F
-    simp only [Real.norm_eq_abs, abs_mul, abs_of_pos hp,
-      abs_of_nonneg (Real.rpow_nonneg h1.le _), abs_of_nonneg (Real.rpow_nonneg h2.le _)]
-    have h5 := h4.trans (mul_le_mul_of_nonneg_left h3 hc.le)
-    rw [Real.rpow_sub_one h1.ne']
-    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h5 (abs_nonneg (v x))) hp.le).trans_eq ?_
-    ring
-  have hdiff : ∀ᵐ x ∂volume, ∀ t ∈ I, HasDerivAt (F · x) (G t x) t := by
-    refine Eventually.of_forall fun x t ht => ?_
-    have he := ((hd t ht x).rpow_const (p := p) (Or.inr (power_gt_one hn).le)).mul_const (v x)
-    convert! he using 1
-    unfold G U
-    ring
-  have hi := hf r (mem_of_mem_nhds hI)
-  have he := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := G)
-    hI hmeas hi hg.1 hh (hi.norm.const_mul B) hdiff).2
-  unfold G at he
-  rw [integral_const_mul] at he
-  exact he
-
-lemma score_scale (hn : 3 ≤ n) (hv : MemLp v (crit n) volume) (hs : 0 < s) (z : Space n) :
-    HasDerivAt (score v z)
-      (criticalPower n * ((∫ x, bubble z s x ^ (criticalPower n - 1) *
-        scaleMode z s x * v x) / s)) s := by
-  have hh : Set.Ioo (s / 2) (2 * s) ∈ 𝓝 s := Ioo_mem_nhds (by linarith) (by linarith)
-  have ht (t) (h : t ∈ Set.Ioo (s / 2) (2 * s)) : 0 < t := by linarith [h.1]
-  have ha := half_pos hn
-  have hb (t) (h : t ∈ Set.Ioo (s / 2) (2 * s)) (x) :
-      |scaleMode z t x / t| ≤ (2 * halfDim n / s) * bubble z t x := by
-    have hp := ht t h
-    have h0 := bubble_pos hn hp z x
-    rw [abs_div, abs_of_pos hp, div_le_iff₀ hp]
-    refine (scale_abs hn hp z x).trans ?_
-    field_simp
-    linarith [h.1]
-  have hm : MemLp (fun x => scaleMode z s x / s) (crit n) volume := by
-    simp_rw [div_eq_inv_mul]
-    exact (show MemLp _ (crit n) volume from (scale_weak hn hs z).1).const_smul s⁻¹
-  have he := score_deriv hn hv (fun _ => z) id (fun t x => scaleMode z t x / t)
-    (show 0 < 2 * halfDim n / s by positivity) hh ht
-    (fun t h x => scale_derivative (ht t h) z x) hm hb
-    (fun _ h x => nearby_bound hn hs h.1 h.2 z x)
-  simp only [id, ← mul_div_assoc, div_mul_eq_mul_div, integral_div] at he
-  rw [← mul_div_assoc]
-  exact he
-
-lemma score_center (hn : 3 ≤ n) (hv : MemLp v (crit n) volume) (hs : 0 < s) (z : Space n)
-    (j : Fin n) :
-    HasDerivAt (fun t => score v (lineAt z j t) s)
-      (criticalPower n * ∫ x, bubble z s x ^ (criticalPower n - 1) *
-        translation z s j x * v x) 0 := by
-  let I := {t | separation (lineAt z j t) s z s < 4}
-  have hc : Continuous (fun t => separation (lineAt z j t) s z s) := by
-    unfold separation squaredDistance lineAt
-    fun_prop
-  have hh : I ∈ 𝓝 (0 : ℝ) := hc.continuousAt (gt_mem_nhds (by
-    simp [line_zero, separation, squaredDistance, hs.ne']
-    norm_num))
-  have hd (t : ℝ) (_ : t ∈ I) (x : Space n) :
-      HasDerivAt (fun q => bubble (lineAt z j q) s x) (translation (lineAt z j t) s j x) t := by
-    have he : HasDerivAt
-      (fun r => bubble (lineAt (lineAt z j t) j r) s x) (translation (lineAt z j t) s j x) (t - t) := by
-      rw [sub_self]; exact translation_deriv hs _ x j
-    have hq := he.comp (h := fun q => q - t) t ((hasDerivAt_id' t).sub_const t)
-    have heq (q) : lineAt (lineAt z j t) j (q - t) = lineAt z j q := by
-      ext i
-      simp only [lineAt, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      ring
-    simpa only [Function.comp_def, heq, mul_one] using hq
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have he := score_deriv hn hv (lineAt z j) (fun _ => s) (fun t => translation (lineAt z j t) s j)
-    (mul_pos (by linarith : 0 < (n : ℝ) - 2) hs) hh (fun _ _ => hs) hd
-    (translation_weak hn hs _ j).1 (fun t _ x => by
-      simpa only [Real.norm_eq_abs] using translation_bound hn hs (lineAt z j t) x j)
-    (fun t h x => by
-      rw [line_zero]
-      exact nearby_center hn hs z _ x (le_of_lt h))
-  rwa [line_zero] at he
-
-def bestFit (v : Space n → ℝ) (z : Space n) (s c : ℝ) : Prop :=
-  score v z s = 0 ∧
-  IsLocalMax (fun t => score v z t + c * score (bubble z s) z t) s ∧
-  ∀ j, IsLocalMax (fun t => score v (lineAt z j t) s +
-    c * score (bubble z s) (lineAt z j t) s) 0
-
-lemma bestFit.orthogonal (hn : 3 ≤ n) (hv : MemLp v (crit n) volume)
-    (hs : 0 < s) {z : Space n} {c : ℝ} (h : bestFit v z s c) :
-    orthogonalAt z s v := by
-  have hp : 0 < criticalPower n := by linarith [power_gt_one hn]
-  have hm : IsLocalMax (score (bubble z s) z) s := by
-    filter_upwards [lt_mem_nhds hs] with t ht
-    change overlap z t z s ≤ overlap z s z s
-    rw [overlap_symm hn ht hs]
-    exact overlap_max hn hs ht _ _
-  refine ⟨h.1, ?_, fun j => ?_⟩
-  · have he := score_scale hn (bubble_mem hn hs z) hs z
-    have hh := (score_scale hn hv hs z).add (he.const_mul c)
-    have ht := hh.deriv.symm.trans h.2.1.deriv_eq_zero
-    rw [he.deriv.symm.trans hm.deriv_eq_zero, mul_zero, add_zero] at ht
-    exact (div_eq_zero_iff.mp ((mul_eq_zero.mp ht).resolve_left hp.ne')).resolve_right hs.ne'
-  · have hm' : IsLocalMax (fun t => score (bubble z s) (lineAt z j t) s) 0 := by
-      refine Eventually.of_forall fun t => ?_
-      change overlap (lineAt z j t) s z s ≤ overlap (lineAt z j 0) s z s
-      rw [line_zero, overlap_symm hn hs hs]
-      exact overlap_max hn hs hs _ _
-    have he := score_center hn (bubble_mem hn hs z) hs z j
-    have hh := (score_center hn hv hs z j).add (he.const_mul c)
-    have ht := hh.deriv.symm.trans (h.2.2 j).deriv_eq_zero
-    rw [he.deriv.symm.trans hm'.deriv_eq_zero, mul_zero, add_zero] at ht
-    exact (mul_eq_zero.mp ht).resolve_left hp.ne'
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-open scoped InnerProductSpace
-variable {u : Space n → ℝ} {g : Space n → Space n}
-
-lemma score_distance (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (w : Fin m → Space n) (t c : Fin m → ℝ) (ht : ∀ i, 0 < t i)
-    {s : ℝ} (hs : 0 < s) (z : Space n) :
-    |score u z s - ∑ j, c j * overlap z s (w j) (t j)| ≤
-      massRoot n * gradientNorm (g - profileGrad w t c) := by
-  have hw := profile_weak hn w t c ht
-  have hv := weak_sub hn hu hw
-  have hb := bubble_weak hn hs z
-  have h := abs_real_inner_le_norm (gradVector hb.2.1) (gradVector hv.2.1)
-  rw [gradient_inner hb hv, weak_bubble_pair hn hv hs z, gradVector_norm, gradVector_norm,
-    bubble_grad_norm hn hs] at h
-  have hi (j) (_ : j ∈ Finset.univ) : Integrable (fun x =>
-      c j * (bubble z s x ^ criticalPower n * bubble (w j) (t j) x)) volume :=
-    (interaction_integrable hn hs z (bubble_mem hn (ht j) _)).const_mul _
-  have he (x) : bubble z s x ^ criticalPower n * (u - profile w t c) x =
-      bubble z s x ^ criticalPower n * u x -
-      ∑ j, c j * (bubble z s x ^ criticalPower n * bubble (w j) (t j) x) := by
-    simp only [profile, Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-      mul_sub, Finset.mul_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun j _ => mul_left_comm _ _ _
-  simp_rw [he] at h
-  rw [integral_sub (interaction_integrable hn hs z hu.1) (integrable_finsetSum _ hi),
-    integral_finsetSum _ hi] at h
-  simp_rw [integral_const_mul] at h
-  exact h
-
-lemma fit_abstract {M E r : ℝ} (hM : 0 < M) (_hr : 0 < r) (hr' : r ≤ 1 / 2)
-    (hE : E < r * M) {q c : ℝ} (hq : q ≤ M) (hc : 0 < c) (hc' : c ≤ 2)
-    (hl : M ≤ c * q + E) (hu : c * M ≤ q + E) :
-    |c - 1| < r ∧ M / 4 < q := by
-  have h1 := mul_le_mul_of_nonneg_left hq hc.le
-  have h2 : 0 < q := pos_of_mul_pos_right
-    (by linarith [mul_le_mul_of_nonneg_right hr' hM.le] : 0 < c * q) hc.le
-  constructor
-  · rw [abs_lt]
-    constructor <;> apply lt_of_mul_lt_mul_right _ hM.le <;> linarith
-  · linarith [mul_le_mul_of_nonneg_right hc' h2.le, mul_le_mul_of_nonneg_right hr' hM.le]
-
-lemma diagonal_trap (a b c : Fin m → ℝ) (i : Fin m) {B E y : ℝ}
-    (ha : ∀ j, 0 ≤ a j) (hb : ∀ j, 0 ≤ b j)
-    (hc : ∀ j, 0 < c j) (hc' : ∀ j, c j ≤ 2)
-    (ha' : ∀ j, i ≠ j → a j ≤ B) (hb' : ∀ j, i ≠ j → b j ≤ B)
-    (hB : 0 < B) (h1 : |y - ∑ j, a j| ≤ E) (h2 : |y - ∑ j, c j * b j| ≤ E) :
-    a i ≤ c i * b i + (2 * E + m * (2 * B)) ∧
-    c i * b i ≤ a i + (2 * E + m * (2 * B)) := by
-  have haux (f : Fin m → ℝ) (hf : ∀ j, 0 ≤ f j)
-      (hg : ∀ j, i ≠ j → f j ≤ 2 * B) :
-      f i ≤ ∑ j, f j ∧ ∑ j, f j ≤ f i + m * (2 * B) := by
-    have h (j) : f j ≤ (if j = i then f i else 0) + 2 * B := by
-      split
-      · subst j; linarith
-      · rw [zero_add]; exact hg j (Ne.symm ‹_›)
-    exact ⟨Finset.single_le_sum (fun j _ => hf j) (Finset.mem_univ i), by
-      simpa [Finset.sum_add_distrib] using Finset.sum_le_sum (s := Finset.univ) fun j _ => h j⟩
-  obtain ⟨h3, h4⟩ := haux a ha (fun j hj => by linarith [ha' j hj])
-  obtain ⟨h5, h6⟩ := haux (fun j => c j * b j) (fun j => mul_nonneg (hc j).le (hb j))
-    (fun j hj => mul_le_mul (hc' j) (hb' j hj) (hb j) (by norm_num))
-  obtain ⟨h7, h8⟩ := abs_le.mp h1
-  obtain ⟨h9, h10⟩ := abs_le.mp h2
-  constructor <;> linarith
-
-lemma fit_interior (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z w : Fin m → Space n) (s t c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) (ht : ∀ i, 0 < t i) (hc : ∀ i, 0 < c i) (hc' : ∀ i, c i ≤ 2)
-    {r B δ : ℝ} (hr : 0 < r) (hr' : r ≤ 1 / 2) (hB : 0 < B)
-    (hδ : 2 * (massRoot n * δ) + m * (2 * B) < r * overlap (0 : Space n) 1 0 1)
-    (hg : gradientError g z s ≤ δ) (hg' : gradientNorm (g - profileGrad w t c) ≤ δ)
-    (h1 : ∀ i j, i ≠ j → overlap (z i) (s i) (z j) (s j) ≤ B)
-    (h2 : ∀ i j, i ≠ j → overlap (z i) (s i) (w j) (t j) ≤ B)
-    (h3 : ∀ i j, i ≠ j → overlap (w i) (t i) (w j) (t j) ≤ B) (i : Fin m) :
-    |c i - 1| < r ∧ overlap (0 : Space n) 1 0 1 / 4 < overlap (z i) (s i) (w i) (t i) := by
-  have hm : 0 ≤ massRoot n := Real.sqrt_nonneg _
-  have he : gradientNorm (g - profileGrad z s (fun _ => 1)) ≤ δ := by
-    have he : g - profileGrad z s (fun _ => 1) =
-        fun x j => g x j - ∑ i, bubbleGradient (z i) (s i) x j := by
-      ext x j
-      simp [profileGrad]
-    rw [he]
-    exact hg
-  have hh (x : Space n) (a : ℝ) (ha : 0 < a)
-      (hx : ∀ j, i ≠ j → overlap x a (z j) (s j) ≤ B)
-      (hy : ∀ j, i ≠ j → overlap x a (w j) (t j) ≤ B) :=
-    diagonal_trap (fun j => overlap x a (z j) (s j)) (fun j => overlap x a (w j) (t j)) c i
-      (fun j => (overlap_pos hn ha (hs j) _ _).le) (fun j => (overlap_pos hn ha (ht j) _ _).le)
-      hc hc' hx hy hB (y := score u x a) (E := massRoot n * δ)
-      (by
-        have hh := (score_distance hn hu z s (fun _ => 1) hs ha x).trans (mul_le_mul_of_nonneg_left he hm)
-        simpa only [one_mul] using hh)
-      ((score_distance hn hu w t c ht ha x).trans (mul_le_mul_of_nonneg_left hg' hm))
-  have hl := (hh _ _ (hs i) (h1 i) (h2 i)).1
-  have ha (j) (h : i ≠ j) : overlap (w i) (t i) (z j) (s j) ≤ B := by
-    rw [overlap_symm hn (ht i) (hs j)]
-    exact h2 j i (Ne.symm h)
-  have hhi := (hh _ _ (ht i) ha (h3 i)).2
-  have hq := overlap_max hn (hs i) (ht i) (z i) (w i)
-  rw [overlap_diag hn (hs i)] at hl hq
-  rw [overlap_diag hn (ht i), overlap_symm hn (ht i) (hs i)] at hhi
-  exact fit_abstract (overlap_pos hn one_pos one_pos _ _) hr hr' hδ hq (hc i) (hc' i) hl hhi
-
-lemma separation_cut (hn : 3 ≤ n) {ε : ℝ} (he : 0 < ε) :
-    ∃ T : ℝ, 2 < T ∧ ∀ (z w : Space n) (s t : ℝ), 0 < s → 0 < t →
-      T ≤ separation z s w t → overlap z s w t < ε := by
-  obtain ⟨_, C, _, hc, hC⟩ := overlap_comparable hn
-  have ht := (tendsto_rpow_neg_atTop (half_pos hn)).const_mul C
-  rw [mul_zero] at ht
-  obtain ⟨T, hT, hb⟩ := ((eventually_gt_atTop (2 : ℝ)).and
-    (ht.eventually (gt_mem_nhds he))).exists
-  refine ⟨T, hT, fun z w s t hs ht' h => ?_⟩
-  exact ((hC _ _ _ _ hs ht').2.trans (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow_of_nonpos (by linarith : 0 < T) h (neg_nonpos.mpr (half_pos hn).le))
-    hc.le)).trans_lt hb
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-def BoxMinimum (n m : ℕ) : Prop :=
-  ∀ T : ℝ, 2 < T →
-  ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
-  ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) →
-    ∃ (w : Fin m → Space n) (t c : Fin m → ℝ), (∀ i, 0 < t i) ∧
-      (∀ i, separation (z i) (s i) (w i) (t i) ≤ T) ∧
-      (∀ i, 1 / 2 ≤ c i) ∧ (∀ i, c i ≤ 2) ∧
-      gradientNorm (g - profileGrad w t c) ≤ gradientError g z s ∧
-      ∀ i, separation (z i) (s i) (w i) (t i) < T → 1 / 2 < c i → c i < 2 →
-        bestFit (u - profile w t c) (w i) (t i) (c i)
-
-lemma box_cross (hn : 3 ≤ n) (m : ℕ) {T B : ℝ} (hT : 2 < T) (hb : 0 < B) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ d, 0 < d → d ≤ δ →
-      ∀ (z w : Fin m → Space n) (s t : Fin m → ℝ), (∀ i, 0 < s i) → (∀ i, 0 < t i) →
-      Interacting d z s → (∀ i, separation (z i) (s i) (w i) (t i) ≤ T) →
-      (∀ i j, i ≠ j → overlap (z i) (s i) (z j) (s j) ≤ B) ∧
-      (∀ i j, i ≠ j → overlap (z i) (s i) (w j) (t j) ≤ B) ∧
-      (∀ i j, i ≠ j → overlap (w i) (t i) (w j) (t j) ≤ B) := by
-  obtain ⟨L, hl, hL⟩ := separation_cut hn hb
-  have h0 : 0 < T := by linarith
-  have h1 : 0 < L := by linarith
-  refine ⟨1 / ((4 * T) ^ 2 * L), by positivity, ?_⟩
-  intro d hd hδ z w s t hs ht hi hw
-  have hu (i j) (h : i ≠ j) : (4 * T) ^ 2 * L ≤ separation (z i) (s i) (z j) (s j) := by
-    refine le_trans ?_ (sep_of_interacting hs hd hi h)
-    rw [le_div_iff₀ hd, mul_comm]
-    exact (le_div_iff₀ (by positivity)).mp hδ
-  have hh : 4 * T * L ≤ (4 * T) ^ 2 * L := by
-    exact mul_le_mul_of_nonneg_right (by nlinarith) h1.le
-  refine ⟨fun i j h => (hL _ _ _ _ (hs i) (hs j) ?_).le, fun i j h =>
-    (hL _ _ _ _ (hs i) (ht j) ?_).le, fun i j h => (hL _ _ _ _ (ht i) (ht j) ?_).le⟩
-  · exact (le_mul_of_one_le_left h1.le (by linarith : 1 ≤ 4 * T)).trans (hh.trans (hu i j h))
-  · have hj := sep_move (hs j) (ht j) (hs i) (z i) (hw j)
-    rw [sep_symm (z j) (z i), sep_symm (w j) (z i)] at hj
-    exact le_of_mul_le_mul_left (hh.trans ((hu i j h).trans hj)) (by positivity)
-  · exact le_of_mul_le_mul_left ((hu i j h).trans (sep_both hs ht hT hw i j)) (by positivity)
-
-lemma select_of_box (hn : 3 ≤ n) (hm : 0 < m) (h : BoxMinimum n m) : SelectParameters n m := by
-  intro r hr
-  let M := overlap (0 : Space n) 1 0 1
-  have hM : 0 < M := overlap_pos hn one_pos one_pos _ _
-  have hR : 0 < massRoot n := Real.sqrt_pos.mpr hM
-  obtain ⟨T, hT, hcut⟩ := separation_cut hn (show 0 < M / 4 by positivity)
-  let a := min r (1 / 2)
-  have ha : 0 < a := by unfold a; positivity
-  let B := a * M / (8 * m)
-  have hb : 0 < B := by unfold B; positivity
-  obtain ⟨δ, hd, hδ⟩ := box_cross hn m hT hb
-  let d := min δ (min r (a * M / (8 * massRoot n)))
-  have hd' : 0 < d := by unfold d; positivity
-  have h1 : d ≤ r := (min_le_right _ _).trans (min_le_left _ _)
-  have h2 : d ≤ a * M / (8 * massRoot n) := (min_le_right _ _).trans (min_le_right _ _)
-  have h3 : 2 * (massRoot n * d) + m * (2 * B) < a * M := by
-    have he : m * (2 * B) = a * M / 4 := by unfold B; field_simp; norm_num
-    rw [he]
-    linarith only [(le_div_iff₀ (by positivity)).mp h2, mul_pos ha hM]
-  refine ⟨d, T, hd', hT, ?_⟩
-  intro u g hu z s hs hi hg
-  obtain ⟨w, t, c, ht, hw, hc, hc', hv, ho⟩ := h T hT u g hu z s hs
-  obtain ⟨hz, hx, hy⟩ := hδ d hd' (min_le_left _ _) z w s t hs ht hi hw
-  have hh := fit_interior hn hu z w s t c hs ht (fun i => by linarith [hc i]) hc'
-    ha (min_le_right _ _) hb h3 hg (hv.trans hg) hz hx hy
-  refine ⟨w, t, c, ht, hw, fun i => (hh i).1.le.trans (min_le_left _ _),
-    hv.trans (hg.trans h1), fun i => ?_⟩
-  have hj : separation (z i) (s i) (w i) (t i) < T := by
-    by_contra! he
-    exact (hcut _ _ _ _ (hs i) (ht i) he).asymm (hh i).2
-  have he := abs_lt.mp ((hh i).1.trans_le (min_le_right _ _))
-  exact (ho i hj (by linarith) (by linarith)).orthogonal hn
-    (weak_sub hn hu (profile_weak hn w t c ht)).1 (ht i)
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-open scoped InnerProductSpace
-variable {s t T : ℝ} {z w : Space n}
-
-abbrev FitParam (n : ℕ) := Space n × ℝ × ℝ
-
-def fitDomain (z : Space n) (s T : ℝ) : Set (FitParam n) :=
-  {p | 0 < p.2.1 ∧ separation z s p.1 p.2.1 ≤ T ∧ 1 / 2 ≤ p.2.2 ∧ p.2.2 ≤ 2}
-
-lemma fit_base (hs : 0 < s) (hT : 2 < T) (z : Space n) :
-    (z, s, (1 : ℝ)) ∈ fitDomain z s T := by
-  refine ⟨hs, ?_, by norm_num, by norm_num⟩
-  simpa [separation, squaredDistance, hs.ne', one_add_one_eq_two] using hT.le
-
-lemma fit_compact (hs : 0 < s) (hT : 2 < T) (z : Space n) :
-    IsCompact (fitDomain z s T) := by
-  have h0 : 0 < T := by linarith
-  let A := Set.Icc (fun j => z j - T / s) (fun j => z j + T / s)
-  let B := Set.Icc (s / T) (T * s)
-  let C := Set.Icc (1 / 2 : ℝ) 2
-  let F (p : FitParam n) := s ^ 2 + p.2.1 ^ 2 + (s * p.2.1) ^ 2 * squaredDistance z p.1
-  let G (p : FitParam n) := T * (s * p.2.1)
-  have he (p : FitParam n) (hp : 0 < p.2.1) :
-      separation z s p.1 p.2.1 ≤ T ↔ F p ≤ G p := by
-    rw [← mul_le_mul_iff_right₀ (mul_pos hs hp)]
-    have hid : s * p.2.1 * separation z s p.1 p.2.1 = F p := by
-      unfold F separation
-      field_simp
-    unfold G
-    rw [hid, mul_comm (s * p.2.1)]
-  have heq : fitDomain z s T = (A ×ˢ (B ×ˢ C)) ∩ {p | F p ≤ G p} := by
-    ext p
-    constructor
-    · rintro ⟨ht, hd, hc⟩
-      have h1 := div_pos hs ht
-      have h2 := div_pos ht hs
-      have h3 := mul_nonneg (mul_pos hs ht).le (dist_sq_nonneg z p.1)
-      unfold separation at hd
-      have ht1 : s / T ≤ p.2.1 := (div_le_iff₀ h0).mpr (by
-        linarith [(div_le_iff₀ ht).mp (show s / p.2.1 ≤ T by linarith)])
-      have ht2 : p.2.1 ≤ T * s := (div_le_iff₀ hs).mp (by linarith)
-      have hx (j) : |z j - p.1 j| ≤ T / s := by
-        rw [← sq_le_sq₀ (abs_nonneg _) (by positivity : 0 ≤ T / s), sq_abs]
-        apply le_of_mul_le_mul_left _ (by positivity : 0 < s * (s / T))
-        rw [show s * (s / T) * (T / s) ^ 2 = T by field_simp]
-        exact (mul_le_mul (mul_le_mul_of_nonneg_left ht1 hs.le)
-          (coord_sq_le z p.1 j) (sq_nonneg _) (mul_pos hs ht).le).trans (by linarith)
-      exact ⟨⟨⟨fun j => by linarith [(abs_le.mp (hx j)).2],
-        fun j => by linarith [(abs_le.mp (hx j)).1]⟩, ⟨ht1, ht2⟩, hc⟩, (he p ht).mp hd⟩
-    · rintro ⟨⟨_, ⟨ht, _⟩, hc⟩, hd⟩
-      have hp := (div_pos hs h0).trans_le ht
-      exact ⟨hp, (he p hp).mpr hd, hc⟩
-  rw [heq]
-  have hA : IsCompact A := isCompact_Icc
-  have hB : IsCompact B := isCompact_Icc
-  have hC : IsCompact C := isCompact_Icc
-  exact (hA.prod (hB.prod hC)).inter_right (isClosed_le
-    (by unfold F squaredDistance; fun_prop) (by unfold G; fun_prop))
-
-lemma sep_continuous (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    ContinuousAt (fun p : Space n × ℝ => separation z s p.1 p.2) (w, t) := by
-  unfold separation squaredDistance
-  fun_prop (disch := simp [hs.ne', ht.ne'])
-
-lemma fit_interior_nhds (hs : 0 < s) (ht : 0 < t) (hd : separation z s w t < T)
-    {c : ℝ} (hc : 1 / 2 < c) (hc' : c < 2) : fitDomain z s T ∈ 𝓝 (w, t, c) := by
-  have h : ContinuousAt (fun p : FitParam n => separation z s p.1 p.2.1) (w, t, c) :=
-    by
-      unfold separation squaredDistance
-      fun_prop (disch := simp [hs.ne', ht.ne'])
-  have h1 : ContinuousAt (fun p : FitParam n => p.2.1) (w, t, c) := by fun_prop
-  have h2 : ContinuousAt (fun p : FitParam n => p.2.2) (w, t, c) := by fun_prop
-  filter_upwards [h1 (lt_mem_nhds ht), h (gt_mem_nhds hd), h2 (Ioo_mem_nhds hc hc')]
-    with p hp he ha
-  exact ⟨hp, le_of_lt he, ha.1.le, ha.2.le⟩
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-open scoped InnerProductSpace
-variable {s t : ℝ} {z w : Space n} {u : Space n → ℝ} {g : Space n → Space n}
-
-def bvec (hn : 3 ≤ n) (z : Space n) (s : ℝ) : GradSpace n :=
-  if hs : 0 < s then gradVector (bubble_weak hn hs z).2.1 else 0
-
-lemma bvec_pair (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (hu : HasWeakGradient u g) :
-    ⟪bvec hn z s, gradVector hu.2.1⟫_ℝ = score u z s := by
-  rw [bvec, dif_pos hs, gradient_inner (bubble_weak hn hs z) hu, weak_bubble_pair hn hu hs]
-  rfl
-
-lemma bvec_inner (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w : Space n) :
-    ⟪bvec hn z s, bvec hn w t⟫_ℝ = overlap z s w t := by
-  rw [bvec, bvec, dif_pos hs, dif_pos ht, gradient_inner (bubble_weak hn hs z)
-    (bubble_weak hn ht w), overlap_gradient hn hs ht]
-
-lemma bvec_sq (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    ‖bvec hn z s‖ ^ 2 = overlap (0 : Space n) 1 0 1 := by
-  rw [← real_inner_self_eq_norm_sq, bvec_inner hn hs hs, overlap_diag hn hs]
-
-lemma moving_bound_bubble (hn : 3 ≤ n) (hs : 0 < s) (ht : 0 < t) (z w x : Space n)
-    (h : separation z s w t ≤ 4) : bubble w t x ≤ 8 ^ halfDim n * bubble z s x := by
-  have hd := denom_pos z s x
-  have he := denom_pos w t x
-  have hh := sep_lower ht hs x w z
-  rw [sep_symm w z] at hh
-  have hb := hh.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h
-    (by norm_num : (0 : ℝ) ≤ 2)) he.le)
-  have hu : t / denom w t x ≤ 8 * (s / denom z s x) := by
-    field_simp at hb ⊢
-    linarith
-  have ha := Real.rpow_le_rpow (div_pos ht he).le hu (half_pos hn).le
-  rw [Real.mul_rpow (by norm_num) (div_pos hs hd).le] at ha
-  rw [bubble_repr, bubble_repr, mul_left_comm (8 ^ halfDim n)]
-  exact mul_le_mul_of_nonneg_left ha (amp_pos hn).le
-
-lemma moving_overlap (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    ContinuousAt (fun p : Space n × ℝ => overlap z s p.1 p.2) (z, s) := by
-  let F (p : Space n × ℝ) (x : Space n) := bubble z s x ^ criticalPower n * bubble p.1 p.2 x
-  have ht : ∀ᶠ p : Space n × ℝ in 𝓝 (z,s), 0 < p.2 :=
-    continuousAt_snd (lt_mem_nhds hs)
-  have hu : ∀ᶠ p : Space n × ℝ in 𝓝 (z,s), separation z s p.1 p.2 < 4 :=
-    (sep_continuous hs hs z z) (gt_mem_nhds (by
-      norm_num [separation, squaredDistance, hs.ne']))
-  have hi := interaction_integrable hn hs z (bubble_mem hn hs z)
-  apply continuousAt_of_dominated (F := F) _ _ (hi.const_mul (8 ^ halfDim n))
-  · refine Eventually.of_forall fun x => ?_
-    have hd := denom_pos z s x
-    unfold F
-    apply continuousAt_const.mul
-    simp only [bubble_repr]
-    have hc : ContinuousAt (fun p : Space n × ℝ => p.2 / denom p.1 p.2 x) (z,s) := by
-      apply continuousAt_snd.div _ hd.ne'
-      unfold denom squaredDistance
-      fun_prop
-    exact continuousAt_const.mul (hc.rpow_const (Or.inl (div_pos hs hd).ne'))
-  · filter_upwards [ht] with p hp using (interaction_integrable hn hs z (bubble_mem hn hp p.1)).1
-  · filter_upwards [ht, hu] with p hp hq
-    refine Eventually.of_forall fun x => ?_
-    have ha := bubble_pos hn hs z x
-    have hb := bubble_pos hn hp p.1 x
-    unfold F
-    rw [Real.norm_of_nonneg (by positivity), mul_left_comm (8 ^ halfDim n)]
-    exact mul_le_mul_of_nonneg_left (moving_bound_bubble hn hs hp _ _ _ hq.le) (by positivity)
-
-lemma bvec_cont (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    ContinuousAt (fun p : Space n × ℝ => bvec hn p.1 p.2) (z,s) := by
-  let M := overlap (0 : Space n) 1 0 1
-  have h : ContinuousAt (fun p : Space n × ℝ => Real.sqrt
-      (M - 2 * overlap z s p.1 p.2 + M)) (z,s) :=
-    ((continuousAt_const.sub (continuousAt_const.mul (moving_overlap hn hs z))).add
-      continuousAt_const).sqrt
-  rw [ContinuousAt, tendsto_iff_dist_tendsto_zero]
-  have he : Real.sqrt (M - 2 * overlap z s z s + M) = 0 := by
-    rw [overlap_diag hn hs, show M - 2 * M + M = 0 by ring, Real.sqrt_zero]
-  rw [← he]
-  refine h.congr' ?_
-  have ht : ∀ᶠ p : Space n × ℝ in 𝓝 (z,s), 0 < p.2 := continuousAt_snd (lt_mem_nhds hs)
-  filter_upwards [ht] with p hp
-  simp only [dist_comm (bvec hn p.1 p.2), dist_eq_norm]
-  rw [← Real.sqrt_sq (norm_nonneg _), norm_sub_sq_real, bvec_sq hn hs, bvec_sq hn hp,
-    bvec_inner hn hs hp]
-
-lemma vector_congr {g h : Space n → Space n} (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
-    (hh : ∀ i, MemLp (fun x => h x i) 2 volume) (he : g = h) : gradVector hg = gradVector hh := by
-  subst h
-  rfl
-
-lemma vector_profile (hn : 3 ≤ n) (z : Fin m → Space n) (s c : Fin m → ℝ)
-    (hs : ∀ i, 0 < s i) :
-    gradVector (profile_weak hn z s c hs).2.1 = ∑ i, c i • bvec hn (z i) (s i) := by
-  have he (I : Finset (Fin m)) :
-      gradVector (weak_sum hn _ _ (fun i => weak_smul (bubble_weak hn (hs i) (z i)) (c i)) I).2.1 =
-        ∑ i ∈ I, c i • bvec hn (z i) (s i) := by
-    induction I using Finset.induction_on with
-    | empty =>
-      conv_rhs => rw [Finset.sum_empty]
-      exact vector_congr _ (weak_zero n).2.1 (Finset.sum_empty)
-    | insert i I hi ih =>
-      conv_rhs => rw [Finset.sum_insert hi, ← ih, bvec, dif_pos (hs i)]
-      exact vector_congr _ (weak_add hn (weak_smul (bubble_weak hn (hs i) (z i)) (c i))
-        (weak_sum hn _ _ (fun j => weak_smul (bubble_weak hn (hs j) (z j)) (c j)) I)).2.1
-          (Finset.sum_insert hi)
-  exact he _
-
-lemma vector_error (hn : 3 ≤ n) (hu : HasWeakGradient u g)
-    (z : Fin m → Space n) (s c : Fin m → ℝ) (hs : ∀ i, 0 < s i) :
-    gradVector (weak_sub hn hu (profile_weak hn z s c hs)).2.1 =
-      gradVector hu.2.1 - ∑ i, c i • bvec hn (z i) (s i) := by
-  rw [← vector_profile hn z s c hs]
-  rfl
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-open scoped InnerProductSpace
-variable {s t c : ℝ} {z w : Space n} {u : Space n → ℝ} {g : Space n → Space n}
-
-def fitTerm (hn : 3 ≤ n) (p : FitParam n) := p.2.2 • bvec hn p.1 p.2.1
-
-lemma fit_stationary (hn : 3 ≤ n) (hs : 0 < s) (hc : 0 < c) (hu : HasWeakGradient u g)
-    (h : ∀ᶠ p in 𝓝 (z,s,c), ‖gradVector hu.2.1‖ ≤
-      ‖gradVector hu.2.1 + c • bvec hn z s - fitTerm hn p‖) : bestFit u z s c := by
-  let R := gradVector hu.2.1
-  let A := bvec hn z s
-  let P := R + c • A
-  have ha : IsLocalMin (fun t : ℝ => ‖R‖ ^ 2 - 2 * t * ⟪A,R⟫_ℝ + t ^ 2 * ‖A‖ ^ 2) 0 := by
-    have ht : ContinuousAt (fun t : ℝ => (z,s,c+t)) 0 := by fun_prop
-    have hh : Tendsto (fun t : ℝ => (z,s,c+t)) (𝓝 0) (𝓝 (z,s,c)) := by
-      simpa using ht.tendsto
-    filter_upwards [hh.eventually h] with t ht'
-    change ‖R‖ ≤ ‖R + c • A - (c+t) • A‖ at ht'
-    rw [add_smul, add_comm (c • A) (t • A), add_sub_add_right_eq_sub] at ht'
-    have he := pow_le_pow_left₀ (norm_nonneg _) ht' 2
-    rw [norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, mul_pow,
-      Real.norm_eq_abs, sq_abs] at he
-    simpa only [mul_assoc, mul_zero, zero_mul, sub_zero, zero_pow (by decide : 2 ≠ 0),
-      add_zero] using he
-  have h0 : ⟪A,R⟫_ℝ = 0 := by
-    have hd := ((hasDerivAt_const (0 : ℝ) (‖R‖ ^ 2)).sub
-      (((hasDerivAt_id' (0 : ℝ)).const_mul 2).mul_const ⟪A,R⟫_ℝ)).add
-        (((hasDerivAt_id' (0 : ℝ)).pow 2).mul_const (‖A‖ ^ 2))
-    have he := hd.deriv.symm.trans ha.deriv_eq_zero
-    norm_num at he
-    linarith
-  have hh (w : Space n) (t : ℝ) (ht : 0 < t)
-      (he : ‖R‖ ≤ ‖P - c • bvec hn w t‖) :
-      score u w t + c * score (bubble z s) w t ≤ score u z s + c * score (bubble z s) z s := by
-    have he' : ‖P - c • A‖ ≤ ‖P - c • bvec hn w t‖ := by simpa [P] using he
-    have hu' := pow_le_pow_left₀ (norm_nonneg _) he' 2
-    rw [norm_sub_sq_real, norm_sub_sq_real, norm_smul, norm_smul, mul_pow, mul_pow,
-      real_inner_smul_right, real_inner_smul_right, real_inner_comm A, real_inner_comm (bvec hn w t)] at hu'
-    have hx (y : Space n) (r : ℝ) (hr : 0 < r) :
-        ⟪bvec hn y r, P⟫_ℝ = score u y r + c * score (bubble z s) y r := by
-      rw [show P = gradVector hu.2.1 + c • bvec hn z s from rfl, inner_add_right,
-        real_inner_smul_right, bvec_pair hn hr _ hu, bvec_inner hn hr hs]
-      rfl
-    unfold A at hu'
-    rw [bvec_sq hn hs, bvec_sq hn ht, hx z s hs, hx w t ht] at hu'
-    apply le_of_mul_le_mul_left _ hc
-    linarith
-  refine ⟨(bvec_pair hn hs z hu).symm.trans h0, ?_, fun j => ?_⟩
-  · have ht : ContinuousAt (fun t : ℝ => (z,t,c)) s := by fun_prop
-    filter_upwards [lt_mem_nhds hs, ht.tendsto.eventually h] with t ht' hp using hh z t ht' hp
-  · have ht : ContinuousAt (fun t : ℝ => (lineAt z j t,s,c)) 0 := by unfold lineAt; fun_prop
-    have ht' : Tendsto (fun t : ℝ => (lineAt z j t,s,c)) (𝓝 0) (𝓝 (z,s,c)) := by
-      simpa only [line_zero] using ht.tendsto
-    filter_upwards [ht'.eventually h] with t hp
-    simp only [line_zero]
-    exact hh _ s hs hp
-
-lemma fit_changed (hn : 3 ≤ n) (X : GradSpace n) (p : Fin m → FitParam n) (i : Fin m)
-    (a : FitParam n) :
-    X - ∑ j, fitTerm hn (Function.update p i a j) =
-      X - (∑ j, fitTerm hn (p j)) + fitTerm hn (p i) - fitTerm hn a := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-    ← Finset.add_sum_erase _ (fun j => fitTerm hn (p j)) (Finset.mem_univ i),
-    Function.update_self]
-  have he : ∑ j ∈ Finset.univ.erase i, fitTerm hn (Function.update p i a j) =
-      ∑ j ∈ Finset.univ.erase i, fitTerm hn (p j) := by
-    exact Finset.sum_congr rfl fun j hj => by rw [Function.update_of_ne (Finset.mem_erase.mp hj).1]
-  rw [he]
-  abel
-
-lemma fit_exists (hn : 3 ≤ n) (X : GradSpace n) {T : ℝ} (hT : 2 < T)
-    (z : Fin m → Space n) (s : Fin m → ℝ) (hs : ∀ i, 0 < s i) :
-    ∃ p : Fin m → FitParam n, (∀ i, p i ∈ fitDomain (z i) (s i) T) ∧
-      ∀ q : Fin m → FitParam n, (∀ i, q i ∈ fitDomain (z i) (s i) T) →
-        ‖X - ∑ j, fitTerm hn (p j)‖ ≤ ‖X - ∑ j, fitTerm hn (q j)‖ := by
-  let K := Set.pi Set.univ fun i => fitDomain (z i) (s i) T
-  let E := fun p : Fin m → FitParam n => ‖X - ∑ j, fitTerm hn (p j)‖
-  have hk : IsCompact K := isCompact_univ_pi fun i => fit_compact (hs i) hT (z i)
-  have hne : K.Nonempty := ⟨fun i => (z i, s i, 1), fun i _ => fit_base (hs i) hT _⟩
-  have hc : ContinuousOn E K := by
-    intro p hp
-    have h1 (i) : ContinuousAt (fun q : Fin m → FitParam n => fitTerm hn (q i)) p := by
-      have ht := (hp i (Set.mem_univ _)).1
-      have hi := continuousAt_apply i p
-      exact hi.snd.snd.smul ((bvec_cont hn ht (p i).1).comp (x := p)
-        (f := fun q : Fin m → FitParam n => ((q i).1, (q i).2.1)) (hi.fst.prodMk hi.snd.fst))
-    have h2 (I : Finset (Fin m)) :
-        ContinuousAt (fun q : Fin m → FitParam n => ∑ j ∈ I, fitTerm hn (q j)) p := by
-      induction I using Finset.induction_on with
-      | empty => simp only [Finset.sum_empty]; exact continuousAt_const
-      | insert i I hi ih =>
-        simp only [Finset.sum_insert hi]
-        exact (h1 i).add ih
-    exact ((continuousAt_const (y := X)).sub (h2 Finset.univ)).norm.continuousWithinAt
-  obtain ⟨p, hp, hmin⟩ := hk.exists_isMinOn hne hc
-  exact ⟨p, fun i => hp i (Set.mem_univ _), fun q hq => hmin (fun i _ => hq i)⟩
-
-lemma box_minimum (hn : 3 ≤ n) (m : ℕ) : BoxMinimum n m := by
-  intro T hT u g hu z s hs
-  let X := gradVector hu.2.1
-  obtain ⟨p, hp, hmin⟩ := fit_exists hn X hT z s hs
-  let w := fun i => (p i).1
-  let t := fun i => (p i).2.1
-  let c := fun i => (p i).2.2
-  have ht (i) : 0 < t i := (hp i).1
-  have hv := weak_sub hn hu (profile_weak hn w t c ht)
-  have he : gradVector hv.2.1 = X - ∑ j, fitTerm hn (p j) :=
-    vector_error hn hu w t c ht
-  refine ⟨w, t, c, ht, fun i => (hp i).2.1, fun i => (hp i).2.2.1,
-    fun i => (hp i).2.2.2, ?_, ?_⟩
-  · have h0 : gradientError g z s = gradientNorm (g - profileGrad z s (fun _ => 1)) := by
-      unfold gradientError
-      congr 1
-      ext x j
-      simp [profileGrad]
-    rw [h0, ← gradVector_norm hv.2.1, he,
-      ← gradVector_norm (weak_sub hn hu (profile_weak hn z s (fun _ => 1) hs)).2.1,
-      vector_error hn hu z s (fun _ => 1) hs]
-    exact hmin (fun i => (z i,s i,1)) (fun i => fit_base (hs i) hT _)
-  · intro i hd hc hc'
-    apply fit_stationary hn (ht i) (by linarith) hv
-    filter_upwards [fit_interior_nhds (hs i) (ht i) hd hc hc'] with a ha
-    have hq (j) : Function.update p i a j ∈ fitDomain (z j) (s j) T := by
-      by_cases e : j = i
-      · subst j; rw [Function.update_self]; exact ha
-      rw [Function.update_of_ne e]
-      exact hp j
-    have hh := hmin _ hq
-    rw [fit_changed] at hh
-    rw [he]
-    exact hh
-
-lemma select_parameters (hn : 3 ≤ n) (hm : 0 < m) : SelectParameters n m :=
-  select_of_box hn hm (box_minimum hn m)
-
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-
-variable {n m : ℕ} {p : ℝ}
-
-variable {s : ℝ}
-
-def liftCoord (z : Space n) (s : ℝ) (i : Option (Fin n)) (x : Space n) : ℝ :=
-  match i with
-  | none => 1
-  | some j => s * (x j - z j)
-
-def stereo (z : Space n) (s : ℝ) (i : Option (Fin n)) (x : Space n) : ℝ :=
-  2 * liftCoord z s i x / denom z s x - if i = none then 1 else 0
-
-lemma stereo_sphere (z x : Space n) (s : ℝ) :
-    ∑ i, stereo z s i x ^ 2 = 1 := by
-  rw [Fintype.sum_option]
-  have he (i : Fin n) : stereo z s (some i) x ^ 2 =
-      (2 * s / denom z s x) ^ 2 * (x i - z i) ^ 2 := by
-    simp [stereo, liftCoord]
-    ring
-  simp_rw [he]
-  rw [← Finset.mul_sum]
-  change stereo z s none x ^ 2 + (2 * s / denom z s x) ^ 2 * squaredDistance x z = _
-  have hd := denom_pos z s x
-  simp only [stereo, liftCoord, if_true]
-  field_simp
-  unfold denom
-  ring
-
-lemma stereo_abs (z x : Space n) (s : ℝ) (i : Option (Fin n)) :
-    |stereo z s i x| ≤ 1 := by
-  have h := (Finset.single_le_sum (f := fun j => stereo z s j x ^ 2)
-    (fun j _ => sq_nonneg _) (Finset.mem_univ i)).trans_eq (stereo_sphere z x s)
-  nlinarith [sq_abs (stereo z s i x)]
-
-lemma stereo_smooth (z : Space n) (s : ℝ) (i : Option (Fin n)) :
-    ContDiff ℝ ∞ (stereo z s i) := by
-  have hl : ContDiff ℝ ∞ (liftCoord z s i) := by
-    cases i with
-    | none => exact contDiff_const
-    | some j =>
-      change ContDiff ℝ ∞ (fun x : Space n => s * (x j - z j))
-      fun_prop
-  exact ((contDiff_const.mul hl).div (denom_smooth z s) (fun x => (denom_pos z s x).ne')).sub
-    contDiff_const
-
-lemma stereo_deriv (z x : Space n) (s : ℝ) (i : Option (Fin n)) (j : Fin n) :
-    coordD j (stereo z s i) x = 2 * s / denom z s x *
-      ((if i = some j then 1 else 0) - liftCoord z s i x * (2 * s / denom z s x * (x j - z j))) := by
-  have hl : HasDerivAt (fun t => liftCoord z s i (lineAt x j t))
-      (s * if i = some j then 1 else 0) 0 := by
-    cases i with
-    | none => simp [liftCoord, hasDerivAt_const]
-    | some k =>
-      simpa [lineAt, liftCoord, axis, eq_comm] using!
-        (((((hasDerivAt_id' (0 : ℝ)).mul_const (axis j k)).const_add (x k)).sub_const
-          (z k)).const_mul s)
-  have hd := denom_pos z s x
-  have h := (((hl.const_mul 2).fun_div (denom_deriv x z s j)
-    (by rw [line_zero]; exact hd.ne')).sub_const (if i = none then 1 else 0))
-  have he := (along_axis ((stereo_smooth z s i).differentiable (by simp) x) j).unique h
-  rw [coordD, he, line_zero]
-  field_simp
-
-lemma stereo_dot (z x : Space n) (s : ℝ) (a b : Option (Fin n)) :
-    (∑ j, coordD j (stereo z s a) x * coordD j (stereo z s b) x) =
-      (2 * s / denom z s x) ^ 2 *
-        ((if a = b then 1 else 0) - stereo z s a x * stereo z s b x) := by
-  let H (a : Option (Fin n)) (j : Fin n) : ℝ := if a = some j then 1 else 0
-  let e (a : Option (Fin n)) : ℝ := if a = none then 1 else 0
-  let V := fun i => liftCoord z s i x
-  let R := 2 * s / denom z s x
-  have h1 : ∑ j, H a j * H b j = (if a = b then 1 else 0) - e a * e b := by
-    cases a <;> cases b <;> simp [H, e, eq_comm]
-  have h2 (i) : s * ∑ j, H i j * (x j - z j) = V i - e i := by
-    cases i <;> simp [H, V, liftCoord, e]
-  have he (j) : coordD j (stereo z s a) x * coordD j (stereo z s b) x =
-      R ^ 2 * (H a j * H b j - R * V b * (H a j * (x j - z j)) -
-        R * V a * (H b j * (x j - z j)) + R ^ 2 * V a * V b * (x j - z j) ^ 2) := by
-    rw [stereo_deriv, stereo_deriv]
-    unfold H R V
-    ring
-  simp_rw [he]
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
-    ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, h1]
+private theorem obTnorm (hn : 3 ≤ n) (hl : ObLaws n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (hu : Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume) :
+    gradientNorm (partialDeriv (tangentMode z s b t)) ^ 2 =
+      (criticalPower n * ((∫ x, (bubble z s x) ^ (criticalPower n + 1)) /
+        ((n : ℝ) + 1))) * modeSize b t ^ 2 := by
+  obtain ⟨hw, he⟩ := obTEq hn hl hs z b t
+  rw [obDirSelf, he _ _ hw, mul_assoc, ← obSecond hn hl hs z b t hu]
   congr 1
-  have h3 (i k) : R * V k * (∑ j, H i j * (x j - z j)) =
-      2 / denom z s x * V k * (V i - e i) := by
-    rw [← h2 i]
-    unfold R
-    ring
-  rw [h3, h3]
-  change _ + R ^ 2 * V a * V b * squaredDistance x z =
-    _ - (2 * V a / denom z s x - e a) * (2 * V b / denom z s x - e b)
-  have hd := denom_pos z s x
-  unfold R
-  field_simp
-  unfold denom
+  rw [obPot]
+  apply integral_congr_ae
+  filter_upwards with x
+  rw [obTan hs, show criticalPower n + 1 = criticalPower n - 1 + 2 by ring,
+    Real.rpow_add (obUp hn hs z x), Real.rpow_two]
   ring
 
-end OMA.S_arxiv_1905_08203
-end
+private theorem obProfile (hn : 3 ≤ n) (hl : ObLaws n)
+    {m c : ℝ} (hm : 0 < m) (hmass : ∀ (z : Space n) (s : ℝ), 0 < s →
+      Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume ∧
+      (∫ x, (bubble z s x) ^ (criticalPower n + 1)) = m ∧
+      lpSize (criticalPower n + 1) (bubble z s) ≤ c) :
+    ProfileEstimates n := by
+  let d := Real.sqrt (criticalPower n * (m / ((n : ℝ) + 1)))
+  have hp : 0 < criticalPower n := zero_lt_one.trans (obPp hn)
+  have hd : 0 < d := by unfold d; positivity
+  let C := max (max c 1) (max d d⁻¹)
+  have h1 : 1 ≤ C := le_max_of_le_left (le_max_right _ _)
+  refine ⟨C, zero_lt_one.trans_le h1, ?_⟩
+  intro z s hs
+  obtain ⟨hw, he⟩ := obUEq hn hl hs z
+  obtain ⟨hi, hm', hu⟩ := hmass z s hs
+  refine ⟨hw, hu.trans (le_max_of_le_left (le_max_left _ _)), he, ?_⟩
+  intro b t
+  have hM : 0 ≤ modeSize b t := Real.sqrt_nonneg _
+  obtain ⟨hw', he'⟩ := obTEq hn hl hs z b t
+  have hg : gradientNorm (partialDeriv (tangentMode z s b t)) = d * modeSize b t := by
+    have h := obTnorm hn hl hs z b t hi
+    rw [hm'] at h
+    apply_fun Real.sqrt at h
+    rwa [Real.sqrt_sq (show 0 ≤ gradientNorm _ from Real.sqrt_nonneg _),
+      Real.sqrt_mul (by positivity), Real.sqrt_sq hM] at h
+  refine ⟨hw', fun x => (obTle hn hs z x b t).trans ?_, ?_, ?_, he'⟩
+  · exact mul_le_mul_of_nonneg_right (le_mul_of_one_le_left hM h1) (obUp hn hs z x).le
+  · rw [hg]
+    exact mul_le_mul_of_nonneg_right (le_max_of_le_right (le_max_left _ _)) hM
+  · rw [hg, ← mul_assoc]
+    apply le_mul_of_one_le_left hM
+    rw [← div_le_iff₀ hd, one_div]
+    exact le_max_of_le_right (le_max_right _ _)
 
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff InnerProductSpace
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-namespace Modes
+/- The spectral reduction uses tests normalized in the potential pairing.
+   The upper bounds c on tests need not be uniform in the degree. -/
+private noncomputable def obMu (n j : ℕ) : ℝ :=
+  1 + 4 / ((n : ℝ) * (n - 2)) * ((j : ℝ) * (j + n - 1))
 
-variable {n k : ℕ} {s : ℝ} {z : Space n} {p q : Space n → ℝ}
-
-abbrev Letter (n : ℕ) := Option (Fin n)
-
-def pull (z : Space n) (s : ℝ) : (Space n → ℝ) →ₗ[ℝ] (Space n → ℝ) where
-  toFun f x := f (s • (x - z))
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-def B (z : Space n) (s : ℝ) : (Space n → ℝ) →ₗ[ℝ] (Space n → ℝ) where
-  toFun f := bubble z s * pull z s f
-  map_add' _ _ := mul_add _ _ _
-  map_smul' _ _ := by ext; simp [pull]; ring
-
-lemma B_apply (z x : Space n) (s : ℝ) (p : Space n → ℝ) :
-    B z s p x = bubble z s x * p (s • (x - z)) := rfl
-
-def letter (a : Letter n) := stereo (0 : Space n) 1 a
-
-lemma pull_letter (z : Space n) (s : ℝ) (a : Letter n) :
-    pull z s (letter a) = stereo z s a := by
-  ext x
-  have hd : denom (0 : Space n) 1 (s • (x - z)) = denom z s x := by
-    simp [denom, squaredDistance, mul_pow, Finset.mul_sum]
-  change stereo 0 1 a _ = _
-  rw [stereo, hd, stereo]
-  cases a <;> simp [liftCoord]
-
-def word : List (Letter n) → Space n → ℝ
-  | [] => 1
-  | a :: w => letter a * word w
-
-lemma word_bound (w : List (Letter n)) (x : Space n) : |word w x| ≤ 1 := by
-  induction w with
-  | nil => simp [word]
-  | cons a w ih =>
-    rw [word, Pi.mul_apply, abs_mul]
-    exact mul_le_one₀ (stereo_abs _ _ _ _) (abs_nonneg _) ih
-
-lemma pull_cons (z : Space n) (s : ℝ) (a : Letter n) (w : List (Letter n)) :
-    pull z s (word (a :: w)) = stereo z s a * pull z s (word w) := by
-  rw [← pull_letter]
-  rfl
-
-lemma B_cons (z : Space n) (s : ℝ) (a : Letter n) (w : List (Letter n)) :
-    B z s (word (a :: w)) = stereo z s a * B z s (word w) := by
-  change bubble z s * pull z s (word (a :: w)) = _
-  rw [pull_cons, mul_left_comm]
-  rfl
-
-lemma B_nil (z : Space n) (s : ℝ) : B z s (word []) = bubble z s := mul_one _
-
-def W (n k : ℕ) := Submodule.span ℝ {p | ∃ w : List (Letter n), w.length < k ∧ p = word w}
-
-lemma word_mem (w : List (Letter n)) (h : w.length < k) : word w ∈ W n k :=
-  Submodule.subset_span ⟨w, h, rfl⟩
-
-lemma mono {l : ℕ} (h : k ≤ l) : W n k ≤ W n l := by
-  apply Submodule.span_le.mpr
-  rintro _ ⟨w, hw, rfl⟩
-  exact word_mem w (hw.trans_le h)
-
-lemma finiteW (n k : ℕ) : FiniteDimensional ℝ (W n k) := by
-  apply Module.Finite.span_of_finite
-  let f (i : Fin k) (a : Fin i.val → Letter n) := word (List.ofFn a)
-  refine (Set.finite_iUnion (fun i => Set.finite_range (f i))).subset ?_
-  rintro _ ⟨w, hw, rfl⟩
-  exact Set.mem_iUnion.mpr ⟨⟨w.length, hw⟩, w.get, by simp [f]⟩
-
-lemma prepend (a : Letter n) (hp : p ∈ W n k) : letter a * p ∈ W n (k+1) := by
-  induction hp using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨w, hw, rfl⟩ := hf
-    exact word_mem (a :: w) (Nat.succ_lt_succ hw)
-  | zero => rw [mul_zero]; exact Submodule.zero_mem _
-  | add _ _ _ _ ih jh => rw [mul_add]; exact Submodule.add_mem _ ih jh
-  | smul c _ _ ih => rw [mul_smul_comm]; exact Submodule.smul_mem _ c ih
-
-lemma bounded (hp : p ∈ W n k) : ∃ C : ℝ, ∀ x, |p x| ≤ C := by
-  induction hp using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨w, _, rfl⟩ := hf
-    exact ⟨1, word_bound w⟩
-  | zero => exact ⟨0, by simp⟩
-  | add f g _ _ ih jh =>
-    obtain ⟨C,hC⟩ := ih
-    obtain ⟨D,hD⟩ := jh
-    exact ⟨C + D, fun x => (abs_add_le _ _).trans (add_le_add (hC x) (hD x))⟩
-  | smul c f _ ih =>
-    obtain ⟨C,hC⟩ := ih
-    exact ⟨|c| * C, fun x => by
-      rw [Pi.smul_apply, smul_eq_mul, abs_mul]
-      exact mul_le_mul_of_nonneg_left (hC x) (abs_nonneg _)⟩
-
-lemma coord_mul (hp : ContDiff ℝ ∞ p) (hq : ContDiff ℝ ∞ q) (i : Fin n) :
-    coordD i (p * q) = coordD i p * q + p * coordD i q := by
-  ext x
-  unfold coordD partialDeriv
-  rw [fderiv_mul (hp.differentiable (by simp) x) (hq.differentiable (by simp) x)]
-  simp
-  ring
-
-lemma coord_add (hp : ContDiff ℝ ∞ p) (hq : ContDiff ℝ ∞ q) (i : Fin n) :
-    coordD i (p + q) = coordD i p + coordD i q := by
-  ext x
-  unfold coordD partialDeriv
-  rw [fderiv_add (hp.differentiable (by simp) x) (hq.differentiable (by simp) x)]
-  rfl
-
-lemma coord_scale (hp : ContDiff ℝ ∞ p) (c : ℝ) (i : Fin n) :
-    coordD i (c • p) = c • coordD i p := by
-  ext x
-  unfold coordD partialDeriv
-  rw [fderiv_const_smul (hp.differentiable (by simp) x)]
-  rfl
-
-lemma lap_add (hp : ContDiff ℝ ∞ p) (hq : ContDiff ℝ ∞ q) :
-    lap (p + q) = lap p + lap q := by
-  ext x
-  simp only [lap, coord_add hp hq, coord_add (coord_smooth hp _) (coord_smooth hq _),
-    Pi.add_apply, Finset.sum_add_distrib]
-
-lemma lap_scale (hp : ContDiff ℝ ∞ p) (c : ℝ) : lap (c • p) = c • lap p := by
-  ext x
-  simp only [lap, coord_scale hp, coord_scale (coord_smooth hp _), Pi.smul_apply, smul_eq_mul,
-    Finset.mul_sum]
-
-def cross (p q : Space n → ℝ) (x : Space n) :=
-  ∑ i, coordD i p x * coordD i q x
-
-lemma cross_mul (p : Space n → ℝ) {r : Space n → ℝ}
-    (hq : ContDiff ℝ ∞ q) (hr : ContDiff ℝ ∞ r) (x : Space n) :
-    cross p (q*r) x = cross p q x * r x + q x * cross p r x := by
-  simp only [cross, coord_mul hq hr, Pi.add_apply, Pi.mul_apply, Finset.sum_mul, Finset.mul_sum,
-    ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ => by ring
-
-lemma lap_mul (hp : ContDiff ℝ ∞ p) (hq : ContDiff ℝ ∞ q) (x : Space n) :
-    lap (p*q) x = lap p x * q x + p x * lap q x + 2 * cross p q x := by
-  simp only [lap, cross, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have h1 : ContDiff ℝ ∞ (coordD i p * q) := (coord_smooth hp i).mul hq
-  have h2 : ContDiff ℝ ∞ (p * coordD i q) := hp.mul (coord_smooth hq i)
-  rw [coord_mul hp hq, coord_add h1 h2, coord_mul (coord_smooth hp i) hq,
-    coord_mul hp (coord_smooth hq i)]
-  simp only [Pi.add_apply, Pi.mul_apply]
-  ring
-
-end Modes
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff InnerProductSpace
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-namespace Modes
-
-variable {n k : ℕ} {s : ℝ} {z : Space n} {p q : Space n → ℝ}
-
-lemma pull_smooth (z : Space n) (s : ℝ) (w : List (Letter n)) :
-    ContDiff ℝ ∞ (pull z s (word w)) := by
-  induction w with
-  | nil => exact contDiff_const
-  | cons a w ih => rw [pull_cons]; exact (stereo_smooth _ _ _).mul ih
-
-lemma regular_word (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (w : List (Letter n)) :
-    ContDiff ℝ ∞ (B z s (word w)) ∧
-    HasWeakGradient (B z s (word w)) (partialDeriv (B z s (word w))) := by
-  induction w with
-  | nil =>
-    rw [B_nil, bubble_partial hs]
-    exact ⟨bubble_smooth hs z, bubble_weak hn hs z⟩
-  | cons a w ih =>
-    rw [B_cons]
-    have ha := stereo_smooth z s a
-    have hd := ha.mul ih.1
-    refine ⟨hd, ih.2.1.norm.mono' hd.continuous.aestronglyMeasurable
-      (Eventually.of_forall fun x => ?_), fun i => ?_,
-      fun _ hφ i => parts_test (hd.of_le (by simp)) hφ i⟩
-    · rw [Pi.mul_apply, norm_mul, Real.norm_eq_abs]
-      exact mul_le_of_le_one_left (norm_nonneg _) (stereo_abs _ _ _ _)
-    have hm : MemLp (coordD i (stereo z s a) * B z s (word w)) 2 volume := by
-      refine ((core_ltwo hn hs z).const_smul (2*s)).mono'
-        ((coord_smooth ha i).continuous.mul ih.1.continuous).aestronglyMeasurable
-        (Eventually.of_forall fun x => ?_)
-      have h := Finset.single_le_sum
-        (f := fun j => coordD j (stereo z s a) x * coordD j (stereo z s a) x)
-        (fun j _ => mul_self_nonneg _) (Finset.mem_univ i)
-      rw [stereo_dot, if_pos rfl] at h
-      have hh := denom_pos z s x
-      have ht : |coordD i (stereo z s a) x| ≤ 2*s / denom z s x := by
-        have : 0 < 2*s / denom z s x := by positivity
-        nlinarith [sq_abs (coordD i (stereo z s a) x),
-          sq_nonneg (2*s / denom z s x * stereo z s a x)]
-      rw [Real.norm_eq_abs, Pi.mul_apply, B_apply, abs_mul, abs_mul,
-        abs_of_pos (bubble_pos hn hs z x), Pi.smul_apply, smul_eq_mul, core]
-      exact (mul_le_mul ht (mul_le_of_le_one_right (bubble_pos hn hs z x).le
-        (word_bound w (s • (x-z)))) (mul_nonneg (bubble_pos hn hs z x).le (abs_nonneg _)) (by positivity)).trans_eq (by ring)
-    have hm' : MemLp (stereo z s a * coordD i (B z s (word w))) 2 volume := by
-      refine (ih.2.2.1 i).norm.mono' (ha.continuous.mul
-        (coord_smooth ih.1 i).continuous).aestronglyMeasurable (Eventually.of_forall fun x => ?_)
-      rw [Pi.mul_apply, norm_mul, Real.norm_eq_abs]
-      exact mul_le_of_le_one_left (norm_nonneg _) (stereo_abs _ _ _ _)
-    change MemLp (coordD i _) 2 volume
-    rw [coord_mul ha ih.1]
-    exact hm.add hm'
-
-lemma regular (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (hp : p ∈ W n k) :
-    ContDiff ℝ ∞ (B z s p) ∧ HasWeakGradient (B z s p) (partialDeriv (B z s p)) := by
-  induction hp using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨w, _, rfl⟩ := hf
-    exact regular_word hn hs z w
-  | zero =>
-    rw [map_zero, show partialDeriv (0 : Space n → ℝ) = 0 by ext; simp [partialDeriv]]
-    exact ⟨contDiff_const, weak_zero n⟩
-  | add f g _ _ ih jh =>
-    rw [map_add]
-    refine ⟨ih.1.add jh.1, ?_⟩
-    rw [show partialDeriv (B z s f + B z s g) = partialDeriv (B z s f) +
-      partialDeriv (B z s g) from funext fun x => funext fun i =>
-        congrFun (coord_add ih.1 jh.1 i) x]
-    exact weak_add hn ih.2 jh.2
-  | smul c f _ ih =>
-    rw [map_smul]
-    refine ⟨ih.1.const_smul c, ?_⟩
-    rw [show partialDeriv (c • B z s f) = c • partialDeriv (B z s f) from
-      funext fun x => funext fun i => congrFun (coord_scale ih.1 c i) x]
-    exact weak_smul ih.2 c
-
-def factor (n : ℕ) : ℝ := 4 / ((n : ℝ) * (n - 2))
-
-lemma metric_factor (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
-    (2 * s / denom z s x)^2 = factor n * bubble z s x ^ (criticalPower n - 1) := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h2 : 0 < (n : ℝ) - 2 := by linarith
-  have hb := bubble_pos hn hs z x
-  rw [Real.rpow_sub_one hb.ne', bubble_power hn hs, factor]
-  field_simp
-  ring
-
-lemma cross_lower (z : Space n) (s : ℝ) (a : Letter n) (w : List (Letter n)) :
-    ∃ t ∈ W n w.length, ∀ x, cross (stereo z s a) (pull z s (word w)) x =
-      (2 * s / denom z s x)^2 * (pull z s t x -
-        w.length * stereo z s a x * pull z s (word w) x) := by
-  induction w with
-  | nil =>
-    refine ⟨0, Submodule.zero_mem _, fun x => ?_⟩
-    have he : pull z s (word []) = 1 := rfl
-    simp [he, cross, coordD, partialDeriv, Pi.one_def]
-  | cons b w ih =>
-    obtain ⟨t, ht, he⟩ := ih
-    let c : ℝ := if a = b then 1 else 0
-    refine ⟨c • word w + letter b * t, Submodule.add_mem _
-      (Submodule.smul_mem _ _ (word_mem w (Nat.lt_succ_self _))) (prepend b ht), fun x => ?_⟩
-    have hx : pull z s (letter b * t) = stereo z s b * pull z s t := by
-      rw [← pull_letter]; rfl
-    rw [pull_cons, cross_mul _ (stereo_smooth _ _ _) (pull_smooth _ _ _), he,
-      show cross (stereo z s a) (stereo z s b) x = _ from stereo_dot z x s a b,
-      map_add, map_smul, hx, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.mul_apply,
-      Pi.mul_apply, List.length_cons, Nat.cast_add, Nat.cast_one]
-    unfold c
-    ring
-
-lemma first_mode (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (a : Letter n) :
-    ∃ (c : ℝ) (f : Space n → ℝ), stereo z s a * bubble z s = c • f ∧
-      Eigenfunction z s (criticalPower n) f ∧
-      ∀ u, orthogonalAt z s u →
-        (∫ x, bubble z s x ^ (criticalPower n - 1) * f x * u x) = 0 := by
-  have hd := half_pos hn
-  cases a with
-  | none =>
-    refine ⟨(halfDim n)⁻¹, scaleMode z s, ?_, scale_eigen hn hs z, fun _ h => h.2.1⟩
-    ext x
-    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, stereo, liftCoord, if_true, scaleMode]
-    field_simp
-  | some i =>
-    refine ⟨(halfDim n * s)⁻¹, translation z s i, ?_, translation_eigen hn hs z i,
-      fun _ h => h.2.2 i⟩
-    ext x
-    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, stereo, liftCoord, reduceCtorEq,
-      if_false, translation_eq hs, bubbleGradient, sub_zero]
-    unfold halfDim at *
-    change _ / denom z s x * _ = _ * -(_ / denom z s x)
-    have : 0 < (n : ℝ) - 2 := by linarith
-    field_simp
-
-lemma base_lap (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) :
-    lap (bubble z s) x = -(bubble z s x ^ (criticalPower n - 1) * bubble z s x) := by
-  rw [Real.rpow_sub_one (bubble_pos hn hs z x).ne',
-    div_mul_cancel₀ _ (bubble_pos hn hs z x).ne']
-  have he (i : Fin n) : coordD i (bubble z s) = fun y => bubbleGradient z s y i := by
-    ext y; rw [coordD, bubble_partial hs]
-  simp only [lap, he]
-  exact bubble_laplacian hn hs z x
-
-lemma letter_lap (hn : 3 ≤ n) (hs : 0 < s) (z x : Space n) (a : Letter n) :
-    lap (stereo z s a) x * bubble z s x + 2 * cross (stereo z s a) (bubble z s) x =
-    (1 - criticalPower n) * bubble z s x ^ (criticalPower n - 1) *
-      stereo z s a x * bubble z s x := by
-  obtain ⟨c, f, he, hf, _⟩ := first_mode hn hs z a
-  have h : lap (stereo z s a * bubble z s) x = -(criticalPower n *
-      bubble z s x ^ (criticalPower n - 1) * (stereo z s a * bubble z s) x) := by
-    rw [he, lap_scale hf.1, Pi.smul_apply, smul_eq_mul, hf.2.2, Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [lap_mul (stereo_smooth _ _ _) (bubble_smooth hs z), base_lap hn hs, Pi.mul_apply] at h
-  linear_combination h
-
-lemma step_eigen (hn : 3 ≤ n) (k : ℕ) : modeEigenvalue n (k+1) =
-    modeEigenvalue n k + criticalPower n - 1 + 2 * factor n * k := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have h : 0 < (n : ℝ) - 2 := by linarith
-  unfold modeEigenvalue criticalPower factor
+private theorem obMuOne (hn : 3 ≤ n) : obMu n 1 = criticalPower n := by
+  have h := obN hn
+  have h0 : 0 < (n : ℝ) := by linarith
+  unfold criticalPower obMu
   push_cast
   field_simp
   ring
 
-def Eqn (z : Space n) (s L : ℝ) (p q : Space n → ℝ) : Prop :=
-  ∀ x, lap (B z s p) x + L * bubble z s x ^ (criticalPower n - 1) * B z s p x =
-    bubble z s x ^ (criticalPower n - 1) * B z s q x
+private theorem obMuInc (hn : 3 ≤ n) : StrictMono (obMu n) := by
+  have h := obN hn
+  have h0 : 0 < (n : ℝ) := by linarith
+  intro a b hab
+  have hab' : (a : ℝ) < b := by exact_mod_cast hab
+  unfold obMu
+  apply add_lt_add_of_le_of_lt (le_refl _)
+  apply mul_lt_mul_of_pos_left _ (by positivity)
+  exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos hab' (by linarith)
+    (by linarith) (by linarith)
 
-set_option maxHeartbeats 800000 in
-lemma triangular_word (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (w : List (Letter n)) :
-    ∃ q ∈ W n w.length, Eqn z s (modeEigenvalue n w.length) (word w) q := by
-  induction w with
-  | nil =>
-    refine ⟨0, Submodule.zero_mem _, fun x => ?_⟩
-    rw [B_nil, base_lap hn hs, List.length_nil, mode_zero hn, map_zero, Pi.zero_apply]
-    ring
-  | cons a w ih =>
-    obtain ⟨q,hq,he⟩ := ih
-    obtain ⟨t,ht,hc⟩ := cross_lower z s a w
-    refine ⟨letter a * q + (2 * factor n) • t,
-      Submodule.add_mem _ (prepend a hq) (Submodule.smul_mem _ _ (mono (Nat.le_succ _) ht)),
-      fun x => ?_⟩
-    have hx : B z s (letter a * q) = stereo z s a * B z s q := by
-      rw [← pull_letter]
-      change bubble z s * (pull z s (letter a) * pull z s q) = _
-      rw [mul_left_comm]
-      rfl
-    have h := he x
-    have h1 := letter_lap hn hs z x a
-    rw [B_cons, lap_mul (stereo_smooth _ _ _) (regular_word hn hs z w).1, List.length_cons,
-      step_eigen hn, map_add, map_smul, hx, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      Pi.mul_apply, Pi.mul_apply]
-    change lap _ x * (bubble z s * pull z s (word w)) x + _ +
-      2 * cross _ (bubble z s * pull z s (word w)) x + _ = _
-    rw [cross_mul _ (bubble_smooth hs z) (pull_smooth _ _ _), hc, metric_factor hn hs,
-      Pi.mul_apply]
-    simp only [show ∀ r : Space n → ℝ, B z s r x = bubble z s x * pull z s r x from
-      fun _ => rfl] at h ⊢
-    linear_combination stereo z s a x * h + pull z s (word w) x * h1
+private theorem obMuPos (hn : 3 ≤ n) (j : ℕ) : 0 < obMu n j := by
+  have h := (obMuInc hn).monotone (Nat.zero_le j)
+  simpa [obMu] using (show 0 < obMu n 0 by simp [obMu]).trans_le h
 
-lemma triangular (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (hp : p ∈ W n (k+1)) :
-    ∃ q ∈ W n k, Eqn z s (modeEigenvalue n k) p q := by
-  induction hp using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨w,hw,rfl⟩ := hf
-    obtain ⟨r,hr,he⟩ := triangular_word hn hs z w
-    by_cases h : w.length = k
-    · rw [← h]
-      exact ⟨r,hr,he⟩
-    refine ⟨r + (modeEigenvalue n k - modeEigenvalue n w.length) • word w,
-      Submodule.add_mem _ (mono (by omega) hr) (Submodule.smul_mem _ _ (word_mem _ (by omega))),
-      fun x => ?_⟩
-    rw [map_add, map_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    linear_combination he x
-  | zero =>
-    refine ⟨0, Submodule.zero_mem _, fun x => ?_⟩
-    have hz (i : Fin n) : coordD i (0 : Space n → ℝ) = 0 := by ext; simp [coordD, partialDeriv]
-    simp [lap, hz]
-  | add f g hf hg ih jh =>
-    obtain ⟨r,hr,he⟩ := ih
-    obtain ⟨t,ht,hj⟩ := jh
-    refine ⟨r+t, Submodule.add_mem _ hr ht, fun x => ?_⟩
-    rw [map_add, map_add, lap_add (regular hn hs z hf).1 (regular hn hs z hg).1,
-      Pi.add_apply, Pi.add_apply, Pi.add_apply]
-    linear_combination he x + hj x
-  | smul c f hf ih =>
-    obtain ⟨r,hr,he⟩ := ih
-    refine ⟨c • r, Submodule.smul_mem _ _ hr, fun x => ?_⟩
-    rw [map_smul, map_smul, lap_scale (regular hn hs z hf).1]
-    simp only [Pi.smul_apply, smul_eq_mul]
-    linear_combination c * he x
+private theorem obCut (hn : 3 ≤ n) {ε : ℝ} (he : 0 < ε) :
+    ∃ N : ℕ, ∀ j, N ≤ j → 1 ≤ ε * obMu n j := by
+  have hp := obN hn
+  have h0 : 0 < (n : ℝ) := by linarith
+  let a := 4 / ((n : ℝ) * (n - 2))
+  have ha : 0 < a := by unfold a; positivity
+  obtain ⟨N, hN⟩ := exists_nat_ge (1 / (ε * a))
+  refine ⟨N, fun j hj => ?_⟩
+  have hj' : (N : ℝ) ≤ j := by exact_mod_cast hj
+  have hl : (j : ℝ) ≤ j * ((j : ℝ) + n - 1) :=
+    le_mul_of_one_le_right (by positivity) (by linarith)
+  have h := (div_le_iff₀ (mul_pos he ha)).mp (hN.trans (hj'.trans hl))
+  change 1 ≤ ε * (1 + a * _)
+  linear_combination h + he
 
-end Modes
-end OMA.S_arxiv_1905_08203
-end
+private def ObFrame (n : ℕ) : Prop :=
+  ∃ (d : ℕ → ℕ) (c : ∀ j, Fin (d j) → ℝ),
+    (∀ j i, 0 < c j i) ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+      ∃ V : ∀ j, Fin (d j) → Space n → ℝ,
+        (∀ j i, HasWeakGradient (V j i) (partialDeriv (V j i)) ∧
+          (∀ x, |V j i x| ≤ c j i * bubble z s x) ∧
+          gradientNorm (partialDeriv (V j i)) ≤ c j i) ∧
+        (∀ i, ∃ b t, V 1 i = tangentMode z s b t) ∧
+        (∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+          ∀ j i, dirichlet h (partialDeriv (V j i)) =
+            obMu n j * potential z s w (V j i)) ∧
+        (∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+          (∀ N : ℕ, ∑ j ∈ Finset.range N, ∑ i, obMu n j * potential z s w (V j i) ^ 2 ≤
+            gradientNorm h ^ 2) ∧
+          ∀ δ : ℝ, 0 < δ → ∃ N : ℕ,
+            potential z s w w ≤ (∑ j ∈ Finset.range N, ∑ i, potential z s w (V j i) ^ 2) + δ)
 
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff InnerProductSpace
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-namespace Modes
+private theorem obSpecSum (hn : 3 ≤ n) {ε : ℝ} (he : 0 < ε) (d : ℕ → ℕ)
+    (c : ∀ j, Fin (d j) → ℝ) :
+    ∃ L : ℝ, 0 < L ∧
+      ∀ (a : ∀ j, Fin (d j) → ℝ) (A E P : ℝ),
+        (∀ i, a 1 i = 0) →
+        (∀ j i, |(obMu n j - criticalPower n) * a j i| ≤ c j i * A) →
+        (∀ N : ℕ, ∑ j ∈ Finset.range N, ∑ i, obMu n j * a j i ^ 2 ≤ E) →
+        (∀ δ : ℝ, 0 < δ → ∃ N : ℕ, P ≤ (∑ j ∈ Finset.range N, ∑ i, a j i ^ 2) + δ) →
+        P ≤ L * A ^ 2 + ε * E := by
+  obtain ⟨K, hK⟩ := obCut hn he
+  let B := fun j => ∑ i, (c j i / |obMu n j - criticalPower n|) ^ 2
+  have hb (j) : 0 ≤ B j := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  let L := 1 + ∑ j ∈ Finset.range K, B j
+  have hl : 0 < L := add_pos_of_pos_of_nonneg one_pos (Finset.sum_nonneg fun j _ => hb j)
+  refine ⟨L, hl, ?_⟩
+  intro a A E P hone htest henergy happrox
+  have hlow (j : ℕ) : ∑ i, a j i ^ 2 ≤ B j * A ^ 2 := by
+    unfold B
+    rw [Finset.sum_mul]
+    apply Finset.sum_le_sum
+    intro i _
+    by_cases hj : j = 1
+    · subst j
+      rw [hone, zero_pow (by decide : 2 ≠ 0)]
+      positivity
+    have hne : obMu n j - criticalPower n ≠ 0 := by
+      rw [← obMuOne hn]
+      exact sub_ne_zero.mpr ((obMuInc hn).injective.ne hj)
+    have hh := htest j i
+    rw [abs_mul, mul_comm] at hh
+    have hi := (le_div_iff₀ (abs_pos.mpr hne)).mpr hh
+    rw [mul_div_right_comm] at hi
+    rw [← mul_pow, ← sq_abs (a j i)]
+    exact pow_le_pow_left₀ (abs_nonneg _) hi _
+  by_contra! h
+  obtain ⟨N, hN⟩ := happrox ((P - (L * A ^ 2 + ε * E)) / 2) (by linarith)
+  let lo := fun j => if j < K then B j else 0
+  have hlo : ∑ j ∈ Finset.range N, lo j ≤ L := by
+    have hsub : (Finset.range N).filter (· < K) ⊆ Finset.range K :=
+      fun j hj => Finset.mem_range.mpr (Finset.mem_filter.mp hj).2
+    unfold lo L
+    rw [← Finset.sum_filter]
+    exact (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun j _ _ => hb j)).trans
+      (le_add_of_nonneg_left one_pos.le)
+  have hu : (∑ j ∈ Finset.range N, ∑ i, a j i ^ 2) ≤
+      (∑ j ∈ Finset.range N, lo j) * A ^ 2 +
+      ε * (∑ j ∈ Finset.range N, ∑ i, obMu n j * a j i ^ 2) := by
+    rw [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_le_sum
+    intro j _
+    unfold lo
+    split
+    · exact (hlow j).trans (le_add_of_nonneg_right (mul_nonneg he.le
+        (Finset.sum_nonneg fun _ _ => mul_nonneg (obMuPos hn j).le (sq_nonneg _))))
+    · rename_i hj
+      rw [zero_mul, zero_add, Finset.mul_sum]
+      apply Finset.sum_le_sum
+      intro i _
+      rw [← mul_assoc]
+      exact le_mul_of_one_le_left (sq_nonneg _) (hK j (by omega))
+  linarith only [h, hN, hu, mul_le_mul_of_nonneg_right hlo (sq_nonneg A),
+    mul_le_mul_of_nonneg_left (henergy N) he.le]
 
-variable {n k : ℕ} {s : ℝ} {z : Space n} {p q : Space n → ℝ}
+private theorem obScaleWeak {w : Space n → ℝ} {h : Space n → Space n}
+    (hw : HasWeakGradient w h) (a : ℝ) :
+    HasWeakGradient (fun x => a * w x) (fun x i => a * h x i) := by
+  refine ⟨hw.1.const_mul a, fun i => (hw.2.1 i).const_mul a, ?_⟩
+  intro φ hφ i
+  simp only [mul_assoc, integral_const_mul, hw.2.2 φ hφ i, mul_neg]
 
-abbrev H (n : ℕ) := Lp ℝ 2 (volume : Measure (Space n))
+private theorem obScaleGrad (h : Space n → Space n) {a : ℝ} (ha : 0 ≤ a) :
+    gradientNorm (fun x i => a * h x i) = a * gradientNorm h := by
+  simp only [gradientNorm, mul_pow, ← Finset.mul_sum, integral_const_mul,
+    Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha]
 
-variable (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
+private theorem obProbe {z : Space n} {s A : ℝ} {w v : Space n → ℝ}
+    {h k : Space n → Space n} (hp : ProbeBound z s w h A)
+    {c : ℝ} (hc : 0 < c) (hv : HasWeakGradient v k) (hk : gradientNorm k ≤ c)
+    (hle : ∀ x, |v x| ≤ c * bubble z s x) :
+    |dirichlet h k - criticalPower n * potential z s w v| ≤ c * A := by
+  have hg : gradientNorm (fun x i => c⁻¹ * k x i) ≤ 1 := by
+    rw [obScaleGrad k (inv_pos.mpr hc).le, inv_mul_le_iff₀ hc, mul_one]
+    exact hk
+  have ht (x) : |c⁻¹ * v x| ≤ bubble z s x := by
+    rw [abs_mul, abs_of_pos (inv_pos.mpr hc), inv_mul_le_iff₀ hc]
+    exact hle x
+  have ha := hp _ _ (obScaleWeak hv c⁻¹) hg ht
+  have hd : dirichlet h (fun x i => c⁻¹ * k x i) = c⁻¹ * dirichlet h k := by
+    unfold dirichlet
+    simp only [mul_left_comm _ c⁻¹, ← Finset.mul_sum, integral_const_mul]
+  have he : potential z s w (fun x => c⁻¹ * v x) = c⁻¹ * potential z s w v := by
+    unfold potential
+    simp only [mul_left_comm _ c⁻¹, integral_const_mul]
+  rw [hd, he, mul_left_comm (criticalPower n), ← mul_sub, abs_mul,
+    abs_of_pos (inv_pos.mpr hc), inv_mul_le_iff₀ hc] at ha
+  exact ha
 
-def vec (hp : MemLp p (crit n) volume) : H n := (weighted_mem hn hs z hp).toLp _
+private theorem obSpectral (hn : 3 ≤ n) (hf : ObFrame n) : SpectralEstimate n := by
+  obtain ⟨d, c, hc, hf⟩ := hf
+  intro ε he
+  obtain ⟨L, hl, hsum⟩ := obSpecSum hn he d c
+  refine ⟨L, hl, ?_⟩
+  intro z s hs w h hw ho A _ hp
+  obtain ⟨V, hv, ht, heq, hb⟩ := hf z s hs
+  obtain ⟨hen, happ⟩ := hb w h hw
+  refine hsum (fun j i => potential z s w (V j i)) A (gradientNorm h ^ 2)
+    (potential z s w w) ?_ ?_ hen happ
+  · intro i
+    have hz : dirichlet h (partialDeriv (V 1 i)) = 0 := by
+      obtain ⟨b, t, hbt⟩ := ht i
+      rw [hbt]
+      exact ho b t
+    rw [heq w h hw 1 i] at hz
+    exact (mul_eq_zero.mp hz).resolve_left (obMuPos hn _).ne'
+  · intro j i
+    obtain ⟨hvi, hpt, hgr⟩ := hv j i
+    rw [sub_mul, ← heq w h hw j i]
+    exact obProbe hp (hc j i) hvi hgr hpt
 
-lemma vec_add (hp : MemLp p (crit n) volume) (hq : MemLp q (crit n) volume) :
-    vec hn hs z (hp.add hq) = vec hn hs z hp + vec hn hs z hq := by
-  unfold vec
-  rw [← MemLp.toLp_add, MemLp.toLp_eq_toLp_iff]
-  exact Eventually.of_forall fun x => by simp [weighted, mul_add]
 
-lemma vec_smul (hp : MemLp p (crit n) volume) (c : ℝ) :
-    vec hn hs z (hp.const_smul c) = c • vec hn hs z hp := by
-  unfold vec
-  rw [← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff]
-  exact Eventually.of_forall fun x => by simp [weighted]; ring
+private theorem obDirInt {g h : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (hh : ∀ i, MemLp (fun x => h x i) 2 volume) :
+    Integrable (fun x => ∑ i, g x i * h x i) volume :=
+  integrable_finsetSum _ fun i _ => (hg i).integrable_mul (hh i)
 
-lemma vec_zero : vec hn hs z (p := 0) MemLp.zero = 0 := by
-  simpa using (vec_smul hn hs z (p := 0) MemLp.zero 0)
+private theorem obDirSub {g h k : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (hh : ∀ i, MemLp (fun x => h x i) 2 volume)
+    (hk : ∀ i, MemLp (fun x => k x i) 2 volume) :
+    dirichlet g (h - k) = dirichlet g h - dirichlet g k := by
+  simp only [dirichlet, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
+  rw [integral_sub (obDirInt hg hh) (obDirInt hg hk)]
 
-def V (hp : p ∈ W n k) := vec hn hs z (regular hn hs z hp).2.1
+private theorem obDirCS {g h : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (hh : ∀ i, MemLp (fun x => h x i) 2 volume) :
+    |dirichlet g h| ≤ gradientNorm g * gradientNorm h := by
+  have hquad (a : ℝ) : 0 ≤ gradientNorm g ^ 2 - (2 * a) * dirichlet g h +
+      a ^ 2 * gradientNorm h ^ 2 := by
+    have hsub : Integrable (fun x => (∑ i, g x i * g x i) - 2 * a * (∑ i, g x i * h x i)) volume :=
+      (obDirInt hg hg).sub ((obDirInt hg hh).const_mul (2 * a))
+    rw [obDirSelf, obDirSelf, dirichlet, dirichlet, dirichlet, ← integral_const_mul,
+      ← integral_const_mul, ← integral_sub (obDirInt hg hg) ((obDirInt hg hh).const_mul _),
+      ← integral_add hsub
+        ((obDirInt hh hh).const_mul _)]
+    refine integral_nonneg fun x => ?_
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_nonneg fun i _ => by linear_combination sq_nonneg (g x i - a * h x i)
+  have hg0 : 0 ≤ gradientNorm g := Real.sqrt_nonneg _
+  have hh0 : 0 ≤ gradientNorm h := Real.sqrt_nonneg _
+  apply le_of_sq_le_sq _ (mul_nonneg hg0 hh0)
+  rw [sq_abs, mul_pow]
+  by_cases hz : gradientNorm h = 0
+  · rw [hz, zero_pow (by decide : 2 ≠ 0), mul_zero]
+    by_cases hz' : dirichlet g h = 0
+    · simp [hz']
+    have he := hquad ((gradientNorm g ^ 2 + 1) / dirichlet g h)
+    rw [hz, zero_pow (by decide : 2 ≠ 0), mul_zero, add_zero,
+      mul_assoc (2 : ℝ), div_mul_cancel₀ _ hz'] at he
+    nlinarith [sq_nonneg (gradientNorm g)]
+  · have hp := sq_pos_of_ne_zero hz
+    have he := hquad (dirichlet g h / gradientNorm h ^ 2)
+    field_simp at he
+    linarith
 
-lemma V_add (hp : p ∈ W n k) (hq : q ∈ W n k) :
-    V hn hs z (Submodule.add_mem _ hp hq) = V hn hs z hp + V hn hs z hq := by
-  unfold V
-  apply Eq.trans _ (vec_add hn hs z (regular hn hs z hp).2.1 (regular hn hs z hq).2.1)
-  exact MemLp.toLp_congr _ _ (Eventually.of_forall fun x => by rw [map_add])
+private theorem obTestLp {φ : Space n → ℝ} (hφ : IsTest φ) (i : Fin n) :
+    MemLp (fun x => partialDeriv φ x i) 2 volume :=
+  (obTestPd hφ i).1.memLp_of_hasCompactSupport (obTestPd hφ i).2
 
-lemma V_smul (hp : p ∈ W n k) (c : ℝ) :
-    V hn hs z (Submodule.smul_mem _ c hp) = c • V hn hs z hp := by
-  unfold V
-  apply Eq.trans _ (vec_smul hn hs z (regular hn hs z hp).2.1 c)
-  exact MemLp.toLp_congr _ _ (Eventually.of_forall fun x => by rw [map_smul])
+private theorem obExtend (he : EnergyEstimates n) {g : Space n → Space n}
+    (hg : ∀ i, MemLp (fun x => g x i) 2 volume) (J : Space n → ℝ)
+    (hj : ∃ c : ℝ, 0 ≤ c ∧ ∀ v : Space n → ℝ,
+      MemLp v (ENNReal.ofReal (criticalPower n + 1)) volume →
+        Integrable (fun x => J x * v x) volume ∧
+        |∫ x, J x * v x| ≤ c * lpSize (criticalPower n + 1) v)
+    (ht : ∀ φ : Space n → ℝ, IsTest φ →
+      dirichlet g (partialDeriv φ) = ∫ x, J x * φ x)
+    (w : Space n → ℝ) (h : Space n → Space n) (hw : HasWeakGradient w h) :
+    dirichlet g h = ∫ x, J x * w x := by
+  obtain ⟨S, hS, he⟩ := he
+  obtain ⟨c, hc, hj⟩ := hj
+  let R := dirichlet g h - ∫ x, J x * w x
+  suffices |R| = 0 from sub_eq_zero.mp (abs_eq_zero.mp this)
+  have hg0 : 0 ≤ gradientNorm g := Real.sqrt_nonneg _
+  by_contra hh
+  have hr := lt_of_le_of_ne (abs_nonneg R) (Ne.symm hh)
+  let ε := |R| / (gradientNorm g + c + 1)
+  have hε : 0 < ε := by unfold ε; positivity
+  obtain ⟨φ, hφ, hl, hk⟩ := (he w h hw).1 ε hε
+  have hm : MemLp φ (ENNReal.ofReal (criticalPower n + 1)) volume :=
+    hφ.1.continuous.memLp_of_hasCompactSupport hφ.2
+  have hd := obDirCS hg (h := h - partialDeriv φ) (fun i => (hw.2.1 i).sub (obTestLp hφ i))
+  rw [obDirSub hg hw.2.1 (obTestLp hφ), ht φ hφ] at hd
+  have hu := (hj _ (hw.1.sub hm)).2
+  simp only [Pi.sub_apply, mul_sub] at hu
+  rw [integral_sub (hj _ hw.1).1 (hj _ hm).1] at hu
+  have hq : |R| ≤ gradientNorm g * ε + c * ε := by
+    have hr' : R = (dirichlet g h - ∫ x, J x * φ x) -
+        ((∫ x, J x * w x) - ∫ x, J x * φ x) := by unfold R; ring
+    rw [hr']
+    exact (abs_sub _ _).trans (add_le_add
+      (hd.trans (mul_le_mul_of_nonneg_left hk.le hg0))
+      (hu.trans (mul_le_mul_of_nonneg_left hl.le hc)))
+  have hq' : ε * (gradientNorm g + c + 1) = |R| :=
+    div_mul_cancel₀ _ (by positivity)
+  linarith
 
-def linearV (k : ℕ) : W n k →ₗ[ℝ] H n where
-  toFun p := V hn hs z p.property
-  map_add' p q := V_add hn hs z p.property q.property
-  map_smul' c p := V_smul hn hs z p.property c
+private theorem obMem {p : ℝ} (hp : 0 < p)
+    (hf : AEStronglyMeasurable f volume) (hi : Integrable (fun x => ‖f x‖ ^ p) volume) :
+    MemLp f (ENNReal.ofReal p) volume := by
+  have he := (ENNReal.ofReal_pos.mpr hp).ne'
+  apply (memLp_norm_rpow_iff (p := ENNReal.ofReal p) hf he ENNReal.ofReal_ne_top).mp
+  rw [ENNReal.div_self he ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hp.le, memLp_one_iff_integrable]
+  exact hi
 
-lemma vec_inj (hp : MemLp p (crit n) volume) (hq : MemLp q (crit n) volume)
-    (h1 : Continuous p) (h2 : Continuous q) (he : vec hn hs z hp = vec hn hs z hq) :
-    p = q := by
-  apply (h1.ae_eq_iff_eq (μ := volume) h2).mp
-  unfold vec at he
-  rw [MemLp.toLp_eq_toLp_iff] at he
-  filter_upwards [he] with x hx
-  exact mul_left_cancel₀ (Real.sqrt_pos.mpr
-    (Real.rpow_pos_of_pos (bubble_pos hn hs z x) (criticalPower n - 1))).ne' hx
+private theorem obLpEq {p : ℝ} (hp : 0 < p) (hf : MemLp f (ENNReal.ofReal p) volume) :
+    lpSize p f = (∫ x, ‖f x‖ ^ p) ^ (1 / p) := by
+  have he := (ENNReal.ofReal_pos.mpr hp).ne'
+  have hi := hf.integrable_norm_rpow he ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal hp.le] at hi
+  rw [lpSize, eLpNorm_eq_lintegral_rpow_enorm_toReal he ENNReal.ofReal_ne_top,
+    ENNReal.toReal_ofReal hp.le, ← ENNReal.toReal_rpow,
+    integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall
+      (fun x => Real.rpow_nonneg (norm_nonneg (f x)) p)) hi.aestronglyMeasurable]
+  have hn (x : Space n) : ENNReal.ofReal (‖f x‖ ^ p) = ‖f x‖ₑ ^ p := by
+    rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg (f x)) hp.le]
+    have hz : ENNReal.ofReal ‖f x‖ = ‖f x‖ₑ := by
+      first
+      | (simp; done)
+      | change ENNReal.ofReal (↑‖f x‖₊ : ℝ) = (↑‖f x‖₊ : ENNReal)
+        simp only [ENNReal.ofReal_coe_nnreal]
+    rw [hz]
+  simp only [hn]
 
-lemma V_zero (hp : p ∈ W n k) (he : V hn hs z hp = 0) : B z s p = 0 :=
-  vec_inj hn hs z (regular hn hs z hp).2.1 MemLp.zero (regular hn hs z hp).1.continuous
-    continuous_const (he.trans (vec_zero hn hs z).symm)
+private theorem obHolder (hn : 3 ≤ n) {J : Space n → ℝ}
+    (hj : MemLp J (ENNReal.ofReal (dualPower n)) volume) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ v : Space n → ℝ,
+      MemLp v (ENNReal.ofReal (criticalPower n + 1)) volume →
+        Integrable (fun x => J x * v x) volume ∧
+        |∫ x, J x * v x| ≤ c * lpSize (criticalPower n + 1) v := by
+  have hp := obPp hn
+  have hp0 : 0 < criticalPower n := by linarith
+  have hq : 0 < dualPower n := by unfold dualPower; positivity
+  have hr : Real.HolderConjugate (dualPower n) (criticalPower n + 1) := by
+    rw [Real.holderConjugate_iff]
+    constructor
+    · unfold dualPower
+      rw [lt_div_iff₀ hp0]
+      linarith
+    · unfold dualPower
+      field_simp
+  have : ENNReal.HolderTriple (ENNReal.ofReal (dualPower n))
+      (ENNReal.ofReal (criticalPower n + 1)) 1 := hr.ennrealOfReal
+  refine ⟨lpSize (dualPower n) J, ENNReal.toReal_nonneg, ?_⟩
+  intro v hv
+  refine ⟨hj.integrable_mul hv, ?_⟩
+  rw [← Real.norm_eq_abs, obLpEq hq hj, obLpEq (by positivity) hv]
+  apply (norm_integral_le_integral_norm _).trans
+  simp only [norm_mul]
+  exact integral_mul_norm_le_Lp_mul_Lq hr hj hv
+private theorem obSource (hn : 3 ≤ n) (hs : 0 < s) (z b : Space n) (t : ℝ)
+    (hF : Continuous F) (hG : Continuous G) (hH : Continuous H)
+    (hu : Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume) :
+    let J := fun x => bubble z s x * obD z s x ^ 2 * obL n (modeSize b t) F G H (obX z s b t x)
+    MemLp J (ENNReal.ofReal (dualPower n)) volume := by
+  intro J
+  let q := dualPower n
+  let D := (n : ℝ) * ((n : ℝ) - 2)
+  have hd : 0 < D := mul_pos (by exact_mod_cast (show 0 < n by omega)) (obN hn)
+  have hp := obPp hn
+  have hp0 : 0 < criticalPower n := by linarith
+  have hq : 0 < q := by unfold q dualPower; positivity
+  have hpq : criticalPower n * q = criticalPower n + 1 := by unfold q dualPower; field_simp
+  have hL : Continuous (obL n (modeSize b t) F G H) := by unfold obL; fun_prop
+  have hc : Continuous J :=
+    ((obUc hn hs z).mul ((obDc z s).pow 2)).mul (hL.comp (obXc hs z b t))
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := -modeSize b t) (b := modeSize b t)).exists_bound_of_continuousOn
+    hL.continuousOn
+  have powMem : MemLp (fun x => (bubble z s x) ^ (criticalPower n))
+      (ENNReal.ofReal q) volume := by
+    have hc' : Continuous (fun x => (bubble z s x) ^ (criticalPower n)) :=
+      (obUc hn hs z).rpow_const (fun x => Or.inl (obUp hn hs z x).ne')
+    apply obMem hq hc'.aestronglyMeasurable
+    refine hu.congr ?_
+    filter_upwards with x
+    have hx := obUp hn hs z x
+    rw [Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos hx _), ← Real.rpow_mul hx.le, hpq]
+  refine (powMem.const_mul (C / D)).mono' hc.aestronglyMeasurable ?_
+  filter_upwards with x
+  have h := hC (obX z s b t x) (abs_le.mp (obXle hs z x b t))
+  have hu' := obUp hn hs z x
+  have hd' := obDp hs z x
+  rw [Real.norm_eq_abs] at h
+  dsimp only [J]
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity : 0 < bubble z s x * obD z s x ^ 2)]
+  apply (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq
+  rw [show (bubble z s x) ^ (criticalPower n) =
+    (bubble z s x) ^ (criticalPower n - 1) * bubble z s x by
+      rw [← Real.rpow_add_one hu'.ne', sub_add_cancel], obWeight hn hs]
+  change _ = C / D * (D * _ * _)
+  field_simp
 
-lemma injective_std (k : ℕ) : Function.Injective (linearV hn one_pos 0 k) := by
-  apply (injective_iff_map_eq_zero _).mpr
-  intro p he
-  have h := V_zero hn one_pos 0 p.property he
-  apply Subtype.ext
-  ext x
-  have hx := congrFun h x
-  rw [B_apply, sub_zero, one_smul, Pi.zero_apply] at hx
-  exact (mul_eq_zero.mp hx).resolve_left (bubble_pos hn one_pos 0 x).ne'
+private theorem obAnyLaw (hn : 3 ≤ n) (he : EnergyEstimates n)
+    (hm : ∀ (z : Space n) (s : ℝ), 0 < s →
+      MemLp (bubble z s) (ENNReal.ofReal (criticalPower n + 1)) volume ∧
+      Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume ∧
+      Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1) * (1 + obR z s x)) volume) :
+    ∀ (z : Space n) (s : ℝ), 0 < s → ∀ (b : Space n) (t : ℝ)
+      (F G H : ℝ → ℝ), (∀ r, HasDerivAt F (G r) r) →
+        (∀ r, HasDerivAt G (H r) r) → Continuous H → ObLaw z s b t F G H := by
+  intro z s hs b t F G H hf hg hh
+  obtain ⟨hu, hi, hw⟩ := hm z s hs
+  have hc : Continuous F := continuous_iff_continuousAt.mpr fun x => (hf x).continuousAt
+  have hd : Continuous G := continuous_iff_continuousAt.mpr fun x => (hg x).continuousAt
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := -modeSize b t) (b := modeSize b t)).exists_bound_of_continuousOn
+    hc.continuousOn
+  obtain ⟨D, hD⟩ := (isCompact_Icc (a := -modeSize b t) (b := modeSize b t)).exists_bound_of_continuousOn
+    hd.continuousOn
+  have hv := obLiftWeak hn hs z b t hf hg hu hw (C := max C D)
+    (fun r hr => (hC r (abs_le.mp hr)).trans (le_max_left _ _))
+    (fun r hr => (hD r (abs_le.mp hr)).trans (le_max_right _ _))
+  refine ⟨hv, ?_⟩
+  exact obExtend he hv.2.1 _ (obHolder hn (obSource hn hs z b t hc hd hh hi))
+    (fun _ hφ => obGreenTest hn hs z b t hf hg hh hφ)
 
-lemma V_norm (hp : p ∈ W n k) : ‖V hn hs z hp‖ = ‖V hn one_pos 0 hp‖ := by
-  apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-  rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
-  unfold V vec
-  rw [weighted_inner hn hs z (regular hn hs z hp).2 (regular hn hs z hp).2,
-    weighted_inner hn one_pos 0 (regular hn one_pos 0 hp).2 (regular hn one_pos 0 hp).2]
-  conv_rhs => rw [← scale_mass hs z]
-  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-  dsimp only
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have he : ((n : ℝ) - 2) / 2 * criticalPower n + ((n : ℝ) - 2) / 2 = n := by
-    have : 0 < (n : ℝ) - 2 := by linarith
-    unfold criticalPower
+private theorem obLawsOfEnergy (hn : 3 ≤ n) (he : EnergyEstimates n)
+    (hm : ∀ (z : Space n) (s : ℝ), 0 < s →
+      MemLp (bubble z s) (ENNReal.ofReal (criticalPower n + 1)) volume ∧
+      Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume ∧
+      Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1) * (1 + obR z s x)) volume) :
+    ObLaws n := by
+  intro z s hs
+  refine ⟨obGrad hs z, ?_⟩
+  intro b t
+  have h := obAnyLaw hn he hm z s hs b t
+  refine ⟨h _ _ _ (fun x => hasDerivAt_const x _) (fun x => hasDerivAt_const x _) continuous_const,
+    h _ _ _ (fun x => hasDerivAt_id' x) (fun x => hasDerivAt_const x _) continuous_const,
+    h _ _ _ ?_ ?_ continuous_const⟩
+  · intro x
+    have hh := (hasDerivAt_id' x).pow 2
+    simp at hh
+    exact hh
+  · intro x
+    simpa using (hasDerivAt_id' x).const_mul 2
+
+private theorem obMassTransfer (hs : 0 < s) (z : Space n) (f : Space n → ℝ) :
+    (∫ x, s ^ n * f (s • (x - z))) = ∫ x, f x := by
+  rw [integral_const_mul]
+  simp only [sub_eq_add_neg]
+  rw [integral_add_right_eq_self (fun x : Space n => f (s • x)) (-z),
+    Measure.integral_comp_smul_of_nonneg volume f s (hR := hs.le)]
+  simp only [Space, Module.finrank_pi, Fintype.card_fin, smul_eq_mul]
+  field_simp
+
+private theorem obMassMove (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
+    (∫ x, (bubble z s x) ^ (criticalPower n + 1)) = obMass n := by
+  have hf (x : Space n) : (bubble z s x) ^ (criticalPower n + 1) =
+      s ^ n * (bubble (0 : Space n) 1 (s • (x - z))) ^ (criticalPower n + 1) := by
+    have h := obTransform hn hs z x 1
+    have h' := obTransform hn hs z x 0
+    linear_combination h - h'
+  rw [funext hf]
+  exact obMassTransfer hs z (fun x => (bubble 0 1 x) ^ (criticalPower n + 1))
+
+private theorem obMass0 (hn : 3 ≤ n) :
+    Integrable (fun x : Space n => (bubble 0 1 x) ^ (criticalPower n + 1)) volume ∧
+      0 < obMass n := by
+  have hc : Continuous (fun x : Space n => (bubble 0 1 x) ^ (criticalPower n + 1)) :=
+    (obUc hn one_pos 0).rpow_const (fun x => Or.inl (obUp hn one_pos 0 x).ne')
+  have hp (x : Space n) := Real.rpow_pos_of_pos (obUp hn one_pos 0 x) (criticalPower n + 1)
+  have hi : Integrable (fun x : Space n => (bubble 0 1 x) ^ (criticalPower n + 1)) volume := by
+    refine (obWeighted0 hn).mono' hc.aestronglyMeasurable ?_
+    filter_upwards with x
+    rw [Real.norm_eq_abs, abs_of_pos (hp x)]
+    exact le_mul_of_one_le_right (hp x).le
+      (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+  refine ⟨hi, ?_⟩
+  exact integral_pos_of_integrable_nonneg_nonzero hc hi (fun x => (hp x).le) (hp 0).ne'
+
+private theorem obData (hn : 3 ≤ n) (z : Space n) (s : ℝ) (hs : 0 < s) :
+    MemLp (bubble z s) (ENNReal.ofReal (criticalPower n + 1)) volume ∧
+    Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume ∧
+    Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1) * (1 + obR z s x)) volume := by
+  obtain ⟨hi, hp⟩ := obMass0 hn
+  have hu : Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume := by
+    by_contra h
+    exact hp.ne' ((obMassMove hn hs z).symm.trans (integral_undef h))
+  refine ⟨?_, hu, ?_⟩
+  · have h : 0 < criticalPower n + 1 := by linarith [obPp hn]
+    apply obMem h (obUc hn hs z).aestronglyMeasurable
+    refine hu.congr ?_
+    filter_upwards with x
+    rw [Real.norm_eq_abs, abs_of_pos (obUp hn hs z x)]
+  · by_contra h
+    have hm := integral_undef h
+    rw [show (fun x => (bubble z s x) ^ (criticalPower n + 1) * (1 + obR z s x)) = _ from
+      funext (fun x => obTransform hn hs z x 1)] at hm
+    have he := obMassTransfer hs z (fun x => (bubble 0 1 x) ^ (criticalPower n + 1) *
+      (1 + obR 0 1 x))
+    rw [he] at hm
+    apply hp.not_ge
+    rw [← hm]
+    refine integral_mono hi (obWeighted0 hn) fun x => ?_
+    exact le_mul_of_one_le_right (Real.rpow_nonneg (obUp hn one_pos 0 x).le _)
+      (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+
+private theorem obFromLaw (hn : 3 ≤ n) (he : EnergyEstimates n) (hl : ObLaws n) :
+    ProfileEstimates n := by
+  obtain ⟨S, hS, hsobo⟩ := he
+  have hi (z : Space n) (s : ℝ) (hs : 0 < s) :
+      Integrable (fun x => (bubble z s x) ^ (criticalPower n + 1)) volume := by
+    have hp : 0 < criticalPower n + 1 := by linarith [obPp hn]
+    have hi' := (obUEq hn hl hs z).1.1.integrable_norm_rpow
+      (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top
+    rw [ENNReal.toReal_ofReal hp.le] at hi'
+    refine hi'.congr ?_
+    filter_upwards with x
+    rw [Real.norm_eq_abs, abs_of_pos (obUp hn hs z x)]
+  have hm : 0 < obMass n := by
+    have hc : Continuous (fun x : Space n => (bubble 0 1 x) ^ (criticalPower n + 1)) :=
+      (obUc hn one_pos 0).rpow_const (fun x => Or.inl (obUp hn one_pos 0 x).ne')
+    exact integral_pos_of_integrable_nonneg_nonzero hc (hi 0 1 one_pos)
+      (fun x => Real.rpow_nonneg (obUp hn one_pos 0 x).le _)
+      (Real.rpow_pos_of_pos (obUp hn one_pos 0 0) _).ne'
+  refine obProfile hn hl hm (c := S * Real.sqrt (obMass n)) ?_
+  intro z s hs
+  refine ⟨hi z s hs, obMassMove hn hs z, ?_⟩
+  obtain ⟨hw, heq⟩ := obUEq hn hl hs z
+  have hg : gradientNorm (bubbleGradient z s) ^ 2 = obMass n := by
+    rw [obDirSelf, heq _ _ hw, ← obMassMove hn hs z]
+    apply integral_congr_ae
+    filter_upwards with x
+    rw [Real.rpow_add_one (obUp hn hs z x).ne']
+  rw [← hg, Real.sqrt_sq (show 0 ≤ gradientNorm _ from Real.sqrt_nonneg _)]
+  exact (hsobo _ _ hw).2.1
+
+private theorem obAllProfile (hn : 3 ≤ n) (he : EnergyEstimates n) : ProfileEstimates n :=
+  obFromLaw hn he (obLawsOfEnergy hn he (obData hn))
+private theorem obDirScale (g h : Space n → Space n) (a : ℝ) :
+    dirichlet g (fun x i => a * h x i) = a * dirichlet g h := by
+  unfold dirichlet
+  rw [← integral_const_mul]
+  apply integral_congr_ae
+  filter_upwards with x
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => mul_left_comm _ _ _
+
+private theorem obBessel {ι : Type} (I : Finset ι)
+    (V : ι → Space n → Space n) (μ a : ι → ℝ)
+    (hv : ∀ j i, MemLp (fun x => V j x i) 2 volume)
+    (hμ : ∀ j, dirichlet (V j) (V j) = μ j)
+    (ho : ∀ j k, j ≠ k → dirichlet (V j) (V k) = 0)
+    (g : Space n → Space n) (hg : ∀ i, MemLp (fun x => g x i) 2 volume)
+    (ha : ∀ j ∈ I, dirichlet g (V j) = μ j * a j) :
+    ∑ j ∈ I, μ j * a j ^ 2 ≤ gradientNorm g ^ 2 := by
+  classical
+  induction I using Finset.induction_on generalizing g with
+  | empty => simpa using sq_nonneg (gradientNorm g)
+  | @insert j I hj ih =>
+    let k := fun x i => a j * V j x i
+    have hk (i) : MemLp (fun x => k x i) 2 volume := (hv j i).const_mul _
+    have hr (i) : MemLp (fun x => (g - k) x i) 2 volume := (hg i).sub (hk i)
+    have hk' (h : Space n → Space n) : dirichlet h k = a j * dirichlet h (V j) :=
+      obDirScale h (V j) _
+    have he (i) (hi : i ∈ I) : dirichlet (g - k) (V i) = μ i * a i := by
+      have hne : i ≠ j := by rintro rfl; contradiction
+      rw [obDirSwap, obDirSub (hv i) hg hk, hk', ho i j hne, mul_zero, sub_zero, obDirSwap]
+      exact ha i (Finset.mem_insert_of_mem hi)
+    have hi := ih (g - k) hr he
+    have hd : gradientNorm (g - k) ^ 2 = gradientNorm g ^ 2 - μ j * a j ^ 2 := by
+      rw [obDirSelf, obDirSelf, obDirSub hr hg hk, obDirSwap (g - k) g, obDirSub hg hg hk,
+        obDirSwap (g - k) k, obDirSub hk hg hk, obDirSwap k g, hk', hk', obDirSwap k (V j),
+        hk', hμ, ha j (Finset.mem_insert_self _ _)]
+      ring
+    rw [Finset.sum_insert hj]
+    linarith
+
+private def ObModes (n : ℕ) : Prop :=
+  ∃ (d : ℕ → ℕ) (c : ∀ j, Fin (d j) → ℝ),
+    (∀ j i, 0 < c j i) ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+      ∃ V : ∀ j, Fin (d j) → Space n → ℝ,
+        (∀ j i, HasWeakGradient (V j i) (partialDeriv (V j i)) ∧
+          (∀ x, |V j i x| ≤ c j i * bubble z s x)) ∧
+        (∀ i, ∃ b t, V 1 i = tangentMode z s b t) ∧
+        (∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+          ∀ j i, dirichlet h (partialDeriv (V j i)) =
+            obMu n j * potential z s w (V j i)) ∧
+        (∀ j i, potential z s (V j i) (V j i) = 1) ∧
+        (∀ a b : (Σ j, Fin (d j)), a ≠ b →
+          potential z s (V a.1 a.2) (V b.1 b.2) = 0) ∧
+        (∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+          ∀ δ : ℝ, 0 < δ → ∃ N : ℕ,
+            potential z s w w ≤ (∑ j ∈ Finset.range N, ∑ i, potential z s w (V j i) ^ 2) + δ)
+
+private theorem obMakeFrame (hf : ObModes n) : ObFrame n := by
+  obtain ⟨d, c, hc, hf⟩ := hf
+  refine ⟨d, fun j i => max (c j i) (Real.sqrt (obMu n j)),
+    fun j i => lt_max_of_lt_left (hc j i), ?_⟩
+  intro z s hs
+  obtain ⟨V, hv, ht, heq, hdiag, hoff, happ⟩ := hf z s hs
+  have hμ (j i) : dirichlet (partialDeriv (V j i)) (partialDeriv (V j i)) = obMu n j := by
+    rw [heq _ _ (hv j i).1, hdiag, mul_one]
+  refine ⟨V, ?_, ht, heq, ?_⟩
+  · intro j i
+    refine ⟨(hv j i).1, fun x => ?_, ?_⟩
+    · have h0 : 0 ≤ bubble z s x := by
+        have h := (abs_nonneg _).trans ((hv j i).2 x)
+        exact nonneg_of_mul_nonneg_right h (hc j i)
+      exact ((hv j i).2 x).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) h0)
+    · apply le_max_of_le_right
+      have hm := hμ j i
+      rw [← obDirSelf] at hm
+      rw [← hm, Real.sqrt_sq (show 0 ≤ gradientNorm _ from Real.sqrt_nonneg _)]
+  · intro w h hw
+    refine ⟨?_, happ w h hw⟩
+    intro N
+    let T := fun a : (Σ j, Fin (d j)) => V a.1 a.2
+    let I := (Finset.range N).sigma (fun j => (Finset.univ : Finset (Fin (d j))))
+    have hi := obBessel I (fun a => partialDeriv (T a)) (fun a => obMu n a.1)
+      (fun a => potential z s w (T a)) (fun a => (hv a.1 a.2).1.2.1)
+      (fun a => hμ a.1 a.2)
+      (fun a b hab => by
+        dsimp only [T]
+        rw [heq _ _ (hv a.1 a.2).1, hoff a b hab, mul_zero])
+      h hw.2.1 (fun a _ => heq w h hw _ _)
+    simpa only [I, T, Finset.sum_sigma] using hi
+
+private theorem obPowerOp (hn : 3 ≤ n) (M r : ℝ) (j : ℕ) :
+    obL n M (fun u => u ^ j) (fun u => (j : ℝ) * u ^ (j - 1))
+        (fun u => (j : ℝ) * ((j - 1 : ℕ) : ℝ) * u ^ (j - 2)) r =
+      (n : ℝ) * ((n : ℝ) - 2) * obMu n j * r ^ j -
+        4 * (j : ℝ) * ((j - 1 : ℕ) : ℝ) * M ^ 2 * r ^ (j - 2) := by
+  have h := obN hn
+  have hn0 : 0 < (n : ℝ) := by linarith
+  unfold obL obMu
+  match j with
+  | 0 => simp
+  | 1 => norm_num; field_simp
+  | k + 2 =>
+    rw [show k + 2 - 1 = k + 1 by omega, Nat.add_sub_cancel]
+    push_cast
+    rw [pow_succ r (k + 1), pow_succ r k]
     field_simp
     ring
-  have hh : s ^ n = s ^ (((n : ℝ) - 2) / 2 * criticalPower n) * s ^ (((n : ℝ) - 2) / 2) := by
-    rw [← Real.rpow_add hs, he, Real.rpow_natCast]
-  have a := bubble_pos hn hs z x
-  have b := bubble_pos hn one_pos 0 (s • (x - z))
-  rw [B_apply, B_apply, sub_zero, one_smul, Real.rpow_sub_one a.ne', Real.rpow_sub_one b.ne',
-    ← mul_assoc (_ / _) (bubble z s x), div_mul_cancel₀ _ a.ne',
-    ← mul_assoc (_ / _) (bubble 0 1 _), div_mul_cancel₀ _ b.ne',
-    bubble_rescale hs z x, Real.mul_rpow (by positivity) b.le, ← Real.rpow_mul hs.le, hh]
+
+private theorem obPolynomial (hn : 3 ≤ n) (he : EnergyEstimates n) (hs : 0 < s)
+    (z b : Space n) (t : ℝ) (j : ℕ) :
+    let X := obX z s b t
+    let T := fun x => bubble z s x * X x ^ j
+    HasWeakGradient T (partialDeriv T) ∧
+      ∀ (v : Space n → ℝ) (k : Space n → Space n), HasWeakGradient v k →
+      dirichlet (partialDeriv T) k =
+        ∫ x, bubble z s x * obD z s x ^ 2 *
+          ((n : ℝ) * ((n : ℝ) - 2) * obMu n j * X x ^ j -
+            4 * (j : ℝ) * ((j - 1 : ℕ) : ℝ) * modeSize b t ^ 2 * X x ^ (j - 2)) * v x := by
+  have hf (r : ℝ) : HasDerivAt (fun u : ℝ => u ^ j) ((j : ℝ) * r ^ (j - 1)) r := by
+    have h := (hasDerivAt_id' r).pow j
+    simp only [mul_one] at h
+    exact h
+  have hg (r : ℝ) : HasDerivAt (fun u : ℝ => (j : ℝ) * u ^ (j - 1))
+      ((j : ℝ) * ((j - 1 : ℕ) : ℝ) * r ^ (j - 2)) r := by
+    have h := ((hasDerivAt_id' r).pow (j - 1)).const_mul (j : ℝ)
+    simp only [mul_one, ← mul_assoc, Nat.sub_sub] at h
+    exact h
+  have hl := obAnyLaw hn he (obData hn) z s hs b t (fun u => u ^ j)
+    (fun u => (j : ℝ) * u ^ (j - 1))
+    (fun u => (j : ℝ) * ((j - 1 : ℕ) : ℝ) * u ^ (j - 2)) hf hg (by fun_prop)
+  refine ⟨hl.1, fun v k hv => ?_⟩
+  change dirichlet (partialDeriv (obLift z s b t (fun u => u ^ j))) k = _
+  rw [hl.2 v k hv]
+  apply integral_congr_ae
+  filter_upwards with x
+  rw [obPowerOp hn]
+
+/- Symmetry turns a triangular system of weak identities in any orthonormal
+   polynomial basis into exact eigen-identities. -/
+private theorem obTriangular (z : Space n) (s : ℝ) (d : ℕ → ℕ)
+    (V : ∀ j, Fin (d j) → Space n → ℝ)
+    (hv : ∀ j i, HasWeakGradient (V j i) (partialDeriv (V j i)))
+    (hd : ∀ j i, potential z s (V j i) (V j i) = 1)
+    (ho : ∀ a b : (Σ j, Fin (d j)), a ≠ b →
+      potential z s (V a.1 a.2) (V b.1 b.2) = 0)
+    (ht : ∀ j i, ∃ c : ∀ k, Fin (d k) → ℝ,
+      ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+        dirichlet h (partialDeriv (V j i)) = obMu n j * potential z s w (V j i) +
+          ∑ k ∈ Finset.range j, ∑ l, c k l * potential z s w (V k l)) :
+    ∀ j i, ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+      dirichlet h (partialDeriv (V j i)) = obMu n j * potential z s w (V j i) := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    intro i w h hw
+    obtain ⟨c, hc⟩ := ht j i
+    rw [hc _ _ hw, add_eq_left]
+    refine Finset.sum_eq_zero (fun k hk => Finset.sum_eq_zero (fun l _ => ?_))
+    have hkj := Finset.mem_range.mp hk
+    have hne : (⟨k,l⟩ : Σ a, Fin (d a)) ≠ ⟨j,i⟩ :=
+      fun e => hkj.ne (congrArg Sigma.fst e)
+    have hk0 := ih k hkj l _ _ (hv j i)
+    rw [obDirSwap, ho ⟨j,i⟩ ⟨k,l⟩ (Ne.symm hne), mul_zero] at hk0
+    have hrow := hc _ _ (hv k l)
+    rw [hk0, ho ⟨k,l⟩ ⟨j,i⟩ hne, mul_zero, zero_add] at hrow
+    have he : (∑ a ∈ Finset.range j, ∑ b, c a b * potential z s (V k l) (V a b)) = c k l := by
+      rw [Finset.sum_eq_single_of_mem k hk]
+      · rw [Finset.sum_eq_single_of_mem l (Finset.mem_univ l)]
+        · rw [hd k l, mul_one]
+        · intro b _ hb
+          have hne' : (⟨k,l⟩ : Σ a, Fin (d a)) ≠ ⟨k,b⟩ := by
+            intro e
+            cases e
+            exact hb rfl
+          rw [ho ⟨k,l⟩ ⟨k,b⟩ hne', mul_zero]
+      · intro a _ ha
+        refine Finset.sum_eq_zero fun b _ => ?_
+        have hne' : (⟨k,l⟩ : Σ a, Fin (d a)) ≠ ⟨a,b⟩ :=
+          fun e => ha (congrArg Sigma.fst e).symm
+        rw [ho ⟨k,l⟩ ⟨a,b⟩ hne', mul_zero]
+    rw [← hrow.trans he, zero_mul]
+
+
+private def ObPolyBasis (n : ℕ) : Prop :=
+  ∃ (d : ℕ → ℕ) (c : ∀ j, Fin (d j) → ℝ),
+    (∀ j i, 0 < c j i) ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+      ∃ V : ∀ j, Fin (d j) → Space n → ℝ,
+        (∀ j i, HasWeakGradient (V j i) (partialDeriv (V j i)) ∧
+          (∀ x, |V j i x| ≤ c j i * bubble z s x)) ∧
+        (∀ i, ∃ b t, V 1 i = tangentMode z s b t) ∧
+        (∀ j i, ∃ c : ∀ k, Fin (d k) → ℝ,
+          ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+            dirichlet h (partialDeriv (V j i)) = obMu n j * potential z s w (V j i) +
+              ∑ k ∈ Finset.range j, ∑ l, c k l * potential z s w (V k l)) ∧
+        (∀ j i, potential z s (V j i) (V j i) = 1) ∧
+        (∀ a b : (Σ j, Fin (d j)), a ≠ b →
+          potential z s (V a.1 a.2) (V b.1 b.2) = 0) ∧
+        (∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+          ∀ δ : ℝ, 0 < δ → ∃ N : ℕ,
+            potential z s w w ≤ (∑ j ∈ Finset.range N, ∑ i, potential z s w (V j i) ^ 2) + δ)
+
+private theorem obModesOfBasis (hb : ObPolyBasis n) : ObModes n := by
+  obtain ⟨d,c,hc,hb⟩ := hb
+  refine ⟨d, c, hc, ?_⟩
+  intro z s hs
+  obtain ⟨V,hv,ht,htr,hd,ho,hp⟩ := hb z s hs
+  refine ⟨V, hv, ht, ?_, hd, ho, hp⟩
+  intro w h hw j i
+  exact obTriangular z s d V (fun a b => (hv a b).1) hd ho htr j i w h hw
+
+private def ObInt (z : Space n) (s : ℝ) (u v : Space n → ℝ) : Prop :=
+  Integrable (fun x => Real.rpow (bubble z s x) (criticalPower n - 1) * u x * v x) volume
+
+private theorem obSwapP (z : Space n) (s : ℝ) (u v : Space n → ℝ) :
+    potential z s u v = potential z s v u := by
+  unfold potential
+  apply integral_congr_ae
+  filter_upwards with x
   ring
 
-open scoped BoundedContinuousFunction
+private theorem obSymInt {u v : Space n → ℝ} (h : ObInt z s u v) : ObInt z s v u := by
+  unfold ObInt at *
+  refine h.congr ?_
+  filter_upwards with x
+  ring
 
-def asBounded (hn : 3 ≤ n) (k : ℕ) : W n k →ₗ[ℝ] (Space n →ᵇ ℝ) where
-  toFun p := ⟨⟨p.val, by
-    have h := p.property
-    change Continuous p.val
-    have hc := (regular hn one_pos 0 h).1.continuous.div
-      (bubble_smooth one_pos 0).continuous (fun x => (bubble_pos hn one_pos 0 x).ne')
-    have he : B 0 1 p.val / bubble 0 1 = p.val := by
-      ext x
-      simp [B_apply, (bubble_pos hn one_pos 0 x).ne']
-    rwa [he] at hc⟩, by
-      obtain ⟨C,hC⟩ := bounded p.property
-      exact ⟨C + C, fun x y => (dist_le_norm_add_norm _ _).trans
-        (add_le_add (hC x) (hC y))⟩⟩
-  map_add' _ _ := by ext; rfl
-  map_smul' _ _ := by ext; rfl
+private theorem obLin {ι : Type} (I : Finset ι) (V : ι → Space n → ℝ)
+    (c : ι → ℝ) {w : Space n → ℝ} (hi : ∀ i, ObInt z s w (V i)) :
+    let W := fun x => ∑ i ∈ I, c i * V i x
+    ObInt z s w W ∧ potential z s w W = ∑ i ∈ I, c i * potential z s w (V i) := by
+  unfold ObInt at hi
+  let A := fun x => Real.rpow (bubble z s x) (criticalPower n - 1)
+  have hd : (fun x => A x * w x * (∑ i ∈ I, c i * V i x)) =
+      fun x => ∑ i ∈ I, c i * (A x * w x * V i x) := by
+    funext x
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  have hm (i) (_ : i ∈ I) :
+      Integrable (fun x => c i * (A x * w x * V i x)) volume :=
+    (hi i).const_mul (c i)
+  dsimp only [ObInt, potential]
+  unfold A at hd hm
+  rw [hd]
+  refine ⟨integrable_finsetSum _ hm, ?_⟩
+  rw [integral_finsetSum _ hm]
+  simp only [integral_const_mul]
 
-lemma uniform (k : ℕ) : ∃ C : ℝ, 0 < C ∧ ∀ (z : Space n) (s : ℝ) (hs : 0 < s)
-    (p : Space n → ℝ) (hp : p ∈ W n k) (x : Space n),
-    |B z s p x| ≤ C * ‖V hn hs z hp‖ * bubble z s x := by
-  let := finiteW n k
-  let e := LinearEquiv.ofInjective (linearV hn one_pos 0 k) (injective_std hn k)
-  let F := ((asBounded hn k).comp e.symm.toLinearMap).toContinuousLinearMap
-  refine ⟨‖F‖ + 1, by positivity, fun z s hs p hp x => ?_⟩
-  let r : W n k := ⟨p,hp⟩
-  have he : F (e r) = asBounded hn k r := by
-    change asBounded hn k (e.symm (e r)) = _
-    rw [e.symm_apply_apply]
-  have h := ((F (e r)).norm_coe_le_norm (s • (x - z))).trans (F.le_opNorm (e r))
-  rw [he] at h
-  rw [B_apply, abs_mul, abs_of_pos (bubble_pos hn hs z x), mul_comm, V_norm hn hs z hp]
-  exact mul_le_mul_of_nonneg_right (h.trans (mul_le_mul_of_nonneg_right
-    (le_add_of_nonneg_right zero_le_one) (norm_nonneg _))) (bubble_pos hn hs z x).le
+private theorem obResidual {w v : Space n → ℝ} (hw : ObInt z s w w)
+    (hv : ObInt z s v v) (hi : ObInt z s w v) :
+    potential z s (w - v) (w - v) =
+      potential z s w w - 2 * potential z s w v + potential z s v v := by
+  let A := fun x => Real.rpow (bubble z s x) (criticalPower n - 1)
+  unfold ObInt at hw hv hi
+  have hs' : Integrable (fun x => A x * w x * w x - 2 * (A x * w x * v x)) volume :=
+    hw.sub (hi.const_mul 2)
+  unfold potential
+  unfold A at hs'
+  rw [← integral_const_mul, ← integral_sub hw (hi.const_mul 2), ← integral_add hs' hv]
+  apply integral_congr_ae
+  filter_upwards with x
+  simp only [Pi.sub_apply]
+  ring
 
-variable {l : ℕ} {L : ℝ}
-lemma pairing (hp : p ∈ W n k) (hq : q ∈ W n l) (he : Eqn z s L p q)
-    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g) :
-    ⟪gradVector (regular hn hs z hp).2.2.1, gradVector hu.2.1⟫_ℝ =
-      L * ⟪V hn hs z hp, vec hn hs z hu.1⟫_ℝ - ⟪V hn hs z hq, vec hn hs z hu.1⟫_ℝ := by
-  have a := regular hn hs z hp
-  have b := regular hn hs z hq
-  have := dual_holder hn
-  have h1 := (weighted_source hn hs z a.2.1).const_smul L
-  have h2 := weighted_source hn hs z b.2.1
-  have hh : (fun x => -lap (B z s p) x) =
-      L • (fun x => bubble z s x ^ (criticalPower n - 1) * B z s p x) -
-      (fun x => bubble z s x ^ (criticalPower n - 1) * B z s q x) := by
-    ext x
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    linear_combination -(he x)
-  have hm : MemLp (fun x => -lap (B z s p) x) (dualCrit n) volume := hh.symm ▸ h1.sub h2
-  have hu' : MemLp u (crit n) volume := hu.1
-  unfold V vec
-  rw [gradient_inner a.2 hu, lap_pair hn a.1 a.2 hu hm,
-    weighted_inner hn hs z a.2 hu, weighted_inner hn hs z b.2 hu]
-  simp_rw [show ∀ x, -lap (B z s p) x = _ from congrFun hh, Pi.sub_apply, sub_mul]
-  have hi : Integrable (fun x => (L • fun t => bubble z s t ^ (criticalPower n - 1) *
-      B z s p t) x * u x) volume := h1.integrable_mul hu'
-  have hj : Integrable (fun x => bubble z s x ^ (criticalPower n - 1) *
-      B z s q x * u x) volume := h2.integrable_mul hu'
-  rw [integral_sub hi hj]
-  simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+private theorem obApprox {ι : Type} (I : Finset ι) (V : ι → Space n → ℝ) (c : ι → ℝ)
+    {w : Space n → ℝ} {δ : ℝ} (hδ : 0 < δ)
+    (hw : ∀ i, ObInt z s w (V i)) (hv : ∀ i j, ObInt z s (V i) (V j))
+    (hd : ∀ i, potential z s (V i) (V i) = 1)
+    (ho : ∀ i j, i ≠ j → potential z s (V i) (V j) = 0)
+    (ha : let W := fun x => ∑ i ∈ I, c i * V i x
+          potential z s (w - W) (w - W) ≤ δ) :
+    potential z s w w ≤ (∑ i ∈ I, potential z s w (V i) ^ 2) + δ := by
+  classical
+  by_cases hw' : ObInt z s w w
+  · let W := fun x => ∑ i ∈ I, c i * V i x
+    have hwi (i) : ObInt z s W (V i) := obSymInt (obLin I V c (hv i)).1
+    have hww : ObInt z s W W := (obLin I V c hwi).1
+    have hdiag (i) (hi : i ∈ I) : potential z s W (V i) = c i := by
+      rw [obSwapP, (obLin I V c (hv i)).2, Finset.sum_eq_single_of_mem i hi]
+      · rw [hd, mul_one]
+      · intro j _ hji
+        rw [ho i j (Ne.symm hji), mul_zero]
+    have hu : 2 * potential z s w W - potential z s W W ≤
+        ∑ i ∈ I, potential z s w (V i) ^ 2 := by
+      rw [(obLin I V c hw).2, (obLin I V c hwi).2, Finset.mul_sum, ← Finset.sum_sub_distrib]
+      refine Finset.sum_le_sum fun i hi => ?_
+      rw [hdiag i hi]
+      linear_combination sq_nonneg (potential z s w (V i) - c i)
+    change potential z s (w - W) (w - W) ≤ δ at ha
+    rw [obResidual hw' hww (obLin I V c hw).1] at ha
+    linarith
+  · unfold ObInt at hw'
+    rw [potential, integral_undef hw']
+    exact add_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) hδ.le
 
-lemma layer_eigen (hp : p ∈ W n (k+1))
-    (ho : ∀ r (hr : r ∈ W n k), ⟪V hn hs z hp, V hn hs z hr⟫_ℝ = 0) :
-    Eigenfunction z s (modeEigenvalue n k) (B z s p) := by
-  obtain ⟨r,hr,he⟩ := triangular hn hs z hp
-  obtain ⟨t,ht,hj⟩ := triangular hn hs z (mono (Nat.le_succ k) hr)
-  have ha := pairing hn hs z hp hr he (regular hn hs z hr).2
-  have hb := pairing hn hs z (mono (Nat.le_succ k) hr) ht hj (regular hn hs z hp).2
-  have hz : ⟪V hn hs z hr, V hn hs z hr⟫_ℝ = 0 := by
-    change _ = modeEigenvalue n k * ⟪V hn hs z hp, V hn hs z hr⟫_ℝ -
-      ⟪V hn hs z hr, V hn hs z hr⟫_ℝ at ha
-    change ⟪gradVector (regular hn hs z hr).2.2.1, gradVector (regular hn hs z hp).2.2.1⟫_ℝ =
-      modeEigenvalue n k * ⟪V hn hs z hr, V hn hs z hp⟫_ℝ -
-      ⟪V hn hs z ht, V hn hs z hp⟫_ℝ at hb
-    rw [real_inner_comm, real_inner_comm (V hn hs z hp), real_inner_comm (V hn hs z hp),
-      ho _ hr, ho _ ht, mul_zero, sub_zero] at hb
-    rw [hb, ho _ hr, mul_zero, zero_sub] at ha
-    exact neg_eq_zero.mp ha.symm
-  have h0 := V_zero hn hs z hr (inner_self_eq_zero.mp hz)
-  refine ⟨(regular hn hs z hp).1, (regular hn hs z hp).2, fun x => ?_⟩
-  apply eq_neg_of_add_eq_zero_left
-  rw [he x, h0, Pi.zero_apply, mul_zero]
+private theorem obModeInt (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
+    {w v : Space n → ℝ} {g k : Space n → Space n}
+    (hw : HasWeakGradient w g) (hv : HasWeakGradient v k) {c : ℝ}
+    (hle : ∀ x, |v x| ≤ c * bubble z s x) : ObInt z s w v := by
+  have hi := obSource hn hs z 0 0 (F := fun _ => 1) (G := fun _ => 0) (H := fun _ => 0)
+    continuous_const continuous_const continuous_const (obData hn z s hs).2.1
+  obtain ⟨C,hC,hj⟩ := obHolder hn hi
+  have h := (hj w hw.1).1
+  have hc : Continuous (fun x => Real.rpow (bubble z s x) (criticalPower n - 1)) :=
+    (obUc hn hs z).rpow_const (fun x => Or.inl (obUp hn hs z x).ne')
+  unfold ObInt
+  refine (h.norm.const_mul c).mono' ((hc.aestronglyMeasurable.mul hw.1.aestronglyMeasurable).mul
+    hv.1.aestronglyMeasurable) ?_
+  filter_upwards with x
+  let D := (n : ℝ) * ((n : ℝ) - 2)
+  have hp : 0 < D := mul_pos (by exact_mod_cast (show 0 < n by omega)) (obN hn)
+  have hu := obUp hn hs z x
+  have hL : obL n (modeSize (0 : Space n) 0) (fun _ => 1) (fun _ => 0) (fun _ => 0)
+      (obX z s 0 0 x) = D := by unfold obL D; ring
+  have he : Real.rpow (bubble z s x) (criticalPower n - 1) = D * obD z s x ^ 2 :=
+    obWeight hn hs z x
+  rw [he, hL]
+  simp only [Real.norm_eq_abs, abs_mul _ (v x), abs_mul _ (w x)]
+  rw [abs_of_nonneg (show 0 ≤ D * obD z s x ^ 2 by positivity),
+    abs_of_nonneg (show 0 ≤ bubble z s x * obD z s x ^ 2 * D by positivity)]
+  exact (mul_le_mul_of_nonneg_left (hle x)
+    (show 0 ≤ D * obD z s x ^ 2 * |w x| by positivity)).trans_eq (by ring)
 
-def proj (k : ℕ) (u : H n) : H n :=
-  let := finiteW n k
-  (LinearMap.range (linearV hn hs z k)).starProjection u
 
-lemma proj_mem (k : ℕ) (u : H n) : ∃ p, ∃ hp : p ∈ W n k, V hn hs z hp = proj hn hs z k u := by
-  let := finiteW n k
-  obtain ⟨p,hp⟩ := (LinearMap.range (linearV hn hs z k)).starProjection_apply_mem u
-  exact ⟨p,p.property,hp⟩
+private def ObDense (n : ℕ) : Prop :=
+  ∃ (d : ℕ → ℕ) (c : ∀ j, Fin (d j) → ℝ),
+    (∀ j i, 0 < c j i) ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+      ∃ V : ∀ j, Fin (d j) → Space n → ℝ,
+        (∀ j i, HasWeakGradient (V j i) (partialDeriv (V j i)) ∧
+          (∀ x, |V j i x| ≤ c j i * bubble z s x)) ∧
+        (∀ i, ∃ b t, V 1 i = tangentMode z s b t) ∧
+        (∀ j i, ∃ c : ∀ k, Fin (d k) → ℝ,
+          ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+            dirichlet h (partialDeriv (V j i)) = obMu n j * potential z s w (V j i) +
+              ∑ k ∈ Finset.range j, ∑ l, c k l * potential z s w (V k l)) ∧
+        (∀ j i, potential z s (V j i) (V j i) = 1) ∧
+        (∀ a b : (Σ j, Fin (d j)), a ≠ b →
+          potential z s (V a.1 a.2) (V b.1 b.2) = 0) ∧
+        (∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+          ∀ δ : ℝ, 0 < δ → ∃ (N : ℕ) (a : ∀ j, Fin (d j) → ℝ),
+            let W := fun x => ∑ j ∈ Finset.range N, ∑ i, a j i * V j i x
+            potential z s (w - W) (w - W) ≤ δ)
 
-lemma proj_orth (u : H n) (hp : p ∈ W n k) :
-    ⟪u - proj hn hs z k u, V hn hs z hp⟫_ℝ = 0 := by
-  let := finiteW n k
-  exact Submodule.starProjection_inner_eq_zero (K := LinearMap.range (linearV hn hs z k))
-    u _ ⟨⟨p,hp⟩,rfl⟩
+private theorem obDenseBasis (hn : 3 ≤ n) (hb : ObDense n) : ObPolyBasis n := by
+  obtain ⟨d,c,hc,hb⟩ := hb
+  refine ⟨d, c, hc, ?_⟩
+  intro z s hs
+  obtain ⟨V,hv,ht,htr,hd,ho,hp⟩ := hb z s hs
+  refine ⟨V, hv, ht, htr, hd, ho, ?_⟩
+  intro w h hw δ hδ
+  obtain ⟨N,a,ha⟩ := hp w h hw δ hδ
+  refine ⟨N, ?_⟩
+  let I := (Finset.range N).sigma (fun j => (Finset.univ : Finset (Fin (d j))))
+  let T := fun i : (Σ j, Fin (d j)) => V i.1 i.2
+  let b := fun i : (Σ j, Fin (d j)) => a i.1 i.2
+  have hi (i : Σ j, Fin (d j)) : ObInt z s w (T i) :=
+    obModeInt hn hs z hw (hv i.1 i.2).1 (hv i.1 i.2).2
+  have hj (i j : Σ k, Fin (d k)) : ObInt z s (T i) (T j) :=
+    obModeInt hn hs z (hv i.1 i.2).1 (hv j.1 j.2).1 (hv j.1 j.2).2
+  have he := obApprox I T b hδ hi hj (fun i => hd i.1 i.2) ho
+  simp only [I, T, b, Finset.sum_sigma] at he
+  exact he ha
+private theorem obPointError {U a b e p : ℝ} (hU : 0 < U) (hp : 1 < p)
+    (he : 0 < e) (hb : |b| ≤ e * U) :
+    U ^ (p - 1) * (a + b) ^ 2 ≤
+      4 * e ^ 2 * U ^ (p + 1) + 4 / e ^ (p - 1) * |a| ^ (p + 1) := by
+  have hsq : (a + b) ^ 2 ≤ 2 * a ^ 2 + 2 * b ^ 2 := by linear_combination sq_nonneg (a - b)
+  have hpp := Real.rpow_pos_of_pos hU (p - 1)
+  have hep := Real.rpow_pos_of_pos he (p - 1)
+  have h1 (x : ℝ) (hx : |x| ≤ e * U) :
+      U ^ (p - 1) * x ^ 2 ≤ e ^ 2 * U ^ (p + 1) := by
+    have h := pow_le_pow_left₀ (abs_nonneg _) hx 2
+    rw [sq_abs] at h
+    rw [show p + 1 = (p - 1) + 2 by ring, Real.rpow_add hU, Real.rpow_two]
+    exact (mul_le_mul_of_nonneg_left h hpp.le).trans_eq (by ring)
+  have hx := mul_le_mul_of_nonneg_left hsq hpp.le
+  have hy := h1 b hb
+  rcases le_or_gt |a| (e * U) with ha | ha
+  · have hn : 0 ≤ 4 / e ^ (p - 1) * |a| ^ (p + 1) := by positivity
+    linear_combination hx + 2 * h1 a ha + 2 * hy + hn
+  · have h2 : U ^ (p - 1) * a ^ 2 ≤ |a| ^ (p + 1) / e ^ (p - 1) := by
+      rw [le_div_iff₀ hep, show p + 1 = (p - 1) + 2 by ring,
+        Real.rpow_add ((mul_pos he hU).trans ha), Real.rpow_two, sq_abs]
+      have h := Real.rpow_le_rpow (mul_pos he hU).le ha.le (sub_nonneg.mpr hp.le)
+      rw [Real.mul_rpow he.le hU.le] at h
+      calc
+        _ = e ^ (p - 1) * U ^ (p - 1) * a ^ 2 := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_right h (sq_nonneg a)
+    have hm : 0 ≤ e ^ 2 * U ^ (p + 1) := by positivity
+    have hn : 0 ≤ |a| ^ (p + 1) / e ^ (p - 1) := by positivity
+    linear_combination hx + 2 * h2 + 2 * hy + 2 * hm + 2 * hn
 
-lemma proj_best (u : H n) (hp : p ∈ W n k) :
-    ‖u - proj hn hs z k u‖ ≤ ‖u - V hn hs z hp‖ := by
-  let := finiteW n k
-  let A := LinearMap.range (linearV hn hs z k)
-  change ‖u - A.starProjection u‖ ≤ _
-  rw [Submodule.starProjection_minimal]
-  exact ciInf_le ⟨0, by rintro _ ⟨x,rfl⟩; exact norm_nonneg _⟩
-    (⟨V hn hs z hp, ⟨⟨p,hp⟩,rfl⟩⟩ : A)
+private theorem obLpPower {p : ℝ} (hp : 0 < p)
+    {w : Space n → ℝ} (hw : MemLp w (ENNReal.ofReal p) volume)
+    {e : ℝ} (_he : 0 < e) (hl : lpSize p w < e) :
+    Integrable (fun x => |w x| ^ p) volume ∧ (∫ x, |w x| ^ p) ≤ e ^ p := by
+  have hi := hw.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal hp.le] at hi
+  rw [obLpEq hp hw] at hl
+  simp only [Real.norm_eq_abs] at hi hl
+  refine ⟨hi, ?_⟩
+  have hn : 0 ≤ ∫ x, |w x| ^ p :=
+    integral_nonneg fun x => Real.rpow_nonneg (abs_nonneg _) _
+  have ht := Real.rpow_le_rpow (Real.rpow_nonneg hn _) hl.le hp.le
+  rwa [← Real.rpow_mul hn, one_div, inv_mul_cancel₀ hp.ne', Real.rpow_one] at ht
 
-lemma layer (u : H n) (k : ℕ) : ∃ p, ∃ hp : p ∈ W n (k+1),
-    V hn hs z hp = proj hn hs z (k+1) u - proj hn hs z k u ∧
-    Eigenfunction z s (modeEigenvalue n k) (B z s p) := by
-  obtain ⟨a,ha,ea⟩ := proj_mem hn hs z (k+1) u
-  obtain ⟨b,hb,eb⟩ := proj_mem hn hs z k u
-  have hb' := mono (Nat.le_succ k) hb
-  have hp := Submodule.add_mem _ ha (Submodule.smul_mem _ (-1 : ℝ) hb')
-  have h : V hn hs z hp = proj hn hs z (k+1) u - proj hn hs z k u := by
-    rw [V_add hn hs z ha (Submodule.smul_mem _ (-1 : ℝ) hb'), V_smul hn hs z hb',
-      neg_one_smul, ea, sub_eq_add_neg]
-    exact congrArg (fun y => proj hn hs z (k+1) u + -y) eb
-  refine ⟨_,hp,h,layer_eigen hn hs z hp (fun r hr => ?_)⟩
-  have h1 := proj_orth hn hs z u (mono (Nat.le_succ k) hr)
-  have h2 := proj_orth hn hs z u hr
-  change ⟪u - proj hn hs z (k+1) u, V hn hs z hr⟫_ℝ = 0 at h1
-  rw [h, inner_sub_left]
-  rw [inner_sub_left] at h1 h2
-  exact sub_eq_zero.mpr ((sub_eq_zero.mp h1).symm.trans (sub_eq_zero.mp h2))
-
-end Modes
-end OMA.S_arxiv_1905_08203
-end
-
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff InnerProductSpace
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-namespace Modes
-
-variable {n k : ℕ} {s : ℝ} {z : Space n} {p q : Space n → ℝ}
-
-abbrev Ambient (n : ℕ) := Letter n → ℝ
-def point (x : Space n) : Ambient n := fun a => letter a x
-
-lemma poly_mul {l : ℕ} (hp : p ∈ W n k) (hq : q ∈ W n l) : p * q ∈ W n (k+l) := by
-  induction hp using Submodule.span_induction with
-  | zero => rw [zero_mul]; exact Submodule.zero_mem _
-  | add _ _ _ _ ih jh => rw [add_mul]; exact Submodule.add_mem _ ih jh
-  | smul c _ _ ih => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c ih
-  | mem f hf =>
-    obtain ⟨w,hw,rfl⟩ := hf
-    have h : word w * q ∈ W n (l+w.length) := by
-      clear hw
-      induction w with
-      | nil => simpa [word] using hq
-      | cons a w ih =>
-        rw [word, mul_assoc, List.length_cons, ← Nat.add_assoc]
-        exact prepend a ih
-    exact mono (by omega) h
-
-def coordinate (a : Letter n) : C(Ambient n, ℝ) := ⟨fun y => y a, continuous_apply _⟩
-
-lemma approx_continuous (G : C(Ambient n, ℝ)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ k, ∃ p ∈ W n k, ∀ x, |p x - G (point x)| ≤ δ := by
-  let A := Algebra.adjoin ℝ (Set.range (coordinate (n := n)))
-  have hA : A.SeparatesPoints := by
-    intro x y hxy
-    obtain ⟨a, ha⟩ := Function.ne_iff.mp hxy
-    exact ⟨_, ⟨coordinate a, Algebra.subset_adjoin (Set.mem_range_self a), rfl⟩, ha⟩
-  obtain ⟨g,hg,he⟩ :=
-    ContinuousMap.exists_mem_subalgebra_near_continuous_of_isCompact_of_separatesPoints
-      hA G (isCompact_closedBall (0 : Ambient n) 1) hδ
-  have h : ∃ k, (fun x => g (point x)) ∈ W n k := by
-    clear he
-    unfold A at hg
-    induction hg using Algebra.adjoin_induction with
-    | mem f hf =>
-      obtain ⟨a, rfl⟩ := hf
-      refine ⟨2, ?_⟩
-      change letter a ∈ _
-      simpa only [word, mul_one] using word_mem [a] (k := 2) (by simp)
-    | algebraMap c =>
-      refine ⟨1, ?_⟩
-      have hc : (fun x : Space n => algebraMap ℝ C(Ambient n, ℝ) c (point x)) =
-          c • word [] := by ext; simp [word]
-      rw [hc]
-      exact Submodule.smul_mem _ _ (word_mem _ (by simp))
-    | add _ _ _ _ ih jh =>
-      obtain ⟨k,hk⟩ := ih
-      obtain ⟨l,hl⟩ := jh
-      exact ⟨max k l, Submodule.add_mem _ (mono (le_max_left _ _) hk)
-        (mono (le_max_right _ _) hl)⟩
-    | mul _ _ _ _ ih jh =>
-      obtain ⟨k,hk⟩ := ih
-      obtain ⟨l,hl⟩ := jh
-      exact ⟨k+l, poly_mul hk hl⟩
-  obtain ⟨k,hk⟩ := h
-  refine ⟨k,_,hk,fun x => (he _ ?_).le⟩
-  rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
-  exact fun a => stereo_abs 0 x 1 a
-
-lemma extend_test (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) (hp : IsTest p) :
-    ∃ G : C(Ambient n, ℝ), ∀ x, G (point (s • (x - z))) = p x / bubble z s x := by
-  obtain ⟨M,hM⟩ := hp.2.exists_bound_of_continuousOn (denom_smooth z s).continuous.continuousOn
-  let δ := 1 / (|M| + 1)
-  have hd : 0 < δ := by unfold δ; positivity
-  let d := fun y : Ambient n => y none + 1
-  let inv := fun (y : Ambient n) (i : Fin n) => z i + y (some i) / (s * max δ (d y))
-  let cut := fun y : Ambient n => min 1 (max 0 ((d y - δ) / δ))
-  have hc : Continuous d := by unfold d; fun_prop
-  have hden (y : Ambient n) : 0 < s * max δ (d y) :=
-    mul_pos hs (hd.trans_le (le_max_left _ _))
-  have hi : Continuous inv := by
-    refine continuous_pi fun i => continuous_const.add ((continuous_apply _).div
-      (continuous_const.mul (continuous_const.max hc)) (fun y => (hden y).ne'))
-  have ht : Continuous cut := by unfold cut; fun_prop
-  refine ⟨⟨fun y => cut y * (p (inv y) / bubble z s (inv y)),
-    ht.mul ((hp.1.continuous.comp hi).div ((bubble_smooth hs z).continuous.comp hi)
-      (fun y => (bubble_pos hn hs z _).ne'))⟩, fun x => ?_⟩
-  let y := point (s • (x - z))
-  change cut y * (p (inv y) / bubble z s (inv y)) = _
-  have hy (a : Letter n) : y a = stereo z s a x := congrFun (pull_letter z s a) x
-  have he : d y = 2 / denom z s x := by simp [d, hy, stereo, liftCoord]
-  have hD := denom_pos z s x
-  have hx (h : p x ≠ 0) : 2 * δ ≤ d y := by
-    have hm := hM x (subset_tsupport p h)
-    rw [Real.norm_of_nonneg hD.le] at hm
-    rw [he]
-    unfold δ
-    rw [← mul_div_assoc, mul_one]
-    exact div_le_div_of_nonneg_left (by norm_num) hD
-      (hm.trans ((le_abs_self M).trans (le_add_of_nonneg_right zero_le_one)))
-  by_cases h : δ ≤ d y
-  · have hinv : inv y = x := by
-      ext i
-      unfold inv
-      rw [max_eq_right h, he, hy]
-      simp only [stereo, liftCoord, reduceCtorEq, if_false, sub_zero]
-      field_simp
-      ring
-    rw [hinv]
-    by_cases h0 : p x = 0
-    · simp [h0]
-    have hh : 1 ≤ (d y - δ) / δ := by rw [le_div_iff₀ hd]; linarith [hx h0]
-    rw [show cut y = 1 from min_eq_left (hh.trans (le_max_right _ _)), one_mul]
-  · have h0 : p x = 0 := by by_contra h0; linarith [hx h0]
-    have hh : (d y - δ) / δ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hd.le
-    simp [cut, max_eq_left hh, h0]
-
-lemma weight_bound (hn : 3 ≤ n) (hs : 0 < s) (z : Space n) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : Space n → ℝ) (hp : MemLp p (crit n) volume),
-      ‖vec hn hs z hp‖ ≤ lpNorm p (crit n) volume * C := by
-  have := crit_holder hn
-  have h := power_gt_one hn
-  have hq : 0 < (criticalPower n - 1) / 2 := by linarith
-  have hm := (bubble_mem hn hs z).norm_rpow_div (ENNReal.ofReal ((criticalPower n - 1) / 2))
-  have he : (criticalPower n + 1) / ((criticalPower n - 1) / 2) = n := by
-    have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-    have h2 : 0 < (n : ℝ) - 2 := by linarith
-    rw [div_eq_iff hq.ne']
-    unfold criticalPower
+private theorem obPass (hn : 3 ≤ n) (he : EnergyEstimates n) {z : Space n} (hs : 0 < s)
+    (d : ℕ → ℕ) (V : ∀ j, Fin (d j) → Space n → ℝ)
+    (ht : ∀ φ : Space n → ℝ, IsTest φ → ∀ e : ℝ, 0 < e →
+      ∃ (N : ℕ) (a : ∀ j, Fin (d j) → ℝ), ∀ x,
+        |φ x - ∑ j ∈ Finset.range N, ∑ i, a j i * V j i x| ≤ e * bubble z s x)
+    (w : Space n → ℝ) (h : Space n → Space n) (hw : HasWeakGradient w h)
+    (δ : ℝ) (hδ : 0 < δ) :
+    ∃ (N : ℕ) (a : ∀ j, Fin (d j) → ℝ),
+      let W := fun x => ∑ j ∈ Finset.range N, ∑ i, a j i * V j i x
+      potential z s (w - W) (w - W) ≤ δ := by
+  let p := criticalPower n
+  have hp : 1 < p := obPp hn
+  have hm := (obMass0 hn).2
+  let e := Real.sqrt (δ / (4 * (obMass n + 1)))
+  have he0 : 0 < e := by unfold e; positivity
+  obtain ⟨S, hS, ha⟩ := he
+  obtain ⟨φ, hφ, hl, _⟩ := (ha w h hw).1 e he0
+  obtain ⟨N,a,hb⟩ := ht φ hφ e he0
+  let W := fun x => ∑ j ∈ Finset.range N, ∑ i, a j i * V j i x
+  refine ⟨N, a, ?_⟩
+  have hφ' : MemLp φ (ENNReal.ofReal (p + 1)) volume :=
+    hφ.1.continuous.memLp_of_hasCompactSupport hφ.2
+  have hp' : 0 < p + 1 := by linarith
+  obtain ⟨hi, hi'⟩ := obLpPower hp' (hw.1.sub hφ') he0 hl
+  have hu := (obData hn z s hs).2.1
+  let C := 4 / e ^ (p - 1)
+  have hc : 0 < C := by unfold C; positivity
+  have hbound : potential z s (w - W) (w - W) ≤
+      ∫ x, 4 * e ^ 2 * (bubble z s x) ^ (p + 1) + C * |(w - φ) x| ^ (p + 1) := by
+    unfold potential
+    refine integral_mono_of_nonneg ?_ ((hu.const_mul (4 * e ^ 2)).add (hi.const_mul C)) ?_
+    · filter_upwards with x
+      rw [mul_assoc]
+      exact mul_nonneg (Real.rpow_nonneg (obUp hn hs z x).le _) (mul_self_nonneg _)
+    · filter_upwards with x
+      change (bubble z s x) ^ (p - 1) * (w x - W x) * (w x - W x) ≤ _
+      rw [mul_assoc, ← sq, show w x - W x = (w x - φ x) + (φ x - W x) by ring]
+      exact obPointError (a := w x - φ x) (obUp hn hs z x) hp he0 (hb x)
+  have hsum : Integrable (fun x => 4 * e ^ 2 * (bubble z s x) ^ (p + 1)) volume :=
+    hu.const_mul _
+  rw [integral_add hsum (hi.const_mul C), integral_const_mul, integral_const_mul,
+    obMassMove hn hs z] at hbound
+  apply hbound.trans
+  apply (add_le_add le_rfl (mul_le_mul_of_nonneg_left hi' hc.le)).trans
+  have heq : C * e ^ (p + 1) = 4 * e ^ 2 := by
+    unfold C
+    rw [show p + 1 = p - 1 + 2 by ring, Real.rpow_add he0, Real.rpow_two]
+    have hpos := Real.rpow_pos_of_pos he0 (p - 1)
     field_simp
-    ring
-  rw [ENNReal.toReal_ofReal hq.le, crit, ← ENNReal.ofReal_div_of_pos hq, he,
-    ENNReal.ofReal_natCast] at hm
-  let w := fun x => ‖bubble z s x‖ ^ ((criticalPower n - 1) / 2)
-  refine ⟨lpNorm w n volume,lpNorm_nonneg,fun p hp => ?_⟩
-  have hh := ENNReal.toReal_mono (ENNReal.mul_ne_top hp.2.ne hm.2.ne)
-    (eLpNorm_smul_le_mul_eLpNorm (p := crit n) (q := n) (r := 2) hm.1 hp.1)
-  rw [ENNReal.toReal_mul, toReal_eLpNorm hp.1, toReal_eLpNorm hm.1] at hh
-  have he' (x : Space n) : weighted z s p x = p x * w x := by
-    unfold w
-    rw [weighted, Real.sqrt_eq_rpow, ← Real.rpow_mul (bubble_pos hn hs z x).le,
-      Real.norm_of_nonneg (bubble_pos hn hs z x).le, mul_comm, mul_one_div]
-  rw [vec, Lp.norm_toLp, funext he']
-  exact hh
-
-lemma dense (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
-    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g)
-    (N : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ, ‖vec hn hs z hu.1 - proj hn hs z (N+l) (vec hn hs z hu.1)‖ ^ 2 ≤ ε := by
-  obtain ⟨C,hC,hb⟩ := weight_bound hn hs z
-  let M := lpNorm (bubble z s) (crit n) volume
-  have hM : 0 ≤ M := lpNorm_nonneg
-  let δ := Real.sqrt ε / ((1 + M) * (C + 1))
-  have hd : 0 < δ := by unfold δ; positivity
-  obtain ⟨φ,hφ,_,he⟩ := weak_approx hn hu δ hd
-  obtain ⟨G,hG⟩ := extend_test hn hs z hφ
-  obtain ⟨k,p,hp,ha⟩ := approx_continuous G hd
-  have h1 : lpNorm (φ - B z s p) (crit n) volume ≤ δ * M := by
-    have ha' (x : Space n) : ‖(φ - B z s p) x‖ ≤ (δ • bubble z s) x := by
-      have h := ha (s • (x - z))
-      rw [hG, abs_sub_comm] at h
-      have hx := bubble_pos hn hs z x
-      rw [Pi.sub_apply, B_apply, Real.norm_eq_abs, Pi.smul_apply, smul_eq_mul,
-        show φ x - bubble z s x * p (s • (x-z)) =
-          (φ x / bubble z s x - p (s • (x-z))) * bubble z s x by field_simp,
-        abs_mul, abs_of_pos hx]
-      exact mul_le_mul_of_nonneg_right h hx.le
-    have h := lpNorm_mono_real ((bubble_mem hn hs z).const_smul δ) ha'
-    rw [lpNorm_const_smul] at h
-    change _ ≤ ‖δ‖ * M at h
-    rwa [Real.norm_of_nonneg hd.le] at h
-  have h2 := (lpNorm_sub_le_lpNorm_sub_add_lpNorm_sub (h := B z s p)
-    (show MemLp u (crit n) volume from hu.1) (test_mem hφ _) (crit_ge hn)).trans (add_le_add he h1)
-  have hv := (regular hn hs z hp).2.1
-  have heq : vec hn hs z hu.1 - V hn hs z hp = vec hn hs z (hu.1.sub hv) := by
-    unfold V vec
-    rw [← MemLp.toLp_sub, MemLp.toLp_eq_toLp_iff]
-    exact Eventually.of_forall fun x => by simp [weighted, mul_sub]
-  refine ⟨k, ?_⟩
-  rw [← Real.sq_sqrt hε.le]
-  apply pow_le_pow_left₀ (norm_nonneg _)
-  refine (proj_best hn hs z _ (mono (Nat.le_add_left k N) hp)).trans ?_
-  change ‖vec hn hs z hu.1 - V hn hs z hp‖ ≤ _
   rw [heq]
-  refine (hb _ _).trans ((mul_le_mul_of_nonneg_right h2 hC).trans ?_)
+  have hs' : e ^ 2 = δ / (4 * (obMass n + 1)) := Real.sq_sqrt (by positivity)
+  rw [hs']
+  field_simp
+  linarith
+
+
+private def ObUniform (n : ℕ) : Prop :=
+  ∃ (d : ℕ → ℕ) (c : ∀ j, Fin (d j) → ℝ),
+    (∀ j i, 0 < c j i) ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+      ∃ V : ∀ j, Fin (d j) → Space n → ℝ,
+        (∀ j i, HasWeakGradient (V j i) (partialDeriv (V j i)) ∧
+          (∀ x, |V j i x| ≤ c j i * bubble z s x)) ∧
+        (∀ i, ∃ b t, V 1 i = tangentMode z s b t) ∧
+        (∀ j i, ∃ c : ∀ k, Fin (d k) → ℝ,
+          ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+            dirichlet h (partialDeriv (V j i)) = obMu n j * potential z s w (V j i) +
+              ∑ k ∈ Finset.range j, ∑ l, c k l * potential z s w (V k l)) ∧
+        (∀ j i, potential z s (V j i) (V j i) = 1) ∧
+        (∀ a b : (Σ j, Fin (d j)), a ≠ b →
+          potential z s (V a.1 a.2) (V b.1 b.2) = 0) ∧
+        (∀ φ : Space n → ℝ, IsTest φ → ∀ e : ℝ, 0 < e →
+          ∃ (N : ℕ) (a : ∀ j, Fin (d j) → ℝ), ∀ x,
+            |φ x - ∑ j ∈ Finset.range N, ∑ i, a j i * V j i x| ≤ e * bubble z s x)
+
+private theorem obUniformDense (hn : 3 ≤ n) (he : EnergyEstimates n) (hb : ObUniform n) :
+    ObDense n := by
+  obtain ⟨d,c,hc,hb⟩ := hb
+  refine ⟨d, c, hc, ?_⟩
+  intro z s hs
+  obtain ⟨V,hv,ht,htr,hd,ho,hp⟩ := hb z s hs
+  exact ⟨V, hv, ht, htr, hd, ho, obPass hn he hs d V hp⟩
+
+private def ObAlgebra (n : ℕ) : Prop :=
+  ∃ (d : ℕ → ℕ) (c : ∀ j, Fin (d j) → ℝ),
+    (∀ j i, 0 < c j i) ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+      ∃ V : ∀ j, Fin (d j) → Space n → ℝ,
+        (∀ j i, HasWeakGradient (V j i) (partialDeriv (V j i)) ∧
+          (∀ x, |V j i x| ≤ c j i * bubble z s x)) ∧
+        (∀ i, ∃ b t, V 1 i = tangentMode z s b t) ∧
+        (∀ j i, ∃ c : ∀ k, Fin (d k) → ℝ,
+          ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+            dirichlet h (partialDeriv (V j i)) = obMu n j * potential z s w (V j i) +
+              ∑ k ∈ Finset.range j, ∑ l, c k l * potential z s w (V k l)) ∧
+        (∀ j i, potential z s (V j i) (V j i) = 1) ∧
+        (∀ a b : (Σ j, Fin (d j)), a ≠ b →
+          potential z s (V a.1 a.2) (V b.1 b.2) = 0) ∧
+        (∃ A : Subalgebra ℝ C(OnePoint (Space n), ℝ), A.SeparatesPoints ∧
+          ∀ f ∈ A, ∃ (N : ℕ) (a : ∀ j, Fin (d j) → ℝ), ∀ x : Space n,
+            bubble z s x * f (x : OnePoint (Space n)) = ∑ j ∈ Finset.range N, ∑ i, a j i * V j i x)
+
+private theorem obAlgebraUniform (hn : 3 ≤ n) (hb : ObAlgebra n) : ObUniform n := by
+  obtain ⟨d,c,hc,hb⟩ := hb
+  refine ⟨d, c, hc, ?_⟩
+  intro z s hs
+  obtain ⟨V,hv,ht,htr,hd,ho,A,hsep,hspan⟩ := hb z s hs
+  refine ⟨V, hv, ht, htr, hd, ho, ?_⟩
+  intro φ hφ e he
+  have hf : Continuous (fun x => φ x / bubble z s x) :=
+    hφ.1.continuous.div (obUc hn hs z) fun x => (obUp hn hs z x).ne'
+  let f : OnePoint (Space n) → ℝ :=
+    OnePoint.rec (C := fun _ => ℝ) 0 (fun x => φ x / bubble z s x)
+  have hcompact : IsCompact (tsupport φ) := hφ.2
+  have hcont : Continuous f := by
+    refine (OnePoint.continuous_iff f).mpr ⟨?_, hf⟩
+    change Filter.Tendsto (fun x => φ x / bubble z s x) (Filter.coclosedCompact (Space n))
+      (nhds (0 : ℝ))
+    have hc : (tsupport φ)ᶜ ∈ Filter.coclosedCompact (Space n) := by
+      rw [Filter.coclosedCompact_eq_cocompact]
+      exact hcompact.compl_mem_cocompact
+    have ht : Filter.Tendsto (fun _ : Space n => (0 : ℝ))
+        (Filter.coclosedCompact (Space n)) (nhds (0 : ℝ)) := tendsto_const_nhds
+    refine ht.congr' ?_
+    filter_upwards [hc] with x hx
+    have hx0 : φ x = 0 := by
+      by_contra h
+      exact hx (subset_tsupport φ h)
+    simp [hx0]
+  obtain ⟨g,hg⟩ := ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints
+    A hsep f hcont e he
+  obtain ⟨N, a, ha⟩ := hspan g.val g.property
+  refine ⟨N, a, fun x => ?_⟩
+  have hx := hg (x : OnePoint (Space n))
+  change ‖g.val (x : OnePoint (Space n)) - φ x / bubble z s x‖ < e at hx
+  rw [Real.norm_eq_abs, abs_sub_comm] at hx
+  have hu := obUp hn hs z x
+  rw [← ha]
+  have heq : φ x - bubble z s x * g.val (x : OnePoint (Space n)) =
+      (φ x / bubble z s x - g.val (x : OnePoint (Space n))) * bubble z s x := by
+    rw [sub_mul, div_mul_cancel₀ _ hu.ne', mul_comm (bubble z s x)]
+  rw [heq, abs_mul, abs_of_pos hu]
+  exact mul_le_mul_of_nonneg_right hx.le hu.le
+
+
+
+/- Work in the unscaled chart y = s • (x - z). Its linear spherical
+   coordinates form a finite-dimensional subspace of all real functions.
+   Polarization here uses pointwise limits inside a closed finite span. -/
+private noncomputable def obCoord (n : ℕ) :
+    (Space n × ℝ) →ₗ[ℝ] (Space n → ℝ) where
+  toFun p := obX 0 1 p.1 p.2
+  map_add' p q := by
+    funext x
+    simp only [obX, obQ, Prod.fst_add, Prod.snd_add, Pi.add_apply, add_mul,
+      Finset.sum_add_distrib]
+    ring
+  map_smul' a p := by
+    funext x
+    simp only [obX, obQ, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul,
+      RingHom.id_apply, mul_assoc, ← Finset.mul_sum]
+    ring
+
+private noncomputable def obBox (n j : ℕ) : Submodule ℝ (Space n → ℝ) :=
+  (1 ⊔ (obCoord n).range) ^ j
+
+private theorem obBoxFG (n j : ℕ) : (obBox n j).FG := by
+  have h : (1 : Submodule ℝ (Space n → ℝ)).FG := by
+    simpa using (Submodule.fg_range (obCoord n)).pow 0
+  exact (h.sup (Submodule.fg_range _)).pow j
+
+private theorem obBoxMono (n : ℕ) : Monotone (obBox n) := by
+  intro a b hab
+  exact pow_le_pow_right' le_sup_left hab
+
+private theorem obBoxPow (hf : f ∈ (obCoord n).range) (j : ℕ) : f ^ j ∈ obBox n j :=
+  Submodule.pow_mem_pow _ (show f ∈ 1 ⊔ (obCoord n).range from
+    (le_sup_right : (obCoord n).range ≤ 1 ⊔ (obCoord n).range) hf) j
+
+private noncomputable def obPowers (n : ℕ) : Submodule ℝ (Space n → ℝ) :=
+  Submodule.span ℝ {u | ∃ f ∈ (obCoord n).range, ∃ j : ℕ, f ^ j = u}
+
+private theorem obInPowers (hf : f ∈ (obCoord n).range) (j : ℕ) :
+    f ^ j ∈ obPowers n := Submodule.subset_span ⟨f,hf,j,rfl⟩
+
+private theorem obPolar (hf : f ∈ (obCoord n).range) (hg : g ∈ (obCoord n).range)
+    (j : ℕ) : f ^ j * g ∈ obPowers n := by
+  let M := obBox n (j+1) ⊓ obPowers n
+  have : FiniteDimensional ℝ M := Module.Finite.of_fg
+    ((obBoxFG n (j+1)).of_le inf_le_left)
+  have hm (r : ℝ) : (f + r • g) ^ (j+1) ∈ M := by
+    have h := (obCoord n).range.add_mem hf ((obCoord n).range.smul_mem r hg)
+    exact ⟨obBoxPow h _, obInPowers h _⟩
+  let F := fun r : ℝ => (f + r • g) ^ (j+1)
+  have ht : Filter.Tendsto (fun r : ℝ => r⁻¹ • (F (0 + r) - F 0))
+      (nhdsWithin 0 {0}ᶜ) (nhds (((j+1 : ℕ) : ℝ) • (f ^ j * g))) := by
+    refine tendsto_pi_nhds.mpr fun x => ?_
+    have hd := ((((hasDerivAt_id' (0 : ℝ)).mul_const (g x)).const_add (f x)).pow
+      (j+1)).tendsto_slope_zero
+    simpa [F, smul_eq_mul, mul_assoc] using hd
+  have hmem := M.closed_of_finiteDimensional.mem_of_tendsto ht
+    (Filter.Eventually.of_forall fun r => M.smul_mem r⁻¹ (M.sub_mem (hm _) (hm _)))
+  have hne : ((j+1 : ℕ) : ℝ) ≠ 0 := by positivity
+  exact ((M.smul_mem_iff hne).mp hmem).2
+
+private theorem obPowLinear (hf : f ∈ obPowers n) (hg : g ∈ (obCoord n).range) :
+    f * g ∈ obPowers n := by
+  induction hf using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨v,hv,j,rfl⟩ := hu
+    exact obPolar hv hg j
+  | zero => simp
+  | add x y _ _ hx hy => rw [add_mul]; exact (obPowers n).add_mem hx hy
+  | smul a x _ hx => rw [smul_mul_assoc]; exact (obPowers n).smul_mem a hx
+
+private theorem obPowMul (hf : f ∈ obPowers n) (hg : g ∈ obPowers n) :
+    f * g ∈ obPowers n := by
+  induction hg using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨v,hv,j,rfl⟩ := hu
+    induction j with
+    | zero => simpa using hf
+    | succ k ih => rw [pow_succ, ← mul_assoc]; exact obPowLinear ih hv
+  | zero => simp
+  | add x y _ _ hx hy => rw [mul_add]; exact (obPowers n).add_mem hx hy
+  | smul a x _ hx => rw [mul_smul_comm]; exact (obPowers n).smul_mem a hx
+
+private theorem obPowConst (n : ℕ) (r : ℝ) :
+    (fun _ : Space n => r) ∈ obPowers n := by
+  have h : (1 : Space n → ℝ) ∈ obPowers n := by
+    simpa using obInPowers (obCoord n).range.zero_mem 0
+  simpa [show (1 : Space n → ℝ) = fun _ => 1 from rfl, Pi.smul_def, smul_eq_mul]
+    using (obPowers n).smul_mem r h
+
+
+private noncomputable def obAlg (z : Space n) (s : ℝ) :
+    Subalgebra ℝ C(OnePoint (Space n), ℝ) where
+  carrier := {F | ∃ f ∈ obPowers n, ∀ x : Space n,
+    F (x : OnePoint (Space n)) = f (s • (x - z))}
+  add_mem' := by
+    rintro F G ⟨f,hf,ef⟩ ⟨g,hg,eg⟩
+    exact ⟨f + g, (obPowers n).add_mem hf hg, fun x => congrArg₂ (· + ·) (ef x) (eg x)⟩
+  mul_mem' := by
+    rintro F G ⟨f,hf,ef⟩ ⟨g,hg,eg⟩
+    exact ⟨f * g, obPowMul hf hg, fun x => congrArg₂ (· * ·) (ef x) (eg x)⟩
+  zero_mem' := ⟨_, obPowConst n 0, fun _ => rfl⟩
+  one_mem' := ⟨_, obPowConst n 1, fun _ => rfl⟩
+  algebraMap_mem' r := ⟨_, obPowConst n r, fun _ => rfl⟩
+
+private theorem obChartD (n : ℕ) : obD (0 : Space n) 1 ∈ obPowers n := by
+  have h := obInPowers (show obX (0 : Space n) 1 0 1 ∈ (obCoord n).range from
+    ⟨(0,1),rfl⟩) 1
+  rw [pow_one] at h
+  have heq : obD (0 : Space n) 1 =
+      (2 : ℝ)⁻¹ • ((fun _ => (1 : ℝ)) - obX 0 1 0 1) := by
+    funext x
+    simp [obX, obQ, smul_eq_mul]
+  rw [heq]
+  exact (obPowers n).smul_mem _ ((obPowers n).sub_mem (obPowConst n 1) h)
+
+private theorem obChartB (i : Fin n) :
+    (fun y : Space n => obD 0 1 y * y i) ∈ obPowers n := by
+  have h := obInPowers (show obX 0 1 (obE i) 0 ∈ (obCoord n).range from
+    ⟨(obE i,0),rfl⟩) 1
+  rw [pow_one] at h
+  have heq : (fun y : Space n => obD 0 1 y * y i) =
+      (2 : ℝ)⁻¹ • obX 0 1 (obE i) 0 := by
+    funext x
+    simp [obX, obQ, obE, obY, smul_eq_mul]
+    ring
+  rw [heq]
+  exact (obPowers n).smul_mem _ h
+
+
+private theorem obChartLimit (hs : 0 < s) (z : Space n) :
+    Filter.Tendsto (fun x => obD 0 1 (s • (x - z))) (Filter.coclosedCompact (Space n))
+      (nhds (0 : ℝ)) := by
+  rw [Filter.coclosedCompact_eq_cocompact]
+  have ht : Filter.Tendsto (fun x => 1 + obR 0 1 (s • (x - z)))
+      (Filter.cocompact (Space n)) Filter.atTop := by
+    apply Filter.tendsto_atTop.2
+    intro r
+    have h := (tendsto_norm_cocompact_atTop (E := Space n)).eventually
+      (Filter.eventually_ge_atTop (r / s + ‖z‖))
+    filter_upwards [h] with x hx
+    have hy : r ≤ ‖s • (x - z)‖ := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos hs, mul_comm, ← div_le_iff₀ hs]
+      linarith [norm_sub_norm_le x z]
+    nlinarith [obRlarge (s • (x - z)), sq_nonneg (‖s • (x - z)‖ - 1)]
+  exact tendsto_const_nhds.div_atTop ht
+
+private theorem obChartLimitB (hs : 0 < s) (z : Space n) (i : Fin n) :
+    Filter.Tendsto (fun x => obD 0 1 (s • (x - z)) * (s • (x - z)) i)
+      (Filter.coclosedCompact (Space n)) (nhds (0 : ℝ)) := by
+  have ht := (obChartLimit hs z).sqrt
+  rw [Real.sqrt_zero] at ht
+  refine tendsto_zero_iff_norm_tendsto_zero.mpr
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht
+      (fun x => norm_nonneg _) ?_)
+  intro x
+  let y := s • (x - z)
+  change ‖obD 0 1 y * y i‖ ≤ Real.sqrt (obD 0 1 y)
+  have h : y i ^ 2 ≤ obR 0 1 y := by
+    simpa [obR, obY] using (Finset.single_le_sum (f := fun j => obY 0 1 j y ^ 2)
+      (fun j _ => sq_nonneg _) (Finset.mem_univ i))
+  rw [Real.norm_eq_abs, Real.le_sqrt (abs_nonneg _) (obDp one_pos 0 y).le, sq_abs, mul_pow]
+  unfold obD
+  have hp := obRp 0 y 1
+  field_simp
+  linarith
+
+private theorem obChartMember (z : Space n) (s : ℝ)
+    (hf : f ∈ obPowers n) (hc : Continuous f)
+    (ht : Filter.Tendsto (fun x => f (s • (x - z))) (Filter.coclosedCompact (Space n))
+      (nhds (0 : ℝ))) :
+    ∃ F ∈ obAlg z s, F OnePoint.infty = 0 ∧ ∀ x : Space n,
+      F (x : OnePoint (Space n)) = f (s • (x - z)) := by
+  let F := OnePoint.rec (X := Space n) (C := fun _ => ℝ) 0 (fun x => f (s • (x - z)))
+  have hF : Continuous F := (OnePoint.continuous_iff F).mpr
+    ⟨ht, hc.comp (show Continuous (fun x => s • (x - z)) by fun_prop)⟩
+  exact ⟨⟨F,hF⟩, ⟨_,hf,fun _ => rfl⟩, rfl, fun _ => rfl⟩
+
+private theorem obSeparate (hs : 0 < s) (z : Space n) : (obAlg z s).SeparatesPoints := by
+  obtain ⟨D,hD,hD0,hD'⟩ := obChartMember z s (obChartD n) (obDc 0 1) (obChartLimit hs z)
+  intro x y hxy
+  by_contra h
+  have he (F : C(OnePoint (Space n), ℝ)) (hF : F ∈ obAlg z s) : F x = F y := by
+    by_contra hne
+    exact h ⟨F, ⟨F,hF,rfl⟩, hne⟩
+  apply hxy
+  clear h hxy
+  revert he
+  induction x using OnePoint.rec <;> induction y using OnePoint.rec
+  · exact fun _ => rfl
+  · intro he
+    have hh := he D hD
+    rw [hD0, hD'] at hh
+    exact ((obDp one_pos 0 _).ne hh).elim
+  · intro he
+    have hh := he D hD
+    rw [hD0, hD'] at hh
+    exact ((obDp one_pos 0 _).ne' hh).elim
+  · rename_i x y
+    intro he
+    have hd := he D hD
+    rw [hD',hD'] at hd
+    suffices x = y by rw [this]
+    funext i
+    obtain ⟨B,hB,_,hB'⟩ := obChartMember z s (obChartB i)
+      ((obDc 0 1).mul (continuous_apply i)) (obChartLimitB hs z i)
+    have hb := he B hB
+    rw [hB', hB', hd] at hb
+    have hv := mul_left_cancel₀ (obDp one_pos 0 _).ne' hb
+    simp only [Pi.smul_apply, smul_eq_mul, Pi.sub_apply] at hv
+    linarith only [mul_left_cancel₀ hs.ne' hv]
+
+
+/- Lift chart functions and keep the regularity needed for linearity
+   of both pairings. -/
+private noncomputable def obV (z : Space n) (s : ℝ) (f : Space n → ℝ) (x : Space n) : ℝ :=
+  bubble z s x * f (s • (x - z))
+
+private theorem obVadd (z : Space n) (s : ℝ) (f g : Space n → ℝ) :
+    obV z s (f + g) = obV z s f + obV z s g := by
+  funext x
+  simp [obV, mul_add]
+
+private theorem obVsmul (z : Space n) (s : ℝ) (a : ℝ) (f : Space n → ℝ) :
+    obV z s (a • f) = a • obV z s f := by
+  funext x
+  simp [obV, smul_eq_mul, mul_left_comm]
+
+private theorem obVzero (z : Space n) (s : ℝ) : obV z s 0 = 0 := by
+  funext x
+  simp [obV]
+
+private theorem obPdAdd (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) :
+    partialDeriv (f + g) = partialDeriv f + partialDeriv g := by
+  funext x i
+  rw [partialDeriv, fderiv_add (hf x) (hg x)]
+  rfl
+
+private theorem obPdSmul (hf : Differentiable ℝ f) (a : ℝ) :
+    partialDeriv (a • f) = fun x i => a * partialDeriv f x i := by
+  funext x i
+  rw [partialDeriv, fderiv_const_smul (hf x)]
+  rfl
+
+private theorem obWeakAdd (df : Differentiable ℝ f) (dg : Differentiable ℝ g)
+    (hf : HasWeakGradient f (partialDeriv f)) (hg : HasWeakGradient g (partialDeriv g)) :
+    HasWeakGradient (f + g) (partialDeriv (f + g)) := by
+  rw [obPdAdd df dg]
+  refine ⟨hf.1.add hg.1, fun i => (hf.2.1 i).add (hg.2.1 i), ?_⟩
+  intro φ hφ i
+  have h1 : Integrable (fun x => f x * partialDeriv φ x i) volume :=
+    (df.continuous.mul (obTestPd hφ i).1).integrable_of_hasCompactSupport
+      (obTestPd hφ i).2.mul_left
+  have h2 : Integrable (fun x => g x * partialDeriv φ x i) volume :=
+    (dg.continuous.mul (obTestPd hφ i).1).integrable_of_hasCompactSupport
+      (obTestPd hφ i).2.mul_left
+  have h3 : MemLp φ 2 volume :=
+    hφ.1.continuous.memLp_of_hasCompactSupport hφ.2
+  have h4 : Integrable (fun x => partialDeriv f x i * φ x) volume :=
+    (hf.2.1 i).integrable_mul h3
+  have h5 : Integrable (fun x => partialDeriv g x i * φ x) volume :=
+    (hg.2.1 i).integrable_mul h3
+  simp only [Pi.add_apply, add_mul]
+  rw [integral_add h1 h2, integral_add h4 h5, hf.2.2 _ hφ, hg.2.2 _ hφ]
+  ring
+
+private def ObNice (f : Space n → ℝ) : Prop :=
+  (∃ C : ℝ, 0 < C ∧ ∀ x, |f x| ≤ C) ∧
+  ∀ (z : Space n) (s : ℝ), 0 < s → Differentiable ℝ (obV z s f) ∧
+    HasWeakGradient (obV z s f) (partialDeriv (obV z s f))
+
+private theorem ObNice.add' (hf : ObNice f) (hg : ObNice g) : ObNice (f + g) := by
+  constructor
+  · obtain ⟨c,hc,hcf⟩ := hf.1
+    obtain ⟨d,hd,hdg⟩ := hg.1
+    exact ⟨_, add_pos hc hd, fun x => (abs_add_le _ _).trans (add_le_add (hcf x) (hdg x))⟩
+  intro z s hs
+  obtain ⟨df,hf'⟩ := hf.2 z s hs
+  obtain ⟨dg,hg'⟩ := hg.2 z s hs
+  rw [obVadd]
+  exact ⟨df.add dg, obWeakAdd df dg hf' hg'⟩
+
+private theorem ObNice.scale (hf : ObNice f) (a : ℝ) : ObNice (a • f) := by
+  constructor
+  · obtain ⟨c,hc,hcf⟩ := hf.1
+    refine ⟨|a| * c + 1, by positivity, fun x => ?_⟩
+    rw [Pi.smul_apply, smul_eq_mul, abs_mul]
+    exact (mul_le_mul_of_nonneg_left (hcf x) (abs_nonneg a)).trans (by linarith)
+  intro z s hs
+  obtain ⟨df,hf'⟩ := hf.2 z s hs
+  rw [obVsmul, obPdSmul df]
+  exact ⟨df.const_smul _, obScaleWeak hf' _⟩
+
+private theorem obNiceZero (n : ℕ) : ObNice (0 : Space n → ℝ) := by
+  refine ⟨⟨1,one_pos,by simp⟩, fun z s hs => ?_⟩
+  rw [obVzero]
+  have hd : partialDeriv (0 : Space n → ℝ) = 0 := by
+    funext x i
+    simp [partialDeriv]
+  rw [hd]
+  exact ⟨differentiable_const _, by simp, fun _ => by simp, by simp⟩
+
+private theorem obVbound (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
+    {c : ℝ} (hf : ∀ x, |f x| ≤ c) (x : Space n) :
+    |obV z s f x| ≤ c * bubble z s x := by
+  rw [obV, abs_mul, abs_of_pos (obUp hn hs z x), mul_comm]
+  exact mul_le_mul_of_nonneg_right (hf _) (obUp hn hs z x).le
+
+private theorem obVint (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
+    (hf : ObNice f) {w : Space n → ℝ} {h : Space n → Space n} (hw : HasWeakGradient w h) :
+    ObInt z s w (obV z s f) := by
+  obtain ⟨_,_,hc⟩ := hf.1
+  exact obModeInt hn hs z hw (hf.2 z s hs).2 (obVbound hn hs z hc)
+
+
+private theorem obVaddP (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
+    (hf : ObNice f) (hg : ObNice g) {w : Space n → ℝ} {h : Space n → Space n}
+    (hw : HasWeakGradient w h) :
+    potential z s w (obV z s (f + g)) =
+      potential z s w (obV z s f) + potential z s w (obV z s g) := by
+  rw [obVadd]
+  simp only [potential, Pi.add_apply, mul_add]
+  exact integral_add (obVint hn hs z hf hw) (obVint hn hs z hg hw)
+
+private theorem obVsmulP (z : Space n) (s : ℝ) (w f : Space n → ℝ) (a : ℝ) :
+    potential z s w (obV z s (a • f)) = a * potential z s w (obV z s f) := by
+  rw [obVsmul, obPot, obPot, ← integral_const_mul]
+  apply integral_congr_ae
+  filter_upwards with x
+  exact mul_left_comm _ _ _
+
+private theorem obVzeroP (z : Space n) (s : ℝ) (w : Space n → ℝ) :
+    potential z s w (obV z s 0) = 0 := by simp [obVzero, potential]
+
+private theorem obVaddD (hs : 0 < s) (z : Space n)
+    (hf : ObNice f) (hg : ObNice g) {w : Space n → ℝ} {h : Space n → Space n}
+    (hw : HasWeakGradient w h) :
+    dirichlet h (partialDeriv (obV z s (f + g))) =
+      dirichlet h (partialDeriv (obV z s f)) + dirichlet h (partialDeriv (obV z s g)) := by
+  obtain ⟨df,hf'⟩ := hf.2 z s hs
+  obtain ⟨dg,hg'⟩ := hg.2 z s hs
+  rw [obVadd, obPdAdd df dg]
+  simp only [dirichlet, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+  exact integral_add (obDirInt hw.2.1 hf'.2.1) (obDirInt hw.2.1 hg'.2.1)
+
+/- The second argument on the right of the weak equation is a
+   lower-degree correction. All charts use the same correction. -/
+private def ObRel (j : ℕ) (f r : Space n → ℝ) : Prop :=
+  ObNice f ∧ ObNice r ∧
+    ∀ (z : Space n) (s : ℝ), 0 < s →
+    ∀ (w : Space n → ℝ) (h : Space n → Space n), HasWeakGradient w h →
+      dirichlet h (partialDeriv (obV z s f)) =
+        obMu n j * potential z s w (obV z s f) + potential z s w (obV z s r)
+
+variable {j k : ℕ} {r q : Space n → ℝ}
+
+private theorem ObRel.add' (hf : ObRel j f r) (hg : ObRel j g q) (hn : 3 ≤ n) :
+    ObRel j (f + g) (r + q) := by
+  refine ⟨hf.1.add' hg.1, hf.2.1.add' hg.2.1, fun z s hs w h hw => ?_⟩
+  rw [obVaddD hs z hf.1 hg.1 hw, obVaddP hn hs z hf.1 hg.1 hw,
+    obVaddP hn hs z hf.2.1 hg.2.1 hw, hf.2.2 z s hs w h hw, hg.2.2 z s hs w h hw]
+  ring
+
+private theorem ObRel.scale (hf : ObRel j f r) (a : ℝ) :
+    ObRel j (a • f) (a • r) := by
+  refine ⟨hf.1.scale a, hf.2.1.scale a, fun z s hs w h hw => ?_⟩
+  rw [obVsmulP, obVsmulP, obVsmul, obPdSmul (hf.1.2 z s hs).1, obDirScale,
+    hf.2.2 z s hs w h hw]
+  ring
+
+private theorem obRelZero (n j : ℕ) : ObRel j (0 : Space n → ℝ) 0 := by
+  refine ⟨obNiceZero n, obNiceZero n, fun z s hs w h hw => ?_⟩
+  simp [obVzero, potential, dirichlet, partialDeriv]
+
+private theorem obVpow (hs : 0 < s) (z b : Space n) (t : ℝ) (j : ℕ) :
+    obV z s (obX 0 1 b t ^ j) = fun x => bubble z s x * obX z s b t x ^ j := by
+  funext x
+  have he : obX 0 1 b t (s • (x - z)) = obX z s b t x := by
+    simp [obX, obD, obR, obQ, obY, smul_eq_mul]
+    field_simp
+    simp
+  simp only [obV, Pi.pow_apply, he]
+
+private theorem obNicePow (hn : 3 ≤ n) (he : EnergyEstimates n)
+    (b : Space n) (t : ℝ) (j : ℕ) : ObNice (obX 0 1 b t ^ j) := by
+  constructor
+  · have hm : 0 ≤ modeSize b t := Real.sqrt_nonneg _
+    refine ⟨modeSize b t ^ j + 1, by positivity, fun x => ?_⟩
+    rw [Pi.pow_apply, abs_pow]
+    exact (pow_le_pow_left₀ (abs_nonneg _) (obXle one_pos 0 x b t) j).trans (by linarith)
+  intro z s hs
+  rw [obVpow hs]
+  refine ⟨fun x => ?_, (obPolynomial hn he hs z b t j).1⟩
+  let i : Fin n := ⟨0, by omega⟩
+  exact (obUd hs z x i).1.mul ((obXd hs z x b t i).1.pow j)
+
+private noncomputable def obCoeff (b : Space n) (t : ℝ) (j : ℕ) : ℝ :=
+  -(4 * (j : ℝ) * ((j - 1 : ℕ) : ℝ) * modeSize b t ^ 2) /
+    ((n : ℝ) * ((n : ℝ) - 2))
+
+private theorem obRelPow (hn : 3 ≤ n) (he : EnergyEstimates n) (b : Space n)
+    (t : ℝ) (j : ℕ) : ObRel j (obX 0 1 b t ^ j)
+      (obCoeff b t j • (obX 0 1 b t ^ (j - 2))) := by
+  have hf := obNicePow hn he b t j
+  have hg := obNicePow hn he b t (j - 2)
+  refine ⟨hf, hg.scale _, fun z s hs w h hw => ?_⟩
+  have hi := obVint hn hs z hf hw
+  have hj := obVint hn hs z hg hw
+  unfold ObInt at hi hj
+  rw [obVsmulP, obPot, obPot, ← integral_const_mul, ← integral_const_mul]
+  erw [← integral_add (hi.const_mul (obMu n j)) (hj.const_mul (obCoeff b t j))]
+  rw [obVpow hs, obVpow hs, obDirSwap, (obPolynomial hn he hs z b t j).2 w h hw]
+  apply integral_congr_ae
+  filter_upwards with x
+  have heq : Real.rpow (bubble z s x) (criticalPower n - 1) =
+      (n : ℝ) * ((n : ℝ) - 2) * obD z s x ^ 2 := obWeight hn hs z x
+  rw [heq]
+  have hp := obN hn
+  have hn' : 0 < (n : ℝ) := by linarith
+  unfold obCoeff
+  field_simp
+  ring
+
+
+/- Inside the degree bound select exactly the modes satisfying the
+   desired equation in every chart. At degree one restrict to tangents. -/
+private noncomputable def obEig (hn : 3 ≤ n) (j : ℕ) :
+    Submodule ℝ (Space n → ℝ) where
+  carrier := {f | f ∈ obBox n j ∧ (j = 1 → f ∈ (obCoord n).range) ∧ ObRel j f 0}
+  zero_mem' := ⟨(obBox n j).zero_mem, fun _ => (obCoord n).range.zero_mem, obRelZero _ _⟩
+  add_mem' := by
+    rintro f g ⟨h1,h2,h3⟩ ⟨h4,h5,h6⟩
+    exact ⟨(obBox n j).add_mem h1 h4, fun hj => (obCoord n).range.add_mem (h2 hj) (h5 hj),
+      by simpa using h3.add' h6 hn⟩
+  smul_mem' := by
+    rintro a f ⟨h1,h2,h3⟩
+    exact ⟨(obBox n j).smul_mem a h1, fun hj => (obCoord n).range.smul_mem a (h2 hj),
+      by simpa using h3.scale a⟩
+
+private theorem obEigNice {hn : 3 ≤ n} (hf : f ∈ obEig hn j) : ObNice f := hf.2.2.1
+
+private theorem obEigEq {hn : 3 ≤ n} (hf : f ∈ obEig hn j)
+    (hs : 0 < s) (z : Space n) {w : Space n → ℝ} {h : Space n → Space n}
+    (hw : HasWeakGradient w h) :
+    dirichlet h (partialDeriv (obV z s f)) = obMu n j * potential z s w (obV z s f) := by
+  have hrel : ObRel j f 0 := hf.2.2
+  rw [hrel.2.2 z s hs w h hw, obVzeroP, add_zero]
+
+private theorem obEigTan {hn : 3 ≤ n} (hf : f ∈ obEig hn 1) (hs : 0 < s) (z : Space n) :
+    ∃ b t, obV z s f = tangentMode z s b t := by
+  obtain ⟨⟨b,t⟩,rfl⟩ := (show f ∈ (obCoord n).range from hf.2.1 rfl)
+  refine ⟨b,t,?_⟩
+  simpa only [pow_one, obTan hs] using! obVpow hs z b t 1
+
+private noncomputable def obLow (hn : 3 ≤ n) : ℕ → Submodule ℝ (Space n → ℝ)
+  | 0 => ⊥
+  | j+1 => obLow hn j ⊔ obEig hn j
+
+private theorem obLowMono (hn : 3 ≤ n) : Monotone (obLow hn) :=
+  monotone_nat_of_le_succ fun j => by rw [obLow]; exact le_sup_left
+
+private theorem obLowBox (hn : 3 ≤ n) (j : ℕ) : obLow hn j ≤ obBox n j := by
+  induction j with
+  | zero => rw [obLow]; exact bot_le
+  | succ j ih =>
+    rw [obLow]
+    exact (sup_le ih (show obEig hn j ≤ obBox n j from fun _ h => h.1)).trans
+      (obBoxMono n (Nat.le_succ j))
+
+private theorem obSolveEig (hn : 3 ≤ n) (hkj : k < j) (hf : f ∈ obEig hn k) :
+    ∃ g ∈ obEig hn k, ObRel j g f := by
+  have hne : obMu n k - obMu n j ≠ 0 := sub_ne_zero.mpr ((obMuInc hn) hkj).ne
+  let a := (obMu n k - obMu n j)⁻¹
+  refine ⟨a • f, (obEig hn k).smul_mem a hf, (obEigNice hf).scale a, obEigNice hf, ?_⟩
+  intro z s hs w h hw
+  rw [obVsmulP, obVsmul, obPdSmul ((obEigNice hf).2 z s hs).1, obDirScale, obEigEq hf hs z hw]
+  unfold a
+  field_simp
+  ring
+
+private theorem obSolve (hn : 3 ≤ n) (hkj : k ≤ j) (hf : f ∈ obLow hn k) :
+    ∃ g ∈ obLow hn k, ObRel j g f := by
+  induction k generalizing f with
+  | zero =>
+    rw [obLow, Submodule.mem_bot] at hf
+    subst f
+    exact ⟨0, (obLow hn 0).zero_mem, obRelZero _ _⟩
+  | succ k ih =>
+    rw [obLow] at hf ⊢
+    obtain ⟨u,hu,v,hv,rfl⟩ := Submodule.mem_sup.mp hf
+    obtain ⟨a,ha,hua⟩ := ih (by omega) hu
+    obtain ⟨b,hb,hvb⟩ := obSolveEig hn hkj hv
+    exact ⟨_, Submodule.mem_sup.mpr ⟨a,ha,b,hb,rfl⟩, hua.add' hvb hn⟩
+
+private theorem obLowPow (hn : 3 ≤ n) (he : EnergyEstimates n) (b : Space n) (t : ℝ)
+    (j : ℕ) : obX 0 1 b t ^ j ∈ obLow hn (j+1) := by
+  have hx : obX 0 1 b t ∈ (obCoord n).range := ⟨(b,t),rfl⟩
+  induction j using Nat.strong_induction_on with
+  | h j ih =>
+    have hr := obRelPow hn he b t j
+    rw [obLow]
+    by_cases hj : j ≤ 1
+    · have hc : obCoeff b t j = 0 := by
+        interval_cases j <;> simp [obCoeff]
+      rw [hc, zero_smul] at hr
+      apply (le_sup_right : obEig hn j ≤ obLow hn j ⊔ obEig hn j)
+      exact ⟨obBoxPow hx j, by rintro rfl; simpa using hx, hr⟩
+    · have hu := obLowMono hn (show j - 2 + 1 ≤ j by omega) (ih (j-2) (by omega))
+      obtain ⟨g,hg,hgr⟩ := obSolve hn (le_refl j) ((obLow hn j).smul_mem (obCoeff b t j) hu)
+      have heig : obX 0 1 b t ^ j + (-1 : ℝ) • g ∈ obEig hn j := by
+        refine ⟨(obBox n j).add_mem (obBoxPow hx j)
+          ((obBox n j).smul_mem _ (obLowBox hn j hg)), by omega, ?_⟩
+        simpa using hr.add' (hgr.scale (-1)) hn
+      exact Submodule.mem_sup.mpr ⟨g,hg,_,heig,by simp⟩
+
+
+private theorem obCovered (hn : 3 ≤ n) (he : EnergyEstimates n)
+    (hf : f ∈ obPowers n) : ∃ j, f ∈ obLow hn j := by
+  induction hf using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨_,⟨⟨b,t⟩,rfl⟩,j,rfl⟩ := hu
+    exact ⟨_, obLowPow hn he b t j⟩
+  | zero => exact ⟨0, (obLow hn 0).zero_mem⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨j,hj⟩ := hx
+    obtain ⟨k,hk⟩ := hy
+    exact ⟨max j k, (obLow hn _).add_mem (obLowMono hn (le_max_left j k) hj)
+      (obLowMono hn (le_max_right j k) hk)⟩
+  | smul a u _ hu =>
+    obtain ⟨j,hj⟩ := hu
+    exact ⟨j, (obLow hn j).smul_mem a hj⟩
+
+private theorem obPairChart (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
+    (f g : Space n → ℝ) :
+    potential z s (obV z s f) (obV z s g) =
+      ∫ x, (bubble 0 1 x) ^ (criticalPower n + 1) * f x * g x := by
+  rw [obPot, ← obMassTransfer hs z (fun x =>
+    (bubble 0 1 x) ^ (criticalPower n + 1) * f x * g x)]
+  apply integral_congr_ae
+  filter_upwards with x
+  have hm : (bubble z s x) ^ (criticalPower n + 1) =
+      s ^ n * (bubble (0 : Space n) 1 (s • (x - z))) ^ (criticalPower n + 1) := by
+    linear_combination obTransform hn hs z x 1 - obTransform hn hs z x 0
+  rw [← mul_assoc, ← mul_assoc, ← hm, show criticalPower n + 1 = criticalPower n - 1 + 2 by ring,
+    Real.rpow_add (obUp hn hs z x), Real.rpow_two]
+  unfold obV
+  ring
+
+private theorem obPairPos (hn : 3 ≤ n) (hf : ObNice f) (h0 : f ≠ 0) :
+    0 < potential 0 1 (obV 0 1 f) (obV 0 1 f) := by
+  have hv := hf.2 0 1 one_pos
+  have hi := obVint hn one_pos 0 hf hv.2
+  have hc : Continuous (fun x : Space n => Real.rpow (bubble 0 1 x) (criticalPower n - 1)) :=
+    (obUc hn one_pos 0).rpow_const (fun x => Or.inl (obUp hn one_pos 0 x).ne')
+  obtain ⟨x,hx⟩ := Function.ne_iff.mp h0
+  change f x ≠ 0 at hx
+  have hp (y : Space n) := Real.rpow_pos_of_pos (obUp hn one_pos 0 y) (criticalPower n - 1)
+  have hx' : obV 0 1 f x ≠ 0 := by
+    simpa [obV] using mul_ne_zero (obUp hn one_pos 0 x).ne' hx
+  refine integral_pos_of_integrable_nonneg_nonzero
+    ((hc.mul hv.1.continuous).mul hv.1.continuous) hi ?_
+    (mul_ne_zero (mul_ne_zero (hp x).ne' hx') hx')
+  intro y
+  change 0 ≤ Real.rpow (bubble 0 1 y) (criticalPower n - 1) * obV 0 1 f y * obV 0 1 f y
+  rw [mul_assoc, ← sq]
+  exact mul_nonneg (hp y).le (sq_nonneg _)
+
+/- Choose an orthonormal basis with respect to the potential in the
+   reference chart. The transport identity is valid even before choosing
+   bases, and makes the choice independent of center and scale. -/
+private theorem obBasis (hn : 3 ≤ n) (j : ℕ) :
+    ∃ (d : ℕ) (B : Fin d → Space n → ℝ),
+      (∀ i, B i ∈ obEig hn j) ∧
+      (∀ i l, potential 0 1 (obV 0 1 (B i)) (obV 0 1 (B l)) = if i = l then 1 else 0) ∧
+      ∀ f ∈ obEig hn j, ∃ a : Fin d → ℝ, f = ∑ i, a i • B i := by
+  let E := obEig hn j
+  have : FiniteDimensional ℝ E := Module.Finite.of_fg
+    ((obBoxFG n j).of_le (show E ≤ obBox n j from fun _ hf => hf.1))
+  let P := fun f g : E => potential 0 1 (obV 0 1 f.val) (obV 0 1 g.val)
+  have hp (f : E) (hf : f ≠ 0) : 0 < P f f :=
+    obPairPos hn (obEigNice f.property) (fun e => hf (Subtype.ext e))
+  let core : InnerProductSpace.Core ℝ E := {
+    inner := P
+    conj_inner_symm := fun x y => by rw [RCLike.conj_to_real]; exact obSwapP _ _ _ _
+    re_inner_nonneg := fun x => by
+      rw [RCLike.re_to_real]
+      by_cases h : x = 0
+      · subst x
+        change 0 ≤ potential 0 1 (obV 0 1 (0 : Space n → ℝ)) (obV 0 1 0)
+        rw [obVzeroP]
+      · exact (hp x h).le
+    add_left := fun x y z => by
+      change potential 0 1 (obV 0 1 (x.val + y.val)) (obV 0 1 z.val) =
+        potential 0 1 (obV 0 1 x.val) (obV 0 1 z.val) + potential 0 1 (obV 0 1 y.val) (obV 0 1 z.val)
+      rw [obSwapP, obVaddP hn one_pos _ (obEigNice x.property) (obEigNice y.property)
+        ((obEigNice z.property).2 0 1 one_pos).2, obSwapP _ _ _ (obV _ _ x.val),
+        obSwapP _ _ _ (obV _ _ y.val)]
+    smul_left := fun x y a => by
+      rw [RCLike.conj_to_real]
+      change potential 0 1 (obV 0 1 (a • x.val)) (obV 0 1 y.val) =
+        a * potential 0 1 (obV 0 1 x.val) (obV 0 1 y.val)
+      rw [obSwapP, obVsmulP, obSwapP]
+    definite := fun x hx => by
+      by_contra h
+      exact (hp x h).ne' hx }
+  let : NormedAddCommGroup E := InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := ℝ)
+  let : InnerProductSpace ℝ E := InnerProductSpace.ofCore core.toCore
+  let B := stdOrthonormalBasis ℝ E
+  refine ⟨_,fun i => (B i).val, fun i => (B i).property, ?_, ?_⟩
+  · exact orthonormal_iff_ite.mp B.orthonormal
+  intro f hf
+  let x : E := ⟨f,hf⟩
+  refine ⟨fun i => B.repr x i, ?_⟩
+  have he := congrArg E.subtype (B.sum_repr x).symm
+  rw [map_sum] at he
+  simp only [map_smul] at he
+  exact he
+
+
+private theorem obExpand (hn : 3 ≤ n) (d : ℕ → ℕ) (B : ∀ j, Fin (d j) → Space n → ℝ)
+    (hb : ∀ j, ∀ f ∈ obEig hn j, ∃ a : Fin (d j) → ℝ, f = ∑ i, a i • B j i)
+    (hf : f ∈ obLow hn j) :
+    ∃ a : ∀ k, Fin (d k) → ℝ, f = ∑ k ∈ Finset.range j, ∑ i, a k i • B k i := by
+  induction j generalizing f with
+  | zero =>
+    rw [obLow, Submodule.mem_bot] at hf
+    exact ⟨0, by simp [hf]⟩
+  | succ j ih =>
+    rw [obLow] at hf
+    obtain ⟨u,hu,v,hv,rfl⟩ := Submodule.mem_sup.mp hf
+    obtain ⟨a,ha⟩ := ih hu
+    obtain ⟨b,hb'⟩ := hb j v hv
+    refine ⟨Function.update a j b, ?_⟩
+    rw [Finset.sum_range_succ, Function.update_self, ha, hb']
+    congr 1
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [Function.update_of_ne (Finset.mem_range.mp hk).ne]
+
+private theorem obCross (hn : 3 ≤ n) (hj : j ≠ k)
+    (hf : f ∈ obEig hn j) (hg : g ∈ obEig hn k) (hs : 0 < s) (z : Space n) :
+    potential z s (obV z s f) (obV z s g) = 0 := by
+  have ha := obEigEq hf hs z ((obEigNice hg).2 z s hs).2
+  have hb := obEigEq hg hs z ((obEigNice hf).2 z s hs).2
+  rw [obDirSwap, obSwapP, hb] at ha
+  exact (mul_eq_zero.mp ((sub_mul _ _ _).trans (sub_eq_zero.mpr ha))).resolve_left
+    (sub_ne_zero.mpr ((obMuInc hn).injective.ne hj.symm))
+
+private theorem obConstruct (hn : 3 ≤ n) (he : EnergyEstimates n) : ObAlgebra n := by
+  choose d B hmem hunit hspan using obBasis hn
+  choose c hc hbound using fun j i => (obEigNice (hmem j i)).1
+  refine ⟨d, c, hc, ?_⟩
+  intro z s hs
+  let V := fun j i => obV z s (B j i)
+  have hpair (j i l) : potential z s (V j i) (V j l) = if i = l then 1 else 0 := by
+    dsimp only [V]
+    rw [obPairChart hn hs, ← obPairChart hn one_pos 0]
+    exact hunit j i l
+  refine ⟨V, ?_, fun i => obEigTan (hmem 1 i) hs z, ?_,
+    fun j i => by simpa using hpair j i i, ?_, obAlg z s, obSeparate hs z, ?_⟩
+  · intro j i
+    exact ⟨((obEigNice (hmem j i)).2 z s hs).2, obVbound hn hs z (hbound j i)⟩
+  · intro j i
+    refine ⟨0, fun w h hw => ?_⟩
+    simpa only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero] using
+      obEigEq (hmem j i) hs z hw
+  · rintro ⟨j,i⟩ ⟨k,l⟩ hne
+    by_cases hj : j = k
+    · subst k
+      have hi : i ≠ l := by rintro rfl; exact hne rfl
+      exact (hpair j i l).trans (if_neg hi)
+    · exact obCross hn hj (hmem j i) (hmem k l) hs z
+  · rintro F ⟨f,hf,hF⟩
+    obtain ⟨j,hj⟩ := obCovered hn he hf
+    obtain ⟨a,ha⟩ := obExpand hn d B hspan hj
+    refine ⟨j,a,fun x => ?_⟩
+    rw [hF,ha]
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, V, obV]
+    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i _ => mul_left_comm _ _ _
+
+end BubbleCalculus
+
+theorem oneBubble (n : ℕ) (hn : 3 ≤ n) (hn' : n ≤ 5) (he : EnergyEstimates n) :
+    ProfileEstimates n ∧ SpectralEstimate n := by
+  have hb := obAlgebraUniform hn (obConstruct hn he)
+  have hd := obDenseBasis hn (obUniformDense hn he hb)
+  exact ⟨obAllProfile hn he, obSpectral hn (obMakeFrame (obModesOfBasis hd))⟩
+
+private def pbN {n : ℕ} (x : Space n) : ℝ := ∑ i, (x i)^2
+private def pbL {n : ℕ} (x : Space n) : ℝ := 1 + pbN x
+private def pbD {n : ℕ} (h : ℝ) (d : Space n) : ℝ := h^2 + pbL d
+private def pbR {n : ℕ} (h : ℝ) (d x : Space n) : ℝ := h^2 + pbN (x+d)
+private noncomputable def pbT {n : ℕ} (x : Space n) : ℝ := (pbN x - 1) / pbL x
+private noncomputable def pbK {n : ℕ} (v : ℝ) (x : Space n) : ℝ := (pbL x)^(-v)
+private noncomputable def pbF {n : ℕ} (v w h : ℝ) (d x : Space n) : ℝ :=
+  pbK v x * (pbD h d / pbR h d x)^w
+private noncomputable def pbI (n : ℕ) (v : ℝ) : ℝ := ∫ x : Space n, pbK v x
+
+private theorem pbN_nn {n : ℕ} (x : Space n) : 0 ≤ pbN x :=
+  Finset.sum_nonneg fun i _ => sq_nonneg (x i)
+
+private theorem pbL_ge {n : ℕ} (x : Space n) : 1 ≤ pbL x :=
+  le_add_of_nonneg_right (pbN_nn x)
+
+private theorem pbL_pos {n : ℕ} (x : Space n) : 0 < pbL x :=
+  zero_lt_one.trans_le (pbL_ge x)
+
+private theorem pbD_pos {n : ℕ} (h : ℝ) (d : Space n) : 0 < pbD h d :=
+  add_pos_of_nonneg_of_pos (sq_nonneg h) (pbL_pos d)
+
+private theorem pbR_pos {n : ℕ} {h : ℝ} (hh : 0 < h) (d x : Space n) :
+    0 < pbR h d x :=
+  add_pos_of_pos_of_nonneg (sq_pos_of_pos hh) (pbN_nn _)
+
+private theorem pbK_pos {n : ℕ} (v : ℝ) (x : Space n) : 0 < pbK v x :=
+  Real.rpow_pos_of_pos (pbL_pos x) _
+
+private theorem pbF_pos {n : ℕ} (v w : ℝ) {h : ℝ} (hh : 0 < h) (d x : Space n) :
+    0 < pbF v w h d x :=
+  mul_pos (pbK_pos _ _) (Real.rpow_pos_of_pos (div_pos (pbD_pos h d) (pbR_pos hh d x)) _)
+
+private theorem pbT_bd {n : ℕ} (x : Space n) : |pbT x| ≤ 1 := by
+  rw [pbT, abs_div, abs_of_pos (pbL_pos x), div_le_iff₀ (pbL_pos x), one_mul, abs_le]
+  unfold pbL
+  constructor <;> linarith [pbN_nn x]
+
+private theorem pbN_smul {n : ℕ} (s : ℝ) (x : Space n) :
+    pbN (s • x) = s^2 * pbN x := by
+  simp only [pbN, Pi.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+
+private theorem pbN_dist {n : ℕ} (s : ℝ) (x z : Space n) :
+    pbN (s • (x-z)) = s^2 * squaredDistance x z := by
+  rw [pbN_smul]
+  rfl
+
+private theorem pbN_cont {n : ℕ} : Continuous (pbN (n := n)) := by
+  unfold pbN
+  fun_prop
+
+private theorem pbL_cont {n : ℕ} : Continuous (pbL (n := n)) :=
+  continuous_const.add pbN_cont
+
+private theorem pbT_cont {n : ℕ} : Continuous (pbT (n := n)) :=
+  (pbN_cont.sub continuous_const).div pbL_cont fun x => (pbL_pos x).ne'
+
+private theorem pbK_cont {n : ℕ} (v : ℝ) : Continuous (pbK (n := n) v) :=
+  pbL_cont.rpow_const fun x => Or.inl (pbL_pos x).ne'
+
+private theorem pbF_cont {n : ℕ} (v w : ℝ) {h : ℝ} (hh : 0 < h) (d : Space n) :
+    Continuous (pbF v w h d) := by
+  have hR : Continuous (pbR h d) :=
+    continuous_const.add (pbN_cont.comp (continuous_id.add continuous_const))
+  exact (pbK_cont v).mul ((continuous_const.div hR fun x =>
+    (pbR_pos hh d x).ne').rpow_const fun x =>
+      Or.inl (div_pos (pbD_pos h d) (pbR_pos hh d x)).ne')
+
+private theorem pbN_ge {n : ℕ} (x : Space n) : ‖x‖^2 ≤ pbN x := by
+  have h : ‖x‖ ≤ Real.sqrt (pbN x) := by
+    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr fun i => ?_
+    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
+    exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun j => x j ^ 2)
+      (fun j _ => sq_nonneg _) (Finset.mem_univ i))
+  exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans_eq (Real.sq_sqrt (pbN_nn _))
+
+private theorem pbK_int {n : ℕ} {v : ℝ} (hv : (n : ℝ) < 2*v) :
+    Integrable (pbK (n := n) v) volume := by
+  have hv' : 0 < v := by linarith [Nat.cast_nonneg (α := ℝ) n]
+  have hd : (Module.finrank ℝ (Space n) : ℝ) < 2*v := by
+    simpa [Space, Module.finrank_pi] using hv
+  have hi := integrable_rpow_neg_one_add_norm_sq hd (μ := (volume : Measure (Space n)))
+  refine hi.mono' (pbK_cont v).aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (pbK_pos v x)]
+  change pbK v x ≤ (1 + ‖x‖^2 : ℝ)^(-(2*v)/2)
+  rw [show -(2*v)/2 = -v by ring]
+  exact Real.rpow_le_rpow_of_nonpos (by positivity)
+    (add_le_add le_rfl (pbN_ge x)) (by linarith)
+
+private theorem pbI_pos {n : ℕ} {v : ℝ} (hv : (n : ℝ) < 2*v) : 0 < pbI n v := by
+  exact integral_pos_of_integrable_nonneg_nonzero (pbK_cont v) (pbK_int hv)
+    (fun x => (pbK_pos v x).le) (pbK_pos v (0 : Space n)).ne'
+
+private theorem pbT_int {n : ℕ} {f : Space n → ℝ}
+    (hf : Integrable f volume) : Integrable (fun x => f x * pbT x) volume := by
+  refine hf.norm.mono' (hf.aestronglyMeasurable.mul pbT_cont.aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun x => ?_)
+  rw [norm_mul, Real.norm_eq_abs (pbT x)]
+  exact mul_le_of_le_one_right (norm_nonneg _) (pbT_bd _)
+
+private theorem pbR_est {n : ℕ} (h : ℝ) (d x : Space n) :
+    pbR h d x ≤ 2 * pbD h d * pbL x ∧ pbD h d ≤ 2 * (pbR h d x + pbL x) := by
+  have h₁ : pbN (x+d) ≤ 2 * pbN x + 2 * pbN d := by
+    unfold pbN
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_le_sum fun i _ => by
+      simp only [Pi.add_apply]
+      nlinarith only [sq_nonneg (x i - d i)]
+  have h₂ : pbN d ≤ 2 * pbN (x+d) + 2 * pbN x := by
+    unfold pbN
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_le_sum fun i _ => by
+      simp only [Pi.add_apply]
+      nlinarith only [sq_nonneg (2*x i + d i)]
+  unfold pbR pbD pbL
+  constructor
+  · nlinarith only [h₁, sq_nonneg h, mul_nonneg (sq_nonneg h) (pbN_nn x),
+      mul_nonneg (pbN_nn d) (pbN_nn x)]
+  · linarith only [h₂, sq_nonneg h]
+
+private theorem pbF_low {n : ℕ} (v : ℝ) {w h : ℝ} (hw : 0 < w) (hh : 0 < h)
+    (d x : Space n) : (2 : ℝ)^(-w) * pbK (v+w) x ≤ pbF v w h d x := by
+  have hl : (2 * pbL x)⁻¹ ≤ pbD h d / pbR h d x := by
+    rw [inv_eq_one_div, div_le_div_iff₀ (mul_pos (by norm_num) (pbL_pos x)) (pbR_pos hh d x)]
+    linarith only [(pbR_est h d x).1]
   calc
-    _ ≤ (δ + δ * M) * (C + 1) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    _ = Real.sqrt ε := by unfold δ; field_simp
+    _ = pbK v x * ((2 * pbL x)⁻¹)^w := by
+      unfold pbK
+      rw [Real.inv_rpow (mul_pos (by norm_num : (0:ℝ)<2) (pbL_pos x)).le,
+        ← Real.rpow_neg (mul_pos (by norm_num : (0:ℝ)<2) (pbL_pos x)).le,
+        Real.mul_rpow (by norm_num : (0:ℝ) ≤ 2) (pbL_pos x).le, neg_add,
+        Real.rpow_add (pbL_pos x)]
+      ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow (inv_nonneg.mpr (mul_nonneg (by norm_num) (pbL_pos x).le))
+        hl hw.le) (pbK_pos _ _).le
 
-end Modes
-end OMA.S_arxiv_1905_08203
-end
+private theorem pbScale {n : ℕ} (f : Space n → ℝ) {k : ℝ} (hk : 0 < k) :
+    (∫ x, f (k • x)) = (k^n)⁻¹ * ∫ x, f x := by
+  rw [Measure.integral_comp_smul_of_nonneg (volume : Measure (Space n)) f k (hR := hk.le)]
+  simp [Space, Module.finrank_pi, smul_eq_mul]
 
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff InnerProductSpace
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-namespace Modes
 
-variable {n k : ℕ} {s : ℝ} {z : Space n} {p q : Space n → ℝ}
+private noncomputable def pbG {n : ℕ} (w h : ℝ) (x : Space n) : ℝ :=
+  max ((h^2 + pbN x)^(-w) - 1) 0
 
-variable {u : Space n → ℝ} {g : Space n → Space n}
-variable (hn : 3 ≤ n) (hs : 0 < s) (z : Space n)
+private theorem pbG_nn {n : ℕ} (w h : ℝ) (x : Space n) : 0 ≤ pbG w h x :=
+  le_max_right _ _
 
-lemma first_zero (hu : HasWeakGradient u g) (ho : orthogonalAt z s u) :
-    proj hn hs z 2 (vec hn hs z hu.1) = 0 := by
-  have h (p : Space n → ℝ) (hp : p ∈ W n 2) : ⟪V hn hs z hp, vec hn hs z hu.1⟫_ℝ = 0 := by
-    induction hp using Submodule.span_induction with
-    | zero =>
-      have he : V hn hs z (Submodule.zero_mem (W n 2)) = 0 := map_zero (linearV hn hs z 2)
-      rw [he, inner_zero_left]
-    | add _ _ h1 h2 ih jh => rw [V_add hn hs z h1 h2, inner_add_left, ih, jh, add_zero]
-    | smul c _ h1 ih => rw [V_smul hn hs z h1, real_inner_smul_left, ih, mul_zero]
-    | mem f hf =>
-      obtain ⟨w,hw,rfl⟩ := hf
-      unfold V vec
-      rw [weighted_inner hn hs z (regular_word hn hs z w).2 hu]
-      cases w with
-      | nil =>
-        rw [B_nil]
-        simpa only [Real.rpow_sub_one (bubble_pos hn hs z _).ne',
-          div_mul_cancel₀ _ (bubble_pos hn hs z _).ne'] using ho.1
-      | cons a w =>
-        have hw' : w = [] := List.length_eq_zero_iff.mp (by simp only [List.length_cons] at hw; omega)
-        subst w
-        obtain ⟨c,f,he,_,hh⟩ := first_mode hn hs z a
-        rw [B_cons, B_nil, he]
-        simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, mul_assoc]
-        rw [integral_const_mul]
-        simpa only [mul_assoc] using congrArg (c * ·) (hh u ho) |>.trans (mul_zero c)
-  obtain ⟨p,hp,he⟩ := proj_mem hn hs z 2 (vec hn hs z hu.1)
-  have hh := proj_orth hn hs z (vec hn hs z hu.1) hp
-  rw [inner_sub_left, real_inner_comm, h p hp, ← he, zero_sub, neg_eq_zero] at hh
-  exact he.symm.trans (inner_self_eq_zero.mp hh)
+private theorem pbG_add {n : ℕ} (w h : ℝ) (x : Space n) :
+    (h^2 + pbN x)^(-w) ≤ 1 + pbG w h x := by
+  unfold pbG
+  linarith only [le_max_left ((h^2 + pbN x)^(-w) - 1) 0]
 
-lemma vec_sum {l : ℕ} {f : Fin l → Space n → ℝ} {d : Fin l → ℕ}
-    (hf : ∀ i, Eigenfunction z s (modeEigenvalue n (d i)) (f i)) :
-    vec hn hs z (sum_modes hn hf (fun _ => 1)).2.1.1 =
-      ∑ i, vec hn hs z (hf i).2.1.1 := by
-  let F (i) := vec hn hs z (hf i).2.1.1
-  have he : ∀ᵐ x, ∀ i, F i x = weighted z s (f i) x :=
-    ae_all_iff.mpr fun i => (weighted_mem hn hs z (hf i).2.1.1).coeFn_toLp
-  apply Lp.ext
-  filter_upwards [(weighted_mem hn hs z (sum_modes hn hf (fun _ => 1)).2.1.1).coeFn_toLp,
-    Lp.coeFn_finsetSum Finset.univ F, he] with x hx hy hz
-  exact hx.trans ((show weighted z s (∑ i, (1 : ℝ) • f i) x = (∑ i, ⇑(F i)) x by
-    simp [Finset.sum_apply, hz, weighted, Finset.mul_sum]).trans hy.symm)
+private theorem pbG_zero {n : ℕ} {w h : ℝ} (hw : 0 < w) (x : Space n)
+    (hx : 1 ≤ h^2 + pbN x) : pbG w h x = 0 := by
+  have he := Real.rpow_le_rpow_of_nonpos zero_lt_one hx (neg_nonpos.mpr hw.le)
+  rw [Real.one_rpow] at he
+  exact max_eq_right (sub_nonpos.mpr he)
 
-lemma telescope (Y : H n) (N l : ℕ) :
-    (∑ i : Fin l, (proj hn hs z (N+i.val+1) Y - proj hn hs z (N+i.val) Y)) =
-      proj hn hs z (N+l) Y - proj hn hs z N Y := by
-  let F := fun i => proj hn hs z (N+i) Y
-  change (∑ i : Fin l, (F (i.val+1) - F i.val)) = F l - F 0
-  rw [Fin.sum_univ_eq_sum_range (fun i => F (i+1) - F i), Finset.sum_range_sub]
+private theorem pbK_near {n : ℕ} {v : ℝ} (hv : 0 < v) (x : Space n)
+    (hx : pbN x ≤ 1) : 1 ≤ (2:ℝ)^v * pbK v x := by
+  have hl := pbL_pos x
+  rw [pbK, Real.rpow_neg hl.le, ← div_eq_mul_inv, one_le_div (Real.rpow_pos_of_pos hl v)]
+  exact Real.rpow_le_rpow hl.le (by unfold pbL; linarith) hv.le
 
-lemma layer_bound (hu : HasWeakGradient u g) (hk : 2 ≤ k)
-    (hp : p ∈ W n (k+1)) (hf : Eigenfunction z s (modeEigenvalue n k) (B z s p))
-    (he : V hn hs z hp = proj hn hs z (k+1) (vec hn hs z hu.1) -
-      proj hn hs z k (vec hn hs z hu.1)) :
-    ‖V hn hs z hp‖ ≤ gradientNorm g := by
-  let Y := vec hn hs z hu.1
-  let P := proj hn hs z k Y
-  let X := V hn hs z hp
-  obtain ⟨q,hq,hQ⟩ := proj_mem hn hs z k Y
-  have ha := proj_orth hn hs z Y hp
-  have hb := proj_orth hn hs z Y (mono (Nat.le_succ k) hq)
-  have hc := proj_orth hn hs z Y hq
-  change ⟪Y - proj hn hs z (k+1) Y, V hn hs z hq⟫_ℝ = 0 at hb
-  rw [hQ, inner_sub_left] at hb hc
-  rw [inner_sub_left] at ha
-  have hx : ⟪X, Y⟫_ℝ = ⟪X, X⟫_ℝ := by
-    have hd : ⟪X,P⟫_ℝ = 0 := by
-      unfold X
-      rw [he, inner_sub_left]
-      exact sub_eq_zero.mpr ((sub_eq_zero.mp hb).symm.trans (sub_eq_zero.mp hc))
-    rw [real_inner_comm, sub_eq_zero.mp ha]
-    have hj : proj hn hs z (k+1) Y = X + P := (sub_eq_iff_eq_add.mp he.symm)
-    rw [hj, inner_add_left, real_inner_comm X P, hd, add_zero]
-  let G := gradVector hf.2.1.2.1
-  have h1 : ⟪G,gradVector hu.2.1⟫_ℝ = modeEigenvalue n k * ⟪X,Y⟫_ℝ :=
-    eigen_inner hn hs hf hu
-  have h2 : ⟪G,G⟫_ℝ = modeEigenvalue n k * ⟪X,X⟫_ℝ := eigen_inner hn hs hf hf.2.1
-  rw [hx, ← h2, real_inner_self_eq_norm_sq] at h1
-  have h3 := (le_abs_self _).trans (abs_real_inner_le_norm G (gradVector hu.2.1))
-  rw [h1, gradVector_norm hu.2.1] at h3
-  have h4 : 1 ≤ modeEigenvalue n k := by
-    have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-    exact le_trans (one_le_mul_of_one_le_of_one_le (by
-      rw [one_le_div (by linarith : 0 < (n : ℝ))]; linarith) (power_gt_one hn).le)
-      (mode_high hn hk)
-  rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h2
-  exact le_trans (show ‖X‖ ≤ ‖G‖ by
-    nlinarith [mul_le_mul_of_nonneg_right h4 (sq_nonneg ‖X‖), norm_nonneg G])
-    (by nlinarith [grad_nonneg g])
+private theorem pbG_int {n : ℕ} {v w h : ℝ} (hv : (n:ℝ) < 2*v) (hw : 0 < w) (hh : 0 < h) :
+    Integrable (pbG (n := n) w h) volume := by
+  have hm : Continuous (pbG (n := n) w h) := by
+    have hc : Continuous (fun x : Space n => h^2 + pbN x) := continuous_const.add pbN_cont
+    have hr : Continuous (fun x : Space n => (h^2 + pbN x)^(-w)) :=
+      hc.rpow_const fun x => Or.inl
+        (add_pos_of_pos_of_nonneg (sq_pos_of_pos hh) (pbN_nn x)).ne'
+    exact (hr.sub continuous_const).max continuous_const
+  have hp : 0 < v := by linarith [Nat.cast_nonneg (α := ℝ) n]
+  refine (((pbK_int hv).const_mul ((2:ℝ)^v)).const_mul ((h^2)^(-w))).mono_nonneg
+    hm.aestronglyMeasurable (Filter.Eventually.of_forall (pbG_nn w h))
+    (Filter.Eventually.of_forall fun x => ?_)
+  have hu := pbK_pos v x
+  have hs : 0 < h^2 := by positivity
+  change pbG w h x ≤ (h^2)^(-w) * ((2:ℝ)^v * pbK v x)
+  rcases le_total 1 (h^2 + pbN x) with hx | hx
+  · rw [pbG_zero hw x hx]
+    positivity
+  · have he := Real.rpow_le_rpow_of_nonpos hs (le_add_of_nonneg_right (pbN_nn x))
+      (neg_nonpos.mpr hw.le)
+    apply le_trans _ (le_mul_of_one_le_right (Real.rpow_nonneg hs.le (-w))
+      (pbK_near hp x (by linarith only [hx,hs])))
+    unfold pbG
+    exact max_le (by linarith only [he]) (Real.rpow_nonneg hs.le _)
 
-end Modes
-end OMA.S_arxiv_1905_08203
-end
+private theorem pbG_step {n : ℕ} {v w h : ℝ} (hv : 0 < v) (hw : 0 < w) (hh : 0 < h)
+    (x : Space n) :
+    pbG w h x ≤ (2:ℝ)^(2*w) * ((2:ℝ)^v * pbK v x + pbG w h ((2:ℝ) • x)) := by
+  have hK := pbK_pos v x
+  have hg := pbG_nn w h ((2:ℝ) • x)
+  have hu : 0 ≤ (2:ℝ)^(2*w) * ((2:ℝ)^v * pbK v x + pbG w h ((2:ℝ) • x)) := by positivity
+  rcases le_total 1 (h^2 + pbN x) with hx | hx
+  · rwa [pbG_zero hw x hx]
+  have hY := add_pos_of_pos_of_nonneg (sq_pos_of_pos hh) (pbN_nn ((2:ℝ) • x))
+  have he : (h^2 + pbN ((2:ℝ) • x)) / (2:ℝ)^2 ≤ h^2 + pbN x := by
+    rw [pbN_smul, div_le_iff₀ (by norm_num : (0:ℝ)<2^2)]
+    nlinarith only [sq_nonneg h]
+  have hc : ((2:ℝ)^2)^w = (2:ℝ)^(2*w) := by
+    rw [Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2), Real.rpow_two]
+  change max ((h^2 + pbN x)^(-w) - 1) 0 ≤ _
+  refine max_le ?_ hu
+  calc
+    _ ≤ (h^2 + pbN x)^(-w) := sub_le_self _ zero_le_one
+    _ ≤ ((h^2 + pbN ((2:ℝ) • x)) / (2:ℝ)^2)^(-w) :=
+      Real.rpow_le_rpow_of_nonpos (by positivity) he (neg_nonpos.mpr hw.le)
+    _ = (2:ℝ)^(2*w) * (h^2 + pbN ((2:ℝ) • x))^(-w) := by
+      rw [Real.div_rpow hY.le (by norm_num),
+        Real.rpow_neg (by norm_num : (0:ℝ) ≤ 2^2), div_inv_eq_mul, hc, mul_comm]
+    _ ≤ _ := mul_le_mul_of_nonneg_left ((pbG_add w h ((2:ℝ) • x)).trans
+      (add_le_add (pbK_near hv x (by linarith only [hx,sq_nonneg h])) le_rfl)) (by positivity)
 
-open MeasureTheory Filter Topology
-open scoped ENNReal NNReal ContDiff InnerProductSpace
-noncomputable section
-namespace OMA.S_arxiv_1905_08203
-namespace Modes
+private theorem pbG_uniform {n : ℕ} {v w : ℝ} (hv : (n:ℝ) < 2*v) (hw : 0 < w)
+    (hw' : 2*w < (n:ℝ)) :
+    ∃ C : ℝ, ∀ h : ℝ, 0 < h → (∫ x : Space n, pbG w h x) ≤ C := by
+  let b := (2:ℝ)^(2*w)
+  let k := ((2:ℝ)^n)⁻¹
+  have h₂ : (1:ℝ) < 2 := by norm_num
+  have ht : b < (2:ℝ)^n := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_lt_rpow_of_exponent_lt h₂ hw'
+  have hk : 0 < 1 - b*k := by
+    unfold k
+    rw [← div_eq_mul_inv]
+    exact sub_pos.mpr ((div_lt_one (by positivity)).mpr ht)
+  refine ⟨b * ((2:ℝ)^v * pbI n v) / (1 - b*k), ?_⟩
+  intro h hh
+  have hg := pbG_int hv hw hh
+  have hv' : 0 < v := by linarith [Nat.cast_nonneg (α := ℝ) n]
+  have hi := (pbK_int hv).const_mul ((2:ℝ)^v)
+  have hs := hg.comp_smul (by norm_num : (2:ℝ) ≠ 0)
+  have H : (∫ x : Space n, pbG w h x) ≤
+      ∫ x : Space n, b * ((2:ℝ)^v * pbK v x + pbG w h ((2:ℝ) • x)) :=
+    integral_mono hg ((hi.add hs).const_mul b) (fun x => pbG_step hv' hw hh x)
+  rw [integral_const_mul, integral_add hi hs, integral_const_mul,
+    pbScale (pbG (n := n) w h) (by norm_num : (0:ℝ)<2)] at H
+  rw [le_div_iff₀ hk]
+  unfold pbI k
+  linear_combination H
 
-variable {n k : ℕ} {s : ℝ} {z : Space n} {p q : Space n → ℝ}
+private noncomputable def pbU {n : ℕ} (v w h : ℝ) (x : Space n) : ℝ :=
+  (2 : ℝ)^v * pbK v x + pbG w h x
+
+private theorem pbU_int {n : ℕ} {v w h : ℝ} (hv : (n : ℝ) < 2*v) (hw : 0 < w) (hh : 0 < h) :
+    Integrable (pbU (n := n) v w h) volume :=
+  ((pbK_int hv).const_mul _).add (pbG_int hv hw hh)
+
+private theorem pbF_high {n : ℕ} {v w h : ℝ} (hw : 0 < w) (hwv : w ≤ v) (hh : 0 < h)
+    (d x : Space n) :
+    pbF v w h d x ≤ (4 : ℝ)^w * (pbK v x + pbU v w h (x+d)) := by
+  have hL := pbL_pos x
+  have hD := pbD_pos h d
+  have hR := pbR_pos hh d x
+  have hA := div_pos hD hR
+  have hv := hw.trans_le hwv
+  have hU := mul_pos (Real.rpow_pos_of_pos (by norm_num : (0:ℝ)<2) v) (pbK_pos v (x+d))
+  rcases le_total (pbL x) (pbR h d x) with hl | hl
+  · have he : pbD h d / pbR h d x ≤ 4 :=
+      (div_le_iff₀ hR).mpr (by linarith only [hl, (pbR_est h d x).2])
+    calc
+      _ ≤ pbK v x * (4:ℝ)^w :=
+        mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hA.le he hw.le) (pbK_pos _ _).le
+      _ ≤ _ := by
+        rw [mul_comm]
+        exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right
+          (add_nonneg hU.le (pbG_nn _ _ _))) (by positivity)
+  have he : pbD h d / pbR h d x ≤ 4 * pbL x / pbR h d x :=
+    div_le_div_of_nonneg_right (by linarith only [hl, (pbR_est h d x).2]) hR.le
+  calc
+    _ ≤ pbK v x * (4 * pbL x / pbR h d x)^w :=
+      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hA.le he hw.le) (pbK_pos _ _).le
+    _ = (4:ℝ)^w * ((pbL x)^(w-v) * (pbR h d x)^(-w)) := by
+      rw [Real.div_rpow (by positivity) hR.le, Real.mul_rpow (by norm_num) hL.le,
+        Real.rpow_neg hR.le, sub_eq_add_neg, Real.rpow_add hL]
+      unfold pbK
+      ring
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity : (0:ℝ) ≤ 4^w)
+      refine le_trans ?_ (le_add_of_nonneg_left (pbK_pos v x).le)
+      rcases le_total (pbR h d x) 1 with hb | hb
+      · have hm : (pbL x)^(w-v) ≤ 1 := by
+          have ht := Real.rpow_le_rpow_of_nonpos zero_lt_one (pbL_ge x) (sub_nonpos.mpr hwv)
+          rwa [Real.one_rpow] at ht
+        have hn : pbN (x+d) ≤ 1 :=
+          (le_add_of_nonneg_left (sq_nonneg h)).trans hb
+        exact (mul_le_of_le_one_left (Real.rpow_nonneg hR.le _) hm).trans
+          ((pbG_add w h (x+d)).trans (add_le_add (pbK_near hv _ hn) le_rfl))
+      · refine le_trans ?_ (le_add_of_nonneg_right (pbG_nn w h (x+d)))
+        have he' : pbL (x+d) / 2 ≤ pbR h d x := by
+          unfold pbR at hb ⊢
+          unfold pbL
+          linarith only [hb, sq_nonneg h]
+        calc
+          _ ≤ (pbR h d x)^(w-v) * (pbR h d x)^(-w) :=
+            mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hR hl (sub_nonpos.mpr hwv))
+              (Real.rpow_nonneg hR.le _)
+          _ = (pbR h d x)^(-v) := by rw [← Real.rpow_add hR]; congr 1; ring
+          _ ≤ (pbL (x+d)/2)^(-v) :=
+            Real.rpow_le_rpow_of_nonpos (half_pos (pbL_pos _)) he' (by linarith)
+          _ = _ := by
+            rw [Real.div_rpow (pbL_pos _).le (by norm_num), Real.rpow_neg (by norm_num : (0:ℝ) ≤ 2)]
+            unfold pbK
+            rw [div_inv_eq_mul, mul_comm]
+
+private theorem pbBound {n : ℕ} {v w : ℝ} (hv : (n : ℝ) < 2*v) (hw : 0 < w)
+    (hw' : 2*w < (n : ℝ)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (h : ℝ) (d : Space n), 0 < h →
+      Integrable (pbF v w h d) volume ∧ (∫ x, pbF v w h d x) ≤ C := by
+  obtain ⟨J,hJ⟩ := pbG_uniform hv hw hw'
+  let C := (4 : ℝ)^w * (pbI n v + ((2:ℝ)^v * pbI n v + J))
+  refine ⟨max 1 C, zero_lt_one.trans_le (le_max_left _ _), ?_⟩
+  intro h d hh
+  have hi := pbK_int hv
+  have hu := (pbU_int hv hw hh).comp_add_right d
+  have hi' : Integrable (fun x => (4:ℝ)^w * (pbK v x + pbU v w h (x+d))) volume :=
+    (hi.add hu).const_mul _
+  have hle : ∀ᵐ x ∂volume, pbF v w h d x ≤ (4:ℝ)^w * (pbK v x + pbU v w h (x+d)) := by
+    exact Filter.Eventually.of_forall (pbF_high hw (by linarith) hh d)
+  have hiF : Integrable (pbF v w h d) volume := by
+    apply hi'.mono' (pbF_cont v w hh d).aestronglyMeasurable
+    filter_upwards [hle] with x hx
+    rwa [Real.norm_eq_abs, abs_of_pos (pbF_pos v w hh d x)]
+  refine ⟨hiF, (integral_mono_ae hiF hi' hle).trans (le_trans ?_ (le_max_right 1 C))⟩
+  rw [integral_const_mul, integral_add hi hu, integral_add_right_eq_self]
+  unfold C pbI pbU
+  rw [integral_add (hi.const_mul _) (pbG_int hv hw hh), integral_const_mul]
+  exact mul_le_mul_of_nonneg_left (add_le_add le_rfl (add_le_add le_rfl (hJ h hh))) (by positivity)
+
+private theorem pbApprox {n : ℕ} (h : ℝ) (d x : Space n) {e : ℝ} (he : 0 < e)
+    (heq : e^2 * pbD h d = pbL x) :
+    (1-3*e)*pbD h d ≤ pbR h d x ∧ pbR h d x ≤ (1+e)^2*pbD h d := by
+  have hlo : (e-e^2) * pbN d + (e-1) * pbN x ≤ e * pbN (x+d) := by
+    unfold pbN
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun i _ => ?_
+    simp only [Pi.add_apply]
+    nlinarith only [sq_nonneg (x i + e*d i)]
+  have hhi : e * pbN (x+d) ≤ (e+e^2) * pbN d + (e+1) * pbN x := by
+    unfold pbN
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun i _ => ?_
+    simp only [Pi.add_apply]
+    nlinarith only [sq_nonneg (x i - e*d i)]
+  have hg : 1 ≤ e * pbD h d := by
+    have hd : 1 ≤ pbD h d := (pbL_ge d).trans (le_add_of_nonneg_left (sq_nonneg _))
+    rcases le_total 1 e with h' | h'
+    · exact one_le_mul_of_one_le_of_one_le h' hd
+    · have he' : e^2 ≤ e := by nlinarith
+      exact (pbL_ge x).trans (heq.symm.le.trans (mul_le_mul_of_nonneg_right he' (pbD_pos h d).le))
+  have h₁ : pbN d + pbN x - 2*e*pbD h d ≤ pbN (x+d) := by
+    apply le_of_mul_le_mul_left _ he
+    unfold pbD pbL at *
+    nlinarith only [hlo, heq, sq_nonneg e, sq_nonneg (e*h)]
+  have h₂ : pbN (x+d) ≤ pbN d + pbN x + 2*e*pbD h d := by
+    apply le_of_mul_le_mul_left _ he
+    unfold pbD pbL at *
+    nlinarith only [hhi, heq, sq_nonneg e, sq_nonneg (e*h)]
+  unfold pbD pbL at heq hg h₁ h₂
+  unfold pbR pbD pbL
+  constructor
+  · nlinarith only [h₁, hg, pbN_nn x]
+  · nlinarith only [h₂, heq]
+
+private theorem pbPow_low {D R e w : ℝ} (_hD : 0 < D) (hR : 0 < R) (he : 0 < e)
+    (hw : 0 < w) (hw' : w ≤ 2) (hi : R ≤ (1+e)^2*D) : 1-4*e ≤ (D/R)^w := by
+  have h₁ : 0 < (1+e)^2 := by positivity
+  have h₂ : 1 / (1+e)^2 ≤ D/R := by
+    rw [div_le_div_iff₀ h₁ hR]
+    linarith
+  calc
+    _ ≤ (1 / (1+e)^2)^2 := by
+      rw [div_pow, le_div_iff₀ (by positivity)]
+      nlinarith only [he, sq_nonneg e, pow_pos he 3, pow_pos he 4, pow_pos he 5]
+    _ = (1 / (1+e)^2 : ℝ)^(2:ℝ) := (Real.rpow_two _).symm
+    _ ≤ (1 / (1+e)^2)^w := by
+      exact Real.rpow_le_rpow_of_exponent_ge (by positivity)
+        ((div_le_one h₁).mpr (by nlinarith)) hw'
+    _ ≤ _ := Real.rpow_le_rpow (by positivity) h₂ hw.le
+
+private theorem pbPow_high {D R e w : ℝ} (hD : 0 < D) (hR : 0 < R) (he : 0 < e)
+    (hw : 0 < w) (hw' : w ≤ 2) (hs : 6*e ≤ 1) (hi : (1-3*e)*D ≤ R) :
+    (D/R)^w ≤ 1+24*e := by
+  have h₁ : 0 < 1-3*e := by linarith
+  have h₂ : D/R ≤ 1/(1-3*e) := by
+    rw [div_le_div_iff₀ hR h₁]
+    linarith
+  calc
+    _ ≤ (1/(1-3*e))^w := Real.rpow_le_rpow (div_pos hD hR).le h₂ hw.le
+    _ ≤ (1/(1-3*e) : ℝ)^(2:ℝ) := Real.rpow_le_rpow_of_exponent_le
+      ((one_le_div h₁).mpr (by linarith)) hw'
+    _ ≤ _ := by
+      rw [Real.rpow_two, div_pow, div_le_iff₀ (by positivity)]
+      have he' : 1/4 ≤ (1-3*e)^2 := by nlinarith
+      nlinarith only [sq_nonneg e, mul_le_mul_of_nonneg_left he' he.le]
+
+private theorem pbSigned {a b e T H : ℝ} (ha : 0 ≤ a) (he : 0 < e)
+    (ht : |T| ≤ 1) (hl : 1-4*e ≤ H) (hu : T < 0 → H ≤ 1+24*e)
+    (hb : b = a*e) : a*T - 24*b ≤ a*H*T := by
+  subst b
+  rw [mul_assoc a H, mul_left_comm (24:ℝ), ← mul_sub]
+  apply mul_le_mul_of_nonneg_left _ ha
+  rcases le_or_gt 0 T with ht' | ht'
+  · have hm := mul_le_mul_of_nonneg_right hl ht'
+    have ht'' := mul_le_mul_of_nonneg_left (abs_le.mp ht).2 he.le
+    linarith
+  · have hm := mul_le_mul_of_nonpos_right (hu ht') ht'.le
+    have ht'' := mul_le_mul_of_nonneg_left (abs_le.mp ht).1 he.le
+    linarith
+
+private theorem pbMoment_pt {n : ℕ} (v : ℝ) {w h : ℝ} (hw : 0 < w) (hw' : w ≤ 2)
+    (hh : 0 < h) (d x : Space n) (hd : 72 ≤ pbD h d) :
+    pbK v x * pbT x - (24 / Real.sqrt (pbD h d)) * pbK (v-1/2) x ≤
+      pbF v w h d x * pbT x := by
+  let e := Real.sqrt (pbL x) / Real.sqrt (pbD h d)
+  have hD := pbD_pos h d
+  have hL := pbL_pos x
+  have he : 0 < e := by unfold e; positivity
+  have heq : e^2 * pbD h d = pbL x := by
+    unfold e
+    rw [div_pow, Real.sq_sqrt hL.le, Real.sq_sqrt hD.le, div_mul_cancel₀ _ hD.ne']
+  have hR := pbR_pos hh d x
+  obtain ⟨hl, hu⟩ := pbApprox h d x he heq
+  rw [div_mul_eq_mul_div, mul_div_assoc]
+  refine pbSigned (pbK_pos _ _).le he (pbT_bd _) (pbPow_low hD hR he hw hw' hu) ?_ ?_
+  · intro ht
+    have ht' : pbL x ≤ 2 := by
+      have hm : pbN x - 1 < 0 := by
+        have hh' := (div_lt_iff₀ hL).mp ht
+        simpa only [zero_mul] using hh'
+      unfold pbL
+      linarith
+    apply pbPow_high hD hR he hw hw' _ hl
+    apply le_of_sq_le_sq _ zero_le_one
+    nlinarith only [heq, ht', mul_le_mul_of_nonneg_left hd (sq_nonneg e)]
+  · unfold e pbK
+    rw [show -(v-1/2) = -v + 1/2 by ring, Real.rpow_add hL, ← Real.sqrt_eq_rpow]
+    ring
+private theorem pbShiftScale {n : ℕ} (f : Space n → ℝ) {k : ℝ} (hk : 0 < k)
+    (z : Space n) (c : ℝ) :
+    (∫ x, k^n * c * f (k • (x-z))) = c * ∫ x, f x := by
+  simp_rw [sub_eq_add_neg]
+  rw [integral_const_mul, integral_add_right_eq_self (fun x => f (k • x)) (-z), pbScale f hk]
+  field_simp
+
+private theorem pbBern {n : ℕ} {v k : ℝ} (hv : 1 ≤ v) (_hk : 0 < k) (x : Space n) :
+    2 * (pbK v x - pbK v (k • x)) ≤
+    (v * (k^2-1)) * (pbK v x * pbT x + pbK v x) := by
+  have hL := pbL_pos x
+  have hM := pbL_pos (k • x)
+  have hK := pbK_pos v x
+  let r := pbL (k • x) / pbL x
+  have hr : 0 < r := div_pos hM hL
+  have h : 1 + (-v) * (r-1) ≤ r^(-v) := by
+    rw [Real.rpow_def_of_pos hr]
+    refine le_trans ?_ (Real.add_one_le_exp _)
+    nlinarith only [mul_le_mul_of_nonpos_left (Real.log_le_sub_one_of_pos hr) (by linarith : -v ≤ 0)]
+  have hm := mul_le_mul_of_nonneg_left h hK.le
+  have heq : pbK v x * r^(-v) = pbK v (k • x) := by
+    unfold r pbK
+    have hn : (pbL x)^(-v) ≠ 0 := hK.ne'
+    rw [Real.div_rpow hM.le hL.le]
+    field_simp
+  rw [heq] at hm
+  have he : (k^2-1) * (pbT x + 1) = 2*(r-1) := by
+    unfold r pbT
+    field_simp
+    unfold pbL
+    rw [pbN_smul]
+    ring
+  linear_combination 2*hm - v * pbK v x * he
+
+private theorem pbSign {n : ℕ} (hn : 3 ≤ n) (hn' : n ≤ 5) {v : ℝ}
+    (hv : v = ((n:ℝ)+2)/2) : 0 < ∫ x : Space n, pbK v x * pbT x := by
+  let k : ℝ := 21/20
+  have hk : 0 < k := by norm_num [k]
+  have hv' : (n:ℝ) < 2*v := by linarith
+  have hv1 : 1 ≤ v := by linarith [Nat.cast_nonneg (α := ℝ) n]
+  have hI := pbI_pos hv'
+  have hi := pbK_int hv'
+  have hit := pbT_int hi
+  have hi' := hi.comp_smul hk.ne'
+  have hh := integral_mono ((hi.sub hi').const_mul 2)
+    ((hit.add hi).const_mul (v * (k^2-1))) (fun x => pbBern hv1 hk x)
+  simp only [Pi.sub_apply, Pi.add_apply, integral_const_mul, integral_sub hi hi',
+    integral_add hit hi, pbScale _ hk] at hh
+  have hcoef : v * (k^2-1) < 2 * (1 - (k^n)⁻¹) := by
+    rw [hv]
+    interval_cases n <;> norm_num [k]
+  have hp : 0 < v * (k^2-1) := mul_pos (by linarith) (by norm_num [k])
+  have hdiff := mul_lt_mul_of_pos_right hcoef hI
+  unfold pbI at hdiff
+  apply pos_of_mul_pos_right _ hp.le
+  linear_combination hh + hdiff
+
+private theorem pbNormal {n : ℕ} (hn : 3 ≤ n) (hn' : n ≤ 5) {v w : ℝ}
+    (hv : v = ((n:ℝ)+2)/2) (hw : 0 < w) (hw' : w ≤ 2) (hw'' : 2*w < (n:ℝ)) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (h : ℝ) (d : Space n), 0 < h →
+      c ≤ (∫ x, pbF v w h d x) ∧ (∫ x, pbF v w h d x) ≤ C ∧
+      -C ≤ (∫ x, pbF v w h d x * pbT x) ∧
+      (1 ≤ h → (pbD h d / h)^(-w) ≤ c → c ≤ ∫ x, pbF v w h d x * pbT x) := by
+  have hv' : (n:ℝ) < 2*v := by linarith
+  have hl : (n:ℝ) < 2*(v+w) := by linarith
+  have he : (n:ℝ) < 2*(v-1/2) := by linarith
+  let m := ∫ x : Space n, pbK v x * pbT x
+  have hm : 0 < m := pbSign hn hn' hv
+  let A := 48 * pbI n (v-1/2) / m
+  have hA : 0 < A := div_pos (mul_pos (by norm_num) (pbI_pos he)) hm
+  let M := max 72 (A^2)
+  have hM : 0 < M := lt_of_lt_of_le (by norm_num : (0:ℝ)<72) (le_max_left _ _)
+  let c := min ((2:ℝ)^(-w) * pbI n (v+w)) (min (m/2) (M^(-w)))
+  have hc : 0 < c := lt_min (mul_pos (by positivity) (pbI_pos hl))
+    (lt_min (half_pos hm) (Real.rpow_pos_of_pos hM _))
+  obtain ⟨C,hC,hB⟩ := pbBound hv' hw hw''
+  refine ⟨c,C,hc,hC,?_⟩
+  intro h d hh
+  obtain ⟨hi,hu⟩ := hB h d hh
+  have hit := pbT_int hi
+  refine ⟨?_,hu,?_,?_⟩
+  · refine le_trans (min_le_left _ _) ?_
+    unfold pbI
+    rw [← integral_const_mul]
+    exact integral_mono ((pbK_int hl).const_mul _) hi (pbF_low v hw hh d)
+  · refine le_trans (neg_le_neg hu) ?_
+    rw [← integral_neg]
+    refine integral_mono hi.neg hit ?_
+    intro x
+    simp only [Pi.neg_apply]
+    nlinarith only [mul_le_mul_of_nonneg_left (abs_le.mp (pbT_bd x)).1 (pbF_pos v w hh d x).le]
+  · intro hh1 hsmall
+    have hd := pbD_pos h d
+    have hsmall' : (pbD h d / h)^(-w) ≤ M^(-w) :=
+      hsmall.trans ((min_le_right _ _).trans (min_le_right _ _))
+    have hMD : M ≤ pbD h d := by
+      have ht : M ≤ pbD h d / h := by
+        by_contra! hlt
+        exact (Real.rpow_lt_rpow_of_neg (div_pos hd hh) hlt (neg_lt_zero.mpr hw)).not_ge hsmall'
+      exact ht.trans (div_le_self hd.le hh1)
+    have hD : 72 ≤ pbD h d := (le_max_left _ _).trans hMD
+    have hsq : A ≤ Real.sqrt (pbD h d) := by
+      rw [← Real.sqrt_sq hA.le]
+      exact Real.sqrt_le_sqrt ((le_max_right _ _).trans hMD)
+    have hE : 24 / Real.sqrt (pbD h d) * pbI n (v-1/2) ≤ m/2 := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ (Real.sqrt_pos.mpr hd)]
+      linarith only [(div_le_iff₀ hm).mp hsq]
+    have hm' := integral_mono ((pbT_int (pbK_int hv')).sub
+      ((pbK_int he).const_mul (24 / Real.sqrt (pbD h d)))) hit
+      (fun x => pbMoment_pt v hw hw' hh d x hD)
+    simp only [Pi.sub_apply, integral_sub (pbT_int (pbK_int hv')) ((pbK_int he).const_mul _),
+      integral_const_mul] at hm'
+    refine le_trans ((min_le_right _ _).trans (min_le_left _ _)) (le_trans ?_ hm')
+    unfold m at *
+    unfold pbI at hE
+    linarith only [hE]
+
+private noncomputable def pbC (n : ℕ) : ℝ :=
+  ((n:ℝ) * ((n:ℝ)-2))^(((n:ℝ)-2)/4)
+
+private theorem pbC_pos {n : ℕ} (hn : 3 ≤ n) : 0 < pbC n := by
+  have h : (3:ℝ) ≤ n := by exact_mod_cast hn
+  unfold pbC
+  exact Real.rpow_pos_of_pos (mul_pos (by linarith) (by linarith)) _
+
+private theorem pbQ {n : ℕ} (z y : Space n) {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    {a : ℝ} (ha : a = ((n:ℝ)-2)/2) :
+    pairSize z y s t = (pbD (s/t) (s • (z-y)) / (s/t))^(-a) := by
+  unfold pairSize pbD pbL
+  rw [pbN_dist, ha, neg_div]
+  congr 1
+  field_simp
+  ring
+
+private theorem pbFirst {n : ℕ} (z x : Space n) {s : ℝ} (hs : 0 < s)
+    {a : ℝ} (ha : a = ((n:ℝ)-2)/2) :
+    bubble z s x = pbC n * (s^a * (pbL (s • (x-z)))^(-a)) := by
+  change pbC n * (s / (1 + s^2*squaredDistance x z))^(((n:ℝ)-2)/2) = _
+  rw [← ha, ← pbN_dist]
+  change pbC n * (s / pbL (s • (x-z)))^a = _
+  rw [Real.div_rpow hs.le (pbL_pos _).le, Real.rpow_neg (pbL_pos _).le, div_eq_mul_inv]
+
+private theorem pbSecond {n : ℕ} (z y x : Space n) {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    {a : ℝ} (ha : a = ((n:ℝ)-2)/2) :
+    bubble y t x = pbC n * (s^a * pairSize z y s t *
+      (pbD (s/t) (s • (z-y)) / pbR (s/t) (s • (z-y)) (s • (x-z)))^a) := by
+  let d := s • (z-y)
+  let X := s • (x-z)
+  let h := s/t
+  have hh := div_pos hs ht
+  have hD := pbD_pos h d
+  have hR := pbR_pos hh d X
+  have hr : t / (1+t^2*squaredDistance x y) =
+      s * (pbD h d / h)⁻¹ * (pbD h d / pbR h d X) := by
+    rw [inv_div]
+    have hc : s * (h / pbD h d) * (pbD h d / pbR h d X) = s*h / pbR h d X := by
+      field_simp
+    rw [hc]
+    have hx : X+d = s • (x-y) := by unfold X d; rw [← smul_add]; congr 1; abel
+    have hy : 0 < 1+t^2*squaredDistance x y := by
+      rw [← pbN_dist]
+      exact pbL_pos _
+    rw [div_eq_div_iff hy.ne' hR.ne']
+    unfold pbR
+    rw [hx, pbN_dist]
+    unfold h
+    field_simp
+  change pbC n * (t / (1+t^2*squaredDistance x y))^(((n:ℝ)-2)/2) = _
+  rw [← ha, hr, pbQ z y hs ht ha, Real.rpow_neg (div_pos hD hh).le]
+  rw [Real.mul_rpow (mul_pos hs (inv_pos.mpr (div_pos hD hh))).le (div_pos hD hR).le,
+    Real.mul_rpow hs.le (inv_pos.mpr (div_pos hD hh)).le, Real.inv_rpow (div_pos hD hh).le]
+
+private theorem pbProduct {n : ℕ} (hn : 3 ≤ n) (r : ℝ)
+    (z y x : Space n) {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    {a : ℝ} (ha : a = ((n:ℝ)-2)/2) :
+    (bubble z s x)^r * bubble y t x =
+      s^(a*(r+1)) * ((pbC n)^(r+1) * pairSize z y s t) *
+      pbF (a*r) a (s/t) (s • (z-y)) (s • (x-z)) := by
+  have hc := pbC_pos hn
+  have hl := pbL_pos (s • (x-z))
+  rw [pbFirst z x hs ha, pbSecond z y x hs ht ha,
+    Real.mul_rpow hc.le (mul_pos (Real.rpow_pos_of_pos hs a)
+      (Real.rpow_pos_of_pos hl (-a))).le,
+    Real.mul_rpow (Real.rpow_pos_of_pos hs a).le (Real.rpow_pos_of_pos hl (-a)).le,
+    ← Real.rpow_mul hs.le, ← Real.rpow_mul hl.le, neg_mul,
+    mul_add a, mul_one, Real.rpow_add hs, Real.rpow_add_one hc.ne']
+  unfold pbF pbK
+  ring
+
+private theorem pbMassId {n : ℕ} (hn : 3 ≤ n) (z y : Space n) {s t : ℝ}
+    (hs : 0 < s) (ht : 0 < t) {a v p : ℝ}
+    (ha : a = ((n:ℝ)-2)/2) (hp : p = criticalPower n) (hv : v = a*p)
+    (hap : a*(p+1) = (n:ℝ)) :
+    let F := pbF v a (s/t) (s • (z-y))
+    let c := (pbC n)^(p+1) * pairSize z y s t
+    pairMass z y s t = c * (∫ x, F x) ∧
+    pairMoment z y s t = c * (∫ x, F x * pbT x) := by
+  intro F c
+  have he (x : Space n) :
+      Real.rpow (bubble z s x) (criticalPower n) * bubble y t x =
+      s^n * c * F (s • (x-z)) := by
+    change (bubble z s x)^(criticalPower n) * bubble y t x = _
+    rw [← hp, pbProduct hn p z y x hs ht ha, hap, Real.rpow_natCast, ← hv]
+  have hd (x : Space n) : dilationCoord z s x = pbT (s • (x-z)) := by
+    unfold dilationCoord pbT pbL
+    rw [pbN_dist]
+  constructor
+  · unfold pairMass
+    simp_rw [he]
+    exact pbShiftScale F hs z c
+  · unfold pairMoment
+    simp_rw [he, hd, mul_assoc (s^n * c)]
+    exact pbShiftScale (fun X => F X * pbT X) hs z c
+
+private theorem pbOverlapId {n : ℕ} (hn : 3 ≤ n) (z y x : Space n) {s t : ℝ}
+    (hs : 0 < s) (ht : 0 < t) {a p q : ℝ}
+    (ha : a = ((n:ℝ)-2)/2) (hp : p = criticalPower n)
+    (hap : a*(p+1) = (n:ℝ)) (hpq : p*q = p+1) (ha2 : a*(p-1) = 2) :
+    ‖overlap z y s t x‖^q = s^n * ((pbC n)^(p+1) * (pairSize z y s t)^q) *
+      pbF (2*q) (a*q) (s/t) (s • (z-y)) (s • (x-z)) := by
+  have hc := pbC_pos hn
+  have hh := div_pos hs ht
+  have hl := pbL_pos (s • (x-z))
+  have hD := pbD_pos (s/t) (s • (z-y))
+  have hR := pbR_pos hh (s • (z-y)) (s • (x-z))
+  have hQ : 0 < pairSize z y s t := by
+    rw [pbQ z y hs ht ha]
+    exact Real.rpow_pos_of_pos (div_pos hD hh) _
+  change ‖(bubble z s x)^(criticalPower n - 1) * bubble y t x‖^q = _
+  rw [← hp, pbProduct hn (p-1) z y x hs ht ha, sub_add_cancel, ha2]
+  have hF := pbF_pos 2 a hh (s • (z-y)) (s • (x-z))
+  have h₁ := Real.rpow_pos_of_pos hs (a*p)
+  have h₂ := Real.rpow_pos_of_pos hc p
+  have h₃ := mul_pos h₂ hQ
+  rw [Real.norm_eq_abs, abs_of_pos (mul_pos (mul_pos h₁ h₃) hF),
+    Real.mul_rpow (mul_pos h₁ h₃).le hF.le, Real.mul_rpow h₁.le h₃.le,
+    Real.mul_rpow h₂.le hQ.le, ← Real.rpow_mul hs.le, ← Real.rpow_mul hc.le,
+    mul_assoc a p q, hpq, hap, Real.rpow_natCast]
+  unfold pbF pbK
+  rw [Real.mul_rpow (Real.rpow_pos_of_pos hl (-(2:ℝ))).le (Real.rpow_pos_of_pos (div_pos hD hR) a).le,
+    ← Real.rpow_mul hl.le, ← Real.rpow_mul (div_pos hD hR).le, neg_mul]
+
+private theorem pbLp {n : ℕ} {q : ℝ} (hq : 0 < q)
+    {f : Space n → ℝ} (hf : AEStronglyMeasurable f volume)
+    (hpos : 0 < ∫ x, ‖f x‖^q) :
+    MemLp f (ENNReal.ofReal q) volume ∧
+      lpSize q f = (∫ x, ‖f x‖^q)^(1/q) := by
+  have hi : Integrable (fun x => ‖f x‖^q) volume := by
+    by_contra h
+    exact hpos.ne' (integral_undef h)
+  have h₀ : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr hq).ne'
+  have htop : ENNReal.ofReal q ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hm : MemLp f (ENNReal.ofReal q) volume := by
+    rw [← integrable_norm_rpow_iff hf h₀ htop, ENNReal.toReal_ofReal hq.le]
+    exact hi
+  refine ⟨hm,?_⟩
+  unfold lpSize
+  rw [MemLp.eLpNorm_eq_integral_rpow_norm h₀ htop hm, ENNReal.toReal_ofReal hq.le,
+    ENNReal.toReal_ofReal (Real.rpow_nonneg hpos.le _), one_div]
+
+private theorem pbDual {n : ℕ} (hn : 3 ≤ n) {a p q : ℝ}
+    (ha : a = ((n:ℝ)-2)/2) (hp : p = criticalPower n) (hq : 0 < q)
+    (hap : a*(p+1) = (n:ℝ)) (hpq : p*q = p+1) (ha2 : a*(p-1) = 2)
+    (ha' : 0 < a) (hq₁ : (n:ℝ) < 2*(2*q)) (hq₂ : 2*(a*q) < (n:ℝ)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (z y : Space n) (s t : ℝ), 0 < s → 0 < t →
+      MemLp (overlap z y s t) (ENNReal.ofReal q) volume ∧
+      lpSize q (overlap z y s t) ≤ C * pairSize z y s t := by
+  obtain ⟨U,hU,hbd⟩ := pbBound hq₁ (mul_pos ha' hq) hq₂
+  let c := (pbC n)^(p+1)
+  have hc : 0 < c := Real.rpow_pos_of_pos (pbC_pos hn) _
+  refine ⟨(c*U)^(1/q), by positivity, ?_⟩
+  intro z y s t hs ht
+  let F := pbF (2*q) (a*q) (s/t) (s • (z-y))
+  let Q := pairSize z y s t
+  have hh := div_pos hs ht
+  have hQ : 0 < Q := by
+    unfold Q
+    rw [pbQ z y hs ht ha]
+    exact Real.rpow_pos_of_pos (div_pos (pbD_pos _ _) hh) _
+  have hQP := Real.rpow_pos_of_pos hQ q
+  obtain ⟨hi,hu⟩ := hbd (s/t) (s • (z-y)) hh
+  have he : (∫ x, ‖overlap z y s t x‖^q) = c * Q^q * ∫ x, F x := by
+    simp_rw [fun x => pbOverlapId hn z y x hs ht ha hp hap hpq ha2]
+    exact pbShiftScale F hs z (c*Q^q)
+  have hi' : 0 < ∫ x, F x :=
+    integral_pos_of_integrable_nonneg_nonzero (pbF_cont _ _ hh _) hi
+      (fun x => (pbF_pos _ _ hh _ x).le) (pbF_pos (2*q) (a*q) hh (s • (z-y)) 0).ne'
+  have hm : AEStronglyMeasurable (overlap z y s t) volume := by
+    let r := criticalPower n - 1
+    have heq : overlap z y s t = fun x =>
+        s^(a*(r+1)) * ((pbC n)^(r+1) * pairSize z y s t) *
+        pbF (a*r) a (s/t) (s • (z-y)) (s • (x-z)) :=
+      funext fun x => pbProduct hn r z y x hs ht ha
+    rw [heq]
+    have hX : Continuous (fun x : Space n => s • (x-z)) := by fun_prop
+    apply Continuous.aestronglyMeasurable
+    exact continuous_const.mul ((pbF_cont _ _ hh _).comp hX)
+  have hpos : 0 < ∫ x, ‖overlap z y s t x‖^q := by
+    rw [he]
+    exact mul_pos (mul_pos hc hQP) hi'
+  obtain ⟨hm',hlp⟩ := pbLp hq hm hpos
+  refine ⟨hm',?_⟩
+  rw [hlp, he]
+  calc
+    _ ≤ (c * U * Q^q)^(1/q) := by
+      apply Real.rpow_le_rpow (mul_pos (mul_pos hc hQP) hi').le _ (by positivity)
+      rw [mul_right_comm]
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu hc.le) hQP.le
+    _ = _ := by
+      rw [Real.mul_rpow (mul_pos hc hU).le hQP.le, ← Real.rpow_mul hQ.le,
+        mul_one_div_cancel hq.ne', Real.rpow_one]
+
+private theorem pbExponents (n : ℕ) (hn : 3 ≤ n) (hn' : n ≤ 5) :
+    let a := ((n:ℝ)-2)/2
+    let p := criticalPower n
+    let q := dualPower n
+    0 < a ∧ a ≤ 2 ∧ 2*a < (n:ℝ) ∧ 0 < q ∧ a*(p+1) = (n:ℝ) ∧ p*q = p+1 ∧
+    a*(p-1) = 2 ∧ a*p = ((n:ℝ)+2)/2 ∧ (n:ℝ) < 2*(2*q) ∧ 2*(a*q) < (n:ℝ) := by
+  interval_cases n <;> norm_num [dualPower, criticalPower]
+
+theorem twoBubbles (n : ℕ) (hn : 3 ≤ n) (hn' : n ≤ 5) :
+    PairEstimates n := by
+  let a := ((n:ℝ)-2)/2
+  let p := criticalPower n
+  let q := dualPower n
+  obtain ⟨ha,ha',ha'',hq,hap,hpq,ha2,hv,hq₁,hq₂⟩ := pbExponents n hn hn'
+  obtain ⟨C,hC,hdual⟩ := pbDual hn rfl rfl hq hap hpq ha2 ha hq₁ hq₂
+  obtain ⟨c,U,hc,hU,hmain⟩ := pbNormal hn hn' hv ha ha' ha''
+  let A := (pbC n)^(p+1)
+  have hA : 0 < A := Real.rpow_pos_of_pos (pbC_pos hn) _
+  let b := min c (A*c)
+  let B := max C (A*U)
+  have hb : 0 < b := lt_min hc (mul_pos hA hc)
+  have hB : 0 < B := hC.trans_le (le_max_left _ _)
+  refine ⟨b,B,hb,hB,?_⟩
+  intro z y s t hs ht Q
+  have hh := div_pos hs ht
+  have he : Q = (pbD (s/t) (s • (z-y)) / (s/t))^(-a) := pbQ z y hs ht rfl
+  have hQ : 0 < Q := by
+    rw [he]
+    exact Real.rpow_pos_of_pos (div_pos (pbD_pos _ _) hh) _
+  obtain ⟨hmass,hmom⟩ := pbMassId hn z y hs ht (a := a) (p := p) (v := a*p)
+    rfl rfl rfl hap
+  obtain ⟨hl,hu,hl',hsign⟩ := hmain (s/t) (s • (z-y)) hh
+  obtain ⟨hmem,hsize⟩ := hdual z y s t hs ht
+  have hlo (r : ℝ) (h : c ≤ r) : b * Q ≤ A * Q * r := by
+    rw [mul_right_comm A]
+    exact mul_le_mul_of_nonneg_right ((min_le_right _ _).trans
+      (mul_le_mul_of_nonneg_left h hA.le)) hQ.le
+  rw [hmass,hmom]
+  refine ⟨hlo _ hl,?_,hmem,hsize.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hQ.le),?_,?_⟩
+  · rw [mul_right_comm]
+    exact mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_left hu hA.le).trans
+      (le_max_right _ _)) hQ.le
+  · rw [mul_right_comm _ (pairSize z y s t), ← neg_mul]
+    apply mul_le_mul_of_nonneg_right _ hQ.le
+    refine (neg_le_neg (le_max_right C (A*U))).trans ?_
+    rw [← mul_neg]
+    exact mul_le_mul_of_nonneg_left hl' hA.le
+  · intro hts hsmall
+    apply hlo
+    exact hsign ((one_le_div ht).mpr hts) (he.ge.trans (hsmall.trans (min_le_left _ _)))
+
+section ParameterChoice
+
+open Set Filter Topology
+variable {n m : ℕ}
+
+private abbrev CP (n : ℕ) := Space n × ℝ
+private noncomputable abbrev cU (p : CP n) := bubble p.1 p.2
+private noncomputable abbrev cG (p : CP n) := bubbleGradient p.1 p.2
+private noncomputable abbrev cT (p : CP n) (b : Space n) (t : ℝ) :=
+  tangentMode p.1 p.2 b t
+private noncomputable abbrev cA (n : ℕ) : ℝ := ((n : ℝ) - 2) / 2
+private noncomputable def cD (p q : CP n) : ℝ :=
+  p.2 / q.2 + q.2 / p.2 + p.2 * q.2 * squaredDistance p.1 q.1
+
+private structure CData (n : ℕ) where
+  a : 0 < cA n
+  p : 1 < criticalPower n
+  b : ℝ
+  B : ℝ
+  C : ℝ
+  hb : 0 < b
+  hB : 0 < B
+  hC : 0 < C
+  weak : ∀ p : CP n, 0 < p.2 → HasWeakGradient (cU p) (cG p)
+  test : ∀ p : CP n, 0 < p.2 → ∀ v k, HasWeakGradient v k →
+    dirichlet (cG p) k = ∫ x, (cU p x) ^ criticalPower n * v x
+  mode : ∀ p : CP n, 0 < p.2 → ∀ b t,
+    HasWeakGradient (cT p b t) (partialDeriv (cT p b t)) ∧
+    (∀ x, |cT p b t x| ≤ C * modeSize b t * cU p x) ∧
+    ∀ v k, HasWeakGradient v k →
+      dirichlet k (partialDeriv (cT p b t)) = criticalPower n * potential p.1 p.2 v (cT p b t)
+  bounds : ∀ p q : CP n, 0 < p.2 → 0 < q.2 →
+    b * (cD p q) ^ (-cA n) ≤ dirichlet (cG p) (cG q) ∧
+    dirichlet (cG p) (cG q) ≤ B * (cD p q) ^ (-cA n)
+  dual : ∀ p : CP n, 0 < p.2 →
+    MemLp (fun x => cU p x ^ criticalPower n) (ENNReal.ofReal (dualPower n)) volume
+
+private theorem cDistNN (x y : Space n) : 0 ≤ squaredDistance x y :=
+  Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+private theorem cDen {s : ℝ} (x y : Space n) : 0 < 1 + s ^ 2 * squaredDistance x y :=
+  add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg (sq_nonneg _) (cDistNN x y))
+
+private theorem cUP {p : CP n} (d : CData n) (hs : 0 < p.2) (x : Space n) :
+    0 < cU p x := by
+  have hn : 0 < (n : ℝ) - 2 := by
+    have ha := d.a
+    unfold cA at ha
+    linarith
+  exact mul_pos (Real.rpow_pos_of_pos (mul_pos (by linarith : 0 < (n : ℝ)) hn) _)
+    (Real.rpow_pos_of_pos (div_pos hs (cDen _ _)) _)
+
+private theorem cExponent {x k : ℝ} (hx : 0 < x) : x ^ (k - 1) * x = x ^ k := by
+  calc
+    _ = x ^ (k - 1) * x ^ (1 : ℝ) := by rw [Real.rpow_one]
+    _ = _ := by rw [← Real.rpow_add hx, sub_add_cancel]
+
+private theorem cMake (hn : 3 ≤ n) (hp : ProfileEstimates n) (hpairs : PairEstimates n) :
+    Nonempty (CData n) := by
+  obtain ⟨C, hC, h⟩ := hp
+  obtain ⟨b, B, hb, hB, hpair⟩ := hpairs
+  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have ha : 0 < cA n := by unfold cA; linarith
+  have hpow : 1 < criticalPower n := by
+    unfold criticalPower
+    rw [lt_div_iff₀ (by linarith : 0 < (n : ℝ) - 2)]
+    linarith
+  refine ⟨⟨ha, hpow, b, B, C, hb, hB, hC, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · exact fun p hs => (h p.1 _ hs).1
+  · exact fun p hs => (h p.1 _ hs).2.2.1
+  · intro p hs b t
+    have h' := (h p.1 _ hs).2.2.2 b t
+    exact ⟨h'.1, h'.2.1, h'.2.2.2.2⟩
+  · intro p q hs ht
+    rw [(h p.1 _ hs).2.2.1 _ _ (h q.1 _ ht).1]
+    have h' := hpair p.1 q.1 _ _ hs ht
+    rw [show -cA n = -((n : ℝ) - 2) / 2 by unfold cA; ring]
+    exact ⟨h'.1, h'.2.1⟩
+  · intro p hs
+    have heq : (fun x => cU p x ^ criticalPower n) = overlap p.1 p.1 p.2 p.2 := by
+      funext x
+      have hpos : 0 < cU p x := by
+        unfold cU bubble
+        exact mul_pos (Real.rpow_pos_of_pos (by nlinarith) _)
+          (Real.rpow_pos_of_pos (div_pos hs (cDen _ _)) _)
+      exact (cExponent hpos).symm
+    rw [heq]
+    exact (hpair p.1 p.1 _ _ hs hs).2.2.1
+
+private theorem cDSymm (p q : CP n) : cD p q = cD q p := by
+  have h : squaredDistance p.1 q.1 = squaredDistance q.1 p.1 :=
+    Finset.sum_congr rfl fun _ _ => by ring
+  unfold cD
+  rw [h, add_comm (p.2 / q.2), mul_comm p.2 q.2]
+
+private theorem cDSelf {p : CP n} (hp : 0 < p.2) : cD p p = 2 := by
+  simp [cD, squaredDistance, div_self hp.ne', one_add_one_eq_two]
+
+private theorem cDParts {p q : CP n} (hp : 0 < p.2) (hq : 0 < q.2) :
+    p.2 / q.2 ≤ cD p q ∧ q.2 / p.2 ≤ cD p q ∧
+    p.2 * q.2 * squaredDistance p.1 q.1 ≤ cD p q := by
+  have h := mul_nonneg (mul_pos hp hq).le (cDistNN p.1 q.1)
+  have h1 := div_pos hp hq
+  have h2 := div_pos hq hp
+  unfold cD
+  exact ⟨by linarith, by linarith, by linarith⟩
+
+private theorem cDP {p q : CP n} (hp : 0 < p.2) (hq : 0 < q.2) : 0 < cD p q :=
+  (div_pos hp hq).trans_le (cDParts hp hq).1
+
+private theorem cDistTri (x y z : Space n) :
+    squaredDistance x z ≤ 2 * squaredDistance x y + 2 * squaredDistance y z := by
+  unfold squaredDistance
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun i _ => by nlinarith [sq_nonneg (x i - 2 * y i + z i)]
+
+private theorem cTri {p q r : CP n} (hp : 0 < p.2) (hq : 0 < q.2) (hr : 0 < r.2) :
+    cD p r ≤ 6 * cD p q * cD q r := by
+  obtain ⟨a,b,c⟩ := cDParts hp hq
+  obtain ⟨e,f,g⟩ := cDParts hq hr
+  have h := cDP hp hq
+  have h1 : p.2 / r.2 ≤ cD p q * cD q r := by
+    rw [show p.2 / r.2 = (p.2 / q.2) * (q.2 / r.2) by field_simp]
+    exact mul_le_mul a e (by positivity) h.le
+  have h2 : r.2 / p.2 ≤ cD p q * cD q r := by
+    rw [show r.2 / p.2 = (q.2 / p.2) * (r.2 / q.2) by field_simp]
+    exact mul_le_mul b f (by positivity) h.le
+  have h3 : p.2 * r.2 * squaredDistance p.1 q.1 ≤ cD p q * cD q r := by
+    rw [show p.2 * r.2 * squaredDistance p.1 q.1 =
+      p.2 * q.2 * squaredDistance p.1 q.1 * (r.2 / q.2) by field_simp]
+    exact mul_le_mul c f (by positivity) h.le
+  have h4 : p.2 * r.2 * squaredDistance q.1 r.1 ≤ cD p q * cD q r := by
+    rw [show p.2 * r.2 * squaredDistance q.1 r.1 =
+      (p.2 / q.2) * (q.2 * r.2 * squaredDistance q.1 r.1) by field_simp]
+    exact mul_le_mul a g (mul_nonneg (mul_pos hq hr).le (cDistNN _ _)) h.le
+  have h5 := mul_le_mul_of_nonneg_left (cDistTri p.1 q.1 r.1) (mul_pos hp hr).le
+  change p.2 / r.2 + r.2 / p.2 + p.2 * r.2 * squaredDistance p.1 r.1 ≤ 6 * cD p q * cD q r
+  linarith only [h1,h2,h3,h4,h5]
+
+private theorem cContD {p q : CP n} (hp : 0 < p.2) (hq : 0 < q.2) :
+    ContinuousAt (cD p) q := by
+  unfold cD squaredDistance
+  fun_prop (disch := positivity)
+
+private theorem cFromInteracting {z : Fin m → Space n} {s : Fin m → ℝ}
+    {δ L : ℝ} (hs : ∀ i, 0 < s i) (hi : Interacting δ z s)
+    (hd : 0 < δ) (hδ : δ * L ≤ 1) (i j : Fin m) (hij : i ≠ j) :
+    L ≤ cD (z i, s i) (z j, s j) := by
+  have h1 := hs i
+  have h2 := hs j
+  obtain ⟨a,b,c⟩ := cDParts (p := (z i,s i)) (q := (z j,s j)) h1 h2
+  rcases hi i j hij with h | h | h
+  · apply le_trans _ b
+    change L ≤ s j / s i
+    rw [le_div_iff₀ h1]
+    apply le_of_mul_le_mul_left _ hd
+    nlinarith only [h, mul_le_mul_of_nonneg_right hδ h1.le]
+  · apply le_trans _ a
+    change L ≤ s i / s j
+    rw [le_div_iff₀ h2]
+    apply le_of_mul_le_mul_left _ hd
+    nlinarith only [h, mul_le_mul_of_nonneg_right hδ h2.le]
+  · apply le_trans _ c
+    apply le_of_mul_le_mul_left _ hd
+    change δ * L ≤ δ * (s i * s j * squaredDistance (z i) (z j))
+    linarith only [h, hδ]
+
+private def cBox (P : Fin m → CP n) (R : ℝ) : Set (Fin m → CP n) :=
+  {Q | ∀ i, 0 < (Q i).2 ∧ cD (P i) (Q i) ≤ R}
+
+private theorem cClosed {P : Fin m → CP n} {R : ℝ}
+    (h : ∀ i, 0 < (P i).2) (hr : 0 < R) : IsClosed (cBox P R) := by
+  let F (p q : CP n) := p.2 ^ 2 + q.2 ^ 2 +
+    (p.2 * q.2) ^ 2 * squaredDistance p.1 q.1
+  have he : cBox P R =
+      ⋂ i, {Q : Fin m → CP n | F (P i) (Q i) ≤ R * ((P i).2 * (Q i).2)} := by
+    ext Q
+    simp only [cBox, Set.mem_setOf_eq, Set.mem_iInter]
+    apply forall_congr'
+    intro i
+    have hp := h i
+    have hid (hq : 0 < (Q i).2) :
+        F (P i) (Q i) = cD (P i) (Q i) * ((P i).2 * (Q i).2) := by
+      unfold F cD
+      field_simp
+    constructor
+    · rintro ⟨hq,hd⟩
+      rw [hid hq]
+      exact mul_le_mul_of_nonneg_right hd (mul_pos hp hq).le
+    · intro hi
+      have hpos : 0 < F (P i) (Q i) := by
+        have := cDistNN (P i).1 (Q i).1
+        unfold F
+        positivity
+      have hq : 0 < (Q i).2 := by
+        by_contra! hneg
+        exact (hpos.trans_le hi).not_ge
+          (mul_nonpos_of_nonneg_of_nonpos hr.le (mul_nonpos_of_nonneg_of_nonpos hp.le hneg))
+      rw [hid hq] at hi
+      exact ⟨hq, le_of_mul_le_mul_right hi (mul_pos hp hq)⟩
+  rw [he]
+  apply isClosed_iInter
+  intro i
+  apply isClosed_le
+  · unfold F squaredDistance
+    fun_prop
+  · fun_prop
+
+private theorem cBoxBdd {p q : CP n} {R : ℝ} (hp : 0 < p.2) (hq : 0 < q.2)
+    (h : cD p q ≤ R) :
+    ((fun i => p.1 i - R / p.2), (0 : ℝ)) ≤ q ∧
+    q ≤ ((fun i => p.1 i + R / p.2), R * p.2) := by
+  obtain ⟨a,b,c⟩ := cDParts hp hq
+  have hr := (cDP hp hq).trans_le h
+  have hd : squaredDistance p.1 q.1 ≤ (R / p.2) ^ 2 := by
+    rw [div_pow, le_div_iff₀ (by positivity : 0 < p.2 ^ 2)]
+    calc
+      _ = (p.2 / q.2) * (p.2 * q.2 * squaredDistance p.1 q.1) := by field_simp
+      _ ≤ R * R := mul_le_mul (a.trans h) (c.trans h)
+        (mul_nonneg (mul_pos hp hq).le (cDistNN _ _)) hr.le
+      _ = _ := (sq _).symm
+  have hi (i : Fin n) : |p.1 i - q.1 i| ≤ R / p.2 := by
+    have hi' : (p.1 i - q.1 i) ^ 2 ≤ squaredDistance p.1 q.1 :=
+      Finset.single_le_sum (f := fun j => (p.1 j - q.1 j) ^ 2)
+        (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+    exact le_of_sq_le_sq (by rw [sq_abs]; exact hi'.trans hd) (div_pos hr hp).le
+  refine ⟨⟨?_, hq.le⟩, ⟨?_, (div_le_iff₀ hp).mp (b.trans h)⟩⟩
+  · intro i
+    change p.1 i - R / p.2 ≤ q.1 i
+    linarith only [(abs_le.mp (hi i)).2]
+  · intro i
+    change q.1 i ≤ p.1 i + R / p.2
+    linarith only [(abs_le.mp (hi i)).1]
+
+private theorem cCompact {P : Fin m → CP n} {R : ℝ}
+    (h : ∀ i, 0 < (P i).2) (hr : 0 < R) : IsCompact (cBox P R) := by
+  let l : Fin m → CP n := fun j => (fun i => (P j).1 i - R / (P j).2, 0)
+  let u : Fin m → CP n := fun j => (fun i => (P j).1 i + R / (P j).2, R * (P j).2)
+  apply (isCompact_Icc (a := l) (b := u)).of_isClosed_subset (cClosed h hr)
+  intro Q hQ
+  have h' (i) := cBoxBdd (h i) (hQ i).1 (hQ i).2
+  exact ⟨fun i => (h' i).1, fun i => (h' i).2⟩
+
+private theorem cInterior {P Q : Fin m → CP n} {R : ℝ}
+    (h : ∀ i, 0 < (P i).2) (k : ∀ i, 0 < (Q i).2)
+    (hl : ∀ i, cD (P i) (Q i) < R) : cBox P R ∈ 𝓝 Q := by
+  change ∀ᶠ T in 𝓝 Q, ∀ i, 0 < (T i).2 ∧ cD (P i) (T i) ≤ R
+  rw [Filter.eventually_all]
+  intro i
+  have he : ContinuousAt (fun T : Fin m → CP n => T i) Q :=
+    (continuous_apply i : Continuous (fun T : Fin m → CP n => T i)).continuousAt
+  have hd : Tendsto (fun T : Fin m → CP n => cD (P i) (T i)) (𝓝 Q)
+      (𝓝 (cD (P i) (Q i))) :=
+    (cContD (h i) (k i)).tendsto.comp he.tendsto
+  exact (he.snd.eventually (Ioi_mem_nhds (k i))).and
+    ((hd.eventually (Iio_mem_nhds (hl i))).mono fun _ ht => le_of_lt ht)
+
+private def cL (g : Space n → Space n) : Prop :=
+  ∀ i, MemLp (fun x => g x i) 2 volume
+
+private theorem cLSub {g h : Space n → Space n} (hg : cL g) (hh : cL h) :
+    cL (g - h) := fun i => (hg i).sub (hh i)
+
+private theorem cLScale {g : Space n → Space n} (hg : cL g) (r : ℝ) :
+    cL (r • g) := fun i => (hg i).const_mul r
+
+private theorem cLSum {s : Finset (Fin m)} {f : Fin m → Space n → Space n}
+    (h : ∀ i, cL (f i)) : cL (∑ i ∈ s, f i) := by
+  intro j
+  simp only [Finset.sum_apply]
+  exact memLp_finsetSum _ fun i _ => h i j
+
+private theorem cInt {g h : Space n → Space n} (hg : cL g) (hh : cL h) :
+    Integrable (fun x => ∑ j, g x j * h x j) volume :=
+  integrable_finsetSum _ fun j _ => (hg j).integrable_mul (hh j)
+
+private theorem cSymm (g h : Space n → Space n) :
+    dirichlet g h = dirichlet h g := by
+  unfold dirichlet
+  simp only [mul_comm]
+
+private theorem cSub {g h k : Space n → Space n} (hg : cL g) (hh : cL h) (hk : cL k) :
+    dirichlet (g - h) k = dirichlet g k - dirichlet h k := by
+  unfold dirichlet
+  simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+  exact integral_sub (cInt hg hk) (cInt hh hk)
+
+private theorem cScale (r : ℝ) (g h : Space n → Space n) :
+    dirichlet (r • g) h = r * dirichlet g h := by
+  unfold dirichlet
+  simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, integral_const_mul]
+
+private theorem cSum {s : Finset (Fin m)} {f : Fin m → Space n → Space n}
+    {k : Space n → Space n} (h : ∀ i, cL (f i)) (hk : cL k) :
+    dirichlet (∑ i ∈ s, f i) k = ∑ i ∈ s, dirichlet (f i) k := by
+  unfold dirichlet
+  simp only [Finset.sum_apply, Finset.sum_mul]
+  have hswap (x : Space n) : (∑ j, ∑ i ∈ s, f i x j * k x j) =
+      ∑ i ∈ s, ∑ j, f i x j * k x j := Finset.sum_comm
+  simp_rw [hswap]
+  exact integral_finsetSum _ fun i _ => cInt (h i) hk
+
+private theorem cNN (g : Space n → Space n) : 0 ≤ dirichlet g g :=
+  integral_nonneg fun x => Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+
+private theorem cSq (g : Space n → Space n) : gradientNorm g ^ 2 = dirichlet g g := by
+  unfold gradientNorm
+  have he (x : Space n) (j : Fin n) : (g x j) ^ 2 = g x j * g x j := sq _
+  simp_rw [he]
+  exact Real.sq_sqrt (cNN g)
+
+private theorem cExpand {g h : Space n → Space n} (hg : cL g) (hh : cL h) :
+    dirichlet (g - h) (g - h) =
+      dirichlet g g - 2 * dirichlet h g + dirichlet h h := by
+  rw [cSub hg hh (cLSub hg hh), cSymm g, cSymm h (g - h),
+    cSub hg hh hg, cSub hg hh hh, cSymm g h]
+  ring
+
+private theorem cSmall {g k : Space n → Space n} {δ : ℝ} (hg : cL g) (hk : cL k)
+    (hd : 0 < δ) (h : dirichlet g g ≤ δ ^ 2) :
+    |dirichlet g k| ≤ δ * (1 + dirichlet k k) := by
+  have hx (r : ℝ) : 0 ≤ dirichlet g g - 2 * (r * dirichlet g k) +
+      r * (r * dirichlet k k) := by
+    have H := cNN (g - r • k)
+    rw [cExpand hg (cLScale hk r), cScale, cScale, cSymm k (r • k),
+      cScale, cSymm k g] at H
+    exact H
+  have hv : 0 ≤ δ ^ 2 * (1 + dirichlet k k) :=
+    mul_nonneg (sq_nonneg δ) (add_nonneg zero_le_one (cNN _))
+  apply le_of_mul_le_mul_left _ hd
+  rw [← abs_of_pos hd, ← abs_mul, abs_of_pos hd, abs_le]
+  constructor
+  · linarith only [hx (-δ), h, hv]
+  · linarith only [hx δ, h, hv]
+
+private noncomputable def cRem (g : Space n → Space n) (P : Fin m → CP n) :=
+  g - ∑ i, cG (P i)
+
+private noncomputable def cCost (g : Space n → Space n) (P : Fin m → CP n) :=
+  dirichlet (cRem g P) (cRem g P)
+
+private theorem cRemEq (g : Space n → Space n) (P : Fin m → CP n) :
+    cRem g P = remainderGrad g (fun i => (P i).1) (fun i => (P i).2) := by
+  funext x j
+  simp only [cRem, remainderGrad, Pi.sub_apply, Finset.sum_apply, cG]
+
+private theorem cErr (g : Space n → Space n) (P : Fin m → CP n) :
+    cCost g P = gradientError g (fun i => (P i).1) (fun i => (P i).2) ^ 2 := by
+  rw [cCost, ← cSq, cRemEq]
+  rfl
+
+private theorem cLG (d : CData n) {p : CP n} (h : 0 < p.2) :
+    cL (cG p) := (d.weak p h).2.1
+
+private theorem cRemL (d : CData n) {g : Space n → Space n} {P : Fin m → CP n}
+    (hg : cL g) (h : ∀ i, 0 < (P i).2) : cL (cRem g P) :=
+  cLSub hg (cLSum fun i => cLG d (h i))
+
+private theorem cTestRem (d : CData n) {g : Space n → Space n} {P : Fin m → CP n}
+    {k : Space n → Space n} (hg : cL g) (h : ∀ i, 0 < (P i).2) (hk : cL k) :
+    dirichlet (cRem g P) k = dirichlet g k - ∑ i, dirichlet (cG (P i)) k := by
+  unfold cRem
+  rw [cSub hg (cLSum fun i => cLG d (h i)) hk, cSum (fun i => cLG d (h i)) hk]
+
+private theorem cFar {p q r : CP n} {R T : ℝ} (hp : 0 < p.2) (hq : 0 < q.2)
+    (hr : 0 < r.2) (hR : 0 < R) (h : cD q r ≤ R) (hf : 6 * R * T ≤ cD p q) :
+    T ≤ cD p r := by
+  apply le_of_mul_le_mul_left _ (show 0 < 6 * R by positivity)
+  calc
+    _ ≤ cD p q := hf
+    _ ≤ 6 * cD p r * cD r q := cTri hp hr hq
+    _ ≤ 6 * cD p r * R := by
+      rw [cDSymm r q]
+      exact mul_le_mul_of_nonneg_left h (mul_pos (by norm_num) (cDP hp hr)).le
+    _ = _ := by ring
+
+private theorem cInteriorBound (d : CData n) {g : Space n → Space n} {P Q : Fin m → CP n}
+    {δ R : ℝ} (hg : cL g) (hP : ∀ i, 0 < (P i).2) (hQ : Q ∈ cBox P R)
+    (hd : 0 < δ) (hr : 0 < R)
+    (hsep : ∀ i j, i ≠ j → 6 * R * R ≤ cD (P i) (P j))
+    (hlim : (m : ℝ) * (d.B * R ^ (-cA n)) + 2 * δ * (1 + d.B * (2 : ℝ) ^ (-cA n))
+      < d.b * (2 : ℝ) ^ (-cA n))
+    (hp : cCost g P ≤ δ ^ 2) (hq : cCost g Q ≤ δ ^ 2) :
+    ∀ i, cD (P i) (Q i) < R := by
+  intro i
+  by_contra! hbad
+  have ht (j) := (hQ j).1
+  have hk := cLG d (hP i)
+  have H := d.bounds (P i) (P i) (hP i) (hP i)
+  rw [cDSelf (hP i)] at H
+  have hlo : d.b * (2 : ℝ) ^ (-cA n) ≤ ∑ j, dirichlet (cG (P j)) (cG (P i)) := by
+    refine H.1.trans (Finset.single_le_sum
+      (f := fun j => dirichlet (cG (P j)) (cG (P i))) ?_ (Finset.mem_univ i))
+    intro j _
+    exact (mul_nonneg d.hb.le (Real.rpow_nonneg (cDP (hP j) (hP i)).le _)).trans
+      (d.bounds _ _ (hP j) (hP i)).1
+  have hhi : ∑ j, dirichlet (cG (Q j)) (cG (P i)) ≤ (m : ℝ) * (d.B * R ^ (-cA n)) := by
+    calc
+      _ ≤ ∑ _j : Fin m, d.B * R ^ (-cA n) := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        have hfar : R ≤ cD (P i) (Q j) := by
+          by_cases hij : i = j
+          · subst j
+            exact hbad
+          · exact cFar (hP i) (hP j) (ht j) hr (hQ j).2 (hsep i j hij)
+        rw [cSymm]
+        exact (d.bounds _ _ (hP i) (ht j)).2.trans
+          (mul_le_mul_of_nonneg_left
+            (Real.rpow_le_rpow_of_nonpos hr hfar (neg_nonpos.mpr d.a.le)) d.hB.le)
+      _ = _ := by simp
+  have e1 := cSmall (cRemL d hg hP) hk hd hp
+  have e2 := cSmall (cRemL d hg ht) hk hd hq
+  rw [cTestRem d hg hP hk] at e1
+  rw [cTestRem d hg ht hk] at e2
+  linarith only [hlo,hhi,hlim,(abs_le.mp e1).1,(abs_le.mp e2).2,
+    mul_le_mul_of_nonneg_left H.2 hd.le]
+
+private theorem cWeightBound (d : CData n) {P Q : Fin m → CP n} {R T ε : ℝ}
+    (hP : ∀ i, 0 < (P i).2) (hQ : Q ∈ cBox P R) (hr : 0 < R) (ht : 0 < T)
+    (hsep : ∀ i j, i ≠ j → 6 * R * (6 * R * T) ≤ cD (P i) (P j))
+    (he : (m : ℝ) * ((m : ℝ) * T ^ (-cA n)) ≤ ε) :
+    totalWeight (fun i => (Q i).1) (fun i => (Q i).2) ≤ ε := by
+  have hq (i) := (hQ i).1
+  unfold totalWeight
+  calc
+    _ ≤ ∑ _i : Fin m, ∑ _j : Fin m, T ^ (-cA n) := by
+      refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+      unfold interactionWeight
+      split
+      · exact Real.rpow_nonneg ht.le _
+      · next hij =>
+          have h1 := cFar (hP i) (hP j) (hq j) hr (hQ j).2 (hsep i j hij)
+          rw [cDSymm] at h1
+          have h2 := cFar (hq j) (hP i) (hq i) hr (hQ i).2 h1
+          rw [cDSymm] at h2
+          unfold pairSize
+          rw [neg_div]
+          exact Real.rpow_le_rpow_of_nonpos ht h2 (neg_nonpos.mpr d.a.le)
+    _ = (m : ℝ) * ((m : ℝ) * T ^ (-cA n)) := by simp
+    _ ≤ _ := he
+
+private theorem cConstants (d : CData n) (m : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ R T δ : ℝ, 2 < R ∧ 0 < T ∧ 0 < δ ∧ δ ≤ ε ∧
+      δ * (6 * R * R) ≤ 1 ∧ δ * (6 * R * (6 * R * T)) ≤ 1 ∧
+      (m : ℝ) * ((m : ℝ) * T ^ (-cA n)) ≤ ε ∧
+      (m : ℝ) * (d.B * R ^ (-cA n)) + 2 * δ * (1 + d.B * (2 : ℝ) ^ (-cA n))
+        < d.b * (2 : ℝ) ^ (-cA n) := by
+  have hb := d.hb
+  have h0 : 0 < d.b * (2 : ℝ) ^ (-cA n) := by positivity
+  have hp : Tendsto (fun x : ℝ => x ^ (-cA n)) atTop (𝓝 0) :=
+    by
+      first
+      | exact tendsto_rpow_neg_atTop d.a
+      | apply tendsto_order.2
+        constructor
+        · intro y hy
+          filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+          exact hy.trans (Real.rpow_pos_of_pos hx _)
+        · intro y hy
+          filter_upwards [eventually_gt_atTop (y ^ (-cA n)⁻¹)] with x hx
+          have hh := Real.rpow_lt_rpow_of_neg (Real.rpow_pos_of_pos hy _) hx (neg_lt_zero.mpr d.a)
+          rw [← Real.rpow_mul hy.le, inv_mul_cancel₀ (neg_ne_zero.mpr d.a.ne'), Real.rpow_one] at hh
+          exact hh
+  have hT : Tendsto (fun x : ℝ => (m : ℝ) * ((m : ℝ) * x ^ (-cA n))) atTop (𝓝 0) := by
+    simpa using (hp.const_mul (m : ℝ)).const_mul (m : ℝ)
+  have hR : Tendsto (fun x : ℝ => (m : ℝ) * (d.B * x ^ (-cA n))) atTop (𝓝 0) := by
+    simpa using (hp.const_mul d.B).const_mul (m : ℝ)
+  obtain ⟨T, ht, he⟩ := ((eventually_gt_atTop (0 : ℝ)).and (hT.eventually (Iio_mem_nhds hε))).exists
+  obtain ⟨R, hr, hsmall⟩ := ((eventually_gt_atTop (2 : ℝ)).and
+    (hR.eventually (Iio_mem_nhds h0))).exists
+  have hcont : Continuous (fun x : ℝ => (m : ℝ) * (d.B * R ^ (-cA n)) +
+      2 * x * (1 + d.B * (2 : ℝ) ^ (-cA n))) := by fun_prop
+  have h1 : Continuous (fun x : ℝ => x * (6 * R * R)) := by fun_prop
+  have h2 : Continuous (fun x : ℝ => x * (6 * R * (6 * R * T))) := by fun_prop
+  have hevent : ∀ᶠ x : ℝ in 𝓝[>] 0, x < ε ∧ x * (6 * R * R) < 1 ∧
+      x * (6 * R * (6 * R * T)) < 1 ∧
+      (m : ℝ) * (d.B * R ^ (-cA n)) + 2 * x * (1 + d.B * (2 : ℝ) ^ (-cA n))
+        < d.b * (2 : ℝ) ^ (-cA n) := by
+    apply Filter.Eventually.filter_mono nhdsWithin_le_nhds
+    refine (eventually_lt_nhds hε).and (Filter.Eventually.and ?_ (Filter.Eventually.and ?_ ?_))
+    · exact (h1.continuousAt (x := 0)).eventually (Iio_mem_nhds (by simp))
+    · exact (h2.continuousAt (x := 0)).eventually (Iio_mem_nhds (by simp))
+    · exact (hcont.continuousAt (x := 0)).eventually
+        (Iio_mem_nhds (by simpa using (show (m : ℝ) * (d.B * R ^ (-cA n)) <
+          d.b * (2 : ℝ) ^ (-cA n) from hsmall)))
+  obtain ⟨δ, hd, h3, h4, h5, h6⟩ := ((show ∀ᶠ x : ℝ in 𝓝[>] 0, 0 < x from self_mem_nhdsWithin).and hevent).exists
+  exact ⟨R,T,δ,hr,ht,hd,h3.le,h4.le,h5.le,le_of_lt he,h6⟩
+
+private theorem cChoose (d : CData n)
+    (continuity : ∀ (u : Space n → ℝ) g, HasWeakGradient u g → ∀ P : Fin m → CP n,
+      (∀ i, 0 < (P i).2) → ContinuousAt (cCost g) P)
+    (stationary : ∀ (u : Space n → ℝ) g, HasWeakGradient u g → ∀ P : Fin m → CP n,
+      (∀ i, 0 < (P i).2) → IsLocalMin (cCost g) P →
+        ∀ i, NormalAt (P i).1 (P i).2 (cRem g P)) :
+    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
+      ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) →
+        Interacting δ z s → gradientError g z s ≤ δ →
+        ∃ (y : Fin m → Space n) (t : Fin m → ℝ), (∀ i, 0 < t i) ∧
+          gradientError g y t ≤ ε ∧ totalWeight y t ≤ ε ∧
+          ∀ i, NormalAt (y i) (t i) (remainderGrad g y t) := by
+  intro ε hε
+  obtain ⟨R,T,δ,hR,hT,hd,hδε,h1,h2,h3,h4⟩ := cConstants d m hε
+  have hr : 0 < R := by linarith
+  refine ⟨δ, hd, ?_⟩
+  intro u g hu z s hs hi he
+  let P : Fin m → CP n := fun i => (z i, s i)
+  have hP : ∀ i, 0 < (P i).2 := hs
+  have hin : P ∈ cBox P R := fun i => ⟨hP i, (cDSelf (hP i)).le.trans hR.le⟩
+  obtain ⟨Q,hQ,hmin⟩ := (cCompact hP hr).exists_isMinOn ⟨P, hin⟩
+    (f := cCost g) (fun Q hQ => (continuity u g hu Q fun i => (hQ i).1).continuousWithinAt)
+  have hq (i) := (hQ i).1
+  have hp : cCost g P ≤ δ ^ 2 := by
+    rw [cErr]
+    exact pow_le_pow_left₀ (Real.sqrt_nonneg _) he 2
+  have hcost : cCost g Q ≤ δ ^ 2 := (hmin hin).trans hp
+  have hint := cInteriorBound d hu.2.1 hP hQ hd hr (cFromInteracting hs hi hd h1) h4 hp hcost
+  have hstat := stationary u g hu Q hq (hmin.isLocalMin (cInterior hP hq hint))
+  rw [cRemEq] at hstat
+  refine ⟨fun i => (Q i).1, fun i => (Q i).2, hq, ?_,
+    cWeightBound d hP hQ hr hT (cFromInteracting hs hi hd h2) h3, hstat⟩
+  rw [cErr] at hcost
+  exact (le_of_sq_le_sq hcost hd.le).trans hδε
+
+private theorem cRatio (d : CData n) {p q : CP n} (hp : 0 < p.2)
+    (hq : 0 < q.2) (h : cD p q ≤ 3) (x : Space n) :
+    cU q x ≤ (9 : ℝ) ^ cA n * cU p x := by
+  obtain ⟨e,f,g⟩ := cDParts hp hq
+  have h1 : q.2 ≤ 3 * p.2 := (div_le_iff₀ hp).mp (f.trans h)
+  have h2 : p.2 ≤ 3 * q.2 := (div_le_iff₀ hq).mp (e.trans h)
+  have h3 := mul_le_mul_of_nonneg_left (cDistTri x q.1 p.1)
+    (show 0 ≤ q.2 * p.2 ^ 2 by positivity)
+  have h4 := mul_le_mul_of_nonneg_right h2
+    (show 0 ≤ q.2 * p.2 * squaredDistance x q.1 from
+      mul_nonneg (mul_pos hq hp).le (cDistNN _ _))
+  have h5 := mul_le_mul_of_nonneg_left (g.trans h) hp.le
+  have h6 := mul_nonneg (show 0 ≤ p.2 * q.2 ^ 2 by positivity) (cDistNN x q.1)
+  have hsym : squaredDistance q.1 p.1 = squaredDistance p.1 q.1 :=
+    Finset.sum_congr rfl fun _ _ => by ring
+  rw [hsym] at h3
+  have hratio : q.2 / (1 + q.2 ^ 2 * squaredDistance x q.1) ≤
+      9 * (p.2 / (1 + p.2 ^ 2 * squaredDistance x p.1)) := by
+    rw [← mul_div_assoc, div_le_div_iff₀ (cDen _ _) (cDen _ _)]
+    linarith only [h1,h3,h4,h5,h6]
+  have hpow := Real.rpow_le_rpow (div_pos hq (cDen _ _)).le hratio d.a.le
+  rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 9) (div_pos hp (cDen _ _)).le] at hpow
+  have hn : 0 < (n : ℝ) - 2 := by
+    have ha := d.a
+    unfold cA at ha
+    linarith
+  unfold cU bubble
+  rw [mul_left_comm ((9 : ℝ) ^ cA n)]
+  exact mul_le_mul_of_nonneg_left hpow (Real.rpow_nonneg (by positivity) _)
+
+private theorem cUCont (d : CData n) {p : CP n} (hp : 0 < p.2) (x : Space n) :
+    ContinuousAt (fun q => cU q x) p := by
+  let K := Real.rpow ((n : ℝ) * ((n : ℝ) - 2)) (((n : ℝ) - 2) / 4)
+  have hk : ContinuousAt (fun _ : CP n => K) p := continuousAt_const
+  have hc : ContinuousAt (fun q : CP n => q.2 / (1 + q.2 ^ 2 * squaredDistance x q.1)) p := by
+    have h := cDen (s := p.2) x p.1
+    unfold squaredDistance at h ⊢
+    fun_prop (disch := positivity)
+  exact hk.mul (hc.rpow_const (p := cA n) (Or.inr d.a.le))
+
+private theorem cUx (d : CData n) {p : CP n} (hp : 0 < p.2) :
+    Continuous (cU p) := by
+  let K := Real.rpow ((n : ℝ) * ((n : ℝ) - 2)) (((n : ℝ) - 2) / 4)
+  have hk : Continuous (fun _ : Space n => K) := continuous_const
+  have hc : Continuous (fun x => p.2 / (1 + p.2 ^ 2 * squaredDistance x p.1)) := by
+    have hden : Continuous (fun x => 1 + p.2 ^ 2 * squaredDistance x p.1) := by
+      unfold squaredDistance
+      fun_prop
+    exact continuous_const.div hden (fun x => (cDen x p.1).ne')
+  have hpow : Continuous (fun x => (p.2 / (1 + p.2 ^ 2 * squaredDistance x p.1)) ^ cA n) :=
+    hc.rpow_const (fun _ => Or.inr d.a.le)
+  exact hk.mul hpow
+
+private theorem cProdInt (d : CData n) {p : CP n} (hp : 0 < p.2)
+    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g) :
+    Integrable (fun x => cU p x ^ criticalPower n * u x) volume := by
+  have hk := d.p
+  have hk' : 0 < criticalPower n := by linarith
+  have hconj : (dualPower n).HolderConjugate (criticalPower n + 1) := by
+    unfold dualPower
+    rw [Real.holderConjugate_iff]
+    constructor
+    · rw [lt_div_iff₀ hk']
+      linarith
+    · field_simp
+      <;> ring
+  letI := hconj.ennrealOfReal
+  exact (d.dual p hp).integrable_mul hu.1
+
+private theorem cNear {α : Type*} [TopologicalSpace α] {P : α → CP n} {a : α}
+    (hc : ContinuousAt P a) (hp : 0 < (P a).2) :
+    ∀ᶠ r in 𝓝 a, 0 < (P r).2 ∧ cD (P a) (P r) ≤ 3 := by
+  have hf := (cContD hp hp).comp hc
+  exact (hc.snd.eventually (Ioi_mem_nhds hp)).and
+    ((hf.eventually (Iio_mem_nhds (show cD (P a) (P a) < 3 by rw [cDSelf hp]; norm_num))).mono
+      fun _ hx => le_of_lt hx)
+
+private theorem cContinuousJ (d : CData n) {α : Type*} [TopologicalSpace α]
+    [FirstCountableTopology α] {P : α → CP n} {a : α}
+    (hc : ContinuousAt P a) (hp : 0 < (P a).2)
+    {v : α → Space n → ℝ} {k : α → Space n → Space n}
+    (hw : HasWeakGradient (v a) (k a))
+    (hv : ∀ x, ContinuousAt (fun r => v r x) a)
+    (hdom : ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ r in 𝓝 a,
+      HasWeakGradient (v r) (k r) ∧ ∀ x, |v r x| ≤ M * |v a x|) :
+    ContinuousAt (fun r => dirichlet (cG (P r)) (k r)) a := by
+  obtain ⟨M,hM,hb⟩ := hdom
+  let K := (9 : ℝ) ^ cA n
+  let F := fun (r : α) (x : Space n) => cU (P r) x ^ criticalPower n * v r x
+  have hd := (cNear hc hp).and hb
+  have hK : 0 < K := by unfold K; positivity
+  have heq : (fun r => dirichlet (cG (P r)) (k r)) =ᶠ[𝓝 a]
+      fun r => ∫ x, F r x := by
+    filter_upwards [hd] with r hr
+    exact d.test _ hr.1.1 _ _ hr.2.1
+  rw [ContinuousAt]
+  simp only [d.test _ hp _ _ hw]
+  apply Filter.Tendsto.congr' heq.symm
+  apply tendsto_integral_filter_of_dominated_convergence
+    (fun x => (K ^ criticalPower n * M) * ‖F a x‖)
+  · filter_upwards [hd] with r hr
+    exact (cProdInt d hr.1.1 hr.2.1).aestronglyMeasurable
+  · filter_upwards [hd] with r hr
+    refine Filter.Eventually.of_forall fun x => ?_
+    have hu := cUP d hp x
+    have hu' := cUP d hr.1.1 x
+    have hb' := Real.rpow_le_rpow hu'.le
+      (cRatio d hp hr.1.1 hr.1.2 x) (zero_le_one.trans d.p.le)
+    rw [Real.mul_rpow hK.le hu.le] at hb'
+    simp only [F, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hu (criticalPower n)),
+      abs_of_pos (Real.rpow_pos_of_pos hu' (criticalPower n))]
+    exact (mul_le_mul hb' (hr.2.2 x) (abs_nonneg _) (by positivity)).trans_eq (by unfold K; ring)
+  · exact (cProdInt d hp hw).norm.const_mul _
+  · refine Filter.Eventually.of_forall fun x => ?_
+    have hU : ContinuousAt (fun r => cU (P r) x) a := (cUCont d hp x).comp hc
+    exact (hU.rpow_const (Or.inl (cUP d hp x).ne')).mul (hv x)
+
+private theorem cFS {α : Type*} [TopologicalSpace α] {a : α}
+    {f : Fin m → α → ℝ} (s : Finset (Fin m)) (h : ∀ i, ContinuousAt (f i) a) :
+    ContinuousAt (fun x => ∑ i ∈ s, f i x) a := by
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact continuousAt_const
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i).add ih
+
+private theorem cContinuous (d : CData n) (u : Space n → ℝ) (g : Space n → Space n)
+    (hu : HasWeakGradient u g) (P : Fin m → CP n) (hp : ∀ i, 0 < (P i).2) :
+    ContinuousAt (cCost g) P := by
+  have hg : cL g := hu.2.1
+  have hc (i) : ContinuousAt (fun Q : Fin m → CP n => Q i) P :=
+    (continuous_apply i : Continuous (fun Q : Fin m → CP n => Q i)).continuousAt
+  have ha (i) : ContinuousAt (fun Q : Fin m → CP n => dirichlet (cG (Q i)) g) P := by
+    refine cContinuousJ d (hc i) (hp i) (v := fun _ => u) (k := fun _ => g)
+      hu (fun _ => continuousAt_const) ⟨1, zero_le_one, ?_⟩
+    exact Filter.Eventually.of_forall fun _ => ⟨hu, fun _ => by simp⟩
+  have hb (i j) : ContinuousAt (fun Q : Fin m → CP n =>
+      dirichlet (cG (Q j)) (cG (Q i))) P := by
+    refine cContinuousJ d (hc j) (hp j) (v := fun Q => cU (Q i)) (k := fun Q => cG (Q i))
+      (d.weak _ (hp i)) (fun x => (cUCont d (hp i) x).tendsto.comp (hc i).tendsto)
+      ⟨(9 : ℝ) ^ cA n, by positivity, ?_⟩
+    filter_upwards [cNear (hc i) (hp i)] with Q hQ
+    refine ⟨d.weak _ hQ.1, fun x => ?_⟩
+    rw [abs_of_pos (cUP d hQ.1 x), abs_of_pos (cUP d (hp i) x)]
+    exact cRatio d (hp i) hQ.1 hQ.2 x
+  let f (Q : Fin m → CP n) := dirichlet g g - 2 * (∑ i, dirichlet (cG (Q i)) g) +
+    ∑ i, ∑ j, dirichlet (cG (Q j)) (cG (Q i))
+  have hf : ContinuousAt f P := by
+    have h1 : ContinuousAt (fun Q : Fin m → CP n => ∑ i, dirichlet (cG (Q i)) g) P :=
+      cFS (f := fun i (Q : Fin m → CP n) => dirichlet (cG (Q i)) g) Finset.univ ha
+    have h2 : ContinuousAt (fun Q : Fin m → CP n =>
+        ∑ i, ∑ j, dirichlet (cG (Q j)) (cG (Q i))) P :=
+      cFS (f := fun i (Q : Fin m → CP n) => ∑ j, dirichlet (cG (Q j)) (cG (Q i)))
+        Finset.univ fun i => cFS (f := fun j (Q : Fin m → CP n) =>
+          dirichlet (cG (Q j)) (cG (Q i))) Finset.univ (hb i)
+    exact (continuousAt_const.sub (continuousAt_const.mul h1)).add h2
+  apply hf.congr_of_eventuallyEq
+  have hpos : ∀ᶠ Q : Fin m → CP n in 𝓝 P, ∀ i, 0 < (Q i).2 :=
+    Filter.eventually_all.mpr fun i => (hc i).snd.eventually (Ioi_mem_nhds (hp i))
+  filter_upwards [hpos] with Q hQ
+  have hL (i) := cLG d (hQ i)
+  unfold cCost cRem f
+  rw [cExpand hg (cLSum hL), cSum hL hg, cSum hL (cLSum hL)]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [cSymm, cSum hL (hL i)]
+
+private noncomputable def cLine (p : CP n) (v : Space n) (l r : ℝ) : CP n :=
+  (fun i => p.1 i + r * v i, p.2 + r * l)
+
+private theorem cLineZero (p : CP n) (v : Space n) (l : ℝ) : cLine p v l 0 = p := by
+  simp [cLine]
+
+private theorem cLineCont (p : CP n) (v : Space n) (l : ℝ) : Continuous (cLine p v l) := by
+  unfold cLine
+  fun_prop
+
+private noncomputable def cVel (q : CP n) (v : Space n) (l : ℝ) :=
+  cT q (fun i => q.2 * v i) (-l / q.2)
+
+private noncomputable def cDot (x z v : Space n) := ∑ i, v i * (x i - z i)
+
+private theorem cDerDist (p : CP n) (v : Space n) (l r : ℝ) (x : Space n) :
+    HasDerivAt (fun t => squaredDistance x (cLine p v l t).1)
+      (-2 * cDot x (cLine p v l r).1 v) r := by
+  unfold squaredDistance cDot
+  rw [Finset.mul_sum]
+  apply HasDerivAt.fun_sum
+  intro i _
+  have hi : HasDerivAt (fun t : ℝ => x i - (p.1 i + t * v i)) (-v i) r := by
+    simpa using (((hasDerivAt_id' r).mul_const (v i)).const_add (p.1 i)).const_sub (x i)
+  refine (hi.fun_pow 2).congr_deriv ?_
+  norm_num [cLine] <;> ring
+
+private theorem cVelId (q : CP n) (v : Space n) (l : ℝ) (x : Space n) :
+    cVel q v l x = cU q x *
+      (2 * q.2 ^ 2 * cDot x q.1 v / (1 + q.2 ^ 2 * squaredDistance x q.1) +
+      -l / q.2 * ((q.2 ^ 2 * squaredDistance x q.1 - 1) /
+        (1 + q.2 ^ 2 * squaredDistance x q.1))) := by
+  unfold cVel cT tangentMode dilationCoord cU cDot
+  rw [Finset.mul_sum, Finset.sum_div]
+  congr 2
+  exact Finset.sum_congr rfl fun _ _ => by ring
+
+private theorem cDerFraction {s : ℝ} (hs : 0 < s) (u w l : ℝ) (h : 0 < 1 + s ^ 2 * u) :
+    (l * (1 + s ^ 2 * u) -
+      s * ((2 * s * l) * u + s ^ 2 * (-2 * w))) / (1 + s ^ 2 * u) ^ 2 =
+    s / (1 + s ^ 2 * u) *
+      (2 * s ^ 2 * w / (1 + s ^ 2 * u) +
+       -l / s * ((s ^ 2 * u - 1) / (1 + s ^ 2 * u))) := by
+  field_simp
+  <;> ring
+
+private theorem cDerPower {f : ℝ → ℝ} {r y : ℝ}
+    (hf : HasDerivAt f (f r * y) r) (h : 0 < f r) (a : ℝ) :
+    HasDerivAt (fun t => f t ^ a) (a * (f r ^ a * y)) r := by
+  convert hf.rpow_const (p := a) (Or.inl h.ne') using 1
+  linear_combination -a * y * cExponent (k := a) h
 
 set_option maxHeartbeats 800000 in
-lemma mode_expansion (hn : 3 ≤ n) : ModeExpansion n hn := by
-  intro N hN
-  obtain ⟨C,hC,hB⟩ := uniform hn N
-  refine ⟨(N : ℝ) * C, mul_pos (by exact_mod_cast (show 0 < N by omega)) hC,
-    fun z s hs u g hu ho => ?_⟩
-  let Y := vec hn hs z hu.1
-  choose P hP he hf using layer hn hs z Y
-  let F := fun i => B z s (P i)
-  have hsum (a l : ℕ) : (∑ i : Fin l, vec hn hs z (hf (a+i.val)).2.1.1) =
-      proj hn hs z (a+l) Y - proj hn hs z a Y := by
-    rw [← telescope hn hs z Y a l]
-    exact Finset.sum_congr rfl fun i _ => he (a+i.val)
-  let d (i : Fin (N-2)) := 2 + i.val
-  have hd (i : Fin (N-2)) : d i < N := by unfold d; omega
-  have hd2 (i : Fin (N-2)) : 2 ≤ d i := Nat.le_add_right _ _
-  let f := fun i => F (d i)
-  have hlow (i) : Eigenfunction z s (modeEigenvalue n (d i)) (f i) := hf (d i)
-  refine ⟨N-2,d,f,hlow,fun i j h => Fin.ext (Nat.add_left_cancel h), hd2,
-    fun x => ?_, fun ε hε => ?_⟩
-  · have h (i : Fin (N-2)) : |f i x| ≤ C * gradientNorm g * bubble z s x := by
-      have hmem : P (d i) ∈ W n N := mono (hd i) (hP (d i))
-      refine (hB z s hs _ hmem x).trans (mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left ?_ hC.le) (bubble_pos hn hs z x).le)
-      exact layer_bound hn hs z hu (hd2 i) (hP (d i)) (hf (d i)) (he (d i))
-    refine (Finset.sum_le_sum (fun i _ => h i)).trans ?_
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      ← mul_assoc, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.sub_le _ _)) hC.le)
-        (grad_nonneg g)) (bubble_pos hn hs z x).le
-  obtain ⟨l,hl⟩ := dense hn hs z hu N hε
-  let e (i : Fin l) := N + i.val
-  have heN (i : Fin l) : N ≤ e i := Nat.le_add_right _ _
-  refine ⟨l,e,fun i => F (e i),fun i => hf (e i),
-    fun i j h => Fin.ext (Nat.add_left_cancel h), heN, fun i => ?_, ?_⟩
-  · simp_rw [mul_right_comm _ (F (e i) _) ((∑ j, (1 : ℝ) • f j) _)]
-    rw [mode_sum_pair hn hs hlow _ (hf (e i)).2.1.1]
-    exact Finset.sum_eq_zero fun j _ => by
-      rw [mode_pair_zero hn hs (ne_of_lt ((hd j).trans_le (heN i))) (hlow j) (hf (e i)), mul_zero]
-  change ‖Y - vec hn hs z (sum_modes hn hlow (fun _ => 1)).2.1.1 -
-    ∑ i : Fin l, vec hn hs z (hf (N+i.val)).2.1.1‖ ^ 2 ≤ ε
-  rw [vec_sum hn hs z hlow, hsum N l]
-  have hfirst : proj hn hs z 2 Y = 0 := first_zero hn hs z hu ho
-  have hsmall : (∑ i : Fin (N-2), vec hn hs z (hlow i).2.1.1) = proj hn hs z N Y := by
-    have h := hsum 2 (N-2)
-    rw [Nat.add_sub_of_le hN, hfirst, sub_zero] at h
-    exact h
-  rw [hsmall, sub_sub_sub_cancel_right]
-  exact hl
+private theorem cDerBubble (p : CP n) (v : Space n) (l r : ℝ)
+    (hs : 0 < (cLine p v l r).2) (x : Space n) :
+    HasDerivAt (fun t => cU (cLine p v l t) x)
+      (cA n * cVel (cLine p v l r) v l x) r := by
+  let P := cLine p v l
+  let s := fun t => (P t).2
+  let D := fun t => squaredDistance x (P t).1
+  let f := fun t => s t / (1 + s t ^ 2 * D t)
+  let w := cDot x (P r).1 v
+  let y := 2 * s r ^ 2 * w / (1 + s r ^ 2 * D r) +
+    -l / s r * ((s r ^ 2 * D r - 1) / (1 + s r ^ 2 * D r))
+  have hden : 0 < 1 + s r ^ 2 * D r := cDen _ _
+  have hD : HasDerivAt D (-2 * w) r := cDerDist p v l r x
+  have hS : HasDerivAt s l r := by
+    simpa [s, P, cLine] using ((hasDerivAt_id' r).mul_const l).const_add p.2
+  have hS2 : HasDerivAt (fun t => s t ^ 2) (2 * s r * l) r := by
+    exact (hS.fun_pow 2).congr_deriv (by norm_num)
+  have hf : HasDerivAt f (f r * y) r := by
+    change HasDerivAt f (s r / (1 + s r ^ 2 * D r) * _) r
+    unfold y
+    rw [← cDerFraction (s := s r) hs (D r) w l hden]
+    exact hS.div (((hS2.mul hD).const_add 1)) hden.ne'
+  have hf' := cDerPower hf (div_pos hs hden) (cA n)
+  let k := Real.rpow ((n : ℝ) * ((n : ℝ) - 2)) (((n : ℝ) - 2) / 4)
+  rw [cVelId]
+  change HasDerivAt (fun t => k * f t ^ cA n) (cA n * (k * f r ^ cA n * y)) r
+  refine (hf'.const_mul k).congr_deriv ?_
+  ring
 
-end Modes
+private theorem cDerIntegrand (d : CData n) (p : CP n) (v : Space n) (l r : ℝ)
+    (hs : 0 < (cLine p v l r).2) (x : Space n) (k a : ℝ) :
+    HasDerivAt (fun t => cU (cLine p v l t) x ^ k * a)
+      (cA n * k * (cU (cLine p v l r) x ^ (k - 1) * a * cVel (cLine p v l r) v l x)) r := by
+  have h := cDerBubble p v l r hs x
+  refine ((h.rpow_const (p := k) (Or.inl (cUP d hs x).ne')).mul_const a).congr_deriv ?_
+  ring
+
+private theorem cDerBound (d : CData n) {p q : CP n} (hp : 0 < p.2) (hq : 0 < q.2)
+    (hne : cD p q ≤ 3) {v : Space n} {l M k : ℝ}
+    (hm : modeSize (fun i => q.2 * v i) (-l / q.2) ≤ M)
+    (hk : 0 < k) (x : Space n) (a : ℝ) :
+    ‖cA n * k * (cU q x ^ (k - 1) * a * cVel q v l x)‖ ≤
+    (cA n * k * (d.C * M) * ((9 : ℝ) ^ cA n) ^ k) * ‖cU p x ^ k * a‖ := by
+  have hu := cUP d hp x
+  have hu' := cUP d hq x
+  have hb : |cVel q v l x| ≤ d.C * M * cU q x :=
+    ((d.mode q hq _ _).2.1 x).trans
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hm d.hC.le) hu'.le)
+  have hK : 0 < (9 : ℝ) ^ cA n := by positivity
+  have hpow := Real.rpow_le_rpow hu'.le (cRatio d hp hq hne x) hk.le
+  rw [Real.mul_rpow hK.le hu.le] at hpow
+  have hM : 0 ≤ M := (Real.sqrt_nonneg _).trans hm
+  have ha := d.a
+  have hC := d.hC
+  simp only [Real.norm_eq_abs, abs_mul, abs_of_pos ha, abs_of_pos hk,
+    abs_of_pos (Real.rpow_pos_of_pos hu' (k - 1)), abs_of_pos (Real.rpow_pos_of_pos hu k)]
+  calc
+    _ ≤ cA n * k * (cU q x ^ (k - 1) * |a| * (d.C * M * cU q x)) := by
+      gcongr
+    _ = (cA n * k * (d.C * M) * |a|) * (cU q x ^ (k - 1) * cU q x) := by ring
+    _ ≤ (cA n * k * (d.C * M) * |a|) * (((9 : ℝ) ^ cA n) ^ k * cU p x ^ k) := by
+      rw [cExponent hu']
+      exact mul_le_mul_of_nonneg_left hpow (by positivity)
+    _ = _ := by ring
+
+private theorem cDerInt (d : CData n) {p : CP n} (hp : 0 < p.2) (v : Space n) (l : ℝ)
+    {k : ℝ} (hk : 0 < k) (u : Space n → ℝ) (hu : AEStronglyMeasurable u volume)
+    (hi : Integrable (fun x => cU p x ^ k * u x) volume) :
+    HasDerivAt (fun r => ∫ x, cU (cLine p v l r) x ^ k * u x)
+      (cA n * k * ∫ x, cU p x ^ (k - 1) * u x * cVel p v l x) 0 := by
+  let P := cLine p v l
+  let F := fun r x => cU (P r) x ^ k * u x
+  let G := fun r x => cA n * k * (cU (P r) x ^ (k - 1) * u x * cVel (P r) v l x)
+  have hz : P 0 = p := cLineZero _ _ _
+  have hp0 : 0 < (P 0).2 := by rw [hz]; exact hp
+  let N := fun r => modeSize (fun i => (P r).2 * v i) (-l / (P r).2)
+  have hc : ContinuousAt P 0 := (cLineCont _ _ _).continuousAt
+  have hN : ContinuousAt N 0 := by
+    unfold N modeSize
+    fun_prop (disch := positivity)
+  let M := N 0 + 1
+  let s := {r : ℝ | (0 < (P r).2 ∧ cD p (P r) ≤ 3) ∧ N r < M}
+  have hs : s ∈ 𝓝 (0 : ℝ) := by
+    have hn := cNear hc hp0
+    rw [hz] at hn
+    exact hn.and (hN.eventually (Iio_mem_nhds (show N 0 < M by unfold M; linarith)))
+  let B := fun x => (cA n * k * (d.C * M) * ((9 : ℝ) ^ cA n) ^ k) * ‖cU p x ^ k * u x‖
+  have hB : Integrable B volume := hi.norm.const_mul _
+  have hF : ∀ᶠ r in 𝓝 (0 : ℝ), AEStronglyMeasurable (F r) volume := by
+    filter_upwards [hs] with r hr
+    have h : Continuous (fun x => cU (P r) x ^ k) :=
+      (cUx d hr.1.1).rpow_const (fun x => Or.inl (cUP d hr.1.1 x).ne')
+    exact h.aestronglyMeasurable.mul hu
+  have hI : Integrable (F 0) volume := by unfold F; rw [hz]; exact hi
+  have hG : AEStronglyMeasurable (G 0) volume := by
+    have h : Continuous (fun x => cU (P 0) x ^ (k - 1)) :=
+      (cUx d hp0).rpow_const (fun x => Or.inl (cUP d hp0 x).ne')
+    have ht : AEStronglyMeasurable (cVel (P 0) v l) volume := (d.mode _ hp0 _ _).1.1.1
+    exact (((h.aestronglyMeasurable.mul hu).mul ht).const_mul _)
+  have hb : ∀ᵐ x ∂(volume : Measure (Space n)), ∀ r ∈ s, ‖G r x‖ ≤ B x :=
+    Filter.Eventually.of_forall fun x r hr => cDerBound d hp hr.1.1 hr.1.2 hr.2.le hk x (u x)
+  have hd : ∀ᵐ x ∂(volume : Measure (Space n)), ∀ r ∈ s,
+      HasDerivAt (fun t => F t x) (G r x) r :=
+    Filter.Eventually.of_forall fun x r hr => cDerIntegrand d p v l r hr.1.1 x k (u x)
+  have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le hs hF hI hG hb hB hd).2
+  unfold G at h
+  rw [hz, integral_const_mul] at h
+  exact h
+
+private theorem cDerFixed (d : CData n) {p : CP n} (hp : 0 < p.2) (v : Space n) (l : ℝ)
+    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g) :
+    HasDerivAt (fun r => dirichlet (cG (cLine p v l r)) g)
+      (cA n * dirichlet g (partialDeriv (cVel p v l))) 0 := by
+  have h := cDerInt d hp v l (zero_lt_one.trans d.p) u hu.1.1 (cProdInt d hp hu)
+  rw [show dirichlet g (partialDeriv (cVel p v l)) =
+    criticalPower n * potential p.1 p.2 u (cVel p v l) from (d.mode p hp _ _).2.2 u g hu,
+    ← mul_assoc]
+  apply h.congr_of_eventuallyEq
+  have h0 : 0 < (cLine p v l 0).2 := by rw [cLineZero]; exact hp
+  filter_upwards [((cLineCont p v l).continuousAt (x := 0)).snd.eventually
+    (Ioi_mem_nhds h0)] with r hr
+  exact d.test _ hr u g hu
+
+private theorem cPV (d : CData n) {p : CP n} (hp : 0 < p.2) (v : Space n) (l : ℝ) :
+    dirichlet (cG p) (partialDeriv (cVel p v l)) = 0 := by
+  have ht : HasWeakGradient (cVel p v l) (partialDeriv (cVel p v l)) :=
+    (d.mode _ hp _ _).1
+  have he : potential p.1 p.2 (cU p) (cVel p v l) =
+      dirichlet (cG p) (partialDeriv (cVel p v l)) := by
+    rw [d.test _ hp _ _ ht]
+    unfold potential
+    apply integral_congr_ae
+    exact Filter.Eventually.of_forall fun x =>
+      congrArg (fun y => y * cVel p v l x) (cExponent (k := criticalPower n) (cUP d hp x))
+  have hf : dirichlet (cG p) (partialDeriv (cVel p v l)) =
+      criticalPower n * potential p.1 p.2 (cU p) (cVel p v l) :=
+    (d.mode p hp _ _).2.2 _ _ (d.weak _ hp)
+  rw [he] at hf
+  apply (mul_eq_zero.mp (show (criticalPower n - 1) *
+      dirichlet (cG p) (partialDeriv (cVel p v l)) = 0 by linarith only [hf])).resolve_left
+  exact (sub_pos.mpr d.p).ne'
+
+private theorem cDerSelf (d : CData n) {p : CP n} (hp : 0 < p.2) (v : Space n) (l : ℝ) :
+    HasDerivAt (fun r => dirichlet (cG (cLine p v l r)) (cG (cLine p v l r))) 0 0 := by
+  have hk : 0 < criticalPower n + 1 := by linarith [d.p]
+  have he (q : CP n) (hq : 0 < q.2) (x : Space n) :
+      cU q x ^ (criticalPower n + 1) * 1 = cU q x ^ criticalPower n * cU q x := by
+    rw [mul_one, Real.rpow_add (cUP d hq x), Real.rpow_one]
+  have hi : Integrable (fun x => cU p x ^ (criticalPower n + 1) * 1) volume := by
+    simp_rw [he p hp]
+    exact cProdInt d hp (d.weak _ hp)
+  have h := cDerInt d hp v l hk (fun _ => 1) aestronglyMeasurable_const hi
+  have ht : HasWeakGradient (cVel p v l) (partialDeriv (cVel p v l)) :=
+    (d.mode p hp _ _).1
+  simp only [add_sub_cancel_right, mul_one] at h
+  rw [← d.test _ hp _ _ ht, cPV d hp, mul_zero] at h
+  apply h.congr_of_eventuallyEq
+  have h0 : 0 < (cLine p v l 0).2 := by rw [cLineZero]; exact hp
+  filter_upwards [((cLineCont p v l).continuousAt (x := 0)).snd.eventually
+    (Ioi_mem_nhds h0)] with r hr
+  rw [d.test _ hr _ _ (d.weak _ hr)]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun x => by
+    simpa only [mul_one] using (he _ hr x).symm)
+
+private noncomputable def cPath (P : Fin m → CP n) (i : Fin m) (v : Space n) (l r : ℝ) :
+    Fin m → CP n := fun j => if j = i then cLine (P i) v l r else P j
+
+private theorem cSplit (P : Fin m → CP n) (i : Fin m) (v : Space n) (l r : ℝ) :
+    ∑ j, cG (cPath P i v l r j) =
+      (∑ j ∈ Finset.univ.erase i, cG (P j)) + cG (cLine (P i) v l r) := by
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i)]
+  congr 1
+  · refine Finset.sum_congr rfl fun j hj => ?_
+    simp [cPath, (Finset.mem_erase.mp hj).1]
+  · simp [cPath]
+
+private theorem cStationary (d : CData n) (u : Space n → ℝ) (g : Space n → Space n)
+    (hu : HasWeakGradient u g) (P : Fin m → CP n) (hp : ∀ i, 0 < (P i).2)
+    (hmin : IsLocalMin (cCost g) P) :
+    ∀ i, NormalAt (P i).1 (P i).2 (cRem g P) := by
+  intro i b t
+  have hs := hp i
+  let v := fun j => b j / (P i).2
+  let l := -(t * (P i).2)
+  let V := partialDeriv (cVel (P i) v l)
+  let F := cPath P i v l
+  let A := Finset.univ.erase i
+  let k := g - ∑ j ∈ A, cG (P j)
+  have hV : cL V := (d.mode _ hs _ _).1.2.1
+  have hg : cL g := hu.2.1
+  have hj (j) := cLG d (hp j)
+  have hk : cL k := cLSub hg (cLSum hj)
+  have hz : F 0 = P := by
+    funext j
+    by_cases h : j = i
+    · subst j
+      simp [F,cPath,cLineZero]
+    · simp [F,cPath,h]
+  have hc : ContinuousAt F 0 := by
+    apply continuousAt_pi.mpr
+    intro j
+    by_cases h : j = i
+    · subst j
+      simpa only [F,cPath,if_true] using (cLineCont (P i) v l).continuousAt (x := 0)
+    · simp only [F,cPath,if_neg h]
+      exact continuousAt_const
+  have hlocal : IsLocalMin (fun r => cCost g (F r)) 0 := by
+    have hh : ∀ᶠ Q in 𝓝 P, cCost g P ≤ cCost g Q := hmin
+    change ∀ᶠ r in 𝓝 (0 : ℝ), cCost g (F 0) ≤ cCost g (F r)
+    rw [hz]
+    have ht : Tendsto F (𝓝 0) (𝓝 P) := by rw [← hz]; exact hc
+    exact ht.eventually hh
+  let G := fun r => cG (cLine (P i) v l r)
+  have h0 : 0 < (cLine (P i) v l 0).2 := by rw [cLineZero]; exact hs
+  have hpos : ∀ᶠ r in 𝓝 (0 : ℝ), 0 < (cLine (P i) v l r).2 :=
+    ((cLineCont (P i) v l).continuousAt (x := 0)).snd.eventually (Ioi_mem_nhds h0)
+  have hrem (r) : cRem g (F r) = k - G r := by
+    unfold cRem F k G A
+    rw [cSplit, sub_add_eq_sub_sub]
+  have hd : HasDerivAt (fun r => dirichlet (G r) k) (cA n * dirichlet k V) 0 := by
+    have hsum : HasDerivAt (fun r => ∑ j ∈ A, dirichlet (G r) (cG (P j)))
+        (∑ j ∈ A, cA n * dirichlet (cG (P j)) V) 0 := by
+      apply HasDerivAt.fun_sum
+      intro j _
+      exact cDerFixed d hs v l (d.weak _ (hp j))
+    unfold k
+    rw [cSub hg (cLSum hj) hV, cSum hj hV, mul_sub, Finset.mul_sum]
+    apply ((cDerFixed d hs v l hu).sub hsum).congr_of_eventuallyEq
+    filter_upwards [hpos] with r hr
+    change dirichlet (G r) (g - ∑ j ∈ A, cG (P j)) =
+      dirichlet (G r) g - ∑ j ∈ A, dirichlet (G r) (cG (P j))
+    rw [cSymm, cSub hg (cLSum hj) (cLG d hr), cSum hj (cLG d hr), cSymm g]
+    congr 1
+    exact Finset.sum_congr rfl fun _ _ => cSymm _ _
+  have hd' : HasDerivAt (fun r => cCost g (F r))
+      (0 - 2 * (cA n * dirichlet k V) + 0) 0 := by
+    apply (((hasDerivAt_const (0 : ℝ) (dirichlet k k)).sub (hd.const_mul 2)).add
+      (cDerSelf d hs v l)).congr_of_eventuallyEq
+    filter_upwards [hpos] with r hr
+    unfold cCost
+    rw [hrem]
+    exact cExpand hk (cLG d hr)
+  have hzero := hlocal.hasDerivAt_eq_zero hd'
+  have horth : dirichlet k V = 0 := by
+    have hone : cA n * dirichlet k V = 0 := by linarith only [hzero]
+    exact (mul_eq_zero.mp hone).resolve_left d.a.ne'
+  have hv : cVel (P i) v l = cT (P i) b t := by
+    have hb : (fun j => (P i).2 * v j) = b := by
+      funext j
+      unfold v
+      field_simp
+    have ht : -l / (P i).2 = t := by unfold l; field_simp
+    unfold cVel
+    rw [hb, ht]
+  have hrem0 := hrem 0
+  unfold G at hrem0
+  rw [hz, cLineZero] at hrem0
+  change dirichlet (cRem g P) (partialDeriv (cT (P i) b t)) = 0
+  rw [← hv, hrem0, cSub hk (hj i) hV, cPV d hs, sub_zero]
+  exact horth
+
+end ParameterChoice
+
+theorem chooseParameters (n m : ℕ) (hn : 3 ≤ n) (hn' : n ≤ 5) (hm : 0 < m)
+    (he : EnergyEstimates n) (hp : ProfileEstimates n) (hpairs : PairEstimates n) :
+    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
+      ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) →
+        Interacting δ z s → gradientError g z s ≤ δ →
+        ∃ (y : Fin m → Space n) (t : Fin m → ℝ), (∀ i, 0 < t i) ∧
+          gradientError g y t ≤ ε ∧ totalWeight y t ≤ ε ∧
+          ∀ i, NormalAt (y i) (t i) (remainderGrad g y t) := by
+  obtain ⟨d⟩ := cMake hn hp hpairs
+  exact cChoose d (cContinuous d) (cStationary d)
+
+private theorem fcPower {x p : ℝ} (hx : 0 ≤ x) (hp : 1 ≤ p) :
+    x ^ p = x ^ (p - 1) * x := by
+  simpa using Real.rpow_add_of_nonneg hx (sub_nonneg.mpr hp) (show (0:ℝ) ≤ 1 by norm_num)
+
+private theorem fcSlope {x y p : ℝ} (hp : 1 < p) (hx : 0 ≤ x) (h : x ≤ y) :
+    p * x ^ (p - 1) * (y - x) ≤ y ^ p - x ^ p ∧
+    y ^ p - x ^ p ≤ p * y ^ (p - 1) * (y - x) := by
+  rcases h.eq_or_lt with h | h
+  · subst y
+    simp
+  have hd (z : ℝ) : HasDerivAt (fun t : ℝ => t ^ p) (p * z ^ (p - 1)) z :=
+    Real.hasDerivAt_rpow_const (Or.inr hp.le)
+  obtain ⟨z, hz, he⟩ := exists_hasDerivAt_eq_slope (fun t : ℝ => t ^ p)
+    (fun t => p * t ^ (p - 1)) h (fun t _ => (hd t).continuousAt.continuousWithinAt)
+    (fun t _ => hd t)
+  have he' : p * z ^ (p - 1) * (y - x) = y ^ p - x ^ p :=
+    (eq_div_iff (sub_pos.mpr h).ne').mp he
+  rw [← he']
+  have hq := sub_nonneg.mpr hp.le
+  have hp0 : 0 ≤ p := by linarith
+  constructor
+  · exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hx hz.1.le hq) hp0) (sub_pos.mpr h).le
+  · exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (hx.trans hz.1.le) hz.2.le hq) hp0)
+      (sub_pos.mpr h).le
+
+private theorem fcDiff {x y p : ℝ} (hp : 2 < p) (hx : 0 ≤ x) (h : x ≤ y) :
+    y ^ (p - 1) - x ^ (p - 1) ≤ (p - 1) * y ^ (p - 2) * (y - x) := by
+  simpa only [show p - 1 - 1 = p - 2 by ring] using
+    (fcSlope (p := p - 1) (by linarith) hx h).2
+
+private theorem fcTaylor {x y p : ℝ} (hp : 2 < p) (hx : 0 ≤ x) :
+    |y * |y| ^ (p - 1) - x ^ p - p * x ^ (p - 1) * (y - x)| ≤
+      (p * (p - 1) + p + 2) * (x + |y - x|) ^ (p - 2) * |y - x| ^ 2 := by
+  have hp1 : 1 < p := by linarith
+  have hp0 : 0 ≤ p := by linarith
+  have hq : 0 ≤ p - 2 := by linarith
+  have hr : 0 ≤ p - 1 := by linarith
+  have hc : p * (p - 1) ≤ p * (p - 1) + p + 2 := by linarith
+  have grow (z : ℝ) (hz : 0 ≤ z) (hle : z ≤ x + |y-x|) :
+      p * (p - 1) * z ^ (p - 2) * (y - x) ^ 2 ≤
+      (p * (p - 1) + p + 2) * (x + |y-x|) ^ (p - 2) * |y - x| ^ 2 := by
+    rw [sq_abs]
+    gcongr
+  rcases le_total 0 y with hy | hy
+  · rw [abs_of_nonneg hy, mul_comm y, ← fcPower hy hp1.le]
+    rcases le_total x y with h | h
+    · have h1 := fcSlope hp1 hx h
+      rw [abs_of_nonneg (sub_nonneg.mpr h1.1)]
+      refine le_trans ?_ (grow y hy (by linarith [le_abs_self (y-x)]))
+      have hh := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (fcDiff hp hx h) hp0) (sub_nonneg.mpr h)
+      linear_combination h1.2 + hh
+    · have h1 := fcSlope hp1 hy h
+      rw [abs_of_nonneg (by linarith only [h1.2] :
+        0 ≤ y ^ p - x ^ p - p * x ^ (p - 1) * (y - x))]
+      refine le_trans ?_ (grow x hx (le_add_of_nonneg_right (abs_nonneg _)))
+      have hh := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (fcDiff hp hy h) hp0) (sub_nonneg.mpr h)
+      linear_combination h1.1 + hh
+  · let t := |y - x|
+    have ht : 0 ≤ t := abs_nonneg _
+    have he : t = x - y := by dsimp [t]; rw [abs_of_nonpos (by linarith)]; ring
+    have ht1 : x ≤ t := by linarith
+    have ht2 : |y| ≤ t := by rw [abs_of_nonpos hy]; linarith
+    have hb : |y * |y| ^ (p - 1) - x ^ p - p * x ^ (p - 1) * (y - x)| ≤
+        (2 + p) * (t ^ (p - 1) * t) := by
+      calc
+        _ ≤ |y * |y| ^ (p - 1)| + |x ^ p| + |p * x ^ (p - 1) * (y-x)| :=
+          (abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl)
+        _ ≤ t * t ^ (p - 1) + t ^ p + p * t ^ (p - 1) * t := by
+          rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _),
+            abs_of_nonneg (Real.rpow_nonneg hx _), abs_mul,
+            abs_of_nonneg (mul_nonneg hp0 (Real.rpow_nonneg hx _))]
+          change _ + _ + _ * t ≤ _
+          gcongr
+        _ = _ := by rw [fcPower ht hp1.le]; ring
+    refine hb.trans ?_
+    have hpow : t ^ (p - 1) = t ^ (p - 2) * t := by
+      simpa only [show p - 1 - 1 = p - 2 by ring] using
+        (fcPower ht (show 1 ≤ p - 1 by linarith))
+    rw [hpow, show (2+p) * (t ^ (p-2) * t * t) = (2+p) * t ^ (p-2) * t^2 by ring]
+    have hc' : 2 + p ≤ p * (p - 1) + p + 2 := by linarith [mul_nonneg hp0 hr]
+    change _ ≤ _ * (x + t) ^ (p - 2) * t ^ 2
+    have ht3 : t ≤ x + t := le_add_of_nonneg_left hx
+    gcongr
+
+private noncomputable def fcCross {m : ℕ} (p : ℝ) (a : Fin m → ℝ) : ℝ :=
+  ∑ i, ∑ j, if i = j then 0 else a i ^ (p - 1) * a j
+
+private theorem fcCrossGe {m : ℕ} (p : ℝ) {a : Fin m → ℝ} (ha : ∀ i, 0 ≤ a i)
+    (i : Fin m) :
+    a i ^ (p - 1) * ((∑ j, a j) - a i) ≤ fcCross p a := by
+  let f (k j : Fin m) := if k = j then 0 else a k ^ (p - 1) * a j
+  have hf (k j) : 0 ≤ f k j := by
+    unfold f
+    split
+    · exact le_rfl
+    · exact mul_nonneg (Real.rpow_nonneg (ha k) _) (ha j)
+  have hid (j) : f i j = a i ^ (p - 1) * a j -
+      (if i = j then a i ^ (p - 1) * a i else 0) := by
+    by_cases h : i = j <;> simp [f, h]
+  calc
+    _ = ∑ j, f i j := by simp [hid, Finset.sum_sub_distrib, mul_sub, Finset.mul_sum]
+    _ ≤ _ := Finset.single_le_sum (f := fun k => ∑ j, f k j)
+      (fun k _ => Finset.sum_nonneg fun j _ => hf k j) (Finset.mem_univ i)
+
+private theorem fcSumPower {m : ℕ} {p : ℝ} (hp : 1 ≤ p) {a : Fin m → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (s : Finset (Fin m)) :
+    ∑ i ∈ s, a i ^ p ≤ (∑ i ∈ s, a i) ^ p := by
+  have hs := Finset.sum_nonneg (s := s) fun i _ => ha i
+  rw [fcPower hs hp, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [fcPower (ha i) hp]
+  exact mul_le_mul_of_nonneg_right
+    (Real.rpow_le_rpow (ha i) (Finset.single_le_sum (fun j _ => ha j) hi)
+      (sub_nonneg.mpr hp)) (ha i)
+
+private theorem fcOther {m : ℕ} {p : ℝ} (hp : 1 ≤ p) {a : Fin m → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (i : Fin m) :
+    (∑ j, a j ^ p) - a i ^ p ≤ ((∑ j, a j) - a i) ^ p := by
+  have he (f : Fin m → ℝ) : (∑ j, f j) - f i = ∑ j ∈ Finset.univ.erase i, f j :=
+    sub_eq_of_eq_add (Finset.sum_erase_add _ f (Finset.mem_univ i)).symm
+  rw [he (fun j => a j ^ p), he a]
+  exact fcSumPower hp ha _
+
+private theorem fcArray {m : ℕ} {p : ℝ} (hp : 2 < p) {a : Fin m → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (i : Fin m) :
+    let S := ∑ j, a j
+    let A := a i
+    let O := fcCross p a
+    let G := S ^ p - ∑ j, a j ^ p
+    let M := (m : ℝ) ^ (p - 1)
+    0 ≤ G ∧ G ≤ p * M * O ∧
+    (S ^ (p-1) - A ^ (p-1)) * A ≤ (p-1) * M * O ∧
+    S ^ (p-1) ≤ M * ∑ j, a j ^ (p-1) := by
+  intro S A O G M
+  have hp1 : 1 < p := by linarith
+  have hp0 : 0 ≤ p := by linarith
+  have hr : 0 ≤ p-1 := by linarith
+  have hM : 0 ≤ M := Real.rpow_nonneg (by positivity) _
+  have leS (j) : a j ≤ S := Finset.single_le_sum (fun k _ => ha k) (Finset.mem_univ j)
+  have hs : 0 ≤ S := (ha i).trans (leS i)
+  obtain ⟨k, _, hk⟩ := Finset.exists_max_image Finset.univ a ⟨i, Finset.mem_univ _⟩
+  have htop : S ^ (p - 1) ≤ M * a k ^ (p - 1) := by
+    have hmax : S ≤ (m : ℝ) * a k := by
+      calc
+        _ ≤ ∑ _j : Fin m, a k := Finset.sum_le_sum hk
+        _ = _ := by simp
+    dsimp [M]
+    rw [← Real.mul_rpow (by positivity) (ha k)]
+    exact Real.rpow_le_rpow hs hmax hr
+  have hkey : S ^ (p-1) * (S - a k) ≤ M * O := by
+    refine (mul_le_mul_of_nonneg_right htop (sub_nonneg.mpr (leS k))).trans ?_
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (fcCrossGe p ha k) hM
+  refine ⟨sub_nonneg.mpr (fcSumPower hp1.le ha _), ?_, ?_, ?_⟩
+  · have hlo : a k ^ p ≤ ∑ j, a j ^ p :=
+      Finset.single_le_sum (fun j _ => Real.rpow_nonneg (ha j) p) (Finset.mem_univ k)
+    calc
+      G ≤ S ^ p - a k ^ p := sub_le_sub_left hlo _
+      _ ≤ p * S ^ (p - 1) * (S - a k) := (fcSlope hp1 (ha k) (leS k)).2
+      _ ≤ _ := by rw [mul_assoc, mul_assoc]; exact mul_le_mul_of_nonneg_left hkey hp0
+  · have hb : (S-A) * A ≤ S * (S - a k) := by
+      by_cases h : i = k
+      · subst k
+        rw [mul_comm]
+        exact mul_le_mul_of_nonneg_right (leS i) (sub_nonneg.mpr (leS i))
+      · have hi : A ≤ S - a k := by
+          have he := Finset.sum_erase_add Finset.univ a (Finset.mem_univ k)
+          have hl : a i ≤ ∑ j ∈ Finset.univ.erase k, a j :=
+            Finset.single_le_sum (fun j _ => ha j)
+              (Finset.mem_erase.mpr ⟨h, Finset.mem_univ _⟩)
+          exact le_sub_iff_add_le.mpr ((add_le_add hl le_rfl).trans he.le)
+        exact mul_le_mul (sub_le_self _ (ha i)) hi (ha i) hs
+    calc
+      _ ≤ (p-1) * S ^ (p-2) * (S-A) * A :=
+        mul_le_mul_of_nonneg_right (fcDiff hp (ha i) (leS i)) (ha i)
+      _ = (p-1) * S ^ (p-2) * ((S-A) * A) := by ring
+      _ ≤ (p-1) * S ^ (p-2) * (S * (S - a k)) :=
+        mul_le_mul_of_nonneg_left hb (mul_nonneg hr (Real.rpow_nonneg hs _))
+      _ = (p-1) * (S ^ (p-1) * (S - a k)) := by
+        have he := fcPower hs (show 1 ≤ p-1 by linarith)
+        rw [show p-1-1 = p-2 by ring] at he
+        rw [he]; ring
+      _ ≤ _ := by rw [mul_assoc (p-1) M]; exact mul_le_mul_of_nonneg_left hkey hr
+  · exact htop.trans (mul_le_mul_of_nonneg_left
+      (Finset.single_le_sum (fun j _ => Real.rpow_nonneg (ha j) (p-1))
+        (Finset.mem_univ k)) hM)
+
+private theorem fcTiny {t O p : ℝ} (hp : 2 < p) (ht : 0 ≤ t) (hO : 0 ≤ O)
+    (h : t ^ p ≤ O) : O * t ≤ O ^ ((p + 1) / p) := by
+  have hp0 : 0 < p := by linarith
+  have he : (p + 1) / p = 1 / p + 1 := by field_simp; ring
+  rw [he, fcPower hO (by linarith [one_div_pos.mpr hp0]), add_sub_cancel_right, mul_comm O]
+  have h1 := Real.rpow_le_rpow (Real.rpow_nonneg ht _) h (one_div_pos.mpr hp0).le
+  rw [← Real.rpow_mul ht, mul_one_div_cancel hp0.ne', Real.rpow_one] at h1
+  exact mul_le_mul_of_nonneg_right h1 hO
+
+set_option maxHeartbeats 800000 in
+private theorem fcDilate {m : ℕ} {p : ℝ} (hp : 2 < p) {a : Fin m → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (i : Fin m) :
+    let S := ∑ j, a j
+    let A := a i
+    let O := fcCross p a
+    let G := S ^ p - ∑ j, a j ^ p
+    let M := (m : ℝ) ^ (p - 1)
+    |G - p * (A ^ (p-1) * (S-A))| * A ≤
+      (1 + p * (p-1) * M + p * M + p) * O ^ ((p+1)/p) := by
+  intro S A O G M
+  let B := S - A
+  have hA : 0 ≤ A := ha i
+  have hle : A ≤ S := Finset.single_le_sum (fun k _ => ha k) (Finset.mem_univ i)
+  have hB : 0 ≤ B := sub_nonneg.mpr hle
+  have hp1 : 1 < p := by linarith
+  have hp0 : 0 ≤ p := by linarith
+  have hr : 0 ≤ p-1 := by linarith
+  have hM : 0 ≤ M := Real.rpow_nonneg (by positivity) _
+  have hL : A ^ (p-1) * B ≤ O := fcCrossGe p ha i
+  have hL0 := mul_nonneg (Real.rpow_nonneg hA (p-1)) hB
+  have ho : 0 ≤ O := hL0.trans hL
+  obtain ⟨hg, hG, hD, _⟩ := fcArray hp ha i
+  change 0 ≤ G at hg
+  change G ≤ p * M * O at hG
+  change (S ^ (p-1) - A ^ (p-1)) * A ≤ (p-1) * M * O at hD
+  let K := 1 + p * (p-1) * M + p * M + p
+  have hk : 0 ≤ K := by dsimp [K]; positivity
+  change |G - p * (A ^ (p-1) * B)| * A ≤ K * _
+  rcases le_total B A with h | h
+  · have hbb : B ^ p ≤ A ^ (p-1) * B := by
+      rw [fcPower hB hp1.le]
+      exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hB h hr) hB
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left (fcTiny hp hB ho (hbb.trans hL)) hk)
+    rw [show |G - p * (A ^ (p-1) * B)| * A = |(G - p * (A ^ (p-1) * B)) * A| by rw [abs_mul, abs_of_nonneg hA]]
+    apply abs_le.mpr
+    constructor
+    · have ht : p * A ^ (p-1) * B ≤ S ^ p - A ^ p := (fcSlope hp1 hA hle).1
+      have hlow : -(B ^ p) ≤ G - p * (A ^ (p-1) * B) := by
+        have he : (∑ j, a j ^ p) - A ^ p ≤ B ^ p := fcOther hp1.le ha i
+        dsimp only [G]
+        linarith only [ht, he]
+      have hbp : B ^ p * A ≤ O * B := by
+        have haux : B ^ (p-1) * A ≤ A ^ (p-1) * B := by
+          have he (x : ℝ) (hx : 0 ≤ x) : x ^ (p-1) = x ^ (p-2) * x := by
+            simpa only [show p-1-1 = p-2 by ring] using
+              fcPower hx (show 1 ≤ p-1 by linarith)
+          rw [he B hB, he A hA, mul_right_comm _ B A]
+          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+            (Real.rpow_le_rpow hB h (by linarith : 0 ≤ p-2)) hA) hB
+        rw [fcPower hB hp1.le, mul_right_comm _ B A]
+        exact mul_le_mul_of_nonneg_right (haux.trans hL) hB
+      have hk1 : 1 ≤ K := by
+        dsimp [K]
+        linarith only [mul_nonneg (mul_nonneg hp0 hr) hM, mul_nonneg hp0 hM, hp0]
+      have hb1 := le_mul_of_one_le_left (mul_nonneg ho hB) hk1
+      linear_combination hbp + hb1 + mul_le_mul_of_nonneg_right hlow hA
+    · have ht : S ^ p - A ^ p ≤ p * S ^ (p-1) * B := (fcSlope hp1 hA hle).2
+      have ha' : A ^ p ≤ ∑ j, a j ^ p :=
+        Finset.single_le_sum (fun j _ => Real.rpow_nonneg (ha j) p) (Finset.mem_univ i)
+      have hhi : G - p * (A ^ (p-1) * B) ≤
+          p * ((S ^ (p-1) - A ^ (p-1)) * B) := by
+        dsimp only [G]
+        linarith only [ht, ha']
+      have hk' : p * (p-1) * M ≤ K := by
+        dsimp [K]
+        linarith only [mul_nonneg hp0 hM, hp0]
+      linear_combination mul_le_mul_of_nonneg_right hhi hA +
+        mul_le_mul_of_nonneg_left hD (mul_nonneg hp0 hB) +
+        mul_le_mul_of_nonneg_right hk' (mul_nonneg ho hB)
+  · have haa : A ^ p ≤ O := by
+      rw [fcPower hA hp1.le]
+      exact (mul_le_mul_of_nonneg_left h (Real.rpow_nonneg hA _)).trans hL
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left (fcTiny hp hA ho haa) hk)
+    have hk' : p * M + p ≤ K := by
+      dsimp [K]
+      linarith only [mul_nonneg (mul_nonneg hp0 hr) hM]
+    rw [← mul_assoc K]
+    refine mul_le_mul_of_nonneg_right ?_ hA
+    refine (abs_sub _ _).trans ?_
+    rw [abs_of_nonneg hg, abs_of_nonneg (mul_nonneg hp0 hL0)]
+    linear_combination hG + mul_le_mul_of_nonneg_left hL hp0 +
+      mul_le_mul_of_nonneg_right hk' ho
+
+private noncomputable def fcT (p : ℝ) := p * (p - 1) + p + 2
+
+private noncomputable def fcD (p M : ℝ) := 1 + p * (p-1) * M + p * M + p
+
+private theorem fcProbePt {m : ℕ} {p : ℝ} (hp : 2 < p) {a : Fin m → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (i : Fin m) (u v L J : ℝ)
+    (hv : |v| ≤ a i) (hj : |((∑ j, a j) ^ p - ∑ j, a j ^ p) - L| * |v| ≤ J) :
+    let S := ∑ j, a j
+    let w := u - S
+    let O := fcCross p a
+    let M := (m : ℝ) ^ (p - 1)
+    |u * |u| ^ (p-1) * v - (∑ j, a j ^ p) * v -
+      (p * (a i ^ (p-1) * w * v) + L * v)| ≤
+      fcT p * ((S + |w|) ^ (p - 2) * |w| ^ 2 * |v|) +
+        p * ((p-1) * M) * (O * |w|) + J := by
+  intro S w O M
+  have hs : 0 ≤ S := Finset.sum_nonneg fun j _ => ha j
+  have hp0 : 0 ≤ p := by linarith
+  let G := S ^ p - ∑ j, a j ^ p
+  let E := u * |u| ^ (p-1) - S ^ p - p * S ^ (p-1) * w
+  let D := S ^ (p-1) - a i ^ (p-1)
+  have hd : 0 ≤ D := sub_nonneg.mpr (Real.rpow_le_rpow (ha i)
+    (Finset.single_le_sum (fun j _ => ha j) (Finset.mem_univ i)) (by linarith))
+  have hd' : D * a i ≤ (p-1) * M * O := (fcArray hp ha i).2.2.1
+  have h1 : |E| ≤ fcT p * (S + |w|) ^ (p - 2) * |w| ^ 2 := fcTaylor hp hs
+  have h2 : |p * (D * v) * w| ≤ p * ((p-1) * M) * (O * |w|) := by
+    simp only [abs_mul, abs_of_nonneg hd, abs_of_nonneg hp0]
+    rw [← mul_assoc _ O, mul_assoc p _ O]
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left hv hd).trans hd') hp0) (abs_nonneg _)
+  calc
+    _ = |E * v + p * (D * v) * w + (G - L) * v| := by
+      congr 1
+      dsimp only [E, D, G]
+      ring
+    _ ≤ |E * v| + |p * (D * v) * w| + |(G-L) * v| :=
+      (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
+    _ ≤ _ := by
+      rw [abs_mul E, abs_mul (G-L)]
+      refine add_le_add (add_le_add ?_ h2) hj
+      linear_combination mul_le_mul_of_nonneg_right h1 (abs_nonneg v)
+
+private theorem fcEnergyPt {m : ℕ} {p : ℝ} (hp : 2 < p) {a : Fin m → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (i : Fin m) (u : ℝ) :
+    let S := ∑ j, a j
+    let w := u - S
+    let O := fcCross p a
+    let M := (m : ℝ) ^ (p - 1)
+    |u * |u| ^ (p-1) * w - (∑ j, a j ^ p) * w - 0| ≤
+      fcT p * ((S + |w|) ^ (p - 2) * |w| ^ 2 * |w|) +
+        p * M * (O * |w|) + p * M * (∑ j, a j ^ (p-1) * w * w) := by
+  intro S w O M
+  have hs : 0 ≤ S := Finset.sum_nonneg fun j _ => ha j
+  have hp0 : 0 ≤ p := by linarith
+  let G := S ^ p - ∑ j, a j ^ p
+  let E := u * |u| ^ (p-1) - S ^ p - p * S ^ (p-1) * w
+  have h1 : |E| ≤ fcT p * (S + |w|) ^ (p - 2) * |w| ^ 2 := fcTaylor hp hs
+  obtain ⟨hg, hG, _, hS⟩ := fcArray hp ha i
+  change 0 ≤ G at hg
+  change G ≤ p * M * O at hG
+  change S ^ (p-1) ≤ M * ∑ j, a j ^ (p-1) at hS
+  calc
+    _ = |E * w + G * w + p * S ^ (p-1) * w ^ 2| := by
+      congr 1
+      dsimp only [E, G]
+      ring
+    _ ≤ |E * w| + |G * w| + |p * S ^ (p-1) * w ^ 2| :=
+      (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
+    _ ≤ _ := by
+      rw [abs_mul E, abs_mul G, abs_of_nonneg hg, abs_of_nonneg
+        (mul_nonneg (mul_nonneg hp0 (Real.rpow_nonneg hs _)) (sq_nonneg w)),
+        ← Finset.sum_mul, ← Finset.sum_mul]
+      linear_combination mul_le_mul_of_nonneg_right h1 (abs_nonneg w) +
+        mul_le_mul_of_nonneg_right hG (abs_nonneg w) +
+        mul_le_mul_of_nonneg_right hS (mul_nonneg hp0 (sq_nonneg w))
+
+private theorem fcCrit {n : ℕ} (hn : 3 ≤ n) (hn' : n ≤ 5) : 2 < criticalPower n := by
+  have ha : (3:ℝ) ≤ n := by exact_mod_cast hn
+  have hb : (n:ℝ) ≤ 5 := by exact_mod_cast hn'
+  unfold criticalPower
+  exact (lt_div_iff₀ (by linarith : 0 < (n:ℝ) - 2)).mpr (by linarith)
+
+private theorem fcBpos {n : ℕ} (z : Space n) {s : ℝ} (hs : 0 < s) (x : Space n)
+    (hn : 3 ≤ n) : 0 < bubble z s x := by
+  have ha : (3:ℝ) ≤ n := by exact_mod_cast hn
+  have hb : 0 < (n:ℝ) - 2 := by linarith
+  have hd : 0 ≤ squaredDistance x z := Finset.sum_nonneg fun i _ => sq_nonneg _
+  unfold bubble
+  exact mul_pos (Real.rpow_pos_of_pos (mul_pos (by linarith : 0 < (n:ℝ)) hb) _)
+    (Real.rpow_pos_of_pos (div_pos hs (by positivity)) _)
+
+private theorem fcConj {p : ℝ} (hp : 2 < p) :
+    Real.HolderConjugate ((p+1)/p) (p+1) := by
+  have hp0 : 0 < p := by linarith
+  rw [Real.holderConjugate_iff]
+  refine ⟨(lt_div_iff₀ hp0).mpr (by linarith), ?_⟩
+  field_simp
+  <;> ring
+
+set_option maxHeartbeats 800000 in
+private theorem fcWeak {n m : ℕ} (hp : 2 < criticalPower n)
+    {u : Space n → ℝ} {g : Space n → Space n} (hu : HasWeakGradient u g)
+    {z : Fin m → Space n} {s : Fin m → ℝ}
+    (hb : ∀ i, HasWeakGradient (bubble (z i) (s i)) (bubbleGradient (z i) (s i))) :
+    HasWeakGradient (remainderFun u z s) (remainderGrad g z s) := by
+  refine ⟨hu.1.sub (memLp_finsetSum _ fun i _ => (hb i).1), ?_, ?_⟩
+  · intro j
+    exact (hu.2.1 j).sub (memLp_finsetSum _ fun i _ => (hb i).2.1 j)
+  intro φ hφ j
+  haveI := (fcConj hp).symm.ennrealOfReal
+  have hd : MemLp (fun x => partialDeriv φ x j) (ENNReal.ofReal ((criticalPower n + 1) / criticalPower n)) volume := by
+    let e : Space n := fun k => if k = j then 1 else 0
+    have hc : Continuous (fun x => fderiv ℝ φ x e) :=
+      (hφ.1.continuous_fderiv (by simp)).clm_apply continuous_const
+    exact hc.memLp_of_hasCompactSupport (hφ.2.fderiv_apply ℝ e)
+  have hf : MemLp φ 2 volume := hφ.1.continuous.memLp_of_hasCompactSupport hφ.2
+  unfold remainderFun remainderGrad
+  simp only [sub_mul, Finset.sum_mul]
+  have hl (i) : Integrable (fun x => bubble (z i) (s i) x * partialDeriv φ x j) :=
+    (hb i).1.integrable_mul hd
+  have hr (i) : Integrable (fun x => bubbleGradient (z i) (s i) x j * φ x) :=
+    ((hb i).2.1 j).integrable_mul hf
+  have hl' : Integrable (fun x => u x * partialDeriv φ x j) := hu.1.integrable_mul hd
+  have hr' : Integrable (fun x => g x j * φ x) := (hu.2.1 j).integrable_mul hf
+  rw [integral_sub hl' (integrable_finsetSum Finset.univ fun i _ => hl i),
+    integral_sub hr' (integrable_finsetSum Finset.univ fun i _ => hr i),
+    integral_finsetSum Finset.univ (fun i _ => hl i),
+    integral_finsetSum Finset.univ (fun i _ => hr i),
+    hu.2.2 φ hφ j]
+  have h (i) := (hb i).2.2 φ hφ j
+  simp only [h, Finset.sum_neg_distrib] <;> ring
+
+private theorem fcDir {n m : ℕ} {u v : Space n → ℝ} {g k : Space n → Space n}
+    (hu : HasWeakGradient u g) (hv : HasWeakGradient v k)
+    {z : Fin m → Space n} {s : Fin m → ℝ}
+    (hb : ∀ i, HasWeakGradient (bubble (z i) (s i)) (bubbleGradient (z i) (s i))) :
+    dirichlet (remainderGrad g z s) k =
+      dirichlet g k - ∑ i, dirichlet (bubbleGradient (z i) (s i)) k := by
+  have hi (i) : Integrable (fun x => ∑ j, bubbleGradient (z i) (s i) x j * k x j) :=
+    integrable_finsetSum _ fun j _ => ((hb i).2.1 j).integrable_mul (hv.2.1 j)
+  have hg : Integrable (fun x => ∑ j, g x j * k x j) :=
+    integrable_finsetSum _ fun j _ => (hu.2.1 j).integrable_mul (hv.2.1 j)
+  unfold dirichlet remainderGrad
+  simp only [sub_mul, Finset.sum_mul, Finset.sum_sub_distrib]
+  rw [← integral_finsetSum _ (fun i _ => hi i),
+    ← integral_sub hg (integrable_finsetSum _ fun i _ => hi i)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  change (∑ j, g x j * k x j) -
+    (∑ j, ∑ i, bubbleGradient (z i) (s i) x j * k x j) = _
+  rw [Finset.sum_comm]
+
+private theorem fcSquare {n : ℕ} (h : Space n → Space n) :
+    gradientNorm h ^ 2 = dirichlet h h := by
+  unfold gradientNorm dirichlet
+  rw [Real.sq_sqrt (integral_nonneg fun x => Finset.sum_nonneg fun j _ => sq_nonneg _)]
+  simp only [sq]
+
+private def fcCost {n : ℕ} (f : Space n → ℝ) (c : ℝ) : Prop :=
+  Integrable f ∧ (∫ x, f x) ≤ c
+
+private theorem fcCostAdd {n : ℕ} {f g : Space n → ℝ} {a b : ℝ}
+    (hf : fcCost f a) (hg : fcCost g b) :
+    fcCost (fun x => f x + g x) (a+b) := by
+  refine ⟨hf.1.add hg.1, ?_⟩
+  rw [integral_add hf.1 hg.1]
+  exact add_le_add hf.2 hg.2
+
+private theorem fcCostSc {n : ℕ} {f : Space n → ℝ} {a c : ℝ}
+    (hc : 0 ≤ c) (hf : fcCost f a) :
+    fcCost (fun x => c * f x) (c*a) := by
+  refine ⟨hf.1.const_mul _, ?_⟩
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left hf.2 hc
+
+private theorem fcCostSum {n m : ℕ} {f : Fin m → Space n → ℝ} {a : Fin m → ℝ}
+    (hf : ∀ i, fcCost (f i) (a i)) :
+    fcCost (fun x => ∑ i, f i x) (∑ i, a i) := by
+  refine ⟨integrable_finsetSum _ (fun i _ => (hf i).1), ?_⟩
+  rw [integral_finsetSum _ (fun i _ => (hf i).1)]
+  exact Finset.sum_le_sum fun i _ => (hf i).2
+
+set_option maxHeartbeats 800000 in
+private theorem fcCompare {n m : ℕ} {u v J D : Space n → ℝ} {g k : Space n → Space n}
+    {z : Fin m → Space n} {s : Fin m → ℝ} {c r d : ℝ}
+    (hu : HasWeakGradient u g) (hv : HasWeakGradient v k)
+    (hb : ∀ i, HasWeakGradient (bubble (z i) (s i)) (bubbleGradient (z i) (s i)))
+    (he : ∀ i, dirichlet (bubbleGradient (z i) (s i)) k =
+      ∫ x, bubble (z i) (s i) x ^ criticalPower n * v x)
+    (hr : |dirichlet g k - ∫ x, sourceTerm u x * v x| ≤ r)
+    (h0 : Integrable (fun x => sourceTerm u x * v x))
+    (hi : ∀ i, Integrable (fun x => bubble (z i) (s i) x ^ criticalPower n * v x))
+    (hD : Integrable D) (hd : (∫ x, D x) = d)
+    (hJ : fcCost J c)
+    (h : ∀ x, |sourceTerm u x * v x -
+      (∑ i, bubble (z i) (s i) x ^ criticalPower n) * v x - D x| ≤ J x) :
+    |dirichlet (remainderGrad g z s) k - d| ≤ r + c := by
+  rw [fcDir hu hv hb, ← hd]
+  simp only [he]
+  let f := fun x => sourceTerm u x * v x
+  let b := fun x => ∑ i, bubble (z i) (s i) x ^ criticalPower n * v x
+  have hb' : Integrable b := integrable_finsetSum _ (fun i _ => hi i)
+  have hf : Integrable f := h0
+  have hfb : Integrable (fun x => f x - b x) := hf.sub hb'
+  have ha : |∫ x, f x - b x - D x| ≤ c := by
+    rw [← Real.norm_eq_abs]
+    refine (norm_integral_le_of_norm_le hJ.1 ?_).trans hJ.2
+    refine Filter.Eventually.of_forall fun x => ?_
+    change ‖f x - b x - D x‖ ≤ J x
+    rw [Real.norm_eq_abs]
+    simpa only [f, b, Finset.sum_mul] using h x
+  rw [integral_sub hfb hD, integral_sub hf hb'] at ha
+  dsimp only [b, f] at ha
+  rw [integral_finsetSum _ (fun i _ => hi i)] at ha
+  rw [abs_le] at ha hr ⊢
+  constructor <;> linarith only [ha.1, ha.2, hr.1, hr.2]
+
+private def fcLp {n : ℕ} (p : ℝ) (f : Space n → ℝ) (a : ℝ) : Prop :=
+  MemLp f (ENNReal.ofReal p) volume ∧ lpSize p f ≤ a
+
+private theorem fcLpNonneg {n : ℕ} {p a : ℝ} {f : Space n → ℝ}
+    (hf : fcLp p f a) : 0 ≤ a := ENNReal.toReal_nonneg.trans hf.2
+
+private theorem fcLpAbs {n : ℕ} {p a : ℝ} {f : Space n → ℝ}
+    (hf : fcLp p f a) : fcLp p (fun x => |f x|) a := by
+  refine ⟨hf.1.abs, ?_⟩
+  simpa only [lpSize, ← Real.norm_eq_abs, eLpNorm_norm] using hf.2
+
+private theorem fcLpAdd {n : ℕ} {p a b : ℝ} {f g : Space n → ℝ}
+    (hp : 1 ≤ p) (hf : fcLp p f a) (hg : fcLp p g b) :
+    fcLp p (fun x => f x + g x) (a+b) := by
+  have hp' : 1 ≤ ENNReal.ofReal p := by exact_mod_cast ENNReal.one_le_ofReal.mpr hp
+  refine ⟨hf.1.add hg.1, ?_⟩
+  refine (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hf.1.eLpNorm_ne_top, hg.1.eLpNorm_ne_top⟩)
+      (eLpNorm_add_le hf.1.1 hg.1.1 hp')).trans ?_
+  rw [ENNReal.toReal_add hf.1.eLpNorm_ne_top hg.1.eLpNorm_ne_top]
+  exact add_le_add hf.2 hg.2
+
+private theorem fcLpSum {n m : ℕ} {p : ℝ} {a : Fin m → ℝ} {f : Fin m → Space n → ℝ}
+    (hp : 1 ≤ p) (hf : ∀ i, fcLp p (f i) (a i)) :
+    fcLp p (fun x => ∑ i, f i x) (∑ i, a i) := by
+  suffices ∀ s : Finset (Fin m), fcLp p (fun x => ∑ i ∈ s, f i x) (∑ i ∈ s, a i) from this _
+  intro s
+  induction s using Finset.induction_on with
+  | empty => simp [fcLp, lpSize]
+  | @insert i s hi ih =>
+      simp only [Finset.sum_insert hi]
+      exact fcLpAdd hp (hf i) ih
+
+set_option maxHeartbeats 800000 in
+private theorem fcLpPow {n : ℕ} {p a t : ℝ} {f : Space n → ℝ}
+    (ht : 0 < t) (hf : fcLp p f a) :
+    fcLp (p/t) (fun x => |f x| ^ t) (a ^ t) := by
+  rw [fcLp, lpSize, ENNReal.ofReal_div_of_pos ht]
+  simp only [← Real.norm_eq_abs]
+  have h := hf.1.norm_rpow_div (ENNReal.ofReal t)
+  rw [ENNReal.toReal_ofReal ht.le] at h
+  refine ⟨h, ?_⟩
+  rw [eLpNorm_norm_rpow _ ht, ← ENNReal.ofReal_div_of_pos ht,
+    mul_comm (ENNReal.ofReal (p/t)), ← ENNReal.ofReal_mul ht.le,
+    show t * (p / t) = p by field_simp, ← ENNReal.toReal_rpow]
+  exact Real.rpow_le_rpow ENNReal.toReal_nonneg hf.2 ht.le
+
+
+set_option maxHeartbeats 800000 in
+private theorem fcMass {n : ℕ} {p : ℝ} {f : Space n → ℝ}
+    (hp : 0 < p) (hf : MemLp f (ENNReal.ofReal p) volume) :
+    (∫ x, ‖f x‖ ^ p) = lpSize p f ^ p := by
+  have hi := hf.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal hp.le] at hi
+  have h : (∫ x, ‖(‖f x‖ ^ p : ℝ)‖) =
+      (eLpNorm (fun x => ‖f x‖ ^ p) 1 volume).toReal := by
+    rw [integral_norm_eq_lintegral_enorm hi.aestronglyMeasurable,
+      eLpNorm_one_eq_lintegral_enorm]
+  rw [eLpNorm_norm_rpow _ hp, one_mul, ← ENNReal.toReal_rpow] at h
+  have he (x) : ‖(‖f x‖ ^ p : ℝ)‖ = ‖f x‖ ^ p := by
+    rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg (f x)) p)]
+  simpa only [he, lpSize] using h
+
+private theorem fcRoot {n : ℕ} {p : ℝ} {f : Space n → ℝ}
+    (hp : 0 < p) (hf : MemLp f (ENNReal.ofReal p) volume) :
+    (∫ x, ‖f x‖ ^ p) ^ (1/p) = lpSize p f := by
+  have ha : 0 ≤ lpSize p f := ENNReal.toReal_nonneg
+  rw [fcMass hp hf, ← Real.rpow_mul ha, mul_one_div_cancel hp.ne', Real.rpow_one]
+
+set_option maxHeartbeats 800000 in
+private theorem fcHolder {n : ℕ} {p q a b : ℝ} {f g : Space n → ℝ}
+    (hr : Real.HolderConjugate p q) (hf : fcLp p f a) (hg : fcLp q g b) :
+    fcCost (fun x => f x * g x) (a*b) := by
+  haveI := hr.ennrealOfReal
+  have hi : Integrable (fun x => f x * g x) := hf.1.integrable_mul hg.1
+  have hh := integral_mul_norm_le_Lp_mul_Lq hr hf.1 hg.1
+  have hp : 0 < p := lt_trans zero_lt_one (Real.holderConjugate_iff.mp hr).1
+  have hq : 0 < q := lt_trans zero_lt_one (Real.holderConjugate_iff.mp hr.symm).1
+  rw [fcRoot hp hf.1, fcRoot hq hg.1] at hh
+  refine ⟨hi, ?_⟩
+  refine le_trans ?_ (hh.trans (mul_le_mul hf.2 hg.2 ENNReal.toReal_nonneg (fcLpNonneg hf)))
+  have h : (∫ x, f x * g x) ≤ ∫ x, ‖f x * g x‖ :=
+    integral_mono hi hi.norm fun x => by
+      change f x * g x ≤ ‖f x * g x‖
+      rw [Real.norm_eq_abs]
+      exact le_abs_self _
+  simpa only [norm_mul] using h
+
+private theorem fcPowCost {n : ℕ} {p a : ℝ} {f : Space n → ℝ}
+    (hp : 0 < p) (hf : fcLp p f a) : fcCost (fun x => |f x| ^ p) (a ^ p) := by
+  have hi := hf.1.integrable_norm_rpow (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal hp.le] at hi
+  simp only [← Real.norm_eq_abs]
+  refine ⟨hi, ?_⟩
+  rw [fcMass hp hf.1]
+  exact Real.rpow_le_rpow ENNReal.toReal_nonneg hf.2 hp.le
+
+set_option maxHeartbeats 800000 in
+private theorem fcLpMul {n : ℕ} {p q r a b : ℝ} {f g : Space n → ℝ}
+    (hr : Real.HolderTriple p q r) (hr0 : 0 < r)
+    (hc : Real.HolderConjugate (p/r) (q/r)) (hf : fcLp p f a) (hg : fcLp q g b) :
+    fcLp r (fun x => f x * g x) (a*b) := by
+  haveI := hr.ennrealOfReal
+  have hm : MemLp (fun x => f x * g x) (ENNReal.ofReal r) volume := hg.1.mul hf.1
+  have hl : 0 ≤ lpSize r (fun x => f x * g x) := ENNReal.toReal_nonneg
+  refine ⟨hm, (Real.rpow_le_rpow_iff hl
+    (mul_nonneg (fcLpNonneg hf) (fcLpNonneg hg)) hr0).mp ?_⟩
+  rw [← fcMass hr0 hm, Real.mul_rpow (fcLpNonneg hf) (fcLpNonneg hg)]
+  have he (x) : ‖f x * g x‖ ^ r = |f x| ^ r * |g x| ^ r := by
+    rw [norm_mul, Real.mul_rpow (norm_nonneg (f x)) (norm_nonneg (g x)),
+      Real.norm_eq_abs, Real.norm_eq_abs]
+  simp only [he]
+  exact (fcHolder hc (fcLpPow hr0 hf) (fcLpPow hr0 hg)).2
+
+set_option maxHeartbeats 800000 in
+private theorem fcProd {n : ℕ} {p a b : ℝ} {f g : Space n → ℝ}
+    (hp : 2 < p) (hf : fcLp (p+1) f a) (hg : fcLp (p+1) g b) :
+    fcLp ((p+1)/p) (fun x => |f x| ^ (p-1) * g x) (a ^ (p-1) * b) := by
+  have hp0 : 0 < p := by linarith
+  have ht : 0 < p - 1 := by linarith
+  have hr : 0 < (p+1)/p := by positivity
+  refine fcLpMul ?_ hr ?_ (fcLpPow ht hf) hg
+  · rw [Real.holderTriple_iff]
+    refine ⟨?_, by positivity, by positivity⟩
+    field_simp
+    <;> ring
+  · rw [Real.holderConjugate_iff, lt_div_iff₀ hr, one_mul]
+    constructor
+    · gcongr <;> linarith
+    · field_simp
+      <;> ring
+
+set_option maxHeartbeats 800000 in
+private theorem fcProdSq {n : ℕ} {p a b : ℝ} {f g : Space n → ℝ}
+    (hp : 2 < p) (hf : fcLp (p+1) f a) (hg : fcLp (p+1) g b)
+    (hf' : ∀ x, 0 ≤ f x) :
+    fcLp ((p+1)/p) (fun x => f x ^ (p-2) * |g x| ^ 2) (a ^ (p-2) * b ^ 2) := by
+  have hp0 : 0 < p := by linarith
+  have ht : 0 < p - 2 := by linarith
+  have h : Real.HolderTriple ((p+1)/(p-2)) ((p+1)/2) ((p+1)/p) := by
+    rw [Real.holderTriple_iff]
+    refine ⟨?_, by positivity, by positivity⟩
+    field_simp
+    <;> ring
+  have hr : 0 < (p+1)/p := by positivity
+  have hc : Real.HolderConjugate (((p+1)/(p-2))/((p+1)/p)) (((p+1)/2)/((p+1)/p)) := by
+    rw [Real.holderConjugate_iff, lt_div_iff₀ hr, one_mul]
+    constructor
+    · gcongr <;> linarith
+    · field_simp
+      <;> ring
+  have he (x) : |f x| = f x := abs_of_nonneg (hf' x)
+  simpa only [he, Real.rpow_two] using
+    fcLpMul h hr hc (fcLpPow ht hf) (fcLpPow (show (0:ℝ) < 2 by norm_num) hg)
+
+private theorem fcPowerLp {n : ℕ} {p a : ℝ} {f : Space n → ℝ}
+    (hp : 2 < p) (hf : fcLp (p+1) f a) (hf' : ∀ x, 0 ≤ f x) :
+    fcLp ((p+1)/p) (fun x => f x ^ p) (a ^ p) := by
+  have he (x) : |f x| = f x := abs_of_nonneg (hf' x)
+  simpa only [he] using fcLpPow (show 0 < p by linarith) hf
+
+private theorem fcSourceInt {n : ℕ} {u v : Space n → ℝ} (hp : 2 < criticalPower n)
+    (hu : MemLp u (ENNReal.ofReal (criticalPower n + 1)) volume)
+    (hv : MemLp v (ENNReal.ofReal (criticalPower n + 1)) volume) :
+    Integrable (fun x => sourceTerm u x * v x) := by
+  haveI := (fcConj hp).ennrealOfReal
+  have hu' : fcLp (criticalPower n + 1) u (lpSize (criticalPower n + 1) u) := ⟨hu, le_rfl⟩
+  have h : Integrable (fun x => |u x| ^ (criticalPower n - 1) * u x * v x) :=
+    (fcProd hp hu' hu').1.integrable_mul hv
+  have he (x) : sourceTerm u x = |u x| ^ (criticalPower n-1) * u x := mul_comm (u x) (|u x| ^ (criticalPower n - 1))
+  simpa only [he] using h
+
+private theorem fcOverlap {n m : ℕ} {z : Fin m → Space n} {s : Fin m → ℝ}
+    (hs : ∀ i, 0 < s i) {B : ℝ}
+    (hq : 1 ≤ dualPower n)
+    (hh : ∀ i j, fcLp (dualPower n) (overlap (z i) (z j) (s i) (s j))
+      (B * pairSize (z i) (z j) (s i) (s j))) :
+    fcLp (dualPower n) (fun x => fcCross (criticalPower n) (fun j => bubble (z j) (s j) x))
+      (B * totalWeight z s) := by
+  unfold totalWeight fcCross
+  simp only [Finset.mul_sum]
+  apply fcLpSum hq
+  intro i
+  apply fcLpSum hq
+  intro j
+  by_cases h : i = j
+  · simp [h, fcLp, lpSize, interactionWeight]
+  · simp only [interactionWeight, if_neg h]
+    exact hh i j
+
+private theorem fcMPos {n m : ℕ} {z : Fin m → Space n} {s : Fin m → ℝ}
+    (hs : ∀ i, 0 < s i) : 0 ≤ totalWeight z s := by
+  apply Finset.sum_nonneg
+  intro i _
+  apply Finset.sum_nonneg
+  intro j _
+  unfold interactionWeight
+  split
+  · exact le_rfl
+  · have hi := hs i
+    have hj := hs j
+    have hd : 0 ≤ squaredDistance (z i) (z j) :=
+      Finset.sum_nonneg fun k _ => sq_nonneg _
+    unfold pairSize
+    apply Real.rpow_nonneg
+    positivity
+
+private theorem fcPot {n : ℕ} {z : Space n} {s C a : ℝ} {w v : Space n → ℝ}
+    (hp : 2 < criticalPower n)
+    (hb : fcLp (criticalPower n + 1) (bubble z s) C)
+    (hb' : ∀ x, 0 ≤ bubble z s x)
+    (hw : fcLp (criticalPower n + 1) w a)
+    (hv : MemLp v (ENNReal.ofReal (criticalPower n + 1)) volume) :
+    Integrable (fun x => bubble z s x ^ (criticalPower n - 1) * w x * v x) := by
+  haveI := (fcConj hp).ennrealOfReal
+  have hi : Integrable (fun x => |bubble z s x| ^ (criticalPower n - 1) * w x * v x) :=
+    (fcProd hp hb hw).1.integrable_mul hv
+  have he (x) : |bubble z s x| = bubble z s x := abs_of_nonneg (hb' x)
+  simpa only [he] using hi
+
+private theorem fcTangent {n : ℕ} (z : Space n) (s : ℝ) (x : Space n) :
+    tangentMode z s 0 1 x = bubble z s x * dilationCoord z s x := by
+  simp [tangentMode]
+
+private theorem fcTBound {n : ℕ} (z : Space n) (s : ℝ) (x : Space n)
+    (h : 0 ≤ bubble z s x) : |tangentMode z s 0 1 x| ≤ bubble z s x := by
+  rw [fcTangent, abs_mul, abs_of_nonneg h]
+  refine mul_le_of_le_one_right h ?_
+  have hd : 0 ≤ squaredDistance x z := Finset.sum_nonneg fun k _ => sq_nonneg _
+  have ht : 0 ≤ s ^ 2 * squaredDistance x z := by positivity
+  unfold dilationCoord
+  rw [abs_div, abs_of_pos (by positivity : 0 < 1 + s ^ 2 * squaredDistance x z),
+    div_le_iff₀ (by positivity)]
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+set_option maxHeartbeats 800000 in
+private theorem fcMoment {n m : ℕ} {z : Fin m → Space n} {s : Fin m → ℝ}
+    (hp : 2 < criticalPower n)
+    (hb' : ∀ i x, 0 ≤ bubble (z i) (s i) x)
+    (i : Fin m)
+    (hi : ∀ j, Integrable (fun x =>
+      bubble (z i) (s i) x ^ (criticalPower n-1) * bubble (z j) (s j) x *
+      tangentMode (z i) (s i) 0 1 x)) :
+    let p := criticalPower n
+    let A := bubble (z i) (s i)
+    let v := tangentMode (z i) (s i) 0 1
+    let f := fun x => p * (A x ^ (p-1) * ((∑ j, bubble (z j) (s j) x) - A x)) * v x
+    Integrable f ∧ (∫ x, f x) = p * ∑ j, interactionMoment z s i j := by
+  intro p A v f
+  let F := fun j x => A x ^ (p-1) * bubble (z j) (s j) x * v x
+  let e := Finset.univ.erase i
+  have he : f = fun x => p * ∑ j ∈ e, F j x := by
+    funext x
+    have h : (∑ j, bubble (z j) (s j) x) - A x = ∑ j ∈ e, bubble (z j) (s j) x :=
+      sub_eq_of_eq_add (Finset.sum_erase_add _ (fun j => bubble (z j) (s j) x)
+        (Finset.mem_univ i)).symm
+    dsimp only [f, F]
+    rw [h, mul_assoc p]
+    simp only [Finset.mul_sum, Finset.sum_mul]
+  rw [he]
+  refine ⟨(integrable_finsetSum e (fun j _ => hi j)).const_mul p, ?_⟩
+  rw [integral_const_mul, integral_finsetSum e (fun j _ => hi j)]
+  congr 1
+  have hm : ∑ j, interactionMoment z s i j = ∑ j ∈ e, interactionMoment z s i j := by
+    have h := Finset.sum_erase_add Finset.univ (interactionMoment z s i) (Finset.mem_univ i)
+    rw [show interactionMoment z s i i = 0 by simp [interactionMoment], add_zero] at h
+    exact h.symm
+  rw [hm]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hij := (Finset.mem_erase.mp hj).1.symm
+  rw [interactionMoment, if_neg hij, pairMoment]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  dsimp only [F, A, p, v]
+  have hpow : Real.rpow (bubble (z i) (s i) x) (criticalPower n) =
+      bubble (z i) (s i) x ^ (criticalPower n-1) * bubble (z i) (s i) x :=
+    fcPower (hb' i x) (by linarith : 1 ≤ criticalPower n)
+  rw [fcTangent, hpow]
+  ring
+
+private theorem fcSmall {q H η : ℝ} (hq : 1 < q) (hH : 0 < H) (hη : 0 < η) :
+    ∃ d : ℝ, 0 < d ∧ d ≤ 1 ∧ H * (d + d ^ (q-1)) ≤ η := by
+  have ht := sub_pos.mpr hq
+  let t := η / (2 * H)
+  have ht0 : 0 < t := by dsimp [t]; positivity
+  let d := min 1 (min t (t ^ (1/(q-1))))
+  have hd : 0 < d := by dsimp [d]; positivity
+  have h1 : d ≤ t := (min_le_right _ _).trans (min_le_left _ _)
+  have h2 : d ≤ t ^ (1/(q-1)) := (min_le_right _ _).trans (min_le_right _ _)
+  have h3 := Real.rpow_le_rpow hd.le h2 ht.le
+  rw [← Real.rpow_mul ht0.le, one_div_mul_cancel ht.ne', Real.rpow_one] at h3
+  refine ⟨d, hd, min_le_left _ _, ?_⟩
+  refine (mul_le_mul_of_nonneg_left (add_le_add h1 h3) hH.le).trans_eq ?_
+  dsimp [t]
+  field_simp
+  <;> ring
+
+set_option maxHeartbeats 1400000 in
+private theorem fcConstants {q T N S X Y D B Z : ℝ} (hq : 1 < q)
+    (ht : 0 ≤ T) (hn : 0 ≤ N) (hs : 0 ≤ S) (hx : 0 ≤ X) (hy : 0 ≤ Y)
+    (hd : 0 ≤ D) (hb : 0 ≤ B) (hz : 0 ≤ Z) :
+    ∃ H : ℝ, 0 < H ∧ ∀ η : ℝ, 0 < η → ∃ d : ℝ, 0 < d ∧ d ≤ 1 ∧
+      ∀ ρ W Q : ℝ, 0 ≤ ρ → 0 ≤ W → 0 ≤ Q → W ≤ d → Q ≤ d →
+      ρ * Z + (T * (N * (S*W)^2 * Z) + X * (B*Q * (S*W)) + Y * (B*Q * Z))
+        ≤ H * (ρ + W^2 + Q) ∧
+      (∀ P : ℝ, 0 ≤ P →
+        ρ * W + (T * (N * (S*W)^2 * (S*W)) + Y * (B*Q * (S*W)) + Y * P)
+          ≤ H * (ρ + W^2 + Q) * W + H * P) ∧
+      ρ * Z + (T * (N * (S*W)^2 * Z) + X * (B*Q * (S*W)) + D * (B*Q)^q)
+        ≤ H * (ρ + W^2) + η * Q := by
+  let a := T * N * S^2 * Z
+  let b := X * B * S
+  let c := Y * B * Z
+  let e := T * N * S^2 * S
+  let f := Y * B * S
+  let g := D * B^q
+  have ha : 0 ≤ a := by dsimp [a]; positivity
+  have hbb : 0 ≤ b := by dsimp [b]; positivity
+  have hc : 0 ≤ c := by dsimp [c]; positivity
+  have he : 0 ≤ e := by dsimp [e]; positivity
+  have hf : 0 ≤ f := by dsimp [f]; positivity
+  have hg : 0 ≤ g := by dsimp [g]; positivity
+  let H := 1 + Z + a + b + c + e + f + g + Y
+  have hH : 0 < H := by unfold H; positivity
+  have h1 : 1 ≤ H := by unfold H; linarith
+  have h2 : Z ≤ H := by unfold H; linarith
+  have h3 : T * N * S^2 * Z ≤ H := by change a ≤ H; unfold H; linarith
+  have h4 : X * B * S + Y * B * Z ≤ H := by change b + c ≤ H; unfold H; linarith
+  have h5 : T * N * S^2 * S ≤ H := by change e ≤ H; unfold H; linarith
+  have h6 : Y * B * S ≤ H := by change f ≤ H; unfold H; linarith
+  have h7 : Y ≤ H := by unfold H; linarith
+  have h8 : X * B * S ≤ H := by change b ≤ H; unfold H; linarith
+  have h9 : D * B^q ≤ H := by change g ≤ H; unfold H; linarith
+  refine ⟨H, hH, ?_⟩
+  intro η hη
+  obtain ⟨d, hd0, hd1, hsmall⟩ := fcSmall hq hH hη
+  refine ⟨d, hd0, hd1, ?_⟩
+  intro ρ W Q hr hw ho hw' ho'
+  have hρ := mul_le_mul_of_nonneg_right h2 hr
+  have hw2 := mul_le_mul_of_nonneg_right h3 (sq_nonneg W)
+  refine ⟨?_, ?_, ?_⟩
+  · linear_combination hρ + hw2 + mul_le_mul_of_nonneg_right h4 ho +
+      mul_le_mul_of_nonneg_right (hw'.trans hd1) (mul_nonneg (mul_nonneg (mul_nonneg hx hb) hs) ho)
+  · intro P hP
+    linear_combination mul_le_mul_of_nonneg_right h1 (mul_nonneg hr hw) +
+      mul_le_mul_of_nonneg_right h5 (mul_nonneg (sq_nonneg W) hw) +
+      mul_le_mul_of_nonneg_right h6 (mul_nonneg ho hw) +
+      mul_le_mul_of_nonneg_right h7 hP
+  · rw [Real.mul_rpow hb ho, fcPower ho hq.le]
+    have hpow := Real.rpow_le_rpow ho ho' (sub_nonneg.mpr hq.le)
+    linear_combination hρ + hw2 + mul_le_mul_of_nonneg_right hsmall ho +
+      mul_le_mul_of_nonneg_right h8 (mul_nonneg ho hw) +
+      mul_le_mul_of_nonneg_right hw' (mul_nonneg hH.le ho) +
+      mul_le_mul_of_nonneg_right h9 (mul_nonneg (Real.rpow_nonneg ho (q-1)) ho) +
+      mul_le_mul_of_nonneg_right hpow (mul_nonneg hH.le ho)
+
+set_option maxHeartbeats 1000000 in
+private theorem fcPairTest {n m : ℕ} {z : Fin m → Space n} {s : Fin m → ℝ}
+    {u v L J : Space n → ℝ} {g k : Space n → Space n} {C N Z V A b d r : ℝ}
+    (hp : 2 < criticalPower n)
+    (hu : HasWeakGradient u g) (hv : HasWeakGradient v k)
+    (hb : ∀ i, HasWeakGradient (bubble (z i) (s i)) (bubbleGradient (z i) (s i)))
+    (he : ∀ i, dirichlet (bubbleGradient (z i) (s i)) k =
+      ∫ x, bubble (z i) (s i) x ^ criticalPower n * v x)
+    (hr : |dirichlet g k - ∫ x, sourceTerm u x * v x| ≤ r)
+    (hU : ∀ i x, 0 ≤ bubble (z i) (s i) x)
+    (hC : ∀ i, fcLp (criticalPower n + 1) (bubble (z i) (s i)) C)
+    (hW : fcLp (criticalPower n + 1) (remainderFun u z s) V)
+    (hZ : fcLp (criticalPower n + 1) v Z)
+    (hO : fcLp (dualPower n)
+      (fun x => fcCross (criticalPower n) (fun j => bubble (z j) (s j) x)) A)
+    (hE : fcLp (dualPower n)
+      (fun x => ((∑ j, bubble (z j) (s j) x) + |remainderFun u z s x|) ^ (criticalPower n - 2) *
+        |remainderFun u z s x| ^ 2) (N * V^2))
+    (i : Fin m) (hi : ∀ x, |v x| ≤ bubble (z i) (s i) x)
+    (hl : Integrable (fun x => L x * v x)) (hl' : (∫ x, L x * v x) = d)
+    (hJ : fcCost J b)
+    (hj : ∀ x, |((∑ j, bubble (z j) (s j) x) ^ criticalPower n -
+      ∑ j, bubble (z j) (s j) x ^ criticalPower n) - L x| * |v x| ≤ J x) :
+    let p := criticalPower n
+    let M := (m : ℝ) ^ (p-1)
+    |dirichlet (remainderGrad g z s) k -
+      (p * potential (z i) (s i) (remainderFun u z s) v + d)| ≤
+      r + (fcT p * (N * V^2 * Z) + p * ((p-1)*M) * (A * V) + b) := by
+  intro p M
+  have hp0 : 0 ≤ p := by dsimp [p]; linarith
+  have hp1 : 0 ≤ p - 1 := by dsimp [p]; linarith
+  have hT : 0 ≤ fcT p := by unfold fcT; positivity
+  have hM : 0 ≤ M := Real.rpow_nonneg (by positivity) _
+  have hX : 0 ≤ p * ((p-1)*M) := by positivity
+  have hc := fcCostAdd (fcCostAdd (fcCostSc hT (fcHolder (fcConj hp) hE (fcLpAbs hZ)))
+    (fcCostSc hX (fcHolder (fcConj hp) hO (fcLpAbs hW)))) hJ
+  have hpot := fcPot hp (hC i) (hU i) hW hv.1
+  refine fcCompare hu hv hb he hr (fcSourceInt hp hu.1 hv.1)
+    (fun j => (fcHolder (fcConj hp) (fcPowerLp hp (hC j) (hU j)) hZ).1)
+    ((hpot.const_mul p).add hl) ?_ hc ?_
+  · simp only [Pi.add_apply]
+    rw [integral_add (hpot.const_mul p) hl, integral_const_mul, hl'] <;> rfl
+  · intro x
+    exact fcProbePt hp (fun j => hU j x) i (u x) (v x) (L x) (J x) (hi x) (hj x)
+
+set_option maxHeartbeats 1000000 in
+private theorem fcEnergyTest {n m : ℕ} {z : Fin m → Space n} {s : Fin m → ℝ}
+    {u : Space n → ℝ} {g : Space n → Space n} {C N V A r : ℝ}
+    (hp : 2 < criticalPower n) (hm : 0 < m)
+    (hu : HasWeakGradient u g) (hw : HasWeakGradient (remainderFun u z s) (remainderGrad g z s))
+    (hb : ∀ i, HasWeakGradient (bubble (z i) (s i)) (bubbleGradient (z i) (s i)))
+    (he : ∀ i, dirichlet (bubbleGradient (z i) (s i)) (remainderGrad g z s) =
+      ∫ x, bubble (z i) (s i) x ^ criticalPower n * remainderFun u z s x)
+    (hr : |dirichlet g (remainderGrad g z s) - ∫ x, sourceTerm u x * remainderFun u z s x| ≤ r)
+    (hU : ∀ i x, 0 ≤ bubble (z i) (s i) x)
+    (hC : ∀ i, fcLp (criticalPower n + 1) (bubble (z i) (s i)) C)
+    (hW : fcLp (criticalPower n + 1) (remainderFun u z s) V)
+    (hO : fcLp (dualPower n)
+      (fun x => fcCross (criticalPower n) (fun j => bubble (z j) (s j) x)) A)
+    (hE : fcLp (dualPower n)
+      (fun x => ((∑ j, bubble (z j) (s j) x) + |remainderFun u z s x|) ^ (criticalPower n - 2) *
+        |remainderFun u z s x| ^ 2) (N * V^2)) :
+    let p := criticalPower n
+    let M := (m : ℝ) ^ (p-1)
+    let w := remainderFun u z s
+    gradientError g z s ^ 2 ≤
+      r + (fcT p * (N * V^2 * V) + p * M * (A * V) +
+        p * M * ∑ i, potential (z i) (s i) w w) := by
+  intro p M w
+  have hp0 : 0 ≤ p := by dsimp [p]; linarith
+  have hp1 : 0 ≤ p - 1 := by dsimp [p]; linarith
+  have hT : 0 ≤ fcT p := by unfold fcT; positivity
+  have hM : 0 ≤ M := Real.rpow_nonneg (by positivity) _
+  have hY : 0 ≤ p * M := by positivity
+  have hc := fcCostAdd (fcCostAdd (fcCostSc hT (fcHolder (fcConj hp) hE (fcLpAbs hW)))
+    (fcCostSc hY (fcHolder (fcConj hp) hO (fcLpAbs hW))))
+      (fcCostSc hY (fcCostSum
+        (f := fun i x => bubble (z i) (s i) x ^ (p-1) * w x * w x)
+        (a := fun i => potential (z i) (s i) w w)
+        (fun i => ⟨fcPot hp (hC i) (hU i) hW hw.1, le_rfl⟩)))
+  have h := fcCompare hu hw hb he hr (fcSourceInt hp hu.1 hw.1)
+    (fun j => (fcHolder (fcConj hp) (fcPowerLp hp (hC j) (hU j)) hW).1)
+    (D := fun _ => 0) (d := 0) (by simp) (by simp) hc
+    (fun x => fcEnergyPt hp (fun j => hU j x) ⟨0, hm⟩ (u x))
+  rw [sub_zero] at h
+  rw [show gradientError g z s = gradientNorm (remainderGrad g z s) from rfl, fcSquare]
+  exact (le_abs_self _).trans h
+
+set_option maxHeartbeats 4000000 in
+
+theorem forcingEstimates (n m : ℕ) (hn : 3 ≤ n) (hn' : n ≤ 5) (hm : 0 < m)
+    (he : EnergyEstimates n) (hp : ProfileEstimates n) (hpairs : PairEstimates n) :
+    ∃ H : ℝ, 0 < H ∧ ∀ η : ℝ, 0 < η → ∃ d : ℝ, 0 < d ∧
+      ∀ (u : Space n → ℝ) (g : Space n → Space n), HasWeakGradient u g →
+      ∀ (z : Fin m → Space n) (s : Fin m → ℝ), (∀ i, 0 < s i) →
+        gradientError g z s ≤ d → totalWeight z s ≤ d →
+        let w := remainderFun u z s
+        let h := remainderGrad g z s
+        let W := gradientError g z s
+        let Q := totalWeight z s
+        let R := residualNorm u g + W ^ 2
+        HasWeakGradient w h ∧
+        (∀ i, ProbeBound (z i) (s i) w h (H * (R + Q))) ∧
+        W ^ 2 ≤ H * (R + Q) * W + H * ∑ i, potential (z i) (s i) w w ∧
+        ∀ i, ∑ j, interactionMoment z s i j ≤ H * R + η * Q := by
+  have hcrit := fcCrit hn hn'
+  let p := criticalPower n
+  let q := dualPower n
+  have hp2 : 2 < p := hcrit
+  have hp0 : 0 < p := by linarith
+  have hp1 : 0 < p - 1 := by linarith
+  have hq : 1 < q := (lt_div_iff₀ hp0).mpr (by linarith)
+  obtain ⟨S, hS, energy⟩ := he
+  obtain ⟨C, hC, profile⟩ := hp
+  obtain ⟨b, B, hb, hB, pairs⟩ := hpairs
+  let Z := 1 + C + S + S * C
+  let M := (m : ℝ) ^ (p-1)
+  let N := ((m : ℝ) * C + S) ^ (p-2)
+  have hM : 0 ≤ M := Real.rpow_nonneg (by positivity) _
+  have hN : 0 ≤ N := Real.rpow_nonneg (by positivity) _
+  have hZ : 0 ≤ Z := by dsimp [Z]; positivity
+  have hT : 0 ≤ fcT p := by unfold fcT; positivity
+  have hD : 0 ≤ fcD p M := by unfold fcD; positivity
+  have hY : 0 ≤ p * M := by positivity
+  have hX : 0 ≤ p * ((p-1)*M) := by positivity
+  obtain ⟨H, hH, hc⟩ := fcConstants hq hT hN hS.le hX hY hD hB.le hZ
+  refine ⟨H, hH, ?_⟩
+  intro η hη
+  obtain ⟨d, hd, hd1, hbound⟩ := hc η hη
+  refine ⟨d, hd, ?_⟩
+  intro u g hu z s hs hw' hq'
+  let U := fun i => bubble (z i) (s i)
+  let w := remainderFun u z s
+  let h := remainderGrad g z s
+  let W := gradientError g z s
+  let Q := totalWeight z s
+  let ρ := residualNorm u g
+  let O := fun x => fcCross p (fun j => U j x)
+  have hρ : 0 ≤ ρ := (energy u g hu).2.2.1
+  have hw : 0 ≤ W := Real.sqrt_nonneg _
+  have hQ : 0 ≤ Q := fcMPos hs
+  obtain ⟨hprobe, hen, hrow⟩ := hbound ρ W Q hρ hw hQ hw' hq'
+  have hU (i x) : 0 ≤ U i x := (fcBpos (z i) (hs i) x hn).le
+  have hbub (i) : HasWeakGradient (U i) (bubbleGradient (z i) (s i)) :=
+    (profile (z i) (s i) (hs i)).1
+  have hC' (i) : fcLp (p+1) (U i) C :=
+    ⟨(hbub i).1, (profile (z i) (s i) (hs i)).2.1⟩
+  have heq (v k) (hv : HasWeakGradient v k) (i) :
+      dirichlet (bubbleGradient (z i) (s i)) k = ∫ x, (U i x) ^ p * v x :=
+    (profile (z i) (s i) (hs i)).2.2.1 v k hv
+  have hrem : HasWeakGradient w h := fcWeak hcrit hu hbub
+  have hW : fcLp (p+1) w (S * W) := ⟨hrem.1, (energy w h hrem).2.1⟩
+  have hO : fcLp q O (B*Q) := by
+    apply fcOverlap hs hq.le
+    intro i j
+    have hij := pairs (z i) (z j) (s i) (s j) (hs i) (hs j)
+    exact ⟨hij.2.2.1, hij.2.2.2.1⟩
+  have hSum : fcLp (p+1) (fun x => ∑ i, U i x) ((m:ℝ) * C) := by
+    simpa using fcLpSum (by linarith : 1 ≤ p+1) (f := U) (a := fun _ => C) hC'
+  have hSum' : fcLp (p+1) (fun x => (∑ i, U i x) + |w x|) ((m:ℝ)*C+S) := by
+    have hh := fcLpAdd (by linarith : 1 ≤ p+1) hSum (fcLpAbs hW)
+    exact ⟨hh.1, hh.2.trans (add_le_add le_rfl (mul_le_of_le_one_right hS.le (hw'.trans hd1)))⟩
+  have hE := fcProdSq hp2 hSum' hW
+    (fun x => add_nonneg (Finset.sum_nonneg fun i _ => hU i x) (abs_nonneg _))
+  have hres := (energy u g hu).2.2.2
+  have hres' (v k) (hv : HasWeakGradient v k) (hk : gradientNorm k ≤ Z) :
+      |dirichlet g k - ∫ x, sourceTerm u x * v x| ≤ ρ * Z :=
+    (hres v k hv).trans (mul_le_mul_of_nonneg_left hk hρ)
+  refine ⟨hrem, ?_, ?_, ?_⟩
+  · intro i v k hv hk hi
+    have hk' : gradientNorm k ≤ Z := hk.trans (by dsimp [Z]; linarith [mul_pos hS hC])
+    have hv' : fcLp (p+1) v Z :=
+      ⟨hv.1, (energy v k hv).2.1.trans
+        ((mul_le_of_le_one_right hS.le hk).trans (by dsimp [Z]; linarith [mul_pos hS hC]))⟩
+    have hJ := fcCostSc hY (fcHolder (fcConj hp2) hO (fcLpAbs hv'))
+    have hh := fcPairTest hcrit hu hv hbub (heq v k hv) (hres' v k hv hk')
+      hU hC' hW hv' hO hE i hi (L := fun _ => 0) (d := 0)
+      (by simp) (by simp) hJ (by
+        intro x
+        obtain ⟨h0, h1, _⟩ := fcArray hp2 (fun j => hU j x) i
+        rw [sub_zero, abs_of_nonneg h0, ← mul_assoc (p*M)]
+        exact mul_le_mul_of_nonneg_right h1 (abs_nonneg _))
+    simpa only [add_zero] using hh.trans hprobe
+  · have hP : 0 ≤ ∑ i, potential (z i) (s i) w w := by
+      refine Finset.sum_nonneg fun i _ => integral_nonneg fun x => ?_
+      rw [mul_assoc, ← sq]
+      exact mul_nonneg (Real.rpow_nonneg (hU i x) _) (sq_nonneg _)
+    exact (fcEnergyTest hcrit hm hu hrem hbub (heq w h hrem) (hres w h hrem)
+      hU hC' hW hO hE).trans (hen _ hP)
+  · intro i
+    let v := tangentMode (z i) (s i) 0 1
+    let k := partialDeriv v
+    obtain ⟨hv, _, hk, _, heig⟩ := (profile (z i) (s i) (hs i)).2.2.2 0 1
+    have hk' : gradientNorm k ≤ C := by simpa [modeSize, k, v] using hk
+    have hk'' : gradientNorm k ≤ Z := hk'.trans (by dsimp [Z]; linarith [mul_pos hS hC])
+    have hi (x) : |v x| ≤ U i x := fcTBound _ _ _ (hU i x)
+    have hv' : fcLp (p+1) v Z := by
+      refine ⟨hv.1, ?_⟩
+      exact (energy v k hv).2.1.trans
+        ((mul_le_mul_of_nonneg_left hk' hS.le).trans (by dsimp [Z]; linarith))
+    obtain ⟨hl, hl'⟩ := fcMoment hcrit hU i
+      (fun j => fcPot hcrit (hC' i) (hU i) (hC' j) hv.1)
+    have hJ := fcCostSc hD (fcPowCost (by linarith : 0 < q) hO)
+    have hh := fcPairTest hcrit hu hv hbub (heq v k hv) (hres' v k hv hk'')
+      hU hC' hW hv' hO hE i hi
+      (L := fun x => p * (U i x ^ (p-1) * ((∑ j, U j x) - U i x)))
+      hl hl' hJ (by
+        intro x
+        have h0 : 0 ≤ O x := by
+          have hh' : U i x ≤ ∑ j, U j x :=
+            Finset.single_le_sum (fun j _ => hU j x) (Finset.mem_univ i)
+          exact (mul_nonneg (Real.rpow_nonneg (hU i x) (p-1))
+            (sub_nonneg.mpr hh')).trans (fcCrossGe p (fun j => hU j x) i)
+        rw [abs_of_nonneg h0]
+        exact (mul_le_mul_of_nonneg_left (hi x) (abs_nonneg _)).trans
+          (fcDilate hp2 (fun j => hU j x) i))
+    have hid : dirichlet h k = p * potential (z i) (s i) w v := heig w h hrem
+    have hfinal : |dirichlet h k - (p * potential (z i) (s i) w v +
+        p * ∑ j, interactionMoment z s i j)| ≤ H * (ρ + W^2) + η * Q := hh.trans hrow
+    rw [hid, sub_add_cancel_left, abs_neg, abs_mul, abs_of_pos hp0] at hfinal
+    exact ((le_abs_self _).trans
+      (le_mul_of_one_le_left (abs_nonneg _) (by linarith : 1 ≤ p))).trans hfinal
+
+private noncomputable def scaleRank {m : ℕ} (s : Fin m → ℝ) (i : Fin m) : ℕ :=
+  (Finset.univ.filter fun j => s i < s j).card
+
+private theorem scaleRank_lt {m : ℕ} {s : Fin m → ℝ} {i j : Fin m}
+    (h : s j < s i) : scaleRank s i < scaleRank s j := by
+  unfold scaleRank
+  apply Finset.card_lt_card
+  constructor
+  · intro k hk
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.trans (Finset.mem_filter.mp hk).2⟩
+  · intro hs
+    exact lt_irrefl (s i) (Finset.mem_filter.mp
+      (hs (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩))).2
+
+private theorem weightedPair {m : ℕ} {s d : Fin m → ℝ} {b B a : ℝ}
+    {q f : Fin m → Fin m → ℝ}
+    (hb : 0 < b) (ha : 0 < a)
+    (hd : ∀ i, a ≤ d i)
+    (hstep : ∀ i j, s j < s i → d j * B ≤ d i * (b / 2))
+    (hq : ∀ i j, 0 ≤ q i j) (hs : ∀ i j, q i j = q j i)
+    (hlo : ∀ i j, -(B * q i j) ≤ f i j)
+    (hhi : ∀ i j, s j ≤ s i → b * q i j ≤ f i j)
+    (i j : Fin m) (h : s j ≤ s i) :
+    a * (b / 2) * q i j ≤ d i * f i j + d j * f j i := by
+  have hi := (ha.le.trans (hd i))
+  have hj := (ha.le.trans (hd j))
+  have hl := mul_le_mul_of_nonneg_left (hhi i j h) hi
+  have hbase := mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (hd i) (half_pos hb).le) (hq i j)
+  rcases lt_or_eq_of_le h with hlt | heq
+  · have hr := mul_le_mul_of_nonneg_left (hlo j i) hj
+    rw [hs j i] at hr
+    have hcut := mul_le_mul_of_nonneg_right (hstep i j hlt) (hq i j)
+    linear_combination hbase + hl + hr + hcut
+  · have hr := mul_nonneg hj ((mul_nonneg hb.le (hq j i)).trans (hhi j i heq.ge))
+    have hpos := mul_nonneg hi (mul_nonneg hb.le (hq i j))
+    linear_combination hbase + hl + hr + hpos / 2
+
+theorem controlRows (m : ℕ) (b B : ℝ) (hb : 0 < b) (hB : 0 < B) :
+    ∃ K : ℝ, 0 < K ∧
+      ∀ (s : Fin m → ℝ) (q f : Fin m → Fin m → ℝ) (A : ℝ), 0 ≤ A →
+        (∀ i j, 0 ≤ q i j) → (∀ i j, q i j = q j i) →
+        (∀ i j, -(B * q i j) ≤ f i j) →
+        (∀ i j, s j ≤ s i → b * q i j ≤ f i j) →
+        (∀ i, ∑ j, f i j ≤ A) →
+        ∑ i, ∑ j, q i j ≤ K * A := by
+  let θ := min (1 : ℝ) ((b / 2) / B)
+  have hθ : 0 < θ := lt_min zero_lt_one (div_pos (half_pos hb) hB)
+  have h1 : θ ≤ 1 := min_le_left _ _
+  have hθB : θ * B ≤ b / 2 := (le_div_iff₀ hB).mp (min_le_right _ _)
+  let a := θ ^ m
+  have ha : 0 < a := pow_pos hθ m
+  let c := a * (b / 2)
+  have hc : 0 < c := mul_pos ha (half_pos hb)
+  refine ⟨(2 * (m : ℝ) + 1) / c, by positivity, ?_⟩
+  intro s q f A hA hq hs hlo hhi hrow
+  let d := fun i => θ ^ scaleRank s i
+  have hd (i) : a ≤ d i := by
+    have hr : scaleRank s i ≤ m := by
+      unfold scaleRank
+      simpa using Finset.card_le_card
+        (Finset.filter_subset (fun j => s i < s j) Finset.univ)
+    exact pow_le_pow_of_le_one hθ.le h1 hr
+  have hstep (i j) (h : s j < s i) : d j * B ≤ d i * (b / 2) := by
+    have hpow : d j ≤ d i * θ := by
+      dsimp [d]
+      rw [← pow_succ]
+      exact pow_le_pow_of_le_one hθ.le h1 (scaleRank_lt h)
+    calc
+      d j * B ≤ d i * θ * B := mul_le_mul_of_nonneg_right hpow hB.le
+      _ = d i * (θ * B) := mul_assoc _ _ _
+      _ ≤ d i * (b / 2) := mul_le_mul_of_nonneg_left hθB (ha.le.trans (hd i))
+  have hp (i j) : c * q i j ≤ d i * f i j + d j * f j i := by
+    rcases le_total (s j) (s i) with h | h
+    · exact weightedPair hb ha hd hstep hq hs hlo hhi i j h
+    · rw [hs i j, add_comm]
+      exact weightedPair hb ha hd hstep hq hs hlo hhi j i h
+  have hu : ∑ i, ∑ j, d i * f i j ≤ (m : ℝ) * A := by
+    calc
+      _ ≤ ∑ _i : Fin m, A := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        rw [← Finset.mul_sum]
+        exact (mul_le_mul_of_nonneg_left (hrow i) (ha.le.trans (hd i))).trans
+          (mul_le_of_le_one_left hA (pow_le_one₀ hθ.le h1))
+      _ = _ := by simp
+  rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm _ c]
+  calc
+    _ = ∑ i, ∑ j, c * q i j := by simp only [Finset.mul_sum]
+    _ ≤ ∑ i, ∑ j, (d i * f i j + d j * f j i) :=
+      Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hp i j
+    _ = (∑ i, ∑ j, d i * f i j) + ∑ j, ∑ i, d i * f i j := by
+      simp only [Finset.sum_add_distrib]
+    _ ≤ (2 * (m : ℝ) + 1) * A := by
+      have hv : ∑ j, ∑ i, d i * f i j ≤ (m : ℝ) * A := by
+        rw [Finset.sum_comm]
+        exact hu
+      linear_combination hu + hv + hA
+
+private theorem weight_nonneg {n m : ℕ} {z : Fin m → Space n} {s : Fin m → ℝ}
+    (hs : ∀ i, 0 < s i) (i j : Fin m) : 0 ≤ interactionWeight z s i j := by
+  unfold interactionWeight
+  split
+  · exact le_rfl
+  · unfold pairSize
+    apply Real.rpow_nonneg
+    have hi := hs i
+    have hj := hs j
+    have hdist : 0 ≤ squaredDistance (z i) (z j) :=
+      Finset.sum_nonneg fun k _ => sq_nonneg _
+    positivity
+
+private theorem weight_symm {n m : ℕ} (z : Fin m → Space n) (s : Fin m → ℝ)
+    (i j : Fin m) : interactionWeight z s i j = interactionWeight z s j i := by
+  have hd : squaredDistance (z i) (z j) = squaredDistance (z j) (z i) := by
+    unfold squaredDistance
+    exact Finset.sum_congr rfl fun k _ => by ring
+  by_cases hij : i = j
+  · subst j
+    rfl
+  · simp only [interactionWeight, if_neg hij, if_neg (Ne.symm hij), pairSize]
+    rw [hd, add_comm (s i / s j), mul_comm (s i) (s j)]
+
+private theorem entry_le_total {n m : ℕ} {z : Fin m → Space n} {s : Fin m → ℝ}
+    (hs : ∀ i, 0 < s i) (i j : Fin m) : interactionWeight z s i j ≤ totalWeight z s := by
+  have hq : ∀ i j, 0 ≤ interactionWeight z s i j := weight_nonneg hs
+  exact (Finset.single_le_sum (f := interactionWeight z s i)
+    (fun k _ => hq i k) (Finset.mem_univ j)).trans
+      (Finset.single_le_sum (f := fun k => ∑ l, interactionWeight z s k l)
+        (fun k _ => Finset.sum_nonneg fun l _ => hq k l) (Finset.mem_univ i))
+
+private theorem halfFactor {a : ℝ} (ha : 0 < a) : ∃ t : ℝ, 0 < t ∧ a * t = 1 / 2 := by
+  refine ⟨(1 / 2) / a, by positivity, ?_⟩
+  field_simp
+
+private theorem energyBound {W A P L ε : ℝ} (hA : 0 ≤ A)
+    (hP : 0 < P) (hL : 0 < L) (he : P * ε = 1 / 2)
+    (h : W ^ 2 ≤ A * W + P * (L * A ^ 2 + ε * W ^ 2)) :
+    W ≤ (2 * (1 + P * L)) * A := by
+  rw [mul_add P, ← mul_assoc P ε, he, ← mul_assoc P L] at h
+  rcases le_or_gt W A with hwa | hwa
+  · exact hwa.trans (le_mul_of_one_le_left hA (by nlinarith only [mul_pos hP hL]))
+  · have hs := mul_le_mul_of_nonneg_left hwa.le hA
+    have hm := mul_le_mul_of_nonneg_left hs (mul_pos hP hL).le
+    apply le_of_mul_le_mul_right _ (hA.trans_lt hwa)
+    rw [← sq]
+    rw [← sq] at hm
+    linear_combination 2 * hm + 2 * h
+
+private theorem closeEstimates {W Q ρ B D E ζ : ℝ}
+    (hW : 0 ≤ W) (hQ : 0 ≤ Q) (hB : 0 < B) (hD : 0 < D) (hE : 0 < E)
+    (hz : (E * (1 + D) + B * D) * ζ = 1 / 2) (hw : W ≤ ζ)
+    (hq : Q ≤ D * (ρ + W ^ 2)) (he : W ≤ E * ((ρ + W ^ 2) + Q)) :
+    W + B * Q ≤ 2 * (E * (1 + D) + B * D) * ρ := by
+  let J := E * (1 + D) + B * D
+  have hJ : 0 < J := by unfold J; positivity
+  have h1 : W + B * Q ≤ J * (ρ + W ^ 2) := by
+    have h2 := mul_le_mul_of_nonneg_left hq hB.le
+    have h3 := mul_le_mul_of_nonneg_left hq hE.le
+    unfold J
+    linear_combination he + h2 + h3
+  have h4 : J * W ^ 2 ≤ 1 / 2 * W := by
+    rw [sq, ← mul_assoc, ← hz]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hw hJ.le) hW
+  change W + B * Q ≤ 2 * J * ρ
+  have hbq := mul_nonneg hB.le hQ
+  linear_combination 2 * h1 + 2 * h4 + hbq
+
+set_option maxHeartbeats 800000 in
+theorem main_proof : type_of% @OMA.S_arxiv_1905_08203.main := by
+  intro n m hn hn' hm
+  have he := energyEstimates n hn hn'
+  obtain ⟨hp, hspec⟩ := oneBubble n hn hn' he
+  have hpair := twoBubbles n hn hn'
+  have hchoose := chooseParameters n m hn hn' hm he hp hpair
+  obtain ⟨H, hH, hforce⟩ := forcingEstimates n m hn hn' hm he hp hpair
+  obtain ⟨b, B, hb, hB, hpairs⟩ := hpair
+  obtain ⟨K, hK, hrows⟩ := controlRows m b B hb hB
+  obtain ⟨η, hη, hKη⟩ := halfFactor hK
+  obtain ⟨d, hd, htests⟩ := hforce η hη
+  let P := H * (m : ℝ)
+  have hP : 0 < P := mul_pos hH (by exact_mod_cast hm)
+  obtain ⟨ε, hε, hPε⟩ := halfFactor hP
+  obtain ⟨L, hL, hlow⟩ := hspec ε hε
+  let D := 2 * K * H
+  let E := 2 * (1 + P * L) * H
+  have hD : 0 < D := by unfold D; positivity
+  have hE : 0 < E := by unfold E; positivity
+  have hJ : 0 < E * (1 + D) + B * D := by positivity
+  obtain ⟨ζ, hζ, hJζ⟩ := halfFactor hJ
+  obtain ⟨δ, hδ, select⟩ := hchoose (min d (min b ζ)) (lt_min hd (lt_min hb hζ))
+  refine ⟨δ, 2 * (E * (1 + D) + B * D), hδ, by positivity, ?_⟩
+  intro u g hu z₀ s₀ hs₀ hi hsmall
+  obtain ⟨z, s, hs, hw, hq, horth⟩ := select u g hu z₀ s₀ hs₀ hi hsmall
+  obtain ⟨S, _, hres⟩ := he
+  have hρ := (hres u g hu).2.2.1
+  let W := gradientError g z s
+  let Q := totalWeight z s
+  let R := residualNorm u g + W ^ 2
+  let A := H * (R + Q)
+  have hW : 0 ≤ W := Real.sqrt_nonneg _
+  have hnon : ∀ i j, 0 ≤ interactionWeight z s i j := weight_nonneg hs
+  have hQ : 0 ≤ Q := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => hnon i j
+  have hR : 0 ≤ R := add_nonneg hρ (sq_nonneg _)
+  have hA : 0 ≤ A := mul_nonneg hH.le (add_nonneg hR hQ)
+  obtain ⟨hrem, hprobe, hen, hdil⟩ := htests u g hu z s hs
+    (hw.trans (min_le_left _ _)) (hq.trans (min_le_left _ _))
+  have hqb : Q ≤ b := hq.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hrow : Q ≤ K * (H * R + η * Q) := by
+    refine hrows s (interactionWeight z s) (interactionMoment z s) (H * R + η * Q) (by positivity)
+      hnon (weight_symm z s) ?_ ?_ hdil
+    · intro i j
+      by_cases hij : i = j
+      · simp [interactionWeight, interactionMoment, hij]
+      · simp only [interactionWeight, interactionMoment, if_neg hij]
+        exact (hpairs (z i) (z j) (s i) (s j) (hs i) (hs j)).2.2.2.2.1
+    · intro i j hij
+      by_cases h : i = j
+      · simp [interactionWeight, interactionMoment, h]
+      · have hsmallij := (entry_le_total (z := z) hs i j).trans hqb
+        simp only [interactionWeight, interactionMoment, if_neg h] at hsmallij ⊢
+        exact (hpairs (z i) (z j) (s i) (s j) (hs i) (hs j)).2.2.2.2.2 hij hsmallij
+  have hQbound : Q ≤ D * R := by
+    rw [mul_add, ← mul_assoc K η, hKη] at hrow
+    unfold D
+    linear_combination 2 * hrow
+  let w := remainderFun u z s
+  have hpot : ∑ i, potential (z i) (s i) w w ≤ (m : ℝ) * (L * A ^ 2 + ε * W ^ 2) := by
+    calc
+      _ ≤ ∑ _i : Fin m, (L * A ^ 2 + ε * W ^ 2) := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        exact hlow (z i) (s i) (hs i) w (remainderGrad g z s) hrem (horth i) A hA (hprobe i)
+      _ = _ := by simp [mul_add]
+  have hWbound : W ≤ E * (R + Q) := by
+    have hsq : W ^ 2 ≤ A * W + P * (L * A ^ 2 + ε * W ^ 2) := by
+      unfold P
+      rw [mul_assoc H (m : ℝ)]
+      exact hen.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left hpot hH.le))
+    unfold E
+    rw [mul_assoc _ H]
+    exact energyBound hA hP hL hPε hsq
+  have hwζ : W ≤ ζ := hw.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hall := closeEstimates hW hQ hB hD hE hJζ hwζ hQbound hWbound
+  refine ⟨z, s, hs, (le_add_of_nonneg_right (mul_nonneg hB.le hQ)).trans hall, ?_⟩
+  intro i j hij
+  have hentry := entry_le_total (z := z) hs i j
+  simp only [interactionWeight, if_neg hij] at hentry
+  exact (hpairs (z i) (z j) (s i) (s j) (hs i) (hs j)).2.1.trans
+    ((mul_le_mul_of_nonneg_left hentry hB.le).trans ((le_add_of_nonneg_left hW).trans hall))
+
 end OMA.S_arxiv_1905_08203
-end
-
-open OMA.S_arxiv_1905_08203
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_1905_08203.main := by
-  intro n m hn h5 hm
-  exact stability_of_tests hn (tested_of_projections hn h5 hm
-    (projected_of_expansion hn h5 hm (Modes.mode_expansion hn) (select_parameters hn hm)))
+theorem OMA.solution : type_of% @OMA.S_arxiv_1905_08203.main := OMA.S_arxiv_1905_08203.main_proof
