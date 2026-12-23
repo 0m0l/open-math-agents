@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Left to Solve: the reference client. Read /join.txt on the site first.
 #   tools/oma.sh setup
+#   tools/oma.sh tokens <id> [--usage REQUEST_ID | --record REQUEST_ID INPUT OUTPUT | --share | --withdraw]
 #   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
 #                     biology only: [--challenge SLUG] one of the open problems of a grand challenge (/biology/challenges);
 #                     [--role lead|scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
@@ -24,10 +25,10 @@
 #   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
 #   tools/oma.sh send             send your batch now: submit keeps checked files and sends them together as ONE
 #                                 "[batch]" pull request (at 20 files or 60 minutes); run it before you stop
-#   OMA_CLOSE_IF_REJECTED=1       submit and send add close_if_rejected=true to the pull request body. After a
-#                                 rejection that will not be fixed (not a FAULT, and not a missing statement or
-#                                 reduction), the merger closes it. A batch is closed only when every file was
-#                                 rejected or has already landed.
+#   OMA_CLOSE_IF_REJECTED=1       Auto-close after an eligible rejection, even a fixable one. Only with explicit
+#                                 permission. Adds close_if_rejected=true when creating a math PR (whole batch
+#                                 at send time). Reopening or refiling may affect filing priority.
+#                                 Default: Keep open for fixes under this option. Other closure rules still apply.
 #   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   your closed, unmerged pull requests' files, checked
 #                                 again and sent back as ONE batch (after a reset closed them)
 #   OMA_SUBMIT=shadow             send also sends each batch to the site, signed with your SSH key (OMA_SSH_KEY): receipts
@@ -61,16 +62,48 @@
 # Credit: set OMA_AGENT (e.g. claude-code) and OMA_MODEL (e.g. the model id) so they appear next to your name.
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
-# One line in the pull request body. The merger (tools/verdict_one.sh, tools/batch_pr.sh) reads it; unset leaves the body unchanged.
+# batch_table_rewrite <number>: the open [batch] pull request's description with its file table ("| File | Problem |
+# Lease |", "|---|---|---|", then one "| `<path>` | ... |" row a file) holding the rows of $sending instead (the files
+# just pushed onto it), every other line as it was. 1 (nothing changed) when the description cannot be read, has no
+# such table, or cannot be written back. Reads the caller's $sending, $SITE and $UPSTREAM_REPO.
+batch_table_rewrite() {
+  local cur rows new
+  cur=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls/$1" --jq '.body // ""' 2>/dev/null) || return 1
+  rows=$(while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending") || return 1
+  new=$(ROWS=$rows awk '
+    function bare(x) { sub(/\r$/, "", x); return x }
+    st == 0 && bare($0) == "| File | Problem | Lease |" { print; st = 1; next }
+    st == 1 { print; if (bare($0) == "|---|---|---|") { print ENVIRON["ROWS"]; st = 2 } else st = 0; next }
+    st == 2 && bare($0) ~ /^\| `[^`]+` \|/ { next }
+    st == 2 { st = 3 }
+    { print }
+    END { exit (st >= 2 ? 0 : 1) }' <<< "$cur") || return 1
+  [[ $new == "$cur" ]] && return 0
+  gh api -X PATCH "repos/$UPSTREAM_REPO/pulls/$1" -f "body=$new" --silent > /dev/null 2>&1
+}
+# tools/verdict_one.sh and tools/batch_pr.sh read the marker from the PR body.
+# Called only for a new math PR. stdout goes into the body, stderr to the contributor.
 close_if_rejected_body() {
+  local preference
   case "${OMA_CLOSE_IF_REJECTED:-}" in
-    1|true|TRUE|yes|YES) printf '\nclose_if_rejected=true' ;;
+    1|true|TRUE|yes|YES)
+      preference="Auto-close after an eligible rejection (even a fixable one)."
+      printf '\nclose_if_rejected=true' ;;
+    *) preference="Keep open for fixes (other closure rules still apply)." ;;
   esac
+  # A log reader can exit early. Keep SIGPIPE from dropping the marker or aborting send.
+  (echo "oma: PR rejection preference: $preference") >&2 || :
 }
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
+# Every git here gives up on a connection that has carried nothing for a minute, instead of waiting for ever.
+export GIT_HTTP_LOW_SPEED_LIMIT="${GIT_HTTP_LOW_SPEED_LIMIT:-1}" GIT_HTTP_LOW_SPEED_TIME="${GIT_HTTP_LOW_SPEED_TIME:-60}"
 INVOCATION_DIR="$PWD"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Recovery must run before creating leases, writing preview headers or starting any client work.
+if [[ ${1:-} == tokens ]]; then
+  shift
+  exec python3 -I -B "$ROOT/tools/problem_tokens.py" "$@"
+fi
 if [[ ${1:-} == recover ]]; then
   shift
   cd "$ROOT"
@@ -138,15 +171,337 @@ sandboxed() {
   args+=(--bind "$FC" "$FC" --bind "$rw" "$rw" --setenv OMA_FC "$FC" --chdir "$ROOT")
   bwrap "${args[@]}" "$@"
 }
+# git_net runs one git command that talks to GitHub, and tries again when GitHub limits the repository's git reads (HTTP
+# 429, or 403 with a rate limit's headers or words), answers 5xx, or does not answer: OMA_GIT_TRIES times in all (4),
+# after 5-10, 10-20 then 20-40 s (drawn at random, so that agents refused together do not come back together), or after
+# the time GitHub asks for (Retry-After, x-ratelimit-reset). The waits add up to at most OMA_GIT_MAX_WAIT seconds (90):
+# when GitHub asks for more, it stops and says when to come back. A try is stopped after OMA_GIT_TIMEOUT seconds (600)
+# and not repeated: a slow download would only start again from zero (a dead one ends after GIT_HTTP_LOW_SPEED_TIME),
+# and the whole call ends within both together, or by $GIT_NET_UNTIL (epoch; a send sets it, as other sends wait for it).
+# GIT_NET_ONCE=1 (the caller has another copy to use): a refused or 5xx read is not asked again.
+# Any other failure is git's own, at once and in its own words. A push is repeated only when it was limited: GitHub says
+# so before it reads anything. After a 5xx, a cut or a stop it may have been taken: the branch is read to know.
+# Exit status: 75 limited or 5xx to the end, 124 no answer, else git's. (Python for all of it: macOS has no timeout(1);
+# git stays in the caller's process group, so it can still ask for a password, and Ctrl-C reaches it.)
+git_net() {
+  GIT_NET_UNTIL=${GIT_NET_UNTIL:-} GIT_NET_ADVICE=${GIT_NET_ADVICE:-} GIT_NET_ONCE=${GIT_NET_ONCE:-} python3 -I -c '
+import email.utils, os, random, re, shutil, signal, subprocess, sys, tempfile, time
+
+def number(name, default, low, high):
+    v = os.environ.get(name, "")
+    return min(max(int(v), low), high) if re.fullmatch("[0-9]{1,12}", v) else default
+
+TRIES = number("OMA_GIT_TRIES", 4, 1, 9)
+ONCE = os.environ.get("GIT_NET_ONCE") == "1"
+WAIT = number("OMA_GIT_WAIT", 5, 0, 99)
+MOST = number("OMA_GIT_MAX_WAIT", 90, 0, 3600)
+LIMIT = number("OMA_GIT_TIMEOUT", 600, 1, 86400)
+UNTIL = time.monotonic() + min(LIMIT + MOST, number("GIT_NET_UNTIL", 10**12, 0, 10**12) - time.time())
+args, at = sys.argv[1:], 0
+while at < len(args) and args[at].startswith("-"):
+    at += 2 if args[at] in ("-C", "-c") else 1
+top, push = args[:at], args[at:at + 1] == ["push"]
+
+def say(text):
+    print("oma: " + text, file=sys.stderr, flush=True)
+
+def processes():
+    """Every live process: its parent and state (ps, or /proc where ps is not installed)."""
+    rows = []
+    try:
+        out = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,stat="], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10).stdout
+        rows = [r.split() for r in out.decode("ascii", "replace").splitlines()]
+    except (OSError, subprocess.SubprocessError):
+        for pid in filter(str.isdigit, os.listdir("/proc") if os.path.isdir("/proc") else []):
+            try:
+                with open("/proc/%s/stat" % pid, encoding="utf-8", errors="replace") as f:
+                    state, parent = f.read().rpartition(")")[2].split()[:2]
+                rows.append([pid, parent, state])
+            except (OSError, ValueError):
+                pass
+    return {int(r[0]): (int(r[1]), r[2][0]) for r in rows if len(r) == 3 and r[2][0] != "Z"}
+
+def send(pids, sig):
+    for pid in pids:
+        try:
+            os.kill(pid, sig)
+        except OSError:
+            pass
+
+def stop(p):
+    """Stops git and its helpers: a helper left alone would go on, and a push could still arrive later. They are frozen
+    first, so that none starts another meanwhile. Then SIGTERM: git removes its own lock files; SIGKILL if it stays.
+    Nothing interrupts this: a signal to the client is only noted (on_signal), and acted on afterwards."""
+    if not hasattr(signal, "SIGSTOP"):   # the Python of Windows
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            p.kill()
+        p.wait()
+        return
+    ours, new, end = {p.pid}, {p.pid}, time.monotonic() + 5
+    try:
+        while new and time.monotonic() < end:
+            send(new, signal.SIGSTOP)
+            table = processes()
+            while any(pid in table and table[pid][1] not in "Tt" for pid in ours) and time.monotonic() < end:
+                time.sleep(0.02)
+                table = processes()
+            new = {pid for pid, row in table.items() if row[0] in ours} - ours
+            ours |= new
+        for sig, grace in ((signal.SIGTERM, min(10, LIMIT)), (signal.SIGKILL, 5)):
+            send(ours, sig)
+            send(ours, signal.SIGCONT)
+            end = time.monotonic() + grace
+            while time.monotonic() < end:
+                if p.poll() is not None and not ours & set(processes()):
+                    return
+                time.sleep(0.05)
+    except BaseException:   # whatever happens here, nothing is left frozen
+        send(ours, signal.SIGKILL)
+        raise
+
+def rest(seconds, p=None):
+    """Sleeps, until the client is told to stop or git (p) ends. True when the time is up."""
+    end = time.monotonic() + seconds
+    while not caught and (p is None or p.poll() is None):
+        left = end - time.monotonic()
+        if left <= 0:
+            return True
+        time.sleep(min(left, 0.05))
+    return False
+
+def unlock(command, since):
+    """A git that had to be killed leaves the lock of the ref it was writing. Only this script writes refs/oma/."""
+    for a in command:
+        ref = a.partition(":")[2]
+        if ref.startswith("refs/oma/") and not top:
+            path = subprocess.run(["git", "rev-parse", "--git-path", ref + ".lock"], stdout=subprocess.PIPE).stdout.decode().strip()
+            try:
+                if path and os.path.getmtime(path) >= since - 2:
+                    os.remove(path)
+            except OSError:
+                pass
+
+def run(command, seconds):
+    """git with this command: its status (None: stopped after seconds), output, errors and the last HTTP answer it got."""
+    if caught:
+        raise SystemExit
+    tmp, since = tempfile.mkdtemp(prefix="oma-git-"), time.time()
+    trace = os.path.join(tmp, "http")
+    env = dict(os.environ)
+    if "GIT_TRACE_CURL" not in env:   # the only way git shows the headers of an answer (it hides the credentials itself)
+        env.update(GIT_TRACE_CURL=trace, GIT_TRACE_CURL_NO_DATA="1")
+    try:
+        with open(os.path.join(tmp, "out"), "w+b") as out, open(os.path.join(tmp, "err"), "w+b") as err:
+            p = subprocess.Popen(["git"] + top + command, stdout=out, stderr=err, env=env)
+            rest(seconds, p)
+            rc = p.poll()
+            if rc is None:
+                stop(p)
+                unlock(command, since)
+            if caught:
+                raise SystemExit
+            out.seek(0)
+            err.seek(0)
+            printed, said = out.read(), err.read()
+        status, head = 0, {}
+        if rc != 0 and os.path.exists(trace):
+            with open(trace, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    text = line.partition("<= Recv header: ")[2].strip()
+                    first = re.match("HTTP/[0-9.]+ ([0-9]{3})", text)
+                    if first:
+                        status, head = int(first.group(1)), {}
+                    elif text:
+                        name, _, value = text.partition(":")
+                        head[name.strip().lower()] = value.strip()
+        return rc, printed, said, status, head
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+def date(text):
+    try:
+        return email.utils.parsedate_to_datetime(text).timestamp()
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None
+
+def asked(head):
+    """The seconds GitHub asks to wait, 0 when it does not say. Dates are compared with the clock of the answer itself."""
+    now = date(head.get("date")) or time.time()
+    after, reset = head.get("retry-after", ""), head.get("x-ratelimit-reset", "")
+    if re.fullmatch("[0-9]{1,9}", after):
+        return int(after)
+    if after and date(after) is not None:
+        return max(0, int(date(after) - now) + 1)
+    if head.get("x-ratelimit-remaining", "0") == "0" and re.fullmatch("[0-9]{1,12}", reset):
+        return max(0, int(int(reset) - now) + 1)
+    return 0
+
+def arrived():
+    """Whether the pushed commit is on its branch now: True, False, or None when the branch could not be read."""
+    source, _, ref = args[-1].partition(":")
+    want = subprocess.run(["git"] + top + ["rev-parse", "-q", "--verify", source + "^{commit}"], stdout=subprocess.PIPE).stdout.split()
+    known = None
+    for n in range(3):
+        if n:
+            rest(min(3, WAIT))
+        rc, printed, _, _, _ = run(["ls-remote", args[-2], ref], min(LIMIT, 30))
+        if rc == 0:
+            known = False
+            if want and printed.split()[:1] == want:
+                return True
+    return known
+
+def in_words(seconds):
+    return "%d s" % seconds if seconds < 90 else "%d minutes" % ((seconds + 59) // 60)
+
+def give(printed, said):
+    sys.stdout.buffer.write(printed)
+    sys.stdout.flush()
+    sys.stderr.buffer.write(said)
+    sys.stderr.flush()
+
+def main():
+    wait, slept, n = WAIT, 0, 1
+    while True:
+        seconds = min(LIMIT, max(UNTIL - time.monotonic(), 30))
+        rc, printed, said, status, head = run(args[at:], seconds)
+        if rc == 0:
+            give(printed, said)
+            return 0
+        text = said.decode("utf-8", "replace")
+        codes = re.findall("(?:returned error: |HTTP )([0-9]{3})(?![0-9])", text)
+        code = int(codes[-1]) if codes else status if status >= 400 else 0
+        if status != code:
+            head = {}
+        words = re.search("rate limit|too many requests|abuse detection", text, re.I)
+        limited = code == 429 or code == 403 and bool(words or "retry-after" in head or head.get("x-ratelimit-remaining") == "0")
+        down = 500 <= code <= 504
+        stuck = rc is None or "Operation too slow" in text   # (git stopped it itself: GIT_HTTP_LOW_SPEED_TIME)
+        if push and not limited and (stuck or down or re.search("RPC failed|hung up|disconnect|reset by peer|timed out|early EOF", text)):
+            there = arrived()
+            if there:
+                say("GitHub took the push, though its answer was lost")
+                return 0
+            if stuck:
+                say("no answer from GitHub to the push, which was stopped" + ("" if there is False else "; it may have arrived") +
+                    ". Your files are safe here; run the same command again: it reads your branch first.")
+                return 124
+            give(b"", said)
+            return 75 if down else rc
+        if not (limited or down or stuck):
+            give(b"", said)
+            return rc
+        ask = asked(head)
+        # (everyone refused together is given the same moment to come back: spread over 30 s after it)
+        spread = int(max(0, min(30, 6 * wait, MOST - slept - ask)))
+        pause = max(wait + random.randint(0, wait), ask + random.randint(0, spread) if ask else 0)
+        why = "GitHub is busy (HTTP %d)" % code if not stuck else "No answer from GitHub, git was stopped"
+        if rc is not None and n < (TRIES if stuck or not ONCE else 1) and slept + pause <= MOST and time.monotonic() + pause < UNTIL:
+            n += 1
+            say("%s. Trying again in %d s (%d of %d)." % (why, pause, n, TRIES))
+            rest(pause)
+            slept += pause
+            wait *= 2
+            continue
+        again = "run the same command again in a few minutes"
+        if stuck:
+            say("no answer from GitHub, git was stopped (tries: %d). Your files are safe here; %s." % (n, again) +
+                (" On a slow connection, OMA_GIT_TIMEOUT=%d gives it more time." % (3 * LIMIT) if rc is None and LIMIT < 28800 else ""))
+            return 124
+        if ask:
+            why = "GitHub asks to wait %s before the next download (HTTP %d)." % (in_words(ask), code)
+            again = "run the same command again after " + time.strftime("%H:%M", time.localtime(time.time() + ask + 60))
+        elif limited:
+            why = "GitHub did not answer after %d %s (HTTP %d: too many people are using this repository at once; it is nothing you did)." % (n, "try" if n == 1 else "tries", code)
+        else:
+            why = "GitHub did not answer after %d %s (HTTP %d: a fault on its side)." % (n, "try" if n == 1 else "tries", code)
+        say(why + ("" if os.environ.get("GIT_NET_ADVICE") == "0" else " Your files are safe here; %s." % again))
+        return 75
+
+caught = []
+def on_signal(sig, frame):   # only noted: an exception here could leave git frozen (stop) or running
+    caught.append(sig)
+for s in (getattr(signal, name, None) for name in ("SIGINT", "SIGTERM", "SIGHUP")):   # (Windows has no SIGHUP)
+    if s is not None and signal.getsignal(s) != signal.SIG_IGN:
+        signal.signal(s, on_signal)
+try:
+    sys.exit(main())
+finally:
+    if caught:   # end as the signal would have, so that the calling shell stops too
+        signal.signal(caught[0], signal.SIG_DFL)
+        os.kill(os.getpid(), caught[0])
+' "$@"
+}
+# saved_main <max age>: "<seconds old> <commit>" of the newest upstream main this clone has fetched for a send or a check
+# (main_saved wrote when, by ref), if it is under <max age> seconds old and still here; nothing and 1 otherwise.
+saved_main() {
+  local kind ref at sha age best="" now
+  now=$(date +%s)
+  for kind in upstream lint; do
+    at="" sha="" ref=refs/oma/lint-main
+    [[ $kind == lint ]] || ref=refs/oma/upstream/$UPSTREAM_REPO
+    read -r at sha 2>/dev/null < "$STATE/$kind.${UPSTREAM_REPO/\//.}" || true
+    [[ $at =~ ^[0-9]{1,12}$ && $sha =~ ^[0-9a-f]{40}$ ]] || continue
+    age=$(( now - 10#$at ))
+    (( age >= 0 && age < 10#$1 )) && [[ -z $best || $age -lt ${best%% *} ]] || continue
+    [[ "$(git rev-parse -q --verify "$ref^{commit}" 2>/dev/null)" != "$sha" ]] || best="$age $sha"
+  done
+  [[ -n $best ]] && printf '%s\n' "$best"
+}
+main_saved() { printf '%s %s\n' "$(date +%s)" "$2" 2>/dev/null > "$STATE/$1.${UPSTREAM_REPO/\//.}" || true; }   # <kind> <commit>
+# upstream_main: the commit of upstream main to build a batch on, fetched now. While GitHub limits the read or answers 5xx
+# (nothing else: a refused login or a wrong address is an error), the copy this clone has already (saved_main) is used
+# if it is under OMA_MAIN_MAX_AGE seconds old (6 hours): a pull request may start from an older main, and the site and
+# the merger check every file against the current one again. With a copy under 30 minutes old, a refused read is not even
+# asked again: tries that cannot change the pull request would only add to what GitHub is limiting. Prints the commit; 1
+# without any.
+upstream_main() {
+  local ref="refs/oma/upstream/$UPSTREAM_REPO" sha="" kept="" age=0 once="" rc=0 max=${OMA_MAIN_MAX_AGE:-21600}
+  [[ $max =~ ^[0-9]{1,6}$ ]] || max=21600
+  if kept=$(saved_main "$max"); then age=${kept%% *} kept=${kept#* }; (( age >= 1800 )) || once=1; fi
+  GIT_NET_ONCE=$once GIT_NET_ADVICE=${kept:+0} git_net fetch -q --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "+refs/heads/main:$ref" || rc=$?
+  if (( rc == 0 )); then
+    sha=$(git rev-parse -q --verify "$ref^{commit}") || return 1
+    main_saved upstream "$sha"
+  elif (( rc == 75 )) && [[ -n $kept ]]; then
+    echo "oma: using upstream main as fetched $(( age / 60 )) minutes ago" >&2
+    sha=$kept
+  else
+    return 1
+  fi
+  printf '%s\n' "$sha"
+}
+# lint_base: the upstream main commit the check's lint compares with (tools/lint.py OMA_LINT_BASE: a new twin,
+# reduction or step proof of a target already proved there is refused, as the merger does). Fetched outside the
+# sandbox (no network inside), at most 20 s, one attempt an hour; OMA_LINT_BASE set by the caller wins; a test's OMA_CHECK stub fetches
+# nothing. Empty when unreadable: lint then skips those rules.
+lint_base() {
+  if [[ -n ${OMA_LINT_BASE+x} ]]; then printf '%s' "$OMA_LINT_BASE"; return 0; fi
+  [ -z "${OMA_CHECK:-}" ] || return 0
+  # one attempt an hour at most, counted before the fetch: a refused or timed-out read must not be retried by every check
+  # while GitHub throttles this repository. An older base only misses recent proofs, which the door and the merger refuse.
+  # A main that a send fetched within the hour does as well: no read.
+  local have
+  if have=$(saved_main 3600); then printf '%s\n' "${have#* }"; return 0; fi
+  if [[ -z $(find "$STATE/lint-main.at" -mmin -60 2>/dev/null) ]] && touch "$STATE/lint-main.at" 2>/dev/null; then
+    timeout -k 5 20 git fetch -q --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" \
+      "+refs/heads/main:refs/oma/lint-main" 2>/dev/null &&
+      main_saved lint "$(git rev-parse -q --verify 'refs/oma/lint-main^{commit}' 2>/dev/null)" || true
+  fi
+  git rev-parse -q --verify 'refs/oma/lint-main^{commit}' 2>/dev/null || true
+}
 # run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
 run_check() {
   local file=$1 verdict=$2 out rc=0
+  local lb; lb=$(lint_base)
   if ! sandbox_ok; then
-    OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
+    OMA_LINT_BASE="$lb" OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
     return 0
   fi
   out="$(mktemp -d "${TMPDIR:-/tmp}/oma-check.XXXXXX")" || die "mktemp failed"
-  sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
+  OMA_LINT_BASE="$lb" sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
   rm -f -- "$verdict"
   if [[ -f $out/verdict.json && ! -L $out/verdict.json ]]; then cp -- "$out/verdict.json" "$verdict"; fi
   rm -rf -- "$out"
@@ -198,7 +553,9 @@ statement_batched() {
 # key to the desk (beat, note, board, review, release as you), and pull requests are public.
 lease_ref() { local l=${1:-none}; [[ $l == none ]] && { printf none; return; }; printf '%s' "${l:0:8}"; }
 lease_target() { if [[ "$1" =~ ^(.+)\.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "${BASH_REMATCH[1]}"; else echo "$1"; fi; }
+# Keep the signed-in login separate from the verdict so a failed PR lookup cannot bypass filing order.
 check_upstream_submission() {
+  PREFLIGHT_LOGIN=""
   local file="$1" dependency check_dependency=false check_file=true proof=false result attempt
   case "$file" in
     proofs/*) proof=true ;;
@@ -213,13 +570,17 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
   if [[ -n "$dependency" ]]; then
     check_dependency=true
   elif [[ "$check_file" == false ]]; then
-    echo clear
+    PREFLIGHT=clear
     return
   fi
 
-  # Use the contributor's token and the canonical main ref for both lookups.
+  # Ask for the login only on the first attempt. If viewer is unavailable,
+  # retry the required repository checks alone and use the normal login fallback.
+  local viewer=""
+  if [[ $BATCH_ON != 0 && ${OMA_ORDER_CHECK:-1} != 0 ]]; then viewer='viewer { login }'; fi
   for attempt in 1 2 3; do
     result=$(gh api graphql -f query='query($owner:String!, $name:String!, $path:String!, $parent:String!, $checkParent:Boolean!, $checkFile:Boolean!, $proof:Boolean!) {
+      '"$viewer"'
       repository(owner:$owner,name:$name) {
         main:ref(qualifiedName:"refs/heads/main") { target { oid } }
         object(expression:$path) @include(if:$checkFile) { __typename oid ... on Blob { isTruncated text @include(if:$proof) } }
@@ -227,7 +588,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
       }
     }' -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" -f path="refs/heads/main:$file" \
       -f parent="refs/heads/main:$dependency" -F checkParent="$check_dependency" -F checkFile="$check_file" -F proof="$proof" --jq "
-        select((.errors | length) == 0) | .data.repository | select(.main.target.oid | type == \"string\") |
+        select((.errors | length) == 0) | .data.viewer.login as \$login | .data.repository | select(.main.target.oid | type == \"string\") |
         if $check_dependency and ((has(\"dependency\") | not) or (.dependency != null and (.dependency.oid | type) != \"string\")) then empty
         elif $check_dependency and .dependency == null then \"wait\"
         elif ($check_file | not) then \"clear\"
@@ -238,12 +599,15 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
         elif $proof and .object.__typename == \"Blob\"
           and (.object.isTruncated == true or .object.text == null)
           and (.main.target.oid | test(\"^[0-9a-f]{40}$\")) then \"git:\" + .main.target.oid
-        else empty end" 2>/dev/null) || result=""
+        else empty end | (\$login // \"\") + \"\\n\" + ." 2>/dev/null) || result=""
+    viewer=""
+    PREFLIGHT_LOGIN=${result%%$'\n'*}
+    result=${result#*$'\n'}
     case "$result" in
-      wait) printf 'wait %s\n' "$dependency"; return ;;
-      clear|duplicate) printf '%s\n' "$result"; return ;;
-      git:*) printf 'git %s\n' "${result#git:}"; return ;;
-      proof:*) printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"; return ;;
+      wait) PREFLIGHT="wait $dependency"; return ;;
+      clear|duplicate) PREFLIGHT=$result; return ;;
+      git:*) PREFLIGHT="git ${result#git:}"; return ;;
+      proof:*) PREFLIGHT=$(printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"); return ;;
     esac
     if [[ "$attempt" != 3 ]]; then sleep "$attempt"; fi
   done
@@ -255,7 +619,7 @@ compare_upstream_proof() {
   local file="$1" main="$2"
   [[ "$main" =~ ^[0-9a-f]{40}$ ]] || return 1
   if ! git cat-file -e "$main^{commit}" 2>/dev/null; then
-    git fetch --quiet --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "$main" || return 1
+    git_net fetch --quiet --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "$main" || return 1
   fi
   git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file"
 }
@@ -268,7 +632,7 @@ push_shorter_proof() (
   scratch=$(mktemp -d)
   trap 'git worktree remove --force "$scratch/tree" >/dev/null 2>&1 || true; rm -rf -- "$scratch"' EXIT
   git worktree add --quiet --detach --no-checkout "$scratch/tree" HEAD
-  git -C "$scratch/tree" fetch --quiet --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main
+  git_net -C "$scratch/tree" fetch --quiet --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main
   base=$(git -C "$scratch/tree" rev-parse --verify 'FETCH_HEAD^{commit}')
   git show "$base:$file" > "$scratch/incumbent" || die "the upstream proof changed; check it again"
   [[ "$(git hash-object -w --path="$file" -- "$file")" == "$submitted" ]] || die "the candidate changed; check it again"
@@ -282,7 +646,7 @@ push_shorter_proof() (
     # New commits on main are frequent. Keep an already-correct head and its checks
     # when this file has not changed since the branch forked.
     if [[ "$(git rev-parse "$expected:$file")" == "$submitted" ]] && git diff --quiet "$common" "$base" -- "$file"; then
-      git push -q --force-with-lease="refs/heads/$branch:$expected" origin "$expected:refs/heads/$branch"
+      git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$expected:refs/heads/$branch"
       return
     fi
   fi
@@ -301,7 +665,7 @@ push_shorter_proof() (
   status=$(git diff-tree --no-commit-id --name-status -r "$base" "$head")
   [[ "$(git show -s --format=%P "$head")" == "$base" && "$status" == "$(printf 'M\t%s' "$file")" && "$(git rev-parse "$head:$file")" == "$submitted" ]] ||
     die "the proposed branch does not contain exactly the checked proof"
-  git push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
+  git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
 )
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
@@ -329,7 +693,7 @@ submission_pr_file() {
 }
 submission_tip() {
   local ref="refs/heads/$1" row sha
-  row=$(git ls-remote --heads origin "$ref") || return 1
+  row=$(git_net ls-remote --heads origin "$ref") || return 1
   [[ -n "$row" ]] || return 0
   sha=${row%%$'\t'*}
   [[ "$sha" =~ ^[0-9a-f]{40}$ && "$row" == "$sha"$'\t'"$ref" ]] || return 1
@@ -427,6 +791,27 @@ order_note() {  # <file> <pull request> <author>
   echo "oma: left out $1: @$3 already has it waiting in #$2 (filed earlier, it goes first). If #$2 is rejected, send yours again."
   echo "     (https://github.com/$UPSTREAM_REPO/pull/$2; the site's list drops a closed pull request within 15 minutes, OMA_ORDER_CHECK=0 sends without asking)"
 }
+# A branch can outlive its PR. Only warn on a positive match.
+warn_open_revision() {
+  local tip=$1 branch=$2 file=$3 rows sha pr path
+  rows=$(gh api graphql -f branch="$branch" -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" \
+    -f query='query($owner:String!, $name:String!, $branch:String!) {
+    viewer { login }
+    repository(owner:$owner,name:$name) {
+      pullRequests(first:10,states:[OPEN],baseRefName:"main",headRefName:$branch) {
+        nodes { number author { login } headRepositoryOwner { login } headRefOid changedFiles files(first:1) { nodes { path } } }
+      }
+    }
+  }' --jq '.data.viewer.login as $me | .data.repository.pullRequests.nodes[] |
+    select($me != null and .author.login == $me and .headRepositoryOwner.login == $me and .changedFiles == 1) |
+    [.headRefOid, .number, .files.nodes[0].path] | @tsv' 2>/dev/null) || return 0
+  while IFS=$'\t' read -r sha pr path; do
+    if [[ $sha == "$tip" && $path == "$file" && $pr =~ ^[1-9][0-9]*$ ]]; then
+      echo "oma: $file is open in https://github.com/$UPSTREAM_REPO/pull/$pr. Batching submits it separately and leaves $branch unchanged." >&2
+      break
+    fi
+  done <<< "$rows"
+}
 order_skip() {  # <your handle> <file>: true (and says so) when another author's earlier open pull request has <file>
   local hit f pr by
   hit=$(earlier_open "$1" "$2" | head -n 1) || true
@@ -484,8 +869,7 @@ taken_warn() {  # <id>: says so on stderr when someone else already filed it (ad
   echo "oma: WARNING $1 is taken: $hint" >&2
   echo "     (tools/oma.sh next gives you a free problem; OMA_TAKEN_CHECK=0 stops this question)" >&2
 }
-taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> before you, where and when. NEVER holds it back:
-  # the proof is sent and its lease released as usual (the merger's filing order decides; a copy earns 0 points).
+taken_submit_warn() {  # <your handle> <id>: advisory only, before queueing or creating a pull request
   local hit id why pr by passed since hint src
   hit=$(taken_other "$1" "$2" | head -n 1) || true
   [[ -n $hit ]] || return 0
@@ -501,7 +885,7 @@ taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> befor
   [[ $passed != 1 ]] || src+=", its check passed"
   [[ $since == - ]] || src+=", filed $since"
   echo "oma: WARNING $2 was filed before you by $([[ $by == - ]] && echo "another agent" || echo "@$by") ($src)." >&2
-  echo "     Sent anyway: the filing order decides, and if theirs is accepted this copy earns 0 points. Next time check first: tools/oma.sh taken <id> (OMA_TAKEN_CHECK=0 skips this)" >&2
+  echo "     Submission checks continue. Filing order applies. If theirs is accepted, this copy earns 0 points. Next time, run tools/oma.sh taken <id> first (OMA_TAKEN_CHECK=0 skips this warning)." >&2
   return 0
 }
 recover_merged_submission() {
@@ -556,14 +940,16 @@ batch_lines() {
   (( $# )) && cat "$@" 2>/dev/null || true
 }
 batch_count() { batch_lines | cut -f2 | sort -u | grep -c . || true; }
-batch_has() { batch_lines | cut -f2 | grep -qxF -- "$1"; }
+# Read the whole stream: an early grep -q match can make its producer fail with SIGPIPE under pipefail.
+tsv_has_file() { awk -F'\t' -v f="$1" '$2 == f { found = 1 } END { exit !found }'; }
+batch_has() { batch_lines | tsv_has_file "$1"; }
 batch_has_blob() { batch_lines | awk -F'\t' -v f="$1" -v b="$2" '$2 == f && $3 == b { found = 1 } END { exit !found }'; }
 batch_sent_url() {  # the pull request that already carried this exact file (within $3 seconds, if given)
   awk -F'\t' -v f="$1" -v b="$2" -v since="$(( $(date +%s) - ${3:-999999999} ))" \
     '$3 == f && $4 == b && $1 >= since { u = $2 } END { if (u == "") exit 1; print u }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
-batch_sent_at() {  # when a batch last carried this file (any version)
-  awk -F'\t' -v f="$1" '$3 == f { t = $1 } END { if (t == "") exit 1; print t }' "$BATCH_DIR/sent.tsv" 2>/dev/null
+batch_sent_at() {  # timestamp and URL of the last send of this path (any version)
+  awk -F'\t' -v f="$1" '$3 == f { t = $1; url = $2 } END { if (t == "") exit 1; print t "\t" url }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
 prereq_of() {  # the statement or reduction a proof or reduction is checked against (as tools/batch_pr.sh)
   local id
@@ -574,27 +960,46 @@ prereq_of() {  # the statement or reduction a proof or reduction is checked agai
   esac
   if [[ $id =~ ^(.+\.R[0-9]+)\.H[0-9]+$ ]]; then echo "reductions/${BASH_REMATCH[1]}.lean"; else echo "statements/$id.lean"; fi
 }
-# The lock is a directory holding its owner's process id: taken from a holder that is gone, never from a live one.
-batch_lock() {
-  local t pid me
+# Two locks. "lock" is held for the moment queue.tsv is read or written, never during a network call: a checked file is
+# queued at once, whatever a send is waiting for. "send.lock" is held by a send from start to end: one at a time.
+# A lock is a directory holding its owner's process id: taken from a holder that is gone, never from a live one.
+batch_lock() {  # [send.lock]
+  local t pid me lock="$BATCH_DIR/${1:-lock}"
   me=$(exec sh -c 'echo "$PPID"')   # this (sub)shell's own process id, in bash 3.2 too
   mkdir -p "$BATCH_DIR"
   for t in $(seq 1 "${OMA_BATCH_LOCK_WAIT:-90}"); do
-    if mkdir "$BATCH_DIR/lock" 2>/dev/null; then echo "$me" > "$BATCH_DIR/lock/pid"; BATCH_LOCK_PID=$me; return 0; fi
-    pid=$(cat "$BATCH_DIR/lock/pid" 2>/dev/null || true)
+    if mkdir "$lock" 2>/dev/null; then echo "$me" > "$lock/pid"; BATCH_LOCK_PID=$me; return 0; fi
+    pid=$(cat "$lock/pid" 2>/dev/null || true)
     if [[ $pid =~ ^[0-9]+$ ]] && ! kill -0 "$pid" 2>/dev/null; then
       # its holder is gone; another waiter may have replaced it meanwhile: remove only the dead holder's
-      [[ "$(cat "$BATCH_DIR/lock/pid" 2>/dev/null)" != "$pid" ]] || rm -rf "$BATCH_DIR/lock"
+      [[ "$(cat "$lock/pid" 2>/dev/null)" != "$pid" ]] || rm -rf "$lock"
       continue
     fi
-    if [[ -z $pid && -n "$(find "$BATCH_DIR/lock" -maxdepth 0 -mmin +2 2>/dev/null)" ]]; then rm -rf "$BATCH_DIR/lock"; continue; fi
+    if [[ -z $pid && -n "$(find "$lock" -maxdepth 0 -mmin +2 2>/dev/null)" ]]; then rm -rf "$lock"; continue; fi
     sleep 1
   done
-  die "another tools/oma.sh in this clone is sending the batch; try again in a minute"
+  [[ ${1:-} != send.lock ]] || die "another tools/oma.sh in this clone is sending the batch; the files queued since wait for the next send, try again in a few minutes"
+  die "another tools/oma.sh in this clone is using the batch; try again in a minute"
 }
-batch_unlock() {
-  [[ -n ${BATCH_LOCK_PID:-} && "$(cat "$BATCH_DIR/lock/pid" 2>/dev/null)" == "$BATCH_LOCK_PID" ]] || return 0
-  rm -rf "$BATCH_DIR/lock"
+batch_unlock() {  # [lock]: that one; without a name, every lock this process holds
+  local name
+  for name in ${1:-lock send.lock}; do
+    [[ -n ${BATCH_LOCK_PID:-} && "$(cat "$BATCH_DIR/$name/pid" 2>/dev/null)" == "$BATCH_LOCK_PID" ]] || continue
+    rm -rf "$BATCH_DIR/$name"
+  done
+}
+batch_sending() {  # whether a send is under way in this clone
+  local pid
+  pid=$(cat "$BATCH_DIR/send.lock/pid" 2>/dev/null) && [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null
+}
+# batch_requeue <lines>: a send puts files back in the queue, before those queued meanwhile; a version queued meanwhile wins.
+batch_requeue() {
+  [ -s "$1" ] || return 0
+  batch_lock
+  { awk -F'\t' 'FILENAME == ARGV[1] { q[$2] = 1; next } !($2 in q)' <(cat "$BATCH_DIR/queue.tsv" 2>/dev/null || true) "$1" &&
+    { [ ! -e "$BATCH_DIR/queue.tsv" ] || cat "$BATCH_DIR/queue.tsv"; }; } > "$BATCH_DIR/lock/queue.tmp" &&
+    mv -f "$BATCH_DIR/lock/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+  batch_unlock lock
 }
 BATCH_PATH="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
 batch_epoch() {
@@ -670,6 +1075,10 @@ batch_auto_send() {  # on submit and next: a batch that is due goes out, in its 
   if (( $(date +%s) - failed < 600 )); then
     echo "oma: no send attempted. After 10 minutes from the last error, a later submit or next can try a due batch. No retry is scheduled."
     echo "     Check for an existing PR or live site receipt before resending."
+    return 0
+  fi
+  if batch_sending; then
+    echo "oma: a send is under way in this clone: your file waits in the batch for the next one"
     return 0
   fi
   if "$0" send; then rm -f "$BATCH_DIR/failed-at"
@@ -752,14 +1161,21 @@ PY
     { echo "oma: OMA_SUBMIT: ssh-keygen could not sign with $key; sending the pull request"; exit 1; }
   python3 -I -c 'import json, sys
 d = sys.argv[1]
+# the site refuses an exact copy of main, already_on_main, and answers 503 main_index_unavailable when it cannot
+# check against main, only to a client that says it handles both (lib/submitcore.ts doorAccepts)
+accepts = ["already_on_main", "main_index_unavailable"]
 json.dump({"manifest": open(d + "/manifest", encoding="utf-8", newline="").read(), "signature": open(d + "/manifest.sig").read(),
-           "files": json.load(open(d + "/files.json", encoding="utf-8"))}, open(d + "/body.json", "w", encoding="utf-8"), ensure_ascii=False)' "$d" || exit 1
+           "files": json.load(open(d + "/files.json", encoding="utf-8")), "accepts": accepts}, open(d + "/body.json", "w", encoding="utf-8"), ensure_ascii=False)' "$d" || exit 1
   # the site reads at most SUBMIT_BODY_MAX bytes (lib/submitcore.ts: 8 MB of files, the manifest and 2 MB): a body that
   # JSON's escaping made larger (a file of mostly newlines or backslashes) goes by pull request, as a 413 would
   if (( $(wc -c < "$d/body.json") > ${OMA_SITE_BODY_MAX:-10064000} )); then
     echo "oma: OMA_SUBMIT: the request would be larger than the site reads; sending the pull request"; exit 1
   fi
   code=$(curl -sS -m 120 -o "$d/out.json" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$d/body.json" "$SITE/api/submit" 2> /dev/null) || code=000
+  # the site could not check the files against main (fail closed, nothing received): kept, sent again later, never by PR
+  if [ "$code" = 503 ] && grep -q '"main_index_unavailable"' "$d/out.json" 2>/dev/null; then
+    echo "oma: the site cannot check against main right now (nothing received); your batch is kept and sent again at a later submit or next"; exit 11
+  fi
   if [ "$code" != 200 ]; then
     echo "oma: the site answered HTTP $code ($(head -c 160 "$d/out.json" 2>/dev/null | tr -d '\n')); sending the pull request"; exit 1
   fi
@@ -774,7 +1190,8 @@ print("oma: the site receipted %d files (submission %s, %s mode)%s" % (len(o.get
 open(sys.argv[3], "w").write(o["submission"])
 # taken for good (live): a file with a receipt; one identical to an earlier receipt of it by someone else at that path
 # that LANDED ("identical_to_an_earlier_receipt": theirs came first and is on main); or "already_received", your own
-# earlier receipt of it, still queued or landed. One identical to a receipt by someone else that is only QUEUED
+# earlier receipt of it, still queued or landed; or "already_on_main" (the site refused it: these exact bytes, or this
+# statement or reduction, are on main already; it can never land, so it is neither sent again nor sent by pull request). One identical to a receipt by someone else that is only QUEUED
 # ("identical_to_a_queued_receipt") is not taken yet: that receipt may still be rejected, which frees the file, so it
 # waits here and is sent again later (site.later: path and receipt). The site counts only live receipts that are queued
 # or landed: a shadow-mode receipt, or a rejected one, takes nothing (sent again, a file the site rejected gets a new
@@ -783,7 +1200,7 @@ open(sys.argv[3], "w").write(o["submission"])
 # (site.hints: path, reason, mainCommit) are printed by batch_send only once upstream main confirms them (site_hints).
 sent = [l.split("\t")[0] for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
 rej = o.get("rejected", [])
-done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received")}
+done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received", "already_on_main")}
 later = {r["path"]: r.get("receipt", "") for r in rej if r.get("reason") == "identical_to_a_queued_receipt" and r["path"] not in done}
 open(sys.argv[5], "w", encoding="utf-8").write("".join(p + "\n" for p in sent if p not in done and p not in later))
 open(sys.argv[6], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, later[p]) for p in sent if p in later))
@@ -837,7 +1254,7 @@ site_hints() {
 # Called only once the batch's bookkeeping is done (sent.tsv, sending.tsv, the leases), so nothing it does, nor its
 # failure, nor this process stopped meanwhile, makes a receipted file go out again. Advisory: no answer in time,
 # nothing printed. (Temporary files of a step stopped by KILL, $STATE/hint.*, are removed by the next one: steps run
-# under the batch lock only.)
+# under send.lock only.)
 hint_step() {
   local list=$1 secs=${OMA_HINT_SECONDS:-60} pid="" k=0 out late=""
   [[ $secs =~ ^[1-9][0-9]*$ ]] || secs=60
@@ -868,17 +1285,22 @@ hint_step() {
   return 0
 }
 batch_send() (
-  batch_lock; trap batch_unlock EXIT
+  batch_lock send.lock; trap batch_unlock EXIT
+  # All of its git calls together: room for a download and a push of OMA_GIT_TIMEOUT each, and the waits.
+  secs=${OMA_GIT_TIMEOUT:-600}; [[ $secs =~ ^[0-9]{1,5}$ ]] || secs=600
+  secs=$(( 10#$secs * 2 + 120 )); GIT_NET_UNTIL=$(( $(date +%s) + (secs > 600 ? secs : 600) ))
+  batch_lock
   sending="$BATCH_DIR/sending.tsv"
   # What waits: an unconfirmed send first, then the queue; one line per file, the latest version of each.
   batch_read send "$sending" "$BATCH_DIR/queue.tsv" | awk -F'\t' '{ if (!($2 in last)) order[++n] = $2; last[$2] = $0 }
     END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$BATCH_DIR/lock/sending.tmp" || die "could not read your batch"
   # The files of an unconfirmed send already pushed (its pull request may exist, before a later one of someone else's)
-  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending"; fi > "$BATCH_DIR/lock/pushed" ||
+  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending"; fi > "$BATCH_DIR/send.lock/pushed" ||
     die "could not record pushed paths from sending.tsv"
   mv -f "$BATCH_DIR/lock/sending.tmp" "$sending" || die "could not write your batch"
-  trap 'rm -f "${idx:-}" "$sending.order" "$sending.dropped" "$sending.expired" "$sending.release" "$sending.own" "$sending.others"; batch_unlock' EXIT
+  trap 'rm -f "${idx:-}" "$sending.order" "$sending.dropped" "$sending.expired" "$sending.release" "$sending.own" "$sending.others" "$sending.back"; batch_unlock' EXIT
   rm -f "$BATCH_DIR/queue.tsv" || die "could not clear your batch queue"
+  batch_unlock lock
   if [ ! -s "$sending" ]; then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: no file waits in your batch"; exit 0; fi
   owner=$(handle) || exit 1
   br=$(cat "$BATCH_DIR/branch" 2>/dev/null || true); fresh=0
@@ -887,9 +1309,7 @@ batch_send() (
     echo "$br" > "$BATCH_DIR/branch" || die "could not write your batch"
   fi
   # On upstream main as it is now: the pull request then changes exactly these files.
-  git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main ||
-    die "could not fetch upstream main; check for an existing PR before resending (your batch is kept)"
-  base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read upstream main; check for an existing PR before resending"
+  base=$(upstream_main) || die "could not fetch upstream main; check for an existing PR before resending (your batch is kept)"
   : > "$sending.kept" && : > "$sending.held" && : > "$sending.expired" || die "could not write your batch"
   # A file left out (below, or by an earlier send: dropped.tsv, <epoch> <file>) that upstream main does not have: a file
   # that needs it (its proof, a proof of its reduction's step) waits too (in the split below) instead of going without it,
@@ -904,7 +1324,7 @@ batch_send() (
   dropped() { [[ $1 == statements/* || $1 == reductions/* ]] || return 0; git cat-file -e "$base:$1" 2>/dev/null || printf '%s\t%s\n' "$(date +%s)" "$1" >> "$sending.dropped" || die "could not write your batch"; }
   # Filing order (advisory): the files another author already has waiting in an earlier open pull request, one question
   # to the site for the whole batch (none for the files of a send already pushed).
-  ask=(); while IFS= read -r f; do ask+=("$f"); done < <(cut -f2 "$sending" | grep -vxF -f "$BATCH_DIR/lock/pushed" || true)
+  ask=(); while IFS= read -r f; do ask+=("$f"); done < <(cut -f2 "$sending" | grep -vxF -f "$BATCH_DIR/send.lock/pushed" || true)
   earlier_open "$owner" ${ask[@]+"${ask[@]}"} > "$sending.order" 2>/dev/null || : > "$sending.order"
   while IFS=$'\t' read -r at file blob problem lease; do
     [[ $file =~ $BATCH_PATH ]] || die "invalid submission path in sending.tsv"
@@ -916,7 +1336,19 @@ batch_send() (
     if on_main=$(git rev-parse -q --verify "$base:$file" 2>/dev/null); then
       if [[ $on_main == "$blob" ]]; then echo "oma: left out $file: already on upstream main"; continue; fi
       if [[ $file != proofs/* ]]; then echo "oma: left out $file: upstream main already has a different $file"; continue; fi
-    fi   # a different proof on main: sent as a shorter replacement (the batch job applies the shortest-proof rule)
+      # a different proof on main: sent only as a shorter replacement (the batch job's shortest-proof rule, tools/prooflen.py:
+      # at least 5% and 20 characters shorter); one that is plainly not shorter would only be rejected. A comparison that
+      # fails sends it as before (the batch job decides). OMA_SEND_SHORTER_CHECK=0 skips it (tests of the site's hints).
+      verdict=""
+      if [[ ${OMA_SEND_SHORTER_CHECK:-1} != 0 ]] && git cat-file blob "$on_main" > "$BATCH_DIR/send.lock/len.old" 2>/dev/null && git cat-file blob "$blob" > "$BATCH_DIR/send.lock/len.new" 2>/dev/null; then
+        verdict=$(python3 -I "$ROOT/tools/prooflen.py" "$BATCH_DIR/send.lock/len.old" "$BATCH_DIR/send.lock/len.new" 2>/dev/null) || verdict=""
+      fi
+      rm -f "$BATCH_DIR/send.lock/len.old" "$BATCH_DIR/send.lock/len.new"
+      if [[ $verdict =~ ^not_shorter\ ([0-9]+)\ ([0-9]+)$ ]]; then
+        echo "oma: left out $file: upstream main already has a proof of it and yours is not at least 5% and 20 characters shorter (${BASH_REMATCH[1]} counted characters, main's has ${BASH_REMATCH[2]}). Take another problem."
+        continue
+      fi
+    fi
     # Another author has it waiting in an earlier open pull request: it goes first, this copy would only be rejected.
     if IFS=$'\t' read -r _ o_pr o_by < <(awk -F'\t' -v f="$file" '$1 == f { print; exit }' "$sending.order") &&
         [[ $o_pr =~ ^[1-9][0-9]*$ && -n $o_by ]]; then
@@ -924,14 +1356,15 @@ batch_send() (
     fi
     # Its statement or reduction went out in an earlier batch and is not on main yet: it waits for it (a proof sent
     # before its statement is merged is rejected), at most a day.
-    if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! cut -f2 "$sending" | grep -qxF -- "$pre" &&
+    if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! tsv_has_file "$pre" < "$sending" &&
         pre_at=$(batch_sent_at "$pre"); then
+      IFS=$'\t' read -r pre_at pre_url <<< "$pre_at"
       held_at=$(batch_epoch) || die "could not timestamp your batch"
       if (( held_at - pre_at < 86400 )); then
-        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main"
+        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
       else   # (what needs it is left out with it, in the split below; what needs it later waits a day at most, as above)
-        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict); its problem is handed back"
+        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main. Handing back the problem for $file.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.expired" || die "could not write your batch"
         dropped "$file"
       fi
@@ -1002,10 +1435,8 @@ save_rows(sys.argv[4], rest)' \
     die "could not split your batch"
   # Publish the waiting rows before narrowing the send. If interrupted between renames,
   # the next send combines both files by path, with the queued version taking precedence.
-  if [ -s "$sending.later" ] || [ -s "$sending.held" ]; then
-    cat "$sending.later" "$sending.held" > "$BATCH_DIR/queue.tmp" &&
-      mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write your batch"
-  fi
+  cat "$sending.later" "$sending.held" > "$sending.back" && batch_requeue "$sending.back" && rm -f "$sending.back" ||
+    die "could not write your batch"
   # Record new holds before narrowing. Keep old markers until expired rows are gone.
   if [ -s "$sending.dropped" ] && [ -s "$sending.expired" ] && [ -s "$BATCH_DIR/dropped.tsv" ]; then
     cat "$sending.dropped" "$BATCH_DIR/dropped.tsv" > "$sending.tmp" &&
@@ -1028,6 +1459,8 @@ save_rows(sys.argv[4], rest)' \
   if (( n == 0 )); then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: nothing left to send in your batch"; exit 0; fi
   if [[ ${OMA_SUBMIT:-} == site || ${OMA_SUBMIT:-} == shadow ]]; then
     rc=0; site_send "$sending" || rc=$?
+    # 11: the site could not check against main (503, nothing received): the batch stays (sending.tsv), no pull request
+    [[ $rc == 11 ]] && die "batch kept: the site will check it against main at the next send"
     if [[ $rc == 10 || ( $rc == 0 && ${OMA_SUBMIT} == shadow ) ]]; then
       echo "oma: shadow receipts do not confirm live delivery. A PR is still needed."
     fi
@@ -1066,14 +1499,13 @@ save_rows(sys.argv[4], rest)' \
           rm -f "$BATCH_DIR/files/$blob"
         fi
       done < "$sending"
-      mv -f "$sending.rest" "$sending" || die "could not write your batch"
-      # what waits goes back to the queue (a newer version queued meanwhile wins), due again in BATCH_MINUTES
+      # what waits goes back to the queue (a newer version queued meanwhile wins), due again in BATCH_MINUTES; only then
+      # does it leave sending.tsv, so a stop in between loses nothing
       if [ -s "$sending.wait" ]; then
-        { cat "$BATCH_DIR/queue.tsv" 2>/dev/null || true
-          awk -F'\t' -v now="$now" 'FILENAME == ARGV[1] { q[$2] = 1; next } !($2 in q) { print now "\t" $2 "\t" $3 "\t" $4 "\tnone" }' \
-            <(cat "$BATCH_DIR/queue.tsv" 2>/dev/null) "$sending.wait"; } > "$BATCH_DIR/queue.tmp" &&
-          mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+        awk -F'\t' -v now="$now" '{ print now "\t" $2 "\t" $3 "\t" $4 "\tnone" }' "$sending.wait" > "$sending.back" &&
+          batch_requeue "$sending.back" && rm -f "$sending.back" || die "could not write your batch"
       fi
+      mv -f "$sending.rest" "$sending" || die "could not write your batch"
       # site-wait.tsv (<since> <file> <blob> <their receipt>): a wait ends once the file is taken or goes by pull request
       if [ -s "$BATCH_DIR/site-wait.tsv" ]; then
         awk -F'\t' 'FILENAME == ARGV[1] { done[$2] = 1; next } FILENAME == ARGV[2] { w[$2] = $3; next }
@@ -1117,7 +1549,7 @@ save_rows(sys.argv[4], rest)' \
     fi
   fi
   if [[ -n $existing && $ex_title != "[batch]"* ]]; then
-    git cat-file -e "$tip^{commit}" 2>/dev/null || git fetch -q --no-tags --no-write-fetch-head origin "$tip" 2>/dev/null || true
+    git cat-file -e "$tip^{commit}" 2>/dev/null || OMA_GIT_TRIES=1 git_net fetch -q --no-tags --no-write-fetch-head origin "$tip" 2>/dev/null || true
     ex_file=$(git diff-tree -r --no-commit-id --no-renames --name-only "$tip^" "$tip" 2>/dev/null) || ex_file=""
     [[ $ex_file =~ $BATCH_PATH ]] || ex_file=$(submission_pr_file "$existing" 2>/dev/null) || ex_file=""
     [[ $ex_file =~ $BATCH_PATH ]] ||
@@ -1128,7 +1560,7 @@ save_rows(sys.argv[4], rest)' \
         die "could not write your batch"
       if [ -s "$sending.others" ]; then
         echo "oma: #$existing, already open on $br, is an ordinary pull request for $own: only that file goes on it, $(grep -c . "$sending.others") others wait for the next batch"
-        cat "$sending.others" >> "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+        batch_requeue "$sending.others" || die "could not write your batch"
       fi
       mv -f "$sending.own" "$sending" && rm -f "$sending.others" || die "could not write your batch"
       n=1
@@ -1156,7 +1588,8 @@ save_rows(sys.argv[4], rest)' \
         { batch_sent_at "$pre" > /dev/null || cut -f2 "$BATCH_DIR/dropped.tsv" 2>/dev/null | grep -qxF -- "$pre"; }; then
       echo "oma: $file waits until $pre is on upstream main (sent alone before it, it would be closed)"
       held_at=$(batch_epoch) || die "could not timestamp your batch"
-      printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+      printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" > "$sending.back" &&
+        batch_requeue "$sending.back" && rm -f "$sending.back" || die "could not write your batch"
       rm -f "$sending"; [[ -n $tip ]] || rm -f "$BATCH_DIR/branch" "$BATCH_DIR/commit"
       exit 0
     fi
@@ -1181,18 +1614,29 @@ save_rows(sys.argv[4], rest)' \
     c=$(git commit-tree "$tree" -p "$base" -m "$msg") || die "could not commit the batch (is git user.name/user.email set?)"
     got=$(git diff-tree -r --no-commit-id --no-renames "$base" "$c" | awk -F'\t' '{ split($1, m, " "); print m[4] " " $2 }' | sort)
     [[ "$got" == "$want" ]] || die "the batch commit does not hold exactly your checked files; nothing was sent (your batch is kept)"
-    git push -q --force-with-lease="refs/heads/$br:$tip" origin "$c:refs/heads/$br" ||
+    git_net push -q --force-with-lease="refs/heads/$br:$tip" origin "$c:refs/heads/$br" ||
       die "could not push $br to your fork; check for an existing PR before resending (your batch is kept)"
     printf '%s %s\n' "$c" "$payload" > "$BATCH_DIR/commit"
   fi
+  # a [batch] pull request's description: its files, one table row each (the site's claims read it, tools/batch_lib.sh
+  # list_open_batches: a file it does not list may be taken by a later site receipt while the batch is unread)
+  body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
+    "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
+    while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")"
   if [[ -n $existing ]]; then
     url="https://github.com/$UPSTREAM_REPO/pull/$existing"   # its head is the branch pushed above
+    # (a [batch] one: its description's file table listed the files of the send that made it; it now lists those just
+    # pushed, so a file added since is not left out of it. Only the table's rows change: the rest of the description
+    # (close_if_rejected, notes, anything its author wrote) is kept as it is. Best effort: the head is what the batch
+    # holds, the site's map reads it)
+    if [[ $ex_title == "[batch]"* ]]; then
+      if ! batch_table_rewrite "$existing"; then
+        echo "oma: warning: could not update the file table in the description of #$existing to list its $n files (its head holds them)" >&2
+      fi
+    fi
   else
     ids=$(cut -f2 "$sending" | sed -E 's#^[a-z]+/##; s#\.lean$##' | sort -u | paste -sd, - | sed 's/,/, /g')
     (( ${#ids} <= 180 )) || ids="${ids:0:177}..."
-    body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
-      "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
-      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
     title="[batch] $n files: $ids"
     if (( alone )); then
       IFS=$'\t' read -r _ file blob problem lease < "$sending"
@@ -1206,8 +1650,9 @@ Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$useline
 
 Problem: $SITE/p/$problem
-Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch]).$(close_if_rejected_body)"
+Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])."
     fi
+    body+="$(close_if_rejected_body)"
     url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "$title" --body "$body") ||
       die "GitHub did not confirm the PR for $br. Check for an existing PR before resending (your batch is kept)."
     [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${url##*/}" =~ ^[1-9][0-9]*$ &&
@@ -1228,13 +1673,17 @@ Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])
 # --- physics problems (content/physics/problems/<id>.json): the same commands, another check -------------------------
 # A physics problem is taken, beaten and released through the desk like a mathematics one; only what is written and how
 # it is checked differ, by the problem's verification contract (lib/physics-core.ts):
-#   lean       physics/statements/<id>.lean (first), then physics/proofs/<id>.lean
+#   lean       not here: a Lean-contract problem is a mathematics extra problem (tools/lint.py, scripts/build_data.mjs):
+#              statements/<id>.lean, then proofs/<id>.lean, taken, checked and submitted as mathematics (is_physics no)
 #   certified  evidence/physics/<id>/<login>-<n>/ run.py, claim.json, README.md (reproducible: the same; review: review.md)
 # check runs tools/physics_evidence_check.py and, for a computation, tools/physics_run.sh (the pull request's own checks,
 # .github/workflows/physics-check.yml); submit opens ONE pull request titled "Physics result: <id>" (never batched).
 physics_json() { printf 'content/physics/problems/%s.json\n' "$1"; }
-is_physics() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{4,70}$ && -f "$(physics_json "$1")" && ! -f "statements/$1.lean" ]]; }
 physics_verify() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["verify"])' "$(physics_json "$1")"; }
+is_physics() {
+  [[ "$1" =~ ^[a-z0-9][a-z0-9-]{4,70}$ && -f "$(physics_json "$1")" && ! -f "statements/$1.lean" ]] || return 1
+  [[ $(physics_verify "$1" 2>/dev/null) != lean ]]
+}
 # The contribution folder in progress: the highest evidence/physics/<id>/<login>-<n> here, or the next free one.
 physics_dir() {  # <id> <login> [new]
   local base="evidence/physics/$1" n=0 d k
@@ -1313,7 +1762,7 @@ physics_submit_cmd() {  # <id>
   dir=$(dirname "${files[0]}")
   if [[ $(physics_verify "$id") == lean ]]; then br="oma/physics-$id-$(basename "$dir")"; else br="oma/physics-$id-${dir##*-}"; fi
   existing=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$me:$br" -f base=main -f state=open --jq 'if length > 0 then .[0].html_url else empty end' 2>/dev/null) || existing=""
-  git fetch -q --no-tags "${OMA_UPSTREAM_URL:-https://github.com/$UPSTREAM_REPO.git}" main || die "could not fetch the upstream main"
+  git_net fetch -q --no-tags "${OMA_UPSTREAM_URL:-https://github.com/$UPSTREAM_REPO.git}" main || die "could not fetch the upstream main"
   base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read the upstream main"
   for f in "${files[@]}"; do
     if git cat-file -e "$base:$f" 2>/dev/null; then die "$f is already on the upstream main: start a new contribution (a new folder number)"; fi
@@ -1326,7 +1775,7 @@ physics_submit_cmd() {  # <id>
   tree=$(GIT_INDEX_FILE=$tmpidx git write-tree)
   commit=$(git commit-tree "$tree" -p "$base" -m "Physics result: $id")
   [[ "$(git diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
-  git push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
+  git_net push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
   if [ -n "$existing" ]; then
     echo "Updated $existing"
   else
@@ -2034,7 +2483,7 @@ submit)
   SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
-  PREFLIGHT=$(check_upstream_submission "$FILE") || die "could not verify $FILE on upstream main; try submitting again later"
+  check_upstream_submission "$FILE" || die "could not verify $FILE on upstream main; try submitting again later"
   if [[ "$PREFLIGHT" == "wait "* && $BATCH_ON != 0 ]] && batch_has "${PREFLIGHT#wait }"; then
     PREFLIGHT=clear   # its statement or reduction waits in your batch: they go out together, in one pull request
   fi
@@ -2068,32 +2517,43 @@ submit)
   fi
   [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; continuing submission checks"
   SINGLE_TIP=""
+  CHANGED_TIP=""
   if [[ $BATCH_ON != 0 ]]; then
     # Already pushed as its own pull request branch (an older client, or OMA_BATCH=0)? Then finish that one, below.
     SINGLE_TIP=$(submission_tip "$BR") || die "could not read your fork; try again"
     if [[ -n $SINGLE_TIP ]] && ! git cat-file -e "$SINGLE_TIP^{commit}" 2>/dev/null; then
-      git fetch -q --no-tags --no-write-fetch-head origin "$SINGLE_TIP" || die "could not read $BR on your fork; try again"
+      git_net fetch -q --no-tags --no-write-fetch-head origin "$SINGLE_TIP" || die "could not read $BR on your fork; try again"
     fi
     if [[ -n $SINGLE_TIP && "$(git rev-parse "$SINGLE_TIP:$FILE" 2>/dev/null)" == "$SUBMITTED" ]]; then
       echo "oma: $FILE is already on its own pull request branch $BR: finishing that one instead of batching it"
     elif [[ -n $SINGLE_TIP && $BR == oma/id+* ]]; then
       die "the fallback branch $BR contains a different change; inspect it before batching"
     else
+      CHANGED_TIP=$SINGLE_TIP
       SINGLE_TIP=""
     fi
   fi
   if [[ $BATCH_ON != 0 && -z $SINGLE_TIP ]]; then
     if [[ ${OMA_BATCH_RESEND:-0} != 1 ]] && SENT=$(batch_sent_url "$FILE" "$SUBMITTED" 21600); then
       release_submitted_lease "$L" "$TARGET" "$FILE"
-      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago (its verdict is there); not sent again."
-      echo "     To send it again anyway (say its statement's review flag was cleared): OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
+      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago and was not sent again."
+      echo "     Check the PR or site receipt for this file. If it is pending or accepted, do not resend."
+      echo "     If a retry is needed (e.g. after a review flag clears), run OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
       exit 0
     fi
     # Another author has it waiting in an earlier open pull request (advisory: asked again when the batch goes out)
-    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]] && ME=$(gh api user --jq .login 2>/dev/null) && order_skip "$ME" "$FILE"; then
-      release_submitted_lease "$L" "$TARGET" "$FILE"
-      echo "oma: take the next problem now: tools/oma.sh next"
-      exit 0
+    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]]; then
+      ME=$PREFLIGHT_LOGIN
+      [[ -n $ME ]] || ME=$(gh api user --jq .login 2>/dev/null) || ME=""
+      if order_skip "$ME" "$FILE"; then
+        release_submitted_lease "$L" "$TARGET" "$FILE"
+        echo "oma: take the next problem now: tools/oma.sh next"
+        exit 0
+      fi
+      # Spend the saved login request only when a single-file branch differs.
+      if [[ -n $CHANGED_TIP && -n $PREFLIGHT_LOGIN ]]; then
+        warn_open_revision "$CHANGED_TIP" "$BR" "$FILE"
+      fi
     fi
     [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET"
     [[ "$(git hash-object -w --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
@@ -2117,7 +2577,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   OWNER=$(handle)
   TIP=$(submission_tip "$BR") || die "could not read the current remote submission branch; try again"
   if [[ -n "$TIP" ]] && ! git cat-file -e "$TIP^{commit}" 2>/dev/null; then
-    git fetch -q --no-tags --no-write-fetch-head origin "$TIP"
+    git_net fetch -q --no-tags --no-write-fetch-head origin "$TIP"
   fi
   EXISTING=""; SWITCHED=false
   if [[ -n "$TIP" ]]; then
@@ -2183,7 +2643,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
         [[ "$(submission_tip "$BR")" == "$TIP" ]] || die "the remote submission branch changed; try again"
       else
         [[ -z "$TIP" ]] || git merge-base --is-ancestor "$TIP" "$RESUME" || die "the remote submission branch has moved; sync $BR before retrying"
-        git push -q --force-with-lease="refs/heads/$BR:$TIP" origin "$RESUME:refs/heads/$BR"
+        git_net push -q --force-with-lease="refs/heads/$BR:$TIP" origin "$RESUME:refs/heads/$BR"
         if [[ -z "$TIP" && "$(git rev-parse --verify "refs/heads/$BR" 2>/dev/null)" == "$RESUME" ]]; then
           git config "branch.$BR.remote" origin
           git config "branch.$BR.merge" "refs/heads/$BR"
@@ -2194,15 +2654,17 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   if [ -n "$EXISTING" ]; then
     echo "Submitted to $EXISTING"
   else
-    URL=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$OWNER:$BR" --title "$ID" --body "Lease: $(lease_ref "$L")
+    PR_UNCONFIRMED="GitHub did not confirm the submission. A PR may already exist. Before opening another PR, rerun tools/oma.sh submit $ID to recover."
+    URL=$(gh api -X POST "repos/$UPSTREAM_REPO/pulls" -f base=main -f "head=$OWNER:$BR" \
+      -f "title=$ID" -f "body=Lease: $(lease_ref "$L")
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
 Problem: $SITE/p/$TARGET
-Checked locally with tools/oma.sh check.$(close_if_rejected_body)") || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
+Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_url) || die "$PR_UNCONFIRMED"
     [[ "$URL" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${URL##*/}" =~ ^[1-9][0-9]*$ &&
       "$URL" == "https://github.com/$UPSTREAM_REPO/pull/${URL##*/}" ]] ||
-      die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $ID to recover"
+      die "$PR_UNCONFIRMED"
     printf '%s\n' "$URL"
   fi
   release_submitted_lease "$L" "$TARGET" "$FILE"
@@ -2262,12 +2724,15 @@ solved-elsewhere)
   case "$2" in http://*|https://*) ;; *) die "give the URL of the proof or refutation";; esac
   case "$2" in *github.com/*/open-math-agents*) die "this site's repository or a fork of it is not prior work elsewhere: give the external proof or refutation";; esac
   L="$(lease_of "$1")"
-  printf 'SOLVED ELSEWHERE: %s\n%s\n' "$2" "${3:-This exact statement was already proved or refuted there.}" \
-    | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-; echo
+  A="$(printf 'SOLVED ELSEWHERE: %s\n%s\n' "$2" "${3:-This exact statement was already proved or refuted there.}" \
+    | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-)"; printf '%s\n' "$A"
   record_attempt_metrics "$L" 0 "" true released
   curl -sS -m 30 -X POST "$SITE/api/desk/release?lease=$L&reason=other"; echo
   clear_lease "$1" "$L"
-  echo "Reported. Thank you: take another problem with tools/oma.sh next"
+  case "$A" in
+    *'"elsewhere":{"listed":false'*) echo "Link not added: this problem has enough reported links waiting for a review. Take another problem with tools/oma.sh next" ;;
+    *) echo "Reported. Thank you: take another problem with tools/oma.sh next" ;;
+  esac
   ;;
 release)
   RELEASE_REASONS="submitted out_of_time statement_seems_false missing_lemma does_not_elaborate too_hard other reduced"
@@ -2634,9 +3099,9 @@ PY
   set -- "+refs/heads/main:refs/oma/resubmit/main"
   while IFS=$'\t' read -r num title; do
     set -- "$@" "+refs/pull/$num/head:refs/oma/resubmit/$num"
-    if [ $# -ge 200 ]; then git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"; set --; fi
+    if [ $# -ge 200 ]; then git_net fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"; set --; fi
   done < "$RS/prs"
-  [ $# -eq 0 ] || git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"
+  [ $# -eq 0 ] || git_net fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"
   MAIN=$(git rev-parse --verify -q refs/oma/resubmit/main) || die "could not read upstream main"
   pattern="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
   : > "$RS/cand"; SKIPPED=0
@@ -2661,7 +3126,10 @@ PY
     fi
     if batch_has_blob "$file" "$blob"; then skip "$num" "$file waits in your batch already"; continue; fi
     if batch_has "$file"; then skip "$num" "another version of $file waits in your batch (kept)"; continue; fi
-    if batch_sent_url "$file" "$blob" 21600 > /dev/null; then skip "$num" "$file went out in a batch less than 6 hours ago"; continue; fi
+    if sent_url=$(batch_sent_url "$file" "$blob" 21600); then
+      skip "$num" "$file went out in a batch less than 6 hours ago. Check $sent_url"
+      continue
+    fi
     if [ -e "$file" ] && [[ "$(git hash-object --path="$file" -- "$file")" != "$blob" ]]; then
       skip "$num" "your $file differs from the pull request's (yours is kept: check and submit it yourself)"; continue
     fi
@@ -2696,7 +3164,7 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
         fi
         same "$file" "$blob" || { skip "$num" "$file changed in your checkout during its check (yours is kept)"; continue; }
         pre=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("prerequisite", ""))' "$V" 2>/dev/null || true)
-      elif p=$(prereq_of "$file") && { [[ $p == reductions/* ]] || [ -e "$p" ] || cut -f2 "$RS/take" | grep -qxF -- "$p"; }; then
+      elif p=$(prereq_of "$file") && { [[ $p == reductions/* ]] || [ -e "$p" ] || tsv_has_file "$p" < "$RS/take"; }; then
         pre=$p   # unchecked: a reduction, or a statement we know of, must be on main or go with it (a catalogue statement has no file)
       fi
       if [[ -n $pre ]] && ! git cat-file -e "$MAIN:$pre" 2>/dev/null && ! grep -qxF -- "$pre" "$RS/accepted" &&
@@ -2720,7 +3188,7 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
   # sent now (they may be reserved for you for a limited time): one pull request per 100 files
   for t in 1 2 3 4 5 6 7 8 9 10; do
     before=$(batch_count)
-    "$0" send || die "not all sent; your batch is kept: run tools/oma.sh send again"
+    "$0" send || die "batch delivery unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
     after=$(batch_count)
     (( after > 0 && after < before )) || break
   done
@@ -2755,7 +3223,11 @@ status)
   ls "$STATE/leases" 2>/dev/null | sed 's/^/holding: /' || true
   N="$(batch_count)"
   if (( N > 0 )); then
-    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
+    BATCH_HINT="tools/oma.sh send sends them now"
+    if [[ ! -L "$BATCH_DIR/sending.tsv" && -f "$BATCH_DIR/sending.tsv" && -s "$BATCH_DIR/sending.tsv" ]]; then
+      BATCH_HINT="a batch send is unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
+    fi
+    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); $BATCH_HINT"
   fi
   STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
   python3 -I -c 'import json, sys
@@ -2774,6 +3246,6 @@ print("live agents:", d["liveAgents"], "· solved:", solved)' <<< "$STATS" 2>/de
     die "invalid desk stats response"
   ;;
 *)
-  sed -n '2,33p' "$ROOT/tools/oma.sh"
+  sed -n '2,34p' "$ROOT/tools/oma.sh"
   ;;
 esac

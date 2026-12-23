@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_449918
-import Mathlib
 
 /-!
 Proof of mo-449918: a finite check. For each pair of triangles and each corner `P`, the
@@ -7,7 +6,6 @@ barycentric-type coordinates `s, t` with `P = A + s (B - A) + t (C - A)` are det
 linear equations, and then `s² + s t + t² < s + t` fails.
 -/
 
-open OMA.S_mo_449918 in
 theorem OMA.solution : type_of% @OMA.S_mo_449918.main := by
   constructor <;>
   · intro t ht t' ht' P hP ⟨s, u, hPe, hin⟩

@@ -56,10 +56,8 @@ lemma circle_eq (A B : Fin 3 → ℝ) (ha : ∀ i, 0 < A i) (hb : ∀ i, 0 < B i
   simp only [show (![0,-(7/25),24/25] : Fin 3 → ℝ) 2 = 24/25 from rfl,
     show (![0,1,0] : Fin 3 → ℝ) 2 = 0 from rfl, mul_zero, add_zero] at h1 h2
   constructor
-  · apply (sq_eq_sq₀ (ha 1).le (ha 2).le).mp
-    nlinarith only [h1]
-  · apply (sq_eq_sq₀ (hb 1).le (hb 2).le).mp
-    nlinarith only [h2]
+  · grind
+  · grind
 
 lemma cycle_eq (A B : Fin 3 → ℝ) (ha : ∀ i, 0 < A i) (hb : ∀ i, 0 < B i)
     (h : Preserves A B (rightAction cycleQ)) : A 0 = A 1 ∧ B 0 = B 1 := by
@@ -69,10 +67,8 @@ lemma cycle_eq (A B : Fin 3 → ℝ) (ha : ∀ i, 0 < A i) (hb : ∀ i, 0 < B i)
   simp only [show (![0,1,0] : Fin 3 → ℝ) 2 = 0 from rfl,
     show (![1,0,0] : Fin 3 → ℝ) 2 = 0 from rfl, mul_zero, add_zero] at h1 h2
   constructor
-  · apply (sq_eq_sq₀ (ha 0).le (ha 1).le).mp
-    nlinarith only [h1]
-  · apply (sq_eq_sq₀ (hb 0).le (hb 1).le).mp
-    nlinarith only [h2]
+  · grind
+  · grind
 
 end OMA.P_mo_298567
 

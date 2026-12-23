@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H1_R1_H3_R1_H3_R1_H2_R1
 import Mathlib
+open Finset renaming sum_range_succ → 𝒞,range → 𝒢,mem_range → 𝒦,sum_congr → 𝒩,mem_insert_of_mem → 𝒪,analyticAt_sum → 𝒬,sum_insert → 𝒴,sum_eq_zero → 𝒵,sum_eq_single → 𝒶,sum_div → 𝒷,mul_sum → 𝒸,mem_insert_self → 𝒹,induction_on → 𝒻
+open Finset.Nat renaming sum_antidiagonal_eq_sum_range_succ_mk → 𝒜
+open Nat renaming reduceEqDiff → 𝒥,sub_add_cancel → 𝒯,cast_sub → 𝒰
+
 
 open Polynomial Complex Filter Metric Set
 open scoped Topology BigOperators
@@ -22,9 +26,9 @@ theorem iteratedDeriv_power_mul_zero (n m : ℕ) (hnm : n < m)
     (f : ℂ → ℂ) (hf : AnalyticAt ℂ f 0) :
     iteratedDeriv n (fun t : ℂ => t ^ m * f t) 0 = 0 := by
   rw [iteratedDeriv_fun_mul (by fun_prop) hf.contDiffAt]
-  apply Finset.sum_eq_zero
+  apply 𝒵                 
   intro i hi
-  have him : i ≠ m := by have := Finset.mem_range.mp hi; omega
+  have him : i ≠ m := by have := 𝒦.mp                hi; omega
   simp only [iteratedDeriv_fun_pow_zero, if_neg him, Nat.cast_zero, mul_zero, zero_mul]
 
 theorem iteratedDeriv_id_mul_deriv_zero (n : ℕ)
@@ -34,13 +38,13 @@ theorem iteratedDeriv_id_mul_deriv_zero (n : ℕ)
   by_cases hn : n = 0
   · subst n; simp
   rw [iteratedDeriv_fun_mul (by fun_prop) hf.deriv.contDiffAt]
-  rw [Finset.sum_eq_single 1]
+  rw [𝒶                    1]
   · simp only [iteratedDeriv_fun_id_zero, ite_true, mul_one, Nat.choose_one_right]
-    rw [← iteratedDeriv_succ', Nat.sub_add_cancel (by omega : 1 ≤ n)]
+    rw [← iteratedDeriv_succ', 𝒯                  (by omega : 1 ≤ n)]
   · intro i hi hi1
     simp only [iteratedDeriv_fun_id_zero, if_neg hi1, mul_zero, zero_mul]
   · intro hnot
-    exact False.elim (hnot (Finset.mem_range.mpr (by omega)))
+    exact False.elim (hnot (𝒦.mpr                (by omega)))
 
 def analyticTaylorSeries (f : ℂ → ℂ) : PowerSeries ℂ :=
   PowerSeries.mk fun n => iteratedDeriv n f 0 / (n.factorial : ℂ)
@@ -88,11 +92,11 @@ theorem analyticTaylorSeries_mul (f g : ℂ → ℂ) (hf : AnalyticAt ℂ f 0) (
     analyticTaylorSeries (fun t => f t * g t) = analyticTaylorSeries f * analyticTaylorSeries g := by
   ext n
   rw [analyticTaylorSeries_coeff, iteratedDeriv_fun_mul hf.contDiffAt hg.contDiffAt,
-    Finset.sum_div, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  apply Finset.sum_congr rfl
+    𝒷             , PowerSeries.coeff_mul, 𝒜                                               ]
+  apply 𝒩                rfl
   intro i hi
   simp only [analyticTaylorSeries_coeff]
-  rw [Nat.cast_choose ℂ (by have := Finset.mem_range.mp hi; omega)]
+  rw [Nat.cast_choose ℂ (by have := 𝒦.mp                hi; omega)]
   have hn0 : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   field_simp [hn0]
 
@@ -109,15 +113,15 @@ theorem analyticTaylorSeries_sum {ι : Type*} (s : Finset ι) (f : ι → ℂ �
     (hf : ∀ i ∈ s, AnalyticAt ℂ (f i) 0) :
     analyticTaylorSeries (fun t => ∑ i ∈ s, f i t) = ∑ i ∈ s, analyticTaylorSeries (f i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒻                   with
   | empty => simp
   | @insert i s hi ih =>
-    simp only [Finset.sum_insert hi]
+    simp only [𝒴                 hi]
     have hsum : AnalyticAt ℂ (fun t => ∑ j ∈ s, f j t) 0 := by
-      convert Finset.analyticAt_sum s (fun j hj => hf j (Finset.mem_insert_of_mem hj)) using 1
+      convert 𝒬                     s (fun j hj => hf j (𝒪                        hj)) using 1
       ext t; simp
-    rw [analyticTaylorSeries_add _ _ (hf i (Finset.mem_insert_self _ _)) hsum]
-    rw [ih (fun j hj => hf j (Finset.mem_insert_of_mem hj))]
+    rw [analyticTaylorSeries_add _ _ (hf i (𝒹                      _ _)) hsum]
+    rw [ih (fun j hj => hf j (𝒪                        hj))]
 
 theorem series_eq (n : ℕ) (q : ℂ[X]) (hd : q.natDegree = n)
   (r : ℝ) (hr : 0 < r) (φ g : ℂ → ℂ)
@@ -128,33 +132,33 @@ theorem series_eq (n : ℕ) (q : ℂ[X]) (hd : q.natDegree = n)
   let S := analyticTaylorSeries φ
   let G := analyticTaylorSeries g
   PowerSeries.coeff 0 S = 1 ∧ PowerSeries.coeff 0 G = 1 ∧
-  (∑ j ∈ Finset.range (n+1), PowerSeries.C (q.coeff j) * (PowerSeries.X^(n-j)*S^j)) = 1 ∧
+  (∑ j ∈ 𝒢            (n+1), PowerSeries.C (q.coeff j) * (PowerSeries.X^(n-j)*S^j)) = 1 ∧
   (∀ k, PowerSeries.coeff k (G^2) = (1-(k:ℂ))*PowerSeries.coeff k S) := by
   dsimp only
   have h0 : (0:ℂ) ∈ ball 0 r := mem_ball_self hr
   have ha := hφ.analyticOnNhd isOpen_ball 0 h0
   have hb := hg.analyticOnNhd isOpen_ball 0 h0
   let f : ℕ → ℂ → ℂ := fun j u => q.coeff j * (u^(n-j)*φ u^j)
-  have hf : ∀ j ∈ Finset.range (n+1), AnalyticAt ℂ (f j) 0 := by
+  have hf : ∀ j ∈ 𝒢            (n+1), AnalyticAt ℂ (f j) 0 := by
     intro j hj
     exact analyticAt_const.mul ((analyticAt_id.pow _).mul (ha.pow _))
-  have he : (fun u => ∑ j ∈ Finset.range (n+1), f j u) =ᶠ[𝓝 (0:ℂ)] fun _ => 1 := by
+  have he : (fun u => ∑ j ∈ 𝒢            (n+1), f j u) =ᶠ[𝓝 (0:ℂ)] fun _ => 1 := by
     apply continuousAt_eventuallyEq_of_punctured
-    · have hsum : AnalyticAt ℂ (fun u => ∑ j ∈ Finset.range (n+1), f j u) 0 := by
-        convert Finset.analyticAt_sum _ hf using 1
+    · have hsum : AnalyticAt ℂ (fun u => ∑ j ∈ 𝒢            (n+1), f j u) 0 := by
+        convert 𝒬                     _ hf using 1
         ext t; simp
       exact hsum.continuousAt
     · exact continuousAt_const
     filter_upwards [mem_nhdsWithin_of_mem_nhds (isOpen_ball.mem_nhds h0), self_mem_nhdsWithin] with u hu hu0
     have h := hrel u hu (by simpa using hu0)
-    rw [Polynomial.eval_eq_sum_range, hd, Finset.mul_sum] at h
+    rw [Polynomial.eval_eq_sum_range, hd, 𝒸             ] at h
     rw [← h]
-    apply Finset.sum_congr rfl
+    apply 𝒩                rfl
     intro j hj
-    have hj' : j ≤ n := by simpa using Finset.mem_range.mp hj
+    have hj' : j ≤ n := by simpa using 𝒦.mp                hj
     dsimp [f]
     rw [div_pow]
-    have hp : u^n = u^(n-j)*u^j := by rw [← pow_add, Nat.sub_add_cancel hj']
+    have hp : u^n = u^(n-j)*u^j := by rw [← pow_add, 𝒯                  hj']
     rw [hp]
     field_simp [show u ≠ 0 by simpa using hu0]
   refine ⟨by simp [hφ0], by simp [hg0], ?_, ?_⟩
@@ -162,7 +166,7 @@ theorem series_eq (n : ℕ) (q : ℂ[X]) (hd : q.natDegree = n)
     rw [analyticTaylorSeries_sum _ f hf, analyticTaylorSeries_const] at hh
     rw [map_one] at hh
     convert hh using 1
-    apply Finset.sum_congr rfl
+    apply 𝒩                rfl
     intro j hj
     dsimp [f]
     symm
@@ -220,7 +224,7 @@ theorem affine_identities_5 (a q R s : ℕ → ℂ) (α d m : ℂ) (hdm : d * m^
     Bpoly 5 a = ((5:ℂ)-1)/(2*5)*(((5:ℂ)-1)/(2*5)+1)/2*α^2 +
       (((5:ℂ)-1)/(2*5)+1)*d*α*Apoly 5 q + d^2*Bpoly 5 q ∧
     dApoly 5 a R = ((5:ℂ)-1)/(2*5)*α^2 + 2*d*α*Apoly 5 q + d^2*dApoly 5 q s := by
-  simp only [Apoly, Bpoly, dApoly, reduceIte, OfNat.ofNat_ne_one, Nat.reduceEqDiff]
+  simp only [Apoly, Bpoly, dApoly, reduceIte, OfNat.ofNat_ne_one, 𝒥               ]
   simp only [ha0, haj 1 (by norm_num), haj 2 (by norm_num), haj 3 (by norm_num), hR0, hRj 1 (by norm_num), hRj 2 (by norm_num), hRj 3 (by norm_num)]
   push_cast
   refine ⟨?_, ?_, ?_⟩
@@ -237,7 +241,7 @@ theorem affine_identities_6 (a q R s : ℕ → ℂ) (α d m : ℂ) (hdm : d * m^
     Bpoly 6 a = ((6:ℂ)-1)/(2*6)*(((6:ℂ)-1)/(2*6)+1)/2*α^2 +
       (((6:ℂ)-1)/(2*6)+1)*d*α*Apoly 6 q + d^2*Bpoly 6 q ∧
     dApoly 6 a R = ((6:ℂ)-1)/(2*6)*α^2 + 2*d*α*Apoly 6 q + d^2*dApoly 6 q s := by
-  simp only [Apoly, Bpoly, dApoly, reduceIte, OfNat.ofNat_ne_one, Nat.reduceEqDiff]
+  simp only [Apoly, Bpoly, dApoly, reduceIte, OfNat.ofNat_ne_one, 𝒥               ]
   simp only [ha0, haj 1 (by norm_num), haj 2 (by norm_num), haj 3 (by norm_num), haj 4 (by norm_num), hR0, hRj 1 (by norm_num), hRj 2 (by norm_num), hRj 3 (by norm_num), hRj 4 (by norm_num)]
   push_cast
   refine ⟨?_, ?_, ?_⟩
@@ -254,7 +258,7 @@ theorem affine_identities_7 (a q R s : ℕ → ℂ) (α d m : ℂ) (hdm : d * m^
     Bpoly 7 a = ((7:ℂ)-1)/(2*7)*(((7:ℂ)-1)/(2*7)+1)/2*α^2 +
       (((7:ℂ)-1)/(2*7)+1)*d*α*Apoly 7 q + d^2*Bpoly 7 q ∧
     dApoly 7 a R = ((7:ℂ)-1)/(2*7)*α^2 + 2*d*α*Apoly 7 q + d^2*dApoly 7 q s := by
-  simp only [Apoly, Bpoly, dApoly, reduceIte, OfNat.ofNat_ne_one, Nat.reduceEqDiff]
+  simp only [Apoly, Bpoly, dApoly, reduceIte, OfNat.ofNat_ne_one, 𝒥               ]
   simp only [ha0, haj 1 (by norm_num), haj 2 (by norm_num), haj 3 (by norm_num), haj 4 (by norm_num), haj 5 (by norm_num), hR0, hRj 1 (by norm_num), hRj 2 (by norm_num), hRj 3 (by norm_num), hRj 4 (by norm_num), hRj 5 (by norm_num)]
   push_cast
   refine ⟨?_, ?_, ?_⟩
@@ -288,12 +292,12 @@ theorem sq_mod_derivative_affine (Q : ℂ[X]) (n : ℕ) (hn : 2 ≤ n) (hQ : Q.M
     have := congrArg (fun f => f.coeff (n-1)) h0
     simp only [coeff_derivative, coeff_zero, show n - 1 + 1 = n by omega, htop, one_mul] at this
     have : ((n - 1 : ℕ) : ℂ) + 1 = 0 := this
-    rw [show ((n - 1 : ℕ) : ℂ) + 1 = (n:ℂ) by push_cast [Nat.cast_sub (show 1 ≤ n by omega)]; ring] at this
+    rw [show ((n - 1 : ℕ) : ℂ) + 1 = (n:ℂ) by push_cast [𝒰            (show 1 ≤ n by omega)]; ring] at this
     exact hn0 this
   have hcoefP' : P.derivative.coeff (n-1) = d*m^n*n := by
     rw [hP', coeff_C_mul, comp_C_mul_X_coeff, coeff_derivative, show n - 1 + 1 = n by omega, htop]
     rw [show m ^ n = m * m^(n-1) by rw [← pow_succ', show n - 1 + 1 = n by omega]]
-    rw [show ((n - 1 : ℕ) : ℂ) + 1 = (n:ℂ) by push_cast [Nat.cast_sub (show 1 ≤ n by omega)]; ring]
+    rw [show ((n - 1 : ℕ) : ℂ) + 1 = (n:ℂ) by push_cast [𝒰            (show 1 ≤ n by omega)]; ring]
     ring
   have hP'0 : P.derivative ≠ 0 := by
     intro h0; have := hcoefP'; rw [h0, coeff_zero] at this
@@ -343,11 +347,11 @@ theorem hasDerivAt_Apoly (n : ℕ) (hn5 : 5 ≤ n) (hn7 : n ≤ 7) (a : ℂ → 
   · simp only [Apoly, dApoly, reduceIte]
     have := (((h 0).const_mul 2).div_const 5).sub (((h 2).mul (h 3)).div_const 10)
     exact this.congr_deriv (by ring)
-  · simp only [Apoly, dApoly, reduceIte, OfNat.ofNat_ne_one, Nat.reduceEqDiff]
+  · simp only [Apoly, dApoly, reduceIte, OfNat.ofNat_ne_one, 𝒥               ]
     have := ((((h 0).const_mul 5).div_const 12).sub ((((h 2).const_mul 13).mul (h 4)).div_const 144)).sub
       ((((h 3).pow 2).const_mul 7).div_const 144) |>.add ((((h 4).pow 3).const_mul 197).div_const 10368)
     exact this.congr_deriv (by push_cast; ring)
-  · simp only [Apoly, dApoly, reduceIte, OfNat.ofNat_ne_one, Nat.reduceEqDiff]
+  · simp only [Apoly, dApoly, reduceIte, OfNat.ofNat_ne_one, 𝒥               ]
     have := ((((h 0).const_mul 3).div_const 7).sub ((((h 2).const_mul 4).mul (h 5)).div_const 49)).sub
       ((((h 3).const_mul 9).mul (h 4)).div_const 98) |>.add
       ((((h 4).const_mul 3).mul ((h 5).pow 2)).div_const 56)
@@ -372,7 +376,7 @@ set_option maxHeartbeats 12000000 in
 theorem jets5 (a : ℕ → ℂ) (S G : PowerSeries ℂ)
     (hS0 : PowerSeries.coeff 0 S = 1) (hG0 : PowerSeries.coeff 0 G = 1)
     (ha : a 4 = 0) (htop : a 5 = 1)
-    (he : (∑ j ∈ Finset.range (5+1), PowerSeries.C (a j) * (PowerSeries.X^(5-j)*S^j)) = 1)
+    (he : (∑ j ∈ 𝒢            (5+1), PowerSeries.C (a j) * (PowerSeries.X^(5-j)*S^j)) = 1)
     (hg : ∀ k, PowerSeries.coeff k (G^2) = (1-(k:ℂ))*PowerSeries.coeff k S) :
     PowerSeries.coeff 5 G = Apoly 5 a ∧ PowerSeries.coeff 10 G = Bpoly 5 a := by
   have hp0 (j : ℕ) : PowerSeries.coeff 0 (S^j) = 1 := by
@@ -380,244 +384,244 @@ theorem jets5 (a : ℕ → ℂ) (S G : PowerSeries ℂ)
     | zero => simp
     | succ j ih => rw [pow_succ, PowerSeries.coeff_mul]; simp [ih, hS0]
   have hp2_1 : PowerSeries.coeff 1 (S^2) = 2*(PowerSeries.coeff 1 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, pow_one] <;> ring
   have hp3_1 : PowerSeries.coeff 1 (S^3) = 3*(PowerSeries.coeff 1 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp2_1] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp2_1] <;> ring
   have hp4_1 : PowerSeries.coeff 1 (S^4) = 4*(PowerSeries.coeff 1 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp3_1] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp3_1] <;> ring
   have hp5_1 : PowerSeries.coeff 1 (S^5) = 5*(PowerSeries.coeff 1 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp4_1] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp4_1] <;> ring
   have hs1 : PowerSeries.coeff 1 S = 0 := by
     have h := congrArg (PowerSeries.coeff 1) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hp5_1] at h
     first | exact h | linear_combination h / 5
   have hg1 : PowerSeries.coeff 1 G = 0 := by
     have h := hg 1
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs1] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs1] at h
     first | exact h | linear_combination h / 2
   have hp2_2 : PowerSeries.coeff 2 (S^2) = 2*(PowerSeries.coeff 2 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, pow_one] <;> ring
   have hp3_2 : PowerSeries.coeff 2 (S^3) = 3*(PowerSeries.coeff 2 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp2_1, hp2_2] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp2_1, hp2_2] <;> ring
   have hp4_2 : PowerSeries.coeff 2 (S^4) = 4*(PowerSeries.coeff 2 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp3_1, hp3_2] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp3_1, hp3_2] <;> ring
   have hp5_2 : PowerSeries.coeff 2 (S^5) = 5*(PowerSeries.coeff 2 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp4_1, hp4_2] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp4_1, hp4_2] <;> ring
   have hs2 : PowerSeries.coeff 2 S = -(a 3)/5 := by
     have h := congrArg (PowerSeries.coeff 2) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hp4_1, hp5_2] at h
     first | exact h | linear_combination h / 5
   have hg2 : PowerSeries.coeff 2 G = (a 3)/10 := by
     have h := hg 2
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs2, hg1] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs2, hg1] at h
     first | exact h | linear_combination h / 2
   have hp2_3 : PowerSeries.coeff 3 (S^2) = 2*(PowerSeries.coeff 3 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, pow_one] <;> ring
   have hp3_3 : PowerSeries.coeff 3 (S^3) = 3*(PowerSeries.coeff 3 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp2_1, hp2_2, hp2_3] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp2_1, hp2_2, hp2_3] <;> ring
   have hp4_3 : PowerSeries.coeff 3 (S^4) = 4*(PowerSeries.coeff 3 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp3_1, hp3_2, hp3_3] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp3_1, hp3_2, hp3_3] <;> ring
   have hp5_3 : PowerSeries.coeff 3 (S^5) = 5*(PowerSeries.coeff 3 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp4_1, hp4_2, hp4_3] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp4_1, hp4_2, hp4_3] <;> ring
   have hs3 : PowerSeries.coeff 3 S = -(a 2)/5 := by
     have h := congrArg (PowerSeries.coeff 3) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hp3_1, hp4_2, hp5_3] at h
     first | exact h | linear_combination h / 5
   have hg3 : PowerSeries.coeff 3 G = (a 2)/5 := by
     have h := hg 3
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs3, hg1, hg2] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs3, hg1, hg2] at h
     first | exact h | linear_combination h / 2
   have hp2_4 : PowerSeries.coeff 4 (S^2) = (a 3)^2/25 + 2*(PowerSeries.coeff 4 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, pow_one] <;> ring
   have hp3_4 : PowerSeries.coeff 4 (S^3) = 3*(a 3)^2/25 + 3*(PowerSeries.coeff 4 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp2_1, hp2_2, hp2_3, hp2_4] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp2_1, hp2_2, hp2_3, hp2_4] <;> ring
   have hp4_4 : PowerSeries.coeff 4 (S^4) = 6*(a 3)^2/25 + 4*(PowerSeries.coeff 4 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp3_1, hp3_2, hp3_3, hp3_4] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp3_1, hp3_2, hp3_3, hp3_4] <;> ring
   have hp5_4 : PowerSeries.coeff 4 (S^5) = 2*(a 3)^2/5 + 5*(PowerSeries.coeff 4 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp4_1, hp4_2, hp4_3, hp4_4] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp4_1, hp4_2, hp4_3, hp4_4] <;> ring
   have hs4 : PowerSeries.coeff 4 S = -(a 1)/5 + (a 3)^2/25 := by
     have h := congrArg (PowerSeries.coeff 4) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hp2_1, hp3_2, hp4_3, hp5_4] at h
     first | exact h | linear_combination h / 5
   have hg4 : PowerSeries.coeff 4 G = 3*(a 1)/10 - 13*(a 3)^2/200 := by
     have h := hg 4
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs4, hg1, hg2, hg3] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs4, hg1, hg2, hg3] at h
     first | exact h | linear_combination h / 2
   have hp2_5 : PowerSeries.coeff 5 (S^2) = 2*(a 2)*(a 3)/25 + 2*(PowerSeries.coeff 5 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, pow_one] <;> ring
   have hp3_5 : PowerSeries.coeff 5 (S^3) = 6*(a 2)*(a 3)/25 + 3*(PowerSeries.coeff 5 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5] <;> ring
   have hp4_5 : PowerSeries.coeff 5 (S^4) = 12*(a 2)*(a 3)/25 + 4*(PowerSeries.coeff 5 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5] <;> ring
   have hp5_5 : PowerSeries.coeff 5 (S^5) = 4*(a 2)*(a 3)/5 + 5*(PowerSeries.coeff 5 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5] <;> ring
   have hs5 : PowerSeries.coeff 5 S = -(a 0)/5 + (a 2)*(a 3)/25 := by
     have h := congrArg (PowerSeries.coeff 5) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hp2_2, hp3_3, hp4_4, hp5_5] at h
     first | exact h | linear_combination h / 5
   have hg5 : PowerSeries.coeff 5 G = 2*(a 0)/5 - (a 2)*(a 3)/10 := by
     have h := hg 5
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs5, hg1, hg2, hg3, hg4] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs5, hg1, hg2, hg3, hg4] at h
     first | exact h | linear_combination h / 2
   have hp2_6 : PowerSeries.coeff 6 (S^2) = 2*(a 1)*(a 3)/25 + (a 2)^2/25 - 2*(a 3)^3/125 + 2*(PowerSeries.coeff 6 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, pow_one] <;> ring
   have hp3_6 : PowerSeries.coeff 6 (S^3) = 6*(a 1)*(a 3)/25 + 3*(a 2)^2/25 - 7*(a 3)^3/125 + 3*(PowerSeries.coeff 6 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6] <;> ring
   have hp4_6 : PowerSeries.coeff 6 (S^4) = 12*(a 1)*(a 3)/25 + 6*(a 2)^2/25 - 16*(a 3)^3/125 + 4*(PowerSeries.coeff 6 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6] <;> ring
   have hp5_6 : PowerSeries.coeff 6 (S^5) = 4*(a 1)*(a 3)/5 + 2*(a 2)^2/5 - 6*(a 3)^3/25 + 5*(PowerSeries.coeff 6 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6] <;> ring
   have hs6 : PowerSeries.coeff 6 S = 0 := by
     have h := congrArg (PowerSeries.coeff 6) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hp2_3, hp3_4, hp4_5, hp5_6] at h
     first | exact h | linear_combination h / 5
   have hg6 : PowerSeries.coeff 6 G = -3*(a 1)*(a 3)/100 - (a 2)^2/50 + 13*(a 3)^3/2000 := by
     have h := hg 6
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs6, hg1, hg2, hg3, hg4, hg5] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs6, hg1, hg2, hg3, hg4, hg5] at h
     first | exact h | linear_combination h / 2
   have hp2_7 : PowerSeries.coeff 7 (S^2) = 2*(a 0)*(a 3)/25 + 2*(a 1)*(a 2)/25 - 4*(a 2)*(a 3)^2/125 + 2*(PowerSeries.coeff 7 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, pow_one] <;> ring
   have hp3_7 : PowerSeries.coeff 7 (S^3) = 6*(a 0)*(a 3)/25 + 6*(a 1)*(a 2)/25 - 3*(a 2)*(a 3)^2/25 + 3*(PowerSeries.coeff 7 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7] <;> ring
   have hp4_7 : PowerSeries.coeff 7 (S^4) = 12*(a 0)*(a 3)/25 + 12*(a 1)*(a 2)/25 - 36*(a 2)*(a 3)^2/125 + 4*(PowerSeries.coeff 7 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7] <;> ring
   have hp5_7 : PowerSeries.coeff 7 (S^5) = 4*(a 0)*(a 3)/5 + 4*(a 1)*(a 2)/5 - 14*(a 2)*(a 3)^2/25 + 5*(PowerSeries.coeff 7 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7] <;> ring
   have hs7 : PowerSeries.coeff 7 S = -(a 0)*(a 3)/25 - (a 1)*(a 2)/25 + 2*(a 2)*(a 3)^2/125 := by
     have h := congrArg (PowerSeries.coeff 7) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hp2_4, hp3_5, hp4_6, hp5_7] at h
     first | exact h | linear_combination h / 5
   have hg7 : PowerSeries.coeff 7 G = 2*(a 0)*(a 3)/25 + 3*(a 1)*(a 2)/50 - (a 2)*(a 3)^2/40 := by
     have h := hg 7
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs7, hg1, hg2, hg3, hg4, hg5, hg6] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs7, hg1, hg2, hg3, hg4, hg5, hg6] at h
     first | exact h | linear_combination h / 2
   have hp2_8 : PowerSeries.coeff 8 (S^2) = 2*(a 0)*(a 2)/25 + (a 1)^2/25 - 2*(a 1)*(a 3)^2/125 - 2*(a 2)^2*(a 3)/125 + (a 3)^4/625 + 2*(PowerSeries.coeff 8 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, pow_one] <;> ring
   have hp3_8 : PowerSeries.coeff 8 (S^3) = 6*(a 0)*(a 2)/25 + 3*(a 1)^2/25 - 9*(a 1)*(a 3)^2/125 - 9*(a 2)^2*(a 3)/125 + 6*(a 3)^4/625 + 3*(PowerSeries.coeff 8 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8] <;> ring
   have hp4_8 : PowerSeries.coeff 8 (S^4) = 12*(a 0)*(a 2)/25 + 6*(a 1)^2/25 - 24*(a 1)*(a 3)^2/125 - 24*(a 2)^2*(a 3)/125 + 19*(a 3)^4/625 + 4*(PowerSeries.coeff 8 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8] <;> ring
   have hp5_8 : PowerSeries.coeff 8 (S^5) = 4*(a 0)*(a 2)/5 + 2*(a 1)^2/5 - 2*(a 1)*(a 3)^2/5 - 2*(a 2)^2*(a 3)/5 + 9*(a 3)^4/125 + 5*(PowerSeries.coeff 8 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8] <;> ring
   have hs8 : PowerSeries.coeff 8 S = -2*(a 0)*(a 2)/25 - (a 1)^2/25 + 3*(a 1)*(a 3)^2/125 + 3*(a 2)^2*(a 3)/125 - 2*(a 3)^4/625 := by
     have h := congrArg (PowerSeries.coeff 8) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_5, hp3_6, hp4_7, hp5_8] at h
     first | exact h | linear_combination h / 5
   have hg8 : PowerSeries.coeff 8 G = (a 0)*(a 2)/5 + 19*(a 1)^2/200 - 123*(a 1)*(a 3)^2/2000 - 31*(a 2)^2*(a 3)/500 + 27*(a 3)^4/3200 := by
     have h := hg 8
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs8, hg1, hg2, hg3, hg4, hg5, hg6, hg7] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs8, hg1, hg2, hg3, hg4, hg5, hg6, hg7] at h
     first | exact h | linear_combination h / 2
   have hp2_9 : PowerSeries.coeff 9 (S^2) = 2*(a 0)*(a 1)/25 - 2*(a 2)*(a 3)^3/625 + 2*(PowerSeries.coeff 9 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, pow_one] <;> ring
   have hp3_9 : PowerSeries.coeff 9 (S^3) = 6*(a 0)*(a 1)/25 - 3*(a 0)*(a 3)^2/125 - 6*(a 1)*(a 2)*(a 3)/125 - (a 2)^3/125 + 3*(a 2)*(a 3)^3/625 + 3*(PowerSeries.coeff 9 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9] <;> ring
   have hp4_9 : PowerSeries.coeff 9 (S^4) = 12*(a 0)*(a 1)/25 - 12*(a 0)*(a 3)^2/125 - 24*(a 1)*(a 2)*(a 3)/125 - 4*(a 2)^3/125 + 28*(a 2)*(a 3)^3/625 + 4*(PowerSeries.coeff 9 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9] <;> ring
   have hp5_9 : PowerSeries.coeff 9 (S^5) = 4*(a 0)*(a 1)/5 - 6*(a 0)*(a 3)^2/25 - 12*(a 1)*(a 2)*(a 3)/25 - 2*(a 2)^3/25 + 18*(a 2)*(a 3)^3/125 + 5*(PowerSeries.coeff 9 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9] <;> ring
   have hs9 : PowerSeries.coeff 9 S = -3*(a 0)*(a 1)/25 + 3*(a 0)*(a 3)^2/125 + 6*(a 1)*(a 2)*(a 3)/125 + (a 2)^3/125 - 7*(a 2)*(a 3)^3/625 := by
     have h := congrArg (PowerSeries.coeff 9) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_6, hp3_7, hp4_8, hp5_9] at h
     first | exact h | linear_combination h / 5
   have hg9 : PowerSeries.coeff 9 G = 9*(a 0)*(a 1)/25 - 39*(a 0)*(a 3)^2/500 - 81*(a 1)*(a 2)*(a 3)/500 - 7*(a 2)^3/250 + 79*(a 2)*(a 3)^3/2000 := by
     have h := hg 9
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs9, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs9, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8] at h
     first | exact h | linear_combination h / 2
   have hp2_10 : PowerSeries.coeff 10 (S^2) = (a 0)^2/25 + 4*(a 0)*(a 2)*(a 3)/125 + 2*(a 1)^2*(a 3)/125 + 2*(a 1)*(a 2)^2/125 - 6*(a 1)*(a 3)^3/625 - 9*(a 2)^2*(a 3)^2/625 + 4*(a 3)^5/3125 + 2*(PowerSeries.coeff 10 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, pow_one] <;> ring
   have hp3_10 : PowerSeries.coeff 10 (S^3) = 3*(a 0)^2/25 + 6*(a 0)*(a 2)*(a 3)/125 + 3*(a 1)^2*(a 3)/125 + 3*(a 1)*(a 2)^2/125 - 12*(a 1)*(a 3)^3/625 - 18*(a 2)^2*(a 3)^2/625 + 9*(a 3)^5/3125 + 3*(PowerSeries.coeff 10 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10] <;> ring
   have hp4_10 : PowerSeries.coeff 10 (S^4) = 6*(a 0)^2/25 - 8*(a 1)*(a 3)^3/625 - 12*(a 2)^2*(a 3)^2/625 + 8*(a 3)^5/3125 + 4*(PowerSeries.coeff 10 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10] <;> ring
   have hp5_10 : PowerSeries.coeff 10 (S^5) = 2*(a 0)^2/5 - 4*(a 0)*(a 2)*(a 3)/25 - 2*(a 1)^2*(a 3)/25 - 2*(a 1)*(a 2)^2/25 + 4*(a 1)*(a 3)^3/125 + 6*(a 2)^2*(a 3)^2/125 - 11*(a 3)^5/3125 + 5*(PowerSeries.coeff 10 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10] <;> ring
   have hs10 : PowerSeries.coeff 10 S = -2*(a 0)^2/25 + 4*(a 0)*(a 2)*(a 3)/125 + 2*(a 1)^2*(a 3)/125 + 2*(a 1)*(a 2)^2/125 - 4*(a 1)*(a 3)^3/625 - 6*(a 2)^2*(a 3)^2/625 + 11*(a 3)^5/15625 := by
     have h := congrArg (PowerSeries.coeff 10) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_7, hp3_8, hp4_9, hp5_10] at h
     first | exact h | linear_combination h / 5
   have hg10 : PowerSeries.coeff 10 G = 7*(a 0)^2/25 - 7*(a 0)*(a 2)*(a 3)/50 - 29*(a 1)^2*(a 3)/400 - 39*(a 1)*(a 2)^2/500 + 621*(a 1)*(a 3)^3/20000 + 481*(a 2)^2*(a 3)^2/10000 - 14357*(a 3)^5/4000000 := by
     have h := hg 10
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs10, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs10, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9] at h
     first | exact h | linear_combination h / 2
   constructor
   · rw [hg5]
@@ -628,7 +632,7 @@ set_option maxHeartbeats 12000000 in
 theorem jets6 (a : ℕ → ℂ) (S G : PowerSeries ℂ)
     (hS0 : PowerSeries.coeff 0 S = 1) (hG0 : PowerSeries.coeff 0 G = 1)
     (ha : a 5 = 0) (htop : a 6 = 1)
-    (he : (∑ j ∈ Finset.range (6+1), PowerSeries.C (a j) * (PowerSeries.X^(6-j)*S^j)) = 1)
+    (he : (∑ j ∈ 𝒢            (6+1), PowerSeries.C (a j) * (PowerSeries.X^(6-j)*S^j)) = 1)
     (hg : ∀ k, PowerSeries.coeff k (G^2) = (1-(k:ℂ))*PowerSeries.coeff k S) :
     PowerSeries.coeff 6 G = Apoly 6 a ∧ PowerSeries.coeff 12 G = Bpoly 6 a := by
   have hp0 (j : ℕ) : PowerSeries.coeff 0 (S^j) = 1 := by
@@ -636,328 +640,328 @@ theorem jets6 (a : ℕ → ℂ) (S G : PowerSeries ℂ)
     | zero => simp
     | succ j ih => rw [pow_succ, PowerSeries.coeff_mul]; simp [ih, hS0]
   have hp2_1 : PowerSeries.coeff 1 (S^2) = 2*(PowerSeries.coeff 1 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, pow_one] <;> ring
   have hp3_1 : PowerSeries.coeff 1 (S^3) = 3*(PowerSeries.coeff 1 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp2_1] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp2_1] <;> ring
   have hp4_1 : PowerSeries.coeff 1 (S^4) = 4*(PowerSeries.coeff 1 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp3_1] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp3_1] <;> ring
   have hp5_1 : PowerSeries.coeff 1 (S^5) = 5*(PowerSeries.coeff 1 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp4_1] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp4_1] <;> ring
   have hp6_1 : PowerSeries.coeff 1 (S^6) = 6*(PowerSeries.coeff 1 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp5_1] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp5_1] <;> ring
   have hs1 : PowerSeries.coeff 1 S = 0 := by
     have h := congrArg (PowerSeries.coeff 1) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hp6_1] at h
     first | exact h | linear_combination h / 6
   have hg1 : PowerSeries.coeff 1 G = 0 := by
     have h := hg 1
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs1] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs1] at h
     first | exact h | linear_combination h / 2
   have hp2_2 : PowerSeries.coeff 2 (S^2) = 2*(PowerSeries.coeff 2 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, pow_one] <;> ring
   have hp3_2 : PowerSeries.coeff 2 (S^3) = 3*(PowerSeries.coeff 2 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp2_1, hp2_2] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp2_1, hp2_2] <;> ring
   have hp4_2 : PowerSeries.coeff 2 (S^4) = 4*(PowerSeries.coeff 2 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp3_1, hp3_2] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp3_1, hp3_2] <;> ring
   have hp5_2 : PowerSeries.coeff 2 (S^5) = 5*(PowerSeries.coeff 2 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp4_1, hp4_2] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp4_1, hp4_2] <;> ring
   have hp6_2 : PowerSeries.coeff 2 (S^6) = 6*(PowerSeries.coeff 2 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp5_1, hp5_2] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp5_1, hp5_2] <;> ring
   have hs2 : PowerSeries.coeff 2 S = -(a 4)/6 := by
     have h := congrArg (PowerSeries.coeff 2) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hp5_1, hp6_2] at h
     first | exact h | linear_combination h / 6
   have hg2 : PowerSeries.coeff 2 G = (a 4)/12 := by
     have h := hg 2
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs2, hg1] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs2, hg1] at h
     first | exact h | linear_combination h / 2
   have hp2_3 : PowerSeries.coeff 3 (S^2) = 2*(PowerSeries.coeff 3 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, pow_one] <;> ring
   have hp3_3 : PowerSeries.coeff 3 (S^3) = 3*(PowerSeries.coeff 3 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp2_1, hp2_2, hp2_3] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp2_1, hp2_2, hp2_3] <;> ring
   have hp4_3 : PowerSeries.coeff 3 (S^4) = 4*(PowerSeries.coeff 3 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp3_1, hp3_2, hp3_3] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp3_1, hp3_2, hp3_3] <;> ring
   have hp5_3 : PowerSeries.coeff 3 (S^5) = 5*(PowerSeries.coeff 3 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp4_1, hp4_2, hp4_3] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp4_1, hp4_2, hp4_3] <;> ring
   have hp6_3 : PowerSeries.coeff 3 (S^6) = 6*(PowerSeries.coeff 3 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp5_1, hp5_2, hp5_3] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp5_1, hp5_2, hp5_3] <;> ring
   have hs3 : PowerSeries.coeff 3 S = -(a 3)/6 := by
     have h := congrArg (PowerSeries.coeff 3) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hp4_1, hp5_2, hp6_3] at h
     first | exact h | linear_combination h / 6
   have hg3 : PowerSeries.coeff 3 G = (a 3)/6 := by
     have h := hg 3
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs3, hg1, hg2] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs3, hg1, hg2] at h
     first | exact h | linear_combination h / 2
   have hp2_4 : PowerSeries.coeff 4 (S^2) = (a 4)^2/36 + 2*(PowerSeries.coeff 4 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, pow_one] <;> ring
   have hp3_4 : PowerSeries.coeff 4 (S^3) = (a 4)^2/12 + 3*(PowerSeries.coeff 4 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp2_1, hp2_2, hp2_3, hp2_4] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp2_1, hp2_2, hp2_3, hp2_4] <;> ring
   have hp4_4 : PowerSeries.coeff 4 (S^4) = (a 4)^2/6 + 4*(PowerSeries.coeff 4 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp3_1, hp3_2, hp3_3, hp3_4] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp3_1, hp3_2, hp3_3, hp3_4] <;> ring
   have hp5_4 : PowerSeries.coeff 4 (S^5) = 5*(a 4)^2/18 + 5*(PowerSeries.coeff 4 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp4_1, hp4_2, hp4_3, hp4_4] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp4_1, hp4_2, hp4_3, hp4_4] <;> ring
   have hp6_4 : PowerSeries.coeff 4 (S^6) = 5*(a 4)^2/12 + 6*(PowerSeries.coeff 4 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp5_1, hp5_2, hp5_3, hp5_4] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp5_1, hp5_2, hp5_3, hp5_4] <;> ring
   have hs4 : PowerSeries.coeff 4 S = -(a 2)/6 + (a 4)^2/24 := by
     have h := congrArg (PowerSeries.coeff 4) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hp3_1, hp4_2, hp5_3, hp6_4] at h
     first | exact h | linear_combination h / 6
   have hg4 : PowerSeries.coeff 4 G = (a 2)/4 - 19*(a 4)^2/288 := by
     have h := hg 4
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs4, hg1, hg2, hg3] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs4, hg1, hg2, hg3] at h
     first | exact h | linear_combination h / 2
   have hp2_5 : PowerSeries.coeff 5 (S^2) = (a 3)*(a 4)/18 + 2*(PowerSeries.coeff 5 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, pow_one] <;> ring
   have hp3_5 : PowerSeries.coeff 5 (S^3) = (a 3)*(a 4)/6 + 3*(PowerSeries.coeff 5 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5] <;> ring
   have hp4_5 : PowerSeries.coeff 5 (S^4) = (a 3)*(a 4)/3 + 4*(PowerSeries.coeff 5 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5] <;> ring
   have hp5_5 : PowerSeries.coeff 5 (S^5) = 5*(a 3)*(a 4)/9 + 5*(PowerSeries.coeff 5 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5] <;> ring
   have hp6_5 : PowerSeries.coeff 5 (S^6) = 5*(a 3)*(a 4)/6 + 6*(PowerSeries.coeff 5 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5] <;> ring
   have hs5 : PowerSeries.coeff 5 S = -(a 1)/6 + (a 3)*(a 4)/18 := by
     have h := congrArg (PowerSeries.coeff 5) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hp2_1, hp3_2, hp4_3, hp5_4, hp6_5] at h
     first | exact h | linear_combination h / 6
   have hg5 : PowerSeries.coeff 5 G = (a 1)/3 - (a 3)*(a 4)/8 := by
     have h := hg 5
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs5, hg1, hg2, hg3, hg4] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs5, hg1, hg2, hg3, hg4] at h
     first | exact h | linear_combination h / 2
   have hp2_6 : PowerSeries.coeff 6 (S^2) = (a 2)*(a 4)/18 + (a 3)^2/36 - (a 4)^3/72 + 2*(PowerSeries.coeff 6 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, pow_one] <;> ring
   have hp3_6 : PowerSeries.coeff 6 (S^3) = (a 2)*(a 4)/6 + (a 3)^2/12 - 5*(a 4)^3/108 + 3*(PowerSeries.coeff 6 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6] <;> ring
   have hp4_6 : PowerSeries.coeff 6 (S^4) = (a 2)*(a 4)/3 + (a 3)^2/6 - 11*(a 4)^3/108 + 4*(PowerSeries.coeff 6 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6] <;> ring
   have hp5_6 : PowerSeries.coeff 6 (S^5) = 5*(a 2)*(a 4)/9 + 5*(a 3)^2/18 - 5*(a 4)^3/27 + 5*(PowerSeries.coeff 6 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6] <;> ring
   have hp6_6 : PowerSeries.coeff 6 (S^6) = 5*(a 2)*(a 4)/6 + 5*(a 3)^2/12 - 65*(a 4)^3/216 + 6*(PowerSeries.coeff 6 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6] <;> ring
   have hs6 : PowerSeries.coeff 6 S = -(a 0)/6 + (a 2)*(a 4)/36 + (a 3)^2/72 - 7*(a 4)^3/1296 := by
     have h := congrArg (PowerSeries.coeff 6) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hp2_2, hp3_3, hp4_4, hp5_5, hp6_6] at h
     first | exact h | linear_combination h / 6
   have hg6 : PowerSeries.coeff 6 G = 5*(a 0)/12 - 13*(a 2)*(a 4)/144 - 7*(a 3)^2/144 + 197*(a 4)^3/10368 := by
     have h := hg 6
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs6, hg1, hg2, hg3, hg4, hg5] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs6, hg1, hg2, hg3, hg4, hg5] at h
     first | exact h | linear_combination h / 2
   have hp2_7 : PowerSeries.coeff 7 (S^2) = (a 1)*(a 4)/18 + (a 2)*(a 3)/18 - 7*(a 3)*(a 4)^2/216 + 2*(PowerSeries.coeff 7 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, pow_one] <;> ring
   have hp3_7 : PowerSeries.coeff 7 (S^3) = (a 1)*(a 4)/6 + (a 2)*(a 3)/6 - (a 3)*(a 4)^2/9 + 3*(PowerSeries.coeff 7 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7] <;> ring
   have hp4_7 : PowerSeries.coeff 7 (S^4) = (a 1)*(a 4)/3 + (a 2)*(a 3)/3 - (a 3)*(a 4)^2/4 + 4*(PowerSeries.coeff 7 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7] <;> ring
   have hp5_7 : PowerSeries.coeff 7 (S^5) = 5*(a 1)*(a 4)/9 + 5*(a 2)*(a 3)/9 - 25*(a 3)*(a 4)^2/54 + 5*(PowerSeries.coeff 7 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7] <;> ring
   have hp6_7 : PowerSeries.coeff 7 (S^6) = 5*(a 1)*(a 4)/6 + 5*(a 2)*(a 3)/6 - 55*(a 3)*(a 4)^2/72 + 6*(PowerSeries.coeff 7 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7] <;> ring
   have hs7 : PowerSeries.coeff 7 S = 0 := by
     have h := congrArg (PowerSeries.coeff 7) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hp2_3, hp3_4, hp4_5, hp5_6, hp6_7] at h
     first | exact h | linear_combination h / 6
   have hg7 : PowerSeries.coeff 7 G = -(a 1)*(a 4)/36 - (a 2)*(a 3)/24 + 37*(a 3)*(a 4)^2/1728 := by
     have h := hg 7
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs7, hg1, hg2, hg3, hg4, hg5, hg6] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs7, hg1, hg2, hg3, hg4, hg5, hg6] at h
     first | exact h | linear_combination h / 2
   have hp2_8 : PowerSeries.coeff 8 (S^2) = (a 0)*(a 4)/18 + (a 1)*(a 3)/18 + (a 2)^2/36 - 5*(a 2)*(a 4)^2/216 - 5*(a 3)^2*(a 4)/216 + 55*(a 4)^4/15552 + 2*(PowerSeries.coeff 8 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, pow_one] <;> ring
   have hp3_8 : PowerSeries.coeff 8 (S^3) = (a 0)*(a 4)/6 + (a 1)*(a 3)/6 + (a 2)^2/12 - (a 2)*(a 4)^2/12 - (a 3)^2*(a 4)/12 + 73*(a 4)^4/5184 + 3*(PowerSeries.coeff 8 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8] <;> ring
   have hp4_8 : PowerSeries.coeff 8 (S^4) = (a 0)*(a 4)/3 + (a 1)*(a 3)/3 + (a 2)^2/6 - 7*(a 2)*(a 4)^2/36 - 7*(a 3)^2*(a 4)/36 + 31*(a 4)^4/864 + 4*(PowerSeries.coeff 8 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8] <;> ring
   have hp5_8 : PowerSeries.coeff 8 (S^5) = 5*(a 0)*(a 4)/9 + 5*(a 1)*(a 3)/9 + 5*(a 2)^2/18 - 10*(a 2)*(a 4)^2/27 - 10*(a 3)^2*(a 4)/27 + 575*(a 4)^4/7776 + 5*(PowerSeries.coeff 8 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8] <;> ring
   have hp6_8 : PowerSeries.coeff 8 (S^6) = 5*(a 0)*(a 4)/6 + 5*(a 1)*(a 3)/6 + 5*(a 2)^2/12 - 5*(a 2)*(a 4)^2/8 - 5*(a 3)^2*(a 4)/8 + 695*(a 4)^4/5184 + 6*(PowerSeries.coeff 8 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8] <;> ring
   have hs8 : PowerSeries.coeff 8 S = -(a 0)*(a 4)/36 - (a 1)*(a 3)/36 - (a 2)^2/72 + 5*(a 2)*(a 4)^2/432 + 5*(a 3)^2*(a 4)/432 - 55*(a 4)^4/31104 := by
     have h := congrArg (PowerSeries.coeff 8) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_4, hp3_5, hp4_6, hp5_7, hp6_8] at h
     first | exact h | linear_combination h / 6
   have hg8 : PowerSeries.coeff 8 G = (a 0)*(a 4)/16 + (a 1)*(a 3)/24 + 5*(a 2)^2/288 - 19*(a 2)*(a 4)^2/1152 - (a 3)^2*(a 4)/64 + 403*(a 4)^4/165888 := by
     have h := hg 8
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs8, hg1, hg2, hg3, hg4, hg5, hg6, hg7] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs8, hg1, hg2, hg3, hg4, hg5, hg6, hg7] at h
     first | exact h | linear_combination h / 2
   have hp2_9 : PowerSeries.coeff 9 (S^2) = (a 0)*(a 3)/18 + (a 1)*(a 2)/18 - (a 1)*(a 4)^2/72 - (a 2)*(a 3)*(a 4)/36 - (a 3)^3/216 + 25*(a 3)*(a 4)^3/3888 + 2*(PowerSeries.coeff 9 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, pow_one] <;> ring
   have hp3_9 : PowerSeries.coeff 9 (S^3) = (a 0)*(a 3)/6 + (a 1)*(a 2)/6 - (a 1)*(a 4)^2/18 - (a 2)*(a 3)*(a 4)/9 - (a 3)^3/54 + 5*(a 3)*(a 4)^3/162 + 3*(PowerSeries.coeff 9 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9] <;> ring
   have hp4_9 : PowerSeries.coeff 9 (S^4) = (a 0)*(a 3)/3 + (a 1)*(a 2)/3 - 5*(a 1)*(a 4)^2/36 - 5*(a 2)*(a 3)*(a 4)/18 - 5*(a 3)^3/108 + 19*(a 3)*(a 4)^3/216 + 4*(PowerSeries.coeff 9 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9] <;> ring
   have hp5_9 : PowerSeries.coeff 9 (S^5) = 5*(a 0)*(a 3)/9 + 5*(a 1)*(a 2)/9 - 5*(a 1)*(a 4)^2/18 - 5*(a 2)*(a 3)*(a 4)/9 - 5*(a 3)^3/54 + 95*(a 3)*(a 4)^3/486 + 5*(PowerSeries.coeff 9 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9] <;> ring
   have hp6_9 : PowerSeries.coeff 9 (S^6) = 5*(a 0)*(a 3)/6 + 5*(a 1)*(a 2)/6 - 35*(a 1)*(a 4)^2/72 - 35*(a 2)*(a 3)*(a 4)/36 - 35*(a 3)^3/216 + 485*(a 3)*(a 4)^3/1296 + 6*(PowerSeries.coeff 9 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9] <;> ring
   have hs9 : PowerSeries.coeff 9 S = -(a 0)*(a 3)/18 - (a 1)*(a 2)/18 + (a 1)*(a 4)^2/54 + (a 2)*(a 3)*(a 4)/27 + (a 3)^3/162 - 5*(a 3)*(a 4)^3/486 := by
     have h := congrArg (PowerSeries.coeff 9) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_5, hp3_6, hp4_7, hp5_8, hp6_9] at h
     first | exact h | linear_combination h / 6
   have hg9 : PowerSeries.coeff 9 G = 11*(a 0)*(a 3)/72 + 5*(a 1)*(a 2)/36 - 43*(a 1)*(a 4)^2/864 - 85*(a 2)*(a 3)*(a 4)/864 - 43*(a 3)^3/2592 + 1739*(a 3)*(a 4)^3/62208 := by
     have h := hg 9
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs9, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs9, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8] at h
     first | exact h | linear_combination h / 2
   have hp2_10 : PowerSeries.coeff 10 (S^2) = (a 0)*(a 2)/18 - (a 0)*(a 4)^2/216 + (a 1)^2/36 - (a 1)*(a 3)*(a 4)/108 - (a 2)^2*(a 4)/216 - (a 2)*(a 3)^2/216 + (a 2)*(a 4)^3/3888 + (a 3)^2*(a 4)^2/2592 + 13*(a 4)^5/93312 + 2*(PowerSeries.coeff 10 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, pow_one] <;> ring
   have hp3_10 : PowerSeries.coeff 10 (S^3) = (a 0)*(a 2)/6 - (a 0)*(a 4)^2/36 + (a 1)^2/12 - (a 1)*(a 3)*(a 4)/18 - (a 2)^2*(a 4)/36 - (a 2)*(a 3)^2/36 + 13*(a 2)*(a 4)^3/1296 + 13*(a 3)^2*(a 4)^2/864 - 7*(a 4)^5/7776 + 3*(PowerSeries.coeff 10 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10] <;> ring
   have hp4_10 : PowerSeries.coeff 10 (S^4) = (a 0)*(a 2)/3 - (a 0)*(a 4)^2/12 + (a 1)^2/6 - (a 1)*(a 3)*(a 4)/6 - (a 2)^2*(a 4)/12 - (a 2)*(a 3)^2/12 + (a 2)*(a 4)^3/24 + (a 3)^2*(a 4)^2/16 - (a 4)^5/192 + 4*(PowerSeries.coeff 10 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10] <;> ring
   have hp5_10 : PowerSeries.coeff 10 (S^5) = 5*(a 0)*(a 2)/9 - 5*(a 0)*(a 4)^2/27 + 5*(a 1)^2/18 - 10*(a 1)*(a 3)*(a 4)/27 - 5*(a 2)^2*(a 4)/27 - 5*(a 2)*(a 3)^2/27 + 215*(a 2)*(a 4)^3/1944 + 215*(a 3)^2*(a 4)^2/1296 - 23*(a 4)^5/1458 + 5*(PowerSeries.coeff 10 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10] <;> ring
   have hp6_10 : PowerSeries.coeff 10 (S^6) = 5*(a 0)*(a 2)/6 - 25*(a 0)*(a 4)^2/72 + 5*(a 1)^2/12 - 25*(a 1)*(a 3)*(a 4)/36 - 25*(a 2)^2*(a 4)/72 - 25*(a 2)*(a 3)^2/72 + 305*(a 2)*(a 4)^3/1296 + 305*(a 3)^2*(a 4)^2/864 - 1139*(a 4)^5/31104 + 6*(PowerSeries.coeff 10 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10] <;> ring
   have hs10 : PowerSeries.coeff 10 S = -(a 0)*(a 2)/12 + (a 0)*(a 4)^2/48 - (a 1)^2/24 + (a 1)*(a 3)*(a 4)/24 + (a 2)^2*(a 4)/48 + (a 2)*(a 3)^2/48 - (a 2)*(a 4)^3/96 - (a 3)^2*(a 4)^2/64 + (a 4)^5/768 := by
     have h := congrArg (PowerSeries.coeff 10) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_6, hp3_7, hp4_8, hp5_9, hp6_10] at h
     first | exact h | linear_combination h / 6
   have hg10 : PowerSeries.coeff 10 G = 13*(a 0)*(a 2)/48 - 247*(a 0)*(a 4)^2/3456 + 19*(a 1)^2/144 - 125*(a 1)*(a 3)*(a 4)/864 - 251*(a 2)^2*(a 4)/3456 - 43*(a 2)*(a 3)^2/576 + 173*(a 2)*(a 4)^3/4608 + 2365*(a 3)^2*(a 4)^2/41472 - 28715*(a 4)^5/5971968 := by
     have h := hg 10
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs10, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs10, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9] at h
     first | exact h | linear_combination h / 2
   have hp2_11 : PowerSeries.coeff 11 (S^2) = (a 0)*(a 1)/18 + (a 0)*(a 3)*(a 4)/108 + (a 1)*(a 2)*(a 4)/108 + (a 1)*(a 3)^2/216 - 17*(a 1)*(a 4)^3/3888 + (a 2)^2*(a 3)/216 - 17*(a 2)*(a 3)*(a 4)^2/1296 - 17*(a 3)^3*(a 4)/3888 + 319*(a 3)*(a 4)^4/93312 + 2*(PowerSeries.coeff 11 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, pow_one] <;> ring
   have hp3_11 : PowerSeries.coeff 11 (S^3) = (a 0)*(a 1)/6 - (a 1)*(a 4)^3/162 - (a 2)*(a 3)*(a 4)^2/54 - (a 3)^3*(a 4)/162 + (a 3)*(a 4)^4/162 + 3*(PowerSeries.coeff 11 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11] <;> ring
   have hp4_11 : PowerSeries.coeff 11 (S^4) = (a 0)*(a 1)/3 - (a 0)*(a 3)*(a 4)/18 - (a 1)*(a 2)*(a 4)/18 - (a 1)*(a 3)^2/36 + (a 1)*(a 4)^3/216 - (a 2)^2*(a 3)/36 + (a 2)*(a 3)*(a 4)^2/72 + (a 3)^3*(a 4)/216 + 13*(a 3)*(a 4)^4/15552 + 4*(PowerSeries.coeff 11 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11] <;> ring
   have hp5_11 : PowerSeries.coeff 11 (S^5) = 5*(a 0)*(a 1)/9 - 5*(a 0)*(a 3)*(a 4)/27 - 5*(a 1)*(a 2)*(a 4)/27 - 5*(a 1)*(a 3)^2/54 + 10*(a 1)*(a 4)^3/243 - 5*(a 2)^2*(a 3)/54 + 10*(a 2)*(a 3)*(a 4)^2/81 + 10*(a 3)^3*(a 4)/243 - 35*(a 3)*(a 4)^4/1458 + 5*(PowerSeries.coeff 11 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11] <;> ring
   have hp6_11 : PowerSeries.coeff 11 (S^6) = 5*(a 0)*(a 1)/6 - 5*(a 0)*(a 3)*(a 4)/12 - 5*(a 1)*(a 2)*(a 4)/12 - 5*(a 1)*(a 3)^2/24 + 155*(a 1)*(a 4)^3/1296 - 5*(a 2)^2*(a 3)/24 + 155*(a 2)*(a 3)*(a 4)^2/432 + 155*(a 3)^3*(a 4)/1296 - 875*(a 3)*(a 4)^4/10368 + 6*(PowerSeries.coeff 11 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11] <;> ring
   have hs11 : PowerSeries.coeff 11 S = -(a 0)*(a 1)/9 + (a 0)*(a 3)*(a 4)/27 + (a 1)*(a 2)*(a 4)/27 + (a 1)*(a 3)^2/54 - 2*(a 1)*(a 4)^3/243 + (a 2)^2*(a 3)/54 - 2*(a 2)*(a 3)*(a 4)^2/81 - 2*(a 3)^3*(a 4)/243 + 7*(a 3)*(a 4)^4/1458 := by
     have h := congrArg (PowerSeries.coeff 11) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp2_7, hp3_8, hp4_9, hp5_10, hp6_11] at h
     first | exact h | linear_combination h / 6
   have hg11 : PowerSeries.coeff 11 G = 5*(a 0)*(a 1)/12 - 5*(a 0)*(a 3)*(a 4)/32 - 23*(a 1)*(a 2)*(a 4)/144 - (a 1)*(a 3)^2/12 + 385*(a 1)*(a 4)^3/10368 - 49*(a 2)^2*(a 3)/576 + 265*(a 2)*(a 3)*(a 4)^2/2304 + 5*(a 3)^3*(a 4)/128 - 7615*(a 3)*(a 4)^4/331776 := by
     have h := hg 11
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs11, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs11, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10] at h
     first | exact h | linear_combination h / 2
   have hp2_12 : PowerSeries.coeff 12 (S^2) = (a 0)^2/36 + (a 0)*(a 2)*(a 4)/36 + (a 0)*(a 3)^2/72 - 29*(a 0)*(a 4)^3/3888 + (a 1)^2*(a 4)/72 + (a 1)*(a 2)*(a 3)/36 - 29*(a 1)*(a 3)*(a 4)^2/1296 + (a 2)^3/216 - 29*(a 2)^2*(a 4)^2/2592 - 29*(a 2)*(a 3)^2*(a 4)/1296 + 49*(a 2)*(a 4)^4/10368 - 29*(a 3)^4/15552 + 49*(a 3)^2*(a 4)^3/5184 - 1855*(a 4)^6/3359232 + 2*(PowerSeries.coeff 12 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, pow_one] <;> ring
   have hp3_12 : PowerSeries.coeff 12 (S^3) = (a 0)^2/12 + (a 0)*(a 2)*(a 4)/18 + (a 0)*(a 3)^2/36 - 23*(a 0)*(a 4)^3/1296 + (a 1)^2*(a 4)/36 + (a 1)*(a 2)*(a 3)/18 - 23*(a 1)*(a 3)*(a 4)^2/432 + (a 2)^3/108 - 23*(a 2)^2*(a 4)^2/864 - 23*(a 2)*(a 3)^2*(a 4)/432 + 95*(a 2)*(a 4)^4/7776 - 23*(a 3)^4/5184 + 95*(a 3)^2*(a 4)^3/3888 - 1687*(a 4)^6/1119744 + 3*(PowerSeries.coeff 12 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12] <;> ring
   have hp4_12 : PowerSeries.coeff 12 (S^4) = (a 0)^2/6 + (a 0)*(a 2)*(a 4)/18 + (a 0)*(a 3)^2/36 - 5*(a 0)*(a 4)^3/216 + (a 1)^2*(a 4)/36 + (a 1)*(a 2)*(a 3)/18 - 5*(a 1)*(a 3)*(a 4)^2/72 + (a 2)^3/108 - 5*(a 2)^2*(a 4)^2/144 - 5*(a 2)*(a 3)^2*(a 4)/72 + 275*(a 2)*(a 4)^4/15552 - 5*(a 3)^4/864 + 275*(a 3)^2*(a 4)^3/7776 - 1301*(a 4)^6/559872 + 4*(PowerSeries.coeff 12 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12] <;> ring
   have hp5_12 : PowerSeries.coeff 12 (S^5) = 5*(a 0)^2/18 - 25*(a 0)*(a 4)^3/1944 - 25*(a 1)*(a 3)*(a 4)^2/648 - 25*(a 2)^2*(a 4)^2/1296 - 25*(a 2)*(a 3)^2*(a 4)/648 + 25*(a 2)*(a 4)^4/1944 - 25*(a 3)^4/7776 + 25*(a 3)^2*(a 4)^3/972 - 3215*(a 4)^6/1679616 + 5*(PowerSeries.coeff 12 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12] <;> ring
   have hp6_12 : PowerSeries.coeff 12 (S^6) = 5*(a 0)^2/12 - 5*(a 0)*(a 2)*(a 4)/36 - 5*(a 0)*(a 3)^2/72 + 35*(a 0)*(a 4)^3/1296 - 5*(a 1)^2*(a 4)/72 - 5*(a 1)*(a 2)*(a 3)/36 + 35*(a 1)*(a 3)*(a 4)^2/432 - 5*(a 2)^3/216 + 35*(a 2)^2*(a 4)^2/864 + 35*(a 2)*(a 3)^2*(a 4)/432 - 455*(a 2)*(a 4)^4/31104 + 35*(a 3)^4/5184 - 455*(a 3)^2*(a 4)^3/15552 + 1729*(a 4)^6/1119744 + 6*(PowerSeries.coeff 12 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12] <;> ring
   have hs12 : PowerSeries.coeff 12 S = -5*(a 0)^2/72 + 5*(a 0)*(a 2)*(a 4)/216 + 5*(a 0)*(a 3)^2/432 - 35*(a 0)*(a 4)^3/7776 + 5*(a 1)^2*(a 4)/432 + 5*(a 1)*(a 2)*(a 3)/216 - 35*(a 1)*(a 3)*(a 4)^2/2592 + 5*(a 2)^3/1296 - 35*(a 2)^2*(a 4)^2/5184 - 35*(a 2)*(a 3)^2*(a 4)/2592 + 455*(a 2)*(a 4)^4/186624 - 35*(a 3)^4/31104 + 455*(a 3)^2*(a 4)^3/93312 - 1729*(a 4)^6/6718464 := by
     have h := congrArg (PowerSeries.coeff 12) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp2_8, hp3_9, hp4_10, hp5_11, hp6_12] at h
     first | exact h | linear_combination h / 6
   have hg12 : PowerSeries.coeff 12 G = 85*(a 0)^2/288 - 221*(a 0)*(a 2)*(a 4)/1728 - 119*(a 0)*(a 3)^2/1728 + 3349*(a 0)*(a 4)^3/124416 - 113*(a 1)^2*(a 4)/1728 - 127*(a 1)*(a 2)*(a 3)/864 + 1799*(a 1)*(a 3)*(a 4)^2/20736 - 265*(a 2)^3/10368 + 409*(a 2)^2*(a 4)^2/9216 + 1891*(a 2)*(a 3)^2*(a 4)/20736 - 98645*(a 2)*(a 4)^4/5971968 + 967*(a 3)^4/124416 - 50255*(a 3)^2*(a 4)^3/1492992 + 772193*(a 4)^6/429981696 := by
     have h := hg 12
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs12, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs12, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11] at h
     first | exact h | linear_combination h / 2
   constructor
   · rw [hg6]
@@ -968,7 +972,7 @@ set_option maxHeartbeats 12000000 in
 theorem jets7 (a : ℕ → ℂ) (S G : PowerSeries ℂ)
     (hS0 : PowerSeries.coeff 0 S = 1) (hG0 : PowerSeries.coeff 0 G = 1)
     (ha : a 6 = 0) (htop : a 7 = 1)
-    (he : (∑ j ∈ Finset.range (7+1), PowerSeries.C (a j) * (PowerSeries.X^(7-j)*S^j)) = 1)
+    (he : (∑ j ∈ 𝒢            (7+1), PowerSeries.C (a j) * (PowerSeries.X^(7-j)*S^j)) = 1)
     (hg : ∀ k, PowerSeries.coeff k (G^2) = (1-(k:ℂ))*PowerSeries.coeff k S) :
     PowerSeries.coeff 7 G = Apoly 7 a ∧ PowerSeries.coeff 14 G = Bpoly 7 a := by
   have hp0 (j : ℕ) : PowerSeries.coeff 0 (S^j) = 1 := by
@@ -976,424 +980,424 @@ theorem jets7 (a : ℕ → ℂ) (S G : PowerSeries ℂ)
     | zero => simp
     | succ j ih => rw [pow_succ, PowerSeries.coeff_mul]; simp [ih, hS0]
   have hp2_1 : PowerSeries.coeff 1 (S^2) = 2*(PowerSeries.coeff 1 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, pow_one] <;> ring
   have hp3_1 : PowerSeries.coeff 1 (S^3) = 3*(PowerSeries.coeff 1 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp2_1] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp2_1] <;> ring
   have hp4_1 : PowerSeries.coeff 1 (S^4) = 4*(PowerSeries.coeff 1 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp3_1] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp3_1] <;> ring
   have hp5_1 : PowerSeries.coeff 1 (S^5) = 5*(PowerSeries.coeff 1 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp4_1] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp4_1] <;> ring
   have hp6_1 : PowerSeries.coeff 1 (S^6) = 6*(PowerSeries.coeff 1 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp5_1] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp5_1] <;> ring
   have hp7_1 : PowerSeries.coeff 1 (S^7) = 7*(PowerSeries.coeff 1 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hp6_1] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hp6_1] <;> ring
   have hs1 : PowerSeries.coeff 1 S = 0 := by
     have h := congrArg (PowerSeries.coeff 1) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hp7_1] at h
     first | exact h | linear_combination h / 7
   have hg1 : PowerSeries.coeff 1 G = 0 := by
     have h := hg 1
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs1] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs1] at h
     first | exact h | linear_combination h / 2
   have hp2_2 : PowerSeries.coeff 2 (S^2) = 2*(PowerSeries.coeff 2 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, pow_one] <;> ring
   have hp3_2 : PowerSeries.coeff 2 (S^3) = 3*(PowerSeries.coeff 2 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp2_1, hp2_2] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp2_1, hp2_2] <;> ring
   have hp4_2 : PowerSeries.coeff 2 (S^4) = 4*(PowerSeries.coeff 2 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp3_1, hp3_2] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp3_1, hp3_2] <;> ring
   have hp5_2 : PowerSeries.coeff 2 (S^5) = 5*(PowerSeries.coeff 2 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp4_1, hp4_2] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp4_1, hp4_2] <;> ring
   have hp6_2 : PowerSeries.coeff 2 (S^6) = 6*(PowerSeries.coeff 2 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp5_1, hp5_2] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp5_1, hp5_2] <;> ring
   have hp7_2 : PowerSeries.coeff 2 (S^7) = 7*(PowerSeries.coeff 2 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hp6_1, hp6_2] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hp6_1, hp6_2] <;> ring
   have hs2 : PowerSeries.coeff 2 S = -(a 5)/7 := by
     have h := congrArg (PowerSeries.coeff 2) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hp6_1, hp7_2] at h
     first | exact h | linear_combination h / 7
   have hg2 : PowerSeries.coeff 2 G = (a 5)/14 := by
     have h := hg 2
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs2, hg1] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs2, hg1] at h
     first | exact h | linear_combination h / 2
   have hp2_3 : PowerSeries.coeff 3 (S^2) = 2*(PowerSeries.coeff 3 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, pow_one] <;> ring
   have hp3_3 : PowerSeries.coeff 3 (S^3) = 3*(PowerSeries.coeff 3 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp2_1, hp2_2, hp2_3] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp2_1, hp2_2, hp2_3] <;> ring
   have hp4_3 : PowerSeries.coeff 3 (S^4) = 4*(PowerSeries.coeff 3 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp3_1, hp3_2, hp3_3] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp3_1, hp3_2, hp3_3] <;> ring
   have hp5_3 : PowerSeries.coeff 3 (S^5) = 5*(PowerSeries.coeff 3 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp4_1, hp4_2, hp4_3] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp4_1, hp4_2, hp4_3] <;> ring
   have hp6_3 : PowerSeries.coeff 3 (S^6) = 6*(PowerSeries.coeff 3 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp5_1, hp5_2, hp5_3] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp5_1, hp5_2, hp5_3] <;> ring
   have hp7_3 : PowerSeries.coeff 3 (S^7) = 7*(PowerSeries.coeff 3 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hp6_1, hp6_2, hp6_3] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hp6_1, hp6_2, hp6_3] <;> ring
   have hs3 : PowerSeries.coeff 3 S = -(a 4)/7 := by
     have h := congrArg (PowerSeries.coeff 3) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hp5_1, hp6_2, hp7_3] at h
     first | exact h | linear_combination h / 7
   have hg3 : PowerSeries.coeff 3 G = (a 4)/7 := by
     have h := hg 3
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs3, hg1, hg2] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs3, hg1, hg2] at h
     first | exact h | linear_combination h / 2
   have hp2_4 : PowerSeries.coeff 4 (S^2) = (a 5)^2/49 + 2*(PowerSeries.coeff 4 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, pow_one] <;> ring
   have hp3_4 : PowerSeries.coeff 4 (S^3) = 3*(a 5)^2/49 + 3*(PowerSeries.coeff 4 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp2_1, hp2_2, hp2_3, hp2_4] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp2_1, hp2_2, hp2_3, hp2_4] <;> ring
   have hp4_4 : PowerSeries.coeff 4 (S^4) = 6*(a 5)^2/49 + 4*(PowerSeries.coeff 4 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp3_1, hp3_2, hp3_3, hp3_4] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp3_1, hp3_2, hp3_3, hp3_4] <;> ring
   have hp5_4 : PowerSeries.coeff 4 (S^5) = 10*(a 5)^2/49 + 5*(PowerSeries.coeff 4 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp4_1, hp4_2, hp4_3, hp4_4] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp4_1, hp4_2, hp4_3, hp4_4] <;> ring
   have hp6_4 : PowerSeries.coeff 4 (S^6) = 15*(a 5)^2/49 + 6*(PowerSeries.coeff 4 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp5_1, hp5_2, hp5_3, hp5_4] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp5_1, hp5_2, hp5_3, hp5_4] <;> ring
   have hp7_4 : PowerSeries.coeff 4 (S^7) = 3*(a 5)^2/7 + 7*(PowerSeries.coeff 4 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hp6_1, hp6_2, hp6_3, hp6_4] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hp6_1, hp6_2, hp6_3, hp6_4] <;> ring
   have hs4 : PowerSeries.coeff 4 S = -(a 3)/7 + 2*(a 5)^2/49 := by
     have h := congrArg (PowerSeries.coeff 4) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hp4_1, hp5_2, hp6_3, hp7_4] at h
     first | exact h | linear_combination h / 7
   have hg4 : PowerSeries.coeff 4 G = 3*(a 3)/14 - 25*(a 5)^2/392 := by
     have h := hg 4
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs4, hg1, hg2, hg3] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs4, hg1, hg2, hg3] at h
     first | exact h | linear_combination h / 2
   have hp2_5 : PowerSeries.coeff 5 (S^2) = 2*(a 4)*(a 5)/49 + 2*(PowerSeries.coeff 5 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, pow_one] <;> ring
   have hp3_5 : PowerSeries.coeff 5 (S^3) = 6*(a 4)*(a 5)/49 + 3*(PowerSeries.coeff 5 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5] <;> ring
   have hp4_5 : PowerSeries.coeff 5 (S^4) = 12*(a 4)*(a 5)/49 + 4*(PowerSeries.coeff 5 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5] <;> ring
   have hp5_5 : PowerSeries.coeff 5 (S^5) = 20*(a 4)*(a 5)/49 + 5*(PowerSeries.coeff 5 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5] <;> ring
   have hp6_5 : PowerSeries.coeff 5 (S^6) = 30*(a 4)*(a 5)/49 + 6*(PowerSeries.coeff 5 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5] <;> ring
   have hp7_5 : PowerSeries.coeff 5 (S^7) = 6*(a 4)*(a 5)/7 + 7*(PowerSeries.coeff 5 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5] <;> ring
   have hs5 : PowerSeries.coeff 5 S = -(a 2)/7 + 3*(a 4)*(a 5)/49 := by
     have h := congrArg (PowerSeries.coeff 5) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hp3_1, hp4_2, hp5_3, hp6_4, hp7_5] at h
     first | exact h | linear_combination h / 7
   have hg5 : PowerSeries.coeff 5 G = 2*(a 2)/7 - 13*(a 4)*(a 5)/98 := by
     have h := hg 5
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs5, hg1, hg2, hg3, hg4] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs5, hg1, hg2, hg3, hg4] at h
     first | exact h | linear_combination h / 2
   have hp2_6 : PowerSeries.coeff 6 (S^2) = 2*(a 3)*(a 5)/49 + (a 4)^2/49 - 4*(a 5)^3/343 + 2*(PowerSeries.coeff 6 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, pow_one] <;> ring
   have hp3_6 : PowerSeries.coeff 6 (S^3) = 6*(a 3)*(a 5)/49 + 3*(a 4)^2/49 - 13*(a 5)^3/343 + 3*(PowerSeries.coeff 6 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6] <;> ring
   have hp4_6 : PowerSeries.coeff 6 (S^4) = 12*(a 3)*(a 5)/49 + 6*(a 4)^2/49 - 4*(a 5)^3/49 + 4*(PowerSeries.coeff 6 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6] <;> ring
   have hp5_6 : PowerSeries.coeff 6 (S^5) = 20*(a 3)*(a 5)/49 + 10*(a 4)^2/49 - 50*(a 5)^3/343 + 5*(PowerSeries.coeff 6 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6] <;> ring
   have hp6_6 : PowerSeries.coeff 6 (S^6) = 30*(a 3)*(a 5)/49 + 15*(a 4)^2/49 - 80*(a 5)^3/343 + 6*(PowerSeries.coeff 6 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6] <;> ring
   have hp7_6 : PowerSeries.coeff 6 (S^7) = 6*(a 3)*(a 5)/7 + 3*(a 4)^2/7 - 17*(a 5)^3/49 + 7*(PowerSeries.coeff 6 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6] <;> ring
   have hs6 : PowerSeries.coeff 6 S = -(a 1)/7 + 2*(a 3)*(a 5)/49 + (a 4)^2/49 - 3*(a 5)^3/343 := by
     have h := congrArg (PowerSeries.coeff 6) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hp2_1, hp3_2, hp4_3, hp5_4, hp6_5, hp7_6] at h
     first | exact h | linear_combination h / 7
   have hg6 : PowerSeries.coeff 6 G = 5*(a 1)/14 - 23*(a 3)*(a 5)/196 - 3*(a 4)^2/49 + 145*(a 5)^3/5488 := by
     have h := hg 6
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs6, hg1, hg2, hg3, hg4, hg5] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs6, hg1, hg2, hg3, hg4, hg5] at h
     first | exact h | linear_combination h / 2
   have hp2_7 : PowerSeries.coeff 7 (S^2) = 2*(a 2)*(a 5)/49 + 2*(a 3)*(a 4)/49 - 10*(a 4)*(a 5)^2/343 + 2*(PowerSeries.coeff 7 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, pow_one] <;> ring
   have hp3_7 : PowerSeries.coeff 7 (S^3) = 6*(a 2)*(a 5)/49 + 6*(a 3)*(a 4)/49 - 33*(a 4)*(a 5)^2/343 + 3*(PowerSeries.coeff 7 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7] <;> ring
   have hp4_7 : PowerSeries.coeff 7 (S^4) = 12*(a 2)*(a 5)/49 + 12*(a 3)*(a 4)/49 - 72*(a 4)*(a 5)^2/343 + 4*(PowerSeries.coeff 7 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7] <;> ring
   have hp5_7 : PowerSeries.coeff 7 (S^5) = 20*(a 2)*(a 5)/49 + 20*(a 3)*(a 4)/49 - 130*(a 4)*(a 5)^2/343 + 5*(PowerSeries.coeff 7 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7] <;> ring
   have hp6_7 : PowerSeries.coeff 7 (S^6) = 30*(a 2)*(a 5)/49 + 30*(a 3)*(a 4)/49 - 30*(a 4)*(a 5)^2/49 + 6*(PowerSeries.coeff 7 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7] <;> ring
   have hp7_7 : PowerSeries.coeff 7 (S^7) = 6*(a 2)*(a 5)/7 + 6*(a 3)*(a 4)/7 - 45*(a 4)*(a 5)^2/49 + 7*(PowerSeries.coeff 7 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7] <;> ring
   have hs7 : PowerSeries.coeff 7 S = -(a 0)/7 + (a 2)*(a 5)/49 + (a 3)*(a 4)/49 - 4*(a 4)*(a 5)^2/343 := by
     have h := congrArg (PowerSeries.coeff 7) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hp2_2, hp3_3, hp4_4, hp5_5, hp6_6, hp7_7] at h
     first | exact h | linear_combination h / 7
   have hg7 : PowerSeries.coeff 7 G = 3*(a 0)/7 - 4*(a 2)*(a 5)/49 - 9*(a 3)*(a 4)/98 + 3*(a 4)*(a 5)^2/56 := by
     have h := hg 7
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs7, hg1, hg2, hg3, hg4, hg5, hg6] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs7, hg1, hg2, hg3, hg4, hg5, hg6] at h
     first | exact h | linear_combination h / 2
   have hp2_8 : PowerSeries.coeff 8 (S^2) = 2*(a 1)*(a 5)/49 + 2*(a 2)*(a 4)/49 + (a 3)^2/49 - 8*(a 3)*(a 5)^2/343 - 8*(a 4)^2*(a 5)/343 + 10*(a 5)^4/2401 + 2*(PowerSeries.coeff 8 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, pow_one] <;> ring
   have hp3_8 : PowerSeries.coeff 8 (S^3) = 6*(a 1)*(a 5)/49 + 6*(a 2)*(a 4)/49 + 3*(a 3)^2/49 - 27*(a 3)*(a 5)^2/343 - 27*(a 4)^2*(a 5)/343 + 36*(a 5)^4/2401 + 3*(PowerSeries.coeff 8 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8] <;> ring
   have hp4_8 : PowerSeries.coeff 8 (S^4) = 12*(a 1)*(a 5)/49 + 12*(a 2)*(a 4)/49 + 6*(a 3)^2/49 - 60*(a 3)*(a 5)^2/343 - 60*(a 4)^2*(a 5)/343 + 85*(a 5)^4/2401 + 4*(PowerSeries.coeff 8 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8] <;> ring
   have hp5_8 : PowerSeries.coeff 8 (S^5) = 20*(a 1)*(a 5)/49 + 20*(a 2)*(a 4)/49 + 10*(a 3)^2/49 - 110*(a 3)*(a 5)^2/343 - 110*(a 4)^2*(a 5)/343 + 165*(a 5)^4/2401 + 5*(PowerSeries.coeff 8 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8] <;> ring
   have hp6_8 : PowerSeries.coeff 8 (S^6) = 30*(a 1)*(a 5)/49 + 30*(a 2)*(a 4)/49 + 15*(a 3)^2/49 - 180*(a 3)*(a 5)^2/343 - 180*(a 4)^2*(a 5)/343 + 285*(a 5)^4/2401 + 6*(PowerSeries.coeff 8 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8] <;> ring
   have hp7_8 : PowerSeries.coeff 8 (S^7) = 6*(a 1)*(a 5)/7 + 6*(a 2)*(a 4)/7 + 3*(a 3)^2/7 - 39*(a 3)*(a 5)^2/49 - 39*(a 4)^2*(a 5)/49 + 65*(a 5)^4/343 + 7*(PowerSeries.coeff 8 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8] <;> ring
   have hs8 : PowerSeries.coeff 8 S = 0 := by
     have h := congrArg (PowerSeries.coeff 8) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hp2_3, hp3_4, hp4_5, hp5_6, hp6_7, hp7_8] at h
     first | exact h | linear_combination h / 7
   have hg8 : PowerSeries.coeff 8 G = -5*(a 1)*(a 5)/196 - 2*(a 2)*(a 4)/49 - 9*(a 3)^2/392 + 121*(a 3)*(a 5)^2/5488 + 8*(a 4)^2*(a 5)/343 - 1205*(a 5)^4/307328 := by
     have h := hg 8
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs8, hg1, hg2, hg3, hg4, hg5, hg6, hg7] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs8, hg1, hg2, hg3, hg4, hg5, hg6, hg7] at h
     first | exact h | linear_combination h / 2
   have hp2_9 : PowerSeries.coeff 9 (S^2) = 2*(a 0)*(a 5)/49 + 2*(a 1)*(a 4)/49 + 2*(a 2)*(a 3)/49 - 6*(a 2)*(a 5)^2/343 - 12*(a 3)*(a 4)*(a 5)/343 - 2*(a 4)^3/343 + 26*(a 4)*(a 5)^3/2401 + 2*(PowerSeries.coeff 9 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, pow_one] <;> ring
   have hp3_9 : PowerSeries.coeff 9 (S^3) = 6*(a 0)*(a 5)/49 + 6*(a 1)*(a 4)/49 + 6*(a 2)*(a 3)/49 - 3*(a 2)*(a 5)^2/49 - 6*(a 3)*(a 4)*(a 5)/49 - (a 4)^3/49 + 99*(a 4)*(a 5)^3/2401 + 3*(PowerSeries.coeff 9 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9] <;> ring
   have hp4_9 : PowerSeries.coeff 9 (S^4) = 12*(a 0)*(a 5)/49 + 12*(a 1)*(a 4)/49 + 12*(a 2)*(a 3)/49 - 48*(a 2)*(a 5)^2/343 - 96*(a 3)*(a 4)*(a 5)/343 - 16*(a 4)^3/343 + 244*(a 4)*(a 5)^3/2401 + 4*(PowerSeries.coeff 9 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9] <;> ring
   have hp5_9 : PowerSeries.coeff 9 (S^5) = 20*(a 0)*(a 5)/49 + 20*(a 1)*(a 4)/49 + 20*(a 2)*(a 3)/49 - 90*(a 2)*(a 5)^2/343 - 180*(a 3)*(a 4)*(a 5)/343 - 30*(a 4)^3/343 + 10*(a 4)*(a 5)^3/49 + 5*(PowerSeries.coeff 9 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9] <;> ring
   have hp6_9 : PowerSeries.coeff 9 (S^6) = 30*(a 0)*(a 5)/49 + 30*(a 1)*(a 4)/49 + 30*(a 2)*(a 3)/49 - 150*(a 2)*(a 5)^2/343 - 300*(a 3)*(a 4)*(a 5)/343 - 50*(a 4)^3/343 + 870*(a 4)*(a 5)^3/2401 + 6*(PowerSeries.coeff 9 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9] <;> ring
   have hp7_9 : PowerSeries.coeff 9 (S^7) = 6*(a 0)*(a 5)/7 + 6*(a 1)*(a 4)/7 + 6*(a 2)*(a 3)/7 - 33*(a 2)*(a 5)^2/49 - 66*(a 3)*(a 4)*(a 5)/49 - 11*(a 4)^3/49 + 29*(a 4)*(a 5)^3/49 + 7*(PowerSeries.coeff 9 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9] <;> ring
   have hs9 : PowerSeries.coeff 9 S = -(a 0)*(a 5)/49 - (a 1)*(a 4)/49 - (a 2)*(a 3)/49 + 3*(a 2)*(a 5)^2/343 + 6*(a 3)*(a 4)*(a 5)/343 + (a 4)^3/343 - 13*(a 4)*(a 5)^3/2401 := by
     have h := congrArg (PowerSeries.coeff 9) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hp2_4, hp3_5, hp4_6, hp5_7, hp6_8, hp7_9] at h
     first | exact h | linear_combination h / 7
   have hg9 : PowerSeries.coeff 9 G = 5*(a 0)*(a 5)/98 + 3*(a 1)*(a 4)/98 + (a 2)*(a 3)/49 - 15*(a 2)*(a 5)^2/1372 - 25*(a 3)*(a 4)*(a 5)/1372 - (a 4)^3/343 + 215*(a 4)*(a 5)^3/38416 := by
     have h := hg 9
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs9, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs9, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8] at h
     first | exact h | linear_combination h / 2
   have hp2_10 : PowerSeries.coeff 10 (S^2) = 2*(a 0)*(a 4)/49 + 2*(a 1)*(a 3)/49 - 4*(a 1)*(a 5)^2/343 + (a 2)^2/49 - 8*(a 2)*(a 4)*(a 5)/343 - 4*(a 3)^2*(a 5)/343 - 4*(a 3)*(a 4)^2/343 + 2*(a 3)*(a 5)^3/343 + 3*(a 4)^2*(a 5)^2/343 - 12*(a 5)^5/16807 + 2*(PowerSeries.coeff 10 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, pow_one] <;> ring
   have hp3_10 : PowerSeries.coeff 10 (S^3) = 6*(a 0)*(a 4)/49 + 6*(a 1)*(a 3)/49 - 15*(a 1)*(a 5)^2/343 + 3*(a 2)^2/49 - 30*(a 2)*(a 4)*(a 5)/343 - 15*(a 3)^2*(a 5)/343 - 15*(a 3)*(a 4)^2/343 + 60*(a 3)*(a 5)^3/2401 + 90*(a 4)^2*(a 5)^2/2401 - 57*(a 5)^5/16807 + 3*(PowerSeries.coeff 10 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10] <;> ring
   have hp4_10 : PowerSeries.coeff 10 (S^4) = 12*(a 0)*(a 4)/49 + 12*(a 1)*(a 3)/49 - 36*(a 1)*(a 5)^2/343 + 6*(a 2)^2/49 - 72*(a 2)*(a 4)*(a 5)/343 - 36*(a 3)^2*(a 5)/343 - 36*(a 3)*(a 4)^2/343 + 160*(a 3)*(a 5)^3/2401 + 240*(a 4)^2*(a 5)^2/2401 - 164*(a 5)^5/16807 + 4*(PowerSeries.coeff 10 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10] <;> ring
   have hp5_10 : PowerSeries.coeff 10 (S^5) = 20*(a 0)*(a 4)/49 + 20*(a 1)*(a 3)/49 - 10*(a 1)*(a 5)^2/49 + 10*(a 2)^2/49 - 20*(a 2)*(a 4)*(a 5)/49 - 10*(a 3)^2*(a 5)/49 - 10*(a 3)*(a 4)^2/49 + 340*(a 3)*(a 5)^3/2401 + 510*(a 4)^2*(a 5)^2/2401 - 53*(a 5)^5/2401 + 5*(PowerSeries.coeff 10 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10] <;> ring
   have hp6_10 : PowerSeries.coeff 10 (S^6) = 30*(a 0)*(a 4)/49 + 30*(a 1)*(a 3)/49 - 120*(a 1)*(a 5)^2/343 + 15*(a 2)^2/49 - 240*(a 2)*(a 4)*(a 5)/343 - 120*(a 3)^2*(a 5)/343 - 120*(a 3)*(a 4)^2/343 + 90*(a 3)*(a 5)^3/343 + 135*(a 4)^2*(a 5)^2/343 - 726*(a 5)^5/16807 + 6*(PowerSeries.coeff 10 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10] <;> ring
   have hp7_10 : PowerSeries.coeff 10 (S^7) = 6*(a 0)*(a 4)/7 + 6*(a 1)*(a 3)/7 - 27*(a 1)*(a 5)^2/49 + 3*(a 2)^2/7 - 54*(a 2)*(a 4)*(a 5)/49 - 27*(a 3)^2*(a 5)/49 - 27*(a 3)*(a 4)^2/49 + 152*(a 3)*(a 5)^3/343 + 228*(a 4)^2*(a 5)^2/343 - 184*(a 5)^5/2401 + 7*(PowerSeries.coeff 10 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10] <;> ring
   have hs10 : PowerSeries.coeff 10 S = -2*(a 0)*(a 4)/49 - 2*(a 1)*(a 3)/49 + 5*(a 1)*(a 5)^2/343 - (a 2)^2/49 + 10*(a 2)*(a 4)*(a 5)/343 + 5*(a 3)^2*(a 5)/343 + 5*(a 3)*(a 4)^2/343 - 20*(a 3)*(a 5)^3/2401 - 30*(a 4)^2*(a 5)^2/2401 + 19*(a 5)^5/16807 := by
     have h := congrArg (PowerSeries.coeff 10) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hp2_5, hp3_6, hp4_7, hp5_8, hp6_9, hp7_10] at h
     first | exact h | linear_combination h / 7
   have hg10 : PowerSeries.coeff 10 G = 6*(a 0)*(a 4)/49 + 3*(a 1)*(a 3)/28 - 225*(a 1)*(a 5)^2/5488 + 5*(a 2)^2/98 - 27*(a 2)*(a 4)*(a 5)/343 - 213*(a 3)^2*(a 5)/5488 - 27*(a 3)*(a 4)^2/686 + 1749*(a 3)*(a 5)^3/76832 + 657*(a 4)^2*(a 5)^2/19208 - 1919*(a 5)^5/614656 := by
     have h := hg 10
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs10, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs10, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9] at h
     first | exact h | linear_combination h / 2
   have hp2_11 : PowerSeries.coeff 11 (S^2) = 2*(a 0)*(a 3)/49 - 2*(a 0)*(a 5)^2/343 + 2*(a 1)*(a 2)/49 - 4*(a 1)*(a 4)*(a 5)/343 - 4*(a 2)*(a 3)*(a 5)/343 - 2*(a 2)*(a 4)^2/343 + 4*(a 2)*(a 5)^3/2401 - 2*(a 3)^2*(a 4)/343 + 12*(a 3)*(a 4)*(a 5)^2/2401 + 4*(a 4)^3*(a 5)/2401 - 8*(a 4)*(a 5)^4/16807 + 2*(PowerSeries.coeff 11 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, pow_one] <;> ring
   have hp3_11 : PowerSeries.coeff 11 (S^3) = 6*(a 0)*(a 3)/49 - 9*(a 0)*(a 5)^2/343 + 6*(a 1)*(a 2)/49 - 18*(a 1)*(a 4)*(a 5)/343 - 18*(a 2)*(a 3)*(a 5)/343 - 9*(a 2)*(a 4)^2/343 + 27*(a 2)*(a 5)^3/2401 - 9*(a 3)^2*(a 4)/343 + 81*(a 3)*(a 4)*(a 5)^2/2401 + 27*(a 4)^3*(a 5)/2401 - 102*(a 4)*(a 5)^4/16807 + 3*(PowerSeries.coeff 11 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11] <;> ring
   have hp4_11 : PowerSeries.coeff 11 (S^4) = 12*(a 0)*(a 3)/49 - 24*(a 0)*(a 5)^2/343 + 12*(a 1)*(a 2)/49 - 48*(a 1)*(a 4)*(a 5)/343 - 48*(a 2)*(a 3)*(a 5)/343 - 24*(a 2)*(a 4)^2/343 + 88*(a 2)*(a 5)^3/2401 - 24*(a 3)^2*(a 4)/343 + 264*(a 3)*(a 4)*(a 5)^2/2401 + 88*(a 4)^3*(a 5)/2401 - 396*(a 4)*(a 5)^4/16807 + 4*(PowerSeries.coeff 11 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11] <;> ring
   have hp5_11 : PowerSeries.coeff 11 (S^5) = 20*(a 0)*(a 3)/49 - 50*(a 0)*(a 5)^2/343 + 20*(a 1)*(a 2)/49 - 100*(a 1)*(a 4)*(a 5)/343 - 100*(a 2)*(a 3)*(a 5)/343 - 50*(a 2)*(a 4)^2/343 + 30*(a 2)*(a 5)^3/343 - 50*(a 3)^2*(a 4)/343 + 90*(a 3)*(a 4)*(a 5)^2/343 + 30*(a 4)^3*(a 5)/343 - 1045*(a 4)*(a 5)^4/16807 + 5*(PowerSeries.coeff 11 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11] <;> ring
   have hp6_11 : PowerSeries.coeff 11 (S^6) = 30*(a 0)*(a 3)/49 - 90*(a 0)*(a 5)^2/343 + 30*(a 1)*(a 2)/49 - 180*(a 1)*(a 4)*(a 5)/343 - 180*(a 2)*(a 3)*(a 5)/343 - 90*(a 2)*(a 4)^2/343 + 60*(a 2)*(a 5)^3/343 - 90*(a 3)^2*(a 4)/343 + 180*(a 3)*(a 4)*(a 5)^2/343 + 60*(a 4)^3*(a 5)/343 - 2250*(a 4)*(a 5)^4/16807 + 6*(PowerSeries.coeff 11 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11] <;> ring
   have hp7_11 : PowerSeries.coeff 11 (S^7) = 6*(a 0)*(a 3)/7 - 3*(a 0)*(a 5)^2/7 + 6*(a 1)*(a 2)/7 - 6*(a 1)*(a 4)*(a 5)/7 - 6*(a 2)*(a 3)*(a 5)/7 - 3*(a 2)*(a 4)^2/7 + 107*(a 2)*(a 5)^3/343 - 3*(a 3)^2*(a 4)/7 + 321*(a 3)*(a 4)*(a 5)^2/343 + 107*(a 4)^3*(a 5)/343 - 87*(a 4)*(a 5)^4/343 + 7*(PowerSeries.coeff 11 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11] <;> ring
   have hs11 : PowerSeries.coeff 11 S = -3*(a 0)*(a 3)/49 + 6*(a 0)*(a 5)^2/343 - 3*(a 1)*(a 2)/49 + 12*(a 1)*(a 4)*(a 5)/343 + 12*(a 2)*(a 3)*(a 5)/343 + 6*(a 2)*(a 4)^2/343 - 22*(a 2)*(a 5)^3/2401 + 6*(a 3)^2*(a 4)/343 - 66*(a 3)*(a 4)*(a 5)^2/2401 - 22*(a 4)^3*(a 5)/2401 + 99*(a 4)*(a 5)^4/16807 := by
     have h := congrArg (PowerSeries.coeff 11) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hp2_6, hp3_7, hp4_8, hp5_9, hp6_10, hp7_11] at h
     first | exact h | linear_combination h / 7
   have hg11 : PowerSeries.coeff 11 G = 3*(a 0)*(a 3)/14 - 25*(a 0)*(a 5)^2/392 + 10*(a 1)*(a 2)/49 - 173*(a 1)*(a 4)*(a 5)/1372 - 43*(a 2)*(a 3)*(a 5)/343 - 22*(a 2)*(a 4)^2/343 + 325*(a 2)*(a 5)^3/9604 - 177*(a 3)^2*(a 4)/2744 + 3945*(a 3)*(a 4)*(a 5)^2/38416 + 83*(a 4)^3*(a 5)/2401 - 6875*(a 4)*(a 5)^4/307328 := by
     have h := hg 11
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs11, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs11, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10] at h
     first | exact h | linear_combination h / 2
   have hp2_12 : PowerSeries.coeff 12 (S^2) = 2*(a 0)*(a 2)/49 + (a 1)^2/49 - 4*(a 1)*(a 5)^3/2401 - 12*(a 2)*(a 4)*(a 5)^2/2401 - 6*(a 3)^2*(a 5)^2/2401 - 12*(a 3)*(a 4)^2*(a 5)/2401 + 4*(a 3)*(a 5)^4/2401 - (a 4)^4/2401 + 8*(a 4)^2*(a 5)^3/2401 - 29*(a 5)^6/117649 + 2*(PowerSeries.coeff 12 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, pow_one] <;> ring
   have hp3_12 : PowerSeries.coeff 12 (S^3) = 6*(a 0)*(a 2)/49 - 6*(a 0)*(a 4)*(a 5)/343 + 3*(a 1)^2/49 - 6*(a 1)*(a 3)*(a 5)/343 - 3*(a 1)*(a 4)^2/343 - 3*(a 2)^2*(a 5)/343 - 6*(a 2)*(a 3)*(a 4)/343 - (a 3)^3/343 + 30*(a 3)*(a 5)^4/16807 + 60*(a 4)^2*(a 5)^3/16807 - 43*(a 5)^6/117649 + 3*(PowerSeries.coeff 12 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12] <;> ring
   have hp4_12 : PowerSeries.coeff 12 (S^4) = 12*(a 0)*(a 2)/49 - 24*(a 0)*(a 4)*(a 5)/343 + 6*(a 1)^2/49 - 24*(a 1)*(a 3)*(a 5)/343 - 12*(a 1)*(a 4)^2/343 + 4*(a 1)*(a 5)^3/343 - 12*(a 2)^2*(a 5)/343 - 24*(a 2)*(a 3)*(a 4)/343 + 12*(a 2)*(a 4)*(a 5)^2/343 - 4*(a 3)^3/343 + 6*(a 3)^2*(a 5)^2/343 + 12*(a 3)*(a 4)^2*(a 5)/343 - 80*(a 3)*(a 5)^4/16807 + (a 4)^4/343 - 160*(a 4)^2*(a 5)^3/16807 + 38*(a 5)^6/117649 + 4*(PowerSeries.coeff 12 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12] <;> ring
   have hp5_12 : PowerSeries.coeff 12 (S^5) = 20*(a 0)*(a 2)/49 - 60*(a 0)*(a 4)*(a 5)/343 + 10*(a 1)^2/49 - 60*(a 1)*(a 3)*(a 5)/343 - 30*(a 1)*(a 4)^2/343 + 100*(a 1)*(a 5)^3/2401 - 30*(a 2)^2*(a 5)/343 - 60*(a 2)*(a 3)*(a 4)/343 + 300*(a 2)*(a 4)*(a 5)^2/2401 - 10*(a 3)^3/343 + 150*(a 3)^2*(a 5)^2/2401 + 300*(a 3)*(a 4)^2*(a 5)/2401 - 425*(a 3)*(a 5)^4/16807 + 25*(a 4)^4/2401 - 850*(a 4)^2*(a 5)^3/16807 + 340*(a 5)^6/117649 + 5*(PowerSeries.coeff 12 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12] <;> ring
   have hp6_12 : PowerSeries.coeff 12 (S^6) = 30*(a 0)*(a 2)/49 - 120*(a 0)*(a 4)*(a 5)/343 + 15*(a 1)^2/49 - 120*(a 1)*(a 3)*(a 5)/343 - 60*(a 1)*(a 4)^2/343 + 240*(a 1)*(a 5)^3/2401 - 60*(a 2)^2*(a 5)/343 - 120*(a 2)*(a 3)*(a 4)/343 + 720*(a 2)*(a 4)*(a 5)^2/2401 - 20*(a 3)^3/343 + 360*(a 3)^2*(a 5)^2/2401 + 720*(a 3)*(a 4)^2*(a 5)/2401 - 1170*(a 3)*(a 5)^4/16807 + 60*(a 4)^4/2401 - 2340*(a 4)^2*(a 5)^3/16807 + 1046*(a 5)^6/117649 + 6*(PowerSeries.coeff 12 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12] <;> ring
   have hp7_12 : PowerSeries.coeff 12 (S^7) = 6*(a 0)*(a 2)/7 - 30*(a 0)*(a 4)*(a 5)/49 + 3*(a 1)^2/7 - 30*(a 1)*(a 3)*(a 5)/49 - 15*(a 1)*(a 4)^2/49 + 68*(a 1)*(a 5)^3/343 - 15*(a 2)^2*(a 5)/49 - 30*(a 2)*(a 3)*(a 4)/49 + 204*(a 2)*(a 4)*(a 5)^2/343 - 5*(a 3)^3/49 + 102*(a 3)^2*(a 5)^2/343 + 204*(a 3)*(a 4)^2*(a 5)/343 - 361*(a 3)*(a 5)^4/2401 + 17*(a 4)^4/343 - 722*(a 4)^2*(a 5)^3/2401 + 344*(a 5)^6/16807 + 7*(PowerSeries.coeff 12 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11, hp6_12] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11, hp6_12] <;> ring
   have hs12 : PowerSeries.coeff 12 S = -4*(a 0)*(a 2)/49 + 12*(a 0)*(a 4)*(a 5)/343 - 2*(a 1)^2/49 + 12*(a 1)*(a 3)*(a 5)/343 + 6*(a 1)*(a 4)^2/343 - 20*(a 1)*(a 5)^3/2401 + 6*(a 2)^2*(a 5)/343 + 12*(a 2)*(a 3)*(a 4)/343 - 60*(a 2)*(a 4)*(a 5)^2/2401 + 2*(a 3)^3/343 - 30*(a 3)^2*(a 5)^2/2401 - 60*(a 3)*(a 4)^2*(a 5)/2401 + 85*(a 3)*(a 5)^4/16807 - 5*(a 4)^4/2401 + 170*(a 4)^2*(a 5)^3/16807 - 68*(a 5)^6/117649 := by
     have h := congrArg (PowerSeries.coeff 12) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hp2_7, hp3_8, hp4_9, hp5_10, hp6_11, hp7_12] at h
     first | exact h | linear_combination h / 7
   have hg12 : PowerSeries.coeff 12 G = 16*(a 0)*(a 2)/49 - 52*(a 0)*(a 4)*(a 5)/343 + 9*(a 1)^2/56 - 419*(a 1)*(a 3)*(a 5)/2744 - 27*(a 1)*(a 4)^2/343 + 2895*(a 1)*(a 5)^3/76832 - 15*(a 2)^2*(a 5)/196 - 55*(a 2)*(a 3)*(a 4)/343 + 159*(a 2)*(a 4)*(a 5)^2/1372 - 149*(a 3)^3/5488 + 8977*(a 3)^2*(a 5)^2/153664 + 569*(a 3)*(a 4)^2*(a 5)/4802 - 103671*(a 3)*(a 5)^4/4302592 + 24*(a 4)^4/2401 - 6543*(a 4)^2*(a 5)^3/134456 + 337667*(a 5)^6/120472576 := by
     have h := hg 12
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs12, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs12, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11] at h
     first | exact h | linear_combination h / 2
   have hp2_13 : PowerSeries.coeff 13 (S^2) = 2*(a 0)*(a 1)/49 + 4*(a 0)*(a 3)*(a 5)/343 + 2*(a 0)*(a 4)^2/343 - 10*(a 0)*(a 5)^3/2401 + 4*(a 1)*(a 2)*(a 5)/343 + 4*(a 1)*(a 3)*(a 4)/343 - 30*(a 1)*(a 4)*(a 5)^2/2401 + 2*(a 2)^2*(a 4)/343 + 2*(a 2)*(a 3)^2/343 - 30*(a 2)*(a 3)*(a 5)^2/2401 - 30*(a 2)*(a 4)^2*(a 5)/2401 + 50*(a 2)*(a 5)^4/16807 - 30*(a 3)^2*(a 4)*(a 5)/2401 - 10*(a 3)*(a 4)^3/2401 + 200*(a 3)*(a 4)*(a 5)^3/16807 + 100*(a 4)^3*(a 5)^2/16807 - 264*(a 4)*(a 5)^5/117649 + 2*(PowerSeries.coeff 13 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, pow_one] <;> ring
   have hp3_13 : PowerSeries.coeff 13 (S^3) = 6*(a 0)*(a 1)/49 + 6*(a 0)*(a 3)*(a 5)/343 + 3*(a 0)*(a 4)^2/343 - 3*(a 0)*(a 5)^3/343 + 6*(a 1)*(a 2)*(a 5)/343 + 6*(a 1)*(a 3)*(a 4)/343 - 9*(a 1)*(a 4)*(a 5)^2/343 + 3*(a 2)^2*(a 4)/343 + 3*(a 2)*(a 3)^2/343 - 9*(a 2)*(a 3)*(a 5)^2/343 - 9*(a 2)*(a 4)^2*(a 5)/343 + 117*(a 2)*(a 5)^4/16807 - 9*(a 3)^2*(a 4)*(a 5)/343 - 3*(a 3)*(a 4)^3/343 + 468*(a 3)*(a 4)*(a 5)^3/16807 + 234*(a 4)^3*(a 5)^2/16807 - 657*(a 4)*(a 5)^5/117649 + 3*(PowerSeries.coeff 13 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12, hp2_13] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12, hp2_13] <;> ring
   have hp4_13 : PowerSeries.coeff 13 (S^4) = 12*(a 0)*(a 1)/49 - 20*(a 0)*(a 5)^3/2401 - 60*(a 1)*(a 4)*(a 5)^2/2401 - 60*(a 2)*(a 3)*(a 5)^2/2401 - 60*(a 2)*(a 4)^2*(a 5)/2401 + 20*(a 2)*(a 5)^4/2401 - 60*(a 3)^2*(a 4)*(a 5)/2401 - 20*(a 3)*(a 4)^3/2401 + 80*(a 3)*(a 4)*(a 5)^3/2401 + 40*(a 4)^3*(a 5)^2/2401 - 872*(a 4)*(a 5)^5/117649 + 4*(PowerSeries.coeff 13 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12, hp3_13] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12, hp3_13] <;> ring
   have hp5_13 : PowerSeries.coeff 13 (S^5) = 20*(a 0)*(a 1)/49 - 20*(a 0)*(a 3)*(a 5)/343 - 10*(a 0)*(a 4)^2/343 + 10*(a 0)*(a 5)^3/2401 - 20*(a 1)*(a 2)*(a 5)/343 - 20*(a 1)*(a 3)*(a 4)/343 + 30*(a 1)*(a 4)*(a 5)^2/2401 - 10*(a 2)^2*(a 4)/343 - 10*(a 2)*(a 3)^2/343 + 30*(a 2)*(a 3)*(a 5)^2/2401 + 30*(a 2)*(a 4)^2*(a 5)/2401 + 25*(a 2)*(a 5)^4/16807 + 30*(a 3)^2*(a 4)*(a 5)/2401 + 10*(a 3)*(a 4)^3/2401 + 100*(a 3)*(a 4)*(a 5)^3/16807 + 50*(a 4)^3*(a 5)^2/16807 - 375*(a 4)*(a 5)^5/117649 + 5*(PowerSeries.coeff 13 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12, hp4_13] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12, hp4_13] <;> ring
   have hp6_13 : PowerSeries.coeff 13 (S^6) = 30*(a 0)*(a 1)/49 - 60*(a 0)*(a 3)*(a 5)/343 - 30*(a 0)*(a 4)^2/343 + 90*(a 0)*(a 5)^3/2401 - 60*(a 1)*(a 2)*(a 5)/343 - 60*(a 1)*(a 3)*(a 4)/343 + 270*(a 1)*(a 4)*(a 5)^2/2401 - 30*(a 2)^2*(a 4)/343 - 30*(a 2)*(a 3)^2/343 + 270*(a 2)*(a 3)*(a 5)^2/2401 + 270*(a 2)*(a 4)^2*(a 5)/2401 - 360*(a 2)*(a 5)^4/16807 + 270*(a 3)^2*(a 4)*(a 5)/2401 + 90*(a 3)*(a 4)^3/2401 - 1440*(a 3)*(a 4)*(a 5)^3/16807 - 720*(a 4)^3*(a 5)^2/16807 + 1656*(a 4)*(a 5)^5/117649 + 6*(PowerSeries.coeff 13 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12, hp5_13] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12, hp5_13] <;> ring
   have hp7_13 : PowerSeries.coeff 13 (S^7) = 6*(a 0)*(a 1)/7 - 18*(a 0)*(a 3)*(a 5)/49 - 9*(a 0)*(a 4)^2/49 + 5*(a 0)*(a 5)^3/49 - 18*(a 1)*(a 2)*(a 5)/49 - 18*(a 1)*(a 3)*(a 4)/49 + 15*(a 1)*(a 4)*(a 5)^2/49 - 9*(a 2)^2*(a 4)/49 - 9*(a 2)*(a 3)^2/49 + 15*(a 2)*(a 3)*(a 5)^2/49 + 15*(a 2)*(a 4)^2*(a 5)/49 - 170*(a 2)*(a 5)^4/2401 + 15*(a 3)^2*(a 4)*(a 5)/49 + 5*(a 3)*(a 4)^3/49 - 680*(a 3)*(a 4)*(a 5)^3/2401 - 340*(a 4)^3*(a 5)^2/2401 + 914*(a 4)*(a 5)^5/16807 + 7*(PowerSeries.coeff 13 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11, hp6_12, hp6_13] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11, hp6_12, hp6_13] <;> ring
   have hs13 : PowerSeries.coeff 13 S = -5*(a 0)*(a 1)/49 + 10*(a 0)*(a 3)*(a 5)/343 + 5*(a 0)*(a 4)^2/343 - 15*(a 0)*(a 5)^3/2401 + 10*(a 1)*(a 2)*(a 5)/343 + 10*(a 1)*(a 3)*(a 4)/343 - 45*(a 1)*(a 4)*(a 5)^2/2401 + 5*(a 2)^2*(a 4)/343 + 5*(a 2)*(a 3)^2/343 - 45*(a 2)*(a 3)*(a 5)^2/2401 - 45*(a 2)*(a 4)^2*(a 5)/2401 + 60*(a 2)*(a 5)^4/16807 - 45*(a 3)^2*(a 4)*(a 5)/2401 - 15*(a 3)*(a 4)^3/2401 + 240*(a 3)*(a 4)*(a 5)^3/16807 + 120*(a 4)^3*(a 5)^2/16807 - 276*(a 4)*(a 5)^5/117649 := by
     have h := congrArg (PowerSeries.coeff 13) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hp2_8, hp3_9, hp4_10, hp5_11, hp6_12, hp7_13] at h
     first | exact h | linear_combination h / 7
   have hg13 : PowerSeries.coeff 13 G = 45*(a 0)*(a 1)/98 - 207*(a 0)*(a 3)*(a 5)/1372 - 27*(a 0)*(a 4)^2/343 + 1305*(a 0)*(a 5)^3/38416 - 15*(a 1)*(a 2)*(a 5)/98 - 225*(a 1)*(a 3)*(a 4)/1372 + 4101*(a 1)*(a 4)*(a 5)^2/38416 - 57*(a 2)^2*(a 4)/686 - 117*(a 2)*(a 3)^2/1372 + 2097*(a 2)*(a 3)*(a 5)^2/19208 + 267*(a 2)*(a 4)^2*(a 5)/2401 - 22865*(a 2)*(a 5)^4/1075648 + 4329*(a 3)^2*(a 4)*(a 5)/38416 + 183*(a 3)*(a 4)^3/4802 - 46785*(a 3)*(a 4)*(a 5)^3/537824 - 5917*(a 4)^3*(a 5)^2/134456 + 437949*(a 4)*(a 5)^5/30118144 := by
     have h := hg 13
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs13, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11, hg12] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs13, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11, hg12] at h
     first | exact h | linear_combination h / 2
   have hp2_14 : PowerSeries.coeff 14 (S^2) = (a 0)^2/49 + 8*(a 0)*(a 2)*(a 5)/343 + 8*(a 0)*(a 3)*(a 4)/343 - 6*(a 0)*(a 4)*(a 5)^2/343 + 4*(a 1)^2*(a 5)/343 + 8*(a 1)*(a 2)*(a 4)/343 + 4*(a 1)*(a 3)^2/343 - 6*(a 1)*(a 3)*(a 5)^2/343 - 6*(a 1)*(a 4)^2*(a 5)/343 + 60*(a 1)*(a 5)^4/16807 + 4*(a 2)^2*(a 3)/343 - 3*(a 2)^2*(a 5)^2/343 - 12*(a 2)*(a 3)*(a 4)*(a 5)/343 - 2*(a 2)*(a 4)^3/343 + 240*(a 2)*(a 4)*(a 5)^3/16807 - 2*(a 3)^3*(a 5)/343 - 3*(a 3)^2*(a 4)^2/343 + 120*(a 3)^2*(a 5)^3/16807 + 360*(a 3)*(a 4)^2*(a 5)^2/16807 - 288*(a 3)*(a 5)^5/117649 + 60*(a 4)^4*(a 5)/16807 - 720*(a 4)^2*(a 5)^4/117649 + 212*(a 5)^7/823543 + 2*(PowerSeries.coeff 14 S) := by
-    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, pow_one] <;> ring
+    rw [show S^2 = S^1*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, pow_one] <;> ring
   have hp3_14 : PowerSeries.coeff 14 (S^3) = 3*(a 0)^2/49 + 18*(a 0)*(a 2)*(a 5)/343 + 18*(a 0)*(a 3)*(a 4)/343 - 108*(a 0)*(a 4)*(a 5)^2/2401 + 9*(a 1)^2*(a 5)/343 + 18*(a 1)*(a 2)*(a 4)/343 + 9*(a 1)*(a 3)^2/343 - 108*(a 1)*(a 3)*(a 5)^2/2401 - 108*(a 1)*(a 4)^2*(a 5)/2401 + 165*(a 1)*(a 5)^4/16807 + 9*(a 2)^2*(a 3)/343 - 54*(a 2)^2*(a 5)^2/2401 - 216*(a 2)*(a 3)*(a 4)*(a 5)/2401 - 36*(a 2)*(a 4)^3/2401 + 660*(a 2)*(a 4)*(a 5)^3/16807 - 36*(a 3)^3*(a 5)/2401 - 54*(a 3)^2*(a 4)^2/2401 + 330*(a 3)^2*(a 5)^3/16807 + 990*(a 3)*(a 4)^2*(a 5)^2/16807 - 828*(a 3)*(a 5)^5/117649 + 165*(a 4)^4*(a 5)/16807 - 2070*(a 4)^2*(a 5)^4/117649 + 90*(a 5)^7/117649 + 3*(PowerSeries.coeff 14 S) := by
-    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12, hp2_13, hp2_14] <;> ring
+    rw [show S^3 = S^2*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp2_1, hp2_2, hp2_3, hp2_4, hp2_5, hp2_6, hp2_7, hp2_8, hp2_9, hp2_10, hp2_11, hp2_12, hp2_13, hp2_14] <;> ring
   have hp4_14 : PowerSeries.coeff 14 (S^4) = 6*(a 0)^2/49 + 24*(a 0)*(a 2)*(a 5)/343 + 24*(a 0)*(a 3)*(a 4)/343 - 24*(a 0)*(a 4)*(a 5)^2/343 + 12*(a 1)^2*(a 5)/343 + 24*(a 1)*(a 2)*(a 4)/343 + 12*(a 1)*(a 3)^2/343 - 24*(a 1)*(a 3)*(a 5)^2/343 - 24*(a 1)*(a 4)^2*(a 5)/343 + 276*(a 1)*(a 5)^4/16807 + 12*(a 2)^2*(a 3)/343 - 12*(a 2)^2*(a 5)^2/343 - 48*(a 2)*(a 3)*(a 4)*(a 5)/343 - 8*(a 2)*(a 4)^3/343 + 1104*(a 2)*(a 4)*(a 5)^3/16807 - 8*(a 3)^3*(a 5)/343 - 12*(a 3)^2*(a 4)^2/343 + 552*(a 3)^2*(a 5)^3/16807 + 1656*(a 3)*(a 4)^2*(a 5)^2/16807 - 1452*(a 3)*(a 5)^5/117649 + 276*(a 4)^4*(a 5)/16807 - 3630*(a 4)^2*(a 5)^4/117649 + 1144*(a 5)^7/823543 + 4*(PowerSeries.coeff 14 S) := by
-    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12, hp3_13, hp3_14] <;> ring
+    rw [show S^4 = S^3*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp3_1, hp3_2, hp3_3, hp3_4, hp3_5, hp3_6, hp3_7, hp3_8, hp3_9, hp3_10, hp3_11, hp3_12, hp3_13, hp3_14] <;> ring
   have hp5_14 : PowerSeries.coeff 14 (S^5) = 10*(a 0)^2/49 + 20*(a 0)*(a 2)*(a 5)/343 + 20*(a 0)*(a 3)*(a 4)/343 - 180*(a 0)*(a 4)*(a 5)^2/2401 + 10*(a 1)^2*(a 5)/343 + 20*(a 1)*(a 2)*(a 4)/343 + 10*(a 1)*(a 3)^2/343 - 180*(a 1)*(a 3)*(a 5)^2/2401 - 180*(a 1)*(a 4)^2*(a 5)/2401 + 325*(a 1)*(a 5)^4/16807 + 10*(a 2)^2*(a 3)/343 - 90*(a 2)^2*(a 5)^2/2401 - 360*(a 2)*(a 3)*(a 4)*(a 5)/2401 - 60*(a 2)*(a 4)^3/2401 + 1300*(a 2)*(a 4)*(a 5)^3/16807 - 60*(a 3)^3*(a 5)/2401 - 90*(a 3)^2*(a 4)^2/2401 + 650*(a 3)^2*(a 5)^3/16807 + 1950*(a 3)*(a 4)^2*(a 5)^2/16807 - 1810*(a 3)*(a 5)^5/117649 + 325*(a 4)^4*(a 5)/16807 - 4525*(a 4)^2*(a 5)^4/117649 + 1485*(a 5)^7/823543 + 5*(PowerSeries.coeff 14 S) := by
-    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12, hp4_13, hp4_14] <;> ring
+    rw [show S^5 = S^4*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp4_1, hp4_2, hp4_3, hp4_4, hp4_5, hp4_6, hp4_7, hp4_8, hp4_9, hp4_10, hp4_11, hp4_12, hp4_13, hp4_14] <;> ring
   have hp6_14 : PowerSeries.coeff 14 (S^6) = 15*(a 0)^2/49 - 90*(a 0)*(a 4)*(a 5)^2/2401 - 90*(a 1)*(a 3)*(a 5)^2/2401 - 90*(a 1)*(a 4)^2*(a 5)/2401 + 30*(a 1)*(a 5)^4/2401 - 45*(a 2)^2*(a 5)^2/2401 - 180*(a 2)*(a 3)*(a 4)*(a 5)/2401 - 30*(a 2)*(a 4)^3/2401 + 120*(a 2)*(a 4)*(a 5)^3/2401 - 30*(a 3)^3*(a 5)/2401 - 45*(a 3)^2*(a 4)^2/2401 + 60*(a 3)^2*(a 5)^3/2401 + 180*(a 3)*(a 4)^2*(a 5)^2/2401 - 1314*(a 3)*(a 5)^5/117649 + 30*(a 4)^4*(a 5)/2401 - 3285*(a 4)^2*(a 5)^4/117649 + 1158*(a 5)^7/823543 + 6*(PowerSeries.coeff 14 S) := by
-    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12, hp5_13, hp5_14] <;> ring
+    rw [show S^6 = S^5*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp5_1, hp5_2, hp5_3, hp5_4, hp5_5, hp5_6, hp5_7, hp5_8, hp5_9, hp5_10, hp5_11, hp5_12, hp5_13, hp5_14] <;> ring
   have hp7_14 : PowerSeries.coeff 14 (S^7) = 3*(a 0)^2/7 - 6*(a 0)*(a 2)*(a 5)/49 - 6*(a 0)*(a 3)*(a 4)/49 + 24*(a 0)*(a 4)*(a 5)^2/343 - 3*(a 1)^2*(a 5)/49 - 6*(a 1)*(a 2)*(a 4)/49 - 3*(a 1)*(a 3)^2/49 + 24*(a 1)*(a 3)*(a 5)^2/343 + 24*(a 1)*(a 4)^2*(a 5)/343 - 30*(a 1)*(a 5)^4/2401 - 3*(a 2)^2*(a 3)/49 + 12*(a 2)^2*(a 5)^2/343 + 48*(a 2)*(a 3)*(a 4)*(a 5)/343 + 8*(a 2)*(a 4)^3/343 - 120*(a 2)*(a 4)*(a 5)^3/2401 + 8*(a 3)^3*(a 5)/343 + 12*(a 3)^2*(a 4)^2/343 - 60*(a 3)^2*(a 5)^3/2401 - 180*(a 3)*(a 4)^2*(a 5)^2/2401 + 132*(a 3)*(a 5)^5/16807 - 30*(a 4)^4*(a 5)/2401 + 330*(a 4)^2*(a 5)^4/16807 - 638*(a 5)^7/823543 + 7*(PowerSeries.coeff 14 S) := by
-    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    norm_num [Finset.sum_range_succ, hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11, hp6_12, hp6_13, hp6_14] <;> ring
+    rw [show S^7 = S^6*S by rw [← pow_succ], PowerSeries.coeff_mul, 𝒜                                               ]
+    norm_num [𝒞                    , hp0, hS0, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp6_1, hp6_2, hp6_3, hp6_4, hp6_5, hp6_6, hp6_7, hp6_8, hp6_9, hp6_10, hp6_11, hp6_12, hp6_13, hp6_14] <;> ring
   have hs14 : PowerSeries.coeff 14 S = -3*(a 0)^2/49 + 6*(a 0)*(a 2)*(a 5)/343 + 6*(a 0)*(a 3)*(a 4)/343 - 24*(a 0)*(a 4)*(a 5)^2/2401 + 3*(a 1)^2*(a 5)/343 + 6*(a 1)*(a 2)*(a 4)/343 + 3*(a 1)*(a 3)^2/343 - 24*(a 1)*(a 3)*(a 5)^2/2401 - 24*(a 1)*(a 4)^2*(a 5)/2401 + 30*(a 1)*(a 5)^4/16807 + 3*(a 2)^2*(a 3)/343 - 12*(a 2)^2*(a 5)^2/2401 - 48*(a 2)*(a 3)*(a 4)*(a 5)/2401 - 8*(a 2)*(a 4)^3/2401 + 120*(a 2)*(a 4)*(a 5)^3/16807 - 8*(a 3)^3*(a 5)/2401 - 12*(a 3)^2*(a 4)^2/2401 + 60*(a 3)^2*(a 5)^3/16807 + 180*(a 3)*(a 4)^2*(a 5)^2/16807 - 132*(a 3)*(a 5)^5/117649 + 30*(a 4)^4*(a 5)/16807 - 330*(a 4)^2*(a 5)^4/117649 + 638*(a 5)^7/5764801 := by
     have h := congrArg (PowerSeries.coeff 14) he
     simp only [map_sum] at h
-    simp only [Finset.sum_range_succ] at h
+    simp only [𝒞                    ] at h
     simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul'] at h
     norm_num [hS0, hp0, ha, htop, pow_one, PowerSeries.coeff_one, hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, hs9, hs10, hs11, hs12, hs13, hp2_9, hp3_10, hp4_11, hp5_12, hp6_13, hp7_14] at h
     first | exact h | linear_combination h / 7
   have hg14 : PowerSeries.coeff 14 G = 15*(a 0)^2/49 - 40*(a 0)*(a 2)*(a 5)/343 - 45*(a 0)*(a 3)*(a 4)/343 + 15*(a 0)*(a 4)*(a 5)^2/196 - 325*(a 1)^2*(a 5)/5488 - 47*(a 1)*(a 2)*(a 4)/343 - 393*(a 1)*(a 3)^2/5488 + 885*(a 1)*(a 3)*(a 5)^2/10976 + 795*(a 1)*(a 4)^2*(a 5)/9604 - 63825*(a 1)*(a 5)^4/4302592 - 101*(a 2)^2*(a 3)/1372 + 225*(a 2)^2*(a 5)^2/5488 + 825*(a 2)*(a 3)*(a 4)*(a 5)/4802 + 10*(a 2)*(a 4)^3/343 - 8355*(a 2)*(a 4)*(a 5)^3/134456 + 2245*(a 3)^3*(a 5)/76832 + 855*(a 3)^2*(a 4)^2/19208 - 67845*(a 3)^2*(a 5)^3/2151296 - 25815*(a 3)*(a 4)^2*(a 5)^2/268912 + 607911*(a 3)*(a 5)^5/60236288 - 545*(a 4)^4*(a 5)/33614 + 384555*(a 4)^2*(a 5)^4/15059072 - 11984425*(a 5)^7/11806312448 := by
     have h := hg 14
-    rw [pow_two, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-    norm_num [Finset.sum_range_succ, hG0, hs14, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11, hg12, hg13] at h
+    rw [pow_two, PowerSeries.coeff_mul, 𝒜                                               ] at h
+    norm_num [𝒞                    , hG0, hs14, hg1, hg2, hg3, hg4, hg5, hg6, hg7, hg8, hg9, hg10, hg11, hg12, hg13] at h
     first | exact h | linear_combination h / 2
   constructor
   · rw [hg7]

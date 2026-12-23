@@ -1,579 +1,399 @@
 import OMAStatements.S_mo_283744
 import Mathlib
 
-namespace OMA.Aux283744
-open Finset
-open Classical
+/-!
+# Exact-support transportation with countably many rows
 
-variable {S C : Type*}
+Credit: @ilpoli and @Laren-Hagen.
+Source: The Substitute, https://mathoverflow.net/questions/283744 .
+The finite exact-support criterion is Theorem 8.1.7 in Richard A. Brualdi,
+Combinatorial Matrix Classes. See also G. Dahl, Theorem 1,
+https://doi.org/10.1016/j.laa.2008.05.019 .
 
-noncomputable def nb (E : S → C → Prop) (c : Finset C) (X : Finset S) : Finset C :=
-  c.filter (fun j => ∃ T ∈ X, E T j)
+The countable-to-finite reduction below is by Laren-Hagen, LTS board notes
+541201, 542346, 542347 and 542348 for mo-283744. Rows with the same set of
+allowed columns form one class. After solving the finite problem one splits
+each class in proportion to its row margins.
 
-def Feas (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ) : Prop :=
-  ∃ x : S → C → ℝ, (∀ T j, 0 ≤ x T j) ∧ (∀ T j, x T j ≠ 0 → T ∈ s ∧ j ∈ c ∧ E T j) ∧
-    (∀ T ∈ s, ∑ j ∈ c, x T j = a T) ∧ (∀ j ∈ c, ∑ T ∈ s, x T j = b j)
+For the finite problem, minimize squared column errors over matrices with
+the correct row sums and permitted support. An overfull column can receive
+mass only from rows confined to overfull columns. The cut inequality then
+rules out any overfull column. To obtain exact support, first reserve a
+small positive amount on every allowed edge. Finiteness preserves strict
+cut inequalities, and on every tight cut the reserved totals agree.
+-/
 
-def Good (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ) : Prop :=
-  (∀ T ∈ s, 0 ≤ a T) ∧ (∀ j ∈ c, 0 ≤ b j) ∧ ∑ T ∈ s, a T = ∑ j ∈ c, b j ∧
-    ∀ X ⊆ s, ∑ T ∈ X, a T ≤ ∑ j ∈ nb E c X, b j
+namespace Brualdi
 
-lemma nb_mono_left (E : S → C → Prop) (c : Finset C) {X Y : Finset S} (h : X ⊆ Y) :
-    nb E c X ⊆ nb E c Y := by
-  intro j hj
-  simp only [nb, mem_filter] at hj ⊢
-  obtain ⟨hc, T, hT, hE⟩ := hj
-  exact ⟨hc, T, h hT, hE⟩
-
-lemma nb_subset (E : S → C → Prop) (c : Finset C) (X : Finset S) : nb E c X ⊆ c :=
-  filter_subset _ _
-
-lemma remove_src (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ)
-    (T0 : S) (hT0 : T0 ∈ s) (ha : a T0 = 0) (hG : Good E s c a b) :
-    Good E (s.erase T0) c a b ∧ (Feas E (s.erase T0) c a b → Feas E s c a b) := by
-  obtain ⟨h1, h2, h3, h4⟩ := hG
-  refine ⟨⟨fun T hT => h1 T (mem_of_mem_erase hT), h2, ?_, fun X hX => h4 X (hX.trans (erase_subset _ _))⟩, ?_⟩
-  · rw [← h3, ← add_sum_erase s a hT0, ha, zero_add]
-  · rintro ⟨x, hx0, hxs, hrow, hcol⟩
-    refine ⟨x, hx0, fun T j h => ?_, fun T hT => ?_, fun j hj => ?_⟩
-    · obtain ⟨h5, h6, h7⟩ := hxs T j h
-      exact ⟨mem_of_mem_erase h5, h6, h7⟩
-    · by_cases hTT : T = T0
-      · subst hTT
-        rw [ha]
-        apply sum_eq_zero
-        intro j _
-        by_contra hne
-        exact (notMem_erase T (s)) (hxs T j hne).1
-      · exact hrow T (mem_erase.2 ⟨hTT, hT⟩)
-    · rw [← add_sum_erase s _ hT0, hcol j hj]
-      have : x T0 j = 0 := by
-        by_contra hne
-        exact (notMem_erase T0 s) (hxs T0 j hne).1
-      rw [this, zero_add]
-
-lemma remove_col (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ)
-    (j0 : C) (hj0 : j0 ∈ c) (hb : b j0 = 0) (hG : Good E s c a b) :
-    Good E s (c.erase j0) a b ∧ (Feas E s (c.erase j0) a b → Feas E s c a b) := by
-  obtain ⟨h1, h2, h3, h4⟩ := hG
-  have key : ∀ X : Finset S, ∑ j ∈ nb E (c.erase j0) X, b j = ∑ j ∈ nb E c X, b j := by
-    intro X
-    have : nb E (c.erase j0) X = (nb E c X).erase j0 := by
-      ext j; simp only [nb, mem_filter, mem_erase]; tauto
-    rw [this]
-    by_cases hm : j0 ∈ nb E c X
-    · rw [← add_sum_erase _ _ hm, hb, zero_add]
-    · rw [erase_eq_of_notMem hm]
-  refine ⟨⟨h1, fun j hj => h2 j (mem_of_mem_erase hj), ?_, fun X hX => (key X).symm ▸ h4 X hX⟩, ?_⟩
-  · rw [h3, ← add_sum_erase c b hj0, hb, zero_add]
-  · rintro ⟨x, hx0, hxs, hrow, hcol⟩
-    refine ⟨x, hx0, fun T j h => ?_, fun T hT => ?_, fun j hj => ?_⟩
-    · obtain ⟨h5, h6, h7⟩ := hxs T j h
-      exact ⟨h5, mem_of_mem_erase h6, h7⟩
-    · rw [← add_sum_erase _ _ hj0, hrow T hT]
-      have : x T j0 = 0 := by
-        by_contra hne
-        exact (notMem_erase j0 c) (hxs T j0 hne).2.1
-      rw [this, zero_add]
-    · by_cases hjj : j = j0
-      · subst hjj
-        rw [hb]
-        apply sum_eq_zero
-        intro T _
-        by_contra hne
-        exact (notMem_erase j c) (hxs T j hne).2.1
-      · exact hcol j (mem_erase.2 ⟨hjj, hj⟩)
-
-
-lemma nb_nb (E : S → C → Prop) (c : Finset C) {X Y : Finset S} (h : Y ⊆ X) :
-    nb E (nb E c X) Y = nb E c Y := by
-  ext j
-  simp only [nb, mem_filter]
-  constructor
-  · rintro ⟨⟨hc, _⟩, h2⟩; exact ⟨hc, h2⟩
-  · rintro ⟨hc, T, hT, hE⟩; exact ⟨⟨hc, T, h hT, hE⟩, T, hT, hE⟩
-
-lemma nb_union (E : S → C → Prop) (c : Finset C) (X Y : Finset S) :
-    nb E c (X ∪ Y) = nb E c X ∪ nb E (c \ nb E c X) Y := by
-  ext j
-  simp only [nb, mem_filter, mem_union, mem_sdiff]
-  constructor
-  · rintro ⟨hc, T, hT, hE⟩
-    by_cases h : ∃ T ∈ X, E T j
-    · exact Or.inl ⟨hc, h⟩
-    · rcases hT with hT | hT
-      · exact absurd ⟨T, hT, hE⟩ h
-      · exact Or.inr ⟨⟨hc, fun h' => h h'.2⟩, T, hT, hE⟩
-  · rintro (⟨hc, T, hT, hE⟩ | ⟨⟨hc, _⟩, T, hT, hE⟩)
-    · exact ⟨hc, T, Or.inl hT, hE⟩
-    · exact ⟨hc, T, Or.inr hT, hE⟩
-
-lemma split (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ)
-    (X : Finset S) (hX : X ⊆ s) (ht : ∑ T ∈ X, a T = ∑ j ∈ nb E c X, b j) (hG : Good E s c a b) :
-    Good E X (nb E c X) a b ∧ Good E (s \ X) (c \ nb E c X) a b ∧
-    (Feas E X (nb E c X) a b → Feas E (s \ X) (c \ nb E c X) a b → Feas E s c a b) := by
-  obtain ⟨h1, h2, h3, h4⟩ := hG
-  refine ⟨⟨fun T hT => h1 T (hX hT), fun j hj => h2 j (nb_subset E c X hj), ht, fun Y hY => ?_⟩,
-    ⟨fun T hT => h1 T (sdiff_subset hT), fun j hj => h2 j (sdiff_subset hj), ?_, fun Y hY => ?_⟩, ?_⟩
-  · rw [nb_nb E c hY]; exact h4 Y (hY.trans hX)
-  · rw [sum_sdiff_eq_sub hX, sum_sdiff_eq_sub (nb_subset E c X), h3, ht]
-  · have hd : Disjoint X Y := by
-      rw [disjoint_iff_ne]; rintro u hu v hv rfl; exact (mem_sdiff.1 (hY hv)).2 hu
-    have hd2 : Disjoint (nb E c X) (nb E (c \ nb E c X) Y) := by
-      rw [disjoint_iff_ne]; rintro u hu v hv rfl
-      exact (mem_sdiff.1 (nb_subset _ _ _ hv)).2 hu
-    have := h4 (X ∪ Y) (union_subset hX (hY.trans sdiff_subset))
-    rw [sum_union hd, nb_union, sum_union hd2, ht] at this
-    linarith
-  · rintro ⟨x, hx0, hxs, hrow, hcol⟩ ⟨y, hy0, hys, hyrow, hycol⟩
-    have hx_out : ∀ T j, (T ∉ X ∨ j ∉ nb E c X) → x T j = 0 := by
-      intro T j h; by_contra hne; have := hxs T j hne; tauto
-    have hy_out : ∀ T j, (T ∉ s \ X ∨ j ∉ c \ nb E c X) → y T j = 0 := by
-      intro T j h; by_contra hne; have := hys T j hne; tauto
-    refine ⟨fun T j => x T j + y T j, fun T j => add_nonneg (hx0 T j) (hy0 T j), ?_, ?_, ?_⟩
-    · intro T j h
-      by_cases hx : x T j = 0
-      · have h' : y T j ≠ 0 := by simpa [hx] using h
-        obtain ⟨h5, h6, h7⟩ := hys T j h'
-        exact ⟨sdiff_subset h5, sdiff_subset h6, h7⟩
-      · obtain ⟨h5, h6, h7⟩ := hxs T j hx
-        exact ⟨hX h5, nb_subset E c X h6, h7⟩
-    · intro T hT
-      rw [sum_add_distrib]
-      by_cases hTX : T ∈ X
-      · rw [← sum_subset (nb_subset E c X) (fun j _ hj => hx_out T j (Or.inr hj)), hrow T hTX,
-          sum_eq_zero (fun j _ => hy_out T j (Or.inl (fun h => (mem_sdiff.1 h).2 hTX))), add_zero]
-      · have hT' : T ∈ s \ X := mem_sdiff.2 ⟨hT, hTX⟩
-        rw [← sum_subset (sdiff_subset (s := c) (t := nb E c X)) (fun j _ hj => hy_out T j (Or.inr hj)),
-          hyrow T hT', sum_eq_zero (fun j _ => hx_out T j (Or.inl hTX)), zero_add]
-    · intro j hj
-      rw [sum_add_distrib]
-      by_cases hjX : j ∈ nb E c X
-      · rw [← sum_subset hX (fun T _ hT => hx_out T j (Or.inl hT)), hcol j hjX,
-          sum_eq_zero (fun T _ => hy_out T j (Or.inr (fun h => (mem_sdiff.1 h).2 hjX))), add_zero]
-      · have hj' : j ∈ c \ nb E c X := mem_sdiff.2 ⟨hj, hjX⟩
-        rw [← sum_subset (sdiff_subset (s := s) (t := X)) (fun T _ hT => hy_out T j (Or.inl hT)),
-          hycol j hj', sum_eq_zero (fun T _ => hx_out T j (Or.inr hjX)), zero_add]
-
-
-lemma sum_sub_ite {ι : Type*} (X : Finset ι) (f : ι → ℝ) (i0 : ι) (t : ℝ) :
-    ∑ i ∈ X, (f i - if i = i0 then t else 0) = ∑ i ∈ X, f i - if i0 ∈ X then t else 0 := by
-  rw [sum_sub_distrib, sum_ite_eq']
-
-lemma push (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ)
-    (T0 : S) (j0 : C) (hT0 : T0 ∈ s) (hj0 : j0 ∈ c) (hE : E T0 j0) (hG : Good E s c a b)
-    (t : ℝ) (ht0 : 0 ≤ t) (hta : t ≤ a T0) (htb : t ≤ b j0)
-    (hts : ∀ X ⊆ s, T0 ∉ X → j0 ∈ nb E c X → t ≤ ∑ j ∈ nb E c X, b j - ∑ T ∈ X, a T) :
-    Good E s c (fun T => a T - if T = T0 then t else 0) (fun j => b j - if j = j0 then t else 0) ∧
-    (Feas E s c (fun T => a T - if T = T0 then t else 0) (fun j => b j - if j = j0 then t else 0) →
-      ∃ x : S → C → ℝ, (∀ T j, 0 ≤ x T j) ∧ (∀ T j, x T j ≠ 0 → T ∈ s ∧ j ∈ c ∧ E T j) ∧
-        (∀ T ∈ s, ∑ j ∈ c, x T j = a T) ∧ (∀ j ∈ c, ∑ T ∈ s, x T j = b j) ∧ t ≤ x T0 j0) := by
-  obtain ⟨h1, h2, h3, h4⟩ := hG
-  refine ⟨⟨fun T hT => ?_, fun j hj => ?_, ?_, fun X hX => ?_⟩, ?_⟩
-  · dsimp only; split_ifs with h
-    · subst h; linarith
-    · linarith [h1 T hT]
-  · dsimp only; split_ifs with h
-    · subst h; linarith
-    · linarith [h2 j hj]
-  · rw [sum_sub_ite, sum_sub_ite, if_pos hT0, if_pos hj0, h3]
-  · rw [sum_sub_ite, sum_sub_ite]
-    have := h4 X hX
-    by_cases hX0 : T0 ∈ X
-    · have hj : j0 ∈ nb E c X := by
-        simp only [nb, mem_filter]; exact ⟨hj0, T0, hX0, hE⟩
-      rw [if_pos hX0, if_pos hj]; linarith
-    · rw [if_neg hX0]
-      by_cases hj : j0 ∈ nb E c X
-      · rw [if_pos hj]; linarith [hts X hX hX0 hj]
-      · rw [if_neg hj]; linarith
-  · rintro ⟨x, hx0, hxs, hrow, hcol⟩
-    refine ⟨fun T j => x T j + if T = T0 then (if j = j0 then t else 0) else 0,
-      fun T j => add_nonneg (hx0 T j) (by split_ifs <;> linarith), ?_, ?_, ?_, ?_⟩
-    · intro T j h
-      by_cases hx : x T j = 0
-      · have h' : (if T = T0 then (if j = j0 then t else 0) else 0) ≠ 0 := by simpa [hx] using h
-        split_ifs at h' with e1 e2
-        · subst e1; subst e2; exact ⟨hT0, hj0, hE⟩
-        · exact absurd rfl h'
-        · exact absurd rfl h'
-      · exact hxs T j hx
-    · intro T hT
-      rw [sum_add_distrib, hrow T hT]
-      by_cases e : T = T0
-      · subst e; simp [sum_ite_eq', hj0]
-      · simp [e]
-    · intro j hj
-      rw [sum_add_distrib, hcol j hj]
-      by_cases e : j = j0
-      · subst e; simp [sum_ite_eq', hT0]
-      · simp [e]
-    · simp only [if_true]
-      linarith [hx0 T0 j0]
-
-
-def Reducible (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ) : Prop :=
-  (∃ T ∈ s, a T = 0) ∨ (∃ j ∈ c, b j = 0) ∨
-    ∃ X ⊆ s, X.Nonempty ∧ X ≠ s ∧ ∑ T ∈ X, a T = ∑ j ∈ nb E c X, b j
-
-lemma step (E : S → C → Prop) (N : ℕ)
-    (IH : ∀ m < N, ∀ (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ),
-      s.card + c.card = m → Good E s c a b → Feas E s c a b)
-    (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ) (hN : s.card + c.card = N)
-    (hG : Good E s c a b) (hR : Reducible E s c a b) : Feas E s c a b := by
-  rcases hR with ⟨T0, hT0, ha⟩ | ⟨j0, hj0, hb⟩ | ⟨X, hX, hXne, hXs, ht⟩
-  · obtain ⟨g, f⟩ := remove_src E s c a b T0 hT0 ha hG
-    apply f
-    refine IH _ ?_ _ _ _ _ rfl g
-    have := card_erase_lt_of_mem hT0
-    omega
-  · obtain ⟨g, f⟩ := remove_col E s c a b j0 hj0 hb hG
-    apply f
-    refine IH _ ?_ _ _ _ _ rfl g
-    have := card_erase_lt_of_mem hj0
-    omega
-  · obtain ⟨g1, g2, f⟩ := split E s c a b X hX ht hG
-    apply f
-    · refine IH _ ?_ _ _ _ _ rfl g1
-      have h1 : X.card < s.card := card_lt_card (lt_of_le_of_ne hX hXs)
-      have h2 := card_le_card (nb_subset E c X)
-      omega
-    · refine IH _ ?_ _ _ _ _ rfl g2
-      have h1 : (s \ X).card < s.card := card_lt_card (sdiff_ssubset hX hXne)
-      have h2 := card_le_card (sdiff_subset (s := c) (t := nb E c X))
-      omega
-
-theorem gale (E : S → C → Prop) : ∀ (N : ℕ) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ),
-    s.card + c.card = N → Good E s c a b → Feas E s c a b := by
-  intro N
-  induction N using Nat.strong_induction_on with
-  | _ N IH =>
-  intro s c a b hN hG
-  by_cases hs : s = ∅
-  · subst hs
-    obtain ⟨h1, h2, h3, h4⟩ := hG
-    have hb : ∀ j ∈ c, b j = 0 := by
-      rw [sum_empty, eq_comm, sum_eq_zero_iff_of_nonneg h2] at h3; exact h3
-    refine ⟨fun _ _ => 0, fun _ _ => le_rfl, fun T j h => absurd rfl h, fun T hT => absurd hT (notMem_empty T),
-      fun j hj => ?_⟩
-    simp [hb j hj]
-  by_cases hR : Reducible E s c a b
-  · exact step E N IH s c a b hN hG hR
-  simp only [Reducible, not_or, not_exists, not_and] at hR
-  obtain ⟨hRa, hRb, hRX⟩ := hR
-  obtain ⟨h1, h2, h3, h4⟩ := hG
-  have hpa : ∀ T ∈ s, 0 < a T := fun T hT => lt_of_le_of_ne (h1 T hT) (Ne.symm (hRa T hT))
-  have hpb : ∀ j ∈ c, 0 < b j := fun j hj => lt_of_le_of_ne (h2 j hj) (Ne.symm (hRb j hj))
-  obtain ⟨T0, hT0⟩ := nonempty_iff_ne_empty.2 hs
-  have hne : (nb E c {T0}).Nonempty := by
-    by_contra hn
-    rw [not_nonempty_iff_eq_empty] at hn
-    have := h4 {T0} (singleton_subset_iff.2 hT0)
-    rw [hn, sum_singleton, sum_empty] at this
-    linarith [hpa T0 hT0]
-  obtain ⟨j0, hj0'⟩ := hne
-  have hj0 : j0 ∈ c := nb_subset E c _ hj0'
-  have hE : E T0 j0 := by
-    simp only [nb, mem_filter, mem_singleton] at hj0'
-    obtain ⟨_, T, rfl, h⟩ := hj0'; exact h
-  set F := s.powerset.filter (fun X => T0 ∉ X ∧ j0 ∈ nb E c X) with hF
-  let sl : Finset S → ℝ := fun X => ∑ j ∈ nb E c X, b j - ∑ T ∈ X, a T
-  have hFprop : ∀ X ∈ F, X ⊆ s ∧ X.Nonempty ∧ X ≠ s ∧ T0 ∉ X ∧ j0 ∈ nb E c X := by
-    intro X hX
-    simp only [hF, mem_filter, mem_powerset] at hX
-    obtain ⟨hXs, hT, hj⟩ := hX
-    refine ⟨hXs, ?_, fun h => hT (h ▸ hT0), hT, hj⟩
-    simp only [nb, mem_filter] at hj
-    obtain ⟨_, T, hTX, _⟩ := hj
-    exact ⟨T, hTX⟩
-  have hslpos : ∀ X ∈ F, 0 < sl X := by
-    intro X hX
-    obtain ⟨hXs, hXne, hXns, _, _⟩ := hFprop X hX
-    have := h4 X hXs
-    have := hRX X hXs hXne hXns
-    simp only [sl]
-    exact sub_pos.2 (lt_of_le_of_ne (h4 X hXs) this)
-  set vals := insert (a T0) (insert (b j0) (F.image sl)) with hvals
-  have hvne : vals.Nonempty := ⟨_, mem_insert_self _ _⟩
-  set t := vals.min' hvne with htdef
-  have htmem : t ∈ vals := min'_mem _ _
-  have htle : ∀ v ∈ vals, t ≤ v := fun v hv => min'_le _ _ hv
-  have htpos : 0 < t := by
-    rw [htdef, lt_min'_iff]
-    intro v hv
-    simp only [hvals, mem_insert, mem_image] at hv
-    rcases hv with rfl | rfl | ⟨X, hX, rfl⟩
-    · exact hpa T0 hT0
-    · exact hpb j0 hj0
-    · exact hslpos X hX
-  have hta : t ≤ a T0 := htle _ (mem_insert_self _ _)
-  have htb : t ≤ b j0 := htle _ (mem_insert_of_mem (mem_insert_self _ _))
-  have hts : ∀ X ⊆ s, T0 ∉ X → j0 ∈ nb E c X → t ≤ ∑ j ∈ nb E c X, b j - ∑ T ∈ X, a T := by
-    intro X hXs hT hj
-    have hXF : X ∈ F := by simp only [hF, mem_filter, mem_powerset]; exact ⟨hXs, hT, hj⟩
-    exact htle _ (mem_insert_of_mem (mem_insert_of_mem (mem_image_of_mem sl hXF)))
-  obtain ⟨g, f⟩ := push E s c a b T0 j0 hT0 hj0 hE ⟨h1, h2, h3, h4⟩ t htpos.le hta htb hts
-  obtain ⟨x, hx0, hxs, hrow, hcol, _⟩ := f (step E N IH s c _ _ hN g (by
-    simp only [hvals, mem_insert, mem_image] at htmem
-    rcases htmem with e | e | ⟨X, hX, e⟩
-    · left; exact ⟨T0, hT0, by simp [← e]⟩
-    · right; left; exact ⟨j0, hj0, by simp [← e]⟩
-    · right; right
-      obtain ⟨hXs, hXne, hXns, hT, hj⟩ := hFprop X hX
-      refine ⟨X, hXs, hXne, hXns, ?_⟩
-      rw [sum_sub_ite, sum_sub_ite, if_neg hT, if_pos hj]
-      simp only [sl] at e
-      linarith))
-  exact ⟨x, hx0, hxs, hrow, hcol⟩
-
-
-lemma edge_pos (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ)
-    (ha : ∀ T ∈ s, 0 < a T) (hb : ∀ j ∈ c, 0 < b j) (htot : ∑ T ∈ s, a T = ∑ j ∈ c, b j)
-    (hH : ∀ X ⊆ s, ∑ T ∈ X, a T ≤ ∑ j ∈ nb E c X, b j)
-    (hS : ∀ X ⊆ s, ∀ T0 ∈ s, T0 ∉ X → ∀ j0 ∈ nb E c X, E T0 j0 →
-      ∑ T ∈ X, a T < ∑ j ∈ nb E c X, b j)
-    (T0 : S) (j0 : C) (hT0 : T0 ∈ s) (hj0 : j0 ∈ c) (hE : E T0 j0) :
-    ∃ x : S → C → ℝ, (∀ T j, 0 ≤ x T j) ∧ (∀ T j, x T j ≠ 0 → T ∈ s ∧ j ∈ c ∧ E T j) ∧
-      (∀ T ∈ s, ∑ j ∈ c, x T j = a T) ∧ (∀ j ∈ c, ∑ T ∈ s, x T j = b j) ∧ 0 < x T0 j0 := by
-  set F := s.powerset.filter (fun X => T0 ∉ X ∧ j0 ∈ nb E c X) with hF
-  let sl : Finset S → ℝ := fun X => ∑ j ∈ nb E c X, b j - ∑ T ∈ X, a T
-  have hslpos : ∀ X ∈ F, 0 < sl X := by
-    intro X hX
-    simp only [hF, mem_filter, mem_powerset] at hX
-    obtain ⟨hXs, hT, hj⟩ := hX
-    simp only [sl]
-    exact sub_pos.2 (hS X hXs T0 hT0 hT j0 hj hE)
-  set vals := insert (a T0) (insert (b j0) (F.image sl)) with hvals
-  have hvne : vals.Nonempty := ⟨_, mem_insert_self _ _⟩
-  set t := vals.min' hvne with htdef
-  have htle : ∀ v ∈ vals, t ≤ v := fun v hv => min'_le _ _ hv
-  have htpos : 0 < t := by
-    rw [htdef, lt_min'_iff]
-    intro v hv
-    simp only [hvals, mem_insert, mem_image] at hv
-    rcases hv with rfl | rfl | ⟨X, hX, rfl⟩
-    · exact ha T0 hT0
-    · exact hb j0 hj0
-    · exact hslpos X hX
-  have hta : t ≤ a T0 := htle _ (mem_insert_self _ _)
-  have htb : t ≤ b j0 := htle _ (mem_insert_of_mem (mem_insert_self _ _))
-  have hts : ∀ X ⊆ s, T0 ∉ X → j0 ∈ nb E c X → t ≤ ∑ j ∈ nb E c X, b j - ∑ T ∈ X, a T := by
-    intro X hXs hT hj
-    have hXF : X ∈ F := by simp only [hF, mem_filter, mem_powerset]; exact ⟨hXs, hT, hj⟩
-    exact htle _ (mem_insert_of_mem (mem_insert_of_mem (mem_image_of_mem sl hXF)))
-  obtain ⟨g, f⟩ := push E s c a b T0 j0 hT0 hj0 hE
-    ⟨fun T hT => (ha T hT).le, fun j hj => (hb j hj).le, htot, hH⟩ t htpos.le hta htb hts
-  obtain ⟨x, hx0, hxs, hrow, hcol, hx⟩ := f (gale E _ s c _ _ rfl g)
-  exact ⟨x, hx0, hxs, hrow, hcol, lt_of_lt_of_le htpos hx⟩
-
-theorem brualdi (E : S → C → Prop) (s : Finset S) (c : Finset C) (a : S → ℝ) (b : C → ℝ)
-    (ha : ∀ T ∈ s, 0 < a T) (hb : ∀ j ∈ c, 0 < b j) (htot : ∑ T ∈ s, a T = ∑ j ∈ c, b j)
-    (hH : ∀ X ⊆ s, ∑ T ∈ X, a T ≤ ∑ j ∈ nb E c X, b j)
-    (hS : ∀ X ⊆ s, ∀ T0 ∈ s, T0 ∉ X → ∀ j0 ∈ nb E c X, E T0 j0 →
-      ∑ T ∈ X, a T < ∑ j ∈ nb E c X, b j) :
-    ∃ x : S → C → ℝ, (∀ T j, 0 ≤ x T j) ∧ (∀ T ∈ s, ∀ j ∈ c, (0 < x T j ↔ E T j)) ∧
-      (∀ T ∈ s, ∑ j ∈ c, x T j = a T) ∧ (∀ j ∈ c, ∑ T ∈ s, x T j = b j) := by
-  obtain ⟨x0, hx0, hxs0, hrow0, hcol0⟩ :=
-    gale E _ s c a b rfl ⟨fun T hT => (ha T hT).le, fun j hj => (hb j hj).le, htot, hH⟩
-  set P := (s ×ˢ c).filter (fun p => E p.1 p.2) with hP
-  have hex : ∀ p ∈ P, ∃ x : S → C → ℝ, (∀ T j, 0 ≤ x T j) ∧
-      (∀ T j, x T j ≠ 0 → T ∈ s ∧ j ∈ c ∧ E T j) ∧
-      (∀ T ∈ s, ∑ j ∈ c, x T j = a T) ∧ (∀ j ∈ c, ∑ T ∈ s, x T j = b j) ∧ 0 < x p.1 p.2 := by
-    intro p hp
-    simp only [hP, mem_filter, mem_product] at hp
-    exact edge_pos E s c a b ha hb htot hH hS p.1 p.2 hp.1.1 hp.1.2 hp.2
-  choose! y hy0 hys hyrow hycol hypos using hex
-  have hk : (0 : ℝ) < P.card + 1 := by positivity
-  refine ⟨fun T j => (x0 T j + ∑ p ∈ P, y p T j) / (P.card + 1), fun T j => ?_, ?_, ?_, ?_⟩
-  · apply div_nonneg _ hk.le
-    exact add_nonneg (hx0 T j) (sum_nonneg (fun p hp => hy0 p hp T j))
-  · intro T hT j hj
-    constructor
-    · intro h
-      by_contra hn
-      have h0 : x0 T j = 0 := by by_contra h'; exact hn (hxs0 T j h').2.2
-      have h1 : ∀ p ∈ P, y p T j = 0 := by
-        intro p hp; by_contra h'; exact hn (hys p hp T j h').2.2
-      simp [h0, sum_eq_zero h1] at h
-    · intro hE
-      apply div_pos _ hk
-      have hp : (T, j) ∈ P := by simp only [hP, mem_filter, mem_product]; exact ⟨⟨hT, hj⟩, hE⟩
-      have := single_le_sum (f := fun p => y p T j) (fun p hp => hy0 p hp T j) hp
-      have := hypos _ hp
-      simp only at this
-      linarith [hx0 T j]
-  · intro T hT
-    rw [← sum_div, sum_add_distrib, sum_comm, hrow0 T hT]
-    rw [sum_congr rfl (fun p hp => hyrow p hp T hT), sum_const, nsmul_eq_mul]
-    field_simp
-    ring
-  · intro j hj
-    rw [← sum_div, sum_add_distrib, sum_comm, hcol0 j hj]
-    rw [sum_congr rfl (fun p hp => hycol p hp j hj), sum_const, nsmul_eq_mul]
-    field_simp
-    ring
-
-end OMA.Aux283744
-
-namespace OMA.Aux283744b
-open Finset
-
-lemma nec (n : ℕ) (r : ℕ → ℝ) (s : Fin n → ℝ) (W : ℕ → Fin n → Prop) (A : Matrix ℕ (Fin n) ℝ)
-    (hA0 : ∀ i j, 0 ≤ A i j) (hAW : ∀ i j, 0 < A i j ↔ W i j) (hrow : ∀ i, ∑ j, A i j = r i)
-    (hcol : ∀ j, HasSum (fun i => A i j) (s j)) : OMA.S_mo_283744.supportCondition r s W := by
-  intro K L hKL
-  have hz : ∀ i j, A i j = 0 ↔ ¬ W i j := by
-    intro i j
-    rw [← hAW]
-    constructor
-    · intro h; rw [h]; exact lt_irrefl 0
-    · intro h; exact le_antisymm (not_lt.1 h) (hA0 i j)
-  have hrK : ∀ i ∈ K, r i = ∑ j ∈ L, A i j := by
-    intro i hi
-    rw [← hrow]
-    exact (sum_subset (subset_univ L) (fun j _ hj => (hz i j).2 (hKL i hi j hj))).symm
-  have hsK : ∀ j, Summable (fun i : K => A i j) := fun j => (hcol j).summable.subtype _
-  have hsC : ∀ j, Summable (fun i : (Kᶜ : Set ℕ) => A i j) := fun j => (hcol j).summable.subtype _
-  have hmass : OMA.S_mo_283744.rowMass r K = ∑ j ∈ L, ∑' i : K, A i j := by
-    unfold OMA.S_mo_283744.rowMass
-    rw [← Summable.tsum_finsetSum (fun j _ => hsK j)]
-    exact tsum_congr (fun i => hrK i i.2)
-  have hsplit : ∀ j, ∑' i : K, A i j + ∑' i : (Kᶜ : Set ℕ), A i j = s j := by
-    intro j
-    have := Summable.tsum_add_tsum_compl (f := fun i => A i j) (s := K) (hsK j) (hsC j)
-    rw [(hcol j).tsum_eq] at this
-    exact this
-  have hC0 : ∀ j, 0 ≤ ∑' i : (Kᶜ : Set ℕ), A i j := fun j => tsum_nonneg (fun i => hA0 _ _)
-  have hsL : ∑ j ∈ L, s j = ∑ j ∈ L, ∑' i : K, A i j + ∑ j ∈ L, ∑' i : (Kᶜ : Set ℕ), A i j := by
-    rw [← sum_add_distrib]; exact sum_congr rfl (fun j _ => (hsplit j).symm)
-  rw [hmass, hsL]
-  refine ⟨le_add_of_nonneg_right (sum_nonneg (fun j _ => hC0 j)), ?_⟩
-  rw [left_eq_add, sum_eq_zero_iff_of_nonneg (fun j _ => hC0 j)]
-  have key : ∀ j, ∑' i : (Kᶜ : Set ℕ), A i j = 0 ↔ ∀ i ∉ K, ¬ W i j := by
-    intro j
-    rw [← (hsC j).hasSum_iff, hasSum_zero_iff_of_nonneg (fun i => hA0 _ _)]
-    constructor
-    · intro h i hi
-      have := congrFun h ⟨i, hi⟩
-      exact (hz i j).1 this
-    · intro h
-      funext ⟨i, hi⟩
-      exact (hz i j).2 (h i hi)
-  constructor
-  · intro h i hi j hj; exact (key j).1 (h j hj) i hi
-  · intro h j hj; exact (key j).2 (fun i hi => h i hi j hj)
-
-end OMA.Aux283744b
-
-namespace OMA.Aux283744
-open Finset
-
-lemma suff (n : ℕ) (r : ℕ → ℝ) (s : Fin n → ℝ) (W : ℕ → Fin n → Prop)
-    (hr : ∀ i, 0 < r i) (hs : ∀ j, 0 < s j) (hsum : HasSum r 1) (hss : ∑ j, s j = 1)
-    (hc : OMA.S_mo_283744.supportCondition r s W) :
-    ∃ A : Matrix ℕ (Fin n) ℝ, (∀ i j, 0 ≤ A i j) ∧ (∀ i j, 0 < A i j ↔ W i j) ∧
+/-- Split every row of a finite transportation matrix across a class of rows
+in proportion to their margins. The finite matrix determines the exact support. -/
+theorem expandRows {β κ : Type*} [Fintype β] [Fintype κ] [DecidableEq β]
+    (g : ℕ → β) (r : ℕ → ℝ) (R : β → ℝ) (s : κ → ℝ) (B : β → κ → ℝ)
+    (hr : ∀ i, 0 < r i) (hR : ∀ b, 0 < R b)
+    (hgroup : ∀ b, HasSum (fun i => if g i = b then r i else 0) (R b))
+    (hn : ∀ b j, 0 ≤ B b j) (hrow : ∀ b, ∑ j, B b j = R b)
+    (hcol : ∀ j, ∑ b, B b j = s j) :
+    ∃ A : ℕ → κ → ℝ, (∀ i j, 0 ≤ A i j) ∧ (∀ i j, 0 < A i j ↔ 0 < B (g i) j) ∧
       (∀ i, ∑ j, A i j = r i) ∧ (∀ j, HasSum (fun i => A i j) (s j)) := by
+  refine ⟨fun i j => r i * (B (g i) j / R (g i)), ?_, ?_, ?_, ?_⟩
+  · exact fun i j => mul_nonneg (hr i).le (div_nonneg (hn _ _) (hR _).le)
+  · intro i j
+    rw [mul_pos_iff_of_pos_left (hr i), div_pos_iff_of_pos_right (hR _)]
+  · intro i
+    rw [← Finset.mul_sum, ← Finset.sum_div, hrow, div_self (hR _).ne', mul_one]
+  · intro j
+    have one (b : β) : HasSum
+        (fun i => if g i = b then r i * (B b j / R b) else 0) (B b j) := by
+      have h := (hgroup b).mul_right (B b j / R b)
+      have cancel : R b * (B b j / R b) = B b j := by field_simp [(hR b).ne']
+      simpa only [ite_mul, zero_mul, cancel] using h
+    simpa [← hcol j] using (hasSum_sum (s := Finset.univ) (fun b _ => one b))
+
+end Brualdi
+
+namespace Brualdi
+
+/-- Any countable-row transportation matrix satisfies the cut inequality,
+and equality holds precisely when the opposite crossing block vanishes. -/
+theorem cutNecessary {κ : Type*} [Fintype κ] (A : ℕ → κ → ℝ) (r : ℕ → ℝ) (s : κ → ℝ)
+    (hr : Summable r) (hn : ∀ i j, 0 ≤ A i j) (hrow : ∀ i, ∑ j, A i j = r i)
+    (hcol : ∀ j, HasSum (fun i => A i j) (s j))
+    (K : Set ℕ) (L : Finset κ) (hzero : ∀ i ∈ K, ∀ j ∉ L, A i j = 0) :
+    (∑' i : K, r i) ≤ ∑ j ∈ L, s j ∧
+    ((∑' i : K, r i) = ∑ j ∈ L, s j ↔ ∀ i ∉ K, ∀ j ∈ L, A i j = 0) := by
   classical
-  let τ : ℕ → Finset (Fin n) := fun i => univ.filter (fun j => W i j)
-  have hτ : ∀ i j, j ∈ τ i ↔ W i j := fun i j => by simp [τ]
-  let g : Finset (Fin n) → ℕ → ℝ := fun T i => if τ i = T then r i else 0
-  have hg0 : ∀ T i, 0 ≤ g T i := fun T i => by
-    simp only [g]; split_ifs
-    · exact (hr i).le
-    · exact le_rfl
-  have hgs : ∀ T, Summable (g T) := fun T =>
-    Summable.of_nonneg_of_le (hg0 T) (fun i => by
-      simp only [g]; split_ifs
-      · exact le_rfl
-      · exact (hr i).le) hsum.summable
-  let m : Finset (Fin n) → ℝ := fun T => ∑' i, g T i
-  have hg : ∀ T, HasSum (g T) (m T) := fun T => (hgs T).hasSum
-  have hmX : ∀ X : Finset (Finset (Fin n)),
-      HasSum (fun i => if τ i ∈ X then r i else 0) (∑ T ∈ X, m T) := by
-    intro X
-    have := hasSum_sum (s := X) (fun T _ => hg T)
-    convert this using 1
-    funext i
-    simp only [g]
-    rw [sum_ite_eq]
-  have hrm : ∀ X : Finset (Finset (Fin n)),
-      OMA.S_mo_283744.rowMass r {i | τ i ∈ X} = ∑ T ∈ X, m T := by
-    intro X
-    unfold OMA.S_mo_283744.rowMass
-    rw [_root_.tsum_subtype]
-    rw [← (hmX X).tsum_eq]
-    apply tsum_congr
+  let f := K.indicator r
+  let g := fun i => ∑ j ∈ L, A i j
+  have hf : HasSum f (∑' i : K, r i) :=
+    hasSum_subtype_iff_indicator.mp (hr.subtype (· ∈ K)).hasSum
+  have hg : HasSum g (∑ j ∈ L, s j) := hasSum_sum (fun j _ => hcol j)
+  have inside (i : ℕ) (hi : i ∈ K) : f i = g i := by
+    rw [show f i = r i from Set.indicator_of_mem hi _, ← hrow i]
+    exact (Finset.sum_subset (Finset.subset_univ L) (fun j _ hj => hzero i hi j hj)).symm
+  have outside (i : ℕ) (hi : i ∉ K) : f i = 0 := Set.indicator_of_notMem hi _
+  have hle : f ≤ g := by
     intro i
-    simp [Set.indicator_apply]
-  have hmτ : ∀ i, 0 < m (τ i) := by
-    intro i
-    have := (hgs (τ i)).le_tsum i (fun j _ => hg0 _ j)
-    simp only [g, if_true] at this
-    exact lt_of_lt_of_le (hr i) this
-  have hmex : ∀ T, 0 < m T → ∃ i, τ i = T := by
-    intro T hT
+    by_cases hi : i ∈ K
+    · exact (inside i hi).le
+    · rw [outside i hi]
+      exact Finset.sum_nonneg (fun j _ => hn i j)
+  refine ⟨hasSum_le hle hf hg, ⟨?_, ?_⟩⟩
+  · intro heq i hi j hj
     by_contra h
-    push Not at h
-    have : g T = 0 := by funext i; simp [g, h i]
-    simp only [m, this, Pi.zero_apply, tsum_zero] at hT
-    exact lt_irrefl 0 hT
-  set ss := univ.filter (fun T : Finset (Fin n) => 0 < m T) with hss_def
-  have hτss : ∀ i, τ i ∈ ss := fun i => by simp [hss_def, hmτ i]
-  have htot : ∑ T ∈ ss, m T = ∑ j ∈ (univ : Finset (Fin n)), s j := by
-    rw [hss]
-    have := hmX ss
-    simp only [hτss, if_true] at this
-    exact this.unique hsum
-  let E : Finset (Fin n) → Fin n → Prop := fun T j => j ∈ T
-  have hK : ∀ X : Finset (Finset (Fin n)), ∀ i ∈ ({i | τ i ∈ X} : Set ℕ),
-      ∀ j ∉ nb E univ X, ¬ W i j := by
-    intro X i hi j hj hW
-    apply hj
-    simp only [nb, mem_filter, mem_univ, true_and]
-    exact ⟨τ i, hi, (hτ i j).2 hW⟩
-  have hH : ∀ X ⊆ ss, ∑ T ∈ X, m T ≤ ∑ j ∈ nb E univ X, s j := by
-    intro X _
-    rw [← hrm X]
-    exact (hc _ _ (hK X)).1
-  have hS : ∀ X ⊆ ss, ∀ T0 ∈ ss, T0 ∉ X → ∀ j0 ∈ nb E univ X, E T0 j0 →
-      ∑ T ∈ X, m T < ∑ j ∈ nb E univ X, s j := by
-    intro X _ T0 hT0 hT0X j0 hj0 hE
-    rw [← hrm X]
-    obtain ⟨h1, h2⟩ := hc _ _ (hK X)
-    refine lt_of_le_of_ne h1 (fun heq => ?_)
-    have hm0 : 0 < m T0 := by simpa [hss_def] using hT0
-    obtain ⟨i, hi⟩ := hmex T0 hm0
-    refine h2.1 heq i ?_ j0 hj0 ((hτ i j0).1 (hi ▸ hE))
-    simp only [Set.mem_setOf_eq, hi]; exact hT0X
-  obtain ⟨x, hx0, hxE, hrow, hcol⟩ := brualdi E ss univ m s
-    (fun T hT => by simpa [hss_def] using hT) (fun j _ => hs j) htot hH hS
-  refine ⟨fun i j => (r i / m (τ i)) * x (τ i) j, fun i j => ?_, fun i j => ?_, fun i => ?_, fun j => ?_⟩
-  · exact mul_nonneg (div_pos (hr i) (hmτ i)).le (hx0 _ _)
-  · rw [mul_pos_iff_of_pos_left (div_pos (hr i) (hmτ i)), hxE (τ i) (hτss i) j (mem_univ j)]
-    exact hτ i j
-  · rw [← mul_sum, hrow (τ i) (hτss i)]
-    field_simp [(hmτ i).ne']
-  · have := hasSum_sum (s := ss) (fun T _ => (hg T).mul_right (x T j / m T))
-    have e1 : (fun i => (r i / m (τ i)) * x (τ i) j) = fun i => ∑ T ∈ ss, g T i * (x T j / m T) := by
+    have hp := lt_of_le_of_ne (hn i j) (Ne.symm h)
+    have hlt : f i < g i := by
+      rw [outside i hi]
+      exact hp.trans_le (Finset.single_le_sum (fun j _ => hn i j) hj)
+    exact (hasSum_lt hle hlt hf hg).ne heq
+  · intro hz
+    have eq : f = g := by
       funext i
-      simp only [g, ite_mul, zero_mul]
-      rw [sum_ite_eq, if_pos (hτss i)]
-      ring
-    have e2 : ∑ T ∈ ss, m T * (x T j / m T) = s j := by
-      rw [← hcol j (mem_univ j)]
-      apply sum_congr rfl
-      intro T hT
-      have : 0 < m T := by simpa [hss_def] using hT
-      field_simp [this.ne']
-    rw [e1, ← e2]
-    exact this
+      by_cases hi : i ∈ K
+      · exact inside i hi
+      · rw [outside i hi]
+        exact (Finset.sum_eq_zero (fun j hj => hz i hi j hj)).symm
+    exact (eq ▸ hf : HasSum g _).unique hg
 
-end OMA.Aux283744
+end Brualdi
 
-theorem OMA.solution : type_of% @OMA.S_mo_283744.main := by
-  intro n r s W hr hs hsum hss
+namespace Brualdi
+
+/-- The mass of any collection of row classes is the sum of its class margins. -/
+theorem mass_union {β : Type*} [DecidableEq β] (g : ℕ → β) (r : ℕ → ℝ) (R : β → ℝ)
+    (hgroup : ∀ b, HasSum (fun i => if g i = b then r i else 0) (R b))
+    (T : Finset β) : (∑' i : {i : ℕ | g i ∈ T}, r i) = ∑ b ∈ T, R b := by
+  classical
+  have h := hasSum_sum (s := T) (fun b _ => hgroup b)
+  have fun_eq : (fun i => ∑ b ∈ T, if g i = b then r i else 0) =
+      ({i : ℕ | g i ∈ T} : Set ℕ).indicator r := by
+    funext i
+    simp [Set.indicator]
+  rw [fun_eq] at h
+  exact (hasSum_subtype_iff_indicator.mpr h).tsum_eq
+
+/-- Pull a finite cut back to all rows in its classes and use surjectivity to
+detect the opposite block in either direction. -/
+theorem transferCuts {β κ : Type*} [DecidableEq β]
+    (g : ℕ → β) (hg : Function.Surjective g) (r : ℕ → ℝ) (R : β → ℝ) (s : κ → ℝ)
+    (W : β → κ → Prop)
+    (hgroup : ∀ b, HasSum (fun i => if g i = b then r i else 0) (R b))
+    (hcut : ∀ (K : Set ℕ) (L : Finset κ), (∀ i ∈ K, ∀ j ∉ L, ¬ W (g i) j) →
+      (∑' i : K, r i) ≤ ∑ j ∈ L, s j ∧
+      ((∑' i : K, r i) = ∑ j ∈ L, s j ↔ ∀ i ∉ K, ∀ j ∈ L, ¬ W (g i) j))
+    (T : Finset β) (L : Finset κ) (hz : ∀ b ∈ T, ∀ j ∉ L, ¬ W b j) :
+    (∑ b ∈ T, R b) ≤ ∑ j ∈ L, s j ∧
+      ((∑ b ∈ T, R b) = ∑ j ∈ L, s j ↔ ∀ b ∉ T, ∀ j ∈ L, ¬ W b j) := by
+  have h := hcut {i | g i ∈ T} L (fun i hi => hz (g i) hi)
+  rw [mass_union g r R hgroup T] at h
+  refine ⟨h.1, h.2.trans ⟨?_, ?_⟩⟩
+  · intro hp b hb
+    obtain ⟨i, rfl⟩ := hg b
+    exact hp i hb
+  · intro hp i hi
+    exact hp _ hi
+
+end Brualdi
+
+namespace Brualdi
+
+/-- The sufficiency direction of the finite transportation theorem, for exact support. -/
+def FiniteBrualdi : Prop :=
+  ∀ (β : Type) [Fintype β] (n : ℕ) (R : β → ℝ) (s : Fin n → ℝ) (W : β → Fin n → Prop),
+    (∀ b, 0 < R b) → (∀ j, 0 < s j) → (∑ b, R b) = 1 → (∑ j, s j) = 1 →
+    (∀ (T : Finset β) (L : Finset (Fin n)), (∀ b ∈ T, ∀ j ∉ L, ¬ W b j) →
+      (∑ b ∈ T, R b) ≤ ∑ j ∈ L, s j ∧
+      ((∑ b ∈ T, R b) = ∑ j ∈ L, s j ↔ ∀ b ∉ T, ∀ j ∈ L, ¬ W b j)) →
+    ∃ B : β → Fin n → ℝ, (∀ b j, 0 ≤ B b j) ∧ (∀ b j, 0 < B b j ↔ W b j) ∧
+      (∀ b, ∑ j, B b j = R b) ∧ (∀ j, ∑ b, B b j = s j)
+
+theorem countable_of_finite (hf : FiniteBrualdi) :
+    ∀ (n : ℕ) (r : ℕ → ℝ) (s : Fin n → ℝ) (W : ℕ → Fin n → Prop),
+    (∀ i, 0 < r i) → (∀ j, 0 < s j) → HasSum r 1 → (∑ j, s j) = 1 →
+    ((∃ A : Matrix ℕ (Fin n) ℝ,
+      (∀ i j, 0 ≤ A i j) ∧ (∀ i j, 0 < A i j ↔ W i j) ∧
+      (∀ i, ∑ j, A i j = r i) ∧ (∀ j, HasSum (fun i => A i j) (s j))) ↔
+      OMA.S_mo_283744.supportCondition r s W) := by
+  classical
+  intro n r s W hr hs hrSum hsSum
   constructor
-  · rintro ⟨A, h0, hW, hrow, hcol⟩
-    exact OMA.Aux283744b.nec n r s W A h0 hW hrow hcol
-  · intro hc
-    exact OMA.Aux283744.suff n r s W hr hs hsum hss hc
+  · rintro ⟨A, hn, hp, hrow, hcol⟩ K L hz
+    have zero (i j) : A i j = 0 ↔ ¬ W i j := by
+      rw [← hp]
+      exact ⟨fun h => by simp [h], fun h => le_antisymm (le_of_not_gt h) (hn _ _)⟩
+    obtain ⟨hle, heq⟩ := cutNecessary A r s hrSum.summable hn hrow hcol K L
+      (fun i hi j hj => (zero i j).mpr (hz i hi j hj))
+    exact ⟨hle, heq.trans ⟨fun h i hi j hj => (zero i j).mp (h i hi j hj),
+      fun h i hi j hj => (zero i j).mpr (h i hi j hj)⟩⟩
+  · intro cut
+    let tag (i : ℕ) := Finset.univ.filter (fun j => W i j)
+    let β := Set.range tag
+    let _ : Fintype β := Fintype.ofFinite β
+    let g (i : ℕ) : β := ⟨tag i, i, rfl⟩
+    have onto : Function.Surjective g := by
+      rintro ⟨_, i, rfl⟩
+      exact ⟨i, rfl⟩
+    let pattern (b : β) (j : Fin n) := j ∈ b.val
+    have mem_iff (i j) : pattern (g i) j ↔ W i j := by simp [pattern, g, tag]
+    let R (b : β) : ℝ := ∑' i, if g i = b then r i else 0
+    have nonneg (b : β) (i : ℕ) : 0 ≤ (if g i = b then r i else 0) := by
+      split <;> first | exact (hr i).le | exact le_rfl
+    have summable (b : β) : Summable (fun i => if g i = b then r i else 0) := by
+      apply Summable.of_nonneg_of_le (nonneg b) _ hrSum.summable
+      intro i
+      split <;> first | exact le_rfl | exact (hr i).le
+    have groupSum (b : β) : HasSum (fun i => if g i = b then r i else 0) (R b) :=
+      (summable b).hasSum
+    have pos (b : β) : 0 < R b := by
+      obtain ⟨i, hi⟩ := onto b
+      apply (summable b).tsum_pos (nonneg b) i
+      simpa [hi] using hr i
+    have total : (∑ b, R b) = 1 := by
+      have allGroups : HasSum r (∑ b, R b) := by
+        simpa using hasSum_sum (s := Finset.univ) (fun b _ => groupSum b)
+      exact allGroups.unique hrSum
+    have cut' : ∀ (K : Set ℕ) (L : Finset (Fin n)),
+        (∀ i ∈ K, ∀ j ∉ L, ¬ pattern (g i) j) →
+        (∑' i : K, r i) ≤ ∑ j ∈ L, s j ∧
+        ((∑' i : K, r i) = ∑ j ∈ L, s j ↔ ∀ i ∉ K, ∀ j ∈ L, ¬ pattern (g i) j) := by
+      simpa only [mem_iff, OMA.S_mo_283744.supportCondition, OMA.S_mo_283744.rowMass] using cut
+    obtain ⟨B, hn, hp, hrow, hcol⟩ := hf β n R s pattern pos hs total hsSum
+      (transferCuts g onto r R s pattern groupSum cut')
+    obtain ⟨A, hA, hpos, hrowA, hcolA⟩ := expandRows g r R s B hr pos groupSum hn hrow hcol
+    exact ⟨A, hA, fun i j => (hpos i j).trans ((hp _ j).trans (mem_iff i j)), hrowA, hcolA⟩
+
+end Brualdi
+
+namespace FiniteTransport
+open Finset Set
+variable {I J : Type} [Fintype I] [Fintype J]
+
+def Feasible (R : I → ℝ) (W : I → J → Prop) (B : I → J → ℝ) : Prop :=
+  (∀ i j, 0 ≤ B i j) ∧ (∀ i j, ¬ W i j → B i j = 0) ∧ ∀ i, ∑ j, B i j = R i
+
+def err (s : J → ℝ) (B : I → J → ℝ) (j : J) := ∑ i, B i j - s j
+def energy (s : J → ℝ) (B : I → J → ℝ) := ∑ j, err s B j ^ 2
+
+private theorem closedForall {X : Type*} {A : Sort*} [TopologicalSpace X] {P : A → X → Prop}
+    (h : ∀ a, IsClosed {x | P a x}) : IsClosed {x | ∀ a, P a x} := by
+  simpa only [Set.ofPred_forall] using isClosed_iInter h
+
+theorem minimizer (R : I → ℝ) (s : J → ℝ) (W : I → J → Prop)
+    (hR : ∀ i, 0 ≤ R i) (hW : ∀ i, ∃ j, W i j) :
+    ∃ B, Feasible R W B ∧ ∀ C, Feasible R W C → energy s B ≤ energy s C := by
+  classical
+  let S := {B : I → J → ℝ | Feasible R W B}
+  have closedS : IsClosed S := by
+    unfold S Feasible
+    refine IsClosed.inter ?_ (IsClosed.inter ?_ ?_)
+    · exact closedForall (fun i => closedForall (fun j => isClosed_le continuous_const (by fun_prop)))
+    · exact closedForall (fun i => closedForall (fun j => closedForall
+        (fun _ => isClosed_eq (by fun_prop) continuous_const)))
+    · exact closedForall (fun i => isClosed_eq (by fun_prop) continuous_const)
+  have incl : S ⊆ Set.Icc (0 : I → J → ℝ) (fun i _ => R i) := by
+    intro B hB
+    refine ⟨hB.1,fun i j => ?_⟩
+    change B i j ≤ R i
+    rw [← hB.2.2 i]
+    exact single_le_sum (fun k _ => hB.1 i k) (mem_univ j)
+  choose pick allowed using hW
+  have nonemptyS : S.Nonempty := by
+    refine ⟨fun i j => if pick i = j then R i else 0,?_,?_,?_⟩
+    · intro i j; dsimp only; split_ifs <;> simp [hR]
+    · intro i j hn; dsimp only; rw [if_neg]; rintro rfl; exact hn (allowed i)
+    · intro i; simp
+  have cont : Continuous (energy (I := I) s) := by unfold energy err; fun_prop
+  exact (isCompact_Icc.of_isClosed_subset closedS incl).exists_isMinOn nonemptyS cont.continuousOn
+
+theorem move_error (R : I → ℝ) (s : J → ℝ) (W : I → J → Prop)
+    {B : I → J → ℝ} (hb : Feasible R W B)
+    (best : ∀ C, Feasible R W C → energy s B ≤ energy s C)
+    (i : I) (j k : J) (pos : 0 < B i j) (ok : W i k) : err s B j ≤ err s B k := by
+  classical
+  by_contra! h
+  have ne : j ≠ k := fun e => (ne_of_lt h) (e ▸ rfl)
+  let t := min (B i j) ((err s B j - err s B k)/2)
+  have ht : 0 < t := lt_min pos (by linarith)
+  have htj : t ≤ B i j := min_le_left _ _
+  have htgap : t ≤ (err s B j - err s B k)/2 := min_le_right _ _
+  let a (l : J) := (if l = k then t else 0) - (if l = j then t else 0)
+  let C (r : I) (l : J) := B r l + (if r = i then a l else 0)
+  have feas : Feasible R W C := by
+    refine ⟨?_,?_,?_⟩
+    · intro r l
+      have bn := hb.1 r l
+      by_cases hr : r = i <;> by_cases hj : l = j <;> by_cases hk : l = k <;>
+        simp_all [C,a] ; linarith
+    · intro r l hn
+      have zero := hb.2.1 r l hn
+      by_cases hr : r = i <;> by_cases hj : l = j <;> by_cases hk : l = k <;>
+        simp_all [C,a]
+    · intro r
+      by_cases e : r = i <;> simp [C,e,a,Finset.sum_add_distrib,Finset.sum_sub_distrib,hb.2.2]
+  have changeErr (l : J) : err s C l = err s B l + a l := by
+    simp [C,err,Finset.sum_add_distrib]; ring
+  have delta (l : J) : err s C l ^ 2 - err s B l ^ 2 =
+      (if l=k then 2*err s B k*t+t^2 else 0) +
+      (if l=j then -2*err s B j*t+t^2 else 0) := by
+    rw [changeErr]
+    by_cases hj : l=j <;> by_cases hk : l=k <;> simp_all [a] <;> ring
+  have lower := sub_nonneg.mpr (best C feas)
+  unfold energy at lower
+  rw [← Finset.sum_sub_distrib] at lower
+  simp only [delta,Finset.sum_add_distrib,Finset.sum_ite_eq',Finset.mem_univ,if_true] at lower
+  nlinarith [mul_pos ht (show 0 < err s B j - err s B k - t by linarith)]
+end FiniteTransport
+
+namespace FiniteTransport
+open Finset
+variable {I J : Type} [Fintype I] [Fintype J]
+
+theorem cut_mass (B : I → J → ℝ) (T : Finset I) (L : Finset J)
+    (out : ∀ i ∈ T, ∀ j ∉ L, B i j = 0)
+    (inc : ∀ i ∉ T, ∀ j ∈ L, B i j = 0) :
+    (∑ i ∈ T, ∑ j, B i j) = ∑ j ∈ L, ∑ i, B i j := by
+  classical
+  calc
+    _ = ∑ i ∈ T, ∑ j ∈ L, B i j := by
+      apply Finset.sum_congr rfl; intro i hi
+      exact (Finset.sum_subset (Finset.subset_univ L) (fun j _ hn => out i hi j hn)).symm
+    _ = ∑ j ∈ L, ∑ i ∈ T, B i j := Finset.sum_comm
+    _ = _ := by
+      apply Finset.sum_congr rfl; intro j hj
+      exact Finset.sum_subset (Finset.subset_univ T) (fun i _ hn => inc i hn j hj)
+
+theorem weak_transport (R : I → ℝ) (s : J → ℝ) (W : I → J → Prop)
+    (hR : ∀ i, 0 ≤ R i) (hW : ∀ i, ∃ j, W i j) (total : ∑ i, R i = ∑ j, s j)
+    (cut : ∀ (T : Finset I) (L : Finset J), (∀ i ∈ T, ∀ j ∉ L, ¬ W i j) →
+      ∑ i ∈ T, R i ≤ ∑ j ∈ L, s j) :
+    ∃ B, Feasible R W B ∧ ∀ j, ∑ i, B i j = s j := by
+  classical
+  obtain ⟨B,hB,best⟩ := minimizer R s W hR hW
+  let L : Finset J := univ.filter (fun j => 0 < err s B j)
+  let T : Finset I := univ.filter (fun i => ∃ j ∈ L, 0 < B i j)
+  have noOut : ∀ i ∈ T, ∀ k ∉ L, ¬ W i k := by
+    intro i hi k hk ok
+    obtain ⟨j,hj,pos⟩ := (mem_filter.mp hi).2
+    exact hk (mem_filter.mpr ⟨mem_univ _,lt_of_lt_of_le (mem_filter.mp hj).2
+      (move_error R s W hB best i j k pos ok)⟩)
+  have eq := cut_mass B T L (fun i hi j hj => hB.2.1 i j (noOut i hi j hj)) (by
+    intro i hi j hj
+    by_contra hn
+    exact hi (mem_filter.mpr ⟨mem_univ _,j,hj,lt_of_le_of_ne (hB.1 i j) (Ne.symm hn)⟩))
+  simp only [hB.2.2] at eq
+  have cap := cut T L noOut
+  have none (j : J) : err s B j ≤ 0 := by
+    by_contra! h
+    have pos : 0 < ∑ k ∈ L, err s B k :=
+      Finset.sum_pos (fun k hk => (mem_filter.mp hk).2) ⟨j,mem_filter.mpr ⟨mem_univ _,h⟩⟩
+    simp only [err,Finset.sum_sub_distrib] at pos
+    linarith
+  have sumzero : ∑ j, err s B j = 0 := by
+    simp only [err,Finset.sum_sub_distrib]
+    rw [Finset.sum_comm]
+    simp only [hB.2.2,total,sub_self]
+  refine ⟨B,hB,fun j => sub_eq_zero.mp ?_⟩
+  exact (Finset.sum_eq_zero_iff_of_nonpos (fun k _ => none k)).mp sumzero j (mem_univ j)
+end FiniteTransport
+
+open scoped Topology
+namespace FiniteTransport
+open Finset Filter
+theorem finite_exact : Brualdi.FiniteBrualdi := by
+  classical
+  intro I _ n R s W hR _ htot stot cut
+  let D (i : I) (j : Fin n) : ℝ := if W i j then 1 else 0
+  let u (i : I) : ℝ := ∑ j, D i j
+  let v (j : Fin n) : ℝ := ∑ i, D i j
+  have totalD : ∑ i, u i = ∑ j, v j := Finset.sum_comm
+  have allowed (i : I) : ∃ j, W i j := by
+    by_contra! h
+    have q := (cut {i} ∅ (by simpa using h)).1
+    simp at q
+    linarith [hR i]
+  have posR (i : I) : ∀ᶠ e : ℝ in 𝓝 0, 0 < R i - e * u i := by
+    apply ContinuousAt.eventually_lt (f := fun _ : ℝ => 0) (g := fun e => R i - e*u i)
+      (by fun_prop) (by fun_prop)
+    simpa using hR i
+  have residual (T : Finset I) (L : Finset (Fin n)) :
+      ∀ᶠ e : ℝ in 𝓝 0, (∀ i ∈ T, ∀ j ∉ L, ¬ W i j) →
+        ∑ i ∈ T, (R i - e*u i) ≤ ∑ j ∈ L, (s j - e*v j) := by
+    by_cases closed : ∀ i ∈ T, ∀ j ∉ L, ¬ W i j
+    · obtain ⟨le,iff⟩ := cut T L closed
+      rcases le.eq_or_lt with he|hl
+      · have eqD := cut_mass D T L
+          (fun i hi j hj => if_neg (closed i hi j hj))
+          (fun i hi j hj => if_neg (iff.mp he i hi j hj))
+        exact Eventually.of_forall (fun e _ => by
+          simp only [Finset.sum_sub_distrib,← Finset.mul_sum,he]
+          exact le_of_eq (by change _ - e*(∑ i ∈ T, ∑ j, D i j) = _; rw [eqD]))
+      · have lt : ∀ᶠ e : ℝ in 𝓝 0, (∑ i ∈ T, R i) - e*(∑ i ∈ T, u i) <
+            (∑ j ∈ L, s j) - e*(∑ j ∈ L, v j) := by
+          apply ContinuousAt.eventually_lt (by fun_prop) (by fun_prop)
+          simpa using hl
+        filter_upwards [lt] with e h _
+        simpa [Finset.sum_sub_distrib,← Finset.mul_sum] using h.le
+    · exact Eventually.of_forall (fun _ hc => False.elim (closed hc))
+  have okR := (Filter.eventually_all.mpr posR).filter_mono (nhdsWithin_le_nhds (s := Set.Ioi 0))
+  have okC := (Filter.eventually_all.mpr (fun T => Filter.eventually_all.mpr (residual T))).filter_mono
+    (nhdsWithin_le_nhds (s := Set.Ioi 0))
+  have hePos : ∀ᶠ e : ℝ in 𝓝[>] 0, 0 < e := self_mem_nhdsWithin
+  obtain ⟨e,he,hre,hce⟩ := (hePos.and (okR.and okC)).exists
+  have total : ∑ i, (R i-e*u i) = ∑ j, (s j-e*v j) := by
+    simp [Finset.sum_sub_distrib,← Finset.mul_sum,htot,stot,totalD]
+  obtain ⟨B,hB,cols⟩ := weak_transport (fun i => R i-e*u i) (fun j => s j-e*v j) W
+    (fun i => (hre i).le) allowed total hce
+  refine ⟨fun i j => B i j + e*D i j,?_,?_,?_,?_⟩
+  · intro i j
+    by_cases w : W i j <;> simp [D,w] <;> linarith [hB.1 i j]
+  · intro i j
+    by_cases w : W i j
+    · simp [D,w]; linarith [hB.1 i j]
+    · simp [D,w,hB.2.1 i j w]
+  · intro i
+    simp [Finset.sum_add_distrib,← Finset.mul_sum,hB.2.2,u]
+  · intro j
+    simp [Finset.sum_add_distrib,← Finset.mul_sum,cols,v]
+end FiniteTransport
+
+theorem OMA.solution : type_of% @OMA.S_mo_283744.main :=
+  Brualdi.countable_of_finite FiniteTransport.finite_exact
