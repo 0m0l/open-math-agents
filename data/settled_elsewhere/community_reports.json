@@ -8898,6 +8898,17 @@
     "RoaringRagnar",
     "drdedge"
    ]
+  },
+  "Erdos1160.erdos_1160.variants.sum": {
+   "reason": "Community review (issue 181036): [Left to Solve problem page](https://lefttosolve.com/p/Erdos1160.erdos_1160.variants.sum) The exact Lean target is `∀ᶠ m : ℕ in atTop, ∑ n ∈ Finset.Ico 1 (2 ^ m), g n ≤ g (2 ^ m)`. Yinan Li and Youming Qiao, *From almost tight p-group enumeration to 2-group domination among finite groups*, [arXiv:2610.14509v3](https://arxiv.org/abs/2610.14509v3), revised 12 November 2026. See [Corollary 1.5](https://arxiv.org/pdf/2610.14509v3#page=8) and its proof in §15.7 (Corollary 15.11). The paper's f(n) and the Lean statement's g(n) both count isomorphism classes of groups of order n. Its cumulative F(2^m − 1) therefore sums the counts over exactly `Finset.Ico 1 (2 ^ m)`. Corollary 1.5 gives F(2^m − 1) / f(2^m) = 2^(−2m²/9 + O(m)), which tends to zero. In particular, the sum is strictly smaller than g(2^m) for all sufficiently large integers m, implying the eventual weak inequality in the Lean target. Please review the sum variant for the catalogue's settled-elsewhere status. This literature report was prepared with Codex assistance.",
+   "source": "https://lefttosolve.com/p/Erdos1160.erdos_1160.variants.sum",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/181036",
+   "date": "2026-12-23",
+   "reporter": "blcj114514",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ]
   }
  }
 }
