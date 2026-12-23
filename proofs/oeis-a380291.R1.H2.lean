@@ -30,7 +30,7 @@ section
 
 namespace BalaProduct
 
-open PowerSeries
+open PowerSeries Finset
 
 noncomputable def geom (R : Type*) [CommRing R] (k : ℕ) : PowerSeries R := 1 + X ^ k
 
@@ -39,7 +39,7 @@ theorem map_geom (R S : Type*) [CommRing R] [CommRing S] (f : R →+* S) (k : �
   simp [geom]
 
 noncomputable def finiteProduct (R : Type*) [CommRing R] (N : ℕ) : PowerSeries R :=
-  ∏ k ∈ Finset.Icc 1 N, (geom R k) ^ (k ^ 2)
+  ∏ k ∈ Icc 1 N, (geom R k) ^ (k ^ 2)
 
 theorem map_finite (R S : Type*) [CommRing R] [CommRing S] (f : R →+* S) (N : ℕ) :
     map f (finiteProduct R N) = finiteProduct S N := by
@@ -76,7 +76,7 @@ theorem trunc_geom_pow {R : Type*} [CommRing R] {n k : ℕ} (hn : n < k) (b : �
 theorem finite_succ (R : Type*) [CommRing R] (N : ℕ) :
     finiteProduct R (N+1) = finiteProduct R N * geom R (N+1) ^ ((N+1)^2) := by
   dsimp [finiteProduct]
-  rw [Finset.prod_Icc_succ_top (by omega : 1 ≤ N+1)]
+  rw [prod_Icc_succ_top (by omega : 1 ≤ N+1)]
 
 theorem trunc_finite {R : Type*} [CommRing R] {n M : ℕ} (h : n ≤ M) :
     trunc (n+1) (finiteProduct R M) = trunc (n+1) (finiteProduct R n) := by
@@ -205,7 +205,7 @@ theorem E_logFactor (k : ℕ) : E (logFactor k) = geom ℚ k ^ (k^2) := by
       E_harmonic, geom]
     simp [expand_X]
 
-noncomputable def finiteLog (N : ℕ) : PowerSeries ℚ := ∑ k ∈ Finset.Icc 1 N, logFactor k
+noncomputable def finiteLog (N : ℕ) : PowerSeries ℚ := ∑ k ∈ Icc 1 N, logFactor k
 
 theorem finiteLog_const (N : ℕ) : constantCoeff (finiteLog N) = 0 := by
   simp [finiteLog, logFactor_zero]
@@ -215,7 +215,7 @@ theorem E_finiteLog (N : ℕ) : E (finiteLog N) = finiteProduct ℚ N := by
   | zero => simp [finiteLog, finiteProduct, E_zero]
   | succ N ih =>
     have hs : finiteLog (N+1) = finiteLog N + logFactor (N+1) :=
-      Finset.sum_Icc_succ_top (by omega) _
+      sum_Icc_succ_top (by omega) _
     rw [hs, E_add _ _ (finiteLog_const _) (logFactor_zero _), ih, E_logFactor, finite_succ]
 
 noncomputable def H : PowerSeries ℚ :=
@@ -232,15 +232,15 @@ theorem coeff_finiteLog (N i : ℕ) (hi : i ≤ N) :
   · rw [coeff_zero_eq_constantCoeff, finiteLog_const, H, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]; simp
   dsimp [finiteLog, H]
   rw [map_sum, coeff_mk]
-  have hs : i.succ.divisors = (Finset.Icc 1 N).filter (· ∣ i+1) := by
+  have hs : i.succ.divisors = (Icc 1 N).filter (· ∣ i+1) := by
     ext a
-    rw [Finset.mem_filter, Nat.mem_divisors, Finset.mem_Icc]
+    rw [mem_filter, Nat.mem_divisors, mem_Icc]
     constructor
     · intro ⟨hd, _⟩
       exact ⟨⟨Nat.pos_of_dvd_of_pos hd (by omega), (Nat.le_of_dvd (by omega) hd).trans hi⟩,hd⟩
     · intro ha; exact ⟨ha.2, by omega⟩
-  rw [hs, Finset.sum_filter]
-  exact Finset.sum_congr rfl fun k hk => coeff_logFactor (by have := (Finset.mem_Icc.mp hk).1; omega) _
+  rw [hs, sum_filter]
+  exact sum_congr rfl fun k hk => coeff_logFactor (by have := (mem_Icc.mp hk).1; omega) _
 
 theorem trunc_H (N : ℕ) : trunc (N+1) H = trunc (N+1) (finiteLog N) := by
   ext i
@@ -288,7 +288,7 @@ theorem coeff_H_div (n : ℕ) :
     coeff n H = ∑ x ∈ n.divisors, ((n/x : ℕ):ℚ)^2 * ((-1 : ℚ) ^ (x + 1) * (x:ℚ)⁻¹) := by
   rw [H, coeff_mk]
   conv_rhs => rw [← Nat.sum_div_divisors n (fun x => ((n / x : ℕ):ℚ)^2 * ((-1 : ℚ) ^ (x + 1) * (x:ℚ)⁻¹))]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro x hx
   simp [Nat.div_div_self (Nat.dvd_of_mem_divisors hx) (Nat.ne_zero_of_mem_divisors hx)]
 
@@ -308,7 +308,7 @@ theorem coeff_delta {p : ℕ} (hp : p ≠ 0) (hpo : Odd p) (n : ℕ) :
     let f : ℕ → ℚ := fun x => ((p*m / x : ℕ):ℚ)^2 * ((-1 : ℚ) ^ (x + 1) * (x:ℚ)⁻¹)
     have hs : ((p*m).divisors.filter (p ∣ ·)) = m.divisors.image (p * ·) := by
       ext x
-      simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_image]
+      simp only [mem_filter, Nat.mem_divisors, mem_image]
       constructor
       · rintro ⟨⟨hx, hm⟩, ⟨k, rfl⟩⟩
         exact ⟨k, ⟨(Nat.mul_dvd_mul_iff_left hp.bot_lt).mp hx, (mul_ne_zero_iff.mp hm).2⟩, rfl⟩
@@ -316,19 +316,19 @@ theorem coeff_delta {p : ℕ} (hp : p ≠ 0) (hpo : Odd p) (n : ℕ) :
         exact ⟨⟨Nat.mul_dvd_mul_left p hk, mul_ne_zero hp hm⟩, dvd_mul_right p k⟩
     have hk : ∑ x ∈ (p*m).divisors.filter (p ∣ ·), f x =
         (p:ℚ)⁻¹ * ∑ k ∈ m.divisors, ((m/k : ℕ):ℚ)^2 * ((-1 : ℚ) ^ (k + 1) * (k:ℚ)⁻¹) := by
-      rw [hs, Finset.sum_image (by intro x hx y hy h; exact Nat.eq_of_mul_eq_mul_left hp.bot_lt h),
-        Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [hs, sum_image (by intro x hx y hy h; exact Nat.eq_of_mul_eq_mul_left hp.bot_lt h),
+        mul_sum]
+      apply sum_congr rfl
       intro k _
       dsimp [f]
       rw [Nat.mul_div_mul_left _ _ hp.bot_lt, Nat.cast_mul, neg_one_pow_odd_mul hpo]
       ring
     change (∑ x ∈ (p*m).divisors, f x) - _ = ∑ x ∈ (p*m).divisors, _
-    rw [← hk, ← Finset.sum_filter]
+    rw [← hk, ← sum_filter]
     apply sub_eq_of_eq_add
-    simpa using (Finset.sum_filter_add_sum_filter_not (s := (p*m).divisors) (p := fun x => ¬p ∣ x) (f := f)).symm
+    simpa using (sum_filter_add_sum_filter_not (s := (p*m).divisors) (p := fun x => ¬p ∣ x) (f := f)).symm
   · rw [if_neg hd, smul_zero, sub_zero]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro x hx
     rw [if_pos (fun h => hd (h.trans (Nat.dvd_of_mem_divisors hx)))]
 
@@ -520,6 +520,7 @@ end
 section
 
 namespace Bala
+open Finset
 
 structure Quad where
   a : ℕ
@@ -536,7 +537,7 @@ protected theorem Quad.ext {u v : Quad} (ha : u.a = v.a) (hb : u.b = v.b)
 
 /-- The positive solutions of `a*x+b*y=N`. -/
 def quadSet (N : ℕ) : Finset Quad :=
-  let s := Finset.Icc 1 N
+  let s := Icc 1 N
   ((s ×ˢ s ×ˢ s ×ˢ s).image
     (fun t : ℕ × ℕ × ℕ × ℕ => Quad.mk t.1 t.2.1 t.2.2.1 t.2.2.2)).filter
     (fun u => u.a * u.x + u.b * u.y = N)
@@ -545,8 +546,8 @@ def quadSet (N : ℕ) : Finset Quad :=
     u ∈ quadSet N ↔ 0 < u.a ∧ 0 < u.b ∧ 0 < u.x ∧ 0 < u.y ∧
       u.a * u.x + u.b * u.y = N := by
   rcases u with ⟨a,b,x,y⟩
-  simp only [quadSet, Finset.mem_filter, Finset.mem_image, Finset.mem_product,
-    Finset.mem_Icc, Prod.exists, Quad.mk.injEq]
+  simp only [quadSet, mem_filter, mem_image, mem_product,
+    mem_Icc, Prod.exists, Quad.mk.injEq]
   constructor
   · rintro ⟨⟨a',b',x',y',⟨ha,hb,hx,hy⟩,rfl,rfl,rfl,rfl⟩,he⟩
     exact ⟨ha.1, hb.1, hx.1, hy.1, he⟩
@@ -597,16 +598,14 @@ theorem slope_compatible {p s N : ℕ} (hp : p.Prime) (hN : p^s ∣ N)
   · rw [if_pos hy]
     have hi := ZMod.coe_mul_inv_eq_one u.y (hp.coprime_pow_of_not_dvd (m:=s) hy)
     constructor
-    · calc _ = u.a * ((u.y : ZMod (p^s)) * (u.y : ZMod (p^s))⁻¹) := by ring
-           _ = _ := by rw [hi,mul_one]
+    · linear_combination (u.a : ZMod (p^s)) * hi
     · linear_combination (u.y : ZMod (p^s))⁻¹ * hzero - (u.b : ZMod (p^s)) * hi
   · have hx : ¬p ∣ u.x := hu.resolve_left hy
     rw [if_neg hy, if_pos hx]
     have hi := ZMod.coe_mul_inv_eq_one u.x (hp.coprime_pow_of_not_dvd (m:=s) hx)
     constructor
     · linear_combination -(u.x : ZMod (p^s))⁻¹ * hzero + (u.a : ZMod (p^s)) * hi
-    · calc _ = -(u.b : ZMod (p^s)) * ((u.x : ZMod (p^s)) * (u.x : ZMod (p^s))⁻¹) := by ring
-           _ = _ := by rw [hi,mul_one]
+    · linear_combination -(u.b : ZMod (p^s)) * hi
 
 theorem square_weight {q : ℕ} (u : Quad) {t : ZMod q} (ht : compatible u t)
     (hx : Nat.Coprime u.x q) (hy : Nat.Coprime u.y q) :
@@ -672,7 +671,7 @@ section
 
 namespace BalaChain
 
-open Bala
+open Bala Finset
 
 private theorem mem_coords {n : ℕ} {x : Quad} : x ∈ quadSet n ↔
     0 < x.x ∧ 0 < x.y ∧ 0 < x.a ∧ 0 < x.b ∧ x.x*x.a + x.y*x.b = n := by
@@ -696,14 +695,10 @@ theorem mem_step {n : ℕ} {x : Quad} (hx : x ∈ quadSet n) (hkl : x.a ≠ x.b)
   by_cases h' : l < k
   · simp only [step,if_pos h',mem_coords]
     refine ⟨⟨ha,by omega,by omega,hl,?_⟩,by omega⟩
-    have : k = (k-l)+l := by omega
-    calc a * (k-l) + (a+b) * l = a * ((k-l)+l) + b * l := by ring
-         _ = n := by rw [←this,e]
+    rw [← e]; zify [h'.le]; ring
   · simp only [step,if_neg h',mem_coords]
     refine ⟨⟨by omega,hb,hk,by omega,?_⟩,by omega⟩
-    have : l = (l-k)+k := by omega
-    calc (a+b)*k + b*(l-k) = a*k + b*((l-k)+k) := by ring
-         _ = n := by rw [←this,e]
+    rw [← e]; zify [not_lt.mp h']; ring
 
 theorem mem_previous {n : ℕ} {x : Quad} (hx : x ∈ quadSet n) (hab : x.x ≠ x.y) :
     previous x ∈ quadSet n ∧ (previous x).a ≠ (previous x).b := by
@@ -713,15 +708,10 @@ theorem mem_previous {n : ℕ} {x : Quad} (hx : x ∈ quadSet n) (hab : x.x ≠ 
   by_cases h' : a < b
   · simp only [previous,if_pos h',mem_coords]
     refine ⟨⟨ha,by omega,by omega,hl,?_⟩,by omega⟩
-    have : b = b-a+a := by omega
-    calc a*(k+l)+(b-a)*l = a*k+((b-a)+a)*l := by ring
-         _ = n := by rw [←this,e]
-  · have hba : b ≤ a := by omega
-    simp only [previous,if_neg h',mem_coords]
+    rw [← e]; zify [h'.le]; ring
+  · simp only [previous,if_neg h',mem_coords]
     refine ⟨⟨by omega,hb,hk,by omega,?_⟩,by omega⟩
-    have : a = a-b+b := by omega
-    calc (a-b)*k+b*(l+k) = ((a-b)+b)*k+b*l := by ring
-         _ = n := by rw [←this,e]
+    rw [← e]; zify [not_lt.mp h']; ring
 
 theorem previous_step {n : ℕ} {x : Quad} (hx : x ∈ quadSet n) (hkl : x.a ≠ x.b) :
     previous (step x) = x := by
@@ -744,20 +734,9 @@ theorem step_previous {n : ℕ} {x : Quad} (hx : x ∈ quadSet n) (hab : x.x ≠
 theorem internal_sum {R : Type*} [AddCommMonoid R] (n : ℕ) (f : Quad → R) :
     ∑ x ∈ (quadSet n).filter (fun x => x.a ≠ x.b), f (step x) =
       ∑ x ∈ (quadSet n).filter (fun x => x.x ≠ x.y), f x := by
-  apply Finset.sum_nbij' step previous
-  · intro x hx
-    obtain ⟨h₁,h₂⟩ := Finset.mem_filter.mp hx
-    exact Finset.mem_filter.mpr (mem_step h₁ h₂)
-  · intro x hx
-    obtain ⟨h₁,h₂⟩ := Finset.mem_filter.mp hx
-    exact Finset.mem_filter.mpr (mem_previous h₁ h₂)
-  · intro x hx
-    obtain ⟨h₁,h₂⟩ := Finset.mem_filter.mp hx
-    exact previous_step h₁ h₂
-  · intro x hx
-    obtain ⟨h₁,h₂⟩ := Finset.mem_filter.mp hx
-    exact step_previous h₁ h₂
-  · intros; rfl
+  refine sum_nbij' step previous ?_ ?_ ?_ ?_ fun _ _ => rfl <;> simp only [mem_filter]
+  exacts [fun _ h => mem_step h.1 h.2, fun _ h => mem_previous h.1 h.2,
+    fun _ h => previous_step h.1 h.2, fun _ h => step_previous h.1 h.2]
 
 /-- the signed potential, by the parities of `x` and `y` -/
 def pot {R : Type*} [CommRing R] (z : Quad) : R :=
@@ -773,13 +752,8 @@ theorem pot_step {R : Type*} [CommRing R] (z : Quad) :
   have hy : z.y % 2 = 0 ∨ z.y % 2 = 1 := by omega
   have hs : (z.x + z.y) % 2 = (z.x % 2 + z.y % 2) % 2 := by omega
   unfold step
-  by_cases h : z.b < z.a
-  · rw [if_pos h]
-    simp only [pot, BalaSlope.sgn, hs]
-    rcases hx with hx | hx <;> rcases hy with hy | hy <;> simp [hx, hy] <;> push_cast <;> ring
-  · rw [if_neg h]
-    simp only [pot, BalaSlope.sgn, hs]
-    rcases hx with hx | hx <;> rcases hy with hy | hy <;> simp [hx, hy] <;> push_cast <;> ring
+  split <;> simp only [pot, BalaSlope.sgn, hs] <;>
+    rcases hx with hx | hx <;> rcases hy with hy | hy <;> simp [hx, hy] <;> ring
 
 theorem telescope2 {R : Type*} [CommRing R] (n : ℕ) (w : Quad → R) (P V : Quad → R)
     (hP : ∀ z, P (step z) = P z + V z)
@@ -793,18 +767,18 @@ theorem telescope2 {R : Type*} [CommRing R] (n : ℕ) (w : Quad → R) (P V : Qu
       (∑ z ∈ (quadSet n).filter (fun z => z.a ≠ z.b), w z * P (step z)) =
       ∑ z ∈ (quadSet n).filter (fun z => z.x ≠ z.y), w z * P z := by
     rw [←hS]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro z hz
-    obtain ⟨hm, h⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hm, h⟩ := mem_filter.mp hz
     rw [hw z hm h]
-  have h₁ := Finset.sum_filter_add_sum_filter_not (s := quadSet n)
+  have h₁ := sum_filter_add_sum_filter_not (s := quadSet n)
     (fun z => z.a = z.b) (fun z => w z * P (step z))
-  have h₂ := Finset.sum_filter_add_sum_filter_not (s := quadSet n)
+  have h₂ := sum_filter_add_sum_filter_not (s := quadSet n)
     (fun z => z.x = z.y) (fun z => w z * P z)
   have ht : (∑ z ∈ quadSet n, w z * P (step z)) =
       (∑ z ∈ quadSet n, w z * P z) + (∑ z ∈ quadSet n, w z * V z) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [← sum_add_distrib]
+    apply sum_congr rfl
     intro z hz
     rw [hP,mul_add]
   rw [hmove] at h₁
@@ -828,18 +802,18 @@ theorem telescope {R : Type*} [CommRing R] (n : ℕ) (w : Quad → R)
       (∑ z ∈ (quadSet n).filter (fun z => z.a ≠ z.b), w z * quadratic (step z)) =
       ∑ z ∈ (quadSet n).filter (fun z => z.x ≠ z.y), w z * quadratic z := by
     rw [←hS]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro z hz
-    obtain ⟨hm, h⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hm, h⟩ := mem_filter.mp hz
     rw [hw z hm h]
-  have h₁ := Finset.sum_filter_add_sum_filter_not (s := quadSet n)
+  have h₁ := sum_filter_add_sum_filter_not (s := quadSet n)
     (fun z => z.a = z.b) (fun z => w z * quadratic (step z))
-  have h₂ := Finset.sum_filter_add_sum_filter_not (s := quadSet n)
+  have h₂ := sum_filter_add_sum_filter_not (s := quadSet n)
     (fun z => z.x = z.y) (fun z => w z * quadratic z)
   have ht : (∑ z ∈ quadSet n, w z * quadratic (step z)) =
       (∑ z ∈ quadSet n, w z * quadratic z) + (∑ z ∈ quadSet n, w z * (2*(z.x : R)*z.y)) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [← sum_add_distrib]
+    apply sum_congr rfl
     intro z hz
     rw [quadratic_step,mul_add]
   rw [hmove] at h₁
@@ -848,7 +822,7 @@ theorem telescope {R : Type*} [CommRing R] (n : ℕ) (w : Quad → R)
 private def roots (n : ℕ) := (quadSet n).filter (fun z => z.x = z.y)
 
 private def rootPairs (n : ℕ) : Finset ((_g : ℕ) × ℕ) :=
-  n.divisors.sigma (fun g => Finset.Ioo 0 (n/g))
+  n.divisors.sigma (fun g => Ioo 0 (n/g))
 
 private def rootPoint (n : ℕ) (t : (_g : ℕ) × ℕ) : Quad :=
   ⟨t.2, n / t.1 - t.2, t.1, t.1⟩
@@ -857,18 +831,18 @@ private def rootIndex (z : Quad) : (_g : ℕ) × ℕ := ⟨z.x,z.a⟩
 
 private theorem root_mem {n : ℕ} {t : (_g : ℕ) × ℕ} (ht : t ∈ rootPairs n) :
     rootPoint n t ∈ roots n := by
-  obtain ⟨hg,hi⟩ := Finset.mem_sigma.mp ht
+  obtain ⟨hg,hi⟩ := mem_sigma.mp ht
   obtain ⟨hd,hn⟩ := Nat.mem_divisors.mp hg
-  obtain ⟨hp,hlt⟩ := Finset.mem_Ioo.mp hi
+  obtain ⟨hp,hlt⟩ := mem_Ioo.mp hi
   have hgpos := Nat.pos_of_mem_divisors hg
-  apply Finset.mem_filter.mpr
+  apply mem_filter.mpr
   refine ⟨mem_quadSet.mpr ⟨hp,by dsimp [rootPoint]; omega,hgpos,hgpos,?_⟩,rfl⟩
   change t.2*t.1 + (n/t.1-t.2)*t.1 = n
   rw [←Nat.add_mul,Nat.add_sub_of_le hlt.le,Nat.div_mul_cancel hd]
 
 private theorem root_decomp {n : ℕ} {z : Quad} (hz : z ∈ roots n) :
     z.x ∈ n.divisors ∧ z.a + z.b = n/z.x := by
-  obtain ⟨hz,hxy⟩ := Finset.mem_filter.mp hz
+  obtain ⟨hz,hxy⟩ := mem_filter.mp hz
   obtain ⟨ha,hb,hx,_,he⟩ := mem_quadSet.mp hz
   change z.x = z.y at hxy
   rw [← hxy, ← Nat.add_mul] at he
@@ -878,26 +852,26 @@ private theorem root_decomp {n : ℕ} {z : Quad} (hz : z ∈ roots n) :
 
 theorem sum_roots {R : Type*} [AddCommMonoid R] (n : ℕ) (f : Quad → R) :
     (∑ z ∈ (quadSet n).filter (fun z => z.x = z.y), f z) =
-      ∑ g ∈ n.divisors, ∑ i ∈ Finset.Ioo 0 (n / g), f ⟨i,n/g-i,g,g⟩ := by
+      ∑ g ∈ n.divisors, ∑ i ∈ Ioo 0 (n / g), f ⟨i,n/g-i,g,g⟩ := by
   classical
   change (∑ z ∈ roots n, f z) = _
-  rw [Finset.sum_sigma']
-  apply Finset.sum_nbij' rootIndex (rootPoint n)
+  rw [sum_sigma']
+  apply sum_nbij' rootIndex (rootPoint n)
   · intro z hz
     obtain ⟨hg,hd⟩ := root_decomp hz
-    obtain ⟨hm,_⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hm,_⟩ := mem_filter.mp hz
     obtain ⟨ha,hb,_,_,_⟩ := mem_quadSet.mp hm
-    exact Finset.mem_sigma.mpr ⟨hg,Finset.mem_Ioo.mpr ⟨ha,by dsimp [rootIndex]; omega⟩⟩
+    exact mem_sigma.mpr ⟨hg,mem_Ioo.mpr ⟨ha,by dsimp [rootIndex]; omega⟩⟩
   · intro t ht; exact root_mem ht
   · intro z hz
     obtain ⟨hg,hd⟩ := root_decomp hz
-    obtain ⟨hm,hxy⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hm,hxy⟩ := mem_filter.mp hz
     change z.x = z.y at hxy
     apply Quad.ext <;> dsimp [rootPoint,rootIndex] <;> omega
   · intro t _; rfl
   · intro z hz
     obtain ⟨_,hd⟩ := root_decomp hz
-    obtain ⟨_,hxy⟩ := Finset.mem_filter.mp hz
+    obtain ⟨_,hxy⟩ := mem_filter.mp hz
     change z.x = z.y at hxy
     congr 1
     apply Quad.ext <;> dsimp [rootIndex] <;> omega
@@ -912,20 +886,12 @@ private theorem transpose_mem {n : ℕ} {z : Quad} (hz : z ∈ quadSet n) :
 
 theorem sum_leaves {R : Type*} [AddCommMonoid R] (n : ℕ) (f : Quad → R) :
     (∑ z ∈ (quadSet n).filter (fun z => z.a = z.b), f z) =
-      ∑ g ∈ n.divisors, ∑ i ∈ Finset.Ioo 0 (n / g), f ⟨g,g,i,n/g-i⟩ := by
+      ∑ g ∈ n.divisors, ∑ i ∈ Ioo 0 (n / g), f ⟨g,g,i,n/g-i⟩ := by
   classical
   calc
     _ = ∑ z ∈ (quadSet n).filter (fun z => z.x = z.y), f (transpose z) := by
-      apply Finset.sum_nbij' transpose transpose
-      · intro z hz
-        obtain ⟨hm,he⟩ := Finset.mem_filter.mp hz
-        exact Finset.mem_filter.mpr ⟨transpose_mem hm,he⟩
-      · intro z hz
-        obtain ⟨hm,he⟩ := Finset.mem_filter.mp hz
-        exact Finset.mem_filter.mpr ⟨transpose_mem hm,he⟩
-      · intros; rfl
-      · intros; rfl
-      · intros; rfl
+      refine sum_nbij' transpose transpose ?_ ?_ (fun _ _ => rfl) (fun _ _ => rfl) fun _ _ => rfl <;>
+        exact fun z hz => mem_filter.mpr ⟨transpose_mem (mem_filter.mp hz).1,(mem_filter.mp hz).2⟩
     _ = _ := sum_roots n (fun z => f (transpose z))
 
 end BalaChain
@@ -936,7 +902,7 @@ end
 section
 
 namespace BalaFilter
-open Bala
+open Bala Finset
 
 def swap (u : Quad) : Quad := ⟨u.b, u.a, u.y, u.x⟩
 def up (p : ℕ) (u : Quad) : Quad := ⟨u.a, p*u.b, p*u.x, u.y⟩
@@ -953,15 +919,15 @@ def good (p N : ℕ) : Finset Quad :=
 
 @[simp] theorem mem_badX {u : Quad} {p N : ℕ} :
     u ∈ badX p N ↔ u ∈ quadSet N ∧ p ∣ u.x ∧ ¬p ∣ u.y := by
-  simp only [badX, primitive, Finset.mem_filter]; tauto
+  simp only [badX, primitive, mem_filter]; tauto
 
 @[simp] theorem mem_keepY {u : Quad} {p N : ℕ} :
     u ∈ keepY p N ↔ u ∈ quadSet N ∧ ¬p ∣ u.y := by
-  simp only [keepY, primitive, Finset.mem_filter]; tauto
+  simp only [keepY, primitive, mem_filter]; tauto
 
 @[simp] theorem mem_good {u : Quad} {p N : ℕ} :
     u ∈ good p N ↔ u ∈ quadSet N ∧ ¬ p ∣ u.x ∧ ¬p ∣ u.y := by
-  simp only [good, Finset.mem_filter, mem_keepY]; tauto
+  simp only [good, mem_filter, mem_keepY]; tauto
 
 theorem badX_divides_b {u : Quad} {p N : ℕ} (hp : p.Prime)
     (h : u ∈ badX p (p*N)) : p ∣ u.b := by
@@ -1006,17 +972,13 @@ theorem down_up (u : Quad) {p : ℕ} (hp : p.Prime) : down p (up p u) = u := by
 theorem sum_badX_up {R : Type*} [AddCommMonoid R] {p N : ℕ}
     (hp : p.Prime) (w : Quad → R) :
     ∑ u ∈ badX p (p*N), w u = ∑ v ∈ keepY p N, w (up p v) := by
-  apply Finset.sum_nbij' (down p) (up p)
-  · exact fun _ h => down_mem hp h
-  · exact fun _ h => up_mem hp h
-  · exact fun _ h => up_down hp h
-  · exact fun u _ => down_up u hp
-  · exact fun _ h => congrArg w (up_down hp h).symm
+  exact sum_nbij' (down p) (up p) (fun _ => down_mem hp) (fun _ => up_mem hp)
+    (fun _ => up_down hp) (fun u _ => down_up u hp) fun _ h => congrArg w (up_down hp h).symm
 
 
 theorem primitive_swap {p N : ℕ} {u : Quad} :
     swap u ∈ primitive p N ↔ u ∈ primitive p N := by
-  simp only [primitive, Finset.mem_filter, mem_quadSet, swap, add_comm (u.b * u.y)]
+  simp only [primitive, mem_filter, mem_quadSet, swap, add_comm (u.b * u.y)]
   tauto
 
 theorem sum_keepY_add_badX {p N : ℕ} (w : Quad → ℤ) {q : ℤ}
@@ -1025,31 +987,22 @@ theorem sum_keepY_add_badX {p N : ℕ} (w : Quad → ℤ) {q : ℤ}
     (∑ u ∈ primitive p N, w u) [ZMOD q] := by
   let badY := (primitive p N).filter (fun u => p ∣ u.y)
   have heq : ∑ u ∈ badX p N, w (swap u) = ∑ u ∈ badY, w u := by
-    apply Finset.sum_nbij' swap swap
-    · intro u h
-      change swap u ∈ (primitive p N).filter _
-      obtain ⟨hprim,hx⟩ := Finset.mem_filter.mp h
-      exact Finset.mem_filter.mpr ⟨primitive_swap.mpr hprim,hx⟩
-    · intro u h
-      obtain ⟨hprim,hy⟩ := Finset.mem_filter.mp h
-      exact Finset.mem_filter.mpr ⟨primitive_swap.mpr hprim,hy⟩
-    · intro _ _; rfl
-    · intro _ _; rfl
-    · intro _ _; rfl
+    refine sum_nbij' swap swap ?_ ?_ (fun _ _ => rfl) (fun _ _ => rfl) fun _ _ => rfl <;>
+      exact fun u h => mem_filter.mpr ⟨primitive_swap.mpr (mem_filter.mp h).1,(mem_filter.mp h).2⟩
   have hmod : (∑ u ∈ badX p N, w u) ≡ (∑ u ∈ badY, w u) [ZMOD q] := by
     rw [←heq]
-    exact Int.ModEq.sum fun u hu => (hswap u (Finset.mem_filter.mp hu).1).symm
+    exact Int.ModEq.sum fun u hu => (hswap u (mem_filter.mp hu).1).symm
   have hpart : (∑ u ∈ keepY p N,w u) + (∑ u ∈ badY,w u) = ∑ u ∈ primitive p N,w u := by
-    rw [add_comm]; exact Finset.sum_filter_add_sum_filter_not _ _ _
+    rw [add_comm]; exact sum_filter_add_sum_filter_not _ _ _
   rw [←hpart]
   exact Int.ModEq.rfl.add hmod
 
 theorem sum_good_add_badX {p N : ℕ} (w : Quad → ℤ) :
     (∑ u ∈ good p N, w u) + (∑ u ∈ badX p N, w u) = ∑ u ∈ keepY p N, w u := by
   have heq : badX p N = (keepY p N).filter (fun u => p ∣ u.x) := by
-    ext u; simp only [mem_badX, Finset.mem_filter, mem_keepY]; tauto
+    ext u; simp only [mem_badX, mem_filter, mem_keepY]; tauto
   rw [heq, add_comm]
-  exact Finset.sum_filter_add_sum_filter_not _ _ _
+  exact sum_filter_add_sum_filter_not _ _ _
 
 /-- Remove both exceptional residue axes, using determinant-preserving column scaling.
 The weight is represented in integers so successive prime-power moduli can be compared. -/
@@ -1072,7 +1025,7 @@ theorem weighted_filter {p t : ℕ} (hp : p.Prime) (w : ℕ → Quad → ℤ)
       rw [hN, sum_badX_up hp (w (k+1))]
       have hh := Int.ModEq.sum (fun u hu => hscale k u hu)
       have hpk : p * (p:ℤ)^k = (p:ℤ)^(k+1) := by ring
-      rw [← Finset.mul_sum] at hh
+      rw [← mul_sum] at hh
       exact hh.trans (by simpa only [hpk,mul_zero] using (hkeep k ih).mul_left' (c := (p:ℤ)))
   have h := (hkeep s (hbad s)).sub (hbad s)
   rwa [←sum_good_add_badX, add_sub_cancel_right, sub_zero] at h
@@ -1085,13 +1038,13 @@ end
 section
 
 namespace BalaSlope
-open Bala
+open Bala Finset
 
 theorem weight_swap_congr {p s N : ℕ} (hp : p.Prime) (hn : p^s ∣ N)
     {u : Quad} (hu : u ∈ BalaFilter.primitive p N) :
     weight p s (BalaFilter.swap u) ≡ weight p s u [ZMOD (p : ℤ)^s] := by
   have : NeZero (p^s) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  obtain ⟨hq,hu'⟩ := Finset.mem_filter.mp hu
+  obtain ⟨hq,hu'⟩ := mem_filter.mp hu
   have he := (mem_quadSet.mp hq).2.2.2.2
   have hprim : ¬p ∣ u.y ∨ ¬p ∣ u.x := by tauto
   rw [←Nat.cast_pow, ←ZMod.intCast_eq_intCast_iff]
@@ -1182,7 +1135,7 @@ private theorem range_to_residues (q : ℕ) [NeZero q] (F : ZMod q → ZMod q) :
     (∑ x ∈ range q, F x) = ∑ x : ZMod q, F x := by
   rw [← Fin.sum_univ_eq_sum_range]
   convert (ZMod.finEquiv q).toEquiv.sum_comp F using 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro x _
   congr 1
   cases q with
@@ -1242,7 +1195,7 @@ theorem sum_invSq_range {p l D : ℕ} (hp : Nat.Prime p) (h7 : 7 ≤ p)
   letI : NeZero (p ^ l) := ⟨pow_ne_zero _ hp.ne_zero⟩
   have H := multiple_blocks hD invSq (sum_invSq hp h7 hl)
   convert H using 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro x _
   by_cases h : p ∣ x <;> simp [invSq, ZMod.isUnit_natCast_iff_not_dvd_pow hp hl, h]
 
@@ -1279,7 +1232,7 @@ private theorem recipSum_reduce {p s D : ℕ} (hp : p.Prime)
     f (recipSum p (s+1) D) = recipSum p s D := by
   unfold recipSum
   rw [map_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro x _
   by_cases hx : p ∣ x
   · simp [hx]
@@ -1319,15 +1272,10 @@ private theorem weightedAux {p s D g : ℕ} (hp : p.Prime) (h7 : 7 ≤ p)
       change _ * (∑ x ∈ range D, if p ∣ x then 0 else ((x : ZMod (p^(s+1)))⁻¹)^2) = _
       rw [sum_invSq_range hp h7 (Nat.zero_lt_succ _) hq, mul_zero]
 
-/-- Multiplying by g supplies any powers of p missing from the block length. -/
-theorem weighted_invSq_range {p s D g : ℕ} (hp : p.Prime) (h7 : 7 ≤ p)
-    (hD : p^s ∣ g * D) :
-    (g : ZMod (p^s)) * (∑ x ∈ range D, if p ∣ x then 0 else ((x : ZMod (p^s))⁻¹)^2) = 0 :=
-  weightedAux hp h7 hD
 
 private theorem sum_Ioo_eq_range {A : Type*} [AddCommMonoid A] (f : ℕ → A)
     (D : ℕ) (hf : f 0 = 0) : (∑ x ∈ Ioo 0 D, f x) = ∑ x ∈ range D, f x := by
-  apply Finset.sum_subset
+  apply sum_subset
   · intro x hx
     exact mem_range.mpr (mem_Ioo.mp hx).2
   · intro x hx h
@@ -1340,13 +1288,8 @@ theorem weighted_invSq_Ioo {p s D g : ℕ} (hp : p.Prime) (h7 : 7 ≤ p)
     (hD : p^s ∣ g * D) :
     (g : ZMod (p^s)) * (∑ x ∈ Ioo 0 D, if p ∣ x then 0 else ((x : ZMod (p^s))⁻¹)^2) = 0 := by
   rw [sum_Ioo_eq_range _ D (by simp)]
-  exact weighted_invSq_range hp h7 hD
+  exact weightedAux hp h7 hD
 
-theorem sum_fourth_Ioo {p l D : ℕ} (hp : p.Prime) (h7 : 7 ≤ p)
-    (hl : 0 < l) (hD : p ^ l ∣ D) :
-    (∑ x ∈ Ioo 0 D, (x : ZMod (p ^ l)) ^ 4) = 0 := by
-  rw [sum_Ioo_eq_range _ D (by simp)]
-  exact sum_fourth_range hp h7 hl hD
 
 end BalaTerminal
 
@@ -1357,14 +1300,14 @@ section
 
 namespace BalaBoundary
 
-open Bala BalaChain BalaSlope BalaTerminal
+open Bala BalaChain BalaSlope BalaTerminal Finset
 
 theorem initial {p s n : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hs : 0 < s)
     (hn : p^s ∣ n) :
     (∑ z ∈ (quadSet n).filter (fun z => z.x = z.y),
       (BalaSlope.slope p s z)^4 * pot z) = 0 := by
   rw [sum_roots]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro g hg
   have hgd := Nat.dvd_of_mem_divisors hg
   have hprod : p^s ∣ g * (n/g) := by rw [Nat.mul_div_cancel' hgd]; exact hn
@@ -1372,14 +1315,14 @@ theorem initial {p s n : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hs : 0 < s)
   · simp [BalaSlope.slope,hpu]
   · have hd := (hp.coprime_pow_of_not_dvd (m:=s) hpu).symm.dvd_of_dvd_mul_left hprod
     calc
-      _ = (∑ i ∈ Finset.Ioo 0 (n/g), (i : ZMod (p^s))^4) *
+      _ = (∑ i ∈ Ioo 0 (n/g), (i : ZMod (p^s))^4) *
             ((g : ZMod (p^s))⁻¹^4 * pot (R := ZMod (p^s)) (⟨0,0,g,g⟩ : Quad)) := by
-        rw [Finset.sum_mul]
-        apply Finset.sum_congr rfl
+        rw [sum_mul]
+        apply sum_congr rfl
         intro i hi
         simp only [BalaSlope.slope,if_pos hpu,pot]
         split_ifs <;> ring
-      _ = 0 := by rw [sum_fourth_Ioo hp h7 hs hd,zero_mul]
+      _ = 0 := by rw [sum_Ioo_eq_range _ _ (by simp), sum_fourth_range hp h7 hs hd,zero_mul]
 
 private theorem wq00 {R : Type*} [CommRing R] (g D i j : R) (hD : g*D=0) (hij : i*j=1) :
     (-g*j)^4 * (D^2-D*(D-i)+(D-i)^2) = g^4*j^2 := by
@@ -1423,28 +1366,29 @@ private theorem leaf_value {p s g D i : ℕ} (hp : p.Prime) (hi : i < D)
     have hcompat := slope_compatible (u:=⟨g,g,i,D-i⟩) hp hD he (Or.inr hpi)
     have hiunit := ZMod.coe_mul_inv_eq_one i (hp.coprime_pow_of_not_dvd (m:=s) hpi)
     have hsl : BalaSlope.slope p s ⟨g,g,i,D-i⟩ = -(g : ZMod (p^s)) * (i : ZMod (p^s))⁻¹ := by
-      calc _ = BalaSlope.slope p s ⟨g,g,i,D-i⟩ * ((i : ZMod (p^s)) * (i : ZMod (p^s))⁻¹) := by rw [hiunit,mul_one]
-           _ = _ := by rw [←mul_assoc, hcompat.2]
+      linear_combination (i : ZMod (p^s))⁻¹ * hcompat.2 - BalaSlope.slope p s ⟨g,g,i,D-i⟩ * hiunit
     rw [hsl,if_neg hpi]
     simp only [step, lt_self_iff_false, if_false, pot, hsum, Nat.cast_sub hi.le, leafSign]
     have hDi : (D - i) % 2 = (D % 2 + i % 2) % 2 := by omega
     rw [hDi]
+    generalize (g : ZMod (p^s)) = G at *
+    generalize (D : ZMod (p^s)) = E at *
+    generalize (i : ZMod (p^s))⁻¹ = J at *
+    generalize (i : ZMod (p^s)) = I at *
     rcases Nat.mod_two_eq_zero_or_one D with hd | hd <;>
       rcases Nat.mod_two_eq_zero_or_one i with h2 | h2 <;> simp only [hd, h2] <;> norm_num
-    · linear_combination ((g:ZMod (p^s))^3*((i:ZMod (p^s))⁻¹)^4*((D:ZMod (p^s))-i)) * hzero +
-        (g:ZMod (p^s))^4*((i:ZMod (p^s))⁻¹)^2*((i:ZMod (p^s))*(i:ZMod (p^s))⁻¹+1) * hiunit
-    · linear_combination ((g:ZMod (p^s))^3*((i:ZMod (p^s))⁻¹)^4*(i:ZMod (p^s))) * hzero -
-        (g:ZMod (p^s))^4*((i:ZMod (p^s))⁻¹)^2*((i:ZMod (p^s))*(i:ZMod (p^s))⁻¹+1) * hiunit
-    · linear_combination ((g:ZMod (p^s))^3*((i:ZMod (p^s))⁻¹)^4*((D:ZMod (p^s))-i)) * hzero
-    · linear_combination (-((g:ZMod (p^s))^3*((i:ZMod (p^s))⁻¹)^4*(i:ZMod (p^s)))) * hzero
+    · linear_combination (G^3*J^4*(E-I)) * hzero + G^4*J^2*(I*J+1) * hiunit
+    · linear_combination (G^3*J^4*I) * hzero - G^4*J^2*(I*J+1) * hiunit
+    · linear_combination (G^3*J^4*(E-I)) * hzero
+    · linear_combination (-(G^3*J^4*I)) * hzero
 
 private theorem range_even_sum {A : Type*} [AddCommMonoid A] (f : ℕ → A) (m : ℕ) :
-    (∑ i ∈ Finset.range (2*m), if i % 2 = 0 then f i else 0) = ∑ j ∈ Finset.range m, f (2*j) := by
+    (∑ i ∈ range (2*m), if i % 2 = 0 then f i else 0) = ∑ j ∈ range m, f (2*j) := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [show 2*(m+1) = 2*m+1+1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih,
-      Finset.sum_range_succ]
+    rw [show 2*(m+1) = 2*m+1+1 by ring, sum_range_succ, sum_range_succ, ih,
+      sum_range_succ]
     have h1 : (2*m) % 2 = 0 := by omega
     have h2 : (2*m+1) % 2 = 1 := by omega
     rw [if_pos h1, if_neg (by omega), add_zero]
@@ -1456,11 +1400,10 @@ private theorem inv_two_mul {p s j : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hj : ¬
   have uj := ZMod.coe_mul_inv_eq_one j (hp.coprime_pow_of_not_dvd (m:=s) hj)
   apply ZMod.inv_eq_of_mul_eq_one
   rw [Nat.cast_mul]
-  calc _ = (((2:ℕ) : ZMod (p^s)) * ((2:ℕ) : ZMod (p^s))⁻¹) * ((j : ZMod (p^s)) * (j : ZMod (p^s))⁻¹) := by ring
-    _ = 1 := by rw [u2, uj, one_mul]
+  linear_combination (j : ZMod (p^s)) * (j : ZMod (p^s))⁻¹ * u2 + uj
 
 theorem even_invSq {p s g m : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hD : p^s ∣ g*(2*m)) :
-    (g : ZMod (p^s)) * (∑ i ∈ Finset.Ioo 0 (2*m), if p ∣ i then 0 else
+    (g : ZMod (p^s)) * (∑ i ∈ Ioo 0 (2*m), if p ∣ i then 0 else
         leafSign (2*m) i * ((i : ZMod (p^s))⁻¹)^2) = 0 := by
   have h2 : ¬p ∣ 2 := by intro h; have := Nat.le_of_dvd (by norm_num) h; omega
   have hall := weighted_invSq_Ioo hp h7 hD
@@ -1468,26 +1411,27 @@ theorem even_invSq {p s g m : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hD : p^s ∣ g
     have hc : Nat.Coprime (p^s) 2 := Nat.Coprime.pow_left s ((Nat.coprime_primes hp Nat.prime_two).mpr (by omega))
     rw [show g*(2*m) = 2*(g*m) by ring] at hD
     exact hc.dvd_of_dvd_mul_left hD
-  have heven := weighted_invSq_range (s:=s) hp h7 hm
-  have hE : (∑ i ∈ Finset.Ioo 0 (2*m), if i % 2 = 0 then
+  have heven := weightedAux (s:=s) hp h7 hm
+  unfold recipSum at heven
+  have hE : (∑ i ∈ Ioo 0 (2*m), if i % 2 = 0 then
       (if p ∣ i then (0 : ZMod (p^s)) else ((i : ZMod (p^s))⁻¹)^2) else 0) =
       (((2 : ℕ) : ZMod (p^s))⁻¹)^2 *
-        ∑ j ∈ Finset.range m, if p ∣ j then 0 else ((j : ZMod (p^s))⁻¹)^2 := by
-    rw [sum_Ioo_eq_range _ _ (by simp), range_even_sum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+        ∑ j ∈ range m, if p ∣ j then 0 else ((j : ZMod (p^s))⁻¹)^2 := by
+    rw [sum_Ioo_eq_range _ _ (by simp), range_even_sum, mul_sum]
+    apply sum_congr rfl
     intro j _
     by_cases hj : p ∣ j
     · rw [if_pos (dvd_mul_of_dvd_right hj 2), if_pos hj, mul_zero]
     · have h2j : ¬p ∣ 2*j := fun h => (hp.dvd_mul.mp h).elim h2 hj
       rw [if_neg h2j, if_neg hj, inv_two_mul hp h7 hj]
       ring
-  have hsplit : (∑ i ∈ Finset.Ioo 0 (2*m), if p ∣ i then 0 else
+  have hsplit : (∑ i ∈ Ioo 0 (2*m), if p ∣ i then 0 else
         leafSign (2*m) i * ((i : ZMod (p^s))⁻¹)^2) =
-      2 * (∑ i ∈ Finset.Ioo 0 (2*m), if i % 2 = 0 then
+      2 * (∑ i ∈ Ioo 0 (2*m), if i % 2 = 0 then
         (if p ∣ i then (0 : ZMod (p^s)) else ((i : ZMod (p^s))⁻¹)^2) else 0) -
-      ∑ i ∈ Finset.Ioo 0 (2*m), if p ∣ i then 0 else ((i : ZMod (p^s))⁻¹)^2 := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+      ∑ i ∈ Ioo 0 (2*m), if p ∣ i then 0 else ((i : ZMod (p^s))⁻¹)^2 := by
+    rw [mul_sum, ← sum_sub_distrib]
+    apply sum_congr rfl
     intro i _
     simp only [leafSign, show (2*m) % 2 = 0 by omega, if_true]
     split_ifs <;> ring
@@ -1499,19 +1443,19 @@ theorem terminal {p s n : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hn : p^s ∣ n) :
     (∑ z ∈ (quadSet n).filter (fun z => z.a = z.b),
       (BalaSlope.slope p s z)^4 * pot (step z)) = 0 := by
   rw [sum_leaves]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro g hg
   have hgd := Nat.dvd_of_mem_divisors hg
   have hD : p^s ∣ g*(n/g) := by rw [Nat.mul_div_cancel' hgd]; exact hn
-  rw [Finset.sum_congr rfl (fun i hi => leaf_value hp (Finset.mem_Ioo.mp hi).2 hD), ← Finset.mul_sum]
+  rw [sum_congr rfl (fun i hi => leaf_value hp (mem_Ioo.mp hi).2 hD), ← mul_sum]
   by_cases hD2 : (n/g) % 2 = 0
   · obtain ⟨m, hm⟩ : ∃ m, n/g = 2*m := ⟨(n/g)/2, by omega⟩
     rw [hm] at hD ⊢
-    calc _ = (g : ZMod (p^s))^3 * ((g : ZMod (p^s)) * ∑ i ∈ Finset.Ioo 0 (2*m), if p ∣ i then 0 else
+    calc _ = (g : ZMod (p^s))^3 * ((g : ZMod (p^s)) * ∑ i ∈ Ioo 0 (2*m), if p ∣ i then 0 else
         leafSign (2*m) i * ((i : ZMod (p^s))⁻¹)^2) := by ring
       _ = 0 := by rw [even_invSq hp h7 hD, mul_zero]
   · apply mul_eq_zero_of_right
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro i _
     simp [leafSign, hD2]
 
@@ -1524,7 +1468,7 @@ section
 
 namespace BalaEstimate
 
-open Bala BalaSlope BalaFilter
+open Bala BalaSlope BalaFilter Finset
 
 theorem primitive_sum {p s N : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hn : p^s ∣ N) :
     (∑ u ∈ primitive p N, weight p s u) ≡ 0 [ZMOD (p:ℤ)^s] := by
@@ -1544,24 +1488,15 @@ theorem primitive_sum {p s N : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hn : p^s ∣ 
       (fun u hu h => congrArg (fun t : ZMod (p^s) => t^4) (slope_step hp hn hu h))
     rw [BalaBoundary.initial hp h7 (Nat.succ_pos k) hn,add_zero,
       BalaBoundary.terminal hp h7 hn] at hT
-    have htot : (2 : ZMod (p^s)) * ∑ u ∈ quadSet N, (BalaSlope.slope p s u)^4*u.x*u.y*
-        ((sgn u.x : ℤ) : ZMod (p^s)) * ((sgn u.y : ℤ) : ZMod (p^s)) = 0 := by
-      rw [Finset.mul_sum]
-      convert hT using 1
-      exact Finset.sum_congr rfl (fun _ _ => by ring)
-    have ht : IsUnit (2 : ZMod (p^s)) := by
-      have hcop := hp.coprime_pow_of_not_dvd (m:=s) (show ¬p ∣ 2 by
-        intro h; have := Nat.le_of_dvd (by decide : 0 < 2) h; omega)
-      exact (ZMod.isUnit_iff_coprime 2 (p^s)).2 hcop
-    have hall := ht.mul_left_cancel (show (2 : ZMod (p^s)) *
-      (∑ u ∈ quadSet N, (BalaSlope.slope p s u)^4*u.x*u.y*
-        ((sgn u.x : ℤ) : ZMod (p^s)) * ((sgn u.y : ℤ) : ZMod (p^s))) = 2*0 by simpa using htot)
-    rw [←hall]
-    apply Finset.sum_subset (Finset.filter_subset _ _)
-    intro u hu hnot
-    have hh : p ∣ u.x ∧ p ∣ u.y := by
-      by_contra h; exact hnot (Finset.mem_filter.mpr ⟨hu,h⟩)
-    simp [BalaSlope.slope,hh.1,hh.2]
+    refine (sum_subset (filter_subset _ _) ?_).trans
+      (((ZMod.isUnit_iff_coprime 2 (p^s)).2 (hp.coprime_pow_of_not_dvd
+        (Nat.not_dvd_of_pos_of_lt (by decide) (by omega)))).mul_left_cancel ?_)
+    · intro u hu hnot
+      have hh : p ∣ u.x ∧ p ∣ u.y := by
+        by_contra h; exact hnot (mem_filter.mpr ⟨hu,h⟩)
+      simp [BalaSlope.slope,hh.1,hh.2]
+    · rw [mul_zero, mul_sum, ← hT]
+      exact sum_congr rfl fun _ _ => by ring
 
 theorem good_sum {p s N : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) (hn : p^s ∣ N) :
     (∑ u ∈ good p N, weight p s u) ≡ 0 [ZMOD (p:ℤ)^s] := by
@@ -1593,34 +1528,34 @@ lemma cartier_expand_mul {R : Type*} [CommRing R] (p : ℕ) (hp : p ≠ 0)
   classical
   ext n
   rw [coeff_cartier, coeff_mul, coeff_mul]
-  let big := Finset.HasAntidiagonal.antidiagonal (p*n)
+  let big := antidiagonal (p*n)
   let hit := big.filter (fun t : ℕ × ℕ => p ∣ t.1)
   let F := fun t : ℕ × ℕ => coeff t.1 (expand p hp f) * coeff t.2 b
   change ∑ t ∈ big, F t = _
   calc
     _ = ∑ t ∈ hit, F t := by
       symm
-      apply Finset.sum_subset (Finset.filter_subset _ _)
+      apply sum_subset (filter_subset _ _)
       intro t ht hnone
-      have hnd : ¬p ∣ t.1 := fun h => hnone (Finset.mem_filter.mpr ⟨ht, h⟩)
+      have hnd : ¬p ∣ t.1 := fun h => hnone (mem_filter.mpr ⟨ht, h⟩)
       simp [F, coeff_expand_of_not_dvd _ _ _ hnd]
     _ = _ := by
       symm
-      refine Finset.sum_bij' (fun t _ => (p*t.1,p*t.2)) (fun t _ => (t.1/p,t.2/p))
+      refine sum_bij' (fun t _ => (p*t.1,p*t.2)) (fun t _ => (t.1/p,t.2/p))
         (fun t ht => ?_) (fun t ht => ?_) (fun t ht => ?_) (fun t ht => ?_)
         (fun t ht => ?_)
-      · have ha := Finset.HasAntidiagonal.mem_antidiagonal.mp ht
-        exact Finset.mem_filter.mpr ⟨Finset.HasAntidiagonal.mem_antidiagonal.mpr (by rw [← Nat.mul_add, ha]),
+      · have ha := mem_antidiagonal.mp ht
+        exact mem_filter.mpr ⟨mem_antidiagonal.mpr (by rw [← Nat.mul_add, ha]),
           dvd_mul_right _ _⟩
-      · obtain ⟨hbig, h1⟩ := Finset.mem_filter.mp ht
-        have ha := Finset.HasAntidiagonal.mem_antidiagonal.mp hbig
+      · obtain ⟨hbig, h1⟩ := mem_filter.mp ht
+        have ha := mem_antidiagonal.mp hbig
         have h2 : p ∣ t.2 := (Nat.dvd_add_iff_right h1).mpr (ha ▸ dvd_mul_right _ _)
-        apply Finset.HasAntidiagonal.mem_antidiagonal.mpr
+        apply HasAntidiagonal.mem_antidiagonal.mpr
         apply Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hp)
         rw [Nat.mul_add, Nat.mul_div_cancel' h1, Nat.mul_div_cancel' h2, ha]
       · simp [Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hp)]
-      · obtain ⟨hbig, h1⟩ := Finset.mem_filter.mp ht
-        have ha := Finset.HasAntidiagonal.mem_antidiagonal.mp hbig
+      · obtain ⟨hbig, h1⟩ := mem_filter.mp ht
+        have ha := mem_antidiagonal.mp hbig
         have h2 : p ∣ t.2 := (Nat.dvd_add_iff_right h1).mpr (ha ▸ dvd_mul_right _ _)
         simp [Nat.mul_div_cancel' h1, Nat.mul_div_cancel' h2]
       · simp [F, coeff_cartier, coeff_expand_mul]
@@ -1634,7 +1569,7 @@ section
 
 namespace BalaConv
 
-open Bala PowerSeries
+open Bala PowerSeries Finset
 
 noncomputable def term (p a x : ℕ) : ℚ :=
   if ¬p ∣ x then (a : ℚ)^2 * ((-1 : ℚ) ^ (x + 1) * (x : ℚ)⁻¹) else 0
@@ -1648,14 +1583,14 @@ theorem coeff_L (p n : ℕ) : coeff n (L p) =
 
 theorem coeff_L_anti (p n : ℕ) : coeff n (L p) =
     ∑ d ∈ n.divisorsAntidiagonal, term p d.1 d.2 := by
-  rw [← Nat.map_div_left_divisors, Finset.sum_map]
+  rw [← Nat.map_div_left_divisors, sum_map]
   simp only [L,coeff_mk]
   rfl
 
 abbrev QuadIndex := (_i : ℕ × ℕ) × ((ℕ × ℕ) × (ℕ × ℕ))
 
 def idxSet (N : ℕ) : Finset QuadIndex :=
-  (Finset.HasAntidiagonal.antidiagonal N).sigma (fun i : ℕ × ℕ =>
+  (antidiagonal N).sigma (fun i : ℕ × ℕ =>
     i.1.divisorsAntidiagonal ×ˢ i.2.divisorsAntidiagonal)
 
 def toQuad (t : QuadIndex) : Quad := ⟨t.2.1.1,t.2.2.1,t.2.1.2,t.2.2.2⟩
@@ -1663,24 +1598,24 @@ def ofQuad (u : Quad) : QuadIndex := ⟨(u.a*u.x,u.b*u.y),((u.a,u.x),(u.b,u.y))�
 
 lemma toQuad_mem {N} {t : QuadIndex} (ht : t ∈ idxSet N) : toQuad t ∈ quadSet N := by
   rcases t with ⟨⟨i,j⟩,⟨a,x⟩,⟨b,y⟩⟩
-  obtain ⟨hij, hm⟩ := Finset.mem_sigma.mp ht
-  obtain ⟨hx,hy⟩ := Finset.mem_product.mp hm
+  obtain ⟨hij, hm⟩ := mem_sigma.mp ht
+  obtain ⟨hx,hy⟩ := mem_product.mp hm
   obtain ⟨hax,hi⟩ := Nat.mem_divisorsAntidiagonal.mp hx
   obtain ⟨hby,hj⟩ := Nat.mem_divisorsAntidiagonal.mp hy
   have hpos := Nat.ne_zero_of_mem_divisorsAntidiagonal hx
   have hpos' := Nat.ne_zero_of_mem_divisorsAntidiagonal hy
   simpa [toQuad,hax,hby, Nat.pos_of_ne_zero hpos.1, Nat.pos_of_ne_zero hpos.2,
-    Nat.pos_of_ne_zero hpos'.1, Nat.pos_of_ne_zero hpos'.2] using Finset.HasAntidiagonal.mem_antidiagonal.mp hij
+    Nat.pos_of_ne_zero hpos'.1, Nat.pos_of_ne_zero hpos'.2] using mem_antidiagonal.mp hij
 
 lemma ofQuad_mem {N} {u : Quad} (hu : u ∈ quadSet N) : ofQuad u ∈ idxSet N := by
   obtain ⟨ha,hb,hx,hy,eq⟩ := mem_quadSet.mp hu
-  exact Finset.mem_sigma.mpr ⟨Finset.HasAntidiagonal.mem_antidiagonal.mpr eq,
-    Finset.mem_product.mpr ⟨Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, (Nat.mul_pos ha hx).ne'⟩,
+  exact mem_sigma.mpr ⟨mem_antidiagonal.mpr eq,
+    mem_product.mpr ⟨Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, (Nat.mul_pos ha hx).ne'⟩,
       Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, (Nat.mul_pos hb hy).ne'⟩⟩⟩
 
 lemma ofQuad_toQuad {N} {t : QuadIndex} (ht : t ∈ idxSet N) : ofQuad (toQuad t) = t := by
   rcases t with ⟨⟨i,j⟩,⟨a,x⟩,⟨b,y⟩⟩
-  obtain ⟨hx,hy⟩ := Finset.mem_product.mp (Finset.mem_sigma.mp ht).2
+  obtain ⟨hx,hy⟩ := mem_product.mp (mem_sigma.mp ht).2
   have e1 : a*x=i := (Nat.mem_divisorsAntidiagonal.mp hx).1
   have e2 : b*y=j := (Nat.mem_divisorsAntidiagonal.mp hy).1
   subst i; subst j; rfl
@@ -1688,28 +1623,24 @@ lemma ofQuad_toQuad {N} {t : QuadIndex} (ht : t ∈ idxSet N) : ofQuad (toQuad t
 theorem L_sq_coeff_raw (p N : ℕ) : coeff N (L p ^ 2) =
     ∑ u ∈ quadSet N, term p u.a u.x * term p u.b u.y := by
   rw [pow_two, coeff_mul]
-  simp_rw [coeff_L_anti, Finset.sum_mul_sum]
+  simp_rw [coeff_L_anti, sum_mul_sum]
   calc
     _ = ∑ t ∈ idxSet N, term p (toQuad t).a (toQuad t).x *
           term p (toQuad t).b (toQuad t).y := by
-        rw [idxSet, Finset.sum_sigma]
-        apply Finset.sum_congr rfl
+        rw [idxSet, sum_sigma]
+        apply sum_congr rfl
         intro i hi
-        exact (Finset.sum_product i.1.divisorsAntidiagonal i.2.divisorsAntidiagonal
+        exact (sum_product i.1.divisorsAntidiagonal i.2.divisorsAntidiagonal
           (fun axy : (ℕ × ℕ) × (ℕ × ℕ) => term p axy.1.1 axy.1.2 * term p axy.2.1 axy.2.2)).symm
     _ = _ := by
-      apply Finset.sum_nbij' toQuad ofQuad
-      · exact fun i hi => toQuad_mem hi
-      · exact fun u hu => ofQuad_mem hu
-      · exact fun i hi => ofQuad_toQuad hi
-      · intro u hu; rfl
-      · intro u hu; rfl
+      exact sum_nbij' toQuad ofQuad (fun _ => toQuad_mem) (fun _ => ofQuad_mem)
+        (fun _ => ofQuad_toQuad) (fun _ _ => rfl) fun _ _ => rfl
 
 theorem L_sq_coeff (p N : ℕ) : coeff N (L p ^ 2) =
     ∑ u ∈ (quadSet N).filter (fun u => ¬p ∣ u.x ∧ ¬p ∣ u.y),
       ((-1 : ℚ) ^ (u.x + 1) * (-1 : ℚ) ^ (u.y + 1)) * ((u.a : ℚ)^2 * (u.b : ℚ)^2) / ((u.x : ℚ) * (u.y : ℚ)) := by
-  rw [L_sq_coeff_raw, Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  rw [L_sq_coeff_raw, sum_filter]
+  apply sum_congr rfl
   intro u hu
   by_cases hx : p ∣ u.x <;> by_cases hy : p ∣ u.y <;> simp [term, hx, hy, div_eq_mul_inv]
   ring
@@ -1757,7 +1688,7 @@ section
 
 namespace BalaConv
 
-open BalaFrob
+open BalaFrob Finset
 
 /-- Simultaneously clear all rational denominators and every residue denominator. -/
 lemma common_fraction {α : Type*} [DecidableEq α] {p s : ℕ} (hp : p.Prime)
@@ -1771,19 +1702,19 @@ lemma common_fraction {α : Type*} [DecidableEq α] {p s : ℕ} (hp : p.Prime)
   induction T using Finset.induction with
   | empty => exact ⟨0,1,hp.not_dvd_one,by simp,by simp⟩
   | @insert i T hi ih =>
-    have hTu : ∀ j ∈ T, ¬p ∣ b j := fun j hj => hu j (Finset.mem_insert_of_mem hj)
+    have hTu : ∀ j ∈ T, ¬p ∣ b j := fun j hj => hu j (mem_insert_of_mem hj)
     have hTz : ∀ j ∈ T, z j * (b j : ZMod (p^s)) = (a j : ZMod (p^s)) :=
-      fun j hj => hz j (Finset.mem_insert_of_mem hj)
+      fun j hj => hz j (mem_insert_of_mem hj)
     obtain ⟨A,B,hB,hR,hZ⟩ := ih hTu hTz
-    have hbi := hu i (Finset.mem_insert_self _ _)
-    have hzi := hz i (Finset.mem_insert_self _ _)
+    have hbi := hu i (mem_insert_self _ _)
+    have hzi := hz i (mem_insert_self _ _)
     refine ⟨a i * B + A * (b i : ℤ), b i * B, fun h => (hp.dvd_mul.mp h).elim hbi hB, ?_, ?_⟩
     · have hbi0 : (b i : ℚ) ≠ 0 := by exact_mod_cast (fun (he : b i = 0) => hbi (he ▸ dvd_zero p))
       have hB0 : (B : ℚ) ≠ 0 := by exact_mod_cast (fun (he : B = 0) => hB (he ▸ dvd_zero p))
-      rw [Finset.sum_insert hi, hR]
+      rw [sum_insert hi, hR]
       push_cast
       field_simp
-    · rw [Finset.sum_insert hi]
+    · rw [sum_insert hi]
       push_cast
       calc
         _ = (z i * (b i : ZMod (p^s))) * B +
@@ -1814,16 +1745,16 @@ section
 
 namespace BalaConv
 
-open PowerSeries Bala BalaFrob BalaSlope BalaFilter
+open PowerSeries Bala BalaFrob BalaSlope BalaFilter Finset
 
 lemma L_sq_coeff_good (p N : ℕ) :
     coeff N (L p ^ 2) =
     ∑ u ∈ good p N, (((BalaSlope.sgn u.x * BalaSlope.sgn u.y * (u.a^2*u.b^2 : ℕ) : ℤ) : ℚ) / ((u.x*u.y : ℕ) : ℚ)) := by
   rw [L_sq_coeff]
   have he : (quadSet N).filter (fun u => ¬p ∣ u.x ∧ ¬p ∣ u.y) = good p N := by
-    ext; simp only [Finset.mem_filter, mem_good]
+    ext; simp only [mem_filter, mem_good]
   rw [he]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro u _
   push_cast
   simp only [BalaSlope.sgn_q]
@@ -1899,17 +1830,17 @@ end
 section
 
 namespace BalaConv
-open PowerSeries BalaFrob
+open PowerSeries BalaFrob Finset
 
 private lemma coeff_L_units (p n : ℕ) : coeff n (L p) =
     ∑ x ∈ n.divisors.filter (fun x => ¬ p ∣ x), ((n/x : ℕ):ℚ)^2 * ((-1 : ℚ) ^ (x + 1) * (x:ℚ)⁻¹) := by
-  rw [coeff_L, Finset.sum_filter]
+  rw [coeff_L, sum_filter]
 
 private lemma unit_divisors_mul {p : ℕ} (hp : p.Prime) (n : ℕ) :
     (p*n).divisors.filter (fun x => ¬ p ∣ x) =
     n.divisors.filter (fun x => ¬ p ∣ x) := by
   ext x
-  simp only [Finset.mem_filter,Nat.mem_divisors,mul_ne_zero_iff]
+  simp only [mem_filter,Nat.mem_divisors,mul_ne_zero_iff]
   constructor
   · rintro ⟨⟨hd,hn⟩,hu⟩
     have hc : x.Coprime p := (hp.coprime_iff_not_dvd.mpr hu).symm
@@ -1921,10 +1852,10 @@ theorem L_eigen {p : ℕ} (hp : p.Prime) :
     cartier p (L p) = C ((p:ℚ)^2) * L p := by
   ext n
   rw [coeff_cartier,coeff_C_mul,coeff_L_units,coeff_L_units,unit_divisors_mul hp,
-    Finset.mul_sum]
-  apply Finset.sum_congr rfl
+    mul_sum]
+  apply sum_congr rfl
   intro x hx
-  have hd : x ∣ n := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hx).1
+  have hd : x ∣ n := Nat.dvd_of_mem_divisors (mem_filter.mp hx).1
   rw [Nat.mul_div_assoc _ hd, Nat.cast_mul]
   ring
 
@@ -2136,56 +2067,29 @@ theorem seq_cast (R : Type*) [CommRing R] (m : ℕ) :
   change (Int.castRingHom R) (coeff m (G ℤ ^ m)) = coeff m (G R ^ m)
   rw [← coeff_map, map_pow, map_G]
 
-theorem target_from_local {p n r : ℕ} (hr : 0 < r)
-    [Fact p.Prime]
-    (h : ∀ e : ℕ, (p : localRing p)^(3*(e+1)) ∣
-      seq (localRing p) (n*p^(e+1)) - seq (localRing p) (n*p^e)) :
-    ∃ m : ℤ, OMA.S_oeis_a380291.a (n*p^r) - OMA.S_oeis_a380291.a (n*p^(r-1)) =
-      (p : ℚ)^(3*r) * m := by
+end BalaMain
+
+open BalaMain BalaProduct BalaFrob
+
+theorem OMA.solution : OMA.R_oeis_a380291_R1.H2 := by
+  intro p n r hp h7 _ hr
+  letI : Fact p.Prime := ⟨hp⟩
   obtain ⟨e,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hr)
   simp only [Nat.succ_sub_one]
-  have hz : (p : localRing p)^(3*(e+1)) ∣
-      ((seq ℤ (n*p^(e+1)) - seq ℤ (n*p^e) : ℤ) : localRing p) := by
-    simpa only [Int.cast_sub,seq_cast] using h e
-  obtain ⟨m,hm⟩ := integral_of_local_divisibility _ _ hz
+  have hmap : PowerSeries.map (localRing p).subtype (BalaConv.localL p) = delta p hp.ne_zero := by
+    rw [BalaConv.map_localL]
+    ext j
+    rw [BalaConv.coeff_L, coeff_delta _ (hp.odd_of_ne_two (by omega))]
+  obtain ⟨b,hb⟩ := BalaConv.cartier_square_primitive (p := p)
+    (fun s t => BalaEstimate.good_sum hp h7 (dvd_mul_right (p^s) t))
+  obtain ⟨m,hm⟩ := integral_of_local_divisibility _ _ (show (p : localRing p)^(3*(e+1)) ∣
+      ((seq ℤ (n*p^(e+1)) - seq ℤ (n*p^e) : ℤ) : localRing p) by
+    simp only [Int.cast_sub,seq_cast]; exact series_cubic p hp.ne_zero (G (localRing p))
+      (BalaConv.localL p) b (halfLocal h7) BalaConv.cartier_localL hb
+      (product_taylor h7 _ (BalaConv.localL_zero p) hmap) n e)
   refine ⟨m,?_⟩
   rw [u_eq_G,u_eq_G]
   change (seq ℤ (n*p^(e+1)) : ℚ) - (seq ℤ (n*p^e) : ℚ) = _
   exact_mod_cast hm
 
-/-- The entire local congruence, assembled from the Cartier and Taylor estimates. -/
-theorem local_cubic {p : ℕ} [hp : Fact p.Prime] (h7 : 7 ≤ p) (n e : ℕ) :
-    (p : localRing p)^(3*(e+1)) ∣
-    seq (localRing p) (n*p^(e+1)) - seq (localRing p) (n*p^e) := by
-  have hmap : PowerSeries.map (localRing p).subtype (BalaConv.localL p) =
-      delta p hp.out.ne_zero := by
-    rw [BalaConv.map_localL]
-    ext j
-    rw [BalaConv.coeff_L, coeff_delta _ (hp.out.odd_of_ne_two (by omega))]
-  obtain ⟨b,hb⟩ := BalaConv.cartier_square_primitive (p := p)
-    (fun s t => BalaEstimate.good_sum hp.out h7 (dvd_mul_right (p^s) t))
-  exact series_cubic p hp.out.ne_zero (G (localRing p)) (BalaConv.localL p) b
-    (halfLocal h7) BalaConv.cartier_localL hb
-    (product_taylor h7 _ (BalaConv.localL_zero p) hmap) n e
-
-end BalaMain
-
-theorem OMA.reusedTarget_oeis_a380291_R1 : type_of% @OMA.S_oeis_a380291.main := by
-  have hmain : ∀ p n r : ℕ, p.Prime → 7 ≤ p → 1 ≤ n → 1 ≤ r →
-      ∃ z : ℤ, OMA.S_oeis_a380291.a (n * p ^ r) - OMA.S_oeis_a380291.a (n * p ^ (r - 1)) =
-        ((p : ℚ) ^ (3 * r)) * (z : ℚ) := by
-    intro p n r hp h7 _ hr
-    letI : Fact p.Prime := ⟨hp⟩
-    apply BalaMain.target_from_local hr
-    exact fun e => BalaMain.local_cubic h7 n e
-  refine ⟨?_, hmain⟩
-  intro p hp h7
-  obtain ⟨z, hz⟩ := hmain p 1 1 hp h7 le_rfl le_rfl
-  have ha1 : OMA.S_oeis_a380291.a 1 = 1 := by
-    simp [OMA.S_oeis_a380291.a, OMA.S_oeis_a380291.Gt]
-  refine ⟨z, ?_⟩
-  simpa [ha1] using hz
-
 end
-
-theorem OMA.solution : OMA.R_oeis_a380291_R1.H2 := OMA.reusedTarget_oeis_a380291_R1.2

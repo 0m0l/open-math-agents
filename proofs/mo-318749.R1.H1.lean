@@ -148,68 +148,23 @@ private theorem smallTotient {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a)
     rw [totientReal, hqf, mul_comm c]
     exact mul_lt_mul_of_pos_left bound (by exact_mod_cast hq)
 
-private def coprimeUpTo (q x : ℕ) : Finset ℕ :=
-  (Icc 1 x).filter fun n => q.Coprime n
-
-private theorem cardCoprimeUpTo {q : ℕ} (hq : 0 < q) (x : ℕ) :
-    (coprimeUpTo q x).card ≤ (x / q + 1) * q.totient := by
-  let residues := (range q).filter fun r => q.Coprime r
-  have hres : residues.card = q.totient := (Nat.totient_eq_card_coprime q).symm
-  rw [← hres, ← card_range (x / q + 1), ← card_product]
-  apply card_le_card_of_injOn (fun n => (n / q, n % q))
-  · intro n hn
-    have hn' := mem_filter.mp (show n ∈ coprimeUpTo q x from hn)
-    have hx : n ≤ x := (mem_Icc.mp hn'.1).2
-    have hr : q.Coprime (n % q) := by
-      change q.gcd (n % q) = 1
-      rw [Nat.gcd_comm q (n % q), ← Nat.gcd_rec q n]
-      exact hn'.2
-    exact mem_product.mpr
-      ⟨mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right hx)),
-       mem_filter.mpr ⟨mem_range.mpr (Nat.mod_lt _ hq), hr⟩⟩
-  · intro a ha b hb e
-    have e₁ := congrArg Prod.fst e
-    have e₂ := congrArg Prod.snd e
-    change a / q = b / q at e₁
-    change a % q = b % q at e₂
-    simpa only [Nat.mod_add_div] using congrArg₂ (fun d r => r + q * d) e₁ e₂
-
 private theorem eventuallyCoprime {q : ℕ} (hq : 0 < q) {c : ℝ} (hc : 0 < c)
     (ht : (q.totient : ℝ) ≤ (c / 2) * q) :
-    ∀ᶠ x : ℕ in atTop, ((coprimeUpTo q x).card : ℝ) ≤ c * x := by
+    ∀ᶠ x : ℕ in atTop, (((Icc 1 x).filter fun n => q.Coprime n).card : ℝ) ≤ c * x := by
   filter_upwards [eventually_ge_atTop q] with x hx
-  have hbound : (x / q + 1) * q ≤ 2 * x := by
-    rw [add_mul, one_mul, two_mul]
-    exact Nat.add_le_add (Nat.div_mul_le_self x q) hx
-  calc
-    _ ≤ ((x / q + 1 : ℕ) : ℝ) * (q.totient : ℝ) := by
-      exact_mod_cast cardCoprimeUpTo hq x
-    _ ≤ ((x / q + 1 : ℕ) : ℝ) * ((c / 2) * q) :=
-      mul_le_mul_of_nonneg_left ht (by positivity)
-    _ = (c / 2) * (((x / q + 1 : ℕ) : ℝ) * q) := by ring
-    _ ≤ (c / 2) * (2 * x) :=
-      mul_le_mul_of_nonneg_left (by exact_mod_cast hbound) (by positivity)
-    _ = c * x := by ring
+  have h := Nat.Ico_filter_coprime_le 1 x hq.ne'
+  rw [add_comm, Ico_add_one_right_eq_Icc] at h
+  have h1 : ((x / q * q : ℕ) : ℝ) ≤ x := Nat.cast_le.2 (Nat.div_mul_le_self x q)
+  have h3 : (((Icc 1 x).filter fun n => q.Coprime n).card : ℝ) ≤
+      q.totient * ((x / q : ℕ) + 1 : ℝ) := by exact_mod_cast h
+  push_cast at h1
+  nlinarith [mul_le_mul_of_nonneg_right ht (by positivity : (0:ℝ) ≤ (x / q : ℕ) + 1),
+    mul_le_mul_of_nonneg_left h1 hc.le, mul_le_mul_of_nonneg_left (Nat.cast_le.2 hx : (q:ℝ) ≤ x) hc.le]
 
 private theorem commonPrime {q n : ℕ} (hq : q ≠ 0) (hn : n ≠ 0) (h : ¬ q.Coprime n) :
     ∃ p ∈ q.primeFactors, p ∈ n.primeFactors := by
   obtain ⟨p, hp, hpq, hpn⟩ := Nat.Prime.not_coprime_iff_dvd.mp h
   exact ⟨p, Nat.mem_primeFactors.mpr ⟨hp, hpq, hq⟩, Nat.mem_primeFactors.mpr ⟨hp, hpn, hn⟩⟩
-
-private theorem cardMultiples {d : ℕ} (hd : 0 < d) (x : ℕ) :
-    ((Icc 1 x).filter fun n => d ∣ n).card ≤ x / d := by
-  have hquot : (Icc 1 (x / d)).card = x / d := by simp [Nat.card_Icc]
-  rw [← hquot]
-  apply card_le_card_of_injOn (fun n => n / d)
-  · intro n hn
-    obtain ⟨hnI, hnD⟩ := mem_filter.mp (show n ∈ (Icc 1 x).filter (fun j => d ∣ j) from hn)
-    have hnP : 0 < n := (mem_Icc.mp hnI).1
-    exact mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd hnP hnD) hd,
-      Nat.div_le_div_right (mem_Icc.mp hnI).2⟩
-  · intro a ha b hb h
-    have haD := (mem_filter.mp (show a ∈ (Icc 1 x).filter (fun j => d ∣ j) from ha)).2
-    have hbD := (mem_filter.mp (show b ∈ (Icc 1 x).filter (fun j => d ∣ j) from hb)).2
-    simpa only [Nat.div_mul_cancel haD, Nat.div_mul_cancel hbD] using congrArg (· * d) h
 
 open scoped ArithmeticFunction.sigma
 
@@ -222,12 +177,8 @@ private theorem largeSquareDivisors {c : ℝ} (hc : 0 < c) :
   classical
   let f : ℕ → ℝ := fun p => 1 / (p : ℝ) ^ 2
   have hf : Summable f := Real.summable_one_div_nat_pow.mpr (by decide)
-  have htail : Tendsto (fun P : ℕ => ∑' i : ℕ, f (i + P)) atTop (𝓝 0) := by
-    have h := (tendsto_const_nhds (x := ∑' i, f i)).sub hf.hasSum.tendsto_sum_nat
-    rw [sub_self] at h
-    refine h.congr fun P => ?_
-    linarith [hf.sum_add_tsum_nat_add P]
-  obtain ⟨P, hP, hsmall⟩ := ((eventually_ge_atTop 3).and (htail.eventually_lt_const hc)).exists
+  obtain ⟨P, hP, hsmall⟩ := ((eventually_ge_atTop 3).and
+    ((tendsto_sum_nat_add f).eventually_lt_const hc)).exists
   refine ⟨P, hP, fun x => ?_⟩
   let T := fun i : ℕ => (Icc 1 x).filter fun n => (i + P) ^ 2 ∣ n
   have hincl : squareMultiple P x ⊆ (range (x + 1)).biUnion T := by
@@ -239,9 +190,8 @@ private theorem largeSquareDivisors {c : ℝ} (hc : 0 < c) :
   have hcard : (squareMultiple P x).card ≤ ∑ i ∈ range (x + 1), (T i).card :=
     (card_le_card hincl).trans card_biUnion_le
   have hterm (i : ℕ) : ((T i).card : ℝ) ≤ (x : ℝ) * f (i + P) := by
-    have hm : 0 < (i + P) ^ 2 := by positivity
     have hd : ((T i).card : ℝ) ≤ ((x / ((i + P) ^ 2) : ℕ) : ℝ) := by
-      exact_mod_cast cardMultiples hm x
+      exact_mod_cast (Nat.Ioc_filter_dvd_card_eq_div x _).le
     refine hd.trans ?_
     dsimp [f]
     rw [mul_one_div]
@@ -331,7 +281,7 @@ private theorem witness {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a)
     good _ (half_pos (half_pos hc))] with x hcop hg
   have sub : (Icc 1 x).filter (fun n => ¬ ∃ p : ℕ,
       p.Prime ∧ (p : ZMod q) = a ∧ p ∣ F n ∧ ¬ p^2 ∣ F n) ⊆
-      coprimeUpTo v x ∪ squareMultiple P x ∪
+      (Icc 1 x).filter (fun n => v.Coprime n) ∪ squareMultiple P x ∪
       (Icc 1 x).filter (fun n => ¬ ∀ p ∈ v.primeFactors, R p n) := by
     intro n hn
     obtain ⟨hi,hno⟩ := mem_filter.mp hn

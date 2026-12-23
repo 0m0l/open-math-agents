@@ -1,12 +1,17 @@
 import OMAStatements.S_mo_251180
 import Mathlib
+
+-- Problem: mo-251180
+-- Upstream: https://mathoverflow.net/questions/251180
 -- Credit: @pankajarm
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.X233w2C
 
+
+namespace OMA.P251180
 open OMA.S_mo_251180
 
-def toCR {K : Type} (R : CommRingData K) : CommRing K where
+abbrev toCR {K : Type} (R : CommRingData K) : CommRing K where
   zero := R.zero
   one := R.one
   add := R.add
@@ -23,290 +28,210 @@ def toCR {K : Type} (R : CommRingData K) : CommRing K where
   mul_comm := R.mul_comm
   left_distrib := R.left_distrib
   right_distrib := fun a b c => by
-    show R.mul (R.add a b) c = R.add (R.mul a c) (R.mul b c)
+    change R.mul (R.add a b) c = R.add (R.mul a c) (R.mul b c)
     rw [R.mul_comm, R.left_distrib, R.mul_comm c a, R.mul_comm c b]
   zero_mul := R.zero_mul
   mul_zero := fun a => by
-    show R.mul a R.zero = R.zero
-    rw [R.mul_comm]; exact R.zero_mul a
+    change R.mul a R.zero = R.zero
+    rw [R.mul_comm, R.zero_mul]
   nsmul := @nsmulRec K ⟨R.zero⟩ ⟨R.add⟩
-  nsmul_zero := fun _ => rfl
-  nsmul_succ := fun _ _ => rfl
   zsmul := @zsmulRec K ⟨R.zero⟩ ⟨R.add⟩ ⟨R.neg⟩ (@nsmulRec K ⟨R.zero⟩ ⟨R.add⟩)
-  zsmul_zero' := fun _ => rfl
-  zsmul_succ' := fun _ _ => rfl
-  zsmul_neg' := fun _ _ => rfl
 
-section gen
-variable {K : Type} [CommRing K] (R : CommRingData K)
-  (h0 : R.zero = 0) (h1 : R.one = 1) (ha : ∀ a b, R.add a b = a + b)
-  (hn : ∀ a, R.neg a = -a) (hm : ∀ a b, R.mul a b = a * b)
-include h0 ha
-
-theorem finSum_eq : ∀ {n : ℕ} (f : Fin n → K), finSum R f = ∑ i, f i
-  | 0, f => by simp [finSum, h0]
+theorem finSum_eq {K : Type} (R : CommRingData K) : ∀ {n : Nat} (f : Fin n → K),
+    finSum R f = (letI := toCR R; ∑ i, f i)
+  | 0, f => rfl
   | n + 1, f => by
-    rw [finSum, ha, Fin.sum_univ_succ, finSum_eq]
+    letI := toCR R
+    rw [Fin.sum_univ_succ, ← finSum_eq R]
     rfl
 
-include hm in
-theorem dot_eq {N : ℕ} (u v : Fin N → K) : dot R u v = ∑ i, u i * v i := by
-  rw [dot, finSum_eq R h0 ha]; simp [hm]
-
-omit ha h0 in
-include h1 h0 in
-theorem basis_eq {N : ℕ} (t i : Fin N) : basisVec R t i = if i = t then 1 else 0 := by
-  simp [basisVec, h0, h1]
-
-variable {N m : ℕ} {gens : Fin m → Fin N → K} {normal : Fin N → Bool}
-  (G : GroebnerNF R gens normal)
-
-include hm in
-theorem nf_add' (u v : Fin N → K) (i : Fin N) :
-    G.nf (fun k => u k + v k) i = G.nf u i + G.nf v i := by
-  have := G.nf_add u v i; simp only [ha] at this; exact this
-
-include hm in
-theorem nf_smul' (a : K) (u : Fin N → K) (i : Fin N) :
-    G.nf (fun k => a * u k) i = a * G.nf u i := by
-  have := G.nf_smul a u i; simp only [hm] at this; exact this
-
-include hm in
-theorem nf_zero (i : Fin N) : G.nf (fun _ => 0) i = 0 := by
-  have := nf_smul' R h0 ha hm G 0 (fun _ => 0) i
-  simpa using this
-
-include hm in
-theorem nf_sum {ι : Type} (s : Finset ι) (w : ι → Fin N → K) (i : Fin N) :
-    G.nf (fun k => ∑ x ∈ s, w x k) i = ∑ x ∈ s, G.nf (w x) i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using nf_zero R h0 ha hm G i
-  | insert a s has ih =>
-    simp only [Finset.sum_insert has]
-    rw [nf_add' R h0 ha hm G, ih]
-
-include hm h1 in
-theorem nf_lin (v : Fin N → K) (i : Fin N) :
-    G.nf v i = ∑ u, v u * coPBW R G i u := by
-  have hv : v = fun k => ∑ u, (fun k' => v u * basisVec R u k') k := by
-    funext k
-    simp [basis_eq R h0 h1]
-  conv_lhs => rw [hv]
-  rw [nf_sum R h0 ha hm G]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [nf_smul' R h0 ha hm G]
-  rfl
-
-include hm h1 in
-theorem expand_eq (c : Fin N → K) (u : Fin N) :
-    coPBWExpand R G c u = ∑ t, (if normal t then c t * coPBW R G t u else 0) := by
-  rw [coPBWExpand, finSum_eq R h0 ha]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  split_ifs <;> simp [hm, h0]
-
-include hm h1 in
-theorem expand_eq' (c : Fin N → K) (u : Fin N) :
-    coPBWExpand R G c u = ∑ t, c t * coPBW R G t u := by
-  rw [expand_eq R h0 h1 ha hm G]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  cases h : normal t
-  · simp [coPBW, G.nf_supp _ _ h, h0]
-  · simp
-
-include hm h1 in
-theorem inSpan_iff (v : Fin N → K) :
-    InSpan R gens v ↔ ∃ a : Fin m → K, ∀ i, v i = ∑ j, a j * gens j i := by
-  unfold InSpan
-  simp only [finSum_eq R h0 ha, hm]
-
-include hm h1 hn in
-theorem gen_part :
-       (∀ c : Fin N → K,
-         InOrtho R gens c ↔ ∀ v : Fin N → K, InSpan R gens v → dot R v c = R.zero) ∧
-       (∀ t : Fin N, normal t = true → InOrtho R gens (coPBW R G t)) ∧
-       (∀ t s : Fin N, normal t = true → normal s = true →
-         coPBW R G t s = if s = t then R.one else R.zero) ∧
-       (∀ c : Fin N → K, InOrtho R gens c →
-         ∀ u : Fin N, c u = coPBWExpand R G c u) ∧
-       (∀ coeffs : Fin N → K,
-         (∀ i : Fin N, normal i = false → coeffs i = R.zero) →
-         (∀ u : Fin N, coPBWExpand R G coeffs u = R.zero) →
-         ∀ t : Fin N, normal t = true → coeffs t = R.zero) ∧
-       (∀ a : Fin N → K, (∀ i : Fin N, normal i = false → a i = R.zero) →
-         InOrtho R gens (coPBWExpand R G a) ∧
-         ∀ i : Fin N, (if normal i then coPBWExpand R G a i else R.zero) = a i) := by
-  have hdot := @dot_eq K _ R h0 ha hm N
-  have hspan := inSpan_iff R h0 h1 ha hm (gens := gens)
-  have hlin := nf_lin R h0 h1 ha hm G
-  -- orthogonality to span
-  have orth_span : ∀ c, InOrtho R gens c → ∀ v, InSpan R gens v → ∑ i, v i * c i = 0 := by
-    intro c hc v hv
-    obtain ⟨a, ha'⟩ := (hspan v).1 hv
-    simp only [ha', Finset.sum_mul]
+theorem general {K : Type} [CommRing K] {N m : Nat}
+    (gens : Fin m → Fin N → K) (normal : Fin N → Bool)
+    (nf : (Fin N → K) → (Fin N → K))
+    (h1 : ∀ u v i, nf (fun k => u k + v k) i = nf u i + nf v i)
+    (h2 : ∀ a u i, nf (fun k => a * u k) i = a * nf u i)
+    (h3 : ∀ v i, normal i = false → nf v i = 0)
+    (h4 : ∀ t i, normal t = true → nf (fun i => if i = t then 1 else 0) i = if i = t then 1 else 0)
+    (h5 : ∀ v : Fin N → K, ∃ a : Fin m → K, ∀ i, v i + - nf v i = ∑ j, a j * gens j i)
+    (h6 : ∀ j i, nf (gens j) i = 0) :
+    let P : Fin N → Fin N → K := fun t u => nf (fun i => if i = u then 1 else 0) t
+    let E : (Fin N → K) → Fin N → K := fun a u => ∑ t, if normal t then a t * P t u else 0
+    (∀ c : Fin N → K, (∀ j, ∑ i, gens j i * c i = 0) ↔
+      ∀ v : Fin N → K, (∃ a : Fin m → K, ∀ i, v i = ∑ j, a j * gens j i) → ∑ i, v i * c i = 0) ∧
+    (∀ t, normal t = true → ∀ j, ∑ i, gens j i * P t i = 0) ∧
+    (∀ t s, normal t = true → normal s = true → P t s = if s = t then 1 else 0) ∧
+    (∀ c : Fin N → K, (∀ j, ∑ i, gens j i * c i = 0) → ∀ u, c u = E c u) ∧
+    (∀ a : Fin N → K, (∀ i, normal i = false → a i = 0) → (∀ u, E a u = 0) →
+      ∀ t, normal t = true → a t = 0) ∧
+    (∀ a : Fin N → K, (∀ i, normal i = false → a i = 0) →
+      (∀ j, ∑ i, gens j i * E a i = 0) ∧ ∀ i, (if normal i then E a i else 0) = a i) := by
+  intro P E
+  have dual : ∀ c : Fin N → K, (∀ j, ∑ i, gens j i * c i = 0) →
+      ∀ v : Fin N → K, (∃ a : Fin m → K, ∀ i, v i = ∑ j, a j * gens j i) → ∑ i, v i * c i = 0 := by
+    rintro c hc v ⟨a, ha⟩
+    simp only [ha, Finset.sum_mul]
     rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j _ => ?_
-    have := hc j
-    rw [hdot, h0] at this
-    simp only [mul_assoc, ← Finset.mul_sum, this, mul_zero]
-  -- coPBW in ortho
-  have cop_orth : ∀ t, InOrtho R gens (coPBW R G t) := by
-    intro t j
-    rw [hdot, h0, ← hlin]
-    rw [G.nf_gen_zero j t, h0]
-  -- unitriangular
-  have unit : ∀ t s, normal s = true → coPBW R G t s = if s = t then 1 else 0 := by
-    intro t s hs
-    simp only [coPBW]
-    rw [G.nf_normal s t hs, basis_eq R h0 h1]
-    simp [eq_comm]
-  -- expansion evaluated at normal points
-  have exp_normal : ∀ a, (∀ i, normal i = false → a i = 0) → ∀ s, normal s = true →
-      coPBWExpand R G a s = a s := by
-    intro a hsupp s hs
-    rw [expand_eq R h0 h1 ha hm G]
+    apply Finset.sum_eq_zero
+    intro j _
+    simp only [mul_assoc]
+    rw [← Finset.mul_sum, hc, mul_zero]
+  let L : (Fin N → K) →ₗ[K] (Fin N → K) :=
+    { toFun := nf
+      map_add' := fun u v => funext (h1 u v)
+      map_smul' := fun a u => funext (h2 a u) }
+  have lin : ∀ v t, nf v t = ∑ u, v u * P t u := by
+    intro v t
+    have hv : v = ∑ u, v u • (fun i => if i = u then (1 : K) else 0) := by
+      funext i
+      simp [Finset.sum_apply]
+    have := congrArg (fun w => L w t) hv
+    simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at this
+    exact this
+  have mem : ∀ t j, ∑ i, gens j i * P t i = 0 := fun t j => by rw [← lin, h6]
+  have uni : ∀ t s, normal s = true → P t s = if t = s then 1 else 0 := fun t s hs => h4 s t hs
+  have Eval : ∀ a : Fin N → K, ∀ s, normal s = true → E a s = a s := by
+    intro a s hs
+    change (∑ t, if normal t then a t * P t s else 0) = a s
     rw [Finset.sum_eq_single s]
-    · simp [hs, unit s s hs]
-    · intro t _ hts
-      split_ifs
-      · rw [unit t s hs, if_neg (Ne.symm hts), mul_zero]
-      · rfl
+    · simp [hs, uni s s hs]
+    · intro b _ hb
+      simp [uni b s hs, hb]
     · simp
-  refine ⟨?_, fun t _ => cop_orth t, ?_, ?_, ?_, ?_⟩
-  · intro c
-    constructor
-    · intro hc v hv
-      rw [hdot, h0]; exact orth_span c hc v hv
-    · intro h j
-      apply h
-      rw [hspan]
-      refine ⟨fun j' => if j' = j then 1 else 0, fun i => ?_⟩
-      simp
+  refine ⟨fun c => ⟨dual c, fun h j => h _ ⟨Pi.single j 1, fun i => ?_⟩⟩, fun t _ => mem t, ?_, ?_, ?_, ?_⟩
+  · simp [Pi.single_apply]
   · intro t s _ hs
-    rw [unit t s hs, h0, h1]
+    rw [uni t s hs]
+    simp only [eq_comm]
   · intro c hc u
-    have hsp : InSpan R gens (vecSub R (basisVec R u) (G.nf (basisVec R u))) :=
-      G.nf_sub_inSpan _
-    have := orth_span c hc _ hsp
-    simp only [vecSub, ha, hn, basis_eq R h0 h1, add_mul, neg_mul,
-      Finset.sum_add_distrib, Finset.sum_neg_distrib, ite_mul, one_mul, zero_mul,
-      Finset.sum_ite_eq', Finset.mem_univ, if_true] at this
-    rw [expand_eq' R h0 h1 ha hm G]
-    simp only [coPBW]
-    rw [add_neg_eq_zero] at this
-    rw [this]
-    exact Finset.sum_congr rfl fun t _ => mul_comm _ _
-  · intro coeffs hsupp hz t ht
-    rw [h0] at hsupp hz ⊢
-    rw [← exp_normal coeffs hsupp t ht]
-    exact hz t
-  · intro a hsupp
-    rw [h0] at hsupp
-    refine ⟨?_, fun i => ?_⟩
-    · intro j
-      rw [hdot, h0]
-      simp only [expand_eq' R h0 h1 ha hm G, Finset.mul_sum]
+    have := dual c hc _ (h5 (fun i => if i = u then 1 else 0))
+    simp only [add_mul, Finset.sum_add_distrib, neg_mul, Finset.sum_neg_distrib, ite_mul, one_mul,
+      zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true] at this
+    rw [eq_of_sub_eq_zero ((sub_eq_add_neg _ _).trans this)]
+    apply Finset.sum_congr rfl
+    intro t _
+    by_cases ht : normal t = true
+    · rw [if_pos ht, mul_comm]
+    · rw [if_neg ht, h3 _ _ (by simpa using ht), zero_mul]
+  · intro a _ h t ht
+    rw [← Eval a t ht, h]
+  · intro a ha
+    refine ⟨fun j => ?_, fun i => ?_⟩
+    · change ∑ i, gens j i * (∑ t, if normal t then a t * P t i else 0) = 0
+      simp only [Finset.mul_sum]
       rw [Finset.sum_comm]
-      refine Finset.sum_eq_zero fun t _ => ?_
-      have := cop_orth t j
-      rw [hdot, h0] at this
-      simp only [mul_left_comm _ (a t), ← Finset.mul_sum, this, mul_zero]
-    · cases h : normal i
-      · simp [h0, hsupp i h]
-      · simp [exp_normal a hsupp i h]
+      apply Finset.sum_eq_zero
+      intro t _
+      by_cases ht : normal t = true
+      · simp only [if_pos ht, mul_left_comm _ (a t)]
+        rw [← Finset.mul_sum, mem, mul_zero]
+      · simp [ht]
+    · by_cases hi : normal i = true
+      · rw [if_pos hi, Eval a i hi]
+      · rw [if_neg hi, ha i (by simpa using hi)]
 
-end gen
+theorem sum5 (f : Fin 5 → Int) : finSum intRing f = f 0 + f 1 + f 2 + f 3 + f 4 := by
+  change f 0 + (f 1 + (f 2 + (f 3 + (f 4 + 0)))) = _
+  ring
 
-@[simp] theorem iz : intRing.zero = 0 := rfl
-@[simp] theorem io : intRing.one = 1 := rfl
-@[simp] theorem ia (a b : ℤ) : intRing.add a b = a + b := rfl
-@[simp] theorem ineg (a : ℤ) : intRing.neg a = -a := rfl
-@[simp] theorem im (a b : ℤ) : intRing.mul a b = a * b := rfl
+theorem sum4 (f : Fin 4 → Int) : finSum intRing f = f 0 + f 1 + f 2 + f 3 := by
+  change f 0 + (f 1 + (f 2 + (f 3 + 0))) = _
+  ring
 
-@[simp] theorem finSum_int {n : ℕ} (f : Fin n → ℤ) : finSum intRing f = ∑ i, f i :=
-  finSum_eq intRing rfl (fun _ _ => rfl) f
+theorem iadd (a b : Int) : intRing.add a b = a + b := rfl
+theorem imul (a b : Int) : intRing.mul a b = a * b := rfl
+theorem ineg (a : Int) : intRing.neg a = -a := rfl
+theorem izero : intRing.zero = 0 := rfl
+theorem ione : intRing.one = 1 := rfl
 
-theorem pg_eq : ∀ j i : Fin 5, pentagonGens j i = ![![1, -1, 0, 0, 0], ![0, 1, -1, 0, 0],
-    ![0, 0, 1, -1, 0], ![0, 0, 0, 1, -1], ![-1, 0, 0, 0, 1]] j i := by decide
+theorem pent : pentagonGens = ![![1,-1,0,0,0], ![0,1,-1,0,0], ![0,0,1,-1,0], ![0,0,0,1,-1],
+    ![-1,0,0,0,1]] := by decide +kernel
+theorem mong : monGens = ![![1,0,0,0,0], ![0,1,0,0,0], ![0,0,1,0,0], ![0,0,0,1,0]] := by
+  decide +kernel
+theorem assn : assNormal = ![true, false, false, false, false] := by decide +kernel
+theorem monn : monNormal = ![false, false, false, false, true] := by decide +kernel
 
-theorem mg_eq : ∀ j : Fin 4, ∀ i : Fin 5, monGens j i = ![![1, 0, 0, 0, 0], ![0, 1, 0, 0, 0],
-    ![0, 0, 1, 0, 0], ![0, 0, 0, 1, 0]] j i := by decide
-
-def assNF : GroebnerNF intRing pentagonGens assNormal where
-  nf v i := if i = 0 then v 0 + v 1 + v 2 + v 3 + v 4 else 0
-  nf_add u v i := by
-    simp only [ia]; split_ifs <;> ring
-  nf_smul a u i := by
-    simp only [im]; split_ifs <;> ring
-  nf_supp v i h := by
-    fin_cases i <;> simp_all [assNormal]
+def Gass : GroebnerNF intRing pentagonGens assNormal where
+  nf v := ![v 0 + v 1 + v 2 + v 3 + v 4, 0, 0, 0, 0]
+  nf_add u v i := by fin_cases i <;> simp [iadd] <;> ring
+  nf_smul a u i := by fin_cases i <;> simp [imul] <;> ring
+  nf_supp v i h := by rw [assn] at h; fin_cases i <;> simp_all [izero]
   nf_normal t i h := by
-    fin_cases t <;> simp [assNormal] at h
-    fin_cases i <;> simp [basisVec]
+    rw [assn] at h
+    fin_cases t <;> simp at h
+    fin_cases i <;> simp [basisVec, izero, ione]
   nf_sub_inSpan v := by
-    refine ⟨![0, v 1, v 1 + v 2, v 1 + v 2 + v 3, v 1 + v 2 + v 3 + v 4], fun i => ?_⟩
-    simp only [finSum_int, im, Fin.sum_univ_five, vecSub, ia, ineg]
-    fin_cases i <;> simp [pg_eq] <;> ring
+    refine ⟨![-(v 1 + v 2 + v 3 + v 4), -(v 2 + v 3 + v 4), -(v 3 + v 4), -(v 4), 0], fun i => ?_⟩
+    rw [sum5, pent]
+    fin_cases i <;> simp [vecSub, iadd, imul, ineg] <;> ring
   nf_gen_zero j i := by
-    fin_cases j <;> fin_cases i <;> simp [pg_eq]
+    rw [pent]
+    fin_cases j <;> fin_cases i <;> simp [izero]
 
-def monNF : GroebnerNF intRing monGens monNormal where
-  nf v i := if i = 4 then v 4 else 0
-  nf_add u v i := by
-    simp only [ia]; split_ifs <;> ring
-  nf_smul a u i := by
-    simp only [im]; split_ifs <;> ring
-  nf_supp v i h := by
-    fin_cases i <;> simp_all [monNormal]
+def Gmon : GroebnerNF intRing monGens monNormal where
+  nf v := ![0, 0, 0, 0, v 4]
+  nf_add u v i := by fin_cases i <;> simp [iadd]
+  nf_smul a u i := by fin_cases i <;> simp [imul]
+  nf_supp v i h := by rw [monn] at h; fin_cases i <;> simp_all [izero]
   nf_normal t i h := by
-    fin_cases t <;> simp [monNormal] at h
-    fin_cases i <;> simp [basisVec]
+    rw [monn] at h
+    fin_cases t <;> simp at h
+    fin_cases i <;> simp [basisVec, izero, ione]
   nf_sub_inSpan v := by
     refine ⟨![v 0, v 1, v 2, v 3], fun i => ?_⟩
-    simp only [finSum_int, im, Fin.sum_univ_four, vecSub, ia, ineg]
-    fin_cases i <;> simp [mg_eq]
+    rw [sum4, mong]
+    fin_cases i <;> simp [vecSub, iadd, imul, ineg]
   nf_gen_zero j i := by
-    fin_cases j <;> fin_cases i <;> simp [mg_eq]
+    rw [mong]
+    fin_cases j <;> fin_cases i <;> simp [izero]
 
-theorem ass_part : (∀ u : Fin 5, coPBW intRing assNF ⟨0, by decide⟩ u = 1) ∧
-      (∀ c : Fin 5 → Int,
-        InOrtho intRing pentagonGens c ↔ ∀ i : Fin 5, c i = c ⟨0, by decide⟩) := by
-  refine ⟨fun u => ?_, fun c => ?_⟩
-  · fin_cases u <;> simp [coPBW, assNF, basisVec]
-  · simp only [InOrtho, dot, finSum_int, im, Fin.sum_univ_five]
+end OMA.P251180
+
+open OMA.S_mo_251180 OMA.P251180
+
+theorem OMA.solution : type_of% @OMA.S_mo_251180.main := by
+  refine ⟨?_, ⟨Gass, ?_, ?_⟩, ⟨Gmon, ?_, ?_⟩⟩
+  · intro K R N m gens normal G
+    letI := toCR R
+    have h5 := G.nf_sub_inSpan
+    simp only [InSpan, finSum_eq] at h5
+    have := general gens normal G.nf G.nf_add G.nf_smul G.nf_supp G.nf_normal h5 G.nf_gen_zero
+    simp only [InOrtho, InSpan, dot, coPBWExpand, finSum_eq]
+    exact this
+  · intro u
+    fin_cases u <;> simp [coPBW, Gass, basisVec, izero, ione]
+  · intro c
+    simp only [InOrtho, dot, sum5, imul, izero, pent]
     constructor
-    · intro h i
-      have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3
-      simp [pg_eq] at h0 h1 h2 h3
+    · intro h
+      have h0 := h 0
+      have h1 := h 1
+      have h2 := h 2
+      have h3 := h 3
+      simp at h0 h1 h2 h3
+      intro i
       fin_cases i <;> simp <;> omega
     · intro h j
-      have h1 := h 1; have h2 := h 2; have h3 := h 3; have h4 := h 4
+      have h1 := h 1
+      have h2 := h 2
+      have h3 := h 3
+      have h4 := h 4
       simp at h1 h2 h3 h4
-      fin_cases j <;> simp [pg_eq] <;> omega
-
-theorem mon_part : (∀ u : Fin 5, coPBW intRing monNF ⟨4, by decide⟩ u =
-        basisVec intRing ⟨4, by decide⟩ u) ∧
-      (∀ c : Fin 5 → Int,
-        InOrtho intRing monGens c ↔ ∀ i : Fin 5, i ≠ ⟨4, by decide⟩ → c i = 0) := by
-  refine ⟨fun u => ?_, fun c => ?_⟩
-  · fin_cases u <;> simp [coPBW, monNF, basisVec]
-  · simp only [InOrtho, dot, finSum_int, im, Fin.sum_univ_five]
+      fin_cases j <;> simp <;> omega
+  · intro u
+    fin_cases u <;> simp [coPBW, Gmon, basisVec, izero, ione]
+  · intro c
+    simp only [InOrtho, dot, sum5, imul, izero, mong]
     constructor
     · intro h i hi
-      have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3
-      simp [mg_eq] at h0 h1 h2 h3
+      have h0 := h 0
+      have h1 := h 1
+      have h2 := h 2
+      have h3 := h 3
+      simp at h0 h1 h2 h3
       fin_cases i <;> simp_all
     · intro h j
-      have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3
-      simp at h0 h1 h2 h3
-      fin_cases j <;> simp [mg_eq] <;> assumption
-
-theorem solve : type_of% @OMA.S_mo_251180.main := by
-  refine ⟨?_, ⟨assNF, ass_part⟩, ⟨monNF, mon_part⟩⟩
-  intro K R N m gens normal G
-  let _ := toCR R
-  exact gen_part R rfl rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) G
-
-end OMA.X233w2C
-
-theorem OMA.solution : type_of% @OMA.S_mo_251180.main := OMA.X233w2C.solve
+      have h0 := h 0 (by decide)
+      have h1 := h 1 (by decide)
+      have h2 := h 2 (by decide)
+      have h3 := h 3 (by decide)
+      fin_cases j <;> simp [h0, h1, h2, h3]
