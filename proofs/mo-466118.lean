@@ -1,70 +1,71 @@
 import OMAStatements.S_mo_466118
-import Mathlib.Tactic.Abel
-
+import Mathlib
+namespace OMA.P_mo_466118
 open OMA.S_mo_466118
 
-namespace OMA.P_mo_466118
-
-theorem face_diff {K : Type} [Field K] (C : CubicalSet) (v : C.Cell 0 → K)
-    (n : Nat) (c : C.Cell (n + 1)) (i : Fin (n + 1)) :
-    vassExt C v n (C.face n i true c) - vassExt C v n (C.face n i false c) =
-      vassExt C v (n + 1) c := by
+lemma diff {K : Type} [Field K] (C : CubicalSet) (v : C.Cell 0 → K) :
+    ∀ (n : Nat) (i : Fin (n + 1)) (c : C.Cell (n + 1)),
+      vassExt C v n (C.face n i true c) - vassExt C v n (C.face n i false c) =
+        vassExt C v (n + 1) c := by
+  intro n
   induction n with
   | zero =>
-      have hi : i = ⟨0, Nat.zero_lt_succ 0⟩ := by
-        apply Fin.ext
-        omega
-      rw [hi] <;> rfl
-  | succ n ih =>
-      by_cases h : i.val = 0
-      · have hi : i = ⟨0, Nat.zero_lt_succ (n + 1)⟩ := Fin.ext h
-        rw [hi] <;> rfl
-      · have hi : 0 < i.val := Nat.pos_of_ne_zero h
-        let j : Fin (n + 1) := ⟨i.val - 1, by omega⟩
-        let z : Fin (n + 2) := ⟨0, Nat.zero_lt_succ (n + 1)⟩
-        have comm (ε δ : Bool) :
-            C.face n ⟨0, Nat.zero_lt_succ n⟩ ε (C.face (n + 1) i δ c) =
-              C.face n j δ (C.face (n + 1) z ε c) :=
-          C.face_comm n 0 i.val (Nat.zero_lt_succ n) i.isLt hi ε δ c
-        calc
-          _ =
-              (vassExt C v n (C.face n j true (C.face (n + 1) z true c)) -
-                vassExt C v n (C.face n j false (C.face (n + 1) z true c))) -
-              (vassExt C v n (C.face n j true (C.face (n + 1) z false c)) -
-                vassExt C v n (C.face n j false (C.face (n + 1) z false c))) := by
-                  change
-                    (vassExt C v n (C.face n ⟨0, Nat.zero_lt_succ n⟩ true (C.face (n + 1) i true c)) -
-                      vassExt C v n (C.face n ⟨0, Nat.zero_lt_succ n⟩ false (C.face (n + 1) i true c))) -
-                    (vassExt C v n (C.face n ⟨0, Nat.zero_lt_succ n⟩ true (C.face (n + 1) i false c)) -
-                      vassExt C v n (C.face n ⟨0, Nat.zero_lt_succ n⟩ false (C.face (n + 1) i false c))) = _
-                  rw [comm true true, comm false true, comm true false, comm false false]
-                  abel
-          _ = _ := by rw [ih _ j, ih _ j] <;> rfl
+    intro i c
+    obtain ⟨i, hi⟩ := i
+    obtain rfl : i = 0 := by omega
+    rfl
+  | succ m ih =>
+    intro i c
+    obtain ⟨i, hi⟩ := i
+    cases i with
+    | zero => rfl
+    | succ j =>
+      have hc : ∀ ε δ : Bool, C.face m ⟨0, by omega⟩ ε (C.face (m + 1) ⟨j + 1, hi⟩ δ c) =
+          C.face m ⟨j, by omega⟩ δ (C.face (m + 1) ⟨0, by omega⟩ ε c) := by
+        intro ε δ
+        rw [C.face_comm m 0 (j + 1) (by omega) hi (by omega)]
+        rfl
+      have e : ∀ x, vassExt C v (m + 1) x =
+          vassExt C v m (C.face m ⟨0, by omega⟩ true x) -
+            vassExt C v m (C.face m ⟨0, by omega⟩ false x) := fun x => rfl
+      rw [show vassExt C v (m + 1 + 1) c =
+          vassExt C v (m + 1) (C.face (m + 1) ⟨0, by omega⟩ true c) -
+            vassExt C v (m + 1) (C.face (m + 1) ⟨0, by omega⟩ false c) from rfl]
+      rw [← ih ⟨j, by omega⟩ (C.face (m + 1) ⟨0, by omega⟩ true c),
+        ← ih ⟨j, by omega⟩ (C.face (m + 1) ⟨0, by omega⟩ false c)]
+      rw [e, e, hc true true, hc false true, hc true false, hc false false]
+      ring
 
-theorem iterate_eq {K : Type} [Field K] [CharZero K] (C : CubicalSet)
-    (v : C.Cell 0 → K) (n : Nat) : iterateDual C v n = vassExt C v n := by
+lemma iter {K : Type} [Field K] [CharZero K] (C : CubicalSet) (v : C.Cell 0 → K) :
+    ∀ n, iterateDual C v n = vassExt C v n := by
+  intro n
   induction n with
   | zero => rfl
   | succ n ih =>
-      funext c
-      rw [iterateDual, ih, resolvingDual]
-      simp only [face_diff, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      have h : ((n + 1 : Nat) : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-      rw [mul_comm, mul_div_cancel_right₀ _ h]
+    funext c
+    show resolvingDual C (iterateDual C v n) c = _
+    rw [ih]
+    unfold resolvingDual
+    simp_rw [diff C v n]
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    have : ((n + 1 : Nat) : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
+    field_simp
 
 end OMA.P_mo_466118
 
-open OMA.P_mo_466118
-
+open OMA.S_mo_466118 in
+/-- By face commutation every crossing difference of the skein extension equals the next-level
+skein extension, so the average equals it too; the iff's follow. -/
 theorem OMA.solution : type_of% @OMA.S_mo_466118.main := by
   intro K _ _ C v n
-  refine ⟨iterate_eq C v n, ?_, ?_⟩
-  · rw [iterate_eq C v (n + 1)]
-    rfl
-  · rw [iterate_eq C v n]
+  have h := OMA.P_mo_466118.iter C v
+  refine ⟨h n, ?_, ?_⟩
+  · rw [h (n + 1)]; rfl
+  · rw [h n]
     constructor
-    · intro h c i
-      exact sub_eq_zero.mp ((face_diff C v n c i).trans (h c))
-    · intro h c
-      let i : Fin (n + 1) := ⟨0, Nat.zero_lt_succ n⟩
-      exact (face_diff C v n c i).symm.trans (sub_eq_zero.mpr (h c i))
+    · intro hf c i
+      rw [← sub_eq_zero, OMA.P_mo_466118.diff C v n i c]
+      exact hf c
+    · intro hd c
+      rw [← OMA.P_mo_466118.diff C v n 0 c, sub_eq_zero]
+      exact hd c 0

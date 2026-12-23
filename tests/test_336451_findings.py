@@ -114,10 +114,9 @@ for case in (
 
 
 class Finding2(unittest.TestCase):
-    def test_2_merging_starts_no_round(self):
-        """(2) .github/batch-check-round is committed as 0"""
-        number = re.search(r"^\s*(\d+)", (TREE / ".github/batch-check-round").read_text(), re.M)
-        self.assertEqual(int(number[1]) if number else 0, 0)
+    def test_2_the_round_file_says_how_many(self):
+        """(2) .github/batch-check-round starts with a whole number (committed as 0; separate commits set it since)"""
+        self.assertRegex((TREE / ".github/batch-check-round").read_text(), r"\A\s*\d+\s")
 
 
 class Finding3(unittest.TestCase):

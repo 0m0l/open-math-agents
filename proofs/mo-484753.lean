@@ -1,255 +1,197 @@
 import OMAStatements.S_mo_484753
-import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib
 
-open OMA.S_mo_484753
-open scoped RealInnerProductSpace
+-- Problem: mo-484753
+-- Upstream: https://mathoverflow.net/questions/484753
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.P_mo_484753
+open OMA.S_mo_484753 LinearMap Module
 
-theorem detNegId {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E] :
-    (-LinearMap.id : E →ₗ[ℝ] E).det = (-1 : ℝ) ^ Module.finrank ℝ E := by
-  rw [← neg_one_smul ℝ, LinearMap.det_smul]
-  simp
+namespace OMA.Aux_mo_484753
 
-theorem detNoNeg {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] (f : E →ₗ[ℝ] E)
-    (hf : ∀ x y, inner ℝ (f x) (f y) = inner ℝ (x) (y))
-    (hk : LinearMap.ker (f + 1) = ⊥) : f.det = 1 := by
-  have hleft : f.adjoint * f = 1 := by
-    ext x
-    apply ext_inner_right ℝ
-    intro y
-    simpa only [Module.End.mul_apply, Module.End.one_apply, LinearMap.adjoint_inner_left]
-      using hf x y
-  have hmul : (f + 1).adjoint * f = f + 1 := by
-    rw [map_add, LinearMap.adjoint_one, add_mul, hleft, one_mul, add_comm]
-  have hdet : (f + 1).adjoint.det = (f + 1).det := by
-    let b := stdOrthonormalBasis ℝ E
-    rw [← LinearMap.det_toMatrix b.toBasis (f + 1).adjoint, LinearMap.toMatrix_adjoint b b]
-    rw [Matrix.det_conjTranspose, star_trivial, LinearMap.det_toMatrix]
-  have hn : (f + 1).det ≠ 0 := by simpa [LinearMap.det_eq_zero_iff_ker_ne_bot, hk]
-  have h := congrArg LinearMap.det hmul
-  rw [map_mul, hdet] at h
-  exact mul_left_cancel₀ hn (h.trans (mul_one _).symm)
+lemma negdet (X : Type) [AddCommGroup X] [Module ℝ X] [FiniteDimensional ℝ X] :
+    LinearMap.det (-LinearMap.id : X →ₗ[ℝ] X) = (-1) ^ finrank ℝ X := by
+  simpa using LinearMap.det_smul (-1 : ℝ) (LinearMap.id : X →ₗ[ℝ] X)
 
-theorem detOrth {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] (f : E →ₗ[ℝ] E)
-    (hf : ∀ x y, inner ℝ (f x) (f y) = inner ℝ (x) (y)) :
-    f.det = (-1 : ℝ) ^ Module.finrank ℝ (LinearMap.ker (f + 1)) := by
-  let K := LinearMap.ker (f + 1)
-  have hneg (x : E) (hx : x ∈ K) : f x = -x :=
-    eq_neg_of_add_eq_zero_left (LinearMap.mem_ker.mp hx)
-  let p : E →ₗ[ℝ] E := f
-  have hQ : Kᗮ ≤ Kᗮ.comap p := by
-    intro x hx
-    refine (Submodule.mem_orthogonal _ _).2 fun y hy => ?_
-    have h := hf y x
-    rw [hneg y hy, inner_neg_left, (Submodule.mem_orthogonal _ _).1 hx y hy] at h
-    exact neg_eq_zero.mp h
-  let q : Kᗮ →ₗ[ℝ] Kᗮ := p.restrict fun _ hx => hQ hx
-  have hq : q.det = 1 := by
-    apply detNoNeg q (fun x y => hf x y)
-    rw [Submodule.eq_bot_iff]
-    intro x hx
-    have hxK : (x : E) ∈ K := congrArg Subtype.val (LinearMap.mem_ker.mp hx)
-    exact Subtype.ext (inner_self_eq_zero.mp ((Submodule.mem_orthogonal _ _).1 x.2 x hxK))
-  let e := K.prodEquivOfIsCompl Kᗮ K.isCompl_orthogonal
-  let b : (K × Kᗮ) →ₗ[ℝ] K × Kᗮ := (-LinearMap.id).prodMap q
-  have hc : e.conj b = f := by
-    apply LinearMap.ext
-    intro x
-    obtain ⟨⟨y,z⟩, rfl⟩ := e.surjective x
-    simpa [e, b, q, LinearEquiv.conj_apply_apply, map_add, hneg y y.2, p]
-  have hd : f.det = b.det := by
-    rw [← hc, LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
-  change f.det = (-1 : ℝ) ^ Module.finrank ℝ K
-  rw [hd, show b = (-LinearMap.id).prodMap q from rfl, LinearMap.det_prodMap,
-    detNegId, hq, mul_one]
+lemma orthdet {E : Type} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
+    (f : E →ₗ[ℝ] (Fin n → ℝ)) (hf : Function.Injective f)
+    (t : E →ₗ[ℝ] E) (ho : ∀ x y, f (t x) ⬝ᵥ f (t y) = f x ⬝ᵥ f y) :
+    LinearMap.det t = (-1) ^ finrank ℝ (ker (t + .id)) := by
+  let a := t + .id
+  let R := range a
+  have hR : R ≤ R.comap t := by
+    rintro _ ⟨y, rfl⟩
+    exact ⟨t y, show t (t y) + t y = t (t y + y) by rw [map_add]⟩
+  let s := t.restrict (p := R) (q := R) (fun _ h => hR h)
+  let B : LinearMap.BilinForm ℝ R :=(dotProductBilin ℝ ℝ).compl₁₂ (f ∘ₗ a ∘ₗ R.subtype) (f ∘ₗ R.subtype)
+  have hn : B.Nondegenerate := by
+    suffices ∀ x, B x x = 0 → x = 0 from ⟨fun x h => this x (h x), fun x h => this x (h x)⟩
+    rintro ⟨_, y, rfl⟩ hx
+    change f (a (a y)) ⬝ᵥ f (a y) = 0 at hx
+    have h : a (a y) = 0 := by
+      apply hf
+      rw [map_zero, ← dotProduct_self_eq_zero]
+      change f (t (a y) + a y) ⬝ᵥ f (t (a y) + a y) = 0
+      change f (t (a y) + a y) ⬝ᵥ f (a y) = 0 at hx
+      rw [map_add] at hx ⊢
+      rw [add_dotProduct] at hx
+      rw [add_dotProduct, dotProduct_add, dotProduct_add, dotProduct_comm (f (a y)), ho]
+      linarith
+    have hk : t (a y) = -a y := eq_neg_of_add_eq_zero_left h
+    apply Subtype.ext
+    apply hf
+    change f (a y) = f 0
+    rw [map_zero, ← dotProduct_self_eq_zero]
+    have h := ho y (a y)
+    rw [hk, map_neg, dotProduct_neg] at h
+    change f (t y + y) ⬝ᵥ _ = _
+    rw [map_add, add_dotProduct]
+    linarith
+  have hs : LinearMap.det s = 1 := by
+    let b := finBasis ℝ R
+    have he : LinearMap.BilinForm.toMatrix b B * toMatrix b b s =
+        (LinearMap.BilinForm.toMatrix b B).transpose := by
+      rw [← LinearMap.BilinForm.toMatrix_compRight]
+      ext i j
+      simp only [LinearMap.BilinForm.toMatrix_apply, Matrix.transpose_apply]
+      change f (t (b i) + b i) ⬝ᵥ f (t (b j)) = f (t (b j) + b j) ⬝ᵥ f (b i)
+      simp only [map_add, add_dotProduct, ho]
+      rw [dotProduct_comm (f (b i)), dotProduct_comm (f (b i)), add_comm]
+    apply mul_left_cancel₀ ((LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).mp hn)
+    rw [← det_toMatrix b, ← Matrix.det_mul, he, Matrix.det_transpose, mul_one]
+  have hq : R.mapQ R t hR = -.id := by
+    refine Submodule.linearMap_qext _ (LinearMap.ext fun x => ?_)
+    exact (Submodule.Quotient.eq R).2 ⟨x, by simp [a]⟩
+  have hd : finrank ℝ (E ⧸ R) = finrank ℝ (ker a) := by
+    have := R.finrank_quotient_add_finrank
+    have : finrank ℝ R + _ = _ := a.finrank_range_add_finrank_ker
+    omega
+  rw [det_eq_det_mul_det R t hR, hq, negdet, hd, show LinearMap.det (t.restrict hR) = 1 from hs, one_mul]
 
-theorem fixedDet {G : Type} [Group G] {n : ℕ} (V : OrthogonalRep G n)
-    (T : EquivOrthAut V) (H : Subgroup G) :
-    (fixedRestriction V T H).det = (-1 : ℝ) ^ Module.finrank ℝ (negOneFixedSubspace V T H) := by
-  let W := fixedSubspace V H
-  let f := fixedRestriction V T H
-  let E := LinearMap.ker (f + 1)
-  let e : E ≃ₗ[ℝ] negOneFixedSubspace V T H :=
-    { toFun := fun x => ⟨x.1.1, congrArg Subtype.val (LinearMap.mem_ker.mp x.2), x.1.2⟩
+variable {G : Type} [Group G] {n m : ℕ}
+
+lemma fixedDet (V : OrthogonalRep G n) (T : EquivOrthAut V) (H : Subgroup G) :
+    LinearMap.det (fixedRestriction V T H) =
+      (-1) ^ finrank ℝ (negOneFixedSubspace V T H) := by
+  let e : ker (fixedRestriction V T H + .id) ≃ₗ[ℝ] negOneFixedSubspace V T H :=
+    { toFun := fun x => ⟨x.1.1, congrArg Subtype.val x.2, x.1.2⟩
       invFun := fun x => ⟨⟨x.1, x.2.2⟩, Subtype.ext x.2.1⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   rw [← e.finrank_eq]
-  let i (x : W) : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 x.1
-  letI c : InnerProductSpace.Core ℝ W :=
-    { inner := fun x y => inner ℝ (i x) (i y)
-      conj_inner_symm := fun x y => inner_conj_symm _ _
-      re_inner_nonneg := fun x => inner_self_nonneg
-      add_left := fun x y z => by
-        rw [show i (x + y) = i x + i y from rfl, inner_add_left]
-      smul_left := fun x y r => by
-        rw [show i (r • x) = r • i x from rfl, inner_smul_left]
-      definite := fun _ h => Subtype.ext (congrArg (WithLp.ofLp) (inner_self_eq_zero.mp h)) }
-  letI := c.toNormedAddCommGroup
-  letI := InnerProductSpace.ofCore (inferInstance : PreInnerProductSpace.Core ℝ W)
-  apply detOrth f
-  intro x y
-  change inner ℝ (i (f x)) (i (f y)) = inner ℝ (i x) (i y)
-  simp only [i, EuclideanSpace.inner_toLp_toLp, star_trivial]
-  exact T.isOrth y.1 x.1
+  exact orthdet _ (Submodule.subtype_injective _) _ (fun _ _ => T.isOrth _ _)
 
-theorem sumSign {G : Type} [Group G] {n m : ℕ} (V : OrthogonalRep G n)
-    (W : OrthogonalRep G m) (H : Subgroup G) :
+lemma sumSign (V : OrthogonalRep G n) (W : OrthogonalRep G m) (H : Subgroup G) :
     tomDieckSign (directSumRep V W) H = tomDieckSign V H * tomDieckSign W H := by
-  let e : (Fin (n+m) → ℝ) ≃ₗ[ℝ] (Fin n → ℝ) × (Fin m → ℝ) :=
-    (LinearEquiv.piCongrLeft ℝ (fun _ => ℝ) finSumFinEquiv).symm.trans
-      (LinearEquiv.sumArrowLequivProdArrow _ _ _ _)
-  have hf (x : Fin (n+m) → ℝ) (g : G) :
-      e ((directSumRep V W).ρ g x) = (V.ρ g (e x).1, W.ρ g (e x).2) := by
-    apply Prod.ext <;> funext j
-    · change (directSumRep V W).ρ g x (Fin.castAdd m j) = V.ρ g (fun k => x (Fin.castAdd m k)) j
-      simp [directSumRep, j.isLt]
-    · change (directSumRep V W).ρ g x (Fin.natAdd n j) = W.ρ g (fun k => x (Fin.natAdd n k)) j
-      have h : ¬ (Fin.natAdd n j).val < n := by simp [Fin.natAdd]
-      simp [directSumRep, h, Fin.natAdd]
-  have hm : (fixedSubspace (directSumRep V W) H).map e.toLinearMap =
-      (fixedSubspace V H).prod (fixedSubspace W H) := by
-    ext y
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨fun g hg => congrArg Prod.fst ((hf x g).symm.trans (congrArg e (hx g hg))),
-        fun g hg => congrArg Prod.snd ((hf x g).symm.trans (congrArg e (hx g hg)))⟩
-    · intro hy
-      refine ⟨e.symm y, fun g hg => e.injective ?_, e.apply_symm_apply y⟩
-      rw [hf, e.apply_symm_apply]
-      exact Prod.ext (hy.1 g hg) (hy.2 g hg)
-  let d := (e.ofSubmodules _ _ hm).trans
-    (show ((fixedSubspace V H).prod (fixedSubspace W H) : Submodule ℝ _) ≃ₗ[ℝ]
-        (fixedSubspace V H) × (fixedSubspace W H) from
-      { toFun := fun x => (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩)
-        invFun := fun x => ⟨(x.1.1, x.2.1), x.1.2, x.2.2⟩
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl })
-  simp only [tomDieckSign, d.finrank_eq, Module.finrank_prod, pow_add]
+  let U := directSumRep V W
+  let L := fun x : Fin (n+m) → ℝ => fun j => x (Fin.castAdd m j)
+  let R := fun x : Fin (n+m) → ℝ => fun j => x (Fin.natAdd n j)
+  have hl g x : L (U.ρ g x) = V.ρ g (L x) := by
+    funext j
+    simp [L, U, directSumRep]
+  have hr g x : R (U.ρ g x) = W.ρ g (R x) := by
+    funext j
+    simp [R, U, directSumRep, Fin.natAdd]
+  let e : fixedSubspace U H ≃ₗ[ℝ] (fixedSubspace V H × fixedSubspace W H) :=
+    { toFun := fun x =>
+        (⟨L x.1, fun g hg => by rw [← hl, x.2 g hg]⟩,
+         ⟨R x.1, fun g hg => by rw [← hr, x.2 g hg]⟩)
+      invFun := fun p => ⟨Fin.append p.1.1 p.2.1, fun g hg => by
+        have h : L (Fin.append p.1.1 p.2.1) = p.1.1 := funext (Fin.append_left _ _)
+        have k : R (Fin.append p.1.1 p.2.1) = p.2.1 := funext (Fin.append_right _ _)
+        rw [← Fin.append_castAdd_natAdd (f := U.ρ g _)]
+        change Fin.append (L _) (R _) = _
+        rw [hl, hr, h, k, p.1.2 g hg, p.2.2 g hg]⟩
+      left_inv := fun _ => Subtype.ext Fin.append_castAdd_natAdd
+      right_inv := fun _ => Prod.ext (Subtype.ext (funext (Fin.append_left _ _)))
+        (Subtype.ext (funext (Fin.append_right _ _)))
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  unfold tomDieckSign
+  rw [e.finrank_eq, finrank_prod, pow_add]
 
-theorem complexSign {G : Type} [Group G] {n : ℕ} (V : OrthogonalRep G n)
-    (h : HasEquivComplexStructure V) (H : Subgroup G) : tomDieckSign V H = 1 := by
-  obtain ⟨J, hJ, hj⟩ := h
-  let W := fixedSubspace V H
-  let j : W →ₗ[ℝ] W := J.restrict (fun x hx g hg => by rw [← hj, hx g hg])
-  have hsq : j * j = -LinearMap.id := by
-    exact LinearMap.ext fun x => Subtype.ext (DFunLike.congr_fun hJ x.1)
-  have hd := congrArg LinearMap.det hsq
-  rw [map_mul, detNegId] at hd
+lemma squareSign (V : OrthogonalRep G n) (H : Subgroup G) :
+    tomDieckSign (directSumRep V V) H = 1 := by
+  rw [sumSign, tomDieckSign, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
+
+lemma complexSign (V : OrthogonalRep G n) (h : HasEquivComplexStructure V) (H : Subgroup G) :
+    tomDieckSign V H = 1 := by
+  obtain ⟨J, hJ, hc⟩ := h
+  let j := J.restrict (p := fixedSubspace V H) (q := fixedSubspace V H)
+    (fun x hx g hg => by rw [← hc, hx g hg])
+  have hj : j ∘ₗ j = -.id := LinearMap.ext fun x => Subtype.ext (LinearMap.congr_fun hJ x.1)
+  have he := congrArg LinearMap.det hj
+  rw [det_comp, negdet] at he
+  have := mul_self_nonneg (LinearMap.det j)
   apply Even.neg_one_pow
-  apply (neg_one_pow_eq_one_iff_even (by norm_num : (-1 : ℝ) ≠ 1)).1
-  have hnon := mul_self_nonneg j.det
   by_contra hn
-  have ho : Odd (Module.finrank ℝ W) := Nat.not_even_iff_odd.mp
-    (fun he => hn (he.neg_one_pow))
-  rw [ho.neg_one_pow] at hd
+  rw [(Nat.not_even_iff_odd.1 hn).neg_one_pow] at he
   linarith
 
-def trivialRep (n : ℕ) : OrthogonalRep C2 n where
+def triv : OrthogonalRep C2 1 where
   ρ := 1
   isOrth _ _ _ := rfl
 
-def scalar : C2 → ℝ
-  | .one => 1
-  | .neg => -1
-
-def signRep : OrthogonalRep C2 1 where
+def sgn : OrthogonalRep C2 1 where
   ρ :=
-    { toFun := fun g => scalar g • 1
-      map_one' := by change (1 : ℝ) • _ = _; exact one_smul _ _
-      map_mul' := by
-        intro a b
-        have h : scalar (a * b) = scalar a * scalar b := by
-          cases a <;> cases b
-          · change (1 : ℝ) = 1 * 1; norm_num
-          · change (-1 : ℝ) = 1 * -1; norm_num
-          · change (-1 : ℝ) = -1 * 1; norm_num
-          · change (1 : ℝ) = -1 * -1; norm_num
-        simp only [h, mul_smul, smul_mul_assoc, one_mul] }
-  isOrth g x y := by
-    change dotProduct (scalar g • x) (scalar g • y) = dotProduct x y
-    cases g <;> simp [scalar, neg_dotProduct, dotProduct_neg]
+    { toFun := fun g => match g with
+        | .one => 1
+        | .neg => -1
+      map_one' := rfl
+      map_mul' := by rintro ⟨⟩ ⟨⟩ <;> ext <;> simp <;> rfl }
+  isOrth := by rintro ⟨⟩ x y <;> simp
 
-theorem botSign {n : ℕ} (V : OrthogonalRep C2 n) :
-    tomDieckSign V ⊥ = (-1 : ℤ) ^ n := by
-  have h : fixedSubspace V ⊥ = ⊤ := by
-    ext x
-    change (∀ g ∈ (⊥ : Subgroup C2), _) ↔ True
-    simp [Subgroup.mem_bot]
-  rw [tomDieckSign, h]
-  simp [finrank_top, Module.finrank_pi_fintype]
-
-theorem trivialSign (n : ℕ) (H : Subgroup C2) :
-    tomDieckSign (trivialRep n) H = (-1 : ℤ) ^ n := by
-  have h : fixedSubspace (trivialRep n) H = ⊤ := by
-    ext x
-    exact iff_of_true (fun _ _ => rfl) trivial
-  rw [tomDieckSign, h]
-  simp [finrank_top, Module.finrank_pi_fintype]
-
-theorem signTop : tomDieckSign signRep ⊤ = 1 := by
-  have h : fixedSubspace signRep ⊤ = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro x hx
-    have hneg : -x = x := by
-      simpa [signRep, scalar] using hx C2.neg (Subgroup.mem_top _)
-    funext i
-    have hi := congrFun hneg i
-    change -x i = x i at hi
-    change x i = 0
-    linarith
-  rw [tomDieckSign, h]
+lemma trivSign (H : Subgroup C2) : tomDieckSign triv H = -1 := by
+  have he : fixedSubspace triv H = ⊤ := top_unique fun _ _ _ _ => rfl
+  rw [tomDieckSign, he]
   simp
 
-theorem surjectSign (u : Subgroup C2 → ℤ) (hu : ∀ H, u H = 1 ∨ u H = -1) :
+lemma sgnBot : tomDieckSign sgn ⊥ = -1 := by
+  have he : fixedSubspace sgn ⊥ = ⊤ := top_unique fun x _ g hg => by
+    simp [Subgroup.mem_bot.1 hg]
+  rw [tomDieckSign, he]
+  simp
+
+lemma sgnTop : tomDieckSign sgn ⊤ = 1 := by
+  have he : fixedSubspace sgn ⊤ = ⊥ := bot_unique fun x hx => by
+    have h : -x = x := hx C2.neg trivial
+    exact funext fun i => CharZero.neg_eq_self_iff.1 (congr_fun h i)
+  rw [tomDieckSign, he]
+  simp
+
+lemma realize (u : Subgroup C2 → ℤ) (hu : ∀ H, u H = 1 ∨ u H = -1) :
     ∃ (n : ℕ) (V : OrthogonalRep C2 n), ∀ H, tomDieckSign V H = u H := by
-  have hh (H : Subgroup C2) : H = ⊥ ∨ H = ⊤ := by
+  suffices ∃ (n : ℕ) (V : OrthogonalRep C2 n),
+      tomDieckSign V ⊥ = u ⊥ ∧ tomDieckSign V ⊤ = u ⊤ by
+    obtain ⟨n,V,hb,ht⟩ := this
+    refine ⟨n,V,fun H => ?_⟩
     by_cases h : C2.neg ∈ H
-    · right
-      apply top_unique
-      intro g _
-      cases g
-      · exact H.one_mem
-      · exact h
-    · left
-      apply le_bot_iff.mp
-      intro g hg
-      cases g
-      · exact Subgroup.one_mem _
-      · exact (h hg).elim
-  rcases hu ⊥ with ha | ha <;> rcases hu ⊤ with hb | hb
-  · exact ⟨0, trivialRep 0, fun H => (hh H).elim
-      (fun h => by simp [h, ha, trivialSign]) (fun h => by simp [h, hb, trivialSign])⟩
-  · exact ⟨2, directSumRep (trivialRep 1) signRep, fun H => (hh H).elim
-      (fun h => by norm_num [h, ha, botSign])
-      (fun h => by simp [h, hb, sumSign, trivialSign, signTop])⟩
-  · exact ⟨1, signRep, fun H => (hh H).elim
-      (fun h => by simp [h, ha, botSign]) (fun h => by simp [h, hb, signTop])⟩
-  · exact ⟨1, trivialRep 1, fun H => (hh H).elim
-      (fun h => by simp [h, ha, trivialSign]) (fun h => by simp [h, hb, trivialSign])⟩
+    · obtain rfl : H = ⊤ := top_unique fun g _ => by
+        cases g
+        exacts [H.one_mem, h]
+      exact ht
+    · obtain rfl : H = ⊥ := bot_unique fun g hg => by
+        cases g
+        exacts [rfl, (h hg).elim]
+      exact hb
+  rcases hu ⊥ with hb | hb <;> rcases hu ⊤ with ht | ht <;> rw [hb, ht]
+  · exact ⟨_, directSumRep triv triv, squareSign .., squareSign ..⟩
+  · exact ⟨_, directSumRep triv sgn, by simp [sumSign, trivSign, sgnBot],
+      by simp [sumSign, trivSign, sgnTop]⟩
+  · exact ⟨_, sgn, sgnBot, sgnTop⟩
+  · exact ⟨_, triv, trivSign _, trivSign _⟩
 
-end OMA.P_mo_484753
+end OMA.Aux_mo_484753
 
-open OMA.P_mo_484753
+open OMA.Aux_mo_484753
 
 theorem OMA.solution : type_of% @OMA.S_mo_484753.main := by
-  refine ⟨?_, ?_, @sumSign, ?_, @complexSign, surjectSign⟩
-  · intro G _ n V T
-    refine ⟨?_, fixedDet V T⟩
-    intro g x hx
-    change T.toLinearMap x + x = 0 at hx
+  refine ⟨fun G _ n V T => ⟨fun g x hx => ?_, fixedDet V T⟩, fun G _ n V H => ?_,
+    fun _ _ _ _ => sumSign, fun _ _ _ => squareSign, fun _ _ _ => complexSign, realize⟩
+  · change T.toLinearMap x + x = 0 at hx
     change T.toLinearMap (V.ρ g x) + V.ρ g x = 0
     rw [T.comm, ← map_add, hx, map_zero]
-  · intro G _ n V H
-    have h : fixedRestriction V (negIdAut V) H = -LinearMap.id := by ext; rfl
-    rw [h, detNegId]
+  · rw [show fixedRestriction V (negIdAut V) H = -.id from rfl, negdet, tomDieckSign]
     norm_cast
-  · intro G _ n V H
-    rw [sumSign, tomDieckSign, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
