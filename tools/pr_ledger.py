@@ -736,6 +736,16 @@ def read_nodes(repo, numbers, root, budget, read, sleep=time.sleep):
     return {n: v if isinstance(v, dict) and v.get('number') == n else None for n, v in nodes.items()}
 
 
+def at_file_cap(repo, node, root, budget, read):
+    """True when GraphQL lists no files at all for a PR (files: null) and REST shows it at GitHub's 3,000-file cap
+    (its last page is full). 22 Dec: #166766 renames every file of the repository; each sweep page that listed it
+    failed, so no sweep ever completed. A PR below the cap, or a REST read that fails, stays a read error."""
+    if 'files' not in node or node['files'] is not None:
+        return False
+    last = read(repo, REST_FILES, dict(number=node['number'], page=LIST_FILES // 100), root, budget)
+    return isinstance(last, list) and len(last) == 100
+
+
 def pr_row(repo, node, root, budget, read, listed_at, sleep=time.sleep):
     """The 039 page row of one PR: its ledger paths ('listing-only': no blob is read) or a PR-level reason.
     The ledger is never lenient: a PR whose files cannot be read now fails the page (retried), except a PR over
@@ -753,6 +763,8 @@ def pr_row(repo, node, root, budget, read, listed_at, sleep=time.sleep):
                 or type(node.get('isDraft')) is not bool):
             return dict(row, reason='invalid-pr')
         row.update(head=node['headRefOid'], draft=node['isDraft'])
+        if at_file_cap(repo, node, root, budget, read):
+            return dict(row, reason='too-many-files')   # hidden while it is open; closed, it holds nothing (r13)
         try:
             listed = ingest.all_files(repo, node, root, budget, read, max_files=LIST_FILES, pin_base=True)
             break
@@ -760,6 +772,8 @@ def pr_row(repo, node, root, budget, read, listed_at, sleep=time.sleep):
             if excluded.reason == 'too-many-files':
                 return dict(row, reason=excluded.reason)
             if excluded.reason != 'changed-while-read' or attempt + 1 == PIN_TRIES:
+                # (its number and our own code only: without them one bad PR looks like a GitHub outage)
+                print(f"PR ledger: #{node['number']}: files not read ({excluded.reason})", flush=True)
                 raise RuntimeError(f'PR files not read ({excluded.reason})') from None   # page not acknowledged
         fresh = read_nodes(repo, [node['number']], root, budget, read, sleep)[node['number']]
         if (fresh is None or fresh.get('state', 'OPEN') != state

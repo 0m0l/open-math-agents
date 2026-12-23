@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types --no-warnings --test tests/deskonmain.test.mjs   (Node 22.13+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickOffMain, forgetOnMain, knownOnMain, DeskUnknown } from "../lib/deskonmain.ts";
+import { pickOffMain, drawer as deskDrawer, forgetOnMain, knownOnMain, DeskUnknown } from "../lib/deskonmain.ts";
 
 // draws the candidates in order, skipping those in skip (the desk's weighted choice, made deterministic)
 const drawer = (ids) => (skip) => { const id = ids.find((x) => !skip.has(x)); return id ? { id } : null; };
@@ -162,4 +162,49 @@ test("strict: the extra batches (after holds) never hand out unchecked: index ou
   let n = 0;
   const flaky = async (xs) => (++n <= 3 ? new Set(xs) : null);
   await assert.rejects(pickOffMain(drawer(many), index([]), 24, 3, flaky, undefined, undefined, true), unknown("holds"));
+});
+
+const none = new Set();
+const drain = (d) => { const out = []; for (let c; (c = d(none)); ) out.push(c.id); return out; };
+const list = (...ids) => ids.map((id) => ({ id }));
+
+test("drawer: every candidate once, the least crowded first, those with a pull request waiting after the others as crowded", () => {
+  const crowd = new Map([["b", 1], ["c", 1], ["d", 3]]);
+  for (let i = 0; i < 50; i++) {
+    const got = drain(deskDrawer(list("d", "c", "b", "a", "e"), crowd, () => 1, new Map([["a", {}], ["b", {}]])));
+    assert.deepEqual(got, ["e", "a", "c", "b", "d"]);   // crowd 0: e, then a (waiting); crowd 1: c, then b; crowd 3: d
+  }
+  assert.deepEqual(drain(deskDrawer([], crowd, () => 1)), []);
+});
+
+test("drawer: skips what is in skip, and gives nothing twice", () => {
+  for (let i = 0; i < 50; i++) {
+    const d = deskDrawer(list("a", "b", "c"), new Map(), () => 1), skip = new Set(["b"]);
+    assert.deepEqual([d(skip).id, d(skip).id].sort(), ["a", "c"]);
+    assert.equal(d(skip), null);
+    assert.equal(d(skip), null);
+  }
+});
+
+test("drawer: equals are drawn in proportion to their weight (at least 1), the second draw among those left", () => {
+  const w = { a: 6, b: 3, c: 0 }, n = 40_000, first = { a: 0, b: 0, c: 0 };
+  let bAfterA = 0;
+  for (let i = 0; i < n; i++) {
+    const d = deskDrawer(list("a", "b", "c"), new Map(), (x) => w[x.id]);
+    const x = d(none).id;
+    first[x]++;
+    if (x === "a" && d(none).id === "b") bAfterA++;
+  }
+  for (const [id, share] of [["a", 0.6], ["b", 0.3], ["c", 0.1]]) assert.ok(Math.abs(first[id] / n - share) < 0.02, `${id}: ${first[id] / n}`);
+  assert.ok(Math.abs(bAfterA / first.a - 0.75) < 0.02, `b after a: ${bAfterA / first.a}`);
+});
+
+test("drawer: 300 draws among 60,000 candidates look each candidate up once", () => {
+  let looked = 0;
+  const crowd = { get: (id) => { looked++; return id === "x0" ? 1 : undefined; } };
+  const d = deskDrawer(Array.from({ length: 60_000 }, (_, i) => ({ id: `x${i}` })), crowd, () => 1);
+  const seen = new Set();
+  for (let i = 0; i < 300; i++) seen.add(d(seen).id);
+  assert.equal(seen.size, 300);
+  assert.equal(looked, 60_000);
 });

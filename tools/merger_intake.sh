@@ -244,11 +244,13 @@ intake_admits() {  # $1 now, $2 at most: prints the count
 }
 
 # Whether ready_review_slot would let idle slot $1 start a review now, without its side effects (it starts a copy of a
-# slot that is not ready): no copy in progress, the slot's copy at the tools in use and younger than SLOT_REFRESH_AGE,
-# and new reviews not paused for disk (as the last pass found).
+# slot that is not ready): no copy in progress, the slot's copy at the tools in use and younger than SLOT_REFRESH_AGE (or
+# than its slot_copy_limit, tools/merger_workers.sh), and new reviews not paused for disk (as the last pass found).
 intake_slot_ready() {  # $1 slot, $2 now
+  local SLOT_COPY_LIMIT=${SLOT_REFRESH_AGE:-900}
+  if declare -F slot_copy_limit >/dev/null; then slot_copy_limit "$1"; fi
   [[ ${REVIEW_DISK_PAUSED:-0} != 1 && -n ${TOOLS_REV:-} && -z ${SYNC_PIDS[$1]:-} && -d $ROOT/base_$1 &&
-      ${SYNCED[$1]:-} == "$TOOLS_REV" ]] && (( $2 - ${SYNCED_AT[$1]:-0} < ${SLOT_REFRESH_AGE:-900} ))
+      ${SYNCED[$1]:-} == "$TOOLS_REV" ]] && (( $2 - ${SYNCED_AT[$1]:-0} < SLOT_COPY_LIMIT ))
 }
 
 # Idle review slots ready to start a review now (intake_slot_ready), up to LIVE_SLOT_LIMIT.
@@ -432,7 +434,9 @@ intake_take() {
 # taken (the live main could not be read for a second lint, git_merge.sh could not confirm the deferred head).
 intake_drop() {
   local root=${GITHUB_WORKSPACE:-}
-  [[ -n $root && $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ && -d $root/intake ]] || return 0
+  # (a head left to the leader without a record, tools/thin_heads.sh leader_heads_on, needs the marker too: the
+  # directory may not be there while the intake is off)
+  [[ -n $root && $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] && mkdir -p "$root/intake" || return 0
   : > "$root/intake/$PR.$HEAD_SHA.off" || :
   rm -f -- "$root/intake/$PR.$HEAD_SHA.json"
   echo "intake: record of #$PR at $HEAD_SHA dropped: its retry takes today's path"
