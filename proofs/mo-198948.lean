@@ -1,454 +1,473 @@
 import OMAStatements.S_mo_198948
 import Mathlib
 
-namespace OMA.MO198948
+/-!
+# MathOverflow 198948: proof
+
+* `cofibrant_of_hasLLP`: an acyclic fibration is surjective on degree-0 cycles, and the degree-0
+  cycles form a subalgebra; an algebra in degree `0` maps into the cycles, so lifting along
+  surjective algebra maps gives a dg-lift.
+* `hasLLP_of_cofibrant`: for a surjection `σ : B → C` build the dg-algebra `cone σ`
+  (`B` in degree `0`, `ker σ` in degree `1`, `d` the inclusion) inside `B ⊕ B` with
+  square-zero multiplication; `cone σ → C` is an acyclic fibration, and a dg-lift followed by
+  the projection to `B` lifts `g` along `σ`.
+* `not_hasLLP_mv`: the algebra `U` of upper-triangular `3 × 3` matrices with constant diagonal
+  maps onto the commutative algebra `k ⊕ k²` (square-zero); `x ↦ ε₁`, `y ↦ ε₂` has no lift,
+  since lifts `u₀ = E₀₁ + …`, `u₁ = E₁₂ + …` never commute (`(u₀u₁)₀₂ = 1`, `(u₁u₀)₀₂ = 0`).
+-/
+
+namespace OMA.P_mo_198948
 
 open OMA.S_mo_198948
-
-open OMA.S_mo_198948
-
 open scoped TensorProduct
-open OMA.S_mo_198948
-theorem main' : 
-    ∀ (k : Type u) [CommRing k] [Nontrivial k],
-      (∀ (A : Type u) [Ring A] [Algebra k A],
-        IsCofibrant (degZero k A) ↔ HasLLPAgainstSurj k A) ∧
-      IsCofibrant (degZero k (Polynomial k)) ∧
-      (∀ α : Type u, IsCofibrant (degZero k (FreeAlgebra k α))) ∧
-      Nonempty (Polynomial k ⊗[k] Polynomial k ≃ₐ[k] MvPolynomial (Fin 2) k) ∧
-      ¬ HasLLPAgainstSurj k (MvPolynomial (Fin 2) k) ∧
-      ¬ IsCofibrant (degZero k (MvPolynomial (Fin 2) k)) ∧
-      ¬ IsCofibrant (degZero k (Polynomial k ⊗[k] Polynomial k)) ∧
-      HasCommLLPAgainstSurj k (MvPolynomial (Fin 2) k)
-    := by
-  intro k _ _
-  have hDG : ∀ (R : Type u) [Ring R] [Algebra k R], ∃ dR : DGAlg k (TrivSqZeroExt R R),
-      (∀ x, x ∈ dR.deg 0 ↔ x.snd = 0) ∧ (∀ x, x ∈ dR.deg 1 ↔ x.fst = 0) ∧
-      (∀ n x, x ∈ dR.deg n → (n = 0 ∧ x.snd = 0) ∨ (n = 1 ∧ x.fst = 0) ∨ x = 0) ∧
-      (∀ x, dR.d x = TrivSqZeroExt.inl x.snd) := by
-    intro R _ _
-    obtain ⟨D0, hD0⟩ : ∃ D0 : Submodule k (TrivSqZeroExt R R), ∀ x, x ∈ D0 ↔ x.snd = 0 :=
-      ⟨{ carrier := {x | x.snd = 0}
-         add_mem' := by
-           intro a b ha hb
-           show (a + b).snd = 0
-           rw [TrivSqZeroExt.snd_add, show a.snd = 0 from ha, show b.snd = 0 from hb, add_zero]
-         zero_mem' := by
-           show (0 : TrivSqZeroExt R R).snd = 0
-           simp
-         smul_mem' := by
-           intro c x hx
-           show (c • x).snd = 0
-           rw [TrivSqZeroExt.snd_smul, show x.snd = 0 from hx, smul_zero] }, fun x => Iff.rfl⟩
-    obtain ⟨D1, hD1⟩ : ∃ D1 : Submodule k (TrivSqZeroExt R R), ∀ x, x ∈ D1 ↔ x.fst = 0 :=
-      ⟨{ carrier := {x | x.fst = 0}
-         add_mem' := by
-           intro a b ha hb
-           show (a + b).fst = 0
-           rw [TrivSqZeroExt.fst_add, show a.fst = 0 from ha, show b.fst = 0 from hb, add_zero]
-         zero_mem' := by
-           show (0 : TrivSqZeroExt R R).fst = 0
-           simp
-         smul_mem' := by
-           intro c x hx
-           show (c • x).fst = 0
-           rw [TrivSqZeroExt.fst_smul, show x.fst = 0 from hx, smul_zero] }, fun x => Iff.rfl⟩
-    obtain ⟨dd, hdd⟩ : ∃ dd : TrivSqZeroExt R R →ₗ[k] TrivSqZeroExt R R,
-        ∀ x, dd x = TrivSqZeroExt.inl x.snd :=
-      ⟨{ toFun := fun x => TrivSqZeroExt.inl x.snd
-         map_add' := by
-           intro x y
-           apply TrivSqZeroExt.ext <;> simp
-         map_smul' := by
-           intro c x
-           apply TrivSqZeroExt.ext <;> simp }, fun x => rfl⟩
-    obtain ⟨dg, hdg0, hdg1, hdgn⟩ : ∃ dg : ℤ → Submodule k (TrivSqZeroExt R R),
-        dg 0 = D0 ∧ dg 1 = D1 ∧ ∀ n, n ≠ 0 → n ≠ 1 → dg n = ⊥ :=
-      ⟨fun n => if n = 0 then D0 else if n = 1 then D1 else ⊥, if_pos rfl, by simp,
-        fun n h0 h1 => by simp [h0, h1]⟩
-    have hm0 : ∀ x, x ∈ dg 0 ↔ x.snd = 0 := fun x => by
-      rw [hdg0]
-      exact hD0 x
-    have hm1 : ∀ x, x ∈ dg 1 ↔ x.fst = 0 := fun x => by
-      rw [hdg1]
-      exact hD1 x
-    have hcase : ∀ n x, x ∈ dg n → (n = 0 ∧ x.snd = 0) ∨ (n = 1 ∧ x.fst = 0) ∨ x = 0 := by
-      intro n x hx
-      by_cases h0 : n = 0
-      · subst h0
-        exact Or.inl ⟨rfl, (hm0 x).1 hx⟩
-      · by_cases h1 : n = 1
-        · subst h1
-          exact Or.inr (Or.inl ⟨rfl, (hm1 x).1 hx⟩)
-        · rw [hdgn n h0 h1] at hx
-          exact Or.inr (Or.inr ((Submodule.mem_bot k).1 hx))
-    have hind : iSupIndep dg := by
-      rw [iSupIndep_def]
-      intro i
-      by_cases hi0 : i = 0
-      · subst hi0
-        have h : (⨆ (j : ℤ) (_ : j ≠ 0), dg j) ≤ D1 := iSup₂_le fun j hj => by
-          by_cases hj1 : j = 1
-          · exact le_of_eq (by rw [hj1, hdg1])
-          · rw [hdgn j hj hj1]
-            exact bot_le
-        rw [hdg0]
-        refine Disjoint.mono_right h ?_
-        rw [Submodule.disjoint_def]
-        intro x h0 h1
-        exact TrivSqZeroExt.ext ((hD1 x).1 h1) ((hD0 x).1 h0)
-      · by_cases hi1 : i = 1
-        · subst hi1
-          have h : (⨆ (j : ℤ) (_ : j ≠ 1), dg j) ≤ D0 := iSup₂_le fun j hj => by
-            by_cases hj0 : j = 0
-            · exact le_of_eq (by rw [hj0, hdg0])
-            · rw [hdgn j hj0 hj]
-              exact bot_le
-          rw [hdg1]
-          refine Disjoint.mono_right h ?_
-          rw [Submodule.disjoint_def]
-          intro x h1 h0
-          exact TrivSqZeroExt.ext ((hD1 x).1 h1) ((hD0 x).1 h0)
-        · rw [hdgn i hi0 hi1]
-          exact disjoint_bot_left
-    have hsup : iSup dg = ⊤ := by
-      refine eq_top_iff.2 fun x _ => ?_
-      rw [← TrivSqZeroExt.inl_fst_add_inr_snd_eq x]
-      exact Submodule.add_mem _ (Submodule.mem_iSup_of_mem (0 : ℤ) ((hm0 _).2 (by simp)))
-        (Submodule.mem_iSup_of_mem (1 : ℤ) ((hm1 _).2 (by simp)))
-    refine ⟨{ deg := dg
-              isInternal := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind hsup
-              one_mem := (hm0 1).2 (by simp)
-              mul_mem := ?_
-              d := dd
-              d_mem := ?_
-              d_d := ?_
-              leibniz := ?_ }, hm0, hm1, hcase, hdd⟩
-    · intro m n a b ha hb
-      rcases hcase m a ha with ⟨rfl, ha'⟩ | ⟨rfl, ha'⟩ | rfl
-      · rcases hcase n b hb with ⟨rfl, hb'⟩ | ⟨rfl, hb'⟩ | rfl
-        · rw [zero_add]
-          exact (hm0 _).2 (by simp [ha', hb'])
-        · rw [zero_add]
-          exact (hm1 _).2 (by simp [hb'])
-        · rw [mul_zero]
-          exact Submodule.zero_mem _
-      · rcases hcase n b hb with ⟨rfl, -⟩ | ⟨rfl, hb'⟩ | rfl
-        · rw [add_zero]
-          exact (hm1 _).2 (by simp [ha'])
-        · have h0 : a * b = 0 := TrivSqZeroExt.ext (by simp [ha']) (by simp [ha', hb'])
-          rw [h0]
-          exact Submodule.zero_mem _
-        · rw [mul_zero]
-          exact Submodule.zero_mem _
-      · rw [zero_mul]
-        exact Submodule.zero_mem _
-    · intro n a ha
-      rw [hdd]
-      rcases hcase (n + 1) a ha with ⟨-, ha'⟩ | ⟨h, -⟩ | rfl
-      · simp [ha']
-      · have hn : n = 0 := by omega
-        subst hn
-        exact (hm0 _).2 (by simp)
-      · simp
-    · intro a
-      rw [hdd, hdd]
-      simp
-    · intro n a ha b
-      simp only [hdd]
-      rcases hcase n a ha with ⟨rfl, ha'⟩ | ⟨rfl, ha'⟩ | rfl
-      · apply TrivSqZeroExt.ext <;> simp [ha']
-      · apply TrivSqZeroExt.ext <;> simp [ha']
-      · simp
-  have hDf : ∀ (R S : Type u) [Ring R] [Algebra k R] [Ring S] [Algebra k S] (f : R →ₐ[k] S),
-      ∃ F : TrivSqZeroExt R R →ₐ[k] TrivSqZeroExt S S,
-        (∀ x, (F x).fst = f x.fst) ∧ (∀ x, (F x).snd = f x.snd) := by
-    intro R S _ _ _ _ f
-    refine ⟨{ toFun := fun x => TrivSqZeroExt.inl (f x.fst) + TrivSqZeroExt.inr (f x.snd)
-              map_one' := ?_
-              map_mul' := ?_
-              map_zero' := ?_
-              map_add' := ?_
-              commutes' := ?_ }, fun x => ?_, fun x => ?_⟩
-    · apply TrivSqZeroExt.ext <;> simp
-    · intro x y
-      apply TrivSqZeroExt.ext <;> simp
-    · apply TrivSqZeroExt.ext <;> simp
-    · intro x y
-      apply TrivSqZeroExt.ext <;> simp
-    · intro c
-      apply TrivSqZeroExt.ext <;> simp [TrivSqZeroExt.algebraMap_eq_inl']
-    · show (TrivSqZeroExt.inl (f x.fst) + TrivSqZeroExt.inr (f x.snd) :
-        TrivSqZeroExt S S).fst = f x.fst
-      simp
-    · show (TrivSqZeroExt.inl (f x.fst) + TrivSqZeroExt.inr (f x.snd) :
-        TrivSqZeroExt S S).snd = f x.snd
-      simp
-  have hAF : ∀ (R S : Type u) [Ring R] [Algebra k R] [Ring S] [Algebra k S] (f : R →ₐ[k] S),
-      Function.Surjective f → ∃ (dR : DGAlg k (TrivSqZeroExt R R))
-        (dS : DGAlg k (TrivSqZeroExt S S))
-        (F : TrivSqZeroExt R R →ₐ[k] TrivSqZeroExt S S), IsAcyclicFibration dR dS F ∧
-        (∀ x, x ∈ dS.deg 0 ↔ x.snd = 0) ∧ (∀ x, dS.d x = TrivSqZeroExt.inl x.snd) ∧
-        (∀ x, (F x).fst = f x.fst) := by
-    intro R S _ _ _ _ f hf
-    obtain ⟨dR, r0, r1, rc, rd⟩ := hDG R
-    obtain ⟨dS, s0, s1, sc, sd⟩ := hDG S
-    obtain ⟨F, hF1, hF2⟩ := hDf R S f
-    refine ⟨dR, dS, F, ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩, s0, sd, hF1⟩
-    · intro n a ha
-      rcases rc n a ha with ⟨rfl, h⟩ | ⟨rfl, h⟩ | rfl
-      · exact (s0 _).2 (by rw [hF2, h, map_zero])
-      · exact (s1 _).2 (by rw [hF1, h, map_zero])
-      · rw [map_zero]
-        exact Submodule.zero_mem _
-    · intro a
-      rw [rd, sd]
-      apply TrivSqZeroExt.ext <;> simp [hF1, hF2]
-    · intro n s hs
-      rcases sc n s hs with ⟨rfl, h⟩ | ⟨rfl, h⟩ | rfl
-      · obtain ⟨r, hr⟩ := hf s.fst
-        exact ⟨TrivSqZeroExt.inl r, (r0 _).2 (by simp),
-          TrivSqZeroExt.ext (by simp [hF1, hr]) (by simp [hF2, h])⟩
-      · obtain ⟨r, hr⟩ := hf s.snd
-        exact ⟨TrivSqZeroExt.inr r, (r1 _).2 (by simp),
-          TrivSqZeroExt.ext (by simp [hF1, h]) (by simp [hF2, hr])⟩
-      · exact ⟨0, Submodule.zero_mem _, map_zero F⟩
-    · intro n s hs hds
-      refine ⟨0, Submodule.zero_mem _, map_zero _, ?_⟩
-      rcases sc n s hs with ⟨rfl, h⟩ | ⟨rfl, h⟩ | rfl
-      · refine ⟨TrivSqZeroExt.inr (-s.fst), ?_, ?_⟩
-        · rw [zero_add]
-          exact (s1 _).2 (by simp)
-        · rw [map_zero, sd]
-          apply TrivSqZeroExt.ext <;> simp [h]
-      · have hs0 : s = 0 := by
-          rw [sd] at hds
-          have h2 : s.snd = 0 := by simpa using congrArg TrivSqZeroExt.fst hds
-          exact TrivSqZeroExt.ext h h2
-        exact ⟨0, Submodule.zero_mem _, by rw [hs0]; simp⟩
-      · exact ⟨0, Submodule.zero_mem _, by simp⟩
-    · intro n r hr hdr _
-      rcases rc n r hr with ⟨rfl, h⟩ | ⟨rfl, h⟩ | rfl
-      · refine ⟨TrivSqZeroExt.inr r.fst, ?_, ?_⟩
-        · rw [zero_add]
-          exact (r1 _).2 (by simp)
-        · rw [rd]
-          apply TrivSqZeroExt.ext <;> simp [h]
-      · have hr0 : r = 0 := by
-          rw [rd] at hdr
-          have h2 : r.snd = 0 := by simpa using congrArg TrivSqZeroExt.fst hdr
-          exact TrivSqZeroExt.ext h h2
-        exact ⟨0, Submodule.zero_mem _, by rw [hr0]; simp⟩
-      · exact ⟨0, Submodule.zero_mem _, by simp⟩
-  have hZ : ∀ (T : Type u) [Ring T] [Algebra k T] (dT : DGAlg k T),
-      ∃ Z : Subalgebra k T, ∀ x, x ∈ Z ↔ x ∈ dT.deg 0 ∧ dT.d x = 0 := by
-    intro T _ _ dT
-    have hmul : ∀ a b : T, a ∈ dT.deg 0 → dT.d a = 0 → b ∈ dT.deg 0 → dT.d b = 0 →
-        a * b ∈ dT.deg 0 ∧ dT.d (a * b) = 0 := by
-      intro a b ha hda hb hdb
-      refine ⟨by simpa using dT.mul_mem ha hb, ?_⟩
-      rw [dT.leibniz ha b, hda, hdb]
-      simp
-    have hd1 : dT.d 1 = 0 := by
-      have h := dT.leibniz dT.one_mem (1 : T)
-      simp at h
-      exact h
-    refine ⟨{ carrier := {x | x ∈ dT.deg 0 ∧ dT.d x = 0}
-              mul_mem' := fun {a b} ha hb => hmul a b ha.1 ha.2 hb.1 hb.2
-              one_mem' := ⟨dT.one_mem, hd1⟩
-              add_mem' := fun {a b} ha hb =>
-                ⟨Submodule.add_mem _ ha.1 hb.1, by rw [map_add, ha.2, hb.2, add_zero]⟩
-              zero_mem' := ⟨Submodule.zero_mem _, map_zero _⟩
-              algebraMap_mem' := fun c => ?_ }, fun x => Iff.rfl⟩
+
+universe u
+
+section basics
+
+variable {k : Type u} [CommRing k]
+
+lemma mem_degZero {A : Type u} [Ring A] [Algebra k A] (n : ℤ) (a : A) :
+    a ∈ (degZero k A).deg n ↔ (n = 0 ∨ a = 0) := by
+  by_cases h : n = 0 <;> simp [degZero, h]
+
+lemma degZero_d {A : Type u} [Ring A] [Algebra k A] (a : A) : (degZero k A).d a = 0 := rfl
+
+lemma isDGHom_degZero {A B : Type u} [Ring A] [Algebra k A] [Ring B] [Algebra k B]
+    (f : A →ₐ[k] B) : IsDGHom (degZero k A) (degZero k B) f := by
+  refine ⟨fun n a ha => ?_, fun a => ?_⟩
+  · rw [mem_degZero] at ha ⊢
+    rcases ha with h | h
+    · exact Or.inl h
+    · exact Or.inr (by simp [h])
+  · simp [degZero_d]
+
+variable {R : Type u} [Ring R] [Algebra k R]
+
+lemma d_one (dR : DGAlg k R) : dR.d 1 = 0 := by
+  have h := dR.leibniz dR.one_mem (1 : R)
+  simp only [mul_one, one_mul, Int.negOnePow_zero, one_smul] at h
+  exact left_eq_add.mp h
+
+/-- Degree-zero cycles. -/
+def Z0 (dR : DGAlg k R) : Subalgebra k R where
+  carrier := {a | a ∈ dR.deg 0 ∧ dR.d a = 0}
+  mul_mem' := by
+    rintro a b ⟨ha, hda⟩ ⟨hb, hdb⟩
+    refine ⟨?_, ?_⟩
+    · have := dR.mul_mem ha hb
+      simpa using this
+    · rw [dR.leibniz ha, hda, hdb]; simp
+  add_mem' := by
+    rintro a b ⟨ha, hda⟩ ⟨hb, hdb⟩
+    exact ⟨Submodule.add_mem _ ha hb, by rw [map_add, hda, hdb, add_zero]⟩
+  algebraMap_mem' := by
+    intro c
     rw [Algebra.algebraMap_eq_smul_one]
-    exact ⟨Submodule.smul_mem _ c dT.one_mem, by rw [map_smul, hd1, smul_zero]⟩
-  have hA : ∀ (A : Type u) [Ring A] [Algebra k A],
-      IsCofibrant (degZero k A) ↔ HasLLPAgainstSurj k A := by
-    intro A _ _
-    constructor
-    · intro hcof R S _ _ _ _ f hf g
-      obtain ⟨dR, dS, F, hF, s0, sd, hF1⟩ := hAF R S f hf
-      have hG : IsDGHom (degZero k A) dS ((TrivSqZeroExt.inlAlgHom k S S).comp g) := by
-        refine ⟨fun n a ha => ?_, fun a => ?_⟩
-        · by_cases hn : n = 0
-          · subst hn
-            exact (s0 _).2 (by simp)
-          · have ha0 : a = 0 := by simpa [degZero, hn] using ha
-            rw [ha0, map_zero]
-            exact Submodule.zero_mem _
-        · rw [sd]
-          simp [degZero]
-      obtain ⟨H, -, hH⟩ := hcof dR dS F hF _ hG
-      refine ⟨(TrivSqZeroExt.fstHom k R R).comp H, AlgHom.ext fun a => ?_⟩
-      have h1 := congrArg TrivSqZeroExt.fst (DFunLike.congr_fun hH a)
-      simpa [hF1] using h1
-    · intro hLLP R S _ _ _ _ dR dS f hf g hg
-      obtain ⟨⟨hfdeg, hfd⟩, hsurj, hcyc, -⟩ := hf
-      obtain ⟨ZR, hZR⟩ := hZ R dR
-      obtain ⟨ZS, hZS⟩ := hZ S dS
-      have hfZ : ∀ x : ZR, (f.comp ZR.val) x ∈ ZS := fun x => by
-        obtain ⟨h1, h2⟩ := (hZR x).1 x.2
-        refine (hZS _).2 ⟨hfdeg 0 x h1, ?_⟩
-        show dS.d (f x) = 0
-        rw [← hfd, h2, map_zero]
-      have hgZ : ∀ a : A, g a ∈ ZS := fun a => by
-        refine (hZS _).2 ⟨hg.1 0 a (by simp [degZero]), ?_⟩
-        rw [← hg.2]
-        simp [degZero]
-      have hsur : Function.Surjective ((f.comp ZR.val).codRestrict ZS hfZ) := by
-        rintro ⟨s, hs⟩
-        obtain ⟨hs0, hds⟩ := (hZS s).1 hs
-        obtain ⟨r, hr0, hdr, t, ht, hrt⟩ := hcyc 0 s hs0 hds
-        obtain ⟨u, hu, hfu⟩ := hsurj (0 + 1) t ht
-        have hmem : r - dR.d u ∈ ZR := (hZR _).2
-          ⟨Submodule.sub_mem _ hr0 (dR.d_mem hu), by rw [map_sub, hdr, dR.d_d, sub_zero]⟩
-        refine ⟨⟨r - dR.d u, hmem⟩, Subtype.ext ?_⟩
-        show f (r - dR.d u) = s
-        rw [map_sub, hrt, hfd, hfu]
-        exact add_sub_cancel_right _ _
-      obtain ⟨h', hh'⟩ := hLLP ((f.comp ZR.val).codRestrict ZS hfZ) hsur (g.codRestrict ZS hgZ)
-      refine ⟨ZR.val.comp h', ⟨fun n a ha => ?_, fun a => ?_⟩, AlgHom.ext fun a => ?_⟩
-      · by_cases hn : n = 0
-        · subst hn
-          exact ((hZR _).1 (h' a).2).1
-        · have ha0 : a = 0 := by simpa [degZero, hn] using ha
-          rw [ha0, map_zero]
-          exact Submodule.zero_mem _
-      · have h2 := ((hZR _).1 (h' a).2).2
-        have h3 : (degZero k A).d a = 0 := by simp [degZero]
-        rw [h3, map_zero]
-        exact h2.symm
-      · exact congrArg Subtype.val (DFunLike.congr_fun hh' a)
-  have hB : HasLLPAgainstSurj k (Polynomial k) := by
-    intro R S _ _ _ _ f hf g
-    obtain ⟨r, hr⟩ := hf (g Polynomial.X)
-    exact ⟨Polynomial.aeval r, Polynomial.algHom_ext (by simp [hr])⟩
-  have hC : ∀ α : Type u, HasLLPAgainstSurj k (FreeAlgebra k α) := by
-    intro α R S _ _ _ _ f hf g
-    choose r hr using fun i : α => hf (g (FreeAlgebra.ι k i))
-    exact ⟨FreeAlgebra.lift k r, FreeAlgebra.hom_ext (funext fun i => by simp [hr])⟩
-  have hH : HasCommLLPAgainstSurj k (MvPolynomial (Fin 2) k) := by
-    intro R S _ _ _ _ f hf g
-    choose r hr using fun i : Fin 2 => hf (g (MvPolynomial.X i))
-    exact ⟨MvPolynomial.aeval r, MvPolynomial.algHom_ext fun i => by simp [hr]⟩
-  have hD : Nonempty (Polynomial k ⊗[k] Polynomial k ≃ₐ[k] MvPolynomial (Fin 2) k) :=
-    ⟨((polyEquivTensor k (Polynomial k)).symm).trans
-      ((Polynomial.mapAlgEquiv ((MvPolynomial.finSuccEquiv k 0).trans
-        (Polynomial.mapAlgEquiv (MvPolynomial.isEmptyAlgEquiv k (Fin 0)))).symm).trans
-        (MvPolynomial.finSuccEquiv k 1).symm)⟩
-  have hE : ¬ HasLLPAgainstSurj k (MvPolynomial (Fin 2) k) := by
-    intro hLLP
-    obtain ⟨U, hU⟩ : ∃ U : Subalgebra k (Matrix (Fin 3) (Fin 3) k), ∀ M, M ∈ U ↔
-        (M 1 0 = 0 ∧ M 2 0 = 0 ∧ M 2 1 = 0 ∧ M 1 1 = M 0 0 ∧ M 2 2 = M 0 0) := by
-      refine ⟨{ carrier := {M | M 1 0 = 0 ∧ M 2 0 = 0 ∧ M 2 1 = 0 ∧ M 1 1 = M 0 0 ∧
-                  M 2 2 = M 0 0}
-                mul_mem' := ?_
-                one_mem' := ⟨Matrix.one_apply_ne (by decide), Matrix.one_apply_ne (by decide),
-                  Matrix.one_apply_ne (by decide),
-                  by rw [Matrix.one_apply_eq, Matrix.one_apply_eq],
-                  by rw [Matrix.one_apply_eq, Matrix.one_apply_eq]⟩
-                add_mem' := ?_
-                zero_mem' := ⟨rfl, rfl, rfl, rfl, rfl⟩
-                algebraMap_mem' := ?_ }, fun M => Iff.rfl⟩
-      · rintro a b ⟨a1, a2, a3, a4, a5⟩ ⟨b1, b2, b3, b4, b5⟩
-        refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [Matrix.mul_apply, Fin.sum_univ_three, a1, a2, a3, a4, a5, b1, b2, b3, b4, b5]
-      · rintro a b ⟨a1, a2, a3, a4, a5⟩ ⟨b1, b2, b3, b4, b5⟩
-        refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp [a1, a2, a3, a4, a5, b1, b2, b3, b4, b5]
-      · intro c
-        refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp [Matrix.algebraMap_matrix_apply]
-    obtain ⟨π, hπ1, hπ2⟩ : ∃ π : U →ₐ[k] TrivSqZeroExt k (k × k),
-        (∀ M : U, (π M).fst = M.1 0 0) ∧ (∀ M : U, (π M).snd = (M.1 0 1, M.1 1 2)) := by
-      refine ⟨{ toFun := fun M => TrivSqZeroExt.inl (M.1 0 0) +
-                  TrivSqZeroExt.inr (M.1 0 1, M.1 1 2)
-                map_one' := ?_
-                map_mul' := ?_
-                map_zero' := ?_
-                map_add' := ?_
-                commutes' := ?_ }, fun M => ?_, fun M => ?_⟩
-      · apply TrivSqZeroExt.ext <;> simp
-      · rintro ⟨a, ha⟩ ⟨b, hb⟩
-        obtain ⟨a1, -, -, a4, -⟩ := (hU a).1 ha
-        obtain ⟨b1, b2, b3, b4, b5⟩ := (hU b).1 hb
-        apply TrivSqZeroExt.ext
-        · simp [Matrix.mul_apply, Fin.sum_univ_three, b1, b2]
-        · simp [Matrix.mul_apply, Fin.sum_univ_three, a1, a4, b3, b4, b5]
-      · apply TrivSqZeroExt.ext <;> simp
-      · rintro ⟨a, ha⟩ ⟨b, hb⟩
-        apply TrivSqZeroExt.ext <;> simp
-      · intro c
-        apply TrivSqZeroExt.ext <;>
-          simp [Matrix.algebraMap_matrix_apply, TrivSqZeroExt.algebraMap_eq_inl]
-      · show (TrivSqZeroExt.inl (M.1 0 0) + TrivSqZeroExt.inr (M.1 0 1, M.1 1 2) :
-          TrivSqZeroExt k (k × k)).fst = M.1 0 0
-        simp
-      · show (TrivSqZeroExt.inl (M.1 0 0) + TrivSqZeroExt.inr (M.1 0 1, M.1 1 2) :
-          TrivSqZeroExt k (k × k)).snd = (M.1 0 1, M.1 1 2)
-        simp
-    have hπs : Function.Surjective π := by
-      intro s
-      have hM : (!![s.fst, s.snd.1, 0; 0, s.fst, s.snd.2; 0, 0, s.fst] :
-          Matrix (Fin 3) (Fin 3) k) ∈ U := (hU _).2 (by simp)
-      refine ⟨⟨_, hM⟩, TrivSqZeroExt.ext ?_ ?_⟩
-      · rw [hπ1]
-        simp
-      · rw [hπ2]
-        simp
-    obtain ⟨h, hh⟩ := hLLP π hπs (MvPolynomial.aeval (fun i : Fin 2 =>
-      if i = 0 then (TrivSqZeroExt.inr ((1 : k), (0 : k)) : TrivSqZeroExt k (k × k))
-      else TrivSqZeroExt.inr ((0 : k), (1 : k))))
-    have hA0 : π (h (MvPolynomial.X 0)) = TrivSqZeroExt.inr ((1 : k), (0 : k)) := by
-      have h1 := DFunLike.congr_fun hh (MvPolynomial.X 0)
-      simpa using h1
-    have hB0 : π (h (MvPolynomial.X 1)) = TrivSqZeroExt.inr ((0 : k), (1 : k)) := by
-      have h1 := DFunLike.congr_fun hh (MvPolynomial.X 1)
-      simpa using h1
-    have hc : h (MvPolynomial.X 0) * h (MvPolynomial.X 1) =
-        h (MvPolynomial.X 1) * h (MvPolynomial.X 0) := by
-      rw [← map_mul, ← map_mul, mul_comm]
-    generalize h (MvPolynomial.X 0) = P at hA0 hc
-    generalize h (MvPolynomial.X 1) = Q at hB0 hc
-    obtain ⟨-, -, -, -, p5⟩ := (hU _).1 P.2
-    obtain ⟨-, -, -, -, q5⟩ := (hU _).1 Q.2
-    have p00 : P.1 0 0 = 0 := by
-      rw [← hπ1, hA0]
-      simp
-    have q00 : Q.1 0 0 = 0 := by
-      rw [← hπ1, hB0]
-      simp
-    have hsP : (P.1 0 1, P.1 1 2) = ((1 : k), (0 : k)) := by
-      rw [← hπ2, hA0]
-      simp
-    have hsQ : (Q.1 0 1, Q.1 1 2) = ((0 : k), (1 : k)) := by
-      rw [← hπ2, hB0]
-      simp
-    obtain ⟨p01, -⟩ := Prod.mk.inj hsP
-    obtain ⟨q01, q12⟩ := Prod.mk.inj hsQ
-    have h02 : (P.1 * Q.1) 0 2 = (Q.1 * P.1) 0 2 :=
-      congrArg (fun M : U => M.1 0 2) hc
-    rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_three,
-      p00, p01, q12, q5, q00, q01, p5, p00] at h02
-    simp at h02
-  have hF : ¬ IsCofibrant (degZero k (MvPolynomial (Fin 2) k)) := fun h =>
-    hE ((hA (MvPolynomial (Fin 2) k)).1 h)
-  have hG : ¬ IsCofibrant (degZero k (Polynomial k ⊗[k] Polynomial k)) := by
-    intro h
-    obtain ⟨e⟩ := hD
-    have hT : HasLLPAgainstSurj k (Polynomial k ⊗[k] Polynomial k) :=
-      (hA (Polynomial k ⊗[k] Polynomial k)).1 h
-    have hM : HasLLPAgainstSurj k (MvPolynomial (Fin 2) k) := by
-      intro R S _ _ _ _ f hf g
-      obtain ⟨h', hh'⟩ := hT f hf
-        (g.comp (e : Polynomial k ⊗[k] Polynomial k →ₐ[k] MvPolynomial (Fin 2) k))
-      refine ⟨h'.comp (e.symm : MvPolynomial (Fin 2) k →ₐ[k] Polynomial k ⊗[k] Polynomial k),
-        AlgHom.ext fun a => ?_⟩
-      have h1 := DFunLike.congr_fun hh' (e.symm a)
-      simpa using h1
-    exact hE hM
-  exact ⟨hA, (hA (Polynomial k)).2 hB, fun α => (hA (FreeAlgebra k α)).2 (hC α), hD, hE, hF,
-    hG, hH⟩
+    exact ⟨Submodule.smul_mem _ c dR.one_mem, by rw [map_smul, d_one, smul_zero]⟩
 
-end OMA.MO198948
+lemma mem_Z0 (dR : DGAlg k R) (a : R) : a ∈ Z0 dR ↔ a ∈ dR.deg 0 ∧ dR.d a = 0 := Iff.rfl
 
+lemma lift_cycle0 {S : Type u} [Ring S] [Algebra k S] {dR : DGAlg k R} {dS : DGAlg k S}
+    {f : R →ₐ[k] S} (hf : IsAcyclicFibration dR dS f) {s : S} (hs : s ∈ dS.deg 0)
+    (hds : dS.d s = 0) : ∃ r ∈ Z0 dR, f r = s := by
+  obtain ⟨⟨_, hfd⟩, hsurj, hH, _⟩ := hf
+  obtain ⟨r', hr', hdr', t, ht, hft⟩ := hH 0 s hs hds
+  obtain ⟨u, hu, hfu⟩ := hsurj (0 + 1) t ht
+  refine ⟨r' - dR.d u, ⟨Submodule.sub_mem _ hr' (dR.d_mem hu), ?_⟩, ?_⟩
+  · rw [map_sub, hdr', dR.d_d, sub_zero]
+  · rw [map_sub, hft, hfd, hfu, add_sub_cancel_right]
+
+theorem cofibrant_of_hasLLP {A : Type u} [Ring A] [Algebra k A]
+    (hA : HasLLPAgainstSurj k A) : IsCofibrant (degZero k A) := by
+  intro R S _ _ _ _ dR dS f hf g hg
+  have hgZ : ∀ a, g a ∈ Z0 dS := fun a =>
+    ⟨hg.1 0 a (by rw [mem_degZero]; exact Or.inl rfl), by rw [← hg.2 a, degZero_d, map_zero]⟩
+  have hfZ : ∀ r : Z0 dR, f r ∈ Z0 dS := fun r =>
+    ⟨hf.1.1 0 r r.2.1, by rw [← hf.1.2, r.2.2, map_zero]⟩
+  let gZ : A →ₐ[k] Z0 dS := g.codRestrict (Z0 dS) hgZ
+  let fZ : Z0 dR →ₐ[k] Z0 dS := (f.comp (Z0 dR).val).codRestrict (Z0 dS) hfZ
+  have hfZs : Function.Surjective fZ := by
+    rintro ⟨s, hs, hds⟩
+    obtain ⟨r, hr, hfr⟩ := lift_cycle0 hf hs hds
+    exact ⟨⟨r, hr⟩, Subtype.ext hfr⟩
+  obtain ⟨h', hh'⟩ := hA fZ hfZs gZ
+  refine ⟨(Z0 dR).val.comp h', ⟨fun n a ha => ?_, fun a => ?_⟩, ?_⟩
+  · rw [mem_degZero] at ha
+    rcases ha with rfl | rfl
+    · exact (h' a).2.1
+    · simp
+  · rw [degZero_d, map_zero]
+    exact ((h' a).2.2).symm
+  · ext a
+    have := congrArg (fun φ => ((φ a : Z0 dS) : S)) hh'
+    exact this
+
+end basics
+
+section twoPieces
+
+variable {k : Type u} [CommRing k]
+
+lemma isInternal_two {M : Type u} [AddCommGroup M] [Module k M] (p q : Submodule k M)
+    (hpq : Disjoint p q) (hsup : p ⊔ q = ⊤) :
+    DirectSum.IsInternal (fun n : ℤ => if n = 0 then p else if n = 1 then q else ⊥) := by
+  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+  · rw [iSupIndep_def]
+    intro i
+    by_cases h0 : i = 0
+    · subst h0
+      have hle : (⨆ (j : ℤ) (_ : j ≠ 0), (if j = 0 then p else if j = 1 then q else ⊥)) ≤ q := by
+        refine iSup₂_le fun j hj => ?_
+        rw [if_neg hj]
+        split_ifs
+        · exact le_rfl
+        · exact bot_le
+      rw [if_pos rfl]
+      exact hpq.mono_right hle
+    · by_cases h1 : i = 1
+      · subst h1
+        have hle : (⨆ (j : ℤ) (_ : j ≠ 1), (if j = 0 then p else if j = 1 then q else ⊥)) ≤ p := by
+          refine iSup₂_le fun j hj => ?_
+          by_cases hj0 : j = 0
+          · rw [if_pos hj0]
+          · rw [if_neg hj0, if_neg hj]; exact bot_le
+        rw [if_neg one_ne_zero, if_pos rfl]
+        exact hpq.symm.mono_right hle
+      · simp [h0, h1]
+  · rw [eq_top_iff, ← hsup]
+    refine sup_le ?_ ?_
+    · exact le_trans (le_of_eq (by simp)) (le_iSup _ (0 : ℤ))
+    · exact le_trans (le_of_eq (by simp)) (le_iSup _ (1 : ℤ))
+
+end twoPieces
+
+section cone
+
+open TrivSqZeroExt
+
+variable {k : Type u} [CommRing k] {B C : Type u} [Ring B] [Algebra k B] [Ring C] [Algebra k C]
+variable (σ : B →ₐ[k] C)
+
+/-- Total algebra of the cone: pairs `(b, m)` with `σ m = 0`, square-zero multiplication. -/
+def coneAlg : Subalgebra k (TrivSqZeroExt B B) where
+  carrier := {x | σ x.snd = 0}
+  mul_mem' := by
+    intro x y hx hy
+    simp only [Set.mem_setOf_eq] at hx hy ⊢
+    simp [snd_mul, smul_eq_mul, op_smul_eq_mul, hx, hy]
+  add_mem' := by
+    intro x y hx hy
+    simp only [Set.mem_setOf_eq] at hx hy ⊢
+    simp [hx, hy]
+  algebraMap_mem' := by
+    intro c
+    simp [algebraMap_eq_inl']
+
+lemma mem_coneAlg (x : TrivSqZeroExt B B) : x ∈ coneAlg σ ↔ σ x.snd = 0 := Iff.rfl
+
+/-- Degree-0 part: `snd = 0`. -/
+def cdeg0 : Submodule k (coneAlg σ) where
+  carrier := {x | (x : TrivSqZeroExt B B).snd = 0}
+  add_mem' := by intro x y hx hy; simp_all
+  zero_mem' := by simp
+  smul_mem' := by intro c x hx; simp_all
+
+/-- Degree-1 part: `fst = 0`. -/
+def cdeg1 : Submodule k (coneAlg σ) where
+  carrier := {x | (x : TrivSqZeroExt B B).fst = 0}
+  add_mem' := by intro x y hx hy; simp_all
+  zero_mem' := by simp
+  smul_mem' := by intro c x hx; simp_all
+
+def cdeg (n : ℤ) : Submodule k (coneAlg σ) :=
+  if n = 0 then cdeg0 σ else if n = 1 then cdeg1 σ else ⊥
+
+lemma mem_cdeg0 {x : coneAlg σ} (h : (x : TrivSqZeroExt B B).snd = 0) : x ∈ cdeg σ 0 := by
+  simp only [cdeg, if_pos rfl]; exact h
+
+lemma mem_cdeg1 {x : coneAlg σ} (h : (x : TrivSqZeroExt B B).fst = 0) : x ∈ cdeg σ 1 := by
+  simp only [cdeg, if_neg one_ne_zero, if_pos rfl]; exact h
+
+lemma cdeg_cases {n : ℤ} {x : coneAlg σ} (h : x ∈ cdeg σ n) :
+    (n = 0 ∧ (x : TrivSqZeroExt B B).snd = 0) ∨ (n = 1 ∧ (x : TrivSqZeroExt B B).fst = 0) ∨
+      x = 0 := by
+  unfold cdeg at h
+  split_ifs at h with h0 h1
+  · exact Or.inl ⟨h0, h⟩
+  · exact Or.inr (Or.inl ⟨h1, h⟩)
+  · exact Or.inr (Or.inr ((Submodule.mem_bot k).mp h))
+
+/-- The differential: `(b, m) ↦ (m, 0)`. -/
+def cd : coneAlg σ →ₗ[k] coneAlg σ where
+  toFun x := ⟨inl (x : TrivSqZeroExt B B).snd, by rw [mem_coneAlg]; simp⟩
+  map_add' x y := by apply Subtype.ext; simp [inl_add]
+  map_smul' c x := by apply Subtype.ext; simp [inl_smul]
+
+lemma cd_coe (x : coneAlg σ) : ((cd σ x : coneAlg σ) : TrivSqZeroExt B B) =
+    inl (x : TrivSqZeroExt B B).snd := rfl
+
+lemma coe_ext {x y : coneAlg σ} (h1 : (x : TrivSqZeroExt B B).fst = (y : TrivSqZeroExt B B).fst)
+    (h2 : (x : TrivSqZeroExt B B).snd = (y : TrivSqZeroExt B B).snd) : x = y :=
+  Subtype.ext (TrivSqZeroExt.ext h1 h2)
+
+/-- The cone as a dg-algebra. -/
+def coneDG : DGAlg k (coneAlg σ) where
+  deg := cdeg σ
+  isInternal := by
+    apply isInternal_two (cdeg0 σ) (cdeg1 σ)
+    · rw [Submodule.disjoint_def]
+      intro x h0 h1
+      exact coe_ext σ h1 h0
+    · refine eq_top_iff.mpr fun x _ => Submodule.mem_sup.mpr ?_
+      refine ⟨⟨inl (x : TrivSqZeroExt B B).fst, by rw [mem_coneAlg]; simp⟩, by
+        show (inl (x : TrivSqZeroExt B B).fst : TrivSqZeroExt B B).snd = 0; simp,
+        ⟨inr (x : TrivSqZeroExt B B).snd, by rw [mem_coneAlg]; simpa using (mem_coneAlg σ _).mp x.2⟩, by
+        show (inr (x : TrivSqZeroExt B B).snd : TrivSqZeroExt B B).fst = 0; simp, ?_⟩
+      apply coe_ext <;> simp
+  one_mem := mem_cdeg0 σ (by simp)
+  mul_mem := by
+    intro m n a b ha hb
+    rcases cdeg_cases σ ha with ⟨rfl, ha'⟩ | ⟨rfl, ha'⟩ | rfl
+    · rcases cdeg_cases σ hb with ⟨rfl, hb'⟩ | ⟨rfl, hb'⟩ | rfl
+      · rw [add_zero]; exact mem_cdeg0 σ (by simp [snd_mul, ha', hb'])
+      · rw [zero_add]; exact mem_cdeg1 σ (by simp [fst_mul, hb'])
+      · rw [mul_zero]; exact Submodule.zero_mem _
+    · rcases cdeg_cases σ hb with ⟨rfl, hb'⟩ | ⟨rfl, hb'⟩ | rfl
+      · rw [add_zero]; exact mem_cdeg1 σ (by simp [fst_mul, ha'])
+      · have : a * b = 0 := coe_ext σ (by simp [fst_mul, ha']) (by simp [snd_mul, ha', hb'])
+        rw [this]; exact Submodule.zero_mem _
+      · rw [mul_zero]; exact Submodule.zero_mem _
+    · rw [zero_mul]; exact Submodule.zero_mem _
+  d := cd σ
+  d_mem := by
+    intro n a ha
+    rcases cdeg_cases σ ha with ⟨h, ha⟩ | ⟨h, ha⟩ | rfl
+    · have : cd σ a = 0 := coe_ext σ (by simp [cd_coe, ha]) (by simp [cd_coe])
+      rw [this]; exact Submodule.zero_mem _
+    · have hn : n = 0 := by omega
+      subst hn
+      exact mem_cdeg0 σ (by simp [cd_coe])
+    · rw [map_zero]; exact Submodule.zero_mem _
+  d_d := by
+    intro a
+    exact coe_ext σ (by simp [cd_coe]) (by simp [cd_coe])
+  leibniz := by
+    intro n a ha b
+    rcases cdeg_cases σ ha with ⟨rfl, ha'⟩ | ⟨rfl, ha'⟩ | rfl
+    · rw [Int.negOnePow_zero, one_smul]
+      apply coe_ext σ
+      · simp [cd_coe, fst_mul, snd_mul, ha']
+      · simp [cd_coe, snd_mul, ha']
+    · rw [Int.negOnePow_one, Units.neg_smul, one_smul, ← sub_eq_add_neg]
+      apply coe_ext σ
+      · simp [cd_coe, fst_mul, snd_mul, ha']
+      · simp [cd_coe, snd_mul, ha']
+    · simp only [zero_mul, map_zero, mul_zero, zero_add]
+      rw [Units.smul_def]
+      apply Subtype.ext
+      simp
+
+/-- Projection of the cone onto `C`. -/
+def coneProj : coneAlg σ →ₐ[k] C := σ.comp ((fstHom k B B).comp (coneAlg σ).val)
+
+lemma coneProj_apply (x : coneAlg σ) : coneProj σ x = σ (x : TrivSqZeroExt B B).fst := rfl
+
+theorem coneProj_acyclic (hσ : Function.Surjective σ) :
+    IsAcyclicFibration (coneDG σ) (degZero k C) (coneProj σ) := by
+  have lift0 : ∀ s : C, ∃ r : coneAlg σ, r ∈ (coneDG σ).deg 0 ∧ (coneDG σ).d r = 0 ∧
+      coneProj σ r = s := by
+    intro s
+    obtain ⟨b, rfl⟩ := hσ s
+    refine ⟨⟨inl b, by rw [mem_coneAlg]; simp⟩, mem_cdeg0 σ (by simp), ?_, by
+      simp [coneProj_apply]⟩
+    exact coe_ext σ (by simp [coneDG, cd_coe]) (by simp [coneDG, cd_coe])
+  refine ⟨⟨fun n x hx => ?_, fun x => ?_⟩, fun n s hs => ?_, fun n s hs _ => ?_,
+    fun n r hr hdr ht => ?_⟩
+  · rw [mem_degZero]
+    rcases cdeg_cases σ hx with ⟨rfl, _⟩ | ⟨rfl, hx'⟩ | rfl
+    · exact Or.inl rfl
+    · right; simp [coneProj_apply, hx']
+    · right; simp
+  · rw [degZero_d, coneProj_apply]
+    show σ ((inl (x : TrivSqZeroExt B B).snd : TrivSqZeroExt B B).fst) = 0
+    simpa using (mem_coneAlg σ _).mp x.2
+  · rw [mem_degZero] at hs
+    rcases hs with rfl | rfl
+    · obtain ⟨r, hr, _, hfr⟩ := lift0 s
+      exact ⟨r, hr, hfr⟩
+    · exact ⟨0, Submodule.zero_mem _, map_zero _⟩
+  · rw [mem_degZero] at hs
+    rcases hs with rfl | rfl
+    · obtain ⟨r, hr, hdr, hfr⟩ := lift0 s
+      exact ⟨r, hr, hdr, 0, Submodule.zero_mem _, by simp [hfr]⟩
+    · exact ⟨0, Submodule.zero_mem _, map_zero _, 0, Submodule.zero_mem _, by simp⟩
+  · rcases cdeg_cases σ hr with ⟨rfl, hr0⟩ | ⟨rfl, hr1⟩ | rfl
+    · obtain ⟨t, _, ht⟩ := ht
+      rw [degZero_d, coneProj_apply] at ht
+      refine ⟨⟨inr (r : TrivSqZeroExt B B).fst, by rw [mem_coneAlg]; simpa using ht⟩, ?_, ?_⟩
+      · rw [zero_add]; exact mem_cdeg1 σ (by simp)
+      · exact coe_ext σ (by simp [coneDG, cd_coe]) (by simp [coneDG, cd_coe, hr0])
+    · have hs : (r : TrivSqZeroExt B B).snd = 0 := by
+        have := congrArg (fun y : coneAlg σ => (y : TrivSqZeroExt B B).fst) hdr
+        simpa [coneDG, cd_coe] using this
+      have : r = 0 := coe_ext σ (by simp [hr1]) (by simp [hs])
+      exact ⟨0, Submodule.zero_mem _, by rw [map_zero, this]⟩
+    · exact ⟨0, Submodule.zero_mem _, (map_zero _).symm⟩
+
+theorem hasLLP_of_cofibrant {A : Type u} [Ring A] [Algebra k A]
+    (hA : IsCofibrant (degZero k A)) : HasLLPAgainstSurj k A := by
+  intro B C _ _ _ _ σ hσ g
+  obtain ⟨h, _, hh⟩ := hA (coneDG σ) (degZero k C) (coneProj σ) (coneProj_acyclic σ hσ) g
+    (isDGHom_degZero g)
+  refine ⟨((fstHom k B B).comp (coneAlg σ).val).comp h, ?_⟩
+  rw [← hh]
+  rfl
+
+end cone
+
+section algebra
+
+variable (k : Type u) [CommRing k]
+
+theorem polynomial_hasLLP : HasLLPAgainstSurj k (Polynomial k) := by
+  intro R S _ _ _ _ f hf g
+  obtain ⟨r, hr⟩ := hf (g Polynomial.X)
+  refine ⟨Polynomial.aeval r, ?_⟩
+  apply Polynomial.algHom_ext
+  simp [hr]
+
+theorem freeAlgebra_hasLLP (α : Type u) : HasLLPAgainstSurj k (FreeAlgebra k α) := by
+  intro R S _ _ _ _ f hf g
+  choose r hr using fun i : α => hf (g (FreeAlgebra.ι k i))
+  refine ⟨FreeAlgebra.lift k r, ?_⟩
+  apply FreeAlgebra.hom_ext
+  funext i
+  simp [hr]
+
+theorem mv_hasCommLLP : HasCommLLPAgainstSurj k (MvPolynomial (Fin 2) k) := by
+  intro R S _ _ _ _ f hf g
+  choose r hr using fun i : Fin 2 => hf (g (MvPolynomial.X i))
+  refine ⟨MvPolynomial.aeval r, ?_⟩
+  apply MvPolynomial.algHom_ext
+  intro i
+  simp [hr]
+
+/-- `k[x] ⊗ k[y] ≃ k[x, y]`. -/
+noncomputable def tensorEquiv : Polynomial k ⊗[k] Polynomial k ≃ₐ[k] MvPolynomial (Fin 2) k :=
+  AlgEquiv.ofAlgHom
+    (Algebra.TensorProduct.lift (Polynomial.aeval (MvPolynomial.X 0))
+      (Polynomial.aeval (MvPolynomial.X 1)) (fun _ _ => Commute.all _ _))
+    (MvPolynomial.aeval ![Algebra.TensorProduct.includeLeft (S := k) (Polynomial.X : Polynomial k),
+      Algebra.TensorProduct.includeRight (Polynomial.X : Polynomial k)])
+    (by
+      apply MvPolynomial.algHom_ext
+      intro i
+      fin_cases i <;> simp)
+    (by
+      apply Algebra.TensorProduct.ext
+      · apply Polynomial.algHom_ext; simp
+      · apply Polynomial.algHom_ext; simp)
+
+lemma hasLLP_of_equiv {A A' : Type u} [Ring A] [Algebra k A] [Ring A'] [Algebra k A']
+    (e : A ≃ₐ[k] A') (hA : HasLLPAgainstSurj k A) : HasLLPAgainstSurj k A' := by
+  intro R S _ _ _ _ f hf g
+  obtain ⟨h, hh⟩ := hA f hf (g.comp e.toAlgHom)
+  refine ⟨h.comp e.symm.toAlgHom, ?_⟩
+  ext a
+  have := congrArg (fun φ => φ (e.symm a)) hh
+  simpa using this
+
+end algebra
+
+section heisenberg
+
+open TrivSqZeroExt
+
+variable (k : Type u) [CommRing k]
+
+/-- Upper-triangular `3 × 3` matrices with constant diagonal. -/
+def U : Subalgebra k (Matrix (Fin 3) (Fin 3) k) where
+  carrier := {M | M 1 0 = 0 ∧ M 2 0 = 0 ∧ M 2 1 = 0 ∧ M 1 1 = M 0 0 ∧ M 2 2 = M 0 0}
+  mul_mem' := by
+    rintro M N ⟨a1, a2, a3, a4, a5⟩ ⟨b1, b2, b3, b4, b5⟩
+    simp only [Set.mem_setOf_eq, Matrix.mul_apply, Fin.sum_univ_three]
+    simp [a1, a2, a3, a4, a5, b1, b2, b3, b4, b5]
+  add_mem' := by
+    rintro M N ⟨a1, a2, a3, a4, a5⟩ ⟨b1, b2, b3, b4, b5⟩
+    simp [a1, a2, a3, a4, a5, b1, b2, b3, b4, b5]
+  algebraMap_mem' := by
+    intro c
+    simp [Matrix.algebraMap_matrix_apply]
+
+/-- The commutative target `k ⊕ k²` with square-zero `k²`. -/
+abbrev CT := TrivSqZeroExt k (k × k)
+
+/-- `M ↦ (M₀₀, (M₀₁, M₁₂))`. -/
+def qU : U k →ₐ[k] CT k where
+  toFun M := inl (M.1 0 0) + inr (M.1 0 1, M.1 1 2)
+  map_one' := by ext <;> simp
+  map_mul' M N := by
+    obtain ⟨a1, a2, a3, a4, a5⟩ := M.2
+    obtain ⟨b1, b2, b3, b4, b5⟩ := N.2
+    ext
+    · simp [Matrix.mul_apply, Fin.sum_univ_three, a1, a2, b1, b2]
+    · simp [Matrix.mul_apply, Fin.sum_univ_three, a1, a2, a3, a4, a5, b1, b2, b3, b4, b5]
+    · simp [Matrix.mul_apply, Fin.sum_univ_three, a1, a2, a3, a4, a5, b1, b2, b3, b4, b5]
+  map_zero' := by ext <;> simp
+  map_add' M N := by ext <;> simp <;> ring
+  commutes' c := by ext <;> simp [Matrix.algebraMap_matrix_apply, algebraMap_eq_inl]
+
+lemma qU_surjective : Function.Surjective (qU k) := by
+  intro x
+  refine ⟨⟨!![x.fst, x.snd.1, 0; 0, x.fst, x.snd.2; 0, 0, x.fst], by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp⟩, ?_⟩
+  ext <;> simp [qU]
+
+/-- `x ↦ ε₁`, `y ↦ ε₂`. -/
+noncomputable def gH : MvPolynomial (Fin 2) k →ₐ[k] CT k :=
+  MvPolynomial.aeval ![inr ((1 : k), (0 : k)), inr ((0 : k), (1 : k))]
+
+theorem not_hasLLP_mv [Nontrivial k] : ¬ HasLLPAgainstSurj k (MvPolynomial (Fin 2) k) := by
+  intro hA
+  obtain ⟨h, hh⟩ := hA (qU k) (qU_surjective k) (gH k)
+  have e0 : qU k (h (MvPolynomial.X 0)) = inr ((1 : k), (0 : k)) := by
+    rw [← AlgHom.comp_apply, hh]; simp [gH]
+  have e1 : qU k (h (MvPolynomial.X 1)) = inr ((0 : k), (1 : k)) := by
+    rw [← AlgHom.comp_apply, hh]; simp [gH]
+  have hc : h (MvPolynomial.X 0) * h (MvPolynomial.X 1) =
+      h (MvPolynomial.X 1) * h (MvPolynomial.X 0) := by
+    rw [← map_mul, ← map_mul, mul_comm]
+  set u0 := h (MvPolynomial.X 0)
+  set u1 := h (MvPolynomial.X 1)
+  obtain ⟨a1, a2, a3, a4, a5⟩ := u0.2
+  obtain ⟨b1, b2, b3, b4, b5⟩ := u1.2
+  have f0 := congrArg TrivSqZeroExt.fst e0
+  have s0 := congrArg TrivSqZeroExt.snd e0
+  have f1 := congrArg TrivSqZeroExt.fst e1
+  have s1 := congrArg TrivSqZeroExt.snd e1
+  simp only [qU, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, fst_add,
+    fst_inl, fst_inr, add_zero, snd_add, snd_inl, snd_inr, zero_add, Prod.mk.injEq] at f0 s0 f1 s1
+  have h02 := congrArg (fun M : U k => (M : Matrix (Fin 3) (Fin 3) k) 0 2) hc
+  simp only [Subalgebra.coe_mul, Matrix.mul_apply, Fin.sum_univ_three] at h02
+  rw [a5, b5, f0, f1, s0.1, s0.2, s1.1, s1.2] at h02
+  simp at h02
+
+lemma not_hasLLP_tensor [Nontrivial k] :
+    ¬ HasLLPAgainstSurj k (Polynomial k ⊗[k] Polynomial k) := fun h =>
+  not_hasLLP_mv k (hasLLP_of_equiv k (tensorEquiv k) h)
+
+end heisenberg
+
+end OMA.P_mo_198948
+
+open OMA.P_mo_198948 in
 theorem OMA.solution : type_of% @OMA.S_mo_198948.main := by
-  exact OMA.MO198948.main'
+  intro k _ _
+  have hiff : ∀ (A : Type _) [Ring A] [Algebra k A],
+      OMA.S_mo_198948.IsCofibrant (OMA.S_mo_198948.degZero k A) ↔
+        OMA.S_mo_198948.HasLLPAgainstSurj k A :=
+    fun A _ _ => ⟨hasLLP_of_cofibrant, cofibrant_of_hasLLP⟩
+  refine ⟨hiff, (hiff _).2 (polynomial_hasLLP k), fun α => (hiff _).2 (freeAlgebra_hasLLP k α),
+    ⟨tensorEquiv k⟩, not_hasLLP_mv k, fun h => not_hasLLP_mv k ((hiff _).1 h),
+    fun h => not_hasLLP_tensor k ((hiff _).1 h), mv_hasCommLLP k⟩
