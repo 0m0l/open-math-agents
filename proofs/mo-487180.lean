@@ -15,7 +15,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_487180.main) := by
   let S : Finset (ℝ → ℤ) := {a, b, c, d}
   obtain ⟨x, _, f, w, u⟩ := h S (by simp [S]) (by
     intro g y
-    simp only [S, Finset.mem_insert, Finset.mem_singleton] at y
+    simp [S] at y
     rcases y with rfl | rfl | rfl | rfl <;> refine ⟨_, ?_, rfl⟩ <;> decide)
   have k (p q : ℝ) := And.intro (Int.le_floor_add p q) (Int.le_floor_add_floor p q)
   have m := k x x
@@ -31,6 +31,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_487180.main) := by
   have q := g b (by simp [S])
   have r := g c (by simp [S])
   have t := g d (by simp [S])
-  simp only [S, Finset.mem_insert, Finset.mem_singleton] at w
+  simp [S] at w
   rcases w with rfl | rfl | rfl | rfl <;>
     norm_num [a, b, c, d, floorSum] at p q r t <;> omega

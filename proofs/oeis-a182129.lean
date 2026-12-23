@@ -1,31 +1,36 @@
 import OMAStatements.S_oeis_a182129
-import Mathlib
+
+/- Michel Lagneau's A182129. First proof #24522, earlier shortening #60714.
+   Choose a decimal length L = 10^t. Each value below 10^L has digit sum
+   at most 9L, and raising to the n-th power still gives fewer than 10^L. -/
 open OMA.S_oeis_a182129
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a182129.main := by
   intro n k hn _
-  obtain ⟨L0, hL0⟩ := Filter.eventually_atTop.1 ((tendsto_pow_const_div_const_pow_of_one_lt n (by norm_num : (1:ℝ) < 10)).eventually (gt_mem_nhds (by positivity : (0:ℝ) < 1 / (10 * 9 ^ n))))
-  set B := max k ((9 * L0) ^ n)
-  have hB : ∀ x ≤ B, f n x ≤ B := by
+  let t := n + k
+  have ht : t ≠ 0 := by dsimp [t]; omega
+  have htwo : t + 1 ≤ 2 ^ t := Nat.lt_two_pow_self
+  have hexp : (t + 1) * n < 10 ^ t := calc
+    (t + 1) * n ≤ 2 ^ t * 2 ^ t :=
+      Nat.mul_le_mul htwo ((show n ≤ t + 1 by dsimp [t]; omega).trans htwo)
+    _ = 4 ^ t := (Nat.mul_pow 2 2 t).symm
+    _ < 10 ^ t := Nat.pow_lt_pow_left (by decide) ht
+  let B := 10 ^ (10 ^ t)
+  have stable : Set.MapsTo (f n) (Set.Iio B) (Set.Iio B) := by
     intro x hx
-    rcases x.eq_zero_or_pos with rfl | hx0
-    · simp [f, show n ≠ 0 by omega]
-    have h3 : f n x ≤ (9 * (Nat.digits 10 x).length) ^ n := Nat.pow_le_pow_left (by simpa [mul_comm] using List.sum_le_card_nsmul _ 9 fun d hd => Nat.le_of_lt_succ (Nat.digits_lt_base (by norm_num) hd)) n
-    by_cases hc : (Nat.digits 10 x).length < L0
-    · exact h3.trans ((Nat.pow_le_pow_left (by omega) n).trans (le_max_right _ _))
-    have h1 := hL0 _ (not_lt.1 hc)
-    rw [div_lt_div_iff₀ (by positivity) (by positivity)] at h1
-    have key : ((10 * (9 * (Nat.digits 10 x).length) ^ n : ℕ) : ℝ) < ((10 ^ (Nat.digits 10 x).length : ℕ) : ℝ) := by
-      push_cast
-      rw [mul_pow]
-      nlinarith
-    have := Nat.base_pow_length_digits_le 10 x (by norm_num) (by omega)
-    have : 10 * (9 * (Nat.digits 10 x).length) ^ n < 10 ^ (Nat.digits 10 x).length := by exact_mod_cast key
-    omega
-  have hiter : ∀ i, (f n)^[i] k ≤ B := fun i => by
-    induction i with
-    | zero => exact le_max_left _ _
-    | succ i ih => rw [Function.iterate_succ_apply']; exact hB _ ih
-  obtain ⟨i, _, j, _, hij, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to (s := Finset.range (B + 2)) (t := Finset.range (B + 1)) (by simp) fun i _ => Finset.mem_range.2 (Nat.lt_succ_of_le (hiter i))
-  rcases hij.lt_or_gt with h | h
-  exacts [⟨i, j, h, heq⟩, ⟨j, i, h, heq.symm⟩]
+    have hlen := (Nat.digits_length_le_iff (by decide : 1 < 10) x).mpr hx
+    have hsum := List.sum_le_card_nsmul (Nat.digits 10 x) 9
+      (fun d hd => Nat.le_of_lt_succ (Nat.digits_lt_base (by decide) hd))
+    change (Nat.digits 10 x).sum ^ n < 10 ^ (10 ^ t)
+    calc
+      _ ≤ (10 ^ (t + 1)) ^ n := by
+        apply Nat.pow_le_pow_left
+        rw [pow_succ]
+        simpa [nsmul_eq_mul] using
+          hsum.trans (Nat.mul_le_mul hlen (by decide : 9 ≤ 10))
+      _ = 10 ^ ((t + 1) * n) := (pow_mul _ _ _).symm
+      _ < _ := Nat.pow_lt_pow_right (by decide) hexp
+  have hk : k ∈ Set.Iio B :=
+    ((show k ≤ t by dsimp [t]; omega).trans_lt (Nat.lt_pow_self (by decide : 1 < 10))).trans
+      (Nat.lt_pow_self (by decide : 1 < 10))
+  exact (Set.finite_Iio B).exists_lt_map_eq_of_forall_mem (fun i => stable.iterate i hk)

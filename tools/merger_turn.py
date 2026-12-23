@@ -98,7 +98,7 @@ def saved_writer_turns(directory):
         if item.name.endswith('.tmp'):
             continue
         try:
-            data = item.read_text()
+            data = item.read_text(encoding='utf-8')
         except FileNotFoundError:
             continue
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', item.name):
@@ -187,14 +187,14 @@ def writer_turn_clear(turns, number, path, presence=None):
 
 
 def restore_writer_turns(source, directory):
-    records = [line.split('\t') for line in source.read_text().splitlines()]
+    records = [line.split('\t') for line in source.read_text(encoding='utf-8').splitlines()]
     if not records:
         return
     directory.mkdir(exist_ok=True)
     for key, number, path in records:
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', key):
             raise ValueError('invalid saved writer turn name')
-        (directory / key).write_text(f'{number}\t{path}\n')
+        (directory / key).write_text(f'{number}\t{path}\n', encoding='utf-8')
     list(saved_writer_turns(directory))
 
 
@@ -237,7 +237,7 @@ def checkpoint(directory, destination):
                 credit.write(key + b'\t' + evidence)
     turns = directory.parent / 'writer-turns'
     if turns.is_dir():
-        with (destination / 'writer-turns.tsv').open('w') as checkpoint:
+        with (destination / 'writer-turns.tsv').open('w', encoding='utf-8') as checkpoint:
             for key, number, path in saved_writer_turns(turns):
                 if key.encode() in waiting_keys:
                     checkpoint.write(f'{key}\t{number}\t{path}\n')

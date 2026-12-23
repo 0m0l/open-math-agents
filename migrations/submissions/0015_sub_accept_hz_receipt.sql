@@ -1,0 +1,14 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): the hz1 receipt each sub_accept row holds
+-- (Julian's anti-replay, 19 Dec 2026: hz1's seq is its own global counter, signed, never reused):
+--   hz_key_id, hz_seq        the VERIFIED receipt's key_id and seq (NULL: no receipt verified, or the row was refused
+--                            receipt_reused); at most one row per (hz_key_id, hz_seq): one hz1 receipt credits at most one
+--                            site row (unique index sub_accept_hz_receipt, the backstop of the accept's own check).
+--
+-- A NO-OP, on purpose (pr-ingest r14 docs/pr-ledger-put.md section 10 item 17: column adds must tolerate an existing
+-- column; D1 has no ADD COLUMN IF NOT EXISTS). This file used to ALTER TABLE sub_accept ADD COLUMN hz_key_id / hz_seq and
+-- create the index, and failed with "duplicate column name: hz_key_id" when the accept action had already added them.
+-- The columns and the index are now added ONLY by the code: lib/acceptshadow.ts ensureAcceptSchema (ACCEPT_HZ_ALTERS,
+-- each only when missing, "duplicate column" ignored; then ACCEPT_HZ_INDEX). Applying this file, in any order, any
+-- number of times, changes nothing and never fails (tests/acceptshadow.test.mjs). The statement below reads nothing and
+-- writes nothing (a file of comments alone is not an executable migration).
+SELECT 1 WHERE 0;
