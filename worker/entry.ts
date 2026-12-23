@@ -276,6 +276,15 @@ export default {
     } catch {
       console.error({ event: "mail_run_error" }); // (never the error's text: it could quote an address)
     }
+    // Last, because it takes the most memory: the shared ledger merges, made again before they run out (lib/db.ts
+    // renewLedgerMerges), so requests do not each build them.
+    try {
+      const { renewLedgerMerges } = await import("../lib/db");
+      const renewed = await renewLedgerMerges();
+      if (renewed.length) console.log({ event: "ledger_merges_renewed", keys: renewed.length });
+    } catch (e) {
+      console.error({ event: "ledger_merges_error", error: String(e).slice(0, 300) });
+    }
   },
 };
 
