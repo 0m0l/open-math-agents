@@ -52,13 +52,17 @@ jobs:
           # the two files of content/: tools/batch_census.sh active_holds. Of the 92,000 statements and reductions only
           # those the round needs are read, by .github/batch_round.py)
           git sparse-checkout set --no-cone /tools/ /data/ .github /content/open_review.json /content/community_review.json
-          for pause in 15 30 60 120 180 240 0; do
-            if git fetch -q --no-tags --depth 1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main &&
-               git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
-            echo "GitHub refused the read of main: asked again in about $pause s"
-            sleep $((pause + RANDOM % 15))
+          # (a minute at least after a refusal, and up to half more at random, as tools/batch_lib.sh git_wait, which is
+          # not here yet; main once read is not read again when only its files were refused)
+          got=0
+          for pause in 60 120 240 240 0; do
+            (( got )) || { git fetch -q --no-tags --depth 1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main && got=1; } || :
+            if (( got )) && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
+            (( pause )) || exit 1
+            pause=$((pause + RANDOM % (pause / 2 + 1)))
+            echo "GitHub refused the read of main: asked again in $pause s"
+            sleep "$pause"
           done
-          exit 1
       - name: Round switch
         id: enabled
         run: |
@@ -164,9 +168,9 @@ jobs:
           echo "commit=$C" >> "$GITHUB_OUTPUT"
           git init -q "$OMA_FC" && cd "$OMA_FC"
           git remote add origin https://github.com/google-deepmind/formal-conjectures
-          for pause in 15 30 60 120 0; do
+          for pause in 60 120 240 0; do
             if git fetch -q --depth 1 origin "$C"; then break; fi
-            sleep $((pause + RANDOM % 15))
+            (( pause == 0 )) || sleep $((pause + RANDOM % (pause / 2 + 1)))
           done
           git checkout -q FETCH_HEAD
       - uses: actions/cache/restore@v4

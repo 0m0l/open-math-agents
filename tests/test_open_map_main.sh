@@ -29,7 +29,7 @@ case " \$* " in *" fetch "*"refs/heads/main:refs/batch/main"*)
   echo "\$*" >> "$T/mainfetch"
   n=\$(cat "$T/mainfail" 2>/dev/null || echo 0)
   if [[ \$n == -1 ]]; then echo "fatal: RPC failed (test)" >&2; exit 128; fi
-  if (( n > 0 )); then echo \$(( n - 1 )) > "$T/mainfail"; echo "fatal: RPC failed (test)" >&2; exit 128; fi ;;
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$T/mainfail"; echo "\${MAINSAYS:-fatal: RPC failed (test)}" >&2; exit 128; fi ;;
 *" ls-remote "*"refs/pull/*/head"*|*" fetch "*"refs/pull/"*) [[ ! -e "$T/lsfail" ]] || { echo "fatal: Operation timed out (test)" >&2; exit 128; } ;;
 esac
 exec $REALGIT "\$@"
@@ -38,9 +38,13 @@ printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n' "$T/slept" > "$T/bin/sleep"
 chmod +x "$T/bin/git" "$T/bin/sleep"; export PATH="$T/bin:$PATH"
 source "$here/tools/batch_lib.sh"
 mainfetches() { [[ -f $T/mainfetch ]] && wc -l < "$T/mainfetch" || echo 0; }
+slept_in() {  # <the least of each pause> <the most>: as many pauses, each within its bounds
+  awk -v lo="$1" -v hi="$2" 'BEGIN { n = split(lo, a); split(hi, b) } $1 < a[NR] || $1 > b[NR] { bad = 1 } END { exit bad || NR != n }' "$T/slept" 2>/dev/null
+}
 reset() { rm -f "$T/mainfetch" "$T/slept" "$T/mainfail"; [[ -z ${1:-} ]] || echo "$1" > "$T/mainfail"; }
 files() { cut -f1,2 "$1" | sort | tr '\n' ' '; }
 map() { WS=$1 BATCH_MAP_KEEP=$1.keep build_open_paths "$T/q" "$2" 2> "$2.log"; }
+export MAINSAYS=""
 
 # origin: main (README), #101's head on main (proofs/a.lean)
 $REALGIT init -q -b main "$T/src"; ( cd "$T/src"; echo a > README; $REALGIT add -A; $REALGIT commit -qm base
@@ -58,15 +62,21 @@ reset; map "$T/ws" "$T/m1" || fail "1: map failed: $(cat "$T/m1.log")"
   fail "1: the fetch of main: $(cat "$T/mainfetch")"
 m1=$($REALGIT -C "$T/ws" rev-parse refs/batch/main)
 
-# 2. failing twice, then fetched: 3 tries, pauses 10 then 20 s (BATCH_MAP_RETRY_SLEEP doubled), from refs/batch/main too
+# 2. failing twice, then fetched: 3 tries, pauses of 10 to 15 then 20 to 30 s (BATCH_MAP_RETRY_SLEEP doubled, git_wait), from refs/batch/main too
 reset 2; BATCH_MAP_RETRY_SLEEP=10 map "$T/ws" "$T/m2" || fail "2: map failed: $(cat "$T/m2.log")"
 [[ $(mainfetches) == 3 ]] || fail "2: $(mainfetches) fetches of main, want 3"
-[[ $(tr '\n' ' ' < "$T/slept" 2>/dev/null) == "10 20 " ]] || fail "2: pauses: $(cat "$T/slept" 2>/dev/null)"
+slept_in "10 20" "15 30" || fail "2: pauses: $(cat "$T/slept" 2>/dev/null)"
 grep -q -- '--negotiation-tip=refs/batch/main --negotiation-tip=HEAD' "$T/mainfetch" || fail "2: negotiation tips: $(head -1 "$T/mainfetch")"
 [[ $(files "$T/m2") == "proofs/a.lean	101 " ]] || fail "2: map: $(files "$T/m2")"
-# (BATCH_MAP_MAIN_TRIES: 5 tries, 4 pauses, capped at 300 s)
+# (refused, HTTP 429: asked once more, a minute later at least; refused again: read on the main here)
+r429="fatal: unable to access 'x': The requested URL returned error: 429"
+reset 1; BATCH_MAP_RETRY_SLEEP=10 MAINSAYS=$r429 map "$T/ws" "$T/m2r" || fail "2r: map failed: $(cat "$T/m2r.log")"
+[[ $(mainfetches) == 2 ]] && slept_in 60 90 || fail "2r: $(mainfetches) fetches of main, pauses: $(cat "$T/slept" 2>/dev/null)"
+reset 9; BATCH_MAP_RETRY_SLEEP=10 MAINSAYS=$r429 map "$T/ws" "$T/m2s" || fail "2s: map failed: $(cat "$T/m2s.log")"
+[[ $(mainfetches) == 2 ]] && slept_in 60 90 && grep -q "main could not be fetched (2 tries): read on main as already fetched here (${m1:0:12}" "$T/m2s.log" || fail "2s: $(mainfetches) fetches of main: $(cat "$T/m2s.log")"
+# (BATCH_MAP_MAIN_TRIES: 5 tries, 4 pauses, 240 s and up to half more at most)
 reset 4; BATCH_MAP_MAIN_TRIES=5 BATCH_MAP_RETRY_SLEEP=100 map "$T/ws" "$T/m2b" || fail "2b: map failed"
-[[ $(mainfetches) == 5 && $(tr '\n' ' ' < "$T/slept") == "100 200 300 300 " ]] || fail "2b: $(mainfetches) fetches, pauses $(tr '\n' ' ' < "$T/slept")"
+[[ $(mainfetches) == 5 ]] && slept_in "100 200 240 240" "150 300 360 360" || fail "2b: $(mainfetches) fetches, pauses $(tr '\n' ' ' < "$T/slept")"
 
 # 3. main moves on (proofs/m.lean lands) and #101 is pushed again onto it with proofs/b.lean; main never fetched now: the
 # map read on main as already here (refs/batch/main unchanged), a line saying so. #101 contains that main: whether what it

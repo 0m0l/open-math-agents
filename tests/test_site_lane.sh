@@ -543,7 +543,7 @@ assert names[:7] == ["Rented runner, this repository's main only", "The job's st
 # git waits out an HTTP 429 of the checkout itself
 assert steps["The job's start"]["run"].strip() == 'date +%s > "$RUNNER_TEMP/job-start"' and "if" not in steps["The job's start"], steps["The job's start"]
 assert steps["Stagger the checkout"]["if"] == "${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}", steps["Stagger the checkout"]
-assert job["steps"][6]["env"] == {"GIT_HTTP_MAX_RETRIES": "4", "GIT_HTTP_RETRY_AFTER": "20", "GIT_HTTP_MAX_RETRY_TIME": "120"}, job["steps"][6]
+assert job["steps"][6]["env"] == {"GIT_HTTP_MAX_RETRIES": "3", "GIT_HTTP_RETRY_AFTER": "60", "GIT_HTTP_MAX_RETRY_TIME": "300"}, job["steps"][6]
 # (22 Dec) a refused checkout is done again after a pause, twice, the same way; only the third failure fails the job
 co = job["steps"][6:11]
 assert names[7:11] == ["Main could not be read, wait before try 2", "actions/checkout@v4", "Main could not be read, wait before try 3", "actions/checkout@v4"], names

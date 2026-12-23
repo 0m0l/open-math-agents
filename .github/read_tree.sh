@@ -28,6 +28,7 @@ PATIENCE=${READ_PATIENCE:-900} MAX_READ=${READ_MAX:-600}   # seconds: all the tr
 SILENCE=300
 # (as actions/checkout: a pull request's .gitattributes cannot have git-lfs, on GitHub's runners, write other contents than Git's)
 export GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1 GIT_LFS_SKIP_SMUDGE=1
+export GIT_HTTP_MAX_RETRIES=1   # (one request a try, the waits are patiently's: Git 2.54 and later then tells GitHub's Retry-After)
 die() { echo "::error::$*"; exit 1; }
 sha=${GITHUB_SHA:?} depth=1
 [[ ${1:-} != sparse ]] || sha=${2:-$sha} depth=${3:-1}
@@ -41,7 +42,7 @@ sign_in() { # the job's own token, for this server only
 }
 
 patiently() { # <read> <its arguments...>: one read, repeated while GitHub refuses it. $try is the number of the try.
-  local gone=0 wait log rc; try=0
+  local gone=0 wait ask log rc; try=0
   log=$(mktemp)
   while :; do
     try=$((try + 1)) rc=0
@@ -50,8 +51,16 @@ patiently() { # <read> <its arguments...>: one read, repeated while GitHub refus
     tail -n 3 "$log" | cut -c1-300
     # (three times unknown: a pull request's old merge, already gone; no wait brings it back)
     if grep -q 'not our ref' "$log" && (( ++gone >= 3 )); then rm -f "$log"; die "GitHub no longer has $sha: push again, or run the workflow again from the pull request"; fi
-    wait=$(( 15 << (try < 5 ? try - 1 : 4) ))         # 15, 30, 60, 120, 240 s,
-    wait=$(( (wait + RANDOM % (wait + 1)) / 2 + 1 ))   # of which a random half to all
+    if grep -qiE '(error: |HTTP )429|rate limited' "$log"; then
+      # (GitHub's limit: a minute at least, as tools/batch_lib.sh git_wait; an earlier try is refused too, and counts)
+      wait=$(( 60 << (try < 3 ? try - 1 : 2) ))        # 60, 120, 240 s,
+      wait=$(( wait + RANDOM % (wait / 2 + 1) ))       # and up to half more; or what GitHub asks for, when Git says it
+      ask=$(sed -nE 's/.*try again in ([0-9]{1,6}) seconds.*/\1/p' "$log" | tail -n 1)
+      if (( 10#${ask:-0} > wait )); then wait=$(( 10#$ask + RANDOM % 30 )); fi
+    else
+      wait=$(( 15 << (try < 5 ? try - 1 : 4) ))         # 15, 30, 60, 120, 240 s,
+      wait=$(( (wait + RANDOM % (wait + 1)) / 2 + 1 ))   # of which a random half to all
+    fi
     if (( SECONDS + wait > PATIENCE )); then rm -f "$log"; die "GitHub refused this read $try times in ${SECONDS}s. The files were not read; no test ran."; fi
     echo "Read refused (try $try, exit $rc). Next try in ${wait}s."
     sleep "$wait"

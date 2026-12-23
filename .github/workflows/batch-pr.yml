@@ -248,15 +248,15 @@ jobs:
         id: co1
         continue-on-error: true
         # Git itself waits and tries again after an HTTP 429 (22 Dec: one refused blob fetch of the sparse checkout killed
-        # the job; the action retries its fetch only). Git counts the first request: 3 more tries, 20 s apart or the
-        # server's Retry-After, up to 120 s each.
+        # the job; the action retries its fetch only). Git counts the first request: 2 more tries, 60 s apart or the
+        # server's Retry-After, up to 300 s each.
         # (22 Dec, 09:10-09:40Z: GitHub refused about one checkout in four, and a refused one ended the lane until the
         # loop's next run: site-1 and site-3 with these retries on. So a failed checkout is done again, twice, after a
         # pause; only the third failure fails the job.)
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -273,9 +273,9 @@ jobs:
         if: ${{ steps.co1.outcome == 'failure' }}
         continue-on-error: true
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -290,9 +290,9 @@ jobs:
       - uses: actions/checkout@v4
         if: ${{ steps.co2.outcome == 'failure' }}
         env:
-          GIT_HTTP_MAX_RETRIES: '4'
-          GIT_HTTP_RETRY_AFTER: '20'
-          GIT_HTTP_MAX_RETRY_TIME: '120'
+          GIT_HTTP_MAX_RETRIES: '3'
+          GIT_HTTP_RETRY_AFTER: '60'
+          GIT_HTTP_MAX_RETRY_TIME: '300'
         with:
           ref: main
           fetch-depth: 1
@@ -462,14 +462,17 @@ jobs:
             esac
             if (( d > 0 )); then echo "a whole clone: $SHARD waits ${d}s for its clone slot"; sleep "$d"; fi
             # (22 Dec, run 51014969943: the clone refused with an HTTP 429, tried again 3 s later, refused again: the
-            # shard was gone. Five tries, 1 to 5 minutes apart with jitter, within this step's 45 minutes)
-            end=$(( SECONDS + 2580 )); ok=0
-            for pause in 60 120 240 300 0; do
+            # shard was gone. Four tries, within this step's 45 minutes: 60 to 90 s, 120 to 180, then 240 to 360 apart, or
+            # what GitHub asks for: tools/batch_lib.sh git_wait)
+            source tools/batch_lib.sh
+            end=$(( SECONDS + 2580 )); err=$(mktemp); ok=0
+            for t in 1 2 3 4; do
               left=$(( end - SECONDS )); (( left > 60 )) || break
               rm -rf "$WS"
-              if timeout -k 30 "$(( left < 1800 ? left : 1800 ))" git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; then ok=1; break; fi
-              echo "::warning title=batch-pr::the clone of main failed or took over 30 min; next try in about ${pause}s"
-              (( pause == 0 )) || sleep "$(( pause + RANDOM % 30 ))"
+              if git_told "$err" timeout -k 30 "$(( left < 1800 ? left : 1800 ))" git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; then ok=1; break; fi
+              echo "::warning title=batch-pr::the clone of main failed or took over 30 min (try $t of 4)"
+              (( t < 4 )) && pause=$(git_wait "$t" "$err" 60 "$(( $(date +%s) + end - SECONDS - 60 ))") || break
+              echo "next try in ${pause}s"; sleep "$pause"
             done
             (( ok )) || { echo "::error title=batch-pr::main could not be cloned"; exit 1; }
           fi

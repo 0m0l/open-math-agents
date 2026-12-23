@@ -477,7 +477,7 @@ assert steps["Stagger"]["env"]["N"] == "${{ strategy.job-total }}", steps["Stagg
 # a refused checkout of main is done again, twice, each time only after the one before failed; the third failure fails the job
 for j in ("plan", "worker"):
     co = [x for x in S[j]["steps"] if x.get("uses", "").startswith("actions/checkout@")]
-    assert len(co) == 3 and all(x["with"] == co[0]["with"] and x["env"]["GIT_HTTP_MAX_RETRIES"] == "4" for x in co), (j, co)
+    assert len(co) == 3 and all(x["with"] == co[0]["with"] and x["env"]["GIT_HTTP_MAX_RETRIES"] == "3" and x["env"]["GIT_HTTP_RETRY_AFTER"] == "60" for x in co), (j, co)
     assert [x.get("continue-on-error") for x in co] == [True, True, None], (j, co)
     assert [x.get("if") for x in co] == [None, "${{ steps.co1.outcome == 'failure' }}", "${{ steps.co2.outcome == 'failure' }}"], (j, co)
 uses = [x.get("uses", "") for x in wk["steps"]]

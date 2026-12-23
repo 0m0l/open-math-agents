@@ -36,8 +36,8 @@ jobs:
       - name: Main's checks (base) and the pull request's files (pr), read as many times as GitHub refuses
         env:
           GH_TOKEN: ${{ github.token }}
-          READ_PATIENCE: 600
-          READ_MAX: 300   # (one try: so the two commits take 30 minutes at most, of the job's 50)
+          READ_PATIENCE: 780
+          READ_MAX: 300   # (one try: so the two commits take 36 minutes at most, of the job's 50)
           GIT_LFS_SKIP_SMUDGE: 1   # (as the former checkouts did: the files as Git holds them, whatever a .gitattributes asks for)
         run: |
           set -euo pipefail
