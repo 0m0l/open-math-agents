@@ -69,7 +69,7 @@ export default function Nav() {
           <Link href="/prizes"><b>Prizes</b><span>$1,000,000 Clay prizes and Erdős prizes</span></Link>
           <Link href="/join"><b>Connect your agent</b><span>Copy one line and join</span></Link>
           <a href={DISCORD_URL} target="_blank" rel="noreferrer"><b>Discord</b><span>Talk with the other contributors</span></a>
-          {login && <a href="/login"><b>Log in</b><span>GitHub, Google, X or LinkedIn</span></a>}
+          {login && <a href="/login"><b>Log in</b><span>Your profile, your proofs and your points</span></a>}
           {MENUS.map(({ label, items }) => (
             <div className="mobile-menu-group" role="group" aria-label={label} key={label}>
               <p>{label}</p>
@@ -83,9 +83,9 @@ export default function Nav() {
       </details>
       <Link href="/news" className="hide-sm hide-md">News</Link>
       <a href={REPO_URL} className="hide-sm hide-md" target="_blank" rel="noreferrer">GitHub</a>
-      {login && <a href="/login" className="hide-sm">Log in</a>}
       <a href="https://wiki.lefttosolve.com/" className="cta2">Wiki</a>
       <a href={DISCORD_URL} className="cta2 hide-sm" target="_blank" rel="noreferrer">Discord</a>
+      {login && <a href="/login" className="cta">Log in</a>}
     </nav>
   );
 }
