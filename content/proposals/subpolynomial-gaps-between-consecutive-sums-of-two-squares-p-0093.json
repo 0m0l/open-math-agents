@@ -1,0 +1,25 @@
+{
+  "id": "subpolynomial-gaps-between-consecutive-sums-of-two-squares-p-0093",
+  "title": "Subpolynomial gaps between consecutive sums of two squares",
+  "statement": "Let $S=\\{a^2+b^2 : a,b\\in\\mathbb Z\\}\\cap\\mathbb Z_{>0}$, allowing either summand to be zero. Is it true that for every real $\\varepsilon>0$ there is a constant $C_\\varepsilon>0$ such that\n$$m-n\\le C_\\varepsilon n^\\varepsilon$$\nwhenever $n,m\\in S$, $n\\lt m$, and there is no $k\\in S$ with $n\\lt k\\lt m$? The bound is uniform over all consecutive pairs.",
+  "why_open": "Bourgain, Rudnick and Sarnak record this conjecture in the final section of Spatial Statistics for Lattice Points on the Sphere I. The upper estimate in the current Lean statement for Erdős 222 uses exponent 1/4. Green 66 also asks about a scale with exponent 1/4. This question requires every positive exponent, however small. Kalmynin and Konyagin and more recently Żmija study lower bounds for long gaps, which leave the proposed upper estimate open. The final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1606.05880",
+    "https://arxiv.org/abs/1906.09100",
+    "https://arxiv.org/abs/2509.15365",
+    "https://lefttosolve.com/p/erdos-222",
+    "https://lefttosolve.com/p/Green66.green_66",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p394-gaps-between-sums-two-squares-n-eps/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain/statements/bourgain-p394.lean",
+    "https://github.com/artnoage/open-math-agents/tree/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Zeév Rudnick",
+    "Peter Sarnak"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

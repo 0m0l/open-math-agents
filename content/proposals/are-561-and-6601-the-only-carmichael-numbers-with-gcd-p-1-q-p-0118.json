@@ -1,0 +1,16 @@
+{
+  "id": "are-561-and-6601-the-only-carmichael-numbers-with-gcd-p-1-q-p-0118",
+  "title": "Are 561 and 6601 the only Carmichael numbers with gcd(p−1, q−1) = 2 for all pairs of prime factors?",
+  "statement": "Let $n=p_1p_2\\cdots p_k$ ($k\\ge3$) be a Carmichael number, that is, a squarefree odd composite integer with prime factors $p_1\\lt p_2\\lt\\cdots\\lt p_k$ such that $p_i-1\\mid n-1$ for every $i$.\n\n**Conjecture.** If $\\gcd(p_i-1,p_j-1)=2$ for all $i\\ne j$, then $n=561=3\\cdot11\\cdot17$ or $n=6601=7\\cdot23\\cdot41$.\n\nEquivalently, put $d_i=(p_i-1)/2$. The condition says that the $d_i$ are pairwise coprime; then $2d_1d_2\\cdots d_k$ divides $n-1$. For $561$ the $d_i$ are $1,5,8$ and $n-1=7\\cdot2\\cdot40$; for $6601$ they are $3,11,20$ and $n-1=5\\cdot2\\cdot660$.\n\nA counterexample is another such Carmichael number, given with its prime factors. A positive answer is a proof for every $k\\ge3$.",
+  "why_open": "The conjecture was formulated by the proposer in 2026, who knows of no proof or counterexample for arbitrary $k\\ge3$.\n\nAn independent search made when this entry was prepared, over all products of at least three primes, found only $561$ and $6601$ below $10^9$. It is numerical evidence only.\n\nNo argument excluding all larger examples is known to the proposer, and not even the finiteness of the set of such numbers.",
+  "references": [
+    "https://oeis.org/A002997"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "MingKai Su"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

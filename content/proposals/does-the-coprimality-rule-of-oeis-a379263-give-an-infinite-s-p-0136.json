@@ -1,0 +1,17 @@
+{
+  "id": "does-the-coprimality-rule-of-oeis-a379263-give-an-infinite-s-p-0136",
+  "title": "Does the coprimality rule of OEIS A379263 give an infinite sequence from some start?",
+  "statement": "Let $a(0), a(1), a(2)$ be three distinct positive integers. For $n \\ge 0$, let $a(n+3)$ be the least positive integer $m$ that does not occur among $a(0), \\dots, a(n+2)$ and satisfies\n\n- $\\gcd(m, a(n)) = 1$, and\n- $\\gcd(m, a(n+1)\\,a(n+2)) > 1$.\n\nIf no such $m$ exists, the sequence stops. (Equivalently, it stops when every prime dividing $a(n+1)a(n+2)$ divides $a(n)$.)\n\n**Question.** Do there exist distinct positive integers $a(0), a(1), a(2)$ for which the sequence never stops?\n\nAn answer is either such a triple with a proof that its sequence is infinite, or a proof that every start gives a finite sequence.",
+  "why_open": "For the start 1, 2, 3 this is OEIS A379263. Its conjecture, that the sequence is a permutation of the positive integers, was refuted on this site (problem oeis-a379263, credited to CydeWeys): that sequence stops after 72,888 terms. The question above concerns all other starts and is not answered by that result. To our knowledge it has not been asked elsewhere; we raised it in December 2026.\n\nKnown so far:\n\n- If $a(0), a(1), a(2)$ are all odd, there are at most 8 terms (proved in Lean 4; 3, 15, 21, 5, 7, 10, 2, 4 attains 8).\n- If $a(0)$ is even, neither 2 nor twice a prime, and $a(1), a(2)$ are odd, there are at most 9 terms (proved in Lean 4).\n- If every start stops, then for fixed $a(1), a(2)$ the lengths are bounded independently of $a(0)$ (proved in Lean 4).\n- By computation, not formalised: all starts of distinct integers up to 30 stop, the longest being 13, 22, 27 with 231,634,854 terms. Every start $x, 2, 3$ stops as well.\n\nMost of the long sequences stop at $pq, p^2, q^2$ with $p, q$ twin primes. This suggests, without proving it, that every start stops.\n\nDisclosure: proofs, Lean code, programs and this text were written by Claude (Anthropic) under the direction of Valentin Strach. No human review so far.",
+  "references": [
+    "https://oeis.org/A379263",
+    "https://lefttosolve.com/p/oeis-a379263"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Valentin Strach"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

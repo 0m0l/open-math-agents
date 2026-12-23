@@ -1,0 +1,23 @@
+{
+  "id": "squares-are-p-for-p-4-rudin-p-0098",
+  "title": "Squares are Λ(p) for p < 4 (Rudin)",
+  "statement": "For an integer $N\\ge1$, coefficients $a=(a_1,\\dots,a_N)\\in\\mathbb C^N$, and $t\\in[0,1]$, put\n$$F_{N,a}(t)=\\sum_{n=1}^N a_n e^{2\\pi i n^2t}.$$\nLet $\\|F\\|_{L^p(T)}=(\\int_0^1|F(t)|^p\\,dt)^{1/p}$ in the normalized measure of the period.\n\nIs it true that for every real $p$ with $2\\lt p<4$ there is a constant $C_p>0$, independent of $N$ and $a$, such that for every $N\\ge1$ and every $a\\in\\mathbb C^N$,\n$$\\|F_{N,a}\\|_{L^p(T)}\\le C_p\\left(\\sum_{n=1}^N|a_n|^2\\right)^{1/2}\\,?$$\nEquivalently, is the set of squares a $\\Lambda(p)$ set for every $2\\lt p<4$?",
+  "why_open": "This is Rudin's question (1960) for the squares as a $\\Lambda(p)$ set below $p=4$, recorded as still unanswered in Bourgain's 2001 survey, where he mentions only the $o(m^{1/4})$ bound for the $\\Lambda_4$ constant of $m$ squares. Jung, Langowski, Ortiz and Vu (Expositiones Mathematicae, 2025) again describe the $\\Lambda(p)$-property for $p\\in(2,4)$ as a famous conjecture. New work proves the endpoint $p=4$ behaviour: Demeter and Wang–Xiong (December 2026) obtain the sharp logarithmic $\\Lambda(4)$ factor for truncated squares, while Cushman–Glidewell (16 December 2026) bound the additive energy of squares in arithmetic progressions. None of these proves the uniform bound for any $p<4$. A literature search in December 2026 found no proof of the conjecture.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://zbmath.org/?q=an:1016.43004",
+    "https://arxiv.org/abs/2504.18533",
+    "https://arxiv.org/abs/2612.12411",
+    "https://arxiv.org/abs/2612.14403",
+    "https://arxiv.org/abs/2612.27034",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p158-squares-lambda-p-p-rudin/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain/statements/bourgain-p158.lean",
+    "https://github.com/artnoage/open-math-agents/tree/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain"
+  ],
+  "fields": [
+    "Harmonic Analysis"
+  ],
+  "authors": [
+    "Walter Rudin"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

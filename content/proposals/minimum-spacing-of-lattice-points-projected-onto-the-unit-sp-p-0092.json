@@ -1,0 +1,23 @@
+{
+  "id": "minimum-spacing-of-lattice-points-projected-onto-the-unit-sp-p-0092",
+  "title": "Minimum spacing of lattice points projected onto the unit sphere",
+  "statement": "For every positive integer $n$ with $n\\bmod 8\\notin\\{0,4,7\\}$, put\n$$E_n=\\{x\\in\\mathbb Z^3 : x_1^2+x_2^2+x_3^2=n\\},\\qquad N_n=|E_n|.$$\nCount all signed, ordered triples, including nonprimitive ones. Define the minimum Euclidean chord distance after projection onto the unit sphere by\n$$m_n=\\min_{\\substack{x,y\\in E_n\\\\x\\ne y}}\\frac{\\|x-y\\|_2}{\\sqrt n}.$$\nFor every real $\\varepsilon>0$, is there an integer $n_0$ such that every such $n\\ge n_0$ satisfies\n$$N_n^{-1-\\varepsilon}\\le m_n\\le N_n^{-1+\\varepsilon}\\,?$$",
+  "why_open": "Bourgain, Sarnak and Rudnick pose this as Conjecture 1.6 in Local Statistics of Lattice Points on the Sphere. The congruence restriction is the range admitting primitive representations in §1.1. Integrality and the count of representations give the lower estimate. Corollary 1.7 gives an almost-all result. Sun and Zhao (September 2026) obtain representations with a small nonzero third coordinate for almost all eligible n. The question asks for the upper estimate at every sufficiently large eligible n. The final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1204.0134",
+    "https://arxiv.org/abs/2609.13894",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p288-minimal-spacing-lattice-points-s/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain/statements/bourgain-p288.lean",
+    "https://github.com/artnoage/open-math-agents/tree/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Peter Sarnak",
+    "Zeév Rudnick"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

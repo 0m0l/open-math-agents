@@ -1,0 +1,16 @@
+{
+  "id": "existence-of-a-strict-anomalous-transport-exponent-for-a-fix-p-0108",
+  "title": "Existence of a strict anomalous transport exponent for a fixed Fibonacci quantum walk",
+  "statement": "Let α=(√5−1)/2 and w(x)=floor((x+1)α)−floor(xα) ∈ {0,1} for each x∈Z. For w(x)=0 set (u_x,v_x)=(3/5,4/5); for w(x)=1 set (u_x,v_x)=(12/13,5/13). Define a unitary walk on ℓ²(Z;C²): at each site apply coin [[u_x,v_x],[-v_x,u_x]], then shift the first component one step right and the second left. Initially ψ_0(0)=(1,0) and ψ_0(x)=0 elsewhere; ψ_t=U^tψ_0. Let P_t(x)=|ψ_t,+ (x)|²+|ψ_t,− (x)|². For integer T≥1 define M_2(T)=(1/T) Σ_{t=1}^T Σ_{x∈Z} x²P_t(x).\n\n**Conjecture.** β_2=lim_{T→∞} log M_2(T)/(2 log T) exists and satisfies 0<β_2<1. A rigorous proof of existence and strict bounds, or a rigorous disproof, settles the primary conjecture. A finite numerical fit is not a proof.",
+  "why_open": "Proposed in December 2026 (AI-assisted). Damanik, Fillman and Ong study anomalous transport for Fibonacci quantum walks and provide transfer-matrix methods. The proposal concerns the exact fixed coin parameters, initial state, Cesaro second-moment exponent and existence of its limit, rather than the known existence of anomalous transport in some Fibonacci walks. Floating-point simulation with the Fibonacci word computed by exact integer floor arithmetic gives half-dyadic log slopes 0.737568, 0.739811, 0.746329, 0.754123, 0.753070, 0.756165 through T=8192; M_2(8192)≈199182.60884. This is evidence only. Their Fibonacci results describe an asymptotic regime of the coins. No proof for these fixed coins was found in a search in December 2026. Candidate approaches include CMV reduction, trace maps and rigorous transfer-matrix bounds.",
+  "references": [
+    "https://arxiv.org/abs/1505.07292"
+  ],
+  "fields": [
+    "Mathematical Physics",
+    "Quantum Mechanics"
+  ],
+  "verify": "lean",
+  "verify_note": "Formal statement: with the coins, initial state and averaged second moment defined above, log M_2(T) / (2 log T) has a limit as T tends to infinity and this limit lies strictly between 0 and 1. A disproof shows that the limit does not exist or equals 0 or 1.",
+  "proposer": "GuillaumeBAUD-coder"
+}

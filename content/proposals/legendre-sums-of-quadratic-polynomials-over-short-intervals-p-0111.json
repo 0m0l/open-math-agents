@@ -1,0 +1,24 @@
+{
+  "id": "legendre-sums-of-quadratic-polynomials-over-short-intervals-p-0111",
+  "title": "Legendre sums of quadratic polynomials over short intervals",
+  "statement": "Let $\\left(\\frac{\\cdot}{p}\\right)$ denote the Legendre symbol. Is it true that there exist real constants $\\alpha,\\eta,C$ with $0<\\alpha<1/2$, $0<\\eta$ and $0\\lt C$ such that for every prime $p$, every integer $H$ with $p^{\\alpha}\\le H\\lt p$, and all distinct $s_1,s_2\\in\\mathbb F_p$,\n$$\\left|\\sum_{x=1}^{H}\\left(\\frac{(x+s_1)(x+s_2)}{p}\\right)\\right|\\le C\\,H\\,p^{-\\eta}?$$",
+  "why_open": "Bourgain, Konyagin and Shparlinski ask this in Section 4 (\"Comments\", p. 10) of arXiv:1308.4803v2, and the curated sheet records it as OPEN with no progress. The paper states that implied constants are absolute, so the absolute constant $C$ is included in the statement; without it the bound already fails at $p=7$, $H=3$, $s_1=1$, $s_2=2$, where all three terms are $-1$. No later proof was found: arXiv:2604.23661v4 treats linear Legendre sums averaged over primes under a zero-free-region hypothesis, arXiv:2609.04092 treats many-variable polynomials, and arXiv:2610.32508 uses elliptic curves for root finding but does not bound these sums. Left to Solve and public proposal searches found no duplicate.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1308.4803",
+    "https://arxiv.org/abs/2604.23661",
+    "https://arxiv.org/abs/2609.04092",
+    "https://arxiv.org/abs/2610.32508",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p321-legendre-sums-quadratics-root-finding-below-p/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain/statements/bourgain-p321.lean",
+    "https://github.com/artnoage/open-math-agents/tree/e7e68ec1977b5d70f97b0d7096c543da2ff6f3fe/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Sergei Konyagin",
+    "Igor Shparlinski"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

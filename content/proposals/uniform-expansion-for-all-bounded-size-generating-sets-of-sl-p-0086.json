@@ -1,0 +1,22 @@
+{
+  "id": "uniform-expansion-for-all-bounded-size-generating-sets-of-sl-p-0086",
+  "title": "Uniform expansion for all bounded-size generating sets of SL₂ over prime fields",
+  "statement": "For a prime $p$, let $G=\\mathrm{SL}_2(\\mathbb F_p)$ be the group of two-by-two matrices over the prime field with determinant one. For a generating subset $S\\subseteq G$, join distinct $x,y\\in G$ by an undirected edge when $xy^{-1}\\in S\\cup S^{-1}$. Count each edge only once. Write $\\partial_S A$ for the edges having exactly one endpoint in $A\\subseteq G$.\n\nIs it true that for every integer $k\\ge 2$ there is a constant $c_k>0$ such that, for every prime $p$ and every generating set $S$ of size $k$,\n$$\\min_{0<|A|\\le |G|/2}\\frac{|\\partial_S A|}{|A|}>c_k\\,?$$\nThe constant must work for all such $S$, including generating sets that vary with $p$.",
+  "why_open": "Bourgain states the question as Conjecture 4, equation (2-6), in Some Diophantine Applications of the Theory of Group Expansion (2014). Breuillard and Gamburd obtained uniform expansion outside an exceptional set of primes. Becker and Breuillard (August 2026) give stronger bounds on the possible exceptional set but leave open whether it can be removed even for SL₂. I found no result covering every prime.\n\nThe last two references link to the Lean statement for this question and the shared index of Bourgain statement drafts for review.",
+  "references": [
+    "https://library.slmath.org/books/Book61/files/10bourg.pdf#page=4",
+    "https://arxiv.org/abs/2608.00755",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p339-uniform-expansion-sl-p-cayley-graphs/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain/statements/bourgain-p339.lean",
+    "https://github.com/artnoage/open-math-agents/tree/f1d935cb34c32495c65c3f496a4cf6c2ae333283/drafts/bourgain"
+  ],
+  "fields": [
+    "Group Theory",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Alexander Lubotzky",
+    "Benjamin Weiss"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

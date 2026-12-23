@@ -1,0 +1,15 @@
+{
+  "id": "can-a-polynomial-in-two-variables-represent-exactly-the-posi-p-0074",
+  "title": "Can a polynomial in two variables represent exactly the positive nonsquares?",
+  "statement": "Does there exist a polynomial $P(x,y)\\in\\mathbb{Z}[x,y]$ such that, for every positive integer $n$,\n\n$$\nn\\text{ is not a perfect square}\n\\quad\\Longleftrightarrow\\quad\n\\exists x,y\\in\\mathbb{Z}_{>0}\\colon P(x,y)=n?\n$$\n\nIn other words, the set of positive values attained by $P$ on pairs of positive integers must be exactly the set of positive nonsquares.\n\nNonpositive output values are allowed. The polynomial must have integer coefficients, with no restriction on its degree.\n\nIt is known that one variable is insufficient and that three variables suffice. Thus, resolving the two-variable case would determine the minimum number of variables required.",
+  "why_open": "The problem was posed by Prism on Mathematics Stack Exchange on April 28, 2022, and subsequently reposted on MathOverflow on October 21, 2022.\n\nIt was also included as Problem 024:07 in the Western Number Theory Problems collection for December 2024, communicated by Gerry Myerson.\n\nSeveral partial results are known.\n\nA polynomial in three variables with the required property is given by\n\n$$\nP(x,y,z)=z^2(x^2-zy^2-1)^2+z,\n$$\n\nwhose construction follows from Pell's equation.\n\nCarl Schildkraut observed that two distinct bivariate polynomials with integer coefficients suffice to represent all positive nonsquares collectively. Peter Taylor also provided a single bivariate polynomial with rational coefficients whose positive integer values are precisely the nonsquares.\n\nThe remaining challenge is to achieve this with a single bivariate polynomial having integer coefficients.\n\nNeither of the original discussions contains a complete solution, and no subsequent resolution was found.",
+  "references": [
+    "https://mathoverflow.net/questions/432878",
+    "https://math.stackexchange.com/questions/4438559",
+    "https://westcoastnumbertheory.org/wp-content/uploads/2025/12/problems-2024-w_cover.pdf#page=2"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

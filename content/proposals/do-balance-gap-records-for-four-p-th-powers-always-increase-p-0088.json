@@ -1,0 +1,20 @@
+{
+  "id": "do-balance-gap-records-for-four-p-th-powers-always-increase-p-0088",
+  "title": "Do balance-gap records for four p-th powers always increase by one for p ≥ 4?",
+  "statement": "For an integer $p\\ge 2$, let $R_p$ be the set of positive integers $n$ representable as $n=a^p+b^p+c^p+d^p$ with integers $0\\le a\\le b\\le c\\le d$. For $n\\in R_p$, let $M_p(n)$ be the smallest possible $d$ and let $L_p(n)$ be the least nonnegative integer $m$ such that $4m^p\\ge n$. Define the balance gap by $g_p(n)=M_p(n)-L_p(n)$.\n\nA strict record location is an $r\\in R_p$ such that $g_p(r)>g_p(k)$ for every $k\\in R_p$ with $k\\lt r$. Its height is $g_p(r)$. The first record is at $1$ with height $0$.\n\nProve or disprove that for every integer $p\\ge 4$, if $r\\lt s$ are consecutive strict record locations, then $g_p(s)=g_p(r)+1$.",
+  "why_open": "The proposer posed the revised question on 16 December 2026 in \"Record heights for sums of four like powers\", archived in four-square-balance v1.0.0. The original included cubes, but consecutive cubic records at $428263451158$ and $428664875278$ skip height $2789$.\n\nEvery nonnegative integer occurs infinitely often as a gap. The issue is the order of first occurrences. A skip at $h$ requires that every $d$ with $d-L_p(d^p)=h$ admit a representation of $d^p$ with all roots below $d$. For $p\\ge 6$ even one such identity would refute the Lander-Parkin-Selfridge conjecture.\n\nFor $p=4$ this necessary condition holds for infinitely many heights. It is not sufficient: at $h=98945$ all three eligible fourth powers fail, yet $337820^4+1$ sets the record. The accompanying code reproduces first locations through height $19194$. A separate search found witnesses through height $1171572$, with independent confirmation of coverage through $351471$. I know of no proof or counterexample for the revised question.",
+  "references": [
+    "https://github.com/nmicic/four-square-balance/blob/v1.0.0/problems/four-like-powers-balance-record-jumps/README.md",
+    "https://doi.org/10.5281/zenodo.25310434",
+    "https://github.com/nmicic/four-square-balance/blob/v1.0.0/problems/four-like-powers-balance-record-jumps/cubic-counterexample/README.md",
+    "https://github.com/nmicic/four-square-balance/blob/e6e02d93271e7f61e58d3a13b623652189a8888a/extra-observations/EXTRA_OBSERVATIONS.md",
+    "https://doi.org/10.1090/S0025-5718-1967-0222008-0"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Nenad Micic"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

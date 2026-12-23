@@ -1,0 +1,18 @@
+{
+  "id": "quasi-assouad-dimension-of-self-similar-sets-on-the-real-lin-p-0080",
+  "title": "Quasi-Assouad dimension of self-similar sets on the real line",
+  "statement": "Let $m\\ge1$ and $f_i(x)=a_ix+b_i$ with $a_i,b_i\\in\\mathbb R$ and $0<|a_i|<1$ for $1\\le i\\le m$. Let $K$ be the unique nonempty compact set with $K=\\bigcup_{i=1}^m f_i(K)$ and put $s=\\dim_H K$. For bounded $A\\subset\\mathbb R$, let $N_r(A)$ be the fewest closed intervals of length $2r$ covering $A$. Is it true that for every $\\delta,\\varepsilon>0$ there is $C<\\infty$ such that $N_r(K\\cap[x-R,x+R])\\le C(R/r)^{s+\\varepsilon}$ for all $x\\in K$ and $0\\lt r\\le R^{1+\\delta}\\lt R<1$? Exact overlaps and unequal contraction ratios are allowed. This asks whether $\\dim_{qA} K=\\dim_H K$ in ambient dimension one.",
+  "why_open": "This is the real-line case of Fraser’s Question 17.5.3. Falconer, Fraser and Käenmäki explicitly describe it as open in Section 2.3 of their June 2026 preprint and give results for parameterized families. It is known in particular for algebraic systems without exact overlaps. Known formulas for global Hausdorff dimension do not by themselves give the required uniform local covering estimate. I have not found a proof or counterexample for arbitrary real-line systems.",
+  "references": [
+    "https://arxiv.org/pdf/2606.28830#page=7",
+    "https://jonathan-fraser.github.io/homepage/Chapter17.pdf#page=3"
+  ],
+  "fields": [
+    "Measure & Integration",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Jonathan M. Fraser"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "grothendieck-s-birational-section-conjecture-over-finitely-g-p-0002",
+  "title": "Grothendieck's birational section conjecture over finitely generated fields",
+  "statement": "Let $K\\subset L$ be fields finitely generated over $\\mathbb Q$. Fix an algebraic closure $\\bar L$ of $L$, let $\\bar K$ be the algebraic closure of $K$ in $\\bar L$, write $G_L=\\operatorname{Gal}(\\bar L/L)$ and $G_K=\\operatorname{Gal}(\\bar K/K)$, and let $\\rho\\colon G_L\\to G_K$ be restriction. A *germ of section* is a continuous homomorphism $s\\colon\\Gamma\\to G_L$, defined on an open subgroup $\\Gamma\\subseteq G_K$, with $\\rho\\circ s=\\mathrm{id}_\\Gamma$. For a valuation ring $W$ of $\\bar L$, let $D_W=\\{g\\in G_L : g(W)=W\\}$ be its decomposition group and $I_W\\subseteq D_W$ its inertia group (the elements acting trivially on the residue field of $W$).\n\n**(a)** For every germ of section $s\\colon\\Gamma\\to G_L$ there is a valuation ring $W$ of $\\bar L$ such that $V=W\\cap L$ contains $K$, the residue field of $V$ is algebraic over $K$, and $s(\\Gamma)$ normalizes $I_W$. Moreover $V$ is the only valuation ring of $L$ with this property for $s$, and $s$ comes from a section of the decomposition group: $s(\\Gamma)\\subseteq D_W$.\n\n**(b)** Suppose $K$ is algebraically closed in $L$, and let $U$ be an anabelian elementary model of $L$ over $K$: a smooth, geometrically connected $K$-variety with function field $L$, built from $\\operatorname{Spec}K$ by successive elementary fibrations (SGA 4, XI 3.1) whose fibres are hyperbolic curves. Let $\\bar\\eta\\colon\\operatorname{Spec}\\bar L\\to U$ be the geometric generic point. Then every section of $\\pi_1(U,\\bar\\eta)\\to G_K$ lifts, through the surjection $G_L\\to\\pi_1(U,\\bar\\eta)$, to a section of $\\rho$.\n\nAre (a) and (b) true?\n\nThis is Grothendieck's own formulation, in his undated manuscript notes around *La Longue Marche à travers la théorie de Galois* (Université de Montpellier, Grothendieck archive, cote 149, pages numbered 125 and 126, PDF pages 126 and 127), restated here in modern notation. The notes write $\\mathcal E_L,\\mathcal E_K$ for $G_L,G_K$ and $I_V,N_V$ for the inertia and decomposition groups; they allow germs of sections (\"it amounts to the same\"). In a margin Grothendieck asks again whether the decomposition group equals the normalizer of the inertia group.",
+  "why_open": "- When $L$ has transcendence degree $1$ over a number field $K$, (a) is the birational section conjecture for curves, which is open. It is known over finite extensions of $\\mathbb Q_p$ (Koenigsmann, J. reine angew. Math. 588 (2005)), in higher dimension over $p$-adic fields (Stix, arXiv:1202.2781), and over number fields for sections that satisfy local conditions (Stix, Invent. Math. 199 (2015)). Saïdi and Tyler (Algebra Number Theory 15 (2021)) reduce the birational section conjecture over finitely generated extensions of $\\mathbb Q$ to the number-field case, which remains open.\n- For a hyperbolic curve $U$ over a number field, (b) together with (a) would give the section conjecture for $U$ (entry wp-section-conjecture of this catalogue), which is open; we know of no proof of (b) on its own either.\n- Grothendieck's general form (every transcendence degree, valuations of higher rank with residue field algebraic over $K$, uniqueness, and the lifting statement (b)) is in these notes, which are online only as manuscript scans. We have not settled it.",
+  "references": [
+    "https://grothendieck.umontpellier.fr/149.pdf",
+    "https://arxiv.org/abs/math/0305226",
+    "https://arxiv.org/abs/1202.2781",
+    "https://arxiv.org/abs/1203.3236",
+    "https://arxiv.org/abs/1909.12099"
+  ],
+  "fields": [
+    "Algebraic Geometry",
+    "Number Theory"
+  ],
+  "authors": [
+    "Alexander Grothendieck"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

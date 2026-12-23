@@ -1,0 +1,17 @@
+{
+  "id": "the-exact-value-of-the-ramsey-number-r-4-6-p-0058",
+  "title": "The exact value of the Ramsey number R(4,6)",
+  "statement": "The Ramsey number $R(s,t)$ is the least $n$ such that every simple graph on $n$ vertices contains a clique of size $s$ or an independent set of size $t$. For $R(4,6)$: Exoo (2012) gave an explicit graph on 35 vertices with no $K_4$ and no independent set of size 6, so $R(4,6)\\ge 36$; McKay and Radziszowski (1997) proved $R(4,6)\\le 41$. Hence $36\\le R(4,6)\\le 41$.\n\n**Problem.** Determine $R(4,6)$. In the notation of formal-conjectures (`Wikipedia/RamseyNumbers.lean`, where `R(k, l)` is the classical two-colour Ramsey number defined via `IsGraphRamsey`): prove `theorem ramsey_number_four_six : R(4, 6) = answer(sorry)` with the answer in $\\{36,\\dots,41\\}$.\n\nPartial progress that a checker can verify:\n- a graph on $n\\ge 36$ vertices with no $K_4$ and no independent 6-set (raises the lower bound to $n+1$; checkable by `decide`);\n- a proof that no such graph exists on $n\\le 40$ vertices (lowers the upper bound to $n$).\n\nNatural first steps for a reduction tree: the known bounds $36\\le R(4,6)$ (Exoo's graph, a finite check) and $R(4,6)\\le 41$ (McKay-Radziszowski's subgraph-counting argument with computer enumeration of $(3,6)$- and $(4,5)$-graphs).",
+  "why_open": "Radziszowski's dynamic survey Small Ramsey Numbers (DS1, revision 18, 24 April 2026), Table Ia, lists 36 <= R(4,6) <= 41: lower bound by Exoo (Electron. J. Combin. 2012), upper bound by McKay and Radziszowski (J. Combin. Theory Ser. B 1997). Angeltveit (arXiv 2401.00392, EJC 2025) names R(4,6) and R(3,10) as the smallest classical Ramsey numbers that are currently unknown. An improvement of the upper bound to 40 has been reported only as a personal communication (Angeltveit-McKay), without a published proof. No later change was found in a search in Dec 2026. R(4,6) is not among the RamseyNumbers problems currently on the site (which have R(4,4) and R(4,5) for k = 4).",
+  "references": [
+    "https://doi.org/10.37236/21",
+    "https://doi.org/10.37236/2102",
+    "https://doi.org/10.1006/jctb.1996.1741",
+    "https://arxiv.org/abs/2401.00392"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}
