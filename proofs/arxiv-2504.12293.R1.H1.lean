@@ -1,2810 +1,2469 @@
 import OMAReductions.R_arxiv_2504_12293_R1
 
-open MeasureTheory ProbabilityTheory
-open scoped BigOperators ENNReal
+/-!
+# Proof of arxiv-2504.12293.R1.H1 (strip-confined bigeodesics have Hausdorff dimension zero)
+
+We prove that almost surely under the dynamical exponential LPP law, the set of times
+admitting a nontrivial bigeodesic confined to a horizontal or vertical strip has Hausdorff
+dimension zero.
+
+1. By measure-preserving coordinate swap symmetry of the i.i.d. product law, vertical
+   strips reduce to horizontal strips.
+2. On the full-measure event of strictly positive weights, any horizontal-strip nontrivial
+   bigeodesic stabilizes on some rows `y0 < y1` for `x ≤ x0` and `x ≥ x1`, forcing two
+   independent 1D Laplace(1) random walks to remain bounded above by `K` for all steps `n ≥ 1`.
+3. For a 1D symmetric continuous i.i.d. random walk, pairwise disjointness of strict peak
+   events gives `(N + 1) * q_N^2 ≤ 1`, hence `q_N ≤ 1 / sqrt (N + 1)`; prepending a single
+   step `≤ -K` extends this to `P(∀ k ≤ N, S_k ≤ K) ≤ C_K / sqrt (N + 1)`.
+4. For each Poisson ring clock, Erlang induction and Tonelli in `ℝ≥0∞` give
+   `E[ringCount(b) - ringCount(a)] = b - a`.
+5. Splitting the law into independent marks and rings and using monotonicity of `ringCount`
+   on each deterministic grid interval of length `1 / (N + 1)`, the probability that the
+   length-`N` event occurs in the interval is `O(1 / (N + 1))`.
+6. Applying `hausdorffMeasure_le_liminf_sum` and Fatou's lemma gives `μH[s] = 0` a.s. for
+   every `s = 1 / (r + 1)`, hence `dimH = 0` a.s.
+-/
+
+open MeasureTheory Filter Topology Real Set
+open scoped ENNReal NNReal BigOperators Classical
 
 namespace OMA.P_arxiv_2504_12293_R1_H1
 
-open OMA.S_arxiv_2504_12293 OMA.R_arxiv_2504_12293_R1
+open OMA.S_arxiv_2504_12293
+open OMA.R_arxiv_2504_12293_R1
 
-abbrev Idx := Site × (ℤ ⊕ (Bool × ℕ))
+/-! ### Section 1: Basic properties of the rate-1 exponential measure -/
 
-lemma isProb_exp1 : IsProbabilityMeasure (expMeasure 1) :=
-  isProbabilityMeasure_expMeasure one_pos
+private noncomputable abbrev μE : Measure ℝ := ProbabilityTheory.expMeasure 1
 
-local instance : IsProbabilityMeasure (expMeasure 1) := isProb_exp1
+private instance instIsProbμE : IsProbabilityMeasure μE :=
+  ProbabilityTheory.isProbabilityMeasure_expMeasure zero_lt_one
 
-lemma infinitePi_map_piEquivPiSubtypeProd {ι : Type*} {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (p : ι → Prop) [DecidablePred p] :
-    Measure.map (MeasurableEquiv.piEquivPiSubtypeProd X p) (Measure.infinitePi μ) =
-      (Measure.infinitePi (fun i : {i // p i} => μ i.1)).prod
-        (Measure.infinitePi (fun i : {i // ¬ p i} => μ i.1)) := by
-  let e := MeasurableEquiv.piEquivPiSubtypeProd X p
-  let ν₁ := Measure.infinitePi (fun i : {i // p i} => μ i.1)
-  let ν₂ := Measure.infinitePi (fun i : {i // ¬ p i} => μ i.1)
-  have hsymm : Measure.map e.symm (ν₁.prod ν₂) = Measure.infinitePi μ := by
-    refine Measure.eq_infinitePi μ ?_
-    intro s t ht
-    rw [Measure.map_apply e.symm.measurable (MeasurableSet.pi s.countable_toSet (fun i _ => ht i))]
-    let s₁ : Finset {i // p i} := s.subtype p
-    let s₂ : Finset {i // ¬ p i} := s.subtype (fun i => ¬ p i)
-    have hpre : e.symm ⁻¹' ((s : Set ι).pi t) =
-        ((s₁ : Set {i // p i}).pi (fun i => t i.1)) ×ˢ
-          ((s₂ : Set {i // ¬ p i}).pi (fun i => t i.1)) := by
-      ext ⟨f₁, f₂⟩
-      simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Set.mem_prod,
-        s₁, s₂, Finset.mem_subtype, e]
-      constructor
-      · intro h
-        refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-        · have := h i.1 hi
-          simpa [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.2] using this
-        · have := h i.1 hi
-          simpa [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, i.2] using this
-      · rintro ⟨h₁, h₂⟩ i hi
-        by_cases hp : p i
-        · simpa [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, hp] using
-            h₁ ⟨i, hp⟩ hi
-        · simpa [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, hp] using
-            h₂ ⟨i, hp⟩ hi
-    rw [hpre, Measure.prod_prod,
-      Measure.infinitePi_pi _ (fun i _ => ht i.1),
-      Measure.infinitePi_pi _ (fun i _ => ht i.1)]
-    have h1 : ∏ i ∈ s₁, μ i.1 (t i.1) = ∏ i ∈ s.filter p, μ i (t i) := by
-      refine Finset.prod_bij (fun i _ => i.1) ?_ ?_ ?_ ?_
-      · intro i hi; exact Finset.mem_filter.mpr ⟨(Finset.mem_subtype.mp hi), i.2⟩
-      · intro i₁ _ i₂ _ h; exact Subtype.ext h
-      · intro i hi
-        rcases Finset.mem_filter.mp hi with ⟨his, hip⟩
-        exact ⟨⟨i, hip⟩, Finset.mem_subtype.mpr his, rfl⟩
-      · intro i _; rfl
-    have h2 : ∏ i ∈ s₂, μ i.1 (t i.1) = ∏ i ∈ s.filter (fun i => ¬ p i), μ i (t i) := by
-      refine Finset.prod_bij (fun i _ => i.1) ?_ ?_ ?_ ?_
-      · intro i hi; exact Finset.mem_filter.mpr ⟨(Finset.mem_subtype.mp hi), i.2⟩
-      · intro i₁ _ i₂ _ h; exact Subtype.ext h
-      · intro i hi
-        rcases Finset.mem_filter.mp hi with ⟨his, hip⟩
-        exact ⟨⟨i, hip⟩, Finset.mem_subtype.mpr his, rfl⟩
-      · intro i _; rfl
-    rw [h1, h2, Finset.prod_filter_mul_prod_filter_not]
-  rw [← hsymm, Measure.map_map e.measurable e.symm.measurable, e.self_comp_symm, Measure.map_id]
+private lemma μE_eq_withDensity :
+    μE = volume.withDensity (ProbabilityTheory.exponentialPDF 1) := rfl
 
-lemma infinitePi_inter_eq_mul {ι : Type*} {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (p : ι → Prop) [DecidablePred p]
-    {A₁ : Set ((i : {i // p i}) → X i.1)} {A₂ : Set ((i : {i // ¬ p i}) → X i.1)}
-    (hA₁ : MeasurableSet A₁) (hA₂ : MeasurableSet A₂) :
-    Measure.infinitePi μ
-      (((fun x (i : {i // p i}) => x i.1) ⁻¹' A₁) ∩
-        ((fun x (i : {i // ¬ p i}) => x i.1) ⁻¹' A₂)) =
-    Measure.infinitePi μ ((fun x (i : {i // p i}) => x i.1) ⁻¹' A₁) *
-      Measure.infinitePi μ ((fun x (i : {i // ¬ p i}) => x i.1) ⁻¹' A₂) := by
-  let e := MeasurableEquiv.piEquivPiSubtypeProd X p
-  let ν₁ := Measure.infinitePi (fun i : {i // p i} => μ i.1)
-  let ν₂ := Measure.infinitePi (fun i : {i // ¬ p i} => μ i.1)
-  have hmap := infinitePi_map_piEquivPiSubtypeProd μ p
-  have hpre :
-      (((fun x (i : {i // p i}) => x i.1) ⁻¹' A₁) ∩
-        ((fun x (i : {i // ¬ p i}) => x i.1) ⁻¹' A₂)) = e ⁻¹' (A₁ ×ˢ A₂) := rfl
-  have hpre1 : ((fun x (i : {i // p i}) => x i.1) ⁻¹' A₁) = e ⁻¹' (A₁ ×ˢ Set.univ) := by
-    ext x; simp [e]
-  have hpre2 : ((fun x (i : {i // ¬ p i}) => x i.1) ⁻¹' A₂) = e ⁻¹' (Set.univ ×ˢ A₂) := by
-    ext x; simp [e]
-  rw [hpre, hpre1, hpre2,
-    ← Measure.map_apply e.measurable (hA₁.prod hA₂),
-    ← Measure.map_apply e.measurable (hA₁.prod MeasurableSet.univ),
-    ← Measure.map_apply e.measurable (MeasurableSet.univ.prod hA₂),
-    hmap, Measure.prod_prod, Measure.prod_prod, Measure.prod_prod,
-    measure_univ, measure_univ, mul_one, one_mul]
+private lemma μE_singleton (c : ℝ) : μE ({c} : Set ℝ) = 0 := by
+  rw [μE_eq_withDensity, withDensity_apply _ (measurableSet_singleton c)]
+  exact setLIntegral_measure_zero {c} _ Real.volume_singleton
 
-/-! ### Deterministic geometry of strip-confined bigeodesics -/
+private lemma μE_Iic (x : ℝ) :
+    μE (Iic x) = ENNReal.ofReal (if 0 ≤ x then 1 - Real.exp (-x) else 0) := by
+  rw [μE_eq_withDensity, withDensity_apply _ measurableSet_Iic]
+  simpa using ProbabilityTheory.lintegral_exponentialPDF_eq_antiDeriv zero_lt_one x
 
-def swapIdx : Idx ≃ Idx where
-  toFun := fun p => (Prod.swap p.1, p.2)
-  invFun := fun p => (Prod.swap p.1, p.2)
-  left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
-  right_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
+private lemma μE_Iic_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
+    μE (Iic x) = ENNReal.ofReal (1 - Real.exp (-x)) := by
+  rw [μE_Iic, if_pos hx]
 
-def swapSample : Sample ≃ᵐ Sample :=
-  MeasurableEquiv.piCongrLeft (fun _ : Idx => ℝ) swapIdx
+private lemma μE_Iio_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
+    μE (Iio x) = ENNReal.ofReal (1 - Real.exp (-x)) := by
+  have hsplit : Iic x = Iio x ∪ {x} := (Iio_union_right (a := x)).symm
+  have hdisj : Disjoint (Iio x) ({x} : Set ℝ) := Set.disjoint_singleton_right.mpr (lt_irrefl x)
+  have h := measure_union hdisj (measurableSet_singleton x) (μ := μE)
+  rw [← hsplit, μE_singleton, add_zero] at h
+  rw [← h, μE_Iic_of_nonneg hx]
 
-lemma measurePreserving_swapSample : MeasurePreserving swapSample law law := by
-  refine ⟨swapSample.measurable, ?_⟩
-  simpa [law, swapSample] using
-    Measure.infinitePi_map_piCongrLeft (fun _ : Idx => expMeasure 1) swapIdx
+private lemma μE_Iic_zero : μE (Iic (0 : ℝ)) = 0 := by
+  simp [μE_Iic]
 
-lemma weights_swapSample (input : Sample) (t : ℝ) (z : Site) :
-    weights (swapSample input) t z = weights input t (Prod.swap z) := by
-  have heval : ∀ (a : ℤ ⊕ (Bool × ℕ)),
-      swapSample input (z, a) = input (Prod.swap z, a) := by
-    intro a
-    simp [swapSample, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft, swapIdx]
-  have hrt : ∀ fwd k, ringTime (swapSample input) z fwd k =
-      ringTime input (Prod.swap z) fwd k := by
-    intro fwd k
-    simp [ringTime, heval]
-  have hrc : ∀ fwd u, ringCount (swapSample input) z fwd u =
-      ringCount input (Prod.swap z) fwd u := by
-    intro fwd u
-    simp [ringCount, hrt]
-  simp only [weights, hrc, heval]
+private lemma ae_pos_μE : ∀ᵐ x ∂μE, (0 : ℝ) < x := by
+  rw [ae_iff]
+  have h : {x : ℝ | ¬ (0 : ℝ) < x} = Iic (0 : ℝ) := by
+    ext x; simp [not_lt]
+  rw [h, μE_Iic_zero]
 
-lemma nontrivialBigeodesic_swap {w : Site → ℝ} {path : ℤ → Site}
-    (h : NontrivialBigeodesic w path) :
-    NontrivialBigeodesic (fun z => w (Prod.swap z)) (fun j => Prod.swap (path j)) := by
-  rcases h with ⟨hstep, ⟨j₁, hj₁⟩, ⟨j₂, hj₂⟩, hmax⟩
-  refine ⟨fun j => step_swap (hstep j), ?_, ?_, ?_⟩
-  · refine ⟨j₂, ?_⟩
-    simp [hj₂]
-  · refine ⟨j₁, ?_⟩
-    simp [hj₁]
-  · intro j n p hp0 hpn hpstep
-    let p' : ℕ → Site := fun k => Prod.swap (p k)
-    have hp'0 : p' 0 = path j := by simp [p', hp0]
-    have hp'n : p' n = path (j + (n : ℤ)) := by simp [p', hpn]
-    have hp'step : ∀ k < n, Step (p' k) (p' (k + 1)) := fun k hk => step_swap (hpstep k hk)
-    simpa [weightSum, p'] using hmax j n p' hp'0 hp'n hp'step
+private lemma μE_Ici_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
+    μE (Ici x) = ENNReal.ofReal (Real.exp (-x)) := by
+  have hcompl : (Iio x)ᶜ = Ici x := compl_Iio
+  rw [← hcompl, prob_compl_eq_one_sub measurableSet_Iio, μE_Iio_of_nonneg hx]
+  have hle : Real.exp (-x) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by linarith)]
+  ring_nf
 
-def bwdSiteA (x₁ y₁ : ℤ) (m : ℕ) : Site := (x₁ - 1 - (m : ℤ), y₁ + 1)
-def bwdSiteB (x₁ y₁ : ℤ) (m : ℕ) : Site := (x₁ - (m : ℤ), y₁)
-def fwdSiteA (x₂ y₂ : ℤ) (m : ℕ) : Site := (x₂ + 1 + (m : ℤ), y₂)
-def fwdSiteB (x₂ y₂ : ℤ) (m : ℕ) : Site := (x₂ + (m : ℤ), y₂ + 1)
+/-! ### Section 2: 1D Laplace(1) random walk staying below a threshold -/
 
-def bwdWalk (w : Site → ℝ) (x₁ y₁ : ℤ) (N : ℕ) : Prop :=
-  ∀ k ∈ Finset.Icc 1 N, ∑ m ∈ Finset.range k, (w (bwdSiteA x₁ y₁ m) - w (bwdSiteB x₁ y₁ m)) ≤ 0
+private noncomputable abbrev μStep : Measure (ℝ × ℝ) := μE.prod μE
 
-def fwdWalk (w : Site → ℝ) (x₂ y₂ : ℤ) (N : ℕ) : Prop :=
-  ∀ k ∈ Finset.Icc 1 N, ∑ m ∈ Finset.range k, (w (fwdSiteA x₂ y₂ m) - w (fwdSiteB x₂ y₂ m)) ≤ 0
+private noncomputable abbrev μWalk : Measure (ℕ → ℝ × ℝ) :=
+  Measure.infinitePi (fun _ : ℕ => μStep)
 
-lemma horizontal_strip_gives_walks {w : Site → ℝ} {path : ℤ → Site}
-    (hbg : NontrivialBigeodesic w path)
-    (hfin_range : (Set.range (fun j : ℤ => (path j).2)).Finite) :
-    ∃ x₁ y₁ x₂ y₂ : ℤ, x₁ ≤ x₂ ∧ y₁ ≤ y₂ ∧
-      (∀ N : ℕ, bwdWalk w x₁ y₁ N) ∧ (∀ N : ℕ, fwdWalk w x₂ y₂ N) := by
-  rcases hbg with ⟨hstep, _, ⟨jv, hjv⟩, hmax⟩
-  have hVfin : {j : ℤ | path (j + 1) = path j + (0, 1)}.Finite :=
-    (range_snd_finite_iff_vertical_steps_finite hstep).mp hfin_range
-  let V : Finset ℤ := hVfin.toFinset
-  have hVne : V.Nonempty := ⟨jv, hVfin.mem_toFinset.mpr hjv⟩
-  let jmin : ℤ := V.min' hVne
-  let jmax : ℤ := V.max' hVne
-  have hjmin_mem : path (jmin + 1) = path jmin + (0, 1) :=
-    hVfin.mem_toFinset.mp (Finset.min'_mem V hVne)
-  have hjmax_mem : path (jmax + 1) = path jmax + (0, 1) :=
-    hVfin.mem_toFinset.mp (Finset.max'_mem V hVne)
-  have hjle : jmin ≤ jmax := Finset.min'_le V jmax (Finset.max'_mem V hVne)
-  refine ⟨(path jmin).1, (path jmin).2, (path jmax).1, (path jmax).2,
-    monotone_fst_of_step hstep hjle, monotone_snd_of_step hstep hjle, ?_, ?_⟩
-  · -- Backward walk inequalities at jmin
-    have hleft : ∀ n : ℕ, path (jmin - (n : ℤ)) = ((path jmin).1 - (n : ℤ), (path jmin).2) := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        have hlt : jmin - ((n + 1 : ℕ) : ℤ) < jmin := by omega
-        have hnotV : jmin - ((n + 1 : ℕ) : ℤ) ∉ V := by
-          intro hmem
-          have := Finset.min'_le V _ hmem
-          omega
-        have hhoriz : path (jmin - ((n + 1 : ℕ) : ℤ) + 1) = path (jmin - ((n + 1 : ℕ) : ℤ)) + (1, 0) := by
-          rcases hstep (jmin - ((n + 1 : ℕ) : ℤ)) with h | h
-          · exact h
-          · exact absurd (hVfin.mem_toFinset.mpr h) hnotV
-        have hidx : jmin - ((n + 1 : ℕ) : ℤ) + 1 = jmin - (n : ℤ) := by omega
-        rw [hidx, ih] at hhoriz
-        rw [Prod.ext_iff] at hhoriz
-        ext <;> push_cast at hhoriz ⊢ <;> simp at hhoriz ⊢ <;> omega
-    intro N k hk
-    rcases Finset.mem_Icc.mp hk with ⟨hk1, _⟩
-    let p : ℕ → Site := fun i =>
-      if i = 0 then ((path jmin).1 - (k : ℤ), (path jmin).2)
-      else ((path jmin).1 - (k : ℤ) + ((i - 1 : ℕ) : ℤ), (path jmin).2 + 1)
-    have hp0 : p 0 = path (jmin - (k : ℤ)) := by simp [p, hleft k]
-    have hpn : p (k + 1) = path (jmin - (k : ℤ) + ((k + 1 : ℕ) : ℤ)) := by
-      have hidx : jmin - (k : ℤ) + ((k + 1 : ℕ) : ℤ) = jmin + 1 := by omega
-      rw [hidx, hjmin_mem]
-      ext <;> simp [p]
-    have hpstep : ∀ i < k + 1, Step (p i) (p (i + 1)) := by
-      intro i hi
-      by_cases hi0 : i = 0
-      · subst hi0; right; ext <;> simp [p]
-      · left; ext <;> simp [p, hi0] <;> omega
-    have hcmp := hmax (jmin - (k : ℤ)) (k + 1) p hp0 hpn hpstep
-    have hsum_p : weightSum w p (k + 1) =
-        w (p 0) + (∑ m ∈ Finset.range k, w (bwdSiteA (path jmin).1 (path jmin).2 m)) +
-          w (p (k + 1)) := by
-      unfold weightSum
-      rw [Finset.sum_range_succ, Finset.sum_range_succ']
-      have hrev : ∑ i ∈ Finset.range k, w (p (i + 1)) =
-          ∑ m ∈ Finset.range k, w (bwdSiteA (path jmin).1 (path jmin).2 m) := by
-        rw [← Finset.sum_range_reflect]
-        refine Finset.sum_congr rfl fun m hm => ?_
-        have hmk : m < k := Finset.mem_range.mp hm
-        congr 1
-        ext <;> simp [p, bwdSiteA] <;> omega
-      rw [hrev]; ring
-    have hsum_path : weightSum w (fun i => path (jmin - (k : ℤ) + (i : ℤ))) (k + 1) =
-        w (p 0) + (∑ m ∈ Finset.range k, w (bwdSiteB (path jmin).1 (path jmin).2 m)) +
-          w (p (k + 1)) := by
-      unfold weightSum
-      rw [Finset.sum_range_succ, Finset.sum_range_succ']
-      have h0 : path (jmin - (k : ℤ) + (0 : ℕ)) = p 0 := by simpa using hp0.symm
-      have hlast : path (jmin - (k : ℤ) + ((k + 1 : ℕ) : ℤ)) = p (k + 1) := hpn.symm
-      have hrev : ∑ i ∈ Finset.range k, w (path (jmin - (k : ℤ) + ((i + 1 : ℕ) : ℤ))) =
-          ∑ m ∈ Finset.range k, w (bwdSiteB (path jmin).1 (path jmin).2 m) := by
-        rw [← Finset.sum_range_reflect]
-        refine Finset.sum_congr rfl fun m hm => ?_
-        have hmk : m < k := Finset.mem_range.mp hm
-        have hidx : jmin - (k : ℤ) + ((k - 1 - m + 1 : ℕ) : ℤ) = jmin - (m : ℤ) := by omega
-        rw [hidx, hleft m]
-        rfl
-      dsimp only
-      rw [h0, hlast, hrev]; ring
-    rw [hsum_p, hsum_path] at hcmp
-    rw [Finset.sum_sub_distrib]
-    linarith
-  · -- Forward walk inequalities at jmax
-    have hright : ∀ n : ℕ, path (jmax + 1 + (n : ℤ)) = ((path jmax).1 + (n : ℤ), (path jmax).2 + 1) := by
-      intro n
-      induction n with
-      | zero => ext <;> simp [hjmax_mem]
-      | succ n ih =>
-        have hgt : jmax < jmax + 1 + (n : ℤ) := by omega
-        have hnotV : jmax + 1 + (n : ℤ) ∉ V := by
-          intro hmem
-          have := Finset.le_max' V _ hmem
-          omega
-        have hhoriz : path (jmax + 1 + (n : ℤ) + 1) = path (jmax + 1 + (n : ℤ)) + (1, 0) := by
-          rcases hstep (jmax + 1 + (n : ℤ)) with h | h
-          · exact h
-          · exact absurd (hVfin.mem_toFinset.mpr h) hnotV
-        have hidx : jmax + 1 + ((n + 1 : ℕ) : ℤ) = jmax + 1 + (n : ℤ) + 1 := by omega
-        rw [hidx, hhoriz, ih]
-        ext <;> simp <;> omega
-    intro N k hk
-    rcases Finset.mem_Icc.mp hk with ⟨hk1, _⟩
-    let q : ℕ → Site := fun i =>
-      if i ≤ k then ((path jmax).1 + (i : ℤ), (path jmax).2)
-      else ((path jmax).1 + (k : ℤ), (path jmax).2 + 1)
-    have hq0 : q 0 = path jmax := by simp [q]
-    have hqn : q (k + 1) = path (jmax + ((k + 1 : ℕ) : ℤ)) := by
-      have hidx : jmax + ((k + 1 : ℕ) : ℤ) = jmax + 1 + (k : ℤ) := by omega
-      rw [hidx, hright k]
-      ext <;> simp [q]
-    have hqstep : ∀ i < k + 1, Step (q i) (q (i + 1)) := by
-      intro i hi
-      by_cases hik : i < k
-      · left
-        have hi1 : i ≤ k := le_of_lt hik
-        have hi2 : i + 1 ≤ k := hik
-        ext <;> simp [q, hi1, hi2] <;> omega
-      · have hik_eq : i = k := by omega
-        subst hik_eq
-        right
-        ext <;> simp [q]
-    have hcmp := hmax jmax (k + 1) q hq0 hqn hqstep
-    have hsum_q : weightSum w q (k + 1) =
-        w (q 0) + (∑ m ∈ Finset.range k, w (fwdSiteA (path jmax).1 (path jmax).2 m)) +
-          w (q (k + 1)) := by
-      unfold weightSum
-      rw [Finset.sum_range_succ, Finset.sum_range_succ']
-      have heq : ∑ m ∈ Finset.range k, w (q (m + 1)) =
-          ∑ m ∈ Finset.range k, w (fwdSiteA (path jmax).1 (path jmax).2 m) := by
-        refine Finset.sum_congr rfl fun m hm => ?_
-        have hmk : m + 1 ≤ k := Finset.mem_range.mp hm
-        congr 1
-        ext <;> simp [q, fwdSiteA, hmk] <;> omega
-      rw [heq]; ring
-    have hsum_path : weightSum w (fun i => path (jmax + (i : ℤ))) (k + 1) =
-        w (q 0) + (∑ m ∈ Finset.range k, w (fwdSiteB (path jmax).1 (path jmax).2 m)) +
-          w (q (k + 1)) := by
-      unfold weightSum
-      rw [Finset.sum_range_succ, Finset.sum_range_succ']
-      have h0 : path (jmax + (0 : ℕ)) = q 0 := by simpa using hq0.symm
-      have hlast : path (jmax + ((k + 1 : ℕ) : ℤ)) = q (k + 1) := hqn.symm
-      have heq : ∑ m ∈ Finset.range k, w (path (jmax + ((m + 1 : ℕ) : ℤ))) =
-          ∑ m ∈ Finset.range k, w (fwdSiteB (path jmax).1 (path jmax).2 m) := by
-        refine Finset.sum_congr rfl fun m _ => ?_
-        have hidx : jmax + ((m + 1 : ℕ) : ℤ) = jmax + 1 + (m : ℤ) := by omega
-        rw [hidx, hright m]
-        rfl
-      dsimp only
-      rw [h0, hlast, heq]; ring
-    rw [hsum_q, hsum_path] at hcmp
-    rw [Finset.sum_sub_distrib]
-    linarith
+private def stepVal (p : ℝ × ℝ) : ℝ := p.1 - p.2
 
-/-! ### Sparre Andersen bound for differences of i.i.d. Exp(1) variables -/
+private def walkSum (ω : ℕ → ℝ × ℝ) (k : ℕ) : ℝ :=
+  ∑ i ∈ Finset.range k, stepVal (ω i)
 
-def subPair (p : ℝ × ℝ) : ℝ := p.1 - p.2
+private def stayStrict (N : ℕ) : Set (ℕ → ℝ × ℝ) :=
+  {ω | ∀ k ∈ Finset.Icc 1 N, walkSum ω k < 0}
 
-lemma measurable_subPair : Measurable subPair := measurable_fst.sub measurable_snd
+private def stayBelow (N : ℕ) (C : ℝ) : Set (ℕ → ℝ × ℝ) :=
+  {ω | ∀ k ∈ Finset.Icc 1 N, walkSum ω k ≤ C}
 
-noncomputable def muDiff : Measure ℝ :=
-  Measure.map subPair ((expMeasure 1).prod (expMeasure 1))
+private def peakEvent (N k : ℕ) : Set (ℕ → ℝ × ℝ) :=
+  {ω | ∀ j ∈ Finset.range (N + 1), j ≠ k → walkSum ω j < walkSum ω k}
 
-lemma isProb_muDiff : IsProbabilityMeasure muDiff := by
-  unfold muDiff
-  exact Measure.isProbabilityMeasure_map measurable_subPair.aemeasurable
+private lemma measurable_walkSum (k : ℕ) : Measurable (fun ω : ℕ → ℝ × ℝ => walkSum ω k) := by
+  unfold walkSum stepVal
+  fun_prop
 
-local instance : IsProbabilityMeasure muDiff := isProb_muDiff
+private lemma measurableSet_stayBelow (N : ℕ) (C : ℝ) : MeasurableSet (stayBelow N C) := by
+  unfold stayBelow
+  have h : {ω : ℕ → ℝ × ℝ | ∀ k ∈ Finset.Icc 1 N, walkSum ω k ≤ C} =
+      ⋂ k ∈ Finset.Icc 1 N, {ω | walkSum ω k ≤ C} := by ext ω; simp
+  rw [h]
+  exact Finset.measurableSet_biInter _ fun k _ => measurableSet_le (measurable_walkSum k) measurable_const
 
-lemma map_neg_muDiff : Measure.map Neg.neg muDiff = muDiff := by
-  unfold muDiff
-  rw [Measure.map_map measurable_neg measurable_subPair]
-  have hcomp : Neg.neg ∘ subPair = subPair ∘ Prod.swap := by
-    ext ⟨a, b⟩; simp [subPair, sub_eq_add_neg]
-  rw [hcomp, ← Measure.map_map measurable_subPair measurable_swap,
-    Measure.prod_swap]
+private lemma measurableSet_peakEvent (N k : ℕ) : MeasurableSet (peakEvent N k) := by
+  unfold peakEvent
+  have h : {ω : ℕ → ℝ × ℝ | ∀ j ∈ Finset.range (N + 1), j ≠ k → walkSum ω j < walkSum ω k} =
+      ⋂ j ∈ Finset.range (N + 1), ⋂ (_ : j ≠ k), {ω | walkSum ω j < walkSum ω k} := by
+    ext ω; simp
+  rw [h]
+  exact Finset.measurableSet_biInter _ fun j _ =>
+    MeasurableSet.iInter fun _ => measurableSet_lt (measurable_walkSum j) (measurable_walkSum k)
 
-lemma nullSingleton_exp1 : NullSingletonClass (expMeasure 1) := by
-  refine ⟨fun c => ?_⟩
-  rw [expMeasure, gammaMeasure, withDensity_apply _ (measurableSet_singleton c)]
-  simp [Measure.restrict_singleton]
+private lemma walkSum_sub_eq (ω : ℕ → ℝ × ℝ) {a b : ℕ} (hab : a ≤ b) :
+    walkSum ω b - walkSum ω a = ∑ r ∈ Finset.range (b - a), stepVal (ω (a + r)) := by
+  unfold walkSum
+  have hadd : Finset.sum (Finset.range b) (fun i => stepVal (ω i)) =
+      Finset.sum (Finset.range a) (fun i => stepVal (ω i)) +
+      Finset.sum (Finset.range (b - a)) (fun r => stepVal (ω (a + r))) := by
+    rw [← Finset.sum_range_add, Nat.add_sub_of_le hab]
+  linarith
 
-lemma nullSingleton_muDiff : NullSingletonClass muDiff := by
-  have : NullSingletonClass (expMeasure 1) := nullSingleton_exp1
-  refine ⟨fun c => ?_⟩
-  unfold muDiff
-  rw [Measure.map_apply measurable_subPair (measurableSet_singleton c),
-    Measure.prod_apply (measurable_subPair (measurableSet_singleton c))]
-  have hslice : ∀ x : ℝ, (expMeasure 1) (Prod.mk x ⁻¹' (subPair ⁻¹' {c})) = 0 := by
-    intro x
-    have hset : Prod.mk x ⁻¹' (subPair ⁻¹' {c}) = {x - c} := by
-      ext y; simp [subPair, sub_eq_iff_eq_add]; constructor <;> intro h <;> linarith
-    rw [hset, measure_singleton]
-  simp [hslice]
+private lemma μStep_sub_eq_const (c : ℝ) : μStep {p : ℝ × ℝ | p.1 - p.2 = c} = 0 := by
+  have hm : MeasurableSet {p : ℝ × ℝ | p.1 - p.2 = c} :=
+    measurableSet_eq_fun (measurable_fst.sub measurable_snd) measurable_const
+  rw [Measure.prod_apply_symm hm]
+  have hslice : ∀ y : ℝ, μE ((fun x => (x, y)) ⁻¹' {p : ℝ × ℝ | p.1 - p.2 = c}) = 0 := by
+    intro y
+    have hs : ((fun x => (x, y)) ⁻¹' {p : ℝ × ℝ | p.1 - p.2 = c}) = {c + y} := by
+      ext x; simp [sub_eq_iff_eq_add]
+    rw [hs, μE_singleton]
+  have hslice' : ∀ y : ℝ, μE {x : ℝ | x - y = c} = 0 := hslice
+  simp [hslice']
 
-local instance : NullSingletonClass muDiff := nullSingleton_muDiff
-
-lemma pi_muDiff_sum_eq_zero {n : ℕ} {S : Finset (Fin n)} (hS : S.Nonempty) (c : ℝ) :
-    (Measure.pi fun _ : Fin n => muDiff) {x | ∑ i ∈ S, x i = c} = 0 := by
-  rcases hS with ⟨i₀, hi₀⟩
-  cases n with
-  | zero => exact Fin.elim0 i₀
+private lemma μWalk_walkSum_eq_zero {k : ℕ} (hk : 1 ≤ k) :
+    μWalk {ω | walkSum ω k = 0} = 0 := by
+  let f : (ℕ → ℝ × ℝ) → (Fin k → ℝ × ℝ) := fun ω i => ω i.1
+  have hmap : μWalk.map f = Measure.pi (fun _ : Fin k => μStep) := by
+    rw [← Measure.infinitePi_eq_pi]
+    exact Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin k => i.1) Fin.val_injective
+  let A : Set (Fin k → ℝ × ℝ) := {v | ∑ i : Fin k, stepVal (v i) = 0}
+  have hAm : MeasurableSet A := by
+    apply measurableSet_eq_fun _ measurable_const
+    unfold stepVal; fun_prop
+  have hpre : f ⁻¹' A = {ω | walkSum ω k = 0} := by
+    ext ω
+    simp only [mem_preimage, A, mem_ofPred_eq, f, walkSum]
+    rw [Fin.sum_univ_eq_sum_range (fun i => stepVal (ω i)) k]
+  rw [← hpre, ← Measure.map_apply (by fun_prop) hAm, hmap]
+  cases k with
+  | zero => omega
   | succ m =>
-    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) => ℝ) i₀
-    have hmp : MeasurePreserving e (Measure.pi fun _ : Fin (m + 1) => muDiff)
-        (muDiff.prod (Measure.pi fun _ : Fin m => muDiff)) :=
-      measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) => muDiff) i₀
-    have hmeas : MeasurableSet {x : Fin (m + 1) → ℝ | ∑ i ∈ S, x i = c} :=
-      measurableSet_eq_fun (Finset.measurable_sum S (fun i _ => measurable_pi_apply i)) measurable_const
-    let A : Set (ℝ × (Fin m → ℝ)) := e.symm ⁻¹' {x | ∑ i ∈ S, x i = c}
-    have hA : MeasurableSet A := hmeas.preimage e.symm.measurable
-    have hpre : {x : Fin (m + 1) → ℝ | ∑ i ∈ S, x i = c} = e ⁻¹' A := by
-      ext x; simp [A]
-    rw [hpre, ← Measure.map_apply e.measurable hA, hmp.map_eq, Measure.prod_apply_symm hA]
-    have hslice : ∀ y : Fin m → ℝ, muDiff {a : ℝ | (a, y) ∈ A} = 0 := by
-      intro y
-      have hset : {a : ℝ | (a, y) ∈ A} =
-          {c - ∑ i ∈ S.erase i₀, (e.symm (0, y)) i} := by
-        ext a
-        simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, A, Set.mem_preimage]
-        rw [← Finset.add_sum_erase S _ hi₀]
-        have he0 : e.symm (a, y) i₀ = a := by
-          simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNth_apply_same]
-        have he_rest : ∑ i ∈ S.erase i₀, e.symm (a, y) i =
-            ∑ i ∈ S.erase i₀, e.symm (0, y) i := by
-          refine Finset.sum_congr rfl fun i hi => ?_
-          have hne : i ≠ i₀ := (Finset.mem_erase.mp hi).1
-          obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hne
-          simp [e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNth_apply_succAbove]
-        rw [he0, he_rest]
+    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) => ℝ × ℝ) 0
+    have hmp := MeasureTheory.measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) => μStep) 0
+    let B : Set ((ℝ × ℝ) × (Fin m → ℝ × ℝ)) :=
+      {q | stepVal q.1 + ∑ i : Fin m, stepVal (q.2 i) = 0}
+    have hBm : MeasurableSet B := by
+      apply measurableSet_eq_fun _ measurable_const
+      unfold stepVal; fun_prop
+    have hpreB : e ⁻¹' B = A := by
+      ext v
+      simp [A, B, e, Fin.sum_univ_succ, Fin.tail]
+    rw [← hpreB, hmp.measure_preimage hBm.nullMeasurableSet]
+    rw [Measure.prod_apply_symm hBm]
+    have hzero : ∀ tail : Fin m → ℝ × ℝ,
+        μStep ((fun p => (p, tail)) ⁻¹' B) = 0 := by
+      intro tail
+      have hs : ((fun p => (p, tail)) ⁻¹' B) =
+          {p : ℝ × ℝ | p.1 - p.2 = -(∑ i : Fin m, stepVal (tail i))} := by
+        ext p; simp [B, stepVal, add_eq_zero_iff_eq_neg]
+      rw [hs, μStep_sub_eq_const]
+    simp_rw [hzero]
+    simp
+
+private lemma stayStrict_eq_stayBelow_ae (N : ℕ) :
+    μWalk (stayStrict N) = μWalk (stayBelow N 0) := by
+  have hsub : stayStrict N ⊆ stayBelow N 0 := fun ω h k hk => (h k hk).le
+  have hdiff : stayBelow N 0 \ stayStrict N ⊆ ⋃ k ∈ Finset.Icc 1 N, {ω | walkSum ω k = 0} := by
+    intro ω ⟨hle, hnot⟩
+    simp only [stayStrict, mem_ofPred_eq, not_forall, not_lt] at hnot
+    rcases hnot with ⟨k, hk, hge⟩
+    exact mem_biUnion hk (le_antisymm (hle k hk) hge)
+  have hnull : μWalk (stayBelow N 0 \ stayStrict N) = 0 := by
+    refine measure_mono_null hdiff ?_
+    refine (measure_biUnion_null_iff (Finset.countable_toSet _)).mpr ?_
+    intro k hk
+    exact μWalk_walkSum_eq_zero (Finset.mem_Icc.mp hk).1
+  have hu : stayBelow N 0 = stayStrict N ∪ (stayBelow N 0 \ stayStrict N) :=
+    (union_sdiff_cancel hsub).symm
+  have hle1 : μWalk (stayStrict N) ≤ μWalk (stayBelow N 0) := measure_mono hsub
+  have hle2 : μWalk (stayBelow N 0) ≤ μWalk (stayStrict N) := by
+    calc μWalk (stayBelow N 0)
+        = μWalk (stayStrict N ∪ (stayBelow N 0 \ stayStrict N)) := by nth_rw 1 [hu]
+      _ ≤ μWalk (stayStrict N) + μWalk (stayBelow N 0 \ stayStrict N) := measure_union_le _ _
+      _ = μWalk (stayStrict N) := by rw [hnull, add_zero]
+  exact le_antisymm hle1 hle2
+
+private lemma stayStrict_antitone : Antitone (fun N => μWalk (stayStrict N)) := by
+  intro a b hab
+  apply measure_mono
+  intro ω h k hk
+  exact h k (Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hk).1, le_trans (Finset.mem_Icc.mp hk).2 hab⟩)
+
+private lemma peakEvent_measure_eq (N k : ℕ) (hk : k ≤ N) :
+    μWalk (peakEvent N k) = μWalk (stayStrict k) * μWalk (stayStrict (N - k)) := by
+  let idx : Fin k ⊕ Fin (N - k) → ℕ :=
+    Sum.elim (fun r => k - 1 - r.1) (fun r => k + r.1)
+  have hinj : Function.Injective idx := by
+    intro a b hab
+    cases a with
+    | inl r =>
+      cases b with
+      | inl s =>
+        simp only [idx, Sum.elim_inl] at hab
+        exact congrArg Sum.inl (Fin.ext (by omega))
+      | inr s =>
+        simp only [idx, Sum.elim_inl, Sum.elim_inr] at hab
+        omega
+    | inr r =>
+      cases b with
+      | inl s =>
+        simp only [idx, Sum.elim_inl, Sum.elim_inr] at hab
+        omega
+      | inr s =>
+        simp only [idx, Sum.elim_inr] at hab
+        exact congrArg Sum.inr (Fin.ext (by omega))
+  let Φ₁ : (ℕ → ℝ × ℝ) → (Fin k ⊕ Fin (N - k) → ℝ × ℝ) := fun ω i => ω (idx i)
+  have hmap₁ : μWalk.map Φ₁ = Measure.pi (fun _ : Fin k ⊕ Fin (N - k) => μStep) := by
+    rw [← Measure.infinitePi_eq_pi]
+    exact Measure.map_infinitePi_infinitePi_of_inj hinj
+  let swapLeft : (Fin k → ℝ × ℝ) → (Fin k → ℝ × ℝ) := fun u r => Prod.swap (u r)
+  have hmpSwap : MeasurePreserving swapLeft (Measure.pi (fun _ : Fin k => μStep))
+      (Measure.pi (fun _ : Fin k => μStep)) :=
+    MeasureTheory.measurePreserving_pi _ _ (fun _ => Measure.measurePreserving_swap)
+  let eSum := MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin k ⊕ Fin (N - k) => ℝ × ℝ)
+  have hmpSum : MeasurePreserving eSum (Measure.pi (fun _ : Fin k ⊕ Fin (N - k) => μStep))
+      ((Measure.pi (fun _ : Fin k => μStep)).prod (Measure.pi (fun _ : Fin (N - k) => μStep))) :=
+    MeasureTheory.measurePreserving_sumPiEquivProdPi (fun _ => μStep)
+  let Ψ : (ℕ → ℝ × ℝ) → (Fin k → ℝ × ℝ) × (Fin (N - k) → ℝ × ℝ) :=
+    fun ω => (fun r => Prod.swap (ω (k - 1 - r.1)), fun r => ω (k + r.1))
+  have hΨ_eq : Ψ = (Prod.map swapLeft id) ∘ eSum ∘ Φ₁ := by
+    ext ω r <;> rfl
+  have hmapΨ : μWalk.map Ψ =
+      (Measure.pi (fun _ : Fin k => μStep)).prod (Measure.pi (fun _ : Fin (N - k) => μStep)) := by
+    have hΦm : Measurable Φ₁ := by fun_prop
+    have hpm : Measurable (Prod.map swapLeft (id : (Fin (N - k) → ℝ × ℝ) → _)) :=
+      hmpSwap.measurable.prodMap measurable_id
+    rw [hΨ_eq, ← Measure.map_map hpm (eSum.measurable.comp hΦm),
+      ← Measure.map_map eSum.measurable hΦm, hmap₁, hmpSum.map_eq]
+    exact (hmpSwap.prod (MeasurePreserving.id _)).map_eq
+  let Lset : Set (Fin k → ℝ × ℝ) :=
+    {u | ∀ m ∈ Finset.Icc 1 k, ∑ r : Fin k, (if r.1 < m then stepVal (u r) else 0) < 0}
+  let Rset : Set (Fin (N - k) → ℝ × ℝ) :=
+    {v | ∀ m ∈ Finset.Icc 1 (N - k), ∑ r : Fin (N - k), (if r.1 < m then stepVal (v r) else 0) < 0}
+  have hLm : MeasurableSet Lset := by
+    have h : Lset = ⋂ m ∈ Finset.Icc 1 k,
+        {u : Fin k → ℝ × ℝ | ∑ r : Fin k, (if r.1 < m then stepVal (u r) else 0) < 0} := by
+      ext u; simp [Lset]
+    rw [h]
+    refine Finset.measurableSet_biInter _ fun m _ => measurableSet_lt ?_ measurable_const
+    refine Finset.measurable_sum _ fun r _ => ?_
+    by_cases hrm : r.1 < m
+    · simp only [hrm, ite_true, stepVal]; fun_prop
+    · simp only [hrm, ite_false]; exact measurable_const
+  have hRm : MeasurableSet Rset := by
+    have h : Rset = ⋂ m ∈ Finset.Icc 1 (N - k),
+        {v : Fin (N - k) → ℝ × ℝ | ∑ r : Fin (N - k), (if r.1 < m then stepVal (v r) else 0) < 0} := by
+      ext v; simp [Rset]
+    rw [h]
+    refine Finset.measurableSet_biInter _ fun m _ => measurableSet_lt ?_ measurable_const
+    refine Finset.measurable_sum _ fun r _ => ?_
+    by_cases hrm : r.1 < m
+    · simp only [hrm, ite_true, stepVal]; fun_prop
+    · simp only [hrm, ite_false]; exact measurable_const
+  have hpre : Ψ ⁻¹' (Lset ×ˢ Rset) = peakEvent N k := by
+    ext ω
+    simp only [mem_preimage, mem_prod, Lset, Rset, peakEvent, mem_ofPred_eq, Ψ]
+    constructor
+    · rintro ⟨hL, hR⟩ j hj hjk
+      have hjN : j ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      rcases lt_or_gt_of_ne hjk with hlt | hgt
+      · have hm : k - j ∈ Finset.Icc 1 k := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+        have hstep := hL (k - j) hm
+        have hsum : (∑ r : Fin k, if r.1 < k - j then stepVal (Prod.swap (ω (k - 1 - r.1))) else 0) =
+            walkSum ω j - walkSum ω k := by
+          have hsub := walkSum_sub_eq ω hlt.le
+          have h1 : (∑ r : Fin k, if r.1 < k - j then stepVal (Prod.swap (ω (k - 1 - r.1))) else 0) =
+              ∑ r ∈ Finset.range (k - j), stepVal (Prod.swap (ω (k - 1 - r))) := by
+            rw [Fin.sum_univ_eq_sum_range (fun r => if r < k - j then stepVal (Prod.swap (ω (k - 1 - r))) else 0)]
+            rw [← Finset.sum_filter]
+            have hfilt : (Finset.range k).filter (fun r => r < k - j) = Finset.range (k - j) := by
+              ext r; simp; omega
+            rw [hfilt]
+          rw [h1]
+          have h2 : (∑ r ∈ Finset.range (k - j), stepVal (Prod.swap (ω (k - 1 - r)))) =
+              -(∑ r ∈ Finset.range (k - j), stepVal (ω (j + r))) := by
+            rw [← Finset.sum_neg_distrib]
+            rw [← Finset.sum_range_reflect (fun r => -stepVal (ω (j + r))) (k - j)]
+            refine Finset.sum_congr rfl fun r hr => ?_
+            have hr' : r < k - j := Finset.mem_range.mp hr
+            have hidx : j + (k - j - 1 - r) = k - 1 - r := by omega
+            rw [hidx]; simp [stepVal]
+          linarith
+        linarith
+      · have hm : j - k ∈ Finset.Icc 1 (N - k) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+        have hstep := hR (j - k) hm
+        have hsum : (∑ r : Fin (N - k), if r.1 < j - k then stepVal (ω (k + r.1)) else 0) =
+            walkSum ω j - walkSum ω k := by
+          rw [walkSum_sub_eq ω hgt.le]
+          rw [Fin.sum_univ_eq_sum_range (fun r => if r < j - k then stepVal (ω (k + r)) else 0)]
+          rw [← Finset.sum_filter]
+          have hfilt : (Finset.range (N - k)).filter (fun r => r < j - k) = Finset.range (j - k) := by
+            ext r; simp; omega
+          rw [hfilt]
+        linarith
+    · intro hpeak
+      constructor
+      · intro m hm
+        have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
+        have hmk : m ≤ k := (Finset.mem_Icc.mp hm).2
+        have hlt := hpeak (k - m) (Finset.mem_range.mpr (by omega)) (by omega)
+        have hsub := walkSum_sub_eq ω (show k - m ≤ k by omega)
+        have h1 : (∑ r : Fin k, if r.1 < m then stepVal (Prod.swap (ω (k - 1 - r.1))) else 0) =
+            ∑ r ∈ Finset.range m, stepVal (Prod.swap (ω (k - 1 - r))) := by
+          rw [Fin.sum_univ_eq_sum_range (fun r => if r < m then stepVal (Prod.swap (ω (k - 1 - r))) else 0)]
+          rw [← Finset.sum_filter]
+          have hfilt : (Finset.range k).filter (fun r => r < m) = Finset.range m := by
+            ext r; simp; omega
+          rw [hfilt]
+        rw [h1]
+        have h2 : (∑ r ∈ Finset.range m, stepVal (Prod.swap (ω (k - 1 - r)))) =
+            -(∑ r ∈ Finset.range m, stepVal (ω (k - m + r))) := by
+          rw [← Finset.sum_neg_distrib]
+          rw [← Finset.sum_range_reflect (fun r => -stepVal (ω (k - m + r))) m]
+          refine Finset.sum_congr rfl fun r hr => ?_
+          have hr' : r < m := Finset.mem_range.mp hr
+          have hidx : k - m + (m - 1 - r) = k - 1 - r := by omega
+          rw [hidx]; simp [stepVal]
+        have hkm : k - (k - m) = m := by omega
+        rw [hkm] at hsub
+        linarith
+      · intro m hm
+        have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
+        have hmN : m ≤ N - k := (Finset.mem_Icc.mp hm).2
+        have hlt := hpeak (k + m) (Finset.mem_range.mpr (by omega)) (by omega)
+        have hsub := walkSum_sub_eq ω (show k ≤ k + m by omega)
+        rw [Nat.add_sub_cancel_left] at hsub
+        have h1 : (∑ r : Fin (N - k), if r.1 < m then stepVal (ω (k + r.1)) else 0) =
+            ∑ r ∈ Finset.range m, stepVal (ω (k + r)) := by
+          rw [Fin.sum_univ_eq_sum_range (fun r => if r < m then stepVal (ω (k + r)) else 0)]
+          rw [← Finset.sum_filter]
+          have hfilt : (Finset.range (N - k)).filter (fun r => r < m) = Finset.range m := by
+            ext r; simp; omega
+          rw [hfilt]
+        linarith
+  have hΨm : Measurable Ψ := by unfold Ψ; fun_prop
+  have hL_eq : (Measure.pi (fun _ : Fin k => μStep)) Lset = μWalk (stayStrict k) := by
+    let p : (ℕ → ℝ × ℝ) → (Fin k → ℝ × ℝ) := fun ω r => ω r.1
+    have hmp : μWalk.map p = Measure.pi (fun _ : Fin k => μStep) := by
+      rw [← Measure.infinitePi_eq_pi]
+      exact Measure.map_infinitePi_infinitePi_of_inj (f := fun r : Fin k => r.1) Fin.val_injective
+    have hp_pre : p ⁻¹' Lset = stayStrict k := by
+      ext ω
+      simp only [mem_preimage, Lset, stayStrict, mem_ofPred_eq, p, walkSum]
+      refine forall₂_congr fun m hm => ?_
+      have hmk : m ≤ k := (Finset.mem_Icc.mp hm).2
+      rw [Fin.sum_univ_eq_sum_range (fun r => if r < m then stepVal (ω r) else 0),
+        ← Finset.sum_filter]
+      have hfilt : (Finset.range k).filter (fun r => r < m) = Finset.range m := by
+        ext r; simp; omega
+      rw [hfilt]
+    rw [← hmp, Measure.map_apply (by fun_prop) hLm, hp_pre]
+  have hR_eq : (Measure.pi (fun _ : Fin (N - k) => μStep)) Rset = μWalk (stayStrict (N - k)) := by
+    let p : (ℕ → ℝ × ℝ) → (Fin (N - k) → ℝ × ℝ) := fun ω r => ω r.1
+    have hmp : μWalk.map p = Measure.pi (fun _ : Fin (N - k) => μStep) := by
+      rw [← Measure.infinitePi_eq_pi]
+      exact Measure.map_infinitePi_infinitePi_of_inj (f := fun r : Fin (N - k) => r.1) Fin.val_injective
+    have hp_pre : p ⁻¹' Rset = stayStrict (N - k) := by
+      ext ω
+      simp only [mem_preimage, Rset, stayStrict, mem_ofPred_eq, p, walkSum]
+      refine forall₂_congr fun m hm => ?_
+      have hmk : m ≤ N - k := (Finset.mem_Icc.mp hm).2
+      rw [Fin.sum_univ_eq_sum_range (fun r => if r < m then stepVal (ω r) else 0),
+        ← Finset.sum_filter]
+      have hfilt : (Finset.range (N - k)).filter (fun r => r < m) = Finset.range m := by
+        ext r; simp; omega
+      rw [hfilt]
+    rw [← hmp, Measure.map_apply (by fun_prop) hRm, hp_pre]
+  rw [← hpre, ← Measure.map_apply hΨm (hLm.prod hRm), hmapΨ, Measure.prod_prod, hL_eq, hR_eq]
+
+private lemma stayBelow_zero_sq_le (N : ℕ) :
+    ((N + 1 : ℕ) : ℝ≥0∞) * (μWalk (stayBelow N 0) * μWalk (stayBelow N 0)) ≤ 1 := by
+  rw [← stayStrict_eq_stayBelow_ae N]
+  have hdisj : Set.PairwiseDisjoint (Finset.range (N + 1) : Set ℕ) (peakEvent N) := by
+    intro a _ b _ hab
+    change Disjoint (peakEvent N a) (peakEvent N b)
+    rw [Set.disjoint_left]
+    intro ω ha hb
+    have h1 := ha b (by simp_all) hab.symm
+    have h2 := hb a (by simp_all) hab
+    linarith
+  have hsum_le : ∑ k ∈ Finset.range (N + 1), μWalk (peakEvent N k) ≤ 1 := by
+    rw [← measure_biUnion_finset hdisj (fun k _ => measurableSet_peakEvent N k)]
+    exact prob_le_one
+  calc ((N + 1 : ℕ) : ℝ≥0∞) * (μWalk (stayStrict N) * μWalk (stayStrict N))
+      = ∑ _k ∈ Finset.range (N + 1), (μWalk (stayStrict N) * μWalk (stayStrict N)) := by simp
+    _ ≤ ∑ k ∈ Finset.range (N + 1), (μWalk (stayStrict k) * μWalk (stayStrict (N - k))) := by
+        refine Finset.sum_le_sum fun k hk => ?_
+        have hkN : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+        exact mul_le_mul' (stayStrict_antitone hkN) (stayStrict_antitone (Nat.sub_le N k))
+    _ = ∑ k ∈ Finset.range (N + 1), μWalk (peakEvent N k) := by
+        refine Finset.sum_congr rfl fun k hk => ?_
+        exact (peakEvent_measure_eq N k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))).symm
+    _ ≤ 1 := hsum_le
+
+private noncomputable def walkConst (K : ℕ) : ℝ≥0∞ :=
+  ENNReal.ofReal ((1 - Real.exp (-1)) * Real.exp (-((K : ℝ) + 1)))
+
+private lemma walkConst_pos (K : ℕ) : 0 < walkConst K := by
+  unfold walkConst
+  rw [ENNReal.ofReal_pos]
+  have h1 : Real.exp (-1 : ℝ) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
+  exact mul_pos (by linarith) (Real.exp_pos _)
+
+private lemma walkConst_ne_zero (K : ℕ) : walkConst K ≠ 0 := (walkConst_pos K).ne'
+
+private lemma walkConst_ne_top (K : ℕ) : walkConst K ≠ ⊤ := ENNReal.ofReal_ne_top
+
+private lemma stayBelow_const_le (N K : ℕ) :
+    walkConst K * μWalk (stayBelow N (K : ℝ)) ≤ μWalk (stayBelow (N + 1) 0) := by
+  have hstep_lb : walkConst K ≤ μStep {p : ℝ × ℝ | stepVal p ≤ -(K : ℝ)} := by
+    have hsub : Iic (1 : ℝ) ×ˢ Ici ((K : ℝ) + 1) ⊆ {p : ℝ × ℝ | stepVal p ≤ -(K : ℝ)} := by
+      rintro ⟨x, y⟩ ⟨hx, hy⟩
+      simp only [mem_Iic, mem_Ici, mem_ofPred_eq, stepVal] at hx hy ⊢
+      linarith
+    calc walkConst K
+        = μE (Iic 1) * μE (Ici ((K : ℝ) + 1)) := by
+          rw [μE_Iic_of_nonneg (by norm_num), μE_Ici_of_nonneg (by positivity)]
+          unfold walkConst
+          rw [ENNReal.ofReal_mul]
+          have : Real.exp (-1 : ℝ) ≤ 1 := Real.exp_le_one_iff.mpr (by norm_num)
+          linarith
+      _ = μStep (Iic (1 : ℝ) ×ˢ Ici ((K : ℝ) + 1)) := (Measure.prod_prod _ _).symm
+      _ ≤ μStep {p : ℝ × ℝ | stepVal p ≤ -(K : ℝ)} := measure_mono hsub
+  let proj : (ℕ → ℝ × ℝ) → (Fin (N + 1) → ℝ × ℝ) := fun ω i => ω i.1
+  have hmapProj : μWalk.map proj = Measure.pi (fun _ : Fin (N + 1) => μStep) := by
+    rw [← Measure.infinitePi_eq_pi]
+    exact Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin (N + 1) => i.1) Fin.val_injective
+  let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (N + 1) => ℝ × ℝ) 0
+  have hmpE := MeasureTheory.measurePreserving_piFinSuccAbove (fun _ : Fin (N + 1) => μStep) 0
+  let A : Set (ℝ × ℝ) := {p | stepVal p ≤ -(K : ℝ)}
+  let B : Set (Fin N → ℝ × ℝ) :=
+    {v | ∀ m ∈ Finset.Icc 1 N, ∑ r : Fin N, (if r.1 < m then stepVal (v r) else 0) ≤ (K : ℝ)}
+  have hAm : MeasurableSet A := measurableSet_le (by unfold stepVal; fun_prop) measurable_const
+  have hBm : MeasurableSet B := by
+    have h : B = ⋂ m ∈ Finset.Icc 1 N,
+        {v : Fin N → ℝ × ℝ | ∑ r : Fin N, (if r.1 < m then stepVal (v r) else 0) ≤ (K : ℝ)} := by
+      ext v; simp [B]
+    rw [h]
+    refine Finset.measurableSet_biInter _ fun m _ => measurableSet_le ?_ measurable_const
+    refine Finset.measurable_sum _ fun r _ => ?_
+    by_cases hrm : r.1 < m
+    · simp only [hrm, ite_true, stepVal]; fun_prop
+    · simp only [hrm, ite_false]; exact measurable_const
+  have hB_eq : (Measure.pi (fun _ : Fin N => μStep)) B = μWalk (stayBelow N (K : ℝ)) := by
+    let pN : (ℕ → ℝ × ℝ) → (Fin N → ℝ × ℝ) := fun ω r => ω r.1
+    have hmp : μWalk.map pN = Measure.pi (fun _ : Fin N => μStep) := by
+      rw [← Measure.infinitePi_eq_pi]
+      exact Measure.map_infinitePi_infinitePi_of_inj (f := fun r : Fin N => r.1) Fin.val_injective
+    have hp_pre : pN ⁻¹' B = stayBelow N (K : ℝ) := by
+      ext ω
+      simp only [mem_preimage, B, stayBelow, mem_ofPred_eq, pN, walkSum]
+      refine forall₂_congr fun m hm => ?_
+      have hmN : m ≤ N := (Finset.mem_Icc.mp hm).2
+      rw [Fin.sum_univ_eq_sum_range (fun r => if r < m then stepVal (ω r) else 0),
+        ← Finset.sum_filter]
+      have hfilt : (Finset.range N).filter (fun r => r < m) = Finset.range m := by
+        ext r; simp; omega
+      rw [hfilt]
+    rw [← hmp, Measure.map_apply (by fun_prop) hBm, hp_pre]
+  have hsub : (e ∘ proj) ⁻¹' (A ×ˢ B) ⊆ stayBelow (N + 1) 0 := by
+    intro ω hω
+    simp only [Set.mem_preimage, Function.comp_apply, mem_prod, A, B, mem_ofPred_eq] at hω
+    rcases hω with ⟨h0, htail⟩
+    have h0' : stepVal (ω 0) ≤ -(K : ℝ) := h0
+    have htail' : ∀ m ∈ Finset.Icc 1 N,
+        (∑ r : Fin N, if r.1 < m then stepVal (ω (r.1 + 1)) else 0) ≤ (K : ℝ) := htail
+    intro m hm
+    have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
+    have hmN : m ≤ N + 1 := (Finset.mem_Icc.mp hm).2
+    cases m with
+    | zero => omega
+    | succ r =>
+      unfold walkSum
+      rw [Finset.sum_range_succ']
+      cases r with
+      | zero =>
+        simp only [Finset.range_zero, Finset.sum_empty, zero_add]
+        have hK0 : (0 : ℝ) ≤ (K : ℝ) := Nat.cast_nonneg K
+        linarith
+      | succ s =>
+        have hs : s + 1 ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+        have hstep := htail' (s + 1) hs
+        have hsum : (∑ i : Fin N, if i.1 < s + 1 then stepVal (ω (i.1 + 1)) else 0) =
+            ∑ i ∈ Finset.range (s + 1), stepVal (ω (i + 1)) := by
+          rw [Fin.sum_univ_eq_sum_range (fun i => if i < s + 1 then stepVal (ω (i + 1)) else 0),
+            ← Finset.sum_filter]
+          have hfilt : (Finset.range N).filter (fun i => i < s + 1) = Finset.range (s + 1) := by
+            ext i; simp; omega
+          rw [hfilt]
+        linarith
+  calc walkConst K * μWalk (stayBelow N (K : ℝ))
+      ≤ μStep A * (Measure.pi (fun _ : Fin N => μStep)) B := by
+        rw [hB_eq]; exact mul_le_mul' hstep_lb le_rfl
+    _ = (μStep.prod (Measure.pi (fun _ : Fin N => μStep))) (A ×ˢ B) := (Measure.prod_prod _ _).symm
+    _ = (μWalk.map (e ∘ proj)) (A ×ˢ B) := by
+        rw [← Measure.map_map e.measurable (by fun_prop), hmapProj, hmpE.map_eq]
+    _ = μWalk ((e ∘ proj) ⁻¹' (A ×ˢ B)) := Measure.map_apply (e.measurable.comp (by fun_prop)) (hAm.prod hBm)
+    _ ≤ μWalk (stayBelow (N + 1) 0) := measure_mono hsub
+
+private lemma stayBelow_const_sq_le (N K : ℕ) :
+    μWalk (stayBelow N (K : ℝ)) * μWalk (stayBelow N (K : ℝ)) ≤
+      ((walkConst K)⁻¹ * (walkConst K)⁻¹) / ((N + 1 : ℕ) : ℝ≥0∞) := by
+  have h1 := stayBelow_const_le N K
+  have h2 := stayBelow_zero_sq_le (N + 1)
+  have hmono : ((N + 1 : ℕ) : ℝ≥0∞) *
+      (μWalk (stayBelow (N + 1) 0) * μWalk (stayBelow (N + 1) 0)) ≤ 1 := by
+    have hleN : ((N + 1 : ℕ) : ℝ≥0∞) ≤ ((N + 1 + 1 : ℕ) : ℝ≥0∞) := by
+      exact_mod_cast (show N + 1 ≤ N + 1 + 1 by omega)
+    exact le_trans (mul_le_mul' hleN le_rfl) h2
+  have hprod : ((N + 1 : ℕ) : ℝ≥0∞) *
+      ((walkConst K * μWalk (stayBelow N (K : ℝ))) *
+       (walkConst K * μWalk (stayBelow N (K : ℝ)))) ≤ 1 :=
+    le_trans (mul_le_mul' le_rfl (mul_le_mul' h1 h1)) hmono
+  have hwc2_ne0 : walkConst K * walkConst K ≠ 0 := mul_ne_zero (walkConst_ne_zero K) (walkConst_ne_zero K)
+  have hwc2_top : walkConst K * walkConst K ≠ ⊤ := ENNReal.mul_ne_top (walkConst_ne_top K) (walkConst_ne_top K)
+  have hN_ne0 : ((N + 1 : ℕ) : ℝ≥0∞) ≠ 0 := by positivity
+  have hN_top : ((N + 1 : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  rw [ENNReal.le_div_iff_mul_le (Or.inl hN_ne0) (Or.inl hN_top)]
+  have hmul : (walkConst K * walkConst K) *
+      ((μWalk (stayBelow N (K : ℝ)) * μWalk (stayBelow N (K : ℝ))) * ((N + 1 : ℕ) : ℝ≥0∞)) ≤ 1 := by
+    calc (walkConst K * walkConst K) *
+          ((μWalk (stayBelow N (K : ℝ)) * μWalk (stayBelow N (K : ℝ))) * ((N + 1 : ℕ) : ℝ≥0∞))
+        = ((N + 1 : ℕ) : ℝ≥0∞) *
+          ((walkConst K * μWalk (stayBelow N (K : ℝ))) *
+           (walkConst K * μWalk (stayBelow N (K : ℝ)))) := by ring
+      _ ≤ 1 := hprod
+  have hinv := mul_le_mul' (le_refl (walkConst K * walkConst K)⁻¹) hmul
+  rw [← mul_assoc, ENNReal.inv_mul_cancel hwc2_ne0 hwc2_top, one_mul, mul_one,
+    ENNReal.mul_inv (Or.inl (walkConst_ne_zero K)) (Or.inl (walkConst_ne_top K))] at hinv
+  exact hinv
+
+/-! ### Section 3: Erlang distribution and exact expectation of ring counts -/
+
+private noncomputable abbrev μSeq : Measure (ℕ → ℝ) := Measure.infinitePi (fun _ : ℕ => μE)
+
+private def erlangSum (k : ℕ) (ω : ℕ → ℝ) : ℝ := ∑ j ∈ Finset.range k, ω j
+
+private lemma measurable_erlangSum (k : ℕ) : Measurable (erlangSum k) := by
+  unfold erlangSum; fun_prop
+
+private noncomputable def erlangTail (k : ℕ) (u : ℝ) : ℝ :=
+  Real.exp (-u) * ∑ j ∈ Finset.range (k + 1), u ^ j / (Nat.factorial j : ℝ)
+
+private lemma erlangTail_le_one (k : ℕ) {u : ℝ} (hu : 0 ≤ u) : erlangTail k u ≤ 1 := by
+  unfold erlangTail
+  have hsum : ∑ j ∈ Finset.range (k + 1), u ^ j / (Nat.factorial j : ℝ) ≤ Real.exp u :=
+    Real.sum_le_exp_of_nonneg hu (k + 1)
+  have hmul := mul_le_mul_of_nonneg_left hsum (Real.exp_pos (-u)).le
+  rwa [← Real.exp_add, neg_add_cancel, Real.exp_zero] at hmul
+
+private lemma erlangTail_nonneg (k : ℕ) {u : ℝ} (hu : 0 ≤ u) : 0 ≤ erlangTail k u := by
+  unfold erlangTail
+  refine mul_nonneg (Real.exp_pos _).le (Finset.sum_nonneg fun j _ => by positivity)
+
+private lemma μSeq_erlangSum_eq_const (k : ℕ) (u : ℝ) :
+    μSeq {ω | erlangSum (k + 1) ω = u} = 0 := by
+  let proj : (ℕ → ℝ) → (Fin (k + 1) → ℝ) := fun ω i => ω i.1
+  have hmap : μSeq.map proj = Measure.pi (fun _ : Fin (k + 1) => μE) := by
+    rw [← Measure.infinitePi_eq_pi]
+    exact Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin (k + 1) => i.1) Fin.val_injective
+  let A : Set (Fin (k + 1) → ℝ) := {v | ∑ i : Fin (k + 1), v i = u}
+  have hAm : MeasurableSet A := measurableSet_eq_fun (by fun_prop) measurable_const
+  have hpre : proj ⁻¹' A = {ω | erlangSum (k + 1) ω = u} := by
+    ext ω
+    simp only [mem_preimage, A, mem_ofPred_eq, proj, erlangSum]
+    rw [Fin.sum_univ_eq_sum_range (fun i => ω i) (k + 1)]
+  rw [← hpre, ← Measure.map_apply (by fun_prop) hAm, hmap]
+  let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) => ℝ) 0
+  have hmp := MeasureTheory.measurePreserving_piFinSuccAbove (fun _ : Fin (k + 1) => μE) 0
+  let B : Set (ℝ × (Fin k → ℝ)) := {q | q.1 + ∑ i : Fin k, q.2 i = u}
+  have hBm : MeasurableSet B := measurableSet_eq_fun (by fun_prop) measurable_const
+  have hpreB : e ⁻¹' B = A := by ext v; simp [A, B, e, Fin.sum_univ_succ, Fin.tail]
+  rw [← hpreB, hmp.measure_preimage hBm.nullMeasurableSet, Measure.prod_apply_symm hBm]
+  have hzero : ∀ tail : Fin k → ℝ, μE ((fun x => (x, tail)) ⁻¹' B) = 0 := by
+    intro tail
+    have hs : ((fun x => (x, tail)) ⁻¹' B) = {u - ∑ i : Fin k, tail i} := by
+      ext x; simp [B, eq_sub_iff_add_eq]
+    rw [hs, μE_singleton]
+  simp_rw [hzero]
+  simp
+
+private lemma μSeq_erlangSum_le_zero (k : ℕ) {u : ℝ} (hu : u ≤ 0) :
+    μSeq {ω | erlangSum (k + 1) ω ≤ u} = 0 := by
+  have hae : ∀ᵐ ω ∂μSeq, 0 < erlangSum (k + 1) ω := by
+    have hcoord : ∀ j : ℕ, ∀ᵐ ω ∂μSeq, (0 : ℝ) < ω j := fun j => by
+      have hmp : MeasurePreserving (fun ω : ℕ → ℝ => ω j) μSeq μE :=
+        measurePreserving_eval_infinitePi (μ := fun _ : ℕ => μE) j
+      exact hmp.quasiMeasurePreserving.ae ae_pos_μE
+    filter_upwards [ae_all_iff.mpr hcoord] with ω hω
+    unfold erlangSum
+    exact Finset.sum_pos (fun j _ => hω j) ⟨0, Finset.mem_range.mpr (Nat.succ_pos k)⟩
+  rw [measure_eq_zero_iff_ae_notMem]
+  filter_upwards [hae] with ω hω
+  simp only [not_le]
+  linarith
+
+private lemma erlang_conv_integral (k : ℕ) (u : ℝ) :
+    ∫ x in (0 : ℝ)..u, Real.exp (-x) * (1 - erlangTail k (u - x)) = 1 - erlangTail (k + 1) u := by
+  let F : ℝ → ℝ := fun x =>
+    -Real.exp (-x) + Real.exp (-u) * ∑ j ∈ Finset.range (k + 1),
+      (u - x) ^ (j + 1) / ((Nat.factorial (j + 1)) : ℝ)
+  have hderiv : ∀ x ∈ uIcc (0 : ℝ) u,
+      HasDerivAt F (Real.exp (-x) * (1 - erlangTail k (u - x))) x := by
+    intro x _
+    have h1 : HasDerivAt (fun t : ℝ => -Real.exp (-t)) (Real.exp (-x)) x := by
+      have hexp : HasDerivAt (fun t : ℝ => -Real.exp (-t)) (-(Real.exp (-x) * -1)) x :=
+        ((Real.hasDerivAt_exp (-x)).comp x (hasDerivAt_id x).fun_neg).fun_neg
+      rwa [show -(Real.exp (-x) * -1) = Real.exp (-x) by ring] at hexp
+    have hsum : HasDerivAt
+        (fun t : ℝ => ∑ j ∈ Finset.range (k + 1), (u - t) ^ (j + 1) / ((Nat.factorial (j + 1)) : ℝ))
+        (∑ j ∈ Finset.range (k + 1), -((u - x) ^ j / (Nat.factorial j : ℝ))) x := by
+      refine HasDerivAt.fun_sum fun j _ => ?_
+      have hlin : HasDerivAt (fun t : ℝ => u - t) (-1) x := by
+        simpa using (hasDerivAt_const x u).fun_sub (hasDerivAt_id x)
+      have hpow : HasDerivAt (fun t : ℝ => (u - t) ^ (j + 1))
+          (((j + 1 : ℕ) : ℝ) * (u - x) ^ j * (-1)) x := by
+        simpa using hlin.fun_pow (j + 1)
+      have hdiv := hpow.div_const ((Nat.factorial (j + 1)) : ℝ)
+      have hval : ((j + 1 : ℕ) : ℝ) * (u - x) ^ j * (-1) / ((Nat.factorial (j + 1)) : ℝ) =
+          -((u - x) ^ j / (Nat.factorial j : ℝ)) := by
+        have hfac : ((Nat.factorial (j + 1)) : ℝ) = ((j + 1 : ℕ) : ℝ) * (Nat.factorial j : ℝ) := by
+          exact_mod_cast Nat.factorial_succ j
+        have hjne : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+        have hfj : (Nat.factorial j : ℝ) ≠ 0 := by positivity
+        rw [hfac]
+        field_simp [hjne, hfj]
+      rwa [hval] at hdiv
+    have h2 := hsum.const_mul (Real.exp (-u))
+    have htot := h1.fun_add h2
+    have hval : Real.exp (-x) + Real.exp (-u) *
+        (∑ j ∈ Finset.range (k + 1), -((u - x) ^ j / (Nat.factorial j : ℝ))) =
+        Real.exp (-x) * (1 - erlangTail k (u - x)) := by
+      unfold erlangTail
+      rw [Finset.sum_neg_distrib, mul_neg, mul_sub, mul_one, ← mul_assoc, ← Real.exp_add,
+        show -x + -(u - x) = -u by ring]
+      ring
+    rwa [hval] at htot
+  have hint : IntervalIntegrable (fun x => Real.exp (-x) * (1 - erlangTail k (u - x))) volume 0 u := by
+    refine Continuous.intervalIntegrable ?_ 0 u
+    unfold erlangTail
+    fun_prop
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+  have hFu : F u = -Real.exp (-u) := by
+    simp [F]
+  have hF0 : F 0 = -1 + Real.exp (-u) * ∑ j ∈ Finset.range (k + 1),
+      u ^ (j + 1) / ((Nat.factorial (j + 1)) : ℝ) := by
+    simp [F]
+  rw [hFu, hF0]
+  unfold erlangTail
+  have hsum_eq : ∑ j ∈ Finset.range (k + 1 + 1), u ^ j / (Nat.factorial j : ℝ) =
+      1 + ∑ j ∈ Finset.range (k + 1), u ^ (j + 1) / (Nat.factorial (j + 1) : ℝ) := by
+    rw [Finset.sum_range_succ']
+    simp
+    ring
+  rw [hsum_eq]
+  ring
+
+private lemma μSeq_erlangSum_le (k : ℕ) {u : ℝ} (hu : 0 ≤ u) :
+    μSeq {ω | erlangSum (k + 1) ω ≤ u} = ENNReal.ofReal (1 - erlangTail k u) := by
+  induction k generalizing u with
+  | zero =>
+    have heq : {ω : ℕ → ℝ | erlangSum 1 ω ≤ u} = (fun ω : ℕ → ℝ => ω 0) ⁻¹' Iic u := by
+      ext ω; simp [erlangSum]
+    rw [heq, ← Measure.map_apply (by fun_prop) measurableSet_Iic,
+      Measure.infinitePi_map_eval (μ := fun _ : ℕ => μE) 0, μE_Iic_of_nonneg hu]
+    simp [erlangTail]
+  | succ k ih =>
+    let proj : (ℕ → ℝ) → (Fin (k + 2) → ℝ) := fun ω i => ω i.1
+    have hmap : μSeq.map proj = Measure.pi (fun _ : Fin (k + 2) => μE) := by
+      rw [← Measure.infinitePi_eq_pi]
+      exact Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin (k + 2) => i.1) Fin.val_injective
+    let A : Set (Fin (k + 2) → ℝ) := {v | ∑ i : Fin (k + 2), v i ≤ u}
+    have hAm : MeasurableSet A := measurableSet_le (by fun_prop) measurable_const
+    have hpre : proj ⁻¹' A = {ω | erlangSum (k + 2) ω ≤ u} := by
+      ext ω
+      simp only [mem_preimage, A, mem_ofPred_eq, proj, erlangSum]
+      rw [Fin.sum_univ_eq_sum_range (fun i => ω i) (k + 2)]
+    rw [← hpre, ← Measure.map_apply (by fun_prop) hAm, hmap]
+    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 2) => ℝ) 0
+    have hmp := MeasureTheory.measurePreserving_piFinSuccAbove (fun _ : Fin (k + 2) => μE) 0
+    let B : Set (ℝ × (Fin (k + 1) → ℝ)) := {q | q.1 + ∑ i : Fin (k + 1), q.2 i ≤ u}
+    have hBm : MeasurableSet B := measurableSet_le (by fun_prop) measurable_const
+    have hpreB : e ⁻¹' B = A := by ext v; simp [A, B, e, Fin.sum_univ_succ, Fin.tail]
+    rw [← hpreB, hmp.measure_preimage hBm.nullMeasurableSet, Measure.prod_apply hBm]
+    have hslice : ∀ x : ℝ, (Measure.pi (fun _ : Fin (k + 1) => μE))
+        ((fun tail => (x, tail)) ⁻¹' B) =
+        if x ≤ u then ENNReal.ofReal (1 - erlangTail k (u - x)) else 0 := by
+      intro x
+      let p : (ℕ → ℝ) → (Fin (k + 1) → ℝ) := fun ω i => ω i.1
+      have hmpP : μSeq.map p = Measure.pi (fun _ : Fin (k + 1) => μE) := by
+        rw [← Measure.infinitePi_eq_pi]
+        exact Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin (k + 1) => i.1) Fin.val_injective
+      have hBm_slice : MeasurableSet ((fun tail : Fin (k + 1) → ℝ => (x, tail)) ⁻¹' B) :=
+        hBm.preimage (measurable_const.prodMk measurable_id)
+      have hp_pre : p ⁻¹' ((fun tail : Fin (k + 1) → ℝ => (x, tail)) ⁻¹' B) =
+          {ω | erlangSum (k + 1) ω ≤ u - x} := by
+        ext ω
+        simp only [Set.mem_preimage, B, mem_ofPred_eq, p, erlangSum]
+        rw [Fin.sum_univ_eq_sum_range (fun i => ω i) (k + 1)]
         constructor <;> intro h <;> linarith
-      rw [hset, measure_singleton]
-    have hslice' : ∀ y : Fin m → ℝ, muDiff ((fun x => (x, y)) ⁻¹' A) = 0 := hslice
-    simp [hslice']
+      rw [← hmpP, Measure.map_apply (by fun_prop) hBm_slice, hp_pre]
+      by_cases hxu : x ≤ u
+      · rw [if_pos hxu, ih (by linarith)]
+      · rw [if_neg hxu, μSeq_erlangSum_le_zero k (by linarith)]
+    simp_rw [hslice]
+    have hpdf_ae : AEMeasurable (ProbabilityTheory.exponentialPDF 1) volume :=
+      (ProbabilityTheory.measurable_exponentialPDFReal 1).ennreal_ofReal.aemeasurable
+    rw [μE_eq_withDensity, lintegral_withDensity_eq_lintegral_mul₀ hpdf_ae]
+    · have hzero_out : ∀ x : ℝ, x ∉ Icc (0 : ℝ) u →
+          (ProbabilityTheory.exponentialPDF 1 *
+            fun x => if x ≤ u then ENNReal.ofReal (1 - erlangTail k (u - x)) else 0) x = 0 := by
+        intro x hx
+        simp only [Pi.mul_apply]
+        by_cases hx0 : x < 0
+        · rw [ProbabilityTheory.exponentialPDF_of_neg hx0, zero_mul]
+        · have hxu : ¬ x ≤ u := by
+            intro hle; exact hx ⟨not_lt.mp hx0, hle⟩
+          rw [if_neg hxu, mul_zero]
+      rw [← setLIntegral_eq_of_support_subset (s := Icc (0 : ℝ) u)]
+      · have hcongr : ∀ x ∈ Icc (0 : ℝ) u,
+            (ProbabilityTheory.exponentialPDF 1 *
+              fun x => if x ≤ u then ENNReal.ofReal (1 - erlangTail k (u - x)) else 0) x =
+            ENNReal.ofReal (Real.exp (-x) * (1 - erlangTail k (u - x))) := by
+          intro x ⟨hx0, hxu⟩
+          simp only [Pi.mul_apply, if_pos hxu, ProbabilityTheory.exponentialPDF_of_nonneg hx0,
+            one_mul]
+          rw [← ENNReal.ofReal_mul (Real.exp_pos _).le]
+        rw [setLIntegral_congr_fun measurableSet_Icc hcongr]
+        have hnonneg : ∀ x ∈ Icc (0 : ℝ) u, 0 ≤ Real.exp (-x) * (1 - erlangTail k (u - x)) := by
+          intro x ⟨_, hxu⟩
+          exact mul_nonneg (Real.exp_pos _).le (sub_nonneg.mpr (erlangTail_le_one k (by linarith)))
+        have hint : IntegrableOn (fun x => Real.exp (-x) * (1 - erlangTail k (u - x))) (Icc 0 u) volume := by
+          refine ContinuousOn.integrableOn_Icc ?_
+          unfold erlangTail; fun_prop
+        rw [← ofReal_integral_eq_lintegral_ofReal hint
+          ((ae_restrict_iff' measurableSet_Icc).mpr (ae_of_all _ hnonneg))]
+        rw [MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hu,
+          erlang_conv_integral k u]
+      · intro x hx
+        by_contra hnot
+        exact hx (hzero_out x hnot)
+    · refine (Measurable.ite measurableSet_Iic ?_ measurable_const).aemeasurable
+      unfold erlangTail; fun_prop
 
-def walkSet (n : ℕ) : Set (Fin n → ℝ) :=
-  {x | ∀ k : Fin n, ∑ i : Fin n with i.1 ≤ k.1, x i ≤ 0}
+private lemma μSeq_erlangSum_lt (k : ℕ) {u : ℝ} (hu : 0 ≤ u) :
+    μSeq {ω | erlangSum (k + 1) ω < u} = ENNReal.ofReal (1 - erlangTail k u) := by
+  have hsplit : {ω : ℕ → ℝ | erlangSum (k + 1) ω ≤ u} =
+      {ω : ℕ → ℝ | erlangSum (k + 1) ω < u} ∪ {ω : ℕ → ℝ | erlangSum (k + 1) ω = u} := by
+    ext ω
+    simp only [mem_union, mem_ofPred_eq]
+    exact le_iff_lt_or_eq
+  have hdisj : Disjoint {ω : ℕ → ℝ | erlangSum (k + 1) ω < u} {ω : ℕ → ℝ | erlangSum (k + 1) ω = u} := by
+    rw [Set.disjoint_left]
+    intro ω hlt heq
+    simp only [mem_ofPred_eq] at hlt heq
+    linarith
+  have hmEq : MeasurableSet {ω | erlangSum (k + 1) ω = u} :=
+    measurableSet_eq_fun (measurable_erlangSum (k + 1)) measurable_const
+  have h := measure_union hdisj hmEq (μ := μSeq)
+  rw [← hsplit, μSeq_erlangSum_eq_const, add_zero] at h
+  rw [← h, μSeq_erlangSum_le k hu]
 
-def walkSetStrict (n : ℕ) : Set (Fin n → ℝ) :=
-  {x | ∀ k : Fin n, ∑ i : Fin n with i.1 ≤ k.1, x i < 0}
-
-noncomputable def walkProb (n : ℕ) : ℝ≥0∞ :=
-  (Measure.pi fun _ : Fin n => muDiff) (walkSet n)
-
-noncomputable def walkProbStrict (n : ℕ) : ℝ≥0∞ :=
-  (Measure.pi fun _ : Fin n => muDiff) (walkSetStrict n)
-
-lemma measurableSet_walkSet (n : ℕ) : MeasurableSet (walkSet n) := by
-  unfold walkSet
-  have : {x : Fin n → ℝ | ∀ k : Fin n, ∑ i : Fin n with i.1 ≤ k.1, x i ≤ 0} =
-      ⋂ k : Fin n, {x : Fin n → ℝ | ∑ i : Fin n with i.1 ≤ k.1, x i ≤ 0} := by
-    ext x; simp
-  rw [this]
-  exact MeasurableSet.iInter fun k =>
-    measurableSet_le (Finset.measurable_sum _ (fun i _ => measurable_pi_apply i)) measurable_const
-
-lemma measurableSet_walkSetStrict (n : ℕ) : MeasurableSet (walkSetStrict n) := by
-  unfold walkSetStrict
-  have : {x : Fin n → ℝ | ∀ k : Fin n, ∑ i : Fin n with i.1 ≤ k.1, x i < 0} =
-      ⋂ k : Fin n, {x : Fin n → ℝ | ∑ i : Fin n with i.1 ≤ k.1, x i < 0} := by
-    ext x; simp
-  rw [this]
-  exact MeasurableSet.iInter fun k =>
-    measurableSet_lt (Finset.measurable_sum _ (fun i _ => measurable_pi_apply i)) measurable_const
-
-lemma walkProbStrict_eq_walkProb (n : ℕ) : walkProbStrict n = walkProb n := by
-  let μ := Measure.pi (fun _ : Fin n => muDiff)
-  have hsub : walkSetStrict n ⊆ walkSet n := fun x hx k => le_of_lt (hx k)
-  refine le_antisymm (measure_mono hsub) ?_
-  have hdiff : walkSet n ⊆ walkSetStrict n ∪
-      ⋃ k : Fin n, {x : Fin n → ℝ | ∑ i : Fin n with i.1 ≤ k.1, x i = 0} := by
-    intro x hx
-    by_cases hst : x ∈ walkSetStrict n
-    · exact Or.inl hst
-    · right
-      simp only [walkSetStrict, Set.mem_setOf_eq, not_forall, not_lt] at hst
-      rcases hst with ⟨k, hk⟩
-      exact Set.mem_iUnion.mpr ⟨k, le_antisymm (hx k) hk⟩
-  calc μ (walkSet n)
-      ≤ μ (walkSetStrict n ∪ ⋃ k : Fin n, {x | ∑ i : Fin n with i.1 ≤ k.1, x i = 0}) :=
-        measure_mono hdiff
-    _ ≤ μ (walkSetStrict n) + μ (⋃ k : Fin n, {x | ∑ i : Fin n with i.1 ≤ k.1, x i = 0}) :=
-        measure_union_le _ _
-    _ ≤ μ (walkSetStrict n) + ∑' k : Fin n, μ {x | ∑ i : Fin n with i.1 ≤ k.1, x i = 0} :=
-        add_le_add le_rfl (measure_iUnion_le _)
-    _ = μ (walkSetStrict n) := by
-        have hzero : ∀ k : Fin n, μ {x | ∑ i : Fin n with i.1 ≤ k.1, x i = 0} = 0 := by
-          intro k
-          exact pi_muDiff_sum_eq_zero ⟨k, by simp⟩ 0
-        simp_rw [hzero]
-        simp
-
-lemma walkProb_antitone : Antitone walkProb := by
-  intro m n hmn
-  let f : (Fin n → ℝ) → (Fin m → ℝ) := fun x i => x (Fin.castLE hmn i)
-  have hf_meas : Measurable f := measurable_pi_lambda _ (fun i => measurable_pi_apply _)
-  have hf_mp : MeasurePreserving f (Measure.pi fun _ : Fin n => muDiff)
-      (Measure.pi fun _ : Fin m => muDiff) := by
-    refine ⟨hf_meas, ?_⟩
-    symm
-    refine Measure.pi_eq fun s hs => ?_
-    rw [Measure.map_apply hf_meas (MeasurableSet.univ_pi hs)]
-    let t : Fin n → Set ℝ := fun j => if h : j.1 < m then s ⟨j.1, h⟩ else Set.univ
-    have ht : ∀ j : Fin n, MeasurableSet (t j) := by
-      intro j; by_cases h : j.1 < m <;> simp [t, h, hs]
-    have hpre : f ⁻¹' (Set.univ.pi s) = Set.univ.pi t := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left, f, t]
-      constructor
-      · intro h j
-        by_cases hj : j.1 < m
-        · simp [hj]; exact h ⟨j.1, hj⟩
-        · simp [hj]
-      · intro h i
-        have := h (Fin.castLE hmn i)
-        simpa [i.2] using this
-    rw [hpre, Measure.pi_pi]
-    have hprod : ∏ j : Fin n, muDiff (t j) = ∏ i : Fin m, muDiff (s i) := by
-      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin n => j.1 < m)]
-      have h1 : ∏ j ∈ Finset.univ.filter (fun j : Fin n => j.1 < m), muDiff (t j) =
-          ∏ i : Fin m, muDiff (s i) := by
-        refine Finset.prod_bij (fun j hj => ⟨j.1, (Finset.mem_filter.mp hj).2⟩) ?_ ?_ ?_ ?_
-        · intro j _; exact Finset.mem_univ _
-        · intro j₁ _ j₂ _ h; exact Fin.ext (by simpa using congrArg Fin.val h)
-        · intro i _
-          refine ⟨Fin.castLE hmn i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩
-        · intro j hj
-          have hj' : j.1 < m := (Finset.mem_filter.mp hj).2
-          simp [t, hj']
-      have h2 : ∏ j ∈ Finset.univ.filter (fun j : Fin n => ¬ j.1 < m), muDiff (t j) = 1 := by
-        refine Finset.prod_eq_one fun j hj => ?_
-        have hj' : ¬ j.1 < m := (Finset.mem_filter.mp hj).2
-        simp [t, hj']
-      rw [h1, h2, mul_one]
-    exact hprod
-  have hsub : walkSet n ⊆ f ⁻¹' walkSet m := by
-    intro x hx k
-    have hk := hx (Fin.castLE hmn k)
-    have hsum : ∑ i : Fin m with i.1 ≤ k.1, f x i =
-        ∑ j : Fin n with j.1 ≤ (Fin.castLE hmn k).1, x j := by
-      refine Finset.sum_bij (fun i _ => Fin.castLE hmn i) ?_ ?_ ?_ ?_
-      · intro i hi; simpa using hi
-      · intro i₁ _ i₂ _ h; exact Fin.ext (by simpa using congrArg Fin.val h)
-      · intro j hj
-        have hjk : j.1 ≤ k.1 := by simpa using hj
-        refine ⟨⟨j.1, lt_of_le_of_lt hjk k.2⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hjk, rfl⟩
-      · intro i _; rfl
-    rw [hsum]
-    exact hk
-  calc walkProb n
-      ≤ (Measure.pi fun _ : Fin n => muDiff) (f ⁻¹' walkSet m) := measure_mono hsub
-    _ = walkProb m := by
-        rw [← Measure.map_apply hf_meas (measurableSet_walkSet m), hf_mp.map_eq]; rfl
-
-def splitEquiv (N : ℕ) (k : Fin (N + 1)) :
-    (Fin N → ℝ) ≃ᵐ (Fin k.1 → ℝ) × (Fin (N - k.1) → ℝ) where
-  toFun x := (fun r => -x ⟨k.1 - 1 - r.1, by omega⟩, fun r => x ⟨k.1 + r.1, by omega⟩)
-  invFun p i := if h : i.1 < k.1 then -p.1 ⟨k.1 - 1 - i.1, by omega⟩ else p.2 ⟨i.1 - k.1, by omega⟩
-  left_inv x := by
-    ext i
-    by_cases h : i.1 < k.1
-    · simp only [h, ↓reduceDIte, neg_neg]
-      congr 1; ext; dsimp; omega
-    · simp only [h, ↓reduceDIte]
-      congr 1; ext; dsimp; omega
-  right_inv p := by
-    apply Prod.ext
-    · funext r
-      dsimp
-      have h : k.1 - 1 - r.1 < k.1 := by omega
-      simp only [h, ↓reduceDIte, neg_neg]
-      exact congrArg p.1 (Fin.ext (by dsimp; omega))
-    · funext r
-      dsimp
-      have h : ¬ k.1 + r.1 < k.1 := by omega
-      simp only [h, ↓reduceDIte]
-      exact congrArg p.2 (Fin.ext (by dsimp; omega))
-  measurable_toFun := by
-    refine Measurable.prodMk ?_ ?_
-    · exact measurable_pi_lambda _ (fun r => (measurable_pi_apply _).neg)
-    · exact measurable_pi_lambda _ (fun r => measurable_pi_apply _)
-  measurable_invFun := by
-    refine measurable_pi_lambda _ fun i => ?_
-    change Measurable (fun p : (Fin k.1 → ℝ) × (Fin (N - k.1) → ℝ) =>
-      if h : i.1 < k.1 then -p.1 ⟨k.1 - 1 - i.1, by omega⟩ else p.2 ⟨i.1 - k.1, by omega⟩)
-    by_cases h : i.1 < k.1
-    · have heq : (fun p : (Fin k.1 → ℝ) × (Fin (N - k.1) → ℝ) =>
-          if h' : i.1 < k.1 then -p.1 ⟨k.1 - 1 - i.1, by omega⟩ else p.2 ⟨i.1 - k.1, by omega⟩) =
-          (fun p => -p.1 ⟨k.1 - 1 - i.1, by omega⟩) := by
-        funext p; simp [h]
-      rw [heq]
-      exact ((measurable_pi_apply (⟨k.1 - 1 - i.1, by omega⟩ : Fin k.1)).comp measurable_fst).neg
-    · have heq : (fun p : (Fin k.1 → ℝ) × (Fin (N - k.1) → ℝ) =>
-          if h' : i.1 < k.1 then -p.1 ⟨k.1 - 1 - i.1, by omega⟩ else p.2 ⟨i.1 - k.1, by omega⟩) =
-          (fun p => p.2 ⟨i.1 - k.1, by omega⟩) := by
-        funext p; simp [h]
-      rw [heq]
-      exact (measurable_pi_apply (⟨i.1 - k.1, by omega⟩ : Fin (N - k.1))).comp measurable_snd
-
-lemma measurePreserving_splitEquiv (N : ℕ) (k : Fin (N + 1)) :
-    MeasurePreserving (splitEquiv N k)
-      (Measure.pi fun _ : Fin N => muDiff)
-      ((Measure.pi fun _ : Fin k.1 => muDiff).prod (Measure.pi fun _ : Fin (N - k.1) => muDiff)) := by
-  let e := splitEquiv N k
-  let μ₁ := Measure.pi fun _ : Fin k.1 => muDiff
-  let μ₂ := Measure.pi fun _ : Fin (N - k.1) => muDiff
-  have hsymm : Measure.map e.symm (μ₁.prod μ₂) = Measure.pi fun _ : Fin N => muDiff := by
-    symm
-    refine Measure.pi_eq fun s hs => ?_
-    rw [Measure.map_apply e.symm.measurable (MeasurableSet.univ_pi hs)]
-    let t₁ : Fin k.1 → Set ℝ := fun r => Neg.neg ⁻¹' s ⟨k.1 - 1 - r.1, by omega⟩
-    let t₂ : Fin (N - k.1) → Set ℝ := fun r => s ⟨k.1 + r.1, by omega⟩
-    have hpre : e.symm ⁻¹' (Set.univ.pi s) = (Set.univ.pi t₁) ×ˢ (Set.univ.pi t₂) := by
-      ext ⟨p₁, p₂⟩
-      simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left, Set.mem_prod,
-        e, splitEquiv, t₁, t₂]
-      constructor
-      · intro h
-        refine ⟨fun r => ?_, fun r => ?_⟩
-        · have h1 := h ⟨k.1 - 1 - r.1, by omega⟩
-          dsimp at h1
-          have hr : k.1 - 1 - r.1 < k.1 := by omega
-          simp only [hr, ↓reduceDIte] at h1
-          have hidx : (⟨k.1 - 1 - (k.1 - 1 - r.1), by omega⟩ : Fin k.1) = r :=
-            Fin.ext (by dsimp; omega)
-          rw [hidx] at h1
-          exact h1
-        · have h2 := h ⟨k.1 + r.1, by omega⟩
-          dsimp at h2
-          have hr : ¬ k.1 + r.1 < k.1 := by omega
-          simp only [hr, ↓reduceDIte] at h2
-          have hidx : (⟨k.1 + r.1 - k.1, by omega⟩ : Fin (N - k.1)) = r :=
-            Fin.ext (by dsimp; omega)
-          rw [hidx] at h2
-          exact h2
-      · rintro ⟨h₁, h₂⟩ i
-        dsimp
-        by_cases hi : i.1 < k.1
-        · simp only [hi, ↓reduceDIte]
-          have h1 := h₁ ⟨k.1 - 1 - i.1, by omega⟩
-          have hidx : (⟨k.1 - 1 - (k.1 - 1 - i.1), by omega⟩ : Fin N) = i :=
-            Fin.ext (by dsimp; omega)
-          rw [hidx] at h1
-          exact h1
-        · simp only [hi, ↓reduceDIte]
-          have h2 := h₂ ⟨i.1 - k.1, by omega⟩
-          have hidx : (⟨k.1 + (i.1 - k.1), by omega⟩ : Fin N) = i :=
-            Fin.ext (by dsimp; omega)
-          rw [hidx] at h2
-          exact h2
-    rw [hpre, Measure.prod_prod, Measure.pi_pi, Measure.pi_pi]
-    have hneg : ∀ r : Fin k.1, muDiff (t₁ r) = muDiff (s ⟨k.1 - 1 - r.1, by omega⟩) := by
-      intro r
-      have := Measure.map_apply measurable_neg (hs ⟨k.1 - 1 - r.1, by omega⟩) (μ := muDiff)
-      rw [map_neg_muDiff] at this
-      exact this.symm
-    simp_rw [hneg]
-    rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin N => i.1 < k.1)]
-    congr 1
-    · refine Finset.prod_bij (fun r _ => (⟨k.1 - 1 - r.1, by omega⟩ : Fin N)) ?_ ?_ ?_ ?_
-      · intro r _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩
-      · intro r₁ _ r₂ _ h
-        have hv : k.1 - 1 - r₁.1 = k.1 - 1 - r₂.1 := congrArg Fin.val h
-        exact Fin.ext (by omega)
-      · intro i hi
-        have hik : i.1 < k.1 := (Finset.mem_filter.mp hi).2
-        refine ⟨⟨k.1 - 1 - i.1, by omega⟩, Finset.mem_univ _, ?_⟩
-        ext; dsimp; omega
-      · intro r _; rfl
-    · refine Finset.prod_bij (fun r _ => (⟨k.1 + r.1, by omega⟩ : Fin N)) ?_ ?_ ?_ ?_
-      · intro r _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩
-      · intro r₁ _ r₂ _ h
-        have hv : k.1 + r₁.1 = k.1 + r₂.1 := congrArg Fin.val h
-        exact Fin.ext (by omega)
-      · intro i hi
-        have hik : ¬ i.1 < k.1 := (Finset.mem_filter.mp hi).2
-        refine ⟨⟨i.1 - k.1, by omega⟩, Finset.mem_univ _, ?_⟩
-        ext; dsimp; omega
-      · intro r _; rfl
-  refine ⟨e.measurable, ?_⟩
-  rw [← hsymm, Measure.map_map e.measurable e.symm.measurable, e.self_comp_symm, Measure.map_id]
-
-lemma sparre_andersen_bound (N : ℕ) :
-    walkProb N * walkProb N ≤ ((N + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-  let μ := Measure.pi (fun _ : Fin N => muDiff)
-  let S : (Fin N → ℝ) → Fin (N + 1) → ℝ :=
-    fun x j => ∑ i : Fin N with i.1 < j.1, x i
-  let E : Fin (N + 1) → Set (Fin N → ℝ) :=
-    fun k => {x | ∀ j : Fin (N + 1), j ≠ k → S x j < S x k}
-  have hE_pre : ∀ k : Fin (N + 1),
-      E k = (splitEquiv N k) ⁻¹' (walkSetStrict k.1 ×ˢ walkSetStrict (N - k.1)) := by
+private lemma tsum_erlang_cdf {u : ℝ} (hu : 0 ≤ u) :
+    ∑' k : ℕ, ENNReal.ofReal (1 - erlangTail k u) = ENNReal.ofReal u := by
+  let a : ℕ → ℝ := fun j => Real.exp (-u) * (u ^ j / (Nat.factorial j : ℝ))
+  have ha_nn : ∀ j, 0 ≤ a j := fun j => by unfold a; positivity
+  have hsum_exp : HasSum (fun j : ℕ => u ^ j / (Nat.factorial j : ℝ)) (Real.exp u) := by
+    rw [Real.exp_eq_exp_ℝ]
+    exact NormedSpace.expSeries_div_hasSum_exp u
+  have hsum_a : HasSum a 1 := by
+    have h := hsum_exp.mul_left (Real.exp (-u))
+    simpa [a, ← Real.exp_add] using h
+  have hterm : ∀ k : ℕ,
+      ENNReal.ofReal (1 - erlangTail k u) =
+      ∑' j : ℕ, if k < j then ENNReal.ofReal (a j) else 0 := by
     intro k
-    ext x
-    simp only [E, Set.mem_setOf_eq, Set.mem_preimage, Set.mem_prod, walkSetStrict, splitEquiv]
+    have hsplit : ∑' j : ℕ, (if k < j then a j else 0) = 1 - erlangTail k u := by
+      have h1 := hsum_a.tsum_eq
+      have hpart := (hsum_a.summable).sum_add_tsum_nat_add (k + 1)
+      rw [h1] at hpart
+      have htail_eq : ∑ j ∈ Finset.range (k + 1), a j = erlangTail k u := by
+        unfold a erlangTail; rw [Finset.mul_sum]
+      have hshift : ∑' j : ℕ, (if k < j then a j else 0) = ∑' j : ℕ, a (j + (k + 1)) := by
+        have hs : Summable (fun j : ℕ => if k < j then a j else 0) :=
+          hsum_a.summable.of_nonneg_of_le (fun j => by split_ifs <;> [exact ha_nn j; exact le_rfl])
+            (fun j => by split_ifs <;> [exact le_rfl; exact ha_nn j])
+        rw [← hs.sum_add_tsum_nat_add (k + 1)]
+        have hzero : ∑ j ∈ Finset.range (k + 1), (if k < j then a j else 0) = 0 := by
+          refine Finset.sum_eq_zero fun j hj => if_neg (by have := Finset.mem_range.mp hj; omega)
+        rw [hzero, zero_add]
+        refine tsum_congr fun j => if_pos (by omega)
+      rw [hshift]
+      linarith
+    rw [← hsplit, ENNReal.ofReal_tsum_of_nonneg]
+    · refine tsum_congr fun j => by split_ifs <;> simp
+    · intro j; split_ifs <;> [exact ha_nn j; exact le_rfl]
+    · exact hsum_a.summable.of_nonneg_of_le
+        (fun j => by split_ifs <;> [exact ha_nn j; exact le_rfl])
+        (fun j => by split_ifs <;> [exact le_rfl; exact ha_nn j])
+  simp_rw [hterm]
+  rw [ENNReal.tsum_comm]
+  have hinner : ∀ j : ℕ,
+      (∑' k : ℕ, if k < j then ENNReal.ofReal (a j) else 0) = (j : ℝ≥0∞) * ENNReal.ofReal (a j) := by
+    intro j
+    rw [tsum_eq_sum (s := Finset.range j)]
+    · rw [Finset.sum_congr rfl (fun k hk => if_pos (Finset.mem_range.mp hk))]
+      simp
+    · intro k hk; exact if_neg (by simp at hk; omega)
+  simp_rw [hinner]
+  have hsum_ua : HasSum (fun j : ℕ => u * a j) u := by
+    simpa using hsum_a.mul_left u
+  have hsum_ja : HasSum (fun j : ℕ => (j : ℝ) * a j) u := by
+    rw [← hasSum_nat_add_iff' 1]
+    simp only [Finset.sum_range_one, Nat.cast_zero, zero_mul, sub_zero]
+    have hcongr : (fun j : ℕ => ((j + 1 : ℕ) : ℝ) * a (j + 1)) = fun j : ℕ => u * a j := by
+      funext j
+      unfold a
+      have hfac : ((Nat.factorial (j + 1)) : ℝ) = ((j + 1 : ℕ) : ℝ) * (Nat.factorial j : ℝ) := by
+        exact_mod_cast Nat.factorial_succ j
+      have hjne : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+      have hfj : (Nat.factorial j : ℝ) ≠ 0 := by positivity
+      rw [pow_succ, hfac]
+      field_simp [hjne, hfj]
+    rw [hcongr]
+    exact hsum_ua
+  have hcoe_ja : ∀ j : ℕ, (j : ℝ≥0∞) * ENNReal.ofReal (a j) = ENNReal.ofReal ((j : ℝ) * a j) := by
+    intro j
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg j)]
+  simp_rw [hcoe_ja]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun j => mul_nonneg (Nat.cast_nonneg j) (ha_nn j)) hsum_ja.summable,
+    hsum_ja.tsum_eq]
+
+private lemma ae_good_seq :
+    ∀ᵐ ω ∂μSeq, (∀ j : ℕ, (0 : ℝ) < ω j) ∧ (∀ u : ℕ, ∃ k : ℕ, (u : ℝ) < erlangSum (k + 1) ω) := by
+  have hpos : ∀ᵐ ω ∂μSeq, ∀ j : ℕ, (0 : ℝ) < ω j :=
+    ae_all_iff.mpr fun j =>
+      (measurePreserving_eval_infinitePi (μ := fun _ : ℕ => μE) j).quasiMeasurePreserving.ae ae_pos_μE
+  have hunb : ∀ u : ℕ, ∀ᵐ ω ∂μSeq, ∃ k : ℕ, (u : ℝ) < erlangSum (k + 1) ω := by
+    intro u
+    rw [ae_iff]
+    have hset : {ω : ℕ → ℝ | ¬ ∃ k : ℕ, (u : ℝ) < erlangSum (k + 1) ω} =
+        ⋂ k : ℕ, {ω | erlangSum (k + 1) ω ≤ (u : ℝ)} := by
+      ext ω; simp [not_lt]
+    rw [hset]
+    have hle : ∀ k : ℕ, μSeq (⋂ k : ℕ, {ω | erlangSum (k + 1) ω ≤ (u : ℝ)}) ≤
+        ENNReal.ofReal (1 - erlangTail k (u : ℝ)) := fun k => by
+      rw [← μSeq_erlangSum_le k (Nat.cast_nonneg u)]
+      exact measure_mono (iInter_subset _ k)
+    have htend : Tendsto (fun k : ℕ => ENNReal.ofReal (1 - erlangTail k (u : ℝ))) atTop (𝓝 0) := by
+      have hsum : HasSum (fun j : ℕ => (u : ℝ) ^ j / (Nat.factorial j : ℝ)) (Real.exp (u : ℝ)) := by
+        rw [Real.exp_eq_exp_ℝ]
+        exact NormedSpace.expSeries_div_hasSum_exp (u : ℝ)
+      have ht1 : Tendsto (fun k : ℕ => erlangTail k (u : ℝ)) atTop (𝓝 1) := by
+        have h2 := (hsum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)).const_mul (Real.exp (-(u : ℝ)))
+        simpa [erlangTail, ← Real.exp_add] using h2
+      have ht2 : Tendsto (fun k : ℕ => 1 - erlangTail k (u : ℝ)) atTop (𝓝 0) := by
+        have hsub := (tendsto_const_nhds (x := (1 : ℝ))).sub ht1
+        simpa using hsub
+      have h3 : Tendsto (fun k : ℕ => ENNReal.ofReal (1 - erlangTail k (u : ℝ))) atTop (𝓝 (ENNReal.ofReal 0)) :=
+        (ENNReal.continuous_ofReal.tendsto 0).comp ht2
+      rwa [ENNReal.ofReal_zero] at h3
+    exact le_antisymm (ge_of_tendsto htend (Eventually.of_forall hle)) bot_le
+  filter_upwards [hpos, ae_all_iff.mpr hunb] with ω h1 h2 using ⟨h1, h2⟩
+
+private lemma erlangSum_strictMono {ω : ℕ → ℝ} (hpos : ∀ j, 0 < ω j) :
+    StrictMono (fun k => erlangSum k ω) := by
+  refine strictMono_nat_of_lt_succ fun k => ?_
+  unfold erlangSum
+  rw [Finset.sum_range_succ]
+  linarith [hpos k]
+
+private lemma ringCountSeq_eq_tsum {ω : ℕ → ℝ} (hpos : ∀ j, 0 < ω j)
+    (hunb : ∀ u : ℕ, ∃ k, (u : ℝ) < erlangSum (k + 1) ω) (fwd : Bool) (u : ℝ) :
+    (({k : ℕ | if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u}.ncard : ℕ) : ℝ≥0∞) =
+      ∑' k : ℕ, Set.indicator
+        {ω' : ℕ → ℝ | if fwd then erlangSum (k + 1) ω' ≤ u else erlangSum (k + 1) ω' < u} 1 ω := by
+  obtain ⟨m, hm⟩ := exists_nat_ge u
+  obtain ⟨K, hK⟩ := hunb m
+  have hsub : {k : ℕ | if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u} ⊆
+      (Finset.range (K + 1) : Set ℕ) := by
+    intro k hk
+    simp only [mem_ofPred_eq] at hk
+    have hlt_u : erlangSum (k + 1) ω < erlangSum (K + 1) ω := by
+      cases fwd <;> simp at hk <;> linarith
+    have hklt : k + 1 < K + 1 := (erlangSum_strictMono hpos).lt_iff_lt.mp hlt_u
+    exact Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega))
+  have hfin : {k : ℕ | if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u}.Finite :=
+    (Finset.finite_toSet _).subset hsub
+  rw [tsum_eq_sum (s := Finset.range (K + 1))]
+  · have hfilter : (Finset.range (K + 1)).filter
+        (fun k => if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u) = hfin.toFinset := by
+      ext k
+      simp only [Finset.mem_filter, Finset.mem_range, Set.Finite.mem_toFinset, mem_ofPred_eq,
+        and_iff_right_iff_imp]
+      intro hk
+      exact Finset.mem_range.mp (Finset.mem_coe.mp (hsub hk))
+    rw [Set.ncard_eq_toFinset_card _ hfin, ← hfilter]
+    rw [Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    by_cases hk : (if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u)
+    · simp [Set.indicator_of_mem, hk]
+    · simp [Set.indicator_of_notMem, hk]
+  · intro k hk
+    have hnot : ω ∉ {ω' : ℕ → ℝ | if fwd then erlangSum (k + 1) ω' ≤ u else erlangSum (k + 1) ω' < u} := by
+      intro hmem
+      exact hk (Finset.mem_coe.mp (hsub hmem))
+    exact Set.indicator_of_notMem hnot _
+
+private lemma lintegral_ringCountSeq (fwd : Bool) {u : ℝ} (hu : 0 ≤ u) :
+    ∫⁻ ω, (({k : ℕ | if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u}.ncard : ℕ) : ℝ≥0∞)
+      ∂μSeq = ENNReal.ofReal u := by
+  have hae : (fun ω => (({k : ℕ | if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u}.ncard : ℕ) : ℝ≥0∞))
+      =ᵐ[μSeq] fun ω => ∑' k : ℕ, Set.indicator
+        {ω' : ℕ → ℝ | if fwd then erlangSum (k + 1) ω' ≤ u else erlangSum (k + 1) ω' < u} 1 ω := by
+    filter_upwards [ae_good_seq] with ω ⟨hpos, hunb⟩
+    exact ringCountSeq_eq_tsum hpos hunb fwd u
+  rw [lintegral_congr_ae hae, lintegral_tsum]
+  · have hmeas : ∀ k : ℕ,
+        μSeq {ω' | if fwd then erlangSum (k + 1) ω' ≤ u else erlangSum (k + 1) ω' < u} =
+        ENNReal.ofReal (1 - erlangTail k u) := by
+      intro k
+      cases fwd
+      · simpa using μSeq_erlangSum_lt k hu
+      · simpa using μSeq_erlangSum_le k hu
+    have hms : ∀ k : ℕ,
+        MeasurableSet {ω' | if fwd then erlangSum (k + 1) ω' ≤ u else erlangSum (k + 1) ω' < u} := by
+      intro k
+      cases fwd
+      · simpa using measurableSet_lt (measurable_erlangSum (k + 1)) measurable_const
+      · simpa using measurableSet_le (measurable_erlangSum (k + 1)) measurable_const
+    simp only [lintegral_indicator (hms _), Pi.one_apply, lintegral_const, one_mul,
+      Measure.restrict_apply_univ]
+    simp_rw [hmeas]
+    exact tsum_erlang_cdf hu
+  · intro k
+    refine (measurable_const.indicator ?_).aemeasurable
+    cases fwd
+    · simpa using measurableSet_lt (measurable_erlangSum (k + 1)) measurable_const
+    · simpa using measurableSet_le (measurable_erlangSum (k + 1)) measurable_const
+
+/-! ### Section 4: Independent Marks × Rings decomposition of `law` -/
+
+private abbrev Marks := (Site × ℤ) → ℝ
+private abbrev Rings := (Site × (Bool × ℕ)) → ℝ
+
+private noncomputable abbrev lawMarks : Measure Marks :=
+  Measure.infinitePi (fun _ : Site × ℤ => μE)
+
+private noncomputable abbrev lawRings : Measure Rings :=
+  Measure.infinitePi (fun _ : Site × (Bool × ℕ) => μE)
+
+private def eIdx : (Site × ℤ) ⊕ (Site × (Bool × ℕ)) ≃ Site × (ℤ ⊕ (Bool × ℕ)) :=
+  (Equiv.prodSumDistrib Site ℤ (Bool × ℕ)).symm
+
+private def eSplit : Sample ≃ᵐ Marks × Rings :=
+  (MeasurableEquiv.piCongrLeft (fun _ => ℝ) eIdx.symm).trans
+    (MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ))
+
+private lemma eSplit_apply_fst (input : Sample) (p : Site × ℤ) :
+    (eSplit input).1 p = input (p.1, Sum.inl p.2) := rfl
+
+private lemma eSplit_apply_snd (input : Sample) (p : Site × (Bool × ℕ)) :
+    (eSplit input).2 p = input (p.1, Sum.inr p.2) := rfl
+
+private lemma eSplit_symm_apply_inl (m : Marks) (r : Rings) (z : Site) (idx : ℤ) :
+    eSplit.symm (m, r) (z, Sum.inl idx) = m (z, idx) := rfl
+
+private lemma eSplit_symm_apply_inr (m : Marks) (r : Rings) (z : Site) (tag : Bool × ℕ) :
+    eSplit.symm (m, r) (z, Sum.inr tag) = r (z, tag) := rfl
+
+private lemma map_eSplit_symm : (lawMarks.prod lawRings).map eSplit.symm = law := by
+  refine Measure.eq_infinitePi (fun _ => μE) fun s t ht => ?_
+  rw [Measure.map_apply eSplit.symm.measurable (.pi s.countable_toSet fun _ _ => ht _)]
+  let fL : Site × ℤ → Site × (ℤ ⊕ (Bool × ℕ)) := fun p => (p.1, Sum.inl p.2)
+  let fR : Site × (Bool × ℕ) → Site × (ℤ ⊕ (Bool × ℕ)) := fun p => (p.1, Sum.inr p.2)
+  have hfL : Function.Injective fL := fun a b h => by
+    cases a; cases b; simp [fL] at h; exact Prod.ext h.1 h.2
+  have hfR : Function.Injective fR := fun a b h => by
+    cases a; cases b; simp [fR] at h; exact Prod.ext h.1 h.2
+  let sL : Finset (Site × ℤ) := s.preimage fL (fun a _ b _ h => hfL h)
+  let sR : Finset (Site × (Bool × ℕ)) := s.preimage fR (fun a _ b _ h => hfR h)
+  have hpre : eSplit.symm ⁻¹' ((s : Set _).pi t) =
+      ((sL : Set _).pi (fun p => t (fL p))) ×ˢ
+      ((sR : Set _).pi (fun p => t (fR p))) := by
+    ext ⟨m, r⟩
+    simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Set.mem_prod]
     constructor
     · intro h
-      refine ⟨fun r => ?_, fun r => ?_⟩
-      · let j : Fin (N + 1) := ⟨k.1 - 1 - r.1, by omega⟩
-        have hjk : j ≠ k := by intro heq; have := congrArg Fin.val heq; dsimp [j] at this; omega
-        have hlt := h j hjk
-        have hsum : ∑ i : Fin k.1 with i.1 ≤ r.1, -x ⟨k.1 - 1 - i.1, by omega⟩ = S x j - S x k := by
-          rw [Finset.sum_neg_distrib]
-          have hsub : S x k - S x j =
-              ∑ i : Fin k.1 with i.1 ≤ r.1, x ⟨k.1 - 1 - i.1, by omega⟩ := by
-            have hpart : (Finset.univ.filter fun i : Fin N => i.1 < k.1) =
-                (Finset.univ.filter fun i : Fin N => i.1 < j.1) ∪
-                  (Finset.univ.filter fun i : Fin N => j.1 ≤ i.1 ∧ i.1 < k.1) := by
-              ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, j]
-              omega
-            have hdisj : Disjoint
-                (Finset.univ.filter fun i : Fin N => i.1 < j.1)
-                (Finset.univ.filter fun i : Fin N => j.1 ≤ i.1 ∧ i.1 < k.1) := by
-              rw [Finset.disjoint_left]
-              intro i h1 h2
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
-              omega
-            have hSk : S x k = S x j + ∑ i : Fin N with j.1 ≤ i.1 ∧ i.1 < k.1, x i := by
-              simp only [S]
-              rw [hpart, Finset.sum_union hdisj]
-            rw [hSk, add_sub_cancel_left]
-            refine Finset.sum_bij (fun i hi => ⟨k.1 - 1 - i.1, by
-              have := (Finset.mem_filter.mp hi).2; omega⟩) ?_ ?_ ?_ ?_
-            · intro i hi
-              have := (Finset.mem_filter.mp hi).2
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-              dsimp [j] at this ⊢; omega
-            · intro i₁ hi₁ i₂ hi₂ heq
-              have h1 := (Finset.mem_filter.mp hi₁).2
-              have h2 := (Finset.mem_filter.mp hi₂).2
-              have hv := congrArg Fin.val heq
-              dsimp at hv
-              exact Fin.ext (by omega)
-            · intro a ha
-              have ha' : a.1 ≤ r.1 := (Finset.mem_filter.mp ha).2
-              refine ⟨⟨k.1 - 1 - a.1, by omega⟩, ?_, ?_⟩
-              · simp only [Finset.mem_filter, Finset.mem_univ, true_and, j]; omega
-              · ext; dsimp; omega
-            · intro i hi
-              have := (Finset.mem_filter.mp hi).2
-              congr 1; ext; dsimp; omega
-          linarith
-        dsimp only [splitEquiv, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk]
-        rw [hsum]; linarith
-      · let j : Fin (N + 1) := ⟨k.1 + r.1 + 1, by omega⟩
-        have hjk : j ≠ k := by intro heq; have := congrArg Fin.val heq; dsimp [j] at this; omega
-        have hlt := h j hjk
-        have hsum : ∑ i : Fin (N - k.1) with i.1 ≤ r.1, x ⟨k.1 + i.1, by omega⟩ = S x j - S x k := by
-          have hpart : (Finset.univ.filter fun i : Fin N => i.1 < j.1) =
-              (Finset.univ.filter fun i : Fin N => i.1 < k.1) ∪
-                (Finset.univ.filter fun i : Fin N => k.1 ≤ i.1 ∧ i.1 < j.1) := by
-            ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, j]; omega
-          have hdisj : Disjoint
-              (Finset.univ.filter fun i : Fin N => i.1 < k.1)
-              (Finset.univ.filter fun i : Fin N => k.1 ≤ i.1 ∧ i.1 < j.1) := by
-            rw [Finset.disjoint_left]
-            intro i h1 h2
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
-            omega
-          have hSj : S x j = S x k + ∑ i : Fin N with k.1 ≤ i.1 ∧ i.1 < j.1, x i := by
-            simp only [S]
-            rw [hpart, Finset.sum_union hdisj]
-          rw [hSj, add_sub_cancel_left]
-          refine Finset.sum_bij (fun a _ => ⟨k.1 + a.1, by omega⟩) ?_ ?_ ?_ ?_
-          · intro a ha
-            have ha' : a.1 ≤ r.1 := (Finset.mem_filter.mp ha).2
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and, j]; omega
-          · intro a₁ _ a₂ _ heq
-            have hv := congrArg Fin.val heq; dsimp at hv
-            exact Fin.ext (by omega)
-          · intro i hi
-            have hi' := (Finset.mem_filter.mp hi).2
-            refine ⟨⟨i.1 - k.1, by omega⟩, ?_, ?_⟩
-            · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-              dsimp [j] at hi'; omega
-            · ext; dsimp; omega
-          · intro a _; rfl
-        dsimp only [splitEquiv, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk]
-        rw [hsum]; linarith
-    · rintro ⟨h1, h2⟩ j hjk
-      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjk) with hlt | hgt
-      · let r : Fin k.1 := ⟨k.1 - 1 - j.1, by omega⟩
-        have hr := h1 r
-        have hpart : (Finset.univ.filter fun i : Fin N => i.1 < k.1) =
-            (Finset.univ.filter fun i : Fin N => i.1 < j.1) ∪
-              (Finset.univ.filter fun i : Fin N => j.1 ≤ i.1 ∧ i.1 < k.1) := by
-          ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
-        have hdisj : Disjoint
-            (Finset.univ.filter fun i : Fin N => i.1 < j.1)
-            (Finset.univ.filter fun i : Fin N => j.1 ≤ i.1 ∧ i.1 < k.1) := by
-          rw [Finset.disjoint_left]
-          intro i ha hb
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
-          omega
-        have hSk : S x k = S x j + ∑ i : Fin N with j.1 ≤ i.1 ∧ i.1 < k.1, x i := by
-          simp only [S]; rw [hpart, Finset.sum_union hdisj]
-        have hsum : ∑ i : Fin k.1 with i.1 ≤ r.1, -x ⟨k.1 - 1 - i.1, by omega⟩ =
-            -(∑ i : Fin N with j.1 ≤ i.1 ∧ i.1 < k.1, x i) := by
-          rw [Finset.sum_neg_distrib]
-          congr 1
-          refine Finset.sum_bij (fun a _ => ⟨k.1 - 1 - a.1, by omega⟩) ?_ ?_ ?_ ?_
-          · intro a ha
-            have ha' : a.1 ≤ r.1 := (Finset.mem_filter.mp ha).2
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            dsimp [r] at ha'; omega
-          · intro a₁ _ a₂ _ heq
-            have hv := congrArg Fin.val heq; dsimp at hv
-            exact Fin.ext (by omega)
-          · intro i hi
-            have hi' := (Finset.mem_filter.mp hi).2
-            refine ⟨⟨k.1 - 1 - i.1, by omega⟩, ?_, ?_⟩
-            · simp only [Finset.mem_filter, Finset.mem_univ, true_and, r]; omega
-            · ext; dsimp; omega
-          · intro a _; rfl
-        dsimp only [splitEquiv, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk] at hr
-        rw [hsum] at hr
-        linarith
-      · let r : Fin (N - k.1) := ⟨j.1 - k.1 - 1, by omega⟩
-        have hr := h2 r
-        have hpart : (Finset.univ.filter fun i : Fin N => i.1 < j.1) =
-            (Finset.univ.filter fun i : Fin N => i.1 < k.1) ∪
-              (Finset.univ.filter fun i : Fin N => k.1 ≤ i.1 ∧ i.1 < j.1) := by
-          ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
-        have hdisj : Disjoint
-            (Finset.univ.filter fun i : Fin N => i.1 < k.1)
-            (Finset.univ.filter fun i : Fin N => k.1 ≤ i.1 ∧ i.1 < j.1) := by
-          rw [Finset.disjoint_left]
-          intro i ha hb
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
-          omega
-        have hSj : S x j = S x k + ∑ i : Fin N with k.1 ≤ i.1 ∧ i.1 < j.1, x i := by
-          simp only [S]; rw [hpart, Finset.sum_union hdisj]
-        have hsum : ∑ i : Fin (N - k.1) with i.1 ≤ r.1, x ⟨k.1 + i.1, by omega⟩ =
-            ∑ i : Fin N with k.1 ≤ i.1 ∧ i.1 < j.1, x i := by
-          refine Finset.sum_bij (fun a _ => ⟨k.1 + a.1, by omega⟩) ?_ ?_ ?_ ?_
-          · intro a ha
-            have ha' : a.1 ≤ r.1 := (Finset.mem_filter.mp ha).2
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            dsimp [r] at ha'; omega
-          · intro a₁ _ a₂ _ heq
-            have hv := congrArg Fin.val heq; dsimp at hv
-            exact Fin.ext (by omega)
-          · intro i hi
-            have hi' := (Finset.mem_filter.mp hi).2
-            refine ⟨⟨i.1 - k.1, by omega⟩, ?_, ?_⟩
-            · simp only [Finset.mem_filter, Finset.mem_univ, true_and, r]; omega
-            · ext; dsimp; omega
-          · intro a _; rfl
-        dsimp only [splitEquiv, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk] at hr
-        rw [hsum] at hr
-        linarith
-  have hE_meas : ∀ k : Fin (N + 1), MeasurableSet (E k) := by
-    intro k
-    rw [hE_pre k]
-    exact ((measurableSet_walkSetStrict k.1).prod (measurableSet_walkSetStrict (N - k.1))).preimage
-      (splitEquiv N k).measurable
-  have hE_prob : ∀ k : Fin (N + 1), μ (E k) = walkProb k.1 * walkProb (N - k.1) := by
-    intro k
-    rw [hE_pre k, ← Measure.map_apply (splitEquiv N k).measurable
-        ((measurableSet_walkSetStrict k.1).prod (measurableSet_walkSetStrict (N - k.1))),
-      (measurePreserving_splitEquiv N k).map_eq, Measure.prod_prod]
-    rw [← walkProbStrict_eq_walkProb k.1, ← walkProbStrict_eq_walkProb (N - k.1)]
-    rfl
-  have hdisj : ∀ k₁ k₂ : Fin (N + 1), k₁ ≠ k₂ → Disjoint (E k₁) (E k₂) := by
-    intro k₁ k₂ hne
-    rw [Set.disjoint_left]
-    intro x h1 h2
-    have hlt1 := h1 k₂ hne.symm
-    have hlt2 := h2 k₁ hne
-    linarith
-  have hsum_le : ∑ k : Fin (N + 1), μ (E k) ≤ 1 := by
-    rw [← measure_biUnion_finset (fun k₁ _ k₂ _ hne => hdisj k₁ k₂ hne) (fun k _ => hE_meas k)]
-    exact prob_le_one
-  have hmono_sum : ((N + 1 : ℕ) : ℝ≥0∞) * (walkProb N * walkProb N) ≤
-      ∑ k : Fin (N + 1), walkProb k.1 * walkProb (N - k.1) := by
-    calc ((N + 1 : ℕ) : ℝ≥0∞) * (walkProb N * walkProb N)
-        = ∑ _k : Fin (N + 1), walkProb N * walkProb N := by simp
-      _ ≤ ∑ k : Fin (N + 1), walkProb k.1 * walkProb (N - k.1) := by
-          refine Finset.sum_le_sum fun k _ => ?_
-          exact mul_le_mul' (walkProb_antitone (by omega)) (walkProb_antitone (by omega))
-  have hle1 : ((N + 1 : ℕ) : ℝ≥0∞) * (walkProb N * walkProb N) ≤ 1 := by
-    refine hmono_sum.trans ?_
-    simpa [hE_prob] using hsum_le
-  rw [ENNReal.le_inv_iff_mul_le]
-  simpa [mul_comm] using hle1
+      exact ⟨fun p hp => h (fL p) (Finset.mem_preimage.mp hp),
+             fun p hp => h (fR p) (Finset.mem_preimage.mp hp)⟩
+    · rintro ⟨hL, hR⟩ ⟨z, tag⟩ hmem
+      cases tag with
+      | inl idx => exact hL (z, idx) (Finset.mem_preimage.mpr hmem)
+      | inr b => exact hR (z, b) (Finset.mem_preimage.mpr hmem)
+  rw [hpre, Measure.prod_prod, Measure.infinitePi_pi _ (fun _ _ => ht _),
+    Measure.infinitePi_pi _ (fun _ _ => ht _)]
+  have hcard : s = sL.image fL ∪ sR.image fR := by
+    ext ⟨z, tag⟩
+    simp only [Finset.mem_union, Finset.mem_image]
+    cases tag with
+    | inl idx =>
+      constructor
+      · intro h; left; exact ⟨(z, idx), Finset.mem_preimage.mpr h, rfl⟩
+      · rintro (⟨⟨z', i'⟩, h1, h2⟩ | ⟨⟨z', b'⟩, _, h2⟩)
+        · simp [fL] at h2; rcases h2 with ⟨rfl, rfl⟩
+          exact (Finset.mem_preimage (f := fL)).mp h1
+        · simp [fR] at h2
+    | inr b =>
+      constructor
+      · intro h; right; exact ⟨(z, b), Finset.mem_preimage.mpr h, rfl⟩
+      · rintro (⟨⟨z', i'⟩, _, h2⟩ | ⟨⟨z', b'⟩, h1, h2⟩)
+        · simp [fL] at h2
+        · simp [fR] at h2; rcases h2 with ⟨rfl, rfl⟩
+          exact (Finset.mem_preimage (f := fR)).mp h1
+  have hdisj : Disjoint (sL.image fL) (sR.image fR) := by
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    rcases Finset.mem_image.mp hx1 with ⟨⟨z1, i1⟩, _, rfl⟩
+    rcases Finset.mem_image.mp hx2 with ⟨⟨z2, b2⟩, _, h2⟩
+    simp [fL, fR] at h2
+  rw [hcard, Finset.prod_union hdisj,
+    Finset.prod_image (fun a _ b _ h => hfL h),
+    Finset.prod_image (fun a _ b _ h => hfR h)]
 
-/-! ### Gamma density for sums of Exp(1) waiting times and Poisson ring-count bound -/
+private lemma measurePreserving_eSplit :
+    MeasurePreserving eSplit law (lawMarks.prod lawRings) :=
+  (MeasurePreserving.mk eSplit.symm.measurable map_eSplit_symm).symm
 
-noncomputable def gammaPdf (k : ℕ) (t : ℝ) : ℝ≥0∞ :=
-  if 0 ≤ t then ENNReal.ofReal (t ^ k / (k.factorial : ℝ) * Real.exp (-t)) else 0
+/-! ### Section 5: Ring counts on `Rings`, monotonicity bound, and Tonelli estimate -/
 
-lemma measurable_gammaPdf (k : ℕ) : Measurable (gammaPdf k) := by
-  refine Measurable.ite (measurableSet_Ici) ?_ measurable_const
-  exact ENNReal.measurable_ofReal.comp
-    (((measurable_id.pow_const k).div_const _).mul (Real.measurable_exp.comp measurable_neg))
+private def ringTimeR (r : Rings) (z : Site) (fwd : Bool) (k : ℕ) : ℝ :=
+  ∑ j ∈ Finset.range k, r (z, (fwd, j))
 
-lemma expMeasure_eq_withDensity_gammaPdf0 :
-    expMeasure 1 = volume.withDensity (gammaPdf 0) := by
-  rw [expMeasure, gammaMeasure]
-  congr 1
-  funext t
-  unfold gammaPdf gammaPDF gammaPDFReal
-  by_cases ht : 0 ≤ t
-  · simp [ht]
-  · simp [ht]
+private noncomputable def ringCountR (r : Rings) (z : Site) (fwd : Bool) (u : ℝ) : ℕ :=
+  {k : ℕ | if fwd then ringTimeR r z fwd (k + 1) ≤ u else ringTimeR r z fwd (k + 1) < u}.ncard
 
-lemma gammaPdf_conv (k : ℕ) (u : ℝ) :
-    ∫⁻ x : ℝ, gammaPdf k x * gammaPdf 0 (u - x) ∂volume = gammaPdf (k + 1) u := by
-  by_cases hu : 0 ≤ u
-  · have hsupp : ∀ x : ℝ, gammaPdf k x * gammaPdf 0 (u - x) =
-        (Set.Icc 0 u).indicator (fun x => ENNReal.ofReal (Real.exp (-u) / (k.factorial : ℝ)) *
-          ENNReal.ofReal (x ^ k)) x := by
-      intro x
-      by_cases hx : x ∈ Set.Icc 0 u
-      · rcases hx with ⟨hx0, hxu⟩
-        have hux : 0 ≤ u - x := sub_nonneg.mpr hxu
-        simp only [Set.indicator_of_mem (show x ∈ Set.Icc 0 u from ⟨hx0, hxu⟩),
-          gammaPdf, hx0, hux, ↓reduceIte, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_mul]
-        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-        congr 1
-        have hexp : Real.exp (-x) * Real.exp (-(u - x)) = Real.exp (-u) := by
-          rw [← Real.exp_add]; congr 1; ring
-        calc x ^ k / (k.factorial : ℝ) * Real.exp (-x) * Real.exp (-(u - x))
-            = x ^ k / (k.factorial : ℝ) * (Real.exp (-x) * Real.exp (-(u - x))) := by ring
-          _ = x ^ k / (k.factorial : ℝ) * Real.exp (-u) := by rw [hexp]
-          _ = Real.exp (-u) / (k.factorial : ℝ) * x ^ k := by ring
-      · simp only [Set.indicator_of_notMem hx, gammaPdf]
-        by_cases hx0 : 0 ≤ x
-        · have hux : ¬ 0 ≤ u - x := by
-            intro h; exact hx ⟨hx0, by linarith⟩
-          simp [hx0, hux]
-        · simp [hx0]
-    simp_rw [hsupp]
-    have hmpow : Measurable (fun x : ℝ => ENNReal.ofReal (x ^ k)) :=
-      ENNReal.measurable_ofReal.comp (measurable_id.pow_const k)
-    rw [lintegral_indicator measurableSet_Icc, lintegral_const_mul _ hmpow]
-    have hint : ∫⁻ x in Set.Icc 0 u, ENNReal.ofReal (x ^ k) ∂volume =
-        ENNReal.ofReal (u ^ (k + 1) / ((k + 1 : ℕ) : ℝ)) := by
-      rw [← ofReal_integral_eq_lintegral_ofReal
-        (Continuous.integrableOn_Icc (continuous_pow k))
-        (ae_restrict_of_forall_mem measurableSet_Icc fun x hx => pow_nonneg hx.1 k)]
-      rw [MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hu,
-        integral_pow]
-      simp
-    rw [hint, ← ENNReal.ofReal_mul (by positivity)]
-    simp only [gammaPdf, hu, ↓reduceIte]
-    congr 1
-    rw [Nat.factorial_succ, Nat.cast_mul]
-    field_simp
-  · have hzero : ∀ x : ℝ, gammaPdf k x * gammaPdf 0 (u - x) = 0 := by
-      intro x
-      by_cases hx0 : 0 ≤ x
-      · have hux : ¬ 0 ≤ u - x := by linarith
-        simp [gammaPdf, hx0, hux]
-      · simp [gammaPdf, hx0]
-    simp_rw [hzero]
-    simp [gammaPdf, hu]
+private lemma ringTime_eq_ringTimeR (input : Sample) (z : Site) (fwd : Bool) (k : ℕ) :
+    ringTime input z fwd k = ringTimeR (eSplit input).2 z fwd k := rfl
 
-lemma sum_exp1_law (k : ℕ) :
-    Measure.map (fun w : Fin (k + 1) → ℝ => ∑ i : Fin (k + 1), w i)
-      (Measure.pi fun _ : Fin (k + 1) => expMeasure 1) =
-    volume.withDensity (gammaPdf k) := by
-  induction k with
+private lemma ringCount_eq_ringCountR (input : Sample) (z : Site) (fwd : Bool) (u : ℝ) :
+    ringCount input z fwd u = ringCountR (eSplit input).2 z fwd u := rfl
+
+private def goodRings : Set Rings :=
+  {r | ∀ z : Site, ∀ fwd : Bool,
+    (∀ j : ℕ, (0 : ℝ) < r (z, (fwd, j))) ∧
+    (∀ u : ℕ, ∃ k : ℕ, (u : ℝ) < ringTimeR r z fwd (k + 1))}
+
+private lemma measurableSet_goodRings : MeasurableSet goodRings := by
+  unfold goodRings
+  have h : {r : Rings | ∀ z : Site, ∀ fwd : Bool,
+      (∀ j : ℕ, (0 : ℝ) < r (z, (fwd, j))) ∧
+      (∀ u : ℕ, ∃ k : ℕ, (u : ℝ) < ringTimeR r z fwd (k + 1))} =
+      ⋂ z : Site, ⋂ fwd : Bool,
+        ((⋂ j : ℕ, {r : Rings | (0 : ℝ) < r (z, (fwd, j))}) ∩
+         (⋂ u : ℕ, ⋃ k : ℕ, {r : Rings | (u : ℝ) < ringTimeR r z fwd (k + 1)})) := by
+    ext r; simp
+  rw [h]
+  refine MeasurableSet.iInter fun z => MeasurableSet.iInter fun fwd => ?_
+  refine MeasurableSet.inter ?_ ?_
+  · exact MeasurableSet.iInter fun j => measurableSet_lt measurable_const (by fun_prop)
+  · refine MeasurableSet.iInter fun u => MeasurableSet.iUnion fun k => ?_
+    refine measurableSet_lt measurable_const ?_
+    unfold ringTimeR; fun_prop
+
+private lemma ringSeq_map (z : Site) (fwd : Bool) :
+    lawRings.map (fun r : Rings => fun j : ℕ => r (z, (fwd, j))) = μSeq := by
+  refine Measure.map_infinitePi_infinitePi_of_inj (f := fun j : ℕ => (z, (fwd, j))) ?_
+  intro a b h; simp at h; exact h
+
+private lemma ae_goodRings : ∀ᵐ r ∂lawRings, r ∈ goodRings := by
+  have h1 : ∀ (z : Site) (fwd : Bool), ∀ᵐ r ∂lawRings,
+      (∀ j : ℕ, (0 : ℝ) < r (z, (fwd, j))) ∧
+      (∀ u : ℕ, ∃ k : ℕ, (u : ℝ) < ringTimeR r z fwd (k + 1)) := by
+    intro z fwd
+    have hmp : MeasurePreserving (fun r : Rings => fun j : ℕ => r (z, (fwd, j))) lawRings μSeq :=
+      ⟨by fun_prop, ringSeq_map z fwd⟩
+    exact hmp.quasiMeasurePreserving.ae ae_good_seq
+  unfold goodRings
+  exact ae_all_iff.mpr fun z => ae_all_iff.mpr fun fwd => h1 z fwd
+
+private lemma ringCountR_mono {r : Rings} (hr : r ∈ goodRings) (z : Site) (fwd : Bool)
+    {a b : ℝ} (hab : a ≤ b) : ringCountR r z fwd a ≤ ringCountR r z fwd b := by
+  obtain ⟨hpos, hunb⟩ := hr z fwd
+  obtain ⟨m, hm⟩ := exists_nat_ge b
+  obtain ⟨K, hK⟩ := hunb m
+  have hfin : {k : ℕ | if fwd then ringTimeR r z fwd (k + 1) ≤ b else ringTimeR r z fwd (k + 1) < b}.Finite := by
+    refine (Finset.finite_toSet (Finset.range (K + 1))).subset fun k hk => ?_
+    simp only [mem_ofPred_eq] at hk
+    have hlt : ringTimeR r z fwd (k + 1) < ringTimeR r z fwd (K + 1) := by
+      cases fwd <;> simp at hk <;> linarith
+    have hklt : k + 1 < K + 1 := (erlangSum_strictMono hpos).lt_iff_lt.mp hlt
+    exact Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega))
+  refine Set.ncard_le_ncard (fun k hk => ?_) hfin
+  cases fwd <;> simp at hk ⊢ <;> linarith
+
+private lemma ringCountR_eq_iff {r : Rings} (hr : r ∈ goodRings) (z : Site) (fwd : Bool)
+    (u : ℝ) (n : ℕ) :
+    ringCountR r z fwd u = n ↔
+      (∀ k < n, if fwd then ringTimeR r z fwd (k + 1) ≤ u else ringTimeR r z fwd (k + 1) < u) ∧
+      ¬ (if fwd then ringTimeR r z fwd (n + 1) ≤ u else ringTimeR r z fwd (n + 1) < u) := by
+  obtain ⟨hpos, hunb⟩ := hr z fwd
+  have hmono : StrictMono (fun k => ringTimeR r z fwd (k + 1)) :=
+    (erlangSum_strictMono hpos).comp (fun a b hab => Nat.add_lt_add_right hab 1)
+  obtain ⟨m, hm⟩ := exists_nat_ge u
+  obtain ⟨K, hK⟩ := hunb m
+  let P : ℕ → Prop := fun k => if fwd then ringTimeR r z fwd (k + 1) ≤ u else ringTimeR r z fwd (k + 1) < u
+  have hdown : ∀ a b, a ≤ b → P b → P a := by
+    intro a b hab hb
+    have hle : ringTimeR r z fwd (a + 1) ≤ ringTimeR r z fwd (b + 1) := hmono.monotone hab
+    cases fwd <;> simp [P] at hb ⊢ <;> linarith
+  have hnotK : ¬ P K := by
+    cases fwd <;> simp [P] <;> linarith
+  have hfin : {k : ℕ | P k}.Finite := by
+    refine (Finset.finite_toSet (Finset.range K)).subset fun k hk => ?_
+    by_contra hge
+    simp only [Finset.mem_coe, Finset.mem_range, not_lt] at hge
+    exact hnotK (hdown K k hge hk)
+  change {k : ℕ | P k}.ncard = n ↔ (∀ k < n, P k) ∧ ¬ P n
+  constructor
+  · intro hcard
+    have hex : ∃ t, ¬ P t := ⟨K, hnotK⟩
+    let t₀ := Nat.find hex
+    have ht0 : ¬ P t₀ := Nat.find_spec hex
+    have hbelow : ∀ k < t₀, P k := fun k hk => of_not_not (Nat.find_min hex hk)
+    have hset : {k : ℕ | P k} = (Finset.range t₀ : Set ℕ) := by
+      ext k
+      simp only [mem_ofPred_eq, Finset.mem_coe, Finset.mem_range]
+      constructor
+      · intro hk
+        by_contra hge
+        exact ht0 (hdown t₀ k (not_lt.mp hge) hk)
+      · exact hbelow k
+    rw [hset, Set.ncard_coe_finset, Finset.card_range] at hcard
+    subst hcard
+    exact ⟨hbelow, ht0⟩
+  · rintro ⟨hbelow, hnot⟩
+    have hset : {k : ℕ | P k} = (Finset.range n : Set ℕ) := by
+      ext k
+      simp only [mem_ofPred_eq, Finset.mem_coe, Finset.mem_range]
+      constructor
+      · intro hk
+        by_contra hge
+        exact hnot (hdown n k (not_lt.mp hge) hk)
+      · exact hbelow k
+    rw [hset, Set.ncard_coe_finset, Finset.card_range]
+
+private lemma ringCountR_right_const_true {r : Rings} (hr : r ∈ goodRings) (z : Site) (t : ℝ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ t' : ℝ, t ≤ t' → t' < t + ε → ringCountR r z true t' = ringCountR r z true t := by
+  let n := ringCountR r z true t
+  have hspec := (ringCountR_eq_iff hr z true t n).mp rfl
+  simp only [ite_true, not_le] at hspec
+  refine ⟨ringTimeR r z true (n + 1) - t, sub_pos.mpr hspec.2, fun t' h1 h2 => ?_⟩
+  rw [ringCountR_eq_iff hr z true t' n]
+  simp only [ite_true, not_le]
+  exact ⟨fun k hk => le_trans (hspec.1 k hk) h1, by linarith⟩
+
+private lemma ringCountR_left_const_false {r : Rings} (hr : r ∈ goodRings) (z : Site) {u : ℝ} (hu : 0 < u) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ u' : ℝ, u - ε < u' → u' ≤ u → ringCountR r z false u' = ringCountR r z false u := by
+  generalize hn : ringCountR r z false u = n
+  have hspec := (ringCountR_eq_iff hr z false u n).mp hn
+  simp only [Bool.false_eq_true, ite_false, not_lt] at hspec
+  cases n with
   | zero =>
-    have hsum : (fun w : Fin 1 → ℝ => ∑ i : Fin 1, w i) = fun w => w 0 := by
-      funext w; simp
-    rw [hsum, ← expMeasure_eq_withDensity_gammaPdf0]
-    exact (measurePreserving_eval (fun _ : Fin 1 => expMeasure 1) 0).map_eq
-  | succ k ih =>
-    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 2) => ℝ) (Fin.last (k + 1))
-    have hmp : MeasurePreserving e
-        (Measure.pi fun _ : Fin (k + 2) => expMeasure 1)
-        ((expMeasure 1).prod (Measure.pi fun _ : Fin (k + 1) => expMeasure 1)) :=
-      measurePreserving_piFinSuccAbove (fun _ : Fin (k + 2) => expMeasure 1) (Fin.last (k + 1))
-    let sumK : (Fin (k + 1) → ℝ) → ℝ := fun w => ∑ i : Fin (k + 1), w i
-    have hsumK_meas : Measurable sumK :=
-      Finset.measurable_sum Finset.univ (fun i _ => measurable_pi_apply i)
-    let addSwap : ℝ × ℝ → ℝ := fun p => p.2 + p.1
-    have haddSwap_meas : Measurable addSwap := measurable_snd.add measurable_fst
-    have hcomp : (fun w : Fin (k + 2) → ℝ => ∑ i : Fin (k + 2), w i) =
-        addSwap ∘ (Prod.map id sumK) ∘ e := by
-      funext w
-      change ∑ i : Fin (k + 2), w i = sumK (e w).2 + (e w).1
-      rw [Fin.sum_univ_castSucc]
-      have he1 : (e w).1 = w (Fin.last (k + 1)) := by
-        simp [e, MeasurableEquiv.piFinSuccAbove_apply]
-      have he2 : (e w).2 = fun i : Fin (k + 1) => w i.castSucc := by
-        funext i
-        simp [e, MeasurableEquiv.piFinSuccAbove_apply, Fin.init]
-      rw [he1, he2]
-    have hmap_prod :
-        Measure.map (Prod.map id sumK)
-          ((expMeasure 1).prod (Measure.pi fun _ : Fin (k + 1) => expMeasure 1)) =
-        (volume.withDensity (gammaPdf 0)).prod (volume.withDensity (gammaPdf k)) := by
-      rw [← Measure.map_prod_map _ _ measurable_id hsumK_meas, Measure.map_id, ih,
-        expMeasure_eq_withDensity_gammaPdf0]
-    rw [hcomp,
-      ← Measure.map_map haddSwap_meas ((measurable_id.prodMap hsumK_meas).comp e.measurable),
-      ← Measure.map_map (measurable_id.prodMap hsumK_meas) e.measurable,
-      hmp.map_eq, hmap_prod]
-    ext s hs
-    rw [Measure.map_apply haddSwap_meas hs,
-      withDensity_apply _ hs,
-      Measure.prod_apply_symm (haddSwap_meas hs)]
-    have : SigmaFinite (volume.withDensity (gammaPdf 0)) := by
-      rw [← expMeasure_eq_withDensity_gammaPdf0]; infer_instance
-    have : SigmaFinite (volume.withDensity (gammaPdf k)) := by
-      rw [← ih]
-      have : IsProbabilityMeasure (Measure.map sumK (Measure.pi fun _ : Fin (k + 1) => expMeasure 1)) :=
-        Measure.isProbabilityMeasure_map hsumK_meas.aemeasurable
-      infer_instance
-    have hstep1 : ∀ x : ℝ,
-        (volume.withDensity (gammaPdf 0)) ((fun y => (y, x)) ⁻¹' (addSwap ⁻¹' s)) =
-        ∫⁻ u : ℝ, s.indicator 1 u * gammaPdf 0 (u - x) ∂volume := by
-      intro x
-      have hpre : (fun y : ℝ => (y, x)) ⁻¹' (addSwap ⁻¹' s) =
-          (fun y : ℝ => x + y) ⁻¹' s := rfl
-      have hmeas_add : Measurable (fun y : ℝ => x + y) := measurable_const.add measurable_id
-      rw [hpre, withDensity_apply _ (hs.preimage hmeas_add),
-        ← lintegral_indicator (hs.preimage hmeas_add)]
-      have hind : ∀ y : ℝ,
-          ((fun y => x + y) ⁻¹' s).indicator (gammaPdf 0) y =
-          s.indicator 1 (x + y) * gammaPdf 0 y := by
-        intro y
-        by_cases hy : x + y ∈ s
-        · simp [hy]
-        · simp [hy]
-      simp_rw [hind]
-      have htrans := lintegral_add_left_eq_self (μ := volume)
-        (fun u : ℝ => s.indicator 1 u * gammaPdf 0 (u - x)) x
-      simpa [add_sub_cancel_left] using htrans
-    simp_rw [hstep1]
-    rw [lintegral_withDensity_eq_lintegral_mul _ (measurable_gammaPdf k)]
-    · have hmeas2 : AEMeasurable
-          (Function.uncurry fun (x u : ℝ) => s.indicator 1 u * (gammaPdf k x * gammaPdf 0 (u - x)))
-          (volume.prod volume) := by
-        refine Measurable.aemeasurable ?_
-        have h1 : Measurable (fun p : ℝ × ℝ => s.indicator (1 : ℝ → ℝ≥0∞) p.2) :=
-          (measurable_const.indicator hs).comp measurable_snd
-        have h2 : Measurable (fun p : ℝ × ℝ => gammaPdf k p.1) :=
-          (measurable_gammaPdf k).comp measurable_fst
-        have h3 : Measurable (fun p : ℝ × ℝ => gammaPdf 0 (p.2 - p.1)) :=
-          (measurable_gammaPdf 0).comp (measurable_snd.sub measurable_fst)
-        exact h1.mul (h2.mul h3)
-      have hmul : ∀ x : ℝ,
-          gammaPdf k x * ∫⁻ u : ℝ, s.indicator 1 u * gammaPdf 0 (u - x) ∂volume =
-          ∫⁻ u : ℝ, s.indicator 1 u * (gammaPdf k x * gammaPdf 0 (u - x)) ∂volume := by
-        intro x
-        have hmeas_u : Measurable (fun u : ℝ => s.indicator (1 : ℝ → ℝ≥0∞) u * gammaPdf 0 (u - x)) :=
-          (measurable_const.indicator hs).mul ((measurable_gammaPdf 0).comp (measurable_id.sub_const x))
-        rw [← lintegral_const_mul _ hmeas_u]
-        congr 1; funext u; ring
-      have hmul' : ∀ x : ℝ,
-          (gammaPdf k * fun x => ∫⁻ u : ℝ, s.indicator 1 u * gammaPdf 0 (u - x) ∂volume) x =
-          ∫⁻ u : ℝ, s.indicator 1 u * (gammaPdf k x * gammaPdf 0 (u - x)) ∂volume := hmul
-      simp_rw [hmul']
-      rw [lintegral_lintegral_swap hmeas2]
-      have hinner : ∀ u : ℝ,
-          ∫⁻ x : ℝ, s.indicator 1 u * (gammaPdf k x * gammaPdf 0 (u - x)) ∂volume =
-          s.indicator (gammaPdf (k + 1)) u := by
-        intro u
-        have hmeas_x : Measurable (fun x : ℝ => gammaPdf k x * gammaPdf 0 (u - x)) :=
-          (measurable_gammaPdf k).mul ((measurable_gammaPdf 0).comp (measurable_const.sub measurable_id))
-        rw [lintegral_const_mul _ hmeas_x, gammaPdf_conv k u]
-        by_cases hu : u ∈ s
-        · rw [Set.indicator_of_mem hu, Set.indicator_of_mem hu]; exact one_mul _
-        · rw [Set.indicator_of_notMem hu, Set.indicator_of_notMem hu]; exact zero_mul _
-      simp_rw [hinner]
-      rw [lintegral_indicator hs]
-    · exact Measurable.lintegral_prod_right'
-        (((measurable_const.indicator hs).comp measurable_snd).mul
-          ((measurable_gammaPdf 0).comp (measurable_snd.sub measurable_fst)))
+    refine ⟨u, hu, fun u' _ h2 => ?_⟩
+    rw [ringCountR_eq_iff hr z false u' 0]
+    simp only [Bool.false_eq_true, ite_false, not_lt]
+    exact ⟨fun k hk => by omega, le_trans h2 hspec.2⟩
+  | succ m =>
+    have hm_lt : ringTimeR r z false (m + 1) < u := hspec.1 m (Nat.lt_succ_self m)
+    refine ⟨u - ringTimeR r z false (m + 1), sub_pos.mpr hm_lt, fun u' h1 h2 => ?_⟩
+    rw [ringCountR_eq_iff hr z false u' (m + 1)]
+    simp only [Bool.false_eq_true, ite_false, not_lt]
+    have hpos := (hr z false).1
+    have hmono : StrictMono (fun k => ringTimeR r z false (k + 1)) :=
+      (erlangSum_strictMono hpos).comp (fun a b hab => Nat.add_lt_add_right hab 1)
+    refine ⟨fun k hk => ?_, le_trans h2 hspec.2⟩
+    have hkm : k ≤ m := Nat.lt_succ_iff.mp hk
+    have hle : ringTimeR r z false (k + 1) ≤ ringTimeR r z false (m + 1) := hmono.monotone hkm
+    linarith
 
-lemma tsum_gammaPdf (t : ℝ) (ht : 0 ≤ t) : ∑' k : ℕ, gammaPdf k t = 1 := by
-  have hterm : ∀ k : ℕ, gammaPdf k t = ENNReal.ofReal (t ^ k / (k.factorial : ℝ) * Real.exp (-t)) := by
-    intro k; simp [gammaPdf, ht]
-  simp_rw [hterm]
-  have hsum_real : HasSum (fun k : ℕ => t ^ k / (k.factorial : ℝ) * Real.exp (-t)) 1 := by
-    have h1 : HasSum (fun k : ℕ => t ^ k / (k.factorial : ℝ)) (Real.exp t) := by
-      simpa [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div] using
-        (NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) t)
-    have h2 := h1.mul_right (Real.exp (-t))
-    simpa [← Real.exp_add] using h2
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hsum_real.summable,
-    hsum_real.tsum_eq, ENNReal.ofReal_one]
-
-lemma encard_coe_eq_tsum_indicator (S : Set ℕ) :
-    ((S.encard : ℕ∞) : ℝ≥0∞) = ∑' k : ℕ, S.indicator (1 : ℕ → ℝ≥0∞) k := by
-  by_cases hfin : S.Finite
-  · rw [hfin.encard_eq_coe_toFinset_card]
-    have htsum : ∑' k : ℕ, S.indicator (1 : ℕ → ℝ≥0∞) k =
-        ∑ k ∈ hfin.toFinset, S.indicator (1 : ℕ → ℝ≥0∞) k := by
-      refine tsum_eq_sum fun k hk => ?_
-      have hk' : k ∉ S := fun h => hk (hfin.mem_toFinset.mpr h)
-      simp [hk']
-    rw [htsum]
-    have hsum : ∑ k ∈ hfin.toFinset, S.indicator (1 : ℕ → ℝ≥0∞) k = (hfin.toFinset.card : ℝ≥0∞) := by
-      have h1 : ∀ k ∈ hfin.toFinset, S.indicator (1 : ℕ → ℝ≥0∞) k = 1 := by
-        intro k hk; simp [hfin.mem_toFinset.mp hk]
-      rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [hsum]
-    simp
-  · have hinf : S.Infinite := hfin
-    rw [hinf.encard_eq, ENat.toENNReal_top]
-    symm
-    rw [eq_top_iff]
-    refine le_of_forall_lt_imp_le_of_dense fun c hc => ?_
-    obtain ⟨n, hn⟩ := exists_nat_gt c.toReal
-    obtain ⟨F, hFS, hFcard⟩ := hinf.exists_subset_card_eq n
-    have hle1 : (n : ℝ≥0∞) ≤ ∑' k : ℕ, S.indicator (1 : ℕ → ℝ≥0∞) k := by
-      calc (n : ℝ≥0∞)
-          = (F.card : ℝ≥0∞) := by rw [hFcard]
-        _ = ∑ k ∈ F, S.indicator (1 : ℕ → ℝ≥0∞) k := by
-            have h1 : ∀ k ∈ F, S.indicator (1 : ℕ → ℝ≥0∞) k = 1 := by
-              intro k hk; simp [hFS hk]
-            rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one]
-        _ ≤ ∑' k : ℕ, S.indicator (1 : ℕ → ℝ≥0∞) k := ENNReal.sum_le_tsum F
-    have hc_le : c ≤ (n : ℝ≥0∞) := by
-      have hne : c ≠ ⊤ := ne_top_of_lt hc
-      rw [← ENNReal.ofReal_toReal hne]
-      exact (ENNReal.ofReal_le_ofReal (le_of_lt hn)).trans (by simp)
-    exact hc_le.trans hle1
-
-lemma lintegral_ringCount_in_set {I : Set ℝ} (hI_meas : MeasurableSet I) (hI_nonneg : ∀ t ∈ I, 0 ≤ t) :
-    ∫⁻ w : ℕ → ℝ,
-      (({k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}.encard : ℕ∞) : ℝ≥0∞)
-      ∂(Measure.infinitePi fun _ : ℕ => expMeasure 1) = volume I := by
-  let π := Measure.infinitePi (fun _ : ℕ => expMeasure 1)
-  have hencard : ∀ w : ℕ → ℝ,
-      (({k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}.encard : ℕ∞) : ℝ≥0∞) =
-      ∑' k : ℕ, ({w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}).indicator (fun _ => (1 : ℝ≥0∞)) w := by
-    intro w
-    rw [encard_coe_eq_tsum_indicator]
-    refine tsum_congr fun k => ?_
-    by_cases hk : ∑ j ∈ Finset.range (k + 1), w j ∈ I
-    · rw [Set.indicator_of_mem (show k ∈ {k | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk),
-        Set.indicator_of_mem (show w ∈ {w | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk)]
-      rfl
-    · rw [Set.indicator_of_notMem (show k ∉ {k | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk),
-        Set.indicator_of_notMem (show w ∉ {w | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk)]
-  simp_rw [hencard]
-  have hmeas_k : ∀ k : ℕ, MeasurableSet {w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I} := by
-    intro k
-    exact hI_meas.preimage (Finset.measurable_sum _ (fun j _ => measurable_pi_apply j))
-  rw [lintegral_tsum (fun k => (measurable_const.indicator (hmeas_k k)).aemeasurable)]
-  have hprob_k : ∀ k : ℕ,
-      ∫⁻ w, ({w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}).indicator (fun _ => (1 : ℝ≥0∞)) w ∂π =
-      ∫⁻ t in I, gammaPdf k t ∂volume := by
-    intro k
-    rw [lintegral_indicator (hmeas_k k), setLIntegral_one]
-    let res : (ℕ → ℝ) → (Fin (k + 1) → ℝ) := fun w i => w i.1
-    have hres_meas : Measurable res := measurable_pi_lambda _ (fun i => measurable_pi_apply i.1)
-    have hres_map : Measure.map res π = Measure.pi (fun _ : Fin (k + 1) => expMeasure 1) := by
-      symm
-      refine Measure.pi_eq fun s hs => ?_
-      rw [Measure.map_apply hres_meas (MeasurableSet.univ_pi hs)]
-      let t : ℕ → Set ℝ := fun j => if h : j < k + 1 then s ⟨j, h⟩ else Set.univ
-      have ht : ∀ j ∈ Finset.range (k + 1), MeasurableSet (t j) := by
-        intro j hj
-        have hlt : j < k + 1 := Finset.mem_range.mp hj
-        simp only [t, hlt, ↓reduceDIte]
-        exact hs _
-      have hpre : res ⁻¹' (Set.univ.pi s) = (Finset.range (k + 1) : Set ℕ).pi t := by
-        ext w
-        simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left,
-          Finset.mem_coe, Finset.mem_range, res, t]
-        constructor
-        · intro h j hj; simp only [hj, ↓reduceDIte]; exact h ⟨j, hj⟩
-        · intro h i; have := h i.1 i.2; simpa [i.2] using this
-      rw [hpre, Measure.infinitePi_pi _ ht]
-      refine Finset.prod_bij (fun j hj => (⟨j, Finset.mem_range.mp hj⟩ : Fin (k + 1))) ?_ ?_ ?_ ?_
-      · intro j _; exact Finset.mem_univ _
-      · intro j₁ _ j₂ _ h; exact congrArg Fin.val h
-      · intro i _; exact ⟨i.1, Finset.mem_range.mpr i.2, rfl⟩
-      · intro j hj
-        have hlt : j < k + 1 := Finset.mem_range.mp hj
-        simp only [t, hlt, ↓reduceDIte]
-    have hsum_eq : ∀ w : ℕ → ℝ, ∑ j ∈ Finset.range (k + 1), w j = ∑ i : Fin (k + 1), res w i := by
-      intro w; rw [Fin.sum_univ_eq_sum_range (fun j => w j) (k + 1)]
-    have hpre_I : {w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I} =
-        ((fun v : Fin (k + 1) → ℝ => ∑ i, v i) ∘ res) ⁻¹' I := by
-      ext w
-      change ∑ j ∈ Finset.range (k + 1), w j ∈ I ↔ ∑ i : Fin (k + 1), res w i ∈ I
-      rw [hsum_eq]
-    have hsum_meas : Measurable (fun v : Fin (k + 1) → ℝ => ∑ i : Fin (k + 1), v i) :=
-      Finset.measurable_sum Finset.univ (fun i _ => measurable_pi_apply i)
-    rw [hpre_I, ← Measure.map_apply (hsum_meas.comp hres_meas) hI_meas,
-      ← Measure.map_map hsum_meas hres_meas, hres_map, sum_exp1_law k, withDensity_apply _ hI_meas]
-  change (∑' k : ℕ, ∫⁻ w, ({w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}).indicator
-      (fun _ => (1 : ℝ≥0∞)) w ∂π) = volume I
-  simp_rw [hprob_k]
-  have htsum_int := lintegral_tsum (μ := volume.restrict I) (fun k => (measurable_gammaPdf k).aemeasurable)
-  rw [← htsum_int]
-  have h1 : ∫⁻ t in I, (∑' k : ℕ, gammaPdf k t) ∂volume = ∫⁻ _t in I, (1 : ℝ≥0∞) ∂volume := by
-    refine setLIntegral_congr_fun hI_meas (fun t ht => ?_)
-    exact tsum_gammaPdf t (hI_nonneg t ht)
-  rw [h1, setLIntegral_one]
-
-/-! ### Unified interval walk probability bound via Tonelli -/
-
-def ringSet (input : Sample) (z : Site) (fwd : Bool) (u : ℝ) : Set ℕ :=
-  {k : ℕ | if fwd then ringTime input z fwd (k + 1) ≤ u else ringTime input z fwd (k + 1) < u}
-
-noncomputable def siteIndex (input : Sample) (z : Site) (t : ℝ) : ℤ :=
-  if 0 ≤ t then (ringCount input z true t : ℤ) else -(ringCount input z false (-t) : ℤ)
-
-lemma weights_eq_siteIndex (input : Sample) (t : ℝ) (z : Site) :
-    weights input t z = input (z, Sum.inl (siteIndex input z t)) := rfl
-
-lemma ringCount_eq_ncard (input : Sample) (z : Site) (fwd : Bool) (u : ℝ) :
-    ringCount input z fwd u = (ringSet input z fwd u).ncard := rfl
-
-lemma ringSet_finite_ae (z : Site) (fwd : Bool) (B : ℝ) (hB : 0 ≤ B) :
-    ∀ᵐ input ∂law, (ringSet input z fwd B).Finite := by
-  let proj : Sample → (ℕ → ℝ) := fun input j => input (z, Sum.inr (fwd, j))
-  have hproj_meas : Measurable proj := measurable_pi_lambda _ (fun j => measurable_pi_apply _)
-  have hproj_map : Measure.map proj law = Measure.infinitePi (fun _ : ℕ => expMeasure 1) := by
-    refine Measure.eq_infinitePi (fun _ : ℕ => expMeasure 1) fun s t ht => ?_
-    rw [Measure.map_apply hproj_meas (MeasurableSet.pi s.countable_toSet (fun j _ => ht j))]
-    let s' : Finset Idx := s.image (fun j => (z, Sum.inr (fwd, j)))
-    let t' : Idx → Set ℝ := fun idx =>
-      match idx.2 with
-      | Sum.inr (_, j) => t j
-      | Sum.inl _ => Set.univ
-    have ht' : ∀ idx ∈ s', MeasurableSet (t' idx) := by
-      intro idx hidx
-      rcases Finset.mem_image.mp hidx with ⟨j, _, rfl⟩
-      exact ht j
-    have hpre : proj ⁻¹' ((s : Set ℕ).pi t) = (s' : Set Idx).pi t' := by
-      ext input
-      simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, s', Finset.mem_image, proj]
-      constructor
-      · rintro h _ ⟨j, hj, rfl⟩; exact h j hj
-      · intro h j hj; exact h _ ⟨j, hj, rfl⟩
-    rw [hpre, law, Measure.infinitePi_pi _ ht']
-    symm
-    refine Finset.prod_bij (fun j _ => (z, Sum.inr (fwd, j))) ?_ ?_ ?_ ?_
-    · intro j hj; exact Finset.mem_image.mpr ⟨j, hj, rfl⟩
-    · intro j₁ _ j₂ _ h; injection h with _ h2; injection h2 with h3; injection h3
-    · intro idx hidx; rcases Finset.mem_image.mp hidx with ⟨j, hj, rfl⟩; exact ⟨j, hj, rfl⟩
-    · intro j _; rfl
-  let I : Set ℝ := if fwd then Set.Icc 0 B else Set.Ico 0 B
-  have hI_meas : MeasurableSet I := by cases fwd <;> simp [I, measurableSet_Icc, measurableSet_Ico]
-  have hI_nonneg : ∀ x ∈ I, 0 ≤ x := by cases fwd <;> intro x hx <;> exact hx.1
-  have hvol_lt : volume I < ⊤ := by
+private lemma aemeasurable_ringCountSeq (fwd : Bool) (u : ℝ) :
+    AEMeasurable
+      (fun ω : ℕ → ℝ => (({k : ℕ | if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u}.ncard : ℕ) : ℝ≥0∞))
+      μSeq := by
+  have hm : AEMeasurable
+      (fun ω : ℕ → ℝ => ∑' k : ℕ, Set.indicator
+        {ω' : ℕ → ℝ | if fwd then erlangSum (k + 1) ω' ≤ u else erlangSum (k + 1) ω' < u}
+        (fun _ => (1 : ℝ≥0∞)) ω)
+      μSeq := by
+    refine AEMeasurable.tsum fun k => (measurable_const.indicator ?_).aemeasurable
     cases fwd
-    · simp only [I, Bool.false_eq_true, ↓reduceIte, Real.volume_Ico]; exact ENNReal.ofReal_lt_top
-    · simp only [I, ↓reduceIte, Real.volume_Icc]; exact ENNReal.ofReal_lt_top
-  -- Actually ringTime might be negative if w j < 0, which has prob 0 under expMeasure 1
-  have hpos_ae : ∀ᵐ w ∂(Measure.infinitePi fun _ : ℕ => expMeasure 1), ∀ j : ℕ, 0 ≤ w j := by
-    rw [ae_all_iff]
-    intro j
-    have h0 : (Measure.infinitePi fun _ : ℕ => expMeasure 1) {w : ℕ → ℝ | ¬ 0 ≤ w j} = 0 := by
-      have hpre : {w : ℕ → ℝ | ¬ 0 ≤ w j} = (fun w : ℕ → ℝ => w j) ⁻¹' Set.Iio 0 := by
-        ext w; simp
-      rw [hpre, ← Measure.map_apply (measurable_pi_apply j) measurableSet_Iio,
-        Measure.infinitePi_map_eval, expMeasure_eq_withDensity_gammaPdf0,
-        withDensity_apply _ measurableSet_Iio]
-      have hzero : ∀ x ∈ Set.Iio (0 : ℝ), gammaPdf 0 x = 0 := by
-        intro x hx
-        have hnx : ¬ 0 ≤ x := not_le.mpr (Set.mem_Iio.mp hx)
-        simp [gammaPdf, hnx]
-      rw [setLIntegral_congr_fun measurableSet_Iio hzero, lintegral_zero]
-    exact h0
-  have hlt_top : ∀ᵐ w ∂(Measure.infinitePi fun _ : ℕ => expMeasure 1),
-      (({k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}.encard : ℕ∞) : ℝ≥0∞) < ⊤ := by
-    refine ae_lt_top ?_ ?_
-    · have heq : (fun w : ℕ → ℝ => (({k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}.encard : ℕ∞) : ℝ≥0∞)) =
-          fun w => ∑' k : ℕ, ({w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}).indicator (fun _ => (1 : ℝ≥0∞)) w := by
-        funext w
-        rw [encard_coe_eq_tsum_indicator]
-        refine tsum_congr fun k => ?_
-        by_cases hk : ∑ j ∈ Finset.range (k + 1), w j ∈ I
-        · rw [Set.indicator_of_mem (show k ∈ {k | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk),
-            Set.indicator_of_mem (show w ∈ {w | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk)]
-          rfl
-        · rw [Set.indicator_of_notMem (show k ∉ {k | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk),
-            Set.indicator_of_notMem (show w ∉ {w | ∑ j ∈ Finset.range (k + 1), w j ∈ I} from hk)]
-      rw [heq]
-      exact Measurable.ennreal_tsum fun k =>
-        measurable_const.indicator (hI_meas.preimage (Finset.measurable_sum _ (fun j _ => measurable_pi_apply j)))
-    · rw [lintegral_ringCount_in_set hI_meas hI_nonneg]
-      exact ne_of_lt hvol_lt
-  have hae_w : ∀ᵐ w ∂(Measure.infinitePi fun _ : ℕ => expMeasure 1),
-      {k : ℕ | if fwd then ∑ j ∈ Finset.range (k + 1), w j ≤ B else ∑ j ∈ Finset.range (k + 1), w j < B}.Finite := by
-    filter_upwards [hpos_ae, hlt_top] with w hwpos hwfin
-    have hsub : {k : ℕ | if fwd then ∑ j ∈ Finset.range (k + 1), w j ≤ B else ∑ j ∈ Finset.range (k + 1), w j < B} ⊆
-        {k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I} := by
-      intro k hk
-      have hnn : 0 ≤ ∑ j ∈ Finset.range (k + 1), w j := Finset.sum_nonneg (fun j _ => hwpos j)
-      cases fwd <;> simp [I] at hk ⊢ <;> exact ⟨hnn, hk⟩
-    have hfinI : {k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I}.Finite := by
-      rw [← Set.encard_lt_top_iff]
-      by_contra h
-      rw [not_lt, top_le_iff] at h
-      rw [h, ENat.toENNReal_top] at hwfin
-      exact lt_irrefl ⊤ hwfin
-    exact hfinI.subset hsub
-  have hmp : MeasurePreserving proj law (Measure.infinitePi fun _ : ℕ => expMeasure 1) :=
-    ⟨hproj_meas, hproj_map⟩
-  exact hmp.quasiMeasurePreserving.ae hae_w
+    · simpa using measurableSet_lt (measurable_erlangSum (k + 1)) measurable_const
+    · simpa using measurableSet_le (measurable_erlangSum (k + 1)) measurable_const
+  refine hm.congr ?_
+  filter_upwards [ae_good_seq] with ω ⟨hpos, hunb⟩
+  exact (ringCountSeq_eq_tsum hpos hunb fwd u).symm
 
-lemma ringSet_nonneg_ae (z : Site) (fwd : Bool) :
-    ∀ᵐ input ∂law, ∀ j : ℕ, 0 ≤ input (z, Sum.inr (fwd, j)) := by
-  rw [ae_all_iff]
-  intro j
-  have hpre : {input : Sample | ¬ 0 ≤ input (z, Sum.inr (fwd, j))} =
-      (fun input : Sample => input (z, Sum.inr (fwd, j))) ⁻¹' Set.Iio 0 := by
-    ext input; simp
-  have h0 : law {input : Sample | ¬ 0 ≤ input (z, Sum.inr (fwd, j))} = 0 := by
-    rw [hpre, ← Measure.map_apply (measurable_pi_apply _) measurableSet_Iio,
-      law, Measure.infinitePi_map_eval, expMeasure_eq_withDensity_gammaPdf0,
-      withDensity_apply _ measurableSet_Iio]
-    have hzero : ∀ x ∈ Set.Iio (0 : ℝ), gammaPdf 0 x = 0 := by
-      intro x hx
-      have hnx : ¬ 0 ≤ x := not_le.mpr (Set.mem_Iio.mp hx)
-      simp [gammaPdf, hnx]
-    rw [setLIntegral_congr_fun measurableSet_Iio hzero, lintegral_zero]
-  exact h0
+private lemma lintegral_ringCountR (z : Site) (fwd : Bool) {u : ℝ} (hu : 0 ≤ u) :
+    ∫⁻ r, (ringCountR r z fwd u : ℝ≥0∞) ∂lawRings = ENNReal.ofReal u := by
+  have hmp : MeasurePreserving (fun r : Rings => fun j : ℕ => r (z, (fwd, j))) lawRings μSeq :=
+    ⟨by fun_prop, ringSeq_map z fwd⟩
+  have hmeas_seq : AEMeasurable
+      (fun ω : ℕ → ℝ => (({k : ℕ | if fwd then erlangSum (k + 1) ω ≤ u else erlangSum (k + 1) ω < u}.ncard : ℕ) : ℝ≥0∞))
+      (lawRings.map (fun r : Rings => fun j : ℕ => r (z, (fwd, j)))) := by
+    rw [hmp.map_eq]
+    exact aemeasurable_ringCountSeq fwd u
+  change ∫⁻ r,
+      (({k : ℕ | if fwd then erlangSum (k + 1) (fun j => r (z, (fwd, j))) ≤ u
+        else erlangSum (k + 1) (fun j => r (z, (fwd, j))) < u}.ncard : ℕ) : ℝ≥0∞)
+      ∂lawRings = ENNReal.ofReal u
+  rw [← lintegral_map' hmeas_seq hmp.measurable.aemeasurable, hmp.map_eq]
+  exact lintegral_ringCountSeq fwd hu
 
-lemma exists_rat_same_siteIndex {N : ℕ} (sites : Fin (2 * N) → Site)
-    {a b : ℝ} (hab : a < b) (hsign : 0 ≤ a ∨ b ≤ 0)
-    (input : Sample)
-    (hfin : ∀ i : Fin (2 * N),
-      (ringSet input (sites i) (decide (0 ≤ a)) (if 0 ≤ a then b else -a)).Finite)
-    {t₀ : ℝ} (ht₀ : t₀ ∈ Set.Ico a b) :
-    ∃ q : ℚ, (q : ℝ) ∈ Set.Ico a b ∧ ∀ i : Fin (2 * N),
-      siteIndex input (sites i) (q : ℝ) = siteIndex input (sites i) t₀ := by
-  by_cases ha : 0 ≤ a
-  · have hstep : ∀ i : Fin (2 * N), ∃ ε : ℝ, 0 < ε ∧
-        ∀ t ∈ Set.Ico t₀ (t₀ + ε),
-          ringSet input (sites i) true t = ringSet input (sites i) true t₀ := by
-      intro i
-      have hfi : (ringSet input (sites i) true b).Finite := by simpa [ha] using hfin i
-      let M : Finset ℕ := (hfi.subset (fun k (hk : k ∈ ringSet input (sites i) true b ∧
-          t₀ < ringTime input (sites i) true (k + 1)) => hk.1)).toFinset
-      by_cases hM : M.Nonempty
-      · let fT : ℕ → ℝ := fun k => ringTime input (sites i) true (k + 1)
-        let Tmin : ℝ := (M.image fT).min' (hM.image fT)
-        have hTmin_gt : t₀ < Tmin := by
-          obtain ⟨k, hkM, hkEq⟩ := Finset.mem_image.mp (Finset.min'_mem (M.image fT) (hM.image fT))
-          change t₀ < (M.image fT).min' (hM.image fT)
-          rw [← hkEq]
-          exact ((Set.Finite.mem_toFinset _).mp hkM).2
-        refine ⟨min (b - t₀) (Tmin - t₀), lt_min (sub_pos.mpr ht₀.2) (sub_pos.mpr hTmin_gt), ?_⟩
-        intro t ht
-        ext k
-        simp only [ringSet, ↓reduceIte, Set.mem_ofPred_eq]
-        constructor
-        · intro hle
-          by_contra hgt
-          push Not at hgt
-          have hleb : ringTime input (sites i) true (k + 1) ≤ b :=
-            hle.trans (le_of_lt (lt_of_lt_of_le ht.2 (by linarith [min_le_left (b - t₀) (Tmin - t₀)])))
-          have hkM : k ∈ M := (Set.Finite.mem_toFinset _).mpr ⟨hleb, hgt⟩
-          have hmin : Tmin ≤ fT k :=
-            Finset.min'_le (M.image fT) (fT k) (Finset.mem_image.mpr ⟨k, hkM, rfl⟩)
-          have hlt_Tmin : t < Tmin := lt_of_lt_of_le ht.2 (by linarith [min_le_right (b - t₀) (Tmin - t₀)])
-          dsimp only [fT] at hmin
-          linarith
-        · intro hle; exact hle.trans ht.1
-      · refine ⟨b - t₀, sub_pos.mpr ht₀.2, ?_⟩
-        intro t ht
-        ext k
-        simp only [ringSet, ↓reduceIte, Set.mem_ofPred_eq]
-        constructor
-        · intro hle
-          by_contra hgt
-          push_neg at hgt
-          have hleb : ringTime input (sites i) true (k + 1) ≤ b :=
-            hle.trans (le_of_lt (by linarith [ht.2]))
-          exact hM ⟨k, (Set.Finite.mem_toFinset _).mpr ⟨hleb, hgt⟩⟩
-        · intro hle; exact hle.trans ht.1
-    choose ε hεpos hεeq using hstep
-    let δ : ℝ := if h : 0 < 2 * N then
-      min (b - t₀) (Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩) ε)
-      else b - t₀
-    have hδpos : 0 < δ := by
-      by_cases h : 0 < 2 * N
-      · simp only [δ, h, ↓reduceDIte]
-        refine lt_min (sub_pos.mpr ht₀.2) ?_
-        rw [Finset.lt_inf'_iff]
-        intro i _; exact hεpos i
-      · simp only [δ, h, ↓reduceDIte]; exact sub_pos.mpr ht₀.2
-    obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (lt_add_of_pos_right t₀ hδpos)
-    have hq_mem : (q : ℝ) ∈ Set.Ico a b := by
-      refine ⟨ht₀.1.trans (le_of_lt hq1), ?_⟩
-      have hδb : δ ≤ b - t₀ := by
-        by_cases h : 0 < 2 * N
-        · simp only [δ, h, ↓reduceDIte]; exact min_le_left _ _
-        · simp only [δ, h, ↓reduceDIte]; exact le_rfl
-      linarith
-    refine ⟨q, hq_mem, fun i => ?_⟩
-    have hNpos : 0 < 2 * N := lt_of_le_of_lt (Nat.zero_le _) i.2
-    have hδi : δ ≤ ε i := by
-      simp only [δ, hNpos, ↓reduceDIte]
-      exact (min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ i))
-    have hq_eq := hεeq i (q : ℝ) ⟨le_of_lt hq1, lt_of_lt_of_le hq2 (by linarith)⟩
-    have ht0_nn : 0 ≤ t₀ := ha.trans ht₀.1
-    have hq_nn : 0 ≤ (q : ℝ) := ha.trans hq_mem.1
-    simp only [siteIndex, ht0_nn, hq_nn, ↓reduceIte, ringCount_eq_ncard, hq_eq]
-  · have hb : b ≤ 0 := hsign.resolve_left ha
-    have hstep : ∀ i : Fin (2 * N), ∃ ε : ℝ, 0 < ε ∧
-        ∀ t ∈ Set.Ico t₀ (t₀ + ε),
-          ringSet input (sites i) false (-t) = ringSet input (sites i) false (-t₀) := by
-      intro i
-      have hfi : (ringSet input (sites i) false (-a)).Finite := by simpa [ha] using hfin i
-      let M : Finset ℕ := (hfi.subset (fun k (hk : k ∈ ringSet input (sites i) false (-t₀)) =>
-        lt_of_lt_of_le hk (neg_le_neg ht₀.1))).toFinset
-      by_cases hM : M.Nonempty
-      · let fT : ℕ → ℝ := fun k => ringTime input (sites i) false (k + 1)
-        let Tmax : ℝ := (M.image fT).max' (hM.image fT)
-        have hTmax_lt : Tmax < -t₀ := by
-          obtain ⟨k, hkM, hkEq⟩ := Finset.mem_image.mp (Finset.max'_mem (M.image fT) (hM.image fT))
-          change (M.image fT).max' (hM.image fT) < -t₀
-          rw [← hkEq]
-          change k ∈ ringSet input (sites i) false (-t₀)
-          exact (Set.Finite.mem_toFinset _).mp hkM
-        refine ⟨min (b - t₀) (-t₀ - Tmax), lt_min (sub_pos.mpr ht₀.2) (sub_pos.mpr hTmax_lt), ?_⟩
-        intro t ht
-        ext k
-        simp only [ringSet, Bool.false_eq_true, ↓reduceIte, Set.mem_ofPred_eq]
-        constructor
-        · intro hlt; exact lt_of_lt_of_le hlt (neg_le_neg ht.1)
-        · intro hlt
-          have hkM : k ∈ M := (Set.Finite.mem_toFinset _).mpr hlt
-          have hle_max : fT k ≤ Tmax :=
-            Finset.le_max' (M.image fT) (fT k) (Finset.mem_image.mpr ⟨k, hkM, rfl⟩)
-          have ht_lt : t < -Tmax := by
-            have := ht.2
-            have := min_le_right (b - t₀) (-t₀ - Tmax)
-            linarith
-          dsimp only [fT] at hle_max
-          linarith
-      · refine ⟨b - t₀, sub_pos.mpr ht₀.2, ?_⟩
-        intro t ht
-        ext k
-        simp only [ringSet, Bool.false_eq_true, ↓reduceIte, Set.mem_ofPred_eq]
-        constructor
-        · intro hlt; exact lt_of_lt_of_le hlt (neg_le_neg ht.1)
-        · intro hlt; exact absurd ⟨k, (Set.Finite.mem_toFinset _).mpr hlt⟩ hM
-    choose ε hεpos hεeq using hstep
-    let δ : ℝ := if h : 0 < 2 * N then
-      min (b - t₀) (Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩) ε)
-      else b - t₀
-    have hδpos : 0 < δ := by
-      by_cases h : 0 < 2 * N
-      · simp only [δ, h, ↓reduceDIte]
-        refine lt_min (sub_pos.mpr ht₀.2) ?_
-        rw [Finset.lt_inf'_iff]
-        intro i _; exact hεpos i
-      · simp only [δ, h, ↓reduceDIte]; exact sub_pos.mpr ht₀.2
-    obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (lt_add_of_pos_right t₀ hδpos)
-    have hq_mem : (q : ℝ) ∈ Set.Ico a b := by
-      refine ⟨ht₀.1.trans (le_of_lt hq1), ?_⟩
-      have hδb : δ ≤ b - t₀ := by
-        by_cases h : 0 < 2 * N
-        · simp only [δ, h, ↓reduceDIte]; exact min_le_left _ _
-        · simp only [δ, h, ↓reduceDIte]; exact le_rfl
-      linarith
-    refine ⟨q, hq_mem, fun i => ?_⟩
-    have hNpos : 0 < 2 * N := lt_of_le_of_lt (Nat.zero_le _) i.2
-    have hδi : δ ≤ ε i := by
-      simp only [δ, hNpos, ↓reduceDIte]
-      exact (min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ i))
-    have hq_eq := hεeq i (q : ℝ) ⟨le_of_lt hq1, lt_of_lt_of_le hq2 (by linarith)⟩
-    have ht0_neg : ¬ 0 ≤ t₀ := not_le.mpr (lt_of_lt_of_le ht₀.2 hb)
-    have hq_neg : ¬ 0 ≤ (q : ℝ) := not_le.mpr (lt_of_lt_of_le hq_mem.2 hb)
-    simp only [siteIndex, ht0_neg, hq_neg, ↓reduceIte, ringCount_eq_ncard, hq_eq]
+private lemma lintegral_ringCountR_sub (z : Site) (fwd : Bool) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    ∫⁻ r, ((ringCountR r z fwd b - ringCountR r z fwd a : ℕ) : ℝ≥0∞) ∂lawRings =
+      ENNReal.ofReal (b - a) := by
+  have hadd : (fun r : Rings => (ringCountR r z fwd b : ℝ≥0∞)) =ᵐ[lawRings]
+      (fun r : Rings => ((ringCountR r z fwd b - ringCountR r z fwd a : ℕ) : ℝ≥0∞) +
+        (ringCountR r z fwd a : ℝ≥0∞)) := by
+    filter_upwards [ae_goodRings] with r hr
+    have hle := ringCountR_mono hr z fwd hab
+    exact_mod_cast (Nat.sub_add_cancel hle).symm
+  have hae_meas_u : ∀ u : ℝ, AEMeasurable (fun r : Rings => (ringCountR r z fwd u : ℝ≥0∞)) lawRings := by
+    intro u
+    have hmp : MeasurePreserving (fun r : Rings => fun j : ℕ => r (z, (fwd, j))) lawRings μSeq :=
+      ⟨by fun_prop, ringSeq_map z fwd⟩
+    have hm1 := aemeasurable_ringCountSeq fwd u
+    rw [← hmp.map_eq] at hm1
+    exact hm1.comp_measurable hmp.measurable
+  have heq := lintegral_congr_ae hadd
+  rw [lintegral_add_right' (f := fun r : Rings => ((ringCountR r z fwd b - ringCountR r z fwd a : ℕ) : ℝ≥0∞))
+    (hae_meas_u a), lintegral_ringCountR z fwd (le_trans ha hab),
+    lintegral_ringCountR z fwd ha] at heq
+  have hba : ENNReal.ofReal b = ENNReal.ofReal (b - a) + ENNReal.ofReal a := by
+    rw [← ENNReal.ofReal_add (sub_nonneg.mpr hab) ha, sub_add_cancel]
+  rw [hba] at heq
+  exact (ENNReal.add_left_inj ENNReal.ofReal_ne_top).mp heq.symm
 
-lemma card_monotone_image_le {k : ℕ} {I : Set ℝ} {v : ℝ → Fin k → ℕ} {lo hi : Fin k → ℕ}
-    (hmono : (∀ s ∈ I, ∀ t ∈ I, s ≤ t → ∀ i, v s i ≤ v t i) ∨
-             (∀ s ∈ I, ∀ t ∈ I, s ≤ t → ∀ i, v t i ≤ v s i))
-    (hlo : ∀ t ∈ I, ∀ i, lo i ≤ v t i)
-    (hhi : ∀ t ∈ I, ∀ i, v t i ≤ hi i) :
-    ((v '' I).encard : ℝ≥0∞) ≤ 1 + ∑ i : Fin k, ((hi i - lo i : ℕ) : ℝ≥0∞) := by
-  let S : (Fin k → ℕ) → ℕ := fun u => ∑ i : Fin k, (u i - lo i)
-  have hinj : Set.InjOn S (v '' I) := by
-    rintro u₁ ⟨t₁, ht₁, rfl⟩ u₂ ⟨t₂, ht₂, rfl⟩ hS
-    have hcomp : (∀ i, v t₁ i ≤ v t₂ i) ∨ (∀ i, v t₂ i ≤ v t₁ i) := by
-      rcases le_total t₁ t₂ with h12 | h21
-      · rcases hmono with hm | hm
-        · exact Or.inl (hm t₁ ht₁ t₂ ht₂ h12)
-        · exact Or.inr (hm t₁ ht₁ t₂ ht₂ h12)
-      · rcases hmono with hm | hm
-        · exact Or.inr (hm t₂ ht₂ t₁ ht₁ h21)
-        · exact Or.inl (hm t₂ ht₂ t₁ ht₁ h21)
-    funext i
-    rcases hcomp with hle | hle
-    · have hsub_le : ∀ j : Fin k, v t₁ j - lo j ≤ v t₂ j - lo j := fun j => Nat.sub_le_sub_right (hle j) _
-      have heq_sub : v t₁ i - lo i = v t₂ i - lo i := by
-        by_contra hne
-        have hlt : v t₁ i - lo i < v t₂ i - lo i := lt_of_le_of_ne (hsub_le i) hne
-        have hsum_lt : S (v t₁) < S (v t₂) :=
-          Finset.sum_lt_sum (fun j _ => hsub_le j) ⟨i, Finset.mem_univ i, hlt⟩
-        exact ne_of_lt hsum_lt hS
-      have h1 := hlo t₁ ht₁ i
-      have h2 := hlo t₂ ht₂ i
-      omega
-    · have hsub_le : ∀ j : Fin k, v t₂ j - lo j ≤ v t₁ j - lo j := fun j => Nat.sub_le_sub_right (hle j) _
-      have heq_sub : v t₂ i - lo i = v t₁ i - lo i := by
-        by_contra hne
-        have hlt : v t₂ i - lo i < v t₁ i - lo i := lt_of_le_of_ne (hsub_le i) hne
-        have hsum_lt : S (v t₂) < S (v t₁) :=
-          Finset.sum_lt_sum (fun j _ => hsub_le j) ⟨i, Finset.mem_univ i, hlt⟩
-        exact ne_of_lt hsum_lt hS.symm
-      have h1 := hlo t₁ ht₁ i
-      have h2 := hlo t₂ ht₂ i
-      omega
-  let M : ℕ := ∑ i : Fin k, (hi i - lo i)
-  have hsub : S '' (v '' I) ⊆ (Finset.range (1 + M) : Set ℕ) := by
-    rintro _ ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-    simp only [Finset.mem_coe, Finset.mem_range]
-    have hle : S (v t) ≤ M :=
-      Finset.sum_le_sum fun i _ => Nat.sub_le_sub_right (hhi t ht i) _
-    omega
-  have hcard : (v '' I).encard ≤ (1 + M : ℕ) := by
-    calc (v '' I).encard
-        = (S '' (v '' I)).encard := (hinj.encard_image).symm
-      _ ≤ ((Finset.range (1 + M) : Set ℕ)).encard := Set.encard_le_encard hsub
-      _ = (1 + M : ℕ) := by rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
-  have hcoe : ((v '' I).encard : ℝ≥0∞) ≤ ((1 + M : ℕ) : ℝ≥0∞) := by
-    exact_mod_cast hcard
-  refine hcoe.trans ?_
-  simp [M]
+/-! ### Section 6: Two-sided walk geometry and grid interval probability estimate -/
 
-def walkCond (N : ℕ) (sites : Fin (2 * N) → Site) (w : Site → ℝ) : Prop :=
-  ∀ k : Fin N,
-    ∑ m : Fin N with m.1 ≤ k.1,
-      (w (sites ⟨2 * m.1, by omega⟩) - w (sites ⟨2 * m.1 + 1, by omega⟩)) ≤ 0
+private abbrev WalkIdx (N : ℕ) := Fin 2 × Fin N × Fin 2
 
-def goodSiteClocks (N : ℕ) (sites : Fin (2 * N) → Site) (a b : ℝ) (input : Sample) : Prop :=
-  ∀ i : Fin (2 * N),
-    (ringSet input (sites i) (decide (0 ≤ a)) (if 0 ≤ a then b else -a)).Finite
+private def siteFn (x₀ x₁ y₀ y₁ : ℤ) (N : ℕ) (i : WalkIdx N) : Site :=
+  match i with
+  | (0, k, 0) => (x₁ + 1 + (k.1 : ℤ), y₀)
+  | (0, k, 1) => (x₁ + 1 + (k.1 : ℤ), y₁)
+  | (1, k, 0) => (x₀ - 1 - (k.1 : ℤ), y₁)
+  | (1, k, 1) => (x₀ - 1 - (k.1 : ℤ), y₀)
 
-def intervalEvent (N : ℕ) (sites : Fin (2 * N) → Site) (a b : ℝ) (input : Sample) : Prop :=
-  goodSiteClocks N sites a b input ∧
-    ∃ q : ℚ, (q : ℝ) ∈ Set.Ico a b ∧ walkCond N sites (weights input (q : ℝ))
+private lemma siteFn_injective {x₀ x₁ y₀ y₁ : ℤ} (hx : x₀ ≤ x₁) (hy : y₀ < y₁) (N : ℕ) :
+    Function.Injective (siteFn x₀ x₁ y₀ y₁ N) := by
+  rintro ⟨s1, k1, c1⟩ ⟨s2, k2, c2⟩ h
+  fin_cases s1 <;> fin_cases c1 <;> fin_cases s2 <;> fin_cases c2 <;>
+    simp [siteFn] at h <;>
+    first
+    | omega
+    | (ext <;> first | rfl | omega)
 
-lemma measurableSet_ringSet_finite (z : Site) (fwd : Bool) (u : ℝ) :
-    MeasurableSet {input : Sample | (ringSet input z fwd u).Finite} := by
-  have heq : {input : Sample | (ringSet input z fwd u).Finite} =
-      ⋃ M : ℕ, ⋂ k : ℕ, ⋂ (_ : M ≤ k), {input : Sample | k ∉ ringSet input z fwd u} := by
-    ext input
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_iInter]
-    constructor
-    · intro hfin
-      by_cases hne : hfin.toFinset.Nonempty
-      · refine ⟨hfin.toFinset.max' hne + 1, fun k hk hmem => ?_⟩
-        have := Finset.le_max' hfin.toFinset k (hfin.mem_toFinset.mpr hmem)
-        omega
-      · refine ⟨0, fun k _ hmem => hne ⟨k, hfin.mem_toFinset.mpr hmem⟩⟩
-    · rintro ⟨M, hM⟩
-      refine (Set.finite_lt_nat M).subset fun k hk => ?_
-      by_contra hge
-      exact hM k (not_lt.mp hge) hk
-  rw [heq]
-  refine MeasurableSet.iUnion fun M => MeasurableSet.iInter fun k => MeasurableSet.iInter fun _ => ?_
-  have hrt : Measurable (fun input : Sample => ringTime input z fwd (k + 1)) :=
-    Finset.measurable_sum _ (fun j _ => measurable_pi_apply _)
-  cases fwd
-  · exact (measurableSet_lt hrt measurable_const).compl
-  · exact (measurableSet_le hrt measurable_const).compl
+private def twoWalkOk (x₀ x₁ y₀ y₁ : ℤ) (N K : ℕ) (m : Marks) (v : WalkIdx N → ℤ) : Prop :=
+  (∀ n ∈ Finset.Icc 1 N,
+    ∑ k : Fin N, (if k.1 < n then
+      m (siteFn x₀ x₁ y₀ y₁ N (0, k, 0), v (0, k, 0)) -
+      m (siteFn x₀ x₁ y₀ y₁ N (0, k, 1), v (0, k, 1)) else 0) ≤ (K : ℝ)) ∧
+  (∀ n ∈ Finset.Icc 1 N,
+    ∑ k : Fin N, (if k.1 < n then
+      m (siteFn x₀ x₁ y₀ y₁ N (1, k, 0), v (1, k, 0)) -
+      m (siteFn x₀ x₁ y₀ y₁ N (1, k, 1), v (1, k, 1)) else 0) ≤ (K : ℝ))
 
-lemma measurableSet_ringCount_eq (z : Site) (fwd : Bool) (u : ℝ) (n : ℕ) :
-    MeasurableSet {input : Sample | (ringSet input z fwd u).Finite ∧ ringCount input z fwd u = n} := by
-  have heq : {input : Sample | (ringSet input z fwd u).Finite ∧ ringCount input z fwd u = n} =
-      ⋃ (F : Finset ℕ) (_ : F.card = n),
-        ⋂ k : ℕ, {input : Sample | k ∈ F ↔ k ∈ ringSet input z fwd u} := by
-    ext input
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_iInter]
-    constructor
-    · rintro ⟨hfin, hcard⟩
-      refine ⟨hfin.toFinset, ?_, fun k => hfin.mem_toFinset⟩
-      rw [ringCount_eq_ncard, Set.ncard_eq_toFinset_card _ hfin] at hcard
-      exact hcard
-    · rintro ⟨F, hFcard, hF⟩
-      have hset : ringSet input z fwd u = (F : Set ℕ) := by
-        ext k; exact (hF k).symm
-      rw [ringCount_eq_ncard, hset]
-      exact ⟨F.finite_toSet, by rw [Set.ncard_coe_finset, hFcard]⟩
-  rw [heq]
-  refine MeasurableSet.iUnion fun F => MeasurableSet.iUnion fun _ => MeasurableSet.iInter fun k => ?_
-  have hrt : Measurable (fun input : Sample => ringTime input z fwd (k + 1)) :=
-    Finset.measurable_sum _ (fun j _ => measurable_pi_apply _)
-  have hm : MeasurableSet {input : Sample | k ∈ ringSet input z fwd u} := by
-    cases fwd
-    · exact measurableSet_lt hrt measurable_const
-    · exact measurableSet_le hrt measurable_const
-  by_cases hk : k ∈ F
-  · have heq' : {input : Sample | k ∈ F ↔ k ∈ ringSet input z fwd u} =
-        {input : Sample | k ∈ ringSet input z fwd u} := by ext input; simp [hk]
-    rw [heq']; exact hm
-  · have heq' : {input : Sample | k ∈ F ↔ k ∈ ringSet input z fwd u} =
-        {input : Sample | k ∈ ringSet input z fwd u}ᶜ := by ext input; simp [hk]
-    rw [heq']; exact hm.compl
+private lemma measurableSet_twoWalkOk (x₀ x₁ y₀ y₁ : ℤ) (N K : ℕ) (v : WalkIdx N → ℤ) :
+    MeasurableSet {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m v} := by
+  have hsplit : {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m v} =
+      (⋂ n ∈ Finset.Icc 1 N, {m : Marks |
+        ∑ k : Fin N, (if k.1 < n then
+          m (siteFn x₀ x₁ y₀ y₁ N (0, k, 0), v (0, k, 0)) -
+          m (siteFn x₀ x₁ y₀ y₁ N (0, k, 1), v (0, k, 1)) else 0) ≤ (K : ℝ)}) ∩
+      (⋂ n ∈ Finset.Icc 1 N, {m : Marks |
+        ∑ k : Fin N, (if k.1 < n then
+          m (siteFn x₀ x₁ y₀ y₁ N (1, k, 0), v (1, k, 0)) -
+          m (siteFn x₀ x₁ y₀ y₁ N (1, k, 1), v (1, k, 1)) else 0) ≤ (K : ℝ)}) := by
+    ext m; simp [twoWalkOk]
+  rw [hsplit]
+  refine MeasurableSet.inter ?_ ?_
+  · refine Finset.measurableSet_biInter _ fun n _ => measurableSet_le ?_ measurable_const
+    refine Finset.measurable_sum _ fun k _ => ?_
+    by_cases hkn : k.1 < n
+    · simp only [hkn, ite_true]; fun_prop
+    · simp only [hkn, ite_false]; exact measurable_const
+  · refine Finset.measurableSet_biInter _ fun n _ => measurableSet_le ?_ measurable_const
+    refine Finset.measurable_sum _ fun k _ => ?_
+    by_cases hkn : k.1 < n
+    · simp only [hkn, ite_true]; fun_prop
+    · simp only [hkn, ite_false]; exact measurable_const
 
-lemma measurableSet_intervalEvent (N : ℕ) (sites : Fin (2 * N) → Site)
-    {a b : ℝ} (hsign : 0 ≤ a ∨ b ≤ 0) :
-    MeasurableSet {input : Sample | intervalEvent N sites a b input} := by
-  have hgood : MeasurableSet {input : Sample | goodSiteClocks N sites a b input} := by
-    have : {input : Sample | goodSiteClocks N sites a b input} =
-        ⋂ i : Fin (2 * N), {input : Sample |
-          (ringSet input (sites i) (decide (0 ≤ a)) (if 0 ≤ a then b else -a)).Finite} := by
-      ext input; simp [goodSiteClocks]
-    rw [this]
-    exact MeasurableSet.iInter fun i => measurableSet_ringSet_finite _ _ _
-  have heq : {input : Sample | intervalEvent N sites a b input} =
-      {input : Sample | goodSiteClocks N sites a b input} ∩
-        ⋃ (q : ℚ) (_ : (q : ℝ) ∈ Set.Ico a b) (u : Fin (2 * N) → ℤ),
-          ({input : Sample | goodSiteClocks N sites a b input ∧
-              ∀ i : Fin (2 * N), siteIndex input (sites i) (q : ℝ) = u i} ∩
-            {input : Sample | ∀ k : Fin N,
-              ∑ m : Fin N with m.1 ≤ k.1,
-                (input (sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)) -
-                  input (sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩))) ≤ 0}) := by
-    ext input
-    simp only [intervalEvent, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iUnion]
-    constructor
-    · rintro ⟨hg, q, hq, hw⟩
-      refine ⟨hg, q, hq, fun i => siteIndex input (sites i) (q : ℝ), ⟨hg, fun _ => rfl⟩, ?_⟩
-      intro k
-      simpa [weights_eq_siteIndex] using hw k
-    · rintro ⟨hg, q, hq, u, ⟨_, hu⟩, hw⟩
-      refine ⟨hg, q, hq, fun k => ?_⟩
-      have := hw k
-      simpa [weights_eq_siteIndex, hu] using this
-  rw [heq]
-  refine hgood.inter (MeasurableSet.iUnion fun q => MeasurableSet.iUnion fun hq =>
-    MeasurableSet.iUnion fun u => MeasurableSet.inter ?_ ?_)
-  · have heq2 : {input : Sample | goodSiteClocks N sites a b input ∧
-        ∀ i : Fin (2 * N), siteIndex input (sites i) (q : ℝ) = u i} =
-        {input : Sample | goodSiteClocks N sites a b input} ∩
-          ⋂ i : Fin (2 * N),
-            if h0 : 0 ≤ (q : ℝ) then
-              if hu : 0 ≤ u i then
-                {input : Sample | (ringSet input (sites i) true (q : ℝ)).Finite ∧
-                  ringCount input (sites i) true (q : ℝ) = (u i).toNat}
-              else ∅
-            else
-              if hu : u i ≤ 0 then
-                {input : Sample | (ringSet input (sites i) false (-(q : ℝ))).Finite ∧
-                  ringCount input (sites i) false (-(q : ℝ)) = (-u i).toNat}
-              else ∅ := by
-      ext input
-      simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter]
-      constructor
-      · rintro ⟨hg, hui⟩
-        refine ⟨hg, fun i => ?_⟩
-        by_cases h0 : 0 ≤ (q : ℝ)
-        · have ha : 0 ≤ a := by
-            rcases hsign with ha | hb
-            · exact ha
-            · exfalso; linarith [hq.2]
-          have hfin_q : (ringSet input (sites i) true (q : ℝ)).Finite := by
-            have hgb := hg i; simp only [ha, decide_true, ↓reduceIte] at hgb
-            exact hgb.subset fun k hk => le_trans hk (le_of_lt hq.2)
-          have hEq : (ringCount input (sites i) true (q : ℝ) : ℤ) = u i := by
-            simpa [siteIndex, h0] using hui i
-          have hu : 0 ≤ u i := by omega
-          simp only [h0, ↓reduceDIte, hu, Set.mem_ofPred_eq]
-          exact ⟨hfin_q, by omega⟩
-        · have hna : ¬ 0 ≤ a := by intro ha; exact h0 (ha.trans hq.1)
-          have hfin_q : (ringSet input (sites i) false (-(q : ℝ))).Finite := by
-            have hga := hg i; simp only [hna, decide_false, ↓reduceIte] at hga
-            exact hga.subset fun k hk => lt_of_lt_of_le hk (neg_le_neg hq.1)
-          have hEq : -(ringCount input (sites i) false (-(q : ℝ)) : ℤ) = u i := by
-            simpa [siteIndex, h0] using hui i
-          have hu : u i ≤ 0 := by omega
-          simp only [h0, ↓reduceDIte, hu, Set.mem_ofPred_eq]
-          exact ⟨hfin_q, by omega⟩
-      · rintro ⟨hg, hi⟩
-        refine ⟨hg, fun i => ?_⟩
-        have := hi i
-        by_cases h0 : 0 ≤ (q : ℝ)
-        · simp only [h0, ↓reduceDIte] at this
-          by_cases hu : 0 ≤ u i
-          · simp only [hu, ↓reduceDIte, Set.mem_ofPred_eq] at this
-            simp only [siteIndex, h0, ↓reduceIte]
-            omega
-          · simp [hu] at this
-        · simp only [h0, ↓reduceDIte] at this
-          by_cases hu : u i ≤ 0
-          · simp only [hu, ↓reduceDIte, Set.mem_ofPred_eq] at this
-            simp only [siteIndex, h0, ↓reduceIte]
-            omega
-          · simp [hu] at this
-    rw [heq2]
-    refine hgood.inter (MeasurableSet.iInter fun i => ?_)
-    by_cases h0 : 0 ≤ (q : ℝ)
-    · simp only [h0, ↓reduceDIte]
-      by_cases hu : 0 ≤ u i
-      · simp only [hu, ↓reduceDIte]; exact measurableSet_ringCount_eq _ _ _ _
-      · simp [hu]
-    · simp only [h0, ↓reduceDIte]
-      by_cases hu : u i ≤ 0
-      · simp only [hu, ↓reduceDIte]; exact measurableSet_ringCount_eq _ _ _ _
-      · simp [hu]
-  · have : {input : Sample | ∀ k : Fin N,
-        ∑ m : Fin N with m.1 ≤ k.1,
-          (input (sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)) -
-            input (sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩))) ≤ 0} =
-        ⋂ k : Fin N, {input : Sample |
-          ∑ m : Fin N with m.1 ≤ k.1,
-            (input (sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)) -
-              input (sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩))) ≤ 0} := by
-      ext input; simp
-    rw [this]
-    refine MeasurableSet.iInter fun k => ?_
-    exact measurableSet_le
-      (Finset.measurable_sum _ fun m _ =>
-        Measurable.sub
-          (measurable_pi_apply (sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)))
-          (measurable_pi_apply (sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩))))
-      measurable_const
-
-lemma prob_marks_walk_eq {N : ℕ} (sites : Fin (2 * N) → Site) (hsites : Function.Injective sites)
-    (u : Fin (2 * N) → ℤ) :
-    let lawMarks : Measure ((i : {idx : Idx // idx.2.isLeft}) → ℝ) :=
-      Measure.infinitePi (fun _ => expMeasure 1)
-    lawMarks {marks | ∀ k : Fin N,
-      ∑ m : Fin N with m.1 ≤ k.1,
-        (marks ⟨(sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)), rfl⟩ -
-         marks ⟨(sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩)), rfl⟩) ≤ 0} =
-    walkProb N := by
-  intro lawMarks
-  let coord : Fin (2 * N) → {idx : Idx // idx.2.isLeft} :=
-    fun i => ⟨(sites i, Sum.inl (u i)), rfl⟩
-  have hcoord_inj : Function.Injective coord := by
-    intro i j h
-    have h1 : sites i = sites j := congrArg (fun x => x.1.1) h
-    exact hsites h1
-  let proj : ((i : {idx : Idx // idx.2.isLeft}) → ℝ) → (Fin (2 * N) → ℝ) :=
-    fun marks i => marks (coord i)
-  have hproj_meas : Measurable proj := measurable_pi_lambda _ (fun i => measurable_pi_apply _)
-  have hproj_map : Measure.map proj lawMarks = Measure.pi (fun _ : Fin (2 * N) => expMeasure 1) := by
+private lemma lawMarks_twoWalkOk {x₀ x₁ y₀ y₁ : ℤ} (hx : x₀ ≤ x₁) (hy : y₀ < y₁)
+    (N K : ℕ) (v : WalkIdx N → ℤ) :
+    lawMarks {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m v} =
+      μWalk (stayBelow N (K : ℝ)) * μWalk (stayBelow N (K : ℝ)) := by
+  let g : WalkIdx N → Site × ℤ := fun i => (siteFn x₀ x₁ y₀ y₁ N i, v i)
+  have hginj : Function.Injective g := by
+    intro a b hab
+    exact siteFn_injective hx hy N (Prod.mk.inj hab).1
+  let Φ : Marks → (WalkIdx N → ℝ) := fun m i => m (g i)
+  have hmapΦ : lawMarks.map Φ = Measure.pi (fun _ : WalkIdx N => μE) := by
+    rw [← Measure.infinitePi_eq_pi]
+    exact Measure.map_infinitePi_infinitePi_of_inj hginj
+  let ePairs : (WalkIdx N → ℝ) ≃ᵐ (Fin N → ℝ × ℝ) × (Fin N → ℝ × ℝ) :=
+    { toFun := fun u => (fun k => (u (0, k, 0), u (0, k, 1)), fun k => (u (1, k, 0), u (1, k, 1)))
+      invFun := fun p i => match i with
+        | (0, k, 0) => (p.1 k).1
+        | (0, k, 1) => (p.1 k).2
+        | (1, k, 0) => (p.2 k).1
+        | (1, k, 1) => (p.2 k).2
+      left_inv := fun u => by
+        funext ⟨s, k, c⟩
+        fin_cases s <;> fin_cases c <;> rfl
+      right_inv := fun ⟨p1, p2⟩ => by
+        ext k <;> rfl
+      measurable_toFun :=
+        (measurable_pi_lambda _ fun k =>
+          (measurable_pi_apply (0, k, 0)).prodMk (measurable_pi_apply (0, k, 1))).prodMk
+        (measurable_pi_lambda _ fun k =>
+          (measurable_pi_apply (1, k, 0)).prodMk (measurable_pi_apply (1, k, 1)))
+      measurable_invFun := by
+        rw [measurable_pi_iff]
+        rintro ⟨s, k, c⟩
+        fin_cases s <;> fin_cases c <;> dsimp only
+        · exact measurable_fst.comp ((measurable_pi_apply k).comp measurable_fst)
+        · exact measurable_snd.comp ((measurable_pi_apply k).comp measurable_fst)
+        · exact measurable_fst.comp ((measurable_pi_apply k).comp measurable_snd)
+        · exact measurable_snd.comp ((measurable_pi_apply k).comp measurable_snd) }
+  have hmpPairs : MeasurePreserving ePairs (Measure.pi (fun _ : WalkIdx N => μE))
+      ((Measure.pi (fun _ : Fin N => μStep)).prod (Measure.pi (fun _ : Fin N => μStep))) := by
+    refine ⟨ePairs.measurable, ?_⟩
     symm
-    refine Measure.pi_eq fun s hs => ?_
-    rw [Measure.map_apply hproj_meas (MeasurableSet.univ_pi hs)]
-    let F : Finset {idx : Idx // idx.2.isLeft} := Finset.univ.image coord
-    let t : {idx : Idx // idx.2.isLeft} → Set ℝ := fun idx =>
-      if h : ∃ i : Fin (2 * N), coord i = idx then s h.choose else Set.univ
-    have ht : ∀ idx ∈ F, MeasurableSet (t idx) := by
-      intro idx _
-      by_cases h : ∃ i : Fin (2 * N), coord i = idx
-      · simp only [t, h, ↓reduceDIte]; exact hs _
-      · simp only [t, h, ↓reduceDIte]; exact MeasurableSet.univ
-    have hpre : proj ⁻¹' (Set.univ.pi s) = (F : Set {idx : Idx // idx.2.isLeft}).pi t := by
-      ext marks
-      simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left,
-        Finset.mem_coe, F, Finset.mem_image, proj]
-      constructor
-      · rintro h _ ⟨i, -, rfl⟩
-        have hex : ∃ j : Fin (2 * N), coord j = coord i := ⟨i, rfl⟩
-        simp only [t, hex, ↓reduceDIte]
-        have heq : hex.choose = i := hcoord_inj hex.choose_spec
-        rw [heq]; exact h i
-      · intro h i
-        have hi := h (coord i) ⟨i, Finset.mem_univ i, rfl⟩
-        have hex : ∃ j : Fin (2 * N), coord j = coord i := ⟨i, rfl⟩
-        simp only [t, hex, ↓reduceDIte] at hi
-        have heq : hex.choose = i := hcoord_inj hex.choose_spec
-        rw [heq] at hi; exact hi
-    rw [hpre, Measure.infinitePi_pi _ ht]
-    refine Finset.prod_bij (fun idx hidx => (Finset.mem_image.mp hidx).choose) ?_ ?_ ?_ ?_
-    · intro _ _; exact Finset.mem_univ _
-    · intro idx₁ h₁ idx₂ h₂ heq
-      have c₁ := (Finset.mem_image.mp h₁).choose_spec.2
-      have c₂ := (Finset.mem_image.mp h₂).choose_spec.2
-      rw [← c₁, ← c₂, heq]
-    · intro i _
-      refine ⟨coord i, Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩, ?_⟩
-      exact hcoord_inj (Finset.mem_image.mp (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩)).choose_spec.2
-    · intro idx hidx
-      have hspec := (Finset.mem_image.mp hidx).choose_spec.2
-      have hex : ∃ j : Fin (2 * N), coord j = idx := ⟨_, hspec⟩
-      simp only [t, hex, ↓reduceDIte]
-      have heq : hex.choose = (Finset.mem_image.mp hidx).choose :=
-        hcoord_inj (hex.choose_spec.trans hspec.symm)
-      rw [heq]
-  let diffMap : (Fin (2 * N) → ℝ) → (Fin N → ℝ) :=
-    fun x m => x ⟨2 * m.1, by omega⟩ - x ⟨2 * m.1 + 1, by omega⟩
-  have hdiff_meas : Measurable diffMap :=
-    measurable_pi_lambda _ fun m => (measurable_pi_apply _).sub (measurable_pi_apply _)
-  have hdiff_map : Measure.map diffMap (Measure.pi fun _ : Fin (2 * N) => expMeasure 1) =
-      Measure.pi (fun _ : Fin N => muDiff) := by
-    symm
-    refine Measure.pi_eq fun s hs => ?_
-    rw [Measure.map_apply hdiff_meas (MeasurableSet.univ_pi hs)]
-    let e2 : (Fin (2 * N) → ℝ) ≃ᵐ (Fin N → ℝ × ℝ) :=
-      { toFun := fun x m => (x ⟨2 * m.1, by omega⟩, x ⟨2 * m.1 + 1, by omega⟩)
-        invFun := fun y i => if h : i.1 % 2 = 0 then (y ⟨i.1 / 2, by omega⟩).1 else (y ⟨i.1 / 2, by omega⟩).2
-        left_inv := fun x => by
-          funext i
-          by_cases h : i.1 % 2 = 0
-          · simp only [h, ↓reduceDIte]; congr 1; exact Fin.ext (by dsimp; omega)
-          · simp only [h, ↓reduceDIte]; congr 1; exact Fin.ext (by dsimp; omega)
-        right_inv := fun y => by
-          funext m
-          apply Prod.ext
-          · have h : (2 * m.1) % 2 = 0 := by omega
-            simp only [h, ↓reduceDIte]
-            exact congrArg (fun k => (y k).1) (Fin.ext (by dsimp; omega))
-          · have h : ¬ (2 * m.1 + 1) % 2 = 0 := by omega
-            simp only [h, ↓reduceDIte]
-            exact congrArg (fun k => (y k).2) (Fin.ext (by dsimp; omega))
-        measurable_toFun := measurable_pi_lambda _ fun m =>
-          (measurable_pi_apply _).prodMk (measurable_pi_apply _)
-        measurable_invFun := measurable_pi_lambda _ fun i => by
-          change Measurable (fun y : Fin N → ℝ × ℝ =>
-            if h : i.1 % 2 = 0 then (y ⟨i.1 / 2, by omega⟩).1 else (y ⟨i.1 / 2, by omega⟩).2)
-          by_cases h : i.1 % 2 = 0
-          · have heq : (fun y : Fin N → ℝ × ℝ =>
-                if h' : i.1 % 2 = 0 then (y ⟨i.1 / 2, by omega⟩).1 else (y ⟨i.1 / 2, by omega⟩).2) =
-                (fun y => (y ⟨i.1 / 2, by omega⟩).1) := by funext y; simp [h]
-            rw [heq]
-            exact measurable_fst.comp (measurable_pi_apply (⟨i.1 / 2, by omega⟩ : Fin N))
-          · have heq : (fun y : Fin N → ℝ × ℝ =>
-                if h' : i.1 % 2 = 0 then (y ⟨i.1 / 2, by omega⟩).1 else (y ⟨i.1 / 2, by omega⟩).2) =
-                (fun y => (y ⟨i.1 / 2, by omega⟩).2) := by funext y; simp [h]
-            rw [heq]
-            exact measurable_snd.comp (measurable_pi_apply (⟨i.1 / 2, by omega⟩ : Fin N)) }
-    have he2_map : Measure.map e2 (Measure.pi fun _ : Fin (2 * N) => expMeasure 1) =
-        Measure.pi (fun _ : Fin N => (expMeasure 1).prod (expMeasure 1)) := by
+    refine Measure.prod_eq fun S1 S2 hS1 hS2 => ?_
+    rw [Measure.map_apply ePairs.measurable (hS1.prod hS2)]
+    -- Split WalkIdx N = (Fin N × Fin 2) ⊕ (Fin N × Fin 2)
+    let eSumIdx : (Fin N × Fin 2) ⊕ (Fin N × Fin 2) ≃ WalkIdx N :=
+      { toFun := Sum.elim (fun p => (0, p.1, p.2)) (fun p => (1, p.1, p.2))
+        invFun := fun ⟨s, k, c⟩ => if s = 0 then Sum.inl (k, c) else Sum.inr (k, c)
+        left_inv := fun x => by cases x <;> simp
+        right_inv := fun ⟨s, k, c⟩ => by fin_cases s <;> simp }
+    have hmp1 := MeasureTheory.measurePreserving_piCongrLeft (fun _ : WalkIdx N => μE) eSumIdx
+    have hmp2 := MeasureTheory.measurePreserving_sumPiEquivProdPi
+      (fun _ : (Fin N × Fin 2) ⊕ (Fin N × Fin 2) => μE)
+    let eSide : (Fin N × Fin 2 → ℝ) ≃ᵐ (Fin N → ℝ × ℝ) :=
+      { toFun := fun u k => (u (k, 0), u (k, 1))
+        invFun := fun v p => if p.2 = 0 then (v p.1).1 else (v p.1).2
+        left_inv := fun u => by funext ⟨k, c⟩; fin_cases c <;> rfl
+        right_inv := fun v => by funext k; ext <;> rfl
+        measurable_toFun :=
+          measurable_pi_lambda _ fun k =>
+            (measurable_pi_apply (k, 0)).prodMk (measurable_pi_apply (k, 1))
+        measurable_invFun := by
+          rw [measurable_pi_iff]
+          rintro ⟨k, c⟩
+          fin_cases c <;> dsimp only
+          · exact measurable_fst.comp (measurable_pi_apply k)
+          · exact measurable_snd.comp (measurable_pi_apply k) }
+    have hmpSide : MeasurePreserving eSide (Measure.pi (fun _ : Fin N × Fin 2 => μE))
+        (Measure.pi (fun _ : Fin N => μStep)) := by
+      refine ⟨eSide.measurable, ?_⟩
       symm
       refine Measure.pi_eq fun t ht => ?_
-      have hsymm : Measure.map e2.symm (Measure.pi fun _ : Fin N => (expMeasure 1).prod (expMeasure 1)) =
-          Measure.pi (fun _ : Fin (2 * N) => expMeasure 1) := by
-        symm
-        refine Measure.pi_eq fun r hr => ?_
-        rw [Measure.map_apply e2.symm.measurable (MeasurableSet.univ_pi hr)]
-        have hpre : e2.symm ⁻¹' (Set.univ.pi r) =
-            Set.univ.pi (fun m : Fin N => r ⟨2 * m.1, by omega⟩ ×ˢ r ⟨2 * m.1 + 1, by omega⟩) := by
-          ext y
-          simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left, Set.mem_prod, e2]
-          constructor
-          · intro h m
-            constructor
-            · have h1 := h ⟨2 * m.1, by omega⟩
-              have hm : (2 * m.1) % 2 = 0 := by omega
-              dsimp at h1; simp only [hm, ↓reduceDIte] at h1
-              have hidx : (⟨(2 * m.1) / 2, by omega⟩ : Fin N) = m := Fin.ext (by dsimp; omega)
-              rw [hidx] at h1; exact h1
-            · have h2 := h ⟨2 * m.1 + 1, by omega⟩
-              have hm : ¬ (2 * m.1 + 1) % 2 = 0 := by omega
-              dsimp at h2; simp only [hm, ↓reduceDIte] at h2
-              have hidx : (⟨(2 * m.1 + 1) / 2, by omega⟩ : Fin N) = m := Fin.ext (by dsimp; omega)
-              rw [hidx] at h2; exact h2
-          · intro h i
-            dsimp
-            by_cases hi : i.1 % 2 = 0
-            · simp only [hi, ↓reduceDIte]
-              have h1 := (h ⟨i.1 / 2, by omega⟩).1
-              have hidx : (⟨2 * (i.1 / 2), by omega⟩ : Fin (2 * N)) = i := Fin.ext (by dsimp; omega)
-              rw [hidx] at h1; exact h1
-            · simp only [hi, ↓reduceDIte]
-              have h2 := (h ⟨i.1 / 2, by omega⟩).2
-              have hidx : (⟨2 * (i.1 / 2) + 1, by omega⟩ : Fin (2 * N)) = i := Fin.ext (by dsimp; omega)
-              rw [hidx] at h2; exact h2
-        rw [hpre, Measure.pi_pi]
-        simp_rw [Measure.prod_prod]
-        rw [Finset.prod_mul_distrib]
-        rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i : Fin (2 * N) => i.1 % 2 = 0)]
-        congr 1
-        · refine Finset.prod_bij (fun m _ => (⟨2 * m.1, by omega⟩ : Fin (2 * N))) ?_ ?_ ?_ ?_
-          · intro m _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩
-          · intro m₁ _ m₂ _ h; have := congrArg Fin.val h; dsimp at this; exact Fin.ext (by omega)
-          · intro i hi
-            have hi' : i.1 % 2 = 0 := (Finset.mem_filter.mp hi).2
-            refine ⟨⟨i.1 / 2, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩
-          · intro _ _; rfl
-        · refine Finset.prod_bij (fun m _ => (⟨2 * m.1 + 1, by omega⟩ : Fin (2 * N))) ?_ ?_ ?_ ?_
-          · intro m _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩
-          · intro m₁ _ m₂ _ h; have := congrArg Fin.val h; dsimp at this; exact Fin.ext (by omega)
-          · intro i hi
-            have hi' : ¬ i.1 % 2 = 0 := (Finset.mem_filter.mp hi).2
-            refine ⟨⟨i.1 / 2, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩
-          · intro _ _; rfl
-      rw [← hsymm, Measure.map_map e2.measurable e2.symm.measurable, e2.self_comp_symm, Measure.map_id,
+      rw [Measure.map_apply eSide.measurable (MeasurableSet.univ_pi ht)]
+      -- Split Fin N × Fin 2 into Fin N ⊕ Fin N via pi_eq on rectangles
+      let eP : (Fin N ⊕ Fin N) ≃ Fin N × Fin 2 :=
+        { toFun := Sum.elim (fun k => (k, 0)) (fun k => (k, 1))
+          invFun := fun ⟨k, c⟩ => if c = 0 then Sum.inl k else Sum.inr k
+          left_inv := fun x => by cases x <;> simp
+          right_inv := fun ⟨k, c⟩ => by fin_cases c <;> simp }
+      let eSwap : (Fin N → ℝ × ℝ) ≃ᵐ (Fin N → ℝ) × (Fin N → ℝ) :=
+        MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (Fin N)
+      have hmpSwap := MeasureTheory.measurePreserving_arrowProdEquivProdArrow
+        ℝ ℝ (Fin N) (fun _ => μE) (fun _ => μE)
+      have hmpP := MeasureTheory.measurePreserving_piCongrLeft (fun _ : Fin N × Fin 2 => μE) eP
+      have hmpSP := MeasureTheory.measurePreserving_sumPiEquivProdPi (fun _ : Fin N ⊕ Fin N => μE)
+      have hcomp : (eSwap ∘ eSide) ∘ MeasurableEquiv.piCongrLeft (fun _ => ℝ) eP =
+          MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin N ⊕ Fin N => ℝ) := by
+        ext u k <;> rfl
+      have hmapSide : (Measure.pi (fun _ : Fin N × Fin 2 => μE)).map eSide =
+          Measure.pi (fun _ : Fin N => μStep) := by
+        have h1 : ((Measure.pi (fun _ : Fin N × Fin 2 => μE)).map eSide).map eSwap =
+            (Measure.pi (fun _ : Fin N => μStep)).map eSwap := by
+          rw [Measure.map_map eSwap.measurable eSide.measurable, ← hmpP.map_eq,
+            Measure.map_map (eSwap.measurable.comp eSide.measurable)
+              (MeasurableEquiv.piCongrLeft (fun _ => ℝ) eP).measurable,
+            hcomp, hmpSP.map_eq, hmpSwap.map_eq]
+        exact eSwap.map_measurableEquiv_injective h1
+      rw [← Measure.map_apply eSide.measurable (MeasurableSet.univ_pi ht), hmapSide,
         Measure.pi_pi]
-    have hpre2 : diffMap ⁻¹' (Set.univ.pi s) =
-        e2 ⁻¹' (Set.univ.pi (fun m : Fin N => subPair ⁻¹' (s m))) := by
-      ext x; simp [diffMap, e2, subPair]
-    rw [hpre2, ← Measure.map_apply e2.measurable (MeasurableSet.univ_pi fun m => measurable_subPair (hs m)),
-      he2_map, Measure.pi_pi]
-    refine Finset.prod_congr rfl fun m _ => ?_
-    rw [muDiff, Measure.map_apply measurable_subPair (hs m)]
-  have hpre_walk :
-      {marks : (i : {idx : Idx // idx.2.isLeft}) → ℝ | ∀ k : Fin N,
-        ∑ m : Fin N with m.1 ≤ k.1,
-          (marks ⟨(sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)), rfl⟩ -
-           marks ⟨(sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩)), rfl⟩) ≤ 0} =
-      (diffMap ∘ proj) ⁻¹' (walkSet N) := rfl
-  rw [hpre_walk, ← Measure.map_apply (hdiff_meas.comp hproj_meas) (measurableSet_walkSet N),
-    ← Measure.map_map hdiff_meas hproj_meas, hproj_map, hdiff_map]
-  rfl
+    have hcompAll : ePairs ∘ MeasurableEquiv.piCongrLeft (fun _ => ℝ) eSumIdx =
+        Prod.map eSide eSide ∘ MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ) := by
+      ext u k <;> rfl
+    have hmapAll : (Measure.pi (fun _ : WalkIdx N => μE)).map ePairs =
+        (Measure.pi (fun _ : Fin N => μStep)).prod (Measure.pi (fun _ : Fin N => μStep)) := by
+      rw [← hmp1.map_eq, Measure.map_map ePairs.measurable
+        (MeasurableEquiv.piCongrLeft (fun _ => ℝ) eSumIdx).measurable, hcompAll,
+        ← Measure.map_map (hmpSide.measurable.prodMap hmpSide.measurable)
+          (MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).measurable,
+        hmp2.map_eq, (hmpSide.prod hmpSide).map_eq]
+    rw [← Measure.map_apply ePairs.measurable (hS1.prod hS2), hmapAll, Measure.prod_prod]
+  let B : Set (Fin N → ℝ × ℝ) :=
+    {u | ∀ n ∈ Finset.Icc 1 N, ∑ k : Fin N, (if k.1 < n then stepVal (u k) else 0) ≤ (K : ℝ)}
+  have hBm : MeasurableSet B := by
+    have h : B = ⋂ n ∈ Finset.Icc 1 N,
+        {u : Fin N → ℝ × ℝ | ∑ k : Fin N, (if k.1 < n then stepVal (u k) else 0) ≤ (K : ℝ)} := by
+      ext u; simp [B]
+    rw [h]
+    refine Finset.measurableSet_biInter _ fun n _ => measurableSet_le ?_ measurable_const
+    refine Finset.measurable_sum _ fun k _ => ?_
+    by_cases hkn : k.1 < n
+    · simp only [hkn, ite_true, stepVal]; fun_prop
+    · simp only [hkn, ite_false]; exact measurable_const
+  have hB_eq : (Measure.pi (fun _ : Fin N => μStep)) B = μWalk (stayBelow N (K : ℝ)) := by
+    let pN : (ℕ → ℝ × ℝ) → (Fin N → ℝ × ℝ) := fun ω k => ω k.1
+    have hmp : μWalk.map pN = Measure.pi (fun _ : Fin N => μStep) := by
+      rw [← Measure.infinitePi_eq_pi]
+      exact Measure.map_infinitePi_infinitePi_of_inj (f := fun k : Fin N => k.1) Fin.val_injective
+    have hpre : pN ⁻¹' B = stayBelow N (K : ℝ) := by
+      ext ω
+      simp only [mem_preimage, B, stayBelow, mem_ofPred_eq, pN, walkSum]
+      refine forall₂_congr fun n hn => ?_
+      have hnN : n ≤ N := (Finset.mem_Icc.mp hn).2
+      rw [Fin.sum_univ_eq_sum_range (fun k => if k < n then stepVal (ω k) else 0),
+        ← Finset.sum_filter]
+      have hfilt : (Finset.range N).filter (fun k => k < n) = Finset.range n := by
+        ext k; simp; omega
+      rw [hfilt]
+    rw [← hmp, Measure.map_apply (by fun_prop) hBm, hpre]
+  have hpre : (ePairs ∘ Φ) ⁻¹' (B ×ˢ B) = {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m v} := by
+    ext m
+    simp [B, ePairs, Φ, g, twoWalkOk, stepVal]
+  rw [← hpre, ← Measure.map_apply (ePairs.measurable.comp (by fun_prop)) (hBm.prod hBm),
+    ← Measure.map_map ePairs.measurable (by fun_prop), hmapΦ, hmpPairs.map_eq,
+    Measure.prod_prod, hB_eq]
 
-lemma prob_interval_walk_le {N : ℕ} (sites : Fin (2 * N) → Site) (hsites : Function.Injective sites)
-    {a b : ℝ} (hab : a < b) (hsign : 0 ≤ a ∨ b ≤ 0) :
-    law {input : Sample | intervalEvent N sites a b input} ≤
-      (1 + (2 * N : ℝ≥0∞) * ENNReal.ofReal (b - a)) * walkProb N := by
-  let p : Idx → Prop := fun idx => idx.2.isLeft
-  let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Idx => ℝ) p
-  let lawMarks : Measure ((i : {idx : Idx // p idx}) → ℝ) := Measure.infinitePi (fun _ => expMeasure 1)
-  let lawClocks : Measure ((i : {idx : Idx // ¬ p idx}) → ℝ) := Measure.infinitePi (fun _ => expMeasure 1)
-  have hmap : Measure.map e law = lawMarks.prod lawClocks :=
-    infinitePi_map_piEquivPiSubtypeProd (fun _ : Idx => expMeasure 1) p
-  let E : Set Sample := {input : Sample | intervalEvent N sites a b input}
-  have hE_meas : MeasurableSet E := measurableSet_intervalEvent N sites hsign
-  let E' : Set (((i : {idx : Idx // p idx}) → ℝ) × ((i : {idx : Idx // ¬ p idx}) → ℝ)) :=
-    e.symm ⁻¹' E
-  have hE'_meas : MeasurableSet E' := hE_meas.preimage e.symm.measurable
-  have hpre : E = e ⁻¹' E' := by ext x; simp [E']
-  change law E ≤ _
-  rw [hpre, ← Measure.map_apply e.measurable hE'_meas, hmap, Measure.prod_apply_symm hE'_meas]
-  let fwd : Bool := decide (0 ≤ a)
-  let I_diff : Set ℝ := if 0 ≤ a then Set.Ioc a b else Set.Ico (-b) (-a)
-  have hI_meas : MeasurableSet I_diff := by
-    by_cases ha : 0 ≤ a <;> simp [I_diff, ha, measurableSet_Ioc, measurableSet_Ico]
-  have hI_nonneg : ∀ x ∈ I_diff, 0 ≤ x := by
-    by_cases ha : 0 ≤ a
-    · intro x hx; simp only [I_diff, ha, ↓reduceIte] at hx; exact ha.trans (le_of_lt hx.1)
-    · have hb : b ≤ 0 := hsign.resolve_left ha
-      intro x hx; simp only [I_diff, ha, ↓reduceIte] at hx; linarith [hx.1]
-  have hI_vol : volume I_diff = ENNReal.ofReal (b - a) := by
-    by_cases ha : 0 ≤ a
-    · simp [I_diff, ha, Real.volume_Ioc]
-    · simp only [I_diff, ha, ↓reduceIte, Real.volume_Ico]
-      congr 1; ring
-  let diffCnt (clocks : (i : {idx : Idx // ¬ p idx}) → ℝ) (i : Fin (2 * N)) : ℝ≥0∞ :=
-    (({k : ℕ | ∑ j ∈ Finset.range (k + 1),
-      clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff}.encard : ℕ∞) : ℝ≥0∞)
-  have hslice : ∀ clocks : (i : {idx : Idx // ¬ p idx}) → ℝ,
-      lawMarks ((fun marks => (marks, clocks)) ⁻¹' E') ≤
-        (1 + ∑ i : Fin (2 * N), diffCnt clocks i) * walkProb N := by
-    intro clocks
-    let input0 : Sample := e.symm (0, clocks)
-    have hclock_eq : ∀ marks (z : Site) (b' : Bool) (j : ℕ),
-        e.symm (marks, clocks) (z, Sum.inr (b', j)) = clocks ⟨(z, Sum.inr (b', j)), by simp [p]⟩ := by
-      intro marks z b' j
-      simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, p]
-    have hmark_eq : ∀ marks (z : Site) (n : ℤ),
-        e.symm (marks, clocks) (z, Sum.inl n) = marks ⟨(z, Sum.inl n), by simp [p]⟩ := by
-      intro marks z n
-      simp [e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, p]
-    have hrt_eq : ∀ marks z b' k, ringTime (e.symm (marks, clocks)) z b' k = ringTime input0 z b' k := by
-      intro marks z b' k
-      simp only [ringTime, hclock_eq, input0]
-    have hrc_eq : ∀ marks z b' u, ringCount (e.symm (marks, clocks)) z b' u = ringCount input0 z b' u := by
-      intro marks z b' u
-      simp only [ringCount, hrt_eq]
-    have hsi_eq : ∀ marks z t, siteIndex (e.symm (marks, clocks)) z t = siteIndex input0 z t := by
-      intro marks z t
-      simp only [siteIndex, hrc_eq]
-    have hgood_eq : ∀ marks, goodSiteClocks N sites a b (e.symm (marks, clocks)) ↔
-        goodSiteClocks N sites a b input0 := by
-      intro marks
-      simp only [goodSiteClocks, ringSet, hrt_eq]
-    by_cases hgood : goodSiteClocks N sites a b input0
-    · let U : Set (Fin (2 * N) → ℤ) :=
-        (fun t : ℝ => fun i : Fin (2 * N) => siteIndex input0 (sites i) t) '' (Set.Ico a b)
-      have hcardU : ((U.encard : ℕ∞) : ℝ≥0∞) ≤ 1 + ∑ i : Fin (2 * N), diffCnt clocks i := by
-        by_cases ha : 0 ≤ a
-        · let v : ℝ → Fin (2 * N) → ℕ := fun t i => ringCount input0 (sites i) true t
-          let lo : Fin (2 * N) → ℕ := fun i => ringCount input0 (sites i) true a
-          let hi : Fin (2 * N) → ℕ := fun i => ringCount input0 (sites i) true b
-          have hfin_b : ∀ i, (ringSet input0 (sites i) true b).Finite := by
-            intro i; simpa [goodSiteClocks, ha] using hgood i
-          have hv_mono : ∀ s ∈ Set.Ico a b, ∀ t ∈ Set.Ico a b, s ≤ t → ∀ i, v s i ≤ v t i := by
-            intro s _ t ht hst i
-            simp only [v, ringCount_eq_ncard]
-            refine Set.ncard_le_ncard (fun k hk => le_trans hk hst)
-              ((hfin_b i).subset fun k hk => le_trans hk (le_of_lt ht.2))
-          have hv_lo : ∀ t ∈ Set.Ico a b, ∀ i, lo i ≤ v t i := by
-            intro t ht i
-            simp only [lo, v, ringCount_eq_ncard]
-            refine Set.ncard_le_ncard (fun k hk => le_trans hk ht.1)
-              ((hfin_b i).subset fun k hk => le_trans hk (le_of_lt ht.2))
-          have hv_hi : ∀ t ∈ Set.Ico a b, ∀ i, v t i ≤ hi i := by
-            intro t ht i
-            simp only [hi, v, ringCount_eq_ncard]
-            refine Set.ncard_le_ncard (fun k hk => le_trans hk (le_of_lt ht.2)) (hfin_b i)
-          have hU_eq : U = (fun u : Fin (2 * N) → ℕ => fun i => (u i : ℤ)) '' (v '' Set.Ico a b) := by
-            ext u
-            simp only [U, Set.mem_image]
-            constructor
-            · rintro ⟨t, ht, rfl⟩
-              refine ⟨v t, ⟨t, ht, rfl⟩, ?_⟩
-              funext i; simp [siteIndex, ha.trans ht.1, v]
-            · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-              refine ⟨t, ht, ?_⟩
-              funext i; simp [siteIndex, ha.trans ht.1, v]
-          have hU_card : ((U.encard : ℕ∞) : ℝ≥0∞) ≤ ((v '' Set.Ico a b).encard : ℝ≥0∞) := by
-            rw [hU_eq]
-            exact_mod_cast Set.encard_image_le _ _
-          refine hU_card.trans ((card_monotone_image_le (Or.inl hv_mono) hv_lo hv_hi).trans ?_)
-          refine add_le_add le_rfl (Finset.sum_le_sum fun i _ => ?_)
-          have hsub : ringSet input0 (sites i) true a ⊆ ringSet input0 (sites i) true b :=
-            fun k hk => le_trans hk (le_of_lt hab)
-          have hdiff_eq : (hi i - lo i : ℕ) =
-              (ringSet input0 (sites i) true b \ ringSet input0 (sites i) true a).ncard := by
-            simp only [hi, lo, ringCount_eq_ncard]
-            have hunion : (ringSet input0 (sites i) true b \ ringSet input0 (sites i) true a) ∪
-                ringSet input0 (sites i) true a = ringSet input0 (sites i) true b :=
-              Set.diff_union_of_subset hsub
-            have hadd := Set.ncard_union_eq disjoint_sdiff_self_left (hfin_b i).sdiff
-              ((hfin_b i).subset hsub)
-            rw [hunion] at hadd
-            omega
-          have hset_eq : ringSet input0 (sites i) true b \ ringSet input0 (sites i) true a =
-              {k : ℕ | ∑ j ∈ Finset.range (k + 1),
-                clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff} := by
-            ext k
-            simp only [Set.mem_diff, ringSet, ↓reduceIte, Set.mem_ofPred_eq,
-              I_diff, ha, fwd, decide_true, Set.mem_Ioc, ringTime, input0, hclock_eq, not_le]
-            exact and_comm
-          rw [hdiff_eq, hset_eq]
-          have hfin_d : {k : ℕ | ∑ j ∈ Finset.range (k + 1),
-              clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff}.Finite := by
-            rw [← hset_eq]; exact (hfin_b i).sdiff
-          dsimp only [diffCnt]
-          rw [← hfin_d.cast_ncard_eq]
-          simp
-        · have hb : b ≤ 0 := hsign.resolve_left ha
-          let v : ℝ → Fin (2 * N) → ℕ := fun t i => ringCount input0 (sites i) false (-t)
-          let lo : Fin (2 * N) → ℕ := fun i => ringCount input0 (sites i) false (-b)
-          let hi : Fin (2 * N) → ℕ := fun i => ringCount input0 (sites i) false (-a)
-          have hfin_a : ∀ i, (ringSet input0 (sites i) false (-a)).Finite := by
-            intro i; simpa [goodSiteClocks, ha] using hgood i
-          have hv_anti : ∀ s ∈ Set.Ico a b, ∀ t ∈ Set.Ico a b, s ≤ t → ∀ i, v t i ≤ v s i := by
-            intro s hs t _ hst i
-            simp only [v, ringCount_eq_ncard]
-            refine Set.ncard_le_ncard (fun k hk => lt_of_lt_of_le hk (neg_le_neg hst))
-              ((hfin_a i).subset fun k hk => lt_of_lt_of_le hk (neg_le_neg hs.1))
-          have hv_lo : ∀ t ∈ Set.Ico a b, ∀ i, lo i ≤ v t i := by
-            intro t ht i
-            simp only [lo, v, ringCount_eq_ncard]
-            refine Set.ncard_le_ncard (fun k hk => lt_of_lt_of_le hk (neg_le_neg (le_of_lt ht.2)))
-              ((hfin_a i).subset fun k hk => lt_of_lt_of_le hk (neg_le_neg ht.1))
-          have hv_hi : ∀ t ∈ Set.Ico a b, ∀ i, v t i ≤ hi i := by
-            intro t ht i
-            simp only [hi, v, ringCount_eq_ncard]
-            refine Set.ncard_le_ncard (fun k hk => lt_of_lt_of_le hk (neg_le_neg ht.1)) (hfin_a i)
-          have hU_eq : U = (fun u : Fin (2 * N) → ℕ => fun i => -(u i : ℤ)) '' (v '' Set.Ico a b) := by
-            ext u
-            simp only [U, Set.mem_image]
-            constructor
-            · rintro ⟨t, ht, rfl⟩
-              refine ⟨v t, ⟨t, ht, rfl⟩, ?_⟩
-              funext i
-              have htneg : ¬ 0 ≤ t := not_le.mpr (lt_of_lt_of_le ht.2 hb)
-              simp [siteIndex, htneg, v]
-            · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-              refine ⟨t, ht, ?_⟩
-              funext i
-              have htneg : ¬ 0 ≤ t := not_le.mpr (lt_of_lt_of_le ht.2 hb)
-              simp [siteIndex, htneg, v]
-          have hU_card : ((U.encard : ℕ∞) : ℝ≥0∞) ≤ ((v '' Set.Ico a b).encard : ℝ≥0∞) := by
-            rw [hU_eq]
-            exact_mod_cast Set.encard_image_le _ _
-          refine hU_card.trans ((card_monotone_image_le (Or.inr hv_anti) hv_lo hv_hi).trans ?_)
-          refine add_le_add le_rfl (Finset.sum_le_sum fun i _ => ?_)
-          have hsub : ringSet input0 (sites i) false (-b) ⊆ ringSet input0 (sites i) false (-a) :=
-            fun k hk => lt_of_lt_of_le hk (neg_le_neg (le_of_lt hab))
-          have hdiff_eq : (hi i - lo i : ℕ) =
-              (ringSet input0 (sites i) false (-a) \ ringSet input0 (sites i) false (-b)).ncard := by
-            simp only [hi, lo, ringCount_eq_ncard]
-            have hunion : (ringSet input0 (sites i) false (-a) \ ringSet input0 (sites i) false (-b)) ∪
-                ringSet input0 (sites i) false (-b) = ringSet input0 (sites i) false (-a) :=
-              Set.diff_union_of_subset hsub
-            have hadd := Set.ncard_union_eq disjoint_sdiff_self_left (hfin_a i).sdiff
-              ((hfin_a i).subset hsub)
-            rw [hunion] at hadd
-            omega
-          have hset_eq : ringSet input0 (sites i) false (-a) \ ringSet input0 (sites i) false (-b) =
-              {k : ℕ | ∑ j ∈ Finset.range (k + 1),
-                clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff} := by
-            ext k
-            simp only [Set.mem_diff, ringSet, Bool.false_eq_true, ↓reduceIte, Set.mem_ofPred_eq,
-              I_diff, ha, fwd, decide_false, Set.mem_Ico, ringTime, input0, hclock_eq, not_lt]
-            exact and_comm
-          rw [hdiff_eq, hset_eq]
-          have hfin_d : {k : ℕ | ∑ j ∈ Finset.range (k + 1),
-              clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff}.Finite := by
-            rw [← hset_eq]; exact (hfin_a i).sdiff
-          dsimp only [diffCnt]
-          rw [← hfin_d.cast_ncard_eq]
-          simp
-      have hU_fin : U.Finite := by
-        rw [← Set.encard_lt_top_iff]
-        have hlt_top : ((U.encard : ℕ∞) : ℝ≥0∞) < ⊤ := by
-          refine lt_of_le_of_lt hcardU ?_
-          refine ENNReal.add_lt_top.mpr ⟨ENNReal.one_lt_top, ?_⟩
-          rw [ENNReal.sum_lt_top]
-          intro i _
-          have hfi : (ringSet input0 (sites i) fwd (if 0 ≤ a then b else -a)).Finite := hgood i
-          have hsub : {k : ℕ | ∑ j ∈ Finset.range (k + 1),
-              clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff} ⊆
-              ringSet input0 (sites i) fwd (if 0 ≤ a then b else -a) := by
-            intro k hk
-            by_cases ha : 0 ≤ a
-            · simp only [I_diff, ha, ↓reduceIte, Set.mem_Ioc, Set.mem_ofPred_eq] at hk
-              simp only [ringSet, fwd, ha, decide_true, ↓reduceIte, ringTime, input0, hclock_eq,
-                Set.mem_ofPred_eq]
-              simpa [fwd, ha] using hk.2
-            · simp only [I_diff, ha, ↓reduceIte, Set.mem_Ico, Set.mem_ofPred_eq] at hk
-              simp only [ringSet, fwd, ha, decide_false, Bool.false_eq_true, ↓reduceIte, ringTime,
-                input0, hclock_eq, Set.mem_ofPred_eq]
-              simpa [fwd, ha] using hk.2
-          have hfd := hfi.subset hsub
-          dsimp only [diffCnt]
-          rw [hfd.encard_eq_coe_toFinset_card]
-          simp
-        by_contra h
-        rw [not_lt, top_le_iff] at h
-        rw [h, ENat.toENNReal_top] at hlt_top
-        exact lt_irrefl ⊤ hlt_top
-      have hslice_sub : (fun marks => (marks, clocks)) ⁻¹' E' ⊆
-          ⋃ u ∈ hU_fin.toFinset, {marks | ∀ k : Fin N,
-            ∑ m : Fin N with m.1 ≤ k.1,
-              (marks ⟨(sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)), rfl⟩ -
-               marks ⟨(sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩)), rfl⟩) ≤ 0} := by
-        intro marks hmarks
-        simp only [Set.mem_preimage, E', E, Set.mem_ofPred_eq, intervalEvent] at hmarks
-        rcases hmarks with ⟨_, q, hq, hw⟩
-        let u : Fin (2 * N) → ℤ := fun i => siteIndex input0 (sites i) (q : ℝ)
-        have huU : u ∈ U := ⟨(q : ℝ), hq, rfl⟩
-        refine Set.mem_iUnion₂.mpr ⟨u, hU_fin.mem_toFinset.mpr huU, fun k => ?_⟩
-        have hwk := hw k
-        simpa [weights_eq_siteIndex, hsi_eq, hmark_eq, u] using hwk
-      calc lawMarks ((fun marks => (marks, clocks)) ⁻¹' E')
-          ≤ lawMarks (⋃ u ∈ hU_fin.toFinset, {marks | ∀ k : Fin N,
-              ∑ m : Fin N with m.1 ≤ k.1,
-                (marks ⟨(sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)), rfl⟩ -
-                 marks ⟨(sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩)), rfl⟩) ≤ 0}) :=
-            measure_mono hslice_sub
-        _ ≤ ∑ u ∈ hU_fin.toFinset, lawMarks {marks | ∀ k : Fin N,
-              ∑ m : Fin N with m.1 ≤ k.1,
-                (marks ⟨(sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)), rfl⟩ -
-                 marks ⟨(sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩)), rfl⟩) ≤ 0} :=
-            measure_biUnion_finset_le _ _
-        _ = (hU_fin.toFinset.card : ℝ≥0∞) * walkProb N := by
-            have hwalk : ∀ u : Fin (2 * N) → ℤ,
-                lawMarks {marks | ∀ k : Fin N,
-                  ∑ m : Fin N with m.1 ≤ k.1,
-                    (marks ⟨(sites ⟨2 * m.1, by omega⟩, Sum.inl (u ⟨2 * m.1, by omega⟩)), rfl⟩ -
-                     marks ⟨(sites ⟨2 * m.1 + 1, by omega⟩, Sum.inl (u ⟨2 * m.1 + 1, by omega⟩)), rfl⟩) ≤ 0} =
-                walkProb N := fun u => prob_marks_walk_eq sites hsites u
-            simp_rw [hwalk]
-            rw [Finset.sum_const, nsmul_eq_mul]
-        _ = ((U.encard : ℕ∞) : ℝ≥0∞) * walkProb N := by
-            rw [hU_fin.encard_eq_coe_toFinset_card]; simp
-        _ ≤ (1 + ∑ i : Fin (2 * N), diffCnt clocks i) * walkProb N :=
-            mul_le_mul' hcardU le_rfl
-    · have hempty : (fun marks => (marks, clocks)) ⁻¹' E' = ∅ := by
-        ext marks
-        simp only [Set.mem_preimage, E', E, Set.mem_ofPred_eq, intervalEvent, hgood_eq,
-          Set.mem_empty_iff_false, iff_false, not_and]
-        intro h; exact absurd h hgood
+private def idxCond (r : Rings) (z : Site) (fwd : Bool) (u : ℝ) (n : ℕ) : Prop :=
+  (∀ k < n, if fwd then ringTimeR r z fwd (k + 1) ≤ u else ringTimeR r z fwd (k + 1) < u) ∧
+  ¬ (if fwd then ringTimeR r z fwd (n + 1) ≤ u else ringTimeR r z fwd (n + 1) < u)
+
+private lemma measurableSet_idxCond (z : Site) (fwd : Bool) (u : ℝ) (n : ℕ) :
+    MeasurableSet {r : Rings | idxCond r z fwd u n} := by
+  have hrt : ∀ m : ℕ, Measurable (fun r : Rings => ringTimeR r z fwd m) := fun m => by
+    unfold ringTimeR; fun_prop
+  have hsplit : {r : Rings | idxCond r z fwd u n} =
+      (⋂ k : Fin n, {r : Rings | if fwd then ringTimeR r z fwd (k.1 + 1) ≤ u else ringTimeR r z fwd (k.1 + 1) < u}) ∩
+      ({r : Rings | if fwd then ringTimeR r z fwd (n + 1) ≤ u else ringTimeR r z fwd (n + 1) < u})ᶜ := by
+    ext r
+    simp only [idxCond, mem_ofPred_eq, mem_inter_iff, mem_iInter, mem_compl_iff]
+    exact ⟨fun ⟨h1, h2⟩ => ⟨fun k => h1 k.1 k.2, h2⟩, fun ⟨h1, h2⟩ => ⟨fun k hk => h1 ⟨k, hk⟩, h2⟩⟩
+  rw [hsplit]
+  refine MeasurableSet.inter (MeasurableSet.iInter fun k => ?_) (MeasurableSet.compl ?_)
+  · cases fwd
+    · simpa using measurableSet_lt (hrt (k.1 + 1)) measurable_const
+    · simpa using measurableSet_le (hrt (k.1 + 1)) measurable_const
+  · cases fwd
+    · simpa using measurableSet_lt (hrt (n + 1)) measurable_const
+    · simpa using measurableSet_le (hrt (n + 1)) measurable_const
+
+private def goodInterval (x₀ x₁ y₀ y₁ : ℤ) (N K : ℕ) (posSide : Bool) (a b : ℝ) : Set Sample :=
+  {input | (eSplit input).2 ∈ goodRings ∧
+    ∃ q : ℚ,
+      (if posSide then a ≤ (q : ℝ) ∧ (q : ℝ) < b else -b ≤ (q : ℝ) ∧ (q : ℝ) < -a) ∧
+      twoWalkOk x₀ x₁ y₀ y₁ N K (eSplit input).1
+        (fun i => if posSide then (ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) true (q : ℝ) : ℤ)
+          else -(ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) false (-(q : ℝ)) : ℤ))}
+
+private lemma measurableSet_goodInterval (x₀ x₁ y₀ y₁ : ℤ) (N K : ℕ) (posSide : Bool) (a b : ℝ) :
+    MeasurableSet (goodInterval x₀ x₁ y₀ y₁ N K posSide a b) := by
+  have heq : goodInterval x₀ x₁ y₀ y₁ N K posSide a b =
+      eSplit ⁻¹' (⋃ q : ℚ, ⋃ (_ : if posSide then a ≤ (q : ℝ) ∧ (q : ℝ) < b else -b ≤ (q : ℝ) ∧ (q : ℝ) < -a),
+        ⋃ v : WalkIdx N → ℕ,
+          {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m (fun i => if posSide then (v i : ℤ) else -(v i : ℤ))} ×ˢ
+          (goodRings ∩ ⋂ i : WalkIdx N,
+            {r : Rings | idxCond r (siteFn x₀ x₁ y₀ y₁ N i) posSide (if posSide then (q : ℝ) else -(q : ℝ)) (v i)})) := by
+    ext input
+    simp only [goodInterval, mem_ofPred_eq, mem_preimage, mem_iUnion, mem_prod, mem_inter_iff, mem_iInter]
+    constructor
+    · rintro ⟨hr, q, hq, hok⟩
+      refine ⟨q, hq, fun i => ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide
+        (if posSide then (q : ℝ) else -(q : ℝ)), ?_, hr, ?_⟩
+      · cases posSide <;> simpa using hok
+      · intro i
+        exact (ringCountR_eq_iff hr (siteFn x₀ x₁ y₀ y₁ N i) posSide _ _).mp rfl
+    · rintro ⟨q, hq, v, hok, hr, hidx⟩
+      refine ⟨hr, q, hq, ?_⟩
+      have hv : ∀ i, ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide
+          (if posSide then (q : ℝ) else -(q : ℝ)) = v i := fun i =>
+        (ringCountR_eq_iff hr (siteFn x₀ x₁ y₀ y₁ N i) posSide _ _).mpr (hidx i)
+      cases posSide
+      · simp only [Bool.false_eq_true, ite_false] at hv hok ⊢
+        simpa only [hv] using hok
+      · simp only [ite_true] at hv hok ⊢
+        simpa only [hv] using hok
+  rw [heq]
+  refine (MeasurableSet.iUnion fun q => MeasurableSet.iUnion fun _ =>
+    MeasurableSet.iUnion fun v => ?_).preimage eSplit.measurable
+  refine (measurableSet_twoWalkOk _ _ _ _ _ _ _).prod ?_
+  exact measurableSet_goodRings.inter (MeasurableSet.iInter fun i => measurableSet_idxCond _ _ _ _)
+
+private lemma monotone_vec_card_le' {ι : Type*} [Fintype ι] {T : Type*} [LinearOrder T]
+    (f : T → ι → ℕ) (hmono : ∀ i : ι, Monotone (fun t => f t i))
+    (lo hi : ι → ℕ) (hlo : ∀ t i, lo i ≤ f t i) (hhi : ∀ t i, f t i ≤ hi i)
+    (hlohi : ∀ i, lo i ≤ hi i) :
+    (Set.range f).Finite ∧ (Set.range f).ncard ≤ 1 + ∑ i : ι, (hi i - lo i) := by
+  let S : Set ℕ := (Finset.Icc (∑ i : ι, lo i) (∑ i : ι, hi i) : Set ℕ)
+  let sumFn : (ι → ℕ) → ℕ := fun v => ∑ i : ι, v i
+  have hinj : Set.InjOn sumFn (Set.range f) := by
+    rintro _ ⟨t1, rfl⟩ _ ⟨t2, rfl⟩ hsum
+    rcases le_total t1 t2 with hle | hle
+    · funext i
+      by_contra hne
+      have hlt : f t1 i < f t2 i := lt_of_le_of_ne (hmono i hle) hne
+      have hslt : ∑ j : ι, f t1 j < ∑ j : ι, f t2 j :=
+        Finset.sum_lt_sum (fun j _ => hmono j hle) ⟨i, Finset.mem_univ i, hlt⟩
+      exact hslt.ne hsum
+    · funext i
+      by_contra hne
+      have hlt : f t2 i < f t1 i := lt_of_le_of_ne (hmono i hle) (Ne.symm hne)
+      have hslt : ∑ j : ι, f t2 j < ∑ j : ι, f t1 j :=
+        Finset.sum_lt_sum (fun j _ => hmono j hle) ⟨i, Finset.mem_univ i, hlt⟩
+      exact hslt.ne hsum.symm
+  have hmaps : Set.MapsTo sumFn (Set.range f) S := by
+    rintro _ ⟨t, rfl⟩
+    exact Finset.mem_coe.mpr (Finset.mem_Icc.mpr
+      ⟨Finset.sum_le_sum fun i _ => hlo t i, Finset.sum_le_sum fun i _ => hhi t i⟩)
+  have hSfin : S.Finite := Finset.finite_toSet _
+  have hfin : (Set.range f).Finite :=
+    Set.Finite.of_finite_image (hSfin.subset hmaps.image_subset) hinj
+  have hcard : (Set.range f).ncard ≤ S.ncard := by
+    rw [← hinj.ncard_image]
+    exact Set.ncard_le_ncard hmaps.image_subset hSfin
+  refine ⟨hfin, le_trans hcard ?_⟩
+  rw [Set.ncard_coe_finset, Nat.card_Icc]
+  have hsub_eq : ∑ i : ι, (hi i - lo i) + ∑ i : ι, lo i = ∑ i : ι, hi i := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => Nat.sub_add_cancel (hlohi i)
+  omega
+
+private lemma measure_goodInterval_le {x₀ x₁ y₀ y₁ : ℤ} (hx : x₀ ≤ x₁) (hy : y₀ < y₁)
+    (N K : ℕ) (posSide : Bool) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    law (goodInterval x₀ x₁ y₀ y₁ N K posSide a b) ≤
+      (1 + ((4 * N : ℕ) : ℝ≥0∞) * ENNReal.ofReal (b - a)) *
+        (μWalk (stayBelow N (K : ℝ)) * μWalk (stayBelow N (K : ℝ))) := by
+  let E : Set (Marks × Rings) := eSplit.symm ⁻¹' goodInterval x₀ x₁ y₀ y₁ N K posSide a b
+  have hEm : MeasurableSet E :=
+    (measurableSet_goodInterval x₀ x₁ y₀ y₁ N K posSide a b).preimage eSplit.symm.measurable
+  have hlaw : law (goodInterval x₀ x₁ y₀ y₁ N K posSide a b) = (lawMarks.prod lawRings) E := by
+    rw [← map_eSplit_symm, Measure.map_apply eSplit.symm.measurable
+      (measurableSet_goodInterval x₀ x₁ y₀ y₁ N K posSide a b)]
+  rw [hlaw, Measure.prod_apply_symm hEm]
+  let p2 : ℝ≥0∞ := μWalk (stayBelow N (K : ℝ)) * μWalk (stayBelow N (K : ℝ))
+  have hslice : ∀ r : Rings, lawMarks ((fun m => (m, r)) ⁻¹' E) ≤
+      (1 + ∑ i : WalkIdx N, ((ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b -
+        ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a : ℕ) : ℝ≥0∞)) * p2 := by
+    intro r
+    by_cases hr : r ∈ goodRings
+    · let T := {u : ℝ // a ≤ u ∧ u ≤ b}
+      let f : T → WalkIdx N → ℕ := fun u i => ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide u.1
+      have hmono : ∀ i : WalkIdx N, Monotone (fun u : T => f u i) := fun i u1 u2 hu =>
+        ringCountR_mono hr (siteFn x₀ x₁ y₀ y₁ N i) posSide hu
+      have hlo : ∀ (u : T) (i : WalkIdx N),
+          ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a ≤ f u i := fun u i =>
+        ringCountR_mono hr (siteFn x₀ x₁ y₀ y₁ N i) posSide u.2.1
+      have hhi : ∀ (u : T) (i : WalkIdx N),
+          f u i ≤ ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b := fun u i =>
+        ringCountR_mono hr (siteFn x₀ x₁ y₀ y₁ N i) posSide u.2.2
+      have hlohi : ∀ i : WalkIdx N,
+          ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a ≤
+          ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b := fun i =>
+        ringCountR_mono hr (siteFn x₀ x₁ y₀ y₁ N i) posSide hab
+      obtain ⟨hVfin, hVcard⟩ := monotone_vec_card_le' f hmono _ _ hlo hhi hlohi
+      have hsub : (fun m => (m, r)) ⁻¹' E ⊆
+          ⋃ v ∈ hVfin.toFinset, {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m
+            (fun i => if posSide then (v i : ℤ) else -(v i : ℤ))} := by
+        intro m hm
+        simp only [mem_preimage, E, goodInterval, mem_ofPred_eq, MeasurableEquiv.apply_symm_apply] at hm
+        rcases hm with ⟨_, q, hq, hok⟩
+        have hu_mem : (if posSide then (q : ℝ) else -(q : ℝ)) ∈ Set.Icc a b := by
+          cases posSide <;> simp at hq ⊢ <;> constructor <;> linarith
+        let u : T := ⟨if posSide then (q : ℝ) else -(q : ℝ), hu_mem.1, hu_mem.2⟩
+        refine mem_biUnion (hVfin.mem_toFinset.mpr ⟨u, rfl⟩) ?_
+        cases posSide <;> simpa [u, f] using hok
+      calc lawMarks ((fun m => (m, r)) ⁻¹' E)
+          ≤ lawMarks (⋃ v ∈ hVfin.toFinset, {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m
+              (fun i => if posSide then (v i : ℤ) else -(v i : ℤ))}) := measure_mono hsub
+        _ ≤ ∑ v ∈ hVfin.toFinset, lawMarks {m : Marks | twoWalkOk x₀ x₁ y₀ y₁ N K m
+              (fun i => if posSide then (v i : ℤ) else -(v i : ℤ))} := measure_biUnion_finset_le _ _
+        _ = ∑ _v ∈ hVfin.toFinset, p2 := Finset.sum_congr rfl fun v _ => lawMarks_twoWalkOk hx hy N K _
+        _ = (hVfin.toFinset.card : ℝ≥0∞) * p2 := by simp
+        _ ≤ (1 + ∑ i : WalkIdx N, ((ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b -
+              ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a : ℕ) : ℝ≥0∞)) * p2 := by
+            refine mul_le_mul' ?_ le_rfl
+            rw [← Set.ncard_eq_toFinset_card _ hVfin]
+            exact_mod_cast hVcard
+    · have hempty : (fun m => (m, r)) ⁻¹' E = ∅ := by
+        ext m
+        simp only [mem_preimage, E, goodInterval, mem_ofPred_eq, MeasurableEquiv.apply_symm_apply,
+          mem_empty_iff_false, iff_false, not_and]
+        intro h; exact (hr h).elim
       rw [hempty, measure_empty]
       exact bot_le
-  have hmd : ∀ i : Fin (2 * N), Measurable (fun clocks => diffCnt clocks i) := by
-    intro i
-    have heq : (fun clocks : (i : {idx : Idx // ¬ p idx}) → ℝ => diffCnt clocks i) =
-        fun clocks => ∑' k : ℕ, ({clocks : (i : {idx : Idx // ¬ p idx}) → ℝ |
-          ∑ j ∈ Finset.range (k + 1),
-            clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff}).indicator
-          (fun _ => (1 : ℝ≥0∞)) clocks := by
-      funext clocks
-      simp only [diffCnt, encard_coe_eq_tsum_indicator]
-      refine tsum_congr fun k => ?_
-      by_cases hk : ∑ j ∈ Finset.range (k + 1),
-          clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff
-      · rw [Set.indicator_of_mem (show k ∈ {k : ℕ | ∑ j ∈ Finset.range (k + 1),
-            clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff} from hk),
-          Set.indicator_of_mem (show clocks ∈ {clocks : (i : {idx : Idx // ¬ p idx}) → ℝ |
-            ∑ j ∈ Finset.range (k + 1),
-              clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff} from hk)]
-        rfl
-      · rw [Set.indicator_of_notMem (show k ∉ {k : ℕ | ∑ j ∈ Finset.range (k + 1),
-            clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff} from hk),
-          Set.indicator_of_notMem (show clocks ∉ {clocks : (i : {idx : Idx // ¬ p idx}) → ℝ |
-            ∑ j ∈ Finset.range (k + 1),
-              clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ ∈ I_diff} from hk)]
-    rw [heq]
-    exact Measurable.ennreal_tsum fun k =>
-      measurable_const.indicator
-        (hI_meas.preimage (Finset.measurable_sum _ fun j _ => measurable_pi_apply _))
-  calc ∫⁻ clocks, lawMarks ((fun marks => (marks, clocks)) ⁻¹' E') ∂lawClocks
-      ≤ ∫⁻ clocks, (1 + ∑ i : Fin (2 * N), diffCnt clocks i) * walkProb N ∂lawClocks :=
+  calc ∫⁻ r, lawMarks ((fun m => (m, r)) ⁻¹' E) ∂lawRings
+      ≤ ∫⁻ r, (1 + ∑ i : WalkIdx N, ((ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b -
+          ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a : ℕ) : ℝ≥0∞)) * p2 ∂lawRings :=
         lintegral_mono hslice
-    _ = (∫⁻ clocks, (1 + ∑ i : Fin (2 * N), diffCnt clocks i) ∂lawClocks) * walkProb N := by
-        rw [lintegral_mul_const _ (Measurable.const_add (Finset.measurable_sum _ fun i _ => hmd i) 1)]
-    _ = (1 + ∑ i : Fin (2 * N), ∫⁻ clocks, diffCnt clocks i ∂lawClocks) * walkProb N := by
+    _ = (∫⁻ r, (1 + ∑ i : WalkIdx N, ((ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b -
+          ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a : ℕ) : ℝ≥0∞)) ∂lawRings) * p2 :=
+        lintegral_mul_const' _ _ (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))
+    _ = (1 + ∑ i : WalkIdx N, ENNReal.ofReal (b - a)) * p2 := by
+        congr 1
+        have hms : ∀ i : WalkIdx N, AEMeasurable
+            (fun r : Rings => ((ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b -
+              ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a : ℕ) : ℝ≥0∞)) lawRings := by
+          intro i
+          have hm_u : ∀ u : ℝ, AEMeasurable (fun r : Rings =>
+              (ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide u : ℝ≥0∞)) lawRings := fun u => by
+            have hmp : MeasurePreserving (fun r : Rings => fun j : ℕ =>
+                r (siteFn x₀ x₁ y₀ y₁ N i, (posSide, j))) lawRings μSeq :=
+              ⟨by fun_prop, ringSeq_map _ _⟩
+            have hm1 := aemeasurable_ringCountSeq posSide u
+            rw [← hmp.map_eq] at hm1
+            exact hm1.comp_measurable hmp.measurable
+          have hfn : (fun r : Rings => ((ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b -
+              ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a : ℕ) : ℝ≥0∞)) =
+              (fun r => (ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide b : ℝ≥0∞) -
+                (ringCountR r (siteFn x₀ x₁ y₀ y₁ N i) posSide a : ℝ≥0∞)) := by
+            ext r; exact ENNReal.natCast_sub _ _
+          rw [hfn]
+          exact (hm_u b).sub (hm_u a)
         rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-          lintegral_finset_sum _ (fun i _ => hmd i)]
-    _ = (1 + (2 * N : ℝ≥0∞) * ENNReal.ofReal (b - a)) * walkProb N := by
-        have hdiff_int : ∀ i : Fin (2 * N), ∫⁻ clocks, diffCnt clocks i ∂lawClocks =
-            ENNReal.ofReal (b - a) := by
-          intro i
-          let proj : ((j : {idx : Idx // ¬ p idx}) → ℝ) → (ℕ → ℝ) :=
-            fun clocks j => clocks ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩
-          have hproj_meas : Measurable proj := measurable_pi_lambda _ (fun j => measurable_pi_apply _)
-          have hproj_map : Measure.map proj lawClocks =
-              Measure.infinitePi (fun _ : ℕ => expMeasure 1) := by
-            refine Measure.eq_infinitePi (fun _ : ℕ => expMeasure 1) fun s t ht => ?_
-            rw [Measure.map_apply hproj_meas (MeasurableSet.pi s.countable_toSet (fun j _ => ht j))]
-            let s' : Finset {idx : Idx // ¬ p idx} :=
-              s.image (fun j => ⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩)
-            let t' : {idx : Idx // ¬ p idx} → Set ℝ := fun idx =>
-              match idx.1.2 with
-              | Sum.inr (_, j) => t j
-              | Sum.inl _ => Set.univ
-            have ht' : ∀ idx ∈ s', MeasurableSet (t' idx) := by
-              intro idx hidx; rcases Finset.mem_image.mp hidx with ⟨j, _, rfl⟩; exact ht j
-            have hpre : proj ⁻¹' ((s : Set ℕ).pi t) = (s' : Set {idx : Idx // ¬ p idx}).pi t' := by
-              ext clocks
-              simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, s', Finset.mem_image, proj]
-              constructor
-              · rintro h _ ⟨j, hj, rfl⟩; exact h j hj
-              · intro h j hj; exact h _ ⟨j, hj, rfl⟩
-            rw [hpre, Measure.infinitePi_pi _ ht']
-            symm
-            refine Finset.prod_bij (fun j _ => (⟨(sites i, Sum.inr (fwd, j)), by simp [p]⟩ : {idx : Idx // ¬ p idx})) ?_ ?_ ?_ ?_
-            · intro j hj; exact Finset.mem_image.mpr ⟨j, hj, rfl⟩
-            · intro j₁ _ j₂ _ h
-              have h1 := congrArg (fun x : {idx : Idx // ¬ p idx} => x.1.2) h
-              injection h1 with h2; injection h2
-            · intro idx hidx; rcases Finset.mem_image.mp hidx with ⟨j, hj, rfl⟩; exact ⟨j, hj, rfl⟩
-            · intro _ _; rfl
-          have hf_meas : Measurable (fun w : ℕ → ℝ =>
-              (({k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff}.encard : ℕ∞) : ℝ≥0∞)) := by
-            have heq : (fun w : ℕ → ℝ =>
-                (({k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff}.encard : ℕ∞) : ℝ≥0∞)) =
-                fun w => ∑' k : ℕ, ({w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff}).indicator
-                  (fun _ => (1 : ℝ≥0∞)) w := by
-              funext w
-              rw [encard_coe_eq_tsum_indicator]
-              refine tsum_congr fun k => ?_
-              by_cases hk : ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff
-              · rw [Set.indicator_of_mem (show k ∈ {k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff} from hk),
-                  Set.indicator_of_mem (show w ∈ {w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff} from hk)]
-                rfl
-              · rw [Set.indicator_of_notMem (show k ∉ {k : ℕ | ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff} from hk),
-                  Set.indicator_of_notMem (show w ∉ {w : ℕ → ℝ | ∑ j ∈ Finset.range (k + 1), w j ∈ I_diff} from hk)]
-            rw [heq]
-            exact Measurable.ennreal_tsum fun k =>
-              measurable_const.indicator
-                (hI_meas.preimage (Finset.measurable_sum _ fun j _ => measurable_pi_apply j))
-          have hchange := lintegral_map hf_meas hproj_meas (μ := lawClocks)
-          rw [hproj_map, lintegral_ringCount_in_set hI_meas hI_nonneg, hI_vol] at hchange
-          exact hchange.symm
-        simp_rw [hdiff_int]
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        norm_cast
+          lintegral_finsetSum' _ fun i _ => hms i]
+        congr 1
+        refine Finset.sum_congr rfl fun i _ => lintegral_ringCountR_sub _ posSide ha hab
+    _ = (1 + ((4 * N : ℕ) : ℝ≥0∞) * ENNReal.ofReal (b - a)) * p2 := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
+          nsmul_eq_mul]
+        congr 1; congr 1; congr 1
+        exact_mod_cast (show 2 * (N * 2) = 4 * N by ring)
 
-/-! ### Disjointness, independence, Fatou bound, and main theorem -/
+/-! ### Section 7: Hausdorff dimension zero for bounded two-sided walk times -/
 
-def bwdSites (x₁ y₁ : ℤ) (N : ℕ) : Fin (2 * N) → Site :=
-  fun i => if i.1 % 2 = 0 then bwdSiteA x₁ y₁ (i.1 / 2) else bwdSiteB x₁ y₁ (i.1 / 2)
+private def walkTimeSet (x₀ x₁ y₀ y₁ : ℤ) (M K : ℕ) (posSide : Bool) (input : Sample) : Set ℝ :=
+  {t : ℝ | (if posSide then 0 ≤ t ∧ t < (M : ℝ) else -(M : ℝ) ≤ t ∧ t < 0) ∧
+    ∀ N : ℕ, 1 ≤ N →
+      (∑ r ∈ Finset.range N, (weights input t (x₁ + 1 + (r : ℤ), y₀) -
+        weights input t (x₁ + 1 + (r : ℤ), y₁)) ≤ (K : ℝ)) ∧
+      (∑ r ∈ Finset.range N, (weights input t (x₀ - 1 - (r : ℤ), y₁) -
+        weights input t (x₀ - 1 - (r : ℤ), y₀)) ≤ (K : ℝ))}
 
-def fwdSites (x₂ y₂ : ℤ) (N : ℕ) : Fin (2 * N) → Site :=
-  fun i => if i.1 % 2 = 0 then fwdSiteA x₂ y₂ (i.1 / 2) else fwdSiteB x₂ y₂ (i.1 / 2)
+private lemma ediam_Ico_le (a b : ℝ) :
+    Metric.ediam (Ico a b) ≤ ENNReal.ofReal (b - a) := by
+  refine Metric.ediam_le fun x hx y hy => ?_
+  rw [edist_dist, Real.dist_eq]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [abs_le]
+  constructor <;> linarith [hx.1, hx.2, hy.1, hy.2]
 
-lemma bwdSites_injective (x₁ y₁ : ℤ) (N : ℕ) : Function.Injective (bwdSites x₁ y₁ N) := by
-  intro i j h
-  unfold bwdSites bwdSiteA bwdSiteB at h
-  by_cases hi : i.1 % 2 = 0 <;> by_cases hj : j.1 % 2 = 0
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h
-    exact Fin.ext (by omega)
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h; omega
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h; omega
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h
-    exact Fin.ext (by omega)
-
-lemma fwdSites_injective (x₂ y₂ : ℤ) (N : ℕ) : Function.Injective (fwdSites x₂ y₂ N) := by
-  intro i j h
-  unfold fwdSites fwdSiteA fwdSiteB at h
-  by_cases hi : i.1 % 2 = 0 <;> by_cases hj : j.1 % 2 = 0
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h
-    exact Fin.ext (by omega)
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h; omega
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h; omega
-  · simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h
-    exact Fin.ext (by omega)
-
-lemma bwdSites_disjoint_fwdSites {x₁ y₁ x₂ y₂ : ℤ} (hx : x₁ ≤ x₂) (hy : y₁ ≤ y₂) (N : ℕ)
-    (i j : Fin (2 * N)) : bwdSites x₁ y₁ N i ≠ fwdSites x₂ y₂ N j := by
-  intro h
-  unfold bwdSites fwdSites bwdSiteA bwdSiteB fwdSiteA fwdSiteB at h
-  by_cases hi : i.1 % 2 = 0 <;> by_cases hj : j.1 % 2 = 0 <;>
-    simp only [hi, hj, ↓reduceIte, Prod.mk.injEq] at h <;> omega
-
-lemma bwdWalk_iff_walkCond (w : Site → ℝ) (x₁ y₁ : ℤ) (N : ℕ) :
-    bwdWalk w x₁ y₁ N ↔ walkCond N (bwdSites x₁ y₁ N) w := by
-  unfold bwdWalk walkCond
-  constructor
-  · intro h k
-    have hk := h (k.1 + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
-    have hsum : ∑ m : Fin N with m.1 ≤ k.1,
-        (w (bwdSites x₁ y₁ N ⟨2 * m.1, by omega⟩) - w (bwdSites x₁ y₁ N ⟨2 * m.1 + 1, by omega⟩)) =
-        ∑ m ∈ Finset.range (k.1 + 1), (w (bwdSiteA x₁ y₁ m) - w (bwdSiteB x₁ y₁ m)) := by
-      refine Finset.sum_bij (fun m _ => m.1) ?_ ?_ ?_ ?_
-      · intro m hm; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-        exact Finset.mem_range.mpr (by omega)
-      · intro m₁ _ m₂ _ h; exact Fin.ext h
-      · intro m hm
-        have hmk : m < k.1 + 1 := Finset.mem_range.mp hm
-        refine ⟨⟨m, by omega⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega, rfl⟩
-      · intro m _
-        have h1 : (2 * m.1) % 2 = 0 := by omega
-        have h3 : (2 * m.1) / 2 = m.1 := by omega
-        have h4 : (2 * m.1 + 1) / 2 = m.1 := by omega
-        simp [bwdSites, h1, h3, h4]
-    rw [hsum]; exact hk
-  · intro h k hk
-    rcases Finset.mem_Icc.mp hk with ⟨hk1, hkN⟩
-    have hfin := h ⟨k - 1, by omega⟩
-    have hsum : ∑ m : Fin N with m.1 ≤ k - 1,
-        (w (bwdSites x₁ y₁ N ⟨2 * m.1, by omega⟩) - w (bwdSites x₁ y₁ N ⟨2 * m.1 + 1, by omega⟩)) =
-        ∑ m ∈ Finset.range k, (w (bwdSiteA x₁ y₁ m) - w (bwdSiteB x₁ y₁ m)) := by
-      refine Finset.sum_bij (fun m _ => m.1) ?_ ?_ ?_ ?_
-      · intro m hm; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-        exact Finset.mem_range.mpr (by omega)
-      · intro m₁ _ m₂ _ h; exact Fin.ext h
-      · intro m hm
-        have hmk : m < k := Finset.mem_range.mp hm
-        refine ⟨⟨m, by omega⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega, rfl⟩
-      · intro m _
-        have h1 : (2 * m.1) % 2 = 0 := by omega
-        have h3 : (2 * m.1) / 2 = m.1 := by omega
-        have h4 : (2 * m.1 + 1) / 2 = m.1 := by omega
-        simp [bwdSites, h1, h3, h4]
-    rw [← hsum]; exact hfin
-
-lemma fwdWalk_iff_walkCond (w : Site → ℝ) (x₂ y₂ : ℤ) (N : ℕ) :
-    fwdWalk w x₂ y₂ N ↔ walkCond N (fwdSites x₂ y₂ N) w := by
-  unfold fwdWalk walkCond
-  constructor
-  · intro h k
-    have hk := h (k.1 + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
-    have hsum : ∑ m : Fin N with m.1 ≤ k.1,
-        (w (fwdSites x₂ y₂ N ⟨2 * m.1, by omega⟩) - w (fwdSites x₂ y₂ N ⟨2 * m.1 + 1, by omega⟩)) =
-        ∑ m ∈ Finset.range (k.1 + 1), (w (fwdSiteA x₂ y₂ m) - w (fwdSiteB x₂ y₂ m)) := by
-      refine Finset.sum_bij (fun m _ => m.1) ?_ ?_ ?_ ?_
-      · intro m hm; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-        exact Finset.mem_range.mpr (by omega)
-      · intro m₁ _ m₂ _ h; exact Fin.ext h
-      · intro m hm
-        have hmk : m < k.1 + 1 := Finset.mem_range.mp hm
-        refine ⟨⟨m, by omega⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega, rfl⟩
-      · intro m _
-        have h1 : (2 * m.1) % 2 = 0 := by omega
-        have h3 : (2 * m.1) / 2 = m.1 := by omega
-        have h4 : (2 * m.1 + 1) / 2 = m.1 := by omega
-        simp [fwdSites, h1, h3, h4]
-    rw [hsum]; exact hk
-  · intro h k hk
-    rcases Finset.mem_Icc.mp hk with ⟨hk1, hkN⟩
-    have hfin := h ⟨k - 1, by omega⟩
-    have hsum : ∑ m : Fin N with m.1 ≤ k - 1,
-        (w (fwdSites x₂ y₂ N ⟨2 * m.1, by omega⟩) - w (fwdSites x₂ y₂ N ⟨2 * m.1 + 1, by omega⟩)) =
-        ∑ m ∈ Finset.range k, (w (fwdSiteA x₂ y₂ m) - w (fwdSiteB x₂ y₂ m)) := by
-      refine Finset.sum_bij (fun m _ => m.1) ?_ ?_ ?_ ?_
-      · intro m hm; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-        exact Finset.mem_range.mpr (by omega)
-      · intro m₁ _ m₂ _ h; exact Fin.ext h
-      · intro m hm
-        have hmk : m < k := Finset.mem_range.mp hm
-        refine ⟨⟨m, by omega⟩, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega, rfl⟩
-      · intro m _
-        have h1 : (2 * m.1) % 2 = 0 := by omega
-        have h3 : (2 * m.1) / 2 = m.1 := by omega
-        have h4 : (2 * m.1 + 1) / 2 = m.1 := by omega
-        simp [fwdSites, h1, h3, h4]
-    rw [← hsum]; exact hfin
-
-lemma intervalEvent_depends_only_on_sites (N : ℕ) (sites : Fin (2 * N) → Site)
-    (a b : ℝ) (p : Idx → Prop) [DecidablePred p]
-    (hp : ∀ i : Fin (2 * N), ∀ c : ℤ ⊕ (Bool × ℕ), p (sites i, c)) :
-    ∃ A : Set ((idx : {idx : Idx // p idx}) → ℝ),
-      {input : Sample | intervalEvent N sites a b input} =
-        (fun input (idx : {idx : Idx // p idx}) => input idx.1) ⁻¹' A := by
-  let ext0 : ((idx : {idx : Idx // p idx}) → ℝ) → Sample :=
-    fun f idx => if h : p idx then f ⟨idx, h⟩ else 0
-  refine ⟨ext0 ⁻¹' {input : Sample | intervalEvent N sites a b input}, ?_⟩
-  ext input
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage]
-  have heval : ∀ i : Fin (2 * N), ∀ c : ℤ ⊕ (Bool × ℕ),
-      ext0 (fun idx => input idx.1) (sites i, c) = input (sites i, c) := by
-    intro i c; simp [ext0, hp i c]
-  have hrt : ∀ i fwd k,
-      ringTime (ext0 (fun idx => input idx.1)) (sites i) fwd k = ringTime input (sites i) fwd k := by
-    intro i fwd k; simp only [ringTime, heval]
-  have hrc : ∀ i fwd u,
-      ringCount (ext0 (fun idx => input idx.1)) (sites i) fwd u = ringCount input (sites i) fwd u := by
-    intro i fwd u; simp only [ringCount, hrt]
-  have hwt : ∀ i t,
-      weights (ext0 (fun idx => input idx.1)) t (sites i) = weights input t (sites i) := by
-    intro i t; simp only [weights, hrc, heval]
-  simp only [intervalEvent, goodSiteClocks, ringSet, walkCond, hrt, hwt]
-
-lemma prob_bwd_fwd_interval_le {x₁ y₁ x₂ y₂ : ℤ} (hx : x₁ ≤ x₂) (hy : y₁ ≤ y₂)
-    {N : ℕ} (hN : 1 ≤ N) {a b : ℝ} (hab : a < b) (hsign : 0 ≤ a ∨ b ≤ 0)
-    (hlen : b - a = 1 / (N : ℝ)) :
-    law ({input : Sample | intervalEvent N (bwdSites x₁ y₁ N) a b input} ∩
-         {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) a b input}) ≤
-      9 * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-  let p : Idx → Prop := fun idx => idx.1 ∈ Set.range (bwdSites x₁ y₁ N)
-  haveI : DecidablePred p := Classical.decPred p
-  have hp1 : ∀ i : Fin (2 * N), ∀ c, p (bwdSites x₁ y₁ N i, c) :=
-    fun i _ => Set.mem_range_self i
-  have hp2 : ∀ i : Fin (2 * N), ∀ c, ¬ p (fwdSites x₂ y₂ N i, c) := by
-    intro i _ hmem
-    rcases hmem with ⟨j, hj⟩
-    exact bwdSites_disjoint_fwdSites hx hy N j i hj
-  obtain ⟨A₁, hA₁⟩ := intervalEvent_depends_only_on_sites N (bwdSites x₁ y₁ N) a b p hp1
-  obtain ⟨A₂, hA₂⟩ := intervalEvent_depends_only_on_sites N (fwdSites x₂ y₂ N) a b (fun idx => ¬ p idx) hp2
-  let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Idx => ℝ) p
-  have hA₁_meas : MeasurableSet A₁ := by
-    let s₁ : ((idx : {idx : Idx // p idx}) → ℝ) → Sample := fun f => e.symm (f, 0)
-    have hs₁_meas : Measurable s₁ :=
-      e.symm.measurable.comp (measurable_id.prodMk measurable_const)
-    have hpre : s₁ ⁻¹' {input : Sample | intervalEvent N (bwdSites x₁ y₁ N) a b input} = A₁ := by
-      ext f
-      rw [Set.mem_preimage, hA₁, Set.mem_preimage]
-      have hf : (fun idx : {idx : Idx // p idx} => s₁ f idx.1) = f := by
-        funext idx
-        simp [s₁, e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, idx.2]
-      rw [hf]
-    rw [← hpre]
-    exact (measurableSet_intervalEvent N (bwdSites x₁ y₁ N) hsign).preimage hs₁_meas
-  have hA₂_meas : MeasurableSet A₂ := by
-    let s₂ : ((idx : {idx : Idx // ¬ p idx}) → ℝ) → Sample := fun f => e.symm (0, f)
-    have hs₂_meas : Measurable s₂ :=
-      e.symm.measurable.comp (measurable_const.prodMk measurable_id)
-    have hpre : s₂ ⁻¹' {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) a b input} = A₂ := by
-      ext f
-      rw [Set.mem_preimage, hA₂, Set.mem_preimage]
-      have hf : (fun idx : {idx : Idx // ¬ p idx} => s₂ f idx.1) = f := by
-        funext idx
-        simp [s₂, e, MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, idx.2]
-      rw [hf]
-    rw [← hpre]
-    exact (measurableSet_intervalEvent N (fwdSites x₂ y₂ N) hsign).preimage hs₂_meas
-  have hind : law ({input : Sample | intervalEvent N (bwdSites x₁ y₁ N) a b input} ∩
-      {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) a b input}) =
-      law {input : Sample | intervalEvent N (bwdSites x₁ y₁ N) a b input} *
-      law {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) a b input} := by
-    rw [hA₁, hA₂]
-    exact infinitePi_inter_eq_mul (fun _ : Idx => expMeasure 1) p hA₁_meas hA₂_meas
-  have h3 : (1 : ℝ≥0∞) + (2 * N : ℝ≥0∞) * ENNReal.ofReal (b - a) = 3 := by
-    rw [hlen]
-    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
-    have h2N : (2 * N : ℝ≥0∞) = ENNReal.ofReal (2 * (N : ℝ)) := by
-      rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast]
-    rw [h2N, ← ENNReal.ofReal_mul (by positivity)]
-    have hmul : 2 * (N : ℝ) * (1 / (N : ℝ)) = 2 := by field_simp
-    rw [hmul, ENNReal.ofReal_ofNat]
-    norm_num
-  have hbwd : law {input : Sample | intervalEvent N (bwdSites x₁ y₁ N) a b input} ≤ 3 * walkProb N := by
-    simpa [h3] using prob_interval_walk_le (bwdSites x₁ y₁ N) (bwdSites_injective x₁ y₁ N) hab hsign
-  have hfwd : law {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) a b input} ≤ 3 * walkProb N := by
-    simpa [h3] using prob_interval_walk_le (fwdSites x₂ y₂ N) (fwdSites_injective x₂ y₂ N) hab hsign
-  calc law ({input : Sample | intervalEvent N (bwdSites x₁ y₁ N) a b input} ∩
-        {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) a b input})
-      = law {input : Sample | intervalEvent N (bwdSites x₁ y₁ N) a b input} *
-        law {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) a b input} := hind
-    _ ≤ (3 * walkProb N) * (3 * walkProb N) := mul_le_mul' hbwd hfwd
-    _ = 9 * (walkProb N * walkProb N) := by ring
-    _ ≤ 9 * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹ := mul_le_mul' le_rfl (sparre_andersen_bound N)
-
-lemma dimH_fixed_params_eq_zero_ae {x₁ y₁ x₂ y₂ : ℤ} (hx : x₁ ≤ x₂) (hy : y₁ ≤ y₂) (m : ℤ) :
-    ∀ᵐ input ∂law,
-      dimH {t : ℝ | t ∈ Set.Ico (m : ℝ) ((m : ℝ) + 1) ∧
-        (∀ N : ℕ, bwdWalk (weights input t) x₁ y₁ N) ∧
-        (∀ N : ℕ, fwdWalk (weights input t) x₂ y₂ N)} = 0 := by
-  let A : Sample → Set ℝ := fun input =>
-    {t : ℝ | t ∈ Set.Ico (m : ℝ) ((m : ℝ) + 1) ∧
-      (∀ N : ℕ, bwdWalk (weights input t) x₁ y₁ N) ∧
-      (∀ N : ℕ, fwdWalk (weights input t) x₂ y₂ N)}
-  have hgood_all : ∀ᵐ input ∂law,
-      ∀ (z : Site) (fwd : Bool) (B : ℕ), (ringSet input z fwd (B : ℝ)).Finite := by
-    rw [ae_all_iff]; intro z
-    rw [ae_all_iff]; intro fwd
-    rw [ae_all_iff]; intro B
-    exact ringSet_finite_ae z fwd (B : ℝ) (Nat.cast_nonneg B)
-  have hhaus : ∀ q : ℕ, ∀ᵐ input ∂law, μH[(1 / ((q : ℝ) + 1))] (A input) = 0 := by
-    intro q
-    let s : ℝ := 1 / ((q : ℝ) + 1)
-    have hs_pos : 0 < s := by positivity
-    let subA : (N : ℕ) → Fin N → ℝ := fun N j => (m : ℝ) + (j.1 : ℝ) / (N : ℝ)
-    let subB : (N : ℕ) → Fin N → ℝ := fun N j => (m : ℝ) + ((j.1 + 1 : ℕ) : ℝ) / (N : ℝ)
-    let E_int : (N : ℕ) → Fin N → Set Sample := fun N j =>
-      {input : Sample | intervalEvent N (bwdSites x₁ y₁ N) (subA N j) (subB N j) input} ∩
-      {input : Sample | intervalEvent N (fwdSites x₂ y₂ N) (subA N j) (subB N j) input}
-    have hsign_j : ∀ (N : ℕ) (j : Fin N), 0 ≤ subA N j ∨ subB N j ≤ 0 := by
-      intro N j
-      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (lt_of_le_of_lt (Nat.zero_le _) j.2)
-      by_cases hm : 0 ≤ m
-      · left
-        have hm' : (0 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-        have hj' : (0 : ℝ) ≤ (j.1 : ℝ) / (N : ℝ) := div_nonneg (Nat.cast_nonneg _) (le_of_lt hNpos)
-        simp only [subA]; linarith
-      · right
-        have hm' : (m : ℝ) + 1 ≤ 0 := by
-          have : m + 1 ≤ 0 := by omega
-          exact_mod_cast this
-        have hj' : ((j.1 + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 1 := by
-          rw [div_le_one hNpos]
-          exact_mod_cast j.2
-        simp only [subB]; linarith
-    have hmeas_E : ∀ (N : ℕ) (j : Fin N), MeasurableSet (E_int N j) := by
-      intro N j
-      exact (measurableSet_intervalEvent N (bwdSites x₁ y₁ N) (hsign_j N j)).inter
-        (measurableSet_intervalEvent N (fwdSites x₂ y₂ N) (hsign_j N j))
-    let G : ℕ → Sample → ℝ≥0∞ := fun N input =>
-      ∑ j : Fin N, ((N : ℝ≥0∞)⁻¹ ^ s) * (E_int N j).indicator (fun _ => (1 : ℝ≥0∞)) input
-    have hG_meas : ∀ N : ℕ, Measurable (G N) := by
-      intro N
-      refine Finset.measurable_sum _ fun j _ => ?_
-      exact measurable_const.mul (measurable_const.indicator (hmeas_E N j))
-    have hG_int_le : ∀ N : ℕ, 1 ≤ N →
-        ∫⁻ input, G N input ∂law ≤ 9 * ((N : ℝ≥0∞)⁻¹ ^ s) := by
-      intro N hN
-      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
-      have hterm_meas : ∀ j : Fin N, Measurable (fun input : Sample =>
-          ((N : ℝ≥0∞)⁻¹ ^ s) * (E_int N j).indicator (fun _ => (1 : ℝ≥0∞)) input) :=
-        fun j => Measurable.const_mul (measurable_const.indicator (hmeas_E N j)) _
-      dsimp only [G]
-      rw [lintegral_finsetSum _ (fun j _ => hterm_meas j)]
-      have hterm : ∀ j : Fin N,
-          ∫⁻ input, ((N : ℝ≥0∞)⁻¹ ^ s) * (E_int N j).indicator (fun _ => (1 : ℝ≥0∞)) input ∂law ≤
-            ((N : ℝ≥0∞)⁻¹ ^ s) * (9 * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹) := by
-        intro j
-        rw [lintegral_const_mul _ (measurable_const.indicator (hmeas_E N j)),
-          lintegral_indicator (hmeas_E N j), setLIntegral_one]
-        refine mul_le_mul' le_rfl ?_
-        have hab : subA N j < subB N j := by
-          simp only [subA, subB]
-          have h1 : (j.1 : ℝ) < ((j.1 + 1 : ℕ) : ℝ) := by push_cast; linarith
-          linarith [div_lt_div_of_pos_right h1 hNpos]
-        have hlen : subB N j - subA N j = 1 / (N : ℝ) := by
-          simp only [subA, subB]; push_cast; ring
-        exact prob_bwd_fwd_interval_le hx hy hN hab (hsign_j N j) hlen
-      calc ∑ j : Fin N, ∫⁻ input, ((N : ℝ≥0∞)⁻¹ ^ s) * (E_int N j).indicator (fun _ => (1 : ℝ≥0∞)) input ∂law
-          ≤ ∑ _j : Fin N, ((N : ℝ≥0∞)⁻¹ ^ s) * (9 * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹) :=
-            Finset.sum_le_sum fun j _ => hterm j
-        _ = (N : ℝ≥0∞) * (((N : ℝ≥0∞)⁻¹ ^ s) * (9 * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹)) := by
-            rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        _ = ((N : ℝ≥0∞) * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹) * (9 * ((N : ℝ≥0∞)⁻¹ ^ s)) := by ring
-        _ ≤ 1 * (9 * ((N : ℝ≥0∞)⁻¹ ^ s)) := by
-            refine mul_le_mul' ?_ le_rfl
-            calc (N : ℝ≥0∞) * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹
-                ≤ ((N + 1 : ℕ) : ℝ≥0∞) * ((N + 1 : ℕ) : ℝ≥0∞)⁻¹ :=
-                  mul_le_mul' (by norm_cast; omega) le_rfl
-              _ = 1 := ENNReal.mul_inv_cancel (by simp) (by simp)
-        _ = 9 * ((N : ℝ≥0∞)⁻¹ ^ s) := one_mul _
-    have hliminf_int : ∫⁻ input, Filter.liminf (fun N => G N input) Filter.atTop ∂law = 0 := by
-      rw [← nonpos_iff_eq_zero]
-      calc ∫⁻ input, Filter.liminf (fun N => G N input) Filter.atTop ∂law
-          ≤ Filter.liminf (fun N => ∫⁻ input, G N input ∂law) Filter.atTop :=
-            lintegral_liminf_le hG_meas
-        _ ≤ Filter.liminf (fun N : ℕ => 9 * ((N : ℝ≥0∞)⁻¹ ^ s)) Filter.atTop := by
-            refine Filter.liminf_le_liminf ?_
-            filter_upwards [Filter.eventually_ge_atTop 1] with N hN
-            exact hG_int_le N hN
-        _ = 0 := by
-            have htend : Filter.Tendsto (fun N : ℕ => 9 * ((N : ℝ≥0∞)⁻¹ ^ s)) Filter.atTop (nhds 0) := by
-              have hinv : Filter.Tendsto (fun N : ℕ => (N : ℝ≥0∞)⁻¹) Filter.atTop (nhds 0) := by
-                simpa [ENNReal.inv_top] using (tendsto_inv_iff.mpr ENNReal.tendsto_nat_nhds_top)
-              have hrpow : Filter.Tendsto (fun N : ℕ => ((N : ℝ≥0∞)⁻¹) ^ s) Filter.atTop (nhds (0 ^ s)) :=
-                (ENNReal.continuous_rpow_const.tendsto 0).comp hinv
-              rw [ENNReal.zero_rpow_of_pos hs_pos] at hrpow
-              simpa using ENNReal.Tendsto.const_mul hrpow (Or.inr ENNReal.ofNat_ne_top)
-            exact htend.liminf_eq
-    have hliminf_ae : ∀ᵐ input ∂law, Filter.liminf (fun N => G N input) Filter.atTop = 0 := by
-      have hmeas_liminf : Measurable (fun input => Filter.liminf (fun N => G N input) Filter.atTop) :=
-        Measurable.liminf hG_meas
-      exact (lintegral_eq_zero_iff hmeas_liminf).mp hliminf_int
-    filter_upwards [hgood_all, hliminf_ae] with input hgood hlim0
-    have hle_liminf : μH[s] (A input) ≤ Filter.liminf (fun N => G N input) Filter.atTop := by
-      rw [Measure.hausdorffMeasure_apply]
-      refine iSup₂_le fun r hr => ?_
-      refine Filter.le_liminf_of_le (by isBoundedDefault) ?_
-      obtain ⟨N₀, hN₀⟩ : ∃ N₀ : ℕ, 1 ≤ N₀ ∧ (N₀ : ℝ≥0∞)⁻¹ ≤ r := by
-        by_cases hrtop : r = ⊤
-        · exact ⟨1, le_rfl, by simp [hrtop]⟩
-        · obtain ⟨n, hn⟩ := exists_nat_gt (r.toReal)⁻¹
-          refine ⟨max 1 n, le_max_left _ _, ?_⟩
-          have hrpos : 0 < r.toReal := ENNReal.toReal_pos (ne_of_gt hr) hrtop
-          let M : ℕ := max 1 n
-          have hMpos : 0 < M := by omega
-          have h1 : (r.toReal)⁻¹ < (M : ℝ) := lt_of_lt_of_le hn (by exact_mod_cast le_max_right 1 n)
-          rw [← ENNReal.ofReal_toReal hrtop]
-          have h2 : (M : ℝ≥0∞)⁻¹ = ENNReal.ofReal ((M : ℝ)⁻¹) := by
-            rw [ENNReal.ofReal_inv_of_pos (by exact_mod_cast hMpos), ENNReal.ofReal_natCast]
-          change (M : ℝ≥0∞)⁻¹ ≤ ENNReal.ofReal r.toReal
-          rw [h2]
-          refine ENNReal.ofReal_le_ofReal ?_
-          rw [inv_le_comm₀ (by exact_mod_cast hMpos) hrpos]
-          exact le_of_lt h1
-      filter_upwards [Filter.eventually_ge_atTop N₀] with N hN
-      have hN1 : 1 ≤ N := hN₀.1.trans hN
-      have hN_inv_le : (N : ℝ≥0∞)⁻¹ ≤ r :=
-        (ENNReal.inv_le_inv.mpr (by exact_mod_cast hN)).trans hN₀.2
-      classical
-      let cov : ℕ → Set ℝ := fun n =>
-        if h : n < N then
-          if input ∈ E_int N ⟨n, h⟩ then Set.Ico (subA N ⟨n, h⟩) (subB N ⟨n, h⟩) else ∅
-        else ∅
-      have hcov_sub : A input ⊆ ⋃ n : ℕ, cov n := by
-        intro t ht
-        rcases ht with ⟨htI, htbwd, htfwd⟩
-        have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
-        let n : ℕ := Nat.floor ((t - (m : ℝ)) * (N : ℝ))
-        have htm0 : 0 ≤ t - (m : ℝ) := sub_nonneg.mpr htI.1
-        have htm1 : t - (m : ℝ) < 1 := by linarith [htI.2]
-        have hn_lt : n < N := by
-          rw [Nat.floor_lt (mul_nonneg htm0 (le_of_lt hNpos))]
-          nlinarith
-        have ht_in : t ∈ Set.Ico (subA N ⟨n, hn_lt⟩) (subB N ⟨n, hn_lt⟩) := by
-          constructor
-          · simp only [subA]
-            have hfl : (n : ℝ) ≤ (t - (m : ℝ)) * (N : ℝ) := Nat.floor_le (mul_nonneg htm0 (le_of_lt hNpos))
-            have hdiv : (n : ℝ) / (N : ℝ) ≤ t - (m : ℝ) := (div_le_iff₀ hNpos).mpr hfl
-            linarith
-          · simp only [subB]
-            have hfl : (t - (m : ℝ)) * (N : ℝ) < ((n + 1 : ℕ) : ℝ) := by
-              push_cast; exact Nat.lt_floor_add_one _
-            have hdiv : t - (m : ℝ) < ((n + 1 : ℕ) : ℝ) / (N : ℝ) := (lt_div_iff₀ hNpos).mpr hfl
-            linarith
-        have hgood_bwd : goodSiteClocks N (bwdSites x₁ y₁ N) (subA N ⟨n, hn_lt⟩) (subB N ⟨n, hn_lt⟩) input := by
-          intro i
-          let B : ℕ := Int.natAbs m + 2
-          have hleB : (if 0 ≤ subA N ⟨n, hn_lt⟩ then subB N ⟨n, hn_lt⟩ else -subA N ⟨n, hn_lt⟩) ≤ (B : ℝ) := by
-            have h1 : (n : ℝ) / (N : ℝ) ≤ 1 := (div_le_one hNpos).mpr (by exact_mod_cast le_of_lt hn_lt)
-            have h2 : ((n + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 1 := (div_le_one hNpos).mpr (by exact_mod_cast hn_lt)
-            have h3 : (0 : ℝ) ≤ (n : ℝ) / (N : ℝ) := div_nonneg (Nat.cast_nonneg _) (le_of_lt hNpos)
-            have hm_le : (m : ℝ) ≤ (Int.natAbs m : ℝ) := by
-              have h : m ≤ (Int.natAbs m : ℤ) := Int.le_natAbs
-              have h' : (m : ℝ) ≤ ((Int.natAbs m : ℤ) : ℝ) := Int.cast_le.mpr h
-              simpa using h'
-            have hnm_le : -(m : ℝ) ≤ (Int.natAbs m : ℝ) := by
-              have h : -m ≤ (Int.natAbs m : ℤ) := by omega
-              have h' : ((-m : ℤ) : ℝ) ≤ ((Int.natAbs m : ℤ) : ℝ) := Int.cast_le.mpr h
-              simpa using h'
-            by_cases ha : 0 ≤ subA N ⟨n, hn_lt⟩
-            · simp only [ha, ↓reduceIte, subB, B]; push_cast at h2 ⊢; linarith
-            · simp only [ha, ↓reduceIte, subA, B]; push_cast; linarith
-          refine (hgood (bwdSites x₁ y₁ N i) (decide (0 ≤ subA N ⟨n, hn_lt⟩)) B).subset fun k hk => ?_
-          by_cases ha : 0 ≤ subA N ⟨n, hn_lt⟩
-          · simp only [ringSet, ha, decide_true, ↓reduceIte, Set.mem_ofPred_eq] at hk ⊢
-            exact hk.trans (by simpa [ha] using hleB)
-          · simp only [ringSet, ha, decide_false, Bool.false_eq_true, ↓reduceIte, Set.mem_ofPred_eq] at hk ⊢
-            exact lt_of_lt_of_le hk (by simpa [ha] using hleB)
-        have hgood_fwd : goodSiteClocks N (fwdSites x₂ y₂ N) (subA N ⟨n, hn_lt⟩) (subB N ⟨n, hn_lt⟩) input := by
-          intro i
-          let B : ℕ := Int.natAbs m + 2
-          have hleB : (if 0 ≤ subA N ⟨n, hn_lt⟩ then subB N ⟨n, hn_lt⟩ else -subA N ⟨n, hn_lt⟩) ≤ (B : ℝ) := by
-            have h2 : ((n + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 1 := (div_le_one hNpos).mpr (by exact_mod_cast hn_lt)
-            have h3 : (0 : ℝ) ≤ (n : ℝ) / (N : ℝ) := div_nonneg (Nat.cast_nonneg _) (le_of_lt hNpos)
-            have hm_le : (m : ℝ) ≤ (Int.natAbs m : ℝ) := by
-              have h : m ≤ (Int.natAbs m : ℤ) := Int.le_natAbs
-              have h' : (m : ℝ) ≤ ((Int.natAbs m : ℤ) : ℝ) := Int.cast_le.mpr h
-              simpa using h'
-            have hnm_le : -(m : ℝ) ≤ (Int.natAbs m : ℝ) := by
-              have h : -m ≤ (Int.natAbs m : ℤ) := by omega
-              have h' : ((-m : ℤ) : ℝ) ≤ ((Int.natAbs m : ℤ) : ℝ) := Int.cast_le.mpr h
-              simpa using h'
-            by_cases ha : 0 ≤ subA N ⟨n, hn_lt⟩
-            · simp only [ha, ↓reduceIte, subB, B]; push_cast at h2 ⊢; linarith
-            · simp only [ha, ↓reduceIte, subA, B]; push_cast; linarith
-          refine (hgood (fwdSites x₂ y₂ N i) (decide (0 ≤ subA N ⟨n, hn_lt⟩)) B).subset fun k hk => ?_
-          by_cases ha : 0 ≤ subA N ⟨n, hn_lt⟩
-          · simp only [ringSet, ha, decide_true, ↓reduceIte, Set.mem_ofPred_eq] at hk ⊢
-            exact hk.trans (by simpa [ha] using hleB)
-          · simp only [ringSet, ha, decide_false, Bool.false_eq_true, ↓reduceIte, Set.mem_ofPred_eq] at hk ⊢
-            exact lt_of_lt_of_le hk (by simpa [ha] using hleB)
-        have hab : subA N ⟨n, hn_lt⟩ < subB N ⟨n, hn_lt⟩ := by
-          simp only [subA, subB]
-          have h1 : (n : ℝ) < ((n + 1 : ℕ) : ℝ) := by push_cast; linarith
-          linarith [div_lt_div_of_pos_right h1 hNpos]
-        obtain ⟨q₁, hq₁_mem, hq₁_eq⟩ :=
-          exists_rat_same_siteIndex (bwdSites x₁ y₁ N) hab (hsign_j N ⟨n, hn_lt⟩) input hgood_bwd ht_in
-        obtain ⟨q₂, hq₂_mem, hq₂_eq⟩ :=
-          exists_rat_same_siteIndex (fwdSites x₂ y₂ N) hab (hsign_j N ⟨n, hn_lt⟩) input hgood_fwd ht_in
-        have hmem_E : input ∈ E_int N ⟨n, hn_lt⟩ := by
-          refine ⟨⟨hgood_bwd, q₁, hq₁_mem, ?_⟩, ⟨hgood_fwd, q₂, hq₂_mem, ?_⟩⟩
-          · intro k
-            have := (bwdWalk_iff_walkCond (weights input t) x₁ y₁ N).mp (htbwd N) k
-            simpa [weights_eq_siteIndex, hq₁_eq] using this
-          · intro k
-            have := (fwdWalk_iff_walkCond (weights input t) x₂ y₂ N).mp (htfwd N) k
-            simpa [weights_eq_siteIndex, hq₂_eq] using this
-        refine Set.mem_iUnion.mpr ⟨n, ?_⟩
-        simp only [cov, hn_lt, ↓reduceDIte, hmem_E, ↓reduceIte]
-        exact ht_in
-      have hcov_diam : ∀ n : ℕ, Metric.ediam (cov n) ≤ (N : ℝ≥0∞)⁻¹ := by
-        intro n
-        by_cases hn : n < N
-        · by_cases hE : input ∈ E_int N ⟨n, hn⟩
-          · simp only [cov, hn, ↓reduceDIte, hE, ↓reduceIte]
-            have hle : Metric.ediam (Set.Ico (subA N ⟨n, hn⟩) (subB N ⟨n, hn⟩)) ≤
-                ENNReal.ofReal (subB N ⟨n, hn⟩ - subA N ⟨n, hn⟩) := by
-              refine (Metric.ediam_mono Set.Ico_subset_Icc_self).trans ?_
-              rw [Real.ediam_Icc]
-            have hlen : subB N ⟨n, hn⟩ - subA N ⟨n, hn⟩ = (N : ℝ)⁻¹ := by
-              simp only [subA, subB]; push_cast; ring
-            rw [hlen, ENNReal.ofReal_inv_of_pos (by exact_mod_cast (by omega : 0 < N)),
-              ENNReal.ofReal_natCast] at hle
-            exact hle
-          · simp [cov, hn, hE]
-        · simp [cov, hn]
-      refine iInf₂_le_of_le cov hcov_sub ?_
-      refine iInf_le_of_le (fun n => (hcov_diam n).trans hN_inv_le) ?_
-      have htsum_eq : ∑' n : ℕ, ⨆ (_ : (cov n).Nonempty), Metric.ediam (cov n) ^ s =
-          ∑ n ∈ Finset.range N, ⨆ (_ : (cov n).Nonempty), Metric.ediam (cov n) ^ s := by
-        refine tsum_eq_sum fun n hn => ?_
-        have hge : ¬ n < N := by simpa [Finset.mem_range] using hn
-        simp [cov, hge]
-      rw [htsum_eq, ← Fin.sum_univ_eq_sum_range]
-      refine Finset.sum_le_sum fun j _ => ?_
-      by_cases hE : input ∈ E_int N j
-      · simp only [Set.indicator_of_mem hE, mul_one]
-        refine iSup_le fun _ => ?_
-        exact ENNReal.rpow_le_rpow (hcov_diam j.1) (le_of_lt hs_pos)
-      · have hempty : cov j.1 = ∅ := by simp [cov, j.2, hE]
-        simp [hempty, hE]
-    rw [hlim0] at hle_liminf
-    exact nonpos_iff_eq_zero.mp hle_liminf
-  have hhaus_all : ∀ᵐ input ∂law, ∀ q : ℕ, μH[(1 / ((q : ℝ) + 1))] (A input) = 0 :=
-    ae_all_iff.mpr hhaus
-  filter_upwards [hhaus_all] with input hq
-  rw [← nonpos_iff_eq_zero]
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
-  rw [zero_add]
-  obtain ⟨q, hq_lt⟩ := exists_nat_gt ((ε : ℝ))⁻¹
-  have hεpos : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.mpr hε
-  let d : NNReal := ⟨1 / ((q : ℝ) + 1), by positivity⟩
-  have hd_ne : μH[(d : ℝ)] (A input) ≠ ⊤ := by
-    rw [show (d : ℝ) = 1 / ((q : ℝ) + 1) from rfl, hq q]
-    exact ENNReal.zero_ne_top
-  have hdim_le : dimH (A input) ≤ (d : ℝ≥0∞) := dimH_le_of_hausdorffMeasure_ne_top hd_ne
-  refine hdim_le.trans ?_
-  have hd_le : d ≤ ε := by
-    change (1 / ((q : ℝ) + 1) : ℝ) ≤ (ε : ℝ)
-    have hq1 : ((ε : ℝ))⁻¹ < (q : ℝ) + 1 := lt_trans hq_lt (by linarith)
-    rw [one_div, inv_le_comm₀ (by positivity) hεpos]
-    exact le_of_lt hq1
-  exact_mod_cast hd_le
-
-lemma horizontal_strip_dimH_eq_zero_ae :
-    ∀ᵐ input ∂law,
-      dimH {t : ℝ | ∃ path : ℤ → Site,
-        NontrivialBigeodesic (weights input t) path ∧
-        (Set.range (fun j : ℤ => (path j).2)).Finite} = 0 := by
-  let P : Type := {p : ℤ × ℤ × ℤ × ℤ × ℤ // p.1 ≤ p.2.2.1 ∧ p.2.1 ≤ p.2.2.2.1}
-  have hall : ∀ᵐ input ∂law, ∀ p : P,
-      dimH {t : ℝ | t ∈ Set.Ico (p.1.2.2.2.2 : ℝ) ((p.1.2.2.2.2 : ℝ) + 1) ∧
-        (∀ N : ℕ, bwdWalk (weights input t) p.1.1 p.1.2.1 N) ∧
-        (∀ N : ℕ, fwdWalk (weights input t) p.1.2.2.1 p.1.2.2.2.1 N)} = 0 := by
-    rw [ae_all_iff]
-    intro p
-    exact dimH_fixed_params_eq_zero_ae p.2.1 p.2.2 p.1.2.2.2.2
-  filter_upwards [hall] with input hinput
-  have hsub : {t : ℝ | ∃ path : ℤ → Site,
-      NontrivialBigeodesic (weights input t) path ∧
-      (Set.range (fun j : ℤ => (path j).2)).Finite} ⊆
-      ⋃ p : P, {t : ℝ | t ∈ Set.Ico (p.1.2.2.2.2 : ℝ) ((p.1.2.2.2.2 : ℝ) + 1) ∧
-        (∀ N : ℕ, bwdWalk (weights input t) p.1.1 p.1.2.1 N) ∧
-        (∀ N : ℕ, fwdWalk (weights input t) p.1.2.2.1 p.1.2.2.2.1 N)} := by
-    rintro t ⟨path, hbg, hfin⟩
-    obtain ⟨x₁, y₁, x₂, y₂, hx, hy, hbwd, hfwd⟩ := horizontal_strip_gives_walks hbg hfin
-    let m : ℤ := Int.floor t
-    refine Set.mem_iUnion.mpr ⟨⟨(x₁, y₁, x₂, y₂, m), hx, hy⟩, ?_⟩
-    exact ⟨⟨Int.floor_le t, Int.lt_floor_add_one t⟩, hbwd, hfwd⟩
-  rw [← nonpos_iff_eq_zero]
-  calc dimH {t : ℝ | ∃ path : ℤ → Site,
-        NontrivialBigeodesic (weights input t) path ∧
-        (Set.range (fun j : ℤ => (path j).2)).Finite}
-      ≤ dimH (⋃ p : P, {t : ℝ | t ∈ Set.Ico (p.1.2.2.2.2 : ℝ) ((p.1.2.2.2.2 : ℝ) + 1) ∧
-          (∀ N : ℕ, bwdWalk (weights input t) p.1.1 p.1.2.1 N) ∧
-          (∀ N : ℕ, fwdWalk (weights input t) p.1.2.2.1 p.1.2.2.2.1 N)}) := dimH_mono hsub
-    _ = ⨆ p : P, dimH {t : ℝ | t ∈ Set.Ico (p.1.2.2.2.2 : ℝ) ((p.1.2.2.2.2 : ℝ) + 1) ∧
-          (∀ N : ℕ, bwdWalk (weights input t) p.1.1 p.1.2.1 N) ∧
-          (∀ N : ℕ, fwdWalk (weights input t) p.1.2.2.1 p.1.2.2.2.1 N)} := dimH_iUnion _
-    _ = 0 := by simp_rw [hinput]; simp
-
-theorem main : OMA.R_arxiv_2504_12293_R1.H1 := by
-  have hhoriz := horizontal_strip_dimH_eq_zero_ae
-  have hvert : ∀ᵐ input ∂law,
-      dimH {t : ℝ | ∃ path : ℤ → Site,
-        NontrivialBigeodesic (weights input t) path ∧
-        (Set.range (fun j : ℤ => (path j).1)).Finite} = 0 := by
-    have hpull := measurePreserving_swapSample.quasiMeasurePreserving.ae hhoriz
-    filter_upwards [hpull] with input hswap
-    have heq : {t : ℝ | ∃ path : ℤ → Site,
-        NontrivialBigeodesic (weights input t) path ∧
-        (Set.range (fun j : ℤ => (path j).1)).Finite} =
-        {t : ℝ | ∃ path : ℤ → Site,
-          NontrivialBigeodesic (weights (swapSample input) t) path ∧
-          (Set.range (fun j : ℤ => (path j).2)).Finite} := by
-      ext t
-      simp only [Set.mem_ofPred_eq]
-      constructor
-      · rintro ⟨path, hbg, hfin⟩
-        refine ⟨fun j => Prod.swap (path j), ?_, ?_⟩
-        · have hw : weights (swapSample input) t = fun z => weights input t (Prod.swap z) :=
-            funext (weights_swapSample input t)
-          rw [hw]
-          exact nontrivialBigeodesic_swap hbg
-        · simpa using hfin
-      · rintro ⟨path, hbg, hfin⟩
-        refine ⟨fun j => Prod.swap (path j), ?_, ?_⟩
-        · have hw : weights input t = fun z => weights (swapSample input) t (Prod.swap z) := by
-            funext z; rw [weights_swapSample, Prod.swap_swap]
-          rw [hw]
-          exact nontrivialBigeodesic_swap hbg
-        · simpa using hfin
-    rw [heq]
-    exact hswap
-  filter_upwards [hhoriz, hvert] with input hh hv
-  have hunion : {t : ℝ | ∃ path : ℤ → Site,
-      NontrivialBigeodesic (weights input t) path ∧
-      ((Set.range (fun j : ℤ => (path j).2)).Finite ∨
-        (Set.range (fun j : ℤ => (path j).1)).Finite)} =
-      {t : ℝ | ∃ path : ℤ → Site,
-        NontrivialBigeodesic (weights input t) path ∧
-        (Set.range (fun j : ℤ => (path j).2)).Finite} ∪
-      {t : ℝ | ∃ path : ℤ → Site,
-        NontrivialBigeodesic (weights input t) path ∧
-        (Set.range (fun j : ℤ => (path j).1)).Finite} := by
-    ext t
-    simp only [Set.mem_ofPred_eq, Set.mem_union]
+private lemma walkTimeSet_covered {x₀ x₁ y₀ y₁ : ℤ} {M K : ℕ} {posSide : Bool}
+    {input : Sample} (hr : (eSplit input).2 ∈ goodRings) (N : ℕ) (hN : 1 ≤ N) :
+    walkTimeSet x₀ x₁ y₀ y₁ M K posSide input ⊆
+      ⋃ j : Fin (M * (N + 1)),
+        if input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide
+            ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+        then (if posSide then Ico ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+              else Ico (-(((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))) (-((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ))))
+        else ∅ := by
+  intro t ht
+  rcases ht with ⟨htRange, hwalk⟩
+  have hNpos : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
+  let u : ℝ := if posSide then t else -t
+  have hu0 : 0 ≤ u := by
+    cases posSide <;> simp [u] at htRange ⊢ <;> linarith
+  have huM : u ≤ (M : ℝ) := by
+    cases posSide <;> simp [u] at htRange ⊢ <;> linarith
+  have hj_lt : ∃ j : Fin (M * (N + 1)),
+      (if posSide then (j.1 : ℝ) / ((N + 1 : ℕ) : ℝ) ≤ t ∧ t < ((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ)
+       else -(((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ)) ≤ t ∧ t < -((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ))) := by
+    cases posSide
+    · simp only [Bool.false_eq_true, ite_false] at htRange ⊢
+      let jNat : ℕ := ⌈(-t) * ((N + 1 : ℕ) : ℝ)⌉₊ - 1
+      have hpos_prod : 0 < (-t) * ((N + 1 : ℕ) : ℝ) := mul_pos (by linarith) hNpos
+      have hceil_pos : 1 ≤ ⌈(-t) * ((N + 1 : ℕ) : ℝ)⌉₊ := Nat.ceil_pos.mpr hpos_prod
+      have hceil_le : ⌈(-t) * ((N + 1 : ℕ) : ℝ)⌉₊ ≤ M * (N + 1) := by
+        rw [Nat.ceil_le]
+        have : (-t) * ((N + 1 : ℕ) : ℝ) ≤ (M : ℝ) * ((N + 1 : ℕ) : ℝ) :=
+          mul_le_mul_of_nonneg_right (by linarith) hNpos.le
+        exact_mod_cast this
+      have hjlt : jNat < M * (N + 1) := by omega
+      refine ⟨⟨jNat, hjlt⟩, ?_, ?_⟩
+      · have h1 : (-t) * ((N + 1 : ℕ) : ℝ) ≤ ((jNat + 1 : ℕ) : ℝ) := by
+          have : jNat + 1 = ⌈(-t) * ((N + 1 : ℕ) : ℝ)⌉₊ := by omega
+          rw [this]; exact Nat.le_ceil _
+        have h2 := (le_div_iff₀ hNpos).mpr h1
+        linarith
+      · have h1 : (jNat : ℝ) < (-t) * ((N + 1 : ℕ) : ℝ) := by
+          have : jNat < ⌈(-t) * ((N + 1 : ℕ) : ℝ)⌉₊ := by omega
+          exact (Nat.lt_ceil).mp this
+        have h2 := (div_lt_iff₀ hNpos).mpr h1
+        linarith
+    · simp only [ite_true] at htRange ⊢
+      let jNat : ℕ := ⌊t * ((N + 1 : ℕ) : ℝ)⌋₊
+      have hjlt : jNat < M * (N + 1) := by
+        have hprod : t * ((N + 1 : ℕ) : ℝ) < ((M * (N + 1) : ℕ) : ℝ) := by
+          have hmcast : ((M * (N + 1) : ℕ) : ℝ) = (M : ℝ) * ((N + 1 : ℕ) : ℝ) := by push_cast; ring
+          rw [hmcast]
+          exact mul_lt_mul_of_pos_right htRange.2 hNpos
+        exact (Nat.floor_lt (mul_nonneg htRange.1 hNpos.le)).mpr hprod
+      refine ⟨⟨jNat, hjlt⟩, ?_, ?_⟩
+      · exact (div_le_iff₀ hNpos).mpr (Nat.floor_le (mul_nonneg htRange.1 hNpos.le))
+      · have hlt : t * ((N + 1 : ℕ) : ℝ) < ((jNat + 1 : ℕ) : ℝ) := by
+          conv_rhs => rw [Nat.cast_add, Nat.cast_one]
+          exact Nat.lt_floor_add_one (t * ((N + 1 : ℕ) : ℝ))
+        exact (lt_div_iff₀ hNpos).mpr hlt
+  rcases hj_lt with ⟨j, hj⟩
+  let a : ℝ := (j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)
+  let b : ℝ := ((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ)
+  have hgood : input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide a b := by
+    refine ⟨hr, ?_⟩
+    -- Pick a rational strictly to the right of t inside the same interval with identical ring counts
+    have hconst : ∃ ε : ℝ, 0 < ε ∧ ∀ t' : ℝ, t ≤ t' → t' < t + ε →
+        ∀ i : WalkIdx N,
+          ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide (if posSide then t' else -t') =
+          ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide (if posSide then t else -t) := by
+      have hsingle : ∀ i : WalkIdx N, ∃ ε : ℝ, 0 < ε ∧ ∀ t' : ℝ, t ≤ t' → t' < t + ε →
+          ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide (if posSide then t' else -t') =
+          ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide (if posSide then t else -t) := by
+        intro i
+        cases posSide
+        · simp only [Bool.false_eq_true, ite_false] at htRange ⊢
+          obtain ⟨ε, hε, hεSpec⟩ :=
+            ringCountR_left_const_false hr (siteFn x₀ x₁ y₀ y₁ N i) (neg_pos.mpr htRange.2)
+          exact ⟨ε, hε, fun t' h1 h2 => hεSpec (-t') (by linarith) (by linarith)⟩
+        · simp only [ite_true]
+          exact ringCountR_right_const_true hr (siteFn x₀ x₁ y₀ y₁ N i) t
+      choose ε hε_pos hε_spec using hsingle
+      let S : Finset (WalkIdx N) := Finset.univ
+      have hSne : S.Nonempty := ⟨(0, ⟨0, hN⟩, 0), Finset.mem_univ _⟩
+      let ε₀ := S.inf' hSne ε
+      have hε₀_pos : 0 < ε₀ := (Finset.lt_inf'_iff hSne).mpr fun i _ => hε_pos i
+      refine ⟨ε₀, hε₀_pos, fun t' h1 h2 i => hε_spec i t' h1 (lt_of_lt_of_le h2 ?_)⟩
+      linarith [Finset.inf'_le ε (Finset.mem_univ i)]
+    rcases hconst with ⟨ε, hε_pos, hε_spec⟩
+    have hhi : t < (if posSide then b else -a) := by
+      cases posSide <;> simpa [a, b] using hj.2
+    obtain ⟨q, hqt, hqhi⟩ := exists_rat_btwn (lt_min (lt_add_of_pos_right t hε_pos) hhi)
+    have hq_range : if posSide then a ≤ (q : ℝ) ∧ (q : ℝ) < b else -b ≤ (q : ℝ) ∧ (q : ℝ) < -a := by
+      cases posSide <;> simp only [ite_true, Bool.false_eq_true, ite_false] at hj hqhi ⊢
+      · exact ⟨le_trans hj.1 hqt.le, lt_of_lt_of_le hqhi (min_le_right _ _)⟩
+      · exact ⟨le_trans hj.1 hqt.le, lt_of_lt_of_le hqhi (min_le_right _ _)⟩
+    refine ⟨q, hq_range, ?_⟩
+    have hrc_eq : ∀ i : WalkIdx N,
+        ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide (if posSide then (q : ℝ) else -(q : ℝ)) =
+        ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) posSide (if posSide then t else -t) :=
+      hε_spec (q : ℝ) hqt.le (lt_of_lt_of_le hqhi (min_le_left _ _))
+    have hwt : ∀ i : WalkIdx N,
+        (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N i,
+          if posSide then (ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) true (q : ℝ) : ℤ)
+          else -(ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) false (-(q : ℝ)) : ℤ)) =
+        weights input t (siteFn x₀ x₁ y₀ y₁ N i) := by
+      intro i
+      cases posSide
+      · simp only [Bool.false_eq_true, ite_false] at htRange hrc_eq ⊢
+        rw [hrc_eq i]
+        unfold weights
+        rw [if_neg (not_le.mpr htRange.2), ringCount_eq_ringCountR, eSplit_apply_fst]
+      · simp only [ite_true] at htRange hrc_eq ⊢
+        rw [hrc_eq i]
+        unfold weights
+        rw [if_pos htRange.1, ringCount_eq_ringCountR, eSplit_apply_fst]
+    let vIdx : WalkIdx N → ℤ := fun i =>
+      if posSide then (ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) true (q : ℝ) : ℤ)
+      else -(ringCountR (eSplit input).2 (siteFn x₀ x₁ y₀ y₁ N i) false (-(q : ℝ)) : ℤ)
+    unfold twoWalkOk
     constructor
-    · rintro ⟨path, hbg, h | h⟩
-      · exact Or.inl ⟨path, hbg, h⟩
-      · exact Or.inr ⟨path, hbg, h⟩
-    · rintro (⟨path, hbg, h⟩ | ⟨path, hbg, h⟩)
-      · exact ⟨path, hbg, Or.inl h⟩
-      · exact ⟨path, hbg, Or.inr h⟩
-  rw [hunion, dimH_union, hh, hv, max_self]
+    · intro n hn
+      have hn1 : 1 ≤ n := (Finset.mem_Icc.mp hn).1
+      have hnN : n ≤ N := (Finset.mem_Icc.mp hn).2
+      have hconv : (∑ k : Fin N, if k.1 < n then
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (0, k, 0), vIdx (0, k, 0)) -
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (0, k, 1), vIdx (0, k, 1)) else 0) =
+          ∑ r ∈ Finset.range n, (weights input t (x₁ + 1 + (r : ℤ), y₀) -
+            weights input t (x₁ + 1 + (r : ℤ), y₁)) := by
+        have h1 : ∀ k : Fin N,
+            (if k.1 < n then
+              (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (0, k, 0), vIdx (0, k, 0)) -
+              (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (0, k, 1), vIdx (0, k, 1)) else 0) =
+            if k.1 < n then
+              weights input t (x₁ + 1 + (k.1 : ℤ), y₀) - weights input t (x₁ + 1 + (k.1 : ℤ), y₁)
+            else 0 := fun k => by
+          dsimp only [vIdx]
+          rw [hwt (0, k, 0), hwt (0, k, 1)]; rfl
+        simp_rw [h1]
+        rw [Fin.sum_univ_eq_sum_range (fun r => if r < n then
+            weights input t (x₁ + 1 + (r : ℤ), y₀) - weights input t (x₁ + 1 + (r : ℤ), y₁) else 0),
+          ← Finset.sum_filter]
+        have hfilt : (Finset.range N).filter (fun r => r < n) = Finset.range n := by
+          ext r; simp; omega
+        rw [hfilt]
+      change (∑ k : Fin N, if k.1 < n then
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (0, k, 0), vIdx (0, k, 0)) -
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (0, k, 1), vIdx (0, k, 1)) else 0) ≤ (K : ℝ)
+      rw [hconv]
+      exact (hwalk n hn1).1
+    · intro n hn
+      have hn1 : 1 ≤ n := (Finset.mem_Icc.mp hn).1
+      have hnN : n ≤ N := (Finset.mem_Icc.mp hn).2
+      have hconv : (∑ k : Fin N, if k.1 < n then
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (1, k, 0), vIdx (1, k, 0)) -
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (1, k, 1), vIdx (1, k, 1)) else 0) =
+          ∑ r ∈ Finset.range n, (weights input t (x₀ - 1 - (r : ℤ), y₁) -
+            weights input t (x₀ - 1 - (r : ℤ), y₀)) := by
+        have h1 : ∀ k : Fin N,
+            (if k.1 < n then
+              (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (1, k, 0), vIdx (1, k, 0)) -
+              (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (1, k, 1), vIdx (1, k, 1)) else 0) =
+            if k.1 < n then
+              weights input t (x₀ - 1 - (k.1 : ℤ), y₁) - weights input t (x₀ - 1 - (k.1 : ℤ), y₀)
+            else 0 := fun k => by
+          dsimp only [vIdx]
+          rw [hwt (1, k, 0), hwt (1, k, 1)]; rfl
+        simp_rw [h1]
+        rw [Fin.sum_univ_eq_sum_range (fun r => if r < n then
+            weights input t (x₀ - 1 - (r : ℤ), y₁) - weights input t (x₀ - 1 - (r : ℤ), y₀) else 0),
+          ← Finset.sum_filter]
+        have hfilt : (Finset.range N).filter (fun r => r < n) = Finset.range n := by
+          ext r; simp; omega
+        rw [hfilt]
+      change (∑ k : Fin N, if k.1 < n then
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (1, k, 0), vIdx (1, k, 0)) -
+          (eSplit input).1 (siteFn x₀ x₁ y₀ y₁ N (1, k, 1), vIdx (1, k, 1)) else 0) ≤ (K : ℝ)
+      rw [hconv]
+      exact (hwalk n hn1).2
+  refine mem_iUnion.mpr ⟨j, ?_⟩
+  rw [if_pos hgood]
+  cases posSide <;> simpa [a, b] using hj
+
+private lemma ae_hausdorffMeasure_walkTimeSet_zero {x₀ x₁ y₀ y₁ : ℤ} (hx : x₀ ≤ x₁) (hy : y₀ < y₁)
+    (M K : ℕ) (posSide : Bool) {d : ℝ≥0} (hd : 0 < d) :
+    ∀ᵐ input ∂law, μH[(d : ℝ)] (walkTimeSet x₀ x₁ y₀ y₁ M K posSide input) = 0 := by
+  let F : ℕ → Sample → ℝ≥0∞ := fun N input =>
+    ∑ j : Fin (M * (N + 1)),
+      if input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide
+          ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+      then ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) else 0
+  have hFmeas : ∀ N : ℕ, Measurable (F N) := by
+    intro N
+    refine Finset.measurable_sum _ fun j _ => ?_
+    exact Measurable.ite (measurableSet_goodInterval _ _ _ _ _ _ _ _ _) measurable_const measurable_const
+  have hFint : ∀ N : ℕ, ∫⁻ input, F N input ∂law ≤
+      ((5 * M : ℕ) : ℝ≥0∞) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) *
+        ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) := by
+    intro N
+    unfold F
+    rw [lintegral_finsetSum (f := fun (j : Fin (M * (N + 1))) (input : Sample) =>
+      if input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide
+          ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+      then ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) else 0) _ fun j _ =>
+      Measurable.ite (measurableSet_goodInterval _ _ _ _ _ _ _ _ _) measurable_const measurable_const]
+    have hterm : ∀ j : Fin (M * (N + 1)),
+        ∫⁻ input,
+          (if input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide
+              ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+           then ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) else 0) ∂law ≤
+        (((5 : ℕ) : ℝ≥0∞) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) / ((N + 1 : ℕ) : ℝ≥0∞)) *
+          ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) := by
+      intro j
+      let a : ℝ := (j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)
+      let b : ℝ := ((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ)
+      have ha : 0 ≤ a := by positivity
+      have hba : b - a = 1 / ((N + 1 : ℕ) : ℝ) := by
+        simp only [a, b, Nat.cast_add, Nat.cast_one]
+        ring
+      have hab : a ≤ b := by linarith [show (0 : ℝ) < 1 / ((N + 1 : ℕ) : ℝ) by positivity]
+      have hint_ite : ∫⁻ input,
+          (if input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide a b
+           then ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) else 0) ∂law =
+          ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) *
+            law (goodInterval x₀ x₁ y₀ y₁ N K posSide a b) := by
+        have hfn : (fun input => if input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide a b
+              then ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) else 0) =
+            Set.indicator (goodInterval x₀ x₁ y₀ y₁ N K posSide a b)
+              (fun _ => ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ)) := by
+          ext input; by_cases h : input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide a b <;> simp [h]
+        rw [hfn, lintegral_indicator (measurableSet_goodInterval _ _ _ _ _ _ _ _ _),
+          lintegral_const, Measure.restrict_apply_univ]
+      rw [hint_ite, mul_comm]
+      refine mul_le_mul' ?_ le_rfl
+      have hm1 := measure_goodInterval_le hx hy N K posSide ha hab
+      rw [hba] at hm1
+      have h5 : 1 + ((4 * N : ℕ) : ℝ≥0∞) * ENNReal.ofReal (1 / ((N + 1 : ℕ) : ℝ)) ≤ (5 : ℕ) := by
+        have hle1 : ((4 * N : ℕ) : ℝ≥0∞) * ENNReal.ofReal (1 / ((N + 1 : ℕ) : ℝ)) ≤ 4 := by
+          rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
+            show (4 : ℝ≥0∞) = ENNReal.ofReal 4 by norm_num]
+          refine ENNReal.ofReal_le_ofReal ?_
+          rw [mul_one_div, div_le_iff₀ (by positivity)]
+          push_cast; linarith
+        calc 1 + ((4 * N : ℕ) : ℝ≥0∞) * ENNReal.ofReal (1 / ((N + 1 : ℕ) : ℝ))
+            ≤ 1 + 4 := add_le_add le_rfl hle1
+          _ = ((5 : ℕ) : ℝ≥0∞) := by norm_num
+      have hsq := stayBelow_const_sq_le N K
+      calc law (goodInterval x₀ x₁ y₀ y₁ N K posSide a b)
+          ≤ ((5 : ℕ) : ℝ≥0∞) * (((walkConst K)⁻¹ * (walkConst K)⁻¹) / ((N + 1 : ℕ) : ℝ≥0∞)) :=
+            le_trans hm1 (mul_le_mul' h5 hsq)
+        _ = ((5 : ℕ) : ℝ≥0∞) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) / ((N + 1 : ℕ) : ℝ≥0∞) := by
+            simp only [div_eq_mul_inv, mul_assoc]
+    calc ∑ j : Fin (M * (N + 1)), _
+        ≤ ∑ _j : Fin (M * (N + 1)),
+            (((5 : ℕ) : ℝ≥0∞) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) / ((N + 1 : ℕ) : ℝ≥0∞)) *
+              ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) := Finset.sum_le_sum fun j _ => hterm j
+      _ = ((M * (N + 1) : ℕ) : ℝ≥0∞) *
+            ((((5 : ℕ) : ℝ≥0∞) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) / ((N + 1 : ℕ) : ℝ≥0∞)) *
+              ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ)) := by simp
+      _ = ((5 * M : ℕ) : ℝ≥0∞) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) *
+            ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ) := by
+          have hN0 : ((N + 1 : ℕ) : ℝ≥0∞) ≠ 0 := by positivity
+          have hNt : ((N + 1 : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+          push_cast
+          calc ((M : ℝ≥0∞) * ((N : ℝ≥0∞) + 1)) *
+                ((5 * ((walkConst K)⁻¹ * (walkConst K)⁻¹) / ((N : ℝ≥0∞) + 1)) *
+                  ((1 : ℝ≥0∞) / ((N : ℝ≥0∞) + 1)) ^ (d : ℝ))
+              = (M : ℝ≥0∞) * (5 * ((walkConst K)⁻¹ * (walkConst K)⁻¹)) *
+                (((N : ℝ≥0∞) + 1) * ((N : ℝ≥0∞) + 1)⁻¹) *
+                ((1 : ℝ≥0∞) / ((N : ℝ≥0∞) + 1)) ^ (d : ℝ) := by
+                  rw [div_eq_mul_inv]; ring
+            _ = (5 * (M : ℝ≥0∞)) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) *
+                ((1 : ℝ≥0∞) / ((N : ℝ≥0∞) + 1)) ^ (d : ℝ) := by
+                  rw [ENNReal.mul_inv_cancel (by exact_mod_cast hN0) (by exact_mod_cast hNt),
+                    mul_one]
+                  ring
+  have htend0 : Tendsto (fun N : ℕ => ∫⁻ input, F N input ∂law) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => bot_le) hFint
+    have hpow : Tendsto (fun N : ℕ => ((1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) ^ (d : ℝ)) atTop (𝓝 0) := by
+      have hinv : Tendsto (fun N : ℕ => (1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)) atTop (𝓝 0) := by
+        have h1 : Tendsto (fun N : ℕ => ((N + 1 : ℕ) : ℝ≥0∞)) atTop (𝓝 ⊤) :=
+          ENNReal.tendsto_nat_nhds_top.comp (tendsto_add_atTop_nat 1)
+        have h2 : Tendsto (fun N : ℕ => ((N + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 (⊤ : ℝ≥0∞)⁻¹) :=
+          tendsto_inv_iff.mpr h1
+        simpa [one_div] using h2
+      have hcont : Tendsto (fun x : ℝ≥0∞ => x ^ (d : ℝ)) (𝓝 0) (𝓝 ((0 : ℝ≥0∞) ^ (d : ℝ))) :=
+        (ENNReal.continuous_rpow_const (y := (d : ℝ))).tendsto 0
+      rw [ENNReal.zero_rpow_of_pos (NNReal.coe_pos.mpr hd)] at hcont
+      exact hcont.comp hinv
+    have hCne : ((5 * M : ℕ) : ℝ≥0∞) * ((walkConst K)⁻¹ * (walkConst K)⁻¹) ≠ ⊤ :=
+      ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
+        (ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (walkConst_ne_zero K))
+          (ENNReal.inv_ne_top.mpr (walkConst_ne_zero K)))
+    simpa using ENNReal.Tendsto.const_mul hpow (Or.inr hCne)
+  have hfatou : ∫⁻ input, liminf (fun N => F N input) atTop ∂law = 0 := by
+    have hle : ∫⁻ input, liminf (fun N => F N input) atTop ∂law ≤
+        liminf (fun N => ∫⁻ input, F N input ∂law) atTop := lintegral_liminf_le hFmeas
+    rw [htend0.liminf_eq] at hle
+    exact le_antisymm hle bot_le
+  have hae_liminf : ∀ᵐ input ∂law, liminf (fun N => F N input) atTop = 0 := by
+    have hmeas_liminf : Measurable (fun input => liminf (fun N => F N input) atTop) :=
+      Measurable.liminf hFmeas
+    exact (lintegral_eq_zero_iff hmeas_liminf).mp hfatou
+  have hae_rings : ∀ᵐ input ∂law, (eSplit input).2 ∈ goodRings := by
+    have hmp : MeasurePreserving (fun input => (eSplit input).2) law lawRings :=
+      MeasureTheory.measurePreserving_snd.comp measurePreserving_eSplit
+    exact hmp.quasiMeasurePreserving.ae ae_goodRings
+  filter_upwards [hae_liminf, hae_rings] with input hlim hr
+  have hmu_le : μH[(d : ℝ)] (walkTimeSet x₀ x₁ y₀ y₁ M K posSide input) ≤
+      liminf (fun N => F N input) atTop := by
+    let r : ℕ → ℝ≥0∞ := fun N => (1 : ℝ≥0∞) / ((N + 1 : ℕ) : ℝ≥0∞)
+    have hr_tend : Tendsto r atTop (𝓝 0) := by
+      have h1 : Tendsto (fun N : ℕ => ((N + 1 : ℕ) : ℝ≥0∞)) atTop (𝓝 ⊤) :=
+        ENNReal.tendsto_nat_nhds_top.comp (tendsto_add_atTop_nat 1)
+      have h2 : Tendsto (fun N : ℕ => ((N + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 (⊤ : ℝ≥0∞)⁻¹) :=
+        tendsto_inv_iff.mpr h1
+      simpa [r, one_div] using h2
+    let t : ∀ N : ℕ, Fin (M * (N + 1)) → Set ℝ := fun N j =>
+      if input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide
+          ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+      then (if posSide then Ico ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+            else Ico (-(((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))) (-((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ))))
+      else ∅
+    have hdiam : ∀ N : ℕ, ∀ j : Fin (M * (N + 1)), Metric.ediam (t N j) ≤ r N := by
+      intro N j
+      dsimp only [t, r]
+      split_ifs with hgood hpos
+      · have hba : ((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ) - (j.1 : ℝ) / ((N + 1 : ℕ) : ℝ) =
+            1 / ((N + 1 : ℕ) : ℝ) := by push_cast; ring
+        have hle := ediam_Ico_le ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+        rw [hba, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_natCast] at hle
+        exact hle
+      · have hba : -((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) - (-(((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))) =
+            1 / ((N + 1 : ℕ) : ℝ) := by push_cast; ring
+        have hle := ediam_Ico_le (-(((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ)))
+          (-((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)))
+        rw [hba, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_natCast] at hle
+        exact hle
+      · simp
+    have hcov : ∀ᶠ N in atTop, walkTimeSet x₀ x₁ y₀ y₁ M K posSide input ⊆ ⋃ j, t N j := by
+      filter_upwards [eventually_ge_atTop 1] with N hN
+      exact walkTimeSet_covered hr N hN
+    have h1 := Measure.hausdorffMeasure_le_liminf_sum (d : ℝ) (walkTimeSet x₀ x₁ y₀ y₁ M K posSide input)
+      r hr_tend t (Eventually.of_forall hdiam) hcov
+    refine le_trans h1 (liminf_le_liminf ?_ (by isBoundedDefault))
+    refine Eventually.of_forall fun N => Finset.sum_le_sum fun j _ => ?_
+    dsimp only [t, F]
+    by_cases hgood : input ∈ goodInterval x₀ x₁ y₀ y₁ N K posSide
+        ((j.1 : ℝ) / ((N + 1 : ℕ) : ℝ)) (((j.1 + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ))
+    · rw [if_pos hgood, if_pos hgood]
+      have hdle := hdiam N j
+      simp only [t, if_pos hgood] at hdle
+      exact ENNReal.rpow_le_rpow hdle (NNReal.coe_nonneg d)
+    · rw [if_neg hgood, if_neg hgood, Metric.ediam_empty,
+        ENNReal.zero_rpow_of_pos (NNReal.coe_pos.mpr hd)]
+  rw [hlim] at hmu_le
+  exact le_antisymm hmu_le bot_le
+
+private lemma ae_dimH_walkTimeSet_zero {x₀ x₁ y₀ y₁ : ℤ} (hx : x₀ ≤ x₁) (hy : y₀ < y₁)
+    (M K : ℕ) (posSide : Bool) :
+    ∀ᵐ input ∂law, dimH (walkTimeSet x₀ x₁ y₀ y₁ M K posSide input) = 0 := by
+  let dr : ℕ → ℝ≥0 := fun r => (1 : ℝ≥0) / ((r + 1 : ℕ) : ℝ≥0)
+  have hdr_pos : ∀ r : ℕ, (0 : ℝ≥0) < dr r := fun r =>
+    div_pos (zero_lt_one : (0 : ℝ≥0) < 1) (Nat.cast_pos.mpr (Nat.succ_pos r))
+  have hall : ∀ r : ℕ, ∀ᵐ input ∂law,
+      μH[(dr r : ℝ)] (walkTimeSet x₀ x₁ y₀ y₁ M K posSide input) = 0 :=
+    fun r => ae_hausdorffMeasure_walkTimeSet_zero hx hy M K posSide (d := dr r) (hdr_pos r)
+  filter_upwards [ae_all_iff.mpr hall] with input hinput
+  refine le_antisymm ?_ bot_le
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  rw [zero_add]
+  by_cases hεtop : ε = ⊤
+  · rw [hεtop]; exact le_top
+  · obtain ⟨r, hr⟩ := exists_nat_one_div_lt (ENNReal.toReal_pos hε.ne' hεtop)
+    have hdim : dimH (walkTimeSet x₀ x₁ y₀ y₁ M K posSide input) ≤ (dr r : ℝ≥0∞) :=
+      dimH_le_of_hausdorffMeasure_ne_top (by rw [hinput r]; exact ENNReal.zero_ne_top)
+    refine le_trans hdim ?_
+    rw [← ENNReal.ofReal_toReal hεtop]
+    have hcoe : (dr r : ℝ≥0∞) = ENNReal.ofReal (1 / ((r : ℝ) + 1)) := by
+      dsimp only [dr]
+      rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one,
+        ENNReal.ofReal_add (Nat.cast_nonneg r) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+      simp
+    rw [hcoe]
+    exact ENNReal.ofReal_le_ofReal hr.le
+
+/-! ### Section 8: Strip-confined bigeodesics and Prod.swap symmetry -/
+
+private lemma path_shift_right {path : ℤ → Site}
+    (hstep : ∀ j, Step (path j) (path (j + 1))) {j₁ : ℤ}
+    (hconst : ∀ j, j₁ ≤ j → (path j).2 = (path j₁).2) (n : ℕ) :
+    path (j₁ + (n : ℤ)) = ((path j₁).1 + (n : ℤ), (path j₁).2) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h1 := hstep (j₁ + (n : ℤ))
+    have h2 : (path (j₁ + (n : ℤ) + 1)).2 = (path j₁).2 := hconst _ (by omega)
+    have hidx : j₁ + ((n + 1 : ℕ) : ℤ) = j₁ + (n : ℤ) + 1 := by omega
+    rw [hidx]
+    rcases h1 with hr | hu
+    · rw [hr, ih]; ext
+      · simp; omega
+      · simp
+    · rw [hu, ih] at h2; simp at h2
+
+private lemma path_shift_left {path : ℤ → Site}
+    (hstep : ∀ j, Step (path j) (path (j + 1))) {j₀ : ℤ}
+    (hconst : ∀ j, j ≤ j₀ → (path j).2 = (path j₀).2) (n : ℕ) :
+    path (j₀ - (n : ℤ)) = ((path j₀).1 - (n : ℤ), (path j₀).2) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hidx : j₀ - ((n + 1 : ℕ) : ℤ) + 1 = j₀ - (n : ℤ) := by omega
+    have h1 := hstep (j₀ - ((n + 1 : ℕ) : ℤ))
+    rw [hidx, ih] at h1
+    have h2 : (path (j₀ - ((n + 1 : ℕ) : ℤ))).2 = (path j₀).2 := hconst _ (by omega)
+    rcases h1 with hr | hu
+    · have hx : (path (j₀ - ((n + 1 : ℕ) : ℤ))).1 + 1 = (path j₀).1 - (n : ℤ) := by
+        have := congrArg Prod.fst hr; simpa using this.symm
+      ext
+      · omega
+      · exact h2
+    · have hy : (path (j₀ - ((n + 1 : ℕ) : ℤ))).2 + 1 = (path j₀).2 := by
+        have := congrArg Prod.snd hu; simpa using this.symm
+      omega
+
+private lemma path_coord_sum {path : ℤ → Site}
+    (hstep : ∀ j, Step (path j) (path (j + 1))) (j : ℤ) (n : ℕ) :
+    ((path (j + (n : ℤ))).1 - (path j).1) + ((path (j + (n : ℤ))).2 - (path j).2) = (n : ℤ) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hidx : j + ((n + 1 : ℕ) : ℤ) = j + (n : ℤ) + 1 := by omega
+    rw [hidx]
+    rcases hstep (j + (n : ℤ)) with hr | hu
+    · rw [hr]; simp; omega
+    · rw [hu]; simp; omega
+
+private lemma horiz_bigeodesic_mem_walkTimeSet {input : Sample}
+    (hpos : ∀ z : Site, ∀ idx : ℤ, 0 < input (z, Sum.inl idx))
+    {t : ℝ} {path : ℤ → Site}
+    (hbg : NontrivialBigeodesic (weights input t) path)
+    (hfin : (Set.range (fun j : ℤ => (path j).2)).Finite) :
+    ∃ x₀ x₁ y₀ y₁ : ℤ, ∃ M K : ℕ, ∃ posSide : Bool,
+      x₀ ≤ x₁ ∧ y₀ < y₁ ∧
+      (t = (M : ℝ) ∨ t ∈ walkTimeSet x₀ x₁ y₀ y₁ M K posSide input) := by
+  rcases hbg with ⟨hstep, _, ⟨jv, hjv⟩, hgeo⟩
+  have hwt_pos : ∀ z : Site, 0 < weights input t z := fun z => by
+    unfold weights; exact hpos z _
+  have hmono_y : Monotone (fun j : ℤ => (path j).2) := monotone_snd_of_step hstep
+  have hmono_x : Monotone (fun j : ℤ => (path j).1) := monotone_fst_of_step hstep
+  have hne : (Set.range (fun j : ℤ => (path j).2)).Nonempty := ⟨(path 0).2, 0, rfl⟩
+  let y₀ := hfin.toFinset.min' (hfin.toFinset_nonempty.mpr hne)
+  let y₁ := hfin.toFinset.max' (hfin.toFinset_nonempty.mpr hne)
+  have hy0_mem : y₀ ∈ Set.range (fun j : ℤ => (path j).2) :=
+    hfin.mem_toFinset.mp (Finset.min'_mem _ _)
+  have hy1_mem : y₁ ∈ Set.range (fun j : ℤ => (path j).2) :=
+    hfin.mem_toFinset.mp (Finset.max'_mem _ _)
+  obtain ⟨j₀, hj₀⟩ := hy0_mem
+  obtain ⟨j₁, hj₁⟩ := hy1_mem
+  dsimp only at hj₀ hj₁
+  have hy_le : ∀ j : ℤ, y₀ ≤ (path j).2 ∧ (path j).2 ≤ y₁ := fun j =>
+    ⟨Finset.min'_le _ _ (hfin.mem_toFinset.mpr ⟨j, rfl⟩),
+     Finset.le_max' _ _ (hfin.mem_toFinset.mpr ⟨j, rfl⟩)⟩
+  have hy01 : y₀ < y₁ := by
+    have h1 := (hy_le jv).1
+    have h2 := (hy_le (jv + 1)).2
+    have h3 : (path (jv + 1)).2 = (path jv).2 + 1 := by rw [hjv]; simp
+    omega
+  have hj01 : j₀ < j₁ := by
+    by_contra hge
+    have := hmono_y (not_lt.mp hge)
+    dsimp only at this
+    omega
+  have hleft_y : ∀ j, j ≤ j₀ → (path j).2 = y₀ := fun j hj =>
+    le_antisymm (hj₀ ▸ hmono_y hj) (hy_le j).1
+  have hright_y : ∀ j, j₁ ≤ j → (path j).2 = y₁ := fun j hj =>
+    le_antisymm (hy_le j).2 (hj₁ ▸ hmono_y hj)
+  let x₀ := (path j₀).1
+  let x₁ := (path j₁).1
+  have hx01 : x₀ ≤ x₁ := hmono_x hj01.le
+  let D : ℕ := Int.toNat (j₁ - j₀)
+  have hD : j₁ = j₀ + (D : ℤ) := by omega
+  let wh : ℕ := Int.toNat (x₁ - x₀)
+  let hh : ℕ := Int.toNat (y₁ - y₀)
+  have hwh : (wh : ℤ) = x₁ - x₀ := by omega
+  have hhh : (hh : ℤ) = y₁ - y₀ := by omega
+  have hD_eq : D = wh + hh := by
+    have hs := path_coord_sum hstep j₀ D
+    rw [← hD] at hs
+    change (x₁ - x₀) + ((path j₁).2 - (path j₀).2) = (D : ℤ) at hs
+    rw [hj₀, hj₁] at hs
+    omega
+  let W₀ : ℝ := weightSum (weights input t) (fun k => path (j₀ + (k : ℤ))) D
+  obtain ⟨K, hK⟩ := exists_nat_ge W₀
+  obtain ⟨M, hM⟩ := exists_nat_ge (|t| + 1)
+  have htM : -(M : ℝ) ≤ t ∧ t < (M : ℝ) := by
+    have habs : |t| < (M : ℝ) := by linarith
+    exact ⟨(abs_lt.mp habs).1.le, (abs_lt.mp habs).2⟩
+  have hwalk : ∀ N : ℕ, 1 ≤ N →
+      (∑ r ∈ Finset.range N, (weights input t (x₁ + 1 + (r : ℤ), y₀) -
+        weights input t (x₁ + 1 + (r : ℤ), y₁)) ≤ (K : ℝ)) ∧
+      (∑ r ∈ Finset.range N, (weights input t (x₀ - 1 - (r : ℤ), y₁) -
+        weights input t (x₀ - 1 - (r : ℤ), y₀)) ≤ (K : ℝ)) := by
+    intro N _
+    constructor
+    · -- Right competitor path from path j₀ to path (j₁ + N)
+      let p : ℕ → Site := fun k =>
+        if k ≤ wh + N then (x₀ + (k : ℤ), y₀) else (x₁ + (N : ℤ), y₀ + ((k - (wh + N) : ℕ) : ℤ))
+      have hp0 : p 0 = path j₀ := by
+        simp [p]; exact Prod.ext rfl hj₀.symm
+      have hpEnd : p (D + N) = path (j₀ + ((D + N : ℕ) : ℤ)) := by
+        have hidx : j₀ + ((D + N : ℕ) : ℤ) = j₁ + (N : ℤ) := by omega
+        rw [hidx, path_shift_right hstep (fun j hj => hj₁ ▸ hright_y j hj) N, hj₁]
+        simp only [p]
+        have hnot : ¬ (D + N ≤ wh + N) := by omega
+        rw [if_neg hnot]
+        ext
+        · rfl
+        · dsimp only; omega
+      have hpStep : ∀ k < D + N, Step (p k) (p (k + 1)) := by
+        intro k hk
+        simp only [p]
+        by_cases h1 : k + 1 ≤ wh + N
+        · rw [if_pos (by omega), if_pos h1]
+          left; ext
+          · simp; omega
+          · simp
+        · by_cases h2 : k ≤ wh + N
+          · rw [if_pos h2, if_neg h1]
+            right; ext
+            · simp; omega
+            · simp; omega
+          · rw [if_neg h2, if_neg h1]
+            right; ext
+            · simp
+            · simp; omega
+      have hgeoR := hgeo j₀ (D + N) p hp0 hpEnd hpStep
+      have hLHS : ∑ r ∈ Finset.range N, weights input t (x₁ + 1 + (r : ℤ), y₀) ≤
+          weightSum (weights input t) p (D + N) := by
+        unfold weightSum
+        let fIdx : ℕ → ℕ := fun r => wh + 1 + r
+        have hsum_sub : ∑ r ∈ Finset.range N, weights input t (p (fIdx r)) ≤
+            ∑ k ∈ Finset.range (D + N + 1), weights input t (p k) := by
+          rw [← Finset.sum_image (f := fun k => weights input t (p k)) (g := fIdx)
+            (fun a _ b _ h => by simp [fIdx] at h; omega)]
+          refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun k _ _ => (hwt_pos _).le)
+          intro k hk
+          rcases Finset.mem_image.mp hk with ⟨r, hr, rfl⟩
+          exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hr; dsimp only [fIdx]; omega)
+        refine le_trans (le_of_eq ?_) hsum_sub
+        refine Finset.sum_congr rfl fun r hr => ?_
+        have hr' := Finset.mem_range.mp hr
+        congr 1
+        simp only [p, fIdx, if_pos (show wh + 1 + r ≤ wh + N by omega)]
+        ext
+        · dsimp only; omega
+        · rfl
+      have hRHS : weightSum (weights input t) (fun k => path (j₀ + (k : ℤ))) (D + N) =
+          W₀ + ∑ r ∈ Finset.range N, weights input t (x₁ + 1 + (r : ℤ), y₁) := by
+        unfold weightSum W₀
+        rw [show D + N + 1 = (D + 1) + N by omega, Finset.sum_range_add]
+        congr 1
+        refine Finset.sum_congr rfl fun r _ => ?_
+        dsimp only
+        congr 1
+        have hidx : j₀ + ((D + 1 + r : ℕ) : ℤ) = j₁ + ((r + 1 : ℕ) : ℤ) := by omega
+        rw [hidx, path_shift_right hstep (fun j hj => hj₁ ▸ hright_y j hj) (r + 1), hj₁]
+        ext
+        · dsimp only; omega
+        · rfl
+      rw [Finset.sum_sub_distrib]
+      linarith
+    · -- Left competitor path from path (j₀ - N) to path j₁
+      let q : ℕ → Site := fun k =>
+        if k ≤ hh then (x₀ - (N : ℤ), y₀ + (k : ℤ))
+        else (x₀ - (N : ℤ) + ((k - hh : ℕ) : ℤ), y₁)
+      have hq0 : q 0 = path (j₀ - (N : ℤ)) := by
+        rw [path_shift_left hstep (fun j hj => hj₀ ▸ hleft_y j hj) N, hj₀]
+        simp [q, x₀]
+      have hqEnd : q (N + D) = path (j₀ - (N : ℤ) + ((N + D : ℕ) : ℤ)) := by
+        have hidx : j₀ - (N : ℤ) + ((N + D : ℕ) : ℤ) = j₁ := by omega
+        rw [hidx]
+        simp only [q]
+        by_cases hle : N + D ≤ hh
+        · omega
+        · rw [if_neg hle]
+          ext
+          · dsimp only; omega
+          · exact hj₁.symm
+      have hqStep : ∀ k < N + D, Step (q k) (q (k + 1)) := by
+        intro k hk
+        simp only [q]
+        by_cases h1 : k + 1 ≤ hh
+        · rw [if_pos (by omega), if_pos h1]
+          right; ext
+          · simp
+          · simp; omega
+        · by_cases h2 : k ≤ hh
+          · rw [if_pos h2, if_neg h1]
+            left; ext
+            · simp; omega
+            · simp; omega
+          · rw [if_neg h2, if_neg h1]
+            left; ext
+            · simp; omega
+            · simp
+      have hgeoL := hgeo (j₀ - (N : ℤ)) (N + D) q hq0 hqEnd hqStep
+      have hLHS : ∑ r ∈ Finset.range N, weights input t (x₀ - 1 - (r : ℤ), y₁) ≤
+          weightSum (weights input t) q (N + D) := by
+        unfold weightSum
+        let fIdx : ℕ → ℕ := fun r => hh + (N - 1 - r)
+        have hsum_sub : ∑ r ∈ Finset.range N, weights input t (q (fIdx r)) ≤
+            ∑ k ∈ Finset.range (N + D + 1), weights input t (q k) := by
+          rw [← Finset.sum_image (f := fun k => weights input t (q k)) (g := fIdx)
+            (fun a ha b hb h => by
+              have ha' := Finset.mem_range.mp ha
+              have hb' := Finset.mem_range.mp hb
+              simp [fIdx] at h; omega)]
+          refine Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun k _ _ => (hwt_pos _).le)
+          intro k hk
+          rcases Finset.mem_image.mp hk with ⟨r, hr, rfl⟩
+          exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hr; dsimp only [fIdx]; omega)
+        -- Note when r = N - 1, fIdx (N - 1) = hh, where q hh = (x₀ - N, y₁)!
+        refine le_trans (le_of_eq ?_) hsum_sub
+        refine Finset.sum_congr rfl fun r hr => ?_
+        have hr' := Finset.mem_range.mp hr
+        congr 1
+        simp only [q, fIdx]
+        by_cases hle : hh + (N - 1 - r) ≤ hh
+        · rw [if_pos hle]; ext
+          · dsimp only; omega
+          · dsimp only; omega
+        · rw [if_neg hle]; ext
+          · dsimp only; omega
+          · rfl
+      have hRHS : weightSum (weights input t) (fun k => path (j₀ - (N : ℤ) + (k : ℤ))) (N + D) =
+          (∑ r ∈ Finset.range N, weights input t (x₀ - 1 - (r : ℤ), y₀)) + W₀ := by
+        unfold weightSum W₀
+        rw [show N + D + 1 = N + (D + 1) by omega, Finset.sum_range_add]
+        congr 1
+        · rw [← Finset.sum_range_reflect (fun k => weights input t (path (j₀ - (N : ℤ) + (k : ℤ)))) N]
+          refine Finset.sum_congr rfl fun r hr => ?_
+          have hr' := Finset.mem_range.mp hr
+          congr 1
+          have hidx : j₀ - (N : ℤ) + ((N - 1 - r : ℕ) : ℤ) = j₀ - ((r + 1 : ℕ) : ℤ) := by omega
+          rw [hidx, path_shift_left hstep (fun j hj => hj₀ ▸ hleft_y j hj) (r + 1), hj₀]
+          ext
+          · dsimp only; omega
+          · rfl
+        · refine Finset.sum_congr rfl fun k _ => ?_
+          dsimp only
+          congr 1
+          have hidx : j₀ - (N : ℤ) + ((N + k : ℕ) : ℤ) = j₀ + (k : ℤ) := by omega
+          rw [hidx]
+      rw [Finset.sum_sub_distrib]
+      linarith
+  by_cases ht0 : 0 ≤ t
+  · exact ⟨x₀, x₁, y₀, y₁, M, K, true, hx01, hy01, Or.inr ⟨⟨ht0, htM.2⟩, hwalk⟩⟩
+  · exact ⟨x₀, x₁, y₀, y₁, M, K, false, hx01, hy01, Or.inr ⟨⟨htM.1, not_le.mp ht0⟩, hwalk⟩⟩
+
+private def horizSet (input : Sample) : Set ℝ :=
+  {t : ℝ | ∃ path : ℤ → Site, NontrivialBigeodesic (weights input t) path ∧
+    (Set.range (fun j : ℤ => (path j).2)).Finite}
+
+private def vertSet (input : Sample) : Set ℝ :=
+  {t : ℝ | ∃ path : ℤ → Site, NontrivialBigeodesic (weights input t) path ∧
+    (Set.range (fun j : ℤ => (path j).1)).Finite}
+
+private lemma ae_dimH_horizSet_zero : ∀ᵐ input ∂law, dimH (horizSet input) = 0 := by
+  have hpos : ∀ᵐ input ∂law, ∀ z : Site, ∀ idx : ℤ, 0 < input (z, Sum.inl idx) := by
+    refine ae_all_iff.mpr fun z => ae_all_iff.mpr fun idx => ?_
+    exact (measurePreserving_eval_infinitePi (μ := fun _ => μE) (z, Sum.inl idx)).quasiMeasurePreserving.ae
+      ae_pos_μE
+  let Param := {p : ℤ × ℤ × ℤ × ℤ × ℕ × ℕ × Bool // p.1 ≤ p.2.1 ∧ p.2.2.1 < p.2.2.2.1}
+  have hall : ∀ p : Param, ∀ᵐ input ∂law,
+      dimH (walkTimeSet p.1.1 p.1.2.1 p.1.2.2.1 p.1.2.2.2.1 p.1.2.2.2.2.1 p.1.2.2.2.2.2.1
+        p.1.2.2.2.2.2.2 input) = 0 := fun p =>
+    ae_dimH_walkTimeSet_zero p.2.1 p.2.2 _ _ _
+  filter_upwards [hpos, ae_all_iff.mpr hall] with input hpos_in hall_in
+  have hsub : horizSet input ⊆
+      (⋃ M : ℕ, ({(M : ℝ)} : Set ℝ)) ∪
+      ⋃ p : Param, walkTimeSet p.1.1 p.1.2.1 p.1.2.2.1 p.1.2.2.2.1 p.1.2.2.2.2.1 p.1.2.2.2.2.2.1
+        p.1.2.2.2.2.2.2 input := by
+    intro t ⟨path, hbg, hfin⟩
+    obtain ⟨x₀, x₁, y₀, y₁, M, K, posSide, hx, hy, ht⟩ :=
+      horiz_bigeodesic_mem_walkTimeSet hpos_in hbg hfin
+    rcases ht with rfl | hmem
+    · left; exact mem_iUnion.mpr ⟨M, rfl⟩
+    · right; exact mem_iUnion.mpr ⟨⟨(x₀, x₁, y₀, y₁, M, K, posSide), hx, hy⟩, hmem⟩
+  refine le_antisymm ?_ bot_le
+  calc dimH (horizSet input)
+      ≤ dimH ((⋃ M : ℕ, ({(M : ℝ)} : Set ℝ)) ∪
+          ⋃ p : Param, walkTimeSet p.1.1 p.1.2.1 p.1.2.2.1 p.1.2.2.2.1 p.1.2.2.2.2.1 p.1.2.2.2.2.2.1
+            p.1.2.2.2.2.2.2 input) := dimH_mono hsub
+    _ = max (dimH (⋃ M : ℕ, ({(M : ℝ)} : Set ℝ)))
+          (dimH (⋃ p : Param, walkTimeSet p.1.1 p.1.2.1 p.1.2.2.1 p.1.2.2.2.1 p.1.2.2.2.2.1
+            p.1.2.2.2.2.2.1 p.1.2.2.2.2.2.2 input)) := dimH_union _ _
+    _ = 0 := by
+        rw [dimH_iUnion, dimH_iUnion]
+        simp [hall_in]
+
+private def swapSample (input : Sample) : Sample :=
+  fun p => input (Prod.swap p.1, p.2)
+
+private lemma measurePreserving_swapSample : MeasurePreserving swapSample law law := by
+  refine ⟨by unfold swapSample; fun_prop, ?_⟩
+  exact Measure.map_infinitePi_infinitePi_of_inj
+    (f := fun p : Site × (ℤ ⊕ (Bool × ℕ)) => (Prod.swap p.1, p.2))
+    (fun a b h => by
+      cases a with | mk z1 t1 =>
+      cases b with | mk z2 t2 =>
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext (Prod.swap_injective h.1) h.2)
+
+private lemma vertSet_eq_horizSet_swap (input : Sample) :
+    vertSet input = horizSet (swapSample input) := by
+  have hwt : ∀ t z, weights (swapSample input) t z = weights input t (Prod.swap z) := by
+    intro t z
+    unfold weights ringCount ringTime swapSample
+    rfl
+  ext t
+  simp only [vertSet, horizSet, mem_ofPred_eq]
+  constructor
+  · rintro ⟨path, ⟨hstep, ⟨jh, hjh⟩, ⟨jv, hjv⟩, hgeo⟩, hfin⟩
+    refine ⟨fun j => Prod.swap (path j), ⟨fun j => step_swap (hstep j), ?_, ?_, ?_⟩, ?_⟩
+    · refine ⟨jv, ?_⟩
+      dsimp only; rw [hjv]; ext <;> simp
+    · refine ⟨jh, ?_⟩
+      dsimp only; rw [hjh]; ext <;> simp
+    · intro j n p hp0 hpn hpstep
+      let q : ℕ → Site := fun k => Prod.swap (p k)
+      have hq0 : q 0 = path j := by simp [q, hp0]
+      have hqn : q n = path (j + (n : ℤ)) := by simp [q, hpn]
+      have hqstep : ∀ k < n, Step (q k) (q (k + 1)) := fun k hk => step_swap (hpstep k hk)
+      have h := hgeo j n q hq0 hqn hqstep
+      unfold weightSum at h ⊢
+      simpa [q, hwt] using h
+    · simpa using hfin
+  · rintro ⟨path, ⟨hstep, ⟨jh, hjh⟩, ⟨jv, hjv⟩, hgeo⟩, hfin⟩
+    refine ⟨fun j => Prod.swap (path j), ⟨fun j => step_swap (hstep j), ?_, ?_, ?_⟩, ?_⟩
+    · refine ⟨jv, ?_⟩
+      dsimp only; rw [hjv]; ext <;> simp
+    · refine ⟨jh, ?_⟩
+      dsimp only; rw [hjh]; ext <;> simp
+    · intro j n p hp0 hpn hpstep
+      let q : ℕ → Site := fun k => Prod.swap (p k)
+      have hq0 : q 0 = path j := by simp [q, hp0]
+      have hqn : q n = path (j + (n : ℤ)) := by simp [q, hpn]
+      have hqstep : ∀ k < n, Step (q k) (q (k + 1)) := fun k hk => step_swap (hpstep k hk)
+      have h := hgeo j n q hq0 hqn hqstep
+      unfold weightSum at h ⊢
+      simpa [q, hwt] using h
+    · simpa using hfin
+
+private lemma ae_dimH_vertSet_zero : ∀ᵐ input ∂law, dimH (vertSet input) = 0 := by
+  have h := measurePreserving_swapSample.quasiMeasurePreserving.ae ae_dimH_horizSet_zero
+  filter_upwards [h] with input hinput
+  rwa [vertSet_eq_horizSet_swap]
 
 end OMA.P_arxiv_2504_12293_R1_H1
 
-theorem OMA.solution : OMA.R_arxiv_2504_12293_R1.H1 :=
-  OMA.P_arxiv_2504_12293_R1_H1.main
+theorem OMA.solution : OMA.R_arxiv_2504_12293_R1.H1 := by
+  filter_upwards [OMA.P_arxiv_2504_12293_R1_H1.ae_dimH_horizSet_zero,
+    OMA.P_arxiv_2504_12293_R1_H1.ae_dimH_vertSet_zero] with input hh hv
+  have hunion : {t : ℝ | ∃ path : ℤ → OMA.S_arxiv_2504_12293.Site,
+      OMA.S_arxiv_2504_12293.NontrivialBigeodesic
+        (OMA.S_arxiv_2504_12293.weights input t) path ∧
+      ((Set.range (fun j : ℤ => (path j).2)).Finite ∨
+        (Set.range (fun j : ℤ => (path j).1)).Finite)} =
+      OMA.P_arxiv_2504_12293_R1_H1.horizSet input ∪
+      OMA.P_arxiv_2504_12293_R1_H1.vertSet input := by
+    ext t
+    simp only [Set.mem_ofPred_eq, Set.mem_union, OMA.P_arxiv_2504_12293_R1_H1.horizSet,
+      OMA.P_arxiv_2504_12293_R1_H1.vertSet]
+    constructor
+    · rintro ⟨path, hbg, hfin | hfin⟩
+      · exact Or.inl ⟨path, hbg, hfin⟩
+      · exact Or.inr ⟨path, hbg, hfin⟩
+    · rintro (⟨path, hbg, hfin⟩ | ⟨path, hbg, hfin⟩)
+      · exact ⟨path, hbg, Or.inl hfin⟩
+      · exact ⟨path, hbg, Or.inr hfin⟩
+  rw [hunion, dimH_union, hh, hv, max_self]
