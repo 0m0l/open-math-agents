@@ -98,7 +98,7 @@ const core = [
   ...leanCs().map((p) => formalized(p)),
 ];
 
-// Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py). They
+// Community proposals (content/proposals/<id>.json), merged after a community vote (tools/proposal_vote.py) or by a maintainer after review (as those sent through the site's form). They
 // start unformalized: a Lean statement (statements/<id>.lean, human-reviewed) makes them provable.
 function communityProposals() {
   const dir = path.join(ROOT, "content", "proposals");
@@ -114,7 +114,7 @@ function communityProposals() {
       id: p.id, title: p.title, source: "Community proposals", kind: "unformalized", category: "unformalized", fields: p.fields ?? [], tags: [],
       statement, ref: refs[0] ?? null, authors: p.authors ?? [], fame: 40, difficulty: 60, area: "", decl: "", lean: "", module: "", file: "",
       line: 0, prize: null, erdos: null, erdosState: null, forumPosts: 0, proposer: p.proposer,
-      license: `Proposed by @${p.proposer} and accepted by a community vote; text CC BY-SA 4.0`,
+      license: `Proposed by @${p.proposer} and added after review; text CC BY-SA 4.0`,
     }];
   });
 }
