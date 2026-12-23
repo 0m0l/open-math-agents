@@ -2,330 +2,103 @@ import OMAStatements.S_oeis_a332089
 
 open OMA.S_oeis_a332089
 
-namespace OMA.P_oeis_a332089
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private def word : List (Fin 6) :=
+  [
+    0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 0, 5, 1, 2, 3, 4, 0, 1, 5, 2, 3, 4, 0,
+    1, 2, 5, 3, 4, 0, 2, 1, 5, 3, 4, 0, 2, 5, 1, 3, 4, 0, 2, 5, 3, 1, 4, 0,
+    2, 5, 3, 4, 1, 0, 2, 5, 3, 4, 0, 1, 2, 3, 5, 4, 0, 1, 2, 3, 0, 4, 5, 1,
+    2, 3, 0, 4, 1, 5, 2, 3, 0, 4, 1, 2, 5, 3, 0, 4, 1, 2, 3, 5, 0, 4, 1, 2,
+    3, 0, 5, 4, 1, 2, 3, 0, 1, 4, 5, 2, 3, 0, 1, 4, 2, 5, 3, 0, 1, 4, 2, 3,
+    5, 0, 1, 4, 2, 3, 0, 5, 1, 4, 2, 3, 0, 1, 5, 4, 2, 3, 0, 1, 2, 4, 5, 3,
+    0, 1, 2, 4, 3, 5, 0, 1, 2, 4, 3, 0, 5, 1, 2, 4, 3, 0, 1, 5, 2, 4, 3, 0,
+    1, 2, 5, 4, 3, 0, 2, 1, 5, 4, 3, 2, 0, 1, 5, 3, 4, 2, 0, 5, 1, 3, 2, 4,
+    0, 5, 1, 3, 2, 0, 4, 5, 1, 3, 2, 0, 5, 4, 1, 3, 2, 0, 5, 1, 4, 3, 2, 0,
+    5, 1, 3, 4, 2, 0, 5, 3, 1, 4, 2, 0, 3, 5, 1, 4, 2, 0, 3, 1, 5, 4, 2, 0,
+    3, 1, 4, 5, 2, 0, 3, 1, 4, 2, 5, 0, 3, 1, 4, 2, 0, 5, 3, 4, 1, 2, 0, 3,
+    5, 4, 1, 2, 0, 3, 4, 5, 1, 2, 0, 3, 4, 1, 5, 2, 0, 3, 4, 1, 2, 5, 0, 3,
+    4, 1, 2, 0, 5, 3, 4, 2, 1, 0, 5, 3, 4, 2, 0, 1, 5, 3, 2, 4, 0, 1, 5, 3,
+    2, 0, 4, 1, 5, 3, 2, 0, 1, 4, 5, 3, 2, 1, 0, 4, 5, 3, 1, 2, 0, 4, 3, 5,
+    1, 2, 0, 4, 3, 1, 5, 2, 0, 4, 3, 1, 2, 5, 0, 4, 3, 1, 2, 0, 5, 4, 3, 1,
+    2, 0, 4, 5, 3, 1, 0, 2, 4, 5, 3, 1, 0, 4, 2, 5, 1, 3, 0, 4, 2, 5, 1, 0,
+    3, 4, 2, 5, 1, 0, 4, 3, 2, 5, 1, 0, 4, 2, 3, 5, 1, 0, 2, 4, 3, 5, 1, 0,
+    2, 3, 4, 5, 1, 0, 2, 3, 5, 4, 1, 0, 2, 3, 5, 1, 4, 0, 2, 3, 5, 1, 0, 4,
+    2, 5, 3, 1, 0, 4, 5, 2, 3, 1, 0, 5, 4, 2, 3, 1, 0, 5, 2, 4, 3, 1, 0, 5,
+    2, 3, 4, 1, 0, 5, 2, 3, 1, 4, 0, 5, 2, 3, 1, 0, 4, 5, 3, 2, 1, 4, 0, 5,
+    3, 2, 1, 4, 5, 0, 3, 2, 1, 4, 5, 3, 0, 2, 1, 4, 5, 3, 2, 0, 1, 5, 4, 3,
+    2, 1, 0, 5, 4, 3, 2, 1, 5, 0, 4, 2, 3, 1, 5, 0, 2, 4, 3, 1, 5, 0, 2, 3,
+    4, 1, 5, 0, 2, 3, 1, 4, 5, 0, 2, 3, 1, 5, 4, 0, 2, 3, 1, 5, 0, 4, 2, 1,
+    3, 5, 4, 0, 2, 1, 3, 5, 4, 2, 0, 1, 3, 5, 2, 4, 0, 1, 3, 5, 2, 0, 4, 1,
+    3, 5, 2, 0, 1, 4, 3, 5, 2, 1, 0, 4, 3, 5, 2, 1, 4, 0, 3, 5, 2, 1, 4, 3,
+    0, 5, 2, 1, 4, 3, 5, 0, 2, 1, 4, 3, 5, 2, 0, 1, 3, 4, 5, 2, 1, 0, 3, 4,
+    5, 2, 1, 3, 0, 4, 5, 2, 1, 3, 4, 0, 5, 2, 1, 3, 4, 5, 0, 2, 1, 3, 4, 5,
+    2, 0, 1, 3, 5, 4, 2, 1, 0, 3, 5, 4, 2, 1, 3, 0, 5, 4, 2, 1, 3, 5, 0, 4,
+    2, 1, 5, 3, 0, 4, 2, 1, 5, 0, 3, 4, 2, 1, 5, 0, 4, 3, 2, 1, 5, 4, 0, 3,
+    2, 5, 1, 4, 0, 3, 2, 5, 4, 1, 0, 3, 2, 4, 5, 1, 0, 3, 2, 4, 1, 5, 0, 3,
+    2, 4, 1, 0, 5, 3, 2, 4, 1, 0, 3, 5, 2, 4, 1, 0, 3, 2, 5, 4, 0, 1, 3, 2,
+    5, 0, 4, 1, 3, 2, 5, 0, 1, 4, 3, 2, 5, 0, 1, 3, 4, 2, 5, 0, 1, 3, 2, 4,
+    5, 0, 1, 3, 2, 5, 4, 0, 3, 1, 2, 4, 5, 0, 3, 1, 2, 4, 0, 5, 3, 1, 2, 4,
+    0, 3, 5, 1, 2, 4, 0, 3, 1, 5, 2, 4, 0, 3, 1, 2, 5, 4, 0, 3, 2, 1, 5, 4,
+    3, 0, 2, 5, 1, 4, 3, 0, 2, 5, 4, 1, 3, 0, 2, 4, 5, 1, 3, 0, 2, 4, 1, 5,
+    3, 0, 2, 4, 1, 3, 5, 0, 2, 4, 1, 3, 0, 5, 2, 4, 1, 3, 0, 2, 5, 4, 3, 1,
+    0, 2, 5, 4, 3, 0, 1, 2]
 
-/-! ## Part 1: Robin Houston's length-872 superpermutation of order 6 (shifted to `0..5`) -/
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private def offsets : List ℕ :=
+  [
+    0, 406, 266, 65, 7, 1, 642, 613, 619, 625, 631, 637, 531, 238, 101, 468, 462, 532, 525, 273, 72, 14, 456, 526,
+    407, 267, 66, 8, 2, 408, 763, 705, 827, 194, 188, 764, 775, 137, 364, 358, 782, 776, 485, 491, 317, 323, 474, 480,
+    712, 834, 311, 305, 719, 713, 706, 828, 195, 189, 765, 707, 757, 382, 376, 38, 217, 758, 245, 108, 370, 44, 252, 246,
+    280, 79, 21, 50, 287, 281, 681, 675, 27, 299, 293, 682, 383, 377, 33, 183, 759, 384, 614, 620, 626, 632, 638, 644,
+    239, 102, 434, 463, 533, 240, 274, 73, 15, 457, 527, 275, 268, 67, 9, 3, 409, 269, 621, 627, 633, 639, 645, 616,
+    144, 400, 330, 789, 151, 145, 607, 578, 584, 590, 596, 602, 841, 572, 566, 726, 848, 842, 519, 337, 796, 158, 450, 520,
+    401, 331, 790, 152, 146, 402, 115, 394, 423, 224, 122, 116, 86, 57, 417, 259, 93, 87, 548, 554, 560, 653, 659, 665,
+    513, 542, 231, 129, 444, 514, 395, 424, 225, 123, 117, 396, 751, 388, 698, 820, 211, 752, 745, 739, 733, 855, 205, 746,
+    344, 803, 165, 861, 351, 345, 687, 809, 171, 177, 502, 508, 389, 693, 815, 212, 753, 390, 579, 585, 591, 597, 603, 609,
+    573, 567, 727, 849, 843, 574, 338, 797, 159, 451, 521, 339, 332, 791, 153, 147, 403, 333, 586, 592, 598, 604, 610, 581,
+    138, 365, 359, 783, 777, 139, 492, 318, 324, 475, 481, 487, 835, 312, 306, 720, 714, 836, 829, 196, 190, 766, 708, 830,
+    366, 360, 784, 778, 140, 367, 109, 429, 45, 253, 247, 110, 80, 22, 51, 288, 282, 81, 670, 28, 300, 294, 677, 671,
+    372, 34, 184, 760, 379, 373, 430, 40, 219, 248, 111, 431, 103, 435, 464, 534, 241, 104, 74, 16, 458, 528, 276, 75,
+    68, 10, 4, 410, 270, 69, 628, 634, 640, 646, 617, 623, 436, 465, 535, 242, 105, 437, 319, 470, 476, 482, 488, 494,
+    313, 307, 721, 715, 837, 314, 197, 191, 767, 709, 831, 198, 326, 785, 779, 141, 362, 327, 471, 477, 483, 489, 495, 321,
+    58, 412, 260, 94, 88, 59, 555, 648, 654, 660, 666, 550, 537, 232, 130, 439, 544, 538, 419, 226, 124, 118, 426, 420,
+    413, 261, 95, 89, 60, 414, 769, 734, 856, 200, 741, 770, 804, 166, 862, 352, 346, 805, 810, 172, 497, 503, 509, 689,
+    694, 816, 207, 748, 391, 695, 700, 822, 201, 742, 736, 701, 562, 728, 850, 844, 569, 563, 798, 160, 446, 516, 340, 799,
+    792, 154, 148, 398, 334, 793, 593, 599, 605, 576, 582, 588, 729, 851, 845, 570, 564, 730, 649, 655, 661, 667, 551, 557,
+    233, 131, 440, 545, 539, 234, 227, 125, 119, 427, 421, 228, 262, 96, 90, 61, 415, 263, 656, 662, 668, 552, 558, 651,
+    23, 52, 289, 283, 82, 24, 29, 179, 295, 678, 672, 30, 35, 214, 755, 380, 374, 36, 41, 220, 249, 112, 432, 42,
+    47, 255, 284, 83, 54, 48, 17, 453, 523, 277, 76, 18, 11, 5, 405, 271, 70, 12, 635, 641, 612, 618, 624, 630,
+    460, 530, 243, 106, 467, 461, 454, 524, 278, 77, 19, 455, 302, 722, 716, 838, 309, 303, 186, 762, 710, 832, 193, 187,
+    786, 780, 142, 363, 328, 787, 478, 484, 490, 316, 322, 473, 723, 717, 839, 310, 304, 724, 180, 296, 679, 673, 31, 181,
+    215, 756, 381, 375, 37, 216, 221, 250, 113, 369, 43, 222, 256, 285, 84, 55, 49, 257, 291, 680, 674, 26, 298, 292,
+    167, 863, 353, 347, 806, 168, 173, 498, 504, 684, 690, 812, 817, 208, 749, 386, 696, 818, 823, 202, 743, 737, 702, 824,
+    858, 354, 348, 772, 865, 859, 161, 447, 517, 341, 800, 162, 155, 149, 399, 335, 794, 156, 600, 606, 577, 583, 589, 595,
+    852, 846, 571, 565, 731, 853, 448, 518, 342, 801, 163, 449, 132, 441, 511, 540, 235, 133, 126, 120, 393, 422, 229, 127,
+    97, 91, 62, 416, 264, 98, 663, 547, 553, 559, 652, 658, 442, 512, 541, 236, 134, 443, 499, 505, 685, 691, 813, 175,
+    209, 750, 387, 697, 819, 210, 203, 744, 738, 703, 825, 204, 355, 349, 773, 866, 860, 356, 506, 686, 808, 170, 176, 501]
 
-private def houstonNat : List ℕ := [
-  0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 0, 5, 1, 2, 3, 4, 0, 1, 5, 2, 3, 4, 0, 1, 2, 5, 3, 4, 0,
-  2, 1, 5, 3, 4, 0, 2, 5, 1, 3, 4, 0, 2, 5, 3, 1, 4, 0, 2, 5, 3, 4, 1, 0, 2, 5, 3, 4, 0, 1,
-  2, 3, 5, 4, 0, 1, 2, 3, 0, 4, 5, 1, 2, 3, 0, 4, 1, 5, 2, 3, 0, 4, 1, 2, 5, 3, 0, 4, 1, 2,
-  3, 5, 0, 4, 1, 2, 3, 0, 5, 4, 1, 2, 3, 0, 1, 4, 5, 2, 3, 0, 1, 4, 2, 5, 3, 0, 1, 4, 2, 3,
-  5, 0, 1, 4, 2, 3, 0, 5, 1, 4, 2, 3, 0, 1, 5, 4, 2, 3, 0, 1, 2, 4, 5, 3, 0, 1, 2, 4, 3, 5,
-  0, 1, 2, 4, 3, 0, 5, 1, 2, 4, 3, 0, 1, 5, 2, 4, 3, 0, 1, 2, 5, 4, 3, 0, 2, 1, 5, 4, 3, 2,
-  0, 1, 5, 3, 4, 2, 0, 5, 1, 3, 2, 4, 0, 5, 1, 3, 2, 0, 4, 5, 1, 3, 2, 0, 5, 4, 1, 3, 2, 0,
-  5, 1, 4, 3, 2, 0, 5, 1, 3, 4, 2, 0, 5, 3, 1, 4, 2, 0, 3, 5, 1, 4, 2, 0, 3, 1, 5, 4, 2, 0,
-  3, 1, 4, 5, 2, 0, 3, 1, 4, 2, 5, 0, 3, 1, 4, 2, 0, 5, 3, 4, 1, 2, 0, 3, 5, 4, 1, 2, 0, 3,
-  4, 5, 1, 2, 0, 3, 4, 1, 5, 2, 0, 3, 4, 1, 2, 5, 0, 3, 4, 1, 2, 0, 5, 3, 4, 2, 1, 0, 5, 3,
-  4, 2, 0, 1, 5, 3, 2, 4, 0, 1, 5, 3, 2, 0, 4, 1, 5, 3, 2, 0, 1, 4, 5, 3, 2, 1, 0, 4, 5, 3,
-  1, 2, 0, 4, 3, 5, 1, 2, 0, 4, 3, 1, 5, 2, 0, 4, 3, 1, 2, 5, 0, 4, 3, 1, 2, 0, 5, 4, 3, 1,
-  2, 0, 4, 5, 3, 1, 0, 2, 4, 5, 3, 1, 0, 4, 2, 5, 1, 3, 0, 4, 2, 5, 1, 0, 3, 4, 2, 5, 1, 0,
-  4, 3, 2, 5, 1, 0, 4, 2, 3, 5, 1, 0, 2, 4, 3, 5, 1, 0, 2, 3, 4, 5, 1, 0, 2, 3, 5, 4, 1, 0,
-  2, 3, 5, 1, 4, 0, 2, 3, 5, 1, 0, 4, 2, 5, 3, 1, 0, 4, 5, 2, 3, 1, 0, 5, 4, 2, 3, 1, 0, 5,
-  2, 4, 3, 1, 0, 5, 2, 3, 4, 1, 0, 5, 2, 3, 1, 4, 0, 5, 2, 3, 1, 0, 4, 5, 3, 2, 1, 4, 0, 5,
-  3, 2, 1, 4, 5, 0, 3, 2, 1, 4, 5, 3, 0, 2, 1, 4, 5, 3, 2, 0, 1, 5, 4, 3, 2, 1, 0, 5, 4, 3,
-  2, 1, 5, 0, 4, 2, 3, 1, 5, 0, 2, 4, 3, 1, 5, 0, 2, 3, 4, 1, 5, 0, 2, 3, 1, 4, 5, 0, 2, 3,
-  1, 5, 4, 0, 2, 3, 1, 5, 0, 4, 2, 1, 3, 5, 4, 0, 2, 1, 3, 5, 4, 2, 0, 1, 3, 5, 2, 4, 0, 1,
-  3, 5, 2, 0, 4, 1, 3, 5, 2, 0, 1, 4, 3, 5, 2, 1, 0, 4, 3, 5, 2, 1, 4, 0, 3, 5, 2, 1, 4, 3,
-  0, 5, 2, 1, 4, 3, 5, 0, 2, 1, 4, 3, 5, 2, 0, 1, 3, 4, 5, 2, 1, 0, 3, 4, 5, 2, 1, 3, 0, 4,
-  5, 2, 1, 3, 4, 0, 5, 2, 1, 3, 4, 5, 0, 2, 1, 3, 4, 5, 2, 0, 1, 3, 5, 4, 2, 1, 0, 3, 5, 4,
-  2, 1, 3, 0, 5, 4, 2, 1, 3, 5, 0, 4, 2, 1, 5, 3, 0, 4, 2, 1, 5, 0, 3, 4, 2, 1, 5, 0, 4, 3,
-  2, 1, 5, 4, 0, 3, 2, 5, 1, 4, 0, 3, 2, 5, 4, 1, 0, 3, 2, 4, 5, 1, 0, 3, 2, 4, 1, 5, 0, 3,
-  2, 4, 1, 0, 5, 3, 2, 4, 1, 0, 3, 5, 2, 4, 1, 0, 3, 2, 5, 4, 0, 1, 3, 2, 5, 0, 4, 1, 3, 2,
-  5, 0, 1, 4, 3, 2, 5, 0, 1, 3, 4, 2, 5, 0, 1, 3, 2, 4, 5, 0, 1, 3, 2, 5, 4, 0, 3, 1, 2, 4,
-  5, 0, 3, 1, 2, 4, 0, 5, 3, 1, 2, 4, 0, 3, 5, 1, 2, 4, 0, 3, 1, 5, 2, 4, 0, 3, 1, 2, 5, 4,
-  0, 3, 2, 1, 5, 4, 3, 0, 2, 5, 1, 4, 3, 0, 2, 5, 4, 1, 3, 0, 2, 4, 5, 1, 3, 0, 2, 4, 1, 5,
-  3, 0, 2, 4, 1, 3, 5, 0, 2, 4, 1, 3, 0, 5, 2, 4, 1, 3, 0, 2, 5, 4, 3, 1, 0, 2, 5, 4, 3, 0,
-  1, 2
-]
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem certificate :
+    (List.finRange 6).permutations' =
+      offsets.map (fun i => (word.drop i).take 6) := by
+  rfl
 
-/-! ## Part 2: Linear window scanner and structural merge sort for permutation codes -/
-
-private def lt6 (a : ℕ) : Bool := Nat.ble (a + 1) 6
-
-private def ne6 (a b : ℕ) : Bool := !Nat.beq a b
-
-private def isPerm6Nat (a b c d e f : ℕ) : Bool :=
-  lt6 a && lt6 b && lt6 c && lt6 d && lt6 e && lt6 f &&
-  ne6 a b && ne6 a c && ne6 a d && ne6 a e && ne6 a f &&
-  ne6 b c && ne6 b d && ne6 b e && ne6 b f &&
-  ne6 c d && ne6 c e && ne6 c f &&
-  ne6 d e && ne6 d f &&
-  ne6 e f
-
-private def code6 (a b c d e f : ℕ) : ℕ :=
-  a * 7776 + b * 1296 + c * 216 + d * 36 + e * 6 + f
-
-private def permCodes : List ℕ → List ℕ
-  | a :: b :: c :: d :: e :: f :: rest =>
-    let tail := permCodes (b :: c :: d :: e :: f :: rest)
-    if isPerm6Nat a b c d e f then code6 a b c d e f :: tail else tail
-  | _ => []
-
-private def mergeNat : ℕ → List ℕ → List ℕ → List ℕ
-  | 0, xs, ys => xs ++ ys
-  | _ + 1, [], ys => ys
-  | _ + 1, xs, [] => xs
-  | k + 1, x :: xs, y :: ys =>
-    if Nat.ble x y then x :: mergeNat k xs (y :: ys)
-    else y :: mergeNat k (x :: xs) ys
-
-private def mergePairs : List (List ℕ) → List (List ℕ)
-  | a :: b :: rest => mergeNat (a.length + b.length) a b :: mergePairs rest
-  | xs => xs
-
-private def mergeAll : ℕ → List (List ℕ) → List ℕ
-  | 0, x :: _ => x
-  | 0, [] => []
-  | _ + 1, [] => []
-  | _ + 1, [x] => x
-  | k + 1, xs => mergeAll k (mergePairs xs)
-
-private def sortNat (l : List ℕ) : List ℕ :=
-  mergeAll 10 (l.map fun x => [x])
-
-private def isStrictlyInc : List ℕ → Bool
-  | [] => true
-  | [_] => true
-  | a :: b :: rest => Nat.ble (a + 1) b && isStrictlyInc (b :: rest)
-
-/-! ## Part 3: Soundness lemmas -/
-
-private lemma lt_six_of_lt6 {a : ℕ} (h : lt6 a = true) : a < 6 :=
-  Nat.le_of_ble_eq_true h
-
-private lemma ne_of_ne6 {a b : ℕ} (h : ne6 a b = true) : a ≠ b := by
-  intro heq
-  subst heq
-  simp [ne6] at h
-
-private lemma mem_permCodes :
-    ∀ (l : List ℕ) (x : ℕ), x ∈ permCodes l →
-      ∃ a b c d e f : ℕ,
-        isPerm6Nat a b c d e f = true ∧
-        code6 a b c d e f = x ∧
-        [a, b, c, d, e, f] <:+: l
-  | a :: b :: c :: d :: e :: f :: rest, x, hx => by
-    unfold permCodes at hx
-    split_ifs at hx with hperm
-    · simp only [List.mem_cons] at hx
-      rcases hx with rfl | hx
-      · exact ⟨a, b, c, d, e, f, hperm, rfl, [], rest, by simp⟩
-      · obtain ⟨a', b', c', d', e', f', hp, hc, s, t, hst⟩ :=
-          mem_permCodes (b :: c :: d :: e :: f :: rest) x hx
-        exact ⟨a', b', c', d', e', f', hp, hc, a :: s, t, by simp [hst]⟩
-    · obtain ⟨a', b', c', d', e', f', hp, hc, s, t, hst⟩ :=
-        mem_permCodes (b :: c :: d :: e :: f :: rest) x hx
-      exact ⟨a', b', c', d', e', f', hp, hc, a :: s, t, by simp [hst]⟩
-  | [], _, hx => by simp [permCodes] at hx
-  | [_], _, hx => by simp [permCodes] at hx
-  | [_, _], _, hx => by simp [permCodes] at hx
-  | [_, _, _], _, hx => by simp [permCodes] at hx
-  | [_, _, _, _], _, hx => by simp [permCodes] at hx
-  | [_, _, _, _, _], _, hx => by simp [permCodes] at hx
-
-private lemma mem_mergeNat :
-    ∀ (k : ℕ) (xs ys : List ℕ) (z : ℕ), z ∈ mergeNat k xs ys → z ∈ xs ∨ z ∈ ys
-  | 0, xs, ys, z, hz => by
-    simp only [mergeNat, List.mem_append] at hz
-    exact hz
-  | _ + 1, [], ys, _, hz => Or.inr hz
-  | _ + 1, _ :: _, [], _, hz => Or.inl hz
-  | k + 1, x :: xs, y :: ys, z, hz => by
-    unfold mergeNat at hz
-    split_ifs at hz with hle
-    · simp only [List.mem_cons] at hz
-      rcases hz with rfl | hz
-      · exact Or.inl (by simp)
-      · rcases mem_mergeNat k xs (y :: ys) z hz with hxs | hys
-        · exact Or.inl (List.mem_cons_of_mem x hxs)
-        · exact Or.inr hys
-    · simp only [List.mem_cons] at hz
-      rcases hz with rfl | hz
-      · exact Or.inr (by simp)
-      · rcases mem_mergeNat k (x :: xs) ys z hz with hxs | hys
-        · exact Or.inl hxs
-        · exact Or.inr (List.mem_cons_of_mem y hys)
-
-private lemma mem_mergePairs :
-    ∀ (xss : List (List ℕ)) (xs : List ℕ) (z : ℕ),
-      xs ∈ mergePairs xss → z ∈ xs → ∃ ys ∈ xss, z ∈ ys
-  | a :: b :: rest, xs, z, hxs, hz => by
-    simp only [mergePairs, List.mem_cons] at hxs
-    rcases hxs with rfl | hxs
-    · rcases mem_mergeNat (a.length + b.length) a b z hz with ha | hb
-      · exact ⟨a, by simp, ha⟩
-      · exact ⟨b, by simp, hb⟩
-    · obtain ⟨ys, hys, hzy⟩ := mem_mergePairs rest xs z hxs hz
-      exact ⟨ys, by simp [hys], hzy⟩
-  | [], xs, _, hxs, _ => by simp [mergePairs] at hxs
-  | [a], xs, z, hxs, hz => by
-    simp only [mergePairs, List.mem_singleton] at hxs
-    exact ⟨a, by simp, hxs ▸ hz⟩
-
-private lemma mem_mergeAll :
-    ∀ (k : ℕ) (xss : List (List ℕ)) (z : ℕ),
-      z ∈ mergeAll k xss → ∃ xs ∈ xss, z ∈ xs
-  | 0, [], _, hz => by simp [mergeAll] at hz
-  | 0, x :: rest, z, hz => ⟨x, by simp, hz⟩
-  | _ + 1, [], _, hz => by simp [mergeAll] at hz
-  | _ + 1, [x], z, hz => ⟨x, by simp, hz⟩
-  | k + 1, x :: y :: rest, z, hz => by
-    obtain ⟨xs, hxs, hzx⟩ := mem_mergeAll k (mergePairs (x :: y :: rest)) z hz
-    exact mem_mergePairs (x :: y :: rest) xs z hxs hzx
-
-private lemma mem_sortNat (l : List ℕ) (z : ℕ) (hz : z ∈ sortNat l) : z ∈ l := by
-  obtain ⟨xs, hxs, hzx⟩ := mem_mergeAll 10 (l.map fun x => [x]) z hz
-  simp only [List.mem_map] at hxs
-  obtain ⟨y, hy, rfl⟩ := hxs
-  simp only [List.mem_singleton] at hzx
-  rwa [hzx]
-
-private lemma pairwise_lt_of_isStrictlyInc :
-    ∀ (l : List ℕ), isStrictlyInc l = true → l.Pairwise (· < ·)
-  | [], _ => List.Pairwise.nil
-  | [_], _ => List.pairwise_singleton _ _
-  | a :: b :: rest, h => by
-    unfold isStrictlyInc at h
-    simp only [Bool.and_eq_true] at h
-    have hab : a < b := Nat.le_of_ble_eq_true h.1
-    have htail : (b :: rest).Pairwise (· < ·) := pairwise_lt_of_isStrictlyInc (b :: rest) h.2
-    rw [List.pairwise_cons]
-    refine ⟨?_, htail⟩
-    intro c hc
-    simp only [List.mem_cons] at hc
-    rcases hc with rfl | hc
-    · exact hab
-    · exact lt_trans hab ((List.pairwise_cons.mp htail).1 c hc)
-
-private lemma nodup_of_isStrictlyInc (l : List ℕ) (h : isStrictlyInc l = true) : l.Nodup :=
-  (pairwise_lt_of_isStrictlyInc l h).imp fun hlt => Nat.ne_of_lt hlt
-
-/-! ## Part 4: Encoding permutations of `Fin 6` -/
-
-private def encodePerm (σ : Equiv.Perm (Fin 6)) : ℕ :=
-  code6 (σ 0).val (σ 1).val (σ 2).val (σ 3).val (σ 4).val (σ 5).val
-
-private lemma encodePerm_injective : Function.Injective encodePerm := by
-  intro σ₁ σ₂ heq
-  unfold encodePerm code6 at heq
-  have h0₁ := (σ₁ 0).isLt; have h1₁ := (σ₁ 1).isLt; have h2₁ := (σ₁ 2).isLt
-  have h3₁ := (σ₁ 3).isLt; have h4₁ := (σ₁ 4).isLt; have h5₁ := (σ₁ 5).isLt
-  have h0₂ := (σ₂ 0).isLt; have h1₂ := (σ₂ 1).isLt; have h2₂ := (σ₂ 2).isLt
-  have h3₂ := (σ₂ 3).isLt; have h4₂ := (σ₂ 4).isLt; have h5₂ := (σ₂ 5).isLt
-  have h0 : (σ₁ 0).val = (σ₂ 0).val := by omega
-  have h1 : (σ₁ 1).val = (σ₂ 1).val := by omega
-  have h2 : (σ₁ 2).val = (σ₂ 2).val := by omega
-  have h3 : (σ₁ 3).val = (σ₂ 3).val := by omega
-  have h4 : (σ₁ 4).val = (σ₂ 4).val := by omega
-  have h5 : (σ₁ 5).val = (σ₂ 5).val := by omega
-  ext i
-  fin_cases i
-  · exact h0
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact h4
-  · exact h5
-
-private lemma exists_perm_of_isPerm6Nat {a b c d e f : ℕ} (h : isPerm6Nat a b c d e f = true) :
-    ∃ σ : Equiv.Perm (Fin 6),
-      encodePerm σ = code6 a b c d e f ∧
-      List.ofFn σ = [a, b, c, d, e, f].map (Fin.ofNat 6) := by
-  unfold isPerm6Nat at h
-  simp only [Bool.and_eq_true] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ha, hb⟩, hc⟩, hd⟩, he⟩, hf⟩,
-    hab⟩, hac⟩, had⟩, hae⟩, haf⟩, hbc⟩, hbd⟩, hbe⟩, hbf⟩,
-    hcd⟩, hce⟩, hcf⟩, hde⟩, hdf⟩, hef⟩
-  have ha' : a < 6 := lt_six_of_lt6 ha
-  have hb' : b < 6 := lt_six_of_lt6 hb
-  have hc' : c < 6 := lt_six_of_lt6 hc
-  have hd' : d < 6 := lt_six_of_lt6 hd
-  have he' : e < 6 := lt_six_of_lt6 he
-  have hf' : f < 6 := lt_six_of_lt6 hf
-  have hab' : a ≠ b := ne_of_ne6 hab
-  have hac' : a ≠ c := ne_of_ne6 hac
-  have had' : a ≠ d := ne_of_ne6 had
-  have hae' : a ≠ e := ne_of_ne6 hae
-  have haf' : a ≠ f := ne_of_ne6 haf
-  have hbc' : b ≠ c := ne_of_ne6 hbc
-  have hbd' : b ≠ d := ne_of_ne6 hbd
-  have hbe' : b ≠ e := ne_of_ne6 hbe
-  have hbf' : b ≠ f := ne_of_ne6 hbf
-  have hcd' : c ≠ d := ne_of_ne6 hcd
-  have hce' : c ≠ e := ne_of_ne6 hce
-  have hcf' : c ≠ f := ne_of_ne6 hcf
-  have hde' : d ≠ e := ne_of_ne6 hde
-  have hdf' : d ≠ f := ne_of_ne6 hdf
-  have hef' : e ≠ f := ne_of_ne6 hef
-  let g : Fin 6 → Fin 6 := ![⟨a, ha'⟩, ⟨b, hb'⟩, ⟨c, hc'⟩, ⟨d, hd'⟩, ⟨e, he'⟩, ⟨f, hf'⟩]
-  have hg : Function.Injective g := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [g, Fin.ext_iff] at hij <;>
-      first | rfl | exact absurd hij ‹_› | exact absurd hij.symm ‹_›
-  let σ : Equiv.Perm (Fin 6) := Equiv.ofBijective g (Finite.injective_iff_bijective.mp hg)
-  refine ⟨σ, ?_, ?_⟩
-  · simp [encodePerm, σ, g]
-  · simp [List.ofFn_succ, σ, g, Fin.ofNat, Nat.mod_eq_of_lt, ha', hb', hc', hd', he', hf']
-
-/-! ## Part 5: Kernel verification of the 720 distinct permutations -/
-
-set_option maxRecDepth 4096 in
-private lemma houstonNat_length : houstonNat.length = 872 := rfl
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
-private lemma sortedCodes_inc : isStrictlyInc (sortNat (permCodes houstonNat)) = true := rfl
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 2000000 in
-private lemma sortedCodes_length : (sortNat (permCodes houstonNat)).length = 720 := rfl
-
-theorem main_proof :
-    ∃ w : List (Fin 6),
-      IsSuperpermutation 6 w ∧
-      w.length = 872 ∧
-      w.length < ∑ k ∈ Finset.Icc 1 6, Nat.factorial k := by
-  let w : List (Fin 6) := houstonNat.map (Fin.ofNat 6)
-  have hw_len : w.length = 872 := by
-    simp [w, houstonNat_length]
-  have hlt : w.length < ∑ k ∈ Finset.Icc 1 6, Nat.factorial k := by
-    rw [hw_len]
-    decide
-  refine ⟨w, ?_, hw_len, hlt⟩
-  let sorted : List ℕ := sortNat (permCodes houstonNat)
-  let Q : Finset ℕ := sorted.toFinset
-  let P : Finset ℕ := Finset.univ.image encodePerm
-  have hQ_spec : ∀ x ∈ Q, ∃ σ : Equiv.Perm (Fin 6), encodePerm σ = x ∧ List.ofFn σ <:+: w := by
-    intro x hx
-    have hx_sorted : x ∈ sorted := List.mem_toFinset.mp hx
-    have hx_codes : x ∈ permCodes houstonNat := mem_sortNat (permCodes houstonNat) x hx_sorted
-    obtain ⟨a, b, c, d, e, f, hperm, rfl, hinf⟩ := mem_permCodes houstonNat x hx_codes
-    obtain ⟨σ, hcode, hlist⟩ := exists_perm_of_isPerm6Nat hperm
-    refine ⟨σ, hcode, ?_⟩
-    rw [hlist]
-    exact hinf.map (Fin.ofNat 6)
-  have hQP : Q ⊆ P := by
-    intro x hx
-    obtain ⟨σ, rfl, _⟩ := hQ_spec x hx
-    exact Finset.mem_image_of_mem encodePerm (Finset.mem_univ σ)
-  have hQ_card : Q.card = 720 := by
-    rw [List.toFinset_card_of_nodup (nodup_of_isStrictlyInc sorted sortedCodes_inc)]
-    exact sortedCodes_length
-  have hP_card : P.card = 720 := by
-    rw [Finset.card_image_of_injective _ encodePerm_injective, Finset.card_univ,
-      Fintype.card_perm, Fintype.card_fin]
-    decide
-  have hQP_eq : Q = P := Finset.eq_of_subset_of_card_le hQP (by omega)
-  intro σ
-  have hmem : encodePerm σ ∈ Q := by
-    rw [hQP_eq]
-    exact Finset.mem_image_of_mem encodePerm (Finset.mem_univ σ)
-  obtain ⟨τ, hτ_eq, hτ_inf⟩ := hQ_spec (encodePerm σ) hmem
-  have hστ : τ = σ := encodePerm_injective hτ_eq
-  rwa [← hστ]
-
-end OMA.P_oeis_a332089
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a332089.main :=
-  OMA.P_oeis_a332089.main_proof
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a332089.main := by
+  refine ⟨word, ?_, ?_, ?_⟩
+  · intro σ
+    have h : List.ofFn σ ∈ (List.finRange 6).permutations' := by
+      apply List.mem_permutations'.mpr
+      rw [List.ofFn_eq_map]
+      exact σ.map_finRange_perm
+    rw [certificate] at h
+    obtain ⟨i, _, hi⟩ := List.mem_map.mp h
+    rw [← hi]
+    exact (List.take_prefix 6 (word.drop i)).isInfix.trans
+      (List.drop_suffix i word).isInfix
+  · rfl
+  · decide

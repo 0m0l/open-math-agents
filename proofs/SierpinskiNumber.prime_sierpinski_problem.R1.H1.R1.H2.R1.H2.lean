@@ -2,19 +2,19 @@ import OMAReductions.R_SierpinskiNumber_prime_sierpinski_problem_R1_H1_R1_H2_R1
 
 namespace ModCertificates
 
-private def modularPower (m a : ℕ) : ℕ → ℕ :=
+def modularPower (m a : ℕ) : ℕ → ℕ :=
   Nat.binaryRec 1 (fun b _ x => (x * x * (if b then a else 1)) % m)
 
-private def squareChain (m : ℕ) : ℕ → ℕ → ℕ
+def squareChain (m : ℕ) : ℕ → ℕ → ℕ
   | 0, x => x
   | t + 1, x => squareChain m t ((x * x) % m)
 
-private theorem cast_mod {d m : ℕ} (hd : d ∣ m) (x : ℕ) :
-    ((x % m : ℕ) : ZMod d) = x := by
+theorem cast_mod {d m : ℕ} (hd : d ∣ m) (x : ℕ) :
+    ((x % m) : ZMod d) = x := by
   rw [ZMod.natCast_eq_natCast_iff', Nat.mod_mod_of_dvd _ hd]
 
-private theorem cast_modularPower {d m : ℕ} (hd : d ∣ m) (a k : ℕ) :
-    ((modularPower m a k : ℕ) : ZMod d) = (a : ZMod d) ^ k := by
+theorem cast_modularPower {d m : ℕ} (hd : d ∣ m) (a k : ℕ) :
+    (modularPower m a k : ZMod d) = (a : ZMod d) ^ k := by
   induction k using Nat.binaryRec with
   | zero => simp [modularPower]
   | bit b n ih =>
@@ -29,7 +29,7 @@ private theorem cast_modularPower {d m : ℕ} (hd : d ∣ m) (a k : ℕ) :
       rw [ih]
       cases b <;> simp [Nat.bit, two_mul, pow_add, mul_assoc]
 
-private theorem cast_squareChain {d m : ℕ} (hd : d ∣ m) (t x : ℕ) :
+theorem cast_squareChain {d m : ℕ} (hd : d ∣ m) (t x : ℕ) :
     ((squareChain m t x : ℕ) : ZMod d) = (x : ZMod d) ^ (2 ^ t) := by
   induction t generalizing x with
   | zero => simp [squareChain]
@@ -37,7 +37,7 @@ private theorem cast_squareChain {d m : ℕ} (hd : d ∣ m) (t x : ℕ) :
     rw [squareChain, ih, cast_mod hd, Nat.cast_mul, ← pow_two, ← pow_mul,
       pow_succ']
 
-private theorem prime_of_certificate (k t a : ℕ) (hk : 0 < k) (hsize : k < 2 ^ (t + 1))
+theorem prime_of_certificate (k t a : ℕ) (hk : 0 < k) (hsize : k < 2 ^ (t + 1))
     (hc : let m := k * 2 ^ (t + 1) + 1
           squareChain m t (modularPower m a k) + 1 = m) :
     (k * 2 ^ (t + 1) + 1).Prime := by
@@ -45,10 +45,7 @@ private theorem prime_of_certificate (k t a : ℕ) (hk : 0 < k) (hsize : k < 2 ^
   change m.Prime
   change squareChain m t (modularPower m a k) + 1 = m at hc
   have hm : 0 < m := by dsimp [m]; omega
-  have hm' : 1 < m := by
-    dsimp [m]
-    have hpos : 0 < k * 2 ^ (t + 1) := by positivity
-    omega
+  have hm' : 1 < m := by dsimp [m]; nlinarith [Nat.zero_lt_of_lt hk]
   by_contra hn
   let d := m.minFac
   have hd : d.Prime := Nat.minFac_prime hm'.ne'
@@ -83,43 +80,38 @@ private theorem prime_of_certificate (k t a : ℕ) (hk : 0 < k) (hsize : k < 2 ^
     have hp2 : p = 2 :=
       (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hpd)
     subst p
-    rw [pow_succ, Nat.mul_div_cancel _ (by decide : 0 < 2), hneg]
+    rw [pow_succ, Nat.mul_div_cancel _ (by decide), hneg]
     exact ZMod.neg_one_ne_one
   have hle : 2 ^ (t + 1) ≤ d - 1 :=
     Nat.le_of_dvd (by omega) (ho ▸ ZMod.orderOf_dvd_card_sub_one hx0)
-  have hs := Nat.minFac_sq_le_self hm hn
-  change d ^ 2 ≤ m at hs
+  have hs : d ^ 2 ≤ m := Nat.minFac_sq_le_self hm hn
   have hstrict : m < d ^ 2 := by
-    have hb : (2 ^ (t + 1) : ℕ) + 1 ≤ d := by omega
-    have hsquare := Nat.mul_le_mul hb hb
-    have hkbound : k * 2 ^ (t + 1) ≤ 2 ^ (t + 1) * 2 ^ (t + 1) :=
-      Nat.mul_le_mul_right _ hsize.le
+    have hb : 2 ^ (t + 1) + 1 ≤ d := by omega
     dsimp [m]
-    nlinarith
+    nlinarith [Nat.mul_le_mul hb hb, Nat.mul_le_mul_right (2 ^ (t + 1)) hsize.le]
   omega
 
-private def T : List ℕ := [
+def T : List ℕ := [
   3074989, 68452309, 203020506, 294694196, 383868500, 460719733, 586394546, 600575782,
   619067363, 656340630, 661390118, 738062310, 741651867, 810683425, 940301724, 977798804,
   1024091094, 1059648975, 1224311686, 1270796220, 1327760756, 1407930807, 1469992501, 1483418358,
   1579308083, 1757043740, 1895975244, 1916883276, 1972298015, 1993253665, 2007019516, 2012452442
 ]
 
-private def expW (k : ℕ) : ℕ :=
+def expW (k : ℕ) : ℕ :=
   ((T.find? fun t => t / 8012 == k).map (· % 8012)).getD 0
 
-private def certOk (k : ℕ) : Prop :=
+def certOk (k : ℕ) : Prop :=
   let t := expW k - 1
   let m := k * 2 ^ (t + 1) + 1
   0 < k ∧ 0 < expW k ∧ expW k ≤ 8192 ∧ k < 2 ^ (t + 1) ∧
     squareChain m t (modularPower m 3 k) + 1 = m
 
-private theorem primeCert (k : ℕ) (h : certOk k) : (k * 2 ^ expW k + 1).Prime := by
+theorem primeCert (k : ℕ) (h : certOk k) : (k * 2 ^ expW k + 1).Prime := by
   dsimp [certOk] at h
   obtain ⟨hk0, hn0, _, hsize, hc⟩ := h
-  have hs : expW k - 1 + 1 = expW k := Nat.sub_add_cancel hn0
   have hp := prime_of_certificate k (expW k - 1) 3 hk0 hsize hc
-  rwa [hs] at hp
+  rwa [Nat.sub_add_cancel hn0] at hp
 
 end ModCertificates
 

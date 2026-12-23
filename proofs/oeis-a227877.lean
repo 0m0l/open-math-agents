@@ -67,7 +67,7 @@ theorem blt_false_of_not {a b : ℕ} (h : ¬ a < b) : Nat.blt a b = false := by
 literals at once, while `+`, `*`, ... first unfold their instances (about five times slower in a
 measured loop). The proofs turn them back into notation with these lemmas. The hot loops are
 written with `Nat.rec` and `List.rec`, which the kernel runs about twice as fast as the compiled
-form of a recursive definition (measured). -/
+form of a recursive definition measured. -/
 
 theorem nadd (a b : ℕ) : Nat.add a b = a + b := rfl
 theorem nmul (a b : ℕ) : Nat.mul a b = a * b := rfl
@@ -562,7 +562,7 @@ theorem no_sol_of_range {n c : ℕ} (hc : n ≤ c + 1)
 
 /-- Since 45045 = 9 · 5 · 7 · 11 · 13, broadcast the square residues for each
 prime power and intersect the five periodic masks. -/
-private def repeatResidues (period bits : ℕ) : ℕ :=
+def repeatResidues (period bits : ℕ) : ℕ :=
   (((1 <<< 45045) - 1) / ((1 <<< period) - 1)) * bits
 
 def QRM : ℕ :=
@@ -572,17 +572,17 @@ def QRM : ℕ :=
 theorem QRM_spec : ∀ k, k < 45045 → Nat.testBit QRM (k * k % 45045) = true :=
   fun k hk => qrCheck_spec QRM 45045 0 (by decide +kernel) k (Nat.zero_le _) (by omega)
 
-private def D0 : ℕ := 0x86b2b77f185cf77af9f095ab69035a1cb9fca955e4b665f011db944a688178f05ed5dc963241480c3fc91c41a83e17854e998e658e9104b0fc7321c0ee97b7a7f5a393115533279f76727438e5bc1
-private def D1 : ℕ := 0x18a7a4ed595dfa4375cf022e1498bf945179bc200d4e943d500a97484188c83e8d6295012892a3bc12ebb4759434115b0918ad0008e50328dd26c22f5e9e50d4f625f56fa7fb45be0b89dbdb5c5284cb1febe5647716fe77fd75d90dab4ca77874ef45a0495e6a859eede10e4161e18f568d303a0a20220cf058db4af519f3ad0b20d6ed0d6da1b2b31a234501d4a82951109118fc838dc15b200aa7dd1463f3360b12e7cdaa8807370d939dc652dcd51825e158b2c4a78115d2eb60c9e81
-private def D2 : ℕ := 0xe14d55c98e0858d40fe1269d21a9248783ae877a053b8d8024dd2cde864ac154e331c573465785ca8f84678af82181f38c47fd7996b5428d954418a688066f03a38673ff8a7e4e4789eec3e12f2f3ed28dac670bd81bc2a391c92f882b91ca0542dab4625e769d67dbfb9ed8ec4814ce87ecaef261ec28d655393ac0a48d57045f63adb604e741c0faa217a8b38eec9e1c823a33140ff5d7eda3aeaf1fb1f1ec34aa860df926dedc7faf34c0558082b76d849a6fcc70e208b3b4af4581f6715daf3e6e9ede5dbb12b2bbba33490687b1869ae19c1329e1875a91a04782eaa3129ff6fcc5e703defddde856440c89898245f356a3b0a9debc56c551d7759da54952bd1817b690902e834c43f1ce9d3ed695e17f8f51455bd7ccea1403b23273958a60753153a6e9f03b2516f4a61c0b8f07c153e25dd161a5eba4ce5247e88dc06e40001077196ccbd596c1f1f9730b4d819db764eff7de62dfeb96da17d81c8fc29950879ab4fde00756faca8dfe3928deb5221e85c2a34fd02e6426583c3ae1c6aaf3796a729cc3ef56702b3a4682f325f8f669c8595035a0c2d195f2ffec59c4a734e34bfca158758cc6222407b2bd76f88e6243abdd63f16a34f7765d93bf060cddb9a3d9264ac50d87fd2eb528c92f4543f04982fc2e364c2c4e971c4af390c6406187678013ffe9eb37402e47fdee14bbb4d3db1fc8c77ecc4bd67cf43d8a82dded612b4797146796069b8b09c7378d44af20edc6e3d96b70c605f318e233f1edd8a63368e74cacf319e96ffc969bd9431a08e91ad89b97b1c7828e778e9261663bdcc0523e38081c2d487ba71a3ce2715e9a69afaa2e98ed0d3fafb2687a8264dfc6e16e05a6485d3d0c664e68124d5d139b1f6da8d3ec610dbfd105ed230884a452db53bfd5774aff0698a42c70d939254d644ace94a584e48080620dcf274316ae221f15b1e6025d9ccaa2c793feb6225e663c9509f8f39c69a9cfda512f5c9892777239fdc275244061e8ca8ffda737ce0820904e32b7782e63519b5aaed9bd239dad3e1386d382c434b96f02293e1b5c0055a31f73ae934a7b7d0f7e60f7fdeec9fbf5b555efa02d7af92193cf7a8111e4ff804f7d4a932c64c8a0176a8e904b1a0eb303d0fa134ce5db60ffc6162b98beca52df40566022fb80f9578e0bd8b0916db4274909b0d57417f382dfeb49183a700d01abe9293667ed99d575ca91957862df993a0641a35c40fac0b82afd18f286a6bca19bacd7117624b38d4e52298ccd2246a5058fc5693b16dd74fff2d9db1bf94533f34326ab5185832b13a5fee4662299beee9fe5c45d88c2c9c133f1fca2dd11d4453cd08c1b041b5ee52ce4abdb3b7d8792c7b24817eb818fbcf5471aaa4b5c87b6470115994c5a042b7e3ecfa989f90732e800361a20afb7a92b1e901f0a994f727ed98ad4a27ef56a1af5b1d32ccfe9eb50750bf579c6ed51dc14a15958509fc9f71cb6ee7d68814e3bfd3c8bd748b75e8164e430a53ee588eeb69d6a7d22de36d54a4ff7cce40fb4c7197898168d08c2afaa523a36014ff3cdfb87445403843c91e95fad87d4ab763d9cc1d3ad4a8abb7fcb96fddffb5fa4b3c045ef02ad67775c23543460bcc6af3786c1e6667d59d3e98510f4cad685628f737f525c65994a4a36b8c24fe1922738ab13eb0adb847316a69f8f1fd91372cd4e488c3a2f00bd4fbd0af48622e05b435f5e53845f4ca1a2c891acf49dbf870615025dc0a98747e06281b85015c8ce08994307c4aa4ca5f3ad210d447cd7d05aacac5740f9d43439b06330f452ab76a3770e39d06fe9273b2ac784966dfd713e2632612758d14d7a15a984476e8d742aa7983dbc1694700840d36fc97662aa04d8a2c73195d00c76dca6db6e2a7f9b0245264aed3290cb83178b57ce2bd3190cdbc4d78acb2131fea17f6677bc4a4243e6ad171403af97a7b8571fb259b9f9d28afbd362dac7c8e620ca8a26f7ae9e5dc4f04c710c75439f411bfce081b8c8c25ec912cc5227b82139e23c09268bb0ac65fe6549359dc57e85d5c0ba0237fd1b7650816e8b6f385b22e046076c8cf48774a2c729fdf18ad98001ae56fcdae2889602b6740b9367a2c43887198c39df66862d8c596794c56e04bbd05a38181bc657533ee23739f3f45231c31b7a49713738bdaa943043be36b968f3e864c68bdeb31da30683325087e9e4e89ba95438e66794f4918170396f5406a3808e7d0b3e8f81ce7ee1daac1b391c18f8fe8c8662ddb56199cec4312cc5364a78bafde7d1
+def D0 : ℕ := 0x86b2b77f185cf77af9f095ab69035a1cb9fca955e4b665f011db944a688178f05ed5dc963241480c3fc91c41a83e17854e998e658e9104b0fc7321c0ee97b7a7f5a393115533279f76727438e5bc1
+def D1 : ℕ := 0x18a7a4ed595dfa4375cf022e1498bf945179bc200d4e943d500a97484188c83e8d6295012892a3bc12ebb4759434115b0918ad0008e50328dd26c22f5e9e50d4f625f56fa7fb45be0b89dbdb5c5284cb1febe5647716fe77fd75d90dab4ca77874ef45a0495e6a859eede10e4161e18f568d303a0a20220cf058db4af519f3ad0b20d6ed0d6da1b2b31a234501d4a82951109118fc838dc15b200aa7dd1463f3360b12e7cdaa8807370d939dc652dcd51825e158b2c4a78115d2eb60c9e81
+def D2 : ℕ := 0xe14d55c98e0858d40fe1269d21a9248783ae877a053b8d8024dd2cde864ac154e331c573465785ca8f84678af82181f38c47fd7996b5428d954418a688066f03a38673ff8a7e4e4789eec3e12f2f3ed28dac670bd81bc2a391c92f882b91ca0542dab4625e769d67dbfb9ed8ec4814ce87ecaef261ec28d655393ac0a48d57045f63adb604e741c0faa217a8b38eec9e1c823a33140ff5d7eda3aeaf1fb1f1ec34aa860df926dedc7faf34c0558082b76d849a6fcc70e208b3b4af4581f6715daf3e6e9ede5dbb12b2bbba33490687b1869ae19c1329e1875a91a04782eaa3129ff6fcc5e703defddde856440c89898245f356a3b0a9debc56c551d7759da54952bd1817b690902e834c43f1ce9d3ed695e17f8f51455bd7ccea1403b23273958a60753153a6e9f03b2516f4a61c0b8f07c153e25dd161a5eba4ce5247e88dc06e40001077196ccbd596c1f1f9730b4d819db764eff7de62dfeb96da17d81c8fc29950879ab4fde00756faca8dfe3928deb5221e85c2a34fd02e6426583c3ae1c6aaf3796a729cc3ef56702b3a4682f325f8f669c8595035a0c2d195f2ffec59c4a734e34bfca158758cc6222407b2bd76f88e6243abdd63f16a34f7765d93bf060cddb9a3d9264ac50d87fd2eb528c92f4543f04982fc2e364c2c4e971c4af390c6406187678013ffe9eb37402e47fdee14bbb4d3db1fc8c77ecc4bd67cf43d8a82dded612b4797146796069b8b09c7378d44af20edc6e3d96b70c605f318e233f1edd8a63368e74cacf319e96ffc969bd9431a08e91ad89b97b1c7828e778e9261663bdcc0523e38081c2d487ba71a3ce2715e9a69afaa2e98ed0d3fafb2687a8264dfc6e16e05a6485d3d0c664e68124d5d139b1f6da8d3ec610dbfd105ed230884a452db53bfd5774aff0698a42c70d939254d644ace94a584e48080620dcf274316ae221f15b1e6025d9ccaa2c793feb6225e663c9509f8f39c69a9cfda512f5c9892777239fdc275244061e8ca8ffda737ce0820904e32b7782e63519b5aaed9bd239dad3e1386d382c434b96f02293e1b5c0055a31f73ae934a7b7d0f7e60f7fdeec9fbf5b555efa02d7af92193cf7a8111e4ff804f7d4a932c64c8a0176a8e904b1a0eb303d0fa134ce5db60ffc6162b98beca52df40566022fb80f9578e0bd8b0916db4274909b0d57417f382dfeb49183a700d01abe9293667ed99d575ca91957862df993a0641a35c40fac0b82afd18f286a6bca19bacd7117624b38d4e52298ccd2246a5058fc5693b16dd74fff2d9db1bf94533f34326ab5185832b13a5fee4662299beee9fe5c45d88c2c9c133f1fca2dd11d4453cd08c1b041b5ee52ce4abdb3b7d8792c7b24817eb818fbcf5471aaa4b5c87b6470115994c5a042b7e3ecfa989f90732e800361a20afb7a92b1e901f0a994f727ed98ad4a27ef56a1af5b1d32ccfe9eb50750bf579c6ed51dc14a15958509fc9f71cb6ee7d68814e3bfd3c8bd748b75e8164e430a53ee588eeb69d6a7d22de36d54a4ff7cce40fb4c7197898168d08c2afaa523a36014ff3cdfb87445403843c91e95fad87d4ab763d9cc1d3ad4a8abb7fcb96fddffb5fa4b3c045ef02ad67775c23543460bcc6af3786c1e6667d59d3e98510f4cad685628f737f525c65994a4a36b8c24fe1922738ab13eb0adb847316a69f8f1fd91372cd4e488c3a2f00bd4fbd0af48622e05b435f5e53845f4ca1a2c891acf49dbf870615025dc0a98747e06281b85015c8ce08994307c4aa4ca5f3ad210d447cd7d05aacac5740f9d43439b06330f452ab76a3770e39d06fe9273b2ac784966dfd713e2632612758d14d7a15a984476e8d742aa7983dbc1694700840d36fc97662aa04d8a2c73195d00c76dca6db6e2a7f9b0245264aed3290cb83178b57ce2bd3190cdbc4d78acb2131fea17f6677bc4a4243e6ad171403af97a7b8571fb259b9f9d28afbd362dac7c8e620ca8a26f7ae9e5dc4f04c710c75439f411bfce081b8c8c25ec912cc5227b82139e23c09268bb0ac65fe6549359dc57e85d5c0ba0237fd1b7650816e8b6f385b22e046076c8cf48774a2c729fdf18ad98001ae56fcdae2889602b6740b9367a2c43887198c39df66862d8c596794c56e04bbd05a38181bc657533ee23739f3f45231c31b7a49713738bdaa943043be36b968f3e864c68bdeb31da30683325087e9e4e89ba95438e66794f4918170396f5406a3808e7d0b3e8f81ce7ee1daac1b391c18f8fe8c8662ddb56199cec4312cc5364a78bafde7d1
 
-private def possible (k : ℕ) : Bool :=
+def possible (k : ℕ) : Bool :=
   Nat.beq k 1 || (Nat.blt (Nat.mod k 4) 2 && Nat.beq (Nat.mul k.sqrt k.sqrt) k)
 
-private def allowed (m : ℕ) : Bool :=
+def allowed (m : ℕ) : Bool :=
   possible (Nat.gcd m D0) && possible (Nat.gcd m D1) && possible (Nat.gcd m D2)
 
-private def scan (start count : ℕ) : Bool :=
+def scan (start count : ℕ) : Bool :=
   Nat.rec (motive := fun _ => Bool) true
     (fun j ih =>
       let x := Nat.add start j
@@ -591,7 +591,7 @@ private def scan (start count : ℕ) : Bool :=
 /-- A sum of two squares has square gcd with the square of every product of
 primes congruent to 3 modulo 4. The exponents in the gcd are minima of even
 numbers. Neither the number itself nor its cofactor needs to be factored. -/
-private theorem squareGCD {m d : ℕ} (hm : m ≠ 0) (hd : d ≠ 0)
+theorem squareGCD {m d : ℕ} (hm : m ≠ 0) (hd : d ≠ 0)
     (hp : ∀ p ∈ d.primeFactors, p % 4 = 3)
     (h : ∃ a b, m = a ^ 2 + b ^ 2) : IsSquare (Nat.gcd m (d ^ 2)) := by
   let g := Nat.gcd m (d ^ 2)
@@ -615,12 +615,12 @@ private theorem squareGCD {m d : ℕ} (hm : m ≠ 0) (hd : d ≠ 0)
   · rwa [inf_eq_left.mpr hle]
   · rw [inf_eq_right.mpr hle]
     exact ⟨_, two_mul _⟩
-private def exponent (p : ℕ) : ℕ :=
+def exponent (p : ℕ) : ℕ :=
   if p < 16 then 12 else if p < 128 then 5 else if p < 600 then 3 else 2
 
-private def primePowerProduct (ps : List ℕ) : ℕ := (ps.map fun p => p ^ exponent p).prod
+def primePowerProduct (ps : List ℕ) : ℕ := (ps.map fun p => p ^ exponent p).prod
 
-private theorem product_supported (ps : List ℕ)
+theorem product_supported (ps : List ℕ)
     (h : ∀ q ∈ ps, q.Prime ∧ q % 4 = 3) :
     ∀ p ∈ (primePowerProduct ps).primeFactors, p % 4 = 3 := by
   intro p hp
@@ -636,7 +636,7 @@ private theorem product_supported (ps : List ℕ)
       exact e ▸ (h q (by simp)).2
     · exact ih (fun a ha => h a (by simp [ha])) ht
 
-private theorem possible_of_square {k : ℕ} (h : IsSquare k) : possible k = true := by
+theorem possible_of_square {k : ℕ} (h : IsSquare k) : possible k = true := by
   rcases h with ⟨r, rfl⟩
   have hm : (r * r) % 4 < 2 := by
     rw [Nat.mul_mod]
@@ -648,11 +648,11 @@ private theorem possible_of_square {k : ℕ} (h : IsSquare k) : possible k = tru
   exact ⟨Nat.blt_eq.mpr hm, Nat.beq_eq.mpr (by simp)⟩
 
 
-private def primes0 : List ℕ := [3, 7, 11, 19, 23, 31, 43, 59, 71, 79, 83]
-private def primes1 : List ℕ := [103, 139, 151, 163, 179, 199, 211, 283, 331, 347, 431, 439, 443, 463, 467, 479, 487, 499, 607, 631, 643, 647, 659, 691, 719, 727, 743, 787, 823, 863, 883, 907, 911, 947]
-private def primes2 : List ℕ := [1031, 1039, 1063, 1087, 1091, 1123, 1151, 1171, 1223, 1231, 1259, 1279, 1283, 1307, 1327, 1367, 1399, 1447, 1471, 1499, 1511, 1523, 1531, 1543, 1559, 1567, 1571, 1607, 1627, 1663, 1667, 1699, 1723, 1783, 1787, 1811, 1823, 1831, 1867, 1871, 1907, 1931, 1987, 1999, 2039, 2111, 2131, 2203, 2207, 2243, 2251, 2267, 2287, 2347, 2383, 2399, 2503, 2531, 2543, 2579, 2687, 2699, 2731, 2803, 2819, 2843, 2851, 2879, 2887, 2927, 2971, 3011, 3019, 3023, 3079, 3167, 3259, 3319, 3323, 3331, 3359, 3391, 3463, 3467, 3511, 3527, 3559, 3571, 3607, 3623, 3643, 3767, 3803, 3847, 3851, 3863, 3907, 3923, 3931, 3943, 3947, 4079, 4091, 4099, 4111, 4139, 4219, 4231, 4259, 4271, 4283, 4327, 4339, 4447, 4483, 4519, 4583, 4603, 4639, 4643, 4651, 4663, 4703, 4723, 4751, 4783, 4799, 4831, 4871, 4903, 4919, 4931, 4951, 4967, 4987, 5023, 5039, 5087, 5119, 5147, 5179, 5227, 5231, 5279, 5323, 5387, 5399, 5471, 5483, 5507, 5519, 5531, 5591, 5623, 5651, 5659, 5711, 5743, 5827, 5839, 5867, 5879, 5939, 6007, 6011, 6047, 6131, 6143, 6163, 6199, 6203, 6211, 6247, 6271, 6299, 6427, 6451, 6491, 6547, 6599, 6619, 6659, 6703, 6719, 6779, 6823, 6863, 6899, 6907, 6947, 6959, 6967, 7027, 7043, 7103, 7151, 7159, 7207, 7211, 7219, 7307, 7331, 7351, 7451, 7583, 7591, 7603, 7607, 7639, 7687, 7699, 7703, 7723, 7727, 7823, 7867, 7883, 7907, 7919, 7927, 7951, 7963, 8059, 8111, 8147, 8167, 8171, 8191, 8219, 8287, 8363, 8387, 8419, 8423, 8431, 8599, 8623, 8699, 8707, 8803, 8819, 8887, 8923, 8951, 8963, 8999, 9011, 9067, 9199, 9227, 9239, 9319, 9323, 9371, 9403, 9463, 9479, 9491, 9539, 9551, 9587, 9619, 9631, 9643, 9767, 9787, 9907, 9931]
+def primes0 : List ℕ := [3, 7, 11, 19, 23, 31, 43, 59, 71, 79, 83]
+def primes1 : List ℕ := [103, 139, 151, 163, 179, 199, 211, 283, 331, 347, 431, 439, 443, 463, 467, 479, 487, 499, 607, 631, 643, 647, 659, 691, 719, 727, 743, 787, 823, 863, 883, 907, 911, 947]
+def primes2 : List ℕ := [1031, 1039, 1063, 1087, 1091, 1123, 1151, 1171, 1223, 1231, 1259, 1279, 1283, 1307, 1327, 1367, 1399, 1447, 1471, 1499, 1511, 1523, 1531, 1543, 1559, 1567, 1571, 1607, 1627, 1663, 1667, 1699, 1723, 1783, 1787, 1811, 1823, 1831, 1867, 1871, 1907, 1931, 1987, 1999, 2039, 2111, 2131, 2203, 2207, 2243, 2251, 2267, 2287, 2347, 2383, 2399, 2503, 2531, 2543, 2579, 2687, 2699, 2731, 2803, 2819, 2843, 2851, 2879, 2887, 2927, 2971, 3011, 3019, 3023, 3079, 3167, 3259, 3319, 3323, 3331, 3359, 3391, 3463, 3467, 3511, 3527, 3559, 3571, 3607, 3623, 3643, 3767, 3803, 3847, 3851, 3863, 3907, 3923, 3931, 3943, 3947, 4079, 4091, 4099, 4111, 4139, 4219, 4231, 4259, 4271, 4283, 4327, 4339, 4447, 4483, 4519, 4583, 4603, 4639, 4643, 4651, 4663, 4703, 4723, 4751, 4783, 4799, 4831, 4871, 4903, 4919, 4931, 4951, 4967, 4987, 5023, 5039, 5087, 5119, 5147, 5179, 5227, 5231, 5279, 5323, 5387, 5399, 5471, 5483, 5507, 5519, 5531, 5591, 5623, 5651, 5659, 5711, 5743, 5827, 5839, 5867, 5879, 5939, 6007, 6011, 6047, 6131, 6143, 6163, 6199, 6203, 6211, 6247, 6271, 6299, 6427, 6451, 6491, 6547, 6599, 6619, 6659, 6703, 6719, 6779, 6823, 6863, 6899, 6907, 6947, 6959, 6967, 7027, 7043, 7103, 7151, 7159, 7207, 7211, 7219, 7307, 7331, 7351, 7451, 7583, 7591, 7603, 7607, 7639, 7687, 7699, 7703, 7723, 7727, 7823, 7867, 7883, 7907, 7919, 7927, 7951, 7963, 8059, 8111, 8147, 8167, 8171, 8191, 8219, 8287, 8363, 8387, 8419, 8423, 8431, 8599, 8623, 8699, 8707, 8803, 8819, 8887, 8923, 8951, 8963, 8999, 9011, 9067, 9199, 9227, 9239, 9319, 9323, 9371, 9403, 9463, 9479, 9491, 9539, 9551, 9587, 9619, 9631, 9643, 9767, 9787, 9907, 9931]
 
-private theorem bank_sound (d : ℕ) (ps : List ℕ)
+theorem bank_sound (d : ℕ) (ps : List ℕ)
     (hp : ∀ q ∈ ps, q.Prime ∧ q % 4 = 3)
     (hd : primePowerProduct ps ≠ 0) (heq : d = primePowerProduct ps ^ 2)
     {m : ℕ} (hm : 0 < m) (h : ∃ a b, m = a ^ 2 + b ^ 2) :
@@ -660,22 +660,21 @@ private theorem bank_sound (d : ℕ) (ps : List ℕ)
   rw [heq]
   exact possible_of_square (squareGCD hm.ne' hd (product_supported ps hp) h)
 
-private theorem bank_primes (ps : List ℕ)
+theorem bank_primes (ps : List ℕ)
     (h : ps.all (fun q => primeQ q && Nat.beq (q % 4) 3) = true) :
     ∀ q ∈ ps, q.Prime ∧ q % 4 = 3 := by
   intro q hq
   obtain ⟨p, r⟩ := Bool.and_eq_true_iff.mp (List.all_eq_true.mp h q hq)
   exact ⟨primeQ_spec p, Nat.beq_eq.mp r⟩
 
-set_option maxHeartbeats 0 in
-private theorem allowed_of_circle {m : ℕ} (h : ∃ a b, m = a ^ 2 + b ^ 2) (hm : 0 < m) :
+theorem allowed_of_circle {m : ℕ} (h : ∃ a b, m = a ^ 2 + b ^ 2) (hm : 0 < m) :
     allowed m = true := by
   simp only [allowed, Bool.and_eq_true]
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · exact bank_sound D0 primes0 (bank_primes _ (by decide +kernel)) (by decide +kernel) (by decide +kernel) hm h
   · exact bank_sound D1 primes1 (bank_primes _ (by decide +kernel)) (by decide +kernel) (by decide +kernel) hm h
   · exact bank_sound D2 primes2 (bank_primes _ (by decide +kernel)) (by decide +kernel) (by decide +kernel) hm h
-private theorem block (start len : ℕ) (h : scan start len = true) :
+theorem block (start len : ℕ) (h : scan start len = true) :
     ∀ j < len, ∀ y z, ¬ IsSol 335979 (start+j) y z := by
   induction len with
   | zero => omega
@@ -696,182 +695,123 @@ private theorem block (start len : ℕ) (h : scan start len = true) :
     · omega
     · exact enumOK_spec QRM_spec verified y z hs
 
-set_option maxHeartbeats 0 in
-private def batch0 : PLift (scan 0 256 = true) := ⟨by decide +kernel⟩
+def batch0 : PLift (scan 0 256 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch1 : PLift (scan 256 512 = true) := ⟨by decide +kernel⟩
+def batch1 : PLift (scan 256 512 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch2 : PLift (scan 768 768 = true) := ⟨by decide +kernel⟩
+def batch2 : PLift (scan 768 768 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch3 : PLift (scan 1536 1024 = true) := ⟨by decide +kernel⟩
+def batch3 : PLift (scan 1536 1024 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch4 : PLift (scan 2560 1280 = true) := ⟨by decide +kernel⟩
+def batch4 : PLift (scan 2560 1280 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch5 : PLift (scan 3840 1280 = true) := ⟨by decide +kernel⟩
+def batch5 : PLift (scan 3840 1280 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch6 : PLift (scan 5120 1536 = true) := ⟨by decide +kernel⟩
+def batch6 : PLift (scan 5120 1536 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch7 : PLift (scan 6656 1792 = true) := ⟨by decide +kernel⟩
+def batch7 : PLift (scan 6656 1792 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch8 : PLift (scan 8448 2048 = true) := ⟨by decide +kernel⟩
+def batch8 : PLift (scan 8448 2048 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch9 : PLift (scan 10496 2304 = true) := ⟨by decide +kernel⟩
+def batch9 : PLift (scan 10496 2304 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch10 : PLift (scan 12800 2304 = true) := ⟨by decide +kernel⟩
+def batch10 : PLift (scan 12800 2304 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch11 : PLift (scan 15104 2560 = true) := ⟨by decide +kernel⟩
+def batch11 : PLift (scan 15104 2560 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch12 : PLift (scan 17664 2816 = true) := ⟨by decide +kernel⟩
+def batch12 : PLift (scan 17664 2816 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch13 : PLift (scan 20480 3072 = true) := ⟨by decide +kernel⟩
+def batch13 : PLift (scan 20480 3072 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch14 : PLift (scan 23552 3328 = true) := ⟨by decide +kernel⟩
+def batch14 : PLift (scan 23552 3328 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch15 : PLift (scan 26880 3328 = true) := ⟨by decide +kernel⟩
+def batch15 : PLift (scan 26880 3328 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch16 : PLift (scan 30208 3584 = true) := ⟨by decide +kernel⟩
+def batch16 : PLift (scan 30208 3584 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch17 : PLift (scan 33792 3584 = true) := ⟨by decide +kernel⟩
+def batch17 : PLift (scan 33792 3584 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch18 : PLift (scan 37376 4352 = true) := ⟨by decide +kernel⟩
+def batch18 : PLift (scan 37376 4352 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch19 : PLift (scan 41728 4096 = true) := ⟨by decide +kernel⟩
+def batch19 : PLift (scan 41728 4096 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch20 : PLift (scan 45824 4608 = true) := ⟨by decide +kernel⟩
+def batch20 : PLift (scan 45824 4608 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch21 : PLift (scan 50432 4352 = true) := ⟨by decide +kernel⟩
+def batch21 : PLift (scan 50432 4352 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch22 : PLift (scan 54784 4864 = true) := ⟨by decide +kernel⟩
+def batch22 : PLift (scan 54784 4864 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch23 : PLift (scan 59648 4864 = true) := ⟨by decide +kernel⟩
+def batch23 : PLift (scan 59648 4864 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch24 : PLift (scan 64512 5376 = true) := ⟨by decide +kernel⟩
+def batch24 : PLift (scan 64512 5376 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch25 : PLift (scan 69888 5888 = true) := ⟨by decide +kernel⟩
+def batch25 : PLift (scan 69888 5888 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch26 : PLift (scan 75776 5888 = true) := ⟨by decide +kernel⟩
+def batch26 : PLift (scan 75776 5888 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch27 : PLift (scan 81664 6400 = true) := ⟨by decide +kernel⟩
+def batch27 : PLift (scan 81664 6400 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch28 : PLift (scan 88064 6656 = true) := ⟨by decide +kernel⟩
+def batch28 : PLift (scan 88064 6656 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch29 : PLift (scan 94720 6912 = true) := ⟨by decide +kernel⟩
+def batch29 : PLift (scan 94720 6912 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch30 : PLift (scan 101632 6912 = true) := ⟨by decide +kernel⟩
+def batch30 : PLift (scan 101632 6912 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch31 : PLift (scan 108544 7168 = true) := ⟨by decide +kernel⟩
+def batch31 : PLift (scan 108544 7168 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch32 : PLift (scan 115712 7680 = true) := ⟨by decide +kernel⟩
+def batch32 : PLift (scan 115712 7680 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch33 : PLift (scan 123392 8192 = true) := ⟨by decide +kernel⟩
+def batch33 : PLift (scan 123392 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch34 : PLift (scan 131584 8192 = true) := ⟨by decide +kernel⟩
+def batch34 : PLift (scan 131584 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch35 : PLift (scan 139776 8192 = true) := ⟨by decide +kernel⟩
+def batch35 : PLift (scan 139776 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch36 : PLift (scan 147968 8192 = true) := ⟨by decide +kernel⟩
+def batch36 : PLift (scan 147968 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch37 : PLift (scan 156160 8192 = true) := ⟨by decide +kernel⟩
+def batch37 : PLift (scan 156160 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch38 : PLift (scan 164352 8192 = true) := ⟨by decide +kernel⟩
+def batch38 : PLift (scan 164352 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch39 : PLift (scan 172544 8192 = true) := ⟨by decide +kernel⟩
+def batch39 : PLift (scan 172544 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch40 : PLift (scan 180736 8192 = true) := ⟨by decide +kernel⟩
+def batch40 : PLift (scan 180736 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch41 : PLift (scan 188928 8192 = true) := ⟨by decide +kernel⟩
+def batch41 : PLift (scan 188928 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch42 : PLift (scan 197120 8192 = true) := ⟨by decide +kernel⟩
+def batch42 : PLift (scan 197120 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch43 : PLift (scan 205312 8192 = true) := ⟨by decide +kernel⟩
+def batch43 : PLift (scan 205312 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch44 : PLift (scan 213504 8192 = true) := ⟨by decide +kernel⟩
+def batch44 : PLift (scan 213504 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch45 : PLift (scan 221696 8192 = true) := ⟨by decide +kernel⟩
+def batch45 : PLift (scan 221696 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch46 : PLift (scan 229888 8192 = true) := ⟨by decide +kernel⟩
+def batch46 : PLift (scan 229888 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch47 : PLift (scan 238080 8192 = true) := ⟨by decide +kernel⟩
+def batch47 : PLift (scan 238080 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch48 : PLift (scan 246272 8192 = true) := ⟨by decide +kernel⟩
+def batch48 : PLift (scan 246272 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch49 : PLift (scan 254464 8192 = true) := ⟨by decide +kernel⟩
+def batch49 : PLift (scan 254464 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch50 : PLift (scan 262656 8192 = true) := ⟨by decide +kernel⟩
+def batch50 : PLift (scan 262656 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch51 : PLift (scan 270848 8192 = true) := ⟨by decide +kernel⟩
+def batch51 : PLift (scan 270848 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch52 : PLift (scan 279040 8192 = true) := ⟨by decide +kernel⟩
+def batch52 : PLift (scan 279040 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch53 : PLift (scan 287232 8192 = true) := ⟨by decide +kernel⟩
+def batch53 : PLift (scan 287232 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch54 : PLift (scan 295424 8192 = true) := ⟨by decide +kernel⟩
+def batch54 : PLift (scan 295424 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch55 : PLift (scan 303616 8192 = true) := ⟨by decide +kernel⟩
+def batch55 : PLift (scan 303616 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch56 : PLift (scan 311808 8192 = true) := ⟨by decide +kernel⟩
+def batch56 : PLift (scan 311808 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch57 : PLift (scan 320000 8192 = true) := ⟨by decide +kernel⟩
+def batch57 : PLift (scan 320000 8192 = true) := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def batch58 : PLift (scan 328192 7936 = true) := ⟨by decide +kernel⟩
+def batch58 : PLift (scan 328192 7936 = true) := ⟨by decide +kernel⟩
 
 theorem no_sol : ∀ x y z, ¬ IsSol 335979 x y z := by
   have r0 := range_of_block (block _ _ batch0.down)

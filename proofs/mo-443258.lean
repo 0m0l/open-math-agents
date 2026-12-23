@@ -1,5 +1,12 @@
 import OMAStatements.S_mo_443258
 
+/-!
+This revision keeps @rodolfoquint's graph construction and signed digits.
+Original proof: https://github.com/lefttosolve2/open-math-agents/pull/106688
+The bridge formula below now follows directly from the vertex recurrence
+applied to two graphs on the same vertices.
+-/
+
 open SimpleGraph Finset
 
 namespace MO443258
@@ -452,302 +459,53 @@ def edgeJoin {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (u : V) (v : 
   loopless := ⟨fun x h => by
     cases x <;> simp at h⟩
 
+/-- At one end of the bridge, all the old branches are identical.
+The only extra branch removes both ends. -/
 lemma hosoya_edgeJoin {V W : Type*} [Finite V] [Finite W]
     (G : SimpleGraph V) (H : SimpleGraph W) (u : V) (v : W) :
     hosoya (edgeJoin G H u v) =
       hosoya G * hosoya H + hosoya (delSet G {u}) * hosoya (delSet H {v}) := by
+  classical
+  let _ := Fintype.ofFinite V
+  let _ := Fintype.ofFinite W
   let E := edgeJoin G H u v
-  let A : Set E.Subgraph := {M | M.IsMatching}
-  let S0 : Set E.Subgraph := {M | M.IsMatching ∧ ¬ M.Adj (Sum.inl u) (Sum.inr v)}
-  let S1 : Set E.Subgraph := {M | M.IsMatching ∧ M.Adj (Sum.inl u) (Sum.inr v)}
-  have hpart : A = S0 ∪ S1 := by
-    ext M
-    simp only [A, S0, S1, Set.mem_ofPred_eq, Set.mem_union]
-    tauto
-  have hdisj : Disjoint S0 S1 := by
-    rw [Set.disjoint_left]
-    intro M ⟨_, h0⟩ ⟨_, h1⟩
-    exact h0 h1
-  have h0 : S0.ncard = hosoya (disjUnion G H) := by
-    unfold hosoya
-    let f : E.Subgraph → (disjUnion G H).Subgraph := fun M => {
-      verts := M.verts
-      Adj := fun x y =>
-        match x, y with
-        | Sum.inl a, Sum.inl b => M.Adj (Sum.inl a) (Sum.inl b)
-        | Sum.inr a, Sum.inr b => M.Adj (Sum.inr a) (Sum.inr b)
-        | _, _ => False
-      adj_sub := by
-        intro x y h
-        cases x <;> cases y <;> simp [disjUnion] at h ⊢
-        · exact M.adj_sub h
-        · exact M.adj_sub h
-      edge_vert := by
-        intro x y h
-        cases x <;> cases y <;> simp at h ⊢
-        · exact M.edge_vert h
-        · exact M.edge_vert h
-      symm := ⟨fun x y h => by
-        cases x <;> cases y <;> simp at h ⊢
-        · exact M.adj_symm h
-        · exact M.adj_symm h⟩
-    }
-    refine Set.ncard_congr (fun M _ => f M) ?_ ?_ ?_
-    · intro M ⟨hM, hno⟩ x hx
-      obtain ⟨y, hxy, hy_uniq⟩ := hM hx
-      have hsame : (f M).Adj x y := by
-        cases x <;> cases y
-        · exact hxy
-        · rcases M.adj_sub hxy with ⟨rfl, rfl⟩
-          exact absurd hxy hno
-        · rcases M.adj_sub hxy with ⟨rfl, rfl⟩
-          exact absurd (M.adj_symm hxy) hno
-        · exact hxy
-      refine ⟨y, hsame, fun z hz => hy_uniq z ?_⟩
-      cases x <;> cases z <;> simp [f] at hz <;> exact hz
-    · intro M₁ M₂ ⟨h₁, hno₁⟩ ⟨h₂, hno₂⟩ hf
-      apply isMatching_ext h₁ h₂
-      intro x y
-      cases x <;> cases y
-      · change (f M₁).Adj (Sum.inl _) (Sum.inl _) ↔ (f M₂).Adj (Sum.inl _) (Sum.inl _)
-        rw [hf]
-      · constructor <;> intro h <;> exfalso
-        · rcases M₁.adj_sub h with ⟨rfl, rfl⟩; exact hno₁ h
-        · rcases M₂.adj_sub h with ⟨rfl, rfl⟩; exact hno₂ h
-      · constructor <;> intro h <;> exfalso
-        · rcases M₁.adj_sub h with ⟨rfl, rfl⟩; exact hno₁ (M₁.adj_symm h)
-        · rcases M₂.adj_sub h with ⟨rfl, rfl⟩; exact hno₂ (M₂.adj_symm h)
-      · change (f M₁).Adj (Sum.inr _) (Sum.inr _) ↔ (f M₂).Adj (Sum.inr _) (Sum.inr _)
-        rw [hf]
-    · intro N hN
-      have hle : disjUnion G H ≤ E := by
-        intro x y h
-        cases x <;> cases y <;> simp [disjUnion, E, edgeJoin] at h ⊢ <;> exact h
-      refine ⟨N.map (Hom.ofLE hle), ⟨hN.map_ofLE hle, ?_⟩, ?_⟩
-      · rintro ⟨a, b, hab, ha, hb⟩
-        subst ha; subst hb
-        exact N.adj_sub hab
-      · ext x
-        · simp [f]
-        · rename_i y
-          cases x <;> cases y <;> simp [f]
-          · intro h; exact False.elim (by simpa [disjUnion] using N.adj_sub h)
-          · intro h; exact False.elim (by simpa [disjUnion] using N.adj_sub h)
-  have h1 : S1.ncard = hosoya (disjUnion (delSet G {u}) (delSet H {v})) := by
-    unfold hosoya
-    let f : E.Subgraph → (disjUnion (delSet G {u}) (delSet H {v})).Subgraph := fun M => {
-      verts := {x | match x with | Sum.inl a => Sum.inl a.1 ∈ M.verts | Sum.inr b => Sum.inr b.1 ∈ M.verts}
-      Adj := fun x y =>
-        match x, y with
-        | Sum.inl a, Sum.inl b => M.Adj (Sum.inl a.1) (Sum.inl b.1)
-        | Sum.inr a, Sum.inr b => M.Adj (Sum.inr a.1) (Sum.inr b.1)
-        | _, _ => False
-      adj_sub := by
-        intro x y h
-        cases x <;> cases y <;> simp [disjUnion, delSet] at h ⊢
-        · exact M.adj_sub h
-        · exact M.adj_sub h
-      edge_vert := by
-        intro x y h
-        cases x <;> cases y <;> simp at h ⊢
-        · exact M.edge_vert h
-        · exact M.edge_vert h
-      symm := ⟨fun x y h => by
-        cases x <;> cases y <;> simp at h ⊢
-        · exact M.adj_symm h
-        · exact M.adj_symm h⟩
-    }
-    refine Set.ncard_congr (fun M _ => f M) ?_ ?_ ?_
-    · intro M ⟨hM, huv⟩ x hx
-      cases x with
-      | inl a =>
-        obtain ⟨y, hxy, hy_uniq⟩ := hM hx
-        cases y with
-        | inl b =>
-          have hbu : b ≠ u := fun h => by
-            subst h
-            have := hM.eq_of_adj_left huv (M.adj_symm hxy)
-            cases this
-          refine ⟨Sum.inl ⟨b, hbu⟩, hxy, ?_⟩
-          intro z hz
-          cases z with
-          | inl c => exact congrArg Sum.inl (Subtype.ext (Sum.inl.inj (hy_uniq (Sum.inl c.1) hz)))
-          | inr c => exact False.elim hz
-        | inr b =>
-          rcases M.adj_sub hxy with ⟨hau, _⟩
-          exact absurd hau a.2
-      | inr a =>
-        obtain ⟨y, hxy, hy_uniq⟩ := hM hx
-        cases y with
-        | inl b =>
-          rcases M.adj_sub hxy with ⟨_, hav⟩
-          exact absurd hav a.2
-        | inr b =>
-          have hbv : b ≠ v := fun h => by
-            subst h
-            have := hM.eq_of_adj_left (M.adj_symm huv) (M.adj_symm hxy)
-            cases this
-          refine ⟨Sum.inr ⟨b, hbv⟩, hxy, ?_⟩
-          intro z hz
-          cases z with
-          | inl c => exact False.elim hz
-          | inr c => exact congrArg Sum.inr (Subtype.ext (Sum.inr.inj (hy_uniq (Sum.inr c.1) hz)))
-    · intro M₁ M₂ ⟨h₁, huv₁⟩ ⟨h₂, huv₂⟩ hf
-      apply isMatching_ext h₁ h₂
-      intro x y
-      cases x with
-      | inl a =>
-        by_cases ha : a = u
-        · subst ha
-          constructor <;> intro h
-          · rw [h₁.eq_of_adj_left h huv₁]; exact huv₂
-          · rw [h₂.eq_of_adj_left h huv₂]; exact huv₁
-        · cases y with
-          | inl b =>
-            by_cases hb : b = u
-            · subst hb
-              constructor <;> intro h <;> exfalso
-              · have := h₁.eq_of_adj_left huv₁ (M₁.adj_symm h); cases this
-              · have := h₂.eq_of_adj_left huv₂ (M₂.adj_symm h); cases this
-            · change (f M₁).Adj (Sum.inl ⟨a, ha⟩) (Sum.inl ⟨b, hb⟩) ↔
-                     (f M₂).Adj (Sum.inl ⟨a, ha⟩) (Sum.inl ⟨b, hb⟩)
-              rw [hf]
-          | inr b =>
-            constructor <;> intro h <;> exfalso
-            · exact ha (M₁.adj_sub h).1
-            · exact ha (M₂.adj_sub h).1
-      | inr a =>
-        by_cases ha : a = v
-        · subst ha
-          constructor <;> intro h
-          · rw [h₁.eq_of_adj_left h (M₁.adj_symm huv₁)]; exact M₂.adj_symm huv₂
-          · rw [h₂.eq_of_adj_left h (M₂.adj_symm huv₂)]; exact M₁.adj_symm huv₁
-        · cases y with
-          | inl b =>
-            constructor <;> intro h <;> exfalso
-            · exact ha (M₁.adj_sub h).2
-            · exact ha (M₂.adj_sub h).2
-          | inr b =>
-            by_cases hb : b = v
-            · subst hb
-              constructor <;> intro h <;> exfalso
-              · have := h₁.eq_of_adj_left (M₁.adj_symm huv₁) (M₁.adj_symm h); cases this
-              · have := h₂.eq_of_adj_left (M₂.adj_symm huv₂) (M₂.adj_symm h); cases this
-            · change (f M₁).Adj (Sum.inr ⟨a, ha⟩) (Sum.inr ⟨b, hb⟩) ↔
-                     (f M₂).Adj (Sum.inr ⟨a, ha⟩) (Sum.inr ⟨b, hb⟩)
-              rw [hf]
-    · intro N hN
-      let emb : {x : V // x ∉ ({u} : Set V)} ⊕ {y : W // y ∉ ({v} : Set W)} → V ⊕ W :=
-        Sum.map Subtype.val Subtype.val
-      let M : E.Subgraph := {
-        verts := {Sum.inl u, Sum.inr v} ∪ emb '' N.verts
-        Adj := fun x y =>
-          (x = Sum.inl u ∧ y = Sum.inr v) ∨ (x = Sum.inr v ∧ y = Sum.inl u) ∨
-          ∃ x' y', emb x' = x ∧ emb y' = y ∧ N.Adj x' y'
-        adj_sub := by
-          rintro x y (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨x', y', rfl, rfl, h⟩)
-          · exact ⟨rfl, rfl⟩
-          · exact ⟨rfl, rfl⟩
-          · cases x' <;> cases y'
-            · exact N.adj_sub h
-            · exact False.elim (by simpa [disjUnion] using N.adj_sub h)
-            · exact False.elim (by simpa [disjUnion] using N.adj_sub h)
-            · exact N.adj_sub h
-        edge_vert := by
-          rintro x y (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨x', y', rfl, rfl, h⟩)
-          · exact Or.inl (Or.inl rfl)
-          · exact Or.inl (Or.inr rfl)
-          · exact Or.inr ⟨x', N.edge_vert h, rfl⟩
-        symm := ⟨fun x y h => by
-          rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨x', y', rfl, rfl, h'⟩
-          · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-          · exact Or.inl ⟨rfl, rfl⟩
-          · exact Or.inr (Or.inr ⟨y', x', rfl, rfl, N.adj_symm h'⟩)⟩
-      }
-      have hemb_inj : Function.Injective emb := by
-        intro x y h
-        cases x <;> cases y <;> simp [emb] at h
-        · exact congrArg Sum.inl (Subtype.ext h)
-        · exact congrArg Sum.inr (Subtype.ext h)
-      have hemb_ne_u : ∀ x', emb x' ≠ Sum.inl u := by
-        intro x' h; cases x' with
-        | inl a => exact a.2 (Sum.inl.inj h)
-        | inr b => cases h
-      have hemb_ne_v : ∀ x', emb x' ≠ Sum.inr v := by
-        intro x' h; cases x' with
-        | inl a => cases h
-        | inr b => exact b.2 (Sum.inr.inj h)
-      refine ⟨M, ⟨?_, Or.inl ⟨rfl, rfl⟩⟩, ?_⟩
-      · intro x hx
-        rcases hx with (rfl | rfl) | ⟨x', hxN, rfl⟩
-        · refine ⟨Sum.inr v, Or.inl ⟨rfl, rfl⟩, ?_⟩
-          rintro z (⟨_, rfl⟩ | ⟨h, _⟩ | ⟨a, _, ha, _, _⟩)
-          · rfl
-          · cases h
-          · exact absurd ha (hemb_ne_u a)
-        · refine ⟨Sum.inl u, Or.inr (Or.inl ⟨rfl, rfl⟩), ?_⟩
-          rintro z (⟨h, _⟩ | ⟨_, rfl⟩ | ⟨a, _, ha, _, _⟩)
-          · cases h
-          · rfl
-          · exact absurd ha (hemb_ne_v a)
-        · obtain ⟨y', hxy, hy_uniq⟩ := hN hxN
-          refine ⟨emb y', Or.inr (Or.inr ⟨x', y', rfl, rfl, hxy⟩), ?_⟩
-          rintro z (⟨h, _⟩ | ⟨h, _⟩ | ⟨a, b, ha, rfl, hab⟩)
-          · exact absurd h (hemb_ne_u x')
-          · exact absurd h (hemb_ne_v x')
-          · cases hemb_inj ha
-            exact congrArg emb (hy_uniq b hab)
-      · ext x
-        · cases x with
-          | inl a =>
-            simp only [f, M, Set.mem_ofPred_eq, Set.mem_union, Set.mem_insert_iff,
-              Set.mem_singleton_iff]
-            constructor
-            · rintro ((h | h) | ⟨y', hyN, hy⟩)
-              · exact absurd (Sum.inl.inj h) a.2
-              · cases h
-              · have : y' = Sum.inl a := hemb_inj hy
-                subst this; exact hyN
-            · intro h; exact Or.inr ⟨Sum.inl a, h, rfl⟩
-          | inr b =>
-            simp only [f, M, Set.mem_ofPred_eq, Set.mem_union, Set.mem_insert_iff,
-              Set.mem_singleton_iff]
-            constructor
-            · rintro ((h | h) | ⟨y', hyN, hy⟩)
-              · cases h
-              · exact absurd (Sum.inr.inj h) b.2
-              · have : y' = Sum.inr b := hemb_inj hy
-                subst this; exact hyN
-            · intro h; exact Or.inr ⟨Sum.inr b, h, rfl⟩
-        · rename_i y
-          cases x <;> cases y
-          · rename_i a b
-            constructor
-            · rintro (⟨h, _⟩ | ⟨h, _⟩ | ⟨x', y', hx, hy, h⟩)
-              · exact absurd (Sum.inl.inj h) a.2
-              · cases h
-              · have hx' : x' = Sum.inl a := hemb_inj hx
-                have hy' : y' = Sum.inl b := hemb_inj hy
-                subst hx'; subst hy'; exact h
-            · intro h; exact Or.inr (Or.inr ⟨Sum.inl a, Sum.inl b, rfl, rfl, h⟩)
-          · rename_i a b
-            simp only [f, false_iff]
-            intro h; exact False.elim (by simpa [disjUnion] using N.adj_sub h)
-          · rename_i a b
-            simp only [f, false_iff]
-            intro h; exact False.elim (by simpa [disjUnion] using N.adj_sub h)
-          · rename_i a b
-            constructor
-            · rintro (⟨h, _⟩ | ⟨h, _⟩ | ⟨x', y', hx, hy, h⟩)
-              · cases h
-              · exact absurd (Sum.inr.inj h) a.2
-              · have hx' : x' = Sum.inr a := hemb_inj hx
-                have hy' : y' = Sum.inr b := hemb_inj hy
-                subst hx'; subst hy'; exact h
-            · intro h; exact Or.inr (Or.inr ⟨Sum.inr a, Sum.inr b, rfl, rfl, h⟩)
-  change A.ncard = _
-  rw [hpart, Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _), h0, h1,
-    hosoya_disjUnion, hosoya_disjUnion]
+  let D := disjUnion G H
+  let x : V ⊕ W := Sum.inl u
+  let y : V ⊕ W := Sum.inr v
+  have hn : E.neighborFinset x = insert y (D.neighborFinset x) := by
+    ext z
+    rw [mem_neighborFinset, Finset.mem_insert, mem_neighborFinset]
+    cases z <;> simp [x, y, D, E, edgeJoin, disjUnion]
+  have hnew : y ∉ D.neighborFinset x := by
+    rw [mem_neighborFinset]
+    exact id
+  have hd (s : Set (V ⊕ W)) (hs : x ∈ s) : delSet E s = delSet D s := by
+    ext a b
+    rcases a with ⟨a | a, ha⟩ <;> rcases b with ⟨b | b, hb⟩
+    · rfl
+    · change (a = u ∧ b = v) ↔ False
+      exact iff_false_intro (fun h => ha (h.1.symm ▸ hs))
+    · change (b = u ∧ a = v) ↔ False
+      exact iff_false_intro (fun h => hb (h.1.symm ▸ hs))
+    · rfl
+  have hd' (z : V ⊕ W) := hd {x,z} (by simp)
+  let e : delSet D {x,y} ≃g disjUnion (delSet G {u}) (delSet H {v}) := {
+    toFun z := match z with
+      | ⟨Sum.inl a, ha⟩ => Sum.inl ⟨a, fun h => ha (Or.inl (congrArg Sum.inl h))⟩
+      | ⟨Sum.inr b, hb⟩ => Sum.inr ⟨b, fun h => hb (Or.inr (congrArg Sum.inr h))⟩
+    invFun z := match z with
+      | Sum.inl ⟨a, ha⟩ => ⟨Sum.inl a, by simp [x, y]; exact ha⟩
+      | Sum.inr ⟨b, hb⟩ => ⟨Sum.inr b, by simp [x, y]; exact hb⟩
+    left_inv := by rintro ⟨a | b, h⟩ <;> rfl
+    right_inv := by rintro (⟨a, ha⟩ | ⟨b, hb⟩) <;> rfl
+    map_rel_iff' := by rintro ⟨a | a, ha⟩ ⟨b | b, hb⟩ <;> rfl
+  }
+  rw [← hosoya_disjUnion, ← hosoya_disjUnion, hosoya_vertex_branch E x,
+    hosoya_vertex_branch D x, hn, Finset.sum_insert hnew, hd {x} (by simp)]
+  simp_rw [hd']
+  rw [hosoya_iso e]
+  omega
+
 
 def starGraph (m : ℕ) : SimpleGraph (Fin (m + 1)) where
   Adj x y := (x = 0 ∧ y ≠ 0) ∨ (y = 0 ∧ x ≠ 0)
@@ -931,6 +689,7 @@ lemma hosoya_del_pStep_root {V : Type*} [Finite V] (G : SimpleGraph V) (u : V) :
   rw [pStep, hosoya_del_addLeaf_inr, hosoya_addTwig]
 
 -- Functoriality of addLeaf, addTwig, pStep under pointed graph isos
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L934-L944 (via LTS Wiki)
 def iso_edgeJoin {V₁ W₁ V₂ W₂ : Type*} {G₁ : SimpleGraph V₁} {H₁ : SimpleGraph W₁}
     {G₂ : SimpleGraph V₂} {H₂ : SimpleGraph W₂} {u₁ : V₁} {v₁ : W₁} {u₂ : V₂} {v₂ : W₂}
     (eG : G₁ ≃g G₂) (eH : H₁ ≃g H₂) (hu : eG u₁ = u₂) (hv : eH v₁ = v₂) :
@@ -950,6 +709,7 @@ def iso_pStep {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {u : V} {v :
     (congrArg Sum.inl hu) rfl
 
 -- Deleting x ≠ u commutes with addLeaf, addTwig, pStep
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L953-L971 (via LTS Wiki)
 def iso_del_edgeJoin_left {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     (u : V) (v : W) (x : V) (hxu : u ≠ x) :
     delSet (edgeJoin G H u v) {Sum.inl x} ≃g edgeJoin (delSet G {x}) H ⟨u, hxu⟩ v where
@@ -977,6 +737,7 @@ def iso_del_pStep_old {V : Type*} (G : SimpleGraph V) (u x : V) (hux : u ≠ x) 
     (iso_edgeJoin (iso_del_edgeJoin_left G K2 u false x hux) SimpleGraph.Iso.refl rfl rfl)
 
 -- Tail-recursive suffix attachment attachQ
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L980-L982 (via LTS Wiki)
 abbrev AttachV (V : Type*) : ℕ → Type _
   | 0 => V ⊕ Unit
   | r + 1 => AttachV ((V ⊕ Bool) ⊕ Unit) r
@@ -1136,6 +897,7 @@ lemma hosoya_del_attachQ_u {V : Type*} [Finite V] (r : ℕ) (G : SimpleGraph V) 
     ring
 
 -- Deleting w2 = inl (inr false) and w3 = inl (inr true) from pStep G u
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1139-L1167 (via LTS Wiki)
 lemma hosoya_del_pStep_w2 {V : Type*} [Finite V] (G : SimpleGraph V) (u : V) :
     hosoya (delSet (pStep G u) {Sum.inl (Sum.inr false)}) =
       hosoya G + hosoya (delSet G {u}) := by
@@ -1263,6 +1025,7 @@ lemma hosoya_del_pStep_w3_root {V : Type*} [Finite V] (G : SimpleGraph V) (u : V
   rw [hosoya_iso e, hosoya_addLeaf]
 
 -- Prefix graphs P j
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1266-L1268 (via LTS Wiki)
 abbrev PrefV : ℕ → Type
   | 0 => Fin 4
   | j + 1 => (PrefV j ⊕ Bool) ⊕ Unit
@@ -1313,20 +1076,24 @@ lemma hosoya_prefG_int : ∀ j : ℕ,
       rw [hosoya_del_pStep_root]; push_cast; rw [ha, hb]; ring
 
 -- Spine tree T k = attachQ (prefG 0) (prefRoot 0) k
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1316-L1316 (via LTS Wiki)
 abbrev TreeV (k : ℕ) : Type := AttachV (PrefV 0) k
 def treeG (k : ℕ) : SimpleGraph (TreeV k) := attachQ (prefG 0) (prefRoot 0) k
 
 -- Helper: cast iso along equality of k
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1320-L1321 (via LTS Wiki)
 def treeCastIso {k₁ k₂ : ℕ} (h : k₁ = k₂) : treeG k₁ ≃g treeG k₂ := by
   subst h; exact SimpleGraph.Iso.refl
 
 -- Clean iso `treeIso j r : attachQ (prefG j) (prefRoot j) r ≃g treeG (j + r)`
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1324-L1327 (via LTS Wiki)
 def treeIso : (j r : ℕ) → attachQ (prefG j) (prefRoot j) r ≃g treeG (j + r)
   | 0, r => (treeCastIso (Nat.zero_add r).symm : treeG r ≃g treeG (0 + r))
   | j + 1, r =>
     (treeIso j (r + 1)).trans (treeCastIso (by omega))
 
 -- Vertex families of `treeG k`
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1330-L1330 (via LTS Wiki)
 def vLeaf (k : ℕ) (i : Fin 3) : TreeV k := embAttach k i.succ
 
 def vU (k : ℕ) (j : ℕ) (hj : j ≤ k) : TreeV k :=
@@ -1490,6 +1257,7 @@ lemma hosoya_del_vW3_int (k j : ℕ) (hj : j < k) :
     _ = 12 * 4 ^ (k - 1) - (-1) ^ j * 4 ^ (k - 1 - j) := by rw [hpow]
 
 -- Tagging function proving pairwise distinctness of all vLeaf, vU, vW2, vW3!
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1493-L1499 (via LTS Wiki)
 inductive TreeTag : Type
   | leaf : Fin 3 → TreeTag
   | u : ℕ → TreeTag
@@ -1558,6 +1326,7 @@ lemma tagTree_vW3 (k j : ℕ) (hj : j < k) : tagTree k (vW3 k j hj) = TreeTag.w3
   rfl
 
 -- Adding a hub vertex connected to S : Finset V (plus t pendant leaves on hub!)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1561-L1574 (via LTS Wiki)
 def addHub {V : Type*} (G : SimpleGraph V) (S : Set V) : SimpleGraph (Option V) where
   Adj x y :=
     match x, y with
@@ -1629,6 +1398,7 @@ lemma hosoya_addHub {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   exact hosoya_iso ex
 
 -- Hub + t pendant leaves on a base graph G!
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1632-L1637 (via LTS Wiki)
 def addHubWithLeaves {V : Type*} [DecidableEq V] (G : SimpleGraph V) (S : Finset V) (t : ℕ) :
     SimpleGraph (Option (V ⊕ Fin t)) :=
   addHub (disjUnion G (⊥ : SimpleGraph (Fin t)))
@@ -1795,6 +1565,7 @@ lemma abs_signed_base4_lt (m : ℕ) (s d : Fin m → ℤ)
   constructor <;> linarith
 
 -- Disjointness helper via tagTree
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1798-L1802 (via LTS Wiki)
 lemma disjoint_of_tag {k : ℕ} {A B : Finset (TreeV k)}
     (h : ∀ x ∈ A, ∀ y ∈ B, tagTree k x ≠ tagTree k y) : Disjoint A B := by
   rw [Finset.disjoint_left]
@@ -1802,6 +1573,7 @@ lemma disjoint_of_tag {k : ℕ} {A B : Finset (TreeV k)}
   exact h x hxA x hxB rfl
 
 -- Build a Fin m graph from any Fintype graph
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1805-L1817 (via LTS Wiki)
 lemma exists_fin_graph_of_fintype {V : Type*} [Fintype V] (G : SimpleGraph V) :
     ∃ G' : SimpleGraph (Fin (Fintype.card V)), hosoya G' = hosoya G := by
   let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
@@ -1817,6 +1589,7 @@ lemma exists_fin_graph_of_fintype {V : Type*} [Fintype V] (G : SimpleGraph V) :
   exact ⟨G', (hosoya_iso iso).symm⟩
 
 -- For any N ≥ 412, build a graph on Fin m with hosoya G = N and m ≤ 7 * n + 30 whenever N ≤ 4 ^ n
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L1820-L2182 (via LTS Wiki)
 lemma exists_graph_hosoya_ge_412 (N : ℕ) (hN : 412 ≤ N) :
     ∃ (m : ℕ) (G : SimpleGraph (Fin m)),
       hosoya G = N ∧ ∀ n : ℕ, N ≤ 4 ^ n → m ≤ 7 * n + 30 := by
@@ -2246,4 +2019,5 @@ theorem main_proof :
 
 end MO443258
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4669dde67fc63e1c1ae76325e54f72e71f049b96/proofs/mo-443258.lean#L2249-L2249 (via LTS Wiki)
 theorem OMA.solution : type_of% @OMA.S_mo_443258.main := MO443258.main_proof
