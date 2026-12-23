@@ -103,7 +103,7 @@ private theorem finite_check :
     (9 * readSample 4279 + sample.getD 4279 0) / 10 = p ∧
     p * 100 ≤ 9 * readSample 4280 ∧
     9 * readSample 4280 + 9 < (p + 1) * 100 ∧
-    ((List.range 10).all fun d => (Nat.digits 10 (p % 10^94)).contains d) = true := by
+    ((List.range 10).all fun d => (Nat.digits 10 p).contains d) = true := by
   decide +kernel
 
 -- The bound includes room for any next digit, so it scales by ten at each step.
@@ -123,22 +123,6 @@ private theorem total_bounds (k : ℕ) :
     have hd := digit_lt (4280 + k)
     omega
 
-private theorem mem_digits_of_mod {x k d : ℕ}
-    (hd : d ∈ Nat.digits 10 (x % 10^k)) : d ∈ Nat.digits 10 x := by
-  by_cases h : x < 10^k
-  · rwa [Nat.mod_eq_of_lt h] at hd
-  have hlen : (Nat.digits 10 (x % 10^k)).length ≤ k :=
-    (Nat.digits_length_le_iff (by decide) _).2 (Nat.mod_lt _ (by positivity))
-  have hpow : (Nat.digits 10 (x % 10^k)).length +
-      (k - (Nat.digits 10 (x % 10^k)).length) = k := by omega
-  have hdiv : 0 < x / 10^k := Nat.div_pos (by omega) (by positivity)
-  have happ := Nat.digits_append_zeroes_append_digits
-    (b := 10) (k := k - (Nat.digits 10 (x % 10^k)).length)
-    (n := x % 10^k) (m := x / 10^k) (by decide) hdiv
-  rw [hpow, Nat.mod_add_div] at happ
-  rw [← happ]
-  simp [hd]
-
 private theorem mem_digits_of_div_pow {x k d : ℕ}
     (hd : d ∈ Nat.digits 10 (x / 10^k)) : d ∈ Nat.digits 10 x := by
   induction k generalizing x with
@@ -152,7 +136,7 @@ private theorem mem_digits_of_div_pow {x k d : ℕ}
     exact List.mem_cons_of_mem _ h
 
 private theorem mem_p (d : ℕ) (hd : d < 10) : d ∈ Nat.digits 10 p := by
-  apply mem_digits_of_mod (k := 94)
+
   simpa using List.all_eq_true.mp finite_check.2.2.2 d (List.mem_range.mpr hd)
 
 private theorem solution (n : ℕ) (hn : 4280 ≤ n) (d : ℕ) (hd : d < 10) :

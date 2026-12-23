@@ -48,6 +48,31 @@ try:
     api_refs("https://evil/o/r", "o/r", ["refs/heads/main"], run=reply()); check("origin mismatch refused", False)
 except ValueError:
     check("origin mismatch refused", True)
+# late_refs: a ref that GitHub never updated. "<number>:<head>:<what the ref gives>"
+from verify_writer_head import late_refs
+A, B, C = "1" * 40, "2" * 40, "c" * 40
+def own(*oids): return dict(nodes=[dict(commit=dict(oid=o)) for o in oids])
+def late(seen, head=H, **kw):
+    return late_refs(O, "o/r", [f"7:{head}:{seen}"], run=reply(p7=pr(7, **{"commits": own(A, B, H), **kw})))
+yes = {"refs/pull/7/head": H}
+check("a missing ref: the API's head", late("-") == yes)
+check("a ref at an earlier commit of the pull request", late(A) == yes and late(B) == yes)
+check("a ref at any other commit: not listed", late(C) == {} and late(H) == {})
+check("a ref at a commit after the head: not listed", late(B, commits=own(A, H, B)) == {})
+check("no commits given: not listed", late(A, commits=own()) == {})
+for name, kw in [("another head", dict(headRefOid=C, headRef=dict(name="x", target=dict(__typename="Commit", oid=C)))), ("the branch moved on", dict(headRef=dict(name="x", target=dict(__typename="Commit", oid=C)))),
+                 ("closed", dict(state="CLOSED")), ("merged", dict(state="MERGED")), ("draft", dict(isDraft=True)), ("branch deleted", dict(headRef=None)), ("another base", dict(baseRefName="dev"))]:
+    check("late ref, " + name + ": not listed", late("-", **kw) == {} and late(A, **kw) == {})
+two = []
+r = late_refs(O, "o/r", [f"7:{A}:-", f"7:{H}:-"], run=lambda b: two.append(b.count("pullRequest(number:7)")) or reply(p7=pr(7, commits=own(A, H)))(b))
+check("two requests of one pull request: asked once, only the head it has now", r == yes and two == [1])
+check("no such pull request", late_refs(O, "o/r", [f"7:{H}:-"], run=reply(p7=None)) == {})
+for name, asked, run in [("errors", [f"7:{H}:-"], lambda b: json.dumps({"errors": [{}], "data": {"repository": dict(nameWithOwner="o/r", p7=pr(7, commits=own(H)))}})), ("not json", [f"7:{H}:-"], lambda b: ""),
+                         ("bad row", [f"7:{H}:x"], reply()), ("none", [], reply()), ("65 rows", [f"{n}:{H}:-" for n in range(1, 66)], reply())]:
+    try:
+        late_refs(O, "o/r", asked, run=run); check("late refs, " + name + " raises", False)
+    except (ValueError, KeyError, TypeError):
+        check("late refs, " + name + " raises", True)
 PY
 # --- git_reads_paused
 eval "$(sed -n '/^git_read_note() {/,/^}/p;/^git_reads_paused() {/,/^}/p' tools/verdict_one.sh)"

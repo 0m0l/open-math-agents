@@ -280,11 +280,11 @@ printf 'import subprocess, sys\nsys.exit(subprocess.call(["bash", "%s/live", *sy
 printf 'import subprocess, sys\ncode = subprocess.call([sys.executable, "-I", "%s/real_commits.py", *sys.argv[1:]])\nsubprocess.call(["bash", "%s/built"])\nsys.exit(code)\n' \
   "$tools" "$fixture" > "$tools/group_commits.py"
 hook() { printf '%s\n' "${2:-exit 1}" > "$fixture/$1"; }
-# Two workers die and take their requests away: before the live read, that request alone is dropped; after the build, the
-# commit is the one checked and lands with the others.
+# Two workers die and take their requests away: before the live read, that request alone is dropped; after the build, its
+# commit can no longer be asked whether it was proved meanwhile, so the group is built again without it.
 hook live "rm -f $Q/req/*.62.*; exit 1"; hook built "rm -f $Q/req/*.63.*"
 lead "workers that died" 53 "54 55 62 63"
-together 53 54 55 63; answer 62 DEFER
+together 53 54 55; answer 62 DEFER
 # A request that names another head than the one confirmed live: it goes back alone, and that head does not land.
 seed checkout -q -b other pr61~1; echo 'theorem p61 : True := by trivial' > "$fixture/seed/proofs/p61.lean"; seed add -A; seed commit -qm other
 other=$(seed rev-parse other); git --git-dir="$fixture/origin.git" fetch -q "$fixture/seed" other:refs/pull/961/head; seed checkout -q main
@@ -321,7 +321,8 @@ swap() {  # $1 pull request: its request names another head, read here thin, onc
   seed show "swap$1:proofs/p$1.lean" | git -C "$ws/base_2" hash-object -w --stdin > /dev/null
   sed -i "1i import glob, re\nfor row in glob.glob('$Q/req/*.$1.*'):\n    text = open(row).read()\n    open(row, 'w').write(re.sub('[0-9a-f]{40}', '$(seed rev-parse "swap$1")', text, count=1))" "$tools/group_commits.py"
 }
-swap 79; mkdir -p "$fixture/last/tools" "$fixture/bin"; main_tools=$here
+swap 79; mkdir -p "$fixture/last/tools" "$fixture/last/data" "$fixture/bin"; main_tools=$here
+cp "$here/tools/proved_ahead.py" "$fixture/last/tools/"; cp "$here/data/twins.json" "$fixture/last/data/"
 sed 's/for (( TRY=1; TRY<=10; TRY++ ))/for (( TRY=10; TRY<=10; TRY++ ))/' "$here/tools/git_merge.sh" > "$fixture/last/tools/git_merge.sh"
 ! cmp -s "$here/tools/git_merge.sh" "$fixture/last/tools/git_merge.sh" || die "the last try is not set up"
 here=$fixture/last; kept=1 lead "the last try" 76 "77 79 78"; here=$main_tools
@@ -361,6 +362,98 @@ quiet 91; ! grep -q requeue "$ws/merger_out.txt" || die "a request without a ref
   [[ $(< "$fixture/got") == $'-\trefs/pull/74/head' ]] || die "a refused read does not name the missing ref"
   PR=74 HEAD_SHA=$(seed rev-parse pr74); ! thin_head 2>/dev/null || die "a review without a ref read its head" )
 rm -f "$fixture"/refuse.*
+# A ref that GitHub never updated: missing, or still at an earlier commit of its pull request. The head is read by its id
+# once the API names it, in the leader's live read right before the push. Everything else goes back, as before: a ref at a
+# commit that is not the pull request's (a newer push?), another head or a closed pull request in the API's answer, an id
+# that GitHub does not give, no answer from the API. (22 Dec 23:58Z: 65 of 630 queued rows; each of their reviews was made again.)
+printf 'on\n' > "$ws/base/.github/merger-api-refs"; asked=$fixture/late.asked
+github() { git --git-dir="$fixture/origin.git" fetch -q "$fixture/seed" "$(seed rev-parse "${1%%:*}"):${1#*:}"; }   # a ref as GitHub has it
+late() {  # $1 number, $2 what its ref gives: missing, older or other. The head is on GitHub under another name
+  seed checkout -q -b "pr$1" main; echo "theorem p$1 : True := trivial -- first" > "$fixture/seed/proofs/p$1.lean"; seed add -A; seed commit -qm "p$1 first"
+  echo "theorem p$1 : True := trivial" > "$fixture/seed/proofs/p$1.lean"; seed add -A; seed commit -qm "p$1"; seed checkout -q main
+  case $2 in older) github "pr$1~1:refs/pull/$1/head" ;; other) github "pr61:refs/pull/$1/head" ;; esac
+  [[ ${3:-} == unread ]] || github "pr$1:refs/forks/$1"
+  say "$1" "$(seed rev-parse "pr$1")"
+}
+say() { printf '%s %s %s %s\n' "$2" "${3:-OPEN}" "${4:-$2}" "$(seed rev-parse "pr$1~1")" > "$fixture/pull.$1"; }   # the API's answer: head, state, the branch's commit
+seed fetch -q "file://$fixture/origin.git" main && seed checkout -q main && seed reset -q --hard FETCH_HEAD
+late 193 missing; late 194 older; late 195 other; late 196 missing; late 197 missing; late 198 missing unread
+say 196 "$(seed rev-parse pr61)"; say 197 "$(seed rev-parse pr197)" CLOSED
+for n in 201 203 204 205 206 209 210; do late "$n" missing; done; late 202 older; late 207 older; late 208 missing
+for n in 191 211 212 213 214; do late "$n" missing; github "pr$n:refs/pull/$n/head"; done
+cat > "$fixture/verify.py" <<PY
+import importlib.util, json, os, re, sys
+spec = importlib.util.spec_from_file_location("real", "$here/tools/verify_writer_head.py"); real = importlib.util.module_from_spec(spec); spec.loader.exec_module(real)
+def answer(body):
+    data = {"nameWithOwner": "o/r", "main": {"name": "main", "target": {"__typename": "Commit", "oid": "0" * 40}}}
+    for n in re.findall(r"pullRequest\(number:(\d+)\)", json.loads(body)["query"]):
+        try: head, state, branch, older = open(f"$fixture/pull.{n}").read().split()
+        except OSError: data[f"p{n}"] = None; continue
+        data[f"p{n}"] = {"number": int(n), "state": state, "isDraft": False, "baseRefName": "main", "headRefOid": head, "headRefName": "b",
+                         "headRef": {"name": "b", "target": {"__typename": "Commit", "oid": branch}}, "commits": {"nodes": [{"commit": {"oid": o}} for o in (older, head)]}}
+    return json.dumps({"data": {"repository": data}})
+if sys.argv[1] == "--late-refs" or os.path.exists("$fixture/api.all"):   # (api.all: the ordinary question counts too)
+    open("$asked", "a").write(sys.argv[1] + " " + " ".join(sys.argv[2:]) + "\n")
+    calls = sum(1 for _ in open("$asked"))
+    if os.path.exists("$fixture/api.down") or os.path.exists(f"$fixture/api.down.{calls}"): sys.exit(1)
+if sys.argv[1] == "--late-refs":
+    for ref, head in real.late_refs("https://github.com/o/r", "o/r", sys.argv[2:], answer).items(): print(f"{head}\t{ref}")
+elif sys.argv[1] == "--api-refs":
+    for ref, head in real.api_refs("https://github.com/o/r", "o/r", sys.argv[2:], answer).items(): print(f"{head}\t{ref}")
+else: sys.exit(1)
+PY
+for n in 1 2; do cp "$fixture/verify.py" "$ws/base_$n/tools/verify_writer_head.py"; done
+rm -f "$fixture/live"; hook built "exit 0"; : > "$asked"
+none_read() { ! git -C "$ws/base_$1" --no-lazy-fetch cat-file -e "$(seed rev-parse "pr$2")^{commit}" 2>/dev/null || die "#$2: its head was read"; }
+lead "refs never updated" 191 "193 195 194 196 197 198"
+together 191 193 194; for n in 195 196 197 198; do answer "$n" $'DEFER\thead'; done; for n in 195 196 197; do none_read 2 "$n"; done
+[[ $(grep -c . "$asked") == 1 ]] || die "the API was asked $(grep -c . "$asked") times for one group"
+[[ $(git --git-dir="$fixture/origin.git" log --first-parent --format=%s -3 main | tac | xargs) == "p193 p194 p191"* ]] || die "the order changed"
+# No answer from the API, the API budget low, or switched off: as before, nothing is read by its id and nobody is refused.
+for how in down budget off; do
+  : > "$asked"; case $how in down) : > "$fixture/api.down" ;; budget) : > "$ws/budget_low" ;; off) echo off > "$ws/base/.github/merger-late-refs" ;; esac
+  case $how in down) x=211 ;; budget) x=212 ;; off) x=213 ;; esac
+  lead "late refs: $how" "$x" 201; together "$x"; answer 201 $'DEFER\thead'; none_read 2 201
+  [[ $how == down || ! -s $asked ]] || die "late refs, $how: the API was asked"
+  rm -f "$fixture/api.down" "$ws/budget_low" "$ws/base/.github/merger-late-refs"
+done
+# A review that reads its own head (marked), and one that merges alone: the same, and a merge alone asks again under the
+# lock. A head that changed meanwhile, or that the API no longer confirms, does not land.
+own() {  # $1 pull request, $2 the exit code wanted, then variables; "$fixture/ticks1" and gm1.err are its own
+  local n=$1 want=$2 rc=0; shift 2
+  rm -f "$fixture/ticks1" "$Q"/res/*; : > "$asked"; [[ ${own:-} == lead ]] || : > "$ws/intake/$n.$(seed rev-parse "pr$n").off"
+  echo $(( $(date +%s) - 1000 )) > "$fixture/clock"; group=$(git --git-dir="$fixture/origin.git" rev-parse main)
+  worker 1 "$n" "proofs/p$n.lean" new OMA_API_BLOB="$(api 1 "$n" "proofs/p$n.lean")" OMA_THIN_PAUSE=0 "$@" || rc=$?
+  [[ $rc == "$want" ]] || die "#$n: exit $rc, not $want: $(tail -n 3 "$fixture/gm1.err")"
+  if (( want )); then [[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$group" ]] || die "#$n landed"; else landed "$group" "$n:proofs/p$n.lean"; fi
+}
+own 201 0; grep -q '^#gmlatehead 1' "$fixture/ticks1" || die "a missing ref: the head was not read by its id"
+own 202 0; grep -q '^#gmlatehead 1' "$fixture/ticks1" || die "a late ref: the head was not read by its id"
+own 203 0 OMA_MERGE_ALONE=1; grep -q 'single push: rc=0' "$fixture/gm1.err" && [[ $(grep -c . "$asked") == 2 ]] || die "a merge alone did not ask again before its push"
+: > "$fixture/api.down.2"; own 204 3 OMA_MERGE_ALONE=1; rm -f "$fixture/api.down.2"; grep -q 'could not be confirmed again' "$fixture/gm1.err" || die "a head changed before the push"
+# (the leader's own head, read for its group; the group cannot build it and hands it back to be merged alone)
+: > "$fixture/api.all"; mkdir -p "$fixture/once"; cat > "$fixture/once/git" <<GIT
+#!/usr/bin/env bash
+[[ " \$* " != *" commit-tree "* ]] || ! rm "$fixture/once/fail" 2>/dev/null || exit 1
+exec "$(command -v git)" "\$@"
+GIT
+chmod +x "$fixture/once/git"; own=lead
+for n in 207 214; do   # (214: its ref is right)
+  : > "$fixture/once/fail"; own "$n" 0 PATH="$fixture/once:$PATH"; ! [[ -e $fixture/once/fail ]] || die "#$n: its group built it"
+  grep -q 'single push: rc=0' "$fixture/gm1.err" && [[ $(tail -n 1 "$asked") == "--api-refs refs/pull/$n/head" && $(grep -c "^--api-refs refs/pull/$n/head" "$asked") == 2 ]] ||
+    die "a group's head merged alone: not asked again before its push"
+done
+: > "$fixture/once/fail"; : > "$fixture/api.down.4"; own 208 3 PATH="$fixture/once:$PATH"; rm -f "$fixture/api.down.4" "$fixture/api.all"; own=""
+grep -q 'could not be confirmed again' "$fixture/gm1.err" || die "a group's head changed before it was merged alone"
+# (a head that the slot has from an earlier try: asked again all the same)
+have() { git -C "$ws/base_1" fetch -q --no-tags --depth 1 "$fixture/seed" "$(seed rev-parse "pr$1")"; }
+: > "$fixture/api.all"; have 209; own 209 0 OMA_MERGE_ALONE=1; [[ $(grep -c api "$asked") == 2 ]] || die "a merge alone did not ask again for a head it had"
+have 210; : > "$fixture/api.down.2"; own 210 3 OMA_MERGE_ALONE=1; rm -f "$fixture/api.down.2" "$fixture/api.all"
+grep -q 'could not be confirmed again' "$fixture/gm1.err" || die "a head it had changed before the push"
+: > "$fixture/api.down"; own 205 1; none_read 1 205; rm -f "$fixture/api.down"
+own 198 1; own 206 1 MERGER_LATE_REFS=0; none_read 1 206
+say 206 "$(seed rev-parse pr61)"; own 206 1; none_read 1 206
+rm -f "$ws/base/.github/merger-api-refs"; hook live "exit 1"
 kill "$waiter"; waiter=""; rm -f "$fixture"/refuse.* "$Q"/res/*
 group=$(git --git-dir="$fixture/origin.git" rev-parse main)
 rm -f "$fixture"/refuse.*; : > "$fixture/server.log"; rm -f "$fixture/ticks1"

@@ -1,104 +1,80 @@
 import OMAStatements.S_mo_222561
 import Mathlib
-
+namespace OMA.P_mo_222561
 open OMA.S_mo_222561
 
-namespace OMA.P_mo_222561
+lemma exact_of (p : ℕ) (hP : Prime (p : ℤ)) (k : ℕ) (u m : ℤ) (hu : ¬ (p : ℤ) ∣ u)
+    (hm : m = (p : ℤ) ^ k * u) : HasExactVal p k m := by
+  unfold HasExactVal
+  simp only [Int.ofNat_eq_natCast, Nat.cast_pow]
+  subst hm
+  refine ⟨dvd_mul_right _ _, fun h => hu ?_⟩
+  rw [pow_succ] at h
+  exact (mul_dvd_mul_iff_left (pow_ne_zero k hP.ne_zero)).mp h
 
-theorem c4_second (a b : Int) : c4E2 a b = 16 * (a * a + 12 * b) := by
-  unfold c4E2 c4E1
-  ring
-
-theorem disc_second (a b : Int) :
-    discE2 a b = 256 * b * (a * a - 4 * b) * (a * a - 4 * b) := by
-  unfold discE2 discE1
-  ring
-
-theorem small_free {p r : Nat} (hr : 0 < r) (hlt : r < p) : ¬ (p : Int) ∣ (r : Int) := by
+lemma nd23 (p : ℕ) (hP : Prime (p : ℤ)) (h5 : 5 ≤ p) (a b : ℕ) (c : ℤ)
+    (hc : c = 2 ^ a * 3 ^ b ∨ c = -(2 ^ a * 3 ^ b)) : ¬ (p : ℤ) ∣ c := by
   intro h
-  exact (Nat.not_le_of_lt hlt) (Nat.le_of_dvd hr (Int.natCast_dvd_natCast.mp h))
+  have h' : (p : ℤ) ∣ 2 ^ a * 3 ^ b := by
+    rcases hc with rfl | rfl
+    · exact h
+    · exact dvd_neg.mp h
+  rcases hP.dvd_or_dvd h' with h | h
+  · have := Int.le_of_dvd (by norm_num) (hP.dvd_of_dvd_pow h); omega
+  · have := Int.le_of_dvd (by norm_num) (hP.dvd_of_dvd_pow h); omega
 
-theorem mul_free {p : Nat} (hp : IsPrimeNat p) {a b : Int}
-    (ha : ¬ (p : Int) ∣ a) (hb : ¬ (p : Int) ∣ b) : ¬ (p : Int) ∣ a * b := by
+lemma nd_add (p : ℕ) (c w : ℤ) (hc : ¬ (p : ℤ) ∣ c) : ¬ (p : ℤ) ∣ c + p * w := by
   intro h
-  exact (hp.2 a b h).elim ha hb
-
-theorem pow_free {p : Nat} (hp : IsPrimeNat p) (h1 : ¬ (p : Int) ∣ (1 : Int))
-    {a : Int} (ha : ¬ (p : Int) ∣ a) (k : Nat) : ¬ (p : Int) ∣ a ^ k := by
-  induction k with
-  | zero => simpa using h1
-  | succ k ih => simpa only [pow_succ] using mul_free hp ih ha
-
-theorem residue_free {p n : Nat} (h1 : ¬ (p : Int) ∣ (1 : Int)) (hn : n ≠ 0)
-    (a : Int) : ¬ (p : Int) ∣ 1 + a * (p : Int) ^ n := by
-  intro h
-  have hd : (p : Int) ∣ a * (p : Int) ^ n :=
-    dvd_mul_of_dvd_right (dvd_pow_self (p : Int) hn) a
-  exact h1 (by simpa using dvd_sub h hd)
-
-theorem exact_factor {p k : Nat} {m u : Int} (hp : (p : Int) ≠ 0)
-    (hu : ¬ (p : Int) ∣ u) (hm : m = (p : Int) ^ k * u) : HasExactVal p k m := by
-  rw [HasExactVal, hm]
-  simp only [Int.ofNat_eq_natCast, Nat.cast_pow, pow_succ]
-  exact ⟨dvd_mul_right _ _, fun h => hu (Int.dvd_of_mul_dvd_mul_left (pow_ne_zero _ hp) h)⟩
-
-theorem valuations : Part3PadicMinimalWitnesses := by
-  intro p hp hp5
-  have hp0 : (p : Int) ≠ 0 := by exact_mod_cast (show p ≠ 0 by omega)
-  have h1 : ¬ (p : Int) ∣ (1 : Int) := small_free (r := 1) (by decide) (by omega)
-  have h2 : ¬ (p : Int) ∣ (2 : Int) := small_free (r := 2) (by decide) (by omega)
-  have h3 : ¬ (p : Int) ∣ (3 : Int) := small_free (r := 3) (by decide) (by omega)
-  have h16 : ¬ (p : Int) ∣ (16 : Int) := by
-    simpa using pow_free hp h1 h2 4
-  have h256 : ¬ (p : Int) ∣ (256 : Int) := by
-    simpa using pow_free hp h1 h2 8
-  refine ⟨?_, ?_, ?_⟩
-  · intro n hn
-    dsimp only
-    simp only [Int.ofNat_eq_natCast, Nat.cast_pow, c4E1, c4_second, discE1, disc_second]
-    have hm := residue_free h1 (show n ≠ 0 by omega) (-3)
-    have hp' := residue_free h1 (show n ≠ 0 by omega) 12
-    have hd := residue_free h1 (show n ≠ 0 by omega) (-4)
-    refine ⟨exact_factor hp0 (mul_free hp h16 hm) ?_,
-      exact_factor hp0 (mul_free hp h16 hp') ?_,
-      exact_factor hp0 (mul_free hp h16 hd) ?_,
-      exact_factor hp0 (mul_free hp (mul_free hp h256 hd) hd) ?_⟩
-    all_goals (try simp only [two_mul, pow_add]) <;> ring
-  · intro n hn
-    dsimp only
-    simp only [Int.ofNat_eq_natCast, Nat.cast_pow, c4E1, c4_second, discE1, disc_second]
-    have hm := residue_free h1 (show n ≠ 0 by omega) (-3)
-    have hp' := residue_free h1 (show n ≠ 0 by omega) 12
-    have hd := residue_free h1 (show n ≠ 0 by omega) (-4)
-    refine ⟨exact_factor hp0 (mul_free hp h16 hm) ?_,
-      exact_factor hp0 (mul_free hp h16 hp') ?_,
-      exact_factor hp0 (mul_free hp h16 hd) ?_,
-      exact_factor hp0 (mul_free hp (mul_free hp h256 hd) hd) ?_⟩
-    all_goals (try simp only [two_mul, pow_add]) <;> ring
-  · dsimp only
-    simp only [Int.ofNat_eq_natCast, Nat.cast_pow, c4E1, c4_second, discE1, disc_second]
-    have h48 : ¬ (p : Int) ∣ (-48 : Int) := by
-      simpa [Int.dvd_neg] using mul_free hp h16 h3
-    have h192 : ¬ (p : Int) ∣ (192 : Int) := by
-      simpa using mul_free hp (pow_free hp h1 h2 6) h3
-    have h64 : ¬ (p : Int) ∣ (-64 : Int) := by
-      simpa [Int.dvd_neg] using pow_free hp h1 h2 6
-    have h4096 : ¬ (p : Int) ∣ (4096 : Int) := by
-      simpa using pow_free hp h1 h2 12
-    exact ⟨exact_factor hp0 h48 (by ring), exact_factor hp0 h192 (by ring),
-      exact_factor hp0 h64 (by ring), exact_factor hp0 h4096 (by ring)⟩
+  exact hc ((dvd_add_left (dvd_mul_right _ _)).mp h)
 
 end OMA.P_mo_222561
 
-open OMA.P_mo_222561
-
+open OMA.S_mo_222561 OMA.P_mo_222561 in
+/-- Part 2 is polynomial identities (ring after substituting y² = x³ + ax² + bx); Part 3 factors each
+invariant as p^k times an integer ≡ ±2^a3^b mod p, which p ≥ 5 does not divide. -/
 theorem OMA.solution : type_of% @OMA.S_mo_222561.main := by
-  refine ⟨⟨?_, c4_second, disc_second, ?_⟩, valuations⟩
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro a b x y h
-    calc
-      (y * (x * x - b)) * (y * (x * x - b)) * (x * x) =
-          (y * y) * (x * x - b)^2 * (x * x) := by ring
-      _ = _ := by rw [h]; ring
-  · intro a b
-    unfold discE2 discE1
-    ring
+    have hy : y * y = x * x * x + a * x * x + b * x := h
+    rw [show (y * (x * x - b)) * (y * (x * x - b)) * (x * x) = (y * y) * (x * x - b) ^ 2 * (x * x) by ring]
+    rw [hy]; ring
+  · intro a b; simp only [c4E2, c4E1]; ring
+  · intro a b; simp only [discE2, discE1]; ring
+  · intro a b; simp only [discE2, discE1]; ring
+  · intro p hp h5
+    have hP : Prime (p : ℤ) := by
+      refine ⟨by exact_mod_cast (show p ≠ 0 by omega), ?_, ?_⟩
+      · rw [Int.isUnit_iff]; omega
+      · intro a b h
+        simpa [Int.ofNat_eq_natCast] using hp.2 a b (by simpa [Int.ofNat_eq_natCast] using h)
+    have K := fun c a b hc => nd23 p hP h5 a b c hc
+    set P : ℤ := (p : ℤ) with hPdef
+    refine ⟨fun n hn => ?_, fun n hn => ?_, ?_⟩
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      dsimp only
+      simp only [Int.ofNat_eq_natCast, Nat.cast_pow]
+      refine ⟨exact_of p hP 0 (16 + P * (-48 * P ^ m)) _
+          (nd_add p _ _ (K 16 4 0 (by norm_num))) (by simp only [c4E1]; ring),
+        exact_of p hP 0 (16 + P * (192 * P ^ m)) _
+          (nd_add p _ _ (K 16 4 0 (by norm_num))) (by simp only [c4E2, c4E1]; ring),
+        exact_of p hP (2 * (m + 1)) (16 + P * (-64 * P ^ m)) _
+          (nd_add p _ _ (K 16 4 0 (by norm_num))) (by simp only [discE1]; ring),
+        exact_of p hP (m + 1) (256 + P * (256 * (-8 * P ^ m + 16 * P ^ (2 * m + 1)))) _
+          (nd_add p _ _ (K 256 8 0 (by norm_num))) (by simp only [discE2, discE1]; ring)⟩
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      dsimp only
+      simp only [Int.ofNat_eq_natCast, Nat.cast_pow]
+      refine ⟨exact_of p hP 2 (16 + P * (-48 * P ^ m)) _
+          (nd_add p _ _ (K 16 4 0 (by norm_num))) (by simp only [c4E1]; ring),
+        exact_of p hP 2 (16 + P * (192 * P ^ m)) _
+          (nd_add p _ _ (K 16 4 0 (by norm_num))) (by simp only [c4E2, c4E1]; ring),
+        exact_of p hP (6 + 2 * (m + 1)) (16 + P * (-64 * P ^ m)) _
+          (nd_add p _ _ (K 16 4 0 (by norm_num))) (by simp only [discE1]; ring),
+        exact_of p hP (6 + (m + 1)) (256 + P * (256 * (-8 * P ^ m + 16 * P ^ (2 * m + 1)))) _
+          (nd_add p _ _ (K 256 8 0 (by norm_num))) (by simp only [discE2, discE1]; ring)⟩
+    · dsimp only
+      simp only [Int.ofNat_eq_natCast, Nat.cast_pow]
+      refine ⟨exact_of p hP 2 (-48) _ (K _ 4 1 (by norm_num)) (by simp only [c4E1]; ring),
+        exact_of p hP 2 192 _ (K _ 6 1 (by norm_num)) (by simp only [c4E2, c4E1]; ring),
+        exact_of p hP 6 (-64) _ (K _ 6 0 (by norm_num)) (by simp only [discE1]; ring),
+        exact_of p hP 6 4096 _ (K _ 12 0 (by norm_num)) (by simp only [discE2, discE1]; ring)⟩

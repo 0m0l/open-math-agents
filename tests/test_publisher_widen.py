@@ -283,7 +283,11 @@ class ParserAgreement(unittest.TestCase):
         self.assertIn('[[ $mode == shadow && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]]', verdict)
         python = [p.name for p in TOOLS.glob('*.py') if 'merger-publisher' in p.read_text(errors='replace')
                   or 'PUBLISHER_CONTROL' in p.read_text(errors='replace')]
-        self.assertEqual(python, ['writer_publish.py'])
+        # batch_handover.py only asks whether the file is there: with any publisher control it hands nothing over.
+        self.assertEqual(sorted(python), ['batch_handover.py', 'writer_publish.py'])
+        named = [line for line in (TOOLS / 'batch_handover.py').read_text().splitlines() if 'merger-publisher' in line]
+        self.assertEqual(len(named), 1)
+        self.assertIn('(self.base / ".github/merger-publisher").exists()', named[0])
 
 
 # --- no database: receipts, depths, timeouts, caches ---------------------------------------------------------------------
