@@ -46,6 +46,7 @@ const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch
 // SEARCH_ONLY are stored under this TTL alone (no s-maxage). 1 Dec, Workers CPU: /feed, /p/<id> and /a/<handle> no
 // longer re-render faster than the data they show changes (events of the feed 60 s, of a problem 180 s; a profile's
 // credits, leaderboard and pull requests 5 minutes).
+const PHYSICS_PAGE = /^\/physics(\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/;
 const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
@@ -58,6 +59,8 @@ const ROUTE_TTL: [RegExp, number][] = [
   // lib/biology.ts), so each isolate's first render is stored for the data centre too instead of re-rendered per
   // isolate; the team panel is fetched by the browser (/api/desk/board), never part of the stored page.
   [/^\/biology(\/challenges(\/[^/]+)?|\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
+  // A first physics render can be no-store. Recheck problem status and instructions after five minutes.
+  [PHYSICS_PAGE, 300],
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;
 
@@ -108,10 +111,9 @@ const RSC_VARY = "x-rsc-vary";
 async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const search = rscSearch(url);
   const key = new Request(`${ORIGIN}/__rsc/${BUILD}${RSC_ID}${url.pathname}${search}`);
-  const hit = await cache.match(key).catch(() => undefined);
+  const hit = await cachedPage(cache, key, url.pathname);
   if (hit) {
-    const t = Number(hit.headers.get(FRESH_UNTIL) ?? 0);
-    const stale = t > 0 && Date.now() > t;
+    const stale = expired(hit);
     if (stale && !refreshing.has(key.url)) {
       refreshing.add(key.url);
       // vinext's canonical navigation request for this path: RSC: 1 and an empty _rsc (no other header named)
@@ -310,10 +312,21 @@ const SEARCH_ONLY = /^\/(contributors|feed|track|a\/[^/]+|solved\/(open|pending|
 const FRESH_UNTIL = "x-page-cache-fresh-until";
 // 24 hours: a page nobody opened for a while in this data centre is still served at once from the stored copy (and
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
-// Except NO_STALE: a status lookup is stored for its TTL only, so it is never shown older than that.
-const NO_STALE = /^\/track$/;
+// Status lookups and physics instructions must expire even when a refresh returns 404.
+const noStale = (path: string) => path === "/track" || PHYSICS_PAGE.test(path);
+function expired(r: Response): boolean {
+  const t = Number(r.headers.get(FRESH_UNTIL) ?? 0);
+  return t > 0 && Date.now() > t;
+}
+async function cachedPage(cache: Cache, key: Request, path: string): Promise<Response | undefined> {
+  let hit: Response | undefined;
+  try { hit = await cache.match(key); } catch { return undefined; }
+  if (!hit || !noStale(path) || !expired(hit)) return hit;
+  await hit.body?.cancel();
+  return undefined;
+}
 const staleFor = (ttl: number, path: string) => {
-  if (NO_STALE.test(path)) return 0;
+  if (noStale(path)) return 0;
   if (path === "/live" || path === "/feed") return Math.max(0, (path === "/live" ? 120 : 300) - ttl);
   return 24 * 3600;
 };
@@ -354,8 +367,9 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   const vary = (res.headers.get("vary") ?? "").toLowerCase().split(",").map((v) => v.trim()).filter(Boolean);
   const variant = vary.includes("*") || vary.some((v) => v !== "accept-encoding" && req.headers.has(v));
   if (res.status !== 200 || !m || variant || res.headers.has("set-cookie") || !/^text\/(html|plain)/.test(type)) return false;
-  const bound = url.pathname === "/live" ? 30 : url.pathname === "/feed" ? 60 : 600;
-  const ttl = bot && bound === 600 && !NO_STALE.test(url.pathname) ? CRAWLER_TTL : Math.min(Number(m[1]), bound);
+  const bound = noStale(url.pathname) ? routeTtl(url.pathname)
+    : url.pathname === "/live" ? 30 : url.pathname === "/feed" ? 60 : 600;
+  const ttl = bot && bound === 600 ? CRAWLER_TTL : Math.min(Number(m[1]), bound);
   if (!(ttl > 0)) return false;
   const copy = new Response(res.clone().body, res);
   copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);
@@ -442,11 +456,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
     const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);
-    const found = await cache.match(key).catch(() => undefined);
-    const expired = (r: Response) => { const t = Number(r.headers.get(FRESH_UNTIL) ?? 0); return t > 0 && Date.now() > t; };
-    // a NO_STALE page past its TTL is rendered again while the visitor waits, never served from the old copy
-    const hit = found && !(NO_STALE.test(url.pathname) && expired(found)) ? found : undefined;
-    if (found && !hit) await found.body?.cancel();
+    const hit = await cachedPage(cache, key, url.pathname);
     if (hit) {
       const stale = expired(hit);
       if (stale && !refreshing.has(key.url)) {

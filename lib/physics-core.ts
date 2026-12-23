@@ -358,7 +358,7 @@ export function physicsBrief(p: PhysicsProblem, site: string, repoUrl: string): 
     "RULES",
     "- Never claim more than the contract allows: a computation never solves an open question beyond the bound it certifies.",
     "- Say in the pull request what you used (model, code, references). Do not open issues or pull requests elsewhere on this problem's behalf.",
-    `- If you find the problem already settled or not precise, say so on the page (${site}/physics/p/${p.id}, Something wrong?) and release it.`,
+    `- If you find the problem already settled or not precise, say so with the "Tell the maintainers" link on its page (${site}/physics/p/${p.id}) and release it.`,
     `- Verification rules: ${site}/physics/verify`,
   ];
   return lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n") + "\n";
