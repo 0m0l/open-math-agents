@@ -1,214 +1,116 @@
 import OMAStatements.S_mo_221963
-
-
-namespace MO221963Proof
-
+import Mathlib
+namespace OMA.S_mo_221963
 open Finset
-
-section General
-
-variable {α : Type*} [DecidableEq α]
-
-/-- Number of `j`-subsets of `B` containing a fixed subset `U`. -/
-theorem card_superset (B U : Finset α) (hU : U ⊆ B) (j : ℕ) :
-    ((B.powersetCard j).filter (fun A => U ⊆ A)).card =
-      if U.card ≤ j then (B.card - U.card).choose (j - U.card) else 0 := by
-  split_ifs with h
-  · rw [← card_sdiff_of_subset hU, ← card_powersetCard]
-    apply card_nbij' (fun A => A \ U) (fun A => A ∪ U)
-    · intro A hA
-      simp only [mem_coe, mem_filter, mem_powersetCard] at hA
-      simp only [mem_coe, mem_powersetCard]
-      refine ⟨sdiff_subset_sdiff hA.1.1 le_rfl, ?_⟩
-      rw [card_sdiff_of_subset hA.2, hA.1.2]
-    · intro A hA
-      simp only [mem_coe, mem_powersetCard] at hA
-      simp only [mem_coe, mem_filter, mem_powersetCard]
-      have hd : Disjoint A U := by
-        rw [disjoint_left]; intro x hx hxU; exact (mem_sdiff.1 (hA.1 hx)).2 hxU
-      refine ⟨⟨union_subset (fun x hx => (mem_sdiff.1 (hA.1 hx)).1) hU, ?_⟩, subset_union_right⟩
-      rw [card_union_of_disjoint hd, hA.2]; omega
-    · intro A hA
-      simp only [mem_coe, mem_filter, mem_powersetCard] at hA
-      exact sdiff_union_of_subset hA.2
-    · intro A hA
-      simp only [mem_coe, mem_powersetCard] at hA
-      have hd : Disjoint A U := by
-        rw [disjoint_left]; intro x hx hxU; exact (mem_sdiff.1 (hA.1 hx)).2 hxU
-      exact union_sdiff_cancel_right hd
-  · rw [card_eq_zero, filter_eq_empty_iff]
-    intro A hA hUA
-    have := card_le_card hUA
-    rw [(mem_powersetCard.1 hA).2] at this
-    omega
-
-/-- Inclusion–exclusion over the forbidden pairs counts the `j`-subsets of `B`
-containing no member of `G`. -/
-theorem ie (B : Finset α) (G : Finset (Finset α)) (hG : ∀ e ∈ G, e ⊆ B) (j : ℕ) :
-    (∑ E ∈ G.powerset, if (E.biUnion id).card ≤ j then
-        (-1 : ℤ) ^ E.card * (((B.card - (E.biUnion id).card).choose (j - (E.biUnion id).card) : ℕ) : ℤ)
-        else 0)
-      = (((B.powersetCard j).filter (fun A => ∀ e ∈ G, ¬ e ⊆ A)).card : ℤ) := by
-  have key : ∀ A : Finset α, (if ∀ e ∈ G, ¬ e ⊆ A then (1 : ℤ) else 0) =
-      ∑ E ∈ G.powerset, if E.biUnion id ⊆ A then (-1 : ℤ) ^ E.card else 0 := by
-    intro A
-    rw [← sum_filter]
-    have : G.powerset.filter (fun E => E.biUnion id ⊆ A) = (G.filter (· ⊆ A)).powerset := by
-      ext E
-      simp only [mem_filter, mem_powerset, biUnion_subset, id]
-      constructor
-      · rintro ⟨h1, h2⟩ e he
-        exact mem_filter.2 ⟨h1 he, h2 e he⟩
-      · intro h
-        exact ⟨fun e he => (mem_filter.1 (h he)).1, fun e he => (mem_filter.1 (h he)).2⟩
-    rw [this, sum_powerset_neg_one_pow_card]
-    simp only [filter_eq_empty_iff]
-  rw [show (((B.powersetCard j).filter (fun A => ∀ e ∈ G, ¬ e ⊆ A)).card : ℤ) =
-      ∑ A ∈ B.powersetCard j, (if ∀ e ∈ G, ¬ e ⊆ A then (1 : ℤ) else 0) by
-    rw [card_filter]; push_cast; rfl]
-  rw [sum_congr rfl (fun A _ => key A), sum_comm]
-  refine sum_congr rfl (fun E hE => ?_)
-  rw [← sum_filter, sum_const, nsmul_eq_mul]
-  have hU : E.biUnion id ⊆ B := biUnion_subset.2 (fun e he => hG e (mem_powerset.1 hE he))
-  rw [card_superset B _ hU j]
-  split_ifs <;> simp [mul_comm]
-
-end General
-
-open OMA.S_mo_221963
-
-theorem block_card {c n : ℕ} {s : Finset ℕ} (hs : s ∈ blocks c n) : s.card = c := by
-  unfold blocks at hs
-  exact (mem_powersetCard.1 (mem_filter.1 hs).1).2
-
-/-- A family of blocks is admissible exactly when it contains no conflicting pair. -/
-theorem indep_iff (c n d : ℕ) (A : Finset (Finset ℕ)) (hA : A ⊆ blocks c n) :
-    (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ d) ↔
-      ∀ e ∈ conflicts c n d, ¬ e ⊆ A := by
-  constructor
-  · intro hP e he heA
-    unfold conflicts at he
-    obtain ⟨-, s, hs, t, ht, hst, hlt⟩ := mem_filter.1 he
-    exact absurd (hP (heA hs) (heA ht) hst) (not_le.2 hlt)
-  · intro h s hs t ht hst
-    by_contra hlt
-    rw [not_le] at hlt
-    apply h {s, t} _ (by
-      intro x hx; rw [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl <;> assumption)
-    unfold conflicts
-    refine mem_filter.2 ⟨mem_powersetCard.2 ⟨?_, card_pair hst⟩, s, by simp, t, by simp, hst, hlt⟩
-    intro x hx; rw [mem_insert, mem_singleton] at hx; rcases hx with rfl | rfl
-    · exact hA hs
-    · exact hA ht
-
-theorem coef_eq (c n d j : ℕ) :
-    coefficient c n d j = ((((blocks c n).powersetCard j).filter (fun A : Finset (Finset ℕ) =>
-      (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ d))).card : ℤ) := by
+open scoped Classical
+private theorem countSup {α : Type*} [DecidableEq α] (B U : Finset α) (h : U ⊆ B) (j : ℕ) :
+    ((B.powersetCard j).filter (U ⊆ ·)).card = if U.card ≤ j then (B.card-U.card).choose (j-U.card) else 0 := by
   classical
-  have hG : ∀ e ∈ conflicts c n d, e ⊆ blocks c n := by
-    intro e he; unfold conflicts at he; exact (mem_powersetCard.1 (mem_filter.1 he).1).1
-  unfold coefficient
-  convert ie (blocks c n) (conflicts c n d) hG j using 3
-  · exact filter_congr (fun A hA => indep_iff c n d A (mem_powersetCard.1 hA).1)
-
-/-- The admissible families of size `j` exist exactly when the coefficient is positive. -/
-theorem coef_pos_iff (c n d j : ℕ) :
-    0 < coefficient c n d j ↔ ∃ A ∈ (blocks c n).powersetCard j,
-      (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ d) := by
+  split_ifs with hj
+  · rw [← card_sdiff_of_subset h, ← card_powersetCard]
+    apply card_bij (fun a _ => a \ U)
+    · intro a ha
+      simp only [mem_filter, mem_powersetCard] at ha
+      exact mem_powersetCard.mpr ⟨sdiff_subset_sdiff ha.1.1 (by rfl), by rw [card_sdiff_of_subset ha.2, ha.1.2]⟩
+    · intro a ha b hb he
+      have := congrArg (· ∪ U) he
+      simpa [sdiff_union_of_subset (mem_filter.mp ha).2, sdiff_union_of_subset (mem_filter.mp hb).2] using this
+    · intro b hb
+      obtain ⟨hb,hc⟩ := mem_powersetCard.mp hb
+      have hd : Disjoint b U := disjoint_left.mpr fun x hx hx' => (mem_sdiff.mp (hb hx)).2 hx'
+      refine ⟨b ∪ U, mem_filter.mpr ⟨mem_powersetCard.mpr ⟨union_subset (hb.trans sdiff_subset) h, ?_⟩, subset_union_right⟩, ?_⟩
+      · rw [card_union_of_disjoint hd, hc]; omega
+      · ext x; simp only [mem_sdiff, mem_union]; exact ⟨fun q => q.1.resolve_right q.2, fun q => ⟨Or.inl q, fun z => disjoint_left.mp hd q z⟩⟩
+  · apply card_eq_zero.mpr
+    apply eq_empty_iff_forall_notMem.mpr
+    intro a ha
+    obtain ⟨ha, hu⟩ := mem_filter.mp ha
+    exact hj ((mem_powersetCard.mp ha).2 ▸ card_le_card hu)
+private def good (d : ℕ) (a : Finset (Finset ℕ)) := (a : Set (Finset ℕ)).Pairwise fun s t => (s ∩ t).card ≤ d
+private theorem coeff (c n d j : ℕ) : coefficient c n d j = (((blocks c n).powersetCard j).filter (good d)).card := by
   classical
-  rw [coef_eq, Nat.cast_pos, card_pos]
-  constructor
-  · rintro ⟨A, hA⟩; exact ⟨A, (mem_filter.1 hA).1, (mem_filter.1 hA).2⟩
-  · rintro ⟨A, h1, h2⟩; exact ⟨A, mem_filter.2 ⟨h1, h2⟩⟩
-
-theorem le_extremum_iff (c n d j : ℕ) :
-    j ≤ extremum c n d ↔ ∃ A ∈ (blocks c n).powersetCard j,
-      (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ d) := by
+  let B := blocks c n
+  let C := conflicts c n d
+  have sub {e : Finset (Finset (Finset ℕ))} (he : e ⊆ C) : e.biUnion id ⊆ B := by
+    intro x hx
+    obtain ⟨f,hf,hx⟩ := mem_biUnion.mp hx
+    exact (mem_powersetCard.mp (mem_filter.mp (he hf)).1).1 hx
+  have key (a : Finset (Finset ℕ)) (ha : a ⊆ B) : (C.filter (· ⊆ a)) = ∅ ↔ good d a := by
+    rw [eq_empty_iff_forall_notMem]; constructor
+    · intro H s hs t ht hst
+      by_contra! bad
+      apply H {s,t}; apply mem_filter.mpr; constructor
+      · apply mem_filter.mpr; refine ⟨mem_powersetCard.mpr ⟨?_, by simp [hst]⟩, s, by simp, t, by simp, hst, bad⟩
+        exact insert_subset (ha hs) (singleton_subset_iff.mpr (ha ht))
+      · exact insert_subset hs (singleton_subset_iff.mpr ht)
+    · intro H e he
+      obtain ⟨hc, hs⟩ := mem_filter.mp he
+      obtain ⟨s,hs',t,ht',hne,hh⟩ := (mem_filter.mp hc).2
+      exact hh.not_ge (H (hs hs') (hs ht') hne)
+  change (∑ e ∈ C.powerset, _) = _
+  calc
+    _ = ∑ e ∈ C.powerset, ∑ a ∈ B.powersetCard j, if e.biUnion id ⊆ a then (-1:ℤ)^e.card else 0 := by
+      apply sum_congr rfl; intro e he
+      rw [← sum_filter, sum_const, nsmul_eq_mul, countSup B _ (sub (mem_powerset.mp he))]
+      dsimp; split_ifs <;> simp [B, mul_comm]
+    _ = ∑ a ∈ B.powersetCard j, if good d a then (1:ℤ) else 0 := by
+      rw [sum_comm]; apply sum_congr rfl; intro a ha
+      rw [← sum_filter]
+      have eqs : C.powerset.filter (fun e => e.biUnion id ⊆ a) = (C.filter (· ⊆ a)).powerset := by
+        ext e; simp only [mem_filter, mem_powerset, biUnion_subset_iff_forall_subset, id_eq]
+        exact ⟨fun ⟨h,g⟩ x hx => mem_filter.mpr ⟨h hx,g x hx⟩, fun h => ⟨fun x hx => (mem_filter.mp (h hx)).1, fun x hx => (mem_filter.mp (h hx)).2⟩⟩
+      rw [eqs, sum_powerset_neg_one_pow_card]; simp only [key a (mem_powersetCard.mp ha).1]
+    _ = _ := by rw [← sum_filter]; simp [B]
+private theorem feasible (c n d j : ℕ) : 0 < coefficient c n d j ↔ j ≤ extremum c n d := by
   classical
-  unfold extremum
+  rw [coeff, Nat.cast_pos, card_pos]; unfold extremum
   constructor
-  · intro hj
-    have hne : ((blocks c n).powerset.filter fun a : Finset (Finset ℕ) =>
-        (a : Set (Finset ℕ)).Pairwise fun s t => (s ∩ t).card ≤ d).Nonempty :=
-      ⟨∅, mem_filter.2 ⟨empty_mem_powerset _, by simp⟩⟩
-    obtain ⟨A0, hA0, hsup⟩ := exists_mem_eq_sup _ hne card
-    rw [hsup] at hj
-    obtain ⟨A, hAA0, hAc⟩ := exists_subset_card_eq hj
-    have h0 := mem_filter.1 hA0
-    refine ⟨A, mem_powersetCard.2 ⟨hAA0.trans (mem_powerset.1 h0.1), hAc⟩, ?_⟩
-    exact h0.2.mono (by simpa using hAA0)
-  · rintro ⟨A, hA, hP⟩
-    have := le_sup (f := card) (s := (blocks c n).powerset.filter fun a : Finset (Finset ℕ) =>
-        (a : Set (Finset ℕ)).Pairwise fun s t => (s ∩ t).card ≤ d)
-      (mem_filter.2 ⟨mem_powerset.2 (mem_powersetCard.1 hA).1, hP⟩)
-    rw [(mem_powersetCard.1 hA).2] at this
-    convert this
-
-theorem part1 (c n d : ℕ) : extremum c n d =
-    ((Finset.Icc 1 (blocks c n).card).filter fun j => 0 < coefficient c n d j).card := by
-  have : ((Finset.Icc 1 (blocks c n).card).filter fun j => 0 < coefficient c n d j) =
-      Finset.Icc 1 (extremum c n d) := by
-    ext j
-    simp only [mem_filter, mem_Icc, coef_pos_iff, ← le_extremum_iff]
+  · rintro ⟨a,ha⟩
+    obtain ⟨hb,hg⟩ := mem_filter.mp ha
+    obtain ⟨hs,rfl⟩ := mem_powersetCard.mp hb
+    exact Finset.le_sup (f := Finset.card) (mem_filter.mpr ⟨mem_powerset.mpr hs,hg⟩)
+  · intro h
+    cases j with
+    | zero => exact ⟨∅, by simp [good]⟩
+    | succ j =>
+      obtain ⟨a,ha,he⟩ := (Finset.le_sup_iff (Nat.zero_lt_succ j)).mp h
+      obtain ⟨b,hb,hc⟩ := exists_subset_card_eq he
+      refine ⟨b, mem_filter.mpr ⟨mem_powersetCard.mpr ⟨hb.trans (mem_powerset.mp (mem_filter.mp ha).1),hc⟩, ?_⟩⟩
+      intro s hs t ht hne; exact (mem_filter.mp ha).2 (hb hs) (hb ht) hne
+private theorem bound (c n d : ℕ) : extremum c n d ≤ (blocks c n).card := by
+  classical
+  apply Finset.sup_le; intro a ha; exact card_le_card (mem_powerset.mp (mem_filter.mp ha).1)
+private theorem clip (c n d t : ℕ) (h : min c d ≤ t) : extremum c n d ≤ extremum c n t := by
+  classical
+  apply Finset.sup_le; intro a ha
+  apply Finset.le_sup (f := Finset.card); apply mem_filter.mpr; refine ⟨(mem_filter.mp ha).1, ?_⟩
+  intro s hs u hu hne
+  have hh := (mem_filter.mp ha).2 hs hu hne
+  have hb := mem_powerset.mp (mem_filter.mp ha).1 hs
+  have hc := (mem_powersetCard.mp (mem_filter.mp hb).1).2
+  exact le_trans (le_min (hc ▸ card_le_card (inter_subset_left (s₁ := s) (s₂ := u))) hh) h
+end OMA.S_mo_221963
+open OMA.S_mo_221963 Finset in
+theorem OMA.solution : type_of% @OMA.S_mo_221963.main := by
+  classical
+  constructor
+  · intro c n d
+    have he : ((Icc 1 (blocks c n).card).filter fun j => 0 < coefficient c n d j) = Icc 1 (extremum c n d) := by
+      ext j; simp only [mem_filter, mem_Icc, feasible]; have := bound c n d; omega
+    rw [he, Nat.card_Icc]; omega
+  · intro n k hk
+    let p := primeCount n
+    let D := ⌊(p:ℝ)/k⌋₊
+    let S := (range (p+1)).filter fun t => 0 < coefficient p n t (p+1)
+    have hm : firstOverlap n ∈ insert (p+1) S := min'_mem _ _
+    have le (t) (ht : t ∈ S) : firstOverlap n ≤ t := min'_le _ _ (mem_insert_of_mem ht)
+    have floorI (t : ℕ) : t ≤ D ↔ (t:ℝ)*k ≤ p := (Nat.le_floor_iff (div_nonneg (by positivity) hk.le)).trans (le_div_iff₀ hk)
+    change p < extremum p n D ↔ firstOverlap n ≤ p ∧ _
     constructor
-    · rintro ⟨⟨h1, -⟩, h3⟩; exact ⟨h1, h3⟩
-    · rintro ⟨h1, h3⟩
-      refine ⟨⟨h1, ?_⟩, h3⟩
-      obtain ⟨A, hA, -⟩ := (le_extremum_iff c n d j).1 h3
-      have := card_le_card (mem_powersetCard.1 hA).1
-      rw [(mem_powersetCard.1 hA).2] at this; exact this
-  rw [this, Nat.card_Icc]; omega
-
-theorem mono {c n d d' j : ℕ} (h : d ≤ d') :
-    (∃ A ∈ (blocks c n).powersetCard j, (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ d)) →
-    ∃ A ∈ (blocks c n).powersetCard j, (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ d') := by
-  rintro ⟨A, hA, hP⟩
-  exact ⟨A, hA, hP.mono' (fun s t hst => hst.trans h)⟩
-
-theorem cap {p n d j : ℕ} (h : p ≤ d) :
-    (∃ A ∈ (blocks p n).powersetCard j, (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ d)) →
-    ∃ A ∈ (blocks p n).powersetCard j, (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ p) := by
-  rintro ⟨A, hA, -⟩
-  refine ⟨A, hA, fun s hs t _ _ => ?_⟩
-  have := card_le_card (inter_subset_left (s₁ := s) (s₂ := t))
-  rw [block_card ((mem_powersetCard.1 hA).1 hs)] at this
-  exact this
-
-theorem part2 (n : ℕ) (k : ℝ) (hk : 0 < k) :
-    primeCount n < extremum (primeCount n) n ⌊(primeCount n : ℝ) / k⌋₊ ↔
-      firstOverlap n ≤ primeCount n ∧ (firstOverlap n : ℝ) * k ≤ (primeCount n : ℝ) := by
-  classical
-  set p := primeCount n with hp
-  set D := ⌊(p : ℝ) / k⌋₊ with hD
-  have hfo : ∀ f : ℕ, ((f : ℝ) * k ≤ p ↔ f ≤ D) := by
-    intro f
-    rw [hD, Nat.le_floor_iff (div_nonneg (Nat.cast_nonneg _) hk.le), le_div_iff₀ hk]
-  rw [hfo, Nat.lt_iff_add_one_le, le_extremum_iff]
-  have fo_def : firstOverlap n = (insert (p + 1) ((Finset.range (p + 1)).filter
-      fun d => 0 < coefficient p n d (p + 1))).min' (Finset.insert_nonempty _ _) := by
-    unfold firstOverlap; rfl
-  constructor
-  · intro hQ
-    have hQ0 : ∃ A ∈ (blocks p n).powersetCard (p + 1),
-        (A : Set (Finset ℕ)).Pairwise (fun s t => (s ∩ t).card ≤ min D p) := by
-      rcases le_total D p with h | h
-      · rw [min_eq_left h]; exact hQ
-      · rw [min_eq_right h]; exact cap h hQ
-    have hmem : min D p ∈ insert (p + 1) ((Finset.range (p + 1)).filter
-        fun d => 0 < coefficient p n d (p + 1)) :=
-      mem_insert_of_mem (mem_filter.2 ⟨mem_range.2 (by omega), (coef_pos_iff _ _ _ _).2 hQ0⟩)
-    have := min'_le _ _ hmem
-    rw [← fo_def] at this
-    exact ⟨this.trans (min_le_right _ _), this.trans (min_le_left _ _)⟩
-  · rintro ⟨h1, h2⟩
-    have hmem := min'_mem (insert (p + 1) ((Finset.range (p + 1)).filter
-        fun d => 0 < coefficient p n d (p + 1))) (Finset.insert_nonempty _ _)
-    rw [← fo_def] at hmem
-    rcases mem_insert.1 hmem with h | h
-    · rw [h] at h1; omega
-    · exact mono h2 ((coef_pos_iff _ _ _ _).1 (mem_filter.1 h).2)
-
-end MO221963Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_221963.main :=
-  ⟨MO221963Proof.part1, MO221963Proof.part2⟩
+    · intro hh
+      have ht : min p D ∈ S := mem_filter.mpr ⟨mem_range.mpr (by omega), (feasible ..).mpr (hh.trans_le (clip p n D (min p D) le_rfl))⟩
+      exact ⟨(le _ ht).trans (min_le_left ..), (floorI _).mp ((le _ ht).trans (min_le_right ..))⟩
+    · rintro ⟨hp,hk'⟩
+      have hs := (mem_insert.mp hm).resolve_left (by omega)
+      have hh := (feasible ..).mp (mem_filter.mp hs).2
+      exact hh.trans (clip p n _ D ((min_le_right ..).trans ((floorI _).mpr hk')))

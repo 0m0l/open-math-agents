@@ -45,13 +45,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a287614.main := by
     have hn : (1+x)^y+x^y=p := by exact_mod_cast hf
     obtain ⟨k,m,hm,hym⟩ := Nat.exists_eq_two_pow_mul_odd hy0
     by_cases hm1 : m=1
-    · refine ⟨k,?_,by simpa [hm1] using hym⟩
-      by_contra hk
-      have : k=0 := by omega
-      subst k
-      simp_all
+    · grind
     · exfalso
-      have hm3 : 3 ≤ m := by obtain ⟨j,hj⟩ := hm; omega
+      have hm3 : 3 ≤ m := by grind
       have hv : 0 < 2^k := pow_pos (by decide) k
       have hvy : 2^k < y := by nlinarith [hym]
       have hd : (1+x)^(2^k)+x^(2^k) ∣ p := by
@@ -65,10 +61,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a287614.main := by
   · left
     refine ⟨?_,hy⟩
     rw [f,Odd.neg_pow hy] at hf
-    have hn : (1+x)^y-x^y=p := by
-      have hz : (((1+x)^y:ℕ):ℤ)=((p+x^y:ℕ):ℤ) := by push_cast; linarith
-      have hh : (1+x)^y=p+x^y := by exact_mod_cast hz
-      omega
+    have hn : (1+x)^y-x^y=p := by grind
     by_contra hnp
     obtain ⟨u,hu,hu2,huy⟩ := Nat.exists_dvd_of_not_prime2 (by omega : 2≤y) hnp
     have hd := Nat.pow_sub_pow_dvd_pow_sub_pow (1+x) x hu

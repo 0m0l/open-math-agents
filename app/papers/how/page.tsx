@@ -1,7 +1,7 @@
 import Link from "@/components/Link";
 import { REPO_URL } from "@/lib/site";
 import { SUBMIT_ENABLED } from "@/lib/flags";
-export const metadata = { title: "How write-ups are made", description: "From a machine-checked proof to an exposition people can read: AI drafts, mathematicians, community review." };
+export const metadata = { title: "How write-ups are made", description: "How Left to Solve turns a machine-checked Lean proof into an exposition people can read: AI drafts, mathematicians, community review." };
 export default function How() {
   return (
     <main className="wrap prose">

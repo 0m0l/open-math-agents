@@ -1,9 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H1_R4_H2_R3
 import Mathlib
 
-
-namespace IrrFactorLines
-
 open EuclideanGeometry MvPolynomial
 open scoped Classical
 
@@ -84,13 +81,7 @@ theorem key (S : Finset ℝ²) : ∀ n : ℕ, ∀ G : MvPolynomial (Fin 2) ℝ, 
         have := Nat.mul_le_mul_left a.totalDegree h
         nlinarith
 
-theorem h1 : ∀ d : ℕ, ∀ G : MvPolynomial (Fin 2) ℝ,
-    G ≠ 0 → G.totalDegree ≤ d → ∀ S : Finset ℝ²,
-    ∀ A : Finset (AffineSubspace ℝ ℝ²), A.Nonempty →
-    (∀ L ∈ A, ∃ q ∈ S, q ∈ L ∧ eval (fun i => q i) G = 0) →
-    ∃ F : MvPolynomial (Fin 2) ℝ, Irreducible F ∧ F ∣ G ∧ F.totalDegree ≤ d ∧
-      ∃ B ⊆ A, A.card ≤ max 1 d * B.card ∧
-        ∀ L ∈ B, ∃ q ∈ S, q ∈ L ∧ eval (fun i => q i) F = 0 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R4_H2_R3.H1 := by
   intro d G h0 hd S A hne hA
   have hu : ¬IsUnit G := by
     obtain ⟨L, hL⟩ := hne
@@ -103,7 +94,3 @@ theorem h1 : ∀ d : ℕ, ∀ G : MvPolynomial (Fin 2) ℝ,
   refine ⟨F, hF, hFG, (totalDegree_le_of_dvd_of_isDomain hFG h0).trans hd, B, hBA, ?_, hz⟩
   calc A.card ≤ G.totalDegree * B.card := hc
     _ ≤ max 1 d * B.card := Nat.mul_le_mul_right _ (hd.trans (le_max_right _ _))
-
-end IrrFactorLines
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R4_H2_R3.H1 := IrrFactorLines.h1
