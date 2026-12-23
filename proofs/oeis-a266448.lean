@@ -237,46 +237,21 @@ lemma values : a 0 = 1 ∧ a 1 = 2 ∧ a 2 = 4 ∧ a 3 = 7 ∧ a 4 = 11 ∧ a 5 
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, c0, c1, c2, c3, h4, h5', h6, h7']
   norm_num
 
-/-- Barker's g.f., as an identity in Q[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) =
-    (1 + X + X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7) * ((1 - X) ^ 3 * (1 + X) ^ 2)⁻¹ := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  have hden : constantCoeff ((1 - X) ^ 3 * (1 + X) ^ 2 : ℚ⟦X⟧) ≠ 0 := by simp
-  have key : A * ((1 - X) ^ 3 * (1 + X) ^ 2) = 1 + X + X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7 := by
-    have e1 : A * ((1 - X) ^ 3 * (1 + X) ^ 2) =
-        A - A * X ^ 1 - C 2 * (A * X ^ 2) + C 2 * (A * X ^ 3) + A * X ^ 4 - A * X ^ 5 := by
-      simp only [map_ofNat]; ring
-    have e2 : (1 + X + X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7 : ℚ⟦X⟧) =
-        1 + X ^ 1 + X ^ 3 + X ^ 4 + X ^ 5 - X ^ 6 * C 2 + X ^ 7 := by
-      simp only [map_ofNat]; ring
-    rw [e1, e2]
-    ext n
-    simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', coeff_one,
-      coeff_X_pow, hA, coeff_mk]
-    obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7⟩ := values
-    rcases Nat.lt_or_ge n 8 with hn | hn
-    · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7] <;> norm_num
-    · rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega),
-        if_pos (by omega)]
-      simp only [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 3 by omega,
-        show n ≠ 4 by omega, show n ≠ 5 by omega, show n ≠ 6 by omega, show n ≠ 7 by omega,
-        if_false]
-      have hr := recurrence n (by omega)
-      have : (a n : ℚ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := by
-        exact_mod_cast hr
-      rw [this]; ring
-  rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
-
-/-- All three of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 2 < n → (a n : ℚ) = (2 * n ^ 2 + 2 * n + (-1) ^ n * (7 - 2 * n) + 5) / 4) ∧
-    (∀ n : ℕ, 7 < n →
-      (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5)) ∧
-    PowerSeries.mk (fun n => (a n : ℚ)) =
-      (1 + X + X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7) * ((1 - X) ^ 3 * (1 + X) ^ 2)⁻¹ :=
-  ⟨closed_form, recurrence, gf⟩
-
 end OMA.S_oeis_a266448
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a266448.main :=
-  OMA.S_oeis_a266448.conjecture
+open OMA.S_oeis_a266448 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a266448.main := by
+  refine ⟨closed_form, recurrence, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) ^ 3 * (1 + X) ^ 2 : ℚ⟦X⟧) = 1 - X ^ 1 - 2 * X ^ 2 + 2 * X ^ 3 + X ^ 4 - X ^ 5 by ring,
+    show (1 + X + X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7 : ℚ⟦X⟧) = 1 + X ^ 1 + X ^ 3 + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7⟩ := values
+  rcases Nat.lt_or_ge n 8 with hn | hn
+  · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7] <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
+    have h := recurrence (m + 8) (by omega)
+    simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
+    qify at h
+    linear_combination h

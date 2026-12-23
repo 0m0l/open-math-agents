@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_154167
 
+-- Credit: @joaonevess (#81591) and @AssamTx (#232215) for the preceding Lean proofs.
+-- Source: https://mathoverflow.net/questions/154167
+-- See also Stefan Rigger's answer https://mathoverflow.net/a/472809.
+
 namespace ZetaAux
 
 open MeasureTheory ProbabilityTheory Filter Topology Set OMA.S_mo_154167
@@ -25,69 +29,42 @@ theorem OMA.solution : type_of% @OMA.S_mo_154167.main := by
   intro Ω _ P _ X hX μ _ hconv p hp hQ
   set F : ℝ → ℝ := fun x => cdf μ x
   have hFm : Monotone F := monotone_cdf μ
-  have hne : ∀ p' < 1, {x | p' ≤ F x}.Nonempty := by
-    intro p' hp'
-    obtain ⟨x, hx⟩ := ((tendsto_cdf_atTop μ).eventually (Ioi_mem_nhds hp')).exists
-    exact ⟨x, le_of_lt hx⟩
-  have hbdd : ∀ p', 0 < p' → BddBelow {x | p' ≤ F x} := by
-    intro p' hp'
-    obtain ⟨b, hb⟩ := eventually_atBot.1 ((tendsto_cdf_atBot μ).eventually (Iio_mem_nhds hp'))
-    refine ⟨b, fun x hx => ?_⟩
-    by_contra! h
-    exact absurd hx (not_le.2 (hb x h.le))
   set q := quantile F p
-  have ha : ∀ x < q, F x < p := by
-    intro x hx
-    by_contra! h
-    exact absurd (csInf_le (hbdd p hp.1) h) (not_le.2 hx)
-  have hb : ∀ x, q < x → p < F x := by
-    intro x hx
-    by_contra! h
-    have hge : ∀ p' ∈ Ioo p 1, x ≤ quantile F p' := by
-      intro p' hp'
-      apply le_csInf (hne p' hp'.2)
-      intro y hy
-      by_contra! hyx
-      have := hFm hyx.le
-      simp only [mem_setOf_eq] at hy
-      linarith [hp'.1]
-    obtain ⟨δ, hδ, hδ'⟩ := Metric.eventually_nhds_iff.1 (hQ.eventually (Iio_mem_nhds hx))
-    set y := p + min δ (1 - p) / 2 with hy
-    have hm1 : 0 < min δ (1 - p) := lt_min hδ (by linarith [hp.2])
-    have hm2 : min δ (1 - p) ≤ δ := min_le_left _ _
-    have hm3 : min δ (1 - p) ≤ 1 - p := min_le_right _ _
-    have h1 : dist y p < δ := by
-      rw [Real.dist_eq, abs_lt]; constructor <;> linarith
-    have h2 : y ∈ Ioo p 1 := ⟨by linarith, by linarith⟩
-    have h3 : quantile F y < x := hδ' h1
-    linarith [hge y h2]
   rw [tendstoInMeasure_iff_dist]
   intro ε hε
-  obtain ⟨x1, ⟨h1a, h1b⟩, hc1⟩ := ZetaAux.exists_cont F hFm (show q - ε < q by linarith)
-  obtain ⟨x2, ⟨h2a, h2b⟩, hc2⟩ := ZetaAux.exists_cont F hFm (show q < q + ε by linarith)
-  have hF1 : F x1 < p := ha x1 h1b
-  have hF2 : p < F x2 := hb x2 h2a
-  have hsum := ((tendstoInMeasure_iff_dist.1 (hconv x1 hc1)) (p - F x1) (by linarith)).add
-    ((tendstoInMeasure_iff_dist.1 (hconv x2 hc2)) (F x2 - p) (by linarith))
+  obtain ⟨x1, ⟨h1a, h1b⟩, hc1⟩ := ZetaAux.exists_cont F hFm (sub_lt_self q hε)
+  obtain ⟨x2, ⟨h2a, h2b⟩, hc2⟩ := ZetaAux.exists_cont F hFm (lt_add_of_pos_right q hε)
+  have hF1 : F x1 < p := by
+    obtain ⟨b, hb⟩ := ((tendsto_cdf_atBot μ).eventually (Iio_mem_nhds hp.1)).exists
+    have hbelow : BddBelow {x | p ≤ F x} :=
+      ⟨b, fun x hx => (hFm.reflect_lt ((show F b < p from hb).trans_le hx)).le⟩
+    exact lt_of_not_ge fun h => h1b.not_ge (csInf_le hbelow h)
+  have hF2 : p < F x2 := by
+    -- Increase p slightly while keeping its quantile below x2.
+    have hnear : ∀ᶠ r in 𝓝[>] p, quantile F r < x2 :=
+      (hQ.eventually (Iio_mem_nhds h2a)).filter_mono nhdsWithin_le_nhds
+    have hright : ∀ᶠ r in 𝓝[>] p, r ∈ Ioo p 1 := eventually_mem_set.mpr (Ioo_mem_nhdsGT hp.2)
+    obtain ⟨r, hr, hq⟩ := (hright.and hnear).exists
+    obtain ⟨u, hu⟩ := ((tendsto_cdf_atTop μ).eventually (Ioi_mem_nhds hr.2)).exists
+    have hne : {x | r ≤ F x}.Nonempty := ⟨u, le_of_lt hu⟩
+    obtain ⟨y, hy, hy2⟩ := exists_lt_of_csInf_lt hne hq
+    exact hr.1.trans_le (le_trans hy (hFm hy2.le))
+  have hsum := ((tendstoInMeasure_iff_dist.1 (hconv x1 hc1)) (p - F x1) (sub_pos.mpr hF1)).add
+    ((tendstoInMeasure_iff_dist.1 (hconv x2 hc2)) (F x2 - p) (sub_pos.mpr hF2))
   rw [add_zero] at hsum
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
     (fun _ => by simp) (fun n => ?_)
   refine (measure_mono ?_).trans (measure_union_le _ _)
   intro ω hω
-  simp only [mem_setOf_eq, mem_union] at hω ⊢
+  simp only [mem_ofPred_eq, mem_union] at hω ⊢
   by_contra! hcon
   obtain ⟨c1, c2⟩ := hcon
   rw [Real.dist_eq, abs_lt] at c1 c2
-  have e1 : empCdf X n ω x1 < p := by
-    have := c1.2; simp only [F] at hF1 ⊢; linarith
-  have e2 : p ≤ empCdf X n ω x2 := by
-    have := c2.1; simp only [F] at hF2 ⊢; linarith
-  have lb : ∀ x ∈ {x | p ≤ empCdf X n ω x}, x1 ≤ x := by
-    intro x hx
-    by_contra! h
-    have := ZetaAux.empCdf_mono X n ω h.le
-    simp only [mem_setOf_eq] at hx
-    linarith
+  simp only [F] at c1 c2
+  have e1 : empCdf X n ω x1 < p := by linarith [c1.2]
+  have e2 : p ≤ empCdf X n ω x2 := by linarith [c2.1]
+  have lb : ∀ x ∈ {x | p ≤ empCdf X n ω x}, x1 ≤ x :=
+    fun x hx => ((ZetaAux.empCdf_mono X n ω).reflect_lt (e1.trans_le hx)).le
   have hS : x2 ∈ {x | p ≤ empCdf X n ω x} := e2
   have hup : quantile (empCdf X n ω) p ≤ x2 := csInf_le ⟨x1, lb⟩ hS
   have hlow : x1 ≤ quantile (empCdf X n ω) p := le_csInf ⟨x2, hS⟩ lb
