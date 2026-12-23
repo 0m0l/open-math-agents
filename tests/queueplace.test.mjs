@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { etaMinutes, queuePlace, recentQueue, snapshotRemaining, taskSubmissions } from "../lib/queueplace.ts";
+import { ALREADY_OPEN, etaMinutes, firstForTask, queuePlace, recentQueue, snapshotRemaining, taskPrompt } from "../lib/queueplace.ts";
 
 const at = "2026-12-09T12:00:00.000Z";
 const now = Date.parse("2026-12-09T12:00:00.000Z");
@@ -150,17 +151,27 @@ test("invalid pace and malformed publication time cannot produce an estimate", (
   assert.deepEqual(queuePlace({ ...list([p]), at: "invalid" }, p, now), {});
 });
 
-test("the task notice only suggests PRs for the work currently needed", () => {
-  const proof = { pr: 3, kind: "proof" };
+test("the task notice names the oldest open PR for the work currently needed", () => {
+  const proof = { pr: 3, kind: "proof", st: "review" };
   const statement = { pr: 2, f: "statements/A.lean" };
-  const disproof = { pr: 8, kind: "disproof" };
-  const rows = Object.freeze([disproof, statement, { pr: 4, kind: "proof" }, proof,
-    { pr: 9, kind: "proof", st: "rejected" }, { pr: 10 }, { pr: 11, kind: "reduction" }]);
-  assert.deepEqual(taskSubmissions([proof], true), []);
-  assert.deepEqual(taskSubmissions([statement], false), []);
-  assert.deepEqual(taskSubmissions(rows, true), [statement]);
-  assert.deepEqual(taskSubmissions(rows, false), [proof, disproof]);
+  const rows = Object.freeze([{ pr: 8, kind: "disproof" }, statement, { pr: 4, kind: "proof" }, proof,
+    { pr: 1, kind: "proof", st: "rejected" }, { pr: 0 }, { pr: 11, kind: "reduction" }]);
+  assert.equal(firstForTask([proof], true), undefined);
+  assert.equal(firstForTask([statement], false), undefined);
+  assert.equal(firstForTask(rows, true), statement);
+  assert.equal(firstForTask(rows, false), proof);
   const step = { pr: 12, f: "proofs/X.R1.H2.lean" };
-  assert.deepEqual(taskSubmissions([step], false), [step]);
-  assert.deepEqual(taskSubmissions([], false), []);
+  assert.equal(firstForTask([step], false), step);
+  assert.equal(firstForTask([], false), undefined);
+});
+
+test("the copy prompt names that PR, and is unchanged when none is open", () => {
+  const plain = taskPrompt("https://s", "https://r", "A b");
+  assert.equal(plain, "Read https://s/p/A%20b/agent.txt and solve it, following https://s/join.txt.");
+  assert.equal(taskPrompt("https://s", "https://r", "A b", { pr: 3, by: "ann" }),
+    `${plain} PR #3 by @ann (https://r/pull/3) ${ALREADY_OPEN}`);
+  const page = readFileSync(new URL("../app/p/[id]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /firstForTask\(pending, unformal\)/);
+  assert.match(page, /taskPrompt\(SITE, REPO_URL, id, first\)/);
+  assert.match(page, /by @\{first\.by\} \{ALREADY_OPEN\}/);
 });

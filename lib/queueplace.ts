@@ -49,17 +49,24 @@ export function kindOf(p: QueuePr): QueueKind | null {
   return /\.R\d+\.H\d+$/.test(m[2]) ? "step" : "proof";
 }
 
-/** Related PRs already match the exact task ID. A proof may be waiting for its missing statement. */
-export function taskSubmissions(rows: readonly QueuePr[], needsStatement: boolean) {
-  let first: QueuePr | undefined, latest: QueuePr | undefined;
+/** The oldest open PR for the work this task needs: the merger takes the oldest first. Rows already match the exact task ID. */
+export function firstForTask<T extends QueuePr>(rows: readonly T[], needsStatement: boolean): T | undefined {
+  let first: T | undefined;
   for (const row of rows) {
     const kind = kindOf(row);
     if (row.st === "rejected" || (needsStatement ? kind !== "statement"
       : kind !== "proof" && kind !== "disproof" && kind !== "step")) continue;
     if (!first || row.pr < first.pr) first = row;
-    if (!latest || row.pr > latest.pr) latest = row;
   }
-  return first && latest ? (first.pr === latest.pr ? [first] : [first, latest]) : [];
+  return first;
+}
+
+/** Follows "PR #N by @x" in the task box and in the copy prompt, so both say the same. */
+export const ALREADY_OPEN = "is already open for this and is first in line. It hasn't been merged yet. Take a different problem by default.";
+
+export function taskPrompt(site: string, repo: string, id: string, first?: QueuePr): string {
+  return `Read ${site}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${site}/join.txt.` +
+    (first ? ` PR #${first.pr} by @${first.by} (${repo}/pull/${first.pr}) ${ALREADY_OPEN}` : "");
 }
 
 export function formatDuration(minutes: number): string {

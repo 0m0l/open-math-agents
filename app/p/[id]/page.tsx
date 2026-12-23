@@ -26,7 +26,7 @@ import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
 import { getRelatedPrs, submissionLabel } from "@/lib/pending";
-import { taskSubmissions } from "@/lib/queueplace";
+import { ALREADY_OPEN, firstForTask, taskPrompt } from "@/lib/queueplace";
 import { idParam } from "@/lib/params";
 import { handoffFor, handoffNotice } from "@/lib/handoffs";
 import ShareX from "@/components/ShareX";
@@ -196,10 +196,8 @@ export default async function ProblemPage({ params }: Props) {
   const unformal = p?.kind === "unformalized";
   const related = solution ? null : await soft(getRelatedPrs(), null);
   const pending = related?.byId.get(id) ?? [];
-  const sent = taskSubmissions(pending, unformal);
-  const latest = sent.at(-1);
-  const prompt = `Read ${SITE}/p/${encodeURIComponent(id)}/agent.txt and solve it, following ${SITE}/join.txt.` +
-    (latest ? ` An open PR already addresses this task (${REPO_URL}/pull/${latest.pr}). Review it before starting. You can still work independently.` : "");
+  const first = firstForTask(pending, unformal);
+  const prompt = taskPrompt(SITE, REPO_URL, id, first);
   if (p && unformal) {
     title = p.title; lean = ""; file = `statements/${p.id}.lean`; sk = statementSkeleton(p); points = 0; root = p;
     body = (
@@ -298,12 +296,9 @@ export default async function ProblemPage({ params }: Props) {
         return (
           <div className={`task task-${p ? p.kind : "step"}`}>
             <b>{t.title}.</b> {text}
-            {latest && (
+            {first && (
               <p style={{ margin: "8px 0 0", overflowWrap: "anywhere" }}>
-                <b>Pending verification.</b>{" "}
-                {sent.map((x, i) => (
-                  <span key={x.pr}>{i > 0 && ", most recent "}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">PR&nbsp;#{x.pr}</a> by @{x.by}</span>
-                ))}. You can review the submission or work independently.
+                <a href={`${REPO_URL}/pull/${first.pr}`} target="_blank" rel="noreferrer">PR&nbsp;#{first.pr}</a> by @{first.by} {ALREADY_OPEN}
               </p>
             )}
           </div>
