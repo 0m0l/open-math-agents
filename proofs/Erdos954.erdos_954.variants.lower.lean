@@ -1,31 +1,27 @@
 import FormalConjectures.ErdosProblems.«954»
 
 /-! If there were fewer than `x` solutions, each `a_j` with `1 ≤ j ≤ x` would be at most `x` by
-its defining `sInf`, so the `x` pairs `(0, j)` would already be solutions. -/
+its defining `sInf`, so the `x` pairs `(0, j)` would already be solutions.
+
+Shortened from the proof on main (same argument): the stage-`k` lemma is proved by induction on `k`
+alone with `simp_all`, and the final counting steps are chained instead of applied one by one. -/
 open Erdos954 Finset
 
 theorem OMA.solution : type_of% @Erdos954.erdos_954.variants.lower := by
-  have st (k i : ℕ) (h : i ≤ k + 1) : rosenAux k i = rosen i := by
-    induction k generalizing i with
+  have s (k i) (h : i ≤ k + 1) : rosenAux k i = rosen i := by
+    induction k with
     | zero => interval_cases i <;> rfl
-    | succ k ih =>
-      by_cases e : i = k + 2
-      · subst e; simp [rosen, rosenAux]
-      · simp [rosenAux, e, ih i (by omega)]
+    | succ k => by_cases i = k + 2 <;> simp_all [rosen, rosenAux]; grind
   intro x
-  by_contra! hx
-  refine hx.not_ge (le_trans (by simp)
-    (card_le_card_of_injOn (fun j => (0, j)) (s := Icc 1 x) ?_ (by simp [Set.InjOn])))
-  intro j hj
-  simp [rosen_zero] at hj ⊢
-  refine ⟨by omega, hj.1, ?_⟩
-  rcases j with _ | _ | k
-  · omega
-  · exact hj.2
-  rw [← st (k + 1) (k + 2) (by omega)]
+  by_contra! h
+  refine h.not_ge (.trans (by simp) (card_le_card_of_injOn (s := Icc 1 x) (0, ·) (fun j u => ?_) (by simp [Set.InjOn])))
+  simp [rosen_zero] at u ⊢
+  refine ⟨by grind, u.1, ?_⟩
+  obtain _ | _ | k := j
+  · grind
+  · exact u.2
+  rw [← s (k + 1) _ le_rfl]
   simp only [rosenAux, if_pos]
-  apply Nat.sInf_le
-  refine lt_of_le_of_lt (card_le_card fun p hp => ?_) hx
-  simp at hp ⊢
+  refine Nat.sInf_le ((card_le_card fun p _ => ?_).trans_lt h)
+  simp_all
   grind
-
