@@ -1,39 +1,21 @@
 import OMAReductions.R_oeis_a047949_R1
-namespace OMA.Auto
-def pl : ℕ → ℕ → ℕ → Bool
-  | 0, x, d => Nat.blt x (d * d)
-  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
-theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
-  intro f
-  induction f with
-  | zero =>
-    intro x d h m hm hmx _
-    simp only [pl, Nat.blt_eq] at h
-    nlinarith [Nat.mul_le_mul hm hm]
-  | succ f ih =>
-    intro x d h m hm hmx hpar
-    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
-    rcases h with h | ⟨h1, h2⟩
-    · nlinarith [Nat.mul_le_mul hm hm]
-    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-      · omega
-      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
-def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
-theorem pr_prime (x : ℕ) : pr x = true → x.Prime := by
-  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq]
-  rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
-  · exact Nat.prime_two
-  · by_contra hp
-    have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
-    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
-    have hd := Nat.minFac_dvd x
-    have hodd : x.minFac % 2 = 1 := by
-      rcases h4.eq_two_or_odd with h5 | h5
-      · rw [h5] at hd; omega
-      · exact h5
-    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
-    · omega
-    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
-end OMA.Auto
-open OMA.Auto in
-theorem OMA.solution : OMA.R_oeis_a047949_R1.H1 := λ n a b => ((by decide +kernel : ∀ n ≤ 1001, 2 ≤ n → ∃ m ∈ [0, 1, 2, 3, 5, 6, 7, 10, 12, 13, 15, 21, 26, 28, 30, 33, 35, 36, 42, 48, 49, 54, 55, 57, 69, 70, 76, 91, 93, 105, 108, 129, 130, 143, 145, 170, 188, 189, 255, 270], m ≤ n ∧ pr (n - m) = true ∧ pr (n + m) = true) n b a).elim λ m h => ⟨m, h.2.1, pr_prime _ h.2.2.1, pr_prime _ h.2.2.2⟩
+
+def G (n : ℕ) : ℕ := Nat.rec 1 (fun k r => Nat.mul (k + 1) r) n
+
+def Q p := Nat.blt 1 p && Nat.gcd p (G (p - 1)) == 1
+
+theorem H {p : ℕ} (h : Q p) : p.Prime := by
+  have e n : G n = Nat.factorial n := by induction n <;> simp_all [G, Nat.factorial_succ]
+  simp only [Q, Bool.and_eq_true, Nat.blt_eq, beq_iff_eq, ← Nat.coprime_iff_gcd_eq_one, e] at h
+  rw [Nat.coprime_factorial_iff (by omega)] at h
+  exact Nat.prime_def_minFac.2 ⟨h.1, by have := Nat.minFac_le (by omega : 0 < p); omega⟩
+
+def W (t : ℕ → Bool) (f : ℕ) : ℕ → ℕ := Nat.rec id (fun _ r p => bif t p then p else r (p + 1)) f
+
+def T n m := Nat.ble m n && Q (n - m) && Q (n + m)
+
+theorem OMA.solution : OMA.R_oeis_a047949_R1.H1 := by
+  intro n a b
+  have := List.all_eq_true.1 (by decide +kernel : (List.range' 2 1000).all fun n => T n (W (T n) 99 0)) n (List.mem_range'_1.2 ⟨a, by omega⟩)
+  simp only [T, Bool.and_eq_true, Nat.ble_eq] at this
+  exact ⟨_, this.1.1, H this.1.2, H this.2⟩

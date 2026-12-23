@@ -989,7 +989,7 @@ def audit(args):
         finally:
             # (the file and its prerequisites written for this check: gone before the next commit is checked out)
             for p in written:
-                if SUB_RE.fullmatch(p) or p.startswith('content/proposals/'):
+                if SUB_RE.fullmatch(p) or p.startswith(('content/proposals/', 'content/physics/problems/')):
                     (ws / p).unlink(missing_ok=True)
             shutil.rmtree(work / 'fw', ignore_errors=True)
             out['seconds'] = round(time.time() - t0, 1)

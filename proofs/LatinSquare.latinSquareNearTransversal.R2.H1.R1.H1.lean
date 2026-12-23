@@ -1,64 +1,63 @@
 import OMAReductions.R_LatinSquare_latinSquareNearTransversal_R2_H1_R1
 import Mathlib
 
-/-! Proof of the odd-order group-based near-transversal existence lemma via
-the squaring bijection on finite odd-order groups. -/
+/-!
+Step `LatinSquare.latinSquareNearTransversal.R2.H1.R1.H1` (odd order). If `h (T i j) = f i * g j` for a
+group `G` of odd order `n`, the cells `(i, g⁻¹ (f i))` carry the symbols `h⁻¹ ((f i)²)`. Squaring is
+injective in a group of odd order (`z = (z * z) ^ (m + 1)` when `|G| = 2m + 1`), so these `n` cells form
+a transversal; dropping one cell leaves a near-transversal of size `n - 1`.
+-/
+
+namespace OMA.LatinOddNearTransversal
+
+theorem sq_inj {G : Type} [Group G] {m : ℕ} (hm : Nat.card G = 2 * m + 1) {x y : G}
+    (hxy : x * x = y * y) : x = y := by
+  have key : ∀ z : G, (z * z) ^ (m + 1) = z := by
+    intro z
+    rw [← pow_two, ← pow_mul, show 2 * (m + 1) = Nat.card G + 1 by omega, pow_succ,
+      pow_card_eq_one', one_mul]
+  rw [← key x, hxy, key y]
+
+end OMA.LatinOddNearTransversal
 
 theorem OMA.solution : OMA.R_LatinSquare_latinSquareNearTransversal_R2_H1_R1.H1 := by
-  intro n T hn_odd hn2 ⟨G, instG, f, g, h, hmat⟩
-  let _instG' : Group G := instG
-  let _instFG : Fintype G := Fintype.ofEquiv (Fin n) f
-  have hcard : Fintype.card G = n := by
-    rw [Fintype.card_congr f.symm, Fintype.card_fin]
-  have hsq : Function.Injective (fun x : G => x * x) := by
-    intro x y hxy
-    change x * x = y * y at hxy
-    let k : ℕ := (n + 1) / 2
-    have hk : 2 * k = n + 1 := by
-      rcases hn_odd with ⟨m, rfl⟩
-      dsimp [k]
-      omega
-    have hpow (z : G) : (z * z) ^ k = z := by
-      calc (z * z) ^ k
-          = (z ^ 2) ^ k := by rw [sq]
-        _ = z ^ (2 * k) := by rw [← pow_mul]
-        _ = z ^ (n + 1) := by rw [hk]
-        _ = z ^ n * z := pow_succ z n
-        _ = 1 * z := by rw [← hcard, pow_card_eq_one]
-        _ = z := one_mul z
-    calc x = (x * x) ^ k := (hpow x).symm
-      _ = (y * y) ^ k := by rw [hxy]
-      _ = y := hpow y
-  let σ : Fin n → Fin n := fun i => g.symm (f i)
-  have hσ : Function.Injective σ := g.symm.injective.comp f.injective
-  let i₀ : Fin n := ⟨0, by omega⟩
-  let U : Finset (Fin n) := Finset.univ.erase i₀
-  let emb : Fin n ↪ Fin n × Fin n := ⟨fun i => (i, σ i), fun i j hij => congrArg Prod.fst hij⟩
-  refine ⟨U.map emb, ?_, ?_, ?_, ?_⟩
-  · rw [Finset.card_map, Finset.card_erase_of_mem (Finset.mem_univ i₀), Finset.card_fin]
-  · intro x₁ x₂ hx
-    rcases Finset.mem_map.mp x₁.property with ⟨i₁, _, hi₁eq⟩
-    rcases Finset.mem_map.mp x₂.property with ⟨i₂, _, hi₂eq⟩
-    change (i₁, σ i₁) = x₁.val at hi₁eq
-    change (i₂, σ i₂) = x₂.val at hi₂eq
-    have hi : i₁ = i₂ := by simpa [← hi₁eq, ← hi₂eq] using hx
-    exact Subtype.ext (hi₁eq.symm.trans ((congrArg emb hi).trans hi₂eq))
-  · intro x₁ x₂ hx
-    rcases Finset.mem_map.mp x₁.property with ⟨i₁, _, hi₁eq⟩
-    rcases Finset.mem_map.mp x₂.property with ⟨i₂, _, hi₂eq⟩
-    change (i₁, σ i₁) = x₁.val at hi₁eq
-    change (i₂, σ i₂) = x₂.val at hi₂eq
-    have hσi : σ i₁ = σ i₂ := by simpa [← hi₁eq, ← hi₂eq] using hx
-    have hi : i₁ = i₂ := hσ hσi
-    exact Subtype.ext (hi₁eq.symm.trans ((congrArg emb hi).trans hi₂eq))
-  · intro x₁ x₂ hx
-    rcases Finset.mem_map.mp x₁.property with ⟨i₁, _, hi₁eq⟩
-    rcases Finset.mem_map.mp x₂.property with ⟨i₂, _, hi₂eq⟩
-    change (i₁, σ i₁) = x₁.val at hi₁eq
-    change (i₂, σ i₂) = x₂.val at hi₂eq
-    have hx' : T.mat i₁ (σ i₁) = T.mat i₂ (σ i₂) := by
-      simpa [← hi₁eq, ← hi₂eq] using hx
-    have hm : h (T.mat i₁ (σ i₁)) = h (T.mat i₂ (σ i₂)) := congrArg h hx'
-    simp only [hmat, σ, Equiv.apply_symm_apply] at hm
-    have hi : i₁ = i₂ := f.injective (hsq hm)
-    exact Subtype.ext (hi₁eq.symm.trans ((congrArg emb hi).trans hi₂eq))
+  rintro n T ⟨m, hm⟩ h2 ⟨G, _, f, g, h, hT⟩
+  have hcard : Nat.card G = 2 * m + 1 := by
+    rw [← Nat.card_congr f, Nat.card_eq_fintype_card, Fintype.card_fin, hm]
+  let c : Fin n → Fin n × Fin n := fun i => (i, g.symm (f i))
+  have hc : Function.Injective c := fun i j hij => congrArg Prod.fst hij
+  have e : ∀ k, h (T.mat k (g.symm (f k))) = f k * f k := fun k => by
+    rw [hT, Equiv.apply_symm_apply]
+  let i0 : Fin n := ⟨0, by omega⟩
+  have mem : ∀ p ∈ (Finset.univ.erase i0).image c, ∃ i, c i = p := by
+    intro p hp
+    obtain ⟨i, -, hi⟩ := Finset.mem_image.mp hp
+    exact ⟨i, hi⟩
+  refine ⟨(Finset.univ.erase i0).image c, ?_, ?_, ?_, ?_⟩
+  · rw [Finset.card_image_of_injective _ hc, Finset.card_erase_of_mem (Finset.mem_univ _),
+      Finset.card_univ, Fintype.card_fin]
+  · intro x y hxy
+    obtain ⟨i, hi⟩ := mem x.1 x.2
+    obtain ⟨j, hj⟩ := mem y.1 y.2
+    have h1 : x.1.1 = y.1.1 := hxy
+    rw [← hi, ← hj] at h1
+    have hij : i = j := h1
+    exact Subtype.ext (by rw [← hi, ← hj, hij])
+  · intro x y hxy
+    obtain ⟨i, hi⟩ := mem x.1 x.2
+    obtain ⟨j, hj⟩ := mem y.1 y.2
+    have h1 : x.1.2 = y.1.2 := hxy
+    rw [← hi, ← hj] at h1
+    have h1' : g.symm (f i) = g.symm (f j) := h1
+    have hij : i = j := f.injective (g.symm.injective h1')
+    exact Subtype.ext (by rw [← hi, ← hj, hij])
+  · intro x y hxy
+    obtain ⟨i, hi⟩ := mem x.1 x.2
+    obtain ⟨j, hj⟩ := mem y.1 y.2
+    have h1 : T.mat x.1.1 x.1.2 = T.mat y.1.1 y.1.2 := hxy
+    rw [← hi, ← hj] at h1
+    have h1' : T.mat i (g.symm (f i)) = T.mat j (g.symm (f j)) := h1
+    have h3 := congrArg h h1'
+    rw [e, e] at h3
+    have hij : i = j := f.injective (OMA.LatinOddNearTransversal.sq_inj hcard h3)
+    exact Subtype.ext (by rw [← hi, ← hj, hij])
