@@ -28,134 +28,7 @@ open Finset
 
 open Finset
 
-theorem unitAddCircle_dist_neg (x : ℝ) :
-    dist ((-x : ℝ) : UnitAddCircle) 0 = dist (x : UnitAddCircle) 0 := by
-  rw [dist_zero_right, dist_zero_right, QuotientAddGroup.mk_neg, norm_neg]
-
-theorem unitAddCircle_dist_abs_single (x : ℝ) :
-    dist ((|x| : ℝ) : UnitAddCircle) 0 = dist (x : UnitAddCircle) 0 := by
-  rcases le_or_gt 0 x with hx | hx
-  · rw [abs_of_nonneg hx]
-  · rw [abs_of_neg hx, unitAddCircle_dist_neg]
-
-theorem unitAddCircle_dist_eq_abs_of_lt_half {x : ℝ} (hx : |x| < 1 / 2) :
-    dist (x : UnitAddCircle) 0 = |x| := by
-  rw [dist_zero_right, UnitAddCircle.norm_eq]
-  have hround_zero : round x = 0 := by
-    by_contra hne
-    have h1 : (1 : ℝ) ≤ |(round x : ℝ)| := by
-      have hint : (1 : ℤ) ≤ |round x| := Int.one_le_abs hne
-      exact_mod_cast hint
-    have h2 : |x - (round x : ℝ)| ≤ 1 / 2 := abs_sub_round x
-    have h3 : |(round x : ℝ)| ≤ |x - (round x : ℝ)| + |x| := by
-      calc
-        |(round x : ℝ)| = |((round x : ℝ) - x) + x| := by ring_nf
-        _ ≤ |(round x : ℝ) - x| + |x| := abs_add_le _ _
-        _ = |x - (round x : ℝ)| + |x| := by rw [abs_sub_comm]
-    linarith
-  rw [hround_zero, Int.cast_zero, sub_zero]
-
-theorem unitAddCircle_int_cast_eq_zero (z : ℤ) :
-    (((z : ℝ) : UnitAddCircle)) = 0 := by
-  rw [QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_zmultiples_iff]
-  exact ⟨z, by simp⟩
-
-theorem unitAddCircle_dist_ge_of_Icc (x δ : ℝ) (k : ℤ)
-    (h1 : (k : ℝ) + δ ≤ x) (h2 : x ≤ (k : ℝ) + 1 - δ) :
-    dist (x : UnitAddCircle) 0 ≥ δ := by
-  rw [ge_iff_le, dist_zero_right, UnitAddCircle.norm_eq]
-  set m : ℤ := round x
-  rcases le_or_gt m k with hmk | hkm
-  · have hmk' : (m : ℝ) ≤ (k : ℝ) := Int.cast_le.mpr hmk
-    have hle : δ ≤ x - (m : ℝ) := by linarith
-    exact hle.trans (le_abs_self _)
-  · have hkm1 : k + 1 ≤ m := Int.add_one_le_iff.mpr hkm
-    have hkm' : (k : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hkm1
-    have hle : δ ≤ -(x - (m : ℝ)) := by linarith
-    exact hle.trans (neg_le_abs _)
-
-theorem unitAddCircle_dist_ge_of_Icc_zero (x δ : ℝ)
-    (h1 : δ ≤ x) (h2 : x ≤ 1 - δ) :
-    dist (x : UnitAddCircle) 0 ≥ δ := by
-  refine unitAddCircle_dist_ge_of_Icc x δ 0 ?_ ?_
-  · simp [h1]
-  · simp [h2]
-
-theorem exists_subinterval_dist_ge (A B δ L : ℝ)
-    (hδ : 0 ≤ δ) (hL : 0 ≤ L) (hLδ : L + 2 * δ ≤ 1) (hBA : 2 * L + 2 * δ ≤ B - A) :
-    ∃ C D : ℝ, ∃ m : ℤ,
-      A ≤ C ∧ D ≤ B ∧ D - C = L ∧ (m : ℝ) + δ ≤ C ∧ D ≤ (m : ℝ) + 1 - δ := by
-  set k : ℤ := ⌊A⌋
-  have hk1 : (k : ℝ) ≤ A := Int.floor_le A
-  have hk2 : A < (k : ℝ) + 1 := Int.lt_floor_add_one A
-  rcases le_or_gt A ((k : ℝ) + δ) with hA1 | hA1
-  · refine ⟨(k : ℝ) + δ, (k : ℝ) + δ + L, k, hA1, ?_, by ring, le_rfl, ?_⟩
-    · linarith
-    · linarith
-  · rcases le_or_gt (A + L) ((k : ℝ) + 1 - δ) with hA2 | hA2
-    · refine ⟨A, A + L, k, le_rfl, ?_, by ring, hA1.le, hA2⟩
-      linarith
-    · refine ⟨(k : ℝ) + 1 + δ, (k : ℝ) + 1 + δ + L, k + 1, ?_, ?_, by ring, ?_, ?_⟩
-      · linarith
-      · linarith
-      · push_cast; linarith
-      · push_cast; linarith
-
-theorem lrc_pos_one (v : Fin 1 → ℝ) (hv : ∀ i : Fin 1, 0 < v i) :
-    ∃ t : ℝ, t ≥ 0 ∧
-      ∀ i : Fin 1, dist ((t * v i : ℝ) : UnitAddCircle) 0 ≥ 1 / ((1 + 1 : ℕ) : ℝ) := by
-  have hv0 : 0 < v 0 := hv 0
-  refine ⟨1 / (2 * v 0), by positivity, fun i => ?_⟩
-  have hi : i = 0 := Subsingleton.elim i 0
-  rw [hi]
-  have hmul : 1 / (2 * v 0) * v 0 = (1 : ℝ) / 2 := by field_simp [ne_of_gt hv0]
-  rw [hmul]
-  have hcast : (1 : ℝ) / ((1 + 1 : ℕ) : ℝ) = 1 / 2 := by norm_num
-  rw [hcast]
-  exact unitAddCircle_dist_ge_of_Icc_zero (1 / 2) (1 / 2) (by norm_num) (by norm_num)
-
-theorem lrc_pos_two (v : Fin 2 → ℝ) (hv : ∀ i : Fin 2, 0 < v i) (hmono : StrictMono v) :
-    ∃ t : ℝ, t ≥ 0 ∧
-      ∀ i : Fin 2, dist ((t * v i : ℝ) : UnitAddCircle) 0 ≥ 1 / ((2 + 1 : ℕ) : ℝ) := by
-  have hv0 : 0 < v 0 := hv 0
-  have hv1 : 0 < v 1 := hv 1
-  have hv01 : v 0 < v 1 := hmono (by decide)
-  have hcast : (1 : ℝ) / ((2 + 1 : ℕ) : ℝ) = 1 / 3 := by norm_num
-  rw [hcast]
-  rcases lt_or_ge (v 1) (2 * v 0) with hlt | hge
-  · refine ⟨1 / (3 * v 0), by positivity, fun i => ?_⟩
-    fin_cases i
-    · change dist ((1 / (3 * v 0) * v 0 : ℝ) : UnitAddCircle) 0 ≥ 1 / 3
-      have hmul : 1 / (3 * v 0) * v 0 = (1 : ℝ) / 3 := by field_simp [ne_of_gt hv0]
-      rw [hmul]
-      exact unitAddCircle_dist_ge_of_Icc_zero (1 / 3) (1 / 3) (by norm_num) (by norm_num)
-    · change dist ((1 / (3 * v 0) * v 1 : ℝ) : UnitAddCircle) 0 ≥ 1 / 3
-      have h_eq : 1 / (3 * v 0) * v 1 = v 1 / (3 * v 0) := one_div_mul_eq_div (3 * v 0) (v 1)
-      rw [h_eq]
-      have hlo : (1 : ℝ) / 3 ≤ v 1 / (3 * v 0) := by rw [le_div_iff₀ (by positivity)]; linarith
-      have hhi : v 1 / (3 * v 0) ≤ 1 - 1 / 3 := by rw [div_le_iff₀ (by positivity)]; linarith
-      exact unitAddCircle_dist_ge_of_Icc_zero _ (1 / 3) hlo hhi
-  · have hlen : 2 * (0 : ℝ) + 2 * (1 / 3 : ℝ) ≤
-        (2 * v 1) / (3 * v 0) - v 1 / (3 * v 0) := by
-      have hsub : (2 * v 1) / (3 * v 0) - v 1 / (3 * v 0) = v 1 / (3 * v 0) := by ring
-      rw [hsub, le_div_iff₀ (by positivity)]
-      linarith
-    obtain ⟨C, D, m, hAC, hDB, hDC, hm1, hm2⟩ :=
-      exists_subinterval_dist_ge (v 1 / (3 * v 0)) ((2 * v 1) / (3 * v 0)) (1 / 3) 0
-        (by norm_num) le_rfl (by norm_num) hlen
-    have hCD : C = D := by linarith
-    refine ⟨C / v 1, le_div_iff₀ hv1 |>.mpr (by linarith [show (0 : ℝ) ≤ v 1 / (3 * v 0) by positivity]), fun i => ?_⟩
-    fin_cases i
-    · change dist ((C / v 1 * v 0 : ℝ) : UnitAddCircle) 0 ≥ 1 / 3
-      have h1 : v 1 ≤ C * (3 * v 0) := (div_le_iff₀ (by positivity)).mp hAC
-      have h2 : C * (3 * v 0) ≤ 2 * v 1 := (le_div_iff₀ (by positivity)).mp (hCD.symm ▸ hDB)
-      rw [div_mul_eq_mul_div C (v 1) (v 0)]
-      have hlo : (1 : ℝ) / 3 ≤ (C * v 0) / v 1 := by rw [le_div_iff₀ hv1]; linarith
-      have hhi : (C * v 0) / v 1 ≤ 1 - 1 / 3 := by rw [div_le_iff₀ hv1]; linarith
-      exact unitAddCircle_dist_ge_of_Icc_zero _ (1 / 3) hlo hhi
-    · change dist ((C / v 1 * v 1 : ℝ) : UnitAddCircle) 0 ≥ 1 / 3
-      rw [div_mul_cancel₀ C (ne_of_gt hv1)]
-      exact unitAddCircle_dist_ge_of_Icc C (1 / 3) m hm1 (hCD ▸ hm2)
+open private unitAddCircle_dist_abs_single unitAddCircle_dist_eq_abs_of_lt_half unitAddCircle_int_cast_eq_zero unitAddCircle_dist_ge_of_Icc exists_short_nonproportional_vec_gen exists_merged_speeds lrc_nat_le_four from OMAReductions.R_LonelyRunnerConjecture_lonely_runner_conjecture_R2_H3_R1_H2_R1_H3_R1
 
 theorem lrc_nat_gcd_reduction_gen (m : ℕ) (δ : ℝ) (hm : 1 ≤ m) (w : Fin m → ℕ)
     (hw_pos : ∀ i : Fin m, 0 < w i) (hw_mono : StrictMono w)
@@ -192,435 +65,6 @@ theorem lrc_nat_gcd_reduction_gen (m : ℕ) (δ : ℝ) (hm : 1 ≤ m) (w : Fin m
     rw [hwi_cast]; field_simp [Nat.cast_ne_zero.mpr hg_ne]
   rw [h_scale]; exact ht' i
 
-theorem mss_gcd_eq_nat_gcd (a b : ℕ) : GCDMonoid.gcd a b = Nat.gcd a b := by
-  apply Nat.dvd_antisymm
-  · exact Nat.dvd_gcd (GCDMonoid.gcd_dvd_left a b) (GCDMonoid.gcd_dvd_right a b)
-  · exact GCDMonoid.dvd_gcd (Nat.gcd_dvd_left a b) (GCDMonoid.gcd_dvd_right a b)
-
-theorem finset_gcd_bezout {ι : Type*} [DecidableEq ι] (s : Finset ι) (w : ι → ℕ) :
-    ∃ c : ι → ℤ, ((s.gcd w : ℕ) : ℤ) = ∑ i ∈ s, c i * (w i : ℤ) := by
-  induction s using Finset.cons_induction with
-  | empty =>
-    exact ⟨fun _ => 0, by simp⟩
-  | cons a s has ih =>
-    obtain ⟨c, hc⟩ := ih
-    rw [Finset.gcd_cons, mss_gcd_eq_nat_gcd]
-    let A := Nat.gcdA (w a) (s.gcd w)
-    let B := Nat.gcdB (w a) (s.gcd w)
-    refine ⟨fun i => if i = a then A else B * c i, ?_⟩
-    rw [Finset.sum_cons]
-    dsimp only
-    rw [if_pos rfl]
-    have hsum : ∑ x ∈ s, (if x = a then A else B * c x) * (w x : ℤ) =
-        B * ∑ x ∈ s, c x * (w x : ℤ) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun x hx => ?_
-      have hne : x ≠ a := fun h => has (h ▸ hx)
-      rw [if_neg hne, mul_assoc]
-    rw [hsum, ← hc]
-    have hbez := Nat.gcd_eq_gcd_ab (w a) (s.gcd w)
-    linarith
-
-theorem exists_short_nonproportional_vec_gen {k ℓ : ℕ} (hk : 3 ≤ k) (hℓ_pos : 0 < ℓ)
-    {w : Fin k → ℕ} (hw : ∀ i, 0 < w i) (hgcd : Finset.univ.gcd w = 1)
-    (hsum : ℓ ^ (k - 1) < ∑ S ∈ (Finset.univ : Finset (Fin k)).powerset.erase ∅, S.gcd w) :
-    ∃ (q : Fin k → ℤ) (β : ℝ),
-      (¬ ∃ γ : ℝ, ∀ i : Fin k, (q i : ℝ) = γ * (w i : ℝ)) ∧
-      (∀ i : Fin k, |(q i : ℝ) + β * (w i : ℝ)| ≤ 1 / (ℓ : ℝ)) := by
-  obtain ⟨c, hc0⟩ := finset_gcd_bezout (Finset.univ : Finset (Fin k)) w
-  rw [hgcd] at hc0
-  have hc : ∑ i : Fin k, c i * (w i : ℤ) = 1 := hc0.symm
-  have : NeZero ℓ := ⟨Nat.ne_of_gt hℓ_pos⟩
-  let bLin : (Fin k → ZMod ℓ) → ZMod ℓ := fun y => ∑ i : Fin k, (c i : ZMod ℓ) * y i
-  have hbLin_w : bLin (fun i => (w i : ZMod ℓ)) = 1 := by
-    have h := congr_arg (Int.cast : ℤ → ZMod ℓ) hc
-    simpa [bLin, Int.cast_sum, Int.cast_mul, Int.cast_natCast] using h
-  have hbLin_add : ∀ (y : Fin k → ZMod ℓ) (t : ZMod ℓ),
-      bLin (fun i => y i + t * (w i : ZMod ℓ)) = bLin y + t := by
-    intro y t
-    dsimp [bLin]
-    have h1 : ∑ i : Fin k, (c i : ZMod ℓ) * (y i + t * (w i : ZMod ℓ)) =
-        (∑ i : Fin k, (c i : ZMod ℓ) * y i) +
-        t * (∑ i : Fin k, (c i : ZMod ℓ) * (w i : ZMod ℓ)) := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ => by ring
-    rw [h1]
-    change bLin y + t * bLin (fun i => (w i : ZMod ℓ)) = bLin y + t
-    rw [hbLin_w, mul_one]
-  have hbLin_sub : ∀ (y : Fin k → ZMod ℓ) (t : ZMod ℓ),
-      bLin (fun i => y i - t * (w i : ZMod ℓ)) = bLin y - t := by
-    intro y t
-    have h := hbLin_add y (-t)
-    simpa [sub_eq_add_neg, neg_mul] using h
-  let kerEquiv : { u : Fin k → ZMod ℓ // bLin u = 0 } × ZMod ℓ ≃ (Fin k → ZMod ℓ) :=
-    { toFun := fun p i => p.1.1 i + p.2 * (w i : ZMod ℓ)
-      invFun := fun y => (⟨fun i => y i - bLin y * (w i : ZMod ℓ), by
-        rw [hbLin_sub, sub_self]⟩, bLin y)
-      left_inv := by
-        rintro ⟨⟨u, hu⟩, t⟩
-        have hL : bLin (fun i => u i + t * (w i : ZMod ℓ)) = t := by
-          rw [hbLin_add, hu, zero_add]
-        ext i
-        · dsimp; rw [hL]; ring
-        · dsimp; exact hL
-      right_inv := by
-        intro y; ext i; dsimp; ring }
-  have hcard_ker : Fintype.card { u : Fin k → ZMod ℓ // bLin u = 0 } = ℓ ^ (k - 1) := by
-    have hcard := Fintype.card_congr kerEquiv
-    rw [Fintype.card_prod, ZMod.card, Fintype.card_fun, ZMod.card, Fintype.card_fin] at hcard
-    have hk_eq : ℓ ^ k = ℓ ^ (k - 1) * ℓ := by
-      conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ]
-    rw [hk_eq] at hcard
-    exact Nat.mul_right_cancel hℓ_pos hcard
-  let NP : Finset (Finset (Fin k)) := (Finset.univ : Finset (Fin k)).powerset.erase ∅
-  let Idx : Type := Σ S : { S : Finset (Fin k) // S ∈ NP }, Fin (S.1.gcd w)
-  have hcard_idx : Fintype.card Idx = ∑ S ∈ NP, S.gcd w := by
-    dsimp [Idx]
-    rw [Fintype.card_sigma]
-    simp only [Fintype.card_fin]
-    rw [Finset.univ_eq_attach]
-    exact Finset.sum_attach NP (fun S => S.gcd w)
-  have hsub_ne : ∀ {S : Finset (Fin k)}, S ∈ NP → S.Nonempty :=
-    fun hS => Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hS).1
-  have hsub_gcd_pos : ∀ {S : Finset (Fin k)}, S ∈ NP → 0 < S.gcd w := by
-    intro S hS
-    obtain ⟨i₀, hi₀⟩ := hsub_ne hS
-    have hdvd : S.gcd w ∣ w i₀ := Finset.gcd_dvd hi₀
-    rcases Nat.eq_zero_or_pos (S.gcd w) with h0 | hpos
-    · rw [h0, zero_dvd_iff] at hdvd
-      exact absurd hdvd (Nat.ne_of_gt (hw i₀))
-    · exact hpos
-  let alphaVal : Idx → ℝ := fun x => (x.2.val : ℝ) / ((x.1.1.gcd w : ℕ) : ℝ)
-  have halpha_nonneg : ∀ x : Idx, 0 ≤ alphaVal x := fun x => by dsimp [alphaVal]; positivity
-  have halpha_lt_one : ∀ x : Idx, alphaVal x < 1 := by
-    intro x
-    dsimp [alphaVal]
-    have hg : (0 : ℝ) < ((x.1.1.gcd w : ℕ) : ℝ) := Nat.cast_pos.mpr (hsub_gcd_pos x.1.2)
-    rw [div_lt_one hg]
-    exact Nat.cast_lt.mpr x.2.isLt
-  let zVec : Idx → Fin k → ℤ := fun x i =>
-    let g : ℕ := x.1.1.gcd w
-    let q_div : ℕ := w i / g
-    if i ∈ x.1.1 then - ((x.2.val : ℤ) * (q_div : ℤ))
-    else ⌊(1 : ℝ) - alphaVal x * (w i : ℝ)⌋
-  have hz_mem : ∀ (x : Idx) {i : Fin k}, i ∈ x.1.1 →
-      (zVec x i : ℝ) + alphaVal x * (w i : ℝ) = 0 := by
-    intro x i hi
-    let g : ℕ := x.1.1.gcd w
-    let q_div : ℕ := w i / g
-    have hz : zVec x i = - ((x.2.val : ℤ) * (q_div : ℤ)) := by simp [zVec, hi, g, q_div]
-    have hdvd : g ∣ w i := Finset.gcd_dvd hi
-    have hmul : q_div * g = w i := Nat.div_mul_cancel hdvd
-    have hg_pos : (0 : ℝ) < (g : ℝ) := Nat.cast_pos.mpr (hsub_gcd_pos x.1.2)
-    have hmul_real : (q_div : ℝ) * (g : ℝ) = (w i : ℝ) := by exact_mod_cast hmul
-    have ha : alphaVal x = (x.2.val : ℝ) / (g : ℝ) := rfl
-    rw [hz, ha, ← hmul_real]
-    push_cast
-    field_simp [ne_of_gt hg_pos]
-    ring
-  have hz_not_mem : ∀ (x : Idx) {i : Fin k}, i ∉ x.1.1 →
-      0 < (zVec x i : ℝ) + alphaVal x * (w i : ℝ) ∧
-        (zVec x i : ℝ) + alphaVal x * (w i : ℝ) ≤ 1 := by
-    intro x i hi
-    dsimp [zVec]
-    simp only [hi, ↓reduceIte]
-    have h1 := Int.sub_one_lt_floor ((1 : ℝ) - alphaVal x * (w i : ℝ))
-    have h2 := Int.floor_le ((1 : ℝ) - alphaVal x * (w i : ℝ))
-    constructor <;> linarith
-  have hz_Icc : ∀ (x : Idx) (i : Fin k),
-      0 ≤ (zVec x i : ℝ) + alphaVal x * (w i : ℝ) ∧
-        (zVec x i : ℝ) + alphaVal x * (w i : ℝ) ≤ 1 := by
-    intro x i
-    by_cases hi : i ∈ x.1.1
-    · rw [hz_mem x hi]; exact ⟨le_rfl, zero_le_one⟩
-    · obtain ⟨hpos, hle⟩ := hz_not_mem x hi; exact ⟨le_of_lt hpos, hle⟩
-  have hz_zero_iff : ∀ (x : Idx) (i : Fin k),
-      (zVec x i : ℝ) + alphaVal x * (w i : ℝ) = 0 ↔ i ∈ x.1.1 := by
-    intro x i
-    constructor
-    · intro h0
-      by_contra hi
-      have hpos := (hz_not_mem x hi).1
-      linarith
-    · exact hz_mem x
-  have hz_inj : ∀ {x₁ x₂ : Idx} {m : ℤ},
-      (∀ i : Fin k, zVec x₁ i - zVec x₂ i = m * (w i : ℤ)) → x₁ = x₂ := by
-    intro x₁ x₂ m hmod
-    obtain ⟨i₁, hi₁⟩ := hsub_ne x₁.1.2
-    obtain ⟨i₂, hi₂⟩ := hsub_ne x₂.1.2
-    have hm_le : (m : ℝ) ≤ alphaVal x₂ - alphaVal x₁ := by
-      have hz1 := hz_mem x₁ hi₁
-      have hz2 := (hz_Icc x₂ i₁).1
-      have hdiff : (zVec x₁ i₁ : ℝ) - (zVec x₂ i₁ : ℝ) = (m : ℝ) * (w i₁ : ℝ) := by
-        exact_mod_cast hmod i₁
-      have hw1 : (0 : ℝ) < (w i₁ : ℝ) := Nat.cast_pos.mpr (hw i₁)
-      have hprod : 0 ≤ (alphaVal x₂ - alphaVal x₁ - (m : ℝ)) * (w i₁ : ℝ) := by linarith
-      have hnonneg : 0 ≤ alphaVal x₂ - alphaVal x₁ - (m : ℝ) :=
-        nonneg_of_mul_nonneg_left hprod hw1
-      linarith
-    have hm_ge : alphaVal x₂ - alphaVal x₁ ≤ (m : ℝ) := by
-      have hz2 := hz_mem x₂ hi₂
-      have hz1 := (hz_Icc x₁ i₂).1
-      have hdiff : (zVec x₁ i₂ : ℝ) - (zVec x₂ i₂ : ℝ) = (m : ℝ) * (w i₂ : ℝ) := by
-        exact_mod_cast hmod i₂
-      have hw2 : (0 : ℝ) < (w i₂ : ℝ) := Nat.cast_pos.mpr (hw i₂)
-      have hprod : 0 ≤ ((m : ℝ) - (alphaVal x₂ - alphaVal x₁)) * (w i₂ : ℝ) := by linarith
-      have hnonneg : 0 ≤ (m : ℝ) - (alphaVal x₂ - alphaVal x₁) :=
-        nonneg_of_mul_nonneg_left hprod hw2
-      linarith
-    have hm_eq : (m : ℝ) = alphaVal x₂ - alphaVal x₁ := le_antisymm hm_le hm_ge
-    have ha1_0 := halpha_nonneg x₁
-    have ha1_1 := halpha_lt_one x₁
-    have ha2_0 := halpha_nonneg x₂
-    have ha2_1 := halpha_lt_one x₂
-    have hm_gt : ((-1 : ℤ) : ℝ) < (m : ℝ) := by push_cast; linarith
-    have hm_lt : (m : ℝ) < ((1 : ℤ) : ℝ) := by push_cast; linarith
-    have hm_gt_int : (-1 : ℤ) < m := Int.cast_lt.mp hm_gt
-    have hm_lt_int : m < 1 := Int.cast_lt.mp hm_lt
-    have hm0 : m = 0 := by omega
-    have halpha : alphaVal x₁ = alphaVal x₂ := by
-      rw [hm0, Int.cast_zero] at hm_eq
-      linarith
-    have hz_eq : ∀ i : Fin k, zVec x₁ i = zVec x₂ i := by
-      intro i
-      have h := hmod i
-      rw [hm0, zero_mul, sub_eq_zero] at h
-      exact h
-    have hS_eq : x₁.1 = x₂.1 := by
-      apply Subtype.ext
-      ext i
-      rw [← hz_zero_iff x₁ i, ← hz_zero_iff x₂ i, hz_eq i, halpha]
-    rcases x₁ with ⟨S₁, r₁⟩
-    rcases x₂ with ⟨S₂, r₂⟩
-    dsimp at hS_eq
-    subst hS_eq
-    congr 1
-    apply Fin.ext
-    dsimp [alphaVal] at halpha
-    have hg_pos : (0 : ℝ) < ((S₁.1.gcd w : ℕ) : ℝ) := Nat.cast_pos.mpr (hsub_gcd_pos S₁.2)
-    have hr_real : (r₁.val : ℝ) = (r₂.val : ℝ) := (div_left_inj' (ne_of_gt hg_pos)).mp halpha
-    exact_mod_cast hr_real
-  let proj : Idx → { u : Fin k → ZMod ℓ // bLin u = 0 } :=
-    fun x => (kerEquiv.symm (fun i => (zVec x i : ZMod ℓ))).1
-  have hcard_lt : Fintype.card { u : Fin k → ZMod ℓ // bLin u = 0 } < Fintype.card Idx := by
-    rw [hcard_ker, hcard_idx]
-    exact hsum
-  obtain ⟨x₁, x₂, hne, hproj⟩ := Fintype.exists_ne_map_eq_of_card_lt proj hcard_lt
-  let y₁ : Fin k → ZMod ℓ := fun i => (zVec x₁ i : ZMod ℓ)
-  let y₂ : Fin k → ZMod ℓ := fun i => (zVec x₂ i : ZMod ℓ)
-  let t_mod : ZMod ℓ := bLin y₁ - bLin y₂
-  let m : ℤ := (t_mod.val : ℤ)
-  have hdvd : ∀ i : Fin k, (ℓ : ℤ) ∣ (zVec x₁ i - zVec x₂ i - m * (w i : ℤ)) := by
-    intro i
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have h_eq_i := congr_fun (congr_arg Subtype.val hproj) i
-    dsimp [proj, kerEquiv] at h_eq_i
-    have ht_cast : (m : ZMod ℓ) = t_mod := by
-      dsimp [m]
-      rw [Int.cast_natCast, ZMod.natCast_zmod_val]
-    push_cast
-    rw [ht_cast]
-    dsimp [t_mod, y₁, y₂]
-    linear_combination h_eq_i
-  let q : Fin k → ℤ := fun i => Classical.choose (hdvd i)
-  have hq_spec : ∀ i : Fin k, zVec x₁ i - zVec x₂ i - m * (w i : ℤ) = (ℓ : ℤ) * q i :=
-    fun i => Classical.choose_spec (hdvd i)
-  have hnot_prop : ¬ ∃ γ : ℝ, ∀ i : Fin k, (q i : ℝ) = γ * (w i : ℝ) := by
-    rintro ⟨γ, hγ⟩
-    have hreal : ∀ i : Fin k,
-        (zVec x₁ i : ℝ) - (zVec x₂ i : ℝ) = ((m : ℝ) + (ℓ : ℝ) * γ) * (w i : ℝ) := by
-      intro i
-      have hi : (zVec x₁ i : ℝ) - (zVec x₂ i : ℝ) - (m : ℝ) * (w i : ℝ) =
-          (ℓ : ℝ) * (q i : ℝ) := by exact_mod_cast hq_spec i
-      rw [hγ i] at hi
-      linarith
-    let m' : ℤ := ∑ i : Fin k, c i * (zVec x₁ i - zVec x₂ i)
-    have hm'_real : (m' : ℝ) = (m : ℝ) + (ℓ : ℝ) * γ := by
-      dsimp [m']
-      push_cast
-      have hsum_eq : ∑ i : Fin k, (c i : ℝ) * ((zVec x₁ i : ℝ) - (zVec x₂ i : ℝ)) =
-          ((m : ℝ) + (ℓ : ℝ) * γ) * ∑ i : Fin k, (c i : ℝ) * (w i : ℝ) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [hreal i]
-        ring
-      have hc_real : ∑ i : Fin k, (c i : ℝ) * (w i : ℝ) = 1 := by exact_mod_cast hc
-      rw [hsum_eq, hc_real, mul_one]
-    have hmod_m' : ∀ i : Fin k, zVec x₁ i - zVec x₂ i = m' * (w i : ℤ) := by
-      intro i
-      have hi := hreal i
-      rw [← hm'_real] at hi
-      exact_mod_cast hi
-    exact hne (hz_inj hmod_m')
-  let β : ℝ := (alphaVal x₁ - alphaVal x₂ + (m : ℝ)) / (ℓ : ℝ)
-  refine ⟨q, β, hnot_prop, ?_⟩
-  intro i
-  have hℓ_real_pos : (0 : ℝ) < (ℓ : ℝ) := Nat.cast_pos.mpr hℓ_pos
-  have hlin : (ℓ : ℝ) * ((q i : ℝ) + β * (w i : ℝ)) =
-      ((zVec x₁ i : ℝ) + alphaVal x₁ * (w i : ℝ)) -
-      ((zVec x₂ i : ℝ) + alphaVal x₂ * (w i : ℝ)) := by
-    have hi : (zVec x₁ i : ℝ) - (zVec x₂ i : ℝ) - (m : ℝ) * (w i : ℝ) =
-        (ℓ : ℝ) * (q i : ℝ) := by exact_mod_cast hq_spec i
-    dsimp [β]
-    field_simp [ne_of_gt hℓ_real_pos]
-    linarith
-  obtain ⟨hz1_0, hz1_1⟩ := hz_Icc x₁ i
-  obtain ⟨hz2_0, hz2_1⟩ := hz_Icc x₂ i
-  have habs_mul : |(ℓ : ℝ) * ((q i : ℝ) + β * (w i : ℝ))| ≤ 1 := by
-    rw [hlin, abs_le]
-    constructor <;> linarith
-  rw [abs_mul, abs_of_pos hℓ_real_pos] at habs_mul
-  rw [le_div_iff₀ hℓ_real_pos]
-  linarith
-
-theorem exists_merged_speeds {k : ℕ} (hk : 3 ≤ k) {w : Fin k → ℕ}
-    (hw : ∀ i, 0 < w i) (hmono : StrictMono w) {q : Fin k → ℤ}
-    (hnot_prop : ¬ ∃ γ : ℝ, ∀ i : Fin k, (q i : ℝ) = γ * (w i : ℝ)) :
-    ∃ (Δw Δq : ℤ) (m : ℕ) (u : Fin m → ℕ),
-      1 ≤ m ∧ m < k ∧ (∀ j : Fin m, 0 < u j) ∧ StrictMono u ∧
-      ∀ i : Fin k, ∃ j : Fin m, |q i * Δw - (w i : ℤ) * Δq| = (u j : ℤ) := by
-  have huniv_ne : (Finset.univ : Finset (Fin k)).Nonempty := by
-    refine ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
-  let ratio : Fin k → ℝ := fun i => (q i : ℝ) / (w i : ℝ)
-  obtain ⟨i_min, _, hmin⟩ := Finset.exists_min_image Finset.univ ratio huniv_ne
-  obtain ⟨i_max, _, hmax⟩ := Finset.exists_max_image Finset.univ ratio huniv_ne
-  have hlt_ratio : ratio i_min < ratio i_max := by
-    rcases lt_or_eq_of_le (hmin i_max (Finset.mem_univ _)) with hlt | heq
-    · exact hlt
-    · exfalso
-      apply hnot_prop
-      refine ⟨ratio i_min, fun i => ?_⟩
-      have hi_ge := hmin i (Finset.mem_univ _)
-      have hi_le := hmax i (Finset.mem_univ _)
-      have hi_eq : ratio i = ratio i_min := by linarith
-      dsimp [ratio] at hi_eq
-      have hwi : (0 : ℝ) < (w i : ℝ) := Nat.cast_pos.mpr (hw i)
-      exact (div_eq_iff (ne_of_gt hwi)).mp hi_eq
-  have hne_idx : i_min ≠ i_max := fun h => by rw [h] at hlt_ratio; exact lt_irrefl _ hlt_ratio
-  let a : Fin k := if i_min < i_max then i_min else i_max
-  let b : Fin k := if i_min < i_max then i_max else i_min
-  have hab_lt : a < b := by
-    dsimp [a, b]
-    split_ifs with h
-    · exact h
-    · exact lt_of_le_of_ne (le_of_not_gt h) hne_idx.symm
-  have hab_ne : a ≠ b := ne_of_lt hab_lt
-  have hwa_lt_wb : w a < w b := hmono hab_lt
-  let Δw : ℤ := (w b : ℤ) - (w a : ℤ)
-  let Δq : ℤ := q b - q a
-  have hΔw_pos : (0 : ℝ) < (Δw : ℝ) := by
-    dsimp [Δw]
-    push_cast
-    exact sub_pos.mpr (Nat.cast_lt.mpr hwa_lt_wb)
-  have hdet_ne : ∀ i : Fin k, q i * Δw - (w i : ℤ) * Δq ≠ 0 := by
-    intro i
-    have hwi_pos : (0 : ℝ) < (w i : ℝ) := Nat.cast_pos.mpr (hw i)
-    have hwa_pos : (0 : ℝ) < (w a : ℝ) := Nat.cast_pos.mpr (hw a)
-    have hwb_pos : (0 : ℝ) < (w b : ℝ) := Nat.cast_pos.mpr (hw b)
-    have hreal_ne : (q i : ℝ) * (Δw : ℝ) - (w i : ℝ) * (Δq : ℝ) ≠ 0 := by
-      by_cases hcond : i_min < i_max
-      · have ha_eq : a = i_min := if_pos hcond
-        have hb_eq : b = i_max := if_pos hcond
-        have hi_le : ratio i ≤ ratio b := by rw [hb_eq]; exact hmax i (Finset.mem_univ _)
-        have ha_lt_b : ratio a < ratio b := by rw [ha_eq, hb_eq]; exact hlt_ratio
-        dsimp [ratio] at hi_le ha_lt_b
-        rw [div_lt_div_iff₀ hwa_pos hwb_pos] at ha_lt_b
-        rw [div_le_div_iff₀ hwi_pos hwb_pos] at hi_le
-        have h1 : (q i : ℝ) * (w b : ℝ) ≤ (q b : ℝ) * (w i : ℝ) := hi_le
-        have h2 : (q a : ℝ) * (w b : ℝ) < (q b : ℝ) * (w a : ℝ) := ha_lt_b
-        have hΔw_eq : (Δw : ℝ) = (w b : ℝ) - (w a : ℝ) := by dsimp [Δw]; push_cast; rfl
-        have hΔq_eq : (Δq : ℝ) = (q b : ℝ) - (q a : ℝ) := by dsimp [Δq]; push_cast; rfl
-        rw [hΔw_eq, hΔq_eq]
-        have hprod : ((q i : ℝ) * ((w b : ℝ) - (w a : ℝ)) -
-            (w i : ℝ) * ((q b : ℝ) - (q a : ℝ))) * (w b : ℝ) < 0 := by
-          calc
-            ((q i : ℝ) * ((w b : ℝ) - (w a : ℝ)) -
-                (w i : ℝ) * ((q b : ℝ) - (q a : ℝ))) * (w b : ℝ)
-              = ((q i : ℝ) * (w b : ℝ) - (q b : ℝ) * (w i : ℝ)) * ((w b : ℝ) - (w a : ℝ)) +
-                (w i : ℝ) * ((q a : ℝ) * (w b : ℝ) - (q b : ℝ) * (w a : ℝ)) := by ring
-            _ < 0 := by
-              have hterm1 : ((q i : ℝ) * (w b : ℝ) - (q b : ℝ) * (w i : ℝ)) *
-                  ((w b : ℝ) - (w a : ℝ)) ≤ 0 :=
-                mul_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
-              have hterm2 : (w i : ℝ) * ((q a : ℝ) * (w b : ℝ) - (q b : ℝ) * (w a : ℝ)) < 0 :=
-                mul_neg_of_pos_of_neg hwi_pos (by linarith)
-              linarith
-        intro hzero
-        rw [hzero, zero_mul] at hprod
-        exact lt_irrefl 0 hprod
-      · have ha_eq : a = i_max := if_neg hcond
-        have hb_eq : b = i_min := if_neg hcond
-        have hi_ge : ratio b ≤ ratio i := by rw [hb_eq]; exact hmin i (Finset.mem_univ _)
-        have hb_lt_a : ratio b < ratio a := by rw [ha_eq, hb_eq]; exact hlt_ratio
-        dsimp [ratio] at hi_ge hb_lt_a
-        rw [div_lt_div_iff₀ hwb_pos hwa_pos] at hb_lt_a
-        rw [div_le_div_iff₀ hwb_pos hwi_pos] at hi_ge
-        have h1 : (q b : ℝ) * (w i : ℝ) ≤ (q i : ℝ) * (w b : ℝ) := hi_ge
-        have h2 : (q b : ℝ) * (w a : ℝ) < (q a : ℝ) * (w b : ℝ) := hb_lt_a
-        have hΔw_eq : (Δw : ℝ) = (w b : ℝ) - (w a : ℝ) := by dsimp [Δw]; push_cast; rfl
-        have hΔq_eq : (Δq : ℝ) = (q b : ℝ) - (q a : ℝ) := by dsimp [Δq]; push_cast; rfl
-        rw [hΔw_eq, hΔq_eq]
-        have hprod : 0 < ((q i : ℝ) * ((w b : ℝ) - (w a : ℝ)) -
-            (w i : ℝ) * ((q b : ℝ) - (q a : ℝ))) * (w b : ℝ) := by
-          calc
-            0 < ((q i : ℝ) * (w b : ℝ) - (q b : ℝ) * (w i : ℝ)) * ((w b : ℝ) - (w a : ℝ)) +
-                (w i : ℝ) * ((q a : ℝ) * (w b : ℝ) - (q b : ℝ) * (w a : ℝ)) := by
-              have hterm1 : 0 ≤ ((q i : ℝ) * (w b : ℝ) - (q b : ℝ) * (w i : ℝ)) *
-                  ((w b : ℝ) - (w a : ℝ)) :=
-                mul_nonneg (by linarith) (by linarith)
-              have hterm2 : 0 < (w i : ℝ) * ((q a : ℝ) * (w b : ℝ) - (q b : ℝ) * (w a : ℝ)) :=
-                mul_pos hwi_pos (by linarith)
-              linarith
-            _ = ((q i : ℝ) * ((w b : ℝ) - (w a : ℝ)) -
-                (w i : ℝ) * ((q b : ℝ) - (q a : ℝ))) * (w b : ℝ) := by ring
-        intro hzero
-        rw [hzero, zero_mul] at hprod
-        exact lt_irrefl 0 hprod
-    intro hzero
-    apply hreal_ne
-    exact_mod_cast hzero
-  have hdet_ab : q a * Δw - (w a : ℤ) * Δq = q b * Δw - (w b : ℤ) * Δq := by
-    dsimp [Δw, Δq]
-    ring
-  let D : Fin k → ℕ := fun i => (q i * Δw - (w i : ℤ) * Δq).natAbs
-  let U : Finset ℕ := (Finset.univ.erase b).image D
-  have ha_mem_erase : a ∈ Finset.univ.erase b :=
-    Finset.mem_erase.mpr ⟨hab_ne, Finset.mem_univ a⟩
-  have hU_nonempty : U.Nonempty := ⟨D a, Finset.mem_image_of_mem D ha_mem_erase⟩
-  let m : ℕ := U.card
-  have hm_ge : 1 ≤ m := Finset.card_pos.mpr hU_nonempty
-  have hm_lt : m < k := by
-    calc
-      m ≤ (Finset.univ.erase b).card := Finset.card_image_le
-      _ = k - 1 := by rw [Finset.card_erase_of_mem (Finset.mem_univ b), Finset.card_fin]
-      _ < k := by omega
-  let emb := U.orderEmbOfFin rfl
-  let u : Fin m → ℕ := fun j => emb j
-  have hu_mono : StrictMono u := emb.strictMono
-  have hu_pos : ∀ j : Fin m, 0 < u j := by
-    intro j
-    have hj_mem : u j ∈ U := Finset.orderEmbOfFin_mem U rfl j
-    obtain ⟨i, _, hi_eq⟩ := Finset.mem_image.mp hj_mem
-    rw [← hi_eq]
-    exact Int.natAbs_pos.mpr (hdet_ne i)
-  refine ⟨Δw, Δq, m, u, hm_ge, hm_lt, hu_pos, hu_mono, ?_⟩
-  intro i
-  have hDi_mem : D i ∈ U := by
-    by_cases hib : i = b
-    · subst hib
-      have hDa_eq : D b = D a := by
-        dsimp [D]
-        rw [hdet_ab]
-      rw [hDa_eq]
-      exact Finset.mem_image_of_mem D ha_mem_erase
-    · exact Finset.mem_image_of_mem D (Finset.mem_erase.mpr ⟨hib, Finset.mem_univ i⟩)
-  have hDi_range : D i ∈ Set.range emb := by
-    rw [Finset.range_orderEmbOfFin]
-    exact hDi_mem
-  obtain ⟨j, hj⟩ := hDi_range
-  refine ⟨j, ?_⟩
-  have hcast : ((D i : ℕ) : ℤ) = |q i * Δw - (w i : ℤ) * Δq| := Int.natCast_natAbs _
-  rw [← hcast, ← hj]
 
 theorem mss_gcd_sum_reduction_gen (k ℓ : ℕ) (δ₁ δ : ℝ) (hk : 3 ≤ k)
     (hℓ : 2 ≤ ℓ)
@@ -837,18 +281,10 @@ theorem step {K n d ℓ : ℕ} {δ₁ : ℝ} (hK : 3 ≤ K) (hn : 0 < n) (hnd : 
   have h4 := Nat.mul_le_mul_left (K ^ K) h1
   omega
 
-theorem LR_one : LR 1 (1 / 3) := fun u hu _ => by
-  obtain ⟨t, h1, h2⟩ := lrc_pos_one (fun i => (u i : ℝ)) (fun i => Nat.cast_pos.mpr (hu i))
-  exact ⟨t, h1, fun i => le_trans (by norm_num) (h2 i)⟩
+theorem LR_one : LR 1 (1 / 3) := LR.mono (lrc_nat_le_four 1 le_rfl (by norm_num)) (by norm_num)
 
-theorem LR_two : LR 2 (1 / 3) := fun u hu hm => by
-  obtain ⟨t, h1, h2⟩ := lrc_pos_two (fun i => (u i : ℝ)) (fun i => Nat.cast_pos.mpr (hu i))
-    (fun i j hij => Nat.cast_lt.mpr (hm hij))
-  exact ⟨t, h1, fun i => le_trans (by norm_num) (h2 i)⟩
+theorem LR_two : LR 2 (1 / 3) := LR.mono (lrc_nat_le_four 2 (by norm_num) (by norm_num)) (by norm_num)
 
-
-
-/-! ### Packed 8-bit lanes -/
 
 /-- `n` lanes of eight bits, lane `i` holding `f i`. -/
 def pk (n : ℕ) (f : ℕ → ℕ) : ℕ := ∑ i ∈ Finset.range n, f i * 256 ^ i
@@ -2031,7 +1467,7 @@ def Wk (n d p g h K : ℕ) (ds : List ℕ) : Prop :=
     (enc h (fun _ => true) * (256 ^ h + 1) - per' h (bA n d p g)) (256 ^ h) (enc h fun _ => true) (8 * h) h K ds
     (enc (2 * h) fun k => (fun i => !Nat.beq i 0) (k % h)) = true
 
-theorem Wk.start (n d p g h K : ℕ) (ds : List ℕ) : Wk n d p g h K (ds.take 0) := rfl
+theorem Wk.start {n d p g h K : ℕ} {ds : List ℕ} : Wk n d p g h K (ds.take 0) := rfl
 
 theorem Wk.next {n d p g h K : ℕ} {ds : List ℕ} {a : ℕ} (m : ℕ) (h1 : Wk n d p g h K (ds.take a))
     (h2 : chk n d p g h K ds a m = true) : Wk n d p g h K (ds.take (a + m)) := by
@@ -2070,10 +1506,10 @@ theorem dok_spec {h : ℕ} {ds : List ℕ} (H : dok h ds = true) :
       · rw [hb']; exact List.mem_cons_self ..
 
 /-- A finished search: `p` divides one of `K + 2` speeds, or there is a good time. -/
-theorem pok {n d p g h K : ℕ} {ds : List ℕ} (hnd : n ≤ d) (hG : gok n d p g h = true) (hD : dok h ds = true)
+theorem pok {n d p g h K : ℕ} {ds : List ℕ} (hnd : n ≤ d) (H : PLift (gok n d p g h = true ∧ dok h ds = true))
     (hW : Wk n d p g h K ds) : POK (K + 2) n d p := by
-  obtain ⟨hp, hgh, hh, hs, hb, k0, hk0, hbk0⟩ := gok_spec hG
-  obtain ⟨hd1, hd2⟩ := dok_spec hD
+  obtain ⟨hp, hgh, hh, hs, hb, k0, hk0, hbk0⟩ := gok_spec H.down.1
+  obtain ⟨hd1, hd2⟩ := dok_spec H.down.2
   intro y hy hodd
   have h0 : 0 < h := by omega
   have hpp : 0 < p := by omega
@@ -2254,13 +1690,6 @@ theorem pok {n d p g h K : ℕ} {ds : List ℕ} (hnd : n ≤ d) (hG : gok n d p 
 theorem Wk.done {n d p g h K : ℕ} {ds : List ℕ} {a : ℕ} (h1 : Wk n d p g h K (ds.take a)) (h2 : ds.length ≤ a) :
     Wk n d p g h K ds := by rwa [List.take_of_length_le h2] at h1
 
-def ds3_29 : List ℕ := [2, 3, 4, 5, 7, 1, 6]
-def ds3_37 : List ℕ := [8, 2, 3, 4, 7, 1, 5, 6, 9]
-def ds4_41 : List ℕ := [8, 2, 3, 4, 5, 9, 10, 1, 6, 7]
-def ds4_61 : List ℕ := [2, 5, 6, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 1]
-def ds4_71 : List ℕ := [12, 7, 9, 10, 11, 15, 16, 17, 1, 2, 4, 5, 8, 13, 14, 3, 6]
-def ds4_97 : List ℕ := [20, 1, 2, 4, 9, 11, 12, 13, 15, 16, 21, 22, 23, 3, 5, 6, 7, 10, 17, 18, 19, 8, 24, 14]
-def ds4_107 : List ℕ := [2, 12, 16, 17, 3, 4, 5, 6, 7, 9, 11, 13, 19, 20, 25, 26, 8, 10, 14, 15, 21, 22, 23, 24, 18, 1]
 def ds5_31 : List ℕ := [5, 7, 1, 2, 4, 6, 3]
 def ds5_37 : List ℕ := [9, 2, 4, 5, 6, 7, 8, 1, 3]
 def ds5_61 : List ℕ := [8, 2, 4, 7, 9, 13, 14, 15, 3, 5, 6, 10, 11, 12, 1]
@@ -2630,14 +2059,10 @@ theorem S2 :
   (chk 161 1000 67 2 33 3 ds5_67 0 16 = true)) ∧
   ((chk 161 1000 61 2 30 3 ds5_61 0 15 = true) ∧
   (chk 161 1000 37 2 18 3 ds5_37 0 9 = true)))) ∧
-  ((((chk 39 200 97 5 48 2 ds4_97 0 24 = true) ∧
-  (chk 39 200 107 2 53 2 ds4_107 0 26 = true)) ∧
-  ((chk 39 200 61 2 30 2 ds4_61 0 15 = true) ∧
-  (chk 39 200 71 7 35 2 ds4_71 0 17 = true))) ∧
+  (True ∧
   (((chk 161 1000 31 11 15 3 ds5_31 0 7 = true) ∧
-  (chk 39 200 41 6 20 2 ds4_41 0 10 = true)) ∧
-  ((chk 6 25 37 2 18 1 ds3_37 0 9 = true) ∧
-  (chk 6 25 29 2 14 1 ds3_29 0 7 = true))))))))) :=
+  True) ∧
+  True))))))) :=
   ⟨⟨⟨⟨⟨⟨⟨(by decide +kernel),
   ⟨(by decide +kernel),
   (by decide +kernel)⟩⟩,
@@ -2878,14 +2303,10 @@ theorem S2 :
   (by decide +kernel)⟩,
   ⟨(by decide +kernel),
   (by decide +kernel)⟩⟩⟩,
-  ⟨⟨⟨(by decide +kernel),
-  (by decide +kernel)⟩,
-  ⟨(by decide +kernel),
-  (by decide +kernel)⟩⟩,
+  ⟨trivial,
   ⟨⟨(by decide +kernel),
-  (by decide +kernel)⟩,
-  ⟨(by decide +kernel),
-  (by decide +kernel)⟩⟩⟩⟩⟩⟩⟩⟩
+  trivial⟩,
+  trivial⟩⟩⟩⟩⟩⟩⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
@@ -3127,695 +2548,634 @@ def c9_349_2 : PLift (chk 1 11 349 7 174 7 ds9_349 2 1 = true) := ⟨by decide +
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 def c9_349_3 : PLift (chk 1 11 349 7 174 7 ds9_349 3 1 = true) := ⟨by decide +kernel⟩
-def g3_29 : PLift (gok 6 25 29 2 14 = true ∧ dok 14 ds3_29 = true) := ⟨by decide +kernel, by decide +kernel⟩
-theorem p3_29 : POK 3 6 25 29 :=
-  pok (n := 6) (d := 25) (p := 29) (g := 2) (h := 14) (K := 1) (ds := ds3_29) (by decide) g3_29.down.1 g3_29.down.2
-    (Wk.done (Wk.next 7 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.2.2.2) (by decide))
-
-def g3_37 : PLift (gok 6 25 37 2 18 = true ∧ dok 18 ds3_37 = true) := ⟨by decide +kernel, by decide +kernel⟩
-theorem p3_37 : POK 3 6 25 37 :=
-  pok (n := 6) (d := 25) (p := 37) (g := 2) (h := 18) (K := 1) (ds := ds3_37) (by decide) g3_37.down.1 g3_37.down.2
-    (Wk.done (Wk.next 9 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.2.2.1) (by decide))
-
-def g4_41 : PLift (gok 39 200 41 6 20 = true ∧ dok 20 ds4_41 = true) := ⟨by decide +kernel, by decide +kernel⟩
-theorem p4_41 : POK 4 39 200 41 :=
-  pok (n := 39) (d := 200) (p := 41) (g := 6) (h := 20) (K := 2) (ds := ds4_41) (by decide) g4_41.down.1 g4_41.down.2
-    (Wk.done (Wk.next 10 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.2.1.2) (by decide))
-
-def g4_61 : PLift (gok 39 200 61 2 30 = true ∧ dok 30 ds4_61 = true) := ⟨by decide +kernel, by decide +kernel⟩
-theorem p4_61 : POK 4 39 200 61 :=
-  pok (n := 39) (d := 200) (p := 61) (g := 2) (h := 30) (K := 2) (ds := ds4_61) (by decide) g4_61.down.1 g4_61.down.2
-    (Wk.done (Wk.next 15 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.1.2.1) (by decide))
-
-def g4_71 : PLift (gok 39 200 71 7 35 = true ∧ dok 35 ds4_71 = true) := ⟨by decide +kernel, by decide +kernel⟩
-theorem p4_71 : POK 4 39 200 71 :=
-  pok (n := 39) (d := 200) (p := 71) (g := 7) (h := 35) (K := 2) (ds := ds4_71) (by decide) g4_71.down.1 g4_71.down.2
-    (Wk.done (Wk.next 17 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.1.2.2) (by decide))
-
-def g4_97 : PLift (gok 39 200 97 5 48 = true ∧ dok 48 ds4_97 = true) := ⟨by decide +kernel, by decide +kernel⟩
-theorem p4_97 : POK 4 39 200 97 :=
-  pok (n := 39) (d := 200) (p := 97) (g := 5) (h := 48) (K := 2) (ds := ds4_97) (by decide) g4_97.down.1 g4_97.down.2
-    (Wk.done (Wk.next 24 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.1.1.1) (by decide))
-
-def g4_107 : PLift (gok 39 200 107 2 53 = true ∧ dok 53 ds4_107 = true) := ⟨by decide +kernel, by decide +kernel⟩
-theorem p4_107 : POK 4 39 200 107 :=
-  pok (n := 39) (d := 200) (p := 107) (g := 2) (h := 53) (K := 2) (ds := ds4_107) (by decide) g4_107.down.1 g4_107.down.2
-    (Wk.done (Wk.next 26 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.1.1.2) (by decide))
-
 def g5_31 : PLift (gok 161 1000 31 11 15 = true ∧ dok 15 ds5_31 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_31 : POK 5 161 1000 31 :=
-  pok (n := 161) (d := 1000) (p := 31) (g := 11) (h := 15) (K := 3) (ds := ds5_31) (by decide) g5_31.down.1 g5_31.down.2
-    (Wk.done (Wk.next 7 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.2.2.1.1) (by decide))
+  pok (by decide) g5_31
+    (Wk.done (Wk.next 7 Wk.start S2.2.2.2.2.2.2.1.1) (by decide))
 
 def g5_37 : PLift (gok 161 1000 37 2 18 = true ∧ dok 18 ds5_37 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_37 : POK 5 161 1000 37 :=
-  pok (n := 161) (d := 1000) (p := 37) (g := 2) (h := 18) (K := 3) (ds := ds5_37) (by decide) g5_37.down.1 g5_37.down.2
-    (Wk.done (Wk.next 9 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.1.2.2.2) (by decide))
+  pok (by decide) g5_37
+    (Wk.done (Wk.next 9 Wk.start S2.2.2.2.2.1.2.2.2) (by decide))
 
 def g5_61 : PLift (gok 161 1000 61 2 30 = true ∧ dok 30 ds5_61 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_61 : POK 5 161 1000 61 :=
-  pok (n := 161) (d := 1000) (p := 61) (g := 2) (h := 30) (K := 3) (ds := ds5_61) (by decide) g5_61.down.1 g5_61.down.2
-    (Wk.done (Wk.next 15 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.1.2.2.1) (by decide))
+  pok (by decide) g5_61
+    (Wk.done (Wk.next 15 Wk.start S2.2.2.2.2.1.2.2.1) (by decide))
 
 def g5_67 : PLift (gok 161 1000 67 2 33 = true ∧ dok 33 ds5_67 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_67 : POK 5 161 1000 67 :=
-  pok (n := 161) (d := 1000) (p := 67) (g := 2) (h := 33) (K := 3) (ds := ds5_67) (by decide) g5_67.down.1 g5_67.down.2
-    (Wk.done (Wk.next 16 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.1.2.1.2) (by decide))
+  pok (by decide) g5_67
+    (Wk.done (Wk.next 16 Wk.start S2.2.2.2.2.1.2.1.2) (by decide))
 
 def g5_73 : PLift (gok 161 1000 73 5 36 = true ∧ dok 36 ds5_73 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_73 : POK 5 161 1000 73 :=
-  pok (n := 161) (d := 1000) (p := 73) (g := 5) (h := 36) (K := 3) (ds := ds5_73) (by decide) g5_73.down.1 g5_73.down.2
-    (Wk.done (Wk.next 18 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.1.2.1.1) (by decide))
+  pok (by decide) g5_73
+    (Wk.done (Wk.next 18 Wk.start S2.2.2.2.2.1.2.1.1) (by decide))
 
 def g5_79 : PLift (gok 161 1000 79 3 39 = true ∧ dok 39 ds5_79 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_79 : POK 5 161 1000 79 :=
-  pok (n := 161) (d := 1000) (p := 79) (g := 3) (h := 39) (K := 3) (ds := ds5_79) (by decide) g5_79.down.1 g5_79.down.2
-    (Wk.done (Wk.next 19 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.1.1.2.2) (by decide))
+  pok (by decide) g5_79
+    (Wk.done (Wk.next 19 Wk.start S2.2.2.2.2.1.1.2.2) (by decide))
 
 def g5_83 : PLift (gok 161 1000 83 14 41 = true ∧ dok 41 ds5_83 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_83 : POK 5 161 1000 83 :=
-  pok (n := 161) (d := 1000) (p := 83) (g := 14) (h := 41) (K := 3) (ds := ds5_83) (by decide) g5_83.down.1 g5_83.down.2
-    (Wk.done (Wk.next 20 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.1.1.2.1) (by decide))
+  pok (by decide) g5_83
+    (Wk.done (Wk.next 20 Wk.start S2.2.2.2.2.1.1.2.1) (by decide))
 
 def g5_97 : PLift (gok 161 1000 97 10 48 = true ∧ dok 48 ds5_97 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_97 : POK 5 161 1000 97 :=
-  pok (n := 161) (d := 1000) (p := 97) (g := 10) (h := 48) (K := 3) (ds := ds5_97) (by decide) g5_97.down.1 g5_97.down.2
-    (Wk.done (Wk.next 24 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.2.1.1.1.2) (by decide))
+  pok (by decide) g5_97
+    (Wk.done (Wk.next 24 Wk.start S2.2.2.2.2.1.1.1.2) (by decide))
 
 def g5_103 : PLift (gok 161 1000 103 20 51 = true ∧ dok 51 ds5_103 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_103 : POK 5 161 1000 103 :=
-  pok (n := 161) (d := 1000) (p := 103) (g := 20) (h := 51) (K := 3) (ds := ds5_103) (by decide) g5_103.down.1 g5_103.down.2
-    (Wk.done (Wk.next 25 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.2.2.2.1) (by decide))
+  pok (by decide) g5_103
+    (Wk.done (Wk.next 25 Wk.start S2.2.2.2.1.2.2.2.1) (by decide))
 
 def g5_109 : PLift (gok 161 1000 109 18 54 = true ∧ dok 54 ds5_109 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p5_109 : POK 5 161 1000 109 :=
-  pok (n := 161) (d := 1000) (p := 109) (g := 18) (h := 54) (K := 3) (ds := ds5_109) (by decide) g5_109.down.1 g5_109.down.2
-    (Wk.done (Wk.next 27 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.2.2.2.2) (by decide))
+  pok (by decide) g5_109
+    (Wk.done (Wk.next 27 Wk.start S2.2.2.2.1.2.2.2.2) (by decide))
 
 def g6_71 : PLift (gok 277 2000 71 21 35 = true ∧ dok 35 ds6_71 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_71 : POK 6 277 2000 71 :=
-  pok (n := 277) (d := 2000) (p := 71) (g := 21) (h := 35) (K := 4) (ds := ds6_71) (by decide) g6_71.down.1 g6_71.down.2
-    (Wk.done (Wk.next 17 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.2.2.1.2) (by decide))
+  pok (by decide) g6_71
+    (Wk.done (Wk.next 17 Wk.start S2.2.2.2.1.2.2.1.2) (by decide))
 
 def g6_79 : PLift (gok 277 2000 79 3 39 = true ∧ dok 39 ds6_79 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_79 : POK 6 277 2000 79 :=
-  pok (n := 277) (d := 2000) (p := 79) (g := 3) (h := 39) (K := 4) (ds := ds6_79) (by decide) g6_79.down.1 g6_79.down.2
-    (Wk.done (Wk.next 19 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.2.1.2.2) (by decide))
+  pok (by decide) g6_79
+    (Wk.done (Wk.next 19 Wk.start S2.2.2.2.1.2.1.2.2) (by decide))
 
 def g6_97 : PLift (gok 277 2000 97 15 48 = true ∧ dok 48 ds6_97 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_97 : POK 6 277 2000 97 :=
-  pok (n := 277) (d := 2000) (p := 97) (g := 15) (h := 48) (K := 4) (ds := ds6_97) (by decide) g6_97.down.1 g6_97.down.2
-    (Wk.done (Wk.next 24 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.2.1.1.1) (by decide))
+  pok (by decide) g6_97
+    (Wk.done (Wk.next 24 Wk.start S2.2.2.2.1.2.1.1.1) (by decide))
 
 def g6_101 : PLift (gok 277 2000 101 3 50 = true ∧ dok 50 ds6_101 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_101 : POK 6 277 2000 101 :=
-  pok (n := 277) (d := 2000) (p := 101) (g := 3) (h := 50) (K := 4) (ds := ds6_101) (by decide) g6_101.down.1 g6_101.down.2
-    (Wk.done (Wk.next 25 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.2.1.2.1) (by decide))
+  pok (by decide) g6_101
+    (Wk.done (Wk.next 25 Wk.start S2.2.2.2.1.2.1.2.1) (by decide))
 
 def g6_107 : PLift (gok 277 2000 107 5 53 = true ∧ dok 53 ds6_107 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_107 : POK 6 277 2000 107 :=
-  pok (n := 277) (d := 2000) (p := 107) (g := 5) (h := 53) (K := 4) (ds := ds6_107) (by decide) g6_107.down.1 g6_107.down.2
-    (Wk.done (Wk.next 26 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.2.1.1.2) (by decide))
+  pok (by decide) g6_107
+    (Wk.done (Wk.next 26 Wk.start S2.2.2.2.1.2.1.1.2) (by decide))
 
 def g6_113 : PLift (gok 277 2000 113 12 56 = true ∧ dok 56 ds6_113 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_113 : POK 6 277 2000 113 :=
-  pok (n := 277) (d := 2000) (p := 113) (g := 12) (h := 56) (K := 4) (ds := ds6_113) (by decide) g6_113.down.1 g6_113.down.2
-    (Wk.done (Wk.next 28 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.1.2.2.2) (by decide))
+  pok (by decide) g6_113
+    (Wk.done (Wk.next 28 Wk.start S2.2.2.2.1.1.2.2.2) (by decide))
 
 def g6_127 : PLift (gok 277 2000 127 6 63 = true ∧ dok 63 ds6_127 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_127 : POK 6 277 2000 127 :=
-  pok (n := 277) (d := 2000) (p := 127) (g := 6) (h := 63) (K := 4) (ds := ds6_127) (by decide) g6_127.down.1 g6_127.down.2
-    (Wk.done (Wk.next 31 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.1.2.1.2) (by decide))
+  pok (by decide) g6_127
+    (Wk.done (Wk.next 31 Wk.start S2.2.2.2.1.1.2.1.2) (by decide))
 
 def g6_137 : PLift (gok 277 2000 137 3 68 = true ∧ dok 68 ds6_137 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_137 : POK 6 277 2000 137 :=
-  pok (n := 277) (d := 2000) (p := 137) (g := 3) (h := 68) (K := 4) (ds := ds6_137) (by decide) g6_137.down.1 g6_137.down.2
-    (Wk.done (Wk.next 34 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.1.1.2.2) (by decide))
+  pok (by decide) g6_137
+    (Wk.done (Wk.next 34 Wk.start S2.2.2.2.1.1.1.2.2) (by decide))
 
 def g6_139 : PLift (gok 277 2000 139 18 69 = true ∧ dok 69 ds6_139 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_139 : POK 6 277 2000 139 :=
-  pok (n := 277) (d := 2000) (p := 139) (g := 18) (h := 69) (K := 4) (ds := ds6_139) (by decide) g6_139.down.1 g6_139.down.2
-    (Wk.done (Wk.next 34 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.2.2.1.1) (by decide))
+  pok (by decide) g6_139
+    (Wk.done (Wk.next 34 Wk.start S2.2.2.1.2.2.2.1.1) (by decide))
 
 def g6_149 : PLift (gok 277 2000 149 3 74 = true ∧ dok 74 ds6_149 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_149 : POK 6 277 2000 149 :=
-  pok (n := 277) (d := 2000) (p := 149) (g := 3) (h := 74) (K := 4) (ds := ds6_149) (by decide) g6_149.down.1 g6_149.down.2
-    (Wk.done (Wk.next 37 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.2.2.2.2) (by decide))
+  pok (by decide) g6_149
+    (Wk.done (Wk.next 37 Wk.start S2.2.2.1.2.2.2.2.2) (by decide))
 
 def g6_151 : PLift (gok 277 2000 151 7 75 = true ∧ dok 75 ds6_151 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_151 : POK 6 277 2000 151 :=
-  pok (n := 277) (d := 2000) (p := 151) (g := 7) (h := 75) (K := 4) (ds := ds6_151) (by decide) g6_151.down.1 g6_151.down.2
-    (Wk.done (Wk.next 37 (Wk.start _ _ _ _ _ _ _) S2.2.2.2.1.1.1.2.1) (by decide))
+  pok (by decide) g6_151
+    (Wk.done (Wk.next 37 Wk.start S2.2.2.2.1.1.1.2.1) (by decide))
 
 def g6_157 : PLift (gok 277 2000 157 5 78 = true ∧ dok 78 ds6_157 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_157 : POK 6 277 2000 157 :=
-  pok (n := 277) (d := 2000) (p := 157) (g := 5) (h := 78) (K := 4) (ds := ds6_157) (by decide) g6_157.down.1 g6_157.down.2
-    (Wk.done (Wk.next 39 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.2.2.2.1) (by decide))
+  pok (by decide) g6_157
+    (Wk.done (Wk.next 39 Wk.start S2.2.2.1.2.2.2.2.1) (by decide))
 
 def g6_163 : PLift (gok 277 2000 163 18 81 = true ∧ dok 81 ds6_163 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_163 : POK 6 277 2000 163 :=
-  pok (n := 277) (d := 2000) (p := 163) (g := 18) (h := 81) (K := 4) (ds := ds6_163) (by decide) g6_163.down.1 g6_163.down.2
-    (Wk.done (Wk.next 40 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.2.1.2.1) (by decide))
+  pok (by decide) g6_163
+    (Wk.done (Wk.next 40 Wk.start S2.2.2.1.2.2.1.2.1) (by decide))
 
 def g6_167 : PLift (gok 277 2000 167 15 83 = true ∧ dok 83 ds6_167 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_167 : POK 6 277 2000 167 :=
-  pok (n := 277) (d := 2000) (p := 167) (g := 15) (h := 83) (K := 4) (ds := ds6_167) (by decide) g6_167.down.1 g6_167.down.2
-    (Wk.done (Wk.next 41 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.1.2.2.1) (by decide))
+  pok (by decide) g6_167
+    (Wk.done (Wk.next 41 Wk.start S2.2.2.1.2.1.2.2.1) (by decide))
 
 def g6_173 : PLift (gok 277 2000 173 8 86 = true ∧ dok 86 ds6_173 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_173 : POK 6 277 2000 173 :=
-  pok (n := 277) (d := 2000) (p := 173) (g := 8) (h := 86) (K := 4) (ds := ds6_173) (by decide) g6_173.down.1 g6_173.down.2
-    (Wk.done (Wk.next 43 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.2.2.1.2) (by decide))
+  pok (by decide) g6_173
+    (Wk.done (Wk.next 43 Wk.start S2.2.2.1.2.2.2.1.2) (by decide))
 
 def g6_179 : PLift (gok 277 2000 179 10 89 = true ∧ dok 89 ds6_179 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p6_179 : POK 6 277 2000 179 :=
-  pok (n := 277) (d := 2000) (p := 179) (g := 10) (h := 89) (K := 4) (ds := ds6_179) (by decide) g6_179.down.1 g6_179.down.2
-    (Wk.done (Wk.next 44 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.2.1.1.2) (by decide))
+  pok (by decide) g6_179
+    (Wk.done (Wk.next 44 Wk.start S2.2.2.1.2.2.1.1.2) (by decide))
 
 def g7_97 : PLift (gok 121 1000 97 7 48 = true ∧ dok 48 ds7_97 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_97 : POK 7 121 1000 97 :=
-  pok (n := 121) (d := 1000) (p := 97) (g := 7) (h := 48) (K := 5) (ds := ds7_97) (by decide) g7_97.down.1 g7_97.down.2
-    (Wk.done (Wk.next 24 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.1.2.1.2) (by decide))
+  pok (by decide) g7_97
+    (Wk.done (Wk.next 24 Wk.start S2.2.2.1.2.1.2.1.2) (by decide))
 
 def g7_103 : PLift (gok 121 1000 103 5 51 = true ∧ dok 51 ds7_103 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_103 : POK 7 121 1000 103 :=
-  pok (n := 121) (d := 1000) (p := 103) (g := 5) (h := 51) (K := 5) (ds := ds7_103) (by decide) g7_103.down.1 g7_103.down.2
-    (Wk.done (Wk.next 25 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.1.1.1.2) (by decide))
+  pok (by decide) g7_103
+    (Wk.done (Wk.next 25 Wk.start S2.2.2.1.2.1.1.1.2) (by decide))
 
 def g7_107 : PLift (gok 121 1000 107 8 53 = true ∧ dok 53 ds7_107 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_107 : POK 7 121 1000 107 :=
-  pok (n := 121) (d := 1000) (p := 107) (g := 8) (h := 53) (K := 5) (ds := ds7_107) (by decide) g7_107.down.1 g7_107.down.2
-    (Wk.done (Wk.next 26 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.1.1.2.2) (by decide))
+  pok (by decide) g7_107
+    (Wk.done (Wk.next 26 Wk.start S2.2.2.1.2.1.1.2.2) (by decide))
 
 def g7_113 : PLift (gok 121 1000 113 10 56 = true ∧ dok 56 ds7_113 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_113 : POK 7 121 1000 113 :=
-  pok (n := 121) (d := 1000) (p := 113) (g := 10) (h := 56) (K := 5) (ds := ds7_113) (by decide) g7_113.down.1 g7_113.down.2
-    (Wk.done (Wk.next 28 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.2.1.1.1.1) (by decide))
+  pok (by decide) g7_113
+    (Wk.done (Wk.next 28 Wk.start S2.2.2.1.2.1.1.1.1) (by decide))
 
 def g7_127 : PLift (gok 121 1000 127 14 63 = true ∧ dok 63 ds7_127 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_127 : POK 7 121 1000 127 :=
-  pok (n := 121) (d := 1000) (p := 127) (g := 14) (h := 63) (K := 5) (ds := ds7_127) (by decide) g7_127.down.1 g7_127.down.2
-    (Wk.done (Wk.next 31 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.2.1.1.1) (by decide))
+  pok (by decide) g7_127
+    (Wk.done (Wk.next 31 Wk.start S2.2.2.1.1.2.1.1.1) (by decide))
 
 def g7_131 : PLift (gok 121 1000 131 8 65 = true ∧ dok 65 ds7_131 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_131 : POK 7 121 1000 131 :=
-  pok (n := 121) (d := 1000) (p := 131) (g := 8) (h := 65) (K := 5) (ds := ds7_131) (by decide) g7_131.down.1 g7_131.down.2
-    (Wk.done (Wk.next 32 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.2.2.2.2) (by decide))
+  pok (by decide) g7_131
+    (Wk.done (Wk.next 32 Wk.start S2.2.2.1.1.2.2.2.2) (by decide))
 
 def g7_137 : PLift (gok 121 1000 137 3 68 = true ∧ dok 68 ds7_137 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_137 : POK 7 121 1000 137 :=
-  pok (n := 121) (d := 1000) (p := 137) (g := 3) (h := 68) (K := 5) (ds := ds7_137) (by decide) g7_137.down.1 g7_137.down.2
-    (Wk.done (Wk.next 34 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.2.1.1.2) (by decide))
+  pok (by decide) g7_137
+    (Wk.done (Wk.next 34 Wk.start S2.2.2.1.1.2.1.1.2) (by decide))
 
 def g7_139 : PLift (gok 121 1000 139 12 69 = true ∧ dok 69 ds7_139 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_139 : POK 7 121 1000 139 :=
-  pok (n := 121) (d := 1000) (p := 139) (g := 12) (h := 69) (K := 5) (ds := ds7_139) (by decide) g7_139.down.1 g7_139.down.2
-    (Wk.done (Wk.next 34 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.2.2.2.1) (by decide))
+  pok (by decide) g7_139
+    (Wk.done (Wk.next 34 Wk.start S2.2.2.1.1.2.2.2.1) (by decide))
 
 def g7_149 : PLift (gok 121 1000 149 2 74 = true ∧ dok 74 ds7_149 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_149 : POK 7 121 1000 149 :=
-  pok (n := 121) (d := 1000) (p := 149) (g := 2) (h := 74) (K := 5) (ds := ds7_149) (by decide) g7_149.down.1 g7_149.down.2
-    (Wk.done (Wk.next 37 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.2.1.1.2) (by decide))
+  pok (by decide) g7_149
+    (Wk.done (Wk.next 37 Wk.start S2.2.1.2.2.2.1.1.2) (by decide))
 
 def g7_151 : PLift (gok 121 1000 151 14 75 = true ∧ dok 75 ds7_151 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_151 : POK 7 121 1000 151 :=
-  pok (n := 121) (d := 1000) (p := 151) (g := 14) (h := 75) (K := 5) (ds := ds7_151) (by decide) g7_151.down.1 g7_151.down.2
-    (Wk.done (Wk.next 37 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.2.2.2.2) (by decide))
+  pok (by decide) g7_151
+    (Wk.done (Wk.next 37 Wk.start S2.2.1.2.2.2.2.2.2) (by decide))
 
 def g7_157 : PLift (gok 121 1000 157 21 78 = true ∧ dok 78 ds7_157 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_157 : POK 7 121 1000 157 :=
-  pok (n := 121) (d := 1000) (p := 157) (g := 21) (h := 78) (K := 5) (ds := ds7_157) (by decide) g7_157.down.1 g7_157.down.2
-    (Wk.done (Wk.next 39 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.1.2.2.2) (by decide))
+  pok (by decide) g7_157
+    (Wk.done (Wk.next 39 Wk.start S2.2.2.1.1.1.2.2.2) (by decide))
 
 def g7_163 : PLift (gok 121 1000 163 7 81 = true ∧ dok 81 ds7_163 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_163 : POK 7 121 1000 163 :=
-  pok (n := 121) (d := 1000) (p := 163) (g := 7) (h := 81) (K := 5) (ds := ds7_163) (by decide) g7_163.down.1 g7_163.down.2
-    (Wk.done (Wk.next 40 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.1.2.2.1) (by decide))
+  pok (by decide) g7_163
+    (Wk.done (Wk.next 40 Wk.start S2.2.2.1.1.1.2.2.1) (by decide))
 
 def g7_167 : PLift (gok 121 1000 167 15 83 = true ∧ dok 83 ds7_167 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_167 : POK 7 121 1000 167 :=
-  pok (n := 121) (d := 1000) (p := 167) (g := 15) (h := 83) (K := 5) (ds := ds7_167) (by decide) g7_167.down.1 g7_167.down.2
-    (Wk.done (Wk.next 41 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.1.2.2.2) (by decide))
+  pok (by decide) g7_167
+    (Wk.done (Wk.next 41 Wk.start S2.2.1.2.2.1.2.2.2) (by decide))
 
 def g7_173 : PLift (gok 121 1000 173 2 86 = true ∧ dok 86 ds7_173 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_173 : POK 7 121 1000 173 :=
-  pok (n := 121) (d := 1000) (p := 173) (g := 2) (h := 86) (K := 5) (ds := ds7_173) (by decide) g7_173.down.1 g7_173.down.2
-    (Wk.done (Wk.next 43 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.1.2.1.2) (by decide))
+  pok (by decide) g7_173
+    (Wk.done (Wk.next 43 Wk.start S2.2.2.1.1.1.2.1.2) (by decide))
 
 def g7_179 : PLift (gok 121 1000 179 11 89 = true ∧ dok 89 ds7_179 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_179 : POK 7 121 1000 179 :=
-  pok (n := 121) (d := 1000) (p := 179) (g := 11) (h := 89) (K := 5) (ds := ds7_179) (by decide) g7_179.down.1 g7_179.down.2
-    (Wk.done (Wk.next 44 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.2.2.2.1) (by decide))
+  pok (by decide) g7_179
+    (Wk.done (Wk.next 44 Wk.start S2.2.1.2.2.2.2.2.1) (by decide))
 
 def g7_181 : PLift (gok 121 1000 181 24 90 = true ∧ dok 90 ds7_181 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_181 : POK 7 121 1000 181 :=
-  pok (n := 121) (d := 1000) (p := 181) (g := 24) (h := 90) (K := 5) (ds := ds7_181) (by decide) g7_181.down.1 g7_181.down.2
-    (Wk.done (Wk.next 45 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.1.1.2.1) (by decide))
+  pok (by decide) g7_181
+    (Wk.done (Wk.next 45 Wk.start S2.2.2.1.1.1.1.2.1) (by decide))
 
 def g7_191 : PLift (gok 121 1000 191 21 95 = true ∧ dok 95 ds7_191 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_191 : POK 7 121 1000 191 :=
-  pok (n := 121) (d := 1000) (p := 191) (g := 21) (h := 95) (K := 5) (ds := ds7_191) (by decide) g7_191.down.1 g7_191.down.2
-    (Wk.done (Wk.next 47 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.2.2.1.2) (by decide))
+  pok (by decide) g7_191
+    (Wk.done (Wk.next 47 Wk.start S2.2.1.2.1.2.2.1.2) (by decide))
 
 def g7_193 : PLift (gok 121 1000 193 10 96 = true ∧ dok 96 ds7_193 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_193 : POK 7 121 1000 193 :=
-  pok (n := 121) (d := 1000) (p := 193) (g := 10) (h := 96) (K := 5) (ds := ds7_193) (by decide) g7_193.down.1 g7_193.down.2
-    (Wk.done (Wk.next 48 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.1.1.1.1) (by decide))
+  pok (by decide) g7_193
+    (Wk.done (Wk.next 48 Wk.start S2.2.1.2.2.1.1.1.1) (by decide))
 
 def g7_197 : PLift (gok 121 1000 197 3 98 = true ∧ dok 98 ds7_197 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_197 : POK 7 121 1000 197 :=
-  pok (n := 121) (d := 1000) (p := 197) (g := 3) (h := 98) (K := 5) (ds := ds7_197) (by decide) g7_197.down.1 g7_197.down.2
-    (Wk.done (Wk.next 49 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.2.1.1.1) (by decide))
+  pok (by decide) g7_197
+    (Wk.done (Wk.next 49 Wk.start S2.2.1.2.2.2.1.1.1) (by decide))
 
 def g7_199 : PLift (gok 121 1000 199 34 99 = true ∧ dok 99 ds7_199 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_199 : POK 7 121 1000 199 :=
-  pok (n := 121) (d := 1000) (p := 199) (g := 34) (h := 99) (K := 5) (ds := ds7_199) (by decide) g7_199.down.1 g7_199.down.2
-    (Wk.done (Wk.next 49 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.2.1.2.1) (by decide))
+  pok (by decide) g7_199
+    (Wk.done (Wk.next 49 Wk.start S2.2.1.2.1.2.1.2.1) (by decide))
 
 def g7_211 : PLift (gok 121 1000 211 17 105 = true ∧ dok 105 ds7_211 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_211 : POK 7 121 1000 211 :=
-  pok (n := 121) (d := 1000) (p := 211) (g := 17) (h := 105) (K := 5) (ds := ds7_211) (by decide) g7_211.down.1 g7_211.down.2
-    (Wk.done (Wk.next 52 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.2.2.2.1) (by decide))
+  pok (by decide) g7_211
+    (Wk.done (Wk.next 52 Wk.start S2.2.1.2.1.2.2.2.1) (by decide))
 
 def g7_223 : PLift (gok 121 1000 223 10 111 = true ∧ dok 111 ds7_223 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_223 : POK 7 121 1000 223 :=
-  pok (n := 121) (d := 1000) (p := 223) (g := 10) (h := 111) (K := 5) (ds := ds7_223) (by decide) g7_223.down.1 g7_223.down.2
-    (Wk.done (Wk.next 55 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.1.1.2.1) (by decide))
+  pok (by decide) g7_223
+    (Wk.done (Wk.next 55 Wk.start S2.2.1.2.2.1.1.2.1) (by decide))
 
 def g7_227 : PLift (gok 121 1000 227 8 113 = true ∧ dok 113 ds7_227 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_227 : POK 7 121 1000 227 :=
-  pok (n := 121) (d := 1000) (p := 227) (g := 8) (h := 113) (K := 5) (ds := ds7_227) (by decide) g7_227.down.1 g7_227.down.2
-    (Wk.done (Wk.next 56 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.1.1.2.2) (by decide))
+  pok (by decide) g7_227
+    (Wk.done (Wk.next 56 Wk.start S2.2.1.2.1.1.1.2.2) (by decide))
 
 def g7_229 : PLift (gok 121 1000 229 28 114 = true ∧ dok 114 ds7_229 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p7_229 : POK 7 121 1000 229 :=
-  pok (n := 121) (d := 1000) (p := 229) (g := 28) (h := 114) (K := 5) (ds := ds7_229) (by decide) g7_229.down.1 g7_229.down.2
-    (Wk.done (Wk.next 57 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.2.1.1.1) (by decide))
+  pok (by decide) g7_229
+    (Wk.done (Wk.next 57 Wk.start S2.2.1.2.1.2.1.1.1) (by decide))
 
 def g8_109 : PLift (gok 131 1250 109 10 54 = true ∧ dok 54 ds8_109 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_109 : POK 8 131 1250 109 :=
-  pok (n := 131) (d := 1250) (p := 109) (g := 10) (h := 54) (K := 6) (ds := ds8_109) (by decide) g8_109.down.1 g8_109.down.2
-    (Wk.done (Wk.next 27 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.2.1.1.2.2) (by decide))
+  pok (by decide) g8_109
+    (Wk.done (Wk.next 27 Wk.start S2.2.1.2.2.1.1.2.2) (by decide))
 
 def g8_113 : PLift (gok 131 1250 113 10 56 = true ∧ dok 56 ds8_113 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_113 : POK 8 131 1250 113 :=
-  pok (n := 131) (d := 1250) (p := 113) (g := 10) (h := 56) (K := 6) (ds := ds8_113) (by decide) g8_113.down.1 g8_113.down.2
-    (Wk.done (Wk.next 28 (Wk.start _ _ _ _ _ _ _) S2.2.2.1.1.1.1.1) (by decide))
+  pok (by decide) g8_113
+    (Wk.done (Wk.next 28 Wk.start S2.2.2.1.1.1.1.1) (by decide))
 
 def g8_127 : PLift (gok 131 1250 127 7 63 = true ∧ dok 63 ds8_127 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_127 : POK 8 131 1250 127 :=
-  pok (n := 131) (d := 1250) (p := 127) (g := 7) (h := 63) (K := 6) (ds := ds8_127) (by decide) g8_127.down.1 g8_127.down.2
-    (Wk.done (Wk.next 31 (Wk.start _ _ _ _ _ _ _) S2.2.1.1.2.1.2.1.2) (by decide))
+  pok (by decide) g8_127
+    (Wk.done (Wk.next 31 Wk.start S2.2.1.1.2.1.2.1.2) (by decide))
 
 def g8_131 : PLift (gok 131 1250 131 8 65 = true ∧ dok 65 ds8_131 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_131 : POK 8 131 1250 131 :=
-  pok (n := 131) (d := 1250) (p := 131) (g := 8) (h := 65) (K := 6) (ds := ds8_131) (by decide) g8_131.down.1 g8_131.down.2
-    (Wk.done (Wk.next 32 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.2.1.1.2) (by decide))
+  pok (by decide) g8_131
+    (Wk.done (Wk.next 32 Wk.start S2.2.1.2.1.2.1.1.2) (by decide))
 
 def g8_137 : PLift (gok 131 1250 137 3 68 = true ∧ dok 68 ds8_137 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_137 : POK 8 131 1250 137 :=
-  pok (n := 131) (d := 1250) (p := 137) (g := 3) (h := 68) (K := 6) (ds := ds8_137) (by decide) g8_137.down.1 g8_137.down.2
-    (Wk.done (Wk.next 34 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.2.1.1.2.2) (by decide))
+  pok (by decide) g8_137
+    (Wk.done (Wk.next 34 Wk.start S2.1.2.2.2.1.1.2.2) (by decide))
 
 def g8_139 : PLift (gok 131 1250 139 18 69 = true ∧ dok 69 ds8_139 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_139 : POK 8 131 1250 139 :=
-  pok (n := 131) (d := 1250) (p := 139) (g := 18) (h := 69) (K := 6) (ds := ds8_139) (by decide) g8_139.down.1 g8_139.down.2
-    (Wk.done (Wk.next 34 (Wk.start _ _ _ _ _ _ _) S2.2.1.1.2.1.1.2.2) (by decide))
+  pok (by decide) g8_139
+    (Wk.done (Wk.next 34 Wk.start S2.2.1.1.2.1.1.2.2) (by decide))
 
 def g8_149 : PLift (gok 131 1250 149 2 74 = true ∧ dok 74 ds8_149 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_149 : POK 8 131 1250 149 :=
-  pok (n := 131) (d := 1250) (p := 149) (g := 2) (h := 74) (K := 6) (ds := ds8_149) (by decide) g8_149.down.1 g8_149.down.2
-    (Wk.done (Wk.next 37 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.2.2.2.1.1) (by decide))
+  pok (by decide) g8_149
+    (Wk.done (Wk.next 37 Wk.start S2.1.2.2.2.2.2.1.1) (by decide))
 
 def g8_151 : PLift (gok 131 1250 151 12 75 = true ∧ dok 75 ds8_151 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_151 : POK 8 131 1250 151 :=
-  pok (n := 131) (d := 1250) (p := 151) (g := 12) (h := 75) (K := 6) (ds := ds8_151) (by decide) g8_151.down.1 g8_151.down.2
-    (Wk.done (Wk.next 37 (Wk.start _ _ _ _ _ _ _) S2.2.1.1.2.1.1.1.1) (by decide))
+  pok (by decide) g8_151
+    (Wk.done (Wk.next 37 Wk.start S2.2.1.1.2.1.1.1.1) (by decide))
 
 def g8_157 : PLift (gok 131 1250 157 18 78 = true ∧ dok 78 ds8_157 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_157 : POK 8 131 1250 157 :=
-  pok (n := 131) (d := 1250) (p := 157) (g := 18) (h := 78) (K := 6) (ds := ds8_157) (by decide) g8_157.down.1 g8_157.down.2
-    (Wk.done ((Wk.next 5 (Wk.start _ _ _ _ _ _ _) S2.1.1.1.2.1.2.1.2).next 34 S2.2.2.2.1.1.1.1) (by decide))
+  pok (by decide) g8_157
+    (Wk.done ((Wk.next 5 Wk.start S2.1.1.1.2.1.2.1.2).next 34 S2.2.2.2.1.1.1.1) (by decide))
 
 def g8_163 : PLift (gok 131 1250 163 3 81 = true ∧ dok 81 ds8_163 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_163 : POK 8 131 1250 163 :=
-  pok (n := 131) (d := 1250) (p := 163) (g := 3) (h := 81) (K := 6) (ds := ds8_163) (by decide) g8_163.down.1 g8_163.down.2
-    (Wk.done ((Wk.next 2 (Wk.start _ _ _ _ _ _ _) S2.1.1.2.2.1.2.1.2).next 38 S2.2.1.2.2.2.1.2.2) (by decide))
+  pok (by decide) g8_163
+    (Wk.done ((Wk.next 2 Wk.start S2.1.1.2.2.1.2.1.2).next 38 S2.2.1.2.2.2.1.2.2) (by decide))
 
 def g8_167 : PLift (gok 131 1250 167 5 83 = true ∧ dok 83 ds8_167 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_167 : POK 8 131 1250 167 :=
-  pok (n := 131) (d := 1250) (p := 167) (g := 5) (h := 83) (K := 6) (ds := ds8_167) (by decide) g8_167.down.1 g8_167.down.2
-    (Wk.done (Wk.next 41 (Wk.start _ _ _ _ _ _ _) S2.1.1.2.1.1.2.2.1) (by decide))
+  pok (by decide) g8_167
+    (Wk.done (Wk.next 41 Wk.start S2.1.1.2.1.1.2.2.1) (by decide))
 
 def g8_173 : PLift (gok 131 1250 173 7 86 = true ∧ dok 86 ds8_173 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_173 : POK 8 131 1250 173 :=
-  pok (n := 131) (d := 1250) (p := 173) (g := 7) (h := 86) (K := 6) (ds := ds8_173) (by decide) g8_173.down.1 g8_173.down.2
-    (Wk.done ((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.2.1.1.1.1.1.2.1).next 42 S2.1.2.1.2.1.2.1.2) (by decide))
+  pok (by decide) g8_173
+    (Wk.done ((Wk.next 1 Wk.start S2.2.1.1.1.1.1.2.1).next 42 S2.1.2.1.2.1.2.1.2) (by decide))
 
 def g8_179 : PLift (gok 131 1250 179 2 89 = true ∧ dok 89 ds8_179 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_179 : POK 8 131 1250 179 :=
-  pok (n := 131) (d := 1250) (p := 179) (g := 2) (h := 89) (K := 6) (ds := ds8_179) (by decide) g8_179.down.1 g8_179.down.2
-    (Wk.done ((Wk.next 13 (Wk.start _ _ _ _ _ _ _) S2.1.1.1.1.1.2.2.2).next 31 S2.2.2.2.2.1.1.1.1) (by decide))
+  pok (by decide) g8_179
+    (Wk.done ((Wk.next 13 Wk.start S2.1.1.1.1.1.2.2.2).next 31 S2.2.2.2.2.1.1.1.1) (by decide))
 
 def g8_181 : PLift (gok 131 1250 181 21 90 = true ∧ dok 90 ds8_181 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_181 : POK 8 131 1250 181 :=
-  pok (n := 131) (d := 1250) (p := 181) (g := 21) (h := 90) (K := 6) (ds := ds8_181) (by decide) g8_181.down.1 g8_181.down.2
-    (Wk.done (Wk.next 45 (Wk.start _ _ _ _ _ _ _) S2.1.2.1.1.1.1.1) (by decide))
+  pok (by decide) g8_181
+    (Wk.done (Wk.next 45 Wk.start S2.1.2.1.1.1.1.1) (by decide))
 
 def g8_191 : PLift (gok 131 1250 191 29 95 = true ∧ dok 95 ds8_191 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_191 : POK 8 131 1250 191 :=
-  pok (n := 131) (d := 1250) (p := 191) (g := 29) (h := 95) (K := 6) (ds := ds8_191) (by decide) g8_191.down.1 g8_191.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.2.1.1.1.1).next 5 S2.1.1.1.2.2.1.1.2).next 41 S2.2.2.1.2.1.1.2.1) (by decide))
+  pok (by decide) g8_191
+    (Wk.done (((Wk.next 1 Wk.start S2.1.2.2.2.1.1.1.1).next 5 S2.1.1.1.2.2.1.1.2).next 41 S2.2.2.1.2.1.1.2.1) (by decide))
 
 def g8_193 : PLift (gok 131 1250 193 5 96 = true ∧ dok 96 ds8_193 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_193 : POK 8 131 1250 193 :=
-  pok (n := 131) (d := 1250) (p := 193) (g := 5) (h := 96) (K := 6) (ds := ds8_193) (by decide) g8_193.down.1 g8_193.down.2
-    (Wk.done ((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.2.1.1.1.2.1.1.1).next 47 S2.1.1.2.2.1.2.2.1) (by decide))
+  pok (by decide) g8_193
+    (Wk.done ((Wk.next 1 Wk.start S2.2.1.1.1.2.1.1.1).next 47 S2.1.1.2.2.1.2.2.1) (by decide))
 
 def g8_197 : PLift (gok 131 1250 197 5 98 = true ∧ dok 98 ds8_197 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_197 : POK 8 131 1250 197 :=
-  pok (n := 131) (d := 1250) (p := 197) (g := 5) (h := 98) (K := 6) (ds := ds8_197) (by decide) g8_197.down.1 g8_197.down.2
-    (Wk.done ((Wk.next 2 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.1.1.1.1).next 47 S2.2.1.2.1.1.2.1.1) (by decide))
+  pok (by decide) g8_197
+    (Wk.done ((Wk.next 2 Wk.start S2.1.2.2.1.1.1.1).next 47 S2.2.1.2.1.1.2.1.1) (by decide))
 
 def g8_199 : PLift (gok 131 1250 199 34 99 = true ∧ dok 99 ds8_199 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_199 : POK 8 131 1250 199 :=
-  pok (n := 131) (d := 1250) (p := 199) (g := 34) (h := 99) (K := 6) (ds := ds8_199) (by decide) g8_199.down.1 g8_199.down.2
-    (Wk.done ((Wk.next 4 (Wk.start _ _ _ _ _ _ _) S2.1.1.2.1.1.1.1).next 45 S2.2.2.1.1.2.1.2.1) (by decide))
+  pok (by decide) g8_199
+    (Wk.done ((Wk.next 4 Wk.start S2.1.1.2.1.1.1.1).next 45 S2.2.2.1.1.2.1.2.1) (by decide))
 
 def g8_211 : PLift (gok 131 1250 211 3 105 = true ∧ dok 105 ds8_211 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_211 : POK 8 131 1250 211 :=
-  pok (n := 131) (d := 1250) (p := 211) (g := 3) (h := 105) (K := 6) (ds := ds8_211) (by decide) g8_211.down.1 g8_211.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.1.2.2.2.2.2.1).next 2 S2.1.2.1.2.2.1.2.2).next 49 S2.2.1.1.2.1.2.1.1) (by decide))
+  pok (by decide) g8_211
+    (Wk.done (((Wk.next 1 Wk.start S2.1.1.2.2.2.2.2.1).next 2 S2.1.2.1.2.2.1.2.2).next 49 S2.2.1.1.2.1.2.1.1) (by decide))
 
 def g8_223 : PLift (gok 131 1250 223 5 111 = true ∧ dok 111 ds8_223 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_223 : POK 8 131 1250 223 :=
-  pok (n := 131) (d := 1250) (p := 223) (g := 5) (h := 111) (K := 6) (ds := ds8_223) (by decide) g8_223.down.1 g8_223.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.2.2.1.1.1).next 3 S2.1.1.2.2.1.2.1.1).next 51 S2.2.1.2.1.2.2.2.2) (by decide))
+  pok (by decide) g8_223
+    (Wk.done (((Wk.next 1 Wk.start S2.1.2.2.2.2.1.1.1).next 3 S2.1.1.2.2.1.2.1.1).next 51 S2.2.1.2.1.2.2.2.2) (by decide))
 
 def g8_227 : PLift (gok 131 1250 227 13 113 = true ∧ dok 113 ds8_227 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_227 : POK 8 131 1250 227 :=
-  pok (n := 131) (d := 1250) (p := 227) (g := 13) (h := 113) (K := 6) (ds := ds8_227) (by decide) g8_227.down.1 g8_227.down.2
-    (Wk.done ((Wk.next 2 (Wk.start _ _ _ _ _ _ _) S2.1.2.1.1.2.2.2.1).next 54 S2.1.2.2.1.2.2.2.2) (by decide))
+  pok (by decide) g8_227
+    (Wk.done ((Wk.next 2 Wk.start S2.1.2.1.1.2.2.2.1).next 54 S2.1.2.2.1.2.2.2.2) (by decide))
 
 def g8_229 : PLift (gok 131 1250 229 23 114 = true ∧ dok 114 ds8_229 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_229 : POK 8 131 1250 229 :=
-  pok (n := 131) (d := 1250) (p := 229) (g := 23) (h := 114) (K := 6) (ds := ds8_229) (by decide) g8_229.down.1 g8_229.down.2
-    (Wk.done ((Wk.next 2 (Wk.start _ _ _ _ _ _ _) S2.1.2.1.2.2.2.2.2).next 55 S2.2.1.1.1.2.2.2.1) (by decide))
+  pok (by decide) g8_229
+    (Wk.done ((Wk.next 2 Wk.start S2.1.2.1.2.2.2.2.2).next 55 S2.2.1.1.1.2.2.2.1) (by decide))
 
 def g8_233 : PLift (gok 131 1250 233 10 116 = true ∧ dok 116 ds8_233 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_233 : POK 8 131 1250 233 :=
-  pok (n := 131) (d := 1250) (p := 233) (g := 10) (h := 116) (K := 6) (ds := ds8_233) (by decide) g8_233.down.1 g8_233.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.1.1.2.1.1).next 2 S2.1.2.1.1.1.2.2.1).next 55 S2.1.2.1.2.2.2.1.1) (by decide))
+  pok (by decide) g8_233
+    (Wk.done (((Wk.next 1 Wk.start S2.1.2.2.1.1.2.1.1).next 2 S2.1.2.1.1.1.2.2.1).next 55 S2.1.2.1.2.2.2.1.1) (by decide))
 
 def g8_239 : PLift (gok 131 1250 239 19 119 = true ∧ dok 119 ds8_239 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_239 : POK 8 131 1250 239 :=
-  pok (n := 131) (d := 1250) (p := 239) (g := 19) (h := 119) (K := 6) (ds := ds8_239) (by decide) g8_239.down.1 g8_239.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.1.1.2.2.2.1.1).next 1 S2.2.1.1.1.1.2.1.1).next 3 S2.1.1.2.2.1.1.2.2).next 54 S2.2.1.2.1.1.2.2.2) (by decide))
+  pok (by decide) g8_239
+    (Wk.done ((((Wk.next 1 Wk.start S2.1.1.1.2.2.2.1.1).next 1 S2.2.1.1.1.1.2.1.1).next 3 S2.1.1.2.2.1.1.2.2).next 54 S2.2.1.2.1.1.2.2.2) (by decide))
 
 def g8_241 : PLift (gok 131 1250 241 13 120 = true ∧ dok 120 ds8_241 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_241 : POK 8 131 1250 241 :=
-  pok (n := 131) (d := 1250) (p := 241) (g := 13) (h := 120) (K := 6) (ds := ds8_241) (by decide) g8_241.down.1 g8_241.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.1.2.1.1.1.2).next 2 S2.1.1.2.1.1.1.2.2).next 12 S2.1.1.1.1.2.2.2.1).next 45 S2.2.2.2.1.1.2.2.1) (by decide))
+  pok (by decide) g8_241
+    (Wk.done ((((Wk.next 1 Wk.start S2.1.2.1.2.1.1.1.2).next 2 S2.1.1.2.1.1.1.2.2).next 12 S2.1.1.1.1.2.2.2.1).next 45 S2.2.2.2.1.1.2.2.1) (by decide))
 
 def g8_251 : PLift (gok 131 1250 251 6 125 = true ∧ dok 125 ds8_251 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_251 : POK 8 131 1250 251 :=
-  pok (n := 131) (d := 1250) (p := 251) (g := 6) (h := 125) (K := 6) (ds := ds8_251) (by decide) g8_251.down.1 g8_251.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.1.1.1.2.2.2.2).next 1 S2.2.1.1.2.1.2.2.1).next 3 S2.1.2.1.1.2.1.1.1).next 57 S2.2.1.1.2.2.1.1.1) (by decide))
+  pok (by decide) g8_251
+    (Wk.done ((((Wk.next 1 Wk.start S2.1.1.1.1.2.2.2.2).next 1 S2.2.1.1.2.1.2.2.1).next 3 S2.1.2.1.1.2.1.1.1).next 57 S2.2.1.1.2.2.1.1.1) (by decide))
 
 def g8_257 : PLift (gok 131 1250 257 7 128 = true ∧ dok 128 ds8_257 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_257 : POK 8 131 1250 257 :=
-  pok (n := 131) (d := 1250) (p := 257) (g := 7) (h := 128) (K := 6) (ds := ds8_257) (by decide) g8_257.down.1 g8_257.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.2.1.1.1.2.2.1.1).next 3 S2.1.1.2.2.2.2.2.2).next 60 S2.2.1.1.2.1.2.2.2) (by decide))
+  pok (by decide) g8_257
+    (Wk.done (((Wk.next 1 Wk.start S2.2.1.1.1.2.2.1.1).next 3 S2.1.1.2.2.2.2.2.2).next 60 S2.2.1.1.2.1.2.2.2) (by decide))
 
 def g8_263 : PLift (gok 131 1250 263 19 131 = true ∧ dok 131 ds8_263 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_263 : POK 8 131 1250 263 :=
-  pok (n := 131) (d := 1250) (p := 263) (g := 19) (h := 131) (K := 6) (ds := ds8_263) (by decide) g8_263.down.1 g8_263.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.2.1.1.1.2).next 2 S2.1.1.1.2.1.2.2.1).next 62 S2.1.1.1.1.2.1.1.2) (by decide))
+  pok (by decide) g8_263
+    (Wk.done (((Wk.next 1 Wk.start S2.1.2.2.2.1.1.1.2).next 2 S2.1.1.1.2.1.2.2.1).next 62 S2.1.1.1.1.2.1.1.2) (by decide))
 
 def g8_269 : PLift (gok 131 1250 269 7 134 = true ∧ dok 134 ds8_269 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_269 : POK 8 131 1250 269 :=
-  pok (n := 131) (d := 1250) (p := 269) (g := 7) (h := 134) (K := 6) (ds := ds8_269) (by decide) g8_269.down.1 g8_269.down.2
-    (Wk.done (((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c8_269_0.down).next 1 S2.2.1.1.2.1.1.1.2).next 2 S2.1.2.1.1.2.1.1.2).next 10 S2.1.1.1.1.2.1.2.1).next 53 S2.2.2.1.2.1.2.1.1) (by decide))
+  pok (by decide) g8_269
+    (Wk.done (((((Wk.next 1 Wk.start c8_269_0.down).next 1 S2.2.1.1.2.1.1.1.2).next 2 S2.1.2.1.1.2.1.1.2).next 10 S2.1.1.1.1.2.1.2.1).next 53 S2.2.2.1.2.1.2.1.1) (by decide))
 
 def g8_271 : PLift (gok 131 1250 271 6 135 = true ∧ dok 135 ds8_271 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_271 : POK 8 131 1250 271 :=
-  pok (n := 131) (d := 1250) (p := 271) (g := 6) (h := 135) (K := 6) (ds := ds8_271) (by decide) g8_271.down.1 g8_271.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.1.2.1.1.2.1).next 2 S2.1.1.1.1.2.1.1.1).next 4 S2.1.1.2.2.2.1.1.1).next 60 S2.2.1.2.1.1.2.1.2) (by decide))
+  pok (by decide) g8_271
+    (Wk.done ((((Wk.next 1 Wk.start S2.1.2.1.2.1.1.2.1).next 2 S2.1.1.1.1.2.1.1.1).next 4 S2.1.1.2.2.2.1.1.1).next 60 S2.2.1.2.1.1.2.1.2) (by decide))
 
 def g8_281 : PLift (gok 131 1250 281 11 140 = true ∧ dok 140 ds8_281 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_281 : POK 8 131 1250 281 :=
-  pok (n := 131) (d := 1250) (p := 281) (g := 11) (h := 140) (K := 6) (ds := ds8_281) (by decide) g8_281.down.1 g8_281.down.2
-    (Wk.done (((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.1.1.1.2.1.2).next 1 S2.2.1.1.2.2.2.1.2).next 2 S2.1.2.2.1.2.2.1.1).next 8 S2.1.1.1.2.2.1.1.1).next 58 S2.2.2.1.1.2.2.1.2) (by decide))
+  pok (by decide) g8_281
+    (Wk.done (((((Wk.next 1 Wk.start S2.1.2.1.1.1.2.1.2).next 1 S2.2.1.1.2.2.2.1.2).next 2 S2.1.2.2.1.2.2.1.1).next 8 S2.1.1.1.2.2.1.1.1).next 58 S2.2.2.1.1.2.2.1.2) (by decide))
 
 def g8_283 : PLift (gok 131 1250 283 18 141 = true ∧ dok 141 ds8_283 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p8_283 : POK 8 131 1250 283 :=
-  pok (n := 131) (d := 1250) (p := 283) (g := 18) (h := 141) (K := 6) (ds := ds8_283) (by decide) g8_283.down.1 g8_283.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.1.2.1.1.1).next 2 S2.1.1.2.1.1.2.1.1).next 5 S2.1.1.2.2.1.1.2.1).next 62 S2.2.1.2.2.1.1.1.2) (by decide))
+  pok (by decide) g8_283
+    (Wk.done ((((Wk.next 1 Wk.start S2.1.2.2.1.2.1.1.1).next 2 S2.1.1.2.1.1.2.1.1).next 5 S2.1.1.2.2.1.1.2.1).next 62 S2.2.1.2.2.1.1.1.2) (by decide))
 
 def g9_97 : PLift (gok 1 11 97 7 48 = true ∧ dok 48 ds9_97 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_97 : POK 9 1 11 97 :=
-  pok (n := 1) (d := 11) (p := 97) (g := 7) (h := 48) (K := 7) (ds := ds9_97) (by decide) g9_97.down.1 g9_97.down.2
-    (Wk.done (Wk.next 24 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.2.1.2.2) (by decide))
+  pok (by decide) g9_97
+    (Wk.done (Wk.next 24 Wk.start S2.2.1.2.1.2.1.2.2) (by decide))
 
 def g9_103 : PLift (gok 1 11 103 12 51 = true ∧ dok 51 ds9_103 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_103 : POK 9 1 11 103 :=
-  pok (n := 1) (d := 11) (p := 103) (g := 12) (h := 51) (K := 7) (ds := ds9_103) (by decide) g9_103.down.1 g9_103.down.2
-    (Wk.done (Wk.next 25 (Wk.start _ _ _ _ _ _ _) S2.1.1.2.2.2.1.2.1) (by decide))
+  pok (by decide) g9_103
+    (Wk.done (Wk.next 25 Wk.start S2.1.1.2.2.2.1.2.1) (by decide))
 
 def g9_107 : PLift (gok 1 11 107 2 53 = true ∧ dok 53 ds9_107 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_107 : POK 9 1 11 107 :=
-  pok (n := 1) (d := 11) (p := 107) (g := 2) (h := 53) (K := 7) (ds := ds9_107) (by decide) g9_107.down.1 g9_107.down.2
-    (Wk.done (Wk.next 26 (Wk.start _ _ _ _ _ _ _) S2.2.1.1.2.2.1.2.2) (by decide))
+  pok (by decide) g9_107
+    (Wk.done (Wk.next 26 Wk.start S2.2.1.1.2.2.1.2.2) (by decide))
 
 def g9_109 : PLift (gok 1 11 109 14 54 = true ∧ dok 54 ds9_109 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_109 : POK 9 1 11 109 :=
-  pok (n := 1) (d := 11) (p := 109) (g := 14) (h := 54) (K := 7) (ds := ds9_109) (by decide) g9_109.down.1 g9_109.down.2
-    (Wk.done (Wk.next 27 (Wk.start _ _ _ _ _ _ _) S2.2.1.2.1.1.1.1) (by decide))
+  pok (by decide) g9_109
+    (Wk.done (Wk.next 27 Wk.start S2.2.1.2.1.1.1.1) (by decide))
 
 def g9_127 : PLift (gok 1 11 127 7 63 = true ∧ dok 63 ds9_127 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_127 : POK 9 1 11 127 :=
-  pok (n := 1) (d := 11) (p := 127) (g := 7) (h := 63) (K := 7) (ds := ds9_127) (by decide) g9_127.down.1 g9_127.down.2
-    (Wk.done ((Wk.next 2 (Wk.start _ _ _ _ _ _ _) S2.1.2.1.1.1.2.1.1).next 29 S2.2.2.1.1.2.2.1.1) (by decide))
+  pok (by decide) g9_127
+    (Wk.done ((Wk.next 2 Wk.start S2.1.2.1.1.1.2.1.1).next 29 S2.2.2.1.1.2.2.1.1) (by decide))
 
 def g9_131 : PLift (gok 1 11 131 2 65 = true ∧ dok 65 ds9_131 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_131 : POK 9 1 11 131 :=
-  pok (n := 1) (d := 11) (p := 131) (g := 2) (h := 65) (K := 7) (ds := ds9_131) (by decide) g9_131.down.1 g9_131.down.2
-    (Wk.done (Wk.next 32 (Wk.start _ _ _ _ _ _ _) S2.1.2.2.1.2.2.2.1) (by decide))
+  pok (by decide) g9_131
+    (Wk.done (Wk.next 32 Wk.start S2.1.2.2.1.2.2.2.1) (by decide))
 
 def g9_137 : PLift (gok 1 11 137 3 68 = true ∧ dok 68 ds9_137 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_137 : POK 9 1 11 137 :=
-  pok (n := 1) (d := 11) (p := 137) (g := 3) (h := 68) (K := 7) (ds := ds9_137) (by decide) g9_137.down.1 g9_137.down.2
-    (Wk.done ((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_137_0.down).next 33 S2.1.2.2.2.2.2.2.2) (by decide))
+  pok (by decide) g9_137
+    (Wk.done ((Wk.next 1 Wk.start c9_137_0.down).next 33 S2.1.2.2.2.2.2.2.2) (by decide))
 
 def g9_139 : PLift (gok 1 11 139 12 69 = true ∧ dok 69 ds9_139 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_139 : POK 9 1 11 139 :=
-  pok (n := 1) (d := 11) (p := 139) (g := 12) (h := 69) (K := 7) (ds := ds9_139) (by decide) g9_139.down.1 g9_139.down.2
-    (Wk.done ((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_139_0.down).next 33 S2.1.2.2.2.1.2.1.1) (by decide))
+  pok (by decide) g9_139
+    (Wk.done ((Wk.next 1 Wk.start c9_139_0.down).next 33 S2.1.2.2.2.1.2.1.1) (by decide))
 
 def g9_149 : PLift (gok 1 11 149 10 74 = true ∧ dok 74 ds9_149 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_149 : POK 9 1 11 149 :=
-  pok (n := 1) (d := 11) (p := 149) (g := 10) (h := 74) (K := 7) (ds := ds9_149) (by decide) g9_149.down.1 g9_149.down.2
-    (Wk.done ((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_149_0.down).next 36 S2.1.2.1.2.1.2.1.1) (by decide))
+  pok (by decide) g9_149
+    (Wk.done ((Wk.next 1 Wk.start c9_149_0.down).next 36 S2.1.2.1.2.1.2.1.1) (by decide))
 
 def g9_151 : PLift (gok 1 11 151 15 75 = true ∧ dok 75 ds9_151 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_151 : POK 9 1 11 151 :=
-  pok (n := 1) (d := 11) (p := 151) (g := 15) (h := 75) (K := 7) (ds := ds9_151) (by decide) g9_151.down.1 g9_151.down.2
-    (Wk.done ((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.1.2.1.1.2.2.2).next 36 S2.2.1.1.1.2.1.2.2) (by decide))
+  pok (by decide) g9_151
+    (Wk.done ((Wk.next 1 Wk.start S2.1.1.2.1.1.2.2.2).next 36 S2.2.1.1.1.2.1.2.2) (by decide))
 
 def g9_157 : PLift (gok 1 11 157 5 78 = true ∧ dok 78 ds9_157 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_157 : POK 9 1 11 157 :=
-  pok (n := 1) (d := 11) (p := 157) (g := 5) (h := 78) (K := 7) (ds := ds9_157) (by decide) g9_157.down.1 g9_157.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_157_0.down).next 1 S2.2.1.1.2.2.2.2.2).next 37 S2.2.1.1.1.2.2.2.2) (by decide))
+  pok (by decide) g9_157
+    (Wk.done (((Wk.next 1 Wk.start c9_157_0.down).next 1 S2.2.1.1.2.2.2.2.2).next 37 S2.2.1.1.1.2.2.2.2) (by decide))
 
 def g9_163 : PLift (gok 1 11 163 3 81 = true ∧ dok 81 ds9_163 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_163 : POK 9 1 11 163 :=
-  pok (n := 1) (d := 11) (p := 163) (g := 3) (h := 81) (K := 7) (ds := ds9_163) (by decide) g9_163.down.1 g9_163.down.2
-    (Wk.done ((Wk.next 1 (Wk.start _ _ _ _ _ _ _) S2.1.1.1.1.1.1.1).next 39 S2.1.2.2.2.1.2.2.2) (by decide))
+  pok (by decide) g9_163
+    (Wk.done ((Wk.next 1 Wk.start S2.1.1.1.1.1.1.1).next 39 S2.1.2.2.2.1.2.2.2) (by decide))
 
 def g9_167 : PLift (gok 1 11 167 10 83 = true ∧ dok 83 ds9_167 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_167 : POK 9 1 11 167 :=
-  pok (n := 1) (d := 11) (p := 167) (g := 10) (h := 83) (K := 7) (ds := ds9_167) (by decide) g9_167.down.1 g9_167.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_167_0.down).next 1 S2.1.1.1.1.1.1.2.1).next 7 S2.1.1.1.1.1.2.1.2).next 32 S2.2.2.2.1.2.2.1.1) (by decide))
+  pok (by decide) g9_167
+    (Wk.done ((((Wk.next 1 Wk.start c9_167_0.down).next 1 S2.1.1.1.1.1.1.2.1).next 7 S2.1.1.1.1.1.2.1.2).next 32 S2.2.2.2.1.2.2.1.1) (by decide))
 
 def g9_173 : PLift (gok 1 11 173 8 86 = true ∧ dok 86 ds9_173 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_173 : POK 9 1 11 173 :=
-  pok (n := 1) (d := 11) (p := 173) (g := 8) (h := 86) (K := 7) (ds := ds9_173) (by decide) g9_173.down.1 g9_173.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_173_0.down).next 2 S2.1.2.1.2.1.1.2.2).next 40 S2.2.1.2.2.1.2.1.2) (by decide))
+  pok (by decide) g9_173
+    (Wk.done (((Wk.next 1 Wk.start c9_173_0.down).next 2 S2.1.2.1.2.1.1.2.2).next 40 S2.2.1.2.2.1.2.1.2) (by decide))
 
 def g9_179 : PLift (gok 1 11 179 11 89 = true ∧ dok 89 ds9_179 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_179 : POK 9 1 11 179 :=
-  pok (n := 1) (d := 11) (p := 179) (g := 11) (h := 89) (K := 7) (ds := ds9_179) (by decide) g9_179.down.1 g9_179.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_179_0.down).next 1 c9_179_1.down).next 42 S2.1.2.2.1.1.2.2.1) (by decide))
+  pok (by decide) g9_179
+    (Wk.done (((Wk.next 1 Wk.start c9_179_0.down).next 1 c9_179_1.down).next 42 S2.1.2.2.1.1.2.2.1) (by decide))
 
 def g9_181 : PLift (gok 1 11 181 23 90 = true ∧ dok 90 ds9_181 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_181 : POK 9 1 11 181 :=
-  pok (n := 1) (d := 11) (p := 181) (g := 23) (h := 90) (K := 7) (ds := ds9_181) (by decide) g9_181.down.1 g9_181.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_181_0.down).next 1 c9_181_1.down).next 43 S2.1.2.1.1.1.1.2.1) (by decide))
+  pok (by decide) g9_181
+    (Wk.done (((Wk.next 1 Wk.start c9_181_0.down).next 1 c9_181_1.down).next 43 S2.1.2.1.1.1.1.2.1) (by decide))
 
 def g9_191 : PLift (gok 1 11 191 19 95 = true ∧ dok 95 ds9_191 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_191 : POK 9 1 11 191 :=
-  pok (n := 1) (d := 11) (p := 191) (g := 19) (h := 95) (K := 7) (ds := ds9_191) (by decide) g9_191.down.1 g9_191.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_191_0.down).next 1 S2.1.1.1.1.1.2.1.1).next 5 S2.1.1.1.1.2.2.1.2).next 40 S2.2.2.1.2.1.2.2.2) (by decide))
+  pok (by decide) g9_191
+    (Wk.done ((((Wk.next 1 Wk.start c9_191_0.down).next 1 S2.1.1.1.1.1.2.1.1).next 5 S2.1.1.1.1.2.2.1.2).next 40 S2.2.2.1.2.1.2.2.2) (by decide))
 
 def g9_193 : PLift (gok 1 11 193 5 96 = true ∧ dok 96 ds9_193 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_193 : POK 9 1 11 193 :=
-  pok (n := 1) (d := 11) (p := 193) (g := 5) (h := 96) (K := 7) (ds := ds9_193) (by decide) g9_193.down.1 g9_193.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_193_0.down).next 1 S2.1.2.1.1.1.1.2.2).next 46 S2.1.1.1.2.1.2.2.2) (by decide))
+  pok (by decide) g9_193
+    (Wk.done (((Wk.next 1 Wk.start c9_193_0.down).next 1 S2.1.2.1.1.1.1.2.2).next 46 S2.1.1.1.2.1.2.2.2) (by decide))
 
 def g9_197 : PLift (gok 1 11 197 3 98 = true ∧ dok 98 ds9_197 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_197 : POK 9 1 11 197 :=
-  pok (n := 1) (d := 11) (p := 197) (g := 3) (h := 98) (K := 7) (ds := ds9_197) (by decide) g9_197.down.1 g9_197.down.2
-    (Wk.done (((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_197_0.down).next 2 S2.1.2.1.2.1.1.1.1).next 46 S2.2.1.2.2.1.2.2.1) (by decide))
+  pok (by decide) g9_197
+    (Wk.done (((Wk.next 1 Wk.start c9_197_0.down).next 2 S2.1.2.1.2.1.1.1.1).next 46 S2.2.1.2.2.1.2.2.1) (by decide))
 
 def g9_199 : PLift (gok 1 11 199 34 99 = true ∧ dok 99 ds9_199 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_199 : POK 9 1 11 199 :=
-  pok (n := 1) (d := 11) (p := 199) (g := 34) (h := 99) (K := 7) (ds := ds9_199) (by decide) g9_199.down.1 g9_199.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_199_0.down).next 1 c9_199_1.down).next 1 S2.2.1.1.1.1.1.1).next 46 S2.1.1.1.2.2.2.1.2) (by decide))
+  pok (by decide) g9_199
+    (Wk.done ((((Wk.next 1 Wk.start c9_199_0.down).next 1 c9_199_1.down).next 1 S2.2.1.1.1.1.1.1).next 46 S2.1.1.1.2.2.2.1.2) (by decide))
 
 def g9_211 : PLift (gok 1 11 211 29 105 = true ∧ dok 105 ds9_211 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_211 : POK 9 1 11 211 :=
-  pok (n := 1) (d := 11) (p := 211) (g := 29) (h := 105) (K := 7) (ds := ds9_211) (by decide) g9_211.down.1 g9_211.down.2
-    (Wk.done (((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_211_0.down).next 1 c9_211_1.down).next 1 S2.1.1.2.1.1.2.1.2).next 3 S2.1.1.2.2.1.1.1.1).next 46 S2.2.2.1.1.1.2.1.1) (by decide))
+  pok (by decide) g9_211
+    (Wk.done (((((Wk.next 1 Wk.start c9_211_0.down).next 1 c9_211_1.down).next 1 S2.1.1.2.1.1.2.1.2).next 3 S2.1.1.2.2.1.1.1.1).next 46 S2.2.2.1.1.1.2.1.1) (by decide))
 
 def g9_223 : PLift (gok 1 11 223 5 111 = true ∧ dok 111 ds9_223 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_223 : POK 9 1 11 223 :=
-  pok (n := 1) (d := 11) (p := 223) (g := 5) (h := 111) (K := 7) (ds := ds9_223) (by decide) g9_223.down.1 g9_223.down.2
-    (Wk.done (((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_223_0.down).next 1 c9_223_1.down).next 1 S2.1.2.2.1.2.1.2.1).next 2 S2.1.2.1.2.2.2.1.2).next 50 S2.2.1.2.1.1.1.2.1) (by decide))
+  pok (by decide) g9_223
+    (Wk.done (((((Wk.next 1 Wk.start c9_223_0.down).next 1 c9_223_1.down).next 1 S2.1.2.2.1.2.1.2.1).next 2 S2.1.2.1.2.2.2.1.2).next 50 S2.2.1.2.1.1.1.2.1) (by decide))
 
 def g9_227 : PLift (gok 1 11 227 2 113 = true ∧ dok 113 ds9_227 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_227 : POK 9 1 11 227 :=
-  pok (n := 1) (d := 11) (p := 227) (g := 2) (h := 113) (K := 7) (ds := ds9_227) (by decide) g9_227.down.1 g9_227.down.2
-    (Wk.done (((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_227_0.down).next 1 c9_227_1.down).next 1 S2.1.2.2.2.1.2.1.2).next 3 S2.1.1.2.1.1.1.2.1).next 50 S2.2.1.2.2.2.2.1.2) (by decide))
+  pok (by decide) g9_227
+    (Wk.done (((((Wk.next 1 Wk.start c9_227_0.down).next 1 c9_227_1.down).next 1 S2.1.2.2.2.1.2.1.2).next 3 S2.1.1.2.1.1.1.2.1).next 50 S2.2.1.2.2.2.2.1.2) (by decide))
 
 def g9_229 : PLift (gok 1 11 229 7 114 = true ∧ dok 114 ds9_229 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_229 : POK 9 1 11 229 :=
-  pok (n := 1) (d := 11) (p := 229) (g := 7) (h := 114) (K := 7) (ds := ds9_229) (by decide) g9_229.down.1 g9_229.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_229_0.down).next 1 S2.1.1.1.1.1.1.2.2).next 1 S2.1.2.2.2.2.1.2.2).next 54 S2.1.1.2.2.2.2.1.2) (by decide))
+  pok (by decide) g9_229
+    (Wk.done ((((Wk.next 1 Wk.start c9_229_0.down).next 1 S2.1.1.1.1.1.1.2.2).next 1 S2.1.2.2.2.2.1.2.2).next 54 S2.1.1.2.2.2.2.1.2) (by decide))
 
 def g9_233 : PLift (gok 1 11 233 5 116 = true ∧ dok 116 ds9_233 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_233 : POK 9 1 11 233 :=
-  pok (n := 1) (d := 11) (p := 233) (g := 5) (h := 116) (K := 7) (ds := ds9_233) (by decide) g9_233.down.1 g9_233.down.2
-    (Wk.done ((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_233_0.down).next 1 c9_233_1.down).next 1 c9_233_2.down).next 1 S2.1.2.2.1.2.1.1.2).next 7 S2.1.1.1.2.1.1.2.1).next 47 S2.2.2.1.2.2.1.1.1) (by decide))
+  pok (by decide) g9_233
+    (Wk.done ((((((Wk.next 1 Wk.start c9_233_0.down).next 1 c9_233_1.down).next 1 c9_233_2.down).next 1 S2.1.2.2.1.2.1.1.2).next 7 S2.1.1.1.2.1.1.2.1).next 47 S2.2.2.1.2.2.1.1.1) (by decide))
 
 def g9_239 : PLift (gok 1 11 239 14 119 = true ∧ dok 119 ds9_239 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_239 : POK 9 1 11 239 :=
-  pok (n := 1) (d := 11) (p := 239) (g := 14) (h := 119) (K := 7) (ds := ds9_239) (by decide) g9_239.down.1 g9_239.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_239_0.down).next 1 c9_239_1.down).next 2 S2.1.2.1.1.2.2.1.1).next 55 S2.1.2.1.2.2.1.1.2) (by decide))
+  pok (by decide) g9_239
+    (Wk.done ((((Wk.next 1 Wk.start c9_239_0.down).next 1 c9_239_1.down).next 2 S2.1.2.1.1.2.2.1.1).next 55 S2.1.2.1.2.2.1.1.2) (by decide))
 
 def g9_241 : PLift (gok 1 11 241 31 120 = true ∧ dok 120 ds9_241 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_241 : POK 9 1 11 241 :=
-  pok (n := 1) (d := 11) (p := 241) (g := 31) (h := 120) (K := 7) (ds := ds9_241) (by decide) g9_241.down.1 g9_241.down.2
-    (Wk.done ((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_241_0.down).next 1 c9_241_1.down).next 2 S2.1.2.2.1.1.2.2.2).next 56 S2.1.2.2.1.1.2.1.2) (by decide))
+  pok (by decide) g9_241
+    (Wk.done ((((Wk.next 1 Wk.start c9_241_0.down).next 1 c9_241_1.down).next 2 S2.1.2.2.1.1.2.2.2).next 56 S2.1.2.2.1.1.2.1.2) (by decide))
 
 def g9_251 : PLift (gok 1 11 251 11 125 = true ∧ dok 125 ds9_251 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_251 : POK 9 1 11 251 :=
-  pok (n := 1) (d := 11) (p := 251) (g := 11) (h := 125) (K := 7) (ds := ds9_251) (by decide) g9_251.down.1 g9_251.down.2
-    (Wk.done (((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_251_0.down).next 1 c9_251_1.down).next 1 S2.2.1.1.1.1.2.1.2).next 4 S2.1.1.1.2.1.1.2.2).next 55 S2.2.2.1.1.1.1.2.2) (by decide))
+  pok (by decide) g9_251
+    (Wk.done (((((Wk.next 1 Wk.start c9_251_0.down).next 1 c9_251_1.down).next 1 S2.2.1.1.1.1.2.1.2).next 4 S2.1.1.1.2.1.1.2.2).next 55 S2.2.2.1.1.1.1.2.2) (by decide))
 
 def g9_257 : PLift (gok 1 11 257 7 128 = true ∧ dok 128 ds9_257 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_257 : POK 9 1 11 257 :=
-  pok (n := 1) (d := 11) (p := 257) (g := 7) (h := 128) (K := 7) (ds := ds9_257) (by decide) g9_257.down.1 g9_257.down.2
-    (Wk.done ((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_257_0.down).next 1 c9_257_1.down).next 1 S2.1.1.2.1.2.2.1.2).next 1 S2.2.1.1.1.2.1.1.2).next 4 S2.1.1.1.1.2.2.1.1).next 56 S2.2.1.2.2.2.2.1.1) (by decide))
+  pok (by decide) g9_257
+    (Wk.done ((((((Wk.next 1 Wk.start c9_257_0.down).next 1 c9_257_1.down).next 1 S2.1.1.2.1.2.2.1.2).next 1 S2.2.1.1.1.2.1.1.2).next 4 S2.1.1.1.1.2.2.1.1).next 56 S2.2.1.2.2.2.2.1.1) (by decide))
 
 def g9_263 : PLift (gok 1 11 263 19 131 = true ∧ dok 131 ds9_263 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_263 : POK 9 1 11 263 :=
-  pok (n := 1) (d := 11) (p := 263) (g := 19) (h := 131) (K := 7) (ds := ds9_263) (by decide) g9_263.down.1 g9_263.down.2
-    (Wk.done (((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_263_0.down).next 1 c9_263_1.down).next 1 S2.1.2.1.1.2.1.2.1).next 3 S2.1.1.1.2.2.2.2.1).next 59 S2.2.1.1.2.2.2.2.1) (by decide))
+  pok (by decide) g9_263
+    (Wk.done (((((Wk.next 1 Wk.start c9_263_0.down).next 1 c9_263_1.down).next 1 S2.1.2.1.1.2.1.2.1).next 3 S2.1.1.1.2.2.2.2.1).next 59 S2.2.1.1.2.2.2.2.1) (by decide))
 
 def g9_269 : PLift (gok 1 11 269 7 134 = true ∧ dok 134 ds9_269 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_269 : POK 9 1 11 269 :=
-  pok (n := 1) (d := 11) (p := 269) (g := 7) (h := 134) (K := 7) (ds := ds9_269) (by decide) g9_269.down.1 g9_269.down.2
-    (Wk.done ((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_269_0.down).next 1 c9_269_1.down).next 1 c9_269_2.down).next 1 S2.2.1.1.1.1.2.2.2).next 2 S2.1.2.1.1.2.2.1.2).next 61 S2.2.1.1.1.1.2.2.1) (by decide))
+  pok (by decide) g9_269
+    (Wk.done ((((((Wk.next 1 Wk.start c9_269_0.down).next 1 c9_269_1.down).next 1 c9_269_2.down).next 1 S2.2.1.1.1.1.2.2.2).next 2 S2.1.2.1.1.2.2.1.2).next 61 S2.2.1.1.1.1.2.2.1) (by decide))
 
 def g9_271 : PLift (gok 1 11 271 15 135 = true ∧ dok 135 ds9_271 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_271 : POK 9 1 11 271 :=
-  pok (n := 1) (d := 11) (p := 271) (g := 15) (h := 135) (K := 7) (ds := ds9_271) (by decide) g9_271.down.1 g9_271.down.2
-    (Wk.done ((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_271_0.down).next 1 c9_271_1.down).next 1 c9_271_2.down).next 1 S2.2.1.1.1.2.2.1.2).next 2 S2.1.2.2.2.1.1.2.1).next 61 S2.1.1.2.2.2.2.1.1) (by decide))
+  pok (by decide) g9_271
+    (Wk.done ((((((Wk.next 1 Wk.start c9_271_0.down).next 1 c9_271_1.down).next 1 c9_271_2.down).next 1 S2.2.1.1.1.2.2.1.2).next 2 S2.1.2.2.2.1.1.2.1).next 61 S2.1.1.2.2.2.2.1.1) (by decide))
 
 def g9_277 : PLift (gok 1 11 277 5 138 = true ∧ dok 138 ds9_277 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_277 : POK 9 1 11 277 :=
-  pok (n := 1) (d := 11) (p := 277) (g := 5) (h := 138) (K := 7) (ds := ds9_277) (by decide) g9_277.down.1 g9_277.down.2
-    (Wk.done (((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_277_0.down).next 1 c9_277_1.down).next 1 c9_277_2.down).next 1 S2.1.2.1.1.2.2.2.2).next 1 S2.2.1.1.2.2.1.2.1).next 2 S2.1.2.1.2.2.1.2.1).next 62 S2.1.2.2.2.2.1.1.2) (by decide))
+  pok (by decide) g9_277
+    (Wk.done (((((((Wk.next 1 Wk.start c9_277_0.down).next 1 c9_277_1.down).next 1 c9_277_2.down).next 1 S2.1.2.1.1.2.2.2.2).next 1 S2.2.1.1.2.2.1.2.1).next 2 S2.1.2.1.2.2.1.2.1).next 62 S2.1.2.2.2.2.1.1.2) (by decide))
 
 def g9_281 : PLift (gok 1 11 281 15 140 = true ∧ dok 140 ds9_281 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_281 : POK 9 1 11 281 :=
-  pok (n := 1) (d := 11) (p := 281) (g := 15) (h := 140) (K := 7) (ds := ds9_281) (by decide) g9_281.down.1 g9_281.down.2
-    (Wk.done ((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_281_0.down).next 1 c9_281_1.down).next 1 c9_281_2.down).next 1 S2.1.2.2.2.1.2.2.1).next 2 S2.1.2.1.2.2.2.2.1).next 64 S2.1.1.2.2.1.2.2.2) (by decide))
+  pok (by decide) g9_281
+    (Wk.done ((((((Wk.next 1 Wk.start c9_281_0.down).next 1 c9_281_1.down).next 1 c9_281_2.down).next 1 S2.1.2.2.2.1.2.2.1).next 2 S2.1.2.1.2.2.2.2.1).next 64 S2.1.1.2.2.1.2.2.2) (by decide))
 
 def g9_283 : PLift (gok 1 11 283 18 141 = true ∧ dok 141 ds9_283 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_283 : POK 9 1 11 283 :=
-  pok (n := 1) (d := 11) (p := 283) (g := 18) (h := 141) (K := 7) (ds := ds9_283) (by decide) g9_283.down.1 g9_283.down.2
-    (Wk.done ((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_283_0.down).next 1 c9_283_1.down).next 1 S2.1.1.2.1.2.2.1.1).next 1 S2.2.1.1.2.2.1.1.2).next 2 S2.1.1.2.1.2.2.2.1).next 64 S2.1.2.1.2.2.1.1.1) (by decide))
+  pok (by decide) g9_283
+    (Wk.done ((((((Wk.next 1 Wk.start c9_283_0.down).next 1 c9_283_1.down).next 1 S2.1.1.2.1.2.2.1.1).next 1 S2.2.1.1.2.2.1.1.2).next 2 S2.1.1.2.1.2.2.2.1).next 64 S2.1.2.1.2.2.1.1.1) (by decide))
 
 def g9_293 : PLift (gok 1 11 293 2 146 = true ∧ dok 146 ds9_293 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_293 : POK 9 1 11 293 :=
-  pok (n := 1) (d := 11) (p := 293) (g := 2) (h := 146) (K := 7) (ds := ds9_293) (by decide) g9_293.down.1 g9_293.down.2
-    (Wk.done (((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_293_0.down).next 1 c9_293_1.down).next 1 c9_293_2.down).next 1 S2.1.2.2.1.2.1.2.2).next 2 S2.1.1.2.2.1.1.1.2).next 11 S2.1.1.1.1.2.1.2.2).next 56 S2.2.2.1.2.2.1.2.2) (by decide))
+  pok (by decide) g9_293
+    (Wk.done (((((((Wk.next 1 Wk.start c9_293_0.down).next 1 c9_293_1.down).next 1 c9_293_2.down).next 1 S2.1.2.2.1.2.1.2.2).next 2 S2.1.1.2.2.1.1.1.2).next 11 S2.1.1.1.1.2.1.2.2).next 56 S2.2.2.1.2.2.1.2.2) (by decide))
 
 def g9_307 : PLift (gok 1 11 307 14 153 = true ∧ dok 153 ds9_307 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_307 : POK 9 1 11 307 :=
-  pok (n := 1) (d := 11) (p := 307) (g := 14) (h := 153) (K := 7) (ds := ds9_307) (by decide) g9_307.down.1 g9_307.down.2
-    (Wk.done ((((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_307_0.down).next 1 c9_307_1.down).next 1 c9_307_2.down).next 1 S2.1.2.1.2.1.2.2.1).next 1 S2.1.2.2.2.2.2.2.1).next 2 S2.1.2.2.1.2.2.1.2).next 13 S2.1.1.1.1.1.2.2.1).next 56 S2.2.2.2.1.1.2.1.1) (by decide))
+  pok (by decide) g9_307
+    (Wk.done ((((((((Wk.next 1 Wk.start c9_307_0.down).next 1 c9_307_1.down).next 1 c9_307_2.down).next 1 S2.1.2.1.2.1.2.2.1).next 1 S2.1.2.2.2.2.2.2.1).next 2 S2.1.2.2.1.2.2.1.2).next 13 S2.1.1.1.1.1.2.2.1).next 56 S2.2.2.2.1.1.2.1.1) (by decide))
 
 def g9_311 : PLift (gok 1 11 311 17 155 = true ∧ dok 155 ds9_311 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_311 : POK 9 1 11 311 :=
-  pok (n := 1) (d := 11) (p := 311) (g := 17) (h := 155) (K := 7) (ds := ds9_311) (by decide) g9_311.down.1 g9_311.down.2
-    (Wk.done ((((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_311_0.down).next 1 c9_311_1.down).next 1 c9_311_2.down).next 1 c9_311_3.down).next 1 S2.1.2.1.2.1.2.2.2).next 1 S2.1.2.2.1.1.1.2.2).next 3 S2.1.1.1.2.2.1.2.1).next 68 S2.1.2.1.1.2.1.2.2) (by decide))
+  pok (by decide) g9_311
+    (Wk.done ((((((((Wk.next 1 Wk.start c9_311_0.down).next 1 c9_311_1.down).next 1 c9_311_2.down).next 1 c9_311_3.down).next 1 S2.1.2.1.2.1.2.2.2).next 1 S2.1.2.2.1.1.1.2.2).next 3 S2.1.1.1.2.2.1.2.1).next 68 S2.1.2.1.1.2.1.2.2) (by decide))
 
 def g9_313 : PLift (gok 1 11 313 21 156 = true ∧ dok 156 ds9_313 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_313 : POK 9 1 11 313 :=
-  pok (n := 1) (d := 11) (p := 313) (g := 21) (h := 156) (K := 7) (ds := ds9_313) (by decide) g9_313.down.1 g9_313.down.2
-    (Wk.done (((((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_313_0.down).next 1 c9_313_1.down).next 1 c9_313_2.down).next 1 c9_313_3.down).next 1 S2.1.1.1.2.1.1.1.2).next 1 S2.2.1.1.2.2.2.1.1).next 2 S2.1.1.2.1.2.2.2.2).next 5 S2.1.1.2.2.2.1.1.2).next 65 S2.2.1.2.2.2.1.2.1) (by decide))
+  pok (by decide) g9_313
+    (Wk.done (((((((((Wk.next 1 Wk.start c9_313_0.down).next 1 c9_313_1.down).next 1 c9_313_2.down).next 1 c9_313_3.down).next 1 S2.1.1.1.2.1.1.1.2).next 1 S2.2.1.1.2.2.2.1.1).next 2 S2.1.1.2.1.2.2.2.2).next 5 S2.1.1.2.2.2.1.1.2).next 65 S2.2.1.2.2.2.1.2.1) (by decide))
 
 def g9_317 : PLift (gok 1 11 317 2 158 = true ∧ dok 158 ds9_317 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_317 : POK 9 1 11 317 :=
-  pok (n := 1) (d := 11) (p := 317) (g := 2) (h := 158) (K := 7) (ds := ds9_317) (by decide) g9_317.down.1 g9_317.down.2
-    (Wk.done ((((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_317_0.down).next 1 c9_317_1.down).next 1 c9_317_2.down).next 1 S2.1.2.2.1.1.1.2.1).next 1 S2.2.1.1.1.1.1.2.2).next 2 S2.1.1.2.1.2.1.2.1).next 8 S2.1.1.1.2.1.1.1.1).next 64 S2.2.2.1.1.2.1.2.2) (by decide))
+  pok (by decide) g9_317
+    (Wk.done ((((((((Wk.next 1 Wk.start c9_317_0.down).next 1 c9_317_1.down).next 1 c9_317_2.down).next 1 S2.1.2.2.1.1.1.2.1).next 1 S2.2.1.1.1.1.1.2.2).next 2 S2.1.1.2.1.2.1.2.1).next 8 S2.1.1.1.2.1.1.1.1).next 64 S2.2.2.1.1.2.1.2.2) (by decide))
 
 def g9_337 : PLift (gok 1 11 337 19 168 = true ∧ dok 168 ds9_337 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_337 : POK 9 1 11 337 :=
-  pok (n := 1) (d := 11) (p := 337) (g := 19) (h := 168) (K := 7) (ds := ds9_337) (by decide) g9_337.down.1 g9_337.down.2
-    (Wk.done (((((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_337_0.down).next 1 c9_337_1.down).next 1 c9_337_2.down).next 1 c9_337_3.down).next 1 S2.1.1.1.2.1.2.1.1).next 1 S2.1.2.2.2.2.2.1.2).next 2 S2.1.1.2.2.2.1.2.2).next 5 S2.1.1.2.1.2.1.2.2).next 71 S2.2.1.2.1.2.2.1.1) (by decide))
+  pok (by decide) g9_337
+    (Wk.done (((((((((Wk.next 1 Wk.start c9_337_0.down).next 1 c9_337_1.down).next 1 c9_337_2.down).next 1 c9_337_3.down).next 1 S2.1.1.1.2.1.2.1.1).next 1 S2.1.2.2.2.2.2.1.2).next 2 S2.1.1.2.2.2.1.2.2).next 5 S2.1.1.2.1.2.1.2.2).next 71 S2.2.1.2.1.2.2.1.1) (by decide))
 
 def g9_347 : PLift (gok 1 11 347 7 173 = true ∧ dok 173 ds9_347 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_347 : POK 9 1 11 347 :=
-  pok (n := 1) (d := 11) (p := 347) (g := 7) (h := 173) (K := 7) (ds := ds9_347) (by decide) g9_347.down.1 g9_347.down.2
-    (Wk.done ((((((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_347_0.down).next 1 c9_347_1.down).next 1 c9_347_2.down).next 1 c9_347_3.down).next 1 c9_347_4.down).next 1 S2.2.1.1.1.2.1.2.1).next 1 S2.2.1.2.1.1.2.2.1).next 2 S2.1.1.2.1.2.1.1.1).next 6 S2.1.1.1.2.2.1.2.2).next 71 S2.2.1.2.2.1.2.1.1) (by decide))
+  pok (by decide) g9_347
+    (Wk.done ((((((((((Wk.next 1 Wk.start c9_347_0.down).next 1 c9_347_1.down).next 1 c9_347_2.down).next 1 c9_347_3.down).next 1 c9_347_4.down).next 1 S2.2.1.1.1.2.1.2.1).next 1 S2.2.1.2.1.1.2.2.1).next 2 S2.1.1.2.1.2.1.1.1).next 6 S2.1.1.1.2.2.1.2.2).next 71 S2.2.1.2.2.1.2.1.1) (by decide))
 
 def g9_349 : PLift (gok 1 11 349 7 174 = true ∧ dok 174 ds9_349 = true) := ⟨by decide +kernel, by decide +kernel⟩
 theorem p9_349 : POK 9 1 11 349 :=
-  pok (n := 1) (d := 11) (p := 349) (g := 7) (h := 174) (K := 7) (ds := ds9_349) (by decide) g9_349.down.1 g9_349.down.2
-    (Wk.done (((((((((Wk.next 1 (Wk.start _ _ _ _ _ _ _) c9_349_0.down).next 1 c9_349_1.down).next 1 c9_349_2.down).next 1 c9_349_3.down).next 1 S2.1.1.2.1.2.1.1.2).next 1 S2.2.1.1.2.1.1.2.1).next 2 S2.1.1.1.2.2.2.2.2).next 3 S2.1.2.1.1.1.2.2.2).next 76 S2.1.2.2.2.2.1.2.1) (by decide))
+  pok (by decide) g9_349
+    (Wk.done (((((((((Wk.next 1 Wk.start c9_349_0.down).next 1 c9_349_1.down).next 1 c9_349_2.down).next 1 c9_349_3.down).next 1 S2.1.1.2.1.2.1.1.2).next 1 S2.2.1.1.2.1.1.2.1).next 2 S2.1.1.1.2.2.2.2.2).next 3 S2.1.2.1.1.1.2.2.2).next 76 S2.1.2.2.2.2.1.2.1) (by decide))
 
-theorem L3 : LR 3 (((6 : ℕ) : ℝ) / ((25 : ℕ) : ℝ)) := by
-  refine step (ℓ := 6) (δ₁ := 1 / 3) (by decide) (by decide) (by decide) (by decide) (by norm_num) ?_ [4, 3]
-    [29, 37] (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  · intro m h1 h2
-    interval_cases m
-    · exact LR_one.mono (by norm_num)
-    · exact LR_two.mono (by norm_num)
-  · intro p hp
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl
-    · exact p3_29
-    · exact p3_37
+theorem L3 : LR 3 (((6 : ℕ) : ℝ) / ((25 : ℕ) : ℝ)) := LR.mono (lrc_nat_le_four 3 (by norm_num) (by norm_num)) (by norm_num)
 
-theorem L4 : LR 4 (((39 : ℕ) : ℝ) / ((200 : ℕ) : ℝ)) := by
-  refine step (ℓ := 12) (δ₁ := 6 / 25) (by decide) (by decide) (by decide) (by decide) (by norm_num) ?_ [4, 3, 5]
-    [41, 61, 71, 97, 107] (by decide) ?_ (by decide +kernel) (by decide +kernel)
-  · intro m h1 h2
-    interval_cases m
-    · exact LR_one.mono (by norm_num)
-    · exact LR_two.mono (by norm_num)
-    · exact L3.mono (by norm_num)
-  · intro p hp
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl
-    · exact p4_41
-    · exact p4_61
-    · exact p4_71
-    · exact p4_97
-    · exact p4_107
+theorem L4 : LR 4 (((39 : ℕ) : ℝ) / ((200 : ℕ) : ℝ)) := LR.mono (lrc_nat_le_four 4 (by norm_num) (by norm_num)) (by norm_num)
 
 theorem L5 : LR 5 (((161 : ℕ) : ℝ) / ((1000 : ℕ) : ℝ)) := by
   refine step (ℓ := 15) (δ₁ := 39 / 200) (by decide) (by decide) (by decide) (by decide) (by norm_num) ?_ [4, 3, 5]
