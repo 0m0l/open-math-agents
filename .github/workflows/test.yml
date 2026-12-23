@@ -454,12 +454,15 @@ jobs:
       - name: Log in with GitHub, Google, X and LinkedIn (state and PKCE, signed cookies, providers off unless set, profiles claimed only through GitHub OAuth; the login tables on PostgreSQL)
         id: auth
         run: |
-          node --experimental-strip-types --no-warnings --test tests/auth.test.mjs
+          node --experimental-strip-types --no-warnings --test tests/auth.test.mjs tests/password.test.mjs tests/mail.test.mjs
           # the runner's preinstalled PostgreSQL (off by default), for supabase/migrations/030_social_login.sql
           sudo systemctl start postgresql.service
           for i in $(seq 1 30); do pg_isready -q && break; sleep 1; done
           sudo -u postgres createuser --superuser "$USER" || true   # (already there on a re-run)
           PGDATABASE=postgres bash tests/test_auth_sql.sh
+          PGDATABASE=postgres bash tests/test_password_sql.sh
+          PGDATABASE=postgres bash tests/test_mail_sql.sh
+          PGDATABASE=postgres bash tests/test_account_migrations.sh
       - name: Public research exports and evaluation protocol
         run: |
           node --experimental-strip-types --test tests/research-returns.test.mjs
