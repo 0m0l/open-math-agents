@@ -1,142 +1,92 @@
 import OMAStatements.S_mo_117733
+import Mathlib
 
-open scoped Manifold
-open Filter Topology
+namespace OMA.W288
 
-noncomputable section
+open OMA.S_mo_117733
 
-namespace OMA.S_mo_117733
+theorem sub1 : Subsingleton (Cohomology 1) := by
+  refine ⟨fun a b => ?_⟩
+  have key : ∀ x : Cohomology 1, x = 0 := by
+    intro x
+    refine groupCohomology.H1_induction_on x ?_
+    intro f
+    have hf : f = 0 := by
+      ext g
+      have h1 := groupCohomology.cocycles₁_map_mul_of_isTrivial f g g
+      have hgg : g * g = 1 := by
+        show Multiplicative.ofAdd (Multiplicative.toAdd g + Multiplicative.toAdd g) = 1
+        rw [← two_nsmul]
+        have : (2 : ℕ) • Multiplicative.toAdd g = 0 := by
+          ext i; simp only [Finsupp.smul_apply, Finsupp.coe_zero, Pi.zero_apply]
+          rw [two_nsmul]; exact ZModModule.add_self _
+        rw [this]; rfl
+      rw [hgg, groupCohomology.cocycles₁_map_one] at h1
+      have h2 : (2 : ℝ) • (f g) = 0 := by rw [two_smul]; exact h1.symm
+      rcases smul_eq_zero.mp h2 with h | h
+      · norm_num at h
+      · exact h
+    rw [hf, map_zero]
+  rw [key a, key b]
 
-/-- Passing to a local exponential chart gives exactly the logarithmic flatness
-condition of the original bar construction. -/
-private lemma flatness_in_exponential_chart
-    {P G V : Type} [Group P] [Group G] [AddGroup V]
-    (A : P →* G) (e : PartialEquiv V G) (a : P → V) (x y : P)
-    (hsource : a (x * y) ∈ e.source)
-    (htarget : e (a x) * A x * e (a y) * (A x)⁻¹ ∈ e.target) :
-    curvature (fun g => e (a g) * A g) x y = 1 ↔
-      e.symm (e (a x) * A x * e (a y) * (A x)⁻¹) - a (x * y) = 0 := by
-  have hfactor :
-      curvature (fun g => e (a g) * A g) x y =
-        (e (a x) * A x * e (a y) * (A x)⁻¹) * (e (a (x * y)))⁻¹ := by
-    simp [curvature, mul_assoc]
-  rw [hfactor, mul_inv_eq_one, sub_eq_zero]
-  constructor
-  · intro h
-    rw [h, e.left_inv hsource]
-  · intro h
-    rw [← h, e.right_inv htarget]
+noncomputable def bm (m : ℕ) : Representations :=
+  (ZMod.toCircle (N := 2)).toMonoidHom.comp
+    (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom m))
 
-private def signMap : ZMod 2 →+ Additive Circle :=
-  ZMod.lift 2
-    ⟨zmultiplesHom (Additive Circle) (Additive.ofMul (-(1 : Circle))), by
-      change (2 : ℤ) • Additive.ofMul (-(1 : Circle)) = 0
-      rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, natCast_zsmul]
-      change (-(1 : Circle)) ^ (2 : ℕ) = 1
-      apply Circle.coe_injective
-      simp [pow_two]⟩
+theorem bm_apply (m : ℕ) (x : Source) :
+    (bm m : Source → Circle) x = ZMod.toCircle (Multiplicative.toAdd x m) := rfl
 
-private lemma signMap_one : signMap 1 = Additive.ofMul (-(1 : Circle)) := by
-  unfold signMap
-  simpa using ZMod.lift_coe 2
-    ⟨zmultiplesHom (Additive Circle) (Additive.ofMul (-(1 : Circle))), _⟩ 1
-
-private def signRep (n : ℕ) : Representations :=
-  AddMonoidHom.toMultiplicative (signMap.comp (Finsupp.applyAddHom n))
-
-private lemma signRep_ne_one (n : ℕ) : signRep n ≠ 1 := by
+theorem bm_ne (m : ℕ) : bm m ≠ 1 := by
   intro h
-  have hh := DFunLike.congr_fun h (Multiplicative.ofAdd (Finsupp.single n (1 : ZMod 2)))
-  change Additive.toMul (signMap ((Finsupp.single n (1 : ZMod 2)) n)) = 1 at hh
-  rw [Finsupp.single_eq_same, signMap_one] at hh
-  exact Circle.neg_ne_self 1 hh
+  have := congrArg (fun b : Representations => b (Multiplicative.ofAdd (Finsupp.single m 1))) h
+  simp only [bm_apply, MonoidHom.one_apply] at this
+  have h0 : ZMod.toCircle (N := 2) 0 = 1 := AddChar.map_zero_eq_one _
+  rw [← h0] at this
+  have := ZMod.injective_toCircle this
+  simp at this
 
-private lemma signRep_tendsto : Tendsto signRep atTop (𝓝 (1 : Representations)) := by
-  change Tendsto signRep atTop (@nhds Representations
-    (.induced (fun b => (b : Source → Circle)) inferInstance) 1)
+theorem tendsto_bm : Filter.Tendsto bm Filter.atTop (nhds 1) := by
   rw [nhds_induced, Filter.tendsto_comap_iff, tendsto_pi_nhds]
   intro x
-  change Tendsto (fun n => signRep n x) atTop (𝓝 (1 : Circle))
   apply tendsto_const_nhds.congr'
-  filter_upwards [eventually_gt_atTop (x.toAdd.support.sup id)] with n hn
-  have hx : x.toAdd n = 0 := by
-    by_contra hh
-    have hm : n ∈ x.toAdd.support := Finsupp.mem_support_iff.mpr hh
-    exact (not_le_of_gt hn) (Finset.le_sup (f := id) hm)
-  change (1 : Circle) = Additive.toMul (signMap (x.toAdd n))
-  rw [hx, map_zero]
-  rfl
+  rw [Filter.EventuallyEq, Filter.eventually_atTop]
+  obtain ⟨N, hN⟩ := (Multiplicative.toAdd x).support.bddAbove
+  refine ⟨N + 1, fun m hm => ?_⟩
+  have hx : Multiplicative.toAdd x m = 0 := by
+    by_contra hc
+    have := hN (Finsupp.mem_support_iff.mpr hc)
+    omega
+  simp only [Function.comp_apply, bm_apply, hx, MonoidHom.one_apply]
+  exact (AddChar.map_zero_eq_one _).symm
 
-private lemma conjugate_eq (g : Circle) (b : Representations) : conjugate g b = b := by
-  apply MonoidHom.ext
-  intro x
-  change g * b x * g⁻¹ = b x
-  rw [mul_comm g, mul_assoc, mul_inv_cancel, mul_one]
-
-private lemma character_sign_ne (n : ℕ) : character (signRep n) ≠ character 1 := by
+theorem char_ne (m : ℕ) : character (bm m) ≠ character 1 := by
   intro h
-  obtain ⟨g, hg⟩ := Quotient.exact (s := conjugacy) h
-  rw [conjugate_eq] at hg
-  exact signRep_ne_one n hg
+  have h' := Quotient.exact h
+  obtain ⟨g, hg⟩ := h'
+  have : conjugate g (bm m) = bm m := by
+    ext x; simp [conjugate, MulAut.conj_apply]
+  exact bm_ne m (this.symm.trans hg)
 
-private lemma additive_from_source_eq_zero
-    (f : Additive Source →+ GroupLieAlgebra (𝓡 1) Circle) (x : Additive Source) :
-    f x = 0 := by
-  have hx : x + x = 0 := by
-    apply Finsupp.ext
-    intro n
-    change x.toMul.toAdd n + x.toMul.toAdd n = 0
-    rw [← two_mul]
-    rw [show (2 : ZMod 2) = 0 by decide, zero_mul]
-  have hf : f x + f x = 0 := by rw [← map_add, hx, map_zero]
-  have htwo : (2 : ℝ) • f x = 0 := by rwa [two_smul]
-  exact (smul_eq_zero.mp htwo).resolve_left (by norm_num)
-
-/-- The trivial coefficient action is the differential of the actual conjugation
-action of the trivial representation on the Lie algebra of the circle. -/
-private lemma tangentRepresentation_is_adjoint (x : Source) :
-    tangentRepresentation.ρ x =
-      (mfderiv (𝓡 1) (𝓡 1)
-        (fun y : Circle => (1 : Representations) x * y * ((1 : Representations) x)⁻¹)
-        (1 : Circle)).toLinearMap := by
-  have h :
-      (fun y : Circle => (1 : Representations) x * y * ((1 : Representations) x)⁻¹) = id := by
-    funext y
-    change (1 : Circle) * y * 1⁻¹ = y
-    simp
-  rw [h, mfderiv_id]
-  rfl
-
-private lemma first_cohomology_subsingleton : Subsingleton (Cohomology 1) := by
-  let e := groupCohomology.H1IsoOfIsTrivial tangentRepresentation
-  refine ⟨fun a b => ?_⟩
-  have he : e.hom a = e.hom b := by
-    apply AddMonoidHom.ext
-    intro x
-    rw [additive_from_source_eq_zero, additive_from_source_eq_zero]
-  calc
-    a = e.inv (e.hom a) := by
-      exact (by simp : e.inv (e.hom a) = a).symm
-    _ = e.inv (e.hom b) := congrArg e.inv he
-    _ = b := by simp
-
-end OMA.S_mo_117733
-
-theorem OMA.solution : type_of% @OMA.S_mo_117733.main := by
-  open OMA.S_mo_117733 in
-  constructor
+theorem aux : type_of% @OMA.S_mo_117733.main := by
+  refine ⟨?_, ?_⟩
   · intro P G _ _ a u x y z
-    dsimp only
-    simp [curvature, mul_assoc]
-  · intro W hW hOne U K s h
-    let _ : Subsingleton (Cohomology 1) := first_cohomology_subsingleton
-    have hq : Continuous character := continuous_quotient_mk'
-    have hOpen : IsOpen (character ⁻¹' W) := hW.preimage hq
-    have hNear : character ⁻¹' W ∈ 𝓝 (1 : Representations) := hOpen.mem_nhds hOne
-    have hEventually : ∀ᶠ n : ℕ in atTop, character (signRep n) ∈ W :=
-      signRep_tendsto hNear
-    obtain ⟨n, hn⟩ := hEventually.exists
-    obtain ⟨e⟩ := h
-    have he : (⟨character (signRep n), hn⟩ : W) = ⟨character 1, hOne⟩ :=
-      e.injective (Subsingleton.elim _ _)
-    exact character_sign_ne n (congrArg Subtype.val he)
+    simp only [curvature]
+    group
+  · intro W hW h1 U K s hs
+    obtain ⟨e⟩ := hs
+    have hsub : Subsingleton (Quotient s) := by
+      have := sub1
+      have : Subsingleton {u : U // K u = 0} := by
+        refine ⟨fun a b => ?_⟩
+        apply Subtype.ext; apply Subtype.ext; exact Subsingleton.elim _ _
+      infer_instance
+    have hopen : IsOpen (character ⁻¹' W) := hW.preimage continuous_quotient_mk'
+    have hev : ∀ᶠ m in Filter.atTop, bm m ∈ character ⁻¹' W :=
+      tendsto_bm (hopen.mem_nhds h1)
+    obtain ⟨m, hm⟩ := hev.exists
+    have := e.injective (Subsingleton.elim (e ⟨_, hm⟩) (e ⟨_, h1⟩))
+    exact char_ne m (congrArg Subtype.val this)
+
+end OMA.W288
+
+theorem OMA.solution : type_of% @OMA.S_mo_117733.main := OMA.W288.aux

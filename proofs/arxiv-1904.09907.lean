@@ -11,13 +11,9 @@ private theorem q1 {X : Type*} [TopologicalSpace X]
   have z5 : K ⊆ R := z0.image_subset
   let U : Set (Set X) := {R, Kᶜ}
   have hUopen : ∀ A ∈ U, IsOpen A := by
-    intro A hA
-    simp only [U, mem_insert_iff, mem_singleton_iff] at hA
-    rcases hA with rfl | rfl
-    · exact ho
-    · exact hk.isOpen_compl
-  have hUcover : ∀ x : X, ∃ A ∈ U, x ∈ A := by
-    intro x
+    rintro A (rfl | rfl)
+    exacts [ho, hk.isOpen_compl]
+  have hUcover : ∀ x : X, ∃ A ∈ U, x ∈ A := fun x => by
     by_cases hx : x ∈ R
     · exact ⟨R, by simp [U], hx⟩
     · exact ⟨Kᶜ, by simp [U], fun h => hx (z5 h)⟩
@@ -30,7 +26,6 @@ private theorem q1 {X : Type*} [TopologicalSpace X]
     | refl => exact ha
     | tail _ he ih =>
       obtain ⟨A, hA, hg, hx⟩ := he
-      simp only [U, mem_insert_iff, mem_singleton_iff] at hA
       rcases hA with rfl | rfl
       · exact hx
       · exact (hg ⟨_, subset_closure ih, rfl⟩).elim
@@ -49,7 +44,6 @@ private theorem q2 {X : Type*} [TopologicalSpace X] [CompactSpace X]
   have z2 : IsOpen R := by
     rw [isOpen_iff_forall_mem_open]
     intro x hx
-    change Relation.TransGen (ChainStep f U) a x at hx
     cases hx with
     | single he =>
       obtain ⟨A, hA, hfa, hx⟩ := he
@@ -57,9 +51,9 @@ private theorem q2 {X : Type*} [TopologicalSpace X] [CompactSpace X]
     | tail z4 he =>
       obtain ⟨A, hA, hfa, hx⟩ := he
       exact ⟨A, fun y hy => Relation.TransGen.tail z4 ⟨A, hA, hfa, hy⟩, hUopen A hA, hx⟩
-  have z1 : R.Nonempty := by
-    obtain ⟨A, hA, hfa⟩ := hUcover (f a)
-    exact ⟨f a, Relation.TransGen.single ⟨A, hA, hfa, hfa⟩⟩
+  have z1 : R.Nonempty :=
+    let ⟨A, hA, hfa⟩ := hUcover (f a)
+    ⟨f a, Relation.TransGen.single ⟨A, hA, hfa, hfa⟩⟩
   have hb : b ∉ R := fun h => hab h.to_reflTransGen
   have z0 : MapsTo f (closure R) R := by
     intro x hx
@@ -76,6 +70,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1904_09907.main := by
   intro X _ _ _
   let : TopologicalSpace (X ≃ₜ X) :=
     TopologicalSpace.induced (fun f : X ≃ₜ X => (⟨f, f.continuous⟩ : C(X, X))) inferInstance
-  have z0 : Continuous (fun f : X ≃ₜ X => (⟨f, f.continuous⟩ : C(X, X))) :=
-    continuous_induced_dom
-  exact (q2 (X := X)).preimage z0
+  exact (q2 (X := X)).preimage (continuous_induced_dom : Continuous (fun f : X ≃ₜ X => (⟨f, f.continuous⟩ : C(X, X))))

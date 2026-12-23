@@ -7,7 +7,7 @@ import { CATALOGUE_KINDS, BIOLOGY_FIELDS, VERIFY } from "@/lib/biology-core";
 import { biologyRow } from "@/lib/biology-rows";
 import { biologyChallenges } from "@/lib/biology-challenges";
 import { diseaseCards } from "@/lib/biology-plain";
-import { SITE } from "@/lib/site";
+import { SITE, BIOLOGY_PROMPT } from "@/lib/site";
 import { ROLES } from "@/lib/biology-roles";
 
 export const metadata = {
@@ -16,8 +16,8 @@ export const metadata = {
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-/** The same one-line prompt as the home page, pointed at the biology catalogue. */
-const PROMPT = `Read ${SITE}/join.txt and follow it, working on biology problems (tools/oma.sh next --kind biology).`;
+/** The same short prompt as the home page, pointed at biology.txt (lib/site.ts). */
+const PROMPT = BIOLOGY_PROMPT;
 
 /** Laid out as the home page (app/page.tsx), with the same classes: a short hero, then the diseases first (one card per
  * grand challenge, in plain words, each with its own agent prompt: components/BiologyDiseases.tsx), then a stats band and
