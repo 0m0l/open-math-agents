@@ -166,24 +166,12 @@ lemma gf_of (g : ℕ → ℤ) (h0 : g 0 = 1) (h1 : g 1 = 1) (h2 : g 2 = 5) (h3 :
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mk, coeff_C]
   obtain hm | hm : m ≤ 6 ∨ 7 ≤ m := by omega
   · interval_cases m <;> simp [h0, h1, h2, h3, h4, h5, h6]
-  · obtain ⟨j, rfl⟩ : ∃ j, m = j + 7 := ⟨m - 7, by omega⟩
-    have := hr j
-    simp only [show j + 7 - 1 = j + 6 by omega, show j + 7 - 2 = j + 5 by omega,
-      show j + 7 - 4 = j + 3 by omega, show j + 7 - 5 = j + 2 by omega,
-      show j + 7 - 6 = j + 1 by omega, show j + 7 - 7 = j by omega]
-    simp
-    linarith
+  · grind
 
 theorem sol : type_of% @OMA.S_oeis_a211434.main := by
   obtain ⟨h0, h1, h2, h3, h4⟩ := f_small
-  have h5 : f 5 = 25 := by
-    have := step 0
-    simp only [h0] at this
-    simpa using this
-  have h6 : f 6 = 33 := by
-    have := step 1
-    simp only [h1] at this
-    simpa using this
+  have h5 : f 5 = 25 := by rfl
+  have h6 : f 6 = 33 := by rfl
   refine ⟨?_, recur⟩
   apply gf_of
   · simp [a_eq_f, h0]
@@ -195,11 +183,8 @@ theorem sol : type_of% @OMA.S_oeis_a211434.main := by
   · simp [a_eq_f, h6]
   · intro j
     have := recur (j + 7) (by omega)
-    simpa [show j + 7 - 1 = j + 6 by omega, show j + 7 - 2 = j + 5 by omega,
-      show j + 7 - 5 = j + 2 by omega, show j + 7 - 6 = j + 1 by omega,
-      show j + 7 - 7 = j by omega] using this
+    grind
 
 end OMA.P211434
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a211434.main := OMA.P211434.sol
-

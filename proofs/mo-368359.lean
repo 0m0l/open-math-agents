@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_368359
-import Mathlib
-open Matrix
  theorem OMA.solution : type_of% @OMA.S_mo_368359.main := by
   intro K _ d u v a b c p q r s t w ha
   dsimp only

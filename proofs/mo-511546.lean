@@ -27,21 +27,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_511546.main := by
    refine ⟨fun k => x k - x (k+1), ?_, ?_⟩
    · intro ε hε; obtain ⟨N,hN⟩ := Metric.tendsto_atTop.mp hx ε hε
      refine ⟨N, fun n hn j => ?_⟩; rw [form]; split_ifs with h
-     · simpa [Real.dist_eq, abs_neg] using hN n hn
+     · simp_all
      · simpa [Real.dist_eq, abs_neg] using hN j (by omega)
    · intro a ha; funext j
      by_contra! h
      let d := |a j - (x j - x (j+1))|
-     have hd : 0 < d := abs_pos.mpr (sub_ne_zero.mpr h)
      obtain ⟨N,hN⟩ := ha (d/3) (by positivity)
      let n := N+j+1
-     have h₁ := abs_lt.mp (hN n (by dsimp [n]; omega) j)
-     have h₂ := abs_lt.mp (hN n (by dsimp [n]; omega) (j+1))
      have hc := coeff a n j (by dsimp [n]; omega)
-     dsimp [d] at *
      rcases le_total (a j - (x j - x (j+1))) 0 with hh|hh
-     · rw [abs_of_nonpos hh] at hd h₁ h₂; linarith
-     · rw [abs_of_nonneg hh] at hd h₁ h₂; linarith
+     · grind
+     · grind
  · intro f hf
    let b : Seq := fun n => if Even n then 1 else 0
    let a : Seq := fun n => b (n+1) - b n
@@ -52,7 +48,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_511546.main := by
        intro j; rw [step]; by_cases h : j ≤ f n
        · simp only [Function.comp_apply,s,if_pos h,mul_one]; rcases ih j with ⟨_,hh⟩|⟨k,hk⟩
          · omega
-         · exact Or.inr ⟨k, by rw [hk]; dsimp [a]; ring⟩
+         · grind
        · have z : ∀ m, f m < j → P (s ∘ f) a m j = 0 := by
            intro m; induction m with
            | zero => simp [P]
@@ -60,9 +56,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_511546.main := by
          simp only [Function.comp_apply,s,if_neg h,mul_zero,add_zero,z n (by omega)]; exact Or.inr ⟨n+1, by ring⟩
    constructor
    · refine ⟨a, ⟨1, ?_⟩, ?_⟩
-     · intro n j; rcases aux n j with ⟨hz,_⟩|⟨k,hk⟩
-       · simp [hz]
-       · rw [hk]; dsimp [b]; split_ifs <;> norm_num
+     · grind
      · rintro ⟨x,_,hx⟩; obtain ⟨N,hN⟩ := hx (1/3) (by norm_num)
        have h₁ := abs_lt.mp (hN N le_rfl 0); have h₂ := abs_lt.mp (hN (N+1) (by omega) 0)
        rw [step] at h₂; simp only [Function.comp_apply,s,Nat.zero_le,if_true,mul_one,a,b,Nat.even_add_one] at h₁ h₂; split_ifs at h₂ <;> linarith

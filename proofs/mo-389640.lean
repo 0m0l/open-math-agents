@@ -1,13 +1,5 @@
 import OMAStatements.S_mo_389640
-
--- Bezout: g = p a + p' b with p = g u, p' = g v. The matrix [[a, b], [-v, u]] has
--- determinant a u + b v = 1 (multiply by g ≠ 0) and sends (p, p') to (g, 0).
--- For p = p' = 0 the identity works.
-
-namespace OMA.Proof_mo_389640
-
-theorem main_proof : ∀ p p' : ℤ, ∃ M : Matrix.SpecialLinearGroup (Fin 2) ℤ,
-    (M : Matrix (Fin 2) (Fin 2) ℤ).mulVec ![p, p'] = ![(Int.gcd p p' : ℤ), 0] := by
+theorem OMA.solution : type_of% @OMA.S_mo_389640.main := by
   intro p p'
   by_cases hg : Int.gcd p p' = 0
   · have hp : p = 0 := Int.gcd_eq_zero_iff.mp hg |>.1
@@ -34,7 +26,3 @@ theorem main_proof : ∀ p p' : ℤ, ∃ M : Matrix.SpecialLinearGroup (Fin 2) �
       fin_cases i
       · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]; linarith
       · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, hu, hv]; ring
-
-end OMA.Proof_mo_389640
-
-theorem OMA.solution : type_of% @OMA.S_mo_389640.main := OMA.Proof_mo_389640.main_proof

@@ -138,182 +138,52 @@ lemma step1615 {x : ℕ} (q : ℕ) {p : ℕ} (hp : p.Prime) (hcov : 15 * p ≤ 1
   · exact ih hxq
   · exact ⟨p, hp, hx, by omega⟩
 
+private def ok (c : ℕ) : List ℕ → Bool
+  | [] => true
+  | [_] => true
+  | a :: b :: t => decide (c * a ≤ (c + 1) * b) && ok c (b :: t)
+
+private lemma ladAux (c x : ℕ) :
+    ∀ l : List ℕ, (∀ p ∈ l, p.Prime) → ok c l = true →
+    c * l.getLastD 0 ≤ (c + 1) * x → l ≠ [] → x < l.head! →
+    ∃ r : ℕ, r.Prime ∧ x < r ∧ c * r ≤ (c + 1) * x := by
+  intro l
+  induction l with
+  | nil => intro _ _ _ h; exact absurd rfl h
+  | cons p t ih =>
+    intro hp hpair hlast hne hx
+    have hxp : x < p := by simpa using hx
+    cases t with
+    | nil => exact ⟨p, hp p (by simp), hxp, by simpa using hlast⟩
+    | cons q t' =>
+      simp only [ok, Bool.and_eq_true, decide_eq_true_eq] at hpair
+      obtain ⟨hpq, htail⟩ := hpair
+      by_cases hxq : x < q
+      · refine ih (fun r hr => hp r (by simp [hr])) htail ?_ (by simp) hxq
+        simpa using hlast
+      · refine ⟨p, hp p (by simp), hxp, ?_⟩
+        have hqx : q ≤ x := by omega
+        nlinarith
+
 lemma ladder87 {x : ℕ} (hx1 : 37 ≤ x) (hx2 : x < 18503) :
-    ∃ r : ℕ, r.Prime ∧ x < r ∧ 7 * r ≤ 8 * x := by
-  revert hx2
-  refine step87 16193 (p := 18503) (by norm_num1) (by norm_num1) ?_
-  refine step87 14177 (p := 16193) (by norm_num1) (by norm_num1) ?_
-  refine step87 12413 (p := 14177) (by norm_num1) (by norm_num1) ?_
-  refine step87 10867 (p := 12413) (by norm_num1) (by norm_num1) ?_
-  refine step87 9511 (p := 10867) (by norm_num1) (by norm_num1) ?_
-  refine step87 8329 (p := 9511) (by norm_num1) (by norm_num1) ?_
-  refine step87 7297 (p := 8329) (by norm_num1) (by norm_num1) ?_
-  refine step87 6389 (p := 7297) (by norm_num1) (by norm_num1) ?_
-  refine step87 5591 (p := 6389) (by norm_num1) (by norm_num1) ?_
-  refine step87 4909 (p := 5591) (by norm_num1) (by norm_num1) ?_
-  refine step87 4297 (p := 4909) (by norm_num1) (by norm_num1) ?_
-  refine step87 3769 (p := 4297) (by norm_num1) (by norm_num1) ?_
-  refine step87 3299 (p := 3769) (by norm_num1) (by norm_num1) ?_
-  refine step87 2887 (p := 3299) (by norm_num1) (by norm_num1) ?_
-  refine step87 2531 (p := 2887) (by norm_num1) (by norm_num1) ?_
-  refine step87 2221 (p := 2531) (by norm_num1) (by norm_num1) ?_
-  refine step87 1951 (p := 2221) (by norm_num1) (by norm_num1) ?_
-  refine step87 1723 (p := 1951) (by norm_num1) (by norm_num1) ?_
-  refine step87 1511 (p := 1723) (by norm_num1) (by norm_num1) ?_
-  refine step87 1327 (p := 1511) (by norm_num1) (by norm_num1) ?_
-  refine step87 1171 (p := 1327) (by norm_num1) (by norm_num1) ?_
-  refine step87 1033 (p := 1171) (by norm_num1) (by norm_num1) ?_
-  refine step87 907 (p := 1033) (by norm_num1) (by norm_num1) ?_
-  refine step87 797 (p := 907) (by norm_num1) (by norm_num1) ?_
-  refine step87 701 (p := 797) (by norm_num1) (by norm_num1) ?_
-  refine step87 619 (p := 701) (by norm_num1) (by norm_num1) ?_
-  refine step87 547 (p := 619) (by norm_num1) (by norm_num1) ?_
-  refine step87 479 (p := 547) (by norm_num1) (by norm_num1) ?_
-  refine step87 421 (p := 479) (by norm_num1) (by norm_num1) ?_
-  refine step87 373 (p := 421) (by norm_num1) (by norm_num1) ?_
-  refine step87 331 (p := 373) (by norm_num1) (by norm_num1) ?_
-  refine step87 293 (p := 331) (by norm_num1) (by norm_num1) ?_
-  refine step87 257 (p := 293) (by norm_num1) (by norm_num1) ?_
-  refine step87 227 (p := 257) (by norm_num1) (by norm_num1) ?_
-  refine step87 199 (p := 227) (by norm_num1) (by norm_num1) ?_
-  refine step87 179 (p := 199) (by norm_num1) (by norm_num1) ?_
-  refine step87 157 (p := 179) (by norm_num1) (by norm_num1) ?_
-  refine step87 139 (p := 157) (by norm_num1) (by norm_num1) ?_
-  refine step87 127 (p := 139) (by norm_num1) (by norm_num1) ?_
-  refine step87 113 (p := 127) (by norm_num1) (by norm_num1) ?_
-  refine step87 101 (p := 113) (by norm_num1) (by norm_num1) ?_
-  refine step87 89 (p := 101) (by norm_num1) (by norm_num1) ?_
-  refine step87 83 (p := 89) (by norm_num1) (by norm_num1) ?_
-  refine step87 73 (p := 83) (by norm_num1) (by norm_num1) ?_
-  refine step87 67 (p := 73) (by norm_num1) (by norm_num1) ?_
-  refine step87 59 (p := 67) (by norm_num1) (by norm_num1) ?_
-  refine step87 53 (p := 59) (by norm_num1) (by norm_num1) ?_
-  refine step87 47 (p := 53) (by norm_num1) (by norm_num1) ?_
-  refine step87 43 (p := 47) (by norm_num1) (by norm_num1) ?_
-  refine step87 41 (p := 43) (by norm_num1) (by norm_num1) ?_
-  refine step87 37 (p := 41) (by norm_num1) (by norm_num1) ?_
-  intro hx
-  omega
+    ∃ r : ℕ, r.Prime ∧ x < r ∧ 7 * r ≤ 8 * x :=
+  ladAux 7 x [18503, 16193, 14177, 12413, 10867, 9511, 8329, 7297, 6389, 5591, 4909, 4297, 3769, 3299, 2887, 2531, 2221, 1951, 1723, 1511, 1327, 1171, 1033, 907, 797, 701, 619, 547, 479, 421, 373, 331, 293, 257, 227, 199, 179, 157, 139, 127, 113, 101, 89, 83, 73, 67, 59, 53, 47, 43, 41]
+    (by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals norm_num)
+    (by decide) (by simp; omega) (by simp) (by simpa using hx2)
 
 lemma ladder1615 {x : ℕ} (hx1 : 149 ≤ x) (hx2 : x < 149839) :
-    ∃ r : ℕ, r.Prime ∧ x < r ∧ 15 * r ≤ 16 * x := by
-  revert hx2
-  refine step1615 140477 (p := 149839) (by norm_num1) (by norm_num1) ?_
-  refine step1615 131707 (p := 140477) (by norm_num1) (by norm_num1) ?_
-  refine step1615 123479 (p := 131707) (by norm_num1) (by norm_num1) ?_
-  refine step1615 115763 (p := 123479) (by norm_num1) (by norm_num1) ?_
-  refine step1615 108529 (p := 115763) (by norm_num1) (by norm_num1) ?_
-  refine step1615 101749 (p := 108529) (by norm_num1) (by norm_num1) ?_
-  refine step1615 95393 (p := 101749) (by norm_num1) (by norm_num1) ?_
-  refine step1615 89431 (p := 95393) (by norm_num1) (by norm_num1) ?_
-  refine step1615 83843 (p := 89431) (by norm_num1) (by norm_num1) ?_
-  refine step1615 78607 (p := 83843) (by norm_num1) (by norm_num1) ?_
-  refine step1615 73709 (p := 78607) (by norm_num1) (by norm_num1) ?_
-  refine step1615 69109 (p := 73709) (by norm_num1) (by norm_num1) ?_
-  refine step1615 64793 (p := 69109) (by norm_num1) (by norm_num1) ?_
-  refine step1615 60757 (p := 64793) (by norm_num1) (by norm_num1) ?_
-  refine step1615 56963 (p := 60757) (by norm_num1) (by norm_num1) ?_
-  refine step1615 53419 (p := 56963) (by norm_num1) (by norm_num1) ?_
-  refine step1615 50087 (p := 53419) (by norm_num1) (by norm_num1) ?_
-  refine step1615 46957 (p := 50087) (by norm_num1) (by norm_num1) ?_
-  refine step1615 44041 (p := 46957) (by norm_num1) (by norm_num1) ?_
-  refine step1615 41299 (p := 44041) (by norm_num1) (by norm_num1) ?_
-  refine step1615 38737 (p := 41299) (by norm_num1) (by norm_num1) ?_
-  refine step1615 36319 (p := 38737) (by norm_num1) (by norm_num1) ?_
-  refine step1615 34061 (p := 36319) (by norm_num1) (by norm_num1) ?_
-  refine step1615 31981 (p := 34061) (by norm_num1) (by norm_num1) ?_
-  refine step1615 29989 (p := 31981) (by norm_num1) (by norm_num1) ?_
-  refine step1615 28123 (p := 29989) (by norm_num1) (by norm_num1) ?_
-  refine step1615 26371 (p := 28123) (by norm_num1) (by norm_num1) ?_
-  refine step1615 24733 (p := 26371) (by norm_num1) (by norm_num1) ?_
-  refine step1615 23201 (p := 24733) (by norm_num1) (by norm_num1) ?_
-  refine step1615 21751 (p := 23201) (by norm_num1) (by norm_num1) ?_
-  refine step1615 20393 (p := 21751) (by norm_num1) (by norm_num1) ?_
-  refine step1615 19121 (p := 20393) (by norm_num1) (by norm_num1) ?_
-  refine step1615 17939 (p := 19121) (by norm_num1) (by norm_num1) ?_
-  refine step1615 16823 (p := 17939) (by norm_num1) (by norm_num1) ?_
-  refine step1615 15773 (p := 16823) (by norm_num1) (by norm_num1) ?_
-  refine step1615 14797 (p := 15773) (by norm_num1) (by norm_num1) ?_
-  refine step1615 13873 (p := 14797) (by norm_num1) (by norm_num1) ?_
-  refine step1615 13009 (p := 13873) (by norm_num1) (by norm_num1) ?_
-  refine step1615 12203 (p := 13009) (by norm_num1) (by norm_num1) ?_
-  refine step1615 11447 (p := 12203) (by norm_num1) (by norm_num1) ?_
-  refine step1615 10733 (p := 11447) (by norm_num1) (by norm_num1) ?_
-  refine step1615 10067 (p := 10733) (by norm_num1) (by norm_num1) ?_
-  refine step1615 9439 (p := 10067) (by norm_num1) (by norm_num1) ?_
-  refine step1615 8863 (p := 9439) (by norm_num1) (by norm_num1) ?_
-  refine step1615 8311 (p := 8863) (by norm_num1) (by norm_num1) ?_
-  refine step1615 7793 (p := 8311) (by norm_num1) (by norm_num1) ?_
-  refine step1615 7321 (p := 7793) (by norm_num1) (by norm_num1) ?_
-  refine step1615 6871 (p := 7321) (by norm_num1) (by norm_num1) ?_
-  refine step1615 6451 (p := 6871) (by norm_num1) (by norm_num1) ?_
-  refine step1615 6053 (p := 6451) (by norm_num1) (by norm_num1) ?_
-  refine step1615 5683 (p := 6053) (by norm_num1) (by norm_num1) ?_
-  refine step1615 5333 (p := 5683) (by norm_num1) (by norm_num1) ?_
-  refine step1615 5003 (p := 5333) (by norm_num1) (by norm_num1) ?_
-  refine step1615 4691 (p := 5003) (by norm_num1) (by norm_num1) ?_
-  refine step1615 4409 (p := 4691) (by norm_num1) (by norm_num1) ?_
-  refine step1615 4139 (p := 4409) (by norm_num1) (by norm_num1) ?_
-  refine step1615 3889 (p := 4139) (by norm_num1) (by norm_num1) ?_
-  refine step1615 3659 (p := 3889) (by norm_num1) (by norm_num1) ?_
-  refine step1615 3433 (p := 3659) (by norm_num1) (by norm_num1) ?_
-  refine step1615 3221 (p := 3433) (by norm_num1) (by norm_num1) ?_
-  refine step1615 3023 (p := 3221) (by norm_num1) (by norm_num1) ?_
-  refine step1615 2837 (p := 3023) (by norm_num1) (by norm_num1) ?_
-  refine step1615 2663 (p := 2837) (by norm_num1) (by norm_num1) ?_
-  refine step1615 2503 (p := 2663) (by norm_num1) (by norm_num1) ?_
-  refine step1615 2357 (p := 2503) (by norm_num1) (by norm_num1) ?_
-  refine step1615 2213 (p := 2357) (by norm_num1) (by norm_num1) ?_
-  refine step1615 2081 (p := 2213) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1951 (p := 2081) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1847 (p := 1951) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1741 (p := 1847) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1637 (p := 1741) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1543 (p := 1637) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1451 (p := 1543) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1361 (p := 1451) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1279 (p := 1361) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1201 (p := 1279) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1129 (p := 1201) (by norm_num1) (by norm_num1) ?_
-  refine step1615 1063 (p := 1129) (by norm_num1) (by norm_num1) ?_
-  refine step1615 997 (p := 1063) (by norm_num1) (by norm_num1) ?_
-  refine step1615 941 (p := 997) (by norm_num1) (by norm_num1) ?_
-  refine step1615 887 (p := 941) (by norm_num1) (by norm_num1) ?_
-  refine step1615 839 (p := 887) (by norm_num1) (by norm_num1) ?_
-  refine step1615 797 (p := 839) (by norm_num1) (by norm_num1) ?_
-  refine step1615 751 (p := 797) (by norm_num1) (by norm_num1) ?_
-  refine step1615 709 (p := 751) (by norm_num1) (by norm_num1) ?_
-  refine step1615 673 (p := 709) (by norm_num1) (by norm_num1) ?_
-  refine step1615 631 (p := 673) (by norm_num1) (by norm_num1) ?_
-  refine step1615 593 (p := 631) (by norm_num1) (by norm_num1) ?_
-  refine step1615 557 (p := 593) (by norm_num1) (by norm_num1) ?_
-  refine step1615 523 (p := 557) (by norm_num1) (by norm_num1) ?_
-  refine step1615 491 (p := 523) (by norm_num1) (by norm_num1) ?_
-  refine step1615 467 (p := 491) (by norm_num1) (by norm_num1) ?_
-  refine step1615 449 (p := 467) (by norm_num1) (by norm_num1) ?_
-  refine step1615 421 (p := 449) (by norm_num1) (by norm_num1) ?_
-  refine step1615 397 (p := 421) (by norm_num1) (by norm_num1) ?_
-  refine step1615 373 (p := 397) (by norm_num1) (by norm_num1) ?_
-  refine step1615 353 (p := 373) (by norm_num1) (by norm_num1) ?_
-  refine step1615 331 (p := 353) (by norm_num1) (by norm_num1) ?_
-  refine step1615 311 (p := 331) (by norm_num1) (by norm_num1) ?_
-  refine step1615 293 (p := 311) (by norm_num1) (by norm_num1) ?_
-  refine step1615 283 (p := 293) (by norm_num1) (by norm_num1) ?_
-  refine step1615 271 (p := 283) (by norm_num1) (by norm_num1) ?_
-  refine step1615 257 (p := 271) (by norm_num1) (by norm_num1) ?_
-  refine step1615 241 (p := 257) (by norm_num1) (by norm_num1) ?_
-  refine step1615 233 (p := 241) (by norm_num1) (by norm_num1) ?_
-  refine step1615 223 (p := 233) (by norm_num1) (by norm_num1) ?_
-  refine step1615 211 (p := 223) (by norm_num1) (by norm_num1) ?_
-  refine step1615 199 (p := 211) (by norm_num1) (by norm_num1) ?_
-  refine step1615 193 (p := 199) (by norm_num1) (by norm_num1) ?_
-  refine step1615 181 (p := 193) (by norm_num1) (by norm_num1) ?_
-  refine step1615 173 (p := 181) (by norm_num1) (by norm_num1) ?_
-  refine step1615 167 (p := 173) (by norm_num1) (by norm_num1) ?_
-  refine step1615 157 (p := 167) (by norm_num1) (by norm_num1) ?_
-  refine step1615 149 (p := 157) (by norm_num1) (by norm_num1) ?_
-  intro hx
-  omega
+    ∃ r : ℕ, r.Prime ∧ x < r ∧ 15 * r ≤ 16 * x :=
+  ladAux 15 x [149839, 140477, 131707, 123479, 115763, 108529, 101749, 95393, 89431, 83843, 78607, 73709, 69109, 64793, 60757, 56963, 53419, 50087, 46957, 44041, 41299, 38737, 36319, 34061, 31981, 29989, 28123, 26371, 24733, 23201, 21751, 20393, 19121, 17939, 16823, 15773, 14797, 13873, 13009, 12203, 11447, 10733, 10067, 9439, 8863, 8311, 7793, 7321, 6871, 6451, 6053, 5683, 5333, 5003, 4691, 4409, 4139, 3889, 3659, 3433, 3221, 3023, 2837, 2663, 2503, 2357, 2213, 2081, 1951, 1847, 1741, 1637, 1543, 1451, 1361, 1279, 1201, 1129, 1063, 997, 941, 887, 839, 797, 751, 709, 673, 631, 593, 557, 523, 491, 467, 449, 421, 397, 373, 353, 331, 311, 293, 283, 271, 257, 241, 233, 223, 211, 199, 193, 181, 173, 167, 157]
+    (by
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals norm_num)
+    (by decide) (by simp; omega) (by simp) (by simpa using hx2)
 
 lemma erdos384_H4_small {n k : ℕ} (hk60 : 60 ≤ k) (hk_lt : k < 18000)
     (hn16 : n < 16 * k) (h2k : 2 * k ≤ n) :
