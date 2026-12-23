@@ -35,8 +35,9 @@ the "Not counted" lines of the open tallies first, or list those reviewers in .g
 Order of a pass (the merger gives it 300 s, far less than reading every open pull request takes, and oldest-first
 reached the same ~60 each time): pull requests with enough approvals, then ones changed since their last read, then
 never read (already tallied first), then the rest least recently read first; refused merges last. A pull request
-unchanged since its last read is skipped for REVISIT_HOURS. All of this is from PROPOSAL_VOTE_STATE; losing that file
-only costs reads. Nothing in the state decides a merge: that always comes from reads made just before it.
+unchanged since its last read is skipped for REVISIT_HOURS unless a tally is still owed and the pass can write it.
+All of this is from PROPOSAL_VOTE_STATE; losing that file only costs reads.
+Nothing in the state decides a merge: that always comes from reads made just before it.
 
 Env: GH_TOKEN, REPO (owner/name). Optional: DRY_RUN=1 (report only), APPROVALS, MIN_ACCOUNT_DAYS (60),
 MIN_MERGED_DAYS (2), MIN_FIRST_MERGE_DAYS (3), MIN_OPEN_HOURS, PROPOSAL_VOTE_STATE (a JSON file kept between passes),
@@ -577,7 +578,12 @@ def order(todo, state):
         if is_ready(it, st):
             return (0, st["t"])
         return (1 if moved(it, st) else 3, st["t"])
-    return sorted((p for p in todo if not unchanged(p[0], state.get(str(p[0]["number"])))), key=key)
+
+    def needed(item):
+        st = state.get(str(item["number"]))
+        return (st and st.get("w")) or not unchanged(item, st)
+
+    return sorted((p for p in todo if needed(p[0])), key=key)
 
 
 def main():
@@ -615,6 +621,9 @@ def main():
                 break
             num, info, failed = it["number"], {}, False
             old = state.get(str(num)) or {}
+            # A recent, unchanged tally still owed can wait until we can write it. Read new votes and ready PRs.
+            if _writes["n"] >= MAX_WRITES and old.get("w") and unchanged(it, old):
+                continue
             try:
                 data = reader.get(num)
                 if throttled.is_set() or (MAX_SECONDS and time.monotonic() - start > MAX_SECONDS):
@@ -632,7 +641,7 @@ def main():
                     break
                 failed = True
             done += 1
-            if info.get("w") or (failed and "f" not in info):
+            if failed and "f" not in info:
                 # not counted as read; it still goes behind the never-read ones, so it cannot hold the queue
                 info["u"] = None
             else:

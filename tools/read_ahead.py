@@ -18,6 +18,9 @@ class ReadAhead:
         self.futures, self.started = {}, 0
         self.pool = ThreadPoolExecutor(depth) if depth > 1 else None
 
+    def prefetched(self, key):
+        return key in self.futures
+
     def drain(self):
         """Finish outstanding reads without consuming their results or errors."""
         wait(self.futures.values())

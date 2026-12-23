@@ -1195,6 +1195,33 @@ for s in 3 4 5; do [[ $(reported $s) == landed* ]] || fail "refused before: rece
 (( $(git --git-dir="$fx/origin.git" rev-list --count "$main0..main") == 1 )) || fail "refused before: the others did not land in one push"
 jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "refused before: the refused file: $(reported 1)"
 [[ $(reported 2) == "defer its statements/m1.lean waits" ]] || fail "refused before: its proof: $(reported 2)"
+# The same with .github/site-kept-group on main ("1"): the files kept before go in ONE push after the others; when it is
+# refused it is split as any group: the innocent ones land, the refused file alone is counted. Without the file, or with
+# anything else in it, each alone, as before
+kept_claim() {   # 1 POISON or not ($1), 2-4 kept before; 5, 6 fresh
+  claim <<EOF
+1 statements/k1.lean mallory $1
+2 statements/k2.lean alice k2
+3 statements/k3.lean bob k3
+4 statements/k4.lean carol k4
+5 statements/n1.lean dave n1
+6 statements/n2.lean erin n2
+EOF
+  jq '(.[] | select(.seq <= 4)) |= . + {refused: 1}' "$MOCK_SITE/claim.json" > "$fx/c.json" && mv "$fx/c.json" "$MOCK_SITE/claim.json"
+}
+kept_switch() { mkdir -p "$fx/seed/.github"; printf "$1" > "$fx/seed/.github/site-kept-group"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm switch; git -C "$fx/seed" push -q "file://$fx/origin.git" main; main1=$(git --git-dir="$fx/origin.git" rev-parse main); }
+sizes() { git --git-dir="$fx/origin.git" log --reverse --format=%s "$main1..main" | awk '/^\[site\]/ { print $2 }' | xargs; }
+setup; kept_switch '1\n'; kept_claim k1; run || fail "kept group: $(tail -5 "$fx/err")"
+[[ $(sizes) == "2 4" ]] || fail "kept group: files a push [$(sizes)], want [2 4]: $(tail -5 "$fx/err")"
+for s in 1 2 3 4 5 6; do [[ $(reported $s) == landed* ]] || fail "kept group: receipt $s: $(reported $s)"; done
+for v in '0\n' '1' '1\n\n'; do
+  setup; kept_switch "$v"; kept_claim k1; run || fail "kept group [$v]: $(tail -5 "$fx/err")"
+  [[ $(sizes) == "2 1 1 1 1" ]] || fail "kept group [$v]: files a push [$(sizes)], want each alone"
+done
+setup; poison_hook; kept_switch '1\n'; kept_claim POISON-1; run || fail "kept group, one refused: $(tail -5 "$fx/err")"
+for s in 2 3 4 5 6; do [[ $(reported $s) == landed* ]] || fail "kept group, one refused: receipt $s: $(reported $s)"; done
+[[ $(sizes) == 2* ]] && jq -e 'select(.seq == 1 and .keep == "count")' "$MOCK_SITE/reports.log" > /dev/null || fail "kept group, one refused: [$(sizes)], $(reported 1)"
+! jq -e 'select(.seq != 1 and .keep)' "$MOCK_SITE/reports.log" > /dev/null || fail "kept group, one refused: an innocent file was kept"
 # R1 (review of series2b: P1, P2, X1, X1b). The probe's refs cannot be pushed for a lasting reason (a ruleset that only
 # allows main, restricts deletions, blocks force pushes) and a refused file is at the front of the claim: a decline is
 # never taken for an outage (no probe is needed for it), so the claim is split, the innocent files land and the refused

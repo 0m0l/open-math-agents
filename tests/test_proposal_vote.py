@@ -346,6 +346,21 @@ class Safety(unittest.TestCase):
         api.assert_called_once_with(f"repos/{pv.REPO}/actions/workflows/deploy-cloudflare.yml/dispatches",
                                     "POST", {"ref": "main"})
 
+    def test_owed_tallies_resume_without_rereading_the_backlog_after_the_cap(self):
+        items = [dict(pr(n, f"Problem proposal: p{n}"), created_at=day(5), updated_at=day(1)) for n in range(1, 6)]
+        # #3 changed and #4 is now ready. Both need a read even when no comment can be posted.
+        state = {str(n): {"t": pv.NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), "u": day(2) if n == 3 else day(1), "w": True,
+                          "a": pv.APPROVALS if n == 4 else 0} for n in range(1, 5)}
+        with mock.patch.object(pv, "open_prs", side_effect=[items, []]), \
+                mock.patch.object(pv, "load_state", return_value=state), mock.patch.object(pv, "save_state") as save, \
+                mock.patch.multiple(pv, MAX_WRITES=0, READ_AHEAD=1), mock.patch.object(pv, "read_pr") as read, \
+                mock.patch.object(pv, "process", return_value=False):
+            pv.main()
+        self.assertEqual({c.args[0] for c in read.call_args_list}, {3, 4, 5})
+        saved = save.call_args.args[0]
+        self.assertEqual(saved["1"], state["1"])
+        self.assertEqual([it["number"] for it, _ in pv.order([(i, "proposal") for i in items], saved)], [1, 2])
+
     def test_write_cap_does_not_stop_the_reading(self):
         data = self.data()
         data["reviews"] = []
