@@ -188,53 +188,43 @@ theorem checkRange_sound :
         · exact hne
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc0 : checkRange 2 300 = true := by
+theorem hc0 : checkRange 2 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc1 : checkRange 302 300 = true := by
+theorem hc1 : checkRange 302 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc2 : checkRange 602 300 = true := by
+theorem hc2 : checkRange 602 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc3 : checkRange 902 300 = true := by
+theorem hc3 : checkRange 902 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc4 : checkRange 1202 300 = true := by
+theorem hc4 : checkRange 1202 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc5 : checkRange 1502 300 = true := by
+theorem hc5 : checkRange 1502 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc6 : checkRange 1802 300 = true := by
+theorem hc6 : checkRange 1802 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc7 : checkRange 2102 300 = true := by
+theorem hc7 : checkRange 2102 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc8 : checkRange 2402 300 = true := by
+theorem hc8 : checkRange 2402 300 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem hc9 : checkRange 2702 300 = true := by
+theorem hc9 : checkRange 2702 300 = true := by
   decide +kernel
 
 end OMA.A230443H1

@@ -1,5 +1,14 @@
 import OMAStatements.S_erdos_486
 import Mathlib
+open Finset renaming range → 𝒝,mem_filter → 𝒠,mem_range → 𝒡,univ → 𝒢,sum_le_sum → 𝒣,Ico → 𝒥,sum_le_sum_of_subset_of_nonneg → 𝒦,sum_congr → 𝒩,mem_biUnion → 𝒬,mem_Ico → 𝒳,mem_univ → 𝒵,sum_const → 𝒶,sum_div → 𝒸,mul_sum → 𝒹,card_univ → 𝒼,dvd_prod_of_mem → 𝒽,prod_pos → 𝒿,disjoint_left → 𝓂,range_eq_Ico → 𝓃,sum_nonneg → 𝓈,mem_insert → 𝓉,sum_boole → 𝓎,mem_compl → 𝓏,card_union_of_disjoint → 𝓐,sum_prod_piFinset → 𝓙,sum_add_distrib → 𝓠,card_le_one_iff → 𝓡,card_biUnion_le → 𝓢,sum_range_succ → 𝓦,card_filter_le → 𝓧,filter_subset → 𝓨,prod_filter → 𝓯,sum_filter → 𝓱,prod_const → 𝓲,prod_congr → 𝓳,card_range → 𝓴,card_compl → 𝓵,mem_union → 𝓹,mem_sdiff → 𝓺,sum_comm → 𝓼,card → 𝓿,Icc → 𝔆,univ_nonempty → 𝔗,sum_subset → 𝔘,sum_sdiff → 𝔙,sum_range_id_mul_two → 𝔚,sum_range_add_sum_Ico → 𝔛,sum_range_add → 𝔜,sum_lt_sum → 𝔝,sum_image → 𝔞,sum_erase_add → 𝔟,sum_biUnion → 𝔡,sum_Ico_eq_sum_range → 𝔢,sum_Ico_eq_sub → 𝔣,single_le_sum → 𝔤,sdiff_union_of_subset → 𝔥,range_mono → 𝔦,product_eq_sprod → 𝔧,prod_pow_eq_pow_sum → 𝔨,prod_nonneg → 𝔩,prod_le_prod → 𝔪,prod_ite → 𝔫,prod_eq_one → 𝔬,prod_dvd_prod_of_subset → 𝔭,prod_div_distrib → 𝔮,mem_erase → 𝔯,mem_coe → 𝔰,mem_Icc → 𝔱,induction_on → 𝔲,filter_union → 𝔳,card_product → 𝔴,card_powerset → 𝔵,card_pos → 𝔶,card_le_card → 𝔷,card_bij → 𝔸,card_attachFin → 𝔹,Ico_union_Ico_eq_Ico → 𝔺
+open Fintype renaming card → 𝒞,card_ne_zero → 𝒲,card_fin → 𝒻,card_congr → 𝓅,prod_sum_type → 𝓛,piFinset_univ → 𝓜,card_subtype → 𝓥,card_coe → 𝓰,sum_prod_type → 𝔒,sum_pow_mul_eq_add_pow → 𝔓,prod_congr → 𝔔,card_prod → 𝔕,card_eq_nat_card → 𝔖
+open Function renaming Injective → 𝒨,Periodic → 𝒱
+open Nat renaming pow_le_pow_right → 𝒪,sqrt → 𝒭,cast_ne_zero → 𝒯,mul_comm → 𝒴,count_eq_card_filter_range → 𝒷,div_mul_le_self → 𝒺,le_add_right → 𝒾,add_lt_add_right → 𝓄,sub_add_cancel → 𝓊,pos_of_ne_zero → 𝓋,exists_prime_lt_and_le_two_mul → 𝓌,mod_eq_of_lt → 𝓒,Coprime → 𝓓,mod_add_div → 𝓖,dist_eq_sub_of_le_right → 𝓘,mod_lt → 𝓚,eq_zero_of_dvd_of_lt → 𝓣,succ_mul → 𝓪,le_of_lt → 𝓫,cast_pow → 𝓬,cast_mul → 𝓭,dist_eq_sub_of_le → 𝓮,mul_le_mul_left → 𝓷,lt_mul_div_succ → 𝓸,modEq_iff_dvd' → 𝓻,cast_ofNat → 𝓾,lt_irrefl → 𝔄,le_of_dvd → 𝔅,cast_add → 𝔉,zero_le → 𝔊,mul_pos → 𝔋,lt_ceil → 𝔌,add_mul → 𝔍,dist → 𝔐
+open Rat renaming cast_natCast → 𝓑,cast_inv → 𝓩,cast_add → 𝔈
+open Real renaming log → 𝒜,log_pos → 𝒤,tendsto_log_atTop → 𝓀,add_one_le_exp → 𝓆,exp → 𝓍,log_le_log → 𝓔,log_mul → 𝔁,log_exp → 𝔂,exp_pos → 𝔃
+open Set renaming indicator → 𝓇,range → 𝔏
+open ZMod renaming chineseRemainder → 𝒧,val_natCast_of_lt → 𝒰,natCast_zmod_val → 𝓁,natCast_eq_natCast_iff → 𝓗,castHom_apply → 𝓶,card → 𝓽,castHom → 𝔀,val_lt → 𝔇,cast → 𝔎
+
 
 
 /- Ported to Lean/Mathlib 4.33.0; see README.md for source and modifications. -/
@@ -19,13 +28,13 @@ namespace Erdos486
 
 /-- The even parameter `k = 2 * floor (sqrt j / 8)` from the paper. -/
 def skeletonK (j : ℕ) : ℕ :=
-  2 * (Nat.sqrt j / 8)
+  2 * (𝒭 j / 8)
 
 /-- The paper's central family, written without integer subtraction:
 `|S.card - k / 2| ≤ sqrt k`. -/
 def SkeletonCentralFamily (k : ℕ) :=
   {S : Finset (Fin k) //
-    k / 2 ≤ S.card + Nat.sqrt k ∧ S.card ≤ k / 2 + Nat.sqrt k}
+    k / 2 ≤ S.card + 𝒭 k ∧ S.card ≤ k / 2 + 𝒭 k}
 
 /-- Membership in the integer interval `[11Q/10, 19Q/10]`, with both
 inequalities cross multiplied. -/
@@ -35,14 +44,14 @@ def InSkeletonInterval (Q m : ℕ) : Prop :=
 /-- A prime selected from the Bertrand interval belonging to `i`. -/
 noncomputable def skeletonPrime (k : ℕ) (i : Fin k) : ℕ :=
   Classical.choose
-    (Nat.exists_prime_lt_and_le_two_mul (4 ^ (k + i.val + 1)) (by positivity))
+    (𝓌 (4 ^ (k + i.val + 1)) (by positivity))
 
 theorem skeletonPrime_spec (k : ℕ) (i : Fin k) :
     (skeletonPrime k i).Prime ∧
       4 ^ (k + i.val + 1) < skeletonPrime k i ∧
       skeletonPrime k i ≤ 2 * 4 ^ (k + i.val + 1) := by
   exact Classical.choose_spec
-    (Nat.exists_prime_lt_and_le_two_mul (4 ^ (k + i.val + 1)) (by positivity))
+    (𝓌 (4 ^ (k + i.val + 1)) (by positivity))
 
 theorem skeletonPrime_strictMono (k : ℕ) : StrictMono (skeletonPrime k) := by
   intro i i' hii'
@@ -55,11 +64,10 @@ theorem skeletonPrime_strictMono (k : ℕ) : StrictMono (skeletonPrime k) := by
       2 * 4 ^ (k + i.val + 1) < 4 ^ (k + i.val + 1) * 4 := by
         nlinarith [show 0 < 4 ^ (k + i.val + 1) by positivity]
       _ = 4 ^ (k + i.val + 1 + 1) := (pow_succ _ _).symm
-  have hmono : 4 ^ (k + i.val + 1 + 1) ≤ 4 ^ (k + i'.val + 1) :=
-    Nat.pow_le_pow_right (by norm_num) hexp
+  have hmono : 4 ^ (k + i.val + 1 + 1) ≤ 4 ^ (k + i'.val + 1) := 𝒪 (by norm_num) hexp
   exact hi.trans_lt (hpow.trans_le hmono |>.trans hi')
 
-theorem skeletonPrime_injective (k : ℕ) : Function.Injective (skeletonPrime k) :=
+theorem skeletonPrime_injective (k : ℕ) : 𝒨 (skeletonPrime k) :=
   (skeletonPrime_strictMono k).injective
 
 /-- The exact exponent sum used in the paper's product estimate. -/
@@ -72,9 +80,9 @@ theorem skeleton_exponent_sum (k : ℕ) :
         (fun i : ℕ ↦ 2 * (k + 1 + i + 1) + 1)]
       simp_rw [show ∀ i : ℕ,
         2 * (k + 1 + i + 1) + 1 = (2 * (k + 1) + 3) + 2 * i by omega]
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum]
-      simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      have hsum := Finset.sum_range_id_mul_two (k + 1)
+      rw [𝓠, ← 𝒹]
+      simp only [𝒶, 𝓴, nsmul_eq_mul]
+      have hsum := 𝔚 (k + 1)
       simp only [Nat.add_sub_cancel] at hsum
       nlinarith
 
@@ -96,13 +104,13 @@ theorem skeletonProduct_le (k : ℕ) :
   have hprod :
       skeletonProduct k ≤ ∏ i : Fin k, 2 ^ (2 * (k + i.val + 1) + 1) := by
     unfold skeletonProduct
-    exact Finset.prod_le_prod (fun _ _ ↦ Nat.zero_le _)
+    exact 𝔪 (fun _ _ ↦ 𝔊 _)
       fun i _ ↦ skeletonPrime_le_twoPow k i
   have hpow :
       (∏ i : Fin k, 2 ^ (2 * (k + i.val + 1) + 1)) =
         2 ^ (∑ i : Fin k, (2 * (k + i.val + 1) + 1)) := by
     simpa using
-      (Finset.prod_pow_eq_pow_sum (Finset.univ : Finset (Fin k))
+      (𝔨 (𝒢 : Finset (Fin k))
         (fun i : Fin k ↦ 2 * (k + i.val + 1) + 1) 2)
   rw [hpow, skeleton_exponent_sum] at hprod
   exact hprod
@@ -114,36 +122,36 @@ noncomputable def skeletonSubsetProduct (k : ℕ) (S : Finset (Fin k)) : ℕ :=
 theorem skeletonSubsetProduct_pos (k : ℕ) (S : Finset (Fin k)) :
     0 < skeletonSubsetProduct k S := by
   unfold skeletonSubsetProduct
-  exact Finset.prod_pos fun i _ ↦ (skeletonPrime_spec k i).1.pos
+  exact 𝒿 fun i _ ↦ (skeletonPrime_spec k i).1.pos
 
 theorem skeletonSubsetProduct_dvd_product (k : ℕ) (S : Finset (Fin k)) :
     skeletonSubsetProduct k S ∣ skeletonProduct k := by
   simpa [skeletonSubsetProduct, skeletonProduct] using
-    (Finset.prod_dvd_prod_of_subset S (Finset.univ : Finset (Fin k))
+    (𝔭 S (𝒢 : Finset (Fin k))
       (skeletonPrime k) S.subset_univ)
 
 theorem skeletonSubsetProduct_le_product (k : ℕ) (S : Finset (Fin k)) :
     skeletonSubsetProduct k S ≤ skeletonProduct k := by
-  exact Nat.le_of_dvd (by
+  exact 𝔅 (by
     unfold skeletonProduct
-    exact Finset.prod_pos fun i _ ↦ (skeletonPrime_spec k i).1.pos)
+    exact 𝒿 fun i _ ↦ (skeletonPrime_spec k i).1.pos)
     (skeletonSubsetProduct_dvd_product k S)
 
 theorem skeletonProduct_pos (k : ℕ) : 0 < skeletonProduct k := by
   unfold skeletonProduct
-  exact Finset.prod_pos fun i _ ↦ (skeletonPrime_spec k i).1.pos
+  exact 𝒿 fun i _ ↦ (skeletonPrime_spec k i).1.pos
 
 theorem skeletonPrime_dvd_product (k : ℕ) (i : Fin k) :
     skeletonPrime k i ∣ skeletonProduct k := by
   unfold skeletonProduct
-  exact Finset.dvd_prod_of_mem (skeletonPrime k) (Finset.mem_univ i)
+  exact 𝒽 (skeletonPrime k) (𝒵 i)
 
 /-- A selected prime divides a subset product exactly when its index belongs
 to that subset. -/
 theorem skeletonPrime_dvd_subsetProduct_iff (k : ℕ) (S : Finset (Fin k))
     (i : Fin k) : skeletonPrime k i ∣ skeletonSubsetProduct k S ↔ i ∈ S := by
   classical
-  induction S using Finset.induction_on with
+  induction S using 𝔲 with
   | empty =>
       simp [skeletonSubsetProduct, (skeletonPrime_spec k i).1.not_dvd_one]
   | @insert a S ha ih =>
@@ -155,10 +163,10 @@ theorem skeletonPrime_dvd_subsetProduct_iff (k : ℕ) (S : Finset (Fin k))
           (skeletonPrime_spec k a).1, ih]
       constructor
       · rintro (hpEq | hiS)
-        · exact Finset.mem_insert.mpr (Or.inl ((skeletonPrime_injective k) hpEq))
-        · exact Finset.mem_insert.mpr (Or.inr hiS)
+        · exact 𝓉.mpr (Or.inl ((skeletonPrime_injective k) hpEq))
+        · exact 𝓉.mpr (Or.inr hiS)
       · intro hi
-        rcases Finset.mem_insert.mp hi with hiEq | hiS
+        rcases 𝓉.mp hi with hiEq | hiS
         · exact Or.inl (congrArg (skeletonPrime k) hiEq)
         · exact Or.inr hiS
 
@@ -173,7 +181,7 @@ structure ArithmeticSkeleton (j : ℕ) where
   p_prime : ∀ i, (p i).Prime
   p_lower : ∀ i, 4 ^ (skeletonK j + i.val + 1) < p i
   p_upper : ∀ i, p i < 2 * 4 ^ (skeletonK j + i.val + 1)
-  p_injective : Function.Injective p
+  p_injective : 𝒨 p
   product_bound :
     (∏ i, p i) ≤ 2 ^ (3 * skeletonK j ^ 2 + 2 * skeletonK j)
   product_square_small : 20 * (∏ i, p i) ^ 2 ≤ 2 ^ j
@@ -181,10 +189,10 @@ structure ArithmeticSkeleton (j : ℕ) where
   q_lower : ∀ S, 19 * 2 ^ j ≤ 20 * q S
   q_upper : ∀ S, 20 * q S ≤ 21 * 2 ^ j
   prime_dvd_q_iff : ∀ S i, p i ∣ q S ↔ i ∈ S.1
-  q_injective : Function.Injective q
+  q_injective : 𝒨 q
   interval_subset : ∀ S m, InSkeletonInterval (2 ^ j) m → q S < m ∧ m ≤ 2 * q S
   interval_diameter : ∀ S m n, InSkeletonInterval (2 ^ j) m →
-    InSkeletonInterval (2 ^ j) n → Nat.dist m n < q S
+    InSkeletonInterval (2 ^ j) n → 𝔐 m n < q S
 
 end Erdos486
 
@@ -206,8 +214,7 @@ open scoped BigOperators
 namespace Erdos486
 
 /-- The square-root scale used by the biased-colouring block. -/
-def biasedRadius (j : ℕ) : ℕ :=
-  Nat.sqrt j / 20
+def biasedRadius (j : ℕ) : ℕ := 𝒭 j / 20
 
 /-- There are six auxiliary primes per square-root unit. -/
 def biasedK (j : ℕ) : ℕ :=
@@ -215,17 +222,16 @@ def biasedK (j : ℕ) : ℕ :=
 
 theorem biasedRadius_pos {j : ℕ} (hj : 400 ≤ j) :
     0 < biasedRadius j := by
-  have hsqrt : 20 ≤ Nat.sqrt j := by
-    have hsqrt400 : Nat.sqrt 400 = 20 := by norm_num
+  have hsqrt : 20 ≤ 𝒭 j := by
+    have hsqrt400 : 𝒭 400 = 20 := by norm_num
     rw [← hsqrt400]
     exact Nat.sqrt_le_sqrt hj
   simp only [biasedRadius]
   omega
 
 theorem twenty_mul_biasedRadius_le_sqrt (j : ℕ) :
-    20 * biasedRadius j ≤ Nat.sqrt j := by
-  simpa [biasedRadius, Nat.mul_comm] using
-    Nat.div_mul_le_self (Nat.sqrt j) 20
+    20 * biasedRadius j ≤ 𝒭 j := by
+  simpa [biasedRadius, 𝒴] using 𝒺 (𝒭 j) 20
 
 theorem biased_exponent_add_five_le {j : ℕ} (hj : 400 ≤ j) :
     3 * biasedK j ^ 2 + 2 * biasedK j + 5 ≤ j := by
@@ -250,7 +256,7 @@ theorem thirtyTwo_mul_biasedProduct_le (j : ℕ) (hj : 400 ≤ j) :
     _ = 2 ^ (3 * biasedK j ^ 2 + 2 * biasedK j + 5) := by
       congr 1
       omega
-    _ ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hexp
+    _ ≤ 2 ^ j := 𝒪 (by norm_num) hexp
 
 /-- The largest multiple of the prime product not exceeding `2^j`. -/
 noncomputable def biasedBase (j : ℕ) : ℕ :=
@@ -263,14 +269,12 @@ noncomputable def biasedModulus (j : ℕ)
   biasedBase j + skeletonSubsetProduct (biasedK j) S
 
 theorem biasedBase_le (j : ℕ) : biasedBase j ≤ 2 ^ j := by
-  simpa [biasedBase, Nat.mul_comm] using
-    Nat.div_mul_le_self (2 ^ j) (skeletonProduct (biasedK j))
+  simpa [biasedBase, 𝒴] using 𝒺 (2 ^ j) (skeletonProduct (biasedK j))
 
 theorem twoPow_lt_biasedBase_add_product (j : ℕ) :
     2 ^ j < biasedBase j + skeletonProduct (biasedK j) := by
   have hP : 0 < skeletonProduct (biasedK j) := skeletonProduct_pos _
-  simpa [biasedBase, Nat.mul_add] using
-    Nat.lt_mul_div_succ (2 ^ j) hP
+  simpa [biasedBase, Nat.mul_add] using 𝓸 (2 ^ j) hP
 
 theorem skeletonPrime_dvd_biasedBase (j : ℕ) (i : Fin (biasedK j)) :
     skeletonPrime (biasedK j) i ∣ biasedBase j := by
@@ -311,11 +315,10 @@ def blockUnit (j : ℕ) : ℕ :=
 theorem twoPow_eq_eight_mul_blockUnit {j : ℕ} (hj : 3 ≤ j) :
     2 ^ j = 8 * blockUnit j := by
   rw [blockUnit, show j = (j - 3) + 3 by omega, pow_add]
-  norm_num [Nat.mul_comm]
+  norm_num [𝒴]
 
 /-- All integers in `[9*2^(j-3), 15*2^(j-3)]`. -/
-def biasedEndpoints (j : ℕ) : Finset ℕ :=
-  Finset.Icc (9 * blockUnit j) (15 * blockUnit j)
+def biasedEndpoints (j : ℕ) : Finset ℕ := 𝔆 (9 * blockUnit j) (15 * blockUnit j)
 
 theorem mem_biasedEndpoints_iff {j m : ℕ} :
     m ∈ biasedEndpoints j ↔
@@ -390,7 +393,7 @@ noncomputable def endpointCoordinate (j m : ℕ) (i : Fin (biasedK j)) :
 /-- Indices whose queried coordinate is black. -/
 noncomputable def selectedPrimes (j : ℕ) (c : BiasedColoring j) (m : ℕ) :
     Finset (Fin (biasedK j)) :=
-  Finset.univ.filter fun i ↦ c (endpointCoordinate j m i) = 0
+  𝒢.filter fun i ↦ c (endpointCoordinate j m i) = 0
 
 @[simp]
 theorem mem_selectedPrimes_iff (j : ℕ) (c : BiasedColoring j)
@@ -406,18 +409,18 @@ noncomputable def colouredModulus (j : ℕ) (c : BiasedColoring j) (m : ℕ) : �
 theorem biasedEndpoint_dist_lt_modulus {j m n : ℕ} (hj : 400 ≤ j)
     (S : Finset (Fin (biasedK j)))
     (hm : m ∈ biasedEndpoints j) (hn : n ∈ biasedEndpoints j) :
-    Nat.dist m n < biasedModulus j S := by
+    𝔐 m n < biasedModulus j S := by
   have hq := (biasedModulus_bounds hj S).1
   have hQ := twoPow_eq_eight_mul_blockUnit (show 3 ≤ j by omega)
   have hunit : 0 < blockUnit j := by simp [blockUnit]
   rw [hQ] at hq
   rw [mem_biasedEndpoints_iff] at hm hn
   rcases le_total m n with hmn | hnm
-  · rw [Nat.dist_eq_sub_of_le hmn]
+  · rw [𝓮 hmn]
     have hdiff : n - m ≤ 6 * blockUnit j := by omega
     have hq' : 6 * blockUnit j < biasedModulus j S := by omega
     exact hdiff.trans_lt hq'
-  · rw [Nat.dist_eq_sub_of_le_right hnm]
+  · rw [𝓘 hnm]
     have hdiff : m - n ≤ 6 * blockUnit j := by omega
     have hq' : 6 * blockUnit j < biasedModulus j S := by omega
     exact hdiff.trans_lt hq'
@@ -431,20 +434,20 @@ theorem biasedEndpoint_eq_of_cast_eq {j m n : ℕ} (hj : 400 ≤ j)
       (n : ZMod (biasedModulus j S))) :
     m = n := by
   have hmod : m ≡ n [MOD biasedModulus j S] :=
-    (ZMod.natCast_eq_natCast_iff m n (biasedModulus j S)).mp hcast
+    (𝓗 m n (biasedModulus j S)).mp hcast
   have hdist := biasedEndpoint_dist_lt_modulus hj S hm hn
   rcases le_total m n with hmn | hnm
   · have hdvd : biasedModulus j S ∣ n - m :=
-      (Nat.modEq_iff_dvd' hmn).mp hmod
+      (𝓻 hmn).mp hmod
     have hlt : n - m < biasedModulus j S := by
-      simpa [Nat.dist_eq_sub_of_le hmn] using hdist
-    have hz : n - m = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
+      simpa [𝓮 hmn] using hdist
+    have hz : n - m = 0 := 𝓣 hdvd hlt
     omega
   · have hdvd : biasedModulus j S ∣ m - n :=
-      (Nat.modEq_iff_dvd' hnm).mp hmod.symm
+      (𝓻 hnm).mp hmod.symm
     have hlt : m - n < biasedModulus j S := by
-      simpa [Nat.dist_eq_sub_of_le_right hnm] using hdist
-    have hz : m - n = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
+      simpa [𝓘 hnm] using hdist
+    have hz : m - n = 0 := 𝓣 hdvd hlt
     omega
 
 /-- Endpoints representing a prescribed residue modulo `q_S`. -/
@@ -458,9 +461,9 @@ theorem candidateEndpoints_card_le_one {j : ℕ} (hj : 400 ≤ j)
     (S : Finset (Fin (biasedK j))) (z : ZMod (biasedModulus j S)) :
     (candidateEndpoints j S z).card ≤ 1 := by
   classical
-  rw [Finset.card_le_one_iff]
+  rw [𝓡]
   intro m n hm hn
-  rw [candidateEndpoints, Finset.mem_filter] at hm hn
+  rw [candidateEndpoints, 𝒠] at hm hn
   exact biasedEndpoint_eq_of_cast_eq hj S hm.1 hn.1 (hm.2.trans hn.2.symm)
 
 /-- A common finite period for all subset moduli at one scale. -/
@@ -469,19 +472,18 @@ noncomputable def biasedPeriod (j : ℕ) : ℕ :=
 
 theorem biasedPeriod_pos (j : ℕ) : 0 < biasedPeriod j := by
   unfold biasedPeriod
-  exact Finset.prod_pos fun S _ ↦ biasedModulus_pos j S
+  exact 𝒿 fun S _ ↦ biasedModulus_pos j S
 
 theorem biasedModulus_dvd_period (j : ℕ)
     (S : Finset (Fin (biasedK j))) :
     biasedModulus j S ∣ biasedPeriod j := by
   unfold biasedPeriod
-  exact Finset.dvd_prod_of_mem (biasedModulus j) (Finset.mem_univ S)
+  exact 𝒽 (biasedModulus j) (𝒵 S)
 
 /-- Reduction from the common period to a subset modulus. -/
 noncomputable def reduceBiasedPeriod (j : ℕ)
     (S : Finset (Fin (biasedK j))) :
-    ZMod (biasedPeriod j) →+* ZMod (biasedModulus j S) :=
-  ZMod.castHom (biasedModulus_dvd_period j S) _
+    ZMod (biasedPeriod j) →+* ZMod (biasedModulus j S) := 𝔀 (biasedModulus_dvd_period j S) _
 
 /-- The periodic footprint covered by the endpoint cylinders of a colouring. -/
 def IsBiasedCovered (j : ℕ) (c : BiasedColoring j)
@@ -494,7 +496,7 @@ def IsBiasedCovered (j : ℕ) (c : BiasedColoring j)
 noncomputable def biasedFootprintCount (j : ℕ) (c : BiasedColoring j) : ℕ := by
   letI : NeZero (biasedPeriod j) := ⟨(biasedPeriod_pos j).ne'⟩
   classical
-  exact (Finset.univ.filter (IsBiasedCovered j c)).card
+  exact (𝒢.filter (IsBiasedCovered j c)).card
 
 /-- Normalized periodic footprint, represented as an exact finite ratio. -/
 noncomputable def biasedFootprint (j : ℕ) (c : BiasedColoring j) : ℝ :=
@@ -515,8 +517,8 @@ theorem biasedFootprintCount_le_period (j : ℕ) (c : BiasedColoring j) :
   let _ : NeZero (biasedPeriod j) := ⟨(biasedPeriod_pos j).ne'⟩
   classical
   unfold biasedFootprintCount
-  simpa using (Finset.card_filter_le
-    (s := (Finset.univ : Finset (ZMod (biasedPeriod j))))
+  simpa using (𝓧
+    (s := (𝒢 : Finset (ZMod (biasedPeriod j))))
     (p := IsBiasedCovered j c))
 
 theorem biasedFootprint_le_one (j : ℕ) (c : BiasedColoring j) :
@@ -571,13 +573,13 @@ theorem biasedCandidate_eq_of_mem {j m : ℕ} (hj : 400 ≤ j)
   have hne : (candidateEndpoints j S z).Nonempty := ⟨m, hm⟩
   have hc := biasedCandidate_mem_of_nonempty hne
   have hcard := candidateEndpoints_card_le_one hj S z
-  rw [Finset.card_le_one_iff] at hcard
+  rw [𝓡] at hcard
   exact hcard hc hm
 
 /-- If `i ∉ S`, the subset modulus `q_S` is coprime to `p_i`. -/
 theorem biasedModulus_coprime_skeletonPrime {j : ℕ}
     (S : Finset (Fin (biasedK j))) (i : Fin (biasedK j)) (hi : i ∉ S) :
-    Nat.Coprime (biasedModulus j S) (skeletonPrime (biasedK j) i) := by
+    𝓓 (biasedModulus j S) (skeletonPrime (biasedK j) i) := by
   have hp : (skeletonPrime (biasedK j) i).Prime :=
     (skeletonPrime_spec (biasedK j) i).1
   apply (hp.coprime_iff_not_dvd.mpr ?_).symm
@@ -616,10 +618,10 @@ noncomputable instance instDecidableIsBiasedCollision (j : ℕ)
 /-- The collision relation is periodic with pair period `q_S p_i`. -/
 theorem isBiasedCollision_periodic (j : ℕ)
     (S : Finset (Fin (biasedK j))) (i : Fin (biasedK j)) :
-    Function.Periodic (IsBiasedCollision j S i)
+    𝒱 (IsBiasedCollision j S i)
       (biasedModulus j S * skeletonPrime (biasedK j) i) := by
   intro x
-  simp [IsBiasedCollision, Nat.cast_add, Nat.cast_mul]
+  simp [IsBiasedCollision, 𝔉, 𝓭]
 
 /-- The graph of a function has one point over each element of its domain. -/
 private def functionGraphEquiv {α β : Type*} (f : α → β) :
@@ -637,37 +639,37 @@ private def functionGraphEquiv {α β : Type*} (f : α → β) :
 /-- CRT identifies the collision residues in a pair period with the graph of
 an arbitrary function `ZMod q → ZMod p`. -/
 private noncomputable def finChineseRemainderEquiv (q p : ℕ)
-    [NeZero q] [NeZero p] (hqp : Nat.Coprime q p) :
+    [NeZero q] [NeZero p] (hqp : 𝓓 q p) :
     Fin (q * p) ≃ ZMod q × ZMod p where
   toFun x := ((x.val : ZMod q), (x.val : ZMod p))
   invFun y :=
-    ⟨((ZMod.chineseRemainder hqp).symm y).val, ZMod.val_lt _⟩
+    ⟨((𝒧 hqp).symm y).val, 𝔇 _⟩
   left_inv x := by
     apply Fin.ext
-    change ((ZMod.chineseRemainder hqp).symm
+    change ((𝒧 hqp).symm
       ((x.val : ZMod q), (x.val : ZMod p))).val = x.val
-    have hz : (ZMod.chineseRemainder hqp).symm
+    have hz : (𝒧 hqp).symm
         ((x.val : ZMod q), (x.val : ZMod p)) =
         (x.val : ZMod (q * p)) := by
-      apply (ZMod.chineseRemainder hqp).injective
-      rw [(ZMod.chineseRemainder hqp).apply_symm_apply]
+      apply (𝒧 hqp).injective
+      rw [(𝒧 hqp).apply_symm_apply]
       change ((x.val : ZMod q), (x.val : ZMod p)) =
-        (ZMod.cast (x.val : ZMod (q * p)) : ZMod q × ZMod p)
+        (𝔎 (x.val : ZMod (q * p)) : ZMod q × ZMod p)
       apply Prod.ext <;> simp
-    rw [hz, ZMod.val_natCast_of_lt x.isLt]
+    rw [hz, 𝒰 x.isLt]
   right_inv y := by
-    let z := (ZMod.chineseRemainder hqp).symm y
+    let z := (𝒧 hqp).symm y
     change ((z.val : ZMod q), (z.val : ZMod p)) = y
     calc
       ((z.val : ZMod q), (z.val : ZMod p)) =
-          (ZMod.chineseRemainder hqp) z := by
+          (𝒧 hqp) z := by
         change ((z.val : ZMod q), (z.val : ZMod p)) =
-          (ZMod.cast z : ZMod q × ZMod p)
+          (𝔎 z : ZMod q × ZMod p)
         apply Prod.ext <;> simp [ZMod.natCast_val]
-      _ = y := (ZMod.chineseRemainder hqp).apply_symm_apply y
+      _ = y := (𝒧 hqp).apply_symm_apply y
 
 private noncomputable def modCollisionEquiv (q p : ℕ)
-    [NeZero q] [NeZero p] (hqp : Nat.Coprime q p)
+    [NeZero q] [NeZero p] (hqp : 𝓓 q p)
     (f : ZMod q → ZMod p) :
     {x : Fin (q * p) //
       (x.val : ZMod p) = f (x.val : ZMod q)} ≃ ZMod q := by
@@ -679,42 +681,42 @@ private noncomputable def modCollisionEquiv (q p : ℕ)
 
 /-- In one pair period, the collision graph has exactly `q` representatives. -/
 theorem count_mod_collision_eq (q p : ℕ) [NeZero q] [NeZero p]
-    (hqp : Nat.Coprime q p) (f : ZMod q → ZMod p) :
+    (hqp : 𝓓 q p) (f : ZMod q → ZMod p) :
     (q * p).count
       (fun x : ℕ ↦ (x : ZMod p) = f (x : ZMod q)) = q := by
   classical
-  rw [Nat.count_eq_card_filter_range]
+  rw [𝒷]
   let P : ℕ → Prop := fun x ↦ (x : ZMod p) = f (x : ZMod q)
-  let s := (Finset.range (q * p)).filter P
+  let s := (𝒝 (q * p)).filter P
   have hslt : ∀ x ∈ s, x < q * p := by
     intro x hx
-    exact Finset.mem_range.mp (Finset.mem_filter.mp hx).1
+    exact 𝒡.mp (𝒠.mp hx).1
   have hsattach : s.attachFin hslt =
-      (Finset.univ.filter fun x : Fin (q * p) ↦
+      (𝒢.filter fun x : Fin (q * p) ↦
         (x.val : ZMod p) = f (x.val : ZMod q)) := by
     ext x
     simp [s, P]
   change s.card = q
-  rw [← Finset.card_attachFin s hslt, hsattach,
-    ← Fintype.card_subtype]
-  exact (Fintype.card_congr (modCollisionEquiv q p hqp f)).trans
-    (ZMod.card q)
+  rw [← 𝔹 s hslt, hsattach,
+    ← 𝓥]
+  exact (𝓅 (modCollisionEquiv q p hqp f)).trans
+    (𝓽 q)
 
 /-- Repeating a periodic predicate through `t` complete periods multiplies
 its count by `t`. -/
 theorem count_mul_of_periodic (P : ℕ → Prop) [DecidablePred P]
-    (a t : ℕ) (hP : Function.Periodic P a) :
+    (a t : ℕ) (hP : 𝒱 P a) :
     (t * a).count P = t * a.count P := by
   induction t with
   | zero => simp
   | succ t ih =>
-      rw [Nat.succ_mul, Nat.count_add, ih]
+      rw [𝓪, Nat.count_add, ih]
       have hshift : (fun k ↦ P (t * a + k)) = P := by
         funext k
-        simpa [Nat.nsmul_eq_mul, Nat.add_comm, Nat.mul_comm] using
+        simpa [Nat.nsmul_eq_mul, Nat.add_comm, 𝒴] using
           (hP.nsmul t) k
       simp only [hshift]
-      simp [Nat.add_mul]
+      simp [𝔍]
 
 /-- In the pair period `q_S p_i`, the biased collision relation has exactly
 `q_S` representatives. -/
@@ -754,13 +756,13 @@ theorem skeletonPrime_mul_biasedCollisionCount_eq_period {j : ℕ}
   rcases hdiv with ⟨t, ht⟩
   have hpair : (q * p).count (IsBiasedCollision j S i) = q := by
     simpa only [q, p] using biasedCollision_pair_count S i hi
-  have hperiod : Function.Periodic (IsBiasedCollision j S i) (q * p) := by
+  have hperiod : 𝒱 (IsBiasedCollision j S i) (q * p) := by
     simpa only [q, p] using isBiasedCollision_periodic j S i
   calc
     skeletonPrime (biasedK j) i * biasedCollisionCount j S i =
         p * ((t * (q * p)).count (IsBiasedCollision j S i)) := by
       simp only [p, biasedCollisionCount, N] at ht ⊢
-      rw [ht, Nat.mul_comm (q * p) t]
+      rw [ht, 𝒴 (q * p) t]
     _ = p * (t * (q * p).count (IsBiasedCollision j S i)) := by
       rw [count_mul_of_periodic _ _ _ hperiod]
     _ = p * (t * q) := by rw [hpair]
@@ -798,7 +800,7 @@ def finsetAverage [Field 𝕜] (s : Finset α) (f : α → 𝕜) : 𝕜 :=
 
 /-- The uniform average of a function on a finite type. -/
 def fintypeAverage [Fintype α] [Field 𝕜] (f : α → 𝕜) : 𝕜 :=
-  (∑ x, f x) / Fintype.card α
+  (∑ x, f x) / 𝒞 α
 
 @[simp]
 theorem finsetAverage_empty [Field 𝕜] (f : α → 𝕜) :
@@ -809,17 +811,17 @@ theorem finsetAverage_empty [Field 𝕜] (f : α → 𝕜) :
 theorem finsetAverage_const [Field 𝕜] [CharZero 𝕜] (s : Finset α)
     (hs : s.Nonempty) (c : 𝕜) :
     finsetAverage s (fun _ ↦ c) = c := by
-  have hcard : (s.card : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hs.card_ne_zero
-  rw [finsetAverage, Finset.sum_const, nsmul_eq_mul,
+  have hcard : (s.card : 𝕜) ≠ 0 := 𝒯.mpr hs.card_ne_zero
+  rw [finsetAverage, 𝒶, nsmul_eq_mul,
     mul_div_cancel_left₀ c hcard]
 
 @[simp]
 theorem fintypeAverage_const [Fintype α] [Nonempty α]
     [Field 𝕜] [CharZero 𝕜] (c : 𝕜) :
     fintypeAverage (fun _ : α ↦ c) = c := by
-  have hcard : (Fintype.card α : 𝕜) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  rw [fintypeAverage, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
+  have hcard : (𝒞 α : 𝕜) ≠ 0 :=
+    𝒯.mpr 𝒲
+  rw [fintypeAverage, 𝒶, nsmul_eq_mul, 𝒼,
     mul_div_cancel_left₀ c hcard]
 
 /-- A point of a nonempty finite set has value at most the average. -/
@@ -830,14 +832,13 @@ theorem exists_mem_le_finsetAverage [Field 𝕜] [LinearOrder 𝕜]
   by_contra h
   push Not at h
   have hsum :
-      ∑ x ∈ s, finsetAverage s f < ∑ x ∈ s, f x :=
-    Finset.sum_lt_sum (fun x hx ↦ (h x hx).le)
+      ∑ x ∈ s, finsetAverage s f < ∑ x ∈ s, f x := 𝔝 (fun x hx ↦ (h x hx).le)
       (hs.imp fun x hx ↦ ⟨hx, h x hx⟩)
   have hcard : (s.card : 𝕜) ≠ 0 := by
     exact_mod_cast hs.card_ne_zero
   have havg :
       ∑ x ∈ s, finsetAverage s f = ∑ x ∈ s, f x := by
-    rw [Finset.sum_const, nsmul_eq_mul, finsetAverage,
+    rw [𝒶, nsmul_eq_mul, finsetAverage,
       mul_div_cancel₀ _ hcard]
   rw [havg] at hsum
   exact (lt_irrefl _) hsum
@@ -848,8 +849,8 @@ theorem exists_le_fintypeAverage [Fintype α] [Nonempty α]
     [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] (f : α → 𝕜) :
     ∃ x, f x ≤ fintypeAverage f := by
   simpa [fintypeAverage, finsetAverage] using
-    (exists_mem_le_finsetAverage (𝕜 := 𝕜) (Finset.univ : Finset α)
-      Finset.univ_nonempty f)
+    (exists_mem_le_finsetAverage (𝕜 := 𝕜) (𝒢 : Finset α)
+      𝔗 f)
 
 /-- The direct probabilistic-method form: an upper bound for a finite average
 is attained as an upper bound by at least one outcome. -/
@@ -880,18 +881,18 @@ theorem finset_markov (s : Finset α) (f : α → 𝕜)
         ∑ x ∈ s.filter fun x ↦ t ≤ f x, t := by
       simp
     _ ≤ ∑ x ∈ s.filter fun x ↦ t ≤ f x, f x := by
-      exact Finset.sum_le_sum fun x hx ↦ (Finset.mem_filter.mp hx).2
+      exact 𝒣 fun x hx ↦ (𝒠.mp hx).2
     _ ≤ ∑ x ∈ s, f x := by
-      exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      exact 𝒦 (𝓨 _ _)
         fun x hxs _ ↦ hf x hxs
 
 /-- Markov's inequality on a finite type, stated purely as a cardinality and
 a finite sum. -/
 theorem fintype_markov [Fintype α] (f : α → 𝕜)
     (hf : ∀ x, 0 ≤ f x) (t : 𝕜) :
-    ((Finset.univ.filter fun x ↦ t ≤ f x).card : 𝕜) * t ≤
+    ((𝒢.filter fun x ↦ t ≤ f x).card : 𝕜) * t ≤
       ∑ x, f x := by
-  simpa using finset_markov (𝕜 := 𝕜) (Finset.univ : Finset α) f
+  simpa using finset_markov (𝕜 := 𝕜) (𝒢 : Finset α) f
     (fun x _ ↦ hf x) t
 
 end Markov
@@ -907,11 +908,11 @@ abbrev FourColoring (ι : Type*) := ι → Fin 4
 
 /-- Colour `0` is black; this counts the black coordinates of a colouring. -/
 def blackCount (c : FourColoring ι) : ℕ :=
-  ((Finset.univ : Finset ι).filter fun i ↦ c i = 0).card
+  ((𝒢 : Finset ι).filter fun i ↦ c i = 0).card
 
 /-- There are exactly `4 ^ |ι|` four-colourings of `ι`. -/
 theorem card_fourColoring :
-    Fintype.card (FourColoring ι) = 4 ^ Fintype.card ι := by
+    𝒞 (FourColoring ι) = 4 ^ 𝒞 ι := by
   simp [FourColoring]
 
 /-- The weight `2` for black and `1` for every other colour factors over the
@@ -921,31 +922,31 @@ theorem two_pow_blackCount_eq_prod [CommSemiring 𝕜]
     (2 : 𝕜) ^ blackCount c =
       ∏ i : ι, if c i = 0 then (2 : 𝕜) else 1 := by
   classical
-  rw [blackCount, ← Finset.prod_filter]
+  rw [blackCount, ← 𝓯]
   simp
 
 /-- Exact finite counting identity: summing `2^(number of black coordinates)`
 over all four-colourings gives `5 ^ |ι|`. -/
 theorem sum_two_pow_blackCount [CommSemiring 𝕜] :
     (∑ c : FourColoring ι, (2 : 𝕜) ^ blackCount c) =
-      (5 : 𝕜) ^ Fintype.card ι := by
+      (5 : 𝕜) ^ 𝒞 ι := by
   classical
   calc
     (∑ c : FourColoring ι, (2 : 𝕜) ^ blackCount c) =
         ∑ c : FourColoring ι,
           ∏ i : ι, if c i = 0 then (2 : 𝕜) else 1 := by
-      exact Finset.sum_congr rfl fun c _ ↦ two_pow_blackCount_eq_prod c
+      exact 𝒩 rfl fun c _ ↦ two_pow_blackCount_eq_prod c
     _ = ∏ i : ι, ∑ colour : Fin 4,
           if colour = 0 then (2 : 𝕜) else 1 := by
-      simpa [Fintype.piFinset_univ] using
-        (Finset.sum_prod_piFinset (R := 𝕜) (Finset.univ : Finset (Fin 4))
+      simpa [𝓜] using
+        (𝓙 (R := 𝕜) (𝒢 : Finset (Fin 4))
           (fun _ colour ↦ if colour = 0 then (2 : 𝕜) else 1))
     _ = ∏ _i : ι, (5 : 𝕜) := by
       congr 1
       funext i
       rw [Fin.sum_univ_four]
       norm_num [Fin.ext_iff]
-    _ = (5 : 𝕜) ^ Fintype.card ι := by
+    _ = (5 : 𝕜) ^ 𝒞 ι := by
       simp
 
 end FourColorings
@@ -984,8 +985,7 @@ variable {α β κ ι : Type*}
 theorem fintypeAverage_comp_equiv [Fintype α] [Fintype β]
     (e : α ≃ β) (f : β → ℚ) :
     fintypeAverage (fun x ↦ f (e x)) = fintypeAverage f := by
-  rw [fintypeAverage, fintypeAverage, e.sum_comp,
-    Fintype.card_congr e]
+  rw [fintypeAverage, fintypeAverage, e.sum_comp, 𝓅 e]
 
 /-- Averaging a function of the first coordinate over a nonempty finite
 product is the same as averaging over the first coordinate. -/
@@ -993,23 +993,22 @@ theorem fintypeAverage_prod_fst [Fintype α] [Fintype β]
     [Nonempty α] [Nonempty β] (f : α → ℚ) :
     fintypeAverage (fun x : α × β ↦ f x.1) = fintypeAverage f := by
   classical
-  have hα : (Fintype.card α : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hβ : (Fintype.card β : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  have hα : (𝒞 α : ℚ) ≠ 0 :=
+    𝒯.mpr 𝒲
+  have hβ : (𝒞 β : ℚ) ≠ 0 :=
+    𝒯.mpr 𝒲
   have hsum :
       (∑ x : α × β, f x.1) =
-        (Fintype.card β : ℚ) * ∑ x : α, f x := by
-    rw [Fintype.sum_prod_type]
-    simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
-    rw [Finset.mul_sum]
-  rw [fintypeAverage, fintypeAverage, hsum, Fintype.card_prod,
-    Nat.cast_mul]
+        (𝒞 β : ℚ) * ∑ x : α, f x := by
+    rw [𝔒]
+    simp only [𝒶, nsmul_eq_mul, 𝒼]
+    rw [𝒹]
+  rw [fintypeAverage, fintypeAverage, hsum, 𝔕, 𝓭]
   field_simp
 
 /-- The complement of the range of an embedding, as an explicit subtype. -/
 abbrev EmbeddingComplement (e : κ ↪ ι) :=
-  {x : ι // x ∉ Set.range e}
+  {x : ι // x ∉ 𝔏 e}
 
 /-- Split the target of an embedding into its range and its complement, with
 the original domain as the range summand. -/
@@ -1019,7 +1018,7 @@ noncomputable def embeddingSplitEquiv [Fintype κ] [DecidableEq ι]
   exact
     (Equiv.sumCongr e.toEquivRange
       (Equiv.refl (EmbeddingComplement e))).trans
-      (Equiv.sumCompl fun x : ι ↦ x ∈ Set.range e)
+      (Equiv.sumCompl fun x : ι ↦ x ∈ 𝔏 e)
 
 @[simp]
 theorem embeddingSplitEquiv_apply_inl [Fintype κ] [DecidableEq ι]
@@ -1063,22 +1062,22 @@ theorem fintypeAverage_pi_prod [Fintype κ] [DecidableEq κ]
   have hsum :
       (∑ c : FourColoring κ, ∏ j, weight j (c j)) =
         ∏ j, ∑ colour : Fin 4, weight j colour := by
-    simpa [Fintype.piFinset_univ] using
-      (Finset.sum_prod_piFinset (R := ℚ)
-        (Finset.univ : Finset (Fin 4)) weight)
-  have hcard : Fintype.card (FourColoring κ) =
-      4 ^ Fintype.card κ := by
+    simpa [𝓜] using
+      (𝓙 (R := ℚ)
+        (𝒢 : Finset (Fin 4)) weight)
+  have hcard : 𝒞 (FourColoring κ) =
+      4 ^ 𝒞 κ := by
     simp [FourColoring]
   rw [fintypeAverage, hsum, hcard]
-  simp only [Nat.cast_pow, Nat.cast_ofNat]
+  simp only [𝓬, 𝓾]
   symm
   calc
     (∏ j, (∑ colour : Fin 4, weight j colour) / 4) =
         (∏ j, ∑ colour : Fin 4, weight j colour) /
           ∏ _j : κ, (4 : ℚ) := by
-      exact Finset.prod_div_distrib _ _
+      exact 𝔮 _ _
     _ = (∏ j, ∑ colour : Fin 4, weight j colour) /
-        4 ^ Fintype.card κ := by
+        4 ^ 𝒞 κ := by
       simp
 
 /-- Generic oracle-product lemma.  Distinct oracle indices read distinct
@@ -1106,7 +1105,7 @@ theorem expect_oracle_prod_embedding [Fintype κ]
             ∏ j, weight j (c.1 j)) := by
       congr 1
       funext c
-      apply Fintype.prod_congr
+      apply 𝔔
       intro j
       exact congrArg (weight j) (by simp [E])
     _ = fintypeAverage
@@ -1182,22 +1181,22 @@ theorem prod_ite_mem_fin {k : ℕ} (S : Finset (Fin k)) (a b : ℚ) :
     (∏ i : Fin k, if i ∈ S then a else b) =
       a ^ S.card * b ^ (k - S.card) := by
   classical
-  rw [Finset.prod_ite]
-  have hS : (Finset.univ.filter fun i : Fin k ↦ i ∈ S) = S := by
+  rw [𝔫]
+  have hS : (𝒢.filter fun i : Fin k ↦ i ∈ S) = S := by
     ext i
     simp
-  have hSc : (Finset.univ.filter fun i : Fin k ↦ ¬i ∈ S) = Sᶜ := by
+  have hSc : (𝒢.filter fun i : Fin k ↦ ¬i ∈ S) = Sᶜ := by
     ext i
     simp
   rw [hS, hSc]
-  simp only [Finset.prod_const, Finset.card_compl, Fintype.card_fin]
+  simp only [𝓲, 𝓵, 𝒻]
 
 /-- The biased candidate has the advertised exact weighted average.  The
 injectivity hypothesis packages injectivity of anchors, fresh queries, and
 disjointness between those two coordinate families. -/
 theorem average_weightedCandidate {k : ℕ} [Fintype ι] [DecidableEq ι]
     (anchor query : Fin k → ι) (S : Finset (Fin k))
-    (horacle : Function.Injective (candidateOracle anchor query S)) :
+    (horacle : 𝒨 (candidateOracle anchor query S)) :
     fintypeAverage (weightedCandidate anchor query S) =
       ((1 : ℚ) / 8) ^ S.card *
         ((21 : ℚ) / 32) ^ (k - S.card) := by
@@ -1209,7 +1208,7 @@ theorem average_weightedCandidate {k : ℕ} [Fintype ι] [DecidableEq ι]
       (fun c : FourColoring ι ↦
         ∏ o, candidateOracleWeight S o (c (oracle o))) = _
   rw [expect_oracle_prod_embedding oracle (candidateOracleWeight S)]
-  rw [Fintype.prod_sum_type]
+  rw [𝓛]
   have hanchor :
       (∏ i : Fin k,
         (∑ colour : Fin 4,
@@ -1231,10 +1230,8 @@ theorem average_weightedCandidate {k : ℕ} [Fintype ι] [DecidableEq ι]
         (∑ colour : Fin 4,
           candidateOracleWeight S (Sum.inr i) colour) / 4) =
         ((3 : ℚ) / 4) ^ (k - S.card) := by
-    simp only [candidateOracleWeight, average_nonblackQueryWeight,
-      Finset.prod_const]
-    rw [Finset.card_univ, Fintype.card_coe, Finset.card_compl,
-      Fintype.card_fin]
+    simp only [candidateOracleWeight, average_nonblackQueryWeight, 𝓲]
+    rw [𝒼, 𝓰, 𝓵, 𝒻]
   rw [hanchor, hquery]
   have hcombine :
       ((7 : ℚ) / 8) ^ (k - S.card) *
@@ -1249,7 +1246,7 @@ theorem average_weightedCandidate {k : ℕ} [Fintype ι] [DecidableEq ι]
 /-- Number of black anchor coordinates. -/
 def anchorBlackCount {k : ℕ} {ι : Type*} (anchor : Fin k → ι)
     (c : FourColoring ι) : ℕ :=
-  ((Finset.univ : Finset (Fin k)).filter fun i ↦
+  ((𝒢 : Finset (Fin k)).filter fun i ↦
     c (anchor i) = 0).card
 
 /-- Candidate `S` occurs when its anchors are black and every fresh query is
@@ -1267,16 +1264,16 @@ theorem half_pow_anchorBlackCount_eq_prod {k : ℕ} {ι : Type*}
   rw [anchorBlackCount]
   calc
     ((1 : ℚ) / 2) ^
-        ((Finset.univ : Finset (Fin k)).filter fun i ↦
+        ((𝒢 : Finset (Fin k)).filter fun i ↦
           c (anchor i) = 0).card =
-        ∏ i ∈ (Finset.univ : Finset (Fin k)).filter
+        ∏ i ∈ (𝒢 : Finset (Fin k)).filter
           (fun i ↦ c (anchor i) = 0), ((1 : ℚ) / 2) := by
       simp
     _ = ∏ i : Fin k,
         if c (anchor i) = 0 then (1 : ℚ) / 2 else 1 := by
-      rw [Finset.prod_filter]
+      rw [𝓯]
     _ = ∏ i : Fin k, halfBlackWeight (c (anchor i)) := by
-      apply Finset.prod_congr rfl
+      apply 𝓳 rfl
       intro i _hi
       simp [halfBlackWeight]
 
@@ -1288,13 +1285,13 @@ theorem weightedCandidate_eq_half_pow {k : ℕ} {ι : Type*}
     weightedCandidate anchor query S c =
       ((1 : ℚ) / 2) ^ anchorBlackCount anchor c := by
   classical
-  rw [weightedCandidate, Fintype.prod_sum_type]
+  rw [weightedCandidate, 𝓛]
   have hanchor :
       (∏ i : Fin k,
         candidateOracleWeight S (Sum.inl i)
           (c (candidateOracle anchor query S (Sum.inl i)))) =
         ∏ i : Fin k, halfBlackWeight (c (anchor i)) := by
-    apply Finset.prod_congr rfl
+    apply 𝓳 rfl
     intro i _hi
     by_cases hiS : i ∈ S
     · simp [candidateOracle, candidateOracleWeight, hiS,
@@ -1304,9 +1301,9 @@ theorem weightedCandidate_eq_half_pow {k : ℕ} {ι : Type*}
       (∏ i : ↥(Sᶜ),
         candidateOracleWeight S (Sum.inr i)
           (c (candidateOracle anchor query S (Sum.inr i)))) = 1 := by
-    apply Finset.prod_eq_one
+    apply 𝔬
     intro i _hi
-    have hiS : (i : Fin k) ∉ S := Finset.mem_compl.mp i.property
+    have hiS : (i : Fin k) ∉ S := 𝓏.mp i.property
     simp [candidateOracle, candidateOracleWeight, nonblackQueryWeight,
       hoccurs.2 i hiS]
   rw [hanchor, hquery, mul_one, ← half_pow_anchorBlackCount_eq_prod]
@@ -1353,7 +1350,7 @@ constant-factor specialization of `Finset.prod_add`. -/
 theorem weighted_subset_sum (k : ℕ) (a b : ℚ) :
     (∑ S : Finset (Fin k), a ^ S.card * b ^ (k - S.card)) =
       (a + b) ^ k := by
-  simpa using Fintype.sum_pow_mul_eq_add_pow (Fin k) a b
+  simpa using 𝔓 (Fin k) a b
 
 /-- Exact arithmetic for `k = 6r`. -/
 theorem scaled_weighted_subset_sum_eq (r : ℕ) :
@@ -1388,8 +1385,7 @@ exact oracle-product value. -/
 theorem scaled_sum_average_weightedCandidate_le [Fintype ι] [DecidableEq ι]
     (r : ℕ) (anchor : Fin (6 * r) → ι)
     (query : Finset (Fin (6 * r)) → Fin (6 * r) → ι)
-    (horacle : ∀ S,
-      Function.Injective (candidateOracle anchor (query S) S)) :
+    (horacle : ∀ S, 𝒨 (candidateOracle anchor (query S) S)) :
     (2 : ℚ) ^ (2 * r) *
         (∑ S : Finset (Fin (6 * r)),
           fintypeAverage (weightedCandidate anchor (query S) S)) ≤
@@ -1454,18 +1450,18 @@ theorem biasedQuery_eq_anchor_of_mem {j x : ℕ}
         (biasedCandidate j S (x : ZMod (biasedModulus j S)) :
             ZMod (biasedModulus j S)) =
           (x : ZMod (biasedModulus j S)) := by
-      exact (Finset.mem_filter.mp hvalid).2
+      exact (𝒠.mp hvalid).2
     have hpq : skeletonPrime (biasedK j) i ∣ biasedModulus j S :=
       (skeletonPrime_dvd_biasedModulus_iff j S i).2 hi
-    have := congrArg (ZMod.castHom hpq
+    have := congrArg (𝔀 hpq
       (ZMod (skeletonPrime (biasedK j) i))) hq
-    simpa [ZMod.castHom_apply] using this
+    simpa [𝓶] using this
 
 /-- Outside collisions, the combined anchor/fresh-query oracle is injective. -/
 theorem biasedCandidateOracle_injective {j x : ℕ}
     (hno : HasNoBiasedCollision j x)
     (S : Finset (Fin (biasedK j))) :
-    Function.Injective
+    𝒨
       (candidateOracle (biasedAnchor j x) (biasedQuery j x S) S) := by
   intro a b hab
   cases a with
@@ -1486,7 +1482,7 @@ theorem biasedCandidateOracle_injective {j x : ℕ}
                     (biasedCandidate j S (x : ZMod (biasedModulus j S))) i'.1 := by
               simpa [candidateOracle, biasedAnchor, biasedQuery] using hab
             exact eq_of_heq (Sigma.mk.inj_iff.mp hab').2
-          have hi' : i'.1 ∉ S := Finset.mem_compl.mp i'.property
+          have hi' : i'.1 ∉ S := 𝓏.mp i'.property
           exact (hno S i'.1 hi' hcollision).elim
   | inr i =>
       cases b with
@@ -1501,7 +1497,7 @@ theorem biasedCandidateOracle_injective {j x : ℕ}
                     (biasedCandidate j S (x : ZMod (biasedModulus j S))) i.1 := by
               simpa [candidateOracle, biasedAnchor, biasedQuery] using hab.symm
             exact eq_of_heq (Sigma.mk.inj_iff.mp hab').2
-          have hi' : i.1 ∉ S := Finset.mem_compl.mp i.property
+          have hi' : i.1 ∉ S := 𝓏.mp i.property
           exact (hno S i.1 hi' hcollision).elim
       | inr i' =>
           have hi : i.1 = i'.1 := congrArg Sigma.fst hab
@@ -1554,13 +1550,13 @@ theorem exists_candidate_of_isBiasedCovered {j : ℕ} (hj : 400 ≤ j)
     calc
       (x.val : ZMod (biasedModulus j S)) =
           reduceBiasedPeriod j S x := by
-            simp [reduceBiasedPeriod, ZMod.castHom_apply]
+            simp [reduceBiasedPeriod, 𝓶]
       _ = (m : ZMod (biasedModulus j S)) := by
         dsimp [S, colouredModulus]
         exact hx
   have hmCandidate : m ∈
       candidateEndpoints j S (x.val : ZMod (biasedModulus j S)) := by
-    rw [candidateEndpoints, Finset.mem_filter]
+    rw [candidateEndpoints, 𝒠]
     exact ⟨hm, hx'.symm⟩
   have hcandidate :
       biasedCandidate j S (x.val : ZMod (biasedModulus j S)) = m :=
@@ -1657,20 +1653,19 @@ for one pair `(S, i)`. -/
 noncomputable def biasedCollisionResidues (j : ℕ)
     (S : Finset (Fin (biasedK j))) (i : Fin (biasedK j)) : Finset ℕ := by
   classical
-  exact (Finset.range (biasedPeriod j)).filter (IsBiasedCollision j S i)
+  exact (𝒝 (biasedPeriod j)).filter (IsBiasedCollision j S i)
 
 theorem biasedCollisionResidues_card (j : ℕ)
     (S : Finset (Fin (biasedK j))) (i : Fin (biasedK j)) :
     (biasedCollisionResidues j S i).card = biasedCollisionCount j S i := by
   classical
-  simp only [biasedCollisionResidues, biasedCollisionCount,
-    Nat.count_eq_card_filter_range]
+  simp only [biasedCollisionResidues, biasedCollisionCount, 𝒷]
 
 /-- All valid collision indices `(S, i)`, with `S` ranging over the complete
 powerset and `i` restricted by `i ∉ S`. -/
 def biasedCollisionIndices (j : ℕ) :
     Finset (Finset (Fin (biasedK j)) × Fin (biasedK j)) :=
-  ((Finset.univ.powerset).product Finset.univ).filter fun a ↦ a.2 ∉ a.1
+  ((𝒢.powerset).product 𝒢).filter fun a ↦ a.2 ∉ a.1
 
 @[simp]
 theorem mem_biasedCollisionIndices_iff (j : ℕ)
@@ -1701,7 +1696,7 @@ theorem biasedCollisionResidues_ratio_eq {j : ℕ}
   rw [div_eq_div_iff hN hp]
   norm_num
   have hcount := skeletonPrime_mul_biasedCollisionCount_eq_period S i hi
-  rw [Nat.mul_comm] at hcount
+  rw [𝒴] at hcount
   exact_mod_cast hcount
 
 /-- A prime at any coordinate is bounded below by the common scale
@@ -1711,8 +1706,7 @@ theorem twoPow_two_mul_add_two_le_skeletonPrime (j : ℕ)
     2 ^ (2 * biasedK j + 2) ≤ skeletonPrime (biasedK j) i := by
   have hexp : biasedK j + 1 ≤ biasedK j + i.val + 1 := by omega
   have hfour : 4 ^ (biasedK j + 1) ≤
-      4 ^ (biasedK j + i.val + 1) :=
-    Nat.pow_le_pow_right (by norm_num) hexp
+      4 ^ (biasedK j + i.val + 1) := 𝒪 (by norm_num) hexp
   have hprime := (skeletonPrime_spec (biasedK j) i).2.1
   calc
     2 ^ (2 * biasedK j + 2) = 4 ^ (biasedK j + 1) := by
@@ -1736,13 +1730,12 @@ theorem biasedCollisionIndices_card_le (j : ℕ) :
     (biasedCollisionIndices j).card ≤ 2 ^ biasedK j * biasedK j := by
   calc
     (biasedCollisionIndices j).card ≤
-        ((Finset.univ.powerset : Finset (Finset (Fin (biasedK j)))).product
-          (Finset.univ : Finset (Fin (biasedK j)))).card := by
+        ((𝒢.powerset : Finset (Finset (Fin (biasedK j)))).product
+          (𝒢 : Finset (Fin (biasedK j)))).card := by
       unfold biasedCollisionIndices
-      exact Finset.card_filter_le _ _
+      exact 𝓧 _ _
     _ = 2 ^ biasedK j * biasedK j := by
-      simp only [Finset.product_eq_sprod, Finset.card_product, Finset.card_powerset,
-        Finset.card_univ, Fintype.card_fin]
+      simp only [𝔧, 𝔴, 𝔵, 𝒼, 𝒻]
 
 /-- The normalized union cardinal is bounded by the number of valid pairs
 times the uniform reciprocal-prime bound. -/
@@ -1755,7 +1748,7 @@ theorem biasedCollisionUnionRatio_le_index_bound (j : ℕ) :
       ∑ a ∈ biasedCollisionIndices j,
         (biasedCollisionResidues j a.1 a.2).card := by
     unfold biasedCollisionUnion
-    exact Finset.card_biUnion_le
+    exact 𝓢
   have hcardQ : ((biasedCollisionUnion j).card : ℚ) ≤
       ∑ a ∈ biasedCollisionIndices j,
         ((biasedCollisionResidues j a.1 a.2).card : ℚ) := by
@@ -1770,10 +1763,10 @@ theorem biasedCollisionUnionRatio_le_index_bound (j : ℕ) :
     _ = ∑ a ∈ biasedCollisionIndices j,
           ((biasedCollisionResidues j a.1 a.2).card : ℚ) /
             (biasedPeriod j : ℚ) := by
-      rw [Finset.sum_div]
+      rw [𝒸]
     _ ≤ ∑ _a ∈ biasedCollisionIndices j,
           1 / (2 : ℚ) ^ (2 * biasedK j + 2) := by
-      apply Finset.sum_le_sum
+      apply 𝒣
       intro a ha
       exact biasedCollisionResidues_ratio_le a.1 a.2
         ((mem_biasedCollisionIndices_iff j a.1 a.2).mp ha)
@@ -1786,7 +1779,7 @@ theorem powerset_collision_ratio_identity (k : ℕ) :
     (((2 ^ k * k : ℕ) : ℚ) *
         (1 / (2 : ℚ) ^ (2 * k + 2))) =
       (k : ℚ) / (2 : ℚ) ^ (k + 2) := by
-  norm_num only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  norm_num only [𝓭, 𝓬, 𝓾]
   rw [show 2 * k + 2 = k + (k + 2) by omega, pow_add]
   field_simp
 
@@ -1842,26 +1835,26 @@ local instance : DecidableEq ι := Classical.decEq ι
 
 /-- The four-colourings having more than `2 * r` black coordinates. -/
 def fourColorTail (r : ℕ) : Finset (FourColoring ι) :=
-  Finset.univ.filter fun c ↦ 2 * r < blackCount c
+  𝒢.filter fun c ↦ 2 * r < blackCount c
 
 /-- The exact cross-multiplied Markov bound before imposing
 `Fintype.card ι = 6 * r`. -/
 theorem fourColorTail_card_mul_two_pow_le (r : ℕ) :
     ((fourColorTail (ι := ι) r).card : ℚ) * (2 : ℚ) ^ (2 * r) ≤
-      (5 : ℚ) ^ Fintype.card ι := by
+      (5 : ℚ) ^ 𝒞 ι := by
   let threshold : ℚ := (2 : ℚ) ^ (2 * r)
   let thresholdSet : Finset (FourColoring ι) :=
-    Finset.univ.filter fun c ↦ threshold ≤ (2 : ℚ) ^ blackCount c
+    𝒢.filter fun c ↦ threshold ≤ (2 : ℚ) ^ blackCount c
   have hsubset : fourColorTail (ι := ι) r ⊆ thresholdSet := by
     intro c hc
-    have hcTail : 2 * r < blackCount c := (Finset.mem_filter.mp hc).2
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_univ c, ?_⟩
+    have hcTail : 2 * r < blackCount c := (𝒠.mp hc).2
+    apply 𝒠.mpr
+    refine ⟨𝒵 c, ?_⟩
     exact pow_le_pow_right₀ (by norm_num : (1 : ℚ) ≤ 2) hcTail.le
   have hcard :
       ((fourColorTail (ι := ι) r).card : ℚ) ≤
         (thresholdSet.card : ℚ) := by
-    exact_mod_cast Finset.card_le_card hsubset
+    exact_mod_cast 𝔷 hsubset
   have hmarkov :=
     fintype_markov (𝕜 := ℚ)
       (fun c : FourColoring ι ↦ (2 : ℚ) ^ blackCount c)
@@ -1874,14 +1867,13 @@ theorem fourColorTail_card_mul_two_pow_le (r : ℕ) :
       exact mul_le_mul_of_nonneg_right hcard (by positivity)
     _ ≤ ∑ c : FourColoring ι, (2 : ℚ) ^ blackCount c := by
       exact hmarkov
-    _ = (5 : ℚ) ^ Fintype.card ι :=
+    _ = (5 : ℚ) ^ 𝒞 ι :=
       sum_two_pow_blackCount
 
 /-- Rational proportion form of the biased-colouring tail estimate. -/
 theorem fourColorTail_ratio_le_rat (r : ℕ)
-    (hι : Fintype.card ι = 6 * r) :
-    ((fourColorTail (ι := ι) r).card : ℚ) /
-        Fintype.card (FourColoring ι) ≤
+    (hι : 𝒞 ι = 6 * r) :
+    ((fourColorTail (ι := ι) r).card : ℚ) / 𝒞 (FourColoring ι) ≤
       ((125 : ℚ) / 128) ^ (2 * r) := by
   have hmarkov := fourColorTail_card_mul_two_pow_le (ι := ι) r
   rw [hι] at hmarkov
@@ -1891,8 +1883,8 @@ theorem fourColorTail_ratio_le_rat (r : ℕ)
         (5 : ℚ) ^ (6 * r) / (2 : ℚ) ^ (2 * r) :=
     (le_div_iff₀ htwo).2 hmarkov
   have hcolorCard :
-      (Fintype.card (FourColoring ι) : ℚ) = (4 : ℚ) ^ (6 * r) := by
-    rw [card_fourColoring, hι, Nat.cast_pow]
+      (𝒞 (FourColoring ι) : ℚ) = (4 : ℚ) ^ (6 * r) := by
+    rw [card_fourColoring, hι, 𝓬]
     norm_num
   have hfour : (4 : ℚ) ^ (6 * r) = (64 : ℚ) ^ (2 * r) := by
     rw [show 6 * r = 3 * (2 * r) by omega, pow_mul]
@@ -1954,16 +1946,15 @@ def biasedRadiusCapacity (n : ℕ) : ℕ :=
 theorem lt_biasedRadiusCapacity (j : ℕ) :
     j < biasedRadiusCapacity (biasedRadius j) := by
   have hsqrt :
-      Nat.sqrt j < 20 * (Nat.sqrt j / 20 + 1) :=
-    Nat.lt_mul_div_succ (Nat.sqrt j) (by norm_num)
+      𝒭 j < 20 * (𝒭 j / 20 + 1) := 𝓸 (𝒭 j) (by norm_num)
   have hsqrtSucc :
-      Nat.sqrt j + 1 ≤ 20 * (biasedRadius j + 1) := by
+      𝒭 j + 1 ≤ 20 * (biasedRadius j + 1) := by
     simp only [biasedRadius]
     omega
-  have hj : j < (Nat.sqrt j + 1) ^ 2 := by
+  have hj : j < (𝒭 j + 1) ^ 2 := by
     simpa [Nat.succ_eq_add_one] using Nat.lt_succ_sqrt' j
   calc
-    j < (Nat.sqrt j + 1) ^ 2 := hj
+    j < (𝒭 j + 1) ^ 2 := hj
     _ ≤ (20 * (biasedRadius j + 1)) ^ 2 :=
       Nat.pow_le_pow_left hsqrtSucc 2
     _ = biasedRadiusCapacity (biasedRadius j) := by
@@ -1977,7 +1968,7 @@ def biasedRadiusCode (j : ℕ) :
   ⟨biasedRadius j, ⟨j, lt_biasedRadiusCapacity j⟩⟩
 
 theorem biasedRadiusCode_injective :
-    Function.Injective biasedRadiusCode := by
+    𝒨 biasedRadiusCode := by
   intro i j hij
   have hval := congrArg
     (fun x : Σ n : ℕ, Fin (biasedRadiusCapacity n) ↦ x.2.val) hij
@@ -2050,15 +2041,15 @@ theorem exists_biasedEta_tail_finset_le :
     have hiJ : J0 ≤ i := hs i hi
     have hjJ : J0 ≤ j := hs j hj
     calc
-      i = (i - J0) + J0 := (Nat.sub_add_cancel hiJ).symm
+      i = (i - J0) + J0 := (𝓊 hiJ).symm
       _ = (j - J0) + J0 := congrArg (· + J0) hij
-      _ = j := Nat.sub_add_cancel hjJ
+      _ = j := 𝓊 hjJ
   have hsum :
       (∑ n ∈ s.image (fun j : ℕ ↦ j - J0), biasedEta (n + J0)) =
         ∑ j ∈ s, biasedEta j := by
-    rw [Finset.sum_image hinjective]
-    exact Finset.sum_congr rfl fun j hj ↦ by
-      rw [Nat.sub_add_cancel (hs j hj)]
+    rw [𝔞 hinjective]
+    exact 𝒩 rfl fun j hj ↦ by
+      rw [𝓊 (hs j hj)]
   have hsummableTail : Summable (fun n : ℕ ↦ biasedEta (n + J0)) :=
     (summable_nat_add_iff J0).2 summable_biasedEta
   have hfinite := hsummableTail.sum_le_tsum
@@ -2105,26 +2096,24 @@ theorem fintypeAverage_comm {α β : Type*}
     fintypeAverage (fun a ↦ fintypeAverage (f a)) =
       fintypeAverage (fun b ↦ fintypeAverage (fun a ↦ f a b)) := by
   classical
-  have hα : (Fintype.card α : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hβ : (Fintype.card β : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  have hα : (𝒞 α : ℚ) ≠ 0 :=
+    𝒯.mpr 𝒲
+  have hβ : (𝒞 β : ℚ) ≠ 0 :=
+    𝒯.mpr 𝒲
   unfold fintypeAverage
   calc
-    (∑ a : α, (∑ b : β, f a b) / Fintype.card β) /
-          Fintype.card α =
+    (∑ a : α, (∑ b : β, f a b) / 𝒞 β) / 𝒞 α =
         (∑ a : α, ∑ b : β, f a b) /
-          ((Fintype.card β : ℚ) * Fintype.card α) := by
-      rw [← Finset.sum_div, div_div]
+          ((𝒞 β : ℚ) * 𝒞 α) := by
+      rw [← 𝒸, div_div]
     _ = (∑ b : β, ∑ a : α, f a b) /
-          ((Fintype.card α : ℚ) * Fintype.card β) := by
+          ((𝒞 α : ℚ) * 𝒞 β) := by
       apply (div_eq_div_iff (mul_ne_zero hβ hα)
         (mul_ne_zero hα hβ)).2
-      rw [Finset.sum_comm]
+      rw [𝓼]
       ring
-    _ = (∑ b : β, (∑ a : α, f a b) / Fintype.card α) /
-          Fintype.card β := by
-      rw [← Finset.sum_div, div_div]
+    _ = (∑ b : β, (∑ a : α, f a b) / 𝒞 α) / 𝒞 β := by
+      rw [← 𝒸, div_div]
 
 /-- For a fixed colouring, the average coverage indicator over one period is
 exactly its rational footprint. -/
@@ -2134,16 +2123,15 @@ theorem fintypeAverage_biasedCoverageIndicator (j : ℕ)
       biasedFootprintRat j c := by
   classical
   have hcard :
-      Fintype.card (ZMod (biasedPeriod j)) = biasedPeriod j :=
-    ZMod.card (biasedPeriod j)
+      𝒞 (ZMod (biasedPeriod j)) = biasedPeriod j := 𝓽 (biasedPeriod j)
   have hperiodQ : (biasedPeriod j : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (biasedPeriod_pos j).ne'
+    𝒯.mpr (biasedPeriod_pos j).ne'
   have hcardQ :
-      (Fintype.card (ZMod (biasedPeriod j)) : ℚ) ≠ 0 := by
+      (𝒞 (ZMod (biasedPeriod j)) : ℚ) ≠ 0 := by
     rw [hcard]
     exact hperiodQ
   unfold fintypeAverage biasedCoverageIndicator
-  rw [Finset.sum_boole, biasedFootprintRat]
+  rw [𝓎, biasedFootprintRat]
   unfold biasedFootprintCount
   apply (div_eq_div_iff hcardQ hperiodQ).2
   rw [hcard]
@@ -2190,7 +2178,7 @@ noncomputable section
 /-- The anchor coordinates at any fixed scale and residue representative are
 pairwise distinct. -/
 theorem biasedAnchor_injective (j x : ℕ) :
-    Function.Injective (biasedAnchor j x) := by
+    𝒨 (biasedAnchor j x) := by
   intro i i' hii'
   simpa [biasedAnchor, endpointCoordinate] using congrArg Sigma.fst hii'
 
@@ -2224,7 +2212,7 @@ theorem biasedBadAnchorAverage_le (j : ℕ)
     unfold anchorBlackCount blackCount
     congr 1
     ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and,
+    simp only [𝒠, 𝒵, true_and,
       hrestrict c i]
   calc
     fintypeAverage
@@ -2260,19 +2248,18 @@ theorem biasedBadAnchorAverage_le (j : ℕ)
         (β := FourColoring (EmbeddingComplement anchor))
         (fun c : FourColoring (Fin (biasedK j)) ↦
           if 2 * biasedRadius j < blackCount c then (1 : ℚ) else 0)
-    _ = ((fourColorTail (ι := Fin (biasedK j)) (biasedRadius j)).card : ℚ) /
-          Fintype.card (FourColoring (Fin (biasedK j))) := by
+    _ = ((fourColorTail (ι := Fin (biasedK j)) (biasedRadius j)).card : ℚ) / 𝒞 (FourColoring (Fin (biasedK j))) := by
       have htail :
-          (Finset.univ.filter fun c : FourColoring (Fin (biasedK j)) ↦
+          (𝒢.filter fun c : FourColoring (Fin (biasedK j)) ↦
             2 * biasedRadius j < blackCount c) =
             fourColorTail (ι := Fin (biasedK j)) (biasedRadius j) := by
         ext c
         simp [fourColorTail]
-      rw [fintypeAverage, Finset.sum_boole, htail]
+      rw [fintypeAverage, 𝓎, htail]
     _ ≤ ((125 : ℚ) / 128) ^ (2 * biasedRadius j) := by
       have htail := fourColorTail_ratio_le_rat
-        (ι := Fin (biasedK j)) (biasedRadius j) (by exact Fintype.card_fin _)
-      simpa only [Fintype.card_eq_nat_card] using htail
+        (ι := Fin (biasedK j)) (biasedRadius j) (by exact 𝒻 _)
+      simpa only [𝔖] using htail
 
 end
 
@@ -2315,13 +2302,13 @@ private theorem fintypeAverage_mono {α : Type*} [Fintype α]
     fintypeAverage f ≤ fintypeAverage g := by
   unfold fintypeAverage
   exact div_le_div_of_nonneg_right
-    (Finset.sum_le_sum fun x _hx ↦ h x) (Nat.cast_nonneg _)
+    (𝒣 fun x _hx ↦ h x) (Nat.cast_nonneg _)
 
 private theorem fintypeAverage_add {α : Type*} [Fintype α]
     (f g : α → ℚ) :
     fintypeAverage (fun x ↦ f x + g x) =
       fintypeAverage f + fintypeAverage g := by
-  simp only [fintypeAverage, Finset.sum_add_distrib, add_div]
+  simp only [fintypeAverage, 𝓠, add_div]
 
 private theorem fintypeAverage_mul_sum {α β : Type*}
     [Fintype α] [Fintype β] [Nonempty α]
@@ -2330,15 +2317,15 @@ private theorem fintypeAverage_mul_sum {α β : Type*}
       a * ∑ y, fintypeAverage (f y) := by
   unfold fintypeAverage
   calc
-    (∑ x : α, a * ∑ y : β, f y x) / Fintype.card α =
-        (a * ∑ x : α, ∑ y : β, f y x) / Fintype.card α := by
-      rw [Finset.mul_sum]
-    _ = (a * ∑ y : β, ∑ x : α, f y x) / Fintype.card α := by
-      rw [Finset.sum_comm]
-    _ = a * ((∑ y : β, ∑ x : α, f y x) / Fintype.card α) := by
+    (∑ x : α, a * ∑ y : β, f y x) / 𝒞 α =
+        (a * ∑ x : α, ∑ y : β, f y x) / 𝒞 α := by
+      rw [𝒹]
+    _ = (a * ∑ y : β, ∑ x : α, f y x) / 𝒞 α := by
+      rw [𝓼]
+    _ = a * ((∑ y : β, ∑ x : α, f y x) / 𝒞 α) := by
       ring
-    _ = a * ∑ y : β, (∑ x : α, f y x) / Fintype.card α := by
-      rw [Finset.sum_div]
+    _ = a * ∑ y : β, (∑ x : α, f y x) / 𝒞 α := by
+      rw [𝒸]
 
 private noncomputable def biasedCollisionIndicator (j : ℕ)
     (x : ZMod (biasedPeriod j)) : ℚ :=
@@ -2357,7 +2344,7 @@ private theorem weightedCandidate_nonneg {k : ℕ} {ι : Type*}
     0 ≤ weightedCandidate anchor query S c := by
   classical
   unfold weightedCandidate
-  apply Finset.prod_nonneg
+  apply 𝔩
   intro o _ho
   cases o with
   | inl i =>
@@ -2381,7 +2368,7 @@ private theorem biasedGoodMajorant_nonneg (j : ℕ)
   split
   · simp
   · exact mul_nonneg (by positivity)
-      (Finset.sum_nonneg fun S _hS ↦
+      (𝓈 fun S _hS ↦
         weightedCandidate_nonneg
           (biasedAnchor j x.val) (biasedQuery j x.val S) S c)
 
@@ -2391,10 +2378,10 @@ private theorem mem_biasedCollisionUnion_lt {j n : ℕ}
     (hn : n ∈ biasedCollisionUnion j) :
     n < biasedPeriod j := by
   classical
-  rw [biasedCollisionUnion, Finset.mem_biUnion] at hn
+  rw [biasedCollisionUnion, 𝒬] at hn
   obtain ⟨a, _ha, hn⟩ := hn
-  exact Finset.mem_range.mp
-    (Finset.mem_filter.mp hn).1
+  exact 𝒡.mp
+    (𝒠.mp hn).1
 
 private theorem biasedCollisionIndicator_average (j : ℕ) :
     fintypeAverage (biasedCollisionIndicator j) =
@@ -2407,30 +2394,28 @@ private theorem biasedCollisionIndicator_average (j : ℕ) :
     { toFun := fun x ↦ ⟨x.1.val, x.2⟩
       invFun := fun n ↦
         ⟨(n.1 : ZMod (biasedPeriod j)), by
-          rw [ZMod.val_natCast_of_lt
+          rw [𝒰
             (mem_biasedCollisionUnion_lt n.2)]
           exact n.2⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
-        exact ZMod.natCast_zmod_val x.1
+        exact 𝓁 x.1
       right_inv := fun n ↦ by
         apply Subtype.ext
-        exact ZMod.val_natCast_of_lt
+        exact 𝒰
           (mem_biasedCollisionUnion_lt n.2) }
   have hcard :
-      ((Finset.univ : Finset (ZMod (biasedPeriod j))).filter
+      ((𝒢 : Finset (ZMod (biasedPeriod j))).filter
           fun x ↦ x.val ∈ biasedCollisionUnion j).card =
         (biasedCollisionUnion j).card := by
-    rw [← Fintype.card_subtype]
-    exact (Fintype.card_congr e).trans
-      (Fintype.card_coe (biasedCollisionUnion j))
+    rw [← 𝓥]
+    exact (𝓅 e).trans
+      (𝓰 (biasedCollisionUnion j))
   change
     (∑ x : ZMod (biasedPeriod j),
-        if x.val ∈ biasedCollisionUnion j then (1 : ℚ) else 0) /
-        Fintype.card (ZMod (biasedPeriod j)) =
+        if x.val ∈ biasedCollisionUnion j then (1 : ℚ) else 0) / 𝒞 (ZMod (biasedPeriod j)) =
       biasedCollisionUnionRatio j
-  rw [Finset.sum_boole, hcard, biasedCollisionUnionRatio,
-    ZMod.card]
+  rw [𝓎, hcard, biasedCollisionUnionRatio, 𝓽]
 
 private theorem biasedCollisionIndicator_average_le {j : ℕ}
     (hj : 400 ≤ j) :
@@ -2448,11 +2433,11 @@ private theorem hasNoBiasedCollision_of_not_mem {j : ℕ}
   classical
   intro S i hi hcollision
   apply hx
-  rw [biasedCollisionUnion, Finset.mem_biUnion]
+  rw [biasedCollisionUnion, 𝒬]
   refine ⟨(S, i),
     (mem_biasedCollisionIndices_iff j S i).2 hi, ?_⟩
-  rw [biasedCollisionResidues, Finset.mem_filter]
-  exact ⟨Finset.mem_range.mpr (ZMod.val_lt x), hcollision⟩
+  rw [biasedCollisionResidues, 𝒠]
+  exact ⟨𝒡.mpr (𝔇 x), hcollision⟩
 
 private theorem biasedGoodMajorant_average_le {j : ℕ}
     (_hj : 400 ≤ j) (x : ZMod (biasedPeriod j)) :
@@ -2552,10 +2537,10 @@ private theorem biasedCoverageIndicator_le_majorants {j : ℕ}
               ∑ T : Finset (Fin (biasedK j)),
                 weightedCandidate (biasedAnchor j x.val)
                   (biasedQuery j x.val T) T c := by
-          exact Finset.single_le_sum
+          exact 𝔤
             (fun T _hT ↦ weightedCandidate_nonneg
               (biasedAnchor j x.val) (biasedQuery j x.val T) T c)
-            (Finset.mem_univ S)
+            (𝒵 S)
         have hscaled := mul_le_mul_of_nonneg_left hsum
           (by positivity : (0 : ℚ) ≤
             (2 : ℚ) ^ (2 * biasedRadius j))
@@ -2686,12 +2671,12 @@ def survivors (A : Set ℕ) (X : (n : A) → Set (ZMod (n : ℕ))) : Set ℕ :=
 noncomputable def logSum (B : Set ℕ) (x : ℝ) : ℝ :=
   by
     classical
-    exact ∑ m ∈ Finset.range ⌈x⌉₊,
+    exact ∑ m ∈ 𝒝 ⌈x⌉₊,
       if m ∈ B ∧ (m : ℝ) < x then (m : ℝ)⁻¹ else 0
 
 /-- The normalized logarithmic average used in Erdős Problem 486. -/
 noncomputable def logAverage (B : Set ℕ) (x : ℝ) : ℝ :=
-  logSum B x / Real.log x
+  logSum B x / 𝒜 x
 
 /-- A set has logarithmic density `d` in the exact normalization of the problem. -/
 def HasLogDensity (B : Set ℕ) (d : ℝ) : Prop :=
@@ -2740,12 +2725,12 @@ noncomputable section
 inverse in `ℝ` is zero. -/
 private def natLogSum (B : Set ℕ) (N : ℕ) : ℝ := by
   classical
-  exact ∑ m ∈ Finset.range N, if m ∈ B then (m : ℝ)⁻¹ else 0
+  exact ∑ m ∈ 𝒝 N, if m ∈ B then (m : ℝ)⁻¹ else 0
 
 /-- The contribution of one complete block of length `L`. -/
 private def periodicBlockSum (B : Set ℕ) (L q : ℕ) : ℝ := by
   classical
-  exact ∑ r ∈ Finset.range L,
+  exact ∑ r ∈ 𝒝 L,
     if q * L + r ∈ B then ((q * L + r : ℕ) : ℝ)⁻¹ else 0
 
 /-- The harmonic number, regarded as a real number. -/
@@ -2755,44 +2740,44 @@ private def realHarmonic (N : ℕ) : ℝ :=
 /-- The occupied residues in the canonical interval `[0, L)`. -/
 private def residueFinset (R : Set ℕ) (L : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.range L).filter fun r ↦ r ∈ R
+  exact (𝒝 L).filter fun r ↦ r ∈ R
 
 /-- The number of occupied residues in one period. -/
 private def occupiedResidues (R : Set ℕ) (L : ℕ) : ℕ :=
   (residueFinset R L).card
 
 private lemma realHarmonic_eq_sum_range (N : ℕ) :
-    realHarmonic N = ∑ n ∈ Finset.range N, ((n + 1 : ℕ) : ℝ)⁻¹ := by
+    realHarmonic N = ∑ n ∈ 𝒝 N, ((n + 1 : ℕ) : ℝ)⁻¹ := by
   simp [realHarmonic, harmonic]
 
 private lemma tendsto_realHarmonic_div_log :
-    Tendsto (fun N : ℕ ↦ realHarmonic N / Real.log N) atTop (𝓝 1) := by
-  have hlog : Tendsto (fun N : ℕ ↦ Real.log (N : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+    Tendsto (fun N : ℕ ↦ realHarmonic N / 𝒜 N) atTop (𝓝 1) := by
+  have hlog : Tendsto (fun N : ℕ ↦ 𝒜 (N : ℝ)) atTop atTop :=
+    𝓀.comp tendsto_natCast_atTop_atTop
   have herror :
-      Tendsto (fun N : ℕ ↦ (realHarmonic N - Real.log N) / Real.log N) atTop (𝓝 0) :=
+      Tendsto (fun N : ℕ ↦ (realHarmonic N - 𝒜 N) / 𝒜 N) atTop (𝓝 0) :=
     Real.tendsto_harmonic_sub_log.div_atTop hlog
   have h : Tendsto
-      (fun N : ℕ ↦ (1 : ℝ) + (realHarmonic N - Real.log N) / Real.log N)
+      (fun N : ℕ ↦ (1 : ℝ) + (realHarmonic N - 𝒜 N) / 𝒜 N)
       atTop (𝓝 1) := by
     simpa using (tendsto_const_nhds (x := (1 : ℝ))).add herror
   apply h.congr'
   filter_upwards [eventually_ge_atTop 2] with N hN
-  have hlog_ne : Real.log (N : ℝ) ≠ 0 :=
-    (Real.log_pos (by exact_mod_cast hN)).ne'
+  have hlog_ne : 𝒜 (N : ℝ) ≠ 0 :=
+    (𝒤 (by exact_mod_cast hN)).ne'
   field_simp
   ring
 
 private lemma natLogSum_mono (B : Set ℕ) : Monotone (natLogSum B) := by
   intro M N hMN
-  apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hMN)
+  apply 𝒦 (𝔦 hMN)
   intro m hmN hmM
   split_ifs
   · positivity
   · exact le_rfl
 
 private lemma natLogSum_mul_eq_sum_blocks (B : Set ℕ) (L Q : ℕ) :
-    natLogSum B (Q * L) = ∑ q ∈ Finset.range Q, periodicBlockSum B L q := by
+    natLogSum B (Q * L) = ∑ q ∈ 𝒝 Q, periodicBlockSum B L q := by
   classical
   induction Q with
   | zero => simp [natLogSum]
@@ -2800,9 +2785,9 @@ private lemma natLogSum_mul_eq_sum_blocks (B : Set ℕ) (L Q : ℕ) :
       calc
         natLogSum B ((Q + 1) * L) =
             natLogSum B (Q * L) + periodicBlockSum B L Q := by
-          simp only [Nat.succ_mul, natLogSum, periodicBlockSum, Finset.sum_range_add]
-        _ = ∑ q ∈ Finset.range (Q + 1), periodicBlockSum B L q := by
-          rw [ih, Finset.sum_range_succ]
+          simp only [𝓪, natLogSum, periodicBlockSum, 𝔜]
+        _ = ∑ q ∈ 𝒝 (Q + 1), periodicBlockSum B L q := by
+          rw [ih, 𝓦]
 
 private lemma periodicBlockSum_eq_filter (B R : Set ℕ) (L N₀ q : ℕ) (hL : 0 < L)
     (hq : N₀ ≤ q)
@@ -2811,20 +2796,20 @@ private lemma periodicBlockSum_eq_filter (B R : Set ℕ) (L N₀ q : ℕ) (hL : 
       ∑ r ∈ residueFinset R L, ((q * L + r : ℕ) : ℝ)⁻¹ := by
   classical
   simp only [residueFinset]
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  rw [𝓱]
+  apply 𝒩 rfl
   intro r hr
-  have hrL : r < L := Finset.mem_range.mp hr
+  have hrL : r < L := 𝒡.mp hr
   have hq_le_mul : q ≤ q * L := by
     exact Nat.le_mul_of_pos_right q hL
-  have hcutoff : N₀ ≤ q * L + r := hq.trans (hq_le_mul.trans (Nat.le_add_right _ _))
+  have hcutoff : N₀ ≤ q * L + r := hq.trans (hq_le_mul.trans (𝒾 _ _))
   have hmod : (q * L + r) % L = r := by
-    simp [Nat.add_mod, Nat.mod_eq_of_lt hrL]
+    simp [Nat.add_mod, 𝓒 hrL]
   rw [if_congr ((hperiodic _ hcutoff).trans (by rw [hmod])) rfl rfl]
 
 private lemma periodicBlockSum_nonneg (B : Set ℕ) (L q : ℕ) :
     0 ≤ periodicBlockSum B L q := by
-  apply Finset.sum_nonneg
+  apply 𝓈
   intro r hr
   split_ifs
   · positivity
@@ -2844,14 +2829,14 @@ private lemma periodicBlockSum_lower (B R : Set ℕ) (L N₀ q : ℕ) (hL : 0 < 
             simp [occupiedResidues]
     _ ≤ ∑ r ∈ residueFinset R L,
           ((q * L + r : ℕ) : ℝ)⁻¹ := by
-      apply Finset.sum_le_sum
+      apply 𝒣
       intro r hr
       have hrL : r < L := by
-        exact Finset.mem_range.mp (Finset.mem_filter.mp (by simpa [residueFinset] using hr)).1
+        exact 𝒡.mp (𝒠.mp (by simpa [residueFinset] using hr)).1
       apply (inv_le_inv₀ (by positivity)
-        (by exact_mod_cast (Nat.mul_pos hq hL).trans_le (Nat.le_add_right _ _))).2
+        (by exact_mod_cast (𝔋 hq hL).trans_le (𝒾 _ _))).2
       exact_mod_cast (show q * L + r ≤ (q + 1) * L by
-        simpa [Nat.add_mul] using Nat.add_le_add_left hrL.le (q * L))
+        simpa [𝔍] using Nat.add_le_add_left hrL.le (q * L))
 
 private lemma periodicBlockSum_upper (B R : Set ℕ) (L N₀ q : ℕ) (hL : 0 < L)
     (hq₀ : N₀ ≤ q) (hq : 0 < q)
@@ -2865,10 +2850,10 @@ private lemma periodicBlockSum_upper (B R : Set ℕ) (L N₀ q : ℕ) (hL : 0 < 
         ((q * L + r : ℕ) : ℝ)⁻¹) ≤
         ∑ _r ∈ residueFinset R L,
           ((q * L : ℕ) : ℝ)⁻¹ := by
-      apply Finset.sum_le_sum
+      apply 𝒣
       intro r hr
-      apply (inv_le_inv₀ (by positivity) (by exact_mod_cast Nat.mul_pos hq hL)).2
-      exact_mod_cast Nat.le_add_right (q * L) r
+      apply (inv_le_inv₀ (by positivity) (by exact_mod_cast 𝔋 hq hL)).2
+      exact_mod_cast 𝒾 (q * L) r
     _ = (occupiedResidues R L : ℝ) * ((q * L : ℕ) : ℝ)⁻¹ := by
       simp [occupiedResidues]
 
@@ -2879,41 +2864,41 @@ private lemma cast_mul_inv_mul (k a L : ℕ) (ha : 0 < a) (hL : 0 < L) :
   field_simp
 
 private lemma realHarmonic_eq_sum_Ico (N : ℕ) :
-    realHarmonic N = ∑ n ∈ Finset.Ico 1 (N + 1), (n : ℝ)⁻¹ := by
-  rw [realHarmonic_eq_sum_range, Finset.sum_Ico_eq_sum_range]
+    realHarmonic N = ∑ n ∈ 𝒥 1 (N + 1), (n : ℝ)⁻¹ := by
+  rw [realHarmonic_eq_sum_range, 𝔢]
   simp [add_comm]
 
 private lemma realHarmonic_sub_eq_sum_Ico {M N : ℕ} (hMN : M ≤ N) :
     realHarmonic N - realHarmonic M =
-      ∑ n ∈ Finset.Ico M N, ((n + 1 : ℕ) : ℝ)⁻¹ := by
+      ∑ n ∈ 𝒥 M N, ((n + 1 : ℕ) : ℝ)⁻¹ := by
   rw [realHarmonic_eq_sum_range, realHarmonic_eq_sum_range,
-    ← Finset.sum_Ico_eq_sub _ hMN]
+    ← 𝔣 _ hMN]
 
 private lemma natLogSum_mul_lower (B R : Set ℕ) (L N₀ M Q : ℕ) (hL : 0 < L)
     (hN₀M : N₀ ≤ M) (hM : 0 < M) (hMQ : M ≤ Q)
     (hperiodic : ∀ n, N₀ ≤ n → (n ∈ B ↔ n % L ∈ R)) :
     ((occupiedResidues R L : ℝ) / (L : ℝ)) *
         (realHarmonic Q - realHarmonic M) ≤ natLogSum B (Q * L) := by
-  rw [realHarmonic_sub_eq_sum_Ico hMQ, Finset.mul_sum,
+  rw [realHarmonic_sub_eq_sum_Ico hMQ, 𝒹,
     natLogSum_mul_eq_sum_blocks]
   calc
-    (∑ q ∈ Finset.Ico M Q,
+    (∑ q ∈ 𝒥 M Q,
         ((occupiedResidues R L : ℝ) / (L : ℝ)) * ((q + 1 : ℕ) : ℝ)⁻¹) =
-        ∑ q ∈ Finset.Ico M Q,
+        ∑ q ∈ 𝒥 M Q,
           (occupiedResidues R L : ℝ) * ((((q + 1) * L : ℕ) : ℝ)⁻¹) := by
-      apply Finset.sum_congr rfl
+      apply 𝒩 rfl
       intro q hq
       rw [cast_mul_inv_mul (occupiedResidues R L) (q + 1) L (Nat.succ_pos q) hL]
-    _ ≤ ∑ q ∈ Finset.Ico M Q, periodicBlockSum B L q := by
-      apply Finset.sum_le_sum
+    _ ≤ ∑ q ∈ 𝒥 M Q, periodicBlockSum B L q := by
+      apply 𝒣
       intro q hq
-      have hMq : M ≤ q := (Finset.mem_Ico.mp hq).1
+      have hMq : M ≤ q := (𝒳.mp hq).1
       exact periodicBlockSum_lower B R L N₀ q hL (hN₀M.trans hMq)
         (hM.trans_le hMq) hperiodic
-    _ ≤ ∑ q ∈ Finset.range Q, periodicBlockSum B L q := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg
+    _ ≤ ∑ q ∈ 𝒝 Q, periodicBlockSum B L q := by
+      apply 𝒦
       · intro q hq
-        exact Finset.mem_range.mpr (Finset.mem_Ico.mp hq).2
+        exact 𝒡.mpr (𝒳.mp hq).2
       · intro q hq hq'
         exact periodicBlockSum_nonneg B L q
 
@@ -2925,33 +2910,32 @@ private lemma natLogSum_mul_upper (B R : Set ℕ) (L N₀ M Q : ℕ) (hL : 0 < L
   have hd_nonneg : 0 ≤ (occupiedResidues R L : ℝ) / (L : ℝ) := by positivity
   calc
     natLogSum B (Q * L) = natLogSum B (M * L) +
-        ∑ q ∈ Finset.Ico M Q, periodicBlockSum B L q := by
-      rw [natLogSum_mul_eq_sum_blocks, natLogSum_mul_eq_sum_blocks,
-        Finset.sum_range_add_sum_Ico _ hMQ]
+        ∑ q ∈ 𝒥 M Q, periodicBlockSum B L q := by
+      rw [natLogSum_mul_eq_sum_blocks, natLogSum_mul_eq_sum_blocks, 𝔛 _ hMQ]
     _ ≤ natLogSum B (M * L) +
-        ∑ q ∈ Finset.Ico M Q,
+        ∑ q ∈ 𝒥 M Q,
           (occupiedResidues R L : ℝ) * (((q * L : ℕ) : ℝ)⁻¹) := by
       gcongr with q hq
-      have hMq : M ≤ q := (Finset.mem_Ico.mp hq).1
+      have hMq : M ≤ q := (𝒳.mp hq).1
       exact periodicBlockSum_upper B R L N₀ q hL (hN₀M.trans hMq)
         (hM.trans_le hMq) hperiodic
     _ = natLogSum B (M * L) +
         ((occupiedResidues R L : ℝ) / (L : ℝ)) *
-          ∑ q ∈ Finset.Ico M Q, ((q : ℕ) : ℝ)⁻¹ := by
+          ∑ q ∈ 𝒥 M Q, ((q : ℕ) : ℝ)⁻¹ := by
       congr 1
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝒹]
+      apply 𝒩 rfl
       intro q hq
-      have hq_pos : 0 < q := hM.trans_le (Finset.mem_Ico.mp hq).1
+      have hq_pos : 0 < q := hM.trans_le (𝒳.mp hq).1
       rw [cast_mul_inv_mul (occupiedResidues R L) q L hq_pos hL]
     _ ≤ natLogSum B (M * L) +
         ((occupiedResidues R L : ℝ) / (L : ℝ)) * realHarmonic Q := by
       gcongr
       rw [realHarmonic_eq_sum_Ico]
-      apply Finset.sum_le_sum_of_subset_of_nonneg
+      apply 𝒦
       · intro q hq
-        have hqmem := Finset.mem_Ico.mp hq
-        exact Finset.mem_Ico.mpr ⟨hM.trans_le hqmem.1, hqmem.2.trans_le (Nat.le_succ Q)⟩
+        have hqmem := 𝒳.mp hq
+        exact 𝒳.mpr ⟨hM.trans_le hqmem.1, hqmem.2.trans_le (Nat.le_succ Q)⟩
       · intro q hq hq'
         positivity
 
@@ -2960,43 +2944,42 @@ private lemma tendsto_nat_mul_right_atTop (L : ℕ) (hL : 0 < L) :
   simpa [nsmul_eq_mul, mul_comm] using! (tendsto_id.nsmul_atTop hL)
 
 private lemma tendsto_log_nat_mul_atTop (L : ℕ) (hL : 0 < L) :
-    Tendsto (fun Q : ℕ ↦ Real.log ((Q * L : ℕ) : ℝ)) atTop atTop :=
-  Real.tendsto_log_atTop.comp
+    Tendsto (fun Q : ℕ ↦ 𝒜 ((Q * L : ℕ) : ℝ)) atTop atTop :=
+  𝓀.comp
     (tendsto_natCast_atTop_atTop.comp (tendsto_nat_mul_right_atTop L hL))
 
 private lemma tendsto_log_div_log_nat_mul (L : ℕ) (hL : 0 < L) :
-    Tendsto (fun Q : ℕ ↦ Real.log Q / Real.log ((Q * L : ℕ) : ℝ)) atTop (𝓝 1) := by
+    Tendsto (fun Q : ℕ ↦ 𝒜 Q / 𝒜 ((Q * L : ℕ) : ℝ)) atTop (𝓝 1) := by
   have hlogQL := tendsto_log_nat_mul_atTop L hL
   have hlim : Tendsto
-      (fun Q : ℕ ↦ 1 - Real.log (L : ℝ) / Real.log ((Q * L : ℕ) : ℝ))
+      (fun Q : ℕ ↦ 1 - 𝒜 (L : ℝ) / 𝒜 ((Q * L : ℕ) : ℝ))
       atTop (𝓝 1) := by
-    simpa using tendsto_const_nhds.sub (hlogQL.const_div_atTop (Real.log (L : ℝ)))
+    simpa using tendsto_const_nhds.sub (hlogQL.const_div_atTop (𝒜 (L : ℝ)))
   apply hlim.congr'
   filter_upwards [eventually_ge_atTop 2] with Q hQ
   have hQ_pos : (0 : ℝ) < Q := by exact_mod_cast (Nat.zero_lt_of_lt hQ)
   have hL_pos : (0 : ℝ) < L := by exact_mod_cast hL
-  have hlogQL_ne : Real.log (((Q * L : ℕ) : ℝ)) ≠ 0 := by
-    apply (Real.log_pos ?_).ne'
+  have hlogQL_ne : 𝒜 (((Q * L : ℕ) : ℝ)) ≠ 0 := by
+    apply (𝒤 ?_).ne'
     exact_mod_cast (show 1 < Q * L by nlinarith)
-  rw [show (((Q * L : ℕ) : ℝ)) = (Q : ℝ) * (L : ℝ) by norm_num,
-    Real.log_mul hQ_pos.ne' hL_pos.ne'] at hlogQL_ne ⊢
+  rw [show (((Q * L : ℕ) : ℝ)) = (Q : ℝ) * (L : ℝ) by norm_num, 𝔁 hQ_pos.ne' hL_pos.ne'] at hlogQL_ne ⊢
   field_simp
   ring
 
 private lemma tendsto_realHarmonic_div_log_mul (L : ℕ) (hL : 0 < L) :
-    Tendsto (fun Q : ℕ ↦ realHarmonic Q / Real.log ((Q * L : ℕ) : ℝ))
+    Tendsto (fun Q : ℕ ↦ realHarmonic Q / 𝒜 ((Q * L : ℕ) : ℝ))
       atTop (𝓝 1) := by
   have hlim : Tendsto
-      (fun Q : ℕ ↦ (realHarmonic Q / Real.log Q) *
-        (Real.log Q / Real.log ((Q * L : ℕ) : ℝ))) atTop (𝓝 1) := by
+      (fun Q : ℕ ↦ (realHarmonic Q / 𝒜 Q) *
+        (𝒜 Q / 𝒜 ((Q * L : ℕ) : ℝ))) atTop (𝓝 1) := by
     simpa only [one_mul] using
       tendsto_realHarmonic_div_log.mul (tendsto_log_div_log_nat_mul L hL)
   apply hlim.congr'
   filter_upwards [eventually_ge_atTop 2] with Q hQ
-  have hlogQ_ne : Real.log (Q : ℝ) ≠ 0 :=
-    (Real.log_pos (by exact_mod_cast hQ)).ne'
-  have hlogQL_ne : Real.log (((Q * L : ℕ) : ℝ)) ≠ 0 := by
-    apply (Real.log_pos ?_).ne'
+  have hlogQ_ne : 𝒜 (Q : ℝ) ≠ 0 :=
+    (𝒤 (by exact_mod_cast hQ)).ne'
+  have hlogQL_ne : 𝒜 (((Q * L : ℕ) : ℝ)) ≠ 0 := by
+    apply (𝒤 ?_).ne'
     exact_mod_cast (show 1 < Q * L by nlinarith)
   field_simp
 
@@ -3004,43 +2987,41 @@ private lemma tendsto_natLogSum_mul_div_log (B R : Set ℕ) (L N₀ M : ℕ) (hL
     (hN₀M : N₀ ≤ M) (hM : 0 < M)
     (hperiodic : ∀ n, N₀ ≤ n → (n ∈ B ↔ n % L ∈ R)) :
     Tendsto
-      (fun Q : ℕ ↦ natLogSum B (Q * L) / Real.log ((Q * L : ℕ) : ℝ)) atTop
+      (fun Q : ℕ ↦ natLogSum B (Q * L) / 𝒜 ((Q * L : ℕ) : ℝ)) atTop
       (𝓝 ((occupiedResidues R L : ℝ) / (L : ℝ))) := by
   let d : ℝ := (occupiedResidues R L : ℝ) / (L : ℝ)
   let C : ℝ := natLogSum B (M * L)
   have hden := tendsto_log_nat_mul_atTop L hL
   have hH := tendsto_realHarmonic_div_log_mul L hL
   have hlower : Tendsto
-      (fun Q : ℕ ↦ d * (realHarmonic Q - realHarmonic M) /
-        Real.log ((Q * L : ℕ) : ℝ)) atTop (𝓝 d) := by
+      (fun Q : ℕ ↦ d * (realHarmonic Q - realHarmonic M) / 𝒜 ((Q * L : ℕ) : ℝ)) atTop (𝓝 d) := by
     have hlim : Tendsto
-        (fun Q : ℕ ↦ d * (realHarmonic Q / Real.log ((Q * L : ℕ) : ℝ)) -
-          (d * realHarmonic M) / Real.log ((Q * L : ℕ) : ℝ)) atTop (𝓝 d) := by
+        (fun Q : ℕ ↦ d * (realHarmonic Q / 𝒜 ((Q * L : ℕ) : ℝ)) -
+          (d * realHarmonic M) / 𝒜 ((Q * L : ℕ) : ℝ)) atTop (𝓝 d) := by
       simpa using (hH.const_mul d).sub (hden.const_div_atTop (d * realHarmonic M))
     apply hlim.congr'
     filter_upwards [eventually_ge_atTop 2] with Q hQ
-    have hlog_ne : Real.log (((Q * L : ℕ) : ℝ)) ≠ 0 := by
-      apply (Real.log_pos ?_).ne'
+    have hlog_ne : 𝒜 (((Q * L : ℕ) : ℝ)) ≠ 0 := by
+      apply (𝒤 ?_).ne'
       exact_mod_cast (show 1 < Q * L by nlinarith)
     field_simp
   have hupper : Tendsto
-      (fun Q : ℕ ↦ (C + d * realHarmonic Q) /
-        Real.log ((Q * L : ℕ) : ℝ)) atTop (𝓝 d) := by
+      (fun Q : ℕ ↦ (C + d * realHarmonic Q) / 𝒜 ((Q * L : ℕ) : ℝ)) atTop (𝓝 d) := by
     have hlim : Tendsto
-        (fun Q : ℕ ↦ C / Real.log ((Q * L : ℕ) : ℝ) +
-          d * (realHarmonic Q / Real.log ((Q * L : ℕ) : ℝ))) atTop (𝓝 d) := by
+        (fun Q : ℕ ↦ C / 𝒜 ((Q * L : ℕ) : ℝ) +
+          d * (realHarmonic Q / 𝒜 ((Q * L : ℕ) : ℝ))) atTop (𝓝 d) := by
       simpa using (hden.const_div_atTop C).add (hH.const_mul d)
     apply hlim.congr'
     filter_upwards [eventually_ge_atTop 2] with Q hQ
-    have hlog_ne : Real.log (((Q * L : ℕ) : ℝ)) ≠ 0 := by
-      apply (Real.log_pos ?_).ne'
+    have hlog_ne : 𝒜 (((Q * L : ℕ) : ℝ)) ≠ 0 := by
+      apply (𝒤 ?_).ne'
       exact_mod_cast (show 1 < Q * L by nlinarith)
     field_simp
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hupper
   · filter_upwards [eventually_ge_atTop (max M 2)] with Q hQ
     have hMQ : M ≤ Q := le_max_left M 2 |>.trans hQ
-    have hlog_pos : 0 < Real.log (((Q * L : ℕ) : ℝ)) := by
-      apply Real.log_pos
+    have hlog_pos : 0 < 𝒜 (((Q * L : ℕ) : ℝ)) := by
+      apply 𝒤
       exact_mod_cast (show 1 < Q * L by
         have hQ2 : 2 ≤ Q := (le_max_right M 2).trans hQ
         nlinarith)
@@ -3048,8 +3029,8 @@ private lemma tendsto_natLogSum_mul_div_log (B R : Set ℕ) (L N₀ M : ℕ) (hL
     exact natLogSum_mul_lower B R L N₀ M Q hL hN₀M hM hMQ hperiodic
   · filter_upwards [eventually_ge_atTop (max M 2)] with Q hQ
     have hMQ : M ≤ Q := le_max_left M 2 |>.trans hQ
-    have hlog_pos : 0 < Real.log (((Q * L : ℕ) : ℝ)) := by
-      apply Real.log_pos
+    have hlog_pos : 0 < 𝒜 (((Q * L : ℕ) : ℝ)) := by
+      apply 𝒤
       exact_mod_cast (show 1 < Q * L by
         have hQ2 : 2 ≤ Q := (le_max_right M 2).trans hQ
         nlinarith)
@@ -3067,8 +3048,8 @@ private lemma tendsto_nat_div_mul_ratio (L : ℕ) (hL : 0 < L) :
     have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
     have hnear : N < (N / L) * L + L := by
       calc
-        N = N % L + L * (N / L) := (Nat.mod_add_div N L).symm
-        _ < L + L * (N / L) := Nat.add_lt_add_right (Nat.mod_lt N hL) _
+        N = N % L + L * (N / L) := (𝓖 N L).symm
+        _ < L + L * (N / L) := 𝓄 (𝓚 N hL) _
         _ = (N / L) * L + L := by ring
     rw [le_div_iff₀ hNpos]
     have hnear' : (N : ℝ) - (L : ℝ) ≤ (((N / L) * L : ℕ) : ℝ) := by
@@ -3082,7 +3063,7 @@ private lemma tendsto_nat_div_mul_ratio (L : ℕ) (hL : 0 < L) :
   · filter_upwards [eventually_ge_atTop 1] with N hN
     have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
     rw [div_le_one hNpos]
-    exact_mod_cast Nat.div_mul_le_self N L
+    exact_mod_cast 𝒺 N L
 
 private lemma tendsto_nat_div_add_one_mul_ratio (L : ℕ) (hL : 0 < L) :
     Tendsto (fun N : ℕ ↦ ((((N / L + 1) * L : ℕ) : ℝ) / (N : ℝ))) atTop (𝓝 1) := by
@@ -3100,14 +3081,14 @@ private lemma tendsto_nat_div_add_one_mul_ratio (L : ℕ) (hL : 0 < L) :
 
 private lemma tendsto_log_div_log_of_isEquivalent {α : Type*} {l : Filter α}
     {f g : α → ℝ} (hfg : f ~[l] g) (hg : Tendsto g l atTop) :
-    Tendsto (fun x ↦ Real.log (f x) / Real.log (g x)) l (𝓝 1) := by
+    Tendsto (fun x ↦ 𝒜 (f x) / 𝒜 (g x)) l (𝓝 1) := by
   apply (isEquivalent_iff_tendsto_one
-    ((Real.tendsto_log_atTop.comp hg).eventually_ne_atTop 0)).1
+    ((𝓀.comp hg).eventually_ne_atTop 0)).1
   exact hfg.log hg
 
 private lemma tendsto_log_nat_div_mul_ratio (L : ℕ) (hL : 0 < L) :
     Tendsto
-      (fun N : ℕ ↦ Real.log (((N / L) * L : ℕ) : ℝ) / Real.log (N : ℝ))
+      (fun N : ℕ ↦ 𝒜 (((N / L) * L : ℕ) : ℝ) / 𝒜 (N : ℝ))
       atTop (𝓝 1) := by
   apply tendsto_log_div_log_of_isEquivalent
   · apply (isEquivalent_iff_tendsto_one
@@ -3117,7 +3098,7 @@ private lemma tendsto_log_nat_div_mul_ratio (L : ℕ) (hL : 0 < L) :
 
 private lemma tendsto_log_nat_div_add_one_mul_ratio (L : ℕ) (hL : 0 < L) :
     Tendsto
-      (fun N : ℕ ↦ Real.log (((N / L + 1) * L : ℕ) : ℝ) / Real.log (N : ℝ))
+      (fun N : ℕ ↦ 𝒜 (((N / L + 1) * L : ℕ) : ℝ) / 𝒜 (N : ℝ))
       atTop (𝓝 1) := by
   apply tendsto_log_div_log_of_isEquivalent
   · apply (isEquivalent_iff_tendsto_one
@@ -3129,7 +3110,7 @@ private lemma tendsto_log_nat_div_add_one_mul_ratio (L : ℕ) (hL : 0 < L) :
 private lemma tendsto_natLogSum_div_log_of_eventually_modPeriodic
     (B R : Set ℕ) (L N₀ : ℕ) (hL : 0 < L)
     (hperiodic : ∀ n, N₀ ≤ n → (n ∈ B ↔ n % L ∈ R)) :
-    Tendsto (fun N : ℕ ↦ natLogSum B N / Real.log (N : ℝ)) atTop
+    Tendsto (fun N : ℕ ↦ natLogSum B N / 𝒜 (N : ℝ)) atTop
       (𝓝 ((occupiedResidues R L : ℝ) / (L : ℝ))) := by
   let M : ℕ := max N₀ 1
   have hN₀M : N₀ ≤ M := le_max_left _ _
@@ -3140,60 +3121,59 @@ private lemma tendsto_natLogSum_div_log_of_eventually_modPeriodic
   have hquot_succ : Tendsto (fun N : ℕ ↦ N / L + 1) atTop atTop := by
     simpa [Function.comp_def] using (tendsto_add_atTop_nat 1).comp hquot
   have hlower : Tendsto
-      (fun N : ℕ ↦ natLogSum B ((N / L) * L) / Real.log (N : ℝ)) atTop
+      (fun N : ℕ ↦ natLogSum B ((N / L) * L) / 𝒜 (N : ℝ)) atTop
       (𝓝 ((occupiedResidues R L : ℝ) / (L : ℝ))) := by
     have hlim : Tendsto
         (fun N : ℕ ↦
-          (natLogSum B ((N / L) * L) / Real.log (((N / L) * L : ℕ) : ℝ)) *
-            (Real.log (((N / L) * L : ℕ) : ℝ) / Real.log (N : ℝ))) atTop
+          (natLogSum B ((N / L) * L) / 𝒜 (((N / L) * L : ℕ) : ℝ)) *
+            (𝒜 (((N / L) * L : ℕ) : ℝ) / 𝒜 (N : ℝ))) atTop
         (𝓝 ((occupiedResidues R L : ℝ) / (L : ℝ))) := by
       simpa only [mul_one] using!
         (hblocks.comp hquot).mul (tendsto_log_nat_div_mul_ratio L hL)
     apply hlim.congr'
     filter_upwards [hquot.eventually_ge_atTop 2, eventually_ge_atTop 2] with N hq hN
-    have hlogq_ne : Real.log ((((N / L) * L : ℕ) : ℝ)) ≠ 0 := by
-      apply (Real.log_pos ?_).ne'
+    have hlogq_ne : 𝒜 ((((N / L) * L : ℕ) : ℝ)) ≠ 0 := by
+      apply (𝒤 ?_).ne'
       exact_mod_cast (show 1 < (N / L) * L by nlinarith)
-    have hlogN_ne : Real.log (N : ℝ) ≠ 0 :=
-      (Real.log_pos (by exact_mod_cast hN)).ne'
+    have hlogN_ne : 𝒜 (N : ℝ) ≠ 0 :=
+      (𝒤 (by exact_mod_cast hN)).ne'
     field_simp
   have hupper : Tendsto
-      (fun N : ℕ ↦ natLogSum B ((N / L + 1) * L) / Real.log (N : ℝ)) atTop
+      (fun N : ℕ ↦ natLogSum B ((N / L + 1) * L) / 𝒜 (N : ℝ)) atTop
       (𝓝 ((occupiedResidues R L : ℝ) / (L : ℝ))) := by
     have hlim : Tendsto
         (fun N : ℕ ↦
-          (natLogSum B ((N / L + 1) * L) /
-              Real.log (((N / L + 1) * L : ℕ) : ℝ)) *
-            (Real.log (((N / L + 1) * L : ℕ) : ℝ) / Real.log (N : ℝ))) atTop
+          (natLogSum B ((N / L + 1) * L) / 𝒜 (((N / L + 1) * L : ℕ) : ℝ)) *
+            (𝒜 (((N / L + 1) * L : ℕ) : ℝ) / 𝒜 (N : ℝ))) atTop
         (𝓝 ((occupiedResidues R L : ℝ) / (L : ℝ))) := by
       simpa only [mul_one] using!
         (hblocks.comp hquot_succ).mul (tendsto_log_nat_div_add_one_mul_ratio L hL)
     apply hlim.congr'
     filter_upwards [eventually_ge_atTop 2] with N hN
-    have hlogq_ne : Real.log ((((N / L + 1) * L : ℕ) : ℝ)) ≠ 0 := by
-      apply (Real.log_pos ?_).ne'
+    have hlogq_ne : 𝒜 ((((N / L + 1) * L : ℕ) : ℝ)) ≠ 0 := by
+      apply (𝒤 ?_).ne'
       exact_mod_cast (show 1 < (N / L + 1) * L by
         have hnear : N < (N / L + 1) * L := by
           calc
-            N = N % L + L * (N / L) := (Nat.mod_add_div N L).symm
-            _ < L + L * (N / L) := Nat.add_lt_add_right (Nat.mod_lt N hL) _
+            N = N % L + L * (N / L) := (𝓖 N L).symm
+            _ < L + L * (N / L) := 𝓄 (𝓚 N hL) _
             _ = (N / L + 1) * L := by ring
         omega)
-    have hlogN_ne : Real.log (N : ℝ) ≠ 0 :=
-      (Real.log_pos (by exact_mod_cast hN)).ne'
+    have hlogN_ne : 𝒜 (N : ℝ) ≠ 0 :=
+      (𝒤 (by exact_mod_cast hN)).ne'
     field_simp
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hupper
   · filter_upwards [eventually_ge_atTop 2] with N hN
-    have hlogN_pos : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast hN)
+    have hlogN_pos : 0 < 𝒜 (N : ℝ) := 𝒤 (by exact_mod_cast hN)
     apply (div_le_div_iff_of_pos_right hlogN_pos).2
-    exact natLogSum_mono B (Nat.div_mul_le_self N L)
+    exact natLogSum_mono B (𝒺 N L)
   · filter_upwards [eventually_ge_atTop 2] with N hN
-    have hlogN_pos : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast hN)
+    have hlogN_pos : 0 < 𝒜 (N : ℝ) := 𝒤 (by exact_mod_cast hN)
     have hnear : N ≤ (N / L + 1) * L := by
       apply le_of_lt
       calc
-        N = N % L + L * (N / L) := (Nat.mod_add_div N L).symm
-        _ < L + L * (N / L) := Nat.add_lt_add_right (Nat.mod_lt N hL) _
+        N = N % L + L * (N / L) := (𝓖 N L).symm
+        _ < L + L * (N / L) := 𝓄 (𝓚 N hL) _
         _ = (N / L + 1) * L := by ring
     apply (div_le_div_iff_of_pos_right hlogN_pos).2
     exact natLogSum_mono B hnear
@@ -3202,14 +3182,14 @@ private lemma logSum_eq_natLogSum_ceil (B : Set ℕ) (x : ℝ) :
     logSum B x = natLogSum B ⌈x⌉₊ := by
   classical
   rw [logSum, natLogSum]
-  apply Finset.sum_congr rfl
+  apply 𝒩 rfl
   intro m hm
-  have hmx : (m : ℝ) < x := Nat.lt_ceil.mp (Finset.mem_range.mp hm)
+  have hmx : (m : ℝ) < x := 𝔌.mp (𝒡.mp hm)
   simp [hmx]
 
 /-- Bridge from natural cutoffs to the exact real-cutoff normalization in `Statement.lean`. -/
 private lemma hasLogDensity_of_tendsto_natLogSum_div_log (B : Set ℕ) (d : ℝ)
-    (h : Tendsto (fun N : ℕ ↦ natLogSum B N / Real.log (N : ℝ)) atTop (𝓝 d)) :
+    (h : Tendsto (fun N : ℕ ↦ natLogSum B N / 𝒜 (N : ℝ)) atTop (𝓝 d)) :
     HasLogDensity B d := by
   have hceil : Tendsto (fun x : ℝ ↦ ⌈x⌉₊) atTop atTop := tendsto_nat_ceil_atTop
   have hceil_equiv :
@@ -3218,12 +3198,12 @@ private lemma hasLogDensity_of_tendsto_natLogSum_div_log (B : Set ℕ) (d : ℝ)
       ((eventually_gt_atTop (0 : ℝ)).mono fun _ hx ↦ hx.ne')).2
     exact tendsto_nat_ceil_div_atTop
   have hlog_ratio : Tendsto
-      (fun x : ℝ ↦ Real.log (⌈x⌉₊ : ℝ) / Real.log x) atTop (𝓝 1) :=
+      (fun x : ℝ ↦ 𝒜 (⌈x⌉₊ : ℝ) / 𝒜 x) atTop (𝓝 1) :=
     tendsto_log_div_log_of_isEquivalent hceil_equiv tendsto_id
   have hlim : Tendsto
       (fun x : ℝ ↦
-        (natLogSum B ⌈x⌉₊ / Real.log (⌈x⌉₊ : ℝ)) *
-          (Real.log (⌈x⌉₊ : ℝ) / Real.log x)) atTop (𝓝 d) := by
+        (natLogSum B ⌈x⌉₊ / 𝒜 (⌈x⌉₊ : ℝ)) *
+          (𝒜 (⌈x⌉₊ : ℝ) / 𝒜 x)) atTop (𝓝 d) := by
     simpa only [mul_one] using! (h.comp hceil).mul hlog_ratio
   unfold HasLogDensity logAverage
   apply hlim.congr'
@@ -3231,9 +3211,9 @@ private lemma hasLogDensity_of_tendsto_natLogSum_div_log (B : Set ℕ) (d : ℝ)
   have hceil_two : 2 ≤ ⌈x⌉₊ := by
     apply Nat.add_one_le_ceil_iff.mpr
     simpa using hx
-  have hlogceil_ne : Real.log (⌈x⌉₊ : ℝ) ≠ 0 :=
-    (Real.log_pos (by exact_mod_cast hceil_two)).ne'
-  have hlogx_ne : Real.log x ≠ 0 := (Real.log_pos hx).ne'
+  have hlogceil_ne : 𝒜 (⌈x⌉₊ : ℝ) ≠ 0 :=
+    (𝒤 (by exact_mod_cast hceil_two)).ne'
+  have hlogx_ne : 𝒜 x ≠ 0 := (𝒤 hx).ne'
   rw [logSum_eq_natLogSum_ceil]
   field_simp
 
@@ -3255,7 +3235,7 @@ theorem hasLogDensity_of_eventually_periodic
     simpa using hperiodic
   have hresidues : residueFinset (R : Set ℕ) L = R := by
     ext r
-    simp only [residueFinset, Finset.mem_filter, Finset.mem_range, Finset.mem_coe]
+    simp only [residueFinset, 𝒠, 𝒡, 𝔰]
     constructor
     · exact fun hr ↦ hr.2
     · intro hr
@@ -3288,58 +3268,55 @@ namespace Erdos486
 /-- Repeating a predicate of period `d` through `k` complete blocks multiplies
 its count by `k`. -/
 theorem card_filter_range_mul_of_periodic (P : ℕ → Prop) [DecidablePred P]
-    (d k : ℕ) (hP : Function.Periodic P d) :
-    ((Finset.range (k * d)).filter P).card =
-      k * ((Finset.range d).filter P).card := by
+    (d k : ℕ) (hP : 𝒱 P d) :
+    ((𝒝 (k * d)).filter P).card =
+      k * ((𝒝 d).filter P).card := by
   induction k with
   | zero => simp
   | succ k ih =>
       have hsplit :
-          Finset.Ico 0 (k * d + d) =
-            Finset.Ico 0 (k * d) ∪ Finset.Ico (k * d) (k * d + d) := by
-        exact (Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.le_add_right _ _)).symm
+          𝒥 0 (k * d + d) = 𝒥 0 (k * d) ∪ 𝒥 (k * d) (k * d + d) := by
+        exact (𝔺 (𝔊 _) (𝒾 _ _)).symm
       have hdisj :
           Disjoint
-            ((Finset.Ico 0 (k * d)).filter P)
-            ((Finset.Ico (k * d) (k * d + d)).filter P) := by
-        apply Finset.disjoint_left.2
+            ((𝒥 0 (k * d)).filter P)
+            ((𝒥 (k * d) (k * d + d)).filter P) := by
+        apply 𝓂.2
         intro n hn₁ hn₂
-        simp only [Finset.mem_filter, Finset.mem_Ico] at hn₁ hn₂
+        simp only [𝒠, 𝒳] at hn₁ hn₂
         omega
-      rw [Nat.succ_mul, Finset.range_eq_Ico, hsplit, Finset.filter_union,
-        Finset.card_union_of_disjoint hdisj]
-      rw [Finset.range_eq_Ico] at ih
-      rw [ih, Nat.filter_Ico_card_eq_of_periodic (k * d) d P hP,
-        Nat.count_eq_card_filter_range, Finset.range_eq_Ico]
+      rw [𝓪, 𝓃, hsplit, 𝔳, 𝓐 hdisj]
+      rw [𝓃] at ih
+      rw [ih, Nat.filter_Ico_card_eq_of_periodic (k * d) d P hP, 𝒷, 𝓃]
       ring
 
 /-- If `d ∣ L`, pulling a predicate on residues modulo `d` back to
 `range L` preserves its normalized density exactly. -/
 theorem card_filter_range_mod_of_dvd (P : ℕ → Prop) [DecidablePred P]
     {d L : ℕ} (hdiv : d ∣ L) :
-    d * ((Finset.range L).filter fun n ↦ P (n % d)).card =
-      L * ((Finset.range d).filter P).card := by
+    d * ((𝒝 L).filter fun n ↦ P (n % d)).card =
+      L * ((𝒝 d).filter P).card := by
   obtain ⟨k, rfl⟩ := hdiv
-  have hperiodic : Function.Periodic (fun n ↦ P (n % d)) d := by
+  have hperiodic : 𝒱 (fun n ↦ P (n % d)) d := by
     intro n
     simp
   have hcount :
-      ((Finset.range (d * k)).filter fun n ↦ P (n % d)).card =
-        k * ((Finset.range d).filter fun n ↦ P (n % d)).card := by
-    simpa [Nat.mul_comm] using
+      ((𝒝 (d * k)).filter fun n ↦ P (n % d)).card =
+        k * ((𝒝 d).filter fun n ↦ P (n % d)).card := by
+    simpa [𝒴] using
       card_filter_range_mul_of_periodic (fun n ↦ P (n % d)) d k hperiodic
   rw [hcount]
   have hbase :
-      ((Finset.range d).filter fun n ↦ P (n % d)).card =
-        ((Finset.range d).filter P).card := by
-    apply congrArg Finset.card
+      ((𝒝 d).filter fun n ↦ P (n % d)).card =
+        ((𝒝 d).filter P).card := by
+    apply congrArg 𝓿
     ext n
-    simp only [Finset.mem_filter, Finset.mem_range]
+    simp only [𝒠, 𝒡]
     constructor
     · rintro ⟨hn, hp⟩
-      exact ⟨hn, by simpa [Nat.mod_eq_of_lt hn] using hp⟩
+      exact ⟨hn, by simpa [𝓒 hn] using hp⟩
     · rintro ⟨hn, hp⟩
-      exact ⟨hn, by simpa [Nat.mod_eq_of_lt hn] using hp⟩
+      exact ⟨hn, by simpa [𝓒 hn] using hp⟩
   rw [hbase]
   ring
 
@@ -3371,7 +3348,7 @@ theorem logSum_congr_below {B C : Set ℕ} {x : ℝ}
     logSum B x = logSum C x := by
   classical
   unfold logSum
-  apply Finset.sum_congr rfl
+  apply 𝒩 rfl
   intro m _
   by_cases hmx : (m : ℝ) < x
   · have hmem := h m hmx
@@ -3425,7 +3402,7 @@ theorem dyadic_pos (j : ℕ) : 0 < dyadic j := by
 
 @[simp]
 theorem dyadic_succ (j : ℕ) : dyadicNat (j + 1) = 2 * dyadicNat j := by
-  simp [dyadicNat, pow_succ, Nat.mul_comm]
+  simp [dyadicNat, pow_succ, 𝒴]
 
 /-- Finite endpoint data at every scale.  The quantitative block properties
 are required only from `firstScale` onward.  Values below `firstScale` are
@@ -3512,18 +3489,18 @@ theorem endpoint_lt_of_scale_lt {j k m n : ℕ}
     (hj0 : G.firstScale ≤ j) (hjk : j < k)
     (hm : m ∈ G.endpoints j) (hn : n ∈ G.endpoints k) : m < n := by
   have hm_upper := G.endpoint_upper hj0 hm
-  have hk0 : G.firstScale ≤ k := hj0.trans (Nat.le_of_lt hjk)
+  have hk0 : G.firstScale ≤ k := hj0.trans (𝓫 hjk)
   have hn_lower := G.endpoint_lower hk0 hn
   have hexp : j + 1 ≤ k := hjk
   have hpow : dyadicNat (j + 1) ≤ dyadicNat k := by
-    exact Nat.pow_le_pow_right (by norm_num) hexp
+    exact 𝒪 (by norm_num) hexp
   have hgap : 19 * dyadicNat j < 11 * dyadicNat k := by
     calc
       19 * dyadicNat j < 11 * dyadicNat (j + 1) := by
         rw [dyadic_succ]
         have hp := dyadicNat_pos j
         nlinarith
-      _ ≤ 11 * dyadicNat k := Nat.mul_le_mul_left 11 hpow
+      _ ≤ 11 * dyadicNat k := 𝓷 11 hpow
   omega
 
 /-- Modulus ranges at different available scales are disjoint and ordered. -/
@@ -3532,18 +3509,18 @@ theorem modulus_lt_of_scale_lt {j k m n : ℕ}
     (hm : m ∈ G.endpoints j) (hn : n ∈ G.endpoints k) :
     G.modulus j m < G.modulus k n := by
   have hq_upper := G.modulus_upper hj0 hm
-  have hk0 : G.firstScale ≤ k := hj0.trans (Nat.le_of_lt hjk)
+  have hk0 : G.firstScale ≤ k := hj0.trans (𝓫 hjk)
   have hr_lower := G.modulus_lower hk0 hn
   have hexp : j + 1 ≤ k := hjk
   have hpow : dyadicNat (j + 1) ≤ dyadicNat k := by
-    exact Nat.pow_le_pow_right (by norm_num) hexp
+    exact 𝒪 (by norm_num) hexp
   have hgap : 21 * dyadicNat j < 19 * dyadicNat k := by
     calc
       21 * dyadicNat j < 19 * dyadicNat (j + 1) := by
         rw [dyadic_succ]
         have hp := dyadicNat_pos j
         nlinarith
-      _ ≤ 19 * dyadicNat k := Nat.mul_le_mul_left 19 hpow
+      _ ≤ 19 * dyadicNat k := 𝓷 19 hpow
   omega
 
 /-- Every endpoint at scale `j` lies below `2^(j+1)`. -/
@@ -3577,7 +3554,7 @@ theorem endpoint_harmonic_mass {j : ℕ} (hj : G.firstScale ≤ j) :
     calc
       ((G.endpoints j).card : ℝ) * ((10 : ℝ) / (19 * Q)) =
           ∑ _m ∈ G.endpoints j, ((10 : ℝ) / (19 * Q)) := by simp
-      _ ≤ _ := Finset.sum_le_sum fun m hm ↦ heach m hm
+      _ ≤ _ := 𝒣 fun m hm ↦ heach m hm
   have hcard : (3 : ℝ) * Q ≤ 8 * (G.endpoints j).card := by
     dsimp [Q]
     exact_mod_cast G.enough_endpoints hj
@@ -3691,7 +3668,7 @@ theorem finiteBiasedPeriod_pos (J : Finset ℕ) :
 theorem biasedPeriod_dvd_finiteBiasedPeriod {J : Finset ℕ} {j : ℕ}
     (hj : j ∈ J) : biasedPeriod j ∣ finiteBiasedPeriod J := by
   rw [finiteBiasedPeriod]
-  exact Finset.dvd_prod_of_mem (fun i ↦ biasedPeriod i) hj
+  exact 𝒽 (fun i ↦ biasedPeriod i) hj
 
 theorem colouredModulus_dvd_finiteBiasedPeriod
     (c : (j : ℕ) → BiasedColoring j) {J : Finset ℕ} {j m : ℕ}
@@ -3708,7 +3685,7 @@ def IsBiasedCoveredNat (j : ℕ) (c : BiasedColoring j) (n : ℕ) : Prop :=
 def biasedCoveredNatResidues (j : ℕ) (c : BiasedColoring j) (L : ℕ) :
     Finset ℕ := by
   classical
-  exact (Finset.range L).filter (IsBiasedCoveredNat j c)
+  exact (𝒝 L).filter (IsBiasedCoveredNat j c)
 
 /-- The natural representatives of the covered residues in one scale period
 have exactly the previously defined footprint cardinality. -/
@@ -3719,30 +3696,29 @@ theorem card_biasedCoveredNat_one_period (j : ℕ) (c : BiasedColoring j) :
   classical
   unfold biasedCoveredNatResidues
   unfold biasedFootprintCount
-  refine Finset.card_bij
-      (s := (Finset.range (biasedPeriod j)).filter
+  refine 𝔸
+      (s := (𝒝 (biasedPeriod j)).filter
         (IsBiasedCoveredNat j c))
-      (t := (Finset.univ : Finset (ZMod (biasedPeriod j))).filter
+      (t := (𝒢 : Finset (ZMod (biasedPeriod j))).filter
         (IsBiasedCovered j c))
       (fun n _hn ↦ (n : ZMod (biasedPeriod j))) ?_ ?_ ?_
   · intro n hn
-    rw [Finset.mem_filter] at hn ⊢
-    exact ⟨Finset.mem_univ _, hn.2⟩
+    rw [𝒠] at hn ⊢
+    exact ⟨𝒵 _, hn.2⟩
   · intro a ha b hb hab
-    rw [Finset.mem_filter] at ha hb
+    rw [𝒠] at ha hb
     change (a : ZMod (biasedPeriod j)) =
       (b : ZMod (biasedPeriod j)) at hab
     have hval := congrArg ZMod.val hab
-    rw [ZMod.val_natCast_of_lt (Finset.mem_range.mp ha.1),
-      ZMod.val_natCast_of_lt (Finset.mem_range.mp hb.1)] at hval
+    rw [𝒰 (𝒡.mp ha.1), 𝒰 (𝒡.mp hb.1)] at hval
     exact hval
   · intro z hz
-    rw [Finset.mem_filter] at hz
+    rw [𝒠] at hz
     refine ⟨z.val, ?_, ?_⟩
-    · rw [Finset.mem_filter]
-      exact ⟨Finset.mem_range.mpr z.val_lt, by
-        simpa [IsBiasedCoveredNat, ZMod.natCast_zmod_val] using hz.2⟩
-    · exact ZMod.natCast_zmod_val z
+    · rw [𝒠]
+      exact ⟨𝒡.mpr z.val_lt, by
+        simpa [IsBiasedCoveredNat, 𝓁] using hz.2⟩
+    · exact 𝓁 z
 
 /-- Pulling one scale's footprint back to a common multiple preserves its
 normalized cardinality exactly. -/
@@ -3754,7 +3730,7 @@ theorem card_biasedCoveredNat_of_dvd (j : ℕ) (c : BiasedColoring j)
   classical
   unfold biasedCoveredNatResidues
   let P : ℕ → Prop := IsBiasedCoveredNat j c
-  have hperiodic : Function.Periodic P (biasedPeriod j) := by
+  have hperiodic : 𝒱 P (biasedPeriod j) := by
     intro n
     have hcast :
         ((n + biasedPeriod j : ℕ) : ZMod (biasedPeriod j)) =
@@ -3762,14 +3738,14 @@ theorem card_biasedCoveredNat_of_dvd (j : ℕ) (c : BiasedColoring j)
       have hzero :
           ((biasedPeriod j : ℕ) : ZMod (biasedPeriod j)) = 0 :=
         (ZMod.natCast_eq_zero_iff (biasedPeriod j) (biasedPeriod j)).2 dvd_rfl
-      rw [Nat.cast_add, hzero, add_zero]
+      rw [𝔉, hzero, add_zero]
     exact congrArg (IsBiasedCovered j c) hcast
   have hmod :
-      ((Finset.range L).filter fun n ↦ P (n % biasedPeriod j)).card =
-        ((Finset.range L).filter P).card := by
-    apply congrArg Finset.card
+      ((𝒝 L).filter fun n ↦ P (n % biasedPeriod j)).card =
+        ((𝒝 L).filter P).card := by
+    apply congrArg 𝓿
     ext n
-    simp only [Finset.mem_filter, Finset.mem_range]
+    simp only [𝒠, 𝒡]
     have hp : P (n % biasedPeriod j) ↔ P n := by
       have hcast :
           ((n % biasedPeriod j : ℕ) : ZMod (biasedPeriod j)) =
@@ -3779,7 +3755,7 @@ theorem card_biasedCoveredNat_of_dvd (j : ℕ) (c : BiasedColoring j)
     tauto
   rw [← hmod]
   rw [card_filter_range_mod_of_dvd P hdiv]
-  rw [show ((Finset.range (biasedPeriod j)).filter P).card =
+  rw [show ((𝒝 (biasedPeriod j)).filter P).card =
       biasedFootprintCount j c by
     simpa [P, biasedCoveredNatResidues] using
       card_biasedCoveredNat_one_period j c]
@@ -3793,18 +3769,17 @@ def finiteBiasedCoveredResidues
 
 /-- Residues in the common period that avoid every selected biased block. -/
 def finiteBiasedSafeResidues
-    (c : (j : ℕ) → BiasedColoring j) (J : Finset ℕ) : Finset ℕ :=
-  Finset.range (finiteBiasedPeriod J) \ finiteBiasedCoveredResidues c J
+    (c : (j : ℕ) → BiasedColoring j) (J : Finset ℕ) : Finset ℕ := 𝒝 (finiteBiasedPeriod J) \ finiteBiasedCoveredResidues c J
 
 theorem finiteBiasedCoveredResidues_subset_range
     (c : (j : ℕ) → BiasedColoring j) (J : Finset ℕ) :
     finiteBiasedCoveredResidues c J ⊆
-      Finset.range (finiteBiasedPeriod J) := by
+      𝒝 (finiteBiasedPeriod J) := by
   classical
   intro n hn
-  rw [finiteBiasedCoveredResidues, Finset.mem_biUnion] at hn
+  rw [finiteBiasedCoveredResidues, 𝒬] at hn
   obtain ⟨j, _hj, hn⟩ := hn
-  exact Finset.filter_subset _ _ hn
+  exact 𝓨 _ _ hn
 
 theorem finiteBiasedCoveredResidues_card_le
     (c : (j : ℕ) → BiasedColoring j) (J : Finset ℕ) :
@@ -3813,7 +3788,7 @@ theorem finiteBiasedCoveredResidues_card_le
         (biasedCoveredNatResidues j (c j) (finiteBiasedPeriod J)).card := by
   classical
   unfold finiteBiasedCoveredResidues
-  exact Finset.card_biUnion_le
+  exact 𝓢
 
 theorem finiteBiasedSafe_add_covered_card
     (c : (j : ℕ) → BiasedColoring j) (J : Finset ℕ) :
@@ -3822,20 +3797,19 @@ theorem finiteBiasedSafe_add_covered_card
   classical
   let U := finiteBiasedCoveredResidues c J
   let S := finiteBiasedSafeResidues c J
-  have hsub : U ⊆ Finset.range (finiteBiasedPeriod J) :=
+  have hsub : U ⊆ 𝒝 (finiteBiasedPeriod J) :=
     finiteBiasedCoveredResidues_subset_range c J
-  have hunion : S ∪ U = Finset.range (finiteBiasedPeriod J) := by
-    simpa [S, U, finiteBiasedSafeResidues] using
-      Finset.sdiff_union_of_subset hsub
+  have hunion : S ∪ U = 𝒝 (finiteBiasedPeriod J) := by
+    simpa [S, U, finiteBiasedSafeResidues] using 𝔥 hsub
   have hdisj : Disjoint S U := by
-    rw [Finset.disjoint_left]
+    rw [𝓂]
     intro n hnS hnU
-    exact (Finset.mem_sdiff.mp hnS).2 hnU
+    exact (𝓺.mp hnS).2 hnU
   calc
     S.card + U.card = (S ∪ U).card :=
-      (Finset.card_union_of_disjoint hdisj).symm
-    _ = (Finset.range (finiteBiasedPeriod J)).card := by rw [hunion]
-    _ = finiteBiasedPeriod J := Finset.card_range _
+      (𝓐 hdisj).symm
+    _ = (𝒝 (finiteBiasedPeriod J)).card := by rw [hunion]
+    _ = finiteBiasedPeriod J := 𝓴 _
 
 /-- Exact normalized pullback count for every scale in a finite family. -/
 theorem biasedCoveredNat_ratio_eq_footprint
@@ -3885,9 +3859,9 @@ theorem one_sub_sum_biasedFootprint_le_safeDensity
             simp [C]
       _ = ∑ j ∈ J,
           ((biasedCoveredNatResidues j (c j) L).card : ℝ) / (L : ℝ) := by
-            rw [Finset.sum_div]
+            rw [𝒸]
       _ = ∑ j ∈ J, biasedFootprint j (c j) := by
-            apply Finset.sum_congr rfl
+            apply 𝒩 rfl
             intro j hj
             simpa [L] using biasedCoveredNat_ratio_eq_footprint c hj
   rw [← hsumRatio]
@@ -3916,22 +3890,22 @@ theorem mem_finiteBiasedSafeResidues_iff
       n < finiteBiasedPeriod J ∧
         ∀ j ∈ J, ¬IsBiasedCoveredNat j (c j) n := by
   classical
-  rw [finiteBiasedSafeResidues, Finset.mem_sdiff, Finset.mem_range]
+  rw [finiteBiasedSafeResidues, 𝓺, 𝒡]
   constructor
   · rintro ⟨hn, hnot⟩
     refine ⟨hn, ?_⟩
     intro j hj hcovered
     apply hnot
-    rw [finiteBiasedCoveredResidues, Finset.mem_biUnion]
+    rw [finiteBiasedCoveredResidues, 𝒬]
     refine ⟨j, hj, ?_⟩
-    rw [biasedCoveredNatResidues, Finset.mem_filter]
-    exact ⟨Finset.mem_range.mpr hn, hcovered⟩
+    rw [biasedCoveredNatResidues, 𝒠]
+    exact ⟨𝒡.mpr hn, hcovered⟩
   · rintro ⟨hn, hsafe⟩
     refine ⟨hn, ?_⟩
     intro hcovered
-    rw [finiteBiasedCoveredResidues, Finset.mem_biUnion] at hcovered
+    rw [finiteBiasedCoveredResidues, 𝒬] at hcovered
     obtain ⟨j, hj, hn⟩ := hcovered
-    rw [biasedCoveredNatResidues, Finset.mem_filter] at hn
+    rw [biasedCoveredNatResidues, 𝒠] at hn
     exact hsafe j hj hn.2
 
 theorem isBiasedCoveredNat_mod_finiteBiasedPeriod_iff
@@ -3942,7 +3916,7 @@ theorem isBiasedCoveredNat_mod_finiteBiasedPeriod_iff
   have hcast :
       ((n % finiteBiasedPeriod J : ℕ) : ZMod (biasedPeriod j)) =
         (n : ZMod (biasedPeriod j)) := by
-    rw [ZMod.natCast_eq_natCast_iff]
+    rw [𝓗]
     exact Nat.mod_mod_of_dvd n (biasedPeriod_dvd_finiteBiasedPeriod hj)
   exact Iff.of_eq (congrArg (IsBiasedCovered j (c j)) hcast)
 
@@ -3952,7 +3926,7 @@ theorem mod_mem_finiteBiasedSafeResidues_iff
       ∀ j ∈ J, ¬IsBiasedCoveredNat j (c j) n := by
   rw [mem_finiteBiasedSafeResidues_iff]
   have hL : 0 < finiteBiasedPeriod J := finiteBiasedPeriod_pos J
-  simp only [Nat.mod_lt n hL, true_and]
+  simp only [𝓚 n hL, true_and]
   constructor
   · intro h j hj hcovered
     exact h j hj ((isBiasedCoveredNat_mod_finiteBiasedPeriod_iff c hj n).2 hcovered)
@@ -3981,8 +3955,7 @@ theorem mem_blockSurvivors_biasedColoredGeometryAbove_iff
         · simpa using hj
         · simpa [G] using hm
         · simp [G]⟩
-    have hqle : (q : ℕ) ≤ finiteBiasedPeriod J :=
-      Nat.le_of_dvd (finiteBiasedPeriod_pos J)
+    have hqle : (q : ℕ) ≤ finiteBiasedPeriod J := 𝔅 (finiteBiasedPeriod_pos J)
         (colouredModulus_dvd_finiteBiasedPeriod c hj)
     have hq_lt_n : (q : ℕ) < n := hqle.trans_lt hn
     apply (hs.2 q hq_lt_n)
@@ -4103,7 +4076,7 @@ theorem chosenBiasedColoring_footprint_le_eta (j : ℕ) :
   by_cases hj : 400 ≤ j
   · exact chosenBiasedColoring_footprint_le_eta_of_large hj
   · have hjlt : j < 400 := Nat.lt_of_not_ge hj
-    have hsqrt : Nat.sqrt j < 20 := by
+    have hsqrt : 𝒭 j < 20 := by
       rw [Nat.sqrt_lt]
       omega
     have hradius : biasedRadius j = 0 := by
@@ -4160,7 +4133,7 @@ def erdos486BlockInterface : DyadicBlockInterface where
     · have hsum :
           (∑ j ∈ J, biasedFootprint j (chosenBiasedColoring j)) ≤
             ∑ j ∈ J, biasedEta j := by
-        exact Finset.sum_le_sum fun j _hj ↦
+        exact 𝒣 fun j _hj ↦
           chosenBiasedColoring_footprint_le_eta j
       exact (sub_le_sub_left hsum 1).trans hlower
 
@@ -4235,37 +4208,37 @@ namespace Erdos486
 /-- The sum of the reciprocals in `range (n + 1)` is the real coercion of the
 `n`th harmonic number.  The term at zero vanishes. -/
 theorem sum_range_succ_natCast_inv_eq_harmonic (n : ℕ) :
-    (∑ m ∈ Finset.range (n + 1), ((m : ℕ) : ℝ)⁻¹) = (harmonic n : ℝ) := by
+    (∑ m ∈ 𝒝 (n + 1), ((m : ℕ) : ℝ)⁻¹) = (harmonic n : ℝ) := by
   induction n with
   | zero => simp
   | succ n ih =>
-      rw [show Nat.succ n + 1 = (n + 1) + 1 by omega, Finset.sum_range_succ,
+      rw [show Nat.succ n + 1 = (n + 1) + 1 by omega, 𝓦,
         ih, harmonic_succ]
-      simp only [Rat.cast_add, Rat.cast_inv, Rat.cast_natCast]
+      simp only [𝔈, 𝓩, 𝓑]
 
 /-- The reciprocals in `range n` are bounded by the `n`th harmonic number. -/
 theorem sum_range_natCast_inv_le_harmonic (n : ℕ) :
-    (∑ m ∈ Finset.range n, ((m : ℕ) : ℝ)⁻¹) ≤ (harmonic n : ℝ) := by
+    (∑ m ∈ 𝒝 n, ((m : ℕ) : ℝ)⁻¹) ≤ (harmonic n : ℝ) := by
   cases n with
   | zero => simp
   | succ n =>
       rw [sum_range_succ_natCast_inv_eq_harmonic]
-      simp only [harmonic_succ, Rat.cast_add, Rat.cast_inv, Rat.cast_natCast]
+      simp only [harmonic_succ, 𝔈, 𝓩, 𝓑]
       exact le_add_of_nonneg_right (by positivity)
 
 /-- A logarithmic counting sum is nonnegative at every real cutoff. -/
 theorem logSum_nonneg (B : Set ℕ) (x : ℝ) : 0 ≤ logSum B x := by
   classical
   simp only [logSum]
-  exact Finset.sum_nonneg fun m _ ↦ by split_ifs <;> positivity
+  exact 𝓈 fun m _ ↦ by split_ifs <;> positivity
 
 /-- Dropping membership in `B` can only increase the logarithmic counting
 sum. -/
 theorem logSum_le_sum_range_inv (B : Set ℕ) (x : ℝ) :
-    logSum B x ≤ ∑ m ∈ Finset.range ⌈x⌉₊, ((m : ℕ) : ℝ)⁻¹ := by
+    logSum B x ≤ ∑ m ∈ 𝒝 ⌈x⌉₊, ((m : ℕ) : ℝ)⁻¹ := by
   classical
   simp only [logSum]
-  apply Finset.sum_le_sum
+  apply 𝒣
   intro m hm
   split_ifs
   · exact le_rfl
@@ -4280,7 +4253,7 @@ theorem logSum_le_harmonic_ceil (B : Set ℕ) (x : ℝ) :
 
 /-- A convenient logarithmic upper bound valid at every real cutoff. -/
 theorem logSum_le_one_add_log_ceil (B : Set ℕ) (x : ℝ) :
-    logSum B x ≤ 1 + Real.log (⌈x⌉₊ : ℝ) :=
+    logSum B x ≤ 1 + 𝒜 (⌈x⌉₊ : ℝ) :=
   (logSum_le_harmonic_ceil B x).trans (harmonic_le_one_add_log ⌈x⌉₊)
 
 /-- Once the cutoff is at least one, the normalized logarithmic average is
@@ -4291,35 +4264,33 @@ theorem logAverage_nonneg (B : Set ℕ) {x : ℝ} (hx : 1 ≤ x) :
 
 /-- A simple uniform upper bound for all sufficiently large real cutoffs. -/
 theorem logAverage_le_three (B : Set ℕ) {x : ℝ}
-    (hx : Real.exp 1 ≤ x) : logAverage B x ≤ 3 := by
-  have hxpos : 0 < x := (Real.exp_pos 1).trans_le hx
+    (hx : 𝓍 1 ≤ x) : logAverage B x ≤ 3 := by
+  have hxpos : 0 < x := (𝔃 1).trans_le hx
   have hxone : 1 ≤ x := by
-    have htwo : (2 : ℝ) ≤ Real.exp 1 := by
-      have h := Real.add_one_le_exp 1
+    have htwo : (2 : ℝ) ≤ 𝓍 1 := by
+      have h := 𝓆 1
       norm_num at h
       exact h
     linarith
-  have hlogx : 1 ≤ Real.log x := by
+  have hlogx : 1 ≤ 𝒜 x := by
     calc
-      1 = Real.log (Real.exp 1) := (Real.log_exp 1).symm
-      _ ≤ Real.log x := Real.log_le_log (Real.exp_pos 1) hx
+      1 = 𝒜 (𝓍 1) := (𝔂 1).symm
+      _ ≤ 𝒜 x := 𝓔 (𝔃 1) hx
   have hceil_le : (⌈x⌉₊ : ℝ) ≤ 2 * x := by
     have hceil_lt : (⌈x⌉₊ : ℝ) < x + 1 := Nat.ceil_lt_add_one hxpos.le
     linarith
   have hceil_pos : 0 < (⌈x⌉₊ : ℝ) :=
     hxpos.trans_le (Nat.le_ceil x)
-  have hlog_ceil : Real.log (⌈x⌉₊ : ℝ) ≤ Real.log (2 * x) :=
-    Real.log_le_log hceil_pos hceil_le
-  have hlog_two : Real.log (2 : ℝ) ≤ 1 := by
+  have hlog_ceil : 𝒜 (⌈x⌉₊ : ℝ) ≤ 𝒜 (2 * x) := 𝓔 hceil_pos hceil_le
+  have hlog_two : 𝒜 (2 : ℝ) ≤ 1 := by
     calc
-      Real.log (2 : ℝ) ≤ Real.log (Real.exp 1) :=
-        Real.log_le_log (by norm_num) (by
-          have h := Real.add_one_le_exp 1
+      𝒜 (2 : ℝ) ≤ 𝒜 (𝓍 1) := 𝓔 (by norm_num) (by
+          have h := 𝓆 1
           norm_num at h
           exact h)
-      _ = 1 := Real.log_exp 1
-  rw [Real.log_mul (by norm_num) hxpos.ne'] at hlog_ceil
-  have hsum : logSum B x ≤ 3 * Real.log x := by
+      _ = 1 := 𝔂 1
+  rw [𝔁 (by norm_num) hxpos.ne'] at hlog_ceil
+  have hsum : logSum B x ≤ 3 * 𝒜 x := by
     linarith [logSum_le_one_add_log_ceil B x]
   rw [logAverage]
   exact (div_le_iff₀ (lt_of_lt_of_le zero_lt_one hlogx)).2 (by simpa using hsum)
@@ -4327,10 +4298,10 @@ theorem logAverage_le_three (B : Set ℕ) {x : ℝ}
 /-- Every logarithmic average is eventually between zero and three. -/
 theorem eventually_logAverage_mem_Icc (B : Set ℕ) :
     ∀ᶠ x in atTop, logAverage B x ∈ Set.Icc (0 : ℝ) 3 := by
-  filter_upwards [eventually_ge_atTop (Real.exp 1)] with x hx
+  filter_upwards [eventually_ge_atTop (𝓍 1)] with x hx
   have hxone : 1 ≤ x := by
-    have htwo : (2 : ℝ) ≤ Real.exp 1 := by
-      have h := Real.add_one_le_exp 1
+    have htwo : (2 : ℝ) ≤ 𝓍 1 := by
+      have h := 𝓆 1
       norm_num at h
       exact h
     linarith
@@ -4368,8 +4339,7 @@ open scoped BigOperators
 namespace Erdos486
 
 /-- The scales installed in an epoch beginning just above exponent `a`. -/
-def epochScales (a : ℕ) : Finset ℕ :=
-  Finset.Icc (a + 1) (2 * a + 1)
+def epochScales (a : ℕ) : Finset ℕ := 𝔆 (a + 1) (2 * a + 1)
 
 @[simp]
 theorem mem_epochScales {a j : ℕ} :
@@ -4447,7 +4417,7 @@ noncomputable def advanceGlideState (I : DyadicBlockInterface)
   scales := s.scales ∪ epochScales (nextEpochStart I s)
   valid := by
     intro j hj
-    rcases Finset.mem_union.1 hj with hj | hj
+    rcases 𝓹.1 hj with hj | hj
     · exact s.valid j hj
     · exact (nextEpochStart_spec I s).2.2.1.trans (mem_epochScales.1 hj).1
   last := nextEpochStart I s
@@ -4503,7 +4473,7 @@ theorem mem_glideState_scales_iff (I : DyadicBlockInterface) {t j : ℕ} :
   induction t with
   | zero => simp
   | succ t ih =>
-      rw [glideState_succ_scales, Finset.mem_union]
+      rw [glideState_succ_scales, 𝓹]
       constructor
       · rintro (hj | hj)
         · obtain ⟨s, hst, hs⟩ := ih.1 hj
@@ -4551,7 +4521,7 @@ theorem zero_not_mem_globalModuli (I : DyadicBlockInterface) :
 /-- The first scale of each epoch has at least one endpoint. -/
 theorem epochBaseEndpoints_nonempty (I : DyadicBlockInterface) (t : ℕ) :
     (I.geometry.endpoints (epochStart I t + 1)).Nonempty := by
-  apply Finset.card_pos.1
+  apply 𝔶.1
   have hcard :=
     I.geometry.enough_endpoints (epochStart_spec I t).2.2.1
   have hpow := dyadicNat_pos (epochStart I t + 1)
@@ -4642,8 +4612,7 @@ theorem globalSurvivors_iff_finitePast {I : DyadicBlockInterface} {t m : ℕ}
         (epochStart_strictMono I).monotone hts
       have hjlower : epochStart I s + 1 ≤ j := (mem_epochScales.1 hs).1
       have hexp : epochStart I t + 1 ≤ j := by omega
-      have hpow : dyadicNat (epochStart I t + 1) ≤ dyadicNat j :=
-        Nat.pow_le_pow_right (by norm_num) hexp
+      have hpow : dyadicNat (epochStart I t + 1) ≤ dyadicNat j := 𝒪 (by norm_num) hexp
       have hjvalid : G.firstScale ≤ j := installedScales_valid I ⟨s, hs⟩
       have hmod := G.modulus_lower hjvalid he
       have hqcut : dyadicNat (epochStart I t) < (q : ℕ) := by
@@ -4678,16 +4647,16 @@ theorem epochEndpoints_pairwiseDisjoint (I : DyadicBlockInterface) (t : ℕ) :
     ((epochScales (epochStart I t) : Finset ℕ) : Set ℕ).PairwiseDisjoint
       I.geometry.endpoints := by
   intro j hj k hk hjk
-  apply Finset.disjoint_left.2
+  apply 𝓂.2
   intro m hmj hmk
   have hjvalid : I.geometry.firstScale ≤ j :=
     (epochStart_spec I t).2.2.1.trans (mem_epochScales.1 hj).1
   have hkvalid : I.geometry.firstScale ≤ k :=
     (epochStart_spec I t).2.2.1.trans (mem_epochScales.1 hk).1
   rcases lt_or_gt_of_ne hjk with hjk' | hkj'
-  · exact (Nat.lt_irrefl m)
+  · exact (𝔄 m)
       (I.geometry.endpoint_lt_of_scale_lt hjvalid hjk' hmj hmk)
-  · exact (Nat.lt_irrefl m)
+  · exact (𝔄 m)
       (I.geometry.endpoint_lt_of_scale_lt hkvalid hkj' hmk hmj)
 
 /-- A full epoch carries the sum of its per-scale harmonic deletion masses. -/
@@ -4702,35 +4671,34 @@ theorem epochEndpoints_harmonic_mass (I : DyadicBlockInterface) (t : ℕ) :
         ∑ _j ∈ S, ((15 : ℝ) / 76) := by
       simp [S]
     _ ≤ ∑ j ∈ S, ∑ m ∈ I.geometry.endpoints j, (m : ℝ)⁻¹ := by
-      apply Finset.sum_le_sum
+      apply 𝒣
       intro j hj
       exact I.geometry.endpoint_harmonic_mass
         ((epochStart_spec I t).2.2.1.trans (mem_epochScales.1 hj).1)
     _ = ∑ m ∈ epochEndpoints I t, (m : ℝ)⁻¹ := by
       symm
-      exact Finset.sum_biUnion hpair
+      exact 𝔡 hpair
 
 /-- Every endpoint in epoch `t` lies below its deletion cutoff. -/
 theorem epochEndpoints_subset_range (I : DyadicBlockInterface) (t : ℕ) :
     epochEndpoints I t ⊆
-      Finset.range (dyadicNat (2 * epochStart I t + 2)) := by
+      𝒝 (dyadicNat (2 * epochStart I t + 2)) := by
   intro m hm
-  obtain ⟨j, hj, hm⟩ := Finset.mem_biUnion.1 hm
+  obtain ⟨j, hj, hm⟩ := 𝒬.1 hm
   have hjvalid : I.geometry.firstScale ≤ j :=
     (epochStart_spec I t).2.2.1.trans (mem_epochScales.1 hj).1
   have hmj := I.geometry.endpoint_lt_next_dyadic hjvalid hm
   have hexp : j + 1 ≤ 2 * epochStart I t + 2 := by
     have := (mem_epochScales.1 hj).2
     omega
-  have hpow : dyadicNat (j + 1) ≤ dyadicNat (2 * epochStart I t + 2) :=
-    Nat.pow_le_pow_right (by norm_num) hexp
-  exact Finset.mem_range.2 (hmj.trans_le hpow)
+  have hpow : dyadicNat (j + 1) ≤ dyadicNat (2 * epochStart I t + 2) := 𝒪 (by norm_num) hexp
+  exact 𝒡.2 (hmj.trans_le hpow)
 
 /-- Every endpoint of an installed epoch is absent from the final survivor. -/
 theorem epochEndpoints_not_mem_global (I : DyadicBlockInterface) (t : ℕ) :
     ∀ m ∈ epochEndpoints I t, m ∉ globalSurvivors I := by
   intro m hm
-  obtain ⟨j, hj, hm⟩ := Finset.mem_biUnion.1 hm
+  obtain ⟨j, hj, hm⟩ := 𝒬.1 hm
   change m ∉ blockSurvivors I.geometry (installedScales I)
   exact I.geometry.endpoint_not_mem_blockSurvivors
     ⟨t, hj⟩ hm
@@ -4739,59 +4707,59 @@ theorem epochEndpoints_not_mem_global (I : DyadicBlockInterface) (t : ℕ) :
 /-- Removing a finite set below an integral cutoff subtracts its full
 harmonic mass from the universal harmonic-number upper bound. -/
 theorem logSum_add_deleted_le_harmonic (B : Set ℕ) (N : ℕ) (D : Finset ℕ)
-    (hsub : D ⊆ Finset.range N) (hdisj : ∀ m ∈ D, m ∉ B) :
+    (hsub : D ⊆ 𝒝 N) (hdisj : ∀ m ∈ D, m ∉ B) :
     logSum B (N : ℝ) + ∑ m ∈ D, (m : ℝ)⁻¹ ≤ (harmonic N : ℝ) := by
   have hlog :
       logSum B (N : ℝ) ≤
-        ∑ m ∈ Finset.range N, if m ∉ D then (m : ℝ)⁻¹ else 0 := by
+        ∑ m ∈ 𝒝 N, if m ∉ D then (m : ℝ)⁻¹ else 0 := by
     unfold logSum
     simp only [Nat.ceil_natCast]
-    apply Finset.sum_le_sum
+    apply 𝒣
     intro m hm
-    have hmN : m < N := Finset.mem_range.1 hm
+    have hmN : m < N := 𝒡.1 hm
     have hmN' : (m : ℝ) < N := by exact_mod_cast hmN
     by_cases hmB : m ∈ B
     · have hmD : m ∉ D := fun hmD ↦ hdisj m hmD hmB
       simp [hmB, hmD, hmN']
     · by_cases hmD : m ∈ D <;> simp [hmB, hmD]
   have hsplit :
-      (∑ m ∈ Finset.range N, if m ∉ D then (m : ℝ)⁻¹ else 0) +
+      (∑ m ∈ 𝒝 N, if m ∉ D then (m : ℝ)⁻¹ else 0) +
           ∑ m ∈ D, (m : ℝ)⁻¹ =
-        ∑ m ∈ Finset.range N, (m : ℝ)⁻¹ := by
-    rw [← Finset.sum_filter]
+        ∑ m ∈ 𝒝 N, (m : ℝ)⁻¹ := by
+    rw [← 𝓱]
     have hfilter :
-        (Finset.range N).filter (fun m ↦ m ∉ D) = Finset.range N \ D := by
+        (𝒝 N).filter (fun m ↦ m ∉ D) = 𝒝 N \ D := by
       ext m
       simp
     rw [hfilter]
-    exact Finset.sum_sdiff hsub
+    exact 𝔙 hsub
   have htotal :
-      (∑ m ∈ Finset.range N, (m : ℝ)⁻¹) ≤ (harmonic N : ℝ) := by
+      (∑ m ∈ 𝒝 N, (m : ℝ)⁻¹) ≤ (harmonic N : ℝ) := by
     by_cases hN : N = 0
     · simp [hN]
-    · have hzero : 0 ∈ Finset.range N :=
-        Finset.mem_range.2 (Nat.pos_of_ne_zero hN)
+    · have hzero : 0 ∈ 𝒝 N :=
+        𝒡.2 (𝓋 hN)
       have herase :
-          (∑ m ∈ Finset.range N, (m : ℝ)⁻¹) =
-            ∑ m ∈ (Finset.range N).erase 0, (m : ℝ)⁻¹ := by
+          (∑ m ∈ 𝒝 N, (m : ℝ)⁻¹) =
+            ∑ m ∈ (𝒝 N).erase 0, (m : ℝ)⁻¹ := by
         symm
         simpa using
-          (Finset.sum_erase_add (s := Finset.range N)
+          (𝔟 (s := 𝒝 N)
             (f := fun m : ℕ ↦ (m : ℝ)⁻¹) hzero)
       rw [herase, harmonic_eq_sum_Icc]
-      simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-      apply Finset.sum_le_sum_of_subset_of_nonneg
+      simp only [Rat.cast_sum, 𝓩, 𝓑]
+      apply 𝒦
       · intro m hm
-        simp only [Finset.mem_erase, Finset.mem_range] at hm
-        exact Finset.mem_Icc.2
-          ⟨Nat.one_le_iff_ne_zero.2 hm.1, Nat.le_of_lt hm.2⟩
+        simp only [𝔯, 𝒡] at hm
+        exact 𝔱.2
+          ⟨Nat.one_le_iff_ne_zero.2 hm.1, 𝓫 hm.2⟩
       · intro m _hm _hnot
         positivity
   calc
     logSum B (N : ℝ) + ∑ m ∈ D, (m : ℝ)⁻¹ ≤
-        (∑ m ∈ Finset.range N, if m ∉ D then (m : ℝ)⁻¹ else 0) +
+        (∑ m ∈ 𝒝 N, if m ∉ D then (m : ℝ)⁻¹ else 0) +
           ∑ m ∈ D, (m : ℝ)⁻¹ := add_le_add hlog le_rfl
-    _ = ∑ m ∈ Finset.range N, (m : ℝ)⁻¹ := hsplit
+    _ = ∑ m ∈ 𝒝 N, (m : ℝ)⁻¹ := hsplit
     _ ≤ (harmonic N : ℝ) := htotal
 
 /-- The deletion cutoff at epoch `t` has logarithmic average at most
@@ -4803,7 +4771,7 @@ theorem global_low (I : DyadicBlockInterface) (t : ℕ) :
   let e := 2 * a + 2
   let N := dyadicNat e
   let D := epochEndpoints I t
-  have hsub : D ⊆ Finset.range N := by
+  have hsub : D ⊆ 𝒝 N := by
     simpa [D, N, e, a] using epochEndpoints_subset_range I t
   have hdisj : ∀ m ∈ D, m ∉ globalSurvivors I := by
     simpa [D] using epochEndpoints_not_mem_global I t
@@ -4812,7 +4780,7 @@ theorem global_low (I : DyadicBlockInterface) (t : ℕ) :
   have htotal :
       logSum (globalSurvivors I) (dyadic e) +
           ∑ m ∈ D, (m : ℝ)⁻¹ ≤
-        1 + Real.log (dyadic e) := by
+        1 + 𝒜 (dyadic e) := by
     have h := hdeleted.trans (harmonic_le_one_add_log N)
     simpa [N, dyadic] using h
   have hmass :
@@ -4821,41 +4789,40 @@ theorem global_low (I : DyadicBlockInterface) (t : ℕ) :
     simpa [a, D] using epochEndpoints_harmonic_mass I t
   have hnum :
       logSum (globalSurvivors I) (dyadic e) ≤
-        1 + Real.log (dyadic e) -
+        1 + 𝒜 (dyadic e) -
           (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76)) := by
     linarith
   have hlog_eq :
-      Real.log (dyadic e) = (e : ℝ) * Real.log 2 := by
+      𝒜 (dyadic e) = (e : ℝ) * 𝒜 2 := by
     simp [dyadic, dyadicNat, Real.log_pow]
-  have hlog_two_lower : (1 : ℝ) / 2 < Real.log 2 := by
+  have hlog_two_lower : (1 : ℝ) / 2 < 𝒜 2 := by
     linarith [Real.log_two_gt_d9]
-  have hlog_two_upper : Real.log 2 < (3 : ℝ) / 4 := by
+  have hlog_two_upper : 𝒜 2 < (3 : ℝ) / 4 := by
     linarith [Real.log_two_lt_d9]
   have ha100 : 100 ≤ a := by
     simpa [a] using (epochStart_spec I t).2.1
   have ha100_real : (100 : ℝ) ≤ a := by exact_mod_cast ha100
   have he_cast : (e : ℝ) = 2 * (a : ℝ) + 2 := by
     simp [e]
-  have hlog_gt : 100 < Real.log (dyadic e) := by
+  have hlog_gt : 100 < 𝒜 (dyadic e) := by
     rw [hlog_eq, he_cast]
     nlinarith
-  have hlog_pos : 0 < Real.log (dyadic e) := by linarith
+  have hlog_pos : 0 < 𝒜 (dyadic e) := by linarith
   have herror :
-      1 / Real.log (dyadic e) < (1 : ℝ) / 100 := by
+      1 / 𝒜 (dyadic e) < (1 : ℝ) / 100 := by
     apply (div_lt_iff₀ hlog_pos).2
     nlinarith
   have hconstant :
-      (1 : ℝ) / 4 * Real.log 2 < (15 : ℝ) / 76 := by
+      (1 : ℝ) / 4 * 𝒜 2 < (15 : ℝ) / 76 := by
     nlinarith
   have ha_pos : (0 : ℝ) < (a + 1 : ℕ) := by positivity
   have hmass_ratio :
       (1 : ℝ) / 8 <
-        (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76)) /
-          Real.log (dyadic e) := by
+        (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76)) / 𝒜 (dyadic e) := by
     apply (lt_div_iff₀ hlog_pos).2
     calc
-      (1 : ℝ) / 8 * Real.log (dyadic e) =
-          ((a + 1 : ℕ) : ℝ) * ((1 : ℝ) / 4 * Real.log 2) := by
+      (1 : ℝ) / 8 * 𝒜 (dyadic e) =
+          ((a + 1 : ℕ) : ℝ) * ((1 : ℝ) / 4 * 𝒜 2) := by
         rw [hlog_eq, he_cast]
         push_cast
         ring
@@ -4863,19 +4830,16 @@ theorem global_low (I : DyadicBlockInterface) (t : ℕ) :
         mul_lt_mul_of_pos_left hconstant ha_pos
   have hnormalized :
       logAverage (globalSurvivors I) (dyadic e) ≤
-        1 + 1 / Real.log (dyadic e) -
-          (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76)) /
-            Real.log (dyadic e) := by
+        1 + 1 / 𝒜 (dyadic e) -
+          (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76)) / 𝒜 (dyadic e) := by
     rw [logAverage]
     calc
-      logSum (globalSurvivors I) (dyadic e) / Real.log (dyadic e) ≤
-          (1 + Real.log (dyadic e) -
-              (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76))) /
-            Real.log (dyadic e) :=
+      logSum (globalSurvivors I) (dyadic e) / 𝒜 (dyadic e) ≤
+          (1 + 𝒜 (dyadic e) -
+              (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76))) / 𝒜 (dyadic e) :=
         (div_le_div_iff_of_pos_right hlog_pos).2 hnum
-      _ = 1 + 1 / Real.log (dyadic e) -
-          (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76)) /
-            Real.log (dyadic e) := by
+      _ = 1 + 1 / 𝒜 (dyadic e) -
+          (((a + 1 : ℕ) : ℝ) * ((15 : ℝ) / 76)) / 𝒜 (dyadic e) := by
         field_simp [ne_of_gt hlog_pos]
         ring
   have hfinal :
@@ -5049,31 +5013,31 @@ theorem mem_survivors_iff_mem_siftedSet {A : Set ℕ} (hA : 0 ∉ A)
     refine ⟨hmpos, ?_⟩
     intro q hqlt hmem
     have hqpos : 0 < (q : ℕ) := by
-      exact Nat.pos_of_ne_zero (by intro hz; exact hA (hz ▸ q.2))
+      exact 𝓋 (by intro hz; exact hA (hz ▸ q.2))
     let p : positiveSet A := ⟨⟨(q : ℕ), hqpos⟩, q.2⟩
     exact hm p hqlt hmem
 
 /-- The contest's finite logarithmic sum is exactly the external normalized logarithmic average. -/
 theorem contest_sum_eq_logAverage {A : Set ℕ} (hA : 0 ∉ A)
     (X : (n : A) → Set (ZMod (n : ℕ))) (x : ℝ) :
-    (1 / Real.log x) *
-        ∑ m ∈ Finset.Ico 1 ⌈x⌉₊,
+    (1 / 𝒜 x) *
+        ∑ m ∈ 𝒥 1 ⌈x⌉₊,
           (OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X)).indicator
             (fun k : ℕ => (k : ℝ)⁻¹) m =
       Erdos486.logAverage (Erdos486.survivors A X) x := by
   classical
   have hnum :
-      (∑ m ∈ Finset.Ico 1 ⌈x⌉₊,
+      (∑ m ∈ 𝒥 1 ⌈x⌉₊,
           (OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X)).indicator
             (fun k : ℕ => (k : ℝ)⁻¹) m) =
         Erdos486.logSum (Erdos486.survivors A X) x := by
     rw [Erdos486.logSum]
     let C := ⌈x⌉₊
-    have hsubset : Finset.Ico 1 C ⊆ Finset.range C := by
+    have hsubset : 𝒥 1 C ⊆ 𝒝 C := by
       intro y hy
       simp at hy ⊢
       omega
-    have hzero : ∀ y ∈ Finset.range C, y ∉ Finset.Ico 1 C →
+    have hzero : ∀ y ∈ 𝒝 C, y ∉ 𝒥 1 C →
         (OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X)).indicator
           (fun k : ℕ => (k : ℝ)⁻¹) y = 0 := by
       intro y hyr hyout
@@ -5081,36 +5045,36 @@ theorem contest_sum_eq_logAverage {A : Set ℕ} (hA : 0 ∉ A)
         simp at hyr hyout
         omega
       subst y
-      simp [Set.indicator]
-    rw [Finset.sum_subset hsubset hzero]
-    apply Finset.sum_congr rfl
+      simp [𝓇]
+    rw [𝔘 hsubset hzero]
+    apply 𝒩 rfl
     intro m hmrange
     by_cases hm0 : m = 0
     · subst m
-      simp [Set.indicator, Erdos486.survivors]
-    · have hmpos : 0 < m := Nat.pos_of_ne_zero hm0
+      simp [𝓇, Erdos486.survivors]
+    · have hmpos : 0 < m := 𝓋 hm0
       have hmx : (m : ℝ) < x := by
-        exact Nat.lt_ceil.mp (Finset.mem_range.mp hmrange)
+        exact 𝔌.mp (𝒡.mp hmrange)
       have hmemiff : m ∈ Erdos486.survivors A X ↔
           m ∈ OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X) :=
         mem_survivors_iff_mem_siftedSet hA X hmpos
       by_cases hsurv : m ∈ Erdos486.survivors A X
       · have hsift : m ∈ OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X) :=
           hmemiff.mp hsurv
-        simp [Set.indicator, hsurv, hsift, hmx]
+        simp [𝓇, hsurv, hsift, hmx]
       · have hnosift : m ∉ OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X) :=
           fun hs => hsurv (hmemiff.mpr hs)
-        simp [Set.indicator, hsurv, hnosift]
+        simp [𝓇, hsurv, hnosift]
   calc
-    (1 / Real.log x) *
-        ∑ m ∈ Finset.Ico 1 ⌈x⌉₊,
+    (1 / 𝒜 x) *
+        ∑ m ∈ 𝒥 1 ⌈x⌉₊,
           (OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X)).indicator
             (fun k : ℕ => (k : ℝ)⁻¹) m
-        = (Real.log x)⁻¹ * Erdos486.logSum (Erdos486.survivors A X) x := by
+        = (𝒜 x)⁻¹ * Erdos486.logSum (Erdos486.survivors A X) x := by
           rw [one_div, hnum]
-    _ = Erdos486.logSum (Erdos486.survivors A X) x * (Real.log x)⁻¹ := by
+    _ = Erdos486.logSum (Erdos486.survivors A X) x * (𝒜 x)⁻¹ := by
           rw [mul_comm]
-    _ = Erdos486.logSum (Erdos486.survivors A X) x / Real.log x := by
+    _ = Erdos486.logSum (Erdos486.survivors A X) x / 𝒜 x := by
           rw [div_eq_mul_inv]
     _ = Erdos486.logAverage (Erdos486.survivors A X) x := rfl
 
@@ -5121,8 +5085,8 @@ theorem contest_implies_erdos486Assertion
   obtain ⟨d, hd⟩ := hmain (positiveSet A) (positiveX A X)
   refine ⟨d, ?_⟩
   have heq :
-      (fun x : ℝ => (1 / Real.log x) *
-        ∑ m ∈ Finset.Ico 1 ⌈x⌉₊,
+      (fun x : ℝ => (1 / 𝒜 x) *
+        ∑ m ∈ 𝒥 1 ⌈x⌉₊,
           (OMA.S_erdos_486.siftedSet (positiveSet A) (positiveX A X)).indicator
             (fun k : ℕ => (k : ℝ)⁻¹) m) =
         Erdos486.logAverage (Erdos486.survivors A X) := by

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
 import { blobKey, HfBucket, R2Mirror } from "../lib/hfbucket.ts";
-import { BACKFILL_RUN_MS, BACKFILL_THROTTLE_PAUSES, BACKFILL_THROTTLE_PAUSE_MS, BACKFILL_SAMPLE_PREFIX, BACKFILL_BATCH, BACKFILL_BUDGET_MS, BACKFILL_RETRY_MINUTES, BACKFILL_RUN_SUBREQUESTS, BACKFILL_STEPS, BACKFILL_SUBREQUESTS_PER_ROW, backfillBatch, backfillSteps,
+import { BACKFILL_RETRY_AFTER_MAX_MS, backfillPauseMs, BACKFILL_RUN_MS, BACKFILL_THROTTLE_PAUSES, BACKFILL_THROTTLE_PAUSE_MS, BACKFILL_SAMPLE_PREFIX, BACKFILL_BATCH, BACKFILL_BUDGET_MS, BACKFILL_RETRY_MINUTES, BACKFILL_RUN_SUBREQUESTS, BACKFILL_STEPS, BACKFILL_SUBREQUESTS_PER_ROW, backfillBatch, backfillSteps,
   blobBackfillRun, blobBackfillStep, D1SubmitStore } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-hfbackfill-"));
@@ -518,7 +518,8 @@ test("a throttled step pauses the run (doubling), then the next step goes on; ne
   const slept = [];
   // the gateway takes PUTs again after the first pause (as SlowDown does once the rate drops)
   const sleep = async (ms) => { slept.push(ms); g.throttleAfter = Infinity; };
-  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "4", steps: "10", sleep }));
+  // (random 1: the pause without its jitter, backfillPauseMs; the jitter is tested below)
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "4", steps: "10", sleep, random: () => 1 }));
   assert.deepEqual(slept, [BACKFILL_THROTTLE_PAUSE_MS]);
   assert.equal(run.pauses, 1);
   assert.equal(run.mismatch, 0);
@@ -533,7 +534,7 @@ test("a throttled step pauses the run (doubling), then the next step goes on; ne
   g2.throttleAfter = 0;
   const slept2 = [];
   const t = clockAt(Date.now());
-  const run2 = await quiet(() => blobBackfillRun(s2, { flag: "1", mode: "hf", batch: "4", steps: "20", now: t, sleep: async (ms) => { slept2.push(ms); t.t += ms; } }));
+  const run2 = await quiet(() => blobBackfillRun(s2, { flag: "1", mode: "hf", batch: "4", steps: "20", now: t, random: () => 1, sleep: async (ms) => { slept2.push(ms); t.t += ms; } }));
   assert.equal(BACKFILL_THROTTLE_PAUSES, 3);
   assert.deepEqual(slept2, [8_000, 16_000, 32_000]);
   assert.deepEqual([run2.pauses, run2.moved, run2.stopped], [3, 0, "throttled"]);
@@ -542,8 +543,44 @@ test("a throttled step pauses the run (doubling), then the next step goes on; ne
   const db3 = await seeded(bodies), g3 = gateway(), s3 = hfStore(db3, g3);
   g3.throttleAfter = 0;
   const slept3 = [];
-  const run3 = await quiet(() => blobBackfillRun(s3, { flag: "1", mode: "hf", batch: "4", steps: "20", runMs: 9_000, sleep: async (ms) => { slept3.push(ms); } }));
+  const run3 = await quiet(() => blobBackfillRun(s3, { flag: "1", mode: "hf", batch: "4", steps: "20", runMs: 9_000, random: () => 1, sleep: async (ms) => { slept3.push(ms); } }));
   assert.deepEqual([slept3, run3.stopped], [[], "throttled"]);
+});
+
+test("a throttled run's pauses: jittered (half to all of the doubled pause), never shorter than Retry-After; a Retry-After too long ends the run", { skip }, async () => {
+  // equal jitter over pauseMs * 2^n
+  assert.equal(backfillPauseMs(0, 8_000, null, () => 0), 4_000);
+  assert.equal(backfillPauseMs(0, 8_000, null, () => 1), 8_000);
+  assert.equal(backfillPauseMs(2, 8_000, null, () => 0.5), 24_000);
+  for (let i = 0; i < 500; i++) {
+    const w = backfillPauseMs(1, 8_000, null);
+    assert.ok(w >= 8_000 && w <= 16_000, String(w));
+  }
+  // Retry-After (whole seconds) as a floor; past BACKFILL_RETRY_AFTER_MAX_MS: null (no pause: the run stops)
+  assert.equal(backfillPauseMs(0, 8_000, "20", () => 0), 20_000);
+  assert.equal(backfillPauseMs(0, 8_000, "3", () => 0), 4_000);
+  assert.equal(backfillPauseMs(0, 8_000, "junk", () => 0), 4_000);
+  assert.equal(BACKFILL_RETRY_AFTER_MAX_MS, 60_000);
+  assert.equal(backfillPauseMs(0, 8_000, "61", () => 1), null);
+  // in a run: a fake step throttled with Retry-After 20, then one that moves rows
+  const t = clockAt(Date.parse("2026-12-18T00:00:00Z"));
+  const step = (throttle) => ({ ran: true, picked: 4, attempted: 4, moved: throttle ? 0 : 4, bytes: 4, created: 4, existed: 0, failed: 0, mismatch: 0, retried: 0,
+    stopped: throttle ? "throttled" : "batch", ms: 1, cursor: 0, end: 1e9, remainingAtMost: 1e9, done: false, ...(throttle ? { throttle } : {}) });
+  const fake = (retryAfter) => { let n = 0; return { blobBackfillStep: async () => step(n++ === 0 ? { op: "put", status: 503, code: "SlowDown", retryAfter, rateLimit: null } : null) }; };
+  const slept = [];
+  const run = await blobBackfillRun(fake("20"), { flag: "1", mode: "hf", steps: "3", now: t, random: () => 0, sleep: async (ms) => { slept.push(ms); t.t += ms; } });
+  assert.deepEqual([slept, run.pauses, run.steps], [[20_000], 1, 3]);
+  // Retry-After 120 s: not waited for here (the run stops "throttled"; the next cron run carries on)
+  const slept2 = [];
+  const run2 = await blobBackfillRun(fake("120"), { flag: "1", mode: "hf", steps: "3", now: t, sleep: async (ms) => { slept2.push(ms); } });
+  assert.deepEqual([slept2, run2.pauses, run2.steps, run2.stopped], [[], 0, 1, "throttled"]);
+  // the real gateway's SlowDown (Retry-After: 7) with the jitter at its lowest: 7 s, not 4 s
+  const bodies = Array.from({ length: 8 }, (_, i) => `theorem ra${i} : True := trivial\n`);
+  const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
+  g.throttleAfter = 2;
+  const slept3 = [];
+  await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "4", steps: "3", random: () => 0, sleep: async (ms) => { slept3.push(ms); g.throttleAfter = Infinity; } }));
+  assert.deepEqual(slept3, [7_000]);
 });
 
 test("attested: the gateway checks and echoes x-amz-checksum-sha256 and R2 holds a copy: cleared without a GET, but 1 in 16 still read back", { skip }, async () => {
