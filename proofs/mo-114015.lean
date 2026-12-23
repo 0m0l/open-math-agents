@@ -1,138 +1,122 @@
 import OMAStatements.S_mo_114015
 import Mathlib
-
 -- Credit: @pankajarm
+-- ID: mo-114015
+-- UTC: 2026-12-22T20:17:11Z
+-- Local statement commit: dd47db77a65d4d2d1896695635c7600c7d580758
+-- SHA: ddf62d31253eb7f724a72a98cc0edf1c7c5f250f
+-- Model: GPT-6
 
-noncomputable def OMA.mo114015D (f : ℚ → ℚ) (s : Finset ℕ) (y : ℕ → ℚ) : ℚ :=
-  ∑ k ∈ s, f (y k) / ∏ j ∈ s.erase k, (y k - y j)
-
-theorem OMA.mo114015_rec (f : ℚ → ℚ) (s : Finset ℕ) (y : ℕ → ℚ) (a b : ℕ)
-    (ha : a ∉ s) (hb : b ∉ s) (hab : a ≠ b)
-    (hy : Set.InjOn y ↑(insert a (insert b s))) :
-    OMA.mo114015D f (insert a (insert b s)) y =
-      (OMA.mo114015D f (insert a s) y - OMA.mo114015D f (insert b s) y) / (y a - y b) := by
-  have ha' : a ∉ insert b s := by simp [ha, hab]
-  have hne : ∀ u ∈ insert a (insert b s), ∀ v ∈ insert a (insert b s), u ≠ v → y u - y v ≠ 0 := by
-    intro u hu v hv huv h
-    exact huv (hy (by simpa using hu) (by simpa using hv) (sub_eq_zero.mp h))
-  have hyab : y a - y b ≠ 0 := hne a (by simp) b (by simp) hab
-  have hPa : ∏ j ∈ s, (y a - y j) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]; intro j hj
-    exact hne a (by simp) j (by simp [hj]) (by rintro rfl; exact ha hj)
-  have hPb : ∏ j ∈ s, (y b - y j) ≠ 0 := by
-    rw [Finset.prod_ne_zero_iff]; intro j hj
-    exact hne b (by simp) j (by simp [hj]) (by rintro rfl; exact hb hj)
-  have hPk : ∀ k ∈ s, ∏ j ∈ s.erase k, (y k - y j) ≠ 0 := by
-    intro k hk; rw [Finset.prod_ne_zero_iff]; intro j hj
-    exact hne k (by simp [hk]) j (by simp [Finset.mem_of_mem_erase hj])
-      (Finset.ne_of_mem_erase hj).symm
-  have hka : ∀ k ∈ s, y k - y a ≠ 0 := fun k hk =>
-    hne k (by simp [hk]) a (by simp) (by rintro rfl; exact ha hk)
-  have hkb : ∀ k ∈ s, y k - y b ≠ 0 := fun k hk =>
-    hne k (by simp [hk]) b (by simp) (by rintro rfl; exact hb hk)
-  unfold OMA.mo114015D
-  rw [Finset.sum_insert ha', Finset.sum_insert hb, Finset.sum_insert ha, Finset.sum_insert hb,
-    Finset.erase_insert ha', Finset.erase_insert_of_ne hab, Finset.erase_insert hb,
-    Finset.erase_insert ha, Finset.prod_insert hb, Finset.prod_insert ha]
-  have hs1 : ∑ k ∈ s, f (y k) / ∏ j ∈ (insert a (insert b s)).erase k, (y k - y j) =
-      ∑ k ∈ s, f (y k) / ((y k - y a) * ((y k - y b) * ∏ j ∈ s.erase k, (y k - y j))) := by
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hk1 : k ≠ a := by rintro rfl; exact ha hk
-    have hk2 : k ≠ b := by rintro rfl; exact hb hk
-    rw [Finset.erase_insert_of_ne (Ne.symm hk1), Finset.erase_insert_of_ne (Ne.symm hk2),
-      Finset.prod_insert (by simp [Finset.mem_erase, ha, hab]),
-      Finset.prod_insert (by simp [Finset.mem_erase, hb])]
-  have hs2 : ∑ k ∈ s, f (y k) / ∏ j ∈ (insert a s).erase k, (y k - y j) =
-      ∑ k ∈ s, f (y k) / ((y k - y a) * ∏ j ∈ s.erase k, (y k - y j)) := by
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hk1 : k ≠ a := by rintro rfl; exact ha hk
-    rw [Finset.erase_insert_of_ne (Ne.symm hk1), Finset.prod_insert (by simp [Finset.mem_erase, ha])]
-  have hs3 : ∑ k ∈ s, f (y k) / ∏ j ∈ (insert b s).erase k, (y k - y j) =
-      ∑ k ∈ s, f (y k) / ((y k - y b) * ∏ j ∈ s.erase k, (y k - y j)) := by
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hk2 : k ≠ b := by rintro rfl; exact hb hk
-    rw [Finset.erase_insert_of_ne (Ne.symm hk2), Finset.prod_insert (by simp [Finset.mem_erase, hb])]
-  have hsum : ∑ k ∈ s, f (y k) / ((y k - y a) * ((y k - y b) * ∏ j ∈ s.erase k, (y k - y j))) =
-      (∑ k ∈ s, f (y k) / ((y k - y a) * ∏ j ∈ s.erase k, (y k - y j)) -
-        ∑ k ∈ s, f (y k) / ((y k - y b) * ∏ j ∈ s.erase k, (y k - y j))) / (y a - y b) := by
-    rw [← Finset.sum_sub_distrib, Finset.sum_div]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have h1 := hPk k hk
-    have h2 := hka k hk
-    have h3 := hkb k hk
-    field_simp
-    ring
-  rw [hs1, hs2, hs3, hsum]
-  have hba : y b - y a ≠ 0 := fun h => hyab (by linarith)
-  field_simp
-  ring
-
-theorem OMA.mo114015_perm (f : ℚ → ℚ) (s : Finset ℕ) (y : ℕ → ℚ) (σ : Equiv.Perm ℕ) :
-    OMA.mo114015D f s (y ∘ σ) = OMA.mo114015D f (s.map σ.toEmbedding) y := by
-  unfold OMA.mo114015D
-  rw [Finset.sum_map]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  rw [← Finset.map_erase, Finset.prod_map]
-  rfl
-
-noncomputable def OMA.mo114015op (a m : ℕ) (F : (ℕ → ℚ) → ℚ) : (ℕ → ℚ) → ℚ :=
-  (List.range' a m).foldr (fun i G => OMA.S_mo_114015.divDiff i G) F
-
-theorem OMA.mo114015_gen (f : ℚ → ℚ) : ∀ (m a : ℕ) (x : ℕ → ℚ),
-    Set.InjOn x ↑(Finset.Icc a (a + m)) →
-    OMA.mo114015op a m (fun y => f (y (a + m))) x =
-      (-1) ^ m * OMA.mo114015D f (Finset.Icc a (a + m)) x := by
-  intro m
-  induction m with
-  | zero =>
-    intro a x _
-    simp [OMA.mo114015op, OMA.mo114015D]
-  | succ m ih =>
-    intro a x hx
-    have hop : OMA.mo114015op a (m + 1) (fun y => f (y (a + (m + 1)))) =
-        OMA.S_mo_114015.divDiff a (OMA.mo114015op (a + 1) m (fun y => f (y (a + 1 + m)))) := by
-      simp only [OMA.mo114015op, List.range'_succ, List.foldr_cons]
-      congr 3
-      funext y; congr 2; omega
-    rw [hop]
-    set σ : Equiv.Perm ℕ := Equiv.swap a (a + 1)
-    have hsub : (↑(Finset.Icc (a + 1) (a + 1 + m)) : Set ℕ) ⊆ ↑(Finset.Icc a (a + (m + 1))) := by
-      intro z hz; simp only [Finset.coe_Icc, Set.mem_Icc] at hz ⊢; omega
-    have hmap : (Finset.Icc (a + 1) (a + 1 + m)).map σ.toEmbedding =
-        insert a (Finset.Icc (a + 2) (a + 1 + m)) := by
-      ext z
-      simp only [Finset.mem_map_equiv, Finset.mem_Icc, Finset.mem_insert, σ]
-      rw [Equiv.symm_swap, Equiv.swap_apply_def]
-      split_ifs <;> omega
-    have hx2 : Set.InjOn (x ∘ σ) ↑(Finset.Icc (a + 1) (a + 1 + m)) := by
-      refine Set.InjOn.comp hx (σ.injective.injOn) ?_
-      intro z hz
-      simp only [Finset.coe_Icc, Set.mem_Icc, σ] at hz ⊢
-      rw [Equiv.swap_apply_def]
-      split_ifs <;> omega
-    have e1 := ih (a + 1) x (hx.mono hsub)
-    have e2 := ih (a + 1) (x ∘ σ) hx2
-    simp only [OMA.S_mo_114015.divDiff]
-    rw [e1, e2, OMA.mo114015_perm, hmap]
-    have hI1 : Finset.Icc a (a + (m + 1)) =
-        insert a (insert (a + 1) (Finset.Icc (a + 2) (a + 1 + m))) := by
-      ext z; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    have hI2 : Finset.Icc (a + 1) (a + 1 + m) = insert (a + 1) (Finset.Icc (a + 2) (a + 1 + m)) := by
-      ext z; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hI1, hI2]
-    rw [hI1] at hx
-    rw [OMA.mo114015_rec f _ x a (a + 1) (by simp) (by simp) (by omega) hx]
-    have hσ : σ = Equiv.swap a (a + 1) := rfl
-    ring
+open Finset OMA.S_mo_114015
 
 theorem OMA.solution : type_of% @OMA.S_mo_114015.main := by
   intro m f x hx
-  have hr : Finset.range (m + 1) = Finset.Icc 0 (0 + m) := by
-    ext z; simp only [Finset.mem_range, Finset.mem_Icc]; omega
-  have hop : OMA.S_mo_114015.coxeterOp m (fun y => f (y m)) =
-      OMA.mo114015op 0 m (fun y => f (y (0 + m))) := by
-    simp only [OMA.S_mo_114015.coxeterOp, OMA.mo114015op, List.range_eq_range', zero_add]
-  rw [hop, hr]
-  rw [hr] at hx
-  rw [OMA.mo114015_gen f m 0 x hx]
-  rfl
+  let W (y : ℕ → ℚ) (s : Finset ℕ) (k : ℕ) :=
+    f (y k) / ∏ j ∈ s.erase k, (y k - y j)
+  let D (y : ℕ → ℚ) (s : Finset ℕ) := ∑ k ∈ s, W y s k
+  have addW (y : ℕ → ℚ) (s : Finset ℕ) (i k : ℕ) (hi : i ∉ s) (hk : i ≠ k) :
+      W y (insert i s) k = W y s k / (y k - y i) := by
+    unfold W
+    rw [erase_insert_of_ne hk, prod_insert (fun h => hi (mem_of_mem_erase h)),
+      mul_comm, div_mul_eq_div_div]
+  have splitD (y : ℕ → ℚ) (s : Finset ℕ) (i : ℕ) (hi : i ∉ s) :
+      D y (insert i s) = W y s i + ∑ k ∈ s, W y s k / (y k - y i) := by
+    unfold D
+    rw [sum_insert hi]
+    congr 1
+    · simp [W, hi]
+    · exact sum_congr rfl fun k hk => addW y s i k hi (by rintro rfl; contradiction)
+  have aux (n i : ℕ) (y : ℕ → ℚ) (e : i + n = m)
+      (hy : Set.InjOn y (Icc i m : Finset ℕ)) :
+      (List.range' i n).foldr (fun j G => divDiff j G) (fun z => f (z m)) y =
+        (-1)^n * D y (Icc i m) := by
+    induction n generalizing i y with
+    | zero =>
+      simp only [Nat.add_zero] at e
+      subst i
+      simp [D, W]
+    | succ n ih =>
+      let b := i + 1
+      let s := Icc (b+1) m
+      have hb : b ∉ s := by simp [s]
+      have hi : i ∉ s := by simp [s, b]
+      have hib : i ≠ b := by unfold b; omega
+      have hbi : b ≤ m := by unfold b; omega
+      have h1 : Icc i m = insert i (insert b s) := by
+        ext k
+        simp only [s, b, mem_Icc, mem_insert]
+        omega
+      have h2 : Icc b m = insert b s := by
+        ext k
+        simp only [s, mem_Icc, mem_insert]
+        omega
+      let z := y ∘ Equiv.swap i b
+      have zb : z b = y i := by simp [z]
+      have zs (k : ℕ) (hk : k ∈ s) : z k = y k := by
+        obtain ⟨hl, _⟩ := mem_Icc.mp hk
+        exact congrArg y (Equiv.swap_apply_of_ne_of_ne (by unfold b at *; omega) (by omega))
+      have sub (k : ℕ) (hk : k ∈ Icc b m) : k ∈ Icc i m :=
+        mem_Icc.mpr ⟨le_trans (Nat.le_succ i) (mem_Icc.mp hk).1, (mem_Icc.mp hk).2⟩
+      have hz : Set.InjOn z (Icc b m : Finset ℕ) := by
+        have maps (k : ℕ) (hk : k ∈ Icc b m) : Equiv.swap i b k ∈ Icc i m := by
+          by_cases h : k = b
+          · subst k
+            simp [h1]
+          · rw [Equiv.swap_apply_of_ne_of_ne _ h]
+            · exact sub k hk
+            · have := (mem_Icc.mp hk).1
+              unfold b at this
+              omega
+        exact fun a ha c hc h => (Equiv.swap i b).injective (hy (maps a ha) (maps c hc) h)
+      have wz (k l : ℕ) (h : z k = y l) (hk : k ∈ s ∧ l = k ∨ k ∉ s ∧ l ∉ s) :
+          W z s k = W y s l := by
+        have he : s.erase k = s.erase l := by
+          rcases hk with ⟨_, rfl⟩ | ⟨hk, hl⟩
+          · rfl
+          · simp [hk, hl]
+        unfold W
+        rw [h, he]
+        exact congrArg (fun t => f (y l) / t) (prod_congr rfl fun j hj => by
+          rw [zs j (mem_of_mem_erase hj)])
+      have dz : D z (insert b s) = D y (insert i s) := by
+        rw [splitD _ _ _ hb, splitD _ _ _ hi, wz b i zb (.inr ⟨hb, hi⟩), zb]
+        congr 1
+        exact sum_congr rfl fun k hk => by rw [wz k k (zs k hk) (.inl ⟨hk,rfl⟩), zs k hk]
+      have yi : i ∈ Icc i m := mem_Icc.mpr ⟨le_rfl, by omega⟩
+      have yb : b ∈ Icc i m := mem_Icc.mpr ⟨Nat.le_succ _, hbi⟩
+      have ab := sub_ne_zero.mpr (hy.ne yi yb hib)
+      have ba := sub_ne_zero.mpr (hy.ne yb yi hib.symm)
+      have hin : i ∉ insert b s := by simp [hib, hi]
+      have key : D y (insert b s) - D y (insert i s) =
+          -(y i - y b) * D y (insert i (insert b s)) := by
+        rw [splitD _ _ _ hin, addW _ _ _ _ hb hib.symm, sum_insert hb,
+          splitD _ _ _ hb, splitD _ _ _ hi, mul_add, mul_add,
+          show ∀ a b c d : ℚ, a + b - (c + d) = -c + (a + (b-d)) from
+            fun a b c d => by ring, ← sum_sub_distrib, mul_sum]
+        congr 1
+        · field_simp
+        congr 1
+        · have wb : W y (insert b s) b = W y s b := by simp [W, hb]
+          rw [wb]
+          field_simp
+          ring
+        apply sum_congr rfl
+        intro k hk
+        have bk : b ≠ k := by rintro rfl; contradiction
+        have ik : i ≠ k := by rintro rfl; contradiction
+        have yk : k ∈ Icc i m := by rw [h1]; simp [hk]
+        have kb := sub_ne_zero.mpr (hy.ne yk yb bk.symm)
+        have ki := sub_ne_zero.mpr (hy.ne yk yi ik.symm)
+        rw [addW _ _ _ _ hb bk]
+        field_simp
+        ring
+      rw [List.range'_succ, List.foldr_cons, divDiff]
+      have en : b + n = m := by unfold b; omega
+      rw [ih b y en (fun a ha c hc => hy (sub a ha) (sub c hc)), ih b z en hz,
+        h2, dz, ← mul_sub, key, h1, pow_succ]
+      change _ / (y i - y b) = _
+      field_simp
+  have hr : Icc 0 m = range (m+1) := by ext; simp
+  unfold coxeterOp
+  rw [List.range_eq_range', aux m 0 x (by omega) (by rwa [hr]), hr]
+
