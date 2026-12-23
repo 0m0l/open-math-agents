@@ -124,6 +124,7 @@ AGAIN_OPEN = 8
 AGAIN_SECONDS = 30       # of the pass (it runs in the merger's loop); what was read is kept for the next one
 AGAIN_AGE = 7 * 86400
 AGAIN_HOLD = 6 * 3600   # a given row counts against AGAIN_OPEN this long (one held for longer stops no other)
+AGAIN_LATER = 3 * 3600   # a given row that something passing stopped (tools/verdict_one.sh one_file_batch_later) waits this long
 AGAIN_RUN_SECONDS = 6 * 3600   # a job's longest life: the main a worker judged on is at most this much older
 CHECKER = ("tools/check.sh", "tools/oma_guard.lean", "tools/oma_audit.lean", "tools/oma_stage.lean", "tools/batch_check.sh")
 PIN = "data/catalog.json"
@@ -345,8 +346,12 @@ class Again:
             return
         self.dir.mkdir(parents=True, exist_ok=True)
         # (marks are kept over a hand-over by name only, never their content: the time is in the name)
-        given = {m[1]: m[2] for m in (re.fullmatch(r"again\.([0-9]+\.[0-9a-f]{40})\.([0-9]+)", n) for n in os.listdir(self.done)) if m}
-        flying, waiting, busy = [], [], 0
+        given, later = {}, {}
+        for name in os.listdir(self.done):
+            if m := re.fullmatch(r"(again|later)\.([0-9]+\.[0-9a-f]{40})\.([0-9]{1,11})", name):
+                marks = given if m[1] == "again" else later
+                marks[m[2]] = str(max(int(m[3]), int(marks.get(m[2], 0))))
+        flying, waiting, back, busy = [], [], [], 0
         for (pr, head), (run, path) in sorted(rows.items()):
             if heads.get(pr) != head or pr not in merges or (self.done / f"againcheck.{pr}.{head}").exists():
                 continue
@@ -356,8 +361,11 @@ class Again:
             elif not (self.done / f"b{pr}-{head[:12]}-r{t}.3").exists() and not (self.done / f"pr.{pr}.{head}").exists():
                 flying.append((pr, head, run, path))
                 busy += self.now - (self.done / f"again.{pr}.{head}.{t}").stat().st_mtime < AGAIN_HOLD
-        for pr, head, run, path in flying + waiting:
-            new = (pr, head, run, path) in waiting
+            elif 0 < int(later.get(f"{pr}.{head}", 0)) <= self.now - AGAIN_LATER:
+                back.append((pr, head, run, path))   # (after the ones never given: what stopped it can last for days)
+        for pr, head, run, path in flying + waiting + back:
+            new = (pr, head, run, path) not in flying
+            t = given.get(f"{pr}.{head}")
             if new and busy >= AGAIN_OPEN:
                 return
             cached = self.dir / f"{pr}-{head[:12]}.jsonl"
@@ -377,7 +385,8 @@ class Again:
                         self.log(f"#{pr} head {head[:12]}: old accept not used ({why}), left to the batch census")
                     continue
                 # An id of its own (batch_verdicts.sh: "-r<t>" for a rechecked one), one second after the accept's.
-                v = {**v, "rechecked": True, "t": int(v["t"]) + 1}
+                # Given again: one more second than the last time, so that nothing left of that review is taken for this one.
+                v = {**v, "rechecked": True, "t": int(v["t"]) + 1 if t is None else int(t) + new}
                 tmp = cached.with_suffix(".tmp")
                 tmp.write_text(json.dumps(v) + "\n")
                 tmp.replace(cached)
@@ -391,7 +400,9 @@ class Again:
                     continue
                 (self.done / f"again.{pr}.{head}.{v['t']}").touch()   # (first: given once, whatever happens next)
                 (self.done / f"pr.{pr}.{head}").unlink(missing_ok=True)
-                self.log(f"#{pr} head {head[:12]}: old accept given again ({path}, run {run})")
+                for old in self.done.glob(f"later.{pr}.{head}.*"):   # (last: cut before this, it is only given once more)
+                    old.unlink(missing_ok=True)
+                self.log(f"#{pr} head {head[:12]}: old accept given again ({path}, run {run})" + (", after a wait" if t else ""))
                 busy += 1
             yield cached, url, {row: vid}
 

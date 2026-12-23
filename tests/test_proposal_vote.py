@@ -167,7 +167,8 @@ class Safety(unittest.TestCase):
                 self.assertNotIn(("e", False), pv._qual)   # asked again next time
 
     def test_failed_or_incomplete_search_does_not_disqualify_an_objector(self):
-        for result in (RuntimeError("HTTP 422"), RuntimeError("HTTP 404"),
+        for result in (RuntimeError("HTTP 422"), RuntimeError("HTTP 404"), None, {},
+                       {"total_count": False}, {"total_count": -1}, {"total_count": 0, "items": [{}]},
                        {"total_count": 0, "items": [], "incomplete_results": True}):
             with self.subTest(result=result), mock.patch.object(pv, "api", side_effect=[
                     {"type": "User", "created_at": day(400)}, {"permission": "read"}, result]):
@@ -194,6 +195,22 @@ class Safety(unittest.TestCase):
                 self.assertRegex(why, pv.THROTTLED)
                 self.assertEqual(api.call_count, 2)
                 self.assertNotIn(("e", False), pv._qual)
+
+    def test_only_live_votes_need_eligibility_checks(self):
+        data = self.data()
+        data["reviews"] = [
+            {"user": {"login": "b"}, "state": "CHANGES_REQUESTED", "commit_id": "old"},
+            {"user": {"login": "b"}, "state": "DISMISSED"},
+            {"user": {"login": "c"}, "state": "APPROVED", "commit_id": "old"},
+            {"user": {"login": "d"}, "state": "CHANGES_REQUESTED", "commit_id": "old"},
+        ]
+        with mock.patch.object(pv, "api", return_value={"content": "eA=="}), \
+                mock.patch.object(pv, "qualifies", return_value=(True, "ok")) as check, \
+                mock.patch.object(pv, "tally_comment") as tally:
+            pv.process(1, "writeup", data)
+        check.assert_called_once_with("d", strict=False)
+        self.assertIn("Changes requested: @d", tally.call_args.args[1])
+        self.assertIn("@c (approved an earlier version", tally.call_args.args[1])
 
     def test_merge_uses_fresh_votes_and_holds_but_one_blob(self):
         for change in ("none", "objection", "withdraw", "hold", "draft", "head", "closed"):
@@ -455,6 +472,20 @@ class Qualifies(unittest.TestCase):
             pv.qualifies("someone")
             self.assertTrue(pv.qualifies("someone", strict=False)[0])
         self.assertEqual(v.searches, ["asc"], "no second search when the history was read in this run")
+
+    def test_undated_match_cannot_disqualify_a_later_objection(self):
+        with mock.patch.object(pv, "api", return_value={"total_count": 1, "items": [{"pull_request": {}}]}):
+            with self.assertRaises(RuntimeError):
+                pv.merge_history("someone")
+        self.assertNotIn("someone", pv._hist)
+        with mock.patch.object(pv, "api", FakeVoter(merges=[day(2)])):
+            self.assertTrue(pv.qualifies("someone", strict=False)[0])
+
+    def test_one_match_proves_a_merge_even_if_search_is_incomplete(self):
+        with mock.patch.object(pv, "api", return_value={"total_count": 1, "incomplete_results": True}):
+            self.assertTrue(pv.has_merged("someone"))
+            with self.assertRaises(RuntimeError):
+                pv.merge_history("someone")
 
     def test_objection_still_refused_without_a_merge_or_too_young(self):
         with mock.patch.object(pv, "api", FakeVoter()):

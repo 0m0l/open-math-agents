@@ -52,6 +52,7 @@ import zipfile
 import zlib
 
 PATIENCE = 900
+LATE = (5, 15, 30, 60)  # pauses before a merge commit's list of files, empty so far, is asked again
 LISTED = {}  # tree id: {path: (mode, id)}
 FLAT = ("proofs", "statements", "reductions")  # folders without folders in them, too large for GitHub's recursive list
 MOST_FILES = 300  # GitHub gives no more in one comparison
@@ -211,11 +212,43 @@ def quoted(name):
     return name if re.fullmatch(r"[!#-\[\]-~]+", name) else json.dumps(name)
 
 
+def late_list(commit, base):
+    """The files of a merge commit whose list came back empty although its tree is not its first parent's: in the first
+    minutes of a commit GitHub can answer before it has the list. Asked again after growing pauses, then of GitHub's
+    comparison of the two commits. An empty list is never taken for an answer; the one found is saved for `submission`."""
+    sha, files = commit["sha"], []
+    for wait in LATE:
+        wait += random.uniform(0, wait / 2)
+        if waited() + wait > PATIENCE:
+            break
+        log(f"GitHub lists no file for a merge commit that changes some: asked again in {wait:.0f} s")
+        time.sleep(wait)
+        waited(wait)
+        again = api_json(f"commits/{sha}")
+        if again["sha"] != sha or [p["sha"] for p in again["parents"]] != [p["sha"] for p in commit["parents"]]:
+            raise Unreadable("GitHub's answer is about another commit")
+        files = again.get("files") or []
+        if files:
+            break
+    else:
+        log("still no file: asked of GitHub's comparison with the first parent")
+    if not files:
+        # (`base` is an ancestor of the merge commit, so this is the same diff)
+        answer = api_json(f"compare/{base}...{sha}")
+        if [answer["status"], answer["base_commit"]["sha"], answer["merge_base_commit"]["sha"]] != ["ahead", base, base]:
+            raise Unreadable("GitHub's comparison is not the one of this merge commit")
+        files = answer.get("files") or []
+    if not files:
+        raise Unreadable("GitHub lists no file for a merge commit that changes some")
+    (STATE / "commit.json").write_text(json.dumps({**commit, "files": files}), encoding="utf-8")
+    return files
+
+
 def change():
     commit, base = merge_commit()
     files = commit.get("files") or []
     if not files and api_json(f"git/commits/{base}")["tree"]["sha"] != commit["commit"]["tree"]["sha"]:
-        raise Unreadable("GitHub lists no file for a merge commit that changes some")
+        files = late_list(commit, base)
     for file in files:
         names = [file["previous_filename"]] if file["status"] == "renamed" else []
         print("\t".join([STATUS.get(file["status"], "X"), *map(quoted, [*names, file["filename"]])]))

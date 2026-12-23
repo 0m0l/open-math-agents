@@ -106,6 +106,15 @@ class ListReports(Base):
             rv.list_reports()
         self.assertEqual(len(searches), 1)
 
+    def test_listing_throttle_keeps_pending_state_and_stops_requests(self):
+        state = {"7": {"pending": True, "t": "", "c": 2}}
+        for error in ("HTTP 429", "403 secondary rate limit"):
+            self.put(state)
+            with self.subTest(error=error), mock.patch.object(rv, "api", side_effect=RuntimeError(error)) as api:
+                rv.main()
+                self.assertEqual(api.call_count, 1)
+                self.assertEqual(self.saved(), state)
+
     def test_search_error_is_retried_not_dropped(self):
         calls = {"n": 0}
 
@@ -113,7 +122,7 @@ class ListReports(Base):
             if path.startswith("search/"):
                 calls["n"] += 1
                 if calls["n"] == 1:
-                    raise RuntimeError("403 secondary rate limit")
+                    raise RuntimeError("HTTP 502")
                 return {"items": [issue(7, labeled=False)]}
             return []
         with mock.patch.object(rv, "api", flaky), mock.patch.object(rv.time, "sleep"):
@@ -222,6 +231,14 @@ class Throttle(Base):
             rv.write("b", "POST", {})
         self.assertEqual(len(sleeps), 1)
         self.assertGreater(sleeps[0], 0.5)
+
+    def test_throttled_during_write_gap(self):
+        with mock.patch.object(rv, "WRITE_GAP", 1.0), mock.patch.object(rv, "api") as api, \
+                mock.patch.object(rv.time, "sleep", lambda _: rv._throttled.set()):
+            rv.write("a", "POST", {})
+            with self.assertRaisesRegex(RuntimeError, "429"):
+                rv.write("b", "POST", {})
+        api.assert_called_once_with("a", "POST", {})
 
     def test_tally_comment_goes_through_the_throttle(self):
         with mock.patch.object(rv, "api", return_value=[]) as api, mock.patch.object(rv, "MAX_WRITES", 0):
@@ -1176,6 +1193,45 @@ class LiveReadsInBatches(GroupedCommits):
         self.assertEqual(len(checks), 1)
         self.assertEqual((gh.closed(), gh.commits), ([], []))
 
+    def test_late_throttle_cannot_starve_waiting_reports_or_replay_votes(self):
+        # Oldest first: 13 and 12 are waiting when the next comment list repeatedly hits a limit.
+        gh = GitHub(self.ready, self.votes)
+        refused = []
+
+        def api(path, method="GET", fields=None, paginate=False):
+            if "/issues/11/comments?" in path:
+                refused.append(path)
+                raise RuntimeError("gh: Too Many Requests (HTTP 429)")
+            return gh(path, method, fields, paginate)
+
+        with mock.patch.object(rv, "api", api), mock.patch.object(rv, "LIVE_READS", 1):
+            rv.main()
+            self.assertEqual((gh.closed(), gh.commits), ([], []))
+            self.assertEqual(set(self.saved()), {"12", "13"})
+            self.votes[12].pop()  # a confirmation was withdrawn before the next pass
+            rv.main()
+        self.assertEqual(len(refused), 1)
+        self.assertEqual(gh.closed(), [f"repos/{rv.REPO}/issues/13"])
+        self.assertEqual(list(gh.files[rv.CR_PATH]["flagged"]), ["p-13"])
+        self.assertEqual(self.saved()["12"]["c"], 1)
+
+    def test_smaller_batch_after_repeated_throttle_at_final_check(self):
+        gh = GitHub(self.ready, self.votes)
+
+        def api(path, method="GET", fields=None, paginate=False):
+            if method == "GET" and path.endswith("/issues/11"):
+                raise RuntimeError("HTTP 429")
+            return gh(path, method, fields, paginate)
+
+        with mock.patch.object(rv, "api", api):
+            rv.main()
+            rv.main()
+            self.assertEqual((gh.closed(), gh.commits), ([], []))
+            rv.main()
+        self.assertEqual(len(gh.commits), 1)
+        self.assertIn(f"repos/{rv.REPO}/issues/13", gh.closed())
+        self.assertNotIn("u", self.saved()["11"])
+
     def test_mid_pass_flush_shares_the_live_read_limit(self):
         class SlowLast(GitHub):
             def __call__(self, path, *args, **kwargs):
@@ -1201,6 +1257,7 @@ class LiveReadsInBatches(GroupedCommits):
         with mock.patch.object(rv, "api", api):
             rv.main()
         self.assertEqual((len(gh.commits), len(attempts)), (1, 1))
+        self.assertFalse(any("/dispatches" in path for _, path in gh.calls))
         self.assertTrue(all("u" not in entry for entry in self.saved().values()))
 
     def test_voter_rate_limit_stops_further_lookups(self):

@@ -1,6 +1,20 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H2_R1_H2_R1_H1_R1_H1_R1_H4_R1_H3_R1_H1_R1_H3_R1_H1_R1
 import Mathlib
 
+-- Credit: @mjkang-estrella
+/-!
+Use an adaptive family of pairwise separated rectangles in the height-angle
+grid. For this interval I selected rectangles by evaluating the corner
+margins, rejecting overlaps and adding high-area tiles first. The dyadic
+enclosures, rectangle data and their area certificate below are specific
+to the interval. Every inequality is checked again in Lean.
+
+The general EHP interval arithmetic, error bounds, trig table and soundness
+lemmas through EHP.rectangleList_sum are from @bigdegenenergy. The
+application to rectangle lists follows their proof (Apache-2.0).
+Source: https://github.com/lefttosolve2/open-math-agents/blob/00755bb3479d5b02fa86412266a0d0368668cf27/proofs/Erdos114.erdos_114.R1.H2.R1.H4.R2.H2.R1.H1.R1.H2.R1.H2.R1.H3.R1.H4.R1.H1.R1.H1.R1.H2.lean
+-/
+
 noncomputable section
 def dP (m p : Int) : Dyadic := Dyadic.ofIntWithPrec m p
 instance : LinearOrder Dyadic where
@@ -6547,584 +6561,133 @@ end
 section
 open Inclusion
 namespace EHP.QuarticCertificates.S2P050To052
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
+
 def parameterBox : ComplexDyadicInterval := quarticChartBox 2 (quarticParameterRange 50 52) 60
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
+
 def input : QuarticInput where
-  E := ⟨(.Icc (dP (-9655951) 24) (dP (-9061676) 24)), (.Icc (dP (-14221627) 24) (dP (-13638506) 24))⟩
-  J := ⟨(.Icc (dP 10529299 24) (dP 11379246 24)), (.Icc (dP 11139872 24) (dP 11978053 24))⟩
-  C := ⟨(.Icc (dP 7841743 24) (dP 8496280 24)), (.Icc (dP 84504 24) (dP 755636 24))⟩
-  Z := ⟨(.Icc (dP (-15767169) 24) (dP (-15628409) 24)), (.Icc (dP (-2718755) 24) (dP (-2568659) 24))⟩
-  F := (15999851 / 16777216)
-  G := (4151583 / 8388608)
-  gamma := (3559179 / 4194304)
-set_option maxRecDepth 20000 in
+  E := ⟨(.Icc (dP (-9655950) 24) (dP (-9061677) 24)), (.Icc (dP (-14221626) 24) (dP (-13638507) 24))⟩
+  J := ⟨(.Icc (dP 10529300 24) (dP 11379245 24)), (.Icc (dP 11139873 24) (dP 11978052 24))⟩
+  C := ⟨(.Icc (dP 7841744 24) (dP 8496279 24)), (.Icc (dP 84505 24) (dP 755635 24))⟩
+  Z := ⟨(.Icc (dP (-15767168) 24) (dP (-15628410) 24)), (.Icc (dP (-2718754) 24) (dP (-2568660) 24))⟩
+  F := (15999850 / 16777216)
+  G := (8303165 / 16777216)
+  gamma := (14236717 / 16777216)
+
 set_option maxHeartbeats 4000000 in
 theorem input_checked : quarticInputCheck parameterBox 60 input = true := by decide +kernel
-end EHP.QuarticCertificates.S2P050To052
-end
-section
-open Inclusion
-namespace EHP.QuarticCertificates.S2P050To052
-def rc000 : GridRectangle := ⟨88, 96, 88, 96⟩
-theorem ck000 : quarticRectangleCheck TrigTable.entry input rc000 = true := by decide +kernel
-def rc001 : GridRectangle := ⟨64, 72, 104, 112⟩
-theorem ck001 : quarticRectangleCheck TrigTable.entry input rc001 = true := by decide +kernel
-def rc002 : GridRectangle := ⟨72, 80, 96, 104⟩
-theorem ck002 : quarticRectangleCheck TrigTable.entry input rc002 = true := by decide +kernel
-def rc003 : GridRectangle := ⟨72, 80, 104, 112⟩
-theorem ck003 : quarticRectangleCheck TrigTable.entry input rc003 = true := by decide +kernel
-def rc004 : GridRectangle := ⟨64, 72, 112, 120⟩
-theorem ck004 : quarticRectangleCheck TrigTable.entry input rc004 = true := by decide +kernel
-def rc005 : GridRectangle := ⟨64, 72, 120, 128⟩
-theorem ck005 : quarticRectangleCheck TrigTable.entry input rc005 = true := by decide +kernel
-def rc006 : GridRectangle := ⟨72, 80, 112, 120⟩
-theorem ck006 : quarticRectangleCheck TrigTable.entry input rc006 = true := by decide +kernel
-def rc007 : GridRectangle := ⟨72, 80, 120, 128⟩
-theorem ck007 : quarticRectangleCheck TrigTable.entry input rc007 = true := by decide +kernel
-def rc008 : GridRectangle := ⟨80, 88, 96, 104⟩
-theorem ck008 : quarticRectangleCheck TrigTable.entry input rc008 = true := by decide +kernel
-def rc009 : GridRectangle := ⟨80, 88, 104, 112⟩
-theorem ck009 : quarticRectangleCheck TrigTable.entry input rc009 = true := by decide +kernel
-def rc010 : GridRectangle := ⟨88, 96, 96, 104⟩
-theorem ck010 : quarticRectangleCheck TrigTable.entry input rc010 = true := by decide +kernel
-def rc011 : GridRectangle := ⟨88, 96, 104, 112⟩
-theorem ck011 : quarticRectangleCheck TrigTable.entry input rc011 = true := by decide +kernel
-def rc012 : GridRectangle := ⟨80, 88, 112, 120⟩
-theorem ck012 : quarticRectangleCheck TrigTable.entry input rc012 = true := by decide +kernel
-def rc013 : GridRectangle := ⟨80, 88, 120, 128⟩
-theorem ck013 : quarticRectangleCheck TrigTable.entry input rc013 = true := by decide +kernel
-def rc014 : GridRectangle := ⟨96, 104, 88, 96⟩
-theorem ck014 : quarticRectangleCheck TrigTable.entry input rc014 = true := by decide +kernel
-def rc015 : GridRectangle := ⟨104, 112, 88, 96⟩
-theorem ck015 : quarticRectangleCheck TrigTable.entry input rc015 = true := by decide +kernel
-def rc016 : GridRectangle := ⟨112, 120, 88, 96⟩
-theorem ck016 : quarticRectangleCheck TrigTable.entry input rc016 = true := by decide +kernel
-def rc017 : GridRectangle := ⟨120, 128, 88, 96⟩
-theorem ck017 : quarticRectangleCheck TrigTable.entry input rc017 = true := by decide +kernel
-def rc018 : GridRectangle := ⟨96, 104, 96, 104⟩
-theorem ck018 : quarticRectangleCheck TrigTable.entry input rc018 = true := by decide +kernel
-def rc019 : GridRectangle := ⟨104, 112, 96, 104⟩
-theorem ck019 : quarticRectangleCheck TrigTable.entry input rc019 = true := by decide +kernel
-def rc020 : GridRectangle := ⟨112, 120, 96, 104⟩
-theorem ck020 : quarticRectangleCheck TrigTable.entry input rc020 = true := by decide +kernel
-def rc021 : GridRectangle := ⟨120, 128, 96, 104⟩
-theorem ck021 : quarticRectangleCheck TrigTable.entry input rc021 = true := by decide +kernel
-def rc022 : GridRectangle := ⟨128, 136, 96, 104⟩
-theorem ck022 : quarticRectangleCheck TrigTable.entry input rc022 = true := by decide +kernel
-def rc023 : GridRectangle := ⟨128, 136, 104, 112⟩
-theorem ck023 : quarticRectangleCheck TrigTable.entry input rc023 = true := by decide +kernel
-def rc024 : GridRectangle := ⟨136, 144, 104, 112⟩
-theorem ck024 : quarticRectangleCheck TrigTable.entry input rc024 = true := by decide +kernel
-def rc025 : GridRectangle := ⟨128, 136, 112, 120⟩
-theorem ck025 : quarticRectangleCheck TrigTable.entry input rc025 = true := by decide +kernel
-def rc026 : GridRectangle := ⟨128, 136, 120, 128⟩
-theorem ck026 : quarticRectangleCheck TrigTable.entry input rc026 = true := by decide +kernel
-def rc027 : GridRectangle := ⟨136, 144, 112, 120⟩
-theorem ck027 : quarticRectangleCheck TrigTable.entry input rc027 = true := by decide +kernel
-def rc028 : GridRectangle := ⟨136, 144, 120, 128⟩
-theorem ck028 : quarticRectangleCheck TrigTable.entry input rc028 = true := by decide +kernel
-def rc029 : GridRectangle := ⟨144, 152, 112, 120⟩
-theorem ck029 : quarticRectangleCheck TrigTable.entry input rc029 = true := by decide +kernel
-def rc030 : GridRectangle := ⟨144, 152, 120, 128⟩
-theorem ck030 : quarticRectangleCheck TrigTable.entry input rc030 = true := by decide +kernel
-def rc031 : GridRectangle := ⟨152, 160, 120, 128⟩
-theorem ck031 : quarticRectangleCheck TrigTable.entry input rc031 = true := by decide +kernel
-def rc032 : GridRectangle := ⟨128, 136, 128, 136⟩
-theorem ck032 : quarticRectangleCheck TrigTable.entry input rc032 = true := by decide +kernel
-def rc033 : GridRectangle := ⟨136, 144, 128, 136⟩
-theorem ck033 : quarticRectangleCheck TrigTable.entry input rc033 = true := by decide +kernel
-def rc034 : GridRectangle := ⟨144, 152, 128, 136⟩
-theorem ck034 : quarticRectangleCheck TrigTable.entry input rc034 = true := by decide +kernel
-def rc035 : GridRectangle := ⟨56, 60, 112, 120⟩
-theorem ck035 : quarticRectangleCheck TrigTable.entry input rc035 = true := by decide +kernel
-def rc036 : GridRectangle := ⟨60, 64, 112, 120⟩
-theorem ck036 : quarticRectangleCheck TrigTable.entry input rc036 = true := by decide +kernel
-def rc037 : GridRectangle := ⟨56, 60, 120, 128⟩
-theorem ck037 : quarticRectangleCheck TrigTable.entry input rc037 = true := by decide +kernel
-def rc038 : GridRectangle := ⟨60, 64, 120, 128⟩
-theorem ck038 : quarticRectangleCheck TrigTable.entry input rc038 = true := by decide +kernel
-def rc039 : GridRectangle := ⟨80, 84, 88, 96⟩
-theorem ck039 : quarticRectangleCheck TrigTable.entry input rc039 = true := by decide +kernel
-def rc040 : GridRectangle := ⟨84, 88, 88, 96⟩
-theorem ck040 : quarticRectangleCheck TrigTable.entry input rc040 = true := by decide +kernel
-def rc041 : GridRectangle := ⟨88, 92, 112, 120⟩
-theorem ck041 : quarticRectangleCheck TrigTable.entry input rc041 = true := by decide +kernel
-def rc042 : GridRectangle := ⟨92, 96, 112, 120⟩
-theorem ck042 : quarticRectangleCheck TrigTable.entry input rc042 = true := by decide +kernel
-def rc043 : GridRectangle := ⟨88, 92, 120, 128⟩
-theorem ck043 : quarticRectangleCheck TrigTable.entry input rc043 = true := by decide +kernel
-def rc044 : GridRectangle := ⟨92, 96, 120, 128⟩
-theorem ck044 : quarticRectangleCheck TrigTable.entry input rc044 = true := by decide +kernel
-def rc045 : GridRectangle := ⟨96, 100, 104, 112⟩
-theorem ck045 : quarticRectangleCheck TrigTable.entry input rc045 = true := by decide +kernel
-def rc046 : GridRectangle := ⟨100, 104, 104, 112⟩
-theorem ck046 : quarticRectangleCheck TrigTable.entry input rc046 = true := by decide +kernel
-def rc047 : GridRectangle := ⟨104, 108, 104, 112⟩
-theorem ck047 : quarticRectangleCheck TrigTable.entry input rc047 = true := by decide +kernel
-def rc048 : GridRectangle := ⟨108, 112, 104, 112⟩
-theorem ck048 : quarticRectangleCheck TrigTable.entry input rc048 = true := by decide +kernel
-def rc049 : GridRectangle := ⟨96, 100, 112, 120⟩
-theorem ck049 : quarticRectangleCheck TrigTable.entry input rc049 = true := by decide +kernel
-def rc050 : GridRectangle := ⟨112, 116, 104, 112⟩
-theorem ck050 : quarticRectangleCheck TrigTable.entry input rc050 = true := by decide +kernel
-def rc051 : GridRectangle := ⟨116, 120, 104, 112⟩
-theorem ck051 : quarticRectangleCheck TrigTable.entry input rc051 = true := by decide +kernel
-def rc052 : GridRectangle := ⟨120, 124, 104, 112⟩
-theorem ck052 : quarticRectangleCheck TrigTable.entry input rc052 = true := by decide +kernel
-def rc053 : GridRectangle := ⟨124, 128, 104, 112⟩
-theorem ck053 : quarticRectangleCheck TrigTable.entry input rc053 = true := by decide +kernel
-def rc054 : GridRectangle := ⟨124, 128, 112, 120⟩
-theorem ck054 : quarticRectangleCheck TrigTable.entry input rc054 = true := by decide +kernel
-def rc055 : GridRectangle := ⟨120, 124, 120, 128⟩
-theorem ck055 : quarticRectangleCheck TrigTable.entry input rc055 = true := by decide +kernel
-def rc056 : GridRectangle := ⟨124, 128, 120, 128⟩
-theorem ck056 : quarticRectangleCheck TrigTable.entry input rc056 = true := by decide +kernel
-def rc057 : GridRectangle := ⟨76, 80, 128, 136⟩
-theorem ck057 : quarticRectangleCheck TrigTable.entry input rc057 = true := by decide +kernel
-def rc058 : GridRectangle := ⟨80, 84, 128, 136⟩
-theorem ck058 : quarticRectangleCheck TrigTable.entry input rc058 = true := by decide +kernel
-def rc059 : GridRectangle := ⟨120, 124, 128, 136⟩
-theorem ck059 : quarticRectangleCheck TrigTable.entry input rc059 = true := by decide +kernel
-def rc060 : GridRectangle := ⟨124, 128, 128, 136⟩
-theorem ck060 : quarticRectangleCheck TrigTable.entry input rc060 = true := by decide +kernel
-def rc061 : GridRectangle := ⟨128, 132, 88, 96⟩
-theorem ck061 : quarticRectangleCheck TrigTable.entry input rc061 = true := by decide +kernel
-def rc062 : GridRectangle := ⟨136, 140, 96, 104⟩
-theorem ck062 : quarticRectangleCheck TrigTable.entry input rc062 = true := by decide +kernel
-def rc063 : GridRectangle := ⟨140, 144, 96, 104⟩
-theorem ck063 : quarticRectangleCheck TrigTable.entry input rc063 = true := by decide +kernel
-end EHP.QuarticCertificates.S2P050To052
-end
-section
-open Inclusion
-namespace EHP.QuarticCertificates.S2P050To052
-def rc064 : GridRectangle := ⟨144, 148, 104, 112⟩
-theorem ck064 : quarticRectangleCheck TrigTable.entry input rc064 = true := by decide +kernel
-def rc065 : GridRectangle := ⟨148, 152, 104, 112⟩
-theorem ck065 : quarticRectangleCheck TrigTable.entry input rc065 = true := by decide +kernel
-def rc066 : GridRectangle := ⟨152, 156, 112, 120⟩
-theorem ck066 : quarticRectangleCheck TrigTable.entry input rc066 = true := by decide +kernel
-def rc067 : GridRectangle := ⟨156, 160, 112, 120⟩
-theorem ck067 : quarticRectangleCheck TrigTable.entry input rc067 = true := by decide +kernel
-def rc068 : GridRectangle := ⟨160, 164, 120, 128⟩
-theorem ck068 : quarticRectangleCheck TrigTable.entry input rc068 = true := by decide +kernel
-def rc069 : GridRectangle := ⟨152, 156, 128, 136⟩
-theorem ck069 : quarticRectangleCheck TrigTable.entry input rc069 = true := by decide +kernel
-def rc070 : GridRectangle := ⟨188, 192, 136, 144⟩
-theorem ck070 : quarticRectangleCheck TrigTable.entry input rc070 = true := by decide +kernel
-def rc071 : GridRectangle := ⟨180, 184, 144, 152⟩
-theorem ck071 : quarticRectangleCheck TrigTable.entry input rc071 = true := by decide +kernel
-def rc072 : GridRectangle := ⟨184, 188, 144, 152⟩
-theorem ck072 : quarticRectangleCheck TrigTable.entry input rc072 = true := by decide +kernel
-def rc073 : GridRectangle := ⟨188, 192, 144, 152⟩
-theorem ck073 : quarticRectangleCheck TrigTable.entry input rc073 = true := by decide +kernel
-def rc074 : GridRectangle := ⟨192, 196, 136, 144⟩
-theorem ck074 : quarticRectangleCheck TrigTable.entry input rc074 = true := by decide +kernel
-def rc075 : GridRectangle := ⟨196, 200, 136, 144⟩
-theorem ck075 : quarticRectangleCheck TrigTable.entry input rc075 = true := by decide +kernel
-def rc076 : GridRectangle := ⟨200, 204, 128, 136⟩
-theorem ck076 : quarticRectangleCheck TrigTable.entry input rc076 = true := by decide +kernel
-def rc077 : GridRectangle := ⟨200, 204, 136, 144⟩
-theorem ck077 : quarticRectangleCheck TrigTable.entry input rc077 = true := by decide +kernel
-def rc078 : GridRectangle := ⟨204, 208, 136, 144⟩
-theorem ck078 : quarticRectangleCheck TrigTable.entry input rc078 = true := by decide +kernel
-def rc079 : GridRectangle := ⟨192, 196, 144, 152⟩
-theorem ck079 : quarticRectangleCheck TrigTable.entry input rc079 = true := by decide +kernel
-def rc080 : GridRectangle := ⟨196, 200, 144, 152⟩
-theorem ck080 : quarticRectangleCheck TrigTable.entry input rc080 = true := by decide +kernel
-def rc081 : GridRectangle := ⟨208, 212, 136, 144⟩
-theorem ck081 : quarticRectangleCheck TrigTable.entry input rc081 = true := by decide +kernel
-def rc082 : GridRectangle := ⟨60, 64, 104, 108⟩
-theorem ck082 : quarticRectangleCheck TrigTable.entry input rc082 = true := by decide +kernel
-def rc083 : GridRectangle := ⟨60, 64, 108, 112⟩
-theorem ck083 : quarticRectangleCheck TrigTable.entry input rc083 = true := by decide +kernel
-def rc084 : GridRectangle := ⟨52, 56, 116, 120⟩
-theorem ck084 : quarticRectangleCheck TrigTable.entry input rc084 = true := by decide +kernel
-def rc085 : GridRectangle := ⟨52, 56, 120, 124⟩
-theorem ck085 : quarticRectangleCheck TrigTable.entry input rc085 = true := by decide +kernel
-def rc086 : GridRectangle := ⟨52, 56, 124, 128⟩
-theorem ck086 : quarticRectangleCheck TrigTable.entry input rc086 = true := by decide +kernel
-def rc087 : GridRectangle := ⟨76, 80, 92, 96⟩
-theorem ck087 : quarticRectangleCheck TrigTable.entry input rc087 = true := by decide +kernel
-def rc088 : GridRectangle := ⟨88, 92, 84, 88⟩
-theorem ck088 : quarticRectangleCheck TrigTable.entry input rc088 = true := by decide +kernel
-def rc089 : GridRectangle := ⟨92, 96, 84, 88⟩
-theorem ck089 : quarticRectangleCheck TrigTable.entry input rc089 = true := by decide +kernel
-def rc090 : GridRectangle := ⟨64, 68, 100, 104⟩
-theorem ck090 : quarticRectangleCheck TrigTable.entry input rc090 = true := by decide +kernel
-def rc091 : GridRectangle := ⟨68, 72, 96, 100⟩
-theorem ck091 : quarticRectangleCheck TrigTable.entry input rc091 = true := by decide +kernel
-def rc092 : GridRectangle := ⟨68, 72, 100, 104⟩
-theorem ck092 : quarticRectangleCheck TrigTable.entry input rc092 = true := by decide +kernel
-def rc093 : GridRectangle := ⟨96, 100, 84, 88⟩
-theorem ck093 : quarticRectangleCheck TrigTable.entry input rc093 = true := by decide +kernel
-def rc094 : GridRectangle := ⟨100, 104, 84, 88⟩
-theorem ck094 : quarticRectangleCheck TrigTable.entry input rc094 = true := by decide +kernel
-def rc095 : GridRectangle := ⟨104, 108, 84, 88⟩
-theorem ck095 : quarticRectangleCheck TrigTable.entry input rc095 = true := by decide +kernel
-def rc096 : GridRectangle := ⟨108, 112, 84, 88⟩
-theorem ck096 : quarticRectangleCheck TrigTable.entry input rc096 = true := by decide +kernel
-def rc097 : GridRectangle := ⟨112, 116, 84, 88⟩
-theorem ck097 : quarticRectangleCheck TrigTable.entry input rc097 = true := by decide +kernel
-def rc098 : GridRectangle := ⟨116, 120, 84, 88⟩
-theorem ck098 : quarticRectangleCheck TrigTable.entry input rc098 = true := by decide +kernel
-def rc099 : GridRectangle := ⟨120, 124, 84, 88⟩
-theorem ck099 : quarticRectangleCheck TrigTable.entry input rc099 = true := by decide +kernel
-def rc100 : GridRectangle := ⟨124, 128, 84, 88⟩
-theorem ck100 : quarticRectangleCheck TrigTable.entry input rc100 = true := by decide +kernel
-def rc101 : GridRectangle := ⟨100, 104, 112, 116⟩
-theorem ck101 : quarticRectangleCheck TrigTable.entry input rc101 = true := by decide +kernel
-def rc102 : GridRectangle := ⟨100, 104, 116, 120⟩
-theorem ck102 : quarticRectangleCheck TrigTable.entry input rc102 = true := by decide +kernel
-def rc103 : GridRectangle := ⟨96, 100, 120, 124⟩
-theorem ck103 : quarticRectangleCheck TrigTable.entry input rc103 = true := by decide +kernel
-def rc104 : GridRectangle := ⟨96, 100, 124, 128⟩
-theorem ck104 : quarticRectangleCheck TrigTable.entry input rc104 = true := by decide +kernel
-def rc105 : GridRectangle := ⟨104, 108, 112, 116⟩
-theorem ck105 : quarticRectangleCheck TrigTable.entry input rc105 = true := by decide +kernel
-def rc106 : GridRectangle := ⟨108, 112, 112, 116⟩
-theorem ck106 : quarticRectangleCheck TrigTable.entry input rc106 = true := by decide +kernel
-def rc107 : GridRectangle := ⟨112, 116, 112, 116⟩
-theorem ck107 : quarticRectangleCheck TrigTable.entry input rc107 = true := by decide +kernel
-def rc108 : GridRectangle := ⟨116, 120, 112, 116⟩
-theorem ck108 : quarticRectangleCheck TrigTable.entry input rc108 = true := by decide +kernel
-def rc109 : GridRectangle := ⟨116, 120, 116, 120⟩
-theorem ck109 : quarticRectangleCheck TrigTable.entry input rc109 = true := by decide +kernel
-def rc110 : GridRectangle := ⟨116, 120, 120, 124⟩
-theorem ck110 : quarticRectangleCheck TrigTable.entry input rc110 = true := by decide +kernel
-def rc111 : GridRectangle := ⟨116, 120, 124, 128⟩
-theorem ck111 : quarticRectangleCheck TrigTable.entry input rc111 = true := by decide +kernel
-def rc112 : GridRectangle := ⟨120, 124, 112, 116⟩
-theorem ck112 : quarticRectangleCheck TrigTable.entry input rc112 = true := by decide +kernel
-def rc113 : GridRectangle := ⟨120, 124, 116, 120⟩
-theorem ck113 : quarticRectangleCheck TrigTable.entry input rc113 = true := by decide +kernel
-def rc114 : GridRectangle := ⟨52, 56, 128, 132⟩
-theorem ck114 : quarticRectangleCheck TrigTable.entry input rc114 = true := by decide +kernel
-def rc115 : GridRectangle := ⟨56, 60, 128, 132⟩
-theorem ck115 : quarticRectangleCheck TrigTable.entry input rc115 = true := by decide +kernel
-def rc116 : GridRectangle := ⟨60, 64, 128, 132⟩
-theorem ck116 : quarticRectangleCheck TrigTable.entry input rc116 = true := by decide +kernel
-def rc117 : GridRectangle := ⟨64, 68, 128, 132⟩
-theorem ck117 : quarticRectangleCheck TrigTable.entry input rc117 = true := by decide +kernel
-def rc118 : GridRectangle := ⟨64, 68, 132, 136⟩
-theorem ck118 : quarticRectangleCheck TrigTable.entry input rc118 = true := by decide +kernel
-def rc119 : GridRectangle := ⟨68, 72, 128, 132⟩
-theorem ck119 : quarticRectangleCheck TrigTable.entry input rc119 = true := by decide +kernel
-def rc120 : GridRectangle := ⟨68, 72, 132, 136⟩
-theorem ck120 : quarticRectangleCheck TrigTable.entry input rc120 = true := by decide +kernel
-def rc121 : GridRectangle := ⟨72, 76, 128, 132⟩
-theorem ck121 : quarticRectangleCheck TrigTable.entry input rc121 = true := by decide +kernel
-def rc122 : GridRectangle := ⟨72, 76, 132, 136⟩
-theorem ck122 : quarticRectangleCheck TrigTable.entry input rc122 = true := by decide +kernel
-def rc123 : GridRectangle := ⟨84, 88, 128, 132⟩
-theorem ck123 : quarticRectangleCheck TrigTable.entry input rc123 = true := by decide +kernel
-def rc124 : GridRectangle := ⟨84, 88, 132, 136⟩
-theorem ck124 : quarticRectangleCheck TrigTable.entry input rc124 = true := by decide +kernel
-def rc125 : GridRectangle := ⟨88, 92, 128, 132⟩
-theorem ck125 : quarticRectangleCheck TrigTable.entry input rc125 = true := by decide +kernel
-def rc126 : GridRectangle := ⟨88, 92, 132, 136⟩
-theorem ck126 : quarticRectangleCheck TrigTable.entry input rc126 = true := by decide +kernel
-def rc127 : GridRectangle := ⟨92, 96, 128, 132⟩
-theorem ck127 : quarticRectangleCheck TrigTable.entry input rc127 = true := by decide +kernel
-end EHP.QuarticCertificates.S2P050To052
-end
-section
-open Inclusion
-namespace EHP.QuarticCertificates.S2P050To052
-def rc128 : GridRectangle := ⟨116, 120, 128, 132⟩
-theorem ck128 : quarticRectangleCheck TrigTable.entry input rc128 = true := by decide +kernel
-def rc129 : GridRectangle := ⟨124, 128, 136, 140⟩
-theorem ck129 : quarticRectangleCheck TrigTable.entry input rc129 = true := by decide +kernel
-def rc130 : GridRectangle := ⟨132, 136, 88, 92⟩
-theorem ck130 : quarticRectangleCheck TrigTable.entry input rc130 = true := by decide +kernel
-def rc131 : GridRectangle := ⟨132, 136, 92, 96⟩
-theorem ck131 : quarticRectangleCheck TrigTable.entry input rc131 = true := by decide +kernel
-def rc132 : GridRectangle := ⟨136, 140, 92, 96⟩
-theorem ck132 : quarticRectangleCheck TrigTable.entry input rc132 = true := by decide +kernel
-def rc133 : GridRectangle := ⟨144, 148, 100, 104⟩
-theorem ck133 : quarticRectangleCheck TrigTable.entry input rc133 = true := by decide +kernel
-def rc134 : GridRectangle := ⟨152, 156, 108, 112⟩
-theorem ck134 : quarticRectangleCheck TrigTable.entry input rc134 = true := by decide +kernel
-def rc135 : GridRectangle := ⟨160, 164, 116, 120⟩
-theorem ck135 : quarticRectangleCheck TrigTable.entry input rc135 = true := by decide +kernel
-def rc136 : GridRectangle := ⟨164, 168, 124, 128⟩
-theorem ck136 : quarticRectangleCheck TrigTable.entry input rc136 = true := by decide +kernel
-def rc137 : GridRectangle := ⟨128, 132, 136, 140⟩
-theorem ck137 : quarticRectangleCheck TrigTable.entry input rc137 = true := by decide +kernel
-def rc138 : GridRectangle := ⟨128, 132, 140, 144⟩
-theorem ck138 : quarticRectangleCheck TrigTable.entry input rc138 = true := by decide +kernel
-def rc139 : GridRectangle := ⟨132, 136, 136, 140⟩
-theorem ck139 : quarticRectangleCheck TrigTable.entry input rc139 = true := by decide +kernel
-def rc140 : GridRectangle := ⟨132, 136, 140, 144⟩
-theorem ck140 : quarticRectangleCheck TrigTable.entry input rc140 = true := by decide +kernel
-def rc141 : GridRectangle := ⟨136, 140, 136, 140⟩
-theorem ck141 : quarticRectangleCheck TrigTable.entry input rc141 = true := by decide +kernel
-def rc142 : GridRectangle := ⟨136, 140, 140, 144⟩
-theorem ck142 : quarticRectangleCheck TrigTable.entry input rc142 = true := by decide +kernel
-def rc143 : GridRectangle := ⟨140, 144, 136, 140⟩
-theorem ck143 : quarticRectangleCheck TrigTable.entry input rc143 = true := by decide +kernel
-def rc144 : GridRectangle := ⟨140, 144, 140, 144⟩
-theorem ck144 : quarticRectangleCheck TrigTable.entry input rc144 = true := by decide +kernel
-def rc145 : GridRectangle := ⟨144, 148, 136, 140⟩
-theorem ck145 : quarticRectangleCheck TrigTable.entry input rc145 = true := by decide +kernel
-def rc146 : GridRectangle := ⟨144, 148, 140, 144⟩
-theorem ck146 : quarticRectangleCheck TrigTable.entry input rc146 = true := by decide +kernel
-def rc147 : GridRectangle := ⟨148, 152, 136, 140⟩
-theorem ck147 : quarticRectangleCheck TrigTable.entry input rc147 = true := by decide +kernel
-def rc148 : GridRectangle := ⟨156, 160, 128, 132⟩
-theorem ck148 : quarticRectangleCheck TrigTable.entry input rc148 = true := by decide +kernel
-def rc149 : GridRectangle := ⟨156, 160, 132, 136⟩
-theorem ck149 : quarticRectangleCheck TrigTable.entry input rc149 = true := by decide +kernel
-def rc150 : GridRectangle := ⟨160, 164, 128, 132⟩
-theorem ck150 : quarticRectangleCheck TrigTable.entry input rc150 = true := by decide +kernel
-def rc151 : GridRectangle := ⟨172, 176, 148, 152⟩
-theorem ck151 : quarticRectangleCheck TrigTable.entry input rc151 = true := by decide +kernel
-def rc152 : GridRectangle := ⟨168, 172, 152, 156⟩
-theorem ck152 : quarticRectangleCheck TrigTable.entry input rc152 = true := by decide +kernel
-def rc153 : GridRectangle := ⟨172, 176, 152, 156⟩
-theorem ck153 : quarticRectangleCheck TrigTable.entry input rc153 = true := by decide +kernel
-def rc154 : GridRectangle := ⟨172, 176, 156, 160⟩
-theorem ck154 : quarticRectangleCheck TrigTable.entry input rc154 = true := by decide +kernel
-def rc155 : GridRectangle := ⟨180, 184, 136, 140⟩
-theorem ck155 : quarticRectangleCheck TrigTable.entry input rc155 = true := by decide +kernel
-def rc156 : GridRectangle := ⟨180, 184, 140, 144⟩
-theorem ck156 : quarticRectangleCheck TrigTable.entry input rc156 = true := by decide +kernel
-def rc157 : GridRectangle := ⟨188, 192, 132, 136⟩
-theorem ck157 : quarticRectangleCheck TrigTable.entry input rc157 = true := by decide +kernel
-def rc158 : GridRectangle := ⟨184, 188, 136, 140⟩
-theorem ck158 : quarticRectangleCheck TrigTable.entry input rc158 = true := by decide +kernel
-def rc159 : GridRectangle := ⟨184, 188, 140, 144⟩
-theorem ck159 : quarticRectangleCheck TrigTable.entry input rc159 = true := by decide +kernel
-def rc160 : GridRectangle := ⟨176, 180, 144, 148⟩
-theorem ck160 : quarticRectangleCheck TrigTable.entry input rc160 = true := by decide +kernel
-def rc161 : GridRectangle := ⟨176, 180, 148, 152⟩
-theorem ck161 : quarticRectangleCheck TrigTable.entry input rc161 = true := by decide +kernel
-def rc162 : GridRectangle := ⟨176, 180, 152, 156⟩
-theorem ck162 : quarticRectangleCheck TrigTable.entry input rc162 = true := by decide +kernel
-def rc163 : GridRectangle := ⟨176, 180, 156, 160⟩
-theorem ck163 : quarticRectangleCheck TrigTable.entry input rc163 = true := by decide +kernel
-def rc164 : GridRectangle := ⟨180, 184, 152, 156⟩
-theorem ck164 : quarticRectangleCheck TrigTable.entry input rc164 = true := by decide +kernel
-def rc165 : GridRectangle := ⟨184, 188, 152, 156⟩
-theorem ck165 : quarticRectangleCheck TrigTable.entry input rc165 = true := by decide +kernel
-def rc166 : GridRectangle := ⟨188, 192, 152, 156⟩
-theorem ck166 : quarticRectangleCheck TrigTable.entry input rc166 = true := by decide +kernel
-def rc167 : GridRectangle := ⟨192, 196, 128, 132⟩
-theorem ck167 : quarticRectangleCheck TrigTable.entry input rc167 = true := by decide +kernel
-def rc168 : GridRectangle := ⟨192, 196, 132, 136⟩
-theorem ck168 : quarticRectangleCheck TrigTable.entry input rc168 = true := by decide +kernel
-def rc169 : GridRectangle := ⟨196, 200, 128, 132⟩
-theorem ck169 : quarticRectangleCheck TrigTable.entry input rc169 = true := by decide +kernel
-def rc170 : GridRectangle := ⟨196, 200, 132, 136⟩
-theorem ck170 : quarticRectangleCheck TrigTable.entry input rc170 = true := by decide +kernel
-def rc171 : GridRectangle := ⟨204, 208, 128, 132⟩
-theorem ck171 : quarticRectangleCheck TrigTable.entry input rc171 = true := by decide +kernel
-def rc172 : GridRectangle := ⟨204, 208, 132, 136⟩
-theorem ck172 : quarticRectangleCheck TrigTable.entry input rc172 = true := by decide +kernel
-def rc173 : GridRectangle := ⟨192, 196, 152, 156⟩
-theorem ck173 : quarticRectangleCheck TrigTable.entry input rc173 = true := by decide +kernel
-def rc174 : GridRectangle := ⟨200, 204, 144, 148⟩
-theorem ck174 : quarticRectangleCheck TrigTable.entry input rc174 = true := by decide +kernel
-def rc175 : GridRectangle := ⟨200, 204, 148, 152⟩
-theorem ck175 : quarticRectangleCheck TrigTable.entry input rc175 = true := by decide +kernel
-def rc176 : GridRectangle := ⟨204, 208, 144, 148⟩
-theorem ck176 : quarticRectangleCheck TrigTable.entry input rc176 = true := by decide +kernel
-def rc177 : GridRectangle := ⟨208, 212, 128, 132⟩
-theorem ck177 : quarticRectangleCheck TrigTable.entry input rc177 = true := by decide +kernel
-def rc178 : GridRectangle := ⟨208, 212, 132, 136⟩
-theorem ck178 : quarticRectangleCheck TrigTable.entry input rc178 = true := by decide +kernel
-def rc179 : GridRectangle := ⟨212, 216, 128, 132⟩
-theorem ck179 : quarticRectangleCheck TrigTable.entry input rc179 = true := by decide +kernel
-def rc180 : GridRectangle := ⟨212, 216, 132, 136⟩
-theorem ck180 : quarticRectangleCheck TrigTable.entry input rc180 = true := by decide +kernel
-def rc181 : GridRectangle := ⟨212, 216, 136, 140⟩
-theorem ck181 : quarticRectangleCheck TrigTable.entry input rc181 = true := by decide +kernel
-def rc182 : GridRectangle := ⟨212, 216, 140, 144⟩
-theorem ck182 : quarticRectangleCheck TrigTable.entry input rc182 = true := by decide +kernel
-def rc183 : GridRectangle := ⟨216, 220, 132, 136⟩
-theorem ck183 : quarticRectangleCheck TrigTable.entry input rc183 = true := by decide +kernel
-def rc184 : GridRectangle := ⟨216, 220, 136, 140⟩
-theorem ck184 : quarticRectangleCheck TrigTable.entry input rc184 = true := by decide +kernel
-def rc185 : GridRectangle := ⟨208, 212, 144, 148⟩
-theorem ck185 : quarticRectangleCheck TrigTable.entry input rc185 = true := by decide +kernel
-def rc186 : GridRectangle := ⟨56, 58, 108, 112⟩
-theorem ck186 : quarticRectangleCheck TrigTable.entry input rc186 = true := by decide +kernel
-def rc187 : GridRectangle := ⟨58, 60, 108, 112⟩
-theorem ck187 : quarticRectangleCheck TrigTable.entry input rc187 = true := by decide +kernel
-def rc188 : GridRectangle := ⟨50, 52, 116, 120⟩
-theorem ck188 : quarticRectangleCheck TrigTable.entry input rc188 = true := by decide +kernel
-def rc189 : GridRectangle := ⟨54, 56, 112, 116⟩
-theorem ck189 : quarticRectangleCheck TrigTable.entry input rc189 = true := by decide +kernel
-def rc190 : GridRectangle := ⟨48, 50, 120, 124⟩
-theorem ck190 : quarticRectangleCheck TrigTable.entry input rc190 = true := by decide +kernel
-def rc191 : GridRectangle := ⟨50, 52, 120, 124⟩
-theorem ck191 : quarticRectangleCheck TrigTable.entry input rc191 = true := by decide +kernel
-end EHP.QuarticCertificates.S2P050To052
-end
-section
-open Inclusion
-namespace EHP.QuarticCertificates.S2P050To052
-def rc192 : GridRectangle := ⟨48, 50, 124, 128⟩
-theorem ck192 : quarticRectangleCheck TrigTable.entry input rc192 = true := by decide +kernel
-def rc193 : GridRectangle := ⟨50, 52, 124, 128⟩
-theorem ck193 : quarticRectangleCheck TrigTable.entry input rc193 = true := by decide +kernel
-def rc194 : GridRectangle := ⟨74, 76, 92, 96⟩
-theorem ck194 : quarticRectangleCheck TrigTable.entry input rc194 = true := by decide +kernel
-def rc195 : GridRectangle := ⟨106, 108, 80, 84⟩
-theorem ck195 : quarticRectangleCheck TrigTable.entry input rc195 = true := by decide +kernel
-def rc196 : GridRectangle := ⟨108, 110, 80, 84⟩
-theorem ck196 : quarticRectangleCheck TrigTable.entry input rc196 = true := by decide +kernel
-def rc197 : GridRectangle := ⟨100, 102, 120, 124⟩
-theorem ck197 : quarticRectangleCheck TrigTable.entry input rc197 = true := by decide +kernel
-def rc198 : GridRectangle := ⟨102, 104, 120, 124⟩
-theorem ck198 : quarticRectangleCheck TrigTable.entry input rc198 = true := by decide +kernel
-def rc199 : GridRectangle := ⟨100, 102, 124, 128⟩
-theorem ck199 : quarticRectangleCheck TrigTable.entry input rc199 = true := by decide +kernel
-def rc200 : GridRectangle := ⟨104, 106, 116, 120⟩
-theorem ck200 : quarticRectangleCheck TrigTable.entry input rc200 = true := by decide +kernel
-def rc201 : GridRectangle := ⟨114, 116, 116, 120⟩
-theorem ck201 : quarticRectangleCheck TrigTable.entry input rc201 = true := by decide +kernel
-def rc202 : GridRectangle := ⟨114, 116, 120, 124⟩
-theorem ck202 : quarticRectangleCheck TrigTable.entry input rc202 = true := by decide +kernel
-def rc203 : GridRectangle := ⟨114, 116, 124, 128⟩
-theorem ck203 : quarticRectangleCheck TrigTable.entry input rc203 = true := by decide +kernel
-def rc204 : GridRectangle := ⟨50, 52, 128, 132⟩
-theorem ck204 : quarticRectangleCheck TrigTable.entry input rc204 = true := by decide +kernel
-def rc205 : GridRectangle := ⟨58, 60, 132, 136⟩
-theorem ck205 : quarticRectangleCheck TrigTable.entry input rc205 = true := by decide +kernel
-def rc206 : GridRectangle := ⟨60, 62, 132, 136⟩
-theorem ck206 : quarticRectangleCheck TrigTable.entry input rc206 = true := by decide +kernel
-def rc207 : GridRectangle := ⟨62, 64, 132, 136⟩
-theorem ck207 : quarticRectangleCheck TrigTable.entry input rc207 = true := by decide +kernel
-def rc208 : GridRectangle := ⟨92, 94, 132, 136⟩
-theorem ck208 : quarticRectangleCheck TrigTable.entry input rc208 = true := by decide +kernel
-def rc209 : GridRectangle := ⟨96, 98, 128, 132⟩
-theorem ck209 : quarticRectangleCheck TrigTable.entry input rc209 = true := by decide +kernel
-def rc210 : GridRectangle := ⟨98, 100, 128, 132⟩
-theorem ck210 : quarticRectangleCheck TrigTable.entry input rc210 = true := by decide +kernel
-def rc211 : GridRectangle := ⟨112, 114, 128, 132⟩
-theorem ck211 : quarticRectangleCheck TrigTable.entry input rc211 = true := by decide +kernel
-def rc212 : GridRectangle := ⟨114, 116, 128, 132⟩
-theorem ck212 : quarticRectangleCheck TrigTable.entry input rc212 = true := by decide +kernel
-def rc213 : GridRectangle := ⟨116, 118, 132, 136⟩
-theorem ck213 : quarticRectangleCheck TrigTable.entry input rc213 = true := by decide +kernel
-def rc214 : GridRectangle := ⟨118, 120, 132, 136⟩
-theorem ck214 : quarticRectangleCheck TrigTable.entry input rc214 = true := by decide +kernel
-def rc215 : GridRectangle := ⟨120, 122, 136, 140⟩
-theorem ck215 : quarticRectangleCheck TrigTable.entry input rc215 = true := by decide +kernel
-def rc216 : GridRectangle := ⟨122, 124, 136, 140⟩
-theorem ck216 : quarticRectangleCheck TrigTable.entry input rc216 = true := by decide +kernel
-def rc217 : GridRectangle := ⟨126, 128, 140, 144⟩
-theorem ck217 : quarticRectangleCheck TrigTable.entry input rc217 = true := by decide +kernel
-def rc218 : GridRectangle := ⟨140, 142, 92, 96⟩
-theorem ck218 : quarticRectangleCheck TrigTable.entry input rc218 = true := by decide +kernel
-def rc219 : GridRectangle := ⟨144, 146, 96, 100⟩
-theorem ck219 : quarticRectangleCheck TrigTable.entry input rc219 = true := by decide +kernel
-def rc220 : GridRectangle := ⟨148, 150, 100, 104⟩
-theorem ck220 : quarticRectangleCheck TrigTable.entry input rc220 = true := by decide +kernel
-def rc221 : GridRectangle := ⟨152, 154, 104, 108⟩
-theorem ck221 : quarticRectangleCheck TrigTable.entry input rc221 = true := by decide +kernel
-def rc222 : GridRectangle := ⟨156, 158, 108, 112⟩
-theorem ck222 : quarticRectangleCheck TrigTable.entry input rc222 = true := by decide +kernel
-def rc223 : GridRectangle := ⟨160, 162, 112, 116⟩
-theorem ck223 : quarticRectangleCheck TrigTable.entry input rc223 = true := by decide +kernel
-def rc224 : GridRectangle := ⟨164, 166, 116, 120⟩
-theorem ck224 : quarticRectangleCheck TrigTable.entry input rc224 = true := by decide +kernel
-def rc225 : GridRectangle := ⟨164, 166, 120, 124⟩
-theorem ck225 : quarticRectangleCheck TrigTable.entry input rc225 = true := by decide +kernel
-def rc226 : GridRectangle := ⟨166, 168, 120, 124⟩
-theorem ck226 : quarticRectangleCheck TrigTable.entry input rc226 = true := by decide +kernel
-def rc227 : GridRectangle := ⟨168, 170, 124, 128⟩
-theorem ck227 : quarticRectangleCheck TrigTable.entry input rc227 = true := by decide +kernel
-def rc228 : GridRectangle := ⟨204, 206, 124, 128⟩
-theorem ck228 : quarticRectangleCheck TrigTable.entry input rc228 = true := by decide +kernel
-def rc229 : GridRectangle := ⟨206, 208, 124, 128⟩
-theorem ck229 : quarticRectangleCheck TrigTable.entry input rc229 = true := by decide +kernel
-def rc230 : GridRectangle := ⟨208, 210, 124, 128⟩
-theorem ck230 : quarticRectangleCheck TrigTable.entry input rc230 = true := by decide +kernel
-def rc231 : GridRectangle := ⟨210, 212, 124, 128⟩
-theorem ck231 : quarticRectangleCheck TrigTable.entry input rc231 = true := by decide +kernel
-def rc232 : GridRectangle := ⟨136, 138, 144, 148⟩
-theorem ck232 : quarticRectangleCheck TrigTable.entry input rc232 = true := by decide +kernel
-def rc233 : GridRectangle := ⟨138, 140, 144, 148⟩
-theorem ck233 : quarticRectangleCheck TrigTable.entry input rc233 = true := by decide +kernel
-def rc234 : GridRectangle := ⟨140, 142, 144, 148⟩
-theorem ck234 : quarticRectangleCheck TrigTable.entry input rc234 = true := by decide +kernel
-def rc235 : GridRectangle := ⟨148, 150, 140, 144⟩
-theorem ck235 : quarticRectangleCheck TrigTable.entry input rc235 = true := by decide +kernel
-def rc236 : GridRectangle := ⟨152, 154, 136, 140⟩
-theorem ck236 : quarticRectangleCheck TrigTable.entry input rc236 = true := by decide +kernel
-def rc237 : GridRectangle := ⟨154, 156, 136, 140⟩
-theorem ck237 : quarticRectangleCheck TrigTable.entry input rc237 = true := by decide +kernel
-def rc238 : GridRectangle := ⟨160, 162, 132, 136⟩
-theorem ck238 : quarticRectangleCheck TrigTable.entry input rc238 = true := by decide +kernel
-def rc239 : GridRectangle := ⟨164, 166, 128, 132⟩
-theorem ck239 : quarticRectangleCheck TrigTable.entry input rc239 = true := by decide +kernel
-def rc240 : GridRectangle := ⟨166, 168, 128, 132⟩
-theorem ck240 : quarticRectangleCheck TrigTable.entry input rc240 = true := by decide +kernel
-def rc241 : GridRectangle := ⟨164, 166, 152, 156⟩
-theorem ck241 : quarticRectangleCheck TrigTable.entry input rc241 = true := by decide +kernel
-def rc242 : GridRectangle := ⟨166, 168, 152, 156⟩
-theorem ck242 : quarticRectangleCheck TrigTable.entry input rc242 = true := by decide +kernel
-def rc243 : GridRectangle := ⟨168, 170, 148, 152⟩
-theorem ck243 : quarticRectangleCheck TrigTable.entry input rc243 = true := by decide +kernel
-def rc244 : GridRectangle := ⟨170, 172, 148, 152⟩
-theorem ck244 : quarticRectangleCheck TrigTable.entry input rc244 = true := by decide +kernel
-def rc245 : GridRectangle := ⟨172, 174, 144, 148⟩
-theorem ck245 : quarticRectangleCheck TrigTable.entry input rc245 = true := by decide +kernel
-def rc246 : GridRectangle := ⟨174, 176, 144, 148⟩
-theorem ck246 : quarticRectangleCheck TrigTable.entry input rc246 = true := by decide +kernel
-def rc247 : GridRectangle := ⟨168, 170, 156, 160⟩
-theorem ck247 : quarticRectangleCheck TrigTable.entry input rc247 = true := by decide +kernel
-def rc248 : GridRectangle := ⟨170, 172, 156, 160⟩
-theorem ck248 : quarticRectangleCheck TrigTable.entry input rc248 = true := by decide +kernel
-def rc249 : GridRectangle := ⟨176, 178, 140, 144⟩
-theorem ck249 : quarticRectangleCheck TrigTable.entry input rc249 = true := by decide +kernel
-def rc250 : GridRectangle := ⟨178, 180, 140, 144⟩
-theorem ck250 : quarticRectangleCheck TrigTable.entry input rc250 = true := by decide +kernel
-def rc251 : GridRectangle := ⟨184, 186, 132, 136⟩
-theorem ck251 : quarticRectangleCheck TrigTable.entry input rc251 = true := by decide +kernel
-def rc252 : GridRectangle := ⟨186, 188, 132, 136⟩
-theorem ck252 : quarticRectangleCheck TrigTable.entry input rc252 = true := by decide +kernel
-def rc253 : GridRectangle := ⟨190, 192, 128, 132⟩
-theorem ck253 : quarticRectangleCheck TrigTable.entry input rc253 = true := by decide +kernel
-def rc254 : GridRectangle := ⟨180, 182, 156, 160⟩
-theorem ck254 : quarticRectangleCheck TrigTable.entry input rc254 = true := by decide +kernel
-def rc255 : GridRectangle := ⟨196, 198, 152, 156⟩
-theorem ck255 : quarticRectangleCheck TrigTable.entry input rc255 = true := by decide +kernel
-end EHP.QuarticCertificates.S2P050To052
-end
-section
-open Inclusion
-namespace EHP.QuarticCertificates.S2P050To052
-def rc256 : GridRectangle := ⟨204, 206, 148, 152⟩
-theorem ck256 : quarticRectangleCheck TrigTable.entry input rc256 = true := by decide +kernel
-def rc257 : GridRectangle := ⟨216, 218, 128, 132⟩
-theorem ck257 : quarticRectangleCheck TrigTable.entry input rc257 = true := by decide +kernel
-def rc258 : GridRectangle := ⟨218, 220, 128, 132⟩
-theorem ck258 : quarticRectangleCheck TrigTable.entry input rc258 = true := by decide +kernel
-def rc259 : GridRectangle := ⟨220, 222, 128, 132⟩
-theorem ck259 : quarticRectangleCheck TrigTable.entry input rc259 = true := by decide +kernel
-def rc260 : GridRectangle := ⟨220, 222, 132, 136⟩
-theorem ck260 : quarticRectangleCheck TrigTable.entry input rc260 = true := by decide +kernel
-def rc261 : GridRectangle := ⟨222, 224, 132, 136⟩
-theorem ck261 : quarticRectangleCheck TrigTable.entry input rc261 = true := by decide +kernel
-def rc262 : GridRectangle := ⟨216, 218, 140, 144⟩
-theorem ck262 : quarticRectangleCheck TrigTable.entry input rc262 = true := by decide +kernel
-end EHP.QuarticCertificates.S2P050To052
-end
-section
-open Inclusion
-namespace EHP.QuarticCertificates.S2P050To052
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
+
+def bunch0 : List GridRectangle := [⟨93,108,86,98⟩, ⟨133,146,121,133⟩, ⟨79,93,94,105⟩, ⟨108,122,86,97⟩, ⟨135,146,110,121⟩, ⟨72,84,105,115⟩, ⟨122,133,90,100⟩, ⟨146,155,114,126⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked0 : ∀ r ∈ bunch0, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch1 : List GridRectangle := [⟨93,106,98,106⟩, ⟨125,133,121,134⟩, ⟨70,80,115,125⟩, ⟨108,120,97,105⟩, ⟨84,94,106,115⟩, ⟨129,139,100,109⟩, ⟨63,72,106,115⟩, ⟨80,89,115,124⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked1 : ∀ r ∈ bunch1, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch2 : List GridRectangle := [⟨127,135,111,121⟩, ⟨60,69,115,123⟩, ⟨70,79,97,105⟩, ⟨120,129,100,108⟩, ⟨139,148,102,110⟩, ⟨146,155,126,134⟩, ⟨189,198,144,152⟩, ⟨82,93,88,94⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked2 : ∀ r ∈ bunch2, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch3 : List GridRectangle := [⟨72,80,125,133⟩, ⟨80,88,124,132⟩, ⟨195,203,136,144⟩, ⟨133,142,133,140⟩, ⟨155,162,117,126⟩, ⟨94,104,106,112⟩, ⟨61,69,123,130⟩, ⟨133,141,93,100⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked3 : ∀ r ∈ bunch3, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch4 : List GridRectangle := [⟨180,188,149,156⟩, ⟨120,125,121,132⟩, ⟨89,95,115,124⟩, ⟨106,116,105,110⟩, ⟨148,155,107,114⟩, ⟨188,195,137,144⟩, ⟨203,210,134,141⟩, ⟨100,112,82,86⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked4 : ∀ r ∈ bunch4, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch5 : List GridRectangle := [⟨88,95,124,130⟩, ⟨120,127,108,114⟩, ⟨126,133,134,140⟩, ⟨142,149,134,140⟩, ⟨155,162,126,132⟩, ⟨181,188,143,149⟩, ⟨198,205,144,150⟩, ⟨54,60,115,122⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked5 : ∀ r ∈ bunch5, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch6 : List GridRectangle := [⟨121,127,114,121⟩, ⟨53,59,122,128⟩, ⟨57,63,109,115⟩, ⟨95,101,112,118⟩, ⟨172,178,152,158⟩, ⟨194,200,130,136⟩, ⟨205,211,141,147⟩, ⟨122,129,85,90⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked6 : ∀ r ∈ bunch6, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch7 : List GridRectangle := [⟨210,215,134,141⟩, ⟨112,120,82,86⟩, ⟨162,166,120,128⟩, ⟨64,70,101,106⟩, ⟨141,147,97,102⟩, ⟨155,161,112,117⟩, ⟨182,188,138,143⟩, ⟨200,206,128,133⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked7 : ∀ r ∈ bunch7, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch8 : List GridRectangle := [⟨95,100,118,124⟩, ⟨117,120,123,133⟩, ⟨104,111,110,114⟩, ⟨111,118,110,114⟩, ⟨188,195,152,156⟩, ⟨69,72,125,134⟩, ⟨64,69,130,135⟩, ⟨74,79,92,97⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked8 : ∀ r ∈ bunch8, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch9 : List GridRectangle := [⟨80,85,132,137⟩, ⟨120,125,132,137⟩, ⟨134,139,140,145⟩, ⟨149,154,134,139⟩, ⟨173,178,147,152⟩, ⟨187,192,132,137⟩, ⟨206,211,128,133⟩, ⟨92,100,83,86⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked9 : ∀ r ∈ bunch9, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch10 : List GridRectangle := [⟨95,99,124,130⟩, ⟨215,219,133,139⟩, ⟨50,53,119,126⟩, ⟨54,59,128,132⟩, ⟨73,78,133,137⟩, ⟨85,90,132,136⟩, ⟨101,106,114,118⟩, ⟨128,133,140,144⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked10 : ∀ r ∈ bunch10, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch11 : List GridRectangle := [⟨139,144,140,144⟩, ⟨148,153,102,106⟩, ⟨155,160,132,136⟩, ⟨167,172,153,157⟩, ⟨176,181,142,146⟩, ⟨211,216,129,133⟩, ⟨211,216,141,145⟩, ⟨90,94,130,135⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked11 : ∀ r ∈ bunch11, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch12 : List GridRectangle := [⟨116,120,105,110⟩, ⟨117,121,114,119⟩, ⟨59,61,123,133⟩, ⟨86,92,85,88⟩, ⟨133,139,90,93⟩, ⟨178,184,156,159⟩, ⟨127,135,109,111⟩, ⟨49,53,126,130⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked12 : ∀ r ∈ bunch12, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch13 : List GridRectangle := [⟨59,63,105,109⟩, ⟨116,120,119,123⟩, ⟨122,126,137,141⟩, ⟨144,148,140,144⟩, ⟨155,159,108,112⟩, ⟨162,166,128,132⟩, ⟨182,186,134,138⟩, ⟨198,202,150,154⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked13 : ∀ r ∈ bunch13, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch14 : List GridRectangle := [⟨219,223,134,138⟩, ⟨115,117,124,132⟩, ⟨178,180,146,154⟩, ⟨109,114,114,117⟩, ⟨129,134,87,90⟩, ⟨61,64,130,135⟩, ⟨79,82,88,93⟩, ⟨100,103,118,123⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked14 : ∀ r ∈ bunch14, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch15 : List GridRectangle := [⟨166,169,123,128⟩, ⟨106,108,98,105⟩, ⟨192,194,129,136⟩, ⟨184,190,156,158⟩, ⟨53,57,112,115⟩, ⟨66,70,98,101⟩, ⟨69,73,134,137⟩, ⟨94,98,130,133⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked15 : ∀ r ∈ bunch15, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch16 : List GridRectangle := [⟨116,120,133,136⟩, ⟨139,143,144,147⟩, ⟨149,153,139,142⟩, ⟨162,166,117,120⟩, ⟨163,167,154,157⟩, ⟨167,171,150,153⟩, ⟨177,181,139,142⟩, ⟨194,198,127,130⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked16 : ∀ r ∈ bunch16, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch17 : List GridRectangle := [⟨203,207,125,128⟩, ⟨205,209,147,150⟩, ⟨216,220,129,132⟩, ⟨216,220,139,142⟩, ⟨51,54,115,119⟩, ⟨99,102,124,128⟩, ⟨106,109,114,118⟩, ⟨114,117,114,118⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked17 : ∀ r ∈ bunch17, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch18 : List GridRectangle := [⟨173,176,143,147⟩, ⟨195,198,152,156⟩, ⟨211,214,125,129⟩, ⟨120,125,83,85⟩, ⟨171,176,158,160⟩, ⟨47,49,123,128⟩, ⟨78,80,133,138⟩, ⟨113,115,125,130⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked18 : ∀ r ∈ bunch18, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch19 : List GridRectangle := [⟨171,173,146,151⟩, ⟨220,222,129,134⟩, ⟨69,70,115,125⟩, ⟨84,93,105,106⟩, ⟨103,112,81,82⟩, ⟨200,209,133,134⟩, ⟨51,54,130,133⟩, ⟨55,58,132,135⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked19 : ∀ r ∈ bunch19, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch20 : List GridRectangle := [⟨71,74,94,97⟩, ⟨103,106,118,121⟩, ⟨119,122,137,140⟩, ⟨125,128,141,144⟩, ⟨131,134,144,147⟩, ⟨135,138,145,148⟩, ⟨141,144,94,97⟩, ⟨143,146,144,147⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked20 : ∀ r ∈ bunch20, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
+def bunch21 : List GridRectangle := [⟨147,150,99,102⟩, ⟨154,157,136,139⟩, ⟨160,163,132,135⟩, ⟨161,164,113,116⟩, ⟨168,171,157,160⟩, ⟨179,182,135,138⟩, ⟨184,187,131,134⟩]
+set_option maxHeartbeats 5000000 in
+theorem checked21 : ∀ r ∈ bunch21, quarticRectangleCheck TrigTable.entry input r = true :=
+  List.all_eq_true.mp (by decide +kernel)
+
 def rectangleList : List GridRectangle :=
-  [rc000, rc001, rc002, rc003, rc004, rc005, rc006, rc007, rc008, rc009, rc010, rc011, rc012, rc013, rc014, rc015, rc016, rc017, rc018, rc019, rc020, rc021, rc022, rc023, rc024, rc025, rc026, rc027, rc028, rc029, rc030, rc031, rc032, rc033, rc034, rc035, rc036, rc037, rc038, rc039, rc040, rc041, rc042, rc043, rc044, rc045, rc046, rc047, rc048, rc049, rc050, rc051, rc052, rc053, rc054, rc055, rc056, rc057, rc058, rc059, rc060, rc061, rc062, rc063, rc064, rc065, rc066, rc067, rc068, rc069, rc070, rc071, rc072, rc073, rc074, rc075, rc076, rc077, rc078, rc079, rc080, rc081, rc082, rc083, rc084, rc085, rc086, rc087, rc088, rc089, rc090, rc091, rc092, rc093, rc094, rc095, rc096, rc097, rc098, rc099, rc100, rc101, rc102, rc103, rc104, rc105, rc106, rc107, rc108, rc109, rc110, rc111, rc112, rc113, rc114, rc115, rc116, rc117, rc118, rc119, rc120, rc121, rc122, rc123, rc124, rc125, rc126, rc127, rc128, rc129, rc130, rc131, rc132, rc133, rc134, rc135, rc136, rc137, rc138, rc139, rc140, rc141, rc142, rc143, rc144, rc145, rc146, rc147, rc148, rc149, rc150, rc151, rc152, rc153, rc154, rc155, rc156, rc157, rc158, rc159, rc160, rc161, rc162, rc163, rc164, rc165, rc166, rc167, rc168, rc169, rc170, rc171, rc172, rc173, rc174, rc175, rc176, rc177, rc178, rc179, rc180, rc181, rc182, rc183, rc184, rc185, rc186, rc187, rc188, rc189, rc190, rc191, rc192, rc193, rc194, rc195, rc196, rc197, rc198, rc199, rc200, rc201, rc202, rc203, rc204, rc205, rc206, rc207, rc208, rc209, rc210, rc211, rc212, rc213, rc214, rc215, rc216, rc217, rc218, rc219, rc220, rc221, rc222, rc223, rc224, rc225, rc226, rc227, rc228, rc229, rc230, rc231, rc232, rc233, rc234, rc235, rc236, rc237, rc238, rc239, rc240, rc241, rc242, rc243, rc244, rc245, rc246, rc247, rc248, rc249, rc250, rc251, rc252, rc253, rc254, rc255, rc256, rc257, rc258, rc259, rc260, rc261, rc262]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
+  ((((bunch0 ++ bunch1) ++ (bunch2 ++ (bunch3 ++ bunch4))) ++ ((bunch5 ++ (bunch6 ++ bunch7)) ++ (bunch8 ++ (bunch9 ++ bunch10)))) ++ (((bunch11 ++ bunch12) ++ (bunch13 ++ (bunch14 ++ bunch15))) ++ ((bunch16 ++ (bunch17 ++ bunch18)) ++ (bunch19 ++ (bunch20 ++ bunch21)))))
 def rectangles : Finset GridRectangle := rectangleList.toFinset
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
@@ -7144,9 +6707,8 @@ theorem rectangles_separated : ∀ r ∈ rectangles, ∀ s ∈ rectangles, r ≠
   rectangleList_separated rectangleList list_separated
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
-theorem list_checked : ∀ r ∈ rectangleList, quarticRectangleCheck TrigTable.entry input r = true := by
-  unfold rectangleList
-  exact List.forall_mem_cons.mpr ⟨ck000, List.forall_mem_cons.mpr ⟨ck001, List.forall_mem_cons.mpr ⟨ck002, List.forall_mem_cons.mpr ⟨ck003, List.forall_mem_cons.mpr ⟨ck004, List.forall_mem_cons.mpr ⟨ck005, List.forall_mem_cons.mpr ⟨ck006, List.forall_mem_cons.mpr ⟨ck007, List.forall_mem_cons.mpr ⟨ck008, List.forall_mem_cons.mpr ⟨ck009, List.forall_mem_cons.mpr ⟨ck010, List.forall_mem_cons.mpr ⟨ck011, List.forall_mem_cons.mpr ⟨ck012, List.forall_mem_cons.mpr ⟨ck013, List.forall_mem_cons.mpr ⟨ck014, List.forall_mem_cons.mpr ⟨ck015, List.forall_mem_cons.mpr ⟨ck016, List.forall_mem_cons.mpr ⟨ck017, List.forall_mem_cons.mpr ⟨ck018, List.forall_mem_cons.mpr ⟨ck019, List.forall_mem_cons.mpr ⟨ck020, List.forall_mem_cons.mpr ⟨ck021, List.forall_mem_cons.mpr ⟨ck022, List.forall_mem_cons.mpr ⟨ck023, List.forall_mem_cons.mpr ⟨ck024, List.forall_mem_cons.mpr ⟨ck025, List.forall_mem_cons.mpr ⟨ck026, List.forall_mem_cons.mpr ⟨ck027, List.forall_mem_cons.mpr ⟨ck028, List.forall_mem_cons.mpr ⟨ck029, List.forall_mem_cons.mpr ⟨ck030, List.forall_mem_cons.mpr ⟨ck031, List.forall_mem_cons.mpr ⟨ck032, List.forall_mem_cons.mpr ⟨ck033, List.forall_mem_cons.mpr ⟨ck034, List.forall_mem_cons.mpr ⟨ck035, List.forall_mem_cons.mpr ⟨ck036, List.forall_mem_cons.mpr ⟨ck037, List.forall_mem_cons.mpr ⟨ck038, List.forall_mem_cons.mpr ⟨ck039, List.forall_mem_cons.mpr ⟨ck040, List.forall_mem_cons.mpr ⟨ck041, List.forall_mem_cons.mpr ⟨ck042, List.forall_mem_cons.mpr ⟨ck043, List.forall_mem_cons.mpr ⟨ck044, List.forall_mem_cons.mpr ⟨ck045, List.forall_mem_cons.mpr ⟨ck046, List.forall_mem_cons.mpr ⟨ck047, List.forall_mem_cons.mpr ⟨ck048, List.forall_mem_cons.mpr ⟨ck049, List.forall_mem_cons.mpr ⟨ck050, List.forall_mem_cons.mpr ⟨ck051, List.forall_mem_cons.mpr ⟨ck052, List.forall_mem_cons.mpr ⟨ck053, List.forall_mem_cons.mpr ⟨ck054, List.forall_mem_cons.mpr ⟨ck055, List.forall_mem_cons.mpr ⟨ck056, List.forall_mem_cons.mpr ⟨ck057, List.forall_mem_cons.mpr ⟨ck058, List.forall_mem_cons.mpr ⟨ck059, List.forall_mem_cons.mpr ⟨ck060, List.forall_mem_cons.mpr ⟨ck061, List.forall_mem_cons.mpr ⟨ck062, List.forall_mem_cons.mpr ⟨ck063, List.forall_mem_cons.mpr ⟨ck064, List.forall_mem_cons.mpr ⟨ck065, List.forall_mem_cons.mpr ⟨ck066, List.forall_mem_cons.mpr ⟨ck067, List.forall_mem_cons.mpr ⟨ck068, List.forall_mem_cons.mpr ⟨ck069, List.forall_mem_cons.mpr ⟨ck070, List.forall_mem_cons.mpr ⟨ck071, List.forall_mem_cons.mpr ⟨ck072, List.forall_mem_cons.mpr ⟨ck073, List.forall_mem_cons.mpr ⟨ck074, List.forall_mem_cons.mpr ⟨ck075, List.forall_mem_cons.mpr ⟨ck076, List.forall_mem_cons.mpr ⟨ck077, List.forall_mem_cons.mpr ⟨ck078, List.forall_mem_cons.mpr ⟨ck079, List.forall_mem_cons.mpr ⟨ck080, List.forall_mem_cons.mpr ⟨ck081, List.forall_mem_cons.mpr ⟨ck082, List.forall_mem_cons.mpr ⟨ck083, List.forall_mem_cons.mpr ⟨ck084, List.forall_mem_cons.mpr ⟨ck085, List.forall_mem_cons.mpr ⟨ck086, List.forall_mem_cons.mpr ⟨ck087, List.forall_mem_cons.mpr ⟨ck088, List.forall_mem_cons.mpr ⟨ck089, List.forall_mem_cons.mpr ⟨ck090, List.forall_mem_cons.mpr ⟨ck091, List.forall_mem_cons.mpr ⟨ck092, List.forall_mem_cons.mpr ⟨ck093, List.forall_mem_cons.mpr ⟨ck094, List.forall_mem_cons.mpr ⟨ck095, List.forall_mem_cons.mpr ⟨ck096, List.forall_mem_cons.mpr ⟨ck097, List.forall_mem_cons.mpr ⟨ck098, List.forall_mem_cons.mpr ⟨ck099, List.forall_mem_cons.mpr ⟨ck100, List.forall_mem_cons.mpr ⟨ck101, List.forall_mem_cons.mpr ⟨ck102, List.forall_mem_cons.mpr ⟨ck103, List.forall_mem_cons.mpr ⟨ck104, List.forall_mem_cons.mpr ⟨ck105, List.forall_mem_cons.mpr ⟨ck106, List.forall_mem_cons.mpr ⟨ck107, List.forall_mem_cons.mpr ⟨ck108, List.forall_mem_cons.mpr ⟨ck109, List.forall_mem_cons.mpr ⟨ck110, List.forall_mem_cons.mpr ⟨ck111, List.forall_mem_cons.mpr ⟨ck112, List.forall_mem_cons.mpr ⟨ck113, List.forall_mem_cons.mpr ⟨ck114, List.forall_mem_cons.mpr ⟨ck115, List.forall_mem_cons.mpr ⟨ck116, List.forall_mem_cons.mpr ⟨ck117, List.forall_mem_cons.mpr ⟨ck118, List.forall_mem_cons.mpr ⟨ck119, List.forall_mem_cons.mpr ⟨ck120, List.forall_mem_cons.mpr ⟨ck121, List.forall_mem_cons.mpr ⟨ck122, List.forall_mem_cons.mpr ⟨ck123, List.forall_mem_cons.mpr ⟨ck124, List.forall_mem_cons.mpr ⟨ck125, List.forall_mem_cons.mpr ⟨ck126, List.forall_mem_cons.mpr ⟨ck127, List.forall_mem_cons.mpr ⟨ck128, List.forall_mem_cons.mpr ⟨ck129, List.forall_mem_cons.mpr ⟨ck130, List.forall_mem_cons.mpr ⟨ck131, List.forall_mem_cons.mpr ⟨ck132, List.forall_mem_cons.mpr ⟨ck133, List.forall_mem_cons.mpr ⟨ck134, List.forall_mem_cons.mpr ⟨ck135, List.forall_mem_cons.mpr ⟨ck136, List.forall_mem_cons.mpr ⟨ck137, List.forall_mem_cons.mpr ⟨ck138, List.forall_mem_cons.mpr ⟨ck139, List.forall_mem_cons.mpr ⟨ck140, List.forall_mem_cons.mpr ⟨ck141, List.forall_mem_cons.mpr ⟨ck142, List.forall_mem_cons.mpr ⟨ck143, List.forall_mem_cons.mpr ⟨ck144, List.forall_mem_cons.mpr ⟨ck145, List.forall_mem_cons.mpr ⟨ck146, List.forall_mem_cons.mpr ⟨ck147, List.forall_mem_cons.mpr ⟨ck148, List.forall_mem_cons.mpr ⟨ck149, List.forall_mem_cons.mpr ⟨ck150, List.forall_mem_cons.mpr ⟨ck151, List.forall_mem_cons.mpr ⟨ck152, List.forall_mem_cons.mpr ⟨ck153, List.forall_mem_cons.mpr ⟨ck154, List.forall_mem_cons.mpr ⟨ck155, List.forall_mem_cons.mpr ⟨ck156, List.forall_mem_cons.mpr ⟨ck157, List.forall_mem_cons.mpr ⟨ck158, List.forall_mem_cons.mpr ⟨ck159, List.forall_mem_cons.mpr ⟨ck160, List.forall_mem_cons.mpr ⟨ck161, List.forall_mem_cons.mpr ⟨ck162, List.forall_mem_cons.mpr ⟨ck163, List.forall_mem_cons.mpr ⟨ck164, List.forall_mem_cons.mpr ⟨ck165, List.forall_mem_cons.mpr ⟨ck166, List.forall_mem_cons.mpr ⟨ck167, List.forall_mem_cons.mpr ⟨ck168, List.forall_mem_cons.mpr ⟨ck169, List.forall_mem_cons.mpr ⟨ck170, List.forall_mem_cons.mpr ⟨ck171, List.forall_mem_cons.mpr ⟨ck172, List.forall_mem_cons.mpr ⟨ck173, List.forall_mem_cons.mpr ⟨ck174, List.forall_mem_cons.mpr ⟨ck175, List.forall_mem_cons.mpr ⟨ck176, List.forall_mem_cons.mpr ⟨ck177, List.forall_mem_cons.mpr ⟨ck178, List.forall_mem_cons.mpr ⟨ck179, List.forall_mem_cons.mpr ⟨ck180, List.forall_mem_cons.mpr ⟨ck181, List.forall_mem_cons.mpr ⟨ck182, List.forall_mem_cons.mpr ⟨ck183, List.forall_mem_cons.mpr ⟨ck184, List.forall_mem_cons.mpr ⟨ck185, List.forall_mem_cons.mpr ⟨ck186, List.forall_mem_cons.mpr ⟨ck187, List.forall_mem_cons.mpr ⟨ck188, List.forall_mem_cons.mpr ⟨ck189, List.forall_mem_cons.mpr ⟨ck190, List.forall_mem_cons.mpr ⟨ck191, List.forall_mem_cons.mpr ⟨ck192, List.forall_mem_cons.mpr ⟨ck193, List.forall_mem_cons.mpr ⟨ck194, List.forall_mem_cons.mpr ⟨ck195, List.forall_mem_cons.mpr ⟨ck196, List.forall_mem_cons.mpr ⟨ck197, List.forall_mem_cons.mpr ⟨ck198, List.forall_mem_cons.mpr ⟨ck199, List.forall_mem_cons.mpr ⟨ck200, List.forall_mem_cons.mpr ⟨ck201, List.forall_mem_cons.mpr ⟨ck202, List.forall_mem_cons.mpr ⟨ck203, List.forall_mem_cons.mpr ⟨ck204, List.forall_mem_cons.mpr ⟨ck205, List.forall_mem_cons.mpr ⟨ck206, List.forall_mem_cons.mpr ⟨ck207, List.forall_mem_cons.mpr ⟨ck208, List.forall_mem_cons.mpr ⟨ck209, List.forall_mem_cons.mpr ⟨ck210, List.forall_mem_cons.mpr ⟨ck211, List.forall_mem_cons.mpr ⟨ck212, List.forall_mem_cons.mpr ⟨ck213, List.forall_mem_cons.mpr ⟨ck214, List.forall_mem_cons.mpr ⟨ck215, List.forall_mem_cons.mpr ⟨ck216, List.forall_mem_cons.mpr ⟨ck217, List.forall_mem_cons.mpr ⟨ck218, List.forall_mem_cons.mpr ⟨ck219, List.forall_mem_cons.mpr ⟨ck220, List.forall_mem_cons.mpr ⟨ck221, List.forall_mem_cons.mpr ⟨ck222, List.forall_mem_cons.mpr ⟨ck223, List.forall_mem_cons.mpr ⟨ck224, List.forall_mem_cons.mpr ⟨ck225, List.forall_mem_cons.mpr ⟨ck226, List.forall_mem_cons.mpr ⟨ck227, List.forall_mem_cons.mpr ⟨ck228, List.forall_mem_cons.mpr ⟨ck229, List.forall_mem_cons.mpr ⟨ck230, List.forall_mem_cons.mpr ⟨ck231, List.forall_mem_cons.mpr ⟨ck232, List.forall_mem_cons.mpr ⟨ck233, List.forall_mem_cons.mpr ⟨ck234, List.forall_mem_cons.mpr ⟨ck235, List.forall_mem_cons.mpr ⟨ck236, List.forall_mem_cons.mpr ⟨ck237, List.forall_mem_cons.mpr ⟨ck238, List.forall_mem_cons.mpr ⟨ck239, List.forall_mem_cons.mpr ⟨ck240, List.forall_mem_cons.mpr ⟨ck241, List.forall_mem_cons.mpr ⟨ck242, List.forall_mem_cons.mpr ⟨ck243, List.forall_mem_cons.mpr ⟨ck244, List.forall_mem_cons.mpr ⟨ck245, List.forall_mem_cons.mpr ⟨ck246, List.forall_mem_cons.mpr ⟨ck247, List.forall_mem_cons.mpr ⟨ck248, List.forall_mem_cons.mpr ⟨ck249, List.forall_mem_cons.mpr ⟨ck250, List.forall_mem_cons.mpr ⟨ck251, List.forall_mem_cons.mpr ⟨ck252, List.forall_mem_cons.mpr ⟨ck253, List.forall_mem_cons.mpr ⟨ck254, List.forall_mem_cons.mpr ⟨ck255, List.forall_mem_cons.mpr ⟨ck256, List.forall_mem_cons.mpr ⟨ck257, List.forall_mem_cons.mpr ⟨ck258, List.forall_mem_cons.mpr ⟨ck259, List.forall_mem_cons.mpr ⟨ck260, List.forall_mem_cons.mpr ⟨ck261, List.forall_mem_cons.mpr ⟨ck262, (by simp)⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+theorem list_checked : ∀ r ∈ rectangleList, quarticRectangleCheck TrigTable.entry input r = true :=
+  (List.forall_mem_append.mpr ⟨(List.forall_mem_append.mpr ⟨(List.forall_mem_append.mpr ⟨(List.forall_mem_append.mpr ⟨checked0, checked1⟩), (List.forall_mem_append.mpr ⟨checked2, (List.forall_mem_append.mpr ⟨checked3, checked4⟩)⟩)⟩), (List.forall_mem_append.mpr ⟨(List.forall_mem_append.mpr ⟨checked5, (List.forall_mem_append.mpr ⟨checked6, checked7⟩)⟩), (List.forall_mem_append.mpr ⟨checked8, (List.forall_mem_append.mpr ⟨checked9, checked10⟩)⟩)⟩)⟩), (List.forall_mem_append.mpr ⟨(List.forall_mem_append.mpr ⟨(List.forall_mem_append.mpr ⟨checked11, checked12⟩), (List.forall_mem_append.mpr ⟨checked13, (List.forall_mem_append.mpr ⟨checked14, checked15⟩)⟩)⟩), (List.forall_mem_append.mpr ⟨(List.forall_mem_append.mpr ⟨checked16, (List.forall_mem_append.mpr ⟨checked17, checked18⟩)⟩), (List.forall_mem_append.mpr ⟨checked19, (List.forall_mem_append.mpr ⟨checked20, checked21⟩)⟩)⟩)⟩)⟩)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in
 theorem rectangles_checked : ∀ r ∈ rectangles, quarticRectangleCheck TrigTable.entry input r = true :=

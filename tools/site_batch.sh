@@ -1784,6 +1784,82 @@ if (( OMA_NOLOCAL )); then
   nl_src="OMA_NO_LOCAL_CHECKS=1, this runner's own switch: no Lean on this runner"
   log "OMA_NO_LOCAL_CHECKS=1: no Lean on this runner; SITE_NO_LOCAL_LEAN=1, SITE_REMOTE_ACCEPT=land and SITE_REMOTE_FAULT=defer forced"
 fi
+# SITE_REMOTE_CHECK_ONLY=1 (a new checking server on one lane: tools/site_lane.sh ax_lane): nothing is decided on the
+# server's word. SITE_REMOTE_ACCEPT=check and SITE_REMOTE_FAULT=local are forced, and a rejection, a timeout or a fault
+# there is checked here as an accept is (tools/site_batch_remote.sh r_verdict): it refuses no file and counts no try,
+# slow or runnerFault. Its verdict is only compared with the one given here, in the log (check_only_said). It needs Lean
+# here: with SITE_NO_LOCAL_LEAN=1 (the split, OMA_NO_LOCAL_CHECKS=1: land mode forced above) exit 9, nothing claimed
+CHECK_ONLY=0; [[ ${SITE_REMOTE_CHECK_ONLY:-0} == 0 ]] || CHECK_ONLY=1   # (anything but 0 or unset: on, fail closed)
+if (( CHECK_ONLY )); then
+  if [[ ${SITE_NO_LOCAL_LEAN:-0} != 0 ]]; then
+    log "error: SITE_REMOTE_CHECK_ONLY=1 (a new checking server) needs Lean on this runner ($nl_src): nothing claimed, nothing checked"; exit 9
+  fi
+  SITE_REMOTE_ACCEPT=check; SITE_REMOTE_FAULT=local; SITE_ACCEPT_SHADOW=0
+fi
+declare -A RSAID=() RSAIDWHY=(); co_same=0; co_diff=0; co_none=0; co_stop=0; co_strikes=3; declare -A CO_SAID=()
+# check_only_said <index>: the new server's verdict beside the one just given here, a line a file
+# (co_limit <reason>: a rejection that is a time limit, a kill or the checker's own trouble, tools/batch_check.sh's
+# "resource": no verdict on the file. Lean's own "deterministic timeout" is one: it is the same on every machine)
+co_limit() { [[ $1 == "timeout:"* || $1 == "could not "* || $1 == "checker infrastructure:"* || $1 =~ ^does\ not\ compile\ \(exit\ [0-9]+:\ killed\)$ ]]; }
+# (co_rule <reason>: a rejection here by a rule of the landing, not by Lean: the list of the sampled re-checks above, and
+# the lint's already-proved rules when they are its only error. They depend on main's state at that moment, or are
+# applied here only, so they say nothing about the server: not compared, no strike)
+co_rule() { [[ $1 =~ $RECHECK_NOT_CHECKER || $1 =~ ^lint:\ already\ proved:\ [^\;]*\;\ take\ another\ problem$ ]]; }
+check_only_said() {
+  local i=$1 s=${RSAID[$1]} h=${VERDICT[$1]} w r
+  CO_SAID[$i]=1
+  if [[ $s != accepted && $s != rejected ]] || { [[ $s == rejected ]] && co_limit "${RSAIDWHY[$i]:-}"; }; then w="no verdict there"
+  elif [[ $h != accepted && $h != rejected ]] || { [[ $h == rejected ]] && co_limit "${REASON[$i]:-}"; }; then w="no verdict here"
+  elif [[ $h == rejected ]] && co_rule "${REASON[$i]:-}"; then w="a rule of the landing here, not compared"
+  elif [[ $s == "$h" ]]; then w=same; else w=DIFFERS; fi
+  case $w in same) co_same=$(( co_same + 1 )) ;; DIFFERS) co_diff=$(( co_diff + 1 )) ;; *) co_none=$(( co_none + 1 )) ;; esac
+  r=" (there: ${RSAIDWHY[$i]:-no reason}; here: ${REASON[$i]:0:160})"; [[ $w != same ]] || r=""
+  log "new checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): there $s, here $h: $w${r//[[:cntrl:]]/ }"   # (one line, whatever a reason holds)
+  if [[ $w == DIFFERS ]]; then check_only_stop "$i" "first wrong verdict" "the new checking server said $s, Lean on the runner says $h, and that is the verdict that counts"
+  elif [[ $w == "no verdict here" ]]; then check_only_strike "$i"; fi
+}
+# check_only_down <what>: said once for each claim the server did nothing for: this runner checks them all, slowly, and
+# that ends by itself only if the server comes back
+check_only_down() { log "NEW CHECKING SERVER DOWN: it $1. This runner checks every file of this claim itself, and of every claim of this lane until the server answers. To give the lane its usual server back: empty the repository variable SITE_AX_LANE"; }
+# check_only_total: at the claim's end, the files the server gave a verdict on that were never checked here (the deadline
+# came first, or they wait for a later batch: they go back to the queue), a line each, then the claim's total
+check_only_total() {
+  local i n=0
+  (( ! CHECK_ONLY || ! REMOTE || ! r_backoff || ${#RSAID[@]} )) || check_only_down "gave no verdict on any file of this claim"
+  for (( i = 0; i < N; i++ )); do
+    [[ -n ${RSAID[$i]:-} && -z ${CO_SAID[$i]:-} ]] || continue
+    n=$(( n + 1 )); log "new checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): there ${RSAID[$i]}, not checked here: ${VERDICT[$i]:-no verdict} (${REASON[$i]:0:160})"
+  done
+  (( co_same + co_diff + co_none + n == 0 )) || log "new checking server: this claim: $co_same the same, $co_diff different, $co_none not compared, $n not checked here"
+}
+# check_only_strike <index>: the server gave a verdict that the check here could not judge (a fault, a time limit, a kill:
+# the file goes back or is refused as ever, never landed on the server's word). It may hide a wrong one, so it counts:
+# the third file in one run of the lane is a stop too. Not the first: one GitHub 429 or one slow proof here is no fault
+# there (a slow proof is checked again at a later claim: the same receipt counts once)
+check_only_strike() {
+  local f=${SITE_AX_STOP_FILE:-$BC/ax-stop}.strikes n m
+  { printf '%s\n' "${SEQ[$1]}" >> "$f" && sort -u -o "$f" "$f" && n=$(wc -l < "$f"); } 2>/dev/null || n=$co_strikes   # (not counted: a stop)
+  m="${PATHS[$1]} (receipt ${SEQ[$1]}): the new checking server said ${RSAID[$1]}, and the check here gave no verdict: $n of $co_strikes in this run"
+  log "new checking server: $m"; echo "::warning title=New checking server, not confirmed::${m//%/%25}"
+  (( n < co_strikes )) || check_only_stop "$1" "third file that could not be checked here" "the new checking server said ${RSAID[$1]}, and the check here gave no verdict, for $n files in this run (receipts $(tr '\n' ' ' < "$f" 2>/dev/null))"
+}
+# check_only_stop <index> <what> <why>: the claim's first stop (a wrong verdict: the server accepted what Lean refuses
+# here, or the reverse; or the third strike). The server gets nothing more: this claim's files were all sent before the
+# first check here and what was left there cancelled (remote_checks), and the lane drops it before its next claim
+# (tools/site_lane.sh ax_back, at the sight of $SITE_AX_STOP_FILE). The stop goes to main at once and beside this claim
+# (.github/site-ax-stop.sh, no child of it), whose files go on being checked and decided here as if nothing had happened
+check_only_stop() {
+  local i=$1 f=${SITE_AX_STOP_FILE:-$BC/ax-stop} m="${PATHS[$1]} (receipt ${SEQ[$1]}): $3"
+  (( ! co_stop )) || return 0
+  co_stop=1; m=${m//[[:cntrl:]]/ }
+  printf '%s\n' "No site lane uses the new checking server (docs/checking-boxes.md, \"A new box on one site lane\"): stopped at its $2." "" \
+    "$m." "Lane ${SHARD:-?}, run ${GITHUB_RUN_ID:-?}, $(date -u +%FT%TZ)." "" \
+    "To clear the stop, once the cause is known and fixed: delete this file from main." > "$f"   # (a full disk: left empty, a stop all the same)
+  ( bash "$ROOT/.github/site-ax-stop.sh" write "$f" < /dev/null > /dev/null 2>&1 & )
+  m="$m. Nothing more is sent there; the runner's verdicts stand. To clear the stop: delete .github/site-ax-lane-stop from main (docs/checking-boxes.md)"
+  log "new checking server: STOPPED at its $2: $m"
+  echo "::warning title=New checking server stopped::${m//%/%25}"
+}
 # The land audit's stop (.github/land-audit-stop on main: written by .github/workflows/land-audit.yml, tools/land_audit.py,
 # at the first file the checking server accepted and the stock tools/check.sh then rejected; taken away by hand only,
 # docs in the workflow). Read only in land mode (SITE_REMOTE_ACCEPT=land, set or forced above), from main fetched now
@@ -1879,6 +1955,9 @@ if (( REMOTE )); then
   if [[ $SPLIT == work || $SPLIT == land ]]; then :   # (the claim, sized by the claim job, is read from claim.json)
   elif [[ ! $room =~ ^[0-9]+$ ]] && [[ ${SITE_REMOTE_FAULT:-defer} == local ]] && (( ! NOLOCAL )); then
     log "the checking server did not answer (capacity): this claim is checked here"; REMOTE=0
+    (( ! CHECK_ONLY )) || check_only_down "did not answer"
+  elif (( CHECK_ONLY )) && [[ $room =~ ^0+$ ]]; then   # (a new server with a full queue holds the lane up no more than one that is down)
+    log "the checking server has a full queue (room 0): this claim is checked here"; REMOTE=0
   elif [[ ! $room =~ ^[0-9]+$ ]] || (( room == 0 )); then
     cw="did not answer (capacity)"; [[ $room =~ ^[0-9]+$ ]] && cw="has a full queue (room 0)"
     (( ! NOLOCAL )) || { log "the checking server $cw: nothing claimed"; exit 0; }
@@ -2019,6 +2098,40 @@ first_try() {  # $1 index -> epoch seconds the week counts from
 block() {  # $1 index, $2 reason, $3 seconds until it is tried again
   if (( $(date +%s) - $(first_try "$1") > 7 * 86400 )); then VERDICT[$1]=rejected; REASON[$1]="$2 (waited a week)"
   else VERDICT[$1]=defer; REASON[$1]=$2; RETRY[$1]=$(( $(date +%s) + $3 )); fi
+}
+# order_block <index> <reason> <seconds>: block, for a file behind an earlier pull request. The merger gives that one no
+# verdict while its statement is flagged in review and main has no proof of it (tools/flagged_hold.sh), so the week is not
+# counted then (owner, 22 Dec): where block would refuse the file for its week, it keeps waiting, behind that pull request
+# as before, while the flag stands and for a week after it is settled. That is read from main: flagged now, or in main as
+# it was a week ago. Flags that cannot be read never refuse a file: asked again. Read only when the week is over, and a
+# commit whose flags could not be read is not asked again in this claim (order_flags_bad: each try is a read from GitHub).
+# Only for this wait: once that pull request is closed, a file whose own statement is still flagged, or behind an earlier
+# batch, is under block's week, as before.
+order_flags_bad=" " order_was=""   # (order_was: main as it was a week ago, the same commit for the whole claim)
+order_flagged() {  # $1 commit, $2 statement id: flagged_on, a failed read remembered
+  [[ $order_flags_bad != *" $1 "* ]] || return 2
+  local fr   # (a read that stalls for 30 s is given up)
+  GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=30 flagged_on "$1" "$2"; fr=$?
+  (( fr != 2 )) || order_flags_bad+="$1 "
+  return $fr
+}
+order_block() {
+  local id why="" fr
+  block "$@"
+  [[ ${VERDICT[$1]} == rejected && ${PATHS[$1]} == proofs/* && ${STATUS[$1]:-} != M ]] || return 0
+  id=$(basename "${PATHS[$1]}" .lean)
+  order_flagged "$START" "$id"; fr=$?
+  if (( fr == 0 )); then why="its statement is flagged in review, so no verdict yet: the week is not counted while this file waits behind that pull request"
+  elif (( fr == 1 )); then
+    fr=2
+    [[ -n $order_was ]] || order_was=$("${G[@]}" rev-list -1 --first-parent --before="$(( $(date +%s) - 7 * 86400 ))" "$START" 2>/dev/null)
+    [[ -z $order_was ]] || { order_flagged "$order_was" "$id"; fr=$?; }
+    (( fr != 1 )) || return 0
+    (( fr != 0 )) || why="its statement was flagged in review less than a week ago: its week counts from the day that was settled"
+  fi
+  [[ -n $why ]] || why="whether its statement is flagged in review could not be read: tried again"
+  VERDICT[$1]=defer; REASON[$1]="$2; $why"; RETRY[$1]=$(( $(date +%s) + $3 ))
+  log "${PATHS[$1]} (receipt ${SEQ[$1]}): past its week, not refused: $why"
 }
 # plan_block <index> <reason> <seconds> (plan(): an accept that cannot land yet for its context): block, as always;
 # but in the site lane split's land job (SITE_SPLIT=land, tools/site_split.sh) the context may be the rented runner's
@@ -2365,7 +2478,7 @@ done
 # Filing order: an earlier open pull request or batch from another author, opened before this file was received, goes
 # first. Batches: the map of every open batch's files; single pull requests: the site's list, which must be ORDER_MARGIN
 # newer than the receipt (the claim only gives such receipts; checked again here). Unreadable: everything waits.
-rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial" "$BC/open-paths.moved"
+rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial" "$BC/open-paths.moved" "$BC/open-paths.expired"
 # The list of open batches: the loop's list of this pass (SITE_OPEN_QUEUE, from tools/batch_pr.sh or tools/site_lane.sh)
 # when under 2 hours old, else the list every job shares (tools/batch_lib.sh shared_open_batches). Only the receipts
 # received before that list began are checked (every batch opened before such a receipt is on it; one closed since only
@@ -2421,7 +2534,7 @@ reuse_open_paths() {
   (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
   [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
   for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
-  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved"
+  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved" "$BC/open-paths.expired"
   [[ ! -f $m.tagged ]] || cp -f "$m.tagged" "$BC/open-paths.tagged" || return 1   # (tools/batch_lib.sh open_blocker_first)
   log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
 }
@@ -2453,7 +2566,7 @@ for h in $(for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} ]] && printf '%s
     if [[ -n $e ]]; then
       e_pr=${e%% *}; e_since=$(date -u -d "${e#* }" +%s 2>/dev/null || echo 0)
       if (( e_since > 0 && e_since <= AT[i] )); then   # (a tie, the same second: the pull request first, as the merger)
-        block "$i" "an earlier open pull request from another author (#$e_pr) is waiting with this problem: it goes first" "$order_retry"; continue
+        order_block "$i" "an earlier open pull request from another author (#$e_pr) is waiting with this problem: it goes first" "$order_retry"; continue
       fi
     fi
     # (GitHub's opening times and the receipt's, both YYYY-MM-DDTHH:MM:SSZ, compare as text; a tie, the same second: the
@@ -2485,8 +2598,9 @@ done
 #   past the site's 96-hour keep limit) ago is no longer held by an unread batch (logged as an error: a batch that stays
 #   unreadable for days needs a person), so a batch that never becomes readable cannot hold receipts forever; but never
 #   while the map is partial (<map>.partial: heads left unfetched by the time budget or a failed fetch), when the batch
-#   may only be unread for want of time. (The bound is on the receipt's wait, not on how long the batch has been
-#   unread: the job keeps no state between runs.) SITE_MISSING_HOLD=0 makes the whole check a log line only.
+#   may only be unread for want of time, unless no map of this job's store has read it for BATCH_PARTIAL_HOLD_MINUTES
+#   (1440: <map>.expired, tools/batch_lib.sh _map_unread_since; 22 Dec: a map partial at every claim held for ever).
+#   SITE_MISSING_HOLD=0 makes the whole check a log line only.
 #   Only the receipts it may hold: a batch whose description lists its files (open-queue.paths, list_open_batches)
 #   holds only the receipts of the files it lists; one that lists none holds every receipt received after it was
 #   opened (and is read first, build_open_paths). The list is the batch author's word: a file it leaves out can be
@@ -2506,14 +2620,18 @@ for kind in missing nohead; do
     "$BC/open-paths.$kind" "$BC/open-queue" > "$BC/open-$kind"
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] || continue
-    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" -v k="$kind" \
-      'FILENAME == ARGV[1] { if (k == "missing" && $1 ~ /^[0-9]+$/) mv[$1] = 1; next }
+    # (one that is not in .expired first: the bound below is for a receipt that only expired ones hold)
+    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" -v k="$kind" -v ex="$BC/open-paths.expired" \
+      'BEGIN { while (k == "missing" && (getline l < ex) > 0) e[l] = 1 }
+       FILENAME == ARGV[1] { if (k == "missing" && $1 ~ /^[0-9]+$/) mv[$1] = 1; next }
        FILENAME == ARGV[2] { listed[$1] = 1; has[$1 SUBSEP $2] = 1; next }
-       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || ($3 in mv) || (($3, p) in has)) { print $3; exit }' \
+       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || ($3 in mv) || (($3, p) in has)) { if (!($3 in e)) { print $3; done = 1; exit } if (old == "") old = $3 }
+       END { if (!done && old != "") print old " expired" }' \
       "$BC/open-paths.moved" "$BC/open-queue.paths" "$BC/open-$kind")
     [[ -n $m_pr ]] || continue
     hold_hours=${SITE_MISSING_HOLD_HOURS:-120}; [[ $hold_hours =~ ^[0-9]+$ ]] || hold_hours=120; hold_hours=$(( 10#$hold_hours ))
-    if [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 && ! -e $BC/open-paths.partial ]] && (( $(date +%s) - AT[i] > hold_hours * 3600 )); then
+    m_old=0; [[ $m_pr != *" expired" ]] || { m_old=1; m_pr=${m_pr% expired}; }
+    if [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 ]] && { (( m_old )) || [[ ! -e $BC/open-paths.partial ]]; } && (( $(date +%s) - AT[i] > hold_hours * 3600 )); then
       log "error: receipt ${SEQ[$i]} (${PATHS[$i]}) has waited over ${hold_hours} h; batch #$m_pr is still not read: no longer held by it (would hold)"
     elif [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 ]]; then
       REASON[$i]="an open batch from another author opened before this file was received (#$m_pr) could not be read yet (filing order)"; WAIT[$i]=1
@@ -2623,6 +2741,10 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
   done
   rm -f "$idx"; printf '%s\n' "$tree"
 }
+# check_fresh <index>: before every check here. The checking server's result, an earlier try's or an earlier claim's may
+# stand in $BC/v.<index>.json: gone before the check starts, by the shell that later reads it, so that a check that died
+# before it wrote (out of memory) leaves nothing there, never another's verdict
+check_fresh() { rm -f "$BC/v.$1.json"; [[ ! -e $BC/v.$1.json ]] || die "cannot remove $BC/v.$1.json: no check here can be trusted"; }
 check_one() {  # $1 index, $2 phase tip, $3 "alone" (the runner runs it alone: CHECK_MEM_ALONE); writes $BC/v.<index>.json
   local i=$1 tip=$2 tree commit out mem=${CHECK_MEM:-}
   # (SITE_NO_LOCAL_LEAN=1: never reached, run_phases gives every file back; should it be, no Lean here, ever)
@@ -2767,7 +2889,7 @@ for kind in statements reductions proofs; do
     alone_due "$i" || continue
     if [[ $i != "$alone_turn" ]]; then keep_place "$i" "waits for a batch where it can be checked alone" "$second_retry"; continue; fi
     if ! time_left "$check_max"; then LATE[$i]=1; continue; fi
-    log "${PATHS[$i]}: checked alone (slow ${SLOW[$i]}, attempt ${ATTEMPTS[$i]})"; check_one "$i" "$TIP" alone
+    log "${PATHS[$i]}: checked alone (slow ${SLOW[$i]}, attempt ${ATTEMPTS[$i]})"; check_fresh "$i"; check_one "$i" "$TIP" alone
   done
   defer_dependents   # (a file of this phase whose prerequisite just went back waits with it)
   running=0
@@ -2775,14 +2897,14 @@ for kind in statements reductions proofs; do
     [[ -z ${VERDICT[$i]} ]] || continue
     alone_due "$i" && continue
     if ! time_left "$check_max"; then LATE[$i]=1; continue; fi   # it could not end before the deadline: not started
-    check_one "$i" "$TIP" &
+    check_fresh "$i"; check_one "$i" "$TIP" &
     running=$(( running + 1 )); if (( running >= LANES )); then wait -n; running=$(( running - 1 )); fi
   done
   wait
   if (( ! second_try_ok )); then
     for i in "${todo[@]}"; do   # (an older site: a fault or a resource failure checked once more here, alone)
       [[ -z ${LATE[$i]:-} ]] && time_left "$check_max" || continue
-      if retry_worthy "$i"; then log_times "$i"; log "${PATHS[$i]}: again, alone"; check_one "$i" "$TIP" alone; fi
+      if retry_worthy "$i"; then log_times "$i"; log "${PATHS[$i]}: again, alone"; check_fresh "$i"; check_one "$i" "$TIP" alone; fi
     done
   fi
   accepted=()
@@ -2791,7 +2913,10 @@ for kind in statements reductions proofs; do
     if [[ -n ${LATE[$i]:-} ]]; then   # (never checked: one checked here for a reason of its own still needs it, needsLocal)
       keep_place "$i" "the run's deadline came before this file was checked: tried again"; own_local "$i" && NEEDLOC[$i]=1; continue
     fi
-    VERDICT[$i]=$(jq -r '.verdict // "fault"' "$BC/v.$i.json" 2>/dev/null || echo fault)
+    # (nothing written, or not a verdict: the check here died. A runner failure, never the checking server's word)
+    jq -e '.verdict | IN("accepted", "rejected", "fault", "defer")' "$BC/v.$i.json" > /dev/null 2>&1 ||
+      echo '{"verdict":"fault","reason":"the checker printed no verdict"}' > "$BC/v.$i.json"
+    VERDICT[$i]=$(jq -r '.verdict // "fault"' "$BC/v.$i.json" 2>/dev/null || echo fault); [[ -n ${VERDICT[$i]} ]] || VERDICT[$i]=fault
     REASON[$i]=$(jq -r '.reason // ""' "$BC/v.$i.json" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//' | cut -c1-300)
     # (killed: a signal, an out-of-memory kill, not the file's verdict: with second tries, "again, alone" (retry_worthy)
     # no longer runs, so a fault: tried again in a later claim, the last attempt alone (alone_due))
@@ -2800,6 +2925,7 @@ for kind in statements reductions proofs; do
       recheck_settle "$i" && continue
     fi
     CHECKED[$i]=1   # (checked here: its stored needsLocal no longer holds by itself, needs_lean)
+    [[ -z ${RSAID[$i]:-} ]] || check_only_said "$i"
     if (( second_try_ok )) && (( RUNF[i] < runner_max )) && runner_failed "$i"; then
       log "${PATHS[$i]} (receipt ${SEQ[$i]}): ${REASON[$i]}: a runner failure, tried again in a later batch"
       keep_place "$i" "the checker gave no verdict (a runner failure, not the file's): tried again in a later batch" "$second_retry"
@@ -3864,6 +3990,7 @@ elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
+check_only_total
 fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)

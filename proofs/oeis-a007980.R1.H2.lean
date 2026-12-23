@@ -1779,32 +1779,15 @@ lemma recurrence_eq : ∀ n : ℕ, a n = closedCount n
         recurrence_eq (n+1), recurrence_eq n]
       exact (closedCount_step n).symm
 
-theorem maximum_regions (n : ℕ) :
-    IsGreatest {m : ℕ | ∃ d : Fin n → Fin 3 × ℝ,
-      (∀ i, 0 < (d i).2 ∧ (d i).2 < 1) ∧ m = givenCount d} (a n).toNat := by
-  classical
+theorem upper : OMA.R_oeis_a007980_R1.H2 := by
+  rintro n m ⟨d, hd, rfl⟩
   rw [recurrence_eq, closedCount, Int.toNat_natCast]
-  constructor
-  · obtain ⟨c, _, hc⟩ := exists_general_position_std n
-    refine ⟨fun i => ((c i).vertex, param (c i)), fun i =>
-      ⟨(param_spec (c i)).1, (param_spec (c i)).2.1⟩, ?_⟩
-    simp only [givenCount_coords, hc, ENat.toNat_natCast]
-  · rintro m ⟨d, hd, rfl⟩
-    let c : Fin n → Cevian stdVerts := fun i => mkStdCevian (d i).1 (d i).2 (hd i).1 (hd i).2
-    have he : (fun i => ((c i).vertex, param (c i))) = d := by
-      funext i
-      change ((d i).1, param (mkStdCevian (d i).1 (d i).2 (hd i).1 (hd i).2)) = d i
-      rw [mkStdCevian_param]
-    simpa only [he] using givenCount_le c
+  let c : Fin n → Cevian stdVerts := fun i => mkStdCevian (d i).1 (d i).2 (hd i).1 (hd i).2
+  have he : (fun i => ((c i).vertex, param (c i))) = d := funext fun i => by
+    simp [c, mkStdCevian_param]
+    rfl
+  exact he ▸ givenCount_le c
 
 end OMA.OeisA007980
 
-theorem OMAParent.parentSolution : type_of% @OMA.S_oeis_a007980.main := by
-  intro n
-  exact OMA.OeisA007980.maximum_regions n
-
-theorem OMA.solution : OMA.R_oeis_a007980_R1.H2 := by
-  have hp := OMAParent.parentSolution
-  unfold OMA.R_oeis_a007980_R1.H2
-  intro n m hm
-  exact (hp n).2 hm
+theorem OMA.solution : OMA.R_oeis_a007980_R1.H2 := OMA.OeisA007980.upper

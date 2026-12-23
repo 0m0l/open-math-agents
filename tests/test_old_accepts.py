@@ -366,6 +366,69 @@ class OldAcceptsTest(unittest.TestCase):
         kept = json.loads((self.root / "batchv/again" / f"ground-{'c' * 40}.json").read_text())
         self.assertEqual(set(kept), {"reductions/oeis-a1.R1.lean", "statements/oeis-a1.lean"})
 
+    def left(self, row, ago):
+        """The review of that row set it aside for something that can pass (tools/verdict_one.sh), this long ago."""
+        pr = row[6].split("#")[1]
+        (self.root / "done" / f"{row[0]}.3").touch()
+        (self.root / "done" / f"pr.{pr}.{row[1]}").touch()
+        (self.root / "done" / f"later.{pr}.{row[1]}.{int(time.time()) - ago}").touch()
+
+    def test_set_aside_is_given_again_after_a_wait(self):
+        head = self.add(7)
+        (row,) = self.go()
+        self.left(row, 3 * 3600 - 60)
+        self.assertEqual(self.go(), [])
+        self.assertTrue(self.mark("pr.7.*"))
+        for mark in (self.root / "done").glob("later.*"):
+            mark.unlink()
+        self.left(row, 3 * 3600 + 60)
+        (again,) = self.go()
+        self.assertEqual(again[0], f"b7-{head[:12]}-r{self.t + 2}")   # (an id of its own)
+        self.assertEqual(again[1:4], row[1:4])
+        self.assertFalse(self.mark("pr.7.*") or self.mark("later.*"))
+        self.assertEqual(self.go(), [again])   # (in flight: the same row, not one more)
+        # a new runner has the names of the marks only
+        shutil.rmtree(self.root / "batchv")
+        shutil.rmtree(self.root / "batch")
+        (self.root / "batch").mkdir()
+        self.assertEqual(self.go(), [again])
+        self.assertTrue((self.root / "batch" / again[0] / "verdict.json").exists())
+        # set aside again, then answered for good: no fourth time
+        self.left(again, 4 * 3600)
+        (third,) = self.go()
+        self.assertEqual(third[0], f"b7-{head[:12]}-r{self.t + 3}")
+        (self.root / "done" / f"{third[0]}.3").touch()
+        (self.root / "done" / f"pr.7.{head}").touch()
+        self.assertEqual(self.go(), [])
+
+    def test_set_aside_waits_while_the_switch_is_off(self):
+        self.add(7)
+        (row,) = self.go()
+        self.left(row, 4 * 3600)
+        self.write({".github/merger-one-file-batch": "off\n"})
+        self.assertEqual(self.go(), [])
+        self.assertTrue(self.mark("pr.7.*") and self.mark("later.7.*"))
+        self.write({".github/merger-one-file-batch": "proofs reductions\n"})
+        self.assertEqual(len(self.go()), 1)
+
+    def test_set_aside_is_checked_as_a_new_one(self):
+        self.add(7)
+        (row,) = self.go()
+        self.left(row, 4 * 3600)
+        self.commit({"proofs/mo-9.lean": "landed\n"})
+        self.assertEqual(self.go(), [])
+        self.assertTrue(self.mark("pr.7.*"))
+
+    def test_set_aside_comes_after_the_others_and_counts(self):
+        self.rows = []
+        for n in range(19, 31):
+            self.add(n, f"proofs/Erdos{n}.x.lean")
+        rows = self.go()
+        for r in rows[:3]:
+            self.left(r, 4 * 3600)
+        rows = self.go()   # 19, 20 and 21 wait behind 27, 28 and 29
+        self.assertEqual(sorted(r[6] for r in rows), [f"batch #{n}" for n in range(22, 30)])
+
     def test_eight_at_a_time_oldest_first(self):
         self.rows = []
         for n in range(30, 18, -1):

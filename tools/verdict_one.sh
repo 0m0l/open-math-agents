@@ -442,6 +442,17 @@ intake_live() {
 # must be one new or replaced file in those folders and the live pull request must hold one file and come from a fork.
 # Then it is an ordinary pull request to the end (order, holds, lint, duplicates, credit); anything else is left as before.
 ONE_FILE_BATCH=""
+# An accept given again from .github/merger-batch-again.tsv is given once. When what stops it can pass (the filing order,
+# the switch off or not naming its folder), done/later.<pr>.<head>.<time> says so, and tools/batch_handover.py (Again)
+# gives it again three hours later while the switch is on. Any other pull request stays with the batch job, as before.
+one_file_batch_later() {
+  local done_dir=${GITHUB_WORKSPACE:-}/done
+  [[ -n ${GITHUB_WORKSPACE:-} && ${VERDICT_MODE:-} == batch && $PR =~ ^[1-9][0-9]{0,8}$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || return 0
+  compgen -G "$done_dir/again.$PR.$HEAD_SHA.*" >/dev/null || return 0
+  if touch "$done_dir/later.$PR.$HEAD_SHA.$(date -u +%s)"; then echo "kept for later: given again in three hours at the earliest"; return 0; fi
+  echo "one-file batch: could not be kept for later: retried in ten minutes (file list read through the REST API)"
+  exit 1
+}
 one_file_batch_folders() {
   local dir=${GITHUB_WORKSPACE:-.}/base/.github line="" word out=""
   # (the one publisher writes its commits itself: not through it)
@@ -478,6 +489,7 @@ elif jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")
     echo "skip: title starts with [site] (kept for the site batch job's landings): never merged from here; its author is told once"
     exit 0
   fi
+  if jq -e '((.title // "") | test("^[\\s\\p{Cc}]*\\[batch\\]"; "i")) and (.changed_files // 1) == 1' pr.json >/dev/null; then one_file_batch_later; fi
   echo "skip: infrastructure proposal or batch, left for a maintainer or the batch job"
   exit 0
 fi
@@ -489,6 +501,37 @@ fi
 # ref is read only when the head cannot prove the answer (two parents, more commits, a parent older than the graph,
 # the file already on main or changed there since, more than one path), or when the switch is off; the API is the
 # fallback after that, as before. The graph of main's commits (no trees) is shared by the slots.
+# Under the switches of the check that a file is on main (tools/landed_tip.sh): off, REST is not asked, and without an
+# answer from Git the row waits.
+own_landing_on() {
+  local ctl=""
+  [[ ${MERGER_EARLY_ON_MAIN:-1} == 1 && ${MERGER_LANDED_TIP:-1} == 1 && ${MERGER_LANDED_ASK:-1} == 1 ]] || return 1
+  read -r ctl 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-landed-tip" || :
+  [[ ${ctl,,} != off* && ${ctl,,} != local* ]]
+}
+# Did this pull request itself land $FPATH? For when Git cannot say; two REST reads. The merge commit GitHub names for it
+# must carry its number and change exactly that file. 0: yes (LANDED set); 1: no, another pull request did; 3: a batch
+# job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet).
+own_landing_rest() {
+  local got="" merged="" sha="" parents="" files="" subject=""
+  got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$PR" --jq '[.merged, (.merge_commit_sha // "-")] | @tsv' 2>/dev/null) || return 2
+  IFS=$'\t' read -r merged sha <<< "$got"
+  if [[ $merged == false ]]; then
+    got=$(timeout -k 1 30 bash -c 'gh "$@"' _ api "repos/$REPO/compare/$HEAD_SHA...main?per_page=1&page=2" --jq .merge_base_commit.sha 2>/dev/null) &&
+      [[ $got =~ ^[0-9a-f]{40}$ && $got != "$HEAD_SHA" ]] && return 1
+    return 2
+  fi
+  [[ $merged == true && $sha =~ ^[0-9a-f]{40}$ ]] || return 2
+  got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/commits/$sha" \
+    --jq '[([.parents[].sha] | join(" ")), ([.files[].filename] | join("|")), (.commit.message | split("\n")[0])] | @tsv' 2>/dev/null) || return 2
+  IFS=$'\t' read -r parents files subject <<< "$got"
+  [[ $subject =~ \ \(#([0-9]+)\)$ ]] || return 2
+  [[ ${BASH_REMATCH[1]} == "$PR" ]] || return 1   # (another pull request with the same head)
+  [[ ${parents#* } == "$HEAD_SHA" && $parents == *" "* ]] || return 2
+  [[ ${subject,,} != '[batch]'* ]] || return 3
+  [[ $files == "$FPATH" ]] || return 2
+  LANDED=$sha
+}
 main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph of main ($HEAD_GRAPH) holds it.
   local config
   HEAD_GRAPH="${GITHUB_WORKSPACE:-$PWD}/head-graph.git"
@@ -1016,7 +1059,10 @@ one_file_batch_gate() {
   # (a REST list of another head decides nothing: the decision below says so and the review comes back)
   if (( REST_FILES )) && ! jq -e --arg h "?ref=$HEAD_SHA" 'all(.[]; (.contents_url // "") | endswith($h))' files.json >/dev/null; then return 0; fi
   jq -e --arg d "$ONE_FILE_BATCH" 'length == 1 and (.[0] | (.status == "added" or (.status == "modified" and (.filename | startswith("proofs/")))) and
-    (.filename | test("^(" + $d + ")/[A-Za-z0-9_.\u0027-]+\\.lean$")))' files.json >/dev/null || one_file_batch_left "not one new file in $ONE_FILE_BATCH"
+    (.filename | test("^(" + $d + ")/[A-Za-z0-9_.\u0027-]+\\.lean$")))' files.json >/dev/null || {
+    if jq -e 'length == 1 and (.[0].filename | test("^(proofs|reductions)/"))' files.json >/dev/null; then one_file_batch_later; fi
+    one_file_batch_left "not one new file in $ONE_FILE_BATCH"
+  }
   # The list leaves out files main has by now; GitHub's count does not. Read now, with where the branch lives: a branch
   # of this repository is ours, never a submission.
   if ! gh_get "repos/$REPO/pulls/$PR" pr-one.json 'type == "object" and (.state | type == "string") and (.base.ref | type == "string") and
@@ -1033,7 +1079,7 @@ one_file_batch_gate() {
   if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|site)\\]"; "i")' pr.json >/dev/null; then one_file_batch_left "renamed"; fi
   local older orc=0
   older=$(one_file_batch_order 2>/dev/null) || orc=$?
-  if (( orc == 1 )); then one_file_batch_left "${older:-filing order unknown}"; fi
+  if (( orc == 1 )); then one_file_batch_later; one_file_batch_left "${older:-filing order unknown}"; fi
   # (merger_loop.sh note_review_failure knows the words "file list read through the REST API": the row waits ten minutes,
   # .restwait, where a batch row that fails comes back within two)
   if (( orc != 0 )); then echo "one-file batch: ${older:-the filing order could not be read}: retried in ten minutes (file list read through the REST API)"; exit 1; fi
@@ -1952,6 +1998,7 @@ case "$VERDICT" in
     # The same where the lint did not run on live main (22 Dec: 15 such reviews in 16 minutes waited for a group): the
     # tree of the live main this review read, or of the group this runner landed last, both on this disk
     # (tools/landed_tip.sh says when that one counts). Asked again after the file-order wait.
+    LANDED_ASKED=""
     early_on_landed() {
       [[ ${MODE:-} == new && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]] || return 1
       ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
@@ -1960,6 +2007,11 @@ case "$VERDICT" in
             $(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$lint_main" -- "$FPATH" 2>/dev/null) == "$FPATH" ]]; then :
       elif [[ -r base/tools/landed_tip.sh ]] && source base/tools/landed_tip.sh &&
            landed_tip_has "$FPATH" "${review_live_main:-}" "${T0:-}"; then lint_main=$LANDED_TIP
+      # (listed in a tree here that may not be live main's, the lint's own recent main for one: one read of that file at
+      # live main, once per review)
+      elif [[ -z ${LANDED_ASKED:-} ]] && declare -F landed_tip_ask >/dev/null &&
+           landed_tip_ask "$FPATH" "${review_live_main:-}" "${LINT_GIT[@]:-git}" -C base "${lint_main:-none}"; then
+        lint_main=$LANDED_TIP; tick landedasked
       else return 1; fi
       EARLY_ON_MAIN=1; tick "$1"
       [[ -z ${OMA_ORDER_TICKET:-} ]] ||
@@ -2147,6 +2199,13 @@ case "$VERDICT" in
           OMA_INTAKE_BLOB="${INTAKE_BLOB:-}" OMA_API_BLOB="${API_BLOB:-}" OMA_INTAKE_FLAG="$PWD/intake-head.flag" \
           OMA_GM_TICKS="$PWD/gm_ticks" TITLE="$(jq -r '(.title // "") | if test("^[\\s\\p{Cc}]*\\[batch\\]"; "i") then "" else . end' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
       }
+      # Its target, an ancestor or a twin was proved since the lint (tools/git_merge.sh AHEAD_SAID): the lint of a later
+      # review says so to the author, once the main it reads (up to 15 minutes old) has that proof. (The words "file list
+      # read through the REST API" are those of tools/merger_loop.sh note_review_failure: the row waits ten minutes.)
+      ahead_wait() {
+        ! grep -q '^proved meanwhile' git_merge.log 2>/dev/null ||
+          echo "already-proved check before the push: $(grep -m1 '^proved meanwhile' git_merge.log): retried in ten minutes (file list read through the REST API)"
+      }
       rm -f gm_ticks 2>/dev/null || :
       # Merge by git first while tools/merge_by_git is on main (delete that one file to go back to the merge API):
       # tools/git_merge.sh pushes one commit on main that adds exactly the checked file of the pinned head, with the
@@ -2192,6 +2251,7 @@ case "$VERDICT" in
           source "$(dirname "${BASH_SOURCE[0]}")/publisher_offer.sh" && publisher_offer
           exit 75
         fi
+        ahead_wait
         exit 1
       fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
@@ -2281,25 +2341,24 @@ case "$VERDICT" in
       fi
       fi
       if [ "$GMRC" = 3 ] && [[ -e intake-head.flag ]]; then intake_drop; fi
-      if [ "$GMRC" = 3 ]; then exit 1; fi
+      if [ "$GMRC" = 3 ]; then ahead_wait; exit 1; fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
       # A group push that GitHub answered with 503/429 or a transport error can still have landed, and the fallback then
       # finds the file on main and stops for a rule ("already on main", or "not shorter" for a replacement): 4,566 merged
       # pull requests were told "merged first" and left uncredited (25 Nov - 1 Dec). Recognise this pull request's OWN
       # landed commit by git, never by GitHub's merged flag (it lags, and it is also set on another pull request with the
       # same head): a commit on main's first-parent chain (never inside a merged head's own history) titled "... (#PR)" with exactly two parents, the second this pinned head, changing
-      # exactly this file. Only a successful search with no match keeps the rule outcome.
+      # exactly this file. Any doubt (fetch failed, not found) keeps the rule outcome.
       # The first-parent chain is read from the shared commits-only graph (main_graph: seconds, a few MB), and only the
       # one candidate commit is fetched for its trees (--depth 2). A --depth 1000 fetch of main into base (a full
       # checkout) also pulls the trees and blobs of every merged head 1000 levels down: it never finished in 120 s
       # (1 Dec: >300 s and >700 MB even without blobs), so no pull request was ever recognised, and each try loaded GitHub.
       if [ "$MERGED" = 0 ] && [ "$GMRC" = 2 ]; then
-        LANDED="" LMAIN=""
-        if (( ${EARLY_ON_MAIN:-0} )); then LMAIN=${lint_main:-}; fi   # (its file is listed there, so is its own landing)
-        if { [[ -n $LMAIN ]] || LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1); } &&
+        LANDED="" LOOKED=0   # (LOOKED=1: main's history was read and holds no landing of this pull request)
+        if LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
            [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN" &&
-           LANDING_LOG=$(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null) &&
-           [[ -n $LANDING_LOG ]]; then
+           LLOG=$(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null) && [[ -n $LLOG ]]; then
+          LOOKED=1
           while IFS=$'\t' read -r LC LP LS; do
             [[ $LS == *" (#$PR)" ]] || continue
             read -r LP1 LP2 LP3 <<< "$LP"
@@ -2307,17 +2366,26 @@ case "$VERDICT" in
               echo "landed by the batch job meanwhile: $LC (credited there, nothing to do here)"
               exit 0
             fi
-            if [[ -n ${LP2:-} && -z ${LP3:-} && $LP2 == "$HEAD_SHA" ]]; then
-              timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null &&
-                LANDING_FILES=$(git --no-lazy-fetch -C base diff --name-only "$LP1" "$LC" 2>/dev/null) ||
-                { echo "own landing $LC of #$PR could not be read: no verdict, retried later" >&2; save_writer_turn; exit 1; }
-              [[ $LANDING_FILES != "$FPATH" ]] || LANDED=$LC
-            fi
+            if [[ -n ${LP2:-} && -z ${LP3:-} && $LP2 == "$HEAD_SHA" ]] &&
+               timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null &&
+               [[ "$(git -C base diff --name-only "$LP1" "$LC" 2>/dev/null || true)" == "$FPATH" ]]; then
+              LANDED=$LC
+            else LOOKED=0; fi   # (a landing titled with this number, not confirmed)
             break
-          done <<< "$LANDING_LOG"
-        else
-          echo "landing history for #$PR unreadable: no verdict, retried later" >&2
-          save_writer_turn; exit 1
+          done <<< "$LLOG"
+        fi
+        # Git refused (429) or in doubt: GitHub's REST answers instead. No answer: the row is kept and tried later. A
+        # pull request whose own landing went unconfirmed is never told that someone else was first.
+        # (switched off, or the API budget is low: nothing is asked, and it is not known yet)
+        if [[ -z $LANDED && $LOOKED == 0 ]]; then
+          OWN_RC=2
+          if own_landing_on && [[ ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]]; then OWN_RC=0; own_landing_rest || OWN_RC=$?; fi
+          case $OWN_RC in
+            0) tick ownrest ;;
+            1) ;;
+            3) echo "landed by the batch job meanwhile (credited there, nothing to do here)"; exit 0 ;;
+            *) echo "cannot tell yet whether #$PR itself landed: trying again later"; exit 1 ;;
+          esac
         fi
         if [[ -n $LANDED ]]; then
           MERGED=1; MERGE_SHA="$LANDED"; touch merged-earlier.flag

@@ -140,6 +140,8 @@ def write(path, method, body, reserved=False):
     wait = _writes["last"] + WRITE_GAP - time.monotonic()
     if wait > 0:
         time.sleep(wait)
+    if _throttled.is_set():  # a speculative read may have failed during the write gap
+        raise RuntimeError("HTTP 429 on an earlier read")
     _writes["n"] += 1
     try:
         return api(path, method, body)
@@ -441,7 +443,7 @@ def flush():
     A report not finalized is decided again by the next pass (which closes it if its finding is on main)."""
     found = PENDING.copy()
     PENDING.clear()
-    if not found:
+    if not found or _throttled.is_set():
         _writes["reserve"] = 0
         return [], []
     landed, finalized = [], []
@@ -723,9 +725,12 @@ def list_reports():
                 break
             except pv.SearchBudget:
                 break
-            except Exception as e:  # secondary rate limit: wait, then retry; never drop the rest silently
+            except Exception as e:
+                if THROTTLED.search(str(e)):
+                    raise
                 print(f"search page {page}: {e}")
-                time.sleep(20 * (attempt + 1))
+                if attempt < 2:
+                    time.sleep(20 * (attempt + 1))
         if items is None:
             break
         fresh += [i for i in items if i["number"] not in seen]
@@ -839,7 +844,14 @@ def order(fresh, labeled, state):
 def main():
     start = time.monotonic()
     pv.SEARCH_UNTIL = start + MAX_SECONDS if MAX_SECONDS else None
-    fresh, labeled = list_reports()
+    try:
+        fresh, labeled = list_reports()
+    except RuntimeError as e:
+        if not THROTTLED.search(str(e)):
+            raise
+        # A partial listing cannot tell us which waiting reports are still open.
+        print(f"GitHub throttled the listing: {e}")
+        return
     state = load_state()
     open_now = {str(i["number"]) for i in fresh + labeled}
     state = {k: v for k, v in state.items() if k in open_now}
@@ -849,6 +861,12 @@ def main():
     if not found:
         save_state(state)
         return
+    # A late 429 can cancel the same waiting findings every pass. Give them a pass of their
+    # own, without speculative reads of the rest. Re-decide from scratch, never replay votes.
+    recovery = [i for i in found[:n_now] if state.get(str(i["number"]), {}).get("pending")]
+    if recovery:
+        found, n_now = recovery, len(recovery)
+        print(f"retrying {n_now} waiting reports after throttling")
     ids, _ = proposal_check.known_catalogue()
     reviewed = maintainer_reviewed()
     wrote = done = 0
@@ -905,12 +923,17 @@ def main():
             _live.drain()
             _ahead.drain()
         landed, finalized = flush()
-        for num in waiting:
+        # On repeated throttling shrink the recovery group. Even the rest keep their
+        # place in the normal queue, with no updated_at to suppress the next read.
+        retry = len(waiting) // 2 if recovery else len(waiting)
+        for index, num in enumerate(waiting):
             if num in finalized:
                 remember(waiting[num])
             else:
                 # decided but not on main: no "u", so it is read again, and with its votes, so it is read first
                 state[str(num)] = {"t": "", **waiting[num].get("_votes", {})}
+                if _throttled.is_set() and index < retry:
+                    state[str(num)]["pending"] = True
         wrote += len(landed)
         waiting.clear()
         first_wait = None
@@ -934,6 +957,8 @@ def main():
                 now_done = k + 1
             elif not now_s:
                 now_s = time.monotonic() - begun
+            if recovery:
+                state[str(it["number"])].pop("pending", None)
             try:
                 r = process(it, ids, reviewed)
             except WriteBudget:
@@ -972,7 +997,7 @@ def main():
     if n_now:
         print(f"decidable: {now_done} of {n_now} taken in {now_s:.0f} s, LIVE_READS={LIVE_READS}"
               + (", throttled" if _throttled.is_set() else ""))
-    if wrote and not DRY:
+    if wrote and not DRY and not _throttled.is_set():
         try:
             api(f"repos/{REPO}/actions/workflows/deploy-cloudflare.yml/dispatches", "POST", {"ref": "main"})
         except RuntimeError as e:

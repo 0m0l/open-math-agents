@@ -21,6 +21,8 @@ setup() {  # $1 name: a new origin whose main has s2's statement; pull request 7
   "$real_git" init -q -b main "$fx/seed"; mkdir -p "$fx/seed"/{tools,data,statements,proofs,reductions,content,.github}
   # (its spool and stamps in /tmp are this fixture's own)
   for f in git_merge.sh merger_spacing.sh gh_get.sh; do sed "s#/tmp/oma-#$fx/oma-#g" "$here/tools/$f" > "$fx/seed/tools/$f"; done
+  cp "$here/tools/proved_ahead.py" "$fx/seed/tools/"; cp "$here/data/twins.json" "$fx/seed/data/"
+  echo "-- proved before" > "$fx/seed/proofs/s0.lean"   # (main always has proofs: an empty list reads as a failed one)
   : > "$fx/seed/tools/merge_by_git"; echo '{"problems": []}' > "$fx/seed/data/catalog.json"
   printf '0\n' > "$fx/seed/.github/merger-push-gap"
   echo '{"flagged": {}}' > "$fx/seed/content/open_review.json"; echo '{}' > "$fx/seed/content/community_review.json"
@@ -58,6 +60,9 @@ case "$a" in
   *"repos/o/r/pulls/7 "*) cat "$fx/pr.json" ;;
   *"repos/o/r/issues/7/comments"*) echo '[]' ;;
   *"repos/o/r/commits?"*) echo "0 -" ;;
+  # the open batches (tools/batch_lib.sh list_open_batches): this pull request alone, read with the caller's own --jq. A
+  # batch run by itself waits (exit 4) while that list cannot be read
+  *" -X GET search/issues "*) jq '{total_count: 1, incomplete_results: false, items: [. + {updated_at: .created_at}]}' "$fx/pr.json" | jq -r "${!#}" ;;
   *"/git/matching-refs/tags/oma-open-batches "*) printf '[{"ref":"refs/tags/oma-open-batches/list/%s","object":{"type":"commit","sha":"c0"}},{"ref":"refs/tags/oma-open-batches/map/%s","object":{"type":"commit","sha":"m0"}}]' "$(cat "$fx/list-at")" "$(cat "$fx/list-at")" ;;
   *"/git/commits/c0 "*) echo '{"tree":{"sha":"t0"}}' ;;
   *"/git/commits/m0 "*) echo '{"tree":{"sha":"t1"}}' ;;

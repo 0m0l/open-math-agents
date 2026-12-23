@@ -152,9 +152,13 @@ def search(query, read=None):
     return (read or api)("search/issues?" + query)
 
 
-def contribution_search(query):
-    result = search(query)
-    if not result or result.get("incomplete_results") or "total_count" not in result:
+def contribution_search(query, *, count_only=False):
+    result = search(query) or {}
+    count = result.get("total_count")
+    if type(count) is not int or count < len(result.get("items") or []):
+        raise RuntimeError("missing or invalid contribution count")
+    # One match proves a contribution. A partial search cannot establish zero or a full history.
+    if result.get("incomplete_results") and not (count_only and count > 0):
         raise RuntimeError("incomplete contribution search")
     return result
 
@@ -169,14 +173,17 @@ def merge_history(login):
     days, first = set(), None
     for order in ("asc", "desc"):
         r = contribution_search(f"q={q}&per_page=100&sort=created&order={order}")
-        items = r["items"]
+        items = r.get("items") or []
         for it in items:
             m = (it.get("pull_request") or {}).get("merged_at") or it.get("closed_at")
             if m:
                 t = ts(m)
                 days.add(t.date())
                 first = t if first is None or t < first else first
-        if r.get("total_count", 0) <= len(items) or len(days) >= MIN_MERGED_DAYS:
+        if first is None and r["total_count"]:
+            # A later objection reuses this cache. Never turn undated matches into zero merges.
+            raise RuntimeError("missing merge dates in contribution search")
+        if r["total_count"] <= len(items) or len(days) >= MIN_MERGED_DAYS:
             break
     _hist[login] = (days, first)
     return days, first
@@ -187,7 +194,7 @@ def has_merged(login):
     if login in _hist:
         return _hist[login][1] is not None
     q = urllib.parse.quote(f"repo:{REPO} is:pr is:merged author:{login}")
-    return contribution_search(f"q={q}&per_page=1")["total_count"] > 0
+    return contribution_search(f"q={q}&per_page=1", count_only=True)["total_count"] > 0
 
 
 def qualifies(login, strict=True):
@@ -378,7 +385,10 @@ def process(num, kind="proposal", data=None, info=None):
             latest[r["user"]["login"]] = r
     approvals, objections, ignored = [], [], []
     for login, r in sorted(latest.items()):
-        if login.lower() == author.lower():
+        if login.lower() == author.lower() or r["state"] == "DISMISSED":
+            continue
+        if r["state"] == "APPROVED" and r.get("commit_id") != head:
+            ignored.append(f"@{login} (approved an earlier version; approve the current one again)")
             continue
         # an objection needs only the lighter rule: a stricter rule must not let a contested item through
         ok, why = qualifies(login, strict=r["state"] != "CHANGES_REQUESTED")
@@ -389,11 +399,8 @@ def process(num, kind="proposal", data=None, info=None):
             continue
         if r["state"] == "CHANGES_REQUESTED":
             objections.append(f"@{login}")
-        elif r["state"] == "APPROVED":
-            if r.get("commit_id") == head:
-                approvals.append(f"@{login}")
-            else:
-                ignored.append(f"@{login} (approved an earlier version; approve the current one again)")
+        else:
+            approvals.append(f"@{login}")
 
     hours = (NOW - ts(pr["created_at"])).total_seconds() / 3600
     if len(approvals) < APPROVALS:

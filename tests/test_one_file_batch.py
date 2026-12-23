@@ -72,7 +72,7 @@ class OneFileBatchTest(unittest.TestCase):
 
     def run_verdict(self, title, files=None, switch="proofs", verdict="accepted", mode="batch", pr=None, later=None,
                     main=None, after=None, env=None, rest=None, gm=("", ""), flagged=(), verdict_extra=None,
-                    head_repo={"full_name": "alice/test"}, batches=(), age=600, site=None, lists=None, receipts=None, code=200, whole=None):
+                    head_repo={"full_name": "alice/test"}, batches=(), age=600, site=None, lists=None, receipts=None, code=200, whole=None, given=False):
         """batches: (number, author, file) of the shared list, age seconds old; site: /api/pending's answer; files: the head's; main: files on main before it; after: (files, message) landed on main since, by the batch job."""
         files = files or {"proofs/mo-9.lean": "proof\n"}
         self.n += 1
@@ -106,6 +106,10 @@ class OneFileBatchTest(unittest.TestCase):
                            'import json\nprint(json.dumps({"ok": True, "errors": [], "polarity": "proof", "type": "proof", "kind": "open"}))\n'}.items():
             (b / path).parent.mkdir(exist_ok=True)
             (b / path).write_text(text)
+        self.done = root / "done"
+        self.done.mkdir()
+        if given:   # (an accept given again from .github/merger-batch-again.tsv)
+            (self.done / f"again.7.{head}.1798000001").touch()
         top = root / "base/.github"   # the dispatcher's checkout of main: where the switch is read
         top.mkdir(parents=True)
         if switch is not None:
@@ -190,6 +194,59 @@ class OneFileBatchTest(unittest.TestCase):
         for batches in ([(9, "bob", mine)], [(5, "ALICE", mine)], [(5, "bob", "proofs/mo-8.lean")], [(5, "bob", "statements/mo-9.lean")]):
             self.run_verdict("[batch] 1 file", batches=batches)
             self.assertEqual((self.rc, len(self.merges), len(self.credits)), (0, 1, 1), self.out)
+
+    def later(self):
+        """The marks that say when an accept of the list was set aside for something that can pass."""
+        return [int(p.name.rsplit(".", 1)[1]) for p in self.done.glob(f"later.7.{self.head}.*")]
+
+    def test_what_can_pass_is_kept_for_later(self):
+        mine, now = "proofs/mo-9.lean", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        for how in (dict(batches=[(5, "bob", mine)]), dict(site={"asOf": now, "earliest": {mine: {"pr": 6, "by": "bob", "since": now}}}),
+                    dict(switch=None), dict(switch="off"), dict(switch="reductions")):
+            with self.subTest(how=how):
+                self.run_verdict("[batch] 1 file", given=True, **how)
+                self.assert_left()
+                (at,) = self.later()
+                self.assertLess(abs(at - time.time()), 60)
+                # any other pull request: left for the batch job as before, no mark
+                self.run_verdict("[batch] 1 file", **how)
+                self.assert_left()
+                self.assertEqual(self.later(), [])
+
+    def test_what_cannot_pass_is_not_kept(self):
+        for how in (dict(files={"proofs/mo-9.lean": "p\n", "proofs/mo-8.lean": "p\n"}), dict(files={"tools/x.sh": "x\n"}),
+                    dict(head_repo={"full_name": "example/test"})):
+            with self.subTest(how=how):
+                self.run_verdict("[batch] 1 file", given=True, **how)
+                self.assert_left()
+                self.assertEqual(self.later(), [])
+        self.run_verdict("[batch] 1 file", given=True)
+        self.assertEqual((self.rc, len(self.merges), len(self.credits), self.later()), (0, 1, 1, []), self.out)
+
+    def test_not_kept_is_not_answered(self):
+        """The mark cannot be written: the review fails and comes back, it is never answered without one."""
+        real, fake = os.environ["PATH"], self.root / "touch"
+        fake.mkdir()
+        (fake / "touch").write_text('#!/bin/sh\ncase "$*" in */done/later.*) exit 1 ;; esac\nexec /usr/bin/touch "$@"\n')
+        (fake / "touch").chmod(0o755)
+        os.environ["PATH"] = f"{fake}:{real}"
+        try:
+            self.run_verdict("[batch] 1 file", given=True, batches=[(5, "bob", "proofs/mo-9.lean")])
+        finally:
+            os.environ["PATH"] = real
+        self.assertEqual((self.rc, self.merges), (1, []), self.out)
+        self.assertIn("file list read through the REST API", self.out)
+
+    def test_proved_meanwhile_waits(self):
+        said = "proved meanwhile: proofs/mo-9.lean is on main"
+        self.run_verdict("mo-9", mode="", gm=(3, said))
+        self.assertEqual((self.rc, self.credits), (1, []), self.out)
+        self.assertIn("file list read through the REST API", self.out)
+        # another request's line in the leader's log, or any other deferral: as before
+        for other in ("group: 1.7.9 sent back, " + said, "durable group publication not confirmed"):
+            self.run_verdict("mo-9", mode="", gm=(3, other))
+            self.assertEqual(self.rc, 1, self.out)
+            self.assertNotIn("already-proved check before the push", self.out)
 
     def test_older_single_pull_request_goes_first(self):
         mine, now = "proofs/mo-9.lean", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
