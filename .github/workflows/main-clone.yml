@@ -3,9 +3,9 @@ name: main-clone
 # oma-ws-clone (.github/main_clone.sh: how, and how the jobs take it). They give the refresh of main's clone 200 s: enough
 # for two hours of main (23 MB, measured), never for a day of it (1 GB). On 23 Dec the newest save was a day and a half old:
 # no refresh fitted, a clone kept stale is never saved, and every run started from the same old one.
-# It starts from its own last artifact, else from the caches' save of the day (oma-ws-v1-*), else from nothing; it never
-# writes or deletes a cache, so it cannot push one out. What it gives out holds main as GitHub's API gave it before the
-# fetch, or the run ends red and the artifact before it stays. No credential is ever in the clone: checked.
+# It starts from its own last artifact, else from the caches' save of the day (oma-ws-v1-*), else from nothing; and it
+# renews that save every other day, within the caches' limit (main_clone.sh day: the jobs that take an artifact save none).
+# What it gives out holds main as GitHub's API gave it before the fetch, or the run ends red and the artifact before it stays. No credential is ever in the clone: checked.
 # Each run starts the next one, which waits for its time: GitHub fires a half-hourly schedule every 4 to 7 hours here
 # (lanes-restart.yml, 22-23 Dec); the schedule only finds the chain again when it was lost. By hand: the waiting run
 # ends its wait within 3 minutes. Trusted: runs main's code only.
@@ -61,7 +61,12 @@ jobs:
         timeout-minutes: 32
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash boot/.github/main_clone.sh take
+        run: exec bash boot/.github/main_clone.sh take
+      - name: What a take cut off left
+        if: ${{ steps.pause.outputs.due == '1' && steps.take.outputs.ok != '1' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bash boot/.github/main_clone.sh clean
       - uses: actions/cache/restore@v4
         id: ws_cache
         if: ${{ steps.pause.outputs.due == '1' && steps.take.outputs.ok != '1' }}
@@ -130,11 +135,11 @@ jobs:
         if: ${{ steps.check.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 20
-        with: { name: oma-ws-clone, path: /mnt/oma/ws.tar.zst, compression-level: 0, retention-days: 1, if-no-files-found: error }
+        with: { name: oma-ws-clone, path: /mnt/oma/ws.tar.zst, compression-level: 0, retention-days: 2, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         if: ${{ steps.up1.outcome == 'failure' }}
         timeout-minutes: 20
-        with: { name: oma-ws-clone, path: /mnt/oma/ws.tar.zst, compression-level: 0, retention-days: 1, if-no-files-found: error, overwrite: true }
+        with: { name: oma-ws-clone, path: /mnt/oma/ws.tar.zst, compression-level: 0, retention-days: 2, if-no-files-found: error, overwrite: true }
       - name: Drop the older ones
         if: ${{ steps.check.outcome == 'success' }}
         continue-on-error: true
@@ -158,3 +163,20 @@ jobs:
             sleep $(( t * 20 ))
           done
           echo "::warning title=main-clone::the next run could not be started: the schedule starts it"
+      # The caches' save of the day, last: the artifact is out and the next run asked for, no job waits for this one
+      - name: Is a save of the day due?
+        id: day
+        if: ${{ steps.check.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_GB: ${{ vars.OMA_WS_CACHE_MAX_GB || '9.5' }}
+        run: bash boot/.github/main_clone.sh day
+      - uses: actions/cache/save@v4
+        if: ${{ steps.day.outputs.key != '' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        with:
+          path: /mnt/oma/ws/.git   # (batch-pr.yml's path, to the letter: a cache is found by its key and its path)
+          key: ${{ steps.day.outputs.key }}

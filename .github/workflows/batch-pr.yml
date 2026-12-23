@@ -413,6 +413,7 @@ jobs:
       # day's save is too old within hours (23 Dec: main moves on by about 500 commits an hour, 1 GB a day, and the 200 s
       # below bring two or three hours of it). It goes on through the same checks and fetch. None, not a good one, or the
       # repository variable MAIN_CLONE_ARTIFACT=0: the day's save, as before; a job that started from it saves none
+      # (main-clone.yml renews the day's save itself, every other day)
       - name: Main's clone from main-clone's artifact
         id: ws_art
         if: ${{ steps.stagger.outputs.past != '1' && (vars.MAIN_CLONE_ARTIFACT || '1') != '0' }}
@@ -421,7 +422,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: bash .github/main_clone.sh take
+        run: exec bash .github/main_clone.sh take   # (exec: the runner's stop signal goes to the step's first process alone)
+      - name: What a take cut off left
+        # (up to 13 GB, and the cache's restore must not be unpacked over a half-made clone)
+        id: ws_left
+        if: ${{ steps.ws_art.outcome != 'skipped' && steps.ws_art.outputs.ok != '1' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bash .github/main_clone.sh clean
       - uses: actions/cache/restore@v4
         id: ws_cache
         if: ${{ steps.stagger.outputs.past != '1' && steps.ws_art.outputs.ok != '1' }}
