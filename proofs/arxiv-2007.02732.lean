@@ -25,8 +25,7 @@ theorem neg_shift {𝕜 : Type*} [Field 𝕜] (c : 𝕜) (f : Polynomial 𝕜) :
 
 theorem neg_coeff {𝕜 : Type*} [Field 𝕜] (p : Polynomial (Polynomial 𝕜)) (j : ℕ) :
     (neg p).coeff j = p.coeff j * (-1) ^ j := by
-  have : neg p = p.comp (C (-1) * X) := by
-    simp [neg, Polynomial.aeval_def, Polynomial.comp, Polynomial.algebraMap_eq]
+  have : neg p = p.comp (C (-1) * X) := by rfl
   rw [this, Polynomial.comp_C_mul_X_coeff]
 
 theorem neg_E {𝕜 : Type*} [Field 𝕜] (f g : Polynomial 𝕜) (m n : ℤ) :
@@ -77,7 +76,7 @@ theorem solution_aux (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
     intro t a
     rcases t with _ | t
     · simp
-    · simp only [Nat.add_sub_cancel, pow_succ]; ring
+    · grind
   have hu : 2 * C ((m : 𝕜) / 2) = (m : Polynomial 𝕜) := by
     rw [← Polynomial.C_ofNat, ← C_mul, mul_div_cancel₀ _ two_ne_zero]; simp
   have hv : 2 * C ((n : 𝕜) / 2) = (n : Polynomial 𝕜) := by
@@ -86,14 +85,13 @@ theorem solution_aux (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
   · simp
   · simp [derivative_pow, pow_succ]
     simp only [key]
-    linear_combination (-((s : Polynomial 𝕜) + 1) * X ^ s) * hu
+    grind
   · simp [derivative_pow, pow_succ]
     simp only [key]
-    linear_combination (((r : Polynomial 𝕜) + 1) * X ^ r) * hv
+    grind
   · simp [derivative_pow, pow_succ]
     simp only [key]
-    linear_combination (((r : Polynomial 𝕜) + 1) * X ^ (r + 1 + s)) * hv -
-      (((s : Polynomial 𝕜) + 1) * X ^ (r + 1 + s)) * hu
+    grind
 
 end OMA.Proof_arxiv_2007_02732
 

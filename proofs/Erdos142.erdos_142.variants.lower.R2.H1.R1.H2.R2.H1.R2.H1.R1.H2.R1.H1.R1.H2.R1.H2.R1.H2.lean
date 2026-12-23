@@ -3,8 +3,6 @@ import Mathlib
 
 open Finset
 
-namespace A9E142P
-
 theorem four_pow_dvd (m d : ℕ) (hd : 0 < d)
     (h : ∀ (i : Fin m) (t : ℕ), d ≠ (2*t+1)*(2*4^i.val) ∧ 2*d ≠ (2*t+1)*(2*4^i.val)) :
     4^m ∣ d := by
@@ -35,7 +33,7 @@ theorem card_triple (a d : ℕ) : ({a, a+d, a+2*d} : Finset ℕ).card ≤ 3 :=
   (Finset.card_insert_le _ _).trans (Nat.succ_le_succ ((Finset.card_insert_le _ _).trans
     (by rw [Finset.card_singleton])))
 
-theorem solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 := by
   dsimp only [OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2]
   intro N A m hT P hP hdisj
   obtain ⟨B, hBA, hB12, hhit⟩ := hT
@@ -59,7 +57,3 @@ theorem solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_
           exact card_triple a d
       _ = 3 * P.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
   omega
-
-end A9E142P
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 := A9E142P.solution
