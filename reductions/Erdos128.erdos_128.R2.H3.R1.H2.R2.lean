@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos128_erdos_128_R2_H3_R1
 import Mathlib
-/-!
+/-
 # Sharp one-third boundary and its one-sided edit neighbourhood
 
 A triangle-free properly three-colourable graph of minimum degree at least
@@ -12,8 +12,10 @@ search or this illustrative example, is what the reduction uses.
 
 The proof orders each colour by forward degree, identifies the complete
 cross-level pairs, balances the half-regular ties, and selects vertices
-from two colours. Consequently arbitrary missing model edges and at most
-n²/675 additional edges are harmless, even if the actual graph has no such
+from two colours. The level sizes are even, giving an exact bisection.
+Regularity gives identical model-edge counts in the two sides. Choosing the
+side with fewer extra actual edges loses at most half the edit budget. Consequently arbitrary missing model edges and at most
+2n²/675 additional edges are harmless, even if the actual graph has no such
 colouring, degree or independence bound. Any remaining low-minimum-degree
 non-three-colourable counterexample is farther from every such model; the residuals
 distinguish whether its independence number exceeds n/3. Neither is asserted here.
@@ -29,7 +31,7 @@ transfer, not the first one-third theorem or a solution of unrestricted #128.
 namespace OMA.R_Erdos128_erdos_128_R2_H3_R1_H2_R2
 
 /- Local-coordinate form of the triangle-free boundary selection proof. No auxiliary declarations other than lemmas. -/
-namespace HexFlat
+namespace HexStrong
 open Finset
 noncomputable section
 open scoped Classical
@@ -70,7 +72,7 @@ theorem ordered_half {X:Type} [Fintype X] (edgeR:Fin 3→X→X→Prop)
     (hp: ∀i (A B:Finset X), (∀x∈A,∀y∈B,¬edgeR i x y) → A.card+B.card ≤ Fintype.card X)
     (hp3: ∀i (A B C:Finset X), (∀x∈A,∀y∈B,¬edgeR i x y) → (∀x∈B,∀y∈C,¬edgeR (i+1) x y) →
             (∀x∈C,∀y∈A,¬edgeR (i+1+1) x y) → A.card+B.card+C.card ≤ Fintype.card X)
-    (i0:Fin 3) : ∃A B:Finset X, 3*Fintype.card X≤2*(A.card+B.card)+1 ∧
+    (i0:Fin 3) : ∃A B:Finset X, 3*Fintype.card X=2*(A.card+B.card) ∧
                6*(∑y∈B,(A.filter (fun x=>edgeR i0 x y)).card)≤(Fintype.card X)^2 :=by
   classical
   let s (i:(Fin 3)) := i+1
@@ -396,11 +398,30 @@ theorem ordered_half {X:Type} [Fintype X] (edgeR:Fin 3→X→X→Prop)
         omega
       have z:=trichotomy_card i k;have zz:=trichotomy_card i k'
       have hstep:=lo_step i k';rw[hs]at z ⊢;simp only[Nat.succ_eq_add_one] at z ⊢;omega
+  have evenly (i:Fin 3) : Even (Fintype.card X) :=by
+    have leq (k:ℕ) : Even ((lev i k).card) :=by
+      by_cases h : (lev i k).Nonempty
+      · obtain ⟨x,hx⟩:=h
+        have r:=row_twice i x ((in_lev _ _ _).1 hx)
+        exact ⟨_,show (lev i k).card=(rowTie i k x).card+(rowTie i k x).card by omega⟩
+      · rw[not_nonempty_iff_eq_empty.mp h,card_empty];exact ⟨0,rfl⟩
+    have evenLo (k:ℕ) : Even ((lo i k).card) :=by
+      induction k with
+      | zero =>
+        have z:lo i 0=∅:=by ext x;simp[in_lo]
+        rw[z,card_empty];exact ⟨0,rfl⟩
+      | succ k ih => rw[lo_step];exact ih.add (leq k)
+    have z:lo i (Fintype.card X+1)=univ:=by
+      ext x;simp only[in_lo,mem_univ,iff_true]
+      exact Nat.lt_succ_of_le (card_le_univ (out edgeR i x))
+    have ans:=evenLo (Fintype.card X+1);simpa only[z,card_univ] using ans
   have half (i:(Fin 3)) : ∃A B:Finset X,
-     3*Fintype.card X≤2*(A.card+B.card)+1 ∧ 6*E i A B ≤ (Fintype.card X)^2 :=by
+     3*Fintype.card X=2*(A.card+B.card) ∧ 6*E i A B ≤ (Fintype.card X)^2 :=by
     let r:=Fintype.card X / 2
     have hr:2*r≤Fintype.card X :=by dsimp[r];omega
-    have rr:Fintype.card X≤2*r+1:=by dsimp[r];omega
+    have rr:Fintype.card X=2*r:=by
+      obtain ⟨y,hy⟩:=evenly i
+      dsimp[r];omega
     by_cases big:∃k,r≤(lev i k).card
     · obtain ⟨k,large⟩:=big
       obtain ⟨T,ts,tc⟩:=exists_subset_card_eq (show r≤(lev (s i) k).card by rwa[lev_eq])
@@ -429,7 +450,7 @@ theorem ordered_half {X:Type} [Fintype X] (edgeR:Fin 3→X→X→Prop)
         apply disjoint_left.mpr;intro z hz zt
         have ha:=(in_hi _ _ _).1 hz;have hb:=(in_lev _ _ _).1 (ts zt);omega
       refine ⟨univ,H∪T,?_,?_⟩
-      · rw[card_union_of_disjoint dj,tc,ht]; change 3*Fintype.card X≤2*(Fintype.card X+r)+1;omega
+      · rw[card_union_of_disjoint dj,tc,ht]; change 3*Fintype.card X=2*(Fintype.card X+r);omega
       · apply small_arith (Fintype.card X) r H.card t l _ hr sl ht
         have c0:=cost_hi i k
         have c1:=cost_univ_tie i k T ts
@@ -438,10 +459,74 @@ theorem ordered_half {X:Type} [Fintype X] (edgeR:Fin 3→X→X→Prop)
         rw[sum_union dj,mul_add]; exact congrArg₂ (·+·) c0 c1
   exact half i0
 end
-end HexFlat
+end HexStrong
 
-/- Restating the three-colour selection with no auxiliary top-level definitions. -/
-namespace HexFlat
+namespace HexSides
+open Finset SimpleGraph
+open OMA.R_Erdos128_erdos_128_R2 (two_mul_induce_edgeSet_ncard)
+noncomputable section
+open scoped Classical
+variable {V:Type} [Fintype V] [DecidableEq V]
+theorem partition_sum (G:SimpleGraph V) [DecidableRel G.Adj] (S:Finset V):
+    2*(G.induce (S:Set V)).edgeSet.ncard+(∑u∈S, (Sᶜ.filter (G.Adj u)).card)
+      =∑u∈S, G.degree u :=by
+  rw[two_mul_induce_edgeSet_ncard,←sum_add_distrib]
+  apply sum_congr rfl;intro u _
+  rw[←card_union_of_disjoint (show Disjoint (S.filter (G.Adj u)) (Sᶜ.filter (G.Adj u)) from
+    Disjoint.mono (filter_subset _ _) (filter_subset _ _) disjoint_compl_right),←filter_union,Finset.union_compl]
+  rw[←G.neighborFinset_eq_filter,G.card_neighborFinset_eq_degree]
+theorem interchange (G:SimpleGraph V) [DecidableRel G.Adj] (S:Finset V):
+    (∑u∈S,(Sᶜ.filter (G.Adj u)).card)=(∑v∈Sᶜ,(S.filter (G.Adj v)).card):=by
+  simp_rw[card_filter];rw[sum_comm];apply sum_congr rfl;intro v _
+  apply sum_congr rfl;intro u _;simp[G.adj_comm]
+theorem regular_sides (G:SimpleGraph V) [DecidableRel G.Adj] (k:ℕ)(deg:∀v,G.degree v=k)
+    (S:Finset V)(bal:2*S.card=Fintype.card V):
+    (G.induce (S:Set V)).edgeSet.ncard=(G.induce ((Sᶜ:Finset V):Set V)).edgeSet.ncard:=by
+  have t:=partition_sum G S
+  have u:=partition_sum G Sᶜ
+  simp only [compl_compl] at u
+  rw[interchange G S]at t
+  have cards:=Finset.card_compl S
+  have same:S.card=Sᶜ.card:=by omega
+  simp only[deg,sum_const,nsmul_eq_mul]at t u
+  rw[same]at t
+  omega
+theorem both_le (G:SimpleGraph V) [DecidableRel G.Adj](S:Finset V):
+    (G.induce (S:Set V)).edgeSet.ncard+(G.induce ((Sᶜ:Finset V):Set V)).edgeSet.ncard≤G.edgeSet.ncard:=by
+  have t:=partition_sum G S;have u:=partition_sum G Sᶜ
+  have v: (∑x∈S,G.degree x)+(∑x∈Sᶜ,G.degree x)=∑x,G.degree x:=by rw[←sum_union disjoint_compl_right,Finset.union_compl]
+  have z:=G.sum_degrees_eq_twice_card_edges
+  have p:G.edgeSet.ncard=G.edgeFinset.card:=by rw [SimpleGraph.edgeFinset,Set.ncard_eq_toFinset_card']
+  omega
+omit [DecidableEq V] in
+theorem induced_diff (G H:SimpleGraph V)(S:Finset V) :
+    (G.induce (S:Set V)).edgeSet.ncard ≤ (H.induce (S:Set V)).edgeSet.ncard+
+      ((G\H).induce (S:Set V)).edgeSet.ncard:=by
+  have e: (G\H).induce (S:Set V)=(G.induce (S:Set V))\(H.induce (S:Set V)):=by ext;rfl
+  rw[e,SimpleGraph.edgeSet_sdiff,add_comm]
+  exact Set.ncard_le_ncard_sdiff_add_ncard _ _
+theorem transfer (G H:SimpleGraph V) [DecidableRel H.Adj] (S:Finset V)(k:ℕ)
+    (reg:∀v,H.degree v=k)(bal:2*S.card=Fintype.card V)
+    (cost:54*(H.induce (S:Set V)).edgeSet.ncard≤(Fintype.card V)^2)
+    (edits:675*(G.edgeSet\H.edgeSet).ncard≤2*(Fintype.card V)^2) :
+    ∃A:Set V,2*A.ncard=Fintype.card V ∧ 50*(G.induce A).edgeSet.ncard≤Fintype.card V^2:=by
+  classical
+  have rs:=regular_sides H k reg S bal
+  have n:=both_le (G\H) S
+  rw[SimpleGraph.edgeSet_sdiff]at n
+  have l:=induced_diff G H S
+  have r:=induced_diff G H Sᶜ
+  have cards:=Finset.card_compl S
+  have same:S.card=Sᶜ.card:=by omega
+  by_cases a:50*(G.induce (S:Set V)).edgeSet.ncard≤Fintype.card V^2
+  · exact ⟨S,by simpa using bal,a⟩
+  · refine ⟨((Sᶜ:Finset V):Set V),?_,?_⟩
+    · rw[Set.ncard_coe_finset,←same,bal]
+    · omega
+end
+end HexSides
+
+namespace HexStrong
 open Finset SimpleGraph
 open OMA.R_Erdos128_erdos_128_R2 (two_mul_induce_edgeSet_ncard)
 noncomputable section
@@ -498,10 +583,10 @@ theorem cross_fin {V:Type} [DecidableEq V] {G:SimpleGraph V} [DecidableRel G.Adj
   omega
 
 set_option maxHeartbeats 6000000 in
-theorem sparse {V:Type} [Fintype V] (G:SimpleGraph V) (c:G.Coloring (Fin 3))
+theorem model_bisection {V:Type} [Fintype V] (G:SimpleGraph V) (c:G.Coloring (Fin 3))
     (tri:G.CliqueFree 3) (deg:∀v:V,Fintype.card V≤3*(G.neighborSet v).ncard)
     (alpha:∀S:Set V,G.IsIndepSet S→3*S.ncard≤Fintype.card V):
-    ∃S:Set V,Fintype.card V≤2*S.ncard+1 ∧ 54*(G.induce S).edgeSet.ncard≤Fintype.card V^2:=by
+    ∃ (S:Finset V) (k:ℕ),2*S.card=Fintype.card V ∧ (∀v:V,(G.neighborSet v).ncard=k) ∧ 54*(G.induce (S:Set V)).edgeSet.ncard≤Fintype.card V^2:=by
   classical
   have ac(S:Finset V)(hi:G.IsIndepSet (S:Set V)):3*S.card≤Fintype.card V:=by simpa using alpha (S:Set V) hi
   obtain ⟨m,size,emb,colour,allv⟩:=equal_coords G c ac
@@ -605,33 +690,24 @@ theorem sparse {V:Type} [Fintype V] (G:SimpleGraph V) (c:G.Coloring (Fin 3))
     change (pts 0 A∪pts (s 0) B).card=_
     rw[card_union_of_disjoint (separate _ _ (sep12 _) _ _)];simp[pts]
   simp only [Fintype.card_fin] at edge mass
-  refine ⟨S,?_,?_⟩
-  · rw[Set.ncard_coe_finset,count];omega
+  refine ⟨S,Fintype.card (Fin m),?_,fun v=>(ne v).trans (rg v),?_⟩
+  · rw[count];omega
   · rw[e,sq];omega
-theorem edit_bound {V:Type} [Fintype V] (G H:SimpleGraph V)(S:Set V) :
-    (G.induce S).edgeSet.ncard ≤ (H.induce S).edgeSet.ncard+(G.edgeSet \ H.edgeSet).ncard :=by
-  let A:=(G.induce S).edgeSet
-  let B:=(H.induce S).edgeSet
-  have t:=Set.ncard_le_ncard_sdiff_add_ncard A B
-  have x:(A\B).ncard≤(G.edgeSet\H.edgeSet).ncard:=by
-    apply Set.ncard_le_ncard_of_injOn (Sym2.map (Subtype.val : S→V)) _
-       (Sym2.map.injective Subtype.val_injective).injOn
-    intro z hz
-    obtain ⟨hg,hh⟩:=hz
-    exact ⟨(SimpleGraph.Embedding.induce (G:=G) S).map_mem_edgeSet_iff.mpr hg,
-      fun h=>hh ((SimpleGraph.Embedding.induce (G:=H) S).map_mem_edgeSet_iff.mp h)⟩
-  change A.ncard≤B.ncard+_;omega
 theorem close_sparse {V:Type} [Fintype V] (G H:SimpleGraph V) (c:H.Coloring (Fin 3))
     (tri:H.CliqueFree 3) (deg:∀v:V,Fintype.card V≤3*(H.neighborSet v).ncard)
     (alpha:∀S:Set V,H.IsIndepSet S→3*S.ncard≤Fintype.card V)
-    (edits:675*(G.edgeSet\H.edgeSet).ncard≤(Fintype.card V)^2) :
-    ∃S:Set V,Fintype.card V≤2*S.ncard+1 ∧ 50*(G.induce S).edgeSet.ncard≤Fintype.card V^2:=by
-  obtain ⟨S,hs,he⟩:=sparse H c tri deg alpha
-  refine ⟨S,hs,?_⟩
-  have z:=edit_bound G H S
-  omega
+    (edits:675*(G.edgeSet\H.edgeSet).ncard≤2*(Fintype.card V)^2) :
+    ∃S:Set V,2*S.ncard=Fintype.card V ∧ 50*(G.induce S).edgeSet.ncard≤Fintype.card V^2:=by
+  classical
+  obtain ⟨S,k,bal,rg,cost⟩:= model_bisection H c tri deg alpha
+  apply HexSides.transfer G H S k _ bal cost edits
+  intro v
+  have h : (H.neighborSet v).ncard=H.degree v:=by
+    calc _ = ((H.neighborFinset v:Set V)).ncard := congrArg Set.ncard (H.coe_neighborFinset v).symm
+         _ = _ := by rw[Set.ncard_coe_finset];rfl
+  exact h.symm.trans (rg v)
 end
-end HexFlat
+end HexStrong
 
 def H1 : Prop :=
   ∀ (V : Type) [Fintype V] (G : SimpleGraph V),
@@ -652,7 +728,7 @@ def H1 : Prop :=
     (∀ (H : SimpleGraph V), H.Colorable 3 → H.CliqueFree 3 →
       (∀ v : V, Fintype.card V ≤ 3 * (H.neighborSet v).ncard) →
       (∀ I : Set V, H.IsIndepSet I → 3 * I.ncard ≤ Fintype.card V) →
-      Fintype.card V ^ 2 < 675 * (G.edgeSet \ H.edgeSet).ncard) →
+      2 * Fintype.card V ^ 2 < 675 * (G.edgeSet \ H.edgeSet).ncard) →
     (∀ V' : Set V, 2 * V'.ncard + 1 ≥ Fintype.card V →
       50 * (G.induce V').edgeSet.ncard > Fintype.card V ^ 2) →
     ¬ G.CliqueFree 3
@@ -676,7 +752,7 @@ def H2 : Prop :=
     (∀ (H : SimpleGraph V), H.Colorable 3 → H.CliqueFree 3 →
       (∀ v : V, Fintype.card V ≤ 3 * (H.neighborSet v).ncard) →
       (∀ I : Set V, H.IsIndepSet I → 3 * I.ncard ≤ Fintype.card V) →
-      Fintype.card V ^ 2 < 675 * (G.edgeSet \ H.edgeSet).ncard) →
+      2 * Fintype.card V ^ 2 < 675 * (G.edgeSet \ H.edgeSet).ncard) →
     (∀ V' : Set V, 2 * V'.ncard + 1 ≥ Fintype.card V →
       50 * (G.induce V').edgeSet.ncard > Fintype.card V ^ 2) →
     ¬ G.CliqueFree 3
@@ -687,14 +763,14 @@ theorem main : H1 → H2 → OMA.R_Erdos128_erdos_128_R2_H3_R1.H2 := by
   by_cases near : ∃ (H:SimpleGraph V) (_ : H.Coloring (Fin 3)),
       H.CliqueFree 3 ∧ (∀v:V,Fintype.card V≤3*(H.neighborSet v).ncard) ∧
       (∀I:Set V,H.IsIndepSet I→3*I.ncard≤Fintype.card V) ∧
-      675*(G.edgeSet\H.edgeSet).ncard ≤ Fintype.card V^2
+      675*(G.edgeSet\H.edgeSet).ncard ≤ 2*Fintype.card V^2
   · obtain ⟨H,col,tri,deg,alpha,edits⟩:=near
-    obtain ⟨S,hs,es⟩:=HexFlat.close_sparse G H col tri deg alpha edits
-    exact (not_lt_of_ge es (fail S hs)).elim
+    obtain ⟨S,hs,es⟩:=HexStrong.close_sparse G H col tri deg alpha edits
+    exact (not_lt_of_ge es (fail S (by omega))).elim
   · have far : ∀ (H : SimpleGraph V), H.Colorable 3 → H.CliqueFree 3 →
           (∀ v : V, Fintype.card V ≤ 3 * (H.neighborSet v).ncard) →
           (∀ I : Set V, H.IsIndepSet I → 3 * I.ncard ≤ Fintype.card V) →
-          Fintype.card V ^ 2 < 675 * (G.edgeSet \ H.edgeSet).ncard := by
+          2 * Fintype.card V ^ 2 < 675 * (G.edgeSet \ H.edgeSet).ncard := by
       intro H hh tr dg al
       obtain ⟨cl⟩:=hh
       exact lt_of_not_ge (fun h=>near ⟨H,cl,tr,dg,al,h⟩)
