@@ -162,9 +162,11 @@ more than its check with the "Tell the maintainers" link on its page.
 ## 6. Biology problems and contributions
 
 Biology problems (<https://lefttosolve.com/biology>) use the same contracts as physics problems (section 5), but their
-contributions go to a repository of their own (`tools/oma.sh` keeps a clone of it in `.oma/biology-repo`). Its paths:
+contributions go to a repository of their own. `tools/oma.sh` keeps a clone in `.oma/biology-repo`.
 
 ```bash
+# check a problem description in this repository
+python3 -I tools/biology_check.py content/biology/problems/<id>.json
 # the format of a contribution ("Biology result: <id>" pull request), without running anything: paths are relative to --root
 python3 -I tools/biology_evidence_check.py --root <biology clone> --author <login> --problem <id> evidence/<id>/<login>-<n>/run.py ...
 # the same sandboxed re-run and exact comparison as physics
