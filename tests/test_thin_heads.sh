@@ -280,11 +280,11 @@ printf 'import subprocess, sys\nsys.exit(subprocess.call(["bash", "%s/live", *sy
 printf 'import subprocess, sys\ncode = subprocess.call([sys.executable, "-I", "%s/real_commits.py", *sys.argv[1:]])\nsubprocess.call(["bash", "%s/built"])\nsys.exit(code)\n' \
   "$tools" "$fixture" > "$tools/group_commits.py"
 hook() { printf '%s\n' "${2:-exit 1}" > "$fixture/$1"; }
-# Two workers die and take their requests away: before the live read, that request alone is dropped; after the build, the
-# commit is the one checked and lands with the others.
+# Two workers die and take their requests away: before the live read, that request alone is dropped; after the build, its
+# commit can no longer be asked whether it was proved meanwhile, so the group is built again without it.
 hook live "rm -f $Q/req/*.62.*; exit 1"; hook built "rm -f $Q/req/*.63.*"
 lead "workers that died" 53 "54 55 62 63"
-together 53 54 55 63; answer 62 DEFER
+together 53 54 55; answer 62 DEFER
 # A request that names another head than the one confirmed live: it goes back alone, and that head does not land.
 seed checkout -q -b other pr61~1; echo 'theorem p61 : True := by trivial' > "$fixture/seed/proofs/p61.lean"; seed add -A; seed commit -qm other
 other=$(seed rev-parse other); git --git-dir="$fixture/origin.git" fetch -q "$fixture/seed" other:refs/pull/961/head; seed checkout -q main
@@ -321,7 +321,8 @@ swap() {  # $1 pull request: its request names another head, read here thin, onc
   seed show "swap$1:proofs/p$1.lean" | git -C "$ws/base_2" hash-object -w --stdin > /dev/null
   sed -i "1i import glob, re\nfor row in glob.glob('$Q/req/*.$1.*'):\n    text = open(row).read()\n    open(row, 'w').write(re.sub('[0-9a-f]{40}', '$(seed rev-parse "swap$1")', text, count=1))" "$tools/group_commits.py"
 }
-swap 79; mkdir -p "$fixture/last/tools" "$fixture/bin"; main_tools=$here
+swap 79; mkdir -p "$fixture/last/tools" "$fixture/last/data" "$fixture/bin"; main_tools=$here
+cp "$here/tools/proved_ahead.py" "$fixture/last/tools/"; cp "$here/data/twins.json" "$fixture/last/data/"
 sed 's/for (( TRY=1; TRY<=10; TRY++ ))/for (( TRY=10; TRY<=10; TRY++ ))/' "$here/tools/git_merge.sh" > "$fixture/last/tools/git_merge.sh"
 ! cmp -s "$here/tools/git_merge.sh" "$fixture/last/tools/git_merge.sh" || die "the last try is not set up"
 here=$fixture/last; kept=1 lead "the last try" 76 "77 79 78"; here=$main_tools

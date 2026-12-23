@@ -353,6 +353,20 @@ land_stop_on() {  # $1 a main commit, then the push's git options (and push_env,
   w=$(awk 'NF {print $1; exit}' "${GITHUB_WORKSPACE:-.}/base/.github/land-audit" 2>/dev/null) || w=""
   [[ $w == on || $w == shadow ]]
 }
+# The already-proved question asked again on the main a commit is built on (tools/proved_ahead.py): $1 that main, $2 the
+# requests ("<id>\t<file>\t<mode>\t<pull request>" lines), then the push's git options. Prints "<id>\t<what is proved>" for each one that
+# would add nothing. No answer (1): nothing may be pushed on it. Local objects only, no request to GitHub: main's proofs/
+# list is what the commit's own tree was built from. .github/merger-proved-ahead with "off" on main turns it off.
+proved_ahead() {
+  local w="" own   # (this script's own main: what it needs is always with it)
+  own=$(dirname "${BASH_SOURCE[0]}")
+  read -r w 2>/dev/null < "${GITHUB_WORKSPACE:-.}/base/.github/merger-proved-ahead" || :
+  [[ ${w,,} != off ]] || return 0
+  [[ -s $2 ]] || return 0
+  ( set -o pipefail
+    env GIT_NO_LAZY_FETCH=1 ${push_env[@]+"${push_env[@]}"} timeout -k 2 20 $G "${@:3}" ls-tree --name-only -z "$1" -- proofs/ |
+      timeout -k 2 20 python3 -I "$own/proved_ahead.py" "$own/../data/twins.json" "$2" )
+}
 ID=(-c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com")
 # one merge of a given file at a time on this runner (the merger works several pull requests at once, oldest first):
 # two copies of the same proof never race (nor sit in the same chain), and the one taken first (the older) goes first
@@ -548,6 +562,8 @@ drop_requests() {
   REQS=("${left[@]}")
 }
 
+# (tools/verdict_one.sh knows these two: the review comes back in ten minutes, on a newer main)
+AHEAD_SAID="proved meanwhile:" AHEAD_UNREAD="proved meanwhile, or not: main's proofs could not be listed"
 # The one-by-one merge (v1), used when the group commit hands a request back.
 remember_credit_intent() {
   local intent=${OMA_CREDIT_INTENT:-} blob=${pooled_blob:-$BLOB} row previous
@@ -585,7 +601,7 @@ merge_alone() {
   (( ! ${THIN:-0} )) || rest_drop
   ensure_head
   [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
-  local TRY C OUT MAIN CHANGES TREE RES PRC t_push
+  local TRY C OUT MAIN CHANGES TREE RES PRC t_push AHEAD
   local -a push_known=() main_tip=() neg=(-c push.negotiate=false)
   (( ! ${THIN:-0} )) || main_tip=("--negotiation-tip=$(thin_have)")
   publisher_owns_main && fail "publisher owns main" 3
@@ -606,6 +622,9 @@ merge_alone() {
     fi
     if [[ -n ${LAND_AUDIT_REMOTE:-} ]] && land_stop_on "$MAIN"; then fail "held: the land audit stop is on main ${MAIN:0:12}" 4; fi
     catalogue_pin_ok "$MAIN" || fail "its problem's catalogue file changed on main ${MAIN:0:12} since the lint, or could not be read: reviewed again" 3
+    printf '%s\t%s\t%s\t%s\n' "$PR" "$FPATH" "$MODE" "$PR" > gm_ahead.tsv
+    AHEAD=$(proved_ahead "$MAIN" gm_ahead.tsv) || fail "$AHEAD_UNREAD" 3
+    [[ -z $AHEAD ]] || fail "$AHEAD_SAID proofs/${AHEAD#*$'\t'}.lean is on main ${MAIN:0:12}" 3
     export GIT_INDEX_FILE="$PWD/gm_index"; rm -f "$GIT_INDEX_FILE"
     $G read-tree "$MAIN" && $G update-index --add --cacheinfo "100644,$BLOB,$FPATH" && TREE=$($G write-tree) || fail "cannot build the tree"
     unset GIT_INDEX_FILE
@@ -2041,6 +2060,8 @@ lead() {
     T2=$(date +%s.%N)
     # (the land audit's stop on MAIN: its checking server's accepts held, the rest of the chain built again without them)
     if [[ $TIP != "$MAIN" ]] && land_hold_requests; then continue; fi
+    # (and what was proved since its review, on this main or earlier in this chain: sent back, the rest built again)
+    if [[ $TIP != "$MAIN" ]] && ahead_requests; then continue; fi
     reason=unbuilt-request; push_refused=0
     # An incomplete mixed group is retried as a whole. In particular a RULE
     # decision must also describe a currently eligible head against live main.
@@ -2286,6 +2307,26 @@ land_hold_requests() {  # 0: a request of this chain (gm_results OK) lands a che
   (( held ))
 }
 
+ahead_requests() {  # 0: requests of this chain (gm_results OK) would add nothing on MAIN, or it could not be told: sent back
+  local R S X P H F M rest what sent=0
+  while IFS=$'\t' read -r R S X; do
+    [[ $S == OK && -f $Q/req/$R ]] || continue
+    IFS=$'\t' read -r P H F M rest < "$Q/req/$R" || continue
+    printf '%s\t%s\t%s\t%s\n' "$R" "$F" "$M" "$P"
+  done < gm_results > gm_ahead.tsv
+  # A request that left the spool meanwhile has its commit in the chain and cannot be asked about: built again without it.
+  (( $(grep -c $'\tOK\t' gm_results) == $(grep -c '' gm_ahead.tsv) )) || return 0
+  if ! proved_ahead "$MAIN" gm_ahead.tsv ${push_context[@]+"${push_context[@]}"} > gm_ahead.out; then
+    echo "group: held, $AHEAD_UNREAD" >&2
+    awk -F '\t' '{ print $1 "\t-" }' gm_ahead.tsv > gm_ahead.out
+  fi
+  while IFS=$'\t' read -r R what; do
+    printf 'DEFER\tproved:%s\n' "$what" > "$Q/res/.$R" && mv "$Q/res/.$R" "$Q/res/$R"; rm -f "$Q/req/$R"; sent=1
+    echo "group: ${R} sent back, $AHEAD_SAID $what" >&2
+  done < gm_ahead.out
+  (( sent ))
+}
+
 finish_group() {
   local status=$1 request note
   shift
@@ -2352,6 +2393,8 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
       JOURNALED) : > writer-receipt.flag; echo "$X"; exit 0 ;;
       RULE) fail "$X" 2 ;;
       DEFER) if [[ $X == head ]] && (( HEAD_DEFERRED )); then HEAD_UNCONFIRMED=1; fi
+             if [[ $X == proved:- ]]; then fail "$AHEAD_UNREAD" 3; fi
+             if [[ $X == proved:* ]]; then fail "$AHEAD_SAID proofs/${X#proved:}.lean is on main" 3; fi
              fail "durable group publication not confirmed" 3 ;;
       HOLD) fail "held: the land audit stop is on main" 4 ;;
       FAIL) fail "$X" ;;
