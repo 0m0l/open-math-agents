@@ -1,7 +1,10 @@
 import OMAStatements.S_mo_295261
 import Mathlib
 
-open MeasureTheory
+-- Credit: @xor2k (#74193), shortened by @mikaeldusenne (#156151)
+-- Source: https://mathoverflow.net/questions/295261, slit domain of Mateusz Kwaśnicki
+
+open MeasureTheory Filter
 
 namespace P295
 
@@ -30,7 +33,7 @@ lemma isOpen_Om : IsOpen Om := by
     ((isOpen_Ioo (a := -1) (b := 1)).preimage cont1)
   convert hA.inter ((isOpen_lt cont1 (continuous_const (y := 0))).union hC) using 1
   ext x
-  simp only [Om, Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union, Set.mem_preimage,
+  simp only [Om, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_union, Set.mem_preimage,
     Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_Ioo]
   tauto
 
@@ -49,9 +52,6 @@ lemma dist_eq2 (x y : E) (h : x 1 = y 1) : dist x y = |x 0 - y 0| := by
   rw [EuclideanSpace.dist_eq, Fin.sum_univ_two, h, dist_self, Real.dist_eq]
   simp [Real.sqrt_sq_eq_abs]
 
-lemma mk0 (a b : ℝ) : (!₂[a, b] : E) 0 = a := by simp
-lemma mk1 (a b : ℝ) : (!₂[a, b] : E) 1 = b := by simp
-
 lemma seg_apply (a b : E) (θ : ℝ) (i : Fin 2) :
     ((1 - θ) • a + θ • b) i = (1 - θ) * a i + θ * b i := by simp
 
@@ -67,8 +67,7 @@ lemma conn_Om : IsConnected Om := by
   · rintro z (hz | hz)
     · rw [segment_eq_image] at hz
       obtain ⟨θ, ⟨hθ0, hθ1⟩, rfl⟩ := hz
-      simp only [Om, Set.mem_setOf_eq, seg_apply, hc, mk0, mk1, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.head_cons]
+      simp only [Om, Set.mem_ofPred_eq, seg_apply, hc, Matrix.cons_val_zero, Matrix.cons_val_one]
       have e0 : (1 - θ) * y 0 + θ * y 0 = y 0 := by ring
       rw [e0]
       refine ⟨h1, h2, by nlinarith, by nlinarith, ?_⟩
@@ -77,8 +76,7 @@ lemma conn_Om : IsConnected Om := by
       · right; exact h5
     · rw [segment_eq_image] at hz
       obtain ⟨θ, ⟨hθ0, hθ1⟩, rfl⟩ := hz
-      simp only [Om, Set.mem_setOf_eq, seg_apply, hc, mk0, mk1, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.head_cons]
+      simp only [Om, Set.mem_ofPred_eq, seg_apply, hc, Matrix.cons_val_zero, Matrix.cons_val_one]
       refine ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith, Or.inl (by nlinarith)⟩
   · exact (convex_segment _ _).isPreconnected.union c (right_mem_segment _ _ _)
       (left_mem_segment _ _ _) (convex_segment _ _).isPreconnected
@@ -94,8 +92,7 @@ lemma near_zero (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) :
   have hk2 : (k : ℝ) < u + 1 := Int.ceil_lt_add_one u
   have hkpos : (0 : ℝ) < k := by linarith
   have hlogu : Real.log u = 1 / t := by rw [hu, Real.log_exp]
-  have hL : 1 / t ≤ Real.log k := by
-    rw [← hlogu]; exact Real.log_le_log (by linarith) hk1
+  have hL := hlogu.ge.trans (Real.log_le_log (Real.exp_pos _) hk1)
   have hLpos : 0 < Real.log k := lt_of_lt_of_le hl hL
   refine ⟨1 / Real.log k, by positivity, ?_, ?_, ?_⟩
   · calc 1 / Real.log k ≤ 1 / (1 / t) := one_div_le_one_div_of_le hl hL
@@ -104,25 +101,18 @@ lemma near_zero (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) :
     rw [one_div_one_div, Real.exp_log hkpos, mul_comm]
     exact Real.sin_int_mul_pi k
   · have hdiff : Real.log k - 1 / t ≤ 1 / u := by
-      have h1 : Real.log k - 1 / t = Real.log ((k : ℝ) / u) := by
-        rw [Real.log_div hkpos.ne' (by linarith), hlogu]
-      rw [h1]
-      have h2 := Real.log_le_sub_one_of_pos (show 0 < (k : ℝ) / u by positivity)
-      have h3 : (k : ℝ) / u - 1 < 1 / u := by
-        rw [div_sub_one (by linarith)]
-        exact div_lt_div_of_pos_right (by linarith) (by linarith)
-      linarith
+      rw [← hlogu, ← Real.log_div hkpos.ne' (Real.exp_pos _).ne']
+      refine (Real.log_le_sub_one_of_pos (by positivity)).trans ?_
+      rw [div_sub_one (Real.exp_pos _).ne']
+      exact div_le_div_of_nonneg_right (by linarith) (Real.exp_pos _).le
     have hprod : 1 ≤ (1 / t) * Real.log k := by
       have : 1 ≤ 1 / t := by rw [le_div_iff₀ ht0]; linarith
       nlinarith
     have key : t - 1 / Real.log k = (Real.log k - 1 / t) / ((1 / t) * Real.log k) := by
       field_simp
     rw [key]
-    have hnn : 0 ≤ Real.log k - 1 / t := by linarith
-    calc (Real.log k - 1 / t) / ((1 / t) * Real.log k) ≤ Real.log k - 1 / t :=
-          div_le_self hnn hprod
-      _ ≤ 1 / u := hdiff
-      _ = Real.exp (-(1 / t)) := by rw [hu, Real.exp_neg, one_div]
+    rw [Real.exp_neg, ← one_div]
+    exact (div_le_self (sub_nonneg.mpr hL) hprod).trans hdiff
 
 end P295
 
@@ -220,7 +210,7 @@ open P295 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_295261.main) := by
   intro h
   obtain ⟨ε, hε, hfin⟩ := h 2 (by norm_num) Om isOpen_Om conn_Om bdd_Om
-  set L := ∫⁻ x in Om, ENNReal.ofReal (OMA.S_mo_295261.d Om x ^ (-ε)) with hL
+  let L := ∫⁻ x in Om, ENNReal.ofReal (OMA.S_mo_295261.d Om x ^ (-ε))
   have hlow : ∀ a : ℝ, 0 < a → a ≤ 1 → ENNReal.ofReal (a * Real.exp (ε / a)) ≤ L := by
     intro a ha ha1
     calc ENNReal.ofReal (a * Real.exp (ε / a))
@@ -230,25 +220,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_295261.main) := by
       _ ≤ ∫⁻ x in R a, ENNReal.ofReal (OMA.S_mo_295261.d Om x ^ (-ε)) :=
           setLIntegral_mono' (R_meas a) (fun x hx => ENNReal.ofReal_le_ofReal (bound hε ha1 hx))
       _ ≤ L := lintegral_mono_set (R_sub ha1)
-  set M := L.toReal with hM
-  have hM0 : 0 ≤ M := ENNReal.toReal_nonneg
-  set s := 2 * (M + 1) / ε + ε + 1 with hs
-  have hs1 : 2 * (M + 1) / ε ≥ 0 := by positivity
-  have hspos : 0 < s := by linarith
-  have ha : 0 < ε / s := div_pos hε hspos
-  have ha1 : ε / s ≤ 1 := by rw [div_le_one hspos]; linarith
-  have hεa : ε / (ε / s) = s := by field_simp
-  have hq := Real.quadratic_le_exp_of_nonneg hspos.le
-  have hbig : M + 1 ≤ ε / s * Real.exp (ε / (ε / s)) := by
-    rw [hεa]
-    have h1 : ε / s * (s ^ 2 / 2) = ε * s / 2 := by field_simp
-    have h2 : ε / s * (s ^ 2 / 2) ≤ ε / s * Real.exp s := by
-      apply mul_le_mul_of_nonneg_left _ ha.le; linarith
-    have h3 : M + 1 ≤ ε * s / 2 := by
-      have : ε * (2 * (M + 1) / ε) = 2 * (M + 1) := by field_simp
-      nlinarith
-    linarith
-  have := hlow _ ha ha1
-  rw [← ENNReal.ofReal_toReal hfin.ne, ← hM] at this
-  have h4 := (ENNReal.ofReal_le_ofReal_iff hM0).1 (le_trans (ENNReal.ofReal_le_ofReal hbig) this)
-  linarith
+  -- With a = ε/s the bound grows like ε exp(s)/s.
+  obtain ⟨s, hs, h⟩ := ((eventually_gt_atTop ε).and
+    (((Real.tendsto_exp_div_pow_atTop 1).const_mul_atTop hε).eventually
+      (eventually_gt_atTop L.toReal))).exists
+  have hp := hε.trans hs
+  have hi := hlow (ε / s) (by positivity) ((div_le_one hp).mpr hs.le)
+  rw [show ε / (ε / s) = s by field_simp, ENNReal.ofReal_le_iff_le_toReal hfin.ne] at hi
+  exact h.not_ge (by simpa only [pow_one, div_mul_eq_mul_div, mul_div_assoc] using hi)

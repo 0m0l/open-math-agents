@@ -1,90 +1,52 @@
 import OMAStatements.S_mo_96275
 import Mathlib
-
-open scoped InnerProductSpace
-
-namespace OMA_mo_96275_proof
-
-universe u v
-
-private lemma eigen_mem_A_of_B
-    {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {F : Type v} [AddCommGroup F] [Module ℝ F]
-    {A : E →ₗ[ℝ] E} {B : F →ₗ[ℝ] F} {i : F →ₗ[ℝ] E}
-    (hinj : Function.Injective i) (hcomm : A.comp i = i.comp B)
-    {r : ℝ} (hr : OMA.S_mo_96275.isEigenvalue B r) :
-    OMA.S_mo_96275.isEigenvalue A r := by
-  obtain ⟨y, hy0, hBy⟩ := hr
-  refine ⟨i y, fun h => hy0 (hinj (by simpa using h)), ?_⟩
-  have h1 : A (i y) = i (B y) := congrFun (congrArg DFunLike.coe hcomm) y
-  rw [h1, hBy, map_smul]
-
-private lemma mapsTo_orth
-    {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {F : Type v} [AddCommGroup F] [Module ℝ F]
-    {A : E →ₗ[ℝ] E} {B : F →ₗ[ℝ] F} {i : F →ₗ[ℝ] E}
-    (hsym : A.IsSymmetric) (hcomm : A.comp i = i.comp B)
-    {x : E} (hx : x ∈ (LinearMap.range i)ᗮ) :
-    A x ∈ (LinearMap.range i)ᗮ := by
-  rw [Submodule.mem_orthogonal] at hx ⊢
-  intro u hu
-  rcases hu with ⟨y, rfl⟩
-  have h1 : A (i y) = i (B y) := congrFun (congrArg DFunLike.coe hcomm) y
-  rw [← hsym (i y) x, h1]
-  exact hx (i (B y)) ⟨B y, rfl⟩
-
-end OMA_mo_96275_proof
-
+open scoped InnerProductSpace in
 theorem OMA.solution : type_of% @OMA.S_mo_96275.main := by
-  intro E _ _ _ F _ _ A B i hsym hinj hcomm r hr hminB
+  intro E _ _ _ F _ _ A B i hA hi hAB r hr hmin
+  have hAi : ∀ y, A (i y) = i (B y) := fun y => LinearMap.congr_fun hAB y
   constructor
-  · rintro ⟨_, hminA⟩ s x _ hx0 hAx
-    exact hminA s ⟨x, hx0, hAx⟩
-  · intro horth
-    refine ⟨OMA_mo_96275_proof.eigen_mem_A_of_B hinj hcomm hr, ?_⟩
-    intro s hs
-    obtain ⟨x, hx0, hAx⟩ := hs
-    set K := LinearMap.range i
-    set x₁ : E := K.starProjection x
-    set x₂ : E := x - x₁
-    have hx₁ : x₁ ∈ K := (K.orthogonalProjectionOnto x).2
-    have hx₂ : x₂ ∈ Kᗮ := K.sub_starProjection_mem_orthogonal x
-    have hx_eq : x₁ + x₂ = x := add_sub_cancel x₁ x
-    have hAx₁ : A x₁ ∈ K := by
-      rcases hx₁ with ⟨y, hy⟩
-      have h1 : A (i y) = i (B y) := congrFun (congrArg DFunLike.coe hcomm) y
-      exact ⟨B y, by rw [← h1, hy]⟩
-    have hAx₂ : A x₂ ∈ Kᗮ :=
-      OMA_mo_96275_proof.mapsTo_orth hsym hcomm hx₂
-    have heq : A x₁ - s • x₁ = s • x₂ - A x₂ := by
-      have hadd : A x₁ + A x₂ = s • x₁ + s • x₂ := by
-        have h1 : A (x₁ + x₂) = s • (x₁ + x₂) := by rwa [hx_eq]
-        simpa [map_add, smul_add] using h1
-      have hsub := congrArg (fun v => v - s • x₁ - A x₂) hadd
-      simpa [sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using hsub
-    have hmem1 : A x₁ - s • x₁ ∈ K :=
-      Submodule.sub_mem _ hAx₁ (Submodule.smul_mem _ s hx₁)
-    have hmem2 : A x₁ - s • x₁ ∈ Kᗮ := by
-      rw [heq]
-      exact Submodule.sub_mem _ (Submodule.smul_mem _ s hx₂) hAx₂
-    have hzero : A x₁ - s • x₁ = 0 := by
-      rw [Submodule.mem_orthogonal] at hmem2
-      exact inner_self_eq_zero.mp (hmem2 (A x₁ - s • x₁) hmem1)
-    have hA1 : A x₁ = s • x₁ := sub_eq_zero.mp hzero
-    have hA2 : A x₂ = s • x₂ := by
-      have : s • x₂ - A x₂ = 0 := heq.symm.trans hzero
-      exact (sub_eq_zero.mp this).symm
-    by_cases hx₁0 : x₁ = 0
-    · have hx₂0 : x₂ ≠ 0 := by
-        intro h0
-        exact hx0 (by rw [← hx_eq, hx₁0, h0, add_zero])
-      exact horth s x₂ hx₂ hx₂0 hA2
-    · rcases hx₁ with ⟨y, hy⟩
-      have hy0 : y ≠ 0 := by
-        intro h0
-        exact hx₁0 (by rw [← hy, h0, map_zero])
-      have hBy : B y = s • y := by
-        apply hinj
-        have h1 : A (i y) = i (B y) := congrFun (congrArg DFunLike.coe hcomm) y
-        rw [← h1, hy, hA1, map_smul, hy]
-      exact hminB s ⟨y, hy0, hBy⟩
+  · rintro ⟨_, h2⟩ s x _ hx0 hx
+    exact h2 s ⟨x, hx0, hx⟩
+  · intro h
+    refine ⟨?_, ?_⟩
+    · obtain ⟨y, hy0, hy⟩ := hr
+      refine ⟨i y, fun h0 => hy0 (hi (by rw [h0, map_zero])), ?_⟩
+      rw [hAi, hy, map_smul]
+    · rintro s ⟨x, hx0, hx⟩
+      set K := LinearMap.range i with hK
+      have hsup : x ∈ K ⊔ Kᗮ := by
+        rw [Submodule.sup_orthogonal_of_hasOrthogonalProjection]; trivial
+      obtain ⟨u, hu, w, hw, rfl⟩ := Submodule.mem_sup.1 hsup
+      have hAK : ∀ z ∈ K, A z ∈ K := by
+        rintro _ ⟨y, rfl⟩
+        exact ⟨B y, (hAi y).symm⟩
+      have hAKo : ∀ z ∈ Kᗮ, A z ∈ Kᗮ := by
+        intro z hz
+        rw [Submodule.mem_orthogonal]
+        intro v hv
+        rw [← hA v z]
+        exact (Submodule.mem_orthogonal _ _).1 hz _ (hAK v hv)
+      have hd : A u - s • u = s • w - A w := by
+        rw [map_add, smul_add] at hx
+        linear_combination (norm := module) hx
+      have hmem1 : A u - s • u ∈ K := K.sub_mem (hAK u hu) (K.smul_mem s hu)
+      have hmem2 : A u - s • u ∈ Kᗮ := by
+        rw [hd]; exact Kᗮ.sub_mem (Kᗮ.smul_mem s hw) (hAKo w hw)
+      have hz : A u - s • u = 0 := by
+        have := Submodule.inf_orthogonal_eq_bot K
+        have hmem : A u - s • u ∈ K ⊓ Kᗮ := ⟨hmem1, hmem2⟩
+        rw [this] at hmem
+        exact hmem
+      have hu' : A u = s • u := sub_eq_zero.1 hz
+      have hw' : A w = s • w := by
+        rw [hz] at hd
+        exact (sub_eq_zero.1 hd.symm).symm
+      by_cases hw0 : w = 0
+      · subst hw0
+        have hu0 : u ≠ 0 := by simpa using hx0
+        obtain ⟨y, rfl⟩ := hu
+        apply hmin s
+        refine ⟨y, fun h0 => hu0 (by rw [h0, map_zero]), ?_⟩
+        apply hi
+        rw [← hAi, hu', map_smul]
+      · exact h s w hw hw0 hw'

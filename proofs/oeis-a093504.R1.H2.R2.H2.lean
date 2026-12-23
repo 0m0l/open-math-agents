@@ -1,6 +1,4 @@
 import OMAReductions.R_oeis_a093504_R1_H2_R2
-import Mathlib
-
 /-! Finite bridge for A093504: a certificate for the least-prime recursion
 through index 1000, and a prime witness in each gap at indices 501..1000. -/
 
@@ -9,7 +7,7 @@ namespace A093504Bridge
 open OMA.S_oeis_a093504
 
 -- Bucketed lookups avoid reducing the entire table for each certificate row.
-private def t (k : ℕ) : ℕ :=
+def t (k : ℕ) : ℕ :=
   let bucket : Array ℕ := match k / 32 with
     | 0 => #[2, 3, 5, 11, 17, 23, 29, 37, 47, 59, 71, 83, 97, 113, 127, 149, 167, 191, 211, 233, 257, 281, 307, 331, 359, 389, 419, 449, 479, 509, 541, 577]
     | 1 => #[613, 647, 683, 719, 757, 797, 839, 881, 929, 971, 1013, 1061, 1109, 1163, 1213, 1277, 1327, 1381, 1433, 1487, 1543, 1597, 1657, 1721, 1777, 1847, 1907, 1973, 2039, 2111, 2179, 2243]
@@ -46,7 +44,7 @@ private def t (k : ℕ) : ℕ :=
     | _ => #[]
   (bucket[k % 32]?).getD 0
 
-private def witnessAt (k : ℕ) : ℕ :=
+def witnessAt (k : ℕ) : ℕ :=
   let bucket : Array ℕ := match k / 32 with
     | 0 => #[129581, 130069, 130589, 131111, 131617, 132151, 132661, 133169, 133673, 134207, 134731, 135241, 135757, 136273, 136811, 137321, 137831, 138371, 138883, 139397, 139939, 140449, 140983, 141511, 142049, 142573, 143111, 143653, 144223, 144751, 145289, 145823]
     | 1 => #[146369, 146917, 147451, 148013, 148549, 149087, 149627, 150193, 150743, 151279, 151841, 152377, 152939, 153469, 154043, 154589, 155153, 155693, 156253, 156799, 157363, 157931, 158507, 159073, 159623, 160201, 160753, 161333, 161921, 162493, 163063, 163633]
@@ -67,23 +65,22 @@ private def witnessAt (k : ℕ) : ℕ :=
     | _ => #[]
   (bucket[k % 32]?).getD 0
 
-private def q (k : ℕ) : ℕ := witnessAt (k - 501)
+def q (k : ℕ) : ℕ := witnessAt (k - 501)
 
 /-- Only prime trial divisors below 720 are needed for these certificate entries. -/
-private def primeDivisors : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719]
+def primeDivisors : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719]
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 8000000 in
-private theorem primeDivisors_complete :
-    ∀ i : Fin 720, (i.val).Prime → i.val ∈ primeDivisors := by
+theorem primeDivisors_complete :
+    ∀ i : Fin 720, i.val.Prime → i.val ∈ primeDivisors := by
   decide +kernel
 
-private def primorial : ℕ := 9924106145725786023631372170109887991715323868829308786539119122200536936867758105993993158248693643601604928609447280859006275202556580844819910546254193525787110200140425852184294378209762748922036200375381502397619094168173925680272852113977043974462787326018446956329904251794928088824298784530
+def primorial : ℕ := 9924106145725786023631372170109887991715323868829308786539119122200536936867758105993993158248693643601604928609447280859006275202556580844819910546254193525787110200140425852184294378209762748922036200375381502397619094168173925680272852113977043974462787326018446956329904251794928088824298784530
 
-private theorem primorial_eq : primorial = primeDivisors.prod := by
+theorem primorial_eq : primorial = primeDivisors.prod := by
   decide +kernel
 
-private theorem prime_not_dvd_small_product {p : ℕ} (hp : p.Prime)
+theorem prime_not_dvd_small_product {p : ℕ} (hp : p.Prime)
     (xs : List ℕ) (hxs : ∀ d ∈ xs, 0 < d ∧ d < p) : ¬ p ∣ xs.prod := by
   induction xs with
   | nil =>
@@ -95,7 +92,7 @@ private theorem prime_not_dvd_small_product {p : ℕ} (hp : p.Prime)
         fun d' h => hxs d' (List.mem_cons_of_mem _ h)
       simpa only [List.prod_cons] using hp.not_dvd_mul hd' (ih hs)
 
-private theorem factors_in_range :
+theorem factors_in_range :
     ∀ d ∈ primeDivisors, 0 < d ∧ d < 720 := by
   -- A closed Bool certificate over the list, not unbounded forall-decide.
   have h : primeDivisors.all (fun d => decide (0 < d ∧ d < 720)) = true := by
@@ -103,11 +100,11 @@ private theorem factors_in_range :
   intro d hd
   exact of_decide_eq_true (List.all_eq_true.mp h d hd)
 
-private def quickPrime (p : ℕ) : Bool :=
+def quickPrime (p : ℕ) : Bool :=
   if p < 720 then decide p.Prime
   else decide (p < 720 * 720 ∧ Nat.gcd p primorial = 1)
 
-private theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime := by
+theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime := by
   by_cases hs : p < 720
   · simpa only [quickPrime, if_pos hs, decide_eq_true_eq] using h
   · obtain ⟨hb, hg⟩ : p < 720 * 720 ∧ Nat.gcd p primorial = 1 := by
@@ -127,7 +124,7 @@ private theorem quickPrime_sound {p : ℕ} (h : quickPrime p = true) : p.Prime :
     have hone : p.minFac ∣ 1 := by simpa only [hg] using hcommon
     exact hpmin.ne_one (Nat.dvd_one.mp hone)
 
-private theorem quickPrime_complete {p : ℕ} (hp : p.Prime)
+theorem quickPrime_complete {p : ℕ} (hp : p.Prime)
     (hb : p < 720 * 720) : quickPrime p = true := by
   by_cases hs : p < 720
   · simp only [quickPrime, if_pos hs, decide_eq_true_eq, hp]
@@ -139,784 +136,24 @@ private theorem quickPrime_complete {p : ℕ} (hp : p.Prime)
     rw [quickPrime, if_neg hs, decide_eq_true_eq]
     exact ⟨hb, hg⟩
 
-private abbrev Step (k : ℕ) : Prop :=
+abbrev Step (k : ℕ) : Prop :=
   quickPrime (t (k + 1)) = true ∧ t k + (k + 1) ≤ t (k + 1) ∧
   t (k + 1) < 720 * 720 ∧
   ∀ d : Fin (t (k + 1) - (t k + (k + 1))), quickPrime (t k + (k + 1) + d.val) = false
 
-private abbrev Witness (k : ℕ) : Prop :=
+abbrev Witness (k : ℕ) : Prop :=
   quickPrime (q k) = true ∧ t k < q k ∧ q k ≤ t k + k
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step0 : ∀ i : Fin 20, Step (0 + i.val) := by
-  decide +kernel
+theorem stepAll : ∀ k < 1000, Step k := by decide +kernel
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step20 : ∀ i : Fin 20, Step (20 + i.val) := by
-  decide +kernel
+theorem witAll : ∀ k < 500, Witness (501 + k) := by decide +kernel
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step40 : ∀ i : Fin 20, Step (40 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step60 : ∀ i : Fin 20, Step (60 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step80 : ∀ i : Fin 20, Step (80 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step100 : ∀ i : Fin 20, Step (100 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step120 : ∀ i : Fin 20, Step (120 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step140 : ∀ i : Fin 20, Step (140 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step160 : ∀ i : Fin 20, Step (160 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step180 : ∀ i : Fin 20, Step (180 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step200 : ∀ i : Fin 20, Step (200 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step220 : ∀ i : Fin 20, Step (220 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step240 : ∀ i : Fin 20, Step (240 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step260 : ∀ i : Fin 20, Step (260 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step280 : ∀ i : Fin 20, Step (280 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step300 : ∀ i : Fin 20, Step (300 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step320 : ∀ i : Fin 20, Step (320 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step340 : ∀ i : Fin 20, Step (340 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step360 : ∀ i : Fin 20, Step (360 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step380 : ∀ i : Fin 20, Step (380 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step400 : ∀ i : Fin 20, Step (400 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step420 : ∀ i : Fin 20, Step (420 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step440 : ∀ i : Fin 20, Step (440 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step460 : ∀ i : Fin 20, Step (460 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step480 : ∀ i : Fin 20, Step (480 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step500 : ∀ i : Fin 20, Step (500 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step520 : ∀ i : Fin 20, Step (520 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step540 : ∀ i : Fin 20, Step (540 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step560 : ∀ i : Fin 20, Step (560 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step580 : ∀ i : Fin 20, Step (580 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step600 : ∀ i : Fin 20, Step (600 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step620 : ∀ i : Fin 20, Step (620 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step640 : ∀ i : Fin 20, Step (640 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step660 : ∀ i : Fin 20, Step (660 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step680 : ∀ i : Fin 20, Step (680 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step700 : ∀ i : Fin 20, Step (700 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step720 : ∀ i : Fin 20, Step (720 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step740 : ∀ i : Fin 20, Step (740 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step760 : ∀ i : Fin 20, Step (760 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step780 : ∀ i : Fin 20, Step (780 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step800 : ∀ i : Fin 20, Step (800 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step820 : ∀ i : Fin 20, Step (820 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step840 : ∀ i : Fin 20, Step (840 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step860 : ∀ i : Fin 20, Step (860 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step880 : ∀ i : Fin 20, Step (880 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step900 : ∀ i : Fin 20, Step (900 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step920 : ∀ i : Fin 20, Step (920 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step940 : ∀ i : Fin 20, Step (940 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step960 : ∀ i : Fin 20, Step (960 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem step980 : ∀ i : Fin 20, Step (980 + i.val) := by
-  decide +kernel
-
-private theorem stepAll (k : ℕ) (hk1 : k < 1000) : Step k := by
-  by_cases h25 : k < 500
-  ·
-    by_cases h12 : k < 240
-    ·
-      by_cases h6 : k < 120
-      ·
-        by_cases h3 : k < 60
-        ·
-          by_cases h1 : k < 20
-          ·
-            have h := step0 ⟨k - 0, by omega⟩
-            have he : 0 + (k - 0) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h2 : k < 40
-            ·
-              have h := step20 ⟨k - 20, by omega⟩
-              have he : 20 + (k - 20) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step40 ⟨k - 40, by omega⟩
-              have he : 40 + (k - 40) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h4 : k < 80
-          ·
-            have h := step60 ⟨k - 60, by omega⟩
-            have he : 60 + (k - 60) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h5 : k < 100
-            ·
-              have h := step80 ⟨k - 80, by omega⟩
-              have he : 80 + (k - 80) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step100 ⟨k - 100, by omega⟩
-              have he : 100 + (k - 100) = k := by omega
-              simpa only [he] using h
-      ·
-        by_cases h9 : k < 180
-        ·
-          by_cases h7 : k < 140
-          ·
-            have h := step120 ⟨k - 120, by omega⟩
-            have he : 120 + (k - 120) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h8 : k < 160
-            ·
-              have h := step140 ⟨k - 140, by omega⟩
-              have he : 140 + (k - 140) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step160 ⟨k - 160, by omega⟩
-              have he : 160 + (k - 160) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h10 : k < 200
-          ·
-            have h := step180 ⟨k - 180, by omega⟩
-            have he : 180 + (k - 180) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h11 : k < 220
-            ·
-              have h := step200 ⟨k - 200, by omega⟩
-              have he : 200 + (k - 200) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step220 ⟨k - 220, by omega⟩
-              have he : 220 + (k - 220) = k := by omega
-              simpa only [he] using h
-    ·
-      by_cases h18 : k < 360
-      ·
-        by_cases h15 : k < 300
-        ·
-          by_cases h13 : k < 260
-          ·
-            have h := step240 ⟨k - 240, by omega⟩
-            have he : 240 + (k - 240) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h14 : k < 280
-            ·
-              have h := step260 ⟨k - 260, by omega⟩
-              have he : 260 + (k - 260) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step280 ⟨k - 280, by omega⟩
-              have he : 280 + (k - 280) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h16 : k < 320
-          ·
-            have h := step300 ⟨k - 300, by omega⟩
-            have he : 300 + (k - 300) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h17 : k < 340
-            ·
-              have h := step320 ⟨k - 320, by omega⟩
-              have he : 320 + (k - 320) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step340 ⟨k - 340, by omega⟩
-              have he : 340 + (k - 340) = k := by omega
-              simpa only [he] using h
-      ·
-        by_cases h21 : k < 420
-        ·
-          by_cases h19 : k < 380
-          ·
-            have h := step360 ⟨k - 360, by omega⟩
-            have he : 360 + (k - 360) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h20 : k < 400
-            ·
-              have h := step380 ⟨k - 380, by omega⟩
-              have he : 380 + (k - 380) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step400 ⟨k - 400, by omega⟩
-              have he : 400 + (k - 400) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h23 : k < 460
-          ·
-            by_cases h22 : k < 440
-            ·
-              have h := step420 ⟨k - 420, by omega⟩
-              have he : 420 + (k - 420) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step440 ⟨k - 440, by omega⟩
-              have he : 440 + (k - 440) = k := by omega
-              simpa only [he] using h
-          ·
-            by_cases h24 : k < 480
-            ·
-              have h := step460 ⟨k - 460, by omega⟩
-              have he : 460 + (k - 460) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step480 ⟨k - 480, by omega⟩
-              have he : 480 + (k - 480) = k := by omega
-              simpa only [he] using h
-  ·
-    by_cases h37 : k < 740
-    ·
-      by_cases h31 : k < 620
-      ·
-        by_cases h28 : k < 560
-        ·
-          by_cases h26 : k < 520
-          ·
-            have h := step500 ⟨k - 500, by omega⟩
-            have he : 500 + (k - 500) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h27 : k < 540
-            ·
-              have h := step520 ⟨k - 520, by omega⟩
-              have he : 520 + (k - 520) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step540 ⟨k - 540, by omega⟩
-              have he : 540 + (k - 540) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h29 : k < 580
-          ·
-            have h := step560 ⟨k - 560, by omega⟩
-            have he : 560 + (k - 560) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h30 : k < 600
-            ·
-              have h := step580 ⟨k - 580, by omega⟩
-              have he : 580 + (k - 580) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step600 ⟨k - 600, by omega⟩
-              have he : 600 + (k - 600) = k := by omega
-              simpa only [he] using h
-      ·
-        by_cases h34 : k < 680
-        ·
-          by_cases h32 : k < 640
-          ·
-            have h := step620 ⟨k - 620, by omega⟩
-            have he : 620 + (k - 620) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h33 : k < 660
-            ·
-              have h := step640 ⟨k - 640, by omega⟩
-              have he : 640 + (k - 640) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step660 ⟨k - 660, by omega⟩
-              have he : 660 + (k - 660) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h35 : k < 700
-          ·
-            have h := step680 ⟨k - 680, by omega⟩
-            have he : 680 + (k - 680) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h36 : k < 720
-            ·
-              have h := step700 ⟨k - 700, by omega⟩
-              have he : 700 + (k - 700) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step720 ⟨k - 720, by omega⟩
-              have he : 720 + (k - 720) = k := by omega
-              simpa only [he] using h
-    ·
-      by_cases h43 : k < 860
-      ·
-        by_cases h40 : k < 800
-        ·
-          by_cases h38 : k < 760
-          ·
-            have h := step740 ⟨k - 740, by omega⟩
-            have he : 740 + (k - 740) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h39 : k < 780
-            ·
-              have h := step760 ⟨k - 760, by omega⟩
-              have he : 760 + (k - 760) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step780 ⟨k - 780, by omega⟩
-              have he : 780 + (k - 780) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h41 : k < 820
-          ·
-            have h := step800 ⟨k - 800, by omega⟩
-            have he : 800 + (k - 800) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h42 : k < 840
-            ·
-              have h := step820 ⟨k - 820, by omega⟩
-              have he : 820 + (k - 820) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step840 ⟨k - 840, by omega⟩
-              have he : 840 + (k - 840) = k := by omega
-              simpa only [he] using h
-      ·
-        by_cases h46 : k < 920
-        ·
-          by_cases h44 : k < 880
-          ·
-            have h := step860 ⟨k - 860, by omega⟩
-            have he : 860 + (k - 860) = k := by omega
-            simpa only [he] using h
-          ·
-            by_cases h45 : k < 900
-            ·
-              have h := step880 ⟨k - 880, by omega⟩
-              have he : 880 + (k - 880) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step900 ⟨k - 900, by omega⟩
-              have he : 900 + (k - 900) = k := by omega
-              simpa only [he] using h
-        ·
-          by_cases h48 : k < 960
-          ·
-            by_cases h47 : k < 940
-            ·
-              have h := step920 ⟨k - 920, by omega⟩
-              have he : 920 + (k - 920) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step940 ⟨k - 940, by omega⟩
-              have he : 940 + (k - 940) = k := by omega
-              simpa only [he] using h
-          ·
-            by_cases h49 : k < 980
-            ·
-              have h := step960 ⟨k - 960, by omega⟩
-              have he : 960 + (k - 960) = k := by omega
-              simpa only [he] using h
-            ·
-              have h := step980 ⟨k - 980, by omega⟩
-              have he : 980 + (k - 980) = k := by omega
-              simpa only [he] using h
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit501 : ∀ i : Fin 25, Witness (501 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit526 : ∀ i : Fin 25, Witness (526 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit551 : ∀ i : Fin 25, Witness (551 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit576 : ∀ i : Fin 25, Witness (576 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit601 : ∀ i : Fin 25, Witness (601 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit626 : ∀ i : Fin 25, Witness (626 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit651 : ∀ i : Fin 25, Witness (651 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit676 : ∀ i : Fin 25, Witness (676 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit701 : ∀ i : Fin 25, Witness (701 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit726 : ∀ i : Fin 25, Witness (726 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit751 : ∀ i : Fin 25, Witness (751 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit776 : ∀ i : Fin 25, Witness (776 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit801 : ∀ i : Fin 25, Witness (801 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit826 : ∀ i : Fin 25, Witness (826 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit851 : ∀ i : Fin 25, Witness (851 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit876 : ∀ i : Fin 25, Witness (876 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit901 : ∀ i : Fin 25, Witness (901 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit926 : ∀ i : Fin 25, Witness (926 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit951 : ∀ i : Fin 25, Witness (951 + i.val) := by
-  decide +kernel
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-private theorem wit976 : ∀ i : Fin 25, Witness (976 + i.val) := by
-  decide +kernel
-
-private theorem witAll (k : ℕ) (hk0 : 501 ≤ k) (hk1 : k < 1001) : Witness k := by
-  by_cases h10 : k < 751
-  ·
-    by_cases h5 : k < 626
-    ·
-      by_cases h2 : k < 551
-      ·
-        by_cases h1 : k < 526
-        ·
-          have h := wit501 ⟨k - 501, by omega⟩
-          have he : 501 + (k - 501) = k := by omega
-          simpa only [he] using h
-        ·
-          have h := wit526 ⟨k - 526, by omega⟩
-          have he : 526 + (k - 526) = k := by omega
-          simpa only [he] using h
-      ·
-        by_cases h3 : k < 576
-        ·
-          have h := wit551 ⟨k - 551, by omega⟩
-          have he : 551 + (k - 551) = k := by omega
-          simpa only [he] using h
-        ·
-          by_cases h4 : k < 601
-          ·
-            have h := wit576 ⟨k - 576, by omega⟩
-            have he : 576 + (k - 576) = k := by omega
-            simpa only [he] using h
-          ·
-            have h := wit601 ⟨k - 601, by omega⟩
-            have he : 601 + (k - 601) = k := by omega
-            simpa only [he] using h
-    ·
-      by_cases h7 : k < 676
-      ·
-        by_cases h6 : k < 651
-        ·
-          have h := wit626 ⟨k - 626, by omega⟩
-          have he : 626 + (k - 626) = k := by omega
-          simpa only [he] using h
-        ·
-          have h := wit651 ⟨k - 651, by omega⟩
-          have he : 651 + (k - 651) = k := by omega
-          simpa only [he] using h
-      ·
-        by_cases h8 : k < 701
-        ·
-          have h := wit676 ⟨k - 676, by omega⟩
-          have he : 676 + (k - 676) = k := by omega
-          simpa only [he] using h
-        ·
-          by_cases h9 : k < 726
-          ·
-            have h := wit701 ⟨k - 701, by omega⟩
-            have he : 701 + (k - 701) = k := by omega
-            simpa only [he] using h
-          ·
-            have h := wit726 ⟨k - 726, by omega⟩
-            have he : 726 + (k - 726) = k := by omega
-            simpa only [he] using h
-  ·
-    by_cases h15 : k < 876
-    ·
-      by_cases h12 : k < 801
-      ·
-        by_cases h11 : k < 776
-        ·
-          have h := wit751 ⟨k - 751, by omega⟩
-          have he : 751 + (k - 751) = k := by omega
-          simpa only [he] using h
-        ·
-          have h := wit776 ⟨k - 776, by omega⟩
-          have he : 776 + (k - 776) = k := by omega
-          simpa only [he] using h
-      ·
-        by_cases h13 : k < 826
-        ·
-          have h := wit801 ⟨k - 801, by omega⟩
-          have he : 801 + (k - 801) = k := by omega
-          simpa only [he] using h
-        ·
-          by_cases h14 : k < 851
-          ·
-            have h := wit826 ⟨k - 826, by omega⟩
-            have he : 826 + (k - 826) = k := by omega
-            simpa only [he] using h
-          ·
-            have h := wit851 ⟨k - 851, by omega⟩
-            have he : 851 + (k - 851) = k := by omega
-            simpa only [he] using h
-    ·
-      by_cases h17 : k < 926
-      ·
-        by_cases h16 : k < 901
-        ·
-          have h := wit876 ⟨k - 876, by omega⟩
-          have he : 876 + (k - 876) = k := by omega
-          simpa only [he] using h
-        ·
-          have h := wit901 ⟨k - 901, by omega⟩
-          have he : 901 + (k - 901) = k := by omega
-          simpa only [he] using h
-      ·
-        by_cases h18 : k < 951
-        ·
-          have h := wit926 ⟨k - 926, by omega⟩
-          have he : 926 + (k - 926) = k := by omega
-          simpa only [he] using h
-        ·
-          by_cases h19 : k < 976
-          ·
-            have h := wit951 ⟨k - 951, by omega⟩
-            have he : 951 + (k - 951) = k := by omega
-            simpa only [he] using h
-          ·
-            have h := wit976 ⟨k - 976, by omega⟩
-            have he : 976 + (k - 976) = k := by omega
-            simpa only [he] using h
-
-set_option maxRecDepth 8192 in
-private theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
+theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -944,7 +181,7 @@ private theorem eq_t (k : ℕ) (hk : k ≤ 1000) : b k = t k := by
 
 theorem proof : OMA.R_oeis_a093504_R1_H2_R2.H2 := by
   intro k hk hk'
-  obtain ⟨h1,h2,h3⟩ := witAll k (by omega) (by omega)
+  obtain ⟨h1,h2,h3⟩ := (show 501 + (k - 501) = k by omega) ▸ witAll (k - 501) (by omega)
   rw [eq_t k hk']
   exact ⟨q k,quickPrime_sound h1,h2,h3⟩
 

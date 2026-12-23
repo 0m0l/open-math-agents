@@ -109,8 +109,10 @@ rc=$(run 1 "")
 
 # 2c. The leader confirmed the head live, then GitHub refused the push (429): a deferral or a failure about the push,
 # not about the head. The record stays usable (no flag): only a head the leader could not confirm is flagged.
+# (the push is asked again three times first: without the pauses here)
 touch "$fixture/push429"
-rc=$(run 1 "$head")
+rc=$(MERGER_THROTTLE_PAUSE=0 run 1 "$head")
+[[ $(grep -c ' push ' "$fixture/transport") == 4 ]] || fail "429 case: the push was not asked again three times"
 rm -f "$fixture/push429"
 grep -q "ls-remote --refs origin refs/heads/main refs/pull/11/head" "$fixture/transport" || fail "429 case: the leader did not confirm the head"
 ! git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p11.lean 2>/dev/null || fail "429 case: merged"
